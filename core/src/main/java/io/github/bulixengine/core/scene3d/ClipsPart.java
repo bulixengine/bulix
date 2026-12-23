@@ -1,0 +1,10 @@
+package io.github.bulixengine.core.scene3d;
+
+import java.util.List;
+
+/** 読み込んだモデルの根のノードが持つ、アニメーションの列（{@link NodePart}）。 */
+public record ClipsPart(List<MotionClip> clips) implements NodePart {
+    public ClipsPart {
+        clips = List.copyOf(clips);
+    }
+}

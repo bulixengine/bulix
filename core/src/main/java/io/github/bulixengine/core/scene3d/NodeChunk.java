@@ -14,6 +14,10 @@ final class NodeChunk {
     final long drawable;
     final int[] meshIds, materialIds, entityTags;
     final float[] matrices, bounds;
+    /** 影を落とす・受けるノードのビット。 */
+    long casts, receives;
+    /** 骨で動くノードの骨の姿勢（{@link Skeleton3D#pose}。塊に 1 つも無ければ null）。 */
+    float[][] poses;
 
     private NodeChunk(long drawable, int lanes) {
         this.drawable = drawable;
@@ -44,8 +48,15 @@ final class NodeChunk {
             c.meshIds[i] = render.get(rb + Scene3DArena.RENDER_MESH_ID);
             c.materialIds[i] = render.get(rb + Scene3DArena.RENDER_MATERIAL_ID);
             c.entityTags[i] = render.get(rb + Scene3DArena.RENDER_ENTITY_TAG);
-            for (int k = 0; k < Scene3DSnapshot.MATRIX_FLOATS; k++) {
-                c.matrices[i * Scene3DSnapshot.MATRIX_FLOATS + k] = world.get(id * Scene3DArena.MAT_STRIDE + k);
+            if (arena.castsShadow(id)) c.casts |= 1L << i;
+            if (arena.receivesShadow(id)) c.receives |= 1L << i;
+            boolean skinned = arena.part(id) instanceof SkinPart s && SkinnedNodes.skin(arena, geometry, id, s) != null;
+            if (skinned) {
+                if (c.poses == null) c.poses = new float[c.meshIds.length][];
+                c.poses[i] = ((SkinPart) arena.part(id)).skeleton().pose();
+            }
+            for (int k = 0; k < Scene3DSnapshot.MATRIX_FLOATS; k++) { // 骨で動く頂点は、骨の行列だけでワールドの位置になる
+                c.matrices[i * Scene3DSnapshot.MATRIX_FLOATS + k] = skinned ? (k % 5 == 0 ? 1f : 0f) : world.get(id * Scene3DArena.MAT_STRIDE + k);
             }
             for (int k = 0; k < Scene3DSnapshot.BOUNDS_FLOATS; k++) {
                 c.bounds[i * Scene3DSnapshot.BOUNDS_FLOATS + k] = box.get(id * Scene3DArena.BOUNDS_STRIDE + k);

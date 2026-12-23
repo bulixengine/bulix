@@ -163,6 +163,45 @@ public final record extension.SurfaceImage implements extension.HostImage
     public extension.SurfaceImage(int,int,int[],float,float)
     public static extension.SurfaceImage extension.SurfaceImage.of(int,int,int[])
 public abstract interface extension.scene3d.AmbientLight extends extension.scene3d.Light [実装: エンジン]
+public abstract interface extension.scene3d.AnimationAction [実装: エンジン]
+    public abstract boolean extension.scene3d.AnimationAction.isClampWhenFinished()
+    public abstract boolean extension.scene3d.AnimationAction.isPaused()
+    public abstract boolean extension.scene3d.AnimationAction.isRunning()
+    public abstract double extension.scene3d.AnimationAction.getEffectiveWeight()
+    public abstract double extension.scene3d.AnimationAction.getTime()
+    public abstract double extension.scene3d.AnimationAction.getTimeScale()
+    public abstract double extension.scene3d.AnimationAction.getWeight()
+    public abstract extension.scene3d.AnimationAction extension.scene3d.AnimationAction.crossFadeTo(extension.scene3d.AnimationAction,double)
+    public abstract extension.scene3d.AnimationAction extension.scene3d.AnimationAction.fadeIn(double)
+    public abstract extension.scene3d.AnimationAction extension.scene3d.AnimationAction.fadeOut(double)
+    public abstract extension.scene3d.AnimationAction extension.scene3d.AnimationAction.play()
+    public abstract extension.scene3d.AnimationAction extension.scene3d.AnimationAction.reset()
+    public abstract extension.scene3d.AnimationAction extension.scene3d.AnimationAction.setClampWhenFinished(boolean)
+    public abstract extension.scene3d.AnimationAction extension.scene3d.AnimationAction.setLoop(extension.scene3d.AnimationLoop,double)
+    public abstract extension.scene3d.AnimationAction extension.scene3d.AnimationAction.setPaused(boolean)
+    public abstract extension.scene3d.AnimationAction extension.scene3d.AnimationAction.setTime(double)
+    public abstract extension.scene3d.AnimationAction extension.scene3d.AnimationAction.setTimeScale(double)
+    public abstract extension.scene3d.AnimationAction extension.scene3d.AnimationAction.setWeight(double)
+    public abstract extension.scene3d.AnimationAction extension.scene3d.AnimationAction.stop()
+    public abstract extension.scene3d.AnimationClip extension.scene3d.AnimationAction.getClip()
+public abstract interface extension.scene3d.AnimationClip [実装: エンジン]
+    public abstract double extension.scene3d.AnimationClip.getDuration()
+    public abstract java.lang.String extension.scene3d.AnimationClip.getName()
+public final enum extension.scene3d.AnimationLoop
+    enum (ONCE, REPEAT, PING_PONG)
+    public static final extension.scene3d.AnimationLoop extension.scene3d.AnimationLoop.ONCE
+    public static final extension.scene3d.AnimationLoop extension.scene3d.AnimationLoop.PING_PONG
+    public static final extension.scene3d.AnimationLoop extension.scene3d.AnimationLoop.REPEAT
+    public static extension.scene3d.AnimationLoop extension.scene3d.AnimationLoop.valueOf(java.lang.String)
+    public static extension.scene3d.AnimationLoop[] extension.scene3d.AnimationLoop.values()
+public abstract interface extension.scene3d.AnimationMixer [実装: エンジン]
+    public abstract double extension.scene3d.AnimationMixer.getTime()
+    public abstract double extension.scene3d.AnimationMixer.getTimeScale()
+    public abstract extension.scene3d.AnimationAction extension.scene3d.AnimationMixer.clipAction(extension.scene3d.AnimationClip)
+    public abstract extension.scene3d.Object3D extension.scene3d.AnimationMixer.getRoot()
+    public abstract void extension.scene3d.AnimationMixer.setTimeScale(double)
+    public abstract void extension.scene3d.AnimationMixer.stopAllAction()
+    public abstract void extension.scene3d.AnimationMixer.update(double)
 public final class extension.scene3d.BufferAttribute
     public float[] extension.scene3d.BufferAttribute.getArray()
     public int extension.scene3d.BufferAttribute.getCount()
@@ -201,7 +240,11 @@ public final class extension.scene3d.Color
     public extension.scene3d.Color(int)
     public java.lang.String extension.scene3d.Color.toString()
 public abstract interface extension.scene3d.DirectionalLight extends extension.scene3d.Light [実装: エンジン]
+    public abstract boolean extension.scene3d.DirectionalLight.isCastShadow()
+    public abstract double extension.scene3d.DirectionalLight.getShadowDistance()
+    public abstract void extension.scene3d.DirectionalLight.setCastShadow(boolean)
     public abstract void extension.scene3d.DirectionalLight.setDirection(double,double,double)
+    public abstract void extension.scene3d.DirectionalLight.setShadowDistance(double)
 public abstract interface extension.scene3d.Group extends extension.scene3d.Object3D [実装: エンジン]
 public final record extension.scene3d.Intersection
     record (extension.scene3d.Object3D object, double distance, double x, double y, double z, int faceIndex, double baryU, double baryV)
@@ -217,6 +260,20 @@ public final record extension.scene3d.Intersection
     public int extension.scene3d.Intersection.faceIndex()
     public extension.scene3d.Intersection(extension.scene3d.Object3D,double,double,double,double,int,double,double)
     public extension.scene3d.Object3D extension.scene3d.Intersection.object()
+public final enum extension.scene3d.KeyframeInterpolation
+    enum (DISCRETE, LINEAR, CUBIC_SPLINE)
+    public static final extension.scene3d.KeyframeInterpolation extension.scene3d.KeyframeInterpolation.CUBIC_SPLINE
+    public static final extension.scene3d.KeyframeInterpolation extension.scene3d.KeyframeInterpolation.DISCRETE
+    public static final extension.scene3d.KeyframeInterpolation extension.scene3d.KeyframeInterpolation.LINEAR
+    public static extension.scene3d.KeyframeInterpolation extension.scene3d.KeyframeInterpolation.valueOf(java.lang.String)
+    public static extension.scene3d.KeyframeInterpolation[] extension.scene3d.KeyframeInterpolation.values()
+public final class extension.scene3d.KeyframeTrack
+    public float[] extension.scene3d.KeyframeTrack.getTimes()
+    public float[] extension.scene3d.KeyframeTrack.getValues()
+    public extension.scene3d.KeyframeInterpolation extension.scene3d.KeyframeTrack.getInterpolation()
+    public extension.scene3d.KeyframeTrack(java.lang.String,float[],float[])
+    public extension.scene3d.KeyframeTrack(java.lang.String,float[],float[],extension.scene3d.KeyframeInterpolation)
+    public java.lang.String extension.scene3d.KeyframeTrack.getName()
 public abstract interface extension.scene3d.Light extends extension.scene3d.Object3D [実装: エンジン]
     public abstract double extension.scene3d.Light.getIntensity()
     public abstract int extension.scene3d.Light.getColor()
@@ -265,10 +322,14 @@ public final class extension.scene3d.Matrix4
     public extension.scene3d.Matrix4()
     public java.lang.String extension.scene3d.Matrix4.toString()
 public abstract interface extension.scene3d.Mesh extends extension.scene3d.Object3D [実装: エンジン]
+    public abstract boolean extension.scene3d.Mesh.isCastShadow()
+    public abstract boolean extension.scene3d.Mesh.isReceiveShadow()
     public abstract extension.scene3d.BufferGeometry extension.scene3d.Mesh.getGeometry()
     public abstract extension.scene3d.Material extension.scene3d.Mesh.getMaterial()
+    public abstract void extension.scene3d.Mesh.setCastShadow(boolean)
     public abstract void extension.scene3d.Mesh.setGeometry(extension.scene3d.BufferGeometry)
     public abstract void extension.scene3d.Mesh.setMaterial(extension.scene3d.Material)
+    public abstract void extension.scene3d.Mesh.setReceiveShadow(boolean)
 public abstract interface extension.scene3d.Object3D extends extension.scene3d.SceneNode [実装: エンジン]
     public abstract boolean extension.scene3d.Object3D.isDisposed()
     public abstract boolean extension.scene3d.Object3D.isVisible()
@@ -280,6 +341,7 @@ public abstract interface extension.scene3d.Object3D extends extension.scene3d.S
     public abstract extension.scene3d.Vector3 extension.scene3d.Object3D.getScale(extension.scene3d.Vector3)
     public abstract extension.scene3d.Vector3 extension.scene3d.Object3D.getWorldPosition(extension.scene3d.Vector3)
     public abstract java.lang.String extension.scene3d.Object3D.getName()
+    public abstract java.util.List<extension.scene3d.AnimationClip> extension.scene3d.Object3D.getAnimations()
     public abstract void extension.scene3d.Object3D.dispose()
     public abstract void extension.scene3d.Object3D.lookAt(double,double,double)
     public abstract void extension.scene3d.Object3D.lookAt(extension.scene3d.Vector3)
@@ -352,6 +414,8 @@ public abstract interface extension.scene3d.Raycaster [実装: エンジン]
 public abstract interface extension.scene3d.Scene extends extension.scene3d.SceneNode [実装: エンジン]
     public abstract boolean extension.scene3d.Scene.isDisposed()
     public abstract extension.scene3d.AmbientLight extension.scene3d.Scene.createAmbientLight(int,double)
+    public abstract extension.scene3d.AnimationClip extension.scene3d.Scene.createAnimationClip(java.lang.String,double,java.util.List<extension.scene3d.KeyframeTrack>)
+    public abstract extension.scene3d.AnimationMixer extension.scene3d.Scene.createAnimationMixer(extension.scene3d.Object3D)
     public abstract extension.scene3d.BufferGeometry extension.scene3d.Scene.createBoxGeometry(double,double,double)
     public abstract extension.scene3d.BufferGeometry extension.scene3d.Scene.createBufferGeometry()
     public abstract extension.scene3d.BufferGeometry extension.scene3d.Scene.createPlaneGeometry(double,double)
@@ -368,6 +432,8 @@ public abstract interface extension.scene3d.Scene extends extension.scene3d.Scen
     public abstract extension.scene3d.PerspectiveCamera extension.scene3d.Scene.createPerspectiveCamera(double,double,double)
     public abstract extension.scene3d.PointLight extension.scene3d.Scene.createPointLight(int,double,double)
     public abstract extension.scene3d.Raycaster extension.scene3d.Scene.createRaycaster()
+    public abstract extension.scene3d.Skeleton extension.scene3d.Scene.createSkeleton(java.util.List<? extends extension.scene3d.Object3D>)
+    public abstract extension.scene3d.SkinnedMesh extension.scene3d.Scene.createSkinnedMesh(extension.scene3d.BufferGeometry,extension.scene3d.Material,extension.scene3d.Skeleton)
     public abstract extension.scene3d.SpotLight extension.scene3d.Scene.createSpotLight(int,double,double,double)
     public abstract extension.scene3d.Texture extension.scene3d.Scene.createTexture(byte[])
     public abstract extension.scene3d.Texture extension.scene3d.Scene.createTexture(int,int,int[])
@@ -392,6 +458,10 @@ public abstract interface extension.scene3d.SceneNode [実装: エンジン]
     public abstract void extension.scene3d.SceneNode.addEventListener(java.lang.String,extension.scene3d.Object3DListener)
     public abstract void extension.scene3d.SceneNode.remove(extension.scene3d.Object3D)
     public abstract void extension.scene3d.SceneNode.removeEventListener(java.lang.String,extension.scene3d.Object3DListener)
+public abstract interface extension.scene3d.Skeleton [実装: エンジン]
+    public abstract java.util.List<extension.scene3d.Object3D> extension.scene3d.Skeleton.getBones()
+public abstract interface extension.scene3d.SkinnedMesh extends extension.scene3d.Mesh [実装: エンジン]
+    public abstract extension.scene3d.Skeleton extension.scene3d.SkinnedMesh.getSkeleton()
 public abstract interface extension.scene3d.SpotLight extends extension.scene3d.Light [実装: エンジン]
     public abstract double extension.scene3d.SpotLight.getAngle()
     public abstract double extension.scene3d.SpotLight.getPenumbra()

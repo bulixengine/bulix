@@ -49,15 +49,14 @@ abstract sealed class LightImpl extends NodeImpl implements Light {
     @Override
     public final void setColor(int rgb) {
         NodePart.Light l = part();
-        set(part(l.kind(), rgb, l.intensity(), l.range(), l.innerDegrees(), l.outerDegrees()));
+        set(l.withColor(LinearColor.channel(rgb, 16), LinearColor.channel(rgb, 8), LinearColor.channel(rgb, 0)));
     }
 
     @Override public final double getIntensity() { return part().intensity(); }
 
     @Override
     public final void setIntensity(double intensity) {
-        NodePart.Light l = part();
-        set(new NodePart.Light(l.kind(), l.r(), l.g(), l.b(), atLeastZero(intensity, "intensity"), l.range(), l.innerDegrees(), l.outerDegrees()));
+        set(part().withIntensity(atLeastZero(intensity, "intensity")));
     }
 
     /** 自分の -Z を {@code (x, y, z)}（親から見た向き）へ向ける。 */
@@ -67,8 +66,7 @@ abstract sealed class LightImpl extends NodeImpl implements Light {
     }
 
     final void range(double range) {
-        NodePart.Light l = part();
-        set(new NodePart.Light(l.kind(), l.r(), l.g(), l.b(), l.intensity(), atLeastZero(range, "range"), l.innerDegrees(), l.outerDegrees()));
+        set(part().withRange(atLeastZero(range, "range")));
     }
 
     /** 円錐の半角（ラジアン → 度）。 */
@@ -81,8 +79,7 @@ abstract sealed class LightImpl extends NodeImpl implements Light {
     final void cone(double angle, double penumbra) {
         double outer = angle(angle);
         if (!(penumbra >= 0 && penumbra <= 1)) throw new IllegalArgumentException("penumbra: " + penumbra);
-        NodePart.Light l = part();
-        set(new NodePart.Light(l.kind(), l.r(), l.g(), l.b(), l.intensity(), l.range(), (float) (outer * (1 - penumbra)), (float) outer));
+        set(part().withCone((float) (outer * (1 - penumbra)), (float) outer));
     }
 
     static final class Ambient extends LightImpl implements AmbientLight {
@@ -97,6 +94,18 @@ abstract sealed class LightImpl extends NodeImpl implements Light {
         }
 
         @Override public void setDirection(double x, double y, double z) { direct(x, y, z); }
+
+        @Override public boolean isCastShadow() { return part().castShadow(); }
+
+        @Override public void setCastShadow(boolean cast) { set(part().withShadow(cast, part().shadowDistance())); }
+
+        @Override public double getShadowDistance() { return part().shadowDistance(); }
+
+        @Override
+        public void setShadowDistance(double distance) {
+            if (!(distance > 0)) throw new IllegalArgumentException("distance: " + distance);
+            set(part().withShadow(part().castShadow(), f(distance, "distance")));
+        }
     }
 
     static final class Point extends LightImpl implements PointLight {

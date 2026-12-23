@@ -1,0 +1,32 @@
+package io.github.bulixengine.vulkan;
+
+import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.paint.gpu.SceneMotionCheck;
+import java.util.function.Consumer;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Test;
+
+/** P6d: 骨で動く形と主ライトの影を Vulkan で描く（{@link SceneMotionCheck}）。 */
+class VkSceneMotionTest {
+    private static void with(int width, Consumer<GpuRenderBackend> check) {
+        GpuRenderBackend b;
+        try {
+            b = VkTestBackends.backend(width, SceneMotionCheck.SIZE, 1f);
+        } catch (Throwable t) {
+            Assumptions.abort("Vulkan unavailable: " + t);
+            return;
+        }
+        try (b) {
+            check.accept(b);
+        }
+    }
+
+    @Test
+    void bonesMoveTheShapeLikeTheSoftwarePicture() { with(SceneMotionCheck.SIZE, SceneMotionCheck::skin); }
+
+    @Test
+    void theShadowFallsWhereTheRayToTheLightIsBlocked() { with(SceneMotionCheck.SIZE, SceneMotionCheck::shadow); }
+
+    @Test
+    void scenesInOneFrameKeepTheirOwnShadows() { with(SceneMotionCheck.SIZE * 3, SceneMotionCheck::manyWorlds); }
+}

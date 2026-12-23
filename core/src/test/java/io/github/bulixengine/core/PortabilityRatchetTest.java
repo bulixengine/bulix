@@ -129,7 +129,7 @@ class PortabilityRatchetTest {
     private static final Map<String, Integer> GLSL_SOURCES = Map.of(
             "core/kernel/gpu/shader/ShaderSources.java", 2,
             "core/kernel/gpu/shader/LayerShaderSources.java", 3,
-            "core/kernel/gpu/shader/Scene3DShaderSources.java", 3);
+            "core/kernel/gpu/shader/Scene3DShaderSources.java", 4);
 
     /** 版の行（GLSL の {@code #version N}）を書いてよいファイル（行頭または文字列の先頭。Javadoc の言及は数えない）。 */
     private static final Set<String> GLSL_VERSION_FILES = Set.of("platform/gpu/Glsl.java"); // M6f-7A: 前置きは装置の契約（GL の実装が本体に付ける）

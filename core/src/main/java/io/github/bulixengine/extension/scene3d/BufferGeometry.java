@@ -11,6 +11,9 @@ import org.jetbrains.annotations.Nullable;
  * 1 と 0）。{@code color} と {@code light} は 0〜1 で、256 段に丸める。{@code light} の 1 つ目はその場所に届く主ライトと環境光の割合、2 つ目は
  * {@link Scene#setBlockLight} の光の割合。</p>
  *
+ * <p>骨で動かす形（{@link Scene#createSkinnedMesh}）は {@code skinIndex}（4。動かす骨の、骨組みの中の番号）と {@code skinWeight}（4。その重み。合計が
+ * 1 になるようにそろえる）も入れる。</p>
+ *
  * <p>値は {@link #update} したとき（と、初めて物に使ったとき）に取り込み、使っている全ての物に効く。配列を使い回して書き換え、同じくらいの
  * 大きさで取り込み続ける間、頂点の数に比例する確保はしない（チャンクの組み直しに使う）。GPU へは変わった形だけを送る。</p>
  *

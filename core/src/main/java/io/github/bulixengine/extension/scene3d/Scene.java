@@ -2,6 +2,7 @@ package io.github.bulixengine.extension.scene3d;
 
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.FrameRequestCallback;
+import java.util.List;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -51,6 +52,24 @@ public interface Scene extends SceneNode {
     /** 初めは真下（-Y）へ照らす。 */
     SpotLight createSpotLight(int rgb, double intensity, double range, double angle);
 
+    // ---------------------------------------------------------------- 骨と動き
+
+    /** 今のワールドの姿勢を「形を作ったときの姿勢」とする骨組み。骨は {@link #createGroup} などの物で、親子は先に組んでおく。 */
+    Skeleton createSkeleton(List<? extends Object3D> bones);
+
+    /**
+     * 骨で動く物。{@code geometry} の頂点は、骨組みを作ったときのワールドの座標で置く。
+     *
+     * @throws IllegalArgumentException 形に {@code skinIndex}・{@code skinWeight} が無い・骨が足りない・別の場面の物
+     */
+    SkinnedMesh createSkinnedMesh(BufferGeometry geometry, Material material, Skeleton skeleton);
+
+    /** @param duration 長さ（秒）。負なら最後のキーの時刻 */
+    AnimationClip createAnimationClip(String name, double duration, List<KeyframeTrack> tracks);
+
+    /** {@code root} とその子孫を動かす再生機。 */
+    AnimationMixer createAnimationMixer(Object3D root);
+
     // ---------------------------------------------------------------- 形と材質
 
     BufferGeometry createBufferGeometry();
@@ -77,7 +96,7 @@ public interface Scene extends SceneNode {
     Texture createTexture(byte[] encoded);
 
     /**
-     * glTF（{@code .glb}、または {@code data:} で埋め込んだ {@code .gltf}）を読み、節の木をまとめた物を返す（まだ場面に付いていない）。
+     * glTF（{@code .glb}、または {@code data:} で埋め込んだ {@code .gltf}）を読み、節の木をまとめた物を返す（まだ場面に付いていない。骨と動きも読む。{@link Object3D#getAnimations}）。
      *
      * @throws IllegalArgumentException 壊れた・未対応の入力（場面は変わらない）
      */

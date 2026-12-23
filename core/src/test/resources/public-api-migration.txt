@@ -239,6 +239,14 @@ extension.scene3d.Vector3 | extension | P6a | 済み（P6a）: 3 つの数の組
 extension.scene3d.Quaternion | extension | P6a | 済み（P6a）: 回転 | SceneMathTest
 extension.scene3d.Matrix4 | extension | P6a | 済み（P6a）: 4×4 の行列 | SceneMathTest
 extension.scene3d.Color | extension | P6a | 済み（P6a）: 色 | SceneMathTest
+extension.scene3d.AnimationAction | extension | P6d | 済み（P6d）: 動き 1 つの再生の状態 | SceneMotionApiTest
+extension.scene3d.AnimationClip | extension | P6d | 済み（P6d）: ひとまとまりの動き | SceneMotionApiTest
+extension.scene3d.AnimationLoop | extension | P6d | 済み（P6d）: 動きの繰り返し方 | SceneMotionApiTest
+extension.scene3d.AnimationMixer | extension | P6d | 済み（P6d）: 物の木を動かす再生機 | SceneMotionApiTest
+extension.scene3d.KeyframeInterpolation | extension | P6d | 済み（P6d）: キーの間の値の決め方 | SceneMotionApiTest
+extension.scene3d.KeyframeTrack | extension | P6d | 済み（P6d）: 1 つの性質を動かすキーの列 | SceneMotionApiTest
+extension.scene3d.Skeleton | extension | P6d | 済み（P6d）: 骨組み | SceneMotionApiTest
+extension.scene3d.SkinnedMesh | extension | P6d | 済み（P6d）: 骨で動く物 | SceneMotionApiTest
 platform.media.VideoDecoder | platform | M6f-7A | 済み（M6f-7A）: platform の動画の復号の契約（旧 api.spi.VideoDecoder。既定はクラスパスの口、無ければ NativeCall の上にエンジンが組む OS のデコーダ） | VideoDecoderBridgeTest
 platform.media.VideoStream | platform | M6f-7A | 済み（M6f-7A）: platform の動画の復号の流れ（旧 api.spi.VideoStream） | VideoDecoderBridgeTest
 platform.media.AudioOutput | platform | M6f-7G-3 | 済み（M6f-7G-3）: platform の動画の音の出口（旧 core.media.AudioSink。View.Builder#audio で要素ごとに作る。単体は JavaSound、MOD は OpenAL） | VideoAudioContractTest

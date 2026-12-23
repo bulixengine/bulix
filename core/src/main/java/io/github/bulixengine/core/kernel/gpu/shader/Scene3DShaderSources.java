@@ -8,16 +8,8 @@ import io.github.bulixengine.platform.gpu.Glsl;
 final class Scene3DShaderSources {
     private Scene3DShaderSources() {}
 
-    /** 3D（モード A）のインスタンス頂点シェーダー。 */
-    public static final String SCENE3D_VERTEX = """
-            EF_LOC(0) in vec3 aPos;
-            EF_LOC(1) in vec3 aNorm;
-            EF_LOC(2) in vec2 aUv;
-            EF_LOC(3) in vec4 aColor;
-            EF_LOC(4) in vec2 aLight;
-
-            EF_TBO_F(8, uInstanceTboF);
-            EF_TBO_I(9, uInstanceTboI);
+    /** 3D のシェーダ（頂点・色・影の深さ）で同じ定数。 */
+    private static final String SCENE3D_PARAMS = """
             EF_UBO(0, PassParams) {
                 mat4 uViewProj;
                 vec4 uCameraPos;
@@ -30,7 +22,23 @@ final class Scene3DShaderSources {
                 int uBaseInstance;
                 int uExtraCount;
                 vec4 uExtra[24];
+                vec4 uShadow[3];
+                vec4 uShadowInfo;
+                int uSkinBase;
             };
+            """;
+
+    /** 3D（モード A）のインスタンス頂点シェーダー。 */
+    public static final String SCENE3D_VERTEX = SCENE3D_PARAMS + """
+            EF_LOC(0) in vec3 aPos;
+            EF_LOC(1) in vec3 aNorm;
+            EF_LOC(2) in vec2 aUv;
+            EF_LOC(3) in vec4 aColor;
+            EF_LOC(4) in vec2 aLight;
+
+            EF_TBO_F(8, uInstanceTboF);
+            EF_TBO_I(9, uInstanceTboI);
+            EF_TBO_I(10, uSkin);
 
             EF_LOC(0) out vec3 vWorldPos;
             EF_LOC(1) out vec3 vWorldNorm;
@@ -43,6 +51,26 @@ final class Scene3DShaderSources {
             // sRGB → 線形（LinearColor.fromSrgb と同じ式）。照明と合成は線形で計算し、sRGB へ戻すのは最後のパス（POST_FRAGMENT）だけ
             vec3 efLinear(vec3 c) {
                 return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.040450001), c));
+            }
+
+            // 頂点の骨の番号と重み（SkinRange の 16 バイト）で、骨の行列（uInstanceTboF の rows から 3 行ずつ）を混ぜて動かす。
+            // SkinRange.move と同じ式。変えるときは両方を直す
+            void efSkin(int rows, inout vec3 pos, inout vec3 norm) {
+                ivec4 s = EF_REC_I4(uSkin, EF_VERTEX_ID + uSkinBase);
+                ivec4 joint = ivec4(s.x & 0xFFFF, (s.x >> 16) & 0xFFFF, s.y & 0xFFFF, (s.y >> 16) & 0xFFFF);
+                vec4 weight = vec4(ivec4(s.z & 0xFFFF, (s.z >> 16) & 0xFFFF, s.w & 0xFFFF, (s.w >> 16) & 0xFFFF)) / 65535.0;
+                vec4 r0 = vec4(0.0), r1 = vec4(0.0), r2 = vec4(0.0);
+                for (int k = 0; k < 4; k++) {
+                    if (weight[k] == 0.0) continue;
+                    int at = rows + joint[k] * 3;
+                    r0 += EF_REC_V4(uInstanceTboF, at) * weight[k];
+                    r1 += EF_REC_V4(uInstanceTboF, at + 1) * weight[k];
+                    r2 += EF_REC_V4(uInstanceTboF, at + 2) * weight[k];
+                }
+                vec4 p = vec4(pos, 1.0);
+                pos = vec3(dot(r0, p), dot(r1, p), dot(r2, p));
+                vec3 c0 = cross(r1.xyz, r2.xyz), c1 = cross(r2.xyz, r0.xyz), c2 = cross(r0.xyz, r1.xyz);
+                norm = vec3(dot(c0, norm), dot(c1, norm), dot(c2, norm)) * (dot(r0.xyz, c0) < 0.0 ? -1.0 : 1.0);
             }
 
             void main() {
@@ -65,9 +93,11 @@ final class Scene3DShaderSources {
                 ivec4 t6i = EF_REC_I4(uInstanceTboI, baseTexel + 6);
                 ivec4 t7i = EF_REC_I4(uInstanceTboI, baseTexel + 7);
 
-                vec4 worldPos = model * vec4(aPos, 1.0);
+                vec3 pos = aPos, norm = aNorm;
+                if (t7i.w > 0) efSkin(t7i.w, pos, norm);
+                vec4 worldPos = model * vec4(pos, 1.0);
                 vWorldPos = worldPos.xyz;
-                vWorldNorm = normalize(normalMat * aNorm);
+                vWorldNorm = normalize(normalMat * norm);
                 vUv = aUv;
 
                 int argb = t7i.x;
@@ -97,7 +127,7 @@ final class Scene3DShaderSources {
             """;
 
     /** 3D（モード A）のフラグメントシェーダー。 */
-    public static final String SCENE3D_FRAGMENT = """
+    public static final String SCENE3D_FRAGMENT = SCENE3D_PARAMS + """
             EF_LOC(0) in vec3 vWorldPos;
             EF_LOC(1) in vec3 vWorldNorm;
             EF_LOC(2) in vec2 vUv;
@@ -106,21 +136,8 @@ final class Scene3DShaderSources {
             EF_LOC(5) in vec3 vEmissive;
             EF_LOC(6) in vec3 vLightCutoff;
 
-            EF_UBO(0, PassParams) {
-                mat4 uViewProj;
-                vec4 uCameraPos;
-                vec4 uLightDir;
-                vec4 uLightColor;
-                vec4 uAmbientColor;
-                vec4 uBlockLight;
-                vec4 uFog;
-                vec4 uFogColor;
-                int uBaseInstance;
-                int uExtraCount;
-                vec4 uExtra[24];
-            };
-
             EF_TEX2D(1, uBaseTex);
+            EF_TEX2D(2, uShadowMap);
 
             EF_LOC(0) out vec4 fragColor;
 
@@ -139,6 +156,26 @@ final class Scene3DShaderSources {
                 vec3 F = f0 + (1.0 - f0) * fw;
                 vec3 kd = (vec3(1.0) - F) * (1.0 - metallic);
                 return (kd * base + D * vis * F * 3.14159265) * radiance * ndl;
+            }
+
+            // 主ライトの光が届く割合: 影の面（光から見た深さ）を 4×4 画素の重み付きで比べる。面の升目の粗さで自分に影が落ちないよう、光に対する
+            // 傾きに応じて法線の向きへずらした点で引く
+            float efShadow(vec3 N, float ndl) {
+                vec4 p = vec4(vWorldPos + N * (uShadowInfo.y * 2.5 * sqrt(max(1.0 - ndl * ndl, 0.0))), 1.0);
+                vec2 at = vec2(dot(uShadow[0], p), dot(uShadow[1], p)) * uShadowInfo.z - 0.5;
+                float z = min(dot(uShadow[2], p) - uShadowInfo.w, 0.99999);
+                vec2 cell = floor(at), f = at - cell;
+                if (min(cell.x, cell.y) < 1.0 || max(cell.x, cell.y) > uShadowInfo.z - 3.0) return 1.0;
+                float lit = 0.0;
+                for (int y = -1; y <= 2; y++) {
+                    float wy = y == -1 ? 1.0 - f.y : y == 2 ? f.y : 1.0;
+                    for (int x = -1; x <= 2; x++) {
+                        float wx = x == -1 ? 1.0 - f.x : x == 2 ? f.x : 1.0;
+                        vec3 d = texelFetch(uShadowMap, ivec2(cell) + ivec2(x, y), 0).rgb;
+                        lit += wx * wy * step(z, dot(d, vec3(1.0, 1.0 / 255.0, 1.0 / 65025.0)));
+                    }
+                }
+                return lit / 9.0;
             }
 
             void main() {
@@ -176,7 +213,10 @@ final class Scene3DShaderSources {
                     vec3 f0 = mix(vec3(0.04), baseC.rgb, metallic);
 
                     // 頂点の光: x = 空の光（主ライトと環境光）の届く割合、y = ブロックの光の届く割合
-                    vec3 direct = efDirect(N, V, normalize(-uLightDir.xyz), uLightColor.xyz * vLightCutoff.x, baseC.rgb, metallic, a2, f0, ndv);
+                    vec3 sun = normalize(-uLightDir.xyz);
+                    float reach = vLightCutoff.x, facing = dot(N, sun);
+                    if (uShadowInfo.x > 0.5 && (flags & 32) != 0 && facing > 0.0) reach *= efShadow(N, facing);
+                    vec3 direct = efDirect(N, V, sun, uLightColor.xyz * reach, baseC.rgb, metallic, a2, f0, ndv);
                     // 追加ライト（ポイント / スポット）: 逆二乗減衰に範囲の窓、スポットは縁を smoothstep
                     for (int i = 0; i < uExtraCount; i++) {
                         vec4 la = uExtra[i * 3];
@@ -206,6 +246,27 @@ final class Scene3DShaderSources {
                     rgb = mix(rgb, uFogColor.xyz, ft * ft * (3.0 - 2.0 * ft));
                 }
                 fragColor = vec4(min(rgb, vec3(60000.0)) * alpha, alpha); // 半精度で無限大にしない
+            }
+            """;
+
+    /** 影の深さを書くフラグメントシェーダー（頂点は {@link #SCENE3D_VERTEX}）。深さを 3 成分へ 8 ビットずつ詰める。切り抜いた画素は書かない。 */
+    public static final String SCENE3D_SHADOW_FRAGMENT = SCENE3D_PARAMS + """
+            EF_LOC(2) in vec2 vUv;
+            EF_LOC(3) in vec4 vBaseColor;
+            EF_LOC(4) in vec4 vPbrFlags;
+            EF_LOC(6) in vec3 vLightCutoff;
+
+            EF_TEX2D(1, uBaseTex);
+
+            EF_LOC(0) out vec4 fragColor;
+
+            void main() {
+                int flags = int(vPbrFlags.w + 0.5);
+                float alpha = vBaseColor.a;
+                if ((flags & 4) != 0) alpha *= texture(uBaseTex, (flags & 8) != 0 ? fract(vUv) : vUv).a;
+                if (alpha < vLightCutoff.z) discard;
+                vec3 d = fract(min(gl_FragCoord.z, 0.999999) * vec3(1.0, 255.0, 65025.0));
+                fragColor = vec4(d.x - d.y / 255.0, d.y - d.z / 255.0, d.z, 1.0);
             }
             """;
 

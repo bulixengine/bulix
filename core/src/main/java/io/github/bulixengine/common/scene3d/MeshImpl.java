@@ -5,7 +5,7 @@ import io.github.bulixengine.extension.scene3d.Material;
 import io.github.bulixengine.extension.scene3d.Mesh;
 
 /** {@link Mesh} の実装（形と材質はノードの番号の欄だけが持つ）。 */
-final class MeshImpl extends NodeImpl implements Mesh {
+class MeshImpl extends NodeImpl implements Mesh {
     MeshImpl(NodeHost host, int id) {
         super(host, id);
     }
@@ -31,4 +31,12 @@ final class MeshImpl extends NodeImpl implements Mesh {
     public void setMaterial(Material material) {
         arena().setMaterial(id(), host.assets().materialId(material));
     }
+
+    @Override public boolean isCastShadow() { return arena().castsShadow(id()); }
+
+    @Override public void setCastShadow(boolean cast) { arena().setShadow(id(), cast, arena().receivesShadow(id())); }
+
+    @Override public boolean isReceiveShadow() { return arena().receivesShadow(id()); }
+
+    @Override public void setReceiveShadow(boolean receive) { arena().setShadow(id(), arena().castsShadow(id()), receive); }
 }

@@ -19,6 +19,7 @@ public final class Scene3DWorld {
     private final CameraSpec camera = new CameraSpec(this::cameraChanged);
     private final LightDesc light = new LightDesc(this::lightChanged);
     private final PanelNodes panels = new PanelNodes(this);
+    private final SkinnedNodes skinned = new SkinnedNodes();
     private SceneLook look = SceneLook.DEFAULT;
     private boolean orbitControls;
     private boolean closed;
@@ -164,9 +165,9 @@ public final class Scene3DWorld {
 
     // ------------------------------------------------------------------ カメラとライトのノード
 
-    /** ノード {@code id} をカメラ・ライトにする（設定を替えるのも同じ口）。 */
+    /** ノード {@code id} をカメラ・ライト・骨で動く物・モデルの根にする（設定を替えるのも同じ口）。 */
     public void setPart(int id, NodePart part) {
-        boolean known = arena.part(id) instanceof NodePart.Light;
+        boolean known = arena.part(id) instanceof NodePart.Light, skin = arena.part(id) instanceof SkinPart;
         arena.setPart(id, part);
         if (part instanceof NodePart.Light) {
             if (!known) {
@@ -180,6 +181,9 @@ public final class Scene3DWorld {
             lightChanged();
         } else if (part instanceof NodePart.Camera) {
             cameraChanged();
+        } else if (part instanceof SkinPart) {
+            if (!skin) skinned.add(arena, id);
+            arena.setMesh(id, arena.meshId(id)); // 箱を解き直す
         }
     }
 
@@ -254,6 +258,7 @@ public final class Scene3DWorld {
             geometry.settle();
         }
         Transform3DSystem.update(arena, geometry);
+        skinned.refresh(arena, geometry);
     }
 
     // ------------------------------------------------------------------ 写し
@@ -343,6 +348,7 @@ public final class Scene3DWorld {
                     main = true;
                     out.setDirection(dx, dy, dz);
                     out.setColor(l.r(), l.g(), l.b(), l.intensity());
+                    out.setShadow(l.castShadow(), l.shadowDistance());
                 }
             }
         }

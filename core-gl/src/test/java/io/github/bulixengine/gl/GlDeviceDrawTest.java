@@ -307,7 +307,7 @@ class GlDeviceDrawTest {
         u.position(ShaderPrograms.SCENE3D.std140Offsets()[8]);
         u.putInt(baseInstance);
         u.putInt(0); // uExtraCount（追加ライト無し）
-        u.position(ShaderPrograms.SCENE3D.uniformBytes()); // uExtra[24] は 0 のまま
+        u.position(ShaderPrograms.SCENE3D.uniformBytes()); // uExtra[24]・影・骨は 0 のまま
         u.flip();
         return u;
     }
@@ -352,7 +352,7 @@ class GlDeviceDrawTest {
             GpuBuffer vb = quad(d, half); // 前の輪で閉じたバッファの番号を使い回す
             GpuFrame f = d.beginFrame();
             GpuPass pass = f.beginPass(color, depth, LoadOp.CLEAR, 0x00000000, 1.0f, null);
-            pass.bind(p, new GpuBindings(new GpuBuffer[] {inst, inst}, new GpuTexture[] {white}, scene3dUniforms(0)));
+            pass.bind(p, new GpuBindings(new GpuBuffer[] {inst, inst}, new GpuTexture[] {white, white}, scene3dUniforms(0)));
             pass.bindMesh(vb, ib);
             pass.drawIndexedInstanced(6, 0L, 1, 0, 0);
             pass.end();
@@ -384,7 +384,8 @@ class GlDeviceDrawTest {
         GpuFrame f = d.beginFrame();
         GpuPass pass = f.beginPass(color, depth, LoadOp.CLEAR, 0x00000000, 1.0f, null);
         GpuBuffer[] recs = {inst, inst};
-        GpuTexture[] noTex = {d.createTexture(TextureDesc.rgba8(1, 1, false))}; // uBaseTex（無印の材質は読まない）
+        GpuTexture one = d.createTexture(TextureDesc.rgba8(1, 1, false));
+        GpuTexture[] noTex = {one, one}; // 材質の画像と影の面（無印の材質は読まない）
         pass.bind(p, new GpuBindings(recs, noTex, scene3dUniforms(0)));
         pass.bindMesh(vb, ib);
         pass.drawIndexedInstanced(6, 0L, 1, 0, 0);

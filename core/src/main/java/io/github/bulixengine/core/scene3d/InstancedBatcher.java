@@ -10,6 +10,7 @@ import java.util.Arrays;
  */
 public final class InstancedBatcher {
     public static final int INSTANCE_STRIDE_BYTES = 128;
+    private static final int SLOT_FLOATS = INSTANCE_STRIDE_BYTES / Float.BYTES;
     public static final int FLAG_DOUBLE_SIDED = 1 << 0;
     public static final int FLAG_UNLIT = 1 << 1;
     /** ベースカラー画像を掛ける。 */
@@ -19,6 +20,12 @@ public final class InstancedBatcher {
     /** 画像が線形の事前乗算（文書の部分木を貼った板。{@link Texture3D#linearPremultiplied}）。 */
     public static final int FLAG_PREMULTIPLIED = 1 << 4;
 
+    /** 主ライトの影を受ける。 */
+    public static final int FLAG_RECEIVES_SHADOW = 1 << 5;
+
+    private final PoseSlots poses = new PoseSlots();
+    /** 骨の姿勢を置いた最初のスロット（{@link #writePoses}）。 */
+    private int poseSlot;
     private long[] sortKeys = new long[256];
     private int[] sortNodes = new int[256];
 
@@ -29,6 +36,14 @@ public final class InstancedBatcher {
      * 計画の番号は写しのノードの番号。
      */
     public void preparePlan(Scene3DSnapshot s, CameraSpec camera, Scene3DUploadPlan plan) {
+        poses.clear();
+        plan(s, camera, plan, false);
+    }
+
+    /** 影のカメラ {@code light} に写る、影を落とす物の計画（{@link #preparePlan} の後に呼ぶ。骨の姿勢は同じ置き場所を使う）。 */
+    public void prepareShadowPlan(Scene3DSnapshot s, CameraSpec light, Scene3DUploadPlan plan) { plan(s, light, plan, true); }
+
+    private void plan(Scene3DSnapshot s, CameraSpec camera, Scene3DUploadPlan plan, boolean shadow) {
         int n = s.count();
         plan.reset(n);
         if (sortKeys.length < n) {
@@ -39,6 +54,7 @@ public final class InstancedBatcher {
         int visible = 0;
         int culled = 0;
         for (int i = s.next(0); i >= 0; i = s.next(i + 1)) {
+            if (shadow && !s.castsShadow(i)) continue;
             if (!camera.intersectsAabb(s.bound(i, 0), s.bound(i, 1), s.bound(i, 2), s.bound(i, 3), s.bound(i, 4), s.bound(i, 5))) {
                 culled++;
                 continue;
@@ -51,6 +67,8 @@ public final class InstancedBatcher {
             sortKeys[visible] = key;
             sortNodes[visible] = i;
             visible++;
+            float[] pose = s.pose(i);
+            if (pose != null) poses.add(pose);
         }
 
         if (visible > 1) {
@@ -88,15 +106,34 @@ public final class InstancedBatcher {
         return ((long) BlendMode3D.TRANSPARENT.code() & 0x3L) << 60 | (0x7FFFFFFFL - (depth & 0x7FFFFFFFL)) << 28 | i & 0xFFFFFFFL;
     }
 
+    /** 計画した物の骨の姿勢を置くスロットの数。 */
+    public int poseSlots() { return (poses.floats() + SLOT_FLOATS - 1) / SLOT_FLOATS; }
+
+    /** 計画した物の骨の姿勢を {@code firstSlot} 番目のスロットから書く（{@link #writeInstances} の前に呼ぶ）。 */
+    public void writePoses(PersistentVramBuffer instanceBuffer, int firstSlot) {
+        poseSlot = firstSlot;
+        if (poses.floats() == 0) return;
+        reserve(instanceBuffer, firstSlot + poseSlots());
+        for (int i = 0; i < poses.capacity(); i++) {
+            float[] pose = poses.pose(i);
+            if (pose == null) continue;
+            for (int k = 0, at = poses.start(i); k < pose.length; k++, at++) {
+                instanceBuffer.putFloat(firstSlot + at / SLOT_FLOATS, at % SLOT_FLOATS * Float.BYTES, pose[k]);
+            }
+        }
+    }
+
+    private static void reserve(PersistentVramBuffer buffer, int end) {
+        while (buffer.highWater() < end) if (buffer.allocate() < 0) return;
+    }
+
     /**
      * 計画の順に、写し {@code s} のノードの行列・法線行列・材質を {@code instanceBuffer} の {@code firstSlot} 番目のスロットから詰める。
      * 1 フレームに複数のワールドを描くとき、先のワールドの範囲を上書きしないよう後のワールドは後ろへ置く（描画コマンドは書き込みのあとで実行されるため）。
      */
     public int writeInstances(Scene3DSnapshot s, Scene3DUploadPlan plan, PersistentVramBuffer instanceBuffer, int firstSlot) {
         int count = Math.min(plan.instanceCount(), Math.max(0, instanceBuffer.capacity() - firstSlot));
-        while (instanceBuffer.highWater() < firstSlot + count) {
-            if (instanceBuffer.allocate() < 0) break;
-        }
+        reserve(instanceBuffer, firstSlot + count);
         int[] nodes = plan.sortedNodesArray();
 
         for (int i = 0; i < count; i++) {
@@ -163,7 +200,9 @@ public final class InstancedBatcher {
             MaterialDesc mat = s.material(id);
             int instFlags = (mat.doubleSided() ? FLAG_DOUBLE_SIDED : 0) | (mat.unlit() ? FLAG_UNLIT : 0)
                     | (mat.baseColorMap() != null ? FLAG_TEXTURED : 0) | (mat.mapRepeat() ? FLAG_REPEAT : 0)
-                    | (mat.baseColorMap() != null && mat.baseColorMap().panel() != null ? FLAG_PREMULTIPLIED : 0);
+                    | (mat.baseColorMap() != null && mat.baseColorMap().panel() != null ? FLAG_PREMULTIPLIED : 0)
+                    | (s.receivesShadow(id) ? FLAG_RECEIVES_SHADOW : 0);
+            float[] pose = s.pose(id);
 
             int metalByte = clampByte(mat.metallic() * 255.0f);
             int roughByte = clampByte(mat.roughness() * 255.0f);
@@ -181,7 +220,7 @@ public final class InstancedBatcher {
             instanceBuffer.putInt(slot, 112, mat.drawnColorArgb());
             instanceBuffer.putInt(slot, 116, pbrPacked);
             instanceBuffer.putInt(slot, 120, emissivePacked);
-            instanceBuffer.putInt(slot, 124, 0);
+            instanceBuffer.putInt(slot, 124, pose == null ? 0 : poseSlot * (SLOT_FLOATS / 4) + poses.at(pose) / 4); // 骨の行列の最初の行（0 なら骨で動かない）
         }
         return count;
     }

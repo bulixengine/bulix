@@ -1,9 +1,11 @@
 package io.github.bulixengine.common.scene3d;
 
 import io.github.bulixengine.core.kernel.memory.OffHeapFloatColumn;
+import io.github.bulixengine.core.scene3d.ClipsPart;
 import io.github.bulixengine.core.scene3d.NodeAim;
 import io.github.bulixengine.core.scene3d.NodePart;
 import io.github.bulixengine.core.scene3d.Scene3DArena;
+import io.github.bulixengine.extension.scene3d.AnimationClip;
 import io.github.bulixengine.extension.scene3d.Group;
 import io.github.bulixengine.extension.scene3d.Matrix4;
 import io.github.bulixengine.extension.scene3d.Object3D;
@@ -102,6 +104,11 @@ class NodeImpl implements Group {
 
     @Override public void setVisible(boolean visible) { arena().setVisible(id(), visible); }
 
+    @Override
+    public List<AnimationClip> getAnimations() {
+        return arena().part(id()) instanceof ClipsPart c ? c.clips().stream().<AnimationClip>map(ClipImpl::new).toList() : List.of();
+    }
+
     // ---------------------------------------------------------------- 姿勢
 
     private double trs(int component) {
@@ -177,10 +184,14 @@ class NodeImpl implements Group {
     public void lookAt(double x, double y, double z) {
         int n = id();
         host.world().solve();
-        NodeAim.lookAt(arena(), n, (float) world(12), (float) world(13), (float) world(14), f(x, "x"), f(y, "y"), f(z, "z"), arena().part(n) != null);
+        NodeAim.lookAt(arena(), n, (float) world(12), (float) world(13), (float) world(14), f(x, "x"), f(y, "y"), f(z, "z"), cameraOrLight(n));
         if (arena().part(n) instanceof NodePart.Camera c) {
             host.world().setPart(n, new NodePart.Camera(c.orthographic(), c.fovYRadians(), c.height(), c.near(), c.far(), (float) x, (float) y, (float) z));
         }
+    }
+
+    private boolean cameraOrLight(int n) {
+        return arena().part(n) instanceof NodePart.Camera || arena().part(n) instanceof NodePart.Light;
     }
 
     @Override public void lookAt(Vector3 p) { lookAt(p.x(), p.y(), p.z()); }

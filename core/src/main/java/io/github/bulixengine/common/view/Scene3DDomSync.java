@@ -455,6 +455,7 @@ public final class Scene3DDomSync {
         private void freeModel(Elem e) {
             for (int root : e.model) world.arena().freeNode(root); // 文書のノードは Java から外せないので、必ず生きている
             e.model = new int[0];
+            world.setPart(e.anchor, null); // モデルの動き
             freeModelAssets(e);
         }
 

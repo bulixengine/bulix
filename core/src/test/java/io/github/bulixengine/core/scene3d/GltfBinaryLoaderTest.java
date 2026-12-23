@@ -19,19 +19,19 @@ class GltfBinaryLoaderTest {
 
     // ------------------------------------------------------------------ .glb を組み立てる小道具
 
-    private static byte[] floats(float... v) {
+    static byte[] floats(float... v) {
         ByteBuffer b = ByteBuffer.allocate(v.length * 4).order(ByteOrder.LITTLE_ENDIAN);
         for (float f : v) b.putFloat(f);
         return b.array();
     }
 
-    private static byte[] u16(int... v) {
+    static byte[] u16(int... v) {
         ByteBuffer b = ByteBuffer.allocate(v.length * 2).order(ByteOrder.LITTLE_ENDIAN);
         for (int i : v) b.putShort((short) i);
         return b.array();
     }
 
-    private static byte[] glb(String json, byte[] bin) {
+    static byte[] glb(String json, byte[] bin) {
         byte[] j = json.getBytes(StandardCharsets.UTF_8);
         int jl = (j.length + 3) & ~3, bl = bin == null ? 0 : (bin.length + 3) & ~3;
         ByteBuffer b = ByteBuffer.allocate(12 + 8 + jl + (bin == null ? 0 : 8 + bl)).order(ByteOrder.LITTLE_ENDIAN);
@@ -45,7 +45,7 @@ class GltfBinaryLoaderTest {
         return b.array();
     }
 
-    private static byte[] cat(byte[]... parts) {
+    static byte[] cat(byte[]... parts) {
         ByteArrayOutputStream o = new ByteArrayOutputStream();
         for (byte[] p : parts) o.writeBytes(p);
         return o.toByteArray();

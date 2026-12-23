@@ -97,7 +97,21 @@ public final class Scene3DSnapshot {
         return materials[id >= 0 && id < materials.length ? id : 0];
     }
 
-    /** ノード {@code i} のワールド行列の成分 {@code k}（列優先）。 */
+    /** ノード {@code i} が影を落とすか（半透明の物は落とさない）。 */
+    public boolean castsShadow(int i) {
+        return (nodes[i >> SHIFT].casts >>> (i & LANE) & 1L) != 0 && material(i).blendMode() != BlendMode3D.TRANSPARENT;
+    }
+
+    /** ノード {@code i} が影を受けるか。 */
+    public boolean receivesShadow(int i) { return (nodes[i >> SHIFT].receives >>> (i & LANE) & 1L) != 0; }
+
+    /** 骨で動くノード {@code i} の骨の行列の列（{@link SkinRange#blend} で頂点へ掛ける。動かないノードは null）。書き換えない。 */
+    public float[] pose(int i) {
+        float[][] poses = nodes[i >> SHIFT].poses;
+        return poses == null ? null : poses[i & LANE];
+    }
+
+    /** ノード {@code i} のワールド行列の成分 {@code k}（列優先。骨で動くノードは単位行列）。 */
     public float matrix(int i, int k) { return nodes[i >> SHIFT].matrices[(i & LANE) * MATRIX_FLOATS + k]; }
 
     /** 半透明の物を奥から並べる鍵（ノードの箱の中心の {@link CameraSpec#sortDepth}）。 */

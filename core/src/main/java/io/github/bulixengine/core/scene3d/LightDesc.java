@@ -12,6 +12,8 @@ public final class LightDesc {
     private float lightG = 0.956f;
     private float lightB = 0.888f;
     private float intensity = 1.0f;
+    private boolean castShadow;
+    private float shadowDistance;
     private float ambientR = 0.064f;
     private float ambientG = 0.073f;
     private float ambientB = 0.101f;
@@ -66,6 +68,13 @@ public final class LightDesc {
         this.lightG = g;
         this.lightB = b;
         this.intensity = intensity;
+        edited();
+    }
+
+    /** 主ライトが影を落とすかと、影を描く視点からの距離。 */
+    public void setShadow(boolean casts, float distance) {
+        this.castShadow = casts;
+        this.shadowDistance = distance;
         edited();
     }
 
@@ -140,6 +149,7 @@ public final class LightDesc {
     private void copyFrom(LightDesc o) {
         dirX = o.dirX; dirY = o.dirY; dirZ = o.dirZ;
         lightR = o.lightR; lightG = o.lightG; lightB = o.lightB; intensity = o.intensity;
+        castShadow = o.castShadow; shadowDistance = o.shadowDistance;
         ambientR = o.ambientR; ambientG = o.ambientG; ambientB = o.ambientB;
         System.arraycopy(o.extra, 0, extra, 0, extra.length);
         extraCount = o.extraCount;
@@ -155,6 +165,8 @@ public final class LightDesc {
     public float lightG() { return lightG; }
     public float lightB() { return lightB; }
     public float intensity() { return intensity; }
+    public boolean castShadow() { return castShadow; }
+    public float shadowDistance() { return shadowDistance; }
     public float ambientR() { return ambientR; }
     public float ambientG() { return ambientG; }
     public float ambientB() { return ambientB; }

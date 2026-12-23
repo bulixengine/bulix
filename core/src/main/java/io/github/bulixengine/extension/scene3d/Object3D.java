@@ -1,5 +1,6 @@
 package io.github.bulixengine.extension.scene3d;
 
+import java.util.List;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -38,6 +39,9 @@ public interface Object3D extends SceneNode {
     String getName();
 
     void setName(String name);
+
+    /** 読み込んだモデルの動き（glTF の根の物・文書の {@code src} の物だけが持つ。無ければ空）。{@link Scene#createAnimationMixer} で再生する。 */
+    List<AnimationClip> getAnimations();
 
     /** 自分の可視の設定。親が隠れていれば、真でも描かれない。 */
     boolean isVisible();
