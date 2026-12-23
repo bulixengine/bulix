@@ -188,10 +188,10 @@ jobs:
       - name: Core and desktop tests
         run: ./gradlew :core:test :core-desktop:test -Ptest.excludeTags=timing --stacktrace --continue
 
-      # GitHub の Windows には GL 3.2 も Vulkan も無いので、GPU の試験は上の devices が受け持つ。ここは数を残すだけ
-      - name: Report the counts
+      # GitHub の Windows には GL 3.2 も Vulkan も無いので、GPU の試験は上の devices が受け持つ。中断した数は表に固定する
+      - name: Other tests really ran
         if: always()
-        run: java -Dstdout.encoding=UTF-8 scripts/CiAbortedTests.java windows core core-desktop --report
+        run: java -Dstdout.encoding=UTF-8 scripts/CiAbortedTests.java windows core core-desktop
 
       - name: Summarize test failures
         if: failure()
