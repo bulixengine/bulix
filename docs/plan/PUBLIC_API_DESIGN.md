@@ -2,7 +2,7 @@
 
 2026-12-19 作成・2026-12-22 改訂。公開 API の契約と試験方法を定める。実施順と進捗は[本編 §3.1](ENGINE_REARCHITECTURE_PLAN.md#mod-progress)、分割と公開の条件は[§3.6](ENGINE_REARCHITECTURE_PLAN.md#ga)、候補ごとの結果は[§4.1](ENGINE_REARCHITECTURE_PLAN.md#candidate-results)で管理する。
 
-[公開範囲](#m6f-1) ｜ [所有権](#m6f-2) ｜ [Web](#m6f-3) ｜ [描画と入力](#m6f-4) ｜ [拡張](#m6f-5) ｜ [Java UI](#m6f-6) ｜ [公式利用者](#m6f-7) ｜ **[分割前の検証 7H](#m6f-7h)** ｜ [alpha の前に決める形](#m6f-9) ｜ [動作の契約](#m6f-10) ｜ [alpha 後の互換性](#m6f-8)
+[公開範囲](#m6f-1) ｜ [所有権](#m6f-2) ｜ [Web](#m6f-3) ｜ [描画と入力](#m6f-4) ｜ [拡張](#m6f-5) ｜ [Java UI](#m6f-6) ｜ [公式利用者](#m6f-7) ｜ **[分割前の検証 7H](#m6f-7h)** ｜ [alpha の前に決める形](#m6f-9) ｜ [動作の契約](#m6f-10) ｜ [複数行の編集](#m6f-11) ｜ [alpha 後に足す口](#m6f-12) ｜ [alpha 後の互換性](#m6f-8)
 
 実装済みの段の移行手順、旧型の対応、実装例と試験結果は[記録 13](archive/13_public_api_through_7g4.md)に移した。契約と実装の差は [7H-1](#m6f-7h-1)〜[7H-4](#m6f-7h-4) で解消した。
 
@@ -380,6 +380,45 @@ try (var engine = BulixEngine.builder().build();
 **検証（2026-12-23、`3d69d9937`）**　実際の CI の 3 ジョブ（Linux の core 4,951 件・装置 436 件、Windows の core 4,959 件・desktop 70 件）が失敗 0。手元の Linux Full は 5,467 件で失敗 0。`costGate`・`memoryAndLatencyGate`（Windows・Linux）と、MOD の `check.sh --engine`（GameTest 6 / 6。ソース版と配布 JAR 版）も合格。直す前に落ちるのを見たのは A〜C の 27 件と D〜F の 10 件。残りの試験は新しい口か新しい形を使うので、前の版ではコンパイルできない。record をやめた影響で `PlatformContractTest`、サービスを減らした影響で `JpmsDescriptorTest` が落ち、どちらも見る範囲を広げた形に直した。
 
 **完了条件**　表の全ての直しに試験があり、前の版で書ける試験は直す前に落ちる。全件・性能の検査・MOD の検査が合格し、`ApiSignatureTest` の差分が表の範囲に収まる。
+
+<a id="m6f-11"></a>
+
+## M6f-11　alpha の前に、複数行の `contenteditable` と追加の出力の起床を直す
+
+2026-12-23 に MOD の改善計画（`../EnderFrameLib/docs/MOD_IMPROVEMENT_PLAN.md` の 13 章）と Lunex の設計計画（「Enderframe・Bulix への要望」）から来た 15 件を、公開 API だけのプログラムと Chrome 159 で確かめた。rc.9 と rc.10 で同じ結果。切り取りで文字が失われるので alpha の前に直す。足すだけの口は [M6f-12](#m6f-12)。
+
+| 件 | 今の動きと原因 | 直し方 | 状態 |
+| --- | --- | --- | --- |
+| A 平文の位置 | `<div>ab</div><div>cd</div>` で → が 2 行目の 1 文字目の後ろで止まり、2 行目の `gamma` を切り取るとクリップボードは改行だけになる。ブロック境界の改行を次の文字の節として登録し、位置を引くとき先に当たる（`DomSelectionNav`）。単語移動・IME の周辺の文字・`EditState`・ドラッグの移動も同じ表を引く | 平文の表を、文字・`<br>`・ブロック境界・空行の置き場（何も足さない `<br>`）の 4 種の区間にし、1 つの位置に 1 つの DOM の点を対応させる（`EditText`）。Ctrl+→ は次の語の始めに止まる（Windows の Chrome） | 済み |
+| B 空行の上下とクリック | 行を文字の断片だけから作るので、空行を飛ばす（`DomCaretGeometry`） | 空行も行として数え、位置は前の文字の行から行の高さで求める。続けた `<br>` と `pre` の空行のキャレットが文書の左上に描かれていたのも直した | 済み |
+| C 選択の文字列 | `Selection#toString` が `Range` の文字をつなぐだけで、行の区切りが無い。コピーは空行の `<br>` を改行に二重に数える | `innerText` の走査（`RenderedText`）を範囲に限って使い、コピー・切り取り・ドラッグも同じ文字列にする（`SelectedText`） | 済み |
+| D 空行の置き場の `<br>` | 文字を打っても `<br>` が残る。全体を消すと空の `<div>` が残り、キャレットの置き場が無くなる | 打ったら置き場を外し、空になったブロックには置く（`DomSpanDelete`）。`plaintext-only` は Chrome と同じく空白と改行をそのまま見せる（`ua.css` の `white-space: pre-wrap`） | 済み |
+| E `untilNextFrameMs` | 追加の出力（`View#openOutput`）だけで描くビューは、描いた後も 0 のままで休めない。描いたかをビュー自身の描画先だけで見る | 下の規則（`DrawnState`） | 済み |
+
+**E の規則**　最新の確定したフレームを、ビュー自身の描画器か開いている追加の出力のどれか 1 つが描き終えれば、フレームは要らない（全てが描き終えるのを待つと、使っていない描画先が 1 つあるだけで休めない）。2 つ以上へ描くホストは、0 のときに見えている描画先の全てへ描く。描画先を開いた・閉じた・作り直したときは 1 度 0 に戻る。
+
+**試験**　`scripts/contenteditable-navigation.mjs` が実機の Chrome のキー入力で取った表 `contenteditable/chrome-navigation.txt`（矢印・Shift＋矢印・Ctrl＋矢印・選択の文字列・範囲の削除・1 文字の削除と入力）と、公開 API だけで突き合わせる。M6f-3E の表は 1 つの節の中の編集だけで、移動・コピー・切り取りを持たなかった。
+
+**表に合わせない行**　3,824 行のうち 148 行（`ContentEditableNavigationTest#deviation` が理由と件数を持つ）。多くは `plaintext-only` でつないだ行に残る要らない `<br>` と、移した文字の見た目を保つ `<span style>`。編集の行では、見える文字が Chrome と同じことも照合する。
+
+**完了条件**　表と一致し、違いを残す行は理由つきで試験に列挙する。直す前に落ちる。全件・性能の検査・MOD の検査が合格し、公開 API の署名は変わらない。エンジンが変わるので `2.0.0-rc.11` で [7H](#m6f-7h) の自動の項目を取り直す。rc.11 には P6（3D）も含めるので、取り直しは P6 の段が `dev` に入った後（利用者の決定。2026-12-23）。
+
+<a id="m6f-12"></a>
+
+## M6f-12　alpha の後に足す口（MOD と Lunex の要望）
+
+どれも `@ApiStatus.NonExtendable` の型へのメソッドの追加か新しい型で、足しても互換が壊れない。上から順に行う。
+
+| 件 | 今の状態 | 形（案） |
+| --- | --- | --- |
+| `copy`・`cut`・`paste` と `InputEvent#getDataTransfer` | イベントを送らない。`DataTransfer` はドラッグ＆ドロップ（M6f-3F）で既にある | Clipboard API の `ClipboardEvent`（`getClipboardData`）と Input Events の `dataTransfer`。文字でない形式はビューの中だけで持つ。Lunex の PI-2 の前提 |
+| `scrollIntoView` の指定 | 引数なしだけ（`block: "start"`）。見えている行も上端へ動く | CSSOM View の `scrollIntoView(ScrollIntoViewOptions)`（`block`・`inline`・`behavior`） |
+| 見えないビュー | ホストが知らせる口が無い | Page Visibility の `Document#getHidden`・`getVisibilityState`・`visibilitychange`。見えない間は `requestAnimationFrame` を止め、タイマーを間引く |
+| 温めの口 | 内部に `EnginePrewarm` があるが公開していない。見本の頁を描けば代わりになる | `BulixEngine` の static の口。MOD の EF3-4 の計測で差が出なければ、口を足さず `EnginePrewarm` を消す |
+
+**計測を待つもの**　`<img>` と背景画像がホストのテクスチャを受け取る口、描き手をまとめて呼ぶ口。MOD の EF3-7 の値が出てから決める（独自要素は今も `HostDrawing#texture` で渡せる）。
+
+**エンジンでは行わないもの**　`selectionStart` ほかは rc.10 で済み（M6f-10）。IME の変換中の文字と候補の窓は入力の口（`HostInput#compositionUpdate`）と `EditState#caret` があり、残りは MOD。F5・F12 は MOD の画面の決め打ち。
 
 <a id="m6f-8"></a>
 

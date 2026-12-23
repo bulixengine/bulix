@@ -388,8 +388,10 @@ public final class TextEditController {
         if (pt == null) return;
         HtmlSelection sel = (HtmlSelection) doc.getSelection();
         if (count == 2) {
-            DomSelectionNav.DomPoint[] w = DomSelectionNav.wordRange(target, sel, pt);
-            sel.setBaseAndExtent(w[0].node(), w[0].offset(), w[1].node(), w[1].offset());
+            EditText flat = EditText.of(target);
+            int[] w = flat.wordRange(flat.offsetOf(pt));
+            DomSelectionNav.DomPoint from = flat.pointAt(w[0], false), to = flat.caretAt(w[1]);
+            sel.setBaseAndExtent(from.node(), from.offset(), to.node(), to.offset());
         } else if (count >= 3) {
             DomSelectionNav.DomPoint[] b = DomSelectionNav.blockRange(target, pt);
             sel.setBaseAndExtent(b[0].node(), b[0].offset(), b[1].node(), b[1].offset());
@@ -509,12 +511,17 @@ public final class TextEditController {
             return new EditSnapshot(start, end, back, comp, cursor, caret, before, after);
         }
         HtmlSelection sel = DomSelectionNav.selectionInside(target);
-        DomSelectionNav.Flattened flat = DomSelectionNav.flatten(target, sel);
+        EditText flat = EditText.of(target);
+        int anchor = sel == null ? 0 : flat.offsetOf(DomSelectionNav.anchorPoint(sel));
+        int focus = sel == null ? 0 : flat.offsetOf(DomSelectionNav.focusPoint(sel));
+        int start = Math.min(anchor, focus), end = Math.max(anchor, focus);
+        String text = flat.text();
         DomMutations.Composition comp = compositions.get(target);
         String compText = comp != null && comp.active() ? comp.text : "";
         int compCursor = comp != null && comp.active() ? Math.max(0, Math.min(comp.cursor, compText.length())) : 0;
-        return new EditSnapshot(flat.selStart(), flat.selEnd(), flat.backward(), compText, compCursor, caret,
-                flat.textBefore(), flat.textAfter());
+        return new EditSnapshot(start, end, focus < anchor, compText, compCursor, caret,
+                text.substring(Math.max(0, start - DomSelectionNav.SURROUNDING_LIMIT), start),
+                text.substring(end, Math.min(text.length(), end + DomSelectionNav.SURROUNDING_LIMIT)));
     }
 
     private FontResolver fonts() {

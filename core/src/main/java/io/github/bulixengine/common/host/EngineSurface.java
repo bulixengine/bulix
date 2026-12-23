@@ -130,7 +130,8 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     /** ホストの GL の文脈と共有して描くか（描き終えたら、ホストの文脈が結果を読めるよう GPU の側で待たせる。M6f-7B）。 */
     private final boolean onHostGl;
     /** 別の細かさで描く追加の出力（{@link #openOutput}。M6f-7B）。 */
-    private final ViewOutputs outputs = new ViewOutputs(this::createBackend, this::textureOf, this::drawOn);
+    private final ViewOutputs outputs = new ViewOutputs(this::createBackend, this::textureOf, this::drawOn,
+            this::targetsChanged);
 
     private EngineSurface(EngineResources engine, Consumer<EngineSurface> onClosed, ViewSpec s, EngineContext context, WebFonts webFonts, StandaloneHost view,
                           ViewSetup.BackendFactory factory, GpuBackendProvider[] gpuProvider, RenderBackend backend, ImageProvider images,
@@ -565,6 +566,10 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         synchronized (renderLock) {
             if (!closed.get()) run(view::stepMedia);
         }
+    }
+
+    private void targetsChanged() {
+        view.drawn.forget();
     }
 
     /** 追加の出力の描画器 {@code b} へ、出力が前に描いたもの {@code target} と比べて描く（{@link ViewOutputs}。M6f-7B）。 */

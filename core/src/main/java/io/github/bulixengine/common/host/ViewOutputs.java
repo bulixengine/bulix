@@ -27,18 +27,23 @@ final class ViewOutputs {
     private final ViewSetup.BackendFactory backends;
     private final BiFunction<RenderBackend, Float, Optional<TextureHandle>> textures;
     private final Draw draw;
+    /** 出力を開いた・閉じた・作り直した（起床の判定。M6f-11）。 */
+    private final Runnable changed;
     private final List<Output> open = new CopyOnWriteArrayList<>();
 
-    ViewOutputs(ViewSetup.BackendFactory backends, BiFunction<RenderBackend, Float, Optional<TextureHandle>> textures, Draw draw) {
+    ViewOutputs(ViewSetup.BackendFactory backends, BiFunction<RenderBackend, Float, Optional<TextureHandle>> textures, Draw draw,
+                Runnable changed) {
         this.backends = backends;
         this.textures = textures;
         this.draw = draw;
+        this.changed = changed;
     }
 
     ViewOutput open(float devicePixelRatio, int width, int height) {
         if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
         Output o = new Output(devicePixelRatio, backends.create(width, height, devicePixelRatio));
         open.add(o);
+        changed.run();
         return o;
     }
 
@@ -50,6 +55,7 @@ final class ViewOutputs {
             o.target = new DrawTarget();
             old.close();
         }
+        if (!open.isEmpty()) changed.run();
     }
 
     /** ビューを閉じる: 全ての出力を閉じる（1 つが投げても残りを閉じ、失敗は {@code failures} へ足す。M6f-7H-1）。 */
@@ -91,6 +97,7 @@ final class ViewOutputs {
             if (closed) return;
             closed = true;
             open.remove(this);
+            changed.run();
             backend.close();
         }
     }

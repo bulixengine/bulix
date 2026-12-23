@@ -209,7 +209,7 @@ public final class HtmlSelection implements Selection {
 
     @Override
     public String toString() {
-        return range == null ? "" : range.toString();
+        return range == null ? "" : SelectedText.of(document, range);
     }
 
     private void requireRange() {

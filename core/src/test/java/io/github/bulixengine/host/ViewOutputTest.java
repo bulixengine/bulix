@@ -53,6 +53,42 @@ class ViewOutputTest {
         }
     }
 
+    /** ビュー自身で描かず、追加の出力だけで描くビューも休める（M6f-11）。 */
+    @Test
+    void drawingOnOneOutputIsEnoughToSleep() {
+        try (View v = view()) {
+            v.stepLogic(0);
+            ViewOutput out = v.openOutput(2f);
+            assertEquals(0, v.untilNextFrameMs(), "まだどこにも描いていない");
+            assertTrue(out.render(v.frames().committed().orElseThrow(), 0));
+            assertEquals(Double.POSITIVE_INFINITY, v.untilNextFrameMs(), "出力が描き終えた");
+
+            v.window().getDocument().getElementById("r").setAttribute("style", "width:5px;height:5px;background:red");
+            assertEquals(0, v.untilNextFrameMs());
+            v.stepLogic(16);
+            assertEquals(0, v.untilNextFrameMs(), "確定したが描いていない");
+            FrameSnapshot c = v.frames().committed().orElseThrow();
+            assertTrue(out.render(c, 16));
+            assertEquals(Double.POSITIVE_INFINITY, v.untilNextFrameMs());
+
+            v.requestFrame();
+            assertEquals(0, v.untilNextFrameMs());
+            v.stepLogic(32);
+            c = v.frames().committed().orElseThrow();
+            assertTrue(out.render(c, 32));
+            assertEquals(Double.POSITIVE_INFINITY, v.untilNextFrameMs(), "描き直しの求めも出力が満たす");
+
+            ViewOutput second = v.openOutput(1f);
+            assertEquals(0, v.untilNextFrameMs(), "開いた出力はまだ描いていない");
+            assertTrue(second.render(c, 48));
+            assertEquals(Double.POSITIVE_INFINITY, v.untilNextFrameMs());
+            second.close();
+            assertEquals(0, v.untilNextFrameMs(), "閉じたら、残りの描画先が描き終えているかをもう 1 度確かめる");
+            assertFalse(out.render(c, 64));
+            assertEquals(Double.POSITIVE_INFINITY, v.untilNextFrameMs());
+        }
+    }
+
     @Test
     void outputsFollowTheViewSizeAndCloseWithIt() {
         View v = view();

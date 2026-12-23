@@ -121,6 +121,8 @@ input[type="reset"], input[type="button"], input[type="submit"], button { text-a
 input, button, select, textarea { display: inline-block; }
 input[type="radio"], input[type="checkbox"], input[type="reset"], input[type="button"], input[type="submit"], input[type="color"], input[type="search"], select, button { box-sizing: border-box; }
 textarea { white-space: pre-wrap; }
+/* 平文だけの編集の根は空白と改行をそのまま見せる（Chromium の実測。打った改行は文字の改行として入る） */
+[contenteditable="plaintext-only" i] { white-space: pre-wrap; }
 /* フォームコントロールは中身を枠で切る（Chromium の実測。チェックボックス・ラジオ・レンジの印は枠の外にも描く） */
 input, select { overflow: clip; }
 input[type="checkbox"], input[type="radio"], input[type="range"] { overflow: visible; }

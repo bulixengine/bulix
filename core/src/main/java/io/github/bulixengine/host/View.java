@@ -214,6 +214,9 @@ public interface View extends AutoCloseable {
      * まだ描いていない確定したフレーム・{@link #requestFrame}）、期限のあるタイマーだけが待っていればその時刻まで（1 ミリ秒より細かい端数を含む）、
      * 何も無ければ {@link Double#POSITIVE_INFINITY}（入力が来るまで眠ってよい）。整数のミリ秒を取る口で眠るときは
      * {@code (long) Math.ceil(ms)} にする（切り捨てると期限の直前に 0 で回り続ける。無限は {@link Long#MAX_VALUE} になる）。
+     *
+     * <p>確定したフレームは、ビュー自身の描画器か開いている追加の出力（{@link #openOutput}）のどれか 1 つが描き終えれば、描いたとみなす。
+     * 追加の出力だけで描くビューも休める。2 つ以上へ描くホストは、0 のときに見えている描画先の全てへ描く。</p>
      */
     double untilNextFrameMs();
 

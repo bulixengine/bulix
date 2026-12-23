@@ -147,19 +147,40 @@ final class DomCaretGeometry {
     static DomSelectionNav.DomPoint pointToDom(EngineView view, HtmlNode host, double px, double py) {
         SceneLocation hostLoc = view.locate(host);
         if (hostLoc == null) return null;
-        List<RunBox> runs = collectRuns(view, host);
-        if (runs.isEmpty()) return DomSelectionNav.initialPoint(host);
-        RunBox best = findNearestRun(runs, px, py);
-        if (best == null) return DomSelectionNav.initialPoint(host);
-        return new DomSelectionNav.DomPoint(best.node(), best.rawOffsetAt(px));
+        LineBox best = nearest(collectLines(view, host), px, py);
+        return best == null ? DomSelectionNav.initialPoint(host) : best.pointAt(px);
     }
 
-    /** 行（縦方向）が最も近い断片を選び、その行の中で横方向が最も近い断片を返す。 */
+    /** 行の中のキャレットを置ける箱 1 つ: 文字の断片か、空の行の置き場（{@code run} が null。M6f-11）。 */
+    private record LineBox(@Nullable RunBox run, @Nullable DomSelectionNav.DomPoint empty, float x, float y, float w, float h) {
+        DomSelectionNav.DomPoint pointAt(double px) {
+            return run != null ? new DomSelectionNav.DomPoint(run.node(), run.rawOffsetAt(px)) : empty;
+        }
+
+        float midY() {
+            return y + h * 0.5f;
+        }
+    }
+
+    /** 文字の断片と空の行（上下の移動とクリックは、文字の無い行にも止まる）。 */
+    private static List<LineBox> collectLines(EngineView view, HtmlNode host) {
+        List<RunBox> runs = collectRuns(view, host);
+        List<LineBox> out = new ArrayList<>();
+        for (RunBox r : runs) out.add(new LineBox(r, null, r.x(), r.y(), r.w(), r.h()));
+        EditText flat = EditText.of(host);
+        for (int line : flat.emptyLines()) {
+            float[] c = emptyLineCaret(view, host, flat, line, runs);
+            if (c != null) out.add(new LineBox(null, flat.caretAt(line), c[0], c[1], 0f, c[3]));
+        }
+        return out;
+    }
+
+    /** 行（縦方向）が最も近い箱を選び、その行の中で横方向が最も近い箱を返す。 */
     @Nullable
-    private static RunBox findNearestRun(List<RunBox> runs, double px, double py) {
-        RunBox best = null;
+    private static LineBox nearest(List<LineBox> lines, double px, double py) {
+        LineBox best = null;
         double bestScore = Double.POSITIVE_INFINITY;
-        for (RunBox r : runs) {
+        for (LineBox r : lines) {
             double dy = py < r.y() ? r.y() - py : py > r.y() + r.h() ? py - (r.y() + r.h()) : 0.0;
             double dx = px < r.x() ? r.x() - px : px > r.x() + r.w() ? px - (r.x() + r.w()) : 0.0;
             double score = dy * 1000.0 + dx;
@@ -177,6 +198,17 @@ final class DomCaretGeometry {
         SceneLocation hostLoc = view.locate(host);
         if (hostLoc == null) return null;
         List<RunBox> runs = collectRuns(view, host);
+        if (node != null) {
+            EditText flat = EditText.of(host);
+            int at = flat.offsetOf(new DomSelectionNav.DomPoint(node, offset));
+            float[] empty = flat.isEmptyLine(at) ? emptyLineCaret(view, host, flat, at, runs) : null;
+            if (empty != null) return empty;
+            DomSelectionNav.DomPoint shown = flat.caretAt(at);
+            if (node.nodeType == NodeType.ELEMENT && shown.node().nodeType == NodeType.TEXT) { // 要素の境目は、同じ位置の文字で測る
+                node = shown.node();
+                offset = shown.offset();
+            }
+        }
         if (node != null && node.nodeType == NodeType.TEXT) {
             RunBox match = null;
             for (RunBox r : runs) {
@@ -201,6 +233,44 @@ final class DomCaretGeometry {
         float cx = hostLoc.x() + hostLoc.bL() + hostLoc.pL();
         float cy = hostLoc.y() + hostLoc.bT() + hostLoc.pT();
         return new float[]{cx, cy, 1f, h};
+    }
+
+    /**
+     * 文字の無い行（平文の位置 {@code at}）のキャレットの矩形。{@code <br>} と空の行は描く物も自分の箱も持たないので、同じブロックの前の文字の行
+     * から（無ければ、前のブロックの下端かブロックの中身の上端から）行の高さで数える。
+     */
+    @Nullable
+    private static float[] emptyLineCaret(EngineView view, HtmlNode host, EditText flat, int at, List<RunBox> runs) {
+        DomSelectionNav.DomPoint pt = flat.caretAt(at);
+        HtmlNode block = DomSelectionNav.nearestBlock(host, pt.node());
+        SceneLocation loc = view.locate(block);
+        if (loc == null || loc.layer().displayNone()) return null;
+        FontStyle st = TextFieldOverlay.style(loc);
+        OutlineFontFace face = TextFieldOverlay.face(view.host().fontResolver(), loc);
+        float h = Math.max(1f, face != null ? face.ascent(st) + face.descent(st) : st.fontSizePx() * 1.2f);
+        float lineH = loc.lineHeightPx() > 0 ? loc.lineHeightPx() : h;
+        float x = loc.x() + loc.bL() + loc.pL();
+        int from = flat.runStart(at);
+        RunBox before = null;
+        int end = from;
+        for (RunBox r : runs) {
+            int e = flat.offsetOf(new DomSelectionNav.DomPoint(r.node(), r.charToRaw()[r.charToRaw().length - 1]));
+            if (e < from || e >= at) continue;
+            before = r;
+            end = e;
+        }
+        int lines = (int) flat.text().substring(end, at).chars().filter(ch -> ch == '\n').count();
+        if (before != null) return new float[]{x, before.y() + lines * lineH, 1f, h};
+        float top = loc.y() + loc.bT() + loc.pT();
+        List<HtmlNode> siblings = block.children();
+        HtmlNode child = pt.node();
+        while (child != block && child.parent() != block) child = child.parent();
+        int index = child == block ? pt.offset() : siblings.indexOf(child);
+        for (int i = 0; i < index && i < siblings.size(); i++) {
+            SceneLocation above = DomSelectionNav.isBlock(siblings.get(i)) ? view.locate(siblings.get(i)) : null;
+            if (above != null) top = above.y() + above.h();
+        }
+        return new float[]{x, top + lines * lineH + (lineH - h) * 0.5f, 1f, h};
     }
 
     @Nullable
@@ -258,15 +328,14 @@ final class DomCaretGeometry {
 
     /** 視覚的な行の上下移動（{@code ArrowUp} / {@code ArrowDown}）。 */
     static DomSelectionNav.DomPoint verticalMove(EngineView view, HtmlNode host, DomSelectionNav.DomPoint from, float desiredX, int dir) {
-        List<RunBox> runs = collectRuns(view, host);
+        List<LineBox> lines = collectLines(view, host);
         float[] cur = caretRect(view, host, from.node(), from.offset());
-        if (cur == null || runs.isEmpty()) return from;
-        float curMidY = cur[1] + cur[3] * 0.5f;
+        if (cur == null || lines.isEmpty()) return from;
         float targetX = Float.isNaN(desiredX) ? cur[0] : desiredX;
 
-        List<RunBox> candidateLine = new ArrayList<>();
+        List<LineBox> candidateLine = new ArrayList<>();
         float bestBandY = Float.NaN;
-        for (RunBox r : runs) {
+        for (LineBox r : lines) {
             float ry = r.midY();
             if (dir < 0 && ry >= cur[1] - 1f) continue;
             if (dir > 0 && ry <= cur[1] + cur[3] + 1f) continue;
@@ -279,11 +348,10 @@ final class DomCaretGeometry {
             }
         }
         if (candidateLine.isEmpty()) {
-            return DomSelectionNav.edgePoint(host, dir > 0);
+            return EditText.of(host).edge(dir > 0);
         }
-        RunBox best = findNearestRun(candidateLine, targetX, bestBandY);
-        if (best == null) return from;
-        return new DomSelectionNav.DomPoint(best.node(), best.rawOffsetAt(targetX));
+        LineBox best = nearest(candidateLine, targetX, bestBandY);
+        return best == null ? from : best.pointAt(targetX);
     }
 
     /** 視覚的な行頭／行末（{@code Home} / {@code End}）。 */

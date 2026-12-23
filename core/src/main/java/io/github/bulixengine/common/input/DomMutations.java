@@ -129,10 +129,23 @@ final class DomMutations {
         return true;
     }
 
+    /** コピー・切り取り・ドラッグが渡す平文（選択の文字列の改行しない空白は普通の空白にする。Chrome と同じ）。 */
+    static String plainText(HtmlSelection sel) {
+        return sel.toString().replace('\u00A0', ' ');
+    }
+
+    /** 文字の節 {@code t} の最後の改行 {@code off} が、行を割らずに空の行の置き場になっているか。 */
+    private static boolean onHolderNewline(HtmlNode host, HtmlText t, int off) {
+        EditText flat = EditText.of(host);
+        return off == flat.shownLength(t) && flat.isEmptyLine(flat.offsetOf(new DomPoint(t, off)));
+    }
+
     private static DomPoint insertPlainAt(HtmlNode host, HtmlDocument doc, DomPoint at, String text) {
         if (at.node() instanceof HtmlText t) {
             int off = Math.max(0, Math.min(at.offset(), t.getLength()));
-            t.replaceData(off, 0, text);
+            // 空の行の置き場だった最後の改行は、行に文字が入ったので要らない
+            boolean holder = off == t.getLength() - 1 && t.getData().charAt(off) == '\n' && !text.endsWith("\n") && onHolderNewline(host, t, off);
+            t.replaceData(off, holder ? 1 : 0, text);
             return new DomPoint(t, off + text.length());
         }
         HtmlNode container = at.node();
@@ -148,7 +161,9 @@ final class DomMutations {
         }
         HtmlText created = (HtmlText) doc.createTextNode(text);
         HtmlNode ref = idx < container.children().size() ? container.children().get(idx) : null;
+        boolean holder = DomSelectionNav.isBr(ref) && EditText.of(host).isEmptyLineHolder(ref);
         container.insertBefore(created, ref);
+        if (holder) container.removeChild(ref); // 行に文字が入ったので、空の行の置き場は要らない
         return new DomPoint(created, text.length());
     }
 
@@ -175,12 +190,12 @@ final class DomMutations {
                     return true;
                 }
                 case io.github.bulixengine.platform.window.KeyCodes.C -> {
-                    if (!sel.isCollapsed()) clipboard.set(DomSelectionNav.flatten(host, sel).selectedText());
+                    if (!sel.isCollapsed()) clipboard.set(plainText(sel));
                     return true;
                 }
                 case io.github.bulixengine.platform.window.KeyCodes.X -> {
                     if (sel.isCollapsed()) return true;
-                    clipboard.set(DomSelectionNav.flatten(host, sel).selectedText());
+                    clipboard.set(plainText(sel));
                     return DomDelete.cut(host, history);
                 }
                 case io.github.bulixengine.platform.window.KeyCodes.V -> {
@@ -201,9 +216,9 @@ final class DomMutations {
                     sel.collapse(pt.node(), pt.offset());
                 } else {
                     DomPoint cur = DomSelectionNav.focusPoint(sel);
-                    DomPoint next = word
-                            ? DomSelectionNav.stepWord(host, sel, cur, dir)
-                            : DomSelectionNav.stepChar(host, sel, cur, dir);
+                    EditText flat = EditText.of(host);
+                    int at = flat.offsetOf(cur), to = word ? flat.stepWord(at, dir) : flat.step(at, dir);
+                    DomPoint next = to == at ? cur : flat.caretAt(to);
                     if (shift) sel.extend(next.node(), next.offset());
                     else sel.collapse(next.node(), next.offset());
                 }
@@ -227,7 +242,7 @@ final class DomMutations {
                  io.github.bulixengine.platform.window.KeyCodes.END -> {
                 boolean toEnd = key == io.github.bulixengine.platform.window.KeyCodes.END;
                 DomPoint next = word
-                        ? DomSelectionNav.edgePoint(host, toEnd)
+                        ? EditText.of(host).edge(toEnd)
                         : DomCaretGeometry.visualLineEdge(view, host, DomSelectionNav.focusPoint(sel), toEnd);
                 if (shift) sel.extend(next.node(), next.offset());
                 else sel.collapse(next.node(), next.offset());

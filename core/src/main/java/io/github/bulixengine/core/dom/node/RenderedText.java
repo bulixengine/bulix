@@ -65,6 +65,57 @@ final class RenderedText {
         return true;
     }
 
+    // ---- SelectedText と分け合う規則 ----
+
+    static boolean hasLaterSibling(HtmlDocument doc, HtmlElement el, String display) {
+        boolean seen = false;
+        for (HtmlNode s : el.parent().children()) {
+            if (s == el) {
+                seen = true;
+            } else if (seen && s instanceof HtmlElement e && display.equals(doc.computedStyle(e).getPropertyValue("display"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean blockLevel(String display) {
+        return switch (display) {
+            case "block", "flex", "grid", "table", "list-item", "table-caption", "flow-root" -> true;
+            default -> false;
+        };
+    }
+
+    static String whiteSpace(CSSStyleDeclaration cs) {
+        String ws = cs.getPropertyValue("white-space");
+        if (ws.isEmpty()) {
+            String collapse = cs.getPropertyValue("white-space-collapse");
+            return "preserve".equals(collapse) || "break-spaces".equals(collapse) ? "pre" : "preserve-breaks".equals(collapse) ? "pre-line" : "normal";
+        }
+        return ws;
+    }
+
+    static String transform(String text, String transform) {
+        if (text == null) return "";
+        return switch (transform) {
+            case "uppercase" -> text.toUpperCase(Locale.ROOT);
+            case "lowercase" -> text.toLowerCase(Locale.ROOT);
+            case "capitalize" -> capitalize(text);
+            default -> text;
+        };
+    }
+
+    private static String capitalize(String text) {
+        StringBuilder b = new StringBuilder(text.length());
+        boolean wordStart = true;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            b.append(wordStart && Character.isLetter(c) ? Character.toUpperCase(c) : c);
+            wordStart = Character.isWhitespace(c);
+        }
+        return b.toString();
+    }
+
     /** 文字を集める（必要な改行の数を持ち越し、まとめる空白を 1 つにする）。 */
     private static final class Collector {
         final HtmlDocument doc;
@@ -98,57 +149,8 @@ final class RenderedText {
                 }
             }
             if (!root && around > 0) requireBreak(around);
-            if (!root && "table-cell".equals(display) && hasLaterSibling(el, "table-cell")) tab();
-            if (!root && "table-row".equals(display) && hasLaterSibling(el, "table-row")) newline();
-        }
-
-        private boolean hasLaterSibling(HtmlElement el, String display) {
-            boolean seen = false;
-            for (HtmlNode s : el.parent().children()) {
-                if (s == el) {
-                    seen = true;
-                } else if (seen && s instanceof HtmlElement e && display.equals(doc.computedStyle(e).getPropertyValue("display"))) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private static boolean blockLevel(String display) {
-            return switch (display) {
-                case "block", "flex", "grid", "table", "list-item", "table-caption", "flow-root" -> true;
-                default -> false;
-            };
-        }
-
-        private static String whiteSpace(CSSStyleDeclaration cs) {
-            String ws = cs.getPropertyValue("white-space");
-            if (ws.isEmpty()) {
-                String collapse = cs.getPropertyValue("white-space-collapse");
-                return "preserve".equals(collapse) || "break-spaces".equals(collapse) ? "pre" : "preserve-breaks".equals(collapse) ? "pre-line" : "normal";
-            }
-            return ws;
-        }
-
-        private static String transform(String text, String transform) {
-            if (text == null) return "";
-            return switch (transform) {
-                case "uppercase" -> text.toUpperCase(Locale.ROOT);
-                case "lowercase" -> text.toLowerCase(Locale.ROOT);
-                case "capitalize" -> capitalize(text);
-                default -> text;
-            };
-        }
-
-        private static String capitalize(String text) {
-            StringBuilder b = new StringBuilder(text.length());
-            boolean wordStart = true;
-            for (int i = 0; i < text.length(); i++) {
-                char c = text.charAt(i);
-                b.append(wordStart && Character.isLetter(c) ? Character.toUpperCase(c) : c);
-                wordStart = Character.isWhitespace(c);
-            }
-            return b.toString();
+            if (!root && "table-cell".equals(display) && hasLaterSibling(doc, el, "table-cell")) tab();
+            if (!root && "table-row".equals(display) && hasLaterSibling(doc, el, "table-row")) newline();
         }
 
         void text(String text, String whiteSpace) {
