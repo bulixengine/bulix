@@ -53,8 +53,13 @@ final class VkBuffer implements GpuBuffer {
             case STAGING -> VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
         };
         this.segs = new VkMappedBuffer[ringSize];
-        for (int i = 0; i < ringSize; i++) {
-            this.segs[i] = VkMappedBuffer.create(dev.context(), dev.stack(), bytes, usageFlags, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, memory == null);
+        int made = 0;
+        try {
+            for (; made < ringSize; made++) {
+                segs[made] = VkMappedBuffer.create(dev.context(), dev.stack(), bytes, usageFlags, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, memory == null);
+            }
+        } finally {
+            if (made < ringSize) for (int i = 0; i < made; i++) segs[i].destroy(dev.context()); // 途中でメモリが尽きた: 作れた面を残さない
         }
         this.dirty = new DirtyRanges(ringSize, desc.size());
         if (memory != null) dirty.mark(0, 0);
@@ -111,6 +116,7 @@ final class VkBuffer implements GpuBuffer {
     public void close() {
         if (closed) return;
         closed = true;
+        dev.forget(this);
         VkMappedBuffer[] sCopy = segs.clone();
         long[][] views = {floatViews.clone(), intViews.clone(), halfViews.clone(), rgbaFloatViews.clone(), rgbaIntViews.clone()};
         VkContext ctx = dev.context();

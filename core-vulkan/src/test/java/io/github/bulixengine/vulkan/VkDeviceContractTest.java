@@ -6,6 +6,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.platform.gpu.BufferDesc;
 import io.github.bulixengine.platform.gpu.BufferUsage;
+import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
+import io.github.bulixengine.platform.gpu.GpuBindings;
+import io.github.bulixengine.platform.gpu.GpuPipeline;
+import io.github.bulixengine.platform.gpu.PipelineDesc;
 import io.github.bulixengine.platform.gpu.GpuBuffer;
 import io.github.bulixengine.platform.gpu.GpuCaps;
 import io.github.bulixengine.platform.gpu.GpuDevice;
@@ -55,6 +59,33 @@ class VkDeviceContractTest extends GpuDeviceContract {
             for (int i = 0; i < 6; i++) made.add(vk.createBuffer(new BufferDesc(memory.capacity(), BufferUsage.VERTEX), memory)); // 面が 3 つずつで 576 MB
         } finally {
             for (GpuBuffer b : made) b.close();
+            closeDevice(vk);
+        }
+    }
+
+    /** 1 フレームの定数が UBO の置き場を超えて作り直しても、描いている途中の記述子は生きている（検証レイヤの警告 0 で確かめる）。 */
+    @Test
+    void growingTheUniformArenaKeepsTheDescriptorsOfTheOpenFrame() {
+        VkDevice vk = (VkDevice) open();
+        try {
+            GpuTexture src = vk.createTexture(TextureDesc.rgba8(8, 8, true)), dst = vk.createTexture(TextureDesc.rgba8(8, 8, true));
+            clear(vk, src, 0xFF00FF00, null);
+            GpuPipeline p = vk.createPipeline(new PipelineDesc(ShaderPrograms.byId("tex"), true, false));
+            ByteBuffer u = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder());
+            u.putFloat(0).putFloat(0).putFloat(8).putFloat(8).putFloat(8).putFloat(8).putFloat(1f).flip();
+            GpuBindings all = new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, u);
+            for (int frame = 0; frame < 4; frame++) {
+                GpuFrame f = vk.beginFrame();
+                GpuPass pass = f.beginPass(dst, LoadOp.CLEAR, 0, null);
+                for (int i = 0; i < 20_000; i++) {
+                    pass.bind(p, all);
+                    if (i % 1000 == 0) pass.drawInstanced(4, 1, 0);
+                }
+                pass.end();
+                f.end();
+            }
+            assertEquals(0x00FF00FF, px(readAll(vk, dst, new int[]{0, 0, 8, 8}), 8, 3, 3));
+        } finally {
             closeDevice(vk);
         }
     }

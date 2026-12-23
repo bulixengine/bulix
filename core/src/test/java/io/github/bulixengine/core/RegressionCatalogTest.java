@@ -70,7 +70,10 @@ class RegressionCatalogTest {
         Map<String, List<Path>> out = new HashMap<>();
         try (Stream<Path> dirs = Files.list(root())) {
             List<Path> roots = new ArrayList<>();
-            dirs.filter(Files::isDirectory).map(d -> d.resolve("src/test/java")).forEach(roots::add);
+            dirs.filter(Files::isDirectory).forEach(d -> {
+                roots.add(d.resolve("src/test/java"));
+                roots.add(d.resolve("src/testFixtures/java")); // 装置に共通の契約（GpuDeviceContract）
+            });
             for (Path r : roots) {
                 if (!Files.isDirectory(r)) continue;
                 try (Stream<Path> s = Files.walk(r)) {

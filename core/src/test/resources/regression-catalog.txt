@@ -620,3 +620,6 @@ M6f-7H | SceneLifetimeTest#removingAPanelElementNeverDisposesAnUnrelatedObject |
 M6f-7H | SceneLifetimeTest#whatIsBeyondTheFarPlaneCannotBePicked | カメラの遠い面より奥の、描かれない物を選べてクリックも届いた。レイを遠い面までにする
 M6f-7H | SceneLifetimeTest#aViewportOfAnotherViewIsRefusedAndLeftAlone, SceneLifetimeTest#oneExtensionCanServeTwoViews | 別のビューの窓を Raycaster へ渡すと例外の前に相手の対応表を壊し、1 つの 3D 拡張を 2 つのビューへ入れると後のビューが前のサービスを上書きした。持ち主を先に確かめ、サービスはビューごとに作る
 M6f-7H | SceneLifetimeTest#assetsEndWithTheirScene, SceneLifetimeTest#aDisposedSceneReleasesItsGeometryMemory, SceneLifetimeTest#aClosedViewLetsGoOfTheLastFrame | 場面を終えた後も形・材質・動きの取っ手が黙って書け、形のメモリと、閉じたビューの最後のフレームの写しが残った。終わった取っ手は断り、置き場と写しを手放す
+M6f-7H | GlDeviceDrawTest#drawingRestoresTheHostGlState | GL の装置がホストの深度の比べ方と消す深度を戻さず、逆向きの深度で描くホストの絵が消えた。フレームの前後で覚えて戻す
+M6f-7H | VkDeviceContractTest#growingTheUniformArenaKeepsTheDescriptorsOfTheOpenFrame | Vulkan の装置が 1 フレームの定数の置き場を広げるとき、描いている途中のフレームが結んだ記述子の池を空にした。池は GPU が使い終わってから壊す
+M6f-7H | GpuDeviceContract#closedResourcesAreForgottenByTheDevice | 閉じたバッファ・画像を装置の一覧が持ち続け、作り直すたびに呼び手のメモリが溜まった。閉じたら一覧から外す

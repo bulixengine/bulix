@@ -48,28 +48,36 @@ final class VkMappedBuffer {
             VkContext.vkCheck(vk.vkCreateBuffer(ctx.device, bCi.address(), 0L, p.address()), "vkCreateBuffer");
             long buf = p.get(JAVA_LONG, 0);
 
-            MemorySegment req = s.calloc(VkMemoryRequirements.SIZEOF);
-            vk.vkGetBufferMemoryRequirements(ctx.device, buf, req.address());
-            int types = getInt(req, VkMemoryRequirements.memoryTypeBits), writable = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
-            int memType = ctx.findMemoryType(types, writable, preferredMemProps);
-            MemorySegment ma = s.calloc(VkMemoryAllocateInfo.SIZEOF);
-            putInt(ma, VkMemoryAllocateInfo.sType, VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO);
-            putLong(ma, VkMemoryAllocateInfo.allocationSize, getLong(req, VkMemoryRequirements.size));
-            putInt(ma, VkMemoryAllocateInfo.memoryTypeIndex, memType);
-            int err = vk.vkAllocateMemory(ctx.device, ma.address(), 0L, p.address());
-            int rest = types & ~(1 << memType);
-            if (err == VK_ERROR_OUT_OF_DEVICE_MEMORY && preferredMemProps != 0 && ctx.hasMemoryType(rest, writable)) {
-                putInt(ma, VkMemoryAllocateInfo.memoryTypeIndex, ctx.findMemoryType(rest, writable, 0)); // 望んだ置き場（多くは 256 MB）が埋まっている
-                err = vk.vkAllocateMemory(ctx.device, ma.address(), 0L, p.address());
-            }
-            VkContext.vkCheck(err, "vkAllocateMemory(buffer)");
-            long mem = p.get(JAVA_LONG, 0);
-            VkContext.vkCheck(vk.vkBindBufferMemory(ctx.device, buf, mem, 0L), "vkBindBufferMemory");
+            long mem = 0L;
+            try {
+                MemorySegment req = s.calloc(VkMemoryRequirements.SIZEOF);
+                vk.vkGetBufferMemoryRequirements(ctx.device, buf, req.address());
+                int types = getInt(req, VkMemoryRequirements.memoryTypeBits), writable = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+                int memType = ctx.findMemoryType(types, writable, preferredMemProps);
+                MemorySegment ma = s.calloc(VkMemoryAllocateInfo.SIZEOF);
+                putInt(ma, VkMemoryAllocateInfo.sType, VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO);
+                putLong(ma, VkMemoryAllocateInfo.allocationSize, getLong(req, VkMemoryRequirements.size));
+                putInt(ma, VkMemoryAllocateInfo.memoryTypeIndex, memType);
+                int err = vk.vkAllocateMemory(ctx.device, ma.address(), 0L, p.address());
+                int rest = types & ~(1 << memType);
+                if (err == VK_ERROR_OUT_OF_DEVICE_MEMORY && preferredMemProps != 0 && ctx.hasMemoryType(rest, writable)) {
+                    putInt(ma, VkMemoryAllocateInfo.memoryTypeIndex, ctx.findMemoryType(rest, writable, 0)); // 望んだ置き場（多くは 256 MB）が埋まっている
+                    err = vk.vkAllocateMemory(ctx.device, ma.address(), 0L, p.address());
+                }
+                VkContext.vkCheck(err, "vkAllocateMemory(buffer)");
+                mem = p.get(JAVA_LONG, 0);
+                VkContext.vkCheck(vk.vkBindBufferMemory(ctx.device, buf, mem, 0L), "vkBindBufferMemory");
 
-            VkContext.vkCheck(vk.vkMapMemory(ctx.device, mem, 0L, cap, 0, p.address()), "vkMapMemory");
-            MemorySegment mapped = MemorySegment.ofAddress(p.get(JAVA_LONG, 0)).reinterpret(cap);
-            if (zeroed) mapped.fill((byte) 0);
-            return new VkMappedBuffer(buf, mem, cap, mapped.asByteBuffer().order(ByteOrder.nativeOrder()));
+                VkContext.vkCheck(vk.vkMapMemory(ctx.device, mem, 0L, cap, 0, p.address()), "vkMapMemory");
+                MemorySegment mapped = MemorySegment.ofAddress(p.get(JAVA_LONG, 0)).reinterpret(cap);
+                if (zeroed) mapped.fill((byte) 0);
+                VkMappedBuffer done = new VkMappedBuffer(buf, mem, cap, mapped.asByteBuffer().order(ByteOrder.nativeOrder()));
+                buf = mem = 0L;
+                return done;
+            } finally { // 途中で失敗したら残さない
+                if (buf != 0L) vk.vkDestroyBuffer(ctx.device, buf, 0L);
+                if (mem != 0L) vk.vkFreeMemory(ctx.device, mem, 0L);
+            }
         }
     }
 

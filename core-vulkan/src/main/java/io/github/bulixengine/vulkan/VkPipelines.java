@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * {@link VkDevice} 向けの SPIR-V モジュール・ディスクリプタセットレイアウト/プール・レンダーパス・グラフィックスパイプライン管理。
@@ -110,7 +111,7 @@ final class VkPipelines implements AutoCloseable {
     private final VkContext ctx;
     private final VkFunctions vk;
     private final VkStack stack;
-    private final Runnable waitAllFrames;
+    private final Consumer<Runnable> retire;
     private final Map<String, ShaderLayout> shaderLayouts = new HashMap<>();
     private final Map<RenderPassKey, Long> renderPasses = new HashMap<>();
     private final Map<PipelineKey, Long> pipelines = new HashMap<>();
@@ -125,9 +126,9 @@ final class VkPipelines implements AutoCloseable {
     private long activePool;
     private boolean closed;
 
-    /** @param waitAllFrames 記述子の池を空にする前に、送ったフレームを全て待つ */
-    VkPipelines(VkContext ctx, VkStack stack, Runnable waitAllFrames) {
-        this.waitAllFrames = waitAllFrames;
+    /** @param retire GPU が使い終わってから壊す口（{@link VkDevice#retireOrDestroy}） */
+    VkPipelines(VkContext ctx, VkStack stack, Consumer<Runnable> retire) {
+        this.retire = retire;
         this.ctx = ctx;
         this.vk = ctx.vk;
         this.stack = stack;
@@ -320,12 +321,7 @@ final class VkPipelines implements AutoCloseable {
         Long cached = descriptorSets.get(probeKey);
         if (cached != null) return cached;
 
-        if (descriptorSets.size() >= MAX_CACHED_SETS) {
-            waitAllFrames.run();
-            for (long p : descriptorPools) vk.vkResetDescriptorPool(ctx.device, p, 0);
-            descriptorSets.clear();
-            activePool = descriptorPools.isEmpty() ? 0L : descriptorPools.get(0);
-        }
+        if (descriptorSets.size() >= MAX_CACHED_SETS) invalidateCache();
 
         ShaderLayout sl = getOrCreateShaderLayout(shader);
         long set = allocateSet(sl.setLayout());
@@ -371,9 +367,13 @@ final class VkPipelines implements AutoCloseable {
         return at;
     }
 
+    /** 覚えた記述子を全て忘れる。記録中・実行中のフレームが結んでいるので、池はその場で空にせず、使い終わってから壊す。 */
     void invalidateCache() {
         descriptorSets.clear();
-        for (long p : descriptorPools) vk.vkResetDescriptorPool(ctx.device, p, 0);
+        List<Long> old = List.copyOf(descriptorPools);
+        descriptorPools.clear();
+        activePool = 0L;
+        retire.accept(() -> { for (long p : old) vk.vkDestroyDescriptorPool(ctx.device, p, 0L); });
     }
 
     private long allocateSet(long setLayout) {

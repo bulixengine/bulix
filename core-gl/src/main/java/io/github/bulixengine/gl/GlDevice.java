@@ -207,7 +207,7 @@ public final class GlDevice implements GpuDevice {
     }
 
     int segmentCount(GpuBuffer buffer) { return ((Buffer) buffer).buffers.length; }
-    void flushBuffersForTest() { int seg = fences.current(); for (Buffer b : buffers) if (!b.closed) b.flushSegment(seg); }
+    void flushBuffersForTest() { int seg = fences.current(); for (Buffer b : buffers) b.flushSegment(seg); }
     void bindBufferViewForTest(GpuBuffer buffer, int unit, ViewFormat fmt) { ((Buffer) buffer).bindView(unit, fmt, fences.current()); }
 
     @Override
@@ -215,7 +215,7 @@ public final class GlDevice implements GpuDevice {
         if (closed) return;
         closed = true;
         fences.close();
-        for (Buffer b : buffers) b.close();
+        for (Buffer b : java.util.List.copyOf(buffers)) b.close();
         buffers.clear();
         if (vao != 0) { gl.glDeleteVertexArrays(vao); vao = 0; }
         if (meshVao != 0) { gl.glDeleteVertexArrays(meshVao); meshVao = 0; }
@@ -570,6 +570,7 @@ public final class GlDevice implements GpuDevice {
         public void close() {
             if (closed) return;
             closed = true;
+            GlDevice.this.buffers.remove(this);
             int prev = gl.glGetInteger(GL_ARRAY_BUFFER_BINDING);
             for (int i = 0; i < buffers.length; i++) {
                 if (floatViews[i] != 0) gl.glDeleteTextures(floatViews[i]);
@@ -702,10 +703,7 @@ public final class GlDevice implements GpuDevice {
             ended = true;
             inFrame = false;
             int seg = fences.current();
-            for (int i = 0; i < buffers.size(); i++) {
-                Buffer b = buffers.get(i);
-                if (!b.closed) b.flushSegment(seg);
-            }
+            for (int i = 0; i < buffers.size(); i++) buffers.get(i).flushSegment(seg);
             fences.end();
             state.restore();
         }
