@@ -168,6 +168,21 @@ public final class PersistentVramBuffer {
         touch(slot);
     }
 
+    /** {@code from[at .. at + n)} を続けて書く（値の変わらない所は書かない。{@link #putFloat} を {@code n} 回呼ぶのと同じ結果）。 */
+    public void putFloats(int slot, int byteOffset, float[] from, int at, int n) {
+        int to = at(slot, byteOffset, n * Float.BYTES), changed = 0;
+        for (int i = 0; i < n; i++, to += Float.BYTES) {
+            int v = Float.floatToRawIntBits(from[at + i]);
+            if ((int) INTS.get(data, to) == v) continue;
+            INTS.set(data, to, v);
+            if (gpu != null && ring == null) INTS.set(gpu, to, v);
+            changed++;
+        }
+        if (changed == 0) return;
+        changedWrites += changed;
+        touch(slot);
+    }
+
     /** 16-bit 浮動小数（IEEE half）として書く。 */
     public void putHalf(int slot, int byteOffset, float v) {
         int at = at(slot, byteOffset, 2);

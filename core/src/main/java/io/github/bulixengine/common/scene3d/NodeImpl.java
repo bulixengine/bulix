@@ -1,5 +1,7 @@
 package io.github.bulixengine.common.scene3d;
 
+import io.github.bulixengine.core.scene3d.MeshHandle;
+import io.github.bulixengine.extension.scene3d.Box3;
 import io.github.bulixengine.core.kernel.memory.OffHeapFloatColumn;
 import io.github.bulixengine.core.scene3d.ClipsPart;
 import io.github.bulixengine.core.scene3d.NodeAim;
@@ -203,6 +205,33 @@ class NodeImpl implements Group {
         host.world().solve();
         OffHeapFloatColumn m = arena().worldMat();
         for (int i = 0; i < 16; i++) target.set(i % 4, i / 4, m.get(n * Scene3DArena.MAT_STRIDE + i));
+        return target;
+    }
+
+    @Override
+    public Vector3 getWorldDirection(Vector3 target) {
+        int n = id(), sign = cameraOrLight(n) ? -1 : 1;
+        host.world().solve();
+        return target.set(sign * world(8), sign * world(9), sign * world(10)).normalize();
+    }
+
+    @Override public Vector3 localToWorld(Vector3 point) { return point.applyMatrix4(getWorldMatrix(new Matrix4())); }
+
+    @Override public Vector3 worldToLocal(Vector3 point) { return point.applyMatrix4(getWorldMatrix(new Matrix4()).invert()); }
+
+    @Override
+    public Box3 getBoundingBox(Box3 target) {
+        int top = id();
+        host.world().solve();
+        target.makeEmpty();
+        Scene3DArena a = arena();
+        for (int at = top; at != Scene3DArena.NULL_NODE; at = a.next(at, top)) {
+            MeshHandle mesh = host.world().geometry().meshOrNull(a.meshId(at));
+            if (mesh == null || mesh.isEmpty()) continue;
+            int b = at * Scene3DArena.BOUNDS_STRIDE;
+            OffHeapFloatColumn c = a.bounds();
+            target.union(new Box3(new Vector3(c.get(b), c.get(b + 1), c.get(b + 2)), new Vector3(c.get(b + 3), c.get(b + 4), c.get(b + 5))));
+        }
         return target;
     }
 

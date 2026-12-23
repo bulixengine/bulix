@@ -108,4 +108,43 @@ class SceneMathTest {
         assertEquals(3, a.getItemSize());
         assertThrows(IllegalArgumentException.class, () -> new BufferAttribute(new float[4], 3));
     }
+
+    @Test
+    void aBoxHoldsItsPointsAndMovesWithAMatrix() {
+        Box3 b = new Box3();
+        assertTrue(b.isEmpty());
+        assertFalse(b.containsPoint(new Vector3()));
+        assertFalse(b.intersectsBox(new Box3(new Vector3(-9, -9, -9), new Vector3(9, 9, 9))));
+        assertEquals(new Vector3(), b.getSize(new Vector3()));
+        assertTrue(b.copy().applyMatrix4(new Matrix4()).isEmpty());
+        b.expandByPoint(new Vector3(1, 2, 3)).expandByPoint(new Vector3(-1, 0, 5));
+        assertEquals(new Vector3(0, 1, 4), b.getCenter(new Vector3()));
+        assertEquals(new Vector3(2, 2, 2), b.getSize(new Vector3()));
+        assertTrue(b.containsPoint(new Vector3(1, 2, 3)));
+        assertFalse(b.containsPoint(new Vector3(1.01, 2, 3)));
+        assertTrue(b.intersectsBox(new Box3(new Vector3(1, 2, 5), new Vector3(9, 9, 9))), "角が触れる");
+        assertEquals(b, b.copy().union(new Box3()));
+        assertTrue(new Box3(new Vector3(1, 0, 0), new Vector3(0, 1, 1)).isEmpty());
+        Matrix4 m = new Matrix4().compose(new Vector3(10, 0, 0), new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), 0.7), new Vector3(2, 1, 1));
+        Box3 moved = b.copy().applyMatrix4(m);
+        for (int i = 0; i < 8; i++) {
+            Vector3 corner = new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? 0 : 2, (i & 4) == 0 ? 3 : 5).applyMatrix4(m);
+            assertTrue(moved.copy().union(new Box3(corner, corner)).getSize(new Vector3()).distanceTo(moved.getSize(new Vector3())) < 1e-12, "隅が入る");
+        }
+    }
+
+    @Test
+    void aRayMeetsPlanesAndBoxes() {
+        Ray r = new Ray(new Vector3(0, 10, 0), new Vector3(3, -4, 0));
+        assertEquals(0, r.at(5, new Vector3()).distanceTo(new Vector3(3, 6, 0)), 1e-12);
+        assertEquals(0, r.intersectPlane(new Vector3(0, 1, 0), 0, new Vector3()).distanceTo(new Vector3(7.5, 0, 0)), 1e-12);
+        assertNull(r.intersectPlane(new Vector3(0, 1, 0), 20, new Vector3()), "始点の後ろ");
+        assertNull(r.intersectPlane(new Vector3(0, 0, 1), 1, new Vector3()), "平行");
+        Box3 b = new Box3(new Vector3(2, 0, -1), new Vector3(4, 8, 1));
+        assertEquals(0, r.intersectBox(b, new Vector3()).distanceTo(new Vector3(2, 10 - 8.0 / 3, 0)), 1e-12);
+        assertNull(new Ray(new Vector3(0, 10, 2), new Vector3(3, -4, 0)).intersectBox(b, new Vector3()));
+        assertNull(new Ray(new Vector3(0, 10, 0), new Vector3(-3, 4, 0)).intersectBox(b, new Vector3()));
+        assertEquals(new Vector3(3, 1, 0), new Ray(new Vector3(3, 1, 0), new Vector3(1, 0, 0)).intersectBox(b, new Vector3()), "箱の中から");
+        assertThrows(IllegalArgumentException.class, () -> new Ray(new Vector3(), new Vector3()));
+    }
 }

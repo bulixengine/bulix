@@ -212,6 +212,10 @@ host.Invalidation | host | M6f-4B | 済み（M6f-4B）: host の外の入力の�
 extension.scene3d.Scene3D | extension | P6a | 済み（P6a）: 公式の 3D 拡張のサービス（世界を作る createScene と、窓を引く・作る viewport(id)・createViewport・mount。拡張を入れたビューだけが持つ。旧 scene(id) は P6 の順 2〜3 で消した） | ViewportApiTest
 extension.scene3d.Scene | extension | P6a | 済み（P6a）: 1 つの 3D の世界（物・形・材質を作り、背景・霧・時刻を持つ。寿命は dispose まで。カメラ・仕上げ・当たりは Viewport3D へ移した） | SceneApiTest
 extension.scene3d.Viewport3D | extension | P6a | 済み（P6 の順 2〜3）: 世界を映す窓 <viewport-3d>（カメラ・ブルーム・トーンマップ・操作・当たり。同じ世界を何枚でも映す） | ViewportApiTest
+extension.scene3d.SceneStats | extension | P6a | 済み（P6 の順 4）: 世界の今の量（物・三角形・形の置き場・境界箱の木の作り直しと直し） | SceneSpaceTest
+extension.scene3d.ViewportStats | extension | P6a | 済み（P6 の順 4）: 窓が描く量（写る物・省いた物・描画命令・三角形） | SceneSpaceTest
+extension.scene3d.Box3 | extension | P6a | 済み（P6 の順 4）: 軸にそろった箱（純 Java の値） | SceneMathTest
+extension.scene3d.Ray | extension | P6a | 済み（P6 の順 4）: 始点と向きの半直線（純 Java の値） | SceneMathTest
 extension.scene3d.SceneNode | extension | P6a | 済み（P6a）: 物を子に持てるもの（場面と物。子の並びとイベントの受け手） | SceneApiTest
 extension.scene3d.Object3D | extension | P6a | 済み（P6a）: 場面の物（姿勢・親子・可視・名前。旧 Scene3DController の番号の口） | SceneApiTest
 extension.scene3d.Group | extension | P6a | 済み（P6a）: 形を持たない物 | SceneApiTest

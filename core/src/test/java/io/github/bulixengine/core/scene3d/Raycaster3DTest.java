@@ -4,6 +4,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.scene3d.ViewportState;
 import io.github.bulixengine.common.host.TestScenes;
+import io.github.bulixengine.extension.scene3d.Box3;
+import io.github.bulixengine.extension.scene3d.Matrix4;
+import io.github.bulixengine.extension.scene3d.Ray;
+import io.github.bulixengine.extension.scene3d.Vector3;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -125,7 +131,7 @@ class Raycaster3DTest {
     }
 
     @Test
-    void bvhIsRebuiltOnlyWhenTransformsChange() {
+    void theTreeIsTouchedOnlyWhenTransformsChange() {
         Scene3DWorld w = new Scene3DWorld();
         MeshHandle cube = w.geometry().createCube(1f);
         int n = addCube(w, cube, 0, 0, 0, 1);
@@ -137,8 +143,147 @@ class Raycaster3DTest {
         assertEquals(before, rc.rebuilds(), "動かさない間は作り直さない");
         w.arena().setPosition(n, 5, 0, 0);
         assertFalse(rc.cast(w.snapshot(), 0, 0, 5, 0, 0, -1, 100f, h), "動いたので外れる");
-        assertTrue(rc.rebuilds() > before);
+        assertEquals(before, rc.rebuilds(), "動いただけなら木は作り直さず、");
+        assertEquals(1, rc.refits(), "箱だけを直す");
         assertTrue(rc.cast(w.snapshot(), 5, 0, 5, 0, 0, -1, 100f, h));
+    }
+
+    /** 1 辺 1 の立方体への、レイの最も近い当たり（三角形も木も使わず、物の座標へ戻したレイと箱の交わりで解く）。当たらなければ無限大。 */
+    private static double distance(Matrix4 world, Vector3 from, Vector3 dir) {
+        Matrix4 back = world.copy().invert();
+        Vector3 a = from.copy().applyMatrix4(back), b = from.copy().add(dir).applyMatrix4(back);
+        Vector3 at = new Ray(a, b.sub(a)).intersectBox(new Box3(new Vector3(-0.5, -0.5, -0.5), new Vector3(0.5, 0.5, 0.5)), new Vector3());
+        return at == null ? Double.POSITIVE_INFINITY : at.applyMatrix4(world).distanceTo(from);
+    }
+
+    private static Matrix4 matrix(Scene3DWorld w, int node) {
+        w.solve();
+        Matrix4 m = new Matrix4();
+        for (int i = 0; i < 16; i++) m.set(i % 4, i / 4, w.arena().worldMat().get(node * Scene3DArena.MAT_STRIDE + i));
+        return m;
+    }
+
+    /** 1 つ・全部を動かす、足す、消す、隠す、別の形に替えるを混ぜても、使い続けた木の答えが、全部の物を 1 つずつ解いた答えと同じ。 */
+    @Test
+    void aTreeKeptAcrossChangesMatchesTestingEveryBox() {
+        Random r = new Random(11);
+        Scene3DWorld w = new Scene3DWorld();
+        MeshHandle cube = w.geometry().createCube(1f);
+        List<Integer> nodes = new ArrayList<>(), hidden = new ArrayList<>();
+        for (int i = 0; i < 300; i++) nodes.add(addCube(w, cube, r.nextFloat() * 30 - 15, r.nextFloat() * 30 - 15, r.nextFloat() * 30 - 15, i));
+        Raycaster3D rc = new Raycaster3D();
+        Raycaster3D.Hit h = new Raycaster3D.Hit();
+        int hits = 0;
+        for (int step = 0; step < 120; step++) {
+            int pick = nodes.get(r.nextInt(nodes.size()));
+            switch (step % 6) {
+                case 0, 1 -> w.arena().setPosition(pick, r.nextFloat() * 40 - 20, r.nextFloat() * 40 - 20, r.nextFloat() * 40 - 20);
+                case 2 -> {
+                    for (int n : nodes) w.arena().setRotationEulerRadians(n, r.nextFloat() * 6, r.nextFloat() * 6, r.nextFloat() * 6);
+                }
+                case 3 -> nodes.add(addCube(w, cube, r.nextFloat() * 30 - 15, r.nextFloat() * 30 - 15, r.nextFloat() * 30 - 15, step));
+                case 4 -> {
+                    w.arena().freeNode(pick);
+                    nodes.remove((Integer) pick);
+                    hidden.remove((Integer) pick);
+                }
+                default -> {
+                    boolean show = hidden.remove((Integer) pick);
+                    if (!show) hidden.add(pick);
+                    w.arena().setVisible(pick, show);
+                    w.arena().setScale(nodes.get(r.nextInt(nodes.size())), 3f, 0.5f, 1f);
+                }
+            }
+            List<Matrix4> shown = new ArrayList<>();
+            for (int n : nodes) if (!hidden.contains(n)) shown.add(matrix(w, n));
+            for (int ray = 0; ray < 6; ray++) {
+                Vector3 to = new Vector3(r.nextFloat() * 20 - 10, r.nextFloat() * 20 - 10, r.nextFloat() * 20 - 10);
+                Vector3 from = new Vector3(r.nextFloat() - 0.5, r.nextFloat() - 0.5, r.nextFloat() - 0.5).normalize().multiply(90);
+                Vector3 dir = to.sub(from).normalize();
+                double want = Double.POSITIVE_INFINITY;
+                for (Matrix4 m : shown) want = Math.min(want, distance(m, from, dir));
+                float[] line = {(float) from.x(), (float) from.y(), (float) from.z(), (float) dir.x(), (float) dir.y(), (float) dir.z()};
+                boolean got = rc.first(w.snapshot(), line, 0f, Float.POSITIVE_INFINITY, n -> true, h);
+                assertEquals(want < Double.POSITIVE_INFINITY, got, "step " + step + " ray " + ray);
+                assertEquals(got, rc.any(w.snapshot(), line, 0f, Float.POSITIVE_INFINITY, n -> true));
+                if (!got) continue;
+                hits++;
+                assertEquals(want, h.t, 2e-2, "step " + step + " ray " + ray);
+                float first = h.t;
+                assertFalse(rc.first(w.snapshot(), line, 0f, first - 0.05f, n -> true, h), "手前には無い");
+                int[] count = {0};
+                rc.all(w.snapshot(), line, 0f, Float.POSITIVE_INFINITY, n -> true, o -> {
+                    count[0]++;
+                    assertTrue(o.t >= first);
+                });
+                assertTrue(count[0] >= 1);
+            }
+        }
+        assertTrue(hits > 100, "試験が当たりを含む: " + hits);
+        assertTrue(rc.refits() > 40, "動かしただけの回は箱だけを直す: " + rc.refits());
+        assertTrue(rc.rebuilds() < 90, "増減の回だけ作り直す: " + rc.rebuilds());
+    }
+
+    @Test
+    void theNearLimitSkipsCloserFacesAndTheConditionSkipsNodes() {
+        Scene3DWorld w = new Scene3DWorld();
+        MeshHandle cube = w.geometry().createCube(2f);
+        int front = addCube(w, cube, 0, 0, 0, 1);
+        addCube(w, cube, 0, 0, -5, 2);
+        Raycaster3D rc = new Raycaster3D();
+        Raycaster3D.Hit h = new Raycaster3D.Hit();
+        float[] ray = {0, 0, 10, 0, 0, -1};
+        assertTrue(rc.first(w.snapshot(), ray, 9.5f, 100f, n -> true, h));
+        assertEquals(11f, h.t, 1e-4f, "手前の面（9）を飛ばして、同じ箱の奥の面");
+        assertTrue(rc.first(w.snapshot(), ray, 0f, 100f, n -> n != front, h));
+        assertEquals(2, h.entityTag);
+        assertFalse(rc.any(w.snapshot(), ray, 0f, 100f, n -> false));
+        assertFalse(rc.any(w.snapshot(), ray, 17f, 100f, n -> true), "どちらの箱も越えた先");
+    }
+
+    /** 物が散らばって箱が広がり過ぎたら、木を作り直す（直すだけだと、どのレイもほとんどの節を通る）。 */
+    @Test
+    void aWornTreeIsRebuilt() {
+        Random r = new Random(3);
+        Scene3DWorld w = new Scene3DWorld();
+        MeshHandle cube = w.geometry().createCube(1f);
+        int[] n = new int[500];
+        for (int i = 0; i < n.length; i++) n[i] = addCube(w, cube, i % 25 * 4, i / 25 * 4, 0, i);
+        Raycaster3D rc = new Raycaster3D();
+        Raycaster3D.Hit h = new Raycaster3D.Hit();
+        rc.cast(w.snapshot(), 0, 0, 5, 0, 0, -1, 100f, h);
+        assertEquals(1, rc.rebuilds());
+        for (int id : n) w.arena().setPosition(id, r.nextFloat() * 100, r.nextFloat() * 80, 0);
+        rc.cast(w.snapshot(), 0, 0, 5, 0, 0, -1, 100f, h);
+        assertEquals(2, rc.rebuilds());
+        w.arena().setPosition(n[0], 1, 1, 0);
+        rc.cast(w.snapshot(), 0, 0, 5, 0, 0, -1, 100f, h);
+        assertEquals(2, rc.rebuilds(), "1 つ動いただけなら作り直さない");
+    }
+
+    /** 1 つ動かした後の最初のレイは、木を直すのに物の数に比例する確保をしない。 */
+    @Test
+    void aRayAfterAMoveAllocatesOnlyTheSnapshot() {
+        var bean = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+        long[] per = new long[2];
+        for (int k = 0; k < 2; k++) {
+            Scene3DWorld w = new Scene3DWorld();
+            MeshHandle cube = w.geometry().createCube(1f);
+            int n = 0;
+            for (int i = 0, size = k == 0 ? 64 : 6400; i < size; i++) n = addCube(w, cube, i % 80 * 2, i / 80 * 2, 0, i);
+            Raycaster3D rc = new Raycaster3D();
+            Raycaster3D.Hit h = new Raycaster3D.Hit();
+            long id = Thread.currentThread().threadId(), before = 0;
+            for (int i = 0; i < 300; i++) {
+                if (i == 200) before = bean.getThreadAllocatedBytes(id);
+                w.arena().setPosition(n, (i & 1) * 0.1f, 0, 0);
+                rc.cast(w.snapshot(), 1, 0, 5, 0, 0, -1, 100f, h);
+            }
+            per[k] = (bean.getThreadAllocatedBytes(id) - before) / 100;
+            assertEquals(1, rc.rebuilds());
+        }
+        System.out.println("RAYCAST after a move: " + per[0] + " / " + per[1] + " B (64 / 6400 nodes)");
+        assertTrue(per[1] < per[0] + 1024, per[0] + " -> " + per[1]);
     }
 
     @Test

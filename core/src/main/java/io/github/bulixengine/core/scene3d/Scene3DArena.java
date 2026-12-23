@@ -467,14 +467,18 @@ public final class Scene3DArena {
         int at = firstChild(root);
         while (at != NULL_NODE) {
             if (name.equals(names[at])) return at;
-            int next = firstChild(at);
-            for (int up = at; next == NULL_NODE; ) { // 子が無い: 次の兄弟、無ければ親の次の兄弟
-                next = nextSibling(up);
-                if (next != NULL_NODE) break;
-                up = parentOf(up);
-                if (up == root) return NULL_NODE;
-            }
-            at = next;
+            at = next(at, root);
+        }
+        return NULL_NODE;
+    }
+
+    /** {@code root} の部分木を深さ優先でたどるとき、{@code at} の次のノード（終わりなら {@link #NULL_NODE}）。 */
+    public int next(int at, int root) {
+        int child = firstChild(at);
+        if (child != NULL_NODE) return child;
+        for (; at != root; at = parentOf(at)) {
+            int next = nextSibling(at);
+            if (next != NULL_NODE) return next;
         }
         return NULL_NODE;
     }

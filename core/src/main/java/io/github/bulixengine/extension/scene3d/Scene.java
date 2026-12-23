@@ -127,4 +127,7 @@ public interface Scene extends SceneNode {
     void setAnimationLoop(@Nullable FrameRequestCallback callback);
 
     Raycaster createRaycaster();
+
+    /** 場面の今の量（聞いたときだけ数える）。 */
+    SceneStats getStats();
 }

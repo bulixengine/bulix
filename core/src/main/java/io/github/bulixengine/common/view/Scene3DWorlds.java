@@ -196,9 +196,11 @@ public final class Scene3DWorlds {
         float ly = (float) (r.localY() - l.bT - l.pT);
         if (lx < 0f || lx > iw || ly < 0f || ly > ih) return null;
         Raycaster3D.Hit hit = new Raycaster3D.Hit();
-        Raycaster3D rc = worlds.computeIfAbsent(world, k -> new Raycaster3D());
-        return rc.pickScreen(v.state().snapshot(), lx, ly, Math.round(iw), Math.round(ih), hit) ? new Pick(v, hit) : null;
+        return caster(world).pickScreen(v.state().snapshot(), lx, ly, Math.round(iw), Math.round(ih), hit) ? new Pick(v, hit) : null;
     }
+
+    /** 世界 {@code world} のレイキャスト（イベントの当たりと公開の {@code Raycaster} が、同じ境界箱の木を使う）。 */
+    public Raycaster3D caster(Scene3DWorld world) { return worlds.computeIfAbsent(world, k -> new Raycaster3D()); }
 
     /** {@link #pick} の結果: どの窓を通して、どのメッシュに当たったか。 */
     public record Pick(SceneViewport viewport, Raycaster3D.Hit hit) { }

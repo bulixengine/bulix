@@ -36,17 +36,10 @@ public final class SceneQuery {
         return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, null, id, 0, 0, new float[3], null, null);
     }
 
-    /** 文書内の一意な数値 {@code nodeId} で要素を引く（無ければ null）。 */
-    public static SceneLocation locateByNodeId(DisplayScene scene, PropertyTrees properties, int nodeId) {
-        if (scene == null || nodeId <= 0) return null;
-        PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
-        return findFirst(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, null, null, nodeId, nodeId, new float[3], null, null);
-    }
-
     /**
      * 番号 {@code nodeId} の層とその祖先の層の位置（根から順。最後が問いの層。無ければ空）。{@code node} が null でなければ層の節が
-     * それと同じ実体のものだけを当てる（番号を再利用した別の節と取り違えない。節は不透明な参照で、中身は読まない）。{@link #locateByNodeId} と
-     * 同じく番号の範囲で部分木を絞る（費用は道の深さ × 道の上のチャンクの数）。公開のフレームの照会（M6f-4。{@code FrameSnapshot}）が、
+     * それと同じ実体のものだけを当てる（番号を再利用した別の節と取り違えない。節は不透明な参照で、中身は読まない）。
+     * 番号の範囲で部分木を絞る（費用は道の深さ × 道の上のチャンクの数）。公開のフレームの照会（M6f-4。{@code FrameSnapshot}）が、
      * 当たり判定と同じ祖先の変形で矩形を写し、文字の当たりから持ち主の要素を引くのに使う。
      */
     public static List<SceneLocation> pathTo(DisplayScene scene, PropertyTrees properties, int nodeId, Object node) {

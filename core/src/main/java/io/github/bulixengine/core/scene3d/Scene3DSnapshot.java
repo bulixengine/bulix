@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.scene3d;
 
+import io.github.bulixengine.core.kernel.gpu.PersistentVramBuffer;
+
 /**
  * 1 つの 3D ワールドのある時点の不変の写し（論理と描画の境界で描画の側へ渡す値。{@link Scene3DWorld#snapshot()}）。論理の側が変形を解き、
  * 描けるノード（場面に付いていて見えていて、メッシュを持つ）のメッシュ・材質・ワールド行列・境界箱と、ライト・見た目・ジオメトリを
@@ -76,8 +78,8 @@ public final class Scene3DSnapshot {
 
     public void release() { geometry.unpin(); }
 
-    /** ノードの部分の実体（ノードが 1 つも変わっていない写しどうしは同じ。当たり判定の索引を作り直すかを決める鍵）。 */
-    Object nodes() { return nodes; }
+    /** ノードの部分の実体（ノードが 1 つも変わっていない写しどうしは同じ。当たり判定の境界箱の木は、実体の替わった塊だけを読んで直す）。 */
+    NodeChunk[] nodes() { return nodes; }
 
     /** 描けるノードの数。 */
     public int count() { return count; }
@@ -94,6 +96,12 @@ public final class Scene3DSnapshot {
 
     /** 描けるノード {@code i}（{@link #next}）のメッシュの番号。 */
     public int meshId(int i) { return nodes[i >> SHIFT].meshIds[i & LANE]; }
+
+    /** 描けるノード {@code i} の三角形の数（論理の側で、写しが最新の間だけ読む）。 */
+    public int triangles(int i) {
+        MeshHandle mesh = geometry.mesh(meshId(i));
+        return mesh == null ? 0 : mesh.indexCount() / 3;
+    }
 
     public int entityTag(int i) { return nodes[i >> SHIFT].entityTags[i & LANE]; }
 
@@ -118,6 +126,39 @@ public final class Scene3DSnapshot {
 
     /** ノード {@code i} のワールド行列の成分 {@code k}（列優先。骨で動くノードは単位行列）。 */
     public float matrix(int i, int k) { return nodes[i >> SHIFT].matrices[(i & LANE) * MATRIX_FLOATS + k]; }
+
+    /**
+     * ノード {@code i} のワールド行列（列優先 4 × 4）と、続けて法線の行列（列優先 3 × 3）を、{@code to} のスロット {@code slot} の頭から書く
+     * （{@code normal} は呼び手の作業用の 9 個）。
+     */
+    void writePlacement(int i, PersistentVramBuffer to, int slot, float[] normal) {
+        float[] m = nodes[i >> SHIFT].matrices;
+        int at = (i & LANE) * MATRIX_FLOATS;
+        to.putFloats(slot, 0, m, at, MATRIX_FLOATS);
+        normal(m, at, normal);
+        to.putFloats(slot, MATRIX_FLOATS * Float.BYTES, normal, 0, normal.length);
+    }
+
+    /** {@code m[at..]} の行列の法線の行列を {@code out} へ（つぶれた行列なら単位行列）。各列は、隣り合う 2 列の外積 ÷ 行列式。 */
+    private static void normal(float[] m, int at, float[] out) {
+        float m0 = m[at], m1 = m[at + 1], m2 = m[at + 2], m4 = m[at + 4], m5 = m[at + 5], m6 = m[at + 6], m8 = m[at + 8], m9 = m[at + 9], m10 = m[at + 10];
+        float det = m0 * (m5 * m10 - m9 * m6) + m4 * (m9 * m2 - m1 * m10) + m8 * (m1 * m6 - m5 * m2);
+        if (!(Math.abs(det) > 1e-12f)) {
+            java.util.Arrays.fill(out, 0f);
+            out[0] = out[4] = out[8] = 1f;
+            return;
+        }
+        float inv = 1.0f / det;
+        out[0] = (m5 * m10 - m6 * m9) * inv;
+        out[1] = (m6 * m8 - m4 * m10) * inv;
+        out[2] = (m4 * m9 - m5 * m8) * inv;
+        out[3] = (m9 * m2 - m10 * m1) * inv;
+        out[4] = (m10 * m0 - m8 * m2) * inv;
+        out[5] = (m8 * m1 - m9 * m0) * inv;
+        out[6] = (m1 * m6 - m2 * m5) * inv;
+        out[7] = (m2 * m4 - m0 * m6) * inv;
+        out[8] = (m0 * m5 - m1 * m4) * inv;
+    }
 
     /** 半透明の物を奥から並べる鍵（ノードの箱の中心の {@link CameraSpec#sortDepth}）。 */
     public float sortDepth(CameraSpec camera, int i) {

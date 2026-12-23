@@ -55,7 +55,7 @@ class SceneQueryTest {
 
         SceneLocation byNode = io.github.bulixengine.common.view.BoxLayoutQuery.locate(c.scene, dyn, inner);
         SceneLocation byId = SceneQuery.locateById(c.scene, dyn, "inner");
-        SceneLocation byNodeId = SceneQuery.locateByNodeId(c.scene, dyn, inner.nodeId());
+        SceneLocation byNodeId = SceneQuery.pathTo(c.scene, dyn, inner.nodeId(), null).getLast();
         Map<HtmlNode, SceneLocation> indexed = SceneQuery.indexAllElements(c.scene, dyn);
 
         assertNotNull(byNode);
