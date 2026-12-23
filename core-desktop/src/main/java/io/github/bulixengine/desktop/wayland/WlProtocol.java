@@ -5,7 +5,7 @@ package io.github.bulixengine.desktop.wayland;
 import java.util.List;
 
 /**
- * Wayland のホストが使う interface 34 個の呼び出しの表（計画書 §3.8 M6j）: 名前・版・要求と出来事（名前・署名・
+ * Wayland のホストが使う interface 39 個の呼び出しの表（計画書 §3.8 M6j）: 名前・版・要求と出来事（名前・署名・
  * 引数の interface・壊す要求か。{@link WlMessage#list} の 4 つ組）と、要求の番号（{@code 名前_要求}）・出来事の番号（{@code 名前_EV_出来事}）・
  * 列挙の値（{@code 名前_列挙_値}）。{@link WlInterfaces} がこの表から {@code struct wl_interface} を作る。
  */
@@ -587,6 +587,59 @@ final class WlProtocol {
             ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_DATE = 10, ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_TIME = 11,
             ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_DATETIME = 12, ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_TERMINAL = 13;
 
+    // ---- zwp_relative_pointer_manager_v1（relative-pointer-unstable-v1.xml）
+    static final WlInterface ZWP_RELATIVE_POINTER_MANAGER_V1 = new WlInterface("zwp_relative_pointer_manager_v1", 1,
+            WlMessage.list(
+                    "destroy", "", "", "d",
+                    "get_relative_pointer", "no", "zwp_relative_pointer_v1 wl_pointer", ""),
+            WlMessage.list());
+    static final int ZWP_RELATIVE_POINTER_MANAGER_V1_DESTROY = 0, ZWP_RELATIVE_POINTER_MANAGER_V1_GET_RELATIVE_POINTER = 1;
+
+    // ---- zwp_relative_pointer_v1（relative-pointer-unstable-v1.xml）
+    static final WlInterface ZWP_RELATIVE_POINTER_V1 = new WlInterface("zwp_relative_pointer_v1", 1,
+            WlMessage.list(
+                    "destroy", "", "", "d"),
+            WlMessage.list(
+                    "relative_motion", "uuffff", ". . . . . .", ""));
+    static final int ZWP_RELATIVE_POINTER_V1_DESTROY = 0;
+    static final int ZWP_RELATIVE_POINTER_V1_EV_RELATIVE_MOTION = 0;
+
+    // ---- zwp_pointer_constraints_v1（pointer-constraints-unstable-v1.xml）
+    static final WlInterface ZWP_POINTER_CONSTRAINTS_V1 = new WlInterface("zwp_pointer_constraints_v1", 1,
+            WlMessage.list(
+                    "destroy", "", "", "d",
+                    "lock_pointer", "noo?ou", "zwp_locked_pointer_v1 wl_surface wl_pointer wl_region .", "",
+                    "confine_pointer", "noo?ou", "zwp_confined_pointer_v1 wl_surface wl_pointer wl_region .", ""),
+            WlMessage.list());
+    static final int ZWP_POINTER_CONSTRAINTS_V1_DESTROY = 0, ZWP_POINTER_CONSTRAINTS_V1_LOCK_POINTER = 1,
+            ZWP_POINTER_CONSTRAINTS_V1_CONFINE_POINTER = 2;
+    static final int ZWP_POINTER_CONSTRAINTS_V1_ERROR_ALREADY_CONSTRAINED = 1;
+    static final int ZWP_POINTER_CONSTRAINTS_V1_LIFETIME_ONESHOT = 1, ZWP_POINTER_CONSTRAINTS_V1_LIFETIME_PERSISTENT = 2;
+
+    // ---- zwp_locked_pointer_v1（pointer-constraints-unstable-v1.xml）
+    static final WlInterface ZWP_LOCKED_POINTER_V1 = new WlInterface("zwp_locked_pointer_v1", 1,
+            WlMessage.list(
+                    "destroy", "", "", "d",
+                    "set_cursor_position_hint", "ff", ". .", "",
+                    "set_region", "?o", "wl_region", ""),
+            WlMessage.list(
+                    "locked", "", "", "",
+                    "unlocked", "", "", ""));
+    static final int ZWP_LOCKED_POINTER_V1_DESTROY = 0, ZWP_LOCKED_POINTER_V1_SET_CURSOR_POSITION_HINT = 1,
+            ZWP_LOCKED_POINTER_V1_SET_REGION = 2;
+    static final int ZWP_LOCKED_POINTER_V1_EV_LOCKED = 0, ZWP_LOCKED_POINTER_V1_EV_UNLOCKED = 1;
+
+    // ---- zwp_confined_pointer_v1（pointer-constraints-unstable-v1.xml）
+    static final WlInterface ZWP_CONFINED_POINTER_V1 = new WlInterface("zwp_confined_pointer_v1", 1,
+            WlMessage.list(
+                    "destroy", "", "", "d",
+                    "set_region", "?o", "wl_region", ""),
+            WlMessage.list(
+                    "confined", "", "", "",
+                    "unconfined", "", "", ""));
+    static final int ZWP_CONFINED_POINTER_V1_DESTROY = 0, ZWP_CONFINED_POINTER_V1_SET_REGION = 1;
+    static final int ZWP_CONFINED_POINTER_V1_EV_CONFINED = 0, ZWP_CONFINED_POINTER_V1_EV_UNCONFINED = 1;
+
     /** 生成した interface の全て（{@link WlInterfaces} が native の表を作る）。 */
     static final List<WlInterface> ALL = List.of(
             WL_DISPLAY, WL_REGISTRY, WL_CALLBACK, WL_COMPOSITOR,
@@ -597,5 +650,6 @@ final class WlProtocol {
             XDG_POSITIONER, XDG_SURFACE, XDG_TOPLEVEL, XDG_POPUP,
             ZXDG_DECORATION_MANAGER_V1, ZXDG_TOPLEVEL_DECORATION_V1, WP_VIEWPORTER, WP_VIEWPORT,
             WP_FRACTIONAL_SCALE_MANAGER_V1, WP_FRACTIONAL_SCALE_V1, WP_CURSOR_SHAPE_MANAGER_V1, WP_CURSOR_SHAPE_DEVICE_V1,
-            ZWP_TEXT_INPUT_MANAGER_V3, ZWP_TEXT_INPUT_V3);
+            ZWP_TEXT_INPUT_MANAGER_V3, ZWP_TEXT_INPUT_V3, ZWP_RELATIVE_POINTER_MANAGER_V1, ZWP_RELATIVE_POINTER_V1,
+            ZWP_POINTER_CONSTRAINTS_V1, ZWP_LOCKED_POINTER_V1, ZWP_CONFINED_POINTER_V1);
 }

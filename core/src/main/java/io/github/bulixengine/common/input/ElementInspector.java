@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.input;
 
+import io.github.bulixengine.common.view.PanelSpace;
 import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.model.AnimationSpec;
@@ -63,7 +64,9 @@ public final class ElementInspector {
         }
         String text = node.children().size() == 1 && node.children().getFirst().nodeType == NodeType.TEXT
                 ? node.children().getFirst().getTextContent().strip() : "";
-        return new Info(selectorOf(node), box.x(), box.y(), box.w(), box.h(),
+        float[] seen = PanelSpace.toScreen(ui, node, new float[]{box.x(), box.y(), box.w(), box.h()});
+        if (seen == null) return null; // 絵に出ていない 3D の板の中
+        return new Info(selectorOf(node), seen[0], seen[1], seen[2], seen[3],
                 new float[]{box.mT(), box.mR(), box.mB(), box.mL()}, new float[]{box.bT(), box.bR(), box.bB(), box.bL()},
                 new float[]{box.pT(), box.pR(), box.pB(), box.pL()}, shown, text);
     }

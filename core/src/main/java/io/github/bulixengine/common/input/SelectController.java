@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.input;
 
+import io.github.bulixengine.common.view.PanelSpace;
 import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.platform.window.KeyCodes;
 
@@ -7,6 +8,7 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.scene.SceneHit;
 
+import io.github.bulixengine.core.paint.scene.SceneLocation;
 import java.util.function.BiConsumer;
 
 /**
@@ -50,7 +52,9 @@ public final class SelectController {
 
     /** {@code select} の一覧を開く（その下の空きが足りなければ上へ開く）。開いたか（無効・選択肢が無い・シーンに無ければ開かない）。 */
     public boolean open(HtmlNode select) {
-        boolean opened = popup.open(select, select != null ? view.locate(select) : null, view.rootH());
+        SceneLocation at = select != null ? view.locate(select) : null; // 3D の板の中の select でも、一覧は画面に開く（P6c）
+        float[] box = at == null ? null : PanelSpace.toScreen(view, select, new float[]{at.x(), at.y(), at.w(), at.h()});
+        boolean opened = popup.open(select, box, view.rootH());
         version++;
         return opened;
     }

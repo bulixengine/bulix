@@ -56,7 +56,8 @@ public record HostServices(
      * {@code host.OfficialExtensions#scene3d} を入れたときだけ持つ。内部の文脈は MOD の画面と内部の試験のもので、M6f-7 で消す）。
      */
     public static final io.github.bulixengine.core.dom.node.HostVocabulary INTERNAL_VOCABULARY = io.github.bulixengine.core.dom.node.HostVocabulary.EMPTY
-            .withElement(io.github.bulixengine.core.dom.element.Scene3DElement.NAME, io.github.bulixengine.core.dom.element.Scene3DElement.DEFINITION);
+            .withElement(io.github.bulixengine.core.dom.element.Scene3DElement.NAME, io.github.bulixengine.core.dom.element.Scene3DElement.DEFINITION)
+            .withElement(io.github.bulixengine.core.dom.element.Scene3DElement.PANEL_NAME, io.github.bulixengine.core.dom.element.Scene3DElement.PANEL);
 
     /** 何も差し込んでいない既定（翻訳はキーのまま・ほかは無し）。 */
     /**

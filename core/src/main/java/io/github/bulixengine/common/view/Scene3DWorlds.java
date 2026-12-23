@@ -4,6 +4,7 @@ import io.github.bulixengine.core.dom.node.ChangeLedger;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.scene.SceneHit;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
+import io.github.bulixengine.core.scene3d.PanelNodes;
 import io.github.bulixengine.core.scene3d.Raycaster3D;
 import io.github.bulixengine.core.paint.scene.DisplayScene;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
@@ -105,11 +106,11 @@ public final class Scene3DWorlds {
         long worldId = r.node().nodeId();
         Scene3DWorld world = worlds.get(worldId);
         SceneLayer l = r.layer();
-        float iw = Math.max(0f, l.w - l.bL - l.bR);
-        float ih = Math.max(0f, l.h - l.bT - l.bB);
+        float iw = Math.max(0f, l.w - l.bL - l.bR - l.pL - l.pR); // 描く範囲は内容の箱（P6c。以前は余白を除かず、余白のある場面の当たりがずれた）
+        float ih = Math.max(0f, l.h - l.bT - l.bB - l.pT - l.pB);
         if (world == null || iw <= 0f || ih <= 0f) return null;
-        float lx = (float) (r.localX() - l.bL);
-        float ly = (float) (r.localY() - l.bT);
+        float lx = (float) (r.localX() - l.bL - l.pL);
+        float ly = (float) (r.localY() - l.bT - l.pT);
         if (lx < 0f || lx > iw || ly < 0f || ly > ih) return null;
         Raycaster3D.Hit hit = new Raycaster3D.Hit();
         Raycaster3D rc = raycasters.computeIfAbsent(worldId, k -> new Raycaster3D());
@@ -130,12 +131,30 @@ public final class Scene3DWorlds {
         return w != null && ("true".equalsIgnoreCase(orbit) || "1".equals(orbit) || w.orbitControls()) ? w : null;
     }
 
+    /** 組んだ板の大きさを世界へ写す（このフレームの変化なので、次のフレームを頼まない）。 */
+    private void fitPanels(DisplayScene scene) {
+        boolean was = folding;
+        folding = true;
+        try {
+            for (Scene3DWorld w : worlds.values()) {
+                PanelNodes panels = w.panels();
+                for (int i = 0, n = panels.count(); i < n; i++) {
+                    SceneLayer l = scene.layerByNodeId(panels.number(i));
+                    panels.fit(i, l == null ? 0f : l.w, l == null ? 0f : l.h);
+                }
+            }
+        } finally {
+            folding = was;
+        }
+    }
+
     /**
      * このフレームの 3D ワールドの不変の写しの組（M4-5b。論理の側で、フレームを組むときに呼ぶ）。カメラの縦横比は写しに入れず、読み手
      * （描画器と {@link #pick}）が描く範囲の縦横比で行列を作る。どのワールドの写しも前と同じなら、前と同じ組を返す。
      */
-    public Scene3DSnapshots snapshots() {
+    public Scene3DSnapshots snapshots(DisplayScene scene) {
         if (worlds.isEmpty()) return lastSnapshots = Scene3DSnapshots.EMPTY;
+        fitPanels(scene);
         Scene3DSnapshot[] now = new Scene3DSnapshot[worlds.size()];
         int n = 0;
         for (Scene3DWorld w : worlds.values()) if (n < now.length) now[n++] = w.snapshot();
@@ -145,6 +164,9 @@ public final class Scene3DWorlds {
         if (!same) lastSnapshots = Scene3DSnapshots.of(n == now.length ? now : java.util.Arrays.copyOf(now, n));
         return lastSnapshots;
     }
+
+    /** 直近のフレームの写しの組（無ければ空）。 */
+    Scene3DSnapshots shown() { return lastSnapshots; }
 
     /** {@link #pick} の結果: どの {@code <scene-3d>}（世界の nodeId・表示項目の id）の、どのメッシュに当たったか。 */
     public record Pick(long worldId, String itemId, Raycaster3D.Hit hit) {

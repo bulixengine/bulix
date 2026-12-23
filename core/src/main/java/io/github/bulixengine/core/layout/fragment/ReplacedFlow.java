@@ -173,7 +173,9 @@ final class ReplacedFlow implements FormattingEngine {
         if (Float.isNaN(h)) h = ratio > 0 ? g.heightFromWidth(st, ratio, w) : in.h() + g.vdec();
         if (Float.isNaN(space.fixedHeight)) h = g.clampHeight(st, h, pct, s);
         h = LayoutUnit.snap(h);
-        return s.fragment(node, space, w, h).marginLeft(LayoutUnit.snap(ml)).ownBlockMargins(g).inset(g.bL + g.pL, g.bT + g.pT)
+        ChunkedFlow panels = node.replaced().kind() == ReplacedContent.HOST_SCENE
+                ? ScenePanelFlow.layout(node, Math.max(0, w - g.hdec()), Math.max(0, h - g.vdec()), prior, s) : null;
+        return s.fragment(node, space, w, h).marginLeft(LayoutUnit.snap(ml)).ownBlockMargins(g).inset(g.bL + g.pL, g.bT + g.pT).flow(panels)
                 .baseline(borderBoxBaseline(node) ? h : textBaseline(node, space.writingMode, g.bT + g.pT, h - g.vdec(), s)).build();
     }
 

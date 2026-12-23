@@ -30,6 +30,9 @@ final class WaylandSeat implements AutoCloseable {
     private volatile java.util.function.IntFunction<String> names = code -> null;
     /** ポインタ・キーボードが入っている窓（無ければ null）。 */
     private WaylandWindow pointerFocus, keyboardFocus;
+    /** ポインタを捕捉している窓（無ければ null）と、その相対の移動・留める物。 */
+    private WaylandWindow locked;
+    private long relative, constraint;
     /** ポインタの最後の入る・押す知らせの番号（形の変更・窓の移動に要る）。 */
     private int enterSerial, buttonSerial;
     private double wheelX, wheelY;
@@ -132,9 +135,43 @@ final class WaylandSeat implements AutoCloseable {
     }
 
     private void applyCursor() {
-        if (cursors == null || pointerFocus == null) return;
+        if (cursors == null || pointerFocus == null || locked != null) return;
         CursorShape shape = pointerFocus.cursorShape();
         cursors.set(enterSerial, shape == null ? CursorShape.DEFAULT : shape, pointerFocus.bufferScale());
+    }
+
+    /**
+     * 窓 {@code w} の上のポインタを捕捉する・放す（{@code zwp_pointer_constraints_v1} でその場に留め、{@code zwp_relative_pointer_v1} の移動を
+     * 窓へ送る。P6c）。ポインタがその窓に無い・コンポジタがどちらかを持たなければ捕捉できない。捕捉しているか。
+     */
+    boolean lockPointer(WaylandWindow w, boolean on) {
+        if (!on) {
+            if (locked == w) unlock();
+            return false;
+        }
+        if (locked == w) return true;
+        if (locked != null || pointer == 0L || pointerFocus != w || globals.relativePointerManager == 0L || globals.pointerConstraints == 0L) return false;
+        relative = connection.req(globals.relativePointerManager, WlProtocol.ZWP_RELATIVE_POINTER_MANAGER_V1_GET_RELATIVE_POINTER).n().o(pointer)
+                .create(WlProtocol.ZWP_RELATIVE_POINTER_V1, 1, this::onRelative);
+        constraint = connection.req(globals.pointerConstraints, WlProtocol.ZWP_POINTER_CONSTRAINTS_V1_LOCK_POINTER).n().o(w.surface()).o(pointer).o(0L)
+                .u(WlProtocol.ZWP_POINTER_CONSTRAINTS_V1_LIFETIME_PERSISTENT).create(WlProtocol.ZWP_LOCKED_POINTER_V1, 1, (p, op, e) -> { });
+        locked = w;
+        if (cursors != null) cursors.set(enterSerial, CursorShape.NONE, w.bufferScale());
+        return true;
+    }
+
+    /** 相対の移動の出来事（試験は出来事を組み立てて直に渡す）。 */
+    void onRelative(long p, int opcode, WlEvent e) {
+        if (opcode == WlProtocol.ZWP_RELATIVE_POINTER_V1_EV_RELATIVE_MOTION && locked != null) locked.pointerMovedBy(e.f(2), e.f(3), mods());
+    }
+
+    private void unlock() {
+        WaylandWindow w = locked;
+        locked = null;
+        if (constraint != 0L) connection.req(constraint, WlProtocol.ZWP_LOCKED_POINTER_V1_DESTROY).destroy();
+        if (relative != 0L) connection.req(relative, WlProtocol.ZWP_RELATIVE_POINTER_V1_DESTROY).destroy();
+        constraint = relative = 0L;
+        if (w != null) cursorChanged(w);
     }
 
     /** 最後のボタンの押下の番号（窓の移動・大きさの変更・ドラッグ開始の求めに要る）。 */
@@ -242,6 +279,7 @@ final class WaylandSeat implements AutoCloseable {
 
     /** 窓が閉じた: その窓へ向けていた入力を外す。 */
     void windowClosed(WaylandWindow w) {
+        if (locked == w) unlock();
         if (pointerFocus == w) pointerFocus = null;
         if (keyboardFocus == w) {
             keyboardFocus = null;
@@ -250,6 +288,7 @@ final class WaylandSeat implements AutoCloseable {
     }
 
     private void releasePointer() {
+        if (locked != null) unlock();
         if (cursors != null) cursors.close();
         cursors = null;
         if (connection.version(pointer) >= 3) connection.req(pointer, WlProtocol.WL_POINTER_RELEASE).destroy();

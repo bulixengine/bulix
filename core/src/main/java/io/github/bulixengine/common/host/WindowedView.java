@@ -50,6 +50,8 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     /** 窓の中のポインタの位置（画素。窓の外なら NaN）。 */
     private double pointerX = Double.NaN, pointerY = Double.NaN;
     /** 窓へ最後に渡したポインタの形と IME のキャレットの矩形（画素。同じなら渡さない）。 */
+    /** 窓がポインタを捕捉しているか。 */
+    private boolean locked;
     private CursorShape shownCursor;
     private float[] shownCaret;
     /** 窓の系が最後に知らせた状態（{@link WindowControls} へ渡す）。 */
@@ -210,9 +212,19 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         return true;
     }
 
+    /** 頁がポインタを捕捉した・放したら窓へ渡す（窓が捕捉できなければ頁へ返す）。 */
+    private void updatePointerLock() {
+        boolean on = view.inputFacts().pointerLock() != null;
+        if (on == locked) return;
+        locked = window.pointerLock(on) && on;
+        shownCursor = null; // 放した後は形を渡し直す
+        if (on && !locked) view.dispatch(r -> r.releasePointerLock(true), done -> { });
+    }
+
     /** 確定したフレームでポインタの下の形を求め、変わっていれば窓へ渡す（ポインタが窓の外なら何もしない）。 */
     private void updateCursor() {
-        if (Double.isNaN(pointerX)) return;
+        updatePointerLock();
+        if (Double.isNaN(pointerX) || locked) return;
         CursorShape c = view.cursorAt(pointerX / scale, pointerY / scale);
         if (c == shownCursor) return;
         shownCursor = c;
@@ -239,6 +251,13 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         view.dispatch(r -> r.mouseMove(cssX, cssY, held(mods)), done -> { });
         drainOutgoingDrag();
         updateCursor();
+    }
+
+    @Override
+    public void mouseMovedBy(double dx, double dy, int mods) {
+        if (window == null) return;
+        double cssX = dx / scale, cssY = dy / scale;
+        view.dispatch(r -> r.mouseMoveBy(cssX, cssY, held(mods)), done -> { });
     }
 
     @Override
@@ -336,6 +355,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     public void focusChanged(boolean focused) {
         state = state.withFocused(focused);
         view.windowControls().update(state);
+        if (!focused && locked) view.dispatch(r -> r.releasePointerLock(false), done -> { });
     }
 
     @Override

@@ -4,7 +4,7 @@ package io.github.bulixengine.core.scene3d;
  * ノードがカメラ・ライトとして持つ設定（{@link Scene3DArena#part}。ふつうのノードは持たない）。位置と向きはノードの姿勢が決める:
  * どちらもノードの -Z の向きを見る・照らす（glTF のカメラと {@code KHR_lights_punctual} と同じ）。不変で、変えるときは値ごと差し替える。
  */
-public sealed interface NodePart {
+public sealed interface NodePart permits NodePart.Camera, NodePart.Light, PanelPart {
 
     /**
      * カメラ。{@code orthographic} なら {@code height}（縦に入るワールドの長さ）、そうでなければ {@code fovYRadians}（縦の画角）で写す。

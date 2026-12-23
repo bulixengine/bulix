@@ -29,6 +29,12 @@ public interface Scene extends SceneNode {
 
     Mesh createMesh(BufferGeometry geometry, Material material);
 
+    /**
+     * HTML の板を作る。中身を入れる要素 {@code <ui-panel-3d>} を場面の要素の子に足し、その板を返す（{@link Panel3D#getElement}）。要素の
+     * {@code position} などの属性は読まない（位置と親子は返した物で決める）。{@link Object3D#dispose} は要素も外し、要素を外すと板も捨てる。
+     */
+    Panel3D createPanel();
+
     /** @param fov 縦の画角（度） */
     PerspectiveCamera createPerspectiveCamera(double fov, double near, double far);
 

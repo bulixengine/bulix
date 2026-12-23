@@ -136,8 +136,12 @@ legend { padding-inline: 2px; }
 
 /* §15.3.13 埋め込みコンテンツ（置換要素は不可分なインラインとして組む） */
 img, video, canvas, svg, scene-3d { display: inline-block; }
-/* 3D シーンの記述要素は 2D の箱を作らない（scene-3d の内側でシーンとして読まれる） */
+/* 3D シーンの記述要素は 2D の箱を作らない（scene-3d の内側でシーンとして読まれる）。ui-panel-3d だけは中身をふつうの箱として組み、
+   2D には描かずに 3D の板へ貼る（P6c）。板の中は独立した整形・切り抜きの文脈で、並び・浮き・位置指定は 3D の置き場所に効かない */
 camera-3d, light-3d, mesh-3d, group-3d, ui-panel-3d { display: none; }
+scene-3d { overflow: clip !important; }
+scene-3d group-3d { display: contents; }
+scene-3d ui-panel-3d { display: block; width: max-content; contain: layout paint !important; position: static !important; float: none !important; margin: 0 !important; }
 iframe { border: 2px inset; }
 video { object-fit: contain; }
 /* §4.8.9 audio: controls が無ければ描画されない。音を鳴らすだけの要素。0x0 の箱は描画列から外れて

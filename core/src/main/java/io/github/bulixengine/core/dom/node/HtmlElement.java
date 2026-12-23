@@ -86,6 +86,7 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
     /** 内部の呼び手向けの float の口（スクロールの箱は float で持つ）。 */
     public void scrollTo(float x, float y) { CssomView.scrollTo(this, x, y); }
 
+    @Override public void requestPointerLock() { if (getOwnerDocument() instanceof HtmlDocument doc) doc.window().pointerLock.request(this); }
     @Override public void scrollIntoView() { CssomView.scrollIntoView(this); }
 
     /** ResizeObserver が読む content box（padding box の左上が原点）。レイアウトされていなければ null（内部の口。M6f-4 で inspect の断片の照会へ）。 */

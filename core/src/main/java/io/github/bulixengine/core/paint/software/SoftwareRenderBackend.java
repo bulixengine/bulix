@@ -26,7 +26,7 @@ import java.util.List;
  * 描く前（描かないフレームは {@link #reclaim}）に保つ層を捨てる（画面の絵はそのままで、次に保つフレームは全面）。
  */
 public final class SoftwareRenderBackend implements RenderBackend {
-    private final SceneRasterizer raster;
+    final SceneRasterizer raster;
     final SceneWalker walker;
     private ResourceAccount account;
     private long seenCreated;
@@ -88,7 +88,7 @@ public final class SoftwareRenderBackend implements RenderBackend {
     /** 今のバイトと新しく確保した回数を勘定へ書く（返した後にも。削られた印はフレームの終わりにだけ出す）。 */
     private void measure() {
         long fixed = raster.retained.cpu().fixedBytes(); // 合成の作業用のタイルは捨てても残る
-        account.hold(ResourceAccount.CPU_SCREEN, (raster.isRootAllocated() ? 4L * raster.screen.width() * raster.screen.height() : 0L) + fixed);
+        account.hold(ResourceAccount.CPU_SCREEN, (raster.isRootAllocated() ? 4L * raster.screen.width() * raster.screen.height() : 0L) + fixed + raster.worlds.heldBytes());
         account.hold(ResourceAccount.CPU_RETAINED, raster.retained.heldBytes() - fixed);
         long created = raster.retained.cpu().created;
         account.count(created - seenCreated, 0);

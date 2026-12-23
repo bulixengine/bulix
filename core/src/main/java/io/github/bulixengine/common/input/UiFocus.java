@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.input;
 
+import io.github.bulixengine.common.view.PanelSpace;
 import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.platform.window.KeyCodes;
 
@@ -137,13 +138,16 @@ public final class UiFocus {
         for (Candidate c : cands) if (c.node() == current) cur = c;
         if (cur == null) return cands.get(0).node();
 
-        double cx = centerX(cur.located()), cy = centerY(cur.located());
+        double[] from = center(ui, cur);
+        if (from == null) return null;
         boolean vertical = key == KeyCodes.UP || key == KeyCodes.DOWN;
         Candidate best = null;
         double bestScore = Double.MAX_VALUE;
         for (Candidate c : cands) {
             if (c == cur) continue;
-            double dx = centerX(c.located()) - cx, dy = centerY(c.located()) - cy;
+            double[] to = center(ui, c);
+            if (to == null) continue;
+            double dx = to[0] - from[0], dy = to[1] - from[1];
             boolean ahead = switch (key) {
                 case KeyCodes.UP -> dy < -2;
                 case KeyCodes.DOWN -> dy > 2;
@@ -161,11 +165,10 @@ public final class UiFocus {
         return best != null ? best.node() : null;
     }
 
-    private static double centerX(SceneLocation loc) {
-        return loc.x() + loc.w() / 2.0;
-    }
-
-    private static double centerY(SceneLocation loc) {
-        return loc.y() + loc.h() / 2.0;
+    /** 候補の画面の中心（絵に出ていない 3D の板の中なら null）。 */
+    private static double[] center(EngineView ui, Candidate c) {
+        SceneLocation loc = c.located();
+        float[] r = PanelSpace.toScreen(ui, c.node(), new float[]{loc.x(), loc.y(), loc.w(), loc.h()});
+        return r == null ? null : new double[]{r[0] + r[2] / 2.0, r[1] + r[3] / 2.0};
     }
 }

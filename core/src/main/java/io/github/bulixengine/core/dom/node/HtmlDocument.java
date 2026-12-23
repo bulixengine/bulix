@@ -313,9 +313,7 @@ public class HtmlDocument extends HtmlNode implements Document {
         return layoutObserversAdded;
     }
 
-    public void removeLayoutObserver(LayoutObserver observer) {
-        layoutObservers.remove(observer);
-    }
+    public void removeLayoutObserver(LayoutObserver observer) { layoutObservers.remove(observer); }
 
     private boolean deliveringLayoutObservers;
     private boolean layoutObserversAdded;
@@ -416,6 +414,10 @@ public class HtmlDocument extends HtmlNode implements Document {
         DomChangeListener listener = domChangeListener;
         if (listener != null) listener.onDomChanged(node, attributeName);
     }
+
+    @Nullable @Override public Element getPointerLockElement() { return window == null ? null : (Element) window.pointerLock.element(); }
+
+    @Override public void exitPointerLock() { if (window != null) window.pointerLock.release(); }
 
     @Nullable
     @Override

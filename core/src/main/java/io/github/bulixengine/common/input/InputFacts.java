@@ -18,16 +18,19 @@ import java.util.Objects;
  * @param document          文書の世代（{@link EngineView#documentGeneration}）
  * @param focusedId         フォーカス中の要素の鍵（無ければ空）
  * @param focused           フォーカス中の要素（無ければ null）と番号
+ * @param pointerLock       ポインタを捕捉した要素（無ければ null）と番号
  * @param caret             フォーカス中のテキスト欄のキャレットの矩形 {x, y, w, h}（テキスト欄でなければ null）
  */
 public record InputFacts(long document, String focusedId, HtmlNode focused, int focusedNumber, boolean focusVisible, boolean textEntry,
         HtmlNode held, int heldNumber, int selectionStart, int selectionEnd, boolean backward, String composition, int compositionCursor,
         float[] caret, String textBefore, String textAfter, TextInputHints hints, io.github.bulixengine.host.Tooltip tooltip,
         boolean dragging, HtmlNode dragSource, int dragSourceNumber, List<String> dragTypes,
-        String dropEffect, String effectAllowed, CursorShape dragCursor, DropEffect dropOutcome) {
+        String dropEffect, String effectAllowed, CursorShape dragCursor, DropEffect dropOutcome,
+        HtmlNode pointerLock, int pointerLockNumber) {
 
     public static final InputFacts NONE = new InputFacts(0, "", null, 0, false, false, null, 0, 0, 0, false, "", 0, null, "", "",
-            TextInputHints.DEFAULT, null, false, null, 0, List.of(), "none", "uninitialized", CursorShape.DEFAULT, DropEffect.NONE);
+            TextInputHints.DEFAULT, null, false, null, 0, List.of(), "none", "uninitialized", CursorShape.DEFAULT, DropEffect.NONE,
+            null, 0);
 
     /** 論理の側の今の値（論理の側だけ）。 */
     public static InputFacts of(EngineView ui, InputRouter router) {
@@ -44,12 +47,14 @@ public record InputFacts(long document, String focusedId, HtmlNode focused, int 
         String textBefore = snap != null ? snap.textBefore() : "";
         String textAfter = snap != null ? snap.textAfter() : "";
         DragSnapshot ds = router.dragSnapshot();
+        HtmlNode lock = ui.document() == null ? null : router.lockedNode();
         HtmlNode dragSrc = ds.active() && ds.source() != null && ds.source().isConnected() ? ds.source() : null;
         return new InputFacts(ui.documentGeneration(), f != null ? f.key() : "", f, number(f),
                 f != null && ui.interactionState().getOrCreate(f).isFocusVisible(), field != null && field == f,
                 held != null && held.isConnected() ? held : null, held != null && held.isConnected() ? number(held) : 0,
                 start, end, backward, composition, cursor, caret, textBefore, textAfter, hints(f), tooltip(router.tooltips()),
-                ds.active(), dragSrc, number(dragSrc), ds.types(), ds.dropEffect(), ds.effectAllowed(), ds.cursor(), router.dropOutcome());
+                ds.active(), dragSrc, number(dragSrc), ds.types(), ds.dropEffect(), ds.effectAllowed(), ds.cursor(), router.dropOutcome(),
+                lock, number(lock));
     }
 
     private static io.github.bulixengine.host.Tooltip tooltip(Tooltips t) {
@@ -77,6 +82,6 @@ public record InputFacts(long document, String focusedId, HtmlNode focused, int 
                 && hints.equals(o.hints) && Objects.equals(tooltip, o.tooltip)
                 && dragging == o.dragging && dragSource == o.dragSource && dragSourceNumber == o.dragSourceNumber
                 && dragTypes.equals(o.dragTypes) && dropEffect.equals(o.dropEffect)
-                && effectAllowed.equals(o.effectAllowed) && dragCursor == o.dragCursor && dropOutcome == o.dropOutcome;
+                && effectAllowed.equals(o.effectAllowed) && dragCursor == o.dragCursor && dropOutcome == o.dropOutcome && pointerLock == o.pointerLock;
     }
 }

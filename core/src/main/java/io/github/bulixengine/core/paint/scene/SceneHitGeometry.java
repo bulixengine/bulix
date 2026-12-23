@@ -60,6 +60,10 @@ final class SceneHitGeometry {
      */
     static SceneHit hitSelf(SceneLayer l, float lx, float ly, float originX, float originY,
                             double px, double py, HitScratch s) {
+        if (l.def.role() == ElementRole.SCENE) { // 3D の板の中が先（P6c）
+            SceneHit in = PanelHits.through(l, lx, ly, px, py, s);
+            if (in != null) return in;
+        }
         if (s.scrollMode) {
             addScrollTarget(l, lx, ly, px, py, s);
             return null;
@@ -231,8 +235,14 @@ final class SceneHitGeometry {
                 if (number > 0 && !c.unbuiltBelow && !(number >= c.nodeLo && number <= c.nodeHi)) continue; // 番号を含まない部分木へ下りない
                 for (SceneLayer child : c.layers) {
                     if (number > 0 && !child.children.unbuiltBelow && !(number >= child.nodeLo() && number <= child.nodeHi())) continue;
+                    double inX = cpx, inY = cpy;
+                    if (child.def.role() == ElementRole.SCENE_PANEL) { // 点を板の面へ写す（P6c）
+                        if (!PanelHits.toLayout(layer, lx, ly, child.nodeId, cpx, cpy, s.ctx.worlds(), s.pt2)) continue;
+                        inX = s.pt2[0];
+                        inY = s.pt2[1];
+                    }
                     s.scroll.place(layer, lx, ly, cox, coy, npx, npy, npw, nph, chx, chy, child, s.bases, s.res3);
-                    SceneHit hit = findLocalCoords(child, s.res3[0], s.res3[1], cox, coy, npx, npy, npw, nph, cpx, cpy, target, number, s);
+                    SceneHit hit = findLocalCoords(child, s.res3[0], s.res3[1], cox, coy, npx, npy, npw, nph, inX, inY, target, number, s);
                     if (hit != null) return hit;
                 }
             }

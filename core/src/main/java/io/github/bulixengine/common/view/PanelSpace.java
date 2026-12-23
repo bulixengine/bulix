@@ -1,0 +1,39 @@
+package io.github.bulixengine.common.view;
+
+import io.github.bulixengine.core.dom.element.ElementRole;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.paint.scene.SceneHit;
+import io.github.bulixengine.core.paint.scene.TransformTree;
+
+/**
+ * 画面の座標と、3D の板（{@code <ui-panel-3d>}。P6c）の中の文書の座標の行き来。シーンの位置の問い（{@link EngineView#locate}）は、板を場面の左上に
+ * 置いた文書の座標で答えるので、それと画面の点を比べる入力の部品（文字の編集・スクロールバー・一覧・フォーカスの移動）はここで写してから比べる。
+ * 板の外の要素では何も変えない。状態は持たない。
+ */
+public final class PanelSpace {
+    private PanelSpace() { }
+
+    /** {@code node} を囲む板の要素（板の外なら null）。 */
+    public static HtmlNode panelOf(HtmlNode node) {
+        for (HtmlNode n = node; n != null; n = n.parent()) if (n.is(ElementRole.SCENE_PANEL)) return n;
+        return null;
+    }
+
+    /** 画面の点 {@code (x, y)} の、要素 {@code node} のある面の文書の座標。板が絵に出ていなければ null。 */
+    public static double[] toLayout(EngineView view, HtmlNode node, double x, double y) {
+        if (panelOf(node) == null) return new double[]{x, y};
+        SceneHit at = view.localCoords(node.key(), x, y);
+        return at == null ? null : new double[]{at.absX() + at.localX(), at.absY() + at.localY()};
+    }
+
+    /** 要素 {@code node} のある面の文書の座標の矩形 {@code rect}（x・y・幅・高さ）が画面で占める外接矩形。板が絵に出ていなければ null。 */
+    public static float[] toScreen(EngineView view, HtmlNode node, float[] rect) {
+        HtmlNode panel = panelOf(node);
+        if (panel == null || rect == null) return rect;
+        BoxLayoutQuery.Frame f = view.queryFrame();
+        double[] xs = {rect[0], rect[0] + rect[2], rect[0] + rect[2], rect[0]}, ys = {rect[1], rect[1], rect[1] + rect[3], rect[1] + rect[3]};
+        if (f == null || !BoxLayoutQuery.leavePanel(f, panel, xs, ys)) return null;
+        for (HtmlNode a = panel.parent(); a != null; a = a.parent()) BoxLayoutQuery.transform(f, a, xs, ys);
+        return TransformTree.hull(xs, ys);
+    }
+}

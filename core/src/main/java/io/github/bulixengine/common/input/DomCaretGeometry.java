@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.input;
 
+import io.github.bulixengine.common.view.PanelSpace;
 import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.core.dom.node.EditableDom;
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -142,13 +143,15 @@ final class DomCaretGeometry {
         return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f';
     }
 
-    /** 点（文書の座標。CSS px）から最も近い編集できる DOM の境界点を返す。 */
+    /** 画面の点（CSS px）から最も近い編集できる DOM の境界点を返す。 */
     @Nullable
     static DomSelectionNav.DomPoint pointToDom(EngineView view, HtmlNode host, double px, double py) {
         SceneLocation hostLoc = view.locate(host);
         if (hostLoc == null) return null;
-        LineBox best = nearest(collectLines(view, host), px, py);
-        return best == null ? DomSelectionNav.initialPoint(host) : best.pointAt(px);
+        double[] at = PanelSpace.toLayout(view, host, px, py);
+        if (at == null) return null;
+        LineBox best = nearest(collectLines(view, host), at[0], at[1]);
+        return best == null ? DomSelectionNav.initialPoint(host) : best.pointAt(at[0]);
     }
 
     /** 行の中のキャレットを置ける箱 1 つ: 文字の断片か、空の行の置き場（{@code run} が null。M6f-11）。 */

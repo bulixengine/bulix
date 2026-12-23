@@ -248,7 +248,7 @@ public final class SceneDamage {
                 scrollbars(a); // スクロールできる範囲だけが変わった: つまみの大きさと位置が変わる（溝の帯）
                 scrollbars(b);
             }
-            if (la.children != lb.children || scrolled.onPath(lb)) {
+            if (lb.def.role() != ElementRole.SCENE && (la.children != lb.children || scrolled.onPath(lb))) { // 3D の板の中の違いは 3D が描き直す（P6c）
                 float[] inner = LayerFrames.windowFor(b, window);
                 Rects c = (dynB.scroll.scrollX(lb) != 0f || dynB.scroll.scrollY(lb) != 0f) && ScrollLayering.eligible(lb)
                         ? content(a, b, false) : null; // 中身の層になりうる: 中身の違いを層の範囲にも残す（M9-2K）

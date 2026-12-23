@@ -1,0 +1,23 @@
+package io.github.bulixengine.vulkan;
+
+import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.paint.gpu.ScenePanelCheck;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Test;
+
+/** P6c: 3D の板の中のフォームの操作を Vulkan で描く（{@link ScenePanelCheck}）。 */
+class VkScenePanelTest {
+    @Test
+    void aFormInAPanelLooksLikeTheSoftwarePictureOnEveryFrame() {
+        GpuRenderBackend b;
+        try {
+            b = VkTestBackends.backend(ScenePanelCheck.W, ScenePanelCheck.H, 1f);
+        } catch (Throwable t) {
+            Assumptions.abort("Vulkan unavailable: " + t);
+            return;
+        }
+        try (b) {
+            ScenePanelCheck.run(b);
+        }
+    }
+}

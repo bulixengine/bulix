@@ -7,6 +7,7 @@ import io.github.bulixengine.core.paint.scene.PropertyTrees;
 import io.github.bulixengine.core.paint.scene.SceneHitTest;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
 
+import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
 import java.util.function.Predicate;
 
 /**
@@ -20,6 +21,8 @@ final class UiHitSupport {
     /** 記憶の鍵（フレームの property tree と inert の有無）と、その文脈。 */
     private PropertyTrees keyTrees;
     private boolean keyInert;
+    /** 3D ワールドの写しの組（板の中を当てる。変わらなければ同じ実体）。 */
+    private Scene3DSnapshots keyWorlds;
     private SceneHitTest.Context context;
 
     UiHitSupport(InteractionState interactionState) {
@@ -30,6 +33,7 @@ final class UiHitSupport {
     /** 記憶を捨てる（文書を閉じたとき。前のシーンを持ち続けない）。 */
     void forget() {
         keyTrees = null;
+        keyWorlds = null;
         context = null;
     }
 
@@ -38,13 +42,14 @@ final class UiHitSupport {
      * 持つ節から根まで（カリングで飛ばさない層の列）は変形の木の不変の値から読む（M3d-7）。{@code allowCull} は利用者の平行移動が無いとき
      * （平行移動は {@code dyn} の変形の木に入っているので、鍵には足さない）。
      */
-    SceneHitTest.Context context(PropertyTrees dyn, boolean allowCull, Document document) {
+    SceneHitTest.Context context(PropertyTrees dyn, boolean allowCull, Document document, Scene3DSnapshots worlds) {
         boolean hasInert = interactionState.hasActiveModal()
                 || (document != null && document.root instanceof HtmlDocument doc && doc.hasInertAttributes());
         SceneHitTest.Context c = context;
-        if (c != null && keyTrees == dyn && keyInert == hasInert) return c;
+        if (c != null && keyTrees == dyn && keyInert == hasInert && keyWorlds == worlds) return c;
+        keyWorlds = worlds;
         keyTrees = dyn;
         keyInert = hasInert;
-        return context = SceneHitTest.Context.of(dyn, hasInert ? inertAccept : null, allowCull, c);
+        return context = SceneHitTest.Context.of(dyn, hasInert ? inertAccept : null, allowCull, worlds, c);
     }
 }

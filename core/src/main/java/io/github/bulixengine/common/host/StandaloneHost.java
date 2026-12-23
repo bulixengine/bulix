@@ -159,7 +159,9 @@ public final class StandaloneHost implements AutoCloseable {
     private volatile Runnable waker = () -> { };
     /** 画像の取得の到着の知らせを外す口（{@link #images} で結んだもの）。 */
     private Runnable unhookImages = () -> { };
-    private volatile String timings = "";
+    /** 直近の読み込みか、その後のフレームの反映にかかった時間（ミリ秒。フレームでは文字列を組まない）。 */
+    private volatile long lastWorkMs;
+    private volatile boolean lastWorkWasLoad = true;
     /** {@link #close} を呼んだ（論理の側の頼みのフレームと入力を捨てる）。 */
     private volatile boolean closing;
     /** 文書を外し終えたら完了する結果（{@link #beginClose}。閉じ始める前は null）。 */
@@ -235,7 +237,8 @@ public final class StandaloneHost implements AutoCloseable {
             ui.setDevicePixelRatio(devicePixelRatio); // 文書の前に置くので、最初の組み立てがこの DPR の @media で解く
             if (html == null) return; // 最初の文書は後で入れる（ビューの面が時計・スクリプトの口を結んでから。M6f-3C）
             ui.loadLocalHtml(html, width, height);
-            timings = "load=" + (Clock.SYSTEM.nanos() - t0) / 1_000_000 + "ms";
+            lastWorkMs = (Clock.SYSTEM.nanos() - t0) / 1_000_000;
+            lastWorkWasLoad = true;
         });
     }
 
@@ -322,7 +325,7 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 直近の再レイアウトの内訳（調べる用）。 */
     public String lastTimings() {
-        return timings;
+        return (lastWorkWasLoad ? "load=" : "flush=") + lastWorkMs + "ms";
     }
 
     /** 論理の側が最後に確定したフレーム（別のスレッドへ渡せる不変の値。まだ無ければ null）。 */
@@ -473,7 +476,7 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 確定したフレームの当たり判定の文脈（描画のスレッドの答え。inert と画像の透過は論理の側でだけ見る）。 */
     private static SceneHitTest.Context frameHitContext(RenderFrame f) {
-        return SceneHitTest.Context.of(f.scene().properties(), null, f.offsets().isEmpty());
+        return SceneHitTest.Context.of(f.scene().properties(), null, f.offsets().isEmpty(), f.scene().scene3d());
     }
 
     // ------------------------------------------------------------------
@@ -613,7 +616,8 @@ public final class StandaloneHost implements AutoCloseable {
         boolean changed = paintVersion != lastPaintVersion;
         if (changed) {
             lastFlushNs = Clock.SYSTEM.nanos() - t0;
-            timings = "flush=" + (lastFlushNs / 1_000_000) + "ms";
+            lastWorkMs = lastFlushNs / 1_000_000;
+            lastWorkWasLoad = false;
         }
         boolean wasAnimating = animating;
         animating = ui.interactionState().motionTable().runningAt(nowMs); // 確定したフレームが公開した補間の表（M9-4 ③ の 1）
@@ -626,7 +630,7 @@ public final class StandaloneHost implements AutoCloseable {
         lastPaintVersion = paintVersion;
         OverlayOps overlays = new OverlayOps(); // シーンの外の重ね描き（キャレット・選択・一覧・インスペクタ）。描画器はシーンの後ろに描く
         router.overlay(overlays, width, height);
-        ui.commitFrame(overlays.build(), null, nowMs);
+        ui.commitFrame(overlays, null, nowMs);
         Object sceneRoot = ui.scene() != null ? ui.scene().root : null;
         if (sceneRoot != lastSceneRoot) { // 組み直したシーン: 補間を描き続ける時刻を求め直す
             lastSceneRoot = sceneRoot;

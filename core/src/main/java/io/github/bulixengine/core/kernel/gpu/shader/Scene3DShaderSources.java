@@ -147,7 +147,9 @@ final class Scene3DShaderSources {
                 if ((flags & 4) != 0) {
                     // ベースカラー画像（非事前乗算。sRGB の形式なので読むと線形になる）を基本色に掛ける。Texture3D.sample と同じ式
                     vec2 uv = ((flags & 8) != 0) ? fract(vUv) : vUv;
-                    baseC *= texture(uBaseTex, uv);
+                    vec4 texel = texture(uBaseTex, uv);
+                    if ((flags & 16) != 0) texel.rgb /= max(texel.a, 0.001); // 文書の部分木を貼った板の絵は事前乗算
+                    baseC *= texel;
                 }
                 float alpha = baseC.a;
                 int blendCode = int(vPbrFlags.z + 0.5);

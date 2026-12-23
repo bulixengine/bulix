@@ -165,7 +165,8 @@ final class SceneLayerProps {
         if (paintsSelf) flags |= SceneLayer.FLAG_HAS_SELF;
         if (hasNode) flags |= SceneLayer.FLAG_HAS_NODE;
 
-        int propagated = computePropagatedLayers(kind, zIndex, hidden, hasNode, topLayer,
+        // 3D の板（P6c）は 2D の描画・当たり判定のどの段にも出ない（3D の描画と当たりが、板を根にしたシーンとしてたどる）
+        int propagated = def.role() == ElementRole.SCENE_PANEL ? 0 : computePropagatedLayers(kind, zIndex, hidden, hasNode, topLayer,
                 def.valueControl(), wantsScrollbars, children.propagatedLayers);
 
         return new Computed(kind, zIndex, flags, propagated, transform, clip, corners, effects, sticky);

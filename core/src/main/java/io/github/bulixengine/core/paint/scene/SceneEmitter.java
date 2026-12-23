@@ -319,7 +319,7 @@ public final class SceneEmitter {
 
         // 子へ渡す窓（M3d-1）: スクロールコンテナは自分のスクロール量で決め、子を動かして描く層と流れでない並びは窓を外す
         boolean scroller = windows && pureFlow && SceneWindows.scrolls(lb.style, b);
-        boolean own = scroller || !pureFlow || SceneWindows.movesChildren(lb.style);
+        boolean own = scroller || !pureFlow || SceneWindows.movesChildren(lb.style) || lb.def.role() == io.github.bulixengine.core.dom.element.ElementRole.SCENE; // 3D の板は 2D の位置に描かない
         float cTop = Float.NEGATIVE_INFINITY, cBot = Float.POSITIVE_INFINITY;
         if (scroller) {
             float portH = Math.max(0f, f.height - bT - bB), band = SceneWindows.band(portH);

@@ -93,6 +93,10 @@ final class Win32 {
     static final MethodHandle TrackMouseEvent = fn(USER32, "TrackMouseEvent", i(JAVA_LONG));
     static final MethodHandle SetCapture = fn(USER32, "SetCapture", j(JAVA_LONG));
     static final MethodHandle ReleaseCapture = fn(USER32, "ReleaseCapture", i());
+    static final MethodHandle GetForegroundWindow = fn(USER32, "GetForegroundWindow", j());
+    static final MethodHandle GetCursorPos = fn(USER32, "GetCursorPos", i(JAVA_LONG));
+    static final MethodHandle SetCursorPos = fn(USER32, "SetCursorPos", i(JAVA_INT, JAVA_INT));
+    static final MethodHandle ClipCursor = fn(USER32, "ClipCursor", i(JAVA_LONG));
     static final MethodHandle GetKeyState = fn(USER32, "GetKeyState", FunctionDescriptor.of(JAVA_SHORT, JAVA_INT));
     static final MethodHandle MapVirtualKeyW = fn(USER32, "MapVirtualKeyW", i(JAVA_INT, JAVA_INT));
 

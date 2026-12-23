@@ -211,4 +211,14 @@ public interface Element extends Node, ParentNode, ChildNode, NonDocumentTypeChi
 
     /** スクロールコンテナの祖先を、この要素の上端が見えるようにスクロールする（{@code block: "start", inline: "nearest"}）。 */
     void scrollIntoView();
+
+    /**
+     * Captures the pointer for this element (W3C Pointer Lock 2.0 {@code requestPointerLock}). While captured, the host hides the cursor and
+     * mouse events go to this element with a fixed position; read the motion from {@link MouseEvent#getMovementX()} and
+     * {@link MouseEvent#getMovementY()}. The document gets {@code pointerlockchange} when the capture starts or ends, or
+     * {@code pointerlockerror} when the element is not in a document or the host cannot capture. {@code Escape}, a window that loses focus,
+     * removing the element and {@link Document#exitPointerLock()} end the capture. Keys still go to the focused element.
+     */
+    @ApiStatus.AvailableSince("2.0")
+    void requestPointerLock();
 }

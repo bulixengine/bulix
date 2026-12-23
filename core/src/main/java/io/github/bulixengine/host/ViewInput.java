@@ -34,6 +34,14 @@ public interface ViewInput {
      */
     Optional<ElementHandle> pointerCapture();
 
+    /**
+     * ポインターを捕捉した要素（頁が {@code requestPointerLock()} を呼んだ。無ければ空。論理の側が処理し終えた入力までの値）。捕捉の間、ホストは
+     * カーソルを隠して窓に閉じ込め、移動を {@link HostInput#pointerMove} で渡し続ける。読むのは前の位置との差だけなので、座標はビューの外へ
+     * 続いてよく、捕捉の始まりと終わりの後の最初の移動は 0 と数える。ゲームが操作を引き取るときは {@code Escape} のキーを渡すか
+     * {@code document.exitPointerLock()} を呼ぶ。
+     */
+    Optional<ElementHandle> pointerLock();
+
     /** フォーカスのある要素（論理の側が処理し終えた入力までの値。無ければ空）。 */
     Optional<FocusInfo> focus();
 

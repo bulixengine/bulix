@@ -88,7 +88,8 @@ final class GpuResources {
         account.hold(ResourceAccount.GPU_WORK, gpu.work.liveBytes());
         account.hold(ResourceAccount.GPU_RETAINED, gpu.retained.heldBytes());
         account.hold(ResourceAccount.GPU_ATLAS, gpu.canvas().atlasBytes());
-        account.hold(ResourceAccount.GPU_IMAGES, gpu.canvas().imageBytes());
+        Scene3DRenderer worlds = gpu.scene3dRenderer();
+        account.hold(ResourceAccount.GPU_IMAGES, gpu.canvas().imageBytes() + (worlds == null ? 0L : worlds.imageBytes()));
         long overlay = 0;
         for (GpuTexture t : gpu.overlayTex.values()) overlay += 4L * t.width() * t.height();
         account.hold(ResourceAccount.GPU_OVERLAY, overlay);

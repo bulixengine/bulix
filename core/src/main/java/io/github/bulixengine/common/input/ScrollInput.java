@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.input;
 
+import io.github.bulixengine.common.view.PanelSpace;
 import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.common.view.ScrollState;
 import io.github.bulixengine.common.view.SmoothScrolls;
@@ -122,8 +123,13 @@ public final class ScrollInput {
             if (box == null || !box.isScrollContainer()) continue;
             float limit = Math.max(0f, box.scrollHeight() - box.h());
             if (limit <= 0f) continue;
-            float x = state.getScrollX(p);
-            view.smoothScrolls().scrollTo(p, x, state.getScrollY(p) + (target.y() - box.y()), x, limit);
+            float x = state.getScrollX(p), y = target.y();
+            if (PanelSpace.panelOf(node) != PanelSpace.panelOf(p)) { // 3D の板の中の的を、板の外の箱で寄せる（P6c）
+                float[] seen = PanelSpace.toScreen(view, node, new float[]{target.x(), target.y(), target.w(), target.h()});
+                if (seen == null) return false;
+                y = seen[1];
+            }
+            view.smoothScrolls().scrollTo(p, x, state.getScrollY(p) + (y - box.y()), x, limit);
             return true;
         }
         return false;
@@ -185,7 +191,10 @@ public final class ScrollInput {
         if (!vertical && !part.equals(SB_H_THUMB) && !part.equals(SB_H_TRACK)) return false;
         HtmlNode scrollNode = view.findNode(nodeId);
         SceneLocation box = scrollNode == null ? null : view.locate(scrollNode);
-        if (box == null) return false;
+        double[] at = box == null ? null : PanelSpace.toLayout(view, scrollNode, pixelX, pixelY);
+        if (at == null) return false;
+        pixelX = at[0];
+        pixelY = at[1];
         ScrollState state = view.scrollState();
         if (vertical) {
             float trackY = box.y() + box.bT() + 2, trackH = box.h() - box.bT() - box.bB() - 4;

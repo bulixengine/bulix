@@ -54,6 +54,7 @@ import java.util.function.LongFunction;
  *       {@code classpath:} の glTF）、材質 {@code color}・{@code metallic}・{@code roughness}・{@code emissive}・
  *       {@code emissive-strength}・{@code unlit}・{@code double-sided}・{@code texture}（{@code data:} か {@code classpath:} の画像）・
  *       {@code texture-repeat}</li>
+ *   <li>{@code <ui-panel-3d>}: {@code position}・{@code rotation}・{@code scale}・{@code hidden}（中身と大きさは HTML と CSS。100 CSS px が長さ 1）</li>
  * </ul>
  */
 public final class Scene3DDomSync {
@@ -201,6 +202,10 @@ public final class Scene3DDomSync {
         /** そのモデルの形と材質（一緒に捨てる）。 */
         int[] modelMeshes = {}, modelMaterials = {};
         boolean hasShape;
+        /** 板（{@code <ui-panel-3d>}）なら要素の節の番号と、ノードの世代。 */
+        int panel, generation;
+        /** ノードを文書が作ったか（偽なら Java が作った板で、並びも姿勢も Java が決める）。 */
+        boolean owned = true;
     }
 
     private static final class SceneState {
@@ -246,6 +251,9 @@ public final class Scene3DDomSync {
                 switch (tag) {
                     case "camera-3d" -> { if (camera == null) camera = c; }
                     case "light-3d" -> lights.add(c);
+                    case "ui-panel-3d" -> {
+                        if (c.is(io.github.bulixengine.core.dom.element.ElementRole.SCENE_PANEL)) panel(c, parentNode, parentElem);
+                    }
                     case "group-3d", "mesh-3d" -> {
                         Elem e = elems.get(c);
                         int sig = hash(c);
@@ -272,6 +280,49 @@ public final class Scene3DDomSync {
             }
         }
 
+        /**
+         * 文書の部分木を貼る板（中身はふつうの箱として組む。大きさは組んだ後に {@link Scene3DWorlds#snapshots} が写す）。Java が作った板
+         * （{@code Scene#createPanel}）はもうノードを持つので、並びも属性も写さない。
+         */
+        private void panel(HtmlNode c, int parentNode, Elem parentElem) {
+            int number = c.nodeId(), sig = hash(c);
+            Elem e = elems.get(c);
+            if (e != null && e.panel != number) { // 外して入れ直した要素は番号が替わる: 前の板は消えたものとして外す
+                drop(e, true);
+                elems.remove(c);
+                e = null;
+            }
+            if (e == null) {
+                e = new Elem();
+                e.panel = number;
+                e.anchor = world.panels().nodeOf(number);
+                e.owned = e.anchor == Scene3DArena.NULL_NODE;
+                if (e.owned) {
+                    e.anchor = world.arena().allocateNode(parentNode);
+                    world.arena().claimForDocument(e.anchor);
+                    world.panels().add(e.anchor, number);
+                }
+                e.generation = world.arena().generation(e.anchor);
+                e.parent = parentElem;
+                e.sig = sig + 1;
+                elems.put(c, e);
+            } else if (e.owned && e.parent != parentElem) {
+                world.arena().setParent(e.anchor, parentNode);
+                e.parent = parentElem;
+            }
+            e.seen = true;
+            if (e.owned && e.sig != sig) apply(c, e);
+            e.sig = sig;
+        }
+
+        /** 消えた要素 {@code e} のノードと資源を捨てる（{@code free} でなければノードは祖先と一緒に解放される）。 */
+        private void drop(Elem e, boolean free) {
+            Scene3DArena arena = world.arena();
+            if (free && arena.isAlive(e.anchor) && (e.panel == 0 || arena.generation(e.anchor) == e.generation)) arena.freeNode(e.anchor);
+            if (e.panel != 0) world.panels().remove(e.panel);
+            freeModelAssets(e);
+        }
+
         private void removeUnseen() {
             List<Map.Entry<HtmlNode, Elem>> gone = new ArrayList<>();
             // 項目の写しを持つ（IdentityHashMap の項目は表の位置を指す見え方で、先の remove が衝突した項目を詰めると別の要素を指す。
@@ -282,9 +333,8 @@ public final class Scene3DDomSync {
             for (Map.Entry<HtmlNode, Elem> en : gone) {
                 Elem e = en.getValue();
                 boolean ancestorGone = false;
-                for (Elem p = e.parent; p != null; p = p.parent) if (!p.seen) { ancestorGone = true; break; }
-                if (!ancestorGone && world.arena().isAlive(e.anchor)) world.arena().freeNode(e.anchor);
-                freeModelAssets(e);
+                for (Elem p = e.owned ? e.parent : null; p != null; p = p.parent) if (!p.seen) { ancestorGone = true; break; }
+                drop(e, !ancestorGone);
             }
             for (Map.Entry<HtmlNode, Elem> en : gone) elems.remove(en.getKey());
         }

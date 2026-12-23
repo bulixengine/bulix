@@ -1,6 +1,8 @@
 package io.github.bulixengine.common.scene3d;
 
 import io.github.bulixengine.common.view.EngineView;
+import io.github.bulixengine.core.dom.element.ElementRole;
+import io.github.bulixengine.core.dom.element.Scene3DElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.scene3d.GltfBinaryLoader;
 import io.github.bulixengine.core.scene3d.LinearColor;
@@ -21,6 +23,7 @@ import io.github.bulixengine.extension.scene3d.Mesh;
 import io.github.bulixengine.extension.scene3d.Object3D;
 import io.github.bulixengine.extension.scene3d.Object3DListener;
 import io.github.bulixengine.extension.scene3d.OrthographicCamera;
+import io.github.bulixengine.extension.scene3d.Panel3D;
 import io.github.bulixengine.extension.scene3d.PerspectiveCamera;
 import io.github.bulixengine.extension.scene3d.PointLight;
 import io.github.bulixengine.extension.scene3d.Raycaster;
@@ -172,6 +175,26 @@ public final class SceneImpl implements Scene, NodeHost {
 
     @Override public void removeEventListener(String type, Object3DListener listener) { events.remove(listeners, type, listener); }
 
+    /** 板の要素（この場面の中の {@code <ui-panel-3d>} で、節の番号が {@code number}）。 */
+    @Override
+    public Element panelElement(int number) {
+        HtmlNode found = panelIn(element, number);
+        if (found == null) throw new IllegalStateException("板の要素は文書から外れた");
+        return (Element) found;
+    }
+
+    private static HtmlNode panelIn(HtmlNode parent, int number) {
+        for (HtmlNode c : parent.children()) {
+            if (c.is(ElementRole.SCENE_PANEL)) {
+                if (c.nodeId() == number) return c;
+                continue;
+            }
+            HtmlNode in = panelIn(c, number);
+            if (in != null) return in;
+        }
+        return null;
+    }
+
     // ---------------------------------------------------------------- 物を作る
 
     @Override public Group createGroup() { return handles.at(open().allocateDetachedNode()); }
@@ -184,6 +207,16 @@ public final class SceneImpl implements Scene, NodeHost {
         a.setMesh(id, mesh);
         a.setMaterial(id, paint);
         return (Mesh) handles.at(id);
+    }
+
+    @Override
+    public Panel3D createPanel() {
+        open();
+        Element e = getElement().getOwnerDocument().createElement(Scene3DElement.PANEL_NAME);
+        getElement().appendChild(e); // 番号は文書に入ったときに決まる
+        int id = world.arena().allocateDetachedNode();
+        world.panels().add(id, ((HtmlNode) e).nodeId());
+        return (Panel3D) handles.at(id);
     }
 
     private NodeImpl part(NodePart part) {

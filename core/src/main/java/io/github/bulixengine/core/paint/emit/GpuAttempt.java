@@ -226,17 +226,17 @@ public final class GpuAttempt {
 
     /** {@code <scene-3d>} を GPU 側 FBO ＋ゼロコピーテクスチャ合成で描けたら true。 */
     public static boolean scene3D(GpuSink sink, Matrix2D pose,
-                           io.github.bulixengine.core.scene3d.Scene3DSnapshot world,
+                           io.github.bulixengine.core.scene3d.Scene3DSnapshot world, io.github.bulixengine.core.paint.port.PanelPixels panels,
                            int fboW, int fboH, float x0, float y0, float x1, float y1,
                            float[] rx, float[] ry, Clip clip, float opacity) {
         if (sink == null) return false;
         GpuClip[] gc = gpuClips(clip);
-        return gc != null && sink.drawScene3D(pose, world, fboW, fboH, x0, y0, x1, y1, rx, ry, gc, opacity);
+        return gc != null && sink.drawScene3D(pose, world, panels, fboW, fboH, x0, y0, x1, y1, rx, ry, gc, opacity);
     }
 
     /** フォールバック合成用に 3D シーンの描画結果を事前乗算 ARGB ピクセルへ読み戻す。 */
     public static Pixmap renderScene3DPixmap(GpuSink sink, io.github.bulixengine.core.scene3d.Scene3DSnapshot world,
-                                      int fboW, int fboH) {
-        return sink == null ? null : sink.renderScene3DPixmap(world, fboW, fboH);
+                                      io.github.bulixengine.core.paint.port.PanelPixels panels, int fboW, int fboH) {
+        return sink == null ? null : sink.renderScene3DPixmap(world, panels, fboW, fboH);
     }
 }

@@ -19,6 +19,8 @@ public final class InputSessionState {
     public double lastSentX = -1, lastSentY = -1;
     public double lastEventTime = Double.NEGATIVE_INFINITY;
     public double hoverX = -1, hoverY = -1;
+    /** 最後に送った移動のイベントの後に動いた量（{@code movementX}・{@code movementY}）。 */
+    private double movedX, movedY;
     public int pressedButton = 0;
     /** ポインターの状態（修飾キー・押しているボタン・種別・時刻）。 */
     public final PointerTracker pointer = new PointerTracker();
@@ -29,11 +31,22 @@ public final class InputSessionState {
     public HtmlNode lastClickNode = null;
     public double lastClickTime = Double.NEGATIVE_INFINITY;
 
+    public void addMove(double dx, double dy) {
+        movedX += dx;
+        movedY += dy;
+    }
+
+    public double movedX() { return movedX; }
+    public double movedY() { return movedY; }
+
+    /** 溜めた移動量を送った。 */
+    public void moveSent() { movedX = movedY = 0; }
+
     public void clear() {
         draggingId = ""; draggingScrollbarPart = "";
         lastRatio = -1.0f; lastRangeText = "";
         lastSentX = -1; lastSentY = -1; lastEventTime = Double.NEGATIVE_INFINITY;
-        hoverX = -1; hoverY = -1;
+        hoverX = -1; hoverY = -1; movedX = 0; movedY = 0;
         pressedButton = 0; pressedHit = null;
         lastClickNode = null; lastClickTime = Double.NEGATIVE_INFINITY;
     }

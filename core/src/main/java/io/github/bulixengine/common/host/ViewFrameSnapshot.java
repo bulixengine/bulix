@@ -45,7 +45,7 @@ final class ViewFrameSnapshot implements FrameSnapshot {
         this.view = view;
         this.frame = frame;
         this.damage = damage;
-        this.hits = frame.scene() != null ? SceneHitTest.Context.of(frame.scene().properties(), null, frame.offsets().isEmpty()) : null;
+        this.hits = frame.scene() != null ? SceneHitTest.Context.of(frame.scene().properties(), null, frame.offsets().isEmpty(), frame.scene().scene3d()) : null;
     }
 
     /** 確定したフレームの写し（まだ描いていないので、描き直す範囲はビュー全体）。 */

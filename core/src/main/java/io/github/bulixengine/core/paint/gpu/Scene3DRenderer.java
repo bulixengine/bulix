@@ -28,6 +28,9 @@ import io.github.bulixengine.core.scene3d.MeshBuffers;
 import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.core.scene3d.Scene3DUploadPlan;
 import io.github.bulixengine.core.scene3d.SceneLook;
+import io.github.bulixengine.core.paint.port.PanelImage;
+import io.github.bulixengine.core.paint.port.PanelPixels;
+import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.scene3d.Texture3D;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import java.nio.ByteBuffer;
@@ -52,20 +55,27 @@ public final class Scene3DRenderer implements AutoCloseable {
     /** 使われなくなった画像のテクスチャを手放すまでのフレーム数。 */
     private static final long IMAGE_IDLE_FRAMES = 300;
 
-    /** 材質のベースカラー画像 → GPU テクスチャ。画像は不変なので、初めて描くときに 1 回だけ上げる。 */
+    /** 材質のベースカラー画像 → GPU テクスチャ。画像は不変なので初めて描くときに 1 回だけ上げ、板の絵（{@link PanelPixels}）は変わった範囲を上げる。 */
     private static final class ImageEntry {
         final GpuTexture texture;
         /** この画像で描く資源の組（インスタンスのバッファを取り替えたら作り直す）。 */
         GpuBindings bindings;
         long lastUsedFrame;
+        /** 板の絵なら、上げた絵とその番号。 */
+        PanelImage art;
+        long version;
 
         ImageEntry(GpuTexture texture) { this.texture = texture; }
+
+        long bytes() { return 4L * texture.width() * texture.height(); }
     }
 
     private final Map<Texture3D, ImageEntry> images = new IdentityHashMap<>();
     /** 画像の無い材質が読む 1×1 の白（サンプラーは常に何かを指す必要がある）。 */
     private ImageEntry white;
     private long frameSeq;
+    /** 今持っている画像と板の絵のバイト（勘定用）。 */
+    private long imageBytes;
 
     private final GpuDevice device;
     /** 4 通り: [blend ? 2 : 0 | doubleSided ? 1 : 0]。 */
@@ -90,7 +100,9 @@ public final class Scene3DRenderer implements AutoCloseable {
     private final InstancedBatcher batcher = new InstancedBatcher();
     private final Scene3DUploadPlan plan = new Scene3DUploadPlan();
     private final int[] fullRegion = new int[4];
-    private ByteBuffer readbackScratch;
+    private ByteBuffer readbackScratch, panelBytes = ByteBuffer.allocateDirect(0);
+    /** 大きさの変わった板のテクスチャ（{@link #retired} と同じ理由で次のフレームに閉じる）。 */
+    private final java.util.List<GpuTexture> retiredImages = new java.util.ArrayList<>(0);
     private int fboReallocations;
     private int lastDrawCalls;
     private int lastInstanceCount;
@@ -169,8 +181,45 @@ public final class Scene3DRenderer implements AutoCloseable {
             frame.upload(tex, 0, 0, w, h, bytes);
             e = new ImageEntry(tex);
             images.put(img, e);
+            imageBytes += e.bytes();
         }
         e.lastUsedFrame = frameSeq;
+    }
+
+    /** 板の絵が前に上げたものと違えば上げる（続きの番号なら変わった範囲だけ）。 */
+    private void ensurePanel(GpuFrame frame, Texture3D panel, PanelImage art) {
+        ImageEntry e = images.get(panel);
+        Pixmap pm = art.pixels();
+        boolean same = e != null && e.art == art;
+        if (!same || e.version != art.version()) {
+            boolean part = same && e.version == art.version() - 1;
+            int x0 = part ? art.x0() : 0, y0 = part ? art.y0() : 0, x1 = part ? art.x1() : pm.width(), y1 = part ? art.y1() : pm.height();
+            if (e == null || e.texture.width() != pm.width() || e.texture.height() != pm.height()) {
+                if (e != null) {
+                    retiredImages.add(e.texture);
+                    imageBytes -= e.bytes();
+                }
+                images.put(panel, e = new ImageEntry(device.createTexture(new TextureDesc(pm.width(), pm.height(), TextureFormat.RGBA8_SRGB, false, 1,
+                        FilterMode.LINEAR))));
+                imageBytes += e.bytes();
+            }
+            if (x1 > x0 && y1 > y0) frame.upload(e.texture, x0, y0, x1 - x0, y1 - y0, encode(pm, x0, y0, x1, y1));
+            e.art = art;
+            e.version = art.version();
+        }
+        e.lastUsedFrame = frameSeq;
+    }
+
+    /** 事前乗算の画素の範囲を、sRGB のテクスチャの並びへ（作業用のバッファを使い回す）。 */
+    private ByteBuffer encode(Pixmap pm, int x0, int y0, int x1, int y1) {
+        int need = (x1 - x0) * (y1 - y0) * 4;
+        if (panelBytes.capacity() < need) panelBytes = ByteBuffer.allocateDirect(need).order(ByteOrder.BIG_ENDIAN);
+        panelBytes.clear();
+        int[] px = pm.pixels();
+        for (int y = y0; y < y1; y++) {
+            for (int x = x0, i = y * pm.width() + x0; x < x1; x++, i++) panelBytes.putInt(Integer.rotateLeft(Texture3D.linearPremultiplied(px[i]), 8));
+        }
+        return panelBytes.flip();
     }
 
     /** しばらく使われていない画像のテクスチャを閉じる（描画が終わった古いフレームの分だけなので、使用中のものには触れない）。 */
@@ -179,8 +228,14 @@ public final class Scene3DRenderer implements AutoCloseable {
         images.values().removeIf(e -> {
             if (frameSeq - e.lastUsedFrame <= IMAGE_IDLE_FRAMES) return false;
             e.texture.close();
+            imageBytes -= e.bytes();
             return true;
         });
+    }
+
+    private void closeRetiredImages() {
+        for (GpuTexture t : retiredImages) t.close();
+        retiredImages.clear();
     }
 
     private void allocateInstanceBuffer(int capacity) {
@@ -202,10 +257,13 @@ public final class Scene3DRenderer implements AutoCloseable {
         allocateInstanceBuffer(nextCap);
     }
 
+    /** 今持っている材質の画像と板の絵のバイト。 */
+    long imageBytes() { return imageBytes; }
+
     /** 単独のフレームを開いて描画する（テスト・単発呼び出し用）。 */
     public GpuTexture render(Scene3DSnapshot world, int width, int height) {
         GpuFrame frame = device.beginFrame();
-        GpuTexture out = render(frame, world, width, height);
+        GpuTexture out = render(frame, world, PanelPixels.NONE, width, height);
         frame.end();
         return out;
     }
@@ -214,7 +272,7 @@ public final class Scene3DRenderer implements AutoCloseable {
      * 開いている {@link GpuFrame} 上で 3D ワールドの写しを描き、合成用カラーテクスチャを返す（呼び出し前に開いたパスは閉じておくこと）。
      * ワールドは読まない（M4-5b）: カメラは写しを作業用のカメラへ写して描く範囲の縦横比を入れ、カリング・まとめ描きは作業用の計画へ組む。
      */
-    public GpuTexture render(GpuFrame frame, Scene3DSnapshot world, int width, int height) {
+    public GpuTexture render(GpuFrame frame, Scene3DSnapshot world, PanelPixels panels, int width, int height) {
         if (closed) throw new IllegalStateException("Scene3DRenderer is closed");
         int w = Math.max(1, width);
         int h = Math.max(1, height);
@@ -226,6 +284,7 @@ public final class Scene3DRenderer implements AutoCloseable {
             cursor = 0;
             for (GpuBuffer old : retired) old.close();
             retired.clear();
+            closeRetiredImages();
         }
         CameraSpec cam = world.cameraInto(camera, w, h);
         Scene3DUploadPlan plan = this.plan;
@@ -252,7 +311,9 @@ public final class Scene3DRenderer implements AutoCloseable {
             cursor = base + batcher.writeInstances(world, plan, instanceBuffer, base);
             instanceBuffer.flush();
             for (int i = 0, n = plan.batchCount(); i < n; i++) {
-                if (plan.batchTexture(i) != null) ensureImage(frame, plan.batchTexture(i));
+                Texture3D image = plan.batchTexture(i);
+                if (image != null && image.panel() != null) ensurePanel(frame, image, panels.image(image.panel()));
+                else if (image != null) ensureImage(frame, image);
             }
             if (white == null) {
                 white = new ImageEntry(device.createTexture(TextureDesc.rgba8(1, 1, false)));
@@ -398,6 +459,7 @@ public final class Scene3DRenderer implements AutoCloseable {
         targets.clear();
         for (ImageEntry e : images.values()) e.texture.close();
         images.clear();
+        imageBytes = 0;
         if (white != null) { white.texture.close(); white = null; }
         if (instanceGpuBuffer != null) {
             instanceGpuBuffer.close();
@@ -405,6 +467,7 @@ public final class Scene3DRenderer implements AutoCloseable {
         }
         for (GpuBuffer old : retired) old.close();
         retired.clear();
+        closeRetiredImages();
         post.close();
         for (int i = 0; i < pipelines.length; i++) {
             if (pipelines[i] != null) {

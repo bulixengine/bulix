@@ -1,6 +1,7 @@
 package io.github.bulixengine.common.scene3d;
 
 import io.github.bulixengine.core.scene3d.NodePart;
+import io.github.bulixengine.core.scene3d.PanelPart;
 import io.github.bulixengine.core.scene3d.Raycaster3D;
 import io.github.bulixengine.extension.scene3d.Intersection;
 import java.util.Arrays;
@@ -22,6 +23,7 @@ final class NodeHandles {
         NodeImpl made = switch (host.world().arena().part(id)) {
             case NodePart.Camera c -> c.orthographic() ? new CameraImpl.Orthographic(host, id) : new CameraImpl.Perspective(host, id);
             case NodePart.Light l -> LightImpl.of(host, id, l.kind());
+            case PanelPart p -> new PanelImpl(host, id);
             case null -> mesh ? new MeshImpl(host, id) : new NodeImpl(host, id);
         };
         if (h != null) { // 形の無かった文書の要素が形を持った: 受け手を引き継ぐ（前の取っ手から足しても同じ列へ入る）

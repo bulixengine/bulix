@@ -142,10 +142,10 @@ common/host/StandaloneHost#lastSceneRoot,lastPaintVersion,lastNow | CARRY | 論�
 common/host/DrawTarget#frame,at,exclude,redraws,fonts | CARRY | 描画先 1 つ（ビューの描画器・追加の出力）が前に描いた確定したフレーム・描いた時刻・除いた要素と、見た描き直しの求めと書体の差し替えの回数（M6f-7B） | 確定したフレームが同じ実体で、時刻の補間も止まり、除く要素も同じで、ビューの描き直しの求めと書体の差し替えの回数が見たものと同じなら描かない。書体の回数が違えば描画器に全面を頼む | ViewOutputTest#aFontSwapRedrawsTheViewAndEveryOutputInFull, ViewRenderHiddenTest#theSameHiddenSetDoesNotRedrawAndAChangeRedrawsInFull, RepaintSkipTest#stillFramesAreSkippedAndEveryKindOfChangeIsPainted
 common/host/DrawnState#last | CARRY | どれかの描画先が描き終えた、いちばん新しい見た目（確定したフレーム・描いた時刻・見た描き直しの求めの回数。M6f-11） | 起床の判定（untilNextFrameMs）だけが確定したフレームの実体・描き直しの求め・補間と照らす。描く・組む作業は飛ばさない（描くかは DrawTarget）。描画先を開く・閉じる・作り直すと捨てる | ViewOutputTest#drawingOnOneOutputIsEnoughToSleep
 common/host/ViewFrameReader#lastCommitted | CARRY | 最後に包んだ確定したフレームの写し（公開の frames().committed()。M6f-10 で EngineSurface の無名の型から移した） | 確定したフレームが同じ実体なら同じ写しを返す。描く・組む作業は飛ばさない。 | ViewIdentityContractTest#theCommittedSnapshotFollowsTheCommittedFrame
-common/host/StandaloneHost#lastFlushNs | NONE | 診断（直前の書き出しの時間） | - | -
+common/host/StandaloneHost#lastFlushNs,lastWorkMs,lastWorkWasLoad | NONE | 診断（直前の書き出しと、直近の読み込みか反映の時間） | - | -
 common/view/ViewMotion#frameTable,frameRoot,frameFrom,frameUntil,frame,stackingTable,stackingFrom,stackingUntil,stacking | CARRY | 公開した補間の表（MotionTable。M9-4 ⑦）から引いた動いている値と走っている補間の重ねの文脈・その表とシーンの根・答えが変わらない時刻の窓 | 表の実体（==。下書きの表は記憶しない）とシーンの根が同じで、時刻が窓の中なら使う。表が替わる・窓を出る・文書を閉じると作り直す | MotionOwnerTest#viewMotionAnswersLikeAFreshReadOnEveryFrame, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame
 common/view/ViewMotion#keys,curves,nodes | NONE | 動いている値・重ねの文脈の作り直しの作業用 | - | -
-common/view/UiHitSupport#keyTrees,keyInert,context | CARRY | 前に作った当たり判定の文脈（作業用の値の予備を持つ。§2.3 の 1 層メモ） | フレームの property tree の実体（==）と問いのたびに読む inert の有無が同じなら使う。画像の読み方を差し込む・文書を閉じると捨てる（M3f-6） | PaintOffsetHitTestCacheTest#memoizedHitContextAnswersLikeAFreshContextOnEveryStep
+common/view/UiHitSupport#keyTrees,keyInert,keyWorlds,context | CARRY | 前に作った当たり判定の文脈（作業用の値の予備を持つ。§2.3 の 1 層メモ） | フレームの property tree と 3D の写しの組の実体（==）、問いのたびに読む inert の有無が同じなら使う。画像の読み方を差し込む・文書を閉じると捨てる（M3f-6） | PaintOffsetHitTestCacheTest#memoizedHitContextAnswersLikeAFreshContextOnEveryStep
 common/view/UiHitSupport | NONE | interactionState inertAccept | 部品（対話状態への参照・inert の述語） | -
 common/host/StandaloneHost#seenImages | GENERATION | 読み込みを終えた画像の数（画像の取得の世代） | ビューが描画の側でフレームの前に読み、変わったら描き直す（決定 CA。面と窓のホストが共有。M6c ① で面から移した） | -
 common/host/WindowedView#lastRefresh | NONE | 入力の間引き（OS の描き直しの求めに描いた時刻。窓の移動の間に描く間隔） | - | -
@@ -155,7 +155,8 @@ common/view/Scene3DWorlds#lastSnapshots | CARRY | 直近にフレームへ渡し
 core/dom/ReactiveDomBinder#lastRenderedLists | CARRY | 前に描いたリストの値 | 値が等しければ DOM を作り直さない | CarriedListBindingOracleTest#carriedListsMatchTheListBuiltFromScratch
 common/view/EngineView#lastLayoutCostNanos,lastLayoutFinishedNanos | NONE | 計測（リサイズの間引きの目安） | - | -
 common/view/InvalidationLevel | NONE | - | 列挙（次のフレームを予約する強さ）。欄を持たない | -
-common/input/InputFocus#lastX,lastY | NONE | 入力（ポインタの位置） | - | -
+common/input/InputFocus#lastX,lastY,lastLock | NONE | 入力（ポインタの位置と、そのときに捕捉していた要素） | - | -
+common/input/InputRouter#seenEdit,seenField | CARRY | 前に描き直しを頼んだときのキャレットの版と、フォーカスのある文字の欄（P6c） | 今の版・欄と違えば描き直しを頼む（中身は使い回さない） | CaretFramesTest#theCaretBlinksAndLeavesWithTheFocus
 common/view/InputSessionState#lastClickNode,lastClickTime,lastEventTime,lastRangeText,lastRatio,lastSentX,lastSentY | NONE | 入力の途中経過（ダブルクリック・ドラッグの判定） | - | -
 common/view/SmoothScrolls#lastMs | NONE | なめらかなスクロールの時刻の歩み（動きの状態そのもの） | - | -
 common/input/TextEditController#lastClickAt,lastClickField,lastClickX,lastClickY | NONE | 入力（ダブルクリックの判定） | - | -

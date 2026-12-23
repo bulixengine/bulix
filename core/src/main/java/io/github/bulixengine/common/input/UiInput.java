@@ -146,10 +146,30 @@ public class UiInput {
 
         double now = session.clock().now();
         if (next != null && (enteredNewTarget || now - state.lastEventTime > MOVE_EVENT_INTERVAL_MS)) {
-            HoverTransition.move(next, pixelX, pixelY, state.pointer.current());
+            move(next, pixelX, pixelY);
             state.lastEventTime = now;
         }
         return currentHitId;
+    }
+
+    /** 移動のイベントを {@code target} へ、前に送ってから動いた量と送る。 */
+    void move(HtmlNode target, double x, double y) {
+        InputSessionState state = state();
+        double dx = state.movedX(), dy = state.movedY();
+        state.moveSent();
+        HoverTransition.move(target, x, y, dx, dy, state.pointer.current());
+    }
+
+    /** ポインタを捕捉した要素 {@code target} へのボタンの押下と解放（当てずに届け、離したら {@code click} も。P6c）。 */
+    void lockedButton(HtmlNode target, double x, double y, int hostButton, boolean down, ClickSink clickSink) {
+        if (down) {
+            dispatchPress(target, x, y, hostButton);
+            return;
+        }
+        int button = domButton(hostButton);
+        target.dispatchEvent(CoreEvent.pointer("pointerup", x, y, button, state().pointer.current(), null));
+        target.dispatchEvent(CoreEvent.mouse("mouseup", x, y, button, state().pointer.current(), null));
+        dispatchClick(target, x, y, hostButton, null, clickSink);
     }
 
     public PressResult press(double pixelX, double pixelY, int hostButton, Host host) {

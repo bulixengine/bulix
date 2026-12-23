@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.input;
 
+import io.github.bulixengine.common.view.PanelSpace;
 import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.OverlayOps;
@@ -85,8 +86,9 @@ final class DragImageRenderer {
         if (loc != null && loc.w() >= 1f && loc.h() >= 1f) {
             int cssW = clampSide(Math.round(loc.w()));
             int cssH = clampSide(Math.round(loc.h()));
-            int hx = useCustomHotspot ? customX : (int) Math.round(pressX - loc.x());
-            int hy = useCustomHotspot ? customY : (int) Math.round(pressY - loc.y());
+            double[] at = useCustomHotspot ? null : PanelSpace.toLayout(view, node, pressX, pressY);
+            int hx = at == null ? customX : (int) Math.round(at[0] - loc.x());
+            int hy = at == null ? customY : (int) Math.round(at[1] - loc.y());
             return renderLayer(loc.layer(), cssW, cssH, hx, hy);
         }
         if (useCustomHotspot) return null;

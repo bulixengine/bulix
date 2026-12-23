@@ -21,6 +21,32 @@ import io.github.bulixengine.core.paint.scene.DrawOps;
 public final class OverlayOps {
     /** 最初に項目を足すときに作る（重ね描きの無いフレームは確保しない。ビューは毎フレーム組むので）。 */
     private OpList ops;
+    /** 項目の座標の原点（{@link #inPanel} の重ね描きは板の左上）。 */
+    private final int left, top;
+    /** 3D の板の中の重ね描き（{@link #inPanel}。無ければ null）と、その板の番号。 */
+    private OverlayOps panel;
+    private int panelNumber;
+
+    public OverlayOps() { this(0, 0); }
+
+    private OverlayOps(int left, int top) {
+        this.left = left;
+        this.top = top;
+    }
+
+    /**
+     * 番号 {@code number} の 3D の板（{@code <ui-panel-3d>}。P6c）の絵の上に描く重ね描き。項目は文書の座標で足し、板の左上 {@code (x, y)} からの位置に
+     * 直す。1 フレームに 1 枚の板だけ（フォーカスは 1 つ）。
+     */
+    public OverlayOps inPanel(int number, float x, float y) {
+        panelNumber = number;
+        return panel = new OverlayOps(Math.round(x), Math.round(y));
+    }
+
+    /** {@link #inPanel} に足した重ね描き（無ければ null）。 */
+    public RenderFrame.PanelOverlays panel() {
+        return panel == null || panel.size() == 0 ? null : new RenderFrame.PanelOverlays(panelNumber, panel.build());
+    }
 
     private OpList ops() {
         if (ops == null) {
@@ -32,7 +58,7 @@ public final class OverlayOps {
 
     /** 塗りつぶした矩形。 */
     public OverlayOps rect(String id, int x, int y, int w, int h, int argb) {
-        PaintSupport.addElement(ops(), ElementType.RECT, x, y, w, h, "", 0, argb, new ItemProps(), 0, 1f,
+        PaintSupport.addElement(ops(), ElementType.RECT, x - left, y - top, w, h, "", 0, argb, new ItemProps(), 0, 1f,
                 0f, 0f, 1f, 1f, 0f, 0, AnimationSpec.NONE, null, PaintKeys.keyOf(id));
         return this;
     }
@@ -49,7 +75,7 @@ public final class OverlayOps {
         ItemProps props = new ItemProps();
         if (fontFamily != null) props.fontFamily(fontFamily);
         if (textProps != null) props.text(textProps);
-        PaintSupport.addElement(ops(), ElementType.TEXT, x, y, w, h, text, color, 0, props, 0, 1f,
+        PaintSupport.addElement(ops(), ElementType.TEXT, x - left, y - top, w, h, text, color, 0, props, 0, 1f,
                 0f, 0f, 1f, 1f, 0f, 0, AnimationSpec.NONE, meta, PaintKeys.keyOf(id));
         return this;
     }
@@ -59,7 +85,7 @@ public final class OverlayOps {
                            ItemContent content) {
         if (type == ElementType.NODE) throw new IllegalArgumentException("重ね描きは錨を持たない");
         ItemProps props = new ItemProps().content(content);
-        PaintSupport.addElement(ops(), type, x, y, w, h, text, color, bgColor, props, 0, 1f,
+        PaintSupport.addElement(ops(), type, x - left, y - top, w, h, text, color, bgColor, props, 0, 1f,
                 0f, 0f, 1f, 1f, 0f, 0, AnimationSpec.NONE, null, PaintKeys.keyOf(id));
         return this;
     }
@@ -69,7 +95,7 @@ public final class OverlayOps {
      * で描く項目（M9-3B ②。MOD のゴーストの品物が使う）。
      */
     public OverlayOps image(String id, int x, int y, int w, int h, String src, float opacity) {
-        PaintSupport.addElement(ops(), ElementType.IMAGE, x, y, w, h, src, 0, 0, new ItemProps(), 0, opacity,
+        PaintSupport.addElement(ops(), ElementType.IMAGE, x - left, y - top, w, h, src, 0, 0, new ItemProps(), 0, opacity,
                 0f, 0f, 1f, 1f, 0f, 0, AnimationSpec.NONE, null, PaintKeys.keyOf(id));
         return this;
     }
@@ -77,7 +103,7 @@ public final class OverlayOps {
     /** エンジンが描いた画素（{@link RasterImage}）を矩形いっぱいに不透明度 {@code opacity} で描く項目（M6f-3F のドラッグ像）。 */
     public OverlayOps raster(String id, int x, int y, int w, int h, RasterImage content, float opacity) {
         ItemProps props = new ItemProps().content(content);
-        PaintSupport.addElement(ops(), ElementType.IMAGE, x, y, w, h, "", 0, 0, props, 0, opacity,
+        PaintSupport.addElement(ops(), ElementType.IMAGE, x - left, y - top, w, h, "", 0, 0, props, 0, opacity,
                 0f, 0f, 1f, 1f, 0f, 0, AnimationSpec.NONE, null, PaintKeys.keyOf(id));
         return this;
     }

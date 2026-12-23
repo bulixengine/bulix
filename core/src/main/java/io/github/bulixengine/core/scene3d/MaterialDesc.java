@@ -34,6 +34,12 @@ public record MaterialDesc(
         return new MaterialDesc(materialId, baseColorArgb, 0.0f, 0.55f, 0, 0.0f, mode, 0f, false, false, null, false);
     }
 
+    /** 画像だけを替えた材質（描画器が板の画像を今の絵に替える）。 */
+    public MaterialDesc withMap(Texture3D map) {
+        return new MaterialDesc(materialId, baseColorArgb, metallic, roughness, emissiveRgb, emissiveStrength, blendMode, alphaCutoff, doubleSided,
+                unlit, map, mapRepeat);
+    }
+
     MaterialDesc withId(int id) {
         return new MaterialDesc(id, baseColorArgb, metallic, roughness, emissiveRgb, emissiveStrength, blendMode, alphaCutoff, doubleSided,
                 unlit, baseColorMap, mapRepeat);

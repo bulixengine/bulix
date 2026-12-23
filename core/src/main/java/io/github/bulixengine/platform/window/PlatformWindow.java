@@ -38,6 +38,15 @@ public interface PlatformWindow extends AutoCloseable {
     default void cursor(CursorShape shape) {}
 
     /**
+     * ポインタを捕捉する・放す（頁の {@code requestPointerLock()}。P6c）: 捕捉の間はカーソルを隠して窓に閉じ込め、移動を
+     * {@link WindowEvents#mouseMovedBy} で送る。放したらカーソルは捕捉を始めた所に戻る。捕捉できない窓の系は偽を返す（頁には
+     * {@code pointerlockerror} が届く）。
+     */
+    default boolean pointerLock(boolean on) {
+        return false;
+    }
+
+    /**
      * 文字を打てる欄にフォーカスがある間、そのキャレットの矩形 {x, y, w, h}（窓の中の画素。IME の候補の窓をその下に出す）。null なら
      * 打てる欄が無いので IME を切る（M6c ②）。
      */
