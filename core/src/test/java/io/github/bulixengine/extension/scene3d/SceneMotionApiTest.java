@@ -66,25 +66,6 @@ class SceneMotionApiTest {
     }
 
     @Test
-    void aModelInTheDocumentHasAnimationsUntilItsSourceChanges() {
-        String src = "data:model/gltf-binary;base64," + Base64.getEncoder().encodeToString(SkinnedGlb.bytes());
-        try (View v = SceneApiTest.view("<html><body style='margin:0'><scene-3d id='view' style='display:block;width:100px;height:100px'>"
-                + "<mesh-3d id='m' src='" + src + "'></mesh-3d></scene-3d></body></html>")) {
-            v.frame(0, true);
-            Object3D m = SceneApiTest.scene(v).getObjectByName("m");
-            assertEquals(2, m.getAnimations().size());
-            AnimationMixer mixer = SceneApiTest.scene(v).createAnimationMixer(m);
-            mixer.clipAction(m.getAnimations().get(0)).play();
-            mixer.update(0.5);
-            assertEquals(2, position(m.getObjectByName("body")).x(), 1e-5);
-            v.window().getDocument().getElementById("m").removeAttribute("src");
-            v.frame(16, true);
-            assertEquals(List.of(), m.getAnimations());
-            mixer.update(0.5); // 動かす物はもう無い
-        }
-    }
-
-    @Test
     void aClipMadeInJavaMovesAnyTree() {
         try (View v = SceneApiTest.view(SceneApiTest.EMPTY)) {
             Scene s = SceneApiTest.scene(v);
@@ -123,7 +104,7 @@ class SceneMotionApiTest {
             Scene s = SceneApiTest.scene(v);
             PerspectiveCamera camera = s.createPerspectiveCamera(45, 0.1, 100);
             camera.setPosition(0, 0, 5);
-            s.setCamera(camera);
+            SceneApiTest.window(v).setCamera(camera);
             BufferGeometry strip = s.createBufferGeometry()
                     .setAttribute("position", new BufferAttribute(new float[] {-0.5f, 0, 0, 0.5f, 0, 0, 0.5f, 1, 0, -0.5f, 1, 0}, 3))
                     .setIndex(new int[] {0, 1, 2, 0, 2, 3});

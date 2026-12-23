@@ -12,7 +12,7 @@ public interface Mesh extends Object3D {
     @Nullable
     BufferGeometry getGeometry();
 
-    /** @throws IllegalStateException 文書の要素の物（形は属性が決める）・位置の無い形 */
+    /** @throws IllegalStateException 位置の無い形 */
     void setGeometry(BufferGeometry geometry);
 
     /** 材質（捨てた材質なら {@code null}）。書き換えると、同じ材質を使う全ての物に効く。 */

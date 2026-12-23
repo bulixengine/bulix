@@ -1,5 +1,8 @@
 package io.github.bulixengine.core.scene3d;
 
+import io.github.bulixengine.core.scene3d.ViewportState;
+import io.github.bulixengine.common.host.TestScenes;
+import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 import io.github.bulixengine.core.kernel.gpu.PersistentVramBuffer;
 import org.junit.jupiter.api.Test;
 
@@ -83,6 +86,7 @@ class Scene3DCoreTest {
     @Test
     void batcherPacks128BytesAndCullsAndBatchesOverThousandInstances() {
         Scene3DWorld world = new Scene3DWorld(42L);
+        ViewportState worldView = TestScenes.of(world);
         MeshHandle cube = world.geometry().createCube(1.0f);
         MaterialDesc matFirst = world.materials().register(
                 0xFF336699, 0.5f, 0.25f, 0x00112233, 2.0f, BlendMode3D.OPAQUE, false, false);
@@ -91,8 +95,8 @@ class Scene3DCoreTest {
         MaterialDesc matTransparent = world.materials().register(
                 0x80FF0000, 0.0f, 0.8f, 0, 0.0f, BlendMode3D.TRANSPARENT, true, true);
 
-        world.camera().lookAt(0, 0, 10, 0, 0, 0, 0, 1, 0);
-        world.camera().setPerspective((float) Math.toRadians(60.0), 1.0f, 0.5f, 100.0f);
+        worldView.camera().lookAt(0, 0, 10, 0, 0, 0, 0, 1, 0);
+        worldView.camera().setPerspective((float) Math.toRadians(60.0), 1.0f, 0.5f, 100.0f);
 
         // 1,200 個の可視 OPAQUE ノード（非一様スケール・最小 materialId で先頭スロットに確定配置、残りと同じまとめ描きに統合）
         int first = world.arena().allocateNode();
@@ -121,10 +125,10 @@ class Scene3DCoreTest {
         world.arena().setMesh(behind, cube.meshId());
         world.arena().setMaterial(behind, matOpaque.materialId());
 
-        Scene3DSnapshot snap = world.snapshot(); // 論理の側の写し（M4-5b）。描画の側はこれをカリングしてまとめる
+        ViewportSnapshot snap = worldView.snapshot(); // 論理の側の写し（M4-5b）。描画の側はこれをカリングしてまとめる
         Scene3DUploadPlan plan = new Scene3DUploadPlan();
         InstancedBatcher batcher = new InstancedBatcher();
-        batcher.preparePlan(snap, snap.cameraInto(new CameraSpec(), 800, 800), plan);
+        batcher.preparePlan(snap.world(), snap.cameraInto(new CameraSpec(), 800, 800), plan);
         assertEquals(1202, plan.totalRenderableCount());
         assertEquals(1, plan.culledCount());
         assertEquals(1201, plan.instanceCount());
@@ -141,7 +145,7 @@ class Scene3DCoreTest {
 
         // CPU シャドウ側 PersistentVramBuffer に 128B/インスタンスでパックして中身を検証
         PersistentVramBuffer vram = new PersistentVramBuffer(InstancedBatcher.INSTANCE_STRIDE_BYTES, 1300, (PersistentVramBuffer.Device) null);
-        int written = batcher.writeInstances(snap, plan, vram, 0);
+        int written = batcher.writeInstances(snap.world(), plan, vram, 0);
         assertEquals(1201, written);
 
         // 先頭スロット（first ノード: 非一様スケール 2, 1, 0.5）のモデル・法線行列（逆転置 0.5, 1, 2）を確認

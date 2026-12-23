@@ -1,15 +1,11 @@
 package io.github.bulixengine.core.dom.node;
 
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.Set;
 
 /**
  * 変更台帳（K5b。設計書 {@code core/DESIGN_INCREMENTAL_KERNEL.md} §3.6）。DOM・対話状態の変更を<b>追記するだけ</b>の列で、
  * 箱にも節にも欄を足さない。フレームの始めに {@link #freeze} で凍結し（世代が進む）、各段はその世代の変更を読む:
- * 種別ごとの変更の節は {@link #frozenAt}、「この節の部分木の下に変更があるか」は {@link #touches}〔凍結した台帳の節から祖先を
- * 辿った集合を、世代ごとに 1 回だけ作る〕。持ち越すフラグ〔{@code DIRTY_BELOW} のような祖先への伝播〕は持たない。
+ * 変更の節は {@link #frozenNode}、種別は {@link #frozenIs}。持ち越すフラグ〔{@code DIRTY_BELOW} のような祖先への伝播〕は持たない。
  *
  * <p>要素は（節, 種別, 詳細）。{@code detail} は {@link ChangeKind#ATTR} の属性名。節が null の要素〔{@link ChangeKind#SCROLL}・
  * 絞れない {@link ChangeKind#STYLE}〕は全体に効く。追記は同期した O(1)。個々を持ちきれない〔{@link #capacity}〕ときは
@@ -38,11 +34,10 @@ public final class ChangeLedger {
     private byte[] fKinds = new byte[16];
     private String[] fDetails = new String[16];
     private int fCount;
-    private boolean fOverflow, fNodeless;
-    private Set<HtmlNode> touched;
-    /** 中身が変わった 3D の世界（{@code <scene-3d>} の節の番号）。文書の変更の列には混ぜない（{@link #appendWorld}）。 */
-    private long[] worlds = new long[4], fWorlds = new long[4];
-    private int worldCount, fWorldCount;
+    private boolean fOverflow;
+    /** 映るものが変わった 3D の窓（{@code <viewport-3d>} の節の番号）。文書の変更の列には混ぜない（{@link #appendViewport}）。 */
+    private long[] viewports = new long[4], fViewports = new long[4];
+    private int viewportCount, fViewportCount;
 
     /** 追記する。{@code node} が null の変更は全体に効く。{@code detail} は属性名など〔無ければ null〕。 */
     public void append(HtmlNode node, ChangeKind kind) { append(node, kind, null); }
@@ -62,21 +57,21 @@ public final class ChangeLedger {
     }
 
     /**
-     * {@code <scene-3d>}（節の番号 {@code nodeId}）の 3D の世界の中身が変わった。DOM もスタイルも変わっていないので、文書の変更の列
-     * （{@link #frozenNode}・{@link #touches}・{@link #frozenSize}）には入れず、描き直しの理由としてだけ次のフレームへ渡す
-     * （{@link #frozenWorld}）。世界は写しの後の最初の変更だけを知らせるので、同じ世界はふつう 1 フレームに 1 度しか来ない。
+     * {@code <viewport-3d>}（節の番号 {@code nodeId}）に映るもの（3D の世界・カメラ・仕上げ）が変わった。DOM もスタイルも変わっていないので、文書の変更の列
+     * （{@link #frozenNode}・{@link #frozenSize}）には入れず、描き直しの理由としてだけ次のフレームへ渡す
+     * （{@link #frozenViewport}）。世界と窓は写しの後の最初の変更だけを知らせるので、同じ窓はふつう 1 フレームに 1 度しか来ない。
      */
-    public synchronized void appendWorld(long nodeId) {
-        for (int i = 0; i < worldCount; i++) if (worlds[i] == nodeId) return;
-        if (worldCount == worlds.length) worlds = Arrays.copyOf(worlds, worldCount * 2);
-        worlds[worldCount++] = nodeId;
+    public synchronized void appendViewport(long nodeId) {
+        for (int i = 0; i < viewportCount; i++) if (viewports[i] == nodeId) return;
+        if (viewportCount == viewports.length) viewports = Arrays.copyOf(viewports, viewportCount * 2);
+        viewports[viewportCount++] = nodeId;
     }
 
-    /** 凍結した世代で中身が変わった 3D の世界の数。 */
-    public synchronized int frozenWorldCount() { return fWorldCount; }
+    /** 凍結した世代で映るものが変わった 3D の窓の数。 */
+    public synchronized int frozenViewportCount() { return fViewportCount; }
 
-    /** 凍結した世代で中身が変わった {@code i} 番目の世界の節の番号。 */
-    public synchronized long frozenWorld(int i) { return fWorlds[i]; }
+    /** 凍結した世代で映るものが変わった {@code i} 番目の窓の節の番号。 */
+    public synchronized long frozenViewport(int i) { return fViewports[i]; }
 
     /**
      * 文書の節の数 {@code nodes} に合わせてあふれの境目を置く（箱の木が全体を組んだとき。境目は文書の大きさとの比で、全体を作り直す方が
@@ -92,11 +87,11 @@ public final class ChangeLedger {
 
     /** 凍結して世代を進める。何も無い静止フレームは O(1) で何もしない。配列は入れ替えるだけで確保しない。 */
     public synchronized long freeze() {
-        long[] w = fWorlds;
-        fWorlds = worlds;
-        fWorldCount = worldCount;
-        worlds = w;
-        worldCount = 0;
+        long[] w = fViewports;
+        fViewports = viewports;
+        fViewportCount = viewportCount;
+        viewports = w;
+        viewportCount = 0;
         if (count == 0 && !overflow && fCount == 0 && !fOverflow) return epoch;
         Arrays.fill(fNodes, 0, fCount, null); // 前の世代の参照を手放す
         Arrays.fill(fDetails, 0, fCount, null);
@@ -105,9 +100,6 @@ public final class ChangeLedger {
         nodes = n; kinds = k; details = d;
         fCount = count;
         fOverflow = overflow;
-        fNodeless = false;
-        for (int i = 0; i < fCount && !fNodeless; i++) fNodeless = fNodes[i] == null;
-        touched = null;
         count = 0;
         overflow = false;
         return ++epoch;
@@ -129,28 +121,10 @@ public final class ChangeLedger {
     public synchronized boolean frozenIs(int i, ChangeKind kind) { return fKinds[i] == kind.ordinal(); }
 
     /**
-     * 凍結した世代で、この節自身か子孫に変更があるか。あふれた世代・節を絞れない変更がある世代は常に true。
-     * 集合は世代ごとに最初の問い合わせで 1 回だけ作る〔変更数 × 深さ〕。
-     */
-    public synchronized boolean touches(HtmlNode node) {
-        if (fOverflow || fNodeless) return true;
-        if (fCount == 0) return false;
-        Set<HtmlNode> set = touched;
-        if (set == null) {
-            set = Collections.newSetFromMap(new IdentityHashMap<>(fCount * 4));
-            for (int i = 0; i < fCount; i++) {
-                for (HtmlNode cur = fNodes[i]; cur != null && set.add(cur); cur = cur.parent) { /* 祖先は既出なら以降も既出 */ }
-            }
-            touched = set;
-        }
-        return set.contains(node);
-    }
-
-    /**
      * 凍結の前の追記があるか（次のフレームに仕事があるか。あふれも含む）。ホストが描き直すかを決める唯一の DOM の問い（M3f-1。
      * 以前は節の汚れの印を数えていた）。
      */
-    public synchronized boolean hasPending() { return overflow || count > 0 || worldCount > 0; }
+    public synchronized boolean hasPending() { return overflow || count > 0 || viewportCount > 0; }
 
     /** 凍結前の追記の数（観測・テスト用。あふれたときは {@link Integer#MAX_VALUE}）。 */
     public synchronized int pendingCount() { return overflow ? Integer.MAX_VALUE : count; }

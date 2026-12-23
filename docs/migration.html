@@ -262,6 +262,35 @@ when the value is computed. <code>getComputedStyle</code> keeps returning the re
 <code>rgb(…)</code> form; the computed table (<code>ComputedStyle#get</code>) now returns
 <code>currentcolor</code>.</p>
 </blockquote>
+<blockquote>
+<p><strong>Breaking change — 3D scenes are built in Java only.</strong> The 3D extension
+now registers a single element, <code>&lt;viewport-3d&gt;</code>, which only decides where a
+3D world is shown. <code>&lt;scene-3d&gt;</code>, <code>&lt;mesh-3d&gt;</code>, <code>&lt;group-3d&gt;</code>,
+<code>&lt;camera-3d&gt;</code>, <code>&lt;light-3d&gt;</code>, <code>&lt;ui-panel-3d&gt;</code> and their
+<code>data-*</code> attributes are gone; unknown tags are laid out as ordinary elements.
+<code>Scene3D.scene(id)</code> is replaced by two calls, because one world can now be
+shown by any number of viewports:</p>
+<pre><code>Scene3D scene3d = view.extensions().require(Scene3D.class);
+Scene scene = scene3d.createScene();                       // the world
+Viewport3D main = scene3d.viewport("main").orElseThrow();  // &lt;viewport-3d id="main"&gt;
+main.setScene(scene);
+main.setCamera(camera);                                    // a camera of that scene</code></pre>
+<table>
+<thead><tr><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+<tbody>
+<tr><td><code>Scene.getElement</code>, <code>setCamera</code>, <code>setOrbitControls</code>, <code>pick</code>, <code>setBloom</code>, <code>setToneMapping</code>, <code>setToneMappingExposure</code></td><td>The same methods on <code>Viewport3D</code></td></tr>
+<tr><td><code>data-msaa</code></td><td><code>Viewport3D.setSampleCount</code></td></tr>
+<tr><td><code>&lt;mesh-3d&gt;</code>, <code>&lt;group-3d&gt;</code>, <code>src="model.glb"</code></td><td><code>Scene.createMesh</code>, <code>createGroup</code>, <code>loadGltf</code>, then <code>add</code></td></tr>
+<tr><td><code>&lt;camera-3d&gt;</code>, <code>&lt;light-3d&gt;</code></td><td><code>Scene.createPerspectiveCamera</code>, <code>createDirectionalLight</code> and the other factories</td></tr>
+<tr><td><code>&lt;ui-panel-3d&gt;</code></td><td><code>Scene.createPanel()</code>; put your HTML into <code>Panel3D.getElement()</code></td></tr>
+<tr><td><code>Raycaster.setFromCamera(x, y)</code></td><td><code>Raycaster.setFromCamera(viewport, x, y)</code></td></tr>
+</tbody>
+</table>
+<p>A scene no longer ends when its element leaves the document. It lives, and its
+animation loop runs, until <code>Scene.dispose()</code>, until the document it was created
+in is replaced, or until the view closes. A viewport without a scene draws nothing,
+and a viewport without a camera looks at the origin from <code>(0, 0, 5)</code>.</p>
+</blockquote>
 </article>
 </main>
 <footer><a href="#top">↑ Back to top</a></footer>

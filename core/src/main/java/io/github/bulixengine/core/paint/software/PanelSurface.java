@@ -14,10 +14,11 @@ import io.github.bulixengine.core.paint.scene.TransformTree;
 import io.github.bulixengine.core.scene3d.PanelPart;
 
 /**
- * 3D の板 1 枚の絵: 板の層を根にしたシーンを、板の大きさの CPU の画素へ描く入れ子の描画器（P6c。{@link SceneWorlds} が持つ）。主のフレームの
+ * 1 枚の窓が映す 3D の板 1 枚の絵: 板の層を根にしたシーンを、板の大きさの CPU の画素へ描く入れ子の描画器（P6c。{@link SceneWorlds} が持つ）。主のフレームの
  * スクロール量・補間・平行移動・3D の写しをそのまま使うので、板だけのためのフレームの値は要らない。描き直すのは前のフレームとの違いだけ。
  */
 final class PanelSurface {
+    final long viewport;
     final int number;
     final SceneRasterizer raster;
     private final int width, height;
@@ -27,7 +28,8 @@ final class PanelSurface {
     private MotionFrame motion;
     private PanelImage image = PanelImage.EMPTY;
 
-    PanelSurface(PanelPart panel, float density, PaintResources resources, SceneRasterizer prior) {
+    PanelSurface(long viewport, PanelPart panel, float density, PaintResources resources, SceneRasterizer prior) {
+        this.viewport = viewport;
         this.number = panel.number();
         this.width = panel.width();
         this.height = panel.height();

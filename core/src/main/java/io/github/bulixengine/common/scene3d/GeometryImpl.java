@@ -50,13 +50,12 @@ final class GeometryImpl implements BufferGeometry {
     @Override public boolean isFrozen() { return frozen; }
 
     private void alive() {
-        // 文書のモデルの形は、属性が変わると文書の側が捨てる（番号の取っ手が外れる）
         if (disposed || meshId >= 0 && world.geometry().facade(meshId) != this) throw new IllegalStateException("捨てた形");
     }
 
     private void open() {
         alive();
-        if (frozen) throw new IllegalStateException("書き換えられない形（箱・球・板・glTF・文書の形）");
+        if (frozen) throw new IllegalStateException("書き換えられない形（箱・球・板・glTF）");
     }
 
     @Override
@@ -159,10 +158,7 @@ final class GeometryImpl implements BufferGeometry {
     @Override
     public void dispose() {
         if (disposed) return;
-        if (meshId >= 0 && world.geometry().facade(meshId) == this) {
-            if (world.geometry().ownedByDocument(meshId)) throw new IllegalStateException("文書の形は捨てられない");
-            world.disposeGeometry(meshId);
-        }
+        if (meshId >= 0 && world.geometry().facade(meshId) == this) world.disposeGeometry(meshId);
         disposed = true;
         index = null;
         java.util.Arrays.fill(attributes, null);

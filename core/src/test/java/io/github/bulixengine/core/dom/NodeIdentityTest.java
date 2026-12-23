@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.dom;
 
+import io.github.bulixengine.core.dom.node.LedgerProbe;
 import io.github.bulixengine.core.dom.node.NodeBuild;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -244,7 +245,7 @@ class NodeIdentityTest {
         assertEquals(live, a.liveCount(), "仮想の節の状態で番号を消費しない");
         state.invalidateAll(); // 節を絞れない 1 件なので、仮想の節にも及ぶ
         state.changeLedger().freeze();
-        assertTrue(state.changeLedger().touches(pseudo));
+        assertTrue(LedgerProbe.touches(state.changeLedger(), pseudo));
     }
 
     @Test
@@ -340,10 +341,10 @@ class NodeIdentityTest {
 
         state.changeLedger().freeze();
         assertFalse(state.changeLedger().hasPending(), "凍結したら次のフレームの仕事は無い");
-        assertTrue(state.changeLedger().touches(c));
-        assertTrue(state.changeLedger().touches(p), "祖先へは凍結した台帳から辿って届く");
+        assertTrue(LedgerProbe.touches(state.changeLedger(), c));
+        assertTrue(LedgerProbe.touches(state.changeLedger(), p), "祖先へは凍結した台帳から辿って届く");
         state.changeLedger().freeze();
-        assertFalse(state.changeLedger().touches(p), "次の世代には持ち越さない");
+        assertFalse(LedgerProbe.touches(state.changeLedger(), p), "次の世代には持ち越さない");
     }
 
     @Test

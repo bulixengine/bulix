@@ -26,7 +26,7 @@ import java.util.Objects;
  * @param hitTarget      背景が透明でも当たり判定の候補になるか（部品・リンク・置換要素・ホストの要素・click の既定の操作を持つ要素）
  * @param capturesPress  押下を自分で受け取るか（文字の入力・{@code select}・{@code textarea}・3D の場面。押下の後のドラッグを親へ渡さない）
  * @param part           見た目の部品（{@link ElementPart}。描画が部品の関数を引く鍵。部品を持たなければ {@link ElementPart#NONE}）
- * @param host           ホストの差し込み（採寸・参照先の書き換え。ホストの要素と {@code scene-3d} だけ。他は null）
+ * @param host           ホストの差し込み（採寸・参照先の書き換え。ホストの要素と {@code viewport-3d} だけ。他は null）
  */
 public record ElementDefinition(String name, ElementRole role, ReplacedContent replaced, boolean atomic, boolean fragmented, boolean pseudoElements,
                                 boolean inlineFormatting, Focus focus, boolean clickActivated, boolean forwardsClick, ControlKind control, boolean hitTarget,

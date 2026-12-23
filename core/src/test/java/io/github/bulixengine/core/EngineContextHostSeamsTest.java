@@ -116,7 +116,7 @@ class EngineContextHostSeamsTest {
         });
         EngineContext.runWith(b, () -> assertFalse(ElementRegistry.of("x-iso", null).replaced().host()));
         assertFalse(ElementRegistry.of("x-iso", null).replaced().host());
-        assertTrue(ElementRegistry.of("scene-3d", null).replaced().host(), "ビルトインはどの面でも見える");
+        assertTrue(ElementRegistry.of("viewport-3d", null).replaced().host(), "ビルトインはどの面でも見える");
         assertThrows(IllegalArgumentException.class, () -> a.updateHost(h -> h.withReplacedElement("", p)));
     }
 

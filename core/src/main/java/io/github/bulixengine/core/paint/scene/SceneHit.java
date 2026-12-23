@@ -12,6 +12,7 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
  * @param absX          当たった要素（または断片）の配置済み X 座標（祖先変形の前。CSS px）
  * @param absY          当たった要素（または断片）の配置済み Y 座標（祖先変形の前。CSS px）
  * @param run           文字または分割インライン断片に当たったときの {@link SceneRun}（通常要素・スクロールバーは {@code null}）
+ * @param viewport      3D の板の中に当たったとき、点が通った窓（{@code <viewport-3d>}）の節の番号（板の外なら 0）
  */
 public record SceneHit(
         SceneLayer layer,
@@ -20,8 +21,17 @@ public record SceneHit(
         String scrollbarPart,
         float absX,
         float absY,
-        SceneRun run
+        SceneRun run,
+        long viewport
 ) {
+    /** 板の外の当たり。 */
+    public SceneHit(SceneLayer layer, double localX, double localY, String scrollbarPart, float absX, float absY, SceneRun run) {
+        this(layer, localX, localY, scrollbarPart, absX, absY, run, 0L);
+    }
+
+    /** 窓 {@code viewport} を通った、板の中の同じ当たり。 */
+    SceneHit through(long viewport) { return new SceneHit(layer, localX, localY, scrollbarPart, absX, absY, run, viewport); }
+
     /**
      * 当たった DOM の要素（無ければ null）。生成した箱（疑似要素・マーカーとその中の文字）に当たれば持ち主の要素（DOM のイベントの対象と同じ。
      * M8-8 ②: 以前はシーンが作った仮の節）。

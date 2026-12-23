@@ -74,7 +74,7 @@ public final class SceneRasterizer {
     final float dpr;
     private final Matrix2D frame;
     final PaintResources resources;
-    /** 描いているフレームの 3D ワールドの写しと、板の絵（{@code <scene-3d>} の項目はこれから描く）。 */
+    /** 描いているフレームの 3D の窓の写しと、板の絵（{@code <viewport-3d>} の項目はこれから描く）。 */
     final SceneWorlds worlds;
     final GlyphCache glyphCache;
     final ItemClips clips;

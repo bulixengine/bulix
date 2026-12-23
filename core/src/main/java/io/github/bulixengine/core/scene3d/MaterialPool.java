@@ -11,10 +11,9 @@ public final class MaterialPool {
     private static final MaterialDesc WHITE = MaterialDesc.ofColor(0, 0xFFFFFFFF);
 
     private final List<MaterialDesc> materials = new ArrayList<>();
-    /** 捨てて空いた番号と、文書のタグが使う番号（Java から捨てられない）。 */
+    /** 捨てて空いた番号。 */
     private int[] freeIds = new int[8];
     private int freeCount;
-    private boolean[] documents = new boolean[16];
     /** 公開 API の取っ手（番号ごとに 1 つ。捨てると外れる）。 */
     private Object[] facades = new Object[16];
     /** 番号順の材質の表の、今の不変の写し（登録・差し替えのたびに捨てる）。 */
@@ -86,19 +85,10 @@ public final class MaterialPool {
         if (materialId <= 0 || materialId >= materials.size()) throw new IllegalArgumentException("no such material: " + materialId);
         materials.set(materialId, WHITE.withId(materialId)); // 貼っていた画像を手放す
         table = null;
-        if (materialId < documents.length) documents[materialId] = false;
         if (materialId < facades.length) facades[materialId] = null;
         if (freeCount == freeIds.length) freeIds = Arrays.copyOf(freeIds, freeCount * 2);
         freeIds[freeCount++] = materialId;
     }
-
-    /** 文書のタグが使う材質にする（{@link #ownedByDocument}）。 */
-    public void claimForDocument(int materialId) {
-        if (materialId >= documents.length) documents = Arrays.copyOf(documents, Math.max(materialId + 1, documents.length * 2));
-        documents[materialId] = true;
-    }
-
-    public boolean ownedByDocument(int materialId) { return materialId < documents.length && documents[materialId]; }
 
     public Object facade(int materialId) { return materialId < facades.length ? facades[materialId] : null; }
 

@@ -1,7 +1,7 @@
 package io.github.bulixengine.demo.scene3d;
 
 import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.common.scene3d.SceneImpl;
+import io.github.bulixengine.common.scene3d.SceneService;
 import io.github.bulixengine.demo.DemoLaunch;
 import io.github.bulixengine.extension.scene3d.AnimationMixer;
 import io.github.bulixengine.extension.scene3d.BufferGeometry;
@@ -11,7 +11,9 @@ import io.github.bulixengine.extension.scene3d.Mesh;
 import io.github.bulixengine.extension.scene3d.Object3D;
 import io.github.bulixengine.extension.scene3d.PerspectiveCamera;
 import io.github.bulixengine.extension.scene3d.Scene;
+import io.github.bulixengine.extension.scene3d.Scene3D;
 import io.github.bulixengine.extension.scene3d.ToneMapping;
+import io.github.bulixengine.extension.scene3d.Viewport3D;
 import io.github.bulixengine.web.Document;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -19,9 +21,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
 /**
- * インタラクティブな 3D のデモ（公開 API {@link Scene} の使い方の見本。利用者は {@code Scene3D#scene} から引く）。{@code <scene-3d>} 3 枚:
+ * インタラクティブな 3D のデモ（公開 API {@link Scene3D} の使い方の見本。利用者は {@code view.extensions()} から引く）。世界は Java で作り、HTML の
+ * {@code <viewport-3d>} に映す。世界 3 つと窓 4 枚:
  * ①粗さ × 金属度の GGX PBR の球の格子 ②コードで組み立てた glTF（.gltf の埋め込み）の回転する角錐と、小さな球・床・骨で揺れる草（{@link MotionDemo}）。影つき
- * ③叩くと壊れるブロックの地形（{@link ChunkDemo}）と、その中に置いた HTML の看板・歩く視点（{@link WalkDemo}）。どれもドラッグで回転・ホイールでズーム、物体にマウスを乗せると光り、クリックで選択できる。
+ * ③叩くと壊れるブロックの地形（{@link ChunkDemo}）と、その中に置いた HTML の看板・歩く視点（{@link WalkDemo}）。真上から映す 2 枚目の窓も同じ世界なので、壊したブロックはどちらからも消える。どれもドラッグで回転・ホイールでズーム、物体にマウスを乗せると光り、クリックで選択できる。
  * 窓では GL、{@code --png} ではソフトウェアの 3D ラスタライザで描かれる（同じシーンモデル。影は GPU で描くときだけ出る）。
  *
  * <pre>
@@ -40,18 +43,24 @@ public final class Scene3DApp {
 
     static void wire(StandaloneHost view) {
         Document doc = view.document();
-        Scene grid = SceneImpl.of(view.ui(), view.ui().findNode("grid")), model = SceneImpl.of(view.ui(), view.ui().findNode("model"));
-        buildGrid(grid, doc);
-        Object3D pyramid = buildModel(model, doc);
+        Scene3D scene3d = new SceneService(view.ui(), what -> { });
+        Viewport3D gridView = scene3d.viewport("grid").orElseThrow(), modelView = scene3d.viewport("model").orElseThrow();
+        Scene grid = scene3d.createScene(), model = scene3d.createScene(), land = scene3d.createScene();
+        gridView.setScene(grid);
+        modelView.setScene(model);
+        buildGrid(grid, gridView, doc);
+        Object3D pyramid = buildModel(model, modelView, doc);
         AnimationMixer plant = MotionDemo.build(model, 1.9, -0.7, -1.2);
-        Scene land = SceneImpl.of(view.ui(), view.ui().findNode("chunk"));
-        ChunkDemo.build(land);
-        WalkDemo.build(land, doc, doc.getElementById("chunk"));
-        glow(grid, model, true);
+        Viewport3D chunk = scene3d.viewport("chunk").orElseThrow(), map = scene3d.viewport("map").orElseThrow();
+        chunk.setScene(land);
+        map.setScene(land); // 同じ世界を 2 枚の窓で映す
+        ChunkDemo.build(land, chunk, map);
+        WalkDemo.build(land, doc, chunk);
+        glow(gridView, modelView, true);
 
         boolean[] on = {true, true}; // 回転・ブルーム
         doc.getElementById("bloom").addEventListener("click", e -> {
-            glow(grid, model, on[1] = !on[1]);
+            glow(gridView, modelView, on[1] = !on[1]);
             doc.getElementById("bloomState").setTextContent(on[1] ? "Bloom ON" : "Bloom OFF");
         });
         doc.getElementById("spin").addEventListener("click", e -> {
@@ -70,7 +79,7 @@ public final class Scene3DApp {
         });
     }
 
-    private static void glow(Scene grid, Scene model, boolean on) {
+    private static void glow(Viewport3D grid, Viewport3D model, boolean on) {
         if (on) {
             grid.setBloom(1.0, 0.7, 12);
             model.setBloom(0.9, 0.9, 14);
@@ -81,14 +90,14 @@ public final class Scene3DApp {
     }
 
     /** 背景・カメラ・平行な光・環境光。 */
-    private static void stage(Scene scene, double fov, double y, double z, double lookY, int sun, double strength, double dx, double dy, double dz, int sky) {
+    private static void stage(Scene scene, Viewport3D view, double fov, double y, double z, double lookY, int sun, double strength, double dx, double dy, double dz, int sky) {
         scene.setBackground(0xFF141B34);
-        scene.setToneMapping(ToneMapping.ACES);
-        scene.setOrbitControls(true);
+        view.setToneMapping(ToneMapping.ACES);
+        view.setOrbitControls(true);
         PerspectiveCamera camera = scene.createPerspectiveCamera(fov, 0.1, 100);
         camera.setPosition(0, y, z);
         camera.lookAt(0, lookY, 0);
-        scene.setCamera(camera);
+        view.setCamera(camera);
         DirectionalLight light = scene.createDirectionalLight(sun, strength);
         light.setDirection(dx, dy, dz);
         light.setCastShadow(true);
@@ -97,8 +106,8 @@ public final class Scene3DApp {
     }
 
     /** 4 × 5 の球。行 = 金属度（1 → 0）、列 = 粗さ（0.15 → 0.95）。乗せるとふくらみ、クリックで選ぶ。 */
-    private static void buildGrid(Scene scene, Document doc) {
-        stage(scene, 32, 1.2, 9, 0, 0xFFF7EB, 1.1, -0.4, -0.6, -1, 0x575C70);
+    private static void buildGrid(Scene scene, Viewport3D view, Document doc) {
+        stage(scene, view, 32, 1.2, 9, 0, 0xFFF7EB, 1.1, -0.4, -0.6, -1, 0x575C70);
         BufferGeometry sphere = scene.createSphereGeometry(0.42, 48, 32);
         int rows = 4, cols = 5;
         int[] base = {0xE8B04A, 0xB8C4D0, 0xD2503C, 0x4B8FE0};
@@ -123,8 +132,8 @@ public final class Scene3DApp {
     }
 
     /** 埋め込み .gltf（角錐）を読み、まわりに小さな球と床を置く。回す物を返す。クリックは場面で 1 度に受ける。 */
-    private static Object3D buildModel(Scene scene, Document doc) {
-        stage(scene, 38, 1.4, 5.2, 0.5, 0xFFFAF2, 1.6, -0.9, -0.9, -0.1, 0x2E3342);
+    private static Object3D buildModel(Scene scene, Viewport3D view, Document doc) {
+        stage(scene, view, 38, 1.4, 5.2, 0.5, 0xFFFAF2, 1.6, -0.9, -0.9, -0.1, 0x2E3342);
         Object3D pyramid = scene.loadGltf(pyramidGltf());
         pyramid.setRotation(0.25, 0, 0);
         scene.add(pyramid);

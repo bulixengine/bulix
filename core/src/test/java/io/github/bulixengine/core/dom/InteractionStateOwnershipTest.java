@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.dom;
 
+import io.github.bulixengine.core.dom.node.LedgerProbe;
 import io.github.bulixengine.common.document.DocumentLoader;
 import io.github.bulixengine.common.view.FrameRender;
 import io.github.bulixengine.core.dom.node.NodeBuild;
@@ -223,7 +224,7 @@ class InteractionStateOwnershipTest {
         assertTrue(viewA.changeLedger().hasPending());
         assertFalse(viewB.changeLedger().hasPending(), "別のビューの台帳には書かない");
         viewA.changeLedger().freeze();
-        for (HtmlNode txt : texts) assertTrue(viewA.changeLedger().touches(txt), "全体の再スタイルは仮想の節にも及ぶ");
+        for (HtmlNode txt : texts) assertTrue(LedgerProbe.touches(viewA.changeLedger(), txt), "全体の再スタイルは仮想の節にも及ぶ");
     }
 
     @Test

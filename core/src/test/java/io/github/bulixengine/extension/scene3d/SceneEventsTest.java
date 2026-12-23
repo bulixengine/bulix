@@ -4,6 +4,7 @@ import static io.github.bulixengine.extension.scene3d.SceneApiTest.EMPTY;
 import static io.github.bulixengine.extension.scene3d.SceneApiTest.box;
 import static io.github.bulixengine.extension.scene3d.SceneApiTest.scene;
 import static io.github.bulixengine.extension.scene3d.SceneApiTest.view;
+import static io.github.bulixengine.extension.scene3d.SceneApiTest.window;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.host.BulixEngine;
@@ -40,7 +41,7 @@ class SceneEventsTest {
         try (View v = view(EMPTY)) {
             Scene s = scene(v);
             v.window().getDocument().getBody().addEventListener("click", e -> log.add("body"));
-            s.getElement().addEventListener("click", e -> log.add("element")); // 物の受け手より先に足しても、後に呼ばれる
+            window(v).getElement().addEventListener("click", e -> log.add("element")); // 物の受け手より先に足しても、後に呼ばれる
             Mesh m = box(s, 2, 0xFFFFFF);
             Group g = s.createGroup();
             s.add(g);
@@ -52,6 +53,7 @@ class SceneEventsTest {
                 assertSame(m, e.getCurrentTarget());
                 assertEquals(1, e.getIntersection().z(), 1e-4);
                 assertEquals(50, e.getMouseEvent().getClientX());
+                assertSame(window(v), e.getViewport());
                 log.add("mesh");
             });
             g.addEventListener("click", e -> {
@@ -75,7 +77,7 @@ class SceneEventsTest {
             Scene s = scene(v);
             Mesh m = box(s, 2, 0xFFFFFF);
             s.addEventListener("click", log("scene"));
-            s.getElement().addEventListener("click", e -> log.add("element"));
+            window(v).getElement().addEventListener("click", e -> log.add("element"));
             m.addEventListener("click", e -> {
                 e.stopPropagation();
                 log.add("a");
@@ -139,7 +141,7 @@ class SceneEventsTest {
             }
             double lx = 0, rx = 0; // 2 つの箱の真ん中の画素
             for (int x = 1; x < 100; x++) {
-                Intersection h = s.pick(x, 50);
+                Intersection h = window(v).pick(x, 50);
                 if (h != null && h.object() == left && lx == 0) lx = x + 5;
                 if (h != null && h.object() == right) rx = x - 5;
             }
@@ -193,11 +195,11 @@ class SceneEventsTest {
             Scene s = scene(v);
             Mesh m = box(s, 2, 0xFFFFFF);
             m.addEventListener("click", log("m"));
-            s.setOrbitControls(true);
+            window(v).setOrbitControls(true);
             PerspectiveCamera cam = s.createPerspectiveCamera(50, 0.1, 100);
             cam.setPosition(0, 0, 5);
             cam.lookAt(0, 0, 0);
-            s.setCamera(cam);
+            window(v).setCamera(cam);
             v.frame(0, true);
             click(v, 50, 50);
             assertEquals(List.of("m:click"), drain(), "動かさなければクリック");

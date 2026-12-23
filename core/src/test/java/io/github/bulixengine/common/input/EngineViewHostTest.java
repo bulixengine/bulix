@@ -25,7 +25,7 @@ class EngineViewHostTest {
             + "<div id='a' style='width:100px;height:40px'>a</div>"
             + "<button id='b' style='width:80px;height:24px'>b</button>"
             + "<div id='box' style='width:120px;height:60px;overflow:auto'><div style='height:400px'>tall</div></div>"
-            + "<scene-3d id='s3' style='width:64px;height:64px'></scene-3d>"
+            + "<viewport-3d id='s3' style='width:64px;height:64px'></viewport-3d>"
             + "</body></html>";
 
     /** 呼ばれたフックを順に記録するホスト。 */
@@ -176,12 +176,16 @@ class EngineViewHostTest {
     @Test
     void scene3dWorldsBelongToTheViewAndAreDroppedWithTheDocument() {
         try (EngineView v = view(new RecordingHost())) {
-            var world = v.scene3d().byElementId("s3");
-            assertNotNull(world);
-            assertSame(world, v.scene3d().world(v.findNode("s3").nodeId()));
-            assertNull(v.scene3d().byElementId("missing"));
+            var window = v.scene3d().viewport(v.findNode("s3"));
+            assertSame(window, v.scene3d().viewport(v.findNode("s3")), "同じ要素はいつも同じ窓");
+            assertNull(window.state().world(), "窓は世界を作らない");
+            assertNull(v.scene3d().viewport(v.findNode("missing")));
+            assertNull(v.scene3d().viewport(v.findNode("box")), "窓の要素でない");
+            var world = v.scene3d().createWorld();
+            v.scene3d().show(window, world);
+            assertSame(world, window.state().world());
             v.close();
-            assertNull(v.scene3d().world(world.worldId()), "文書を捨てると世界も捨てる");
+            assertNull(window.state().world(), "文書を捨てると世界も捨てる");
             assertTrue(world.isClosed());
         }
     }

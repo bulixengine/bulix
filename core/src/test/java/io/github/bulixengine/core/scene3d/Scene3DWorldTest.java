@@ -2,6 +2,7 @@ package io.github.bulixengine.core.scene3d;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.bulixengine.common.host.TestScenes;
 import com.sun.management.ThreadMXBean;
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
@@ -23,18 +24,20 @@ class Scene3DWorldTest {
         for (int seed = 1; seed <= 12; seed++) {
             Random r = new Random(seed);
             Scene3DWorld w = new Scene3DWorld();
+            ViewportState wView = TestScenes.of(w);
             int[] shapes = {w.geometry().createCube(1f).meshId(), w.geometry().createBox(1f, 2f, 3f).meshId()};
             List<Integer> nodes = new ArrayList<>(), lights = new ArrayList<>();
             for (int step = 0; step < 60; step++) {
-                for (int k = r.nextInt(6); k >= 0; k--) change(w, r, nodes, lights, shapes);
-                assertSameDump(dump(rebuild(w, lights)), dump(w), "seed " + seed + " step " + step);
+                for (int k = r.nextInt(6); k >= 0; k--) change(wView, r, nodes, lights, shapes);
+                assertSameDump(dump(rebuild(wView, lights)), dump(wView), "seed " + seed + " step " + step);
                 Scene3DSnapshot s = w.snapshot();
                 assertSame(s, w.snapshot());
             }
         }
     }
 
-    private static void change(Scene3DWorld w, Random r, List<Integer> nodes, List<Integer> lights, int[] shapes) {
+    private static void change(ViewportState v, Random r, List<Integer> nodes, List<Integer> lights, int[] shapes) {
+        Scene3DWorld w = v.world();
         Scene3DArena a = w.arena();
         nodes.removeIf(n -> !a.isAlive(n));
         int n = nodes.isEmpty() ? -1 : nodes.get(r.nextInt(nodes.size()));
@@ -68,7 +71,7 @@ class Scene3DWorldTest {
                     w.setPart(n, new NodePart.Light(NodePart.LightKind.values()[r.nextInt(4)], r.nextFloat(), 1f, 1f, 1f, 5f, 10f, 20f));
                 } else {
                     w.setPart(n, new NodePart.Camera(r.nextBoolean(), 1f, 3f, 0.1f, 50f, 0f, 0f, 0f));
-                    w.useCamera(n);
+                    v.useCamera(n);
                 }
             }
             case 11 -> w.geometry().replace(shapes[r.nextInt(2)], MeshShapes.box(0.5f + r.nextInt(4), 0.5f + r.nextInt(4), 0.5f + r.nextInt(4)));
@@ -77,8 +80,9 @@ class Scene3DWorldTest {
     }
 
     /** 同じ番号・同じ中身のノードを持つ新しい世界（番号は詰めた列で割り当てるので、全ての番号を作ってから空きを返す）。 */
-    private static Scene3DWorld rebuild(Scene3DWorld from, List<Integer> lights) {
-        Scene3DWorld w = new Scene3DWorld();
+    private static ViewportState rebuild(ViewportState view, List<Integer> lights) {
+        Scene3DWorld from = view.world(), w = new Scene3DWorld();
+        ViewportState v = TestScenes.of(w);
         for (int i = 0; i < 2; i++) {
             MeshHandle h = from.geometry().meshOrNull(i);
             w.geometry().createBox(h.maxX() * 2, h.maxY() * 2, h.maxZ() * 2);
@@ -102,13 +106,14 @@ class Scene3DWorldTest {
         }
         for (int id : lights) w.setPart(id, a.part(id)); // 作った順
         for (int i = 0; i < n; i++) if (a.isAlive(i) && a.part(i) instanceof NodePart.Camera c) w.setPart(i, c);
-        if (from.cameraInUse() >= 0) w.useCamera(from.cameraInUse());
+        if (view.cameraInUse() >= 0) v.useCamera(view.cameraInUse());
         for (int i = 0; i < n; i++) if (!a.isAlive(i) && b.isAlive(i)) b.freeNode(i);
-        return w;
+        return v;
     }
 
-    private static String dump(Scene3DWorld w) {
-        Scene3DSnapshot s = w.snapshot();
+    private static String dump(ViewportState w) {
+        ViewportSnapshot view = w.snapshot();
+        Scene3DSnapshot s = view.world();
         StringBuilder out = new StringBuilder();
         int count = 0;
         for (int i = s.next(0); i >= 0; i = s.next(i + 1), count++) {
@@ -119,7 +124,7 @@ class Scene3DWorldTest {
             out.append('\n');
         }
         assertEquals(count, s.count());
-        CameraSpec c = s.cameraInto(new CameraSpec(), 100, 100);
+        CameraSpec c = view.cameraInto(new CameraSpec(), 100, 100);
         for (float v : c.viewProjMatrix()) out.append(' ').append(rounded(v));
         LightDesc l = s.light();
         out.append("\n").append(rounded(l.dirX())).append(rounded(l.dirY())).append(rounded(l.dirZ())).append(' ').append(rounded(l.intensity()))
@@ -151,11 +156,15 @@ class Scene3DWorldTest {
         Scene3DWorld w = new Scene3DWorld();
         int cube = w.geometry().createCube(1f).meshId();
         for (int i = 0; i < 200; i++) w.arena().setMesh(w.arena().allocateNode(), cube);
+        ViewportState wView = TestScenes.of(w);
         Scene3DSnapshot a = w.snapshot();
-        w.camera().lookAt(1, 2, 3, 0, 0, 0, 0, 1, 0);
+        assertSame(a, wView.snapshot().world());
+        wView.camera().lookAt(1, 2, 3, 0, 0, 0, 0, 1, 0);
+        wView.bloom(true);
+        assertSame(a, wView.snapshot().world(), "カメラと仕上げの変化では世界の写しを作り直さない（BVH も残る）");
+        w.light().setAmbient(0.5f, 0.5f, 0.5f);
         Scene3DSnapshot b = w.snapshot();
-        assertSame(a.nodes(), b.nodes(), "カメラの変化ではノードの部分を作り直さない（BVH も残る）");
-        assertSame(a.light(), b.light());
+        assertSame(a.nodes(), b.nodes(), "ライトの変化ではノードの部分を作り直さない");
         w.arena().setPosition(130, 1, 0, 0);
         NodeChunk[] was = (NodeChunk[]) b.nodes(), now = (NodeChunk[]) w.snapshot().nodes();
         for (int i = 0; i < was.length; i++) assertEquals(i == 2, was[i] != now[i], "塊 " + i);
@@ -176,15 +185,17 @@ class Scene3DWorldTest {
         for (int i = 0; i < looks.length; i++) {
             looks[i] = w.materials().register(0x80123456 + i, 0, 0.5f, 0, 0, i < 2 ? BlendMode3D.OPAQUE : BlendMode3D.TRANSPARENT, i % 2 == 0, false).materialId();
         }
-        w.camera().lookAt(1, 2, 12, 0, 0, 0, 0, 1, 0);
+        ViewportState wView = TestScenes.of(w);
+        wView.camera().lookAt(1, 2, 12, 0, 0, 0, 0, 1, 0);
         for (int i = 0; i < 300; i++) {
             int n = w.arena().allocateNode();
             w.arena().setPosition(n, r.nextFloat() * 6 - 3, r.nextFloat() * 6 - 3, r.nextFloat() * 12 - 6);
             w.arena().setMesh(n, shapes[r.nextInt(2)]);
             w.arena().setMaterial(n, looks[r.nextInt(looks.length)]);
         }
-        Scene3DSnapshot s = w.snapshot();
-        CameraSpec c = s.cameraInto(new CameraSpec(), 100, 100);
+        ViewportSnapshot view = wView.snapshot();
+        Scene3DSnapshot s = view.world();
+        CameraSpec c = view.cameraInto(new CameraSpec(), 100, 100);
         Scene3DUploadPlan p = new Scene3DUploadPlan();
         new InstancedBatcher().preparePlan(s, c, p);
         assertEquals(300, p.instanceCount() + p.culledCount());

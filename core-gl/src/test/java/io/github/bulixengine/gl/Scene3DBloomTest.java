@@ -1,4 +1,5 @@
 package io.github.bulixengine.gl;
+import io.github.bulixengine.core.scene3d.ViewportState;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
@@ -13,7 +14,6 @@ import io.github.bulixengine.core.paint.gpu.Scene3DSamples;
 import io.github.bulixengine.core.paint.software.SoftwareScene3DRasterizer;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.scene3d.Bloom3D;
-import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Assumptions;
@@ -36,7 +36,7 @@ class Scene3DBloomTest {
     void bloomPassCountFollowsTheDualKawasePlan() {
         RecordingGpuDevice dev = new RecordingGpuDevice();
         try (Scene3DRenderer r = new Scene3DRenderer(dev)) {
-            Scene3DWorld w = Scene3DSamples.glowingSphere(true);
+            ViewportState w = Scene3DSamples.glowingSphere(true);
             int size = 96;
             int p = Bloom3D.plan(w.look().bloomSigma(), size, size).levels();
             assertTrue(p >= 2, "この σ では複数段: " + p);
@@ -74,7 +74,7 @@ class Scene3DBloomTest {
     void togglingBloomRebuildsTheTargetsAndSteadyFramesAllocateNothing() {
         RecordingGpuDevice dev = new RecordingGpuDevice();
         try (Scene3DRenderer r = new Scene3DRenderer(dev)) {
-            Scene3DWorld w = Scene3DSamples.glowingSphere(true);
+            ViewportState w = Scene3DSamples.glowingSphere(true);
             r.render(w.snapshot(), 96, 96);
             int textures = (int) count(dev.commands(), Command.CreateTexture.class);
             r.render(w.snapshot(), 96, 96);
@@ -97,7 +97,7 @@ class Scene3DBloomTest {
 
     // ------------------------------------------------------------------ GL での振る舞い
 
-    private static Pixmap gl(GpuRenderBackend b, Scene3DWorld w, int size) {
+    private static Pixmap gl(GpuRenderBackend b, ViewportState w, int size) {
         return b.renderScene3DPixmap(w.snapshot(), size, size);
     }
 
@@ -111,7 +111,7 @@ class Scene3DBloomTest {
             return;
         }
         try (b) {
-            Scene3DWorld w = Scene3DSamples.glowingSphere(false);
+            ViewportState w = Scene3DSamples.glowingSphere(false);
             Pixmap plain = gl(b, w, 96).copy();
             w.bloom(true, 0.8f, 1f, 10f);
             Pixmap lit = gl(b, w, 96).copy();
@@ -134,7 +134,7 @@ class Scene3DBloomTest {
             return;
         }
         try (b) {
-            Scene3DWorld w = Scene3DSamples.glowingSphere(true).msaaSamples(4);
+            ViewportState w = Scene3DSamples.glowingSphere(true).msaaSamples(4);
             Pixmap msaa = gl(b, w, 96).copy();
             Pixmap sw = SoftwareScene3DRasterizer.render(Scene3DSamples.glowingSphere(true).snapshot(), 96, 96);
             // 縁だけが違う（多重標本の平滑化）。全体の明るさ・ブルームは一致する

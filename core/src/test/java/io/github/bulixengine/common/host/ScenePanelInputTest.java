@@ -2,6 +2,11 @@ package io.github.bulixengine.common.host;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.bulixengine.extension.scene3d.Viewport3D;
+import io.github.bulixengine.extension.scene3d.Scene3D;
+import io.github.bulixengine.extension.scene3d.Scene;
+import io.github.bulixengine.extension.scene3d.Panel3D;
+import io.github.bulixengine.extension.scene3d.Camera;
 import io.github.bulixengine.common.input.InputFacts;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.kernel.Clock;
@@ -23,7 +28,7 @@ import org.junit.jupiter.api.Test;
  */
 class ScenePanelInputTest {
     private static final int W = 400, H = 300;
-    private static final String STYLE = "<style>body{margin:0;background:#fff}scene-3d{display:block;width:400px;height:300px}"
+    private static final String STYLE = "<style>body{margin:0;background:#fff}viewport-3d{display:block;width:400px;height:300px}"
             + ".card{position:relative;width:200px;height:200px;background:#eee;font-size:16px}.card>*{position:absolute;box-sizing:border-box;margin:0}"
             + "#t{left:10px;top:10px;width:150px;height:26px}#e{left:10px;top:44px;width:180px;height:44px;background:#fff}"
             + "#r{left:10px;top:94px;width:100px;height:16px}#s{left:10px;top:116px;width:100px;height:24px}"
@@ -32,8 +37,6 @@ class ScenePanelInputTest {
     private static final String FORM = "<div class='card' id='card'><input id='t' value='hello world'><div id='e' contenteditable>first line<br>second</div>"
             + "<input id='r' type='range' min='0' max='100' value='0'><select id='s'><option value='a'>A</option><option value='b'>B</option></select>"
             + "<button id='b'></button><div id='o'><div style='height:300px'></div><p id='deep' style='margin:0;height:20px'>x</p><div style='height:200px'></div></div></div>";
-    private static final String CAMERA = "<camera-3d position='0 0 10' %s></camera-3d>";
-
     private static final class View implements AutoCloseable {
         final StandaloneHost host;
         final SoftwareRenderBackend canvas = new SoftwareRenderBackend(W, H);
@@ -64,12 +67,25 @@ class ScenePanelInputTest {
     }
 
     private static View panel() {
-        View v = new View("<scene-3d id='scene'><ui-panel-3d id='p'>" + FORM + "</ui-panel-3d></scene-3d>");
-        var s = io.github.bulixengine.common.scene3d.SceneImpl.of(v.host.ui(), v.node("scene"));
-        var c = s.createOrthographicCamera(3, 0.1, 100);
-        c.setPosition(0, 0, 10);
-        s.add(c);
-        s.setCamera(c);
+        return panel(0, 0, 0, s -> {
+            Camera c = s.createOrthographicCamera(3, 0.1, 100);
+            c.setPosition(0, 0, 10);
+            return c;
+        });
+    }
+
+    private static View panel(double x, double y, double z, java.util.function.Function<Scene, Camera> camera) {
+        View v = new View("<viewport-3d id='scene'></viewport-3d>");
+        Scene3D api = TestScenes.api(v.host);
+        Scene s = api.createScene();
+        Viewport3D window = api.viewport("scene").orElseThrow();
+        window.setScene(s);
+        window.setCamera(camera.apply(s));
+        Panel3D p = s.createPanel();
+        p.getElement().setId("p");
+        p.getElement().setInnerHTML(FORM);
+        p.setRotation(Math.toRadians(x), Math.toRadians(y), Math.toRadians(z));
+        s.add(p);
         v.draw();
         v.draw();
         return v;
@@ -204,14 +220,15 @@ class ScenePanelInputTest {
     }
 
     @Test
-    void eventsBubbleFromThePanelThroughTheScene() {
+    void eventsBubbleFromThePanelToTheDocument() {
         try (View v = panel()) {
             List<String> seen = new ArrayList<>();
-            for (String id : List.of("b", "p", "scene")) {
+            for (String id : List.of("b", "p", "scene")) { // 窓の要素は板の祖先でない
                 v.node(id).addEventListener("click", e -> seen.add(id + "@" + ((MouseEvent) e).getClientX() + ":" + ((HtmlNode) e.getTarget()).key()));
             }
+            v.host.document().getDocumentElement().addEventListener("click", e -> seen.add("html@" + ((MouseEvent) e).getClientX() + ":" + ((HtmlNode) e.getTarget()).key()));
             v.click(250, 176);
-            assertEquals(List.of("b@250.0:b", "p@250.0:b", "scene@250.0:b"), seen);
+            assertEquals(List.of("b@250.0:b", "p@250.0:b", "html@250.0:b"), seen);
         }
     }
 
@@ -234,7 +251,11 @@ class ScenePanelInputTest {
 
     @Test
     void aTurnedPanelStillTypesWhereItIsPressed() {
-        try (View v = new View("<scene-3d id='scene'>" + CAMERA.formatted("fov='17'") + "<ui-panel-3d id='p' rotation='20 40 10'>" + FORM + "</ui-panel-3d></scene-3d>")) {
+        try (View v = panel(20, 40, 10, s -> {
+            Camera c = s.createPerspectiveCamera(17, 0.1, 100);
+            c.setPosition(0, 0, 10);
+            return c;
+        })) {
             v.draw();
             v.draw();
             for (int at : new int[]{0, 5, 11}) {

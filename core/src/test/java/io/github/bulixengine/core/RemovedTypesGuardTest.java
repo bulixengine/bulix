@@ -264,6 +264,9 @@ class RemovedTypesGuardTest {
     /** P6a で消した 3D の型（公開の API は物の取っ手 {@code extension.scene3d.Scene}・{@code Object3D}、束は {@code InstancedBatcher} の 1 つ）。 */
     static final List<String> P6A_DELETED_SCENE3D_TYPES = List.of("Scene3DController", "Scene3DControllerImpl", "Hit3DResult", "DrawBatch3D");
 
+    /** P6 の順 2〜3 で消した、HTML のタグと属性から 3D の世界を同期する型・タグの表・場面の中に板を組む流れ。 */
+    static final List<String> P6_DELETED_DECLARATIVE_SCENE_TYPES = List.of("Scene3DDomSync", "Scene3DTags", "ScenePanelFlow");
+
     /**
      * 消した型の表（M7-0: 段ごとに同じ形で散っていた 9 本の番人〔{@code legacy*StaysGone}・{@code domArenaCopyStaysGone}・
      * {@code unwiredAndRemovedTypesStayGone}〕を 1 つにした）。鍵は消した段と行き先、値は識別子として戻ってはならない型の名前。
@@ -285,7 +288,8 @@ class RemovedTypesGuardTest {
             Map.entry("画像の透過の当たり判定 data-hit-alpha（M9-3B ②・決定 CH。独自の属性を撤去）", M9_3B_DELETED_HIT_ALPHA_TYPES),
             Map.entry("補間の 2 本目の持ち手（M9-4 ⑦。書き手 StyleAnimator と表 MotionTable の 1 つへ）", M9_4_DELETED_MOTION_TYPES),
             Map.entry("GL・Vulkan の描画器の包みと装置・窓・動画の内部の写し（M6f-7A。装置の契約 platform へ。描画器はエンジンが面の上に作る）", M6F_7A_DELETED_TYPES),
-            Map.entry("ノード番号で命令する 3D の口と、別に並べた束（P6a。Three.js 風の Scene・Object3D へ）", P6A_DELETED_SCENE3D_TYPES));
+            Map.entry("ノード番号で命令する 3D の口と、別に並べた束（P6a。Three.js 風の Scene・Object3D へ）", P6A_DELETED_SCENE3D_TYPES),
+            Map.entry("HTML のタグで 3D の世界を書く経路（P6。世界は Java の Scene、HTML は窓 <viewport-3d> だけ）", P6_DELETED_DECLARATIVE_SCENE_TYPES));
 
     @Test
     void removedTypesStayGone() throws IOException {
@@ -296,6 +300,19 @@ class RemovedTypesGuardTest {
             }
         }
         assertEquals(List.of(), bad, "消した型が戻った（戻すなら本流へ接続してから REMOVED_TYPES を外す。計画書 §5 運用ルール 7）");
+    }
+
+    /** 3D の世界を書く旧タグと属性は、本体・見本のどこにも現れない（P6 の順 3。HTML が持つのは窓 {@code <viewport-3d>} の置き場所だけ）。 */
+    @Test
+    void declarativeSceneTagsStayGone() throws IOException {
+        Pattern old = Pattern.compile("(scene|mesh|group|camera|light|ui-panel)-3d|data-orbit|claimForDocument|ownedByDocument");
+        List<String> bad = new ArrayList<>(), roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
+        roots.addAll(List.of("core/demo/java", "core/src/testFixtures/java"));
+        for (String root : roots) bad.addAll(checkCodeLines(repoRoot().resolve(root), old));
+        for (String file : List.of("core/src/main/resources/io/github/bulixengine/css/ua.css", "core/demo/resources/scene3d/scene3d.html")) {
+            if (old.matcher(Files.readString(repoRoot().resolve(file))).find()) bad.add(file);
+        }
+        assertEquals(List.of(), bad, "3D の世界を HTML で書く経路が戻った（ENGINE_3D_PLAN.md §3）");
     }
 
     /** エンジンは独自の属性 {@code data-hit-alpha} を読まない（決定 CH。機能は利用者の Java の API の側で持つ。M9-3B ②）。 */

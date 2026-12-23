@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.paint.gpu;
 
 import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.common.host.TestScenes;
 import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.scene3d.BlendMode3D;
@@ -10,6 +11,7 @@ import io.github.bulixengine.core.scene3d.MeshSource;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.core.scene3d.Texture3D;
 import io.github.bulixengine.core.scene3d.ToneMap3D;
+import io.github.bulixengine.core.scene3d.ViewportState;
 import java.util.function.Supplier;
 
 /**
@@ -20,11 +22,12 @@ public final class Scene3DSamples {
     private Scene3DSamples() { }
 
     /** 回転した立方体と、非一様に伸ばして回した金属球（X3-2 の基本のシーン）。 */
-    public static Scene3DWorld parity() {
+    public static ViewportState parity() {
         Scene3DWorld w = new Scene3DWorld(1);
+        ViewportState v = TestScenes.of(w);
         w.clearColorArgb(0xFF182230);
-        w.camera().lookAt(0, 0, 4.2f, 0, 0, 0, 0, 1, 0);
-        w.camera().setPerspective((float) Math.toRadians(45), 1f, 0.1f, 50f);
+        v.camera().lookAt(0, 0, 4.2f, 0, 0, 0, 0, 1, 0);
+        v.camera().setPerspective((float) Math.toRadians(45), 1f, 0.1f, 50f);
         MeshHandle cube = w.geometry().createBox(1.5f, 1.5f, 1.5f);
         MaterialDesc amber = w.materials().register(0xFFF5A623, 0.1f, 0.45f, 0, 0f, null, false, false);
         int c = w.arena().allocateNode();
@@ -40,38 +43,41 @@ public final class Scene3DSamples {
         w.arena().setRotationEulerRadians(s, 0.4f, 0f, 0.5f);
         w.arena().setMesh(s, sphere.meshId());
         w.arena().setMaterial(s, steel.materialId());
-        return w;
+        return v;
     }
 
     /** {@link #parity} に発光する球を足して Bloom を有効にしたシーン。 */
-    public static Scene3DWorld bloomParity() {
-        Scene3DWorld w = parity();
+    public static ViewportState bloomParity() {
+        ViewportState v = parity();
+        Scene3DWorld w = v.world();
         MeshHandle lamp = w.geometry().createSphere(0.35f, 24, 32);
         MaterialDesc glow = w.materials().register(0xFF202020, 0f, 0.6f, 0xFFB040, 3f, null, false, false);
         int n = w.arena().allocateNode();
         w.arena().setPosition(n, -1.2f, 0.8f, 0.8f);
         w.arena().setMesh(n, lamp.meshId());
         w.arena().setMaterial(n, glow.materialId());
-        w.bloom(true, 0.8f, 1.0f, 10f);
-        return w;
+        v.bloom(true, 0.8f, 1.0f, 10f);
+        return v;
     }
 
     /** {@link #parity} に追加ライト（ポイント 2 灯 + スポット 1 灯）を足したシーン。 */
-    public static Scene3DWorld multiLight() {
-        Scene3DWorld w = parity();
+    public static ViewportState multiLight() {
+        ViewportState v = parity();
+        Scene3DWorld w = v.world();
         w.light().setColor(1f, 0.98f, 0.95f, 0.4f);
         w.light().addPoint(-2f, 1.5f, 2f, 1f, 0.3f, 0.2f, 6f, 7f);
         w.light().addPoint(2.2f, -1.2f, 2.5f, 0.2f, 0.5f, 1f, 5f, 6f);
         w.light().addSpot(0f, 3f, 3f, 0f, -0.8f, -0.6f, 1f, 1f, 0.8f, 14f, 9f, 12f, 28f);
-        return w;
+        return v;
     }
 
     /** ベースカラー画像（8×8 の市松に色の傾斜）つきの立方体と、繰り返しの球、画像なしの金属球、ポイントライト。 */
-    public static Scene3DWorld textured() {
+    public static ViewportState textured() {
         Scene3DWorld w = new Scene3DWorld(1);
+        ViewportState v = TestScenes.of(w);
         w.clearColorArgb(0xFF182230);
-        w.camera().lookAt(0, 0, 4.2f, 0, 0, 0, 0, 1, 0);
-        w.camera().setPerspective((float) Math.toRadians(45), 1f, 0.1f, 50f);
+        v.camera().lookAt(0, 0, 4.2f, 0, 0, 0, 0, 1, 0);
+        v.camera().setPerspective((float) Math.toRadians(45), 1f, 0.1f, 50f);
         int[] px = new int[8 * 8];
         for (int y = 0; y < 8; y++) {
             for (int x = 0; x < 8; x++) {
@@ -99,18 +105,20 @@ public final class Scene3DSamples {
         w.arena().setMesh(p, sphere.meshId());
         w.arena().setMaterial(p, plain.materialId());
         w.light().addPoint(-2f, 2f, 2.5f, 1f, 0.8f, 0.6f, 5f, 8f);
-        return w;
+        return v;
     }
 
     /**
      * ゲームの地形の形（P6b）: 頂点の色と光・アトラスの絵（補間なし）・切り抜き・半透明・霧・トーンマップと倍率・ブロックの光。
      */
-    public static Scene3DWorld terrain() {
+    public static ViewportState terrain() {
         Scene3DWorld w = new Scene3DWorld(1);
+        ViewportState v = TestScenes.of(w);
         w.clearColorArgb(0xFF6090C0);
-        w.camera().lookAt(1.5f, 2.6f, 5f, 0, 0, -1, 0, 1, 0);
-        w.camera().setPerspective((float) Math.toRadians(55), 1f, 0.1f, 50f);
-        w.fog(0x6090C0, 4f, 10f).toneMap(ToneMap3D.ACES, 1.3f).blockLight(1f, 0.45f, 0.1f);
+        v.camera().lookAt(1.5f, 2.6f, 5f, 0, 0, -1, 0, 1, 0);
+        v.camera().setPerspective((float) Math.toRadians(55), 1f, 0.1f, 50f);
+        w.fog(0x6090C0, 4f, 10f).blockLight(1f, 0.45f, 0.1f);
+        v.toneMap(ToneMap3D.ACES, 1.3f);
         int[] px = new int[16 * 16];
         for (int i = 0; i < px.length; i++) {
             int x = i % 16, y = i / 16;
@@ -124,16 +132,16 @@ public final class Scene3DSamples {
         for (int q = 0; q < n * n; q++) {
             int cx = q % n, cz = q / n;
             for (int c = 0; c < 4; c++) {
-                int v = q * 4 + c, dx = c == 1 || c == 2 ? 1 : 0, dz = c < 2 ? 1 : 0;
-                pos[v * 3] = cx + dx - n / 2f;
-                pos[v * 3 + 1] = -1 + 0.3f * (float) Math.sin((cx + dx) * 1.1f + (cz + dz) * 0.7f);
-                pos[v * 3 + 2] = cz + dz - n / 2f - 1;
-                uv[v * 2] = dx * 0.5f;
-                uv[v * 2 + 1] = dz * 0.5f;
-                for (int k = 0; k < 3; k++) color[v * 4 + k] = 0.5f + 0.5f * ((cx + dx + k * (cz + dz)) % 3) / 2f;
-                color[v * 4 + 3] = 1f;
-                light[v * 2] = (cx + dx) / (float) n;
-                light[v * 2 + 1] = 1f - (cz + dz) / (float) n;
+                int at = q * 4 + c, dx = c == 1 || c == 2 ? 1 : 0, dz = c < 2 ? 1 : 0;
+                pos[at * 3] = cx + dx - n / 2f;
+                pos[at * 3 + 1] = -1 + 0.3f * (float) Math.sin((cx + dx) * 1.1f + (cz + dz) * 0.7f);
+                pos[at * 3 + 2] = cz + dz - n / 2f - 1;
+                uv[at * 2] = dx * 0.5f;
+                uv[at * 2 + 1] = dz * 0.5f;
+                for (int k = 0; k < 3; k++) color[at * 4 + k] = 0.5f + 0.5f * ((cx + dx + k * (cz + dz)) % 3) / 2f;
+                color[at * 4 + 3] = 1f;
+                light[at * 2] = (cx + dx) / (float) n;
+                light[at * 2 + 1] = 1f - (cz + dz) / (float) n;
             }
             for (int k = 0; k < 6; k++) index[q * 6 + k] = q * 4 + corner[k];
         }
@@ -146,7 +154,7 @@ public final class Scene3DSamples {
         MaterialDesc water = w.materials().register(0x903060FF, 0f, 0.3f, 0, 0f, BlendMode3D.TRANSPARENT, false, false);
         node(w, slab, water, 0.9f, 0f, 0.8f);
         node(w, slab, water, 0.4f, 0.3f, -0.6f);
-        return w;
+        return v;
     }
 
     private static void node(Scene3DWorld w, MeshHandle mesh, MaterialDesc material, float x, float y, float z) {
@@ -157,18 +165,19 @@ public final class Scene3DSamples {
     }
 
     /** 発光する 1 つの球（{@code bloom} なら Bloom を有効にする）。 */
-    public static Scene3DWorld glowingSphere(boolean bloom) {
+    public static ViewportState glowingSphere(boolean bloom) {
         Scene3DWorld w = new Scene3DWorld(7);
+        ViewportState v = TestScenes.of(w);
         w.clearColorArgb(0xFF182230);
-        w.camera().lookAt(0, 0, 4.2f, 0, 0, 0, 0, 1, 0);
-        w.camera().setPerspective((float) Math.toRadians(45), 1f, 0.1f, 50f);
+        v.camera().lookAt(0, 0, 4.2f, 0, 0, 0, 0, 1, 0);
+        v.camera().setPerspective((float) Math.toRadians(45), 1f, 0.1f, 50f);
         MeshHandle sphere = w.geometry().createSphere(0.8f, 24, 32);
         MaterialDesc glow = w.materials().register(0xFF202020, 0f, 0.6f, 0xFFB040, 3f, null, false, false);
         int n = w.arena().allocateNode();
         w.arena().setMesh(n, sphere.meshId());
         w.arena().setMaterial(n, glow.materialId());
-        if (bloom) w.bloom(true, 0.8f, 1f, 10f);
-        return w;
+        if (bloom) v.bloom(true, 0.8f, 1f, 10f);
+        return v;
     }
 
     /** 2 つの画素の各チャンネルの差の最大。 */
@@ -185,18 +194,19 @@ public final class Scene3DSamples {
         return far;
     }
 
-    // ---- 1 フレームに 3 つのワールド（Scene3DMultiWorldFrameTest） ----
+    // ---- 1 フレームに 3 つの窓（Scene3DMultiWorldFrameTest） ----
 
-    /** 横に並べた 3 つの {@code <scene-3d>}（各 100×100）。 */
+    /** 横に並べた 3 つの {@code <viewport-3d>}（各 100×100）。 */
     public static final String MULTI_WORLD_HTML = "<body style=\"margin:0;display:flex\">"
-            + "<scene-3d id=\"a\" style=\"width:100px;height:100px\"></scene-3d>"
-            + "<scene-3d id=\"b\" style=\"width:100px;height:100px\"></scene-3d>"
-            + "<scene-3d id=\"c\" style=\"width:100px;height:100px\"></scene-3d></body>";
+            + "<viewport-3d id=\"a\" style=\"width:100px;height:100px\"></viewport-3d>"
+            + "<viewport-3d id=\"b\" style=\"width:100px;height:100px\"></viewport-3d>"
+            + "<viewport-3d id=\"c\" style=\"width:100px;height:100px\"></viewport-3d></body>";
 
-    private static void fill(Scene3DWorld w, int color, int spheres) {
+    private static void fill(ViewportState v, int color, int spheres) {
+        Scene3DWorld w = v.world();
         w.clearColorArgb(0xFF101820);
-        w.camera().lookAt(0, 0, 9, 0, 0, 0, 0, 1, 0);
-        w.camera().setPerspective(0.8f, 1f, 0.1f, 40f);
+        v.camera().lookAt(0, 0, 9, 0, 0, 0, 0, 1, 0);
+        v.camera().setPerspective(0.8f, 1f, 0.1f, 40f);
         MeshHandle m = w.geometry().createSphere(0.5f, 12, 16);
         MaterialDesc mat = w.materials().register(color, 0.2f, 0.4f, 0, 0f, null, false, false);
         for (int i = 0; i < spheres; i++) {
@@ -209,12 +219,12 @@ public final class Scene3DSamples {
         }
     }
 
-    /** {@link #MULTI_WORLD_HTML} の 3 つのワールドへ {@code counts} 個ずつ球を置き、1 フレームを 300×100 に描いた画素。 */
+    /** {@link #MULTI_WORLD_HTML} の 3 つの窓へ {@code counts} 個ずつ球を置き、1 フレームを 300×100 に描いた画素。 */
     public static int[] renderMultiWorld(Supplier<RenderBackend> make, int[] counts) {
         StandaloneHost v = new StandaloneHost(MULTI_WORLD_HTML, 300, 100);
-        fill(v.scene3d().byElementId("a"), 0xFFFF2020, counts[0]);
-        fill(v.scene3d().byElementId("b"), 0xFF2020FF, counts[1]);
-        fill(v.scene3d().byElementId("c"), 0xFF20FF20, counts[2]);
+        fill(TestScenes.viewport(v, "a"), 0xFFFF2020, counts[0]);
+        fill(TestScenes.viewport(v, "b"), 0xFF2020FF, counts[1]);
+        fill(TestScenes.viewport(v, "c"), 0xFF20FF20, counts[2]);
         try (RenderBackend be = make.get()) {
             v.frame(1000, be, true);
             return be.pixmap().pixels().clone();

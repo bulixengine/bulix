@@ -18,7 +18,7 @@ class MeshImpl extends NodeImpl implements Mesh {
 
     @Override
     public void setGeometry(BufferGeometry geometry) {
-        arena().setMesh(owned("形"), host.assets().meshId(geometry));
+        arena().setMesh(id(), host.assets().meshId(geometry));
     }
 
     @Override

@@ -35,7 +35,7 @@ public final class OverlayOps {
     }
 
     /**
-     * 番号 {@code number} の 3D の板（{@code <ui-panel-3d>}。P6c）の絵の上に描く重ね描き。項目は文書の座標で足し、板の左上 {@code (x, y)} からの位置に
+     * 番号 {@code number} の 3D の板（P6c）の絵の上に描く重ね描き。項目は文書の座標で足し、板の左上 {@code (x, y)} からの位置に
      * 直す。1 フレームに 1 枚の板だけ（フォーカスは 1 つ）。
      */
     public OverlayOps inPanel(int number, float x, float y) {

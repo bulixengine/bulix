@@ -2,6 +2,7 @@ package io.github.bulixengine.core.paint.gpu;
 
 import io.github.bulixengine.core.paint.port.PanelImage;
 import io.github.bulixengine.core.raster.Pixmap;
+import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
 import io.github.bulixengine.core.scene3d.Texture3D;
 import io.github.bulixengine.platform.gpu.FilterMode;
 import io.github.bulixengine.platform.gpu.GpuDevice;
@@ -12,13 +13,14 @@ import io.github.bulixengine.platform.gpu.TextureFormat;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * 3D の材質のベースカラー画像 → GPU テクスチャ（{@link Scene3DRenderer} の部品）。画像は不変なので初めて描くときに 1 回だけ上げ、板の絵
- * （{@link PanelImage}）は変わった範囲を上げる。
+ * 3D の材質のベースカラー画像 → GPU テクスチャ（{@link Scene3DRenderer} の部品）。画像は不変なので初めて描くときに 1 回だけ上げる。板の絵
+ * （{@link PanelImage}）は窓ごとに解像度が違うので窓と板の組ごとに持ち、変わった範囲を上げる。
  */
 final class SceneImages implements AutoCloseable {
     /** 使われなくなった画像のテクスチャを手放すまでのフレーム数。 */
@@ -36,15 +38,19 @@ final class SceneImages implements AutoCloseable {
         long bytes() { return 4L * texture.width() * texture.height(); }
     }
 
+    /** 窓 {@code viewport} が映す、文書の節 {@code number} の板。 */
+    private record PanelKey(long viewport, int number) { }
+
     private final GpuDevice device;
     private final Map<Texture3D, Entry> images = new IdentityHashMap<>();
+    private final Map<PanelKey, Entry> panels = new HashMap<>();
     /** 画像の無い材質が読む 1×1 の白（サンプラーは常に何かを指す必要がある）。 */
     private GpuTexture white;
     private long frame;
     /** 今持っている画像と板の絵のバイト（勘定用）。 */
     private long bytes;
     private ByteBuffer panelBytes = ByteBuffer.allocateDirect(0);
-    /** 大きさの変わった板のテクスチャ。同じフレームの先の世界の描画がまだ参照するので、次のフレームまで閉じない。 */
+    /** 大きさの変わった板のテクスチャ。同じフレームの先の窓の描画がまだ参照するので、次のフレームまで閉じない。 */
     private final List<GpuTexture> retired = new ArrayList<>(0);
 
     SceneImages(GpuDevice device) {
@@ -55,19 +61,25 @@ final class SceneImages implements AutoCloseable {
     void nextFrame() {
         frame++;
         closeRetired();
-        if (images.isEmpty()) return;
-        images.values().removeIf(e -> {
-            if (frame - e.lastUsedFrame <= IDLE_FRAMES) return false;
-            e.texture.close();
-            bytes -= e.bytes();
-            return true;
-        });
+        if (!images.isEmpty()) images.values().removeIf(e -> frame - e.lastUsedFrame > IDLE_FRAMES && drop(e));
+        if (!panels.isEmpty()) panels.values().removeIf(e -> frame - e.lastUsedFrame > IDLE_FRAMES && drop(e));
     }
 
-    /** 上げてある画像（null なら白）のテクスチャ。 */
-    GpuTexture texture(Texture3D image) {
+    /** これから描くフレームに無い窓の、板の絵を手放す。 */
+    void keepOnly(Scene3DSnapshots shown) {
+        if (!panels.isEmpty()) panels.entrySet().removeIf(e -> shown.get(e.getKey().viewport) == null && drop(e.getValue()));
+    }
+
+    private boolean drop(Entry e) {
+        e.texture.close();
+        bytes -= e.bytes();
+        return true;
+    }
+
+    /** 窓 {@code viewport} が使う、上げてある画像（null なら白）のテクスチャ。 */
+    GpuTexture texture(Texture3D image, long viewport) {
         if (image == null) return white;
-        Entry e = images.get(image);
+        Entry e = image.panel() == null ? images.get(image) : panels.get(new PanelKey(viewport, image.panel().number()));
         e.lastUsedFrame = frame;
         return e.texture;
     }
@@ -105,9 +117,10 @@ final class SceneImages implements AutoCloseable {
         e.lastUsedFrame = frame;
     }
 
-    /** 板の絵が前に上げたものと違えば上げる（続きの番号なら変わった範囲だけ）。 */
-    void ensurePanel(GpuFrame to, Texture3D panel, PanelImage art) {
-        Entry e = images.get(panel);
+    /** 窓 {@code viewport} の板 {@code number} の絵が前に上げたものと違えば上げる（続きの番号なら変わった範囲だけ）。 */
+    void ensurePanel(GpuFrame to, long viewport, int number, PanelImage art) {
+        PanelKey key = new PanelKey(viewport, number);
+        Entry e = panels.get(key);
         Pixmap pm = art.pixels();
         boolean same = e != null && e.art == art;
         if (!same || e.version != art.version()) {
@@ -118,7 +131,7 @@ final class SceneImages implements AutoCloseable {
                     retired.add(e.texture);
                     bytes -= e.bytes();
                 }
-                images.put(panel, e = new Entry(device.createTexture(new TextureDesc(pm.width(), pm.height(), TextureFormat.RGBA8_SRGB, false, 1,
+                panels.put(key, e = new Entry(device.createTexture(new TextureDesc(pm.width(), pm.height(), TextureFormat.RGBA8_SRGB, false, 1,
                         FilterMode.LINEAR))));
                 bytes += e.bytes();
             }
@@ -153,6 +166,8 @@ final class SceneImages implements AutoCloseable {
     public void close() {
         for (Entry e : images.values()) e.texture.close();
         images.clear();
+        for (Entry e : panels.values()) e.texture.close();
+        panels.clear();
         bytes = 0;
         if (white != null) white.close();
         white = null;

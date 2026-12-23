@@ -120,7 +120,7 @@ public final class StandaloneViewer {
             StandaloneHost view = new StandaloneHost(html, w, h).images(images);
             setup.accept(view);
             try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(w, h, 1f)) {
-                cpu.images(images); // <scene-3d> はフレームの値の写しから描く（GPU 無しはソフトウェアのラスタライザ）
+                cpu.images(images); // <viewport-3d> はフレームの値の写しから描く（GPU 無しはソフトウェアのラスタライザ）
                 long t0 = Clock.SYSTEM.millis();
                 view.frame(t0, cpu, true);
                 // http の @font-face は取れてから描き直す（最大 5 秒待つ）

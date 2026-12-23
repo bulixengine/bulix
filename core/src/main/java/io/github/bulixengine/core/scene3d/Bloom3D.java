@@ -56,10 +56,10 @@ public final class Bloom3D {
     /**
      * 線形の HDR（{@code w*h*4} の事前乗算 RGBA）を、背景に重ね、ブルームを足し、トーンマップと sRGB 化をして 8 bit（事前乗算 ARGB）にする。
      */
-    public static void finish(float[] hdr, int w, int h, SceneLook look, int[] outArgb) {
+    public static void finish(float[] hdr, int w, int h, int background, ViewLook look, int[] outArgb) {
         Level bloom = look.bloom() ? bloom(hdr, w, h, look.bloomThreshold(), look.bloomSigma()) : null;
         boolean aces = look.toneMapInUse() == ToneMap3D.ACES;
-        int bg = look.clearColorArgb();
+        int bg = background;
         float k = look.bloomIntensity(), exposure = look.exposure(), bgA = (bg >>> 24) / 255f;
         float[] under = {LinearColor.channel(bg, 16) * bgA, LinearColor.channel(bg, 8) * bgA, LinearColor.channel(bg, 0) * bgA, bgA};
         float[] b = new float[4];

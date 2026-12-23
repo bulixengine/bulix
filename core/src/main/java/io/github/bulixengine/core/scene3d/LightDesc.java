@@ -28,7 +28,7 @@ public final class LightDesc {
     private final float[] extra = new float[MAX_EXTRA * VEC4_PER_EXTRA * 4];
     private int extraCount;
 
-    /** 既定のライトのまま（文書も Java もライトを書いていない）。 */
+    /** 既定のライトのまま（どこもライトを書いていない）。 */
     private boolean defaults = true;
     /** 変更の知らせ先（{@link Scene3DWorld}）。 */
     private final Runnable changed;
@@ -126,14 +126,6 @@ public final class LightDesc {
         extraCount++;
         edited();
         return true;
-    }
-
-    /** 作りたてと同じ既定のライト（主ライト・環境光の既定値、追加ライトなし）へ戻す。 */
-    public void resetToDefaults() {
-        if (defaults) return;
-        copyFrom(new LightDesc());
-        defaults = true;
-        changed.run();
     }
 
     public int extraCount() { return extraCount; }

@@ -22,7 +22,7 @@ import java.nio.ByteBuffer;
 
 /**
  * 主ライト（指向性）の影のパス（{@link Scene3DRenderer} の部品）: 影のカメラ（{@link ShadowCamera}）から影を落とす物を描き、深さを 1 枚の面
- * （{@link ShadowCamera#SIZE} 四方。RGBA8 の 3 成分に 24 ビットで詰める）へ書く。面は 1 枚だけ持ち、世界ごとに描き直して使い回す。影のある
+ * （{@link ShadowCamera#SIZE} 四方。RGBA8 の 3 成分に 24 ビットで詰める）へ書く。面は 1 枚だけ持ち、窓ごとに描き直して使い回す。影のある
  * 世界を描くまで作らず、しばらく使わなければ手放す。
  */
 final class Scene3DShadow implements AutoCloseable {

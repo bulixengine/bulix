@@ -15,6 +15,7 @@ import io.github.bulixengine.core.paint.scene.SceneLayer;
 import io.github.bulixengine.core.paint.scene.TransformTree;
 import io.github.bulixengine.core.paint.scene.SceneQuery;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
+import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -131,7 +132,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
 
     /**
      * 枠の箱の 4 隅を、自分から根までの変形で前向きに写した外接矩形（変形が 1 つも無ければ箱の矩形のまま）。3D の板の中の要素は、板を写した画面の外接矩形
-     * （板が絵に出ていなければ、場面の左上の大きさ 0 の矩形）。
+     * （板が絵に出ていなければ、板の中の位置の大きさ 0 の矩形）。
      */
     @Nullable
     @Override
@@ -151,10 +152,14 @@ public final class BoxLayoutQuery implements LayoutQuery {
         double[] xs = {fx0, fx1, fx1, fx0};
         double[] ys = {fy0, fy0, fy1, fy1};
         boolean transformed = false;
-        for (HtmlNode a = node; a != null; a = a.parent()) {
+        for (HtmlNode a = node; a != null; ) {
             transformed |= transform(frame, a, xs, ys);
-            if (!a.is(ElementRole.SCENE_PANEL)) continue;
-            if (!leavePanel(frame, a, xs, ys)) return new float[] {fx0, fy0, 0f, 0f};
+            if (!a.is(ElementRole.SCENE_PANEL)) {
+                a = a.parent();
+                continue;
+            }
+            a = leavePanel(frame, a, xs, ys);
+            if (a == null) return new float[] {fx0, fy0, 0f, 0f};
             transformed = true;
         }
         return transformed ? TransformTree.hull(xs, ys) : new float[] {fx0, fy0, fx1 - fx0, fy1 - fy0};
@@ -255,9 +260,11 @@ public final class BoxLayoutQuery implements LayoutQuery {
         float ew = target.w(), eh = target.h();
         boolean changed = false;
         for (HtmlNode a = node.parent(); a != null; a = a.parent()) {
-            if (a.is(ElementRole.SCENE_PANEL)) { // ここから外は、板を写した画面の矩形を寄せる（P6c）
-                float[] r = leavePanel(f, a, ex, ey, ew, eh);
-                if (r == null) break;
+            if (a.is(ElementRole.SCENE_PANEL)) { // ここから外は、板を写した画面の矩形を、板を映す窓の祖先で寄せる（P6c）
+                double[] xs = {ex, ex + ew, ex + ew, ex}, ys = {ey, ey, ey + eh, ey + eh};
+                a = leavePanel(f, a, xs, ys);
+                if (a == null) break;
+                float[] r = TransformTree.hull(xs, ys);
                 ex = r[0];
                 ey = r[1];
                 ew = r[2];
@@ -305,8 +312,17 @@ public final class BoxLayoutQuery implements LayoutQuery {
             }
             if (am.clips()) intersect(rect, am.x() + am.bL(), am.y() + am.bT(), am.clientWidth(), am.clientHeight());
             if (a.is(ElementRole.SCENE_PANEL) && !empty(rect)) {
-                float[] r = leavePanel(f, a, rect[0], rect[1], rect[2], rect[3]);
-                rect = r != null ? r : new float[]{rect[0], rect[1], 0f, 0f};
+                double[] xs = {rect[0], rect[0] + rect[2], rect[0] + rect[2], rect[0]}, ys = {rect[1], rect[1], rect[1] + rect[3], rect[1] + rect[3]};
+                HtmlNode viewport = leavePanel(f, a, xs, ys);
+                if (viewport == null) return new float[]{rect[0], rect[1], 0f, 0f};
+                rect = TransformTree.hull(xs, ys);
+                BoxMetrics vm = metrics(f, viewport);
+                if (vm != null) intersect(rect, vm.x() + vm.bL(), vm.y() + vm.bT(), vm.clientWidth(), vm.clientHeight()); // 窓の外は映らない
+                a = viewport;
+                if (a == scrollRoot) {
+                    reachedRoot = true;
+                    break;
+                }
             }
         }
         if (!reachedRoot) return null;
@@ -352,25 +368,23 @@ public final class BoxLayoutQuery implements LayoutQuery {
         return f != null ? (int) f.trees().viewportH() : 0;
     }
 
-    /** 板 {@code panel} の中の文書の座標の点の列を、場面の要素の文書の座標へ写す。板が絵に出ていなければ偽。 */
-    static boolean leavePanel(Frame f, HtmlNode panel, double[] xs, double[] ys) {
-        HtmlNode scene = panel.parent();
-        while (scene != null && !scene.is(ElementRole.SCENE)) scene = scene.parent();
-        SceneLocation at = scene == null || !panel.hasNodeId() ? null : locate(f.scene(), f.trees(), scene);
-        if (at == null) return false;
+    /**
+     * 板 {@code panel} の中の文書の座標の点の列を、板を映す窓（{@code Scene3DSnapshots#viewportOf}）の要素の文書の座標へ写し、その要素を返す（外側の
+     * 祖先はそこから続く）。板が絵に出ていなければ null。
+     */
+    static HtmlNode leavePanel(Frame f, HtmlNode panel, double[] xs, double[] ys) {
+        ViewportSnapshot shown = panel.hasNodeId() ? f.worlds().viewportOf(panel.nodeId()) : null;
+        SceneLayer layer = shown == null ? null : f.scene().layerByNodeId((int) shown.id());
+        HtmlNode viewport = layer == null ? null : layer.element();
+        SceneLocation at = viewport == null ? null : locate(f.scene(), f.trees(), viewport);
+        if (at == null) return null;
         double[] p = new double[2];
         for (int i = 0; i < xs.length; i++) {
-            if (!PanelHits.toScene(at.layer(), at.x(), at.y(), panel.nodeId(), xs[i], ys[i], f.worlds(), p)) return false;
+            if (!PanelHits.toScreen(at.layer(), at.x(), at.y(), shown, panel.nodeId(), xs[i], ys[i], p)) return null;
             xs[i] = p[0];
             ys[i] = p[1];
         }
-        return true;
-    }
-
-    /** 板 {@code panel} の中の矩形を、場面の要素の文書の座標の外接矩形にする。板が絵に出ていなければ null。 */
-    static float[] leavePanel(Frame f, HtmlNode panel, float x, float y, float w, float h) {
-        double[] xs = {x, x + w, x + w, x}, ys = {y, y, y + h, y + h};
-        return leavePanel(f, panel, xs, ys) ? TransformTree.hull(xs, ys) : null;
+        return viewport;
     }
 
     /** 点の列を、要素 {@code a} の今の変形で前向きに写す（変形が無ければ何もしない）。写したか。 */

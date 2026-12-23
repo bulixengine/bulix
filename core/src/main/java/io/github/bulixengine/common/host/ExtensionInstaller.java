@@ -173,7 +173,7 @@ public final class ExtensionInstaller {
         }
     }
 
-    /** エンジンの公式の拡張だけが使う登録の口（公開の {@code ElementSpec} で書けない役割の定義。M6f-5C の {@code <scene-3d>}）。 */
+    /** エンジンの公式の拡張だけが使う登録の口（公開の {@code ElementSpec} で書けない役割の定義。M6f-5C の {@code <viewport-3d>}）。 */
     interface BuiltIn {
         void defineBuiltIn(String tag, ElementDefinition definition);
     }

@@ -2,6 +2,10 @@ package io.github.bulixengine.core.paint.software;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.bulixengine.extension.scene3d.Scene;
+import io.github.bulixengine.extension.scene3d.Panel3D;
+import io.github.bulixengine.core.scene3d.ViewportSnapshot;
+import io.github.bulixengine.common.host.TestScenes;
 import com.sun.management.ThreadMXBean;
 import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -19,9 +23,14 @@ class PanelSurfaceTest {
     private double now;
 
     private static StandaloneHost open(int w, int h) {
-        return new StandaloneHost("<html><body style='margin:0'><scene-3d id='s' style='display:block;width:400px;height:300px'><camera-3d position='0 0 4'></camera-3d>"
-                + "<ui-panel-3d id='p'><div id='c' style='width:" + w + "px;height:" + h + "px;background:#248'>"
-                + "<div id='k' style='width:20px;height:10px;background:#fff'></div></div></ui-panel-3d></scene-3d></body></html>", 400, 300, FontResolver.FALLBACK);
+        StandaloneHost v = new StandaloneHost("<html><body style='margin:0'><viewport-3d id='s' style='display:block;width:400px;height:300px'></viewport-3d></body></html>",
+                400, 300, FontResolver.FALLBACK);
+        Scene s = TestScenes.api(v).createScene();
+        TestScenes.api(v).viewport("s").orElseThrow().setScene(s);
+        Panel3D p = s.createPanel();
+        p.getElement().setInnerHTML("<div id='c' style='width:" + w + "px;height:" + h + "px;background:#248'><div id='k' style='width:20px;height:10px;background:#fff'></div></div>");
+        s.add(p);
+        return v;
     }
 
     private void draw(StandaloneHost v) {
@@ -29,7 +38,7 @@ class PanelSurfaceTest {
         v.frame(now, canvas, false);
     }
 
-    private static Scene3DSnapshot world(RenderFrame f, StandaloneHost v) {
+    private static ViewportSnapshot world(RenderFrame f, StandaloneHost v) {
         return f.scene().scene3d().get(v.ui().findNode("s").nodeId());
     }
 
@@ -43,17 +52,17 @@ class PanelSurfaceTest {
                 for (int i = 0; i < 4; i++) draw(v);
                 SceneWorlds worlds = canvas.raster.worlds;
                 RenderFrame f = v.committedFrame();
-                Scene3DSnapshot world = world(f, v);
-                PanelImage image = worlds.image(world.panel(world.panelNode(0)));
+                ViewportSnapshot view = world(f, v);
+                PanelImage image = worlds.image(view.world().panel(view.world().panelNode(0)));
                 long version = image.version(), t0 = 0;
                 assertTrue(image.pixels().width() >= 60);
                 for (int i = 0; i < 6000; i++) {
                     if (i == 5000) t0 = mx.getThreadAllocatedBytes(id);
                     worlds.begin(f);
-                    worlds.panels(world, 400, 300);
+                    worlds.panels(view, 400, 300);
                 }
                 cost[k] = (mx.getThreadAllocatedBytes(id) - t0) / 1000;
-                assertSame(image, worlds.image(world.panel(world.panelNode(0))));
+                assertSame(image, worlds.image(view.world().panel(view.world().panelNode(0))));
                 assertEquals(version, image.version(), "変わらない板は描き直さない");
             }
         }
@@ -66,8 +75,8 @@ class PanelSurfaceTest {
     void aChangeInThePanelRedrawsItsRangeOnly() {
         try (StandaloneHost v = open(200, 100)) {
             for (int i = 0; i < 4; i++) draw(v);
-            Scene3DSnapshot world = world(v.committedFrame(), v);
-            PanelImage image = canvas.raster.worlds.image(world.panel(world.panelNode(0)));
+            ViewportSnapshot view = world(v.committedFrame(), v);
+            PanelImage image = canvas.raster.worlds.image(view.world().panel(view.world().panelNode(0)));
             long version = image.version();
             ((HtmlNode) v.ui().findNode("k")).setAttribute("style", "width:20px;height:10px;background:#f00");
             draw(v);

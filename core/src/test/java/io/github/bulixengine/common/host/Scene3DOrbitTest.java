@@ -2,13 +2,13 @@ package io.github.bulixengine.common.host;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.bulixengine.core.scene3d.ViewportState;
 import io.github.bulixengine.core.scene3d.CameraOrbit;
 import io.github.bulixengine.core.scene3d.CameraSpec;
-import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
-/** X3-3: {@code data-orbit} の {@code <scene-3d>} をドラッグで回し、ホイールで寄せる（純粋なカメラ計算と、実際の入力経路）。 */
+/** X3-3: {@code <viewport-3d>} のカメラをドラッグで回し、ホイールで寄せる（純粋なカメラ計算と、実際の入力経路）。 */
 class Scene3DOrbitTest {
 
     private static CameraSpec cam() {
@@ -74,14 +74,15 @@ class Scene3DOrbitTest {
     // ------------------------------------------------------------------ 入力
 
     private static final String HTML = "<html><body style='margin:0'>"
-            + "<scene-3d id='s' %s style='position:absolute;left:100px;top:50px;width:200px;height:100px'>"
-            + "<camera-3d position='0 0 6' look-at='0 0 0'></camera-3d>"
-            + "<mesh-3d shape='box' size='2'></mesh-3d></scene-3d>"
+            + "<viewport-3d id='s' style='position:absolute;left:100px;top:50px;width:200px;height:100px'></viewport-3d>"
             + "<button id='b' style='position:absolute;left:10px;top:10px;width:60px;height:30px'>x</button>"
             + "</body></html>";
 
-    private static StandaloneHost view(String sceneAttrs) {
-        StandaloneHost v = new StandaloneHost(String.format(HTML, sceneAttrs), 400, 300, FontResolver.FALLBACK);
+    private static StandaloneHost view(boolean orbit) {
+        StandaloneHost v = new StandaloneHost(HTML, 400, 300, FontResolver.FALLBACK);
+        ViewportState s = TestScenes.viewport(v, "s");
+        s.camera().lookAt(0, 0, 6, 0, 0, 0, 0, 1, 0);
+        s.orbitControls(orbit);
         v.frame(1000, new NullBackend(), true);
         return v;
     }
@@ -94,8 +95,8 @@ class Scene3DOrbitTest {
 
     @Test
     void draggingInsideAnOrbitSceneTurnsTheCamera() {
-        StandaloneHost v = view("data-orbit='true'");
-        Scene3DWorld w = v.scene3d().byElementId("s");
+        StandaloneHost v = view(true);
+        ViewportState w = TestScenes.viewport(v, "s");
         assertEquals(6f, w.camera().eyeZ(), 1e-4f);
         v.mouseMove(200, 100);
         v.mouseButton(true, 0);
@@ -107,8 +108,8 @@ class Scene3DOrbitTest {
 
     @Test
     void dragEndsWhenTheButtonIsReleased() {
-        StandaloneHost v = view("data-orbit='true'");
-        Scene3DWorld w = v.scene3d().byElementId("s");
+        StandaloneHost v = view(true);
+        ViewportState w = TestScenes.viewport(v, "s");
         v.mouseMove(200, 100);
         v.mouseButton(true, 0);
         v.mouseMove(220, 100);
@@ -120,8 +121,8 @@ class Scene3DOrbitTest {
 
     @Test
     void aSceneWithoutOrbitIgnoresDragAndWheel() {
-        StandaloneHost v = view("");
-        Scene3DWorld w = v.scene3d().byElementId("s");
+        StandaloneHost v = view(false);
+        ViewportState w = TestScenes.viewport(v, "s");
         v.mouseMove(200, 100);
         v.mouseButton(true, 0);
         v.mouseMove(260, 120);
@@ -134,8 +135,8 @@ class Scene3DOrbitTest {
 
     @Test
     void aDragThatStartsOutsideTheSceneNeverTurnsIt() {
-        StandaloneHost v = view("data-orbit='true'");
-        Scene3DWorld w = v.scene3d().byElementId("s");
+        StandaloneHost v = view(true);
+        ViewportState w = TestScenes.viewport(v, "s");
         v.mouseMove(30, 25); // ボタンの上で押して
         v.mouseButton(true, 0);
         v.mouseMove(200, 100); // シーンの上へ引きずる
@@ -146,8 +147,8 @@ class Scene3DOrbitTest {
 
     @Test
     void theWheelZoomsAnOrbitScene() {
-        StandaloneHost v = view("data-orbit='true'");
-        Scene3DWorld w = v.scene3d().byElementId("s");
+        StandaloneHost v = view(true);
+        ViewportState w = TestScenes.viewport(v, "s");
         v.mouseMove(200, 100);
         assertTrue(v.scroll(0, 2));
         assertEquals(6f * 0.81f, w.camera().eyeZ(), 1e-3f, "上へ 2 ノッチで 0.9² 倍へ近づく");
@@ -157,7 +158,7 @@ class Scene3DOrbitTest {
 
     @Test
     void anOrbitChangeMakesTheViewRedraw() {
-        StandaloneHost v = view("data-orbit='true'");
+        StandaloneHost v = view(true);
         assertFalse(v.frame(1016, new NullBackend(), false), "静止していれば描かない");
         v.mouseMove(200, 100);
         v.mouseButton(true, 0);

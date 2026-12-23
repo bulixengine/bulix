@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * 回帰: 1 フレームに複数の {@code <scene-3d>} を描くとき、先のワールドが後のワールドの instance データで描かれていた
+ * 回帰: 1 フレームに複数の {@code <viewport-3d>} を描くとき、先のワールドが後のワールドの instance データで描かれていた
  * （全ワールドが同じ instance バッファの範囲へ書き、描画の実行は書き込みの後になるため）。
  * ワールドごとに範囲を分け、途中で容量を広げても先のワールドの描画が壊れないことを、ソフトウェアとの一致で確かめる（GL。Vulkan は
  * {@code :core-vulkan} の {@code VkScene3DParityTest}）。

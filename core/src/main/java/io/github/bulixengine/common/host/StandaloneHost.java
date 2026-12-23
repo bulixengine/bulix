@@ -282,7 +282,7 @@ public final class StandaloneHost implements AutoCloseable {
         return router;
     }
 
-    /** {@code <scene-3d>} の 3D ワールド（{@link Scene3DWorlds}）。 */
+    /** 3D の世界と、それを映す窓 {@code <viewport-3d>}（{@link Scene3DWorlds}）。 */
     public Scene3DWorlds scene3d() {
         return ui.scene3d();
     }

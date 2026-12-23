@@ -12,13 +12,14 @@ import io.github.bulixengine.core.paint.port.PanelPixels;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.core.scene3d.SkinRange;
 import io.github.bulixengine.core.scene3d.Texture3D;
+import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 /**
- * {@code <scene-3d>} を GPU なしで描くソフトウェアラスタライザ（X3-2）。{@link Scene3DWorld} だけを入力にし、
+ * {@code <viewport-3d>} を GPU なしで描くソフトウェアラスタライザ（X3-2）。{@link Scene3DWorld} だけを入力にし、
  * GL / Vulkan 版（{@code Scene3DRenderer}）と同じ前面判定・深度比較・ブレンドで {@link Pixmap}（乗算済みα ARGB）を作る。
  *
  * <p>流れ: ①頂点をワールド → クリップ空間へ変換し、近クリップ面で三角形を切る ②画面へ投影した三角形を 64×64 の
@@ -43,14 +44,15 @@ public final class SoftwareScene3DRasterizer {
      * 掛けて 8 bit の sRGB にする（GPU 版と同じ 1 つの経路）。ワールドの写しだけを読み、
      * カメラは描く範囲の縦横比を入れた作業用のものを使う（M4-5b。以前はライブのワールドで変形を解き、カメラに縦横比を書き込んでいた）。
      */
-    public static Pixmap render(Scene3DSnapshot world, int width, int height) {
-        return render(world, PanelPixels.NONE, width, height);
+    public static Pixmap render(ViewportSnapshot view, int width, int height) {
+        return render(view, PanelPixels.NONE, width, height);
     }
 
     /** 同上。文書の部分木を貼った板の絵は {@code panels} から引く。 */
-    public static Pixmap render(Scene3DSnapshot world, PanelPixels panels, int width, int height) {
+    public static Pixmap render(ViewportSnapshot view, PanelPixels panels, int width, int height) {
+        Scene3DSnapshot world = view.world();
         Pixmap out = new Pixmap(width, height);
-        Scene scene = new Scene(world, panels, world.cameraInto(new CameraSpec(), width, height), width, height);
+        Scene scene = new Scene(world, panels, view.cameraInto(new CameraSpec(), width, height), width, height);
         if (!world.retain()) throw new IllegalStateException("期限の切れた 3D の写し"); // 三角形を写し取る間、論理の側に区間を使い回させない
         try {
             scene.collect(world.geometry());
@@ -59,7 +61,7 @@ public final class SoftwareScene3DRasterizer {
         }
         float[] hdr = new float[width * height * 4];
         scene.raster(hdr);
-        Bloom3D.finish(hdr, width, height, world.look(), out.pixels());
+        Bloom3D.finish(hdr, width, height, world.look().clearColorArgb(), view.look(), out.pixels());
         out.markChanged();
         return out;
     }

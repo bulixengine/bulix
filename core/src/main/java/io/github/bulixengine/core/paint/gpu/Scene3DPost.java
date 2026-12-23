@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint.gpu;
 import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
 import io.github.bulixengine.core.scene3d.Bloom3D;
 import io.github.bulixengine.core.scene3d.LinearColor;
-import io.github.bulixengine.core.scene3d.SceneLook;
+import io.github.bulixengine.core.scene3d.ViewLook;
 import io.github.bulixengine.core.scene3d.ToneMap3D;
 import io.github.bulixengine.platform.gpu.FilterMode;
 import io.github.bulixengine.platform.gpu.GpuBindings;
@@ -74,10 +74,10 @@ final class Scene3DPost implements AutoCloseable {
             return new GpuBindings(new GpuBuffer[0], new GpuTexture[] {src, aux}, uniforms);
         }
 
-        void run(GpuFrame frame, SceneLook look, float offset) {
+        void run(GpuFrame frame, int background, ViewLook look, float offset) {
             int last = owned.length, levels = (last + 1) / 2;
             float knee = Math.max(1e-4f, look.bloomThreshold() * Bloom3D.KNEE_RATIO);
-            int bg = look.clearColorArgb();
+            int bg = background;
             float a = (bg >>> 24) / 255f;
             for (int i = 0; i <= last; i++) {
                 GpuTexture to = into[i];

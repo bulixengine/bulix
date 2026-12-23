@@ -67,15 +67,15 @@ public final class Raycaster3D {
      * 文書の当たり判定が先に答える）。
      * @return 当たったか
      */
-    public boolean pickScreen(Scene3DSnapshot world, float px, float py, int viewportW, int viewportH, Hit out) {
+    public boolean pickScreen(ViewportSnapshot view, float px, float py, int viewportW, int viewportH, Hit out) {
         float[] ray = new float[6];
-        if (!screenRay(world, 2f * px / viewportW - 1f, 1f - 2f * py / viewportH, viewportW, viewportH, ray)) {
+        if (!screenRay(view, 2f * px / viewportW - 1f, 1f - 2f * py / viewportH, viewportW, viewportH, ray)) {
             out.clear();
             return false;
         }
         out.clear();
         skipPanels = true;
-        walk(world, ray[0], ray[1], ray[2], ray[3], ray[4], ray[5], Float.POSITIVE_INFINITY, out, null);
+        walk(view.world(), ray[0], ray[1], ray[2], ray[3], ray[4], ray[5], Float.POSITIVE_INFINITY, out, null);
         skipPanels = false;
         return out.node >= 0;
     }
@@ -84,8 +84,8 @@ public final class Raycaster3D {
      * 描く範囲の点（正規化した座標。左下が (-1, -1)、右上が (1, 1)）を通るレイ: 近い面の上の始点 xyz と、単位の向き xyz を {@code ray} へ。
      * カメラがつぶれていれば偽。
      */
-    public boolean screenRay(Scene3DSnapshot world, float nx, float ny, int viewportW, int viewportH, float[] ray) {
-        if (!invert(world.cameraInto(camera, viewportW, viewportH).viewProjMatrix(), inverse)) return false;
+    public boolean screenRay(ViewportSnapshot view, float nx, float ny, int viewportW, int viewportH, float[] ray) {
+        if (!invert(view.cameraInto(camera, viewportW, viewportH).viewProjMatrix(), inverse)) return false;
         float[] a = unproject(inverse, nx, ny, -1f), b = unproject(inverse, nx, ny, 1f);
         float dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
         float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);

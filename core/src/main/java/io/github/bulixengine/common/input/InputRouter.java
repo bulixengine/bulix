@@ -17,7 +17,7 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.StandardDefaultActions;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.scene.SceneHit;
-import io.github.bulixengine.core.scene3d.Scene3DWorld;
+import io.github.bulixengine.core.scene3d.ViewportState;
 
 import java.util.function.Consumer;
 
@@ -25,8 +25,8 @@ import java.util.function.Consumer;
  * 1 つのビューの窓の入力の振り分け（M4-4b。計画書 §3.6 の {@code InputController} の部品。{@link UiInput#router()}）: 窓から来たポインタ・
  * ボタン・ホイール・キー・文字・IME を、{@code <select>} の一覧（{@link SelectController}）・テキスト欄の編集（{@link TextEditController}）・
  * フォーカスとポインタの捕捉（{@link InputFocus}）・スクロール（{@link ScrollInput}）・文書のイベントの合成（{@link UiInput}）へ配り、
- * キーの既定動作（{@code Tab}・十字キー・{@code Enter}・{@code Space}・{@code F12} の要素インスペクタ）と、{@code data-orbit} の
- * {@code <scene-3d>} のカメラの回転・ズームを行う。以前は {@code StandaloneView} が持っていた。窓のホスト（{@code StandaloneHost}）は
+ * キーの既定動作（{@code Tab}・十字キー・{@code Enter}・{@code Space}・{@code F12} の要素インスペクタ）と、カメラを回せる 3D の窓の
+ * {@code <viewport-3d>} のカメラの回転・ズームを行う。以前は {@code StandaloneView} が持っていた。窓のホスト（{@code StandaloneHost}）は
  * 窓の座標を CSS px にしてここへ渡すだけで、入力の状態を持たない。
  *
  * <p>座標は文書の左上が原点の CSS px。キーは GLFW のキーコード（{@link Keys}）。見た目が変わる入力（一覧・キャレット・選択・
@@ -60,8 +60,8 @@ public final class InputRouter {
     private int otherButton = -1;
     /** 押下を一覧が使ったので、対になる解放は文書へ渡さない。 */
     private boolean swallowRelease;
-    /** 左ボタンを押した位置が {@code data-orbit} の {@code <scene-3d>} なら、その世界（ドラッグでカメラを回している間だけ非 null）。 */
-    private Scene3DWorld orbitWorld;
+    /** 左ボタンを押した位置がカメラを回せる 3D の窓なら、その窓（ドラッグでカメラを回している間だけ非 null）。 */
+    private ViewportState orbit;
     /** {@code F12} の要素インスペクタ（ポインタの下の要素の箱モデルと算出スタイルを重ねる）。 */
     private boolean inspector;
     private boolean redraw;
@@ -224,7 +224,7 @@ public final class InputRouter {
         edit.clear();
         drag.clear();
         swallowRelease = false;
-        orbitWorld = null;
+        orbit = null;
         redraw = true;
     }
 
@@ -252,10 +252,10 @@ public final class InputRouter {
         pointers.moveTo(at.id());
         focus.movedTo(x, y);
         if (lockedMove()) return;
-        if (orbitWorld != null && leftDown) {
+        if (orbit != null && leftDown) {
             // ドラッグで回す: 右へ引くと対象が右へ回る（カメラは左へ回り込む）、下へ引くとカメラが上がって見下ろす
-            orbitWorld.dragBy(x - pointerX, y - pointerY);
-            orbitWorld.orbit((float) (pointerX - x) * ORBIT_RAD_PER_PIXEL, (float) (y - pointerY) * ORBIT_RAD_PER_PIXEL);
+            orbit.dragBy(x - pointerX, y - pointerY);
+            orbit.orbit((float) (pointerX - x) * ORBIT_RAD_PER_PIXEL, (float) (y - pointerY) * ORBIT_RAD_PER_PIXEL);
         }
         pointerX = x;
         pointerY = y;
@@ -406,8 +406,8 @@ public final class InputRouter {
             leftPressed();
         } else {
             leftDown = false;
-            Scene3DWorld orbited = orbitWorld;
-            orbitWorld = null;
+            ViewportState orbited = orbit;
+            orbit = null;
             edit.release();
             boolean dropped = drag.onLeftRelease(pointerX, pointerY);
             if (!takeSwallowedRelease() && !dropped) input.release(pointerX, pointerY, 0, true, linkSink);
@@ -426,7 +426,7 @@ public final class InputRouter {
         if (!leftDown && otherButton == -1) return;
         leftDown = false;
         otherButton = -1;
-        orbitWorld = null;
+        orbit = null;
         edit.release();
         drag.onKeyDown(KeyCodes.ESCAPE); // 進行中の HTML のドラッグは取り消す
         view.edits().press("");
@@ -457,14 +457,14 @@ public final class InputRouter {
             }
         }
         leftDown = true;
-        orbitWorld = view.scene3d().orbitTarget(view.hitTest(pointerX, pointerY));
-        if (orbitWorld != null) orbitWorld.resetDrag();
+        orbit = view.scene3d().orbitTarget(view.hitTest(pointerX, pointerY));
+        if (orbit != null) orbit.resetDrag();
         UiInput.PressResult pressed = input.press(pointerX, pointerY, 0, UiInput.Host.NONE);
         hold(pressed);
         HtmlNode focusable = focus.press(pressed != null ? pressed.pressedNode() : null);
         edit.release();
         boolean isScrollbar = pressed != null && pressed.hit() != null && pressed.hit().isScrollbar();
-        DragController.ArmResult arm = (isScrollbar || orbitWorld != null)
+        DragController.ArmResult arm = (isScrollbar || orbit != null)
                 ? DragController.ArmResult.NONE
                 : drag.onLeftPress(pressed != null ? pressed.pressedNode() : null, focusable, pointerX, pointerY);
         if (arm != DragController.ArmResult.DEFERRED_SELECTION
@@ -505,7 +505,7 @@ public final class InputRouter {
     }
 
     /**
-     * ホイール（上・左に回すと正の目盛り）。ポインタの下の要素へ {@code wheel} を送り、止められなければ、{@code data-orbit} の 3D なら
+     * ホイール（上・左に回すと正の目盛り）。ポインタの下の要素へ {@code wheel} を送り、止められなければ、カメラを回せる 3D の窓なら
      * ズームし、そうでなければポインタの下のスクロールする箱を減速して動かす（{@link ScrollInput#glide}）。使ったか。
      */
     public boolean scroll(double notchesX, double notchesY) {
@@ -526,7 +526,12 @@ public final class InputRouter {
             if (node != null && !view.interactionState().isInert(node)) {
                 var wheel = CoreEvent.wheel(pointerX, pointerY,
                         scrolling.domDelta(notchesX, true), scrolling.domDelta(notchesY, true), view.inputState().pointer.current());
-                node.dispatchEvent(wheel);
+                view.scene3d().enter(top, false);
+                try {
+                    node.dispatchEvent(wheel);
+                } finally {
+                    view.scene3d().leave();
+                }
                 if (wheel.isDefaultPrevented()) {
                     outPrevented = true;
                     consumed();
@@ -537,9 +542,9 @@ public final class InputRouter {
                 consumed();
                 return true;
             }
-            Scene3DWorld orbit = view.scene3d().orbitTarget(top);
-            if (orbit != null && notchesY != 0) {
-                orbit.zoom((float) Math.pow(ORBIT_ZOOM_PER_NOTCH, notchesY));
+            ViewportState zoomed = view.scene3d().orbitTarget(top);
+            if (zoomed != null && notchesY != 0) {
+                zoomed.zoom((float) Math.pow(ORBIT_ZOOM_PER_NOTCH, notchesY));
                 consumed();
                 return true;
             }

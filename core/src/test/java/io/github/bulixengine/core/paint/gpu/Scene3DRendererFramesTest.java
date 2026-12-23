@@ -2,11 +2,14 @@ package io.github.bulixengine.core.paint.gpu;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.bulixengine.core.scene3d.ViewportState;
+import io.github.bulixengine.common.host.TestScenes;
 import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.kernel.gpu.RecordingGpuDevice;
 import io.github.bulixengine.core.paint.budget.ResourceAccount;
 import io.github.bulixengine.core.text.model.FontResolver;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
+import io.github.bulixengine.platform.gpu.BufferUsage;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 import io.github.bulixengine.platform.gpu.GpuFrame;
 import java.lang.reflect.InvocationTargetException;
@@ -54,13 +57,49 @@ class Scene3DRendererFramesTest {
 
     @Test
     void aDeviceThatReusesItsFrameDoesNotGrowTheInstanceBuffer() {
-        Scene3DWorld w = boxes(1, 200);
+        ViewportState w = TestScenes.of(boxes(1, 200));
         try (Scene3DRenderer r = new Scene3DRenderer(reusingOneFrame(new RecordingGpuDevice()))) {
             r.render(w.snapshot(), 64, 64);
             int capacity = r.instanceBuffer().capacity();
             for (int i = 0; i < 100; i++) r.render(w.snapshot(), 64, 64);
             assertEquals(200, r.lastInstanceCount());
             assertEquals(capacity, r.instanceBuffer().capacity(), "同じ負荷なら容量は育たない");
+        }
+    }
+
+    private static long shapeBuffers(RecordingGpuDevice rec) {
+        return rec.commands().stream().filter(c -> c instanceof RecordingGpuDevice.Command.CreateBuffer b
+                && (b.usage() == BufferUsage.VERTEX || b.usage() == BufferUsage.INDEX)).count();
+    }
+
+    /** 1 つの世界を 2 枚の窓で描いても形は 1 度だけ送り、片方の窓の大きさ・カメラを変えても、もう片方の描画先は作り直さない。 */
+    @Test
+    void viewportsOfOneWorldShareItsGeometryAndKeepTheirOwnTargets() {
+        RecordingGpuDevice rec = new RecordingGpuDevice();
+        try (GpuRenderBackend backend = new GpuRenderBackend(() -> rec, 400, 400, 1f);
+             StandaloneHost view = new StandaloneHost("<body style='margin:0;display:flex'><viewport-3d id='a' style='width:64px;height:64px'></viewport-3d>"
+                     + "<viewport-3d id='b' style='width:80px;height:48px'></viewport-3d></body>", 400, 400, FontResolver.FALLBACK)) {
+            Scene3DWorld w = TestScenes.world(view, "a");
+            w.arena().setMesh(w.arena().allocateNode(), w.geometry().createCube(1).meshId());
+            view.frame(1000, backend, true);
+            assertTrue(shapeBuffers(rec) > 0);
+            ViewportState b = TestScenes.viewport(view, "b");
+            b.show(w);
+            rec.clearLog();
+            view.frame(1016, backend, true);
+            assertEquals(2, rec.count(RecordingGpuDevice.Command.DrawIndexed.class), "窓ごとに描く");
+            assertEquals(0, shapeBuffers(rec), "同じ世界の形は送り済み");
+
+            rec.clearLog();
+            b.camera().lookAt(0, 3, 4, 0, 0, 0, 0, 1, 0);
+            view.frame(1032, backend, true);
+            assertEquals(0, rec.count(RecordingGpuDevice.Command.CreateTexture.class), "カメラだけなら描画先はそのまま");
+            view.document().getElementById("b").setAttribute("style", "width:120px;height:48px");
+            view.frame(1048, backend, true);
+            var made = rec.commands().stream().filter(c -> c instanceof RecordingGpuDevice.Command.CreateTexture)
+                    .map(c -> (RecordingGpuDevice.Command.CreateTexture) c).toList();
+            assertFalse(made.isEmpty());
+            assertTrue(made.stream().allMatch(t -> t.width() >= 120 && t.height() == 48), "大きさの変わった窓の分だけ: " + made);
         }
     }
 
@@ -76,8 +115,8 @@ class Scene3DRendererFramesTest {
             int textures = -1;
             long bytes = -1;
             for (int i = 0; i < 20; i++) {
-                at.setInnerHTML("<scene-3d id='s' style='display:block;width:64px;height:64px'></scene-3d>");
-                Scene3DWorld w = view.scene3d().byElementId("s");
+                at.setInnerHTML("<viewport-3d id='s' style='display:block;width:64px;height:64px'></viewport-3d>");
+                Scene3DWorld w = TestScenes.world(view, "s");
                 w.arena().setMesh(w.arena().allocateNode(), w.geometry().createCube(1).meshId());
                 view.frame(now += 16, backend, true);
                 assertEquals(1, backend.scene3dRenderer().lastInstanceCount());

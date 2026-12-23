@@ -1,17 +1,17 @@
 package io.github.bulixengine.common.scene3d;
 
 import io.github.bulixengine.common.view.EngineView;
-import io.github.bulixengine.core.dom.element.ElementRole;
+import io.github.bulixengine.common.view.Scene3DWorlds;
+import io.github.bulixengine.common.view.SceneViewport;
 import io.github.bulixengine.core.dom.element.Scene3DElement;
+import io.github.bulixengine.core.dom.node.DomWindow;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.scene3d.GltfBinaryLoader;
 import io.github.bulixengine.core.scene3d.LinearColor;
 import io.github.bulixengine.core.scene3d.NodePart;
 import io.github.bulixengine.core.scene3d.NodePart.LightKind;
-import io.github.bulixengine.core.scene3d.Raycaster3D;
 import io.github.bulixengine.core.scene3d.Scene3DArena;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
-import io.github.bulixengine.core.scene3d.ToneMap3D;
 import io.github.bulixengine.extension.scene3d.AmbientLight;
 import io.github.bulixengine.core.scene3d.Skeleton3D;
 import io.github.bulixengine.core.scene3d.SkinPart;
@@ -21,7 +21,6 @@ import io.github.bulixengine.extension.scene3d.KeyframeTrack;
 import io.github.bulixengine.extension.scene3d.Skeleton;
 import io.github.bulixengine.extension.scene3d.SkinnedMesh;
 import io.github.bulixengine.extension.scene3d.BufferGeometry;
-import io.github.bulixengine.extension.scene3d.Camera;
 import io.github.bulixengine.extension.scene3d.DirectionalLight;
 import io.github.bulixengine.extension.scene3d.Group;
 import io.github.bulixengine.extension.scene3d.Intersection;
@@ -37,49 +36,47 @@ import io.github.bulixengine.extension.scene3d.Raycaster;
 import io.github.bulixengine.extension.scene3d.Scene;
 import io.github.bulixengine.extension.scene3d.SpotLight;
 import io.github.bulixengine.extension.scene3d.Texture;
-import io.github.bulixengine.extension.scene3d.ToneMapping;
+import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.FrameRequestCallback;
-import io.github.bulixengine.web.Window;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * {@link Scene} の実装: {@code <scene-3d>} 1 つの世界（{@link Scene3DWorld}）を公開 API の型で見せる。物の木は世界の中だけにあり、ここは番号ごとの
+ * {@link Scene} の実装: 1 つの世界（{@link Scene3DWorld}）を公開 API の型で見せる。どの窓（{@link ViewportImpl}）が映しているかは知らない。物の木は世界の中だけにあり、ここは番号ごとの
  * 取っ手の表（{@link NodeHandles}）と、受け手（{@link SceneEvents}）だけを持つ。
  */
 public final class SceneImpl implements Scene, NodeHost {
     private final EngineView ui;
-    private final HtmlNode element;
     private final Scene3DWorld world;
     private final SceneAssets assets;
     private final NodeHandles handles = new NodeHandles(this);
     private final SceneEvents events;
     private final Listeners listeners = new Listeners();
-    /** この場面の時計（場面を作った文書の窓。要素が文書から外れても、場面が終わるまで同じ時計で止まる）。 */
-    private final Window window;
+    /** 場面を作った文書（板の要素を置く）と、その時計（どの窓が映していても 1 フレームに 1 度だけ進む）。 */
+    private final Document document;
+    private final DomWindow window;
     private FrameRequestCallback loop;
     private int loopRequest;
 
-    private SceneImpl(EngineView ui, HtmlNode element, Scene3DWorld world) {
+    /** 文書 {@code document} の新しい場面。 */
+    SceneImpl(EngineView ui, Document document) {
         this.ui = ui;
-        this.element = element;
-        this.world = world;
-        this.window = ((Element) element).getOwnerDocument().getDefaultView();
+        this.document = document;
+        this.window = (DomWindow) document.getDefaultView();
+        this.world = ui.scene3d().createWorld();
+        world.facade(this);
         this.assets = new SceneAssets(world);
-        this.events = new SceneEvents(this, ui.scene3d(), world, handles, listeners);
+        this.events = new SceneEvents(this, window, ui.scene3d(), world, handles, listeners);
     }
 
-    /** 要素 {@code element}（{@code <scene-3d>}）の場面。同じ世界にはいつも同じ実体を返す。 */
-    public static Scene of(EngineView ui, HtmlNode element) {
-        Scene3DWorld world = ui.scene3d().getOrCreate(element.nodeId());
-        if (world.facade() == null) world.facade(new SceneImpl(ui, element, world));
-        return (Scene) world.facade();
-    }
+    boolean of(EngineView view) { return ui == view; }
+
+    SceneEvents events() { return events; }
 
     private Scene3DArena open() {
-        if (world.isClosed()) throw new IllegalStateException("場面は終わった（要素が文書から外れた）");
+        if (world.isClosed()) throw new IllegalStateException("場面は終わった");
         return world.arena();
     }
 
@@ -106,7 +103,7 @@ public final class SceneImpl implements Scene, NodeHost {
 
     @Override
     public void attach(Object3D child, int parent) {
-        int id = own(child).owned("親子");
+        int id = own(child).id();
         for (int p = parent; p != Scene3DArena.NULL_NODE; p = world.arena().parentOf(p)) {
             if (p == id) throw new IllegalArgumentException("自分か自分の祖先は子にできない");
         }
@@ -118,7 +115,7 @@ public final class SceneImpl implements Scene, NodeHost {
         NodeImpl n = own(child);
         if (!n.alive()) return;
         Scene3DArena a = world.arena();
-        if (!a.isDetached(n.id()) && a.parentOf(n.id()) == parent) a.detach(n.owned("親子"));
+        if (!a.isDetached(n.id()) && a.parentOf(n.id()) == parent) a.detach(n.id());
     }
 
     @Override
@@ -136,9 +133,16 @@ public final class SceneImpl implements Scene, NodeHost {
 
     // ---------------------------------------------------------------- 場面
 
-    @Override public Element getElement() { return (Element) element; }
-
     @Override public boolean isDisposed() { return world.isClosed(); }
+
+    @Override
+    public void dispose() {
+        if (world.isClosed()) return;
+        setAnimationLoop(null);
+        events.end();
+        for (int i = world.panels().count() - 1; i >= 0; i--) ((Element) world.panels().element(i)).remove();
+        ui.scene3d().close(world);
+    }
 
     @Override
     public void add(Object3D child) {
@@ -173,24 +177,12 @@ public final class SceneImpl implements Scene, NodeHost {
 
     @Override public void removeEventListener(String type, Object3DListener listener) { events.remove(listeners, type, listener); }
 
-    /** 板の要素（この場面の中の {@code <ui-panel-3d>} で、節の番号が {@code number}）。 */
     @Override
-    public Element panelElement(int number) {
-        HtmlNode found = panelIn(element, number);
-        if (found == null) throw new IllegalStateException("板の要素は文書から外れた");
-        return (Element) found;
-    }
+    public Element panelElement(int number) { return (Element) world.panels().elementOf(number); }
 
-    private static HtmlNode panelIn(HtmlNode parent, int number) {
-        for (HtmlNode c : parent.children()) {
-            if (c.is(ElementRole.SCENE_PANEL)) {
-                if (c.nodeId() == number) return c;
-                continue;
-            }
-            HtmlNode in = panelIn(c, number);
-            if (in != null) return in;
-        }
-        return null;
+    @Override
+    public void dropPanels() {
+        for (Object e; (e = world.panels().takeDead()) != null; ) ((Element) e).remove();
     }
 
     // ---------------------------------------------------------------- 物を作る
@@ -239,10 +231,12 @@ public final class SceneImpl implements Scene, NodeHost {
     @Override
     public Panel3D createPanel() {
         open();
-        Element e = getElement().getOwnerDocument().createElement(Scene3DElement.PANEL_NAME);
-        getElement().appendChild(e); // 番号は文書に入ったときに決まる
+        Element e = document.createElement(Scene3DElement.PANEL_NAME);
+        document.getDocumentElement().appendChild(e); // 番号は文書に入ったときに決まる
+        HtmlNode node = (HtmlNode) e;
+        node.attachment(world); // 板の要素がある間、場面を手放さない
         int id = world.arena().allocateDetachedNode();
-        world.panels().add(id, ((HtmlNode) e).nodeId());
+        world.panels().add(id, node.nodeId(), node);
         return (Panel3D) handles.at(id);
     }
 
@@ -346,34 +340,9 @@ public final class SceneImpl implements Scene, NodeHost {
     // ---------------------------------------------------------------- 写し方
 
     @Override
-    public Camera getCamera() {
-        open();
-        int id = world.cameraInUse();
-        return id == Scene3DArena.NULL_NODE ? null : (Camera) handles.at(id);
-    }
-
-    @Override
-    public void setCamera(Camera camera) {
-        open();
-        world.useCamera(camera == null ? Scene3DArena.NULL_NODE : own(camera).id());
-    }
-
-    @Override
     public void setBackground(int argb) {
         open();
         world.clearColorArgb(argb);
-    }
-
-    @Override
-    public void setBloom(double threshold, double intensity, double radius) {
-        open();
-        world.bloom(true, NodeImpl.f(threshold, "threshold"), NodeImpl.f(intensity, "intensity"), NodeImpl.f(radius, "radius"));
-    }
-
-    @Override
-    public void clearBloom() {
-        open();
-        if (world.look().bloom()) world.bloom(false);
     }
 
     @Override
@@ -390,31 +359,10 @@ public final class SceneImpl implements Scene, NodeHost {
     }
 
     @Override
-    public void setToneMapping(ToneMapping toneMapping) {
-        open();
-        world.toneMap(switch (toneMapping) {
-            case NONE -> ToneMap3D.NONE;
-            case ACES -> ToneMap3D.ACES;
-        }, world.look().exposure());
-    }
-
-    @Override
-    public void setToneMappingExposure(double exposure) {
-        open();
-        world.toneMap(world.look().toneMap(), LightImpl.atLeastZero(exposure, "exposure"));
-    }
-
-    @Override
     public void setBlockLight(int rgb, double intensity) {
         open();
         float k = LightImpl.atLeastZero(intensity, "intensity");
         world.blockLight(LinearColor.channel(rgb, 16) * k, LinearColor.channel(rgb, 8) * k, LinearColor.channel(rgb, 0) * k);
-    }
-
-    @Override
-    public void setOrbitControls(boolean enabled) {
-        open();
-        world.orbitControls(enabled);
     }
 
     // ---------------------------------------------------------------- 時刻と当たり
@@ -433,16 +381,15 @@ public final class SceneImpl implements Scene, NodeHost {
         loop.call(time);
     }
 
-    @Override
-    public Intersection pick(double x, double y) {
-        open();
-        Raycaster3D.Hit h = events.hit(x, y);
-        return h == null ? null : handles.intersection(h);
+    /** ビューの点 {@code (x, y)} にある、窓 {@code v} でいちばん手前の物（無ければ null）。 */
+    Intersection pick(SceneViewport v, double x, double y) {
+        Scene3DWorlds.Pick p = ui.scene3d().pick(x, y);
+        return p == null || p.viewport() != v ? null : handles.intersection(p.hit());
     }
 
     @Override
     public Raycaster createRaycaster() {
         open();
-        return new RaycasterImpl(this, handles, ui, element.nodeId());
+        return new RaycasterImpl(this, handles, ui);
     }
 }

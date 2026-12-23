@@ -13,10 +13,11 @@ class SnapshotLifetimeTest {
     void anOldPictureOfASkinnedShapeSurvivesItsReplacement() {
         SceneMotionCheck.Bent b = SceneMotionCheck.bent();
         Scene3DWorld w = b.world();
-        Scene3DSnapshot first = w.snapshot();
+        ViewportSnapshot view = b.view().snapshot();
+        Scene3DSnapshot first = view.world();
         int node = first.next(0);
         while (first.pose(node) == null) node = first.next(node + 1);
-        int[] picture = SoftwareScene3DRasterizer.render(first, 64, 64).pixels().clone();
+        int[] picture = SoftwareScene3DRasterizer.render(view, 64, 64).pixels().clone();
         float x = (first.bound(node, 0) + first.bound(node, 3)) / 2, y = (first.bound(node, 1) + first.bound(node, 4)) / 2;
         Raycaster3D.Hit was = new Raycaster3D.Hit(), now = new Raycaster3D.Hit();
         new Raycaster3D().cast(first, x, y, 50, 0, 0, -1, Float.POSITIVE_INFINITY, was);
@@ -29,12 +30,12 @@ class SnapshotLifetimeTest {
         new Raycaster3D().cast(first, x, y, 50, 0, 0, -1, Float.POSITIVE_INFINITY, now);
         assertEquals(was.node, now.node);
         assertEquals(was.t, now.t);
-        assertArrayEquals(picture, SoftwareScene3DRasterizer.render(first, 64, 64).pixels(), "前の写しの絵");
+        assertArrayEquals(picture, SoftwareScene3DRasterizer.render(view, 64, 64).pixels(), "前の写しの絵");
         first.release();
 
         w.geometry().replace(first.meshId(node), MeshShapes.box(9, 1, 1));
         w.snapshot();
         assertFalse(first.retain(), "手放した後に先へ進めば、もう読めない");
-        assertThrows(IllegalStateException.class, () -> SoftwareScene3DRasterizer.render(first, 64, 64), "別の時点の形では描かない");
+        assertThrows(IllegalStateException.class, () -> SoftwareScene3DRasterizer.render(view, 64, 64), "別の時点の形では描かない");
     }
 }

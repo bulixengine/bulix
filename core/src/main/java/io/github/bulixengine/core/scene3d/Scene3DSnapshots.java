@@ -1,50 +1,71 @@
 package io.github.bulixengine.core.scene3d;
 
 /**
- * 1 フレームの 3D ワールドの写しの組（M4-5b。フレームの値 {@code SceneSource#scene3d()} が持ち、描画器は {@code <scene-3d>} の項目の
- * ワールドの番号でここから引く）。不変。ワールドはふつう数個なので、番号と写しの配列を線形に引く。
+ * 1 フレームの、3D を映す窓の写しの組（フレームの値 {@code SceneSource#scene3d()} が持ち、描画器と当たり判定は窓の要素の節の番号でここから引く）。
+ * 不変。窓はふつう数枚なので、配列を線形に引く。
  */
 public final class Scene3DSnapshots {
-    /** 3D ワールドの無いフレーム。 */
-    public static final Scene3DSnapshots EMPTY = new Scene3DSnapshots(new Scene3DSnapshot[0]);
+    /** 3D の窓の無いフレーム。 */
+    public static final Scene3DSnapshots EMPTY = new Scene3DSnapshots(new ViewportSnapshot[0], new long[0]);
 
-    private final Scene3DSnapshot[] snapshots;
+    private final ViewportSnapshot[] viewports;
+    /** 板の中の位置を写すのに先に選ぶ窓の番号（先のものほど優先。{@link #viewportOf}）。 */
+    private final long[] preferred;
 
-    private Scene3DSnapshots(Scene3DSnapshot[] snapshots) {
-        this.snapshots = snapshots;
+    private Scene3DSnapshots(ViewportSnapshot[] viewports, long[] preferred) {
+        this.viewports = viewports;
+        this.preferred = preferred;
     }
 
-    /** {@code snapshots} の写しを持つ組（配列は複製する）。空なら {@link #EMPTY}。 */
-    public static Scene3DSnapshots of(Scene3DSnapshot... snapshots) {
-        return snapshots.length == 0 ? EMPTY : new Scene3DSnapshots(snapshots.clone());
+    /** {@code viewports} の写しを持つ組（配列は複製する）。空なら {@link #EMPTY}。 */
+    public static Scene3DSnapshots of(ViewportSnapshot... viewports) {
+        return viewports.length == 0 ? EMPTY : new Scene3DSnapshots(viewports.clone(), EMPTY.preferred);
     }
 
-    /** ワールドの番号 {@code worldId} の写し（無ければ null）。 */
-    public Scene3DSnapshot get(long worldId) {
-        for (Scene3DSnapshot s : snapshots) if (s.worldId() == worldId) return s;
+    /** 同じ写しの組で、板の中の位置を窓 {@code preferred} のうち、その板を映す最初のもので写すもの。 */
+    public Scene3DSnapshots through(long... preferred) { return new Scene3DSnapshots(viewports, preferred.clone()); }
+
+    /** 番号 {@code id} の窓の写し（無ければ null）。 */
+    public ViewportSnapshot get(long id) {
+        for (ViewportSnapshot v : viewports) if (v.id() == id) return v;
+        return null;
+    }
+
+    /** 番号 {@code worldId} の世界を映す窓があるか。 */
+    public boolean shows(long worldId) {
+        for (ViewportSnapshot v : viewports) if (v.world().worldId() == worldId) return true;
+        return false;
+    }
+
+    /**
+     * 文書の節 {@code number} を貼った板の、中の位置を写す窓（板が絵に出ていなければ null）。先に選ぶ窓（{@link #through}）がその板を映していれば
+     * それ、無ければ最初に映している窓。
+     */
+    public ViewportSnapshot viewportOf(int number) {
+        for (long id : preferred) {
+            ViewportSnapshot v = get(id);
+            if (v != null && v.nodeOfPanel(number) >= 0) return v;
+        }
+        for (ViewportSnapshot v : viewports) if (v.nodeOfPanel(number) >= 0) return v;
         return null;
     }
 
     /** 全ての写しを読み終えるまで確保する（{@link Scene3DSnapshot#retain}）。1 つでも読めなければ、どれも確保せずに偽。 */
     public boolean retain() {
-        for (int i = 0; i < snapshots.length; i++) {
-            if (snapshots[i].retain()) continue;
-            while (--i >= 0) snapshots[i].release();
+        for (int i = 0; i < viewports.length; i++) {
+            if (viewports[i].world().retain()) continue;
+            while (--i >= 0) viewports[i].world().release();
             return false;
         }
         return true;
     }
 
     public void release() {
-        for (Scene3DSnapshot s : snapshots) s.release();
+        for (ViewportSnapshot v : viewports) v.world().release();
     }
 
-    public int size() {
-        return snapshots.length;
-    }
+    public int size() { return viewports.length; }
 
     /** {@code i} 番目の写し（{@code 0 <= i < size()}）。 */
-    public Scene3DSnapshot at(int i) {
-        return snapshots[i];
-    }
+    public ViewportSnapshot at(int i) { return viewports[i]; }
 }

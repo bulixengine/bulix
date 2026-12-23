@@ -2,6 +2,8 @@ package io.github.bulixengine.core.paint.gpu;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.bulixengine.core.scene3d.ViewportState;
+import io.github.bulixengine.common.host.TestScenes;
 import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.kernel.gpu.RecordingGpuDevice;
 import io.github.bulixengine.core.scene3d.MaterialDesc;
@@ -79,17 +81,18 @@ class GpuRenderBackendRecordingTest {
                   <div style="width:120px;height:80px;background:#336699;filter:blur(6px)"></div>
                   <div style="width:120px;height:80px;background:#cc3344;mix-blend-mode:multiply"></div>
                   <div style="width:100px;height:100px;background:#22aa55;clip-path:circle(40px at 50px 50px)"></div>
-                  <scene-3d id="s3d" style="width:128px;height:128px;display:block"></scene-3d>
+                  <viewport-3d id="s3d" style="width:128px;height:128px;display:block"></viewport-3d>
                 </body>
                 """;
         RecordingGpuDevice rec = new RecordingGpuDevice();
         try (GpuRenderBackend backend = new GpuRenderBackend(() -> rec, 400, 400, 1f);
              StandaloneHost view = new StandaloneHost(html, 400, 400, FontResolver.FALLBACK)) {
-            Scene3DWorld world = view.scene3d().byElementId("s3d");
-            assertNotNull(world, "<scene-3d id=s3d> のワールドが取得できること");
+            ViewportState window = TestScenes.viewport(view, "s3d");
+            Scene3DWorld world = window.world();
+            assertNotNull(world, "<viewport-3d id=s3d> のワールドが取得できること");
             world.clearColorArgb(0xFF102030);
-            world.camera().lookAt(0, 0, 4f, 0, 0, 0, 0, 1, 0);
-            world.camera().setPerspective((float) Math.toRadians(45.0), 1f, 0.1f, 50f);
+            window.camera().lookAt(0, 0, 4f, 0, 0, 0, 0, 1, 0);
+            window.camera().setPerspective((float) Math.toRadians(45.0), 1f, 0.1f, 50f);
             MeshHandle box = world.geometry().createBox(1f, 1f, 1f);
             MaterialDesc mat = world.materials().registerColor(0xFF44CCFF);
             int node = world.arena().allocateNode();
@@ -107,7 +110,7 @@ class GpuRenderBackendRecordingTest {
                     .toList();
             assertTrue(boundShaders.contains("rects"), "rects シェーダが使われる: " + boundShaders);
             assertTrue(boundShaders.contains("fx"), "blur/blend/clip-path で fx シェーダが使われる: " + boundShaders);
-            assertTrue(boundShaders.contains("scene3d"), "scene-3d で scene3d シェーダが使われる: " + boundShaders);
+            assertTrue(boundShaders.contains("scene3d"), "viewport-3d で scene3d シェーダが使われる: " + boundShaders);
             assertTrue(rec.count(RecordingGpuDevice.Command.BeginPass.class) > 1, "複数パスで合成される");
             assertEquals(1, rec.count(RecordingGpuDevice.Command.BindMesh.class), "3D メッシュがバインドされる");
             assertTrue(rec.count(RecordingGpuDevice.Command.DrawIndexed.class) >= 1, "インデックス付き描画が行われる");

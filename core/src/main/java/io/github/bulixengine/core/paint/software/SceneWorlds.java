@@ -9,12 +9,13 @@ import io.github.bulixengine.core.scene3d.CameraSpec;
 import io.github.bulixengine.core.scene3d.PanelPart;
 import io.github.bulixengine.core.scene3d.PanelProjection;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
+import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 1 つの描画器の、描いているフレームの 3D ワールドの写しと、その中の板（{@code <ui-panel-3d>}。P6c）の絵。板の絵は板ごとの入れ子の描画器
- * （{@link PanelSurface}）が、描く世界の絵に出る板だけを、変わった範囲だけ描く。GPU の描画器も板の絵はここで CPU に描かせ、変わった範囲を送る。
+ * 1 つの描画器の、描いているフレームの 3D の窓の写しと、その中の板（P6c）の絵。板の絵は、映す窓ごとに要る解像度が違うので、窓と板の組ごとの
+ * 入れ子の描画器（{@link PanelSurface}）が、絵に出る板だけを、変わった範囲だけ描く。GPU の描画器も板の絵はここで CPU に描かせ、変わった範囲を送る。
  */
 final class SceneWorlds implements PanelPixels {
     /** 板の絵の解像度（1 CSS px の画素数）の上限・下限と、1 辺の画素の上限。 */
@@ -25,31 +26,36 @@ final class SceneWorlds implements PanelPixels {
     private final List<PanelSurface> surfaces = new ArrayList<>(0);
     private final CameraSpec camera = new CameraSpec();
     private RenderFrame frame;
+    /** 今描いている窓の番号（{@link #image} が引く）。 */
+    private long drawing;
 
     SceneWorlds(PaintResources resources) {
         this.resources = resources;
     }
 
-    /** フレーム {@code frame} を描き始める（文書から消えた板の絵を捨てる）。 */
+    /** フレーム {@code frame} を描き始める（文書から消えた板・窓の絵を捨てる）。 */
     void begin(RenderFrame frame) {
         this.frame = frame;
-        for (int i = surfaces.size() - 1; i >= 0; i--) if (layerOf(surfaces.get(i).number) == null) surfaces.remove(i);
+        for (int i = surfaces.size() - 1; i >= 0; i--) {
+            PanelSurface s = surfaces.get(i);
+            if (layerOf(s.number) == null || frame.scene3d().get(s.viewport) == null) surfaces.remove(i);
+        }
     }
 
     private SceneLayer layerOf(int number) {
         return frame.scene() == null ? null : frame.scene().scene().layerByNodeId(number);
     }
 
-    /** 描いているフレームの、番号 {@code worldId} のワールドの写し（無ければ null）。 */
-    Scene3DSnapshot world(long worldId) {
-        return frame.scene() == null ? null : frame.scene().scene3d().get(worldId);
-    }
+    /** 描いているフレームの、番号 {@code id} の窓の写し（何も映していなければ null）。 */
+    ViewportSnapshot viewport(long id) { return frame.scene3d().get(id); }
 
-    /** ワールド {@code world} を {@code w × h} 画素に描く前に、絵に出る板の絵を今のフレームのものにする。描く間、この値から引く。 */
-    PanelPixels panels(Scene3DSnapshot world, int w, int h) {
-        int n = world.panelCount();
-        if (n == 0) return this;
-        world.cameraInto(camera, w, h);
+    /** 窓 {@code view} を {@code w × h} 画素に描く前に、絵に出る板の絵を今のフレームのものにする。描く間、この値から引く。 */
+    PanelPixels panels(ViewportSnapshot view, int w, int h) {
+        Scene3DSnapshot world = view.world();
+        int n = view.panels() ? world.panelCount() : 0;
+        if (n == 0) return NONE;
+        drawing = view.id();
+        view.cameraInto(camera, w, h);
         for (int k = 0; k < n; k++) {
             int i = world.panelNode(k);
             if (!camera.intersectsAabb(world.bound(i, 0), world.bound(i, 1), world.bound(i, 2), world.bound(i, 3), world.bound(i, 4), world.bound(i, 5))) {
@@ -75,19 +81,19 @@ final class SceneWorlds implements PanelPixels {
     private PanelSurface surface(PanelPart panel, float density) {
         for (int i = 0; i < surfaces.size(); i++) {
             PanelSurface s = surfaces.get(i);
-            if (s.number != panel.number()) continue;
+            if (s.number != panel.number() || s.viewport != drawing) continue;
             if (s.fits(panel, density)) return s;
-            surfaces.set(i, s = new PanelSurface(panel, density, resources, s.raster));
+            surfaces.set(i, s = new PanelSurface(drawing, panel, density, resources, s.raster));
             return s;
         }
-        PanelSurface s = new PanelSurface(panel, density, resources, surfaces.isEmpty() ? null : surfaces.get(0).raster); // 字形は板どうしで分け合う
+        PanelSurface s = new PanelSurface(drawing, panel, density, resources, surfaces.isEmpty() ? null : surfaces.get(0).raster); // 字形は板どうしで分け合う
         surfaces.add(s);
         return s;
     }
 
     @Override
     public PanelImage image(PanelPart panel) {
-        for (PanelSurface s : surfaces) if (s.number == panel.number()) return s.image();
+        for (PanelSurface s : surfaces) if (s.number == panel.number() && s.viewport == drawing) return s.image();
         return PanelImage.EMPTY;
     }
 

@@ -1,4 +1,5 @@
 package io.github.bulixengine.vulkan;
+import io.github.bulixengine.core.scene3d.ViewportState;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 
@@ -8,7 +9,6 @@ import io.github.bulixengine.core.paint.gpu.Scene3DSamples;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.paint.software.SoftwareScene3DRasterizer;
 import io.github.bulixengine.core.raster.Pixmap;
-import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -21,7 +21,7 @@ class VkScene3DParityTest {
     private static final int SIZE = 160;
 
     /** Vulkan で描いた画素。飛ばすのは描画器を作れないときだけ（描く途中の失敗は試験の失敗）。 */
-    private static Pixmap vk(Supplier<Scene3DWorld> scene, int size) {
+    private static Pixmap vk(Supplier<ViewportState> scene, int size) {
         GpuRenderBackend b;
         try {
             b = VkTestBackends.backend(size, size, 1f);

@@ -1,27 +1,27 @@
 package io.github.bulixengine.extension.scene3d;
 
-import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.FrameRequestCallback;
 import java.util.List;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 文書の {@code <scene-3d>} 1 つの場面（{@link Scene3D#scene}）。物・形・材質は全てここで作り、この場面だけで使える。
+ * 1 つの 3D の世界（{@link Scene3D#createScene}）。物・形・材質は全てここで作り、この場面だけで使える。どこにどう映すかは窓
+ * {@link Viewport3D} が決め、1 つの場面を何枚の窓で映してもよい（映していなくても生きていて、時計も進む）。
  *
  * <p>色は全て sRGB で渡し、照明・霧・合成は線形の光の量で計算する。</p>
  *
- * <p>要素が文書から外れたフレームで場面は終わり（{@link #isDisposed}）、足した物も消える。要素を戻したら {@link Scene3D#scene} で新しい場面を
- * 引く。論理の側だけから使う。</p>
+ * <p>{@link #dispose} を呼ぶか、作ったときの文書を替えるか、ビューを閉じると終わり（{@link #isDisposed}）、足した物も消える。窓を文書から外しても
+ * 終わらない。論理の側だけから使う。</p>
  */
 @ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable
 public interface Scene extends SceneNode {
 
-    /** 場面の要素。 */
-    Element getElement();
+    /** 場面を終える: 物・板の要素・時計を捨て、映していた窓は何も映さなくなる。2 度目からは何もしない。 */
+    void dispose();
 
-    /** 場面が終わったか（要素が文書から外れた・文書を替えた・ビューを閉じた）。 */
+    /** 場面が終わったか（{@link #dispose} した・文書を替えた・ビューを閉じた）。 */
     boolean isDisposed();
 
     // ---------------------------------------------------------------- 物を作る（足すまで描かれない）
@@ -31,8 +31,8 @@ public interface Scene extends SceneNode {
     Mesh createMesh(BufferGeometry geometry, Material material);
 
     /**
-     * HTML の板を作る。中身を入れる要素 {@code <ui-panel-3d>} を場面の要素の子に足し、その板を返す（{@link Panel3D#getElement}）。要素の
-     * {@code position} などの属性は読まない（位置と親子は返した物で決める）。{@link Object3D#dispose} は要素も外し、要素を外すと板も捨てる。
+     * HTML の板を作る。中身を入れる要素（{@link Panel3D#getElement}）は文書の根の要素の子で、文書のスタイルを継ぎ、% の長さはビューの大きさを
+     * 基準にする。{@link Object3D#dispose} は要素も外し、要素を外すと次のフレームで板も捨てる。
      */
     Panel3D createPanel();
 
@@ -102,23 +102,10 @@ public interface Scene extends SceneNode {
      */
     Group loadGltf(byte[] data);
 
-    // ---------------------------------------------------------------- 写し方
-
-    /** この場面を写すカメラ（文書のカメラで写しているなら {@code null}）。 */
-    @Nullable
-    Camera getCamera();
-
-    /** カメラを選ぶ（場面に付けていなくてもよい）。{@code null} なら文書のカメラへ戻す。 */
-    void setCamera(@Nullable Camera camera);
+    // ---------------------------------------------------------------- 世界の見た目（どの窓でも同じ）
 
     /** 背景の色（非事前乗算の ARGB。初めは透明）。 */
     void setBackground(int argb);
-
-    /** 光のにじみ（ブルーム）。{@code threshold} より明るい所を {@code radius}（画素）にぼかし、{@code intensity} 倍で足す。 */
-    void setBloom(double threshold, double intensity, double radius);
-
-    /** 光のにじみをやめる。 */
-    void clearBloom();
 
     /**
      * 霧。視点からの距離 {@code near} から {@code far} へ向けて、物の色を {@code rgb} へ寄せる（背景には掛からないので、同じ色の背景と合わせる）。
@@ -128,31 +115,16 @@ public interface Scene extends SceneNode {
     /** 霧をやめる。 */
     void clearFog();
 
-    /** 明るさを画面の色へ収める方法（初めは {@link ToneMapping#NONE}。ブルームのある場面だけ {@link ToneMapping#ACES}）。 */
-    void setToneMapping(ToneMapping toneMapping);
-
-    /** 画面の色へ収める前に掛ける倍率（初めは 1。背景にも掛かる）。 */
-    void setToneMappingExposure(double exposure);
-
     /** 頂点の {@code light} の 2 つ目（{@link BufferGeometry}）が 1 の所に届く光（松明など。初めは白・1）。 */
     void setBlockLight(int rgb, double intensity);
-
-    /** ドラッグでカメラを回し、ホイールで寄せるか（文書の {@code data-orbit} と同じ）。回したドラッグの後の {@code click} は物へ届かない。 */
-    void setOrbitControls(boolean enabled);
 
     // ---------------------------------------------------------------- 時刻と当たり
 
     /**
      * フレームごとに {@code callback} を呼び続ける（{@code null} でやめる）。時刻はビューの時計のミリ秒で、文書の
-     * {@code requestAnimationFrame} と同じ拍で動く。場面が終わると止まる。
+     * {@code requestAnimationFrame} と同じ拍で動く。何枚の窓で映しても 1 フレームに 1 回で、場面が終わると止まる。
      */
     void setAnimationLoop(@Nullable FrameRequestCallback callback);
-
-    /**
-     * 文書の点（左上が原点の CSS px）にある、いちばん手前の物。2D の要素が上に重なっていれば {@code null}（イベントの当たりと同じ）。
-     */
-    @Nullable
-    Intersection pick(double x, double y);
 
     Raycaster createRaycaster();
 }

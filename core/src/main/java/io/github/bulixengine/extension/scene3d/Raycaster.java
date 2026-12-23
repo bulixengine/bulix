@@ -12,11 +12,12 @@ public interface Raycaster {
     Raycaster set(Vector3 origin, Vector3 direction);
 
     /**
-     * 場面を写しているカメラから、画面の点を通るレイにする。{@code (x, y)} は左下が (-1, -1)・右上が (1, 1)。
+     * 窓 {@code viewport} のカメラから、窓の中の点を通るレイにする。{@code (x, y)} は左下が (-1, -1)・右上が (1, 1)。
      *
-     * @throws IllegalStateException 要素がまだ配置されていない
+     * @throws IllegalArgumentException この場面を映していない窓
+     * @throws IllegalStateException    窓の要素がまだ配置されていない
      */
-    Raycaster setFromCamera(double x, double y);
+    Raycaster setFromCamera(Viewport3D viewport, double x, double y);
 
     /** この距離より遠い物には当てない（初めは限りなし）。 */
     Raycaster setFar(double far);

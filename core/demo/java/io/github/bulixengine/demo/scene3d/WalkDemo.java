@@ -3,6 +3,7 @@ package io.github.bulixengine.demo.scene3d;
 import io.github.bulixengine.extension.scene3d.Panel3D;
 import io.github.bulixengine.extension.scene3d.PerspectiveCamera;
 import io.github.bulixengine.extension.scene3d.Scene;
+import io.github.bulixengine.extension.scene3d.Viewport3D;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.KeyboardEvent;
@@ -21,9 +22,10 @@ final class WalkDemo {
     private double x = 0, z = 9, yaw, pitch;
     private double last = Double.NaN;
 
-    static void build(Scene scene, Document doc, Element view) { new WalkDemo(scene, doc, view); }
+    static void build(Scene scene, Document doc, Viewport3D window) { new WalkDemo(scene, doc, window); }
 
-    private WalkDemo(Scene scene, Document doc, Element view) {
+    private WalkDemo(Scene scene, Document doc, Viewport3D window) {
+        Element view = window.getElement();
         Panel3D sign = scene.createPanel();
         sign.setPixelsPerUnit(40);
         sign.setPosition(1.5, 6.4, 0);
@@ -36,14 +38,14 @@ final class WalkDemo {
         doc.getElementById("signGo").addEventListener("click", e ->
                 doc.getElementById("signSaid").setTextContent("ようこそ " + ((io.github.bulixengine.web.HTMLInputElement) doc.getElementById("signName")).getValue()));
 
-        PerspectiveCamera orbit = (PerspectiveCamera) scene.getCamera();
+        PerspectiveCamera orbit = (PerspectiveCamera) window.getCamera();
         PerspectiveCamera eye = scene.createPerspectiveCamera(60, 0.05, 100);
         doc.getElementById("walk").addEventListener("click", e -> view.requestPointerLock());
         doc.addEventListener("pointerlockchange", e -> {
             boolean on = doc.getPointerLockElement() == view;
             held.clear();
             last = Double.NaN;
-            scene.setCamera(on ? eye : orbit);
+            window.setCamera(on ? eye : orbit);
             doc.getElementById("walkState").setTextContent(on ? "歩いています（WASD・マウス。Esc で戻る）" : "HTML を操作できます");
             scene.setAnimationLoop(on ? time -> step(eye, time) : null);
         });
