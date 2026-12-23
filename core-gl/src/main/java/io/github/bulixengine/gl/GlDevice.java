@@ -333,7 +333,8 @@ public final class GlDevice implements GpuDevice {
                     buf.flushSegment(seg);
                 }
             }
-            for (RecordView v : sh.records()) {
+            for (int i = 0; i < sh.records().size(); i++) {
+                RecordView v = sh.records().get(i);
                 Buffer buf = (Buffer) bindings.records()[v.bufferIndex()];
                 if (frame != null) frame.state.saveUnitBuf(v.unit(), exclusiveContext);
                 buf.bindView(v.unit(), v.format(), seg);
@@ -359,11 +360,8 @@ public final class GlDevice implements GpuDevice {
             int cap = pl.uboBlockBytes;
             if (uboScratch.capacity() < cap) uboScratch = direct(cap);
             uboScratch.clear().limit(cap);
-            ByteBuffer dup = src.duplicate();
-            dup.limit(dup.position() + activeBytes);
-            uboScratch.put(dup);
-            while (uboScratch.hasRemaining()) uboScratch.put((byte) 0);
-            uboScratch.flip();
+            uboScratch.put(0, src, src.position(), activeBytes); // 描く命令ごとに通る: 位置を指して写し、src の複製を作らない
+            for (int i = activeBytes; i < cap; i++) uboScratch.put(i, (byte) 0);
             gl.glBindBuffer(GL_UNIFORM_BUFFER, pl.ubo);
             gl.glBufferData(GL_UNIFORM_BUFFER, uboScratch, GL_STREAM_DRAW);
             gl.glBindBufferBase(GL_UNIFORM_BUFFER, 0, pl.ubo);
@@ -697,7 +695,10 @@ public final class GlDevice implements GpuDevice {
             ended = true;
             inFrame = false;
             int seg = fences.current();
-            for (Buffer b : buffers) if (!b.closed) b.flushSegment(seg);
+            for (int i = 0; i < buffers.size(); i++) {
+                Buffer b = buffers.get(i);
+                if (!b.closed) b.flushSegment(seg);
+            }
             fences.end();
             state.restore();
         }
