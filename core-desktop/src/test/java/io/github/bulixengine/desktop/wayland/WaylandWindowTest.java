@@ -10,6 +10,8 @@ import io.github.bulixengine.core.kernel.Clock;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -25,6 +27,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * 確かめる（M6j ①）。ヘッドレスの Weston には入力の機器が無い（席が無い）ので、ポインタとキーボードの出来事は引数の配列を組み立てて
  * 席の受け手へ渡す（キーボードの配列は名前 {@code us} から作る）。押しっぱなしの繰り返しは {@link Clock.Manual} で進める。
  */
+@EnabledOnOs(OS.LINUX)
 class WaylandWindowTest {
     private final Clock.Manual clock = new Clock.Manual();
     private WaylandWindowSystem system;
