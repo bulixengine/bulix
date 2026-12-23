@@ -1,4 +1,4 @@
-# EnderFrameLib
+# Bulix
 
 [Read the guides / 利用ガイド](https://bulixengine.github.io/bulix/) · [Local preview](scripts/docs-site/README.md) · [Documentation index](docs/README.md)
 
@@ -7,7 +7,7 @@
 
 **Bulix** is an **in-process, pure-Java HTML/CSS UI rendering engine** (`:core`, `:core-gl`, `:core-lwjgl`, `:core-vulkan`, `:core-desktop`; the core runs on Java 21).
 
-The core engine has **zero dependencies on Minecraft or NeoForge**. It parses HTML5 documents, cascades and animates CSS, runs Flexbox / Grid / Block / Table / Multicolumn / Vertical-writing layout, shapes text using OS or `@font-face` fonts, and renders through interchangeable CPU, OpenGL 3.2+, and Vulkan 1.1 backends — suitable for desktop tools, custom game engines, server-side headless image generation, and embedded UI overlays. The `mod/` build adds a full-featured Minecraft mod integration (GUI screens, HUDs, in-world block/hologram/item displays, headless `UIState` networking, and `<mc-*>` elements) as one host implementation of that engine.
+The core engine has **zero dependencies on Minecraft or NeoForge**. It parses HTML5 documents, cascades and animates CSS, runs Flexbox / Grid / Block / Table / Multicolumn / Vertical-writing layout, shapes text using OS or `@font-face` fonts, and renders through interchangeable CPU, OpenGL 3.2+, and Vulkan 1.1 backends — suitable for desktop tools, custom game engines, server-side headless image generation, and embedded UI overlays. A NeoForge mod, [EnderFrameLib](https://nishiyu24.github.io/EnderFrameLib/), is developed separately as one host of the engine.
 
 > **Status:** Usable, pre-1.0 API evolution in practice (artifact version `2.0.0`). The supported public surface is the set of packages the `io.github.bulixengine.core` module exports (`web`, `ui`, `ui.css`, `host`, `extension`, `platform`, `inspect`, `testing` and their listed sub-packages); every artifact is an explicit JPMS module, so the implementation packages are not readable on the module path and are subject to change. The engine is published as **Bulix** (group and packages `io.github.bulixengine`, artifacts `bulix-core`, `bulix-gl`, `bulix-lwjgl`, `bulix-vulkan`, `bulix-desktop`, JPMS names `io.github.bulixengine.core` … `.desktop`, public entry type `BulixEngine`) from the first public release on (alpha → beta → RC → v2.0.0 GA on Maven Central); the Minecraft mod keeps its own name, mod id and package `com.nishiyu.enderframelib`.
 
@@ -15,7 +15,7 @@ The core engine has **zero dependencies on Minecraft or NeoForge**. It parses HT
 
 ## Table of Contents
 
-- [What Is EnderFrameLib?](#what-is-enderframelib)
+- [What Is Bulix?](#what-is-bulix)
 - [Why Not a Browser Wrapper or Hand-Coded Widgets?](#why-not-a-browser-wrapper-or-hand-coded-widgets)
 - [Modular Architecture](#modular-architecture)
 - [Core Engine Capabilities](#core-engine-capabilities)
@@ -31,7 +31,7 @@ The core engine has **zero dependencies on Minecraft or NeoForge**. It parses HT
 
 ---
 
-## What Is EnderFrameLib?
+## What Is Bulix?
 
 Most Java applications that want modern, flexible interfaces face an awkward choice: either hand-place widgets with ad-hoc coordinate math, or embed an external browser process (CEF / Chromium / WebView2) that brings hundreds of megabytes of native runtime, cross-process IPC, and a JavaScript boundary.
 
@@ -140,13 +140,13 @@ For the full engine guide, AOT cache instructions, and verified runnable snippet
 
 ```bash
 ./gradlew publishMavenJavaPublicationToLocalRepoRepository   # publishes :core, :core-gl, :core-lwjgl, :core-vulkan, :core-desktop to ./build/repo
-./gradlew :core:verifyPublishedModules                       # verifies POMs & runs scripts/consumer-check against ./build/repo
+./gradlew :core:verifyPublishedPoms                          # verifies the published JARs & POMs in ./build/repo
 ```
 
 ```kotlin
 repositories {
     mavenCentral()
-    maven { url = uri("path/to/EnderFrameLib/build/repo") }
+    maven { url = uri("path/to/bulix/build/repo") }
 }
 
 val lwjglVersion = "3.3.3"
@@ -324,12 +324,15 @@ Known gaps are documented here so you do not have to discover them by debugging;
 
 ## Building from Source & Project Layout
 
+The `main` branch builds and publishes the artifacts and runs the viewers; the test and gate tasks need the `dev` branch.
+
 ```bash
 ./gradlew build test                                        # compile all engine projects + run the full engine test suite
 ./gradlew :core:quickTest                                   # fast :core check (~2 min, skips slow & timing tags)
 ./gradlew :core:test                                        # full Minecraft-free :core suite
 ./gradlew :core:costGate                                    # allocation & fast-path regression gate
-./gradlew :core:verifyPublishedModules                      # publish engine modules to ./build/repo & verify standalone consumer
+./gradlew :core:verifyPublishedPoms                         # publish engine modules to ./build/repo & check the JARs and POMs
+./gradlew :core:verifyPublishedModules                      # the same, then run a standalone consumer build against ./build/repo
 ./gradlew :core:runViewer --args="page.html 1280 800"       # standalone viewer in a GLFW window (Java 21)
 ./gradlew :core-desktop:runViewer --args="page.html 1280 800"   # Win32 window without LWJGL, with <video> (Java 25)
 ```
@@ -337,18 +340,20 @@ Known gaps are documented here so you do not have to discover them by debugging;
 The root is a plain Gradle build with no plugins; engine tasks never set up NeoForge or Minecraft.
 
 ```text
-README.md, CONTRIBUTING.md, LICENSE, NOTICE    Entry points, conventions, licenses
+README.md, LICENSE, NOTICE, THIRD_PARTY_LICENSES.txt    Entry points and licenses
 core/         (:core) Pure-Java 21 HTML/CSS engine, layout, DOM/events, UI DSL, <scene-3d>, fonts, CPU rasterizer, RHI, host layer, SPI
 core-gl/      (:core-gl) OpenGL 3.2+ Core renderer over the GL port GlApi (no native bindings)
 core-lwjgl/   (:core-lwjgl) LWJGL GlApi, GLFW context/window, GpuBackendProvider & StandaloneViewer (Java 21; used by the mod)
 core-vulkan/  (:core-vulkan) Vulkan 1.1 GPU backend (Java 25, FFM)
 core-desktop/ (:core-desktop) Java 25 desktop module: OS calls through FFM (Win32 window, WGL OpenGL, video/audio with the OS decoders)
-docs/         Engine documentation: guides, architecture, benchmarks, fidelity ledger, and the plan (docs/plan/)
-scripts/      CI (ci-linux.ps1), A/B timing gate (ab-gate.ps1), code generators, published-artifact consumer check
-gradle/       Gradle wrapper and the shared publishing script for the engine modules
+docs/         Engine documentation
+scripts/      Development and release tools
+gradle/       Gradle wrapper and the shared publishing scripts for the engine modules
 ```
 
 Build outputs stay under each project's `build/`; the published engine modules go to `build/repo/` at the root.
+
+Development happens on the [`dev`](https://github.com/bulixengine/bulix/tree/dev) branch, which also holds the tests, benchmarks, demos and the plan (each module's `dev.gradle` configures them). The `main` branch is generated from `dev` for each release and holds only what is needed to build the artifacts.
 
 ---
 
@@ -375,4 +380,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for code conventions, test suites, and ho
 
 **License:** `Apache-2.0` (see [LICENSE](LICENSE) and [NOTICE](NOTICE)).
 
-Third-party components — on-demand `yt-dlp`, JNA, and NeoForge MDK template files — are attributed in [NOTICE](NOTICE).
+The artifacts bundle no third-party program code or native libraries. Data files and generated bindings that derive from third-party material (Brotli, Unicode, WHATWG, Khronos, Wayland) are listed with their licenses in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).

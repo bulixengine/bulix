@@ -27,33 +27,15 @@ repositories {
     mavenCentral()
 }
 
+// LWJGL の版とネイティブの分類（lwjglVersion・lwjglNatives）
+apply from: rootProject.file('gradle/lwjgl.gradle')
+
 dependencies {
     api project(':core')
     api project(':core-gl')
     // Win32 の窓に Vulkan で描く（M6c ⑤。:core-vulkan も Java 25 の FFM のモジュール）
     api project(':core-vulkan')
     implementation 'org.slf4j:slf4j-api:2.0.9'
-
-    // 試験は :core の補助（OS のデコーダの契約の試験・見本の読み方）を借りる。見本の動画は core/src/test/resources/media（dev だけ）
-    testImplementation testFixtures(project(':core'))
-    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
-    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.9'
-}
-// LWJGL のネイティブの分類（試験と単体ビューアの実行時だけ。公開物には混ぜない）
-def lwjglNatives = {
-    def os = System.getProperty('os.name').toLowerCase()
-    def arch = System.getProperty('os.arch').toLowerCase()
-    if (os.contains('win')) return arch.contains('aarch64') || arch.contains('arm') ? 'natives-windows-arm64' : 'natives-windows'
-    if (os.contains('mac')) return arch.contains('aarch64') || arch.contains('arm') ? 'natives-macos-arm64' : 'natives-macos'
-    return arch.contains('aarch64') ? 'natives-linux-arm64' : 'natives-linux'
-}()
-// FFM 版の GL の画素を LWJGL 版と比べる試験は :core-lwjgl（GLFW の見えない窓と LWJGL 版の GlApi）を試験だけで使う
-// （公開物の依存には入らない。書体は :core が純 Java で読む。M6b）
-dependencies {
-    testImplementation project(':core-lwjgl')
-    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl'].each { testRuntimeOnly "org.lwjgl:${it}:3.3.3:${lwjglNatives}" }
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -63,52 +45,6 @@ tasks.withType(JavaCompile).configureEach {
 tasks.named('jar', Jar) {
     // 実行できる JAR として起動したときに FFM の制限された呼び出しを警告なしで許す（クラスパスで使う利用者は起動引数で許す）
     manifest { attributes('Enable-Native-Access': 'ALL-UNNAMED') }
-}
-
-tasks.named('test', Test) {
-    useJUnitPlatform()
-    workingDir = rootProject.projectDir // 見本は core/src/test/resources/media をリポジトリ直下からの相対パスで読む
-    jvmArgs '--enable-native-access=ALL-UNNAMED'
-    maxHeapSize = '1g'
-    inputs.dir(rootProject.file('core/src/test/resources/media')).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('mediaSamples')
-    testLogging { showStandardStreams = true }
-}
-
-// 明示の JPMS（M6f-7H-4）: 5 成果物の JAR とその依存の JAR だけを並べたモジュールパスを JpmsDescriptorTest に渡す。試験は記述子を
-// 読み、外のモジュールからの内部の参照がコンパイルで落ちること・モジュールパスで動くことを確かめる（試験そのものはクラスパスで動く）。
-// Java 25 の記述子は Java 21 では読めないので、Java 25 のこのモジュールに置く
-configurations {
-    jpmsModulePath {
-        canBeConsumed = false
-        canBeResolved = true
-        transitive = true
-        attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME)) }
-    }
-}
-dependencies {
-    jpmsModulePath project(':core')
-    jpmsModulePath project(':core-gl')
-    jpmsModulePath project(':core-lwjgl')
-    jpmsModulePath project(':core-vulkan')
-    jpmsModulePath 'org.slf4j:slf4j-api:2.0.9'
-}
-tasks.named('test', Test) {
-    def ownJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
-    def libraries = configurations.jpmsModulePath
-    dependsOn tasks.named('jar')
-    inputs.files(libraries).withNormalizer(ClasspathNormalizer).withPropertyName('jpmsModulePath')
-    inputs.file(ownJar).withPropertyName('jpmsOwnJar')
-    // 試験が読む各モジュールのソース（ServiceLoader の呼び出し箇所と uses の照合）
-    ['core', 'core-gl', 'core-lwjgl', 'core-vulkan', 'core-desktop'].each { m ->
-        inputs.dir(rootProject.file("${m}/src/main")).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("jpmsSources-${m}")
-    }
-    def engineVersion = project.version.toString()
-    inputs.property('jpmsVersion', engineVersion)
-    systemProperty 'bulix.jpms.version', engineVersion
-    doFirst {
-        systemProperty 'bulix.jpms.modulePath', (libraries.files.findAll { it.name.endsWith('.jar') } + [ownJar.get().asFile])
-                .collect { it.absolutePath }.join(File.pathSeparator)
-    }
 }
 
 // 単体ビューアで動画と音を再生する: ./gradlew :core-desktop:runViewer --args="page.html 1280 800"
@@ -126,7 +62,7 @@ configurations {
 dependencies {
     if (!viewerOnWindows) viewerRuntime project(':core-lwjgl')
     (viewerOnWindows ? [] : ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl']).each {
-        viewerRuntime "org.lwjgl:${it}:3.3.3:${lwjglNatives}"
+        viewerRuntime "org.lwjgl:${it}:${lwjglVersion}:${lwjglNatives}"
     }
     viewerRuntime 'org.slf4j:slf4j-simple:2.0.9'
 }
@@ -139,121 +75,8 @@ tasks.register('runViewer', JavaExec) {
     jvmArgs '--enable-native-access=ALL-UNNAMED', '-Dfile.encoding=UTF-8'
 }
 
-// デモ（:core の core/demo。公開物には入れない）を純 Java の窓で開く: Windows は Win32 の窓（FFM）に WGL と FFM 版の GlApi で描く
-// （窓の系は WindowSystem の順で選ぶ。--render software で CPU）。他の OS は :core-lwjgl の GLFW の窓。ShowcaseApp の GL の計測の
-// モード（--bench ほか）は MOD と同じ LWJGL 版の GL を測るので、:core の viewerRuntime（LWJGL）もクラスパスに載せる。
-// デモは core/demo/java から自動で拾う（名前が *App で main を持ち、DemoLaunch か StandaloneViewer で窓を開くクラス。FooApp は run + Foo。
-// パッケージはデモごと〈demo.showcase ほか〉、頁は core/demo/resources/<デモ>/）。
-// デモを足しても、この表と IDE の実行の設定を書き足さない。
-//   ./gradlew :core-desktop:runShowcase                                   窓で表示
-//   ./gradlew :core-desktop:runShowcase --args="--png out.png --after 3000"   窓なしで PNG
-configurations {
-    demoRuntime {
-        canBeConsumed = false
-        canBeResolved = true
-        attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME)) }
-    }
-}
-dependencies {
-    demoRuntime project(path: ':core', configuration: 'demoElements')
-    demoRuntime project(':core-lwjgl')
-    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl'].each { demoRuntime "org.lwjgl:${it}:3.3.3:${lwjglNatives}" }
-    demoRuntime 'org.slf4j:slf4j-simple:2.0.9'
-}
-def demoSourceDir = rootProject.file('core/demo/java')
-def demoSources = fileTree(demoSourceDir) { include '**/*App.java' }.files.sort { it.name }
-def demoApps = demoSources.findAll { f ->
-    def text = f.getText('UTF-8')
-    text.contains('static void main') && (text.contains('DemoLaunch.open') || text.contains('StandaloneViewer'))
-}.collect { f ->
-    def text = f.getText('UTF-8')
-    def className = demoSourceDir.toPath().relativize(f.toPath()).toString().replace(File.separatorChar, (char) '.') - ~/\.java$/
-    def simpleName = f.name - ~/\.java$/
-    // 説明はクラスの Javadoc の最初の文（括弧の中の「。」では切らない）
-    def doc = (text =~ /(?s)\/\*\*\s*\n(.*?)\*\//)
-    def description = simpleName
-    if (doc.find()) {
-        def body = doc.group(1).replaceAll(/(?m)^\s*\*\s?/, '').replaceAll(/\s*\n\s*/, '').replaceAll(/\{@(?:code|link|linkplain) ([^}]+)}/, '$1')
-        int depth = 0
-        for (int i = 0; i < body.length(); i++) {
-            char c = body.charAt(i)
-            if (c == (char) '（' || c == (char) '(') depth++
-            else if ((c == (char) '）' || c == (char) ')') && depth > 0) depth--
-            else if (c == (char) '。' && depth == 0) { description = body.substring(0, i + 1); break }
-        }
-    }
-    [task: 'run' + (simpleName - ~/App$/), className: className, simpleName: simpleName, description: description]
-}
-// デモが読む -D の設定（System.getProperty・Boolean.getBoolean ほかの鍵の頭の語。showcase.*・video.* ほか）を Gradle の -D から渡す
-def demoPropertyPrefixes = demoSources.collectMany { f ->
-    (f.parentFile.listFiles().findAll { it.name.endsWith('.java') } as List).collectMany { src ->
-        (src.getText('UTF-8') =~ /(?:getProperty|getBoolean|getInteger|getLong)\("([A-Za-z0-9_]+)\./).collect { it[1] }
-    }
-}.toSet() - ['java', 'jdk', 'sun', 'user', 'os', 'file', 'line', 'path']
-demoApps.each { app ->
-    tasks.register(app.task, JavaExec) {
-        group = 'application'
-        description = app.description
-        classpath = sourceSets.main.runtimeClasspath + configurations.demoRuntime
-        mainClass = app.className
-        workingDir = rootProject.projectDir
-        jvmArgs '--enable-native-access=ALL-UNNAMED', '-Dfile.encoding=UTF-8'
-        System.properties.each { k, v ->
-            if (demoPropertyPrefixes.contains(k.toString().takeWhile { it != '.' }) && k.toString().contains('.')) systemProperty k.toString(), v
-        }
-        if (app.task == 'runShowcase' && System.getProperty('showcase.jfr') != null) {
-            jvmArgs "-XX:StartFlightRecording=filename=${System.getProperty('showcase.jfr')},settings=profile"
-        }
-    }
-}
-
-// IntelliJ の実行の設定（.run/demo - *.run.xml。上のタスクを Gradle で呼ぶ）を、デモの一覧から作り直す。IntelliJ の Gradle の
-// 同期（idea.sync.active）のたびに自動で行い、消えたデモの設定は消す。生成物なので Git に載せない（.gitignore）。
-//   ./gradlew :core-desktop:demoRunConfigs      手で作り直す
-def writeDemoRunConfigs = {
-    def dir = rootProject.file('.run')
-    dir.mkdirs()
-    def wanted = [] as Set
-    demoApps.each { app ->
-        def name = "demo - ${app.simpleName}"
-        wanted << "${name}.run.xml".toString()
-        def xml = """<component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="${name}" type="GradleRunConfiguration" factoryName="Gradle" folderName="Demo (core-desktop)">
-    <ExternalSystemSettings>
-      <option name="executionName" />
-      <option name="externalProjectPath" value="\$PROJECT_DIR\$" />
-      <option name="externalSystemIdString" value="GRADLE" />
-      <option name="scriptParameters" value="" />
-      <option name="taskDescriptions">
-        <list />
-      </option>
-      <option name="taskNames">
-        <list>
-          <option value=":core-desktop:${app.task}" />
-        </list>
-      </option>
-      <option name="vmOptions" />
-    </ExternalSystemSettings>
-    <ExternalSystemDebugServerProcess>true</ExternalSystemDebugServerProcess>
-    <ExternalSystemReattachDebugProcess>true</ExternalSystemReattachDebugProcess>
-    <DebugAllEnabled>false</DebugAllEnabled>
-    <RunAsTest>false</RunAsTest>
-    <method v="2" />
-  </configuration>
-</component>
-"""
-        def f = new File(dir, "${name}.run.xml")
-        if (!f.exists() || f.getText('UTF-8') != xml) f.write(xml, 'UTF-8')
-    }
-    dir.listFiles().findAll { it.name.startsWith('demo - ') && it.name.endsWith('.run.xml') && !wanted.contains(it.name) }*.delete()
-}
-tasks.register('demoRunConfigs') {
-    group = 'ide'
-    description = 'core/demo のデモごとに IntelliJ の実行の設定（.run/demo - *.run.xml）を作り直す（Gradle の同期でも自動で行う）'
-    doLast { writeDemoRunConfigs() }
-}
-if (System.getProperty('idea.sync.active') == 'true') writeDemoRunConfigs()
-
+// 公開設定（A10）は archivesName の後で読む
 apply from: rootProject.file('gradle/publish-core-module.gradle')
-// 画面・GPU の有無を試験の入力にする（M6a-8）
-apply from: rootProject.file('gradle/device-tests.gradle')
+
+// 試験・計測・デモの設定。配布用の枝 main には無い（M6a）
+if (file('dev.gradle').exists()) apply from: file('dev.gradle')

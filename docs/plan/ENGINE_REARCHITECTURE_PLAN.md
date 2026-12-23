@@ -10,7 +10,7 @@
 
 **目標は低性能 PC でも入力やスクロールが滑らかに続き、同じ表示結果・同じ操作の条件で Chrome を上回ること。** 平均時間に加え、遅いフレーム、入力から表示までの遅延、長時間動作時のメモリを追う。
 
-**[7H-8](#candidate-results) は候補 `2.0.0-rc.9`（`cb4ee9e0`）で合格（2026-12-22）。[M6a-5](#m6a-5)（分割と独立検証）も済み、エンジンは `bulixengine/bulix`、MOD は `nishiyu24/EnderFrameLib` にある。[M6f-9](PUBLIC_API_DESIGN.md#m6f-9)（公開の時刻・入力・例外の形）を進めている（4 件とも済み）。その確認で挙がった動作の契約の直し [M6f-10](PUBLIC_API_DESIGN.md#m6f-10) も実装は済み（2026-12-23）で、残りは新しい候補での 7H の取り直し。[M6a-8](#m6a-8)（番人・CI・`common` の分割）は実際の CI まで確かめて完了。これらを含む候補 `2.0.0-rc.10`（`3df0525e1`）を手元に発行し、配布物の検査・窓なしの外部利用例・WPT の JS 7 / 7・候補の JAR での MOD の検査（516 件、GameTest 6 / 6 が 2 種類）は合格（2026-12-23）。実窓 4 通り、公開（プレリリース `v2.0.0-rc.10`）、公開物での MOD の検査、WPT の全件、配布 JAR での実機の操作も合格した（[結果](#rc10-results)）。残りは人の手だけの項目（音・IME の変換ほか）を以前の版から引き継ぐかの判断で、決まれば alpha へ進める。** rc.8 は、正しい長い CSS の値でスタックがあふれるエンジンの欠陥が CI（`7725c938`）で見つかり不合格。直して rc.9 を発行し、手元の自動の項目を取り直した。[7H-7D](#pre-split) は利用者の確認と、rc.8・rc.9 の配布 JAR の機械での操作で済んだ。 rc.5 の操作で見つけた欠陥、YouTube を映像と音の 2 本で取る変更、構造の再監査の 4 件を入れて rc.6（`8180c850`）を発行したが、MOD の単独の試験でエンジンの退行（文書の子の入れ替え）が見つかり不合格にした。直して rc.7（`9d0b4185`）を発行した。その後の操作で見つけた、遅い配信元の動画の止まりと背を向けた画面の音の途切れを直し、`ac65bcc2` から rc.8 を発行して 7H の自動の項目を取り直した（[結果](#candidate-results)）。エンジンを変えたら、発行の前に今のソースを `build/repo` へ出し、EnderFrameLib の `scripts/check.sh --engine` で MOD も試す（[手順](../../CONTRIBUTING.md)）。2026-12-22 以前のコミットの番号は分割前の EnderFrameLib のもの（[新旧の対応表](archive/15_split_commit_map.txt)）。
+**[7H-8](#candidate-results) は候補 `2.0.0-rc.9`（`cb4ee9e0`）で合格（2026-12-22）。[M6a-5](#m6a-5)（分割と独立検証）も済み、エンジンは `bulixengine/bulix`、MOD は `nishiyu24/EnderFrameLib` にある。[M6f-9](PUBLIC_API_DESIGN.md#m6f-9)（公開の時刻・入力・例外の形）を進めている（4 件とも済み）。その確認で挙がった動作の契約の直し [M6f-10](PUBLIC_API_DESIGN.md#m6f-10) も実装は済み（2026-12-23）で、残りは新しい候補での 7H の取り直し。[M6a-8](#m6a-8)（番人・CI・`common` の分割）は実際の CI まで確かめて完了。これらを含む候補 `2.0.0-rc.10`（`3df0525e1`）を手元に発行し、配布物の検査・窓なしの外部利用例・WPT の JS 7 / 7・候補の JAR での MOD の検査（516 件、GameTest 6 / 6 が 2 種類）は合格（2026-12-23）。実窓 4 通り、公開（プレリリース `v2.0.0-rc.10`）、公開物での MOD の検査、WPT の全件、配布 JAR での実機の操作も合格した（[結果](#rc10-results)）。人の手だけの項目（音・IME の変換ほか）は以前の版の合格を引き継ぐと利用者が決め（2026-12-23）、7H は rc.10 で済んだ。[alpha の準備](#alpha-prep)（NOTICE と許諾・配布用の枝の生成・署名と bundle）は済み、alpha には利用者が用意する鍵とトークンが要る。** rc.8 は、正しい長い CSS の値でスタックがあふれるエンジンの欠陥が CI（`7725c938`）で見つかり不合格。直して rc.9 を発行し、手元の自動の項目を取り直した。[7H-7D](#pre-split) は利用者の確認と、rc.8・rc.9 の配布 JAR の機械での操作で済んだ。 rc.5 の操作で見つけた欠陥、YouTube を映像と音の 2 本で取る変更、構造の再監査の 4 件を入れて rc.6（`8180c850`）を発行したが、MOD の単独の試験でエンジンの退行（文書の子の入れ替え）が見つかり不合格にした。直して rc.7（`9d0b4185`）を発行した。その後の操作で見つけた、遅い配信元の動画の止まりと背を向けた画面の音の途切れを直し、`ac65bcc2` から rc.8 を発行して 7H の自動の項目を取り直した（[結果](#candidate-results)）。エンジンを変えたら、発行の前に今のソースを `build/repo` へ出し、EnderFrameLib の `scripts/check.sh --engine` で MOD も試す（[手順](../../CONTRIBUTING.md)）。2026-12-22 以前のコミットの番号は分割前の EnderFrameLib のもの（[新旧の対応表](archive/15_split_commit_map.txt)）。
 
 **順序**　[7H-7A〜D](#pre-split) → [7H-8 の判定](#candidate-results) → [M6a-5A〜D の分割と独立 CI](#m6a-5) → [alpha](#ga) → [互換性確認・beta](PUBLIC_API_DESIGN.md#m6f-8)。履歴の調査と CI の設計は並行してよい。
 
@@ -297,7 +297,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 39 | [M9-6](#m9-6) | 論理が塞がってもスクロールを進め、描画のスレッドの復号と GPU の待ちを無くす | 未着手 |
 | 40 | [M9-5](#m9-5) | Chrome 比 1.15 倍を超える残りの場面を内訳から削る（§4.6 の GA の条件） | 未着手 |
 | 41 | [M6a・f・j・g・h](#ga) | 公開工程の残り（alpha → [M6f-8](PUBLIC_API_DESIGN.md#m6f-8)・beta、Wayland・WPT・安全検証・GA）。前倒しした段は繰り返さない | 一部完了 |
-| 独立 | [M6f-7H](#mod-progress) | 公開契約・JPMS・外部利用例・MOD 実機・共通回帰を同じ候補で確認する | 7H-1〜6・7H-7B・7H-7C 済み。候補 `2.0.0-rc.9` で自動の検査・MOD 単独・GameTest・7H-8 の自動の共通回帰と OS をまたぐ再現が合格。7H-7A・7H-7D も済み。**7H-8 は合格（2026-12-22）**。公開 API を変えたので `2.0.0-rc.10` で取り直し、自動の検査と機械での操作は合格（2026-12-23。[結果](#rc10-results)）。残りは人の手だけの項目の扱い |
+| 独立 | [M6f-7H](#mod-progress) | 公開契約・JPMS・外部利用例・MOD 実機・共通回帰を同じ候補で確認する | 7H-1〜6・7H-7B・7H-7C 済み。候補 `2.0.0-rc.9` で自動の検査・MOD 単独・GameTest・7H-8 の自動の共通回帰と OS をまたぐ再現が合格。7H-7A・7H-7D も済み。**7H-8 は合格（2026-12-22）**。公開 API を変えたので `2.0.0-rc.10` で取り直し、自動の検査と機械での操作は合格（2026-12-23。[結果](#rc10-results)）。人の手だけの項目は以前の版の合格を引き継ぐ（利用者の判断。2026-12-23）。**済み** |
 | 独立 | [M6a-5](#m6a-5) | 履歴と成果物の保全、文書・CI の分離、切り出し、独立検証 | **済み（2026-12-22）**。A〜D の記録は [M6a-5](#m6a-5) |
 | 独立 | [M6f-9](PUBLIC_API_DESIGN.md#m6f-9) | 公開の時刻・ポインタの入力・例外の報告の形を決める | 実装は済み（2026-12-22）。公開 API の差分は外からの点検を 2 回受け、挙がった直しは M6f-10 で行った。rc.10 で 7H を取り直した（[結果](#rc10-results)）。alpha の前提 |
 | 独立 | [M6f-10](PUBLIC_API_DESIGN.md#m6f-10) | 公開 API の動作の契約（終了・移動・失敗の後）と、後から変えられない形・足りない口を直す | 実装は済み（2026-12-23。組 A〜F）。rc.10 で 7H を取り直した（[結果](#rc10-results)）。alpha の前提 |
@@ -840,7 +840,20 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 | 実機（開発） | 指定なしの `runClient` が固定した rc.9 で起動、ERROR 0。コンテナ・Canvas の見本・ショーケース・動画を表示 |
 | 回していない | 音・IME の変換・ホイール・YouTube。JAR が分割前と同じ SHA-256 なので 7H-7D の結果を引き継ぐ |
 
-**alpha の準備**　エンジン 5 本の NOTICE に MOD 固有の記載がある。両側の LICENSE・NOTICE・テンプレート由来の表示を点検し、`core/build.gradle` と `gradle/publish-core-module.gradle` の POM/SCM を新 URL にそろえる。`dev` → `main` の生成スクリプトを整備する。候補確定後に JAR や依存メタデータを変える場合は別の版を発行し、[再判定規則](#candidate-results) に従う。
+<a id="alpha-prep"></a>
+
+**alpha の準備（2026-12-23・済み）**　手順は [CONTRIBUTING の「公開」](../../CONTRIBUTING.md)。
+
+| 項目 | 結果 |
+| --- | --- |
+| NOTICE と許諾 | MOD の部品（yt-dlp・JNA・MDK）の記載を外し、同梱する第三者のデータと生成物 6 件（Brotli・Unicode・WHATWG・OpenGL・Vulkan・Wayland）の許諾を `THIRD_PARTY_LICENSES.txt` にまとめ、15 の JAR に入れた。rc.10 までは許諾文が無かった。`CandidateInspector` が JAR ごとに見る |
+| ビルドの設定 | 各モジュールの試験・計測・デモを `dev.gradle` へ分けた。`:core` の公開設定の重複と旧 OSSRH（`MAVEN_REPO_URL`）を消した。タスクの一覧は分割の前と同じ |
+| `main` の生成 | `scripts/MakeDistribution.java` が許す一覧 `scripts/distribution/files.txt` で 1,498 ファイルの木を作る。その木だけで組んだ 25 ファイルは `dev` のものとバイト一致。`dev` の前の版との差は NOTICE と許諾文（とそのハッシュを書く `.module`）だけ |
+| 公開 | `main` の `release.yml` が署名し、`scripts/CentralBundle.java` が欠け・和・署名の形を検査して Central Portal へ送る（公開は人が押す）。手元では使い捨ての鍵で署名 25 件の検証と bundle の作成、送信は手元の受け口まで。**Central への実際の送信と GitHub での `release.yml` は未実施** |
+
+検証（2026-12-23、Windows 11・Temurin 21・25 と WSL の Ubuntu）: Windows の全モジュール 5,476 件・失敗 0（スキップ 27）、`verifyPublishedModules`、`costGate`・`memoryAndLatencyGate`（両 OS）、`ci-linux.ps1 -Full` が合格。1 回目の全件で落ちた `ScrollCostTest`（スレッドの CPU 時間の 15.6 ms 刻みで両者が並ぶ揺れ）は、GPU へ出す図形の数（141 対 5）と交互の計測で判定する形に直した（空き・全コアの負荷で各 20 回、失敗 0）。
+
+残り: 利用者が User Token・署名の鍵・`maven-central` の環境を用意する。JAR の中身（NOTICE・許諾文）が rc.10 と違うので、alpha の版は [再判定規則](#candidate-results) に従って確かめる。
 
 **文書の整備（2026-12-22）**　利用ガイド・技術資料・実機手順を HTML に移した。[公開手順](../../scripts/docs-site/README.md) に従って生成する。対応表の生成元と Java 探索先を改名後のパスに合わせ、探索 0 件を検出する。コピー上で第1〜4節を再生成し、第5・6節の保持を確認した。配布資源の `fidelity-dump.html` にも新しい文書名を反映した。発行済み rc.3 は変更せず、この更新を含めて発行するときは別版として再判定する。
 
@@ -893,7 +906,7 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 | 段 | 内容（残作業のみ） | 前提 | 状態 |
 | :--- | :--- | :---: | :---: |
-| **M6a** | **alpha**: Central Portal への公開・GPG の署名・sources と javadoc の jar を CI から 1 回通し、`dev` → `main` の生成スクリプトで配布用の枝を作って `2.0.0-alpha.1` を出す（手順は記録 09 の「公開の手順」。Minecraft 固有のものの移動は M6a-3、改名は M6a-4 へ前倒しした） | M6a-0〜4・**[M6a-5](#m6a-5)**・M6a-6・M9-4・**M6f-1〜7・[M6f-9](PUBLIC_API_DESIGN.md#m6f-9)・[M6f-10](PUBLIC_API_DESIGN.md#m6f-10)**（**3A〜3C 必須**。既存の WPT 修正、M9-5、GA 後の P7g は待たない） | 未着手 |
+| **M6a** | **alpha**: Central Portal への公開・GPG の署名・sources と javadoc の jar を CI から 1 回通し、`dev` → `main` の生成スクリプトで配布用の枝を作って `2.0.0-alpha.1` を出す（手順は記録 09 の「公開の手順」。Minecraft 固有のものの移動は M6a-3、改名は M6a-4 へ前倒しした） | M6a-0〜4・**[M6a-5](#m6a-5)**・M6a-6・M9-4・**M6f-1〜7・[M6f-9](PUBLIC_API_DESIGN.md#m6f-9)・[M6f-10](PUBLIC_API_DESIGN.md#m6f-10)**（**3A〜3C 必須**。既存の WPT 修正、M9-5、GA 後の P7g は待たない） | 準備は済み（[記録](#alpha-prep)）。送信と公開は未着手 |
 | **M6f-8** | **beta**　[実際に配布した alpha と次の候補の照合](PUBLIC_API_DESIGN.md#m6f-8)、移行例と互換性方針の確定、beta 公開 | M6a（alpha） | 未着手 |
 | **M6j ④⑤** | **Wayland 仕上げと既定切替**: `fractional-scale-v1`＋`viewporter`・`text-input-v3` IME・`wl_data_device` クリップボードを実装し（`xdg_popup` は Track P へ延期）、Linux 既定 `WindowSystem` を Wayland（未対応環境は GLFW へフォールバック）へ切り替える | M6j ①〜③（済） | 一部済（①〜③ 済） |
 | **M6g ②〜⑥⑧** | **WPT スプリント・安全検証**: M7〜M9 の基盤刷新上で WPT 段 1 を実測し GA 目標合格率を確定・引き上げ（②。引き上げの中身は §1.7 の系統の段 M8-15〜20・M7-8・M9-3B）、対応 CSS 一覧と既知の制限を自動生成（③⑧）、Jazzer ファズ（④）、残り資源上限と `FontSources` パス制限・`SECURITY.md` 整備（⑤⑥）。合わせて M6i ⑤ の MOD 実機操作を確認 | M6g-0・M7〜M9 | 一部済（①⑤一部⑦ 済） |
@@ -955,12 +968,12 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 | --- | --- |
 | 発行と配布物 | `publish-candidate.sh` の検査の問題 0、窓なしの外部利用例 6 通り、WPT の JS 7 / 7。core `5b8e6e52…`（5,256,349 B）・gl `c91757ff…`・lwjgl `0a6f69f1…` |
 | 実窓 | GLFW（Java 21）と Win32（Java 25）× 両方式の 4 通り。全て 1 回目のクリック |
-| 公開 | Release `v2.0.0-rc.10`（プレリリース）に 9 ファイルと `manifest.tsv`。JAR の NOTICE は旧い名前のままで、alpha で直す |
+| 公開 | Release `v2.0.0-rc.10`（プレリリース）に 9 ファイルと `manifest.tsv`。JAR の NOTICE は旧い名前のまま（[その後 `dev` で直した](#alpha-prep)） |
 | MOD（`84c1d614`） | 公開先から取った 9 ファイルを照合し、516 件（スキップ 0）・GameTest 6 / 6＋配布 JAR 6 / 6。CI も成功 |
 | 共通回帰 | 手元の Windows の全件は、型の形を変えた影響で落ちた試験 2 件（`PlatformContractTest`・`JpmsDescriptorTest`）を直して取り直した。CI（`3df0525e1`）の Windows は core 4,959・desktop 70、失敗 0。Linux Full 5,467・失敗 0、`costGate`・`memoryAndLatencyGate`（両 OS）。独立照合つきの変異の試験 115 件。WPT の段の全件は Windows で後退 0、Linux で回帰 0 |
 | OS をまたぐ組み直し | WSL の JDK が 21.0.13・25.0.5.1 で候補（21.0.12.1・25.0.5）と違うため、25 ファイル中 12 がバイト一致。残る 13 の差は、JDK の版が入る `module-info.class`・javadoc の付属の JS と、それを含む JAR のハッシュを書く `.module` だけ |
 | 実機（配布 JAR。機械での操作、音量 0、世界は複製） | 日本語の入力・途中への挿入・Home・End・Delete・ドラッグで選んで置き換え・チェックとラジオ、D-1・D-3・E-1・E-2（a）・E-3・E-4・G-1・V-5（入れた側）・L-1〜L-4、世界の面と動画の繰り返しが期待どおり。ERROR・例外 0 件。C-4 のホイールは利用者が動くことを確かめた（窓への通知では届かない） |
-| rc.10 で回していない | 音を耳で聞く確認（V-1〜V-3・V-7・V-8）、IME の変換（C-2）、Shift を押しながらの選択、V-5 の切った側、YouTube（V-6。同意が要る）、E-2（b）、開発起動の項目（C-1・C-3・D-2・G-2・V-4）、PageDown（C-5） |
+| rc.10 で回していない（以前の版の合格を引き継ぐ。利用者の判断、2026-12-23） | 音を耳で聞く確認（V-1〜V-3・V-7・V-8）、IME の変換（C-2）、Shift を押しながらの選択、V-5 の切った側、YouTube（V-6。同意が要る）、E-2（b）、開発起動の項目（C-1・C-3・D-2・G-2・V-4）、PageDown（C-5） |
 
 <a id="split-rehearsal"></a>
 

@@ -1,0 +1,9 @@
+// LWJGL の版と、この機械のネイティブの分類。適用した側は lwjglVersion・lwjglNatives で読む。
+ext.lwjglVersion = '3.3.3'
+ext.lwjglNatives = {
+    def os = System.getProperty('os.name').toLowerCase()
+    def arch = System.getProperty('os.arch').toLowerCase()
+    if (os.contains('win')) return arch.contains('aarch64') || arch.contains('arm') ? 'natives-windows-arm64' : 'natives-windows'
+    if (os.contains('mac')) return arch.contains('aarch64') || arch.contains('arm') ? 'natives-macos-arm64' : 'natives-macos'
+    return arch.contains('aarch64') ? 'natives-linux-arm64' : 'natives-linux'
+}()

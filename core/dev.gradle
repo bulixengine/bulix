@@ -1,0 +1,449 @@
+// 開発だけのビルドの設定（試験・試験の補助・デモ・計測・検査の道具）。build.gradle が、このファイルがあるときだけ最後に読む。配布用の枝 main には入れない（M6a。
+// scripts/MakeDistribution.java）。公開物の中身を変える設定はここに置かない。
+
+apply plugin: 'java-test-fixtures'
+
+dependencies {
+    testFixturesImplementation 'com.google.code.gson:gson:2.10.1' // 計測の記録（BenchScenarios・TrialRecord）
+
+    // テストは GL の描画器（:core-lwjgl）も検証するので、そのネイティブを置く（:core の公開物には入らない）。Vulkan（:core-vulkan）は
+    // Java 25 のモジュールなので、その試験は :core-vulkan 自身が持つ（計画書 §3.8 M6c ⑤）
+    testRuntimeOnly "org.lwjgl:lwjgl::${lwjglNatives}"
+    testRuntimeOnly "org.lwjgl:lwjgl-glfw::${lwjglNatives}"
+    testRuntimeOnly "org.lwjgl:lwjgl-opengl::${lwjglNatives}"
+
+    // テストは GPU 実装を含めて検証する（:core の公開依存には含まれない）
+    testImplementation project(':core-gl')
+    testImplementation project(':core-lwjgl')
+
+    // M6i ③: OS のデコーダの試験は JNA 版の口（テストだけ。配布の依存 0 は崩さない。MOD は Minecraft 同梱の JNA を使う）
+    testImplementation 'net.java.dev.jna:jna:5.14.0'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.9'
+
+    // テストの補助（src/testFixtures）。:core 系のテストが共有する（GoldenFiles・TestBoxes・UiEventFixture。MOD は借りない）
+    testFixturesImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
+}
+
+// テストの補助は公開物（Maven の POM・Gradle のモジュール）に載せない
+components.java.withVariantsFromConfiguration(configurations.testFixturesApiElements) { skip() }
+components.java.withVariantsFromConfiguration(configurations.testFixturesRuntimeElements) { skip() }
+
+// テストはリポジトリ直下を作業ディレクトリにして、core/src/test/resources（フォント・ゴールデン・WPT 等）と
+// 実文書（core/src/testFixtures/resources/documents。TestDocuments）を相対パスで読む。MOD のファイルは読まない（M6a-2）
+
+// ---- テストの体制（2026-11-19。CONTRIBUTING.md「テストの回し方」）----
+//   ./gradlew :core:quickTest              開発中の確認。@Tag("slow")（種を多数回すファズ型）と @Tag("timing") を外し、JVM を分けて並列
+//   ./gradlew :core:test                   全件。slow を含めて並列で流し、続けて timing だけを直列の timingTest で流す
+//   ./gradlew :core:test --tests '*Foo*'   絞り込み（timingTest も同じ絞り込みで続く。該当なしは素通り）
+// 並列はテストのクラスを JVM ごとに振り分けるだけで、1 つの JVM の中は従来どおり直列（static な状態を書き換えるテストがあるため、
+// JUnit のスレッド並列は使わない）。本数は -Ptest.forks=N（既定はコア数 / 6、1〜4。2 コアの CI では 1 本＝従来どおり。各テストが内部でワーカーを立てるので、24 コアで 4 本と 6 本は同じ時間〔約 160 秒〕で 4 本の方が CPU の取り合いが少ない）。
+// timing を並列の JVM と同時に流すと CPU の取り合いで実時間が揺れるので、timing は必ず test の後に 1 本で流す。
+// 実時間で合否を決めるテスト（@Tag("timing")）は、共有ランナーの CI（build.yml・full-tests.yml）では -Ptest.excludeTags=timing で外す。
+// TimingTagPolicyTest が付け忘れと CI の渡し忘れを見張る。
+def excludedTags = project.hasProperty('test.excludeTags') ? project.property('test.excludeTags').toString().split(',').collect { it.trim() }.findAll { it } : []
+def testForks = project.hasProperty('test.forks') ? project.property('test.forks').toString().toInteger()
+        : Math.max(1, Math.min(4, Runtime.runtime.availableProcessors().intdiv(6)))
+// テストがクラスパスの外から（リポジトリ直下からの相対パスで）読むファイル。文書の整合（DocConsistencyTest）・回帰カタログ・
+// ラチェット（ソースの走査）・ArchitectureTest・CI のワークフロー（TimingTagPolicyTest）・同梱の HTML など。
+// 入力に申告しないと、文書やコメントだけを直したときに test が UP-TO-DATE / FROM-CACHE で素通りする（2026-11-19）。
+def rootDir = rootProject.projectDir
+ext.repoFilesReadByTests = files(
+        { rootDir.listFiles().findAll { it.isFile() && (it.name.endsWith('.md') || it.name.endsWith('.gradle') || it.name in ['gradle.properties', 'LICENSE', 'NOTICE', 'THIRD_PARTY_LICENSES.txt', '.gitignore']) } },
+        // ビルドの設定を文字で読む番人（KernelBaselineTest・ModuleDependencyGuardTest ほか）
+        { ['core', 'core-gl', 'core-lwjgl', 'core-vulkan', 'core-desktop'].collectMany { m -> ['build.gradle', 'dev.gradle'].collect { new File(rootDir, "${m}/${it}") } }.findAll { it.exists() } },
+        fileTree(new File(rootDir, 'gradle')) { include '*.gradle' },
+        { new File(rootDir, 'core').listFiles().findAll { it.isFile() && it.name.endsWith('.md') } },
+        ['core/src/main/java', 'core-gl/src/main/java', 'core-vulkan/src/main/java', 'core-lwjgl/src/main/java', 'core-desktop/src/main/java',
+         'core/demo/resources', 'core/src/bench-crossengine',
+         'core/src/test/java', 'core-gl/src/test/java', 'core-lwjgl/src/test/java', 'core-vulkan/src/test/java', 'core-desktop/src/test/java',
+         'core/src/testFixtures/java', '.github/workflows', 'scripts', 'core/baseline', 'docs']
+                .collect { new File(rootDir, it) }.findAll { it.exists() }
+                // Office が開いている文書の鍵のファイル（~$*.pptx など）と、scripts の下の単独のビルド（consumer-check・wpt-js）の
+                // Gradle の状態と出力は試験が読まず、使っている間は読めない（ハッシュで落ちる）
+                .collect { dir -> fileTree(dir) { exclude '**/~$*', '**/.gradle/**', '**/build/**' } })
+def configureCoreTest = { Test t, List<String> includeTagList, List<String> excludeTagList, int forks ->
+    t.inputs.files(repoFilesReadByTests).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('repoFilesReadByTests')
+    t.testClassesDirs = sourceSets.test.output.classesDirs
+    t.classpath = sourceSets.test.runtimeClasspath
+    t.useJUnitPlatform {
+        if (!includeTagList.isEmpty()) includeTags(*includeTagList)
+        if (!excludeTagList.isEmpty()) excludeTags(*excludeTagList)
+    }
+    t.maxParallelForks = forks
+    t.maxHeapSize = '3g' // 既定のヒープでは全件実行が OutOfMemoryError で落ちる
+    t.workingDir = rootProject.projectDir
+    t.testLogging { showStandardStreams = true }
+    ['golden.update', 'fidelity.dump', 'fidelity.export', 'benchmark.enforce', 'gpu.baseline.exact', 'gpu.baseline.update', 'wpt.smoke.diag', 'contract.update', 'wpt.parsing.update', 'wpt.parsing.diag', 'ratchet.update', 'oracle.seeds', 'verify.oracle'].each { key ->
+        def value = System.getProperty(key)
+        if (value != null) t.systemProperty key, value
+        t.inputs.property key, value ?: ''
+    }
+    // T4: 公開 API の署名の表（api-signatures.txt）を書き直す。差分を目で見てからコミットする
+    if (project.hasProperty('api.update')) t.systemProperty 'api.update', 'true'
+    t.inputs.property 'api.update', project.hasProperty('api.update')
+}
+
+def timingTest = tasks.register('timingTest', Test) {
+    group = 'verification'
+    description = '実時間で合否を決めるテスト（@Tag("timing")）だけを 1 本の JVM で流す（test の後に自動で続く）'
+    configureCoreTest(it, ['timing'], excludedTags.findAll { it != 'timing' }, 1)
+    // test と同じ --tests の絞り込みを引き継ぐ。絞り込んだ結果に timing が無くても失敗にしない
+    filter.failOnNoMatchingTests = false
+    onlyIf('-Ptest.excludeTags=timing で外した') { !excludedTags.contains('timing') }
+    mustRunAfter tasks.named('test')
+}
+
+tasks.named('test', Test) {
+    configureCoreTest(it, [], (excludedTags + ['timing']).unique(), testForks)
+    finalizedBy timingTest
+    // --tests の絞り込みを timingTest へ写す（コマンド行の --tests は test にしか掛からない）
+    doFirst {
+        def patterns = filter.commandLineIncludePatterns
+        patterns.each { timingTest.get().filter.includeTestsMatching(it) }
+    }
+}
+
+tasks.register('quickTest', Test) {
+    group = 'verification'
+    description = '開発中の確認: @Tag("slow") と @Tag("timing") を外した全テストを並列で流す（push 前は test / ci-linux.ps1）'
+    configureCoreTest(it, [], (excludedTags + ['slow', 'timing']).unique(), testForks)
+    dependsOn 'verifyCoreDependencyGraph'
+}
+
+// デモ（公開物には入れない）: ライブラリだけで動くテストサイト。Java が DOM を操作する。ソースは core/demo に置き、窓で開く
+// 実行タスク（FooApp ごとの runFoo。:core-desktop が core/demo から自動で作る）は :core-desktop にある（Java 25。Windows は
+// Win32 の窓と WGL〈FFM〉で描く。FFM の起動引数を求めるのはデスクトップのモジュールだけ。決定 BD）。
+//   ./gradlew :core-desktop:runShowcase                                   窓で表示
+//   ./gradlew :core-desktop:runShowcase --args="--png out.png --after 3000"   窓なしで PNG
+// A9: 外部の利用者が api だけで拡張を書けることを示すサンプル（独自タグ 1 つ＋翻訳）。
+// ソースは io.github.bulixengine.api.* と JDK だけを参照する（ApiSampleTest が検査）。:core の公開物には含めない
+sourceSets {
+    apiSample {
+        java.srcDir 'src/apiSample/java'
+        compileClasspath += sourceSets.main.output + configurations.compileClasspath
+        runtimeClasspath += sourceSets.main.output + configurations.runtimeClasspath
+    }
+}
+dependencies {
+    testImplementation sourceSets.apiSample.output
+}
+sourceSets {
+    demo {
+        java.srcDir 'demo/java'
+        compileClasspath += sourceSets.main.output + configurations.compileClasspath + configurations.viewerRuntime
+        runtimeClasspath += sourceSets.main.output + configurations.viewerRuntime
+    }
+}
+dependencies {
+    // デモのうち、テストで守るもの（Three.js 風の Scene3D API。`:core` 本体には含めない。S5）
+    testImplementation sourceSets.demo.output
+}
+// デモのクラスを :core-desktop の窓のデモの実行タスクへ渡す（別のプロジェクトの設定を直に解かない。公開物には入れない）
+def demoJar = tasks.register('demoJar', Jar) {
+    archiveClassifier = 'demo'
+    from sourceSets.demo.output
+}
+configurations {
+    demoElements {
+        canBeConsumed = true
+        canBeResolved = false
+    }
+}
+artifacts {
+    demoElements(demoJar)
+}
+
+tasks.register('runUiWatch', JavaExec) {
+    group = 'application'
+    description = '保存ごとの前後の比較（監視モード）: フォルダの HTML・CSS・台本を見張り、起動時の版と動きを含めて比べて報告を書き直す'
+    classpath = sourceSets.demo.output + sourceSets.demo.runtimeClasspath
+    mainClass = 'io.github.bulixengine.demo.uiwatch.UiWatchApp'
+    workingDir = rootProject.projectDir
+    standardInput = System.in
+    args((project.findProperty('uiWatch.args') ?: 'core/demo/resources/uiwatch card.html card.script build/ui-watch').toString().split(' ').findAll { !it.isEmpty() })
+}
+
+// ---- 計測（docs/BENCHMARK.html）----
+// JMH のマイクロベンチと、本番の経路の段別プロファイル。公開物には入れない。
+//   ./gradlew :core:jmh                                   全部（遅い。数分）
+//   ./gradlew :core:jmh -Pjmh.args="PipelineBench.restyle -p doc=showcase -f 1 -wi 2 -i 3 -prof gc"
+//   ./gradlew :core:profile -Pprofile.args="large-list 400 --mutate" [-Pprofile.jfr=build/profile.jfr]
+sourceSets {
+    jmh {
+        java.srcDir 'src/jmh/java'
+        // ベンチは表示項目の列をテストの道具（src/testFixtures の TestItems）で組む（本体は列を持たない。M3b-4c-2b-3b-2b-3）
+        compileClasspath += sourceSets.main.output + sourceSets.testFixtures.output + configurations.compileClasspath + configurations.viewerRuntime
+        runtimeClasspath += sourceSets.main.output + sourceSets.testFixtures.output + configurations.runtimeClasspath + configurations.viewerRuntime
+    }
+}
+dependencies {
+    jmhImplementation 'org.openjdk.jmh:jmh-core:1.37'
+    jmhAnnotationProcessor 'org.openjdk.jmh:jmh-generator-annprocess:1.37'
+}
+tasks.register('jmh', JavaExec) {
+    group = 'verification'
+    description = 'JMH マイクロベンチ（パイプライン各段・CPU ラスタ）'
+    classpath = sourceSets.jmh.output + sourceSets.jmh.runtimeClasspath
+    mainClass = 'org.openjdk.jmh.Main'
+    workingDir = rootProject.projectDir
+    if (project.hasProperty('jmh.args')) args(project.property('jmh.args').toString().split(' ').findAll { !it.isEmpty() })
+}
+tasks.register('profile', JavaExec) {
+    group = 'verification'
+    description = '本番の経路で段別の所要時間を表にする（PipelineProfileMain）。-Pprofile.jfr=ファイル で JFR も取る'
+    classpath = sourceSets.jmh.output + sourceSets.jmh.runtimeClasspath
+    mainClass = project.findProperty('profile.main') ?: 'io.github.bulixengine.bench.PipelineProfileMain'
+    workingDir = rootProject.projectDir
+    if (project.hasProperty('profile.sample')) systemProperty 'profile.sample', 'true'
+    if (project.hasProperty('threads')) systemProperty 'bulix.threads', project.property('threads').toString() // A3: ワーカー数ごとの計測
+    if (project.hasProperty('profile.font')) systemProperty 'profile.font', project.property('profile.font').toString() // A2: 実書体での計測
+    if (project.hasProperty('profile.stagealloc')) systemProperty 'profile.stagealloc', 'true'
+    if (project.hasProperty('profile.jfr')) jvmArgs "-XX:StartFlightRecording=filename=${project.property('profile.jfr')},settings=profile"
+    if (project.hasProperty('profile.args')) args(project.property('profile.args').toString().split(' ').findAll { !it.isEmpty() })
+}
+
+dependencies {
+    testImplementation sourceSets.cssgen.output // 生成器そのものの試験（CssSourceGenTest）
+}
+
+// デモ・計測用のソースが腐らないよう、check でコンパイルだけは通す（実行はしない）
+tasks.named('check') { dependsOn 'compileDemoJava', 'compileJmhJava' }
+
+tasks.named('test') { dependsOn 'verifyCoreDependencyGraph' }
+
+// G4: :core だけのクラスパス（GPU 実装・窓・OpenGL・GLFW・Vulkan のどれも無い）で SOFTWARE が動き、GPU 指定は
+// 足すべきモジュールを名指しして失敗することを、実際に別 JVM で確かめる。
+configurations {
+    coreOnlyRuntime {
+        canBeConsumed = false
+        canBeResolved = true
+        extendsFrom implementation
+        attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME)) }
+    }
+}
+dependencies {
+    coreOnlyRuntime 'org.slf4j:slf4j-simple:2.0.9'
+}
+sourceSets {
+    coreOnlySmoke {
+        java.srcDir 'src/coreOnlySmoke/java'
+        compileClasspath += sourceSets.main.output + configurations.compileClasspath
+        runtimeClasspath += sourceSets.main.output + configurations.coreOnlyRuntime
+    }
+}
+tasks.register('runCoreOnlySmoke', JavaExec) {
+    group = 'verification'
+    description = ':core だけのクラスパスで SOFTWARE が動き、GPU / 窓の指定が足すモジュール名つきで失敗することを確かめる'
+    classpath = sourceSets.coreOnlySmoke.output + sourceSets.coreOnlySmoke.runtimeClasspath
+    mainClass = 'io.github.bulixengine.smoke.CoreOnlySmoke'
+    workingDir = rootProject.projectDir
+}
+tasks.named('check') { dependsOn 'runCoreOnlySmoke' }
+
+// 計測を Gradle を介さずに繰り返し回すためのクラスパス（1 行 1 要素）を build/profile-classpath.txt に書く。
+// 計測中に別の作業が core/build を再ビルドすると途中でクラスが消えるので、スクリプトはこの一覧を写しへ複製して使う。
+tasks.register('profileClasspath') {
+    group = 'verification'
+    description = 'profile / jmh と同じ実行時クラスパスを build/profile-classpath.txt に書く'
+    dependsOn 'jmhClasses'
+    def cp = sourceSets.jmh.output + sourceSets.jmh.runtimeClasspath
+    def out = layout.buildDirectory.file('profile-classpath.txt')
+    outputs.file(out)
+    outputs.upToDateWhen { false }
+    doLast {
+        out.get().asFile.text = cp.files.findAll { it.exists() }.collect { it.absolutePath }.join('\n') + '\n'
+    }
+}
+
+// ---- Track P1b: コールド起動の AOT キャッシュ（JEP 483 / 514）----
+// エンジンのコンパイル・テスト・MOD は Java 21 のまま。JDK 25 はこのタスクの子 JVM（訓練と計測）だけが使い、
+// 実行時に初めて解決する（他のタスクの設定では取りに行かない）。AOT キャッシュはクラスパスが jar だけのときしか使えないので、
+// 計測用のクラス（jmh）も jar にまとめる。
+//   ./gradlew :core:coldStartAb                                  訓練（無ければ）→ JDK 21 / 25 / 25+AOT の交互 A/B
+//   ./gradlew :core:coldStartAb -Pab.rounds=7 -Pab.retrain -Pab.doc=large-list-2000 -Pab.fonts=fallback
+def jmhJar = tasks.register('jmhJar', Jar) {
+    archiveClassifier = 'jmh'
+    from sourceSets.jmh.output
+    destinationDirectory = layout.buildDirectory.dir('aot')
+}
+tasks.register('coldStartAb', JavaExec) {
+    group = 'verification'
+    description = 'コールド起動の交互 A/B: JDK 21 / JDK 25 / JDK 25 + AOT キャッシュ（ColdStartAbMain）'
+    dependsOn tasks.named('jar'), jmhJar, tasks.named('testFixturesJar')
+    classpath = sourceSets.jmh.output + sourceSets.jmh.runtimeClasspath
+    mainClass = 'io.github.bulixengine.bench.ColdStartAbMain'
+    workingDir = rootProject.projectDir
+    def java21 = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    def java25 = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    def mainDirs = sourceSets.main.output
+    def runtime = sourceSets.jmh.runtimeClasspath
+    def coreJar = tasks.named('jar').flatMap { it.archiveFile }
+    def benchJar = jmhJar.flatMap { it.archiveFile }
+    // 計測の入口が使う MeasureEntry（M3b-4.31）は testFixtures にあり、実行時のクラスパスではディレクトリなので jar で渡す
+    def fixturesJar = tasks.named('testFixturesJar').flatMap { it.archiveFile }
+    def aotFile = layout.buildDirectory.file('aot/coldstart.aot')
+    outputs.upToDateWhen { false }
+    jvmArgumentProviders.add({
+        def dirs = mainDirs.files
+        def jars = [coreJar.get().asFile, benchJar.get().asFile, fixturesJar.get().asFile] +
+                runtime.files.findAll { it.isFile() && it.name.endsWith('.jar') && !dirs.contains(it) }
+        def props = [
+                "-Dab.java21=${java21.get().executablePath.asFile.absolutePath}",
+                "-Dab.java25=${java25.get().executablePath.asFile.absolutePath}",
+                "-Dab.cp=${jars.collect { it.absolutePath }.join(File.pathSeparator)}",
+                "-Dab.aot=${aotFile.get().asFile.absolutePath}"]
+        ['ab.rounds', 'ab.doc', 'ab.fonts', 'ab.train'].each { k -> if (project.hasProperty(k)) props << "-D${k}=${project.property(k)}" }
+        if (project.hasProperty('ab.retrain')) props << '-Dab.retrain=true'
+        props.collect { it.toString() }
+    } as CommandLineArgumentProvider)
+}
+
+tasks.register('memoryAndLatencyGate', JavaExec) {
+    group = 'verification'
+    description = '保持ヒープ（MB）・増分と全再計算の交互 A/B・基準の仕事との比の latency を監視する回帰ゲート（MemoryAndLatencyGate）'
+    classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.bulixengine.core.MemoryAndLatencyGate'
+    workingDir = rootProject.projectDir
+    if (project.hasProperty('gate.update')) systemProperty 'gate.update', 'true'
+    if (project.hasProperty('gate.stages')) systemProperty 'gate.stages', 'true'
+    if (project.hasProperty('gate.categories')) systemProperty 'gate.categories', 'true'
+    if (project.hasProperty('gate.backend')) systemProperty 'gate.backend', project.property('gate.backend').toString()
+    if (project.hasProperty('gate.only')) systemProperty 'gate.only', project.property('gate.only').toString()
+    if (project.hasProperty('gate.base')) systemProperty 'gate.base', project.property('gate.base').toString()
+}
+
+// M9-2J: 資源の予算の長時間試験（ResourceSoak）。CPU の面 2 つと GPU の描画器 1 つが 1 つの予算を分け、注入した時計の 60 Hz で
+// 面の生成・破棄・大きさの変更・予算の縮小と復旧・低メモリの知らせを 1 分ごとに繰り返し、分ごとの最大・回収後の残り・確保の回数・p99 を
+// core/build/reports/resource-soak.txt へ書く。短い版は ResourceSoakTest が常に回す。
+//   ./gradlew :core:resourceSoak [-Psoak.minutes=30]
+tasks.register('resourceSoak', JavaExec) {
+    group = 'verification'
+    description = '資源の予算の長時間試験（M9-2J。既定は注入した時計で 30 分）'
+    classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.bulixengine.core.paint.budget.ResourceSoak'
+    workingDir = rootProject.projectDir
+    maxHeapSize = '1g'
+    if (project.hasProperty('soak.minutes')) systemProperty 'soak.minutes', project.property('soak.minutes').toString()
+    if (project.hasProperty('soak.verbose')) systemProperty 'soak.verbose', 'true'
+}
+
+// M6g ①: WPT の段 1・段 2 の分母（core/src/test/resources/wpt/tiers/denominator.tsv。scripts/SelectWptTiers.java の生成物）を
+// WPT の木（その版のチェックアウト）からかけ、合格の一覧（tiers/passing.txt ほか。M8-3 で真の合格・crashtest・<script> の印・疑いに分けた。WptTierLists）と要約（tiers/summary.tsv）を判定・更新する（WptTierRun）。
+//   ./gradlew :core:wptTiers -Pwpt.root=<WPT の木> [-Pwpt.jobs=6] [-Pwpt.only=css-flexbox] [-Pwpt.update] [-Pwpt.diag=<テスト>,...]
+//   夜間の検査（M6a-6。scripts/wpt-nightly.sh）は -Pwpt.platform=linux: 一覧と比べ、Linux の書体で合わないテストは tiers/platform-linux.txt に明示する
+tasks.register('wptTiers', JavaExec) {
+    group = 'verification'
+    description = 'WPT の段の分母を WPT の木からかけ、合格の一覧と要約を判定・更新する（WptTierRun）'
+    classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.bulixengine.wpt.WptTierRun'
+    workingDir = rootProject.projectDir
+    ['wpt.root', 'wpt.jobs', 'wpt.only', 'wpt.diag', 'wpt.platform'].each { k -> if (project.hasProperty(k)) systemProperty k, project.property(k).toString() }
+    if (project.hasProperty('wpt.update')) systemProperty 'wpt.update', 'true'
+}
+
+// M8-3: 常時回す WPT のスモークの組（WptSmokeTest）を段の分母から選び、テストと依存するファイルを core/src/test/resources/wpt/smoke へ複製する。
+//   ./gradlew :core:wptSmokeSelect -Pwpt.root=<WPT の木>
+tasks.register('wptSmokeSelect', JavaExec) {
+    group = 'verification'
+    description = 'WPT のスモークの組を段の分母から選び直して複製する（WptSmokeSelect）'
+    classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.bulixengine.wpt.WptSmokeSelect'
+    workingDir = rootProject.projectDir
+    jvmArgs '-Xmx2g'
+    if (project.hasProperty('wpt.root')) systemProperty 'wpt.root', project.property('wpt.root').toString()
+}
+
+// M6f-3C・M6f-7H-6: GraalJS で少数の WPT を原文のまま実行する（PUBLIC_API_DESIGN の M6f-3C）。実行器は単独のビルド scripts/wpt-js にあり、
+// エンジンを公開物（build/repo の JAR）から版で引く（エンジンのソース・main の出力・試験のクラス・testFixtures を見ない。GraalJS は
+// そのビルドだけに載る）。ここでは開発版を build/repo へ公開してから、そのビルドを回す。配布候補は同じビルドに候補の置き場所を渡す。
+//   ./gradlew :core:wptJsSmoke [-Pwpt.root=<WPT の木>] [-Pwpt.only=<パスの一部>] [-Pwpt.diag=<パスの一部>]
+//   ./gradlew :core:wptJsSmoke -Pwpt.root=<WPT の木> -Pwpt.update   一覧のファイルを既定の木（scripts/wpt-js/tree）へ写し直してから回す
+tasks.register('wptJsSmoke', GradleBuild) {
+    group = 'verification'
+    description = 'GraalJS で固定した WPT の原文を公開物の公開 API の上で実行する（M6f-3C。scripts/wpt-js）'
+    dependsOn ':core:publishMavenJavaPublicationToLocalRepoRepository'
+    dir = rootProject.file('scripts/wpt-js')
+    tasks = ['wptJsSmoke']
+    def props = ['bulix.version': engine_version.toString(), 'bulix.repo': rootProject.file('build/repo').absolutePath]
+    ['wpt.root', 'wpt.only', 'wpt.diag'].each { k -> if (project.hasProperty(k)) props[k] = project.property(k).toString() }
+    if (project.hasProperty('wpt.update')) props['wpt.update'] = 'true'
+    startParameter.projectProperties = props
+}
+
+// M3b-4.27: デモの CatalogApp を窓なしで回し、段ごとの時間を出す（CatalogProfileMain。1280×800・実書体・ビューの時計）。
+//   ./gradlew :core:catalogProfile -Pcatalog.args="scroll 600 [gl]" [-Pcatalog.jfr=build/catalog.jfr] [-Pcatalog.notransition] [-Pcatalog.nopointer] [-Pcatalog.hovermove]
+tasks.register('catalogProfile', JavaExec) {
+    group = 'verification'
+    description = 'デモの CatalogApp のスクロール・開く時間を段ごとに測る（CatalogProfileMain）'
+    classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.bulixengine.demo.catalog.CatalogProfileMain'
+    workingDir = rootProject.projectDir
+    jvmArgs '-Xmx2g'
+    ['catalog.notransition', 'catalog.nopointer', 'catalog.hovermove', 'catalog.items'].each { k -> if (project.hasProperty(k)) systemProperty k, project.property(k).toString() }
+    if (project.hasProperty('catalog.jfr')) jvmArgs "-XX:StartFlightRecording=filename=${project.property('catalog.jfr')},settings=profile"
+    if (project.hasProperty('catalog.args')) args(project.property('catalog.args').toString().split(' ').findAll { !it.isEmpty() })
+}
+
+// M2c-1: ビューの保持ヒープを段ごとに分ける診断（V3HeapBreakdownMain）。
+//   ./gradlew :core:heapBreakdown [-Pheap.doc=varied-list-2000] [-Pheap.scenario=open|hover] [-Pheap.detail=true]
+tasks.register('heapBreakdown', JavaExec) {
+    group = 'verification'
+    description = 'ビューの保持ヒープの段ごとの内訳（V3HeapBreakdownMain）'
+    classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.bulixengine.common.host.V3HeapBreakdownMain'
+    workingDir = rootProject.projectDir
+    jvmArgs '-Xmx1g', '-Dbulix.threads=1'
+    ['heap.doc', 'heap.scenario', 'heap.detail'].each { k -> if (project.hasProperty(k)) systemProperty k, project.property(k).toString() }
+}
+
+// A1: 時間に依らない量（1 フレームの確保量・近道の経路の回数）の回帰ゲート。シナリオごとに新しい JVM を立てるので check には
+// 繋がず、CI（build.yml）と手元から明示的に回す。
+//   ./gradlew :core:costGate                       判定
+//   ./gradlew :core:costGate -Pcostgate.update     基準値（core/src/bench-crossengine/costgate-baseline.txt）を書き換える
+tasks.register('costGate', JavaExec) {
+    group = 'verification'
+    description = '確保量と経路の回数の回帰ゲート（CostGateMain）。時間は見ない'
+    classpath = sourceSets.jmh.output + sourceSets.jmh.runtimeClasspath
+    mainClass = 'io.github.bulixengine.bench.CostGateMain'
+    workingDir = rootProject.projectDir
+    if (project.hasProperty('costgate.update')) systemProperty 'costgate.update', 'true'
+    if (project.hasProperty('costgate.tolerance')) systemProperty 'costgate.tolerance', project.property('costgate.tolerance').toString()
+    if (project.hasProperty('costgate.jvmArgs')) systemProperty 'costgate.jvmArgs', project.property('costgate.jvmArgs').toString()
+    if (project.hasProperty('costgate.only')) systemProperty 'costgate.only', project.property('costgate.only').toString()
+    if (project.hasProperty('costgate.parallel')) systemProperty 'costgate.parallel', project.property('costgate.parallel').toString()
+}
+
+// T3: 差分ファズ。乱数の変更列で増分 = 全面を毎手比べ、ずれた種を core/build/fuzz/new-seeds.txt へ書く（夜間。種は日付から）。
+// 見つかった種は core/src/test/resources/mutation-seeds.txt へ足すと、MutationSeedRegressionTest が毎回の CI で回す。
+//   ./gradlew :core:mutationFuzz                         日付から決まる新しい種
+//   ./gradlew :core:mutationFuzz -Pfuzz.seeds=50 -Pfuzz.start=1   種の数と始まり
+//   ./gradlew :core:mutationFuzz -Pfuzz.record            ずれた種を表へ直接足す（手元）
+tasks.register('mutationFuzz', JavaExec) {
+    group = 'verification'
+    description = '乱数の変更列で増分と全面の一致を調べ、ずれた種を記録する（MutationFuzz）'
+    classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.bulixengine.common.host.MutationFuzz'
+    workingDir = rootProject.projectDir
+    ['fuzz.seeds', 'fuzz.start'].each { if (project.hasProperty(it)) systemProperty it, project.property(it).toString() }
+    if (project.hasProperty('fuzz.record')) systemProperty 'fuzz.record', 'true'
+    if (project.hasProperty('fuzz.jvmArgs')) jvmArgs project.property('fuzz.jvmArgs').toString().split(' ')
+}
+
+// A10・M6f-7H-6: project 依存を持たない別のビルド（scripts/consumer-check）が、公開物の POM と JAR だけで外部利用例を動かす
+tasks.register('verifyPublishedModules', GradleBuild) {
+    group = 'verification'
+    description = 'GPU・窓モジュールを含む公開物だけで、別のビルドが外部利用例を動かし公開物を検査する（A10・M6f-7H-6）'
+    dependsOn 'verifyPublishedPoms'
+    dir = rootProject.file('scripts/consumer-check')
+    tasks = ['inspectTest', 'inspectCandidate', 'consumerChecks']
+    def props = ['bulix.version': engine_version.toString(), 'bulix.repo': rootProject.file('build/repo').absolutePath]
+    if (project.hasProperty('consumer.gpuOptional')) props['consumer.gpuOptional'] = 'true'
+    startParameter.projectProperties = props
+}
+
+// 画面・GPU の有無を試験の入力にする（M6a-8）
+apply from: rootProject.file('gradle/device-tests.gradle')

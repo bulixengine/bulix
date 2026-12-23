@@ -60,7 +60,7 @@ class PortabilityRatchetTest {
             }
         }
         assertEquals(Set.of(), found, ":core-gl は GL の口 GlApi だけを呼ぶ（LWJGL・FFM・JNA を import しない）");
-        assertFalse(Files.readString(Path.of("core-gl/build.gradle")).contains("org.lwjgl"), ":core-gl は LWJGL に依存しない");
+        assertFalse(RatchetSupport.buildScript(Path.of(""), "core-gl").contains("org.lwjgl"), ":core-gl は LWJGL に依存しない");
         assertFalse(Files.isDirectory(Path.of("core-glfw")), ":core-glfw は LWJGL のモジュールへ移して消した（M6d）");
     }
 
@@ -73,9 +73,8 @@ class PortabilityRatchetTest {
     void bulixDoesNotDependOnFastutil() throws IOException {
         Set<String> found = new TreeSet<>();
         for (String module : new String[] {"core", "core-gl", "core-lwjgl", "core-vulkan", "core-desktop"}) {
-            Path build = Path.of(module, "build.gradle");
-            if (Files.exists(build) && Files.readAllLines(build).stream().anyMatch(l -> !l.strip().startsWith("//") && l.contains("fastutil"))) {
-                found.add(build.toString().replace(java.io.File.separatorChar, '/'));
+            if (RatchetSupport.buildScript(Path.of(""), module).lines().anyMatch(l -> !l.strip().startsWith("//") && l.contains("fastutil"))) {
+                found.add(module + " のビルドの設定");
             }
             Path src = Path.of(module, "src");
             if (!Files.isDirectory(src)) continue;

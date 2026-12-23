@@ -144,7 +144,7 @@ class ModuleDependencyGuardTest {
                 String code = RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false);
                 if (code.contains("org.lwjgl")) violations.add(RatchetSupport.rel(root, f));
             }
-            String build = Files.readString(root.resolve(module + "/build.gradle"), StandardCharsets.UTF_8);
+            String build = RatchetSupport.buildScript(root, module);
             assertTrue(!build.contains("api \"org.lwjgl") && !build.contains("implementation \"org.lwjgl") && !build.contains("lwjgl-freetype")
                             && !build.contains("\"org.lwjgl:lwjgl-vulkan"),
                     module + " の公開の依存に LWJGL・FreeType を戻さない");

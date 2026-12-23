@@ -1,6 +1,8 @@
-// :core-gl / :core-vulkan / :core-lwjgl の公開設定（A10）。:core と同じ POM・リポジトリ（build/repo/ と MAVEN_REPO_URL）。
-// 適用側は `ext.publishDescription` を先に決める。artifactId は base.archivesName（bulix-gl など）。JPMS の名前は `ext.jpmsName` で、
-// 各モジュールの src/main/java/module-info.java の名前と同じ（M6f-7H-4。JpmsDescriptorTest が JAR の記述子と照合する）。
+// エンジンの 5 つの成果物の公開設定（A10）。同じ POM・同じ置き場所（build/repo/ と配布候補の置き場所）。
+// 適用側は `ext.publishDescription`（と、既定の「Bulix gl」の形でない名前は `ext.publishName`）を先に決める。artifactId は
+// base.archivesName（bulix-gl など）。JPMS の名前は `ext.jpmsName` で、各モジュールの src/main/java/module-info.java の名前と同じ
+// （M6f-7H-4。JpmsDescriptorTest が JAR の記述子と照合する）。
+// Maven Central へは、配布用の枝 main の release.yml が候補の置き場所へ署名つきで発行し、CentralBundle が 1 つの ZIP にして送る（M6a）。
 apply plugin: 'maven-publish'
 
 java {
@@ -18,7 +20,7 @@ tasks.withType(Javadoc).configureEach {
 }
 
 tasks.withType(Jar).configureEach {
-    from(rootProject.files('LICENSE', 'NOTICE')) { into 'META-INF' }
+    from(rootProject.files('LICENSE', 'NOTICE', 'THIRD_PARTY_LICENSES.txt')) { into 'META-INF' }
 }
 // 公開物を作業木と OS に依らず同じバイト列にする（改行・javadoc の言語・POM。M6f-7H-8）
 apply from: rootProject.file('gradle/reproducible-publication.gradle')
@@ -37,7 +39,7 @@ publishing {
             from components.java
             artifactId = base.archivesName.get()
             pom {
-                name = 'Bulix ' + project.name.replace('core-', '')
+                name = project.ext.has('publishName') ? project.ext.publishName : 'Bulix ' + project.name.replace('core-', '')
                 description = project.ext.publishDescription
                 url = 'https://github.com/bulixengine/bulix'
                 licenses {
@@ -72,16 +74,6 @@ publishing {
                 url = uri(new File(project.property('bulix.candidateRepo').toString()))
             }
         }
-        if (System.getenv('MAVEN_REPO_URL') != null) {
-            maven {
-                name = 'remote'
-                url = uri(System.getenv('MAVEN_REPO_URL'))
-                credentials {
-                    username = System.getenv('MAVEN_USERNAME') ?: System.getenv('OSSRH_USERNAME')
-                    password = System.getenv('MAVEN_PASSWORD') ?: System.getenv('OSSRH_PASSWORD')
-                }
-            }
-        }
     }
 }
 
@@ -91,5 +83,16 @@ tasks.matching { it.name == 'publishMavenJavaPublicationToCandidateRepository' }
         def dir = new File(new File(project.property('bulix.candidateRepo').toString()),
                 "${project.group.toString().replace('.', '/')}/${publishing.publications.mavenJava.artifactId}/${project.version}")
         if (dir.exists()) throw new GradleException("配布候補 ${project.version} は発行済み（上書きしない。新しい版で発行する）: ${dir}")
+    }
+}
+
+// 署名（Maven Central が全てのファイルに求める）。鍵は環境変数だけから読み、無ければ署名しない（手元・開発の CI）。署名の無いファイルは
+// CentralBundle が断るので、鍵を渡し忘れた配布は送る前に止まる。
+def signingKey = System.getenv('BULIX_SIGNING_KEY')
+if (signingKey != null && !signingKey.isBlank()) {
+    apply plugin: 'signing'
+    signing {
+        useInMemoryPgpKeys(signingKey, System.getenv('BULIX_SIGNING_PASSWORD') ?: '')
+        sign publishing.publications.mavenJava
     }
 }

@@ -28,7 +28,8 @@ class KernelBaselineTest {
 
     @Test
     void buildFilesDoNotForceFlagsOrNativeExtras() throws IOException {
-        for (String file : List.of("build.gradle", "core/build.gradle", "core-gl/build.gradle", "core-lwjgl/build.gradle")) {
+        for (String file : List.of("build.gradle", "core/build.gradle", "core/dev.gradle", "core-gl/build.gradle", "core-gl/dev.gradle",
+                "core-lwjgl/build.gradle", "core-lwjgl/dev.gradle")) {
             String text = Files.readString(Path.of(file));
             for (String forbidden : List.of("--enable-preview", "--add-modules", "--enable-native-access", "jdk.incubator", "harfbuzz")) {
                 assertFalse(text.contains(forbidden), file + " に " + forbidden);
@@ -43,7 +44,7 @@ class KernelBaselineTest {
     @Test
     void onlyTheDesktopAndVulkanModulesAskForNativeAccess() throws IOException {
         for (String module : List.of("core-desktop", "core-vulkan")) {
-            String build = Files.readString(Path.of(module + "/build.gradle"));
+            String build = io.github.bulixengine.core.RatchetSupport.buildScript(Path.of(""), module);
             assertTrue(build.contains("--enable-native-access"), module + " は試験で FFM を許す");
             assertTrue(build.contains("languageVersion = JavaLanguageVersion.of(25)"), "FFM を使うモジュールは Java 25: " + module);
             assertFalse(build.contains("org.lwjgl:lwjgl-vulkan"), "Vulkan は LWJGL を使わない: " + module);

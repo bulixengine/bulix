@@ -44,14 +44,14 @@ HTML はブラウザーで直接開けます。Java のコード例は `core/REA
 ## リポジトリの構成
 
 ```text
-README.md  CONTRIBUTING.md  LICENSE  NOTICE   入口・規約・ライセンス
+README.md  CONTRIBUTING.md  LICENSE  NOTICE  THIRD_PARTY_LICENSES.txt   入口・規約・ライセンス
 core/         (:core)        エンジン本体（Java 21。Minecraft・OpenGL・Vulkan・LWJGL に依存しない。純 Java の書体）
 core-gl/      (:core-gl)     OpenGL 3.2 の描画器（GL の口 GlApi だけを呼ぶ。LWJGL・FFM に依らない）
 core-lwjgl/   (:core-lwjgl)  LWJGL 版の GL の口・GLFW のコンテキストと窓・StandaloneViewer（仮の名前。MOD と Java 21 の利用者向け）
 core-vulkan/  (:core-vulkan) Vulkan 1.1 の描画器（Java 25。Vulkan のローダを FFM で呼ぶ）
 core-desktop/ (:core-desktop) Java 25 のデスクトップのモジュール（OS を FFM で呼ぶ。Win32 の窓と WGL・動画と音の OS のデコーダ）
 docs/                        エンジンの文書（このディレクトリ）。計画書は docs/plan/
-scripts/                     CI・計測・コード生成の補助（ci-linux.ps1・ab-gate.ps1・GenGlBindings.java ほか。CSS プロパティの生成は core/src/cssgen と Gradle）
+scripts/                     CI・計測・コード生成の補助（ci-linux.ps1・ab-gate.ps1・GenGlBindings.java ほか。CSS プロパティの生成は core/src/cssgen と Gradle）と、配布用の枝・公開の道具（MakeDistribution.java・CentralBundle.java・distribution/）
 gradle/                      wrapper と、モジュール間で共有する適用スクリプト
 build/repo/                  公開物の出力先（./gradlew :core:verifyPublishedModules ほか。追跡しない）
 ```

@@ -52,7 +52,7 @@ Measured 2026-12-04 (median of 5 runs): **resizing** the showcase page takes `1.
 
 ```
 ./gradlew publishMavenJavaPublicationToLocalRepoRepository   # writes all five modules to <repo root>/build/repo
-./gradlew :core:verifyPublishedModules                       # publishes, checks the POMs and the JAR contents, and runs a separate consumer project
+./gradlew :core:verifyPublishedModules                       # publishes, checks the POMs and the JAR contents, and runs a separate consumer project (dev branch)
                                                              # (scripts/consumer-check: POM and JAR only, classpath and module path, JDK 21 and 25)
 ```
 

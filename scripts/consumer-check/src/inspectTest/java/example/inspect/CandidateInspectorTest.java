@@ -37,6 +37,9 @@ class CandidateInspectorTest {
             Map<String, byte[]> entries = new LinkedHashMap<>();
             entries.put("module-info.class", descriptor("io.github.bulixengine." + a, V));
             entries.put("io/github/bulixengine/" + a + "/Thing.class", plainClass("io/github/bulixengine/" + a + "/Thing"));
+            entries.put("META-INF/LICENSE", utf8("Apache License\n"));
+            entries.put("META-INF/NOTICE", utf8("Bulix\nCopyright 2025-2026 Nishiyu\n"));
+            entries.put("META-INF/THIRD_PARTY_LICENSES.txt", utf8("(nothing bundled)\n"));
             jars.put(a, entries);
         }
         tweak.accept(jars);
@@ -51,6 +54,10 @@ class CandidateInspectorTest {
             Files.writeString(f.module(), "{\"component\":{\"version\":\"" + V + "\"}}", StandardCharsets.UTF_8);
         }
         return root;
+    }
+
+    static byte[] utf8(String s) {
+        return s.getBytes(StandardCharsets.UTF_8);
     }
 
     /** モジュールの記述子（{@code version} が null なら版を持たない。rc.3 までの JAR の形）。 */
@@ -173,7 +180,8 @@ class CandidateInspectorTest {
     void aDuplicateEntryIsReported(@TempDir Path tmp) throws IOException {
         Path root = repo(tmp, j -> { });
         // 同じ長さの 2 つの名前を書き、後の名前を前の名前に書き換える（ZipOutputStream は重複を書かないので、バイト列で作る）
-        byte[] z = zip(new LinkedHashMap<>(Map.of("module-info.class", descriptor("io.github.bulixengine.gl", V), "dupe-A.txt", new byte[1], "dupe-B.txt", new byte[1])));
+        byte[] z = zip(Map.of("module-info.class", descriptor("io.github.bulixengine.gl", V), "dupe-A.txt", new byte[1], "dupe-B.txt", new byte[1],
+                "META-INF/LICENSE", utf8("Apache License\n"), "META-INF/NOTICE", utf8("Bulix\n"), "META-INF/THIRD_PARTY_LICENSES.txt", utf8("(none)\n")));
         String all = new String(z, StandardCharsets.ISO_8859_1).replace("dupe-B.txt", "dupe-A.txt");
         Files.write(CandidateInspector.files(root, "gl", V).jar(), all.getBytes(StandardCharsets.ISO_8859_1));
         assertOneProblem(problems(root), "bulix-gl: 重複する項目 dupe-A.txt");
@@ -214,6 +222,7 @@ class CandidateInspectorTest {
             j.get("gl").put("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
             j.get("gl").put("io/github/bulixengine/gl/shader.spv", new byte[]{3, 2, 0x23, 7, '\r', '\n', 0, 0});
             j.get("core").put("META-INF/LICENSE", crlf);
+            j.get("core").put("META-INF/THIRD_PARTY_LICENSES.txt", utf8("UNICODE LICENSE V3\n"));
             j.get("core").put("io/github/bulixengine/core/text/line-break.txt", "x\ry\n".getBytes(StandardCharsets.UTF_8));
         });
         Files.write(CandidateInspector.files(root, "vulkan", V).sources(), zip(Map.of("x.java", crlf, "y.java", "ok\n".getBytes(StandardCharsets.UTF_8))));
@@ -236,6 +245,32 @@ class CandidateInspectorTest {
         Files.write(CandidateInspector.files(root, "gl", V).javadoc(), zip(Map.of("legal/LICENSE",
                 "Please see ..\\java.base\\LICENSE\n".getBytes(StandardCharsets.UTF_8), "legal/jquery.md", "## jQuery\n".getBytes(StandardCharsets.UTF_8))));
         assertOneProblem(problems(root), "bulix-gl-" + V + "-javadoc.jar: 告知が本文でなく JDK の中を指す legal/LICENSE");
+    }
+
+    /** M6a: rc.10 までの NOTICE は MOD の名前と MOD だけが使う部品（yt-dlp・JNA ほか）を書いていた。 */
+    @Test
+    void aNoticeThatDescribesTheModIsReported(@TempDir Path tmp) throws IOException {
+        Path root = repo(tmp, j -> {
+            j.get("core").put("META-INF/NOTICE", utf8("EnderFrameLib\nCopyright 2025-2026 Nishiyu\n"));
+            j.get("gl").put("META-INF/NOTICE", utf8("Bulix\n\n1. yt-dlp (downloaded on demand)\n"));
+        });
+        List<String> p = problems(root);
+        assertEquals(List.of("bulix-core: META-INF/NOTICE の先頭が Bulix でない（EnderFrameLib）", "bulix-core: META-INF/NOTICE にエンジンに無いものがある（EnderFrameLib）",
+                "bulix-gl: META-INF/NOTICE にエンジンに無いものがある（yt-dlp）"), p);
+    }
+
+    /** M6a: 同梱する第三者のデータと生成物は、許諾の本文と一緒に配る（rc.10 までは許諾の一覧が無かった）。 */
+    @Test
+    void bundledThirdPartyDataWithoutItsLicenseIsReported(@TempDir Path tmp) throws IOException {
+        Path root = repo(tmp, j -> {
+            j.get("core").put("io/github/bulixengine/core/text/font/sfnt/brotli-dictionary.bin", new byte[]{1, 0});
+            j.get("core").put("io/github/bulixengine/core/text/line-break.txt", utf8("80 CM\n"));
+            j.get("core").put("META-INF/THIRD_PARTY_LICENSES.txt", utf8("Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors.\n"));
+            j.get("desktop").remove("META-INF/THIRD_PARTY_LICENSES.txt");
+        });
+        List<String> p = problems(root);
+        assertEquals(List.of("bulix-core: line-break.txt の許諾（UNICODE LICENSE V3）が META-INF/THIRD_PARTY_LICENSES.txt に無い",
+                "bulix-desktop: META-INF/THIRD_PARTY_LICENSES.txt が無い"), p);
     }
 
     @Test

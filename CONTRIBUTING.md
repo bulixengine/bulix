@@ -343,9 +343,33 @@ core/src/testFixtures/resources/    :core 系のテストが読む実文書（do
 | 枝 | 役割 |
 | :--- | :--- |
 | `dev` | **既定の枝。** 開発・テスト・計測・計画書の全て。依存の要る検証（他エンジンとの比較〔Node・Chrome・Firefox・JavaFX・Playwright〕・`docs/COVERAGE.html` の生成〔Python〕・これから足すファズ〔Jazzer〕・JS が要る WPT〔GraalJS〕・macOS の CI・見本の動画）もここに置く。コミットと push はこの枝へ |
-| `main` | **配布用の枝。** テストと道具を外し、エンジンの源・ビルドの設定・LICENSE・利用者向けの文書だけを持つ。M6a の alpha から、`dev` の全件緑のコミットを許す一覧で写して JDK だけのスクリプトで生成する（生成したコミットに元のコミットを記す）。直接コミットしない。それまでは `33a84756` で止める |
+| `main` | **配布用の枝。** テストと道具を外し、エンジンの源・ビルドの設定・LICENSE・利用者向けの文書だけを持つ。`dev` の全件緑のコミットから `scripts/MakeDistribution.java` が生成する（下の「公開」）。直接コミットしない。最初の生成は M6a の alpha（それまで枝は無い） |
+
+ビルドの設定は 2 つに分けて置く。公開物を組むのに要るものは各モジュールの `build.gradle`（`main` にも入る）、試験・計測・デモ・検査の道具は
+`dev.gradle`（`build.gradle` があるときだけ読む。`main` には入らない）。`main` に入れるファイルを増やすときは `scripts/distribution/files.txt`
+に足し、`main` だけのファイル（`release.yml` ほか）は `scripts/distribution/main/` に置く。番人は `DistributionTest`。
 
 配布物（Maven Central の jar・POM）に依存を出さないことは、枝の形ではなくビルドの設定で守る（`verifyPublishedPoms`）。
+
+---
+
+## 公開（Maven Central。計画書 §3.6 の M6a）
+
+出した版は消せず、上書きもできない。手順は alpha・beta・RC・GA で同じ。
+
+1. `dev` で全件の試験と `scripts/ci-linux.ps1 -Full` を緑にしてコミットする。
+2. 配布の木を試しに組む（出力先は空のディレクトリ）: `java scripts/MakeDistribution.java <コミット> <版> --out <ディレクトリ>` の後、その中で
+   `./gradlew publishMavenJavaPublicationToLocalRepoRepository :core:verifyPublishedPoms`。同じ版で `dev` から組んだ公開物とバイトで一致する。
+3. 手元の `main` に積む: `java scripts/MakeDistribution.java <コミット> <版> --branch main`。作業木に触れず、push もしない。中身を見てからタグ
+   `v<版>` を付け、`main` とタグを push する。
+4. GitHub の Actions で、タグを選んで `release` を手で動かす。組み立て・署名・bundle の検査をして Central Portal へ送る（公開はしない）。
+5. Central Portal の Deployments で検証の結果を確かめて Publish を押す。別のプロジェクトの依存から取れることを確かめ、GitHub の Release を書く。
+
+1 回だけ用意するもの: Central Portal の User Token（`CENTRAL_USERNAME`・`CENTRAL_PASSWORD`）と、公開鍵を鍵サーバーに載せた署名の鍵
+（`BULIX_SIGNING_KEY` = ASCII 形式の秘密鍵、`BULIX_SIGNING_PASSWORD`）。リポジトリの環境 `maven-central`（承認者を本人にする）の Secrets に置く。
+
+第三者のデータや生成物を成果物に足したら、`THIRD_PARTY_LICENSES.txt` に出所・許諾・入る成果物を書く（`CandidateInspector` と
+`DistributionTest` が見る）。試験の資料（WPT・書体ほか）は公開物に入らず、それぞれの木の中の許諾の文に従う。
 
 ---
 

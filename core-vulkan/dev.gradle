@@ -1,0 +1,33 @@
+// 開発だけのビルドの設定（試験）。build.gradle が、このファイルがあるときだけ最後に読む。配布用の枝 main には入れない（M6a。
+// scripts/MakeDistribution.java）。公開物の中身を変える設定はここに置かない。
+
+// LWJGL の版とネイティブの分類（lwjglVersion・lwjglNatives）
+apply from: rootProject.file('gradle/lwjgl.gradle')
+
+dependencies {
+    // 試験は :core の補助（GPU の契約・描画の見本・ゴールデン）を借り、GL の描画器（:core-lwjgl の LWJGL 版の GlApi）と画素を比べる
+    // （公開物の依存には入らない）
+    testImplementation testFixtures(project(':core'))
+    testImplementation project(':core-gl')
+    testImplementation project(':core-lwjgl')
+    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl'].each { testRuntimeOnly "org.lwjgl:${it}:${lwjglVersion}:${lwjglNatives}" }
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.9'
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    workingDir = rootProject.projectDir // 見本・ゴールデンは core/src/test/resources をリポジトリ直下からの相対パスで読む
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+    maxHeapSize = '2g'
+    // 生成物の比べ（VkBindingsTest）は scripts/ の生成の道具と vk.xml を読む
+    inputs.dir(rootProject.file('scripts/khronos')).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('khronosRegistry')
+    inputs.file(rootProject.file('scripts/GenVkBindings.java')).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('vkGenerator')
+    inputs.dir(rootProject.file('core/src/test/resources')).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('coreTestResources')
+    testLogging { showStandardStreams = true }
+}
+
+// 画面・GPU の有無を試験の入力にする（M6a-8）
+apply from: rootProject.file('gradle/device-tests.gradle')

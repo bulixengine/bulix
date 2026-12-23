@@ -579,3 +579,4 @@ M6f-10 | ValueEdgeContractTest#aScissorThatOverflowsIsOutside | 鋏の x と幅�
 M6f-10 | ValueEdgeContractTest#equalColorsHaveEqualHashes | 不透明度 0.0 と -0.0 の色が等しいのにハッシュが違った
 M6f-10 | VideoDecoderChoiceTest#theFirstSupportedDecoderIsUsed | この環境で再生できない動画の口がサービスの先頭にあると、後ろの使える口を使わなかった
 M6f-10 | ApiShapeContractTest#stateSubscriptionsCanBeRemoved | ViewState#bind の供給元を文書の読み込みのときしか引かず、値が変わっても画面に出なかった
+M6a | DistributionTest#theNoticesDescribeTheEngine | 公開する JAR の NOTICE が MOD の部品を書き、同梱する第三者のデータの許諾文が無かった
