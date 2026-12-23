@@ -608,3 +608,8 @@ P6e | Scene3DGeometryTest#onlyTheChangedShapeIsSent | 3D の形を GPU へ送る
 P6e | VkSceneMotionTest#moreDrawsAddNoAllocationToASteadyFrame, GlScene3DRendererTest#moreDrawsAddNoAllocationToASteadyFrame | Vulkan の装置が描く命令ごとにパイプラインの鍵・待つ処理のラムダ・作業領域の区間を作り、塊に分けた世界では 1 フレームの確保が命令の数に比例した（2 → 82 個で 2056 → 16136 B）。鍵を使い回し、値 1 つは番地で渡す
 P6 | VkDeviceContractTest#buffersBeyondTheMappableDeviceMemoryStillWork | Vulkan の装置が、CPU から書ける GPU 側のメモリ（多くの機械で 256 MB。ほかのアプリとも分け合う）が埋まると、バッファを作れずに例外で描画を止めた。足りなければ CPU 側のメモリに置く
 M6f-7H | GlfwPointerTest#aClickAfterReturningToTheSamePlaceIsDelivered | GLFW の窓の外へ出たポインタが前と全く同じ位置へ戻ると、GLFW は移動を知らせず、受け手は位置を忘れたままなので、続くクリックが効かなかった（窓の上に出た通知が消えた後など）。窓へ戻ったら覚えた位置を送り直す（Wayland は入った位置を知れないので送らない）
+M6f-7H | ContentEditableNavigationTest#editsAroundAtomsLikeChrome, ContentEditableNavigationTest#selectedTextStopsAtAnIsland | 編集できる要素の中の編集できない島（contenteditable=false）をまたぐ切り取り・削除で、選んでいない文字まで消えた・例外を投げた。選択を島の手前までに収め、画像・島・hr は 1 つの物として消す（Chrome 159 の採取と照合）
+M6f-7H | ContentEditableNothingLostTest#oneKeyRemovesAtMostOneThing, ContentEditableNavigationTest#editsAroundAtomsLikeChrome | 画像か編集できない要素だけの行の隣で Backspace・Delete を押すと、前の段落ごと消えた（文字の無い行に平文の位置が無く、編集の根の先頭から消した）。画像・編集できない要素・hr も平文の 1 文字に数え、どの行にも位置を持たせる
+M6f-7H | ContentEditableNothingLostTest#cuttingMovesExactlyTheSelectedText, ContentEditableNavigationTest#selectedTextStopsAtAnIsland | 編集できない要素が続けて並ぶと、切り取りが写した要素を元の場所に残した。削除の終わりを、見えている選択の終わりと同じ所（終点のある要素のすぐ手前）にする
+M6f-7H | ContentEditableNothingLostTest#oneKeyRemovesAtMostOneThing | 直に置いた行とブロックをつなぐと、ブロックの後ろの行までつながった・画像だけの段落の後ろの Backspace で画像と文字の順が入れ替わった。つなぐのは 1 行だけにして、残る行との境目に br を置き、物の中の点を使わない
+M6f-7H | ContentEditableNothingLostTest#theArrowsReachEveryLetter | hr・編集できないブロックの隣で、左右の矢印が同じ点に止まり続けうる。境界点にしても同じ位置に戻る所だけに止まる

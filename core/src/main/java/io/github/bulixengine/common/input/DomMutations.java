@@ -59,14 +59,11 @@ final class DomMutations {
     static boolean insertText(HtmlNode host, EditHistory history, String text) {
         if (text == null || text.isEmpty() || !(host.getOwnerDocument() instanceof HtmlDocument doc)) return false;
         HtmlSelection sel = DomInputEvents.ensureSelection(host, doc);
-        DomPoint s = DomSelectionNav.startPoint(sel);
-        DomPoint e = DomSelectionNav.endPoint(sel);
-        if (!DomInputEvents.fireBeforeInput(host, sel, "insertText", text, false, DomInputEvents.targetRange(host, s, e))) return false;
+        DomPoint[] r = EditText.editRange(host, sel);
+        if (r == null) return false;
+        if (!DomInputEvents.fireBeforeInput(host, sel, "insertText", text, false, DomInputEvents.targetRange(host, r[0], r[1]))) return false;
         history.recordBefore(EditHistory.DomEntry.capture(host, sel));
-        if (!sel.isCollapsed()) {
-            DomPoint at = DomDelete.deleteSpan(host, doc, s, e);
-            sel.collapse(at.node(), at.offset());
-        }
+        if (!sel.isCollapsed()) DomDelete.deleteSelected(host, doc, sel, r);
         DomPoint caret = insertPlainAt(host, doc, DomSelectionNav.startPoint(sel), text);
         sel.collapse(caret.node(), caret.offset());
         DomInputEvents.fireInput(host, sel, "insertText", text, false);
@@ -78,15 +75,12 @@ final class DomMutations {
         boolean plain = EditableDom.isPlaintextOnly(host);
         String normalized = raw.replace("\r\n", "\n").replace('\r', '\n');
         HtmlSelection sel = DomInputEvents.ensureSelection(host, doc);
-        DomPoint s = DomSelectionNav.startPoint(sel);
-        DomPoint e = DomSelectionNav.endPoint(sel);
+        DomPoint[] r = EditText.editRange(host, sel);
+        if (r == null) return false;
         String eventData = plain ? normalized : null;
-        if (!DomInputEvents.fireBeforeInput(host, sel, "insertFromPaste", eventData, false, DomInputEvents.targetRange(host, s, e))) return false;
+        if (!DomInputEvents.fireBeforeInput(host, sel, "insertFromPaste", eventData, false, DomInputEvents.targetRange(host, r[0], r[1]))) return false;
         history.recordBefore(EditHistory.DomEntry.capture(host, sel));
-        if (!sel.isCollapsed()) {
-            DomPoint at = DomDelete.deleteSpan(host, doc, s, e);
-            sel.collapse(at.node(), at.offset());
-        }
+        if (!sel.isCollapsed()) DomDelete.deleteSelected(host, doc, sel, r);
         DomPoint cur = DomSelectionNav.startPoint(sel);
         if (plain) {
             cur = insertPlainAt(host, doc, cur, normalized);
@@ -112,6 +106,7 @@ final class DomMutations {
         String normalized = raw.replace("\r\n", "\n").replace('\r', '\n');
         HtmlSelection sel = DomInputEvents.ensureSelection(host, doc);
         String eventData = plain ? normalized : null;
+        if (!DomSelectionNav.editable(host, at.node())) return false; // 編集できない部分の中には落とせない
         if (!DomInputEvents.fireBeforeInput(host, sel, "insertFromDrop", eventData, false, DomInputEvents.targetRange(host, at, at))) return false;
         history.recordBefore(EditHistory.DomEntry.capture(host, sel));
         DomPoint cur = at;
@@ -217,7 +212,7 @@ final class DomMutations {
                 } else {
                     DomPoint cur = DomSelectionNav.focusPoint(sel);
                     EditText flat = EditText.of(host);
-                    int at = flat.offsetOf(cur), to = word ? flat.stepWord(at, dir) : flat.step(at, dir);
+                    int at = flat.offsetOf(cur), to = word ? flat.stepWord(at, dir) : flat.move(at, dir);
                     DomPoint next = to == at ? cur : flat.caretAt(to);
                     if (shift) sel.extend(next.node(), next.offset());
                     else sel.collapse(next.node(), next.offset());
@@ -276,14 +271,11 @@ final class DomMutations {
     static boolean insertLineBreak(HtmlNode host, EditHistory history) {
         if (!(host.getOwnerDocument() instanceof HtmlDocument doc)) return false;
         HtmlSelection sel = DomInputEvents.ensureSelection(host, doc);
-        DomPoint s = DomSelectionNav.startPoint(sel);
-        DomPoint e = DomSelectionNav.endPoint(sel);
-        if (!DomInputEvents.fireBeforeInput(host, sel, "insertLineBreak", null, false, DomInputEvents.targetRange(host, s, e))) return false;
+        DomPoint[] r = EditText.editRange(host, sel);
+        if (r == null) return false;
+        if (!DomInputEvents.fireBeforeInput(host, sel, "insertLineBreak", null, false, DomInputEvents.targetRange(host, r[0], r[1]))) return false;
         history.recordBefore(EditHistory.DomEntry.capture(host, sel));
-        if (!sel.isCollapsed()) {
-            DomPoint at = DomDelete.deleteSpan(host, doc, s, e);
-            sel.collapse(at.node(), at.offset());
-        }
+        if (!sel.isCollapsed()) DomDelete.deleteSelected(host, doc, sel, r);
         DomPoint cur = DomSelectionNav.startPoint(sel);
         DomPoint caret = EditableDom.isPlaintextOnly(host)
                 ? insertPlaintextNewline(host, doc, cur)
@@ -291,6 +283,15 @@ final class DomMutations {
         sel.collapse(caret.node(), caret.offset());
         DomInputEvents.fireInput(host, sel, "insertLineBreak", null, false);
         return true;
+    }
+
+    /** 節 {@code n} の手前のキャレット（文字で始まるならその文字の始め。画像・{@code <br>}・編集できない要素の中へは入らない）。 */
+    private static DomPoint startOf(HtmlNode host, HtmlNode n) {
+        while (!(n instanceof HtmlText)) {
+            if (n.children().isEmpty() || !DomSelectionNav.editable(host, n)) return DomSelectionNav.beforeNode(n);
+            n = n.children().getFirst();
+        }
+        return new DomPoint(n, 0);
     }
 
     /** {@code plaintext-only} の改行（Chrome 実測どおり {@code \n} のテキスト節を差し込み、末尾なら予備の {@code \n} を足す）。 */
@@ -318,7 +319,7 @@ final class DomMutations {
             container.appendChild(placeholder);
             return new DomPoint(placeholder, 0);
         }
-        if (afterRef != null) return new DomPoint(afterRef, 0);
+        if (afterRef != null) return startOf(host, afterRef);
         return new DomPoint(container, container.children().indexOf(nl) + 1);
     }
 
@@ -347,7 +348,7 @@ final class DomMutations {
             int idx = container.children().indexOf(placeholder);
             return new DomPoint(container, idx);
         }
-        if (afterRef != null) return new DomPoint(afterRef, 0);
+        if (afterRef != null) return startOf(host, afterRef);
         return new DomPoint(container, container.children().indexOf(br) + 1);
     }
 
@@ -355,14 +356,11 @@ final class DomMutations {
         if (EditableDom.isPlaintextOnly(host)) return insertLineBreak(host, history);
         if (!(host.getOwnerDocument() instanceof HtmlDocument doc)) return false;
         HtmlSelection sel = DomInputEvents.ensureSelection(host, doc);
-        DomPoint s = DomSelectionNav.startPoint(sel);
-        DomPoint e = DomSelectionNav.endPoint(sel);
-        if (!DomInputEvents.fireBeforeInput(host, sel, "insertParagraph", null, false, DomInputEvents.targetRange(host, s, e))) return false;
+        DomPoint[] r = EditText.editRange(host, sel);
+        if (r == null) return false;
+        if (!DomInputEvents.fireBeforeInput(host, sel, "insertParagraph", null, false, DomInputEvents.targetRange(host, r[0], r[1]))) return false;
         history.recordBefore(EditHistory.DomEntry.capture(host, sel));
-        if (!sel.isCollapsed()) {
-            DomPoint at = DomDelete.deleteSpan(host, doc, s, e);
-            sel.collapse(at.node(), at.offset());
-        }
+        if (!sel.isCollapsed()) DomDelete.deleteSelected(host, doc, sel, r);
         DomPoint caret = splitParagraph(host, doc, DomSelectionNav.startPoint(sel));
         sel.collapse(caret.node(), caret.offset());
         DomInputEvents.fireInput(host, sel, "insertParagraph", null, false);
@@ -404,7 +402,7 @@ final class DomMutations {
             DomDelete.protectLeadingSpace(nt);
             return new DomPoint(nt, 0);
         }
-        return new DomPoint(newDiv, 0);
+        return startOf(host, newDiv.children().getFirst());
     }
 
     private static DomPoint splitHostDirect(HtmlNode host, HtmlDocument doc, DomPoint at) {
@@ -440,7 +438,7 @@ final class DomMutations {
             DomDelete.protectLeadingSpace(nt);
             return new DomPoint(nt, 0);
         }
-        return new DomPoint(newDiv, 0);
+        return startOf(host, newDiv.children().getFirst());
     }
 
     /** {@code container} の中で {@code at} で分割し、後半の先頭の子（末尾なら null）を返す。 */
@@ -509,16 +507,15 @@ final class DomMutations {
             rangeStart = new DomPoint(comp.textNode, comp.start);
             rangeEnd = new DomPoint(comp.textNode, comp.end);
         } else {
-            rangeStart = DomSelectionNav.startPoint(sel);
-            rangeEnd = DomSelectionNav.endPoint(sel);
+            DomPoint[] r = EditText.editRange(host, sel);
+            if (r == null) return;
+            rangeStart = r[0];
+            rangeEnd = r[1];
         }
         DomInputEvents.fireBeforeInput(host, sel, "insertCompositionText", safe, true, DomInputEvents.targetRange(host, rangeStart, rangeEnd));
 
         if (!comp.active() || comp.textNode == null || !DomSelectionNav.isInside(host, comp.textNode)) {
-            if (!sel.isCollapsed()) {
-                DomPoint at = DomDelete.deleteSpan(host, doc, rangeStart, rangeEnd);
-                sel.collapse(at.node(), at.offset());
-            }
+            if (!sel.isCollapsed()) DomDelete.deleteSelected(host, doc, sel, new DomPoint[] {rangeStart, rangeEnd});
             DomPoint p = DomSelectionNav.startPoint(sel);
             DomPoint inserted = insertPlainAt(host, doc, p, safe);
             comp.textNode = inserted.node();
