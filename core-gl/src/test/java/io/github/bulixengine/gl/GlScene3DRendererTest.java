@@ -1,5 +1,6 @@
 package io.github.bulixengine.gl;
 
+import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 import io.github.bulixengine.core.scene3d.ViewportState;
 import io.github.bulixengine.common.host.TestScenes;
 import io.github.bulixengine.lwjgl.LwjglGlApi;
@@ -110,24 +111,35 @@ class GlScene3DRendererTest {
         }
     }
 
-    /** P6d: 骨で動く形と影を足しても、変わらない場面を描くフレームの確保は増えない。 */
+    /**
+     * P6d: 骨で動く形と影を足しても、変わらない場面を描くフレームの確保は増えない。温まった後だけでなく、JIT が一時の物を消す前の最初の
+     * フレームでも比べる（消えるかどうかは機械のコアの数で変わり、開発機では見えない確保が CI で見えた）。
+     */
     @Test
     void bonesAndShadowsAddNoAllocationToASteadyFrame() {
         requireGl();
         var mx = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
         long thread = Thread.currentThread().threadId();
-        long[] perFrame = new long[2];
+        long[] cold = {Long.MAX_VALUE, Long.MAX_VALUE}, warm = new long[2];
         try (GlDevice dev = new GlDevice(LwjglGlApi.current(), true, 3); Scene3DRenderer renderer = new Scene3DRenderer(dev)) {
+            ViewportSnapshot[] worlds = {Scene3DSamples.parity().snapshot(), SceneMotionCheck.shadows(true, 2f, 6, true).snapshot()};
             for (int k = 0; k < 2; k++) {
-                var world = (k == 0 ? Scene3DSamples.parity() : SceneMotionCheck.shadows(true, 2f, 6, true)).snapshot();
-                for (int i = 0; i < 1500; i++) renderer.render(world, 64, 64);
+                for (int i = 0; i < 20; i++) { // 最小の値: クラスの読み込みなど 1 度きりの確保を除く
+                    long t0 = mx.getThreadAllocatedBytes(thread);
+                    renderer.render(worlds[k], 64, 64);
+                    cold[k] = Math.min(cold[k], mx.getThreadAllocatedBytes(thread) - t0);
+                }
+            }
+            for (int k = 0; k < 2; k++) {
+                for (int i = 0; i < 1500; i++) renderer.render(worlds[k], 64, 64);
                 long t0 = mx.getThreadAllocatedBytes(thread);
-                for (int i = 0; i < 500; i++) renderer.render(world, 64, 64);
-                perFrame[k] = (mx.getThreadAllocatedBytes(thread) - t0) / 500;
+                for (int i = 0; i < 500; i++) renderer.render(worlds[k], 64, 64);
+                warm[k] = (mx.getThreadAllocatedBytes(thread) - t0) / 500;
             }
         }
-        System.out.println("SCENE3D GPU steady frame: " + perFrame[0] + " B, with bones and shadow " + perFrame[1] + " B");
-        assertTrue(perFrame[1] <= perFrame[0] + 64, perFrame[0] + " B → " + perFrame[1] + " B");
+        String seen = "cold " + cold[0] + " B → " + cold[1] + " B, warm " + warm[0] + " B → " + warm[1] + " B";
+        System.out.println("SCENE3D GPU steady frame, without → with bones and shadow: " + seen);
+        assertTrue(cold[1] <= cold[0] + 64 && warm[1] <= warm[0] + 64, seen);
     }
 
     @Test

@@ -2,6 +2,7 @@ package io.github.bulixengine.lwjgl;
 
 import io.github.bulixengine.gl.GlApi;
 import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.ARBBufferStorage;
 import org.lwjgl.opengl.ARBTimerQuery;
@@ -25,6 +26,8 @@ import org.lwjgl.opengl.GLCapabilities;
 public final class LwjglGlApi implements GlApi {
     private final GLCapabilities caps;
     private final ByteBuffer booleans = BufferUtils.createByteBuffer(16);
+    /** 1 つの値の問い合わせの受け皿（LWJGL の値を返す形は、呼ぶたびにバッファの包みを作る。フレームごとに 20 回余り問い合わせる）。 */
+    private final IntBuffer integer = BufferUtils.createIntBuffer(4);
 
     public LwjglGlApi(GLCapabilities caps) {
         this.caps = caps;
@@ -71,11 +74,11 @@ public final class LwjglGlApi implements GlApi {
     @Override public void glEnable(int cap) { GL11.glEnable(cap); }
     @Override public void glDisable(int cap) { GL11.glDisable(cap); }
     @Override public boolean glIsEnabled(int cap) { return GL11.glIsEnabled(cap); }
-    @Override public int glGetInteger(int pname) { return GL11.glGetInteger(pname); }
+    @Override public int glGetInteger(int pname) { GL11.glGetIntegerv(pname, integer); return integer.get(0); }
     @Override public void glGetIntegerv(int pname, int[] out) { GL11.glGetIntegerv(pname, out); }
-    @Override public int glGetIntegeri(int target, int index) { return GL30.glGetIntegeri(target, index); }
+    @Override public int glGetIntegeri(int target, int index) { GL30.glGetIntegeri_v(target, index, integer); return integer.get(0); }
     @Override public void glGetFloatv(int pname, float[] out) { GL11.glGetFloatv(pname, out); }
-    @Override public boolean glGetBoolean(int pname) { return GL11.glGetBoolean(pname); }
+    @Override public boolean glGetBoolean(int pname) { booleans.clear(); GL11.glGetBooleanv(pname, booleans); return booleans.get(0) != 0; }
 
     @Override
     public void glGetBooleanv(int pname, boolean[] out) {

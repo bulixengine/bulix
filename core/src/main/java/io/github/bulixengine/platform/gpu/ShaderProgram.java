@@ -22,7 +22,7 @@ public record ShaderProgram(String id, String vertexBody, String fragmentBody, L
     /** 記録列のバッファの数（{@code GpuBindings#records} に要る本数）。 */
     public int recordBuffers() {
         int n = 0;
-        for (RecordView v : records) n = Math.max(n, v.bufferIndex() + 1);
+        for (int i = 0; i < records.size(); i++) n = Math.max(n, records.get(i).bufferIndex() + 1); // 結ぶたびに呼ばれる: イテレータを作らない
         return n;
     }
 
@@ -69,7 +69,8 @@ public record ShaderProgram(String id, String vertexBody, String fragmentBody, L
     /** 最後の有効定数の末尾までのバイト数（呼出側バッファの最小必要サイズ）。 */
     public int uniformBytes() {
         int pos = 0;
-        for (Uniform u : uniforms) {
+        for (int i = 0; i < uniforms.size(); i++) { // 結ぶたびに呼ばれる: イテレータを作らない
+            Uniform u = uniforms.get(i);
             int align = u.type().std140Align;
             pos = (pos + align - 1) & ~(align - 1);
             pos += u.bytes();

@@ -158,6 +158,7 @@ final class SceneImages implements AutoCloseable {
     long bytes() { return bytes; }
 
     private void closeRetired() {
+        if (retired.isEmpty()) return;
         for (GpuTexture t : retired) t.close();
         retired.clear();
     }

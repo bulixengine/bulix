@@ -167,6 +167,7 @@ public final class Scene3DRenderer implements AutoCloseable {
         images.nextFrame();
         shadow.nextFrame();
         cursor = 0;
+        if (retired.isEmpty()) return;
         for (GpuBuffer old : retired) old.close();
         retired.clear();
     }

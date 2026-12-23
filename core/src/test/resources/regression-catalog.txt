@@ -602,3 +602,4 @@ P6 | Scene3DRendererFramesTest#theResourcesOfRemovedScenesAreGivenBack | 文書�
 P6 | ViewportApiTest#aSceneEndsOnlyWhenItIsDisposed, ViewportApiTest#theClockAdvancesOncePerFrameForAnyNumberOfViewports | 3D の面の要素を外すと、次のフレームの時計が外れた要素の文書から窓を引いて例外になった。時計の購読を場面の寿命に結ぶ
 P6 | RemovedTypesGuardTest#declarativeSceneTagsStayGone | 宣言的 3D の属性のハッシュが名前と値を別々に足していたので、position と scale の値を一度に入れ替えても世界へ届かなかった。3D の世界を HTML から同期する経路ごと消した（世界は Java の Scene だけが持つ）
 P6 | RemovedTypesGuardTest#declarativeSceneTagsStayGone, SceneApiTest#disposedAssetsLeaveTheirUsersBehindAndNeverComeBack | 宣言的 3D の形・材質の表が、半径や粗さを変えるたびに前の形と材質を抱え続けた（500 回で形 13 MiB・材質 501 個）。文書が持つ形・材質の区別と表ごと消し、寿命は dispose() だけで決める
+P6 | GlScene3DRendererTest#bonesAndShadowsAddNoAllocationToASteadyFrame | GL の装置がパイプラインを結ぶたびに定数の複製と宣言の表のイテレータを作り、影と骨で描く命令が増えると 1 フレームの確保も増えた（2112 → 3552 B。開発機では JIT が消し、コアの少ない CI でだけ見えた）。位置を指して写し、番号で回す
