@@ -1,0 +1,28 @@
+// 開発だけのビルドの設定（試験）。build.gradle が、このファイルがあるときだけ最後に読む。配布用の枝 main には入れない（M6a。
+// scripts/MakeDistribution.java）。公開物の中身を変える設定はここに置かない。
+
+// この機械の LWJGL のネイティブ。:core-gl の試験（GLFW の見えない窓で GL の描画器を動かす）が借りる。公開物には入らない。
+configurations {
+    nativesForTests {
+        canBeConsumed = true
+        canBeResolved = false
+    }
+}
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl'].each {
+        nativesForTests "org.lwjgl:${it}:${lwjglVersion}:${lwjglNatives}"
+        testRuntimeOnly "org.lwjgl:${it}:${lwjglVersion}:${lwjglNatives}" // GlfwWindowOpenTest が GLFW の窓を開く（M6f-7H-6）
+    }
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    workingDir = rootProject.projectDir
+}
+
+// 画面・GPU の有無を試験の入力にする（M6a-8）
+apply from: rootProject.file('gradle/device-tests.gradle')

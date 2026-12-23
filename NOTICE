@@ -1,64 +1,13 @@
-EnderFrameLib
+Bulix
 Copyright 2025-2026 Nishiyu
 
-The EnderFrameLib core engine (:core, :core-gl, :core-lwjgl, :core-vulkan,
-:core-desktop) is licensed under the Apache License, Version 2.0.
-The optional Minecraft NeoForge integration (mod/, a separate Gradle build)
-is licensed under the MIT License.
+Bulix (bulix-core, bulix-gl, bulix-lwjgl, bulix-vulkan, bulix-desktop) is
+licensed under the Apache License, Version 2.0. The full text is in LICENSE
+(META-INF/LICENSE in the JARs).
 
-The full license texts are in this repository:
-  LICENSE                 Apache License, Version 2.0 (engine modules)
-  mod/LICENSE             MIT License (optional Minecraft integration mod/)
-  TEMPLATE_LICENSE.txt    MIT License (NeoForge MDK scaffolding)
-
-Note on built mod JARs:
-The mod JAR embeds the engine JARs bulix-core, bulix-gl and bulix-lwjgl
-unchanged under META-INF/jarjar/ (NeoForge Jar-in-Jar); each keeps its own
-META-INF/LICENSE (Apache-2.0) and META-INF/NOTICE. The mod JAR itself carries
-META-INF/LICENSE (MIT) and META-INF/NOTICE (mod/NOTICE).
-
---------------------------------------------------------------------------
-Third-party components
---------------------------------------------------------------------------
-
-1. yt-dlp (downloaded on demand, not bundled)
-
-   Project: https://github.com/yt-dlp/yt-dlp
-   License: The Unlicense (public domain dedication)
-
-   When external web media and the allowYtDlp setting are both enabled,
-   EnderFrameLib downloads the official yt-dlp release binary for the
-   current platform from GitHub, verifies its SHA-256 digest against the
-   release's SHA2-256SUMS file, places it in <game directory>/enderframelib/,
-   and runs it as an external process to resolve YouTube stream URLs. An
-   existing binary placed there by the user is used as-is. yt-dlp is not
-   distributed as part of this mod, and EnderFrameLib does not self-update
-   it (-U is not used). The download happens only when both settings are
-   enabled; the process starts only when a YouTube source is actually used.
-
-   yt-dlp is released into the public domain under The Unlicense. See
-   https://github.com/yt-dlp/yt-dlp/blob/master/LICENSE for the text.
-
-2. Java Native Access (JNA)
-
-   Coordinates: net.java.dev.jna:jna
-   License: dual-licensed under LGPL-2.1-or-later and Apache-2.0.
-   Used by the mod to call the operating system's media decoders (Media
-   Foundation on Windows, GStreamer on Linux). Minecraft ships JNA; it is
-   resolved as an ordinary Maven dependency and not redistributed inside
-   this repository. No native library is bundled with EnderFrameLib.
-
-3. NeoForge MDK template files
-
-   File: TEMPLATE_LICENSE.txt
-   License: MIT, Copyright (c) 2023 NeoForged project
-   Applies only to the MDK scaffolding files this repository started
-   from (gradle wrapper, build scaffolding), not to EnderFrameLib's own
-   source.
-
-4. Minecraft mapping names
-
-   Method and field names come from Mojang's official mappings via
-   Parchment. Those names are covered by Mojang's own mapping license;
-   see https://github.com/NeoForged/NeoForm/blob/main/Mojang.md.
-   No Minecraft code or asset is redistributed by this repository.
+This product includes data files and generated bindings derived from
+third-party material: the Brotli static dictionary, the Unicode Character
+Database, the WHATWG named character references, the Khronos OpenGL and
+Vulkan registries, and the Wayland protocol definitions. Their copyright
+notices and licenses are in THIRD_PARTY_LICENSES.txt
+(META-INF/THIRD_PARTY_LICENSES.txt in the JARs).

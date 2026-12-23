@@ -1,0 +1,45 @@
+# 配布用の枝 main に入れるファイルの許す一覧（決定 CC・M6a）。scripts/MakeDistribution.java が読む。
+# 末尾が / の行はその下の全部、それ以外は 1 つのファイル。1 つも当たらない行があれば生成を止める（名前を変えたときの写し忘れ）。
+# 試験・計測・デモ・検査の道具・計画書は書かない。main だけのファイルは scripts/distribution/main/ に、main での道のまま置く。
+
+# エンジンの本体と、本体を組むのに要るソースの組（CSS の生成器・シェーダーのコンパイル）
+core/src/main/
+core/src/cssgen/
+core/src/shaderCompiler/
+core-gl/src/main/
+core-lwjgl/src/main/
+core-vulkan/src/main/
+core-desktop/src/main/
+
+# ビルドの設定（各モジュールの dev.gradle は入れない）
+build.gradle
+settings.gradle
+gradle.properties
+gradlew
+gradlew.bat
+gradle/wrapper/
+gradle/lwjgl.gradle
+gradle/publish-core-module.gradle
+gradle/reproducible-publication.gradle
+gradle/verify-published.gradle
+core/build.gradle
+core-gl/build.gradle
+core-lwjgl/build.gradle
+core-vulkan/build.gradle
+core-desktop/build.gradle
+
+# Maven Central へ送る道具
+scripts/CentralBundle.java
+
+# 許諾と利用者向けの文書
+LICENSE
+NOTICE
+THIRD_PARTY_LICENSES.txt
+README.md
+core/README.md
+docs/migration.html
+docs/standalone-viewer.html
+docs/COVERAGE.html
+docs/reader.css
+docs/table-filter.js
+.gitattributes

@@ -1,0 +1,42 @@
+// 開発だけのビルドの設定（試験）。build.gradle が、このファイルがあるときだけ最後に読む。配布用の枝 main には入れない（M6a。
+// scripts/MakeDistribution.java）。公開物の中身を変える設定はここに置かない。
+
+// ---- 試験（M6f-7H-4 で :core の io.github.bulixengine.gl の試験 35 本をここへ移した）----
+// GL の描画器を LWJGL 版の GL の口（:core-lwjgl）と GLFW の見えない窓で動かし、:core の補助（testFixtures）と CPU の描画と比べる。
+// 試験はクラスパスで動く（module-info を持たない）ので :core の内部の型も使える。本番の export は増やさない。
+// :core-lwjgl は :core-gl に依るが、それは本体の出力で、この試験の出力には依らないので循環しない。
+// 作業ディレクトリはリポジトリ直下（ゴールデン core/src/test/resources/golden・基準画像 core/baseline/gpu・文書を相対パスで読み書きする）。
+// LWJGL のネイティブは :core-lwjgl の試験用の構成から借りる（:core-gl のビルドの設定に LWJGL を書かない。PortabilityRatchetTest）。
+dependencies {
+    testImplementation testFixtures(project(':core'))
+    testImplementation project(':core-lwjgl')
+    testRuntimeOnly project(path: ':core-lwjgl', configuration: 'nativesForTests')
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.9'
+}
+
+// :core の test と同じ: -Ptest.excludeTags=timing（共有の CI）・-Ptest.forks=N。この組には timing の試験は無い
+def excludedTags = project.hasProperty('test.excludeTags') ? project.property('test.excludeTags').toString().split(',').collect { it.trim() }.findAll { it } : []
+tasks.named('test', Test) {
+    useJUnitPlatform { if (!excludedTags.isEmpty()) excludeTags(*excludedTags) }
+    workingDir = rootProject.projectDir
+    maxParallelForks = project.hasProperty('test.forks') ? project.property('test.forks').toString().toInteger()
+            : Math.max(1, Math.min(4, Runtime.runtime.availableProcessors().intdiv(6)))
+    maxHeapSize = '3g'
+    testLogging { showStandardStreams = true }
+    // リポジトリ直下から読む・書くファイル（申告しないと、ゴールデンだけを直したときに素通りする）
+    ['core/src/test/resources/golden', 'core/baseline/gpu', 'core/src/testFixtures/resources', 'core/src/main/java/io/github/bulixengine/core/paint/gpu']
+            .collect { rootProject.file(it) }.findAll { it.exists() }
+            .each { inputs.dir(it).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('repo-' + rootProject.relativePath(it).replace('\\', '/')) }
+    // ゴールデン・GPU の基準画像の書き直しと照合の厳しさ（:core の test と同じ鍵）
+    ['golden.update', 'gpu.baseline.exact', 'gpu.baseline.update', 'verify.oracle'].each { key ->
+        def value = System.getProperty(key)
+        if (value != null) systemProperty key, value
+        inputs.property key, value ?: ''
+    }
+}
+
+// 画面・GPU の有無を試験の入力にする（M6a-8）
+apply from: rootProject.file('gradle/device-tests.gradle')

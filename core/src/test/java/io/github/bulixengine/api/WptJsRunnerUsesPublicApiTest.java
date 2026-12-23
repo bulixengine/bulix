@@ -65,7 +65,7 @@ class WptJsRunnerUsesPublicApiTest {
         assertTrue(code.contains("mavenPom(); artifact(); ignoreGradleMetadataRedirection()"), "エンジンは POM と JAR だけで解決する");
         String settings = Files.readString(Path.of("settings.gradle"), StandardCharsets.UTF_8);
         assertTrue(!settings.contains("wpt-js"), "エンジンのビルドが実行器を含む");
-        String core = Files.readString(Path.of("core/build.gradle"), StandardCharsets.UTF_8);
+        String core = io.github.bulixengine.core.RatchetSupport.buildScript(Path.of(""), "core");
         assertTrue(!core.contains("graalvm"), "エンジンのビルドに GraalJS が残る");
     }
 

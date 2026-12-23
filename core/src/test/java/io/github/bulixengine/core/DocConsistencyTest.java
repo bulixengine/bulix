@@ -40,7 +40,7 @@ import org.junit.jupiter.api.Test;
  *   <li>README（リポジトリ直下と {@code core/}）に書いた性能値（{@code `… ms`}）が、出所である {@code BENCHMARK.html} の
  *   「今の経路」の節にある（計画書 §1.8 決定 Z）。WPT の合格数がラチェットの一覧の実数と一致する</li>
  * </ol>
- * 作業ディレクトリはリポジトリ直下（{@code core/build.gradle} の {@code test} が設定する）。
+ * 作業ディレクトリはリポジトリ直下（{@code core/dev.gradle} の {@code test} が設定する）。
  */
 class DocConsistencyTest {
 

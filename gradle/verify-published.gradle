@@ -1,0 +1,70 @@
+// A10・M6f-7H-6: GPU・窓モジュールも公開物として依存解決できることを確かめる。
+//   ./gradlew :core:verifyPublishedPoms
+//   ./gradlew :core:verifyPublishedModules [-Pconsumer.gpuOptional]   さらに外部利用例を回す（開発の枝だけ）
+// エンジンのモジュール（:core・:core-gl・:core-vulkan・:core-lwjgl・:core-desktop）を build/repo/ へ公開し、POM の依存（モジュール間・LWJGL の版）を検査したうえで、
+// project 依存を持たない別のビルド（scripts/consumer-check）が POM と JAR だけで外部利用例を Java 21・25 × クラスパス・モジュールパスで動かし、
+// 公開物の中身（改名前の資源・試験の資料・重複・fastutil）を検査する。配布候補は scripts/publish-candidate.sh で固有の版を発行して同じ検査を回す。
+def publishTaskPaths = [':core', ':core-gl', ':core-vulkan', ':core-lwjgl', ':core-desktop'].collect { it + ':publishMavenJavaPublicationToLocalRepoRepository' }
+tasks.register('verifyPublishedPoms') {
+    dependsOn publishTaskPaths
+    def repoDir = rootProject.file('build/repo')
+    def groupPath = engine_group_id.replace('.', '/')
+    def ver = engine_version
+    doLast {
+        def g = engine_group_id
+        def expectedDeps = [
+                'bulix-core'   : [],
+                'bulix-gl'     : ["${g}:bulix-core"],
+                'bulix-vulkan' : ["${g}:bulix-core"],
+                'bulix-lwjgl'  : ["${g}:bulix-core", "${g}:bulix-gl", 'org.lwjgl:lwjgl', 'org.lwjgl:lwjgl-opengl', 'org.lwjgl:lwjgl-glfw'],
+                'bulix-desktop': ["${g}:bulix-core", "${g}:bulix-gl", "${g}:bulix-vulkan"],
+        ].collectEntries { k, v -> [k, v.collect { it.toString() }] }
+        // JPMS の名前（計画書 M6a-4。記録 09 の「M6a の名前」）
+        def jpmsNames = ['bulix-core': 'core', 'bulix-gl': 'gl', 'bulix-vulkan': 'vulkan', 'bulix-lwjgl': 'lwjgl', 'bulix-desktop': 'desktop']
+        // :core は GPU・窓のライブラリを依存に持たない（G4）。逆に GPU・窓の POM が持つ
+        def forbiddenInCore = ['lwjgl-opengl', 'lwjgl-glfw', 'lwjgl-vulkan', 'bulix-gl', 'bulix-vulkan', 'bulix-lwjgl']
+        expectedDeps.each { artifact, deps ->
+            def dir = new File(repoDir, "${groupPath}/${artifact}/${ver}")
+            def pom = new File(dir, "${artifact}-${ver}.pom")
+            if (!pom.isFile()) throw new GradleException("公開物が無い: ${pom}")
+            ['', '-sources', '-javadoc'].each { suffix ->
+                if (!new File(dir, "${artifact}-${ver}${suffix}.jar").isFile()) throw new GradleException("${artifact}${suffix}.jar が無い")
+            }
+            // 明示のモジュール（M6f-7H-4）: 根に module-info.class を持ち、自動モジュールの名前を併記しない。名前・export・サービスの
+            // 照合は Java 25 で読む :core-desktop の JpmsDescriptorTest（Java 25 の記述子は Gradle を動かす JDK 21 では読めない）
+            def jar = new java.util.jar.JarFile(new File(dir, "${artifact}-${ver}.jar"))
+            try {
+                if (jar.getEntry('module-info.class') == null) throw new GradleException("${artifact}.jar に module-info.class が無い（io.github.bulixengine.${jpmsNames[artifact]}）")
+                def automatic = jar.manifest?.mainAttributes?.getValue('Automatic-Module-Name')
+                if (automatic != null) throw new GradleException("${artifact}.jar に Automatic-Module-Name ${automatic} が残っている（明示のモジュールと二重）")
+            } finally {
+                jar.close()
+            }
+            def xml = new groovy.xml.XmlSlurper().parse(pom)
+            def found = xml.dependencies.dependency.collect { "${it.groupId.text()}:${it.artifactId.text()}".toString() }
+            deps.each { d ->
+                if (!found.contains(d)) throw new GradleException("${artifact} の POM に依存 ${d} が無い（あるのは ${found}）")
+            }
+            // 未使用の joml は持たない（M6a-4）。gson は glTF の内部の依存なので compile の範囲に出さない
+            if (found.any { it.startsWith('org.joml:') }) throw new GradleException("${artifact} の POM に未使用の joml がある: ${found}")
+            def gson = xml.dependencies.dependency.find { it.artifactId.text() == 'gson' }
+            if (gson.size() > 0 && gson.scope.text() != 'runtime') throw new GradleException("${artifact} の POM の gson が runtime でない（${gson.scope.text()}）")
+            // GL の描画器は口 GlApi だけで呼び、デスクトップのモジュールは OS を FFM で呼ぶので、LWJGL・JNA を依存に持たない（決定 CF・M6c ③）
+            // :core も書体を純 Java で読むので LWJGL を持たない（M6b）
+            // Vulkan も FFM でローダを呼ぶので LWJGL を持たない（M6c ⑤）
+            if (artifact != 'bulix-lwjgl') {
+                def bad = found.findAll { f -> f.startsWith('org.lwjgl') || f.startsWith('net.java.dev.jna') }
+                if (!bad.isEmpty()) throw new GradleException("${artifact} の POM に LWJGL・JNA が混ざっている: ${bad}")
+            }
+            if (artifact == 'bulix-core') {
+                def bad = found.findAll { f -> forbiddenInCore.any { f.endsWith(it) } }
+                if (!bad.isEmpty()) throw new GradleException(":core の POM に GPU・窓の依存が混ざっている: ${bad}")
+                if (gson.size() == 0) throw new GradleException("bulix-core の POM に gson（runtime）が無い")
+            }
+            ['name', 'description', 'url'].each { f ->
+                if (xml."${f}".text().trim().isEmpty()) throw new GradleException("${artifact} の POM に ${f} が無い")
+            }
+            if (xml.licenses.license.size() == 0 || xml.scm.url.text().isEmpty()) throw new GradleException("${artifact} の POM にライセンスか scm が無い")
+        }
+    }
+}

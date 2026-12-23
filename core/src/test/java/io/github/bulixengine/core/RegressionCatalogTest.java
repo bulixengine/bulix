@@ -102,7 +102,7 @@ class RegressionCatalogTest {
     @Test
     void everyListedTestExists() throws IOException {
         Map<String, List<Path>> sources = testSources();
-        String gradle = Files.readString(root().resolve("core/build.gradle"), StandardCharsets.UTF_8);
+        String gradle = RatchetSupport.buildScript(root(), "core");
         List<String> missing = new ArrayList<>();
         List<Entry> entries = catalog();
         for (Entry e : entries) {

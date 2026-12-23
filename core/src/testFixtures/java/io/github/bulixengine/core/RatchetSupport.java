@@ -50,6 +50,16 @@ public final class RatchetSupport {
         return Files.isDirectory(p) ? p : Path.of("src/main/java/io/github/bulixengine");
     }
 
+    /**
+     * モジュールのビルドの設定の全文: 配布用の枝にも入る {@code build.gradle} と、開発だけの {@code dev.gradle}（M6a で分けた）。
+     * ビルドの設定を文字で読む番人は、どちらへ書いても見えるようにこれを読む。
+     */
+    public static String buildScript(Path root, String module) throws IOException {
+        Path dev = root.resolve(module).resolve("dev.gradle");
+        return Files.readString(root.resolve(module).resolve("build.gradle"), StandardCharsets.UTF_8)
+                + (Files.exists(dev) ? "\n" + Files.readString(dev, StandardCharsets.UTF_8) : "");
+    }
+
     /** 表のファイルの場所（{@code core/src/test/resources/<name>}）。 */
     public static Path table(String name) {
         Path p = Path.of("core/src/test/resources", name);

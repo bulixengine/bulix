@@ -1,0 +1,84 @@
+name: release
+
+# 配布用の枝 main の CI（決定 CC・M6a）。この枝は scripts/MakeDistribution.java が dev のコミットから生成し、試験を持たない（全件の試験は
+# 元の dev のコミットで緑にしてある）。
+#   - push: コンパイル・javadoc・POM の確かめ
+#   - 手動（workflow_dispatch）: 版のタグの上で、署名つきの bundle を Central Portal へ送る。公開はしない（Portal の Deployments で人が押す）
+# 秘密は maven-central の環境にだけ置き、開発者本人が承認した実行だけが読む。
+# 走らせてよいリポジトリと実行者の条件は dev の build.yml の説明と CiWorkflowGuardTest を見る
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: >-
+      github.repository_id == '1506292885' &&
+      github.actor_id == '183931123' && github.triggering_actor == github.actor
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - run: chmod +x ./gradlew
+      - run: ./gradlew assemble :core:verifyCoreDependencyGraph :core:verifyPublishedPoms --stacktrace
+
+  publish:
+    needs: verify
+    if: >-
+      github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v') &&
+      github.repository_id == '1506292885' &&
+      github.actor_id == '183931123' && github.triggering_actor == github.actor
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    environment:
+      name: maven-central
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      # 秘密を読むジョブは、ほかの実行が書けるキャッシュを使わない
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-disabled: true
+      - run: chmod +x ./gradlew
+      - name: Check that the tag names the version
+        run: |
+          version="$(sed -n 's/^engine_version=//p' gradle.properties)"
+          test "$GITHUB_REF_NAME" = "v$version"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Build and sign
+        env:
+          BULIX_SIGNING_KEY: ${{ secrets.BULIX_SIGNING_KEY }}
+          BULIX_SIGNING_PASSWORD: ${{ secrets.BULIX_SIGNING_PASSWORD }}
+        run: >-
+          ./gradlew --no-daemon --no-build-cache -Pbulix.candidateRepo="$PWD/build/central/repo"
+          publishMavenJavaPublicationToCandidateRepository
+      - name: Bundle
+        run: java scripts/CentralBundle.java bundle build/central/repo "$VERSION" build/central/bundle.zip
+      - name: Upload to Central Portal (not published yet)
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+        run: java scripts/CentralBundle.java upload build/central/bundle.zip "bulix-$VERSION"

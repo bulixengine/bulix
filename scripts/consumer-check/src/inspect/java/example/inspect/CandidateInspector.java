@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -31,6 +32,8 @@ import java.util.zip.ZipInputStream;
  *   <li>改行: 本体・sources・javadoc の JAR のテキストの項目（NUL を含まない UTF-8。{@code MANIFEST.MF} と画像などのバイナリを除く）に
  *       CR が無い（7H-8。作業木の改行や javadoc を動かした OS に依らず、同じコミットから同じバイト列になる）。</li>
  *   <li>javadoc の {@code legal/} の告知が本文を持つ（JDK の中を指す 1 行でない。7H-8）。</li>
+ *   <li>告知: 本体の JAR が {@code LICENSE}・{@code NOTICE}・{@code THIRD_PARTY_LICENSES.txt} を持ち、NOTICE は Bulix のもので、同梱する
+ *       第三者のデータと生成物（{@link #BUNDLED}）の許諾が一覧にある（M6a）。</li>
  *   <li>依存のメタデータ: POM と {@code .module} に fastutil・GraalJS・JUnit が無く、改行に CR が無い。</li>
  *   <li>クラスの参照: {@code jdeps} で fastutil（{@code it.unimi.dsi.fastutil}）と GraalJS の参照 0（7L）。</li>
  * </ul>
@@ -59,6 +62,21 @@ public final class CandidateInspector {
 
     /** jdeps の出力に出てはならないパッケージ。 */
     static final List<String> FORBIDDEN_PACKAGES = List.of("it.unimi.dsi.fastutil", "org.graalvm", "com.oracle.truffle");
+
+    static final String THIRD_PARTY = "META-INF/THIRD_PARTY_LICENSES.txt";
+    /** NOTICE に出てはならない、エンジンが持たず使わないもの（利用者の MOD のもの）。 */
+    static final Pattern NOT_OURS = Pattern.compile("(?i)enderframelib|yt-dlp|minecraft|neoforge|\\bJNA\\b");
+    /** 第三者のデータと、第三者の定義から作った生成物: JAR の項目の名前の末尾 → 許諾の一覧に要る語。 */
+    static final Map<String, String> BUNDLED = new LinkedHashMap<>();
+
+    static {
+        BUNDLED.put("/brotli-dictionary.bin", "the Brotli Authors");
+        BUNDLED.put("/line-break.txt", "UNICODE LICENSE V3");
+        BUNDLED.put("/entities.txt", "Copyright © WHATWG");
+        BUNDLED.put("/desktop/gl/GlFunctions.class", "KhronosGroup/OpenGL-Registry");
+        BUNDLED.put("/desktop/wayland/WlProtocol.class", "wayland-protocols");
+        BUNDLED.put("/vulkan/VkFunctions.class", "KhronosGroup/Vulkan-Headers");
+    }
 
     private CandidateInspector() {
     }
@@ -118,6 +136,7 @@ public final class CandidateInspector {
     static List<String> jarProblems(String name, Path jar, String module, String version) throws IOException {
         List<String> problems = new ArrayList<>();
         Set<String> seen = new HashSet<>();
+        Map<String, String> notices = new HashMap<>();
         boolean descriptor = false;
         try (ZipInputStream in = new ZipInputStream(Files.newInputStream(jar))) {
             for (ZipEntry e; (e = in.getNextEntry()) != null; ) {
@@ -130,13 +149,40 @@ public final class CandidateInspector {
                     descriptor = true;
                     problems.addAll(descriptorProblems(name, bytes, module, version));
                 }
+                if (entry.equals("META-INF/LICENSE") || entry.equals("META-INF/NOTICE") || entry.equals(THIRD_PARTY)) {
+                    notices.put(entry, new String(in.readAllBytes(), StandardCharsets.UTF_8));
+                }
                 for (var f : FORBIDDEN_ENTRIES.entrySet()) {
                     if (f.getValue().matcher(entry).find()) problems.add(name + ": " + f.getKey() + " " + entry);
                 }
             }
         }
         if (!descriptor) problems.add(name + ": 根に module-info.class が無い");
+        problems.addAll(noticeProblems(name, notices, seen));
         problems.addAll(lineEndingProblems(name, jar));
+        return problems;
+    }
+
+    /** 告知のファイル {@code notices}（項目 → 本文）が揃い、同梱物 {@code entries} の許諾を含むか。 */
+    static List<String> noticeProblems(String name, Map<String, String> notices, Set<String> entries) {
+        List<String> problems = new ArrayList<>();
+        for (String required : List.of("META-INF/LICENSE", "META-INF/NOTICE", THIRD_PARTY)) {
+            if (!notices.containsKey(required)) problems.add(name + ": " + required + " が無い");
+        }
+        String notice = notices.get("META-INF/NOTICE");
+        if (notice != null) {
+            String first = notice.lines().findFirst().orElse("");
+            if (!first.equals("Bulix")) problems.add(name + ": META-INF/NOTICE の先頭が Bulix でない（" + first + "）");
+            var m = NOT_OURS.matcher(notice);
+            if (m.find()) problems.add(name + ": META-INF/NOTICE にエンジンに無いものがある（" + m.group() + "）");
+        }
+        String licenses = notices.get(THIRD_PARTY);
+        if (licenses == null) return problems;
+        for (var b : BUNDLED.entrySet()) {
+            if (entries.stream().anyMatch(e -> e.endsWith(b.getKey())) && !licenses.contains(b.getValue())) {
+                problems.add(name + ": " + b.getKey().substring(b.getKey().lastIndexOf('/') + 1) + " の許諾（" + b.getValue() + "）が " + THIRD_PARTY + " に無い");
+            }
+        }
         return problems;
     }
 
