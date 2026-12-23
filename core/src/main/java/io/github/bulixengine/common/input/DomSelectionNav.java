@@ -1,6 +1,7 @@
 package io.github.bulixengine.common.input;
 
 import io.github.bulixengine.core.dom.node.EditableDom;
+import io.github.bulixengine.core.dom.node.EditingBounds;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.HtmlRange;
@@ -37,6 +38,12 @@ final class DomSelectionNav {
 
     static boolean isBr(@Nullable HtmlNode node) {
         return node != null && node.nodeType == NodeType.ELEMENT && "br".equals(node.tag);
+    }
+
+    /** 編集の根の中で、1 つの物として扱う要素か: 編集できない要素（島）・{@code <hr>}・画像ほかの中身の無い行内の要素。 */
+    static boolean isAtom(HtmlNode node) {
+        if (node.nodeType != NodeType.ELEMENT || isBr(node)) return false;
+        return !EditableDom.isContentEditable(node) || "hr".equals(node.tag) || node.children().isEmpty() && !isBlock(node);
     }
 
     static boolean isAncestor(@Nullable HtmlNode ancestor, @Nullable HtmlNode node) {
@@ -97,6 +104,11 @@ final class DomSelectionNav {
     static DomPoint endPoint(HtmlSelection sel) {
         HtmlRange r = (HtmlRange) sel.getRangeAt(0);
         return new DomPoint((HtmlNode) r.getEndContainer(), r.getEndOffset());
+    }
+
+    /** {@code node} が編集の根 {@code host} の中の、編集できる所か（島の中は違う）。 */
+    static boolean editable(HtmlNode host, HtmlNode node) {
+        return EditingBounds.area(node) == host;
     }
 
     static DomPoint beforeNode(HtmlNode node) {

@@ -1873,6 +1873,230 @@ true	preEnd	<div style="white-space:pre-wrap">ab\n\n</div><div>ef</div>	1/0:2	ed
 true	preEnd	<div style="white-space:pre-wrap">ab\n\n</div><div>ef</div>	1/0:2	edit	Ctrl+Backspace	"<div style=\"white-space:pre-wrap\">ab\n\n</div><div><br></div>" 1:0
 true	preEnd	<div style="white-space:pre-wrap">ab\n\n</div><div>ef</div>	1/0:2	edit	Ctrl+Delete	"<div style=\"white-space:pre-wrap\">ab\n\n</div><div>ef</div>" 1/0:2
 true	preEnd	<div style="white-space:pre-wrap">ab\n\n</div><div>ef</div>	1/0:2	edit	type	"<div style=\"white-space:pre-wrap\">ab\n\n</div><div>efX</div>" 1/0:3
+true	island	ab<span contenteditable="false">CD</span>ef	0:1->1/0:1	atomText		"b"
+true	island	ab<span contenteditable="false">CD</span>ef	0:1->1/0:1	atom	Delete	"a<span contenteditable=\"false\">CD</span>ef" 0:1
+true	island	ab<span contenteditable="false">CD</span>ef	0:1->1/0:1	atom	type	"aX<span contenteditable=\"false\">CD</span>ef" 0:2
+true	island	ab<span contenteditable="false">CD</span>ef	0:1->2:1	atomText		"bCDe"
+true	island	ab<span contenteditable="false">CD</span>ef	0:1->2:1	atom	Delete	"af" 0:1
+true	island	ab<span contenteditable="false">CD</span>ef	0:1->2:1	atom	type	"aXf" 0:2
+true	island	ab<span contenteditable="false">CD</span>ef	1/0:1->2:1	atomText		"D"
+true	island	ab<span contenteditable="false">CD</span>ef	1/0:1->2:1	atom	Delete	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:1->2:1
+true	island	ab<span contenteditable="false">CD</span>ef	1/0:1->2:1	atom	type	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:1->2:1
+true	island	ab<span contenteditable="false">CD</span>ef	2:1->1/0:1	atomText		"e"
+true	island	ab<span contenteditable="false">CD</span>ef	2:1->1/0:1	atom	Delete	"ab<span contenteditable=\"false\">CD</span>ef" 2:1->1/0:1
+true	island	ab<span contenteditable="false">CD</span>ef	2:1->1/0:1	atom	type	"ab<span contenteditable=\"false\">CD</span>ef" 2:1->1/0:1
+true	island	ab<span contenteditable="false">CD</span>ef	1/0:1->0:1	atomText		"C"
+true	island	ab<span contenteditable="false">CD</span>ef	1/0:1->0:1	atom	Delete	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:1->0:1
+true	island	ab<span contenteditable="false">CD</span>ef	1/0:1->0:1	atom	type	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:1->0:1
+true	island	ab<span contenteditable="false">CD</span>ef	1/0:0->1/0:2	atomText		"CD"
+true	island	ab<span contenteditable="false">CD</span>ef	1/0:0->1/0:2	atom	Delete	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:0->1/0:2
+true	island	ab<span contenteditable="false">CD</span>ef	1/0:0->1/0:2	atom	type	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:0->1/0:2
+true	island	ab<span contenteditable="false">CD</span>ef	.:1->.:2	atomText		"CD"
+true	island	ab<span contenteditable="false">CD</span>ef	.:1->.:2	atom	Delete	"abef" 0:2
+true	island	ab<span contenteditable="false">CD</span>ef	.:1->.:2	atom	type	"abXef" 0:3
+true	island	ab<span contenteditable="false">CD</span>ef	0:2	atom	Shift+Enter X	"ab<br>X<br><span contenteditable=\"false\">CD</span>ef" 2:1
+true	island	ab<span contenteditable="false">CD</span>ef	0:2	atom	Enter X	"ab<div>X<br><span contenteditable=\"false\">CD</span>ef</div>" 1/0:1
+true	island	ab<span contenteditable="false">CD</span>ef	0:2	atom	Backspace	"a<span contenteditable=\"false\">CD</span>ef" 0:1
+true	island	ab<span contenteditable="false">CD</span>ef	0:2	atom	Delete	"abef" 0:2
+true	island	ab<span contenteditable="false">CD</span>ef	0:2	atom	type	"abX<span contenteditable=\"false\">CD</span>ef" 0:3
+true	island	ab<span contenteditable="false">CD</span>ef	2:0	atom	Shift+Enter X	"ab<span contenteditable=\"false\">CD</span><br>Xef" 3:1
+true	island	ab<span contenteditable="false">CD</span>ef	2:0	atom	Enter X	"ab<span contenteditable=\"false\">CD</span><br><div>Xef</div>" 3/0:1
+true	island	ab<span contenteditable="false">CD</span>ef	2:0	atom	Backspace	"abef" 0:2
+true	island	ab<span contenteditable="false">CD</span>ef	2:0	atom	Delete	"ab<span contenteditable=\"false\">CD</span>f" 2:0
+true	island	ab<span contenteditable="false">CD</span>ef	2:0	atom	type	"ab<span contenteditable=\"false\">CD</span>Xef" 2:1
+true	island	ab<span contenteditable="false">CD</span>ef	1/0:1	atom	Shift+Enter X	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:1
+true	island	ab<span contenteditable="false">CD</span>ef	1/0:1	atom	Enter X	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:1
+true	island	ab<span contenteditable="false">CD</span>ef	1/0:1	atom	Backspace	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:1
+true	island	ab<span contenteditable="false">CD</span>ef	1/0:1	atom	Delete	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:1
+true	island	ab<span contenteditable="false">CD</span>ef	1/0:1	atom	type	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:1
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:1->1/0:1	atomText		"b\n"
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:1->1/0:1	atom	Delete	"<div>a</div><div contenteditable=\"false\">CD</div><div>ef</div>" 0/0:1
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:1->1/0:1	atom	type	"<div>aX</div><div contenteditable=\"false\">CD</div><div>ef</div>" 0/0:2
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:1->2/0:1	atomText		"b\nCD\ne"
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:1->2/0:1	atom	Delete	"<div>af</div>" 0/0:1
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:1->2/0:1	atom	type	"<div>aXf</div>" 0/0:2
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	1/0:1->2/0:1	atomText		"D"
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	1/0:1->2/0:1	atom	Delete	"<div>ab</div><div contenteditable=\"false\">CD</div><div>ef</div>" 1/0:1->2/0:1
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	1/0:1->2/0:1	atom	type	"<div>ab</div><div contenteditable=\"false\">CD</div><div>ef</div>" 1/0:1->2/0:1
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	2/0:1->1/0:1	atomText		"\ne"
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	2/0:1->1/0:1	atom	Delete	"<div>ab</div><div contenteditable=\"false\">CD</div><div>ef</div>" 2/0:1->1/0:1
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	2/0:1->1/0:1	atom	type	"<div>ab</div><div contenteditable=\"false\">CD</div><div>ef</div>" 2/0:1->1/0:1
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	.:1->.:2	atomText		"\nCD\n"
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	.:1->.:2	atom	Delete	"<div>abef</div>" 0/0:2
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	.:1->.:2	atom	type	"<div>abXef</div>" 0/0:3
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:2	atom	Shift+Enter X	"<div>ab<br>X</div><div contenteditable=\"false\">CD</div><div>ef</div>" 0/2:1
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:2	atom	Enter X	"<div>ab</div><div>X</div><div contenteditable=\"false\">CD</div><div>ef</div>" 1/0:1
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:2	atom	Backspace	"<div>a</div><div contenteditable=\"false\">CD</div><div>ef</div>" 0/0:1
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:2	atom	Delete	"<div>abef</div>" 0/0:2
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:2	atom	type	"<div>abX</div><div contenteditable=\"false\">CD</div><div>ef</div>" 0/0:3
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	2/0:0	atom	Shift+Enter X	"<div>ab</div><div contenteditable=\"false\">CD</div><div><br>Xef</div>" 2/1:1
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	2/0:0	atom	Enter X	"<div>ab</div><div contenteditable=\"false\">CD</div><div><br></div><div>Xef</div>" 3/0:1
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	2/0:0	atom	Backspace	"<div>abef</div>" 0/0:2
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	2/0:0	atom	Delete	"<div>ab</div><div contenteditable=\"false\">CD</div><div>f</div>" 2/0:0
+true	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	2/0:0	atom	type	"<div>ab</div><div contenteditable=\"false\">CD</div><div>Xef</div>" 2/0:1
+true	islandDeep	<div>ab<span contenteditable="false">C<b>D</b></span></div><div>ef</div>	0/0:1->0/1/1/0:1	atomText		"b"
+true	islandDeep	<div>ab<span contenteditable="false">C<b>D</b></span></div><div>ef</div>	0/0:1->0/1/1/0:1	atom	Delete	"<div>a<span contenteditable=\"false\">C<b>D</b></span></div><div>ef</div>" 0/0:1
+true	islandDeep	<div>ab<span contenteditable="false">C<b>D</b></span></div><div>ef</div>	0/0:1->0/1/1/0:1	atom	type	"<div>aX<span contenteditable=\"false\">C<b>D</b></span></div><div>ef</div>" 0/0:2
+true	islandDeep	<div>ab<span contenteditable="false">C<b>D</b></span></div><div>ef</div>	1/0:1->0/1/1/0:0	atomText		"\ne"
+true	islandDeep	<div>ab<span contenteditable="false">C<b>D</b></span></div><div>ef</div>	1/0:1->0/1/1/0:0	atom	Delete	"<div>ab<span contenteditable=\"false\">C<b>D</b></span></div><div>ef</div>" 1/0:1->0/1/1/0:0
+true	islandDeep	<div>ab<span contenteditable="false">C<b>D</b></span></div><div>ef</div>	1/0:1->0/1/1/0:0	atom	type	"<div>ab<span contenteditable=\"false\">C<b>D</b></span></div><div>ef</div>" 1/0:1->0/1/1/0:0
+true	islandLast	ab<span contenteditable="false">CD</span>	0:1->1/0:1	atomText		"b"
+true	islandLast	ab<span contenteditable="false">CD</span>	0:1->1/0:1	atom	Delete	"a<span contenteditable=\"false\">CD</span>" 0:1
+true	islandLast	ab<span contenteditable="false">CD</span>	0:1->1/0:1	atom	type	"aX<span contenteditable=\"false\">CD</span>" 0:2
+true	islandLast	ab<span contenteditable="false">CD</span>	0:0->1/0:2	atomText		"ab"
+true	islandLast	ab<span contenteditable="false">CD</span>	0:0->1/0:2	atom	Delete	"<span contenteditable=\"false\">CD</span>" .:0
+true	islandLast	ab<span contenteditable="false">CD</span>	0:0->1/0:2	atom	type	"X<span contenteditable=\"false\">CD</span>" 0:1
+true	islandLast	ab<span contenteditable="false">CD</span>	0:2	atom	Shift+Enter X	"ab<br>X<br><span contenteditable=\"false\">CD</span>" 2:1
+true	islandLast	ab<span contenteditable="false">CD</span>	0:2	atom	Enter X	"ab<div>X<br><span contenteditable=\"false\">CD</span></div>" 1/0:1
+true	islandLast	ab<span contenteditable="false">CD</span>	0:2	atom	Backspace	"a<span contenteditable=\"false\">CD</span>" 0:1
+true	islandLast	ab<span contenteditable="false">CD</span>	0:2	atom	Delete	"ab" 0:2
+true	islandLast	ab<span contenteditable="false">CD</span>	0:2	atom	type	"abX<span contenteditable=\"false\">CD</span>" 0:3
+true	islandLine	<div>ab</div><div>cd<br><span contenteditable="false">CD</span>ef</div>	0/0:1->1/2/0:1	atomText		"b\ncd\n"
+true	islandLine	<div>ab</div><div>cd<br><span contenteditable="false">CD</span>ef</div>	0/0:1->1/2/0:1	atom	Delete	"<div>a</div><div><span contenteditable=\"false\">CD</span>ef</div>" 0/0:1
+true	islandLine	<div>ab</div><div>cd<br><span contenteditable="false">CD</span>ef</div>	0/0:1->1/2/0:1	atom	type	"<div>aX</div><div><span contenteditable=\"false\">CD</span>ef</div>" 0/0:2
+true	brNext	ab<br>cd	0:2	atom	Shift+Enter X	"ab<br>X<br>cd" 2:1
+true	brNext	ab<br>cd	0:2	atom	Enter X	"ab<div>X<br>cd</div>" 1/0:1
+true	brNext	ab<br>cd	0:2	atom	Backspace	"a<br>cd" 0:1
+true	brNext	ab<br>cd	0:2	atom	Delete	"abcd" 0:2
+true	brNext	ab<br>cd	0:2	atom	type	"abX<br>cd" 0:3
+true	brNext	ab<br>cd	.:1	atom	Shift+Enter X	"ab<br>X<br>cd" 2:1
+true	brNext	ab<br>cd	.:1	atom	Enter X	"ab<div>X<br>cd</div>" 1/0:1
+true	brNext	ab<br>cd	.:1	atom	Backspace	"a<br>cd" 0:1
+true	brNext	ab<br>cd	.:1	atom	Delete	"abcd" 0:2
+true	brNext	ab<br>cd	.:1	atom	type	"abX<br>cd" 0:3
+true	img	ab<img>cd	0:1->2:1	atomText		"bc"
+true	img	ab<img>cd	0:1->2:1	atom	Delete	"ad" 0:1
+true	img	ab<img>cd	0:1->2:1	atom	type	"aXd" 0:2
+true	img	ab<img>cd	0:2	atom	Shift+Enter X	"ab<br>X<img>cd" 2:1
+true	img	ab<img>cd	0:2	atom	Enter X	"ab<div>X<img>cd</div>" 1/0:1
+true	img	ab<img>cd	0:2	atom	Backspace	"a<img>cd" 0:1
+true	img	ab<img>cd	0:2	atom	Delete	"abcd" 0:2
+true	img	ab<img>cd	0:2	atom	type	"abX<img>cd" 0:3
+true	img	ab<img>cd	.:1	atom	Shift+Enter X	"ab<br>X<img>cd" 2:1
+true	img	ab<img>cd	.:1	atom	Enter X	"ab<div>X<img>cd</div>" 1/0:1
+true	img	ab<img>cd	.:1	atom	Backspace	"a<img>cd" 0:1
+true	img	ab<img>cd	.:1	atom	Delete	"abcd" 0:2
+true	img	ab<img>cd	.:1	atom	type	"abX<img>cd" 0:3
+true	img	ab<img>cd	2:0	atom	Shift+Enter X	"ab<img><br>Xcd" 3:1
+true	img	ab<img>cd	2:0	atom	Enter X	"ab<img><div>Xcd</div>" 2/0:1
+true	img	ab<img>cd	2:0	atom	Backspace	"abcd" 0:2
+true	img	ab<img>cd	2:0	atom	Delete	"ab<img>d" .:2
+true	img	ab<img>cd	2:0	atom	type	"ab<img>Xcd" 2:1
+true	hr	<div>ab</div><hr><div>ef</div>	0/0:1->2/0:1	atomText		"b\ne"
+true	hr	<div>ab</div><hr><div>ef</div>	0/0:1->2/0:1	atom	Delete	"<div>af</div>" 0/0:1
+true	hr	<div>ab</div><hr><div>ef</div>	0/0:1->2/0:1	atom	type	"<div>aXf</div>" 0/0:2
+true	hr	<div>ab</div><hr><div>ef</div>	0/0:2	atom	Shift+Enter X	"<div>ab<br>X</div><hr><div>ef</div>" 0/2:1
+true	hr	<div>ab</div><hr><div>ef</div>	0/0:2	atom	Enter X	"<div>ab</div><div>X</div><hr><div>ef</div>" 1/0:1
+true	hr	<div>ab</div><hr><div>ef</div>	0/0:2	atom	Backspace	"<div>a</div><hr><div>ef</div>" 0/0:1
+true	hr	<div>ab</div><hr><div>ef</div>	0/0:2	atom	Delete	"<div>ab</div><div>ef</div>" 0/0:2
+true	hr	<div>ab</div><hr><div>ef</div>	0/0:2	atom	type	"<div>abX</div><hr><div>ef</div>" 0/0:3
+true	hr	<div>ab</div><hr><div>ef</div>	2/0:0	atom	Shift+Enter X	"<div>ab</div><hr><div><br>Xef</div>" 2/1:1
+true	hr	<div>ab</div><hr><div>ef</div>	2/0:0	atom	Enter X	"<div>ab</div><hr><div><br></div><div>Xef</div>" 3/0:1
+true	hr	<div>ab</div><hr><div>ef</div>	2/0:0	atom	Backspace	"<div>ab</div><div>ef</div>" 1/0:0
+true	hr	<div>ab</div><hr><div>ef</div>	2/0:0	atom	Delete	"<div>ab</div><hr><div>f</div>" 2/0:0
+true	hr	<div>ab</div><hr><div>ef</div>	2/0:0	atom	type	"<div>ab</div><hr><div>Xef</div>" 2/0:1
+true	imgs	<img><img>	.:0	atom	Shift+Enter X	"<br>X<img><img>" 1:1
+true	imgs	<img><img>	.:0	atom	Enter X	"<div><br></div>X<img><img>" 1:1
+true	imgs	<img><img>	.:0	atom	Backspace	"<img><img>" .:0
+true	imgs	<img><img>	.:0	atom	Delete	"<img>" .:0
+true	imgs	<img><img>	.:0	atom	type	"X<img><img>" 0:1
+true	imgs	<img><img>	.:1	atom	Shift+Enter X	"<img><br>X<img>" 2:1
+true	imgs	<img><img>	.:1	atom	Enter X	"<img><div>X<img></div>" 1/0:1
+true	imgs	<img><img>	.:1	atom	Backspace	"<img>" .:0
+true	imgs	<img><img>	.:1	atom	Delete	"<img>" .:1
+true	imgs	<img><img>	.:1	atom	type	"<img>X<img>" 1:1
+true	imgs	<img><img>	.:2	atom	Shift+Enter X	"<img><img><br>X" 3:1
+true	imgs	<img><img>	.:2	atom	Enter X	"<img><img><div>X</div>" 2/0:1
+true	imgs	<img><img>	.:2	atom	Backspace	"<img>" .:1
+true	imgs	<img><img>	.:2	atom	Delete	"<img><img>" .:2
+true	imgs	<img><img>	.:2	atom	type	"<img><img>X" 2:1
+true	bold	ab<b>cd</b>	0:2	atom	Shift+Enter X	"ab<br><b>Xcd</b>" 2/0:1
+true	bold	ab<b>cd</b>	0:2	atom	Enter X	"ab<div><b>Xcd</b></div>" 1/0/0:1
+true	bold	ab<b>cd</b>	0:2	atom	Backspace	"a<b>cd</b>" 0:1
+true	bold	ab<b>cd</b>	0:2	atom	Delete	"ab<b>d</b>" 0:2
+true	bold	ab<b>cd</b>	0:2	atom	type	"abX<b>cd</b>" 0:3
+true	imgLine	<div>ab</div><br><img><div>ef</div>	0/0:1->3/0:1	atomText		"b\n\n\ne"
+true	imgLine	<div>ab</div><br><img><div>ef</div>	0/0:1->3/0:1	atom	Delete	"<div>af</div>" 0/0:1
+true	imgLine	<div>ab</div><br><img><div>ef</div>	0/0:1->3/0:1	atom	type	"<div>aXf</div>" 0/0:2
+true	imgLine	<div>ab</div><br><img><div>ef</div>	3/0:0	atom	Shift+Enter X	"<div>ab</div><br><img><div><br>Xef</div>" 3/1:1
+true	imgLine	<div>ab</div><br><img><div>ef</div>	3/0:0	atom	Enter X	"<div>ab</div><br><img><div><br></div><div>Xef</div>" 4/0:1
+true	imgLine	<div>ab</div><br><img><div>ef</div>	3/0:0	atom	Backspace	"<div>ab</div><br><img>ef" .:3
+true	imgLine	<div>ab</div><br><img><div>ef</div>	3/0:0	atom	Delete	"<div>ab</div><br><img><div>f</div>" 3/0:0
+true	imgLine	<div>ab</div><br><img><div>ef</div>	3/0:0	atom	type	"<div>ab</div><br><img><div>Xef</div>" 3/0:1
+true	imgLine	<div>ab</div><br><img><div>ef</div>	0/0:2	atom	Shift+Enter X	"<div>ab<br>X</div><br><img><div>ef</div>" 0/2:1
+true	imgLine	<div>ab</div><br><img><div>ef</div>	0/0:2	atom	Enter X	"<div>ab</div><div>X</div><br><img><div>ef</div>" 1/0:1
+true	imgLine	<div>ab</div><br><img><div>ef</div>	0/0:2	atom	Backspace	"<div>a</div><br><img><div>ef</div>" 0/0:1
+true	imgLine	<div>ab</div><br><img><div>ef</div>	0/0:2	atom	Delete	"<div>ab</div><img><div>ef</div>" 0/0:2
+true	imgLine	<div>ab</div><br><img><div>ef</div>	0/0:2	atom	type	"<div>abX</div><br><img><div>ef</div>" 0/0:3
+true	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	0/0:1->3/0:1	atomText		"b\n\nCD\ne"
+true	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	0/0:1->3/0:1	atom	Delete	"<div>af</div>" 0/0:1
+true	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	0/0:1->3/0:1	atom	type	"<div>aXf</div>" 0/0:2
+true	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	3/0:0	atom	Shift+Enter X	"<div>ab</div><br><span contenteditable=\"false\">CD</span><div><br>Xef</div>" 3/1:1
+true	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	3/0:0	atom	Enter X	"<div>ab</div><br><span contenteditable=\"false\">CD</span><div><br></div><div>Xef</div>" 4/0:1
+true	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	3/0:0	atom	Backspace	"<div>ab</div><div>ef</div>" 1/0:0
+true	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	3/0:0	atom	Delete	"<div>ab</div><br><span contenteditable=\"false\">CD</span><div>f</div>" 3/0:0
+true	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	3/0:0	atom	type	"<div>ab</div><br><span contenteditable=\"false\">CD</span><div>Xef</div>" 3/0:1
+true	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	0/0:2	atom	Shift+Enter X	"<div>ab<br>X</div><br><span contenteditable=\"false\">CD</span><div>ef</div>" 0/2:1
+true	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	0/0:2	atom	Enter X	"<div>ab</div><div>X</div><br><span contenteditable=\"false\">CD</span><div>ef</div>" 1/0:1
+true	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	0/0:2	atom	Backspace	"<div>a</div><br><span contenteditable=\"false\">CD</span><div>ef</div>" 0/0:1
+true	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	0/0:2	atom	Delete	"<div>ab</div><span contenteditable=\"false\">CD</span><div>ef</div>" 0/0:2
+true	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	0/0:2	atom	type	"<div>abX</div><br><span contenteditable=\"false\">CD</span><div>ef</div>" 0/0:3
+true	imgBlock	<div>ab</div><div><img></div><div>ef</div>	0/0:1->2/0:1	atomText		"b\n\ne"
+true	imgBlock	<div>ab</div><div><img></div><div>ef</div>	0/0:1->2/0:1	atom	Delete	"<div>af</div>" 0/0:1
+true	imgBlock	<div>ab</div><div><img></div><div>ef</div>	0/0:1->2/0:1	atom	type	"<div>aXf</div>" 0/0:2
+true	imgBlock	<div>ab</div><div><img></div><div>ef</div>	0/0:2	atom	Shift+Enter X	"<div>ab<br>X</div><div><img></div><div>ef</div>" 0/2:1
+true	imgBlock	<div>ab</div><div><img></div><div>ef</div>	0/0:2	atom	Enter X	"<div>ab</div><div>X</div><div><img></div><div>ef</div>" 1/0:1
+true	imgBlock	<div>ab</div><div><img></div><div>ef</div>	0/0:2	atom	Backspace	"<div>a</div><div><img></div><div>ef</div>" 0/0:1
+true	imgBlock	<div>ab</div><div><img></div><div>ef</div>	0/0:2	atom	Delete	"<div>ab<img></div><div>ef</div>" 0/0:2
+true	imgBlock	<div>ab</div><div><img></div><div>ef</div>	0/0:2	atom	type	"<div>abX</div><div><img></div><div>ef</div>" 0/0:3
+true	imgBlock	<div>ab</div><div><img></div><div>ef</div>	2/0:0	atom	Shift+Enter X	"<div>ab</div><div><img></div><div><br>Xef</div>" 2/1:1
+true	imgBlock	<div>ab</div><div><img></div><div>ef</div>	2/0:0	atom	Enter X	"<div>ab</div><div><img></div><div><br></div><div>Xef</div>" 3/0:1
+true	imgBlock	<div>ab</div><div><img></div><div>ef</div>	2/0:0	atom	Backspace	"<div>ab</div><div><img>ef</div>" 1:1
+true	imgBlock	<div>ab</div><div><img></div><div>ef</div>	2/0:0	atom	Delete	"<div>ab</div><div><img></div><div>f</div>" 2/0:0
+true	imgBlock	<div>ab</div><div><img></div><div>ef</div>	2/0:0	atom	type	"<div>ab</div><div><img></div><div>Xef</div>" 2/0:1
+true	brImg	ab<br><img>cd	0:1->3:1	atomText		"b\nc"
+true	brImg	ab<br><img>cd	0:1->3:1	atom	Delete	"ad" 0:1
+true	brImg	ab<br><img>cd	0:1->3:1	atom	type	"aXd" 0:2
+true	brImg	ab<br><img>cd	0:2	atom	Shift+Enter X	"ab<br>X<br><img>cd" 2:1
+true	brImg	ab<br><img>cd	0:2	atom	Enter X	"ab<div>X<br><img>cd</div>" 1/0:1
+true	brImg	ab<br><img>cd	0:2	atom	Backspace	"a<br><img>cd" 0:1
+true	brImg	ab<br><img>cd	0:2	atom	Delete	"ab<img>cd" 0:2
+true	brImg	ab<br><img>cd	0:2	atom	type	"abX<br><img>cd" 0:3
+true	brImg	ab<br><img>cd	3:0	atom	Shift+Enter X	"ab<br><img><br>Xcd" 4:1
+true	brImg	ab<br><img>cd	3:0	atom	Enter X	"ab<br><img><div>Xcd</div>" 3/0:1
+true	brImg	ab<br><img>cd	3:0	atom	Backspace	"ab<br>cd" 2:0
+true	brImg	ab<br><img>cd	3:0	atom	Delete	"ab<br><img>d" .:3
+true	brImg	ab<br><img>cd	3:0	atom	type	"ab<br><img>Xcd" 3:1
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:1->1/0:1	atomText		"b"
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:1->1/0:1	atom	Delete	"a<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>ef" 0:1
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:1->1/0:1	atom	type	"aX<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>ef" 0:2
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:1->2/0:1	atomText		"bCD"
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:1->2/0:1	atom	Delete	"a<span contenteditable=\"false\">XY</span>ef" 0:1
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:1->2/0:1	atom	type	"aX<span contenteditable=\"false\">XY</span>ef" 0:2
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:1->3:1	atomText		"bCDXYe"
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:1->3:1	atom	Delete	"af" 0:1
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:1->3:1	atom	type	"aXf" 0:2
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:1->1/0:1	atomText		"XYe"
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:1->1/0:1	atom	Delete	"ab<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>ef" 3:1->1/0:1
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:1->1/0:1	atom	type	"ab<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>ef" 3:1->1/0:1
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:1->2/0:1	atomText		"e"
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:1->2/0:1	atom	Delete	"ab<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>ef" 3:1->2/0:1
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:1->2/0:1	atom	type	"ab<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>ef" 3:1->2/0:1
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:2	atom	Shift+Enter X	"ab<br>X<br><span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>ef" 2:1
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:2	atom	Enter X	"ab<div>X<br><span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>ef</div>" 1/0:1
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:2	atom	Backspace	"a<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>ef" 0:1
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:2	atom	Delete	"ab<span contenteditable=\"false\">XY</span>ef" 0:2
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:2	atom	type	"abX<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>ef" 0:3
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	.:2	atom	Shift+Enter X	"ab<span contenteditable=\"false\">CD</span><br>X<br><span contenteditable=\"false\">XY</span>ef" 3:1
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	.:2	atom	Enter X	"ab<span contenteditable=\"false\">CD</span>X<br><span contenteditable=\"false\">XY</span>ef" 2:1
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	.:2	atom	Backspace	"ab<span contenteditable=\"false\">XY</span>ef" 0:2
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	.:2	atom	Delete	"ab<span contenteditable=\"false\">CD</span>ef" 2:0
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	.:2	atom	type	"ab<span contenteditable=\"false\">CD</span>X<span contenteditable=\"false\">XY</span>ef" 2:1
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:0	atom	Shift+Enter X	"ab<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span><br>Xef" 4:1
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:0	atom	Enter X	"ab<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span><br><div>Xef</div>" 4/0:1
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:0	atom	Backspace	"ab<span contenteditable=\"false\">CD</span>ef" 2:0
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:0	atom	Delete	"ab<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>f" 3:0
+true	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:0	atom	type	"ab<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>Xef" 3:1
 plaintext-only	lines	<div>one</div><div><br></div><div>two</div><div>three</div>	0/0:0	walk	ArrowRight	0/0:1 0/0:2 0/0:3 1:0 2/0:0 2/0:1 2/0:2 2/0:3 3/0:0 3/0:1 3/0:2 3/0:3 3/0:4 3/0:5 3/0:5 3/0:5 3/0:5 3/0:5 3/0:5
 plaintext-only	lines	<div>one</div><div><br></div><div>two</div><div>three</div>	3/0:5	walk	ArrowLeft	3/0:4 3/0:3 3/0:2 3/0:1 3/0:0 2/0:3 2/0:2 2/0:1 2/0:0 1:0 0/0:3 0/0:2 0/0:1 0/0:0 0/0:0 0/0:0 0/0:0 0/0:0 0/0:0
 plaintext-only	lines	<div>one</div><div><br></div><div>two</div><div>three</div>	0/0:0	walk	ArrowDown	1:0 2/0:0 3/0:0 3/0:5 3/0:5
@@ -3825,3 +4049,227 @@ plaintext-only	preEnd	<div style="white-space:pre-wrap">ab\n\n</div><div>ef</div
 plaintext-only	preEnd	<div style="white-space:pre-wrap">ab\n\n</div><div>ef</div>	1/0:2	edit	Ctrl+Backspace	"<div style=\"white-space:pre-wrap\">ab\n\n</div><div><br></div>" 1:0
 plaintext-only	preEnd	<div style="white-space:pre-wrap">ab\n\n</div><div>ef</div>	1/0:2	edit	Ctrl+Delete	"<div style=\"white-space:pre-wrap\">ab\n\n</div><div>ef</div>" 1/0:2
 plaintext-only	preEnd	<div style="white-space:pre-wrap">ab\n\n</div><div>ef</div>	1/0:2	edit	type	"<div style=\"white-space:pre-wrap\">ab\n\n</div><div>efX</div>" 1/0:3
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	0:1->1/0:1	atomText		"b"
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	0:1->1/0:1	atom	Delete	"a<span contenteditable=\"false\">CD</span>ef" 0:1
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	0:1->1/0:1	atom	type	"aX<span contenteditable=\"false\">CD</span>ef" 0:2
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	0:1->2:1	atomText		"bCDe"
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	0:1->2:1	atom	Delete	"af" 0:1
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	0:1->2:1	atom	type	"aXf" 0:2
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	1/0:1->2:1	atomText		"D"
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	1/0:1->2:1	atom	Delete	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:1->2:1
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	1/0:1->2:1	atom	type	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:1->2:1
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	2:1->1/0:1	atomText		"e"
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	2:1->1/0:1	atom	Delete	"ab<span contenteditable=\"false\">CD</span>ef" 2:1->1/0:1
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	2:1->1/0:1	atom	type	"ab<span contenteditable=\"false\">CD</span>ef" 2:1->1/0:1
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	1/0:1->0:1	atomText		"C"
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	1/0:1->0:1	atom	Delete	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:1->0:1
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	1/0:1->0:1	atom	type	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:1->0:1
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	1/0:0->1/0:2	atomText		"CD"
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	1/0:0->1/0:2	atom	Delete	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:0->1/0:2
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	1/0:0->1/0:2	atom	type	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:0->1/0:2
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	.:1->.:2	atomText		"CD"
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	.:1->.:2	atom	Delete	"abef" 0:2
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	.:1->.:2	atom	type	"abXef" 0:3
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	0:2	atom	Shift+Enter X	"ab\nX\n<span contenteditable=\"false\">CD</span>ef" 2:1
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	0:2	atom	Enter X	"ab\nX\n<span contenteditable=\"false\">CD</span>ef" 2:1
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	0:2	atom	Backspace	"a<span contenteditable=\"false\">CD</span>ef" 0:1
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	0:2	atom	Delete	"abef" 0:2
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	0:2	atom	type	"abX<span contenteditable=\"false\">CD</span>ef" 0:3
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	2:0	atom	Shift+Enter X	"ab<span contenteditable=\"false\">CD</span>\nXef" 3:1
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	2:0	atom	Enter X	"ab<span contenteditable=\"false\">CD</span>\nXef" 3:1
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	2:0	atom	Backspace	"abef" 0:2
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	2:0	atom	Delete	"ab<span contenteditable=\"false\">CD</span>f" 2:0
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	2:0	atom	type	"ab<span contenteditable=\"false\">CD</span>Xef" 2:1
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	1/0:1	atom	Shift+Enter X	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:1
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	1/0:1	atom	Enter X	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:1
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	1/0:1	atom	Backspace	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:1
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	1/0:1	atom	Delete	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:1
+plaintext-only	island	ab<span contenteditable="false">CD</span>ef	1/0:1	atom	type	"ab<span contenteditable=\"false\">CD</span>ef" 1/0:1
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:1->1/0:1	atomText		"b\n"
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:1->1/0:1	atom	Delete	"<div>a</div><div contenteditable=\"false\">CD</div><div>ef</div>" 0/0:1
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:1->1/0:1	atom	type	"<div>aX</div><div contenteditable=\"false\">CD</div><div>ef</div>" 0/0:2
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:1->2/0:1	atomText		"b\nCD\ne"
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:1->2/0:1	atom	Delete	"<div>af</div>" 0/0:1
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:1->2/0:1	atom	type	"<div>aXf</div>" 0/0:2
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	1/0:1->2/0:1	atomText		"D"
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	1/0:1->2/0:1	atom	Delete	"<div>ab</div><div contenteditable=\"false\">CD</div><div>ef</div>" 1/0:1->2/0:1
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	1/0:1->2/0:1	atom	type	"<div>ab</div><div contenteditable=\"false\">CD</div><div>ef</div>" 1/0:1->2/0:1
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	2/0:1->1/0:1	atomText		"\ne"
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	2/0:1->1/0:1	atom	Delete	"<div>ab</div><div contenteditable=\"false\">CD</div><div>ef</div>" 2/0:1->1/0:1
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	2/0:1->1/0:1	atom	type	"<div>ab</div><div contenteditable=\"false\">CD</div><div>ef</div>" 2/0:1->1/0:1
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	.:1->.:2	atomText		"\nCD\n"
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	.:1->.:2	atom	Delete	"<div>abef</div>" 0/0:2
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	.:1->.:2	atom	type	"<div>abXef</div>" 0/0:3
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:2	atom	Shift+Enter X	"<div>ab\nX</div><div contenteditable=\"false\">CD</div><div>ef</div>" 0/2:1
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:2	atom	Enter X	"<div>ab\nX</div><div contenteditable=\"false\">CD</div><div>ef</div>" 0/2:1
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:2	atom	Backspace	"<div>a</div><div contenteditable=\"false\">CD</div><div>ef</div>" 0/0:1
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:2	atom	Delete	"<div>abef</div>" 0/0:2
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	0/0:2	atom	type	"<div>abX</div><div contenteditable=\"false\">CD</div><div>ef</div>" 0/0:3
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	2/0:0	atom	Shift+Enter X	"<div>ab</div><div contenteditable=\"false\">CD</div><div>\nXef</div>" 2/1:1
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	2/0:0	atom	Enter X	"<div>ab</div><div contenteditable=\"false\">CD</div><div>\nXef</div>" 2/1:1
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	2/0:0	atom	Backspace	"<div>abef</div>" 0/0:2
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	2/0:0	atom	Delete	"<div>ab</div><div contenteditable=\"false\">CD</div><div>f</div>" 2/0:0
+plaintext-only	islandBlock	<div>ab</div><div contenteditable="false">CD</div><div>ef</div>	2/0:0	atom	type	"<div>ab</div><div contenteditable=\"false\">CD</div><div>Xef</div>" 2/0:1
+plaintext-only	islandDeep	<div>ab<span contenteditable="false">C<b>D</b></span></div><div>ef</div>	0/0:1->0/1/1/0:1	atomText		"b"
+plaintext-only	islandDeep	<div>ab<span contenteditable="false">C<b>D</b></span></div><div>ef</div>	0/0:1->0/1/1/0:1	atom	Delete	"<div>a<span contenteditable=\"false\">C<b>D</b></span></div><div>ef</div>" 0/0:1
+plaintext-only	islandDeep	<div>ab<span contenteditable="false">C<b>D</b></span></div><div>ef</div>	0/0:1->0/1/1/0:1	atom	type	"<div>aX<span contenteditable=\"false\">C<b>D</b></span></div><div>ef</div>" 0/0:2
+plaintext-only	islandDeep	<div>ab<span contenteditable="false">C<b>D</b></span></div><div>ef</div>	1/0:1->0/1/1/0:0	atomText		"\ne"
+plaintext-only	islandDeep	<div>ab<span contenteditable="false">C<b>D</b></span></div><div>ef</div>	1/0:1->0/1/1/0:0	atom	Delete	"<div>ab<span contenteditable=\"false\">C<b>D</b></span></div><div>ef</div>" 1/0:1->0/1/1/0:0
+plaintext-only	islandDeep	<div>ab<span contenteditable="false">C<b>D</b></span></div><div>ef</div>	1/0:1->0/1/1/0:0	atom	type	"<div>ab<span contenteditable=\"false\">C<b>D</b></span></div><div>ef</div>" 1/0:1->0/1/1/0:0
+plaintext-only	islandLast	ab<span contenteditable="false">CD</span>	0:1->1/0:1	atomText		"b"
+plaintext-only	islandLast	ab<span contenteditable="false">CD</span>	0:1->1/0:1	atom	Delete	"a<span contenteditable=\"false\">CD</span>" 0:1
+plaintext-only	islandLast	ab<span contenteditable="false">CD</span>	0:1->1/0:1	atom	type	"aX<span contenteditable=\"false\">CD</span>" 0:2
+plaintext-only	islandLast	ab<span contenteditable="false">CD</span>	0:0->1/0:2	atomText		"ab"
+plaintext-only	islandLast	ab<span contenteditable="false">CD</span>	0:0->1/0:2	atom	Delete	"<span contenteditable=\"false\">CD</span>" .:0
+plaintext-only	islandLast	ab<span contenteditable="false">CD</span>	0:0->1/0:2	atom	type	"X<span contenteditable=\"false\">CD</span>" 0:1
+plaintext-only	islandLast	ab<span contenteditable="false">CD</span>	0:2	atom	Shift+Enter X	"ab\nX\n<span contenteditable=\"false\">CD</span>" 2:1
+plaintext-only	islandLast	ab<span contenteditable="false">CD</span>	0:2	atom	Enter X	"ab\nX\n<span contenteditable=\"false\">CD</span>" 2:1
+plaintext-only	islandLast	ab<span contenteditable="false">CD</span>	0:2	atom	Backspace	"a<span contenteditable=\"false\">CD</span>" 0:1
+plaintext-only	islandLast	ab<span contenteditable="false">CD</span>	0:2	atom	Delete	"ab" 0:2
+plaintext-only	islandLast	ab<span contenteditable="false">CD</span>	0:2	atom	type	"abX<span contenteditable=\"false\">CD</span>" 0:3
+plaintext-only	islandLine	<div>ab</div><div>cd<br><span contenteditable="false">CD</span>ef</div>	0/0:1->1/2/0:1	atomText		"b\ncd\n"
+plaintext-only	islandLine	<div>ab</div><div>cd<br><span contenteditable="false">CD</span>ef</div>	0/0:1->1/2/0:1	atom	Delete	"<div>a</div><div><span contenteditable=\"false\">CD</span>ef</div>" 0/0:1
+plaintext-only	islandLine	<div>ab</div><div>cd<br><span contenteditable="false">CD</span>ef</div>	0/0:1->1/2/0:1	atom	type	"<div>aX</div><div><span contenteditable=\"false\">CD</span>ef</div>" 0/0:2
+plaintext-only	brNext	ab<br>cd	0:2	atom	Shift+Enter X	"ab\nX<br>cd" 2:1
+plaintext-only	brNext	ab<br>cd	0:2	atom	Enter X	"ab\nX<br>cd" 2:1
+plaintext-only	brNext	ab<br>cd	0:2	atom	Backspace	"a<br>cd" 0:1
+plaintext-only	brNext	ab<br>cd	0:2	atom	Delete	"abcd" 0:2
+plaintext-only	brNext	ab<br>cd	0:2	atom	type	"abX<br>cd" 0:3
+plaintext-only	brNext	ab<br>cd	.:1	atom	Shift+Enter X	"ab\nX<br>cd" 2:1
+plaintext-only	brNext	ab<br>cd	.:1	atom	Enter X	"ab\nX<br>cd" 2:1
+plaintext-only	brNext	ab<br>cd	.:1	atom	Backspace	"a<br>cd" 0:1
+plaintext-only	brNext	ab<br>cd	.:1	atom	Delete	"abcd" 0:2
+plaintext-only	brNext	ab<br>cd	.:1	atom	type	"abX<br>cd" 0:3
+plaintext-only	img	ab<img>cd	0:1->2:1	atomText		"bc"
+plaintext-only	img	ab<img>cd	0:1->2:1	atom	Delete	"ad" 0:1
+plaintext-only	img	ab<img>cd	0:1->2:1	atom	type	"aXd" 0:2
+plaintext-only	img	ab<img>cd	0:2	atom	Shift+Enter X	"ab\nX<img>cd" 2:1
+plaintext-only	img	ab<img>cd	0:2	atom	Enter X	"ab\nX<img>cd" 2:1
+plaintext-only	img	ab<img>cd	0:2	atom	Backspace	"a<img>cd" 0:1
+plaintext-only	img	ab<img>cd	0:2	atom	Delete	"abcd" 0:2
+plaintext-only	img	ab<img>cd	0:2	atom	type	"abX<img>cd" 0:3
+plaintext-only	img	ab<img>cd	.:1	atom	Shift+Enter X	"ab\nX<img>cd" 2:1
+plaintext-only	img	ab<img>cd	.:1	atom	Enter X	"ab\nX<img>cd" 2:1
+plaintext-only	img	ab<img>cd	.:1	atom	Backspace	"a<img>cd" 0:1
+plaintext-only	img	ab<img>cd	.:1	atom	Delete	"abcd" 0:2
+plaintext-only	img	ab<img>cd	.:1	atom	type	"abX<img>cd" 0:3
+plaintext-only	img	ab<img>cd	2:0	atom	Shift+Enter X	"ab<img>\nXcd" 3:1
+plaintext-only	img	ab<img>cd	2:0	atom	Enter X	"ab<img>\nXcd" 3:1
+plaintext-only	img	ab<img>cd	2:0	atom	Backspace	"abcd" 0:2
+plaintext-only	img	ab<img>cd	2:0	atom	Delete	"ab<img>d" .:2
+plaintext-only	img	ab<img>cd	2:0	atom	type	"ab<img>Xcd" 2:1
+plaintext-only	hr	<div>ab</div><hr><div>ef</div>	0/0:1->2/0:1	atomText		"b\ne"
+plaintext-only	hr	<div>ab</div><hr><div>ef</div>	0/0:1->2/0:1	atom	Delete	"<div>af</div>" 0/0:1
+plaintext-only	hr	<div>ab</div><hr><div>ef</div>	0/0:1->2/0:1	atom	type	"<div>aXf</div>" 0/0:2
+plaintext-only	hr	<div>ab</div><hr><div>ef</div>	0/0:2	atom	Shift+Enter X	"<div>ab\nX</div><hr><div>ef</div>" 0/2:1
+plaintext-only	hr	<div>ab</div><hr><div>ef</div>	0/0:2	atom	Enter X	"<div>ab\nX</div><hr><div>ef</div>" 0/2:1
+plaintext-only	hr	<div>ab</div><hr><div>ef</div>	0/0:2	atom	Backspace	"<div>a</div><hr><div>ef</div>" 0/0:1
+plaintext-only	hr	<div>ab</div><hr><div>ef</div>	0/0:2	atom	Delete	"<div>ab</div><div>ef</div>" 0/0:2
+plaintext-only	hr	<div>ab</div><hr><div>ef</div>	0/0:2	atom	type	"<div>abX</div><hr><div>ef</div>" 0/0:3
+plaintext-only	hr	<div>ab</div><hr><div>ef</div>	2/0:0	atom	Shift+Enter X	"<div>ab</div><hr><div>\nXef</div>" 2/1:1
+plaintext-only	hr	<div>ab</div><hr><div>ef</div>	2/0:0	atom	Enter X	"<div>ab</div><hr><div>\nXef</div>" 2/1:1
+plaintext-only	hr	<div>ab</div><hr><div>ef</div>	2/0:0	atom	Backspace	"<div>ab</div><div>ef</div>" 1/0:0
+plaintext-only	hr	<div>ab</div><hr><div>ef</div>	2/0:0	atom	Delete	"<div>ab</div><hr><div>f</div>" 2/0:0
+plaintext-only	hr	<div>ab</div><hr><div>ef</div>	2/0:0	atom	type	"<div>ab</div><hr><div>Xef</div>" 2/0:1
+plaintext-only	imgs	<img><img>	.:0	atom	Shift+Enter X	"\nX<img><img>" 1:1
+plaintext-only	imgs	<img><img>	.:0	atom	Enter X	"\nX<img><img>" 1:1
+plaintext-only	imgs	<img><img>	.:0	atom	Backspace	"<img><img>" .:0
+plaintext-only	imgs	<img><img>	.:0	atom	Delete	"<img>" .:0
+plaintext-only	imgs	<img><img>	.:0	atom	type	"X<img><img>" 0:1
+plaintext-only	imgs	<img><img>	.:1	atom	Shift+Enter X	"<img>\nX<img>" 2:1
+plaintext-only	imgs	<img><img>	.:1	atom	Enter X	"<img>\nX<img>" 2:1
+plaintext-only	imgs	<img><img>	.:1	atom	Backspace	"<img>" .:0
+plaintext-only	imgs	<img><img>	.:1	atom	Delete	"<img>" .:1
+plaintext-only	imgs	<img><img>	.:1	atom	type	"<img>X<img>" 1:1
+plaintext-only	imgs	<img><img>	.:2	atom	Shift+Enter X	"<img><img>\nX" 3:1
+plaintext-only	imgs	<img><img>	.:2	atom	Enter X	"<img><img>\nX" 3:1
+plaintext-only	imgs	<img><img>	.:2	atom	Backspace	"<img>" .:1
+plaintext-only	imgs	<img><img>	.:2	atom	Delete	"<img><img>" .:2
+plaintext-only	imgs	<img><img>	.:2	atom	type	"<img><img>X" 2:1
+plaintext-only	bold	ab<b>cd</b>	0:2	atom	Shift+Enter X	"ab\n<b>Xcd</b>" 2/0:1
+plaintext-only	bold	ab<b>cd</b>	0:2	atom	Enter X	"ab\n<b>Xcd</b>" 2/0:1
+plaintext-only	bold	ab<b>cd</b>	0:2	atom	Backspace	"a<b>cd</b>" 0:1
+plaintext-only	bold	ab<b>cd</b>	0:2	atom	Delete	"ab<b>d</b>" 0:2
+plaintext-only	bold	ab<b>cd</b>	0:2	atom	type	"abX<b>cd</b>" 0:3
+plaintext-only	imgLine	<div>ab</div><br><img><div>ef</div>	0/0:1->3/0:1	atomText		"b\n\n\ne"
+plaintext-only	imgLine	<div>ab</div><br><img><div>ef</div>	0/0:1->3/0:1	atom	Delete	"<div>af</div>" 0/0:1
+plaintext-only	imgLine	<div>ab</div><br><img><div>ef</div>	0/0:1->3/0:1	atom	type	"<div>aXf</div>" 0/0:2
+plaintext-only	imgLine	<div>ab</div><br><img><div>ef</div>	3/0:0	atom	Shift+Enter X	"<div>ab</div><br><img><div>\nXef</div>" 3/1:1
+plaintext-only	imgLine	<div>ab</div><br><img><div>ef</div>	3/0:0	atom	Enter X	"<div>ab</div><br><img><div>\nXef</div>" 3/1:1
+plaintext-only	imgLine	<div>ab</div><br><img><div>ef</div>	3/0:0	atom	Backspace	"<div>ab</div><br><img>ef" .:3
+plaintext-only	imgLine	<div>ab</div><br><img><div>ef</div>	3/0:0	atom	Delete	"<div>ab</div><br><img><div>f</div>" 3/0:0
+plaintext-only	imgLine	<div>ab</div><br><img><div>ef</div>	3/0:0	atom	type	"<div>ab</div><br><img><div>Xef</div>" 3/0:1
+plaintext-only	imgLine	<div>ab</div><br><img><div>ef</div>	0/0:2	atom	Shift+Enter X	"<div>ab\nX</div><br><img><div>ef</div>" 0/2:1
+plaintext-only	imgLine	<div>ab</div><br><img><div>ef</div>	0/0:2	atom	Enter X	"<div>ab\nX</div><br><img><div>ef</div>" 0/2:1
+plaintext-only	imgLine	<div>ab</div><br><img><div>ef</div>	0/0:2	atom	Backspace	"<div>a</div><br><img><div>ef</div>" 0/0:1
+plaintext-only	imgLine	<div>ab</div><br><img><div>ef</div>	0/0:2	atom	Delete	"<div>ab</div><img><div>ef</div>" 0/0:2
+plaintext-only	imgLine	<div>ab</div><br><img><div>ef</div>	0/0:2	atom	type	"<div>abX</div><br><img><div>ef</div>" 0/0:3
+plaintext-only	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	0/0:1->3/0:1	atomText		"b\n\nCD\ne"
+plaintext-only	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	0/0:1->3/0:1	atom	Delete	"<div>af</div>" 0/0:1
+plaintext-only	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	0/0:1->3/0:1	atom	type	"<div>aXf</div>" 0/0:2
+plaintext-only	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	3/0:0	atom	Shift+Enter X	"<div>ab</div><br><span contenteditable=\"false\">CD</span><div>\nXef</div>" 3/1:1
+plaintext-only	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	3/0:0	atom	Enter X	"<div>ab</div><br><span contenteditable=\"false\">CD</span><div>\nXef</div>" 3/1:1
+plaintext-only	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	3/0:0	atom	Backspace	"<div>ab</div><div>ef</div>" 1/0:0
+plaintext-only	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	3/0:0	atom	Delete	"<div>ab</div><br><span contenteditable=\"false\">CD</span><div>f</div>" 3/0:0
+plaintext-only	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	3/0:0	atom	type	"<div>ab</div><br><span contenteditable=\"false\">CD</span><div>Xef</div>" 3/0:1
+plaintext-only	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	0/0:2	atom	Shift+Enter X	"<div>ab\nX</div><br><span contenteditable=\"false\">CD</span><div>ef</div>" 0/2:1
+plaintext-only	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	0/0:2	atom	Enter X	"<div>ab\nX</div><br><span contenteditable=\"false\">CD</span><div>ef</div>" 0/2:1
+plaintext-only	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	0/0:2	atom	Backspace	"<div>a</div><br><span contenteditable=\"false\">CD</span><div>ef</div>" 0/0:1
+plaintext-only	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	0/0:2	atom	Delete	"<div>ab</div><span contenteditable=\"false\">CD</span><div>ef</div>" 0/0:2
+plaintext-only	islandOnlyLine	<div>ab</div><br><span contenteditable="false">CD</span><div>ef</div>	0/0:2	atom	type	"<div>abX</div><br><span contenteditable=\"false\">CD</span><div>ef</div>" 0/0:3
+plaintext-only	imgBlock	<div>ab</div><div><img></div><div>ef</div>	0/0:1->2/0:1	atomText		"b\n\ne"
+plaintext-only	imgBlock	<div>ab</div><div><img></div><div>ef</div>	0/0:1->2/0:1	atom	Delete	"<div>af</div>" 0/0:1
+plaintext-only	imgBlock	<div>ab</div><div><img></div><div>ef</div>	0/0:1->2/0:1	atom	type	"<div>aXf</div>" 0/0:2
+plaintext-only	imgBlock	<div>ab</div><div><img></div><div>ef</div>	0/0:2	atom	Shift+Enter X	"<div>ab\nX</div><div><img></div><div>ef</div>" 0/2:1
+plaintext-only	imgBlock	<div>ab</div><div><img></div><div>ef</div>	0/0:2	atom	Enter X	"<div>ab\nX</div><div><img></div><div>ef</div>" 0/2:1
+plaintext-only	imgBlock	<div>ab</div><div><img></div><div>ef</div>	0/0:2	atom	Backspace	"<div>a</div><div><img></div><div>ef</div>" 0/0:1
+plaintext-only	imgBlock	<div>ab</div><div><img></div><div>ef</div>	0/0:2	atom	Delete	"<div>ab</div><div>ef</div>" 0/0:2
+plaintext-only	imgBlock	<div>ab</div><div><img></div><div>ef</div>	0/0:2	atom	type	"<div>abX</div><div><img></div><div>ef</div>" 0/0:3
+plaintext-only	imgBlock	<div>ab</div><div><img></div><div>ef</div>	2/0:0	atom	Shift+Enter X	"<div>ab</div><div><img></div><div>\nXef</div>" 2/1:1
+plaintext-only	imgBlock	<div>ab</div><div><img></div><div>ef</div>	2/0:0	atom	Enter X	"<div>ab</div><div><img></div><div>\nXef</div>" 2/1:1
+plaintext-only	imgBlock	<div>ab</div><div><img></div><div>ef</div>	2/0:0	atom	Backspace	"<div>ab</div><div><img>ef</div>" 1:1
+plaintext-only	imgBlock	<div>ab</div><div><img></div><div>ef</div>	2/0:0	atom	Delete	"<div>ab</div><div><img></div><div>f</div>" 2/0:0
+plaintext-only	imgBlock	<div>ab</div><div><img></div><div>ef</div>	2/0:0	atom	type	"<div>ab</div><div><img></div><div>Xef</div>" 2/0:1
+plaintext-only	brImg	ab<br><img>cd	0:1->3:1	atomText		"b\nc"
+plaintext-only	brImg	ab<br><img>cd	0:1->3:1	atom	Delete	"ad" 0:1
+plaintext-only	brImg	ab<br><img>cd	0:1->3:1	atom	type	"aXd" 0:2
+plaintext-only	brImg	ab<br><img>cd	0:2	atom	Shift+Enter X	"ab\nX<br><img>cd" 2:1
+plaintext-only	brImg	ab<br><img>cd	0:2	atom	Enter X	"ab\nX<br><img>cd" 2:1
+plaintext-only	brImg	ab<br><img>cd	0:2	atom	Backspace	"a<br><img>cd" 0:1
+plaintext-only	brImg	ab<br><img>cd	0:2	atom	Delete	"ab<img>cd" 0:2
+plaintext-only	brImg	ab<br><img>cd	0:2	atom	type	"abX<br><img>cd" 0:3
+plaintext-only	brImg	ab<br><img>cd	3:0	atom	Shift+Enter X	"ab<br><img>\nXcd" 4:1
+plaintext-only	brImg	ab<br><img>cd	3:0	atom	Enter X	"ab<br><img>\nXcd" 4:1
+plaintext-only	brImg	ab<br><img>cd	3:0	atom	Backspace	"ab<br>cd" 2:0
+plaintext-only	brImg	ab<br><img>cd	3:0	atom	Delete	"ab<br><img>d" .:3
+plaintext-only	brImg	ab<br><img>cd	3:0	atom	type	"ab<br><img>Xcd" 3:1
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:1->1/0:1	atomText		"b"
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:1->1/0:1	atom	Delete	"a<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>ef" 0:1
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:1->1/0:1	atom	type	"aX<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>ef" 0:2
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:1->2/0:1	atomText		"bCD"
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:1->2/0:1	atom	Delete	"a<span contenteditable=\"false\">XY</span>ef" 0:1
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:1->2/0:1	atom	type	"aX<span contenteditable=\"false\">XY</span>ef" 0:2
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:1->3:1	atomText		"bCDXYe"
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:1->3:1	atom	Delete	"af" 0:1
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:1->3:1	atom	type	"aXf" 0:2
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:1->1/0:1	atomText		"XYe"
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:1->1/0:1	atom	Delete	"ab<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>ef" 3:1->1/0:1
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:1->1/0:1	atom	type	"ab<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>ef" 3:1->1/0:1
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:1->2/0:1	atomText		"e"
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:1->2/0:1	atom	Delete	"ab<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>ef" 3:1->2/0:1
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:1->2/0:1	atom	type	"ab<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>ef" 3:1->2/0:1
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:2	atom	Shift+Enter X	"ab\nX\n<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>ef" 2:1
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:2	atom	Enter X	"ab\nX\n<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>ef" 2:1
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:2	atom	Backspace	"a<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>ef" 0:1
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:2	atom	Delete	"ab<span contenteditable=\"false\">XY</span>ef" 0:2
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	0:2	atom	type	"abX<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>ef" 0:3
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	.:2	atom	Shift+Enter X	"ab<span contenteditable=\"false\">CD</span>\nX\n<span contenteditable=\"false\">XY</span>ef" 3:1
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	.:2	atom	Enter X	"ab<span contenteditable=\"false\">CD</span>\nX\n<span contenteditable=\"false\">XY</span>ef" 3:1
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	.:2	atom	Backspace	"ab<span contenteditable=\"false\">XY</span>ef" 0:2
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	.:2	atom	Delete	"ab<span contenteditable=\"false\">CD</span>ef" 2:0
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	.:2	atom	type	"ab<span contenteditable=\"false\">CD</span>X<span contenteditable=\"false\">XY</span>ef" 2:1
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:0	atom	Shift+Enter X	"ab<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>\nXef" 4:1
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:0	atom	Enter X	"ab<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>\nXef" 4:1
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:0	atom	Backspace	"ab<span contenteditable=\"false\">CD</span>ef" 2:0
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:0	atom	Delete	"ab<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>f" 3:0
+plaintext-only	islands	ab<span contenteditable="false">CD</span><span contenteditable="false">XY</span>ef	3:0	atom	type	"ab<span contenteditable=\"false\">CD</span><span contenteditable=\"false\">XY</span>Xef" 3:1

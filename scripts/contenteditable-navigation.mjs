@@ -32,6 +32,26 @@ const DOCS = {
   pre: '<div style="white-space:pre-wrap">ab\n\ncd</div><div>ef</div>',
   preEnd: '<div style="white-space:pre-wrap">ab\n\n</div><div>ef</div>',
 };
+// 編集できない部分（島）にかかる選択と、文字でない物の隣での編集（id → [html, 選択の組, キャレットの位置]）
+const OFF = 'contenteditable="false"';
+const ATOMS = {
+  island: [`ab<span ${OFF}>CD</span>ef`, ['0:1->1/0:1', '0:1->2:1', '1/0:1->2:1', '2:1->1/0:1', '1/0:1->0:1', '1/0:0->1/0:2', '.:1->.:2'], ['0:2', '2:0', '1/0:1']],
+  islandBlock: [`<div>ab</div><div ${OFF}>CD</div><div>ef</div>`, ['0/0:1->1/0:1', '0/0:1->2/0:1', '1/0:1->2/0:1', '2/0:1->1/0:1', '.:1->.:2'], ['0/0:2', '2/0:0']],
+  islandDeep: [`<div>ab<span ${OFF}>C<b>D</b></span></div><div>ef</div>`, ['0/0:1->0/1/1/0:1', '1/0:1->0/1/1/0:0'], []],
+  islandLast: [`ab<span ${OFF}>CD</span>`, ['0:1->1/0:1', '0:0->1/0:2'], ['0:2']],
+  islandLine: [`<div>ab</div><div>cd<br><span ${OFF}>CD</span>ef</div>`, ['0/0:1->1/2/0:1'], []],
+  brNext: ['ab<br>cd', [], ['0:2', '.:1']],
+  img: ['ab<img>cd', ['0:1->2:1'], ['0:2', '.:1', '2:0']],
+  hr: ['<div>ab</div><hr><div>ef</div>', ['0/0:1->2/0:1'], ['0/0:2', '2/0:0']],
+  imgs: ['<img><img>', [], ['.:0', '.:1', '.:2']],
+  bold: ['ab<b>cd</b>', [], ['0:2']],
+  // 文字の無い行（画像か島だけ）と、続けて並ぶ島
+  imgLine: ['<div>ab</div><br><img><div>ef</div>', ['0/0:1->3/0:1'], ['3/0:0', '0/0:2']],
+  islandOnlyLine: [`<div>ab</div><br><span ${OFF}>CD</span><div>ef</div>`, ['0/0:1->3/0:1'], ['3/0:0', '0/0:2']],
+  imgBlock: ['<div>ab</div><div><img></div><div>ef</div>', ['0/0:1->2/0:1'], ['0/0:2', '2/0:0']],
+  brImg: ['ab<br><img>cd', ['0:1->3:1'], ['0:2', '3:0']],
+  islands: [`ab<span ${OFF}>CD</span><span ${OFF}>XY</span>ef`, ['0:1->1/0:1', '0:1->2/0:1', '0:1->3:1', '3:1->1/0:1', '3:1->2/0:1'], ['0:2', '.:2', '3:0']],
+};
 const KEYS = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Home: 36, End: 35, Enter: 13, Backspace: 8, Delete: 46 };
 
 const child = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -116,6 +136,25 @@ try {
         await js(`put(${q(mode)}, ${q(html)}, ${q(s)}, ${q(s)})`);
         if (op !== 'type') await key(op.replace('Ctrl+', ''), k); else await send('Input.insertText', { text: 'X' });
         row(mode, id, html, s, 'edit', op, q(await js('host.innerHTML')) + ' ' + await js('now()'));
+      }
+    }
+    for (const [id, [html, picks, carets]] of Object.entries(ATOMS)) {
+      const put = p => js(`put(${q(mode)}, ${q(html)}, ${q(p.split('->')[0])}, ${q(p.split('->').at(-1))})`);
+      for (const p of picks) {
+        await put(p);
+        row(mode, id, html, p, 'atomText', '', q(await js('getSelection().toString()')));
+        for (const op of ['Delete', 'type']) {
+          await put(p);
+          if (op !== 'type') await key(op, 0); else await send('Input.insertText', { text: 'X' });
+          row(mode, id, html, p, 'atom', op, q(await js('host.innerHTML')) + ' ' + await js('now()'));
+        }
+      }
+      // 改行した所へ打つ（Shift+Enter X・Enter X）、隣を消す
+      for (const p of carets) for (const op of ['Shift+Enter X', 'Enter X', 'Backspace', 'Delete', 'type']) {
+        await put(p);
+        if (op !== 'type') await key(op.replace('Shift+', '').replace(' X', ''), op.startsWith('Shift+') ? 8 : 0);
+        if (op.endsWith('X') || op === 'type') await send('Input.insertText', { text: 'X' });
+        row(mode, id, html, p, 'atom', op, q(await js('host.innerHTML')) + ' ' + await js('now()'));
       }
     }
   const browser = (await send('Browser.getVersion')).product;

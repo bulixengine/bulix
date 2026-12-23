@@ -54,7 +54,7 @@ final class DomSpanDelete {
         boolean startsLine = before.lineStart(from) == from;
         boolean endsOnEmptyLine = to > from && before.isEmptyLineHolderAt(to);
         List<HtmlNode> head = childrenThrough(startBlock, first);
-        List<HtmlNode> tail = acrossBlocks ? lineFrom(endBlock, last) : List.of();
+        List<HtmlNode> tail = acrossBlocks ? lineFrom(endBlock, e.node() == endBlock ? e : last) : List.of(); // 要素の点なら、すぐ後ろの文字でない物から
 
         collect(host);
         trim();
@@ -70,10 +70,11 @@ final class DomSpanDelete {
         }
         for (HtmlNode n : removed) detach(n, startBlock);
         if (joined && endBlock != startBlock) removeIfEmpty(endBlock, startBlock);
+        if (joined && acrossBlocks) keepNextLine(startBlock, head, tail);
         if (joined) {
             keep = anchor(startBlock, head);
             joinText(keep);
-            if (lineNeedsHolder(startBlock, keep, first)) {
+            if (!before.isWholeRule(from, to) && lineNeedsHolder(startBlock, keep, first)) {
                 startBlock.insertBefore((HtmlNode) doc.createElement("br"), after(startBlock, keep));
                 if (!endsOnEmptyLine) unwrap(startBlock);
             }
@@ -148,12 +149,13 @@ final class DomSpanDelete {
         return List.copyOf(block.children().subList(0, block.children().indexOf(childOf(block, pt.node())) + 1));
     }
 
-    /** {@code block} の子のうち、点 {@code pt} から行の終わり（次のブロックの手前）まで。 */
+    /** {@code block} の子のうち、点 {@code pt} から行の終わり（次のブロックの手前か、行を終える {@code <br>}）まで。 */
     private static List<HtmlNode> lineFrom(HtmlNode block, DomPoint pt) {
         List<HtmlNode> children = block.children(), line = new ArrayList<>();
         for (int i = pt.node() == block ? pt.offset() : children.indexOf(childOf(block, pt.node())); i < children.size(); i++) {
             if (DomSelectionNav.isBlock(children.get(i))) break;
             line.add(children.get(i));
+            if (DomSelectionNav.isBr(children.get(i))) break;
         }
         return line;
     }
@@ -180,12 +182,22 @@ final class DomSpanDelete {
     }
 
     private void moveAfter(HtmlNode block, @Nullable HtmlNode keep, List<HtmlNode> tail, boolean startsLine) {
-        boolean onlyHolder = !startsLine && tail.size() == 1 && DomSelectionNav.isBr(tail.getFirst());
         HtmlNode ref = after(block, keep);
         for (HtmlNode n : tail) {
             n.parent().removeChild(n);
-            if (!onlyHolder) block.insertBefore(n, ref); // 空の行の置き場は、文字のある行へは移さない
+            // 行を終える <br> は、中身のある行へは移さない（つないだ行はブロックの端で終わる）
+            if (!DomSelectionNav.isBr(n) || startsLine && tail.size() == 1) block.insertBefore(n, ref);
         }
+    }
+
+    /** つないだ行（{@code head} と {@code tail}）の後ろに別の行が直に続くなら（間にあったブロックの端が無くなった）、境目の {@code <br>} を置く。 */
+    private void keepNextLine(HtmlNode block, List<HtmlNode> head, List<HtmlNode> tail) {
+        HtmlNode moved = anchor(block, tail);
+        if (DomSelectionNav.isBr(moved)) return; // 移した空の行の置き場が、そのまま行を割る
+        HtmlNode next = after(block, moved != null ? moved : anchor(block, head)), n = next;
+        while (n != null && n instanceof HtmlText t && t.getData().isBlank() && !EditText.preservesSpace(t)) n = (HtmlNode) n.getNextSibling();
+        if (n == null || DomSelectionNav.isBlock(n)) return;
+        block.insertBefore((HtmlNode) doc.createElement("br"), next);
     }
 
     private static void joinText(@Nullable HtmlNode keep) {

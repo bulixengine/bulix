@@ -71,8 +71,9 @@ final class DragTextEdit {
             if (sel == null || sel.isCollapsed()) return null;
             DomPoint pt = DomCaretGeometry.pointToDom(view, host, x, y);
             if (pt == null) return null;
-            DomPoint s = DomSelectionNav.startPoint(sel);
-            DomPoint e = DomSelectionNav.endPoint(sel);
+            DomPoint[] r = EditText.editRange(host, sel);
+            if (r == null) return null;
+            DomPoint s = r[0], e = r[1];
             if (DomSelectionNav.compare(pt, s) >= 0 && DomSelectionNav.compare(pt, e) <= 0) {
                 String text = DomMutations.plainText(sel);
                 if (!text.isEmpty()) {

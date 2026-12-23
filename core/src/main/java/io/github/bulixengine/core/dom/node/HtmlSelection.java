@@ -209,7 +209,15 @@ public final class HtmlSelection implements Selection {
 
     @Override
     public String toString() {
-        return range == null ? "" : SelectedText.of(document, range);
+        if (range == null) return "";
+        EditingBounds.Point[] v = EditingBounds.visible(range, backward);
+        if (v[0].node() == range.startNode && v[0].offset() == range.startOffset && v[1].node() == range.endNode && v[1].offset() == range.endOffset) {
+            return SelectedText.of(document, range);
+        }
+        HtmlRange shown = new HtmlRange(document);
+        shown.setStart(v[0].node(), v[0].offset());
+        shown.setEnd(v[1].node(), v[1].offset());
+        return SelectedText.of(document, shown);
     }
 
     private void requireRange() {

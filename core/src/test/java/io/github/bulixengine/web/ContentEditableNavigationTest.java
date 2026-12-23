@@ -53,6 +53,17 @@ class ContentEditableNavigationTest {
         check("edit", 35);
     }
 
+    /** 編集できない部分（島）にかかる選択は島の手前までだけを変え、画像・島・{@code <br>} の隣の編集も Chrome と同じ所を変える。 */
+    @Test
+    void editsAroundAtomsLikeChrome() throws IOException {
+        check("atom", 52);
+    }
+
+    @Test
+    void selectedTextStopsAtAnIsland() throws IOException {
+        check("atomText", 10);
+    }
+
     /** 切り取りのクリップボードは選択の文字列そのもので、文書に残る文字と合わせて何も失われない。 */
     @Test
     void cuttingPutsTheSelectedTextOnTheClipboard() throws IOException {
@@ -136,7 +147,7 @@ class ContentEditableNavigationTest {
             try (Editor e = new Editor(r)) {
                 String actual = switch (kind) {
                     case "walk" -> e.walk(r);
-                    case "text" -> quote(e.selection.toString());
+                    case "text", "atomText" -> quote(e.selection.toString());
                     case "delete" -> e.edit("Delete");
                     default -> e.edit(r.op());
                 };
@@ -169,7 +180,14 @@ class ContentEditableNavigationTest {
             if (!r.op().equals("ArrowUp") || !r.html().endsWith("<div>ef</div>")) return null;
             return r.id().equals("preEnd") ? "Chrome は末尾の改行が作る空の行を飛ばす" : FONT_WIDTH;
         }
+        if (r.kind().equals("atomText")) {
+            return r.result().replace("\\n", "").equals(actual.replace("\\n", "")) ? "ブロックの境目で終わる選択の、端の改行" : null;
+        }
+        if (r.id().equals("islandOnlyLine") && r.start().equals("3/0:0") && r.op().equals("Backspace")) {
+            return actual.startsWith("\"<div>ab</div><br><span contenteditable=\\\"false\\\">CD</span>ef\"") ? "Chrome は島だけの行へつなぐと、島と行ごと消す（中身を失わない）" : null;
+        }
         if (!letters(r.result()).equals(letters(actual))) return null;
+        if (r.kind().equals("atom")) return atomDeviation(r, actual);
         if (r.result().contains("<span style=")) return "Chrome は移した文字の見た目を span の style で保つ";
         if (r.mode().equals("plaintext-only")) {
             if (r.result().replaceAll("(?<=[^>])<br></", "</").equals(actual)) return "Chrome は平文だけの編集で、つないだ行の後ろに要らない br を残す";
@@ -178,6 +196,32 @@ class ContentEditableNavigationTest {
             if (r.id().startsWith("pre")) return "Chrome は空の行へつなぐと、その行を 1 つ上へ詰める";
         }
         return r.id().equals("nested") && r.start().equals("0/1/0:0->1/0:2") ? "Chrome は後ろのブロックごと消すと外側の div も外す" : null;
+    }
+
+    /** 打った文字か消した文字の場所（{@link #letters}）と物（画像・島・hr）の並びは同じで、節の分け方か行の分け方だけが違う行。 */
+    private static String atomDeviation(Row r, String actual) {
+        boolean typed = r.op().endsWith("X") || r.op().equals("type");
+        String want = r.result(), html = want.substring(0, want.lastIndexOf('"')), got = actual.substring(0, actual.lastIndexOf('"'));
+        if (html.equals(got)) return typed ? "Chrome は改行の後ろの文字を別の節に置く"
+                : afterImage(r.html().contains("<img>"), want.substring(want.lastIndexOf(' ') + 1), actual.substring(actual.lastIndexOf(' ') + 1))
+                        ? "画像の直後の点を、Chrome は親の子の番号で表す" : null;
+        if (r.id().equals("islands") && r.op().equals("Enter X") && r.start().equals(".:2")) return "Chrome は並ぶ島の間の Enter で、後ろの行を div に入れない";
+        if (r.id().equals("imgBlock") && r.mode().equals("plaintext-only") && r.op().equals("Delete")) {
+            return got.equals("\"<div>ab<img></div><div>ef</div>") ? "Chrome は平文だけの編集で、つなぐ行の画像を消す（中身を失わない）" : null;
+        }
+        if (r.id().startsWith("island") && (html.replace("X<br>", "X").equals(got) || html.replace("X\\n", "X").equals(got) || html.replace("<br><div>", "<div>").equals(got))) {
+            return "Chrome は島の前に予備の br（平文だけなら改行）を足す";
+        }
+        if (r.id().equals("islandBlock") && r.start().equals(".:1->.:2")) return "Chrome は島だけを消しても、前後のブロックをつなぐ";
+        if (r.id().equals("islandLine")) return "Chrome は選択の終わりの br を消すだけで、行をつながない";
+        return r.id().equals("imgs") && r.op().equals("Enter X") && r.start().equals(".:0") ? "Chrome は画像で始まる根の先頭の Enter で、後ろの行を div に入れない" : null;
+    }
+
+    /** {@code want}（親と、子の番号）と {@code got}（その子の文字の始め）が、同じ画像の直後の点か。 */
+    private static boolean afterImage(boolean image, String want, String got) {
+        int c = want.lastIndexOf(':');
+        String parent = want.substring(0, c);
+        return image && got.equals((parent.equals(".") ? "" : parent + "/") + want.substring(c + 1) + ":0");
     }
 
     /** 結果の中の見える文字（要素・改行・選択の位置を除く）。 */
@@ -255,11 +299,11 @@ class ContentEditableNavigationTest {
         }
 
         String edit(String op) {
-            if (op.equals("type")) view.input().dispatch(HostInput.text("X"));
-            else {
-                String key = op.substring(op.indexOf('+') + 1);
-                key(key, key, op.startsWith("Ctrl+") ? KeyMods.CONTROL : 0);
+            if (!op.equals("type")) {
+                String key = op.substring(op.indexOf('+') + 1).replace(" X", "");
+                key(key, key, op.startsWith("Ctrl+") ? KeyMods.CONTROL : op.startsWith("Shift+") ? KeyMods.SHIFT : 0);
             }
+            if (op.equals("type") || op.endsWith(" X")) view.input().dispatch(HostInput.text("X"));
             return quote(host.getInnerHTML()) + " " + now();
         }
 

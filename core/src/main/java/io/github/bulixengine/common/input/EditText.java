@@ -2,9 +2,11 @@ package io.github.bulixengine.common.input;
 
 import io.github.bulixengine.common.input.DomSelectionNav.DomPoint;
 import io.github.bulixengine.core.dom.node.EditableDom;
+import io.github.bulixengine.core.dom.node.EditingBounds;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.HtmlSelection;
 import io.github.bulixengine.core.dom.node.HtmlText;
 import io.github.bulixengine.core.dom.node.NodeType;
 import org.jetbrains.annotations.Nullable;
@@ -18,12 +20,16 @@ import java.util.Map;
  * 編集の根の平文と、その位置と DOM の境界点の対応（M6f-11）。キャレットの移動・単語・削除・ドラッグの移動・{@code EditState} が引く。
  *
  * <p>平文は、文字の節の文字、行を割る {@code <br>} の改行、ブロックの境目の改行をつないだもの。空の行の置き場（後ろに何も続かないので行を
- * 割らない {@code <br>}）は幅 0 の区間で、文字を足さずにキャレットだけが止まる。こうすると平文の 1 つの位置が、見える 1 つのキャレットの
- * 位置に当たる。</p>
+ * 割らない {@code <br>}）は幅 0 の区間で、文字を足さずにキャレットだけが止まる。画像・編集できない要素・{@code <hr>} は 1 つの物として
+ * {@link #OBJECT} の 1 文字に数える（Chrome の編集の平文と同じ）。こうすると平文の 1 つの位置が、見える 1 つのキャレットの位置に当たり、
+ * 文字の無い行の位置も、その行の物の隣に決まる。</p>
  */
 final class EditText {
     /** 区間の種類。 */
-    private enum Kind { TEXT, BREAK, HOLDER, BLOCK }
+    private enum Kind { TEXT, BREAK, HOLDER, BLOCK, ATOM }
+
+    /** 文字でない 1 つの物を表す文字（U+FFFC）。 */
+    static final char OBJECT = '\uFFFC';
 
     /** 平文の {@code [start, end)} と、それを出した節（ブロックの境目なら null）。 */
     private record Span(Kind kind, @Nullable HtmlNode node, int start, int end) {}
@@ -64,13 +70,12 @@ final class EditText {
             } else if (child.nodeType == NodeType.ELEMENT) {
                 boolean block = DomSelectionNav.isBlock(child);
                 if (block) edge();
-                if (!EditableDom.isContentEditable(child)) {
-                    if (!block) breakPending(); // 編集できない行内の中身は止まる所を持たないが、前の <br> の行は割る
+                if (DomSelectionNav.isAtom(child)) {
+                    open();
+                    add(Kind.ATOM, child, String.valueOf(OBJECT));
                 } else if (DomSelectionNav.isBr(child)) {
                     open();
                     add(Kind.HOLDER, child, ""); // 行を割るかは、後ろに何か続いたときに決まる
-                } else if (child.children().isEmpty()) {
-                    if (!block) breakPending(); // 画像ほか
                 } else {
                     collect(child);
                 }
@@ -132,8 +137,8 @@ final class EditText {
     // ---- 位置 → DOM ----
 
     /**
-     * 位置 {@code offset} のキャレットの境界点（同じ行の前の文字の終わりを先に選ぶ。行の始めなら後ろの文字の始め、空の行なら {@code <br>} の前。
-     * Chrome と同じ）。
+     * 位置 {@code offset} のキャレットの境界点（同じ行の前の文字の終わりを先に選ぶ。行の始めなら後ろの文字の始め、空の行なら {@code <br>} の前、
+     * 隣に文字が無ければ物の後ろか前。Chrome と同じ）。
      */
     DomPoint caretAt(int offset) {
         return pointAt(offset, true);
@@ -147,7 +152,7 @@ final class EditText {
     /** 位置 {@code offset} の境界点。{@code before} なら前の文字の終わり、でなければ後ろの文字の始めを先に選ぶ（同じ行の中だけ）。 */
     DomPoint pointAt(int offset, boolean before) {
         int at = Math.clamp(offset, 0, text.length());
-        DomPoint ends = null, starts = null;
+        DomPoint ends = null, starts = null, beside = null;
         HtmlNode br = null;
         for (Span sp : spans) {
             if (sp.start() > at) break;
@@ -155,6 +160,8 @@ final class EditText {
                 if (at > sp.start() && at < sp.end()) return new DomPoint(sp.node(), at - sp.start());
                 if (at == sp.end()) ends = new DomPoint(sp.node(), at - sp.start());
                 if (at == sp.start() && starts == null) starts = new DomPoint(sp.node(), 0);
+            } else if (sp.kind() == Kind.ATOM) {
+                if (beside == null) beside = at == sp.end() ? afterNode(sp.node()) : at == sp.start() ? DomSelectionNav.beforeNode(sp.node()) : null;
             } else if (sp.node() != null && sp.start() == at && br == null) {
                 br = sp.node();
             }
@@ -163,14 +170,20 @@ final class EditText {
         if (ends != null && !lineStart && (before || starts == null)) return ends;
         if (starts != null) return starts;
         if (br != null) return DomSelectionNav.beforeNode(br);
-        return ends != null ? ends : new DomPoint(host, 0);
+        return beside != null ? beside : ends != null ? ends : new DomPoint(host, 0); // 最後は、止まる所の無い（空の）編集の根
+    }
+
+    private static DomPoint afterNode(HtmlNode node) {
+        DomPoint before = DomSelectionNav.beforeNode(node);
+        return new DomPoint(before.node(), before.offset() + 1);
     }
 
     // ---- DOM → 位置 ----
 
     /** 境界点 {@code pt} の平文の位置。 */
-    int offsetOf(@Nullable DomPoint pt) {
-        if (pt == null || spans.isEmpty()) return 0;
+    int offsetOf(@Nullable DomPoint at) {
+        if (at == null || spans.isEmpty()) return 0;
+        DomPoint pt = outside(at);
         if (pt.node().nodeType == NodeType.TEXT) {
             Span sp = byNode.get(pt.node());
             if (sp != null) return Math.min(sp.end(), sp.start() + Math.max(0, pt.offset()));
@@ -179,11 +192,49 @@ final class EditText {
         Span prev = k > 0 ? spans.get(k - 1) : null;
         if (k >= spans.size()) return text.length();
         Span next = spans.get(k);
-        if (next.kind() == Kind.BLOCK) next = spans.get(k + 1);
+        if (next.kind() == Kind.BLOCK) {
+            if (prev != null && prev.kind() != Kind.HOLDER && follows(pt, prev)) return prev.end(); // 次の行の手前の、行の中身のすぐ後ろ
+            next = spans.get(k + 1);
+        }
         // 要素の終わりの点は、その要素の中の最後の位置（後ろの要素の始めへ移さない）
         boolean leaving = prev != null && prev.node() != null && DomSelectionNav.isAncestor(pt.node(), prev.node())
                 && !DomSelectionNav.isAncestor(pt.node(), next.node());
         return leaving ? prev.end() : next.start();
+    }
+
+    /** 中身の無い物（画像・{@code <hr>}）の中の点なら、その物の手前（始め）か後ろの点（ほかはそのまま）。 */
+    private static DomPoint outside(DomPoint pt) {
+        HtmlNode n = pt.node();
+        if (!n.children().isEmpty() || n.parent() == null || !DomSelectionNav.isAtom(n) || !EditableDom.isContentEditable(n)) return pt;
+        return pt.offset() == 0 ? DomSelectionNav.beforeNode(n) : afterNode(n);
+    }
+
+    /**
+     * 点 {@code pt} のすぐ前の子が、最後の区間 {@code last} を持つ行内の要素か、{@code <hr>} か（編集できないブロックの後ろの点は、止まる所の無い
+     * その行でなく、次の行の始め）。
+     */
+    private static boolean follows(DomPoint pt, Span last) {
+        if (last.node() == null || pt.offset() == 0 || pt.offset() > pt.node().children().size()) return false;
+        HtmlNode child = pt.node().children().get(pt.offset() - 1);
+        return (!DomSelectionNav.isBlock(child) || child == last.node() && EditableDom.isContentEditable(child)) && DomSelectionNav.isInside(child, last.node());
+    }
+
+    /**
+     * 選択のうち編集が変える範囲 {始点, 終点}（Chrome の実測どおり）: 終点が編集できない部分（島）の中なら、その島の手前まで（見えている選択の
+     * 終わり {@link EditingBounds} と同じ所）。始点か anchor が島の中なら、編集は何も変えない（null）。
+     */
+    static DomPoint @Nullable [] editRange(HtmlNode host, HtmlSelection sel) {
+        DomPoint s = outside(DomSelectionNav.startPoint(sel)), e = outside(DomSelectionNav.endPoint(sel));
+        if (!DomSelectionNav.editable(host, s.node()) || !DomSelectionNav.editable(host, DomSelectionNav.anchorPoint(sel).node())) return null;
+        if (!DomSelectionNav.editable(host, e.node())) {
+            HtmlNode island = EditingBounds.nested(host, e.node());
+            if (island == null) return null;
+            EditText flat = of(host);
+            Span sp = flat.byNode.get(island);
+            e = sp != null ? flat.caretAt(sp.start()) : DomSelectionNav.beforeNode(island);
+            if (DomSelectionNav.compare(s, e) > 0) e = s;
+        }
+        return new DomPoint[] {s, e};
     }
 
     /** {@link #seek} が点に着いた印（区間の番号は負にならない）。 */
@@ -264,9 +315,43 @@ final class EditText {
 
     // ---- 移動 ----
 
+    /**
+     * 1 文字の削除が {@code at} から届く位置。隣の行が編集できないブロックなら、行の境目だけは消せないので、そのブロックごと次の行の端まで
+     * （Chrome と同じ）。
+     */
+    int deleteStep(int at, int dir) {
+        int to = step(at, dir), object = dir < 0 ? to - 1 : to;
+        if (to == at || text.charAt(Math.min(at, to)) != '\n' || object < 0 || object >= text.length() || text.charAt(object) != OBJECT) return to;
+        return blockAtom(object) != null ? Math.clamp(to + 2 * dir, 0, text.length()) : to;
+    }
+
     /** 1 文字（コードポイント）進む。 */
-    int step(int at, int dir) {
+    private int step(int at, int dir) {
         return TextEditing.step(text, at, dir);
+    }
+
+    /** 位置 {@code at} のすぐ前か後ろにある、1 行を占める物（編集できないブロック・{@code <hr>}。無ければ null）。 */
+    @Nullable
+    private HtmlNode blockAtom(int at) {
+        for (Span sp : spans) if (sp.kind() == Kind.ATOM && (at == sp.start() || at == sp.end()) && DomSelectionNav.isBlock(sp.node())) return sp.node();
+        return null;
+    }
+
+    /** {@code from..to} が、1 行を占める物（{@link #blockAtom}）ちょうど 1 つで、ほかにも行があるか（消すと行ごと無くなる）。 */
+    boolean isWholeRule(int from, int to) {
+        return to == from + 1 && text.length() > 1 && text.charAt(from) == OBJECT && blockAtom(from) != null;
+    }
+
+    /**
+     * 矢印のキーで {@code at} から 1 つ進んだ位置（進めなければ {@code at}）。止まるのは、境界点にしても同じ位置に戻る所だけ（同じ点で表す 2 つの
+     * 位置の間で行き来しない）。編集できないブロックの隣には止まらない（Chrome と同じ）。
+     */
+    int move(int at, int dir) {
+        for (int to = step(at, dir), from = at; to != from; from = to, to = step(to, dir)) {
+            HtmlNode line = blockAtom(to);
+            if ((line == null || EditableDom.isContentEditable(line)) && offsetOf(caretAt(to)) == to) return to;
+        }
+        return at;
     }
 
     /**
@@ -276,10 +361,10 @@ final class EditText {
     int stepWord(int at, int dir) {
         if (dir < 0) {
             int from = lineStart(at);
-            return at == from ? step(at, -1) : from + TextEditing.wordStart(text.substring(from, at), at - from);
+            return at == from ? move(at, -1) : from + TextEditing.wordStart(text.substring(from, at), at - from);
         }
         int to = lineEnd(at);
-        if (at == to) return step(at, 1);
+        if (at == to) return move(at, 1);
         int i = at;
         if (!isSpace(text.charAt(at))) i += TextEditing.wordEnd(text.substring(at, to), 0);
         while (i < to && isSpace(text.charAt(i))) i++;
