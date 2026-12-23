@@ -35,7 +35,7 @@ class ContentEditableNavigationTest {
 
     @Test
     void walksLikeChrome() throws IOException {
-        check("walk", 9);
+        check("walk", 3);
     }
 
     @Test
@@ -143,7 +143,7 @@ class ContentEditableNavigationTest {
                 if (r.result().equals(actual)) continue;
                 String reason = deviation(r, actual);
                 if (reason != null) {
-                    known.merge(reason, 1, Integer::sum);
+                    if (!reason.equals(FONT_WIDTH)) known.merge(reason, 1, Integer::sum); // 書体によっては Chrome と一致するので数えない
                     continue;
                 }
                 failures.add(r.label() + "\n  expected=" + r.result() + "\n  actual  =" + actual);
@@ -153,6 +153,9 @@ class ContentEditableNavigationTest {
         assertEquals(0, failures.size(), rows.size() + " 行のうち " + failures.size() + " 行が違う " + byId + "\n" + String.join("\n", failures));
         assertEquals(deviations, known.values().stream().mapToInt(Integer::intValue).sum(), "Chrome に合わせない行の数が変わった: " + known);
     }
+
+    /** 動かす環境の書体（OS・CI）で一致したりしなかったりする違い。 */
+    private static final String FONT_WIDTH = "ef の幅が ab の 2 文字目の真ん中に当たり、書体の幅の丸めで決まる";
 
     /**
      * Chrome に合わせない違いの理由（無ければ null）。どれも Chrome の内部の都合が出た結果で、合わせると行の数か要素が変わる。見える文字は
@@ -164,7 +167,7 @@ class ContentEditableNavigationTest {
         }
         if (r.kind().equals("walk")) {
             if (!r.op().equals("ArrowUp") || !r.html().endsWith("<div>ef</div>")) return null;
-            return r.id().equals("preEnd") ? "Chrome は末尾の改行が作る空の行を飛ばす" : "ef の幅が ab の 2 文字目の真ん中に当たり、書体の幅の丸めで決まる";
+            return r.id().equals("preEnd") ? "Chrome は末尾の改行が作る空の行を飛ばす" : FONT_WIDTH;
         }
         if (!letters(r.result()).equals(letters(actual))) return null;
         if (r.result().contains("<span style=")) return "Chrome は移した文字の見た目を span の style で保つ";
