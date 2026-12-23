@@ -94,7 +94,7 @@ class ScrollCostTest {
         assertTrue(cpuMs[1] < cpuMs[0] * 3 + 2.0, "新経路の CPU が従来経路に比べて大きく悪化している: 従来 " + cpuMs[0] + " ms / 新 " + cpuMs[1] + " ms");
     }
 
-    /** 診断: 画面の中に収まるスクロールコンテナで、中身の層（M9-2F）を保つ / 保たないの CPU 時間とヒープ（フレームの描画まで）。 */
+    /** 画面の中に収まるスクロールコンテナで、中身の層（M9-2F）を保つと、GPU へ出す量が減り、時間が大きく悪くならない（フレームの描画まで）。 */
     @Test
     @Tag("timing")
     void measureScrollWithRetainedLayers() {
@@ -107,43 +107,84 @@ class ScrollCostTest {
         String html = "<style>body{margin:0;font-size:13px;background:#123}.row{height:26px;margin:2px;padding:2px 6px;background:#eef;border:1px solid #99a}"
                 + "#outer{position:absolute;left:100px;top:150px;width:300px;height:230px;overflow-y:auto;border:2px solid #333;border-radius:8px}</style>"
                 + "<div id=\"outer\">" + rows + "</div>";
-        StringBuilder out = new StringBuilder("SCROLL-RETAIN");
-        double[] cpuMs = new double[2];
-        for (int mode = 0; mode < 2; mode++) {
-            boolean retain = mode == 1;
-            StandaloneHost view = new StandaloneHost(html, 520, 520, FontResolver.FALLBACK);
-            try (var backend = io.github.bulixengine.core.paint.gpu.GpuBackends.gl(520, 520).retainLayers(retain)) {
-                long now = 1000;
-                view.frame(now, backend, true);
-                view.mouseMove(200, 250);
-                view.scroll(0, -3); // 中身の層は量が 0 でないコンテナだけ（0 との往復は毎回層を組み直す）。途中の位置から往復する
-                view.frame(now += 16, backend, true);
-                var mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
-                long tid = Thread.currentThread().getId();
-                // Windows のスレッドの CPU 時間は 15.6 ms 刻み。600 フレームでは 0.026 ms 刻みになり、温まった後は両方が 0.078 ms（3 刻み）に並んで
-                // 比べられなかった（HEAD でも 3 回に 1 回落ちた。M6g-1）。3,000 フレームで 0.005 ms 刻みにする
-                int warm = 300, n = 3000;
-                long cpu0 = 0, alloc0 = 0;
-                for (int i = 0; i < warm + n; i++) {
-                    if (i == warm) { cpu0 = mx.getThreadCpuTime(tid); alloc0 = mx.getThreadAllocatedBytes(tid); }
-                    view.scroll(0, (i & 1) == 0 ? -0.1 : 0.1); // 3 px ずつ往復
-                    now += 16;
-                    view.frame(now, backend, true);
+        try (RetainSide off = new RetainSide(html, false); RetainSide on = new RetainSide(html, true)) {
+            for (int i = 0; i < 300; i++) { off.step(); on.step(); }
+            off.reset();
+            on.reset();
+            // 時間は 2 つの面を同時に開いて短い塊を交互に測り、塊ごとの 1 フレームの時間の中央値で比べる。以前は片方を測り終えてからもう片方を測り、
+            // スレッドの CPU 時間（Windows では 15.6 ms 刻み）の合計を大小だけで比べていた。先に測る側だけが温まる前の分を負い、差が
+            // 1 刻みより小さいと同じ値に並んで落ちた（3,000 フレームに延ばしても残った）
+            int pairs = 100, block = 25;
+            double[] offBlocks = new double[pairs], onBlocks = new double[pairs];
+            for (int p = 0; p < pairs; p++) {
+                if ((p & 1) == 0) {
+                    offBlocks[p] = off.block(block);
+                    onBlocks[p] = on.block(block);
+                } else {
+                    onBlocks[p] = on.block(block);
+                    offBlocks[p] = off.block(block);
                 }
-                cpuMs[mode] = (mx.getThreadCpuTime(tid) - cpu0) / 1e6 / n;
-                var gpu = backend;
-                if (retain) {
-                    assertTrue(gpu.retainedComposites() > 0 && gpu.retainedLayerRedraws() * 10 < warm + n,
-                            "中身の層が使われていない（毎フレーム描き直している）: redraws " + gpu.retainedLayerRedraws());
-                }
-                out.append(String.format(" | retain=%b: cpu %.3f ms, alloc %.1f KB per scroll+frame (redraws %d, shifts %d)", retain, cpuMs[mode],
-                        (mx.getThreadAllocatedBytes(tid) - alloc0) / 1024.0 / n, gpu.retainedLayerRedraws(), gpu.retainedLayerShifts()));
-            } finally {
-                view.close();
             }
+            java.util.Arrays.sort(offBlocks);
+            java.util.Arrays.sort(onBlocks);
+            double offMs = offBlocks[pairs / 2], onMs = onBlocks[pairs / 2];
+            System.out.println(String.format("SCROLL-RETAIN | retain=false: %.3f ms, %s | retain=true: %.3f ms, %s | median on/off %.3f",
+                    offMs, off, onMs, on, onMs / offMs));
+            assertTrue(on.gpu.retainedComposites() > 0 && on.gpu.retainedLayerRedraws() * 10 < on.frames,
+                    "中身の層が使われていない（毎フレーム描き直している）: redraws " + on.gpu.retainedLayerRedraws());
+            // 層を保つ意味は、動いていない中身を GPU へ出し直さないこと。数なので機械の混み具合に依らない
+            assertTrue(on.submitted() * 10 < off.submitted(), "保持した層でも中身を出し直している: 1 フレームの図形と字 " + on + " / 保持なし " + off);
+            assertTrue(onMs < offMs * 1.5, "保持した層のほうが大きく遅い: " + onMs + " ms / 保持なし " + offMs + " ms");
         }
-        System.out.println(out);
-        assertTrue(cpuMs[1] < cpuMs[0], "保持した層のほうが遅い: " + cpuMs[1] + " ms / 保持なし " + cpuMs[0] + " ms");
+    }
+
+    /** 保持の有無だけが違う 1 つの面。同じ途中の位置から 3 px ずつ往復する。 */
+    private static final class RetainSide implements AutoCloseable {
+        final StandaloneHost view;
+        final io.github.bulixengine.core.paint.gpu.GpuRenderBackend gpu;
+        long now = 1000, frames, shapes0, measured;
+
+        RetainSide(String html, boolean retain) {
+            view = new StandaloneHost(html, 520, 520, FontResolver.FALLBACK);
+            gpu = GpuBackends.gl(520, 520).retainLayers(retain);
+            view.frame(now, gpu, true);
+            view.mouseMove(200, 250);
+            view.scroll(0, -3); // 中身の層は量が 0 でないコンテナだけ（0 との往復は毎回層を組み直す）。途中の位置から往復する
+            view.frame(now += 16, gpu, true);
+        }
+
+        void step() {
+            view.scroll(0, (frames++ & 1) == 0 ? -0.1 : 0.1);
+            view.frame(now += 16, gpu, true);
+        }
+
+        void reset() {
+            shapes0 = gpu.rectTreeShapes();
+            measured = frames;
+        }
+
+        /** {@code n} フレームの 1 フレームあたりの壁時計の時間（ms）。 */
+        double block(int n) {
+            long t0 = System.nanoTime();
+            for (int i = 0; i < n; i++) step();
+            return (System.nanoTime() - t0) / 1e6 / n;
+        }
+
+        /** {@link #reset} の後の 1 フレームあたりに GPU へ出した図形と字。 */
+        double submitted() {
+            return (double) (gpu.rectTreeShapes() - shapes0) / (frames - measured);
+        }
+
+        @Override
+        public String toString() {
+            return String.format("%.1f/frame (redraws %d, shifts %d)", submitted(), gpu.retainedLayerRedraws(), gpu.retainedLayerShifts());
+        }
+
+        @Override
+        public void close() {
+            gpu.close();
+            view.close();
+        }
     }
 
     /**
