@@ -3,10 +3,13 @@ package io.github.bulixengine.core.paint.gpu;
 import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.raster.Pixmap;
+import io.github.bulixengine.core.scene3d.BlendMode3D;
 import io.github.bulixengine.core.scene3d.MaterialDesc;
 import io.github.bulixengine.core.scene3d.MeshHandle;
+import io.github.bulixengine.core.scene3d.MeshSource;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.core.scene3d.Texture3D;
+import io.github.bulixengine.core.scene3d.ToneMap3D;
 import java.util.function.Supplier;
 
 /**
@@ -97,6 +100,60 @@ public final class Scene3DSamples {
         w.arena().setMaterial(p, plain.materialId());
         w.light().addPoint(-2f, 2f, 2.5f, 1f, 0.8f, 0.6f, 5f, 8f);
         return w;
+    }
+
+    /**
+     * ゲームの地形の形（P6b）: 頂点の色と光・アトラスの絵（補間なし）・切り抜き・半透明・霧・トーンマップと倍率・ブロックの光。
+     */
+    public static Scene3DWorld terrain() {
+        Scene3DWorld w = new Scene3DWorld(1);
+        w.clearColorArgb(0xFF6090C0);
+        w.camera().lookAt(1.5f, 2.6f, 5f, 0, 0, -1, 0, 1, 0);
+        w.camera().setPerspective((float) Math.toRadians(55), 1f, 0.1f, 50f);
+        w.fog(0x6090C0, 4f, 10f).toneMap(ToneMap3D.ACES, 1.3f).blockLight(1f, 0.45f, 0.1f);
+        int[] px = new int[16 * 16];
+        for (int i = 0; i < px.length; i++) {
+            int x = i % 16, y = i / 16;
+            boolean hole = (x / 2 + y / 2) % 3 == 0;
+            px[i] = (hole ? 0x30 : 0xFF) << 24 | 0x40 + x * 10 << 16 | 0x90 + (x ^ y) * 6 << 8 | 0x30 + y * 8;
+        }
+        Texture3D tiles = new Texture3D(16, 16, px).nearest(true);
+        int n = 8;
+        float[] pos = new float[n * n * 12], uv = new float[n * n * 8], color = new float[n * n * 16], light = new float[n * n * 8];
+        int[] index = new int[n * n * 6], corner = {0, 1, 2, 0, 2, 3};
+        for (int q = 0; q < n * n; q++) {
+            int cx = q % n, cz = q / n;
+            for (int c = 0; c < 4; c++) {
+                int v = q * 4 + c, dx = c == 1 || c == 2 ? 1 : 0, dz = c < 2 ? 1 : 0;
+                pos[v * 3] = cx + dx - n / 2f;
+                pos[v * 3 + 1] = -1 + 0.3f * (float) Math.sin((cx + dx) * 1.1f + (cz + dz) * 0.7f);
+                pos[v * 3 + 2] = cz + dz - n / 2f - 1;
+                uv[v * 2] = dx * 0.5f;
+                uv[v * 2 + 1] = dz * 0.5f;
+                for (int k = 0; k < 3; k++) color[v * 4 + k] = 0.5f + 0.5f * ((cx + dx + k * (cz + dz)) % 3) / 2f;
+                color[v * 4 + 3] = 1f;
+                light[v * 2] = (cx + dx) / (float) n;
+                light[v * 2 + 1] = 1f - (cz + dz) / (float) n;
+            }
+            for (int k = 0; k < 6; k++) index[q * 6 + k] = q * 4 + corner[k];
+        }
+        MeshHandle ground = w.geometry().register(new MeshSource(pos, null, uv, color, 4, light, index, n * n * 4, n * n * 6));
+        MaterialDesc soil = w.materials().register(0xFFFFFFFF, 0f, 1f, 0, 0f, null, false, false, tiles, false);
+        node(w, ground, soil, 0, 0, 0);
+        MeshHandle slab = w.geometry().createBox(1.6f, 1.6f, 0.1f);
+        MaterialDesc leaves = w.materials().register(0xFFFFFFFF, 0f, 0.8f, 0, 0f, BlendMode3D.MASK, true, false, tiles, false);
+        node(w, slab, leaves, -1.1f, 0.2f, 0);
+        MaterialDesc water = w.materials().register(0x903060FF, 0f, 0.3f, 0, 0f, BlendMode3D.TRANSPARENT, false, false);
+        node(w, slab, water, 0.9f, 0f, 0.8f);
+        node(w, slab, water, 0.4f, 0.3f, -0.6f);
+        return w;
+    }
+
+    private static void node(Scene3DWorld w, MeshHandle mesh, MaterialDesc material, float x, float y, float z) {
+        int n = w.arena().allocateNode();
+        w.arena().setPosition(n, x, y, z);
+        w.arena().setMesh(n, mesh.meshId());
+        w.arena().setMaterial(n, material.materialId());
     }
 
     /** 発光する 1 つの球（{@code bloom} なら Bloom を有効にする）。 */

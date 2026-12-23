@@ -94,8 +94,8 @@ class SceneApiTest {
             box(scene(v), 1.2, 0xFF0000).setPosition(1.4, 0, 0);
             assertTrue(v.frame(0, true));
             int left = px(v, 80 - 35, 60), right = px(v, 80 + 35, 60); // 領域は (20,10)-(140,110)
-            assertTrue(g(left) > 100 && r(left) < 60, "左は文書の緑: " + Integer.toHexString(left));
-            assertTrue(r(right) > 100 && g(right) < 60, "右は API の赤: " + Integer.toHexString(right));
+            assertTrue(g(left) > r(left) + 100, "左は文書の緑: " + Integer.toHexString(left));
+            assertTrue(r(right) > g(right) + 100, "右は API の赤: " + Integer.toHexString(right));
         }
     }
 
@@ -442,33 +442,220 @@ class SceneApiTest {
     // ---------------------------------------------------------------- 形と材質
 
     @Test
-    void aCustomGeometryGetsNormalsAndIsFrozenByUse() {
+    void aCustomGeometryGetsNormalsAndFollowsItsArrays() {
         try (View v = view(EMPTY)) {
             Scene s = scene(v);
+            s.setBackground(0xFF101820);
             BufferGeometry g = s.createBufferGeometry();
             assertThrows(IllegalStateException.class, () -> s.createMesh(g, s.createMaterial()), "position が無い");
             assertThrows(IllegalArgumentException.class, () -> g.setAttribute("position", new BufferAttribute(new float[4], 2)));
             assertThrows(IllegalArgumentException.class, () -> g.setAttribute("weight", new BufferAttribute(new float[3], 3)));
-            g.setAttribute("position", new BufferAttribute(new float[] {-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0}, 3)).setIndex(0, 1, 2, 0, 2, 9);
-            assertThrows(IllegalStateException.class, () -> s.createMesh(g, s.createMaterial()), "範囲の外の番号");
-            assertFalse(g.isFrozen());
-            g.setIndex(0, 1, 2, 0, 2, 3);
+            float[] at = {-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0};
+            int[] index = {0, 1, 2, 0, 2, 9};
+            g.setAttribute("position", new BufferAttribute(at, 3)).setIndex(index);
+            assertThrows(IllegalArgumentException.class, () -> s.createMesh(g, s.createMaterial()), "範囲の外の番号");
+            index[5] = 3;
             Mesh m = s.createMesh(g, s.createMaterial());
             assertSame(g, m.getGeometry());
-            assertTrue(g.isFrozen());
-            assertThrows(IllegalStateException.class, () -> g.setIndex(0, 1, 2));
-            assertArrayEquals(new int[] {0, 1, 2, 0, 2, 3}, g.getIndex());
-            assertArrayEquals(new float[] {0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1}, g.getAttribute("normal").toArray());
-            assertEquals(4, g.getAttribute("position").getCount());
+            assertFalse(g.isFrozen());
+            assertSame(index, g.getIndex());
+            assertNull(g.getAttribute("normal"));
             s.add(m);
             DirectionalLight front = s.createDirectionalLight(0xFFFFFF, 1);
             front.setDirection(0, 0, -1);
             s.add(front);
             v.frame(0, true);
             assertTrue(r(px(v, 50, 50)) > 100, "求めた法線で照らされる");
+            assertSame(m, s.pick(50, 50).object());
+
+            for (int i = 0; i < at.length; i += 3) at[i] += 5; // 配列を書き換えただけでは変わらない
+            assertFalse(v.frame(16, false));
+            g.update();
+            assertTrue(v.frame(32, false), "取り込むと描き直す");
+            assertEquals(0xFF101820, px(v, 50, 50));
+            assertNull(s.pick(50, 50), "当たりも新しい形");
+            for (int i = 0; i < at.length; i += 3) at[i] -= 5;
+            at[1] = Float.NaN;
+            assertThrows(IllegalArgumentException.class, g::update);
+            assertFalse(v.frame(48, false), "断ったら前のまま");
+            at[1] = -1;
+            g.update(4, 3); // 頭の三角形だけ（右下の半分）
+            v.frame(64, false);
+            assertTrue(r(px(v, 60, 60)) > 100);
+            assertEquals(0xFF101820, px(v, 40, 40));
+            g.update(0, 0);
+            v.frame(80, false);
+            assertEquals(0xFF101820, px(v, 60, 60), "空の形は何も描かない");
+            g.setAttribute("uv", new BufferAttribute(new float[2], 2));
+            assertThrows(IllegalArgumentException.class, g::update, "頂点の数が揃わない");
+
             BufferGeometry box = s.createBoxGeometry(1, 1, 1);
             m.setGeometry(box);
             assertSame(box, m.getGeometry());
+            assertTrue(box.isFrozen());
+            assertThrows(IllegalStateException.class, box::update);
+            assertThrows(IllegalStateException.class, () -> box.setIndex(null));
+            assertEquals(24, box.getAttribute("position").getCount());
+            assertEquals(36, box.getIndex().length);
+            assertEquals(1, box.getAttribute("color").getArray()[0]);
+        }
+    }
+
+    @Test
+    void disposedAssetsLeaveTheirUsersBehindAndNeverComeBack() {
+        try (View v = view("<scene-3d id=\"view\" style=\"width:100px;height:100px\"><mesh-3d id=\"doc\" position=\"9 0 0\"></mesh-3d></scene-3d>")) {
+            v.frame(0, true);
+            Scene s = scene(v);
+            s.setBackground(0xFF101820);
+            BufferGeometry g = s.createBoxGeometry(2, 2, 2);
+            Material red = s.createMaterial().setColor(0xFF0000).setUnlit(true);
+            Mesh m = s.createMesh(g, red);
+            s.add(m);
+            v.frame(16, false);
+            assertEquals(0xFFFF0000, px(v, 50, 50));
+            g.dispose();
+            g.dispose();
+            assertNull(m.getGeometry());
+            v.frame(32, false);
+            assertEquals(0xFF101820, px(v, 50, 50));
+            assertThrows(IllegalStateException.class, () -> m.setGeometry(g));
+            assertThrows(IllegalStateException.class, () -> g.getAttribute("position"));
+            BufferGeometry next = s.createBoxGeometry(2, 2, 2); // 番号を使い回しても、前の取っ手は生き返らない
+            assertThrows(IllegalStateException.class, () -> m.setGeometry(g));
+            m.setGeometry(next);
+            red.dispose();
+            red.dispose();
+            assertNull(m.getMaterial());
+            assertThrows(IllegalStateException.class, () -> red.setColor(1));
+            Material green = s.createMaterial().setColor(0x00FF00).setUnlit(true);
+            assertThrows(IllegalStateException.class, red::getColor);
+            m.setMaterial(green);
+            v.frame(48, false);
+            assertEquals(0xFF00FF00, px(v, 50, 50));
+            Mesh doc = (Mesh) s.getObjectByName("doc");
+            assertThrows(IllegalStateException.class, () -> doc.getGeometry().dispose(), "文書の形");
+            assertThrows(IllegalStateException.class, () -> doc.getMaterial().dispose(), "文書の材質");
+        }
+    }
+
+    /** 画面いっぱいの板（+Z 向き）。値の配列は {@code null} でよい。 */
+    private static BufferGeometry quad(Scene s, float[] uv, float[] color, float[] light) {
+        BufferGeometry g = s.createBufferGeometry()
+                .setAttribute("position", new BufferAttribute(new float[] {-3, -3, 0, 3, -3, 0, 3, 3, 0, -3, 3, 0}, 3)).setIndex(new int[] {0, 1, 2, 0, 2, 3});
+        if (uv != null) g.setAttribute("uv", new BufferAttribute(uv, 2));
+        if (color != null) g.setAttribute("color", new BufferAttribute(color, color.length / 4));
+        if (light != null) g.setAttribute("light", new BufferAttribute(light, 2));
+        return g;
+    }
+
+    @Test
+    void vertexColorsAndLightLevelsShadeTheSurface() {
+        try (View v = view(EMPTY)) {
+            Scene s = scene(v);
+            float c = 0x80 / 255f;
+            float[] color = {1, c, 0, 1, c, 0, 1, c, 0, 1, c, 0}, light = new float[8];
+            Material paint = s.createMaterial().setUnlit(true);
+            BufferGeometry g = quad(s, null, color, light);
+            s.add(s.createMesh(g, paint));
+            v.frame(0, true);
+            assertEquals(0xFFFF8000, px(v, 50, 50), "頂点の色は sRGB のまま出る");
+            paint.setUnlit(false).setRoughness(1);
+            s.add(s.createAmbientLight(0xFFFFFF, 1));
+            v.frame(16, false);
+            assertEquals(0xFF000000, px(v, 50, 50), "空の光もブロックの光も届かない所");
+            for (int i = 0; i < 8; i += 2) light[i] = 1;
+            g.update();
+            v.frame(32, false);
+            int sky = px(v, 50, 50);
+            assertTrue(r(sky) > 230 && b(sky) < 60, Integer.toHexString(sky));
+            for (int i = 0; i < 8; i++) light[i] = i % 2;
+            g.update();
+            v.frame(48, false);
+            assertEquals(sky, px(v, 50, 50), "ブロックの光は初めは白・1");
+            s.setBlockLight(0xFF0000, 1);
+            v.frame(64, false);
+            assertTrue(r(px(v, 50, 50)) > 230 && g(px(v, 50, 50)) == 0, "ブロックの光の色");
+        }
+    }
+
+    @Test
+    void toneMappingCompressesBrightColors() {
+        try (View v = view(EMPTY)) {
+            Scene s = scene(v);
+            Mesh m = box(s, 2, 0x808080);
+            m.getMaterial().setUnlit(true);
+            s.add(m);
+            v.frame(0, true);
+            assertEquals(0xFF808080, px(v, 50, 50), "既定は値のまま");
+            s.setToneMappingExposure(8);
+            v.frame(16, false);
+            assertEquals(0xFFFFFFFF, px(v, 50, 50), "1 を超えた値は頭打ち");
+            s.setToneMapping(ToneMapping.ACES);
+            v.frame(32, false);
+            int aces = r(px(v, 50, 50));
+            assertTrue(aces > 200 && aces < 255, "ACES は 1 を超えた値も白の手前へ収める: " + aces);
+            s.setToneMapping(ToneMapping.NONE);
+            s.setToneMappingExposure(1);
+            v.frame(48, false);
+            assertEquals(0xFF808080, px(v, 50, 50));
+        }
+    }
+
+    @Test
+    void fogFadesObjectsButNotTheBackground() {
+        try (View v = view(EMPTY)) {
+            Scene s = scene(v);
+            s.setBackground(0xFF101820);
+            Mesh m = box(s, 2, 0xFF0000);
+            m.getMaterial().setUnlit(true);
+            s.add(m);
+            s.setFog(0x4080C0, 1, 2);
+            v.frame(0, true);
+            assertEquals(0xFF4080C0, px(v, 50, 50), "far より遠い物は霧の色");
+            assertEquals(0xFF101820, px(v, 2, 2), "背景はそのまま");
+            s.setFog(0x4080C0, 50, 60);
+            v.frame(16, false);
+            assertEquals(0xFFFF0000, px(v, 50, 50));
+            s.setFog(0x4080C0, 1, 2);
+            s.clearFog();
+            v.frame(32, false);
+            assertEquals(0xFFFF0000, px(v, 50, 50));
+            assertThrows(IllegalArgumentException.class, () -> s.setFog(0, 5, 5));
+            assertThrows(IllegalArgumentException.class, () -> s.setToneMappingExposure(-1));
+            s.setToneMappingExposure(0);
+            v.frame(48, false);
+            assertEquals(0xFF000000, px(v, 50, 50), "倍率 0 は真っ暗");
+        }
+    }
+
+    @Test
+    void anAtlasTileFillsItsFaceWithoutBleeding() {
+        TextureAtlas atlas = new TextureAtlas(2, 3);
+        int[] tiles = new int[3];
+        int[] fill = {0xFFFF0000, 0xFF00FF00, 0x00000000};
+        for (int i = 0; i < 3; i++) {
+            int[] t = new int[4];
+            java.util.Arrays.fill(t, fill[i]);
+            tiles[i] = atlas.add(t);
+        }
+        assertThrows(IllegalStateException.class, () -> atlas.add(new int[4]));
+        assertThrows(IllegalArgumentException.class, () -> new TextureAtlas(1024, 100));
+        for (TextureFilter filter : TextureFilter.values()) {
+            for (int i = 0; i < 3; i++) {
+                try (View v = view(EMPTY)) {
+                    Scene s = scene(v);
+                    s.setBackground(0xFF101820);
+                    int t = tiles[i];
+                    float[] uv = {atlas.u(t, 0), atlas.v(t, 1), atlas.u(t, 1), atlas.v(t, 1), atlas.u(t, 1), atlas.v(t, 0), atlas.u(t, 0), atlas.v(t, 0)};
+                    Texture image = atlas.createTexture(s).withFilter(filter);
+                    assertEquals(filter, image.getFilter());
+                    assertSame(image, image.withFilter(filter));
+                    s.add(s.createMesh(quad(s, uv, null, null), s.createMaterial().setUnlit(true).setMap(image).setAlphaTest(0.5)));
+                    v.frame(0, true);
+                    int expected = i == 2 ? 0xFF101820 : fill[i];
+                    for (int y = 1; y < 100; y += 7) for (int x = 1; x < 100; x += 7) assertEquals(expected, px(v, x, y), filter + " " + i + " " + x + "," + y);
+                }
+            }
         }
     }
 
@@ -487,8 +674,12 @@ class SceneApiTest {
             red.setTransparent(true).setOpacity(0.5);
             assertEquals(0.5, red.getOpacity(), 0.01);
             v.frame(32, false);
-            assertEquals(128, b(px(v, 50, 50)), 3);
-            red.setTransparent(false).setColor(0xFFFFFF);
+            assertEquals(188, b(px(v, 50, 50)), 1, "黒い背景と光の量で半分ずつ");
+            red.setTransparent(false).setAlphaTest(0.6);
+            assertEquals(0.6, red.getAlphaTest(), 1e-6);
+            v.frame(40, false);
+            assertEquals(0, b(px(v, 50, 50)), "不透明さ 0.5 は切り抜かれる");
+            red.setAlphaTest(0).setColor(0xFFFFFF);
             Texture t = s.createTexture(PngEncoder.encode(1, 1, new int[] {0xFF00FF00}));
             assertEquals(1, t.getWidth());
             red.setMap(t);
@@ -544,6 +735,30 @@ class SceneApiTest {
             assertNull(s.getObjectByName("wing"));
             model.dispose();
             assertEquals(List.of(), s.getChildren());
+        }
+    }
+
+    @Test
+    void replacingTheModelOfAnElementDropsItsShapes() {
+        String uri = "data:model/gltf+json;base64," + java.util.Base64.getEncoder().encodeToString(gltf());
+        try (View v = view("<scene-3d id='view' style='display:block;width:100px;height:100px'><mesh-3d id='m' src='" + uri + "'></mesh-3d></scene-3d>")) {
+            v.frame(0, true);
+            Scene s = scene(v);
+            BufferGeometry old = ((Mesh) s.getObjectByName("wing")).getGeometry();
+            assertThrows(IllegalStateException.class, old::dispose, "文書のモデルの形");
+            Mesh mine = s.createMesh(old, s.createMaterial());
+            s.add(mine);
+            v.window().getDocument().getElementById("m").setAttribute("src", uri + "#2");
+            v.frame(16, false);
+            assertNull(s.getObjectByName("wing"), "読めない src は何も出さない");
+            assertNull(mine.getGeometry(), "文書のモデルの形は、モデルと一緒に捨てる");
+            assertThrows(IllegalStateException.class, () -> mine.setGeometry(old));
+            v.window().getDocument().getElementById("m").setAttribute("src", uri);
+            v.frame(32, false);
+            BufferGeometry again = ((Mesh) s.getObjectByName("wing")).getGeometry();
+            assertNotSame(old, again);
+            assertEquals(3, again.getAttribute("position").getCount());
+            assertThrows(IllegalStateException.class, old::getIndex, "番号を使い回しても、前の取っ手は生き返らない");
         }
     }
 

@@ -115,7 +115,6 @@ class EngineStateGuardTest {
             "core/src/main/java/io/github/bulixengine/core/layout/LayoutTaskPool.java",
             "core/src/main/java/io/github/bulixengine/core/paint/PaintServices.java",
             "core/src/main/java/io/github/bulixengine/core/paint/port/GpuCoverage.java",
-            "core/src/main/java/io/github/bulixengine/core/paint/software/SoftwareScene3DRasterizer.java",
             "core/src/main/java/io/github/bulixengine/core/raster/ImageDecoder.java",
                         "core/src/main/java/io/github/bulixengine/core/text/font/FontFaceRules.java",
             "core/src/main/java/io/github/bulixengine/core/text/font/SystemFonts.java");

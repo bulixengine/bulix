@@ -7,6 +7,7 @@ public record TextureDesc(int width, int height, TextureFormat format, boolean r
     public TextureDesc {
         if (width <= 0 || height <= 0) throw new IllegalArgumentException("size: " + width + "x" + height);
         if (samples < 1) throw new IllegalArgumentException("samples: " + samples);
+        if (format == TextureFormat.RGBA8_SRGB && (renderTarget || samples > 1)) throw new IllegalArgumentException("RGBA8_SRGB は描画先にできない");
         if (filter == null) filter = FilterMode.NEAREST;
     }
 

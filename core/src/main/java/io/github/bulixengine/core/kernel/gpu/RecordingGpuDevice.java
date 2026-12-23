@@ -177,7 +177,7 @@ public final class RecordingGpuDevice implements GpuDevice {
             this.renderTarget = renderTarget;
             this.format = format;
             this.handle = handle;
-            this.pixels = ((format == TextureFormat.RGBA8 || format == TextureFormat.R8) && samples == 1)
+            this.pixels = ((format == TextureFormat.RGBA8 || format == TextureFormat.RGBA8_SRGB || format == TextureFormat.R8) && samples == 1)
                     ? new byte[w * h * format.bytesPerPixel] : null;
         }
 

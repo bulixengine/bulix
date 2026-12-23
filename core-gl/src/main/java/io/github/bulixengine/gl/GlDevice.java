@@ -19,6 +19,7 @@ import io.github.bulixengine.platform.gpu.PipelineDesc;
 import io.github.bulixengine.platform.gpu.TextureDesc;
 import io.github.bulixengine.platform.gpu.TextureFormat;
 import io.github.bulixengine.platform.gpu.VertexAttr;
+import io.github.bulixengine.platform.gpu.VertexFormat;
 import io.github.bulixengine.platform.gpu.VertexLayout;
 import io.github.bulixengine.platform.gpu.RecordView;
 import io.github.bulixengine.platform.gpu.ShaderProgram;
@@ -392,7 +393,8 @@ public final class GlDevice implements GpuDevice {
                 gl.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboId);
                 for (VertexAttr attr : layout.attrs()) {
                     gl.glEnableVertexAttribArray(attr.location());
-                    gl.glVertexAttribPointer(attr.location(), attr.components(), GL_FLOAT, false,
+                    boolean bytes = attr.format() == VertexFormat.UNORM8;
+                    gl.glVertexAttribPointer(attr.location(), attr.components(), bytes ? GL_UNSIGNED_BYTE : GL_FLOAT, bytes,
                             layout.strideBytes(), attr.offsetBytes());
                 }
                 meshVaoVbo = vboId;
@@ -576,6 +578,8 @@ public final class GlDevice implements GpuDevice {
                         gl.glUnmapBuffer(GL_ARRAY_BUFFER);
                     }
                     gl.glDeleteBuffers(buffers[i]);
+                    // 番号は次のバッファが使い回す: 頂点の配列の結びつきが生きているとみなさない
+                    if (buffers[i] == meshVaoVbo || buffers[i] == meshVaoIbo) meshVaoVbo = meshVaoIbo = 0;
                     buffers[i] = 0;
                 }
             }

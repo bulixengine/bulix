@@ -63,4 +63,17 @@ public interface Material {
 
     /** 画像を uv の 0〜1 の外でも繰り返すか（偽なら端の色が伸びる）。 */
     Material setMapRepeat(boolean repeat);
+
+    /** 描く不透明さの下限（0〜1。0 なら使わない）。 */
+    double getAlphaTest();
+
+    /** 不透明さ（色・画像・頂点の色の積）がこれより小さい画素を描かない（葉や柵の切り抜き。{@link #setTransparent} と違い、並べ替えが要らない）。 */
+    Material setAlphaTest(double alphaTest);
+
+    /**
+     * 材質を捨てる。使っている物は残り、既定の白い材質になる。もう 1 度呼んでも何も起きず、捨てた材質の設定は {@link IllegalStateException}。
+     *
+     * @throws IllegalStateException 文書のタグの材質
+     */
+    void dispose();
 }

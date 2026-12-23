@@ -3,12 +3,12 @@ package io.github.bulixengine.core.scene3d;
 import io.github.bulixengine.core.kernel.gpu.DualKawase;
 
 /**
- * 3D の HDR Bloom（X3-2）。GL / Vulkan のシェーダー（{@code Scene3DShaderSources.BLOOM_FRAGMENT}）と同じ式の CPU 実装で、
+ * 3D の仕上げ（ブルーム・背景・トーンマップ・sRGB 化。X3-2・P6b）。GL / Vulkan のシェーダー（{@code Scene3DShaderSources.POST_FRAGMENT}）と同じ式の CPU 実装で、
  * ソフトウェア描画（{@code SoftwareScene3DRasterizer}）が使い、GPU 版の照合基準にもなる。
  *
  * <p>流れ: ①HDR の画素（事前乗算の RGBA、制限なし）から、しきい値を超える分だけを取り出しつつ 1/2 へ縮小（Dual-Kawase の 5 タップ。
  * 各タップに取り出しを掛ける）②さらに 1/2 ずつ {@code levels} 段まで縮小 ③アップサンプル（8 タップ）しながら対応する段を足し戻す
- * ④結果（1/2 解像度）を双線形で拡大して元の HDR に足し、ACES で 8 bit へ。段数とタップ間隔は {@link DualKawase} の計画
+ * ④結果（1/2 解像度）を双線形で拡大して元の HDR に足し、背景に重ねてトーンマップと sRGB 化で 8 bit へ（{@link #finish}）。段数とタップ間隔は {@link DualKawase} の計画
  * （σ → 段数・オフセット）に従う。サンプリングは端を引き伸ばす双線形で、GPU の {@code CLAMP_TO_EDGE + LINEAR} と同じ。
  */
 public final class Bloom3D {
@@ -53,22 +53,30 @@ public final class Bloom3D {
         return cur;
     }
 
-    /** HDR に足して ACES で 8 bit（事前乗算 ARGB）にする。{@code intensity} はブルームの強さ。 */
-    public static void composite(float[] hdr, int w, int h, Level bloom, float intensity, int[] outArgb) {
+    /**
+     * 線形の HDR（{@code w*h*4} の事前乗算 RGBA）を、背景に重ね、ブルームを足し、トーンマップと sRGB 化をして 8 bit（事前乗算 ARGB）にする。
+     */
+    public static void finish(float[] hdr, int w, int h, SceneLook look, int[] outArgb) {
+        Level bloom = look.bloom() ? bloom(hdr, w, h, look.bloomThreshold(), look.bloomSigma()) : null;
+        boolean aces = look.toneMapInUse() == ToneMap3D.ACES;
+        int bg = look.clearColorArgb();
+        float k = look.bloomIntensity(), exposure = look.exposure(), bgA = (bg >>> 24) / 255f;
+        float[] under = {LinearColor.channel(bg, 16) * bgA, LinearColor.channel(bg, 8) * bgA, LinearColor.channel(bg, 0) * bgA, bgA};
         float[] b = new float[4];
-        float[] bl = bloom.rgba();
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
                 int i = (y * w + x) * 4;
                 // GPU: uv = (画素の中心) / 描画先の大きさ を、ブルームのテクスチャへ双線形で引く
-                float cx = (x + 0.5f) / w * bloom.w(), cy = (y + 0.5f) / h * bloom.h();
-                bilinear(bl, bloom.w(), bloom.h(), cx, cy, b);
-                float a = Math.min(1f, Math.max(0f, hdr[i + 3] + b[3] * intensity));
-                float r = aces(hdr[i] + b[0] * intensity), g = aces(hdr[i + 1] + b[1] * intensity), bb = aces(hdr[i + 2] + b[2] * intensity);
-                r = Math.min(r, a);
-                g = Math.min(g, a);
-                bb = Math.min(bb, a);
-                outArgb[y * w + x] = (q(a) << 24) | (q(r) << 16) | (q(g) << 8) | q(bb);
+                if (bloom != null) bilinear(bloom.rgba(), bloom.w(), bloom.h(), (x + 0.5f) / w * bloom.w(), (y + 0.5f) / h * bloom.h(), b);
+                float open = 1f - hdr[i + 3];
+                float a = Math.min(1f, Math.max(0f, hdr[i + 3] + under[3] * open + b[3] * k));
+                int argb = Math.round(a * 255f);
+                for (int c = 0; c < 3; c++) {
+                    float v = (hdr[i + c] + under[c] * open + b[c] * k) / Math.max(a, 1e-5f) * exposure;
+                    if (aces) v = aces(v);
+                    argb = argb << 8 | (a == 1f ? LinearColor.toSrgb8(v) : Math.round(LinearColor.toSrgb(Math.min(1f, Math.max(0f, v))) * a * 255f));
+                }
+                outArgb[y * w + x] = argb;
             }
         }
     }
@@ -78,10 +86,6 @@ public final class Bloom3D {
         if (!(x > 0f)) return 0f;
         float v = (x * (2.51f * x + 0.03f)) / (x * (2.43f * x + 0.59f) + 0.14f);
         return Math.min(1f, v);
-    }
-
-    private static int q(float v) {
-        return v <= 0f ? 0 : v >= 1f ? 255 : Math.round(v * 255f);
     }
 
     // ------------------------------------------------------------------ Dual-Kawase（DualKawase の参照実装と同じタップ。4 チャンネル）

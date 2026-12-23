@@ -81,6 +81,14 @@ class VkScene3DParityTest {
     }
 
     @Test
+    void terrainAgreesWithSoftware() {
+        Pixmap sw = SoftwareScene3DRasterizer.render(Scene3DSamples.terrain().snapshot(), SIZE, SIZE);
+        int far = Scene3DSamples.far(vk(Scene3DSamples::terrain, SIZE), sw, SIZE, 4);
+        System.out.printf("[terrain parity] vulkan pixels differing by >4: %d of %d%n", far, SIZE * SIZE);
+        assertTrue(far < SIZE * SIZE * 0.01, "Vulkan とソフトウェア: " + far);
+    }
+
+    @Test
     void bloomWorksWithMultisamplingAndMatchesTheSoftwareBrightness() {
         Pixmap msaa = vk(() -> Scene3DSamples.glowingSphere(true).msaaSamples(4), 96);
         Pixmap sw = SoftwareScene3DRasterizer.render(Scene3DSamples.glowingSphere(true).snapshot(), 96, 96);

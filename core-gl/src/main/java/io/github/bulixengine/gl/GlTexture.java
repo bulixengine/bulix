@@ -44,6 +44,7 @@ final class GlTexture implements GpuTexture {
         int internal, format, type;
         switch (desc.format()) {
             case RGBA8 -> { internal = GL_RGBA8; format = GL_RGBA; type = GL_UNSIGNED_BYTE; }
+            case RGBA8_SRGB -> { internal = GL_SRGB8_ALPHA8; format = GL_RGBA; type = GL_UNSIGNED_BYTE; }
             case R8 -> { internal = GL_R8; format = GL_RED; type = GL_UNSIGNED_BYTE; }
             case RGBA16F -> { internal = GL_RGBA16F; format = GL_RGBA; type = GL_HALF_FLOAT; }
             default -> throw new UnsupportedOperationException(desc.format().name());

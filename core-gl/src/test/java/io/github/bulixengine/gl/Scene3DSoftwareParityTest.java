@@ -114,4 +114,22 @@ class Scene3DSoftwareParityTest {
         Assumptions.assumeTrue(farGl >= 0, "GL unavailable");
         assertTrue(farGl < size * size * 0.01, "GL とソフトウェア: " + farGl);
     }
+
+    @Test
+    void terrainAgreesAcrossSoftwareAndGl() {
+        int size = 160;
+        GpuRenderBackend b;
+        try {
+            b = GpuBackends.gl(size, size, 1f);
+        } catch (Throwable t) {
+            Assumptions.abort("GL unavailable: " + t);
+            return;
+        }
+        Pixmap sw = SoftwareScene3DRasterizer.render(Scene3DSamples.terrain().snapshot(), size, size);
+        try (b) {
+            int far = Scene3DSamples.far(b.renderScene3DPixmap(Scene3DSamples.terrain().snapshot(), size, size), sw, size, 4);
+            System.out.printf("[terrain parity] pixels differing by >4: gl=%d of %d%n", far, size * size);
+            assertTrue(far < size * size * 0.01, "GL とソフトウェア: " + far);
+        }
+    }
 }

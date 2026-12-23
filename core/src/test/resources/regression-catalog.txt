@@ -592,3 +592,4 @@ P6a | SceneApiTest#hidingAParentHidesItsDescendants, Scene3DWorldTest#theCarried
 P6a | Scene3DWorldTest#transparentObjectsAreDrawnFarToNearAfterTheOpaqueOnes | GPU の 3D の描画が半透明の物をメッシュ・材質の順に並べ、重なった半透明の色が CPU の描画と違った（CPU は奥から手前）。両方とも CameraSpec#sortDepth の奥から手前の順にした
 P6a | SceneApiTest#materialsAreSharedAndEditedInPlace | 不透明の 3D の材質が基本色の不透明さで薄まり、下の 2D の絵が透けた（glTF の OPAQUE は不透明さを使わない）。描く色は MaterialDesc#drawnColorArgb から読む
 P6a | SceneEventsTest#aClickBubblesFromTheObjectToTheSceneToTheDocument, EventDispatcherTest#captureListenersOfTheTargetRunBeforeTheOthers | 的の段で capture のリスナーを登録順に混ぜて呼んだ（DOM §2.9 は経路の全体を capture で、続けて bubble で呼ぶので、的でも capture が先）
+P6b | GlDeviceDrawTest#aBufferThatReusesTheNameOfAClosedOneIsReadAnew | GL で閉じた頂点のバッファの番号を次のバッファが使い回すと、頂点の配列の結びつきを生きているとみなし、前の形を描いた。閉じるときに結びつきの記憶を捨てる

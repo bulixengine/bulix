@@ -1,18 +1,22 @@
 package io.github.bulixengine.extension.scene3d;
 
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 
 /** 形（{@link BufferGeometry}）と材質（{@link Material}）を持つ物。同じ形と材質は何個の物で使ってもよい（まとめて描く）。 */
 @ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable
 public interface Mesh extends Object3D {
 
+    /** 形（捨てた形なら {@code null}）。 */
+    @Nullable
     BufferGeometry getGeometry();
 
     /** @throws IllegalStateException 文書の要素の物（形は属性が決める）・位置の無い形 */
     void setGeometry(BufferGeometry geometry);
 
-    /** 材質。書き換えると、同じ材質を使う全ての物に効く。 */
+    /** 材質（捨てた材質なら {@code null}）。書き換えると、同じ材質を使う全ての物に効く。 */
+    @Nullable
     Material getMaterial();
 
     void setMaterial(Material material);

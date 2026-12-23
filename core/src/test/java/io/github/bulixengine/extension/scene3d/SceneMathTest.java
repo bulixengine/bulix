@@ -100,15 +100,12 @@ class SceneMathTest {
     }
 
     @Test
-    void bufferAttributesCopyAndCheckTheirValues() {
+    void bufferAttributesShareTheArray() {
         float[] in = {1, 2, 3, 4, 5, 6};
         BufferAttribute a = new BufferAttribute(in, 3);
-        in[0] = 9;
-        assertEquals(1, a.get(0, 0));
-        assertEquals(6, a.get(1, 2));
+        assertSame(in, a.getArray());
         assertEquals(2, a.getCount());
+        assertEquals(3, a.getItemSize());
         assertThrows(IllegalArgumentException.class, () -> new BufferAttribute(new float[4], 3));
-        assertThrows(IllegalArgumentException.class, () -> new BufferAttribute(new float[] {Float.NaN}, 1));
-        assertThrows(IndexOutOfBoundsException.class, () -> a.get(0, 3));
     }
 }

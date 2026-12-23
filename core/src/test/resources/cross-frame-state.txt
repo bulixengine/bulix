@@ -150,6 +150,7 @@ common/view/UiHitSupport | NONE | interactionState inertAccept | 部品（対話
 common/host/StandaloneHost#seenImages | GENERATION | 読み込みを終えた画像の数（画像の取得の世代） | ビューが描画の側でフレームの前に読み、変わったら描き直す（決定 CA。面と窓のホストが共有。M6c ① で面から移した） | -
 common/host/WindowedView#lastRefresh | NONE | 入力の間引き（OS の描き直しの求めに描いた時刻。窓の移動の間に描く間隔） | - | -
 core/scene3d/Scene3DWorld#snapshot,nodeChunks,cameraPart,lightPart | CARRY | 3D の世界の直近の写しと、その部分（64 スロットの塊・カメラ・ライト） | 変更の入口（touch）が写しを捨て、変わった塊・カメラ・ライトだけを作り直す（決定 CA） | Scene3DWorldTest#theCarriedSnapshotMatchesAWorldBuiltFromScratch
+core/paint/gpu/Scene3DGeometry#uploaded,buffers | CARRY | GPU へ送ってある 3D の形の表と、ページごとのバッファ | 表の中の形の実体（==）が違う分だけを送り、表に無いページのバッファは捨てる | Scene3DGeometryTest#onlyTheChangedShapeIsSent
 common/view/Scene3DWorlds#lastSnapshots | CARRY | 直近にフレームへ渡した 3D の写しの組 | どのワールドも変わっていなければ同じ実体を返す | Scene3DFrameBoundaryTest#carriedSnapshotSetMatchesTheSetBuiltFromScratch
 core/dom/ReactiveDomBinder#lastRenderedLists | CARRY | 前に描いたリストの値 | 値が等しければ DOM を作り直さない | CarriedListBindingOracleTest#carriedListsMatchTheListBuiltFromScratch
 common/view/EngineView#lastLayoutCostNanos,lastLayoutFinishedNanos | NONE | 計測（リサイズの間引きの目安） | - | -

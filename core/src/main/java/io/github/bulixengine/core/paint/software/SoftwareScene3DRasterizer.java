@@ -4,8 +4,9 @@ import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.scene3d.BlendMode3D;
 import io.github.bulixengine.core.scene3d.Bloom3D;
 import io.github.bulixengine.core.scene3d.CameraSpec;
-import io.github.bulixengine.core.scene3d.LightDesc;
+import io.github.bulixengine.core.scene3d.LinearColor;
 import io.github.bulixengine.core.scene3d.MaterialDesc;
+import io.github.bulixengine.core.scene3d.MeshBuffers;
 import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import java.nio.ByteBuffer;
@@ -29,35 +30,28 @@ public final class SoftwareScene3DRasterizer {
     static final int TILE = 64;
     /** 近クリップ面（{@code z + w >= 0}）の余裕。 */
     private static final float W_EPS = 1e-5f;
+    /** 切り抜きと投影の間の頂点 1 つの要素の数（クリップ座標 4 + 補間する値）。 */
+    private static final int V = 4 + Scene3DShader.VALUES;
     /** 並列にするタイル数の下限（これ未満は呼び出しスレッドで回す）。 */
     private static final int PARALLEL_TILES = 6;
 
     /**
-     * 1 枚描く。{@code width}・{@code height} は画素。背景は {@link Scene3DSnapshot#clearColorArgb()}（ストレート ARGB）。ワールドの写しだけを読み、
+     * 1 枚描く。{@code width}・{@code height} は画素。線形の HDR（float・事前乗算）へ描き、{@link Bloom3D#finish} が背景・ブルーム・トーンマップを
+     * 掛けて 8 bit の sRGB にする（GPU 版と同じ 1 つの経路）。ワールドの写しだけを読み、
      * カメラは描く範囲の縦横比を入れた作業用のものを使う（M4-5b。以前はライブのワールドで変形を解き、カメラに縦横比を書き込んでいた）。
      */
     public static Pixmap render(Scene3DSnapshot world, int width, int height) {
         Pixmap out = new Pixmap(width, height);
-        int[] px = out.pixels();
-        Arrays.fill(px, Pixmap.premultiply(world.clearColorArgb()));
         Scene scene = new Scene(world, world.cameraInto(new CameraSpec(), width, height), width, height);
-        scene.collect();
-        if (world.bloomEnabled()) {
-            // HDR（制限なしの float）へ描き、Bloom を足して ACES で 8 bit にする（GPU 版と同じ式: Bloom3D）
-            float[] hdr = new float[width * height * 4];
-            int clear = Pixmap.premultiply(world.clearColorArgb());
-            for (int i = 0; i < width * height; i++) {
-                hdr[i * 4] = ((clear >> 16) & 0xFF) / 255f;
-                hdr[i * 4 + 1] = ((clear >> 8) & 0xFF) / 255f;
-                hdr[i * 4 + 2] = (clear & 0xFF) / 255f;
-                hdr[i * 4 + 3] = (clear >>> 24) / 255f;
-            }
-            scene.raster(px, hdr);
-            Bloom3D.Level bloom = Bloom3D.bloom(hdr, width, height, world.bloomThreshold(), world.bloomSigma());
-            Bloom3D.composite(hdr, width, height, bloom, world.bloomIntensity(), px);
-        } else {
-            scene.raster(px, null);
+        MeshBuffers meshes = world.geometry().pin(); // 三角形を写し取る間だけ、論理の側に区間を使い回させない
+        try {
+            scene.collect(meshes);
+        } finally {
+            meshes.unpin();
         }
+        float[] hdr = new float[width * height * 4];
+        scene.raster(hdr);
+        Bloom3D.finish(hdr, width, height, world.look(), out.pixels());
         out.markChanged();
         return out;
     }
@@ -67,8 +61,7 @@ public final class SoftwareScene3DRasterizer {
         int count;
         float[] sx = new float[0], sy = new float[0];     // 3 頂点 × 画面座標（画素）
         float[] sz = new float[0], iw = new float[0];     // 3 頂点 × NDC の z・1/w
-        float[] wp = new float[0], wn = new float[0];     // 3 頂点 × ワールド位置・法線（各 3 要素）
-        float[] uv = new float[0];                        // 3 頂点 × UV（各 2 要素）
+        float[] values = new float[0];                    // 3 頂点 × 補間する値（Scene3DShader.VALUES 要素）
         int[] mat = new int[0];                           // 材質の番号
         boolean[] back = new boolean[0];                  // 背面か（両面材質のとき法線を反転する）
 
@@ -79,9 +72,7 @@ public final class SoftwareScene3DRasterizer {
             sy = Arrays.copyOf(sy, cap * 3);
             sz = Arrays.copyOf(sz, cap * 3);
             iw = Arrays.copyOf(iw, cap * 3);
-            wp = Arrays.copyOf(wp, cap * 9);
-            wn = Arrays.copyOf(wn, cap * 9);
-            uv = Arrays.copyOf(uv, cap * 6);
+            values = Arrays.copyOf(values, cap * 3 * Scene3DShader.VALUES);
             mat = Arrays.copyOf(mat, cap);
             back = Arrays.copyOf(back, cap);
         }
@@ -103,9 +94,7 @@ public final class SoftwareScene3DRasterizer {
             this.vp = cam.viewProjMatrix();
         }
 
-        void collect() {
-            ByteBuffer vb = world.vertices(), ib = world.indices();
-
+        void collect(MeshBuffers meshes) {
             // 半透明は視点からの距離で後ろから前へ
             record Item(int node, float depth) {}
             List<Item> transparent = new ArrayList<>();
@@ -115,19 +104,20 @@ public final class SoftwareScene3DRasterizer {
                         world.bound(i, 3), world.bound(i, 4), world.bound(i, 5))) continue;
                 MaterialDesc mat = world.material(i);
                 if (mat.blendMode() == BlendMode3D.TRANSPARENT) {
-                    transparent.add(new Item(i, cam.sortDepth(world.matrix(i, 12), world.matrix(i, 13), world.matrix(i, 14))));
+                    transparent.add(new Item(i, world.sortDepth(cam, i)));
                 } else {
                     opaqueNodes.add(i);
                 }
             }
             transparent.sort((a, b) -> Float.compare(b.depth, a.depth));
-            for (int i : opaqueNodes) addNode(vb, ib, i, opaque);
-            for (Item it : transparent) addNode(vb, ib, it.node, blend);
+            for (int i : opaqueNodes) addNode(meshes, i, opaque);
+            for (Item it : transparent) addNode(meshes, it.node, blend);
         }
 
         /** 写しのノード {@code node} の三角形を、クリップ・投影して {@code dst} へ足す。 */
-        void addNode(ByteBuffer vb, ByteBuffer ib, int node, Tris dst) {
-            MeshHandle mesh = world.mesh(world.meshId(node));
+        void addNode(MeshBuffers meshes, int node, Tris dst) {
+            MeshHandle mesh = meshes.mesh(world.meshId(node));
+            if (mesh == null || mesh.isEmpty()) return;
             MaterialDesc mat = world.material(node);
             int matIdx = materials.size();
             materials.add(mat);
@@ -138,15 +128,16 @@ public final class SoftwareScene3DRasterizer {
             // 反射（行列式が負）のときは前面の向きが反転する
             boolean mirrored = det3(m) < 0f;
 
-            int vBase = mesh.firstVertex() * Scene3DSnapshot.VERTEX_STRIDE_BYTES;
-            int iBase = mesh.firstIndex() * Scene3DSnapshot.INDEX_STRIDE_BYTES;
-            float[] v = new float[3 * 12]; // 三角形の頂点（クリップ座標 4 + ワールド位置 3 + ワールド法線 3 + 余白 2）
+            int argb = mat.drawnColorArgb();
+            float[] base = {LinearColor.channel(argb, 16), LinearColor.channel(argb, 8), LinearColor.channel(argb, 0), (argb >>> 24) / 255f};
+            ByteBuffer vb = mesh.vertices().data();
+            float[] v = new float[3 * V]; // 三角形の頂点（クリップ座標 4 + 補間する値）
             for (int t = 0, tris = mesh.indexCount() / 3; t < tris; t++) {
                 for (int k = 0; k < 3; k++) {
-                    int p = vBase + ib.getInt(iBase + (t * 3 + k) * 4) * Scene3DSnapshot.VERTEX_STRIDE_BYTES;
+                    int p = mesh.vertexAt(mesh.index(t * 3 + k));
                     float x = vb.getFloat(p), y = vb.getFloat(p + 4), z = vb.getFloat(p + 8);
                     float nx = vb.getFloat(p + 12), ny = vb.getFloat(p + 16), nz = vb.getFloat(p + 20);
-                    int o = k * 12;
+                    int o = k * V;
                     float wx = m[0] * x + m[4] * y + m[8] * z + m[12];
                     float wy = m[1] * x + m[5] * y + m[9] * z + m[13];
                     float wz = m[2] * x + m[6] * y + m[10] * z + m[14];
@@ -165,8 +156,13 @@ public final class SoftwareScene3DRasterizer {
                     v[o + 7] = tx;
                     v[o + 8] = ty;
                     v[o + 9] = tz;
-                    v[o + 10] = vb.getFloat(p + 24);
-                    v[o + 11] = vb.getFloat(p + 28);
+                    int a = o + 4;
+                    v[a + Scene3DShader.UV] = vb.getFloat(p + 24);
+                    v[a + Scene3DShader.UV + 1] = vb.getFloat(p + 28);
+                    for (int c = 0; c < 3; c++) v[a + Scene3DShader.COLOR + c] = base[c] * LinearColor.channel(vb.get(p + 32 + c), 0);
+                    v[a + Scene3DShader.COLOR + 3] = base[3] * ((vb.get(p + 35) & 0xFF) / 255f);
+                    v[a + Scene3DShader.LIGHT] = (vb.get(p + 36) & 0xFF) / 255f;
+                    v[a + Scene3DShader.LIGHT + 1] = (vb.get(p + 37) & 0xFF) / 255f;
                 }
                 emit(v, matIdx, mat.doubleSided(), mirrored, dst);
             }
@@ -175,36 +171,36 @@ public final class SoftwareScene3DRasterizer {
         /** 近クリップ面で切って（最大 2 枚の）三角形にし、投影して足す。 */
         private void emit(float[] v, int matIdx, boolean doubleSided, boolean mirrored, Tris dst) {
             // 頂点ごとの「近面からの距離」z + w（>= 0 が内側）
-            float d0 = v[2] + v[3], d1 = v[14] + v[15], d2 = v[26] + v[27];
+            float d0 = v[2] + v[3], d1 = v[V + 2] + v[V + 3], d2 = v[2 * V + 2] + v[2 * V + 3];
             int inside = (d0 >= 0 ? 1 : 0) | (d1 >= 0 ? 2 : 0) | (d2 >= 0 ? 4 : 0);
             if (inside == 0) return;
             if (inside == 7) {
-                project(v, 0, 12, 24, matIdx, doubleSided, mirrored, dst);
+                project(v, 0, V, 2 * V, matIdx, doubleSided, mirrored, dst);
                 return;
             }
             // 切る: 内側の頂点列と、辺と近面の交点から多角形（3〜4 頂点）を作る
-            float[] poly = new float[4 * 12];
+            float[] poly = new float[4 * V];
             int n = 0;
             for (int i = 0; i < 3; i++) {
                 int j = (i + 1) % 3;
-                float di = v[i * 12 + 2] + v[i * 12 + 3], dj = v[j * 12 + 2] + v[j * 12 + 3];
+                float di = v[i * V + 2] + v[i * V + 3], dj = v[j * V + 2] + v[j * V + 3];
                 if (di >= 0) {
-                    System.arraycopy(v, i * 12, poly, n * 12, 12);
+                    System.arraycopy(v, i * V, poly, n * V, V);
                     n++;
                 }
                 if ((di >= 0) != (dj >= 0)) {
                     float t = di / (di - dj);
-                    for (int c = 0; c < 12; c++) poly[n * 12 + c] = v[i * 12 + c] + (v[j * 12 + c] - v[i * 12 + c]) * t;
+                    for (int c = 0; c < V; c++) poly[n * V + c] = v[i * V + c] + (v[j * V + c] - v[i * V + c]) * t;
                     n++;
                 }
             }
             if (n < 3) return;
-            float[] a = new float[36];
-            System.arraycopy(poly, 0, a, 0, 12);
+            float[] a = new float[3 * V];
+            System.arraycopy(poly, 0, a, 0, V);
             for (int i = 1; i + 1 < n; i++) {
-                System.arraycopy(poly, i * 12, a, 12, 12);
-                System.arraycopy(poly, (i + 1) * 12, a, 24, 12);
-                project(a, 0, 12, 24, matIdx, doubleSided, mirrored, dst);
+                System.arraycopy(poly, i * V, a, V, V);
+                System.arraycopy(poly, (i + 1) * V, a, 2 * V, V);
+                project(a, 0, V, 2 * V, matIdx, doubleSided, mirrored, dst);
             }
         }
 
@@ -234,34 +230,26 @@ public final class SoftwareScene3DRasterizer {
                 dst.sy[i * 3 + k] = (1f - (y[k] * 0.5f + 0.5f)) * h;
                 dst.sz[i * 3 + k] = z[k];
                 dst.iw[i * 3 + k] = iw[k];
-                for (int c = 0; c < 3; c++) {
-                    dst.wp[i * 9 + k * 3 + c] = v[o + 4 + c];
-                    dst.wn[i * 9 + k * 3 + c] = v[o + 7 + c];
-                }
-                dst.uv[i * 6 + k * 2] = v[o + 10];
-                dst.uv[i * 6 + k * 2 + 1] = v[o + 11];
+                System.arraycopy(v, o + 4, dst.values, (i * 3 + k) * Scene3DShader.VALUES, Scene3DShader.VALUES);
             }
             dst.mat[i] = matIdx;
             dst.back[i] = !front;
             dst.count = i + 1;
         }
 
-        private final ThreadLocal<float[]> color = ThreadLocal.withInitial(() -> new float[4]);
-
-        void raster(int[] px, float[] hdr) {
+        void raster(float[] hdr) {
             int tx = (w + TILE - 1) / TILE, ty = (h + TILE - 1) / TILE;
             int tiles = tx * ty;
             Bins opaqueBins = bin(opaque, tx, ty), blendBins = bin(blend, tx, ty);
-            LightDesc light = world.light();
-            float[] eye = {cam.viewX(), cam.viewY(), cam.viewZ()};
-            Shader shader = new Shader(light, eye);
+            Scene3DShader shader = new Scene3DShader(world, cam);
             java.util.function.IntConsumer tile = t -> {
                 int x0 = (t % tx) * TILE, y0 = (t / tx) * TILE;
                 int x1 = Math.min(w, x0 + TILE), y1 = Math.min(h, y0 + TILE);
                 float[] depth = new float[TILE * TILE];
                 Arrays.fill(depth, 1f);
-                drawBin(opaque, opaqueBins, t, px, hdr, depth, x0, y0, x1, y1, shader, false);
-                drawBin(blend, blendBins, t, px, hdr, depth, x0, y0, x1, y1, shader, true);
+                Scene3DShader.Scratch scratch = new Scene3DShader.Scratch();
+                drawBin(opaque, opaqueBins, t, hdr, depth, x0, y0, x1, y1, shader, scratch, false);
+                drawBin(blend, blendBins, t, hdr, depth, x0, y0, x1, y1, shader, scratch, true);
             };
             // ワーカー数はホストの設定（LayoutTaskPool#setWorkerThreads）に従う
             if (tiles >= PARALLEL_TILES) Rows.forEachIndex(tiles, tile);
@@ -311,8 +299,8 @@ public final class SoftwareScene3DRasterizer {
             return true;
         }
 
-        private void drawBin(Tris tris, Bins bins, int tile, int[] px, float[] hdr, float[] depth, int x0, int y0, int x1, int y1,
-                             Shader shader, boolean blending) {
+        private void drawBin(Tris tris, Bins bins, int tile, float[] hdr, float[] depth, int x0, int y0, int x1, int y1,
+                             Scene3DShader shader, Scene3DShader.Scratch scratch, boolean blending) {
             int[] order = bins.tris();
             for (int bi = bins.start()[tile], bn = bins.start()[tile + 1]; bi < bn; bi++) {
                 int i = order[bi];
@@ -326,7 +314,6 @@ public final class SoftwareScene3DRasterizer {
                 int minY = Math.max(y0, (int) Math.floor(Math.min(ay, Math.min(by, cy))));
                 int maxY = Math.min(y1 - 1, (int) Math.ceil(Math.max(ay, Math.max(by, cy))));
                 MaterialDesc mat = materials.get(tris.mat[i]);
-                boolean mask = mat.blendMode() == BlendMode3D.MASK;
                 float z0 = tris.sz[o], z1 = tris.sz[o + 1], z2 = tris.sz[o + 2];
                 float w0 = tris.iw[o], w1 = tris.iw[o + 1], w2 = tris.iw[o + 2];
                 // 上辺・左辺の規則（共有辺を二重に塗らない）。面積の符号で向きが変わるので、符号をそろえて判定する
@@ -350,32 +337,22 @@ public final class SoftwareScene3DRasterizer {
                         double ps = pw0 + pw1 + pw2;
                         if (!(ps > 0)) continue;
                         float f0 = (float) (pw0 / ps), f1 = (float) (pw1 / ps), f2 = (float) (pw2 / ps);
-                        float[] c = color.get();
-                        if (!shader.shade(tris, i, mat, f0, f1, f2, mask, c)) continue; // マスクで捨てた
-                        if (hdr != null) {
-                            int hi = (pxl + py * w) * 4;
-                            float al = c[3];
-                            if (!blending) {
-                                depth[di] = z;
-                                hdr[hi] = c[0] * al;
-                                hdr[hi + 1] = c[1] * al;
-                                hdr[hi + 2] = c[2] * al;
-                                hdr[hi + 3] = al;
-                            } else { // 事前乗算の over（HDR は上限なし）
-                                float ia = 1f - al;
-                                hdr[hi] = c[0] * al + hdr[hi] * ia;
-                                hdr[hi + 1] = c[1] * al + hdr[hi + 1] * ia;
-                                hdr[hi + 2] = c[2] * al + hdr[hi + 2] * ia;
-                                hdr[hi + 3] = al + hdr[hi + 3] * ia;
-                            }
-                            continue;
-                        }
-                        int argb = Shader.pack(c);
+                        if (!shader.shade(tris.values, o * Scene3DShader.VALUES, tris.back[i], mat, f0, f1, f2, scratch)) continue; // アルファテスト
+                        float[] c = scratch.out;
+                        int hi = (pxl + py * w) * 4;
+                        float al = c[3];
                         if (!blending) {
                             depth[di] = z;
-                            px[pxl + py * w] = argb;
-                        } else {
-                            px[pxl + py * w] = over(argb, px[pxl + py * w]);
+                            hdr[hi] = c[0] * al;
+                            hdr[hi + 1] = c[1] * al;
+                            hdr[hi + 2] = c[2] * al;
+                            hdr[hi + 3] = al;
+                        } else { // 事前乗算の over（HDR は上限なし）
+                            float ia = 1f - al;
+                            hdr[hi] = c[0] * al + hdr[hi] * ia;
+                            hdr[hi + 1] = c[1] * al + hdr[hi + 1] * ia;
+                            hdr[hi + 2] = c[2] * al + hdr[hi + 2] * ia;
+                            hdr[hi + 3] = al + hdr[hi + 3] * ia;
                         }
                     }
                 }
@@ -387,171 +364,6 @@ public final class SoftwareScene3DRasterizer {
             double dx = qx - px, dy = qy - py;
             if (!pos) { dx = -dx; dy = -dy; }
             return dy > 0 || (dy == 0 && dx < 0);
-        }
-
-        private static int div255(int v) {
-            return ((v + 128) * 257) >> 16;
-        }
-
-        private static int over(int src, int dst) {
-            int sa = src >>> 24;
-            if (sa == 255) return src;
-            int ia = 255 - sa;
-            int a = sa + div255((dst >>> 24) * ia);
-            int r = ((src >> 16) & 0xFF) + div255(((dst >> 16) & 0xFF) * ia);
-            int g = ((src >> 8) & 0xFF) + div255(((dst >> 8) & 0xFF) * ia);
-            int b = (src & 0xFF) + div255((dst & 0xFF) * ia);
-            return (Math.min(a, 255) << 24) | (Math.min(r, 255) << 16) | (Math.min(g, 255) << 8) | Math.min(b, 255);
-        }
-    }
-
-    /** 画素の色。GL 版（{@code Scene3DShaderSources.SCENE3D_FRAGMENT}）と同じ式。 */
-    private static final class Shader {
-        final float lr, lg, lb, ar, ag, ab, ldx, ldy, ldz;
-        final float[] eye;
-        final float[] extra;
-        final int extraCount;
-
-        Shader(LightDesc l, float[] eye) {
-            this.extra = l.extraData().clone();
-            this.extraCount = l.extraCount();
-            float li = l.intensity();
-            this.lr = l.lightR() * li;
-            this.lg = l.lightG() * li;
-            this.lb = l.lightB() * li;
-            this.ar = l.ambientR();
-            this.ag = l.ambientG();
-            this.ab = l.ambientB();
-            // 光が進む向きの逆（面から光源へ）
-            this.ldx = -l.dirX();
-            this.ldy = -l.dirY();
-            this.ldz = -l.dirZ();
-            this.eye = eye;
-        }
-
-        /** 1 灯ぶんの Cook-Torrance を {@code lit} へ足す。{@code (rr,rg,rb)} は面に届く光（減衰済み）。GL 版の {@code efDirect} と同じ式。 */
-        private static void addLight(float[] lit, float nx, float ny, float nz, float vx, float vy, float vz,
-                                     float lx, float ly, float lz, float rr, float rg, float rb,
-                                     float[] c3, float metallic, float a2, float ndv) {
-            float ndl = Math.max(nx * lx + ny * ly + nz * lz, 0f);
-            float hx = lx + vx, hy = ly + vy, hz = lz + vz;
-            float hl = (float) Math.sqrt(hx * hx + hy * hy + hz * hz);
-            if (hl > 1e-20f) { hx /= hl; hy /= hl; hz /= hl; }
-            float ndh = Math.max(nx * hx + ny * hy + nz * hz, 0f);
-            float vdh = Math.max(vx * hx + vy * hy + vz * hz, 0f);
-            float dd = ndh * ndh * (a2 - 1f) + 1f;
-            float d = a2 / ((float) Math.PI * dd * dd);
-            float vis = 0.5f / (ndl * (float) Math.sqrt(ndv * ndv * (1f - a2) + a2)
-                    + ndv * (float) Math.sqrt(ndl * ndl * (1f - a2) + a2));
-            float fw = (float) Math.pow(1f - vdh, 5.0);
-            float spec = d * vis * (float) Math.PI;
-            float[] rad = {rr, rg, rb};
-            for (int k = 0; k < 3; k++) {
-                float fz = 0.04f + (c3[k] - 0.04f) * metallic;
-                float f = fz + (1f - fz) * fw;
-                float kd = (1f - f) * (1f - metallic);
-                lit[k] += (kd * c3[k] + spec * f) * rad[k] * ndl;
-            }
-        }
-
-        /** 色（事前乗算の前の rgb・α。HDR は上限なし）を {@code out} へ。マスクで捨てるなら false。 */
-        boolean shade(Tris t, int i, MaterialDesc m, float f0, float f1, float f2, boolean mask, float[] out) {
-            int base = m.drawnColorArgb();
-            float alpha = ((base >>> 24) & 0xFF) / 255f;
-            float cr = ((base >> 16) & 0xFF) / 255f, cg = ((base >> 8) & 0xFF) / 255f, cb = (base & 0xFF) / 255f;
-            if (m.baseColorMap() != null) { // ベースカラー画像を基本色に掛ける（GL 版の uBaseTex と同じ）
-                int uo = i * 6;
-                float u = f0 * t.uv[uo] + f1 * t.uv[uo + 2] + f2 * t.uv[uo + 4];
-                float vv = f0 * t.uv[uo + 1] + f1 * t.uv[uo + 3] + f2 * t.uv[uo + 5];
-                float[] tx = new float[4];
-                m.baseColorMap().sample(u, vv, m.mapRepeat(), tx);
-                cr *= tx[0];
-                cg *= tx[1];
-                cb *= tx[2];
-                alpha *= tx[3];
-            }
-            if (mask && alpha < 0.5f) return false;
-            float es = m.emissiveStrength(); // GL 版は強さ/4 を 8 bit にして ×4 で戻す = 強さそのもの
-            float er = ((m.emissiveRgb() >> 16) & 0xFF) / 255f * es, eg = ((m.emissiveRgb() >> 8) & 0xFF) / 255f * es,
-                    eb = (m.emissiveRgb() & 0xFF) / 255f * es;
-            float rr, rg, rb;
-            if (m.unlit()) {
-                rr = cr + er;
-                rg = cg + eg;
-                rb = cb + eb;
-            } else {
-                int o = i * 9;
-                float px = f0 * t.wp[o] + f1 * t.wp[o + 3] + f2 * t.wp[o + 6];
-                float py = f0 * t.wp[o + 1] + f1 * t.wp[o + 4] + f2 * t.wp[o + 7];
-                float pz = f0 * t.wp[o + 2] + f1 * t.wp[o + 5] + f2 * t.wp[o + 8];
-                float nx = f0 * t.wn[o] + f1 * t.wn[o + 3] + f2 * t.wn[o + 6];
-                float ny = f0 * t.wn[o + 1] + f1 * t.wn[o + 4] + f2 * t.wn[o + 7];
-                float nz = f0 * t.wn[o + 2] + f1 * t.wn[o + 5] + f2 * t.wn[o + 8];
-                float nl = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
-                if (nl > 1e-20f) { nx /= nl; ny /= nl; nz /= nl; }
-                if (t.back[i]) { nx = -nx; ny = -ny; nz = -nz; }
-                float ll = (float) Math.sqrt(ldx * ldx + ldy * ldy + ldz * ldz);
-                float lx = ldx / ll, ly = ldy / ll, lz = ldz / ll;
-                float vx = eye[0] - px, vy = eye[1] - py, vz = eye[2] - pz;
-                float vl = (float) Math.sqrt(vx * vx + vy * vy + vz * vz);
-                if (vl > 1e-20f) { vx /= vl; vy /= vl; vz /= vl; }
-                float ndv = Math.max(nx * vx + ny * vy + nz * vz, 1e-4f);
-                // Cook-Torrance（GGX・Smith 相関・Schlick）。Scene3DShaderSources.SCENE3D_FRAGMENT と同じ式
-                float metallic = m.metallic();
-                float roughness = Math.min(1f, Math.max(m.roughness(), 0.05f));
-                float a2 = roughness * roughness * roughness * roughness;
-                float fe = (float) Math.pow(1f - ndv, 5.0);
-                float[] c3 = {cr, cg, cb};
-                float[] amb = {ar, ag, ab};
-                float[] lit = new float[3];
-                addLight(lit, nx, ny, nz, vx, vy, vz, lx, ly, lz, lr, lg, lb, c3, metallic, a2, ndv);
-                // 追加ライト（ポイント / スポット）: 逆二乗減衰に範囲の窓、スポットは縁を smoothstep
-                for (int e = 0; e < extraCount; e++) {
-                    int eo = e * LightDesc.VEC4_PER_EXTRA * 4;
-                    float tx = extra[eo] - px, ty = extra[eo + 1] - py, tz = extra[eo + 2] - pz;
-                    float d2 = tx * tx + ty * ty + tz * tz;
-                    float dl = Math.max((float) Math.sqrt(d2), 1e-4f);
-                    float ex = tx / dl, ey = ty / dl, ez = tz / dl;
-                    float range = extra[eo + 3];
-                    float q = d2 / (range * range);
-                    float win = Math.min(1f, Math.max(1f - q * q, 0f));
-                    float att = win * win / Math.max(d2, 0.01f);
-                    float outer = extra[eo + 11];
-                    if (outer > -1.5f) {
-                        float cosD = -(ex * extra[eo + 8] + ey * extra[eo + 9] + ez * extra[eo + 10]);
-                        float st = Math.min(1f, Math.max((cosD - outer) / (extra[eo + 7] - outer), 0f));
-                        att *= st * st * (3f - 2f * st);
-                    }
-                    addLight(lit, nx, ny, nz, vx, vy, vz, ex, ey, ez,
-                            extra[eo + 4] * att, extra[eo + 5] * att, extra[eo + 6] * att, c3, metallic, a2, ndv);
-                }
-                float envK = Math.max(1f - roughness, 0f);
-                for (int k = 0; k < 3; k++) {
-                    float fz = 0.04f + (c3[k] - 0.04f) * metallic;
-                    float fEnv = fz + (Math.max(envK, fz) - fz) * fe;
-                    float ambient = amb[k] * (c3[k] * (1f - metallic) + fEnv * (1f - roughness * 0.5f));
-                    lit[k] += ambient;
-                }
-                rr = lit[0] + er;
-                rg = lit[1] + eg;
-                rb = lit[2] + eb;
-            }
-            out[0] = rr;
-            out[1] = rg;
-            out[2] = rb;
-            out[3] = alpha;
-            return true;
-        }
-
-        /** 8 bit の事前乗算 ARGB へ（GL 版の {@code clamp} と丸めに合わせる）。 */
-        static int pack(float[] c) {
-            float alpha = c[3];
-            int a = Math.round(alpha * 255f);
-            return (a << 24) | (q(c[0] * alpha) << 16) | (q(c[1] * alpha) << 8) | q(c[2] * alpha);
-        }
-
-        private static int q(float v) {
-            return v <= 0f ? 0 : v >= 1f ? 255 : Math.round(v * 255f);
         }
     }
 

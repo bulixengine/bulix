@@ -164,8 +164,7 @@ public final record extension.SurfaceImage implements extension.HostImage
     public static extension.SurfaceImage extension.SurfaceImage.of(int,int,int[])
 public abstract interface extension.scene3d.AmbientLight extends extension.scene3d.Light [実装: エンジン]
 public final class extension.scene3d.BufferAttribute
-    public float extension.scene3d.BufferAttribute.get(int,int)
-    public float[] extension.scene3d.BufferAttribute.toArray()
+    public float[] extension.scene3d.BufferAttribute.getArray()
     public int extension.scene3d.BufferAttribute.getCount()
     public int extension.scene3d.BufferAttribute.getItemSize()
     public extension.scene3d.BufferAttribute(float[],int)
@@ -174,7 +173,10 @@ public abstract interface extension.scene3d.BufferGeometry [実装: エンジン
     public abstract int[] extension.scene3d.BufferGeometry.getIndex()
     public abstract extension.scene3d.BufferAttribute extension.scene3d.BufferGeometry.getAttribute(java.lang.String)
     public abstract extension.scene3d.BufferGeometry extension.scene3d.BufferGeometry.setAttribute(java.lang.String,extension.scene3d.BufferAttribute)
-    public abstract extension.scene3d.BufferGeometry extension.scene3d.BufferGeometry.setIndex(int...)
+    public abstract extension.scene3d.BufferGeometry extension.scene3d.BufferGeometry.setIndex(int[])
+    public abstract void extension.scene3d.BufferGeometry.dispose()
+    public abstract void extension.scene3d.BufferGeometry.update()
+    public abstract void extension.scene3d.BufferGeometry.update(int,int)
 public abstract interface extension.scene3d.Camera extends extension.scene3d.Object3D [実装: エンジン]
     public abstract double extension.scene3d.Camera.getFar()
     public abstract double extension.scene3d.Camera.getNear()
@@ -225,12 +227,14 @@ public abstract interface extension.scene3d.Material [実装: エンジン]
     public abstract boolean extension.scene3d.Material.isMapRepeat()
     public abstract boolean extension.scene3d.Material.isTransparent()
     public abstract boolean extension.scene3d.Material.isUnlit()
+    public abstract double extension.scene3d.Material.getAlphaTest()
     public abstract double extension.scene3d.Material.getEmissiveIntensity()
     public abstract double extension.scene3d.Material.getMetalness()
     public abstract double extension.scene3d.Material.getOpacity()
     public abstract double extension.scene3d.Material.getRoughness()
     public abstract int extension.scene3d.Material.getColor()
     public abstract int extension.scene3d.Material.getEmissive()
+    public abstract extension.scene3d.Material extension.scene3d.Material.setAlphaTest(double)
     public abstract extension.scene3d.Material extension.scene3d.Material.setColor(int)
     public abstract extension.scene3d.Material extension.scene3d.Material.setColor(extension.scene3d.Color)
     public abstract extension.scene3d.Material extension.scene3d.Material.setDoubleSided(boolean)
@@ -244,6 +248,7 @@ public abstract interface extension.scene3d.Material [実装: エンジン]
     public abstract extension.scene3d.Material extension.scene3d.Material.setTransparent(boolean)
     public abstract extension.scene3d.Material extension.scene3d.Material.setUnlit(boolean)
     public abstract extension.scene3d.Texture extension.scene3d.Material.getMap()
+    public abstract void extension.scene3d.Material.dispose()
 public final class extension.scene3d.Matrix4
     public boolean extension.scene3d.Matrix4.equals(java.lang.Object)
     public double extension.scene3d.Matrix4.determinant()
@@ -363,11 +368,16 @@ public abstract interface extension.scene3d.Scene extends extension.scene3d.Scen
     public abstract extension.scene3d.Texture extension.scene3d.Scene.createTexture(int,int,int[])
     public abstract web.Element extension.scene3d.Scene.getElement()
     public abstract void extension.scene3d.Scene.clearBloom()
+    public abstract void extension.scene3d.Scene.clearFog()
     public abstract void extension.scene3d.Scene.setAnimationLoop(web.FrameRequestCallback)
     public abstract void extension.scene3d.Scene.setBackground(int)
+    public abstract void extension.scene3d.Scene.setBlockLight(int,double)
     public abstract void extension.scene3d.Scene.setBloom(double,double,double)
     public abstract void extension.scene3d.Scene.setCamera(extension.scene3d.Camera)
+    public abstract void extension.scene3d.Scene.setFog(int,double,double)
     public abstract void extension.scene3d.Scene.setOrbitControls(boolean)
+    public abstract void extension.scene3d.Scene.setToneMapping(extension.scene3d.ToneMapping)
+    public abstract void extension.scene3d.Scene.setToneMappingExposure(double)
 public abstract interface extension.scene3d.Scene3D [実装: エンジン]
     public abstract java.util.Optional<extension.scene3d.Scene> extension.scene3d.Scene3D.scene(java.lang.String)
 public abstract interface extension.scene3d.SceneNode [実装: エンジン]
@@ -388,6 +398,27 @@ public abstract interface extension.scene3d.SpotLight extends extension.scene3d.
 public abstract interface extension.scene3d.Texture [実装: エンジン]
     public abstract int extension.scene3d.Texture.getHeight()
     public abstract int extension.scene3d.Texture.getWidth()
+    public abstract extension.scene3d.Texture extension.scene3d.Texture.withFilter(extension.scene3d.TextureFilter)
+    public abstract extension.scene3d.TextureFilter extension.scene3d.Texture.getFilter()
+public final class extension.scene3d.TextureAtlas
+    public float extension.scene3d.TextureAtlas.u(int,double)
+    public float extension.scene3d.TextureAtlas.v(int,double)
+    public int extension.scene3d.TextureAtlas.add(int[])
+    public int extension.scene3d.TextureAtlas.getCount()
+    public extension.scene3d.Texture extension.scene3d.TextureAtlas.createTexture(extension.scene3d.Scene)
+    public extension.scene3d.TextureAtlas(int,int)
+public final enum extension.scene3d.TextureFilter
+    enum (NEAREST, LINEAR)
+    public static final extension.scene3d.TextureFilter extension.scene3d.TextureFilter.LINEAR
+    public static final extension.scene3d.TextureFilter extension.scene3d.TextureFilter.NEAREST
+    public static extension.scene3d.TextureFilter extension.scene3d.TextureFilter.valueOf(java.lang.String)
+    public static extension.scene3d.TextureFilter[] extension.scene3d.TextureFilter.values()
+public final enum extension.scene3d.ToneMapping
+    enum (NONE, ACES)
+    public static final extension.scene3d.ToneMapping extension.scene3d.ToneMapping.ACES
+    public static final extension.scene3d.ToneMapping extension.scene3d.ToneMapping.NONE
+    public static extension.scene3d.ToneMapping extension.scene3d.ToneMapping.valueOf(java.lang.String)
+    public static extension.scene3d.ToneMapping[] extension.scene3d.ToneMapping.values()
 public final class extension.scene3d.Vector3
     public boolean extension.scene3d.Vector3.equals(java.lang.Object)
     public double extension.scene3d.Vector3.distanceTo(extension.scene3d.Vector3)
@@ -1322,16 +1353,17 @@ public final record platform.gpu.TextureDesc
     public static platform.gpu.TextureDesc platform.gpu.TextureDesc.rgba8(int,int,boolean)
     public static platform.gpu.TextureDesc platform.gpu.TextureDesc.rgba8Linear(int,int,boolean)
 public final enum platform.gpu.TextureFormat
-    enum (RGBA8, R8, RGBA16F, DEPTH24)
+    enum (RGBA8, RGBA8_SRGB, R8, RGBA16F, DEPTH24)
     public final int platform.gpu.TextureFormat.bytesPerPixel
     public static final platform.gpu.TextureFormat platform.gpu.TextureFormat.DEPTH24
     public static final platform.gpu.TextureFormat platform.gpu.TextureFormat.R8
     public static final platform.gpu.TextureFormat platform.gpu.TextureFormat.RGBA16F
     public static final platform.gpu.TextureFormat platform.gpu.TextureFormat.RGBA8
+    public static final platform.gpu.TextureFormat platform.gpu.TextureFormat.RGBA8_SRGB
     public static platform.gpu.TextureFormat platform.gpu.TextureFormat.valueOf(java.lang.String)
     public static platform.gpu.TextureFormat[] platform.gpu.TextureFormat.values()
 public final record platform.gpu.VertexAttr
-    record (int location, java.lang.String name, int components, int offsetBytes)
+    record (int location, java.lang.String name, int components, int offsetBytes, platform.gpu.VertexFormat format)
     public final boolean platform.gpu.VertexAttr.equals(java.lang.Object)
     public final int platform.gpu.VertexAttr.hashCode()
     public final java.lang.String platform.gpu.VertexAttr.toString()
@@ -1339,7 +1371,16 @@ public final record platform.gpu.VertexAttr
     public int platform.gpu.VertexAttr.location()
     public int platform.gpu.VertexAttr.offsetBytes()
     public platform.gpu.VertexAttr(int,java.lang.String,int,int)
+    public platform.gpu.VertexAttr(int,java.lang.String,int,int,platform.gpu.VertexFormat)
+    public platform.gpu.VertexFormat platform.gpu.VertexAttr.format()
     public java.lang.String platform.gpu.VertexAttr.name()
+public final enum platform.gpu.VertexFormat
+    enum (FLOAT32, UNORM8)
+    public final int platform.gpu.VertexFormat.bytesPerComponent
+    public static final platform.gpu.VertexFormat platform.gpu.VertexFormat.FLOAT32
+    public static final platform.gpu.VertexFormat platform.gpu.VertexFormat.UNORM8
+    public static platform.gpu.VertexFormat platform.gpu.VertexFormat.valueOf(java.lang.String)
+    public static platform.gpu.VertexFormat[] platform.gpu.VertexFormat.values()
 public final record platform.gpu.VertexLayout
     record (int strideBytes, platform.gpu.VertexAttr[] attrs)
     public boolean platform.gpu.VertexLayout.equals(java.lang.Object)

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.scene3d.BlendMode3D;
 import io.github.bulixengine.core.scene3d.LightDesc;
+import io.github.bulixengine.core.scene3d.LinearColor;
 import io.github.bulixengine.core.scene3d.MaterialDesc;
 import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
@@ -113,8 +114,9 @@ class SoftwareScene3DRasterizerTest {
         node(w, slab, glass, 0, 0, 1f);
         int px = SoftwareScene3DRasterizer.render(w.snapshot(), 48, 48).get(24, 24);
         int r = (px >> 16) & 0xFF, b = px & 0xFF;
-        assertTrue(r > 100 && r < 160, "半透明の赤が約半分: " + Integer.toHexString(px));
-        assertTrue(b > 100 && b < 160, "後ろの青が約半分透けて見える: " + Integer.toHexString(px));
+        // 光の量で半分ずつ（sRGB では 188 前後。表示の値で混ぜると 128 になり、境目が暗く沈む）
+        assertEquals(188, r, 2, "半透明の赤が半分: " + Integer.toHexString(px));
+        assertEquals(188, b, 2, "後ろの青が半分透けて見える: " + Integer.toHexString(px));
         assertEquals(255, px >>> 24);
     }
 
@@ -234,14 +236,13 @@ class SoftwareScene3DRasterizerTest {
         // 回帰: createSphere の巻き方向が逆で、背面カリングのもとで球の奥の内側が描かれていた
         Scene3DWorld w = world();
         MeshHandle sphere = w.geometry().createSphere(1f, 12, 16);
-        java.nio.ByteBuffer vb = w.geometry().buffers().vertices(), ib = w.geometry().buffers().indices();
-        int stride = io.github.bulixengine.core.scene3d.GeometryPool.VERTEX_STRIDE_BYTES;
+        java.nio.ByteBuffer vb = sphere.vertices().data();
         int bad = 0, tested = 0;
         for (int t = 0; t < sphere.indexCount() / 3; t++) {
             float[][] p = new float[3][3];
             for (int k = 0; k < 3; k++) {
-                int v = ib.getInt((t * 3 + k) * 4);
-                for (int c = 0; c < 3; c++) p[k][c] = vb.getFloat(v * stride + c * 4);
+                int at = sphere.vertexAt(sphere.index(t * 3 + k));
+                for (int c = 0; c < 3; c++) p[k][c] = vb.getFloat(at + c * 4);
             }
             float ex = p[1][0] - p[0][0], ey = p[1][1] - p[0][1], ez = p[1][2] - p[0][2];
             float fx = p[2][0] - p[0][0], fy = p[2][1] - p[0][1], fz = p[2][2] - p[0][2];
@@ -272,7 +273,8 @@ class SoftwareScene3DRasterizerTest {
         return w;
     }
 
-    private static int lum(Pixmap p, int x, int y) { return channel(p.get(x, y), 8); }
+    /** 届いた光の量（線形）を 0〜255 で。 */
+    private static float lum(Pixmap p, int x, int y) { return LinearColor.channel(p.get(x, y), 8) * 255f; }
 
     @Test
     void aPointLightBrightensTheNearSideAndFallsOffWithDistance() {
@@ -280,7 +282,7 @@ class SoftwareScene3DRasterizerTest {
         assertEquals(0, lum(SoftwareScene3DRasterizer.render(w.snapshot(), 64, 64), 32, 32) , "追加ライト無しなら床は暗い");
         assertTrue(w.light().addPoint(0, 1.5f, 0, 1f, 1f, 1f, 6f, 8f));
         Pixmap p = SoftwareScene3DRasterizer.render(w.snapshot(), 64, 64);
-        int center = lum(p, 32, 32), edge = lum(p, 32 + 20, 32);
+        float center = lum(p, 32, 32), edge = lum(p, 32 + 20, 32);
         assertTrue(center > 60, "真下は明るい: " + center);
         assertTrue(center > edge * 1.4, "離れるほど暗い: center=" + center + " edge=" + edge);
     }
@@ -319,9 +321,9 @@ class SoftwareScene3DRasterizerTest {
 
         Scene3DWorld w = floorWorld();
         w.light().addPoint(-1.5f, 1.5f, 0, 1f, 1f, 1f, 4f, 8f);
-        int one = lum(SoftwareScene3DRasterizer.render(w.snapshot(), 64, 64), 32, 32);
+        float one = lum(SoftwareScene3DRasterizer.render(w.snapshot(), 64, 64), 32, 32);
         w.light().addPoint(1.5f, 1.5f, 0, 1f, 1f, 1f, 4f, 8f);
-        int two = lum(SoftwareScene3DRasterizer.render(w.snapshot(), 64, 64), 32, 32);
+        float two = lum(SoftwareScene3DRasterizer.render(w.snapshot(), 64, 64), 32, 32);
         assertTrue(two > one * 1.5, "2 灯は 1 灯より明るい: " + one + " → " + two);
     }
 
@@ -360,10 +362,7 @@ class SoftwareScene3DRasterizerTest {
         Scene3DWorld w = world();
         MeshHandle box = w.geometry().createBox(2f, 2f, 0.2f);
         node(w, box, textured(w, 0xFF808080, redBlue(), false, null), 0, 0, 0); // 灰 × 赤 = 暗い赤
-        int px = rgb(SoftwareScene3DRasterizer.render(w.snapshot(), 64, 64).get(24, 32));
-        int r = channel(px, 16);
-        assertTrue(r > 110 && r < 145, "0xFF x 0x80 は約 0x80: " + r);
-        assertTrue(channel(px, 8) < 10 && channel(px, 0) < 10);
+        assertEquals(0x800000, rgb(SoftwareScene3DRasterizer.render(w.snapshot(), 64, 64).get(20, 32)), "白い画像の赤 × 灰 = 灰と同じ明るさの赤");
     }
 
     @Test

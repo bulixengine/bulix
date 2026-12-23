@@ -42,20 +42,20 @@ public interface GpuTexture extends AutoCloseable {
     void close();
 
     /**
-     * 内容を読み書き（{@code writePixels}・{@code readPixels}）できる形式か確かめる: RGBA8・R8 の単一サンプルだけ（実装の共通の検査。
+     * 内容を読み書き（{@code writePixels}・{@code readPixels}）できる形式か確かめる: RGBA8・RGBA8_SRGB・R8 の単一サンプルだけ（実装の共通の検査。
      * M6a-7 B5）。{@code samples} は実装が持つサンプル数。
      */
     static void checkContent(GpuTexture t, int samples) {
         TextureFormat f = t.format();
-        if ((f != TextureFormat.RGBA8 && f != TextureFormat.R8) || samples > 1) {
+        if ((f != TextureFormat.RGBA8 && f != TextureFormat.RGBA8_SRGB && f != TextureFormat.R8) || samples > 1) {
             throw new UnsupportedOperationException("内容を読み書きできない形式: " + f);
         }
     }
 
-    /** コピー・MSAA の解決の元にできる形式か確かめる。形式を問わない画素の移動なので、内容を読み書きできない RGBA16F（Bloom の HDR）も通す。 */
+    /** コピー・MSAA の解決の元にできる形式か確かめる。形式を問わない画素の移動なので、内容を読み書きできない RGBA16F（3D の HDR）も通す。 */
     static void checkCopyable(GpuTexture t) {
         TextureFormat f = t.format();
-        if (f != TextureFormat.RGBA8 && f != TextureFormat.R8 && f != TextureFormat.RGBA16F) {
+        if (f != TextureFormat.RGBA8 && f != TextureFormat.RGBA8_SRGB && f != TextureFormat.R8 && f != TextureFormat.RGBA16F) {
             throw new UnsupportedOperationException("内容を読み書きできない形式: " + f);
         }
     }

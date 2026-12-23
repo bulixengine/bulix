@@ -304,11 +304,63 @@ class GlDeviceDrawTest {
         u.putFloat(0).putFloat(0).putFloat(1).putFloat(0);
         u.putFloat(0).putFloat(0).putFloat(0).putFloat(0);
         u.putFloat(1).putFloat(1).putFloat(1).putFloat(0);
+        u.position(ShaderPrograms.SCENE3D.std140Offsets()[8]);
         u.putInt(baseInstance);
         u.putInt(0); // uExtraCount（追加ライト無し）
         u.position(ShaderPrograms.SCENE3D.uniformBytes()); // uExtra[24] は 0 のまま
         u.flip();
         return u;
+    }
+
+    /** 1 辺 {@code 2 * half} の正方形の頂点（白・光は無し）。 */
+    private static GpuBuffer quad(GlDevice d, float half) {
+        int vbBytes = 4 * VertexLayout.SCENE3D.strideBytes();
+        GpuBuffer vb = d.createBuffer(new BufferDesc(vbBytes, BufferUsage.VERTEX));
+        ByteBuffer vbData = vb.map().duplicate().order(ByteOrder.nativeOrder());
+        float[][] corners = {{-half, -half}, {half, -half}, {half, half}, {-half, half}};
+        for (float[] c : corners) {
+            vbData.putFloat(c[0]).putFloat(c[1]).putFloat(0f);
+            vbData.putFloat(0f).putFloat(0f).putFloat(1f);
+            vbData.putFloat(0f).putFloat(0f);
+            vbData.putInt(-1).putInt(0); // 色は白、光は無し（照らさない材質）
+        }
+        vb.markDirty(0, vbBytes);
+        return vb;
+    }
+
+    private static GpuBuffer quadIndices(GlDevice d) {
+        int ibBytes = 6 * 4;
+        GpuBuffer ib = d.createBuffer(new BufferDesc(ibBytes, BufferUsage.INDEX));
+        ByteBuffer ibData = ib.map().duplicate().order(ByteOrder.nativeOrder());
+        for (int idx : new int[]{0, 1, 2, 0, 2, 3}) ibData.putInt(idx);
+        ib.markDirty(0, ibBytes);
+        return ib;
+    }
+
+    @Test
+    void aBufferThatReusesTheNameOfAClosedOneIsReadAnew() {
+        GlDevice d = open();
+        GpuTexture color = d.createTexture(TextureDesc.rgba8(8, 8, true));
+        GpuTexture depth = d.createTexture(new TextureDesc(8, 8, TextureFormat.DEPTH24, true, 1, FilterMode.NEAREST));
+        GpuTexture white = d.createTexture(TextureDesc.rgba8(1, 1, false));
+        GpuPipeline p = d.createPipeline(new PipelineDesc(ShaderPrograms.byId("scene3d"), false, true, true, CullMode.NONE, VertexLayout.SCENE3D));
+        GpuBuffer ib = quadIndices(d), inst = d.createBuffer(new BufferDesc(128, BufferUsage.RECORD));
+        putUnlitInstance(inst.map().duplicate().order(ByteOrder.nativeOrder()), 0, 0xFF00FF00);
+        inst.markDirty(0, 128);
+        float[] sizes = {1, 0.25f, 1};
+        for (float half : sizes) {
+            GpuBuffer vb = quad(d, half); // 前の輪で閉じたバッファの番号を使い回す
+            GpuFrame f = d.beginFrame();
+            GpuPass pass = f.beginPass(color, depth, LoadOp.CLEAR, 0x00000000, 1.0f, null);
+            pass.bind(p, new GpuBindings(new GpuBuffer[] {inst, inst}, new GpuTexture[] {white}, scene3dUniforms(0)));
+            pass.bindMesh(vb, ib);
+            pass.drawIndexedInstanced(6, 0L, 1, 0, 0);
+            pass.end();
+            f.end();
+            assertEquals(half == 1 ? 0x00FF00FF : 0, px(read(d, color, 8, 8), 8, 1, 1), "角の画素（大きさ " + half + "）");
+            vb.close();
+        }
+        for (AutoCloseable c : new AutoCloseable[] {inst, ib, p, white, depth, color}) assertDoesNotThrow(c::close);
     }
 
     @Test
@@ -320,23 +372,7 @@ class GlDeviceDrawTest {
         GpuPipeline p = d.createPipeline(new PipelineDesc(
                 io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("scene3d"), false, true, true, CullMode.NONE, VertexLayout.SCENE3D));
 
-        int vbBytes = 4 * 48;
-        GpuBuffer vb = d.createBuffer(new BufferDesc(vbBytes, BufferUsage.VERTEX));
-        ByteBuffer vbData = vb.map().duplicate().order(ByteOrder.nativeOrder());
-        float[][] corners = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
-        for (float[] c : corners) {
-            vbData.putFloat(c[0]).putFloat(c[1]).putFloat(0f);
-            vbData.putFloat(0f).putFloat(0f).putFloat(1f);
-            vbData.putFloat(0f).putFloat(0f);
-            vbData.putFloat(1f).putFloat(0f).putFloat(0f).putFloat(1f);
-        }
-        vb.markDirty(0, vbBytes);
-
-        int ibBytes = 6 * 4;
-        GpuBuffer ib = d.createBuffer(new BufferDesc(ibBytes, BufferUsage.INDEX));
-        ByteBuffer ibData = ib.map().duplicate().order(ByteOrder.nativeOrder());
-        for (int idx : new int[]{0, 1, 2, 0, 2, 3}) ibData.putInt(idx);
-        ib.markDirty(0, ibBytes);
+        GpuBuffer vb = quad(d, 1), ib = quadIndices(d);
 
         int instBytes = 2 * 128;
         GpuBuffer inst = d.createBuffer(new BufferDesc(instBytes, BufferUsage.RECORD));

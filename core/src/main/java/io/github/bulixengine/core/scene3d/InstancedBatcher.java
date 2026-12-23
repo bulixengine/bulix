@@ -82,7 +82,7 @@ public final class InstancedBatcher {
 
     /** 半透明のノードの並べ替えの鍵: 不透明より後ろで、奥のものほど小さい（負でない float のビットは大きさの順）。下位は番号。 */
     private static long farFirst(CameraSpec camera, Scene3DSnapshot s, int i) {
-        int depth = Float.floatToIntBits(camera.sortDepth(s.matrix(i, 12), s.matrix(i, 13), s.matrix(i, 14)));
+        int depth = Float.floatToIntBits(s.sortDepth(camera, i));
         return ((long) BlendMode3D.TRANSPARENT.code() & 0x3L) << 60 | (0x7FFFFFFFL - (depth & 0x7FFFFFFFL)) << 28 | i & 0xFFFFFFFL;
     }
 
@@ -166,7 +166,8 @@ public final class InstancedBatcher {
             int roughByte = clampByte(mat.roughness() * 255.0f);
             int pbrPacked = (metalByte & 0xFF)
                     | ((roughByte & 0xFF) << 8)
-                    | ((mat.blendMode().code() & 0xFF) << 16);
+                    | ((mat.blendMode().code() & 0xFF) << 16)
+                    | (mat.cutoffByte() << 24);
 
             int emissiveStrengthByte = clampByte((mat.emissiveStrength() / 4.0f) * 255.0f);
             int emissivePacked = (mat.emissiveRgb() & 0x00FFFFFF) | ((emissiveStrengthByte & 0xFF) << 24);

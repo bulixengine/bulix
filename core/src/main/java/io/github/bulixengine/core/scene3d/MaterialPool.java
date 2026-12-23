@@ -1,13 +1,22 @@
 package io.github.bulixengine.core.scene3d;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
  * 3D マテリアルプール。ID 0 にはデフォルト白色マテリアルを事前登録する。
  */
 public final class MaterialPool {
+    private static final MaterialDesc WHITE = MaterialDesc.ofColor(0, 0xFFFFFFFF);
+
     private final List<MaterialDesc> materials = new ArrayList<>();
+    /** 捨てて空いた番号と、文書のタグが使う番号（Java から捨てられない）。 */
+    private int[] freeIds = new int[8];
+    private int freeCount;
+    private boolean[] documents = new boolean[16];
+    /** 公開 API の取っ手（番号ごとに 1 つ。捨てると外れる）。 */
+    private Object[] facades = new Object[16];
     /** 番号順の材質の表の、今の不変の写し（登録・差し替えのたびに捨てる）。 */
     private MaterialDesc[] table;
     /** 差し替えの知らせ先（{@link Scene3DWorld}）。 */
@@ -19,46 +28,39 @@ public final class MaterialPool {
 
     MaterialPool(Runnable changed) {
         this.changed = changed;
-        materials.add(MaterialDesc.ofColor(0, 0xFFFFFFFF));
+        materials.add(WHITE);
     }
 
-    public synchronized MaterialDesc register(int baseColorArgb, float metallic, float roughness,
-                                              int emissiveRgb, float emissiveStrength,
-                                              BlendMode3D blendMode, boolean doubleSided, boolean unlit) {
-        int id = materials.size();
-        MaterialDesc desc = new MaterialDesc(
-                id, baseColorArgb, metallic, roughness,
-                emissiveRgb, emissiveStrength,
-                blendMode == null ? BlendMode3D.OPAQUE : blendMode,
-                doubleSided, unlit);
-        materials.add(desc);
+    /** {@code look} を空いた番号で登録する（{@code look} の番号は使わない）。 */
+    public synchronized MaterialDesc register(MaterialDesc look) {
         table = null; // 登録しただけでは絵は変わらない（使うノードが知らせる）
+        if (freeCount > 0) {
+            MaterialDesc desc = look.withId(freeIds[--freeCount]);
+            materials.set(desc.materialId(), desc);
+            return desc;
+        }
+        MaterialDesc desc = look.withId(materials.size());
+        materials.add(desc);
         return desc;
     }
 
-    /** ベースカラー画像つき。{@code repeat} は UV が 0〜1 の外でタイル状に繰り返すか（false は端の色が伸びる）。 */
-    public synchronized MaterialDesc register(int baseColorArgb, float metallic, float roughness,
-                                              int emissiveRgb, float emissiveStrength,
-                                              BlendMode3D blendMode, boolean doubleSided, boolean unlit,
-                                              Texture3D baseColorMap, boolean repeat) {
-        int id = materials.size();
-        MaterialDesc desc = new MaterialDesc(
-                id, baseColorArgb, metallic, roughness,
-                emissiveRgb, emissiveStrength,
-                blendMode == null ? BlendMode3D.OPAQUE : blendMode,
-                doubleSided, unlit, baseColorMap, repeat);
-        materials.add(desc);
-        table = null; // 登録しただけでは絵は変わらない（使うノードが知らせる）
-        return desc;
+    public MaterialDesc register(int baseColorArgb, float metallic, float roughness, int emissiveRgb, float emissiveStrength,
+                                 BlendMode3D blendMode, boolean doubleSided, boolean unlit) {
+        return register(baseColorArgb, metallic, roughness, emissiveRgb, emissiveStrength, blendMode, doubleSided, unlit, null, false);
     }
 
-    public synchronized MaterialDesc registerColor(int baseColorArgb) {
-        int id = materials.size();
-        MaterialDesc desc = MaterialDesc.ofColor(id, baseColorArgb);
-        materials.add(desc);
-        table = null; // 登録しただけでは絵は変わらない（使うノードが知らせる）
-        return desc;
+    /**
+     * ベースカラー画像つき。{@code repeat} は UV が 0〜1 の外でタイル状に繰り返すか（false は端の色が伸びる）。
+     * {@link BlendMode3D#MASK} は既定のしきい値（{@link MaterialDesc#DEFAULT_CUTOFF}）で切り抜く。
+     */
+    public MaterialDesc register(int baseColorArgb, float metallic, float roughness, int emissiveRgb, float emissiveStrength,
+                                 BlendMode3D blendMode, boolean doubleSided, boolean unlit, Texture3D baseColorMap, boolean repeat) {
+        return register(new MaterialDesc(0, baseColorArgb, metallic, roughness, emissiveRgb, emissiveStrength,
+                blendMode == null ? BlendMode3D.OPAQUE : blendMode, blendMode == BlendMode3D.MASK ? MaterialDesc.DEFAULT_CUTOFF : 0f,
+                doubleSided, unlit, baseColorMap, repeat));
     }
+
+    public MaterialDesc registerColor(int baseColorArgb) { return register(MaterialDesc.ofColor(0, baseColorArgb)); }
 
     public MaterialDesc get(int materialId) {
         if (materialId < 0 || materialId >= materials.size()) {
@@ -79,12 +81,39 @@ public final class MaterialPool {
         changed.run();
     }
 
+    /** 材質を捨てる（番号は次の材質が使う。使っているノードを外すのは {@link Scene3DWorld#disposeMaterial}）。 */
+    synchronized void dispose(int materialId) {
+        if (materialId <= 0 || materialId >= materials.size()) throw new IllegalArgumentException("no such material: " + materialId);
+        materials.set(materialId, WHITE.withId(materialId)); // 貼っていた画像を手放す
+        table = null;
+        if (materialId < documents.length) documents[materialId] = false;
+        if (materialId < facades.length) facades[materialId] = null;
+        if (freeCount == freeIds.length) freeIds = Arrays.copyOf(freeIds, freeCount * 2);
+        freeIds[freeCount++] = materialId;
+    }
+
+    /** 文書のタグが使う材質にする（{@link #ownedByDocument}）。 */
+    public void claimForDocument(int materialId) {
+        if (materialId >= documents.length) documents = Arrays.copyOf(documents, Math.max(materialId + 1, documents.length * 2));
+        documents[materialId] = true;
+    }
+
+    public boolean ownedByDocument(int materialId) { return materialId < documents.length && documents[materialId]; }
+
+    public Object facade(int materialId) { return materialId < facades.length ? facades[materialId] : null; }
+
+    public void facade(int materialId, Object facade) {
+        if (materialId >= facades.length) facades = Arrays.copyOf(facades, Math.max(materialId + 1, facades.length * 2));
+        facades[materialId] = facade;
+    }
+
     /** 番号順の材質の表（変わっていなければ同じ実体。書き換えない）。 */
     synchronized MaterialDesc[] table() {
         if (table == null) table = materials.toArray(new MaterialDesc[0]);
         return table;
     }
 
+    /** 番号の数（捨てて空いた番号も数える）。 */
     public int count() {
         return materials.size();
     }

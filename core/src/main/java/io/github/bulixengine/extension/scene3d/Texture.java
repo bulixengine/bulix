@@ -10,4 +10,9 @@ public interface Texture {
     int getWidth();
 
     int getHeight();
+
+    TextureFilter getFilter();
+
+    /** 同じ画像を {@code filter} で引く画像（初めは {@link TextureFilter#LINEAR}）。 */
+    Texture withFilter(TextureFilter filter);
 }

@@ -9,8 +9,28 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
-/** 3D のデモ: 2 つの場面が描け、球のクリックで名前が出て、回転を止めると静止する。 */
+/** 3D のデモ: 場面が描け、球のクリックで名前が出て、地形のブロックは叩くと壊れる。 */
 class Scene3DAppTest {
+    @Test
+    void clickingTheTerrainBreaksABlock() throws Exception {
+        String html = Files.readString(Path.of("core/demo/resources/scene3d/scene3d.html"));
+        try (StandaloneHost v = new StandaloneHost(html, 1100, 1000); SoftwareRenderBackend be = new SoftwareRenderBackend(1100, 1000, 1f)) {
+            Scene3DApp.wire(v);
+            v.frame(0, be, true);
+            var chunk = v.document().getElementById("chunk").getBoundingClientRect();
+            int x = (int) (chunk.getX() + chunk.getWidth() / 2), y = (int) (chunk.getY() + chunk.getHeight() * 0.6);
+            int before = be.pixmap().pixels()[y * 1100 + x], corner = be.pixmap().pixels()[((int) chunk.getY() + 20) * 1100 + x - 480];
+            v.mouseMove(x, y);
+            v.frame(16, be, false);
+            assertEquals(before, be.pixmap().pixels()[y * 1100 + x], "乗せただけでは変わらない");
+            v.mouseButton(true, 0);
+            v.mouseButton(false, 0);
+            v.frame(32, be, false);
+            assertNotEquals(before, be.pixmap().pixels()[y * 1100 + x], "叩いたブロックが無くなり、奥が見える");
+            assertEquals(corner, be.pixmap().pixels()[((int) chunk.getY() + 20) * 1100 + x - 480], "空はそのまま");
+        }
+    }
+
     @Test
     void theDemoDrawsPicksAndRests() throws Exception {
         String html = Files.readString(Path.of("core/demo/resources/scene3d/scene3d.html"));

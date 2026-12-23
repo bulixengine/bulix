@@ -74,19 +74,26 @@ class GltfBinaryLoaderTest {
 
     // ------------------------------------------------------------------ 幾何
 
+    /** 世界の形の数。 */
+    private static int meshes(Scene3DWorld w) {
+        int n = 0;
+        for (int i = 0; i < 16; i++) if (w.geometry().meshOrNull(i) != null) n++;
+        return n;
+    }
+
     @Test
     void loadsATriangleIntoThePools() {
         Scene3DWorld w = new Scene3DWorld();
         GltfBinaryLoader.Result r = GltfBinaryLoader.load(glb(simpleTri(), TRI_BIN), w);
         assertEquals(1, r.rootNodes().length);
-        assertEquals(1, r.meshCount());
-        assertEquals(1, w.geometry().meshCount());
-        MeshHandle m = w.geometry().mesh(0);
+        assertEquals(1, r.meshIds().length);
+        assertEquals(1, meshes(w));
+        MeshHandle m = w.geometry().meshOrNull(0);
         assertEquals(3, m.vertexCount());
         assertEquals(3, m.indexCount());
         assertEquals(1f, m.maxX());
         assertEquals(1f, m.maxY());
-        ByteBuffer vb = w.geometry().buffers().vertices();
+        ByteBuffer vb = w.geometry().meshOrNull(0).vertices().data();
         // 位置
         assertEquals(1f, vb.getFloat(GeometryPool.VERTEX_STRIDE_BYTES));
         assertEquals(1f, vb.getFloat(2 * GeometryPool.VERTEX_STRIDE_BYTES + 4));
@@ -97,7 +104,7 @@ class GltfBinaryLoaderTest {
             assertEquals(0f, vb.getFloat(o + 16), 1e-6);
             assertEquals(1f, vb.getFloat(o + 20), 1e-6);
         }
-        assertEquals(w.geometry().meshCount() - 1, w.arena().meshId(r.rootNodes()[0]));
+        assertEquals(meshes(w) - 1, w.arena().meshId(r.rootNodes()[0]));
     }
 
     @Test
@@ -124,7 +131,7 @@ class GltfBinaryLoaderTest {
                 """;
         Scene3DWorld w = new Scene3DWorld();
         GltfBinaryLoader.load(glb(json, b.array()), w);
-        ByteBuffer vb = w.geometry().buffers().vertices();
+        ByteBuffer vb = w.geometry().meshOrNull(0).vertices().data();
         int s = GeometryPool.VERTEX_STRIDE_BYTES;
         assertEquals(1f, vb.getFloat(s), 0);                  // 頂点 1 の x
         assertEquals(1f, vb.getFloat(s + 6 * 4), 1e-6);        // 頂点 1 の u
@@ -147,9 +154,9 @@ class GltfBinaryLoaderTest {
                     + "\"nodes\":[{\"mesh\":0}]}";
             Scene3DWorld w = new Scene3DWorld();
             GltfBinaryLoader.load(glb(json, bin), w);
-            assertEquals(6, w.geometry().mesh(0).indexCount(), "mode " + mode);
+            assertEquals(6, w.geometry().meshOrNull(0).indexCount(), "mode " + mode);
             // どちらの向きも +Z を向く（法線の z が正）
-            ByteBuffer ib = w.geometry().buffers().indices(), vb = w.geometry().buffers().vertices();
+            ByteBuffer ib = w.geometry().meshOrNull(0).indices().data(), vb = w.geometry().meshOrNull(0).vertices().data();
             for (int t = 0; t < 2; t++) {
                 int a = ib.getInt(t * 12), c = ib.getInt(t * 12 + 4), d = ib.getInt(t * 12 + 8);
                 float[] p = new float[9];
@@ -167,7 +174,7 @@ class GltfBinaryLoaderTest {
         Scene3DWorld w = new Scene3DWorld();
         GltfBinaryLoader.Result r = GltfBinaryLoader.load(glb(json, TRI_BIN), w);
         assertEquals(1, r.skippedPrimitives());
-        assertEquals(0, w.geometry().meshCount());
+        assertEquals(0, meshes(w));
     }
 
     // ------------------------------------------------------------------ 階層・姿勢
@@ -209,8 +216,8 @@ class GltfBinaryLoaderTest {
                 + "\"nodes\":[{\"mesh\":0},{\"mesh\":0,\"translation\":[3,0,0]}],\"scenes\":[{\"nodes\":[0,1]}]}";
         Scene3DWorld w = new Scene3DWorld();
         GltfBinaryLoader.Result r = GltfBinaryLoader.load(glb(json, TRI_BIN), w);
-        assertEquals(2, r.meshCount(), "primitive ごとに 1 回（ノード数ではない）");
-        assertEquals(2, w.geometry().meshCount());
+        assertEquals(2, r.meshIds().length, "primitive ごとに 1 回（ノード数ではない）");
+        assertEquals(2, meshes(w));
         assertEquals(4, r.allNodes().length, "ノード 2 + 2 つ目の primitive の子 2");
     }
 
@@ -236,7 +243,7 @@ class GltfBinaryLoaderTest {
         String json = triJson(mats, ",\"material\":0", "\"nodes\":[{\"mesh\":0}]");
         Scene3DWorld w = new Scene3DWorld();
         GltfBinaryLoader.Result r = GltfBinaryLoader.load(glb(json, TRI_BIN), w);
-        assertEquals(2, r.materialCount());
+        assertEquals(2, r.materialIds().length);
         MaterialDesc a = w.materials().get(w.arena().renderRef().get(r.rootNodes()[0] * Scene3DArena.RENDER_STRIDE + Scene3DArena.RENDER_MATERIAL_ID));
         assertEquals(0.25f, a.metallic(), 1e-6);
         assertEquals(0.75f, a.roughness(), 1e-6);
@@ -270,6 +277,28 @@ class GltfBinaryLoaderTest {
         assertEquals(BlendMode3D.MASK, m.blendMode());
     }
 
+    @Test
+    void readsVertexColorsAndTheAlphaCutoff() {
+        // COLOR_0 は線形の値（u8 normalized の RGBA）。世界の頂点は sRGB の 8 bit で持つ
+        byte[] bin = cat(TRI_BIN, new byte[] {0, 0, (byte) 255, (byte) 128, 0, (byte) 64, 0, 0, 0, 0, 0, 0, 0, (byte) 255});
+        String json = triJson("\"materials\":[{\"alphaMode\":\"MASK\",\"alphaCutoff\":0.25}],", ",\"material\":0", "\"nodes\":[{\"mesh\":0}]")
+                .replace("\"byteLength\":42}]", "\"byteLength\":56}]")
+                .replace("\"POSITION\":0", "\"POSITION\":0,\"COLOR_0\":2")
+                .replace("\"bufferViews\":[", "\"bufferViews\":[{\"buffer\":0,\"byteOffset\":44,\"byteLength\":12},")
+                .replace("\"bufferView\":1", "\"bufferView\":2").replace("\"bufferView\":0", "\"bufferView\":1");
+        int end = json.indexOf("\"type\":\"SCALAR\"}") + "\"type\":\"SCALAR\"}".length();
+        json = json.substring(0, end) + ",{\"bufferView\":0,\"componentType\":5121,\"normalized\":true,\"count\":3,\"type\":\"VEC4\"}" + json.substring(end);
+        Scene3DWorld w = new Scene3DWorld();
+        GltfBinaryLoader.Result r = GltfBinaryLoader.load(glb(json, bin), w);
+        ByteBuffer vb = w.geometry().meshOrNull(0).vertices().data();
+        int[] first = new int[4];
+        for (int k = 0; k < 4; k++) first[k] = vb.get(32 + k) & 0xFF;
+        assertArrayEquals(new int[] {255, 188, 0, 64}, first, "線形 128/255 → sRGB 188。不透明さはそのまま");
+        MaterialDesc m = w.materials().get(r.materialIds()[0]);
+        assertEquals(BlendMode3D.MASK, m.blendMode());
+        assertEquals(0.25f, m.alphaCutoff());
+    }
+
     // ------------------------------------------------------------------ .gltf（data: URI）
 
     @Test
@@ -278,7 +307,7 @@ class GltfBinaryLoaderTest {
         String json = simpleTri().replace("\"buffers\":[{\"byteLength\":42}]", "\"buffers\":[{\"byteLength\":42,\"uri\":\"" + uri + "\"}]");
         Scene3DWorld w = new Scene3DWorld();
         GltfBinaryLoader.Result r = GltfBinaryLoader.load(json.getBytes(StandardCharsets.UTF_8), w);
-        assertEquals(1, r.meshCount());
+        assertEquals(1, r.meshIds().length);
     }
 
     // ------------------------------------------------------------------ 失敗。world は変わらない
@@ -288,7 +317,7 @@ class GltfBinaryLoaderTest {
         int nodes = w.arena().aliveCount(), mats = w.materials().count();
         GltfException e = assertThrows(GltfException.class, () -> GltfBinaryLoader.load(data, w), messagePart);
         assertTrue(e.getMessage().contains(messagePart), "メッセージに「" + messagePart + "」が無い: " + e.getMessage());
-        assertEquals(0, w.geometry().meshCount(), "失敗したら mesh を登録しない");
+        assertEquals(0, meshes(w), "失敗したら mesh を登録しない");
         assertEquals(nodes, w.arena().aliveCount(), "失敗したらノードを作らない");
         assertEquals(mats, w.materials().count(), "失敗したら材質を登録しない");
     }

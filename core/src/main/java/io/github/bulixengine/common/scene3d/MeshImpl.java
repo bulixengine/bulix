@@ -10,14 +10,22 @@ final class MeshImpl extends NodeImpl implements Mesh {
         super(host, id);
     }
 
-    @Override public BufferGeometry getGeometry() { return host.assets().geometry(arena().meshId(id())); }
+    @Override
+    public BufferGeometry getGeometry() {
+        int mesh = arena().meshId(id());
+        return mesh < 0 ? null : host.assets().geometry(mesh);
+    }
 
     @Override
     public void setGeometry(BufferGeometry geometry) {
         arena().setMesh(owned("形"), host.assets().meshId(geometry));
     }
 
-    @Override public Material getMaterial() { return host.assets().material(arena().materialId(id())); }
+    @Override
+    public Material getMaterial() {
+        int material = arena().materialId(id());
+        return material == 0 ? null : host.assets().material(material); // 0 は既定の白（捨てた材質の代わり）
+    }
 
     @Override
     public void setMaterial(Material material) {

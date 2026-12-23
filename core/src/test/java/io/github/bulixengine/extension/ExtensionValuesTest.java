@@ -131,7 +131,7 @@ class ExtensionValuesTest {
         assertEquals(new VertexLayout(12, new VertexAttr(0, "aPos", 3, 0)).hashCode(), layout.hashCode());
         VertexAttr[] shared = VertexLayout.SCENE3D.attrs();
         shared[0] = null;
-        assertArrayEquals(new String[] {"aPos", "aNorm", "aUv"},
+        assertArrayEquals(new String[] {"aPos", "aNorm", "aUv", "aColor", "aLight"},
                 java.util.Arrays.stream(VertexLayout.SCENE3D.attrs()).map(VertexAttr::name).toArray(String[]::new), "公開の定数は書き換えられない");
     }
 }

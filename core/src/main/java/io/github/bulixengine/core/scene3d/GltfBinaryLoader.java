@@ -17,14 +17,14 @@ import java.util.Map;
  * glTF 2.0 の読み込み（{@code .glb} と、{@code data:} URI で埋め込んだ {@code .gltf}）。gson と {@link ByteBuffer} だけで、
  * {@link GeometryPool}・{@link MaterialPool}・{@link Scene3DArena} へ登録する（GL・AWT・paint に依存しない）。
  *
- * <p>対応: 三角形（TRIANGLES・STRIP・FAN）・{@code POSITION}/{@code NORMAL}/{@code TEXCOORD_0}/{@code TANGENT}・
+ * <p>対応: 三角形（TRIANGLES・STRIP・FAN）・{@code POSITION}/{@code NORMAL}/{@code TEXCOORD_0}/{@code COLOR_0}・
  * 8/16/32 bit インデックス・{@code byteStride}・シーンのノード階層（TRS と {@code matrix}）・
- * {@code pbrMetallicRoughness}・{@code emissiveFactor}・{@code alphaMode}・{@code doubleSided}・{@code KHR_materials_unlit}・
+ * {@code pbrMetallicRoughness}・{@code emissiveFactor}・{@code baseColorTexture}・{@code alphaMode}（{@code alphaCutoff}）・{@code doubleSided}・{@code KHR_materials_unlit}・
  * {@code KHR_materials_emissive_strength}。法線が無ければ面の法線を平均して作る。
  * 未対応（読むと {@link GltfException}）: 外部ファイル参照の URI・sparse accessor・Draco 等の必須拡張。
- * テクスチャは現行のレンダラーが材質の色だけを使うので読み飛ばす（画像は読まない）。
+ * 接線（{@code TANGENT}）と、ベースカラー以外のテクスチャは使わないので読まない。
  *
- * <p>色は glTF の線形値を sRGB へ符号化して {@link MaterialDesc#baseColorArgb()} にする（レンダラーは表示空間で計算する）。
+ * <p>色は glTF の線形値を sRGB へ符号化して {@link MaterialDesc#baseColorArgb()} にする（レンダラーが線形へ戻して計算する）。
  * 解析と検証を終えてから登録するので、失敗したときに {@link Scene3DWorld} は変わらない。
  * 解析用の一時領域はヒープ配列だけで、ダイレクトメモリは {@link GeometryPool}・{@link Scene3DArena} が持つ分だけ増える。
  */
@@ -42,7 +42,7 @@ public final class GltfBinaryLoader {
     }
 
     /** 登録した結果。{@code rootNodes} はシーンの根（{@code parent} 直下）、{@code allNodes} は作ったノード全部。 */
-    public record Result(int[] rootNodes, int[] allNodes, int meshCount, int materialCount, int skippedPrimitives) {}
+    public record Result(int[] rootNodes, int[] allNodes, int[] meshIds, int[] materialIds, int skippedPrimitives) {}
 
     private static final int GLB_MAGIC = 0x46546C67; // "glTF"
     private static final int CHUNK_JSON = 0x4E4F534A, CHUNK_BIN = 0x004E4942;
@@ -72,8 +72,7 @@ public final class GltfBinaryLoader {
     // ------------------------------------------------------------------ 解析（world には触れない）
 
     private static final class Prim {
-        float[] vertices; // 12 floats / 頂点
-        int[] indices;
+        MeshSource shape;
         int material;     // glTF の材質の番号（-1 = 既定）
     }
 
@@ -88,6 +87,7 @@ public final class GltfBinaryLoader {
         float metallic = 1f, roughness = 1f, emissiveStrength;
         int emissiveRgb;
         BlendMode3D blend = BlendMode3D.OPAQUE;
+        float cutoff;
         boolean doubleSided, unlit;
         Texture3D map;      // baseColorTexture（無い・読めないときは null）
         boolean mapRepeat = true;
@@ -336,7 +336,10 @@ public final class GltfBinaryLoader {
             }
         }
         String mode = str(o, "alphaMode");
-        if ("MASK".equals(mode)) m.blend = BlendMode3D.MASK;
+        if ("MASK".equals(mode)) {
+            m.blend = BlendMode3D.MASK;
+            m.cutoff = o.has("alphaCutoff") ? clamp01(o.get("alphaCutoff").getAsFloat()) : MaterialDesc.DEFAULT_CUTOFF;
+        }
         else if ("BLEND".equals(mode)) m.blend = BlendMode3D.TRANSPARENT;
         else if (mode != null && !"OPAQUE".equals(mode)) throw new GltfException("unknown alphaMode " + mode);
         m.doubleSided = o.has("doubleSided") && o.get("doubleSided").getAsBoolean();
@@ -360,8 +363,10 @@ public final class GltfBinaryLoader {
             int n = pos.length / 3;
             float[] nor = attrs.has("NORMAL") ? c.floats(attrs.get("NORMAL").getAsInt(), 3) : null;
             float[] uv = attrs.has("TEXCOORD_0") ? c.floats(attrs.get("TEXCOORD_0").getAsInt(), 2) : null;
-            float[] tan = attrs.has("TANGENT") ? c.floats(attrs.get("TANGENT").getAsInt(), 4) : null;
-            if ((nor != null && nor.length / 3 != n) || (uv != null && uv.length / 2 != n) || (tan != null && tan.length / 4 != n)) {
+            int channels = attrs.has("COLOR_0") ? c.acc(attrs.get("COLOR_0").getAsInt()).components : 3;
+            if (channels != 3 && channels != 4) throw new GltfException("COLOR_0 must be VEC3 or VEC4");
+            float[] color = attrs.has("COLOR_0") ? c.floats(attrs.get("COLOR_0").getAsInt(), channels) : null;
+            if ((nor != null && nor.length / 3 != n) || (uv != null && uv.length / 2 != n) || (color != null && color.length / channels != n)) {
                 throw new GltfException("attribute counts differ from POSITION");
             }
             int[] idx;
@@ -372,18 +377,10 @@ public final class GltfBinaryLoader {
             }
             idx = toTriangles(idx, mode);
             for (int i : idx) if (i < 0 || i >= n) throw new GltfException("index " + i + " out of vertex range " + n);
-            if (nor == null) nor = smoothNormals(pos, idx);
+            if (color != null) for (int i = 0; i < color.length; i++) if (i % channels != 3) color[i] = LinearColor.toSrgb(clamp01(color[i]));
             Prim prim = new Prim();
-            prim.vertices = new float[n * GeometryPool.VERTEX_FLOATS];
-            for (int i = 0; i < n; i++) {
-                int o12 = i * GeometryPool.VERTEX_FLOATS;
-                System.arraycopy(pos, i * 3, prim.vertices, o12, 3);
-                System.arraycopy(nor, i * 3, prim.vertices, o12 + 3, 3);
-                if (uv != null) System.arraycopy(uv, i * 2, prim.vertices, o12 + 6, 2);
-                if (tan != null) System.arraycopy(tan, i * 4, prim.vertices, o12 + 8, 4);
-                else prim.vertices[o12 + 11] = 1f;
-            }
-            prim.indices = idx;
+            prim.shape = new MeshSource(pos, nor, uv, color, channels, null, idx, n, idx.length);
+            prim.shape.check(); // 登録を始める前に断る
             prim.material = p.has("material") ? p.get("material").getAsInt() : -1;
             if (prim.material >= out.materials.size() && prim.material >= 0) throw new GltfException("material out of range: " + prim.material);
             if (idx.length == 0) continue;
@@ -414,32 +411,6 @@ public final class GltfBinaryLoader {
         return out;
     }
 
-    private static float[] smoothNormals(float[] pos, int[] idx) {
-        float[] n = new float[pos.length];
-        for (int t = 0; t + 2 < idx.length; t += 3) {
-            int a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
-            float e1x = pos[b] - pos[a], e1y = pos[b + 1] - pos[a + 1], e1z = pos[b + 2] - pos[a + 2];
-            float e2x = pos[c] - pos[a], e2y = pos[c + 1] - pos[a + 1], e2z = pos[c + 2] - pos[a + 2];
-            float x = e1y * e2z - e1z * e2y, y = e1z * e2x - e1x * e2z, z = e1x * e2y - e1y * e2x; // 面積で重み付け
-            for (int v : new int[]{a, b, c}) {
-                n[v] += x;
-                n[v + 1] += y;
-                n[v + 2] += z;
-            }
-        }
-        for (int i = 0; i < n.length; i += 3) {
-            float l = len(n[i], n[i + 1], n[i + 2]);
-            if (l > 1e-20f) {
-                n[i] /= l;
-                n[i + 1] /= l;
-                n[i + 2] /= l;
-            } else {
-                n[i + 1] = 1f;
-            }
-        }
-        return n;
-    }
-
     // ------------------------------------------------------------------ バッファ・accessor
 
     private static final class Ctx {
@@ -457,7 +428,7 @@ public final class GltfBinaryLoader {
 
         /**
          * {@code textures[index]} の画像を {@link Texture3D} にする（同じ画像は 1 回だけ復号して共有）。{@code m.mapRepeat} へ
-         * sampler の wrap を写す（既定は REPEAT。S・T の片方でも REPEAT でなければ張り付き）。復号できない・大きすぎる画像は
+         * sampler の wrap を写し（既定は REPEAT。S・T の片方でも REPEAT でなければ張り付き）、{@code magFilter} が NEAREST なら補間しない。復号できない・大きすぎる画像は
          * null（モデルは画像なしで読む）。
          */
         Texture3D baseColorImage(int textureIndex, Mat m) {
@@ -466,6 +437,7 @@ public final class GltfBinaryLoader {
             check(textureIndex, texs.size(), "texture");
             JsonObject t = texs.get(textureIndex).getAsJsonObject();
             m.mapRepeat = true;
+            boolean nearest = false;
             if (t.has("sampler")) {
                 JsonArray ss = arr(root, "samplers");
                 int si = t.get("sampler").getAsInt();
@@ -475,9 +447,11 @@ public final class GltfBinaryLoader {
                 int ws = s.has("wrapS") ? s.get("wrapS").getAsInt() : 10497;
                 int wt = s.has("wrapT") ? s.get("wrapT").getAsInt() : 10497;
                 m.mapRepeat = ws == 10497 && wt == 10497;
+                nearest = s.has("magFilter") && s.get("magFilter").getAsInt() == 9728;
             }
             if (!t.has("source")) return null;
-            return image(t.get("source").getAsInt());
+            Texture3D image = image(t.get("source").getAsInt());
+            return image == null ? null : image.nearest(nearest);
         }
 
         private Texture3D image(int i) {
@@ -658,26 +632,30 @@ public final class GltfBinaryLoader {
         MaterialDesc[] mats = new MaterialDesc[p.materials.size()];
         for (int i = 0; i < mats.length; i++) {
             Mat m = p.materials.get(i);
-            mats[i] = world.materials().register(m.argb, m.metallic, m.roughness, m.emissiveRgb, m.emissiveStrength,
-                    m.blend, m.doubleSided, m.unlit, m.map, m.mapRepeat);
+            mats[i] = world.materials().register(new MaterialDesc(0, m.argb, m.metallic, m.roughness, m.emissiveRgb, m.emissiveStrength,
+                    m.blend, m.cutoff, m.doubleSided, m.unlit, m.map, m.mapRepeat));
         }
         MaterialDesc[] defaultMat = new MaterialDesc[1];
         MeshHandle[][] handles = new MeshHandle[p.meshes.size()][];
-        int meshCount = 0;
+        List<Integer> meshIds = new ArrayList<>();
         for (int mi = 0; mi < handles.length; mi++) {
             List<Prim> ps = p.meshes.get(mi);
             handles[mi] = new MeshHandle[ps.size()];
             for (int k = 0; k < ps.size(); k++) {
-                handles[mi][k] = world.geometry().registerMesh(ps.get(k).vertices, ps.get(k).indices);
-                meshCount++;
+                handles[mi][k] = world.geometry().register(ps.get(k).shape);
+                meshIds.add(handles[mi][k].meshId());
             }
         }
         List<Integer> all = new ArrayList<>();
         List<Integer> roots = new ArrayList<>();
         for (int r : p.sceneRoots) roots.add(place(p, world, r, parent, mats, defaultMat, handles, all));
-        return new Result(roots.stream().mapToInt(Integer::intValue).toArray(), all.stream().mapToInt(Integer::intValue).toArray(),
-                meshCount, mats.length + (defaultMat[0] != null ? 1 : 0), p.skipped);
+        List<Integer> materialIds = new ArrayList<>();
+        for (MaterialDesc m : mats) materialIds.add(m.materialId());
+        if (defaultMat[0] != null) materialIds.add(defaultMat[0].materialId());
+        return new Result(ints(roots), ints(all), ints(meshIds), ints(materialIds), p.skipped);
     }
+
+    private static int[] ints(List<Integer> l) { return l.stream().mapToInt(Integer::intValue).toArray(); }
 
     private static int place(Parsed p, Scene3DWorld world, int nodeIdx, int parent, MaterialDesc[] mats,
                              MaterialDesc[] defaultMat, MeshHandle[][] handles, List<Integer> all) {
@@ -750,8 +728,5 @@ public final class GltfBinaryLoader {
         return Math.round(clamp01(v) * 255f);
     }
 
-    private static float srgb(float lin) {
-        float c = clamp01(lin);
-        return c <= 0.0031308f ? c * 12.92f : (float) (1.055 * Math.pow(c, 1.0 / 2.4) - 0.055);
-    }
+    private static float srgb(float lin) { return LinearColor.toSrgb(clamp01(lin)); }
 }

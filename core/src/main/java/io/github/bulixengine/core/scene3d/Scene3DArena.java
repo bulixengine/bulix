@@ -471,6 +471,14 @@ public final class Scene3DArena {
 
     int[] pending() { return pending; }
 
+    /** 書き換えた形（{@link GeometryPool#isRewritten}）を使うノードの箱を解き直す列へ入れる。 */
+    void queueRewritten(GeometryPool geometry) {
+        for (int id = 0; id < highWater; id++) {
+            int mesh = renderRef.get(id * RENDER_STRIDE + RENDER_MESH_ID);
+            if (mesh >= 0 && hasFlag(id, FLAG_ALIVE) && geometry.isRewritten(mesh)) queue(id);
+        }
+    }
+
     int pendingCount() { return pendingCount; }
 
     void clearPending() { pendingCount = 0; }

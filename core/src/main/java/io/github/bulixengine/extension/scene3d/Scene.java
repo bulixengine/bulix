@@ -8,6 +8,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 文書の {@code <scene-3d>} 1 つの場面（{@link Scene3D#scene}）。物・形・材質は全てここで作り、この場面だけで使える。
  *
+ * <p>色は全て sRGB で渡し、照明・霧・合成は線形の光の量で計算する。</p>
+ *
  * <p>要素が文書から外れたフレームで場面は終わり（{@link #isDisposed}）、足した物も消える。要素を戻したら {@link Scene3D#scene} で新しい場面を
  * 引く。論理の側だけから使う。</p>
  */
@@ -92,6 +94,23 @@ public interface Scene extends SceneNode {
 
     /** 光のにじみをやめる。 */
     void clearBloom();
+
+    /**
+     * 霧。視点からの距離 {@code near} から {@code far} へ向けて、物の色を {@code rgb} へ寄せる（背景には掛からないので、同じ色の背景と合わせる）。
+     */
+    void setFog(int rgb, double near, double far);
+
+    /** 霧をやめる。 */
+    void clearFog();
+
+    /** 明るさを画面の色へ収める方法（初めは {@link ToneMapping#NONE}。ブルームのある場面だけ {@link ToneMapping#ACES}）。 */
+    void setToneMapping(ToneMapping toneMapping);
+
+    /** 画面の色へ収める前に掛ける倍率（初めは 1。背景にも掛かる）。 */
+    void setToneMappingExposure(double exposure);
+
+    /** 頂点の {@code light} の 2 つ目（{@link BufferGeometry}）が 1 の所に届く光（松明など。初めは白・1）。 */
+    void setBlockLight(int rgb, double intensity);
 
     /** ドラッグでカメラを回し、ホイールで寄せるか（文書の {@code data-orbit} と同じ）。回したドラッグの後の {@code click} は物へ届かない。 */
     void setOrbitControls(boolean enabled);

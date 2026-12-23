@@ -108,7 +108,16 @@ public final class Raycaster3D {
         if (nodeCount == 0) return;
         float ix = inv(dx), iy = inv(dy), iz = inv(dz);
         float best = tMax;
-        ByteBuffer vb = world.geometry().rawVertices(), ib = world.geometry().rawIndices();
+        MeshBuffers meshes = world.geometry().pin();
+        try {
+            traverse(world, meshes, ox, oy, oz, dx, dy, dz, ix, iy, iz, best, out, sink);
+        } finally {
+            meshes.unpin();
+        }
+    }
+
+    private void traverse(Scene3DSnapshot world, MeshBuffers meshes, float ox, float oy, float oz, float dx, float dy, float dz,
+                          float ix, float iy, float iz, float best, Hit out, HitSink sink) {
         int sp = 0;
         stack[sp++] = 0;
         while (sp > 0) {
@@ -119,10 +128,10 @@ public final class Raycaster3D {
                 for (int k = first[n], e = k + count[n]; k < e; k++) {
                     if (slab(primBox, k * 6, ox, oy, oz, ix, iy, iz, best) < 0) continue;
                     if (sink == null) {
-                        best = narrow(world, vb, ib, prims[k], ox, oy, oz, dx, dy, dz, best, out);
+                        best = narrow(world, meshes, prims[k], ox, oy, oz, dx, dy, dz, best, out);
                     } else {
                         out.clear();
-                        narrow(world, vb, ib, prims[k], ox, oy, oz, dx, dy, dz, best, out);
+                        narrow(world, meshes, prims[k], ox, oy, oz, dx, dy, dz, best, out);
                         if (out.node >= 0) sink.hit(out);
                     }
                 }
@@ -159,10 +168,10 @@ public final class Raycaster3D {
     }
 
     /** ノードのメッシュの三角形で厳密に判定する（レイをローカル空間へ戻して Möller–Trumbore）。よい当たりなら {@code out} を更新して距離を返す。 */
-    private static float narrow(Scene3DSnapshot w, ByteBuffer vb, ByteBuffer ib, int node,
+    private static float narrow(Scene3DSnapshot w, MeshBuffers meshes, int node,
                                 float ox, float oy, float oz, float dx, float dy, float dz, float best, Hit out) {
-        MeshHandle mesh = w.mesh(w.meshId(node));
-        if (mesh == null) return best;
+        MeshHandle mesh = meshes.mesh(w.meshId(node));
+        if (mesh == null || mesh.isEmpty()) return best;
         float m0 = w.matrix(node, 0), m1 = w.matrix(node, 1), m2 = w.matrix(node, 2);
         float m4 = w.matrix(node, 4), m5 = w.matrix(node, 5), m6 = w.matrix(node, 6);
         float m8 = w.matrix(node, 8), m9 = w.matrix(node, 9), m10 = w.matrix(node, 10);
@@ -179,15 +188,12 @@ public final class Raycaster3D {
         float lox = i0 * rx + i4 * ry + i8 * rz, loy = i1 * rx + i5 * ry + i9 * rz, loz = i2 * rx + i6 * ry + i10 * rz;
         float ldx = i0 * dx + i4 * dy + i8 * dz, ldy = i1 * dx + i5 * dy + i9 * dz, ldz = i2 * dx + i6 * dy + i10 * dz;
 
-        int vBase = mesh.firstVertex() * GeometryPool.VERTEX_STRIDE_BYTES;
-        int iBase = mesh.firstIndex() * GeometryPool.INDEX_STRIDE_BYTES;
+        ByteBuffer vb = mesh.vertices().data();
         float bestT = best;
         int bestTri = -1;
         float bu = 0, bv = 0;
         for (int t = 0, tris = mesh.indexCount() / 3; t < tris; t++) {
-            int p0 = vBase + ib.getInt(iBase + (t * 3) * 4) * GeometryPool.VERTEX_STRIDE_BYTES;
-            int p1 = vBase + ib.getInt(iBase + (t * 3 + 1) * 4) * GeometryPool.VERTEX_STRIDE_BYTES;
-            int p2 = vBase + ib.getInt(iBase + (t * 3 + 2) * 4) * GeometryPool.VERTEX_STRIDE_BYTES;
+            int p0 = mesh.vertexAt(mesh.index(t * 3)), p1 = mesh.vertexAt(mesh.index(t * 3 + 1)), p2 = mesh.vertexAt(mesh.index(t * 3 + 2));
             float ax = vb.getFloat(p0), ay = vb.getFloat(p0 + 4), az = vb.getFloat(p0 + 8);
             float e1x = vb.getFloat(p1) - ax, e1y = vb.getFloat(p1 + 4) - ay, e1z = vb.getFloat(p1 + 8) - az;
             float e2x = vb.getFloat(p2) - ax, e2y = vb.getFloat(p2 + 4) - ay, e2z = vb.getFloat(p2 + 8) - az;

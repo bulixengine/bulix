@@ -1,7 +1,5 @@
 package io.github.bulixengine.core.scene3d;
 
-import java.nio.ByteBuffer;
-
 /**
  * 1 つの 3D ワールドのある時点の不変の写し（論理と描画の境界で描画の側へ渡す値。{@link Scene3DWorld#snapshot()}）。論理の側が変形を解き、
  * 描けるノード（場面に付いていて見えていて、メッシュを持つ）のメッシュ・材質・ワールド行列・境界箱と、カメラ・ライト・設定・ジオメトリを
@@ -16,18 +14,11 @@ public final class Scene3DSnapshot {
     public static final int MATRIX_FLOATS = 16;
     /** 1 ノードの境界箱の float 数（min xyz・max xyz）。 */
     public static final int BOUNDS_FLOATS = 6;
-    /** 頂点 1 つのバイト数（{@link #vertices()}。描画の側はプールの型を読まずにこれを使う）。 */
-    public static final int VERTEX_STRIDE_BYTES = GeometryPool.VERTEX_STRIDE_BYTES;
-    /** 添字 1 つのバイト数（{@link #indices()}）。 */
-    public static final int INDEX_STRIDE_BYTES = GeometryPool.INDEX_STRIDE_BYTES;
 
     private static final int SHIFT = Integer.numberOfTrailingZeros(Scene3DArena.CHUNK_SLOTS), LANE = Scene3DArena.CHUNK_SLOTS - 1;
 
     private final long worldId;
-    private final int clearColorArgb;
-    private final int msaaSamples;
-    private final boolean bloom;
-    private final float bloomThreshold, bloomIntensity, bloomSigma;
+    private final SceneLook look;
     private final CameraSpec camera;
     private final LightDesc light;
     private final MeshBuffers geometry;
@@ -38,12 +29,7 @@ public final class Scene3DSnapshot {
     /** {@link Scene3DWorld#snapshot()} が、変形を解いてから呼ぶ。部分は共有する（写した後に書き換えない）。 */
     Scene3DSnapshot(Scene3DWorld w, CameraSpec camera, LightDesc light, NodeChunk[] nodes) {
         this.worldId = w.worldId();
-        this.clearColorArgb = w.clearColorArgb();
-        this.msaaSamples = w.msaaSamples();
-        this.bloom = w.bloomEnabled();
-        this.bloomThreshold = w.bloomThreshold();
-        this.bloomIntensity = w.bloomIntensity();
-        this.bloomSigma = w.bloomSigma();
+        this.look = w.look();
         this.camera = camera;
         this.light = light;
         this.geometry = w.geometry().buffers();
@@ -56,17 +42,8 @@ public final class Scene3DSnapshot {
 
     public long worldId() { return worldId; }
 
-    public int clearColorArgb() { return clearColorArgb; }
-
-    public int msaaSamples() { return msaaSamples; }
-
-    public boolean bloomEnabled() { return bloom; }
-
-    public float bloomThreshold() { return bloomThreshold; }
-
-    public float bloomIntensity() { return bloomIntensity; }
-
-    public float bloomSigma() { return bloomSigma; }
+    /** 写し方（背景・ブルーム・霧・トーンマップほか）。 */
+    public SceneLook look() { return look; }
 
     /** 写したカメラを {@code dst}（読み手の作業用）へ写し、描く範囲 {@code width × height} の縦横比を入れる。 */
     public CameraSpec cameraInto(CameraSpec dst, int width, int height) {
@@ -78,18 +55,8 @@ public final class Scene3DSnapshot {
     /** 写したライト（読むだけ。書き換えない）。 */
     public LightDesc light() { return light; }
 
-    /** ジオメトリ（描画器は、この実体が替わったときだけ GPU へ送り直す）。 */
+    /** 形の表（描画器は、この実体が替わったときだけ、替わった形を GPU へ送る）。中身は {@link MeshBuffers#pin} してから読む。 */
     public MeshBuffers geometry() { return geometry; }
-
-    /** ジオメトリに頂点と添字があるか。 */
-    public boolean hasGeometry() { return !geometry.isEmpty(); }
-
-    /** メッシュ（無ければ null）。 */
-    public MeshHandle mesh(int meshId) { return geometry.mesh(meshId); }
-
-    public ByteBuffer vertices() { return geometry.vertices(); }
-
-    public ByteBuffer indices() { return geometry.indices(); }
 
     /** ノードの部分の実体（ノードが 1 つも変わっていない写しどうしは同じ。当たり判定の索引を作り直すかを決める鍵）。 */
     Object nodes() { return nodes; }
@@ -119,6 +86,11 @@ public final class Scene3DSnapshot {
 
     /** ノード {@code i} のワールド行列の成分 {@code k}（列優先）。 */
     public float matrix(int i, int k) { return nodes[i >> SHIFT].matrices[(i & LANE) * MATRIX_FLOATS + k]; }
+
+    /** 半透明の物を奥から並べる鍵（ノードの箱の中心の {@link CameraSpec#sortDepth}）。 */
+    public float sortDepth(CameraSpec camera, int i) {
+        return camera.sortDepth((bound(i, 0) + bound(i, 3)) * 0.5f, (bound(i, 1) + bound(i, 4)) * 0.5f, (bound(i, 2) + bound(i, 5)) * 0.5f);
+    }
 
     /** ノード {@code i} の境界箱の成分 {@code k}（min xyz・max xyz）。 */
     public float bound(int i, int k) { return nodes[i >> SHIFT].bounds[(i & LANE) * BOUNDS_FLOATS + k]; }
