@@ -10,6 +10,8 @@ import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -18,7 +20,21 @@ import java.util.concurrent.ConcurrentHashMap;
  * 世界とレイキャスト（BVH を持つので使い回す）を持ち、子要素（{@code <mesh-3d>} など）の属性を世界へ写す。文書を捨てると全て捨てる。
  */
 public final class Scene3DWorlds {
+    /** ポインタの下の 3D の物が替わりうるときの知らせ先（物に {@code pointerenter} ほかの受け手がある場面だけが置く）。 */
+    public interface HoverWatch {
+        /** ポインタがビューの点 {@code (x, y)} にある（入力で動いたとき、とフレームごと）。 */
+        void pointerAt(double x, double y);
+
+        /** ポインタがビューの外へ出た。 */
+        void pointerLeft();
+    }
+
     private final ViewNodes view;
+    /** ビューの変更台帳（世界の変化の唯一の入口）。 */
+    private final ChangeLedger ledger;
+    /** 文書の記述を世界へ写している間（このフレームの変更なので、次のフレームを頼まない）と、その間に変わったか。 */
+    private boolean folding, folded;
+    private final List<HoverWatch> watches = new ArrayList<>(1);
     private final Map<Long, Scene3DWorld> worlds = new ConcurrentHashMap<>();
     private final Map<Long, Raycaster3D> raycasters = new ConcurrentHashMap<>();
     /** 直近にフレームへ渡した写しの組（どのワールドも変わっていなければ同じ実体を返す）。 */
@@ -26,8 +42,9 @@ public final class Scene3DWorlds {
     /** 子要素の属性を 3D ワールドへ写す（全体を組むフレームは文書の全部、ほかは台帳が触れたシーンだけ）。 */
     private Scene3DDomSync sync = new Scene3DDomSync(this::getOrCreate, this::drop);
 
-    Scene3DWorlds(ViewNodes view) {
+    Scene3DWorlds(ViewNodes view, ChangeLedger ledger) {
         this.view = view;
+        this.ledger = ledger;
     }
 
     /** DOM の節の番号に紐づく 3D ワールド（未作成なら null）。 */
@@ -37,7 +54,16 @@ public final class Scene3DWorlds {
 
     /** DOM の節の番号に紐づく 3D ワールドを取得または新規作成する。 */
     public Scene3DWorld getOrCreate(long nodeId) {
-        return worlds.computeIfAbsent(nodeId, Scene3DWorld::new);
+        return worlds.computeIfAbsent(nodeId, id -> {
+            Scene3DWorld w = new Scene3DWorld(id);
+            w.onChange(() -> changed(id));
+            return w;
+        });
+    }
+
+    private void changed(long nodeId) {
+        if (folding) folded = true;
+        else ledger.appendWorld(nodeId);
     }
 
     /** 要素 ID の {@code <scene-3d>} の 3D ワールドを取得または作成する（要素が無ければ null）。 */
@@ -46,12 +72,26 @@ public final class Scene3DWorlds {
         return node == null ? null : getOrCreate(node.nodeId());
     }
 
-    /** 表示中の全 3D ワールドの変更回数の合計（{@link Scene3DWorld#changeCount()}）。増えていれば 3D の見た目が変わった。 */
-    public long changeSignature() {
-        if (worlds.isEmpty()) return 0L;
-        long sum = 0;
-        for (Scene3DWorld w : worlds.values()) sum += w.changeCount();
-        return sum;
+    /** 凍結した台帳に、シーン {@code scene} に層のある世界の変化があるか（描き直しが要る。見えない世界は次に見えるときに写す）。 */
+    boolean changedOnScreen(DisplayScene scene) {
+        if (scene == null) return false;
+        for (int i = 0, n = ledger.frozenWorldCount(); i < n; i++) if (scene.layerByNodeId((int) ledger.frozenWorld(i)) != null) return true;
+        return false;
+    }
+
+    // ------------------------------------------------------------------ ポインタの下の物
+
+    public void watchHover(HoverWatch watch) { watches.add(watch); }
+
+    public void unwatchHover(HoverWatch watch) { watches.remove(watch); }
+
+    /** 入力の振り分けが、ポインタの今の位置を知らせる。 */
+    public void pointerAt(double x, double y) {
+        for (int i = watches.size() - 1; i >= 0; i--) if (i < watches.size()) watches.get(i).pointerAt(x, y); // 受け手が自分やほかを外すことがある
+    }
+
+    public void pointerLeft() {
+        for (int i = watches.size() - 1; i >= 0; i--) if (i < watches.size()) watches.get(i).pointerLeft();
     }
 
     /**
@@ -74,7 +114,7 @@ public final class Scene3DWorlds {
         Raycaster3D.Hit hit = new Raycaster3D.Hit();
         Raycaster3D rc = raycasters.computeIfAbsent(worldId, k -> new Raycaster3D());
         synchronized (rc) {
-            if (!rc.pickScreen(world, lx, ly, Math.round(iw), Math.round(ih), hit)) return null;
+            if (!rc.pickScreen(world.snapshot(), lx, ly, Math.round(iw), Math.round(ih), hit)) return null;
         }
         return new Pick(worldId, r.baseId() + "_scene", hit);
     }
@@ -91,22 +131,14 @@ public final class Scene3DWorlds {
     }
 
     /**
-     * このフレームの 3D ワールドの不変の写しの組（M4-5b。論理の側で、フレームを組むときに呼ぶ）。シーンに {@code <scene-3d>} の層があるワールドは、
-     * 先にカメラの縦横比を層の中身の箱へ合わせる（当たり判定 {@link #pick} も同じカメラを使う。以前は描画器がワールドのカメラに書き込んでいた）。
-     * どのワールドの写しも前と同じなら、前と同じ組を返す。
+     * このフレームの 3D ワールドの不変の写しの組（M4-5b。論理の側で、フレームを組むときに呼ぶ）。カメラの縦横比は写しに入れず、読み手
+     * （描画器と {@link #pick}）が描く範囲の縦横比で行列を作る。どのワールドの写しも前と同じなら、前と同じ組を返す。
      */
-    public Scene3DSnapshots snapshots(DisplayScene scene) {
+    public Scene3DSnapshots snapshots() {
         if (worlds.isEmpty()) return lastSnapshots = Scene3DSnapshots.EMPTY;
         Scene3DSnapshot[] now = new Scene3DSnapshot[worlds.size()];
         int n = 0;
-        for (Map.Entry<Long, Scene3DWorld> e : worlds.entrySet()) {
-            SceneLayer l = scene != null ? scene.layerByNodeId(e.getKey().intValue()) : null;
-            if (l != null) {
-                float iw = l.w - l.bL - l.bR, ih = l.h - l.bT - l.bB;
-                if (iw > 0f && ih > 0f) e.getValue().camera().setAspect(iw / ih);
-            }
-            if (n < now.length) now[n++] = e.getValue().snapshot();
-        }
+        for (Scene3DWorld w : worlds.values()) if (n < now.length) now[n++] = w.snapshot();
         Scene3DSnapshots prev = lastSnapshots;
         boolean same = prev.size() == n;
         for (int i = 0; same && i < n; i++) same = prev.get(now[i].worldId()) == now[i];
@@ -118,25 +150,34 @@ public final class Scene3DWorlds {
     public record Pick(long worldId, String itemId, Raycaster3D.Hit hit) {
     }
 
-    /** 3D の記述（子要素の属性・束縛）を最初から世界へ写す（台帳を読まずに全体を組むフレーム）。 */
-    void syncAll(HtmlNode root) {
-        sync.syncAll(root);
-    }
-
-    /** 凍結した変更台帳が触れたシーンの記述だけを世界へ写す。 */
-    void syncChanges(HtmlNode root, ChangeLedger ledger) {
-        sync.syncChanges(root, ledger);
+    /**
+     * 3D の記述（子要素の属性・束縛）を世界へ写す: {@code full}（全体を組むフレーム）は台帳を読まずに最初から、ほかは凍結した変更台帳が触れた
+     * シーンだけ。写しの後で初めて変わった世界があったかを返す（このフレームで描き直す）。毎フレーム通るので確保しない。
+     */
+    boolean sync(HtmlNode root, boolean full) {
+        folding = true;
+        folded = false;
+        try {
+            if (full) sync.syncAll(root);
+            else sync.syncChanges(root, ledger);
+        } finally {
+            folding = false;
+        }
+        return folded;
     }
 
     /** {@code <scene-3d>} が文書から外れた: その世界とレイキャストを捨てる（次の写しの組から消える）。 */
     private void drop(long nodeId) {
-        worlds.remove(nodeId);
+        Scene3DWorld gone = worlds.remove(nodeId);
+        if (gone != null) gone.close();
         raycasters.remove(nodeId);
     }
 
     /** 文書を捨てた: 世界・レイキャスト・写しの記憶を全て捨てる。 */
     void clear() {
+        for (Scene3DWorld w : worlds.values()) w.close();
         worlds.clear();
+        watches.clear();
         lastSnapshots = Scene3DSnapshots.EMPTY;
         raycasters.clear();
         sync = new Scene3DDomSync(this::getOrCreate, this::drop);

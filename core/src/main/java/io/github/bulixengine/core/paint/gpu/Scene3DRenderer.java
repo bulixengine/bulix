@@ -21,9 +21,9 @@ import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
 import io.github.bulixengine.core.scene3d.BlendMode3D;
 import io.github.bulixengine.core.scene3d.Bloom3D;
 import io.github.bulixengine.core.scene3d.CameraSpec;
-import io.github.bulixengine.core.scene3d.DrawBatch3D;
 import io.github.bulixengine.core.scene3d.InstancedBatcher;
 import io.github.bulixengine.core.scene3d.LightDesc;
+import io.github.bulixengine.core.scene3d.MeshBuffers;
 import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.core.scene3d.Scene3DUploadPlan;
 import io.github.bulixengine.core.scene3d.Texture3D;
@@ -107,8 +107,8 @@ public final class Scene3DRenderer implements AutoCloseable {
 
         GpuBuffer vbo;
         GpuBuffer ibo;
-        Object lastPool;
-        long uploadedGeomVersion = -1L;
+        /** 送ってあるジオメトリ（写しの部分の実体。替わったら送り直す）。 */
+        MeshBuffers uploaded;
 
         void closeTargets() {
             if (drawDepth != null) { drawDepth.close(); drawDepth = null; }
@@ -157,9 +157,9 @@ public final class Scene3DRenderer implements AutoCloseable {
         allocateInstanceBuffer(INITIAL_INSTANCE_CAPACITY);
     }
 
-    private GpuTexture textureFor(DrawBatch3D batch) {
-        if (batch.texture() == null) return whiteTex;
-        ImageEntry e = images.get(batch.texture());
+    private GpuTexture textureFor(Texture3D image) {
+        if (image == null) return whiteTex;
+        ImageEntry e = images.get(image);
         e.lastUsedFrame = frameSeq;
         return e.texture;
     }
@@ -269,8 +269,8 @@ public final class Scene3DRenderer implements AutoCloseable {
         }
 
         if (hasDraw) {
-            for (DrawBatch3D batch : plan.batches()) {
-                if (batch.texture() != null) ensureImage(frame, batch.texture());
+            for (int i = 0, n = plan.batchCount(); i < n; i++) {
+                if (plan.batchTexture(i) != null) ensureImage(frame, plan.batchTexture(i));
             }
             if (whiteTex == null) {
                 whiteTex = device.createTexture(TextureDesc.rgba8(1, 1, false));
@@ -291,9 +291,10 @@ public final class Scene3DRenderer implements AutoCloseable {
             float lb = light.lightB() * light.intensity();
 
             boolean meshBound = false;
-            for (DrawBatch3D batch : plan.batches()) {
-                MeshHandle mesh = world.mesh(batch.meshId());
-                if (mesh == null || batch.instanceCount() <= 0) continue;
+            for (int batch = 0, batches = plan.batchCount(); batch < batches; batch++) {
+                MeshHandle mesh = world.mesh(plan.batchMesh(batch));
+                int instances = plan.batchSize(batch);
+                if (mesh == null || instances <= 0) continue;
 
                 uniforms.clear();
                 boolean z01 = device.caps().zeroToOneDepth();
@@ -305,11 +306,11 @@ public final class Scene3DRenderer implements AutoCloseable {
                     float cw = vp[c4 + 3];
                     uniforms.putFloat(cx).putFloat(cy).putFloat(cz).putFloat(cw);
                 }
-                uniforms.putFloat(cam.eyeX()).putFloat(cam.eyeY()).putFloat(cam.eyeZ()).putFloat(0f);
+                uniforms.putFloat(cam.viewX()).putFloat(cam.viewY()).putFloat(cam.viewZ()).putFloat(0f);
                 uniforms.putFloat(light.dirX()).putFloat(light.dirY()).putFloat(light.dirZ()).putFloat(0f);
                 uniforms.putFloat(lr).putFloat(lg).putFloat(lb).putFloat(0f);
                 uniforms.putFloat(light.ambientR()).putFloat(light.ambientG()).putFloat(light.ambientB()).putFloat(0f);
-                uniforms.putInt(base + batch.baseInstance());
+                uniforms.putInt(base + plan.batchFirst(batch));
                 int extras = light.extraCount();
                 uniforms.putInt(extras);
                 uniforms.position(EXTRA_OFFSET);
@@ -318,17 +319,17 @@ public final class Scene3DRenderer implements AutoCloseable {
                 uniforms.position(ShaderPrograms.SCENE3D.uniformBytes());
                 uniforms.flip();
 
-                int key = (batch.blendMode() == BlendMode3D.TRANSPARENT ? 2 : 0) | (batch.doubleSided() ? 1 : 0);
-                pass.bind((bloom ? pipelinesHdr : pipelines)[key], new GpuBindings(bindingsBuffers, new GpuTexture[]{textureFor(batch)}, uniforms));
+                int key = (plan.batchBlend(batch) == BlendMode3D.TRANSPARENT ? 2 : 0) | (plan.batchDoubleSided(batch) ? 1 : 0);
+                pass.bind((bloom ? pipelinesHdr : pipelines)[key], new GpuBindings(bindingsBuffers, new GpuTexture[]{textureFor(plan.batchTexture(batch))}, uniforms));
                 if (!meshBound) {
                     pass.bindMesh(target.vbo, target.ibo);
                     meshBound = true;
                 }
                 long indexOffsetBytes = (long) mesh.firstIndex() * Scene3DSnapshot.INDEX_STRIDE_BYTES;
                 pass.drawIndexedInstanced(mesh.indexCount(), indexOffsetBytes,
-                        batch.instanceCount(), mesh.firstVertex(), 0);
+                        instances, mesh.firstVertex(), 0);
                 drawCalls++;
-                instancesDrawn += batch.instanceCount();
+                instancesDrawn += instances;
             }
         }
         pass.end();
@@ -455,7 +456,7 @@ public final class Scene3DRenderer implements AutoCloseable {
 
     private void ensureGeometryUploaded(WorldTarget t, Scene3DSnapshot s) {
         if (!s.hasGeometry()) return;
-        if (t.lastPool == s.geometryKey() && t.uploadedGeomVersion == s.geometryVersion() && t.vbo != null && t.ibo != null) {
+        if (t.uploaded == s.geometry() && t.vbo != null && t.ibo != null) {
             return;
         }
         ByteBuffer vbSrc = s.vertices();
@@ -484,8 +485,7 @@ public final class Scene3DRenderer implements AutoCloseable {
         ibDst.position(0);
         t.ibo.markDirty(0, ibBytes);
 
-        t.lastPool = s.geometryKey();
-        t.uploadedGeomVersion = s.geometryVersion();
+        t.uploaded = s.geometry();
     }
 
     @Override

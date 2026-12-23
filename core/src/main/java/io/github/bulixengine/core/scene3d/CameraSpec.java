@@ -18,32 +18,57 @@ public final class CameraSpec {
     private final float[] proj = new float[16];
     private final float[] viewProj = new float[16];
     private final float[] frustumPlanes = new float[24];
-    private boolean dirty = true;
-    private long changes;
+    private boolean orthographic;
+    /** 正投影で縦に入るワールドの長さ。 */
+    private float height = 2.0f;
+    /** 正投影の視点の代わりにする点を、視線の後ろへ離す距離（どの画素からもほぼ同じ向きに見える）。 */
+    private static final float ORTHOGRAPHIC_VIEW_DISTANCE = 1e5f;
+    /** 変更の知らせ先（{@link Scene3DWorld}）。 */
+    private final Runnable changed;
 
-    /** 変更の通し回数（単調に増える）。 */
-    public long changeCount() { return changes; }
+    public CameraSpec() {
+        this(() -> { });
+    }
+
+    CameraSpec(Runnable changed) {
+        this.changed = changed;
+        solve();
+    }
 
     public void lookAt(float ex, float ey, float ez, float tx, float ty, float tz, float ux, float uy, float uz) {
         this.eyeX = ex; this.eyeY = ey; this.eyeZ = ez;
         this.targetX = tx; this.targetY = ty; this.targetZ = tz;
         this.upX = ux; this.upY = uy; this.upZ = uz;
-        this.dirty = true;
-        changes++;
+        edited();
     }
 
     public void setPerspective(float fovYRadians, float aspect, float nearZ, float farZ) {
         this.fovYRadians = Math.max(0.05f, Math.min((float) (Math.PI - 0.05), fovYRadians));
+        this.orthographic = false;
         this.aspect = Math.max(1e-4f, aspect);
         this.nearZ = Math.max(1e-4f, nearZ);
         this.farZ = Math.max(this.nearZ + 0.01f, farZ);
-        this.dirty = true;
-        changes++;
+        edited();
+    }
+
+    /** 正投影にする。縦に {@code height}（ワールドの長さ）が入り、横は縦横比で決まる。近い面は視点の後ろ（負）でもよい。 */
+    public void setOrthographic(float height, float aspect, float nearZ, float farZ) {
+        this.orthographic = true;
+        this.height = Math.max(1e-6f, height);
+        this.aspect = Math.max(1e-4f, aspect);
+        this.nearZ = nearZ;
+        this.farZ = Math.max(nearZ + 0.01f, farZ);
+        edited();
+    }
+
+    private void edited() {
+        solve();
+        changed.run();
     }
 
     /**
      * {@code o} の視点・注視点・上方向・画角・縦横比・近遠の面を写す（M4-5b。描画の側が、論理の側の写し {@link Scene3DSnapshot} のカメラを
-     * 自分の作業用のカメラへ写し、自分の描く範囲の縦横比を入れて使う）。変更の通し回数は進めない。
+     * 自分の作業用のカメラへ写し、自分の描く範囲の縦横比を入れて使う）。
      */
     public void copyFrom(CameraSpec o) {
         eyeX = o.eyeX; eyeY = o.eyeY; eyeZ = o.eyeZ;
@@ -53,15 +78,16 @@ public final class CameraSpec {
         aspect = o.aspect;
         nearZ = o.nearZ;
         farZ = o.farZ;
-        dirty = true;
+        orthographic = o.orthographic;
+        height = o.height;
+        solve();
     }
 
     public void setAspect(float aspect) {
         float clamped = Math.max(1e-4f, aspect);
         if (Math.abs(clamped - this.aspect) > 1e-6f) {
             this.aspect = clamped;
-            this.dirty = true;
-            changes++;
+            edited();
         }
     }
 
@@ -76,22 +102,34 @@ public final class CameraSpec {
     public float nearZ() { return nearZ; }
     public float farZ() { return farZ; }
 
-    public void ensureUpdated() {
-        if (!dirty) return;
+    public boolean orthographic() { return orthographic; }
+    /** 陰影の視線の始点（透視投影は視点。正投影は視線がどこでも平行なので、視点を後ろへ遠く離した点）。 */
+    public float viewX() { return orthographic ? eyeX + view[2] * ORTHOGRAPHIC_VIEW_DISTANCE : eyeX; }
+    public float viewY() { return orthographic ? eyeY + view[6] * ORTHOGRAPHIC_VIEW_DISTANCE : eyeY; }
+    public float viewZ() { return orthographic ? eyeZ + view[10] * ORTHOGRAPHIC_VIEW_DISTANCE : eyeZ; }
+
+    /** 点 {@code (x, y, z)} の奥行きの順の値（大きいほど奥。半透明を奥から描く並べ方に使う）。負にならない。 */
+    public float sortDepth(float x, float y, float z) {
+        if (orthographic) return Math.max(0f, -(view[2] * x + view[6] * y + view[10] * z + view[14]) - nearZ);
+        float dx = x - eyeX, dy = y - eyeY, dz = z - eyeZ;
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    private void solve() {
         computeView();
-        computePerspective();
+        if (orthographic) computeOrthographic();
+        else computePerspective();
         multiply4x4(proj, view, viewProj);
         extractFrustumPlanes();
-        dirty = false;
     }
-    public float[] viewProjMatrix() { ensureUpdated(); return viewProj; }
-    public float[] frustumPlanes() { ensureUpdated(); return frustumPlanes; }
+
+    public float[] viewProjMatrix() { return viewProj; }
+    public float[] frustumPlanes() { return frustumPlanes; }
 
     /**
      * ワールド空間 AABB がフラスタムと交差するか（Gribb/Hartmann + p-vertex 判定）。
      */
     public boolean intersectsAabb(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
-        ensureUpdated();
         for (int p = 0; p < 6; p++) {
             int off = p * 4;
             float a = frustumPlanes[off];
@@ -151,6 +189,16 @@ public final class CameraSpec {
         proj[10] = (farZ + nearZ) * invNf;
         proj[11] = -1.0f;
         proj[14] = (2.0f * farZ * nearZ) * invNf;
+    }
+
+    private void computeOrthographic() {
+        float invNf = 1.0f / (nearZ - farZ);
+        for (int i = 0; i < 16; i++) proj[i] = 0.0f;
+        proj[0] = 2.0f / (height * aspect);
+        proj[5] = 2.0f / height;
+        proj[10] = 2.0f * invNf;
+        proj[14] = (farZ + nearZ) * invNf;
+        proj[15] = 1.0f;
     }
 
     private static void multiply4x4(float[] a, float[] b, float[] out) {

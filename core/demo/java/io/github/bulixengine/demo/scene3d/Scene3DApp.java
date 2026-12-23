@@ -1,21 +1,23 @@
 package io.github.bulixengine.demo.scene3d;
 
-
-import io.github.bulixengine.web.Document;
 import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.common.scene3d.SceneImpl;
 import io.github.bulixengine.demo.DemoLaunch;
-import io.github.bulixengine.demo.scene3d.three.Geometry;
-import io.github.bulixengine.demo.scene3d.three.Material;
-import io.github.bulixengine.demo.scene3d.three.Mesh;
-import io.github.bulixengine.demo.scene3d.three.Object3D;
-import io.github.bulixengine.demo.scene3d.three.Scene3D;
+import io.github.bulixengine.extension.scene3d.BufferGeometry;
+import io.github.bulixengine.extension.scene3d.DirectionalLight;
+import io.github.bulixengine.extension.scene3d.Material;
+import io.github.bulixengine.extension.scene3d.Mesh;
+import io.github.bulixengine.extension.scene3d.Object3D;
+import io.github.bulixengine.extension.scene3d.PerspectiveCamera;
+import io.github.bulixengine.extension.scene3d.Scene;
+import io.github.bulixengine.web.Document;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
 /**
- * インタラクティブな 3D のデモ（{@link Scene3D} の使い方の見本）。{@code <scene-3d>} 2 枚:
+ * インタラクティブな 3D のデモ（公開 API {@link Scene} の使い方の見本。利用者は {@code Scene3D#scene} から引く）。{@code <scene-3d>} 2 枚:
  * ①粗さ × 金属度の GGX PBR の球の格子 ②コードで組み立てた glTF（.gltf の埋め込み）の回転する角錐と、小さな球・床。
  * どちらもドラッグで回転・ホイールでズーム、物体にマウスを乗せると光り、クリックで選択できる。
  * 窓では GL、{@code --png} ではソフトウェアの 3D ラスタライザで描かれる（同じシーンモデル）。
@@ -36,88 +38,104 @@ public final class Scene3DApp {
 
     static void wire(StandaloneHost view) {
         Document doc = view.document();
-        Scene3D grid = Scene3D.of(view, "grid");
-        Scene3D model = Scene3D.of(view, "model");
+        Scene grid = SceneImpl.of(view.ui(), view.ui().findNode("grid")), model = SceneImpl.of(view.ui(), view.ui().findNode("model"));
         buildGrid(grid, doc);
         Object3D pyramid = buildModel(model, doc);
+        glow(grid, model, true);
 
-        boolean[] spinning = {true};
+        boolean[] on = {true, true}; // 回転・ブルーム
         doc.getElementById("bloom").addEventListener("click", e -> {
-            boolean on = !model.bloomEnabled();
-            model.bloom(on);
-            grid.bloom(on);
-            doc.getElementById("bloomState").setTextContent(on ? "Bloom ON" : "Bloom OFF");
+            glow(grid, model, on[1] = !on[1]);
+            doc.getElementById("bloomState").setTextContent(on[1] ? "Bloom ON" : "Bloom OFF");
         });
         doc.getElementById("spin").addEventListener("click", e -> {
-            spinning[0] = !spinning[0];
-            doc.getElementById("state").setTextContent(spinning[0] ? "回転中" : "停止中");
+            on[0] = !on[0];
+            doc.getElementById("state").setTextContent(on[0] ? "回転中" : "停止中");
         });
-        // 角度は「経過時間の積算」で進める（絶対時刻から計算すると、停止して再開したときに止まっていた時間ぶん角度が飛ぶ）
-        double[] angle = {0};
-        model.animate((dt, t) -> {
-            if (!spinning[0]) return;
-            angle[0] += dt * 0.9;
-            pyramid.rotation.set(0.25, angle[0], 0);
+        // 角度は経過時間の積算で進める（時刻から計算すると、止めて再開したときに止まっていた時間ぶん角度が飛ぶ）
+        double[] last = {Double.NaN};
+        model.setAnimationLoop(time -> {
+            double dt = Double.isNaN(last[0]) ? 0 : (time - last[0]) / 1000;
+            last[0] = time;
+            if (on[0]) pyramid.rotateY(dt * 0.9);
         });
     }
 
-    /** 4 × 5 の球。行 = 金属度（1 → 0）、列 = 粗さ（0.15 → 0.95）。乗せると光り、クリックで選ぶ。 */
-    private static void buildGrid(Scene3D scene, Document doc) {
-        scene.background(0x141B34).orbitControls(true).bloom(true, 1.0, 0.7, 12);
-        scene.camera().position(0, 1.2, 9).lookAt(0, 0, 0).fov(32);
-        scene.directionalLight(0xFFF7EB, 1.1, -0.4, -0.6, -1);
-        scene.ambientLight(0x57 << 16 | 0x5C << 8 | 0x70, 1);
+    private static void glow(Scene grid, Scene model, boolean on) {
+        if (on) {
+            grid.setBloom(1.0, 0.7, 12);
+            model.setBloom(0.9, 0.9, 14);
+        } else {
+            grid.clearBloom();
+            model.clearBloom();
+        }
+    }
 
-        Geometry sphere = Geometry.sphere(0.42, 32, 48);
+    /** 背景・カメラ・平行な光・環境光。 */
+    private static void stage(Scene scene, double fov, double y, double z, double lookY, int sun, double strength, double dx, double dy, double dz, int sky) {
+        scene.setBackground(0xFF141B34);
+        scene.setOrbitControls(true);
+        PerspectiveCamera camera = scene.createPerspectiveCamera(fov, 0.1, 100);
+        camera.setPosition(0, y, z);
+        camera.lookAt(0, lookY, 0);
+        scene.setCamera(camera);
+        DirectionalLight light = scene.createDirectionalLight(sun, strength);
+        light.setDirection(dx, dy, dz);
+        scene.add(light);
+        scene.add(scene.createAmbientLight(sky, 1));
+    }
+
+    /** 4 × 5 の球。行 = 金属度（1 → 0）、列 = 粗さ（0.15 → 0.95）。乗せるとふくらみ、クリックで選ぶ。 */
+    private static void buildGrid(Scene scene, Document doc) {
+        stage(scene, 32, 1.2, 9, 0, 0xFFF7EB, 1.1, -0.4, -0.6, -1, 0x575C70);
+        BufferGeometry sphere = scene.createSphereGeometry(0.42, 48, 32);
         int rows = 4, cols = 5;
         int[] base = {0xE8B04A, 0xB8C4D0, 0xD2503C, 0x4B8FE0};
         Mesh[] selected = {null};
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
-                double metal = 1.0 - r / (double) (rows - 1);
-                double rough = 0.15 + 0.8 * c / (cols - 1);
-                Mesh ball = new Mesh(sphere, new Material(base[r]).metalness(metal).roughness(rough));
-                ball.name = String.format("金属度 %.2f・粗さ %.2f", metal, rough);
-                ball.position.set((c - (cols - 1) / 2.0) * 1.25, ((rows - 1) / 2.0 - r) * 1.2, 0);
-                ball.onPointerEnter(h -> ball.scale.set(1.12));
-                ball.onPointerLeave(h -> ball.scale.set(1));
-                ball.onClick(h -> {
-                    if (selected[0] != null) selected[0].material().emissive(0, 0);
+                double metal = 1.0 - r / (double) (rows - 1), rough = 0.15 + 0.8 * c / (cols - 1);
+                Mesh ball = scene.createMesh(sphere, scene.createMaterial().setColor(base[r]).setMetalness(metal).setRoughness(rough));
+                ball.setName(String.format("金属度 %.2f・粗さ %.2f", metal, rough));
+                ball.setPosition((c - (cols - 1) / 2.0) * 1.25, ((rows - 1) / 2.0 - r) * 1.2, 0);
+                ball.addEventListener("pointerenter", e -> ball.setScale(1.12));
+                ball.addEventListener("pointerleave", e -> ball.setScale(1));
+                ball.addEventListener("click", e -> {
+                    if (selected[0] != null) selected[0].getMaterial().setEmissiveIntensity(0);
                     selected[0] = ball;
-                    ball.material().emissive(0x60A0FF, 0.6);
-                    doc.getElementById("gridPicked").setTextContent(ball.name);
+                    ball.getMaterial().setEmissive(0x60A0FF).setEmissiveIntensity(0.6);
+                    doc.getElementById("gridPicked").setTextContent(ball.getName());
                 });
                 scene.add(ball);
             }
         }
     }
 
-    /** 埋め込み .gltf（角錐）を読み、まわりに小さな球と床を置く。回す対象を返す。 */
-    private static Object3D buildModel(Scene3D scene, Document doc) {
-        scene.background(0x141B34).orbitControls(true).bloom(true, 0.9, 0.9, 14);
-        scene.camera().position(0, 1.4, 5.2).lookAt(0, 0.5, 0).fov(38);
-        scene.directionalLight(0xFFFAF2, 1.2, -0.5, -0.8, -0.6);
-        scene.ambientLight(0x2E3342, 1);
-
+    /** 埋め込み .gltf（角錐）を読み、まわりに小さな球と床を置く。回す物を返す。クリックは場面で 1 度に受ける。 */
+    private static Object3D buildModel(Scene scene, Document doc) {
+        stage(scene, 38, 1.4, 5.2, 0.5, 0xFFFAF2, 1.2, -0.5, -0.8, -0.6, 0x2E3342);
         Object3D pyramid = scene.loadGltf(pyramidGltf());
-        pyramid.name = "角錐";
-        pyramid.onClick(h -> doc.getElementById("picked").setTextContent(pyramid.name));
+        pyramid.setRotation(0.25, 0, 0);
+        scene.add(pyramid);
 
-        // 小さな球は発光するランプ（強さ 3 = HDR で 1 を超えるので、Bloom で光って見える）
-        Geometry ball = Geometry.sphere(0.16, 16, 24);
-        Material lampOff = new Material(0x302010).roughness(0.5).emissive(0xFFC060, 3);
+        // 小さな球は発光するランプ（強さ 3 = HDR で 1 を超えるので、ブルームで光って見える）
+        BufferGeometry ball = scene.createSphereGeometry(0.16, 24, 16);
+        Material lampLook = scene.createMaterial().setColor(0x302010).setRoughness(0.5).setEmissive(0xFFC060).setEmissiveIntensity(3);
         for (int i = 0; i < 6; i++) {
             double ang = i * Math.PI / 3;
-            Mesh lamp = new Mesh(ball, lampOff);
-            lamp.name = "ランプ " + (i + 1);
-            lamp.position.set(Math.cos(ang) * 1.7, -0.55, Math.sin(ang) * 1.7);
-            lamp.onClick(h -> doc.getElementById("picked").setTextContent(lamp.name));
+            Mesh lamp = scene.createMesh(ball, lampLook);
+            lamp.setName("ランプ " + (i + 1));
+            lamp.setPosition(Math.cos(ang) * 1.7, -0.55, Math.sin(ang) * 1.7);
             scene.add(lamp);
         }
-        Mesh floor = new Mesh(Geometry.plane(6, 6), new Material(0x2A3355).roughness(0.8));
-        floor.name = "床";
-        floor.position.set(0, -0.7, 0);
+        Mesh floor = scene.createMesh(scene.createPlaneGeometry(6, 6), scene.createMaterial().setColor(0x2A3355).setRoughness(0.8));
+        floor.setName("床");
+        floor.setPosition(0, -0.7, 0);
         scene.add(floor);
+        scene.addEventListener("click", e -> {
+            String name = e.getTarget().getName();
+            if (!name.equals("床")) doc.getElementById("picked").setTextContent(name.isEmpty() ? "角錐" : name);
+        });
         return pyramid;
     }
 

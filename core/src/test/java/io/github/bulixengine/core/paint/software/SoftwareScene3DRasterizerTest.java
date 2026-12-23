@@ -234,7 +234,7 @@ class SoftwareScene3DRasterizerTest {
         // 回帰: createSphere の巻き方向が逆で、背面カリングのもとで球の奥の内側が描かれていた
         Scene3DWorld w = world();
         MeshHandle sphere = w.geometry().createSphere(1f, 12, 16);
-        java.nio.ByteBuffer vb = w.geometry().vertexBufferSlice(), ib = w.geometry().indexBufferSlice();
+        java.nio.ByteBuffer vb = w.geometry().buffers().vertices(), ib = w.geometry().buffers().indices();
         int stride = io.github.bulixengine.core.scene3d.GeometryPool.VERTEX_STRIDE_BYTES;
         int bad = 0, tested = 0;
         for (int t = 0; t < sphere.indexCount() / 3; t++) {
@@ -304,16 +304,18 @@ class SoftwareScene3DRasterizerTest {
 
     @Test
     void extraLightsAddUpAndStopAtTheCapacity() {
-        LightDesc l = new LightDesc();
+        Scene3DWorld lit = new Scene3DWorld();
+        LightDesc l = lit.light();
         for (int i = 0; i < LightDesc.MAX_EXTRA; i++) assertTrue(l.addPoint(i, 1, 0, 1, 1, 1, 1, 5));
         assertFalse(l.addPoint(0, 0, 0, 1, 1, 1, 1, 5), "満杯では足せない");
         assertEquals(LightDesc.MAX_EXTRA, l.extraCount());
-        long before = l.changeCount();
-        l.clearExtras();
+        var before = lit.snapshot();
+        l.resetToDefaults();
         assertEquals(0, l.extraCount());
-        assertTrue(l.changeCount() > before, "外すと見た目の変更として数える");
-        l.clearExtras();
-        assertEquals(before + 1, l.changeCount(), "空のまま外しても数えない");
+        var cleared = lit.snapshot();
+        assertNotSame(before, cleared, "外すと見た目が変わる");
+        l.resetToDefaults();
+        assertSame(cleared, lit.snapshot(), "空のまま外しても変わらない");
 
         Scene3DWorld w = floorWorld();
         w.light().addPoint(-1.5f, 1.5f, 0, 1f, 1f, 1f, 4f, 8f);
@@ -326,9 +328,9 @@ class SoftwareScene3DRasterizerTest {
     @Test
     void extraLightsAreSeenByTheRedrawGate() {
         Scene3DWorld w = floorWorld();
-        long before = w.changeCount();
+        var before = w.snapshot();
         w.light().addPoint(0, 1, 0, 1, 1, 1, 1, 4);
-        assertNotEquals(before, w.changeCount(), "ライトを足したら描き直しが要る");
+        assertNotSame(before, w.snapshot(), "ライトを足したら描き直しが要る");
     }
 
     // ------------------------------------------------------------------ ベースカラー画像

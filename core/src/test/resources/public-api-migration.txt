@@ -182,7 +182,7 @@ extension.HostFont | extension | M6f-7F | 済み（M6f-7F）: extension の字�
 extension.HostTextRun | extension | M6f-7F | 済み（M6f-7F）: extension の書体へ渡す文字の並び（文字・書体の名前・大きさ・ベースライン・色・太字ほかの飾り・CSS px と画素の大きさ。エンジンの内部の型は含まない） | HostFontContractTest
 extension.HostImage | extension | M6f-7G-1 | 済み（M6f-7G-1）: extension の画像の出所の答え（SurfaceImage〈復号した画素〉か EncodedImage〈エンジンが復号するファイルの中身〉の sealed。ImageSource#load が返す） | HostImageSourceTest
 extension.EncodedImage | extension | M6f-7G-1 | 済み（M6f-7G-1）: extension のエンジンが復号する画像のファイルの中身（PNG・JPEG・GIF・SVG ほか。SVG の名前の URL は描く大きさでラスタライズ。旧 MOD が global の文脈へ入れた SVG の取得元と資源の読み手〈HostServices の svgSource・svgResourceReader・svgHttpSource〉） | HostImageSourceTest
-host.OfficialExtensions | host | M6f-5C | 済み（M6f-5C）: host の公式の拡張の入口（scene3d()。<scene-3d> の定義と Scene3D のサービス。標準の要素から外した） | Scene3DControllerTest
+host.OfficialExtensions | host | M6f-5C | 済み（M6f-5C）: host の公式の拡張の入口（scene3d()。<scene-3d> の定義と Scene3D のサービス。標準の要素から外した） | SceneApiTest
 host.DocumentTransform | host | M6f-5B | 済み（M6f-5B）: host の解析の前の変換（view.load(source, transform) だけが掛ける。公式の Markdown は markdown()〈起動用の橋 EnginePlatform#markdownToHtml〉。通常の load・innerHTML は Markdown・<include>・独自の空要素・属性の別名を解かない。失敗したら今の文書を保つ） | DocumentTransformTest
 host.View#frame | host | M6f-4A | 済み（M6f-4A）: host の view.frame(nowMs, force)（論理の側の stepLogic と確定したフレームの render を続けて行う簡易の入口。分離した駆動と同じ経路） | FrameSnapshotTest
 host.View#pixels | host | M6f-4A | 済み（M6f-4A）: host の画素の出力（描画の側。最後に描いた画素） | SurfaceResourcesTest
@@ -208,9 +208,32 @@ host.TextInputHints | host | M6f-3D | 済み（M6f-3D）: host の IME・仮想�
 host.Tooltip | host | M6f-3D | 済み（M6f-3D）: host の title のツールチップ（文字と位置。ViewInput#tooltip。注入した時計で遅延） | GlobalAttributeBehaviorTest
 host.EditState | host | M6f-4B | 済み（M6f-4B）: host のテキスト欄の編集の状態（UTF-16 の選択の範囲と向き・変換中の文字列・キャレットの矩形） | ImeCompositionTest
 host.Invalidation | host | M6f-4B | 済み（M6f-4B）: host の外の入力の変化の知らせ | ViewInputTest
-extension.scene3d.Hit3DResult | extension | M6f-5C | 済み（M6f-5C）: 公式の 3D 拡張の当たりの値（旧 api.scene3d.Hit3DResult） | Scene3DControllerTest
-extension.scene3d.Scene3DController | extension | M6f-5C | 済み（M6f-5C）: 公式の 3D 拡張の 1 つの <scene-3d> の操作（旧 api.scene3d.Scene3DController。旧 View#scene3d(id) は view.extensions().require(Scene3D.class).controller(id)） | Scene3DControllerTest
-extension.scene3d.Scene3D | extension | M6f-5C | 済み（M6f-5C）: 公式の 3D 拡張のサービス（controller(id)。拡張を入れたビューだけが持つ） | Scene3DControllerTest
+extension.scene3d.Scene3D | extension | P6a | 済み（P6a）: 公式の 3D 拡張のサービス（scene(id)。旧 controller(id)。拡張を入れたビューだけが持つ） | SceneApiTest
+extension.scene3d.Scene | extension | P6a | 済み（P6a）: 1 つの <scene-3d> の場面（旧 Scene3DController。物・形・材質を作り、カメラ・背景・時刻・当たりを持つ） | SceneApiTest
+extension.scene3d.SceneNode | extension | P6a | 済み（P6a）: 物を子に持てるもの（場面と物。子の並びとイベントの受け手） | SceneApiTest
+extension.scene3d.Object3D | extension | P6a | 済み（P6a）: 場面の物（姿勢・親子・可視・名前。旧 Scene3DController の番号の口） | SceneApiTest
+extension.scene3d.Group | extension | P6a | 済み（P6a）: 形を持たない物 | SceneApiTest
+extension.scene3d.Mesh | extension | P6a | 済み（P6a）: 形と材質を持つ物 | SceneApiTest
+extension.scene3d.Camera | extension | P6a | 済み（P6a）: カメラの共通の口 | SceneApiTest
+extension.scene3d.PerspectiveCamera | extension | P6a | 済み（P6a）: 透視投影のカメラ | SceneApiTest
+extension.scene3d.OrthographicCamera | extension | P6a | 済み（P6a）: 正投影のカメラ | SceneApiTest
+extension.scene3d.Light | extension | P6a | 済み（P6a）: ライトの共通の口 | SceneApiTest
+extension.scene3d.AmbientLight | extension | P6a | 済み（P6a）: 環境光 | SceneApiTest
+extension.scene3d.DirectionalLight | extension | P6a | 済み（P6a）: 平行な光 | SceneApiTest
+extension.scene3d.PointLight | extension | P6a | 済み（P6a）: 点の光 | SceneApiTest
+extension.scene3d.SpotLight | extension | P6a | 済み（P6a）: 円錐の光 | SceneApiTest
+extension.scene3d.BufferGeometry | extension | P6a | 済み（P6a）: 三角形の形 | SceneApiTest
+extension.scene3d.BufferAttribute | extension | P6a | 済み（P6a）: 頂点ごとの値の並び（利用者が作る値） | SceneMathTest
+extension.scene3d.Material | extension | P6a | 済み（P6a）: 材質 | SceneApiTest
+extension.scene3d.Texture | extension | P6a | 済み（P6a）: 材質に貼る画像 | SceneApiTest
+extension.scene3d.Raycaster | extension | P6a | 済み（P6a）: ワールドのレイで物を選ぶ道具 | SceneApiTest
+extension.scene3d.Intersection | extension | P6a | 済み（P6a）: レイが当たった所（旧 Hit3DResult） | SceneApiTest
+extension.scene3d.Object3DEvent | extension | P6a | 済み（P6a）: 3D の物のイベント | SceneEventsTest
+extension.scene3d.Object3DListener | extension | P6a | 済み（P6a）: 3D の物のイベントの受け手（利用者が実装） | SceneEventsTest
+extension.scene3d.Vector3 | extension | P6a | 済み（P6a）: 3 つの数の組（純 Java の値） | SceneMathTest
+extension.scene3d.Quaternion | extension | P6a | 済み（P6a）: 回転 | SceneMathTest
+extension.scene3d.Matrix4 | extension | P6a | 済み（P6a）: 4×4 の行列 | SceneMathTest
+extension.scene3d.Color | extension | P6a | 済み（P6a）: 色 | SceneMathTest
 platform.media.VideoDecoder | platform | M6f-7A | 済み（M6f-7A）: platform の動画の復号の契約（旧 api.spi.VideoDecoder。既定はクラスパスの口、無ければ NativeCall の上にエンジンが組む OS のデコーダ） | VideoDecoderBridgeTest
 platform.media.VideoStream | platform | M6f-7A | 済み（M6f-7A）: platform の動画の復号の流れ（旧 api.spi.VideoStream） | VideoDecoderBridgeTest
 platform.media.AudioOutput | platform | M6f-7G-3 | 済み（M6f-7G-3）: platform の動画の音の出口（旧 core.media.AudioSink。View.Builder#audio で要素ごとに作る。単体は JavaSound、MOD は OpenAL） | VideoAudioContractTest

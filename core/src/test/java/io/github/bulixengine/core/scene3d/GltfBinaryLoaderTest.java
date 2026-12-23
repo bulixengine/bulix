@@ -86,7 +86,7 @@ class GltfBinaryLoaderTest {
         assertEquals(3, m.indexCount());
         assertEquals(1f, m.maxX());
         assertEquals(1f, m.maxY());
-        ByteBuffer vb = w.geometry().vertexBufferSlice();
+        ByteBuffer vb = w.geometry().buffers().vertices();
         // 位置
         assertEquals(1f, vb.getFloat(GeometryPool.VERTEX_STRIDE_BYTES));
         assertEquals(1f, vb.getFloat(2 * GeometryPool.VERTEX_STRIDE_BYTES + 4));
@@ -124,7 +124,7 @@ class GltfBinaryLoaderTest {
                 """;
         Scene3DWorld w = new Scene3DWorld();
         GltfBinaryLoader.load(glb(json, b.array()), w);
-        ByteBuffer vb = w.geometry().vertexBufferSlice();
+        ByteBuffer vb = w.geometry().buffers().vertices();
         int s = GeometryPool.VERTEX_STRIDE_BYTES;
         assertEquals(1f, vb.getFloat(s), 0);                  // 頂点 1 の x
         assertEquals(1f, vb.getFloat(s + 6 * 4), 1e-6);        // 頂点 1 の u
@@ -149,7 +149,7 @@ class GltfBinaryLoaderTest {
             GltfBinaryLoader.load(glb(json, bin), w);
             assertEquals(6, w.geometry().mesh(0).indexCount(), "mode " + mode);
             // どちらの向きも +Z を向く（法線の z が正）
-            ByteBuffer ib = w.geometry().indexBufferSlice(), vb = w.geometry().vertexBufferSlice();
+            ByteBuffer ib = w.geometry().buffers().indices(), vb = w.geometry().buffers().vertices();
             for (int t = 0; t < 2; t++) {
                 int a = ib.getInt(t * 12), c = ib.getInt(t * 12 + 4), d = ib.getInt(t * 12 + 8);
                 float[] p = new float[9];
@@ -181,7 +181,7 @@ class GltfBinaryLoaderTest {
         Scene3DWorld w = new Scene3DWorld();
         GltfBinaryLoader.Result r = GltfBinaryLoader.load(glb(triJson("", "", nodes), TRI_BIN), w);
         assertEquals(2, r.allNodes().length);
-        w.transformSystem().update(w.arena(), w.geometry());
+        w.solve();
         int child = r.allNodes()[1];
         OffHeapAccess a = new OffHeapAccess(w, child);
         assertEquals(10f, a.m(12), 1e-5);
@@ -220,7 +220,7 @@ class GltfBinaryLoaderTest {
         int parent = w.arena().allocateNode();
         w.arena().setPosition(parent, 100, 0, 0);
         GltfBinaryLoader.Result r = GltfBinaryLoader.load(glb(simpleTri(), TRI_BIN), w, parent);
-        w.transformSystem().update(w.arena(), w.geometry());
+        w.solve();
         assertEquals(100f, new OffHeapAccess(w, r.rootNodes()[0]).m(12), 1e-5);
     }
 
@@ -355,7 +355,7 @@ class GltfBinaryLoaderTest {
         assertEquals(0xFF0000, p.get(32, 36) & 0xFFFFFF, "三角形の中は赤（unlit）");
         assertEquals(0, p.get(2, 2) & 0xFFFFFF, "外は背景");
         Raycaster3D.Hit hit = new Raycaster3D.Hit();
-        assertTrue(new Raycaster3D().cast(w, 0.25f, 0.25f, 5, 0, 0, -1, 100f, hit));
+        assertTrue(new Raycaster3D().cast(w.snapshot(), 0.25f, 0.25f, 5, 0, 0, -1, 100f, hit));
         assertEquals(r.rootNodes()[0], hit.node);
     }
 

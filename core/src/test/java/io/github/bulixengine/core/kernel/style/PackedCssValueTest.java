@@ -33,7 +33,7 @@ class PackedCssValueTest {
         assertEquals(0.5f, PackedCssValue.floatPayload(n));
         long c = PackedCssValue.color(0xFFFF8800);
         assertEquals(PackedCssValue.K_COLOR, PackedCssValue.kind(c));
-        assertEquals(0xFFFF8800, PackedCssValue.colorArgb(c));
+        assertEquals(0xFFFF8800, (int) c);
         long k = PackedCssValue.keyword(77);
         assertEquals(PackedCssValue.K_KEYWORD, PackedCssValue.kind(k));
         assertEquals(77, PackedCssValue.payload(k));

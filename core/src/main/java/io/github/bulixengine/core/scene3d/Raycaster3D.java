@@ -1,14 +1,13 @@
 package io.github.bulixengine.core.scene3d;
 
-import io.github.bulixengine.core.kernel.memory.OffHeapFloatColumn;
 import java.nio.ByteBuffer;
 
 /**
- * 3D のレイキャスト（X3-3）。{@link Scene3DArena} のワールド AABB から作る BVH で候補を絞り、メッシュの三角形で厳密に判定する。
- * GPU にも描画バックエンドにも依らない純 CPU の処理で、ヘッドレスでも同じ結果になる（クリック・ホバーの当たり判定の土台）。
+ * 3D のレイキャスト。ワールドの不変の写し（{@link Scene3DSnapshot}。描けるノードだけ）のワールド AABB から作る BVH で候補を絞り、メッシュの
+ * 三角形で厳密に判定する。GPU にも描画バックエンドにも依らない純 CPU の処理で、ヘッドレスでも同じ結果になる（クリック・ホバーの当たり判定の土台）。
  *
- * <p>BVH は変換系が更新された版（{@link Scene3DArena#transformEpoch}）が変わったときだけ作り直す。レイごとの確保は結果の {@link Hit} だけ
- * （呼び出し側が使い回す）。可視でない（{@link Scene3DArena#FLAG_VISIBLE}）ノードは当たらない。三角形は表裏を問わない。</p>
+ * <p>BVH は写しのノードの部分の実体が替わったときだけ作り直す（カメラ・ライト・材質の変化では作り直さない）。作業用の配列は使い回し、
+ * レイごとには確保しない。隠したノードは当たらない。三角形は表裏を問わない。</p>
  */
 public final class Raycaster3D {
     /** 最も近い当たり。{@code node < 0} なら当たりなし。{@code t} はレイの媒介変数（方向が単位長なら距離）。 */
@@ -39,10 +38,20 @@ public final class Raycaster3D {
     private int[] prims = new int[0];
     private float[] primBox = new float[0];
     private int nodeCount;
-    private long builtEpoch = -1;
-    private int builtAlive = -1;
+    /** BVH を作ったときの写しのノードの部分（{@link Scene3DSnapshot#nodes}）。 */
+    private Object built;
     private final int[] stack = new int[STACK];
-    private int[] tmpOrder = new int[0];
+    private int[] tmpOrder = new int[0], order = new int[0];
+    private float[] boxes = new float[0];
+    private final CameraSpec camera = new CameraSpec();
+    private final float[] inverse = new float[16];
+    private final Hit each = new Hit();
+
+    /** 全ての当たりの受け手（{@code hit} は次の当たりで書き換わる）。 */
+    @FunctionalInterface
+    public interface HitSink {
+        void hit(Hit hit);
+    }
 
     /** BVH を作り直した回数（試験用）。 */
     public int rebuilds() {
@@ -52,38 +61,54 @@ public final class Raycaster3D {
     private int rebuilds;
 
     /**
-     * 画面上の点（左上原点の画素）から出るレイで最も近い当たりを {@code out} へ。当たりが無ければ {@code out.node} が負。
+     * 描く範囲（{@code viewportW × viewportH} の画素）の点（左上原点）から出るレイで最も近い当たりを {@code out} へ。当たりが無ければ
+     * {@code out.node} が負。カメラは写しのものを、描く範囲の縦横比で使う（描画器と同じ）。
      * @return 当たったか
      */
-    public boolean pickScreen(Scene3DWorld world, float px, float py, int viewportW, int viewportH, Hit out) {
-        float[] inv = new float[16];
-        if (!invert(world.camera().viewProjMatrix(), inv)) {
+    public boolean pickScreen(Scene3DSnapshot world, float px, float py, int viewportW, int viewportH, Hit out) {
+        float[] ray = new float[6];
+        if (!screenRay(world, 2f * px / viewportW - 1f, 1f - 2f * py / viewportH, viewportW, viewportH, ray)) {
             out.clear();
             return false;
         }
-        float nx = 2f * px / viewportW - 1f, ny = 1f - 2f * py / viewportH;
-        float[] a = unproject(inv, nx, ny, -1f), b = unproject(inv, nx, ny, 1f);
+        return cast(world, ray[0], ray[1], ray[2], ray[3], ray[4], ray[5], Float.POSITIVE_INFINITY, out);
+    }
+
+    /**
+     * 描く範囲の点（正規化した座標。左下が (-1, -1)、右上が (1, 1)）を通るレイ: 近い面の上の始点 xyz と、単位の向き xyz を {@code ray} へ。
+     * カメラがつぶれていれば偽。
+     */
+    public boolean screenRay(Scene3DSnapshot world, float nx, float ny, int viewportW, int viewportH, float[] ray) {
+        if (!invert(world.cameraInto(camera, viewportW, viewportH).viewProjMatrix(), inverse)) return false;
+        float[] a = unproject(inverse, nx, ny, -1f), b = unproject(inverse, nx, ny, 1f);
         float dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
         float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (len < 1e-12f) {
-            out.clear();
-            return false;
-        }
-        return cast(world, a[0], a[1], a[2], dx / len, dy / len, dz / len, Float.POSITIVE_INFINITY, out);
+        if (!(len >= 1e-12f)) return false;
+        System.arraycopy(a, 0, ray, 0, 3);
+        ray[3] = dx / len;
+        ray[4] = dy / len;
+        ray[5] = dz / len;
+        return true;
     }
 
     /** ワールド空間のレイ（始点・方向）。{@code tMax} までで最も近い当たりを {@code out} へ。 */
-    public boolean cast(Scene3DWorld world, float ox, float oy, float oz, float dx, float dy, float dz, float tMax, Hit out) {
-        Scene3DArena arena = world.arena();
-        world.transformSystem().update(arena, world.geometry());
-        refit(arena, world.geometry());
+    public boolean cast(Scene3DSnapshot world, float ox, float oy, float oz, float dx, float dy, float dz, float tMax, Hit out) {
         out.clear();
-        if (nodeCount == 0) return false;
+        walk(world, ox, oy, oz, dx, dy, dz, tMax, out, null);
+        return out.node >= 0;
+    }
 
+    /** レイが通る全てのノードの、ノードごとに最も近い当たりを {@code sink} へ渡す（順は決めない）。 */
+    public void castAll(Scene3DSnapshot world, float ox, float oy, float oz, float dx, float dy, float dz, float tMax, HitSink sink) {
+        walk(world, ox, oy, oz, dx, dy, dz, tMax, each, sink);
+    }
+
+    private void walk(Scene3DSnapshot world, float ox, float oy, float oz, float dx, float dy, float dz, float tMax, Hit out, HitSink sink) {
+        index(world);
+        if (nodeCount == 0) return;
         float ix = inv(dx), iy = inv(dy), iz = inv(dz);
         float best = tMax;
-        ByteBuffer vb = world.geometry().vertexBufferSlice();
-        ByteBuffer ib = world.geometry().indexBufferSlice();
+        ByteBuffer vb = world.geometry().rawVertices(), ib = world.geometry().rawIndices();
         int sp = 0;
         stack[sp++] = 0;
         while (sp > 0) {
@@ -92,10 +117,14 @@ public final class Raycaster3D {
             if (tn < 0) continue;
             if (count[n] > 0) {
                 for (int k = first[n], e = k + count[n]; k < e; k++) {
-                    int node = prims[k];
-                    if (!arena.isVisible(node)) continue;
                     if (slab(primBox, k * 6, ox, oy, oz, ix, iy, iz, best) < 0) continue;
-                    best = narrow(arena, world.geometry(), vb, ib, node, ox, oy, oz, dx, dy, dz, best, out);
+                    if (sink == null) {
+                        best = narrow(world, vb, ib, prims[k], ox, oy, oz, dx, dy, dz, best, out);
+                    } else {
+                        out.clear();
+                        narrow(world, vb, ib, prims[k], ox, oy, oz, dx, dy, dz, best, out);
+                        if (out.node >= 0) sink.hit(out);
+                    }
                 }
             } else {
                 // 近い子を後に積んで先に取り出す
@@ -107,7 +136,6 @@ public final class Raycaster3D {
                 else if (tr >= 0) stack[sp++] = r;
             }
         }
-        return out.node >= 0;
     }
 
     private static float inv(float d) {
@@ -131,17 +159,14 @@ public final class Raycaster3D {
     }
 
     /** ノードのメッシュの三角形で厳密に判定する（レイをローカル空間へ戻して Möller–Trumbore）。よい当たりなら {@code out} を更新して距離を返す。 */
-    private static float narrow(Scene3DArena arena, GeometryPool geo, ByteBuffer vb, ByteBuffer ib, int node,
+    private static float narrow(Scene3DSnapshot w, ByteBuffer vb, ByteBuffer ib, int node,
                                 float ox, float oy, float oz, float dx, float dy, float dz, float best, Hit out) {
-        int meshId = arena.meshId(node);
-        MeshHandle mesh = geo.meshOrNull(meshId);
+        MeshHandle mesh = w.mesh(w.meshId(node));
         if (mesh == null) return best;
-        OffHeapFloatColumn w = arena.worldMat();
-        int b = node * Scene3DArena.MAT_STRIDE;
-        float m0 = w.get(b), m1 = w.get(b + 1), m2 = w.get(b + 2);
-        float m4 = w.get(b + 4), m5 = w.get(b + 5), m6 = w.get(b + 6);
-        float m8 = w.get(b + 8), m9 = w.get(b + 9), m10 = w.get(b + 10);
-        float tx = w.get(b + 12), ty = w.get(b + 13), tz = w.get(b + 14);
+        float m0 = w.matrix(node, 0), m1 = w.matrix(node, 1), m2 = w.matrix(node, 2);
+        float m4 = w.matrix(node, 4), m5 = w.matrix(node, 5), m6 = w.matrix(node, 6);
+        float m8 = w.matrix(node, 8), m9 = w.matrix(node, 9), m10 = w.matrix(node, 10);
+        float tx = w.matrix(node, 12), ty = w.matrix(node, 13), tz = w.matrix(node, 14);
         // 3x3（列優先）の逆行列
         float c00 = m5 * m10 - m9 * m6, c01 = m9 * m2 - m1 * m10, c02 = m1 * m6 - m5 * m2;
         float det = m0 * c00 + m4 * c01 + m8 * c02;
@@ -185,7 +210,7 @@ public final class Raycaster3D {
         }
         if (bestTri < 0) return best;
         out.node = node;
-        out.entityTag = arena.entityTag(node);
+        out.entityTag = w.entityTag(node);
         out.triangle = bestTri;
         out.t = bestT;
         out.x = ox + dx * bestT;
@@ -198,42 +223,36 @@ public final class Raycaster3D {
 
     // ---- BVH の構築 ----
 
-    private void refit(Scene3DArena arena, GeometryPool geo) {
-        long epoch = arena.transformEpoch();
-        if (epoch == builtEpoch && arena.aliveCount() == builtAlive) return;
-        builtEpoch = epoch;
-        builtAlive = arena.aliveCount();
+    private void index(Scene3DSnapshot world) {
+        if (world.nodes() == built) return;
+        built = world.nodes();
         rebuilds++;
-        int n = 0;
-        int hw = arena.highWater();
-        if (tmpOrder.length < hw) tmpOrder = new int[hw];
-        OffHeapFloatColumn bounds = arena.bounds();
-        float[] box = new float[Math.max(1, hw) * 6];
-        for (int id = 0; id < hw; id++) {
-            if (!arena.isAlive(id) || arena.meshId(id) < 0 || geo.meshOrNull(arena.meshId(id)) == null) continue;
-            int o = id * Scene3DArena.BOUNDS_STRIDE;
-            for (int k = 0; k < 6; k++) box[n * 6 + k] = bounds.get(o + k);
-            tmpOrder[n] = id;
-            n++;
+        int n = world.count();
+        if (prims.length < n) {
+            int cap = Math.max(n, prims.length * 2);
+            tmpOrder = new int[cap];
+            order = new int[cap];
+            prims = new int[cap];
+            primBox = new float[cap * 6];
+            boxes = new float[cap * 6];
+            bb = new float[cap * 2 * 6];
+            left = new int[cap * 2];
+            right = new int[cap * 2];
+            first = new int[cap * 2];
+            count = new int[cap * 2];
         }
-        prims = new int[n];
-        primBox = new float[n * 6];
         nodeCount = 0;
         if (n == 0) return;
-        int[] idx = new int[n];
-        for (int i = 0; i < n; i++) idx[i] = i;
-        int cap = 2 * n;
-        if (bb.length < cap * 6) {
-            bb = new float[cap * 6];
-            left = new int[cap];
-            right = new int[cap];
-            first = new int[cap];
-            count = new int[cap];
+        int i = 0;
+        for (int id = world.next(0); id >= 0; id = world.next(id + 1), i++) {
+            for (int k = 0; k < 6; k++) boxes[i * 6 + k] = world.bound(id, k);
+            tmpOrder[i] = id;
+            order[i] = i;
         }
-        build(box, idx, 0, n);
-        for (int i = 0; i < n; i++) {
-            prims[i] = tmpOrder[idx[i]];
-            System.arraycopy(box, idx[i] * 6, primBox, i * 6, 6);
+        build(boxes, order, 0, n);
+        for (i = 0; i < n; i++) {
+            prims[i] = tmpOrder[order[i]];
+            System.arraycopy(boxes, order[i] * 6, primBox, i * 6, 6);
         }
     }
 

@@ -110,13 +110,12 @@ public final class SoftwareScene3DRasterizer {
             record Item(int node, float depth) {}
             List<Item> transparent = new ArrayList<>();
             List<Integer> opaqueNodes = new ArrayList<>();
-            for (int i = 0, n = world.count(); i < n; i++) {
+            for (int i = world.next(0); i >= 0; i = world.next(i + 1)) {
                 if (!cam.intersectsAabb(world.bound(i, 0), world.bound(i, 1), world.bound(i, 2),
                         world.bound(i, 3), world.bound(i, 4), world.bound(i, 5))) continue;
                 MaterialDesc mat = world.material(i);
                 if (mat.blendMode() == BlendMode3D.TRANSPARENT) {
-                    float dx = world.matrix(i, 12) - cam.eyeX(), dy = world.matrix(i, 13) - cam.eyeY(), dz = world.matrix(i, 14) - cam.eyeZ();
-                    transparent.add(new Item(i, dx * dx + dy * dy + dz * dz));
+                    transparent.add(new Item(i, cam.sortDepth(world.matrix(i, 12), world.matrix(i, 13), world.matrix(i, 14))));
                 } else {
                     opaqueNodes.add(i);
                 }
@@ -254,7 +253,7 @@ public final class SoftwareScene3DRasterizer {
             int tiles = tx * ty;
             Bins opaqueBins = bin(opaque, tx, ty), blendBins = bin(blend, tx, ty);
             LightDesc light = world.light();
-            float[] eye = {cam.eyeX(), cam.eyeY(), cam.eyeZ()};
+            float[] eye = {cam.viewX(), cam.viewY(), cam.viewZ()};
             Shader shader = new Shader(light, eye);
             java.util.function.IntConsumer tile = t -> {
                 int x0 = (t % tx) * TILE, y0 = (t / tx) * TILE;
@@ -457,7 +456,7 @@ public final class SoftwareScene3DRasterizer {
 
         /** 色（事前乗算の前の rgb・α。HDR は上限なし）を {@code out} へ。マスクで捨てるなら false。 */
         boolean shade(Tris t, int i, MaterialDesc m, float f0, float f1, float f2, boolean mask, float[] out) {
-            int base = m.baseColorArgb();
+            int base = m.drawnColorArgb();
             float alpha = ((base >>> 24) & 0xFF) / 255f;
             float cr = ((base >> 16) & 0xFF) / 255f, cg = ((base >> 8) & 0xFF) / 255f, cb = (base & 0xFF) / 255f;
             if (m.baseColorMap() != null) { // ベースカラー画像を基本色に掛ける（GL 版の uBaseTex と同じ）

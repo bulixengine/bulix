@@ -14,7 +14,8 @@
 #
 # ---- 変更の入口とスタイル ----
 core/dom/node/ChangeLedger#nodes,kinds,details,count,overflow,capacity | CARRY | 前のフレームの後に起きた DOM・属性・状態の変更と、あふれの境目（最後に全体を組んだ文書の節の数との比。M3f-4） | 次のフレームの始めに凍らせて（f* の欄へ）各段が読む。溢れたら全部を変わったとみなす | ChangeLedgerTest#randomChangesMatchAFreshBuildAtEveryStepWithTheLedgerAsTheOnlyInlet, FrameOracleTest#healthyEngineMatchesTheFreshSurface
-core/dom/node/ChangeLedger | NONE | fNodes fKinds fDetails fCount fOverflow fNodeless touched epoch | 凍らせた今のフレームの分と、そこから引いた触れた節（次に凍らせると替わる） | -
+core/dom/node/ChangeLedger#worlds,worldCount | CARRY | 前のフレームの後に中身が変わった 3D の世界（Java の API・入力。文書の変更の列とは別） | 次のフレームの始めに凍らせ（fWorlds）、層のある世界があれば描き直す（文書は組み直さない） | SceneApiTest#aStaticSceneIsNotRedrawnButAnApiChangeIs, Scene3DRedrawTest#softwareRedrawsOnlyWhenTheSceneChanges
+core/dom/node/ChangeLedger | NONE | fWorlds fWorldCount fNodes fKinds fDetails fCount fOverflow fNodeless touched epoch | 凍らせた今のフレームの分と、そこから引いた触れた節（次に凍らせると替わる） | -
 core/dom/StyleInvalidation | NONE | s | 部品（文書の状態への参照） | -
 core/css/InvalidationSets#byClass,byId,byAttribute,byState,childListReach,followReach,startBound,endBound,wholePrefix,formState,hasReach,hasSiblingReach | RESOURCE | スタイルシートから引いた、変更が及ぶ範囲の索引（hasReach は :has() の持ち主の範囲。M6f ⑩。範囲は主語の特徴で絞った不変の InvalidationScope。M7-4b） | スタイルシートの実体（作り直せば索引も作り直す）。byState は状態のビットごと（組の記憶は持たない） | FrameOracleTest#invalidationLeakMutantsAreAllKilled, FrameOracleTest#nonLocalCssFuzzHasNoDifferenceFromTheFreshSurface, FrameOracleTest#targetedInvalidationFuzzHasNoDifferenceFromTheFreshSurface
 core/css/InvalidationSets | NONE | subjectChain targets interner | 作る途中だけ使う（規則の主語を指す複合セレクタか・特徴 1 つの的を揃える表。作り終えたら表は捨てる） | -
@@ -135,7 +136,6 @@ gl/GlSurface#lastGpuMs | NONE | 計測 | - | -
 gl/GlHostState#prevFbo,prevReadFbo,prevDrawFbo,prevViewport,prevScissorTest,prevScissor,prevTex,prevAlign,prevPackAlign,prevUnpackRow,prevPackRow,prevClear,prevMask,prevProgram,prevVao,prevArrayBuf,prevElementBuf,prevUniformBuf,prevUniformBuf0,prevBlend,prevBlendFunc,prevDepthTest,prevDepthMask,prevCullFace,prevCullMode,prevFrontFace,prevActiveTexture,prevUnitTex,prevUnitBufTex | NONE | 呼び出し元の GL の状態。フレームの始まりに覚え、そのフレームの終わりに戻すだけ（描く結果に効かない。旧 GlDevice のフレームの欄） | - | -
 vulkan/VkDevice#lastGpuMillis | NONE | 計測 | - | -
 core/raster/Path2D#lastClose | NONE | 形の値（名前が似ているだけ） | - | -
-core/scene3d/Transform3DSystem#lastGeometryVersion | GENERATION | 3D の形（API が書き換えるメッシュの表）の世代 | 変形の系が形の範囲を求め直す所だけで読む（決定 CA） | -
 #
 # ---- ホスト・UI（common） ----
 common/host/StandaloneHost#lastSceneRoot,lastPaintVersion,lastNow | CARRY | 論理の側: 前に確定したシーンの根・描画の版・時刻。描画の側: 前に描いたシーンの根と補間を描き続ける終わりの時刻（M3f-6・M3f-7。前に描いたフレームと時刻は描画先ごとの DrawTarget へ移した。M6f-7B） | 論理の側は版と根が同じで補間も続かなければ確定しない。描画の側は確定したフレームが同じ実体で補間も止まっていれば描かない（補間が動いていれば確定したフレームを今の時刻で描く） | RepaintSkipTest#stillFramesAreSkippedAndEveryKindOfChangeIsPainted, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame, StandaloneHostWorkerTest#drawThreadKeepsInterpolatingWhileTheWorkerIsBlockedAndMatchesTheCallerHost
@@ -149,6 +149,7 @@ common/view/UiHitSupport#keyTrees,keyInert,context | CARRY | 前に作った当�
 common/view/UiHitSupport | NONE | interactionState inertAccept | 部品（対話状態への参照・inert の述語） | -
 common/host/StandaloneHost#seenImages | GENERATION | 読み込みを終えた画像の数（画像の取得の世代） | ビューが描画の側でフレームの前に読み、変わったら描き直す（決定 CA。面と窓のホストが共有。M6c ① で面から移した） | -
 common/host/WindowedView#lastRefresh | NONE | 入力の間引き（OS の描き直しの求めに描いた時刻。窓の移動の間に描く間隔） | - | -
+core/scene3d/Scene3DWorld#snapshot,nodeChunks,cameraPart,lightPart | CARRY | 3D の世界の直近の写しと、その部分（64 スロットの塊・カメラ・ライト） | 変更の入口（touch）が写しを捨て、変わった塊・カメラ・ライトだけを作り直す（決定 CA） | Scene3DWorldTest#theCarriedSnapshotMatchesAWorldBuiltFromScratch
 common/view/Scene3DWorlds#lastSnapshots | CARRY | 直近にフレームへ渡した 3D の写しの組 | どのワールドも変わっていなければ同じ実体を返す | Scene3DFrameBoundaryTest#carriedSnapshotSetMatchesTheSetBuiltFromScratch
 core/dom/ReactiveDomBinder#lastRenderedLists | CARRY | 前に描いたリストの値 | 値が等しければ DOM を作り直さない | CarriedListBindingOracleTest#carriedListsMatchTheListBuiltFromScratch
 common/view/EngineView#lastLayoutCostNanos,lastLayoutFinishedNanos | NONE | 計測（リサイズの間引きの目安） | - | -
@@ -161,7 +162,4 @@ web/FilePropertyBag#lastModified | NONE | File API の辞書 FilePropertyBag.las
 
 # ---- 外の資源の世代（M3f-3。決定 CA）----
 core/raster/Pixmap#version | GENERATION | 画像と canvas の画素の世代（書き換えるたびに進む） | GPU の画布の画像のテクスチャの表（GpuCanvas）が、写し直すかを決める所だけ | -
-core/scene3d/GeometryPool#version | GENERATION | 3D の形の表（API が足す・書き換えるメッシュ）の世代 | 変形の系（Transform3DSystem）と、写し（Scene3DSnapshot）を描く所がメッシュを写し直すかを決める所だけ | -
-core/scene3d/Scene3DSnapshot#geometryVersion | GENERATION | 写しを取ったときの 3D の形の表の世代（写しの値の一部） | 写しを描く所（CPU・GPU の 3D の描画器）がメッシュを写し直すかを決める所だけ | -
-core/scene3d/CameraSpec#dirty | GENERATION | 3D の世界のモデルの内側の汚れの印（利用者が書き換えるカメラ。行列を解き直すか） | モデルの内側だけ。エンジンへは不変の写し（Scene3DSnapshot）でだけ入る（決定 CA） | -
 core/text/font/SystemFonts#cachedWebVersion | GENERATION | Web フォントの登録の世代（WebFonts の登録のたびに進む） | 書体の解決（名前から書体を引く表を作り直すか）だけ | -

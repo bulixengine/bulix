@@ -195,6 +195,8 @@ public final class Scene3DDomSync {
         int sig;
         boolean seen;
         String src;
+        /** {@code src} のモデルの根のノード（読み込み直すときに外す。Java が足した子は外さない）。 */
+        int[] model = {};
         boolean hasShape;
     }
 
@@ -247,6 +249,7 @@ public final class Scene3DDomSync {
                         if (e == null) {
                             e = new Elem();
                             e.anchor = world.arena().allocateNode(parentNode);
+                            world.arena().claimForDocument(e.anchor);
                             e.parent = parentElem;
                             elems.put(c, e);
                             e.sig = sig + 1; // 初回は必ず適用
@@ -305,7 +308,7 @@ public final class Scene3DDomSync {
             float[] up = vec(attr(a, "up"), 3, new float[]{0f, 1f, 0f});
             float fov = num(camera != null ? attr(a, "fov") : scene.getAttribute("data-fov"), 45f);
             world.camera().lookAt(pos[0], pos[1], pos[2], at[0], at[1], at[2], up[0], up[1], up[2]);
-            world.camera().setPerspective((float) Math.toRadians(fov), world.camera().aspect(),
+            world.camera().setPerspective((float) Math.toRadians(fov), 1f,
                     num(attr(a, "near"), 0.1f), num(attr(a, "far"), 100f));
         }
 
@@ -351,6 +354,7 @@ public final class Scene3DDomSync {
         private void apply(HtmlNode el, Elem e) {
             Scene3DArena arena = world.arena();
             HtmlNode a = el;
+            arena.setName(e.anchor, a.getAttribute("id"));
             float[] p = vec(a.getAttribute("position"), 3, new float[]{0f, 0f, 0f});
             float[] r = vec(a.getAttribute("rotation"), 3, new float[]{0f, 0f, 0f});
             float[] s = vec(a.getAttribute("scale"), 3, null);
@@ -367,12 +371,14 @@ public final class Scene3DDomSync {
             String src = a.getAttribute("src");
             if (src != null && !src.isBlank()) {
                 if (!src.equals(e.src)) { // 読み込み直し: 前の glTF の子ノードを外す
-                    freeChildren(e.anchor);
+                    freeModel(e);
                     e.src = src;
                     byte[] bytes = bytes(src);
                     if (bytes != null) {
                         try {
-                            GltfBinaryLoader.load(bytes, world, e.anchor);
+                            GltfBinaryLoader.Result r3d = GltfBinaryLoader.load(bytes, world, e.anchor);
+                            e.model = r3d.rootNodes();
+                            for (int id : r3d.allNodes()) arena.claimForDocument(id);
                         } catch (RuntimeException ex) {
                             // 読めないモデルは何も出さない（文書は壊さない）
                         }
@@ -381,21 +387,16 @@ public final class Scene3DDomSync {
                 if (e.hasShape) { arena.setMesh(e.anchor, -1); e.hasShape = false; }
                 return;
             }
-            if (e.src != null) { freeChildren(e.anchor); e.src = null; }
+            if (e.src != null) { freeModel(e); e.src = null; }
             MeshHandle mesh = shape(a);
             arena.setMesh(e.anchor, mesh.meshId());
             arena.setMaterial(e.anchor, material(a).materialId());
             e.hasShape = true;
         }
 
-        private void freeChildren(int anchor) {
-            Scene3DArena arena = world.arena();
-            int child = arena.topology().get(anchor * Scene3DArena.TOPO_STRIDE + Scene3DArena.TOPO_FIRST_CHILD);
-            while (child != Scene3DArena.NULL_NODE) {
-                int next = arena.topology().get(child * Scene3DArena.TOPO_STRIDE + Scene3DArena.TOPO_NEXT_SIBLING);
-                arena.freeNode(child);
-                child = next;
-            }
+        private void freeModel(Elem e) {
+            for (int root : e.model) world.arena().freeNode(root); // 文書のノードは Java から外せないので、必ず生きている
+            e.model = new int[0];
         }
 
         private MeshHandle shape(HtmlNode a) {

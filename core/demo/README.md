@@ -17,7 +17,7 @@ IntelliJ の実行構成（`.run/demo - *.run.xml`）を作る（App を足せ�
 | `runShowcase` | `showcase` | `showcase/showcase.html` | VOIDWAVE 調のギミックサイト。仕掛けは全部 Java から DOM の API で付ける（下の表） |
 | `runCatalog` | `catalog` | `catalog/catalog.html` | 長いスクロール・多数のカード・文字の多い箱。レイアウトと文字の計測向け |
 | `runNoHtmlSite` | `nohtml` | （なし） | HTML も CSS の文字列も使わず、`UI` の DOM ビルダーと型付きスタイルだけで組むサイト |
-| `runScene3D` | `scene3d` | `scene3d/scene3d.html` | `<scene-3d>` の PBR と glTF。`scene3d/three` は three.js 風の薄い包み |
+| `runScene3D` | `scene3d` | `scene3d/scene3d.html` | `<scene-3d>` の PBR と glTF（公開 API `extension.scene3d` で組み立てる） |
 | `runEyePause` | `eyepause` | `eyepause/eyepause.html` | イージングと `animation-play-state` で動きを止めるボタン（WCAG 2.2.2） |
 | `runVideo` | `video` | `video/video.html` | `<video>` の再生の API。動画は `resources/video/media/`（git の外）に置く |
 | `runWindowChrome` | `window` | `window/window-chrome.html` | 枠なしの窓で、頁が自前の題の棒とボタンを描く |

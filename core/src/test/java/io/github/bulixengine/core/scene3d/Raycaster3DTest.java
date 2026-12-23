@@ -25,13 +25,13 @@ class Raycaster3DTest {
         addCube(w, cube, 0, 0, -5, 9);
         Raycaster3D rc = new Raycaster3D();
         Raycaster3D.Hit h = new Raycaster3D.Hit();
-        assertTrue(rc.cast(w, 0, 0, 10, 0, 0, -1, Float.POSITIVE_INFINITY, h));
+        assertTrue(rc.cast(w.snapshot(), 0, 0, 10, 0, 0, -1, Float.POSITIVE_INFINITY, h));
         assertEquals(7, h.entityTag);
         assertEquals(9f, h.t, 1e-4f, "手前の立方体の +Z 面（z=1）まで 9");
         assertEquals(1f, h.z, 1e-4f);
-        assertFalse(rc.cast(w, 3f, 0, 10, 0, 0, -1, Float.POSITIVE_INFINITY, h), "横に外れる");
+        assertFalse(rc.cast(w.snapshot(), 3f, 0, 10, 0, 0, -1, Float.POSITIVE_INFINITY, h), "横に外れる");
         assertFalse(h.hit());
-        assertFalse(rc.cast(w, 0, 0, 10, 0, 0, -1, 5f, h), "tMax より遠い");
+        assertFalse(rc.cast(w.snapshot(), 0, 0, 10, 0, 0, -1, 5f, h), "tMax より遠い");
     }
 
     @Test
@@ -42,14 +42,14 @@ class Raycaster3DTest {
         w.arena().setScale(n, 4f, 2f, 2f); // x 方向に ±2
         Raycaster3D rc = new Raycaster3D();
         Raycaster3D.Hit h = new Raycaster3D.Hit();
-        assertTrue(rc.cast(w, 0, 0, 0, 1, 0, 0, 100f, h));
+        assertTrue(rc.cast(w.snapshot(), 0, 0, 0, 1, 0, 0, 100f, h));
         assertEquals(8f, h.t, 1e-4f, "x=10-2 の面");
         // z 軸まわりに 90° 回すと、x の幅 ±2 が y の幅になり、x 方向の幅は ±1 になる
         w.arena().setRotationEulerRadians(n, 0, 0, (float) (Math.PI / 2));
-        assertTrue(rc.cast(w, 0, 0, 0, 1, 0, 0, 100f, h));
+        assertTrue(rc.cast(w.snapshot(), 0, 0, 0, 1, 0, 0, 100f, h));
         assertEquals(9f, h.t, 1e-3f);
-        assertTrue(rc.cast(w, 10, 1.5f, 5, 0, 0, -1, 100f, h), "y 方向に伸びた分には当たる");
-        assertFalse(rc.cast(w, 10, 3f, 5, 0, 0, -1, 100f, h));
+        assertTrue(rc.cast(w.snapshot(), 10, 1.5f, 5, 0, 0, -1, 100f, h), "y 方向に伸びた分には当たる");
+        assertFalse(rc.cast(w.snapshot(), 10, 3f, 5, 0, 0, -1, 100f, h));
     }
 
     @Test
@@ -61,7 +61,7 @@ class Raycaster3DTest {
         Raycaster3D rc = new Raycaster3D();
         Raycaster3D.Hit h = new Raycaster3D.Hit();
         w.arena().setVisible(front, false);
-        assertTrue(rc.cast(w, 0, 0, 10, 0, 0, -1, 100f, h));
+        assertTrue(rc.cast(w.snapshot(), 0, 0, 10, 0, 0, -1, 100f, h));
         assertEquals(2, h.entityTag);
     }
 
@@ -73,11 +73,11 @@ class Raycaster3DTest {
         w.camera().setPerspective((float) Math.toRadians(60), 800f / 600f, 0.1f, 100f);
         Raycaster3D rc = new Raycaster3D();
         Raycaster3D.Hit h = new Raycaster3D.Hit();
-        assertTrue(rc.pickScreen(w, 400, 300, 800, 600, h), "画面の中心");
+        assertTrue(rc.pickScreen(w.snapshot(), 400, 300, 800, 600, h), "画面の中心");
         assertEquals(5, h.entityTag);
         assertEquals(6.9f, h.t, 1e-2f); // レイの始点は近クリップ面（z=7.9）なので、面 z=1 まで 6.9
         assertEquals(1f, h.z, 1e-3f);
-        assertFalse(rc.pickScreen(w, 5, 5, 800, 600, h), "隅は何も無い");
+        assertFalse(rc.pickScreen(w.snapshot(), 5, 5, 800, 600, h), "隅は何も無い");
     }
 
     @Test
@@ -100,12 +100,12 @@ class Raycaster3DTest {
             float dx = r.nextFloat() - 0.5f, dy = r.nextFloat() - 0.5f, dz = r.nextFloat() - 0.5f;
             float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
             dx /= len; dy /= len; dz /= len;
-            boolean got = rc.cast(w, ox, oy, oz, dx, dy, dz, Float.POSITIVE_INFINITY, h);
+            boolean got = rc.cast(w.snapshot(), ox, oy, oz, dx, dy, dz, Float.POSITIVE_INFINITY, h);
             float bestT = Float.POSITIVE_INFINITY;
             int bestNode = -1;
             for (int i = 0; i < count; i++) {
                 for (int k = 0; k < count; k++) w.arena().setVisible(nodes[k], k == i);
-                if (rc.cast(w, ox, oy, oz, dx, dy, dz, Float.POSITIVE_INFINITY, one) && one.t < bestT) {
+                if (rc.cast(w.snapshot(), ox, oy, oz, dx, dy, dz, Float.POSITIVE_INFINITY, one) && one.t < bestT) {
                     bestT = one.t;
                     bestNode = one.node;
                 }
@@ -128,14 +128,14 @@ class Raycaster3DTest {
         int n = addCube(w, cube, 0, 0, 0, 1);
         Raycaster3D rc = new Raycaster3D();
         Raycaster3D.Hit h = new Raycaster3D.Hit();
-        rc.cast(w, 0, 0, 5, 0, 0, -1, 100f, h);
+        rc.cast(w.snapshot(), 0, 0, 5, 0, 0, -1, 100f, h);
         int before = rc.rebuilds();
-        for (int i = 0; i < 20; i++) rc.cast(w, 0, 0, 5, 0, 0, -1, 100f, h);
+        for (int i = 0; i < 20; i++) rc.cast(w.snapshot(), 0, 0, 5, 0, 0, -1, 100f, h);
         assertEquals(before, rc.rebuilds(), "動かさない間は作り直さない");
         w.arena().setPosition(n, 5, 0, 0);
-        assertFalse(rc.cast(w, 0, 0, 5, 0, 0, -1, 100f, h), "動いたので外れる");
+        assertFalse(rc.cast(w.snapshot(), 0, 0, 5, 0, 0, -1, 100f, h), "動いたので外れる");
         assertTrue(rc.rebuilds() > before);
-        assertTrue(rc.cast(w, 5, 0, 5, 0, 0, -1, 100f, h));
+        assertTrue(rc.cast(w.snapshot(), 5, 0, 5, 0, 0, -1, 100f, h));
     }
 
     @Test
@@ -155,9 +155,9 @@ class Raycaster3DTest {
             float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
             d[3] = dx / len; d[4] = dy / len; d[5] = dz / len;
         }
-        for (int rep = 0; rep < 3; rep++) for (float[] d : dirs) rc.cast(w, d[0], d[1], d[2], d[3], d[4], d[5], 1000f, h); // 温め
+        for (int rep = 0; rep < 3; rep++) for (float[] d : dirs) rc.cast(w.snapshot(), d[0], d[1], d[2], d[3], d[4], d[5], 1000f, h); // 温め
         long t0 = System.nanoTime();
-        for (float[] d : dirs) rc.cast(w, d[0], d[1], d[2], d[3], d[4], d[5], 1000f, h);
+        for (float[] d : dirs) rc.cast(w.snapshot(), d[0], d[1], d[2], d[3], d[4], d[5], 1000f, h);
         double ms = (System.nanoTime() - t0) / 1e6 / rays;
         System.out.printf("RAYCAST 10000 meshes: %.4f ms/ray%n", ms);
         assertTrue(ms < 0.1, "1 本あたり " + ms + " ms");

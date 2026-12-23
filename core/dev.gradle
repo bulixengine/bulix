@@ -139,7 +139,7 @@ sourceSets {
     }
 }
 dependencies {
-    // デモのうち、テストで守るもの（Three.js 風の Scene3D API。`:core` 本体には含めない。S5）
+    // デモのうち、テストで守るもの（`:core` 本体には含めない。S5）
     testImplementation sourceSets.demo.output
 }
 // デモのクラスを :core-desktop の窓のデモの実行タスクへ渡す（別のプロジェクトの設定を直に解かない。公開物には入れない）

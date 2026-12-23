@@ -68,7 +68,7 @@ class CrossFrameStateRatchetTest {
      * 外の資源の世代の数（M3f-3。計画書 §1.16 決定 CA。DOM の外で書き換わる資源の変化の知らせで、資源を写す・解く所だけが読む。
      * 増やさない。減ったら下げる）。
      */
-    static final int MAX_GENERATION = 7;
+    static final int MAX_GENERATION = 3;
     /** 名前が増分・キャッシュの形の型（見張る型にする）。 */
     static final Pattern INCREMENTAL_TYPE_NAME = Pattern.compile(
             "[A-Za-z]*(Cache|Memo(?!ry)|Damage|Retain|Ledger|Invalidation|Reuse|Dirty)[A-Za-z]*|Prev[A-Z][A-Za-z]*");

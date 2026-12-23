@@ -8,9 +8,17 @@ import java.util.List;
  */
 public final class MaterialPool {
     private final List<MaterialDesc> materials = new ArrayList<>();
-    private long edits;
+    /** 番号順の材質の表の、今の不変の写し（登録・差し替えのたびに捨てる）。 */
+    private MaterialDesc[] table;
+    /** 差し替えの知らせ先（{@link Scene3DWorld}）。 */
+    private final Runnable changed;
 
     public MaterialPool() {
+        this(() -> { });
+    }
+
+    MaterialPool(Runnable changed) {
+        this.changed = changed;
         materials.add(MaterialDesc.ofColor(0, 0xFFFFFFFF));
     }
 
@@ -24,6 +32,7 @@ public final class MaterialPool {
                 blendMode == null ? BlendMode3D.OPAQUE : blendMode,
                 doubleSided, unlit);
         materials.add(desc);
+        table = null; // 登録しただけでは絵は変わらない（使うノードが知らせる）
         return desc;
     }
 
@@ -39,6 +48,7 @@ public final class MaterialPool {
                 blendMode == null ? BlendMode3D.OPAQUE : blendMode,
                 doubleSided, unlit, baseColorMap, repeat);
         materials.add(desc);
+        table = null; // 登録しただけでは絵は変わらない（使うノードが知らせる）
         return desc;
     }
 
@@ -46,6 +56,7 @@ public final class MaterialPool {
         int id = materials.size();
         MaterialDesc desc = MaterialDesc.ofColor(id, baseColorArgb);
         materials.add(desc);
+        table = null; // 登録しただけでは絵は変わらない（使うノードが知らせる）
         return desc;
     }
 
@@ -64,11 +75,15 @@ public final class MaterialPool {
         if (materialId < 0 || materialId >= materials.size()) throw new IllegalArgumentException("no such material: " + materialId);
         if (desc.materialId() != materialId) throw new IllegalArgumentException("materialId mismatch");
         materials.set(materialId, desc);
-        edits++;
+        table = null;
+        changed.run();
     }
 
-    /** {@link #replace} の回数（見た目の変更検出用。登録の増加は {@link #count()} が表す）。 */
-    public long edits() { return edits; }
+    /** 番号順の材質の表（変わっていなければ同じ実体。書き換えない）。 */
+    synchronized MaterialDesc[] table() {
+        if (table == null) table = materials.toArray(new MaterialDesc[0]);
+        return table;
+    }
 
     public int count() {
         return materials.size();

@@ -12,6 +12,7 @@ extension.HostFont | 利用者 | ホストが字形を描く書体
 extension.ImageReference | 利用者 | 画像として描く独自要素の参照先を決める
 extension.ImageSource | 利用者 | 独自の画像の取得元
 extension.IntrinsicSizer | 利用者 | 独自要素の固有の大きさを測る
+extension.scene3d.Object3DListener | 利用者 | 3D の物のイベントを受ける
 host.DocumentTransform | 利用者 | 解析の前に独自の構文を標準の HTML へ変える
 host.HttpFetcher | 利用者 | 試験や独自の通信路で取得を差し替える（既定はエンジンの実装を create で得る）
 host.HttpFetcher$StreamConsumer | 利用者 | 範囲取得の本文の受け手

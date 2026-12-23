@@ -74,7 +74,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     /** 減速して近づけるスクロール（ホイール・アンカー・scroll-behavior: smooth）。flushInvalidation がビューの時刻で進める。 */
     private final SmoothScrolls smoothScrolls = new SmoothScrolls(scrollState, this::requestScrollReposition);
     private final InteractionState interactionState = new InteractionState();
-    private final Scene3DWorlds scene3d = new Scene3DWorlds(this);
+    private final Scene3DWorlds scene3d = new Scene3DWorlds(this, interactionState.changeLedger());
     private final DomEdits edits = new DomEdits(this, interactionState);
     /** 次のフレームの予約（無効化の段階・位置の決め直し・リサイズとその間引き）。 */
     private final FrameRequests requests;
@@ -249,7 +249,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     private RenderFrame renderFrame(DrawOps overlays, ExcludedNodes exclude, double nowMs, long number) {
         DisplayScene s = v3.scene();
         SceneSource source = s == null ? null
-                : new SceneSource(s, propertyTrees(), v3.keyframes(), v3.devicePixelRatio(), scene3d.snapshots(s)); // 3D は変わったワールドだけ写し直す
+                : new SceneSource(s, propertyTrees(), v3.keyframes(), v3.devicePixelRatio(), scene3d.snapshots()); // 3D は変わったワールドだけ写し直す
         return new RenderFrame(overlays, userPaintOffsets, source, exclude, nowMs, number, documentGeneration);
     }
 
@@ -745,6 +745,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         InvalidationLevel level = requests.consume();
         // スクロールの窓が帯の半分より動いたら、要求が無くても（スクロール量を直に書いた・滑らかなスクロールが進んだ）新しく窓に入ったチャンクを組む（M3d-1）
         boolean windowMoved = v3.windowMoved(scrollState);
+        if (scene3d.changedOnScreen(v3.scene())) paintVersion++; // 3D の世界だけの変化は、文書を組み直さずに描き直す
         if (!windowMoved && requests.idle(resize, level, v3.hasScene())) {
             idleFrames++;
             return;
@@ -794,8 +795,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         // 凍結しておかないと、次のフレームが同じ変更を読んで、もう一度全体を組み直す（静止フレームにならない）
         if (full) interactionState.changeLedger().freeze();
         // 3D の記述（属性・束縛）を世界へ写す: 全体を組むフレームは文書の全部、ほかは台帳が触れたシーンだけ（M5-4 ⑤）
-        if (full) scene3d.syncAll(document.root);
-        else scene3d.syncChanges(document.root, interactionState.changeLedger());
+        if (scene3d.sync(document.root, full)) paintVersion++;
         // フレームの外の組み立て（文書を読み込んだ・大きさを替えた）が始めた補間は、次のフレームの時刻に始める（保留の開始。M9-4 ⑦）
         io.github.bulixengine.core.css.StyleAnimator animator = interactionState.animator();
         animator.pendingStarts(!framing);

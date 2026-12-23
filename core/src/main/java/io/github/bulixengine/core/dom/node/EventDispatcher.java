@@ -20,7 +20,7 @@ import java.util.function.BiConsumer;
  *
  * 伝播順序:
  * 1. キャプチャフェーズ (CAPTURING_PHASE): root -> target の親
- * 2. ターゲットフェーズ (AT_TARGET): target (capture リスナーおよび bubble リスナーを登録順に実行)
+ * 2. ターゲットフェーズ (AT_TARGET): target (capture のリスナーを登録順に、続けてほかのリスナーを登録順に実行)
  * 3. バブリングフェーズ (BUBBLING_PHASE): target の親 -> root (bubbles == true の場合)
  * 4. 既定動作 (Default Action): !defaultPrevented の場合に実行
  */
@@ -106,10 +106,13 @@ public class EventDispatcher {
             setPhase(event, Event.AT_TARGET);
             setCurrentTarget(event, target);
 
-            invokeListenersAtTarget(target, event);
+            // 的でも capture のリスナーが先（DOM §2.9 の 12・13 は経路の全体を capture で、続けて bubble で呼ぶ。以前は登録順に混ぜていた）
+            invokeListeners(target, event, true);
+            boolean goesOn = !isStopped(event); // capture のリスナーが止めたら、的のほかのリスナーと on* 属性へも進まない
+            if (goesOn) invokeListeners(target, event, false);
 
             // インライン on* 属性の実行
-            if (target instanceof HtmlNode t && !isImmediateStopped(event) && inlineCallback != null && t.attrs != null && !t.attrs.isEmpty()) {
+            if (goesOn && target instanceof HtmlNode t && !isImmediateStopped(event) && inlineCallback != null && t.attrs != null && !t.attrs.isEmpty()) {
                 attrName = "on" + eventType.toLowerCase(Locale.ROOT);
                 String action = t.attrs.get(attrName);
                 if (action != null && !action.isEmpty()) {
@@ -173,23 +176,6 @@ public class EventDispatcher {
                 looked = true;
             }
             dispatchToListener(node, entry, event, microtasks);
-        }
-    }
-
-    private static void invokeListenersAtTarget(ListenerTarget target, Event event) {
-        List<EventListenerEntry> listeners = target.getEventListenersSnapshot();
-        Microtasks microtasks = null;
-        boolean looked = false;
-        for (int i = 0, n = listeners.size(); i < n; i++) {
-            if (isImmediateStopped(event)) break;
-            EventListenerEntry entry = listeners.get(i);
-            if (!entry.type().equals(event.getType())) continue; // 種類は大文字小文字を区別する（DOM Standard §2.10）
-
-            if (!looked) {
-                microtasks = microtasksOf(target);
-                looked = true;
-            }
-            dispatchToListener(target, entry, event, microtasks);
         }
     }
 

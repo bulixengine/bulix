@@ -102,8 +102,8 @@ M8 | InlineSvgFontOwnerTest#inlineSvgTextIsRedrawnForAnotherFontResolver | イ�
 §6-53b, X3-2 | Scene3DSoftwareParityTest#softwareAndGlAgreeOnTheSameScene, SoftwareScene3DRasterizerTest#singleSidedPlaneIsCulledFromBehindAndDoubleSidedIsNot | GL の法線行列が逆行列だった・球の三角形の巻きが逆で手前が消えた
 §6-54, X3-2 | Scene3DSoftwareParityTest#bloomAgreesAcrossSoftwareAndGl, VkScene3DParityTest#bloomAgreesWithSoftware, Scene3DBloomTest#bloomPassCountFollowsTheDualKawasePlan | Bloom: サンプラーだけのプログラムの binding が UBO と重なった・RGBA16F のコピーを拒んだ・発光が 4 倍だった
 §6-56, X3-2 | VkScene3DParityTest#vulkanAgreesWithSoftwareAndGl | テクスチャの v の向きが GL と Vulkan で逆だった
-§6-57, X3-3 | Scene3DRedrawTest#softwareRedrawsOnlyWhenTheSceneChanges, Scene3DRedrawTest#changeCountOnlyGrowsOnVisibleChanges | 初回描画が世界の署名を進め、静止した 3D が 2 フレーム目にもう一度描かれた
-eb1c9da | Scene3DRedrawTest#changeCountOnlyGrowsOnVisibleChanges, Scene3DRedrawTest#glRedrawsOnlyWhenTheSceneChanges | scene-3d の中身が変わっても描き直さず、3D が止まって見えた
+§6-57, X3-3 | Scene3DRedrawTest#softwareRedrawsOnlyWhenTheSceneChanges, Scene3DRedrawTest#aWorldReportsOnlyTheFirstChangeAfterEachSnapshot | 初回描画が世界の署名を進め、静止した 3D が 2 フレーム目にもう一度描かれた
+eb1c9da | Scene3DRedrawTest#aWorldReportsOnlyTheFirstChangeAfterEachSnapshot, Scene3DRedrawTest#glRedrawsOnlyWhenTheSceneChanges | scene-3d の中身が変わっても描き直さず、3D が止まって見えた
 §6-101, T2b | ShaderBindingConsistencyTest#glslBindingsMatchTheJavaDeclarations, VkRealDocumentFramesTest#validationIsCleanOnRealDocuments | Vulkan の記述子の binding が GLSL と食い違い（fx・tex が 0 始まり）、違う絵を出した
 §6-102, T2b | VkRealDocumentFramesTest#vulkanMatchesSoftwareEveryFrame | 保持したスクロールの層の合成だけが GL の行の向きを決め打ちし、Vulkan で上下が反転した
 
@@ -588,3 +588,7 @@ M6f-11 | ContentEditableNavigationTest#theEditStateCountsEveryLine | IME へ渡�
 M6f-11 | ContentEditableNavigationTest#theCaretAndThePointerReachEmptyLines | 続けた br と pre の空の行のキャレットが文書の左上に描かれ、押しても入れなかった。前の文字の行から行の高さで数える
 M6f-11 | ContentEditableNavigationTest#draggingAWordMovesItBetweenLines | 2 行目の語を 1 行目へ引いて落としても移らなかった
 M6f-11 | ViewOutputTest#drawingOnOneOutputIsEnoughToSleep | 追加の出力だけで描くビューの untilNextFrameMs が 0 のままで休めなかった（ビュー自身の描画先だけを見ていた）
+P6a | SceneApiTest#hidingAParentHidesItsDescendants, Scene3DWorldTest#theCarriedSnapshotMatchesAWorldBuiltFromScratch | 3D の親の物を隠しても、子孫は描かれ当たりも残った（可視の印をノードごとにだけ見ていた）。変形と同じ走査で親の見え方を子孫へ渡す
+P6a | Scene3DWorldTest#transparentObjectsAreDrawnFarToNearAfterTheOpaqueOnes | GPU の 3D の描画が半透明の物をメッシュ・材質の順に並べ、重なった半透明の色が CPU の描画と違った（CPU は奥から手前）。両方とも CameraSpec#sortDepth の奥から手前の順にした
+P6a | SceneApiTest#materialsAreSharedAndEditedInPlace | 不透明の 3D の材質が基本色の不透明さで薄まり、下の 2D の絵が透けた（glTF の OPAQUE は不透明さを使わない）。描く色は MaterialDesc#drawnColorArgb から読む
+P6a | SceneEventsTest#aClickBubblesFromTheObjectToTheSceneToTheDocument, EventDispatcherTest#captureListenersOfTheTargetRunBeforeTheOthers | 的の段で capture のリスナーを登録順に混ぜて呼んだ（DOM §2.9 は経路の全体を capture で、続けて bubble で呼ぶので、的でも capture が先）

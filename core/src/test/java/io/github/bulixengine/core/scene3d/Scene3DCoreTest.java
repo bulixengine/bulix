@@ -62,14 +62,7 @@ class Scene3DCoreTest {
         arena.setPosition(child, 2.0f, 0.0f, 0.0f);
         arena.setMesh(child, box.meshId());
 
-        Transform3DSystem sys = new Transform3DSystem();
-        sys.update(arena, geometry);
-
-        // トポロジカル順で親が必ず子より先
-        int[] order = arena.topologicalOrder();
-        assertEquals(2, arena.topologicalCount());
-        assertEquals(parent, order[0]);
-        assertEquals(child, order[1]);
+        Transform3DSystem.update(arena, geometry);
 
         // 親: (10, 0, 0) + 90 deg Z 回転 → 子ローカル (2, 0, 0) はワールド (10, 2, 0)
         int cw = child * Scene3DArena.MAT_STRIDE;
@@ -101,7 +94,7 @@ class Scene3DCoreTest {
         world.camera().lookAt(0, 0, 10, 0, 0, 0, 0, 1, 0);
         world.camera().setPerspective((float) Math.toRadians(60.0), 1.0f, 0.5f, 100.0f);
 
-        // 1,200 個の可視 OPAQUE ノード（非一様スケール・最小 materialId で先頭スロットに確定配置、残りと同一 DrawBatch3D に統合）
+        // 1,200 個の可視 OPAQUE ノード（非一様スケール・最小 materialId で先頭スロットに確定配置、残りと同じまとめ描きに統合）
         int first = world.arena().allocateNode();
         world.arena().setPosition(first, 0.0f, 0.0f, 0.0f);
         world.arena().setScale(first, 2.0f, 1.0f, 0.5f);
@@ -137,16 +130,14 @@ class Scene3DCoreTest {
         assertEquals(1201, plan.instanceCount());
         assertEquals(2, plan.batchCount());
 
-        DrawBatch3D b0 = plan.batches().get(0);
-        assertEquals(BlendMode3D.OPAQUE, b0.blendMode());
-        assertEquals(0, b0.baseInstance());
-        assertEquals(1200, b0.instanceCount());
+        assertEquals(BlendMode3D.OPAQUE, plan.batchBlend(0));
+        assertEquals(0, plan.batchFirst(0));
+        assertEquals(1200, plan.batchSize(0));
 
-        DrawBatch3D b1 = plan.batches().get(1);
-        assertEquals(BlendMode3D.TRANSPARENT, b1.blendMode());
-        assertEquals(1200, b1.baseInstance());
-        assertEquals(1, b1.instanceCount());
-        assertTrue(b1.doubleSided());
+        assertEquals(BlendMode3D.TRANSPARENT, plan.batchBlend(1));
+        assertEquals(1200, plan.batchFirst(1));
+        assertEquals(1, plan.batchSize(1));
+        assertTrue(plan.batchDoubleSided(1));
 
         // CPU シャドウ側 PersistentVramBuffer に 128B/インスタンスでパックして中身を検証
         PersistentVramBuffer vram = new PersistentVramBuffer(InstancedBatcher.INSTANCE_STRIDE_BYTES, 1300, (PersistentVramBuffer.Device) null);

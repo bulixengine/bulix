@@ -90,26 +90,28 @@ class Scene3DRedrawTest {
     }
 
     @Test
-    void changeCountOnlyGrowsOnVisibleChanges() {
+    void aWorldReportsOnlyTheFirstChangeAfterEachSnapshot() {
         Scene3DWorld w = new Scene3DWorld();
-        long c0 = w.changeCount();
-        assertEquals(c0, w.changeCount(), "読むだけでは増えない");
-        int n = w.arena().allocateNode();
-        long c1 = w.changeCount();
-        assertTrue(c1 > c0);
-        w.arena().setPosition(n, 1, 2, 3);
-        long c2 = w.changeCount();
-        assertTrue(c2 > c1);
-        w.camera().lookAt(0, 0, 1, 0, 0, 0, 0, 1, 0);
-        long c3 = w.changeCount();
-        assertTrue(c3 > c2);
-        w.light().setAmbient(0.1f, 0.1f, 0.1f);
-        assertTrue(w.changeCount() > c3);
-        long c4 = w.changeCount();
-        Scene3DSnapshot first = w.snapshot(); // 写し（変形を解く）は「変更」ではない
-        long c5 = w.changeCount();
+        int[] told = {0};
+        w.onChange(() -> told[0]++);
+        Scene3DSnapshot first = w.snapshot();
         assertSame(first, w.snapshot(), "変わらなければ同じ写し");
-        assertEquals(c5, w.changeCount(), "写しを取り直しても増えない");
-        assertEquals(c4, c5);
+        assertEquals(0, told[0], "読むだけでは知らせない");
+        int n = w.arena().allocateNode();
+        w.arena().setPosition(n, 1, 2, 3);
+        w.camera().lookAt(0, 0, 1, 0, 0, 0, 0, 1, 0);
+        assertEquals(1, told[0], "写しの後の最初の変更だけ");
+        assertNotSame(first, w.snapshot());
+        Runnable[] changes = {() -> w.camera().lookAt(0, 0, 2, 0, 0, 0, 0, 1, 0), () -> w.light().setAmbient(0.1f, 0.1f, 0.1f),
+                () -> w.arena().setVisible(n, false), () -> w.clearColorArgb(0xFF112233), () -> w.bloom(true)};
+        for (int i = 0; i < changes.length; i++) {
+            Scene3DSnapshot before = w.snapshot();
+            changes[i].run();
+            assertEquals(i + 2, told[0], "変更 " + i);
+            assertNotSame(before, w.snapshot(), "変更 " + i);
+        }
+        w.close();
+        w.arena().setVisible(n, true);
+        assertEquals(changes.length + 1, told[0], "終わった世界は知らせない");
     }
 }

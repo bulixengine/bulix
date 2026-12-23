@@ -65,21 +65,21 @@ class Scene3DDeclarativeTest {
     void noChangeMeansNoWorldChange() {
         StandaloneHost v = view(SCENE);
         Scene3DWorld w = world(v);
-        long before = w.changeCount();
+        var before = w.snapshot();
         v.ui().requestRestyle();
         v.ui().flushInvalidation();
         v.ui().flushInvalidation();
-        assertEquals(before, w.changeCount(), "記述が同じなら世界は触らない（静止した 3D は描き直されない）");
+        assertSame(before, w.snapshot(), "記述が同じなら世界は触らない（静止した 3D は描き直されない）");
     }
 
     @Test
     void anAttributeChangeUpdatesOnlyThatNode() {
         StandaloneHost v = view(SCENE);
         Scene3DWorld w = world(v);
-        long meshes = w.geometry().version();
+        var meshes = w.geometry().buffers();
         set(v, "hero", "position", "1.5 0 0");
         assertEquals(1, w.arena().aliveCount(), "ノードは作り直さない");
-        assertEquals(meshes, w.geometry().version(), "形も作り直さない");
+        assertSame(meshes, w.geometry().buffers(), "形も作り直さない");
         Pixmap p = SoftwareScene3DRasterizer.render(w.snapshot(), 64, 64);
         assertEquals(0xFF101820, p.get(20, 32), "元の位置は空いた");
         int moved = p.get(52, 32);
@@ -92,12 +92,12 @@ class Scene3DDeclarativeTest {
         Scene3DWorld w = world(v);
         set(v, "hero", "color", "#00ff00");
         int materials = w.materials().count();
-        long geometry = w.geometry().version();
+        var geometry = w.geometry().buffers();
         for (int i = 0; i < 6; i++) {
             set(v, "hero", "color", i % 2 == 0 ? "#ff0000" : "#00ff00");
         }
         assertEquals(materials, w.materials().count(), "赤・緑を行き来しても材質は増えない（同じ記述は共有）");
-        assertEquals(geometry, w.geometry().version());
+        assertSame(geometry, w.geometry().buffers());
     }
 
     @Test

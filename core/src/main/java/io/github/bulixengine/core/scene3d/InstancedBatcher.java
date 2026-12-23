@@ -22,7 +22,8 @@ public final class InstancedBatcher {
 
     /**
      * 写し {@code s} の描きうるノードを、カメラ {@code camera}（描画の側の作業用。描く範囲の縦横比を入れたもの）でカリングし、
-     * {@code (blendMode, doubleSided, meshId, materialId)} の順に並べて、まとめ描きに分ける（M4-5b。以前はライブのワールドのノードを直接読んでいた）。
+     * 描く順に並べて、まとめ描きに分ける。不透明とマスクは {@code (blendMode, doubleSided, meshId, materialId)} の順（状態の切り替えを減らす）、
+     * 半透明はその後ろに奥から手前の順（合成の結果が順に依る。CPU の描画器と同じ {@link CameraSpec#sortDepth}。同じ奥行きは番号の順）。
      * 計画の番号は写しのノードの番号。
      */
     public void preparePlan(Scene3DSnapshot s, CameraSpec camera, Scene3DUploadPlan plan) {
@@ -33,17 +34,15 @@ public final class InstancedBatcher {
             sortKeys = new long[nextCap];
             sortNodes = new int[nextCap];
         }
-        camera.ensureUpdated();
-
         int visible = 0;
         int culled = 0;
-        for (int i = 0; i < n; i++) {
+        for (int i = s.next(0); i >= 0; i = s.next(i + 1)) {
             if (!camera.intersectsAabb(s.bound(i, 0), s.bound(i, 1), s.bound(i, 2), s.bound(i, 3), s.bound(i, 4), s.bound(i, 5))) {
                 culled++;
                 continue;
             }
             MaterialDesc mat = s.material(i);
-            long key = (((long) mat.blendMode().code() & 0x3L) << 60)
+            long key = mat.blendMode() == BlendMode3D.TRANSPARENT ? farFirst(camera, s, i) : (((long) mat.blendMode().code() & 0x3L) << 60)
                     | ((mat.doubleSided() ? 1L : 0L) << 59)
                     | (((long) s.meshId(i) & 0x7FFFFFFL) << 32)
                     | ((long) mat.materialId() & 0xFFFFFFFFL);
@@ -64,24 +63,27 @@ public final class InstancedBatcher {
         while (i < visible) {
             int first = dstNodes[i];
             int meshId = s.meshId(first);
-            MaterialDesc mat0 = s.material(first);
-            BlendMode3D blend = mat0.blendMode();
-            boolean doubleSided = mat0.doubleSided();
-            Texture3D texture = mat0.baseColorMap();
+            MaterialDesc look = s.material(first);
 
             int j = i + 1;
             while (j < visible) {
                 int node = dstNodes[j];
                 MaterialDesc nextMat = s.material(node);
-                if (s.meshId(node) != meshId || nextMat.blendMode() != blend || nextMat.doubleSided() != doubleSided
-                        || nextMat.baseColorMap() != texture) {
+                if (s.meshId(node) != meshId || nextMat.blendMode() != look.blendMode() || nextMat.doubleSided() != look.doubleSided()
+                        || nextMat.baseColorMap() != look.baseColorMap()) {
                     break;
                 }
                 j++;
             }
-            plan.addBatch(new DrawBatch3D(meshId, blend, i, j - i, doubleSided, texture));
+            plan.addBatch(meshId, i, j - i, look);
             i = j;
         }
+    }
+
+    /** 半透明のノードの並べ替えの鍵: 不透明より後ろで、奥のものほど小さい（負でない float のビットは大きさの順）。下位は番号。 */
+    private static long farFirst(CameraSpec camera, Scene3DSnapshot s, int i) {
+        int depth = Float.floatToIntBits(camera.sortDepth(s.matrix(i, 12), s.matrix(i, 13), s.matrix(i, 14)));
+        return ((long) BlendMode3D.TRANSPARENT.code() & 0x3L) << 60 | (0x7FFFFFFFL - (depth & 0x7FFFFFFFL)) << 28 | i & 0xFFFFFFFL;
     }
 
     /**
@@ -172,7 +174,7 @@ public final class InstancedBatcher {
             instanceBuffer.putInt(slot, 100, mat.materialId());
             instanceBuffer.putInt(slot, 104, entityTag);
             instanceBuffer.putInt(slot, 108, instFlags);
-            instanceBuffer.putInt(slot, 112, mat.baseColorArgb());
+            instanceBuffer.putInt(slot, 112, mat.drawnColorArgb());
             instanceBuffer.putInt(slot, 116, pbrPacked);
             instanceBuffer.putInt(slot, 120, emissivePacked);
             instanceBuffer.putInt(slot, 124, 0);
