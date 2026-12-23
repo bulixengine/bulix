@@ -38,8 +38,8 @@ public final class MakeDistribution {
     /** 配布に入ってはならない道（一覧を広げすぎたときに止める）。 */
     static final Pattern DEV_ONLY = Pattern.compile("(^|/)dev\\.gradle$|/src/(test|testFixtures|jmh|apiSample|bench-crossengine|coreOnlySmoke)/|^core/demo/|^docs/plan/");
     private static final Pattern VERSION = Pattern.compile("\\d+\\.\\d+\\.\\d+(-(alpha|beta|rc)\\.\\d+)?");
-    /** Markdown のリンク・画像と、HTML の href・src。 */
-    private static final Pattern LINK = Pattern.compile("(\\]\\()([^)\\s]+)(\\))|((?:href|src)=\")([^\"]+)(\")");
+    /** Markdown のリンク・画像と、HTML のタグの中の href・src（文の中に書いた属性の例は拾わない）。 */
+    private static final Pattern LINK = Pattern.compile("(\\]\\()([^)\\s]+)(\\))|(<[a-zA-Z][^<>]*?\\s(?:href|src)=\")([^\"]+)(\")");
 
     /** 木の 1 つのファイル。{@code blob} は元のコミットの blob の番号（中身を変えたファイルは null）。 */
     record Entry(String mode, byte[] bytes, String blob) {

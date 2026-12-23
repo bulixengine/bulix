@@ -268,8 +268,8 @@ now registers a single element, <code>&lt;viewport-3d&gt;</code>, which only dec
 3D world is shown. <code>&lt;scene-3d&gt;</code>, <code>&lt;mesh-3d&gt;</code>, <code>&lt;group-3d&gt;</code>,
 <code>&lt;camera-3d&gt;</code>, <code>&lt;light-3d&gt;</code>, <code>&lt;ui-panel-3d&gt;</code> and their
 <code>data-*</code> attributes are gone; unknown tags are laid out as ordinary elements.
-<code>Scene3D.scene(id)</code> is replaced by two calls, because one world can now be
-shown by any number of viewports:</p>
+<code>Scene3D.controller(id)</code> and the node numbers of <code>Scene3DController</code> are
+replaced by objects: a scene is the world, and any number of viewports can show it:</p>
 <pre><code>Scene3D scene3d = view.extensions().require(Scene3D.class);
 Scene scene = scene3d.createScene();                       // the world
 Viewport3D main = scene3d.viewport("main").orElseThrow();  // &lt;viewport-3d id="main"&gt;
@@ -278,12 +278,19 @@ main.setCamera(camera);                                    // a camera of that s
 <table>
 <thead><tr><th scope="col">Before</th><th scope="col">After</th></tr></thead>
 <tbody>
-<tr><td><code>Scene.getElement</code>, <code>setCamera</code>, <code>setOrbitControls</code>, <code>pick</code>, <code>setBloom</code>, <code>setToneMapping</code>, <code>setToneMappingExposure</code></td><td>The same methods on <code>Viewport3D</code></td></tr>
+<tr><td><code>Scene3D.controller(id)</code></td><td><code>Scene3D.createScene()</code> for the world, <code>Scene3D.viewport(id)</code> for the element that shows it</td></tr>
+<tr><td><code>addBox</code>, <code>addSphere</code> (node number, ARGB)</td><td><code>scene.add(scene.createMesh(scene.createBoxGeometry(w, h, d), scene.createMaterial().setColor(0xRRGGBB)))</code>, <code>createSphereGeometry</code></td></tr>
+<tr><td><code>setPosition(node, …)</code>, <code>setRotationDegrees</code>, <code>setScale</code>, <code>setVisible</code>, <code>removeNode</code></td><td>The same methods on <code>Object3D</code>; <code>setRotation</code> takes radians, and <code>dispose</code> removes the object with its children</td></tr>
+<tr><td><code>loadGltf(bytes)</code> (node numbers)</td><td><code>Scene.loadGltf(bytes)</code> returns a <code>Group</code> that you <code>add</code></td></tr>
+<tr><td><code>setCamera(…)</code>, <code>orbit</code>, <code>zoom</code></td><td><code>Scene.createPerspectiveCamera</code>, <code>Camera.setPosition</code>, <code>lookAt</code>, <code>orbit</code>, <code>dolly</code>, then <code>Viewport3D.setCamera</code></td></tr>
+<tr><td><code>setDirectionalLight</code>, <code>setAmbientLight</code>, <code>addPointLight</code>, <code>addSpotLight</code>, <code>clearExtraLights</code></td><td><code>Scene.createDirectionalLight</code>, <code>createAmbientLight</code>, <code>createPointLight</code>, <code>createSpotLight</code>, then <code>add</code>; <code>dispose</code> a light to remove it</td></tr>
+<tr><td><code>setBloom(enabled, …)</code></td><td><code>Viewport3D.setBloom</code>, <code>clearBloom</code></td></tr>
+<tr><td><code>pick(x, y)</code>, <code>raycast(localX, localY)</code></td><td><code>Viewport3D.pick(x, y)</code> (document CSS pixels), or <code>Scene.createRaycaster()</code> with <code>setFromCamera(viewport, x, y)</code></td></tr>
+<tr><td><code>Hit3DResult</code> (<code>nodeId</code>, …)</td><td><code>Intersection</code>, whose <code>object</code> is the <code>Object3D</code> that was hit</td></tr>
 <tr><td><code>data-msaa</code></td><td><code>Viewport3D.setSampleCount</code></td></tr>
 <tr><td><code>&lt;mesh-3d&gt;</code>, <code>&lt;group-3d&gt;</code>, <code>src="model.glb"</code></td><td><code>Scene.createMesh</code>, <code>createGroup</code>, <code>loadGltf</code>, then <code>add</code></td></tr>
 <tr><td><code>&lt;camera-3d&gt;</code>, <code>&lt;light-3d&gt;</code></td><td><code>Scene.createPerspectiveCamera</code>, <code>createDirectionalLight</code> and the other factories</td></tr>
 <tr><td><code>&lt;ui-panel-3d&gt;</code></td><td><code>Scene.createPanel()</code>; put your HTML into <code>Panel3D.getElement()</code></td></tr>
-<tr><td><code>Raycaster.setFromCamera(x, y)</code></td><td><code>Raycaster.setFromCamera(viewport, x, y)</code></td></tr>
 </tbody>
 </table>
 <p>A scene no longer ends when its element leaves the document. It lives, and its
