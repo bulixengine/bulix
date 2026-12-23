@@ -114,7 +114,7 @@ public final class VkDevice implements GpuDevice {
         this.commands = new VkCommands(ctx, stack);
         this.ownsContext = ownsContext;
         this.ringSize = ringSize;
-        this.pipelines = new VkPipelines(ctx, stack, this::waitAllFrames);
+        this.pipelines = new VkPipelines(ctx, stack, this::retireOrDestroy);
 
         this.minUboAlign = Math.max(16L, ctx.minUniformBufferOffsetAlignment);
         int colorMask = ctx.framebufferColorSampleCounts & ctx.framebufferDepthSampleCounts;
@@ -407,6 +407,13 @@ public final class VkDevice implements GpuDevice {
                 t.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
             }
         }
+    }
+
+    void forget(VkBuffer b) { allBuffers.remove(b); }
+
+    void forget(VkTexture t) {
+        allTextures.remove(t);
+        pendingInits.remove(t);
     }
 
     /** GPU が使い終えた後に壊す（今すぐ壊せるなら壊す）。 */

@@ -160,6 +160,7 @@ final class VkTexture implements GpuTexture {
     public void close() {
         if (closed) return;
         closed = true;
+        dev.forget(this);
         long fb0 = fboNoDepth;
         long fb1 = fboWithDepth;
         fboNoDepth = 0L;

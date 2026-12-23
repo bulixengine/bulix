@@ -17,7 +17,7 @@ public abstract class GpuDeviceContract {
         d.close();
     }
 
-    static byte[] readAll(GpuDevice d, GpuTexture t, int[] region) {
+    protected static byte[] readAll(GpuDevice d, GpuTexture t, int[] region) {
         GpuFrame f = d.beginFrame();
         ByteBuffer out = ByteBuffer.allocateDirect(region[2] * region[3] * t.format().bytesPerPixel);
         f.readback(t, region, out);
@@ -28,12 +28,12 @@ public abstract class GpuDeviceContract {
         return b;
     }
 
-    static int px(byte[] rgba, int w, int x, int y) {
+    protected static int px(byte[] rgba, int w, int x, int y) {
         int o = (y * w + x) * 4;
         return ((rgba[o] & 0xFF) << 24) | ((rgba[o + 1] & 0xFF) << 16) | ((rgba[o + 2] & 0xFF) << 8) | (rgba[o + 3] & 0xFF);
     }
 
-    static void clear(GpuDevice d, GpuTexture t, int argb, int[] scissor) {
+    protected static void clear(GpuDevice d, GpuTexture t, int argb, int[] scissor) {
         GpuFrame f = d.beginFrame();
         f.beginPass(t, LoadOp.CLEAR, argb, scissor).end();
         f.end();
@@ -84,6 +84,34 @@ public abstract class GpuDeviceContract {
         } finally {
             closeDevice(d);
         }
+    }
+
+    /** 閉じた資源は装置も手放す（閉じるたびに作り直す使い手で、呼び手のメモリや画像の入れ物が装置の一覧に溜まらない）。 */
+    @Test
+    void closedResourcesAreForgottenByTheDevice() throws InterruptedException {
+        GpuDevice d = open();
+        try {
+            java.util.List<java.lang.ref.WeakReference<Object>> gone = closedResources(d);
+            GpuTexture other = d.createTexture(TextureDesc.rgba8(8, 6, true));
+            for (int i = 0; i <= d.framesInFlight() + 1; i++) clear(d, other, 0, null); // GPU が使い終わる
+            for (int i = 0; i < 50 && gone.stream().anyMatch(r -> r.get() != null); i++) {
+                System.gc();
+                Thread.sleep(5);
+            }
+            for (var r : gone) assertNull(r.get(), "閉じた後も装置が持つ");
+        } finally {
+            closeDevice(d);
+        }
+    }
+
+    private static java.util.List<java.lang.ref.WeakReference<Object>> closedResources(GpuDevice d) {
+        ByteBuffer mine = ByteBuffer.allocateDirect(4096).order(java.nio.ByteOrder.nativeOrder());
+        GpuBuffer b = d.createBuffer(new BufferDesc(4096, BufferUsage.VERTEX), mine);
+        GpuTexture t = d.createTexture(TextureDesc.rgba8(8, 6, true));
+        clear(d, t, 0, null);
+        b.close();
+        t.close();
+        return java.util.List.of(new java.lang.ref.WeakReference<>(mine), new java.lang.ref.WeakReference<>(t));
     }
 
     @Test

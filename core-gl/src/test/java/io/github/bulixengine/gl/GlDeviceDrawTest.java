@@ -202,7 +202,7 @@ class GlDeviceDrawTest {
     void drawingRestoresTheHostGlState() {
         GlDevice d = open();
         GpuTexture src = source(d), dst = d.createTexture(TextureDesc.rgba8(8, 8, true));
-        GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), true, false));
+        GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), true, true));
         int hostProgram = GL20.glCreateProgram();
         int hv = GL20.glCreateShader(GL20.GL_VERTEX_SHADER), hf = GL20.glCreateShader(GL20.GL_FRAGMENT_SHADER);
         GL20.glShaderSource(hv, "#version 150\nvoid main() { gl_Position = vec4(0.0); }\n");
@@ -224,12 +224,17 @@ class GlDeviceDrawTest {
         GL13.glActiveTexture(GL13.GL_TEXTURE3);
         GL11.glDisable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        GL11.glDepthFunc(GL11.GL_GEQUAL); // 奥から手前へ数えるホスト
+        GL11.glClearDepth(0.25);
+        GpuTexture depth = d.createTexture(new TextureDesc(8, 8, TextureFormat.DEPTH24, true, 1));
         GpuFrame f = d.beginFrame();
-        GpuPass pass = f.beginPass(dst, LoadOp.CLEAR, 0, null);
+        GpuPass pass = f.beginPass(dst, depth, LoadOp.CLEAR, 0, 1f, null);
         pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(0, 0, 8, 8, 8, 8, 1f)));
         pass.drawInstanced(4, 1, 0);
         pass.end();
         f.end();
+        assertEquals(GL11.GL_GEQUAL, GL11.glGetInteger(GL11.GL_DEPTH_FUNC));
+        assertEquals(0.25f, GL11.glGetFloat(GL11.GL_DEPTH_CLEAR_VALUE), 1e-6f);
         assertEquals(hostProgram, GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM));
         assertEquals(hostVao, GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING));
         assertEquals(GL13.GL_TEXTURE3, GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE));

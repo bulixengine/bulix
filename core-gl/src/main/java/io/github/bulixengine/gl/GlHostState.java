@@ -38,6 +38,8 @@ final class GlHostState {
     private final int[] prevBlendFunc = new int[4];
     private boolean prevDepthTest;
     private boolean prevDepthMask;
+    private int prevDepthFunc;
+    private final float[] prevDepthClear = new float[1];
     private boolean prevCullFace;
     private int prevCullMode;
     private int prevFrontFace;
@@ -87,6 +89,8 @@ final class GlHostState {
             prevBlendFunc[3] = gl.glGetInteger(GL_BLEND_DST_ALPHA);
             prevDepthTest = gl.glIsEnabled(GL_DEPTH_TEST);
             prevDepthMask = gl.glGetBoolean(GL_DEPTH_WRITEMASK);
+            prevDepthFunc = gl.glGetInteger(GL_DEPTH_FUNC);
+            gl.glGetFloatv(GL_DEPTH_CLEAR_VALUE, prevDepthClear);
             prevCullFace = gl.glIsEnabled(GL_CULL_FACE);
             prevCullMode = gl.glGetInteger(GL_CULL_FACE_MODE);
             prevFrontFace = gl.glGetInteger(GL_FRONT_FACE);
@@ -162,6 +166,8 @@ final class GlHostState {
         gl.glBlendFuncSeparate(prevBlendFunc[0], prevBlendFunc[1], prevBlendFunc[2], prevBlendFunc[3]);
         if (prevDepthTest) gl.glEnable(GL_DEPTH_TEST); else gl.glDisable(GL_DEPTH_TEST);
         gl.glDepthMask(prevDepthMask);
+        gl.glDepthFunc(prevDepthFunc);
+        gl.glClearDepth(prevDepthClear[0]);
         if (prevCullFace) gl.glEnable(GL_CULL_FACE); else gl.glDisable(GL_CULL_FACE);
         gl.glCullFace(prevCullMode);
         gl.glFrontFace(prevFrontFace);

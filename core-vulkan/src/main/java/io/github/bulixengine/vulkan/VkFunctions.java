@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.function.BiFunction;
 
 /**
- * Vulkan の描画器が使う関数 98 個の FFM の呼び出しの部品（計画書 §3.8 M6c ⑤）。関数の形は Khronos の
+ * Vulkan の描画器が使う関数 97 個の FFM の呼び出しの部品（計画書 §3.8 M6c ⑤）。関数の形は Khronos の
  * {@code vk.xml} のまま（32 ビットの整数・列挙・印は {@code int}、64 ビットの整数・ハンドル・ポインタは {@code long}）。
  * 1 つのインスタンスとデバイスの関数の番地を持つ。番地は {@link #LEVELS} の段（0 = ローダ、1 = インスタンス、2 = デバイス）ごとに
  * 引く。構造体と配列は呼ぶ側が番地にして渡す（{@link VkStructs}・{@link VkStack}）。
@@ -48,11 +48,11 @@ final class VkFunctions {
             "vkGetPhysicalDeviceMemoryProperties", "vkGetPhysicalDeviceProperties", "vkGetPhysicalDeviceQueueFamilyProperties", "vkGetPhysicalDeviceSurfaceCapabilitiesKHR",
             "vkGetPhysicalDeviceSurfaceFormatsKHR", "vkGetPhysicalDeviceSurfacePresentModesKHR", "vkGetPhysicalDeviceSurfaceSupportKHR", "vkGetQueryPoolResults",
             "vkGetSwapchainImagesKHR", "vkMapMemory", "vkQueuePresentKHR", "vkQueueSubmit",
-            "vkResetCommandPool", "vkResetDescriptorPool", "vkResetFences", "vkUnmapMemory",
-            "vkUpdateDescriptorSets", "vkWaitForFences");
+            "vkResetCommandPool", "vkResetFences", "vkUnmapMemory", "vkUpdateDescriptorSets",
+            "vkWaitForFences");
 
     /** 関数ごとの番地の引き方（0 = ローダ、1 = インスタンス、2 = デバイス。{@link #NAMES} の順）。 */
-    static final String LEVELS = "22222222222222222222222222222122122222022222221122212222222122222221222100122221111111122222222222";
+    static final String LEVELS = "2222222222222222222222222222212212222202222222112221222222212222222122210012222111111112222222222";
 
     private static final MethodHandle MH_vkAcquireNextImageKHR = LINKER.downcallHandle(FunctionDescriptor.of(JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG));
     private static final MethodHandle MH_vkAllocateCommandBuffers = LINKER.downcallHandle(FunctionDescriptor.of(JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG));
@@ -147,13 +147,12 @@ final class VkFunctions {
     private static final MethodHandle MH_vkQueuePresentKHR = LINKER.downcallHandle(FunctionDescriptor.of(JAVA_INT, JAVA_LONG, JAVA_LONG));
     private static final MethodHandle MH_vkQueueSubmit = LINKER.downcallHandle(FunctionDescriptor.of(JAVA_INT, JAVA_LONG, JAVA_INT, JAVA_LONG, JAVA_LONG));
     private static final MethodHandle MH_vkResetCommandPool = LINKER.downcallHandle(FunctionDescriptor.of(JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_INT));
-    private static final MethodHandle MH_vkResetDescriptorPool = LINKER.downcallHandle(FunctionDescriptor.of(JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_INT));
     private static final MethodHandle MH_vkResetFences = LINKER.downcallHandle(FunctionDescriptor.of(JAVA_INT, JAVA_LONG, JAVA_INT, JAVA_LONG));
     private static final MethodHandle MH_vkUnmapMemory = LINKER.downcallHandle(FunctionDescriptor.ofVoid(JAVA_LONG, JAVA_LONG));
     private static final MethodHandle MH_vkUpdateDescriptorSets = LINKER.downcallHandle(FunctionDescriptor.ofVoid(JAVA_LONG, JAVA_INT, JAVA_LONG, JAVA_INT, JAVA_LONG));
     private static final MethodHandle MH_vkWaitForFences = LINKER.downcallHandle(FunctionDescriptor.of(JAVA_INT, JAVA_LONG, JAVA_INT, JAVA_LONG, JAVA_INT, JAVA_LONG));
 
-    private final MemorySegment[] fn = new MemorySegment[98];
+    private final MemorySegment[] fn = new MemorySegment[97];
 
     /** 関数の番地を {@code resolve}（名前と段 → 番地。無ければ {@code null} か番地 0）で引く。 */
     VkFunctions(BiFunction<String, Integer, MemorySegment> resolve) {
@@ -647,28 +646,23 @@ final class VkFunctions {
         try { return (int) MH_vkResetCommandPool.invokeExact(need(92), device, commandPool, flags); } catch (Throwable t) { throw rethrow(t); }
     }
 
-    /** {@code VkResult vkResetDescriptorPool(VkDevice device, VkDescriptorPool descriptorPool, VkDescriptorPoolResetFlags flags)}。 */
-    int vkResetDescriptorPool(long device, long descriptorPool, int flags) {
-        try { return (int) MH_vkResetDescriptorPool.invokeExact(need(93), device, descriptorPool, flags); } catch (Throwable t) { throw rethrow(t); }
-    }
-
     /** {@code VkResult vkResetFences(VkDevice device, uint32_t fenceCount, const VkFence* pFences)}。 */
     int vkResetFences(long device, int fenceCount, long pFences) {
-        try { return (int) MH_vkResetFences.invokeExact(need(94), device, fenceCount, pFences); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkResetFences.invokeExact(need(93), device, fenceCount, pFences); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkUnmapMemory(VkDevice device, VkDeviceMemory memory)}。 */
     void vkUnmapMemory(long device, long memory) {
-        try { MH_vkUnmapMemory.invokeExact(need(95), device, memory); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkUnmapMemory.invokeExact(need(94), device, memory); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void vkUpdateDescriptorSets(VkDevice device, uint32_t descriptorWriteCount, const VkWriteDescriptorSet* pDescriptorWrites, uint32_t descriptorCopyCount, const VkCopyDescriptorSet* pDescriptorCopies)}。 */
     void vkUpdateDescriptorSets(long device, int descriptorWriteCount, long pDescriptorWrites, int descriptorCopyCount, long pDescriptorCopies) {
-        try { MH_vkUpdateDescriptorSets.invokeExact(need(96), device, descriptorWriteCount, pDescriptorWrites, descriptorCopyCount, pDescriptorCopies); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_vkUpdateDescriptorSets.invokeExact(need(95), device, descriptorWriteCount, pDescriptorWrites, descriptorCopyCount, pDescriptorCopies); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code VkResult vkWaitForFences(VkDevice device, uint32_t fenceCount, const VkFence* pFences, VkBool32 waitAll, uint64_t timeout)}。 */
     int vkWaitForFences(long device, int fenceCount, long pFences, int waitAll, long timeout) {
-        try { return (int) MH_vkWaitForFences.invokeExact(need(97), device, fenceCount, pFences, waitAll, timeout); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_vkWaitForFences.invokeExact(need(96), device, fenceCount, pFences, waitAll, timeout); } catch (Throwable t) { throw rethrow(t); }
     }
 }

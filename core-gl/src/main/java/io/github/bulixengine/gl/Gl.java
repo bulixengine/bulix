@@ -30,6 +30,8 @@ public final class Gl {
     public static final int GL_DEPTH_ATTACHMENT = 0x8D00;
     public static final int GL_DEPTH_BUFFER_BIT = 0x100;
     public static final int GL_DEPTH_COMPONENT24 = 0x81A6;
+    public static final int GL_DEPTH_CLEAR_VALUE = 0xB73;
+    public static final int GL_DEPTH_FUNC = 0xB74;
     public static final int GL_DEPTH_TEST = 0xB71;
     public static final int GL_DEPTH_WRITEMASK = 0xB72;
     public static final int GL_DRAW_FRAMEBUFFER = 0x8CA9;

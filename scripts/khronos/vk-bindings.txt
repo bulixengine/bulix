@@ -96,7 +96,6 @@ vkMapMemory
 vkQueuePresentKHR
 vkQueueSubmit
 vkResetCommandPool
-vkResetDescriptorPool
 vkResetFences
 vkUnmapMemory
 vkUpdateDescriptorSets
