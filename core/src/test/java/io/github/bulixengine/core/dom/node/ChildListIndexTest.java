@@ -185,6 +185,33 @@ class ChildListIndexTest {
         assertEquals(2, SelectorEngine.querySelectorAll(d2, SelectorEngine.parse("#b > u ~ i"), null).size());
     }
 
+    /** 並びを替えても、残る子は外れない（番号が同じまま）。消えた子だけが外れ、増えた子だけが加わる。 */
+    @Test
+    void arrangingKeepsTheSurvivorsAttached() {
+        HtmlDocument doc = (HtmlDocument) HtmlParser.parseDocument("<div id=p></div>");
+        HtmlNode p = doc.getElementById("p");
+        Random r = new Random(7);
+        List<HtmlNode> gone = new ArrayList<>();
+        for (int round = 0; round < 200; round++) {
+            List<HtmlNode> before = new ArrayList<>(p.children), next = new ArrayList<>();
+            for (HtmlNode c : before) if (r.nextInt(3) > 0) next.add(c);
+            for (int i = r.nextInt(4); i > 0; i--) next.add(el(r.nextBoolean() ? "i" : "template"));
+            java.util.Collections.shuffle(next, r);
+            java.util.Map<HtmlNode, Integer> numbers = new java.util.IdentityHashMap<>();
+            for (HtmlNode c : before) numbers.put(c, c.nodeId());
+            NodeBuild.arrangeChildren(p, next);
+            assertEquals(next, new ArrayList<>(p.children));
+            for (HtmlNode c : before) if (!next.contains(c)) gone.add(c);
+            assertExact(p, gone);
+            for (HtmlNode c : next) {
+                assertSame(p, c.parent);
+                assertSame(doc, c.getOwnerDocument());
+                if (numbers.containsKey(c)) assertEquals(numbers.get(c), c.nodeId(), "残った子の番号");
+            }
+            for (HtmlNode c : gone) assertTrue(c.parent == null && !c.isConnected());
+        }
+    }
+
     /** 前後の要素の兄弟（{@code previousElementSibling} / {@code nextElementSibling}）は子の並びの位置から引き、文字の節を飛ばす。 */
     @Test
     void elementSiblingsFollowTheChildIndex() {

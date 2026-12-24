@@ -8,6 +8,7 @@ import io.github.bulixengine.web.Selection;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.parser.HtmlParser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -275,6 +276,50 @@ public class RangeSelectionTest {
         assertEquals(1, r.getStartOffset());
         assertSame(tail, r.getEndContainer());
         assertEquals(2, r.getEndOffset());
+    }
+
+    /** 分けた節の後ろの分は、すぐ後ろにあった境界点の前に入る（DOM Standard §4.10 split の 7）。 */
+    @Test
+    void aBoundaryAfterASplitTextStaysAfterBothHalves() {
+        Range r = doc.createRange();
+        r.setStart(a, 1);
+        r.setEnd(a, 2);
+        Text rest = hello.splitText(2);
+        assertEquals("He|llo ", hello.getData() + "|" + rest.getData());
+        assertEquals("2-3", r.getStartOffset() + "-" + r.getEndOffset());
+        assertSame(bold, a.children().get(r.getStartOffset()));
+    }
+
+    /** 範囲と選択は、解析・{@code innerHTML}・複製のどれで作った節の変更にも付いて動く。 */
+    @Test
+    void rangesFollowNodesHoweverTheyWereMade() {
+        HtmlDocument parsed = (HtmlDocument) HtmlParser.parseDocument("<body><p id=p>abcdef<b>gh</b></p><div id=d></div><template id=t><i>one</i></template></body>");
+        HtmlNode p = parsed.getNodeById("p"), d = parsed.getNodeById("d");
+        ((HtmlElement) d).setInnerHTML("<i>one</i>two");
+        HtmlNode copy = (HtmlNode) p.cloneNode(true);
+        d.appendChild(copy);
+        for (Text t : List.of((Text) p.getFirstChild(), (Text) d.children().get(1), (Text) copy.getFirstChild())) {
+            Range r = parsed.createRange();
+            r.setStart(t, 1);
+            r.setEnd(t, 3);
+            t.insertData(0, "__");
+            assertEquals("3-5", r.getStartOffset() + "-" + r.getEndOffset(), t.getData());
+            HtmlNode parent = (HtmlNode) t.getParentNode();
+            int index = parent.children().indexOf((HtmlNode) t);
+            parent.removeChild(t);
+            assertSame(parent, r.getStartContainer(), "外した節の境界点は親へ移る");
+            assertEquals(index, r.getStartOffset());
+            assertSame(parsed, t.getOwnerDocument(), "外した節も、自分の文書を覚えている");
+        }
+        HtmlNode inTemplate = ((HtmlElement) parsed.getNodeById("t")).getContent().children().getFirst();
+        assertSame(parsed, inTemplate.getOwnerDocument());
+        Selection s = parsed.getSelection();
+        Text gh = (Text) p.children().getFirst().getFirstChild();
+        s.setBaseAndExtent(gh, 0, gh, 2);
+        gh.setTextContent("replaced");
+        assertEquals("0-0", s.getAnchorOffset() + "-" + s.getFocusOffset(), "文字を全部替えると、選択は始めに畳む");
+        p.remove();
+        assertSame(parsed.getBody(), s.getAnchorNode());
     }
 
     @Test

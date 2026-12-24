@@ -34,8 +34,11 @@ public interface DocumentState {
         return 0;
     }
 
-    /** 文書から外れた部分木 {@code subtree} の中の Top Layer の節を出す（HTML の dialog・popover の removing steps）。 */
-    default void leaveTopLayer(HtmlNode subtree) {
+    /**
+     * {@code parent} の下から部分木 {@code subtree} が外れた。その中の節を、対話の状態から外す（HTML の removing steps）: フォーカスは無くなり（イベントは
+     * 出さない）、ホバーと押下は残った祖先までに縮み、Top Layer からは出る。
+     */
+    default void removed(HtmlNode parent, HtmlNode subtree) {
     }
 
     /** {@code :popover-open}。 */

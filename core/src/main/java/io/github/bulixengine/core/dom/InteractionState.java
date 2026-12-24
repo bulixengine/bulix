@@ -296,11 +296,12 @@ public class InteractionState implements StyledDocumentState {
     }
 
     /**
-     * 文書から外れた部分木 {@code subtree} の Top Layer の節を出す（HTML §4.11.1 {@code dialog} と §6.12 {@code popover} の removing steps:
-     * モーダルでなくし、popover はイベントを出さずに閉じる。{@code open} 属性は残る）。戻しても古い番号で前面に出ない。
+     * 外れた部分木 {@code subtree} の節を、鎖と Top Layer から外す（HTML の removing steps。§4.11.1 {@code dialog} と §6.12 {@code popover} は、モーダルで
+     * なくし、イベントを出さずに閉じる。{@code open} 属性は残る）。戻しても、古いフォーカスや番号では現れない。
      */
     @Override
-    public void leaveTopLayer(HtmlNode subtree) {
+    public void removed(HtmlNode parent, HtmlNode subtree) {
+        chains.removed(parent, subtree);
         for (HtmlNode n : chains.topLayerWithin(subtree)) {
             setModal(n, false);
             setPopoverOpen(n, false);

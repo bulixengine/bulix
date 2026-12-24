@@ -111,9 +111,8 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
         if (!isTemplateElement()) return null;
         if (templateContent == null) {
             templateContent = new HtmlDocumentFragment();
+            templateContent.ownerDocument = ownerDocument;
         }
-        HtmlDocument owner = getOwnerDocument() instanceof HtmlDocument doc ? doc : null;
-        if (templateContent.ownerDocument != owner) templateContent.ownerDocument = owner;
         return templateContent;
     }
 

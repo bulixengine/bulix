@@ -49,19 +49,14 @@ public class HtmlText extends HtmlNode implements Text {
         if (offset < 0 || offset > text.length()) {
             throw new DOMException("Index out of bounds in splitText.", "IndexSizeError");
         }
-        String secondHalf = text.substring(offset);
-        String oldVal = this.text;
-        this.text = text.substring(0, offset);
-        MutationObserverManager.queueCharacterData(this, oldVal);
-        DocumentLink.nodeChanged(this, null);
-
-        HtmlText newText = new HtmlText(secondHalf);
-        newText.ownerDocument = this.ownerDocument;
-        if (ownerDocument != null) ownerDocument.rangesSplitText(this, offset, newText);
-        if (this.parent != null) {
-            this.parent.insertBefore(newText, this.getNextSibling());
+        HtmlText rest = new HtmlText(text.substring(offset));
+        rest.ownerDocument = ownerDocument;
+        if (parent != null) {
+            parent.insertBefore(rest, getNextSibling());
+            if (ownerDocument != null) ownerDocument.rangesSplitText(this, offset, rest);
         }
-        return newText;
+        CharacterDataOps.replaceData(this, offset, text.length() - offset, "");
+        return rest;
     }
 
     @Override

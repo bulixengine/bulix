@@ -41,6 +41,11 @@ public final class NodeBuild {
         parent.childList().insertAll(index, copy);
     }
 
+    /** 子の並びを {@code kids} にする: 残る子は付いたまま順だけが替わり、消えた子は外れ（親も消える）、増えた子は加わる。 */
+    public static void arrangeChildren(HtmlNode parent, Collection<? extends HtmlNode> kids) {
+        parent.childList().arrange(kids);
+    }
+
     /** {@code index} の子を並びから外して返す（子の親は残す。別の親へ移っていなければ外れた扱いにする）。 */
     public static HtmlNode removeChild(HtmlNode parent, int index) {
         return parent.childList().removeAt(index);
@@ -83,9 +88,9 @@ public final class NodeBuild {
         return node.attrs.isEmpty() ? null : node.attrs.remove(name);
     }
 
-    /** 作られた文書を結ぶ（親を辿らない欄）。 */
+    /** 部分木の節の文書を {@code doc} にする（木に載せずに）。 */
     public static void bindDocument(HtmlNode node, HtmlDocument doc) {
-        node.ownerDocument = doc;
+        DocumentLink.bind(node, doc);
     }
 
     /** 描画が作る疑似要素の節の印を付ける。 */

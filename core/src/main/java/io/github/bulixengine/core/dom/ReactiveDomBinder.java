@@ -432,17 +432,12 @@ public final class ReactiveDomBinder {
                             }
 
                             applyRecursive(instance, merged, lists, null);
-                            NodeBuild.linkParent(instance, vNode);
                             newChildren.add(instance);
                         }
                         idx++;
                     }
 
-                    for (HtmlNode leftover : existingKeyedNodes.values()) NodeBuild.linkParent(leftover, null);
-                    for (HtmlNode leftover : nonKeyedNodes) NodeBuild.linkParent(leftover, null);
-
-                    NodeBuild.clearChildren(vNode);
-                    NodeBuild.appendChildren(vNode, newChildren);
+                    NodeBuild.arrangeChildren(vNode, newChildren);
                     lastRenderedLists.put(vNode.key(), new ArrayList<>(itemDataList));
                     layoutTreeChanged = true;
                     return true;

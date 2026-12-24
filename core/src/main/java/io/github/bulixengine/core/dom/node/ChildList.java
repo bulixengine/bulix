@@ -82,11 +82,7 @@ final class ChildList extends CompactList<HtmlNode> {
 
     @Override
     public int indexOf(Object o) {
-        if (o instanceof HtmlNode n) {
-            int i = n.siblingIndex;
-            if (i >= 0 && i < size() && get(i) == n) return i;
-        }
-        return super.indexOf(o);
+        return o instanceof HtmlNode n && holds(n) ? n.siblingIndex : super.indexOf(o);
     }
 
     @Override
@@ -116,10 +112,15 @@ final class ChildList extends CompactList<HtmlNode> {
     void insertAll(int index, Collection<? extends HtmlNode> nodes) {
         List<HtmlNode> added = new ArrayList<>(nodes);
         if (added.isEmpty()) return;
-        if (added.size() == 1) super.add(index, added.get(0));
-        else super.addAll(index, added);
-        reindexFrom(index);
+        put(index, added);
         for (HtmlNode n : added) DocumentLink.attached(owner, n);
+    }
+
+    /** 載せて位置を付け直すだけ（加わった知らせは呼ぶ側）。 */
+    private void put(int index, List<HtmlNode> nodes) {
+        if (nodes.size() == 1) super.add(index, nodes.getFirst());
+        else super.addAll(index, nodes);
+        reindexFrom(index);
     }
 
     HtmlNode removeAt(int index) {
@@ -142,6 +143,33 @@ final class ChildList extends CompactList<HtmlNode> {
         elementsValid = 0;
         elementCount = 0;
         removed.forEach(this::detach);
+    }
+
+    /**
+     * 並びを {@code next} にする。前からいる子は付いたまま（番号・フォーカス・開いた Top Layer を失わない）順だけが替わり、消えた子だけが外れ、
+     * 増えた子だけが加わる。
+     */
+    void arrange(Collection<? extends HtmlNode> next) {
+        List<HtmlNode> before = new ArrayList<>(this), now = new ArrayList<>(next), added = new ArrayList<>();
+        for (HtmlNode n : now) if (!holds(n)) added.add(n);
+        super.clear();
+        for (HtmlNode n : before) n.siblingIndex = -1;
+        put(0, now);
+        for (HtmlNode n : before) {
+            if (n.siblingIndex >= 0) continue;
+            detach(n);
+            n.parent = null;
+        }
+        for (HtmlNode n : added) {
+            n.parent = owner;
+            DocumentLink.attached(owner, n);
+        }
+    }
+
+    /** {@code n} がこの並びに載っているか（探さずに、位置で答える）。 */
+    private boolean holds(HtmlNode n) {
+        int i = n.siblingIndex;
+        return i >= 0 && i < size() && get(i) == n;
     }
 
     // ---- 外からは変えられない（List の変える操作） ----
