@@ -67,11 +67,14 @@ public final class UiTimers {
     /** 今呼んでいるフレームの animation frame コールバック（呼んでいない間は null。論理の側だけが読み書きする）。 */
     private List<RafCallback> running;
 
-    /** このビューのタイマー・{@code requestAnimationFrame} の番号（M4-2b でプロセス共有の数えからビューの欄にした。番号は文書ごとに一意であれば足りる）。 */
-    private final AtomicInteger nextId = new AtomicInteger(1);
+    /**
+     * タイマー・{@code requestAnimationFrame} の番号の出所（ビューが文書をまたいで渡すので、前の文書の番号で次の文書のタイマーは消えない）。
+     */
+    private final AtomicInteger nextId;
 
     /** {@code millis} はタイマーの時計（ミリ秒）。登録と {@link #runDueTimers} がこの時計で時刻を読む。{@code errors} はコールバックの例外の受け口。 */
-    public UiTimers(String sessionId, DoubleSupplier millis, java.util.function.Supplier<UserErrors> errors) {
+    public UiTimers(String sessionId, AtomicInteger ids, DoubleSupplier millis, java.util.function.Supplier<UserErrors> errors) {
+        this.nextId = java.util.Objects.requireNonNull(ids, "ids");
         this.errors = java.util.Objects.requireNonNull(errors, "errors");
         this.sessionId = sessionId != null ? sessionId : "";
         this.millis = java.util.Objects.requireNonNull(millis, "millis");
@@ -146,11 +149,6 @@ public final class UiTimers {
 
     public boolean clearInterval(int id) {
         return timers.remove(id) != null;
-    }
-
-    public void clear() {
-        rafCallbacks.clear();
-        timers.clear();
     }
 
     /** 溜まっている animation frame コールバックを、頼んだ順（番号の順）に取り出して空にする。 */

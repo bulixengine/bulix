@@ -68,6 +68,7 @@ public final class ViewportState {
     public ViewportState show(Scene3DWorld next) {
         if (next == world) return this;
         world = next;
+        snapshot = null; // 前の世界の形と画像を、窓が持ち続けない
         cameraNode = Scene3DArena.NULL_NODE;
         touch();
         return this;

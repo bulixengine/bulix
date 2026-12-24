@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * 頁から窓を操作する Java の口（計画書 §3.8 M6c ②）: 枠なしの窓で頁が描く閉じる・最小化・最大化のボタンの処理（論理のスレッドで動く）が
@@ -24,16 +25,18 @@ import java.util.function.Consumer;
 public final class WindowControls {
     private final Consumer<Runnable> logic;
     private final ConcurrentLinkedQueue<PlatformWindow.Command> pending = new ConcurrentLinkedQueue<>();
-    private final List<Consumer<WindowState>> listeners = new CopyOnWriteArrayList<>();
+    /** 状態の受け手（閉じたビューでは null）。 */
+    private volatile List<Consumer<WindowState>> listeners = new CopyOnWriteArrayList<>();
+    /** 今の文書の間だけ要る物（最大化のボタンの要素は文書のもの）。 */
+    private final Supplier<HostedDocument> page;
     /** 窓に出ているか（窓のスレッドが書く）。 */
     private volatile boolean attached;
     private volatile WindowState state = WindowState.INITIAL;
-    /** Windows 11 のスナップの配置を出す最大化のボタン（同じ物かだけを見る。DOM は読まない）。 */
-    private volatile Element maximizeButton;
 
-    /** {@code logic} は論理のスレッドへ仕事を入れる口（{@link StandaloneHost#post}）。 */
-    WindowControls(Consumer<Runnable> logic) {
+    /** {@code logic} は論理のスレッドへ仕事を入れる口（{@link StandaloneHost#post}）、{@code page} は今の文書の間だけ要る物の置き場。 */
+    WindowControls(Consumer<Runnable> logic, Supplier<HostedDocument> page) {
         this.logic = Objects.requireNonNull(logic, "logic");
+        this.page = Objects.requireNonNull(page, "page");
     }
 
     // ------------------------------------------------------------------ 頁の側（どのスレッドからでもよい）
@@ -70,24 +73,28 @@ public final class WindowControls {
 
     /** 状態が変わるたびに論理のスレッドで呼ぶ受け手を足す（頁はここで class を付け替えてボタンの絵を変える）。 */
     public void addStateListener(Consumer<WindowState> listener) {
-        listeners.add(Objects.requireNonNull(listener, "listener"));
+        Objects.requireNonNull(listener, "listener");
+        List<Consumer<WindowState>> to = listeners;
+        if (to != null) to.add(listener);
     }
 
     public void removeStateListener(Consumer<WindowState> listener) {
-        listeners.remove(listener);
+        List<Consumer<WindowState>> from = listeners;
+        if (from != null) from.remove(listener);
     }
 
     /**
      * {@code button}（{@code null} で外す）を窓の最大化のボタンとして OS へ示す: Windows 11 はその上でスナップの配置を出す（Win32 の
      * {@code WM_NCHITTEST} が {@code HTMAXBUTTON} を答える）。押す・離すは普通のポインタの出来事でその要素へ届くので、押したときの処理
-     * （{@link #maximize()} / {@link #restore()}）は利用者が足す。答えは描いた（確定した）フレームの当たり判定で、要素とその中の箱で当てる。
+     * （{@link #maximize()} / {@link #restore()}）は利用者が足す。答えは描いた（確定した）フレームの当たり判定で、要素とその中の箱で当てる。文書が
+     * 替わると外れる。
      */
     public void setMaximizeButton(Element button) {
-        maximizeButton = button;
+        page.get().maximizeButton = button;
     }
 
     public Element maximizeButton() {
-        return maximizeButton;
+        return page.get().maximizeButton;
     }
 
     private void request(PlatformWindow.Command c) {
@@ -111,15 +118,21 @@ public final class WindowControls {
     void update(WindowState next) {
         if (next.equals(state)) return;
         state = next;
-        if (listeners.isEmpty()) return;
+        List<Consumer<WindowState>> to = listeners;
+        if (to == null || to.isEmpty()) return;
         logic.accept(() -> {
-            for (Consumer<WindowState> l : listeners) l.accept(next);
+            for (Consumer<WindowState> l : to) l.accept(next);
         });
+    }
+
+    /** ビューを閉じ終えた: 状態の受け手を手放す。 */
+    void viewClosed() {
+        listeners = null;
     }
 
     /** 確定したフレームで当たった箱の要素が、最大化のボタンか。 */
     boolean isMaximizeButton(Object node) {
-        Element b = maximizeButton;
+        Element b = maximizeButton();
         return b != null && node == b;
     }
 }

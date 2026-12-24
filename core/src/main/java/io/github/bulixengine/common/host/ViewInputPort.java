@@ -5,7 +5,9 @@ import io.github.bulixengine.common.input.InputRouter;
 import io.github.bulixengine.common.input.Keys;
 import io.github.bulixengine.platform.window.KeyCodes;
 
+import io.github.bulixengine.core.dom.element.HostDrawer;
 import io.github.bulixengine.core.dom.node.ChangeKind;
+import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.EngineContext;
 import io.github.bulixengine.host.DragState;
@@ -46,12 +48,8 @@ final class ViewInputPort implements ViewInput, Invalidation {
     private final EngineContext context;
     private final AtomicBoolean closed;
 
-    /** このビューの拡張の描き手の版（{@link #paint} が進める。M6f-5C）。 */
-    private final ExtensionRenderers renderers;
-
-    ViewInputPort(StandaloneHost view, Object handles, EngineContext context, AtomicBoolean closed, ExtensionRenderers renderers) {
+    ViewInputPort(StandaloneHost view, Object handles, EngineContext context, AtomicBoolean closed) {
         this.view = view;
-        this.renderers = renderers;
         this.handles = handles;
         this.context = context;
         this.closed = closed;
@@ -186,7 +184,8 @@ final class ViewInputPort implements ViewInput, Invalidation {
         offer(() -> view.post(() -> {
             HtmlNode n = live(element);
             if (n == null) return;
-            renderers.bump(n.nodeId()); // 拡張の描き手の内容の版を進める（M6f-5C）
+            HostDrawer drawer = n instanceof HtmlElement el ? el.hostDrawer() : null;
+            if (drawer != null) drawer.changed(); // 拡張の描き手の内容の版を進める（M6f-5C）
             view.repaint();
         }));
     }

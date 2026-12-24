@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 減速して近づけるスクロール（ホイール・アンカーへの移動・{@code scroll-behavior: smooth} の箱へのプログラムからのスクロール）。
- * ビューに 1 つ（{@link EngineView#smoothScrolls}）で、ビューの時刻で毎フレーム進める（{@link EngineView#flushInvalidation} が
+ * 文書ごとに 1 つ（{@link EngineView#smoothScrolls}）で、ビューの時刻で毎フレーム進める（{@link EngineView#flushInvalidation} が
  * {@link #advanceTo} を呼ぶので、どのホストでも同じに動く）。目標は整数の px に揃え、途中の値も整数の px にする。
  */
 public final class SmoothScrolls {
@@ -28,11 +28,6 @@ public final class SmoothScrolls {
     /** 動かしている最中の箱が無いか。 */
     public boolean isEmpty() {
         return targets.isEmpty();
-    }
-
-    /** 全部の目標を捨てる（文書の差し替え）。 */
-    public void clear() {
-        targets.clear();
     }
 
     /** その箱の目標（動かしていなければ null）。続けて回したホイールは、今の位置ではなくこの目標から積む。 */

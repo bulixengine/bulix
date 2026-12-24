@@ -1,0 +1,155 @@
+package io.github.bulixengine.common.host;
+
+import io.github.bulixengine.common.view.EngineView;
+import io.github.bulixengine.core.paint.ExcludedNodes;
+import io.github.bulixengine.core.paint.PreparedFrame;
+import io.github.bulixengine.core.paint.RenderBackend;
+import io.github.bulixengine.core.paint.RenderFrame;
+import io.github.bulixengine.core.paint.resource.ImageProvider;
+import io.github.bulixengine.core.paint.software.OverrideImages;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.concurrent.atomic.AtomicLong;
+
+/**
+ * ホストの描画の側が持つ物: 前に描いたもの・画像の読み方・描き直しの求め。描画のスレッドだけが読み書きし、起床の判定（{@link #needsFrame}）と
+ * 求め（{@link #redrawn}・{@link #fontsSwapped}）だけはどのスレッドからでもよい。ビューを閉じ終えると丸ごと手放す（M6a-10）。
+ */
+final class DrawSide {
+    /** 画像の読み方と、その Web の部分（取得つき。無ければ null）・前に見た取れた数・到着の知らせを外す口。 */
+    private static final class Images {
+        static final Images NONE = new Images(null, () -> { });
+        final ImageProvider provider;
+        final ImageProvider.Web web;
+        final Runnable unhook;
+        volatile int seen;
+
+        Images(@Nullable ImageProvider provider, Runnable arrived) {
+            this.provider = provider;
+            this.web = provider instanceof ImageProvider.Web w ? w : provider instanceof OverrideImages o ? o.web() : null;
+            // 読み方を替えた時点までの到着は数えない（数えると、何も届いていないのに最初の描画の後に 1 度組み直して描き直していた。M6f-7G-3）
+            this.seen = web != null ? web.arrivals() : -1;
+            this.unhook = web != null ? web.onArrival(arrived) : () -> { };
+        }
+    }
+
+    private volatile Images images = Images.NONE;
+    /** ビューの描画器が前に描いたもの（追加の出力はそれぞれ自分の {@link DrawTarget} を持つ。M6f-7B）。 */
+    private final DrawTarget main = new DrawTarget();
+    /** どれかの描画先が描き終えた見た目（起床の判定）。 */
+    private final DrawnState drawn = new DrawnState();
+    /** 前に描いたフレームのシーンの根と、そのシーンの補間（{@code @keyframes}・層の命令の補間）を描き続ける終わりの時刻（M3f-7）。 */
+    private final DrawnMotion motion = new DrawnMotion();
+    /** 今描いている（最後に描いた）フレームの文書の世代。 */
+    private volatile long document;
+    /** 外の事情（画像の取得・書体）で同じフレームでも描き直す求めの回数（描画先ごとに見た回数と比べる。M6f-7B）。 */
+    private final AtomicLong redraws = new AtomicLong();
+    /** ホストが書体の中身を差し替えた回数（公開の {@code invalidate().fonts()}。違えば全面を描き直す。M6f-7B）。 */
+    private final AtomicLong fontSwaps = new AtomicLong();
+
+    /** 画像の読み方を替える（{@code arrived} は取得が済んだときの知らせ）。 */
+    void images(@Nullable ImageProvider provider, Runnable arrived) {
+        Images was = images;
+        images = new Images(provider, arrived);
+        was.unhook.run();
+    }
+
+    /** 画像の取得の到着を、もう知らせない（閉じ始めた）。 */
+    void unhookImages() {
+        images.unhook.run();
+    }
+
+    @Nullable
+    ImageProvider images() {
+        return images.provider;
+    }
+
+    @Nullable
+    ImageProvider.Web webImages() {
+        return images.web;
+    }
+
+    /** 同じフレームでも描き直す求め。 */
+    void redrawn() {
+        redraws.incrementAndGet();
+    }
+
+    /** 書体の中身が替わった: 全ての描画先が次に全面を描き直す。 */
+    void fontsSwapped() {
+        fontSwaps.incrementAndGet();
+    }
+
+    /** 今描いている（最後に描いた）フレームの文書の世代。 */
+    long document() {
+        return document;
+    }
+
+    /** 描画の側にフレームが要るか（まだ描いていない確定したフレーム・外の事情の描き直し・補間・画像の到着と画像のアニメーション）。 */
+    boolean needsFrame(@Nullable RenderFrame committed) {
+        if (drawn.stale(committed, redraws.get(), motion)) return true;
+        Images i = images;
+        return i.web != null && (i.web.arrivals() != i.seen || i.web.hasAnimation());
+    }
+
+    /** {@link #noticeImages} の答え: 変わりは無い・描き直しが要る・取れた画像がある（論理の側が大きさを引き直す）。 */
+    enum Notice { NONE, REDRAW, ARRIVED }
+
+    /** 画像の取得と画像のアニメーションを見る（描画の側が描く前に）。 */
+    Notice noticeImages() {
+        Images i = images;
+        if (i.web == null) return Notice.NONE;
+        int done = i.web.arrivals();
+        boolean arrived = done != i.seen;
+        if (!arrived && !i.web.hasAnimation()) return Notice.NONE;
+        i.seen = done;
+        return arrived ? Notice.ARRIVED : Notice.REDRAW;
+    }
+
+    /**
+     * フレーム {@code f}（読めるよう確保済み）を {@code target}（null ならビューの描画器）へ描く。前に描いたものと同じ見た目で、{@code force} でも
+     * 外の事情の描き直しでもなければ描かずに null。
+     */
+    @Nullable
+    PreparedFrame draw(EngineView ui, RenderBackend backend, @Nullable DrawTarget target, RenderFrame f, ExcludedNodes exclude, double nowMs, boolean force) {
+        DrawTarget to = target != null ? target : main;
+        long seen = redraws.get(), swaps = fontSwaps.get();
+        boolean again = seen != to.redraws;
+        if (swaps != to.fonts) backend.invalidate(); // 字形が変わった: この描画先は全面を描き直す
+        double at = Math.max(nowMs, f.nowMs());
+        if (f != to.frame) see(f);
+        HostMedia.pump(images.web); // 画面の外の動画も音を流す（描く拍ごと。描き直さない拍も。7H-7D）
+        if (!force && !again && to.shows(f, at, exclude, motion)) {
+            drawn.note(to, ui.committedFrame());
+            return null;
+        }
+        document = f.document();
+        RenderFrame shown = f.at(at).withExclude(exclude); // 描く時刻の値（変形の木もこの時刻。当たり判定とカーソルが読む。M9-4 ⑥）
+        PreparedFrame prepared = DrawTarget.paint(backend, shown, ui.profiler());
+        if (to == main) ui.noteDrawn(shown);
+        to.drew(f, at, exclude, seen, swaps);
+        drawn.note(to, ui.committedFrame());
+        return prepared;
+    }
+
+    /** 描かずに動画の音だけを進める。文書から外れた動画は描いたときと同じく先に閉じる。 */
+    void stepMedia(RenderFrame latest) {
+        see(latest);
+        HostMedia.pump(images.web);
+    }
+
+    /** フレーム {@code f} のシーンが前に描いたものと違えば、補間を描き続ける終わりの時刻を求め直す（論理の側の {@code tick} と同じ規則）。 */
+    private void see(RenderFrame f) {
+        if (motion.see(f)) HostMedia.retain(images.web, f);
+    }
+
+    /** ビューの描画器を作り直した: 前に描いたものを忘れ、同じフレームでも次の描画で全面を描く。 */
+    void targetReplaced() {
+        main.reset();
+        drawn.forget();
+    }
+
+    /** 描画先が増えた・減った・作り直された。 */
+    void targetsChanged() {
+        drawn.forget();
+    }
+}

@@ -1,13 +1,15 @@
 package io.github.bulixengine.common.scene3d;
 
-import io.github.bulixengine.core.scene3d.MeshHandle;
-import io.github.bulixengine.extension.scene3d.Box3;
+import io.github.bulixengine.core.kernel.Lease;
 import io.github.bulixengine.core.kernel.memory.OffHeapFloatColumn;
 import io.github.bulixengine.core.scene3d.ClipsPart;
+import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.core.scene3d.NodeAim;
 import io.github.bulixengine.core.scene3d.NodePart;
 import io.github.bulixengine.core.scene3d.Scene3DArena;
+import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.extension.scene3d.AnimationClip;
+import io.github.bulixengine.extension.scene3d.Box3;
 import io.github.bulixengine.extension.scene3d.Group;
 import io.github.bulixengine.extension.scene3d.Matrix4;
 import io.github.bulixengine.extension.scene3d.Object3D;
@@ -20,28 +22,27 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * {@link Object3D} の実装: 世界 {@link Scene3DArena} の 1 つのノードの番号と世代だけを持つ取っ手。姿勢・親子・可視・名前はどれも世界に置き、
+ * {@link Object3D} の実装: 世界への道と、1 つのノードの番号と世代だけを持つ取っ手。姿勢・親子・可視・名前・受け手はどれも世界に置き、
  * ここには写しを持たない（glTF や動きが変えた値も、そのまま読める）。形の無い物はこの型のまま。
  */
 class NodeImpl implements Group {
-    final NodeHost host;
+    final Lease<Scene3DWorld> world;
     private final int id, generation;
-    /** イベントの受け手（無ければ null）。 */
-    Listeners listeners;
 
-    NodeImpl(NodeHost host, int id) {
-        this.host = host;
+    NodeImpl(Lease<Scene3DWorld> world, int id) {
+        this.world = world;
         this.id = id;
         this.generation = arena().generation(id);
     }
 
-    final Scene3DArena arena() {
-        return host.world().arena();
-    }
+    /** 場面の中身（終わっていれば {@link IllegalStateException}）。 */
+    final NodeHost host() { return (NodeHost) world.get().facade(); }
+
+    final Scene3DArena arena() { return world.get().arena(); }
 
     /** 生きているか（番号が別のノードに使い回されていれば偽）。 */
     final boolean alive() {
-        return !host.world().isClosed() && arena().isAlive(id) && arena().generation(id) == generation;
+        return !world.isClosed() && arena().isAlive(id) && arena().generation(id) == generation;
     }
 
     /** ノードの番号。捨てた物なら {@link IllegalStateException}。 */
@@ -58,35 +59,35 @@ class NodeImpl implements Group {
 
     // ---------------------------------------------------------------- 親子
 
-    @Override public Scene getScene() { return host.scene(); }
+    @Override public Scene getScene() { return host().scene(); }
 
     @Override
     public SceneNode getParent() {
         int n = id();
         if (arena().isDetached(n)) return null;
         int parent = arena().parentOf(n);
-        return parent == Scene3DArena.NULL_NODE ? host.scene() : host.at(parent);
+        return parent == Scene3DArena.NULL_NODE ? host().scene() : host().at(parent);
     }
 
-    @Override public void add(Object3D child) { host.attach(child, id()); }
+    @Override public void add(Object3D child) { host().attach(child, id()); }
 
-    @Override public void remove(Object3D child) { host.detach(child, id()); }
+    @Override public void remove(Object3D child) { host().detach(child, id()); }
 
     @Override
     public void removeFromParent() {
         arena().detach(id());
     }
 
-    @Override public List<Object3D> getChildren() { return host.children(id()); }
+    @Override public List<Object3D> getChildren() { return host().children(id()); }
 
-    @Override public Object3D getObjectByName(String name) { return host.find(id(), Objects.requireNonNull(name, "name")); }
+    @Override public Object3D getObjectByName(String name) { return host().find(id(), Objects.requireNonNull(name, "name")); }
 
     @Override
     public void dispose() {
         if (!alive()) return;
-        int n = id();
-        host.forget(n);
-        arena().freeNode(n);
+        NodeHost host = host();
+        host.forget(id);
+        arena().freeNode(id);
         host.dropPanels();
     }
 
@@ -111,7 +112,7 @@ class NodeImpl implements Group {
         return arena().localTrs().get(id() * Scene3DArena.TRS_STRIDE + component);
     }
 
-    private double world(int component) {
+    private double solved(int component) {
         return arena().worldMat().get(id * Scene3DArena.MAT_STRIDE + component);
     }
 
@@ -179,10 +180,10 @@ class NodeImpl implements Group {
     @Override
     public void lookAt(double x, double y, double z) {
         int n = id();
-        host.world().solve();
-        NodeAim.lookAt(arena(), n, (float) world(12), (float) world(13), (float) world(14), f(x, "x"), f(y, "y"), f(z, "z"), cameraOrLight(n));
+        world.get().solve();
+        NodeAim.lookAt(arena(), n, (float) solved(12), (float) solved(13), (float) solved(14), f(x, "x"), f(y, "y"), f(z, "z"), cameraOrLight(n));
         if (arena().part(n) instanceof NodePart.Camera c) {
-            host.world().setPart(n, new NodePart.Camera(c.orthographic(), c.fovYRadians(), c.height(), c.near(), c.far(), (float) x, (float) y, (float) z));
+            world.get().setPart(n, new NodePart.Camera(c.orthographic(), c.fovYRadians(), c.height(), c.near(), c.far(), (float) x, (float) y, (float) z));
         }
     }
 
@@ -195,14 +196,14 @@ class NodeImpl implements Group {
     @Override
     public Vector3 getWorldPosition(Vector3 target) {
         id();
-        host.world().solve();
-        return target.set(world(12), world(13), world(14));
+        world.get().solve();
+        return target.set(solved(12), solved(13), solved(14));
     }
 
     @Override
     public Matrix4 getWorldMatrix(Matrix4 target) {
         int n = id();
-        host.world().solve();
+        world.get().solve();
         OffHeapFloatColumn m = arena().worldMat();
         for (int i = 0; i < 16; i++) target.set(i % 4, i / 4, m.get(n * Scene3DArena.MAT_STRIDE + i));
         return target;
@@ -211,8 +212,8 @@ class NodeImpl implements Group {
     @Override
     public Vector3 getWorldDirection(Vector3 target) {
         int n = id(), sign = cameraOrLight(n) ? -1 : 1;
-        host.world().solve();
-        return target.set(sign * world(8), sign * world(9), sign * world(10)).normalize();
+        world.get().solve();
+        return target.set(sign * solved(8), sign * solved(9), sign * solved(10)).normalize();
     }
 
     @Override public Vector3 localToWorld(Vector3 point) { return point.applyMatrix4(getWorldMatrix(new Matrix4())); }
@@ -222,11 +223,11 @@ class NodeImpl implements Group {
     @Override
     public Box3 getBoundingBox(Box3 target) {
         int top = id();
-        host.world().solve();
+        world.get().solve();
         target.makeEmpty();
         Scene3DArena a = arena();
         for (int at = top; at != Scene3DArena.NULL_NODE; at = a.next(at, top)) {
-            MeshHandle mesh = host.world().geometry().meshOrNull(a.meshId(at));
+            MeshHandle mesh = world.get().geometry().meshOrNull(a.meshId(at));
             if (mesh == null || mesh.isEmpty()) continue;
             int b = at * Scene3DArena.BOUNDS_STRIDE;
             OffHeapFloatColumn c = a.bounds();
@@ -237,15 +238,10 @@ class NodeImpl implements Group {
 
     // ---------------------------------------------------------------- イベント
 
-    @Override
-    public void addEventListener(String type, Object3DListener listener) {
-        id();
-        if (listeners == null) listeners = new Listeners();
-        host.listen(listeners, type, listener);
-    }
+    @Override public void addEventListener(String type, Object3DListener listener) { host().listen(id(), type, listener); }
 
     @Override
     public void removeEventListener(String type, Object3DListener listener) {
-        if (listeners != null) host.unlisten(listeners, type, listener);
+        if (alive()) host().unlisten(id, type, listener);
     }
 }

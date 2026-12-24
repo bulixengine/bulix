@@ -16,7 +16,6 @@ common/document/Document.java | 3 | 0 | 0 | 0
 core/paint/gpu/RectStream.java | 2 | 0 | 0 | 0
 common/view/UiTimers.java | 1 | 0 | 0 | 0
 core/dom/InteractionState.java | 1 | 0 | 0 | 0
-core/dom/node/HtmlDocument.java | 1 | 0 | 0 | 0
 core/paint/gpu/ImageTextureCache.java | 1 | 0 | 0 | 0
 core/dom/node/DomUtils.java | 0 | 0 | 1 | 0
 core/layout/LayoutTaskPool.java | 0 | 0 | 1 | 0

@@ -73,7 +73,7 @@ final class ViewInspector implements Inspector {
         DOMRect border = new DOMRect(box.x(), box.y(), box.w(), box.h());
         List<MatchedRule> rules = new ArrayList<>();
         Map<String, Declaration> declarations = new LinkedHashMap<>();
-        MatchedRules matched = ui.v3.matchedRules(node);
+        MatchedRules matched = ui.v3().matchedRules(node);
         if (matched != null) {
             List<CascadeTrace.Entry> trace = CascadeTrace.of(matched);
             for (CascadeTrace.Entry e : trace) {
@@ -154,7 +154,7 @@ final class ViewInspector implements Inspector {
         Position pos = own != null ? own.box.position : Position.STATIC;
         for (HtmlNode a = node.parent(); a != null; a = a.parent()) {
             if (a.nodeType != NodeType.ELEMENT) continue;
-            ComputedStyle cs = ui.v3.styleOf(a);
+            ComputedStyle cs = ui.v3().styleOf(a);
             if (cs == null) continue;
             Style st = cs.typed();
             boolean holds = switch (pos) {
@@ -168,7 +168,7 @@ final class ViewInspector implements Inspector {
     }
 
     private static Style typed(EngineView ui, HtmlNode node) {
-        ComputedStyle cs = ui.v3.styleOf(node);
+        ComputedStyle cs = ui.v3().styleOf(node);
         return cs != null ? cs.typed() : null;
     }
 }

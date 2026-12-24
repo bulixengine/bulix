@@ -49,7 +49,7 @@ final class EditLab implements AutoCloseable {
                 + "</div>" + after, 400, 300);
         input = new UiInput(view);
         edit = input.textEdit();
-        edit.clipboard(clipboard);
+        input.device().clipboard(clipboard);
         host = view.findNode("host");
         input.focus().focus(host, false);
         read();

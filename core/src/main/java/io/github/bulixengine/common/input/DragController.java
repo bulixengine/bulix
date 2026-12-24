@@ -18,7 +18,6 @@ import io.github.bulixengine.platform.window.DragData;
 import io.github.bulixengine.platform.window.DropEffect;
 import io.github.bulixengine.platform.window.KeyCodes;
 import io.github.bulixengine.web.HTMLElement;
-import java.util.function.Predicate;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -42,6 +41,7 @@ final class DragController {
     private final TextEditController edit;
     private final InputFocus focus;
     private final DragImageRenderer imageRenderer;
+    private final InputDevice device;
     private final Runnable redraw;
     private final ExternalDragBridge ext;
 
@@ -71,8 +71,9 @@ final class DragController {
         this.edit = edit;
         this.focus = focus;
         this.imageRenderer = new DragImageRenderer(view);
+        this.device = input.device();
         this.redraw = redraw;
-        this.ext = new ExternalDragBridge(view, edit, focus, redraw, this::hitElement, this::docWindow);
+        this.ext = new ExternalDragBridge(view, device, edit, focus, redraw, this::hitElement, this::docWindow);
     }
 
     boolean isActive() {
@@ -87,8 +88,6 @@ final class DragController {
     }
 
     DropEffect dropOutcome() { return ext.dropOutcome(); }
-    void setWindowAttached(boolean attached) { ext.setWindowAttached(attached); }
-    void setExternalDragHandler(@Nullable Predicate<DragData> handler) { ext.setExternalDragHandler(handler); }
     @Nullable DragData takeOutgoingDrag() { return ext.takeOutgoingDrag(); }
     void rejectOutgoingDrag() { osDragHandoff = false; }
 
@@ -164,7 +163,7 @@ final class DragController {
 
     boolean onMove(double x, double y) {
         if (active) {
-            if (!osDragHandoff && ext.canHandoffToOs() && (x < 0 || y < 0 || x >= view.rootW() || y >= view.rootH())) {
+            if (!osDragHandoff && device.canDragOut() && (x < 0 || y < 0 || x >= view.rootW() || y >= view.rootH())) {
                 handoffToOs();
                 return true;
             }
@@ -208,7 +207,7 @@ final class DragController {
             dispatchDrag("dragleave", prev, dragX, dragY, null, "none", DragDataStore.Mode.PROTECTED);
             redraw.run();
         }
-        if (!osDragHandoff && ext.canHandoffToOs()) {
+        if (!osDragHandoff && device.canDragOut()) {
             handoffToOs();
         }
     }
@@ -229,20 +228,6 @@ final class DragController {
 
     private void applyModifiers(int mods) {
         view.inputState().pointer.modifiers(mods);
-    }
-
-    void clear() {
-        stopTimer();
-        disarm();
-        ext.clear();
-        active = false;
-        osDragHandoff = false;
-        store = null;
-        sourceNode = null;
-        currentTarget = null;
-        currentDropEffect = "none";
-        currentCursor = CursorShape.DEFAULT;
-        visual = null;
     }
 
     void overlay(OverlayOps out) {

@@ -24,8 +24,8 @@ public final class Scene3DExtension implements Extension {
     }
 
     /** 入れた結果に公式の 3D 拡張のサービスがあれば、ビューの実体 {@code view} へ結ぶ（ビューを作るときに 1 度）。 */
-    static void bind(ExtensionInstaller.Installed installed, Scene3D view) {
-        if (installed.services().get(Scene3D.class) instanceof Service s) s.view = view;
+    static void bind(io.github.bulixengine.host.ViewExtensions installed, Scene3D view) {
+        if (installed.find(Scene3D.class).orElse(null) instanceof Service s) s.view = view;
     }
 
     /** サービスの実体（ビューを作り終えたら結ぶ）。 */

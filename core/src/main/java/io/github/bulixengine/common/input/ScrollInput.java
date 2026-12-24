@@ -25,32 +25,22 @@ public final class ScrollInput {
     public static final String SB_H_THUMB = "_sb_h";
 
     private final EngineView view;
+    private final InputDevice device;
 
-    ScrollInput(EngineView view) {
+    ScrollInput(EngineView view, InputDevice device) {
         this.view = view;
+        this.device = device;
     }
 
     /** 窓のホイールの 1 目盛りで減速して動かす量（CSS px。{@link #glide}）。 */
     private static final float GLIDE_PIXELS_PER_NOTCH = 40f;
 
-    /** {@link #wheel} の 1 目盛りで動かす量の既定（CSS px）。 */
-    public static final float DEFAULT_WHEEL_STEP = 30f;
-
-    /** {@link #wheel} の 1 目盛りで動かす量（CSS px）。ホストが利用者の設定から渡す（計画書 M6a-3。以前はホストの設定の static 値を読んでいた）。 */
-    private volatile float wheelStep = DEFAULT_WHEEL_STEP;
-
-    /** {@link #wheel} の 1 目盛りで動かす量（CSS px。0 より大きい値）を決める。 */
-    public void wheelStep(float pixelsPerNotch) {
-        if (!(pixelsPerNotch > 0) || Float.isInfinite(pixelsPerNotch)) throw new IllegalArgumentException("wheelStep: " + pixelsPerNotch);
-        wheelStep = pixelsPerNotch;
-    }
-
     /**
      * 上・左に回すと正の目盛りを、DOM の {@code WheelEvent} の量（UI Events §6.2: 下・右へ動かす向きが正、単位は {@code DOM_DELTA_PIXEL}）へ写す。
-     * {@code glide} なら窓の 1 目盛り、そうでなければ {@link #wheelStep(float)} の量で掛ける。
+     * {@code glide} なら窓の 1 目盛り、そうでなければ {@link InputDevice#wheelStep(float)} の量で掛ける。
      */
     double domDelta(double notches, boolean glide) {
-        return notches == 0 ? 0 : -notches * (glide ? GLIDE_PIXELS_PER_NOTCH : wheelStep);
+        return notches == 0 ? 0 : -notches * (glide ? GLIDE_PIXELS_PER_NOTCH : device.wheelStep());
     }
 
     /** カーソルの下の 1 つのスクロールする箱を動かす（動かしたか）。{@code limitX}・{@code limitY} は動かせる最大量。 */
@@ -60,10 +50,10 @@ public final class ScrollInput {
 
     /**
      * ホイール（{@code scrollX}・{@code scrollY} は上・左に回すと正）。手前のスクロールする箱から、祖先の変換（回転・拡縮・平行移動）の逆行列と
-     * クリップを通した点で当たりを取り、動かせた最初の箱をすぐに動かす（1 目盛りの量は {@link #wheelStep(float)}）。動かしたか。
+     * クリップを通した点で当たりを取り、動かせた最初の箱をすぐに動かす（1 目盛りの量は {@link InputDevice#wheelStep(float)}）。動かしたか。
      */
     public boolean wheel(double pixelX, double pixelY, double scrollX, double scrollY) {
-        float sens = wheelStep;
+        float sens = device.wheelStep();
         ScrollState state = view.scrollState();
         return firstMovable(pixelX, pixelY, (node, limitX, limitY) -> {
             float curX = state.getScrollX(node), curY = state.getScrollY(node);

@@ -7,6 +7,8 @@ import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.Locale;
 import java.util.Objects;
 
@@ -26,26 +28,15 @@ public final class DomEdits {
     }
 
     /**
-     * 生きている文書の変更の知らせを結ぶ。見た目の属性（style / class / hidden）・描画だけの属性・文字なら再スタイルから、
-     * 子の並び・その他の属性なら再レイアウトから始める（どちらも台帳から読む）。
+     * 生きている文書が変わった。見た目の属性（style / class / hidden）・描画だけの属性・文字なら再スタイルから、子の並び・その他の属性なら
+     * 再レイアウトから始める（どちらも台帳から読む）。
      */
-    void attach(HtmlDocument live, ViewHost host) {
-        live.setDomChangeListener((node, attributeName) -> {
-            if (attributeName != null) syncAttribute(node, attributeName, node.hasAttribute(attributeName));
-            if (attributeName != null && (DomUtils.restylesOnly(attributeName) || isPaintOnlyAttribute(node, attributeName))) {
-                view.requestRestyle(); // 描画だけの属性・文字の変更は、台帳から restyleAndUpdate が読む（K5b L1）
-            } else if (attributeName == null && node.nodeType == NodeType.TEXT) {
-                view.requestRestyle();
-            } else {
-                view.requestRender();
-            }
-        });
-        // :target の規則が掛かる要素は、ターゲットが変わると見た目が変わる（子孫・兄弟の規則にも及ぶので全体を解き直す）
-        live.setTargetChangeListener((before, after) -> {
-            interaction.invalidateAll();
-            view.requestRestyle();
-        });
-        live.setInlineActionSink(host::runInlineAction);
+    void changed(HtmlNode node, @Nullable String attributeName) {
+        if (attributeName != null) syncAttribute(node, attributeName, node.hasAttribute(attributeName));
+        boolean restyles = attributeName != null ? DomUtils.restylesOnly(attributeName) || isPaintOnlyAttribute(node, attributeName)
+                : node.nodeType == NodeType.TEXT;
+        if (restyles) view.requestRestyle(); // 描画だけの属性・文字の変更は、台帳から restyleAndUpdate が読む（K5b L1）
+        else view.requestRender();
     }
 
     /** 押下中（:active）の要素を ID で書く（擬似要素は持ち主の要素へ。inert なら外す）。変化があれば再スタイルを要求する。 */

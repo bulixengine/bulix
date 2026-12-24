@@ -10,6 +10,7 @@ import java.util.Arrays;
  * {@link SkinnedNodes} が作る。渡した配列は書き換えず、骨が動いたら別の実体になる（写しがそのまま持つ）。</p>
  */
 public final class Skeleton3D {
+    private final int number;
     private final int[] joints, generations;
     private final float[] inverse;
     private float[] pose;
@@ -17,7 +18,8 @@ public final class Skeleton3D {
     private int checked;
 
     /** @param inverse 骨ごとの逆行列（列優先 4×4 を続けて。写す） */
-    Skeleton3D(Scene3DArena arena, int[] joints, float[] inverse) {
+    Skeleton3D(Scene3DWorld world, int[] joints, float[] inverse) {
+        Scene3DArena arena = world.arena();
         if (joints.length == 0 || joints.length > SkinRange.MAX_JOINTS || inverse.length != joints.length * 16) {
             throw new IllegalArgumentException("joints: " + joints.length + ", matrices: " + inverse.length);
         }
@@ -28,6 +30,7 @@ public final class Skeleton3D {
             if (!arena.isAlive(joints[i])) throw new IllegalArgumentException("dead joint: " + joints[i]);
             generations[i] = arena.generation(joints[i]);
         }
+        this.number = world.nextSkeleton();
     }
 
     /** 今の骨の姿勢を、形を作ったときの姿勢とする骨組み。 */
@@ -40,7 +43,7 @@ public final class Skeleton3D {
             if (!invert(m, inv)) throw new IllegalArgumentException("joint " + i + " is scaled to nothing");
             System.arraycopy(inv, 0, inverse, i * 16, 16);
         }
-        return new Skeleton3D(world.arena(), joints, inverse);
+        return new Skeleton3D(world, joints, inverse);
     }
 
     /** 変形の行列 {@code m}（列優先 4×4。最後の行は 0, 0, 0, 1）の逆を {@code out} へ。つぶれていれば false。 */
@@ -57,6 +60,9 @@ public final class Skeleton3D {
         out[15] = 1f;
         return true;
     }
+
+    /** 世界の中で 1 度だけ使う番号（1 から）。 */
+    public int number() { return number; }
 
     public int count() { return joints.length; }
 

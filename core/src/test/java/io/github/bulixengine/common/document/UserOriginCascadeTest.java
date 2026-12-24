@@ -37,7 +37,6 @@ class UserOriginCascadeTest {
     private static String computed(String user, String author, String id, String property) {
         Document doc = DocumentLoader.parseDocument("<style>" + author + "</style>" + HTML, "", 320, 200);
         doc.sheet = SheetLoader.buildStyleSheet(user, doc.authorCss, 320, 200);
-        doc.syncSheet();
         InteractionState state = new InteractionState();
         FrameRender.document(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state);
         return state.computedStyleOf(doc.root.getElementById(id)).get(property);

@@ -5,7 +5,7 @@ import io.github.bulixengine.core.paint.scene.SceneHit;
 
 
 /**
- * 1 つのビューの入力のジェスチャの途中経過（{@link EngineView#inputState()}。文書を捨てると消える。M4-4a で {@code UiView} の入れ子から出した）。
+ * 1 つのビューの入力のジェスチャの途中経過（{@link EngineView#inputState()}。文書ごとに 1 つ。M4-4a で {@code UiView} の入れ子から出した）。
  * ホバー・押下・フォーカスの節は {@link io.github.bulixengine.core.dom.InteractionState} が持つので、ここには描画・編集の境界でしか使わない
  * 文字列 ID と、ドラッグ・クリック・送信の途中の値だけを置く。
  */
@@ -23,13 +23,18 @@ public final class InputSessionState {
     private double movedX, movedY;
     public int pressedButton = 0;
     /** ポインターの状態（修飾キー・押しているボタン・種別・時刻）。 */
-    public final PointerTracker pointer = new PointerTracker();
+    public final PointerTracker pointer;
     /** 押下時にヒットした描画層の結果。click のアクション名を GUI へ返すときに使う。 */
     public SceneHit pressedHit = null;
 
     /** ダブルクリック判定（旧 ClientDomEventDispatcher.ClickState）。 */
     public HtmlNode lastClickNode = null;
     public double lastClickTime = Double.NEGATIVE_INFINITY;
+
+    /** {@code pointer} はビューの持ち物（文書が替わっても、押しているボタンと修飾キーは続く）。 */
+    InputSessionState(PointerTracker pointer) {
+        this.pointer = pointer;
+    }
 
     public void addMove(double dx, double dy) {
         movedX += dx;
@@ -41,13 +46,4 @@ public final class InputSessionState {
 
     /** 溜めた移動量を送った。 */
     public void moveSent() { movedX = movedY = 0; }
-
-    public void clear() {
-        draggingId = ""; draggingScrollbarPart = "";
-        lastRatio = -1.0f; lastRangeText = "";
-        lastSentX = -1; lastSentY = -1; lastEventTime = Double.NEGATIVE_INFINITY;
-        hoverX = -1; hoverY = -1; movedX = 0; movedY = 0;
-        pressedButton = 0; pressedHit = null;
-        lastClickNode = null; lastClickTime = Double.NEGATIVE_INFINITY;
-    }
 }

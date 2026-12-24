@@ -1,0 +1,166 @@
+package io.github.bulixengine.common.view;
+
+import io.github.bulixengine.common.document.Document;
+import io.github.bulixengine.common.document.SheetLoader;
+import io.github.bulixengine.core.dom.InteractionState;
+import io.github.bulixengine.core.dom.ReactiveDomBinder;
+import io.github.bulixengine.core.dom.node.DocumentOwner;
+import io.github.bulixengine.core.dom.node.HtmlDocument;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.LayoutQuery;
+import io.github.bulixengine.core.paint.RenderFrame;
+import io.github.bulixengine.core.paint.model.PaintOffsets;
+import io.github.bulixengine.web.Event;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.function.Function;
+
+/**
+ * ビューに入っている文書 1 つと、その文書の間だけ要る状態（M6a-10）: 対話状態と変更台帳・スクロール量・1 フレームの組み立て・補間・3D の世界・タイマー・
+ * 入力の途中経過・次のフレームの予約・確定したフレームと描いたフレーム。
+ *
+ * <p>ビューは文書を入れるたびにこれを新しく作り、文書が替わる・ビューが閉じるときに丸ごと手放す。欄ごとに消す口は持たない（足した欄を消し忘れると、
+ * 前の文書がビューに残る）。文書の無いビューは、{@link #document} が null のこれを 1 つ持つ。文書が替わっても続く設定は {@link ViewSettings} から読む。
+ * 論理の側の物で、ほかのスレッドは {@link #committed}・{@link #drawn} と予約だけに触る。</p>
+ */
+final class LiveDocument implements DocumentOwner {
+    /** 入っている文書（無ければ null）と、その世代（無ければ 0）。 */
+    @Nullable
+    final Document document;
+    final long generation;
+
+    final InteractionState interaction = new InteractionState();
+    final ScrollState scroll = new ScrollState();
+    /** このビューの 1 フレームの組み立て（箱の木 → 断片木 → シーン）。 */
+    final V3Frame v3 = new V3Frame();
+    /**
+     * 補間の表（{@link InteractionState#motionTable}。書き手 {@code StyleAnimator} の 1 つが、スタイルの解決の段が見たスタイルの変化から始める。
+     * M9-4 ⑦）から、時刻ごとの property tree の動いている値と走っている補間の重ねの文脈を作る読み口。
+     */
+    final ViewMotion motion = new ViewMotion();
+    final PropertyTreesMemo trees = new PropertyTreesMemo();
+    final UiHitSupport hits = new UiHitSupport(interaction);
+    /** 次のフレームの予約（無効化の段階・位置の決め直し・リサイズとその間引き）。 */
+    final FrameRequests requests;
+    /** 減速して近づけるスクロール（ホイール・アンカー・scroll-behavior: smooth）。フレームがビューの時刻で進める。 */
+    final SmoothScrolls smooth;
+    final Scene3DWorlds scene3d;
+    final DomEdits edits;
+    final UiTimers timers;
+    /** 状態の値（{@link UiStateStore}）をこの文書へ写す部品（置き換える前の文字と属性を節ごとに覚える）。 */
+    final ReactiveDomBinder bindings = new ReactiveDomBinder();
+    final InputSessionState input;
+    /** {@code scroll} イベントを送る箱をフレームごとに移す列（使い回す。M8-23）。 */
+    final ArrayList<HtmlNode> scrolledNow = new ArrayList<>(2);
+
+    /** 利用者の描画上の平行移動（要素の id が鍵。不変の表で、変えるたびに差し替える。M3f-6）。 */
+    volatile PaintOffsets offsets = PaintOffsets.EMPTY;
+    /** 論理の側が最後に確定したフレーム（M3f-6）と、外へ渡した写し。描画の側はどのスレッドからでもこれだけを読む。 */
+    final CommittedFrame committed = new CommittedFrame();
+    /**
+     * 描画の側が最後に描いたフレーム（描いた時刻とその時刻の変形の木を持つ不変の値。M9-4 ⑥）。描くスレッドが書き、当たり判定が読む。描くホストが
+     * 知らせなければ null。
+     */
+    @Nullable
+    volatile RenderFrame drawn;
+    /** 画像が届いた後、まだ組み直していないか（次のフレームが使う画像の大きさを全て引き直す）。 */
+    boolean imagesReasked;
+    /** 問いの前に組んだシーンの知らせを、まだ観測者へ渡していないか（次のフレームが渡す。M8-21）。 */
+    boolean layoutUnnotified;
+    /** 問いの前に組んだ結果を、まだフレームに出していないか（ホストの起床の条件。M8-21）。 */
+    volatile boolean builtAhead;
+
+    private final ViewSettings settings;
+    private final BoxLayoutQuery query;
+    /** {@code <link rel=stylesheet>} の中身の読み口（文書を入れたときの、ビューの資源の範囲。CSSOM の問いは文脈の外からも来る）。文書が無ければ null。 */
+    @Nullable
+    private final Function<String, String> resourceText;
+
+    LiveDocument(ViewSettings settings, ViewNodes view, @Nullable Document document, long generation) {
+        this.document = document;
+        this.generation = generation;
+        this.settings = settings;
+        this.resourceText = document != null ? SheetLoader.effectiveResourceTextResolver() : null;
+        ViewHost host = settings.host;
+        interaction.canvasFonts(host::fontResolver); // <canvas> の文字もビューの書体で（M6f-7G-2）
+        interaction.bindStyleLookup(v3::styleOf); // CSSOM の算出スタイルは箱の木から
+        interaction.bindClock(() -> settings.clock.now()); // イベントの時刻もビューの時計で読む
+        v3.images(settings.layoutImages());
+        v3.profiler(settings.profiler);
+        v3.viewportScrollbars(settings.viewportScrollbars);
+        this.requests = new FrameRequests(host, interaction.changeLedger());
+        this.smooth = new SmoothScrolls(scroll, requests::reposition);
+        this.scene3d = new Scene3DWorlds(view, settings.ids, interaction.changeLedger());
+        this.edits = new DomEdits(view, interaction);
+        this.timers = new UiTimers(settings.sessionId, settings.ids, () -> settings.clock.now(), () -> settings.errors);
+        this.input = new InputSessionState(settings.pointer);
+        // スクロールの口はスクロール量だけの更新（ホイールと同じ）。面は問いのスレッドで選ぶ（M8-21）
+        this.query = new BoxLayoutQuery(scroll, requests::reposition, view::queryFrame, smooth);
+    }
+
+    /** 文書の DOM（文書が無い・DOM でないときは null）。 */
+    @Nullable
+    HtmlDocument dom() {
+        return document != null && document.root instanceof HtmlDocument d ? d : null;
+    }
+
+    /** 文書の根（文書が無ければ null）。 */
+    @Nullable
+    HtmlNode root() {
+        return document != null ? document.root : null;
+    }
+
+    /** DOM をこの状態に結ぶ（ビューがこれを今の文書にした直後）。 */
+    void attach() {
+        HtmlDocument dom = dom();
+        if (dom == null) return;
+        dom.setInteractionState(interaction);
+        dom.owner(this);
+        dom.window().errors(settings.errors);
+    }
+
+    /**
+     * 文書の寿命を終える: 前の Window へ {@code pagehide} を知らせ（Java UI の Mount はここで閉じる。M6f-6A）、要素の振る舞いを切り、DOM からここへの道を
+     * 外す。続けて 3D の世界を終える（確定したフレームの写しは世界ごと終わるので、返さずに手放してよい）。ビューは、知らせが済むまでこれを今の文書と
+     * して持つ。
+     */
+    void end() {
+        try {
+            HtmlDocument dom = dom();
+            if (dom != null) dom.endLifetime();
+        } finally {
+            scene3d.close();
+        }
+    }
+
+    // ---- DOM から（DocumentOwner）
+
+    @Override
+    public void domChanged(HtmlNode node, @Nullable String attributeName) {
+        edits.changed(node, attributeName);
+    }
+
+    /** {@code :target} の規則が掛かる要素は見た目が変わる（子孫・兄弟の規則にも及ぶので全体を解き直す）。 */
+    @Override
+    public void targetChanged() {
+        interaction.invalidateAll();
+        requests.request(InvalidationLevel.RESTYLE);
+    }
+
+    @Override
+    public void runInlineAction(HtmlNode node, Event event, String action) {
+        settings.host.runInlineAction(node, event, action);
+    }
+
+    @Override
+    public LayoutQuery layoutQuery() {
+        return query;
+    }
+
+    @Nullable
+    @Override
+    public Function<String, String> resourceText() {
+        return resourceText;
+    }
+}

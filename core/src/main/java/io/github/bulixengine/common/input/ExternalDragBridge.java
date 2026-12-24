@@ -44,14 +44,14 @@ final class ExternalDragBridge {
     private String externalEffect = "none";
     private DropEffect dropOutcome = DropEffect.NONE;
 
-    // OS への引き渡し（ビューごとの状態）
-    private boolean windowAttached;
-    private @Nullable Predicate<DragData> externalDragHandler;
+    // OS への引き渡し
+    private final InputDevice device;
     private final AtomicReference<DragData> pendingOutgoingDrag = new AtomicReference<>();
 
-    ExternalDragBridge(EngineView view, TextEditController edit, InputFocus focus, Runnable redraw,
+    ExternalDragBridge(EngineView view, InputDevice device, TextEditController edit, InputFocus focus, Runnable redraw,
                        BiFunction<Double, Double, HtmlNode> hitElement, Supplier<DomWindow> docWindow) {
         this.view = view;
+        this.device = device;
         this.edit = edit;
         this.focus = focus;
         this.redraw = redraw;
@@ -67,23 +67,15 @@ final class ExternalDragBridge {
     }
 
     DropEffect dropOutcome() { return dropOutcome; }
-    void setWindowAttached(boolean attached) { this.windowAttached = attached; }
-    void setExternalDragHandler(@Nullable Predicate<DragData> handler) { this.externalDragHandler = handler; }
-    boolean canHandoffToOs() { return windowAttached || externalDragHandler != null; }
     @Nullable DragData takeOutgoingDrag() { return pendingOutgoingDrag.getAndSet(null); }
     void clearPendingOutgoing() { pendingOutgoingDrag.set(null); }
 
     boolean handoff(DragDataStore store) {
         DragData out = toDragData(store);
-        if (externalDragHandler != null) return externalDragHandler.test(out);
+        Predicate<DragData> handler = device.externalDrag();
+        if (handler != null) return handler.test(out);
         pendingOutgoingDrag.set(out);
         return true;
-    }
-
-    void clear() {
-        clearExternal();
-        pendingOutgoingDrag.set(null);
-        dropOutcome = DropEffect.NONE;
     }
 
     DropEffect onEnter(double x, double y, int mods, DragData data) {

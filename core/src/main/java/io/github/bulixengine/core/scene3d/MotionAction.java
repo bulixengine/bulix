@@ -11,7 +11,7 @@ public final class MotionAction {
     enum Loop { ONCE, REPEAT, PING_PONG }
 
     private final MotionMixer mixer;
-    final MotionClip clip;
+    private final MotionClip clip;
     /** キーの列ごとの、動かす成分（{@link MotionMixer} の番号。ノードが見つからなければ -1）。 */
     final int[] targets;
 
@@ -28,6 +28,8 @@ public final class MotionAction {
         this.clip = clip;
         this.targets = targets;
     }
+
+    public MotionClip clip() { return clip; }
 
     public void play() {
         if (playing) return;

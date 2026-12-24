@@ -1,24 +1,26 @@
 package io.github.bulixengine.common.scene3d;
 
+import io.github.bulixengine.core.kernel.Lease;
 import io.github.bulixengine.core.scene3d.PanelPart;
+import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.extension.scene3d.Panel3D;
 import io.github.bulixengine.web.Element;
 
 /** {@link Panel3D} の実装（設定はノードの {@link PanelPart} だけが持つ）。 */
 final class PanelImpl extends NodeImpl implements Panel3D {
-    PanelImpl(NodeHost host, int id) {
-        super(host, id);
+    PanelImpl(Lease<Scene3DWorld> world, int id) {
+        super(world, id);
     }
 
     private PanelPart panel() { return (PanelPart) arena().part(id()); }
 
-    @Override public Element getElement() { return host.panelElement(panel().number()); }
+    @Override public Element getElement() { return host().panelElement(panel().number()); }
 
     @Override public double getPixelsPerUnit() { return panel().pixelsPerUnit(); }
 
     @Override
     public void setPixelsPerUnit(double pixels) {
         if (!(pixels > 0)) throw new IllegalArgumentException("pixels: " + pixels);
-        host.world().panels().pixelsPerUnit(id(), f(pixels, "pixels"));
+        world.get().panels().pixelsPerUnit(id(), f(pixels, "pixels"));
     }
 }

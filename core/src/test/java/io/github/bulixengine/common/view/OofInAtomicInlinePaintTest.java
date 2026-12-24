@@ -107,7 +107,7 @@ class OofInAtomicInlinePaintTest {
         StandaloneHost view = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
             view.frame(1000, cpu, true);
-            assertEquals(0, view.ui().v3.emitter().routeMisses(), "道の上の重ねの文脈に届かなかった層");
+            assertEquals(0, view.ui().v3().emitter().routeMisses(), "道の上の重ねの文脈に届かなかった層");
             return java.util.Arrays.copyOf(cpu.pixmap().pixels(), W * H);
         } finally {
             view.close();

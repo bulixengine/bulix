@@ -11,6 +11,8 @@ import io.github.bulixengine.web.HTMLCollection;
 import io.github.bulixengine.web.Node;
 import io.github.bulixengine.web.NodeList;
 import io.github.bulixengine.web.ValidityState;
+import io.github.bulixengine.core.dom.element.CustomElementPainter;
+import io.github.bulixengine.core.dom.element.HostDrawer;
 import io.github.bulixengine.core.dom.node.HtmlDocument.HtmlDocumentFragment;
 import org.jetbrains.annotations.Nullable;
 
@@ -493,6 +495,21 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
      * {@code src} の無い要素は null。箱を作るときに描画の値の写しへ参照を写す（ホストの再生の鍵。M6f-7H-2）。
      */
     public io.github.bulixengine.core.media.MediaPlayback mediaPlayback() { return MediaElementOps.playback(this, true); }
+
+    /**
+     * ホストの場面の要素の描き手（無ければ作る。描き手の無い要素・終わった文書では null）。描いた画素は描き手の中にあるので、要素を手放せば一緒に消え、
+     * 文書が終われば要素を持ち続けても残らない（M6a-10）。箱を作るときに参照を写し、描画の側はそれを呼ぶ。
+     */
+    public HostDrawer hostDrawer() {
+        CustomElementPainter host = definition().host();
+        HtmlDocument doc = host != null ? DocumentLink.find(this) : null;
+        if (doc == null || doc.lent.isClosed()) return null;
+        NodeRare r = rare;
+        if (r != null && doc.lent.holds(r.drawer)) return r.drawer.get();
+        HostDrawer made = host.drawer();
+        if (made != null) rare().drawer = doc.lent.lend(made);
+        return made;
+    }
 
     public java.util.concurrent.CompletionStage<Void> play() {
         if (getAttribute("src") == null || getAttribute("src").isEmpty()) {

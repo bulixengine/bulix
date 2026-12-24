@@ -38,7 +38,7 @@ class ShowcaseAppTest {
         cpu = new SoftwareRenderBackend(W, H, 1f);
         clock = new Clock.Manual(1_000_000_000L);
         view.clock(clock);
-        view.input().keyNames(code -> code >= 65 && code <= 90 ? String.valueOf((char) (code + 32)) : null); // 窓の系が渡す英字の名前
+        view.device().keyNames(code -> code >= 65 && code <= 90 ? String.valueOf((char) (code + 32)) : null); // 窓の系が渡す英字の名前
         ShowcaseApp.wire(view);
         doc = view.document();
         run(200);

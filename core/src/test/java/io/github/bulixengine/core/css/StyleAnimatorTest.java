@@ -134,14 +134,16 @@ public class StyleAnimatorTest {
      */
     private static final class Live {
         final io.github.bulixengine.common.host.StandaloneHost view;
-        final InteractionState state;
 
         Live(String html, long now) {
             view = new io.github.bulixengine.common.host.StandaloneHost("", W, H, FontResolver.FALLBACK);
-            state = view.ui().interactionState();
-            state.setAnimationTime(now); // @keyframes は文書を入れた時刻から始まる: 入れる前に時計を合わせる
             view.load(html);
-            view.frame(now, NO_DRAW, true);
+            view.frame(now, NO_DRAW, true); // @keyframes は文書を入れた後の最初のフレームの時刻から始まる
+        }
+
+        /** 今の文書の状態（文書を読み込むたびに新しい）。 */
+        InteractionState state() {
+            return view.ui().interactionState();
         }
 
         /** 時刻を進めてスタイルを解き直し、そのフレームの描画を返す。 */
@@ -186,7 +188,7 @@ public class StyleAnimatorTest {
         assertEquals(staticFrame(".box{width:150px}"), live.frame(10_500));
         assertEquals(staticFrame(".box{width:200px}"), live.frame(11_000));
         assertEquals(staticFrame(".box{width:200px}"), live.frame(12_000), "終わった後は目標値のまま");
-        assertFalse(live.state.advanceAnimations(13_000));
+        assertFalse(live.state().advanceAnimations(13_000));
     }
 
     @Test
@@ -206,7 +208,7 @@ public class StyleAnimatorTest {
         Live live = new Live(page(css), 10_000);
         live.setClass("box", "box dim", 10_000);
         live.frame(10_500);
-        assertFalse(live.state.animator().isRunning(10_500), "チャネルのプロパティを二重に動かしている");
+        assertFalse(live.state().animator().isRunning(10_500), "チャネルのプロパティを二重に動かしている");
     }
 
     @Test
@@ -245,7 +247,7 @@ public class StyleAnimatorTest {
         assertEquals(staticFrame(".box{width:250px}"), live.frame(11_250), "2 周目は逆再生");
         assertEquals(staticFrame(".box{width:100px}"), live.frame(12_000), "forwards: 最後の周の終わりの値を保つ");
         assertEquals(staticFrame(".box{width:100px}"), live.frame(15_000));
-        assertFalse(live.state.advanceAnimations(16_000));
+        assertFalse(live.state().advanceAnimations(16_000));
     }
 
     @Test
@@ -275,11 +277,11 @@ public class StyleAnimatorTest {
         Live live = new Live(page(css), 10_000);
         live.setClass("box", "box wide", 10_000);
         live.frame(10_000);
-        assertTrue(live.state.animator().isRunning(10_100));
+        assertTrue(live.state().animator().isRunning(10_100));
         live.frame(10_300);
         live.frame(10_400);
-        assertFalse(live.state.animator().isRunning(10_400));
+        assertFalse(live.state().animator().isRunning(10_400));
         HtmlNode box = live.view.root().getElementById("box");
-        assertTrue(live.state.animator().sample(box, 10_400).isEmpty());
+        assertTrue(live.state().animator().sample(box, 10_400).isEmpty());
     }
 }

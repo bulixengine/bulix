@@ -22,7 +22,8 @@ import java.util.List;
  * 接線（{@code TANGENT}）と、ベースカラー以外のテクスチャ、形のモーフ（{@code targets}・{@code weights}）は使わないので読まない。
  *
  * <p>色は glTF の線形値を sRGB へ符号化して {@link MaterialDesc#baseColorArgb()} にする（レンダラーが線形へ戻して計算する）。
- * 解析と検証を終えてから登録するので、失敗したときに {@link Scene3DWorld} は変わらない。
+ * 解析と検証を終えてから登録し、登録の途中で失敗したら（形の置き場のメモリが無いほか）登録した分を捨てるので、失敗したときに
+ * {@link Scene3DWorld} は変わらない。
  * 解析用の一時領域はヒープ配列だけで、ダイレクトメモリは {@link GeometryPool}・{@link Scene3DArena} が持つ分だけ増える。
  */
 public final class GltfBinaryLoader {
@@ -470,15 +471,28 @@ public final class GltfBinaryLoader {
     private static Result commit(Parsed p, Scene3DWorld world, int parent) {
         Scene3DArena arena = world.arena();
         if (parent != Scene3DArena.NULL_NODE && !arena.isAlive(parent)) throw new GltfException("parent node is not alive");
+        List<Integer> nodes = new ArrayList<>(), meshes = new ArrayList<>(), materials = new ArrayList<>();
+        try {
+            return commit(p, world, parent, nodes, meshes, materials);
+        } catch (RuntimeException | Error e) {
+            for (int id : nodes) if (arena.isAlive(id)) arena.freeNode(id); // 子孫は親と一緒に消えている
+            for (int id : meshes) world.disposeGeometry(id);
+            for (int id : materials) world.disposeMaterial(id);
+            throw e;
+        }
+    }
+
+    /** 登録する。作った物の番号は、作るそばから {@code all}・{@code meshIds}・{@code materialIds} へ足す。 */
+    private static Result commit(Parsed p, Scene3DWorld world, int parent, List<Integer> all, List<Integer> meshIds, List<Integer> materialIds) {
         MaterialDesc[] mats = new MaterialDesc[p.materials.size()];
         for (int i = 0; i < mats.length; i++) {
             Mat m = p.materials.get(i);
             mats[i] = world.materials().register(new MaterialDesc(0, m.argb, m.metallic, m.roughness, m.emissiveRgb, m.emissiveStrength,
                     m.blend, m.cutoff, m.doubleSided, m.unlit, m.map, m.mapRepeat, true));
+            materialIds.add(mats[i].materialId());
         }
         MaterialDesc[] defaultMat = new MaterialDesc[1];
         MeshHandle[][] handles = new MeshHandle[p.meshes.size()][];
-        List<Integer> meshIds = new ArrayList<>();
         for (int mi = 0; mi < handles.length; mi++) {
             List<Prim> ps = p.meshes.get(mi);
             handles[mi] = new MeshHandle[ps.size()];
@@ -487,22 +501,18 @@ public final class GltfBinaryLoader {
                 meshIds.add(handles[mi][k].meshId());
             }
         }
-        List<Integer> all = new ArrayList<>();
         List<Integer> roots = new ArrayList<>();
         int[] ids = new int[p.nodes.size()];
-        for (int r : p.sceneRoots) roots.add(place(p, world, r, parent, mats, defaultMat, handles, all, ids));
+        for (int r : p.sceneRoots) roots.add(place(p, world, r, parent, mats, defaultMat, handles, all, ids, materialIds));
         bindSkins(p, world, ids);
         if (parent != Scene3DArena.NULL_NODE && !p.clips.isEmpty()) world.setPart(parent, new ClipsPart(p.clips));
-        List<Integer> materialIds = new ArrayList<>();
-        for (MaterialDesc m : mats) materialIds.add(m.materialId());
-        if (defaultMat[0] != null) materialIds.add(defaultMat[0].materialId());
         return new Result(ints(roots), ints(all), ints(meshIds), ints(materialIds), p.skipped);
     }
 
     private static int[] ints(List<Integer> l) { return l.stream().mapToInt(Integer::intValue).toArray(); }
 
     private static int place(Parsed p, Scene3DWorld world, int nodeIdx, int parent, MaterialDesc[] mats,
-                             MaterialDesc[] defaultMat, MeshHandle[][] handles, List<Integer> all, int[] ids) {
+                             MaterialDesc[] defaultMat, MeshHandle[][] handles, List<Integer> all, int[] ids, List<Integer> materialIds) {
         Scene3DArena arena = world.arena();
         Node n = p.nodes.get(nodeIdx);
         int id = parent == Scene3DArena.NULL_NODE ? arena.allocateNode() : arena.allocateNode(parent);
@@ -526,13 +536,16 @@ public final class GltfBinaryLoader {
                 MaterialDesc md;
                 if (mi >= 0) md = mats[mi];
                 else {
-                    if (defaultMat[0] == null) defaultMat[0] = world.materials().register(0xFFFFFFFF, 1f, 1f, 0, 0f, null, false, false);
+                    if (defaultMat[0] == null) {
+                        defaultMat[0] = world.materials().register(0xFFFFFFFF, 1f, 1f, 0, 0f, null, false, false);
+                        materialIds.add(defaultMat[0].materialId());
+                    }
                     md = defaultMat[0];
                 }
                 arena.setMaterial(target, md.materialId());
             }
         }
-        for (int c : n.children) place(p, world, c, id, mats, defaultMat, handles, all, ids);
+        for (int c : n.children) place(p, world, c, id, mats, defaultMat, handles, all, ids, materialIds);
         return id;
     }
 
@@ -546,7 +559,7 @@ public final class GltfBinaryLoader {
                 GltfMotion.Skin s = p.skins.get(n.skin);
                 int[] joints = new int[s.joints().length];
                 for (int k = 0; k < joints.length; k++) joints[k] = ids[s.joints()[k]];
-                made[n.skin] = new Skeleton3D(world.arena(), joints, s.inverse());
+                made[n.skin] = new Skeleton3D(world, joints, s.inverse());
             }
             SkinPart part = new SkinPart(made[n.skin]);
             // 2 つ目以降の形の節は、節の最初の子として続けて足してある（place）

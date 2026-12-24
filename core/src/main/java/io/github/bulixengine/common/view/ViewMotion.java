@@ -61,16 +61,6 @@ final class ViewMotion {
         return stacking;
     }
 
-    /** 全部忘れる（文書を捨てたとき）。 */
-    void clear() {
-        frameTable = stackingTable = null;
-        frameRoot = null;
-        frame = MotionFrame.NONE;
-        stacking = StackingMotion.NONE;
-        frameFrom = stackingFrom = Double.POSITIVE_INFINITY;
-        frameUntil = stackingUntil = Double.NEGATIVE_INFINITY;
-    }
-
     private void grow(int n) {
         if (keys.length >= n) return;
         int cap = Math.max(n, keys.length * 2);

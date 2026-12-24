@@ -74,7 +74,7 @@ class PaintDomValuesTest {
             sv.frame(now, live, true);
             ((HtmlElement) sv.ui().findNode("li60")).setAttribute("title", "tip");
             sv.frame(now + 16, live, false);
-            SceneEmitter emitter = sv.ui().v3.emitter();
+            SceneEmitter emitter = sv.ui().v3().emitter();
             assertTrue(emitter.builtLayers() < 10, "作り直した節 " + emitter.builtLayers());
             assertTrue(emitter.reusedLayers() + emitter.reusedChunks() > 5,
                     "使い回した節/チャンク " + emitter.reusedLayers() + " / " + emitter.reusedChunks());

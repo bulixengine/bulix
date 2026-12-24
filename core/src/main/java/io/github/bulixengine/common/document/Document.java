@@ -21,7 +21,6 @@ public class Document {
         this.sheet = sheet;
         this.authorCss = authorCss;
         this.ownerCss = ownerCss;
-        syncSheet();
     }
 
     /**
@@ -29,11 +28,6 @@ public class Document {
      * で比べる）。木が変わって集め直した値が違えば、この部分だけを替える（前にある部分はホストが渡した CSS。M6f-3D）。
      */
     private String ownerCss = "";
-
-    /** {@link #sheet} を文書の木（インライン svg の描画が読む）へ反映する。シートを差し替えたら呼ぶ。 */
-    public void syncSheet() {
-        if (root instanceof HtmlDocument hd) hd.authorSheet = sheet;
-    }
 
     /** {@link #sheet} を作ったときに取り込んだ採用規則の CSS（{@link HtmlDocument#adoptedCss()} の値。{@code ==} で比べる）。 */
     private String adoptedCss = "";
@@ -50,7 +44,6 @@ public class Document {
     public void rebuildSheet(int width, int height, float dppx) {
         sheet = SheetLoader.buildStyleSheet(effectiveCss(), width, height);
         sheet.updateMediaEnvironment(sheet.mediaEnvironment().withResolution(dppx));
-        syncSheet();
     }
 
     /** 採用したシートか文書の {@code <style>}・{@code <link>} が変わり、{@link #sheet} が古くなったら true。 */

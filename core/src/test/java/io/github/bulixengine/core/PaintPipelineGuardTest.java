@@ -38,7 +38,9 @@ class PaintPipelineGuardTest {
     static final List<String> LOGIC_SIDE_STATE_TYPES = List.of("ScrollState", "EngineView", "InteractionState", "UiTimers", "ChangeLedger",
             "LayoutCache", "V3Frame", "SmoothScrolls", "DomEdits", "FrameRequests", "ViewHost", "UiInput", "Scene3DWorlds", "BoxLayoutQuery",
             // M4-5b: 3D のワールドは写し Scene3DSnapshot（SceneSource#scene3d）で読み、ライブのワールドとその部品は読まない
-            "Scene3DWorld", "Scene3DArena", "Transform3DSystem", "MaterialPool", "GeometryPool");
+            "Scene3DWorld", "Scene3DArena", "Transform3DSystem", "MaterialPool", "GeometryPool",
+            // M6a-10: 文書・ビュー・場面の間だけ要る状態のまとまりと、そこへの道
+            "LiveDocument", "HostedDocument", "ViewSettings", "InputDevice", "Leases", "Lease");
 
     @Test
     void drawSideReadsOnlyTheFrameValues() throws IOException {
@@ -57,10 +59,12 @@ class PaintPipelineGuardTest {
         assertEquals(List.of(), bad, "描画の側が論理の側の可変の状態を読んだ（フレームの値の不変の写しだけを読む。計画書 §3.6 M4-5a）");
     }
 
-    private static final String HOST = "io/github/bulixengine/common/host/StandaloneHost", VIEW = "io/github/bulixengine/common/view/EngineView";
+    private static final String HOST = "io/github/bulixengine/common/host/StandaloneHost", DRAW = "io/github/bulixengine/common/host/DrawSide",
+            VIEW = "io/github/bulixengine/common/view/EngineView";
 
     /**
-     * 窓のホストの描画の側（{@code StandaloneHost} の {@code draw}・{@code drawFrame}・{@code stepMedia} と、そこから届くメソッド）は、論理の側が確定した
+     * 窓のホストの描画の側（{@code StandaloneHost} の {@code draw}・{@code drawFrame}・{@code stepMedia} と、描画の側の持ち物 {@code DrawSide} の口。どちらも
+     * そこから届くメソッドまで）は、論理の側が確定した
      * フレーム（{@code EngineView#committedFrame}）と自分の描画の状態だけを読む。論理の側をワーカーで動かすと、描画のスレッドで論理が動くのは
      * ここからだけなので、届く命令を全て見る。ビューの口で許すのは、描いた値を知らせる {@code noteDrawn}（書くだけ。当たり判定が描いた時刻で
      * 当てる）と、ビューの計測器 {@code profiler} だけ。
@@ -73,11 +77,18 @@ class PaintPipelineGuardTest {
         List<String> entries = List.of("draw", "drawFrame", "stepMedia");
         assertTrue(host.keySet().containsAll(entries), "描画の側の口が無い: " + entries);
         assertTrue(MethodRefs.reachable(host, HOST, entries).size() > entries.size(), "口から先をたどれていない");
-        assertEquals(List.of(), drawSideViolations(host, HOST, entries, VIEW, Set.of("committedFrame", "noteDrawn", "profiler"),
-                        Set.of("io/github/bulixengine/common/input/InputRouter", "io/github/bulixengine/common/input/UiInput", "io/github/bulixengine/common/view/LogicLoop"),
-                        // 画像と動画の取得元。窓が付け替え、描画の側は動画の音を進めるために読む（volatile）
-                        Set.of("Lio/github/bulixengine/core/paint/resource/ImageProvider$Web;")),
+        Set<String> allowed = Set.of("committedFrame", "noteDrawn", "profiler");
+        Set<String> logic = Set.of("io/github/bulixengine/common/input/InputRouter", "io/github/bulixengine/common/input/UiInput",
+                "io/github/bulixengine/common/view/LogicLoop", "io/github/bulixengine/common/host/HostedDocument");
+        // 描画の側の持ち物。閉じ終えると空の物に替える（volatile）
+        assertEquals(List.of(), drawSideViolations(host, HOST, entries, VIEW, allowed, logic, Set.of("L" + DRAW + ";")),
                 "窓のホストの描画の側が論理の側を読んだ・呼んだ（確定したフレームだけを読む）");
+        Map<String, List<Site>> draw = MethodRefs.of(ClassRefs.mainClasses(), DRAW);
+        List<String> uses = List.of("draw", "stepMedia", "noticeImages", "needsFrame", "targetReplaced", "targetsChanged");
+        assertTrue(draw.keySet().containsAll(uses), "描画の側の持ち物の口が無い: " + uses);
+        // 画像の読み方（取得元つき）。窓が付け替え、描画の側は取得の到着と動画の音のために読む（volatile）
+        assertEquals(List.of(), drawSideViolations(draw, DRAW, uses, VIEW, allowed, logic, Set.of("L" + DRAW + "$Images;")),
+                "描画の側の持ち物が論理の側を読んだ・呼んだ（確定したフレームだけを読む）");
     }
 
     /**

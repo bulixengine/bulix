@@ -2,6 +2,7 @@ package io.github.bulixengine.common.host;
 
 import io.github.bulixengine.common.document.Document;
 import io.github.bulixengine.common.view.EngineView;
+import io.github.bulixengine.common.input.InputDevice;
 import io.github.bulixengine.common.input.InputFacts;
 import io.github.bulixengine.common.input.InputRouter;
 import io.github.bulixengine.common.view.InvalidationLevel;
@@ -73,7 +74,7 @@ public final class StandaloneHost implements AutoCloseable {
 
         @Override
         public void afterScrollSteps() {
-            router.hoverAfterScroll(); // スクロールで中身が止まったポインタの下を動いたら :hover を当て直す（このフレームの再スタイルに入る）
+            page.router.hoverAfterScroll(); // スクロールで中身が止まったポインタの下を動いたら :hover を当て直す（このフレームの再スタイルに入る）
         }
 
         @Override
@@ -83,9 +84,17 @@ public final class StandaloneHost implements AutoCloseable {
             onDocument.accept(document);
         }
 
-        @Override public void closed() { onClosed.run(); }
+        /** ビューが文書の状態を手放した（次の文書の前と閉じるとき）: ホストの側の、文書の間だけ要る物も丸ごと手放す（M6a-10）。 */
+        @Override
+        public void closed() {
+            page = new HostedDocument(ui, device);
+            onClosed.run();
+        }
 
-        @Override public void runInlineAction(HtmlNode node, io.github.bulixengine.web.Event event, String action) { input.runInlineAction(node, event, action); }
+        @Override
+        public void runInlineAction(HtmlNode node, io.github.bulixengine.web.Event event, String action) {
+            page.input.runInlineAction(node, event, action);
+        }
     }
 
     /** 文書を入れた直後（スクリプトの前。ビューの面が新しい文書の Window にタイマーの口を差し込む。M6f-3C）。 */
@@ -124,26 +133,20 @@ public final class StandaloneHost implements AutoCloseable {
     private volatile int height;
     /** 面の DPR（1 CSS px の画素数）。ビュー（{@code @media (resolution)}・{@code srcset}）と描画器の大きさが読む唯一の値（M6a-6）。 */
     private volatile float devicePixelRatio;
-    private final FontResolver fonts;
+    private volatile FontResolver fonts;
     private final LogicLoop loop;
     private final EngineView ui;
-    private final UiInput input;
-    private final InputRouter router;
+    /** 入力の装置（ポインタの位置・クリップボード・遷移の受け皿ほか。文書をまたいで続く）。 */
+    private volatile InputDevice device = new InputDevice();
+    /** 今の文書の間だけ要る物（入力の部品・確定の歩み）。 */
+    private volatile HostedDocument page;
     /** 頁から窓を操作する口（M6c ②。窓の側は {@link WindowedView} が繋ぐ）。 */
-    private final WindowControls windowControls = new WindowControls(this::post);
+    private final WindowControls windowControls = new WindowControls(this::post, () -> page);
 
     // ---- 論理の側（論理のスレッドだけが読み書きする） ----
-    /** 前に確定したフレームのシーンの根（変わったら補間の続く時刻を求め直す）。 */
-    private Object lastSceneRoot;
-    private boolean committedOnce;
-    private boolean redraw = true;
-    private boolean animating;
-    private double compositorUntil = Double.NEGATIVE_INFINITY;
-    private int lastPaintVersion = -1;
     private double lastNow;
     /** 1 度でもフレームを組んだか（それまでは {@link #lastNow} がフレームの時刻でない）。 */
     private boolean framed;
-    private long lastFlushNs = -1;
 
     // ---- 論理の側と描画の側の受け渡し ----
     /** 頼まれた次のフレームの時刻と、強制か（{@link #requestFrame}。まとめて 1 回組む）。 */
@@ -152,13 +155,10 @@ public final class StandaloneHost implements AutoCloseable {
     private volatile boolean tickForced;
     private final AtomicBoolean tickQueued = new AtomicBoolean();
     private final Runnable tickTask = this::tick;
-    private volatile InputFacts facts = InputFacts.NONE;
     /** 論理の側の起床の条件（仕事を片付けるたびに論理のスレッドが書く。初めは「今」）。 */
     private volatile Wake wake = new Wake(true, Double.POSITIVE_INFINITY, Clock.SYSTEM);
     /** 論理の側が仕事を片付けた・画像が届いたときに呼ぶ（眠っている窓のスレッドを起こす。どのスレッドからも呼ばれる）。 */
     private volatile Runnable waker = () -> { };
-    /** 画像の取得の到着の知らせを外す口（{@link #images} で結んだもの）。 */
-    private Runnable unhookImages = () -> { };
     /** 直近の読み込みか、その後のフレームの反映にかかった時間（ミリ秒。フレームでは文字列を組まない）。 */
     private volatile long lastWorkMs;
     private volatile boolean lastWorkWasLoad = true;
@@ -167,32 +167,15 @@ public final class StandaloneHost implements AutoCloseable {
     /** 文書を外し終えたら完了する結果（{@link #beginClose}。閉じ始める前は null）。 */
     private CompletableFuture<Void> closed;
 
-    // ---- 描画の側（描画のスレッドだけが読み書きする） ----
-    /** ビューの描画器が前に描いたもの（追加の出力はそれぞれ自分の {@link DrawTarget} を持つ。M6f-7B）。 */
-    /** 描画の側が今描いているフレームの文書の世代。 */
-    private volatile long drawingDocument;
-    private final DrawTarget mainTarget = new DrawTarget();
-    /** どれかの描画先が描き終えた見た目（起床の判定）。 */
-    final DrawnState drawn = new DrawnState();
-    /** 前に描いたフレームのシーンの根と、そのシーンの補間（{@code @keyframes}・層の命令の補間）を描き続ける終わりの時刻（M3f-7）。 */
-    private final DrawnMotion drawnMotion = new DrawnMotion();
-    /** 画像の取得の口（{@link #images} で渡した読み方の Web の部分。無ければ null）と、前に見た取れた画像の数（画像の取得の世代。決定 CA）。 */
-    private volatile ImageProvider.Web webImages;
-    /** {@link #images} で渡した画像の読み方そのもの（窓の描画器へ渡す）。 */
-    private volatile ImageProvider paintImages;
-    private int seenImages = -1;
+    // ---- 描画の側 ----
+    /** 描画の側が持つ物（前に描いたもの・画像の読み方）。閉じ終えると空の物に替える。 */
+    private volatile DrawSide drawing = new DrawSide();
     /** 確定したフレームがまだ無いときに描く、地の色だけのフレーム。 */
     private final RenderFrame blank = RenderFrame.empty(0L);
-    /** 外の事情（画像の取得・書体）で同じフレームでも描き直す求めの回数（描画先ごとに見た回数と比べる。M6f-7B）。 */
-    private final java.util.concurrent.atomic.AtomicLong redraws = new java.util.concurrent.atomic.AtomicLong();
-
-    /** ホストが書体の中身を差し替えた回数（公開の {@code invalidate().fonts()}。描画先ごとに見た回数と比べ、違えば全面を描き直す。M6f-7B）。 */
-    private final java.util.concurrent.atomic.AtomicLong fontSwaps = new java.util.concurrent.atomic.AtomicLong();
-
     /** ホストが書体の中身を差し替えた（同じ名前で字形が変わる）: 測り直して組み直し、全ての描画先が次に全面を描き直す。 */
     void hostFontsChanged() {
         if (fonts instanceof HostFonts h) h.clear(); // 拡張の書体の答えと送り幅を忘れる（M6f-7F）
-        fontSwaps.incrementAndGet();
+        drawing.fontsSwapped();
         fontsChanged();
     }
 
@@ -229,8 +212,7 @@ public final class StandaloneHost implements AutoCloseable {
         this.loop = loop;
         this.ui = new EngineView("standalone", new Hooks());
         ui.logicLoop(loop); // CSSOM の問いは論理のスレッドの上なら組んでから、ほかなら確定したフレームから答える（M8-21）
-        this.input = new UiInput(ui);
-        this.router = new InputRouter(ui, input);
+        this.page = new HostedDocument(ui, device);
         loop.afterDrain(this::afterDrain);
         loop.post(() -> {
             long t0 = Clock.SYSTEM.nanos();
@@ -254,12 +236,7 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** {@link #load} の論理の側（論理のスレッドで呼ぶ。ビューの面が文書の世代を替える仕事の中から直に呼ぶ）。 */
     void replaceDocument(String html) {
-        router.documentReplaced();
         ui.loadLocalHtml(html, width, height);
-        lastPaintVersion = -1;
-        lastSceneRoot = null;
-        redraw = true;
-        committedOnce = false;
     }
 
     /** 論理の実行列（ビューの面がスレッドの条件を確かめる）。 */
@@ -272,14 +249,19 @@ public final class StandaloneHost implements AutoCloseable {
         return ui;
     }
 
-    /** 入力の部品（テキスト欄の編集・{@code <select>} の一覧・フォーカスとポインタの捕捉・スクロール。{@link UiInput}）。 */
+    /** 今の文書の入力の部品（テキスト欄の編集・{@code <select>} の一覧・フォーカスとポインタの捕捉・スクロール。{@link UiInput}）。 */
     public UiInput input() {
-        return input;
+        return page.input;
     }
 
-    /** 窓の入力の振り分け（ポインタの位置・要素インスペクタを含む。{@link InputRouter}）。 */
+    /** 今の文書への、窓の入力の振り分け（要素インスペクタを含む。{@link InputRouter}）。 */
     public InputRouter router() {
-        return router;
+        return page.router;
+    }
+
+    /** 入力の装置（印字キーの名前・ホイールの刻みほか。文書が替わっても続く）。 */
+    public InputDevice device() {
+        return device;
     }
 
     /** 3D の世界と、それを映す窓 {@code <viewport-3d>}（{@link Scene3DWorlds}）。 */
@@ -307,7 +289,7 @@ public final class StandaloneHost implements AutoCloseable {
         return loop.read(() -> {
             HtmlNode f = ui.interactionState().focusedNode();
             return f != null ? f.key() : "";
-        }, () -> facts.focusedId());
+        }, () -> page.facts.focusedId());
     }
 
     public int width() {
@@ -344,30 +326,22 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** クリップボードの実体（窓では GLFW のクリップボードにつなぐ）。既定はこのビューの中だけのメモリ。 */
     public void setClipboard(Clipboard clipboard) {
-        loop.post(() -> input.textEdit().clipboard(clipboard));
+        loop.post(() -> device.clipboard(clipboard));
     }
 
     /** {@link #images} で渡した Web の画像の読み方（無ければ {@code null}。取れた画像の知らせと、窓と一緒に閉じる物）。 */
     ImageProvider.Web webImages() {
-        return webImages;
+        return drawing.webImages();
     }
 
     /** {@link #images} で渡した画像の読み方（無ければ {@code null}。窓の描画器が同じ読み方で描く。M6f-7W）。 */
     ImageProvider paintImages() {
-        return paintImages;
+        return drawing.images();
     }
 
     /** 画像の読み方（描画とレイアウトが同じ読み方で引く）。既定は {@link ImageProvider#standard()}。 */
     public StandaloneHost images(ImageProvider provider) {
-        paintImages = provider;
-        ImageProvider.Web w = provider instanceof ImageProvider.Web x ? x
-                : provider instanceof io.github.bulixengine.core.paint.software.OverrideImages o ? o.web() : null;
-        // 読み方を替えた時点までの到着は数えない（数えると、何も届いていないのに最初の描画の後に 1 度組み直して描き直していた。M6f-7G-3）
-        if (w != null) seenImages = w.arrivals();
-        webImages = w;
-        unhookImages.run();
-        ImageProvider.Web web = webImages;
-        unhookImages = web != null ? web.onArrival(this::wake) : () -> { };
+        drawing.images(provider, this::wake);
         loop.post(() -> {
             ui.imageProvider(provider); // レイアウトも同じ読み方で <img> の固有の大きさを引く（M3f-8）
         });
@@ -376,10 +350,10 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 書体の登録が変わった（{@code @font-face} の取得完了など）。文字の幅が変わりうるので測り直して再レイアウトする。 */
     public void fontsChanged() {
-        redraws.incrementAndGet();
+        drawing.redrawn();
         loop.post(() -> {
             ui.markInvalidation(InvalidationLevel.RELAYOUT);
-            redraw = true;
+            page.redraw = true;
         });
     }
 
@@ -388,23 +362,23 @@ public final class StandaloneHost implements AutoCloseable {
      * 引き直して組み直し（{@link EngineView#imagesArrived}。文字は測り直さない）、描き直す。
      */
     void hostImagesChanged() {
-        redraws.incrementAndGet();
+        drawing.redrawn();
         loop.post(() -> {
             ui.imagesArrived();
-            redraw = true;
+            page.redraw = true;
         });
     }
 
     /** 確定したフレームを組み直さずに描き直す（描画の側だけ。外のテクスチャの中身が変わった。公開の {@code invalidate().paint}。M6f-4B）。 */
     void repaint() {
-        redraws.incrementAndGet();
+        drawing.redrawn();
         wake();
     }
 
     /** 外の事情（画像の取得完了など）で描き直したいとき。 */
     public void invalidate() {
-        redraws.incrementAndGet();
-        loop.post(() -> redraw = true);
+        drawing.redrawn();
+        loop.post(() -> page.redraw = true);
     }
 
     /** このビューの時計を差し替える（間引き・アニメーション・ダブルクリック・タイマー。テストは {@link Clock.Manual} を渡して実時間を待たない）。 */
@@ -435,7 +409,7 @@ public final class StandaloneHost implements AutoCloseable {
         loop.post(() -> {
             if (scaled) ui.setDevicePixelRatio(newDevicePixelRatio);
             if (!sized) return;
-            router.resized();
+            page.router.resized();
             ui.requestResize(newWidth, newHeight);
         });
     }
@@ -496,7 +470,8 @@ public final class StandaloneHost implements AutoCloseable {
      * 何も無ければ {@link Double#POSITIVE_INFINITY}（入力か {@link #onWake} の知らせが来るまで眠ってよい）。
      */
     public double untilWakeMs() {
-        if (drawSideNeedsFrame() || loop.pendingWork() > 0) return 0;
+        if (closing) return Double.POSITIVE_INFINITY;
+        if (drawing.needsFrame(ui.committedFrame()) || loop.pendingWork() > 0) return 0;
         return loop.read(this::currentWake, () -> wake).untilMs();
     }
 
@@ -510,13 +485,6 @@ public final class StandaloneHost implements AutoCloseable {
 
     private void wake() {
         waker.run();
-    }
-
-    /** 描画の側にフレームが要るか（まだ描いていない確定したフレーム・外の事情の描き直し・補間・画像の到着と画像のアニメーション）。 */
-    private boolean drawSideNeedsFrame() {
-        if (drawn.stale(ui.committedFrame(), redraws.get(), drawnMotion)) return true;
-        ImageProvider.Web web = webImages;
-        return web != null && (web.arrivals() != seenImages || web.hasAnimation());
     }
 
     /**
@@ -537,12 +505,13 @@ public final class StandaloneHost implements AutoCloseable {
     void publishAnswers() {
         if (loop.runsOnCaller()) return;
         wake = currentWake();
-        publishFacts();
+        page.publishFacts(ui);
     }
 
     /** 論理の側の起床の条件（論理のスレッドで読む）。 */
     private Wake currentWake() {
-        boolean now = redraw || router.redrawPending() || animating || lastNow < compositorUntil || !ui.smoothScrolls().isEmpty()
+        HostedDocument p = page;
+        boolean now = p.redraw || p.router.redrawPending() || p.animating || lastNow < p.compositorUntil || !ui.smoothScrolls().isEmpty()
                 || ui.invalidationLevel() != InvalidationLevel.NONE || ui.interactionState().changeLedger().hasPending() || ui.resizePending()
                 || ui.timers().hasAnimationFrames() || ui.observersPending()
                 || ui.builtAhead();
@@ -568,15 +537,9 @@ public final class StandaloneHost implements AutoCloseable {
      * 取れた画像は取得のスレッドで復号まで済んでいて（M3f-8）、論理の側へ知らせて画像の要素の固有の大きさを引き直す。
      */
     void noticeImages() {
-        ImageProvider.Web web = webImages;
-        if (web == null) return;
-        int done = web.arrivals();
-        boolean arrived = done != seenImages;
-        if (arrived || web.hasAnimation()) {
-            seenImages = done;
-            invalidate();
-        }
-        if (arrived) loop.post(ui::imagesArrived);
+        DrawSide.Notice n = drawing.noticeImages();
+        if (n != DrawSide.Notice.NONE) invalidate();
+        if (n == DrawSide.Notice.ARRIVED) loop.post(ui::imagesArrived);
     }
 
     /**
@@ -615,42 +578,36 @@ public final class StandaloneHost implements AutoCloseable {
         ui.timers().runDueTimers(); // ホイール・アンカー・scroll-behavior: smooth の減速は flushInvalidation がビューの時刻で進める
         long t0 = Clock.SYSTEM.nanos();
         ui.flushInvalidation();
+        HostedDocument p = page;
         int paintVersion = ui.paintVersion(); // シーン・スクロール量・利用者の平行移動のどれかが変わったら進む
-        boolean changed = paintVersion != lastPaintVersion;
+        boolean changed = paintVersion != p.paintVersion;
         if (changed) {
-            lastFlushNs = Clock.SYSTEM.nanos() - t0;
-            lastWorkMs = lastFlushNs / 1_000_000;
+            lastWorkMs = (Clock.SYSTEM.nanos() - t0) / 1_000_000;
             lastWorkWasLoad = false;
         }
-        boolean wasAnimating = animating;
-        animating = ui.interactionState().motionTable().runningAt(nowMs); // 確定したフレームが公開した補間の表（M9-4 ③ の 1）
-        boolean wasRedraw = router.takeRedraw() | redraw;
-        redraw = false;
-        publishFacts(); // 見た目の変わらない変化（何も描かない欄からのフォーカスの移り）も、フレームを確定しないまま答えに出す
-        if (!changed && !force && !wasRedraw && committedOnce && !wasAnimating && prevNow >= compositorUntil) {
+        boolean wasAnimating = p.animating;
+        p.animating = ui.interactionState().motionTable().runningAt(nowMs); // 確定したフレームが公開した補間の表（M9-4 ③ の 1）
+        boolean wasRedraw = p.router.takeRedraw() | p.redraw;
+        p.redraw = false;
+        p.publishFacts(ui); // 見た目の変わらない変化（何も描かない欄からのフォーカスの移り）も、フレームを確定しないまま答えに出す
+        if (!changed && !force && !wasRedraw && p.committed && !wasAnimating && prevNow >= p.compositorUntil) {
             return; // 窓を抜けた最初の 1 枚は最終値のために確定する
         }
-        lastPaintVersion = paintVersion;
+        p.paintVersion = paintVersion;
         OverlayOps overlays = new OverlayOps(); // シーンの外の重ね描き（キャレット・選択・一覧・インスペクタ）。描画器はシーンの後ろに描く
-        router.overlay(overlays, width, height);
+        p.router.overlay(overlays, width, height);
         ui.commitFrame(overlays, null, nowMs);
         Object sceneRoot = ui.scene() != null ? ui.scene().root : null;
-        if (sceneRoot != lastSceneRoot) { // 組み直したシーン: 補間を描き続ける時刻を求め直す
-            lastSceneRoot = sceneRoot;
-            compositorUntil = SceneAnimations.until(ui.scene(), nowMs);
+        if (sceneRoot != p.sceneRoot) { // 組み直したシーン: 補間を描き続ける時刻を求め直す
+            p.sceneRoot = sceneRoot;
+            p.compositorUntil = SceneAnimations.until(ui.scene(), nowMs);
         }
-        committedOnce = true;
-    }
-
-    /** 入力の状態（フォーカス・押下・編集・IME のキャレット）を、論理のスレッドの外から聞かれる答えに出す（変わったときだけ差し替える）。 */
-    private void publishFacts() {
-        InputFacts now = InputFacts.of(ui, router);
-        if (!now.sameAs(facts)) facts = now;
+        p.committed = true;
     }
 
     /** 入力の状態（論理の側の今の値か、論理が塞がっていれば公開した値。M6f-4B）。 */
     InputFacts inputFacts() {
-        return loop.read(() -> InputFacts.of(ui, router), () -> facts);
+        return loop.read(() -> InputFacts.of(ui, page.router), () -> page.facts);
     }
 
     /**
@@ -663,6 +620,7 @@ public final class StandaloneHost implements AutoCloseable {
                 done.accept(0);
                 return;
             }
+            InputRouter router = page.router;
             router.beginInput();
             int out = 0;
             try {
@@ -701,10 +659,10 @@ public final class StandaloneHost implements AutoCloseable {
      * {@link PreparedFrame#frame} と描き直した範囲）、描かなかったら null。
      */
     PreparedFrame drawFrame(RenderBackend backend, RenderFrame f, ExcludedNodes exclude, double nowMs, boolean force) {
-        return drawFrame(backend, mainTarget, f, exclude, nowMs, force);
+        return drawFrame(backend, null, f, exclude, nowMs, force);
     }
 
-    /** {@link #drawFrame} を描画先 {@code target}（ビューの描画器か追加の出力。M6f-7B）へ。描いたフレームの写しはビューの描画器の分だけ残す。 */
+    /** {@link #drawFrame} を描画先 {@code target}（追加の出力。null ならビューの描画器。M6f-7B）へ。描いたフレームの写しはビューの描画器の分だけ残す。 */
     PreparedFrame drawFrame(RenderBackend backend, DrawTarget target, RenderFrame f, ExcludedNodes exclude, double nowMs, boolean force) {
         RenderFrame of = f != null ? f : latestFrame();
         while (!of.retain()) { // 3D の写しは、描く間ずっと同じ時点のものを読む
@@ -712,52 +670,30 @@ public final class StandaloneHost implements AutoCloseable {
             of = latestFrame();
         }
         try {
-            return drawRetained(backend, target, of, exclude, nowMs, force);
+            return drawing.draw(ui, backend, target, of, exclude, nowMs, force);
         } finally {
             of.release();
         }
     }
 
-    private PreparedFrame drawRetained(RenderBackend backend, DrawTarget target, RenderFrame f, ExcludedNodes exclude, double nowMs, boolean force) {
-        long seen = redraws.get(), swaps = fontSwaps.get();
-        boolean again = seen != target.redraws;
-        if (swaps != target.fonts) backend.invalidate(); // 字形が変わった: この描画先は全面を描き直す
-        double at = Math.max(nowMs, f.nowMs());
-        if (f != target.frame) noteScene(f);
-        HostMedia.pump(webImages); // 画面の外の動画も音を流す（描く拍ごと。描き直さない拍も。7H-7D）
-        if (!force && !again && target.shows(f, at, exclude, drawnMotion)) {
-            drawn.note(target, ui.committedFrame());
-            return null;
-        }
-        drawingDocument = f.document();
-        RenderFrame shown = f.at(at).withExclude(exclude); // 描く時刻の値（変形の木もこの時刻。当たり判定とカーソルが読む。M9-4 ⑥）
-        PreparedFrame prepared = DrawTarget.paint(backend, shown, ui.profiler());
-        if (target == mainTarget) ui.noteDrawn(shown);
-        target.drew(f, at, exclude, seen, swaps);
-        drawn.note(target, ui.committedFrame());
-        return prepared;
-    }
-
     /** 今描いている（最後に描いた）フレームの文書の世代。 */
     long drawingDocument() {
-        return drawingDocument;
+        return drawing.document();
     }
 
     /** ビューの描画器を作り直した（描画の側）: 前に描いたものを忘れ、同じフレームでも次の描画で全面を描く。 */
     void targetReplaced() {
-        mainTarget.reset();
-        drawn.forget();
+        drawing.targetReplaced();
+    }
+
+    /** 追加の出力が増えた・減った・作り直された（描画の側）。 */
+    void targetsChanged() {
+        drawing.targetsChanged();
     }
 
     /** 描かずに動画の音だけを進める（公開の {@code View#stepMedia}）。文書から外れた動画は描いたときと同じく先に閉じる。 */
     void stepMedia() {
-        noteScene(latestFrame());
-        HostMedia.pump(webImages);
-    }
-
-    /** 確定したフレーム {@code f} のシーンが前に描いたものと違えば、補間を描き続ける終わりの時刻を求め直す（論理の側の {@link #tick} と同じ規則）。 */
-    private void noteScene(RenderFrame f) {
-        if (drawnMotion.see(f)) HostMedia.retain(webImages, f);
+        drawing.stepMedia(latestFrame());
     }
 
     // ------------------------------------------------------------------
@@ -766,17 +702,17 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** ポインタの移動（{@link InputRouter#mouseMove}）。 */
     public void mouseMove(double x, double y) {
-        input(() -> router.mouseMove(x, y));
+        input(() -> page.router.mouseMove(x, y));
     }
 
     /** ポインタが窓の外へ出た。 */
     public void mouseLeave() {
-        input(router::mouseLeave);
+        input(() -> page.router.mouseLeave());
     }
 
     /** ボタン（GLFW の番号: 0=左・1=右・2=中）の押下と解放（{@link InputRouter#mouseButton}）。 */
     public void mouseButton(boolean down, int hostButton) {
-        input(() -> router.mouseButton(down, hostButton));
+        input(() -> page.router.mouseButton(down, hostButton));
     }
 
     /**
@@ -784,92 +720,92 @@ public final class StandaloneHost implements AutoCloseable {
      * 下にスクロールする箱があるかで答える。
      */
     public boolean scroll(double notchesX, double notchesY) {
-        return loop.answer(() -> !closing && router.scroll(notchesX, notchesY), () -> {
+        return loop.answer(() -> !closing && page.router.scroll(notchesX, notchesY), () -> {
             RenderFrame f = ui.drawnFrame();
             return f != null && f.scene() != null
-                    && !SceneHitTest.scrollContainersAt(f.scene().scene(), frameHitContext(f), router.pointerX(), router.pointerY()).isEmpty();
+                    && !SceneHitTest.scrollContainersAt(f.scene().scene(), frameHitContext(f), page.router.pointerX(), page.router.pointerY()).isEmpty();
         });
     }
 
     /** キーの押下（{@link InputRouter#keyDown}）。 */
     public void keyDown(int key, int mods) {
-        input(() -> router.keyDown(key, mods));
+        input(() -> page.router.keyDown(key, mods));
     }
 
     public void keyUp(int key, int mods) {
-        input(() -> router.keyUp(key, mods));
+        input(() -> page.router.keyUp(key, mods));
     }
 
     /** 文字の入力（Unicode のコードポイント）。フォーカス中のテキスト欄に入ったか（まだ答えが無ければ、確定したフレームでテキスト欄にフォーカスがあるか）。 */
     public boolean charTyped(int codePoint) {
-        return loop.answer(() -> !closing && router.charTyped(codePoint), () -> facts.caret() != null);
+        return loop.answer(() -> !closing && page.router.charTyped(codePoint), () -> page.facts.caret() != null);
     }
 
     public void compositionStart() {
-        input(router::compositionStart);
+        input(() -> page.router.compositionStart());
     }
 
     public void compositionUpdate(String data, int cursor) {
-        input(() -> router.compositionUpdate(data, cursor));
+        input(() -> page.router.compositionUpdate(data, cursor));
     }
 
     public void compositionEnd(String data) {
-        input(() -> router.compositionEnd(data));
+        input(() -> page.router.compositionEnd(data));
     }
 
     /** 窓からの外部ドラッグ入出力（M6f-3G）。 */
     public DropEffect dragEnter(double x, double y, int mods, DragData data) {
-        return loop.answer(() -> !closing ? router.dragEnter(x, y, mods, data) : DropEffect.NONE, () -> DropEffect.NONE);
+        return loop.answer(() -> !closing ? page.router.dragEnter(x, y, mods, data) : DropEffect.NONE, () -> DropEffect.NONE);
     }
 
     public DropEffect dragOver(double x, double y, int mods, DragData data) {
-        return loop.answer(() -> !closing ? router.dragOver(x, y, mods, data) : DropEffect.NONE, () -> DropEffect.NONE);
+        return loop.answer(() -> !closing ? page.router.dragOver(x, y, mods, data) : DropEffect.NONE, () -> DropEffect.NONE);
     }
 
     public void dragLeave() {
-        input(router::dragLeave);
+        input(() -> page.router.dragLeave());
     }
 
     public DropEffect dragDrop(double x, double y, int mods, DragData data) {
-        return loop.answer(() -> !closing ? router.dragDrop(x, y, mods, data) : DropEffect.NONE, () -> DropEffect.NONE);
+        return loop.answer(() -> !closing ? page.router.dragDrop(x, y, mods, data) : DropEffect.NONE, () -> DropEffect.NONE);
     }
 
     public void completeExternalDrag(DropEffect effect) {
-        input(() -> router.completeExternalDrag(effect));
+        input(() -> page.router.completeExternalDrag(effect));
     }
 
     void setExternalDragHandler(java.util.function.Predicate<DragData> handler) {
-        loop.post(() -> router.setExternalDragHandler(handler));
+        loop.post(() -> device.externalDrag(handler));
     }
 
     void attachWindowDrag(boolean attached) {
-        loop.post(() -> router.setWindowAttached(attached));
+        loop.post(() -> device.windowDrag(attached));
     }
 
     DragData takeOutgoingDrag() {
-        return router.takeOutgoingDrag();
+        return page.router.takeOutgoingDrag();
     }
 
     void rejectOutgoingDrag() {
-        loop.post(router::rejectOutgoingDrag);
+        loop.post(() -> page.router.rejectOutgoingDrag());
     }
 
     /** フォーカス中のテキスト欄のキャレットの矩形 {x, y, w, h}（CSS px。IME の候補窓の配置用）。 */
     public float[] imeCursorRect() {
-        return loop.read(router::imeCursorRect, () -> {
-            float[] r = facts.caret();
+        return loop.read(() -> page.router.imeCursorRect(), () -> {
+            float[] r = page.facts.caret();
             return r != null ? r.clone() : null;
         });
     }
 
     /** {@code #id} へ、その要素を囲むスクロールする箱を減速して寄せる。論理のスレッドがまだ答えていなければ、頼みを渡したかを返す。 */
     public boolean scrollToAnchor(String id) {
-        return loop.answer(() -> router.scrollToAnchor(id), () -> id != null && !id.isEmpty());
+        return loop.answer(() -> page.router.scrollToAnchor(id), () -> id != null && !id.isEmpty());
     }
 
     /** ナビゲーション（{@code href} が {@code #id} 以外）の受け皿。既定は何もしない。論理のスレッドで呼ばれる。 */
     public void onNavigate(Consumer<String> handler) {
-        loop.post(() -> router.onNavigate(handler));
+        loop.post(() -> device.onNavigate(handler));
     }
 
     /** 入力を論理のスレッドへ入れる（閉じた後に動く入力は捨てる。M6f-2）。 */
@@ -909,12 +845,13 @@ public final class StandaloneHost implements AutoCloseable {
         closed = done;
         closing = true;
         waker = () -> { };
-        unhookImages.run();
-        unhookImages = () -> { };
+        drawing.unhookImages();
         try {
             loop.post(() -> {
                 try {
                     ui.close(); // 文書の寿命の知らせ（onDocumentDetached）はここで 1 度
+                    device = new InputDevice(); // ホストが差し込んだ口（クリップボード・遷移の受け皿ほか）も手放す
+                    page = new HostedDocument(ui, device);
                     done.complete(null);
                 } catch (Throwable e) {
                     done.completeExceptionally(e); // 失敗は待つ呼び手へ渡す（呼び手のスレッドの片付けを止めない）
@@ -926,8 +863,14 @@ public final class StandaloneHost implements AutoCloseable {
         return done;
     }
 
-    /** 閉じ終える（{@link #beginClose} の結果が出た後に）: 自分で作ったワーカーを止める（残った仕事は動かしても何もしない）。 */
+    /**
+     * 閉じ終える（{@link #beginClose} の結果が出た後に、描画の側から）: 描画の側の物と書体を手放し、自分で作ったワーカーを止める（残った仕事は動かしても
+     * 何もしない）。
+     */
     void finishClose() {
+        drawing = new DrawSide();
+        fonts = FontResolver.FALLBACK;
+        windowControls.viewClosed();
         loop.close(1000);
     }
 }

@@ -3,22 +3,13 @@ package io.github.bulixengine.common.host;
 import io.github.bulixengine.common.document.Document;
 import io.github.bulixengine.common.view.LogicLoop;
 import io.github.bulixengine.common.view.UiStateStore;
-import io.github.bulixengine.host.PixelSink;
 import io.github.bulixengine.host.TextureHandle;
-import io.github.bulixengine.host.TextureKind;
 import io.github.bulixengine.core.EngineContext;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.paint.ExcludedNodes;
 import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.paint.RenderFrame;
-import io.github.bulixengine.core.paint.budget.ResourcePool;
 import io.github.bulixengine.internal.ViewSpec;
-import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.gpu.GpuBackendProvider;
-import io.github.bulixengine.core.paint.resource.ImageProvider;
-import io.github.bulixengine.core.text.font.WebFonts;
-import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.text.model.FontResolver;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.host.ViewLifecycleListener;
@@ -76,26 +67,14 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     private final Consumer<EngineSurface> onClosed;
     private final StandaloneHost view;
     private final LogicLoop loop;
-    /**
-     * このビューの文脈（M6a-0）: 作ったときの global の差し込み口に、このビューの翻訳・資源・{@code @font-face} の登録簿とエンジンの作業スレッドの
-     * 池を足したもの。論理の側（{@link LogicLoop} が作ったときの文脈を持つ）・描画・入力・資源の非同期の取得（頼んだスレッドの文脈を持つ）が同じ
-     * 文脈を使い、global は書き換えない。
-     */
+    /** このビューの文脈（{@link ViewResources#context}。閉じると差し込み口は既定に戻る）。 */
     private final EngineContext context;
-    /** このビューの {@code @font-face} の登録簿（文書を替える・閉じるときに捨てる。開いた書体のファイルはプロセスで共有する資源）。 */
-    private final WebFonts webFonts;
-    private final ViewSetup.BackendFactory factory;
-    /** GPU 描画のときだけ。最初に作れた実装（リサイズで作り直すときも同じものを使う）。 */
-    private final GpuBackendProvider[] gpuProvider;
-    private final PixelSink sink;
-    private final ImageProvider images;
-    /** 描画器の資源を数える予算（M9-2J。エンジンの予算）。大きさを変えて作り直した描画器も同じ予算で数える。 */
-    private final ResourcePool budget;
+    /** 開いた物（描画器・画像・書体・拡張ほか。{@link #renderLock} の中で手放し、閉じ終えると null）。 */
+    private volatile ViewResources open;
     private final UiStateStore store;
     private final ViewState state;
     /** 寿命の購読と終了の手順（M6f-7H-1）。 */
     private final ViewLifecycle life = new ViewLifecycle();
-    private final List<ViewLifecycleListener> listeners = life.listeners;
     /** Builder で翻訳を差し込んだビュー。読み込みのたびに data-i18n を解決する。 */
     private final boolean translate;
     /** 渡された時刻の扱いと、{@code manualTime()} のビューの時計（{@link #frame} の時刻へ進める）。 */
@@ -105,17 +84,14 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
      * 描く口（{@link #frame}・{@link #render}・{@link #pixels} ほか）は断る。大きさと倍率は窓が決める（{@link #windowResized}）。
      */
     private final boolean windowed;
-    /** このビューの書体の解決（拡張の書体を含む。窓の描画器にも渡す）。 */
-    private final FontResolver fonts;
     /** 閉じ始めた（{@link #close} の要求。以後は仕事・入力・フレームを受けない）。 */
     private final AtomicBoolean closed = life.closed;
     /** 描画の側の仕事（描く・大きさを替える・出力を開く）と解放を重ねない錠（M6f-7H-1。描く間に描画器・画像・音の出口を閉じない）。 */
     private final Object renderLock = new Object();
     /** このビューのハンドルとフレームの写しの印（M6f-4。ハンドルが指すのはこの印で、ビューそのものは指さない）。 */
-    private final Object handles = new Object();
+    private final Object handles;
     /** 確定した・描き終えたフレームの写し。 */
     private final ViewFrameReader frameReader;
-    private volatile RenderBackend backend;
     private volatile int w;
     private volatile int h;
     /** 今の文書の Window（論理の側が書く）。 */
@@ -124,45 +100,37 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     private io.github.bulixengine.web.Document attached;
     /** 入力と外の入力の変化の口（M6f-4B）。 */
     private final ViewInputPort input;
-    /** 入れた拡張とホストの値（M6f-5A。作るときに確定する）。 */
-    private final ExtensionInstaller.Installed extensions;
-    /** ホストの GL の文脈と共有して描くか（描き終えたら、ホストの文脈が結果を読めるよう GPU の側で待たせる。M6f-7B）。 */
-    private final boolean onHostGl;
-    /** 別の細かさで描く追加の出力（{@link #openOutput}。M6f-7B）。 */
-    private final ViewOutputs outputs = new ViewOutputs(this::createBackend, this::textureOf, this::drawOn,
-            this::targetsChanged);
+    /** 入れた拡張とホストの値の読み口（M6f-5A。作るときに確定する）。 */
+    private final io.github.bulixengine.host.ViewExtensions extensions;
 
-    private EngineSurface(EngineResources engine, Consumer<EngineSurface> onClosed, ViewSpec s, EngineContext context, WebFonts webFonts, StandaloneHost view,
-                          ViewSetup.BackendFactory factory, GpuBackendProvider[] gpuProvider, RenderBackend backend, ImageProvider images,
-                          Clock.Manual frameClock, ExtensionInstaller.Installed extensions, FontResolver fonts, boolean windowed) {
+    private EngineSurface(EngineResources engine, Consumer<EngineSurface> onClosed, ViewSpec s, Object handles, ViewResources r, boolean windowed) {
         this.engine = engine;
-        this.fonts = fonts;
-        this.windowed = windowed;
-        this.extensions = extensions;
-        this.onHostGl = s.hostGpu() instanceof io.github.bulixengine.platform.HostGpu.OpenGl;
-        if (s.audio() != null) ViewSetup.audio(images, new ViewAudio(handles, view::drawingDocument, s.audio()));
         this.onClosed = onClosed;
-        this.context = context;
-        this.budget = engine.pool();
-        this.webFonts = webFonts;
-        this.images = images;
-        this.gpuProvider = gpuProvider;
-        this.view = view;
-        this.frameReader = new ViewFrameReader(handles, closed::get, view::committedFrame);
-        this.input = new ViewInputPort(view, handles, context, closed, extensions.renderers());
-        Scene3DExtension.bind(extensions, new io.github.bulixengine.common.scene3d.SceneService(view.ui(), this::requireLogic)); // 公式の 3D 拡張のサービスをこのビューへ結ぶ（入れていなければ何もしない。M6f-5C）
-        this.loop = view.loop();
-        this.factory = factory;
-        this.sink = s.sink();
-        this.backend = backend;
+        this.handles = handles;
+        this.windowed = windowed;
         this.w = s.width();
         this.h = s.height();
         this.translate = s.i18n() != null;
-        this.time = new ViewClock(frameClock);
+        this.open = r;
+        this.context = r.context;
+        this.extensions = r.extensions.view();
+        this.view = r.host;
+        this.loop = view.loop();
+        // 最初の文書は時計・スクリプトの口・Window の口を結んでから入れる（スクリプトは解析の途中で Window のタイマーを使う。M6f-3C）
+        this.time = new ViewClock(s.manualTime() ? new Clock.Manual() : null); // 時刻 0 から。読み込み中に積んだタイマーも 0 からの待ちになる
+        if (time.manual() != null) view.clock(time.manual());
+        this.frameReader = new ViewFrameReader(handles, closed::get, view.ui()::committed);
+        this.input = new ViewInputPort(view, handles, context, closed);
+        Scene3DExtension.bind(extensions, new io.github.bulixengine.common.scene3d.SceneService(view.ui(), what -> {
+            requireLogic(what);
+            open();
+        })); // 公式の 3D 拡張のサービスをこのビューへ結ぶ（入れていなければ何もしない）
         this.store = new UiStateStore("view", view::ui, view::post); // 値はどのスレッドから変えてもよく、DOM へ写すのは論理の側
-        view.beforeTick(time.beforeTick(store::refresh));
         this.state = new State(store);
-        listeners.addAll(s.lifecycle()); // 最初の文書より前に登録した寿命の知らせ（View.Builder#lifecycleListener。M6f-7G-4）
+        view.beforeTick(time.beforeTick(store::refresh));
+        view.onDocumentAttached(this::documentAttached);
+        view.onDocumentClosed(this::documentDetached);
+        life.listeners.addAll(s.lifecycle()); // 最初の文書より前に登録した寿命の知らせ（View.Builder#lifecycleListener。M6f-7G-4）
     }
 
     /** {@link UiStateStore} を公開の {@link ViewState} に見せるだけの薄い皮。 */
@@ -175,60 +143,24 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         @Override public void forceSync() { store.forceSync(); }
     }
 
-    /** 窓に出すビュー（{@link #windowed}）か、自分の描画器へ描くビューを作る。 */
+    /** 窓に出すビュー（{@link #windowed}）か、自分の描画器へ描くビューを作る。作れなければ、開いた物を全て閉じて投げる。 */
     static EngineSurface create(ViewSpec s, EngineResources engine, Consumer<EngineSurface> onClosed, boolean windowed) {
-        // 拡張は最初の文書の解析より前に、ビューを作り始める前に入れる（重なりや拡張の例外なら何も作らずに投げる。M6f-5A）。ビューの語彙は
-        // 空から始め、このビューに入れた拡張だけを持つ（global の語彙〈MOD の画面の文脈〉を黙って受け継がない）
-        var base = EngineContext.global().host();
-        ExtensionInstaller.Installed extensions = ExtensionInstaller.install(s.extensions(), io.github.bulixengine.core.dom.node.HostVocabulary.EMPTY, ViewSetup.errors(s));
-        WebFonts registry = new WebFonts();
-        var context = new EngineContext(ViewSetup.services(s, base.withVocabulary(extensions.vocabulary()), registry, engine.workers()));
+        Object handles = new Object();
+        ViewResources opened = ViewResources.open(s, engine, handles, windowed);
+        EngineSurface made;
         try {
-            return in(context, () -> create(s, engine, onClosed, context, registry, extensions, windowed));
+            made = new EngineSurface(engine, onClosed, s, handles, opened, windowed);
         } catch (RuntimeException | Error e) {
-            registry.close();
-            extensions.closeAfter(e); // 作れなかったビューの拡張の資源（作った後に閉じたなら、もう放してある。M6f-10）
+            opened.closeAfter(e);
             throw e;
         }
-    }
-
-    private static EngineSurface create(ViewSpec s, EngineResources engine, Consumer<EngineSurface> onClosed, EngineContext context, WebFonts registry,
-                                        ExtensionInstaller.Installed extensions, boolean windowed) {
-        FontResolver fonts = HostFonts.over(ViewSetup.fonts(s, registry), extensions.fonts(), ViewSetup.errors(s)); // 拡張の字形をホストが描く書体（M6f-7F）
-        ImageProvider images = ViewSetup.images(s, engine.videoDecoder(), extensions);
-        GpuBackendProvider[] gpuProvider = new GpuBackendProvider[1];
-        ViewSetup.BackendFactory f = ViewSetup.backends(s, fonts, images, gpuProvider, engine.devices());
-        RenderBackend backend = windowed ? new SoftwareRenderBackend(1, 1, 1f) : f.create(s.width(), s.height(), s.devicePixelRatio());
-        LogicLoop loop = s.workerThread() ? LogicLoop.worker("bulix-view-logic", ViewSetup.errors(s)) : new LogicLoop(LogicLoop.CALLER);
-        EngineSurface surface;
-        StandaloneHost view;
+        String html = s.html();
         try {
-            backend.account(engine.pool().open("view"));
-            Clock.Manual clock = s.manualTime() ? new Clock.Manual() : null; // 時刻 0 から。読み込み中に積んだタイマーも 0 からの待ちになる
-            // ビューの DPR はビューが持ち（M6a-6。@media (resolution)・srcset）、描画器の大きさもビューの値から決める
-            // 最初の文書は時計・スクリプトの口・Window の口を結んでから入れる（スクリプトは解析の途中で Window のタイマーを使う。M6f-3C）
-            view = new StandaloneHost(null, s.width(), s.height(), s.devicePixelRatio(), fonts, loop).images(images);
-            if (clock != null) view.clock(clock);
-            backend.profiler(view.ui().profiler());
-            ViewSetup.userCode(view.ui(), s);
-            surface = new EngineSurface(engine, onClosed, s, context, registry, view, f, gpuProvider, backend, images, clock,
-                    extensions, fonts, windowed);
-            view.onDocumentAttached(surface::documentAttached);
-            view.onDocumentClosed(surface::documentDetached);
-        } catch (RuntimeException e) {
-            loop.close(1000);
-            backend.close();
-            ViewSetup.closeImages(images);
-            throw e;
-        }
-        EngineSurface made = surface;
-        StandaloneHost host = view;
-        try {
-            loop.post(() -> {
-                host.replaceDocument(s.html());
+            made.run(() -> made.loop.post(() -> {
+                made.view.replaceDocument(html);
                 made.documentReady();
                 made.life.rethrowNotifyFailure();
-            });
+            }));
         } catch (RuntimeException | Error e) { // 呼び手方式で最初の文書の通知先が投げた: 結んだ文書を外してビューを閉じてから投げる（M6f-7H-1）
             try {
                 made.close();
@@ -243,7 +175,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     /** 文書を入れた直後の論理の側（最初のスクリプトの前）: 新しい文書の Window にタイマーの口を差し込んで公開する。 */
     private void documentAttached(Document document) {
         if (!(document.root instanceof HtmlDocument doc)) throw new IllegalStateException("ビューの文書が DOM を持たない");
-        io.github.bulixengine.core.dom.node.ElementReactions.install(doc, extensions.vocabulary().behaviors()); // 拡張の要素の振る舞い（M6f-5A）
+        io.github.bulixengine.core.dom.node.ElementReactions.install(doc, open.extensions.vocabulary().behaviors()); // 拡張の要素の振る舞い（M6f-5A）
         DomWindow w = doc.window();
         w.attach(timerHost);
         window = w;
@@ -265,16 +197,12 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     }
 
     /** {@code body} をこのビューの文脈の中で動かす（描画・入力・読み込みは呼び手のスレッドで動く部分があるので、入口ごとに包む）。 */
-    private static <T> T in(EngineContext context, Supplier<T> body) {
+    private <T> T in(Supplier<T> body) {
         if (EngineContext.current() == context) return body.get();
         Object[] out = new Object[1];
         EngineContext.runWith(context, () -> out[0] = body.get());
         @SuppressWarnings("unchecked") T t = (T) out[0];
         return t;
-    }
-
-    private <T> T in(Supplier<T> body) {
-        return in(context, body);
     }
 
     private void run(Runnable body) {
@@ -354,11 +282,6 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         return view;
     }
 
-    /** このビューの書体の解決（窓の描画器が使う）。 */
-    FontResolver fonts() {
-        return fonts;
-    }
-
     /** {@code body} をこのビューの文脈で動かす（窓の回しはビューの書体・画像・作業スレッドの池で描く）。 */
     void inContext(Runnable body) {
         run(body);
@@ -431,19 +354,18 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
 
     // ---- 寸法・フレーム・描画の側 ----
 
+    /** 開いている間の物（閉じたビューなら投げる）。 */
+    private ViewResources open() {
+        ViewResources r = open;
+        if (r == null) throw new IllegalStateException("閉じたビュー");
+        return r;
+    }
+
     @Override
     public Optional<TextureHandle> texture() {
         requireRender("texture()");
-        return textureOf(backend, view.devicePixelRatio());
-    }
-
-    /** 描画器 {@code b}（細かさ {@code dpr}）の色のテクスチャ（GPU でなければ・閉じていれば空。ビューと追加の出力の 1 つの経路）。 */
-    Optional<TextureHandle> textureOf(RenderBackend b, float dpr) {
-        GpuBackendProvider p = gpuProvider[0];
-        if (p == null || closed.get()) return Optional.empty();
-        TextureKind kind = p.api() == GpuApi.GL ? TextureKind.OPENGL_TEXTURE : TextureKind.VULKAN_IMAGE;
-        return Optional.of(new TextureHandle(kind, ((io.github.bulixengine.core.paint.gpu.GpuRenderBackend) b).colorTexture(),
-                Math.max(1, Math.round(w * dpr)), Math.max(1, Math.round(h * dpr))));
+        ViewResources r = open;
+        return r == null ? Optional.empty() : r.texture(r.backend(), pixelWidth(), pixelHeight());
     }
 
     @Override
@@ -451,23 +373,15 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         requireRender("openOutput()");
         synchronized (renderLock) { // 閉じるのと競って開いた出力を残さない
             if (closed.get()) throw new IllegalStateException("閉じたビュー");
-            return outputs.open(devicePixelRatio, w, h);
+            return in(() -> open.outputs.open(devicePixelRatio, w, h, this::drawOn));
         }
-    }
-
-    /** このビューの大きさ {@code width × height}・細かさ {@code dpr} の描画器（ビューの資源の会計と計測器につなぐ。ビューと追加の出力が使う）。 */
-    RenderBackend createBackend(int width, int height, float dpr) {
-        RenderBackend next = in(() -> factory.create(width, height, dpr));
-        next.account(budget.open("view"));
-        next.profiler(view.ui().profiler());
-        return next;
     }
 
     @Override public int width() { return w; }
     @Override public int height() { return h; }
 
     public RenderBackend backend() {
-        return backend;
+        return open().backend();
     }
 
     public StandaloneHost view() {
@@ -486,15 +400,16 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         requireRender("resize()");
         synchronized (renderLock) {
             if (closed.get() || width == w && height == h && devicePixelRatio == view.devicePixelRatio()) return;
-            RenderBackend next = createBackend(width, height, devicePixelRatio);
-            RenderBackend old = backend;
-            backend = next;
-            view.targetReplaced(); // 新しい描画先にはまだ何も描いていない（M6f-10）
-            w = width;
-            h = height;
-            run(() -> view.resize(width, height, devicePixelRatio));
-            old.close();
-            outputs.resize(width, height);
+            run(() -> {
+                ViewResources r = open;
+                RenderBackend old = r.replaceBackend(r.createBackend(width, height, devicePixelRatio));
+                view.targetReplaced(); // 新しい描画先にはまだ何も描いていない（M6f-10）
+                w = width;
+                h = height;
+                view.resize(width, height, devicePixelRatio);
+                r.closeBackend(old);
+                r.outputs.resize(width, height);
+            });
         }
         life.notifyRender(l -> l.onResized(width, height));
     }
@@ -554,10 +469,6 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         }
     }
 
-    private void targetsChanged() {
-        view.drawn.forget();
-    }
-
     /** 追加の出力の描画器 {@code b} へ、出力が前に描いたもの {@code target} と比べて描く（{@link ViewOutputs}。M6f-7B）。 */
     boolean drawOn(RenderBackend b, DrawTarget target, io.github.bulixengine.host.FrameSnapshot frame, double drawTimeMs,
                    java.util.Collection<? extends io.github.bulixengine.host.ElementHandle> hidden) {
@@ -572,16 +483,10 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
             return in(() -> {
                 b.reclaim();
                 if (view.drawFrame(b, target, s.frame(), exclude, drawTimeMs, false) == null) return false;
-                waitForHostRead(b);
+                open.waitForHostRead(b);
                 return true;
             });
         }
-    }
-
-    /** ホストの GL の文脈と共有するなら、戻った後にホストの文脈が色のテクスチャを読めるよう GPU の側で描き終えるのを待たせる（M6f-7B）。 */
-    private void waitForHostRead(RenderBackend b) {
-        // CPU は止めない。Vulkan はホストと同じキューに出すので、ホストが後から出す命令は順に読む
-        if (onHostGl && b instanceof io.github.bulixengine.core.paint.gpu.GpuRenderBackend g) g.waitForRender();
     }
 
     /**
@@ -592,18 +497,20 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         boolean drew;
         synchronized (renderLock) { // 描く間は閉じる側が描画器・画像・音の出口を閉じない（M6f-7H-1）
             if (closed.get()) return false;
+            ViewResources r = open;
+            RenderBackend backend = r.backend();
             drew = in(() -> {
                 backend.reclaim(); // 予算の求めがあれば、描く前に返す（描かないフレームでも。M9-2J）
                 var p = view.drawFrame(backend, f, exclude, nowMs, force);
                 if (p == null) return false;
                 if (p.frame().number() > 0) frameReader.drawn(ViewFrameSnapshot.drawn(handles, p)); // 地の色だけのフレームは写さない（まだ確定していない）
-                waitForHostRead(backend);
+                r.waitForHostRead(backend);
                 return true;
             });
             if (closed.get()) return false; // フレームの間に別のスレッドが閉じた: 知らせない
-            if (drew && sink != null) {
+            if (drew && r.sink != null) {
                 var pm = backend.pixmap();
-                sink.accept(pm.pixels(), pm.width(), pm.height());
+                r.sink.accept(pm.pixels(), pm.width(), pm.height());
             }
         }
         life.notifyRender(l -> l.onFrame(nowMs, drew));
@@ -647,10 +554,10 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         }
     };
 
-    @Override public int[] pixels() { requireRender("pixels()"); return backend.pixmap().pixels(); }
-    @Override public int pixelWidth() { return backend.pixmap().width(); }
-    @Override public int pixelHeight() { return backend.pixmap().height(); }
-    @Override public void writePng(Path file) throws IOException { requireRender("writePng()"); backend.writePng(file); }
+    @Override public int[] pixels() { requireRender("pixels()"); return backend().pixmap().pixels(); }
+    @Override public int pixelWidth() { return ViewOutputs.pixels(w, view.devicePixelRatio()); }
+    @Override public int pixelHeight() { return ViewOutputs.pixels(h, view.devicePixelRatio()); }
+    @Override public void writePng(Path file) throws IOException { requireRender("writePng()"); backend().writePng(file); }
 
     // ---- 文書の寿命 ----
 
@@ -665,7 +572,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         Objects.requireNonNull(source, "source");
         Objects.requireNonNull(transform, "transform");
         offer(() -> view.post(() -> {
-            String html = closed.get() ? null : ViewSetup.transform(source, transform, listeners); // 失敗なら今の文書を保つ（M6f-5B）
+            String html = closed.get() ? null : ViewSetup.transform(source, transform, life.listeners); // 失敗なら今の文書を保つ（M6f-5B）
             if (html != null) replace(html);
         }));
     }
@@ -673,7 +580,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     /** 文書を替える（論理の側）。 */
     private void replace(String html) {
         if (closed.get()) return;
-        webFonts.close(); // 前の文書の @font-face を終える（読み直す出所も。登録簿は次の文書が使う）
+        open.webFonts.close(); // 前の文書の @font-face を終える（読み直す出所も。登録簿は次の文書が使う）
         view.replaceDocument(html); // 前の文書のタイマー・rAF・購読・補間・要素の状態はビューの核が捨てる
         documentReady();
         store.markAllDirty();
@@ -691,27 +598,33 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         return reclaimPending() ? 0 : in(view::untilWakeMs);
     }
 
+    /** 描画器の資源の勘定（閉じたビューと、数えない描画器は null）。 */
+    private io.github.bulixengine.core.paint.budget.ResourceAccount account() {
+        ViewResources r = open;
+        return r == null ? null : r.backend().account();
+    }
+
     /** 予算が返すよう求めている（次の {@link #frame} で返す。M9-2J）。 */
     private boolean reclaimPending() {
-        var a = backend.account();
+        var a = account();
         return a != null && a.pending();
     }
 
     @Override
     public io.github.bulixengine.host.ResourceUsage resourceUsage() {
-        var a = backend.account();
+        var a = account();
         return a != null ? EngineBudget.api(a.usage()) : new io.github.bulixengine.host.ResourceUsage(0, 0, 0, 0, 0, 0, 0, Map.of());
     }
 
     @Override public ViewState state() { return state; }
-    @Override public void addLifecycleListener(ViewLifecycleListener l) { listeners.add(Objects.requireNonNull(l, "listener")); }
-    @Override public void removeLifecycleListener(ViewLifecycleListener l) { listeners.remove(l); }
+    @Override public void addLifecycleListener(ViewLifecycleListener l) { life.add(Objects.requireNonNull(l, "listener")); }
+    @Override public void removeLifecycleListener(ViewLifecycleListener l) { life.listeners.remove(l); }
     @Override public boolean isClosed() { return closed.get(); }
 
     // ---- 入力（どのスレッドからでもよい。論理の側へ入れる） ----
 
     @Override public io.github.bulixengine.host.ViewInput input() { return input; }
-    @Override public void onNavigate(Consumer<String> handler) { run(() -> view.onNavigate(handler)); }
+    @Override public void onNavigate(Consumer<String> handler) { offer(() -> view.onNavigate(handler)); }
 
     // ---- 終了 ----
 
@@ -727,7 +640,6 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         life.close(Thread.holdsLock(renderLock), new ViewLifecycle.Steps() {
             @Override
             public CompletableFuture<Void> begin(Consumer<Throwable> failures) {
-                frameReader.close();
                 return in(() -> view.beginClose(failures)); // 論理の側が文書を外す（onDocumentDetached はここで 1 度。M6f-7G-4）
             }
 
@@ -738,14 +650,15 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
 
             @Override
             public void release(CloseFailures failures) {
+                ViewResources r = open;
                 synchronized (renderLock) { // 描画の側の仕事と重ねない（音の出口を 2 本のスレッドから同時に呼ばない）
-                    failures.attempt(() -> outputs.closeAll(failures));
-                    failures.attempt(() -> backend.close());
-                    failures.attempt(() -> ViewSetup.closeImages(images));
+                    open = null;
+                    frameReader.drawn(null);
+                    failures.attempt(r::closeDrawing);
                 }
-                extensions.close(failures); // 画像の出所と描き手を使い終えた後（M6f-10）
-                failures.attempt(webFonts::close); // このビューの @font-face（他のビューとプロセスの登録簿は変えない）
-                failures.attempt(view::finishClose);
+                failures.attempt(r::close);
+                store.close();
+                window = null;
             }
 
             @Override

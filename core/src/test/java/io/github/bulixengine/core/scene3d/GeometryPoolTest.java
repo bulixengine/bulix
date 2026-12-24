@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.sun.management.ThreadMXBean;
 import java.lang.management.ManagementFactory;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -114,6 +115,35 @@ class GeometryPoolTest {
             }
             assertTrue(most < 10 * live * 48 + (1 << 20), "置き場が育ち続けない: " + most + " / 使う頂点 " + live);
         }
+    }
+
+    /** 置き場のメモリが無くて失敗しても、形の表・番号・区間・前の中身は変わらない（足すときも、差し替えるときも。M6a-10）。 */
+    @Test
+    void aFailedRegistrationOrReplacementChangesNothing() {
+        int[] left = {Integer.MAX_VALUE};
+        GeometryPool pool = new GeometryPool(() -> { }, bytes -> {
+            if (left[0]-- <= 0) throw new OutOfMemoryError("試験");
+            return ByteBuffer.allocateDirect(bytes);
+        });
+        int kept = pool.register(filled(300, 1)).meshId();
+        long reserved = pool.reservedBytes();
+        int big = 50_000;
+        float[] p = new float[big * 3];
+        MeshSource skinned = new MeshSource(p, p, null, null, 4, null, null, big, big / 3 * 3, new float[big * 4], new float[big * 4]);
+        for (int pages = 0; pages < 3; pages++) { // 頂点・添字・骨のページを作る所で順に失敗させる
+            String at = "ページ " + pages + " 枚の後";
+            left[0] = pages;
+            assertThrows(OutOfMemoryError.class, () -> pool.register(skinned), at);
+            left[0] = pages;
+            assertThrows(OutOfMemoryError.class, () -> pool.replace(kept, skinned), at);
+            assertEquals(reserved, pool.reservedBytes(), at);
+            assertNull(pool.meshOrNull(kept + 1), at);
+            assertFilled(pool.meshOrNull(kept), 300, 1, at);
+        }
+        left[0] = Integer.MAX_VALUE;
+        assertEquals(kept + 1, pool.register(filled(30, 2)).meshId(), "失敗した分の番号は減らない");
+        assertEquals(reserved, pool.reservedBytes(), "失敗した分の区間も使える");
+        assertEquals(big, pool.replace(kept, skinned).vertexCount());
     }
 
     private static void check(MeshHandle h, float[] m, String what) {

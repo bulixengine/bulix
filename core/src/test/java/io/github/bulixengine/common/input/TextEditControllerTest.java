@@ -77,8 +77,6 @@ class TextEditControllerTest {
             edit.placeCaret(a, 11, false);
             a.setAttribute("value", "hi"); // スクリプト・サーバーが値を短くした
             assertEquals(2, edit.state(a).caret(), "キャレットを値の長さへ寄せる");
-            edit.clear();
-            assertEquals(2, edit.state(a).caret(), "捨てた後は末尾から");
         }
     }
 

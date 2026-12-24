@@ -42,7 +42,7 @@ class HoverAfterScrollTest {
             h.mouseMove(100, 5 * ROW + 10); // r5 の上
             h.frame(t += 16, be, true);
             assertEquals("r5", hovered(h));
-            h.input().scrolling().wheelStep(ROW);
+            h.device().wheelStep(ROW);
             h.input().scrolling().wheel(100, 5 * ROW + 10, 0, -2); // 2 行下へ: ポインタの下は r7
             h.frame(t += 16, be, true);
             assertEquals("r7", hovered(h), "スクロールの後のフレームで、ポインタの下に来た行が :hover になる");

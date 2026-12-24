@@ -1,20 +1,22 @@
 package io.github.bulixengine.common.scene3d;
 
+import io.github.bulixengine.core.kernel.Lease;
 import io.github.bulixengine.core.scene3d.NodePart;
+import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.extension.scene3d.Camera;
 import io.github.bulixengine.extension.scene3d.OrthographicCamera;
 import io.github.bulixengine.extension.scene3d.PerspectiveCamera;
 
 /** カメラの物の実装（設定は世界の {@link NodePart.Camera} が持つ）。 */
 abstract sealed class CameraImpl extends NodeImpl implements Camera {
-    CameraImpl(NodeHost host, int id) {
-        super(host, id);
+    CameraImpl(Lease<Scene3DWorld> world, int id) {
+        super(world, id);
     }
 
     final NodePart.Camera part() { return (NodePart.Camera) arena().part(id()); }
 
     final void set(NodePart.Camera c, float fov, float height, float near, float far) {
-        host.world().setPart(id(), new NodePart.Camera(c.orthographic(), fov, height, near, far, c.targetX(), c.targetY(), c.targetZ()));
+        world.get().setPart(id(), new NodePart.Camera(c.orthographic(), fov, height, near, far, c.targetX(), c.targetY(), c.targetZ()));
     }
 
     /** 透視投影の画角（度 → ラジアン）。 */
@@ -45,13 +47,13 @@ abstract sealed class CameraImpl extends NodeImpl implements Camera {
         set(c, c.fovYRadians(), c.height(), (float) near, (float) far);
     }
 
-    @Override public final void orbit(double yaw, double pitch) { host.world().orbit(id(), f(yaw, "yaw"), f(pitch, "pitch")); }
+    @Override public final void orbit(double yaw, double pitch) { world.get().orbit(id(), f(yaw, "yaw"), f(pitch, "pitch")); }
 
-    @Override public final void dolly(double factor) { host.world().zoom(id(), f(factor, "factor")); }
+    @Override public final void dolly(double factor) { world.get().zoom(id(), f(factor, "factor")); }
 
     static final class Perspective extends CameraImpl implements PerspectiveCamera {
-        Perspective(NodeHost host, int id) {
-            super(host, id);
+        Perspective(Lease<Scene3DWorld> world, int id) {
+            super(world, id);
         }
 
         @Override public double getFov() { return Math.toDegrees(part().fovYRadians()); }
@@ -64,8 +66,8 @@ abstract sealed class CameraImpl extends NodeImpl implements Camera {
     }
 
     static final class Orthographic extends CameraImpl implements OrthographicCamera {
-        Orthographic(NodeHost host, int id) {
-            super(host, id);
+        Orthographic(Lease<Scene3DWorld> world, int id) {
+            super(world, id);
         }
 
         @Override public double getHeight() { return part().height(); }

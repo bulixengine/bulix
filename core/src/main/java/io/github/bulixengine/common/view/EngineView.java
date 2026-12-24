@@ -6,13 +6,14 @@ import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.diag.StageProfiler;
 
 import io.github.bulixengine.core.dom.InteractionState;
+import io.github.bulixengine.core.dom.ReactiveDomBinder;
 import io.github.bulixengine.core.dom.node.ChangeKind;
 import io.github.bulixengine.core.dom.node.ChangeLedger;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
+import io.github.bulixengine.core.dom.node.UserErrors;
 import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.layout.model.ScrollOffsets;
 import io.github.bulixengine.core.paint.ExcludedNodes;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.RenderFrame;
@@ -21,7 +22,6 @@ import io.github.bulixengine.core.paint.model.PaintOffsets;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
 import io.github.bulixengine.core.paint.scene.DisplayScene;
 import io.github.bulixengine.core.paint.scene.DrawOps;
-import io.github.bulixengine.core.paint.scene.MotionFrame;
 import io.github.bulixengine.core.paint.scene.PropertyTrees;
 import io.github.bulixengine.core.paint.scene.SceneHit;
 import io.github.bulixengine.core.paint.scene.SceneHitTest;
@@ -29,7 +29,6 @@ import io.github.bulixengine.core.paint.scene.SceneLocation;
 import io.github.bulixengine.core.paint.scene.SceneMedia;
 import io.github.bulixengine.core.paint.scene.SceneQuery;
 import io.github.bulixengine.core.paint.scene.SceneVideo;
-import io.github.bulixengine.core.paint.scene.TransformTree;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -38,65 +37,39 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Minecraft に依存しない 1 つの「生きた画面」の核（M4-4a。計画書 §3.6）: DOM・スタイルシート・変更台帳・箱の木とレイアウトの記憶（{@link V3Frame}）・
- * シーン・スクロール・無効化の段階・補間の状態を持ち、フレームを組む。
+ * Minecraft に依存しない 1 つの「生きた画面」の核（M4-4a。計画書 §3.6）: 文書を持ち、フレームを組む。
+ *
+ * <p>持ち物は 2 つに分かれる（M6a-10）。文書の間だけ要る状態（DOM・変更台帳・箱の木とレイアウトの記憶・シーン・スクロール・補間・タイマー・3D の世界・
+ * 入力の途中経過）は {@link LiveDocument} 1 つにまとめ、文書が替わる・ビューを閉じるときに丸ごと入れ替える。ここの欄に置くのは、文書が替わっても続く
+ * 設定（{@link ViewSettings} と、ビューポートの大きさ・組み立ての環境）と数えだけ。</p>
  *
  * <p>ホストはこれを継がずに持ち、事情（描画キューへの通知・フォント・時刻・インラインのアクション・バインディング）は {@link ViewHost} で
  * 差し込む。ホストの状態（Minecraft のサーバー同期・HUD・窓）はホストの側に置く。役割の部品: 3D のワールドは {@link Scene3DWorlds}、DOM の
  * 変更の写しと直接の書き込みは {@link DomEdits}、入力のジェスチャの途中経過は {@link InputSessionState}（入力の処理は {@code UiInput} の系）。</p>
  */
 public final class EngineView implements AutoCloseable, ViewNodes {
-    private final String sessionId;
+    private final ViewSettings settings;
     private final ViewHost host;
-    /** 利用者の描画上の平行移動（C6。MOD のデスクトップの要素の外形。不変の表で、変えるたびに差し替える。M3f-6）。 */
-    private volatile PaintOffsets userPaintOffsets = PaintOffsets.EMPTY;
-    /** 論理の側が最後に確定したフレーム（{@link #commitFrame}。M3f-6）。描画の側はどのスレッドからでもこれだけを読む。 */
-    private volatile RenderFrame committed;
-    /**
-     * 描画の側が最後に描いたフレーム（{@link #noteDrawn}。描いた時刻とその時刻の変形の木を持つ不変の値。M9-4 ⑥）。描くスレッドが書き、
-     * 当たり判定が読む。描くホストが知らせなければ null。
-     */
-    private volatile RenderFrame drawn;
+    /** 今の文書と、その文書の間だけ要る状態（文書が無ければ空のもの）。論理の側が丸ごと入れ替え、描画の側はここから確定したフレームを読む。 */
+    private volatile LiveDocument live;
     /** 描く絵が変わり得た回数（シーンを組み直した・スクロール量が変わった・利用者の平行移動が変わった。ホストが描くかを決める）。 */
     private volatile int paintVersion;
-    /** 確定したフレームの数（{@link #commitFrame} の番号。論理の側だけが書く）と、文書を入れた回数（文書の世代。M6f-4）。 */
-    private long committedFrames, documentGeneration;
-    Document document;
-    /** このビューの 1 フレームの組み立て（箱の木 → 断片木 → シーン。状態はこのビューに閉じる）。 */
-    public final V3Frame v3 = new V3Frame();
-    /** このビューの段の時間の計測器（既定は無効。公開の口は {@code Inspector.of(view)}。M6f-4C）。 */
-    private StageProfiler profiler = new StageProfiler();
+    /** 確定したフレームの数（{@link #commitFrame} の番号。論理の側だけが書く）と、入れた文書の数（次の文書の世代の元。M6f-4）。 */
+    private long committedFrames, documents;
     private int rootW = 854;
     private int rootH = 480;
     /** 1 CSS px あたりのデバイスピクセル（{@code @media (resolution)} が見る値）。 */
     private float devicePixelRatio = 1.0f;
     private final Map<String, String> env = new ConcurrentHashMap<>();
-    private final ScrollState scrollState = new ScrollState();
-    /** {@code scroll} イベントを送る箱をフレームごとに移す列（使い回す。M8-23）。 */
-    private final java.util.ArrayList<HtmlNode> scrolledNow = new java.util.ArrayList<>(2);
-    /** 減速して近づけるスクロール（ホイール・アンカー・scroll-behavior: smooth）。flushInvalidation がビューの時刻で進める。 */
-    private final SmoothScrolls smoothScrolls = new SmoothScrolls(scrollState, this::requestScrollReposition);
-    private final InteractionState interactionState = new InteractionState();
-    private final Scene3DWorlds scene3d = new Scene3DWorlds(this, interactionState.changeLedger());
-    private final DomEdits edits = new DomEdits(this, interactionState);
-    /** 次のフレームの予約（無効化の段階・位置の決め直し・リサイズとその間引き）。 */
-    private final FrameRequests requests;
     /** 診断: スクロールだけの更新をシーンを組み直さずに済ませた回数・アンカーの追従のために組み直した回数・何もせずに返したフレームの数（M4-2b）。 */
     private long scrollTranslatedFrames, scrollFallbackFrames, idleFrames;
+    /** 診断: 前の文書までに解き直した節と整形し直した箱の数（{@link #restyledNodes}・{@link #laidOutBoxes}）。 */
+    private long pastRestyled, pastLaidOut;
     /** 直前の全レイアウト（シーンの生成まで）にかかった時間と、それを終えた時刻（ナノ秒）。 */
     long lastLayoutCostNanos = 0L;
     long lastLayoutFinishedNanos = 0L;
-    /** このビューの時計（間引き・レイアウトの所要時間・アニメーション・タイマー）。差し替えは {@link #clock(Clock)}（K0 ①）。 */
-    private Clock clock = Clock.SYSTEM;
 
-    private final InputSessionState inputState = new InputSessionState();
-    /**
-     * 補間の表（{@link InteractionState#motionTable}。書き手 {@code StyleAnimator} の 1 つが、スタイルの解決の段が見たスタイルの変化から始める。
-     * M9-4 ⑦）から、時刻ごとの property tree の動いている値と走っている補間の重ねの文脈を作る読み口。描画・当たり判定・CSSOM は動いている値から
-     * 曲線を引く。
-     */
-    private final ViewMotion viewMotion = new ViewMotion();
-    /** {@link #flushInvalidation} の中か（フレームの外の組み立てが始めた補間は保留の開始。{@link #v3Frame}）。 */
+    /** {@link #flushInvalidation} の中か（フレームの外の組み立てが始めた補間は保留の開始。{@link #buildFrame}）。 */
     private boolean framing;
     /**
      * スタイルの解決の後・シーンを組む前に、組み立ての時刻（{@link InteractionState#animationTimeMs}。再スタイルで動かすプロパティと同じく、
@@ -104,26 +77,10 @@ public final class EngineView implements AutoCloseable, ViewNodes {
      * 含む今の表を読むので、その組み立てが始めた補間も入る（始まった時刻の集合は時刻に依らない）。フレームの初め（台帳の凍結の前）にも呼び、
      * 時刻が進んで止まった・終わった補間の節を台帳で届ける（{@link #flushInvalidation}）。
      */
-    private final java.util.function.Supplier<io.github.bulixengine.core.box.StackingMotion> stackingSource = () ->
-            viewMotion.stacking(interactionState.animator().table(), interactionState.animationTimeMs());
-    private final UiTimers timers;
-
-    private PropertyTrees cachedDynState;
-    /** スクロール量とビューポートだけの木（錨の目標を渡す走査が読む）。 */
-    private PropertyTrees cachedScrollTrees;
-    private MotionFrame cachedMotion;
-    /** 直近の変形の木（{@link #cachedDynRoot} のシーンと {@link #cachedMotion} の曲線で作った。M3d-7）。 */
-    private TransformTree cachedTransform;
-    private PaintOffsets cachedOffsets;
-    private double cachedDynTime;
-    private Object cachedDynRoot;
-    private ScrollOffsets cachedDynScroll;
-    private int cachedDynW = -1, cachedDynH = -1;
-    private final UiHitSupport hits = new UiHitSupport(interactionState);
-    /** レイアウトが画像の固有の大きさを引く読み方（M3f-8。{@link #imageProvider}）。 */
-    private ImageProvider images = ImageProvider.standard();
-    /** CSSOM View のレイアウト結果の読み口（文書が生きている間に作る）。 */
-    private BoxLayoutQuery boxLayoutQuery;
+    private final java.util.function.Supplier<io.github.bulixengine.core.box.StackingMotion> stackingSource = () -> {
+        LiveDocument d = live;
+        return d.motion.stacking(d.interaction.animator().table(), d.interaction.animationTimeMs());
+    };
     /**
      * このビューの論理のスレッド（ホストが結ぶ。{@link #logicLoop}）。CSSOM の問いがその上から来たかを見分ける（M8-21）。無ければ呼び手が
      * 論理のスレッド（ビューを直に動かすテスト・道具）。
@@ -131,10 +88,6 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     private LogicLoop logic;
     /** CSSOM の問いの前に組んだ最中か（観測者へは知らせず、次のフレームに回す。M8-21）。 */
     private boolean answering;
-    /** 問いの前に組んだシーンの知らせを、まだ観測者へ渡していないか（次のフレームが渡す。M8-21）。 */
-    private boolean layoutUnnotified;
-    /** 問いの前に組んだ結果を、まだフレームに出していないか（ホストの起床の条件。次の {@link #flushInvalidation} が下ろす。M8-21）。 */
-    private volatile boolean builtAhead;
 
     /** ホストのフックの無いビュー（スタンドアロンのテスト・道具）。 */
     public EngineView(String sessionId) {
@@ -142,67 +95,61 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     }
 
     public EngineView(String sessionId, ViewHost host) {
-        this.sessionId = Objects.requireNonNull(sessionId, "sessionId must not be null");
-        this.host = Objects.requireNonNull(host, "host must not be null");
-        interactionState.canvasFonts(host::fontResolver); // <canvas> の文字もビューの書体で（M6f-7G-2）
-        this.requests = new FrameRequests(host, interactionState.changeLedger());
-        this.timers = new UiTimers(sessionId, () -> clock.now(), () -> errors); // タイマーもビューの時計で読む（差し替えに追従する）
-        interactionState.bindStyleLookup(v3::styleOf); // CSSOM の算出スタイルは箱の木から
-        interactionState.bindClock(() -> clock.now()); // イベントの時刻もビューの時計で読む（差し替えに追従する）
-        v3.images(io.github.bulixengine.core.box.ViewImages.of(this::imageSize, this::svgImage, this::imagePixels));
-        v3.profiler(profiler);
+        this.settings = new ViewSettings(sessionId, host);
+        this.host = host;
+        this.live = new LiveDocument(settings, this, null, 0);
     }
 
     /** このビューの段の時間の計測器。 */
-    public StageProfiler profiler() {
-        return profiler;
-    }
+    public StageProfiler profiler() { return settings.profiler; }
 
     /** 段の時間を {@code p} へ記録する（複数のビューを 1 つの表で見るホストが同じ実体を渡す。作ってすぐ、論理の側から）。 */
     public void useProfiler(StageProfiler p) {
-        this.profiler = Objects.requireNonNull(p, "profiler");
-        v3.profiler(p);
+        settings.profiler = Objects.requireNonNull(p, "profiler");
+        live.v3.profiler(p);
     }
 
-    // 持ち物の読み口: ホストのフック・3D のワールド・DOM を書く口・タイマーの登録簿（requestAnimationFrame / setTimeout）・購読と
-    // バインディング・入力の途中経過・補間・対話状態・スクロール量・環境変数・時計
-    public String sessionId() { return sessionId; }
+    // 持ち物の読み口。文書の間だけ要る物（3D の世界・DOM を書く口・タイマー・入力の途中経過・対話状態・スクロール量・フレームの組み立て）は今の文書の
+    // 物を返すので、文書をまたいで持ち続けない
     public ViewHost host() { return host; }
-    public Scene3DWorlds scene3d() { return scene3d; }
-    public DomEdits edits() { return edits; }
-    public UiTimers timers() { return timers; }
-    public InputSessionState inputState() { return inputState; }
-    /** 補間の表の描画の側のチャネルの曲線の数（診断・テスト用）。 */
-    public int motionCurveCount() { return interactionState.motionTable().channelCount(); }
-    public InteractionState interactionState() { return interactionState; }
-    public ScrollState scrollState() { return scrollState; }
-    public SmoothScrolls smoothScrolls() { return smoothScrolls; }
+    public Clock clock() { return settings.clock; }
     public Map<String, String> env() { return env; }
-    public Clock clock() { return clock; }
+    public Scene3DWorlds scene3d() { return live.scene3d; }
+    public DomEdits edits() { return live.edits; }
+    public UiTimers timers() { return live.timers; }
+    public InputSessionState inputState() { return live.input; }
+    public InteractionState interactionState() { return live.interaction; }
+    public ScrollState scrollState() { return live.scroll; }
+    public SmoothScrolls smoothScrolls() { return live.smooth; }
+    ReactiveDomBinder bindings() { return live.bindings; }
+    /** 今の文書の 1 フレームの組み立て（箱の木 → 断片木 → シーン）。 */
+    public V3Frame v3() { return live.v3; }
+    /** 補間の表の描画の側のチャネルの曲線の数（診断・テスト用）。 */
+    public int motionCurveCount() { return live.interaction.motionTable().channelCount(); }
 
     /**
      * このビューの時計を差し替える（間引き・アニメーション・タイマー。テストは {@link Clock.Manual} を渡して実時間を待たない）。待っている
      * タイマーは残りの待ち時間を保ち、別の時計の時刻は比べられないので直前のレイアウトの記録は捨てる。null は実時計。
      */
     public void clock(Clock c) {
-        double before = clock.now();
-        clock = c != null ? c : Clock.SYSTEM;
-        timers.shiftClock(clock.now() - before);
+        double before = settings.clock.now();
+        settings.clock = c != null ? c : Clock.SYSTEM;
+        live.timers.shiftClock(settings.clock.now() - before);
         lastLayoutCostNanos = lastLayoutFinishedNanos = 0L;
     }
 
     /** アニメーションを進める時刻（ms。ホストが握っていればその時刻、無ければビューの時計）。 */
-    public double nowMs() { return host.nowMs(clock); }
+    public double nowMs() { return host.nowMs(settings.clock); }
 
     /** 時刻 {@code nowMs} でまだ動いている補間（遷移・キーフレーム）があるか（ホストが次のフレームを描くかを決める）。 */
-    public boolean hasActiveAnimation(double nowMs) { return interactionState.motionTable().channelsActiveAt(nowMs); }
+    public boolean hasActiveAnimation(double nowMs) { return live.interaction.motionTable().channelsActiveAt(nowMs); }
 
     // ------------------------------------------------------------------
     // シーンと描画の値
     // ------------------------------------------------------------------
 
     /** 直近のフレームの不変描画シーン（まだ無ければ null）。 */
-    public DisplayScene scene() { return v3.scene(); }
+    public DisplayScene scene() { return live.v3.scene(); }
 
     /**
      * 直近のフレームの property tree（スクロール位置・ビューポート寸法と、ビューの時刻の動いている錨の曲線・利用者の平行移動。シーンが無ければ null）。
@@ -210,31 +157,12 @@ public final class EngineView implements AutoCloseable, ViewNodes {
      * 無いフレームは、量が変わるまで同じ値を返す。
      */
     public PropertyTrees propertyTrees() {
-        DisplayScene s = v3.scene();
+        LiveDocument d = live;
+        DisplayScene s = d.v3.scene();
         if (s == null) return null;
-        ScrollOffsets scroll = scrollState.offsets(); // 描画へ渡す不変の写し（M4-5a。量が変わったときだけ作り直される）
-        if (cachedScrollTrees == null || cachedDynRoot != s.root || cachedDynScroll != scroll || cachedDynW != rootW || cachedDynH != rootH) {
-            if (cachedDynRoot != s.root) cachedTransform = null; // 変形の木はシーンの層を指す（M3d-7）
-            cachedDynRoot = s.root;
-            cachedDynScroll = scroll;
-            cachedDynW = rootW;
-            cachedDynH = rootH;
-            cachedScrollTrees = PropertyTrees.of(scroll, rootW, rootH);
-            cachedDynState = null;
-        }
         double now = nowMs();
-        MotionFrame motion = viewMotion.frame(interactionState.motionTable(), s.root, now);
-        PaintOffsets offsets = userPaintOffsets;
-        if (cachedDynState == null || motion != cachedMotion || offsets != cachedOffsets || (!motion.isEmpty() && now != cachedDynTime)) {
-            // 変形の木（M3d-4・M3d-5）。同じシーン・同じ曲線なら、時刻と平行移動だけを替えてカリングから外す層の列を共有する（M3d-7）
-            cachedTransform = cachedTransform != null && motion == cachedMotion ? cachedTransform.at(now, offsets)
-                    : TransformTree.of(s, motion, offsets, now);
-            cachedMotion = motion;
-            cachedOffsets = offsets;
-            cachedDynTime = now;
-            cachedDynState = cachedScrollTrees.withTransform(cachedTransform);
-        }
-        return cachedDynState;
+        // スクロール量は描画へ渡す不変の写し（M4-5a。量が変わったときだけ作り直される）
+        return d.trees.of(s, d.scroll.offsets(), rootW, rootH, d.motion.frame(d.interaction.motionTable(), s.root, now), d.offsets, now);
     }
 
     /**
@@ -250,10 +178,11 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     }
 
     private RenderFrame renderFrame(DrawOps overlays, ExcludedNodes exclude, double nowMs, long number) {
-        DisplayScene s = v3.scene();
+        LiveDocument d = live;
+        DisplayScene s = d.v3.scene();
         SceneSource source = s == null ? null
-                : new SceneSource(s, propertyTrees(), v3.keyframes(), v3.devicePixelRatio(), scene3d.snapshots(s)); // 3D は変わったワールドだけ写し直す
-        return new RenderFrame(overlays, userPaintOffsets, source, exclude, nowMs, number, documentGeneration, null);
+                : new SceneSource(s, propertyTrees(), d.v3.keyframes(), d.v3.devicePixelRatio(), d.scene3d.snapshots(s)); // 3D は変わったワールドだけ写し直す
+        return new RenderFrame(overlays, d.offsets, source, exclude, nowMs, number, d.generation, null);
     }
 
     /**
@@ -263,58 +192,66 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     public RenderFrame commitFrame(OverlayOps overlays, ExcludedNodes exclude, double nowMs) {
         RenderFrame f = renderFrame(overlays != null ? overlays.build() : null, exclude, nowMs, ++committedFrames);
         if (overlays != null) f = f.withInPanel(overlays.panel());
-        RenderFrame was = committed;
-        f.retain(); // 今組んだので必ず読める。次に確定するまで、描画の側が後から読めるように残す
-        committed = f;
-        if (was != null) was.release();
+        live.committed.commit(f);
         return f;
     }
 
     /** 今の文書の世代（文書を入れるたびに 1 つ進む。最初の文書が 1。文書が無ければ 0）。論理の側の値（M6f-4）。 */
-    public long documentGeneration() { return documentGeneration; }
+    public long documentGeneration() { return live.generation; }
 
     /** 確定したフレームの数（最後に確定したフレームの番号。論理の側。M6f-4C）。 */
     public long committedFrames() { return committedFrames; }
 
     /** 最後に確定したフレーム（まだ無ければ null）。どのスレッドからでも読める（M3f-6）。 */
-    public RenderFrame committedFrame() { return committed; }
+    public RenderFrame committedFrame() { return live.committed.frame(); }
 
-    /** 描画の側が描いたフレーム {@code f}（描く時刻の値 {@link RenderFrame#at}）を知らせる。描くスレッドの口（M9-4 ⑥）。 */
+    /** 今の文書の、最後に確定したフレームの欄（外へ渡す写しもここに置く。M6a-10）。どのスレッドからでも読める。 */
+    public CommittedFrame committed() { return live.committed; }
+
+    /**
+     * 描画の側が描いたフレーム {@code f}（描く時刻の値 {@link RenderFrame#at}）を知らせる。描くスレッドの口（M9-4 ⑥）。描く間に文書が替わった・閉じたなら
+     * 覚えない（当たり判定が前の文書を読まない。M6a-10）。
+     */
     public void noteDrawn(RenderFrame f) {
-        RenderFrame was = drawn;
-        drawn = f.retain() ? f : null; // 次に描くまで、当たり判定が読む
+        LiveDocument d = live;
+        if (f.document() != d.generation) return;
+        RenderFrame was = d.drawn;
+        d.drawn = f.retain() ? f : null; // 次に描くまで、当たり判定が読む
         if (was != null) was.release();
     }
 
     /** 最後に描いたフレーム（描くホストが知らせていなければ確定したフレーム。どちらも無ければ null）。どのスレッドからでも読める（M9-4 ⑥）。 */
     public RenderFrame drawnFrame() {
-        RenderFrame d = drawn;
-        return d != null ? d : committed;
+        LiveDocument d = live;
+        RenderFrame f = d.drawn;
+        return f != null ? f : d.committed.frame();
     }
 
     /** シーンにある動画（ホストのメディアの管理が毎ティック読む。層の命令から読む。M3b-4c-2b-2b）。読むだけ（M4-5a）。 */
     public List<SceneVideo> videos() {
-        return SceneMedia.videos(v3.scene());
+        return SceneMedia.videos(live.v3.scene());
     }
 
     /** 利用者の描画上の平行移動（{@link #setPaintOffset}。不変の表）。シーンの位置に変形とともに足す。 */
-    public PaintOffsets paintOffsets() { return userPaintOffsets; }
+    public PaintOffsets paintOffsets() { return live.offsets; }
 
     /** 描く絵が変わり得た回数。ホストは前と同じなら描かなくてよい。 */
     public int paintVersion() { return paintVersion; }
 
     /** 要素を描画の上だけで平行移動する（レイアウトもシーンも変えない。移動量は {@link PaintOffsets} に記録する）。 */
     public void setPaintOffset(String elementId, float dx, float dy) {
-        PaintOffsets o = userPaintOffsets;
+        LiveDocument d = live;
+        PaintOffsets o = d.offsets;
         boolean moved = o.dx(elementId) != dx || o.dy(elementId) != dy; // 新しく (0, 0) で載せるだけなら絵は変わらない（カリングだけ切る）
-        userPaintOffsets = o.with(elementId, dx, dy);
+        d.offsets = o.with(elementId, dx, dy);
         if (moved) { paintVersion++; host.invalidated(); } // 確定したフレームだけを描くホストに次のフレームを頼む（M3f-9b）
     }
 
     public void clearPaintOffset(String elementId) {
-        PaintOffsets o = userPaintOffsets;
+        LiveDocument d = live;
+        PaintOffsets o = d.offsets;
         boolean moved = o.dx(elementId) != 0f || o.dy(elementId) != 0f;
-        userPaintOffsets = o.without(elementId);
+        d.offsets = o.without(elementId);
         if (moved) { paintVersion++; host.invalidated(); }
     }
 
@@ -328,13 +265,11 @@ public final class EngineView implements AutoCloseable, ViewNodes {
      * 頭を読む）。ホストが描画と同じ読み方（取得つきの {@link ImageProvider.Web}・基準のディレクトリ）を渡す。差し替えたら画像の要素を組み直す。
      */
     public void imageProvider(ImageProvider provider) {
-        images = provider != null ? provider : ImageProvider.standard();
+        settings.images = provider != null ? provider : ImageProvider.standard();
         imagesArrived();
     }
 
-    public ImageProvider images() {
-        return images;
-    }
+    public ImageProvider images() { return settings.images; }
 
     /**
      * 画像の取得と復号が済んだ（M3f-8・決定 BZ）: 画像の要素と、背景かマスクが画像を引く要素（M9-3B）を台帳の {@link ChangeKind#REPLACED} で
@@ -342,9 +277,10 @@ public final class EngineView implements AutoCloseable, ViewNodes {
      * たどる。フレームごとには呼ばない）。
      */
     public void imagesArrived() {
-        HtmlNode root = rootNode();
+        LiveDocument d = live;
+        HtmlNode root = d.root();
         if (root == null) return;
-        ChangeLedger ledger = interactionState.changeLedger();
+        ChangeLedger ledger = d.interaction.changeLedger();
         java.util.ArrayDeque<HtmlNode> stack = new java.util.ArrayDeque<>();
         stack.push(root);
         while (!stack.isEmpty()) {
@@ -356,30 +292,8 @@ public final class EngineView implements AutoCloseable, ViewNodes {
             }
             for (HtmlNode c : n.children()) stack.push(c);
         }
-        v3.imageLayerElements(n -> ledger.append(n, ChangeKind.REPLACED));
-        imagesReasked = true;
-    }
-
-    /** {@link #imagesArrived} の後、まだ組み直していないか（次のフレームが使う画像の大きさを全て引き直す）。 */
-    private boolean imagesReasked;
-
-    /** 画像の固有の画素数: このビューの画像の読み方（ホストの画像は公開の {@code View.Builder#images}・拡張のスキーム。M6f-7G）。 */
-    private int[] imageSize(String src) {
-        return images.intrinsicSize(src);
-    }
-
-    /**
-     * ラスタの画像の画素（このビューの画像の読み方。ホストが描く画像は画素を持たない）。inline の SVG の要素のマスクの層が文書の外の画像を
-     * 描くのに箱の組み立てが引く（M9-3B ②）。
-     */
-    private io.github.bulixengine.core.raster.Pixmap imagePixels(String src) {
-        var img = images.load(src, 0, 0);
-        return img == null ? null : img.pixmap();
-    }
-
-    /** 画像としての SVG の文書: このビューの画像の読み方（M9-3B ②。ホストの SVG は公開の {@code EncodedImage}。M6f-7G）。 */
-    private io.github.bulixengine.core.raster.svg.SvgImage svgImage(String src) {
-        return images.svg(src);
+        d.v3.imageLayerElements(n -> ledger.append(n, ChangeKind.REPLACED));
+        d.imagesReasked = true;
     }
 
     /**
@@ -387,7 +301,8 @@ public final class EngineView implements AutoCloseable, ViewNodes {
      * （{@link #hitTrees}。M9-4 ⑥）。
      */
     public SceneHitTest.Context hitTestContext() {
-        return hits.context(hitTrees(), userPaintOffsets.isEmpty(), document, scene3d.shown());
+        LiveDocument d = live;
+        return d.hits.context(hitTrees(), d.offsets.isEmpty(), d.document, d.scene3d.shown());
     }
 
     /**
@@ -396,11 +311,12 @@ public final class EngineView implements AutoCloseable, ViewNodes {
      * ので（M3f-7）、論理の側の時刻で当てると、見えている位置と当たる位置がずれる。
      */
     private PropertyTrees hitTrees() {
+        LiveDocument d = live;
         PropertyTrees now = propertyTrees();
-        RenderFrame d = drawn;
-        if (now == null || d == null || d.scene() == null) return now;
-        PropertyTrees shown = d.scene().properties();
-        return d.scene().scene() == v3.scene() && shown.scroll == now.scroll && d.offsets() == userPaintOffsets ? shown : now;
+        RenderFrame f = d.drawn;
+        if (now == null || f == null || f.scene() == null) return now;
+        PropertyTrees shown = f.scene().properties();
+        return f.scene().scene() == d.v3.scene() && shown.scroll == now.scroll && f.offsets() == d.offsets ? shown : now;
     }
 
     public SceneHit hitTest(double pixelX, double pixelY) {
@@ -424,17 +340,17 @@ public final class EngineView implements AutoCloseable, ViewNodes {
 
     /** シーン内の要素 {@code node} の解決済み位置・大きさ（無ければ null）。 */
     public SceneLocation locate(HtmlNode node) {
-        return BoxLayoutQuery.locate(v3.scene(), propertyTrees(), node);
+        return BoxLayoutQuery.locate(live.v3.scene(), propertyTrees(), node);
     }
 
     /** 要素の層の全部（段組の列ごとの断片。無ければ空）。 */
     public java.util.List<SceneLocation> locateAll(HtmlNode node) {
-        return BoxLayoutQuery.locateAll(v3.scene(), propertyTrees(), node);
+        return BoxLayoutQuery.locateAll(live.v3.scene(), propertyTrees(), node);
     }
 
     /** DOM の {@code id} 属性（または節の鍵）が {@code id} の要素の、シーンの上の解決済みの位置・大きさ（無ければ null）。 */
     public SceneLocation locate(String id) {
-        return SceneQuery.locateById(v3.scene(), propertyTrees(), id);
+        return SceneQuery.locateById(live.v3.scene(), propertyTrees(), id);
     }
 
     /**
@@ -469,13 +385,13 @@ public final class EngineView implements AutoCloseable, ViewNodes {
 
     /** 押下中の節の ID（無ければ空。節は {@link InteractionState} が唯一の持ち主で、書くのは {@link DomEdits}）。 */
     public String activePressedId() {
-        HtmlNode active = interactionState.activeNode();
+        HtmlNode active = live.interaction.activeNode();
         return active != null ? active.key() : "";
     }
 
     /** フォーカス中の節の ID（無ければ空）。 */
     public String focusedId() {
-        HtmlNode focused = interactionState.focusedNode();
+        HtmlNode focused = live.interaction.focusedNode();
         return focused != null ? focused.key() : "";
     }
 
@@ -483,40 +399,20 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     // 文書
     // ------------------------------------------------------------------
 
-    public Document document() { return document; }
+    public Document document() { return live.document; }
 
     /** 文書のルート。文書が無ければ null。 */
-    public HtmlNode rootNode() { return document != null ? document.root : null; }
+    public HtmlNode rootNode() { return live.root(); }
 
     /** 公開面の {@link io.github.bulixengine.web.Document}。文書が無い・実装でないときは null。 */
     public io.github.bulixengine.web.Document domDocument() {
-        return document != null && document.root instanceof io.github.bulixengine.web.Document doc ? doc : null;
+        return live.root() instanceof io.github.bulixengine.web.Document doc ? doc : null;
     }
-
-    /** 文書を結ぶ（文書の外へ出ていくイベントの送り先・変更の知らせ・CSSOM View の読み口）。続けてホストへ知らせる。 */
-    public void setDocument(Document document) {
-        endLifetimeIfReplaced(this.document, document);
-        if (document != null && (this.document == null || this.document.root != document.root)) documentGeneration++;
-        this.document = document;
-        if (document != null && document.root instanceof HtmlDocument live) {
-            live.setInteractionState(interactionState);
-            if (boxLayoutQuery == null) { // スクロールの口はスクロール量だけの更新（ホイールと同じ）。面は問いのスレッドで選ぶ（M8-21）
-                boxLayoutQuery = new BoxLayoutQuery(scrollState, requests::reposition, this::queryFrame, smoothScrolls);
-            }
-            live.setLayoutQuery(boxLayoutQuery);
-            edits.attach(live, host);
-            live.window().errors(errors);
-        }
-        host.documentAttached(document);
-    }
-
-    /** このビューの利用者のコードの例外の受け口（{@code View.Builder#onError}。M6f-9）。 */
-    private volatile io.github.bulixengine.core.dom.node.UserErrors errors = io.github.bulixengine.core.dom.node.UserErrors.LOG;
 
     /** 利用者のコードの例外の受け口を替える（最初の文書より前に）。 */
-    public void errors(io.github.bulixengine.core.dom.node.UserErrors errors) { this.errors = Objects.requireNonNull(errors, "errors"); }
+    public void errors(UserErrors errors) { settings.errors = Objects.requireNonNull(errors, "errors"); }
 
-    public io.github.bulixengine.core.dom.node.UserErrors errors() { return errors; }
+    public UserErrors errors() { return settings.errors; }
 
     /** 文書の {@code <script>} を動かすホスト（M6f-3C。null なら動かさない）。 */
     private io.github.bulixengine.host.ScriptHost scripts;
@@ -532,22 +428,37 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         DocumentScripts.load(d -> installDocument(d.root, d.authorCss, width, height), scripts, html, width, height);
     }
 
-    /** 新しい文書を入れる（前の文書の状態は {@link #close()} で全て捨てる）。 */
+    /** 新しい文書を入れ、全体を 1 フレーム組む（前の文書はその状態ごと手放す）。 */
     public void installDocument(HtmlNode rootNode, String authorCss, int width, int height) {
-        close();
+        dropDocument();
         setRootSize(width, height);
         Document doc = new Document(rootNode, null, authorCss);
         doc.rebuildSheet(width, height, devicePixelRatio);
-        setDocument(doc);
-        startDocument(doc);
+        LiveDocument d = new LiveDocument(settings, this, doc, ++documents);
+        live = d;
+        d.attach();
+        host.documentAttached(doc);
+        d.interaction.invalidateAll();
+        buildFrame(true);
+        if (d.dom() != null) d.dom().focusAutofocus(); // 最初のフレームの後（箱のある要素だけがフォーカスを受ける）
     }
 
-    /** 入れた文書を結び、全体を 1 フレーム組む。 */
-    private void startDocument(Document doc) {
-        interactionState.invalidateAll();
-        v3.reset();
-        v3Frame(true);
-        if (doc.root instanceof HtmlDocument hd) hd.focusAutofocus(); // 最初のフレームの後（箱のある要素だけがフォーカスを受ける）
+    /**
+     * 今の文書の寿命を終え、その状態を丸ごと手放して（文書の無い空の状態に替えて）、ホストへ知らせる。{@code pagehide} の知らせの間は、まだ前の文書が今の
+     * 文書。知らせが投げても手放す。
+     */
+    private void dropDocument() {
+        LiveDocument was = live;
+        try {
+            was.end();
+        } finally {
+            pastRestyled += was.v3.restyledNodes();
+            pastLaidOut += was.v3.laidOutBoxes();
+            live = new LiveDocument(settings, this, null, 0);
+            env.clear();
+            paintVersion++;
+            host.closed();
+        }
     }
 
     /**
@@ -555,13 +466,15 @@ public final class EngineView implements AutoCloseable, ViewNodes {
      * フレームに回す（M8-21。知らせはフレームの段で 1 度）。
      */
     private void notifyLayout() {
-        if (document == null || !(document.root instanceof HtmlDocument live) || !v3.hasScene()) return;
+        LiveDocument d = live;
+        HtmlDocument dom = d.dom();
+        if (dom == null || !d.v3.hasScene()) return;
         if (answering) {
-            layoutUnnotified = true;
+            d.layoutUnnotified = true;
             return;
         }
-        layoutUnnotified = false;
-        live.notifyLayoutObservers();
+        d.layoutUnnotified = false;
+        dom.notifyLayoutObservers();
     }
 
     /**
@@ -584,54 +497,55 @@ public final class EngineView implements AutoCloseable, ViewNodes {
      * いない変更があるときだけ。文書のほかの所の変更では、今のシーンから答える。論理のスレッドの上からだけ呼ぶ。
      */
     public BoxLayoutQuery.Frame queryFrame(HtmlNode scope) {
-        return settledFrame(interactionState.changeLedger().pendingAround(scope, ChangeKind.SCROLL));
+        return settledFrame(live.interaction.changeLedger().pendingAround(scope, ChangeKind.SCROLL));
     }
 
     /** 直近に組んだ箱の木の、節 {@code node} の箱（無ければ null）。{@link #queryFrame} の後なら今の DOM の箱。 */
     @Nullable
-    public BoxNode boxOf(HtmlNode node) { return v3.boxOf(node); }
+    public BoxNode boxOf(HtmlNode node) { return live.v3.boxOf(node); }
 
     /** 論理のスレッドの問いの面: 台帳・予約に組んでいない変更があれば、先に組む（フレームの段の中の問いは組み立ての途中なので組まない）。 */
     private BoxLayoutQuery.Frame settledFrame() {
-        Document doc = document;
-        return settledFrame(doc != null && doc.root != null && changedForQuery(doc));
+        LiveDocument d = live;
+        return settledFrame(d.root() != null && changedForQuery(d));
     }
 
     /** 論理のスレッドの問いの面。{@code changed} なら先に組む。 */
     private BoxLayoutQuery.Frame settledFrame(boolean changed) {
-        Document doc = document;
-        if (doc == null || doc.root == null) return null;
-        if (!framing && !answering && v3.hasScene() && changed) {
+        LiveDocument d = live;
+        if (d.root() == null) return null;
+        if (!framing && !answering && d.v3.hasScene() && changed) {
             answering = true;
             try {
                 buildPending();
             } finally {
                 answering = false;
             }
-            builtAhead = true;
+            d.builtAhead = true;
         }
-        DisplayScene s = v3.scene();
-        return s == null ? null : new BoxLayoutQuery.Frame(s, propertyTrees(), doc.sheet, scene3d.shown());
+        DisplayScene s = d.v3.scene();
+        return s == null ? null : new BoxLayoutQuery.Frame(s, propertyTrees(), d.document.sheet, d.scene3d.shown());
     }
 
     /**
      * 問いの前に組む変更があるか: スクロール量だけの変化は組まない（位置は今のスクロール量の木で読む）。台帳のほかの変化・全体の組み直しの要求・
      * 採用した規則の変化は組む。
      */
-    private boolean changedForQuery(Document doc) {
-        return requests.level().ordinal() > InvalidationLevel.REPOSITION.ordinal()
-                || interactionState.changeLedger().pendingOtherThan(ChangeKind.SCROLL) || doc.sheetSourcesChanged();
+    private static boolean changedForQuery(LiveDocument d) {
+        return d.requests.level().ordinal() > InvalidationLevel.REPOSITION.ordinal()
+                || d.interaction.changeLedger().pendingOtherThan(ChangeKind.SCROLL) || d.document.sheetSourcesChanged();
     }
 
     /** ほかのスレッドの問いの面: 最後に確定したフレーム（まだ無ければ null）。 */
     private BoxLayoutQuery.Frame committedQueryFrame() {
-        RenderFrame f = committed;
-        Document doc = document;
-        return f == null || f.scene() == null ? null : new BoxLayoutQuery.Frame(f.scene().scene(), f.scene().properties(), doc != null ? doc.sheet : null, f.scene().scene3d());
+        LiveDocument d = live;
+        RenderFrame f = d.committed.frame();
+        return f == null || f.scene() == null ? null
+                : new BoxLayoutQuery.Frame(f.scene().scene(), f.scene().properties(), d.document != null ? d.document.sheet : null, f.scene().scene3d());
     }
 
     /** 問いの前に組んだ結果を、まだフレームに出していないか（ホストはこれも起床の条件に入れる。M8-21）。 */
-    public boolean builtAhead() { return builtAhead; }
+    public boolean builtAhead() { return live.builtAhead; }
 
     // ------------------------------------------------------------------
     // 大きさと無効化の要求
@@ -656,7 +570,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     public void setDevicePixelRatio(float dppx) {
         if (dppx <= 0 || Math.abs(dppx - devicePixelRatio) < 0.001f) return;
         this.devicePixelRatio = dppx;
-        Document doc = document;
+        Document doc = live.document;
         if (doc == null || doc.root == null) return;
         if (doc.sheet != null) doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withResolution(dppx));
         requestRender();
@@ -667,35 +581,36 @@ public final class EngineView implements AutoCloseable, ViewNodes {
      * スクロールする（ブラウザのスクロールバーを隠す起動の設定・WebView のスクロールバーの切り替えと同じ）。要素のスクロールバーは変えない。
      */
     public void setViewportScrollbars(boolean shown) {
-        v3.viewportScrollbars(shown);
+        settings.viewportScrollbars = shown;
+        live.v3.viewportScrollbars(shown);
         markInvalidation(InvalidationLevel.RELAYOUT); // 次のフレームでシーンを組み直す（設定は稀なので全体で）
         requestRender();
     }
 
-    public InvalidationLevel invalidationLevel() { return requests.level(); }
+    public InvalidationLevel invalidationLevel() { return live.requests.level(); }
 
-    public void markInvalidation(InvalidationLevel level) { requests.mark(level); }
+    public void markInvalidation(InvalidationLevel level) { live.requests.mark(level); }
 
     /** 状態変化に伴う部分木の再スタイル（必要に応じて再レイアウトまたは再描画へ分岐）を要求する。 */
-    public void requestRestyle() { requests.request(InvalidationLevel.RESTYLE); }
+    public void requestRestyle() { live.requests.request(InvalidationLevel.RESTYLE); }
 
     /** DOM 変更に伴う再レイアウトを要求する（変更は台帳から読む。RELAYOUT は全体の作り直し）。 */
-    public void requestRender() { requests.request(InvalidationLevel.RESTYLE); }
+    public void requestRender() { live.requests.request(InvalidationLevel.RESTYLE); }
 
     /**
      * スクロール量だけが変わった更新を要求する。シーンは作り直さず、スクロールコンテナの中身の節を動かして済ませる
      * （範囲を越える・ほかに変化がある・アンカーが追従するときは、作り直す）。
      */
-    public void requestScrollReposition() { requests.reposition(); }
+    public void requestScrollReposition() { live.requests.reposition(); }
 
     /**
      * ビューポートの大きさの変更を予約する。同じフレームに何度呼ばれても反映は描画キューで 1 回にまとめ、連続したリサイズ中はレイアウトの重さに
      * 応じて間引く（{@link #recomputeLayout} は即座に作り直す）。
      */
-    public void requestResize(int width, int height) { requests.resize(width, height, rootW, rootH); }
+    public void requestResize(int width, int height) { live.requests.resize(width, height, rootW, rootH); }
 
     /** まだ反映していないリサイズの予約があるか（ホストの起床の条件。間引いている間も true）。 */
-    public boolean resizePending() { return requests.resizePending(); }
+    public boolean resizePending() { return live.requests.resizePending(); }
 
     // ------------------------------------------------------------------
     // フレーム
@@ -703,94 +618,97 @@ public final class EngineView implements AutoCloseable, ViewNodes {
 
     /** 描画キューから呼ばれる、このビュー 1 回分の無効化処理。 */
     public void flushInvalidation() {
-        if (document == null || document.root == null) return;
-        HtmlDocument live = document.root instanceof HtmlDocument d ? d : null;
+        LiveDocument d = live;
+        if (d.root() == null) return;
+        HtmlDocument dom = d.dom();
         // コールバックの外で入れたマイクロタスク（ホストのスレッドが直に変えた DOM の MutationObserver の通知など）を動かす（M6f-3B。
         // コールバックの中の分はその終わりに動いている）。中の変更もこのフレームの台帳へ入る
-        if (live != null) live.window().performMicrotaskCheckpoint();
-        smoothScrolls.advanceTo(nowMs()); // 減速して近づけるスクロールを、補間と同じビューの時刻で進める
+        if (dom != null) dom.window().performMicrotaskCheckpoint();
+        d.smooth.advanceTo(nowMs()); // 減速して近づけるスクロールを、補間と同じビューの時刻で進める
         // 量が変わったスクロールの箱へ scroll を送る（ビューポートは文書へ、泡立つ。要素へは泡立たない。CSSOM View §13.1。M8-23）。
         // 受け手の変更はこのフレームの台帳へ入る
         // 受け手の無い箱には作らない（既定動作が無いので見えない。スクロールのフレームで確保しない）
-        scrolledNow.clear();
-        scrollState.takeScrolled(scrolledNow);
-        for (int i = 0, n = scrolledNow.size(); i < n; i++) {
-            HtmlNode s = scrolledNow.get(i);
+        d.scrolledNow.clear();
+        d.scroll.takeScrolled(d.scrolledNow);
+        for (int i = 0, n = d.scrolledNow.size(); i < n; i++) {
+            HtmlNode s = d.scrolledNow.get(i);
             if (!s.isListenedFor("scroll")) continue;
             if (s.parent() == null) s.dispatchEvent(new io.github.bulixengine.core.dom.node.CoreUIEvent("scroll", true, false, 0));
             else if (s.isConnected()) s.dispatchEvent(new io.github.bulixengine.core.dom.node.CoreUIEvent("scroll", false, false, 0));
         }
-        scrolledNow.clear();
-        scene3d.dropDetachedPanels();
+        d.scrolledNow.clear();
+        d.scene3d.dropDetachedPanels();
         host.afterScrollSteps(); // スクロール量の決まった後、再スタイルの前（ホストが止まったポインタの下の :hover を当て直す）
         // 時間で動くスタイル（opacity / transform / 色以外のトランジションと @keyframes）を進める。動いているうちは毎フレーム再スタイル
-        if (interactionState.advanceAnimations(nowMs())) requestRestyle();
+        if (d.interaction.advanceAnimations(nowMs())) requestRestyle();
         framing = true;
         try {
             buildPending();
         } finally {
             framing = false;
         }
-        if (imagesReasked) { // 使う画像を全て引き直した。ここで聞かれていない画像だけを手放せる
-            imagesReasked = false;
-            images.releaseUnasked();
+        if (d.imagesReasked) { // 使う画像を全て引き直した。ここで聞かれていない画像だけを手放せる
+            d.imagesReasked = false;
+            settings.images.releaseUnasked();
         }
-        builtAhead = false;
+        d.builtAhead = false;
         // 監視を始めた観測者へ最初の 1 回と、CSSOM の問いの前に組んだシーンの知らせを渡す（このフレームで組み直したなら notifyLayout が渡し済み）
-        if (live != null && (layoutUnnotified || live.layoutObserversAdded())) notifyLayout();
+        if (dom != null && (d.layoutUnnotified || dom.layoutObserversAdded())) notifyLayout();
     }
 
     /**
      * 台帳と予約の変更を組む 1 本の経路（フレームの段 {@link #flushInvalidation} と、論理のスレッドの CSSOM の問いの前 {@link #settledFrame}。M8-21）:
      * 採用した規則・止まった補間の重ねの文脈を台帳へ入れて凍結し、再スタイル・レイアウト・シーンを済ませ、補間の表を公開する。フレームの外
-     * （問いの前）の組み立てが始めた補間は次のフレームの時刻に始める（{@link #v3Frame}）。
+     * （問いの前）の組み立てが始めた補間は次のフレームの時刻に始める（{@link #buildFrame}）。
      */
     private void buildPending() {
         // 採用したシートか文書の <style>・<link> が変わった（DocumentSheets。M6f-3D）: シートを作り直して全体を解き直す
-        if (document.sheetSourcesChanged() && document.refreshSheetSources(rootW, rootH, devicePixelRatio)) {
-            interactionState.invalidateAll();
+        LiveDocument d = live;
+        if (d.document.sheetSourcesChanged() && d.document.refreshSheetSources(rootW, rootH, devicePixelRatio)) {
+            d.interaction.invalidateAll();
             markInvalidation(InvalidationLevel.RELAYOUT);
         }
-        ChangeLedger ledger = interactionState.changeLedger();
-        v3.beforeFreeze(interactionState, document.sheet);
+        ChangeLedger ledger = d.interaction.changeLedger();
+        d.v3.beforeFreeze(d.interaction, d.document.sheet);
         try {
             // 時刻が進んで止まった・終わった補間の節は重ねの文脈を出る（M3g-7）: 変わった節を台帳へ足し、この世代の組み立てが箱を作り直す
-            v3.stackingMotion(stackingSource.get(), ledger);
+            d.v3.stackingMotion(stackingSource.get(), ledger);
             ledger.freeze(); // 変更台帳を凍結（時間で動くスタイルの印も、この世代に入るよう進めたあとで）。変化は全て台帳から読む
             flushFrozen();
         } finally {
-            interactionState.publishMotion(); // 組んだ補間を不変の表にして公開する（M9-4 ③ の 1・⑦）
+            d.interaction.publishMotion(); // 組んだ補間を不変の表にして公開する（M9-4 ③ の 1・⑦）
         }
     }
 
     /** 次のフレームで動かすものがあるか（コールバックの外で入れたマイクロタスク・最初の知らせを待つ交差と大きさの観測者）。 */
     public boolean observersPending() {
-        if (document == null || !(document.root instanceof HtmlDocument live)) return false;
-        return live.layoutObserversAdded() || live.window().hasPendingMicrotasks();
+        HtmlDocument dom = live.dom();
+        return dom != null && (dom.layoutObserversAdded() || dom.window().hasPendingMicrotasks());
     }
 
     /** {@link #flushInvalidation} の、台帳を凍結した後。 */
     private void flushFrozen() {
-        boolean resize = requests.resizeDue(rootW, rootH, v3.hasScene(), clock.nanos() - lastLayoutFinishedNanos, lastLayoutCostNanos);
-        InvalidationLevel level = requests.consume();
+        LiveDocument d = live;
+        boolean resize = d.requests.resizeDue(rootW, rootH, d.v3.hasScene(), settings.clock.nanos() - lastLayoutFinishedNanos, lastLayoutCostNanos);
+        InvalidationLevel level = d.requests.consume();
         // スクロールの窓が帯の半分より動いたら、要求が無くても（スクロール量を直に書いた・滑らかなスクロールが進んだ）新しく窓に入ったチャンクを組む（M3d-1）
-        boolean windowMoved = v3.windowMoved(scrollState);
-        if (scene3d.changedOnScreen(v3.scene())) paintVersion++; // 3D の世界だけの変化は、文書を組み直さずに描き直す
-        if (!windowMoved && requests.idle(resize, level, v3.hasScene())) {
+        boolean windowMoved = d.v3.windowMoved(d.scroll);
+        if (d.scene3d.changedOnScreen(d.v3.scene())) paintVersion++; // 3D の世界だけの変化は、文書を組み直さずに描き直す
+        if (!windowMoved && d.requests.idle(resize, level, d.v3.hasScene())) {
             idleFrames++;
             return;
         }
         // 入口は台帳 1 本。スクロール量だけの変化は中身の節を動かし、それ以外は増分で組み直す
-        boolean scrollOnly = requests.takeScrollOnly(level);
-        if (level == InvalidationLevel.RELAYOUT) v3.rebuildKeepingHistory(); // 全体の作り直しの要求: 前回の木と記憶を捨てる（書体の変化など）
-        if (resize) recomputeLayout(requests.pendingW(), requests.pendingH());
-        else if (scrollOnly && !v3.followsScroll() && !windowMoved) {
+        boolean scrollOnly = d.requests.takeScrollOnly(level);
+        if (level == InvalidationLevel.RELAYOUT) d.v3.rebuildKeepingHistory(); // 全体の作り直しの要求: 前回の木と記憶を捨てる（書体の変化など）
+        if (resize) recomputeLayout(d.requests.pendingW(), d.requests.pendingH());
+        else if (scrollOnly && !d.v3.followsScroll() && !windowMoved) {
             // アンカーが追従せず、スクロールの窓が帯の中にあれば、シーンは同じ（M3d-1。窓が動いたら新しく入ったチャンクを組む）
             scrolled();
             scrollTranslatedFrames++;
         } else {
             if (scrollOnly) scrollFallbackFrames++;
-            v3Frame(false);
+            buildFrame(false);
         }
     }
 
@@ -801,26 +719,29 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     public void recomputeLayout(int newRootW, int newRootH) {
         boolean sameSize = rootW == newRootW && rootH == newRootH;
         setRootSize(newRootW, newRootH);
-        requests.resized(newRootW, newRootH);
-        Document doc = document;
+        LiveDocument d = live;
+        d.requests.resized(newRootW, newRootH);
+        Document doc = d.document;
         if (doc == null || doc.root == null) return;
-        long startedAt = clock.nanos();
+        long startedAt = settings.clock.nanos();
         // @media はシートを読み直さず、新しいビューポートで条件だけ評価し直す（解き方の差し替えで全ての要素を解き直す）
         if (doc.sheet == null) {
             doc.rebuildSheet(newRootW, newRootH, devicePixelRatio);
-            interactionState.invalidateAll();
+            d.interaction.invalidateAll();
         } else if (!sameSize) {
             doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withSize(newRootW, newRootH));
         }
-        v3Frame(sameSize);
-        lastLayoutFinishedNanos = clock.nanos();
+        buildFrame(sameSize);
+        lastLayoutFinishedNanos = settings.clock.nanos();
         lastLayoutCostNanos = lastLayoutFinishedNanos - startedAt;
     }
 
-    /** 新経路の 1 フレーム（{@code full} なら台帳を読まずに全体を作り直す）。 */
-    private void v3Frame(boolean full) {
-        if (document == null || document.root == null) return;
-        interactionState.bindStyleSheet(document.sheet); // DOM の変更を規則の範囲（兄弟・祖先）へ広げる無効化セットを引くシート
+    /** 今の文書の 1 フレームを組む（{@code full} なら台帳を読まずに全体を作り直す）。 */
+    private void buildFrame(boolean full) {
+        LiveDocument d = live;
+        if (d.root() == null) return;
+        InteractionState interactionState = d.interaction;
+        interactionState.bindStyleSheet(d.document.sheet); // DOM の変更を規則の範囲（兄弟・祖先）へ広げる無効化セットを引くシート
         // 全体の作り直しは DOM を全て読むので、溜まっている変更（文書を入れたときの invalidateAll など）もこのフレームで消化する。
         // 凍結しておかないと、次のフレームが同じ変更を読んで、もう一度全体を組み直す（静止フレームにならない）
         if (full) interactionState.changeLedger().freeze();
@@ -829,8 +750,8 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         animator.pendingStarts(!framing);
         boolean changed;
         try {
-            changed = v3.frame(document, full ? null : interactionState.changeLedger(), rootW, rootH, devicePixelRatio, env, interactionState,
-                    scrollState, host.fontResolver(), stackingSource);
+            changed = d.v3.frame(d.document, full ? null : interactionState.changeLedger(), rootW, rootH, devicePixelRatio, env, interactionState,
+                    d.scroll, host.fontResolver(), stackingSource);
         } finally {
             animator.pendingStarts(false);
         }
@@ -840,13 +761,13 @@ public final class EngineView implements AutoCloseable, ViewNodes {
             return;
         }
         paintVersion++;
-        v3.takeScrollChange(scrollState); // 組み直したシーンは今のスクロール量で描く
+        d.v3.takeScrollChange(d.scroll); // 組み直したシーンは今のスクロール量で描く
         notifyLayout();
     }
 
     /** シーンを組み直さずにスクロール量だけが変わった（中身の節の移動は描画器が足す）: 描く絵の版を進める。 */
     private void scrolled() {
-        if (!v3.takeScrollChange(scrollState)) return; // スクロールコンテナが動いていない
+        if (!live.v3.takeScrollChange(live.scroll)) return; // スクロールコンテナが動いていない
         paintVersion++;
         notifyLayout(); // 見えている範囲が変わった: 交差の観測者へ知らせる（大きさの観測者は変わらないので知らせない）
     }
@@ -855,10 +776,10 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     public long scrollTranslatedFrames() { return scrollTranslatedFrames; }
 
     /** 診断: 解き直した節（要素と文字の節）の累計（このビュー。計測が 1 フレームの差を取り、Chrome の解き直した要素の数と照らす。M8-14）。 */
-    public long restyledNodes() { return v3.restyledNodes(); }
+    public long restyledNodes() { return pastRestyled + live.v3.restyledNodes(); }
 
     /** 診断: 整形し直した箱の累計（このビュー。整形の記憶が外れて組んだ箱。Chrome の組み直した数と照らす。M8-14）。 */
-    public long laidOutBoxes() { return v3.laidOutBoxes(); }
+    public long laidOutBoxes() { return pastLaidOut + live.v3.laidOutBoxes(); }
 
     /** 診断: スクロールだけの更新なのに、アンカーの追従のためにシーンを組み直した回数（このビュー）。 */
     public long scrollFallbackFrames() { return scrollFallbackFrames; }
@@ -866,39 +787,14 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     /** 診断: 何も無効化されていなかったために早期に返したフレームの数（このビュー）。 */
     public long idleFrames() { return idleFrames; }
 
-    /**
-     * 文書の DOM が替わる（別の文書を読み込んだ・ビューを閉じた）なら、前の DOM の寿命を終える: 前の Window へ {@code pagehide} を
-     * 知らせ（Java UI の Mount はここで閉じる。M6f-6A）、要素の振る舞いを切る。同じ DOM を包み直すだけなら何もしない。
-     */
-    private static void endLifetimeIfReplaced(Document previous, Document next) {
-        if (previous == null || !(previous.root instanceof HtmlDocument old)) return;
-        if (next != null && next.root == old) return;
-        old.endLifetime();
-    }
-
-    /** 文書と、文書に属する状態（シーン・対話状態・補間・タイマー・3D・バインディング・入力の途中経過）を全て捨て、ホストへ知らせる。 */
+    /** ビューを閉じる: 文書をその状態ごと手放し（ホストへ知らせる）、画像の読み方とスクリプトのホストも手放す。 */
     @Override
     public void close() {
-        userPaintOffsets = PaintOffsets.EMPTY;
-        committed = null;
-        drawn = null;
-        builtAhead = layoutUnnotified = false;
-        hits.forget();
-        paintVersion++;
-        if (document != null && document.root instanceof HtmlDocument live) live.setDomChangeListener(null);
-        endLifetimeIfReplaced(document, null);
-        document = null;
-        v3.reset();
-        env.clear();
-        interactionState.clear();
-        requests.clear();
-        inputState.clear();
-        viewMotion.clear();
-        cachedDynState = null;
-        cachedScrollTrees = null;
-        cachedTransform = null;
-        timers.clear();
-        scene3d.clear();
-        host.closed();
+        try {
+            dropDocument();
+        } finally {
+            settings.images = ImageProvider.standard();
+            scripts = null;
+        }
     }
 }

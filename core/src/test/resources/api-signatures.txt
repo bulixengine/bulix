@@ -1247,6 +1247,14 @@ public static final record platform.HostGpu$Vulkan implements platform.HostGpu
     public long platform.HostGpu$Vulkan.instance()
     public long platform.HostGpu$Vulkan.physicalDevice()
     public long platform.HostGpu$Vulkan.queue()
+public final class platform.OwnedResources implements java.lang.AutoCloseable
+    public <T extends java.lang.AutoCloseable> T platform.OwnedResources.own(T)
+    public boolean platform.OwnedResources.isClosed()
+    public int platform.OwnedResources.size()
+    public platform.OwnedResources()
+    public void platform.OwnedResources.close()
+    public void platform.OwnedResources.closeAfter(java.lang.Throwable)
+    public void platform.OwnedResources.release(java.lang.AutoCloseable)
 public final record platform.gpu.BufferDesc
     record (long size, platform.gpu.BufferUsage usage)
     public final boolean platform.gpu.BufferDesc.equals(java.lang.Object)

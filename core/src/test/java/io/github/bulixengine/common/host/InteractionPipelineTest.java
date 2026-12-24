@@ -109,10 +109,6 @@ public class InteractionPipelineTest {
         state.setScroll(container, 80, 150);
         assertEquals(80f, state.getScrollX(container));
         assertEquals(150f, state.getScrollY(container));
-
-        state.clear();
-        assertEquals(0f, state.getScrollX(container));
-        assertEquals(0f, state.getScrollY(container));
     }
 
     @Test

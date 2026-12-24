@@ -3,6 +3,7 @@ package io.github.bulixengine.common.scene3d;
 import io.github.bulixengine.common.view.Scene3DWorlds;
 import io.github.bulixengine.common.view.SceneViewport;
 import io.github.bulixengine.core.dom.node.DomWindow;
+import io.github.bulixengine.core.kernel.Lease;
 import io.github.bulixengine.core.scene3d.Raycaster3D;
 import io.github.bulixengine.core.scene3d.Scene3DArena;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
@@ -19,6 +20,7 @@ import io.github.bulixengine.web.Event;
 import io.github.bulixengine.web.EventListener;
 import io.github.bulixengine.web.MouseEvent;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,8 +33,17 @@ import java.util.Objects;
  * capture が先なので、物 → 場面 → 窓の要素の順になる）。{@code pointerenter}・{@code pointerleave} は、ポインタが動いたとき（{@link #pointerAt}）と、フレームごと
  * （物やスクロールが動いてポインタの下に来る・外れる）に当て直す。静止した文書はフレームを組まないので、止まっている間は何もしない。</p>
  */
-final class SceneEvents implements Scene3DWorlds.HoverWatch, EventListener {
+final class SceneEvents implements Scene3DWorlds.HoverWatch {
     private static final String ENTER = "pointerenter", LEAVE = "pointerleave";
+
+    /** 窓の要素に置く受け手。場面から借りた券だけを持つ（終わった文書の要素に残っても、場面の中身へは届かない）。 */
+    private record Relay(Lease<SceneEvents> events) implements EventListener {
+        @Override
+        public void handleEvent(Event event) {
+            SceneEvents to = events.orNull();
+            if (to != null) to.deliver(event);
+        }
+    }
 
     private final Scene scene;
     /** 場面の時計のある窓（受け手の例外の知らせ先）。 */
@@ -40,21 +51,23 @@ final class SceneEvents implements Scene3DWorlds.HoverWatch, EventListener {
     private final Scene3DWorlds worlds;
     private final Scene3DWorld world;
     private final NodeHandles handles;
-    /** 場面そのものの受け手。 */
-    private final Listeners own;
+    private final Relay relay;
+    /** 場面そのものの受け手と、ノードの番号ごとの受け手（無ければ null）。 */
+    private final Listeners own = new Listeners();
+    private Listeners[] ofNode = {};
     /** 種類ごとの受け手の数（0 の種類は持たない）。 */
     private final Map<String, Integer> counts = new HashMap<>();
     /** ポインタの下の物と、その祖先（内側から）と、それを映していた窓。 */
     private List<NodeImpl> inside = List.of();
     private SceneViewport over;
 
-    SceneEvents(Scene scene, DomWindow window, Scene3DWorlds worlds, Scene3DWorld world, NodeHandles handles, Listeners own) {
+    SceneEvents(Scene scene, DomWindow window, Scene3DWorlds worlds, Scene3DWorld world, NodeHandles handles) {
         this.scene = scene;
         this.window = window;
         this.worlds = worlds;
         this.world = world;
         this.handles = handles;
-        this.own = own;
+        this.relay = new Relay(world.lend(this));
     }
 
     static boolean hover(String type) {
@@ -70,14 +83,26 @@ final class SceneEvents implements Scene3DWorlds.HoverWatch, EventListener {
 
     // ---------------------------------------------------------------- 受け手の増減
 
-    void add(Listeners to, String type, Object3DListener listener) {
+    /** ノード {@code node}（{@code NULL_NODE} なら場面そのもの）の受け手（無ければ null）。 */
+    private Listeners of(int node) {
+        if (node == Scene3DArena.NULL_NODE) return own;
+        return node < ofNode.length ? ofNode[node] : null;
+    }
+
+    void add(int node, String type, Object3DListener listener) {
         Objects.requireNonNull(listener, "listener");
         if (!hover(type) && !bubbling(type)) throw new IllegalArgumentException("3D の物へは届かない種類: " + type);
+        Listeners to = of(node);
+        if (to == null) {
+            if (node >= ofNode.length) ofNode = Arrays.copyOf(ofNode, Math.max(node + 1, ofNode.length * 2));
+            ofNode[node] = to = new Listeners();
+        }
         if (to.add(type, listener)) count(type, 1);
     }
 
-    void remove(Listeners from, String type, Object3DListener listener) {
-        if (from.remove(type, listener) && !scene.isDisposed()) count(type, -1);
+    void remove(int node, String type, Object3DListener listener) {
+        Listeners from = of(node);
+        if (from != null && from.remove(type, listener)) count(type, -1);
     }
 
     private void count(String type, int by) {
@@ -94,11 +119,11 @@ final class SceneEvents implements Scene3DWorlds.HoverWatch, EventListener {
             }
         } else if (n == 0) {
             worlds.forEachViewport(v -> {
-                if (v.state().world() == world) element(v).removeEventListener(type, this, true);
+                if (v.state().world() == world) element(v).removeEventListener(type, relay, true);
             });
         } else if (n == by) {
             worlds.forEachViewport(v -> {
-                if (v.state().world() == world) element(v).addEventListener(type, this, true);
+                if (v.state().world() == world) element(v).addEventListener(type, relay, true);
             });
         }
     }
@@ -107,33 +132,32 @@ final class SceneEvents implements Scene3DWorlds.HoverWatch, EventListener {
 
     /** 窓 {@code v} がこの場面を映し始めた。 */
     void joined(SceneViewport v) {
-        for (String type : counts.keySet()) if (!hover(type)) element(v).addEventListener(type, this, true);
+        for (String type : counts.keySet()) if (!hover(type)) element(v).addEventListener(type, relay, true);
     }
 
     /** 窓 {@code v} がこの場面を映すのをやめる。 */
     void left(SceneViewport v) {
-        for (String type : counts.keySet()) if (!hover(type)) element(v).removeEventListener(type, this, true);
+        for (String type : counts.keySet()) if (!hover(type)) element(v).removeEventListener(type, relay, true);
     }
 
-    /** 場面が終わる（終える前に呼ぶ）。 */
+    /** 場面を終える前に、窓の要素とポインタの見張りから外れる。 */
     void end() {
         worlds.forEachViewport(v -> {
             if (v.state().world() == world) left(v);
         });
         if (watching()) worlds.unwatchHover(this);
-        counts.clear();
-        inside = List.of();
-        over = null;
     }
 
     private boolean watching() { return counts.containsKey(ENTER) || counts.containsKey(LEAVE); }
 
     /** ノード {@code id} と子孫を捨てる前に、受け手を外す。 */
     void forget(int id) {
-        NodeImpl h = handles.known(id);
-        if (h != null && h.listeners != null) for (Listeners.Entry e : h.listeners.entries) remove(h.listeners, e.type(), e.listener());
-        Scene3DArena a = world.arena();
-        for (int c = a.firstChild(id); c != Scene3DArena.NULL_NODE; c = a.nextSibling(c)) forget(c);
+        for (int n = id; n != Scene3DArena.NULL_NODE; n = world.arena().next(n, id)) {
+            Listeners gone = of(n);
+            if (gone == null) continue;
+            ofNode[n] = null;
+            for (Listeners.Entry e : gone.entries) count(e.type(), -1);
+        }
     }
 
     /** ビューの点 {@code (x, y)} でこの場面の物に当たった所（無ければ null）。 */
@@ -144,41 +168,47 @@ final class SceneEvents implements Scene3DWorlds.HoverWatch, EventListener {
 
     // ---------------------------------------------------------------- 泡立つ種類
 
-    @Override
-    public void handleEvent(Event event) {
-        if (!(event instanceof MouseEvent mouse) || event.getTarget() != event.getCurrentTarget() || scene.isDisposed()) return;
+    /** 窓の要素に届いたイベントを、当たった物とその祖先、場面の順に配る。 */
+    private void deliver(Event event) {
+        if (!(event instanceof MouseEvent mouse) || event.getTarget() != event.getCurrentTarget()) return;
         Scene3DWorlds.Pick p = hit(mouse.getClientX(), mouse.getClientY());
         if (p == null || element(p.viewport()) != event.getTarget()) return;
         if (event.getType().equals("click") && p.viewport().state().draggedCamera()) return; // カメラを回したドラッグの終わり
-        Raycaster3D.Hit h = p.hit();
-        String type = event.getType();
         List<NodeImpl> path = new ArrayList<>();
-        for (int n = h.node; n != Scene3DArena.NULL_NODE; n = world.arena().parentOf(n)) {
-            NodeImpl on = handles.known(n);
-            if (on != null && on.listeners != null) path.add(on);
-        }
-        Dispatch d = new Dispatch(type, p.viewport(), handles.intersection(h), mouse);
+        for (int n = p.hit().node; n != Scene3DArena.NULL_NODE; n = world.arena().parentOf(n)) if (of(n) != null) path.add(handles.at(n));
+        Fired e = new Fired(event.getType(), p.viewport(), handles.at(p.hit().node), handles.intersection(p.hit()), mouse);
         for (NodeImpl on : path) {
-            d.at(on, on.listeners);
-            if (d.stopped) return;
+            if (on.alive()) fire(e, on, of(on.id()));
+            if (e.stopped || world.isClosed()) return; // 受け手が場面を終えることがある
         }
-        d.at(scene, own);
+        fire(e, scene, own);
+    }
+
+    /** {@code at} に置いた、この種類の受け手 {@code listeners} を足した順に呼ぶ（1 つが投げても続ける）。 */
+    private void fire(Fired e, SceneNode at, Listeners listeners) {
+        if (listeners == null) return;
+        e.current = at;
+        for (Listeners.Entry l : listeners.entries) {
+            if (!l.type().equals(e.type)) continue;
+            try {
+                l.listener().handleEvent(e);
+            } catch (Exception x) {
+                window.errors().report(ErrorReport.Source.EVENT_LISTENER, e.type, x);
+            }
+        }
+        e.current = null;
     }
 
     // ---------------------------------------------------------------- ポインタの下の物の出入り
 
     @Override
     public void pointerAt(double x, double y) {
-        if (scene.isDisposed()) {
-            worlds.unwatchHover(this);
-            return;
-        }
-        hovered(hit(x, y));
+        if (!world.isClosed()) hovered(hit(x, y));
     }
 
     @Override
     public void pointerLeft() {
-        if (!scene.isDisposed()) hovered(null);
+        if (!world.isClosed()) hovered(null);
     }
 
     private void hovered(Scene3DWorlds.Pick p) {
@@ -190,8 +220,8 @@ final class SceneEvents implements Scene3DWorlds.HoverWatch, EventListener {
         Intersection at = h == null ? null : handles.intersection(h);
         for (int n = h == null ? Scene3DArena.NULL_NODE : h.node; n != Scene3DArena.NULL_NODE; n = world.arena().parentOf(n)) now.add(handles.at(n));
         inside = now;
-        for (NodeImpl n : was) if (!now.contains(n) && n.alive()) window.runCallback(() -> new Dispatch(LEAVE, from, n, null).at(n, n.listeners));
-        for (NodeImpl n : now.reversed()) if (!was.contains(n) && n.alive()) window.runCallback(() -> new Dispatch(ENTER, p.viewport(), n, at).at(n, n.listeners));
+        for (NodeImpl n : was) if (!now.contains(n) && n.alive()) window.runCallback(() -> fire(new Fired(LEAVE, from, n, null, null), n, of(n.id())));
+        for (NodeImpl n : now.reversed()) if (!was.contains(n) && n.alive()) window.runCallback(() -> fire(new Fired(ENTER, p.viewport(), n, at, null), n, of(n.id())));
     }
 
     /** ポインタの下の物の祖先が、前に当てたときのままか（親を付け替えると、祖先の出入りだけが変わる）。 */
@@ -205,46 +235,24 @@ final class SceneEvents implements Scene3DWorlds.HoverWatch, EventListener {
         return true;
     }
 
-    /** 1 つのイベント。 */
-    private final class Dispatch implements Object3DEvent {
+    /** 1 つのイベント（利用者が持ち続けても、場面の中身へは届かない）。 */
+    private static final class Fired implements Object3DEvent {
         private final String type;
         private final SceneViewport viewport;
         private final Object3D target;
         private final Intersection hit;
+        /** 元の DOM のイベント（出入りなら null）。 */
         private final MouseEvent mouse;
         private SceneNode current;
         private boolean prevented;
-        boolean stopped;
+        private boolean stopped;
 
-        Dispatch(String type, SceneViewport viewport, Intersection hit, MouseEvent mouse) {
-            this.type = type;
-            this.viewport = viewport;
-            this.target = hit.object();
-            this.hit = hit;
-            this.mouse = mouse;
-        }
-
-        Dispatch(String type, SceneViewport viewport, Object3D target, Intersection hit) {
+        Fired(String type, SceneViewport viewport, Object3D target, Intersection hit, MouseEvent mouse) {
             this.type = type;
             this.viewport = viewport;
             this.target = target;
             this.hit = hit;
-            this.mouse = null;
-        }
-
-        /** {@code node} の、この種類の受け手を足した順に呼ぶ（1 つが投げても続ける）。 */
-        void at(SceneNode node, Listeners listeners) {
-            if (listeners == null) return;
-            current = node;
-            for (Listeners.Entry e : listeners.entries) {
-                if (!e.type().equals(type)) continue;
-                try {
-                    e.listener().handleEvent(this);
-                } catch (Exception x) {
-                    window.errors().report(ErrorReport.Source.EVENT_LISTENER, type, x);
-                }
-            }
-            current = null;
+            this.mouse = mouse;
         }
 
         @Override public String getType() { return type; }

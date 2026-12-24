@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.scene3d;
 
+import io.github.bulixengine.core.kernel.Lease;
 import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.core.scene3d.Scene3DArena;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
@@ -15,17 +16,17 @@ import java.util.List;
 
 /** {@link SkinnedMesh} の実装（骨組みはノードの {@link SkinPart} が持つ）。 */
 final class SkinnedMeshImpl extends MeshImpl implements SkinnedMesh {
-    SkinnedMeshImpl(NodeHost host, int id) {
-        super(host, id);
+    SkinnedMeshImpl(Lease<Scene3DWorld> world, int id) {
+        super(world, id);
     }
 
     private Skeleton3D skeleton() { return ((SkinPart) arena().part(id())).skeleton(); }
 
-    @Override public Skeleton getSkeleton() { return new Bones(host, skeleton()); }
+    @Override public Skeleton getSkeleton() { return new Bones(world.get(), skeleton()); }
 
     @Override
     public void setGeometry(BufferGeometry geometry) {
-        check(host.world(), host.assets().meshId(geometry), skeleton());
+        check(world.get(), host().assets().meshId(geometry), skeleton());
         super.setGeometry(geometry);
     }
 
@@ -39,16 +40,34 @@ final class SkinnedMeshImpl extends MeshImpl implements SkinnedMesh {
         }
     }
 
-    /** {@link Skeleton} の実装（同じ骨組みどうしは等しい）。 */
-    record Bones(NodeHost host, Skeleton3D data) implements Skeleton {
+    /** {@link Skeleton} の実装: 世界の中の番号だけを持ち、骨の列は場面から借りる（同じ骨組みどうしは等しい）。 */
+    static final class Bones implements Skeleton {
+        final Lease<Scene3DWorld> world;
+        private final int number;
+        private final Lease<Skeleton3D> data;
+
+        Bones(Scene3DWorld world, Skeleton3D data) {
+            this.world = world.ref();
+            this.number = data.number();
+            this.data = world.lend(data);
+        }
+
+        Skeleton3D data() { return data.get(); }
+
         @Override
         public List<Object3D> getBones() {
-            List<Object3D> out = new ArrayList<>(data.count());
-            for (int i = 0; i < data.count(); i++) {
-                int joint = data.joint(host.world().arena(), i);
+            Skeleton3D bones = data();
+            NodeHost host = (NodeHost) world.get().facade();
+            List<Object3D> out = new ArrayList<>(bones.count());
+            for (int i = 0; i < bones.count(); i++) {
+                int joint = bones.joint(world.get().arena(), i);
                 out.add(joint == Scene3DArena.NULL_NODE ? null : host.at(joint));
             }
             return Collections.unmodifiableList(out);
         }
+
+        @Override public boolean equals(Object o) { return o instanceof Bones b && b.world == world && b.number == number; }
+
+        @Override public int hashCode() { return number; }
     }
 }

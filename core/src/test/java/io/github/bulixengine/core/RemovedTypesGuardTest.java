@@ -267,6 +267,12 @@ class RemovedTypesGuardTest {
      */
     static final List<String> M6A_9_DELETED_EDIT_TYPES = List.of("DomCaretGeometry", "DomDelete", "DomMutations", "DomSpanDelete");
 
+    /**
+     * M6a-10 で消した、文書とビューの終わりに種類ごとに片付ける型と、文書がホストの受け手を覚える口。文書の間だけ要る物は {@code LiveDocument}・
+     * {@code HostedDocument} ごと替え、文書からビューへの知らせは {@code DocumentOwner} の 1 つの口を通る。
+     */
+    static final List<String> M6A_10_DELETED_TYPES = List.of("ExtensionCleanup", "InlineActionSink", "DomChangeListener");
+
     /** P6a で消した 3D の型（公開の API は物の取っ手 {@code extension.scene3d.Scene}・{@code Object3D}、束は {@code InstancedBatcher} の 1 つ）。 */
     static final List<String> P6A_DELETED_SCENE3D_TYPES = List.of("Scene3DController", "Scene3DControllerImpl", "Hit3DResult", "DrawBatch3D");
 
@@ -295,6 +301,7 @@ class RemovedTypesGuardTest {
             Map.entry("補間の 2 本目の持ち手（M9-4 ⑦。書き手 StyleAnimator と表 MotionTable の 1 つへ）", M9_4_DELETED_MOTION_TYPES),
             Map.entry("GL・Vulkan の描画器の包みと装置・窓・動画の内部の写し（M6f-7A。装置の契約 platform へ。描画器はエンジンが面の上に作る）", M6F_7A_DELETED_TYPES),
             Map.entry("コマンドごとに DOM をたどる編集（M6a-9。平文 EditText の位置 1 つへ）", M6A_9_DELETED_EDIT_TYPES),
+            Map.entry("種類ごとの後始末と、文書が覚えるホストの受け手（M6a-10。持ち主ごと替える）", M6A_10_DELETED_TYPES),
             Map.entry("ノード番号で命令する 3D の口と、別に並べた束（P6a。Three.js 風の Scene・Object3D へ）", P6A_DELETED_SCENE3D_TYPES),
             Map.entry("HTML のタグで 3D の世界を書く経路（P6。世界は Java の Scene、HTML は窓 <viewport-3d> だけ）", P6_DELETED_DECLARATIVE_SCENE_TYPES));
 

@@ -69,7 +69,7 @@ class InputRouterTest {
     }
 
     @Test
-    void selectListSwallowsTheReleaseAndClosesWhenTheDocumentIsReplaced() {
+    void selectListSwallowsTheRelease() {
         try (EngineView v = view()) {
             UiInput input = new UiInput(v);
             InputRouter r = new InputRouter(v, input);
@@ -95,9 +95,6 @@ class InputRouterTest {
 
             click(r, 20, 170);
             assertTrue(input.select().isOpen());
-            r.documentReplaced();
-            assertFalse(input.select().isOpen(), "文書を差し替えたら一覧を閉じる");
-            assertTrue(r.takeRedraw());
             assertEquals(List.of(), clicks);
         }
     }
@@ -126,9 +123,10 @@ class InputRouterTest {
     @Test
     void linksScrollInsideThePageOrGoToTheHost() {
         try (EngineView v = view()) {
-            InputRouter r = new InputRouter(v, new UiInput(v));
+            UiInput input = new UiInput(v);
+            InputRouter r = new InputRouter(v, input);
             List<String> navigated = new ArrayList<>();
-            r.onNavigate(navigated::add);
+            input.device().onNavigate(navigated::add);
             HtmlNode box = v.findNode("box");
 
             click(r, 20, 95);

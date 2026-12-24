@@ -7,7 +7,6 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.TextControls;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.scene.SceneLocation;
-import io.github.bulixengine.platform.window.Clipboard;
 import io.github.bulixengine.platform.window.KeyCodes;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,7 +33,7 @@ public final class TextEditController {
     /** 取り消した操作のある欄へフォーカスを移す口。 */
     private final Consumer<HtmlNode> refocus;
     private final CaretBlink blink;
-    private Clipboard clipboard = Clipboard.inMemory();
+    private final InputDevice device;
     /** キャレット・選択・未確定文字列・値・点滅のどれかが変わるたびに増える。 */
     private int version;
 
@@ -46,8 +45,9 @@ public final class TextEditController {
     private double lastClickX, lastClickY;
     private int clickCount;
 
-    TextEditController(EngineView view, FieldInput input, Consumer<HtmlNode> refocus) {
+    TextEditController(EngineView view, InputDevice device, FieldInput input, Consumer<HtmlNode> refocus) {
         this.view = view;
+        this.device = device;
         this.fields = new FieldEditor(view, input, history);
         this.hosts = new HostEditor(view, history);
         this.refocus = refocus;
@@ -84,25 +84,9 @@ public final class TextEditController {
         return version;
     }
 
-    /** クリップボード（ホストの接続。null なら部品の中だけのクリップボード）。 */
-    public void clipboard(Clipboard clipboard) {
-        this.clipboard = clipboard != null ? clipboard : Clipboard.inMemory();
-    }
-
     /** 連続した押下を数える時計（テストは手で進める時計を渡す）。 */
     public void clickClock(DoubleSupplier clock) {
         this.clickClock = clock != null ? clock : () -> view.clock().now();
-    }
-
-    /** 全ての編集状態・履歴・点滅タイマーを捨てる（文書を入れ替えたとき）。 */
-    public void clear() {
-        blink.stop();
-        fields.clear();
-        hosts.clear();
-        history.clear();
-        dragField = lastClickField = null;
-        clickCount = 0;
-        version++;
     }
 
     /** 現在のフォーカス先に合わせて点滅と初期選択を整える（JS が既に置いた選択は上書きしない）。 */
@@ -146,7 +130,7 @@ public final class TextEditController {
             changed(travel(key == 'Y' || (mods & KeyCodes.MOD_SHIFT) != 0));
             return true;
         }
-        return changed(editor(target).key(target, key, mods, clipboard));
+        return changed(editor(target).key(target, key, mods, device.clipboard()));
     }
 
     /** 編集を 1 つ行う（ドラッグの移動・ドロップ）。{@code owner} の今の選択が、取り消したときに戻る選択になる。変わったか。 */

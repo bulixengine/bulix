@@ -86,11 +86,6 @@ final class HostEditor implements TargetEditor {
         kept = null;
     }
 
-    void clear() {
-        composition = null;
-        leave();
-    }
-
     // ---- 読む ----
 
     /** {@code host} の今の平文（未反映の変更があれば組んでから。描かれていなければ null）。 */

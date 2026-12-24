@@ -1,17 +1,15 @@
 package io.github.bulixengine.common.scene3d;
 
-import io.github.bulixengine.common.view.Scene3DWorlds;
-import io.github.bulixengine.common.view.ViewportSpace;
-import io.github.bulixengine.extension.scene3d.Ray;
-import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.common.view.SceneViewport;
+import io.github.bulixengine.common.view.ViewportSpace;
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.kernel.Lease;
 import io.github.bulixengine.core.scene3d.Raycaster3D;
 import io.github.bulixengine.core.scene3d.Scene3DArena;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.extension.scene3d.Intersection;
+import io.github.bulixengine.extension.scene3d.Ray;
 import io.github.bulixengine.extension.scene3d.Raycaster;
-import io.github.bulixengine.extension.scene3d.Scene;
 import io.github.bulixengine.extension.scene3d.SceneNode;
 import io.github.bulixengine.extension.scene3d.Vector3;
 import io.github.bulixengine.extension.scene3d.Viewport3D;
@@ -20,12 +18,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.IntPredicate;
 
-/** {@link Raycaster} の実装（レイと範囲だけを持つ。境界箱の木は、場面のイベントの当たりと同じ {@link Scene3DWorlds#caster} のもの）。 */
+/** {@link Raycaster} の実装: レイと範囲だけを持つ（境界箱の木は、場面のイベントの当たりと同じ {@code Scene3DWorld#caster} のもの）。 */
 final class RaycasterImpl implements Raycaster {
-    private final Scene scene;
-    private final Scene3DWorld world;
-    private final NodeHandles handles;
-    private final EngineView ui;
+    private final Lease<Scene3DWorld> world;
     /** 始点 xyz・単位の向き xyz。 */
     private final float[] ray = {0, 0, 0, 0, 0, -1};
     private float near, far = Float.POSITIVE_INFINITY;
@@ -34,11 +29,9 @@ final class RaycasterImpl implements Raycaster {
     private final IntPredicate under = this::under;
     private final Raycaster3D.Hit hit = new Raycaster3D.Hit();
 
-    RaycasterImpl(NodeHost host, NodeHandles handles, EngineView ui) {
-        this.scene = host.scene();
-        this.world = host.world();
-        this.handles = handles;
-        this.ui = ui;
+    RaycasterImpl(Lease<Scene3DWorld> world) {
+        this.world = world;
+        world.get(); // 終わった場面からは作らない
     }
 
     @Override
@@ -57,19 +50,17 @@ final class RaycasterImpl implements Raycaster {
 
     @Override
     public Raycaster setFromCamera(Viewport3D viewport, double x, double y) {
-        if (scene.isDisposed()) throw new IllegalStateException("場面は終わった");
-        // 要素が持つ窓をそのまま読む（別のビューの窓の要素を、このビューで引かない。引くと持ち主が替わる）。世界は 1 つのビューの中だけにある
+        SceneParts p = SceneParts.of(world);
+        // 要素が持つ窓をそのまま読む（別のビューの窓の要素を、このビューで引かない。引くと持ち主が替わる）。世界は 1 つのビューのもの
         SceneViewport v = viewport.getElement() instanceof HtmlNode e && e.attachment() instanceof SceneViewport s ? s : null;
-        if (v == null || v.facade() != viewport || v.state().world() != world) throw new IllegalArgumentException("この場面を映していない窓");
-        int[] size = ViewportSpace.size(ui, v);
+        if (v == null || v.facade() != viewport || v.state().world() != p.world) throw new IllegalArgumentException("この場面を映していない窓");
+        int[] size = ViewportSpace.size(p.ui, v);
         if (size == null) throw new IllegalStateException("窓の要素がまだ配置されていない");
         if (v.state().snapshot().ray(NodeImpl.f(x, "x"), NodeImpl.f(y, "y"), size[0], size[1], ray) == 0f) {
             throw new IllegalStateException("カメラの写す範囲がつぶれている");
         }
         return this;
     }
-
-    private Raycaster3D caster() { return ui.scene3d().caster(world); }
 
     @Override
     public Ray getRay(Ray target) { return target.set(new Vector3(ray[0], ray[1], ray[2]), new Vector3(ray[3], ray[4], ray[5])); }
@@ -88,36 +79,39 @@ final class RaycasterImpl implements Raycaster {
         return this;
     }
 
-    private void aim(SceneNode root) {
-        if (scene.isDisposed()) throw new IllegalStateException("場面は終わった");
-        if (root == scene) top = Scene3DArena.NULL_NODE;
-        else if (root instanceof NodeImpl n && n.host.scene() == scene) top = n.id();
+    /** 問いの根を {@code root} にして、場面の中身を返す。 */
+    private SceneParts aim(SceneNode root) {
+        SceneParts p = SceneParts.of(world);
+        if (root == p.scene()) top = Scene3DArena.NULL_NODE;
+        else if (root instanceof NodeImpl n && n.world == world) top = n.id();
         else throw new IllegalArgumentException("別の場面の物");
+        return p;
     }
 
     @Override
     public List<Intersection> intersect(SceneNode root) {
-        aim(root);
+        SceneParts p = aim(root);
         List<Intersection> out = new ArrayList<>();
-        caster().all(world.snapshot(), ray, near, far, under, h -> out.add(handles.intersection(h)));
+        p.world.caster().all(p.world.snapshot(), ray, near, far, under, h -> out.add(p.handles.intersection(h)));
         out.sort(Comparator.comparingDouble(Intersection::distance));
         return List.copyOf(out);
     }
 
     @Override
     public Intersection intersectFirst(SceneNode root) {
-        aim(root);
-        return caster().first(world.snapshot(), ray, near, far, under, hit) ? handles.intersection(hit) : null;
+        SceneParts p = aim(root);
+        return p.world.caster().first(p.world.snapshot(), ray, near, far, under, hit) ? p.handles.intersection(hit) : null;
     }
 
     @Override
     public boolean intersectsAny(SceneNode root) {
-        aim(root);
-        return caster().any(world.snapshot(), ray, near, far, under);
+        SceneParts p = aim(root);
+        return p.world.caster().any(p.world.snapshot(), ray, near, far, under);
     }
 
     private boolean under(int id) {
-        while (id != top && id != Scene3DArena.NULL_NODE) id = world.arena().parentOf(id);
+        Scene3DArena a = world.get().arena();
+        while (id != top && id != Scene3DArena.NULL_NODE) id = a.parentOf(id);
         return id == top;
     }
 }
