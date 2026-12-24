@@ -146,6 +146,30 @@ class EngineStateGuardTest {
                 + " static の表に分類して PROCESS_SWITCH_HOLDERS へ）");
     }
 
+    /** {@code disabled} 属性を直に読む呼び出し。 */
+    private static final Pattern DISABLED_READ = Pattern.compile("\\b(hasAttribute|getAttribute|getAttributeOr|attr|containsKey|get)\\(\"disabled\"");
+
+    /**
+     * 部品が無効かは {@code FormRules#isDisabled} だけが答える（M6a-13。以前は 16 か所が属性を直に読み、{@code fieldset} の中の欄を使えるものとして扱った）。
+     * 属性を直に読んでよいのは、その規則の 1 か所と、属性そのものを映す {@code isDisabled}、無効の意味が違うシートの {@code disabled}。
+     */
+    @Test
+    void theDisabledAttributeIsReadOnlyByTheFormRules() throws IOException {
+        String dom = "core/src/main/java/io/github/bulixengine/core/dom/node/";
+        java.util.Map<String, Integer> reads = new java.util.TreeMap<>();
+        for (String root : ALL_MODULE_MAIN_ROOTS) {
+            Path dir = repoRoot().resolve(root);
+            if (!Files.isDirectory(dir)) continue;
+            for (Path f : RatchetSupport.javaFiles(dir)) {
+                int hits = 0;
+                for (String line : Files.readAllLines(f)) if (DISABLED_READ.matcher(line).find()) hits++;
+                if (hits > 0) reads.put(RatchetSupport.rel(repoRoot(), f), hits);
+            }
+        }
+        assertEquals(java.util.Map.of(dom + "FormRules.java", 1, dom + "HtmlElementKinds.java", 3, dom + "DocumentSheets.java", 2), reads,
+                "disabled 属性を直に読んでいる（FormRules#isDisabled に聞く）");
+    }
+
     /** プロセスの文脈（global）の差し込み口を書き換える呼び出し。 */
     private static final Pattern GLOBAL_CONTEXT_WRITE = Pattern.compile("\\bglobal\\(\\)\\s*\\.\\s*updateHost\\b");
 

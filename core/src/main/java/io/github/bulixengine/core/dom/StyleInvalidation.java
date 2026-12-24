@@ -4,11 +4,8 @@ import io.github.bulixengine.core.css.InvalidationScope;
 import io.github.bulixengine.core.css.InvalidationSets;
 import io.github.bulixengine.core.css.InvalidationTarget;
 import io.github.bulixengine.core.css.model.ElementState;
-import io.github.bulixengine.core.dom.element.ControlKind;
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.dom.node.ChangeKind;
-import io.github.bulixengine.core.dom.node.ConstraintValidator;
-import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
 import java.util.HashSet;
@@ -27,6 +24,8 @@ import java.util.Set;
 final class StyleInvalidation {
 
     private final InteractionState s;
+    /** フォームの部品の無効と検証の状態の範囲（M6a-13）。 */
+    private final FormInvalidation forms = new FormInvalidation(this);
 
     StyleInvalidation(InteractionState s) {
         this.s = s;
@@ -39,6 +38,8 @@ final class StyleInvalidation {
     void invalidateNode(HtmlNode node) {
         if (node == null) return;
         s.ledger.append(node, ChangeKind.STYLE);
+        InvalidationSets sets = node.parent() != null && node.parent().is(ElementRole.OPTION) ? s.invalidationSets() : null;
+        if (sets != null) forms.contentChanged(node.parent(), sets); // 選択肢の文字は、値の無い選択肢の値
     }
 
     /** 対話状態（{@code :hover} など）のビットが変わった要素の影響範囲を台帳へ書く。 */
@@ -86,7 +87,7 @@ final class StyleInvalidation {
             if (bit != 0) scope = InvalidationScope.union(scope, sets.forState(bit));
         }
         invalidate(node, scope);
-        if (InvalidationSets.isFormAttribute(lower)) invalidateValidity(node, sets, lower.equals("checked"));
+        forms.attributeChanged(node, lower, oldValue, sets);
         // 表の cellpadding・border はセルの表現の属性に写る（HTML §15.3.8。M8-4 ⑤）: 規則の外で子孫が読むので部分木を解き直す
         if (io.github.bulixengine.core.css.PresentationalHints.affectsDescendants(node.tag, lower)) s.ledger.append(node, ChangeKind.STYLE_SUBTREE);
     }
@@ -98,30 +99,13 @@ final class StyleInvalidation {
             invalidateNode(field);
             return;
         }
-        invalidate(field, sets.forFormState());
-        invalidateValidity(field, sets, false);
+        forms.validityChanged(field, sets);
     }
 
-    /**
-     * 欄 {@code field} の状態で検証の状態の決まるほかの要素について、それを読む規則の範囲を書く: 欄を囲む {@code <form>}・{@code <fieldset>} と、
-     * {@code checked} が変わったラジオボタンなら同じ組のボタン（1 つが選ばれていれば、どれも {@code required} を満たす）。
-     */
-    private void invalidateValidity(HtmlNode field, InvalidationSets sets, boolean checked) {
-        InvalidationScope scope = sets.forFormState();
-        if (scope.isEmpty()) return;
-        if (checked && field.definition().control() == ControlKind.RADIO && field instanceof HtmlElement radio) {
-            for (HtmlElement other : ConstraintValidator.radioGroup(radio)) {
-                if (other == radio) continue;
-                invalidate(other, scope);
-                invalidateForms(other.parent(), scope);
-            }
-        }
-        invalidateForms(field.parent(), scope);
-    }
-
-    /** {@code from} と祖先の {@code <form>}・{@code <fieldset>}（検証の状態は中の欄で決まる）について、状態を読む規則の範囲 {@code scope} を書く。 */
-    private void invalidateForms(HtmlNode from, InvalidationScope scope) {
-        for (HtmlNode p = from; p != null; p = p.parent()) if (p.is(ElementRole.FORM) || p.is(ElementRole.FIELDSET)) invalidate(p, scope);
+    /** {@code parent} の子 {@code child} が出入りした（null なら残る子の順が替わった）。離れた部品と form の状態を読む規則の範囲を書く。 */
+    void invalidateMoved(HtmlNode parent, HtmlNode child) {
+        InvalidationSets sets = s.invalidationSets();
+        if (sets != null) forms.childMoved(parent, child, sets);
     }
 
     /** 属性 {@code name}（小文字）が決める状態のビット（{@link ElementState#fromNodeAttributes} と同じ 4 つ。無ければ 0）。 */
@@ -148,11 +132,12 @@ final class StyleInvalidation {
             return;
         }
         record(parent, false);
-        if (!sets.forFormState().isEmpty()) invalidateForms(parent, sets.forFormState()); // 欄が増減し得る
+        forms.contentChanged(parent, sets); // 欄が増減し得る
         if ((sets.childListReach() & InvalidationSets.REACH_WHOLE_TREE) != 0) invalidateAll();
     }
 
-    private void invalidate(HtmlNode node, InvalidationScope scope) {
+    /** 状態の変わった {@code node} から見た範囲 {@code scope} の要素を台帳へ書く。 */
+    void invalidate(HtmlNode node, InvalidationScope scope) {
         if (scope.isEmpty()) return;
         if (scope.wholeTree()) {
             invalidateAll(); // 全ての節を解き直す 1 件が他の範囲を全て含む

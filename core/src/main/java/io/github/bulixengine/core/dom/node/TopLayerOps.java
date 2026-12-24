@@ -49,7 +49,7 @@ final class TopLayerOps {
     private static HtmlElement findAutofocus(HtmlNode node, DocumentState st) {
         for (HtmlNode child : node.children) {
             if (child instanceof HtmlElement el) {
-                if (el.hasAttribute("autofocus") && !el.hasAttribute("disabled") && !el.hasAttribute("hidden")
+                if (el.hasAttribute("autofocus") && !FormRules.isDisabled(el) && !el.hasAttribute("hidden")
                         && (st == null || !st.isInert(el))) {
                     return el;
                 }

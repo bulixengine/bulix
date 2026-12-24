@@ -299,16 +299,8 @@ final class CascadeState {
         String a = result.get(CssProperty.APPEARANCE);
         String v = a == null ? "auto" : a.trim().toLowerCase(java.util.Locale.ROOT);
         if (v.equals("none") || v.equals("base-select")) return;
-        if (v.equals("menulist-button") && dropDown(node)) return;
+        if (v.equals("menulist-button") && io.github.bulixengine.core.dom.node.SelectOptions.isDropDown(node)) return;
         for (String corner : CORNERS) result.put("border-" + corner + "-radius", NATIVE_SELECT_RADIUS);
-    }
-
-    /** 一覧でない select（{@code multiple} が無く、表示の行数 {@code size} が 1 以下か不正。HTML §4.10.7）。 */
-    private static boolean dropDown(HtmlNode node) {
-        if (node.hasAttribute("multiple")) return false;
-        String size = node.getAttributeOr("size", "").trim();
-        if (size.isEmpty() || size.length() > 9 || !size.chars().allMatch(c -> c >= '0' && c <= '9')) return true;
-        return Integer.parseInt(size) <= 1;
     }
 
     /**

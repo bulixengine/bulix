@@ -9,6 +9,7 @@ import io.github.bulixengine.core.dom.element.ElementDefinition;
 import io.github.bulixengine.core.css.CssProperty;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
+import io.github.bulixengine.core.dom.node.FormRules;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.scene.SceneLocation;
 import io.github.bulixengine.core.paint.scene.SceneQuery;
@@ -42,15 +43,14 @@ public final class UiFocus {
 
     /** クリックでフォーカスできるか（{@code tabindex} が負でもクリックならできる）。 */
     public static boolean isMouseFocusable(HtmlNode node) {
-        if (node == null || node.hasAttribute("hidden") || node.hasAttribute("disabled")
-                || isInert(node)) return false;
+        if (node == null || node.hasAttribute("hidden") || FormRules.isDisabled(node) || isInert(node)) return false;
         return explicitTabIndex(node) != null || isNaturallyFocusable(node);
     }
 
-    /** クリックされた節から祖先を辿り、最初にフォーカスできる要素。無ければ null（フォーカスを外す）。 */
+    /** クリックされた節から祖先を辿り、最初にフォーカスできる要素（無効な部品は飛ばす）。無ければ null（フォーカスを外す）。 */
     public static HtmlNode nearestFocusable(HtmlNode start) {
         for (HtmlNode n = start; n != null; n = n.parent()) {
-            if (n.hasAttribute("hidden") || n.hasAttribute("disabled") || isInert(n)) return null;
+            if (n.hasAttribute("hidden") || isInert(n)) return null;
             if (isMouseFocusable(n)) return n;
         }
         return null;
@@ -96,7 +96,7 @@ public final class UiFocus {
         // display:none の部分木は箱があっても描かれない。ここから先へは降りない
         if (loc != null && loc.displayNone()) return;
         Integer tab = explicitTabIndex(node);
-        boolean focusable = !node.hasAttribute("disabled") && !ui.interactionState().isInert(node)
+        boolean focusable = !FormRules.isDisabled(node) && !ui.interactionState().isInert(node)
                 && (tab != null || isNaturallyFocusable(node));
         if (loc != null && focusable && (tab == null || tab >= 0) && !node.key().isEmpty()) {
             out.add(new Candidate(node, loc, tab != null ? tab : 0, order[0]++));

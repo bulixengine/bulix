@@ -95,6 +95,19 @@ final class DocumentLink {
         SelectorIndex.attached(parent, child);
         NodeBinding.attached(parent, child);
         if (NodeNumbering.attached(parent, child) && doc != null) doc.returned(child);
+        if (doc != null) controlsMoved(doc, parent, child);
+    }
+
+    /** 部品を含む部分木か {@code legend} の出入り（{@code child} が null なら、残る子の並べ替え）を、文書の状態へ知らせる（M6a-13）。 */
+    private static void controlsMoved(HtmlDocument doc, HtmlNode parent, @Nullable HtmlNode child) {
+        DocumentState st = doc.interactionState();
+        if (st != null && (child == null || FormRules.mayHoldControls(child))) st.invalidateMoved(parent, child);
+    }
+
+    /** {@code parent} に残る子の順が替わった。 */
+    static void reordered(HtmlNode parent) {
+        HtmlDocument doc = connected(parent);
+        if (doc != null) controlsMoved(doc, parent, null);
     }
 
     /**
@@ -112,6 +125,7 @@ final class DocumentLink {
             DocumentState st = doc.interactionState();
             if (st != null) st.removed(parent, child);
             NodeSlot.dropAll(child);
+            controlsMoved(doc, parent, child);
         }
         NodeBinding.detached(parent, child);
         NodeNumbering.detached(child);

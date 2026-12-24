@@ -5,6 +5,9 @@ import io.github.bulixengine.web.WheelEvent;
 import io.github.bulixengine.web.Event;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
+import io.github.bulixengine.core.dom.element.ControlKind;
+import io.github.bulixengine.core.dom.element.ElementRole;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -32,6 +35,10 @@ public class StandardDefaultActions {
     }
 
     private static void handleClick(HtmlNode target, DefaultActionContext ctx) {
+        if (FormRules.insideDisabledControl(target)) { // 無効な部品に押す動作は無い
+            pressedDisabled(target);
+            return;
+        }
         // Popover: 外側のクリックで auto の popover を閉じ（light dismiss）、popovertarget の要素は開閉する（HTML §6.12）
         HtmlNode invoker = popoverInvoker(target);
         HtmlNode invoked = invoker != null ? TreeOps.root(invoker).getElementById(invoker.attrs.get("popovertarget")) : null;
@@ -65,97 +72,24 @@ public class StandardDefaultActions {
         }
 
         // 2. label (for 属性または包含コントロール)
-        HtmlNode labelNode = findSelfOrAncestor(target, "label");
+        HtmlNode labelNode = labelOf(target);
         if (labelNode != null) {
-            // target 自体がコントロール（input 等）なら二重発火を防止
-            if (!isFormControl(target)) {
-                if (labelNode.attrs.containsKey("for")) {
-                    String targetId = labelNode.attrs.get("for");
-                    HtmlNode root = TreeOps.root(labelNode);
-                    HtmlNode control = root.getElementById(targetId);
-                    if (control != null && ctx != null) {
-                        ctx.dispatchClickTo(control);
-                        return;
-                    }
-                } else {
-                    // label 内の最初の子孫フォームコントロールを探す
-                    HtmlNode control = findFirstFormControl(labelNode);
-                    if (control != null && ctx != null) {
-                        ctx.dispatchClickTo(control);
-                        return;
-                    }
-                }
-            }
-        }
-
-        // 3. input[type=checkbox] / input[type=radio]
-        if (target.is(io.github.bulixengine.core.dom.element.ElementRole.INPUT)) {
-            String inputType = target.attrs.getOrDefault("type", "text").toLowerCase(Locale.ROOT);
-            if (target instanceof HtmlElement el) el.captureFormDefaults();
-            if ("checkbox".equals(inputType)) {
-                boolean wasChecked = target.attrs.containsKey("checked");
-                if (wasChecked) target.removeAttribute("checked");
-                else target.setAttribute("checked", "true");
-                if (ctx != null) ctx.checkedChanged(target, !wasChecked);
-                // input / change イベントの発火
-                target.dispatchEvent(new CoreUIEvent("input", true, false, 0));
-                target.dispatchEvent(new CoreUIEvent("change", true, false, 0));
-                return;
-            } else if ("radio".equals(inputType)) {
-                if (!target.attrs.containsKey("checked")) {
-                    String name = target.attrs.get("name");
-                    if (name != null && !name.isEmpty()) {
-                        // 同じ name を持つ他の radio を解除
-                        HtmlNode root = TreeOps.root(target);
-                        List<HtmlNode> radios = new ArrayList<>();
-                        findRadiosByName(root, name, radios);
-                        for (HtmlNode r : radios) {
-                            if (r != target && r.attrs.containsKey("checked")) {
-                                if (r instanceof HtmlElement other) other.captureFormDefaults();
-                                r.removeAttribute("checked");
-                                if (ctx != null) ctx.checkedChanged(r, false);
-                            }
-                        }
-                    }
-                    target.setAttribute("checked", "true");
-                    if (ctx != null) ctx.checkedChanged(target, true);
-                    target.dispatchEvent(new CoreUIEvent("input", true, false, 0));
-                    target.dispatchEvent(new CoreUIEvent("change", true, false, 0));
-                }
+            HtmlNode control = labelNode.attrs.containsKey("for") ? TreeOps.root(labelNode).getElementById(labelNode.attrs.get("for"))
+                    : findFirstFormControl(labelNode);
+            if (control != null && ctx != null) {
+                ctx.dispatchClickTo(control);
                 return;
             }
         }
 
-        // 4. button[type=submit] / button[type=reset] / input[type=submit] / input[type=reset]
-        boolean isButton = target.is(io.github.bulixengine.core.dom.element.ElementRole.BUTTON);
-        boolean isInputBtn = target.is(io.github.bulixengine.core.dom.element.ElementRole.INPUT)
-                && ("submit".equalsIgnoreCase(target.attrs.get("type")) || "reset".equalsIgnoreCase(target.attrs.get("type")));
-
-        if (isButton || isInputBtn) {
-            String btnType = target.attrs.getOrDefault("type", isButton ? "submit" : "button").toLowerCase(Locale.ROOT);
-            HtmlNode form = findSelfOrAncestor(target, "form");
-            if (form != null) {
-                if ("submit".equals(btnType)) {
-                    if (target instanceof HtmlElement el) {
-                        el.requestSubmit(el);
-                    }
-                    if (ctx != null) {
-                        ctx.executeFormAction(form, "onsubmit");
-                    }
-                    return;
-                } else if ("reset".equals(btnType)) {
-                    if (form instanceof HtmlElement formEl) {
-                        formEl.reset();
-                    }
-                    if (ctx != null) {
-                        ctx.executeFormAction(form, "onreset");
-                    }
-                    return;
-                }
-            }
+        // 3. 部品（ボタンは中の要素の上のクリックでも）
+        for (HtmlNode n = target; n != null; n = n.parent) {
+            if (!isFormControl(n)) continue;
+            if (n instanceof HtmlElement control && press(control, ctx)) return;
+            break;
         }
 
-        // 5. a (anchor with href)
+        // 4. a (anchor with href)
         HtmlNode anchorNode = findSelfOrAncestor(target, "a");
         if (anchorNode != null && anchorNode.attrs.containsKey("href")) {
             String href = anchorNode.attrs.get("href");
@@ -170,31 +104,55 @@ public class StandardDefaultActions {
         }
     }
 
+    /** 無効な部品かその中が押された: 部品は何もしないが、外側の popover は閉じる。 */
+    public static void pressedDisabled(HtmlNode target) {
+        lightDismiss(target, null);
+    }
+
+    /** {@code target} を囲む {@code label}。間に部品があれば、クリックはその部品のものなので null。 */
+    private static HtmlNode labelOf(HtmlNode target) {
+        for (HtmlNode n = target; n != null && !isFormControl(n); n = n.parent) if (n.is(ElementRole.LABEL)) return n;
+        return null;
+    }
+
+    /** 部品 {@code control} の押す動作（チェック・送信・リセット。HTML §4.10.5.1・§4.10.6）。動いたか。 */
+    private static boolean press(HtmlElement control, DefaultActionContext ctx) {
+        ControlKind kind = control.definition().control();
+        if (kind == ControlKind.CHECKBOX || kind == ControlKind.RADIO) {
+            boolean checked = control.hasAttribute("checked");
+            if (checked && kind == ControlKind.RADIO) return true;
+            control.captureFormDefaults();
+            if (kind == ControlKind.RADIO) {
+                for (HtmlElement other : FormRules.uncheckOthers(control)) if (ctx != null) ctx.checkedChanged(other, false);
+            }
+            if (checked) control.removeAttribute("checked");
+            else control.setAttribute("checked", "true");
+            if (ctx != null) ctx.checkedChanged(control, !checked);
+            control.dispatchEvent(new CoreUIEvent("input", true, false, 0));
+            control.dispatchEvent(new CoreUIEvent("change", true, false, 0));
+            return true;
+        }
+        boolean submits = FormRules.isSubmitButton(control);
+        HtmlElement form = submits || FormRules.isResetButton(control) ? FormRules.formOf(control) : null;
+        if (form == null) return false;
+        if (submits) form.requestSubmit(control);
+        else form.reset();
+        return true;
+    }
+
     private static void handleWheel(Event event, DefaultActionContext ctx) {
         if (event instanceof WheelEvent we && ctx != null) {
             ctx.scroll(we.getDeltaX(), we.getDeltaY());
         }
     }
 
+    /** 欄の Enter の送信は、信頼されたキーだけが起こす（{@link FormController#submitImplicitly}。入力の口が呼ぶ）。 */
     private static void handleKeyDown(Event event, HtmlNode target, DefaultActionContext ctx) {
         if (event instanceof KeyboardEvent ke) {
             String key = ke.getKey();
             if ("Escape".equals(key) || "Esc".equals(key)) {
                 closeTopmostOnEscape(target);
                 return;
-            }
-            if ("Enter".equals(key)) {
-                // 入力欄での Enter キーによる暗黙の送信 (Implicit submission)
-                if (target.is(io.github.bulixengine.core.dom.element.ElementRole.INPUT)) {
-                    String inputType = target.attrs.getOrDefault("type", "text").toLowerCase(Locale.ROOT);
-                    if ("text".equals(inputType) || "search".equals(inputType) || "url".equals(inputType)
-                            || "email".equals(inputType) || "password".equals(inputType)) {
-                        HtmlNode form = findSelfOrAncestor(target, "form");
-                        if (form instanceof HtmlElement formEl) {
-                            formEl.requestSubmit();
-                        }
-                    }
-                }
             }
         }
     }
@@ -281,16 +239,5 @@ public class StandardDefaultActions {
             if (nested != null) return nested;
         }
         return null;
-    }
-
-    private static void findRadiosByName(HtmlNode root, String name, List<HtmlNode> out) {
-        if (root == null) return;
-        if ((root != null && root.definition().control() == io.github.bulixengine.core.dom.element.ControlKind.RADIO)
-                && name.equals(root.attrs.get("name"))) {
-            out.add(root);
-        }
-        for (HtmlNode child : root.children) {
-            findRadiosByName(child, name, out);
-        }
     }
 }

@@ -662,3 +662,14 @@ M6a-12 | EditIntegrityTest#theSelectionCannotBeDroppedOnATargetInsideIt, EditInt
 M6a-12 | EditIntegrityTest#anEmptiedCompositionLeavesNothingAfterARerender | 変換の途中に頁が中身を組み直すと、変換を取り消しても未確定の文字が残った
 M6a-12 | RangeSelectionTest#selectingTheSamePlaceAgainIsNotAChange | selectionchange の受け手が選択を同じ所へ置き直すと、知らせが終わらなかった（同じ所なら送らない。Chrome と同じ）
 M6a-12 | RangeSelectionTest#selectionChangeEventIsDispatched | 文書の選択の selectionchange をその場で送るので、編集がキャレットを置いた途中で頁のコードが動いた（欄の選択は前からマイクロタスク）
+M6a-13 | DisabledControlsTest#selectorsAndValidationAgree, DisabledControlsTest#focusSkipsDisabledControls, DisabledControlsTest#typingDoesNotReachADisabledField, DisabledControlsTest#clicksDoNotReachADisabledControl, DisabledControlsTest#disabledControlsAreNotSubmitted, EngineStateGuardTest#theDisabledAttributeIsReadOnlyByTheFormRules | 無効な fieldset の中の欄を編集・送信でき、:disabled が当たらず、フォーカスとクリックが届き、検証の対象にもなった（各所が自分の disabled 属性だけを見ていた）
+M6a-13 | DisabledControlsTest#aDisabledRangeIsNotDragged, DisabledControlsTest#aDisabledSelectDoesNotChange, DisabledControlsTest#keysDoNotPressADisabledControl, DisabledControlsTest#accessKeysSkipDisabledControls, DisabledControlsTest#autofocusSkipsDisabledControls | 無効な fieldset の中のつまみ・一覧・チェックボックスが、ドラッグ・キー・アクセスキーで動いた（つまみは自分が disabled でも動いた）
+M6a-13 | FormStateInvalidationTest#everyChangeMatchesTheFromScratchFrame, FormStateInvalidationTest#theCostFollowsTheControlsInside | fieldset の disabled・legend の並び・form 属性・選択肢が変わっても、離れた欄と form の :disabled・:valid が当たり直さなかった
+M6a-13 | FormOwnerTest#everyQuestionHasTheSameAnswer, FormOwnerTest#buttonsAndEnterActOnTheOwner, FormOwnerTest#detachedControlsBelongToTheirAncestor | form 属性の先が無いか空の欄が、getForm() は null なのに親の form の送信・検証・リセットに入った。ボタンと Enter は form 属性を見なかった
+M6a-13 | FormOwnerTest#radioGroupsAreDividedByTheOwner | 別の form の同じ名前のラジオボタンが 1 つの組になり、片方を選ぶともう片方が外れた。setChecked は組のほかのボタンを外さなかった
+M6a-13 | FormSubmissionRulesTest#selectsSendTheirSelectedOptions, FormSubmissionRulesTest#theChosenOptionIsSentAndResetReturnsToTheMarkup, FormSubmissionRulesTest#theListOpensAtTheSelectedOption | select の値が送信に入らず、リセットで戻らず、selected の選択肢があっても required を満たさないと判定した。一覧は selected の選択肢でない所から開いた
+M6a-13 | FormSubmissionRulesTest#requestSubmitRefusesWhatIsNotItsSubmitButton | requestSubmit に送信ボタンでない要素を渡しても送信された
+M6a-13 | FormSubmissionRulesTest#aSubmitButtonSubmitsOnce, EventDispatcherTest#testSubmitButtonTriggersFormOnSubmit | 送信ボタンを押しても submit と formdata が届かなかった（form ではなくボタン自身に requestSubmit を頼んでいた）。ボタンの中の要素を押したときは何も起きなかった
+M6a-13 | FormSubmissionRulesTest#enterPressesTheDefaultButton, FormSubmissionRulesTest#theInlineActionsAreDeliveredOnce | 欄の Enter が 2 度送り、送信ボタンの有無と無効を見なかった。onreset の動作が 2 度届いた
+M6a-13 | FormSubmissionRulesTest#requiredAppliesOnlyWhereAValueCanBeMissing | required の付いたつまみ・送信ボタンが値の不足と判定され、form を送れなかった
+M6a-13 | FormSubmissionRulesTest#theFirstInvalidControlIsReported | form の reportValidity が、最初ではなく最後の満たさない欄へフォーカスした

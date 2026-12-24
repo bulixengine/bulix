@@ -107,7 +107,7 @@ final class GlobalAttributes {
     /** {@code autocapitalize}: 要素自身（無ければ部品の form）の値を none・sentences・words・characters に写す。既定・不明は空。 */
     static String autocapitalize(HtmlElement el) {
         String v = el.getAttribute("autocapitalize");
-        if (v == null && isFormControl(el) && HtmlElementKinds.formOf(el) instanceof HtmlElement f) v = f.getAttribute("autocapitalize");
+        if (v == null && isFormControl(el) && FormRules.formOf(el) instanceof HtmlElement f) v = f.getAttribute("autocapitalize");
         if (v == null) return "";
         return switch (v.toLowerCase(Locale.ROOT)) {
             case "off", "none" -> "none";
@@ -121,7 +121,7 @@ final class GlobalAttributes {
     /** {@code autocorrect}: off なら偽、on・空・不正は真。無ければ部品の form、なお無ければ真。 */
     static boolean autocorrect(HtmlElement el) {
         String v = el.getAttribute("autocorrect");
-        if (v == null && isFormControl(el) && HtmlElementKinds.formOf(el) instanceof HtmlElement f) v = f.getAttribute("autocorrect");
+        if (v == null && isFormControl(el) && FormRules.formOf(el) instanceof HtmlElement f) v = f.getAttribute("autocorrect");
         return v == null || !v.equalsIgnoreCase("off");
     }
 

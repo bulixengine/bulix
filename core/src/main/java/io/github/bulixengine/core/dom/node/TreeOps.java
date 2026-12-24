@@ -173,6 +173,7 @@ final class TreeOps {
         parent.childList().arrange(next);
         if (doc != null) for (int i = from; i < nextEnd; i++) if (!stay.contains(next.get(i))) doc.rangesNodeInserted(parent, i, 1);
         records.forEach(Runnable::run);
+        if (!ordered) DocumentLink.reordered(parent);
         DocumentLink.childListChanged(parent);
     }
 

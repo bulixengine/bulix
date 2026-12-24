@@ -32,10 +32,14 @@ public final class FieldInput {
 
     /** 値を確定する: 変わっていれば書いて {@code input} を、いつも {@code change} を送る。 */
     void submit(HtmlNode control, String value) {
-        if (!value.equals(control.getAttributeOr("value", ""))) {
-            write(control, value);
-            control.dispatchEvent(CoreEvent.input("input", value, false, "insertText"));
-        }
+        if (!value.equals(control.getAttributeOr("value", ""))) enter(control, value);
+        else control.dispatchEvent(new CoreUIEvent("change", true, false, 0));
+    }
+
+    /** 今と違う値 {@code value} を書いて、{@code input} と {@code change} を送る。 */
+    void enter(HtmlNode control, String value) {
+        write(control, value);
+        control.dispatchEvent(CoreEvent.input("input", value, false, "insertText"));
         control.dispatchEvent(new CoreUIEvent("change", true, false, 0));
     }
 }

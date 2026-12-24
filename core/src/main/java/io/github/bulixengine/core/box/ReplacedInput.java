@@ -9,6 +9,7 @@ import io.github.bulixengine.core.dom.element.HostDrawer;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
+import io.github.bulixengine.core.dom.node.SelectOptions;
 import io.github.bulixengine.core.media.ImageChoice;
 import io.github.bulixengine.core.css.SourceSizes;
 import io.github.bulixengine.core.css.model.PropertyKeywords;
@@ -16,7 +17,6 @@ import io.github.bulixengine.core.raster.ExifOrientation;
 import io.github.bulixengine.core.raster.svg.SvgImage;
 import io.github.bulixengine.core.raster.svg.SvgSize;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -190,15 +190,7 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
         boolean gif = kind == ReplacedContent.IMAGE && isRemoteGif(source);
         List<String> labels = List.of();
         if (kind == ReplacedContent.SELECT) {
-            List<String> out = new ArrayList<>();
-            for (HtmlNode c : n.children()) {
-                if ("optgroup".equals(c.tag)) {
-                    for (HtmlNode o : c.children()) if (o.is(ElementRole.OPTION)) out.add(label(o));
-                } else if (c.is(ElementRole.OPTION)) {
-                    out.add(label(c));
-                }
-            }
-            labels = List.copyOf(out);
+            labels = SelectOptions.of(n).stream().map(SelectOptions::label).toList();
         }
         if (kind != ReplacedContent.SVG && kind != ReplacedContent.HOST_SCENE && svg == null && w > 0 && h > 0) ratio = w / h; // canvas・ラスタの画像は大きさの比
         io.github.bulixengine.core.paint.model.CanvasPixels canvas = kind == ReplacedContent.CANVAS
@@ -243,11 +235,6 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
         cut = src.indexOf('#');
         if (cut >= 0 && cut < end) end = cut;
         return src.substring(0, end).toLowerCase(java.util.Locale.ROOT).endsWith(".gif");
-    }
-
-    private static String label(HtmlNode o) {
-        String l = o.hasAttribute("label") ? o.getAttribute("label") : o.getTextContent();
-        return l == null ? "" : l.strip().replaceAll("\\s+", " ");
     }
 
     private static float attr(HtmlNode n, String name, int def) {

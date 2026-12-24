@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.dom.node;
 
+import io.github.bulixengine.web.FormData;
 import io.github.bulixengine.web.HTMLAudioElement;
 import io.github.bulixengine.web.HTMLButtonElement;
 import io.github.bulixengine.web.HTMLFieldSetElement;
@@ -10,7 +11,6 @@ import io.github.bulixengine.web.HTMLOutputElement;
 import io.github.bulixengine.web.HTMLSelectElement;
 import io.github.bulixengine.web.HTMLTextAreaElement;
 import io.github.bulixengine.web.HTMLVideoElement;
-import io.github.bulixengine.core.dom.element.ElementRole;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
@@ -58,37 +58,35 @@ final class HtmlElementKinds {
         else el.removeAttribute(attribute);
     }
 
-    /** 部品の属する form（{@code form} 属性の id、無ければ祖先の form。HTML §4.10.17.3）。 */
-    @Nullable
-    static HTMLFormElement formOf(HtmlElement el) {
-        String id = el.getAttribute("form");
-        if (id != null) {
-            return el.getOwnerDocument() instanceof HtmlDocument doc && doc.getElementById(id) instanceof HTMLFormElement f ? f : null;
-        }
-        for (HtmlNode a = el.parent(); a != null; a = a.parent()) {
-            if (a instanceof HTMLFormElement f) return f;
-        }
-        return null;
-    }
-
     /** 制約の検証の口（§4.10.20.3）を持つ部品。中身は {@link HtmlElement} の内部の口。 */
     abstract static class Listed extends HtmlElement {
         Listed(String tag) { super(tag); }
 
-        @Nullable public HTMLFormElement getForm() { return formOf(this); }
+        @Nullable public HTMLFormElement getForm() { return (HTMLFormElement) FormRules.formOf(this); }
 
         public String getName() { return reflect(this, "name"); }
 
         public void setName(String name) { setAttribute("name", name == null ? "" : name); }
     }
 
-    /** 名前・無効の属性を持つ部品。 */
+    /** 名前・無効の属性を持つ部品。form の送信とリセットは、種類ごとの {@link #appendEntries} と {@link #resetState} を使う（M6a-13）。 */
     abstract static class Control extends Listed {
         Control(String tag) { super(tag); }
 
         public boolean isDisabled() { return hasAttribute("disabled"); }
 
         public void setDisabled(boolean disabled) { reflectBoolean(this, "disabled", disabled); }
+
+        /** 送る値を {@code data} へ足す（使える部品だけが呼ばれる。{@code submitter} は押した送信ボタンか。HTML §4.10.22.4）。 */
+        void appendEntries(FormData data, boolean submitter) {}
+
+        /** 初めの状態へ戻す（{@link HtmlElement#captureFormDefaults} の記録。HTML の reset algorithm）。 */
+        void resetState() {}
+
+        /** 名前があれば、その名前で {@code value} を足す。 */
+        final void append(FormData data, String value) {
+            if (!getName().isEmpty()) data.append(getName(), value);
+        }
     }
 
     /** 値を持つ部品（{@code value} 属性を映す）。 */
@@ -103,6 +101,15 @@ final class HtmlElementKinds {
             boolean replaced = !next.equals(getValue());
             setAttribute("value", next);
             if (replaced) TextControls.valueReplaced(this);
+        }
+
+        @Override void appendEntries(FormData data, boolean submitter) { append(data, ConstraintValidator.getControlValue(this)); }
+
+        @Override void resetState() { restore("value", initialValue()); }
+
+        final void restore(String attribute, @Nullable String initial) {
+            if (initial != null) setAttribute(attribute, initial);
+            else removeAttribute(attribute);
         }
     }
 
@@ -158,7 +165,34 @@ final class HtmlElementKinds {
         @Override
         public void setChecked(boolean checked) {
             captureFormDefaults();
+            if (checked && getType().equals("radio")) FormRules.uncheckOthers(this);
             reflectBoolean(this, "checked", checked);
+        }
+
+        @Override
+        void appendEntries(FormData data, boolean submitter) {
+            switch (getType()) {
+                case "checkbox", "radio" -> {
+                    if (isChecked()) append(data, getAttributeOr("value", "on"));
+                }
+                case "submit", "reset", "button" -> {
+                    if (submitter) super.appendEntries(data, true);
+                }
+                case "image" -> { // 押した点（このエンジンのクリックは画像の中の点を持たないので 0）
+                    String prefix = getName().isEmpty() ? "" : getName() + ".";
+                    if (submitter) data.append(prefix + "x", "0");
+                    if (submitter) data.append(prefix + "y", "0");
+                }
+                default -> super.appendEntries(data, submitter);
+            }
+        }
+
+        @Override
+        void resetState() {
+            switch (getType()) {
+                case "checkbox", "radio" -> restore("checked", isDefaultChecked() ? "" : null);
+                default -> super.resetState();
+            }
         }
     }
 
@@ -170,43 +204,22 @@ final class HtmlElementKinds {
             String t = reflect(this, "type").toLowerCase(Locale.ROOT);
             return t.equals("reset") || t.equals("button") ? t : "submit";
         }
+
+        @Override
+        void appendEntries(FormData data, boolean submitter) {
+            if (submitter) append(data, reflect(this, "value"));
+        }
     }
 
     static final class Select extends Valued implements HTMLSelectElement {
         Select(String tag) { super(tag); }
 
-        /**
-         * HTML §4.10.7 の {@code value}: 選ばれた選択肢の値。この版は選んだ値を {@code value} 属性に持ち、無ければ {@code selected} の付いた
-         * 最初の選択肢、それも無ければ無効でない最初の選択肢（単一選択の選択の設定の手順）。選択肢の値は {@code value} 属性、無ければ文字。
-         */
+        /** 選ばれている最初の選択肢の値（無ければ空。HTML §4.10.7。{@link SelectOptions}）。 */
+        @Override public String getValue() { return SelectOptions.valueOf(this); }
+
         @Override
-        public String getValue() {
-            String chosen = getAttribute("value");
-            if (chosen != null) return chosen;
-            HtmlNode firstEnabled = null;
-            for (HtmlNode o : options()) {
-                if (o.hasAttribute("selected")) return optionValue(o);
-                if (firstEnabled == null && !o.hasAttribute("disabled")) firstEnabled = o;
-            }
-            return firstEnabled != null ? optionValue(firstEnabled) : "";
-        }
-
-        private java.util.List<HtmlNode> options() {
-            java.util.List<HtmlNode> out = new java.util.ArrayList<>();
-            for (HtmlNode c : children()) {
-                if (c.is(ElementRole.OPTION)) out.add(c);
-                else if (c instanceof HtmlElement g && "optgroup".equals(g.getLocalName())) {
-                    for (HtmlNode o : g.children()) if (o.is(ElementRole.OPTION)) out.add(o);
-                }
-            }
-            return out;
-        }
-
-        private static String optionValue(HtmlNode option) {
-            String v = option.getAttribute("value");
-            if (v != null) return v;
-            String text = option.getTextContent();
-            return text == null ? "" : AsciiWhitespace.stripAndCollapse(text);
+        void appendEntries(FormData data, boolean submitter) {
+            for (HtmlNode o : SelectOptions.selected(this)) if (!SelectOptions.isDisabled(o)) append(data, SelectOptions.value(o));
         }
     }
 

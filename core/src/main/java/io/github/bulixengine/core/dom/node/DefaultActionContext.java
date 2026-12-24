@@ -13,9 +13,6 @@ public interface DefaultActionContext {
     /** a[href] などのナビゲーション実行。 */
     void navigateTo(String href);
 
-    /** フォームのアクション実行 (onsubmit, onreset 等)。 */
-    void executeFormAction(HtmlNode form, String eventType);
-
     /** フォーカス移動。 */
     default void setFocus(HtmlNode node) {}
 

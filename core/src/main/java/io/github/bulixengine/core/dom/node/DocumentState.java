@@ -56,6 +56,13 @@ public interface DocumentState {
     /** 子の並びが変わった（再スタイルの無効化）。 */
     void invalidateChildList(HtmlNode parent);
 
+    /**
+     * {@code parent} の子の、部品か {@code legend} を含む部分木 {@code child} が加わったか外れた（null なら残る子の順が替わった）: 離れた部品の無効
+     * （どの {@code legend} が最初か）と、離れた form の検証の状態（{@code form} 属性で持つ部品）が替わり得る（M6a-13）。
+     */
+    default void invalidateMoved(HtmlNode parent, HtmlNode child) {
+    }
+
     /** 属性に依らずに欄 {@code field} の検証の状態（{@code :valid}・{@code :invalid}）が変わった。 */
     void invalidateValidity(HtmlNode field);
 

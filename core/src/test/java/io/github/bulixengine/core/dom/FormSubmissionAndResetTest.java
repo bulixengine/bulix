@@ -6,7 +6,7 @@ import io.github.bulixengine.core.dom.node.*;
 import io.github.bulixengine.core.dom.parser.*;
 
 import io.github.bulixengine.web.FormData;
-import io.github.bulixengine.core.dom.node.FormController;
+import io.github.bulixengine.core.dom.node.FormRules;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import org.junit.jupiter.api.DisplayName;
@@ -208,10 +208,10 @@ public class FormSubmissionAndResetTest {
         body.appendChild(outsideSubmitBtn);
 
         // 関連付けの検証
-        assertSame(form, FormController.getFormOwner(outsideInput));
-        assertSame(form, FormController.getFormOwner(outsideSubmitBtn));
+        assertSame(form, FormRules.formOf(outsideInput));
+        assertSame(form, FormRules.formOf(outsideSubmitBtn));
 
-        List<HtmlElement> controls = FormController.getFormControls(form);
+        List<HtmlElement> controls = FormRules.controlsOf(form);
         assertTrue(controls.contains(outsideInput), "フォーム外の input が controls に含まれること");
         assertTrue(controls.contains(outsideSubmitBtn), "フォーム外の button が controls に含まれること");
 

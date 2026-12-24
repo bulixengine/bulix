@@ -18,7 +18,11 @@ public interface HTMLSelectElement extends HTMLElement {
 
     void setDisabled(boolean disabled);
 
-    /** 値（{@code value}）。このエンジンは編集した値を {@code value} 属性に書くので、属性と同じ値（対応表の「Java の表記差」）。 */
+    /**
+     * 値（{@code value}）: 選ばれている最初の選択肢の値（選択肢の {@code value} 属性、無ければ文字）。何も選ばれていなければ空。このエンジンは利用者か
+     * {@link #setValue} の選んだ値を {@code select} の {@code value} 属性に持ち、無ければ {@code selected} 属性の選択肢、それも無ければ（ドロップダウンでは）
+     * 無効でない最初の選択肢が選ばれている。
+     */
     String getValue();
 
     void setValue(String value);

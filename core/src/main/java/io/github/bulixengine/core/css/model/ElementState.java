@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.css.model;
 
 
+import io.github.bulixengine.core.dom.node.FormRules;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
 /**
@@ -43,12 +44,12 @@ public record ElementState(int flags) {
         return new ElementState(HOVER);
     }
 
-    /** DOM ノードの静的属性（checked / disabled / indeterminate / open）から初期状態を導出する。 */
+    /** 対話に依らない状態: 無効（{@link FormRules#isDisabled}）と、静的な属性（checked / indeterminate / open）。 */
     public static ElementState fromNodeAttributes(HtmlNode node) {
-        if (node == null || !node.hasAttributes()) return NONE;
-        int f = 0;
+        if (node == null) return NONE;
+        int f = FormRules.isDisabled(node) ? DISABLED : 0;
+        if (!node.hasAttributes()) return of(f);
         if (node.hasAttribute("checked")) f |= CHECKED;
-        if (node.hasAttribute("disabled")) f |= DISABLED;
         if (node.hasAttribute("indeterminate")) f |= INDETERMINATE;
         if (node.hasAttribute("open")) f |= OPEN;
         return of(f);

@@ -316,11 +316,18 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
     private Boolean defaultChecked = null;
 
     public String getDefaultValue() {
+        String initial = initialValue();
+        return initial != null ? initial : "";
+    }
+
+    /** 初めの {@code value} 属性（無かったなら null。{@link #captureFormDefaults}）。 */
+    @Nullable
+    final String initialValue() {
         if (!defaultValueInitialized) {
             defaultValue = attrs.get("value");
             defaultValueInitialized = true;
         }
-        return defaultValue != null ? defaultValue : "";
+        return defaultValue;
     }
 
     public boolean isDefaultChecked() {
@@ -379,7 +386,7 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
 
     @Override
     public void click() {
-        if (definition().formControl() && hasAttribute("disabled") || clickInProgress) return;
+        if (clickInProgress || definition().formControl() && FormRules.isDisabled(this)) return;
         clickInProgress = true;
         try {
             dispatchEvent(new CoreEvent.CoreMouseEvent("click", true, true, 0, 0, 0, 0, 0,
@@ -391,7 +398,7 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
 
     @Override
     public void focus() {
-        if (hasAttribute("disabled") || isInertState()) return;
+        if (FormRules.isDisabled(this) || isInertState()) return;
         io.github.bulixengine.web.Document ownerDoc = getOwnerDocument();
         if (ownerDoc instanceof HtmlDocument doc) {
             doc.setFocusedElement(this, false);
@@ -421,27 +428,15 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
     }
 
     public boolean checkValidity() {
-        if ("form".equalsIgnoreCase(this.tag)) {
-            return FormController.checkFormValidity(this);
-        }
-        if (!isWillValidate()) return true; // 検証に加わらない部品は常に満たす（HTML §4.10.20.3）
-        ValidityState state = getValidity();
-        if (!state.isValid()) {
-            dispatchEvent(new CoreEvent("invalid", false, true));
-            return false;
-        }
-        return true;
+        return validate(false);
     }
 
     public boolean reportValidity() {
-        if ("form".equalsIgnoreCase(this.tag)) {
-            return FormController.reportFormValidity(this);
-        }
-        boolean valid = checkValidity();
-        if (!valid) {
-            focus();
-        }
-        return valid;
+        return validate(true);
+    }
+
+    private boolean validate(boolean report) {
+        return this instanceof HtmlElementKinds.Form ? FormController.validateForm(this, report) : FormController.validate(List.of(this), report);
     }
 
     public void setCustomValidity(String error) {
@@ -469,7 +464,7 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
     }
 
     public void reset() {
-        FormController.resetForm(this);
+        FormController.reset(this);
     }
 
     // ---- 再生の操作（HTMLMediaElement。M6i ⑤。状態は要素が今の src ごとに持つ MediaPlayback。M6f-7H-2） ----
