@@ -65,6 +65,13 @@ public final class SelectController {
         version++;
     }
 
+    /** 部分木 {@code subtree} が文書から外れた: 中の {@code <select>} の一覧は閉じる。閉じたか。 */
+    boolean removed(HtmlNode subtree) {
+        if (!subtree.contains(popup.select())) return false;
+        close();
+        return true;
+    }
+
     /** 点の上に一覧があるか。 */
     public boolean contains(double x, double y) {
         return popup.isOpen() && popup.contains(x, y);

@@ -61,7 +61,7 @@ public final class MotionTable {
     public record Channel(HtmlNode node, MotionCurve curve, boolean keyframesStack) {
         /** 節がまだ文書にあり、鍵の番号のままか（論理のスレッドから呼ぶ）。 */
         boolean attached(int key) {
-            return node.paintHandle() == handleOf(key);
+            return node.hasNodeId() && node.paintHandle() == handleOf(key); // 外れた節に番号を振らない
         }
     }
 

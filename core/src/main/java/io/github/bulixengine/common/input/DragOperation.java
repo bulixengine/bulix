@@ -55,8 +55,12 @@ final class DragOperation {
     /** 始まった時の文書が、まだビューの今の文書か。 */
     boolean isHere() { return view.domDocument() == document; }
 
+    /** 引いた要素（ビューの外から来たか、始まった時の文書から出ていれば null）。 */
+    @Nullable
+    private HtmlNode sourceHere() { return source != null && document.contains(source) ? source : null; }
+
     DragSnapshot snapshot() {
-        return new DragSnapshot(true, source, data.typesList(), effect, data.effectAllowed(), DragSnapshot.cursorFor(effect));
+        return new DragSnapshot(true, sourceHere(), data.typesList(), effect, data.effectAllowed(), DragSnapshot.cursorFor(effect));
     }
 
     // ---- 引いた側 ----
@@ -79,7 +83,8 @@ final class DragOperation {
 
     /** 行った効果を {@code dragend} で知らせる。 */
     void end(String done) {
-        if (source != null && source.isConnected()) send("dragend", source, null, done);
+        HtmlNode from = sourceHere();
+        if (from != null) send("dragend", from, null, done);
     }
 
     // ---- 落とす側 ----

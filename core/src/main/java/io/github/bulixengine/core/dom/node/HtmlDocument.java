@@ -100,7 +100,7 @@ public class HtmlDocument extends HtmlNode implements Document {
             if (reactions != null) reactions.end();
         } finally {
             owner = DocumentOwner.NONE;
-            layoutObservers = new LayoutObservers();
+            layoutObservers.end(this);
             lent.close();
             setInteractionState(null);
         }
@@ -135,6 +135,19 @@ public class HtmlDocument extends HtmlNode implements Document {
     void rangesNodeRemoving(HtmlNode removed, HtmlNode parent, int index) {
         forEachRange(r -> r.onRemove(removed, parent, index));
     }
+
+    /** {@code parent} とその子孫に境界のある範囲（無ければ空）。 */
+    List<HtmlRange> rangesWithin(HtmlNode parent) {
+        List<HtmlRange> out = new ArrayList<>(0);
+        forEachRange(r -> {
+            if (parent.contains(r.startNode) || parent.contains(r.endNode)) out.add(r);
+        });
+        return out;
+    }
+
+    /** 文書の選択の範囲（無ければ null）と、その向き。 */
+    @Nullable HtmlRange selectedRange() { return selection == null ? null : selection.range(); }
+    boolean selectsBackward() { return selection != null && selection.backward(); }
 
     void rangesReplaceData(HtmlNode node, int offset, int count, int newLength) {
         forEachRange(r -> r.onReplaceData(node, offset, count, newLength));
@@ -261,8 +274,8 @@ public class HtmlDocument extends HtmlNode implements Document {
     // CSSOM View（レイアウト結果の読み取り）
     // ==========================================
 
-    /** レイアウトの観測者（寿命の終わりに丸ごと手放す）。 */
-    private LayoutObservers layoutObservers = new LayoutObservers();
+    /** レイアウトの観測者（寿命の終わりに観測ごと終える）。 */
+    private final LayoutObservers layoutObservers = new LayoutObservers();
 
     /** レイアウト結果の読み口。ビューに入っていなければ CSSOM View は 0 を返す。 */
     @Nullable
@@ -287,7 +300,7 @@ public class HtmlDocument extends HtmlNode implements Document {
      * 監視を始めた（観測者を足した、または観測者が新しい対象を足した）: 次のフレームで、レイアウトが変わらなくても観測者へ知らせる
      * （監視の最初の 1 回。Intersection Observer §3.2.5・Resize Observer §3.4）。
      */
-    public void addLayoutObserver(LayoutObserver observer) {
+    void addLayoutObserver(LayoutObserver observer) {
         if (!ended) layoutObservers.add(observer);
     }
 
@@ -296,17 +309,10 @@ public class HtmlDocument extends HtmlNode implements Document {
         return layoutObservers.added;
     }
 
-    public void removeLayoutObserver(LayoutObserver observer) { layoutObservers.remove(observer); }
+    /** この文書の節に {@code MutationObserver} が付いたことがあるか（無ければ、記録を作る前にやめる。登録は節が持つ。M6a-11）。 */
+    boolean mutationObserved;
 
-    private final List<io.github.bulixengine.core.dom.node.MutationObserverManager.HtmlMutationObserver> mutationObservers =
-            new java.util.concurrent.CopyOnWriteArrayList<>();
-
-    /** この文書を観測中の MutationObserver。文書と同じ寿命で、文書が捨てられれば一緒に解放される。 */
-    public List<io.github.bulixengine.core.dom.node.MutationObserverManager.HtmlMutationObserver> mutationObservers() {
-        return mutationObservers;
-    }
-
-    public void notifyLayoutObservers() { layoutObservers.deliver(window()); }
+    public void notifyLayoutObservers() { layoutObservers.deliver(this, window()); }
 
     public boolean hasInertAttributes() {
         return inertAttrCount > 0;
@@ -359,6 +365,13 @@ public class HtmlDocument extends HtmlNode implements Document {
         sheets.nodeChanged(parent);
         interactionState.changeLedger().append(parent, ChangeKind.CHILDREN);
         owner.domChanged(parent, null);
+    }
+
+    /**
+     * 外した部分木 {@code subtree} が同じ番号で戻った。外れていた間の変更は台帳に載っていないので、前に組んだ箱を使わせない（M6a-11）。
+     */
+    void returned(HtmlNode subtree) {
+        interactionState.changeLedger().append(subtree, ChangeKind.RETURNED);
     }
 
     /** {@link DocumentLink#nodeChanged} から呼ばれる。再スタイルを台帳へ書き（算出スタイルを使い回させない）、持ち主に知らせる。 */

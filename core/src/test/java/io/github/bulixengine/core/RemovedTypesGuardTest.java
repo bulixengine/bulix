@@ -283,6 +283,9 @@ class RemovedTypesGuardTest {
     /** P6 の順 2〜3 で消した、HTML のタグと属性から 3D の世界を同期する型・タグの表・場面の中に板を組む流れ。 */
     static final List<String> P6_DELETED_DECLARATIVE_SCENE_TYPES = List.of("Scene3DDomSync", "Scene3DTags", "ScenePanelFlow");
 
+    /** M6a-11 で消した、節の番号・節そのものを鍵にして状態を持つ表。状態は節の側の {@code NodeSlot} に置き、文書から外れたら捨てる。 */
+    static final List<String> M6A_11_DELETED_TYPES = List.of("VirtualNodeSlots", "NodeSlots");
+
     /**
      * 消した型の表（M7-0: 段ごとに同じ形で散っていた 9 本の番人〔{@code legacy*StaysGone}・{@code domArenaCopyStaysGone}・
      * {@code unwiredAndRemovedTypesStayGone}〕を 1 つにした）。鍵は消した段と行き先、値は識別子として戻ってはならない型の名前。
@@ -306,6 +309,7 @@ class RemovedTypesGuardTest {
             Map.entry("GL・Vulkan の描画器の包みと装置・窓・動画の内部の写し（M6f-7A。装置の契約 platform へ。描画器はエンジンが面の上に作る）", M6F_7A_DELETED_TYPES),
             Map.entry("コマンドごとに DOM をたどる編集（M6a-9。平文 EditText の位置 1 つへ）", M6A_9_DELETED_EDIT_TYPES),
             Map.entry("種類ごとの後始末と、文書が覚えるホストの受け手（M6a-10。持ち主ごと替える）", M6A_10_DELETED_TYPES),
+            Map.entry("節の番号や節を鍵にした状態の表（M6a-11。節の側の NodeSlot へ）", M6A_11_DELETED_TYPES),
             Map.entry("状態の値の束縛の、節の外の控えと直接の書き込み（M6a-10。節の持つ NodeBinding へ）", M6A_10_DELETED_BINDING_TYPES),
             Map.entry("ノード番号で命令する 3D の口と、別に並べた束（P6a。Three.js 風の Scene・Object3D へ）", P6A_DELETED_SCENE3D_TYPES),
             Map.entry("HTML のタグで 3D の世界を書く経路（P6。世界は Java の Scene、HTML は窓 <viewport-3d> だけ）", P6_DELETED_DECLARATIVE_SCENE_TYPES));

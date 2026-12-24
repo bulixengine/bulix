@@ -5,14 +5,10 @@ import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
-import org.jetbrains.annotations.Nullable;
-
-import java.util.Locale;
-
 /**
  * 1 つのビューの DOM の変更を次のフレームの予約へ写す口と、入力が欄の値とホバー / 押下 / フォーカスを書く口（M4-4a で {@code UiView} から
  * 分けた部品。{@link EngineView#edits()}）。どの経路（スクリプト・ホスト・状態の値・入力）から変えても DOM の変更は 1 つの口で届く（知らせずに DOM を
- * 書く口は無い。M6a-10）ので、対話状態（checked / open など）もここで合わせる。
+ * 書く口は無い。M6a-10）。
  */
 public final class DomEdits {
     private final ViewNodes view;
@@ -23,9 +19,8 @@ public final class DomEdits {
         this.interaction = interaction;
     }
 
-    /** 生きている文書が変わった（何が変わったかは変更台帳から読む）。属性 {@code attributeName} が決める対話状態を合わせ、次のフレームを頼む。 */
-    void changed(HtmlNode node, @Nullable String attributeName) {
-        if (attributeName != null) syncAttribute(node, attributeName, node.hasAttribute(attributeName));
+    /** 生きている文書が変わった（何が変わったかは変更台帳から読む）。次のフレームを頼む。 */
+    void changed() {
         view.requestRender();
     }
 
@@ -51,17 +46,6 @@ public final class DomEdits {
                 ? doc.setFocusedElement(target instanceof HtmlElement el ? el : null, focusVisible)
                 : interaction.setFocusedNode(target, focusVisible);
         if (changed) view.requestRestyle();
-    }
-
-    /** 属性の有無を対話状態（checked / disabled / indeterminate / open）へ写す。 */
-    private void syncAttribute(HtmlNode node, String attrName, boolean present) {
-        switch (attrName.toLowerCase(Locale.ROOT)) {
-            case "checked" -> interaction.setChecked(node, present);
-            case "disabled" -> interaction.setDisabled(node, present);
-            case "indeterminate" -> interaction.setIndeterminate(node, present);
-            case "open" -> interaction.setOpen(node, present);
-            default -> { }
-        }
     }
 
     /** 利用者が欄 {@code field} に入れた値を書く（今の値と同じなら何もしない。属性の変化ではない。{@link HtmlNode#enterValue}）。 */

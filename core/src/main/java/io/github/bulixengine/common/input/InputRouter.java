@@ -197,6 +197,22 @@ public final class InputRouter {
         return held;
     }
 
+    /**
+     * 部分木 {@code subtree} が文書から外れた: 入力の途中経過が持つ中の節を放す（M6a-11）。ポインタを押した要素が外れても、押下を使ったこと
+     * （{@link #heldConsumed}）は離すまで残る。
+     */
+    public void removed(HtmlNode subtree) {
+        if (subtree.contains(held)) held = null;
+        if (subtree.contains(seenField)) {
+            seenField = null;
+            redraw = true;
+        }
+        if (select.removed(subtree)) redraw = true;
+        edit.removed(subtree);
+        drag.removed(subtree);
+        tooltips.removed(subtree);
+    }
+
     /** 表示領域の大きさが変わった: 位置が古くなる一覧を閉じる。 */
     public void resized() {
         select.close();

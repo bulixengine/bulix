@@ -1,6 +1,9 @@
 package io.github.bulixengine.core.dom.node;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 /**
  * 文書 1 つ（{@link DomWindow}）のマイクロタスクの列と checkpoint（HTML §8.1.7.3 perform a microtask checkpoint。M6f-3B）。
@@ -37,6 +40,8 @@ final class Microtasks {
     private boolean performing;
     /** 変更の通知のマイクロタスクを入れたか（DOM の mutation observer microtask queued）。 */
     private boolean mutationNotifyQueued;
+    /** 次の通知で渡す観測者（記録か、外れた部分木への登録を持つもの。DOM の pending mutation observers）。 */
+    private final List<MutationObserverManager.HtmlMutationObserver> mutationObservers = new ArrayList<>(0);
 
     Microtasks(HtmlDocument document) {
         this.document = document;
@@ -56,17 +61,21 @@ final class Microtasks {
         queue.add(callback);
     }
 
-    /** 変更の記録が入った: 通知のマイクロタスクがまだ無ければ 1 つ入れる（DOM §4.3.2）。 */
-    void queueMutationObserverMicrotask() {
+    /** 観測者 {@code observer} に変更の記録が入った: 通知のマイクロタスクがまだ無ければ 1 つ入れる（DOM §4.3.2）。 */
+    void queueMutationObserver(MutationObserverManager.HtmlMutationObserver observer) {
+        if (!mutationObservers.contains(observer)) mutationObservers.add(observer);
         if (mutationNotifyQueued) return;
         mutationNotifyQueued = true;
         queue(this::notifyMutationObservers);
     }
 
-    /** DOM §4.3.2 notify mutation observers: 印を下ろし、記録を持つ観測者へ 1 回ずつ渡す。 */
+    /** DOM §4.3.2 notify mutation observers: 印を下ろし、記録を持つ観測者へ、観測者を作った順に 1 回ずつ渡す。 */
     private void notifyMutationObservers() {
         mutationNotifyQueued = false;
-        MutationObserverManager.notifyObservers(document);
+        List<MutationObserverManager.HtmlMutationObserver> now = new ArrayList<>(mutationObservers);
+        mutationObservers.clear();
+        now.sort(Comparator.comparingInt(MutationObserverManager.HtmlMutationObserver::order));
+        for (MutationObserverManager.HtmlMutationObserver o : now) o.deliver(errors());
     }
 
     boolean hasPending() {
@@ -116,6 +125,7 @@ final class Microtasks {
     void clear() {
         if (queue != null) queue.clear();
         mutationNotifyQueued = false;
+        mutationObservers.clear();
         scriptJobs = null;
     }
 

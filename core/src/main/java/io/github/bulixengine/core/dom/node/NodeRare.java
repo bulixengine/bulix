@@ -2,6 +2,7 @@ package io.github.bulixengine.core.dom.node;
 
 import io.github.bulixengine.core.dom.node.EventDispatcher.EventListenerEntry;
 
+import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -27,6 +28,60 @@ final class NodeRare {
     io.github.bulixengine.core.media.MediaPlayback media;
     /** ホストの場面の要素の描き手（文書から借りる。{@link HtmlElement#hostDrawer}。M6a-10）。 */
     io.github.bulixengine.core.kernel.Lease<io.github.bulixengine.core.dom.element.HostDrawer> drawer;
+
+    /** この節に付いた {@code MutationObserver} の登録（{@link MutationObserverManager}。無ければ null。M6a-11）。 */
+    List<MutationObserverManager.Registration> mutationObservers;
+    /** この節の大きさと見え方の観測（{@link Observations}。無ければ null。M6a-11）。 */
+    List<Observations.Observation> observations;
+
+    /** 持ち主ごとの状態の値（{@link NodeSlot}。文書から外れたら捨てる。M6a-11）。 */
+    volatile NodeSlot.Entry slots;
+    /** 今の番号の空間とは別の文書で、最後に持っていた番号（{@link NodeNumbering} が書く。M6a-11）。 */
+    private Reservation reserved;
+
+    /** この節の文書が {@code doc} になった: 付いている観測者を、その文書が知らせる相手に加える。 */
+    void entered(HtmlDocument doc) {
+        if (mutationObservers != null) doc.mutationObserved = true;
+        if (observations != null) for (Observations.Observation o : observations) doc.addLayoutObserver(o.observer);
+    }
+
+    /** 文書の番号の空間 {@code ids} で最後に持っていた番号と、その世代。空間は弱く指す（別の文書へ移った節が、前の文書を生かし続けない）。 */
+    private record Reservation(WeakReference<NodeIds> ids, int number, int generation, Reservation next) {
+        /** まだ取り戻せるか。 */
+        boolean holds() {
+            NodeIds in = ids.get();
+            return in != null && in.reserved(number, generation);
+        }
+
+        /** 取り戻せるものだけの並び（{@code drop} の空間のものは除く）。 */
+        static Reservation prune(Reservation r, NodeIds drop) {
+            if (r == null) return null;
+            Reservation rest = prune(r.next, drop);
+            if (!r.holds() || r.ids.get() == drop) return rest;
+            return rest == r.next ? r : new Reservation(r.ids, r.number, r.generation, rest);
+        }
+    }
+
+    /** {@code n} が別の空間の番号を持つ前に、今覚えている番号がまだ取り戻せるなら取っておく。 */
+    static void reserve(HtmlNode n) {
+        if (!n.ids.document || !n.ids.reserved(n.nodeId, n.numberGeneration)) return;
+        NodeRare r = n.rare();
+        r.reserved = new Reservation(new WeakReference<>(n.ids), n.nodeId, n.numberGeneration, Reservation.prune(r.reserved, n.ids));
+    }
+
+    /** 空間 {@code ids} で最後に持っていた番号が取り戻せるなら、{@code n} の欄へ戻す（{@link NodeIds#resume} の前）。 */
+    static void restoreReservation(HtmlNode n, NodeIds ids) {
+        NodeRare rare = n.rare;
+        if (rare == null || rare.reserved == null) return;
+        for (Reservation r = rare.reserved; r != null; r = r.next) {
+            if (r.ids.get() != ids || !r.holds()) continue;
+            n.ids = ids;
+            n.nodeId = r.number;
+            n.numberGeneration = r.generation;
+            break;
+        }
+        rare.reserved = Reservation.prune(rare.reserved, ids);
+    }
 
     /** {@code n} が根のときの番号の空間（無ければ null）。 */
     static NodeIds rootIds(HtmlNode n) {

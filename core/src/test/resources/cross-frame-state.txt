@@ -27,11 +27,10 @@ host/Invalidation | NONE | - | 欄を持たない公開の口（外の入力の�
 core/css/RuleSet#derived | RESOURCE | 規則の索引・無効化セット・:hover ほかの規則・規則の事実（M3f-2） | 規則の集合の実体（集合は不変で、規則が変わると集合ごと替わる） | RuleSetTest#derivedValuesBelongToTheSetAndChangeOnlyWithIt
 core/css/StyleSheet#declarationMemo | NONE | 部品（中身は DeclarationMemo の行） | - | -
 core/dom/node/NodeRare#inlineStyle | RESOURCE | style 属性を解いた宣言の組（M3f-2） | 属性の値の文字列（組が持つ解いた字句と ==。値は字句だけで決まる） | RuleSetTest#styleAttributesAreParsedOncePerWrittenValue
-core/dom/StateFlags#lastRememberedWidth,lastRememberedHeight | NONE | 仕様が持てと決めた状態（contain-intrinsic-size: auto の覚えた大きさ）で、作業を省くための記憶ではない | - | -
 core/dom/InteractionState#selectorQueries | NONE | 部品（中身は SelectorQueryCache の行。文書ごとに最初に問われたときに作る） | - | -
 core/css/SelectorQueryCache#parsed | RESOURCE | 文書の querySelector・matches が解いたセレクタ（M8-8 ③） | セレクタの文字列（§2.3 の L1。値は文字列だけで決まる）。文書ごと 256 件を超えたら空にする | SelectorQueryCacheTest#theDocumentRemembersParsedSelectorsUpToTheLimit, SelectorQueryCacheTest#theMemoryIsBoundedAndAnswersDoNotDependOnIt
 core/css/SelectorQueryCache | NONE | - | 欄は全部上の行 | -
-core/dom/InteractionState#lastTab | NONE | 入力（直前のタブの向き） | - | -
+core/dom/node/NodeIds#readings,committed,waitingId,waitingBorn,waitingLeft,waiting | CARRY | 外した節の番号のうち、確定したフレームか組んだ箱に載っていてまだ別の節へ渡せないものと、番号を読んだ組み立て・確定したフレームの回（M6a-11） | 載せないフレームが確定するか、どの確定したフレームにも載らないまま組み直したら、再利用へ回して抜く（待つ数は外した数まで。節は持たない） | ReattachNumbersTest#anElementReturnedAfterAnotherIsAddedKeepsItsOwnNumber,ReattachNumbersTest#whatChangedWhileDetachedIsDrawnAfterTheReturn,FrameOracleTest#detachAndReturnFuzzHasNoDifferenceFromTheFreshSurface
 #
 # ---- 箱の木とレイアウト ----
 core/box/CanvasContext2D#last,lastMod | CARRY | <canvas> の確定した画素の写しと、写したときの描いた回数（M6f-7G-2） | 描いた回数が同じなら同じ写しを返す（描けば数が進み新しく写す。大きさの属性が変われば作り直す） | CanvasSnapshotTest#unchangedCanvasesAreNotCopiedAgain, CanvasContractTest#drawingAppearsInTheNextFrameWithoutAHostAndOnlyThen
@@ -161,7 +160,7 @@ core/dom/node/NodeBinding#shown,reads,fresh | CARRY | 状態の値の束縛が�
 core/dom/node/NodeBinding | NONE | templates declares plan row display rowTemplate | 節に書かれた束縛・それを読み解いた物・一覧の行（節の中身で、前のフレームの値ではない） | -
 common/view/EngineView#lastLayoutCostNanos,lastLayoutFinishedNanos | NONE | 計測（リサイズの間引きの目安） | - | -
 common/view/InvalidationLevel | NONE | - | 列挙（次のフレームを予約する強さ）。欄を持たない | -
-common/input/InputFocus#lastX,lastY,lastLock | NONE | 入力（ポインタの位置と、そのときに捕捉していた要素） | - | -
+common/input/InputFocus#lastX,lastY,lastTurns | NONE | 入力（ポインタの位置と、そのときまでに捕捉が替わった回数） | - | -
 common/input/InputRouter#seenEdit,seenField | CARRY | 前に描き直しを頼んだときのキャレットの版と、フォーカスのある文字の欄（P6c） | 今の版・欄と違えば描き直しを頼む（中身は使い回さない） | CaretFramesTest#theCaretBlinksAndLeavesWithTheFocus
 common/view/InputSessionState#lastClickNode,lastClickTime,lastEventTime,lastRatio,lastSentX,lastSentY | NONE | 入力の途中経過（ダブルクリック・ドラッグの判定） | - | -
 common/view/SmoothScrolls#lastMs | NONE | なめらかなスクロールの時刻の歩み（動きの状態そのもの） | - | -

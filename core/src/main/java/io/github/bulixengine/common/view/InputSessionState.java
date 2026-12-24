@@ -36,6 +36,12 @@ public final class InputSessionState {
         this.pointer = pointer;
     }
 
+    /** 部分木 {@code subtree} が文書から外れた: 中の節への押下と、クリックの数えは続かない。 */
+    void removed(HtmlNode subtree) {
+        if (subtree.contains(lastClickNode)) lastClickNode = null;
+        if (pressedHit != null && subtree.contains(pressedHit.node())) pressedHit = null;
+    }
+
     public void addMove(double dx, double dy) {
         movedX += dx;
         movedY += dy;

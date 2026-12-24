@@ -36,7 +36,7 @@ public interface DocumentState {
 
     /**
      * {@code parent} の下から部分木 {@code subtree} が外れた。その中の節を、対話の状態から外す（HTML の removing steps）: フォーカスは無くなり（イベントは
-     * 出さない）、ホバーと押下は残った祖先までに縮み、Top Layer からは出る。
+     * 出さない）、ホバーと押下は残った祖先までに縮み、Top Layer からは出る。ビューがその中の節のために持つものも、ここから外す（M6a-11）。
      */
     default void removed(HtmlNode parent, HtmlNode subtree) {
     }

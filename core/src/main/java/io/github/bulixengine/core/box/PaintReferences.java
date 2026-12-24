@@ -4,6 +4,7 @@ import io.github.bulixengine.core.css.ClipPath;
 import io.github.bulixengine.core.css.ImageLayers;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.StyleSheet;
+import io.github.bulixengine.core.dom.node.ChangeKind;
 import io.github.bulixengine.core.dom.node.ChangeLedger;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.raster.svg.SvgReference;
@@ -120,6 +121,11 @@ final class PaintReferences {
             for (HtmlNode cur = ledger.frozenNode(i); cur != null && !targets.isEmpty(); cur = cur.parent()) {
                 List<Entry> hit = targets.remove(cur);
                 if (hit != null) for (Entry e : hit) if (!moved.contains(e)) moved.add(e);
+            }
+            if (!ledger.frozenIs(i, ChangeKind.RETURNED)) continue;
+            HtmlNode back = ledger.frozenNode(i); // 外れて戻った部分木は、中のどこでも変わり得た（M6a-11）
+            for (Map.Entry<HtmlNode, List<Entry>> t : targets.entrySet()) {
+                if (back.contains(t.getKey())) for (Entry e : t.getValue()) if (!moved.contains(e)) moved.add(e);
             }
         }
         for (Map.Entry<String, Entry> m : byId.entrySet()) {

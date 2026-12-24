@@ -1,8 +1,6 @@
 package io.github.bulixengine.common.input;
 
 import io.github.bulixengine.common.view.EngineView;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * キャレットの点滅（入力欄と {@code contenteditable} で共有。M6f-3E）。
@@ -16,8 +14,8 @@ final class CaretBlink {
 
     private final EngineView view;
     private final Runnable redraw;
-    @Nullable
-    private HtmlNode activeTarget;
+    /** 点滅しているか（どの対象かは {@link TextEditController} が持つ）。 */
+    private boolean running;
     private int timerId;
     private boolean visible = true;
 
@@ -29,17 +27,15 @@ final class CaretBlink {
     /**
      * フォーカス・選択・変換の状態に合わせて点滅を更新する。
      *
-     * @param target      今の編集対象（無ければ null）
+     * @param moved       編集の対象が替わったか（点滅を始めから数え直す）
      * @param shouldBlink 点滅させるか（フォーカス中・選択が折りたたみ済み・変換中でない）
      */
-    void sync(@Nullable HtmlNode target, boolean shouldBlink) {
-        if (!shouldBlink || target == null) {
+    void sync(boolean moved, boolean shouldBlink) {
+        if (!shouldBlink) {
             stop();
-            return;
-        }
-        if (target != activeTarget || timerId == 0) {
+        } else if (moved || timerId == 0) {
             cancelTimer();
-            activeTarget = target;
+            running = true;
             visible = true;
             schedule();
         }
@@ -47,7 +43,7 @@ final class CaretBlink {
 
     /** 編集・移動・押下の直後にキャレットを表示状態へ戻し、次の点滅を予約し直す。 */
     void resetVisible() {
-        if (activeTarget == null) return;
+        if (!running) return;
         boolean wasHidden = !visible;
         visible = true;
         cancelTimer();
@@ -58,8 +54,8 @@ final class CaretBlink {
     /** 点滅を止めてキャレットを初期状態（表示）へ戻す。 */
     void stop() {
         cancelTimer();
-        boolean changed = activeTarget != null || !visible;
-        activeTarget = null;
+        boolean changed = running || !visible;
+        running = false;
         visible = true;
         if (changed) redraw.run();
     }
@@ -82,11 +78,6 @@ final class CaretBlink {
 
     private void toggle() {
         timerId = 0;
-        if (activeTarget == null || !activeTarget.isConnected()) {
-            activeTarget = null;
-            visible = true;
-            return;
-        }
         visible = !visible;
         schedule();
         redraw.run();

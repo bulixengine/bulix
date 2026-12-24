@@ -33,8 +33,7 @@ class UiInputTest {
     }
 
     private static boolean checked(EngineView v, HtmlNode n) {
-        var st = v.interactionState().get(n);
-        return st != null && Boolean.TRUE.equals(st.tri(io.github.bulixengine.core.css.model.ElementState.CHECKED));
+        return v.interactionState().stateOf(n).checked();
     }
 
     @Test

@@ -148,6 +148,46 @@ class PointerLockTest {
         }
     }
 
+    /** 捕捉した要素が外れたら、すぐ次のフレームの前に戻しても・親ごと移しても・別のビューへ移しても、捕捉は終わる（M6a-11）。 */
+    @Test
+    void theCaptureEndsWhenTheElementLeavesEvenIfItComesBack() {
+        for (String way : List.of("remove", "back", "with its parent", "to another view")) {
+            log.clear();
+            try (StandaloneHost v = open(); StandaloneHost other = new StandaloneHost("<body style='margin:0'><div id='c'></div></body>", 200, 160, FontResolver.FALLBACK)) {
+                Document d = v.document();
+                Element g = game(v), body = d.getBody();
+                other.document().addEventListener("click", e -> log.add("other click"));
+                v.post(g::requestPointerLock);
+                settle(v);
+                assertSame(g, d.getPointerLockElement());
+                took();
+                v.post(() -> {
+                    Element box = d.createElement("div");
+                    if (way.equals("with its parent")) {
+                        body.appendChild(box);
+                        box.appendChild(g); // もう 1 度捕捉してから、親ごと移す
+                        g.requestPointerLock();
+                        box.remove();
+                        body.appendChild(box);
+                    } else {
+                        g.remove();
+                        if (way.equals("back")) body.insertBefore(g, body.getFirstChild());
+                        if (way.equals("to another view")) other.document().getElementById("c").appendChild(g);
+                    }
+                });
+                assertNull(d.getPointerLockElement(), way);
+                assertNull(other.document().getPointerLockElement(), way);
+                assertNull(v.inputFacts().pointerLock(), way);
+                settle(v);
+                assertTrue(took().contains("pointerlockchange false"), way + ": 知らせは元の文書へ");
+                v.mouseMove(20, 150);
+                v.mouseButton(true, 0);
+                v.mouseButton(false, 0);
+                assertEquals(List.of(), took(), way + ": 元のビューの入力は、捕捉していた要素へ届かない");
+            }
+        }
+    }
+
     @Test
     void theWindowHidesTheCursorAndSendsRelativeMotion() {
         Clock.Manual clock = new Clock.Manual(1_000_000_000L);

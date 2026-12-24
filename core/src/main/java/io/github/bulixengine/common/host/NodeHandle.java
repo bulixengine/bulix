@@ -13,7 +13,8 @@ import org.jetbrains.annotations.ApiStatus;
  *
  * @param view     ビューの印（{@link EngineSurface} が 1 つ持つ。ビューそのものは指さない）
  * @param document 文書の世代
- * @param number   節の番号（作ったときの番号。要素を外して入れ直し、番号が変わればこのハンドルは何も指さない）
+ * @param number   節の番号（作ったときの番号。外した要素が戻れば同じ番号に戻る。外している間にその番号がほかの要素へ渡っていれば別の番号になり、
+ *                 このハンドルは何も指さない。M6a-11）
  */
 @ApiStatus.Internal
 final class NodeHandle implements ElementHandle {

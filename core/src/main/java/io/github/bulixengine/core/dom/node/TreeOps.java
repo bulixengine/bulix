@@ -33,9 +33,9 @@ final class TreeOps {
         if (refChild == newChild) refChild = (HtmlNode) newChild.getNextSibling();
 
         Node prevSibling = refChild != null ? refChild.getPreviousSibling() : parent.getLastChild();
-        // すでに親がある場合は旧親から取り外す（挿入先にも番号の空間があるなら番号と状態を保つ）
+        // すでに親がある場合は旧親から取り外す（同じ木の中で移るなら番号を保つ）
         if (newChild.parent != null) {
-            if (NodeNumbering.treeIds(parent, false) != null && newChild.hasNodeId()) newChild.movingInTree = true;
+            newChild.movingInTree = NodeNumbering.numberedIn(newChild, NodeNumbering.treeIds(parent, false));
             try {
                 newChild.parent.removeChild(newChild);
             } finally {
@@ -57,17 +57,8 @@ final class TreeOps {
         // 範囲の境界は 1 つずつ先頭から外したのと同じに動かす（外す前の木で、外す子の中の境界を断片の先頭へ寄せる）
         HtmlDocument fragmentDocument = fragment.ownerDocument;
         if (fragmentDocument != null) for (HtmlNode c : nodes) fragmentDocument.rangesNodeRemoving(c, fragment, 0);
-        // 挿入先にも番号の空間があるなら、番号と状態を保ったまま移す（1 個の挿入と同じ規則）
-        boolean keepIds = NodeNumbering.treeIds(parent, false) != null;
-        for (HtmlNode c : nodes) c.movingInTree = keepIds && c.hasNodeId();
-        try {
-            fragment.childList().removeEvery();
-        } finally {
-            for (HtmlNode c : nodes) {
-                c.movingInTree = false;
-                c.parent = null;
-            }
-        }
+        fragment.childList().removeEvery();
+        for (HtmlNode c : nodes) c.parent = null;
         MutationObserverManager.queueChildList(fragment, List.of(), List.copyOf(nodes), null, null);
         DocumentLink.childListChanged(fragment);
 
@@ -172,30 +163,40 @@ final class TreeOps {
         // 変わる所の、残る子（並びは変わり得る）
         Set<HtmlNode> stay = Collections.newSetFromMap(new IdentityHashMap<>());
         for (int i = from; i < nextEnd; i++) if (next.get(i).parent == parent) stay.add(next.get(i));
-        List<Runnable> records = recordsOf(parent, now, from, end, next, nextEnd, stay);
+        boolean ordered = keepsOrder(next, from, nextEnd, stay);
+        List<Runnable> records = recordsOf(parent, now, from, end, next, nextEnd, stay, ordered);
         HtmlDocument doc = parent.ownerDocument;
-        if (doc != null) for (int i = end - 1; i >= from; i--) if (!stay.contains(now.get(i))) doc.rangesNodeRemoving(now.get(i), parent, i);
+        if (doc != null) { // 外れる子 → 残る子の並べ替え → 加わる子の順に直す
+            for (int i = end - 1; i >= from; i--) if (!stay.contains(now.get(i))) doc.rangesNodeRemoving(now.get(i), parent, i);
+            if (!ordered) ChildMoves.update(doc, parent, now, from, end, next, nextEnd, stay);
+        }
         parent.childList().arrange(next);
         if (doc != null) for (int i = from; i < nextEnd; i++) if (!stay.contains(next.get(i))) doc.rangesNodeInserted(parent, i, 1);
         records.forEach(Runnable::run);
         DocumentLink.childListChanged(parent);
     }
 
+    /** 残る子 {@code stay} が、新しい並びの {@code [from, to)} でも前と同じ順か。 */
+    private static boolean keepsOrder(List<HtmlNode> next, int from, int to, Set<HtmlNode> stay) {
+        int last = -1;
+        for (int i = from; i < to; i++) {
+            HtmlNode c = next.get(i);
+            if (!stay.contains(c)) continue;
+            if (c.siblingIndex < last) return false;
+            last = c.siblingIndex;
+        }
+        return true;
+    }
+
     /**
      * {@link #arrange} の {@code childList} の記録（積む仕事。並べ替える前に求める）。残る子の順が同じなら、続けて外れる子・続けて加わる子の 1 かたまりに
      * 1 つ。残る子の順も替わるなら、変わる所の全てを入れ替えた 1 つ。観測者が居なければ空。
      */
-    private static List<Runnable> recordsOf(HtmlNode parent, List<HtmlNode> now, int from, int end, List<HtmlNode> next, int nextEnd, Set<HtmlNode> stay) {
+    private static List<Runnable> recordsOf(HtmlNode parent, List<HtmlNode> now, int from, int end, List<HtmlNode> next, int nextEnd, Set<HtmlNode> stay,
+                                            boolean ordered) {
         HtmlDocument doc = parent.ownerDocument;
-        if (doc == null || doc.mutationObservers().isEmpty()) return List.of();
+        if (doc == null || !doc.mutationObserved) return List.of();
         List<Runnable> out = new ArrayList<>();
-        int last = -1;
-        boolean ordered = true;
-        for (int i = from; i < nextEnd && ordered; i++) {
-            if (!stay.contains(next.get(i))) continue;
-            ordered = next.get(i).siblingIndex > last;
-            last = next.get(i).siblingIndex;
-        }
         if (!ordered) {
             List<Node> removed = List.copyOf(now.subList(from, end)), added = List.copyOf(next.subList(from, nextEnd));
             Node before = at(now, from - 1), after = at(now, end);

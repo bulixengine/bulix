@@ -68,6 +68,8 @@ public final class V3Frame {
     private StackingMotion stacking = StackingMotion.NONE;
     /** 次の全体の作り直しに渡す、作り直す前の要素の算出スタイル（{@link #rebuildKeepingHistory}。そのフレームだけ持つ）。 */
     private Map<HtmlNode, io.github.bulixengine.core.css.Style> history;
+    /** シーンを組んだときの、文書の番号を読んだ回（{@link io.github.bulixengine.core.dom.node.NodeIds#readings}。確定するときに番号の空間へ返す。M6a-11）。 */
+    private int numbersRead;
     /** 診断: 捨てた組み立て器が解き直した節・整形し直した箱の数（{@link #restyledNodes}）。 */
     private long retiredRestyled, retiredLaidOut;
 
@@ -144,6 +146,7 @@ public final class V3Frame {
         scene = emitter.emit(frag, pipeline.boxRoot(), w, h, scroll != null ? scroll.offsets() : null);
         profiler.end(PipelineStage.PAINT_TREE, t0);
         settleAnchors(doc, w, h);
+        numbersRead = doc.root.nodeIds().readings();
         return ledger == null || resized || scene.root != prevRoot || !onlyRestyleOrScroll(ledger);
     }
 
@@ -214,7 +217,7 @@ public final class V3Frame {
         if (SceneWindows.hasUnbuilt(scene)) {
             for (Map.Entry<HtmlNode, RememberedScroll> e : remembered.entrySet()) {
                 HtmlNode el = e.getKey();
-                if (!keep.containsKey(el) && el.isConnected() && !scene.contains(el.nodeId())) keep.put(el, e.getValue());
+                if (!keep.containsKey(el) && !scene.contains(el.nodeId())) keep.put(el, e.getValue());
             }
         }
         remembered.clear();
@@ -325,6 +328,11 @@ public final class V3Frame {
         return scene;
     }
 
+    /** 直近のシーンが確定した（M6a-11）: 載せなくなった節の番号を、文書 {@code root} の空間が再利用に回す。 */
+    void committed(HtmlNode root) {
+        if (scene != null) root.nodeIds().committed(numbersRead);
+    }
+
     /** 直近のシーンがあるか。 */
     boolean hasScene() {
         return scene != null;
@@ -398,6 +406,11 @@ public final class V3Frame {
         history = before;
         remembered.putAll(keepScroll);
         stacking = keepStacking;
+    }
+
+    /** 部分木 {@code subtree} が文書から外れた: 中の箱の覚えたスクロール量を忘れる（戻した箱は、置き直した所から追従する）。 */
+    void removed(HtmlNode subtree) {
+        if (!remembered.isEmpty()) remembered.keySet().removeIf(subtree::contains);
     }
 
     /** 文書を入れ替えた（前回の木を捨てて次のフレームで全体を作る）。 */

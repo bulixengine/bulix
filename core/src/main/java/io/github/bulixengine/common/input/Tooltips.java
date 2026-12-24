@@ -61,6 +61,13 @@ final class Tooltips {
         candidate = null;
     }
 
+    /** 部分木 {@code subtree} が文書から外れた: 中の要素のツールチップは消す。 */
+    void removed(HtmlNode subtree) {
+        if (!subtree.contains(candidate)) return;
+        hide();
+        candidate = null;
+    }
+
     private void hide() {
         if (timer != 0) view.timers().clearTimeout(timer);
         timer = 0;
@@ -73,7 +80,7 @@ final class Tooltips {
     private void show() {
         timer = 0;
         HtmlNode c = candidate;
-        if (dismissed || c == null || !c.isConnected()) return;
+        if (dismissed || c == null) return;
         String text = c.getAttribute("title");
         if (text == null || text.isEmpty()) return;
         shown = text.replace("\r\n", "\n").replace('\r', '\n');

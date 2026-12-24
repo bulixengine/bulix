@@ -40,34 +40,96 @@ class NodeIdsTest {
         int d1 = a.allocate(new Object());
         assertEquals(d0, d1, "動的な番号は再利用される");
 
-        assertTrue(a.reclaimStatic(i1, s1), "静的な節は同じ番号で戻れる");
+        assertTrue(a.resume(i1, a.generation(i1), s1), "静的な節は同じ番号で戻れる");
         assertSame(s1, a.owner(i1));
-        assertFalse(a.reclaimStatic(i0, s0), "使用中の番号は取り戻せない");
+        assertFalse(a.resume(i0, a.generation(i0), s0), "使用中の番号は取り戻せない");
         assertEquals(2, i2);
     }
 
+    /** 番号を読んだ組み立てがある番号は、載せないフレームが確定するまで再利用に回らない（M6a-11）。 */
     @Test
-    void nodeSlotsDropValuesWhenIdsAreRecycledOrReset() {
+    void aNumberThatWasReadWaitsForAFrameWithoutIt() {
         NodeIds a = new NodeIds();
-        Object owner = new Object();
-        NodeIds.NodeSlots<String> slots = a.slots(owner);
-        a.sealStatic();
-        int id = a.allocate("n");
-        slots.put(id, "state");
-        assertEquals("state", slots.get(id));
+        Object n = new Object();
+        int id = a.allocate(n), gen = a.generation(id);
+        a.reading();
+        a.committed(a.readings()); // id を載せたフレーム
+        a.free(id);
+        assertEquals(1, a.waitingCount());
+        assertNotEquals(id, a.allocate(new Object()), "同じフレームの中では、ほかの節へ渡らない");
+        assertTrue(a.resume(id, gen, n), "最後の持ち主は取り戻せる");
+        assertEquals(0, a.waitingCount());
 
         a.free(id);
-        assertNull(slots.get(id), "番号が解放されたら状態は無効");
-        int again = a.allocate("n2");
-        assertEquals(id, again);
-        assertNull(slots.get(again), "再利用された番号に古い状態は見えない");
+        a.reading();
+        assertEquals(1, a.waitingCount(), "組んだだけでは、確定したフレームにまだ載っている");
+        a.committed(a.readings());
+        assertEquals(0, a.waitingCount());
+        assertFalse(a.resume(id, gen, n), "再利用に回った番号は取り戻せない");
+        assertEquals(id, a.allocate(new Object()));
+    }
 
-        slots.put(again, "fresh");
-        a.reset();
-        assertNull(slots.get(again), "reset で全部無効");
-        assertSame(slots, a.slots(owner), "同じ持ち主には同じ表");
-        a.dropSlots(owner);
-        assertNotSame(slots, a.slots(owner));
+    /** 番号を組み立てが読む前に外したならすぐ返し、組んだだけで確定していないなら、組み直したら返す（M6a-11）。 */
+    @Test
+    void aNumberNeverCommittedDoesNotWaitForACommit() {
+        NodeIds a = new NodeIds();
+        a.reading();
+        a.committed(a.readings());
+        int early = a.allocate(new Object());
+        a.free(early);
+        assertEquals(0, a.waitingCount(), "どの組み立ても読んでいない");
+        int id = a.allocate(new Object());
+        a.reading(); // 位置の問いのための組み立て（確定しない）
+        a.free(id);
+        assertEquals(1, a.waitingCount(), "組んだ箱がまだ読まれ得る");
+        a.reading();
+        assertEquals(0, a.waitingCount(), "確定しないビューでも、待つ番号は増え続けない");
+    }
+
+    /** 待つ列は、どの順で取り戻しても・返しても壊れない（数の合計を、素直な表と照らす）。 */
+    @Test
+    void theQueueKeepsTrackInAnyOrder() {
+        java.util.Random rnd = new java.util.Random(11);
+        NodeIds a = new NodeIds();
+        java.util.List<int[]> live = new java.util.ArrayList<>(), gone = new java.util.ArrayList<>(); // 番号・世代
+        int built = 0;
+        java.util.Set<Integer> shown = new java.util.HashSet<>(), drawn = new java.util.HashSet<>(); // 組んだ箱と確定したフレームに載る番号
+        for (int step = 0; step < 20_000; step++) {
+            switch (rnd.nextInt(8)) {
+                case 0, 1, 2 -> {
+                    int id = a.allocate("n");
+                    for (int[] l : live) assertNotEquals(l[0], id);
+                    assertFalse(shown.contains(id) || drawn.contains(id), "載っている番号は渡さない");
+                    live.add(new int[] {id, a.generation(id)});
+                }
+                case 3, 4 -> {
+                    if (live.isEmpty()) continue;
+                    int[] l = live.remove(rnd.nextInt(live.size()));
+                    a.free(l[0]);
+                    gone.add(l);
+                }
+                case 5 -> {
+                    if (gone.isEmpty()) continue;
+                    int[] g = gone.remove(rnd.nextInt(gone.size()));
+                    boolean held = shown.contains(g[0]) && a.generation(g[0]) == g[1];
+                    if (a.resume(g[0], g[1], "n")) live.add(g);
+                    else assertFalse(held, "載っている番号は取り戻せる");
+                }
+                case 6 -> {
+                    a.reading();
+                    built = a.readings();
+                    shown.clear();
+                    for (int[] l : live) shown.add(l[0]);
+                }
+                default -> {
+                    a.committed(built);
+                    drawn.clear();
+                    drawn.addAll(shown);
+                }
+            }
+            assertEquals(live.size(), a.liveCount());
+            assertTrue(a.waitingCount() <= shown.size() + drawn.size(), "待つ番号は、組んだ箱と確定したフレームに載るものだけ");
+        }
     }
 
     @Test
@@ -87,7 +149,7 @@ class NodeIdsTest {
         assertEquals(3, a.allocate("x"));
         assertEquals(4, a.allocate("y"));
         assertEquals(6, a.allocate("z"));
-        assertFalse(a.reclaimStatic(0, o0), "使用中の静的な番号は取り戻せない");
+        assertFalse(a.resume(0, a.generation(0), o0), "使用中の静的な番号は取り戻せない");
         assertThrows(IllegalStateException.class, () -> a.restore(5, new Object()));
     }
 

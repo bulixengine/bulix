@@ -31,7 +31,15 @@ final class DragController {
      * 押した所から引ける物: 要素 {@code source} か、{@code selection} なら編集の対象 {@code source} の選択（文字は引き始める時に読む）。引かずに離せば、
      * {@code caretIn}（無ければ null）にキャレットを置く。
      */
-    private record Candidate(HtmlNode source, boolean selection, HtmlNode pressed, double x, double y, @Nullable HtmlNode caretIn) { }
+    private record Candidate(HtmlNode source, boolean selection, @Nullable HtmlNode pressed, double x, double y, @Nullable HtmlNode caretIn) {
+        /** 部分木 {@code gone} が文書から外れた後の、引ける物（引く要素が外れたなら null）。 */
+        @Nullable
+        Candidate without(HtmlNode gone) {
+            if (gone.contains(source)) return null;
+            boolean press = gone.contains(pressed), caret = gone.contains(caretIn);
+            return press || caret ? new Candidate(source, selection, press ? null : pressed, x, y, caret ? null : caretIn) : this;
+        }
+    }
 
     private final EngineView view;
     private final TextEditController edit;
@@ -152,7 +160,7 @@ final class DragController {
         }
         Candidate c = candidate;
         candidate = null;
-        if (c != null && c.caretIn() != null && c.caretIn().isConnected()) {
+        if (c != null && c.caretIn() != null) {
             edit.press(c.caretIn(), x, y);
             edit.release();
         }
@@ -173,6 +181,14 @@ final class DragController {
         op.leave();
         redraw.run();
         if (drag == op && !osDragHandoff && device.canDragOut()) handoffToOs(op);
+    }
+
+    /**
+     * 部分木 {@code subtree} が文書から外れた: 押しただけの物は忘れる。引いている途中の要素は放さない（{@code dragover} で引いている要素を並べ替える頁が
+     * ある。{@code dragend} を送るかは、終わったときに元の文書にいるかで決まる。{@link DragOperation}）。
+     */
+    void removed(HtmlNode subtree) {
+        if (candidate != null) candidate = candidate.without(subtree);
     }
 
     /** 進行中のドラッグをやめ、押した所の引ける物も忘れる。 */
@@ -207,7 +223,7 @@ final class DragController {
         drag = op;
         view.edits().press("");
         edit.release();
-        if (c.pressed().isConnected()) {
+        if (c.pressed() != null && c.pressed().isConnected()) { // 今送った dragstart の受け手が外したかもしれない
             c.pressed().dispatchEvent(CoreEvent.pointer("pointercancel", x, y, 0, view.inputState().pointer.current(), null));
         }
 

@@ -149,9 +149,9 @@ public class StateStyleTest {
         TestBoxes.Box cb = findById(root, "cb");
         assertEquals(0.4f, cb.style().typed().visual.opacity, 1e-4f);
 
-        state.setChecked(doc.root.getElementById("cb"), true);
-        state.setDisabled(doc.root.getElementById("btn"), true);
-        state.setOpen(doc.root.getElementById("det"), true);
+        doc.root.getElementById("cb").setAttribute("checked", "");
+        doc.root.getElementById("btn").setAttribute("disabled", "");
+        doc.root.getElementById("det").setAttribute("open", "");
         root = relayout(doc, state);
         cb = findById(root, "cb");
         TestBoxes.Box btn = findById(root, "btn");
@@ -161,7 +161,7 @@ public class StateStyleTest {
         assertEquals(0.25f, btn.style().typed().visual.opacity, 1e-4f);
         assertEquals("#333333", det.style().get(CssProperty.BACKGROUND_COLOR));
 
-        state.setIndeterminate(doc.root.getElementById("cb"), true);
+        doc.root.getElementById("cb").setAttribute("indeterminate", "");
         root = relayout(doc, state);
         cb = findById(root, "cb");
         assertEquals(0.7f, cb.style().typed().visual.opacity, 1e-4f);
@@ -428,12 +428,12 @@ public class StateStyleTest {
         TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state).scene());
         assertEquals("#111111", findById(root, "near").style().get(CssProperty.COLOR));
 
-        state.setChecked(doc.root.getElementById("cb"), true);
+        doc.root.getElementById("cb").setAttribute("checked", "");
         root = relayout(doc, state);
         assertEquals("#ff0000", findById(root, "near").style().get(CssProperty.COLOR));
         assertEquals("#111111", findById(root, "far").style().get(CssProperty.COLOR), "+ は直後の兄弟だけ");
 
-        state.setChecked(doc.root.getElementById("cb"), false);
+        doc.root.getElementById("cb").removeAttribute("checked");
         root = relayout(doc, state);
         assertEquals("#111111", findById(root, "near").style().get(CssProperty.COLOR));
     }
@@ -454,7 +454,7 @@ public class StateStyleTest {
         root = relayout(doc, state);
         assertEquals("#00ff00", findById(root, "b").style().get(CssProperty.BACKGROUND_COLOR));
 
-        state.setDisabled(doc.root.getElementById("in"), true);
+        doc.root.getElementById("in").setAttribute("disabled", "");
         root = relayout(doc, state);
         assertEquals("#0000ff", findById(root, "s").style().get(CssProperty.COLOR), "~ の後続の兄弟の子孫まで届く");
     }
@@ -499,7 +499,7 @@ public class StateStyleTest {
         TestBoxes.Box after = findById(root, "l_after");
         assertEquals("#111111", after.style().get(CssProperty.COLOR));
 
-        state.setChecked(doc.root.getElementById("cb"), true);
+        doc.root.getElementById("cb").setAttribute("checked", "");
         root = relayout(doc, state);
         after = findById(root, "l_after");
         assertSame(after, findById(root, "l_after"), "同じ箱のスタイルを書き換える");

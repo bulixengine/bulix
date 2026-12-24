@@ -22,6 +22,12 @@ public final class HtmlSelection implements Selection {
         this.document = document;
     }
 
+    /** 今の範囲（無ければ null）。 */
+    @Nullable
+    HtmlRange range() { return range; }
+
+    boolean backward() { return backward; }
+
     @Nullable
     @Override
     public Node getAnchorNode() {

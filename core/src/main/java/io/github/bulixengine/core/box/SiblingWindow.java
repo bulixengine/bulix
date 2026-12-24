@@ -4,6 +4,7 @@ import io.github.bulixengine.core.css.InvalidationSets;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * 子の並びの変わった親で、兄弟の位置を読む規則の一致が変わり得る子の範囲（M5-13。§1.4 の 16）。以前は位置を読む規則がある文書では、
@@ -21,23 +22,23 @@ final class SiblingWindow {
 
     /**
      * 解き直す子の DOM の位置の区間 {@code [lo, hi)}（{@code lo << 32 | hi}）。{@code prev} は前回の子の箱の並び（前回の DOM の子と 1 対 1）、
-     * {@code dom} は今の子の並び。
+     * {@code dom} は今の子の並び、{@code returned} は外れて戻った節（同じ所にあっても、外れている間に変わり得た。窓に入れる）。
      */
-    static long of(List<HtmlNode> dom, BoxChildren prev, InvalidationSets sets) {
+    static long of(List<HtmlNode> dom, BoxChildren prev, InvalidationSets sets, Set<HtmlNode> returned) {
         int n = dom.size(), m = prev.size();
         // 先頭から同じ節が続く数 p と、その後ろで末尾から同じ節が続く数 s
         int p = 0;
         for (int c = 0, cc = prev.chunkCount(); c < cc && p < n; c++) {
             BoxChunk ch = prev.chunk(c);
             int i = 0;
-            for (int cs = ch.size(); i < cs && p < n && dom.get(p) == ch.get(i).node; i++) p++;
+            for (int cs = ch.size(); i < cs && p < n && dom.get(p) == ch.get(i).node && !returned.contains(dom.get(p)); i++) p++;
             if (i < ch.size()) break;
         }
         int s = 0;
         for (int c = prev.chunkCount() - 1; c >= 0; c--) {
             BoxChunk ch = prev.chunk(c);
             int i = ch.size() - 1;
-            for (; i >= 0 && s < n - p && s < m - p && dom.get(n - 1 - s) == ch.get(i).node; i--) s++;
+            for (; i >= 0 && s < n - p && s < m - p && dom.get(n - 1 - s) == ch.get(i).node && !returned.contains(ch.get(i).node); i--) s++;
             if (i >= 0) break;
         }
         int pe = elements(dom, 0, p), se = elements(dom, n - s, n);

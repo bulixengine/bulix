@@ -74,6 +74,8 @@ public final class DomWindow implements Window, ListenerTarget {
     public final PointerLock pointerLock;
     private final TargetListeners listeners = new TargetListeners();
     private final Microtasks microtasks;
+    /** 作った {@code MutationObserver} の数（知らせる順）。 */
+    private int mutationObservers;
     private volatile @Nullable Host host;
     private volatile UserErrors errors = UserErrors.LOG;
 
@@ -294,7 +296,7 @@ public final class DomWindow implements Window, ListenerTarget {
 
     @Override
     public MutationObserver newMutationObserver(MutationCallback callback) {
-        return new MutationObserverManager.HtmlMutationObserver(callback);
+        return new MutationObserverManager.HtmlMutationObserver(callback, mutationObservers++);
     }
 
     @Override
