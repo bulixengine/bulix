@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.scene3d;
 
+import io.github.bulixengine.core.kernel.Lease;
 import io.github.bulixengine.core.scene3d.MotionAction;
 import io.github.bulixengine.core.scene3d.MotionClip;
 import io.github.bulixengine.core.scene3d.MotionMixer;
@@ -11,20 +12,31 @@ import io.github.bulixengine.extension.scene3d.Object3D;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
-/** {@link AnimationMixer} の実装（状態は {@link MotionMixer} が持つ）。根を捨てた後と場面が終わった後は {@link IllegalStateException}。 */
+/**
+ * {@link AnimationMixer} の実装: 動かす木の根だけを持ち、再生の状態は場面から借りる。根を捨てた後と場面が終わった後は {@link IllegalStateException}。
+ */
 final class MixerImpl implements AnimationMixer {
+    /** 場面から借りた状態と、動きごとの取っ手（同じ動きにはいつも同じ物）。 */
+    private record State(MotionMixer mixer, Map<MotionClip, Action> actions) {
+    }
+
+    /** 場面から借りた再生 1 つと、それを作った動き。 */
+    private record Playing(ClipImpl clip, MotionAction motion) {
+    }
+
     private final NodeImpl root;
-    private final MotionMixer mixer;
-    private final Map<MotionClip, Action> actions = new IdentityHashMap<>();
+    private final Lease<State> state;
 
     MixerImpl(NodeImpl root) {
         this.root = root;
-        this.mixer = new MotionMixer(root.host.world(), root.id());
+        MotionMixer mixer = new MotionMixer(root.world.get(), root.id());
+        this.state = root.world.get().lend(new State(mixer, new IdentityHashMap<>()));
     }
 
+    /** 書き換える相手（根を捨てた・場面が終わったなら断る）。 */
     private MotionMixer live() {
         root.id();
-        return mixer;
+        return state.get().mixer();
     }
 
     @Override public Object3D getRoot() { return root; }
@@ -33,15 +45,15 @@ final class MixerImpl implements AnimationMixer {
     public AnimationAction clipAction(AnimationClip clip) {
         if (!(clip instanceof ClipImpl c)) throw new IllegalArgumentException("Scene から得た動きではない");
         MotionAction action = live().action(c.data());
-        return actions.computeIfAbsent(c.data(), k -> new Action(c, action));
+        return state.get().actions().computeIfAbsent(c.data(), k -> new Action(root, root.world.get().lend(new Playing(c, action))));
     }
 
     @Override
     public void update(double deltaSeconds) { live().update(finite(deltaSeconds, "deltaSeconds")); }
 
-    @Override public double getTime() { return mixer.time(); }
+    @Override public double getTime() { return state.get().mixer().time(); }
 
-    @Override public double getTimeScale() { return mixer.timeScale(); }
+    @Override public double getTimeScale() { return state.get().mixer().timeScale(); }
 
     @Override public void setTimeScale(double timeScale) { live().timeScale(finite(timeScale, "timeScale")); }
 
@@ -58,22 +70,16 @@ final class MixerImpl implements AnimationMixer {
     }
 
     /** {@link AnimationAction} の実装（状態は {@link MotionAction} が持つ）。 */
-    private final class Action implements AnimationAction {
-        private final ClipImpl clip;
-        private final MotionAction action;
-
-        Action(ClipImpl clip, MotionAction action) {
-            this.clip = clip;
-            this.action = action;
-        }
-
+    private record Action(NodeImpl root, Lease<Playing> playing) implements AnimationAction {
         /** 書き換える相手（根を捨てた・場面が終わったなら断る）。 */
         private MotionAction live() {
             root.id();
-            return action;
+            return motion();
         }
 
-        @Override public AnimationClip getClip() { return clip; }
+        private MotionAction motion() { return playing.get().motion(); }
+
+        @Override public AnimationClip getClip() { return playing.get().clip(); }
 
         @Override
         public AnimationAction play() {
@@ -93,9 +99,9 @@ final class MixerImpl implements AnimationMixer {
             return this;
         }
 
-        @Override public boolean isRunning() { return action.isRunning(); }
+        @Override public boolean isRunning() { return motion().isRunning(); }
 
-        @Override public boolean isPaused() { return action.isPaused(); }
+        @Override public boolean isPaused() { return motion().isPaused(); }
 
         @Override
         public AnimationAction setPaused(boolean paused) {
@@ -103,7 +109,7 @@ final class MixerImpl implements AnimationMixer {
             return this;
         }
 
-        @Override public double getTime() { return action.getTime(); }
+        @Override public double getTime() { return motion().getTime(); }
 
         @Override
         public AnimationAction setTime(double seconds) {
@@ -111,7 +117,7 @@ final class MixerImpl implements AnimationMixer {
             return this;
         }
 
-        @Override public double getTimeScale() { return action.getTimeScale(); }
+        @Override public double getTimeScale() { return motion().getTimeScale(); }
 
         @Override
         public AnimationAction setTimeScale(double timeScale) {
@@ -119,7 +125,7 @@ final class MixerImpl implements AnimationMixer {
             return this;
         }
 
-        @Override public double getWeight() { return action.getWeight(); }
+        @Override public double getWeight() { return motion().getWeight(); }
 
         @Override
         public AnimationAction setWeight(double weight) {
@@ -127,7 +133,7 @@ final class MixerImpl implements AnimationMixer {
             return this;
         }
 
-        @Override public double getEffectiveWeight() { return action.effectiveWeight(); }
+        @Override public double getEffectiveWeight() { return motion().effectiveWeight(); }
 
         @Override
         public AnimationAction setLoop(AnimationLoop loop, double repetitions) {
@@ -140,7 +146,7 @@ final class MixerImpl implements AnimationMixer {
             return this;
         }
 
-        @Override public boolean isClampWhenFinished() { return action.isClampWhenFinished(); }
+        @Override public boolean isClampWhenFinished() { return motion().isClampWhenFinished(); }
 
         @Override
         public AnimationAction setClampWhenFinished(boolean clamp) {

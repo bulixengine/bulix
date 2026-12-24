@@ -8,6 +8,7 @@ host.BulixEngine | host | M6f-2 | 済み（M6f-2）: host の BulixEngine。buil
 host.BulixEngine$Target | host | M6f-2 | 済み（M6f-2）: host のビューの描画先（SOFTWARE・GPU）。別名 GPU_OFFSCREEN は消し、GPU の API は View.Builder#gpu（platform の GpuApi）で選ぶ | GpuModulesTest
 platform.GpuApi | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の API の種類（旧 api.GpuApi。View.Builder#gpu と装置の実装が使う。core の重複した GpuApiKind を消した） | HostGpuTest
 platform.HostGpu | platform | M6f-7A | 済み（M6f-7A）: platform のホストの装置（旧 api.HostGpu。ホストが渡した装置をエンジンは破棄しない。内部の写し HostDevice を消し、実装の面の求めへそのまま渡す） | HostGpuTest
+platform.OwnedResources | platform | M6a-10 | 済み（M6a-10）: 持ち主が決まった資源を、作った順と逆に 1 度だけ閉じる入れ物（1 つの失敗で残りを止めない。途中で失敗した組み立ての後始末にも使う）。エンジンと、装置・窓の系を実装する側が共通に使う | OwnedResourcesTest
 platform.gpu.BufferDesc | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のバッファの記述（旧 core.kernel.gpu.rhi。描画の命令の層 RHI を装置の契約として出した） | RecordingGpuDeviceTest
 platform.gpu.BufferUsage | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のバッファの用途 | RecordingGpuDeviceTest
 platform.gpu.CullMode | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の面の裏の捨て方 | PlatformContractTest

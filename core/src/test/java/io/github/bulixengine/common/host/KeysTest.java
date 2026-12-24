@@ -50,7 +50,7 @@ class KeysTest {
         StandaloneHost a = new StandaloneHost("<p>a</p>", 100, 40);
         StandaloneHost b = new StandaloneHost("<p>b</p>", 100, 40);
         try {
-            a.input().keyNames(code -> code == KeyCodes.A ? "q" : null);
+            a.device().keyNames(code -> code == KeyCodes.A ? "q" : null);
             java.util.List<String> keysA = new java.util.ArrayList<>(), keysB = new java.util.ArrayList<>();
             a.document().addEventListener("keydown", e -> keysA.add(((io.github.bulixengine.web.KeyboardEvent) e).getKey()));
             b.document().addEventListener("keydown", e -> keysB.add(((io.github.bulixengine.web.KeyboardEvent) e).getKey()));

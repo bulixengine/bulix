@@ -144,7 +144,7 @@ class SceneWindowTest {
             scrollTo(v, 12000);
             v.frame(now += 16, noDraw, false);
             assertNotSame(first, v.ui().scene(), "窓が帯の外へ動いたら組み直す");
-            SceneEmitter e = v.ui().v3.emitter();
+            SceneEmitter e = v.ui().v3().emitter();
             assertTrue(e.builtLayers() < 600, "新しく窓に入ったチャンクだけを組む: " + e.builtLayers() + " 層");
             SceneLayer l = list(v);
             int built = 0;
@@ -165,7 +165,7 @@ class SceneWindowTest {
             // 継承する色の変更（全部の行の箱が変わる。窓の外は組まない）
             for (StandaloneHost h : List.of(v, ref)) ((HtmlElement) h.ui().findNode("scroller")).setAttribute("style", "height:400px;overflow-y:auto;color:#c00");
             check(v, ref, live, now += 16, "継承する色", report);
-            SceneEmitter e = v.ui().v3.emitter();
+            SceneEmitter e = v.ui().v3().emitter();
             assertTrue(e.builtLayers() < 600, "窓の外の行は組まない: " + e.builtLayers() + " 層");
             // リストの前の高さが変わる（リストの位置がずれる。受けた窓が変わった層は使い回さない）
             for (StandaloneHost h : List.of(v, ref)) ((HtmlElement) h.ui().findNode("pad")).setAttribute("style", "height:2600px");

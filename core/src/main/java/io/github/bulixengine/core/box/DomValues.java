@@ -75,13 +75,14 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
      * 要素 {@code n} の写し。{@code matched} はこのコンパイルで要素に掛かる規則を引き直したか（状態の規則が掛かるかはセレクタの照合で
      * 決まるので、引き直したときだけ照合し直し、それ以外は前回の値。親の継承する値だけが変わって継承し直した要素は規則を引き直さない。
      * M3d-2）。値が {@code prev} と同じなら {@code prev} を返す（確保しない）。{@code images} はビューの画像の読み方（inline の SVG の要素の
-     * マスクの層と {@code <image>} が引く文書の外の画像。{@link ViewImages#externalImage}。null なら {@code data:} の SVG だけ）。
+     * マスクの層と {@code <image>} が引く文書の外の画像。{@link ViewImages#externalImage}。null なら {@code data:} の SVG だけ）。{@code sheet} は文書の
+     * 規則（inline の SVG の部分木にも当てる）。
      */
     static DomValues of(HtmlNode n, StyleSheet sheet, boolean matched, ViewImages images, DomValues prev) {
         if (n.nodeType != NodeType.ELEMENT) return NONE;
         boolean interactive = matched || prev == null ? sheet != null && StyleResolver.hasInteractiveRules(n, sheet) : prev.interactive;
         String text = n.is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA) ? n.getTextContent() : n.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT) ? selectLabel(n) : null;
-        SvgSnapshot svg = n.is(io.github.bulixengine.core.dom.element.ElementRole.SVG) ? SvgSnapshot.copyOf(n, authorSheet(n),
+        SvgSnapshot svg = n.is(io.github.bulixengine.core.dom.element.ElementRole.SVG) ? SvgSnapshot.copyOf(n, sheet,
                 src -> ViewImages.externalImage(images, src), prev != null ? prev.svg : null) : null;
         // 再生の状態は要素が src ごとに持つ実体（無ければここで作る。論理の側の箱の組み立て。M6f-7H-2）
         MediaPlayback media = n.definition().mediaPlayer() && n instanceof io.github.bulixengine.core.dom.node.HtmlElement el ? el.mediaPlayback() : null;
@@ -122,12 +123,6 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
             if (val.isEmpty() || val.equals(optVal)) return optLabel;
         }
         return firstLabel != null ? firstLabel : val;
-    }
-
-    /** 文書の作者のスタイルシート（inline の svg に当てる。文書に属さなければ null）。 */
-    private static StyleSheet authorSheet(HtmlNode n) {
-        return n.getOwnerDocument() instanceof io.github.bulixengine.core.dom.node.HtmlDocument hd
-                && hd.authorSheet instanceof StyleSheet sheet ? sheet : null;
     }
 
     /** 写した表 {@code copy} が要素 {@code live} の属性（写さない属性を除く）と同じか（確保しない）。 */

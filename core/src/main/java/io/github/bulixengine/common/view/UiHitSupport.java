@@ -30,13 +30,6 @@ final class UiHitSupport {
         this.inertAccept = layer -> layer.element() == null || !interactionState.isInert(layer.element()); // 生成した箱は持ち主の要素で見る
     }
 
-    /** 記憶を捨てる（文書を閉じたとき。前のシーンを持ち続けない）。 */
-    void forget() {
-        keyTrees = null;
-        keyWorlds = null;
-        context = null;
-    }
-
     /**
      * フレームの木 {@code dyn} の当たり判定の文脈。動いている層の今の姿勢は変形の木（{@link PropertyTrees#transform}。M3d-5）から、曲線を
      * 持つ節から根まで（カリングで飛ばさない層の列）は変形の木の不変の値から読む（M3d-7）。{@code allowCull} は利用者の平行移動が無いとき

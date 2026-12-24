@@ -2,6 +2,7 @@ package io.github.bulixengine.core.scene3d;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
@@ -43,6 +44,36 @@ class GltfMotionTest {
             assertEquals(2, shapes, "2 つ目の形にも骨組みが付く");
             return first;
         }
+    }
+
+    /** 登録の途中で失敗したら（形の置き場のメモリが無い）、足したノード・形・材質を捨てて、世界は前のまま（M6a-10）。 */
+    @Test
+    void aLoadThatFailsHalfwayLeavesTheWorldAsItWas() {
+        int[] left = {Integer.MAX_VALUE};
+        Scene3DWorld w = new Scene3DWorld(1, bytes -> {
+            if (left[0]-- <= 0) throw new OutOfMemoryError("試験");
+            return ByteBuffer.allocateDirect(bytes);
+        });
+        int holder = w.arena().allocateNode();
+        int failures = 0;
+        for (int pages = 0; ; pages++, failures++) {
+            int nodes = w.arena().aliveCount();
+            left[0] = pages;
+            try {
+                GltfBinaryLoader.load(SkinnedGlb.bytes(), w, holder);
+                break;
+            } catch (OutOfMemoryError e) {
+                String at = "ページ " + pages + " 枚の後";
+                assertEquals(nodes, w.arena().aliveCount(), at);
+                assertTrue(w.materials().count() <= 2, at + ": 既定の材質のほかは、捨てた番号を使い回す");
+                assertEquals(Scene3DArena.NULL_NODE, w.arena().firstChild(holder), at);
+                assertNull(w.arena().part(holder), at + ": 動きも付かない");
+                assertNull(w.geometry().meshOrNull(0), at);
+                assertEquals(0, w.geometry().reservedBytes(), at);
+            }
+        }
+        assertEquals(3, failures, "頂点・添字・骨のページの 3 か所で失敗した");
+        assertNotNull(w.arena().part(holder));
     }
 
     @Test

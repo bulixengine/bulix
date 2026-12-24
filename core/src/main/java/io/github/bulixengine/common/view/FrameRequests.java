@@ -122,11 +122,4 @@ final class FrameRequests {
         }
         return true;
     }
-
-    /** 文書を捨てた: 予約を全て捨てる。 */
-    void clear() {
-        level = InvalidationLevel.NONE;
-        repositionPending = false;
-        pendingW = pendingH = -1;
-    }
 }

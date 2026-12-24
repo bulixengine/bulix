@@ -79,18 +79,18 @@ final class NodeEvents {
 
     /**
      * 既定動作を {@code defaultActions} に差し替えて配送する。{@code on*} 属性のアクション名は、文書の
-     * {@link HtmlDocument.InlineActionSink} へ渡る。ただし渡るのは
+     * 持ち主（{@link DocumentOwner#runInlineAction}）へ渡る。ただし渡るのは
      * 伝播がすべて終わってからで、どこかのリスナーが {@code preventDefault} していれば渡らない
      * （クライアントのリスナーが先に走り、取り消されなければ文書の外へ出す）。
      */
     static boolean dispatch(HtmlNode n, HtmlDocument document, Event event,
                             EventDispatcher.DefaultActionHandler defaultActions) {
-        HtmlDocument.InlineActionSink sink = document != null ? document.inlineActionSink() : null;
-        if (sink == null) return EventDispatcher.dispatchEvent(n, event, null, defaultActions);
+        DocumentOwner owner = document != null ? document.owner() : DocumentOwner.NONE;
+        if (owner == DocumentOwner.NONE) return EventDispatcher.dispatchEvent(n, event, null, defaultActions);
 
         DeferredRunnables deferredOutbound = new DeferredRunnables();
         return EventDispatcher.dispatchEvent(n, event,
-                (node, action) -> deferredOutbound.add(() -> sink.run(node, event, action)),
+                (node, action) -> deferredOutbound.add(() -> owner.runInlineAction(node, event, action)),
                 ev -> {
                     deferredOutbound.runAll();
                     if (defaultActions != null) defaultActions.executeDefaultAction(ev);

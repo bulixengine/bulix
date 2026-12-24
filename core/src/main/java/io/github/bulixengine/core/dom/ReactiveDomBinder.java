@@ -64,20 +64,6 @@ public final class ReactiveDomBinder {
         return out;
     }
 
-    public void clear() {
-        if (patchTable != null) patchTable.clearValues();
-        patchTable = null;
-        patchRoot = null;
-        originalNodeTexts.clear();
-        originalNodeAttrs.clear();
-        originalShowDisplay.clear();
-        changedNodes.clear();
-        layoutTreeChanged = false;
-        listTemplates.clear();
-        lastRenderedLists.clear();
-        templateDeps.clear();
-    }
-
     public TemplateDeps templateDeps() {
         return templateDeps;
     }

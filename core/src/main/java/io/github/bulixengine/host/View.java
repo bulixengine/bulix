@@ -40,6 +40,11 @@ import org.jetbrains.annotations.Nullable;
  * <p><b>寿命</b>: {@link #load} は前の文書のタイマー・{@code requestAnimationFrame}・購読・要素の状態・文書の書体（{@code @font-face}）を
  * 終え、新しい {@link Window} と文書に替える。前の文書へ向けた遅れた知らせは届かない。ビューの設定と {@link #state} は残す。{@link #close} は
  * 何度呼んでもよく、閉じた後は寿命の通知・タイマー・{@link #post} の仕事が動かない。</p>
+ *
+ * <p><b>終わった後に持っている物</b>: 閉じたビューと前の文書は、中身（文書・画素・3D の場面・拡張・渡されたリスナー）を手放す。このビュー・
+ * {@link Window}・要素・状態・3D の物などの取っ手を利用者が持ち続けても、メモリに残るのは取っ手だけになる。閉じたビューでは、読んで意味のある値
+ * （大きさ・{@link #state} の最後の値）はそのまま読め、{@link #texture} は空、{@link #resourceUsage} は 0、リスナーの追加と {@link #onNavigate} は
+ * 何もしない。{@link #pixels}・{@link #writePng} と拡張のサービスは {@link IllegalStateException}。</p>
  */
 @ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable
@@ -239,14 +244,22 @@ public interface View extends AutoCloseable {
 
     // ---- 出力 ----
 
-    /** 直近のフレームの画素（事前乗算の ARGB、左上原点、{@link #pixelWidth()} × {@link #pixelHeight()}）。次の {@link #frame} まで有効。 */
+    /**
+     * 直近のフレームの画素（事前乗算の ARGB、左上原点、{@link #pixelWidth()} × {@link #pixelHeight()}）。次の {@link #frame} まで有効。
+     *
+     * @throws IllegalStateException 閉じたビュー
+     */
     int[] pixels();
 
     int pixelWidth();
 
     int pixelHeight();
 
-    /** 直近のフレームを PNG として書き出す（親のフォルダは作る）。 */
+    /**
+     * 直近のフレームを PNG として書き出す（親のフォルダは作る）。
+     *
+     * @throws IllegalStateException 閉じたビュー
+     */
     void writePng(Path file) throws IOException;
 
     /**

@@ -1,8 +1,10 @@
 package io.github.bulixengine.common.scene3d;
 
+import io.github.bulixengine.core.kernel.Lease;
 import io.github.bulixengine.core.scene3d.LinearColor;
-import io.github.bulixengine.core.scene3d.NodePart;
 import io.github.bulixengine.core.scene3d.NodePart.LightKind;
+import io.github.bulixengine.core.scene3d.NodePart;
+import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.extension.scene3d.AmbientLight;
 import io.github.bulixengine.extension.scene3d.DirectionalLight;
 import io.github.bulixengine.extension.scene3d.Light;
@@ -13,16 +15,16 @@ import io.github.bulixengine.extension.scene3d.Vector3;
 
 /** ライトの物の実装（設定は世界の {@link NodePart.Light} が持ち、照らす向きはノードの -Z）。 */
 abstract sealed class LightImpl extends NodeImpl implements Light {
-    LightImpl(NodeHost host, int id) {
-        super(host, id);
+    LightImpl(Lease<Scene3DWorld> world, int id) {
+        super(world, id);
     }
 
-    static LightImpl of(NodeHost host, int id, LightKind kind) {
+    static LightImpl of(Lease<Scene3DWorld> world, int id, LightKind kind) {
         return switch (kind) {
-            case AMBIENT -> new Ambient(host, id);
-            case DIRECTIONAL -> new Directional(host, id);
-            case POINT -> new Point(host, id);
-            case SPOT -> new Spot(host, id);
+            case AMBIENT -> new Ambient(world, id);
+            case DIRECTIONAL -> new Directional(world, id);
+            case POINT -> new Point(world, id);
+            case SPOT -> new Spot(world, id);
         };
     }
 
@@ -38,7 +40,7 @@ abstract sealed class LightImpl extends NodeImpl implements Light {
 
     final NodePart.Light part() { return (NodePart.Light) arena().part(id()); }
 
-    final void set(NodePart.Light l) { host.world().setPart(id(), l); }
+    final void set(NodePart.Light l) { world.get().setPart(id(), l); }
 
     @Override
     public final int getColor() {
@@ -83,14 +85,14 @@ abstract sealed class LightImpl extends NodeImpl implements Light {
     }
 
     static final class Ambient extends LightImpl implements AmbientLight {
-        Ambient(NodeHost host, int id) {
-            super(host, id);
+        Ambient(Lease<Scene3DWorld> world, int id) {
+            super(world, id);
         }
     }
 
     static final class Directional extends LightImpl implements DirectionalLight {
-        Directional(NodeHost host, int id) {
-            super(host, id);
+        Directional(Lease<Scene3DWorld> world, int id) {
+            super(world, id);
         }
 
         @Override public void setDirection(double x, double y, double z) { direct(x, y, z); }
@@ -109,8 +111,8 @@ abstract sealed class LightImpl extends NodeImpl implements Light {
     }
 
     static final class Point extends LightImpl implements PointLight {
-        Point(NodeHost host, int id) {
-            super(host, id);
+        Point(Lease<Scene3DWorld> world, int id) {
+            super(world, id);
         }
 
         @Override public double getRange() { return part().range(); }
@@ -119,8 +121,8 @@ abstract sealed class LightImpl extends NodeImpl implements Light {
     }
 
     static final class Spot extends LightImpl implements SpotLight {
-        Spot(NodeHost host, int id) {
-            super(host, id);
+        Spot(Lease<Scene3DWorld> world, int id) {
+            super(world, id);
         }
 
         @Override public double getRange() { return part().range(); }

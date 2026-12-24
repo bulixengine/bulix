@@ -51,7 +51,8 @@ public final class EngineRuntime implements EngineInstance {
         synchronized (this) {
             if (closed) throw new IllegalStateException("エンジンは閉じている");
         }
-        EngineSurface view = EngineSurface.create(spec, shared, v -> viewClosed(v, spec.closesEngine()), windowed);
+        boolean closesEngine = spec.closesEngine(); // 作り方の値（最初の文書の HTML を含む）は、閉じるときのために持ち続けない
+        EngineSurface view = EngineSurface.create(spec, shared, v -> viewClosed(v, closesEngine), windowed);
         boolean late;
         synchronized (this) {
             late = closed;

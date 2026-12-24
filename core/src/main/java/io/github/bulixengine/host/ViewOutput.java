@@ -10,7 +10,8 @@ import org.jetbrains.annotations.ApiStatus;
  * {@link View#resize} に従う（寸法そのものが違う面は別の {@link View} にする）。描画先の種類（CPU・GPU・ホストの装置）はビューと同じ。
  *
  * <p>描くのは描画の側（{@link View#render} と同じスレッド）。レイアウト・当たり判定・{@code frames().drawn()} はビューの描画器の分だけで、
- * 出力の描画は変えない。ビューを閉じると出力も閉じる。</p>
+ * 出力の描画は変えない。ビューを閉じると出力も閉じる。閉じた出力は描かず、画素を手放す（{@link #texture} は空、画素とその大きさは
+ * {@link IllegalStateException}）。</p>
  */
 @ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable

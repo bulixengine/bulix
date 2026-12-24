@@ -10,7 +10,7 @@ import io.github.bulixengine.web.HTMLCollection;
 import io.github.bulixengine.web.Node;
 import io.github.bulixengine.web.NodeList;
 import io.github.bulixengine.web.Text;
-import io.github.bulixengine.web.Event;
+import io.github.bulixengine.core.kernel.Leases;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -32,28 +32,20 @@ public class HtmlDocument extends HtmlNode implements Document {
     private final Map<String, List<HtmlNode>> nodesById = new HashMap<>();
     private String title = "";
     private DocumentState interactionState = NodeServices.get().newDocumentState();
-    private InlineActionSink inlineActionSink = null;
+    /** この文書が入っているビュー（入っていなければ {@link DocumentOwner#NONE}）。 */
+    private DocumentOwner owner = DocumentOwner.NONE;
+    /** 文書が生きている間だけ要素が持つ中身（{@link HtmlElement#hostDrawer}）。寿命の終わりに切れる。 */
+    final Leases lent = new Leases("終わった文書");
     /** 文書内に {@code inert} 属性を持つ要素がいくつあるか（0 なら不活性判定の高速経路を通れる）。 */
     private int inertAttrCount = 0;
 
-    /**
-     * 文書の外へ出ていく入口。イベントの伝播が終わり、{@code preventDefault} されていなければ、
-     * 伝播経路の節が持つ {@code on*} 属性のアクション名が、順にここへ渡る。
-     * 文書の外（描画やネットワーク）がアクション名の意味を決めるので、DOM 側は名前と宣言を渡すだけにする。
-     */
-    @FunctionalInterface
-    public interface InlineActionSink {
-        /** {@code onclick="アクション名"} のような属性ハンドラ。 */
-        void run(HtmlNode node, Event event, String action);
+    /** この文書を持つビューを結ぶ（寿命の終わりに文書が自分で外す）。 */
+    public void owner(DocumentOwner owner) {
+        this.owner = Objects.requireNonNull(owner, "owner");
     }
 
-    public void setInlineActionSink(@Nullable InlineActionSink sink) {
-        this.inlineActionSink = sink;
-    }
-
-    @Nullable
-    public InlineActionSink inlineActionSink() {
-        return inlineActionSink;
+    DocumentOwner owner() {
+        return owner;
     }
 
     /**
@@ -66,9 +58,6 @@ public class HtmlDocument extends HtmlNode implements Document {
     public Map<String, TagMacro> tagMacros() { return tagMacros; }
 
     public void tagMacros(Map<String, TagMacro> macros) { this.tagMacros = Map.copyOf(macros); }
-
-    /** 文書のスタイルシート（{@code css.StyleSheet}。インライン svg の描画が読む。ノードの型はスタイルシートの型を知らない）。 */
-    public volatile Object authorSheet;
 
     public HtmlDocument() {
         super(NodeType.ROOT, "root");
@@ -99,14 +88,22 @@ public class HtmlDocument extends HtmlNode implements Document {
 
     /**
      * 文書の寿命を終える（ビューを閉じた・別の文書を読み込んだ）: Window へ {@code pagehide} を送り、タイマーの口を外す（範囲を渡さずに作った
-     * 購読はこの知らせで外れる）。2 度目からは何もしない。
+     * 購読はこの知らせで外れる）。終わりにビューへの道（持ち主と対話状態）を外し、以後は自分だけの文書になる（M6a-10。フォーカスは無くなり、レイアウトの
+     * 問いは 0 を返し、書き換えてもビューには届かない）。2 度目からは何もしない。
      */
     public void endLifetime() {
         if (ended) return;
         ended = true;
-        DomWindow w = window;
-        if (w != null) w.firePageHide();
-        if (reactions != null) reactions.end();
+        try {
+            DomWindow w = window;
+            if (w != null) w.firePageHide();
+            if (reactions != null) reactions.end();
+        } finally {
+            owner = DocumentOwner.NONE;
+            layoutObservers = new LayoutObservers();
+            lent.close();
+            setInteractionState(null);
+        }
     }
 
     /** 拡張の要素の振る舞い（M6f-5A。{@link ElementReactions#install} が結ぶ。表が空なら null）。 */
@@ -184,21 +181,16 @@ public class HtmlDocument extends HtmlNode implements Document {
     private String targetFragment = "";
     /** {@code customElements.define} で登録した、ハイフンを含む要素名（小文字）。 */
     private final java.util.Set<String> definedCustomElements = new java.util.HashSet<>();
-    private java.util.function.BiConsumer<HtmlNode, HtmlNode> targetChangeListener = null;
 
-    /**
-     * フラグメント識別子を変える（{@code <a href="#id">} の既定動作が呼ぶ）。{@code :target} の規則が掛かる
-     * 前後の要素を再スタイルできるよう、変わったときは前のターゲットと新しいターゲットをリスナーへ渡す。
-     */
+    /** フラグメント識別子を変える（{@code <a href="#id">} の既定動作が呼ぶ）。変わったら持ち主へ知らせる（{@code :target} の規則を解き直す）。 */
     public void setTargetFragment(@Nullable String fragment) {
         String next = fragment == null ? "" : fragment;
         if (next.startsWith("#")) next = next.substring(1);
         if (next.equals(targetFragment)) return;
-        HtmlNode before = getTargetElement();
         targetFragment = next;
         HtmlNode target = getTargetElement();
         if (target != null) revealUntilFound(target); // 見つけるまで隠した祖先を見せてから :target を当てる
-        if (targetChangeListener != null) targetChangeListener.accept(before, getTargetElement());
+        owner.targetChanged();
     }
 
     /** {@code node} の祖先の {@code hidden=until-found} を見せる（{@code beforematch} を送る。見せたら true。M6f-3D）。 */
@@ -210,10 +202,6 @@ public class HtmlDocument extends HtmlNode implements Document {
         if (targetFragment.isEmpty()) return null;
         List<HtmlNode> sameId = nodesById.get(targetFragment);
         return sameId == null || sameId.isEmpty() ? null : sameId.getFirst();
-    }
-
-    public void setTargetChangeListener(@Nullable java.util.function.BiConsumer<HtmlNode, HtmlNode> listener) {
-        this.targetChangeListener = listener;
     }
 
     /** 文書のスタイルシートの源（採用したシートと {@code <style>}・{@code <link>}。M6f-3D）。 */
@@ -237,7 +225,7 @@ public class HtmlDocument extends HtmlNode implements Document {
 
     /** シートの源が変わった（持ち主に次のフレームを頼む）。 */
     void sheetSourcesChanged() {
-        if (domChangeListener != null) domChangeListener.onDomChanged(this, null);
+        owner.domChanged(this, null);
     }
 
     /** ハイフンを含む要素名を、定義済みのカスタム要素として登録する。 */
@@ -273,24 +261,20 @@ public class HtmlDocument extends HtmlNode implements Document {
     // CSSOM View（レイアウト結果の読み取り）
     // ==========================================
 
-    private LayoutQuery layoutQuery;
-    private final List<LayoutObserver> layoutObservers = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** レイアウトの観測者（寿命の終わりに丸ごと手放す）。 */
+    private LayoutObservers layoutObservers = new LayoutObservers();
 
-    /** レイアウト結果の読み口。差し込まれていなければ CSSOM View は 0 を返す。 */
+    /** レイアウト結果の読み口。ビューに入っていなければ CSSOM View は 0 を返す。 */
     @Nullable
     public LayoutQuery layoutQuery() {
-        return layoutQuery;
-    }
-
-    public void setLayoutQuery(@Nullable LayoutQuery layoutQuery) {
-        this.layoutQuery = layoutQuery;
+        return owner.layoutQuery();
     }
 
     /** 要素の算出スタイル（{@code Window#getComputedStyle} の中身）。 */
     public CSSStyleDeclaration computedStyle(Element element) {
         HtmlNode node = element instanceof HtmlNode n ? n : null;
-        boolean laidOut = node != null && layoutQuery != null;
-        return interactionState.computedStyle(node, laidOut ? layoutQuery.metrics(node) : null, laidOut ? layoutQuery.moving(node) : null);
+        LayoutQuery q = node != null ? owner.layoutQuery() : null;
+        return interactionState.computedStyle(node, q != null ? q.metrics(node) : null, q != null ? q.moving(node) : null);
     }
 
     @Nullable
@@ -304,19 +288,15 @@ public class HtmlDocument extends HtmlNode implements Document {
      * （監視の最初の 1 回。Intersection Observer §3.2.5・Resize Observer §3.4）。
      */
     public void addLayoutObserver(LayoutObserver observer) {
-        if (!layoutObservers.contains(observer)) layoutObservers.add(observer);
-        layoutObserversAdded = true;
+        if (!ended) layoutObservers.add(observer);
     }
 
     /** 最初の知らせを待つ観測者がいるか（{@link #addLayoutObserver} の後、まだ {@link #notifyLayoutObservers} していない）。 */
     public boolean layoutObserversAdded() {
-        return layoutObserversAdded;
+        return layoutObservers.added;
     }
 
     public void removeLayoutObserver(LayoutObserver observer) { layoutObservers.remove(observer); }
-
-    private boolean deliveringLayoutObservers;
-    private boolean layoutObserversAdded;
 
     private final List<io.github.bulixengine.core.dom.node.MutationObserverManager.HtmlMutationObserver> mutationObservers =
             new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -326,39 +306,7 @@ public class HtmlDocument extends HtmlNode implements Document {
         return mutationObservers;
     }
 
-    public void notifyLayoutObservers() {
-        if (deliveringLayoutObservers) return;
-        layoutObserversAdded = false;
-        if (layoutObservers.isEmpty()) return;
-        deliveringLayoutObservers = true;
-        try {
-            for (LayoutObserver observer : layoutObservers) {
-                try {
-                    window().runCallback(observer::layoutUpdated); // 観測者のコールバックごとに checkpoint
-                } catch (RuntimeException e) { // 他の観測や描画は止めない
-                    window().errors().report(io.github.bulixengine.host.ErrorReport.Source.OBSERVER, observer.kind(), e);
-                }
-            }
-        } finally {
-            deliveringLayoutObservers = false;
-        }
-    }
-
-    /** DOM の操作で文書の中身が変わったときの知らせ先（持ち主のセッション）。 */
-    @FunctionalInterface
-    public interface DomChangeListener {
-        /**
-         * @param node          変わった節（子の並びの変化なら親）
-         * @param attributeName 属性の変化ならその名前、子の並び・文字の変化なら null
-         */
-        void onDomChanged(HtmlNode node, @Nullable String attributeName);
-    }
-
-    private DomChangeListener domChangeListener;
-
-    public void setDomChangeListener(@Nullable DomChangeListener listener) {
-        this.domChangeListener = listener;
-    }
+    public void notifyLayoutObservers() { layoutObservers.deliver(window()); }
 
     public boolean hasInertAttributes() {
         return inertAttrCount > 0;
@@ -391,8 +339,7 @@ public class HtmlDocument extends HtmlNode implements Document {
         }
         interactionState.invalidateAttribute(node, name, oldValue, newValue);
         interactionState.changeLedger().append(node, ChangeKind.ATTR, name);
-        DomChangeListener listener = domChangeListener;
-        if (listener != null) listener.onDomChanged(node, name);
+        owner.domChanged(node, name);
     }
 
     /** 子が増減した。兄弟の並びを読む規則が及ぶ範囲だけを汚して、持ち主に知らせる。 */
@@ -400,8 +347,7 @@ public class HtmlDocument extends HtmlNode implements Document {
         interactionState.invalidateChildList(parent);
         sheets.nodeChanged(parent);
         interactionState.changeLedger().append(parent, ChangeKind.CHILDREN);
-        DomChangeListener listener = domChangeListener;
-        if (listener != null) listener.onDomChanged(parent, null);
+        owner.domChanged(parent, null);
     }
 
     /** {@link DocumentLink#nodeChanged} から呼ばれる。再スタイルを台帳へ書き（算出スタイルを使い回させない）、持ち主に知らせる。 */
@@ -411,8 +357,7 @@ public class HtmlDocument extends HtmlNode implements Document {
         // 文字の節 → TEXT。属性名の無い要素の変更（内容の差し替え）は、箱の木には子の増減として効く → CHILDREN
         interactionState.changeLedger().append(node, node.nodeType == NodeType.TEXT ? ChangeKind.TEXT
                 : attributeName == null ? ChangeKind.CHILDREN : ChangeKind.ATTR, attributeName);
-        DomChangeListener listener = domChangeListener;
-        if (listener != null) listener.onDomChanged(node, attributeName);
+        owner.domChanged(node, attributeName);
     }
 
     @Nullable @Override public Element getPointerLockElement() { return window == null ? null : (Element) window.pointerLock.element(); }

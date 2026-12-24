@@ -40,10 +40,6 @@ final class FieldEditor implements TargetEditor {
         return states.computeIfAbsent(field, f -> new TextEditing.State(selection));
     }
 
-    void clear() {
-        states.clear();
-    }
-
     private static boolean multiline(HtmlNode field) {
         return field.is(ElementRole.TEXTAREA);
     }

@@ -9,7 +9,8 @@ import org.jetbrains.annotations.ApiStatus;
 
 /**
  * 面のリアクティブな状態。文書の {@code {{key}}} / {@code data-if} / {@code data-for} / {@code data-bind} などが読む値で、
- * 変えると次の {@link View#frame} までに DOM へ反映される。値は文字列として保持する。
+ * 変えると次の {@link View#frame} までに DOM へ反映される。値は文字列として保持する。文書を替えても残り、ビューを閉じた後は最後の値を読めるだけに
+ * なる（書いても何も起きず、購読と供給元は外れる）。
  */
 @ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable

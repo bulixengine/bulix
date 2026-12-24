@@ -14,13 +14,15 @@ import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 import io.github.bulixengine.core.scene3d.ViewportState;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 /**
- * 1 つのビューの 3D の世界と、それを映す窓（{@code <viewport-3d>}。{@link SceneViewport}）の対応（{@link EngineView#scene3d()}）。世界は Java が作り、
+ * ビューの今の文書の 3D の世界と、それを映す窓（{@code <viewport-3d>}。{@link SceneViewport}）の対応（{@link EngineView#scene3d()}）。世界は Java が作り、
  * 捨てるか文書を替えるまで生きる。窓は要素が持ち、ここには弱い参照だけを置く（手放した要素の窓は自然に消える）。論理の側だけが触る。
  *
  * <p>世界の変化は、その世界を映して文書につながっている窓の番号で変更台帳へ書く。フレームには窓ごとの写しを渡し、同じ世界の窓どうしは世界の写しを
@@ -36,21 +38,22 @@ public final class Scene3DWorlds {
         void pointerLeft();
     }
 
-    /** 世界を利用者へ見せる場面（{@link Scene3DWorld#facade}）が引き受けること。 */
+    /** 公開の場面の中身（{@link Scene3DWorld#facade}）が引き受けること。 */
     public interface PanelOwner {
         /** 要素が文書から外れた板のノード {@code node} を捨てる（{@code Object3D#dispose} と同じ手順で、受け手・子孫・子孫の板の要素も）。 */
         void disposePanel(int node);
     }
 
     private final ViewNodes view;
+    /** 世界の番号の出所（{@link ViewSettings#ids}）。 */
+    private final AtomicInteger ids;
     /** ビューの変更台帳（世界の変化の唯一の入口）。 */
     private final ChangeLedger ledger;
     /** フレームの写しを取っている間（組んだ板の大きさなど、その間の変化はこのフレームに入るので、次のフレームを頼まない）。 */
     private boolean folding;
     private final List<HoverWatch> watches = new ArrayList<>(1);
-    /** 生きている世界と、当たり判定（BVH を持つので使い回す。引くまで null）。 */
-    private final Map<Scene3DWorld, Raycaster3D> worlds = new WeakHashMap<>();
-    private long nextWorld;
+    /** 生きている世界（利用者の取っ手も映す窓も無くなった世界は、自然に消える）。 */
+    private final Set<Scene3DWorld> worlds = Collections.newSetFromMap(new WeakHashMap<>());
     /** 世界を映したことのある窓（登録した順）。 */
     private final List<WeakReference<SceneViewport>> viewports = new ArrayList<>(1);
     /** 今配っているポインタのイベントが通った窓の番号（板の外なら 0）。 */
@@ -58,27 +61,27 @@ public final class Scene3DWorlds {
     /** 直近にフレームへ渡した写しの組（どの窓も変わっていなければ同じ実体を返す）と、それに入力元の窓を添えたもの。 */
     private Scene3DSnapshots lastSnapshots = Scene3DSnapshots.EMPTY, shown = Scene3DSnapshots.EMPTY;
 
-    Scene3DWorlds(ViewNodes view, ChangeLedger ledger) {
+    Scene3DWorlds(ViewNodes view, AtomicInteger ids, ChangeLedger ledger) {
         this.view = view;
+        this.ids = ids;
         this.ledger = ledger;
     }
 
     // ------------------------------------------------------------------ 世界と窓
 
-    /** 新しい世界（番号はこのビューの中で 1 度だけ使う）。 */
+    /** 新しい世界（番号は、文書が替わってもこのビューの中で 1 度だけ使う。描画器は形をこの番号で覚える）。 */
     public Scene3DWorld createWorld() {
-        Scene3DWorld w = new Scene3DWorld(++nextWorld);
+        Scene3DWorld w = new Scene3DWorld(ids.getAndIncrement());
         w.onChange(() -> changed(w));
-        worlds.put(w, null);
+        worlds.add(w);
         return w;
     }
 
     /** 世界 {@code world} を終える: 映している窓は何も映さなくなる。 */
     public void close(Scene3DWorld world) {
         if (world.isClosed()) return;
-        changed(world);
         forEachViewport(v -> {
-            if (v.state().world() == world) v.state().show(null);
+            if (v.state().world() == world) show(v, null);
         });
         world.close();
         worlds.remove(world);
@@ -89,14 +92,17 @@ public final class Scene3DWorlds {
         if (element == null || !element.is(ElementRole.SCENE)) return null;
         if (element.attachment() instanceof SceneViewport v && v.view == view) return v;
         SceneViewport v = new SceneViewport(view, element);
-        v.state().onChange(() -> announce(v));
         element.attachment(v);
         return v;
     }
 
-    /** 窓 {@code v} に世界 {@code world}（null なら何も）を映す。 */
+    /**
+     * 窓 {@code v} に世界 {@code world}（null なら何も）を映す。窓が値の変化をここへ知らせるのは、世界を映している間だけ（何も映さない窓の値は絵に出ない。
+     * 文書が終わると世界も終わるので、要素が残っても、窓からここへは届かない）。
+     */
     public void show(SceneViewport v, Scene3DWorld world) {
-        if (world != null && !worlds.containsKey(world)) throw new IllegalArgumentException("別のビューの世界");
+        if (world != null && !worlds.contains(world)) throw new IllegalArgumentException("別のビューの世界");
+        v.state().onChange(world == null ? () -> { } : () -> announce(v));
         v.state().show(world);
         boolean known = false;
         for (WeakReference<SceneViewport> r : viewports) known |= r.get() == v;
@@ -202,11 +208,8 @@ public final class Scene3DWorlds {
         float ly = (float) (r.localY() - l.bT - l.pT);
         if (lx < 0f || lx > iw || ly < 0f || ly > ih) return null;
         Raycaster3D.Hit hit = new Raycaster3D.Hit();
-        return caster(world).pickScreen(v.state().snapshot(), lx, ly, Math.round(iw), Math.round(ih), hit) ? new Pick(v, hit) : null;
+        return world.caster().pickScreen(v.state().snapshot(), lx, ly, Math.round(iw), Math.round(ih), hit) ? new Pick(v, hit) : null;
     }
-
-    /** 世界 {@code world} のレイキャスト（イベントの当たりと公開の {@code Raycaster} が、同じ境界箱の木を使う）。 */
-    public Raycaster3D caster(Scene3DWorld world) { return worlds.computeIfAbsent(world, k -> new Raycaster3D()); }
 
     /** {@link #pick} の結果: どの窓を通して、どのメッシュに当たったか。 */
     public record Pick(SceneViewport viewport, Raycaster3D.Hit hit) { }
@@ -222,7 +225,7 @@ public final class Scene3DWorlds {
     /** 文書から外した要素の板を捨てる（ビューがフレームの再スタイルの前に呼ぶ。中の板の要素も文書から外すので、組んだ後には捨てない）。 */
     void dropDetachedPanels() {
         if (worlds.isEmpty()) return;
-        for (Scene3DWorld w : List.copyOf(worlds.keySet())) {
+        for (Scene3DWorld w : List.copyOf(worlds)) {
             PanelNodes panels = w.panels();
             for (int i = 0; i < panels.count(); ) {
                 if (connected((HtmlNode) panels.element(i))) i++;
@@ -236,7 +239,7 @@ public final class Scene3DWorlds {
 
     /** 組んだ板の大きさを世界へ写す（外した要素の板は層が無いので、大きさ 0 で絵から消え、次のフレームの頭で捨てる）。 */
     private void fitPanels(DisplayScene scene) {
-        for (Scene3DWorld w : worlds.keySet()) {
+        for (Scene3DWorld w : worlds) {
             PanelNodes panels = w.panels();
             for (int i = panels.count() - 1; i >= 0; i--) {
                 SceneLayer l = scene.layerByNodeId(panels.number(i));
@@ -293,17 +296,12 @@ public final class Scene3DWorlds {
     }
 
     private long inputViewport(long worldId) {
-        for (Scene3DWorld w : worlds.keySet()) if (w.worldId() == worldId) return w.inputViewport();
+        for (Scene3DWorld w : worlds) if (w.worldId() == worldId) return w.inputViewport();
         return 0L;
     }
 
-    /** 文書を捨てた: 世界は全て終わり、窓・写しの記憶も捨てる。 */
-    void clear() {
-        for (Scene3DWorld w : worlds.keySet()) w.close();
-        worlds.clear();
-        viewports.clear();
-        watches.clear();
-        through = 0L;
-        lastSnapshots = shown = Scene3DSnapshots.EMPTY;
+    /** 文書の寿命が終わった: 世界を全て終える（映している窓は何も映さなくなる）。 */
+    void close() {
+        for (Scene3DWorld w : List.copyOf(worlds)) close(w);
     }
 }

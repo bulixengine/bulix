@@ -41,25 +41,30 @@ final class ViewportImpl implements Viewport3D {
 
     @Override public Element getElement() { return (Element) viewport.element(); }
 
-    private SceneImpl shown() {
+    /** 映している場面の中身（無ければ null）。 */
+    private SceneParts shown() {
         Scene3DWorld w = state().world();
-        return w == null ? null : (SceneImpl) w.facade();
+        return w == null ? null : (SceneParts) w.facade();
     }
 
-    @Override public Scene getScene() { return shown(); }
+    @Override
+    public Scene getScene() {
+        SceneParts s = shown();
+        return s == null ? null : s.scene();
+    }
 
     @Override
     public void setScene(Scene scene) {
-        SceneImpl was = shown(), next = null;
+        SceneParts was = shown(), next = null;
         if (scene != null) {
-            if (!(scene instanceof SceneImpl s) || !s.of(ui)) throw new IllegalArgumentException("別のビューの場面");
-            if (s.isDisposed()) throw new IllegalStateException("終わった場面");
-            next = s;
+            if (!(scene instanceof SceneImpl s)) throw new IllegalArgumentException("別のビューの場面");
+            next = s.parts();
+            if (next.ui != ui) throw new IllegalArgumentException("別のビューの場面");
         }
         if (was == next) return;
-        if (was != null) was.events().left(viewport);
-        ui.scene3d().show(viewport, next == null ? null : next.world());
-        if (next != null) next.events().joined(viewport);
+        if (was != null) was.events.left(viewport);
+        ui.scene3d().show(viewport, next == null ? null : next.world);
+        if (next != null) next.events.joined(viewport);
     }
 
     @Override
@@ -74,8 +79,8 @@ final class ViewportImpl implements Viewport3D {
             state().useCamera(Scene3DArena.NULL_NODE);
             return;
         }
-        SceneImpl s = shown();
-        if (s == null || !(camera instanceof CameraImpl c) || c.host != s) throw new IllegalArgumentException("映している場面のカメラでない");
+        SceneParts s = shown();
+        if (s == null || !(camera instanceof CameraImpl c) || c.world != s.world.ref()) throw new IllegalArgumentException("映している場面のカメラでない");
         state().useCamera(c.id());
     }
 
@@ -112,7 +117,7 @@ final class ViewportImpl implements Viewport3D {
 
     @Override
     public Intersection pick(double x, double y) {
-        SceneImpl s = shown();
+        SceneParts s = shown();
         return s == null ? null : s.pick(viewport, x, y);
     }
 

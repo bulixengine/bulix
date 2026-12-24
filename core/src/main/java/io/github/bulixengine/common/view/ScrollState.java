@@ -111,13 +111,4 @@ public class ScrollState implements ScrollPositions {
             scrolled.clear();
         }
     }
-
-    public void clear() {
-        synchronized (offsetsByNode) {
-            scrolled.clear();
-            offsetsByNode.clear();
-            anyScroll = false;
-            version++;
-        }
-    }
 }

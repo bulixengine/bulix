@@ -41,7 +41,7 @@ class SharedHitOrderTest {
 
         void draw(long ms) {
             view.frame(ms, cpu, true);
-            assertEquals(0, view.ui().v3.emitter().routeMisses(), "置く層に届かなかった流れの外の層");
+            assertEquals(0, view.ui().v3().emitter().routeMisses(), "置く層に届かなかった流れの外の層");
             px = java.util.Arrays.copyOf(cpu.pixmap().pixels(), W * H);
         }
 

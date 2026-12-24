@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.scene3d;
 
+import io.github.bulixengine.core.kernel.Lease;
 import io.github.bulixengine.core.scene3d.BlendMode3D;
 import io.github.bulixengine.core.scene3d.MaterialDesc;
 import io.github.bulixengine.core.scene3d.MaterialPool;
@@ -9,33 +10,31 @@ import io.github.bulixengine.extension.scene3d.Color;
 import io.github.bulixengine.extension.scene3d.Material;
 import io.github.bulixengine.extension.scene3d.Texture;
 
-/** {@link Material} の実装: 世界の材質の番号だけを持ち、変えるたびに不変の {@link MaterialDesc} を差し替える。 */
+/** {@link Material} の実装: 世界への道と材質の番号だけを持ち、変えるたびに不変の {@link MaterialDesc} を差し替える。 */
 final class MaterialImpl implements Material {
-    final Scene3DWorld world;
-    final MaterialPool owner;
+    final Lease<Scene3DWorld> world;
     private final int id;
     /** 今貼っている画像の取っ手（同じものを返す。glTF の画像は聞かれたときに作る）。 */
     private TextureImpl map;
 
-    MaterialImpl(Scene3DWorld world, int id) {
+    MaterialImpl(Lease<Scene3DWorld> world, int id) {
         this.world = world;
-        this.owner = world.materials();
         this.id = id;
     }
 
-    private boolean alive() { return owner.facade(id) == this; }
+    private MaterialPool pool() { return world.get().materials(); }
 
-    /** 世界の材質の番号。 */
+    /** 世界の材質の番号。捨てた材質・終わった場面なら {@link IllegalStateException}。 */
     int id() {
-        if (!alive()) throw new IllegalStateException("捨てた材質");
+        if (pool().facade(id) != this) throw new IllegalStateException("捨てた材質");
         return id;
     }
 
-    private MaterialDesc now() { return owner.get(id()); }
+    private MaterialDesc now() { return pool().get(id()); }
 
     private Material set(int argb, double metallic, double roughness, int emissive, double strength, BlendMode3D blend, boolean doubleSided,
                          boolean unlit, Texture3D image, boolean repeat) {
-        owner.replace(id, new MaterialDesc(id, argb, (float) metallic, (float) roughness, emissive, (float) strength, blend,
+        pool().replace(id, new MaterialDesc(id, argb, (float) metallic, (float) roughness, emissive, (float) strength, blend,
                 now().alphaCutoff(), doubleSided, unlit, image, repeat, now().fog()));
         return this;
     }
@@ -128,13 +127,13 @@ final class MaterialImpl implements Material {
     public Texture getMap() {
         Texture3D image = now().baseColorMap();
         if (image == null) return null;
-        if (map == null || map.image() != image) map = new TextureImpl(owner, image);
+        if (map == null || map.image() != image) map = TextureImpl.of(world.get(), image);
         return map;
     }
 
     @Override
     public Material setMap(Texture texture) {
-        if (texture != null && (!(texture instanceof TextureImpl t) || t.owner() != owner)) throw new IllegalArgumentException("別の場面の画像");
+        if (texture != null && (!(texture instanceof TextureImpl t) || t.world() != world)) throw new IllegalArgumentException("別の場面の画像");
         map = (TextureImpl) texture;
         return image(now(), map == null ? null : map.image(), now().mapRepeat());
     }
@@ -151,7 +150,7 @@ final class MaterialImpl implements Material {
     @Override
     public Material setFog(boolean fog) {
         MaterialDesc m = now();
-        owner.replace(id, new MaterialDesc(id, m.baseColorArgb(), m.metallic(), m.roughness(), m.emissiveRgb(), m.emissiveStrength(),
+        pool().replace(id, new MaterialDesc(id, m.baseColorArgb(), m.metallic(), m.roughness(), m.emissiveRgb(), m.emissiveStrength(),
                 m.blendMode(), m.alphaCutoff(), m.doubleSided(), m.unlit(), m.baseColorMap(), m.mapRepeat(), fog));
         return this;
     }
@@ -162,15 +161,14 @@ final class MaterialImpl implements Material {
     public Material setAlphaTest(double alphaTest) {
         MaterialDesc m = now();
         float cutoff = (float) unit(alphaTest, "alphaTest");
-        owner.replace(id, new MaterialDesc(id, m.baseColorArgb(), m.metallic(), m.roughness(), m.emissiveRgb(), m.emissiveStrength(),
+        pool().replace(id, new MaterialDesc(id, m.baseColorArgb(), m.metallic(), m.roughness(), m.emissiveRgb(), m.emissiveStrength(),
                 m.blendMode() == BlendMode3D.TRANSPARENT ? m.blendMode() : solid(cutoff), cutoff, m.doubleSided(), m.unlit(), m.baseColorMap(), m.mapRepeat(), m.fog()));
         return this;
     }
 
     @Override
     public void dispose() {
-        if (!alive()) return;
-        world.disposeMaterial(id);
         map = null;
+        if (!world.isClosed() && pool().facade(id) == this) world.get().disposeMaterial(id);
     }
 }

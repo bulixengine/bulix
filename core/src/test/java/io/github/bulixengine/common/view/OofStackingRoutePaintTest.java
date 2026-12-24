@@ -167,7 +167,7 @@ class OofStackingRoutePaintTest {
             view.frame(1100, cpu, true);
             assertEquals(WHITE, cpu.pixmap().pixels()[19 * W + 30], "上の外");
             assertNear(HALF_BLUE, cpu.pixmap().pixels()[40 * W + 30], "スクロールの後も同じ所");
-            assertEquals(0, view.ui().v3.emitter().routeMisses(), "道の上の重ねの文脈に届かなかった層");
+            assertEquals(0, view.ui().v3().emitter().routeMisses(), "道の上の重ねの文脈に届かなかった層");
         } finally {
             view.close();
         }
@@ -285,7 +285,7 @@ class OofStackingRoutePaintTest {
             for (int y = 50; y < H && top < 0; y++) if (px[y * W + 30] != WHITE) top = y;
             float y = (float) view.document().getElementById(id).getBoundingClientRect().getY();
             var hit = view.ui().hitTest(30, top + 35); // 下の端の近く（基準を外した位置とは重ならない）
-            assertEquals(0, view.ui().v3.emitter().routeMisses(), "道の上の重ねの文脈に届かなかった層");
+            assertEquals(0, view.ui().v3().emitter().routeMisses(), "道の上の重ねの文脈に届かなかった層");
             return new int[]{top, Math.round(y), hit != null && id.equals(hit.baseId()) ? 1 : 0, px[(top + 20) * W + 30]};
         } finally {
             view.close();
@@ -320,7 +320,7 @@ class OofStackingRoutePaintTest {
         StandaloneHost view = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
             view.frame(1000, cpu, true);
-            assertEquals(0, view.ui().v3.emitter().routeMisses(), "道の上の重ねの文脈に届かなかった層");
+            assertEquals(0, view.ui().v3().emitter().routeMisses(), "道の上の重ねの文脈に届かなかった層");
             return java.util.Arrays.copyOf(cpu.pixmap().pixels(), W * H);
         } finally {
             view.close();

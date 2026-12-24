@@ -78,7 +78,7 @@ public final class V3HeapBreakdownMain {
         Map<String, Long> histFull = histogram();
         Map<String, String> countsFull = new LinkedHashMap<>(COUNTS); // 後の段ごとの調べが COUNTS を書き換えるので、全体の個数を先に写す
 
-        if (DETAIL) opCensus(view.ui().v3.scene());
+        if (DETAIL) opCensus(view.ui().v3().scene());
         Map<String, Long> stages = new LinkedHashMap<>();
         lastHist = DETAIL ? histogram() : null;
         STAGE_TOP.clear();
@@ -126,7 +126,7 @@ public final class V3HeapBreakdownMain {
         }
         prev = record(stages, "表示リストと索引（ビュー・窓が持つ分）", prev);
         // CSSOM の問い（BoxLayoutQuery）はシーンも索引も持たない（M8-21。問いごとにビューの面を読む）
-        V3Frame v3 = ui.v3;
+        V3Frame v3 = ui.v3();
         set(v3, "scene", null);
         Object emitter = get(v3, "emitter");
         // 前回のシーンと、窓の外の組んでいない分の覚え（M3d-1）・前回の箱と断片の索引（どれもシーンの層を引ける）

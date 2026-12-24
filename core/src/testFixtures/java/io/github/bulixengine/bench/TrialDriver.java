@@ -67,7 +67,7 @@ final class TrialDriver {
             double[] c = center(target);
             host.mouseMove(c[0], c[1]);
             wheelAt = c;
-            host.input().scrolling().wheelStep(BenchScenario.WHEEL_NOTCH_PX);
+            host.device().wheelStep(BenchScenario.WHEEL_NOTCH_PX);
         }
         width = s.width();
     }

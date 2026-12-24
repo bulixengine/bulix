@@ -39,8 +39,6 @@ public final class DocumentSheets {
     private @Nullable List<CSSStyleSheet> ordered;
     /** 持ち主の要素ごとのシート（CSSOM で問われたときに作る）と、作ったときの中身。 */
     private final Map<HtmlNode, Owned> owned = new IdentityHashMap<>();
-    /** {@code <link>} の中身を読む関数（集めるときに渡されたもの）。 */
-    private @Nullable Function<String, String> resourceText;
 
     private record Owned(DomStyleSheet sheet, String source) {}
 
@@ -108,11 +106,10 @@ public final class DocumentSheets {
 
     /** 今の木の持ち主のシートの CSS（木が変わらない間は同じ参照）。{@code resolver} は {@code <link>} の中身を読む。 */
     String ownerCss(@Nullable Function<String, String> resolver) {
-        if (resolver != null) resourceText = resolver;
         String css = ownerCss;
         if (css == null) {
             StringBuilder sb = new StringBuilder();
-            collect(document, sb, resourceText, this);
+            collect(document, sb, resolver, this);
             ownerCss = css = sb.toString();
         }
         return css;
@@ -148,11 +145,14 @@ public final class DocumentSheets {
         @Override public Iterator<CSSStyleSheet> iterator() { return current().iterator(); }
     }
 
-    /** 持ち主の要素 {@code el} のシート（{@code HTMLStyleElement#sheet}）。接続していない・シートを持たない要素は null。 */
+    /**
+     * 持ち主の要素 {@code el} のシート（{@code HTMLStyleElement#sheet}）。接続していない・シートを持たない要素は null。{@code <link>} の中身は文書を
+     * 持つビューの資源から読む（ビューに入っていない文書の {@code <link>} はシートを持たない）。
+     */
     @Nullable
     CSSStyleSheet sheetOf(HtmlNode el) {
         if (!el.isConnected() || !isOwner(el)) return null;
-        String source = source(el, resourceText);
+        String source = source(el, document.owner().resourceText());
         if (source == null) return null;
         Owned o = owned.get(el);
         if (o == null || !o.source().equals(source)) {

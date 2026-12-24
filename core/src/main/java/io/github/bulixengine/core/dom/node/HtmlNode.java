@@ -266,7 +266,7 @@ public class HtmlNode implements Node, ListenerTarget {
     }
 
     /**
-     * 外の部品がこの要素に結んだ値（無ければ null）。要素と同じ寿命で、複製には写さない（3D の窓 {@code <viewport-3d>} の状態と、板の要素が持つ世界）。
+     * 外の部品がこの要素に結んだ値（無ければ null）。要素と同じ寿命で、複製には写さない（3D の窓 {@code <viewport-3d>} の状態と、板の要素が持つ世界への道）。
      */
     public Object attachment() {
         NodeRare r = rare;

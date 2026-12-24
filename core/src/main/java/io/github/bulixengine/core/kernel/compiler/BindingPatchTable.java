@@ -141,11 +141,6 @@ public final class BindingPatchTable implements io.github.bulixengine.core.dom.n
         return true;
     }
 
-    /** すべての欄を「書かれていない」に戻す（バインダーの作り直し用）。 */
-    public void clearValues() {
-        for (int f = 0; f < FIELD_COUNT; f++) columns[f].fill(Float.NaN);
-    }
-
     @Override
     public void overlayInline(HtmlNode node, Map<String, String> inline) {
         int id = node.hasNodeId() ? node.nodeId() : -1;

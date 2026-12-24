@@ -7,8 +7,8 @@ import io.github.bulixengine.host.TextureHandle;
 import io.github.bulixengine.host.ViewOutput;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
-import java.util.function.BiFunction;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -24,81 +24,116 @@ final class ViewOutputs {
                    Collection<? extends ElementHandle> hidden);
     }
 
-    private final ViewSetup.BackendFactory backends;
-    private final BiFunction<RenderBackend, Float, Optional<TextureHandle>> textures;
-    private final Draw draw;
+    /** 描画器の作り手と持ち主（{@link ViewResources}）。 */
+    interface Backends {
+        /** 描画器を作る（{@link #closeBackend} かビューを閉じるまで、作り手が持つ）。 */
+        RenderBackend createBackend(int width, int height, float dpr);
+
+        void closeBackend(RenderBackend b);
+
+        /** 描画器 {@code b} の色のテクスチャ（{@code width × height} 画素。GPU でなければ空）。 */
+        Optional<TextureHandle> texture(RenderBackend b, int width, int height);
+    }
+
+    private final Backends backends;
     /** 出力を開いた・閉じた・作り直した（起床の判定。M6f-11）。 */
     private final Runnable changed;
-    private final List<Output> open = new CopyOnWriteArrayList<>();
+    private final List<Output> outputs = new CopyOnWriteArrayList<>();
 
-    ViewOutputs(ViewSetup.BackendFactory backends, BiFunction<RenderBackend, Float, Optional<TextureHandle>> textures, Draw draw,
-                Runnable changed) {
+    ViewOutputs(Backends backends, Runnable changed) {
         this.backends = backends;
-        this.textures = textures;
-        this.draw = draw;
         this.changed = changed;
     }
 
-    ViewOutput open(float devicePixelRatio, int width, int height) {
+    /** 出力を開く（{@code draw} はその出力へ描く口）。 */
+    ViewOutput open(float devicePixelRatio, int width, int height, Draw draw) {
         if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
-        Output o = new Output(devicePixelRatio, backends.create(width, height, devicePixelRatio));
-        open.add(o);
+        Output o = new Output(devicePixelRatio, open(width, height, devicePixelRatio, draw));
+        outputs.add(o);
         changed.run();
         return o;
     }
 
+    private Open open(int width, int height, float dpr, Draw draw) {
+        return new Open(this, draw, backends.createBackend(width, height, dpr), new DrawTarget(), pixels(width, dpr), pixels(height, dpr));
+    }
+
+    /** CSS px の長さ {@code css} の、細かさ {@code dpr} の描画先での画素の数。 */
+    static int pixels(int css, float dpr) {
+        return Math.max(1, Math.round(css * dpr));
+    }
+
     /** ビューの大きさが変わった: 出力の描画器を同じ細かさで作り直す（次の描画は全面）。 */
     void resize(int width, int height) {
-        for (Output o : open) {
-            RenderBackend old = o.backend;
-            o.backend = backends.create(width, height, o.dpr);
-            o.target = new DrawTarget();
-            old.close();
-        }
-        if (!open.isEmpty()) changed.run();
+        for (Output o : outputs) o.resize(width, height);
+        if (!outputs.isEmpty()) changed.run();
     }
 
-    /** ビューを閉じる: 全ての出力を閉じる（1 つが投げても残りを閉じ、失敗は {@code failures} へ足す。M6f-7H-1）。 */
-    void closeAll(CloseFailures failures) {
-        for (Output o : open) failures.attempt(o::close);
+    /** ビューを閉じる: 全ての出力に、開いている間の物を手放させる（描画器は持ち主が閉じる）。 */
+    void closeAll() {
+        for (Output o : outputs) o.open = null;
+        outputs.clear();
     }
 
-    /** 出力 1 つ。 */
-    private final class Output implements ViewOutput {
+    private void close(Output o, Open was) {
+        outputs.remove(o);
+        changed.run();
+        backends.closeBackend(was.backend());
+    }
+
+    /** 出力 1 つが開いている間だけ持つ物: 集まり・描く口・描画器・前に描いたもの・描画先の画素の大きさ。 */
+    private record Open(ViewOutputs all, Draw draw, RenderBackend backend, DrawTarget target, int width, int height) {}
+
+    /** 出力 1 つの取っ手。閉じると {@link #open} を手放すので、取っ手を持ち続けても描いた画素とビューの物は残らない（M6a-10）。 */
+    private static final class Output implements ViewOutput {
         final float dpr;
-        volatile RenderBackend backend;
-        volatile DrawTarget target = new DrawTarget();
-        private volatile boolean closed;
+        volatile Open open;
 
-        Output(float dpr, RenderBackend backend) {
+        Output(float dpr, Open open) {
             this.dpr = dpr;
-            this.backend = backend;
+            this.open = open;
+        }
+
+        private Open open() {
+            Open o = open;
+            if (o == null) throw new IllegalStateException("閉じた出力");
+            return o;
         }
 
         @Override public float devicePixelRatio() { return dpr; }
 
         @Override
         public boolean render(FrameSnapshot frame, double drawTimeMs, Collection<? extends ElementHandle> hidden) {
-            if (closed) {
-                java.util.Objects.requireNonNull(frame, "frame");
-                return false;
-            }
-            return draw.on(backend, target, frame, drawTimeMs, hidden);
+            Objects.requireNonNull(frame, "frame");
+            Open o = open;
+            return o != null && o.draw().on(o.backend(), o.target(), frame, drawTimeMs, hidden);
         }
 
-        @Override public Optional<TextureHandle> texture() { return closed ? Optional.empty() : textures.apply(backend, dpr); }
-        @Override public int[] pixels() { return backend.pixmap().pixels(); }
-        @Override public int pixelWidth() { return backend.pixmap().width(); }
-        @Override public int pixelHeight() { return backend.pixmap().height(); }
-        @Override public boolean isClosed() { return closed; }
+        @Override
+        public Optional<TextureHandle> texture() {
+            Open o = open;
+            return o == null ? Optional.empty() : o.all().backends.texture(o.backend(), o.width(), o.height());
+        }
+
+        @Override public int[] pixels() { return open().backend().pixmap().pixels(); }
+        @Override public int pixelWidth() { return open().width(); }
+        @Override public int pixelHeight() { return open().height(); }
+        @Override public boolean isClosed() { return open == null; }
+
+        /** 描画器を作り直す（閉じた出力は作り直さない。閉じるのとは重ならない）。 */
+        synchronized void resize(int width, int height) {
+            Open old = open;
+            if (old == null) return;
+            open = old.all().open(width, height, dpr, old.draw());
+            old.all().backends.closeBackend(old.backend());
+        }
 
         @Override
         public synchronized void close() {
-            if (closed) return;
-            closed = true;
-            open.remove(this);
-            changed.run();
-            backend.close();
+            Open o = open;
+            if (o == null) return;
+            open = null;
+            o.all().close(this, o);
         }
     }
 }

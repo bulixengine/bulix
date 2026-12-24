@@ -225,9 +225,4 @@ final class EditHistory {
         unit.apply(redo);
         (redo ? done : undone).push(unit);
     }
-
-    void clear() {
-        done.clear();
-        undone.clear();
-    }
 }

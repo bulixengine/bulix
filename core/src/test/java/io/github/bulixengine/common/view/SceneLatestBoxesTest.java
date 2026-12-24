@@ -147,7 +147,7 @@ class SceneLatestBoxesTest {
             assertNull(v.ui().scene().layerByNodeId(v.ui().findNode("item-" + FAR_ROW).nodeId()), "遠い行は窓の外（組んでいない）");
             color(both, "#e0e");
             v.frame(now += 16, live, false);
-            SceneEmitter e = v.ui().v3.emitter();
+            SceneEmitter e = v.ui().v3().emitter();
             assertTrue(e.builtLayers() < 600, "窓の外の行は組まない: " + e.builtLayers() + " 層");
             // 位置指定の子孫は窓の中（初期包含ブロックの top:30px）に描く。塗りは currentcolor（新しい色）
             int px = live.pixmap().pixels()[(30 + 7) * W + 250 + 20];

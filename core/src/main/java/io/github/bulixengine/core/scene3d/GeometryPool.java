@@ -4,10 +4,12 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.IntFunction;
 
 /**
  * 1 つの世界の形の表と、頂点・添字の置き場（{@link GeometryPage}）。書き換えた形は空いた区間へ書き、古い区間は、それを含む表を描画の側が読み終えて
- * から使い回す（{@link MeshBuffers}）。同じくらいの大きさの形を書き換え続ける間、頂点のためには確保しない。
+ * から使い回す（{@link MeshBuffers}）。同じくらいの大きさの形を書き換え続ける間、頂点のためには確保しない。形を足す・書き換える途中で失敗したら
+ * （置き場のメモリが無いほか）、表・番号・区間はどれも前のまま（M6a-10）。
  */
 public final class GeometryPool {
     /** 頂点 1 つ: 位置 3・法線 3・uv 2（float）、色 4・光 2（0〜255 の 1 バイト）、空き 2。 */
@@ -21,6 +23,8 @@ public final class GeometryPool {
 
     /** 書き換えの知らせ先（{@link Scene3DWorld}）。 */
     private final Runnable changed;
+    /** 置き場のメモリの出所（バイト数 → ヒープの外のバッファ）。 */
+    private final IntFunction<ByteBuffer> memory;
     private MeshHandle[][] meshes = NO_MESHES;
     /** 塊がまだどの表にも渡っていないか（渡した塊は写してから書く）。 */
     private boolean[] owned = {};
@@ -41,11 +45,12 @@ public final class GeometryPool {
     private float[] normals = {};
 
     public GeometryPool() {
-        this(() -> { });
+        this(() -> { }, ByteBuffer::allocateDirect);
     }
 
-    GeometryPool(Runnable changed) {
+    GeometryPool(Runnable changed, IntFunction<ByteBuffer> memory) {
         this.changed = changed;
+        this.memory = memory;
     }
 
     /** 形（捨てた・無い番号なら null）。 */
@@ -65,14 +70,17 @@ public final class GeometryPool {
     /** 新しい形を足す。 */
     public synchronized MeshHandle register(MeshSource source) {
         source.check();
-        int id = freeCount > 0 ? freeIds[--freeCount] : meshCount++;
+        int id = freeCount > 0 ? freeIds[freeCount - 1] : meshCount;
         if (id >= rewritten.length) {
             int n = Math.max(MeshBuffers.SLOTS, rewritten.length * 2);
             rewritten = Arrays.copyOf(rewritten, n);
             facades = Arrays.copyOf(facades, n);
         }
+        MeshHandle[] chunk = writable(id);
         MeshHandle h = write(id, source);
-        put(id, h);
+        chunk[id & MeshBuffers.SLOTS - 1] = h; // ここから先は失敗しない
+        if (freeCount > 0) freeCount--;
+        else meshCount++;
         return h; // 足しただけでは絵は変わらない（使うノードが知らせる）
     }
 
@@ -80,8 +88,9 @@ public final class GeometryPool {
     public synchronized MeshHandle replace(int meshId, MeshSource source) {
         MeshHandle was = known(meshId);
         source.check();
+        MeshHandle[] chunk = writable(meshId);
         MeshHandle h = write(meshId, source);
-        put(meshId, h);
+        chunk[meshId & MeshBuffers.SLOTS - 1] = h;
         retire(was);
         rewritten[meshId] = anyRewritten = true;
         changed.run();
@@ -91,7 +100,7 @@ public final class GeometryPool {
     /** 形を捨てる（番号は次の形が使う。使っているノードを外すのは {@link Scene3DWorld#disposeGeometry}）。 */
     synchronized void dispose(int meshId) {
         MeshHandle was = known(meshId);
-        put(meshId, null);
+        writable(meshId)[meshId & MeshBuffers.SLOTS - 1] = null;
         retire(was);
         rewritten[meshId] = false;
         facades[meshId] = null;
@@ -109,7 +118,8 @@ public final class GeometryPool {
         return h;
     }
 
-    private void put(int id, MeshHandle h) {
+    /** 番号 {@code id} の入る塊（まだ無ければ作り、渡した塊なら写す）。今の表は、次に求められたときに作り直す。 */
+    private MeshHandle[] writable(int id) {
         int c = id >> MeshBuffers.SHIFT;
         if (c >= meshes.length) {
             meshes = Arrays.copyOf(meshes, c + 1);
@@ -120,21 +130,8 @@ public final class GeometryPool {
             meshes[c] = meshes[c].clone();
             owned[c] = true;
         }
-        meshes[c][id & MeshBuffers.SLOTS - 1] = h;
         buffers = null;
-    }
-
-    /** 全ての形を手放す（世界の終わり。描画の側がまだ読んでいる表は、その表がページを持つ）。 */
-    synchronized void clear() {
-        meshes = NO_MESHES;
-        owned = new boolean[0];
-        meshCount = freeCount = 0;
-        facades = new Object[0];
-        rewritten = new boolean[0];
-        anyRewritten = false;
-        pages.clear();
-        buffers = latest = null;
-        earlier.clear();
+        return meshes[c];
     }
 
     /** {@link #replace} した形があるか・この形がそうか（変形を解く側が、使うノードの箱を直してから {@link #settle} で消す）。 */
@@ -213,7 +210,7 @@ public final class GeometryPool {
         }
         int unit = stride == INDEX_STRIDE_BYTES ? 2 : 1;
         int size = (int) Math.min((long) FULL_PAGE * unit, Math.max((long) FIRST_PAGE * unit, all));
-        GeometryPage made = new GeometryPage(stride, Math.max(size, FreeRanges.rounded(n)));
+        GeometryPage made = new GeometryPage(stride, Math.max(size, FreeRanges.rounded(n)), memory);
         pages.add(made);
         taken = made.ranges.take(n);
         return made;
@@ -221,13 +218,30 @@ public final class GeometryPool {
 
     private int taken;
 
+    /** 形 {@code s} を置き場へ書く。途中で失敗したら、取った区間を返してから投げる。 */
     private MeshHandle write(int id, MeshSource s) {
         int n = s.vertexCount(), m = s.indexCount();
         if (n == 0 || m == 0) return MeshHandle.empty(id);
-        GeometryPage vp = take(VERTEX_STRIDE_BYTES, n);
-        int firstVertex = taken;
-        GeometryPage ip = take(INDEX_STRIDE_BYTES, m);
-        int firstIndex = taken;
+        GeometryPage vp = take(VERTEX_STRIDE_BYTES, n), ip = null, sp = null;
+        int firstVertex = taken, firstIndex = 0, firstSkin = 0;
+        try {
+            ip = take(INDEX_STRIDE_BYTES, m);
+            firstIndex = taken;
+            if (s.joint() != null) {
+                sp = take(SkinRange.STRIDE_BYTES, n);
+                firstSkin = taken;
+            }
+            return write(id, s, vp, firstVertex, ip, firstIndex, sp, firstSkin);
+        } catch (Throwable e) {
+            free(vp, firstVertex, n);
+            if (ip != null) free(ip, firstIndex, m);
+            if (sp != null) free(sp, firstSkin, n);
+            throw e;
+        }
+    }
+
+    private MeshHandle write(int id, MeshSource s, GeometryPage vp, int firstVertex, GeometryPage ip, int firstIndex, GeometryPage sp, int firstSkin) {
+        int n = s.vertexCount(), m = s.indexCount();
         float[] normal = s.normal();
         if (normal == null) {
             if (normals.length < n * 3) normals = new float[Math.max(n * 3, normals.length * 2)];
@@ -259,11 +273,11 @@ public final class GeometryPool {
         }
         ByteBuffer to = ip.data();
         for (int i = 0, o = firstIndex * INDEX_STRIDE_BYTES; i < m; i++, o += INDEX_STRIDE_BYTES) to.putInt(o, s.at(i));
-        return new MeshHandle(id, vp, firstVertex, n, ip, firstIndex, m, x0, y0, z0, x1, y1, z1, s.joint() == null ? null : skin(s));
+        return new MeshHandle(id, vp, firstVertex, n, ip, firstIndex, m, x0, y0, z0, x1, y1, z1, sp == null ? null : skin(s, sp, firstSkin));
     }
 
     /** 骨の番号と、合計が 65535 になるようにそろえた重みを書き、骨ごとの動かす前の箱を求める。 */
-    private SkinRange skin(MeshSource s) {
+    private static SkinRange skin(MeshSource s, GeometryPage page, int first) {
         int n = s.vertexCount(), joints = 1;
         for (int i = 0; i < n * 4; i++) if (s.weight()[i] > 0f) joints = Math.max(joints, (int) s.joint()[i] + 1);
         float[] boxes = new float[joints * 6];
@@ -271,8 +285,6 @@ public final class GeometryPool {
             Arrays.fill(boxes, j * 6, j * 6 + 3, Float.POSITIVE_INFINITY);
             Arrays.fill(boxes, j * 6 + 3, j * 6 + 6, Float.NEGATIVE_INFINITY);
         }
-        GeometryPage page = take(SkinRange.STRIDE_BYTES, n);
-        int first = taken;
         ByteBuffer out = page.data();
         for (int v = 0, o = first * SkinRange.STRIDE_BYTES; v < n; v++, o += SkinRange.STRIDE_BYTES) {
             float sum = 0f;

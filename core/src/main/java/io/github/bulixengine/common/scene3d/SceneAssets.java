@@ -27,7 +27,7 @@ final class SceneAssets {
 
     GeometryImpl geometry(int meshId) {
         GeometryPool pool = world.geometry();
-        if (pool.facade(meshId) == null) pool.facade(meshId, new GeometryImpl(world, meshId));
+        if (pool.facade(meshId) == null) pool.facade(meshId, new GeometryImpl(world.ref(), meshId));
         return (GeometryImpl) pool.facade(meshId);
     }
 
@@ -35,7 +35,7 @@ final class SceneAssets {
 
     /** 形を世界へ入れて（まだなら）、その番号を返す。 */
     int meshId(BufferGeometry geometry) {
-        if (!(geometry instanceof GeometryImpl g) || g.world != world) throw new IllegalArgumentException("別の場面の形");
+        if (!(geometry instanceof GeometryImpl g) || g.world != world.ref()) throw new IllegalArgumentException("別の場面の形");
         return g.use();
     }
 
@@ -43,12 +43,12 @@ final class SceneAssets {
 
     MaterialImpl material(int materialId) {
         MaterialPool pool = world.materials();
-        if (pool.facade(materialId) == null) pool.facade(materialId, new MaterialImpl(world, materialId));
+        if (pool.facade(materialId) == null) pool.facade(materialId, new MaterialImpl(world.ref(), materialId));
         return (MaterialImpl) pool.facade(materialId);
     }
 
     int materialId(Material material) {
-        if (!(material instanceof MaterialImpl m) || m.world != world) throw new IllegalArgumentException("別の場面の材質");
+        if (!(material instanceof MaterialImpl m) || m.world != world.ref()) throw new IllegalArgumentException("別の場面の材質");
         return m.id();
     }
 
@@ -56,7 +56,7 @@ final class SceneAssets {
         if (width <= 0 || height <= 0 || (long) width * height > MAX_TEXTURE_PIXELS || argb.length != width * height) {
             throw new IllegalArgumentException("texture " + width + "x" + height + " (" + argb.length + " pixels)");
         }
-        return new TextureImpl(world.materials(), new Texture3D(width, height, argb));
+        return TextureImpl.of(world, new Texture3D(width, height, argb));
     }
 
     Texture texture(byte[] encoded) {

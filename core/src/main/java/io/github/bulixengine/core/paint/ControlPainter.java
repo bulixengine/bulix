@@ -53,8 +53,9 @@ final class ControlPainter {
 
         // 3D のビューポートは描画器が Scene3DWorld を引く番号（節の番号）、拡張の描き手を持つ要素は描き手と属性の写し（M6f-5C）。
         // 固有の大きさだけの要素は中身を持たない（M6f-7F。以前はホストが読む属性の写し HostSceneContent を載せ、MOD がフレームごとに描いた）
-        // 描き手は定義が目印（core.dom.element.HostDrawer）として持ち、描く口（SceneDrawer）を描画の層へ渡す
-        var drawer = box.def.host() != null && box.def.host().drawer() instanceof io.github.bulixengine.core.paint.model.SceneDrawer d ? d : null;
+        // 描き手は要素が持つ物の参照（箱の写し。目印の core.dom.element.HostDrawer）で、描く口（SceneDrawer）を描画の層へ渡す
+        io.github.bulixengine.core.box.ReplacedInput replaced = box.replaced();
+        var drawer = replaced != null && replaced.drawer() instanceof io.github.bulixengine.core.paint.model.SceneDrawer d ? d : null;
         ItemProps sceneEvents = partsEvents.copy().content(box.def.role() == ElementRole.SCENE ? new WorldContent(box.nodeId)
                 : drawer != null ? new io.github.bulixengine.core.paint.model.DrawnSceneContent(box.nodeId, box.authorId(), box.values().attrs(), drawer)
                 : null);

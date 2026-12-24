@@ -10,7 +10,7 @@ import java.util.Objects;
  * @param element    要素の番号（文書の中で変わらない）
  * @param id         作者の {@code id}（無ければ空）
  * @param attributes 箱を作るときに写した属性（変更不可）
- * @param drawer     描き手（定義ごとに 1 つ。同じ定義の要素は同じ参照）
+ * @param drawer     描き手（要素ごとに 1 つ。描いた画素は描き手の中にある。M6a-10）
  */
 public record DrawnSceneContent(long element, String id, Map<String, String> attributes, SceneDrawer drawer) implements ItemContent {
     public DrawnSceneContent {

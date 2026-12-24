@@ -12,7 +12,8 @@ import org.jetbrains.annotations.Nullable;
  * <p>色は全て sRGB で渡し、照明・霧・合成は線形の光の量で計算する。</p>
  *
  * <p>{@link #dispose} を呼ぶか、作ったときの文書を替えるか、ビューを閉じると終わり（{@link #isDisposed}）、足した物も消える。窓を文書から外しても
- * 終わらない。論理の側だけから使う。</p>
+ * 終わらない。終わった場面は形・画像・動き・リスナーを手放すので、ここで作った物を持ち続けてもメモリに残らず、使うと
+ * {@link IllegalStateException}（{@code dispose} とリスナーを外すことは、終わった後も黙って済む）。論理の側だけから使う。</p>
  */
 @ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable

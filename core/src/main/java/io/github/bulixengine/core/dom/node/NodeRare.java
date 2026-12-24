@@ -25,6 +25,8 @@ final class NodeRare {
     TextControlSelection textSelection;
     /** {@code <video>}・{@code <audio>} の今の {@code src} の再生の操作と様子（{@link MediaElementOps#playback}。M6f-7H-2）。 */
     io.github.bulixengine.core.media.MediaPlayback media;
+    /** ホストの場面の要素の描き手（文書から借りる。{@link HtmlElement#hostDrawer}。M6a-10）。 */
+    io.github.bulixengine.core.kernel.Lease<io.github.bulixengine.core.dom.element.HostDrawer> drawer;
 
     /** {@code n} が根のときの番号の空間（無ければ null）。 */
     static NodeIds rootIds(HtmlNode n) {

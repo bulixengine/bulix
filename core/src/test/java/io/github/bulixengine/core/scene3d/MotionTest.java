@@ -93,7 +93,7 @@ class MotionTest {
         b.stop();
         assertEquals(0, x(), 0, "最後の動きを止めると、動かす前へ戻る");
         assertEquals(5, y(), 0);
-        assertSame(a, mixer.action(a.clip));
+        assertSame(a, mixer.action(a.clip()));
     }
 
     @Test

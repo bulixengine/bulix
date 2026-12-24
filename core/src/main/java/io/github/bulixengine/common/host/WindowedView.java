@@ -104,7 +104,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         }
         this.scale = view.devicePixelRatio(); // ビューが知る倍率から始め、下の sync が窓の倍率との違いを描画先とビューへ渡す（M6a-6）
         view.clock(clock);
-        view.input().keyNames(w.keyNames());
+        view.device().keyNames(w.keyNames());
         view.setClipboard(w.clipboard());
         view.attachWindowDrag(true);
         view.windowControls().attach(true);

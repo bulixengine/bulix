@@ -53,6 +53,12 @@ final class ViewLifecycle {
         return released;
     }
 
+    /** 購読を足す（閉じ始めた後なら足さない: もう知らせず、閉じたビューに受け手を残さない）。 */
+    void add(ViewLifecycleListener l) {
+        listeners.add(l);
+        if (closed.get()) listeners.remove(l); // 閉じる側は印を立ててから一覧を空にする
+    }
+
     /**
      * 論理の側: 通知を今の全ての購読へ 1 度ずつ出す。1 つが投げても後続へ出し、失敗は文書の入れ替えを途中で止めずに覚えておき、その仕事の
      * 終わり（{@link #rethrowNotifyFailure}）か終了（{@link #close}）で投げる。

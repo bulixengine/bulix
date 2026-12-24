@@ -5,6 +5,8 @@ import io.github.bulixengine.core.net.ResourceUrls;
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.dom.element.ReplacedContent;
 import io.github.bulixengine.core.dom.element.ElementDefinition;
+import io.github.bulixengine.core.dom.element.HostDrawer;
+import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
 import io.github.bulixengine.core.media.ImageChoice;
@@ -51,10 +53,11 @@ import java.util.List;
  *                 {@code HostSize#fillsWidth}。M6f-5C）。他は偽
  * @param canvas   {@code canvas} の描く文脈から写した確定の画素（M6f-7G-2。描いていない・他は null。描くたびに要素が台帳の
  *                 {@link io.github.bulixengine.core.dom.node.ChangeKind#REPLACED} で知らせ、箱を作り直してここへ写す）
+ * @param drawer   ホストの場面の要素の描き手（要素が持つ実体の参照。描画の側が呼ぶ。M6a-10）。描き手の無い・他の要素は null
  */
 public record ReplacedInput(ElementDefinition def, int size, float width, float height, float ratio, boolean pending, List<String> labels,
                             String source, double density, boolean gif, SvgImage svg, boolean poster, int orientation,
-                            boolean fills, io.github.bulixengine.core.paint.model.CanvasPixels canvas) {
+                            boolean fills, io.github.bulixengine.core.paint.model.CanvasPixels canvas, HostDrawer drawer) {
 
     /** 要素の {@code image-orientation} が向きに従う（{@code from-image}）とき、ファイルの向きで幅と高さが入れ替わるか。 */
     public boolean turned(io.github.bulixengine.core.css.Style style) {
@@ -201,7 +204,8 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
         io.github.bulixengine.core.paint.model.CanvasPixels canvas = kind == ReplacedContent.CANVAS
                 && n instanceof io.github.bulixengine.core.dom.node.CanvasElement c
                 && c.backing() instanceof CanvasContext2D k ? k.snapshot() : null;
-        return new ReplacedInput(def, size, w, h, ratio, pending, labels, source, density, gif, svg, poster, orientation, fills, canvas);
+        HostDrawer drawer = kind == ReplacedContent.HOST_SCENE && n instanceof HtmlElement el ? el.hostDrawer() : null;
+        return new ReplacedInput(def, size, w, h, ratio, pending, labels, source, density, gif, svg, poster, orientation, fills, canvas, drawer);
     }
 
     /**

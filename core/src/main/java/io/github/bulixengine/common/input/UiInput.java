@@ -45,18 +45,21 @@ public class UiInput {
     private ClickSink activeClickSink = ClickSink.NONE;
     private SceneHit activeClickedHit = null;
     private int activeClickButton = 0;
-    /**
-     * 印字キーの表示名（{@code KeyboardEvent.key} の既定値用）。キーボードの配列に依るので窓の側が教える（GLFW なら
-     * {@code glfwGetKeyName} の表。計画書 §3.8 M6c ①: ビューごとに持ち、プロセスで 1 つの口にしない）。
-     */
-    private volatile IntFunction<String> keyNames = code -> null;
+    private final InputDevice device;
 
+    /** 装置を持たないビューの入力（試験・道具）。 */
     public UiInput(EngineView session) {
+        this(session, new InputDevice());
+    }
+
+    /** 今の文書の入力の部品。{@code device} はビューの装置（文書をまたいで続く）。 */
+    public UiInput(EngineView session, InputDevice device) {
         this.session = session;
-        this.scrolling = new ScrollInput(session);
+        this.device = device;
+        this.scrolling = new ScrollInput(session, device);
         this.fields = new FieldInput(session);
         this.focus = new InputFocus(session);
-        this.textEdit = new TextEditController(session, fields, n -> focus.focus(n, false));
+        this.textEdit = new TextEditController(session, device, fields, n -> focus.focus(n, false));
         this.select = new SelectController(session, fields);
     }
 
@@ -67,9 +70,9 @@ public class UiInput {
     public InputFocus focus() { return focus; }
     public ScrollInput scrolling() { return scrolling; }
 
-    /** 印字キーの表示名を引く口を替える（null で「名前なし」。窓の側が作る不変の表を渡す）。 */
-    public void keyNames(IntFunction<String> names) {
-        this.keyNames = names != null ? names : code -> null;
+    /** このビューの入力の装置。 */
+    public InputDevice device() {
+        return device;
     }
 
     /** {@code <input type=range>} のつまみの幅（CSS px）。 */
@@ -372,7 +375,7 @@ public class UiInput {
                                       boolean ctrl, boolean shift, boolean alt, boolean meta) {
         if (target == null) return null;
         String code = domCode != null ? domCode : Keys.domCode(keyCode);
-        KeyboardEvent event = CoreEvent.keyboard(type, domKey != null ? domKey : Keys.domKey(keyCode, keyNames), code,
+        KeyboardEvent event = CoreEvent.keyboard(type, domKey != null ? domKey : Keys.domKey(keyCode, device.keyNames()), code,
                 domCode != null ? Keys.domLocation(code) : Keys.domLocation(keyCode), ctrl, shift, alt, meta, repeat, false);
         target.dispatchEvent(event);
         return event;

@@ -45,7 +45,7 @@ public interface ViewHost {
     default void afterScrollSteps() {
     }
 
-    /** ビューが文書の状態を全て捨てた（{@link EngineView#close()}）。ホスト固有の状態を捨てる。 */
+    /** ビューが文書の間だけの状態を手放した（文書を替える・ビューを閉じる）。ホストも、その文書のために持つ物を手放す。 */
     default void closed() {
     }
 }

@@ -27,7 +27,7 @@ class UiRuntimeTest {
 
     @Test
     void animationFrameRunsOnceAndCanBeCancelled() {
-        UiTimers timers = new UiTimers("s", () -> 0L, () -> io.github.bulixengine.core.dom.node.UserErrors.LOG);
+        UiTimers timers = new UiTimers("s", new java.util.concurrent.atomic.AtomicInteger(1), () -> 0L, () -> io.github.bulixengine.core.dom.node.UserErrors.LOG);
         List<Double> seen = new ArrayList<>();
         int a = timers.requestAnimationFrame(seen::add);
         int b = timers.requestAnimationFrame(seen::add);
@@ -45,7 +45,7 @@ class UiRuntimeTest {
     @Test
     void timeoutAndIntervalFollowTheClock() {
         Clock.Manual clock = new Clock.Manual(7_000_000_000L);
-        UiTimers timers = new UiTimers("s", clock::millis, () -> io.github.bulixengine.core.dom.node.UserErrors.LOG);
+        UiTimers timers = new UiTimers("s", new java.util.concurrent.atomic.AtomicInteger(1), clock::millis, () -> io.github.bulixengine.core.dom.node.UserErrors.LOG);
         AtomicInteger once = new AtomicInteger();
         AtomicInteger every = new AtomicInteger();
         timers.setTimeout(once::incrementAndGet, 100);
@@ -113,7 +113,7 @@ class UiRuntimeTest {
     @Test
     void failingCallbackDoesNotStopTheOthers() {
         Clock.Manual clock = new Clock.Manual();
-        UiTimers timers = new UiTimers("s", clock::millis, () -> io.github.bulixengine.core.dom.node.UserErrors.LOG);
+        UiTimers timers = new UiTimers("s", new java.util.concurrent.atomic.AtomicInteger(1), clock::millis, () -> io.github.bulixengine.core.dom.node.UserErrors.LOG);
         AtomicInteger ran = new AtomicInteger();
         timers.requestAnimationFrame(t -> { throw new IllegalStateException("boom"); });
         timers.requestAnimationFrame(t -> ran.incrementAndGet());
@@ -128,8 +128,8 @@ class UiRuntimeTest {
 
     @Test
     void framesOfSeveralRegistriesRunAsOneBatch() {
-        UiTimers a = new UiTimers("a", () -> 0L, () -> io.github.bulixengine.core.dom.node.UserErrors.LOG);
-        UiTimers b = new UiTimers("b", () -> 0L, () -> io.github.bulixengine.core.dom.node.UserErrors.LOG);
+        UiTimers a = new UiTimers("a", new java.util.concurrent.atomic.AtomicInteger(1), () -> 0L, () -> io.github.bulixengine.core.dom.node.UserErrors.LOG);
+        UiTimers b = new UiTimers("b", new java.util.concurrent.atomic.AtomicInteger(1), () -> 0L, () -> io.github.bulixengine.core.dom.node.UserErrors.LOG);
         List<String> order = new ArrayList<>();
         a.requestAnimationFrame(t -> {
             order.add("a");

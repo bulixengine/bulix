@@ -90,15 +90,6 @@ public final class MaterialPool {
         freeIds[freeCount++] = materialId;
     }
 
-    /** 全ての材質と貼った画像を手放す（世界の終わり）。 */
-    synchronized void clear() {
-        materials.clear();
-        materials.add(WHITE);
-        freeCount = 0;
-        facades = new Object[0];
-        table = null;
-    }
-
     public Object facade(int materialId) { return materialId < facades.length ? facades[materialId] : null; }
 
     public void facade(int materialId, Object facade) {

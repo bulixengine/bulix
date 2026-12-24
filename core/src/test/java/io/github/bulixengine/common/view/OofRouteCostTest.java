@@ -53,7 +53,7 @@ class OofRouteCostTest {
                 StandaloneHost view = new StandaloneHost(html(shape, n, 380), W, H, FontResolver.FALLBACK);
                 try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
                     view.frame(1000, cpu, true);
-                    var emitter = view.ui().v3.emitter();
+                    var emitter = view.ui().v3().emitter();
                     assertEquals(0, emitter.routeMisses(), shape + " n=" + n + ": 道の上の重ねの文脈に届かなかった層");
                     visits[k] = emitter.routeVisits();
                     slots[k] = emitter.routeSlots();
@@ -126,7 +126,7 @@ class OofRouteCostTest {
         StandaloneHost view = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
             view.frame(1000, cpu, true);
-            assertEquals(0, view.ui().v3.emitter().routeMisses(), "道の上の重ねの文脈に届かなかった層");
+            assertEquals(0, view.ui().v3().emitter().routeMisses(), "道の上の重ねの文脈に届かなかった層");
             return cpu.pixmap().pixels().clone();
         } finally {
             view.close();

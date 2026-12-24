@@ -121,7 +121,7 @@ class OofPaintOrderTest {
         StandaloneHost view = new StandaloneHost(html, w, h, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(w, h, 1f)) {
             view.frame(1000, cpu, true);
-            assertEquals(0, view.ui().v3.emitter().routeMisses(), "置く層に届かなかった流れの外の層");
+            assertEquals(0, view.ui().v3().emitter().routeMisses(), "置く層に届かなかった流れの外の層");
             return java.util.Arrays.copyOf(cpu.pixmap().pixels(), w * h);
         } finally {
             view.close();

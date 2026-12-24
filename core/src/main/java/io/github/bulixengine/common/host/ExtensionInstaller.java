@@ -27,6 +27,7 @@ import io.github.bulixengine.extension.ImageReference;
 import io.github.bulixengine.extension.ImageSource;
 import io.github.bulixengine.extension.IntrinsicSizer;
 import io.github.bulixengine.host.ViewExtensions;
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.web.Element;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -59,56 +60,69 @@ public final class ExtensionInstaller {
             "javascript", "ftp", "ws", "wss", "jar");
 
     /**
-     * 入れた結果: ホストの語彙に拡張の登録を重ねた語彙と、スキームの画像の解決（小文字のスキーム → 口。M6f-5B）、ビューの読み口
-     * （{@link ViewExtensions}）。
+     * 入れた結果: 利用者に渡す読み口 {@code view} と、ビューが開いている間だけ要る物（ホストの語彙に拡張の登録を重ねた語彙・スキームの画像の解決
+     * 〈小文字のスキーム → 口。M6f-5B〉・ホストが描く書体の口・拡張が頼んだ片付け〈{@link ExtensionContext#onClose}。頼んだ逆の順に
+     * 1 度だけ。M6f-10〉）。読み口からほかの物へは届かない（M6a-10）。
      */
-    public record Installed(HostVocabulary vocabulary, List<Extension> installed, Map<Class<?>, Object> services,
-                            Map<String, ImageSource> images, ExtensionRenderers renderers,
-                            List<Function<String, ? extends HostFont>> fonts, ExtensionCleanup cleanup) implements ViewExtensions {
-        public Installed {
-            installed = List.copyOf(installed);
-            services = Map.copyOf(services);
+    record Installed(Services view, HostVocabulary vocabulary, Map<String, ImageSource> images,
+                     List<Function<String, ? extends HostFont>> fonts, OwnedResources cleanup) {
+        Installed {
             images = Map.copyOf(images);
             fonts = List.copyOf(fonts);
-        }
-
-        /** 拡張が頼んだ片付け（{@link ExtensionContext#onClose}）を、頼んだ逆の順に 1 度だけ動かす（失敗は {@code failures} へ）。 */
-        void close(CloseFailures failures) {
-            cleanup.run(failures);
-        }
-
-        /** {@code cause} でビューを作れなかったときの片付け（失敗は {@code cause} に添える）。 */
-        void closeAfter(Throwable cause) {
-            cleanup.runAfter(cause);
         }
 
         /**
          * {@code src} のスキームを拡張が登録していればその口（無ければ null）。{@code src} の先頭の {@code 英字 [英数字+-.]* :} をスキームとみる
          * （1 文字は Windows の駆動の名前とみて外す）。
          */
-        public ImageSource imageFor(String src) {
+        ImageSource imageFor(String src) {
             if (images.isEmpty() || src == null) return null;
             String scheme = schemeOf(src);
             return scheme == null ? null : images.get(scheme);
         }
+    }
+
+    /** 入れた拡張とホストの値の読み口。ビューを閉じると中身を手放す（読み口を持ち続けても、拡張とその値は残らない。M6a-10）。 */
+    static final class Services implements ViewExtensions {
+        private record Contents(List<Extension> installed, Map<Class<?>, Object> services) {
+        }
+
+        /** 閉じたビューでは null。 */
+        private volatile Contents contents;
+
+        private Services(List<Extension> installed, Map<Class<?>, Object> services) {
+            this.contents = new Contents(List.copyOf(installed), Map.copyOf(services));
+        }
+
+        void close() { contents = null; }
 
         @Override
         public <T> Optional<T> find(Class<T> type) {
             Objects.requireNonNull(type, "type");
-            Object v = services.get(type);
-            return v == null ? Optional.empty() : Optional.of(type.cast(v));
+            Contents c = contents;
+            return c == null ? Optional.empty() : Optional.ofNullable(type.cast(c.services.get(type)));
+        }
+
+        @Override
+        public <T> T require(Class<T> type) {
+            if (contents == null) throw new IllegalStateException("閉じたビュー");
+            return ViewExtensions.super.require(type);
+        }
+
+        @Override
+        public List<Extension> installed() {
+            Contents c = contents;
+            return c == null ? List.of() : c.installed;
         }
     }
 
     /** {@code extensions} を入れる順に入れ、ホストの語彙 {@code base} に重ねる。重なりや拡張の例外ならそのまま投げる（何も残さない）。 */
-    public static Installed install(List<Extension> extensions, HostVocabulary base, UserErrors errors) {
-        Objects.requireNonNull(base, "base");
-        if (extensions.isEmpty()) return new Installed(base, List.of(), Map.of(), Map.of(), new ExtensionRenderers(errors), List.of(), new ExtensionCleanup());
-        Staging st = new Staging(base, errors);
+    static Installed install(List<Extension> extensions, HostVocabulary base, UserErrors errors) {
+        Staging st = new Staging(Objects.requireNonNull(base, "base"), errors);
         try {
             return install(extensions, st);
         } catch (RuntimeException | Error e) {
-            st.cleanup.runAfter(e); // 先に入れた拡張の資源を残さない（M6f-10）
+            st.cleanup.closeAfter(e); // 先に入れた拡張の資源を残さない（M6f-10）
             throw e;
         }
     }
@@ -125,7 +139,7 @@ public final class ExtensionInstaller {
                 if (!s.registered) throw new IllegalStateException(ctx.name + " が define(\"" + s.tag + "\") を register() していない");
             }
         }
-        return new Installed(st.build(), extensions, st.services, st.images, st.renderers, st.fonts, st.cleanup);
+        return new Installed(new Services(extensions, st.services), st.build(), st.images, st.fonts, st.cleanup);
     }
 
     /** 拡張の名前（重なりの知らせ）。 */
@@ -149,7 +163,7 @@ public final class ExtensionInstaller {
         /** 字形をホストが描く書体の口（入れた順。M6f-7F）。 */
         final List<Function<String, ? extends HostFont>> fonts = new ArrayList<>();
         final StringBuilder sheets = new StringBuilder();
-        final ExtensionCleanup cleanup = new ExtensionCleanup();
+        final OwnedResources cleanup = new OwnedResources();
         /** このビューの描き手の版（M6f-5C）。 */
         final ExtensionRenderers renderers;
 
@@ -204,7 +218,7 @@ public final class ExtensionInstaller {
         @Override
         public void onClose(Runnable release) {
             live();
-            st.cleanup.add(Objects.requireNonNull(release, "release"));
+            st.cleanup.own(Objects.requireNonNull(release, "release")::run);
         }
 
         @Override

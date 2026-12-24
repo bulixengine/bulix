@@ -7,7 +7,8 @@ import org.jetbrains.annotations.ApiStatus;
 
 /**
  * ビューに入れた拡張と、拡張が置いたホストの値（{@code ExtensionServices#provide}）の読み口（{@link View#extensions}）。ビューを作るときに
- * 確定し、後から変わらない。どのスレッドからでもよい。他のビューの拡張の値は見えない。
+ * 確定し、開いている間は変わらない。閉じたビューは拡張と値を手放し、どの型も空になる（{@link #require} は {@link IllegalStateException}）。
+ * どのスレッドからでもよい。他のビューの拡張の値は見えない。
  */
 @ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable

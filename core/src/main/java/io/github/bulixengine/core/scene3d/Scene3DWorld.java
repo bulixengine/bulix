@@ -1,6 +1,10 @@
 package io.github.bulixengine.core.scene3d;
 
+import io.github.bulixengine.core.kernel.Lease;
+import io.github.bulixengine.core.kernel.Leases;
+import java.nio.ByteBuffer;
 import java.util.Arrays;
+import java.util.function.IntFunction;
 
 /**
  * 1 つの 3D の世界（GPU にも文書にも依らない）。Java の API と glTF はどれもここへ書く。どこにどう映すかは窓 {@link ViewportState} が持ち、
@@ -8,20 +12,27 @@ import java.util.Arrays;
  *
  * <p>見た目に効く変更は全て {@link #touch} を通り、直近の写しを捨てて、写しの後の最初の 1 回だけを {@link #onChange} の口へ知らせる
  * （ビューは変更台帳へ「この世界が変わった」と書く）。変更の回数は数えない。</p>
+ *
+ * <p>この物が世界の中身の全部で、利用者の取っ手は {@link #ref} だけを持つ（M6a-10）。終わると道が切れて、中身は丸ごと消える。</p>
  */
 public final class Scene3DWorld {
     private static final NodeChunk[] NO_NODES = {};
 
     private final long worldId;
+    /** 取っ手に貸した中身（世界そのものを含む）。終わると全て切れる。 */
+    private final Leases leases = new Leases("場面は終わった");
+    private final Lease<Scene3DWorld> ref = leases.lend(this);
     private Runnable onChange = () -> { };
     private final Scene3DArena arena = new Scene3DArena(this::touch);
-    private final GeometryPool geometry = new GeometryPool(this::touch);
+    private final GeometryPool geometry;
     private final MaterialPool materials = new MaterialPool(this::touch);
     private final LightDesc light = new LightDesc(this::lightChanged);
     private final PanelNodes panels = new PanelNodes(this);
     private final SkinnedNodes skinned = new SkinnedNodes();
+    private final Raycaster3D caster = new Raycaster3D();
     private SceneLook look = SceneLook.DEFAULT;
-    private boolean closed;
+    /** 番号を振った骨組みの数（{@link Skeleton3D#number}）。 */
+    private int skeletons;
     /** 板の中の入力の元にした窓の番号（{@link #inputViewport}。まだ無ければ 0）。 */
     private long inputViewport;
 
@@ -39,10 +50,18 @@ public final class Scene3DWorld {
     }
 
     public Scene3DWorld(long worldId) {
+        this(worldId, ByteBuffer::allocateDirect);
+    }
+
+    /** {@code memory} は形の置き場のメモリの出所（バイト数 → ヒープの外のバッファ）。 */
+    Scene3DWorld(long worldId, IntFunction<ByteBuffer> memory) {
         this.worldId = worldId;
+        this.geometry = new GeometryPool(this::touch, memory);
     }
 
     public long worldId() { return worldId; }
+    /** この世界への道（利用者の取っ手が、世界の代わりに持つ。いつも同じ実体）。 */
+    public Lease<Scene3DWorld> ref() { return ref; }
     public Scene3DArena arena() { return arena; }
     public GeometryPool geometry() { return geometry; }
     public MaterialPool materials() { return materials; }
@@ -50,6 +69,13 @@ public final class Scene3DWorld {
     public PanelNodes panels() { return panels; }
     /** 世界に置いたライト（1 つも無ければ既定のライト）。ライトのノードは、写すときにこの後ろへ足す。 */
     public LightDesc light() { return light; }
+    /** レイキャスト（イベントの当たりと公開の {@code Raycaster} が、同じ境界箱の木を使う）。 */
+    public Raycaster3D caster() { return caster; }
+
+    int nextSkeleton() { return ++skeletons; }
+
+    /** 中身 {@code content} を、世界が終わるまで貸す（利用者の取っ手が、中身の代わりに持つ）。 */
+    public <T> Lease<T> lend(T content) { return leases.lend(content); }
 
     // ------------------------------------------------------------------ 変更の知らせ
 
@@ -67,21 +93,17 @@ public final class Scene3DWorld {
         touch();
     }
 
-    /** 場面を捨てた・文書を捨てた: この世界はもう描かれない。取っ手が残っても、形（ヒープの外）と材質の画像は手放す（渡した写しは自分の分を持つ）。 */
+    /** 世界を終える（場面を終えた・文書を替えた・ビューを閉じた）。渡した写しは自分の分を持つので、描いている途中のフレームはそのまま読める。 */
     public void close() {
-        closed = true;
         onChange = () -> { };
-        snapshot = null;
-        nodeChunks = NO_NODES;
-        geometry.clear();
-        materials.clear();
+        leases.close();
     }
 
-    public boolean isClosed() { return closed; }
+    public boolean isClosed() { return leases.isClosed(); }
 
     private Object facade;
 
-    /** この世界を利用者へ見せる取っ手（公開の {@code Scene} の実体。まだ作っていなければ null。寿命を世界とそろえるためにここで持つ）。 */
+    /** 公開の {@code Scene} の側の中身（取っ手の表・受け手ほか。まだ無ければ null。寿命を世界とそろえるために、世界の中身としてここで持つ）。 */
     public Object facade() { return facade; }
 
     public void facade(Object facade) { this.facade = facade; }

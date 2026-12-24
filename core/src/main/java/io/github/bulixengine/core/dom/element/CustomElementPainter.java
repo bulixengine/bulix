@@ -32,8 +32,8 @@ public interface CustomElementPainter {
     }
 
     /**
-     * {@link ReplacedKind#SCENE} の中身を描画の側で用意する描き手（目印。描く口は描画の層の {@code SceneDrawer}。無ければ null: ホストの
-     * テクスチャ・エンジンの 3D の世界が描く。M6f-5C）。
+     * {@link ReplacedKind#SCENE} の要素 1 つの中身を描画の側で用意する描き手を、新しく作る（要素が 1 つ持つ。{@code HtmlElement#hostDrawer}。描く口は
+     * 描画の層の {@code SceneDrawer}。無ければ null: 固有の大きさだけの要素・エンジンの 3D の世界。M6f-5C・M6a-10）。
      */
     default HostDrawer drawer() {
         return null;

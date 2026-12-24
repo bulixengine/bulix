@@ -49,7 +49,7 @@ public final class MotionMixer {
 
     /** 動き {@code clip} の再生の状態（同じ動きにはいつも同じ実体）。 */
     public MotionAction action(MotionClip clip) {
-        for (MotionAction a : actions) if (a.clip == clip) return a;
+        for (MotionAction a : actions) if (a.clip() == clip) return a;
         int[] bound = new int[clip.trackCount()];
         for (int i = 0; i < bound.length; i++) bound[i] = target(clip.track(i));
         MotionAction made = new MotionAction(this, clip, bound);
@@ -105,7 +105,7 @@ public final class MotionMixer {
             for (int k = 0; k < a.targets.length; k++) {
                 if (a.targets[k] < 0) continue;
                 Target t = targets.get(a.targets[k]);
-                a.clip.track(k).sample((float) at, sample);
+                a.clip().track(k).sample((float) at, sample);
                 if (t.weight == 0) System.arraycopy(sample, 0, t.mixed, 0, 4);
                 else MotionTrack.mix(t.path, t.mixed, sample, 0, (float) (weight / (t.weight + weight)));
                 t.weight += weight;

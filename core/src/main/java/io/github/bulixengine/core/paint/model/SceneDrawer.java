@@ -6,13 +6,13 @@ import java.util.Map;
 /**
  * ホストの場面の要素の中身を描画の側で用意する口（M6f-5C。拡張の {@code ElementSpec#renderer} を写したもの）。描画器は場面の項目を描くたびに
  * 呼び、返した画素か外のテクスチャを内容の矩形へ貼る（角の丸み・切り抜き・変形・不透明度・重なりの順はエンジンが合わせる）。
- * DOM は読まない: 要素の値は箱を作るときに写した属性だけ。
+ * 描き手は要素ごとに 1 つ（M6a-10）。DOM は読まない: 要素の値は箱を作るときに写した属性だけ。
  */
 @FunctionalInterface
 public interface SceneDrawer {
 
     /**
-     * @param element     要素の番号（文書の中で変わらない。描き直しの版の鍵）
+     * @param element     要素の番号（文書の中で変わらない）
      * @param id          作者の {@code id}（無ければ空）
      * @param attributes  箱を作るときに写した属性（変更不可）
      * @param cssWidth    内容の矩形の幅（CSS px）
