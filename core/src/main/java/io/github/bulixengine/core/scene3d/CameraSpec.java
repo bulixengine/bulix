@@ -126,8 +126,56 @@ public final class CameraSpec {
         extractFrustumPlanes();
     }
 
+    /** 描くための行列（ワールド → クリップ座標）。点を往復させるには {@link #project}・{@link #unproject}・{@link #ray} を使う。 */
     public float[] viewProjMatrix() { return viewProj; }
     public float[] frustumPlanes() { return frustumPlanes; }
+
+    // ---------------------------------------------------------------- 描く範囲の点とワールドの点
+    // カメラの軸・画角・近遠の面の値から解く。行列 viewProj の逆では戻せない: 視点が原点から遠い、または近い面が遠い面に比べてずっと近いと、
+    // float では奥行きの行が w の行と同じ値になる（描く絵は正しいが、奥行きの値と逆が失われる）
+
+    /**
+     * ワールドの点 {@code p} を、描く範囲の正規化した座標に書き換える: {@code (x, y)} は左下が (-1, -1)・右上が (1, 1)、{@code z} は近い面が
+     * -1・遠い面が 1（1 を超えれば、遠い面より先か視点の後ろ）。
+     */
+    public void project(double[] p) {
+        double x = p[0] - eyeX, y = p[1] - eyeY, z = p[2] - eyeZ, range = (double) farZ - nearZ, sum = (double) farZ + nearZ;
+        double depth = -(view[2] * x + view[6] * y + view[10] * z), w = orthographic ? 1 : depth;
+        p[0] = (view[0] * x + view[4] * y + view[8] * z) * proj[0] / w;
+        p[1] = (view[1] * x + view[5] * y + view[9] * z) * proj[5] / w;
+        p[2] = orthographic ? (2 * depth - sum) / range : (sum - 2.0 * farZ * nearZ / depth) / range;
+    }
+
+    /** {@link #project} の逆。 */
+    public void unproject(double[] p) {
+        double range = (double) farZ - nearZ, sum = (double) farZ + nearZ;
+        at(p[0], p[1], orthographic ? (p[2] * range + sum) / 2 : 2.0 * farZ * nearZ / (sum - p[2] * range), p);
+    }
+
+    /**
+     * 描く範囲の点（{@link #project} の座標）を通るレイ: 近い面の上の始点 xyz と、単位の向き xyz を {@code ray} へ。
+     * @return 始点から遠い面までの長さ（描く範囲はそこまで）。近い面と遠い面の間がつぶれていれば 0
+     */
+    public float ray(double x, double y, float[] ray) {
+        double[] a = new double[3], b = new double[3];
+        at(x, y, nearZ, a);
+        at(x, y, farZ, b);
+        double dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (!(len > 0 && len < Float.POSITIVE_INFINITY)) return 0f;
+        for (int i = 0; i < 3; i++) ray[i] = (float) a[i];
+        ray[3] = (float) (dx / len);
+        ray[4] = (float) (dy / len);
+        ray[5] = (float) (dz / len);
+        return (float) len;
+    }
+
+    /** 描く範囲の点 {@code (x, y)} に映る、視点から視線の向きに {@code depth} だけ離れた点を {@code out} へ。 */
+    private void at(double x, double y, double depth, double[] out) {
+        double w = orthographic ? 1 : depth, right = x * w / proj[0], up = y * w / proj[5];
+        out[0] = eyeX + view[0] * right + view[1] * up - view[2] * depth;
+        out[1] = eyeY + view[4] * right + view[5] * up - view[6] * depth;
+        out[2] = eyeZ + view[8] * right + view[9] * up - view[10] * depth;
+    }
 
     /**
      * ワールド空間 AABB がフラスタムと交差するか（Gribb/Hartmann + p-vertex 判定）。
@@ -165,12 +213,13 @@ public final class CameraSpec {
         float sy = fz * upX - fx * upZ;
         float sz = fx * upY - fy * upX;
         float sLen = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
-        if (sLen < 1e-6f) {
-            // up が forward と平行な場合のフォールバック
-            sx = 1; sy = 0; sz = 0;
-        } else {
-            sx /= sLen; sy /= sLen; sz /= sLen;
+        if (sLen < 1e-6f) { // up が forward と平行なら、forward に垂直な向きのうち x 軸（それも平行なら z 軸）にいちばん近いもの
+            boolean x = Math.abs(fx) < 0.999f;
+            float along = x ? fx : fz;
+            sx = (x ? 1 : 0) - along * fx; sy = -along * fy; sz = (x ? 0 : 1) - along * fz;
+            sLen = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
         }
+        sx /= sLen; sy /= sLen; sz /= sLen;
 
         // u = side x f
         float ux = sy * fz - sz * fy;

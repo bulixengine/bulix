@@ -49,7 +49,7 @@ public final class PanelHits {
         double cx = px - lx - v.x, cy = py - ly - v.y;
         if (cx < 0 || cy < 0 || cx >= v.w || cy >= v.h) return null;
         float[] ray = new float[6];
-        if (0 == new Raycaster3D().screenRay(v.shown, (float) (2 * cx / v.w - 1), (float) (1 - 2 * cy / v.h), Math.round(v.w), Math.round(v.h), ray)) return null;
+        if (v.camera.ray(2 * cx / v.w - 1, 1 - 2 * cy / v.h, ray) == 0f) return null;
         Scene3DSnapshot world = v.shown.world();
         List<Under> under = new ArrayList<>(2);
         double[] at = new double[2];

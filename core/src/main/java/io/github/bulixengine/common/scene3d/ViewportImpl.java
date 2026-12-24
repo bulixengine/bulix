@@ -6,7 +6,6 @@ import io.github.bulixengine.core.scene3d.InstancedBatcher;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.core.scene3d.Scene3DUploadPlan;
 import io.github.bulixengine.core.scene3d.ViewportSnapshot;
-import io.github.bulixengine.extension.scene3d.Matrix4;
 import io.github.bulixengine.extension.scene3d.Vector3;
 import io.github.bulixengine.extension.scene3d.ViewportStats;
 import io.github.bulixengine.common.view.EngineView;
@@ -119,21 +118,28 @@ final class ViewportImpl implements Viewport3D {
 
     // ---------------------------------------------------------------- 座標
 
-    /** 今のカメラの、ワールド → 正規化した座標の行列。 */
-    private Matrix4 projection() {
+    /** 今のカメラ（縦横比は、要素の今の大きさのもの）。 */
+    private CameraSpec camera() {
         ViewportSnapshot shown = state().snapshot();
         int[] size = ViewportSpace.size(ui, viewport);
         if (shown == null) throw new IllegalStateException("場面を映していない窓");
         if (size == null) throw new IllegalStateException("窓の要素がまだ配置されていない");
-        float[] m = shown.cameraInto(new CameraSpec(), size[0], size[1]).viewProjMatrix();
-        Matrix4 out = new Matrix4();
-        for (int i = 0; i < 16; i++) out.set(i % 4, i / 4, m[i]);
-        return out;
+        return shown.cameraInto(new CameraSpec(), size[0], size[1]);
     }
 
-    @Override public Vector3 project(Vector3 point) { return point.applyMatrix4(projection()); }
+    @Override
+    public Vector3 project(Vector3 point) {
+        double[] p = {point.x(), point.y(), point.z()};
+        camera().project(p);
+        return point.set(p[0], p[1], p[2]);
+    }
 
-    @Override public Vector3 unproject(Vector3 point) { return point.applyMatrix4(projection().invert()); }
+    @Override
+    public Vector3 unproject(Vector3 point) {
+        double[] p = {point.x(), point.y(), point.z()};
+        camera().unproject(p);
+        return point.set(p[0], p[1], p[2]);
+    }
 
     private static double[] placed(double[] at) {
         if (at == null) throw new IllegalStateException("窓の要素がまだ配置されていない");
