@@ -163,6 +163,13 @@ final class InteractionChains {
         }
     }
 
+    /** {@code parent} の下から外れた部分木 {@code subtree} の中に端があれば、フォーカスは外し、ホバーと押下の端は {@code parent} にする。 */
+    void removed(HtmlNode parent, HtmlNode subtree) {
+        if (isDescendantOrSelf(focusedNode, subtree)) setFocusedNode(null, false);
+        if (isDescendantOrSelf(hoveredNode, subtree)) setHoveredNode(parent);
+        if (isDescendantOrSelf(activeNode, subtree)) setActiveNode(parent);
+    }
+
     /** 文書から外れた部分木 {@code subtree} の中の Top Layer の節（自分を含む。外れる前に積んだ順の写し）。無ければ空。 */
     java.util.List<HtmlNode> topLayerWithin(HtmlNode subtree) {
         java.util.List<HtmlNode> out = java.util.List.of();

@@ -4,8 +4,11 @@ import io.github.bulixengine.web.Document;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 節とつながっている文書の間の手入れ（M5-3b で上位の {@code NodeState} から出した部品。計画書 §1.4 決定 L）: 節が属する文書を引く、
+ * 節とつながっている文書の間の手入れ（M5-3b で上位の {@code NodeState} から出した部品。計画書 §1.4 決定 L）: 節が属する文書を結ぶ・引く、
  * DOM の操作による変化を文書へ知らせる、子の部分木の付け外しで文書の id 索引・番号・セレクタの索引を保つ、id 属性の付け替え。
+ *
+ * <p>子の並びに載った節の文書は、いつも親の文書と同じ（{@link #attached} が結ぶ。解析・バインディング・複製・DOM の操作のどれで載せても同じ）。外した後も
+ * 残る（DOM Standard §4.4 の node document）ので、範囲と選択は、どう作った節の変更にも付いて動く。</p>
  *
  * <p>サーバーの変異もクライアントのスクリプトも同じ入口を通るので、どちらから変えても同じ無効化になる。切り離された木（根が文書でない）
  * では何もしない。</p>
@@ -72,17 +75,27 @@ final class DocumentLink {
         if (doc != null) doc.attributeChanged(n, name, oldValue, newValue);
     }
 
-    /** {@code child} の部分木が {@code parent} の子として加わった。接続中なら id 索引に載せ、番号とセレクタの索引を保つ。 */
+    /** 部分木（{@code <template>} の中身も）の節の文書を {@code doc} にする。{@code node} の文書がもう {@code doc} なら、下の節も済んでいる。 */
+    static void bind(HtmlNode node, HtmlDocument doc) {
+        if (node.ownerDocument == doc) return;
+        node.ownerDocument = doc;
+        for (HtmlNode c : node.children) bind(c, doc);
+        HtmlNode content = node instanceof HtmlElement el ? el.peekTemplateContent() : null;
+        if (content != null) bind(content, doc);
+    }
+
+    /** {@code child} の部分木が {@code parent} の子として加わった。親の文書へ結び、接続中なら id 索引に載せ、番号とセレクタの索引を保つ。 */
     static void attached(HtmlNode parent, HtmlNode child) {
         if (child == null) return;
         child.listed = true;
+        if (parent.ownerDocument != null) bind(child, parent.ownerDocument);
         HtmlDocument doc = connected(parent);
         if (doc != null) doc.indexSubtree(child);
         SelectorIndex.attached(parent, child);
         NodeNumbering.attached(parent, child);
     }
 
-    /** {@code child} の部分木が {@code parent} の子から外れた。接続中なら id 索引から外し、番号を返す。 */
+    /** {@code child} の部分木が {@code parent} の子から外れた。接続中なら id 索引と対話の状態から外し、番号を返す。 */
     static void detached(HtmlNode parent, HtmlNode child) {
         if (child == null) return;
         child.listed = false;
@@ -90,7 +103,7 @@ final class DocumentLink {
         if (doc != null) {
             doc.unindexSubtree(child);
             DocumentState st = doc.interactionState();
-            if (st != null) st.leaveTopLayer(child);
+            if (st != null) st.removed(parent, child);
         }
         NodeNumbering.detached(child);
     }

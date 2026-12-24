@@ -22,10 +22,7 @@ final class NodeText {
     static void setTextContent(HtmlNode n, String textContent) {
         if (n.nodeType == NodeType.ROOT) return;
         if (n.nodeType == NodeType.TEXT || n.nodeType == NodeType.COMMENT) {
-            String oldVal = n.text;
-            n.text = textContent != null ? textContent : "";
-            MutationObserverManager.queueCharacterData(n, oldVal);
-            DocumentLink.nodeChanged(n, null);
+            CharacterDataOps.replaceData(n, 0, n.text.length(), textContent);
             return;
         }
         // 要素やフラグメントの場合: 既存の子を全削除し、非空なら Text ノードを1つ追加

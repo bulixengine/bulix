@@ -5,6 +5,7 @@ import io.github.bulixengine.core.dom.node.*;
 import io.github.bulixengine.core.dom.parser.*;
 
 import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.Node;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -96,6 +97,46 @@ public class FocusManagementTest {
 
         assertEquals(List.of("blurred"), blurEvents);
         assertSame(body, document.getActiveElement(), "フォーカス解除後は body が activeElement になること");
+    }
+
+    /** HTML の removing steps: 外した要素（かその祖先）にあったフォーカスは body へ戻り、イベントは出ない。戻しても付いてこない。 */
+    @Test
+    void removingTheFocusedElementReturnsFocusToTheBody() {
+        HtmlDocument document = (HtmlDocument) HtmlParser.parseDocument("<body><div id=box><p id=p><input id=i></p></div></body>");
+        HtmlElement body = (HtmlElement) document.getBody(), box = (HtmlElement) document.getElementById("box"), input = (HtmlElement) document.getElementById("i");
+        for (HtmlElement removed : List.of(input, box)) {
+            Node parent = removed.getParentNode();
+            input.focus();
+            assertSame(input, document.getActiveElement());
+            List<String> events = new ArrayList<>();
+            for (String type : List.of("blur", "focusout", "focus", "focusin")) document.addEventListener(type, e -> events.add(e.getType()), true);
+            removed.remove();
+            assertSame(body, document.getActiveElement());
+            assertFalse(body.matches(":focus-within"));
+            parent.appendChild(removed);
+            assertSame(body, document.getActiveElement());
+            assertFalse(input.matches(":focus") || box.matches(":focus-within"));
+            assertEquals(List.of(), events);
+        }
+        input.focus();
+        body.appendChild(box); // 移すのも、外して足すこと
+        assertSame(body, document.getActiveElement());
+    }
+
+    /** ポインタの下と押下中の要素を外すと、残った祖先までが {@code :hover}・{@code :active} のまま。 */
+    @Test
+    void removingTheHoveredElementLeavesItsAncestorsHovered() {
+        HtmlDocument document = (HtmlDocument) HtmlParser.parseDocument("<body><div id=box><p id=p><b id=b>x</b></p></div></body>");
+        HtmlElement box = (HtmlElement) document.getElementById("box"), p = (HtmlElement) document.getElementById("p"), b = (HtmlElement) document.getElementById("b");
+        InteractionState state = (InteractionState) document.interactionState();
+        state.setHoveredNode(b);
+        state.setActiveNode(b);
+        p.remove();
+        assertSame(box, state.hoveredNode());
+        assertSame(box, state.activeNode());
+        assertTrue(box.matches(":hover") && box.matches(":active"));
+        box.appendChild(p);
+        assertFalse(p.matches(":hover") || b.matches(":hover") || b.matches(":active"));
     }
 
     @Test

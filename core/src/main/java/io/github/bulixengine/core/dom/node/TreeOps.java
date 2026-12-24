@@ -82,8 +82,6 @@ final class TreeOps {
         int count = nodes.size();
         for (HtmlNode c : nodes) c.parent = parent;
         parent.childList().insertAll(insertIndex, nodes);
-        HtmlDocument document = DocumentLink.find(parent);
-        for (HtmlNode c : nodes) propagateDocument(c, document);
         if (parent.ownerDocument != null) parent.ownerDocument.rangesNodeInserted(parent, insertIndex, count);
 
         MutationObserverManager.queueChildList(parent, List.copyOf(nodes), List.of(), prevSibling, refChild);
@@ -122,19 +120,6 @@ final class TreeOps {
         parent.removeChild(oldChild);
         parent.insertBefore(newChild, next);
         return oldChild;
-    }
-
-    static void propagateDocument(HtmlNode node, HtmlDocument doc) {
-        if (node == null) return;
-        node.ownerDocument = doc;
-        for (HtmlNode c : node.children) propagateDocument(c, doc);
-        if (node instanceof HtmlElement el) {
-            HtmlDocumentFragment content = el.peekTemplateContent();
-            if (content != null) {
-                content.ownerDocument = doc;
-                for (HtmlNode c : content.children) propagateDocument(c, doc);
-            }
-        }
     }
 
     // ---- ParentNode ミックスイン（要素と文書の断片が共有する。M6a-7 B1） ----
@@ -436,8 +421,7 @@ final class TreeOps {
     }
 
     static HtmlNode cloneNode(HtmlNode source, boolean deep) {
-        // 複製の節の文書（DOM §4.4 clone a node の document）: 文書の複製なら複製した文書、ほかは元の節の文書。解析で作った節は文書の欄を
-        // 持たず祖先から引くので、親の無い複製へ結ぶ（M6f-3B）
+        // 複製の節の文書（DOM §4.4 clone a node の document）: 文書の複製なら複製した文書、ほかは元の節の文書
         return cloneInto(source, deep, source instanceof HtmlDocument ? null : DocumentLink.find(source));
     }
 

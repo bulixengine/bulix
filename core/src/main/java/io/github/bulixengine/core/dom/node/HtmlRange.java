@@ -212,7 +212,7 @@ public final class HtmlRange implements Range {
     public void deleteContents() {
         if (isCollapsed()) return;
         if (startNode == endNode && isCharacterData(startNode)) {
-            replaceData(startNode, startOffset, endOffset - startOffset, "");
+            CharacterDataOps.replaceData(startNode, startOffset, endOffset - startOffset, "");
             return;
         }
         List<HtmlNode> toRemove = new ArrayList<>();
@@ -231,9 +231,9 @@ public final class HtmlRange implements Range {
             newNode = reference.parent;
             newOffset = indexOf(reference) + 1;
         }
-        if (isCharacterData(startNode)) replaceData(startNode, startOffset, length(startNode) - startOffset, "");
+        if (isCharacterData(startNode)) CharacterDataOps.replaceData(startNode, startOffset, length(startNode) - startOffset, "");
         for (HtmlNode node : toRemove) node.parent.removeChild(node);
-        if (isCharacterData(endNode)) replaceData(endNode, 0, endOffset, "");
+        if (isCharacterData(endNode)) CharacterDataOps.replaceData(endNode, 0, endOffset, "");
         startNode = newNode;
         startOffset = newOffset;
         endNode = newNode;
@@ -260,7 +260,7 @@ public final class HtmlRange implements Range {
             clone.ownerDocument = document;
             clone.text = startNode.text.substring(startOffset, endOffset);
             fragment.appendChild(clone);
-            if (extract) replaceData(startNode, startOffset, endOffset - startOffset, "");
+            if (extract) CharacterDataOps.replaceData(startNode, startOffset, endOffset - startOffset, "");
             return fragment;
         }
 
@@ -296,7 +296,7 @@ public final class HtmlRange implements Range {
                 clone.ownerDocument = document;
                 clone.text = startNode.text.substring(startOffset);
                 fragment.appendChild(clone);
-                if (extract) replaceData(startNode, startOffset, length(startNode) - startOffset, "");
+                if (extract) CharacterDataOps.replaceData(startNode, startOffset, length(startNode) - startOffset, "");
             } else {
                 HtmlNode clone = firstPartial.cloneNode(false);
                 clone.ownerDocument = document;
@@ -324,7 +324,7 @@ public final class HtmlRange implements Range {
                 clone.ownerDocument = document;
                 clone.text = endNode.text.substring(0, endOffset);
                 fragment.appendChild(clone);
-                if (extract) replaceData(endNode, 0, endOffset, "");
+                if (extract) CharacterDataOps.replaceData(endNode, 0, endOffset, "");
             } else {
                 HtmlNode clone = lastPartial.cloneNode(false);
                 clone.ownerDocument = document;
@@ -431,14 +431,20 @@ public final class HtmlRange implements Range {
         else if (endNode == node && endOffset > offset + count) endOffset += newLength - count;
     }
 
-    void onSplitText(HtmlNode node, int offset, HtmlNode newNode) {
+    /** {@code node} が {@code offset} で分かれ、後ろの分の {@code rest} がすぐ後ろに入った（DOM Standard §4.10 split の 7。{@code node} の文字はまだ減っていない）。 */
+    void onSplitText(HtmlNode node, int offset, HtmlNode rest) {
+        int after = indexOf(rest);
         if (startNode == node && startOffset > offset) {
-            startNode = newNode;
+            startNode = rest;
             startOffset -= offset;
+        } else if (startNode == rest.parent && startOffset == after) {
+            startOffset++;
         }
         if (endNode == node && endOffset > offset) {
-            endNode = newNode;
+            endNode = rest;
             endOffset -= offset;
+        } else if (endNode == rest.parent && endOffset == after) {
+            endOffset++;
         }
     }
 
@@ -453,15 +459,6 @@ public final class HtmlRange implements Range {
         boolean startInside = isInclusiveAncestor(node, startNode);
         boolean endInside = isInclusiveAncestor(node, endNode);
         return startInside != endInside;
-    }
-
-    private void replaceData(HtmlNode node, int offset, int count, String data) {
-        String old = node.text;
-        int end = Math.min(old.length(), offset + count);
-        int removed = end - offset;
-        node.text = old.substring(0, offset) + data + old.substring(end);
-        document.rangesReplaceData(node, offset, removed, data.length());
-        DocumentLink.nodeChanged(node, null);
     }
 
     private static boolean isCharacterData(HtmlNode node) {

@@ -134,7 +134,7 @@ public class HtmlNode implements Node, ListenerTarget {
     /** 文字・コメントの節の中身（要素では空か、描画が作る仮想の節が持つ文字）。 */
     public final String text() { return text; }
 
-    /** 作られた文書（{@code createElement} などで結んだもの。親を辿らない。DOM の {@code ownerDocument} は {@link #getOwnerDocument}）。 */
+    /** 節の文書（{@link DocumentLink#bind}。文書自身は自分。親の並びに載らない仮想の節は持たない。DOM の {@code ownerDocument} は {@link #getOwnerDocument}）。 */
     public final HtmlDocument ownerDocumentField() { return ownerDocument; }
 
     /** 描画が作る疑似要素（{@code ::before} など）の節か。 */
