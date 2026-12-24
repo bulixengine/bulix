@@ -75,7 +75,7 @@ final class VkCommands {
                 putPtr(si, VkSubmitInfo.pSignalSemaphores, s.longs(signalSem));
             }
             MemorySegment pFence = s.longs(fence);
-            vk.vkResetFences(device, 1, pFence.address());
+            VkContext.vkCheck(vk.vkResetFences(device, 1, pFence.address()), "vkResetFences");
             synchronized (queueLock) {
                 VkContext.vkCheck(vk.vkQueueSubmit(queue, 1, si.address(), fence), "vkQueueSubmit");
             }

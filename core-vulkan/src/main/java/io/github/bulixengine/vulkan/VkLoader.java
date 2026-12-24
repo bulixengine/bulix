@@ -15,7 +15,7 @@ import java.util.Locale;
  * 関数の番地を {@code vkGetInstanceProcAddr}・{@code vkGetDeviceProcAddr} で引く（計画書 §3.8 M6c ⑤。LWJGL を使わない）。
  * 1 つのコンテキスト（{@link VkContext}）が 1 つ持ち、閉じるとローダの参照を返す。
  */
-final class VkLoader implements AutoCloseable {
+final class VkLoader implements VkProcs {
     private static final Linker LINKER = Linker.nativeLinker();
     /** {@code PFN_vkVoidFunction vkGet*ProcAddr(handle, const char* pName)}。 */
     private static final MethodHandle GET_PROC = LINKER.downcallHandle(FunctionDescriptor.of(JAVA_LONG, JAVA_LONG, JAVA_LONG));
@@ -34,7 +34,7 @@ final class VkLoader implements AutoCloseable {
             this.getInstanceProcAddr = lib.find("vkGetInstanceProcAddr")
                     .orElseThrow(() -> new IllegalStateException("Vulkan のローダに vkGetInstanceProcAddr が無い"));
             this.arena = a;
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | Error e) {
             a.close();
             throw e;
         }
@@ -70,8 +70,8 @@ final class VkLoader implements AutoCloseable {
         return s.address() != 0L ? s : instanceProc(instance, name);
     }
 
-    /** {@code instance}・{@code device}（まだ無ければ 0）で引いた関数の表。 */
-    VkFunctions functions(long instance, long device) {
+    @Override
+    public VkFunctions functions(long instance, long device) {
         return new VkFunctions((name, level) -> switch (level) {
             case 0 -> instanceProc(0L, name);
             case 1 -> instance == 0L ? MemorySegment.NULL : instanceProc(instance, name);

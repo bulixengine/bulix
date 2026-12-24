@@ -10,12 +10,13 @@ import static io.github.bulixengine.gl.Gl.*;
  *
  * <p>コンテキストを装置だけが使うとき（{@code exclusive}）は、前のフレームの終わりで覚えた値へ戻してあるので、2 回目からは
  * 問い合わせない（{@code glGet*} はドライバとの往復で、短いフレームの CPU 時間の半分近くになる）。</p>
+ *
+ * <p>どの GL の呼び出しが投げても、呼び出し元の状態は戻る（M6a-14）: 覚え終えるまでは何も変えず、戻すときは 1 つずつ試して残りも戻す。</p>
  */
 final class GlHostState {
     private static final int UNITS = 32;
 
     private final GlApi gl;
-    private int prevFbo;
     private int prevReadFbo;
     private int prevDrawFbo;
     private final int[] prevViewport = new int[4];
@@ -50,6 +51,8 @@ final class GlHostState {
     private int touchedBufMask;
     private boolean saved;
     private int known2dMask, knownBufMask;
+    /** {@link #restore} の間の、最初の失敗。 */
+    private Throwable failure;
 
     GlHostState(GlApi gl) {
         this.gl = gl;
@@ -62,8 +65,7 @@ final class GlHostState {
         if (!exclusive || !saved) {
             known2dMask = 0;
             knownBufMask = 0;
-            saved = true;
-            prevFbo = gl.glGetInteger(GL_FRAMEBUFFER_BINDING);
+            saved = false;
             prevReadFbo = gl.glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
             prevDrawFbo = gl.glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
             gl.glGetIntegerv(GL_VIEWPORT, prevViewport);
@@ -95,11 +97,17 @@ final class GlHostState {
             prevCullMode = gl.glGetInteger(GL_CULL_FACE_MODE);
             prevFrontFace = gl.glGetInteger(GL_FRONT_FACE);
             prevActiveTexture = gl.glGetInteger(GL_ACTIVE_TEXTURE);
+            saved = true;
         }
-        gl.glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-        gl.glPixelStorei(GL_PACK_ALIGNMENT, 1);
-        gl.glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-        gl.glPixelStorei(GL_PACK_ROW_LENGTH, 0);
+        try {
+            gl.glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+            gl.glPixelStorei(GL_PACK_ALIGNMENT, 1);
+            gl.glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+            gl.glPixelStorei(GL_PACK_ROW_LENGTH, 0);
+        } catch (RuntimeException | Error e) {
+            restore(e);
+            throw e;
+        }
     }
 
     /** 呼び出し元の今のテクスチャのユニット。 */
@@ -112,11 +120,12 @@ final class GlHostState {
         if (unit >= UNITS) return;
         int bit = 1 << unit;
         if ((touched2dMask & bit) != 0) return;
-        touched2dMask |= bit;
-        if (exclusive && (known2dMask & bit) != 0) return; // 前に退避した値が今も正しい
-        known2dMask |= bit;
-        gl.glActiveTexture(GL_TEXTURE0 + unit);
-        prevUnitTex[unit] = gl.glGetInteger(GL_TEXTURE_BINDING_2D);
+        if (!exclusive || (known2dMask & bit) == 0) { // 前に退避した値があれば、今も正しい
+            gl.glActiveTexture(GL_TEXTURE0 + unit);
+            prevUnitTex[unit] = gl.glGetInteger(GL_TEXTURE_BINDING_2D);
+            known2dMask |= bit;
+        }
+        touched2dMask |= bit; // 覚え終えてから印を付ける（覚える前に失敗したら、触っていない）
     }
 
     /** バッファのテクスチャのユニット {@code unit} を、このフレームで初めて触る前に覚える。 */
@@ -124,55 +133,82 @@ final class GlHostState {
         if (unit >= UNITS) return;
         int bit = 1 << unit;
         if ((touchedBufMask & bit) != 0) return;
+        if (!exclusive || (knownBufMask & bit) == 0) {
+            gl.glActiveTexture(GL_TEXTURE0 + unit);
+            prevUnitBufTex[unit] = gl.glGetInteger(GL_TEXTURE_BINDING_BUFFER);
+            knownBufMask |= bit;
+        }
         touchedBufMask |= bit;
-        if (exclusive && (knownBufMask & bit) != 0) return;
-        knownBufMask |= bit;
-        gl.glActiveTexture(GL_TEXTURE0 + unit);
-        prevUnitBufTex[unit] = gl.glGetInteger(GL_TEXTURE_BINDING_BUFFER);
     }
 
-    /** フレームの終わり: 覚えた状態へ戻して命令を流す。 */
-    void restore() {
-        gl.glBindFramebuffer(GL_FRAMEBUFFER, prevFbo);
-        gl.glBindFramebuffer(GL_READ_FRAMEBUFFER, prevReadFbo);
-        gl.glBindFramebuffer(GL_DRAW_FRAMEBUFFER, prevDrawFbo);
-        gl.glViewport(prevViewport[0], prevViewport[1], prevViewport[2], prevViewport[3]);
-        if (prevScissorTest) gl.glEnable(GL_SCISSOR_TEST); else gl.glDisable(GL_SCISSOR_TEST);
-        gl.glScissor(prevScissor[0], prevScissor[1], prevScissor[2], prevScissor[3]);
-        gl.glPixelStorei(GL_UNPACK_ALIGNMENT, prevAlign);
-        gl.glPixelStorei(GL_PACK_ALIGNMENT, prevPackAlign);
-        gl.glPixelStorei(GL_UNPACK_ROW_LENGTH, prevUnpackRow);
-        gl.glPixelStorei(GL_PACK_ROW_LENGTH, prevPackRow);
+    /**
+     * フレームの終わり: 覚えた状態へ戻して命令を流す。1 つが投げても残りを戻す。{@code cause}（フレームの中の失敗）があれば失敗をそれに添えて
+     * 投げず、無ければ戻し終えてから最初の失敗を投げる。
+     */
+    void restore(Throwable cause) {
+        failure = cause;
+        for (int k = 0; k < UNIT; k++) put(k, 0);
         for (int u = 0; u < UNITS; u++) {
-            int bit = 1 << u;
-            if ((touched2dMask & bit) != 0) {
-                gl.glActiveTexture(GL_TEXTURE0 + u);
-                gl.glBindTexture(GL_TEXTURE_2D, prevUnitTex[u]);
-            }
-            if ((touchedBufMask & bit) != 0) {
-                gl.glActiveTexture(GL_TEXTURE0 + u);
-                gl.glBindTexture(GL_TEXTURE_BUFFER, prevUnitBufTex[u]);
-            }
+            boolean image = (touched2dMask & (1 << u)) != 0, buffer = (touchedBufMask & (1 << u)) != 0;
+            if (image || buffer) put(UNIT, u);
+            if (image) put(UNIT_IMAGE, u);
+            if (buffer) put(UNIT_BUFFER, u);
         }
-        gl.glActiveTexture(prevActiveTexture);
-        gl.glBindTexture(GL_TEXTURE_2D, prevTex);
-        gl.glUseProgram(prevProgram);
-        gl.glBindVertexArray(prevVao);
-        gl.glBindBuffer(GL_ARRAY_BUFFER, prevArrayBuf);
-        gl.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, prevElementBuf);
-        gl.glBindBufferBase(GL_UNIFORM_BUFFER, 0, prevUniformBuf0);
-        gl.glBindBuffer(GL_UNIFORM_BUFFER, prevUniformBuf);
-        if (prevBlend) gl.glEnable(GL_BLEND); else gl.glDisable(GL_BLEND);
-        gl.glBlendFuncSeparate(prevBlendFunc[0], prevBlendFunc[1], prevBlendFunc[2], prevBlendFunc[3]);
-        if (prevDepthTest) gl.glEnable(GL_DEPTH_TEST); else gl.glDisable(GL_DEPTH_TEST);
-        gl.glDepthMask(prevDepthMask);
-        gl.glDepthFunc(prevDepthFunc);
-        gl.glClearDepth(prevDepthClear[0]);
-        if (prevCullFace) gl.glEnable(GL_CULL_FACE); else gl.glDisable(GL_CULL_FACE);
-        gl.glCullFace(prevCullMode);
-        gl.glFrontFace(prevFrontFace);
-        gl.glClearColor(prevClear[0], prevClear[1], prevClear[2], prevClear[3]);
-        gl.glColorMask(prevMask[0], prevMask[1], prevMask[2], prevMask[3]);
-        gl.glFlush();
+        for (int k = UNIT_BUFFER + 1; k <= LAST; k++) put(k, 0);
+        Throwable first = failure;
+        failure = null;
+        if (cause != null || first == null) return;
+        if (first instanceof Error e) throw e;
+        throw (RuntimeException) first;
+    }
+
+    /** {@link #put} の番号: テクスチャのユニットの分（ユニットを選ぶ・2D・バッファ）と、最後。前後は戻す順。 */
+    private static final int UNIT = 9, UNIT_IMAGE = 10, UNIT_BUFFER = 11, LAST = 31;
+
+    /** 覚えた状態の 1 つ（{@code k} 番目）を戻す。投げたら覚えて続ける。 */
+    private void put(int k, int u) {
+        try {
+            switch (k) {
+                case 0 -> gl.glBindFramebuffer(GL_READ_FRAMEBUFFER, prevReadFbo);
+                case 1 -> gl.glBindFramebuffer(GL_DRAW_FRAMEBUFFER, prevDrawFbo);
+                case 2 -> gl.glViewport(prevViewport[0], prevViewport[1], prevViewport[2], prevViewport[3]);
+                case 3 -> set(GL_SCISSOR_TEST, prevScissorTest);
+                case 4 -> gl.glScissor(prevScissor[0], prevScissor[1], prevScissor[2], prevScissor[3]);
+                case 5 -> gl.glPixelStorei(GL_UNPACK_ALIGNMENT, prevAlign);
+                case 6 -> gl.glPixelStorei(GL_PACK_ALIGNMENT, prevPackAlign);
+                case 7 -> gl.glPixelStorei(GL_UNPACK_ROW_LENGTH, prevUnpackRow);
+                case 8 -> gl.glPixelStorei(GL_PACK_ROW_LENGTH, prevPackRow);
+                case UNIT -> gl.glActiveTexture(GL_TEXTURE0 + u);
+                case UNIT_IMAGE -> gl.glBindTexture(GL_TEXTURE_2D, prevUnitTex[u]);
+                case UNIT_BUFFER -> gl.glBindTexture(GL_TEXTURE_BUFFER, prevUnitBufTex[u]);
+                case 12 -> gl.glActiveTexture(prevActiveTexture);
+                case 13 -> gl.glBindTexture(GL_TEXTURE_2D, prevTex);
+                case 14 -> gl.glUseProgram(prevProgram);
+                case 15 -> gl.glBindVertexArray(prevVao);
+                case 16 -> gl.glBindBuffer(GL_ARRAY_BUFFER, prevArrayBuf);
+                case 17 -> gl.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, prevElementBuf);
+                case 18 -> gl.glBindBufferBase(GL_UNIFORM_BUFFER, 0, prevUniformBuf0);
+                case 19 -> gl.glBindBuffer(GL_UNIFORM_BUFFER, prevUniformBuf);
+                case 20 -> set(GL_BLEND, prevBlend);
+                case 21 -> gl.glBlendFuncSeparate(prevBlendFunc[0], prevBlendFunc[1], prevBlendFunc[2], prevBlendFunc[3]);
+                case 22 -> set(GL_DEPTH_TEST, prevDepthTest);
+                case 23 -> gl.glDepthMask(prevDepthMask);
+                case 24 -> gl.glDepthFunc(prevDepthFunc);
+                case 25 -> gl.glClearDepth(prevDepthClear[0]);
+                case 26 -> set(GL_CULL_FACE, prevCullFace);
+                case 27 -> gl.glCullFace(prevCullMode);
+                case 28 -> gl.glFrontFace(prevFrontFace);
+                case 29 -> gl.glClearColor(prevClear[0], prevClear[1], prevClear[2], prevClear[3]);
+                case 30 -> gl.glColorMask(prevMask[0], prevMask[1], prevMask[2], prevMask[3]);
+                default -> gl.glFlush();
+            }
+        } catch (RuntimeException | Error e) {
+            if (failure == null) failure = e;
+            else if (failure != e) failure.addSuppressed(e);
+        }
+    }
+
+    private void set(int cap, boolean on) {
+        if (on) gl.glEnable(cap); else gl.glDisable(cap);
     }
 }

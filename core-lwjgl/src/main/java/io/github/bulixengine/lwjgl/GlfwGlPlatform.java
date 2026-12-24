@@ -2,87 +2,63 @@ package io.github.bulixengine.lwjgl;
 
 import io.github.bulixengine.gl.GlApi;
 import io.github.bulixengine.gl.GlPlatform;
+import io.github.bulixengine.platform.OwnedResources;
 import org.lwjgl.glfw.GLFW;
-import org.lwjgl.glfw.GLFWErrorCallback;
-import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.system.MemoryUtil;
 
 /**
  * GL のコンテキストと窓の口 {@link GlPlatform} の GLFW 版（計画書 §3.8 M6c ③・M6d）: GLFW の窓（見えない窓を含む）に OpenGL 3.2 core の
  * コンテキストを作る。{@code shareWith} にホストの GLFW の窓を渡すと、そのコンテキストと物を共有する見えない窓を作り、
- * {@link #exit()} でホストのコンテキストへ戻す（MOD）。GLFW の初期化と後始末は生きている窓の数で数える。
+ * {@link #exit()} でホストのコンテキストへ戻す（MOD）。作れなければ、作った物を消して前のコンテキストへ戻す。
  */
 final class GlfwGlPlatform implements GlPlatform {
-    private static int liveInstances = 0;
-    private static GLFWErrorCallback errorCallback;
-
-    private final long shareWith;
+    private final Glfw glfw;
     private final boolean hostManaged;
     private final LwjglGlApi gl;
+    private final OwnedResources mine = new OwnedResources();
     private long window;
-    private boolean closed;
     private long prevContext;
     private GLCapabilities prevCaps;
     private final int[] w = new int[1], h = new int[1];
 
     /** 窓を作ってそのコンテキストを現在にする（ホストと共有するときは、{@link #exit()} で戻す前のコンテキストを覚える）。 */
-    GlfwGlPlatform(int widthPx, int heightPx, float dpr, boolean visible, String title, long shareWith, boolean resizable) {
-        this.shareWith = shareWith;
+    GlfwGlPlatform(Glfw glfw, int widthPx, int heightPx, float dpr, boolean visible, String title, long shareWith, boolean resizable) {
+        this.glfw = glfw;
         this.hostManaged = shareWith != MemoryUtil.NULL;
-        this.prevContext = GLFW.glfwGetCurrentContext();
-        this.prevCaps = currentCaps();
+        this.prevContext = glfw.currentContext();
+        this.prevCaps = glfw.capabilities();
         try {
-            if (!hostManaged) init();
-            GLFW.glfwDefaultWindowHints();
-            GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, visible ? GLFW.GLFW_TRUE : GLFW.GLFW_FALSE);
-            GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MAJOR, 3);
-            GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MINOR, 2);
-            GLFW.glfwWindowHint(GLFW.GLFW_OPENGL_PROFILE, GLFW.GLFW_OPENGL_CORE_PROFILE);
-            GLFW.glfwWindowHint(GLFW.GLFW_OPENGL_FORWARD_COMPAT, GLFW.GLFW_TRUE);
-            GLFW.glfwWindowHint(GLFW.GLFW_RESIZABLE, resizable ? GLFW.GLFW_TRUE : GLFW.GLFW_FALSE);
+            if (!hostManaged) mine.own(glfw.use());
             // 見せる窓は画面の倍率で拡げて開く（Windows・Linux。macOS は画素の面が倍率で拡がる）。倍率は窓の口が読む（M6c ①）
-            if (visible && !hostManaged) GLFW.glfwWindowHint(GLFW.GLFW_SCALE_TO_MONITOR, GLFW.GLFW_TRUE);
-            int winW = Math.max(1, Math.round(widthPx / dpr));
-            int winH = Math.max(1, Math.round(heightPx / dpr));
-            window = GLFW.glfwCreateWindow(winW, winH, title == null ? "Bulix" : title, MemoryUtil.NULL, shareWith);
-            if (window == MemoryUtil.NULL) {
-                throw new IllegalStateException("OpenGL 3.2 のコンテキストを作れない");
-            }
-            GLFW.glfwMakeContextCurrent(window);
-            if (!hostManaged) GLFW.glfwSwapInterval(1);
-            this.gl = new LwjglGlApi(GL.createCapabilities());
+            window = glfw.createWindow(Math.max(1, Math.round(widthPx / dpr)), Math.max(1, Math.round(heightPx / dpr)),
+                    title == null ? "Bulix" : title, visible, resizable, visible && !hostManaged, shareWith);
+            if (window == MemoryUtil.NULL) throw new IllegalStateException("OpenGL 3.2 のコンテキストを作れない");
+            mine.own(this::destroyWindow);
+            mine.own(this::leave);
+            glfw.makeCurrent(window);
+            if (!hostManaged) glfw.swapInterval(1);
+            this.gl = new LwjglGlApi(glfw.createCapabilities());
         } catch (RuntimeException | Error e) {
-            if (hostManaged) restore();
-            close();
+            mine.own(this::restore);
+            mine.closeAfter(e);
             throw e;
         }
     }
 
-    private static void init() {
-        synchronized (GlfwGlPlatform.class) {
-            if (liveInstances == 0) {
-                errorCallback = GLFWErrorCallback.createPrint(System.err);
-                GLFW.glfwSetErrorCallback(errorCallback);
-                if (!GLFW.glfwInit()) {
-                    throw new IllegalStateException("GLFW を初期化できない（ディスプレイが無い環境かもしれない）");
-                }
-            }
-            liveInstances++;
-        }
-    }
-
-    private static GLCapabilities currentCaps() {
-        try {
-            return GL.getCapabilities();
-        } catch (IllegalStateException none) {
-            return null;
-        }
-    }
-
     private void restore() {
-        GLFW.glfwMakeContextCurrent(prevContext);
-        GL.setCapabilities(prevCaps);
+        glfw.switchTo(prevContext, prevCaps);
+    }
+
+    /** このコンテキストが現在なら外す（ほかのコンテキストが現在なら触らない）。 */
+    private void leave() {
+        if (glfw.currentContext() == window) glfw.switchTo(MemoryUtil.NULL, null);
+    }
+
+    private void destroyWindow() {
+        long gone = window;
+        window = MemoryUtil.NULL;
+        glfw.destroyWindow(gone);
     }
 
     @Override
@@ -97,10 +73,17 @@ final class GlfwGlPlatform implements GlPlatform {
 
     @Override
     public void enter() {
-        prevContext = GLFW.glfwGetCurrentContext();
-        prevCaps = prevContext != MemoryUtil.NULL ? currentCaps() : null;
-        if (prevContext != window) GLFW.glfwMakeContextCurrent(window);
-        if (gl != null) GL.setCapabilities(gl.capabilities());
+        prevContext = glfw.currentContext();
+        prevCaps = prevContext != MemoryUtil.NULL ? glfw.capabilities() : null;
+        try {
+            if (prevContext != window) glfw.makeCurrent(window);
+            glfw.capabilities(gl.capabilities());
+        } catch (RuntimeException | Error e) { // 入れなければ、前のコンテキストのまま投げる
+            OwnedResources undo = new OwnedResources();
+            undo.own(this::restore);
+            undo.closeAfter(e);
+            throw e;
+        }
     }
 
     @Override
@@ -137,22 +120,6 @@ final class GlfwGlPlatform implements GlPlatform {
 
     @Override
     public void close() {
-        if (closed) return;
-        closed = true;
-        if (window != MemoryUtil.NULL) {
-            if (!hostManaged) GLFW.glfwMakeContextCurrent(MemoryUtil.NULL);
-            GLFW.glfwDestroyWindow(window);
-            window = MemoryUtil.NULL;
-        }
-        if (!hostManaged) synchronized (GlfwGlPlatform.class) {
-            if (liveInstances > 0 && --liveInstances == 0) {
-                GLFW.glfwTerminate();
-                if (errorCallback != null) {
-                    GLFW.glfwSetErrorCallback(null);
-                    errorCallback.free();
-                    errorCallback = null;
-                }
-            }
-        }
+        mine.close();
     }
 }

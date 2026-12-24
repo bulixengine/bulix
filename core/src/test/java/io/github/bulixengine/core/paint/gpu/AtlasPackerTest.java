@@ -112,9 +112,8 @@ public class AtlasPackerTest {
     }
 
     @Test
-    public void maxSizeCanBeLoweredToDeviceLimitButNotBelowCurrent() {
-        AtlasPacker atlas = new AtlasPacker(16, 64);
-        atlas.setMaxSize(8);
+    public void maxSizeIsNeverBelowTheInitialSize() {
+        AtlasPacker atlas = new AtlasPacker(16, 8);
         assertEquals(16, atlas.maxSize());
     }
 }

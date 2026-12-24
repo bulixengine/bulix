@@ -2,6 +2,7 @@ package io.github.bulixengine.core.paint.gpu;
 
 import io.github.bulixengine.core.paint.port.GpuClip;
 import io.github.bulixengine.core.kernel.gpu.GpuRecords;
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 import io.github.bulixengine.platform.gpu.GpuPass;
 import io.github.bulixengine.platform.gpu.GpuTexture;
@@ -21,6 +22,7 @@ public final class RectStream implements AutoCloseable {
 
     public static final int ALL_OPS = 0xFFF; // 載せる図形の種類の既定（ビット 0〜11 の全部）。切り分けは描画器ごとの {@link GpuRenderBackend#rectOps(int)}
 
+    private final OwnedResources mine = new OwnedResources();
     private final GpuRecordStore store;
     private final RectRenderer renderer;
     private final GpuRecords trees;
@@ -67,20 +69,24 @@ public final class RectStream implements AutoCloseable {
         this.usableCapacity = this.capacity - 1;
         this.deadSlot = this.usableCapacity;
         this.clipCapacity = Math.min(CLIP_CAP, Math.max(4, maxPrimitives));
-        this.store = new GpuRecordStore(device, capacity, clipCapacity, capacity, capacity);
         this.clipKeys = new float[clipCapacity * KEY];
         this.clipTable = new int[Integer.highestOneBit(clipCapacity * 2 - 1) << 1];
-        this.trees = store.records;
-        this.renderer = new RectRenderer(device);
-
-        for (int k = 0; k < clipCapacity; k++) trees.clips.allocate();
-        for (int k = 0; k < capacity; k++) {
-            trees.addTransform();
-            trees.addEffect(1f);
-            trees.addPrimitive();
+        try {
+            this.store = mine.own(new GpuRecordStore(device, capacity, clipCapacity, capacity, capacity));
+            this.renderer = mine.own(new RectRenderer(device));
+            this.trees = store.records;
+            for (int k = 0; k < clipCapacity; k++) trees.clips.allocate();
+            for (int k = 0; k < capacity; k++) {
+                trees.addTransform();
+                trees.addEffect(1f);
+                trees.addPrimitive();
+            }
+            trees.setPrimitive(deadSlot, 0, GpuRecords.NONE, 0, GpuRecords.NONE, 0f, 0f, 0f, 0f, 0, 0);
+            store.flush();
+        } catch (RuntimeException | Error e) {
+            mine.closeAfter(e);
+            throw e;
         }
-        trees.setPrimitive(deadSlot, 0, GpuRecords.NONE, 0, GpuRecords.NONE, 0f, 0f, 0f, 0f, 0, 0);
-        store.flush();
     }
 
     public boolean isPersistent() { return store.isPersistent(); }
@@ -408,7 +414,6 @@ public final class RectStream implements AutoCloseable {
 
     @Override
     public void close() {
-        renderer.close();
-        store.close();
+        mine.close();
     }
 }

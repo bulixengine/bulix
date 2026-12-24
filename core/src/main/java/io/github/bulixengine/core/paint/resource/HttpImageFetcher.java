@@ -17,6 +17,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -58,6 +59,8 @@ public final class HttpImageFetcher {
     private final Map<String, Entry> entries = new ConcurrentHashMap<>();
     /** {@link #releaseUnasked} を呼んだ回数（書くのは論理のスレッドだけ。描画のスレッドも読む）。 */
     private volatile int round;
+    /** 閉じた（以後は取得を始めず、始まっていない取得は失敗で終える）。 */
+    private volatile boolean closed;
     private final AtomicInteger inFlight = new AtomicInteger();
     private final AtomicInteger completed = new AtomicInteger();
     /** 取得が終わるたびに（取得のスレッドで）呼ぶ口（眠っている窓を起こす。M6a-1）。 */
@@ -104,7 +107,7 @@ public final class HttpImageFetcher {
 
     /**
      * {@code url} の取得して復号した画像。初めて聞かれたら取得を始め（復号の口は聞いたスレッドの文脈の {@link ImageDecoder#standard()}）、
-     * 取得中・失敗なら null。
+     * 取得中・失敗なら null。{@link #close} の後は、済んでいる画像だけを答える。
      */
     public Fetched fetched(String url) {
         Entry e = entries.get(url);
@@ -147,15 +150,16 @@ public final class HttpImageFetcher {
     }
 
     private void start(String url) {
+        if (closed) return;
         Entry entry = new Entry();
         entry.asked = round;
         if (entries.putIfAbsent(url, entry) != null) return;
         ImageDecoder decoder = ImageDecoder.standard();
         inFlight.incrementAndGet();
-        executor.execute(() -> {
+        Runnable fetch = () -> {
             Object result = FAILED;
             try {
-                byte[] data = http.fetchBytes(url, MAX_BYTES);
+                byte[] data = closed ? null : http.fetchBytes(url, MAX_BYTES);
                 if (data != null) result = decode(data, decoder);
             } catch (IOException | RuntimeException ex) {
                 // 失敗は FAILED のまま
@@ -165,7 +169,13 @@ public final class HttpImageFetcher {
                 inFlight.decrementAndGet();
                 for (Runnable r : arrivals) r.run();
             }
-        });
+        };
+        try {
+            executor.execute(fetch);
+        } catch (RejectedExecutionException e) { // 聞いた直後に閉じた（close と競った）
+            entry.result = FAILED;
+            inFlight.decrementAndGet();
+        }
     }
 
     /** 取得のスレッドで復号する。ラスタの画像は画素だけを持ち、復号できない本文（SVG）はそのまま持つ。 */
@@ -209,8 +219,10 @@ public final class HttpImageFetcher {
         return () -> arrivals.remove(r);
     }
 
+    /** 取得を止める: 知らせる口を外し、まだ始まっていない取得は失敗で終え、自分で作ったスレッドを止める。2 度目からは何もしない。 */
     public void close() {
+        closed = true;
         arrivals.clear();
-        if (ownPool != null) ownPool.shutdownNow();
+        if (ownPool != null) for (Runnable waiting : ownPool.shutdownNow()) waiting.run();
     }
 }

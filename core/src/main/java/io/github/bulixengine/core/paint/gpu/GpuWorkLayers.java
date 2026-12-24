@@ -40,6 +40,7 @@ final class GpuWorkLayers {
     static final int IDLE_FRAMES = 8;
 
     private final GpuDevice device;
+    private final OwnedTextures textures;
     /** 作った層を描く前に消す（中身の決まらない確保の後の 1 回だけ）。 */
     private final Consumer<GpuTexture> clearNew;
     private long budget = DEFAULT_BUDGET;
@@ -68,6 +69,7 @@ final class GpuWorkLayers {
 
     GpuWorkLayers(GpuDevice device, Consumer<GpuTexture> clearNew) {
         this.device = device;
+        this.textures = new OwnedTextures(device);
         this.clearNew = clearNew;
     }
 
@@ -121,7 +123,7 @@ final class GpuWorkLayers {
             }
             GpuTexture t;
             try {
-                t = device.createTexture(TextureDesc.rgba8Linear(pw, ph, true));
+                t = textures.create(TextureDesc.rgba8Linear(pw, ph, true));
             } catch (RuntimeException e) {
                 failed++;
                 return null;
@@ -231,24 +233,30 @@ final class GpuWorkLayers {
     /** 空きの層 {@code i} を閉じ、GPU が使い終えるまで完了待ちとして数える。 */
     private void evict(int i) {
         Slot s = slots.remove(i);
-        s.tex.close();
+        retire(s);
+        textures.release(s.tex);
+    }
+
+    private void retire(Slot s) {
         liveBytes -= s.bytes;
         retiringBytes += s.bytes;
         retiring.add(new long[]{s.lastUse + device.framesInFlight() + 1L, s.bytes});
         evicted++;
     }
 
-    /** 全ての層を閉じる（描く先の大きさが変わった。完了待ちとして数える）。フレームの外で呼ぶ。 */
+    /** 全ての層を閉じる（描く先の大きさが変わった・フレームを描き終えられなかった。完了待ちとして数える）。フレームの外で呼ぶ。 */
     void releaseAll() {
-        for (int i = slots.size() - 1; i >= 0; i--) evict(i);
+        for (int i = slots.size() - 1; i >= 0; i--) retire(slots.get(i));
+        slots.clear();
+        textures.releaseAll();
     }
 
     /** 全ての層を閉じ、会計を空にする（描画器を閉じる。デバイスも閉じるので完了待ちは残らない）。 */
     void close() {
-        for (Slot s : slots) s.tex.close();
         slots.clear();
         retiring.clear();
         liveBytes = retiringBytes = 0;
+        textures.close();
     }
 
     /**

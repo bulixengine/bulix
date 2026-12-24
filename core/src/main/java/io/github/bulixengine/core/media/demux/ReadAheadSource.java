@@ -10,6 +10,7 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.FutureTask;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * 応答の遅い入力（HTTP）の、続きの塊の先読みと取り直し（M6f-7H-7）。{@link MediaReader} が塊を 1 つ読むたびに次の {@link #AHEAD} 塊を裏の
@@ -36,7 +37,7 @@ public final class ReadAheadSource implements ByteSource {
     private volatile boolean closed;
 
     /**
-     * @param executor   先読みを動かす実行器（待つ仕事なので、描画と論理のスレッドの外）
+     * @param executor   先読みを動かす実行器（待つ仕事なので、描画と論理のスレッドの外。{@link RejectedExecutionException} なら先読みしない）
      * @param retryWaits 取り直す前に待つ時間（ミリ秒。数が取り直す回数）
      */
     public ReadAheadSource(ByteSource source, Executor executor, long... retryWaits) {
@@ -50,8 +51,10 @@ public final class ReadAheadSource implements ByteSource {
         return source.length();
     }
 
+    /** 閉じた後は投げる（先読みを始め直さない）。 */
     @Override
     public int read(long pos, byte[] dst, int off, int len) throws IOException {
+        if (closed) throw new IOException("閉じた入力");
         FutureTask<byte[]> ready = blocks.remove(pos);
         byte[] got = ready != null ? take(ready) : null;
         int n;
@@ -83,8 +86,12 @@ public final class ReadAheadSource implements ByteSource {
                 int n = readRetrying(at, b, 0, want);
                 return n == want ? b : Arrays.copyOf(b, Math.max(0, n));
             });
+            try {
+                executor.execute(t);
+            } catch (RejectedExecutionException e) {
+                return; // 先読みは要らない仕事: 読むスレッドがその時に取る（覚えると、動かない先読みを待ち続ける）
+            }
             blocks.put(at, t);
-            executor.execute(t);
         }
     }
 

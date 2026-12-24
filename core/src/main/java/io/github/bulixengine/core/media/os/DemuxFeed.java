@@ -7,7 +7,7 @@ import io.github.bulixengine.core.media.demux.AvcAnnexB;
 import io.github.bulixengine.core.media.demux.Demuxer;
 import io.github.bulixengine.core.media.demux.MediaPacket;
 import io.github.bulixengine.core.media.demux.MediaTrack;
-
+import io.github.bulixengine.platform.OwnedResources;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 
@@ -41,6 +41,8 @@ final class DemuxFeed implements VideoFeed {
     private static final long MAX_QUEUED_BYTES = 16L << 20, IDLE_WAIT_MS = 20;
 
     private final Object lock = new Object();
+    /** この流れが持つ物（分離器と復号器）と、最後に「終わった」と知らせる手順。復号のスレッドが閉じる。 */
+    private final OwnedResources mine = new OwnedResources();
     private final Demuxer demux;
     private final DecoderFactory factory;
     private final MediaTrack videoTrack, audioTrack;
@@ -89,29 +91,40 @@ final class DemuxFeed implements VideoFeed {
         this.demux = demux;
         this.factory = factory;
         this.playback = new PlaybackClock(clock);
-        MediaTrack v = null, a = null;
-        for (MediaTrack t : demux.tracks()) {
-            if (t.codec() == MediaTrack.Codec.UNSUPPORTED) continue;
-            if (t.video() && v == null && t.width() > 0 && t.height() > 0) v = t;
-            if (!t.video() && a == null && t.sampleRate() > 0) a = t;
+        mine.own(this::finished);
+        mine.own(demux);
+        try {
+            MediaTrack v = null, a = null;
+            for (MediaTrack t : demux.tracks()) {
+                if (t.codec() == MediaTrack.Codec.UNSUPPORTED) continue;
+                if (t.video() && v == null && t.width() > 0 && t.height() > 0) v = t;
+                if (!t.video() && a == null && t.sampleRate() > 0) a = t;
+            }
+            videoTrack = v;
+            audioTrack = a;
+            thread = new Thread(this::run, "bulix-video-decode");
+            thread.setDaemon(true);
+        } catch (RuntimeException | Error e) {
+            mine.closeAfter(e);
+            throw e;
         }
-        videoTrack = v;
-        audioTrack = a;
-        thread = new Thread(this::run, "bulix-video-decode");
-        thread.setDaemon(true);
     }
 
     /**
-     * 復号のスレッドを始め、復号器が開いて音の形が分かるまで待つ（呼ぶのは描画と論理のスレッドの外）。映像も音声も解けなければ null。
-     * 分離器はこの後このスレッドだけが使い、閉じる。
+     * 復号のスレッドを始め、復号器が開いて音の形が分かるまで待つ（呼ぶのは描画と論理のスレッドの外）。映像も音声も解けなければ null。分離器はこの呼び出しから流れのもので（失敗しても閉じる）、始めた後は復号のスレッドだけが使い、閉じる。
      */
     static DemuxFeed open(Demuxer demux, DecoderFactory factory, Clock clock) throws IOException {
         DemuxFeed f = new DemuxFeed(demux, factory, clock);
         if (f.videoTrack == null && f.audioTrack == null) {
-            demux.close();
+            f.mine.close();
             return null;
         }
-        f.thread.start();
+        try {
+            f.thread.start();
+        } catch (Error e) { // スレッドを作れない
+            f.mine.closeAfter(e);
+            throw e;
+        }
         synchronized (f.lock) {
             while (!f.opened && !f.failed) {
                 try {
@@ -131,62 +144,65 @@ final class DemuxFeed implements VideoFeed {
 
     private void run() {
         try {
-            videoDecoder = openDecoder(videoTrack);
-            audioDecoder = openDecoder(audioTrack);
-            long d = demux.durationMicros();
-            duration = d > 0 ? d : -1;
-            synchronized (lock) {
-                if (videoDecoder != null) {
-                    width = videoTrack.width();
-                    height = videoTrack.height();
-                    frames = new FrameRing(VIDEO_SLOTS, width * height);
-                } else videoDone = true;
-                if (audioDecoder == null) audioDone = true;
-                if (videoDecoder == null && audioDecoder == null) failed = true;
-                lock.notifyAll();
-            }
-            if (videoDecoder != null && videoTrack.codec() == MediaTrack.Codec.H264) avc = new AvcAnnexB(videoTrack.config());
-            for (int r; (r = step()) != CLOSED; ) {
-                if (r == PROGRESS) continue;
-                // 進まなかった: 見せる側か音を読む側が空きを作るまで待つ（非同期の復号器〈GStreamer〉の出力も、時間を区切って見に行く）
-                synchronized (lock) {
-                    if (closed) break;
-                    idle = true;
-                    idleAt = demand;
-                    lock.notifyAll();
-                    lock.wait(IDLE_WAIT_MS);
-                    idle = false;
-                }
-            }
+            decode();
         } catch (IOException | RuntimeException e) {
             // 復号できない流れ: ここまでで止める（見せたフレームは残る）
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } finally {
-            if (videoDecoder != null) videoDecoder.close();
-            if (audioDecoder != null) audioDecoder.close();
-            try {
-                demux.close();
-            } catch (IOException ignored) {
-                // 閉じるときの失敗は捨てる
-            }
+            mine.close();
+        }
+    }
+
+    private void decode() throws IOException, InterruptedException {
+        videoDecoder = openDecoder(videoTrack);
+        audioDecoder = openDecoder(audioTrack);
+        if (videoDecoder == null && audioDecoder == null) return; // どれも解けない
+        long d = demux.durationMicros();
+        duration = d > 0 ? d : -1;
+        synchronized (lock) {
+            if (videoDecoder != null) {
+                width = videoTrack.width();
+                height = videoTrack.height();
+                frames = new FrameRing(VIDEO_SLOTS, width * height);
+            } else videoDone = true;
+            if (audioDecoder == null) audioDone = true;
+        }
+        if (videoDecoder != null && videoTrack.codec() == MediaTrack.Codec.H264) avc = new AvcAnnexB(videoTrack.config());
+        for (int r; (r = step()) != CLOSED; ) {
+            if (r == PROGRESS) continue;
+            // 進まなかった: 見せる側か音を読む側が空きを作るまで待つ（非同期の復号器〈GStreamer〉の出力も、時間を区切って見に行く）
             synchronized (lock) {
-                videoDone = audioDone = true;
-                if (!opened) failed = true;
+                if (closed) break;
                 idle = true;
-                idleAt = Long.MAX_VALUE;
+                idleAt = demand;
                 lock.notifyAll();
+                lock.wait(IDLE_WAIT_MS);
+                idle = false;
             }
+        }
+    }
+
+    /** 復号のスレッドが全て閉じた後: 待っているスレッド（{@link #open}）を起こす。 */
+    private void finished() {
+        synchronized (lock) {
+            videoDone = audioDone = true;
+            if (!opened) failed = true;
+            idle = true;
+            idleAt = Long.MAX_VALUE;
+            lock.notifyAll();
         }
     }
 
     private TrackDecoder openDecoder(MediaTrack t) {
         if (t == null) return null;
+        TrackDecoder d;
         try {
-            return factory.open(t);
+            d = factory.open(t);
         } catch (IOException | RuntimeException e) {
             return null; // この形式を解けない: そのトラックは無いものとする
         }
+        return d == null ? null : mine.own(d);
     }
 
     private static final int CLOSED = 0, PROGRESS = 1, IDLE = 2;

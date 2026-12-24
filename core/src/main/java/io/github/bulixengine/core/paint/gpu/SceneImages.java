@@ -41,7 +41,7 @@ final class SceneImages implements AutoCloseable {
     /** 窓 {@code viewport} が映す、文書の節 {@code number} の板。 */
     private record PanelKey(long viewport, int number) { }
 
-    private final GpuDevice device;
+    private final OwnedTextures textures;
     private final Map<Texture3D, Entry> images = new IdentityHashMap<>();
     private final Map<PanelKey, Entry> panels = new HashMap<>();
     /** 画像の無い材質が読む 1×1 の白（サンプラーは常に何かを指す必要がある）。 */
@@ -54,26 +54,29 @@ final class SceneImages implements AutoCloseable {
     private final List<GpuTexture> retired = new ArrayList<>(0);
 
     SceneImages(GpuDevice device) {
-        this.device = device;
+        this.textures = new OwnedTextures(device);
     }
 
     /** 新しいフレーム: 前のフレームで手放したものと、しばらく使われていない画像を閉じる（描画の終わった古いフレームの分だけ）。 */
     void nextFrame() {
         frame++;
-        closeRetired();
-        if (!images.isEmpty()) images.values().removeIf(e -> frame - e.lastUsedFrame > IDLE_FRAMES && drop(e));
-        if (!panels.isEmpty()) panels.values().removeIf(e -> frame - e.lastUsedFrame > IDLE_FRAMES && drop(e));
+        if (!retired.isEmpty()) GpuOwnership.releaseIf(retired, t -> true, t -> t, textures::release);
+        if (!images.isEmpty()) GpuOwnership.releaseIf(images.values(), this::idle, this::dropped, textures::release);
+        if (!panels.isEmpty()) GpuOwnership.releaseIf(panels.values(), this::idle, this::dropped, textures::release);
     }
 
     /** これから描くフレームに無い窓の、板の絵を手放す。 */
     void keepOnly(Scene3DSnapshots shown) {
-        if (!panels.isEmpty()) panels.entrySet().removeIf(e -> shown.get(e.getKey().viewport) == null && drop(e.getValue()));
+        if (panels.isEmpty()) return;
+        GpuOwnership.releaseIf(panels.entrySet(), e -> shown.get(e.getKey().viewport) == null, e -> dropped(e.getValue()), textures::release);
     }
 
-    private boolean drop(Entry e) {
-        e.texture.close();
+    private boolean idle(Entry e) { return frame - e.lastUsedFrame > IDLE_FRAMES; }
+
+    /** 表から外す項目の勘定を引き、閉じるテクスチャを返す。 */
+    private GpuTexture dropped(Entry e) {
         bytes -= e.bytes();
-        return true;
+        return e.texture;
     }
 
     /** 窓 {@code viewport} が使う、上げてある画像（null なら白）のテクスチャ。 */
@@ -88,10 +91,9 @@ final class SceneImages implements AutoCloseable {
 
     void ensureWhite(GpuFrame to) {
         if (white != null) return;
-        white = device.createTexture(TextureDesc.rgba8(1, 1, false));
         ByteBuffer one = ByteBuffer.allocateDirect(4);
         one.putInt(0, -1);
-        to.upload(white, 0, 0, 1, 1, one);
+        white = textures.create(TextureDesc.rgba8(1, 1, false), t -> to.upload(t, 0, 0, 1, 1, one));
     }
 
     /** 画像がまだ GPU に無ければ上げる（先頭の行が上・端は張り付き。sRGB の形式なので、読むと線形になってから補間される）。 */
@@ -107,10 +109,8 @@ final class SceneImages implements AutoCloseable {
                 }
             }
             data.flip();
-            GpuTexture tex = device.createTexture(new TextureDesc(w, h, TextureFormat.RGBA8_SRGB, false, 1,
-                    img.isNearest() ? FilterMode.NEAREST : FilterMode.LINEAR));
-            to.upload(tex, 0, 0, w, h, data);
-            e = new Entry(tex);
+            e = new Entry(textures.create(new TextureDesc(w, h, TextureFormat.RGBA8_SRGB, false, 1,
+                    img.isNearest() ? FilterMode.NEAREST : FilterMode.LINEAR), t -> to.upload(t, 0, 0, w, h, data)));
             images.put(img, e);
             bytes += e.bytes();
         }
@@ -127,12 +127,9 @@ final class SceneImages implements AutoCloseable {
             boolean part = same && e.version == art.version() - 1;
             int x0 = part ? art.x0() : 0, y0 = part ? art.y0() : 0, x1 = part ? art.x1() : pm.width(), y1 = part ? art.y1() : pm.height();
             if (e == null || e.texture.width() != pm.width() || e.texture.height() != pm.height()) {
-                if (e != null) {
-                    retired.add(e.texture);
-                    bytes -= e.bytes();
-                }
-                panels.put(key, e = new Entry(device.createTexture(new TextureDesc(pm.width(), pm.height(), TextureFormat.RGBA8_SRGB, false, 1,
-                        FilterMode.LINEAR))));
+                Entry next = new Entry(textures.create(new TextureDesc(pm.width(), pm.height(), TextureFormat.RGBA8_SRGB, false, 1, FilterMode.LINEAR)));
+                if (e != null) retired.add(dropped(e));
+                panels.put(key, e = next);
                 bytes += e.bytes();
             }
             if (x1 > x0 && y1 > y0) to.upload(e.texture, x0, y0, x1 - x0, y1 - y0, encode(pm, x0, y0, x1, y1));
@@ -157,21 +154,13 @@ final class SceneImages implements AutoCloseable {
     /** 今持っている材質の画像と板の絵のバイト。 */
     long bytes() { return bytes; }
 
-    private void closeRetired() {
-        if (retired.isEmpty()) return;
-        for (GpuTexture t : retired) t.close();
-        retired.clear();
-    }
-
     @Override
     public void close() {
-        for (Entry e : images.values()) e.texture.close();
         images.clear();
-        for (Entry e : panels.values()) e.texture.close();
         panels.clear();
+        retired.clear();
         bytes = 0;
-        if (white != null) white.close();
         white = null;
-        closeRetired();
+        textures.close();
     }
 }

@@ -1,5 +1,8 @@
 package io.github.bulixengine.common.host;
 
+import io.github.bulixengine.platform.Faults;
+import java.lang.reflect.Proxy;
+import javax.sound.sampled.SourceDataLine;
 import org.junit.jupiter.api.Test;
 
 import javax.sound.sampled.AudioFormat;
@@ -54,5 +57,37 @@ class JavaSoundSinkTest {
         }
         assertEquals(0, s.available(), "閉じた後は空き 0");
         s.close();
+    }
+
+    /** 偽の音の線の呼び出しを 1 つずつ失敗させる（M6a-14）: 線は 1 度だけ閉じ、止めるのに失敗しても閉じる。 */
+    @Test
+    void everyCallOfTheLineMayFail() {
+        assertTrue(Faults.failEveryCall(() -> new Faults.Scene() {
+            private final JavaSoundSink sink = new JavaSoundSink(format -> line(faults));
+
+            @Override
+            protected void live() {
+                assertTrue(sink.open(48000, 2));
+                sink.write(new byte[64], 0, 64);
+                sink.pause(true);
+                sink.close();
+            }
+
+            @Override
+            protected void after(String when) {
+                sink.close();
+                sink.close();
+                assertEquals(0, sink.available());
+            }
+        }) >= 7);
+    }
+
+    private static SourceDataLine line(Faults faults) {
+        int id = faults.make("線");
+        return (SourceDataLine) Proxy.newProxyInstance(JavaSoundSinkTest.class.getClassLoader(), new Class<?>[]{SourceDataLine.class}, (proxy, method, args) -> {
+            if (method.getName().equals("close")) faults.delete("線", id);
+            else faults.step(method.getName());
+            return method.getName().equals("available") ? 4096 : method.getName().equals("write") ? args[2] : null;
+        });
     }
 }

@@ -12,6 +12,7 @@ import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 import io.github.bulixengine.core.scene3d.ViewportState;
+import io.github.bulixengine.platform.OwnedResources;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -83,8 +84,8 @@ public final class Scene3DWorlds {
         forEachViewport(v -> {
             if (v.state().world() == world) show(v, null);
         });
-        world.close();
         worlds.remove(world);
+        world.close();
     }
 
     /** 要素 {@code element} の窓（同じ要素にはいつも同じ実体）。3D の窓の要素でなければ null。 */
@@ -302,6 +303,8 @@ public final class Scene3DWorlds {
 
     /** 文書の寿命が終わった: 世界を全て終える（映している窓は何も映さなくなる）。 */
     void close() {
-        for (Scene3DWorld w : List.copyOf(worlds)) close(w);
+        try (OwnedResources all = new OwnedResources()) { // 1 つが閉じられなくても残りを閉じる
+            for (Scene3DWorld w : worlds) all.own(() -> close(w));
+        }
     }
 }

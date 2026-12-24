@@ -107,4 +107,31 @@ class GpuRetainedLayersRecordingTest {
             assertTrue(k.shapes() * 10 < f.shapes(), "フレーム " + i + " で層の中身を積んだ（走査と記録を作り直した）: " + k + " / 保たない " + f);
         }
     }
+
+    /**
+     * 大きさの違う 2 つの保つ層（中身を保つスクロールコンテナ）を交互にずらしても、写し先のテクスチャを溜めない（M6a-14: 大きさの違う写し先を
+     * 閉じずに忘れ、ずらすたびに 1 枚残った）。
+     */
+    @Test
+    void shiftingLayersOfDifferentSizesKeepsNoTextures() {
+        String rows = "<div style='height:26px;margin:2px;background:#eef;border:1px solid #99a'>some text of a row</div>".repeat(200);
+        String html = "<style>body{margin:0;background:#123}.s{position:absolute;top:20px;overflow-y:auto}</style>"
+                + "<div class=s style='left:10px;width:180px;height:200px'>" + rows + "</div><div class=s style='left:220px;width:220px;height:160px'>" + rows + "</div>";
+        RecordingGpuDevice rec = new RecordingGpuDevice();
+        try (GpuRenderBackend backend = new GpuRenderBackend(() -> rec, W, H, 1f);
+             StandaloneHost view = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
+            double t = 1000;
+            int most = 0, warm = 0;
+            for (int i = 0; i < 120; i++) {
+                view.mouseMove(i % 2 == 0 ? 60 : 280, 60);
+                view.scroll(0, -2);
+                view.frame(t += 16, backend, true);
+                if (i == 20) warm = rec.liveTextures();
+                most = Math.max(most, rec.liveTextures());
+            }
+            assertTrue(backend.retainedLayerShifts() > 4, "層をずらしていない: " + backend.retainedLayerShifts());
+            assertTrue(most <= warm + 3, "ずらすたびにテクスチャが残る: " + warm + " → " + most + "（ずらした " + backend.retainedLayerShifts() + " 回）");
+        }
+        assertEquals(0, rec.liveTextures());
+    }
 }

@@ -6,9 +6,9 @@ import static io.github.bulixengine.vulkan.VkStack.getLong;
 import static io.github.bulixengine.vulkan.VkStack.putInt;
 import static io.github.bulixengine.vulkan.VkStack.putLong;
 import static io.github.bulixengine.vulkan.VkStack.putPtr;
-import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import io.github.bulixengine.platform.gpu.FilterMode;
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.platform.gpu.LoadOp;
 import io.github.bulixengine.platform.gpu.TextureFormat;
@@ -20,6 +20,7 @@ import java.lang.foreign.MemorySegment;
  * {@link VkDevice} の内側の型から分けた。配置（{@link #layout}）はデバイスがコマンドを書くたびに追う。
  */
 final class VkTexture implements GpuTexture {
+    private final OwnedResources names = new OwnedResources();
     final long uid;
     final int w;
     final int h;
@@ -29,7 +30,6 @@ final class VkTexture implements GpuTexture {
     final boolean renderTarget;
     final FilterMode filter;
     final long image;
-    final long memory;
     final long imageView;
     int layout = VK_IMAGE_LAYOUT_UNDEFINED;
     /** 使う範囲（M9-2H。{@link GpuTexture#use}。上端の原点の側に置く）。 */
@@ -37,6 +37,7 @@ final class VkTexture implements GpuTexture {
     private long fboNoDepth;
     private long fboWithDepth;
     private long attachedDepthView;
+    private AutoCloseable depthFramebuffer;
     boolean closed;
     private final VkDevice dev;
 
@@ -80,9 +81,8 @@ final class VkTexture implements GpuTexture {
             putInt(iCi, VkImageCreateInfo.usage, usage);
             putInt(iCi, VkImageCreateInfo.sharingMode, VK_SHARING_MODE_EXCLUSIVE);
             putInt(iCi, VkImageCreateInfo.initialLayout, VK_IMAGE_LAYOUT_UNDEFINED);
-            MemorySegment p = s.calloc(8);
-            VkContext.vkCheck(vk.vkCreateImage(ctx.device, iCi.address(), 0L, p.address()), "vkCreateImage");
-            this.image = p.get(JAVA_LONG, 0);
+            this.image = VkNames.create(dev.stack(), names, "vkCreateImage", p -> vk.vkCreateImage(ctx.device, iCi.address(), 0L, p),
+                    i -> vk.vkDestroyImage(ctx.device, i, 0L));
 
             MemorySegment req = s.calloc(VkMemoryRequirements.SIZEOF);
             vk.vkGetImageMemoryRequirements(ctx.device, image, req.address());
@@ -91,8 +91,8 @@ final class VkTexture implements GpuTexture {
             putInt(ma, VkMemoryAllocateInfo.sType, VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO);
             putLong(ma, VkMemoryAllocateInfo.allocationSize, getLong(req, VkMemoryRequirements.size));
             putInt(ma, VkMemoryAllocateInfo.memoryTypeIndex, memType);
-            VkContext.vkCheck(vk.vkAllocateMemory(ctx.device, ma.address(), 0L, p.address()), "vkAllocateMemory(image)");
-            this.memory = p.get(JAVA_LONG, 0);
+            long memory = VkNames.create(dev.stack(), names, "vkAllocateMemory(image)", p -> vk.vkAllocateMemory(ctx.device, ma.address(), 0L, p),
+                    m -> vk.vkFreeMemory(ctx.device, m, 0L));
             VkContext.vkCheck(vk.vkBindImageMemory(ctx.device, image, memory, 0L), "vkBindImageMemory");
 
             MemorySegment ivCi = s.calloc(VkImageViewCreateInfo.SIZEOF);
@@ -101,30 +101,35 @@ final class VkTexture implements GpuTexture {
             putInt(ivCi, VkImageViewCreateInfo.viewType, VK_IMAGE_VIEW_TYPE_2D);
             putInt(ivCi, VkImageViewCreateInfo.format, vkFormat);
             VkCommands.subresourceRange(ivCi, VkImageViewCreateInfo.subresourceRange, aspect);
-            VkContext.vkCheck(vk.vkCreateImageView(ctx.device, ivCi.address(), 0L, p.address()), "vkCreateImageView");
-            this.imageView = p.get(JAVA_LONG, 0);
+            this.imageView = VkNames.create(dev.stack(), names, "vkCreateImageView", p -> vk.vkCreateImageView(ctx.device, ivCi.address(), 0L, p),
+                    v -> vk.vkDestroyImageView(ctx.device, v, 0L));
+        } catch (RuntimeException | Error e) {
+            names.closeAfter(e);
+            throw e;
         }
+        dev.made(this, names);
     }
 
     /** このテクスチャ（と {@code depth}）へ描くフレームバッファ（作ったら持ち続け、深度が替われば作り直す）。 */
     long framebuffer(VkTexture depth) {
         if (depth == null) {
-            if (fboNoDepth == 0L) fboNoDepth = createFramebuffer(0L, 0);
+            if (fboNoDepth == 0L) fboNoDepth = createFramebuffer(names, 0L, 0);
             return fboNoDepth;
         }
         if (fboWithDepth == 0L || attachedDepthView != depth.imageView) {
-            if (fboWithDepth != 0L) {
-                long old = fboWithDepth;
-                VkContext ctx = dev.context();
-                dev.retireOrDestroy(() -> ctx.vk.vkDestroyFramebuffer(ctx.device, old, 0L));
-            }
-            fboWithDepth = createFramebuffer(depth.imageView, depth.vkFormat);
+            AutoCloseable old = depthFramebuffer;
+            fboWithDepth = 0L;
+            depthFramebuffer = null;
+            if (old != null) dev.retire(() -> names.release(old));
+            OwnedResources next = names.own(new OwnedResources());
+            depthFramebuffer = next;
+            fboWithDepth = createFramebuffer(next, depth.imageView, depth.vkFormat);
             attachedDepthView = depth.imageView;
         }
         return fboWithDepth;
     }
 
-    private long createFramebuffer(long depthView, int depthFmt) {
+    private long createFramebuffer(OwnedResources owner, long depthView, int depthFmt) {
         long rp = dev.pipelines().renderPass(vkFormat, depthFmt, samples, LoadOp.LOAD);
         VkContext ctx = dev.context();
         try (VkStack s = dev.stack().push()) {
@@ -137,9 +142,8 @@ final class VkTexture implements GpuTexture {
             putInt(fbCi, VkFramebufferCreateInfo.width, w);
             putInt(fbCi, VkFramebufferCreateInfo.height, h);
             putInt(fbCi, VkFramebufferCreateInfo.layers, 1);
-            MemorySegment p = s.calloc(8);
-            VkContext.vkCheck(ctx.vk.vkCreateFramebuffer(ctx.device, fbCi.address(), 0L, p.address()), "vkCreateFramebuffer");
-            return p.get(JAVA_LONG, 0);
+            return VkNames.create(dev.stack(), owner, "vkCreateFramebuffer", p -> ctx.vk.vkCreateFramebuffer(ctx.device, fbCi.address(), 0L, p),
+                    f -> ctx.vk.vkDestroyFramebuffer(ctx.device, f, 0L));
         }
     }
 
@@ -160,18 +164,6 @@ final class VkTexture implements GpuTexture {
     public void close() {
         if (closed) return;
         closed = true;
-        dev.forget(this);
-        long fb0 = fboNoDepth;
-        long fb1 = fboWithDepth;
-        fboNoDepth = 0L;
-        fboWithDepth = 0L;
-        VkContext ctx = dev.context();
-        dev.retireOrDestroy(() -> {
-            if (fb0 != 0L) ctx.vk.vkDestroyFramebuffer(ctx.device, fb0, 0L);
-            if (fb1 != 0L) ctx.vk.vkDestroyFramebuffer(ctx.device, fb1, 0L);
-            ctx.vk.vkDestroyImageView(ctx.device, imageView, 0L);
-            ctx.vk.vkDestroyImage(ctx.device, image, 0L);
-            ctx.vk.vkFreeMemory(ctx.device, memory, 0L);
-        });
+        dev.closed(this, names);
     }
 }

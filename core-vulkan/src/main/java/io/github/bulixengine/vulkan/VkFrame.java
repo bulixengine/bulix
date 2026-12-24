@@ -6,6 +6,7 @@ import static io.github.bulixengine.vulkan.VkStack.putInt;
 import static io.github.bulixengine.vulkan.VkStack.putLong;
 import static io.github.bulixengine.vulkan.VkStack.putPtr;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.GpuFrame;
 import io.github.bulixengine.platform.gpu.GpuPass;
 import io.github.bulixengine.platform.gpu.GpuTexture;
@@ -22,7 +23,10 @@ import java.nio.ByteBuffer;
 final class VkFrame implements GpuFrame {
     final int seg;
     final long cmd;
-    boolean passOpen;
+    /** 閉じていないパス（無ければ null）。 */
+    VkPass open;
+    /** コマンドバッファへ記録できるか（読み戻しの提出の間と、その失敗の後は偽）。 */
+    boolean recording = true;
     private boolean ended;
     private final VkDevice dev;
     private final VkFunctions vk;
@@ -38,7 +42,8 @@ final class VkFrame implements GpuFrame {
 
     private void live() {
         if (ended) throw new IllegalStateException("提出済みのフレーム");
-        if (passOpen) throw new IllegalStateException("パスが開いたまま");
+        if (open != null) throw new IllegalStateException("パスが開いたまま");
+        if (!recording) throw new IllegalStateException("読み戻しに失敗したフレーム");
     }
 
     @Override
@@ -102,8 +107,7 @@ final class VkFrame implements GpuFrame {
             vk.vkCmdSetViewport(cmd, 0, 1, vp.address());
         }
         sc.open(cmd);
-        passOpen = true;
-        return new VkPass(dev, this, t, dt, sc);
+        return open = new VkPass(dev, this, t, dt, sc);
     }
 
     @Override
@@ -205,11 +209,13 @@ final class VkFrame implements GpuFrame {
         s.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 
         // ここまでのコマンドを提出して完了を待ち、同フレームで後続命令を続けられるよう再開する
+        recording = false;
         dev.submitAndWait(seg, cmd);
         int dstPos = dst.position();
         dst.put(dstPos, rb.map, 0, bytes);
         dst.position(dstPos + bytes);
         dev.restartSegment(seg, cmd);
+        recording = true;
     }
 
     static MemorySegment bufferImageCopy(VkStack s, long bufferOffset, int x, int y, int w, int h) {
@@ -223,8 +229,16 @@ final class VkFrame implements GpuFrame {
 
     @Override
     public void end() {
-        live();
-        dev.endFrame(this);
+        if (ended) throw new IllegalStateException("提出済みのフレーム");
         ended = true;
+        if (open == null) {
+            dev.endFrame(this);
+            return;
+        }
+        OwnedResources ending = new OwnedResources();
+        ending.own(() -> dev.endFrame(this));
+        ending.own(open::end);
+        ending.close();
+        throw new IllegalStateException("パスが開いたまま"); // 終えてから知らせる
     }
 }

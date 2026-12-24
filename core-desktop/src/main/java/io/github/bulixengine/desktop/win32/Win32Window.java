@@ -1,9 +1,10 @@
 package io.github.bulixengine.desktop.win32;
-import io.github.bulixengine.platform.window.Clipboard;
 
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.platform.window.Clipboard;
 import io.github.bulixengine.platform.window.CursorShape;
 import io.github.bulixengine.platform.window.DragData;
 import io.github.bulixengine.platform.window.DropEffect;
@@ -14,12 +15,7 @@ import io.github.bulixengine.platform.window.WindowSpec;
 import io.github.bulixengine.platform.window.WindowState;
 
 import java.lang.foreign.Arena;
-import java.lang.foreign.FunctionDescriptor;
-import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
-import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.MethodType;
 import java.util.function.IntFunction;
 
 /**
@@ -56,25 +52,15 @@ public final class Win32Window implements PlatformWindow {
         PresentTarget open(Win32Window window);
     }
 
-    /** 窓の手続きの形（upcall の的。この窓の {@link #windowProc} に結ぶ）。 */
-    @FunctionalInterface
-    private interface Procedure {
-        long call(long hWnd, int message, long wParam, long lParam);
-    }
-
-    private final Arena arena = Arena.ofConfined();
+    private final Win32Handles handles;
+    /** この窓の物（区画・画素・窓の種類と窓・描画先・ドロップの受け手）。逆順に消す。 */
+    private final OwnedResources mine = new OwnedResources();
     private final WindowEvents events;
     private final Win32WindowSystem system;
-    private final MemorySegment className;
+    private final MemorySegment paint, rect, track;
+    private final Win32PointerLock lock;
+    private final Win32Pixels pixels;
     private final long instance;
-    private final MemorySegment paint = arena.allocate(Win32.PAINTSTRUCT_SIZE, 8);
-    private final MemorySegment rect = arena.allocate(Win32.RECT_SIZE, 8);
-    private final Win32PointerLock lock = new Win32PointerLock(arena);
-    private final MemorySegment bitmapInfo = arena.allocate(Win32.BITMAPINFO_SIZE, 8);
-    private final MemorySegment track = arena.allocate(Win32.TRACKMOUSEEVENT_SIZE, 8);
-    private MemorySegment bits = MemorySegment.NULL;
-    private int[] lastPixels;
-    private int lastW, lastH;
     private long hwnd;
     private boolean tracking;
     /** ポインタが最大化のボタン（{@code HTMAXBUTTON}）の上にあり、頁へ写しているか。 */
@@ -113,47 +99,45 @@ public final class Win32Window implements PlatformWindow {
     Win32Window(Win32WindowSystem system, WindowSpec spec, WindowEvents events) {
         if (!available()) throw new UnsupportedOperationException("Win32 の窓は 64 ビットの Windows だけ");
         this.system = system;
+        this.handles = system.handles();
         this.events = events;
-        this.frame = new Win32Frame(spec.decorated(), spec.resizable(), events, arena);
-        this.ime = new Win32Ime(events, arena);
-        String title = spec.title();
-        int width = spec.width(), height = spec.height();
-        boolean visible = spec.visible();
-        this.className = Win32.wide(arena, "BulixWin32@" + Integer.toHexString(System.identityHashCode(this)));
         try {
-            this.instance = (long) Win32.GetModuleHandleW.invokeExact(0L);
-            Procedure procedure = this::windowProc;
-            MethodHandle target = MethodHandles.lookup().findVirtual(Procedure.class, "call",
-                    MethodType.methodType(long.class, long.class, int.class, long.class, long.class)).bindTo(procedure);
-            MemorySegment proc = Linker.nativeLinker().upcallStub(target,
-                    FunctionDescriptor.of(JAVA_LONG, JAVA_LONG, JAVA_INT, JAVA_LONG, JAVA_LONG), arena);
-            MemorySegment wc = arena.allocate(Win32.WNDCLASSEXW_SIZE, 8);
-            wc.set(JAVA_INT, 0, Win32.WNDCLASSEXW_SIZE);
-            wc.set(JAVA_INT, 4, Win32.CS_HREDRAW | Win32.CS_VREDRAW | Win32.CS_OWNDC);
-            wc.set(JAVA_LONG, 8, proc.address());
-            wc.set(JAVA_LONG, 24, instance);
-            wc.set(JAVA_LONG, 40, (long) Win32.LoadCursorW.invokeExact(0L, Win32.IDC_ARROW));
-            wc.set(JAVA_LONG, 64, className.address());
-            if ((short) Win32.RegisterClassExW.invokeExact(wc.address()) == 0) throw new IllegalStateException("窓の種類を登録できない");
+            Arena arena = mine.own(handles.arena());
+            this.paint = arena.allocate(Win32.PAINTSTRUCT_SIZE, 8);
+            this.rect = arena.allocate(Win32.RECT_SIZE, 8);
+            this.track = arena.allocate(Win32.TRACKMOUSEEVENT_SIZE, 8);
+            this.lock = new Win32PointerLock(handles, arena);
+            this.pixels = mine.own(new Win32Pixels(handles));
+            this.frame = new Win32Frame(spec.decorated(), spec.resizable(), events, arena);
+            this.ime = new Win32Ime(events, arena);
+            this.keyNames = Win32Keys.printableNames();
+            Win32WindowClass type = mine.own(new Win32WindowClass(handles, this::windowProc));
+            this.instance = type.instance;
             Win32Frame.awareThread();
-            hwnd = (long) Win32.CreateWindowExW.invokeExact(0, className.address(), Win32.wide(arena, title == null ? "Bulix" : title).address(),
-                    frame.style(), Win32.CW_USEDEFAULT, Win32.CW_USEDEFAULT, Math.max(1, width), Math.max(1, height), 0L, 0L, instance, 0L);
-            if (hwnd == 0L) throw new IllegalStateException("窓を作れない");
-            frame.fit(hwnd, width, height);
+            hwnd = type.open(spec.title() == null ? "Bulix" : spec.title(), frame.style(), Math.max(1, spec.width()), Math.max(1, spec.height()));
+            mine.own(this::leaveWindow);
+            frame.fit(hwnd, spec.width(), spec.height());
             int[] size = clientSize();
-            this.target = openTarget(spec, Math.max(1, size[0]), Math.max(1, size[1]));
-            this.clipboard = new Win32Clipboard(hwnd);
-            this.dropTarget = Win32DropTarget.register(hwnd, events, t -> { if (failure == null) failure = t; });
+            this.target = mine.own(openTarget(spec, Math.max(1, size[0]), Math.max(1, size[1])));
+            this.clipboard = new Win32Clipboard(handles, hwnd);
+            this.dropTarget = mine.own(new Win32DropTarget(handles, hwnd, events, t -> { if (failure == null) failure = t; }));
             if (!dropTarget.isRegistered()) LOGGER.warn("RegisterDragDrop failed for hwnd={}", hwnd);
-            if (visible) {
+            if (spec.visible()) {
                 int shown = (int) Win32.ShowWindow.invokeExact(hwnd, Win32.SW_SHOW);
             }
+            rethrowFailure();
+            system.opened(this, mine);
         } catch (Throwable t) {
-            close();
+            mine.closeAfter(t);
             throw Win32.rethrow(t);
         }
-        this.keyNames = Win32Keys.printableNames();
-        rethrowFailure();
+    }
+
+    /** 窓を消す前: ポインタの捕捉をやめ、この後のメッセージが消えていく窓を使わないようにする。 */
+    private void leaveWindow() {
+        long h = hwnd;
+        hwnd = 0L;
+        lock.set(h, new int[2], false);
     }
 
     /** {@code spec} の描き方の描画先を作る（{@link WindowSpec.Render#AUTO} は GPU を作れなければ CPU。大きさは窓の中の画素）。 */
@@ -172,6 +156,10 @@ public final class Win32Window implements PlatformWindow {
     /** 窓を作ったモジュールの番号（{@code HINSTANCE}。Vulkan の窓の面を作るときに渡す）。 */
     long moduleHandle() {
         return instance;
+    }
+
+    Win32Handles handles() {
+        return handles;
     }
 
     /** 窓の番号（{@code HWND}）。 */
@@ -229,7 +217,7 @@ public final class Win32Window implements PlatformWindow {
     /** 前面でない窓は、利用者のカーソルを奪わないように捕捉しない。 */
     @Override
     public boolean pointerLock(boolean on) {
-        if (on && !foreground()) return false;
+        if (hwnd == 0L || on && !foreground()) return false; // 閉じるときに放してある
         int[] size = clientSize();
         boolean was = lock.on(), locked = lock.set(hwnd, size, on);
         if (locked != was) cursors.set(locked ? CursorShape.NONE : CursorShape.DEFAULT, locked || tracking); // 放したら見えるように
@@ -246,6 +234,7 @@ public final class Win32Window implements PlatformWindow {
 
     @Override
     public boolean startDrag(DragData data, java.util.function.Consumer<DropEffect> onComplete) {
+        if (hwnd == 0L) return false;
         try {
             if (buttonsDown > 0) { buttonsDown = 0; int r = (int) Win32.ReleaseCapture.invokeExact(); }
             onComplete.accept(Win32DragSource.doDragDrop(data));
@@ -289,30 +278,16 @@ public final class Win32Window implements PlatformWindow {
      * （GDI は 32 ビットの画素のアルファを読まない）。窓の描き直しは最後に出した画素で行う。
      */
     public void present(int[] argb, int width, int height) {
-        lastPixels = argb;
-        lastW = width;
-        lastH = height;
+        pixels.set(argb, width, height);
+        long dc = handles.getDC(hwnd);
+        if (dc == 0L) return;
         try {
-            long dc = (long) Win32.GetDC.invokeExact(hwnd);
-            try {
-                blit(dc);
-            } finally {
-                int r = (int) Win32.ReleaseDC.invokeExact(hwnd, dc);
-            }
+            pixels.blit(dc);
         } catch (Throwable t) {
             throw Win32.rethrow(t);
+        } finally {
+            handles.releaseDC(hwnd, dc);
         }
-    }
-
-    /** 最後に出した画素を {@code dc} へ描く。 */
-    private void blit(long dc) throws Throwable {
-        if (lastPixels == null || lastW <= 0 || lastH <= 0) return;
-        long bytes = 4L * lastW * lastH;
-        if (bits.byteSize() < bytes) bits = arena.allocate(bytes, 16);
-        MemorySegment.copy(lastPixels, 0, bits, JAVA_INT, 0, lastW * lastH);
-        Win32.topDownBitmapInfo(bitmapInfo, lastW, lastH);
-        int lines = (int) Win32.SetDIBitsToDevice.invokeExact(dc, 0, 0, lastW, lastH, 0, 0, 0, lastH,
-                bits.address(), bitmapInfo.address(), Win32.DIB_RGB_COLORS);
     }
 
     /** 窓の手続き（upcall）。 */
@@ -398,7 +373,7 @@ public final class Win32Window implements PlatformWindow {
                     boolean gpu = target != null && target.kind() == PresentTarget.Kind.GPU;
                     long dc = (long) Win32.BeginPaint.invokeExact(hWnd, paint.address());
                     try {
-                        if (!gpu) blit(dc);
+                        if (!gpu) pixels.blit(dc);
                     } finally {
                         int r = (int) Win32.EndPaint.invokeExact(hWnd, paint.address());
                     }
@@ -406,7 +381,7 @@ public final class Win32Window implements PlatformWindow {
                     return 0;
                 }
                 case Win32.WM_PRINTCLIENT -> {
-                    blit(wParam);
+                    pixels.blit(wParam);
                     return 0;
                 }
                 case Win32.WM_MOVE -> lock.confine(hWnd, clientSize());
@@ -580,24 +555,11 @@ public final class Win32Window implements PlatformWindow {
         throw Win32.rethrow(t);
     }
 
+    /** 窓の物を消す（作ったスレッドだけ。ほかのスレッドからでは OS が窓を消せないので、何も始めずに投げる）。 */
     @Override
     public void close() {
-        if (!arena.scope().isAlive()) return;
-        system.closed(this);
-        try {
-            if (target != null) target.close();
-            if (dropTarget != null) { dropTarget.close(); dropTarget = null; }
-            if (lock.on()) lock.set(hwnd, new int[2], false);
-            if (hwnd != 0L) {
-                long h = hwnd;
-                hwnd = 0L;
-                int r = (int) Win32.DestroyWindow.invokeExact(h);
-            }
-            int r = (int) Win32.UnregisterClassW.invokeExact(className.address(), instance);
-        } catch (Throwable t) {
-            throw Win32.rethrow(t);
-        } finally {
-            if (arena.scope().isAlive()) arena.close();
-        }
+        if (!rect.isAccessibleBy(Thread.currentThread())) throw new WrongThreadException("窓は、開いたスレッドで閉じる");
+        system.closed(this, mine);
+        mine.close();
     }
 }

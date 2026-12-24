@@ -4,6 +4,7 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import static java.lang.foreign.ValueLayout.JAVA_SHORT;
 
+import io.github.bulixengine.platform.OwnedResources;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
@@ -21,6 +22,8 @@ import java.util.Map;
  * <p>接続を作ったスレッドだけが触る（出来事はそのスレッドの {@link #dispatch}・{@link #roundtrip}・{@link #waitFor} の中で届く）。
  * 受け手の中の例外は JVM を落とすので受けて持ち、出来事を配った後に投げ直す。プロトコルの誤りで接続が切れたら、
  * 誤った interface と番号を言って投げる。</p>
+ *
+ * <p>作った物の持ち主は接続（M6a-14）: 窓や席が先に壊さなかった物は、切る前に手元で壊す（libwayland は切るときに物を返さない）。</p>
  */
 final class WlConnection implements AutoCloseable {
 
@@ -30,7 +33,27 @@ final class WlConnection implements AutoCloseable {
         void event(long proxy, int opcode, WlEvent event) throws Throwable;
     }
 
-    private record Proxy(WlInterface iface, Listener listener) {}
+    /** この接続の物 1 つ。 */
+    private final class Proxy implements AutoCloseable {
+        final long address;
+        final WlInterface iface;
+        final Listener listener;
+        /** 壊す要求（{@link #req} に詰めてある）を送って壊すか。偽なら手元だけで壊す。 */
+        boolean byRequest;
+
+        Proxy(long address, WlInterface iface, Listener listener) {
+            this.address = address;
+            this.iface = iface;
+            this.listener = listener;
+        }
+
+        @Override
+        public void close() {
+            proxies.remove(address);
+            if (byRequest) req.marshal(0L, 0, Wl.MARSHAL_FLAG_DESTROY);
+            else handles.destroyProxy(address);
+        }
+    }
 
     /** upcall の形（{@code int (*)(const void *impl, void *proxy, uint32_t opcode, const struct wl_message *, union wl_argument *)}）。 */
     @FunctionalInterface
@@ -38,53 +61,56 @@ final class WlConnection implements AutoCloseable {
         int call(long impl, long proxy, int opcode, long message, long args);
     }
 
-    private final Arena arena = Arena.ofConfined();
+    private final WaylandHandles handles;
+    private final OwnedResources mine = new OwnedResources();
+    /** 作った物（proxy）。接続を切る前に全て壊す。 */
+    private final OwnedResources objects;
+    private final Arena arena;
     private final WlInterfaces interfaces;
     private final long display;
     private final MemorySegment dispatcher;
     private final Map<Long, Proxy> proxies = new HashMap<>();
     private final WlEvent event = new WlEvent();
-    private final Req req = new Req();
+    private final Req req;
     /** {@code poll} に渡す 2 つの {@code pollfd}（接続と、起こす合図）。 */
-    private final MemorySegment pollFd = arena.allocate(16, 4);
-    /** 起こす合図の {@code eventfd}（M6a-1。{@link #wake} はどのスレッドからも書く。作れなければ -1 で、接続だけを待つ）。 */
-    private final int wakeFd;
-    /** 閉じたか（閉じた後の {@link #wake} は何もしない。窓は閉じる前に知らせの口を外す）。 */
-    private volatile boolean closed;
+    private final MemorySegment pollFd;
+    /** 起こす合図の {@code eventfd}（M6a-1。作れなければ -1 で、接続だけを待つ）。{@link #wake} はどのスレッドからも書くので、消すのと同じ鍵で使う。 */
+    private final Object waking = new Object();
+    private int wakeFd;
     private Throwable failure;
 
-    private WlConnection(long display) {
-        this.display = display;
-        int fd;
+    /** 名前 {@code name}（{@code null} なら {@code WAYLAND_DISPLAY} か {@code wayland-0}）のコンポジタへ繋ぐ。繋げなければ投げる。 */
+    WlConnection(WaylandHandles handles, String name) {
+        this.handles = handles;
         try {
-            fd = (int) Wl.eventfd.invokeExact(0, Wl.EFD_FLAGS);
-        } catch (Throwable t) {
-            fd = -1;
-        }
-        this.wakeFd = fd;
-        this.interfaces = new WlInterfaces(WlProtocol.ALL, arena);
-        try {
-            Dispatcher d = this::onEvent;
+            this.arena = mine.own(handles.arena());
+            long d = display = handles.connect(name);
+            if (d == 0L) throw new IllegalStateException("Wayland のコンポジタに繋げない（" + (name != null ? name : "WAYLAND_DISPLAY") + "）");
+            mine.own(() -> handles.disconnect(d));
+            this.pollFd = arena.allocate(16, 4);
+            this.req = new Req(arena.allocate(8L * 16, 8));
+            this.interfaces = new WlInterfaces(WlProtocol.ALL, arena);
+            Dispatcher onEvent = this::onEvent;
             var target = MethodHandles.lookup().findVirtual(Dispatcher.class, "call",
-                    MethodType.methodType(int.class, long.class, long.class, int.class, long.class, long.class)).bindTo(d);
+                    MethodType.methodType(int.class, long.class, long.class, int.class, long.class, long.class)).bindTo(onEvent);
             this.dispatcher = Linker.nativeLinker().upcallStub(target,
                     FunctionDescriptor.of(JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_INT, JAVA_LONG, JAVA_LONG), arena);
-        } catch (ReflectiveOperationException e) {
-            arena.close();
-            throw new IllegalStateException(e);
+            this.wakeFd = handles.eventDescriptor();
+            if (wakeFd >= 0) mine.own(this::stopWaking);
+            this.objects = mine.own(new OwnedResources());
+        } catch (Throwable t) {
+            mine.closeAfter(t);
+            throw WaylandHandles.rethrow(t);
         }
     }
 
-    /** 名前 {@code name}（{@code null} なら {@code WAYLAND_DISPLAY} か {@code wayland-0}）のコンポジタへ繋ぐ。繋げなければ投げる。 */
-    static WlConnection connect(String name) {
-        long d;
-        try (Arena a = Arena.ofConfined()) {
-            d = (long) Wl.wl_display_connect.invokeExact(name == null ? 0L : a.allocateFrom(name).address());
-        } catch (Throwable t) {
-            throw Wl.rethrow(t);
-        }
-        if (d == 0L) throw new IllegalStateException("Wayland のコンポジタに繋げない（" + (name != null ? name : "WAYLAND_DISPLAY") + "）");
-        return new WlConnection(d);
+    WaylandHandles handles() {
+        return handles;
+    }
+
+    /** 今のスレッドが接続を作ったスレッドでなければ投げる（ほかのスレッドから閉じると、途中まで消えた接続が残る）。 */
+    void requireOwnThread() {
+        if (!pollFd.isAccessibleBy(Thread.currentThread())) throw new WrongThreadException("Wayland の窓は、開いたスレッドで閉じる");
     }
 
     long display() {
@@ -100,43 +126,42 @@ final class WlConnection implements AutoCloseable {
     Req req(long proxy, int opcode) {
         Proxy p = proxies.get(proxy);
         if (p == null) throw new IllegalArgumentException("この接続の物でない（壊した後か）: 0x" + Long.toHexString(proxy));
-        return req.start(proxy, p.iface(), version(proxy), opcode);
+        return req.start(proxy, p.iface, version(proxy), opcode);
     }
 
     /** 物の版。 */
     int version(long proxy) {
-        try {
-            return (int) Wl.wl_proxy_get_version.invokeExact(proxy);
-        } catch (Throwable t) {
-            throw Wl.rethrow(t);
-        }
+        return handles.version(proxy);
     }
 
-    /** 出来事で届いた新しい物（{@code n} の引数）に受け手を付ける。 */
+    /** 出来事で届いた新しい物（{@code n} の引数）に受け手を付け、持ち主になる（付けられなければ壊して投げる）。 */
     void listen(long proxy, WlInterface iface, Listener listener) {
+        Proxy p = objects.own(new Proxy(proxy, iface, listener));
+        proxies.put(proxy, p);
         try {
-            int r = (int) Wl.wl_proxy_add_dispatcher.invokeExact(proxy, dispatcher.address(), 0L, 0L);
-            if (r != 0) throw new IllegalStateException(iface.name() + " に受け手を付けられない");
-        } catch (Throwable t) {
-            throw Wl.rethrow(t);
+            if (!handles.addDispatcher(proxy, dispatcher.address())) throw new IllegalStateException(iface.name() + " に受け手を付けられない");
+        } catch (RuntimeException | Error e) {
+            OwnedResources undo = new OwnedResources();
+            undo.own(() -> objects.release(p));
+            undo.closeAfter(e);
+            throw e;
         }
-        proxies.put(proxy, new Proxy(iface, listener));
     }
 
-    /** 壊す要求の無い物（{@code wl_callback} ほか）を手元で壊す。 */
+    /** 壊す要求の無い物（{@code wl_callback} ほか）を手元で壊す（0 と、もう壊した物なら何もしない）。 */
     void destroyProxy(long proxy) {
-        if (proxy == 0L) return;
-        proxies.remove(proxy);
-        try {
-            Wl.wl_proxy_destroy.invokeExact(proxy);
-        } catch (Throwable t) {
-            throw Wl.rethrow(t);
-        }
+        objects.release(proxies.get(proxy));
+    }
+
+    /** 物 {@code proxy} を、{@code owner} が閉じるときに要求 {@code destroy} で壊す。{@code proxy} を返す。 */
+    long owned(OwnedResources owner, long proxy, int destroy) {
+        owner.own(() -> req(proxy, destroy).destroy());
+        return proxy;
     }
 
     /** 物の要求の引数を詰めて送る口（1 つを使い回す。詰め終えたら {@link #send}・{@link #create}・{@link #destroy} のどれかで送る）。 */
     final class Req {
-        private final MemorySegment args = arena.allocate(8L * 16, 8);
+        private final MemorySegment args;
         /** 文字列の引数の置き場（文字列を詰めた要求だけが作り、送ったら閉じる）。 */
         private Arena strings;
         private boolean open;
@@ -144,6 +169,10 @@ final class WlConnection implements AutoCloseable {
         private WlInterface iface;
         private WlMessage message;
         private int opcode, n;
+
+        private Req(MemorySegment args) {
+            this.args = args;
+        }
 
         private Req start(long proxy, WlInterface iface, int version, int opcode) {
             if (open) throw new IllegalStateException("前の要求を送っていない: " + message.name());
@@ -197,8 +226,9 @@ final class WlConnection implements AutoCloseable {
 
         /** 壊す要求を送り、物を壊す。 */
         void destroy() {
-            proxies.remove(proxy);
-            marshal(0L, 0, Wl.MARSHAL_FLAG_DESTROY);
+            Proxy p = proxies.get(proxy);
+            p.byRequest = true;
+            objects.release(p);
         }
 
         private long marshal(long newIface, int version, int flags) {
@@ -206,9 +236,7 @@ final class WlConnection implements AutoCloseable {
                 if (n != message.argCount()) {
                     throw new IllegalArgumentException(iface.name() + "." + message.name() + " の引数は " + message.argCount() + "（" + n + " 個詰めた）");
                 }
-                return (long) Wl.wl_proxy_marshal_array_flags.invokeExact(proxy, opcode, newIface, version, flags, args.address());
-            } catch (Throwable t) {
-                throw Wl.rethrow(t);
+                return handles.marshal(proxy, opcode, newIface, version, flags, args.address());
             } finally {
                 finish();
             }
@@ -231,51 +259,49 @@ final class WlConnection implements AutoCloseable {
         waitFor(0);
     }
 
+    /** 溜めた要求を送る（出来事は配らない。切れた接続では何もしない: 次に出来事を配るときに投げる）。 */
+    void flush() {
+        handles.flush(display);
+    }
+
     /** 要求を全て送り、コンポジタが全てを処理して出来事を返し終えるまで待つ。 */
     void roundtrip() {
-        int r;
-        try {
-            r = (int) Wl.wl_display_roundtrip.invokeExact(display);
-        } catch (Throwable t) {
-            throw Wl.rethrow(t);
-        }
-        afterDispatch(r);
+        afterDispatch(handles.roundtrip(display));
     }
 
     /**
      * 要求を送り、出来事が来るか {@code timeoutMs} が過ぎるまで待って配る（{@code 0} は待たない）。出来事が来たか。
      */
     boolean waitFor(long timeoutMs) {
+        while (handles.prepareRead(display) != 0) afterDispatch(handles.dispatchPending(display));
+        boolean readable = false;
         try {
-            while ((int) Wl.wl_display_prepare_read.invokeExact(display) != 0) {
-                afterDispatch((int) Wl.wl_display_dispatch_pending.invokeExact(display));
-            }
-            int flushed = (int) Wl.wl_display_flush.invokeExact(display);
-            pollFd.set(JAVA_INT, 0, (int) Wl.wl_display_get_fd.invokeExact(display));
-            pollFd.set(JAVA_SHORT, 4, Wl.POLLIN);
-            pollFd.set(JAVA_SHORT, 6, (short) 0);
-            pollFd.set(JAVA_INT, 8, wakeFd);
-            pollFd.set(JAVA_SHORT, 12, Wl.POLLIN);
-            pollFd.set(JAVA_SHORT, 14, (short) 0);
-            long count = wakeFd >= 0 ? 2L : 1L;
-            int ready = (int) Wl.poll.invokeExact(pollFd.address(), count, (int) Math.max(0, Math.min(Integer.MAX_VALUE, timeoutMs)));
-            boolean readable = ready > 0 && (pollFd.get(JAVA_SHORT, 6) & Wl.POLLIN) != 0;
-            if (ready > 0 && wakeFd >= 0 && (pollFd.get(JAVA_SHORT, 14) & Wl.POLLIN) != 0) {
-                try (Arena a = Arena.ofConfined()) { // 合図を読んで下ろす（溜まった回数は 1 回にまとまる）
-                    long n = (long) Wl.read.invokeExact(wakeFd, a.allocate(8, 8).address(), 8L);
-                }
-            }
-            if (readable) {
-                int r = (int) Wl.wl_display_read_events.invokeExact(display);
-            } else {
-                Wl.wl_display_cancel_read.invokeExact(display);
-            }
-            int got = (int) Wl.wl_display_dispatch_pending.invokeExact(display);
-            afterDispatch(got);
-            return got > 0;
-        } catch (Throwable t) {
-            throw Wl.rethrow(t);
+            flush();
+            readable = poll(timeoutMs);
+        } finally {
+            if (!readable) handles.cancelRead(display); // 読むと言ったままにすると、次に読む者が待ち続ける
         }
+        if (readable) handles.readEvents(display);
+        int got = handles.dispatchPending(display);
+        afterDispatch(got);
+        return got > 0;
+    }
+
+    /** 接続か、起こす合図が来るのを待つ。接続から読めるか。 */
+    private boolean poll(long timeoutMs) {
+        pollFd.set(JAVA_INT, 0, handles.descriptor(display));
+        pollFd.set(JAVA_SHORT, 4, Wl.POLLIN);
+        pollFd.set(JAVA_SHORT, 6, (short) 0);
+        pollFd.set(JAVA_INT, 8, wakeFd);
+        pollFd.set(JAVA_SHORT, 12, Wl.POLLIN);
+        pollFd.set(JAVA_SHORT, 14, (short) 0);
+        int ready = handles.poll(pollFd.address(), wakeFd >= 0 ? 2L : 1L, (int) Math.max(0, Math.min(Integer.MAX_VALUE, timeoutMs)));
+        if (ready > 0 && wakeFd >= 0 && (pollFd.get(JAVA_SHORT, 14) & Wl.POLLIN) != 0) {
+            try (Arena a = Arena.ofConfined()) { // 合図を読んで下ろす（溜まった回数は 1 回にまとまる）
+                handles.read(wakeFd, a.allocate(8, 8).address(), 8L);
+            }
+        }
+        return ready > 0 && (pollFd.get(JAVA_SHORT, 6) & Wl.POLLIN) != 0;
     }
 
     /** 配った後: 受け手の例外とプロトコルの誤りを投げる。 */
@@ -283,27 +309,23 @@ final class WlConnection implements AutoCloseable {
         Throwable t = failure;
         if (t != null) {
             failure = null;
-            throw Wl.rethrow(t);
+            throw WaylandHandles.rethrow(t);
         }
         if (result < 0) checkError();
     }
 
     /** 接続が誤りで切れていれば投げる。 */
     void checkError() {
-        try {
-            int err = (int) Wl.wl_display_get_error.invokeExact(display);
-            if (err == 0) return;
-            try (Arena a = Arena.ofConfined()) {
-                MemorySegment ifacePtr = a.allocate(JAVA_LONG), id = a.allocate(JAVA_INT);
-                int code = (int) Wl.wl_display_get_protocol_error.invokeExact(display, ifacePtr.address(), id.address());
-                long ip = ifacePtr.get(JAVA_LONG, 0);
-                String name = ip == 0L ? null : MemorySegment.ofAddress(MemorySegment.ofAddress(ip).reinterpret(8).get(JAVA_LONG, 0))
-                        .reinterpret(256).getString(0);
-                throw new IllegalStateException(name == null ? "Wayland の接続が切れた（errno " + err + "）"
-                        : "Wayland のプロトコルの誤り: " + name + "@" + id.get(JAVA_INT, 0) + " の誤り " + code);
-            }
-        } catch (Throwable t) {
-            throw Wl.rethrow(t);
+        int err = handles.error(display);
+        if (err == 0) return;
+        try (Arena a = Arena.ofConfined()) {
+            MemorySegment ifacePtr = a.allocate(JAVA_LONG), id = a.allocate(JAVA_INT);
+            int code = handles.protocolError(display, ifacePtr.address(), id.address());
+            long ip = ifacePtr.get(JAVA_LONG, 0);
+            String name = ip == 0L ? null : MemorySegment.ofAddress(MemorySegment.ofAddress(ip).reinterpret(8).get(JAVA_LONG, 0))
+                    .reinterpret(256).getString(0);
+            throw new IllegalStateException(name == null ? "Wayland の接続が切れた（errno " + err + "）"
+                    : "Wayland のプロトコルの誤り: " + name + "@" + id.get(JAVA_INT, 0) + " の誤り " + code);
         }
     }
 
@@ -321,41 +343,33 @@ final class WlConnection implements AutoCloseable {
     void deliver(long proxy, int opcode, long args) throws Throwable {
         Proxy p = proxies.get(proxy);
         if (p == null) return; // 壊した物へ遅れて届いた出来事
-        p.listener().event(proxy, opcode, event.at(p.iface().event(opcode), args));
+        p.listener.event(proxy, opcode, event.at(p.iface.event(opcode), args));
     }
 
     /**
      * 待っている {@link #waitFor} を起こす（M6a-1。どのスレッドから呼んでもよい。待つ前に呼んだ分も残り、次の待ちがすぐ戻る）。
      */
     void wake() {
-        if (wakeFd < 0 || closed) return;
-        try (Arena a = Arena.ofConfined()) {
-            MemorySegment one = a.allocate(8, 8);
-            one.set(java.lang.foreign.ValueLayout.JAVA_LONG, 0, 1L);
-            long n = (long) Wl.write.invokeExact(wakeFd, one.address(), 8L);
-        } catch (Throwable t) {
-            throw Wl.rethrow(t);
+        synchronized (waking) {
+            if (wakeFd < 0) return;
+            try (Arena a = Arena.ofConfined()) {
+                MemorySegment one = a.allocate(8, 8);
+                one.set(JAVA_LONG, 0, 1L);
+                handles.write(wakeFd, one.address(), 8L);
+            }
+        }
+    }
+
+    private void stopWaking() {
+        synchronized (waking) {
+            int fd = wakeFd;
+            wakeFd = -1;
+            handles.closeDescriptor(fd);
         }
     }
 
     @Override
     public void close() {
-        if (!arena.scope().isAlive()) return;
-        proxies.clear();
-        closed = true;
-        if (wakeFd >= 0) {
-            try {
-                int r = (int) Wl.close.invokeExact(wakeFd);
-            } catch (Throwable t) {
-                throw Wl.rethrow(t);
-            }
-        }
-        try {
-            Wl.wl_display_disconnect.invokeExact(display);
-        } catch (Throwable t) {
-            throw Wl.rethrow(t);
-        } finally {
-            arena.close();
-        }
+        mine.close();
     }
 }

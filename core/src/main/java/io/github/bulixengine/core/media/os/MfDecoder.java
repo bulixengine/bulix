@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.media.os;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.media.NativeCall;
 
 import io.github.bulixengine.core.media.YuvToArgb;
@@ -19,9 +20,13 @@ final class MfDecoder implements TrackDecoder {
 
     private final MfCom c;
     private final MediaTrack track;
-    private final long activate, mft;
+    /** この復号器が持つ物（COM・起動の口・MFT・標本・置き場）。 */
+    private final OwnedResources mine;
+    private final long mft;
     private final long buffer;
+    /** こちらで用意する出力の標本（MFT が用意するなら 0）と、それを返す手順。 */
     private long ownSample;
+    private AutoCloseable ownSampleRelease;
     // 出力の形
     private int outW, outH, stride, bits = 16, outChannels, outRate;
     private boolean floatOut;
@@ -29,45 +34,43 @@ final class MfDecoder implements TrackDecoder {
     private boolean fullRange;
     private byte[] raw = new byte[0];
 
-    private MfDecoder(MfCom c, MediaTrack track, long activate, long mft) {
+    /** 開いた物は、この後 {@code mine} と一緒に復号器のものになる。 */
+    private MfDecoder(MfCom c, MediaTrack track, long mft, OwnedResources mine) {
         this.c = c;
         this.track = track;
-        this.activate = activate;
         this.mft = mft;
-        this.buffer = c.n.malloc(40);
+        this.mine = mine;
+        long b = buffer = NativeFunctions.alloc(c.n, 40);
+        mine.own(() -> c.n.free(b));
     }
 
     /** {@code track} を解く MFT を開く。この OS に無い・入力の型を受けなければ null。 */
     static MfDecoder open(NativeCall n, MediaTrack track) throws IOException {
-        long sub = 0;
-        MfCom c = MfCom.start(n);
-        if (c == null) return null;
+        OwnedResources mine = new OwnedResources();
+        MfDecoder d;
         try {
-            sub = subtype(c, track);
-            if (sub == 0) {
-                c.close();
-                return null;
-            }
-            long act = c.firstDecoder(track.video() ? MfCom.CAT_VIDEO_DECODER : MfCom.CAT_AUDIO_DECODER, track.video() ? MfCom.MT_VIDEO : MfCom.MT_AUDIO, sub);
-            if (act == 0) {
-                c.close();
-                return null;
-            }
-            if (c.com(act, MfCom.ACT_ACTIVATE, "pp", c.guid(MfCom.IID_IMF_TRANSFORM), c.out) < 0) {
-                c.release(act);
-                c.close();
-                return null;
-            }
-            MfDecoder d = new MfDecoder(c, track, act, c.outAddress(0));
-            if (!d.configure(sub)) {
-                d.close();
-                return null;
-            }
-            return d;
-        } catch (IOException | RuntimeException e) {
-            c.close();
+            d = open(n, track, mine);
+        } catch (IOException | RuntimeException | Error e) {
+            mine.closeAfter(e);
             throw e;
         }
+        if (d == null) mine.close();
+        return d;
+    }
+
+    private static MfDecoder open(NativeCall n, MediaTrack track, OwnedResources mine) throws IOException {
+        MfCom c = MfCom.start(n);
+        if (c == null) return null;
+        mine.own(c);
+        long sub = subtype(c, track);
+        if (sub == 0) return null;
+        long act = c.firstDecoder(track.video() ? MfCom.CAT_VIDEO_DECODER : MfCom.CAT_AUDIO_DECODER, track.video() ? MfCom.MT_VIDEO : MfCom.MT_AUDIO, sub, mine);
+        if (act == 0 || c.com(act, MfCom.ACT_ACTIVATE, "pp", c.guid(MfCom.IID_IMF_TRANSFORM), c.out) < 0) return null;
+        long mft = c.outAddress(0);
+        mine.own(() -> c.com(act, MfCom.ACT_SHUTDOWN, ""));
+        mine.own(() -> c.release(mft));
+        MfDecoder d = new MfDecoder(c, track, mft, mine);
+        return d.configure(sub) ? d : null;
     }
 
     private static long subtype(MfCom c, MediaTrack t) {
@@ -85,8 +88,8 @@ final class MfDecoder implements TrackDecoder {
     }
 
     private boolean configure(long sub) throws IOException {
-        long in = c.mediaType(track.video() ? MfCom.MT_VIDEO : MfCom.MT_AUDIO, sub);
-        try {
+        try (OwnedResources temporary = new OwnedResources()) {
+            long in = c.mediaType(track.video() ? MfCom.MT_VIDEO : MfCom.MT_AUDIO, sub, temporary);
             if (track.video()) {
                 c.com(in, MfCom.A_SET_UINT64, "pj", c.guid(MfCom.MF_MT_FRAME_SIZE), (long) track.width() << 32 | track.height());
                 c.com(in, MfCom.A_SET_UINT32, "pi", c.guid(MfCom.MF_MT_INTERLACE_MODE), 2); // 順次走査
@@ -98,8 +101,6 @@ final class MfDecoder implements TrackDecoder {
                 if (user != null) c.setBlob(in, MfCom.MF_MT_USER_DATA, user);
             }
             if (c.com(mft, MfCom.T_SET_IN_TYPE, "ipi", 0, in, 0) < 0) return false;
-        } finally {
-            c.release(in);
         }
         if (!selectOutput()) return false;
         c.com(mft, MfCom.T_PROCESS_MESSAGE, "ij", MSG_BEGIN_STREAMING, 0);
@@ -141,13 +142,17 @@ final class MfDecoder implements TrackDecoder {
         }
         c.ok(c.com(mft, MfCom.T_GET_OUT_STREAM_INFO, "ip", 0, c.out), "GetOutputStreamInfo");
         int flags = c.n.getInt(c.out), size = c.n.getInt(c.out + 4);
-        if (ownSample != 0) c.release(ownSample);
+        AutoCloseable old = ownSampleRelease;
         ownSample = 0;
+        ownSampleRelease = null;
         // MFT が出力の標本を用意しない（PROVIDES_SAMPLES・CAN_PROVIDE_SAMPLES が無い）ならこちらで持つ
         if ((flags & 0x300) == 0) {
             int need = track.video() ? Math.max(size, stride * outH * 3 / 2) : Math.max(size, 1 << 16);
-            ownSample = c.sample(null, 0, need, 0, 0);
+            long s = c.sample(null, 0, need, 0, 0);
+            ownSampleRelease = mine.own(() -> c.release(s));
+            ownSample = s;
         }
+        mine.release(old);
         return true;
     }
 
@@ -198,25 +203,30 @@ final class MfDecoder implements TrackDecoder {
                 c.n.putLong(buffer + 8, ownSample);
             }
             int hr = c.com(mft, MfCom.T_PROCESS_OUTPUT, "iipp", 0, 1, buffer, buffer + 32);
-            long events = c.n.getAddress(buffer + 24);
-            if (events != 0) c.release(events);
-            if (hr == MfCom.MF_E_NEED_MORE_INPUT) return false;
-            if (hr == MfCom.MF_E_STREAM_CHANGE) {
-                if (!selectOutput()) throw new IOException("出力の型を選び直せない");
-                continue;
-            }
-            c.ok(hr, "ProcessOutput");
-            long s = c.n.getAddress(buffer + 8);
+            long events = c.n.getAddress(buffer + 24), given = ownSample == 0 ? c.n.getAddress(buffer + 8) : 0;
             try {
-                long time = c.com(s, MfCom.S_GET_TIME, "p", c.out) < 0 ? 0 : c.n.getLong(c.out);
-                out.ptsMicros = Math.floorDiv(time, 10);
-                if (track.video()) videoOut(s, out);
-                else audioOut(s, out);
-                return true;
+                if (hr == MfCom.MF_E_NEED_MORE_INPUT) return false;
+                if (hr != MfCom.MF_E_STREAM_CHANGE) {
+                    c.ok(hr, "ProcessOutput");
+                    take(ownSample == 0 ? given : ownSample, out);
+                    return true;
+                }
             } finally {
-                if (ownSample == 0) c.release(s);
+                try {
+                    c.release(given);
+                } finally {
+                    c.release(events);
+                }
             }
+            if (!selectOutput()) throw new IOException("出力の型を選び直せない");
         }
+    }
+
+    private void take(long s, Decoded out) throws IOException {
+        long time = c.com(s, MfCom.S_GET_TIME, "p", c.out) < 0 ? 0 : c.n.getLong(c.out);
+        out.ptsMicros = Math.floorDiv(time, 10);
+        if (track.video()) videoOut(s, out);
+        else audioOut(s, out);
     }
 
     private void videoOut(long s, Decoded out) throws IOException {
@@ -246,12 +256,6 @@ final class MfDecoder implements TrackDecoder {
 
     @Override
     public void close() {
-        if (ownSample != 0) c.release(ownSample);
-        ownSample = 0;
-        c.release(mft);
-        c.com(activate, MfCom.ACT_SHUTDOWN, "");
-        c.release(activate);
-        c.n.free(buffer);
-        c.close();
+        mine.close();
     }
 }

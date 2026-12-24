@@ -1,6 +1,7 @@
 package io.github.bulixengine.desktop.win32;
 
 import io.github.bulixengine.gl.GlSurface;
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.GpuSurface;
 import io.github.bulixengine.platform.window.PresentTarget;
 
@@ -18,11 +19,17 @@ final class Win32GlTarget implements PresentTarget {
     }
 
     static PresentTarget open(Win32Window window) {
-        WglPlatform platform = new WglPlatform(window);
+        Win32Handles handles = window.handles();
+        long dc = handles.currentDC(), context = handles.currentContext();
+        OwnedResources undo = new OwnedResources();
+        undo.own(() -> {
+            if (!handles.makeCurrent(dc, context)) throw new IllegalStateException("前の GL のコンテキストへ戻せない");
+        });
         try {
-            return new Win32GlTarget(platform, new GlSurface(platform));
+            WglPlatform platform = new WglPlatform(window);
+            return new Win32GlTarget(platform, new GlSurface(platform)); // 面が platform の持ち主（作れなければ消す）
         } catch (RuntimeException | Error e) {
-            platform.close();
+            undo.closeAfter(e);
             throw e;
         }
     }

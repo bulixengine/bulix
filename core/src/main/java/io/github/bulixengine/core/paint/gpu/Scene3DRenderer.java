@@ -10,6 +10,7 @@ import io.github.bulixengine.platform.gpu.TextureFormat;
 import io.github.bulixengine.platform.gpu.VertexLayout;
 
 import io.github.bulixengine.core.kernel.gpu.PersistentVramBuffer;
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.GpuBindings;
 import io.github.bulixengine.platform.gpu.GpuBuffer;
 import io.github.bulixengine.platform.gpu.GpuDevice;
@@ -57,6 +58,8 @@ public final class Scene3DRenderer implements AutoCloseable {
     private static final int SKIN_BASE_OFFSET = ShaderPrograms.SCENE3D.std140Offsets()[13];
 
     private final GpuDevice device;
+    /** 自分が開いた全ての物（パイプライン・部品・バッファ・窓の描画先・世界の形）。表は使うために指すだけ。 */
+    private final OwnedResources mine = new OwnedResources();
     /** 4 通り: [blend ? 2 : 0 | doubleSided ? 1 : 0]。 */
     private final GpuPipeline[] pipelines = new GpuPipeline[4];
     private final Scene3DPost post;
@@ -88,57 +91,85 @@ public final class Scene3DRenderer implements AutoCloseable {
     private int lastInstanceCount;
     private boolean closed;
 
+    /** 窓 1 枚の描画先（大きさか標本の数が変われば作り直す）。 */
     private static final class ViewTarget implements AutoCloseable {
+        private final OwnedResources mine = new OwnedResources();
         /** 仕上げの後の絵（RGBA8）と、線形の HDR（MSAA なら解決先）。 */
-        GpuTexture resolveTex, hdrTex;
-        GpuTexture drawColor;
-        GpuTexture drawDepth;
+        final GpuTexture resolveTex, hdrTex;
+        final GpuTexture drawColor;
+        final GpuTexture drawDepth;
+        final int width, height, samples;
         Scene3DPost.Chain chain;
-        int width;
-        int height;
-        int samples;
-        /** ブルームの計画と、その元の広がり（ブルームが無ければ null・0）。 */
+        /** ブルームの計画と、その元の広がり（ブルームが無ければ null・-1）。 */
         Bloom3D.Plan bloom;
         float sigma;
 
-        @Override
-        public void close() {
-            if (chain != null) { chain.close(); chain = null; }
-            if (drawDepth != null) { drawDepth.close(); drawDepth = null; }
-            if (drawColor != null && drawColor != hdrTex) drawColor.close();
-            drawColor = null;
-            if (hdrTex != null) { hdrTex.close(); hdrTex = null; }
-            if (resolveTex != null) { resolveTex.close(); resolveTex = null; }
+        ViewTarget(GpuDevice device, int width, int height, int samples) {
+            this.width = width;
+            this.height = height;
+            this.samples = samples;
+            OwnedTextures textures = mine.own(new OwnedTextures(device));
+            try {
+                resolveTex = textures.create(TextureDesc.rgba8Linear(width, height, true));
+                hdrTex = textures.create(new TextureDesc(width, height, TextureFormat.RGBA16F, true, 1, FilterMode.LINEAR));
+                drawColor = samples == 1 ? hdrTex : textures.create(new TextureDesc(width, height, TextureFormat.RGBA16F, true, samples, FilterMode.NEAREST));
+                drawDepth = textures.create(new TextureDesc(width, height, TextureFormat.DEPTH24, true, samples, FilterMode.NEAREST));
+            } catch (RuntimeException | Error e) {
+                mine.closeAfter(e);
+                throw e;
+            }
         }
 
+        /** 仕上げのパスの列を、広がり {@code sigma} のブルーム（-1 なら無し）に合わせる（段の数が変わったときだけ作り直す）。 */
+        void bloom(Scene3DPost post, float sigma) {
+            if (chain != null && this.sigma == sigma) return;
+            Bloom3D.Plan plan = sigma >= 0f ? Bloom3D.plan(sigma, width, height) : null;
+            int levels = plan == null ? 0 : plan.levels();
+            if (chain == null || chain.levels != levels) {
+                Scene3DPost.Chain old = chain;
+                chain = null;
+                mine.release(old);
+                chain = mine.own(post.new Chain(hdrTex, resolveTex, levels));
+            }
+            bloom = plan;
+            this.sigma = sigma;
+        }
+
+        @Override
+        public void close() { mine.close(); }
+
         long bytes() {
-            return resolveTex == null ? 0L : (long) width * height * (4 + 8 + (samples == 1 ? 0 : 8 * samples) + 4 * samples) + chain.bytes();
+            return (long) width * height * (4 + 8 + (samples == 1 ? 0 : 8 * samples) + 4 * samples) + (chain == null ? 0L : chain.bytes());
         }
     }
 
     public Scene3DRenderer(GpuDevice device) {
         this.device = device;
-        for (int blend = 0; blend <= 1; blend++) {
-            for (int dbl = 0; dbl <= 1; dbl++) {
-                boolean premul = blend == 1;
-                boolean depthWrite = !premul;
-                CullMode cull = dbl == 1 ? CullMode.NONE : CullMode.BACK;
-                pipelines[(blend << 1) | dbl] = device.createPipeline(new PipelineDesc(
-                        ShaderPrograms.SCENE3D, premul, true, depthWrite, cull, VertexLayout.SCENE3D));
+        try {
+            for (int blend = 0; blend <= 1; blend++) {
+                for (int dbl = 0; dbl <= 1; dbl++) {
+                    boolean premul = blend == 1;
+                    boolean depthWrite = !premul;
+                    CullMode cull = dbl == 1 ? CullMode.NONE : CullMode.BACK;
+                    pipelines[(blend << 1) | dbl] = mine.own(device.createPipeline(new PipelineDesc(
+                            ShaderPrograms.SCENE3D, premul, true, depthWrite, cull, VertexLayout.SCENE3D)));
+                }
             }
+            post = mine.own(new Scene3DPost(device));
+            images = mine.own(new SceneImages(device));
+            shadow = mine.own(new Scene3DShadow(device));
+            allocateInstanceBuffer(INITIAL_INSTANCE_CAPACITY);
+        } catch (RuntimeException | Error e) {
+            mine.closeAfter(e);
+            throw e;
         }
-        post = new Scene3DPost(device);
-        images = new SceneImages(device);
-        shadow = new Scene3DShadow(device);
-        allocateInstanceBuffer(INITIAL_INSTANCE_CAPACITY);
     }
 
     private void allocateInstanceBuffer(int capacity) {
-        if (instanceGpuBuffer != null) {
-            retired.add(instanceGpuBuffer);
-        }
         long bytes = (long) capacity * InstancedBatcher.INSTANCE_STRIDE_BYTES;
-        instanceGpuBuffer = device.createBuffer(new BufferDesc(bytes, BufferUsage.RECORD));
+        GpuBuffer next = mine.own(device.createBuffer(new BufferDesc(bytes, BufferUsage.RECORD)));
+        if (instanceGpuBuffer != null) retired.add(instanceGpuBuffer);
+        instanceGpuBuffer = next;
         instanceBuffer = new PersistentVramBuffer(InstancedBatcher.INSTANCE_STRIDE_BYTES, capacity, instanceGpuBuffer);
     }
 
@@ -167,34 +198,23 @@ public final class Scene3DRenderer implements AutoCloseable {
         images.nextFrame();
         shadow.nextFrame();
         cursor = 0;
-        if (retired.isEmpty()) return;
-        for (GpuBuffer old : retired) old.close();
-        retired.clear();
+        if (!retired.isEmpty()) GpuOwnership.releaseIf(retired, b -> true, b -> b, mine::release);
     }
 
     /** これから描くフレームの写しの組 {@code shown} に無い窓の描画先と板の絵、どの窓も映していない世界の形を手放す。 */
     void keepOnly(Scene3DSnapshots shown) {
         if (targets.isEmpty()) return;
-        targets.entrySet().removeIf(e -> {
-            if (shown.get(e.getKey()) != null) return false;
-            e.getValue().close();
-            return true;
-        });
-        geometries.entrySet().removeIf(e -> {
-            if (shown.shows(e.getKey())) return false;
-            e.getValue().close();
-            return true;
-        });
+        GpuOwnership.releaseIf(targets.entrySet(), e -> shown.get(e.getKey()) == null, Map.Entry::getValue, mine::release);
+        GpuOwnership.releaseIf(geometries.entrySet(), e -> !shown.shows(e.getKey()), Map.Entry::getValue, mine::release);
         images.keepOnly(shown);
     }
 
     /** 単独のフレームを開いて描画する（テスト・単発呼び出し用）。 */
     public GpuTexture render(ViewportSnapshot view, int width, int height) {
         beginFrame();
-        GpuFrame frame = device.beginFrame();
-        GpuTexture out = render(frame, view, PanelPixels.NONE, width, height);
-        frame.end();
-        return out;
+        GpuTexture[] out = new GpuTexture[1];
+        GpuOwnership.once(device, frame -> out[0] = render(frame, view, PanelPixels.NONE, width, height));
+        return out[0];
     }
 
     /**
@@ -224,9 +244,8 @@ public final class Scene3DRenderer implements AutoCloseable {
         int base = cursor, shadowBase = base + plan.instanceCount(), poses = shadowBase + shadow.instances();
         ensureInstanceCapacity(Math.max(1, poses + batcher.poseSlots()));
 
-        ViewTarget target = targets.computeIfAbsent(view.id(), id -> new ViewTarget());
-        ensureTargets(target, w, h, view.look());
-        Scene3DGeometry geometry = geometries.computeIfAbsent(world.worldId(), id -> new Scene3DGeometry(device));
+        ViewTarget target = target(view.id(), w, h, view.look());
+        Scene3DGeometry geometry = geometries.computeIfAbsent(world.worldId(), id -> mine.own(new Scene3DGeometry(device)));
         geometry.sync(world.geometry());
 
         lastDrawCalls = lastInstanceCount = 0;
@@ -341,9 +360,7 @@ public final class Scene3DRenderer implements AutoCloseable {
     public int[] readTexturePixelsArgb(GpuTexture tex, int width, int height) {
         int[] out = new int[width * height];
         if (tex == null || width <= 0 || height <= 0) return out;
-        GpuFrame frame = device.beginFrame();
-        readTexturePixelsArgb(frame, tex, width, height, out);
-        frame.end();
+        GpuOwnership.once(device, frame -> readTexturePixelsArgb(frame, tex, width, height, out));
         return out;
     }
 
@@ -370,55 +387,31 @@ public final class Scene3DRenderer implements AutoCloseable {
     public int lastDrawCalls() { return lastDrawCalls; }
     public int lastInstanceCount() { return lastInstanceCount; }
 
-    private void ensureTargets(ViewTarget t, int width, int height, ViewLook look) {
+    /** 窓 {@code id} の描画先（大きさ・標本の数・ブルームを {@code look} に合わせる）。 */
+    private ViewTarget target(long id, int width, int height, ViewLook look) {
         int wanted = look.msaaSamples();
         int samples = wanted <= 1 ? 1 : Math.min(wanted, Math.max(1, device.caps().maxSamples()));
-        float sigma = look.bloom() ? look.bloomSigma() : 0f;
-        boolean sized = t.resolveTex != null && t.width == width && t.height == height && t.samples == samples;
-        if (sized && t.sigma == sigma) return;
-        Bloom3D.Plan plan = look.bloom() ? Bloom3D.plan(sigma, width, height) : null;
-        int levels = plan == null ? 0 : plan.levels(), had = t.bloom == null ? 0 : t.bloom.levels();
-        t.bloom = plan;
-        t.sigma = sigma;
-        if (sized && levels == had) return;
-        if (!sized) {
-            t.close();
-            t.width = width;
-            t.height = height;
-            t.samples = samples;
-            t.resolveTex = device.createTexture(TextureDesc.rgba8Linear(width, height, true));
-            t.hdrTex = device.createTexture(new TextureDesc(width, height, TextureFormat.RGBA16F, true, 1, FilterMode.LINEAR));
-            t.drawColor = samples == 1 ? t.hdrTex
-                    : device.createTexture(new TextureDesc(width, height, TextureFormat.RGBA16F, true, samples, FilterMode.NEAREST));
-            t.drawDepth = device.createTexture(new TextureDesc(width, height, TextureFormat.DEPTH24, true, samples, FilterMode.NEAREST));
+        ViewTarget t = targets.get(id);
+        if (t != null && (t.width != width || t.height != height || t.samples != samples)) {
+            targets.remove(id);
+            mine.release(t);
+            t = null;
+        }
+        if (t == null) {
+            targets.put(id, t = mine.own(new ViewTarget(device, width, height, samples)));
             fboReallocations++;
         }
-        if (t.chain != null) t.chain.close();
-        t.chain = post.new Chain(t.hdrTex, t.resolveTex, levels);
+        t.bloom(post, look.bloom() ? look.bloomSigma() : -1f);
+        return t;
     }
 
     @Override
     public void close() {
-        if (closed) return;
         closed = true;
-        for (ViewTarget t : targets.values()) t.close();
         targets.clear();
-        for (Scene3DGeometry g : geometries.values()) g.close();
         geometries.clear();
-        images.close();
-        shadow.close();
-        if (instanceGpuBuffer != null) {
-            instanceGpuBuffer.close();
-            instanceGpuBuffer = null;
-        }
-        for (GpuBuffer old : retired) old.close();
         retired.clear();
-        post.close();
-        for (int i = 0; i < pipelines.length; i++) {
-            if (pipelines[i] != null) {
-                pipelines[i].close();
-                pipelines[i] = null;
-            }
-        }
+        instanceGpuBuffer = null;
+        mine.close();
     }
 }

@@ -1,5 +1,6 @@
 package io.github.bulixengine.desktop.win32;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.window.PlatformWindow;
 import io.github.bulixengine.platform.window.WindowEvents;
 import io.github.bulixengine.platform.window.WindowSpec;
@@ -18,18 +19,19 @@ import java.util.List;
  * <p>窓を開いたスレッドだけが触る（Win32 のメッセージの列はスレッドごと）。</p>
  */
 public final class Win32WindowSystem implements WindowSystem {
-    private Arena arena;
+    /** OS の側の物（OLE・メッセージの受け皿・起こす合図・窓）。最初の窓を開くときに作り、{@link #close} で消す（無ければ null）。 */
+    private OwnedResources running;
+    /** 開いている窓の物（{@link #running} より先に消す）。 */
+    private OwnedResources opened;
     private MemorySegment msg;
-    /**
-     * 起こす合図（自動で戻るイベントのハンドル。M6a-1）と、{@code MsgWaitForMultipleObjects} に渡すその配列。最初の窓を開くときに作る
-     * （{@link #wakeUp} はどのスレッドからも呼ばれる）。
-     */
-    private volatile long wakeEvent;
+    /** {@code MsgWaitForMultipleObjects} に渡す、起こす合図の配列（作れなければ null）。 */
     private MemorySegment wakeHandles;
+    /** 起こす合図（自動で戻るイベントのハンドル。M6a-1）。{@link #wakeUp} はどのスレッドからも呼ばれるので、消すのと同じ鍵で使う。 */
+    private final Object waking = new Object();
+    private long wakeEvent;
     private final List<Win32Window> windows = new ArrayList<>();
     private final Win32Window.GpuTargets gpu;
-    /** OLE（STA）はスレッドに付く OS の状態なので、窓スレッド専有のインスタンス欄で開閉する（M6f-3G）。 */
-    private boolean oleInitialized;
+    private final Win32Handles handles;
 
     /** GPU の描画先を WGL で作る窓の系（{@code ServiceLoader} が使う）。 */
     public Win32WindowSystem() {
@@ -38,7 +40,16 @@ public final class Win32WindowSystem implements WindowSystem {
 
     /** GPU の描画先の作り方を差し替える（試験: 作れない環境での CPU への戻り）。 */
     Win32WindowSystem(Win32Window.GpuTargets gpu) {
+        this(gpu, Win32Handles.SHARED);
+    }
+
+    Win32WindowSystem(Win32Window.GpuTargets gpu, Win32Handles handles) {
         this.gpu = gpu;
+        this.handles = handles;
+    }
+
+    Win32Handles handles() {
+        return handles;
     }
 
     /** GPU の描画先の作り方。 */
@@ -63,39 +74,59 @@ public final class Win32WindowSystem implements WindowSystem {
 
     @Override
     public Win32Window open(WindowSpec spec, WindowEvents events) {
-        ensureBuffers();
-        Win32Window w = new Win32Window(this, spec, events);
-        windows.add(w);
-        return w;
+        start();
+        return new Win32Window(this, spec, events);
     }
 
-    /** 窓が閉じた（{@link Win32Window#close()} が呼ぶ）。 */
-    void closed(Win32Window w) {
+    /** 開き終えた窓 {@code w} の物 {@code names} の持ち主になる。 */
+    void opened(Win32Window w, OwnedResources names) {
+        opened.own(names);
+        windows.add(w);
+    }
+
+    /** 窓が閉じる（{@link Win32Window#close()} が呼ぶ）。 */
+    void closed(Win32Window w, OwnedResources names) {
         windows.remove(w);
+        if (opened != null) opened.release(names);
     }
 
     /** メッセージの受け皿と起こす合図を作る（窓を開いたスレッドで 1 回）。 */
-    private void ensureBuffers() {
-        if (msg != null) return;
-        arena = Arena.ofConfined();
-        msg = arena.allocate(Win32.MSG_SIZE, 8);
+    private void start() {
+        if (running != null) return;
+        OwnedResources r = new OwnedResources();
         try {
-            int hr = (int) Win32Ole.OleInitialize.invokeExact(0L);
-            if (hr == Win32Ole.S_OK || hr == Win32Ole.S_FALSE) oleInitialized = true;
-            long ev = (long) Win32.CreateEventW.invokeExact(0L, 0, 0, 0L); // 自動で戻る・初めは立っていない
+            if (handles.oleInitialize()) r.own(handles::oleUninitialize); // OLE（STA）はスレッドに付く OS の状態（M6f-3G）
+            Arena arena = r.own(handles.arena());
+            MemorySegment message = arena.allocate(Win32.MSG_SIZE, 8);
+            long ev = handles.createEvent();
             if (ev != 0L) {
+                r.own(() -> stopWaking(ev));
                 wakeHandles = arena.allocate(8, 8);
                 wakeHandles.set(java.lang.foreign.ValueLayout.JAVA_LONG, 0, ev);
-                wakeEvent = ev;
+                synchronized (waking) {
+                    wakeEvent = ev;
+                }
             }
-        } catch (Throwable t) {
-            throw Win32.rethrow(t);
+            msg = message;
+            opened = r.own(new OwnedResources());
+            running = r;
+        } catch (RuntimeException | Error e) {
+            r.closeAfter(e);
+            throw e;
+        }
+    }
+
+    private void stopWaking(long ev) {
+        synchronized (waking) {
+            wakeEvent = 0L;
+            wakeHandles = null;
+            handles.closeHandle(ev);
         }
     }
 
     @Override
     public void pollEvents() {
-        ensureBuffers();
+        start();
         try {
             while ((int) Win32.PeekMessageW.invokeExact(msg.address(), 0L, 0, 0, Win32.PM_REMOVE) != 0) {
                 int t = (int) Win32.TranslateMessage.invokeExact(msg.address());
@@ -117,7 +148,7 @@ public final class Win32WindowSystem implements WindowSystem {
 
     @Override
     public void waitEvents(long timeoutMs) {
-        ensureBuffers();
+        start();
         int ms = (int) Math.max(0, Math.min(Integer.MAX_VALUE, timeoutMs));
         try {
             // 起こす合図（wakeUp）かメッセージが来るまで待つ。合図は自動で戻る（待つ前に立てた合図も残っていて、すぐ戻る）
@@ -131,12 +162,13 @@ public final class Win32WindowSystem implements WindowSystem {
 
     @Override
     public void wakeUp() {
-        long ev = wakeEvent;
-        if (ev == 0L) return; // まだ窓を開いていない（待っている者もいない）
-        try {
-            int ok = (int) Win32.SetEvent.invokeExact(ev);
-        } catch (Throwable t) {
-            throw Win32.rethrow(t);
+        synchronized (waking) {
+            if (wakeEvent == 0L) return; // まだ窓を開いていない（待っている者もいない）
+            try {
+                int ok = (int) Win32.SetEvent.invokeExact(wakeEvent);
+            } catch (Throwable t) {
+                throw Win32.rethrow(t);
+            }
         }
     }
 
@@ -145,31 +177,15 @@ public final class Win32WindowSystem implements WindowSystem {
         return List.copyOf(windows);
     }
 
+    /** 残りの窓も閉じる（窓と同じく、開いたスレッドで。OS はほかのスレッドの窓を消さない）。この後に窓を開けば、また始める。 */
     @Override
     public void close() {
-        for (Win32Window w : List.copyOf(windows)) w.close();
-        long ev = wakeEvent;
-        wakeEvent = 0L;
-        if (ev != 0L) {
-            try {
-                int ok = (int) Win32.CloseHandle.invokeExact(ev);
-            } catch (Throwable t) {
-                throw Win32.rethrow(t);
-            }
-        }
-        wakeHandles = null;
-        if (arena != null) {
-            arena.close();
-            arena = null;
-            msg = null;
-        }
-        if (oleInitialized) {
-            oleInitialized = false;
-            try {
-                Win32Ole.OleUninitialize.invokeExact();
-            } catch (Throwable t) {
-                throw Win32.rethrow(t);
-            }
-        }
+        if (running != null && !msg.isAccessibleBy(Thread.currentThread())) throw new WrongThreadException("窓の系は、窓を開いたスレッドで閉じる");
+        OwnedResources r = running;
+        running = null;
+        opened = null;
+        msg = null;
+        windows.clear();
+        if (r != null) r.close();
     }
 }

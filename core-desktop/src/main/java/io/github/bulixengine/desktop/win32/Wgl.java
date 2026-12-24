@@ -26,6 +26,7 @@ final class Wgl {
     static final MethodHandle wglDeleteContext = Win32.fn(OPENGL32, "wglDeleteContext", Win32.i(JAVA_LONG));
     static final MethodHandle wglMakeCurrent = Win32.fn(OPENGL32, "wglMakeCurrent", Win32.i(JAVA_LONG, JAVA_LONG));
     static final MethodHandle wglGetCurrentContext = Win32.fn(OPENGL32, "wglGetCurrentContext", Win32.j());
+    static final MethodHandle wglGetCurrentDC = Win32.fn(OPENGL32, "wglGetCurrentDC", Win32.j());
     static final MethodHandle wglGetProcAddress = Win32.fn(OPENGL32, "wglGetProcAddress", Win32.j(JAVA_LONG));
 
     /** {@code HGLRC wglCreateContextAttribsARB(HDC, HGLRC share, const int *attribs)}。 */

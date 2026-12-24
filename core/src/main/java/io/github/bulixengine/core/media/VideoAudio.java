@@ -94,14 +94,18 @@ public final class VideoAudio implements AutoCloseable {
         }
     }
 
+    /** 出口を 1 度だけ開く。開けなければ（投げても）出口を閉じ、以後は読み捨てる。 */
     private void open(VideoPlayer player) {
+        silent = true;
         int rate = player.audioSampleRate(), channels = player.audioChannels();
         AudioOutput s = rate > 0 && channels > 0 ? outputs.get() : null;
-        if (s == null || !s.open(rate, channels)) {
-            if (s != null) s.close();
-            silent = true;
-            return;
+        if (s == null) return;
+        try {
+            silent = !s.open(rate, channels);
+        } finally {
+            if (silent) s.close();
         }
+        if (silent) return;
         sink = s;
         frameBytes = 2 * channels;
     }
@@ -118,9 +122,12 @@ public final class VideoAudio implements AutoCloseable {
         return silent;
     }
 
+    /** 出口を閉じる。閉じた後に {@link #pump} されても、開き直さずに読み捨てる。 */
     @Override
     public void close() {
-        if (sink != null) sink.close();
+        AudioOutput s = sink;
         sink = null;
+        silent = true;
+        if (s != null) s.close();
     }
 }

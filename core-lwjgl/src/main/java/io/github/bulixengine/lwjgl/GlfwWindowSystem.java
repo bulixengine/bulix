@@ -1,5 +1,6 @@
 package io.github.bulixengine.lwjgl;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.window.WindowEvents;
 import io.github.bulixengine.platform.window.WindowSpec;
 import io.github.bulixengine.platform.window.WindowSystem;
@@ -8,11 +9,28 @@ import org.lwjgl.glfw.GLFW;
 /**
  * GLFW の窓の系（LWJGL。計画書 §3.8 M6c ①・M6d。{@code META-INF/services} に登録）: GLFW の窓を開き、OpenGL 3.2 で描く。
  * Linux・macOS の単体アプリの既定（Windows は Win32 の窓が先に選ばれる。{@code --window glfw} で選べる）。GLFW の初期化と後始末は
- * GL のコンテキストの側（{@code GlfwGlPlatform}）が生きている窓の数で数える。GLFW の決まりで、メインのスレッドから触る（macOS）。
+ * {@link Glfw#use} が使い手の数で数える。GLFW の決まりで、メインのスレッドから触る（macOS）。
  */
 public final class GlfwWindowSystem implements WindowSystem {
+    /** 試験が差し替えた GLFW の口（無ければ実物）。 */
+    private final Glfw replaced;
+    /** 開いている窓（{@link #close} が残りを閉じる）。 */
+    private final OwnedResources windows = new OwnedResources();
     /** 開いている窓の数（{@link #wakeUp} がほかのスレッドから読む）。 */
     private volatile int open;
+
+    public GlfwWindowSystem() {
+        this(null);
+    }
+
+    GlfwWindowSystem(Glfw glfw) {
+        this.replaced = glfw;
+    }
+
+    /** GLFW の口。窓を開くときに初めて読む（LWJGL の無い層でも、この系を作って「使えない」と答えられるように）。 */
+    Glfw glfw() {
+        return replaced != null ? replaced : Glfw.SHARED;
+    }
 
     @Override
     public String name() {
@@ -28,13 +46,28 @@ public final class GlfwWindowSystem implements WindowSystem {
 
     @Override
     public GlfwWindow open(WindowSpec spec, WindowEvents events) {
-        GlfwWindow w = new GlfwWindow(this, spec, events);
-        open++;
-        return w;
+        return new GlfwWindow(this, spec, events);
     }
 
-    void closed() {
-        open--;
+    /** 開き終えた窓の物の持ち主になる。 */
+    void opened(OwnedResources window) {
+        windows.own(window);
+        open = windows.size();
+    }
+
+    /** 窓の物を消す。 */
+    void closed(OwnedResources window) {
+        try {
+            windows.release(window);
+        } finally {
+            open = windows.size();
+        }
+    }
+
+    @Override
+    public void close() {
+        open = 0;
+        windows.close();
     }
 
     @Override

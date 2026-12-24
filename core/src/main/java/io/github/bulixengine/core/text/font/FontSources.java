@@ -40,7 +40,10 @@ public final class FontSources implements FontFaceRules.FontReader {
     private volatile Runnable onLoaded = () -> { };
     private final java.util.concurrent.atomic.AtomicInteger inFlight = new java.util.concurrent.atomic.AtomicInteger();
     private volatile String base = "";
+    /** 取得のスレッド（初めて要るときに作る。{@link #closed} と同じ錠の中で読み書きする）。 */
     private ExecutorService pool;
+    /** 閉じた（以後は取得を始めず、始まっていない取得は失敗で終える）。 */
+    private volatile boolean closed;
 
     /** @param http http(s) の取得に使うクライアント。null なら http は引かない */
     public FontSources(SafeHttpClient http) {
@@ -75,9 +78,10 @@ public final class FontSources implements FontFaceRules.FontReader {
         return inFlight.get();
     }
 
+    /** 取得を止める: まだ始まっていない取得は失敗で終え、取得のスレッドを止める。以後は、済んでいる書体だけを答える。2 度目からは何もしない。 */
     public synchronized void close() {
-        if (pool != null) pool.shutdownNow();
-        pool = null;
+        closed = true;
+        if (pool != null) for (Runnable waiting : pool.shutdownNow()) waiting.run();
     }
 
     /** {@code data:} の URL だけを読む読み手（ファイル・HTTP を読まない。読み手を持たないホストの面の既定。M6a-0）。 */
@@ -145,31 +149,30 @@ public final class FontSources implements FontFaceRules.FontReader {
         if (hit == FAILED || hit == PENDING) return null;
         if (hit != null) return hit;
         if (remote.size() >= MAX_ENTRIES) return null;
-        if (remote.putIfAbsent(url, PENDING) == null) {
-            inFlight.incrementAndGet();
-            synchronized (this) {
-                if (pool == null) {
-                    pool = Executors.newFixedThreadPool(2, r -> {
-                        Thread t = new Thread(r, "bulix-font-fetch");
-                        t.setDaemon(true);
-                        return t;
-                    });
-                }
-                pool.execute(() -> {
-                    byte[] result = FAILED;
-                    try {
-                        result = http.fetchBytes(url, MAX_BYTES);
-                        if (result == null || result.length == 0) result = FAILED;
-                    } catch (IOException | RuntimeException e) {
-                        // 取れない書体は使わない（FAILED のまま）
-                    } finally {
-                        remote.put(url, result);
-                        loaded.set(true);
-                        inFlight.decrementAndGet();
-                        onLoaded.run();
-                    }
+        synchronized (this) {
+            if (closed || remote.putIfAbsent(url, PENDING) != null) return null;
+            if (pool == null) {
+                pool = Executors.newFixedThreadPool(2, r -> {
+                    Thread t = new Thread(r, "bulix-font-fetch");
+                    t.setDaemon(true);
+                    return t;
                 });
             }
+            inFlight.incrementAndGet();
+            pool.execute(() -> {
+                byte[] result = FAILED;
+                try {
+                    if (!closed) result = http.fetchBytes(url, MAX_BYTES);
+                    if (result == null || result.length == 0) result = FAILED;
+                } catch (IOException | RuntimeException e) {
+                    // 取れない書体は使わない（FAILED のまま）
+                } finally {
+                    remote.put(url, result);
+                    loaded.set(true);
+                    inFlight.decrementAndGet();
+                    onLoaded.run();
+                }
+            });
         }
         return null;
     }

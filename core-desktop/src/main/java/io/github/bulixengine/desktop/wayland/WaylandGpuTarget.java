@@ -1,5 +1,6 @@
 package io.github.bulixengine.desktop.wayland;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.gl.GlSurface;
 import io.github.bulixengine.platform.gpu.ForwardingGpuSurface;
 import io.github.bulixengine.platform.gpu.GpuSurface;
@@ -47,25 +48,30 @@ final class WaylandGpuTarget implements PresentTarget {
     }
 
     static WaylandGpuTarget gl(WaylandWindow window, Egl egl) {
-        EglPlatform platform = new EglPlatform(window, egl);
+        OwnedResources undo = new OwnedResources();
+        undo.own(egl.backToCurrent());
         try {
-            return new WaylandGpuTarget(window, new GlSurface(platform), null, platform);
+            EglPlatform platform = new EglPlatform(window, egl);
+            return new WaylandGpuTarget(window, new GlSurface(platform), null, platform); // 面が platform の持ち主（作れなければ消す）
         } catch (RuntimeException | Error e) {
-            platform.close();
+            undo.closeAfter(e);
             throw e;
         }
     }
 
     static WaylandGpuTarget vulkan(WaylandWindow window, long wlDisplay, int widthPx, int heightPx) {
         VkContext ctx = VkContext.createForSurface(false, VkContext.waylandSurfaceExtensions());
+        long vkSurface;
         try {
-            long vkSurface = ctx.createWaylandSurface(wlDisplay, window.surface()); // 面はコンテキストが持ち、閉じるときに消す
-            VkSurfaceHost host = new VkSurfaceHost(ctx, true, vkSurface, widthPx, heightPx, VkSurfaceHost.WindowCallbacks.NONE);
-            return new WaylandGpuTarget(window, host, host, null);
+            vkSurface = ctx.createWaylandSurface(wlDisplay, window.surface()); // 面はコンテキストが持ち、閉じるときに消す
         } catch (RuntimeException | Error e) {
-            ctx.close();
+            OwnedResources made = new OwnedResources();
+            made.own(ctx);
+            made.closeAfter(e);
             throw e;
         }
+        VkSurfaceHost host = new VkSurfaceHost(ctx, true, vkSurface, widthPx, heightPx, VkSurfaceHost.WindowCallbacks.NONE); // ctx の持ち主になる
+        return new WaylandGpuTarget(window, host, host, null);
     }
 
     /** 題の棒の帯をスワップチェーンへ渡し、commit の前の求めを済ませる。 */

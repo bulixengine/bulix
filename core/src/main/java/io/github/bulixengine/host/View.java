@@ -5,6 +5,7 @@ import io.github.bulixengine.internal.EnginePlatform;
 import io.github.bulixengine.internal.ViewSpec;
 import io.github.bulixengine.platform.GpuApi;
 import io.github.bulixengine.platform.HostGpu;
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.web.Window;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -580,12 +581,14 @@ public interface View extends AutoCloseable {
         /** ビューを作って最初の文書を読み込む。 */
         public View build() {
             BulixEngine owner = engine != null ? engine : BulixEngine.builder().build();
+            OwnedResources mine = new OwnedResources();
+            if (engine == null) mine.own(owner); // 専用のエンジンは、作れたらビューが閉じる
             try {
                 return owner.impl().createView(new ViewSpec(html, width, height, dpr, clearColor, target, sink,
                         java.util.List.copyOf(fonts), systemFonts, images, webImages, videos, audio, localImages, gpuApi, hostGpu, i18n, resources,
                         classpathResources(), manualTime, workerThread, engine == null, scripts, extensions(owner), java.util.List.copyOf(lifecycle), onError));
             } catch (RuntimeException | Error e) {
-                if (engine == null) owner.close();
+                mine.closeAfter(e);
                 throw e;
             }
         }
@@ -629,14 +632,12 @@ public interface View extends AutoCloseable {
             if (manualTime) throw new IllegalStateException("openWindow は manualTime と併用できない（窓は実時計で回す。時刻を進めるのは frame の呼び手）");
             if (sink != null) throw new IllegalStateException("openWindow は sink と併用できない（画素は窓へ出す）");
             if (hostGpu != null) throw new IllegalStateException("openWindow は hostDevice と併用できない（描画先は窓が持つ）");
-            BulixEngine owner = engine != null ? engine : BulixEngine.builder().build();
-            try {
+            try (OwnedResources mine = new OwnedResources()) {
+                BulixEngine owner = engine != null ? engine : mine.own(BulixEngine.builder().build());
                 platform.openWindow(owner.impl(), new ViewSpec(html, width, height, dpr, clearColor,
                         BulixEngine.Target.SOFTWARE, null, java.util.List.copyOf(fonts), systemFonts, images, webImages, videos, audio, localImages,
                         GpuApi.AUTO, null, i18n, resources, classpathResources(), false, true, engine == null, scripts, extensions(owner),
                         java.util.List.copyOf(lifecycle), onError), setup);
-            } finally {
-                if (engine == null) owner.close();
             }
         }
     }

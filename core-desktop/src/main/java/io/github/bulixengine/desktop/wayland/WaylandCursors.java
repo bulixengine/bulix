@@ -3,12 +3,10 @@ package io.github.bulixengine.desktop.wayland;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.window.CursorShape;
 
-import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import java.lang.foreign.SymbolLookup;
-import java.lang.invoke.MethodHandle;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
@@ -28,28 +26,24 @@ final class WaylandCursors implements AutoCloseable {
             Map.entry(CursorShape.NWSE_RESIZE, "bottom_right_corner"), Map.entry(CursorShape.NESW_RESIZE, "bottom_left_corner"),
             Map.entry(CursorShape.GRAB, "openhand"), Map.entry(CursorShape.GRABBING, "closedhand"), Map.entry(CursorShape.CROSSHAIR, "crosshair")));
 
-    private static final class Lib {
-        static final SymbolLookup CURSOR = SymbolLookup.libraryLookup("libwayland-cursor.so.0", Arena.global());
-        static final MethodHandle load = Wl.fn(CURSOR, "wl_cursor_theme_load", Wl.j(JAVA_LONG, JAVA_INT, JAVA_LONG));
-        static final MethodHandle destroy = Wl.fn(CURSOR, "wl_cursor_theme_destroy", Wl.v(JAVA_LONG));
-        static final MethodHandle get = Wl.fn(CURSOR, "wl_cursor_theme_get_cursor", Wl.j(JAVA_LONG, JAVA_LONG));
-        static final MethodHandle buffer = Wl.fn(CURSOR, "wl_cursor_image_get_buffer", Wl.j(JAVA_LONG));
-    }
-
     private final WlConnection connection;
+    private final WaylandHandles handles;
     private final WaylandGlobals globals;
-    private final long pointer;
-    private long shapeDevice, surface, theme;
+    private final OwnedResources mine = new OwnedResources();
+    private final long pointer, shapeDevice;
+    private long surface, theme;
+    /** 今のテーマを消す手順（テーマが無ければ null）。 */
+    private AutoCloseable themeOwner;
     private int themeScale;
 
     WaylandCursors(WlConnection connection, WaylandGlobals globals, long pointer) {
         this.connection = connection;
+        this.handles = connection.handles();
         this.globals = globals;
         this.pointer = pointer;
-        if (globals.cursorShapeManager != 0L) {
-            shapeDevice = connection.req(globals.cursorShapeManager, WlProtocol.WP_CURSOR_SHAPE_MANAGER_V1_GET_POINTER).n().o(pointer)
-                    .create(WlProtocol.WP_CURSOR_SHAPE_DEVICE_V1, 1, (p, op, e) -> {});
-        }
+        this.shapeDevice = globals.cursorShapeManager == 0L ? 0L : connection.owned(mine,
+                connection.req(globals.cursorShapeManager, WlProtocol.WP_CURSOR_SHAPE_MANAGER_V1_GET_POINTER).n().o(pointer)
+                        .create(WlProtocol.WP_CURSOR_SHAPE_DEVICE_V1, 1, (p, op, e) -> {}), WlProtocol.WP_CURSOR_SHAPE_DEVICE_V1_DESTROY);
     }
 
     /** ポインタが入った出来事の {@code serial} で、倍率 {@code scale} の窓の上の形を {@code shape} にする。 */
@@ -99,54 +93,42 @@ final class WaylandCursors implements AutoCloseable {
 
     /** XCursor のテーマの画像をポインタの面に載せる（テーマが無ければ何もしない: コンポジタの形のまま）。 */
     private void themed(int serial, CursorShape shape, int scale) {
-        try {
-            if (theme == 0L || themeScale != scale) {
-                if (theme != 0L) Lib.destroy.invokeExact(theme);
-                theme = (long) Lib.load.invokeExact(0L, SIZE * scale, globals.shm);
-                themeScale = scale;
-            }
-            if (theme == 0L) return;
-            long cursor = find(shape.name().toLowerCase(Locale.ROOT).replace('_', '-'));
-            if (cursor == 0L && LEGACY.containsKey(shape)) cursor = find(LEGACY.get(shape));
-            if (cursor == 0L) cursor = find("left_ptr");
-            if (cursor == 0L) return;
-            // struct wl_cursor { unsigned image_count; struct wl_cursor_image **images; char *name; }
-            MemorySegment c = MemorySegment.ofAddress(cursor).reinterpret(24);
-            long image = MemorySegment.ofAddress(c.get(JAVA_LONG, 8)).reinterpret(8).get(JAVA_LONG, 0);
-            // struct wl_cursor_image { uint32 width, height, hotspot_x, hotspot_y, delay }
-            MemorySegment img = MemorySegment.ofAddress(image).reinterpret(20);
-            long buffer = (long) Lib.buffer.invokeExact(image);
-            if (surface == 0L) {
-                surface = connection.req(globals.compositor, WlProtocol.WL_COMPOSITOR_CREATE_SURFACE).n()
-                        .create(WlProtocol.WL_SURFACE, connection.version(globals.compositor), (p, op, e) -> {});
-            }
-            if (connection.version(surface) >= 3) connection.req(surface, WlProtocol.WL_SURFACE_SET_BUFFER_SCALE).i(scale).send();
-            connection.req(surface, WlProtocol.WL_SURFACE_ATTACH).o(buffer).i(0).i(0).send();
-            connection.req(surface, WlProtocol.WL_SURFACE_DAMAGE).i(0).i(0).i(Integer.MAX_VALUE).i(Integer.MAX_VALUE).send();
-            connection.req(surface, WlProtocol.WL_SURFACE_COMMIT).send();
-            connection.req(pointer, WlProtocol.WL_POINTER_SET_CURSOR).u(serial).o(surface)
-                    .i(img.get(JAVA_INT, 8) / scale).i(img.get(JAVA_INT, 12) / scale).send();
-        } catch (Throwable t) {
-            throw Wl.rethrow(t);
+        if (theme == 0L || themeScale != scale) loadTheme(scale);
+        if (theme == 0L) return;
+        long cursor = handles.cursor(theme, shape.name().toLowerCase(Locale.ROOT).replace('_', '-'));
+        if (cursor == 0L && LEGACY.containsKey(shape)) cursor = handles.cursor(theme, LEGACY.get(shape));
+        if (cursor == 0L) cursor = handles.cursor(theme, "left_ptr");
+        if (cursor == 0L) return;
+        // struct wl_cursor { unsigned image_count; struct wl_cursor_image **images; char *name; }
+        MemorySegment c = MemorySegment.ofAddress(cursor).reinterpret(24);
+        long image = MemorySegment.ofAddress(c.get(JAVA_LONG, 8)).reinterpret(8).get(JAVA_LONG, 0);
+        // struct wl_cursor_image { uint32 width, height, hotspot_x, hotspot_y, delay }
+        MemorySegment img = MemorySegment.ofAddress(image).reinterpret(20);
+        long buffer = handles.cursorBuffer(image);
+        if (surface == 0L) {
+            surface = connection.owned(mine, connection.req(globals.compositor, WlProtocol.WL_COMPOSITOR_CREATE_SURFACE).n()
+                    .create(WlProtocol.WL_SURFACE, connection.version(globals.compositor), (p, op, e) -> {}), WlProtocol.WL_SURFACE_DESTROY);
         }
+        if (connection.version(surface) >= 3) connection.req(surface, WlProtocol.WL_SURFACE_SET_BUFFER_SCALE).i(scale).send();
+        connection.req(surface, WlProtocol.WL_SURFACE_ATTACH).o(buffer).i(0).i(0).send();
+        connection.req(surface, WlProtocol.WL_SURFACE_DAMAGE).i(0).i(0).i(Integer.MAX_VALUE).i(Integer.MAX_VALUE).send();
+        connection.req(surface, WlProtocol.WL_SURFACE_COMMIT).send();
+        connection.req(pointer, WlProtocol.WL_POINTER_SET_CURSOR).u(serial).o(surface)
+                .i(img.get(JAVA_INT, 8) / scale).i(img.get(JAVA_INT, 12) / scale).send();
     }
 
-    private long find(String name) throws Throwable {
-        try (Arena a = Arena.ofConfined()) {
-            return (long) Lib.get.invokeExact(theme, a.allocateFrom(name).address());
-        }
+    /** 倍率 {@code scale} のテーマに替える。 */
+    private void loadTheme(int scale) {
+        long next = handles.loadTheme(SIZE * scale, globals.shm);
+        AutoCloseable old = themeOwner;
+        themeOwner = next == 0L ? null : mine.own(() -> handles.destroyTheme(next));
+        theme = next;
+        themeScale = scale;
+        mine.release(old);
     }
 
     @Override
     public void close() {
-        try {
-            if (shapeDevice != 0L) connection.req(shapeDevice, WlProtocol.WP_CURSOR_SHAPE_DEVICE_V1_DESTROY).destroy();
-            if (surface != 0L) connection.req(surface, WlProtocol.WL_SURFACE_DESTROY).destroy();
-            if (theme != 0L) Lib.destroy.invokeExact(theme);
-        } catch (Throwable t) {
-            throw Wl.rethrow(t);
-        } finally {
-            shapeDevice = surface = theme = 0L;
-        }
+        mine.close();
     }
 }

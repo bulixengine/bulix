@@ -38,7 +38,12 @@ public interface GpuFrame {
     /** 領域を {@code dst} へ読み出す（先頭の行から詰める）。GPU の完了を待つので、フレーム中は多用しない。 */
     void readback(GpuTexture src, int[] region, ByteBuffer dst);
 
-    /** 提出する。フェンスを置いて次の面へ進む。 */
+    /**
+     * 提出する。フェンスを置いて次の面へ進む。フレームは必ず終わる: 閉じていないパスがあれば閉じてから、提出に失敗しても、装置は次の
+     * {@link GpuDevice#beginFrame} を受け取れる状態に戻る（命令を積む途中で失敗した持ち主は、これを 1 度呼べば続けられる）。
+     *
+     * @throws IllegalStateException パスを閉じずに終えた（フレームは終わっている）・もう終えたフレーム
+     */
     void end();
 
     /**

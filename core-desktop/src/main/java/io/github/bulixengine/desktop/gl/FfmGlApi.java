@@ -20,21 +20,22 @@ import java.util.Set;
  * 直接のバッファを C の形（番地）へ写す。1 つの GL のコンテキストに付き、そのコンテキストを現在にしたスレッドだけが呼ぶ
  * （小さな値の受け渡しの面はそのスレッドのもの）。版と拡張は作るときに 1 度だけ問い合わせる（コンテキストが現在であること）。
  */
-public final class FfmGlApi implements GlApi, AutoCloseable {
+public final class FfmGlApi implements GlApi {
     private static final int GL_EXTENSIONS = 0x1F03, GL_MAJOR_VERSION = 0x821B, GL_MINOR_VERSION = 0x821C, GL_NUM_EXTENSIONS = 0x821D;
     private static final int GL_INFO_LOG_LENGTH = 0x8B84;
     private static final int SCRATCH_BYTES = 256;
 
     private final GlFunctions f;
-    private final Arena arena = Arena.ofConfined();
     /** 小さな値（数個の int・float・GLboolean・名前 1 つ）の受け渡しの面。 */
-    private final MemorySegment scratch = arena.allocate(SCRATCH_BYTES, 16);
+    private final MemorySegment scratch;
     private final int version;
     private final Set<String> extensions = new HashSet<>();
 
     /** 今現在のコンテキストの関数 {@code functions} の上に作る。 */
-    public FfmGlApi(GlFunctions functions) {
+    /** 受け渡しの面を {@code arena} に取る（{@code arena} は呼び手のもので、コンテキストと一緒に閉じる）。 */
+    public FfmGlApi(GlFunctions functions, Arena arena) {
         this.f = functions;
+        this.scratch = arena.allocate(SCRATCH_BYTES, 16);
         this.version = glGetInteger(GL_MAJOR_VERSION) * 10 + glGetInteger(GL_MINOR_VERSION);
         int n = glGetInteger(GL_NUM_EXTENSIONS);
         for (int i = 0; i < n; i++) {
@@ -387,11 +388,5 @@ public final class FfmGlApi implements GlApi, AutoCloseable {
     public long glGetQueryObjecti64(int query, int pname) {
         f.glGetQueryObjecti64v(query, pname, scratch.address());
         return scratch.get(JAVA_LONG, 0);
-    }
-
-    /** 受け渡しの面を返す（コンテキストを消すときに、作ったスレッドから呼ぶ）。 */
-    @Override
-    public void close() {
-        if (arena.scope().isAlive()) arena.close();
     }
 }

@@ -1,6 +1,8 @@
 package io.github.bulixengine.lwjgl;
+
 import io.github.bulixengine.platform.window.Clipboard;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.window.CursorShape;
 import io.github.bulixengine.platform.window.DragData;
 import io.github.bulixengine.platform.window.DragFile;
@@ -17,7 +19,6 @@ import io.github.bulixengine.platform.gpu.GpuSurface;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import org.lwjgl.glfw.Callbacks;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWDropCallback;
 
@@ -35,6 +36,9 @@ import java.util.function.IntFunction;
  */
 final class GlfwWindow implements PlatformWindow {
     private final GlfwWindowSystem system;
+    private final Glfw glfw;
+    /** 面（コンテキストと窓）・受け口・カーソル。逆順に消す。 */
+    private final OwnedResources mine = new OwnedResources();
     private final GlSurface gl;
     private final long handle;
     private final IntFunction<String> keyNames;
@@ -45,7 +49,6 @@ final class GlfwWindow implements PlatformWindow {
     private final int[] ww = new int[1], wh = new int[1], fw = new int[1], fh = new int[1];
     /** 形ごとに作った GLFW のカーソル（0 はまだ作っていないか矢印）。 */
     private final long[] cursors = new long[CursorShape.values().length];
-    private boolean closed;
     /** ポインタを捕捉しているか、捕捉の間の前の位置（窓の座標）。 */
     private boolean locked;
     private double lockX, lockY;
@@ -59,71 +62,79 @@ final class GlfwWindow implements PlatformWindow {
             throw new UnsupportedOperationException("GLFW の窓は Vulkan で描かない（Vulkan で描くのは Win32 の窓。M6c ⑤）");
         }
         this.system = system;
-        this.gl = LwjglGl.surface(spec.width(), spec.height(), 1f, spec.visible(), spec.title(), 0L, spec.resizable());
-        this.handle = gl.windowHandle();
-        this.target = new Target();
-        this.keyNames = printableKeyNames();
+        this.glfw = system.glfw();
+        this.gl = mine.own(LwjglGl.surface(glfw, spec.width(), spec.height(), 1f, spec.visible(), spec.title(), 0L, spec.resizable()));
+        try {
+            this.handle = gl.windowHandle();
+            this.target = new Target();
+            this.keyNames = printableKeyNames();
+            mine.own(() -> glfw.freeCallbacks(handle));
 
-        GLFW.glfwSetFramebufferSizeCallback(handle, (win, w, h) -> {
-            if (w > 0 && h > 0) events.resized(w, h);
-        });
-        GLFW.glfwSetWindowContentScaleCallback(handle, (win, x, y) -> events.scaleChanged(x));
-        // Windows は窓の移動・大きさの変更の間、メッセージの回しを OS が握り glfwPollEvents から戻らない。受け手がこの中で描く
-        GLFW.glfwSetWindowPosCallback(handle, (win, x, y) -> events.refresh());
-        GLFW.glfwSetWindowRefreshCallback(handle, win -> events.refresh());
-        this.pointer = new GlfwPointer(events, (x, y) -> {
-            GLFW.glfwGetWindowSize(handle, ww, wh);
-            GLFW.glfwGetFramebufferSize(handle, fw, fh);
-            double kx = fw[0] / (double) Math.max(1, ww[0]), ky = fh[0] / (double) Math.max(1, wh[0]);
-            if (locked) { // 捕捉の間の位置は、画面の端で止まらない仮の座標
-                double dx = x - lockX, dy = y - lockY;
-                lockX = x;
-                lockY = y;
-                events.mouseMovedBy(dx * kx, dy * ky, heldModifiers(handle));
-            } else {
-                events.mouseMoved(x * kx, y * ky, heldModifiers(handle));
-            }
-        }, GLFW.glfwGetPlatform() != GLFW.GLFW_PLATFORM_WAYLAND);
-        GLFW.glfwSetCursorPosCallback(handle, (win, x, y) -> pointer.moved(x, y));
-        GLFW.glfwSetCursorEnterCallback(handle, (win, entered) -> {
-            if (!entered) {
-                pointer.left();
-                return;
-            }
-            double[] x = new double[1], y = new double[1];
-            GLFW.glfwGetCursorPos(win, x, y);
-            pointer.entered(x[0], y[0]);
-        });
-        GLFW.glfwSetMouseButtonCallback(handle, (win, button, action, mods) -> {
-            if (button <= GLFW.GLFW_MOUSE_BUTTON_MIDDLE) pointer.button(button, action == GLFW.GLFW_PRESS, mods);
-        });
-        GLFW.glfwSetScrollCallback(handle, (win, dx, dy) -> pointer.wheel(dx, dy, heldModifiers(win)));
-        // 押下と押しっぱなしの繰り返しは押下、解放は解放（キーの値は GLFW の番号のまま。エンジンのキーは GLFW と同じ番号）
-        GLFW.glfwSetKeyCallback(handle, (win, key, scancode, action, mods) -> events.key(key, mods, action != GLFW.GLFW_RELEASE));
-        GLFW.glfwSetCharCallback(handle, (win, codePoint) -> events.character(codePoint));
-        GLFW.glfwSetWindowMaximizeCallback(handle, (win, maximized) -> events.displayStateChanged(
-                maximized ? WindowState.DisplayState.MAXIMIZED : WindowState.DisplayState.NORMAL));
-        GLFW.glfwSetWindowIconifyCallback(handle, (win, iconified) -> events.displayStateChanged(iconified
-                ? WindowState.DisplayState.MINIMIZED
-                : GLFW.glfwGetWindowAttrib(win, GLFW.GLFW_MAXIMIZED) == GLFW.GLFW_TRUE
-                        ? WindowState.DisplayState.MAXIMIZED : WindowState.DisplayState.NORMAL));
-        GLFW.glfwSetWindowFocusCallback(handle, (win, focused) -> events.focusChanged(focused));
-        GLFW.glfwSetDropCallback(handle, (win, count, names) -> {
-            List<Path> paths = new ArrayList<>(Math.max(0, count));
-            for (int i = 0; i < count; i++) {
-                String p = GLFWDropCallback.getName(names, i);
-                if (p != null && !p.isEmpty()) paths.add(Path.of(p));
-            }
-            if (paths.isEmpty()) return;
-            double[] cx = new double[1], cy = new double[1];
-            GLFW.glfwGetCursorPos(win, cx, cy);
-            GLFW.glfwGetWindowSize(win, ww, wh);
-            GLFW.glfwGetFramebufferSize(win, fw, fh);
-            double px = cx[0] * fw[0] / Math.max(1, ww[0]);
-            double py = cy[0] * fh[0] / Math.max(1, wh[0]);
-            dispatchDropPaths(events, px, py, paths);
-        });
-        this.resizable = spec.resizable();
+            GLFW.glfwSetFramebufferSizeCallback(handle, (win, w, h) -> {
+                if (w > 0 && h > 0) events.resized(w, h);
+            });
+            GLFW.glfwSetWindowContentScaleCallback(handle, (win, x, y) -> events.scaleChanged(x));
+            // Windows は窓の移動・大きさの変更の間、メッセージの回しを OS が握り glfwPollEvents から戻らない。受け手がこの中で描く
+            GLFW.glfwSetWindowPosCallback(handle, (win, x, y) -> events.refresh());
+            GLFW.glfwSetWindowRefreshCallback(handle, win -> events.refresh());
+            this.pointer = new GlfwPointer(events, (x, y) -> {
+                GLFW.glfwGetWindowSize(handle, ww, wh);
+                GLFW.glfwGetFramebufferSize(handle, fw, fh);
+                double kx = fw[0] / (double) Math.max(1, ww[0]), ky = fh[0] / (double) Math.max(1, wh[0]);
+                if (locked) { // 捕捉の間の位置は、画面の端で止まらない仮の座標
+                    double dx = x - lockX, dy = y - lockY;
+                    lockX = x;
+                    lockY = y;
+                    events.mouseMovedBy(dx * kx, dy * ky, heldModifiers(handle));
+                } else {
+                    events.mouseMoved(x * kx, y * ky, heldModifiers(handle));
+                }
+            }, GLFW.glfwGetPlatform() != GLFW.GLFW_PLATFORM_WAYLAND);
+            GLFW.glfwSetCursorPosCallback(handle, (win, x, y) -> pointer.moved(x, y));
+            GLFW.glfwSetCursorEnterCallback(handle, (win, entered) -> {
+                if (!entered) {
+                    pointer.left();
+                    return;
+                }
+                double[] x = new double[1], y = new double[1];
+                GLFW.glfwGetCursorPos(win, x, y);
+                pointer.entered(x[0], y[0]);
+            });
+            GLFW.glfwSetMouseButtonCallback(handle, (win, button, action, mods) -> {
+                if (button <= GLFW.GLFW_MOUSE_BUTTON_MIDDLE) pointer.button(button, action == GLFW.GLFW_PRESS, mods);
+            });
+            GLFW.glfwSetScrollCallback(handle, (win, dx, dy) -> pointer.wheel(dx, dy, heldModifiers(win)));
+            // 押下と押しっぱなしの繰り返しは押下、解放は解放（キーの値は GLFW の番号のまま。エンジンのキーは GLFW と同じ番号）
+            GLFW.glfwSetKeyCallback(handle, (win, key, scancode, action, mods) -> events.key(key, mods, action != GLFW.GLFW_RELEASE));
+            GLFW.glfwSetCharCallback(handle, (win, codePoint) -> events.character(codePoint));
+            GLFW.glfwSetWindowMaximizeCallback(handle, (win, maximized) -> events.displayStateChanged(
+                    maximized ? WindowState.DisplayState.MAXIMIZED : WindowState.DisplayState.NORMAL));
+            GLFW.glfwSetWindowIconifyCallback(handle, (win, iconified) -> events.displayStateChanged(iconified
+                    ? WindowState.DisplayState.MINIMIZED
+                    : GLFW.glfwGetWindowAttrib(win, GLFW.GLFW_MAXIMIZED) == GLFW.GLFW_TRUE
+                            ? WindowState.DisplayState.MAXIMIZED : WindowState.DisplayState.NORMAL));
+            GLFW.glfwSetWindowFocusCallback(handle, (win, focused) -> events.focusChanged(focused));
+            GLFW.glfwSetDropCallback(handle, (win, count, names) -> {
+                List<Path> paths = new ArrayList<>(Math.max(0, count));
+                for (int i = 0; i < count; i++) {
+                    String p = GLFWDropCallback.getName(names, i);
+                    if (p != null && !p.isEmpty()) paths.add(Path.of(p));
+                }
+                if (paths.isEmpty()) return;
+                double[] cx = new double[1], cy = new double[1];
+                GLFW.glfwGetCursorPos(win, cx, cy);
+                GLFW.glfwGetWindowSize(win, ww, wh);
+                GLFW.glfwGetFramebufferSize(win, fw, fh);
+                double px = cx[0] * fw[0] / Math.max(1, ww[0]);
+                double py = cy[0] * fh[0] / Math.max(1, wh[0]);
+                dispatchDropPaths(events, px, py, paths);
+            });
+            this.resizable = spec.resizable();
+            system.opened(mine);
+        } catch (RuntimeException | Error e) {
+            mine.closeAfter(e);
+            throw e;
+        }
     }
 
     /** 今押している修飾キー（移動とホイールの知らせは修飾キーを運ばない）。 */
@@ -156,7 +167,7 @@ final class GlfwWindow implements PlatformWindow {
     /** 頁の求めを GLFW の窓の関数で行う（閉じるは閉じる求めの印。大きさを変えられない窓は最大化しない）。 */
     @Override
     public void perform(Command command) {
-        if (closed) return;
+        if (mine.isClosed()) return;
         switch (command) {
             case CLOSE -> GLFW.glfwSetWindowShouldClose(handle, true);
             case MINIMIZE -> GLFW.glfwIconifyWindow(handle);
@@ -239,7 +250,7 @@ final class GlfwWindow implements PlatformWindow {
      */
     @Override
     public void cursor(CursorShape shape) {
-        if (closed || locked) return;
+        if (mine.isClosed() || locked) return;
         if (shape == CursorShape.NONE) {
             GLFW.glfwSetInputMode(handle, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_HIDDEN);
             return;
@@ -247,14 +258,18 @@ final class GlfwWindow implements PlatformWindow {
         GLFW.glfwSetInputMode(handle, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL);
         int i = shape.ordinal();
         int standard = standardCursor(shape);
-        if (cursors[i] == 0L && standard != GLFW.GLFW_ARROW_CURSOR) cursors[i] = GLFW.glfwCreateStandardCursor(standard);
+        if (cursors[i] == 0L && standard != GLFW.GLFW_ARROW_CURSOR) {
+            long made = glfw.createCursor(standard);
+            if (made != 0L) mine.own(() -> glfw.destroyCursor(made));
+            cursors[i] = made;
+        }
         GLFW.glfwSetCursor(handle, cursors[i]); // 0 は窓の既定（矢印）
     }
 
     /** ポインタの捕捉（{@code GLFW_CURSOR_DISABLED}。放すと GLFW がカーソルを元の所へ戻す。P6c）。前面でない窓は捕捉しない。 */
     @Override
     public boolean pointerLock(boolean on) {
-        if (closed || on == locked) return locked;
+        if (mine.isClosed() || on == locked) return locked;
         if (on && GLFW.glfwGetWindowAttrib(handle, GLFW.GLFW_FOCUSED) != GLFW.GLFW_TRUE) return false;
         if (on) {
             double[] x = new double[1], y = new double[1];
@@ -285,12 +300,7 @@ final class GlfwWindow implements PlatformWindow {
 
     @Override
     public void close() {
-        if (closed) return;
-        closed = true;
-        system.closed();
-        for (long c : cursors) if (c != 0L) GLFW.glfwDestroyCursor(c);
-        Callbacks.glfwFreeCallbacks(handle);
-        gl.close(); // GL の物・コンテキスト・窓を消す（最後の窓なら GLFW を終える）
+        system.closed(mine);
     }
 
     /** 窓の GL の面へ直に描く描画先（エンジンの描画器が閉じた面は窓ごと閉じる）。 */

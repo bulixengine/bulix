@@ -4,10 +4,10 @@ import io.github.bulixengine.platform.gpu.DirtyRanges;
 import static io.github.bulixengine.vulkan.VkConst.*;
 import static io.github.bulixengine.vulkan.VkStack.putInt;
 import static io.github.bulixengine.vulkan.VkStack.putLong;
-import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import io.github.bulixengine.platform.gpu.BufferDesc;
 import io.github.bulixengine.platform.gpu.BufferUsage;
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.GpuBuffer;
 import io.github.bulixengine.platform.gpu.ViewFormat;
 import io.github.bulixengine.vulkan.VkStructs.*;
@@ -20,6 +20,7 @@ import java.nio.ByteOrder;
  * 計画書 §3.8 M6c ⑤ で {@link VkDevice} の内側の型から分けた。
  */
 final class VkBuffer implements GpuBuffer {
+    private final OwnedResources names = new OwnedResources();
     final long uid;
     final BufferDesc desc;
     final ByteBuffer shadow;
@@ -53,13 +54,13 @@ final class VkBuffer implements GpuBuffer {
             case STAGING -> VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
         };
         this.segs = new VkMappedBuffer[ringSize];
-        int made = 0;
         try {
-            for (; made < ringSize; made++) {
-                segs[made] = VkMappedBuffer.create(dev.context(), dev.stack(), bytes, usageFlags, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, memory == null);
+            for (int i = 0; i < ringSize; i++) {
+                segs[i] = names.own(VkMappedBuffer.create(dev.context(), dev.stack(), bytes, usageFlags, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, memory == null));
             }
-        } finally {
-            if (made < ringSize) for (int i = 0; i < made; i++) segs[i].destroy(dev.context()); // 途中でメモリが尽きた: 作れた面を残さない
+        } catch (RuntimeException | Error e) { // 途中でメモリが尽きた: 作れた面を残さない
+            names.closeAfter(e);
+            throw e;
         }
         this.dirty = new DirtyRanges(ringSize, desc.size());
         if (memory != null) dirty.mark(0, 0);
@@ -68,6 +69,7 @@ final class VkBuffer implements GpuBuffer {
         this.halfViews = new long[ringSize];
         this.rgbaFloatViews = new long[ringSize];
         this.rgbaIntViews = new long[ringSize];
+        dev.made(names);
     }
 
     @Override public long size() { return desc.size(); }
@@ -105,10 +107,8 @@ final class VkBuffer implements GpuBuffer {
             putLong(ci, VkBufferViewCreateInfo.buffer, segs[seg].buffer);
             putInt(ci, VkBufferViewCreateInfo.format, VkPipelines.viewFormat(fmt));
             putLong(ci, VkBufferViewCreateInfo.range, VK_WHOLE_SIZE);
-            MemorySegment p = s.calloc(8);
-            VkContext.vkCheck(ctx.vk.vkCreateBufferView(ctx.device, ci.address(), 0L, p.address()), "vkCreateBufferView");
-            cache[seg] = p.get(JAVA_LONG, 0);
-            return cache[seg];
+            return cache[seg] = VkNames.create(dev.stack(), names, "vkCreateBufferView", p -> ctx.vk.vkCreateBufferView(ctx.device, ci.address(), 0L, p),
+                    v -> ctx.vk.vkDestroyBufferView(ctx.device, v, 0L));
         }
     }
 
@@ -116,15 +116,6 @@ final class VkBuffer implements GpuBuffer {
     public void close() {
         if (closed) return;
         closed = true;
-        dev.forget(this);
-        VkMappedBuffer[] sCopy = segs.clone();
-        long[][] views = {floatViews.clone(), intViews.clone(), halfViews.clone(), rgbaFloatViews.clone(), rgbaIntViews.clone()};
-        VkContext ctx = dev.context();
-        dev.retireOrDestroy(() -> {
-            for (int i = 0; i < sCopy.length; i++) {
-                for (long[] v : views) if (v[i] != 0L) ctx.vk.vkDestroyBufferView(ctx.device, v[i], 0L);
-                if (sCopy[i] != null) sCopy[i].destroy(ctx);
-            }
-        });
+        dev.closed(names);
     }
 }

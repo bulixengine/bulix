@@ -1,6 +1,8 @@
 package io.github.bulixengine.lwjgl;
 
 import io.github.bulixengine.gl.GlSurface;
+import io.github.bulixengine.platform.OwnedResources;
+import org.lwjgl.opengl.GLCapabilities;
 
 /**
  * LWJGL（GLFW + OpenGL 3.2 core）で GL の面 {@link GlSurface}（装置の契約 {@code GpuSurface} の実装）を作る工場（計画書 §3.8 M6c ③・
@@ -26,7 +28,20 @@ public final class LwjglGl {
      * もの。{@code resizable} で枠のドラッグと最大化を許す）、{@code shareWith}（0 でなければ）のコンテキストと共有する。
      */
     public static GlSurface surface(int widthPx, int heightPx, float dpr, boolean visible, String title, long shareWith, boolean resizable) {
+        return surface(Glfw.SHARED, widthPx, heightPx, dpr, visible, title, shareWith, resizable);
+    }
+
+    static GlSurface surface(Glfw glfw, int widthPx, int heightPx, float dpr, boolean visible, String title, long shareWith, boolean resizable) {
         if (!(dpr > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
-        return new GlSurface(new GlfwGlPlatform(Math.max(1, widthPx), Math.max(1, heightPx), dpr, visible, title, shareWith, resizable));
+        long before = glfw.currentContext();
+        GLCapabilities capabilities = glfw.capabilities();
+        try {
+            return new GlSurface(new GlfwGlPlatform(glfw, Math.max(1, widthPx), Math.max(1, heightPx), dpr, visible, title, shareWith, resizable));
+        } catch (RuntimeException | Error e) { // 作りかけの物は面と窓の口が消した: 前のコンテキストへ戻す
+            OwnedResources undo = new OwnedResources();
+            undo.own(() -> glfw.switchTo(before, capabilities));
+            undo.closeAfter(e);
+            throw e;
+        }
     }
 }

@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.media.os;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.media.NativeCall;
 
 import java.io.IOException;
@@ -9,6 +10,8 @@ import java.util.Map;
 /**
  * Media Foundation と COM の呼び出しの補助（計画書 §3.8 M6i ③。Windows）。1 つのデコーダが 1 つ持ち、GUID と出力の引数の置き場を
  * ネイティブのメモリに持つ（プロセスで共有しない）。COM の関数は vtable の番号で呼ぶ（先頭の引数は this）。
+ *
+ * <p>始めるのと終えるのは同じスレッド。始めた物（COM・Media Foundation・確保したメモリ）は {@link #mine} が持つ。</p>
  */
 final class MfCom implements AutoCloseable {
     // vtable の番号
@@ -35,51 +38,61 @@ final class MfCom implements AutoCloseable {
     static final int RPC_E_CHANGED_MODE = 0x80010106;
 
     final NativeCall n;
+    private final OwnedResources mine = new OwnedResources();
     private final long fCoInit, fCoUninit, fCoTaskMemFree, fStartup, fShutdown, fCreateMediaType, fCreateSample, fCreateMemoryBuffer, fEnum;
     private final Map<String, Long> guids = new HashMap<>();
     /** 出力の引数の置き場（ポインタ 4 つ分）。 */
     final long out;
-    private boolean comStarted, mfStarted;
 
-    private MfCom(NativeCall n, long ole, long mf) {
+    private MfCom(NativeCall n, NativeFunctions f, long ole, long mf) throws IOException {
         this.n = n;
-        fCoInit = n.find(ole, "CoInitializeEx");
-        fCoUninit = n.find(ole, "CoUninitialize");
-        fCoTaskMemFree = n.find(ole, "CoTaskMemFree");
-        fStartup = n.find(mf, "MFStartup");
-        fShutdown = n.find(mf, "MFShutdown");
-        fCreateMediaType = n.find(mf, "MFCreateMediaType");
-        fCreateSample = n.find(mf, "MFCreateSample");
-        fCreateMemoryBuffer = n.find(mf, "MFCreateMemoryBuffer");
-        fEnum = n.find(mf, "MFTEnumEx");
-        out = n.malloc(32);
+        fCoInit = f.need(ole, "CoInitializeEx");
+        fCoUninit = f.need(ole, "CoUninitialize");
+        fCoTaskMemFree = f.need(ole, "CoTaskMemFree");
+        fStartup = f.need(mf, "MFStartup");
+        fShutdown = f.need(mf, "MFShutdown");
+        fCreateMediaType = f.need(mf, "MFCreateMediaType");
+        fCreateSample = f.need(mf, "MFCreateSample");
+        fCreateMemoryBuffer = f.need(mf, "MFCreateMemoryBuffer");
+        fEnum = f.need(mf, "MFTEnumEx");
+        if (f.missing() != null) {
+            out = 0;
+            return;
+        }
+        try {
+            out = memory(32);
+            int hr = (int) n.call(fCoInit, "i:pi", 0, 0); // COINIT_MULTITHREADED
+            if (hr >= 0) mine.own(() -> n.call(fCoUninit, "v:")); // S_OK・S_FALSE は対にして閉じる
+            else if (hr != RPC_E_CHANGED_MODE) throw new IOException("CoInitializeEx 0x" + Integer.toHexString(hr)); // それはこのスレッドの持ち主に任せる
+            ok((int) n.call(fStartup, "i:ii", 0x20070, 0), "MFStartup");
+            mine.own(() -> n.call(fShutdown, "i:"));
+        } catch (IOException | RuntimeException | Error e) {
+            mine.closeAfter(e);
+            throw e;
+        }
     }
 
     /** このスレッドで COM と Media Foundation を始める。Media Foundation が無ければ null。 */
     static MfCom start(NativeCall n) throws IOException {
         long ole = n.open("ole32.dll"), mf = n.open("mfplat.dll");
         if (ole == 0 || mf == 0) return null;
-        MfCom c = new MfCom(n, ole, mf);
-        if (c.fEnum == 0 || c.fStartup == 0 || c.fCreateSample == 0) {
-            c.close();
-            return null;
-        }
-        int hr = (int) n.call(c.fCoInit, "i:pi", 0, 0); // COINIT_MULTITHREADED
-        c.comStarted = hr >= 0; // S_OK・S_FALSE は対にして閉じる。RPC_E_CHANGED_MODE はこのスレッドの持ち主に任せる
-        if (hr < 0 && hr != RPC_E_CHANGED_MODE) {
-            c.close();
-            throw new IOException("CoInitializeEx 0x" + Integer.toHexString(hr));
-        }
-        c.ok((int) n.call(c.fStartup, "i:ii", 0x20070, 0), "MFStartup");
-        c.mfStarted = true;
-        return c;
+        NativeFunctions functions = new NativeFunctions(n);
+        MfCom c = new MfCom(n, functions, ole, mf);
+        return functions.missing() == null ? c : null;
+    }
+
+    /** 終わるまで持つメモリ。 */
+    private long memory(long bytes) {
+        long p = NativeFunctions.alloc(n, bytes);
+        mine.own(() -> n.free(p));
+        return p;
     }
 
     long guid(String s) {
         Long p = guids.get(s);
         if (p != null) return p;
         String h = s.replace("-", "");
-        long g = n.malloc(16);
+        long g = memory(16);
         n.putInt(g, (int) Long.parseLong(h.substring(0, 8), 16));
         n.putInt(g + 4, Integer.parseInt(h.substring(8, 12), 16) | Integer.parseInt(h.substring(12, 16), 16) << 16);
         byte[] tail = new byte[8];
@@ -115,25 +128,22 @@ final class MfCom implements AutoCloseable {
         return n.getAddress(out + 8L * i);
     }
 
-    /** 種類 {@code major}・{@code sub} の最初の同期のソフトウェアの MFT（{@code IMFActivate}）。無ければ 0。 */
-    long firstDecoder(String category, int major, long subGuid) {
-        long info = n.malloc(32);
-        try {
+    /** 種類 {@code major}・{@code sub} の最初の同期のソフトウェアの MFT（{@code IMFActivate}。{@code owner} が持つ）。無ければ 0。 */
+    long firstDecoder(String category, int major, long subGuid, OwnedResources owner) {
+        try (OwnedResources temporary = new OwnedResources()) {
+            long info = NativeFunctions.alloc(n, 32);
+            temporary.own(() -> n.free(info));
             copyGuid(fourcc(major), info);
             copyGuid(subGuid, info + 16);
             if ((int) n.call(fEnum, "i:pipppp", guid(category), ENUM_SYNC_LOCAL_SORTED, info, 0, out, out + 8) < 0) return 0;
             long arr = n.getAddress(out);
             int count = n.getInt(out + 8);
-            long first = 0;
+            if (arr != 0) temporary.own(() -> n.call(fCoTaskMemFree, "v:p", arr));
             for (int i = 0; i < count; i++) {
                 long a = n.getAddress(arr + 8L * i);
-                if (i == 0) first = a;
-                else release(a);
+                (i == 0 ? owner : temporary).own(() -> release(a));
             }
-            if (arr != 0) n.call(fCoTaskMemFree, "v:p", arr);
-            return first;
-        } finally {
-            n.free(info);
+            return count == 0 ? 0 : n.getAddress(arr);
         }
     }
 
@@ -143,9 +153,11 @@ final class MfCom implements AutoCloseable {
         n.write(to, b, 0, 16);
     }
 
-    long mediaType(int major, long subGuid) throws IOException {
+    /** 種類 {@code major}・副種類 {@code subGuid} の型（{@code owner} が持つ）。 */
+    long mediaType(int major, long subGuid, OwnedResources owner) throws IOException {
         ok((int) n.call(fCreateMediaType, "i:p", out), "MFCreateMediaType");
         long t = n.getAddress(out);
+        owner.own(() -> release(t));
         ok(com(t, A_SET_GUID, "pp", guid(MF_MT_MAJOR_TYPE), fourcc(major)), "major");
         ok(com(t, A_SET_GUID, "pp", guid(MF_MT_SUBTYPE), subGuid), "subtype");
         return t;
@@ -161,7 +173,7 @@ final class MfCom implements AutoCloseable {
 
     /** 型の副種類の GUID の先頭 4 バイト（FourCC・WAVE の形式の番号）。読めなければ 0。 */
     int subtypeCode(long type) {
-        long g = n.malloc(16);
+        long g = NativeFunctions.alloc(n, 16);
         try {
             return com(type, A_GET_GUID, "pp", guid(MF_MT_SUBTYPE), g) < 0 ? 0 : n.getInt(g);
         } finally {
@@ -170,7 +182,7 @@ final class MfCom implements AutoCloseable {
     }
 
     void setBlob(long attrs, String key, byte[] data) throws IOException {
-        long p = n.malloc(Math.max(1, data.length));
+        long p = NativeFunctions.alloc(n, Math.max(1, data.length));
         try {
             n.write(p, data, 0, data.length);
             ok(com(attrs, A_SET_BLOB, "ppi", guid(key), p, data.length), "SetBlob");
@@ -179,25 +191,38 @@ final class MfCom implements AutoCloseable {
         }
     }
 
-    /** 中身 {@code data[0, len)}（null なら空で {@code capacity} バイト）の標本を作る。時刻は 100 ns の単位。 */
+    /** 中身 {@code data[0, len)}（null なら空で {@code capacity} バイト）の標本を作る（呼び手が {@link #release} する）。時刻は 100 ns の単位。 */
     long sample(byte[] data, int len, int capacity, long time, long duration) throws IOException {
+        ok((int) n.call(fCreateSample, "i:p", out), "MFCreateSample");
+        long s = n.getAddress(out);
+        boolean filled = false;
+        try {
+            addBuffer(s, data, len, capacity);
+            if (data != null) {
+                com(s, S_SET_TIME, "j", time);
+                com(s, S_SET_DURATION, "j", duration);
+            }
+            filled = true;
+            return s;
+        } finally {
+            if (!filled) release(s);
+        }
+    }
+
+    private void addBuffer(long sample, byte[] data, int len, int capacity) throws IOException {
         ok((int) n.call(fCreateMemoryBuffer, "i:ip", Math.max(capacity, Math.max(len, 1)), out), "MFCreateMemoryBuffer");
         long mb = n.getAddress(out);
         try {
             if (data != null) {
                 ok(com(mb, B_LOCK, "ppp", out, 0, 0), "Lock");
-                n.write(n.getAddress(out), data, 0, len);
-                com(mb, B_UNLOCK, "");
+                try {
+                    n.write(n.getAddress(out), data, 0, len);
+                } finally {
+                    com(mb, B_UNLOCK, "");
+                }
                 ok(com(mb, B_SET_LENGTH, "i", len), "SetCurrentLength");
             }
-            ok((int) n.call(fCreateSample, "i:p", out), "MFCreateSample");
-            long s = n.getAddress(out);
-            ok(com(s, S_ADD_BUFFER, "p", mb), "AddBuffer");
-            if (data != null) {
-                com(s, S_SET_TIME, "j", time);
-                com(s, S_SET_DURATION, "j", duration);
-            }
-            return s;
+            ok(com(sample, S_ADD_BUFFER, "p", mb), "AddBuffer");
         } finally {
             release(mb);
         }
@@ -209,11 +234,13 @@ final class MfCom implements AutoCloseable {
         long mb = n.getAddress(out);
         try {
             ok(com(mb, B_LOCK, "ppp", out, out + 8, out + 16), "Lock");
-            int len = n.getInt(out + 16);
-            byte[] dst = into.reserve(len);
-            n.read(n.getAddress(out), dst, 0, len);
-            com(mb, B_UNLOCK, "");
-            return len;
+            try {
+                int len = n.getInt(out + 16);
+                n.read(n.getAddress(out), into.reserve(len), 0, len);
+                return len;
+            } finally {
+                com(mb, B_UNLOCK, "");
+            }
         } finally {
             release(mb);
         }
@@ -223,8 +250,11 @@ final class MfCom implements AutoCloseable {
     void resetLength(long sample) throws IOException {
         ok(com(sample, S_CONTIGUOUS, "p", out), "ConvertToContiguousBuffer");
         long mb = n.getAddress(out);
-        com(mb, B_SET_LENGTH, "i", 0);
-        release(mb);
+        try {
+            com(mb, B_SET_LENGTH, "i", 0);
+        } finally {
+            release(mb);
+        }
     }
 
     @FunctionalInterface
@@ -234,12 +264,6 @@ final class MfCom implements AutoCloseable {
 
     @Override
     public void close() {
-        for (long g : guids.values()) n.free(g);
-        guids.clear();
-        if (mfStarted) n.call(fShutdown, "i:");
-        mfStarted = false;
-        if (comStarted) n.call(fCoUninit, "v:");
-        comStarted = false;
-        n.free(out);
+        mine.close();
     }
 }

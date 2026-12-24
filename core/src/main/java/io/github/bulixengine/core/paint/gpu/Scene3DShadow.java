@@ -7,6 +7,7 @@ import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.core.scene3d.Scene3DUploadPlan;
 import io.github.bulixengine.core.scene3d.ShadowCamera;
 import io.github.bulixengine.platform.gpu.CullMode;
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 import io.github.bulixengine.platform.gpu.GpuFrame;
 import io.github.bulixengine.platform.gpu.GpuPass;
@@ -26,7 +27,8 @@ import java.nio.ByteBuffer;
  * 世界を描くまで作らず、しばらく使わなければ手放す。
  */
 final class Scene3DShadow implements AutoCloseable {
-    private final GpuDevice device;
+    private final OwnedResources mine = new OwnedResources();
+    private final OwnedTextures textures;
     /** 裏の面も描く（開いた形の内側に入った光も、その形で止まる）。 */
     private final GpuPipeline pipeline;
     private final ShadowCamera fit = new ShadowCamera();
@@ -36,8 +38,8 @@ final class Scene3DShadow implements AutoCloseable {
     private boolean on;
 
     Scene3DShadow(GpuDevice device) {
-        this.device = device;
-        pipeline = device.createPipeline(new PipelineDesc(ShaderPrograms.SCENE3D_SHADOW, false, true, true, CullMode.NONE, VertexLayout.SCENE3D));
+        pipeline = mine.own(device.createPipeline(new PipelineDesc(ShaderPrograms.SCENE3D_SHADOW, false, true, true, CullMode.NONE, VertexLayout.SCENE3D)));
+        textures = mine.own(new OwnedTextures(device));
     }
 
     void nextFrame() {
@@ -65,8 +67,8 @@ final class Scene3DShadow implements AutoCloseable {
     GpuPass begin(GpuFrame frame) {
         if (map == null) {
             int n = ShadowCamera.SIZE;
-            map = device.createTexture(new TextureDesc(n, n, TextureFormat.RGBA8, true, 1, FilterMode.NEAREST));
-            depth = device.createTexture(new TextureDesc(n, n, TextureFormat.DEPTH24, true, 1, FilterMode.NEAREST));
+            map = textures.create(new TextureDesc(n, n, TextureFormat.RGBA8, true, 1, FilterMode.NEAREST), // 2 枚そろわなければ持たない
+                    m -> depth = textures.create(new TextureDesc(n, n, TextureFormat.DEPTH24, true, 1, FilterMode.NEAREST)));
         }
         idle = 0;
         return frame.beginPass(map, depth, LoadOp.CLEAR, 0xFFFFFFFF, 1.0f, null);
@@ -89,15 +91,13 @@ final class Scene3DShadow implements AutoCloseable {
     long bytes() { return map == null ? 0L : 8L * ShadowCamera.SIZE * ShadowCamera.SIZE; }
 
     private void closeMap() {
-        if (map == null) return;
-        map.close();
-        depth.close();
         map = depth = null;
+        textures.releaseAll();
     }
 
     @Override
     public void close() {
-        closeMap();
-        pipeline.close();
+        map = depth = null;
+        mine.close();
     }
 }

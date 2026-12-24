@@ -6,6 +6,7 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import static java.lang.foreign.ValueLayout.JAVA_SHORT;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.window.DragData;
 import io.github.bulixengine.platform.window.DragFile;
 import io.github.bulixengine.platform.window.DropEffect;
@@ -367,25 +368,32 @@ final class Win32Ole {
         }
     }
 
-    static long allocWideHGlobal(String text) throws Throwable {
-        byte[] b = ((text != null ? text : "") + "\0").getBytes(StandardCharsets.UTF_16LE);
-        return allocHGlobal(b);
+    /** {@code text}（終わりの 0 つき）を写した渡せるメモリ（取れなければ 0）。受け取った側が放す。 */
+    static long allocWideHGlobal(Win32Handles handles, String text) {
+        return allocHGlobal(handles, ((text != null ? text : "") + "\0").getBytes(StandardCharsets.UTF_16LE));
     }
 
-    static long allocHGlobal(byte[] bytes) throws Throwable {
-        long h = (long) Win32.GlobalAlloc.invokeExact(Win32.GMEM_MOVEABLE, (long) bytes.length);
+    static long allocHGlobal(Win32Handles handles, byte[] bytes) {
+        long h = handles.globalAlloc(bytes.length);
         if (h == 0L) return 0L;
-        long p = (long) Win32.GlobalLock.invokeExact(h);
-        if (p == 0L) {
-            long f = (long) Win32.GlobalFree.invokeExact(h);
-            return 0L;
+        OwnedResources made = new OwnedResources();
+        made.own(() -> handles.globalFree(h));
+        try {
+            long p = handles.globalLock(h);
+            if (p == 0L) {
+                made.close();
+                return 0L;
+            }
+            MemorySegment.copy(bytes, 0, MemorySegment.ofAddress(p).reinterpret(bytes.length), JAVA_BYTE, 0, bytes.length);
+            handles.globalUnlock(h);
+            return h;
+        } catch (RuntimeException | Error e) { // 渡せる形にできなければ残さない
+            made.closeAfter(e);
+            throw e;
         }
-        MemorySegment.copy(bytes, 0, MemorySegment.ofAddress(p).reinterpret(bytes.length), JAVA_BYTE, 0, bytes.length);
-        int u = (int) Win32.GlobalUnlock.invokeExact(h);
-        return h;
     }
 
-    static long allocHDrop(List<Path> paths) throws Throwable {
+    static long allocHDrop(Win32Handles handles, List<Path> paths) {
         StringBuilder sb = new StringBuilder();
         for (Path p : paths) {
             sb.append(p.toAbsolutePath()).append('\0');
@@ -396,7 +404,7 @@ final class Win32Ole {
         total[0] = DROPFILES_HEADER_SIZE; // pFiles (LE)
         total[16] = 1; // fWide = TRUE
         System.arraycopy(wide, 0, total, DROPFILES_HEADER_SIZE, wide.length);
-        return allocHGlobal(total);
+        return allocHGlobal(handles, total);
     }
 
     private static byte[] guid(int d1, int d2, int d3, int d4Hi, long d4Lo) {

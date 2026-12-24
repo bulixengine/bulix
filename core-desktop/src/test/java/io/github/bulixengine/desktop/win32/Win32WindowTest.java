@@ -75,7 +75,7 @@ class Win32WindowTest {
             var at = arena.allocate(8, 4);
             assumeTrue((int) Win32.GetCursorPos.invokeExact(at.address()) != 0, "カーソルが無い");
             int homeX = at.get(java.lang.foreign.ValueLayout.JAVA_INT, 0), homeY = at.get(java.lang.foreign.ValueLayout.JAVA_INT, 4);
-            Win32PointerLock lock = new Win32PointerLock(arena); // 裏のプロセスの窓は前面に出せないので、窓を通さずに部品を確かめる
+            Win32PointerLock lock = new Win32PointerLock(Win32Handles.SHARED, arena); // 裏のプロセスの窓は前面に出せないので、窓を通さずに部品を確かめる
             int[] size = new int[2];
             w.clientSize(size);
             assertTrue(lock.set(w.handle(), size, true));

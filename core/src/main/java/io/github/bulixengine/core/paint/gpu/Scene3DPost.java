@@ -39,16 +39,28 @@ final class Scene3DPost implements AutoCloseable {
 
     /** 1 つの描画先の、仕上げのパスの列（大きさかブルームの段の数が変わったら作り直す）。 */
     final class Chain implements AutoCloseable {
+        private final OwnedTextures textures = new OwnedTextures(device);
+        final int levels;
         /** 縮小 {@code levels} 枚・拡大 {@code levels - 1} 枚の面（ブルームが無ければ空）。 */
         private final GpuTexture[] owned;
         private final GpuTexture[] into;
         private final GpuBindings[] from;
 
         Chain(GpuTexture hdr, GpuTexture out, int levels) {
+            this.levels = levels;
             int passes = Math.max(0, 2 * levels - 1);
             owned = new GpuTexture[passes];
             into = new GpuTexture[passes + 1];
             from = new GpuBindings[passes + 1];
+            try {
+                build(hdr, out, passes);
+            } catch (RuntimeException | Error e) {
+                textures.closeAfter(e);
+                throw e;
+            }
+        }
+
+        private void build(GpuTexture hdr, GpuTexture out, int passes) {
             GpuTexture src = hdr;
             int w = hdr.width(), h = hdr.height();
             for (int i = 0; i < levels; i++) {
@@ -66,7 +78,7 @@ final class Scene3DPost implements AutoCloseable {
         }
 
         private void add(int i, int w, int h, GpuTexture src, GpuTexture aux) {
-            into[i] = owned[i] = device.createTexture(new TextureDesc(w, h, TextureFormat.RGBA16F, true, 1, FilterMode.LINEAR));
+            into[i] = owned[i] = textures.create(new TextureDesc(w, h, TextureFormat.RGBA16F, true, 1, FilterMode.LINEAR));
             from[i] = bindings(src, aux);
         }
 
@@ -75,7 +87,7 @@ final class Scene3DPost implements AutoCloseable {
         }
 
         void run(GpuFrame frame, int background, ViewLook look, float offset) {
-            int last = owned.length, levels = (last + 1) / 2;
+            int last = owned.length;
             float knee = Math.max(1e-4f, look.bloomThreshold() * Bloom3D.KNEE_RATIO);
             int bg = background;
             float a = (bg >>> 24) / 255f;
@@ -105,7 +117,7 @@ final class Scene3DPost implements AutoCloseable {
 
         @Override
         public void close() {
-            for (GpuTexture t : owned) t.close();
+            textures.close();
         }
     }
 

@@ -138,11 +138,11 @@ final class Win32DragSource {
             try {
                 long hGlobal = 0L;
                 if (cf == Win32Ole.CF_UNICODETEXT) {
-                    hGlobal = Win32Ole.allocWideHGlobal(data.readString("text/plain"));
+                    hGlobal = Win32Ole.allocWideHGlobal(Win32Handles.SHARED, data.readString("text/plain"));
                 } else if (urlFormatW != 0 && cf == urlFormatW) {
-                    hGlobal = Win32Ole.allocWideHGlobal(firstUri(data.readString("text/uri-list")));
+                    hGlobal = Win32Ole.allocWideHGlobal(Win32Handles.SHARED, firstUri(data.readString("text/uri-list")));
                 } else if (cf == Win32Ole.CF_HDROP) {
-                    hGlobal = Win32Ole.allocHDrop(filePaths);
+                    hGlobal = Win32Ole.allocHDrop(Win32Handles.SHARED, filePaths);
                 }
                 if (hGlobal == 0L) return Win32Ole.E_OUTOFMEMORY;
                 MemorySegment med = MemorySegment.ofAddress(medPtr).reinterpret(Win32Ole.STGMEDIUM_SIZE);

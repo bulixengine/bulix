@@ -2,10 +2,10 @@ package io.github.bulixengine.gl;
 
 import static io.github.bulixengine.gl.Gl.*;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.BufferDesc;
 import io.github.bulixengine.platform.gpu.BufferUsage;
 import io.github.bulixengine.platform.gpu.CullMode;
-import io.github.bulixengine.platform.gpu.DirtyRanges;
 import io.github.bulixengine.platform.gpu.GpuBindings;
 import io.github.bulixengine.platform.gpu.GpuBuffer;
 import io.github.bulixengine.platform.gpu.GpuCaps;
@@ -38,25 +38,28 @@ import java.nio.ByteOrder;
  *   <li><b>永続 3 面リング</b>: {@link BufferUsage#RECORD} バッファは対応環境では 3 面の永続コヒーレントマップとして確保し、
  *       フレーム間の同期（フェンス）を {@link #beginFrame()} / {@link GpuFrame#end()} へ集約する。</li>
  * </ul>
- * 呼び出しは GL コンテキストが現在のスレッドで行う。テクスチャは {@link GlTexture}、パイプラインは {@link GlProgram}。
+ * 呼び出しは GL コンテキストが現在のスレッドで行う。バッファは {@link GlBuffer}、テクスチャは {@link GlTexture}、パイプラインは {@link GlProgram}。
+ *
+ * <p><b>持ち主</b>（M6a-14）: 装置が作った物は全て装置の {@link OwnedResources} にあり、物を閉じればそれだけを、装置を閉じれば残りの全てを、作った逆順に
+ * 1 度だけ消す。使い終わりは待たない: GL は使っている命令が終わるまで、消した名前の中身を残す。作る・描く・閉じる途中のどの GL の呼び出しが投げても、
+ * 作りかけの物は残らず、結び付けは元へ戻り、装置は次のフレームを始められる。</p>
  */
 public final class GlDevice implements GpuDevice {
     /** 永続マップの面の既定数。CPU は GPU を待たずに 2 フレーム先まで書ける。 */
     public static final int DEFAULT_RING = 3;
 
-    private static final int PERSISTENT_FLAGS = GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
-
     private final GlApi gl;
     private final GpuCaps caps;
-    private final boolean allowPersistent;
     private final int ringSize;
-    private final FenceRing fences = new FenceRing();
-    private final java.util.List<Buffer> buffers = new java.util.ArrayList<>();
+    /** この装置が作った物（GL の名前の持ち主）。 */
+    private final OwnedResources mine = new OwnedResources();
+    private final GlFences fences;
+    /** 開いているバッファ（フレームの終わりに、まだ写していない範囲を写す）。 */
+    private final java.util.List<GlBuffer> buffers = new java.util.ArrayList<>();
     private ByteBuffer uboScratch = direct(2048);
     private ByteBuffer scratchUpload;
 
     private boolean inFrame;
-    private boolean closed;
     private int vao;
     private int meshVao;
     private int meshVaoVbo;
@@ -73,7 +76,6 @@ public final class GlDevice implements GpuDevice {
     public GlDevice(GlApi gl, boolean allowPersistent, int ringSize) {
         if (ringSize < 1) throw new IllegalArgumentException("ringSize: " + ringSize);
         this.gl = gl;
-        this.allowPersistent = allowPersistent;
         this.ringSize = ringSize;
         boolean persistent = allowPersistent && supportsPersistentMapping(gl);
         boolean msaa = gl.version(3, 0) || gl.extension("GL_EXT_framebuffer_multisample");
@@ -81,6 +83,8 @@ public final class GlDevice implements GpuDevice {
         boolean gl43 = gl.version(4, 3);
         this.caps = new GpuCaps(persistent, gl43, gl43, gl.version(3, 3) || gl.extension("GL_ARB_timer_query"),
                 gl.glGetInteger(GL_MAX_TEXTURE_SIZE), msaa && maxSamples > 1, maxSamples, false);
+        this.fences = mine.own(new GlFences(gl));
+        mine.own(this::leaveFrame);
     }
 
     /** {@code gl} のコンテキストが永続マップを使えるか。 */
@@ -98,16 +102,34 @@ public final class GlDevice implements GpuDevice {
 
     @Override public GpuBuffer createBuffer(BufferDesc desc, ByteBuffer memory) { return newBuffer(desc, desc.checked(memory)); }
 
-    private Buffer newBuffer(BufferDesc desc, ByteBuffer memory) {
-        if (closed) throw new IllegalStateException("closed");
-        Buffer b = new Buffer(desc, memory);
+    private GlBuffer newBuffer(BufferDesc desc, ByteBuffer memory) {
+        live();
+        boolean ring = desc.usage() == BufferUsage.RECORD && caps.persistentMap();
+        GlBuffer b = new GlBuffer(this, gl, desc, memory, ring ? ringSize : 0);
+        mine.own(b.names);
         buffers.add(b);
+        if (b.persistent) fences.activate(ringSize);
         return b;
+    }
+
+    /** {@code b} だけを先に閉じる（もう閉じていれば何もしない）。 */
+    void closed(GlBuffer b) {
+        buffers.remove(b);
+        mine.release(b.names);
+    }
+
+    /** GL のバッファ {@code id} が消える: 番号は次のバッファが使い回すので、頂点の配列の結びつきが生きているとみなさない。 */
+    void forgetMesh(int id) {
+        if (id == meshVaoVbo || id == meshVaoIbo) meshVaoVbo = meshVaoIbo = 0;
+    }
+
+    private void live() {
+        if (mine.isClosed()) throw new IllegalStateException("closed");
     }
 
     @Override
     public GpuTexture createTexture(TextureDesc desc) {
-        if (closed) throw new IllegalStateException("closed");
+        live();
         if (desc.width() > caps.maxTextureSize() || desc.height() > caps.maxTextureSize()) {
             throw new IllegalArgumentException("texture too large: " + desc);
         }
@@ -115,29 +137,30 @@ public final class GlDevice implements GpuDevice {
         if (samples > 1 && !desc.renderTarget()) {
             throw new IllegalArgumentException("MSAA texture must be a renderTarget: " + desc);
         }
-        return GlTexture.create(gl, desc, samples);
+        return new GlTexture(gl, mine, desc, samples);
     }
 
     @Override public int framesInFlight() { return ringSize; } // 回す同期の環の数だけのフレームが GPU で走りうる（M9-2H）
 
     @Override
     public GpuTexture wrapExternal(long nativeHandle, int width, int height) {
-        return new GlTexture(gl, (int) nativeHandle, 0, width, height, TextureFormat.RGBA8, 1, false, false);
+        live();
+        return new GlTexture(gl, mine, (int) nativeHandle, width, height);
     }
 
     @Override
     public GpuPipeline createPipeline(PipelineDesc desc) {
-        if (closed) throw new IllegalStateException("closed");
-        return new GlProgram(gl, desc, desc.shader());
+        live();
+        return new GlProgram(gl, mine, desc);
     }
 
     private int vao() {
-        if (vao == 0) vao = gl.glGenVertexArrays();
+        if (vao == 0) vao = GlNames.vertexArray(gl, mine);
         return vao;
     }
 
     private int meshVao() {
-        if (meshVao == 0) meshVao = gl.glGenVertexArrays();
+        if (meshVao == 0) meshVao = GlNames.vertexArray(gl, mine);
         return meshVao;
     }
 
@@ -157,16 +180,21 @@ public final class GlDevice implements GpuDevice {
 
     @Override
     public GpuFrame beginFrame() {
-        if (closed) throw new IllegalStateException("closed");
+        live();
         if (inFrame) throw new IllegalStateException("フレームが開いたまま");
-        fences.await(fences.current()); // 待ちに失敗したフレームは開かない（次の呼び出しでまた待てる）
-        inFrame = true;
-        if (reusableFrame == null) {
-            reusableFrame = new Frame();
-        } else {
-            reusableFrame.reset();
-        }
+        fences.awaitCurrent();
+        if (reusableFrame == null) reusableFrame = new Frame();
+        reusableFrame.reset();
+        inFrame = true; // 待つ・状態を覚えるのに失敗したフレームは開かない（次の呼び出しでまた始められる）
         return reusableFrame;
+    }
+
+    /** 装置を閉じるとき、開いたままのフレームがあれば呼び出し元の状態へ戻す。 */
+    private void leaveFrame() {
+        if (!inFrame) return;
+        inFrame = false;
+        reusableFrame.ended = true;
+        reusableFrame.state.restore(null);
     }
 
     @Override
@@ -181,11 +209,11 @@ public final class GlDevice implements GpuDevice {
 
     /** テスト・診断用: バッファが永続マップリングで動いているか。 */
     public boolean isPersistent(GpuBuffer buffer) {
-        return ((Buffer) buffer).persistent;
+        return ((GlBuffer) buffer).persistent;
     }
     int currentSegment() { return fences.current(); }
     int fenceWaits() { return fences.waits(); }
-    int fencesPlaced() { return fences.fencesPlaced(); }
+    int fencesPlaced() { return fences.placed(); }
 
     /** テスト用: パイプラインのサンプラーの値を設定した回数（最初の bind で 1 度だけ）。 */
     public int samplerUniformSets(GpuPipeline pipeline) {
@@ -194,75 +222,28 @@ public final class GlDevice implements GpuDevice {
 
     /** テスト・診断用: バッファの GPU 側の内容を読む（最後に書き込んだ面）。 */
     public void readBuffer(GpuBuffer buffer, ByteBuffer dst) {
-        readBuffer(buffer, dst, ((Buffer) buffer).lastFlushedSeg);
+        readBuffer(buffer, dst, ((GlBuffer) buffer).lastFlushedSeg);
     }
 
     /** テスト・診断用: 指定リング面の GPU 側バッファ内容を読む。 */
     void readBuffer(GpuBuffer buffer, ByteBuffer dst, int seg) {
-        Buffer b = (Buffer) buffer;
         int prev = gl.glGetInteger(GL_ARRAY_BUFFER_BINDING);
-        gl.glBindBuffer(GL_ARRAY_BUFFER, b.buffers[seg]);
-        gl.glGetBufferSubData(GL_ARRAY_BUFFER, 0, dst);
-        gl.glBindBuffer(GL_ARRAY_BUFFER, prev);
+        try {
+            gl.glBindBuffer(GL_ARRAY_BUFFER, ((GlBuffer) buffer).buffers[seg]);
+            gl.glGetBufferSubData(GL_ARRAY_BUFFER, 0, dst);
+        } finally {
+            gl.glBindBuffer(GL_ARRAY_BUFFER, prev);
+        }
     }
 
-    int segmentCount(GpuBuffer buffer) { return ((Buffer) buffer).buffers.length; }
-    void flushBuffersForTest() { int seg = fences.current(); for (Buffer b : buffers) b.flushSegment(seg); }
-    void bindBufferViewForTest(GpuBuffer buffer, int unit, ViewFormat fmt) { ((Buffer) buffer).bindView(unit, fmt, fences.current()); }
+    int segmentCount(GpuBuffer buffer) { return ((GlBuffer) buffer).buffers.length; }
+    void flushBuffersForTest() { int seg = fences.current(); for (GlBuffer b : buffers) b.flushSegment(seg); }
+    void bindBufferViewForTest(GpuBuffer buffer, int unit, ViewFormat fmt) { ((GlBuffer) buffer).bindView(unit, fmt, fences.current()); }
 
     @Override
     public void close() {
-        if (closed) return;
-        closed = true;
-        fences.close();
-        for (Buffer b : java.util.List.copyOf(buffers)) b.close();
         buffers.clear();
-        if (vao != 0) { gl.glDeleteVertexArrays(vao); vao = 0; }
-        if (meshVao != 0) { gl.glDeleteVertexArrays(meshVao); meshVao = 0; }
-    }
-
-    // ------------------------------------------------------------------ 永続リングのフェンス
-
-    private final class FenceRing {
-        private long[] fences = new long[1];
-        private int cur;
-        private boolean active;
-        private int waits, fencesPlaced;
-
-        void activate(int size) {
-            if (active) return;
-            fences = new long[size];
-            cur = 0;
-            active = true;
-        }
-
-        int current() { return cur; }
-        int waits() { return waits; }
-        int fencesPlaced() { return fencesPlaced; }
-
-        void await(int i) {
-            if (!active || i >= fences.length || fences[i] == 0L) return;
-            int r = gl.glClientWaitSync(fences[i], GL_SYNC_FLUSH_COMMANDS_BIT, 1_000_000_000L);
-            if (r == GL_TIMEOUT_EXPIRED) throw new IllegalStateException("GPU が 1 秒以内に前フレームを読み終えない");
-            gl.glDeleteSync(fences[i]);
-            fences[i] = 0L;
-            if (r == GL_WAIT_FAILED) throw new IllegalStateException("前フレームのフェンスを待てない"); // 捨てたので次のフレームは始められる
-            waits++;
-        }
-
-        void end() {
-            if (!active) return;
-            if (fences[cur] != 0L) gl.glDeleteSync(fences[cur]);
-            fences[cur] = gl.glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-            fencesPlaced++;
-            cur = (cur + 1) % fences.length;
-        }
-
-        void close() {
-            for (int i = 0; i < fences.length; i++) {
-                if (fences[i] != 0L) { gl.glDeleteSync(fences[i]); fences[i] = 0L; }
-            }
-        }
+        mine.close();
     }
 
     // ------------------------------------------------------------------ パス
@@ -333,13 +314,13 @@ public final class GlDevice implements GpuDevice {
 
             int seg = fences.current();
             for (int i = 0; i < bindings.records().length; i++) {
-                if (bindings.records()[i] instanceof Buffer buf) {
+                if (bindings.records()[i] instanceof GlBuffer buf) {
                     buf.flushSegment(seg);
                 }
             }
             for (int i = 0; i < sh.records().size(); i++) {
                 RecordView v = sh.records().get(i);
-                Buffer buf = (Buffer) bindings.records()[v.bufferIndex()];
+                GlBuffer buf = (GlBuffer) bindings.records()[v.bufferIndex()];
                 if (frame != null) frame.state.saveUnitBuf(v.unit(), exclusiveContext);
                 buf.bindView(v.unit(), v.format(), seg);
             }
@@ -378,8 +359,8 @@ public final class GlDevice implements GpuDevice {
             if (vertices.usage() != BufferUsage.VERTEX || indices.usage() != BufferUsage.INDEX) {
                 throw new IllegalArgumentException("頂点・インデックスバッファの種別が違う");
             }
-            Buffer vb = (Buffer) vertices;
-            Buffer ib = (Buffer) indices;
+            GlBuffer vb = (GlBuffer) vertices;
+            GlBuffer ib = (GlBuffer) indices;
             // VAO の ELEMENT_ARRAY_BUFFER 結合を壊さないよう VAO を切り替える前に転送する
             gl.glBindVertexArray(0);
             vb.flushSegment(0);
@@ -391,9 +372,13 @@ public final class GlDevice implements GpuDevice {
             int mVao = meshVao();
             gl.glBindVertexArray(mVao);
             if (meshVaoVbo != vboId || meshVaoIbo != iboId || !layout.equals(meshVaoLayout)) {
+                meshVaoVbo = meshVaoIbo = 0; // 途中で失敗したら、次は全て結び直す
                 gl.glBindBuffer(GL_ARRAY_BUFFER, vboId);
                 gl.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboId);
-                if (!layout.equals(meshVaoLayout)) meshVaoAttrs = layout.attrs(); // 並びの写しは、並びが替わったときだけ取る
+                if (!layout.equals(meshVaoLayout)) { // 並びの写しは、並びが替わったときだけ取る
+                    meshVaoAttrs = layout.attrs();
+                    meshVaoLayout = layout;
+                }
                 for (VertexAttr attr : meshVaoAttrs) {
                     gl.glEnableVertexAttribArray(attr.location());
                     boolean bytes = attr.format() == VertexFormat.UNORM8;
@@ -402,7 +387,6 @@ public final class GlDevice implements GpuDevice {
                 }
                 meshVaoVbo = vboId;
                 meshVaoIbo = iboId;
-                meshVaoLayout = layout;
             }
         }
 
@@ -441,158 +425,6 @@ public final class GlDevice implements GpuDevice {
         }
     }
 
-    // ------------------------------------------------------------------ バッファ（永続 3 面リング統合）
-
-    private final class Buffer implements GpuBuffer {
-        final BufferDesc desc;
-        final ByteBuffer shadow;
-        final int[] buffers;
-        final ByteBuffer[] maps;
-        final boolean persistent;
-        final DirtyRanges dirty;
-        final int[] floatViews, intViews, halfViews, rgbaFloatViews, rgbaIntViews;
-        int lastFlushedSeg;
-        boolean closed;
-
-        /** @param memory CPU 側の写しに使う呼び手のメモリ（null なら自分で確保する） */
-        Buffer(BufferDesc desc, ByteBuffer memory) {
-            if (desc.size() > Integer.MAX_VALUE - 64) throw new IllegalArgumentException("size: " + desc.size());
-            this.desc = desc;
-            int bytes = (int) desc.size();
-            ByteBuffer raw = memory != null ? memory : direct(bytes + 64);
-            this.shadow = memory != null ? memory : raw.slice((64 - raw.alignmentOffset(0, 64)) & 63, bytes).order(ByteOrder.nativeOrder());
-
-            int prev = gl.glGetInteger(GL_ARRAY_BUFFER_BINDING);
-            boolean useRing = desc.usage() == BufferUsage.RECORD && allowPersistent && supportsPersistentMapping(gl);
-            int[] bufs = null;
-            ByteBuffer[] mapped = null;
-            boolean ok = false;
-            if (useRing) {
-                bufs = new int[ringSize];
-                mapped = new ByteBuffer[ringSize];
-                ok = true;
-                for (int i = 0; i < ringSize; i++) {
-                    bufs[i] = gl.glGenBuffers();
-                    gl.glBindBuffer(GL_ARRAY_BUFFER, bufs[i]);
-                    gl.glBufferStorage(GL_ARRAY_BUFFER, bytes, PERSISTENT_FLAGS);
-                    ByteBuffer m = gl.glMapBufferRange(GL_ARRAY_BUFFER, 0, bytes, PERSISTENT_FLAGS);
-                    if (m == null) { ok = false; break; }
-                    for (int k = 0; k < bytes; k++) m.put(k, (byte) 0);
-                    mapped[i] = m;
-                }
-                if (!ok) {
-                    for (int i = 0; i < ringSize; i++) {
-                        if (bufs[i] == 0) continue;
-                        if (mapped[i] != null) { gl.glBindBuffer(GL_ARRAY_BUFFER, bufs[i]); gl.glUnmapBuffer(GL_ARRAY_BUFFER); }
-                        gl.glDeleteBuffers(bufs[i]);
-                    }
-                }
-            }
-            if (ok) {
-                this.persistent = true;
-                this.buffers = bufs;
-                this.maps = mapped;
-                fences.activate(ringSize);
-            } else {
-                this.persistent = false;
-                this.buffers = new int[]{gl.glGenBuffers()};
-                this.maps = null;
-                gl.glBindBuffer(GL_ARRAY_BUFFER, this.buffers[0]);
-                if (memory != null) gl.glBufferData(GL_ARRAY_BUFFER, bytes, GL_DYNAMIC_DRAW); // 印の付いた範囲だけを後で送る
-                else gl.glBufferData(GL_ARRAY_BUFFER, shadow.duplicate(), GL_DYNAMIC_DRAW);
-            }
-            gl.glBindBuffer(GL_ARRAY_BUFFER, prev);
-
-            int n = this.buffers.length;
-            this.dirty = new DirtyRanges(n, desc.size());
-            if (memory != null) dirty.mark(0, 0);
-            this.floatViews = new int[n];
-            this.intViews = new int[n];
-            this.halfViews = new int[n];
-            this.rgbaFloatViews = new int[n];
-            this.rgbaIntViews = new int[n];
-        }
-
-        @Override
-        public void markDirty(long offset, long length) {
-            dirty.mark(offset, length);
-        }
-
-        void flushSegment(int cur) {
-            int seg = persistent ? cur : 0;
-            long r = dirty.pending(seg);
-            if (r < 0) return;
-            copyToGpu(seg, DirtyRanges.offset(r), DirtyRanges.length(r));
-            dirty.flushed(seg);
-            lastFlushedSeg = seg;
-        }
-
-        private void copyToGpu(int seg, int offset, int length) {
-            if (persistent) {
-                maps[seg].put(offset, shadow, offset, length);
-            } else {
-                int prev = gl.glGetInteger(GL_ARRAY_BUFFER_BINDING);
-                gl.glBindBuffer(GL_ARRAY_BUFFER, buffers[seg]);
-                ByteBuffer view = shadow.duplicate().order(shadow.order());
-                view.limit(offset + length).position(offset);
-                gl.glBufferSubData(GL_ARRAY_BUFFER, offset, view);
-                gl.glBindBuffer(GL_ARRAY_BUFFER, prev);
-            }
-        }
-
-        void bindView(int unit, ViewFormat format, int cur) {
-            int seg = persistent ? cur : 0;
-            int tex = switch (format) {
-                case FLOAT32 -> floatViews[seg] != 0 ? floatViews[seg] : (floatViews[seg] = newView(GL_R32F, seg));
-                case INT32 -> intViews[seg] != 0 ? intViews[seg] : (intViews[seg] = newView(GL_R32I, seg));
-                case HALF16 -> halfViews[seg] != 0 ? halfViews[seg] : (halfViews[seg] = newView(GL_R16F, seg));
-                case RGBA_FLOAT32 -> rgbaFloatViews[seg] != 0 ? rgbaFloatViews[seg] : (rgbaFloatViews[seg] = newView(GL_RGBA32F, seg));
-                case RGBA_INT32 -> rgbaIntViews[seg] != 0 ? rgbaIntViews[seg] : (rgbaIntViews[seg] = newView(GL_RGBA32I, seg));
-            };
-            gl.glActiveTexture(GL_TEXTURE0 + unit);
-            gl.glBindTexture(GL_TEXTURE_BUFFER, tex);
-        }
-
-        private int newView(int internalFormat, int seg) {
-            int prevTex = gl.glGetInteger(GL_TEXTURE_BINDING_BUFFER);
-            int tex = gl.glGenTextures();
-            gl.glBindTexture(GL_TEXTURE_BUFFER, tex);
-            gl.glTexBuffer(GL_TEXTURE_BUFFER, internalFormat, buffers[seg]);
-            gl.glBindTexture(GL_TEXTURE_BUFFER, prevTex);
-            return tex;
-        }
-
-        @Override public long size() { return desc.size(); }
-        @Override public BufferUsage usage() { return desc.usage(); }
-        @Override public ByteBuffer map() { return shadow; }
-
-        @Override
-        public void close() {
-            if (closed) return;
-            closed = true;
-            GlDevice.this.buffers.remove(this);
-            int prev = gl.glGetInteger(GL_ARRAY_BUFFER_BINDING);
-            for (int i = 0; i < buffers.length; i++) {
-                if (floatViews[i] != 0) gl.glDeleteTextures(floatViews[i]);
-                if (intViews[i] != 0) gl.glDeleteTextures(intViews[i]);
-                if (halfViews[i] != 0) gl.glDeleteTextures(halfViews[i]);
-                if (rgbaFloatViews[i] != 0) gl.glDeleteTextures(rgbaFloatViews[i]);
-                if (rgbaIntViews[i] != 0) gl.glDeleteTextures(rgbaIntViews[i]);
-                if (buffers[i] != 0) {
-                    if (persistent) {
-                        gl.glBindBuffer(GL_ARRAY_BUFFER, buffers[i]);
-                        gl.glUnmapBuffer(GL_ARRAY_BUFFER);
-                    }
-                    gl.glDeleteBuffers(buffers[i]);
-                    // 番号は次のバッファが使い回す: 頂点の配列の結びつきが生きているとみなさない
-                    if (buffers[i] == meshVaoVbo || buffers[i] == meshVaoIbo) meshVaoVbo = meshVaoIbo = 0;
-                    buffers[i] = 0;
-                }
-            }
-            gl.glBindBuffer(GL_ARRAY_BUFFER, prev);
-        }
-    }
-
     /** GL へ渡せる直接のバッファ（{@code src} がヒープなら写す。スクラッチを再利用）。 */
     private ByteBuffer directOf(ByteBuffer src, int total) {
         if (src.isDirect()) return src;
@@ -611,11 +443,7 @@ public final class GlDevice implements GpuDevice {
         final GlHostState state = new GlHostState(gl);
         private final PassImpl reusablePass = new PassImpl(this);
         boolean passOpen;
-        private boolean ended;
-
-        Frame() {
-            reset();
-        }
+        boolean ended;
 
         void reset() {
             passOpen = false;
@@ -699,13 +527,22 @@ public final class GlDevice implements GpuDevice {
 
         @Override
         public void end() {
-            live();
+            if (ended) throw new IllegalStateException("提出済みのフレーム");
             ended = true;
             inFrame = false;
-            int seg = fences.current();
-            for (int i = 0; i < buffers.size(); i++) buffers.get(i).flushSegment(seg);
-            fences.end();
-            state.restore();
+            try {
+                int seg = fences.current();
+                for (int i = 0; i < buffers.size(); i++) buffers.get(i).flushSegment(seg);
+                fences.end();
+            } catch (RuntimeException | Error e) {
+                state.restore(e);
+                throw e;
+            }
+            state.restore(null);
+            if (passOpen) {
+                reusablePass.done = true;
+                throw new IllegalStateException("パスが開いたまま"); // 終えてから知らせる
+            }
         }
     }
 }

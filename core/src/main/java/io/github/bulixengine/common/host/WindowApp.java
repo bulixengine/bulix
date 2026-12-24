@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.host;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.window.WindowSpec;
 import io.github.bulixengine.platform.window.WindowSystem;
 
@@ -27,9 +28,12 @@ public final class WindowApp implements AutoCloseable {
     private final WindowSystem system;
     private final Clock clock;
     private final List<WindowedView> windows = new ArrayList<>();
+    /** 窓の系と、その後に開いた窓（閉じるのは逆順。1 つが閉じられなくても残りを閉じる）。 */
+    private final OwnedResources mine = new OwnedResources();
 
+    /** 窓の系 {@code system} を受け取って持つ（{@link #close} で閉じる）。 */
     public WindowApp(WindowSystem system, Clock clock) {
-        this.system = system;
+        this.system = mine.own(system);
         this.clock = clock;
     }
 
@@ -47,8 +51,9 @@ public final class WindowApp implements AutoCloseable {
         return add(new WindowedView(system, spec, view, null, clock, false));
     }
 
+    /** 開いた窓の持ち主になる（閉じた後に開いた窓は、その場で閉じて投げる）。 */
     private WindowedView add(WindowedView w) {
-        windows.add(w);
+        windows.add(mine.own(w));
         return w;
     }
 
@@ -61,7 +66,7 @@ public final class WindowApp implements AutoCloseable {
     public boolean step() {
         system.pollEvents();
         for (int i = windows.size() - 1; i >= 0; i--) {
-            if (windows.get(i).closeRequested()) windows.remove(i).close();
+            if (windows.get(i).closeRequested()) mine.release(windows.remove(i));
         }
         double now = clock.now();
         boolean drew = false;
@@ -83,22 +88,10 @@ public final class WindowApp implements AutoCloseable {
         return wait == 0 ? IDLE_WAIT_MS : ViewClock.sleepMs(wait);
     }
 
-    /** 残りの窓と系を閉じる。 */
+    /** 残りの窓を新しい順に閉じてから、窓の系を閉じる（1 つが失敗しても残りを閉じる）。2 度目からは何もしない。 */
     @Override
     public void close() {
-        RuntimeException first = null;
-        for (int i = windows.size() - 1; i >= 0; i--) {
-            try {
-                windows.remove(i).close();
-            } catch (RuntimeException e) {
-                if (first == null) first = e;
-            }
-        }
-        try {
-            system.close();
-        } catch (RuntimeException e) {
-            if (first == null) first = e;
-        }
-        if (first != null) throw first;
+        windows.clear();
+        mine.close();
     }
 }

@@ -9,6 +9,7 @@ import io.github.bulixengine.core.paint.budget.ResourcePool;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.ResourceBudget;
 import io.github.bulixengine.host.View;
+import io.github.bulixengine.platform.media.VideoDecoder;
 import java.util.ArrayList;
 import java.util.List;
 import org.jetbrains.annotations.ApiStatus;
@@ -35,10 +36,11 @@ public final class EngineRuntime implements EngineInstance {
     private boolean finished;
 
     EngineRuntime(EngineSpec spec, BulixEngine owner) {
-        this.shared = new EngineResources(owner,
-                new LayoutWorkers(spec.workerThreads() > 0 ? spec.workerThreads() : LayoutTaskPool.defaultThreads()),
-                new EngineBudget(new ResourcePool(spec.cpuBytes(), spec.gpuBytes())),
-                spec.videoDecoder() != null ? spec.videoDecoder() : VideoDecoderBridge.installed(), new EngineDevices());
+        EngineBudget budget = new EngineBudget(new ResourcePool(spec.cpuBytes(), spec.gpuBytes()));
+        VideoDecoder decoder = spec.videoDecoder() != null ? spec.videoDecoder() : VideoDecoderBridge.installed();
+        // 作業スレッドの池は最後に作る（ほかの部品を作れなかったときに池を残さない）
+        LayoutWorkers workers = new LayoutWorkers(spec.workerThreads() > 0 ? spec.workerThreads() : LayoutTaskPool.defaultThreads());
+        this.shared = new EngineResources(owner, workers, budget, decoder, new EngineDevices());
     }
 
     @Override

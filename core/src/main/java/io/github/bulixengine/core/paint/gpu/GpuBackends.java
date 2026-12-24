@@ -79,14 +79,9 @@ public final class GpuBackends {
                 : "GPU 実装がクラスパスにありません（" + (api == null ? "core-lwjgl か core-vulkan" : api == GpuApi.GL ? "core-lwjgl" : "core-vulkan") + " を足してください）");
     }
 
-    /** 面 {@code surface} に描画器を載せる（作れなければ面を閉じて投げる）。 */
+    /** 面 {@code surface} に描画器を載せる（描画器が面の持ち主になる。作れなければ面を閉じて投げる）。 */
     public static GpuRenderBackend renderer(GpuSurface surface, int cssW, int cssH, float devicePixelRatio) {
-        try {
-            return new GpuRenderBackend(surface, cssW, cssH, devicePixelRatio);
-        } catch (RuntimeException | Error e) {
-            surface.close();
-            throw e;
-        }
+        return new GpuRenderBackend(surface, cssW, cssH, devicePixelRatio);
     }
 
     /** 実装 {@code provider} の面（{@code host}・{@code shared} は {@link GpuBackendProvider.SurfaceRequest} と同じ）に描画器を載せる。 */

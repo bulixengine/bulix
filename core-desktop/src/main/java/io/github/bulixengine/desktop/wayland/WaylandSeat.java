@@ -1,5 +1,6 @@
 package io.github.bulixengine.desktop.wayland;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.window.CursorShape;
 import java.util.function.LongSupplier;
 
@@ -18,7 +19,11 @@ final class WaylandSeat implements AutoCloseable {
     static final int BTN_LEFT = 0x110, BTN_RIGHT = 0x111, BTN_MIDDLE = 0x112;
 
     private final WlConnection connection;
+    private final WaylandHandles handles;
     private final WaylandGlobals globals;
+    private final OwnedResources mine = new OwnedResources();
+    /** ポインタ（と形）・キーボード・捕捉（相対の移動と留める物）の物の持ち主（無い間は null）。 */
+    private OwnedResources pointerNames, keyboardNames, lockNames;
     private final LongFunction<WaylandWindow> windows;
     private final LongSupplier clock;
     private long pointer, keyboard;
@@ -30,9 +35,8 @@ final class WaylandSeat implements AutoCloseable {
     private volatile java.util.function.IntFunction<String> names = code -> null;
     /** ポインタ・キーボードが入っている窓（無ければ null）。 */
     private WaylandWindow pointerFocus, keyboardFocus;
-    /** ポインタを捕捉している窓（無ければ null）と、その相対の移動・留める物。 */
+    /** ポインタを捕捉している窓（無ければ null）。 */
     private WaylandWindow locked;
-    private long relative, constraint;
     /** ポインタの最後の入る・押す知らせの番号（形の変更・窓の移動に要る）。 */
     private int enterSerial, buttonSerial;
     private double wheelX, wheelY;
@@ -44,6 +48,7 @@ final class WaylandSeat implements AutoCloseable {
 
     WaylandSeat(WlConnection connection, WaylandGlobals globals, LongFunction<WaylandWindow> windows, LongSupplier clock) {
         this.connection = connection;
+        this.handles = connection.handles();
         this.globals = globals;
         this.windows = windows;
         this.clock = clock;
@@ -55,20 +60,61 @@ final class WaylandSeat implements AutoCloseable {
         int caps = e.i(0);
         boolean hasPointer = (caps & WlProtocol.WL_SEAT_CAPABILITY_POINTER) != 0;
         boolean hasKeyboard = (caps & WlProtocol.WL_SEAT_CAPABILITY_KEYBOARD) != 0;
-        if (hasPointer && pointer == 0L) {
-            pointerVersion = connection.version(seatProxy);
-            pointer = connection.req(seatProxy, WlProtocol.WL_SEAT_GET_POINTER).n()
-                    .create(WlProtocol.WL_POINTER, pointerVersion, this::onPointer);
-            cursors = new WaylandCursors(connection, globals, pointer);
-        } else if (!hasPointer && pointer != 0L) {
-            releasePointer();
+        if (hasPointer && pointer == 0L) addPointer(seatProxy);
+        else if (!hasPointer && pointer != 0L) removePointer();
+        if (hasKeyboard && keyboard == 0L) addKeyboard(seatProxy);
+        else if (!hasKeyboard && keyboard != 0L) removeKeyboard();
+    }
+
+    private void addPointer(long seatProxy) {
+        int version = connection.version(seatProxy);
+        OwnedResources names = new OwnedResources();
+        try {
+            long p = connection.req(seatProxy, WlProtocol.WL_SEAT_GET_POINTER).n().create(WlProtocol.WL_POINTER, version, this::onPointer);
+            names.own(() -> give(p, version, WlProtocol.WL_POINTER_RELEASE));
+            cursors = names.own(new WaylandCursors(connection, globals, p));
+            pointer = p;
+            pointerVersion = version;
+        } catch (RuntimeException | Error e) {
+            names.closeAfter(e);
+            throw e;
         }
-        if (hasKeyboard && keyboard == 0L) {
-            keyboard = connection.req(seatProxy, WlProtocol.WL_SEAT_GET_KEYBOARD).n()
-                    .create(WlProtocol.WL_KEYBOARD, connection.version(seatProxy), this::onKeyboard);
-        } else if (!hasKeyboard && keyboard != 0L) {
-            releaseKeyboard();
-        }
+        pointerNames = mine.own(names);
+    }
+
+    private void addKeyboard(long seatProxy) {
+        int version = connection.version(seatProxy);
+        long k = connection.req(seatProxy, WlProtocol.WL_SEAT_GET_KEYBOARD).n().create(WlProtocol.WL_KEYBOARD, version, this::onKeyboard);
+        OwnedResources names = new OwnedResources();
+        names.own(() -> give(k, version, WlProtocol.WL_KEYBOARD_RELEASE));
+        keyboard = k;
+        keyboardNames = mine.own(names);
+    }
+
+    /** 入力の物を返す（返す要求 {@code release} は版 3 から。前の版は手元で壊すだけ）。 */
+    private void give(long proxy, int version, int release) {
+        if (version >= 3) connection.req(proxy, release).destroy();
+        else connection.destroyProxy(proxy);
+    }
+
+    private void removePointer() {
+        OwnedResources names = pointerNames, end = new OwnedResources();
+        end.own(() -> mine.release(names));
+        end.own(this::lost);
+        pointer = 0L;
+        pointerNames = null;
+        cursors = null;
+        pointerFocus = null;
+        end.close();
+    }
+
+    private void removeKeyboard() {
+        OwnedResources names = keyboardNames;
+        keyboard = 0L;
+        keyboardNames = null;
+        keyboardFocus = null;
+        repeatKey = -1;
+        mine.release(names);
     }
 
     // ------------------------------------------------------------------ ポインタ
@@ -83,9 +129,11 @@ final class WaylandSeat implements AutoCloseable {
             }
             case WlProtocol.WL_POINTER_EV_LEAVE -> {
                 WaylandWindow w = pointerFocus;
-                lost(); // 留まっているポインタは窓を出ない
                 pointerFocus = null;
-                if (w != null) w.pointerLeft();
+                OwnedResources end = new OwnedResources();
+                if (w != null) end.own(w::pointerLeft);
+                end.own(this::lost); // 留まっているポインタは窓を出ない
+                end.close();
             }
             case WlProtocol.WL_POINTER_EV_MOTION -> {
                 if (pointerFocus != null && locked == null) pointerFocus.pointerMotion(e.f(1), e.f(2), mods());
@@ -152,12 +200,21 @@ final class WaylandSeat implements AutoCloseable {
         }
         if (locked == w) return true;
         if (locked != null || pointer == 0L || pointerFocus != w || globals.relativePointerManager == 0L || globals.pointerConstraints == 0L) return false;
-        relative = connection.req(globals.relativePointerManager, WlProtocol.ZWP_RELATIVE_POINTER_MANAGER_V1_GET_RELATIVE_POINTER).n().o(pointer)
-                .create(WlProtocol.ZWP_RELATIVE_POINTER_V1, 1, this::onRelative);
-        constraint = connection.req(globals.pointerConstraints, WlProtocol.ZWP_POINTER_CONSTRAINTS_V1_LOCK_POINTER).n().o(w.surface()).o(pointer).o(0L)
-                .u(WlProtocol.ZWP_POINTER_CONSTRAINTS_V1_LIFETIME_PERSISTENT).create(WlProtocol.ZWP_LOCKED_POINTER_V1, 1, this::onLocked);
+        OwnedResources names = new OwnedResources();
+        names.own(() -> cursorChanged(w)); // 放したら、隠した形を出し直す
+        try {
+            connection.owned(names, connection.req(globals.relativePointerManager, WlProtocol.ZWP_RELATIVE_POINTER_MANAGER_V1_GET_RELATIVE_POINTER).n()
+                    .o(pointer).create(WlProtocol.ZWP_RELATIVE_POINTER_V1, 1, this::onRelative), WlProtocol.ZWP_RELATIVE_POINTER_V1_DESTROY);
+            connection.owned(names, connection.req(globals.pointerConstraints, WlProtocol.ZWP_POINTER_CONSTRAINTS_V1_LOCK_POINTER).n().o(w.surface())
+                    .o(pointer).o(0L).u(WlProtocol.ZWP_POINTER_CONSTRAINTS_V1_LIFETIME_PERSISTENT)
+                    .create(WlProtocol.ZWP_LOCKED_POINTER_V1, 1, this::onLocked), WlProtocol.ZWP_LOCKED_POINTER_V1_DESTROY);
+            cursors.set(enterSerial, CursorShape.NONE, w.bufferScale());
+        } catch (RuntimeException | Error e) {
+            names.closeAfter(e);
+            throw e;
+        }
+        lockNames = mine.own(names);
         locked = w;
-        if (cursors != null) cursors.set(enterSerial, CursorShape.NONE, w.bufferScale());
         return true;
     }
 
@@ -175,17 +232,17 @@ final class WaylandSeat implements AutoCloseable {
     private void lost() {
         WaylandWindow w = locked;
         if (w == null) return;
-        unlock();
-        w.events().pointerLockLost();
+        OwnedResources end = new OwnedResources();
+        end.own(() -> w.events().pointerLockLost());
+        end.own(this::unlock);
+        end.close();
     }
 
     private void unlock() {
-        WaylandWindow w = locked;
+        OwnedResources names = lockNames;
         locked = null;
-        if (constraint != 0L) connection.req(constraint, WlProtocol.ZWP_LOCKED_POINTER_V1_DESTROY).destroy();
-        if (relative != 0L) connection.req(relative, WlProtocol.ZWP_RELATIVE_POINTER_V1_DESTROY).destroy();
-        constraint = relative = 0L;
-        if (w != null) cursorChanged(w);
+        lockNames = null;
+        mine.release(names);
     }
 
     /** 最後のボタンの押下の番号（窓の移動・大きさの変更・ドラッグ開始の求めに要る）。 */
@@ -200,7 +257,7 @@ final class WaylandSeat implements AutoCloseable {
 
     // ------------------------------------------------------------------ キーボード
 
-    void onKeyboard(long k, int opcode, WlEvent e) throws Throwable {
+    void onKeyboard(long k, int opcode, WlEvent e) {
         switch (opcode) {
             case WlProtocol.WL_KEYBOARD_EV_KEYMAP -> keymap(e.i(0), e.i(1), e.i(2));
             case WlProtocol.WL_KEYBOARD_EV_ENTER -> keyboardFocus = windows.apply(e.o(1));
@@ -221,28 +278,29 @@ final class WaylandSeat implements AutoCloseable {
         }
     }
 
-    /** コンポジタが渡した配列（ファイル記述子の写し）を読む。 */
-    private void keymap(int format, int fd, int size) throws Throwable {
+    /** コンポジタが渡した配列（ファイル記述子の写し。受け取った側が閉じる）を読む。 */
+    private void keymap(int format, int fd, int size) {
+        OwnedResources given = new OwnedResources();
+        given.own(() -> handles.closeDescriptor(fd));
         try {
-            if (format != WlProtocol.WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1 || size <= 0) return;
-            long at = (long) Wl.mmap.invokeExact(0L, (long) size, Wl.PROT_READ, Wl.MAP_PRIVATE, fd, 0L);
-            if (at == Wl.MAP_FAILED || at == 0L) return;
-            try {
-                useKeymap(Xkb.fromString(MemorySegment.ofAddress(at).reinterpret(size).getString(0)));
-            } finally {
-                int r = (int) Wl.munmap.invokeExact(at, (long) size);
+            long at = format != WlProtocol.WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1 || size <= 0 ? 0L : handles.map(fd, size, false);
+            if (at != 0L) {
+                given.own(() -> handles.unmap(at, size));
+                useKeymap(Xkb.fromString(handles, MemorySegment.ofAddress(at).reinterpret(size).getString(0)));
             }
-        } finally {
-            int r = (int) Wl.close.invokeExact(fd);
+        } catch (RuntimeException | Error e) {
+            given.closeAfter(e);
+            throw e;
         }
+        given.close();
     }
 
-    /** 配列を替える（試験は名前から作った配列を渡す）。 */
+    /** 配列を替える（試験は名前から作った配列を渡す）。{@code next} の持ち主になる。 */
     void useKeymap(Xkb next) {
         Xkb old = xkb;
-        xkb = next;
+        xkb = mine.own(next);
         names = next.names();
-        if (old != null) old.close();
+        mine.release(old);
     }
 
     /** 印字キーの名前の表（配列が届く前は null を返す表）。 */
@@ -291,39 +349,24 @@ final class WaylandSeat implements AutoCloseable {
         return Math.max(0, (repeatAt - clock.getAsLong() + 999_999) / 1_000_000L);
     }
 
-    /** 窓が閉じた: その窓へ向けていた入力を外す。 */
+    /** 窓が閉じる: その窓へ向けていた入力を外す。 */
     void windowClosed(WaylandWindow w) {
-        if (locked == w) unlock();
         if (pointerFocus == w) pointerFocus = null;
         if (keyboardFocus == w) {
             keyboardFocus = null;
             repeatKey = -1;
         }
+        if (locked == w) unlock();
     }
 
-    private void releasePointer() {
-        lost();
-        if (cursors != null) cursors.close();
-        cursors = null;
-        if (connection.version(pointer) >= 3) connection.req(pointer, WlProtocol.WL_POINTER_RELEASE).destroy();
-        else connection.destroyProxy(pointer);
-        pointer = 0L;
-        pointerFocus = null;
-    }
-
-    private void releaseKeyboard() {
-        if (connection.version(keyboard) >= 3) connection.req(keyboard, WlProtocol.WL_KEYBOARD_RELEASE).destroy();
-        else connection.destroyProxy(keyboard);
-        keyboard = 0L;
-        keyboardFocus = null;
-        repeatKey = -1;
-    }
-
+    /** 入力の物と配列を返す（窓は先に閉じている）。 */
     @Override
     public void close() {
-        if (pointer != 0L) releasePointer();
-        if (keyboard != 0L) releaseKeyboard();
-        if (xkb != null) xkb.close();
+        pointer = keyboard = 0L;
+        cursors = null;
+        pointerFocus = keyboardFocus = locked = null;
+        repeatKey = -1;
         xkb = null;
+        mine.close();
     }
 }

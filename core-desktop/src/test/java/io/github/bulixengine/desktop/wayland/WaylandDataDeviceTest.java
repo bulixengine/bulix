@@ -67,9 +67,9 @@ class WaylandDataDeviceTest {
             requests.add("start_drag:" + src + ":" + origin + ":" + serial);
         }
         @Override public void sourceDestroy(long source) { requests.add("source_destroy:" + source); }
-        @Override public void writeSourceBytes(int fd, byte[] bytes) {
-            lastSentBytes = bytes;
-            requests.add("send_bytes:" + bytes.length);
+        @Override public void writeSourceBytes(int fd, java.util.function.Supplier<byte[]> bytes) {
+            lastSentBytes = bytes.get();
+            requests.add("send_bytes:" + lastSentBytes.length);
         }
     }
 
