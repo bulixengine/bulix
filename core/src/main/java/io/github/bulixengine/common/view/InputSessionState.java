@@ -13,8 +13,8 @@ public final class InputSessionState {
     public String draggingId = "";
     /** スクロールバーの部品をつかんでいる間の接尾辞。つかんでいなければ空。 */
     public String draggingScrollbarPart = "";
+    /** つまんでいる {@code <input type=range>} の位置（0〜1。つまんでいなければ負）。 */
     public float lastRatio = -1.0f;
-    public String lastRangeText = "";
     /** ドラッグの間に最後に送ったポインタの位置（ビューポートの座標。{@code dragend} の {@code clientX} / {@code clientY}）。 */
     public double lastSentX = -1, lastSentY = -1;
     public double lastEventTime = Double.NEGATIVE_INFINITY;

@@ -187,23 +187,6 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
     }
 
     @Override
-    public void setInnerHTML(String html) {
-        // template の innerHTML は中身（content）を書き換える。要素の子ではない
-        HtmlNode container = isTemplateElement() ? getContent() : this;
-        // 先に解析して深さの上限を確かめる（断るなら今の子を残す。M6a-6）
-        HtmlNode parsedRoot = html == null || html.trim().isEmpty() ? null : DomUtils.parseFragment(this, html, this.tag);
-        if (parsedRoot != null) TreeOps.ensureDepth(container, parsedRoot.children);
-        // 既存の子をすべて removeChild で切り離す（MutationObserver通知と idMap 解除のため）
-        List<HtmlNode> currentChildren = new ArrayList<>(container.children);
-        for (HtmlNode child : currentChildren) {
-            container.removeChild(child);
-        }
-        if (parsedRoot != null) {
-            for (HtmlNode child : new ArrayList<>(parsedRoot.children)) container.appendChild(child);
-        }
-    }
-
-    @Override
     public String getOuterHTML() {
         return DomUtils.getOuterHTML(this);
     }
@@ -463,6 +446,8 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
 
     public void setCustomValidity(String error) {
         this.customValidityMessage = error != null ? error : "";
+        HtmlDocument doc = DocumentLink.connected(this);
+        if (doc != null) doc.validityChanged(this);
     }
 
     public boolean isWillValidate() {

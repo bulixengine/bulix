@@ -643,3 +643,7 @@ M6a-10 | ListRowsTest#aRowThatStaysKeepsItsFocusAndWhatWasTyped, ListRowsTest#an
 M6a-9 | DraggedTextTest#typingDuringADragChangesNothing, DraggedTextTest#nothingButTheCarriedTextEverDisappears, ContentEditableDragsTest#dragsAndUndoEndLikeChrome | 選んだ文字を引いている間に打つと、落としたときに運んでいない文字まで消えるか、IndexOutOfBoundsException になった。引き始めの範囲を写して持ち、変わった中身に当てていた。ドラッグは運ぶ文字だけを持ち、今の選択がその文字のときだけ消す
 M6a-9 | EditHistoryTest#whatCanNoLongerBeEditedIsNotUndone, EditHistoryTest#aMoveIsUndoneOnBothSidesOrNotAtAll | 編集禁止にした contenteditable の中身が、別の欄からの Ctrl+Z で変わった。編集の根はいつも書けると答えていた。書いてよいかの規則を 1 つにし、書けない対象を含む操作はとばして残す
 M6a-9 | EditHistoryTest#aMoveTheScriptOverwroteHalfwayIsNotUndone | 欄の中の移動の途中でスクリプトが値を替えると、Ctrl+Z の 1 回が何も変えずに使われた。操作の全ての段の値がつながるかを先に見る
+M6a-10 | BoundDomTest#markupAddedLaterIsFilledByTheNextFrameAndFollowsTheState, BoundDomTest#aBoundElementKeepsReadingTheStateWhereverItIsMoved, BoundDomTest#aReplacedListUsesItsOwnTemplate, BindingPropertyTest#fillingWhatWasEditedLeavesNothingToApply | 状態の値の束縛（{{…}}・data-list ほか）を、ビューの側の節の表で覚えていた。後から足した・動かした節には値が写らず、外した節は残り続けた。束縛は節が持つ（NodeBinding）
+M6a-10 | BoundDomTest#observersSeeWhatTheStateWrote, BoundDomTest#behavioursSeeWhatTheStateWrote, BoundDomTest#settingAnIdReachesRulesAndObservers | 状態の値と setId が、知らせずに DOM を書く口を通り、MutationObserver・要素の振る舞い・規則の当て直しに届かなかった。その口を無くし、DOM の API と同じ口で書く
+M6a-10 | TypedValueTest#aClickOnACheckboxKeepsTheValueItSends | チェックボックスを押すと value 属性が true / false に書き換わり、送る値が変わった
+M6a-10 | TypedValueTest#aValueSetByAScriptReachesTheFormsRules | 欄の値を変えても、囲む form・fieldset の :valid・:invalid の規則が当たり直さなかった

@@ -83,7 +83,7 @@ class GpuRetainedLayersRecordingTest {
     void javaStyleMovesOfAWillChangeLayerOnlyComposite() {
         String html = SPIN.replace("animation:spin 3s linear infinite", "will-change:transform;transform:translate(1px,0)");
         java.util.function.BiConsumer<StandaloneHost, Integer> move = (v, i) -> {
-            if (i > 0) v.ui().edits().style("card", "transform", "translate(" + (i * 5) + "px," + (i * 2) + "px)");
+            if (i > 0) v.ui().findNode("card").setStyleProperty("transform", "translate(" + (i * 5) + "px," + (i * 2) + "px)");
         };
         List<Frame> kept = frames(html, true, 10, move), flat = frames(html, false, 10, move);
         for (int i = 3; i < kept.size(); i++) {

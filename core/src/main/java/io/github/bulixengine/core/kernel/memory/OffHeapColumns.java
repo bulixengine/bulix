@@ -8,9 +8,7 @@ import java.nio.ByteOrder;
  * 列そのものは {@link OffHeapFloatColumn}・{@link OffHeapIntColumn} で、読み書きは {@code byteBufferViewVarHandle} の static final の
  * VarHandle（C2 は単発のロード/ストアに展開する）。
  *
- * <p>先頭は 64 バイト境界（キャッシュライン）に揃え、0 クリアされる。以前はここにも入れ子の {@code float} 列があり、バインディングの直接書き込みの
- * 列（{@code BindingPatchTable}）だけが使っていた。{@link OffHeapFloatColumn} と確保・読み書き・一括の写し・境界検査が重なるので、M6a-7 B6 で
- * 1 つにした。</p>
+ * <p>先頭は 64 バイト境界（キャッシュライン）に揃え、0 クリアされる。</p>
  */
 public final class OffHeapColumns {
     public static final int ALIGNMENT = 64;

@@ -98,8 +98,8 @@ public class HtmlNode implements Node, ListenerTarget {
     long selfBloom;
     long subtreeBloom;
 
-    /** 数値バインディングの直接書き込み値の重ね先（無ければ null）。 */
-    private InlineStyleOverlay inlineOverlay;
+    /** 状態の値の束縛（自分にも子孫にも無ければ null。{@link NodeBinding}）。 */
+    NodeBinding binding;
 
     private static final Map<String, String> NO_ATTRS = Collections.emptyMap();
     private static final List<HtmlNode> NO_CHILDREN = Collections.emptyList();
@@ -281,11 +281,8 @@ public class HtmlNode implements Node, ListenerTarget {
         return r != null ? r : (rare = new NodeRare());
     }
 
-    /** 数値バインディングの直接書き込み値の重ね先（無ければ null）。 */
-    public final InlineStyleOverlay inlineOverlay() { return inlineOverlay; }
-
-    /** 直接書き込み値の重ね先を結ぶ（null で外す）。 */
-    public final void setInlineOverlay(InlineStyleOverlay overlay) { inlineOverlay = overlay; }
+    /** 状態の値の束縛（自分にも子孫にも無ければ null）。 */
+    @Nullable public final NodeBinding binding() { return binding; }
 
     // ---- DOM の API（Node・ChildNode・EventTarget） ----
 
@@ -353,6 +350,12 @@ public class HtmlNode implements Node, ListenerTarget {
         if (parent != null) parent.removeChild(this);
     }
 
+    /**
+     * 子の並びを {@code next}（今の子と、どこにも付いていない節）にする: 残る子は付いたまま順だけが替わり、消えた子だけが外れ、増えた子だけが加わる
+     * （一覧の行。{@link TreeOps#arrange}）。
+     */
+    public void arrangeChildren(List<HtmlNode> next) { TreeOps.arrange(this, next); }
+
     public void before(Node... nodes) { TreeOps.before(this, nodes); }
 
     public void after(Node... nodes) { TreeOps.after(this, nodes); }
@@ -383,6 +386,9 @@ public class HtmlNode implements Node, ListenerTarget {
     public void setAttribute(String name, String value) { NodeAttributes.set(this, name, value); }
 
     public void removeAttribute(String name) { NodeAttributes.remove(this, name); }
+
+    /** 利用者が欄に入れた値を書く（属性の変化としては知らせない。{@link NodeAttributes#enterValue}）。 */
+    public void enterValue(String value) { NodeAttributes.enterValue(this, value); }
 
     public boolean toggleAttribute(String name) { return toggleAttribute(name, !hasAttribute(name)); }
 
@@ -421,10 +427,7 @@ public class HtmlNode implements Node, ListenerTarget {
         return new HtmlCollections.StaticNodeList(NodeServices.get().querySelectorAll(this, selector));
     }
 
-    public void setInnerHTML(String html) {
-        DomUtils.setInnerHTML(this, html);
-        DocumentLink.nodeChanged(this, null);
-    }
+    public void setInnerHTML(String html) { TreeOps.setInnerHTML(this, html); }
 
     public String getInnerHTML() { return DomUtils.getInnerHTML(this); }
 

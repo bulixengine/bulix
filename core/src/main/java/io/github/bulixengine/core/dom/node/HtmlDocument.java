@@ -325,9 +325,14 @@ public class HtmlDocument extends HtmlNode implements Document {
         interactionState.clearInertPointerStates();
     }
 
-    /** 属性が変わった。規則が読む範囲だけを汚して、持ち主に知らせる。 */
+    /** 属性が変わった。要素の振る舞いへ知らせ、規則が読む範囲だけを汚して、持ち主に知らせる。 */
     void attributeChanged(HtmlNode node, String name, @Nullable String oldValue, @Nullable String newValue) {
         if (reactions != null) reactions.attributeChanged(node, name, oldValue, newValue);
+        attributeWritten(node, name, oldValue, newValue);
+    }
+
+    /** 属性の表の値が替わった（属性の変化と、利用者が欄に入れた値）。規則が読む範囲だけを汚して、持ち主に知らせる。 */
+    void attributeWritten(HtmlNode node, String name, @Nullable String oldValue, @Nullable String newValue) {
         sheets.nodeChanged(node);
         if ("inert".equals(name)) {
             if (oldValue == null && newValue != null) {
@@ -340,6 +345,12 @@ public class HtmlDocument extends HtmlNode implements Document {
         interactionState.invalidateAttribute(node, name, oldValue, newValue);
         interactionState.changeLedger().append(node, ChangeKind.ATTR, name);
         owner.domChanged(node, name);
+    }
+
+    /** 属性に依らずに欄の検証の状態が変わった（{@code setCustomValidity}）。状態を読む規則が及ぶ範囲だけを汚して、持ち主に知らせる。 */
+    void validityChanged(HtmlNode field) {
+        interactionState.invalidateValidity(field);
+        owner.domChanged(field, null);
     }
 
     /** 子が増減した。兄弟の並びを読む規則が及ぶ範囲だけを汚して、持ち主に知らせる。 */

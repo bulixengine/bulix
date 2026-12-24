@@ -92,6 +92,7 @@ final class DocumentLink {
         HtmlDocument doc = connected(parent);
         if (doc != null) doc.indexSubtree(child);
         SelectorIndex.attached(parent, child);
+        NodeBinding.attached(parent, child);
         NodeNumbering.attached(parent, child);
     }
 
@@ -105,6 +106,7 @@ final class DocumentLink {
             DocumentState st = doc.interactionState();
             if (st != null) st.removed(parent, child);
         }
+        NodeBinding.detached(parent, child);
         NodeNumbering.detached(child);
     }
 

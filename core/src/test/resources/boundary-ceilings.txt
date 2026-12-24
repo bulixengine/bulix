@@ -24,7 +24,6 @@ unit-table/core/css/CssMath.java | 1
 unit-table/core/css/InheritanceRecipe.java | 1
 unit-table/core/css/StyleReader.java | 2
 unit-table/core/css/ValueComputer.java | 2
-unit-table/core/kernel/compiler/BindingPatchTable.java | 5
 unit-table/core/raster/canvas/CanvasText.java | 5
 unit-table/core/raster/svg/SvgRenderer.java | 1
 unit-table/core/raster/svg/SvgSize.java | 12

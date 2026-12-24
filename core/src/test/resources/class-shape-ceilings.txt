@@ -6,7 +6,7 @@
 # 増やさない。減ったら下げる（-Dratchet.update=true で現在値へ書き直す）。
 core/raster/canvas/CanvasRenderingContext2D.java | 0 | 104 | 0 | 0
 core/dom/StateFlags.java | 14 | 0 | 0 | 0
-common/view/InputSessionState.java | 13 | 0 | 0 | 0
+common/view/InputSessionState.java | 12 | 0 | 0 | 0
 core/css/StyleSheet.java | 10 | 0 | 0 | 0
 core/scene3d/Raycaster3D.java | 9 | 0 | 0 | 0
 core/dom/parser/HtmlTokenizer.java | 6 | 0 | 0 | 0
@@ -17,5 +17,4 @@ core/paint/gpu/RectStream.java | 2 | 0 | 0 | 0
 common/view/UiTimers.java | 1 | 0 | 0 | 0
 core/dom/InteractionState.java | 1 | 0 | 0 | 0
 core/paint/gpu/ImageTextureCache.java | 1 | 0 | 0 | 0
-core/dom/node/DomUtils.java | 0 | 0 | 1 | 0
 core/layout/LayoutTaskPool.java | 0 | 0 | 1 | 0

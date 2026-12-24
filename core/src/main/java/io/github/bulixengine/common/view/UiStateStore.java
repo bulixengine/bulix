@@ -1,9 +1,6 @@
 package io.github.bulixengine.common.view;
 
-import io.github.bulixengine.core.dom.ReactiveDomBinder;
-import io.github.bulixengine.core.dom.TemplateDeps;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-
+import io.github.bulixengine.core.dom.BoundValues;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -12,18 +9,16 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * リアクティブ状態（値・リスト・ウォッチャー・サプライヤ）の保持と管理を行うストア。DOM への反映は今の文書のバインディング
- * （{@link EngineView#bindings}）に委譲する。閉じた後（{@link #close}）は、値を読めるだけで、ほかの口は何もしない（M6a-10）。
+ * リアクティブ状態（値・リスト・ウォッチャー・サプライヤ）の保持と管理を行うストア。作ったときにビューへ結び、変わった名前をビューへ渡す。DOM へ写すのは
+ * ビュー（{@link EngineView#applyState}）。閉じた後（{@link #close}）は、値を読めるだけで、ほかの口は何もしない（M6a-10）。
  */
 public class UiStateStore {
-
-    private static final String DEP_ALWAYS = TemplateDeps.ALWAYS;
 
     private final String sessionId;
     private final Supplier<EngineView> viewSupplier;
     private final Map<String, String> values = new ConcurrentHashMap<>();
     /** 開いている間だけ持つ物（閉じたら null）。 */
-    private volatile Open open = new Open();
+    private volatile Open open = new Open(values);
     /** DOM へ写す仕事を、ビューの論理のスレッドで動かす口（既定は呼び手のスレッド）。 */
     private final java.util.function.Consumer<Runnable> onLogic;
 
@@ -35,12 +30,18 @@ public class UiStateStore {
     /** 開いている間だけ持つ物。閉じるときに丸ごと手放すので、閉じるのと競って足した購読も残らない。 */
     private static final class Open {
         final Map<String, List<Map<String, String>>> lists = new ConcurrentHashMap<>();
+        /** ビューに結ぶ、今の値の読み口。 */
+        final BoundValues bound;
         final Map<String, Bound> boundSuppliers = new ConcurrentHashMap<>();
         final Map<String, List<Watcher>> watchers = new ConcurrentHashMap<>();
         final Set<String> dirtyKeys = ConcurrentHashMap.newKeySet();
-        /** 値を変えたスレッドが立て、DOM へ写すビューの論理のスレッドが下ろす（M3f-9b）。 */
-        volatile boolean dirty;
+        /** 値を変えたスレッドが立て、DOM へ写すビューの論理のスレッドが下ろす（M3f-9b）。{@code whole} は、変わった名前だけでなく全てを写し直す。 */
+        volatile boolean dirty, whole;
         final Set<String> loggedCallbackFailures = ConcurrentHashMap.newKeySet();
+
+        Open(Map<String, String> values) {
+            bound = new BoundValues(values, lists);
+        }
 
         void changed(String key) {
             dirty = true;
@@ -61,7 +62,7 @@ public class UiStateStore {
         this.sessionId = sessionId;
         this.viewSupplier = viewSupplier;
         this.onLogic = java.util.Objects.requireNonNull(onLogic, "onLogic");
-        open.changed(DEP_ALWAYS);
+        forceSync(); // ビューへ結ぶ
     }
 
     /** 閉じる: リスト・供給元・購読者を手放す。最後の値は読める（ダイアログを閉じた後に入力の結果を読む）。 */
@@ -162,10 +163,11 @@ public class UiStateStore {
         return copy;
     }
 
+    /** 値が変わっていなくても、文書の束縛の全てへ写し直させる（スクリプトや利用者が書き換えた所・翻訳も）。 */
     public void forceSync() {
         Open o = open;
         if (o == null) return;
-        o.changed(DEP_ALWAYS);
+        o.whole = o.dirty = true;
         scheduleApply(o);
     }
 
@@ -178,12 +180,6 @@ public class UiStateStore {
                 if (!Objects.equals(prev, strVal)) o.changed(entry.getKey());
             } catch (Exception e) { reportOnce(o, "bind supplier", entry.getKey(), e); }
         }
-    }
-
-    /** 文書を作り直したとき用。値が変わっていなくても、次の {@link #syncToDom()} で全体を当て直させる。 */
-    public void markAllDirty() {
-        Open o = open;
-        if (o != null) o.changed(DEP_ALWAYS);
     }
 
     /** サプライヤを呼び手のスレッドで読み、変わった値があれば DOM へ写す仕事をビューの論理のスレッドへ渡す。 */
@@ -213,33 +209,13 @@ public class UiStateStore {
     /** 変わった値を DOM へ写す（ビューの論理のスレッド。サプライヤは読まない）。 */
     public void applyToDom() {
         Open o = open;
-        if (o == null || !o.dirty) return;
-        EngineView session = viewSupplier.get();
-        HtmlNode root = session != null ? session.rootNode() : null;
-        if (root == null) return;
-
+        EngineView view = viewSupplier.get();
+        if (o == null || !o.dirty || view == null) return;
         o.dirty = false; // 下ろしてから取り出す（取り出す間に変えた値は次に写す）
-        Set<String> changedKeys = new java.util.HashSet<>();
-        for (java.util.Iterator<String> it = o.dirtyKeys.iterator(); it.hasNext(); ) {
-            changedKeys.add(it.next());
-            it.remove();
-        }
-
-        ReactiveDomBinder binder = session.bindings();
-        boolean changed = binder.sync(root, values, o.lists, changedKeys);
-        // 書き換えた要素はキャッシュ済みの算出スタイルを捨てさせる（台帳に書かないと古いスタイルが使い回される）
-        for (HtmlNode node : binder.drainChangedNodes()) {
-            session.interactionState().invalidateNode(node);
-        }
-        boolean layoutTreeChanged = binder.drainLayoutTreeChanged();
-        if (changed) {
-            // 見た目（style / class）だけの書き換えは、箱の木を作り直さず再スタイルから必要な段だけ走らせる。
-            // ドラッグで left / top を束ねている場合は位置の決め直しだけで済む
-            if (layoutTreeChanged) {
-                session.requestRender();
-            } else {
-                session.requestRestyle();
-            }
-        }
+        Set<String> changed = new HashSet<>();
+        for (Iterator<String> it = o.dirtyKeys.iterator(); it.hasNext(); it.remove()) changed.add(it.next());
+        boolean whole = o.whole;
+        if (whole) o.whole = false;
+        view.applyState(o.bound, whole ? null : changed);
     }
 }

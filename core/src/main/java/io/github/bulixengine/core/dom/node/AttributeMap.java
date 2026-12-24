@@ -136,10 +136,12 @@ public final class AttributeMap extends AbstractMap<String, String> {
         return trackingId(null, mutation);
     }
 
+    /** 書き換え {@code mutation}（1 つの属性なら {@code key}）の後、id・class・束縛の属性の変化を、それぞれの索引へ知らせる。 */
     private <R> R trackingId(String key, Supplier<R> mutation) {
         String before = rawGet("id");
         String classBefore = rawGet("class");
         R result = mutation.get();
+        if (key != null) NodeBinding.attributeChanged(owner, key);
         String after = rawGet("id");
         if (!Objects.equals(before, after)) {
             owner.derivedKey = null;

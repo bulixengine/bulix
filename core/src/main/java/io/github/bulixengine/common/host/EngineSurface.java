@@ -75,8 +75,6 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     private final ViewState state;
     /** 寿命の購読と終了の手順（M6f-7H-1）。 */
     private final ViewLifecycle life = new ViewLifecycle();
-    /** Builder で翻訳を差し込んだビュー。読み込みのたびに data-i18n を解決する。 */
-    private final boolean translate;
     /** 渡された時刻の扱いと、{@code manualTime()} のビューの時計（{@link #frame} の時刻へ進める）。 */
     private final ViewClock time;
     /**
@@ -110,7 +108,6 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         this.windowed = windowed;
         this.w = s.width();
         this.h = s.height();
-        this.translate = s.i18n() != null;
         this.open = r;
         this.context = r.context;
         this.extensions = r.extensions.view();
@@ -158,7 +155,6 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         try {
             made.run(() -> made.loop.post(() -> {
                 made.view.replaceDocument(html);
-                made.documentReady();
                 made.life.rethrowNotifyFailure();
             }));
         } catch (RuntimeException | Error e) { // 呼び手方式で最初の文書の通知先が投げた: 結んだ文書を外してビューを閉じてから投げる（M6f-7H-1）
@@ -189,11 +185,6 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         if (doc == null) return; // 最初の文書の前・同じ文書を 2 度は外さない
         attached = null;
         life.notifyLogic(l -> l.onDocumentDetached(doc)); // 1 つが投げても後続へ。失敗は外し終えた後に投げる（M6f-7H-1）
-    }
-
-    /** 文書を読み終えた後の論理の側（スクリプトと {@code load} の後）: 翻訳を当てる。 */
-    private void documentReady() {
-        if (translate) ViewSetup.applyI18n(view);
     }
 
     /** {@code body} をこのビューの文脈の中で動かす（描画・入力・読み込みは呼び手のスレッドで動く部分があるので、入口ごとに包む）。 */
@@ -582,8 +573,6 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         if (closed.get()) return;
         open.webFonts.close(); // 前の文書の @font-face を終える（読み直す出所も。登録簿は次の文書が使う）
         view.replaceDocument(html); // 前の文書のタイマー・rAF・購読・補間・要素の状態はビューの核が捨てる
-        documentReady();
-        store.markAllDirty();
         store.syncToDom();
         life.notifyLogic(ViewLifecycleListener::onLoaded);
         life.rethrowNotifyFailure(); // 寿命の知らせの失敗（全ての購読へ出した後に。M6f-7H-1）

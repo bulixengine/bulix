@@ -207,9 +207,9 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 │             値（ValueComputer / LengthResolver / ColorParser / CustomPropertyRegistration）、
 │             プロパティの知識（PropertyRegistry / ShorthandExpanders。宣言は core/src/cssgen の PropertySpecs から生成）
 ├── dom/      ライブ DOM（node/）、パーサ（parser/: HtmlParser・MarkdownParser）、
-│             Bindings、InteractionState、MutationObserverManager、フォーム（ConstraintValidator など）
+│             ReactiveDomBinder（状態の値の束縛）、InteractionState、MutationObserverManager、フォーム（ConstraintValidator など）
 ├── event/    DOM のイベントディスパッチ（EventDispatcher / CoreEvent / StandardDefaultActions）
-├── kernel/   土台: memory/（AtomTable・バインディングの直接書き込みの OffHeapColumns）、style/（PackedCssValue）、gpu/（描画 API に依らないデバイス層 RHI）。
+├── kernel/   土台: memory/（AtomTable・3D の場面の列の OffHeapColumns）、style/（PackedCssValue）、gpu/（描画 API に依らないデバイス層 RHI）。
 │             標準 JDK 21 のダイレクト ByteBuffer + VarHandle だけで作り、JVM フラグも追加依存も要らない
 ├── box/      箱の木（BoxTreeCompiler・BoxNode。変更台帳を入口に増分で作る）
 ├── layout/   fragment/（断片木の整形: Block / Inline / Flex / Grid / Table / 縦書き・LayoutCache）、model/、LayoutTaskPool
@@ -246,8 +246,9 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 <li><strong>DOM の側の分け方（M5-2）</strong>: <code>HtmlElement</code> は Element の API の入口で、<code>classList</code> は <code>HtmlDOMTokenList</code>、<code>style</code> は
 <code>HtmlCSSStyleDeclaration</code>、dialog / popover は <code>TopLayerOps</code>。パーサ（<code>core/dom/parser</code>）は公開の入口 <code>HtmlParser</code>、
 1 回の解析の状態と挿入モード <code>TreeBuilder</code>、書式要素の一覧と adoption agency <code>ActiveFormatting</code>、表の挿入モード
-<code>TableModes</code>、字句の判定と文字の整え方 <code>ParserText</code>、要素名の集合 <code>TagSets</code>。宣言的バインディングは <code>Bindings</code>（置換・条件・
-走査）・<code>ReactiveDomBinder</code>（状態の値の DOM への同期）・<code>TemplateDeps</code>（キー単位の依存）。対話状態は <code>InteractionState</code>
+<code>TableModes</code>、字句の判定と文字の整え方 <code>ParserText</code>、要素名の集合 <code>TagSets</code>。状態の値の束縛は、節が持つ <code>NodeBinding</code>（書かれた <code>{{…}}</code>
+と束縛の属性・最後に写した値・一覧の行）、それを読み解いた <code>BindingPlan</code>、値を写す <code>ReactiveDomBinder</code>。値はスクリプトと同じ口で書き、
+後から足した・動かした節にも写す（M6a-10）。対話状態は <code>InteractionState</code>
 （節ごとの表・hover / active / focus の鎖・Top Layer）・<code>StateFlags</code>（節ごとの状態）・<code>StyleInvalidation</code>（再スタイルの印と
 無効化）。</li>
 <li><strong><code>getElementById</code></strong> は id 索引だけで引く（線形探索のフォールバックは無い）。索引に載るのは明示 id だけ。</li>
@@ -316,8 +317,9 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 </ul>
 <h3>宣言的バインディング</h3>
 <p>画面の状態の <code>{{key}}</code>、<code>data-model</code> / <code>data-bind</code> / <code>data-if</code> / <code>data-show</code> / <code>data-for</code> / <code>data-class</code> / <code>data-i18n</code> の評価はエンジンの
-公開の状態 <code>View#state()</code>（中は <code>core/dom/Bindings</code>・<code>ReactiveDomBinder</code>）で行う。MOD の <code>ReactiveStateStore</code>（Headless State の状態もここに入る）は
-値を持ってセッションのビューの <code>View#state()</code> へ渡す。<code>data-for</code> の行は鍵（<code>data-row-key</code> か添字）で既存ノードを再利用する。
+公開の状態 <code>View#state()</code>（中は <code>core/dom/ReactiveDomBinder</code>）で行う。MOD の <code>ReactiveStateStore</code>（Headless State の状態もここに入る）は
+値を持ってセッションのビューの <code>View#state()</code> へ渡す。<code>data-for</code> の行は鍵（項目の <code>data-key</code>・<code>id</code>・<code>key</code> か番号）で既存ノードを再利用する。
+翻訳を差し込まないビューでは、<code>{{i18n:…}}</code> と <code>data-i18n</code> は訳さず、書かれたまま残る。
 MOD に固有の宣言（<code>data-channel</code> のある <code>data-bind</code>・仮想リストの <code>data-list</code>・HUD と追跡表示の <code>data-hud</code> / <code>data-tracker</code>・テンプレート変数
 <code>{{@…}}</code>）は、MOD の <code>dom</code> パッケージ（<code>Declarations</code>・<code>VirtualList</code>・<code>HudTemplate</code>・<code>TemplateVariables</code>）が公開の DOM で解き、セッションの
 <code>SessionBindings</code> が文書を結んだときと <code>MutationObserver</code> で足された節を読む。値は <code>ClientPubSubManager</code> と <code>ClientLocalEnvProvider</code> が出す（M6f-7D）。</p>

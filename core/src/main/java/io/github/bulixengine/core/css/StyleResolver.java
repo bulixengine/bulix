@@ -240,26 +240,13 @@ public class StyleResolver {
         // style 属性を持つ要素は少ないので、インラインの宣言は属性があるときだけ引く（節が属性の字句の実体と一緒に持つ組。M3f-2）
         CompiledDeclarations inlineNormal = null;
         CompiledDeclarations inlineImportant = null;
-        boolean trackRevert = false, overlaid = false;
-        if (pseudo == null && node != null && (node.hasAttribute("style") || node.inlineOverlay() != null)) {
-            DeclarationMemo memo = sheet != null ? sheet.declarationMemo : null;
-            String styleText = node.getAttribute("style");
-            InlineDeclarations cachedInline = InlineDeclarations.of(node, styleText, memo);
-            if (node.inlineOverlay() != null) { // 数値バインディングの直接書き込み値を属性の通常の宣言へ重ねる（値は書き込みのたびに変わるので覚えない）
-                overlaid = true;
-                Map<String, String> overlay = new java.util.LinkedHashMap<>();
-                node.inlineOverlay().overlayInline(node, overlay);
-                // 属性の宣言は解いたときに確かめた組を使い（字句から解き直さない。M7-5）、書き込み値だけを確かめる
-                inlineNormal = CompiledDeclarations.overlaid(cachedInline != null ? cachedInline.normal() : null, overlay, memo);
-                if (cachedInline != null) {
-                    inlineImportant = cachedInline.important();
-                    trackRevert = cachedInline.impRevert();
-                }
-                trackRevert |= (inlineNormal != null && inlineNormal.mentionsRevert);
-            } else if (cachedInline != null) {
-                inlineNormal = cachedInline.normal();
-                inlineImportant = cachedInline.important();
-                trackRevert = cachedInline.normalRevert() || cachedInline.impRevert();
+        boolean trackRevert = false;
+        if (pseudo == null && node != null && node.hasAttribute("style")) {
+            InlineDeclarations inline = InlineDeclarations.of(node, node.getAttribute("style"), sheet != null ? sheet.declarationMemo : null);
+            if (inline != null) {
+                inlineNormal = inline.normal();
+                inlineImportant = inline.important();
+                trackRevert = inline.normalRevert() || inline.impRevert();
             }
         }
 
@@ -287,7 +274,7 @@ public class StyleResolver {
         CompiledDeclarations hints = PresentationalHints.of(hintsText, sheet != null ? sheet.declarationMemo : null);
         if (hints != null) trackOrigins |= hints.mentionsRevert;
         return new MatchedRules(matched, count, inlineNormal, inlineImportant,
-                inlineNormal != null || inlineImportant != null ? node.getAttribute("style") : null, hints, hintsText, trackOrigins, overlaid);
+                inlineNormal != null || inlineImportant != null ? node.getAttribute("style") : null, hints, hintsText, trackOrigins);
     }
 
     /**

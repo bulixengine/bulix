@@ -27,9 +27,8 @@ class LayerDependencyRatchetTest {
 
     private static final String BASE = "io.github.bulixengine.";
 
-    /** 層の割り当て。先頭一致の長い順に評価する。{@code core.kernel.compiler} は CSS/DOM を保持するので L3、SVG は DOM を解析するので L3。 */
+    /** 層の割り当て。先頭一致の長い順に評価する。SVG は DOM を解析するので L3。 */
     private static final String[][] LAYERS = {
-            {"core.kernel.compiler", "3"},
             {"core.raster.svg", "3"},
             {"core.kernel", "1"},
             {"core.diag", "1"},
@@ -162,7 +161,6 @@ class LayerDependencyRatchetTest {
     @Test
     void layerAssignmentFollowsTheReferenceModel() {
         assertEquals(1, layerOf("core.kernel.memory").getAsInt());
-        assertEquals(3, layerOf("core.kernel.compiler").getAsInt());
         assertEquals(2, layerOf("core.text.font").getAsInt());
         assertEquals(3, layerOf("core.raster.svg").getAsInt());
         assertEquals(2, layerOf("core.raster").getAsInt());

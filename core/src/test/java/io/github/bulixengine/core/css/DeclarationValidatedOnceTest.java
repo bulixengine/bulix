@@ -81,21 +81,4 @@ class DeclarationValidatedOnceTest {
         assertTrue(c.invalid[0], "確かめていない表の不正な値は印を付けて読み飛ばす");
         assertFalse(c.invalid[1]);
     }
-
-    @Test
-    void bindingOverlayReusesTheValidatedInlineDeclarations() {
-        CompiledDeclarations base = parse("width", "10px", "color", "red", "flex", "1").build();
-        Map<String, String> overlay = new LinkedHashMap<>();
-        overlay.put("width", "50%");
-        overlay.put("opacity", "0.5");
-        overlay.put("height", "-1px");
-        CompiledDeclarations c = CompiledDeclarations.overlaid(base, overlay, null);
-        assertArrayEquals(new String[]{"width", "color", "flex", "opacity", "height"}, c.names, "同じ名前は元の位置、新しい名前は後ろ");
-        assertEquals("50%", c.values[0].text);
-        assertSame(base.values[1], c.values[1], "属性の宣言は前処理を使い回す");
-        assertSame(base.expanded[2], c.expanded[2]);
-        assertTrue(c.invalid[4], "書き込み値は確かめる");
-        assertSame(base, CompiledDeclarations.overlaid(base, Map.of(), null));
-        assertNull(CompiledDeclarations.overlaid(null, Map.of(), null));
-    }
 }

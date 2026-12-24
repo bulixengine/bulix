@@ -107,7 +107,7 @@ class UiViewTest {
                     .filter(c -> !c.equals("invalidated")).toList(), "前の文書を捨て、結んでから組む");
             calls.clear();
 
-            view.edits().style("a", "width", "150px");
+            view.findNode("a").setStyleProperty("width", "150px");
             assertTrue(calls.contains("invalidated"));
             view.flushInvalidation();
             assertEquals(150f, view.locate("a").w(), 0.5f);

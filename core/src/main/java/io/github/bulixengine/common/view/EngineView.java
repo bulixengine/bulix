@@ -5,6 +5,7 @@ import io.github.bulixengine.common.document.DocumentScripts;
 import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.diag.StageProfiler;
 
+import io.github.bulixengine.core.dom.BoundValues;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.ReactiveDomBinder;
 import io.github.bulixengine.core.dom.node.ChangeKind;
@@ -31,6 +32,7 @@ import io.github.bulixengine.core.paint.scene.SceneQuery;
 import io.github.bulixengine.core.paint.scene.SceneVideo;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -43,7 +45,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 入力の途中経過）は {@link LiveDocument} 1 つにまとめ、文書が替わる・ビューを閉じるときに丸ごと入れ替える。ここの欄に置くのは、文書が替わっても続く
  * 設定（{@link ViewSettings} と、ビューポートの大きさ・組み立ての環境）と数えだけ。</p>
  *
- * <p>ホストはこれを継がずに持ち、事情（描画キューへの通知・フォント・時刻・インラインのアクション・バインディング）は {@link ViewHost} で
+ * <p>ホストはこれを継がずに持ち、事情（描画キューへの通知・フォント・時刻・インラインのアクション）は {@link ViewHost} で
  * 差し込む。ホストの状態（Minecraft のサーバー同期・HUD・窓）はホストの側に置く。役割の部品: 3D のワールドは {@link Scene3DWorlds}、DOM の
  * 変更の写しと直接の書き込みは {@link DomEdits}、入力のジェスチャの途中経過は {@link InputSessionState}（入力の処理は {@code UiInput} の系）。</p>
  */
@@ -121,7 +123,6 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     public InteractionState interactionState() { return live.interaction; }
     public ScrollState scrollState() { return live.scroll; }
     public SmoothScrolls smoothScrolls() { return live.smooth; }
-    ReactiveDomBinder bindings() { return live.bindings; }
     /** 今の文書の 1 フレームの組み立て（箱の木 → 断片木 → シーン）。 */
     public V3Frame v3() { return live.v3; }
     /** 補間の表の描画の側のチャネルの曲線の数（診断・テスト用）。 */
@@ -426,6 +427,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
      */
     public void loadLocalHtml(String html, int width, int height) {
         DocumentScripts.load(d -> installDocument(d.root, d.authorCss, width, height), scripts, html, width, height);
+        fillBindings(live); // 最初のスクリプトの後に解析した分
     }
 
     /** 新しい文書を入れ、全体を 1 フレーム組む（前の文書はその状態ごと手放す）。 */
@@ -438,9 +440,35 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         live = d;
         d.attach();
         host.documentAttached(doc);
+        if (settings.state != null) ReactiveDomBinder.applyAll(rootNode, settings.state); // 最初のフレームから値の入った文書を組む
+        refreshSheets(d);
         d.interaction.invalidateAll();
         buildFrame(true);
         if (d.dom() != null) d.dom().focusAutofocus(); // 最初のフレームの後（箱のある要素だけがフォーカスを受ける）
+    }
+
+    /**
+     * 状態の値の表 {@code values} をこのビューへ結び、名前 {@code changed} の値を読む所へ写す（null なら、写した後で書き換わった所も含めて全てへ）。
+     * この後に入れる文書・足す節も、この表を読む（M6a-10）。論理の側から。
+     */
+    public void applyState(BoundValues values, @Nullable Collection<String> changed) {
+        settings.state = values;
+        HtmlNode root = rootNode();
+        if (root == null) return;
+        if (changed == null) ReactiveDomBinder.applyAgain(root, values);
+        else ReactiveDomBinder.apply(root, values, changed);
+    }
+
+    /** 足した節・束縛を変えた節へ、状態の値を写す（変更台帳を凍結する前）。 */
+    private void fillBindings(LiveDocument d) {
+        if (settings.state != null && d.root() != null) ReactiveDomBinder.fill(d.root(), settings.state, d.interaction.changeLedger());
+    }
+
+    /** 採用したシートか文書の {@code <style>}・{@code <link>} が変わった（DocumentSheets。M6f-3D）なら、シートを作り直して全体を解き直す。 */
+    private void refreshSheets(LiveDocument d) {
+        if (!d.document.sheetSourcesChanged() || !d.document.refreshSheetSources(rootW, rootH, devicePixelRatio)) return;
+        d.interaction.invalidateAll();
+        markInvalidation(InvalidationLevel.RELAYOUT);
     }
 
     /**
@@ -658,16 +686,13 @@ public final class EngineView implements AutoCloseable, ViewNodes {
 
     /**
      * 台帳と予約の変更を組む 1 本の経路（フレームの段 {@link #flushInvalidation} と、論理のスレッドの CSSOM の問いの前 {@link #settledFrame}。M8-21）:
-     * 採用した規則・止まった補間の重ねの文脈を台帳へ入れて凍結し、再スタイル・レイアウト・シーンを済ませ、補間の表を公開する。フレームの外
+     * 足した節へ状態の値を写し、採用した規則・止まった補間の重ねの文脈を台帳へ入れて凍結し、再スタイル・レイアウト・シーンを済ませ、補間の表を公開する。フレームの外
      * （問いの前）の組み立てが始めた補間は次のフレームの時刻に始める（{@link #buildFrame}）。
      */
     private void buildPending() {
-        // 採用したシートか文書の <style>・<link> が変わった（DocumentSheets。M6f-3D）: シートを作り直して全体を解き直す
         LiveDocument d = live;
-        if (d.document.sheetSourcesChanged() && d.document.refreshSheetSources(rootW, rootH, devicePixelRatio)) {
-            d.interaction.invalidateAll();
-            markInvalidation(InvalidationLevel.RELAYOUT);
-        }
+        fillBindings(d);
+        refreshSheets(d);
         ChangeLedger ledger = d.interaction.changeLedger();
         d.v3.beforeFreeze(d.interaction, d.document.sheet);
         try {
@@ -744,7 +769,10 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         interactionState.bindStyleSheet(d.document.sheet); // DOM の変更を規則の範囲（兄弟・祖先）へ広げる無効化セットを引くシート
         // 全体の作り直しは DOM を全て読むので、溜まっている変更（文書を入れたときの invalidateAll など）もこのフレームで消化する。
         // 凍結しておかないと、次のフレームが同じ変更を読んで、もう一度全体を組み直す（静止フレームにならない）
-        if (full) interactionState.changeLedger().freeze();
+        if (full) {
+            fillBindings(d);
+            interactionState.changeLedger().freeze();
+        }
         // フレームの外の組み立て（文書を読み込んだ・大きさを替えた）が始めた補間は、次のフレームの時刻に始める（保留の開始。M9-4 ⑦）
         io.github.bulixengine.core.css.StyleAnimator animator = interactionState.animator();
         animator.pendingStarts(!framing);
@@ -787,13 +815,14 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     /** 診断: 何も無効化されていなかったために早期に返したフレームの数（このビュー）。 */
     public long idleFrames() { return idleFrames; }
 
-    /** ビューを閉じる: 文書をその状態ごと手放し（ホストへ知らせる）、画像の読み方とスクリプトのホストも手放す。 */
+    /** ビューを閉じる: 文書をその状態ごと手放し（ホストへ知らせる）、画像の読み方・状態の値・スクリプトのホストも手放す。 */
     @Override
     public void close() {
         try {
             dropDocument();
         } finally {
             settings.images = ImageProvider.standard();
+            settings.state = null;
             scripts = null;
         }
     }

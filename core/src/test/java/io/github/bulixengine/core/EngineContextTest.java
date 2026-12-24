@@ -3,11 +3,10 @@ package io.github.bulixengine.core;
 import io.github.bulixengine.common.view.FrameRender;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.dom.Bindings;
+import io.github.bulixengine.core.dom.BindingHooks;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
@@ -15,17 +14,19 @@ import org.junit.jupiter.api.Test;
 /** ホストの差し込みを static からエンジン文脈へ移したこと（独立した文脈・スレッド単位の切り替え）。 */
 class EngineContextTest {
 
-    private static String resolve(String tpl) {
-        return Bindings.resolve(tpl, Map.of(), Map.of());
+    /** 今の文脈の翻訳で引いた {@code key}（翻訳が無ければ null）。 */
+    private static String translate(String key) {
+        var resolver = BindingHooks.current().i18nResolver();
+        return resolver != null ? resolver.apply(key) : null;
     }
 
     @Test
     void scopedContextChangesBehaviourOnlyInsideTheScope() {
-        String before = resolve("{{i18n:a.b}}");
+        String before = translate("a.b");
         EngineContext ctx = new EngineContext();
         ctx.updateHost(h -> h.withI18nResolver(k -> "CTX:" + k));
-        EngineContext.runWith(ctx, () -> assertEquals("CTX:a.b", resolve("{{i18n:a.b}}")));
-        assertEquals(before, resolve("{{i18n:a.b}}"), "終わったら元の文脈へ戻る");
+        EngineContext.runWith(ctx, () -> assertEquals("CTX:a.b", translate("a.b")));
+        assertEquals(before, translate("a.b"), "終わったら元の文脈へ戻る");
         assertSame(EngineContext.global(), EngineContext.current());
     }
 
@@ -57,6 +58,7 @@ class EngineContextTest {
     @Test
     void concurrentUpdatesAreNotLost() throws Exception {
         EngineContext ctx = new EngineContext();
+        ctx.updateHost(h -> h.withI18nResolver(k -> k));
         int threads = 4, per = 500;
         CountDownLatch go = new CountDownLatch(1);
         List<Thread> ts = new java.util.ArrayList<>();
@@ -104,8 +106,8 @@ class EngineContextTest {
         CountDownLatch bothIn = new CountDownLatch(2);
         AtomicReference<String> ra = new AtomicReference<>();
         AtomicReference<String> rb = new AtomicReference<>();
-        Thread ta = new Thread(() -> EngineContext.runWith(a, () -> { bothIn.countDown(); await(bothIn); ra.set(resolve("{{i18n:k}}")); }));
-        Thread tb = new Thread(() -> EngineContext.runWith(b, () -> { bothIn.countDown(); await(bothIn); rb.set(resolve("{{i18n:k}}")); }));
+        Thread ta = new Thread(() -> EngineContext.runWith(a, () -> { bothIn.countDown(); await(bothIn); ra.set(translate("k")); }));
+        Thread tb = new Thread(() -> EngineContext.runWith(b, () -> { bothIn.countDown(); await(bothIn); rb.set(translate("k")); }));
         ta.start(); tb.start(); ta.join(); tb.join();
         assertEquals("A:k", ra.get());
         assertEquals("B:k", rb.get());
@@ -118,17 +120,14 @@ class EngineContextTest {
     @Test
     void newContextStartsWithDefaults() {
         EngineContext c = new EngineContext();
-        assertEquals("x", c.host().i18nResolver().apply("x"));
-        assertEquals("x", c.host().i18nFormatter().apply("x", new Object[0]));
+        assertNull(c.host().i18nResolver());
+        assertNull(c.host().i18nFormatter());
         assertNull(c.host().resourceTextResolver());
     }
 
     @Test
-    void staticHooksAreGoneFromBindingsAndPipeline() throws Exception {
+    void staticHooksAreGoneFromThePipeline() throws Exception {
         Path main = Path.of("core/src/main/java/io/github/bulixengine");
-        String bindings = Files.readString(main.resolve("core/dom/Bindings.java"));
-        assertFalse(bindings.contains("public static Function<String, String> i18nResolver"));
-        assertFalse(bindings.contains("public static BiFunction<String, Object[], String> i18nFormatter"));
         String frame = Files.readString(main.resolve("common/view/FrameRender.java")) + Files.readString(main.resolve("common/view/V3Frame.java"));
         assertFalse(frame.contains("public static IntrinsicSizeResolver intrinsicSizeResolver"));
         assertFalse(frame.contains("static volatile"), "1 回のフレームとビューのフレームはプロセス共有の状態を持たない");

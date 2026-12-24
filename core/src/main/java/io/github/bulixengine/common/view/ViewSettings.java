@@ -2,10 +2,12 @@ package io.github.bulixengine.common.view;
 
 import io.github.bulixengine.core.box.ViewImages;
 import io.github.bulixengine.core.diag.StageProfiler;
+import io.github.bulixengine.core.dom.BoundValues;
 import io.github.bulixengine.core.dom.node.UserErrors;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
 import io.github.bulixengine.core.raster.Pixmap;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -34,6 +36,9 @@ final class ViewSettings {
     ImageProvider images = ImageProvider.standard();
     /** ビューポートのスクロールバーを描くか。 */
     boolean viewportScrollbars = true;
+    /** 文書の束縛が読む状態の値（{@link EngineView#applyState}。状態の置き場の無いビューでは null）。 */
+    @Nullable
+    BoundValues state;
 
     ViewSettings(String sessionId, ViewHost host) {
         this.sessionId = Objects.requireNonNull(sessionId, "sessionId must not be null");

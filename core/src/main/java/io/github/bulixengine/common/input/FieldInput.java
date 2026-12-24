@@ -8,7 +8,7 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 
 /**
  * 欄の値の確定と反映: 編集の前の {@code beforeinput}、値を DOM へ書いた後の {@code input}・{@code change}。
- * テキスト欄（{@link TextEditController}）・{@code <select>}（{@link SelectController}）・クリックの既定動作（{@link UiInput}）が使う。
+ * テキスト欄（{@link TextEditController}）・{@code <select>}（{@link SelectController}）・つまみ（{@link UiInput}）が使う。
  */
 public final class FieldInput {
     private final EngineView view;
@@ -36,40 +36,18 @@ public final class FieldInput {
         if (changed) control.dispatchEvent(CoreEvent.input("input", data, false, inputType));
     }
 
-    /** 欄の値だけを DOM へ書く（取り消しとやり直しも使う。イベントは呼び手が送る）。文書から外れた欄にも書く。 */
+    /** 欄の値だけを DOM へ書く（取り消しとやり直し・つまみも使う。イベントは呼び手が送る）。文書から外れた欄にも書く。 */
     void write(HtmlNode control, String value) {
         if (control instanceof HtmlElement el) el.captureFormDefaults();
         view.edits().value(control, value);
     }
 
-    /** 値を確定する: DOM へ書き、変わっていれば {@code input} を、いつも {@code change} を送る（チェックの類いは値だけ）。 */
-    public void submitInput(String elementId, String text) {
-        if (elementId == null || elementId.isEmpty()) return;
-        String safeText = text != null ? text : "";
-        HtmlNode control = view.findNode(elementId);
-        boolean valueChanged = control != null && !safeText.equals(control.getAttributeOr("value", ""));
-        updateInputLocally(elementId, safeText);
-
-        if (control != null) {
-            if (control instanceof HtmlElement el) el.captureFormDefaults();
-            control.setAttribute("value", safeText);
-            if (!isCheckable(control)) {
-                if (valueChanged) {
-                    control.dispatchEvent(CoreEvent.input("input", safeText, false, "insertText"));
-                }
-                control.dispatchEvent(new CoreUIEvent("change", true, false, 0));
-            }
+    /** 値を確定する: 変わっていれば書いて {@code input} を、いつも {@code change} を送る。 */
+    void submit(HtmlNode control, String value) {
+        if (!value.equals(control.getAttributeOr("value", ""))) {
+            write(control, value);
+            control.dispatchEvent(CoreEvent.input("input", value, false, "insertText"));
         }
-    }
-
-    /** 値を画面へだけ映す（イベントは送らない）。 */
-    public void updateInputLocally(String elementId, String text) {
-        if (elementId == null || elementId.isEmpty()) return;
-        String safeText = text != null ? text : "";
-        view.edits().value(elementId, safeText);
-    }
-
-    public static boolean isCheckable(HtmlNode node) {
-        return (node != null && node.definition().checkable());
+        control.dispatchEvent(new CoreUIEvent("change", true, false, 0));
     }
 }

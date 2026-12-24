@@ -93,22 +93,6 @@ final class CompiledDeclarations {
     }
 
     /**
-     * 確かめて前処理した {@code style} 属性の通常の宣言 {@code base}（null は無い）に、数値バインディングの直接書き込み値 {@code overlay}
-     * （確かめていない）を重ねる。同じ名前は元の位置で置き換え、新しい名前は後ろへ足す。{@code base} は確かめ直さない。両方とも無ければ null。
-     */
-    static CompiledDeclarations overlaid(CompiledDeclarations base, Map<String, String> overlay, DeclarationMemo memo) {
-        if (overlay.isEmpty()) return base;
-        Builder b = new Builder(memo);
-        if (base != null) {
-            for (int i = 0; i < base.n; i++) {
-                b.entries.put(base.names[i], new Entry(base.names[i], base.ids[i], base.values[i], base.expanded[i], base.invalid[i]));
-            }
-        }
-        for (Map.Entry<String, String> e : overlay.entrySet()) b.put(e.getKey(), e.getValue());
-        return b.build();
-    }
-
-    /**
      * 宣言を 1 つずつ確かめて前処理する組み立て（規則の宣言のブロックと {@code style} 属性の解析の共通の口。M7-5）。宣言の順を保ち、
      * 同じ名前の後の宣言は前の宣言を外して後ろへ置く（後に書いた宣言の位置で重なる）。
      */

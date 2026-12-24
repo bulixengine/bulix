@@ -151,7 +151,7 @@ class EngineViewHostTest {
             v.edits().hover("a");
             assertNull(v.interactionState().hoveredNode(), "inert の要素はホバーにならない");
 
-            v.edits().style("a", "width", "150px");
+            v.findNode("a").setStyleProperty("width", "150px");
             v.flushInvalidation();
             assertEquals(150f, v.locate("a").w(), 0.5f, "インライン style の書き込みは次のフレームに出る");
         }
