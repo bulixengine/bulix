@@ -497,11 +497,19 @@ public final class MemoryAndLatencyGate {
         return v.frame(now[0] += 16, backend, false);
     }
 
-    private static void runChildHeap(String doc, String scenario) throws IOException {
-        holdClasspathJars();
+    /**
+     * ヒープの基準を取る前に、エンジンの型と 1 度きりの表を読み込む。開いて閉じるビューは、このメソッドの中だけに置く（呼び手の局所変数に残すと、
+     * 閉じたビューの残りが基準に入り、測る文書の分から引かれる。M6a-10 まで約 0.14 MB 小さく出ていた）。
+     */
+    private static void warmUp() {
         try (StandaloneHost warm = new StandaloneHost(largeList(50), VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK)) {
             warm.frame(1000, new NullBackend(), true);
         }
+    }
+
+    private static void runChildHeap(String doc, String scenario) throws IOException {
+        holdClasspathJars();
+        warmUp();
         long before = usedBytesAfterGc();
         String html = loadHtml(doc);
         StandaloneHost[] view = {new StandaloneHost(html, VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK)};
@@ -524,9 +532,7 @@ public final class MemoryAndLatencyGate {
     /** {@link #HEAP_PIXEL_RUNS} の子: CPU の描画器（層を保つ）で時刻を進めて描いた後の、文書・ビュー・描画器の保持ヒープ。 */
     private static void runChildHeapPixels(String doc) throws IOException {
         holdClasspathJars();
-        try (StandaloneHost warm = new StandaloneHost(largeList(50), VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK)) {
-            warm.frame(1000, new NullBackend(), true);
-        }
+        warmUp();
         long before = usedBytesAfterGc();
         String html = loadHtml(doc);
         var backend = new io.github.bulixengine.core.paint.software.SoftwareRenderBackend(VIEWPORT_W, VIEWPORT_H, 1f);
