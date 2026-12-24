@@ -624,3 +624,4 @@ M6f-7H | GlDeviceDrawTest#drawingRestoresTheHostGlState | GL の装置がホス�
 M6f-7H | VkDeviceContractTest#growingTheUniformArenaKeepsTheDescriptorsOfTheOpenFrame | Vulkan の装置が 1 フレームの定数の置き場を広げるとき、描いている途中のフレームが結んだ記述子の池を空にした。池は GPU が使い終わってから壊す
 M6f-7H | GpuDeviceContract#closedResourcesAreForgottenByTheDevice | 閉じたバッファ・画像を装置の一覧が持ち続け、作り直すたびに呼び手のメモリが溜まった。閉じたら一覧から外す
 M6f-7H | DistributionTest#theTreeHoldsOnlyTheListedFilesOfTheCommit, DistributionTest#theRealRepositoryMakesATree | 配布の木を作る道具が、文書の文中に書いた src="…" の例をリンクとみなして止まった。HTML のタグの中の属性だけを拾い、実物の木も試験で作る
+M6f-7H | PreformattedTextTest#onlyTheNewlineAfterTheStartTagIsDropped, PreformattedTextTest#linesOfHighlightedCodeStayApart | <pre> の中を要素で区切ると（色を付けたコード）、行がつながって見えた。文字の節ごとに前後の改行を 1 つずつ落としていた。落とすのは pre・listing・textarea の開始タグの直後の改行 1 つだけにし、CR は字句解析で LF にそろえる

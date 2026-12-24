@@ -49,7 +49,4 @@ final class TagSets {
 
     /** マーカーを置く要素。これが閉じるとマーカー以降の書式要素の項目を捨てる（§13.2.4.3）。 */
     static final Set<String> MARKER_ELEMENTS = Set.of("applet", "caption", "marquee", "object", "td", "th", "template");
-
-    /** 中の空白を原文のまま持つ要素。 */
-    static final Set<String> PRESERVE_WHITESPACE_TAGS = Set.of("textarea", "pre", "code", "script", "style");
 }

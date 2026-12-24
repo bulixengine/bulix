@@ -5,7 +5,6 @@ import static io.github.bulixengine.core.dom.parser.ParserText.isEnd;
 import static io.github.bulixengine.core.dom.parser.ParserText.isStart;
 import static io.github.bulixengine.core.dom.parser.ParserText.isText;
 import static io.github.bulixengine.core.dom.parser.ParserText.isWhitespace;
-import static io.github.bulixengine.core.dom.parser.ParserText.normalizeText;
 import static io.github.bulixengine.core.dom.parser.TagSets.*;
 
 import io.github.bulixengine.core.dom.node.*;
@@ -387,6 +386,10 @@ final class TreeBuilder {
         }
     }
 
+    /**
+     * 文字は、どの要素の中でも原文のまま持つ（空白だけの文字も。畳み方は {@code white-space} で決まり、レイアウトの
+     * {@code WhiteSpaceProcessing} が畳む）。
+     */
     void insertText(HtmlTokenizer.Token token) {
         HtmlNode target = currentNode();
         HtmlNode parent = childHost(target);
@@ -398,9 +401,7 @@ final class TreeBuilder {
                 fostered = true;
             }
         }
-        String text = normalizeText(token, parent);
-        if (text.isEmpty()) return;
-
+        String text = token.text;
         int at = fostered ? parent.children().indexOf(lastOpen("table")) : parent.children().size();
         // 捨てたタグを挟んだ文字（"a<tr>b"）や表の前に出した文字は、隣のテキストノードに繋げる
         HtmlNode previous = at > 0 ? parent.children().get(at - 1) : null;

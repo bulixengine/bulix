@@ -12,20 +12,25 @@ public class HtmlTokenizer {
     /** 中身をタグとして読まない要素。RCDATA（textarea / title）は文字参照を解き、RAWTEXT は解かない。 */
     private static final Set<String> RCDATA_TAGS = Set.of("textarea", "title");
     private static final Set<String> RAWTEXT_TAGS = Set.of("script", "style", "xmp", "iframe", "noembed", "noframes");
+    /** 開始タグのすぐ後の改行 1 つを、文書の文字に数えない要素（§13.2.6.4.7。ほかの改行は、どの要素の中でも全て残る）。 */
+    private static final Set<String> LEADING_NEWLINE_TAGS = Set.of("pre", "listing", "textarea");
 
     public static List<Token> tokenize(String html) {
         List<Token> tokens = new ArrayList<>();
         if (html == null || html.isEmpty()) return tokens;
+        if (html.indexOf('\r') >= 0) html = html.replace("\r\n", "\n").replace('\r', '\n'); // 入力の改行は LF にそろえてから読む（§13.2.3.5）
 
         // 先頭の BOM（U+FEFF）は符号化の印で、文書の文字ではない（Encoding §6 "decode"）
         int i = html.charAt(0) == '﻿' ? 1 : 0;
         int len = html.length();
         StringBuilder textBuffer = new StringBuilder();
+        boolean leading = false; // 直前の字句が LEADING_NEWLINE_TAGS の開始タグか（間にコメントも無い）
 
         while (i < len) {
             // コメントのスキップ <!-- ... -->
             if (html.startsWith("<!--", i)) {
-                flushText(tokens, textBuffer);
+                flushText(tokens, textBuffer, leading);
+                leading = false;
                 // "<!-->" と "<!--->" は空のコメント（§13.2.5.43）。それ以外は "-->" か "--!>" まで
                 if (html.startsWith(">", i + 4)) { i += 5; continue; }
                 if (html.startsWith("->", i + 4)) { i += 6; continue; }
@@ -40,7 +45,8 @@ public class HtmlTokenizer {
 
             // DOCTYPE等のスキップ <! ... >
             if (html.startsWith("<!", i) || html.startsWith("<?", i)) {
-                flushText(tokens, textBuffer);
+                flushText(tokens, textBuffer, leading);
+                leading = false;
                 int end = html.indexOf(">", i + 2);
                 if (end == -1) break;
                 i = end + 1;
@@ -61,7 +67,7 @@ public class HtmlTokenizer {
                 continue;
             }
 
-            flushText(tokens, textBuffer);
+            flushText(tokens, textBuffer, leading);
             i = nameStart;
             while (i < len && isValidTagNameChar(html.charAt(i))) i++;
             // 要素ごとに同じ "li" や "id" の String が残らないよう、名前は 1 つに共有する（語彙は文書の大きさに依らず少ない）
@@ -120,24 +126,20 @@ public class HtmlTokenizer {
                 t.attrs.putIfAbsent(attrName, CharacterReferences.decode(attrValue, true));
             }
             tokens.add(t);
+            leading = !isEndTag && LEADING_NEWLINE_TAGS.contains(tagName);
 
             boolean rcdata = RCDATA_TAGS.contains(tagName);
             if (!isEndTag && (rcdata || RAWTEXT_TAGS.contains(tagName))) {
                 int closePos = findClosingTagIgnoreCase(html, i, tagName);
                 int contentEnd = closePos != -1 ? closePos : len;
                 String rawContent = html.substring(i, contentEnd);
-                if (!rawContent.isEmpty()) {
-                    Token rawToken = new Token();
-                    rawToken.type = Token.Type.TEXT;
-                    // script / style の中の "&amp;" は文字参照ではない
-                    rawToken.text = rcdata ? CharacterReferences.decode(rawContent, false) : rawContent;
-                    rawToken.isRawText = true;
-                    tokens.add(rawToken);
-                }
+                // script / style の中の "&amp;" は文字参照ではない
+                addText(tokens, rcdata ? CharacterReferences.decode(rawContent, false) : rawContent, leading, true);
+                leading = false;
                 i = contentEnd;
             }
         }
-        flushText(tokens, textBuffer);
+        flushText(tokens, textBuffer, leading);
         return tokens;
     }
 
@@ -158,15 +160,20 @@ public class HtmlTokenizer {
         return -1;
     }
 
-    private static void flushText(List<Token> tokens, StringBuilder textBuffer) {
-        if (!textBuffer.isEmpty()) {
-            Token t = new Token();
-            t.type = Token.Type.TEXT;
-            t.text = CharacterReferences.decode(textBuffer.toString(), false);
-            t.isRawText = false;
-            tokens.add(t);
-            textBuffer.setLength(0);
-        }
+    private static void flushText(List<Token> tokens, StringBuilder textBuffer, boolean leading) {
+        if (textBuffer.isEmpty()) return;
+        addText(tokens, CharacterReferences.decode(textBuffer.toString(), false), leading, false);
+        textBuffer.setLength(0);
+    }
+
+    private static void addText(List<Token> tokens, String text, boolean leading, boolean raw) {
+        String s = leading && text.startsWith("\n") ? text.substring(1) : text;
+        if (s.isEmpty()) return;
+        Token t = new Token();
+        t.type = Token.Type.TEXT;
+        t.text = s;
+        t.isRawText = raw;
+        tokens.add(t);
     }
 
     static boolean isAsciiAlpha(char c) {
