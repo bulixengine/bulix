@@ -154,7 +154,7 @@ public final class InvalidationSets {
     public static boolean isFormAttribute(String name) {
         return switch (name) {
             case "value", "placeholder", "required", "pattern", "min", "max", "step", "minlength", "maxlength",
-                 "readonly", "disabled", "type", "contenteditable", "checked", "multiple" -> true;
+                 "readonly", "disabled", "type", "contenteditable", "checked", "multiple", "size", "selected", "form", "name" -> true;
             default -> false;
         };
     }

@@ -794,6 +794,8 @@
 | **M6a-11 観測の登録を対象の節へ移すと、「観測者 → 節」の漏れは消えるが、逆に節から利用者のコールバックへ届くようになる（2026-12-24）: 閉じたビューの要素を持ち続ける利用者に、受け手の中身が残った（`ClosedHandlesTest` が見つけた）。参照の向きを替えるときは、寿命の終わりを両側で決める** | `LayoutObservers#end` | `ClosedHandlesTest#aClosedViewKeepsNoContents` |
 | **M6a-12 2 つの編集を 1 つの操作にするときは、先に全てを聞き、変える間は頁のコードを動かさない（2026-12-24）: 途中で聞くと、止められたときに元へ戻す口が要り、頁が組み直した後では戻す先が無い。頁のコードが入る口はイベントだけではない。文書の `selectionchange` をその場で送っていたので、キャレットを置いただけで `MutationObserver` まで動いた。送るのを後へずらすと、受け手が同じ所を選び直す頁で知らせが終わらなくなるので、変わったときだけ送る** | `TargetEditor.Edit`・`TextEditController#make`・`HtmlSelection#changed` | `EditIntegrityTest#thePageNeverSeesHalfOfAMove`・`DraggedTextTest`・`RangeSelectionTest#selectingTheSamePlaceAgainIsNotAChange` |
 | **M6a-12 取り消しは、戻す前に全ての段を今の文書で試す（2026-12-24）: 段ごとに確かめながら戻すと、後の段で行えないと分かったときに半分が戻っている。段は前の段の結果の上で行うので、文書を写さず、動いた節の親と替わった文字だけを重ねて持つ。文字だけでなく、出し入れする節の中身も照らす（頁が足した文字ごと外してしまう）。確かめが効いているかは、条件を 1 つずつ外した変異で見る。初めの試験は 5 つの変異のうち 3 つを見落とした** | `EditTrial`・`EditStep`・`EditHistory` | `EditIntegrityTest`・`EditHistoryTest`・`ContentEditableDragsTest` |
+| **M6a-13 同じ問いを各所が属性から直に答えると、答えは静かに食い違う（2026-12-24）: 「無効か」は 16 か所、持ち主は 3 か所、`select` の値は 6 か所が別々に求め、それぞれ別の場合を落としていた。規則を 1 つの型に集め、属性の直読みを数える番人を置く。既定動作の途中で呼ぶ先を取り違えても（送信ボタン自身に `requestSubmit` を頼んでいた）、別の口が `onsubmit` を届けていたので、誰も気づかなかった。動作を届ける経路は、イベントの 1 本にする** | `FormRules`・`SelectOptions`・`StandardDefaultActions` | `EngineStateGuardTest#theDisabledAttributeIsReadOnlyByTheFormRules`・`FormSubmissionRulesTest` |
+| **M6a-13 離れた要素で決まる状態の無効化は、変わり方の種類ごとに 1 手ずつ、ゼロから組んだ面と比べる（2026-12-24）: 規則を 1 つずつ壊した変異 12 のうち、初めの試験は 6 つを見落とした。通る手順はあっても、その時の状態では答えが替わらないので差が出ない。手順の前に、答えの替わる状態（満たさない欄・2 つの `legend`）を作っておく** | `FormInvalidation`・`DocumentLink#controlsMoved` | `FormStateInvalidationTest` |
 
 ### 5.B 原文
 

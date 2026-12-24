@@ -11017,6 +11017,7 @@ css/css-text/white-space/white-space-pre-wrap-trailing-spaces-022.html
 css/css-text/white-space/white-space-pre-wrap-trailing-spaces-023.html
 css/css-text/white-space/white-space-trim-break-spaces.html
 css/css-text/white-space/white-space-wrap-after-nowrap-001.html
+css/css-text/white-space/white-space-zero-fontsize-001.html
 css/css-text/white-space/white-space-zero-fontsize-002.html
 css/css-text/white-space/ws-break-spaces-applies-to-001.html
 css/css-text/white-space/ws-break-spaces-applies-to-002.html

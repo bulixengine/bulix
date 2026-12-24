@@ -12,6 +12,7 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.CoreUIEvent;
 import io.github.bulixengine.core.dom.node.DefaultActionContext;
+import io.github.bulixengine.core.dom.node.FormRules;
 import io.github.bulixengine.core.dom.node.StandardDefaultActions;
 import io.github.bulixengine.core.paint.scene.SceneHit;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
@@ -330,6 +331,11 @@ public class UiInput {
     public void dispatchClick(HtmlNode target, double x, double y, int hostButton,
                               SceneHit clickedHit, ClickSink clickSink) {
         if (target == null) return;
+        boolean disabled = FormRules.insideDisabledControl(target); // 利用者の操作の click は無効な部品に届かない（HTML §4.10.19.5）
+        if (disabled && domButton(hostButton) == 0) {
+            StandardDefaultActions.pressedDisabled(target);
+            return;
+        }
 
         ClickSink previousSink = activeClickSink;
         SceneHit previousHit = activeClickedHit;
@@ -349,7 +355,7 @@ public class UiInput {
             if (button == 2) {
                 target.dispatchEvent(CoreEvent.mouse("contextmenu", x, y, button, state().pointer.current(), null));
             }
-            target.dispatchEvent(CoreEvent.mouse("auxclick", x, y, button, state().pointer.current(), null));
+            if (!disabled) target.dispatchEvent(CoreEvent.mouse("auxclick", x, y, button, state().pointer.current(), null));
         } finally {
             activeClickSink = previousSink;
             activeClickedHit = previousHit;
@@ -449,12 +455,6 @@ public class UiInput {
             public void navigateTo(String href) {
                 if (clickSink != null) clickSink.action(href, clickedHit, button);
             }
-
-            @Override
-            public void executeFormAction(HtmlNode form, String actionType) {
-                String act = form.getAttribute(actionType);
-                if (act != null && clickSink != null) clickSink.action(act, clickedHit, button);
-            }
         };
     }
 
@@ -464,6 +464,8 @@ public class UiInput {
 
     private void startRangeDrag(SceneHit hit, double pixelX, double pixelY) {
         if (!isRangeNode(hit.node(), hit.layer())) return;
+        HtmlNode slider = session.findNode(hit.baseId());
+        if (slider == null || FormRules.isDisabled(slider)) return;
 
         InputSessionState state = state();
         state.draggingId = hit.baseId();
@@ -478,7 +480,7 @@ public class UiInput {
         InputSessionState state = state();
         state.lastRatio = ratio;
         HtmlNode slider = session.findNode(state.draggingId);
-        if (slider == null) return;
+        if (slider == null || FormRules.isDisabled(slider)) return;
         float min = rangeBound(hit, "min", 0), max = rangeBound(hit, "max", 100);
         fields.write(slider, String.valueOf(Math.round(min + (max - min) * ratio)));
         if (send) slider.dispatchEvent(new CoreUIEvent("input", true, false, 0));

@@ -238,6 +238,10 @@ public class InteractionState implements StyledDocumentState {
     /** 子の増減を台帳へ書く（親の 1 件だけ。兄弟・位置の規則が及ぶ範囲は箱の木が解き直す。M5-11）。 */
     public void invalidateChildList(HtmlNode parent) { invalidation.invalidateChildList(parent); }
 
+    /** 子 {@code child} の出入り（null なら並べ替え）で状態の替わる、離れた部品と form を台帳へ書く（M6a-13）。 */
+    @Override
+    public void invalidateMoved(HtmlNode parent, HtmlNode child) { invalidation.invalidateMoved(parent, child); }
+
     /** 属性に依らずに欄 {@code field} の検証の状態が変わったことを台帳へ書く（{@code setCustomValidity}）。 */
     public void invalidateValidity(HtmlNode field) { invalidation.invalidateValidity(field); }
 

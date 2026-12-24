@@ -5,9 +5,12 @@ import io.github.bulixengine.core.dom.element.ElementDefinition.Focus;
 import io.github.bulixengine.core.dom.element.ElementPart;
 import io.github.bulixengine.core.dom.element.ReplacedContent;
 import io.github.bulixengine.core.dom.element.ElementRole;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * 標準の要素の定義の表（M9-3C・決定 DM）。不変の表で、プロセスに 1 つの可変の登録表は持たない（ホストの要素は文脈の
@@ -96,6 +99,16 @@ public final class StandardElements {
             return d != null ? d : INPUT_OTHER;
         }
         return BY_NAME.get(name);
+    }
+
+    /** 定義が {@code wanted} の、標準の要素の名前（{@code input} の変種は 1 つ。順は決まっていない）。 */
+    public static List<String> names(Predicate<ElementDefinition> wanted) {
+        List<String> out = new ArrayList<>();
+        BY_NAME.forEach((name, definition) -> {
+            if (wanted.test(definition)) out.add(name);
+        });
+        if (wanted.test(INPUT_OTHER)) out.add("input");
+        return List.copyOf(out);
     }
 
     /** 標準の要素の名前の数（{@code input} の変種は 1 つ。表の網羅を確かめる試験が読む）。 */

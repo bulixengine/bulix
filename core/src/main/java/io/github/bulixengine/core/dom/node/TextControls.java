@@ -31,9 +31,9 @@ public final class TextControls {
         return field.getAttributeOr("value", "");
     }
 
-    /** 利用者が値を書き替えられる欄か（自身に {@code readonly}・{@code disabled} が無い。{@code :read-write} も編集も、この規則を見る）。 */
+    /** 利用者が値を書き替えられる欄か（{@code readonly} が無く、無効（{@link FormRules#isDisabled}）でない。{@code :read-write} も編集も、この規則を見る）。 */
     public static boolean isMutable(HtmlNode field) {
-        return !field.hasAttribute("readonly") && !field.hasAttribute("disabled");
+        return !field.hasAttribute("readonly") && !FormRules.isDisabled(field);
     }
 
     /** {@code selectionStart} などの口を持つか（{@code <textarea>} と {@code text}・{@code search}・{@code url}・{@code tel}・{@code password}）。 */

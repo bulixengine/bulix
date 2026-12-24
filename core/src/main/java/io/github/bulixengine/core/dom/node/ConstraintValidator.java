@@ -1,13 +1,14 @@
 package io.github.bulixengine.core.dom.node;
 
 
+import io.github.bulixengine.web.HTMLButtonElement;
+import io.github.bulixengine.web.HTMLInputElement;
+import io.github.bulixengine.web.HTMLSelectElement;
 import io.github.bulixengine.web.ValidityState;
 import org.jetbrains.annotations.Nullable;
 
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -48,48 +49,22 @@ public final class ConstraintValidator {
         @Override public boolean isValid() { return valid; }
     }
 
-    /** {@code readonly} 属性が当てはまる {@code <input>} の種類（HTML §4.10.5.3.4）。 */
-    private static boolean supportsReadonly(String type) {
-        return switch (type) {
-            case "hidden", "range", "color", "checkbox", "radio", "file", "submit", "image", "reset", "button" -> false;
-            default -> true;
-        };
-    }
-
+    /** 検証に加わるか（HTML §4.10.20.1）: 使える部品のうち、ボタン（送信ボタンのほか）・{@code hidden}・{@code readonly} の欄・{@code datalist} の中を除く。 */
     public static boolean willValidate(HtmlElement element) {
-        if (element == null) return false;
-        String tag = element.getTagName().toLowerCase(Locale.ROOT);
-        if (!ElementRegistry.of(tag, null).formControl()) {
-            return false;
-        }
-        if (element.hasAttribute("disabled")) return false;
-
-        if (ElementRegistry.of(tag, null).role() == io.github.bulixengine.core.dom.element.ElementRole.INPUT) {
-            String type = element.getAttribute("type");
-            String lowerType = type != null ? type.toLowerCase(Locale.ROOT) : "text";
-            if (lowerType.equals("hidden") || lowerType.equals("reset") || lowerType.equals("button")) {
-                return false;
+        if (element == null || !element.definition().formControl()) return false;
+        if (element instanceof HTMLInputElement input) {
+            switch (input.getType()) {
+                case "hidden", "reset", "button" -> {
+                    return false;
+                }
+                default -> {
+                    if (element.hasAttribute("readonly") && FormRules.isTypedInto(input)) return false;
+                }
             }
-            // readonly が効く種類（値を打ち込む入力欄）は、readonly だと制約検証の対象から外れる
-            if (element.hasAttribute("readonly") && supportsReadonly(lowerType)) return false;
-        } else if (ElementRegistry.of(tag, null).role() == io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA) {
-            if (element.hasAttribute("readonly")) return false;
-        } else if (ElementRegistry.of(tag, null).role() == io.github.bulixengine.core.dom.element.ElementRole.BUTTON) {
-            String type = element.getAttribute("type");
-            String lowerType = type != null ? type.toLowerCase(Locale.ROOT) : "submit";
-            if (lowerType.equals("reset") || lowerType.equals("button")) {
-                return false;
-            }
-        }
-
-        // datalist の子孫であれば対象外
-        for (HtmlNode cur = element.parent; cur != null; cur = cur.parent) {
-            if ("datalist".equalsIgnoreCase(cur.tag)) {
-                return false;
-            }
-        }
-
-        return true;
+        } else if (element instanceof HTMLButtonElement) {
+            if (!FormRules.isSubmitButton(element)) return false;
+        } else if (element.is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA) && element.hasAttribute("readonly")) return false;
+        return !FormRules.isDisabled(element) && !FormRules.insideDatalist(element);
     }
 
     public static ValidityState computeValidity(HtmlElement element, @Nullable String customError) {
@@ -109,19 +84,18 @@ public final class ConstraintValidator {
         boolean valueMissing = false;
 
         String tag = element.getTagName().toLowerCase(Locale.ROOT);
-        String type = element.getAttribute("type");
-        String lowerType = type != null ? type.toLowerCase(Locale.ROOT) : (ElementRegistry.of(tag, null).role() == io.github.bulixengine.core.dom.element.ElementRole.INPUT ? "text" : tag);
+        String lowerType = element instanceof HTMLInputElement input ? input.getType() : tag;
         String val = getControlValue(element);
         boolean empty = val.isEmpty();
 
         // 1. required 検査 (valueMissing)
-        if (element.hasAttribute("required")) {
+        if (element.hasAttribute("required") && FormRules.canBeRequired(element)) {
             if ("checkbox".equals(lowerType)) {
                 valueMissing = !element.hasAttribute("checked");
             } else if ("radio".equals(lowerType)) {
-                valueMissing = !radioGroupHasChecked(element);
-            } else if (ElementRegistry.of(tag, null).role() == io.github.bulixengine.core.dom.element.ElementRole.SELECT) {
-                valueMissing = empty;
+                valueMissing = FormRules.radioGroup(element).stream().noneMatch(r -> r.hasAttribute("checked"));
+            } else if (element instanceof HTMLSelectElement) {
+                valueMissing = SelectOptions.isValueMissing(element);
             } else {
                 valueMissing = empty;
             }
@@ -233,32 +207,9 @@ public final class ConstraintValidator {
         return "Validation failed.";
     }
 
-    public static boolean radioGroupHasChecked(HtmlElement element) {
-        for (HtmlElement r : radioGroup(element)) if (r.hasAttribute("checked")) return true;
-        return false;
-    }
-
-    /** ラジオボタン {@code element} の組（同じ {@code name}。名前が無ければ自分だけ）。 */
-    public static List<HtmlElement> radioGroup(HtmlElement element) {
-        String name = element.getAttribute("name");
-        if (name == null || name.isEmpty()) return List.of(element);
-        List<HtmlElement> radios = new ArrayList<>();
-        collectRadiosByName(TreeOps.root(element), name, radios);
-        return radios;
-    }
-
-    private static void collectRadiosByName(HtmlNode node, String name, List<HtmlElement> out) {
-        if (node instanceof HtmlElement el && el.is(io.github.bulixengine.core.dom.element.ElementRole.INPUT)) {
-            if ("radio".equalsIgnoreCase(el.getAttribute("type")) && name.equals(el.getAttribute("name"))) {
-                out.add(el);
-            }
-        }
-        for (HtmlNode child : node.children) {
-            collectRadiosByName(child, name, out);
-        }
-    }
-
+    /** 部品の今の値（検証・送信が使う。{@code select} は選ばれている最初の選択肢の値）。 */
     public static String getControlValue(HtmlElement element) {
+        if (element instanceof HTMLSelectElement) return SelectOptions.valueOf(element);
         String tag = element.getTagName().toLowerCase(Locale.ROOT);
         if (ElementRegistry.of(tag, null).role() == io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA) {
             String val = element.getAttribute("value");

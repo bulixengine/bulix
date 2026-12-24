@@ -4,6 +4,7 @@ import io.github.bulixengine.core.css.StyleResolver;
 import io.github.bulixengine.core.css.StyleSheet;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
+import io.github.bulixengine.core.dom.node.SelectOptions;
 import io.github.bulixengine.core.media.MediaPlayback;
 import io.github.bulixengine.core.raster.svg.SvgSnapshot;
 
@@ -81,7 +82,7 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
     static DomValues of(HtmlNode n, StyleSheet sheet, boolean matched, ViewImages images, DomValues prev) {
         if (n.nodeType != NodeType.ELEMENT) return NONE;
         boolean interactive = matched || prev == null ? sheet != null && StyleResolver.hasInteractiveRules(n, sheet) : prev.interactive;
-        String text = n.is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA) ? n.getTextContent() : n.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT) ? selectLabel(n) : null;
+        String text = n.is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA) ? n.getTextContent() : n.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT) ? SelectOptions.shownLabel(n) : null;
         SvgSnapshot svg = n.is(io.github.bulixengine.core.dom.element.ElementRole.SVG) ? SvgSnapshot.copyOf(n, sheet,
                 src -> ViewImages.externalImage(images, src), prev != null ? prev.svg : null) : null;
         // 再生の状態は要素が src ごとに持つ実体（無ければここで作る。論理の側の箱の組み立て。M6f-7H-2）
@@ -105,24 +106,6 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
             copy = Collections.unmodifiableMap(m);
         }
         return new DomValues(copy, text, interactive, svg, fraction, color, media);
-    }
-
-    /**
-     * {@code select} の表示の文字: 今の値（{@code value} 属性）の選択肢の文字（空なら選択肢の値）。値が無いか合う選択肢が無ければ最初の
-     * 選択肢の文字、選択肢が無ければ値（M8-8 ②。以前は描画が {@code DomUtils.resolveSelectDisplayLabel} で毎回辿った）。
-     */
-    static String selectLabel(HtmlNode select) {
-        String val = select.getAttributeOr("value", "");
-        String firstLabel = null;
-        for (HtmlNode child : select.children()) {
-            if (child.nodeType != NodeType.ELEMENT || !child.is(io.github.bulixengine.core.dom.element.ElementRole.OPTION)) continue;
-            String text = child.getTextContent().trim();
-            String optVal = child.getAttributeOr("value", text);
-            String optLabel = text.isEmpty() ? optVal : text;
-            if (firstLabel == null) firstLabel = optLabel;
-            if (val.isEmpty() || val.equals(optVal)) return optLabel;
-        }
-        return firstLabel != null ? firstLabel : val;
     }
 
     /** 写した表 {@code copy} が要素 {@code live} の属性（写さない属性を除く）と同じか（確保しない）。 */

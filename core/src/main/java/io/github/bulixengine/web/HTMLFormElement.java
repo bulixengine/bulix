@@ -8,7 +8,7 @@ import org.jetbrains.annotations.Nullable;
 @ApiStatus.NonExtendable
 public interface HTMLFormElement extends HTMLElement {
 
-    /** 中の部品が全て制約を満たすか（{@code checkValidity}）。満たさない部品へ {@code invalid} を送る。 */
+    /** 持ち主がこの form である部品（{@code form} 属性で外から入るものも）が全て制約を満たすか（{@code checkValidity}）。満たさない部品へ {@code invalid} を送る。 */
     boolean checkValidity();
 
     /** {@link #checkValidity} に加え、最初の満たさない部品を利用者へ知らせる（{@code reportValidity}）。 */
@@ -24,6 +24,6 @@ public interface HTMLFormElement extends HTMLElement {
      */
     void requestSubmit(@Nullable HTMLElement submitter);
 
-    /** 部品を初めの値に戻す（{@code reset}）。 */
+    /** 持ち主がこの form である部品を初めの値に戻す（{@code reset}。{@code select} は {@code selected} 属性の選択へ）。 */
     void reset();
 }

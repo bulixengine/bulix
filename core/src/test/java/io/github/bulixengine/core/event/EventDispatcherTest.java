@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -145,7 +144,6 @@ public class EventDispatcherTest {
             @Override public void checkedChanged(HtmlNode node, boolean checked) {}
             @Override public void dispatchClickTo(HtmlNode target) { forwardedNode.set(target); }
             @Override public void navigateTo(String href) {}
-            @Override public void executeFormAction(HtmlNode form, String eventType) {}
         };
 
         MouseEvent click = CoreEvent.click(5, 5, 0);
@@ -160,22 +158,13 @@ public class EventDispatcherTest {
         HtmlNode form = root.children().get(0);
         HtmlNode btn = form.children().get(0);
 
-        AtomicBoolean formSubmitted = new AtomicBoolean(false);
-        DefaultActionContext ctx = new DefaultActionContext() {
-            @Override public void checkedChanged(HtmlNode node, boolean checked) {}
-            @Override public void dispatchClickTo(HtmlNode target) {}
-            @Override public void navigateTo(String href) {}
-            @Override public void executeFormAction(HtmlNode f, String eventType) {
-                if (f == form && "onsubmit".equals(eventType)) {
-                    formSubmitted.set(true);
-                }
-            }
-        };
+        List<Object> submitters = new ArrayList<>();
+        form.addEventListener("submit", ev -> submitters.add(((io.github.bulixengine.web.SubmitEvent) ev).getSubmitter()));
 
         MouseEvent click = CoreEvent.click(5, 5, 0);
-        EventDispatcher.dispatchEvent(btn, click, null, ev -> StandardDefaultActions.execute(ev, ctx));
+        EventDispatcher.dispatchEvent(btn, click, null, ev -> StandardDefaultActions.execute(ev, null));
 
-        assertTrue(formSubmitted.get(), "フォームの onsubmit が実行される");
+        assertEquals(List.of(btn), submitters, "form へ submit が 1 度だけ届く（onsubmit の動作は、このイベントが運ぶ）");
     }
 
     /** DOM §2.9: 経路の全体を capture で、続けて bubble で呼ぶ。的でも、足した順に依らず capture のリスナーが先で、止めたらほかへ進まない。 */

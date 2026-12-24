@@ -1,6 +1,8 @@
 package io.github.bulixengine.common.input;
 
+import io.github.bulixengine.core.dom.node.FormRules;
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.SelectOptions;
 import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.paint.model.ImageFitMode;
@@ -82,8 +84,9 @@ public final class SelectPopup {
 
     private boolean open(HtmlNode node, int boxX, int boxY, int boxW, int boxH, int viewportHeight) {
         close();
-        if (node == null || node.hasAttribute("disabled")) return false;
-        collect(node, options);
+        if (node == null || FormRules.isDisabled(node)) return false;
+        List<HtmlNode> from = SelectOptions.of(node);
+        for (HtmlNode o : from) options.add(new Option(SelectOptions.value(o), SelectOptions.label(o), SelectOptions.isDisabled(o)));
         if (options.isEmpty()) return false;
         select = node;
         width = Math.max(boxW, MIN_WIDTH);
@@ -91,8 +94,7 @@ public final class SelectPopup {
         int total = totalHeight();
         int below = boxY + boxH + 2;
         y = below + total > viewportHeight && boxY - 2 - total >= 0 ? boxY - 2 - total : below;
-        String current = node.getAttributeOr("value", "");
-        highlighted = indexOfValue(current);
+        highlighted = from.indexOf(SelectOptions.current(node));
         if (highlighted < 0) highlighted = firstEnabled();
         return true;
     }
@@ -101,28 +103,6 @@ public final class SelectPopup {
         select = null;
         options.clear();
         highlighted = -1;
-    }
-
-    private static void collect(HtmlNode select, List<Option> out) {
-        for (HtmlNode child : select.children()) {
-            if (child.is(io.github.bulixengine.core.dom.element.ElementRole.OPTION)) {
-                addOption(child, out, false);
-            } else if ("optgroup".equalsIgnoreCase(child.tag)) {
-                boolean groupOff = child.hasAttribute("disabled");
-                for (HtmlNode o : child.children()) if (o.is(io.github.bulixengine.core.dom.element.ElementRole.OPTION)) addOption(o, out, groupOff);
-            }
-        }
-    }
-
-    private static void addOption(HtmlNode option, List<Option> out, boolean groupDisabled) {
-        String label = option.getTextContent().trim();
-        String value = option.getAttributeOr("value", label);
-        out.add(new Option(value, label.isEmpty() ? value : label, groupDisabled || option.hasAttribute("disabled")));
-    }
-
-    private int indexOfValue(String value) {
-        for (int i = 0; i < options.size(); i++) if (options.get(i).value().equals(value)) return i;
-        return -1;
     }
 
     private int firstEnabled() {
@@ -181,7 +161,8 @@ public final class SelectPopup {
     public void overlay(OverlayOps out) {
         if (!isOpen()) return;
         String base = select.key();
-        String current = select.getAttributeOr("value", "");
+        HtmlNode chosen = SelectOptions.current(select);
+        String current = chosen == null ? null : SelectOptions.value(chosen);
         int total = totalHeight();
         out.rect(base + "_pop_border", x, y, width, total, BORDER);
         out.rect(base + "_pop_bg", x + 1, y + 1, width - 2, total - 2, BACKGROUND);

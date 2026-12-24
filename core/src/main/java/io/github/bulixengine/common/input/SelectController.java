@@ -4,7 +4,9 @@ import io.github.bulixengine.common.view.PanelSpace;
 import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.platform.window.KeyCodes;
 
+import io.github.bulixengine.core.dom.node.FormRules;
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.SelectOptions;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.scene.SceneHit;
 
@@ -13,7 +15,7 @@ import java.util.function.BiConsumer;
 
 /**
  * 1 つのビューの {@code <select>} の選択の一覧（M4-3b。計画書 §3.6 の {@code InputController} のポップアップの部品）。一覧の中身と位置は
- * {@link SelectPopup}、ここは開閉・押下・キー・選んだ値の反映（{@link FieldInput#submit} で {@code input} と {@code change}）と、シーンの外の
+ * {@link SelectPopup}、ここは開閉・押下・キー・選んだ値の反映（{@link FieldInput#enter} で {@code input} と {@code change}）と、シーンの外の
  * 重ね描きを持つ。スタンドアロンのビュー（{@code StandaloneHost}）と MOD の画面・世界の面が同じ部品を使い、一覧は面の重ね描きで描く
  * （以前は MOD が同じ一覧を Minecraft の描画で描き直し、押下とキーの扱いも別に持っていた）。
  *
@@ -136,8 +138,10 @@ public final class SelectController {
 
     /** 選んだ値を反映し、変わっていれば {@code input} と {@code change} を送ってから {@code onChosen} へ知らせる。 */
     private void commit(HtmlNode select, String value, BiConsumer<HtmlNode, String> onChosen) {
-        if (select == null || value.equals(select.getAttributeOr("value", ""))) return;
-        fields.submit(select, value);
+        if (select == null || FormRules.isDisabled(select)) return;
+        HtmlNode current = SelectOptions.current(select);
+        if (current != null && value.equals(SelectOptions.value(current))) return;
+        fields.enter(select, value);
         if (onChosen != null) onChosen.accept(select, value);
     }
 

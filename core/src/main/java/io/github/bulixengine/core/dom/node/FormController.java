@@ -1,221 +1,103 @@
 package io.github.bulixengine.core.dom.node;
 
-
 import io.github.bulixengine.web.DOMException;
 import io.github.bulixengine.web.FormData;
-import io.github.bulixengine.core.dom.node.CoreEvent;
-import io.github.bulixengine.core.dom.node.CoreUIEvent;
+import io.github.bulixengine.web.HTMLInputElement;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
+import java.util.function.Consumer;
 
 /**
- * HTMLFormElement の送信・リセット・FormData 構築・関連コントロール解決を担うコントローラ。
+ * form の検証・送信・リセット（HTML §4.10.20.3・§4.10.21・§4.10.22）。どの部品が form のものか・無効か・送信ボタンかは {@link FormRules} に、送る値と
+ * 初めの値への戻し方は部品の種類ごとの口（{@link HtmlElementKinds.Control}）に聞く（M6a-13）。
  */
 public final class FormController {
 
     private FormController() {
     }
 
-    @Nullable
-    public static HtmlElement getFormOwner(HtmlElement control) {
-        if (control == null) return null;
-        String formId = control.getAttribute("form");
-        if (formId != null && !formId.isEmpty()) {
-            io.github.bulixengine.web.Document ownerDoc = control.getOwnerDocument();
-            if (ownerDoc instanceof HtmlDocument doc) {
-                HtmlElement form = (HtmlElement) doc.getElementById(formId);
-                if (form != null && form.is(io.github.bulixengine.core.dom.element.ElementRole.FORM)) {
-                    return form;
-                }
-            } else {
-                HtmlNode root = TreeOps.root(control);
-                if (root instanceof HtmlDocument doc) {
-                    HtmlElement form = (HtmlElement) doc.getElementById(formId);
-                    if (form != null && form.is(io.github.bulixengine.core.dom.element.ElementRole.FORM)) {
-                        return form;
-                    }
-                } else {
-                    HtmlNode found = root.getElementById(formId);
-                    if (found instanceof HtmlElement form && form.is(io.github.bulixengine.core.dom.element.ElementRole.FORM)) {
-                        return form;
-                    }
-                }
-            }
-        }
-        for (HtmlNode cur = control.parent; cur != null; cur = cur.parent) {
-            if (cur instanceof HtmlElement el && el.is(io.github.bulixengine.core.dom.element.ElementRole.FORM)) {
-                return el;
-            }
-        }
-        return null;
+    /** form の部品を検証する（{@link #validate}）。 */
+    static boolean validateForm(HtmlElement form, boolean report) {
+        return validate(FormRules.controlsOf(form), report);
     }
 
-    public static List<HtmlElement> getFormControls(HtmlElement form) {
-        if (form == null || !form.is(io.github.bulixengine.core.dom.element.ElementRole.FORM)) {
-            return Collections.emptyList();
+    /**
+     * {@code controls} のうち制約を満たさない全てへ {@code invalid} を送る。{@code report} なら、{@code invalid} を止められなかった最初の部品へ
+     * フォーカスする。全て満たすか（検証に加わらない部品は常に満たす）。
+     */
+    static boolean validate(List<HtmlElement> controls, boolean report) {
+        List<HtmlElement> invalid = new ArrayList<>();
+        for (HtmlElement c : controls) if (c.isWillValidate() && !c.getValidity().isValid()) invalid.add(c);
+        HtmlElement first = null;
+        for (HtmlElement c : invalid) {
+            CoreEvent event = new CoreEvent("invalid", false, true);
+            c.dispatchEvent(event);
+            if (first == null && !event.isDefaultPrevented()) first = c;
         }
-        List<HtmlElement> controls = new ArrayList<>();
-        HtmlNode root = TreeOps.root(form);
-        collectControls(root, form, controls);
-        return controls;
+        if (report && first != null) first.focus();
+        return invalid.isEmpty();
     }
 
-    private static void collectControls(HtmlNode node, HtmlElement targetForm, List<HtmlElement> out) {
-        if (node instanceof HtmlElement el && isFormControl(el)) {
-            HtmlElement owner = getFormOwner(el);
-            if (owner == targetForm) {
-                out.add(el);
-            }
-        }
-        for (HtmlNode child : node.children) {
-            collectControls(child, targetForm, out);
-        }
-    }
-
-    public static boolean checkFormValidity(HtmlElement form) {
-        List<HtmlElement> controls = getFormControls(form);
-        boolean allValid = true;
-        for (HtmlElement control : controls) {
-            if (!control.checkValidity()) {
-                allValid = false;
-            }
-        }
-        return allValid;
-    }
-
-    public static boolean reportFormValidity(HtmlElement form) {
-        List<HtmlElement> controls = getFormControls(form);
-        boolean allValid = true;
-        for (HtmlElement control : controls) {
-            if (!control.reportValidity()) {
-                allValid = false;
-            }
-        }
-        return allValid;
-    }
-
-    public static void requestSubmit(HtmlElement form, @Nullable HtmlElement submitter) {
-        if (form == null || !form.is(io.github.bulixengine.core.dom.element.ElementRole.FORM)) return;
-
+    /**
+     * {@code submitter}（無ければ null）で送る: 断る（何も始める前）→ 検証 → {@code submit} → 中身を集めて {@code formdata}。
+     *
+     * @throws DOMException {@code submitter} が送信ボタンでない（標準の {@code TypeError} の代わりの {@code NotSupportedError}）・この form のものでない
+     *                      （{@code NotFoundError}）
+     */
+    static void requestSubmit(HtmlElement form, @Nullable HtmlElement submitter) {
+        if (!(form instanceof HtmlElementKinds.Form)) return;
         if (submitter != null) {
-            HtmlElement owner = getFormOwner(submitter);
-            if (owner != form) {
+            if (!FormRules.isSubmitButton(submitter)) throw new DOMException("The submitter is not a submit button.", "NotSupportedError");
+            if (FormRules.formOf(submitter) != form) {
                 throw new DOMException("The submitter is not associated with this form.", "NotFoundError", DOMException.NOT_FOUND_ERR);
             }
         }
-
-        // 1. 各コントロールの制約検証
-        List<HtmlElement> controls = getFormControls(form);
-        for (HtmlElement control : controls) {
-            if (!control.checkValidity()) {
-                control.focus();
-                return; // 制約違反がある場合は送信中止
-            }
-        }
-
-        // 2. submit イベントのディスパッチ
-        CoreEvent.CoreSubmitEvent submitEvent = new CoreEvent.CoreSubmitEvent(submitter);
-        form.dispatchEvent(submitEvent);
-
-        if (submitEvent.isDefaultPrevented()) {
-            return;
-        }
-
-        // 3. FormData の構築と formdata イベントのディスパッチ
-        FormData formData = constructFormData(form, submitter);
-        CoreEvent.CoreFormDataEvent formDataEvent = new CoreEvent.CoreFormDataEvent(formData);
-        form.dispatchEvent(formDataEvent);
+        if (!validateForm(form, true)) return;
+        CoreEvent.CoreSubmitEvent submit = new CoreEvent.CoreSubmitEvent(submitter);
+        form.dispatchEvent(submit);
+        if (submit.isDefaultPrevented()) return;
+        form.dispatchEvent(new CoreEvent.CoreFormDataEvent(entriesOf(form, submitter)));
     }
 
-    public static void resetForm(HtmlElement form) {
-        if (form == null || !form.is(io.github.bulixengine.core.dom.element.ElementRole.FORM)) return;
-
-        CoreEvent resetEvent = new CoreEvent("reset", true, true);
-        form.dispatchEvent(resetEvent);
-
-        if (resetEvent.isDefaultPrevented()) {
-            return;
-        }
-
-        List<HtmlElement> controls = getFormControls(form);
-        for (HtmlElement control : controls) {
-            String tag = control.getTagName().toLowerCase(Locale.ROOT);
-            if (ElementRegistry.of(tag, null).role() == io.github.bulixengine.core.dom.element.ElementRole.INPUT) {
-                String type = control.getAttribute("type");
-                String lowerType = type != null ? type.toLowerCase(Locale.ROOT) : "text";
-                if ("checkbox".equals(lowerType) || "radio".equals(lowerType)) {
-                    if (control.isDefaultChecked()) {
-                        control.setAttribute("checked", "true");
-                    } else {
-                        control.removeAttribute("checked");
-                    }
-                } else {
-                    String initialVal = control.getDefaultValue();
-                    if (!initialVal.isEmpty()) {
-                        control.setAttribute("value", initialVal);
-                    } else {
-                        control.removeAttribute("value");
-                    }
-                }
-            } else if (ElementRegistry.of(tag, null).role() == io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA) {
-                String initialVal = control.getDefaultValue();
-                if (!initialVal.isEmpty()) {
-                    control.setAttribute("value", initialVal);
-                } else {
-                    control.removeAttribute("value");
-                }
+    /**
+     * 欄 {@code field} の Enter による送信（HTML §4.10.21.2）: 持ち主の form の最初の送信ボタンを {@code press} で押す（無効なら、押しても何も起きない）。
+     * 送信ボタンが無ければ、文字を打つ欄が 1 つまでの form だけを送る。
+     */
+    public static void submitImplicitly(HtmlNode field, Consumer<HtmlElement> press) {
+        HtmlElement form = FormRules.formOf(field);
+        if (form == null) return;
+        int typed = 0;
+        for (HtmlElement c : FormRules.controlsOf(form)) {
+            if (FormRules.isSubmitButton(c)) {
+                press.accept(c);
+                return;
             }
-            control.dispatchEvent(new CoreUIEvent("input", true, false, 0));
-            control.dispatchEvent(new CoreUIEvent("change", true, false, 0));
+            if (c instanceof HTMLInputElement i && FormRules.isTypedInto(i)) typed++;
+        }
+        if (typed <= 1) requestSubmit(form, null);
+    }
+
+    /** 部品を初めの値に戻す。{@code reset} を止められたら何もしない。 */
+    static void reset(HtmlElement form) {
+        if (!(form instanceof HtmlElementKinds.Form)) return;
+        CoreEvent reset = new CoreEvent("reset", true, true);
+        form.dispatchEvent(reset);
+        if (reset.isDefaultPrevented()) return;
+        for (HtmlElement c : FormRules.controlsOf(form)) {
+            ((HtmlElementKinds.Control) c).resetState();
+            c.dispatchEvent(new CoreUIEvent("input", true, false, 0));
+            c.dispatchEvent(new CoreUIEvent("change", true, false, 0));
         }
     }
 
-    public static FormData constructFormData(HtmlElement form, @Nullable HtmlElement submitter) {
+    /** 送る中身（entry list。HTML §4.10.22.4）: 無効な部品・{@code datalist} の中・押したのでないボタンのほかを、木の順に。 */
+    private static FormData entriesOf(HtmlElement form, @Nullable HtmlElement submitter) {
         FormData data = new FormData();
-        List<HtmlElement> controls = getFormControls(form);
-        for (HtmlElement control : controls) {
-            if (control.hasAttribute("disabled")) continue;
-            String name = control.getAttribute("name");
-            if (name == null || name.isEmpty()) continue;
-
-            String tag = control.getTagName().toLowerCase(Locale.ROOT);
-            if (ElementRegistry.of(tag, null).role() == io.github.bulixengine.core.dom.element.ElementRole.INPUT) {
-                String type = control.getAttribute("type");
-                String lowerType = type != null ? type.toLowerCase(Locale.ROOT) : "text";
-                if ("checkbox".equals(lowerType) || "radio".equals(lowerType)) {
-                    if (control.hasAttribute("checked")) {
-                        String val = control.getAttribute("value");
-                        data.append(name, val != null ? val : "on");
-                    }
-                } else if ("submit".equals(lowerType) || "reset".equals(lowerType) || "button".equals(lowerType)) {
-                    // 通常のボタンスキップ（submitter のみ追加）
-                    if (control == submitter) {
-                        String val = control.getAttribute("value");
-                        data.append(name, val != null ? val : "");
-                    }
-                } else {
-                    String val = control.getAttribute("value");
-                    data.append(name, val != null ? val : "");
-                }
-            } else if (ElementRegistry.of(tag, null).role() == io.github.bulixengine.core.dom.element.ElementRole.BUTTON) {
-                if (control == submitter) {
-                    String val = control.getAttribute("value");
-                    data.append(name, val != null ? val : "");
-                }
-            } else if (ElementRegistry.of(tag, null).role() == io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA) {
-                String val = control.getAttribute("value");
-                if (val == null) val = control.getTextContent();
-                data.append(name, val != null ? val : "");
-            }
+        for (HtmlElement c : FormRules.controlsOf(form)) {
+            if (!FormRules.isDisabled(c) && !FormRules.insideDatalist(c)) ((HtmlElementKinds.Control) c).appendEntries(data, c == submitter);
         }
         return data;
-    }
-
-    private static boolean isFormControl(HtmlElement node) {
-        return node.definition().formControl();
     }
 }

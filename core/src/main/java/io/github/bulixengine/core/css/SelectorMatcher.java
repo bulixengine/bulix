@@ -8,6 +8,7 @@ import io.github.bulixengine.core.css.Selector.RelativeSelector;
 import io.github.bulixengine.core.css.Selector.SelectorToken;
 import io.github.bulixengine.core.css.StyleSheet.StyleRule;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
+import io.github.bulixengine.core.dom.node.FormRules;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
@@ -215,9 +216,9 @@ public final class SelectorMatcher {
 
         if ((conditions & Condition.EMPTY.bit) != 0 && hasContent(node)) return false;
         if ((conditions & Condition.LINK.bit) != 0 && !isLink(node)) return false;
-        if ((conditions & Condition.ENABLED.bit) != 0 && !isFormControl(node)) return false;
+        if ((conditions & Condition.ENABLED.bit) != 0 && !FormRules.canBeDisabled(node)) return false;
         if ((conditions & (Condition.REQUIRED.bit | Condition.OPTIONAL.bit)) != 0) {
-            if (!isRequirable(node)) return false;
+            if (!FormRules.canBeRequired(node)) return false;
             boolean required = node.hasAttribute("required");
             if ((conditions & Condition.REQUIRED.bit) != 0 && !required) return false;
             if ((conditions & Condition.OPTIONAL.bit) != 0 && required) return false;
@@ -418,11 +419,7 @@ public final class SelectorMatcher {
         if (node.nodeType != NodeType.ELEMENT) return false;
         boolean editableControl = switch (node.tag) {
             case "textarea" -> true;
-            case "input" -> switch (inputType(node)) {
-                case "text", "search", "url", "tel", "email", "password", "number", "date", "month", "week",
-                     "time", "datetime-local" -> true;
-                default -> false;
-            };
+            case "input" -> node instanceof io.github.bulixengine.web.HTMLInputElement input && FormRules.isTypedInto(input);
             default -> false;
         };
         if (editableControl) return io.github.bulixengine.core.dom.node.TextControls.isMutable(node);
@@ -432,24 +429,18 @@ public final class SelectorMatcher {
 
     /**
      * 制約検証の結果。検証の対象でない要素は null、対象なら妥当かどうか。
-     * {@code form} / {@code fieldset} は子孫の検証対象がすべて妥当なら妥当。
+     * {@code form} は持ち主である部品、{@code fieldset} は子孫の部品がすべて妥当なら妥当（HTML §4.16.3）。
      */
     private static Boolean validity(HtmlNode node) {
         if (!(node instanceof HtmlElement el)) return null;
-        if (node.is(io.github.bulixengine.core.dom.element.ElementRole.FORM) || node.is(io.github.bulixengine.core.dom.element.ElementRole.FIELDSET)) {
-            return allControlsValid(node);
-        }
+        if (node.is(io.github.bulixengine.core.dom.element.ElementRole.FORM)) return allValid(FormRules.controlsOf(node));
+        if (node.is(io.github.bulixengine.core.dom.element.ElementRole.FIELDSET)) return allValid(FormRules.controlsIn(node, c -> true));
         if (!ConstraintValidator.willValidate(el)) return null;
         return el.getValidity().isValid();
     }
 
-    private static boolean allControlsValid(HtmlNode container) {
-        for (HtmlNode child : container.children()) {
-            if (child instanceof HtmlElement el && ConstraintValidator.willValidate(el) && !el.getValidity().isValid()) {
-                return false;
-            }
-            if (child.nodeType == NodeType.ELEMENT && !allControlsValid(child)) return false;
-        }
+    private static boolean allValid(List<HtmlElement> controls) {
+        for (HtmlElement c : controls) if (ConstraintValidator.willValidate(c) && !c.getValidity().isValid()) return false;
         return true;
     }
 
@@ -560,22 +551,6 @@ public final class SelectorMatcher {
 
     private static boolean isLink(HtmlNode node) {
         return (node.is(io.github.bulixengine.core.dom.element.ElementRole.LINK) || "area".equals(node.tag)) && node.hasAttribute("href");
-    }
-
-    /** :enabled / :disabled の対象（HTML §4.16.3 の「無効にできる」要素）。 */
-    private static boolean isFormControl(HtmlNode node) {
-        return switch (node.tag) {
-            case "button", "input", "select", "textarea", "optgroup", "option", "fieldset" -> true;
-            default -> false;
-        };
-    }
-
-    /** :required / :optional の対象。 */
-    private static boolean isRequirable(HtmlNode node) {
-        return switch (node.tag) {
-            case "input", "select", "textarea" -> true;
-            default -> false;
-        };
     }
 
     private static boolean isDocumentElement(HtmlNode node) {

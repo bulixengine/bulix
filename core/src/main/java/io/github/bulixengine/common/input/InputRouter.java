@@ -11,10 +11,10 @@ import io.github.bulixengine.web.KeyboardEvent;
 import io.github.bulixengine.core.dom.node.AccessKeys;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.CoreEvent;
-import io.github.bulixengine.core.dom.node.DefaultActionContext;
+import io.github.bulixengine.core.dom.node.FormController;
+import io.github.bulixengine.core.dom.node.FormRules;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.StandardDefaultActions;
 import io.github.bulixengine.core.dom.node.TextControls;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.scene.SceneHit;
@@ -618,7 +618,7 @@ public final class InputRouter {
         if (key == KeyCodes.UP || key == KeyCodes.DOWN || key == KeyCodes.LEFT || key == KeyCodes.RIGHT) return focus.spatial(key) != null;
         boolean activates = focused.is(io.github.bulixengine.core.dom.element.ElementRole.LINK) ? enter
                 : (focused.is(io.github.bulixengine.core.dom.element.ElementRole.BUTTON) || focused.definition().checkable()) && (enter || key == KeyCodes.SPACE);
-        if (activates && !focused.hasAttribute("disabled")) {
+        if (activates && !FormRules.isDisabled(focused)) {
             input.dispatchClick(focused, 0, 0, 0, null, linkSink);
             return true;
         }
@@ -666,20 +666,9 @@ public final class InputRouter {
     /** 編集対象のキー: 1 行の入力欄の {@code Enter} は {@code change} と暗黙のフォーム送信、ほかは編集（{@link TextEditController#key}）。 */
     private void editKey(HtmlNode field, int key, int mods, boolean enter, KeyboardEvent ev) {
         if (enter && field.definition().textEntry() && !field.is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA)) {
+            if (FormRules.isDisabled(field)) return;
             input.fields().submit(field, TextControls.value(field)); // change を送る
-            StandardDefaultActions.execute(ev, new DefaultActionContext() { // 暗黙のフォーム送信
-                @Override
-                public void checkedChanged(HtmlNode node, boolean checked) {}
-
-                @Override
-                public void dispatchClickTo(HtmlNode other) {}
-
-                @Override
-                public void navigateTo(String href) {}
-
-                @Override
-                public void executeFormAction(HtmlNode form, String eventType) {}
-            });
+            FormController.submitImplicitly(field, button -> input.dispatchClick(button, 0, 0, 0, null, linkSink));
             return;
         }
         if (edit.key(field, key, mods)) redraw = true;

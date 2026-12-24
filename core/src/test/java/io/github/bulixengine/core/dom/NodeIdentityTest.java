@@ -310,10 +310,14 @@ class NodeIdentityTest {
         assertEquals(0, state.stateBitsOf(b) & ElementState.HOVER);
         assertTrue((state.stateBitsOf(b) & ElementState.ACTIVE) != 0, "別のビットは残る");
 
-        b.setAttribute("checked", "");
-        b.setAttribute("disabled", "");
         int both = ElementState.CHECKED | ElementState.DISABLED;
-        assertEquals(both, state.stateBitsOf(b) & both);
+        HtmlElement input = HtmlElement.create("input");
+        for (HtmlElement e : List.of((HtmlElement) b, input)) {
+            e.setAttribute("checked", "");
+            e.setAttribute("disabled", "");
+        }
+        assertEquals(both, state.stateBitsOf(input) & both);
+        assertEquals(ElementState.CHECKED, state.stateBitsOf(b) & both, "部品でない要素は無効にならない（M6a-13）");
 
         // アリーナには対話状態を写さない（二重書き込みの撤去）。再スタイルの記録は台帳だけが持つ（M3f-1）
         state.invalidateNode(b);

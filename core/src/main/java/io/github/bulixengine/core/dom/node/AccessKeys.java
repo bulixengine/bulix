@@ -43,7 +43,7 @@ public final class AccessKeys {
     @Nullable
     public static HtmlElement find(HtmlNode root, int key) {
         if (root.hasAttribute("hidden") || root.hasAttribute("inert")) return null;
-        if (root instanceof HtmlElement el && !el.hasAttribute("disabled") && assignedKey(el) == key) return el;
+        if (root instanceof HtmlElement el && assignedKey(el) == key && !FormRules.isDisabled(el)) return el;
         for (HtmlNode child : root.children()) {
             HtmlElement hit = find(child, key);
             if (hit != null) return hit;

@@ -1,10 +1,12 @@
 package io.github.bulixengine.core.dom.node;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -76,19 +78,19 @@ class DocumentConnectionTest {
         in.setAttribute("type", "radio");
         in.setAttribute("name", "r");
         in.setAttribute("checked", "");
-        assertTrue(ConstraintValidator.radioGroupHasChecked(in));
+        assertEquals(List.of(in), FormRules.radioGroup(in));
         HtmlElement holder = create(doc, "form");
         HtmlElement r1 = create(doc, "input");
         r1.setAttribute("type", "radio");
         r1.setAttribute("name", "r");
         holder.appendChild(r1);
-        assertFalse(ConstraintValidator.radioGroupHasChecked(r1), "切り離した木のラジオは文書の同名の組に入らない");
+        assertEquals(List.of(r1), FormRules.radioGroup(r1), "切り離した木のラジオは文書の同名の組に入らない");
         HtmlElement r2 = create(doc, "input");
         r2.setAttribute("type", "radio");
         r2.setAttribute("name", "r");
         r2.setAttribute("checked", "");
         holder.appendChild(r2);
-        assertTrue(ConstraintValidator.radioGroupHasChecked(r1), "同じ根の中の組は数える");
+        assertEquals(List.of(r1, r2), FormRules.radioGroup(r1), "同じ根の中の組は数える");
     }
 
     @Test

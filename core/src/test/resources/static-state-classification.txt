@@ -27,6 +27,7 @@ core/css/SpecifiedValue.java#KEYWORD_TYPE | IMMUTABLE_TABLE | 静的初期化で
 core/css/SpecifiedValue.java#INITIAL | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/css/SpecifiedValue.java#KIND | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/css/ValueComputer.java#OPAQUE_BY_ID | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/dom/node/FormRules.java#TAGS | IMMUTABLE_TABLE | 部品・選択肢・form・fieldset の名前の Bloom（M6a-13）。要素の定義の表から静的初期化で作った後は読むだけ
 core/dom/node/HtmlNode.java#NO_ATTRS | IMMUTABLE_TABLE | 不変の空の表（Collections.emptyMap）。テキスト・コメントの節が共有し、書くときは節ごとに作り直す
 core/dom/node/HtmlNode.java#NO_CHILDREN | IMMUTABLE_TABLE | 不変の空の並び（Collections.emptyList）。テキスト・コメントの節が共有する
 core/paint/model/BlendMode.java#BY_KEYWORD | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ（mix-blend-mode の列挙の序数 → 合成の種類）
