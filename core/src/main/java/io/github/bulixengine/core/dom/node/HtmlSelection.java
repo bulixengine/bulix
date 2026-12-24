@@ -9,7 +9,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Selection API の {@link Selection}。範囲を 1 つだけ持ち（Chrome と同じ）、その範囲は生きた {@link HtmlRange}。
  * {@code anchor} が範囲の終点側にあるとき（後ろ向きに選んだとき）は {@link #backward}。
- * 範囲が変わるたびに文書へ {@code selectionchange} を送る。
+ * 範囲が変わると、今の仕事が終わった所（マイクロタスク）で文書へ {@code selectionchange} を送る（続けて変えても 1 回。文字の欄の選択と同じ。{@link TextControls}）。
+ * その場では送らないので、選択を置く編集の途中で頁のコードは動かない（M6a-12）。
  */
 public final class HtmlSelection implements Selection {
 
@@ -17,6 +18,8 @@ public final class HtmlSelection implements Selection {
     @Nullable
     private HtmlRange range;
     private boolean backward;
+    /** {@code selectionchange} を送る仕事を、もう入れたか。 */
+    private boolean notifying;
 
     HtmlSelection(HtmlDocument document) {
         this.document = document;
@@ -120,19 +123,13 @@ public final class HtmlSelection implements Selection {
             throw new DOMException("The offset " + offset + " is larger than the node's length.", "IndexSizeError");
         }
         if (!isInDocument(n)) return;
-        HtmlRange r = new HtmlRange(document);
-        r.startNode = n;
-        r.startOffset = offset;
-        r.endNode = n;
-        r.endOffset = offset;
-        range = r;
-        backward = false;
-        changed();
+        select(n, offset, n, offset, false);
     }
 
     @Override
     public void collapseToStart() {
         requireRange();
+        if (range.isCollapsed()) return;
         range.collapse(true);
         backward = false;
         changed();
@@ -141,6 +138,7 @@ public final class HtmlSelection implements Selection {
     @Override
     public void collapseToEnd() {
         requireRange();
+        if (range.isCollapsed()) return;
         range.collapse(false);
         backward = false;
         changed();
@@ -167,30 +165,15 @@ public final class HtmlSelection implements Selection {
             throw new DOMException("The offset is larger than the node's length.", "IndexSizeError");
         }
         if (!isInDocument(a) || !isInDocument(f)) return;
-        HtmlRange r = new HtmlRange(document);
-        if (HtmlRange.compare(a, anchorOffset, f, focusOffset) <= 0) {
-            r.startNode = a; r.startOffset = anchorOffset; r.endNode = f; r.endOffset = focusOffset;
-            backward = false;
-        } else {
-            r.startNode = f; r.startOffset = focusOffset; r.endNode = a; r.endOffset = anchorOffset;
-            backward = true;
-        }
-        range = r;
-        changed();
+        if (HtmlRange.compare(a, anchorOffset, f, focusOffset) <= 0) select(a, anchorOffset, f, focusOffset, false);
+        else select(f, focusOffset, a, anchorOffset, true);
     }
 
     @Override
     public void selectAllChildren(Node node) {
         HtmlNode n = (HtmlNode) node;
         if (!isInDocument(n)) return;
-        HtmlRange r = new HtmlRange(document);
-        r.startNode = n;
-        r.startOffset = 0;
-        r.endNode = n;
-        r.endOffset = HtmlRange.length(n);
-        range = r;
-        backward = false;
-        changed();
+        select(n, 0, n, HtmlRange.length(n), false);
     }
 
     @Override
@@ -234,8 +217,27 @@ public final class HtmlSelection implements Selection {
         return TreeOps.root(node) == document;
     }
 
+    /** 新しい範囲を選ぶ。今と同じ所なら {@code selectionchange} は送らない（受け手が選択を同じ所へ置き直しても、知らせが続かない。Chrome と同じ）。 */
+    private void select(HtmlNode start, int from, HtmlNode end, int to, boolean back) {
+        HtmlRange was = range, r = new HtmlRange(document);
+        r.startNode = start;
+        r.startOffset = from;
+        r.endNode = end;
+        r.endOffset = to;
+        boolean same = was != null && backward == back && was.startNode == start && was.startOffset == from && was.endNode == end && was.endOffset == to;
+        range = r;
+        backward = back;
+        if (same) document.selectionChanged(); // 同じ境界点でも、キャレットの行は変わる（描き直す）
+        else changed();
+    }
+
     private void changed() {
         document.selectionChanged();
-        document.dispatchEvent(new CoreEvent("selectionchange", false, false));
+        if (notifying) return;
+        notifying = true;
+        document.window().queueMicrotask(() -> {
+            notifying = false;
+            document.dispatchEvent(new CoreEvent("selectionchange", false, false));
+        });
     }
 }

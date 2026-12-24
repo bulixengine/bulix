@@ -1,6 +1,9 @@
 package io.github.bulixengine.common.input;
 
 import io.github.bulixengine.common.input.DomSelectionNav.DomPoint;
+import io.github.bulixengine.common.input.EditStep.Placed;
+import io.github.bulixengine.common.input.EditStep.Replaced;
+import io.github.bulixengine.common.input.EditStep.Spot;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.HtmlText;
@@ -40,12 +43,13 @@ final class EditTree {
 
     // ---- 変える ----
 
-    /** {@code node} を {@code parent} の {@code next} の前（null なら末尾）へ入れる。別の所にあれば、そこから外す。 */
+    /** {@code node} を {@code parent} の {@code next} の前（null なら末尾）へ入れる。別の所にあれば、そこから動かす。 */
     void insert(HtmlNode parent, HtmlNode node, @Nullable HtmlNode next) {
-        if (node.parent() != null) remove(node);
-        HtmlNode prev = next != null ? (HtmlNode) next.getPreviousSibling() : (HtmlNode) parent.getLastChild();
+        Spot from = Spot.of(node);
+        if (from != null) from.parent().removeChild(node);
+        Spot to = new Spot(parent, next != null ? (HtmlNode) next.getPreviousSibling() : (HtmlNode) parent.getLastChild(), next);
+        unit.add(new Placed(node, from, to, from != null ? 0 : EditTrial.content(node)));
         parent.insertBefore(node, next);
-        unit.add(new EditHistory.Placed(node, parent, prev, next, true));
     }
 
     void insert(DomPoint at, HtmlNode node) {
@@ -53,18 +57,18 @@ final class EditTree {
     }
 
     void remove(HtmlNode node) {
-        HtmlNode parent = node.parent();
-        if (parent == null) return;
-        unit.add(new EditHistory.Placed(node, parent, (HtmlNode) node.getPreviousSibling(), (HtmlNode) node.getNextSibling(), false));
-        parent.removeChild(node);
+        Spot from = Spot.of(node);
+        if (from == null) return;
+        unit.add(new Placed(node, from, null, EditTrial.content(node)));
+        from.parent().removeChild(node);
     }
 
     /** 文字の節の {@code at} から {@code count} 文字を {@code s} に替える。 */
     void replace(HtmlText node, int at, int count, String s) {
-        String was = node.getData().substring(at, at + count);
+        String all = node.getData(), was = all.substring(at, at + count);
         if (was.equals(s)) return;
         node.replaceData(at, count, s);
-        unit.add(new EditHistory.Replaced(node, at, was, s));
+        unit.add(new Replaced(node, at, was, s, all.hashCode(), node.getData().hashCode()));
     }
 
     /** 文字の節の {@code [from, to)} を {@code s} に替える。前後の同じ文字には触らない。 */

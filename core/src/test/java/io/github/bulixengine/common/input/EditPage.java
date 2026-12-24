@@ -9,6 +9,8 @@ import io.github.bulixengine.web.CharacterData;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.Event;
+import io.github.bulixengine.web.EventListener;
 import io.github.bulixengine.web.HTMLElement;
 import io.github.bulixengine.web.HTMLInputElement;
 import io.github.bulixengine.web.HTMLTextAreaElement;
@@ -105,6 +107,37 @@ final class EditPage implements AutoCloseable {
             case HTMLTextAreaElement a -> a.setValue(text);
             case HTMLElement e -> ((CharacterData) e.getFirstChild()).setData(text);
         }
+    }
+
+    /** 頁が中身を組み直す: 編集の根なら同じ中身の新しい節に、欄なら同じ値を入れ直す。 */
+    void rerender(String id) {
+        switch (element(id)) {
+            case HTMLInputElement i -> i.setValue(i.getValue());
+            case HTMLTextAreaElement a -> a.setValue(a.getValue());
+            case HTMLElement e -> e.setInnerHTML(e.getInnerHTML());
+        }
+    }
+
+    /** 頁が、同じ文字の節（欄なら値）の始めに {@code s} を足す。 */
+    void prepend(String id, String s) {
+        switch (element(id)) {
+            case HTMLInputElement i -> i.setRangeText(s, 0, 0);
+            case HTMLTextAreaElement a -> a.setRangeText(s, 0, 0);
+            case HTMLElement e -> ((CharacterData) e.getFirstChild()).insertData(0, s);
+        }
+    }
+
+    /** 次の、この種類の編集のイベント（{@code input:deleteByDrag} ほか）で 1 度だけ {@code action} を行う。 */
+    void when(String event, Runnable action) {
+        String type = event.split(":")[0], input = event.substring(event.indexOf(':') + 1);
+        document.addEventListener(type, new EventListener() {
+            @Override
+            public void handleEvent(Event e) {
+                if (!((InputEvent) e).getInputType().equals(input)) return;
+                document.removeEventListener(type, this);
+                action.run();
+            }
+        });
     }
 
     /** 書き込めなくする（{@link #LOCKS}）。 */
