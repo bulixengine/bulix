@@ -35,7 +35,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** Java UI の、失敗・手直しされた木・終了の後の契約（PUBLIC_API_DESIGN の M6f-10 の C）。 */
+/** Java UI の、失敗・手直しされた木・終了の後の契約（計画書 §2.5 の M6f-10 の C）。 */
 class UiFailureContractTest {
 
     private View view;

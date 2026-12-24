@@ -5,7 +5,7 @@ import java.util.Optional;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * 要素とハンドルの行き来（PUBLIC_API_DESIGN の M6f-4。{@link View#elements}）。どちらも論理の側だけ（{@link View#window} と同じ条件。
+ * 要素とハンドルの行き来（計画書 §2.5 の M6f-4。{@link View#elements}）。どちらも論理の側だけ（{@link View#window} と同じ条件。
  * 違反は {@link IllegalStateException}）。
  */
 @ApiStatus.AvailableSince("2.0")

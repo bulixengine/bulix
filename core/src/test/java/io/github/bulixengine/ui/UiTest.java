@@ -19,7 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Java UI の関数（計画書 PUBLIC_API_DESIGN の M6f-6A）: 要素・指定・イベント・値に結んだ文字と指定・{@code dynamic} の条件と key の繰り返し。
+ * Java UI の関数（計画書 §2.5 の M6f-6A）: 要素・指定・イベント・値に結んだ文字と指定・{@code dynamic} の条件と key の繰り返し。
  * 画面は公開の View の文書へ描き、確かめるのも DOM の標準の口だけ（UI に要素を探す関数は無い）。
  */
 class UiTest {

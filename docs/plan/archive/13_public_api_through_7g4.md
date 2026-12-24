@@ -1,8 +1,8 @@
 # 記録 13　Bulix 公開 API の設計・実装記録（M6f-1〜7G-4・7T・7L・7W）
 
-2026-12-21、`ead50693` 時点の記録。当時の目標・実装・試験・旧 M6f 対応表を保存した。後の段で解消した課題も当時の表記で残す。[現行の契約と 7H の手順](../PUBLIC_API_DESIGN.md#m6f-7h)・[進捗](../ENGINE_REARCHITECTURE_PLAN.md#mod-progress) を参照。
+2026-12-21、`ead50693` 時点の記録。当時の目標・実装・試験・旧 M6f 対応表を保存した。後の段で解消した課題も当時の表記で残す。現行の契約は [計画書 §2.5](../ENGINE_REARCHITECTURE_PLAN.md#public-api)、7H の手順は [記録 18](18_public_api_design_through_m6f11.md#m6f-7h) を参照。
 
-[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3)（[3D](#m6f-3d)・[3E](#m6f-3e)・[3F](#m6f-3f)・[3G](#m6f-3g)・[3H](#m6f-3h)） ｜ [4 入力と描画](#m6f-4)（[4A](#m6f-4a)・[4B](#m6f-4b)・[4C](#m6f-4c)） ｜ [5 拡張](#m6f-5)（[5A](#m6f-5a)・[5B](#m6f-5b)・[5C](#m6f-5c)） ｜ [6 Java UI](#m6f-6)（[6A](#m6f-6a)・[6B](#m6f-6b)） ｜ [7 配布候補](#m6f-7)（[7A](#m6f-7a)・[7B](#m6f-7b)・[7C](#m6f-7c)・[7D](#m6f-7d)・[7E](#m6f-7e)・[7F](#m6f-7f)・[7G](#m6f-7g)・[7T](#m6f-7t)・[7L](#m6f-7l)・[7W](#m6f-7w)・[7H](../PUBLIC_API_DESIGN.md#m6f-7h)） ｜ [8 互換性](../PUBLIC_API_DESIGN.md#m6f-8)
+[1 境界](#m6f-1) ｜ [2 所有権](#m6f-2) ｜ [3 Web](#m6f-3)（[3D](#m6f-3d)・[3E](#m6f-3e)・[3F](#m6f-3f)・[3G](#m6f-3g)・[3H](#m6f-3h)） ｜ [4 入力と描画](#m6f-4)（[4A](#m6f-4a)・[4B](#m6f-4b)・[4C](#m6f-4c)） ｜ [5 拡張](#m6f-5)（[5A](#m6f-5a)・[5B](#m6f-5b)・[5C](#m6f-5c)） ｜ [6 Java UI](#m6f-6)（[6A](#m6f-6a)・[6B](#m6f-6b)） ｜ [7 配布候補](#m6f-7)（[7A](#m6f-7a)・[7B](#m6f-7b)・[7C](#m6f-7c)・[7D](#m6f-7d)・[7E](#m6f-7e)・[7F](#m6f-7f)・[7G](#m6f-7g)・[7T](#m6f-7t)・[7L](#m6f-7l)・[7W](#m6f-7w)・[7H](18_public_api_design_through_m6f11.md#m6f-7h)） ｜ [8 互換性](18_public_api_design_through_m6f11.md#m6f-8)
 
 **利用例**　同じエンジン上で、通常の HTML と、ホストの独自要素を含む文書を開く。下例は呼び手が論理処理と描画を駆動する方式。時刻は両面で同じ単調時計のミリ秒を渡す。
 
@@ -40,7 +40,7 @@ M6a-4 でルート名を `io.github.bulixengine` に変えた直後に着手す�
 | `internal` | `core.*`・`common.*` の実装と公開契約への変換 | 外部公開しない。互換性保証外 |
 
 - 公開宣言は内部実装を import しない。実装が公開インターフェースを実装し、既存の起動用の橋で結ぶ。診断は `Inspector.of(view)` から開き、安定した型の署名へ試験中の型や版依存の装置実装を出さない。GPU の共有には安定した不透明ハンドルを使う。
-- `CoreApiBoundaryTest`・`ApiSignatureTest` の対象を手書きと CSS 生成先の全公開パッケージに広げる。移行中も旧・新両方を検査する。後の段で整備する API に移行先がある場合、先に最小限の受け口とその試験を用意する。クラスパスでもバイトコードの参照を検査する。JPMS の明示モジュール（公開パッケージだけを export）は [M6f-7H](../PUBLIC_API_DESIGN.md#m6f-7h) で入れる（M6f-1 で決めた。内部参照の残る MOD と公式モジュールが読めなくなるため、7G・7T の内部参照 0 を先に確かめる）。
+- `CoreApiBoundaryTest`・`ApiSignatureTest` の対象を手書きと CSS 生成先の全公開パッケージに広げる。移行中も旧・新両方を検査する。後の段で整備する API に移行先がある場合、先に最小限の受け口とその試験を用意する。クラスパスでもバイトコードの参照を検査する。JPMS の明示モジュール（公開パッケージだけを export）は [M6f-7H](18_public_api_design_through_m6f11.md#m6f-7h) で入れる（M6f-1 で決めた。内部参照の残る MOD と公式モジュールが読めなくなるため、7G・7T の内部参照 0 を先に確かめる）。
 - MOD 側で `ModHealthRatchetTest` が改名前後の内部参照を同じ項目として追えるよう、M6a-4 の改名と同時に接頭辞を更新する。検査対象は本番コード。テスト用の内部型を本番に持ち込まない。
 
 **完了条件**　既存の公開署名と MOD 台帳の各行に「移行する段・移行先または削除理由・利用例の試験」を割り当て、未分類 0。内部型を戻り値、総称型、継承元に混ぜた失敗例を検査で落とす。実装の移動だけで許可リストを増やさない。
@@ -515,7 +515,7 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 
 [7A](#m6f-7a) で公式モジュールを移し、[7B](#m6f-7b) で画面に必要な公開契約を固める。MOD は [7C](#m6f-7c) の画面、[7D](#m6f-7d) の束縛と操作、[7E](#m6f-7e) の文書、[7F](#m6f-7f) の書体と Minecraft 描画、[7G](#m6f-7g) の画像・動画などの順に移す。
 
-7G と並行して [7T](#m6f-7t) で MOD のテストと開発環境を独立させ、[7L](#m6f-7l) で Bulix から fastutil を外し、[7W](#m6f-7w) で対話型アプリの起動を公開 API に移す。4 段を終えてから、[7H](../PUBLIC_API_DESIGN.md#m6f-7h) で明示の JPMS と配布候補を検証する。実機確認は移行中から進め、候補での確認結果を [本編の進捗表](../ENGINE_REARCHITECTURE_PLAN.md#mod-progress) に反映する。
+7G と並行して [7T](#m6f-7t) で MOD のテストと開発環境を独立させ、[7L](#m6f-7l) で Bulix から fastutil を外し、[7W](#m6f-7w) で対話型アプリの起動を公開 API に移す。4 段を終えてから、[7H](18_public_api_design_through_m6f11.md#m6f-7h) で明示の JPMS と配布候補を検証する。実機確認は移行中から進め、候補での確認結果を [本編の進捗表](../ENGINE_REARCHITECTURE_PLAN.md#mod-progress) に反映する。
 
 | 利用者・現行の参照例 | 移行先と試験 |
 | --- | --- |
@@ -525,7 +525,7 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 | 書体、画像、動画、ネットワーク、時計、診断 | 公開の資源・予算・時計・計測 API、装置側の復号、MOD 固有の通信処理に分ける。キャンセルと解放まで確認 |
 | GL・Vulkan・desktop・LWJGL | `platform` の装置・窓・転送契約を実装する。ホストが渡した装置を破棄しない。Java 21 と 25 の境界は本編 §2.4 に従う |
 
-**分割の判定**　[7H の完了条件](../PUBLIC_API_DESIGN.md#m6f-7h) を分割前に同じ配布候補で満たす。[M6a-5](../ENGINE_REARCHITECTURE_PLAN.md#m6a-5) でリポジトリを分けて jarJar と独立 CI を確認した後、[本編 §3.6](../ENGINE_REARCHITECTURE_PLAN.md#ga) に従って alpha を公開する。
+**分割の判定**　[7H の完了条件](18_public_api_design_through_m6f11.md#m6f-7h) を分割前に同じ配布候補で満たす。[M6a-5](../ENGINE_REARCHITECTURE_PLAN.md#m6a-5) でリポジトリを分けて jarJar と独立 CI を確認した後、[本編 §3.6](../ENGINE_REARCHITECTURE_PLAN.md#ga) に従って alpha を公開する。
 
 <a id="m6f-7a"></a>
 
@@ -590,7 +590,7 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 - **橋 `common.HostedViews`（206 行）と `HostedInput`（49 行）**　文書の CSS の宣言的な束縛・インラインの動作名・宣言した転送・テンプレート変数・サーバーの木・MOD の書体・画像と `HostTextures`・計測器・状態の店。`HostedInput` は 7D で廃止。`HostedViews` は 7G で廃止する。
 - **7C 時点の残課題（旧 7D。分割後は①②⑤⑥が 7D、④が 7E、③が 7F）**　①MOD の `data-tooltip` と品物の名前のツールチップ（エンジンは `title` だけを描く）②テンプレート変数は 2 回目から写らない（テンプレートと表示の木が同じ節。前からの穴）③上の描画内容の提供 ④`installGlobal` ⑤MOD 独自のドラッグ。`SessionInput` が `pointerdown` で `draggable="true"` の要素を拾って `WebDragDropController` を始め、ドラッグの像を Minecraft の `GuiGraphics` で描き、離した点の下の要素の `ondrop` 属性の動作名を `AbstractEnderScreen` / `AbstractEnderContainerScreen#onWebDrop(draggedId, dropTargetId, dropAction)` に渡す。MOD の入力は `view.input()` に渡るので、[3F](#m6f-3f) の後は同じ押下でエンジンのドラッグ（`dragstart`・`pointercancel`・ドラッグの像）も始まる（コードの上の話で、ゲームの中では未確認。今の MOD の頁と試験に `draggable` を使うものは無い）。2 つの経路を並べたままにせず、エンジンの `dragstart`・`drop`・`DataTransfer` へ移して `WebDragDropController` と `ondrop` に動作名を書く形（Web の `ondrop` は処理の本体で意味がずれる）を消す。`onWebDrop` の形と、JEI/EMI のゴーストの品物（`WebRecipeViewerBridge` の `data-dropzone`・`data-ghost-slot`）を同じ経路に載せるかは 7D で決める ⑥3F が MOD のためとして残した `UiInput#setDraggingId`・`beginDrag` は呼ぶ所が 0 なので消す。
 - **試験**　MOD: `SessionViewSmokeTest`・`HudTemplateTest`（4。描いた画素で見る）・`LiveHostContentTest`（4）・`MarkedElementsTest`、`LinuxDesktopScreenInputTest#typingIntoTheTerminalRunsTheCommand`（出力の欄の画素が替わる）ほか 31 本を公開の口へ書き換え、`SessionOverlayTest` を消した。core: `FrameSnapshotTest#theSameCommittedFrameIsOneSnapshotUntilTheNextCommit`・`LocalVariablesRedrawTest`。変異で落ちることを確かめた（環境の値の文脈・`NodeBuild` の差し替え・`writeText`・`data-auto-rotate`）。`:mod:test` 427・`:mod:runGameTestServer` 5。
-- **ゲームの中（Windows 11・NeoForge 1.21.1・GL。窓は `PrintWindow` で写し、入力は窓への `PostMessage`。2026-12-20）**　確かめた: GUI の画面（`showcase`。文字の入力とキャレット・`title` のツールチップ・`<select>` の一覧と選択・チェックボックス・Esc で閉じる）、品物の画面（`item_block_test`。品物の描画・ホイールのスクロール・`mc-scene` の描画と自動の回転とドラッグの回転）、デスクトップ（描画・左の一覧の移動・ターミナルへの入力と命令の実行）、世界のブロックの面（描画と動き）、HUD（FPS・HP・時刻の変数、照準の先のブロックの名前・種類・硬さ、何も見ていないときに隠れる）。**未実行**: IME（窓への `PostMessage` では変換を起こせない）、コンテナの画面とゴーストの品物（MOD にコンテナの画面の見本が無い。頭の無い試験 `HeadlessContainerScreenTest` だけ）、`mc-entity`。IME は実際の変換操作、コンテナとゴーストの品物は操作できる見本を用意して [7H](../PUBLIC_API_DESIGN.md#m6f-7h) で確認する。
+- **ゲームの中（Windows 11・NeoForge 1.21.1・GL。窓は `PrintWindow` で写し、入力は窓への `PostMessage`。2026-12-20）**　確かめた: GUI の画面（`showcase`。文字の入力とキャレット・`title` のツールチップ・`<select>` の一覧と選択・チェックボックス・Esc で閉じる）、品物の画面（`item_block_test`。品物の描画・ホイールのスクロール・`mc-scene` の描画と自動の回転とドラッグの回転）、デスクトップ（描画・左の一覧の移動・ターミナルへの入力と命令の実行）、世界のブロックの面（描画と動き）、HUD（FPS・HP・時刻の変数、照準の先のブロックの名前・種類・硬さ、何も見ていないときに隠れる）。**未実行**: IME（窓への `PostMessage` では変換を起こせない）、コンテナの画面とゴーストの品物（MOD にコンテナの画面の見本が無い。頭の無い試験 `HeadlessContainerScreenTest` だけ）、`mc-entity`。IME は実際の変換操作、コンテナとゴーストの品物は操作できる見本を用意して [7H](18_public_api_design_through_m6f11.md#m6f-7h) で確認する。
 - **前からある挙動（直していない）**　フォーカスが無いときの PageDown はルートのスクロールだけを見るので、内側の箱がスクロールする頁（デスクトップの文書の窓）では動かない。
 
 <a id="m6f-7d"></a>
@@ -612,7 +612,7 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 - **直した穴**　②テンプレート変数は字句を含む文字の節・属性の元の文を覚えて毎回そこから解く（2 回目以降も写る）。pub/sub の `data-bind` が祖先の `data-channel` を読まず（`hud_test.html` の Broadcast が写らなかった）、チャンネルの無い `data-bind` が無いチャンネルを購読していた。
 - **MOD の static の欄**　pub/sub の値の写しと自前のテンプレート変数はエンジンの文脈から MOD の static へ移した（台帳に分類）。上限は上げず、設定の写しだった `enableDefaultUiSounds` とチャンネルの受け手の表（`ar_sync` の 1 つだけ。パケットの受け口で直に渡す）を消した。
 - **試験**　MOD: `dom.DocumentActionsTest`（6。順・取り消し・転送・押下・所有者による暗黙の値の転送・泡立たないイベントの順）・`DocumentDragDropTest`（3。公開のビューにポインタの動きだけを入れる）・`ImageTitlesTest`（2）・`DeclarationsTest`（4。宣言の読み取り・仮想リスト・HUD の雛形・テンプレート変数の 2 回目）、`HudTemplateTest` に 2 回目以降の値と写す間隔を足した。core: `TemplateContentTest`（2）。変異で落ちることを確かめた（穴②の再導入・泡立たないイベントの順・祖先の `data-channel`・`preventDefault` の無視）。
-- **ゲームの中**　未実行（ツールチップ・`onWebDrop`・HUD の変数）。[7H](../PUBLIC_API_DESIGN.md#m6f-7h) の候補で確認する。
+- **ゲームの中**　未実行（ツールチップ・`onWebDrop`・HUD の変数）。[7H](18_public_api_design_through_m6f11.md#m6f-7h) の候補で確認する。
 
 <a id="m6f-7e"></a>
 
@@ -634,7 +634,7 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 - **直した穴**　直列化が属性を順を持たない `CompoundTag` に入れていた（往復で属性の順が変わる）。根の印 `"root"` が利用者の `<root>` 要素と重なり、その要素が落ちた。写す経路で別の親へ移ったクライアント所有の島が外れた（回帰カタログに 3 行）。
 - **コアの公開の可変の static**　最後の `DomUtils.innerHtmlParser` を消して 0 になった。`ClassShapeRatchetTest#totalsAreReported` は 0 を保つ番人にした。
 - **試験**　core: `DomParserContractTest`（6。別の木・スクリプトを動かさない・型・ビューとエンジンの拡張の展開と後の innerHTML・ほかの文書への挿入）。MOD: `ServerTreeAdoptionTest`（6）、書き直した `HtmlNodeSerializerTest`（5）・`DomMutationRecordTest`（11）・`ClientTemplateManagerTest`・`McHostElementsTest`（global に入らないこと・既定の拡張が全てのビューに届くこと）。変異で落ちることを確かめた（文書の展開の表を innerHTML で使わない・島を移さない）。`:mod:runGameTestServer` 6/6。
-- **ゲームの中**　未実行（実際のクライアントでのサーバーの画面の再同期・テンプレートの画面・データパックの頁）。[7H](../PUBLIC_API_DESIGN.md#m6f-7h) の候補で確認する。
+- **ゲームの中**　未実行（実際のクライアントでのサーバーの画面の再同期・テンプレートの画面・データパックの頁）。[7H](18_public_api_design_through_m6f11.md#m6f-7h) の候補で確認する。
 
 <a id="m6f-7f"></a>
 
@@ -653,7 +653,7 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 **実装・自動試験（2026-12-21）**　MOD の台帳 43 → 32 行（`core.paint.model` の `HostContent`・`HostSceneContent`・`ItemContent`・`TextProps`・`TextureRef`、`core.paint.resource.HostTextures`、`core.diag.PipelineStage`・`StageProfiler`、`core.text.font.FontFaceRules`・`OutlineFontFace`・`WebFonts` を外した。キャンバスの文字と、起動・資源解放時の `SystemFonts`・`LoadedFace` の参照は 7G-2 で解消する）。橋 `HostedViews` 93 → 55 行（画像の読み方の基・文書の結び・閉じ・動画の操作だけ）。経緯は [記録 12](12_plan_implementation_notes.md#m6f-7f)。
 - **直した穴**　拡張の画像の口が同じ画素の配列を返しても、描くたびに変換し直して GPU へ上げ直していた（回帰カタログに 1 行）。
 - **試験**　core: `HostFontContractTest`（7）・`HostFontGpuTest`（3）・`I18nFormatTest`（2）・`ElementRendererTest` の id、実の GL の `LwjglGlRenderBackendTest#externalTextureIsBoundDirectlyAndBottomUpIsFlipped`。MOD: `MinecraftHostSurfaceTest`（公開の口の経路）・`McFontsFamilyTest`・`McHostElementsTest`。`:mod:runGameTestServer` 6/6。
-- **ゲームの中**　未実行（Minecraft の書体の文字・品物・頭・実体・場面の見た目と、場面のドラッグでの回転）。[7H](../PUBLIC_API_DESIGN.md#m6f-7h) の候補で確認する。
+- **ゲームの中**　未実行（Minecraft の書体の文字・品物・頭・実体・場面の見た目と、場面のドラッグでの回転）。[7H](18_public_api_design_through_m6f11.md#m6f-7h) の候補で確認する。
 
 <a id="m6f-7g"></a>
 
@@ -682,7 +682,7 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 **7G-1 実装・自動試験（2026-12-21）**　MOD の台帳 32 → 27 行・18 → 16 ファイル（`core.EngineContext`・`core.layout.model.IntrinsicSizeResolver`・`LayoutMetrics`・`core.raster.svg.SvgImage`・`SvgSources` を外した）。公開 API に `HostImage`・`EncodedImage`・`Invalidation#images` を足し、`ImageSource#load` の戻りを `HostImage` にした（破壊的変更）。経緯は [記録 12](12_plan_implementation_notes.md#m6f-7g)。
 - **直した穴**　①画像の固有の大きさと SVG の取得元が global の文脈にあり、全てのビューが同じ名前を同じ資源に解き、画像が届くたびに全てのセッションを書体の変化として全面組み直した。②MOD の HTTP の画像が失敗すると何も覚えず、描くたびに取り直した。回帰カタログに 2 行。
 - **試験**　core: `HostImageSourceTest`（6。2 ビューで同じ名前を別の画像に・遅れて届く画像の採寸と描画・ラスタと SVG の復号・拡張のスキームのファイルの中身・再読込と閉じた後の遅い答え・空の中身）、`EngineContextHostSeamsTest#imageSourcesAreNotInTheContext`。MOD: `McImagesTest`（5。ビューごとの資源の読み手・資源パックの読み直し・手元の HTTP の口で取得は 1 度・閉じたビューに届かない・失敗を取り直さない）、`WebViewportDprTest`、`VideoSizePublishThreadTest`。`invalidate().images()` を何もしない変異で core と MOD の到着の試験が、読み直しで覚えを捨てない変異で読み直しの試験が落ちることを確かめた。MOD の static の上限を 118 → 115 に下げた。全件の `:core:test` 4,963 件・`:mod:test` 465 件・`:mod:runGameTestServer` 6/6・`:core:costGate`・`:core:memoryAndLatencyGate` は緑。
-- **ゲームの中**　未実行（資源パックの PNG・SVG、`http(s)` の画像の到着、流体・効果のアイコン、流体の敷き詰め）。[7H](../PUBLIC_API_DESIGN.md#m6f-7h) の候補で確認する。
+- **ゲームの中**　未実行（資源パックの PNG・SVG、`http(s)` の画像の到着、流体・効果のアイコン、流体の敷き詰め）。[7H](18_public_api_design_through_m6f11.md#m6f-7h) の候補で確認する。
 
 **7G-2 で決めた形**
 
@@ -698,7 +698,7 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 **7G-2 実装・自動試験（2026-12-21）**　MOD の台帳 27 → 21 行・16 → 14 ファイル（`common.CanvasSurface`・`core.paint.model.CanvasContent`・`core.text.model` の 4 型を外し、`SystemFonts` は 2 → 1）。公開 API に `web` の 4 型を足し、`common.CanvasSurface` と MOD の `McFontResolver` を消した（破壊的変更: MOD の `Canvas2DContext` は継承をやめ、`context2d()` は公開の文脈を返す）。経緯は [記録 12](12_plan_implementation_notes.md#m6f-7g-2)。
 - **直した穴**　①ホスト無しの `<canvas>` は何も描かず、公開の Web API も無かった。②MOD の描画の橋は毎フレーム描きかけの画素を同じ器のまま渡しえた（今は箱の組み立てが確定した写しを作る）。回帰カタログに 1 行。
 - **試験**　core: `CanvasContractTest`（8。公開 API だけ）、`CanvasSnapshotTest`。MOD: `Canvas2DContextTest`（5）。台帳へ書かない変異・写しを使い回さない変異で落ちる。全件の結果は下の記録と本編 §4 に残す。
-- **ゲームの中**　未実行（画面の上の補助関数の描画・文書の切り替えで消えること・画面を閉じた後の解放）。[7H](../PUBLIC_API_DESIGN.md#m6f-7h) の候補で確認する。
+- **ゲームの中**　未実行（画面の上の補助関数の描画・文書の切り替えで消えること・画面を閉じた後の解放）。[7H](18_public_api_design_through_m6f11.md#m6f-7h) の候補で確認する。
 
 <a id="m6f-7g-3"></a>
 
@@ -715,7 +715,7 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 **7G-3 実装・自動試験（2026-12-21）**　MOD の台帳 21 → 12 行・14 → 9 ファイル（動画の橋と再生の 9 型を外し、`HostedViews` 4 → 1・`MediaUrls` 4 → 2）。公開 API に `AudioOutput`・`View.Builder#videos`・`#audio` を足し、内部の `AudioSink` を消した。経緯は [記録 12](12_plan_implementation_notes.md#m6f-7g-3)。
 - **直した穴**　①標準の再生が `muted` を見ず、消音の動画が鳴った。②画像の取得の口を持つビューが、何も届いていないのに最初の描画の後に 1 度描き直した。回帰カタログに 2 行。
 - **試験**　core: `VideoAudioContractTest`（6。公開 API だけ）。MOD: `McVideoTest`（4）。消音・出口・到着の数の 3 つの変異で落ちる。
-- **ゲームの中**　未実行（画面・手・ブロックの画面とスピーカーの音の位置、外部メディアの設定、YouTube、画面の外から戻ったときの音、同じ URL の 2 つの画面がそれぞれ再生すること）。[7H](../PUBLIC_API_DESIGN.md#m6f-7h) の候補で確認する。
+- **ゲームの中**　未実行（画面・手・ブロックの画面とスピーカーの音の位置、外部メディアの設定、YouTube、画面の外から戻ったときの音、同じ URL の 2 つの画面がそれぞれ再生すること）。[7H](18_public_api_design_through_m6f11.md#m6f-7h) の候補で確認する。
 
 **7G-4 で決めた形**
 
@@ -730,7 +730,7 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 
 **7G-4 実装・自動試験（2026-12-21）**　MOD の台帳 `mod-internal-imports.txt` 12 → 0 行・9 → 0 ファイル、`mod-test-internal-imports.txt` 3 → 0 ファイル（7G と 7T の完了条件の内部参照 0）。公開 API に `host` の 3 型（`NetworkPolicy`・`HttpFetcher`・`OfficialDecoders`）・`platform.media.UnsupportedVideoException`（内部から移した）・`ViewLifecycleListener` の 2 つの知らせ・`View.Builder#lifecycleListener`・`BulixEngine.preloadSystemFonts` を足し、`common.HostedViews`・`core.net.HttpPolicy` を消した（破壊的変更）。経緯は [記録 12](12_plan_implementation_notes.md#m6f-7g-4)。
 - **試験**　core（公開 API だけ）: `DocumentLifecycleContractTest`（4。呼び手とワーカーの両方式で、結ぶのが最初のスクリプトの前・読み直しの順・外すのは結んだのと同じ文書・閉じるときは `onClosed` の後に 1 度・閉じた後は 0。結ぶ知らせは論理の側で文書にリスナーを付けられる。後から足した知らせは最初の文書を受けない）、`HttpFetcherContractTest`（6。公開でないアドレス・取得のたびに読む規則・転送の 1 段ごとの確かめ・本文の上限・範囲取得・ドメインの規則）、`OfficialDecodersContractTest`（3。形式の分からない入れ物は OS を呼ばずに `UnsupportedVideoException`・ホストの取得の口と開くたびの上限・取得の失敗は「再生できない」と分ける）。`FontLifecycleTest` に `trim` で書体のファイルを閉じて使うと開き直す 1 件。MOD: `YtDlpResolverTest` に MOD の時計で失敗の答えの寿命と用意の再試行を確かめる 1 件。変異 5 つ（閉じるときに知らせの一覧を先に空にする・外す知らせの重複・`trim` で書体を閉じない・解く側と用意する側が時計を読まない）で落ちることを確かめた（解く側の変異は初めの試験では用意する側の抑止に隠れて落ちなかったので、許可の問いの回数で解く側の覚えを見るよう直した）。全件の `:core:test` 5,063 件（失敗 0）・`:mod:test` 424 件・`:mod:runGameTestServer` 6/6・`:core:costGate`（62 場面）・`:core:memoryAndLatencyGate`・全モジュールの試験のコンパイルは緑。回帰カタログの行は無い（口の移し替えで、直した不具合は無い）。
-- **ゲームの中**　未実行（画面を開き直したときの束縛・サーバーの木・入力の結び直し、外部の画像と動画、YouTube、資源パックの読み直し）。[7H](../PUBLIC_API_DESIGN.md#m6f-7h) の候補で確認する。
+- **ゲームの中**　未実行（画面を開き直したときの束縛・サーバーの木・入力の結び直し、外部の画像と動画、YouTube、資源パックの読み直し）。[7H](18_public_api_design_through_m6f11.md#m6f-7h) の候補で確認する。
 
 <a id="m6f-7t"></a>
 
@@ -779,7 +779,7 @@ M6f-1 で割り当てた移行先を各段で実装し、この段で残りを�
 
 - **試験**　`IntKeyedTableTest`（5。20 万回の置く・消すを JDK の表と照合・器の端をまたぐ詰め直し・確保 0）、`LongKeyedCacheTest`（5）、`MotionTableTest#channelCurvesAreFoundBySparseKeysAndPublishedTablesKeepThemAfterLaterEdits`（疑似要素の印を足した疎な鍵・後の変更で先に公開した表が変わらない・空の表）、`PortabilityRatchetTest#bulixDoesNotDependOnFastutil`（Bulix の 5 モジュールの原文とビルドの設定に fastutil が無く、`:core` の試験の実行時のクラスパスにも無い）。`ProcessMemoryRatchetTest` は `Map` でない本体の表の型も記憶の欄として見張る（替えたことで色の字の覚えが番人から外れないように）。公開した表の二分探索を 1 つずらす変異で `MotionTableTest` が落ちる。全件の `:core:test` 4,975 件・`:core:costGate`（62 場面）・`:core:memoryAndLatencyGate` は緑。
 - **交互 A/B**（HEAD `539a427e` の作業木と 3 回ずつ交互・中央値。開発機）　3D の CPU 描画は画素が同じハッシュで、確保は密な場面（400 個・640×480）−50 KB/描画・疎な場面（3 個・1280×960）−12 KB/描画、時間は 6.95 → 6.75 ms・1.58 → 1.40 ms（揺れの内）。カラー字形の覚えの当たりは確保が同じ（32 B/回は覚えの外）で、時間は揺れの内。600 要素の遷移とキーフレームは定常のフレームが同じ。`voidwave.html hover` は EA を切った A/B で HEAD 130,948 B → 130,755 B（−193 B/フレーム）、CPU の行 734,859 → 734,666 B。
-- **配布物**　`bulix-core-2.0.0.jar` を `jdeps` で調べると `it.unimi` への参照 0、POM・Gradle Module Metadata の依存は `annotations`・`slf4j-api`・`gson` だけ。JAR と POM の依存の合計は 27.62 MiB → **5.26 MiB**（5,512,313 B。本体 5,133,797 B）。この 4 つの JAR だけのクラスパスで、外のプログラムが公開 API だけで DOM の取得・クリックのリスナー・Signals の `effect`・補間つきの再描画を動かした（使い捨ての確認。外部利用例としての固定は [7H](../PUBLIC_API_DESIGN.md#m6f-7h)）。
+- **配布物**　`bulix-core-2.0.0.jar` を `jdeps` で調べると `it.unimi` への参照 0、POM・Gradle Module Metadata の依存は `annotations`・`slf4j-api`・`gson` だけ。JAR と POM の依存の合計は 27.62 MiB → **5.26 MiB**（5,512,313 B。本体 5,133,797 B）。この 4 つの JAR だけのクラスパスで、外のプログラムが公開 API だけで DOM の取得・クリックのリスナー・Signals の `effect`・補間つきの再描画を動かした（使い捨ての確認。外部利用例としての固定は [7H](18_public_api_design_through_m6f11.md#m6f-7h)）。
 
 <a id="m6f-7w"></a>
 
@@ -804,7 +804,7 @@ BulixEngine.html("<button id='power'>OFF</button>")
 - **設定と所有権**　`build()` とビューの設定を共有し、書体・画像・翻訳・拡張・既存エンジンの指定を引き継ぐ。窓の DPR、描画先、時刻、スレッドについては窓側の既定と明示指定の優先順を定め、併用できない設定は起動前に理由を示して拒む。`WindowSystem` と既存の入力・描画ループを共有し、内部のビューを二重に作らない。コールバックに内部型を公開しない。
 - **終了と失敗**　通常終了、窓の作成失敗、初期化中の例外で、起動側が確保した窓・ビュー・購読・ワーカー・描画資源を解放する。専用エンジンは閉じ、呼び手から渡されたエンジンと他のビューは残す。初期化の失敗は呼び出し元へ伝え、初期化待ちで窓の処理が止まらないことを確かめる。
 
-**完了条件**　`FakeWindowSystem` で初期化で変更した要素の初回の画素、書体・画像・拡張の反映、クリックごとの更新、リサイズ、文書交換、例外、終了後の通知 0 と再起動を検証する。引数なしの起動と既存の CLI も確認する。公開署名・Javadoc・README・単体ビューアのガイドを更新し、上例と `BulixEngine.empty()` から Signals でカウンターを作る例を公開 API だけで組む。実際の窓で操作・終了を確認し、[7H](../PUBLIC_API_DESIGN.md#m6f-7h) で配布候補に対して再実行する。
+**完了条件**　`FakeWindowSystem` で初期化で変更した要素の初回の画素、書体・画像・拡張の反映、クリックごとの更新、リサイズ、文書交換、例外、終了後の通知 0 と再起動を検証する。引数なしの起動と既存の CLI も確認する。公開署名・Javadoc・README・単体ビューアのガイドを更新し、上例と `BulixEngine.empty()` から Signals でカウンターを作る例を公開 API だけで組む。実際の窓で操作・終了を確認し、[7H](18_public_api_design_through_m6f11.md#m6f-7h) で配布候補に対して再実行する。
 
 **実装・自動試験（2026-12-21）**　`View.Builder#openWindow(Consumer<? super View>)` を足し、引数なしの `openWindow()` は空の初期化で同じ道を通す。内部の橋は `EnginePlatform#openWindow(Engine, ViewSpec, Consumer)` に替えた（HTML と寸法だけを渡す旧い口は消した）。経緯は [記録 12](12_plan_implementation_notes.md#m6f-7w)。
 
@@ -820,7 +820,7 @@ BulixEngine.html("<button id='power'>OFF</button>")
 - **試験**　`ViewWindowTest`（10。`FakeWindowSystem` と `Clock.Manual` で公開の `openWindow(setup)` の組み立てと拒否を通す: 初期化は論理のスレッドで 1 度・描いた文書は全て初期化の後・画像と翻訳・拡張の書体の字形を窓が描く・押すごとに 1 度・窓の大きさの変更と窓のビューの描く口の拒否・文書の差し替えで初期化を呼び直さず `onLoaded` で登録し直す・初期化の例外〈非検査・検査〉で全てを閉じて投げる・渡したエンジンで 2 度開け閉じた後は知らせない・`manualTime`/`sink` の拒否・見本の電源のボタンと Signals のカウンター・何も塗らない所は白）。`ViewOwnershipTest#postedWorkThatSneaksACheckedExceptionStillCompletes`（下の不具合）。変異: 窓の描画器へ書体を渡さない・`post` が検査例外を受けない、でそれぞれ落ちる。`ApiSampleTest` が見本 `core/src/apiSample/java/.../sample/WindowSamples.java`（上例と `BulixEngine.empty()` の Signals のカウンター）の参照を公開の面と JDK に限る
 - **直した不具合**　公開の `View#post` は仕事の `RuntimeException` と `Error` だけを結果に残し、検査例外をすり抜けて投げる仕事（Kotlin・`@SneakyThrows`）では結果が出ないまま残った（検査例外を投げる初期化で窓が閉じなかった）。全ての `Throwable` を結果の失敗にする（回帰の台帳 M6f-7W）
 - **文書**　公開署名（`api-signatures.txt`）・`View.Builder` の Javadoc・README（ルートと `core/`）・[単体ビューアのガイド](../../standalone-viewer.md)の「公開 API で窓を開く」
-- **実際の窓**　Win32（`:core-desktop`・Java 25）で見本の電源のボタンを開き、初期化の後のボタンが最初の表示に出る・押すたびに ON と OFF が替わる・閉じると `openWindow` が戻るを確認した（`PrintWindow` の写しと DOM の出来事の記録）。GLFW（Java 21）と候補の JAR からの起動は [7H](../PUBLIC_API_DESIGN.md#m6f-7h) で行う
+- **実際の窓**　Win32（`:core-desktop`・Java 25）で見本の電源のボタンを開き、初期化の後のボタンが最初の表示に出る・押すたびに ON と OFF が替わる・閉じると `openWindow` が戻るを確認した（`PrintWindow` の写しと DOM の出来事の記録）。GLFW（Java 21）と候補の JAR からの起動は [7H](18_public_api_design_through_m6f11.md#m6f-7h) で行う
 
 <a id="legacy"></a>
 

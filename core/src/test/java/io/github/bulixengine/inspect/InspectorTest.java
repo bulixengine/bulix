@@ -18,7 +18,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * 診断の口 {@code Inspector.of(view)}（PUBLIC_API_DESIGN の M6f-4C）: 一致した規則と勝った宣言、箱・包含ブロック・断片、層・変換・
+ * 診断の口 {@code Inspector.of(view)}（計画書 §2.5 の M6f-4C）: 一致した規則と勝った宣言、箱・包含ブロック・断片、層・変換・
  * クリップ、ビューごとの段の時間、組み直した量、資源。公開 API だけを使う。
  */
 class InspectorTest {

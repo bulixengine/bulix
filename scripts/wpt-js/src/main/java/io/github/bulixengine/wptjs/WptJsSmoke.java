@@ -21,7 +21,7 @@ import java.util.function.Function;
 import org.graalvm.polyglot.proxy.ProxyExecutable;
 
 /**
- * M6f-3C: 固定した WPT の原文を、利用者と同じ公開 Java API（{@code host}・{@code web}）の上で GraalJS から動かす（PUBLIC_API_DESIGN の
+ * M6f-3C: 固定した WPT の原文を、利用者と同じ公開 Java API（{@code host}・{@code web}）の上で GraalJS から動かす（計画書 §2.5 の
  * M6f-3C。開発用の試験）。一覧は {@code wpt-js/selection.tsv}、WPT の版は夜間の検査と同じ {@code denominator.tsv} の先頭の SHA。
  *
  * <ul>
@@ -152,7 +152,7 @@ public final class WptJsSmoke {
     private static final String[] STATUS = {"PASS", "FAIL", "TIMEOUT", "NOTRUN", "PRECONDITION_FAILED"};
     private static final String[] HARNESS = {"OK", "ERROR", "TIMEOUT", "PRECONDITION_FAILED"};
 
-    /** 失敗の分類（PUBLIC_API_DESIGN の M6f-3C の完了条件の 4 つ）。 */
+    /** 失敗の分類（計画書 §2.5 の M6f-3C の完了条件の 4 つ）。 */
     static String classify(String text) {
         if (text.contains("Illegal invocation") || text.contains("is not of type") || text.contains("dictionary") || text.contains("公開 API の型でない")) return "接続層";
         if (text.contains("is not a function") || text.contains("undefined") && text.contains("TypeError") || text.contains("is not defined")) return "公開 API 不足";

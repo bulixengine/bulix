@@ -7,7 +7,7 @@ import java.util.Optional;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * ビューの 1 つのフレームの不変の写し（PUBLIC_API_DESIGN の M6f-4）。{@link ViewFrames#committed} は論理の側が最後に確定したフレーム、
+ * ビューの 1 つのフレームの不変の写し（計画書 §2.5 の M6f-4）。{@link ViewFrames#committed} は論理の側が最後に確定したフレーム、
  * {@link ViewFrames#drawn} は描画の側が最後に描いたフレーム（描いた時刻の姿勢）。問いは全て、そのフレームのシーンを、描画と同じ変形・
  * 切り抜き・重なりの順で読んで答える（描いたフレームなら画素と同じ位置）。座標はビューの左上を原点にした CSS px で、装置の画素
  * （{@link View.Builder#devicePixelRatio}）には依らない。

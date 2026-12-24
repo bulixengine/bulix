@@ -331,7 +331,7 @@ class RemovedTypesGuardTest {
         for (String file : List.of("core/src/main/resources/io/github/bulixengine/css/ua.css", "core/demo/resources/scene3d/scene3d.html")) {
             if (old.matcher(Files.readString(repoRoot().resolve(file))).find()) bad.add(file);
         }
-        assertEquals(List.of(), bad, "3D の世界を HTML で書く経路が戻った（ENGINE_3D_PLAN.md §3）");
+        assertEquals(List.of(), bad, "3D の世界を HTML で書く経路が戻った（機能計画 §3.4）");
     }
 
     /** エンジンは独自の属性 {@code data-hit-alpha} を読まない（決定 CH。機能は利用者の Java の API の側で持つ。M9-3B ②）。 */

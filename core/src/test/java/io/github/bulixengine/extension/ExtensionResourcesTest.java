@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 独自のスキームの資源の解決（{@code ctx.resources().register(scheme, source)}。計画書 PUBLIC_API_DESIGN の M6f-5B）: {@code <img>}・CSS の
+ * 独自のスキームの資源の解決（{@code ctx.resources().register(scheme, source)}。計画書 §2.5 の M6f-5B）: {@code <img>}・CSS の
  * {@code url()}・画像の独自要素が同じ口を通り、登録したビューにだけ効く。登録したスキームは他へ回さず、登録の無いスキームの URL はファイルにも
  * 届かない。
  */

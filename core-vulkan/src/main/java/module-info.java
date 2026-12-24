@@ -1,6 +1,6 @@
 /**
  * Vulkan 1.1 の描画器（{@code bulix-vulkan}。Java 25 の FFM で呼ぶ）。GPU をサービスで出し、描画器のパッケージは窓の面に Vulkan で
- * 描くデスクトップのモジュールにだけ出す（計画書 PUBLIC_API_DESIGN の M6f-7H-4）。モジュールパスでは
+ * 描くデスクトップのモジュールにだけ出す（計画書 §2.5 の M6f-7H-4）。モジュールパスでは
  * {@code --enable-native-access=io.github.bulixengine.vulkan} が要る。
  */
 module io.github.bulixengine.vulkan {

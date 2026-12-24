@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Java だけで書いた CSS（{@link CssClass}・{@link CustomProperty}・{@link NestedRule}）が、文書へ採用された規則としてカスケードに乗り、
- * 描画まで届くこと。型付き・文字列・文書のシートで同じ算出値になること（計画書 PUBLIC_API_DESIGN の M6f-6B の完了条件）。
+ * 描画まで届くこと。型付き・文字列・文書のシートで同じ算出値になること（計画書 §2.5 の M6f-6B の完了条件）。
  */
 class TypedStyleTest {
 

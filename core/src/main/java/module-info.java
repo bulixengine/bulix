@@ -1,7 +1,7 @@
 /**
  * Bulix のエンジン本体（{@code bulix-core}）。公開の面のパッケージ（{@code web}・{@code ui}・{@code host}・{@code extension}・
  * {@code platform}・{@code inspect}・{@code testing}）だけを export し、実装（{@code core}・{@code common}）と起動用の橋
- * （{@code internal}）は出さない（計画書 PUBLIC_API_DESIGN の M6f-7H-4）。
+ * （{@code internal}）は出さない（計画書 §2.5 の M6f-7H-4）。
  *
  * <p>サービスは全てここで {@code uses} する。エンジンの中の口（DOM・Canvas・色・画像・字形・起動）の実装は本体が {@code provides} し、
  * 装置（GPU・窓・動画の復号・OS の呼び出し）の実装は公式の装置のモジュール（{@code bulix-gl} ほか）か利用者が出す。クラスパスで使う

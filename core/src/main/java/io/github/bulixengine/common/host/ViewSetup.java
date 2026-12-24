@@ -29,7 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * ビュー（{@link EngineSurface}）の組み立ての部品（計画書 PUBLIC_API_DESIGN の M6f-2）: ビューの値から、書体の目録・画像の読み方・文脈の
+ * ビュー（{@link EngineSurface}）の組み立ての部品（計画書 §2.5 の M6f-2）: ビューの値から、書体の目録・画像の読み方・文脈の
  * 差し込み口・描画器の作り方を作る。どれもビューごとの値で、プロセスの既定（global の文脈・共有の {@code @font-face} の登録簿）を書き換えない。
  */
 final class ViewSetup {

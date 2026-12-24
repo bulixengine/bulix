@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * ホストの取得の口（PUBLIC_API_DESIGN の M6f-7G-4。公開 API だけ）: 規則 {@link NetworkPolicy} を取得のたびに読み、公開でないアドレス・許さない
+ * ホストの取得の口（計画書 §2.5 の M6f-7G-4。公開 API だけ）: 規則 {@link NetworkPolicy} を取得のたびに読み、公開でないアドレス・許さない
  * ホスト・転送の先を 1 段ごとに断り、本文の上限で打ち切る。範囲取得は Range をそのまま送り、転送を解いた先を覚えても規則で確かめ直す。
  * MOD の画像・動画・yt-dlp の取得が使う口（以前は内部の {@code SafeHttpClient}・{@code HttpPolicy} を直に使った）。
  */

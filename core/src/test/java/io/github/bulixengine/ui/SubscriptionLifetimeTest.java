@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 /**
- * 購読の持ち主（計画書 PUBLIC_API_DESIGN の M6f-6A の完了条件。M6a-0 の同名の試験を広げた）: {@code NoHtmlSiteApp} と同じ形の画面
+ * 購読の持ち主（計画書 §2.5 の M6f-6A の完了条件。M6a-0 の同名の試験を広げた）: {@code NoHtmlSiteApp} と同じ形の画面
  * （{@code dynamic} でタブのページを作り直し、ページの中で導いた値・属性・スタイル・クラス・key の繰り返しが値を購読する）で、
  * タブの切替 100 回・同じ親への描き直し・外からの削除と付け直し・文書の交換のどれでも、通知の重複が 0 で、購読の数と Mount が持つ数が
  * 初回の定常の値に戻り、外したページは回収できる。

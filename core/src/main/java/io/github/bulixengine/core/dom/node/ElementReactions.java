@@ -9,7 +9,7 @@ import java.util.Set;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 要素の振る舞い（拡張の {@code ElementBehavior}。計画書 PUBLIC_API_DESIGN の M6f-5A）を、文書の DOM の変化に結ぶ（文書 1 つに 1 つ）。
+ * 要素の振る舞い（拡張の {@code ElementBehavior}。計画書 §2.5 の M6f-5A）を、文書の DOM の変化に結ぶ（文書 1 つに 1 つ）。
  *
  * <p><b>知らせ方</b>: 文書の木の付け外し（{@link HtmlDocument#indexSubtree}・{@link HtmlDocument#unindexSubtree}）と属性の変化で、
  * 表（{@link Table}）に載った要素の知らせ（接続・切断・属性）を起きた順に溜め、文書のマイクロタスクの checkpoint で 1 つずつ渡す（DOM の

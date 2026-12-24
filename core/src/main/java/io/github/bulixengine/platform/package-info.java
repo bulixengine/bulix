@@ -1,6 +1,6 @@
 /**
  * 装置の契約（GPU・窓・転送・動画の復号・音の出口・OS の呼び出し）と低水準の値の型
- * （PUBLIC_API_DESIGN の M6f-1・M6f-7A）。
+ * （計画書 §2.5 の M6f-1・M6f-7A）。
  *
  * <p><b>安定度と版</b>: 装置の実装者向けの契約。版の番号は {@code bulix-core} と同じで、公式の装置のモジュール
  * （{@code bulix-gl}・{@code bulix-lwjgl}・{@code bulix-vulkan}・{@code bulix-desktop}）は同じ版の {@code bulix-core} とだけ

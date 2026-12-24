@@ -12,7 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * タスク・マイクロタスク・{@code MutationObserver}・{@code requestAnimationFrame}・タイマーの順（PUBLIC_API_DESIGN の M6f-3B「非同期」）。
+ * タスク・マイクロタスク・{@code MutationObserver}・{@code requestAnimationFrame}・タイマーの順（計画書 §2.5 の M6f-3B「非同期」）。
  * 公開 API だけを使い、手動の時計（{@code manualTime}）で時刻と描画の機会を固定する。期待値は HTML §8.1.7（イベントループ）・§8.6
  * （{@code queueMicrotask}・タイマー）・§8.10（{@code requestAnimationFrame}）・DOM §4.3（{@code MutationObserver}）。タイマーと rAF の
  * 無条件の先後は仮定しない（同じフレームで両方が動く場合は、それぞれの中の順だけを見る）。

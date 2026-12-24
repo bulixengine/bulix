@@ -30,7 +30,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /**
- * 計画書 PUBLIC_API_DESIGN の M6f-2: エンジンとビューの寿命・所有と実行順。
+ * 計画書 §2.5 の M6f-2: エンジンとビューの寿命・所有と実行順。
  *
  * <ul>
  *   <li>エンジンが作業スレッド・総予算を持ち、ビューは作ったエンジンの池で並列に動く（プロセスの既定の池を変えない）。</li>

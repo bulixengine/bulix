@@ -6,7 +6,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * ホストと拡張が文脈（面）へ持ち込む語彙（計画書 PUBLIC_API_DESIGN の M6f-5A）: 独自要素の定義・展開の規則・利用者の層の CSS・要素の
+ * ホストと拡張が文脈（面）へ持ち込む語彙（計画書 §2.5 の M6f-5A）: 独自要素の定義・展開の規則・利用者の層の CSS・要素の
  * 振る舞い。不変の値で、文脈の {@code HostServices#vocabulary} が持つ。解析の規則（空要素・属性の別名・Markdown のタグ）は持たない: 独自の
  * 構文は {@code view.load(source, transform)} の解析前の変換だけが標準の HTML へ直す（M6f-5B）。
  *

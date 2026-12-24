@@ -9,7 +9,7 @@ import java.util.function.IntConsumer;
 /**
  * 独立した兄弟部分木（再スタイル・測定・配置・変更マーク・後片付け）を並列実行するための共通プール。
  *
- * <p>池は呼んだスレッドの文脈（ビュー）のエンジンが持つ {@link LayoutWorkers}（計画書 PUBLIC_API_DESIGN の M6f-2。{@code BulixEngine.builder()
+ * <p>池は呼んだスレッドの文脈（ビュー）のエンジンが持つ {@link LayoutWorkers}（計画書 §2.5 の M6f-2。{@code BulixEngine.builder()
  * .workerThreads(n)}）。エンジンの外（global の文脈。MOD と単体の試験）はプロセスの既定の池で、ワーカー数はホストが {@link #setWorkerThreads}
  * で決める（1 なら直列。結果はワーカー数に依らない）。エンジンの本体はシステムプロパティを読まない: {@code -Dbulix.threads=N} を読むのは
  * ホスト（MOD）と計測の入口だけ（M3b-4.31）。ソフトウェア描画のタイル実行（{@link #forEachIndex}）も同じ池を使う。</p>

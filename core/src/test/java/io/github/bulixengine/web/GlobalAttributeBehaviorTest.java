@@ -19,7 +19,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * グローバル属性の動作（PUBLIC_API_DESIGN の M6f-3D）: {@code dir=auto} の向き、後から足した {@code <style>}・{@code <link>} と
+ * グローバル属性の動作（計画書 §2.5 の M6f-3D）: {@code dir=auto} の向き、後から足した {@code <style>}・{@code <link>} と
  * {@code document.styleSheets}、{@code <dialog>}、読み込みの {@code autofocus}、{@code title} のツールチップ、IME への助言、
  * {@code hidden=until-found} の {@code beforematch}。公開 API だけを使う（時刻は手で進める）。
  */

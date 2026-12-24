@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 /**
- * 入力の口 {@code view.input()}（PUBLIC_API_DESIGN の M6f-4B）: キーの名前・処理の結果・押下を握る要素・フォーカスと編集の状態・
+ * 入力の口 {@code view.input()}（計画書 §2.5 の M6f-4B）: キーの名前・処理の結果・押下を握る要素・フォーカスと編集の状態・
  * 当たりの対話の種別・外の入力の変化の知らせ・フレームの要求。公開 API だけを使う。
  */
 class ViewInputTest {

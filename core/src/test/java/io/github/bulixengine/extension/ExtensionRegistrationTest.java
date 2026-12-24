@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 /**
- * 拡張の明示の登録（計画書 PUBLIC_API_DESIGN の M6f-5A）を公開 API だけで確かめる: 拡張なしの標準の動作、同じエンジンの 2 つのビューの
+ * 拡張の明示の登録（計画書 §2.5 の M6f-5A）を公開 API だけで確かめる: 拡張なしの標準の動作、同じエンジンの 2 つのビューの
  * 分離（要素・スタイル・ホストの値）、エンジンの既定とビューでの無効化・追加、重なりの失敗と半端な登録を残さないこと、登録の口の条件。
  * 要素の振る舞いの寿命は {@link ElementBehaviorLifecycleTest}。
  */

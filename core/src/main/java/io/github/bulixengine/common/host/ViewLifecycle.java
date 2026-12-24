@@ -9,7 +9,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 
 /**
- * 1 つのビュー（{@link EngineSurface}）の寿命の購読と、終了の手順（計画書 PUBLIC_API_DESIGN の M6f-7H-1）。終了は要求と解放完了を分ける:
+ * 1 つのビュー（{@link EngineSurface}）の寿命の購読と、終了の手順（計画書 §2.5 の M6f-7H-1）。終了は要求と解放完了を分ける:
  * <ol>
  *   <li>要求（1 度だけ）: 閉じた印を立て、{@code onClosed} を全ての購読へ出し、論理の側の実行列の終わりに文書を外す仕事を入れる。</li>
  *   <li>待ち: 今動いている論理の側の仕事が終わり、文書を外し終える（{@code onDocumentDetached} を 1 度）まで待つ。上限は持たず、割り込まれたら

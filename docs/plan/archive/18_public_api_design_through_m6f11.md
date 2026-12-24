@@ -1,10 +1,16 @@
+# 記録 18: 公開 API の設計書（M6f-11 まで。2026-12-24 に計画書へ統合した時点の全文）
+
+> 読み物で、指示ではない。今の契約は [再設計計画の §2.5](../ENGINE_REARCHITECTURE_PLAN.md#public-api)。 中のリンクは、同じ時点の記録どうしを指すように直した。
+
+---
+
 # Bulix 公開 API 設計（M6f）
 
-2026-12-19 作成・2026-12-22 改訂。公開 API の契約と試験方法を定める。実施順と進捗は[本編 §3.1](ENGINE_REARCHITECTURE_PLAN.md#mod-progress)、分割と公開の条件は[§3.6](ENGINE_REARCHITECTURE_PLAN.md#ga)、候補ごとの結果は[§4.1](ENGINE_REARCHITECTURE_PLAN.md#candidate-results)で管理する。
+2026-12-19 作成・2026-12-22 改訂。公開 API の契約と試験方法を定める。実施順と進捗は[本編 §3.1](16_rearchitecture_plan_through_m6a10.md#mod-progress)、分割と公開の条件は[§3.6](16_rearchitecture_plan_through_m6a10.md#ga)、候補ごとの結果は[§4.1](16_rearchitecture_plan_through_m6a10.md#candidate-results)で管理する。
 
 [公開範囲](#m6f-1) ｜ [所有権](#m6f-2) ｜ [Web](#m6f-3) ｜ [描画と入力](#m6f-4) ｜ [拡張](#m6f-5) ｜ [Java UI](#m6f-6) ｜ [公式利用者](#m6f-7) ｜ **[分割前の検証 7H](#m6f-7h)** ｜ [alpha の前に決める形](#m6f-9) ｜ [動作の契約](#m6f-10) ｜ [複数行の編集](#m6f-11) ｜ [alpha 後に足す口](#m6f-12) ｜ [alpha 後の互換性](#m6f-8)
 
-実装済みの段の移行手順、旧型の対応、実装例と試験結果は[記録 13](archive/13_public_api_through_7g4.md)に移した。契約と実装の差は [7H-1](#m6f-7h-1)〜[7H-4](#m6f-7h-4) で解消した。
+実装済みの段の移行手順、旧型の対応、実装例と試験結果は[記録 13](13_public_api_through_7g4.md)に移した。契約と実装の差は [7H-1](#m6f-7h-1)〜[7H-4](#m6f-7h-4) で解消した。
 
 **利用例**　同じエンジン上で、通常の HTML と、ホストの独自要素を含む文書を開く。下例は呼び手が論理処理と描画を駆動する方式。時刻は両面で同じ単調時計のミリ秒を渡す。
 
@@ -28,7 +34,7 @@ try (var engine = BulixEngine.builder().build();
 
 ## M6f-1　公開範囲と依存方向
 
-`io.github.bulixengine` 配下の公開パッケージを次のように分ける。手書きと CSS 生成コードに同じ規則を適用する。[移行台帳の記録](archive/13_public_api_through_7g4.md#m6f-1)
+`io.github.bulixengine` 配下の公開パッケージを次のように分ける。手書きと CSS 生成コードに同じ規則を適用する。[移行台帳の記録](13_public_api_through_7g4.md#m6f-1)
 
 | 公開面 | 型・責務 | 許す依存と安定度 |
 | --- | --- | --- |
@@ -50,7 +56,7 @@ try (var engine = BulixEngine.builder().build();
 - `BulixEngine` は子ビューと自分で作った装置を管理する。専用エンジンを持つビューを閉じると、そのエンジンも閉じる。呼び手から借りたエンジン・装置と他のビューは残す。
 - ビューは寸法、DPR、入力、描画先、時計、拡張、資源の解決と予算の配分を持つ。共有する資源の鍵には解決元と版を含める。2 面のうち片面を再読込・終了しても他面の結果は変わらない。
 - `load` で旧文書のタイマー・rAF・購読・要素状態・書体を片付け、旧世代への遅延通知を捨てる。ビューの設定とビューに明示したモデルを維持する。
-- 論理処理はビューごとに直列に実行する。既定は呼び手が駆動し、ワーカー方式では `view.post` で DOM の仕事を渡す。DOM は論理側、装置は描画側で扱う。ホストの仕事とページのマイクロタスクを区別する。[既存の契約試験](archive/13_public_api_through_7g4.md#m6f-2)・[終了時の補強](#m6f-7h-1)
+- 論理処理はビューごとに直列に実行する。既定は呼び手が駆動し、ワーカー方式では `view.post` で DOM の仕事を渡す。DOM は論理側、装置は描画側で扱う。ホストの仕事とページのマイクロタスクを区別する。[既存の契約試験](13_public_api_through_7g4.md#m6f-2)・[終了時の補強](#m6f-7h-1)
 
 <a id="m6f-3"></a>
 
@@ -58,37 +64,37 @@ try (var engine = BulixEngine.builder().build();
 
 | 段・実装記録 | 維持する契約と制限 |
 | --- | --- |
-| <a id="m6f-3a"></a>[3A](archive/13_public_api_through_7g4.md#m6f-3a) | Web IDL と Java の型・メンバーの対応を記録し、未登録・未検査・理由のない表記差を 0 にする。 |
-| <a id="m6f-3b"></a>[3B](archive/13_public_api_through_7g4.md#m6f-3b) | DOM の同一性、コレクション、例外、イベント順、変更直後の CSSOM を公開 Java API で検査する。 |
-| <a id="m6f-3c"></a>[3C](archive/13_public_api_through_7g4.md#m6f-3c) | 試験専用 GraalJS から公開 API を呼び、固定版 WPT 原文を実行する。候補での再実行は [7H-6](#m6f-7h-6)。iframe 等への拡張は P7g。 |
-| <a id="m6f-3d"></a>[3D](archive/13_public_api_through_7g4.md#m6f-3d) | 一般属性と HTMLElement のプロパティを対応させ、タイトル・アクセスキー・フォーカス・方向を検査する。 |
-| <a id="m6f-3e"></a>[3E](archive/13_public_api_through_7g4.md#m6f-3e) | `contenteditable` の編集・選択・キャレットを DOM と照合する。 |
-| <a id="m6f-3f"></a>[3F](archive/13_public_api_through_7g4.md#m6f-3f) | ビュー内のドラッグのイベント順・転送・編集を検査する。見本の基準画素は Windows、他の OS は DOM の結果を比較する。 |
-| <a id="m6f-3g"></a>[3G](archive/13_public_api_through_7g4.md#m6f-3g) | OS とのドラッグは Win32・Wayland が双方向、GLFW は受信のみ。保護中は内容を読まない。実際のドロップは [7H-6](#m6f-7h-6) で記録する。 |
-| <a id="m6f-3h"></a>[3H](archive/13_public_api_through_7g4.md#m6f-3h) | 要素の言語と文書の既定言語を書体・字形へ渡す。WPT の言語条件は[本編 §4.3](ENGINE_REARCHITECTURE_PLAN.md#wpt-gates)に従う。 |
+| <a id="m6f-3a"></a>[3A](13_public_api_through_7g4.md#m6f-3a) | Web IDL と Java の型・メンバーの対応を記録し、未登録・未検査・理由のない表記差を 0 にする。 |
+| <a id="m6f-3b"></a>[3B](13_public_api_through_7g4.md#m6f-3b) | DOM の同一性、コレクション、例外、イベント順、変更直後の CSSOM を公開 Java API で検査する。 |
+| <a id="m6f-3c"></a>[3C](13_public_api_through_7g4.md#m6f-3c) | 試験専用 GraalJS から公開 API を呼び、固定版 WPT 原文を実行する。候補での再実行は [7H-6](#m6f-7h-6)。iframe 等への拡張は P7g。 |
+| <a id="m6f-3d"></a>[3D](13_public_api_through_7g4.md#m6f-3d) | 一般属性と HTMLElement のプロパティを対応させ、タイトル・アクセスキー・フォーカス・方向を検査する。 |
+| <a id="m6f-3e"></a>[3E](13_public_api_through_7g4.md#m6f-3e) | `contenteditable` の編集・選択・キャレットを DOM と照合する。 |
+| <a id="m6f-3f"></a>[3F](13_public_api_through_7g4.md#m6f-3f) | ビュー内のドラッグのイベント順・転送・編集を検査する。見本の基準画素は Windows、他の OS は DOM の結果を比較する。 |
+| <a id="m6f-3g"></a>[3G](13_public_api_through_7g4.md#m6f-3g) | OS とのドラッグは Win32・Wayland が双方向、GLFW は受信のみ。保護中は内容を読まない。実際のドロップは [7H-6](#m6f-7h-6) で記録する。 |
+| <a id="m6f-3h"></a>[3H](13_public_api_through_7g4.md#m6f-3h) | 要素の言語と文書の既定言語を書体・字形へ渡す。WPT の言語条件は[本編 §4.3](16_rearchitecture_plan_through_m6a10.md#wpt-gates)に従う。 |
 
 <a id="m6f-4"></a>
 
 ## M6f-4　描画・入力・診断の時点
 
-- <a id="m6f-4a"></a>[4A](archive/13_public_api_through_7g4.md#m6f-4a)　`frame` と `stepLogic`・`render` の分離駆動で確定したフレームと描き終えたフレームを区別する。補間中の当たり判定は描いた時刻の位置に合わせる。
-- <a id="m6f-4b"></a>[4B](archive/13_public_api_through_7g4.md#m6f-4b)　入力受付時の判定と論理処理後の結果を分け、フォーカス・押下・編集状態を公開する。
-- <a id="m6f-4c"></a>[4C](archive/13_public_api_through_7g4.md#m6f-4c)　`Inspector.of(view)` に診断を集める。無効時に診断のための走査や起床を増やさない。行をまたぐインラインの箱は外接矩形 1 つを返す。GPU 共有には不透明なハンドルを使う。
+- <a id="m6f-4a"></a>[4A](13_public_api_through_7g4.md#m6f-4a)　`frame` と `stepLogic`・`render` の分離駆動で確定したフレームと描き終えたフレームを区別する。補間中の当たり判定は描いた時刻の位置に合わせる。
+- <a id="m6f-4b"></a>[4B](13_public_api_through_7g4.md#m6f-4b)　入力受付時の判定と論理処理後の結果を分け、フォーカス・押下・編集状態を公開する。
+- <a id="m6f-4c"></a>[4C](13_public_api_through_7g4.md#m6f-4c)　`Inspector.of(view)` に診断を集める。無効時に診断のための走査や起床を増やさない。行をまたぐインラインの箱は外接矩形 1 つを返す。GPU 共有には不透明なハンドルを使う。
 
 <a id="m6f-5"></a>
 
 ## M6f-5　拡張
 
-- <a id="m6f-5a"></a>[5A](archive/13_public_api_through_7g4.md#m6f-5a)　拡張はエンジンの既定、ビューの指定の順で明示登録する。標準 HTML/CSS の意味を保ち、ビュー間で状態を混ぜない。
-- <a id="m6f-5b"></a>[5B](archive/13_public_api_through_7g4.md#m6f-5b)　独自構文は解析前の `DocumentTransform`、資源は登録した解決元で扱う。変換失敗時は旧文書を維持して `onLoadFailed` で知らせる。
-- <a id="m6f-5c"></a>[5C](archive/13_public_api_through_7g4.md#m6f-5c)　論理側が採寸と属性を確定し、描画側は `HostDrawSlot` の写しを使う。版と解放は要素ごとに扱う。
+- <a id="m6f-5a"></a>[5A](13_public_api_through_7g4.md#m6f-5a)　拡張はエンジンの既定、ビューの指定の順で明示登録する。標準 HTML/CSS の意味を保ち、ビュー間で状態を混ぜない。
+- <a id="m6f-5b"></a>[5B](13_public_api_through_7g4.md#m6f-5b)　独自構文は解析前の `DocumentTransform`、資源は登録した解決元で扱う。変換失敗時は旧文書を維持して `onLoadFailed` で知らせる。
+- <a id="m6f-5c"></a>[5C](13_public_api_through_7g4.md#m6f-5c)　論理側が採寸と属性を確定し、描画側は `HostDrawSlot` の写しを使う。版と解放は要素ごとに扱う。
 
 <a id="m6f-6"></a>
 
 ## M6f-6　Java UI と型付き CSS
 
-- <a id="m6f-6a"></a>[6A](archive/13_public_api_through_7g4.md#m6f-6a)　Signals の購読と効果を `Mount` の寿命に結び、再描画・終了・文書交換で外す。利用者が直接登録した購読は利用者が外す。
-- <a id="m6f-6b"></a>[6B](archive/13_public_api_through_7g4.md#m6f-6b)　`PropertySpec` から型付き CSS を生成し、文字列の宣言と算出値を照合する。DOM で追加・変更した `<style>` は [3D](#m6f-3d) の作者スタイルシートと同じ経路で反映する。
+- <a id="m6f-6a"></a>[6A](13_public_api_through_7g4.md#m6f-6a)　Signals の購読と効果を `Mount` の寿命に結び、再描画・終了・文書交換で外す。利用者が直接登録した購読は利用者が外す。
+- <a id="m6f-6b"></a>[6B](13_public_api_through_7g4.md#m6f-6b)　`PropertySpec` から型付き CSS を生成し、文字列の宣言と算出値を照合する。DOM で追加・変更した `<style>` は [3D](#m6f-3d) の作者スタイルシートと同じ経路で反映する。
 
 <a id="m6f-7"></a>
 
@@ -98,11 +104,11 @@ try (var engine = BulixEngine.builder().build();
 
 | 実装記録 | 維持する境界 |
 | --- | --- |
-| <a id="m6f-7a"></a>[7A](archive/13_public_api_through_7g4.md#m6f-7a)・<a id="m6f-7b"></a>[7B](archive/13_public_api_through_7g4.md#m6f-7b) | GPU・窓・転送は `platform`、画面操作は `host` を通す。 |
-| <a id="m6f-7c"></a>[7C](archive/13_public_api_through_7g4.md#m6f-7c)・<a id="m6f-7d"></a>[7D](archive/13_public_api_through_7g4.md#m6f-7d)・<a id="m6f-7e"></a>[7E](archive/13_public_api_through_7g4.md#m6f-7e) | セッションは `View` を使う。束縛と操作、文書変換、サーバーの木の同期は MOD が担当する。 |
-| <a id="m6f-7f"></a>[7F](archive/13_public_api_through_7g4.md#m6f-7f)・<a id="m6f-7g"></a>[7G](archive/13_public_api_through_7g4.md#m6f-7g) | Minecraft の書体・描画・通信規則・音源は MOD が提供する。標準の Canvas・動画の再生と文書の寿命はエンジンが管理する。 |
-| <a id="m6f-7t"></a>[7T](archive/13_public_api_through_7g4.md#m6f-7t) | MOD 本番・テスト・開発用コードの内部参照を各 0 に保つ。ビルドの独立性は [7H-5](#m6f-7h-5) で検証する。 |
-| <a id="m6f-7l"></a>[7L](archive/13_public_api_through_7g4.md#m6f-7l)・<a id="m6f-7w"></a>[7W](archive/13_public_api_through_7g4.md#m6f-7w) | Bulix 単独の fastutil 依存は 0。公開の `View.Builder.openWindow(setup)` で初回表示前にビューを初期化する。 |
+| <a id="m6f-7a"></a>[7A](13_public_api_through_7g4.md#m6f-7a)・<a id="m6f-7b"></a>[7B](13_public_api_through_7g4.md#m6f-7b) | GPU・窓・転送は `platform`、画面操作は `host` を通す。 |
+| <a id="m6f-7c"></a>[7C](13_public_api_through_7g4.md#m6f-7c)・<a id="m6f-7d"></a>[7D](13_public_api_through_7g4.md#m6f-7d)・<a id="m6f-7e"></a>[7E](13_public_api_through_7g4.md#m6f-7e) | セッションは `View` を使う。束縛と操作、文書変換、サーバーの木の同期は MOD が担当する。 |
+| <a id="m6f-7f"></a>[7F](13_public_api_through_7g4.md#m6f-7f)・<a id="m6f-7g"></a>[7G](13_public_api_through_7g4.md#m6f-7g) | Minecraft の書体・描画・通信規則・音源は MOD が提供する。標準の Canvas・動画の再生と文書の寿命はエンジンが管理する。 |
+| <a id="m6f-7t"></a>[7T](13_public_api_through_7g4.md#m6f-7t) | MOD 本番・テスト・開発用コードの内部参照を各 0 に保つ。ビルドの独立性は [7H-5](#m6f-7h-5) で検証する。 |
+| <a id="m6f-7l"></a>[7L](13_public_api_through_7g4.md#m6f-7l)・<a id="m6f-7w"></a>[7W](13_public_api_through_7g4.md#m6f-7w) | Bulix 単独の fastutil 依存は 0。公開の `View.Builder.openWindow(setup)` で初回表示前にビューを初期化する。 |
 
 <a id="m6f-7h"></a>
 
@@ -179,7 +185,7 @@ try (var engine = BulixEngine.builder().build();
 | 配列を持つ値 | 配列を持つ公開の record 5 型の比べ方を Javadoc に書いた（`SurfaceImage`・`EncodedImage`・`ViewFont`・`GpuBindings` は写さずに参照の同一性で比べる）。`VertexLayout` は作るときと読むときに写し、中身で比べる（公開の定数 `SCENE3D` の配列を外から書き換えられた）。`ApiImplementersTest#recordsWithArraysDocumentThatTheyCompareByIdentity`・`ExtensionValuesTest#aVertexLayoutCopiesItsAttributesAndComparesThemByContent` |
 | `priority()` の向き | `GpuBackendProvider` も `WindowSystem` と同じく大きいほど先、同じなら名前順にした。公式の値は GL 20・Vulkan 10 に入れ替え、AUTO が GL を先に試す結果と `gpu(GpuApi)` の名指しは変わらない。窓の系の同順は見つかった順でなく名前順にした。影響: 外の GPU の実装者は値の大小を逆にする。`GpuBackendsTest#providersAreSortedByHigherPriorityFirstThenId`・`WindowedViewTest#chooseTakesTheNamedOrTheHighestPriorityAvailableSystem`・`VkBackendProviderTest#providersAreDiscoveredInPriorityOrder` |
 | 版と安定度 | 初出の版は全て `2.0`（`1.0` の 67 か所・`1.1` の 1 か所と生成する `Keyword` を直した）。最上位の公開の型は全て `@ApiStatus.AvailableSince` を持ち、値は最初の版から今の版までに収める。`inspect`・`testing` の最上位の型は全て `@ApiStatus.Experimental`、ほかの面には付けない（`testing` の無印の 3 型は公開でない型だった）。公開の 7 パッケージに `package-info.java` を置き、安定度・実装する者・`platform` の版の規則を書いた。`ApiImplementersTest#experimentalMarksExactlyTheExperimentalFaces`・`#availableSinceNamesAPublishedOrTheNextVersionOnEveryTopLevelType` |
-| 照合の範囲 | スレッド・所有者・寿命・例外の Javadoc と試験の照合は、この段で変えた型と、7H-1・7H-2 で直した終了・通知・動画の口まで。ほかの型は [記録 13](archive/13_public_api_through_7g4.md) の契約試験のまま |
+| 照合の範囲 | スレッド・所有者・寿命・例外の Javadoc と試験の照合は、この段で変えた型と、7H-1・7H-2 で直した終了・通知・動画の口まで。ほかの型は [記録 13](13_public_api_through_7g4.md) の契約試験のまま |
 
 <a id="m6f-7h-4"></a>
 
@@ -216,9 +222,9 @@ try (var engine = BulixEngine.builder().build();
 3. 3 JAR を jarJar で内包し、外側へのクラス展開を止める。`verifyModJarServices` は入力 JAR と完成した MOD JAR から同梱先、選択版、サービス登録を検査する。ゲームが提供する LWJGL・Gson・SLF4J の重複と開発用サンプルの混入を防ぐ。
 4. 完成品を NeoForge で読み込み、実際のモジュール、サービスの発見、資源パックの読み込み、画面 1 枚の描画を試す。コンテナとゴーストアイテムを操作できる見本、IME の手動手順を用意する。
 
-**完了条件**　MOD 単独で組み立て・試験・開発用サンプルが動き、配布形態での起動と描画を確認できる。試作版の記録を候補の合格に流用しない。正式な切替と独立 CI は[分割後の M6a-5](ENGINE_REARCHITECTURE_PLAN.md#m6a-5) に残す。
+**完了条件**　MOD 単独で組み立て・試験・開発用サンプルが動き、配布形態での起動と描画を確認できる。試作版の記録を候補の合格に流用しない。正式な切替と独立 CI は[分割後の M6a-5](16_rearchitecture_plan_through_m6a10.md#m6a-5) に残す。
 
-**実装（2026-12-21・完了）**　先に配布 JAR を作って NeoForge に読ませ、専用サーバーが起動しない欠陥（下表の 1 行目）を再現し、`JpmsDescriptorTest` の追加 2 件が修正前に落ちることを確かめてから直した。jarJar を唯一の配布経路にし、旧クラス展開・サービス結合・`verifyModJarServices` は同じ変更で消した（運用ルール 7）。結果と未実行の項目は[候補の記録](ENGINE_REARCHITECTURE_PLAN.md#candidate-results)。
+**実装（2026-12-21・完了）**　先に配布 JAR を作って NeoForge に読ませ、専用サーバーが起動しない欠陥（下表の 1 行目）を再現し、`JpmsDescriptorTest` の追加 2 件が修正前に落ちることを確かめてから直した。jarJar を唯一の配布経路にし、旧クラス展開・サービス結合・`verifyModJarServices` は同じ変更で消した（運用ルール 7）。結果と未実行の項目は[候補の記録](16_rearchitecture_plan_through_m6a10.md#candidate-results)。
 
 | 決めたこと | 実装と試験・影響 |
 | --- | --- |
@@ -227,14 +233,14 @@ try (var engine = BulixEngine.builder().build();
 | 試験と文書の道 | MOD の試験の作業ディレクトリを `mod/` にし、道を `src/...`・`docs/...` に直した（行数の台帳の鍵も）。MOD の文書からエンジンの文書へのリンクは URL にし、`ModDocLinks` は MOD のディレクトリの外への相対リンクを落とす。ライセンスは `mod/LICENSE`（MIT）と新しい `mod/NOTICE`（内包物と不同梱の依存）、MDK の雛形の許諾 `mod/TEMPLATE_LICENSE.txt` |
 | jarJar | 3 成果物を `jarJar` で内包する（範囲 `[bulix_version, 次の長版)`。プレリリースは `[bulix_version]`。[7H-7B](#m6f-7h-7)、推移しないのでゲームが持つ LWJGL・Gson・SLF4J は入らない）。`ModJarPackagingTest`（`ModJarInspector`）が完成した JAR を検査する: 内包の一覧と実物の過不足・版・範囲、入力 JAR とのバイト一致（SHA-256）、各 JAR の明示のモジュール名と `provides`・`META-INF/services` の一致、根にエンジン・記述子・エンジンのサービス登録・LWJGL・Gson・SLF4J・JNA・開発用の見本が無いこと、MOD の LICENSE と NOTICE。実物に欠陥を 1 つずつ入れた写し（12 通り）がそれぞれ落ちることも試す |
 | 起動 | 開発の起動（`runClient`・`runServer`・`runGameTestServer`）は 3 JAR を run ごとの `additionalRuntimeClasspath`（推移なし）で起動の層に載せる。配布 JAR は `runPackagedGameTestServer`・`runPackagedClient`（`loadedMods` を空にし、JAR を `build/packagedRun/*/mods/` に置く）で読む。GameTest の `PackagingProbe` が、エンジンが MOD と別の名前付きモジュールに載ること・試験用サイトの有無が devTest のクラスの有無と一致すること（配布 JAR に入らない）を見て、読み込み元をログに残す |
-| 外での検査 | `scripts/mod-standalone.sh` がエンジンの 3 成果物を空の置き場所へ写し、`mod/` をチェックアウトの外へ写して、MOD 自身の wrapper で `build`（試験込み）・`runGameTestServer`・`runPackagedGameTestServer` を回す。分割（[M6a-5C](ENGINE_REARCHITECTURE_PLAN.md#m6a-5)）の後は、EnderFrameLib の `scripts/check.sh` に替わった |
-| 残したこと | コンテナとゴーストアイテムの見本（レシピビューアの連携を含む）と IME の手順は [7H-7](#m6f-7h-7) で作った。正式な切り出しと MOD 側の独立 CI は [M6a-5](ENGINE_REARCHITECTURE_PLAN.md#m6a-5) |
+| 外での検査 | `scripts/mod-standalone.sh` がエンジンの 3 成果物を空の置き場所へ写し、`mod/` をチェックアウトの外へ写して、MOD 自身の wrapper で `build`（試験込み）・`runGameTestServer`・`runPackagedGameTestServer` を回す。分割（[M6a-5C](16_rearchitecture_plan_through_m6a10.md#m6a-5)）の後は、EnderFrameLib の `scripts/check.sh` に替わった |
+| 残したこと | コンテナとゴーストアイテムの見本（レシピビューアの連携を含む）と IME の手順は [7H-7](#m6f-7h-7) で作った。正式な切り出しと MOD 側の独立 CI は [M6a-5](16_rearchitecture_plan_through_m6a10.md#m6a-5) |
 
 <a id="m6f-7h-6"></a>
 
 #### M6f-7H-6　候補の固定と外部利用例・3C の再実行
 
-**固定方法**　7H-1〜5 を終えてから、空の Maven 公開先にクリーンビルドした 5 成果物を固有版（例 `2.0.0-rc.1`）で一度だけ発行する。同じ版を上書きしない。シェーダー生成先に旧出力を残さず、旧名の資源、不要な試験資料、重複エントリを検査する。座標、コミット、JAR・POM・Gradle Module Metadata の SHA-256 を[本編の記録欄](ENGINE_REARCHITECTURE_PLAN.md#candidate-results)に残し、実際に解決したファイルと突き合わせる。
+**固定方法**　7H-1〜5 を終えてから、空の Maven 公開先にクリーンビルドした 5 成果物を固有版（例 `2.0.0-rc.1`）で一度だけ発行する。同じ版を上書きしない。シェーダー生成先に旧出力を残さず、旧名の資源、不要な試験資料、重複エントリを検査する。座標、コミット、JAR・POM・Gradle Module Metadata の SHA-256 を[本編の記録欄](16_rearchitecture_plan_through_m6a10.md#candidate-results)に残し、実際に解決したファイルと突き合わせる。
 
 **外部利用例**　`scripts/consumer-check` を名前付きパッケージに移す。POM と JAR だけで依存を解決し、Gradle Module Metadata への切替とプロジェクト置換を無効にする。同じ利用例を通常のクラスパスと `module-info.java` を持つモジュールパスの両方でコンパイル・実行する。
 
@@ -245,11 +251,11 @@ try (var engine = BulixEngine.builder().build();
 
 - `GpuBackends` と `Class.forName` による `common.StandaloneViewer` の照会を撤去する。公開の `GpuBackendProvider`・`WindowSystem` を発見し、初期化・描画まで試す。装置不在と初期化失敗を分ける。利用者側の JAR に文書・画像・書体を置き、`classpath:` と `/assets/<ns>/` の既定の探索範囲、ホストから明示的に渡す経路を両方式で照合する。
 - **7L・7W**　`jdeps`、POM、Gradle Module Metadata、外部利用例のコンパイル時・実行時依存で Bulix 単独の fastutil 参照・依存 0 を確認し、容量を再計測する。GLFW と Win32 の実窓で初回表示・入力・更新・終了を試す。窓なし試験を別記する。3G の Win32 OLE と Wayland の OS からの実ドロップの未確認分も環境別に追う。
-- **3C**　`wptJsSmoke` のコンパイル・実行からエンジンのソース、`sourceSets.main.output`、テストクラス、testFixtures を外す。試験側に固定版の WPT 原文、`selection.tsv`、分母と IDL 対応表を用意し、候補 JAR に対して[同じ一覧](../../scripts/wpt-js/src/main/resources/wpt-js/selection.tsv)の全件（現時点で 7 本・4 区分）を実行する。GraalJS は試験側だけに置く。
+- **3C**　`wptJsSmoke` のコンパイル・実行からエンジンのソース、`sourceSets.main.output`、テストクラス、testFixtures を外す。試験側に固定版の WPT 原文、`selection.tsv`、分母と IDL 対応表を用意し、候補 JAR に対して[同じ一覧](../../../scripts/wpt-js/src/main/resources/wpt-js/selection.tsv)の全件（現時点で 7 本・4 区分）を実行する。GraalJS は試験側だけに置く。
 
 **完了条件**　4 通りの外部利用例と実窓で起動・操作・終了に合格し、3C の期待サブテストの欠落・失敗、画像不一致、未実行、タイムアウトが各 0。配布枝の生成結果・JAR・POM・利用者の実行時依存に GraalJS と WPT 実行環境が含まれない。
 
-**実装（2026-12-21・完了）**　外部利用例と検査の道具を先に作り、開発版の公開物に当てて欠陥を 4 件見つけた（下表の資源・シェーダー・GLFW・窓の `onFrame`）。エンジンの 3 件は修正前のコードで落ちる試験を先に書いてから直した（資源は `ViewResourceLoaderTest` の既定の 2 件、GLFW は `GlfwWindowOpenTest`、窓の `onFrame` は `ViewWindowTest` の追加 1 件。知らせを外す変異でも落ちる）。候補 `2.0.0-rc.1`（`49a030a8`）を発行し、窓なし 6 通り・実窓 4 通り・配布物の検査・3C 7 本が合格した。SHA-256 と結果は[候補の記録](ENGINE_REARCHITECTURE_PLAN.md#candidate-results)。
+**実装（2026-12-21・完了）**　外部利用例と検査の道具を先に作り、開発版の公開物に当てて欠陥を 4 件見つけた（下表の資源・シェーダー・GLFW・窓の `onFrame`）。エンジンの 3 件は修正前のコードで落ちる試験を先に書いてから直した（資源は `ViewResourceLoaderTest` の既定の 2 件、GLFW は `GlfwWindowOpenTest`、窓の `onFrame` は `ViewWindowTest` の追加 1 件。知らせを外す変異でも落ちる）。候補 `2.0.0-rc.1`（`49a030a8`）を発行し、窓なし 6 通り・実窓 4 通り・配布物の検査・3C 7 本が合格した。SHA-256 と結果は[候補の記録](16_rearchitecture_plan_through_m6a10.md#candidate-results)。
 
 | 決めたこと | 実装と試験・影響 |
 | --- | --- |
@@ -270,7 +276,7 @@ try (var engine = BulixEngine.builder().build();
 
 #### M6f-7H-7　同じ候補での MOD 全件・サーバー・クライアント
 
-[本編 7H-7A〜D](ENGINE_REARCHITECTURE_PLAN.md#pre-split) に沿って実行する。通常版の `publishForMod` で組んだ結果は候補の判定に使わない。7H-5 の単独環境で 7H-6 の版を固定し、MOD の JAR 作成、サービス検査、全件試験、開発用サンプル、`runGameTestServer`・`runPackagedGameTestServer` を再実行する。MOD のコミットと配布 JAR の SHA-256、内包した 3 JAR の照合結果を残す。クライアントは完成した MOD JAR で以下を確認する。開発起動にしかない見本は実行経路を明記して別に記録する。
+[本編 7H-7A〜D](16_rearchitecture_plan_through_m6a10.md#pre-split) に沿って実行する。通常版の `publishForMod` で組んだ結果は候補の判定に使わない。7H-5 の単独環境で 7H-6 の版を固定し、MOD の JAR 作成、サービス検査、全件試験、開発用サンプル、`runGameTestServer`・`runPackagedGameTestServer` を再実行する。MOD のコミットと配布 JAR の SHA-256、内包した 3 JAR の照合結果を残す。クライアントは完成した MOD JAR で以下を確認する。開発起動にしかない見本は実行経路を明記して別に記録する。
 
 | 対象 | 操作と期待結果 |
 | --- | --- |
@@ -283,9 +289,9 @@ try (var engine = BulixEngine.builder().build();
 | 7G-3 動画 | 画面・手・ブロックとスピーカーの音源位置、外部メディア設定、YouTube、画面外から戻ったときの音ずれ、同じ URL の 2 画面の独立操作を確認する。 |
 | 7G-4 寿命 | 再オープンで束縛・サーバーの木・入力が一度だけ結び直され、外部画像・動画と資源パックの再読込が反映される。 |
 
-**完了条件**　MOD 単独の全件試験、開発用サンプル、サーバーと実機の結果を分けて記録する。必須操作の未実行を残さず、候補の版・同梱内容が一致する。フォーカスがない場合の内側のスクロール領域に対する PageDown の制限は[7C の記録](archive/13_public_api_through_7g4.md#m6f-7c)と照合する。
+**完了条件**　MOD 単独の全件試験、開発用サンプル、サーバーと実機の結果を分けて記録する。必須操作の未実行を残さず、候補の版・同梱内容が一致する。フォーカスがない場合の内側のスクロール領域に対する PageDown の制限は[7C の記録](13_public_api_through_7g4.md#m6f-7c)と照合する。
 
-**実装（2026-12-21・一部実施）**　見本と手順を先に作り、ゲームの中（撮影は PrintWindow、入力は窓への `PostMessage` だけ）で 7C・7D・7F・7G-1 を回して欠陥を 5 件見つけた（下表）。全て修正前に落ちる試験を先に書いてから直した。エンジンの 2 件で候補を `2.0.0-rc.2`（`c3f18425`）、`2.0.0-rc.3`（`4ef36192`）と発行し直し、rc.3 で MOD の単独ビルド・全件・GameTest を通した。結果は[候補の記録](ENGINE_REARCHITECTURE_PLAN.md#candidate-results)。人の手でしか確かめられない操作が残るので 7H-7 は未完了。
+**実装（2026-12-21・一部実施）**　見本と手順を先に作り、ゲームの中（撮影は PrintWindow、入力は窓への `PostMessage` だけ）で 7C・7D・7F・7G-1 を回して欠陥を 5 件見つけた（下表）。全て修正前に落ちる試験を先に書いてから直した。エンジンの 2 件で候補を `2.0.0-rc.2`（`c3f18425`）、`2.0.0-rc.3`（`4ef36192`）と発行し直し、rc.3 で MOD の単独ビルド・全件・GameTest を通した。結果は[候補の記録](16_rearchitecture_plan_through_m6a10.md#candidate-results)。人の手でしか確かめられない操作が残るので 7H-7 は未完了。
 
 | 決めたこと | 実装と試験・影響 |
 | --- | --- |
@@ -311,19 +317,19 @@ try (var engine = BulixEngine.builder().build();
 | 第三者の MOD | 公開する POM は 3 成果物をコンパイルの範囲で名指す。POM が名指す JAR と配布 JAR だけで、`ClientSession#document()` から `Document` を使うコードがコンパイルできる。配布 JAR だけでは `io.github.bulixengine.web` が見えない（根に展開しない）。`ThirdPartyModCompileTest` |
 | 残る制約 | 正式の版で、一部の成果物だけ新しい版を内包した MOD と組むと起動時に止まる（自動では揃わない。利用者には 3 成果物を同じ版で内包するよう求める）。rc.3 までの JAR は版を持たないので照合しない。ログアウトと終了の解放、別のワールドへの入り直しの実機の確認は 7H-7D |
 
-**7H-7C 候補の確定（2026-12-22・済み）**　エンジンの記述子に版を入れたので `2.0.0-rc.4`（`822e5123`）を発行した。発行の前に検査器 `CandidateInspector` が根の `module-info.class` の名前 `io.github.bulixengine.<成果物>` と版を候補の版と照合するようにした（`CandidateInspectorTest` の 3 件は修正前に落ちた。MOD の `EngineVersions.check()` が読む唯一の手がかりを発行の時点で確かめる）。7H-8 の初回で見つけた試験の偽の検出（`TimingTagPolicyTest`）は試験だけを直し（`e0ec6286`）、同じ版で組み直した 25 ファイルが rc.4 とバイト一致することで同じ候補とみなした。MOD 単独 475 件・開発と配布の GameTest 6＋6 が合格し、両方の起動で記述子の版 `2.0.0-rc.4` を読んだ。結果は[候補の記録](ENGINE_REARCHITECTURE_PLAN.md#candidate-results)。7H-7A の起動確認は成果物の再現性を直した rc.5（[7H-8](#m6f-7h-8)）で済み、7H-7D の人の手の操作は、そこで見つけた欠陥を直した rc.8 で続ける。rc.8 は公開の面に `View#stepMedia`（描かずに動画の音だけを進める。見えない面の音を続けたいホストが、描かない拍に呼ぶ）を足した。
+**7H-7C 候補の確定（2026-12-22・済み）**　エンジンの記述子に版を入れたので `2.0.0-rc.4`（`822e5123`）を発行した。発行の前に検査器 `CandidateInspector` が根の `module-info.class` の名前 `io.github.bulixengine.<成果物>` と版を候補の版と照合するようにした（`CandidateInspectorTest` の 3 件は修正前に落ちた。MOD の `EngineVersions.check()` が読む唯一の手がかりを発行の時点で確かめる）。7H-8 の初回で見つけた試験の偽の検出（`TimingTagPolicyTest`）は試験だけを直し（`e0ec6286`）、同じ版で組み直した 25 ファイルが rc.4 とバイト一致することで同じ候補とみなした。MOD 単独 475 件・開発と配布の GameTest 6＋6 が合格し、両方の起動で記述子の版 `2.0.0-rc.4` を読んだ。結果は[候補の記録](16_rearchitecture_plan_through_m6a10.md#candidate-results)。7H-7A の起動確認は成果物の再現性を直した rc.5（[7H-8](#m6f-7h-8)）で済み、7H-7D の人の手の操作は、そこで見つけた欠陥を直した rc.8 で続ける。rc.8 は公開の面に `View#stepMedia`（描かずに動画の音だけを進める。見えない面の音を続けたいホストが、描かない拍に呼ぶ）を足した。
 
 <a id="m6f-7h-8"></a>
 
 #### M6f-7H-8　共通回帰と分割判定
 
-1. 候補の元コミットで公開範囲・生成元・署名・Web IDL 対応表、`:core:test`・`:core-gl:test`・候補を指定した MOD 単独の `test`、`scripts/ci-linux.ps1 -Full` と[本編 §4.1](ENGINE_REARCHITECTURE_PLAN.md#checks) の共通判定を通す。CPU・GL・Vulkan の画素、増分と全面の比較、`:core:costGate`・`:core:memoryAndLatencyGate` を含める。
+1. 候補の元コミットで公開範囲・生成元・署名・Web IDL 対応表、`:core:test`・`:core-gl:test`・候補を指定した MOD 単独の `test`、`scripts/ci-linux.ps1 -Full` と[本編 §4.1](16_rearchitecture_plan_through_m6a10.md#checks) の共通判定を通す。CPU・GL・Vulkan の画素、増分と全面の比較、`:core:costGate`・`:core:memoryAndLatencyGate` を含める。
 2. 拡張なしの WPT は同じ条件の合格一覧と突き合わせ、新規合格と後退を別集計し、後退を 0 にする。候補による 3C の結果と区別する。
-3. [候補記録と再判定規則](ENGINE_REARCHITECTURE_PLAN.md#candidate-results) に従い、7H-1〜7 の結果と共通回帰が同一候補に対応することを照合する。`:core:verifyPublishedModules` 単独では合格としない。
+3. [候補記録と再判定規則](16_rearchitecture_plan_through_m6a10.md#candidate-results) に従い、7H-1〜7 の結果と共通回帰が同一候補に対応することを照合する。`:core:verifyPublishedModules` 単独では合格としない。
 
-**完了条件**　同じ候補で全必須項目に合格し、環境・結果・未実行の範囲を残してから [M6a-5](ENGINE_REARCHITECTURE_PLAN.md#m6a-5) へ進む。分割後の独立 CI と jarJar の確認を完了してから、本編 §3.6 に従って alpha を公開する。
+**完了条件**　同じ候補で全必須項目に合格し、環境・結果・未実行の範囲を残してから [M6a-5](16_rearchitecture_plan_through_m6a10.md#m6a-5) へ進む。分割後の独立 CI と jarJar の確認を完了してから、本編 §3.6 に従って alpha を公開する。
 
-**公開物の再現性（2026-12-22・済み）**　rc.4 の共通回帰で、同じ MOD を Windows と WSL で組むと配布 JAR の SHA-256 が違った。調べると、エンジンの rc.4 も 15 本の JAR 全てが組んだ OS と作業木に依っていた。分割後の独立 CI（Linux）と alpha は CI で組むので、候補で確かめたバイト列を CI が再現できることを判定の条件に足し、`2.0.0-rc.5`（`5289c91d`）で 7H を取り直した。結果は[候補の記録](ENGINE_REARCHITECTURE_PLAN.md#candidate-results)。
+**公開物の再現性（2026-12-22・済み）**　rc.4 の共通回帰で、同じ MOD を Windows と WSL で組むと配布 JAR の SHA-256 が違った。調べると、エンジンの rc.4 も 15 本の JAR 全てが組んだ OS と作業木に依っていた。分割後の独立 CI（Linux）と alpha は CI で組むので、候補で確かめたバイト列を CI が再現できることを判定の条件に足し、`2.0.0-rc.5`（`5289c91d`）で 7H を取り直した。結果は[候補の記録](16_rearchitecture_plan_through_m6a10.md#candidate-results)。
 
 | 揺れの元 | 決めたことと試験 |
 | --- | --- |
@@ -339,7 +345,7 @@ try (var engine = BulixEngine.builder().build();
 
 ## M6f-9　alpha の前に、後から変えられない形を決める
 
-[構造の再監査](ENGINE_REARCHITECTURE_PLAN.md#scaling-audit) で見つけた、公開した後では互換を壊さずに直せない形を直す。エンジンの署名が変わるので、分割（M6a-5）の後に出す alpha の候補へ入れる。今の候補（rc.7）と 7H の判定には入れない。
+[構造の再監査](16_rearchitecture_plan_through_m6a10.md#scaling-audit) で見つけた、公開した後では互換を壊さずに直せない形を直す。エンジンの署名が変わるので、分割（M6a-5）の後に出す alpha の候補へ入れる。今の候補（rc.7）と 7H の判定には入れない。
 
 | 件 | 今の形と問題 | 決めること（案） |
 | --- | --- | --- |
@@ -394,7 +400,7 @@ try (var engine = BulixEngine.builder().build();
 | C 選択の文字列 | `Selection#toString` が `Range` の文字をつなぐだけで、行の区切りが無い。コピーは空行の `<br>` を改行に二重に数える | `innerText` の走査（`RenderedText`）を範囲に限って使い、コピー・切り取り・ドラッグも同じ文字列にする（`SelectedText`） | 済み |
 | D 空行の置き場の `<br>` | 文字を打っても `<br>` が残る。全体を消すと空の `<div>` が残り、キャレットの置き場が無くなる | 打ったら置き場を外し、空になったブロックには置く（`EditDelete`・`EditInsert`）。`plaintext-only` は Chrome と同じく空白と改行をそのまま見せる（`ua.css` の `white-space: pre-wrap`） | 済み |
 | E `untilNextFrameMs` | 追加の出力（`View#openOutput`）だけで描くビューは、描いた後も 0 のままで休めない。描いたかをビュー自身の描画先だけで見る | 下の規則（`DrawnState`） | 済み |
-| F 画像・編集できない要素・`<hr>` の隣（rc.11 の前の点検。2026-12-24） | 平文の表に位置が無く、それだけの行の隣の Backspace が前の段落ごと消す。選択・切り取りが島の中で終わると、写した島が元の場所に残る | どれも平文の 1 文字（U+FFFC。Chrome の編集の平文と同じ）に数え、削除の終わりを見えている選択の終わりと同じ所にする（`EditText#editRange`）。つなぐのは 1 行だけにし、残る行との境目に `<br>` を置く | 済み。位置・分割・履歴を 1 つの型にそろえた形は [M6a-9](ENGINE_REARCHITECTURE_PLAN.md#m6a-9) |
+| F 画像・編集できない要素・`<hr>` の隣（rc.11 の前の点検。2026-12-24） | 平文の表に位置が無く、それだけの行の隣の Backspace が前の段落ごと消す。選択・切り取りが島の中で終わると、写した島が元の場所に残る | どれも平文の 1 文字（U+FFFC。Chrome の編集の平文と同じ）に数え、削除の終わりを見えている選択の終わりと同じ所にする（`EditText#editRange`）。つなぐのは 1 行だけにし、残る行との境目に `<br>` を置く | 済み。位置・分割・履歴を 1 つの型にそろえた形は [M6a-9](16_rearchitecture_plan_through_m6a10.md#m6a-9) |
 
 **E の規則**　最新の確定したフレームを、ビュー自身の描画器か開いている追加の出力のどれか 1 つが描き終えれば、フレームは要らない（全てが描き終えるのを待つと、使っていない描画先が 1 つあるだけで休めない）。2 つ以上へ描くホストは、0 のときに見えている描画先の全てへ描く。描画先を開いた・閉じた・作り直したときは 1 度 0 に戻る。
 
@@ -433,4 +439,4 @@ M6a の公開後、[7H](#m6f-7h) の外部利用例（利用者が実装する�
 
 <a id="legacy"></a>
 
-旧 M6f の項目と引継ぎ先は[記録 13 の対応表](archive/13_public_api_through_7g4.md#legacy)を参照。
+旧 M6f の項目と引継ぎ先は[記録 13 の対応表](13_public_api_through_7g4.md#legacy)を参照。

@@ -1,5 +1,5 @@
 /**
- * 拡張（要素・振る舞い・描く中身・資源の提供）（PUBLIC_API_DESIGN の M6f-5）。
+ * 拡張（要素・振る舞い・描く中身・資源の提供）（計画書 §2.5 の M6f-5）。
  *
  * <p><b>安定度</b>: 安定。{@code web} と自分の値の型だけに依存する。描き手へ渡す値（{@code HostDrawSlot}・
  * {@code HostTextRun}）は後の版で項目が増えるので record にせず、組み立て（{@code builder}）と読み取りだけを公開する。</p>

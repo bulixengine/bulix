@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 /**
- * 値・導出・効果・まとめた変更（計画書 PUBLIC_API_DESIGN の M6f-6A）。DOM もビューも使わず、モデルだけで評価する。
+ * 値・導出・効果・まとめた変更（計画書 §2.5 の M6f-6A）。DOM もビューも使わず、モデルだけで評価する。
  * 導いた値は購読者がいる間だけ元を購読し（M6a-0 の {@code StateDerivationTest} から移した性質）、効果は 1 つの変化・1 つの batch で 1 回だけ動く。
  */
 class SignalsTest {

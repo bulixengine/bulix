@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /**
- * 文書の寿命の知らせ（PUBLIC_API_DESIGN の M6f-7G-4。公開 API だけ）: {@code View.Builder#lifecycleListener} で登録した知らせは、最初の文書から
+ * 文書の寿命の知らせ（計画書 §2.5 の M6f-7G-4。公開 API だけ）: {@code View.Builder#lifecycleListener} で登録した知らせは、最初の文書から
  * 最初の {@code <script>} より前に {@code onDocumentAttached} を受け、読み直すたびに前の文書の {@code onDocumentDetached} → 次の文書の
  * {@code onDocumentAttached} → {@code onLoaded} の順に 1 度ずつ受ける。閉じるときは {@code onClosed} の後に 1 度だけ外し、閉じた後は何も来ない。
  * 呼び手方式とワーカー方式で同じ列になる。MOD のセッションがサーバーの木・入力・束縛を文書ごとに結ぶ口（以前の内部の橋 {@code HostedViews}）。

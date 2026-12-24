@@ -1,6 +1,6 @@
 /**
  * Web の型（DOM・HTML の要素・CSSOM・Window・観測者・メディアの操作）。名前は Web IDL にそろえる
- * （PUBLIC_API_DESIGN の M6f-1・M6f-3）。
+ * （計画書 §2.5 の M6f-1・M6f-3）。
  *
  * <p><b>安定度</b>: 安定。他の公開の面に依存しない。</p>
  *

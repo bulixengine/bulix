@@ -4,7 +4,7 @@ import io.github.bulixengine.web.Window;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * 文書の {@code <script>} を動かす口（{@link View.Builder#scripts}。PUBLIC_API_DESIGN の M6f-3C）。エンジンはスクリプトの言語を持たず、
+ * 文書の {@code <script>} を動かす口（{@link View.Builder#scripts}。計画書 §2.5 の M6f-3C）。エンジンはスクリプトの言語を持たず、
  * 登録が無ければ {@code <script>} を動かさない。スクリプトの実行系（JavaScript など）は利用者が持ち、公開の {@link Window} と DOM の型だけを
  * 渡して呼ぶ。この型はスクリプトの実行系の型を含まない。
  *

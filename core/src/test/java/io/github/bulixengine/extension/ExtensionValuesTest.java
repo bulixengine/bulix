@@ -14,7 +14,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * 拡張とホストが受け渡す値の制約（PUBLIC_API_DESIGN の M6f-7H-3 ③）。画素の数を {@code long} で照合すること、描く枠と文字の片が
+ * 拡張とホストが受け渡す値の制約（計画書 §2.5 の M6f-7H-3 ③）。画素の数を {@code long} で照合すること、描く枠と文字の片が
  * 正の画素の寸法・非 null の名前・変えられない属性の写しを保証すること、配列を持つ値の写しと比べ方を、公開の型だけで確かめる。
  */
 class ExtensionValuesTest {

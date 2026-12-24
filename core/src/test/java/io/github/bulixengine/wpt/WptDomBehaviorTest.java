@@ -29,7 +29,7 @@ import io.github.bulixengine.core.css.model.BorderStyle;
  * <p>各テストケースは {@link WptCase} で WPT の相対パスと固定コミット SHA に紐づき、
  * 仕様どおりの振る舞い（DOM Standard）を JUnit で検証する。
  *
- * <p><b>JUnit への移植であり、WPT の原文を動かした証拠ではない</b>（PUBLIC_API_DESIGN の M6f-3B）: 内部の型（{@code core.dom.node}）を
+ * <p><b>JUnit への移植であり、WPT の原文を動かした証拠ではない</b>（計画書 §2.5 の M6f-3B）: 内部の型（{@code core.dom.node}）を
  * 直に使う。公開 API で DOM の動作を固定する契約は {@code web} の {@code *ContractTest}（{@code WebContractTestsUsePublicApiTest} が
  * 内部の型を名指さないことを見る）、原文の実行は M6f-3C。
  */

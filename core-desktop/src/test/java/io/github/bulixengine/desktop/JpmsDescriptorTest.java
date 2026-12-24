@@ -46,7 +46,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 5 成果物の明示の JPMS（計画書 PUBLIC_API_DESIGN の M6f-7H-4）を、ビルドした JAR の実際の記述子で確かめる。
+ * 5 成果物の明示の JPMS（計画書 §2.5 の M6f-7H-4）を、ビルドした JAR の実際の記述子で確かめる。
  *
  * <ul>
  *   <li>名前は {@code io.github.bulixengine.{core,gl,lwjgl,vulkan,desktop}}。自動モジュールでも開いたモジュールでもない。</li>
@@ -77,7 +77,7 @@ class JpmsDescriptorTest {
             ROOT + "vulkan", Path.of("core-vulkan/src/main/java"),
             ROOT + "desktop", Path.of("core-desktop/src/main/java"));
 
-    /** 一般に export する公開の面（PUBLIC_API_DESIGN の M6f-1。core だけが持つ）。 */
+    /** 一般に export する公開の面（計画書 §2.5 の M6f-1。core だけが持つ）。 */
     static final Set<String> PUBLIC_PACKAGES = Set.of("web", "ui", "ui.css", "host", "extension", "extension.scene3d", "platform",
             "platform.gpu", "platform.media", "platform.window", "inspect", "testing").stream().map(p -> ROOT + p).collect(Collectors.toSet());
 

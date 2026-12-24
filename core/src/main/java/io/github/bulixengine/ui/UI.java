@@ -15,7 +15,7 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
- * Java で画面を組む関数（計画書 PUBLIC_API_DESIGN の M6f-6A）。{@code import static io.github.bulixengine.ui.UI.*} と
+ * Java で画面を組む関数（計画書 §2.5 の M6f-6A）。{@code import static io.github.bulixengine.ui.UI.*} と
  * {@code import static io.github.bulixengine.ui.Signals.*} で使う。
  *
  * <pre>{@code

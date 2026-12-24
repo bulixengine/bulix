@@ -12,7 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 144 Hz の画面で駆動する利用者の例（PUBLIC_API_DESIGN の M6f-9「時刻」）。1 フレームは 6.944 ms なので、時刻がミリ秒の整数だと 1 秒で 1000 px
+ * 144 Hz の画面で駆動する利用者の例（計画書 §2.5 の M6f-9「時刻」）。1 フレームは 6.944 ms なので、時刻がミリ秒の整数だと 1 秒で 1000 px
  * 動く要素の歩みが 6 px と 7 px に揺れる。公開 API だけを使う。
  */
 class HighRefreshTimeTest {

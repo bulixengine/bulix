@@ -18,7 +18,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * ポインタの入力が運ぶ値（PUBLIC_API_DESIGN の M6f-9「ポインタの入力」）を利用者の例で確かめる: Ctrl＋クリックの複数選択、Ctrl＋ホイールの拡大、
+ * ポインタの入力が運ぶ値（計画書 §2.5 の M6f-9「ポインタの入力」）を利用者の例で確かめる: Ctrl＋クリックの複数選択、Ctrl＋ホイールの拡大、
  * 押しているボタン、ペン・タッチの種別と識別子、ホストが知っている時刻。公開 API だけを使う。
  */
 class PointerStateInputTest {

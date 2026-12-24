@@ -1,4 +1,4 @@
-# Web IDL と Java の対応表（PUBLIC_API_DESIGN の M6f-3A。WebIdlMappingTest が検査する）。
+# Web IDL と Java の対応表（計画書 §2.5 の M6f-3A。WebIdlMappingTest が検査する）。
 # 形式: Java（型か 型#メンバー(引数の型)）| IDL | JS | 期待値 | 試験 | 差異（規約から外れる Java の表記の理由。無ければ -）
 AbortController | interface AbortController | x instanceof AbortController | Java の型がある | WindowEventsTest | -
 AbortController#abort() | AbortController.abort() | abortController.abort() | → undefined | WindowEventsTest | 省略できる引数・共用体の引数は多重定義で表す

@@ -4,7 +4,7 @@ import java.util.Objects;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * フレームの当たり判定の答え（PUBLIC_API_DESIGN の M6f-4。{@link FrameSnapshot#hitTest}・{@link FrameSnapshot#localCoords}・
+ * フレームの当たり判定の答え（計画書 §2.5 の M6f-4。{@link FrameSnapshot#hitTest}・{@link FrameSnapshot#localCoords}・
  * {@link FrameSnapshot#scrollContainersAt}）。ゲームへの即時の振り分け（押下を UI とゲームのどちらへ渡すか）に使う。
  *
  * @param element     当たった要素（文字に当たれば文字を持つ要素、疑似要素に当たれば持ち主の要素。DOM の事象の対象と同じ）

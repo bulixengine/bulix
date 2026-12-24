@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 /**
- * Web IDL と Java の対応表 {@code web-idl-mapping.txt}（PUBLIC_API_DESIGN の M6f-3A の完了条件）の番人。
+ * Web IDL と Java の対応表 {@code web-idl-mapping.txt}（計画書 §2.5 の M6f-3A の完了条件）の番人。
  *
  * <ul>
  *   <li>{@code web} の公開の型・メンバーは全て表に 1 行を持つ（IDL に対応の無いメンバー、つまりホスト専用のメンバーを web に置かない）。
@@ -43,7 +43,7 @@ class WebIdlMappingTest {
     static final Path TABLE = Path.of("core/src/test/resources/web-idl-mapping.txt");
     private static final String WEB = PublicFaces.ROOT + "web.";
     private static final String HEADER = """
-            # Web IDL と Java の対応表（PUBLIC_API_DESIGN の M6f-3A。WebIdlMappingTest が検査する）。
+            # Web IDL と Java の対応表（計画書 §2.5 の M6f-3A。WebIdlMappingTest が検査する）。
             # 形式: Java（型か 型#メンバー(引数の型)）| IDL | JS | 期待値 | 試験 | 差異（規約から外れる Java の表記の理由。無ければ -）""";
 
     record Row(String key, String idl, String js, String expected, String test, String difference) {}

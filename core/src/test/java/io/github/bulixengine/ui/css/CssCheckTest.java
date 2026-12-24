@@ -14,7 +14,7 @@ import static io.github.bulixengine.ui.css.Css.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 開発時の診断（{@link CssCheck}。計画書 PUBLIC_API_DESIGN の M6f-6B）: 同名の別定義・同じ詳細度の競合・未定義と未使用のカスタムプロパティ・
+ * 開発時の診断（{@link CssCheck}。計画書 §2.5 の M6f-6B）: 同名の別定義・同じ詳細度の競合・未定義と未使用のカスタムプロパティ・
  * {@code !important}・生の値・パーサーが捨てた宣言を知らせ、作者の CSS の有効な宣言は棄却しない。
  */
 class CssCheckTest {
