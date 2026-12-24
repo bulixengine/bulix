@@ -106,24 +106,20 @@ public final class V3HeapBreakdownMain {
     }
 
     /**
-     * 出力に近い段から参照を外して、段ごとの減りを {@code stages} に記録する。外す欄の名前は反射で引くので、ビュー・窓に出力を持つ欄を足したら
-     * ここにも足す（足し忘れると、その段と後の段が 0 になり全部が「測りきれない差」へ落ちる）。
+     * 出力に近い段から参照を外して、段ごとの減りを {@code stages} に記録する。ビューと窓が持つ出力は、文書の間だけ要る物 {@code LiveDocument} と
+     * 描画の側の物 {@code DrawSide} に集まっているので（M6a-10）、それぞれ丸ごと空にする。段の中の外す欄は名前で引く（無くなれば落ちる）。
      */
     private static long releaseStages(StandaloneHost view, Map<String, Long> stages, long prev) throws Exception {
         EngineView ui = view.ui();
-        // 1. 表示リストとその索引（ビューと窓が持つ出力）。committed は確定したフレーム（シーン・動的状態。M3f-6）、mainTarget.frame は描画の
-        //    側が前に描いたフレーム（描画先ごとの DrawTarget。M6f-7B）、cachedDynRoot は動的状態を作った根の層の覚え、cachedTransform はシーンの
-        //    層を指す変形の木（M3d-7）
-        set(get(view, "mainTarget"), "frame", null);
-        set(view, "lastSceneRoot", null); // 補間の時刻を求め直すための前回の根の層（シーンを生かす）
-        for (String f : new String[]{"cachedDynState", "cachedDynRoot", "cachedTransform", "committed"}) {
-            set(ui, f, defaultFor(ui, f));
-        }
-        Object hits = get(ui, "hits"); // 当たり判定の文脈（M3b-3）が前回の動的状態を持つ
-        if (hits != null) {
-            set(hits, "keyTrees", null);
-            set(hits, "context", null);
-        }
+        // 1. 表示リストとその索引（ビューと窓が持つ出力）。描画の側は前に描いたもの、文書の側は確定したフレーム・描いたフレーム・
+        //    直近の property tree・当たり判定の文脈（どれもシーンの層を引ける）
+        set(view, "drawing", fresh(get(view, "drawing")));
+        LiveDocument live = (LiveDocument) get(ui, "live");
+        empty(live.committed);
+        live.drawn = null;
+        empty(live.trees);
+        empty(live.hits);
+        empty(live.motion); // 動いている節の姿勢も、作ったシーンの根を覚える
         prev = record(stages, "表示リストと索引（ビュー・窓が持つ分）", prev);
         // CSSOM の問い（BoxLayoutQuery）はシーンも索引も持たない（M8-21。問いごとにビューの面を読む）
         V3Frame v3 = ui.v3();
@@ -189,13 +185,21 @@ public final class V3HeapBreakdownMain {
         }
     }
 
-    private static Object defaultFor(Object o, String name) throws Exception {
-        Field f = field(o.getClass(), name);
-        if (f == null) return null;
-        Class<?> t = f.getType();
-        if (t == List.class) return List.of();
-        if (t == Map.class) return Map.of();
-        return null;
+    /** {@code o} と同じ型の、何も持っていない新しい物。 */
+    private static Object fresh(Object o) throws Exception {
+        var made = o.getClass().getDeclaredConstructor();
+        made.setAccessible(true);
+        return made.newInstance();
+    }
+
+    /** {@code o} が覚えている物を全て外す（書き換えられる参照の欄は null に、中身を替える入れ物は空に。作りの一部の final の欄は残す）。 */
+    private static void empty(Object o) throws Exception {
+        for (Field f : o.getClass().getDeclaredFields()) {
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
+            f.setAccessible(true);
+            if (!java.lang.reflect.Modifier.isFinal(f.getModifiers())) f.set(o, null);
+            else if (f.get(o) instanceof java.util.concurrent.atomic.AtomicReference<?> r) r.set(null);
+        }
     }
 
     private static long record(Map<String, Long> stages, String name, long prev) {
