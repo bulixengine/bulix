@@ -4,6 +4,7 @@ import static java.lang.foreign.ValueLayout.JAVA_BYTE;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.window.DragData;
 import io.github.bulixengine.platform.window.DragFile;
 import io.github.bulixengine.platform.window.DropEffect;
@@ -24,6 +25,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 import java.util.function.LongFunction;
+import java.util.function.Supplier;
 
 /**
  * Wayland の {@code wl_data_device}・{@code wl_data_offer}・{@code wl_data_source} による
@@ -58,10 +60,12 @@ final class WaylandDataDevice implements AutoCloseable {
         void sourceSetActions(long source, int dndActions);
         void startDrag(long dataDevice, long source, long originSurface, long iconSurface, int serial);
         void sourceDestroy(long source);
-        void writeSourceBytes(int fd, byte[] bytes);
+        /** {@code bytes} を受け手へ書いて {@code fd} を閉じる（{@code bytes} が投げても閉じる）。 */
+        void writeSourceBytes(int fd, Supplier<byte[]> bytes);
     }
 
-    private static final class OfferState {
+    /** 届いたドラッグ 1 つ（{@link #mine} が持つ）。 */
+    private final class OfferState implements AutoCloseable {
         final long proxy;
         final Set<String> mimes = new LinkedHashSet<>();
         int sourceActions = WlProtocol.WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY;
@@ -74,23 +78,41 @@ final class WaylandDataDevice implements AutoCloseable {
         OfferState(long proxy) {
             this.proxy = proxy;
         }
+
+        @Override
+        public void close() {
+            offers.remove(proxy);
+            if (activeOffer == this) activeOffer = null;
+            wire.offerDestroy(proxy);
+        }
     }
 
-    private static final class SourceState {
+    /** 始めたドラッグ 1 つ（{@link #mine} が持つ）。閉じると、結果 {@link #effect} を 1 度だけ知らせる。 */
+    private final class SourceState implements AutoCloseable {
         final long proxy;
         final DragData data;
         final Consumer<DropEffect> onComplete;
         int selectedAction = WlProtocol.WL_DATA_DEVICE_MANAGER_DND_ACTION_NONE;
-        boolean finished;
+        DropEffect effect = DropEffect.NONE;
 
         SourceState(long proxy, DragData data, Consumer<DropEffect> onComplete) {
             this.proxy = proxy;
             this.data = data;
             this.onComplete = onComplete;
         }
+
+        @Override
+        public void close() {
+            if (activeSource == this) activeSource = null;
+            OwnedResources end = new OwnedResources();
+            end.own(() -> onComplete.accept(effect));
+            end.own(() -> wire.sourceDestroy(proxy));
+            end.close();
+        }
     }
 
     private final Wire wire;
+    private final OwnedResources mine = new OwnedResources();
     private final long manager;
     private final long dataDevice;
     private final LongFunction<TargetSurface> targets;
@@ -99,7 +121,6 @@ final class WaylandDataDevice implements AutoCloseable {
     private final Map<Long, OfferState> offers = new HashMap<>();
     private OfferState activeOffer;
     private SourceState activeSource;
-    private boolean closed;
 
     WaylandDataDevice(Wire wire, long manager, long seat,
                       LongFunction<TargetSurface> targets, IntSupplier mods, IntSupplier buttonSerial) {
@@ -109,6 +130,7 @@ final class WaylandDataDevice implements AutoCloseable {
         this.mods = mods;
         this.buttonSerial = buttonSerial;
         this.dataDevice = wire.createDataDevice(manager, seat, this::onDataDevice);
+        mine.own(() -> wire.releaseDataDevice(dataDevice));
     }
 
     static WaylandDataDevice attach(WlConnection connection, WaylandGlobals globals, WaylandSeat seat,
@@ -131,8 +153,8 @@ final class WaylandDataDevice implements AutoCloseable {
             case WlProtocol.WL_DATA_DEVICE_EV_DATA_OFFER -> {
                 long offerProxy = e.o(0);
                 OfferState st = new OfferState(offerProxy);
-                offers.put(offerProxy, st);
                 wire.listenOffer(offerProxy, (p, op, ev) -> onOffer(st, op, ev));
+                offers.put(offerProxy, mine.own(st));
             }
             case WlProtocol.WL_DATA_DEVICE_EV_ENTER -> {
                 int serial = e.i(0);
@@ -141,7 +163,7 @@ final class WaylandDataDevice implements AutoCloseable {
                 double y = e.f(3);
                 long offerProxy = e.o(4);
                 OfferState st = offers.get(offerProxy);
-                if (activeOffer != null && activeOffer != st) destroyOffer(activeOffer);
+                if (activeOffer != st) mine.release(activeOffer);
                 activeOffer = st;
                 if (st == null || target == null) return;
                 st.enterSerial = serial;
@@ -167,36 +189,40 @@ final class WaylandDataDevice implements AutoCloseable {
                 OfferState st = activeOffer;
                 activeOffer = null;
                 if (st == null) return;
-                if (st.target != null) st.target.events().dragLeave();
-                destroyOffer(st);
+                lastly(st, () -> {
+                    if (st.target != null) st.target.events().dragLeave();
+                });
             }
             case WlProtocol.WL_DATA_DEVICE_EV_DROP -> {
                 OfferState st = activeOffer;
                 activeOffer = null;
-                if (st == null) return;
-                DropEffect result = DropEffect.NONE;
-                if (st.target != null && st.accepted) {
-                    DragData full = readFullData(st);
-                    result = st.target.events().dragDrop(
-                            px(st.target, st.lastX), py(st.target, st.lastY), mods.getAsInt(), full);
-                    if (result != DropEffect.NONE && wire.offerVersion(st.proxy) >= 3) {
-                        wire.offerFinish(st.proxy);
-                    }
-                } else if (st.target != null) {
-                    st.target.events().dragLeave();
-                }
-                destroyOffer(st);
+                if (st != null) lastly(st, () -> drop(st));
             }
             case WlProtocol.WL_DATA_DEVICE_EV_SELECTION -> {
-                long selProxy = e.o(0);
-                if (selProxy != 0L) {
-                    OfferState st = offers.remove(selProxy);
-                    if (st != null && st != activeOffer) wire.offerDestroy(selProxy);
-                }
+                OfferState st = offers.get(e.o(0));
+                if (st != activeOffer) mine.release(st);
             }
             default -> {
             }
         }
+    }
+
+    /** {@code last} をして（投げても）、済んだドラッグ {@code st} を返す（返さないと、渡す側が待ち続ける）。 */
+    private void lastly(OfferState st, Runnable last) {
+        OwnedResources end = new OwnedResources();
+        end.own(() -> mine.release(st));
+        end.own(last::run);
+        end.close();
+    }
+
+    private void drop(OfferState st) {
+        if (st.target == null) return;
+        if (!st.accepted) {
+            st.target.events().dragLeave();
+            return;
+        }
+        DropEffect result = st.target.events().dragDrop(px(st.target, st.lastX), py(st.target, st.lastY), mods.getAsInt(), readFullData(st));
+        if (result != DropEffect.NONE && wire.offerVersion(st.proxy) >= 3) wire.offerFinish(st.proxy);
     }
 
     private void onOffer(OfferState st, int opcode, WlEvent e) {
@@ -255,33 +281,29 @@ final class WaylandDataDevice implements AutoCloseable {
         return b.build();
     }
 
-    private void destroyOffer(OfferState st) {
-        offers.remove(st.proxy);
-        wire.offerDestroy(st.proxy);
-    }
-
     boolean startDrag(WaylandWindow origin, DragData data, Consumer<DropEffect> onComplete) {
         return origin != null && startDragSurface(origin.surface(), data, onComplete);
     }
 
     boolean startDragSurface(long originSurface, DragData data, Consumer<DropEffect> onComplete) {
-        if (closed || originSurface == 0L || data == null) return false;
-        if (activeSource != null) finishSource(activeSource, DropEffect.NONE);
+        if (mine.isClosed() || originSurface == 0L || data == null) return false;
+        mine.release(activeSource); // 前のドラッグは、受け取られずに終わる
         SourceState[] holder = new SourceState[1];
-        long sourceProxy = wire.createDataSource(manager, (p, op, ev) -> {
+        long proxy = wire.createDataSource(manager, (p, op, ev) -> {
             SourceState st = holder[0];
             if (st != null) onSource(st, op, ev);
         });
-        SourceState st = new SourceState(sourceProxy, data, onComplete);
-        holder[0] = st;
-        activeSource = st;
-        for (String mime : outgoingMimes(data)) {
-            wire.sourceOffer(sourceProxy, mime);
+        try {
+            for (String mime : outgoingMimes(data)) wire.sourceOffer(proxy, mime);
+            if (wire.sourceVersion(proxy) >= 3) wire.sourceSetActions(proxy, wlActions(data.allowedEffects()));
+            wire.startDrag(dataDevice, proxy, originSurface, 0L, buttonSerial.getAsInt());
+        } catch (RuntimeException | Error e) { // 始まっていないので、結果は知らせない
+            OwnedResources made = new OwnedResources();
+            made.own(() -> wire.sourceDestroy(proxy));
+            made.closeAfter(e);
+            throw e;
         }
-        if (wire.sourceVersion(sourceProxy) >= 3) {
-            wire.sourceSetActions(sourceProxy, wlActions(data.allowedEffects()));
-        }
-        wire.startDrag(dataDevice, sourceProxy, originSurface, 0L, buttonSerial.getAsInt());
+        activeSource = holder[0] = mine.own(new SourceState(proxy, data, onComplete));
         return true;
     }
 
@@ -290,7 +312,7 @@ final class WaylandDataDevice implements AutoCloseable {
             case WlProtocol.WL_DATA_SOURCE_EV_SEND -> {
                 String mime = e.s(0);
                 int fd = e.i(1);
-                wire.writeSourceBytes(fd, encodeOutgoing(st.data, mime));
+                wire.writeSourceBytes(fd, () -> encodeOutgoing(st.data, mime));
             }
             case WlProtocol.WL_DATA_SOURCE_EV_ACTION -> st.selectedAction = e.i(0);
             case WlProtocol.WL_DATA_SOURCE_EV_DND_FINISHED -> finishSource(st, fromWlAction(st.selectedAction));
@@ -301,36 +323,17 @@ final class WaylandDataDevice implements AutoCloseable {
     }
 
     private void finishSource(SourceState st, DropEffect effect) {
-        if (st.finished) return;
-        st.finished = true;
-        if (activeSource == st) activeSource = null;
-        wire.sourceDestroy(st.proxy);
-        st.onComplete.accept(effect);
+        st.effect = effect;
+        mine.release(st);
     }
 
     void windowClosed(WaylandWindow w) {
-        if (activeOffer != null && activeOffer.target instanceof WindowTarget wt && wt.window == w) {
-            OfferState st = activeOffer;
-            activeOffer = null;
-            destroyOffer(st);
-        }
+        if (activeOffer != null && activeOffer.target instanceof WindowTarget wt && wt.window == w) mine.release(activeOffer);
     }
 
     @Override
     public void close() {
-        if (closed) return;
-        closed = true;
-        if (activeOffer != null) {
-            destroyOffer(activeOffer);
-            activeOffer = null;
-        }
-        for (OfferState st : List.copyOf(offers.values())) {
-            destroyOffer(st);
-        }
-        if (activeSource != null) {
-            finishSource(activeSource, DropEffect.NONE);
-        }
-        if (dataDevice != 0L) wire.releaseDataDevice(dataDevice);
+        mine.close();
     }
 
     private static double px(TargetSurface t, double sx) { return sx * t.bufferScale(); }
@@ -470,62 +473,57 @@ final class WaylandDataDevice implements AutoCloseable {
 
         @Override
         public byte[] offerReceive(long offer, String mime) {
+            WaylandHandles h = c.handles();
+            OwnedResources ends = new OwnedResources(); // 管の両端
+            byte[] all;
             try (Arena a = Arena.ofConfined()) {
-                MemorySegment fds = a.allocate(8, 4);
-                if ((int) Wl.pipe.invokeExact(fds.address()) != 0) return new byte[0];
-                int readFd = fds.get(JAVA_INT, 0);
-                int writeFd = fds.get(JAVA_INT, 4);
-                try {
-                    c.req(offer, WlProtocol.WL_DATA_OFFER_RECEIVE).s(mime).h(writeFd).send();
-                    int closedW = (int) Wl.close.invokeExact(writeFd);
-                    writeFd = -1;
-                    int fl = (int) Wl.wl_display_flush.invokeExact(c.display());
-                    ByteArrayOutputStream out = new ByteArrayOutputStream();
-                    MemorySegment buf = a.allocate(4096, 1);
-                    MemorySegment pfd = a.allocate(8, 4);
-                    pfd.set(JAVA_INT, 0, readFd);
-                    pfd.set(java.lang.foreign.ValueLayout.JAVA_SHORT, 4, Wl.POLLIN);
-                    while (true) {
-                        int ready = (int) Wl.poll.invokeExact(pfd.address(), 1L, 500);
-                        if (ready <= 0) break;
-                        long n = (long) Wl.read.invokeExact(readFd, buf.address(), 4096L);
-                        if (n <= 0) break;
-                        byte[] chunk = new byte[(int) n];
-                        MemorySegment.copy(buf, JAVA_BYTE, 0, chunk, 0, chunk.length);
-                        out.write(chunk);
-                    }
-                    return out.toByteArray();
-                } finally {
-                    if (writeFd >= 0) { int r = (int) Wl.close.invokeExact(writeFd); }
-                    int r = (int) Wl.close.invokeExact(readFd);
-                }
-            } catch (Throwable t) {
-                throw Wl.rethrow(t);
+                MemorySegment pair = a.allocate(8, 4);
+                if (!h.pipe(pair.address())) return new byte[0];
+                int readFd = pair.get(JAVA_INT, 0), writeFd = pair.get(JAVA_INT, 4);
+                ends.own(() -> h.closeDescriptor(readFd));
+                AutoCloseable writer = ends.own(() -> h.closeDescriptor(writeFd));
+                c.req(offer, WlProtocol.WL_DATA_OFFER_RECEIVE).s(mime).h(writeFd).send();
+                ends.release(writer); // こちらの書く側を閉じないと、読む側が終わりを知れない
+                h.flush(c.display());
+                all = readAll(h, readFd, a);
+            } catch (RuntimeException | Error e) {
+                ends.closeAfter(e);
+                throw e;
             }
+            ends.close();
+            return all;
+        }
+
+        private static byte[] readAll(WaylandHandles h, int fd, Arena a) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            MemorySegment buf = a.allocate(4096, 1), poll = a.allocate(8, 4);
+            poll.set(JAVA_INT, 0, fd);
+            poll.set(java.lang.foreign.ValueLayout.JAVA_SHORT, 4, Wl.POLLIN);
+            while (h.poll(poll.address(), 1L, 500) > 0) {
+                long n = h.read(fd, buf.address(), buf.byteSize());
+                if (n <= 0) break;
+                out.writeBytes(buf.asSlice(0, n).toArray(JAVA_BYTE));
+            }
+            return out.toByteArray();
         }
 
         @Override
-        public void writeSourceBytes(int fd, byte[] bytes) {
+        public void writeSourceBytes(int fd, Supplier<byte[]> bytes) {
+            WaylandHandles h = c.handles();
+            OwnedResources given = new OwnedResources();
+            given.own(() -> h.closeDescriptor(fd));
             try (Arena a = Arena.ofConfined()) {
-                if (bytes.length > 0) {
-                    MemorySegment seg = a.allocate(bytes.length, 1);
-                    MemorySegment.copy(bytes, 0, seg, JAVA_BYTE, 0, bytes.length);
-                    long offset = 0;
-                    while (offset < bytes.length) {
-                        long n = (long) Wl.write.invokeExact(fd, seg.address() + offset, bytes.length - offset);
-                        if (n <= 0) break;
-                        offset += n;
-                    }
+                MemorySegment all = a.allocateFrom(JAVA_BYTE, bytes.get());
+                for (long at = 0; at < all.byteSize(); ) {
+                    long n = h.write(fd, all.address() + at, all.byteSize() - at);
+                    if (n <= 0) break;
+                    at += n;
                 }
-            } catch (Throwable t) {
-                throw Wl.rethrow(t);
-            } finally {
-                try {
-                    int r = (int) Wl.close.invokeExact(fd);
-                } catch (Throwable ignored) {
-                    // クローズ失敗は無視
-                }
+            } catch (RuntimeException | Error e) {
+                given.closeAfter(e);
+                throw e;
             }
+            given.close();
         }
     }
 }

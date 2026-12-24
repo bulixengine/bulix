@@ -8,6 +8,7 @@ import static io.github.bulixengine.vulkan.VkStack.putPtr;
 import static java.lang.foreign.ValueLayout.JAVA_BYTE;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.CullMode;
 import io.github.bulixengine.platform.gpu.LoadOp;
 import io.github.bulixengine.platform.gpu.PipelineDesc;
@@ -21,9 +22,7 @@ import io.github.bulixengine.platform.gpu.ViewFormat;
 import io.github.bulixengine.vulkan.VkStructs.*;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -112,21 +111,21 @@ final class VkPipelines implements AutoCloseable {
     private final VkFunctions vk;
     private final VkStack stack;
     private final Consumer<Runnable> retire;
+    private final OwnedResources mine = new OwnedResources();
     private final Map<String, ShaderLayout> shaderLayouts = new HashMap<>();
     private final Map<RenderPassKey, Long> renderPasses = new HashMap<>();
     private final Map<PipelineKey, Long> pipelines = new HashMap<>();
-    private final List<Long> descriptorPools = new ArrayList<>();
+    /** 使っている記述子の池（使い終わりを待つ古い組は {@link #mine} だけが持つ）。 */
+    private OwnedResources descriptorPools = mine.own(new OwnedResources());
     private final Map<DescKey, Long> descriptorSets = new HashMap<>();
     private final DescKey probeKey = new DescKey();
     private final PipelineKey probePipeline = new PipelineKey();
     private final long[] scratchTexIds = new long[4];
     private final long[] scratchBufIds = new long[8];
-    private final List<Long> samplers = new ArrayList<>();
 
     private long activePool;
-    private boolean closed;
 
-    /** @param retire GPU が使い終わってから壊す口（{@link VkDevice#retireOrDestroy}） */
+    /** @param retire GPU が使い終わってから壊す口（{@link VkDevice#retire}） */
     VkPipelines(VkContext ctx, VkStack stack, Consumer<Runnable> retire) {
         this.retire = retire;
         this.ctx = ctx;
@@ -134,8 +133,20 @@ final class VkPipelines implements AutoCloseable {
         this.stack = stack;
     }
 
-    void trackSampler(long sampler) {
-        samplers.add(sampler);
+    long sampler(int vkFilter) {
+        try (VkStack s = stack.push()) {
+            MemorySegment ci = s.calloc(VkSamplerCreateInfo.SIZEOF);
+            putInt(ci, VkSamplerCreateInfo.sType, VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO);
+            putInt(ci, VkSamplerCreateInfo.magFilter, vkFilter);
+            putInt(ci, VkSamplerCreateInfo.minFilter, vkFilter);
+            putInt(ci, VkSamplerCreateInfo.mipmapMode, VK_SAMPLER_MIPMAP_MODE_NEAREST);
+            putInt(ci, VkSamplerCreateInfo.addressModeU, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE);
+            putInt(ci, VkSamplerCreateInfo.addressModeV, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE);
+            putInt(ci, VkSamplerCreateInfo.addressModeW, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE);
+            putFloat(ci, VkSamplerCreateInfo.maxAnisotropy, 1.0f);
+            return VkNames.create(stack, mine, "vkCreateSampler", p -> vk.vkCreateSampler(ctx.device, ci.address(), 0L, p),
+                    h -> vk.vkDestroySampler(ctx.device, h, 0L));
+        }
     }
 
     long pipelineLayout(ShaderProgram shader) {
@@ -186,7 +197,8 @@ final class VkPipelines implements AutoCloseable {
             putPtr(rpCi, VkRenderPassCreateInfo.pSubpasses, subpass);
             putInt(rpCi, VkRenderPassCreateInfo.dependencyCount, 1);
             putPtr(rpCi, VkRenderPassCreateInfo.pDependencies, dep);
-            long rp = create(s, p -> vk.vkCreateRenderPass(ctx.device, rpCi.address(), 0L, p), "vkCreateRenderPass");
+            long rp = VkNames.create(stack, mine, "vkCreateRenderPass", p -> vk.vkCreateRenderPass(ctx.device, rpCi.address(), 0L, p),
+                    h -> vk.vkDestroyRenderPass(ctx.device, h, 0L));
             renderPasses.put(key, rp);
             return rp;
         }
@@ -298,7 +310,8 @@ final class VkPipelines implements AutoCloseable {
             putPtr(gp, VkGraphicsPipelineCreateInfo.pDynamicState, dynamicState);
             putLong(gp, VkGraphicsPipelineCreateInfo.layout, sl.pipelineLayout());
             putLong(gp, VkGraphicsPipelineCreateInfo.renderPass, compatRp);
-            long pl = create(s, p -> vk.vkCreateGraphicsPipelines(ctx.device, 0L, 1, gp.address(), 0L, p), "vkCreateGraphicsPipelines");
+            long pl = VkNames.create(stack, mine, "vkCreateGraphicsPipelines", p -> vk.vkCreateGraphicsPipelines(ctx.device, 0L, 1, gp.address(), 0L, p),
+                    h -> vk.vkDestroyPipeline(ctx.device, h, 0L));
             pipelines.put(new PipelineKey().set(desc, colorFormat, depthFormat, samples), pl);
             return pl;
         }
@@ -370,10 +383,10 @@ final class VkPipelines implements AutoCloseable {
     /** 覚えた記述子を全て忘れる。記録中・実行中のフレームが結んでいるので、池はその場で空にせず、使い終わってから壊す。 */
     void invalidateCache() {
         descriptorSets.clear();
-        List<Long> old = List.copyOf(descriptorPools);
-        descriptorPools.clear();
+        OwnedResources old = descriptorPools;
+        descriptorPools = mine.own(new OwnedResources());
         activePool = 0L;
-        retire.accept(() -> { for (long p : old) vk.vkDestroyDescriptorPool(ctx.device, p, 0L); });
+        retire.accept(() -> mine.release(old));
     }
 
     private long allocateSet(long setLayout) {
@@ -407,9 +420,8 @@ final class VkPipelines implements AutoCloseable {
             putInt(ci, VkDescriptorPoolCreateInfo.maxSets, 512);
             putInt(ci, VkDescriptorPoolCreateInfo.poolSizeCount, 3);
             putPtr(ci, VkDescriptorPoolCreateInfo.pPoolSizes, sizes);
-            long pool = create(s, p -> vk.vkCreateDescriptorPool(ctx.device, ci.address(), 0L, p), "vkCreateDescriptorPool");
-            descriptorPools.add(pool);
-            return pool;
+            return VkNames.create(stack, descriptorPools, "vkCreateDescriptorPool", p -> vk.vkCreateDescriptorPool(ctx.device, ci.address(), 0L, p),
+                    h -> vk.vkDestroyDescriptorPool(ctx.device, h, 0L));
         }
     }
 
@@ -421,6 +433,7 @@ final class VkPipelines implements AutoCloseable {
     private ShaderLayout getOrCreateShaderLayout(ShaderProgram shader) {
         ShaderLayout sl = shaderLayouts.get(shader.id());
         if (sl != null) return sl;
+        OwnedResources parts = mine.own(new OwnedResources()); // 4 つそろわなければ残さない
         try (VkStack s = stack.push()) {
             boolean hasUbo = shader.uniformBlockBytes() > 0;
             int nt = shader.samplers().size();
@@ -438,17 +451,24 @@ final class VkPipelines implements AutoCloseable {
             putInt(dslCi, VkDescriptorSetLayoutCreateInfo.sType, VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO);
             putInt(dslCi, VkDescriptorSetLayoutCreateInfo.bindingCount, nBindings);
             putPtr(dslCi, VkDescriptorSetLayoutCreateInfo.pBindings, bindings);
-            long dsl = create(s, p -> vk.vkCreateDescriptorSetLayout(ctx.device, dslCi.address(), 0L, p), "vkCreateDescriptorSetLayout");
+            long dsl = VkNames.create(stack, parts, "vkCreateDescriptorSetLayout", p -> vk.vkCreateDescriptorSetLayout(ctx.device, dslCi.address(), 0L, p),
+                    h -> vk.vkDestroyDescriptorSetLayout(ctx.device, h, 0L));
 
             MemorySegment plCi = s.calloc(VkPipelineLayoutCreateInfo.SIZEOF);
             putInt(plCi, VkPipelineLayoutCreateInfo.sType, VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO);
             putInt(plCi, VkPipelineLayoutCreateInfo.setLayoutCount, 1);
             putPtr(plCi, VkPipelineLayoutCreateInfo.pSetLayouts, s.longs(dsl));
-            long pl = create(s, p -> vk.vkCreatePipelineLayout(ctx.device, plCi.address(), 0L, p), "vkCreatePipelineLayout");
+            long pl = VkNames.create(stack, parts, "vkCreatePipelineLayout", p -> vk.vkCreatePipelineLayout(ctx.device, plCi.address(), 0L, p),
+                    h -> vk.vkDestroyPipelineLayout(ctx.device, h, 0L));
 
-            sl = new ShaderLayout(dsl, pl, loadShaderModule(shader, "vert"), loadShaderModule(shader, "frag"));
+            sl = new ShaderLayout(dsl, pl, loadShaderModule(parts, shader, "vert"), loadShaderModule(parts, shader, "frag"));
             shaderLayouts.put(shader.id(), sl);
             return sl;
+        } catch (RuntimeException | Error e) {
+            OwnedResources undo = new OwnedResources();
+            undo.own(() -> mine.release(parts));
+            undo.closeAfter(e);
+            throw e;
         }
     }
 
@@ -460,7 +480,7 @@ final class VkPipelines implements AutoCloseable {
         putInt(bindings, at + VkDescriptorSetLayoutBinding.stageFlags, stages);
     }
 
-    private long loadShaderModule(ShaderProgram shader, String stage) {
+    private long loadShaderModule(OwnedResources owner, ShaderProgram shader, String stage) {
         byte[] bytes = shader.spirv(stage);
         try (Arena a = Arena.ofConfined(); VkStack s = stack.push()) {
             MemorySegment code = a.allocate(bytes.length, 4);
@@ -469,15 +489,9 @@ final class VkPipelines implements AutoCloseable {
             putInt(ci, VkShaderModuleCreateInfo.sType, VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO);
             putLong(ci, VkShaderModuleCreateInfo.codeSize, bytes.length);
             putPtr(ci, VkShaderModuleCreateInfo.pCode, code);
-            return create(s, p -> vk.vkCreateShaderModule(ctx.device, ci.address(), 0L, p), "vkCreateShaderModule");
+            return VkNames.create(stack, owner, "vkCreateShaderModule", p -> vk.vkCreateShaderModule(ctx.device, ci.address(), 0L, p),
+                    h -> vk.vkDestroyShaderModule(ctx.device, h, 0L));
         }
-    }
-
-    /** 作る関数 {@code call}（出力のハンドルの番地を受ける）を呼び、確かめてハンドルを返す。 */
-    private static long create(VkStack s, java.util.function.LongToIntFunction call, String op) {
-        MemorySegment p = s.calloc(8);
-        VkContext.vkCheck(call.applyAsInt(p.address()), op);
-        return p.get(JAVA_LONG, 0);
     }
 
     static int vkFormat(TextureFormat fmt, int depthFormat) {
@@ -521,23 +535,6 @@ final class VkPipelines implements AutoCloseable {
 
     @Override
     public void close() {
-        if (closed) return;
-        closed = true;
-        descriptorSets.clear();
-        for (long p : descriptorPools) vk.vkDestroyDescriptorPool(ctx.device, p, 0L);
-        descriptorPools.clear();
-        for (long pl : pipelines.values()) vk.vkDestroyPipeline(ctx.device, pl, 0L);
-        pipelines.clear();
-        for (long rp : renderPasses.values()) vk.vkDestroyRenderPass(ctx.device, rp, 0L);
-        renderPasses.clear();
-        for (ShaderLayout sl : shaderLayouts.values()) {
-            vk.vkDestroyPipelineLayout(ctx.device, sl.pipelineLayout(), 0L);
-            vk.vkDestroyDescriptorSetLayout(ctx.device, sl.setLayout(), 0L);
-            vk.vkDestroyShaderModule(ctx.device, sl.vertModule(), 0L);
-            vk.vkDestroyShaderModule(ctx.device, sl.fragModule(), 0L);
-        }
-        shaderLayouts.clear();
-        for (long s : samplers) vk.vkDestroySampler(ctx.device, s, 0L);
-        samplers.clear();
+        mine.close();
     }
 }

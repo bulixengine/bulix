@@ -3,6 +3,7 @@ package io.github.bulixengine.core.net;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.host.HttpFetcher;
 import io.github.bulixengine.host.NetworkPolicy;
+import io.github.bulixengine.platform.OwnedResources;
 import javax.net.ssl.SNIHostName;
 import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSocket;
@@ -33,6 +34,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.InflaterInputStream;
 
@@ -58,10 +60,17 @@ public final class SafeHttpClient implements HttpFetcher {
     private static final int MAX_LINE_BYTES = 8 * 1024;
 
     private final NetworkPolicy policy;
+    /** 繋ぐ前の口を作る（試験は失敗を注入する口を渡す）。 */
+    private final Supplier<Socket> sockets;
 
     /** @param policy 許可・私設網遮断・許可ドメインの判定（呼び出しのたびに読むので、実行中に変えてよい） */
     public SafeHttpClient(NetworkPolicy policy) {
+        this(policy, Socket::new);
+    }
+
+    SafeHttpClient(NetworkPolicy policy, Supplier<Socket> sockets) {
         this.policy = java.util.Objects.requireNonNull(policy, "policy");
+        this.sockets = sockets;
     }
 
     @FunctionalInterface
@@ -171,20 +180,11 @@ public final class SafeHttpClient implements HttpFetcher {
                     throw new IOException("Response exceeds download limit");
                 }
 
-                InputStream body = socket.getInputStream();
-                if (head.chunked) {
-                    body = new ChunkedInputStream(body);
-                } else if (head.contentLength >= 0) {
-                    body = new FixedLengthInputStream(body, head.contentLength);
+                InputStream body = new BufferedInputStream(framed(socket, head), 8192);
+                // 展開器はネイティブのメモリを持つので、読み終わったら（失敗しても）閉じる
+                try (InputStream content = head.gzip ? new GZIPInputStream(body) : head.deflate ? new InflaterInputStream(body) : body) {
+                    consumer.accept(new LimitedInputStream(content, maxBytes), head.contentLength);
                 }
-                body = new BufferedInputStream(body, 8192);
-                if (head.gzip) {
-                    body = new GZIPInputStream(body);
-                } else if (head.deflate) {
-                    body = new InflaterInputStream(body);
-                }
-
-                consumer.accept(new LimitedInputStream(body, maxBytes), head.contentLength);
                 return;
             }
         }
@@ -295,18 +295,19 @@ public final class SafeHttpClient implements HttpFetcher {
                     return;
                 }
 
-                InputStream body = socket.getInputStream();
-                if (head.chunked) {
-                    body = new ChunkedInputStream(body);
-                } else if (head.contentLength >= 0) {
-                    body = new FixedLengthInputStream(body, head.contentLength);
-                }
-                body = new BufferedInputStream(body, 64 * 1024);
+                InputStream body = new BufferedInputStream(framed(socket, head), 64 * 1024);
                 consumer.accept(streamHead, new LimitedInputStream(body, maxBytes));
                 return;
             }
         }
         throw new IOException("Too many redirects");
+    }
+
+    /** 応答の本文（長さか塊の区切りで終わる）。接続は呼び手が閉じる。 */
+    private static InputStream framed(Socket socket, HttpHead head) throws IOException {
+        InputStream body = socket.getInputStream();
+        if (head.chunked) return new ChunkedInputStream(body);
+        return head.contentLength >= 0 ? new FixedLengthInputStream(body, head.contentLength) : body;
     }
 
     private URI parseAndValidate(String urlString) throws IOException {
@@ -423,7 +424,7 @@ public final class SafeHttpClient implements HttpFetcher {
         return Arrays.asList(resolved);
     }
 
-    private static Socket openSocket(URI uri, List<InetAddress> addresses) throws IOException {
+    private Socket openSocket(URI uri, List<InetAddress> addresses) throws IOException {
         String scheme = uri.getScheme().toLowerCase(Locale.ROOT);
         boolean https = scheme.equals("https");
         int port = uri.getPort() != -1 ? uri.getPort() : (https ? 443 : 80);
@@ -431,8 +432,9 @@ public final class SafeHttpClient implements HttpFetcher {
 
         IOException last = null;
         for (InetAddress address : addresses) {
-            Socket raw = new Socket();
+            OwnedResources opened = new OwnedResources();
             try {
+                Socket raw = opened.own(sockets.get());
                 raw.connect(new InetSocketAddress(address, port), CONNECT_TIMEOUT_MS);
                 raw.setSoTimeout(READ_TIMEOUT_MS);
                 raw.setTcpNoDelay(true);
@@ -448,13 +450,12 @@ public final class SafeHttpClient implements HttpFetcher {
                 ssl.setSSLParameters(parameters);
                 ssl.startHandshake();
                 return ssl;
-            } catch (IOException | RuntimeException e) {
+            } catch (IOException | RuntimeException e) { // 次のアドレスを試す
+                opened.closeAfter(e);
                 last = e instanceof IOException io ? io : new IOException(e);
-                try {
-                    raw.close();
-                } catch (IOException ignored) {
-                    // 接続に失敗したソケットの後始末。次のアドレスを試す。
-                }
+            } catch (Error e) {
+                opened.closeAfter(e);
+                throw e;
             }
         }
         throw last != null ? last : new IOException("No address for " + host);

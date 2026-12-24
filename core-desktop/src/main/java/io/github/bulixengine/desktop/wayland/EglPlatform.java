@@ -3,6 +3,7 @@ package io.github.bulixengine.desktop.wayland;
 import static io.github.bulixengine.gl.Gl.*;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.gl.GlApi;
 import io.github.bulixengine.gl.GlPlatform;
 import io.github.bulixengine.desktop.gl.FfmGlApi;
@@ -25,11 +26,12 @@ import java.nio.ByteOrder;
 final class EglPlatform implements GlPlatform {
     private final WaylandWindow window;
     private final Egl egl;
-    private long eglWindow, surface, context;
-    private final FfmGlApi gl;
+    private final WaylandHandles handles;
+    private final OwnedResources mine = new OwnedResources();
+    private final long eglWindow, surface, context;
+    private final GlApi gl;
     private int windowW, windowH;
-    private boolean closed;
-    /** 題の棒の帯の写し（テクスチャと読む framebuffer・送った画素とその描いた回）。 */
+    /** 題の棒の帯の写し（テクスチャと読む framebuffer・送った画素とその描いた回）。コンテキストの中の物で、コンテキストと一緒に消える。 */
     private int bandTexture, bandFramebuffer, bandW, bandH;
     private long bandDrawn = -1;
     private ByteBuffer bandBytes;
@@ -37,39 +39,58 @@ final class EglPlatform implements GlPlatform {
     private boolean capture;
     private int[] captured;
 
-    /** 窓 {@code window} の面にコンテキストを作って現在にする（作れなければ投げ、作りかけの物は消す）。 */
+    /** 窓 {@code window} の面にコンテキストを作って現在にする（作れなければ、作りかけの物を消して投げる。前のコンテキストへ戻すのは {@link WaylandGpuTarget#gl}）。 */
     EglPlatform(WaylandWindow window, Egl egl) {
         this.window = window;
         this.egl = egl;
+        this.handles = egl.handles;
         try {
             windowW = window.bufferPixelWidth();
             windowH = window.bufferPixelHeight();
-            eglWindow = (long) Egl.wl_egl_window_create.invokeExact(window.surface(), windowW, windowH);
-            if (eglWindow == 0L) throw new IllegalStateException("wl_egl_window を作れない");
-            try (Arena a = Arena.ofConfined()) {
-                var attribs = a.allocateFrom(JAVA_INT, Egl.EGL_CONTEXT_MAJOR_VERSION, 3, Egl.EGL_CONTEXT_MINOR_VERSION, 2,
-                        Egl.EGL_CONTEXT_OPENGL_PROFILE_MASK, Egl.EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT,
-                        Egl.EGL_CONTEXT_OPENGL_FORWARD_COMPATIBLE, Egl.EGL_TRUE, Egl.EGL_NONE);
-                context = (long) Egl.eglCreateContext.invokeExact(egl.display, egl.config, 0L, attribs.address());
-            }
-            if (context == 0L) throw new IllegalStateException("OpenGL 3.2 core のコンテキストを作れない: " + Egl.error());
-            surface = (long) Egl.eglCreateWindowSurface.invokeExact(egl.display, egl.config, eglWindow, 0L);
-            if (surface == 0L) throw new IllegalStateException("EGL の窓の面を作れない: " + Egl.error());
+            long w = eglWindow = handles.createEglWindow(window.surface(), windowW, windowH);
+            if (w == 0L) throw new IllegalStateException("wl_egl_window を作れない");
+            mine.own(() -> handles.destroyEglWindow(w));
+            long c = context = handles.createContext(egl.display, egl.config);
+            if (c == 0L) throw new IllegalStateException("OpenGL 3.2 core のコンテキストを作れない: " + handles.eglError());
+            mine.own(() -> handles.destroyContext(egl.display, c));
+            long s = surface = handles.createSurface(egl.display, egl.config, w);
+            if (s == 0L) throw new IllegalStateException("EGL の窓の面を作れない: " + handles.eglError());
+            mine.own(() -> handles.destroySurface(egl.display, s));
+            mine.own(this::leave);
             makeCurrent();
-            int interval = (int) Egl.eglSwapInterval.invokeExact(egl.display, 0);
-            GlFunctions functions = new GlFunctions(Egl::proc);
-            if (!functions.has("glBlitFramebuffer")) throw new IllegalStateException("OpenGL 3.2 の関数が無い: " + functions.missing());
-            this.gl = new FfmGlApi(functions);
-            if (!gl.version(3, 2)) throw new IllegalStateException("OpenGL 3.2 に満たない: " + gl.describe());
-        } catch (Throwable t) {
-            close();
-            throw Wl.rethrow(t);
+            handles.swapInterval(egl.display, 0);
+            this.gl = handles.gl().open(mine.own(handles.arena()));
+        } catch (RuntimeException | Error e) {
+            mine.closeAfter(e);
+            throw e;
         }
     }
 
-    private void makeCurrent() throws Throwable {
-        if ((int) Egl.eglMakeCurrent.invokeExact(egl.display, surface, surface, context) != Egl.EGL_TRUE) {
-            throw new IllegalStateException("GL のコンテキストを現在にできない: " + Egl.error());
+    /** 現在のコンテキストの GL の口を開く所（試験が差し替える。{@link WaylandHandles#gl}）。 */
+    @FunctionalInterface
+    interface GlOpener {
+        GlApi open(Arena arena);
+    }
+
+    /** 現在のコンテキストの GL の口（受け渡しの面は {@code arena} に取る）。OpenGL 3.2 に満たなければ投げる。 */
+    static GlApi openGl(Arena arena) {
+        GlFunctions functions = new GlFunctions(WaylandHandles::proc);
+        if (!functions.has("glBlitFramebuffer")) throw new IllegalStateException("OpenGL 3.2 の関数が無い: " + functions.missing());
+        FfmGlApi gl = new FfmGlApi(functions, arena);
+        if (!gl.version(3, 2)) throw new IllegalStateException("OpenGL 3.2 に満たない: " + gl.describe());
+        return gl;
+    }
+
+    private void makeCurrent() {
+        if (!handles.makeCurrent(egl.display, surface, context)) {
+            throw new IllegalStateException("GL のコンテキストを現在にできない: " + handles.eglError());
+        }
+    }
+
+    /** このコンテキストが現在なら外す（ほかの窓のコンテキストが現在なら触らない）。 */
+    private void leave() {
+        if (handles.currentContext() == context && !handles.makeCurrent(egl.display, 0L, 0L)) {
+            throw new IllegalStateException("GL のコンテキストを外せない: " + handles.eglError());
         }
     }
 
@@ -85,11 +106,7 @@ final class EglPlatform implements GlPlatform {
 
     @Override
     public void enter() {
-        try {
-            if ((long) Egl.eglGetCurrentContext.invokeExact() != context) makeCurrent();
-        } catch (Throwable t) {
-            throw Wl.rethrow(t);
-        }
+        if (handles.currentContext() != context) makeCurrent();
     }
 
     @Override
@@ -102,11 +119,7 @@ final class EglPlatform implements GlPlatform {
     public void framebufferSize(int[] out) {
         int w = window.bufferPixelWidth(), h = window.bufferPixelHeight();
         if (w != windowW || h != windowH) {
-            try {
-                Egl.wl_egl_window_resize.invokeExact(eglWindow, w, h, 0, 0); // 次に描く裏の面から新しい大きさ
-            } catch (Throwable t) {
-                throw Wl.rethrow(t);
-            }
+            handles.resizeEglWindow(eglWindow, w, h); // 次に描く裏の面から新しい大きさ
             windowW = w;
             windowH = h;
         }
@@ -123,34 +136,28 @@ final class EglPlatform implements GlPlatform {
             capture = false;
         }
         window.beforeCommit();
-        try {
-            int ok = (int) Egl.eglSwapBuffers.invokeExact(egl.display, surface);
-        } catch (Throwable t) {
-            throw Wl.rethrow(t);
-        }
+        handles.swapBuffers(egl.display, surface);
     }
 
-    /** 題の棒の画素を窓の面の上の帯へ写す（変わったときだけ送り直す）。 */
+    /**
+     * 題の棒の画素を窓の面の上の帯へ写す（変わったときだけ送り直す）。フレームの外の状態は {@link io.github.bulixengine.gl.GlSurface} と同じ決まり
+     * （窓の描画先・鋏なし・結んだテクスチャなし・画素の転送は既定）: 問い合わせずに使い、そこへ戻す。
+     */
     private void drawBand(WaylandTitleBar title) {
         int[] px = title.pixels();
         if (px == null) return;
         int w = title.pixelWidth(), h = title.pixelHeight();
-        if (bandTexture == 0) {
-            bandTexture = gl.glGenTextures();
-            bandFramebuffer = gl.glGenFramebuffers();
-        }
+        if (bandTexture == 0) bandTexture = gl.glGenTextures();
+        if (bandFramebuffer == 0) bandFramebuffer = gl.glGenFramebuffers();
         if (title.drawn() != bandDrawn || w != bandW || h != bandH) upload(px, w, h, title.drawn());
-        int prevRead = gl.glGetInteger(GL_READ_FRAMEBUFFER_BINDING), prevDraw = gl.glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
-        boolean scissor = gl.glIsEnabled(GL_SCISSOR_TEST);
-        gl.glBindFramebuffer(GL_READ_FRAMEBUFFER, bandFramebuffer);
-        gl.glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, bandTexture, 0);
-        gl.glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-        gl.glDisable(GL_SCISSOR_TEST);
-        int top = windowH; // 画素の行 0（題の棒の上の端）を面の上の端へ: 下が原点なので上下を返して写す
-        gl.glBlitFramebuffer(0, 0, w, h, 0, top, w, top - h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
-        if (scissor) gl.glEnable(GL_SCISSOR_TEST);
-        gl.glBindFramebuffer(GL_READ_FRAMEBUFFER, prevRead);
-        gl.glBindFramebuffer(GL_DRAW_FRAMEBUFFER, prevDraw);
+        try {
+            gl.glBindFramebuffer(GL_READ_FRAMEBUFFER, bandFramebuffer);
+            gl.glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, bandTexture, 0);
+            int top = windowH; // 画素の行 0（題の棒の上の端）を面の上の端へ: 下が原点なので上下を返して写す
+            gl.glBlitFramebuffer(0, 0, w, h, 0, top, w, top - h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        } finally {
+            gl.glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+        }
     }
 
     private void upload(int[] px, int w, int h, long drawn) {
@@ -161,21 +168,18 @@ final class EglPlatform implements GlPlatform {
             bandBytes.putInt(i * 4, (p & 0xFF00FF00) | ((p >>> 16) & 0xFF) | ((p & 0xFF) << 16));
         }
         bandBytes.position(0).limit(bytes);
-        int prevTexture = gl.glGetInteger(GL_TEXTURE_BINDING_2D);
-        int prevAlign = gl.glGetInteger(GL_UNPACK_ALIGNMENT), prevRow = gl.glGetInteger(GL_UNPACK_ROW_LENGTH);
-        gl.glBindTexture(GL_TEXTURE_2D, bandTexture);
-        gl.glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-        gl.glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-        if (w != bandW || h != bandH) {
-            gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-            gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-            gl.glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, bandBytes);
-        } else {
-            gl.glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, bandBytes);
+        try {
+            gl.glBindTexture(GL_TEXTURE_2D, bandTexture);
+            if (w != bandW || h != bandH) {
+                gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+                gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+                gl.glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, bandBytes);
+            } else {
+                gl.glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, bandBytes);
+            }
+        } finally {
+            gl.glBindTexture(GL_TEXTURE_2D, 0);
         }
-        gl.glPixelStorei(GL_UNPACK_ALIGNMENT, prevAlign);
-        gl.glPixelStorei(GL_UNPACK_ROW_LENGTH, prevRow);
-        gl.glBindTexture(GL_TEXTURE_2D, prevTexture);
         bandW = w;
         bandH = h;
         bandDrawn = drawn;
@@ -195,12 +199,7 @@ final class EglPlatform implements GlPlatform {
     private int[] readWindow() {
         int w = windowW, h = windowH;
         ByteBuffer b = ByteBuffer.allocateDirect(w * h * 4).order(ByteOrder.LITTLE_ENDIAN);
-        int prevRead = gl.glGetInteger(GL_READ_FRAMEBUFFER_BINDING), prevPack = gl.glGetInteger(GL_PACK_ALIGNMENT);
-        gl.glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
-        gl.glPixelStorei(GL_PACK_ALIGNMENT, 4);
-        gl.glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, b);
-        gl.glPixelStorei(GL_PACK_ALIGNMENT, prevPack);
-        gl.glBindFramebuffer(GL_READ_FRAMEBUFFER, prevRead);
+        gl.glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, b); // 窓の描画先が結んである
         int[] out = new int[w * h];
         for (int y = 0; y < h; y++) { // 下が原点の行を上からへ・R・G・B・A のバイトを ARGB へ
             for (int x = 0; x < w; x++) {
@@ -228,33 +227,6 @@ final class EglPlatform implements GlPlatform {
 
     @Override
     public void close() {
-        if (closed) return;
-        closed = true;
-        try {
-            if (bandTexture != 0 && gl != null) {
-                enter();
-                gl.glDeleteTextures(bandTexture);
-                gl.glDeleteFramebuffers(bandFramebuffer);
-            }
-            if (context != 0L) {
-                if ((long) Egl.eglGetCurrentContext.invokeExact() == context) {
-                    int released = (int) Egl.eglMakeCurrent.invokeExact(egl.display, 0L, 0L, 0L);
-                }
-                int deleted = (int) Egl.eglDestroyContext.invokeExact(egl.display, context);
-                context = 0L;
-            }
-            if (surface != 0L) {
-                int destroyed = (int) Egl.eglDestroySurface.invokeExact(egl.display, surface);
-                surface = 0L;
-            }
-            if (eglWindow != 0L) {
-                Egl.wl_egl_window_destroy.invokeExact(eglWindow);
-                eglWindow = 0L;
-            }
-        } catch (Throwable t) {
-            throw Wl.rethrow(t);
-        } finally {
-            if (gl != null) gl.close();
-        }
+        mine.close();
     }
 }

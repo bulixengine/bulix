@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.host;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.media.AudioOutput;
 
 import javax.sound.sampled.AudioFormat;
@@ -16,24 +17,47 @@ import java.nio.ByteOrder;
 public final class JavaSoundSink implements AudioOutput {
     static final int BUFFER_MILLIS = 500;
 
+    /** JDK の音の線を取る口（試験は偽の線を渡す）。 */
+    interface Lines {
+        SourceDataLine line(AudioFormat format) throws LineUnavailableException;
+    }
+
+    private final Lines lines;
     private SourceDataLine line;
+    /** 開いた線と、閉じる前に止める手順。 */
+    private OwnedResources opened = new OwnedResources();
     private int frameBytes;
+
+    public JavaSoundSink() {
+        this(AudioSystem::getSourceDataLine);
+    }
+
+    JavaSoundSink(Lines lines) {
+        this.lines = lines;
+    }
 
     @Override
     public boolean open(int sampleRate, int channels) {
         if (line != null) throw new IllegalStateException("開いている");
         if (sampleRate <= 0 || channels < 1 || channels > 2) return false;
         AudioFormat format = format(sampleRate, channels);
+        OwnedResources mine = new OwnedResources();
         try {
-            SourceDataLine l = AudioSystem.getSourceDataLine(format);
+            SourceDataLine l = mine.own(lines.line(format));
             frameBytes = format.getFrameSize();
             int bytes = (int) ((long) sampleRate * BUFFER_MILLIS / 1000) * frameBytes;
             l.open(format, bytes);
+            mine.own(l::stop);
             l.start();
             line = l;
+            opened = mine;
             return true;
         } catch (LineUnavailableException | IllegalArgumentException | SecurityException e) {
+            mine.closeAfter(e);
             return false; // 出力の機器が無い・形を受けない
+        } catch (RuntimeException | Error e) {
+            mine.closeAfter(e);
+            throw e;
         }
     }
 
@@ -69,11 +93,7 @@ public final class JavaSoundSink implements AudioOutput {
 
     @Override
     public void close() {
-        SourceDataLine l = line;
         line = null;
-        if (l != null) {
-            l.stop();
-            l.close();
-        }
+        opened.close();
     }
 }

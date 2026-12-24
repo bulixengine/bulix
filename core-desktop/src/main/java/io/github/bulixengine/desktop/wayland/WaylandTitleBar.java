@@ -1,5 +1,6 @@
 package io.github.bulixengine.desktop.wayland;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.HostInput;
 import io.github.bulixengine.host.MouseButton;
@@ -62,6 +63,7 @@ final class WaylandTitleBar implements AutoCloseable {
     }
 
     private final LongSupplier clock;
+    private final OwnedResources mine = new OwnedResources();
     private final View view;
     private int width, scale;
     private String classes;
@@ -74,14 +76,19 @@ final class WaylandTitleBar implements AutoCloseable {
         this.width = width;
         this.scale = scale;
         // 公開のビュー（M6f-7A。前は内部の StandaloneHost と CPU の描画先）: 呼び手方式・手で進める時計で、窓の系のスレッドが論理も描画も回す
-        this.view = BulixEngine.html(PAGE).size(width, HEIGHT).devicePixelRatio(scale).clearColor(0).manualTime().build();
-        view.post(w -> {
-            var doc = w.getDocument();
-            doc.getElementById("title").setTextContent(title);
-            listen(doc.getElementById("minimize"), actions::minimize);
-            listen(doc.getElementById("maximize"), actions::toggleMaximize);
-            listen(doc.getElementById("close"), actions::close);
-        }).join();
+        this.view = mine.own(BulixEngine.html(PAGE).size(width, HEIGHT).devicePixelRatio(scale).clearColor(0).manualTime().build()); // 専用のエンジンも閉じる
+        try {
+            view.post(w -> {
+                var doc = w.getDocument();
+                doc.getElementById("title").setTextContent(title);
+                listen(doc.getElementById("minimize"), actions::minimize);
+                listen(doc.getElementById("maximize"), actions::toggleMaximize);
+                listen(doc.getElementById("close"), actions::close);
+            }).join();
+        } catch (RuntimeException | Error e) {
+            mine.closeAfter(e);
+            throw e;
+        }
     }
 
     private static void listen(Element button, Runnable action) {
@@ -97,8 +104,8 @@ final class WaylandTitleBar implements AutoCloseable {
         boolean changed = width != this.width || scale != this.scale || !next.equals(classes);
         if (!changed && pixels != null) return false;
         if (!next.equals(classes)) {
-            classes = next;
             view.post(w -> w.getDocument().getBody().setClassName(next.trim())).join();
+            classes = next;
         }
         this.width = width;
         this.scale = scale;
@@ -152,6 +159,6 @@ final class WaylandTitleBar implements AutoCloseable {
 
     @Override
     public void close() {
-        view.close(); // 専用のエンジンも閉じる
+        mine.close();
     }
 }

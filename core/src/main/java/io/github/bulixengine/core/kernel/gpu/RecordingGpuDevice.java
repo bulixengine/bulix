@@ -234,12 +234,13 @@ public final class RecordingGpuDevice implements GpuDevice {
     }
 
     private final class Frame implements GpuFrame {
-        private boolean passOpen;
+        /** 閉じていないパス（無ければ null）。 */
+        private Pass open;
         private boolean ended;
 
         private void live() {
             if (ended) throw new IllegalStateException("提出済みのフレーム");
-            if (passOpen) throw new IllegalStateException("パスが開いたまま");
+            if (open != null) throw new IllegalStateException("パスが開いたまま");
         }
 
         @Override
@@ -279,8 +280,7 @@ public final class RecordingGpuDevice implements GpuDevice {
                     }
                 }
             }
-            passOpen = true;
-            return new Pass();
+            return open = new Pass();
         }
 
         @Override
@@ -336,10 +336,13 @@ public final class RecordingGpuDevice implements GpuDevice {
 
         @Override
         public void end() {
-            live();
+            if (ended) throw new IllegalStateException("提出済みのフレーム");
             ended = true;
             inFrame = false;
+            boolean left = open != null;
+            if (left) open.end();
             log.add(new Command.EndFrame(frames));
+            if (left) throw new IllegalStateException("パスが開いたまま"); // 終えてから知らせる
         }
 
         private final class Pass implements GpuPass {
@@ -386,7 +389,7 @@ public final class RecordingGpuDevice implements GpuDevice {
             public void end() {
                 if (done) throw new IllegalStateException("終えたパス");
                 done = true;
-                passOpen = false;
+                open = null;
                 log.add(new Command.EndPass());
             }
         }

@@ -11,7 +11,9 @@ import io.github.bulixengine.core.paint.budget.ResourceAccount;
 import io.github.bulixengine.core.paint.scene.Layerization;
 import io.github.bulixengine.core.raster.Matrix2D;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * GPU の描画器の保つ層の置き場（M3g-10。計画書 §1.20 決定 CI〜CP・§3.5d）: 層割りの層ごとの画素を層の画素の大きさのテクスチャに持ち、描く順の
@@ -36,6 +38,7 @@ final class GpuRetainedLayers implements LayerStore {
     private final float[] zero = new float[4];
     /** 層を保つか（既定は真。比較の基準）。 */
     boolean enabled = true;
+    private final OwnedTextures textures;
     private GpuTexture[] layers = new GpuTexture[0];
     /**
      * 前にずらした層の元のテクスチャ（次にずらすときの写し先。1 つだけ。M9-2K）: テクスチャを作って消すのは装置の資源の確保を伴い、窓がタイルを
@@ -70,6 +73,7 @@ final class GpuRetainedLayers implements LayerStore {
 
     GpuRetainedLayers(GpuRenderBackend gpu) {
         this.gpu = gpu;
+        this.textures = new OwnedTextures(gpu.device);
     }
 
     /** 矩形の木のある描画器なら保てる（前のフレームの拒否は覚えない。M9-2E）。 */
@@ -123,15 +127,15 @@ final class GpuRetainedLayers implements LayerStore {
     @Override
     public void remap(int[] from) {
         GpuTexture[] out = new GpuTexture[from.length];
-        boolean[] kept = new boolean[layers.length];
+        List<GpuTexture> left = new ArrayList<>(Arrays.asList(layers));
         for (int j = 0; j < from.length; j++) {
             if (from[j] < 0 || from[j] >= layers.length) continue;
             out[j] = layers[from[j]];
-            kept[from[j]] = true;
+            left.set(from[j], null);
         }
-        for (int i = 0; i < layers.length; i++) if (!kept[i] && layers[i] != null) layers[i].close();
         layers = out;
         placed = new Placed[from.length];
+        GpuOwnership.releaseIf(left, t -> t != null, t -> t, textures::release);
     }
 
     /** 主の描画先を根の段の描き直す範囲で開く（範囲の中は塗りの色で消す。範囲が空なら開かない: 根へは何も描かない）。 */
@@ -153,8 +157,9 @@ final class GpuRetainedLayers implements LayerStore {
         GpuTexture t = layers[i];
         if (t != null && t.width() == w && t.height() == h) return false;
         closeOpenLayer();
-        if (t != null) t.close();
-        layers[i] = gpu.createLayer(Math.max(1, w), Math.max(1, h));
+        layers[i] = null;
+        textures.release(t);
+        layers[i] = gpu.createLayer(textures, Math.max(1, w), Math.max(1, h));
         created++;
         return true;
     }
@@ -171,10 +176,11 @@ final class GpuRetainedLayers implements LayerStore {
         closeOpenLayer();
         int w = old.width(), h = old.height();
         if (Math.abs(dx) >= w || Math.abs(dy) >= h) return false;
-        GpuTexture moved = spare != null && spare.width() == w && spare.height() == h ? spare : null;
+        GpuTexture moved = spare;
         spare = null;
-        if (moved == null) {
-            moved = gpu.createLayer(w, h);
+        if (moved == null || moved.width() != w || moved.height() != h) {
+            textures.release(moved);
+            moved = gpu.createLayer(textures, w, h);
             created++;
         }
         Object key = layerKey(i);
@@ -300,16 +306,26 @@ final class GpuRetainedLayers implements LayerStore {
     @Override
     public void drop() {
         closeOpenLayer();
-        for (GpuTexture t : layers) if (t != null) t.close();
-        if (spare != null) spare.close();
+        abandon();
+    }
+
+    /** テクスチャを全て捨てる（大きさ・書体・矩形の木が変わった・フレームを描き終えられなかった）。何も描かない。次に保つフレームは全面。 */
+    void abandon() {
+        forget();
+        textures.releaseAll();
+    }
+
+    /** 描画器を閉じた。 */
+    void close() {
+        forget();
+        textures.close();
+    }
+
+    private void forget() {
+        openLayer = -1;
         spare = null;
         layers = new GpuTexture[0];
         placed = new Placed[0];
-    }
-
-    /** テクスチャを全て捨てる（大きさ・書体・矩形の木が変わった・閉じる）。次に保つフレームは全面。 */
-    void release() {
-        drop();
     }
 
     @Override

@@ -394,11 +394,14 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
             run(() -> {
                 ViewResources r = open;
                 RenderBackend old = r.replaceBackend(r.createBackend(width, height, devicePixelRatio));
-                view.targetReplaced(); // 新しい描画先にはまだ何も描いていない（M6f-10）
-                w = width;
-                h = height;
-                view.resize(width, height, devicePixelRatio);
-                r.closeBackend(old);
+                try {
+                    view.targetReplaced(); // 新しい描画先にはまだ何も描いていない（M6f-10）
+                    w = width;
+                    h = height;
+                    view.resize(width, height, devicePixelRatio);
+                } finally {
+                    r.closeBackend(old);
+                }
                 r.outputs.resize(width, height);
             });
         }

@@ -1,4 +1,5 @@
 package io.github.bulixengine.desktop.wayland;
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.window.Clipboard;
 
 import io.github.bulixengine.platform.window.DragData;
@@ -31,13 +32,20 @@ import java.util.Locale;
 public final class WaylandWindowSystem implements WindowSystem {
     private final String displayName;
     private final LongSupplier clock;
+    private final WaylandHandles handles;
+    /** 接続とその上の物（最初の窓を開くときに作り、{@link #close} で消す。無ければ null）。 */
+    private OwnedResources running;
+    /** 開いている窓の物（席・EGL の画面・接続より先に消す）。 */
+    private OwnedResources opened;
+    /** 接続の EGL の画面の持ち主（窓の後、接続より先に消す）。 */
+    private OwnedResources drawing;
     /** コンポジタへの接続（{@link #wakeUp} がほかのスレッドから読む）。 */
     private volatile WlConnection connection;
     private WaylandGlobals globals;
     private WaylandSeat seat;
     private WaylandDataDevice dataDevice;
     private final List<WaylandWindow> windows = new ArrayList<>();
-    /** 接続の EGL の画面（GL の窓を最初に開いたときに作り、窓の系と一緒に閉じる。作れなければ GL の窓を開かない）。 */
+    /** 接続の EGL の画面（GL の窓を最初に開いたときに作る。作れなければ GL の窓を開かない）。 */
     private Egl egl;
     /** 窓の間で共有するクリップボード（OS のクリップボードとの受け渡しは後の段の {@code wl_data_device}）。 */
     private final Clipboard clipboard = Clipboard.inMemory();
@@ -49,8 +57,13 @@ public final class WaylandWindowSystem implements WindowSystem {
 
     /** コンポジタ {@code displayName}（null なら {@code WAYLAND_DISPLAY}）と時計（単調増加のナノ秒）を選ぶ（試験: ヘッドレスの Weston と手で進める時計）。 */
     public WaylandWindowSystem(String displayName, LongSupplier clock) {
+        this(displayName, clock, WaylandHandles.SHARED);
+    }
+
+    WaylandWindowSystem(String displayName, LongSupplier clock, WaylandHandles handles) {
         this.displayName = displayName;
         this.clock = clock;
+        this.handles = handles;
     }
 
     @Override
@@ -79,19 +92,20 @@ public final class WaylandWindowSystem implements WindowSystem {
     @Override
     public PlatformWindow open(WindowSpec spec, WindowEvents events) {
         connect();
-        WaylandWindow w = new WaylandWindow(this, spec, events);
-        windows.add(w);
-        return w;
+        return new WaylandWindow(this, spec, events);
     }
 
     /** 最初の窓を開くときに繋ぎ、グローバルと席の能力が届くまで往復する。 */
     private void connect() {
-        if (connection != null) return;
-        WlConnection c = WlConnection.connect(displayName);
+        if (running != null) {
+            if (running.isClosed()) throw new IllegalStateException("窓の系を閉じている途中");
+            return;
+        }
+        OwnedResources r = new OwnedResources();
         try {
-            connection = c;
+            WlConnection c = r.own(new WlConnection(handles, displayName));
             globals = new WaylandGlobals(c, (p, op, e) -> seat.onSeat(p, op, e), this::outputsChanged);
-            seat = new WaylandSeat(c, globals, this::windowFor, clock);
+            seat = r.own(new WaylandSeat(c, globals, this::windowFor, clock));
             c.roundtrip(); // グローバル
             c.roundtrip(); // 席の能力・画面の倍率・キーボードの配列
             List<String> missing = new ArrayList<>();
@@ -100,10 +114,27 @@ public final class WaylandWindowSystem implements WindowSystem {
             if (globals.wmBase == 0L) missing.add("xdg_wm_base");
             if (!missing.isEmpty()) throw new IllegalStateException("コンポジタに無いグローバル: " + missing);
             dataDevice = WaylandDataDevice.attach(c, globals, seat, this::windowFor);
-        } catch (RuntimeException e) {
-            close();
+            if (dataDevice != null) r.own(dataDevice);
+            drawing = r.own(new OwnedResources());
+            opened = r.own(new OwnedResources());
+            connection = c;
+            running = r;
+        } catch (RuntimeException | Error e) {
+            r.closeAfter(e);
+            forget();
             throw e;
         }
+    }
+
+    /** 閉じた接続の物を指さない（次に窓を開くと、また繋ぐ）。 */
+    private void forget() {
+        running = opened = drawing = null;
+        connection = null;
+        globals = null;
+        seat = null;
+        dataDevice = null;
+        egl = null;
+        windows.clear();
     }
 
     WlConnection connection() {
@@ -124,7 +155,7 @@ public final class WaylandWindowSystem implements WindowSystem {
 
     /** 接続の EGL の画面（無ければ開く。使えなければ投げる）。 */
     Egl egl() {
-        if (egl == null) egl = Egl.open(connection.display());
+        if (egl == null) egl = drawing.own(new Egl(handles, connection.display()));
         return egl;
     }
 
@@ -142,11 +173,18 @@ public final class WaylandWindowSystem implements WindowSystem {
         for (WaylandWindow w : List.copyOf(windows)) w.outputsChanged();
     }
 
-    /** 窓が閉じた（{@link WaylandWindow#close()} が呼ぶ）。 */
-    void closed(WaylandWindow w) {
-        windows.remove(w);
-        if (seat != null) seat.windowClosed(w);
-        if (dataDevice != null) dataDevice.windowClosed(w);
+    /** 開き終えた窓 {@code w} の物 {@code names} の持ち主になる。窓の物を消す前に、入力の行き先から外す。 */
+    void opened(WaylandWindow w, OwnedResources names) {
+        if (dataDevice != null) names.own(() -> dataDevice.windowClosed(w));
+        names.own(() -> seat.windowClosed(w));
+        names.own(() -> windows.remove(w));
+        windows.add(w);
+        opened.own(names);
+    }
+
+    /** 窓が閉じる（{@link WaylandWindow#close()} が呼ぶ）。 */
+    void closed(OwnedResources names) {
+        opened.release(names);
     }
 
     boolean startDrag(WaylandWindow origin, DragData data, Consumer<DropEffect> onComplete) {
@@ -178,20 +216,16 @@ public final class WaylandWindowSystem implements WindowSystem {
         return List.copyOf(windows);
     }
 
+    /** 残りの窓も閉じ、接続を切る。この後に窓を開けば、また繋ぐ。 */
     @Override
     public void close() {
-        for (WaylandWindow w : List.copyOf(windows)) w.close();
+        OwnedResources r = running;
+        if (r == null || r.isClosed()) return;
+        connection.requireOwnThread();
         try {
-            if (egl != null) egl.close(); // 窓のコンテキストと面は消えている
-            egl = null;
-            if (dataDevice != null) dataDevice.close();
-            if (seat != null) seat.close();
+            r.close();
         } finally {
-            dataDevice = null;
-            seat = null;
-            globals = null;
-            if (connection != null) connection.close(); // 結んだグローバルは接続と一緒に消える
-            connection = null;
+            forget();
         }
     }
 }

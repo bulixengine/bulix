@@ -334,6 +334,26 @@ public abstract class GpuDeviceContract {
         }
     }
 
+    /** 命令を積む途中で失敗した持ち主のために、パスを閉じずに終えてもフレームは終わり（投げて知らせる）、続きのフレームは前に描いた画素を読める。 */
+    @Test
+    void aFrameEndsEvenWithAnOpenPass() {
+        GpuDevice d = open();
+        try {
+            GpuTexture t = d.createTexture(TextureDesc.rgba8(2, 2, true));
+            GpuFrame f = d.beginFrame();
+            GpuPass p = f.beginPass(t, LoadOp.CLEAR, 0xFF336699, null);
+            assertThrows(IllegalStateException.class, f::end, "閉じていないパスを知らせる");
+            assertThrows(IllegalStateException.class, f::end, "もう終えた");
+            assertThrows(IllegalStateException.class, () -> p.drawInstanced(4, 1, 0), "フレームと一緒に終えたパス");
+            byte[] px = readAll(d, t, new int[]{0, 0, 2, 2});
+            assertEquals(0x33, px[0] & 0xFF);
+            assertEquals(0xFF, px[3] & 0xFF);
+            t.close();
+        } finally {
+            closeDevice(d);
+        }
+    }
+
     @Test
     void framesAndPassesCannotOverlap() {
         GpuDevice d = open();

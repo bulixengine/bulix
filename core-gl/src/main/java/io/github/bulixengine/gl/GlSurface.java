@@ -2,6 +2,7 @@ package io.github.bulixengine.gl;
 
 import static io.github.bulixengine.gl.Gl.*;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.platform.gpu.GpuSurface;
@@ -10,6 +11,9 @@ import io.github.bulixengine.platform.gpu.GpuSurface;
  * GL のコンテキスト（{@link GlPlatform}）の上の {@link GpuSurface}: {@link GlDevice} の所有・コンテキストの切り替え・
  * 表示（blit + swap）・ホストとの共有のフェンス・GPU の時間の問い合わせだけを担う。描く命令の組み立ては
  * エンジンの描画器が持つ（M6f-7A: 描画器はエンジンが面の上に組む）。GL は口 {@link GlApi} だけで呼ぶ（計画書 §3.8 M6c ③）。
+ *
+ * <p>受け取ったコンテキストの持ち主になる（作る途中で失敗したときも消す）。GL の物は {@link #drawn} が持ち、コンテキストを現在にして逆順に消して
+ * から、コンテキストを消す。どれかが投げても残りを消す（M6a-14）。</p>
  */
 public final class GlSurface implements GpuSurface {
     private static final int GPU_QUERY_RING = 4;
@@ -17,8 +21,11 @@ public final class GlSurface implements GpuSurface {
     private final GlPlatform platform;
     private final GlApi gl;
     private final boolean hostManaged;
-    private GlDevice device;
-    private int vao;
+    /** コンテキストと、その中の物（{@link #drawn} を消す手順）。 */
+    private final OwnedResources mine = new OwnedResources();
+    /** このコンテキストの GL の物（コンテキストを現在にして消す）。 */
+    private final OwnedResources drawn = new OwnedResources();
+    private final GlDevice device;
     private int blitFbo;
     private int enterDepth;
     private int[] gpuQueries;
@@ -28,9 +35,7 @@ public final class GlSurface implements GpuSurface {
     private boolean gpuQueryOpen;
     private volatile double lastGpuMs = -1;
     private long renderFence;
-    private boolean closed;
 
-    /** 作った直後（このコンテキストが現在）の {@code platform} を受け、GL の物を作ってから前のコンテキストへ戻す。 */
     /** GPU の実行時間を知らせる先（ビューの段の計測器。M6f-4C・M6f-7A）。 */
     private volatile java.util.function.LongConsumer gpuTime = ns -> { };
 
@@ -39,22 +44,44 @@ public final class GlSurface implements GpuSurface {
         this.gpuTime = java.util.Objects.requireNonNull(nanos);
     }
 
+    /** 作った直後（このコンテキストが現在）の {@code platform} を受け、GL の物を作ってから前のコンテキストへ戻す。 */
     public GlSurface(GlPlatform platform) {
-        this.platform = platform;
-        this.gl = platform.gl();
-        this.hostManaged = platform.hostManaged();
+        this.platform = mine.own(platform);
+        this.enterDepth = 1; // 作った直後はこのコンテキストが現在
+        mine.own(this::closeDrawn);
         try {
-            this.vao = gl.glGenVertexArrays();
-            gl.glBindVertexArray(vao);
-            this.device = new GlDevice(gl);
-            this.device.setExclusiveContext(true); // 自前のコンテキスト（ホストの文脈とは別。ホスト共有時も enter/exit で切り替える）
-            if (hostManaged) gl.glFinish();
+            this.gl = platform.gl();
+            this.hostManaged = platform.hostManaged();
+            try {
+                if (hostManaged) drawn.own(gl::glFinish); // 最後に、消した命令をホストの側から見えるようにする
+                drawn.own(this::dropRenderFence);
+                gl.glBindVertexArray(GlNames.vertexArray(gl, drawn));
+                this.device = drawn.own(new GlDevice(gl));
+                this.device.setExclusiveContext(true); // 自前のコンテキスト（ホストの文脈とは別。ホスト共有時も enter/exit で切り替える）
+                if (hostManaged) gl.glFinish();
+            } finally {
+                exit();
+            }
         } catch (RuntimeException | Error e) {
-            platform.exit();
-            close();
+            mine.closeAfter(e);
             throw e;
         }
-        platform.exit();
+    }
+
+    /** GL の物を消す。コンテキストを現在にできなければ何も消さない（ほかのコンテキストの同じ番号の物を消さない。コンテキストと一緒に消える）。 */
+    private void closeDrawn() {
+        enter();
+        try {
+            drawn.close();
+        } finally {
+            exit();
+        }
+    }
+
+    private void dropRenderFence() {
+        long fence = renderFence;
+        renderFence = 0;
+        if (fence != 0) gl.glDeleteSync(fence);
     }
 
     @Override
@@ -64,25 +91,30 @@ public final class GlSurface implements GpuSurface {
 
     @Override
     public void enter() {
-        if (enterDepth++ > 0) return;
-        platform.enter();
+        if (enterDepth == 0) platform.enter();
+        enterDepth++;
     }
 
     @Override
     public void exit() {
-        if (--enterDepth > 0) return;
-        enterDepth = 0;
+        if (enterDepth == 0 || --enterDepth > 0) return;
         platform.exit();
     }
 
     @Override
     public boolean enableGpuTiming() {
-        if (closed || !(gl.version(3, 3) || gl.extension("GL_ARB_timer_query"))) return false;
+        if (mine.isClosed() || !(gl.version(3, 3) || gl.extension("GL_ARB_timer_query"))) return false;
         if (gpuQueries != null) return true;
         enter();
+        OwnedResources made = new OwnedResources();
         try {
-            gpuQueries = new int[GPU_QUERY_RING];
-            for (int i = 0; i < GPU_QUERY_RING; i++) gpuQueries[i] = gl.glGenQueries();
+            int[] queries = new int[GPU_QUERY_RING];
+            for (int i = 0; i < GPU_QUERY_RING; i++) queries[i] = GlNames.query(gl, made);
+            drawn.own(made);
+            gpuQueries = queries; // 全て作れてから使う
+        } catch (RuntimeException | Error e) {
+            made.closeAfter(e);
+            throw e;
         } finally {
             exit();
         }
@@ -110,15 +142,15 @@ public final class GlSurface implements GpuSurface {
         if (gpuQueries == null) return;
         gpuCollect();
         if (gpuQueryPending[gpuQueryNext]) return;
-        gl.glBeginQuery(GL_TIME_ELAPSED, gpuQueries[gpuQueryNext]);
         gpuQueryOpen = true;
+        gl.glBeginQuery(GL_TIME_ELAPSED, gpuQueries[gpuQueryNext]);
     }
 
     @Override
     public void endTiming() {
         if (!gpuQueryOpen) return;
-        gl.glEndQuery(GL_TIME_ELAPSED);
         gpuQueryOpen = false;
+        gl.glEndQuery(GL_TIME_ELAPSED);
         gpuQueryPending[gpuQueryNext] = true;
         gpuQueryNext = (gpuQueryNext + 1) % GPU_QUERY_RING;
     }
@@ -126,10 +158,7 @@ public final class GlSurface implements GpuSurface {
     @Override
     public void publishFrame() {
         if (!hostManaged) return;
-        if (renderFence != 0) {
-            gl.glDeleteSync(renderFence);
-            renderFence = 0;
-        }
+        dropRenderFence();
         if (!gl.version(3, 2)) {
             gl.glFinish();
             return;
@@ -140,13 +169,13 @@ public final class GlSurface implements GpuSurface {
 
     @Override
     public void waitForRender() {
-        if (closed || renderFence == 0) return;
+        if (mine.isClosed() || renderFence == 0) return;
         gl.glWaitSync(renderFence, 0, GL_TIMEOUT_IGNORED);
     }
 
     @Override
     public void waitForHost(long fence) {
-        if (closed || fence == 0L || !gl.version(3, 2)) return;
+        if (mine.isClosed() || fence == 0L || !gl.version(3, 2)) return;
         enter();
         try {
             gl.glWaitSync(fence, 0, GL_TIMEOUT_IGNORED);
@@ -157,7 +186,7 @@ public final class GlSurface implements GpuSurface {
 
     @Override
     public void finish() {
-        if (closed) return;
+        if (mine.isClosed()) return;
         enter();
         try {
             gl.glFinish();
@@ -172,23 +201,17 @@ public final class GlSurface implements GpuSurface {
         enter();
         try {
             platform.framebufferSize(framebufferSize);
-            if (blitFbo == 0) blitFbo = gl.glGenFramebuffers();
+            if (blitFbo == 0) blitFbo = GlNames.framebuffer(gl, drawn);
             int texId = (int) device.nativeHandle(colorTarget);
-            int prevRead = gl.glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
-            int prevDraw = gl.glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
-            boolean scissor = gl.glIsEnabled(GL_SCISSOR_TEST);
-            boolean blend = gl.glIsEnabled(GL_BLEND);
-            gl.glBindFramebuffer(GL_READ_FRAMEBUFFER, blitFbo);
-            gl.glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texId, 0);
-            gl.glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-            gl.glDisable(GL_SCISSOR_TEST);
-            gl.glDisable(GL_BLEND);
-            // RHI の描画先は行を上から持ち、ウィンドウ（既定の描画先）は下から: 上下を返すのはここだけ（M9-2G）
-            gl.glBlitFramebuffer(0, 0, width, height, 0, framebufferSize[1], framebufferSize[0], 0, GL_COLOR_BUFFER_BIT, GL_NEAREST);
-            if (blend) gl.glEnable(GL_BLEND);
-            if (scissor) gl.glEnable(GL_SCISSOR_TEST);
-            gl.glBindFramebuffer(GL_READ_FRAMEBUFFER, prevRead);
-            gl.glBindFramebuffer(GL_DRAW_FRAMEBUFFER, prevDraw);
+            // 自前の窓のコンテキストなので、フレームの外の状態はいつも同じ（窓の描画先・鋏なし・混ぜない）: 問い合わせずに使い、そこへ戻す
+            try {
+                gl.glBindFramebuffer(GL_READ_FRAMEBUFFER, blitFbo);
+                gl.glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texId, 0);
+                // RHI の描画先は行を上から持ち、ウィンドウ（既定の描画先）は下から: 上下を返すのはここだけ（M9-2G）
+                gl.glBlitFramebuffer(0, 0, width, height, 0, framebufferSize[1], framebufferSize[0], 0, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+            } finally {
+                gl.glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            }
             platform.swapBuffers();
         } finally {
             exit();
@@ -212,34 +235,6 @@ public final class GlSurface implements GpuSurface {
 
     @Override
     public void close() {
-        if (closed) return;
-        closed = true;
-        enter();
-        try {
-            if (blitFbo != 0) {
-                gl.glDeleteFramebuffers(blitFbo);
-                blitFbo = 0;
-            }
-            if (vao != 0) {
-                gl.glDeleteVertexArrays(vao);
-                vao = 0;
-            }
-            if (gpuQueries != null) {
-                for (int q : gpuQueries) gl.glDeleteQueries(q);
-                gpuQueries = null;
-            }
-            if (renderFence != 0) {
-                gl.glDeleteSync(renderFence);
-                renderFence = 0;
-            }
-            if (device != null) {
-                device.close();
-                device = null;
-            }
-            if (hostManaged) gl.glFinish();
-        } finally {
-            exit();
-            platform.close();
-        }
+        mine.close();
     }
 }

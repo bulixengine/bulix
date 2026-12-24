@@ -3,6 +3,7 @@ package io.github.bulixengine.desktop.win32;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.window.DragData;
 import io.github.bulixengine.platform.window.DropEffect;
 import io.github.bulixengine.platform.window.WindowEvents;
@@ -18,7 +19,8 @@ import java.util.function.Consumer;
  * 実体を読まずメタデータだけを使い、{@code Drop} で初めて中身を読む。</p>
  */
 final class Win32DropTarget implements AutoCloseable {
-    private final Arena arena = Arena.ofConfined();
+    private final OwnedResources mine = new OwnedResources();
+    private final Arena arena;
     private final long hwnd;
     private final WindowEvents events;
     private final Consumer<Throwable> onFailure;
@@ -30,27 +32,28 @@ final class Win32DropTarget implements AutoCloseable {
     private int currentAllowed;
     private boolean registered;
 
-    private Win32DropTarget(long hwnd, WindowEvents events, Consumer<Throwable> onFailure) {
+    /** 窓 {@code hwnd} に登録する（登録できない環境では {@link #isRegistered()} が偽のまま、ドロップを受けない）。 */
+    Win32DropTarget(Win32Handles handles, long hwnd, WindowEvents events, Consumer<Throwable> onFailure) {
         this.hwnd = hwnd;
         this.events = events;
         this.onFailure = onFailure;
         this.urlFormatW = Win32Ole.registerClipboardFormat("UniformResourceLocatorW");
         this.urlFormatA = Win32Ole.registerClipboardFormat("UniformResourceLocator");
-        this.pointBuf = arena.allocate(8, 4);
-        this.comObject = buildComObject();
-    }
-
-    static Win32DropTarget register(long hwnd, WindowEvents events, Consumer<Throwable> onFailure) {
-        Win32DropTarget target = new Win32DropTarget(hwnd, events, onFailure);
+        this.arena = mine.own(handles.arena());
         try {
-            int hr = (int) Win32Ole.RegisterDragDrop.invokeExact(hwnd, target.comObject.address());
-            if (hr == Win32Ole.S_OK) {
-                target.registered = true;
+            this.pointBuf = arena.allocate(8, 4);
+            this.comObject = buildComObject();
+            if (handles.registerDragDrop(hwnd, comObject.address())) {
+                mine.own(() -> {
+                    registered = false;
+                    handles.revokeDragDrop(hwnd);
+                });
+                registered = true;
             }
-        } catch (Throwable t) {
-            onFailure.accept(t);
+        } catch (RuntimeException | Error e) {
+            mine.closeAfter(e);
+            throw e;
         }
-        return target;
     }
 
     long comPointer() {
@@ -174,14 +177,6 @@ final class Win32DropTarget implements AutoCloseable {
 
     @Override
     public void close() {
-        if (registered) {
-            registered = false;
-            try {
-                int hr = (int) Win32Ole.RevokeDragDrop.invokeExact(hwnd);
-            } catch (Throwable t) {
-                onFailure.accept(t);
-            }
-        }
-        if (arena.scope().isAlive()) arena.close();
+        mine.close();
     }
 }

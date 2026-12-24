@@ -57,7 +57,7 @@ final class VkPass implements GpuPass {
 
         int blockBytes = sh.uniformBlockBytes();
         int uboOffset = 0;
-        VkMappedBuffer uboArena = dev.uboArena(seg);
+        VkMappedBuffer uboArena = dev.uboOf(seg);
         if (blockBytes > 0) {
             uboArena = dev.ensureUboCapacity(seg, blockBytes);
             uboOffset = dev.takeUboSlice(seg, blockBytes);
@@ -136,14 +136,14 @@ final class VkPass implements GpuPass {
 
     @Override
     public void end() {
-        if (done) return;
+        if (done) throw new IllegalStateException("終えたパス");
+        done = true;
+        frame.open = null;
         vk.vkCmdEndRenderPass(frame.cmd);
         dev.commands().barrier(frame.cmd, colorTarget.image, VK_IMAGE_ASPECT_COLOR_BIT,
                 VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                 VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
                 VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_TRANSFER_READ_BIT);
         colorTarget.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-        done = true;
-        frame.passOpen = false;
     }
 }

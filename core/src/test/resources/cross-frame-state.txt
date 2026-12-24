@@ -107,14 +107,14 @@ core/paint/software/GlyphCache | NONE | probe | 引く鍵の作業用 | -
 core/paint/gpu/GpuRenderBackend#paintedClear | CARRY | 前のフレームを描き終えたときの塗りの色（描き終えていなければ -1） | 同じ色で描き終えていれば前の画素を残して範囲だけ描く（GpuDamagePass）。違えば全面 | GpuPartialRepaintTest#animationLabMatchesAFullRepaintEveryFrame, GpuRepaintSkipTest#skippedGpuFramesMatchAFreshGpuBackend
 core/paint/gpu/GpuRetainedLayers#layers | CARRY | GPU の置き場の保つ層のテクスチャ（層の画素の大きさ。M3g-10。主の描画先が前の絵を持つかは GpuDamagePass が答える。M9-2K で重ねて持っていた「前の画素を失ったか」の印を消した） | 簿記（RetainedLayers）が決めた範囲だけ鋏の中を消して描き直し、描く順の所で描く先へ写す（段は持たない。主の描画先が前の絵を持ち、層の前と今の範囲は根の段の範囲になる）。層の大きさが変われば作り直す。大きさ・書体・矩形の木が変わった後は全て捨てる。描き終えなかったフレームの後は主の描画先の絵を信じず全面 | GpuRetainedLayersTest#transformOpacityFilterAndBlendLayersMatchAFullRepaint, GpuRetainedLayersTest#layersEnteringAndLeavingWithAnAnimationRepaintOnlyTheirArea, GpuRetainedLayersTest#layersInsideGroupEffectsMatchAFullRepaint, GpuRetainedLayersTest#retainedLayersMatchTheCpuRetainedLayers, GpuRetainedLayersRecordingTest#onlyCompositesWhenARetainedLayerMoves
 core/paint/gpu/GpuRetainedLayers#spare | CARRY | 窓をずらしたときに外した層のテクスチャ 1 枚（次にずらす層の写し先に使い回す。M9-2K。以前はずらすたびに作って消した） | 同じ大きさの層をずらすときだけ使い、全部を透明にしてから写す（前の中身は読まない）。大きさが違えば作る。置き場を捨てるとき閉じ、持つバイトに数える | RetainedScrollTest#retainedScrollMatchesAFreshRendererForASquareContainer, RetainedScrollTest#retainedScrollMatchesAFreshRendererForARoundedContainer
-core/paint/gpu/GpuRetainedLayers | NONE | gpu zero enabled placed broken brokenWhy brokenArea openLayer layerDepth frame composites giveUps pasted shifts fullRedraws created | 部品・1 フレームの間だけ（層ごとの描き直す範囲と写し方・開いている層・保てなかった理由と範囲・写したか）・比較の基準を作る切り替え・診断の数（新しく作ったテクスチャの数は資源の勘定へ。M9-2J） | -
+core/paint/gpu/GpuRetainedLayers | NONE | gpu textures zero enabled placed broken brokenWhy brokenArea openLayer layerDepth frame composites giveUps pasted shifts fullRedraws created | 部品・1 フレームの間だけ（層ごとの描き直す範囲と写し方・開いている層・保てなかった理由と範囲・写したか）・比較の基準を作る切り替え・診断の数（新しく作ったテクスチャの数は資源の勘定へ。M9-2J） | -
 core/paint/gpu/GpuRenderBackend#lastPrepared | NONE | 準備と描画の受け渡し（render がこれでなければ準備し直す） | - | -
 core/paint/gpu/GpuDamagePass | NONE | gpu keeps main | 1 フレームの間だけ（keeps は GpuRenderBackend#paintedClear から決める） | -
 core/paint/gpu/GpuWorkLayers#slots,retiring,liveBytes,retiringBytes,frame | RESOURCE | 効果の作業用の層のテクスチャ（使用中と空き）と、捨てて GPU の完了を待つ層のバイト・最後に使ったフレーム（M9-2H） | 物理寸法（使う範囲を刻みで切り上げた値。中身はグループを開くたびに消して描くので前の中身に依らない）。空きは IDLE_FRAMES 使わなければ閉じ、完了待ちは framesInFlight のフレームの後に会計から外す | GpuWorkLayersTest#aWidthSweepReusesThePhysicalSizesAndReclaimsAfterItStops, GpuWorkLayersTest#aDeviceThatStopsCreatingTexturesLeavesNoLeakOrDoubleClose, GlWorkLayerExtentTest#aWidthSweepMatchesExactLayersEveryFrame, GlWorkLayerExtentTest#roundedUpLayersMatchExactLayersForEveryEffect
-core/paint/gpu/GpuWorkLayers | NONE | device clearNew budget grain created evicted refused overBudget reclaimed failed | 部品・設定（予算と刻み）・診断の数 | -
+core/paint/gpu/GpuWorkLayers | NONE | device textures clearNew budget grain created evicted refused overBudget reclaimed failed | 部品・設定（予算と刻み）・診断の数 | -
 platform/gpu/DirtyRanges#lo,hi,explicit | CARRY | GPU バッファの面（リングの 1 枚）ごとの、CPU 側の写しのまだ写していない範囲（M6a-7 C3。GL と Vulkan のバッファが共有） | 面へ写すとき範囲だけを写し、写したその面の範囲だけを消す。印を 1 度も付けない使い手には毎回全体を写す | DirtyRangesTest#randomWritesThroughTheRingMatchAFullCopyOnEverySegment
 platform/gpu/DirtyRanges | NONE | size | バッファの大きさ（不変） | -
-core/paint/gpu/ImageTextureCache#map | RESOURCE | 画像のテクスチャ | 画像の実体（同一性）と版 | ImageTextureCacheTest#keysCompareByIdentity, ImageTextureCacheTest#versionIsMutableAndClearReturnsTextures
+core/paint/gpu/ImageTextureCache#map | RESOURCE | 画像のテクスチャ | 画像の実体（同一性）と版 | ImageTextureCacheTest#keysCompareByIdentity, ImageTextureCacheTest#versionIsMutableAndClearForgetsEverything
 core/paint/gpu/ImageTextureCache | NONE | limit clock | 上限と LRU の時計 | -
 core/paint/budget/ResourceAccount#seenTrims | NONE | 予算の低メモリの知らせの数のうち、この勘定が見た数（M9-2J。知らせを 1 回だけ返す求めにする。描く作業を飛ばさない） | - | -
 core/paint/gpu/GpuResources | NONE | gpu account seenCreated seenRefused workCeiling | 資源の勘定へ書く会計（M9-2J）。seen* は勘定へ差分を足すために前に書いた作った数・断った数を覚える診断の数で、描く作業を飛ばさない。作業用の層の予算は毎フレーム予算の空きから決め直す | -
@@ -133,7 +133,8 @@ core/paint/gpu/AtlasPacker#lastNew,lastGrew | NONE | 直前の詰め込みの結
 core/paint/gpu/Scene3DRenderer#lastDrawCalls,lastInstanceCount | NONE | 診断 | - | -
 lwjgl/GlfwGlPlatform#prevContext,prevCaps | NONE | 1 回の呼び出しの間だけ（前の GL の文脈を戻す） | - | -
 gl/GlSurface#lastGpuMs | NONE | 計測 | - | -
-gl/GlHostState#prevFbo,prevReadFbo,prevDrawFbo,prevViewport,prevScissorTest,prevScissor,prevTex,prevAlign,prevPackAlign,prevUnpackRow,prevPackRow,prevClear,prevMask,prevProgram,prevVao,prevArrayBuf,prevElementBuf,prevUniformBuf,prevUniformBuf0,prevBlend,prevBlendFunc,prevDepthTest,prevDepthMask,prevDepthFunc,prevDepthClear,prevCullFace,prevCullMode,prevFrontFace,prevActiveTexture,prevUnitTex,prevUnitBufTex | NONE | 呼び出し元の GL の状態。フレームの始まりに覚え、そのフレームの終わりに戻すだけ（描く結果に効かない。旧 GlDevice のフレームの欄） | - | -
+gl/GlBuffer#lastFlushedSeg | NONE | 診断（最後に写した面の番号。試験が、面ごとに写すことを確かめる） | - | -
+gl/GlHostState#prevReadFbo,prevDrawFbo,prevViewport,prevScissorTest,prevScissor,prevTex,prevAlign,prevPackAlign,prevUnpackRow,prevPackRow,prevClear,prevMask,prevProgram,prevVao,prevArrayBuf,prevElementBuf,prevUniformBuf,prevUniformBuf0,prevBlend,prevBlendFunc,prevDepthTest,prevDepthMask,prevDepthFunc,prevDepthClear,prevCullFace,prevCullMode,prevFrontFace,prevActiveTexture,prevUnitTex,prevUnitBufTex | NONE | 呼び出し元の GL の状態。フレームの始まりに覚え、そのフレームの終わりに戻すだけ（描く結果に効かない。旧 GlDevice のフレームの欄） | - | -
 vulkan/VkDevice#lastGpuMillis | NONE | 計測 | - | -
 core/raster/Path2D#lastClose | NONE | 形の値（名前が似ているだけ） | - | -
 #

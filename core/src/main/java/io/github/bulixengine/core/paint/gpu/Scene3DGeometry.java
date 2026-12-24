@@ -6,9 +6,9 @@ import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.platform.gpu.BufferDesc;
 import io.github.bulixengine.platform.gpu.BufferUsage;
 import io.github.bulixengine.platform.gpu.GpuBuffer;
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 import java.util.IdentityHashMap;
-import java.util.Iterator;
 import java.util.Map;
 
 /**
@@ -18,6 +18,7 @@ import java.util.Map;
  */
 final class Scene3DGeometry implements AutoCloseable {
     private final GpuDevice device;
+    private final OwnedResources mine = new OwnedResources();
     private final Map<GeometryPage, GpuBuffer> buffers = new IdentityHashMap<>();
     /** 送ってある表。 */
     private MeshBuffers uploaded;
@@ -35,20 +36,15 @@ final class Scene3DGeometry implements AutoCloseable {
             copy(h.indices(), h.firstIndex(), h.indexCount());
             if (h.skin() != null) copy(h.skin().page(), h.skin().first(), h.vertexCount());
         }
-        for (Iterator<Map.Entry<GeometryPage, GpuBuffer>> it = buffers.entrySet().iterator(); it.hasNext(); ) {
-            Map.Entry<GeometryPage, GpuBuffer> e = it.next();
-            if (now.uses(e.getKey())) continue;
-            e.getValue().close();
-            it.remove();
-        }
+        GpuOwnership.releaseIf(buffers.entrySet(), e -> !now.uses(e.getKey()), Map.Entry::getValue, mine::release);
         uploaded = now;
     }
 
     private void copy(GeometryPage page, int first, int count) {
         GpuBuffer to = buffers.get(page);
         if (to == null) {
-            to = device.createBuffer(new BufferDesc(page.sizeBytes(),
-                    page.isVertices() ? BufferUsage.VERTEX : page.isSkin() ? BufferUsage.RECORD : BufferUsage.INDEX), page.data());
+            to = mine.own(device.createBuffer(new BufferDesc(page.sizeBytes(),
+                    page.isVertices() ? BufferUsage.VERTEX : page.isSkin() ? BufferUsage.RECORD : BufferUsage.INDEX), page.data()));
             buffers.put(page, to);
         }
         to.markDirty((long) first * page.stride(), (long) count * page.stride());
@@ -70,8 +66,8 @@ final class Scene3DGeometry implements AutoCloseable {
 
     @Override
     public void close() {
-        for (GpuBuffer b : buffers.values()) b.close();
         buffers.clear();
         uploaded = null;
+        mine.close();
     }
 }

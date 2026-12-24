@@ -3,6 +3,7 @@ package io.github.bulixengine.common.host;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.internal.ViewSpec;
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.window.WindowSpec;
 import io.github.bulixengine.platform.window.WindowSystem;
 
@@ -33,46 +34,26 @@ final class ViewWindow {
      * {@code setup} は論理の側で 1 度だけ呼ぶ。
      */
     static void open(WindowSystem system, Clock clock, EngineRuntime engine, ViewSpec spec, Consumer<? super View> setup) {
-        EngineSurface surface;
-        try {
-            surface = engine.createView(spec, true);
-        } catch (RuntimeException | Error e) {
-            system.close();
-            throw e;
-        }
-        Throwable failure = null;
-        try {
+        try (OwnedResources mine = new OwnedResources()) { // 窓の系 → ビューの順に受け取り、逆順に閉じる
+            WindowApp app = mine.own(new WindowApp(system, clock));
+            EngineSurface surface = mine.own(engine.createView(spec, true));
             CompletableFuture<Void> ready = surface.post(window -> setup.accept(surface));
             ready.whenComplete((v, e) -> {
                 if (e != null) system.wakeUp(); // 初期化が投げたら、眠っている窓の系を起こして回しを止める
             });
-            Throwable[] loopFailure = new Throwable[1];
-            surface.inContext(() -> {
-                try {
-                    run(system, clock, surface, spec, ready);
-                } catch (RuntimeException | Error e) {
-                    loopFailure[0] = e;
-                }
-            });
-            failure = loopFailure[0] != null ? loopFailure[0] : setupFailure(ready);
-        } catch (RuntimeException | Error e) {
-            failure = e;
-        } finally {
-            try {
-                surface.close();
-            } catch (RuntimeException | Error e) {
-                if (failure == null) failure = e;
+            surface.inContext(() -> run(app, clock, surface, spec, ready));
+            switch (setupFailure(ready)) {
+                case null -> { }
+                case RuntimeException e -> throw e;
+                case Error e -> throw e;
+                case Throwable e -> throw new IllegalStateException("openWindow の初期化が失敗した", e);
             }
         }
-        if (failure instanceof RuntimeException r) throw r;
-        if (failure instanceof Error e) throw e;
-        if (failure != null) throw new IllegalStateException("openWindow の初期化が失敗した", failure);
     }
 
-    /** 窓を開いて、閉じるか初期化が投げるまで回す（ビューの文脈の中で呼ぶ）。窓と窓の系は戻る前に閉じる。 */
-    private static void run(WindowSystem system, Clock clock, EngineSurface surface, ViewSpec spec,
-                            CompletableFuture<Void> ready) {
-        try (WindowApp app = new WindowApp(system, clock)) {
+    /** 窓を開いて、閉じるか初期化が投げるまで回す（ビューの文脈の中で呼ぶ）。窓と窓の系は戻る前に閉じる（窓はビューの中身を描くので、ビューより先）。 */
+    private static void run(WindowApp app, Clock clock, EngineSurface surface, ViewSpec spec, CompletableFuture<Void> ready) {
+        try (app) {
             WindowedView window = app.openBorrowed(WindowSpec.of(TITLE, spec.width(), spec.height()).resizable(false)
                     .clearColor(overWhite(spec.clearColor())), surface.windowHost());
             surface.windowResized(window.cssWidth(), window.cssHeight()); // 窓が画面に合わせて替えた大きさ
@@ -80,7 +61,7 @@ final class ViewWindow {
                 boolean drew = app.step();
                 surface.windowResized(window.cssWidth(), window.cssHeight());
                 if (!app.windows().isEmpty()) surface.windowFrame(clock.now(), drew); // 窓が 1 回描こうとした（M6f-7H-6）
-                if (!drew && !app.windows().isEmpty() && !ready.isCompletedExceptionally()) system.waitEvents(app.idleWaitMs());
+                if (!drew && !app.windows().isEmpty() && !ready.isCompletedExceptionally()) app.system().waitEvents(app.idleWaitMs());
             }
         }
     }

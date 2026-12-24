@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.media.os;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.media.NativeCall;
 
 import io.github.bulixengine.core.media.YuvToArgb;
@@ -29,45 +30,62 @@ final class GstDecoder implements TrackDecoder {
     private final MediaTrack track;
     private final String description;
     private final List<byte[]> headers;
-    private final long fParse, fBinGetByName, fSetState, fObjectUnref, fMiniUnref, fBufferNew, fBufferFill, fBufferMap, fBufferUnmap, fSampleBuffer,
+    private final OwnedResources mine = new OwnedResources();
+    private final long fParse, fBinGetByName, fSetState, fObjectUnref, fMiniRef, fMiniUnref, fBufferNew, fBufferFill, fBufferMap, fBufferUnmap, fSampleBuffer,
             fSampleCaps, fCapsToString, fGetBus, fBusPop, fParseError, fPushBuffer, fEndOfStream, fTryPull, fIsEos, fSourceLevel, fFree, fErrorFree;
     private final long scratch;
-    private long pipeline, source, sink, bus;
+    /** 今の管（要素・知らせの列・見た caps を含む。{@link #flush} で組み直す）。 */
+    private OwnedResources pipe;
+    private long source, sink, bus;
     private boolean draining;
+    /** 形を読んだ caps（参照を 1 つ持つ: 返すと、同じ番地に別の形の caps ができることがある）と、それを返す手順。 */
     private long capsSeen;
+    private AutoCloseable capsRelease;
     // 出力の形
     private int width, height, yStride, cStride, rows, channels, rate;
     private YuvToArgb.Matrix matrix;
     private boolean fullRange;
 
-    private GstDecoder(NativeCall n, MediaTrack track, String description, List<byte[]> headers, long gst, long app, long glib) {
+    private GstDecoder(NativeCall n, NativeFunctions f, MediaTrack track, String description, List<byte[]> headers, long gst, long app, long glib) throws IOException {
         this.n = n;
         this.track = track;
         this.description = description;
         this.headers = headers;
-        fParse = n.find(gst, "gst_parse_launch");
-        fBinGetByName = n.find(gst, "gst_bin_get_by_name");
-        fSetState = n.find(gst, "gst_element_set_state");
-        fObjectUnref = n.find(gst, "gst_object_unref");
-        fMiniUnref = n.find(gst, "gst_mini_object_unref");
-        fBufferNew = n.find(gst, "gst_buffer_new_allocate");
-        fBufferFill = n.find(gst, "gst_buffer_fill");
-        fBufferMap = n.find(gst, "gst_buffer_map");
-        fBufferUnmap = n.find(gst, "gst_buffer_unmap");
-        fSampleBuffer = n.find(gst, "gst_sample_get_buffer");
-        fSampleCaps = n.find(gst, "gst_sample_get_caps");
-        fCapsToString = n.find(gst, "gst_caps_to_string");
-        fGetBus = n.find(gst, "gst_element_get_bus");
-        fBusPop = n.find(gst, "gst_bus_timed_pop_filtered");
-        fParseError = n.find(gst, "gst_message_parse_error");
-        fPushBuffer = n.find(app, "gst_app_src_push_buffer");
-        fEndOfStream = n.find(app, "gst_app_src_end_of_stream");
-        fTryPull = n.find(app, "gst_app_sink_try_pull_sample");
-        fIsEos = n.find(app, "gst_app_sink_is_eos");
-        fSourceLevel = n.find(app, "gst_app_src_get_current_level_bytes");
-        fFree = n.find(glib, "g_free");
-        fErrorFree = n.find(glib, "g_error_free");
-        scratch = n.malloc(128);
+        fParse = f.need(gst, "gst_parse_launch");
+        fBinGetByName = f.need(gst, "gst_bin_get_by_name");
+        fSetState = f.need(gst, "gst_element_set_state");
+        fObjectUnref = f.need(gst, "gst_object_unref");
+        fMiniRef = f.need(gst, "gst_mini_object_ref");
+        fMiniUnref = f.need(gst, "gst_mini_object_unref");
+        fBufferNew = f.need(gst, "gst_buffer_new_allocate");
+        fBufferFill = f.need(gst, "gst_buffer_fill");
+        fBufferMap = f.need(gst, "gst_buffer_map");
+        fBufferUnmap = f.need(gst, "gst_buffer_unmap");
+        fSampleBuffer = f.need(gst, "gst_sample_get_buffer");
+        fSampleCaps = f.need(gst, "gst_sample_get_caps");
+        fCapsToString = f.need(gst, "gst_caps_to_string");
+        fGetBus = f.need(gst, "gst_element_get_bus");
+        fBusPop = f.need(gst, "gst_bus_timed_pop_filtered");
+        fParseError = f.need(gst, "gst_message_parse_error");
+        fPushBuffer = f.need(app, "gst_app_src_push_buffer");
+        fEndOfStream = f.need(app, "gst_app_src_end_of_stream");
+        fTryPull = f.need(app, "gst_app_sink_try_pull_sample");
+        fIsEos = f.need(app, "gst_app_sink_is_eos");
+        fSourceLevel = n.find(app, "gst_app_src_get_current_level_bytes"); // 無くてよい
+        fFree = f.need(glib, "g_free");
+        fErrorFree = f.need(glib, "g_error_free");
+        if (f.missing() != null) {
+            scratch = 0;
+            return;
+        }
+        try {
+            long p = scratch = NativeFunctions.alloc(n, 128);
+            mine.own(() -> n.free(p));
+            start();
+        } catch (IOException | RuntimeException | Error e) {
+            mine.closeAfter(e);
+            throw e;
+        }
     }
 
     /** {@code track} を解く管を組む。GStreamer が無い・この形式のデコーダが入っていなければ null。 */
@@ -83,14 +101,9 @@ final class GstDecoder implements TrackDecoder {
         String out = track.video() ? "videoconvert ! appsink name=sink sync=false max-buffers=8 caps=\"video/x-raw,format=I420\""
                 : "audioconvert ! appsink name=sink sync=false max-buffers=32 caps=\"audio/x-raw,format=S16LE,layout=interleaved,channels=[ 1, 2 ]\"";
         String desc = "appsrc name=src format=time caps=\"" + caps + "\" ! decodebin ! " + out;
-        GstDecoder d = new GstDecoder(n, track, desc, headers, gst, app, glib);
-        try {
-            d.start();
-        } catch (IOException | RuntimeException e) {
-            d.close();
-            throw e;
-        }
-        return d;
+        NativeFunctions functions = new NativeFunctions(n);
+        GstDecoder d = new GstDecoder(n, functions, track, desc, headers, gst, app, glib);
+        return functions.missing() == null ? d : null;
     }
 
     /** appsrc の caps。Vorbis の見出しと、多チャンネルの Opus の OpusHead は最初の包みとして入れる（{@code headers}）。解けない形式は null。 */
@@ -143,62 +156,90 @@ final class GstDecoder implements TrackDecoder {
 
     /** 登録簿に、この caps を受けるデコーダの要素があるか。 */
     private static boolean hasDecoder(NativeCall n, long gst, String caps) {
-        long fromString = n.find(gst, "gst_caps_from_string"), list = n.find(gst, "gst_element_factory_list_get_elements"),
-                filter = n.find(gst, "gst_element_factory_list_filter"), free = n.find(gst, "gst_plugin_feature_list_free"),
-                unref = n.find(gst, "gst_mini_object_unref");
-        if (fromString == 0 || list == 0 || filter == 0 || free == 0) return true; // 調べられなければ管を組んでみる
-        long s = n.cString(caps);
-        long c = n.call(fromString, "p:p", s);
-        n.free(s);
-        if (c == 0) return false;
-        long all = n.call(list, "p:ji", 1, 64); // 種類 DECODER・順位 MARGINAL 以上
-        long matched = n.call(filter, "p:ppii", all, c, 2, 0); // 入口（SINK）で受ける
-        boolean found = matched != 0;
-        n.call(free, "v:p", matched);
-        n.call(free, "v:p", all);
-        n.call(unref, "v:p", c);
-        return found;
+        NativeFunctions f = new NativeFunctions(n);
+        long fromString = f.need(gst, "gst_caps_from_string"), list = f.need(gst, "gst_element_factory_list_get_elements"),
+                filter = f.need(gst, "gst_element_factory_list_filter"), free = f.need(gst, "gst_plugin_feature_list_free"),
+                unref = f.need(gst, "gst_mini_object_unref");
+        if (f.missing() != null) return true; // 調べられなければ管を組んでみる
+        try (OwnedResources temporary = new OwnedResources()) {
+            long s = n.cString(caps);
+            temporary.own(() -> n.free(s));
+            long c = n.call(fromString, "p:p", s);
+            if (c == 0) return false;
+            temporary.own(() -> n.call(unref, "v:p", c));
+            long all = n.call(list, "p:ji", 1, 64); // 種類 DECODER・順位 MARGINAL 以上
+            if (all == 0) return false;
+            temporary.own(() -> n.call(free, "v:p", all));
+            long matched = n.call(filter, "p:ppii", all, c, 2, 0); // 入口（SINK）で受ける
+            if (matched == 0) return false;
+            temporary.own(() -> n.call(free, "v:p", matched));
+            return true;
+        }
     }
 
+    /** 管を組んで流し始める（途中で失敗したら、組みかけの管は {@link #mine} が消す）。 */
     private void start() throws IOException {
-        long desc = n.cString(description);
-        n.putLong(scratch, 0);
-        pipeline = n.call(fParse, "p:pp", desc, scratch);
-        n.free(desc);
-        long err = n.getAddress(scratch);
-        if (err != 0) {
-            String msg = n.readCString(n.getAddress(err + 8), 512);
-            n.call(fErrorFree, "v:p", err);
-            if (pipeline == 0) throw new IOException("GStreamer の管を組めない: " + msg);
-        }
-        if (pipeline == 0) throw new IOException("GStreamer の管を組めない");
-        source = byName("src");
-        sink = byName("sink");
-        bus = n.call(fGetBus, "p:p", pipeline);
+        pipe = mine.own(new OwnedResources());
+        long pipeline = parse();
+        source = byName(pipeline, "src");
+        sink = byName(pipeline, "sink");
+        bus = element(n.call(fGetBus, "p:p", pipeline), "bus");
+        pipe.own(() -> n.call(fSetState, "i:pi", pipeline, STATE_NULL)); // 要素を返す前に止める
         n.call(fSetState, "i:pi", pipeline, STATE_PLAYING);
         draining = false;
         capsSeen = 0;
+        capsRelease = null;
         for (byte[] h : headers) push(h, h.length, NO_TIME, -1);
     }
 
-    private long byName(String name) throws IOException {
+    private long parse() throws IOException {
+        try (OwnedResources temporary = new OwnedResources()) {
+            long desc = n.cString(description);
+            temporary.own(() -> n.free(desc));
+            n.putLong(scratch, 0);
+            long pipeline = n.call(fParse, "p:pp", desc, scratch), err = n.getAddress(scratch);
+            if (pipeline != 0) pipe.own(() -> n.call(fObjectUnref, "v:p", pipeline));
+            if (err != 0) temporary.own(() -> n.call(fErrorFree, "v:p", err));
+            if (pipeline == 0) throw new IOException("GStreamer の管を組めない" + (err == 0 ? "" : ": " + n.readCString(n.getAddress(err + 8), 512)));
+            return pipeline;
+        }
+    }
+
+    private long byName(long pipeline, String name) throws IOException {
         long s = n.cString(name);
-        long e = n.call(fBinGetByName, "p:pp", pipeline, s);
-        n.free(s);
+        try {
+            return element(n.call(fBinGetByName, "p:pp", pipeline, s), name);
+        } finally {
+            n.free(s);
+        }
+    }
+
+    /** 管の要素（知らせの列を含む）の参照を持つ。 */
+    private long element(long e, String name) throws IOException {
         if (e == 0) throw new IOException("GStreamer の要素が無い: " + name);
+        pipe.own(() -> n.call(fObjectUnref, "v:p", e));
         return e;
     }
 
     private void push(byte[] data, int size, long ptsMicros, long durationMicros) throws IOException {
         long buf = n.call(fBufferNew, "p:pjp", 0, size, 0);
         if (buf == 0) throw new IOException("gst_buffer_new_allocate");
-        long tmp = n.malloc(Math.max(1, size));
-        n.write(tmp, data, 0, size);
-        n.call(fBufferFill, "j:pjpj", buf, 0, tmp, size);
-        n.free(tmp);
-        if (ptsMicros != NO_TIME) n.putLong(buf + PTS, (ptsMicros + BASE_MICROS) * 1000);
-        if (durationMicros > 0) n.putLong(buf + DURATION, durationMicros * 1000);
-        if ((int) n.call(fPushBuffer, "i:pp", source, buf) != 0) throw new IOException("gst_app_src_push_buffer"); // 所有権を渡す
+        boolean given = false;
+        try {
+            long tmp = NativeFunctions.alloc(n, Math.max(1, size));
+            try {
+                n.write(tmp, data, 0, size);
+                if (n.call(fBufferFill, "j:pjpj", buf, 0, tmp, size) != size) throw new IOException("gst_buffer_fill");
+            } finally {
+                n.free(tmp);
+            }
+            if (ptsMicros != NO_TIME) n.putLong(buf + PTS, (ptsMicros + BASE_MICROS) * 1000);
+            if (durationMicros > 0) n.putLong(buf + DURATION, durationMicros * 1000);
+            given = true; // 受けても断っても、返すのは向こう
+            if ((int) n.call(fPushBuffer, "i:pp", source, buf) != 0) throw new IOException("gst_app_src_push_buffer");
+        } finally {
+            if (!given) n.call(fMiniUnref, "v:p", buf);
+        }
     }
 
     @Override
@@ -227,19 +268,17 @@ final class GstDecoder implements TrackDecoder {
             }
             try {
                 long caps = n.call(fSampleCaps, "p:p", sample);
-                if (caps != capsSeen) {
-                    long s = n.call(fCapsToString, "p:p", caps);
-                    readCaps(n.readCString(s, 4096));
-                    n.call(fFree, "v:p", s);
-                    capsSeen = caps;
-                }
+                if (caps != capsSeen) see(caps);
                 long buf = n.call(fSampleBuffer, "p:p", sample);
                 long pts = n.getLong(buf + PTS);
                 out.ptsMicros = pts == -1 ? 0 : pts / 1000 - BASE_MICROS;
                 if ((int) n.call(fBufferMap, "i:ppi", buf, scratch, MAP_READ) == 0) continue;
-                int len = (int) n.getLong(scratch + 24);
-                n.read(n.getAddress(scratch + 16), out.reserve(len), 0, len);
-                n.call(fBufferUnmap, "v:pp", buf, scratch);
+                try {
+                    int len = (int) n.getLong(scratch + 24);
+                    n.read(n.getAddress(scratch + 16), out.reserve(len), 0, len);
+                } finally {
+                    n.call(fBufferUnmap, "v:pp", buf, scratch);
+                }
                 if (track.video()) {
                     out.planes = YuvToArgb.Planes.i420(yStride, cStride, rows);
                     out.width = width;
@@ -255,6 +294,21 @@ final class GstDecoder implements TrackDecoder {
                 n.call(fMiniUnref, "v:p", sample);
             }
         }
+    }
+
+    /** 出力の形が変わった: 新しい caps を読み、その参照を持つ（前の caps は返す）。 */
+    private void see(long caps) {
+        long s = n.call(fCapsToString, "p:p", caps);
+        try {
+            readCaps(n.readCString(s, 4096));
+        } finally {
+            n.call(fFree, "v:p", s);
+        }
+        AutoCloseable old = capsRelease;
+        n.call(fMiniRef, "p:p", caps);
+        capsRelease = pipe.own(() -> n.call(fMiniUnref, "v:p", caps));
+        capsSeen = caps;
+        pipe.release(old);
     }
 
     /** 出力の caps（{@code gst_caps_to_string} の文字列）から寸法・面・色・音の形を読む。 */
@@ -324,33 +378,29 @@ final class GstDecoder implements TrackDecoder {
     private void checkBus() throws IOException {
         long msg = n.call(fBusPop, "p:pji", bus, 0, MESSAGE_ERROR);
         if (msg == 0) return;
-        n.putLong(scratch, 0);
-        n.putLong(scratch + 8, 0);
-        n.call(fParseError, "v:ppp", msg, scratch, scratch + 8);
-        long err = n.getAddress(scratch), debug = n.getAddress(scratch + 8);
-        String text = err == 0 ? "?" : n.readCString(n.getAddress(err + 8), 512);
-        if (err != 0) n.call(fErrorFree, "v:p", err);
-        if (debug != 0) n.call(fFree, "v:p", debug);
-        n.call(fMiniUnref, "v:p", msg);
+        String text;
+        try (OwnedResources temporary = new OwnedResources()) {
+            temporary.own(() -> n.call(fMiniUnref, "v:p", msg));
+            n.putLong(scratch, 0);
+            n.putLong(scratch + 8, 0);
+            n.call(fParseError, "v:ppp", msg, scratch, scratch + 8);
+            long err = n.getAddress(scratch), debug = n.getAddress(scratch + 8);
+            if (err != 0) temporary.own(() -> n.call(fErrorFree, "v:p", err));
+            if (debug != 0) temporary.own(() -> n.call(fFree, "v:p", debug));
+            text = err == 0 ? "?" : n.readCString(n.getAddress(err + 8), 512);
+        }
         throw new IOException("GStreamer: " + text);
     }
 
     /** 中に溜まった包みと出力を捨てる（管を組み直す。シークは稀なので、流れを止める事件より確か）。 */
     @Override
     public void flush() throws IOException {
-        stop();
+        mine.release(pipe);
         start();
-    }
-
-    private void stop() {
-        if (pipeline != 0) n.call(fSetState, "i:pi", pipeline, STATE_NULL);
-        for (long o : new long[]{bus, source, sink, pipeline}) if (o != 0) n.call(fObjectUnref, "v:p", o);
-        bus = source = sink = pipeline = 0;
     }
 
     @Override
     public void close() {
-        stop();
-        n.free(scratch);
+        mine.close();
     }
 }

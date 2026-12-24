@@ -12,6 +12,7 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import io.github.bulixengine.vulkan.VkStructs.*;
+import io.github.bulixengine.platform.OwnedResources;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
@@ -41,7 +42,10 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
     static final int VK_API_VERSION_1_1 = (1 << 22) | (1 << 12);
     private static final int ENGINE_VERSION_1_0_0 = 1 << 22;
 
-    final VkLoader loader;
+    /** 自分が開いた物（関数の引き元・インスタンス・検証の知らせの受け口・面・装置）。借りた物は入れない。 */
+    private final OwnedResources mine = new OwnedResources();
+    /** 窓の面。装置（スワップチェーン）より後に壊す。 */
+    private final OwnedResources surfaces = new OwnedResources();
     final VkFunctions vk;
     final long instance;
     final long physicalDevice;
@@ -64,14 +68,9 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
     final float timestampPeriod;
     private final int[] memoryTypeFlags;
 
-    private final long debugMessenger;
-    private final Arena upcalls;
     private final AtomicInteger validationErrorCount = new AtomicInteger();
     private final List<String> validationMessages = new CopyOnWriteArrayList<>();
-    private final List<Long> surfaces = new ArrayList<>();
     private volatile boolean closed;
-    /** false: ホストから借りたハンドル（{@link #adopt}）。{@link #close} は破棄しない。 */
-    private final boolean ownsHandles;
     /**
      * キューへの送出・提示・装置の待ちを直列にする鍵（Vulkan はキューと {@code vkDeviceWaitIdle} に外からの同期を求める。エンジンの
      * 1 つの装置を複数のビューが別々のスレッドから使う。M6f-4C）。
@@ -79,9 +78,9 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
     final Object queueLock = new Object();
 
     /** ホストが作った Vulkan のハンドルを借りる（A14）。インスタンス・デバイスはホストのもので、{@link #close} は破棄しない。 */
-    private VkContext(long instanceHandle, long physicalDeviceHandle, long deviceHandle, int queueFamily, long queueHandle) {
-        this.ownsHandles = false;
-        this.loader = new VkLoader();
+    VkContext(VkProcs loader, long instanceHandle, long physicalDeviceHandle, long deviceHandle, int queueFamily, long queueHandle) {
+        mine.own(loader);
+        mine.own(surfaces);
         try (Arena tmp = Arena.ofConfined()) {
             this.vk = loader.functions(instanceHandle, deviceHandle);
             this.instance = instanceHandle;
@@ -104,8 +103,6 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
             this.graphicsQueueFamily = queueFamily;
             this.swapchainEnabled = false;
             this.validationActive = false;
-            this.debugMessenger = 0L;
-            this.upcalls = null;
             this.deviceType = getInt(props, VkPhysicalDeviceProperties.deviceType);
             long lim = VkPhysicalDeviceProperties.limits;
             this.maxImageDimension2D = getInt(props, lim + VkPhysicalDeviceLimits.maxImageDimension2D);
@@ -118,7 +115,7 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
             this.memoryTypeFlags = memoryTypeFlags(tmp);
             this.depthFormat = pickDepthFormat(tmp);
         } catch (RuntimeException | Error e) {
-            loader.close();
+            mine.closeAfter(e);
             throw e;
         }
     }
@@ -130,13 +127,13 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
      * @throws IllegalArgumentException 1.1 未満・キューファミリがグラフィックス非対応のとき
      */
     public static VkContext adopt(long instance, long physicalDevice, long device, int queueFamily, long queue) {
-        return new VkContext(instance, physicalDevice, device, queueFamily, queue);
+        return new VkContext(new VkLoader(), instance, physicalDevice, device, queueFamily, queue);
     }
 
     /** 装置の全ての仕事を待つ（キューを使う他のスレッドと直列に）。 */
     void deviceWaitIdle() {
         synchronized (queueLock) {
-            vk.vkDeviceWaitIdle(device);
+            vkCheck(vk.vkDeviceWaitIdle(device), "vkDeviceWaitIdle");
         }
     }
 
@@ -147,16 +144,11 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
     public long queueHandle() { return graphicsQueue; }
     public int queueFamily() { return graphicsQueueFamily; }
 
-    private VkContext(boolean requestValidation, Collection<String> instanceExtensions, boolean enableSwapchain) {
-        this.ownsHandles = true;
-        this.loader = new VkLoader();
-        VkFunctions global = loader.functions(0L, 0L);
-        long inst = 0L;
-        long messenger = 0L;
-        long logDev = 0L;
-        VkFunctions fns = null;
-        Arena upcallArena = null;
+    /** 関数の引き元 {@code loader} の持ち主になり、自前のインスタンスと装置を作る（作れなければ、作った物と {@code loader} を閉じて投げる）。 */
+    VkContext(VkProcs loader, boolean requestValidation, Collection<String> instanceExtensions, boolean enableSwapchain) {
+        mine.own(loader);
         try (Arena tmp = Arena.ofConfined()) {
+            VkFunctions global = loader.functions(0L, 0L);
             Set<String> availLayers = names(tmp, global, true, 0L);
             Set<String> availExts = names(tmp, global, false, 0L);
 
@@ -193,7 +185,7 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
 
             MemorySegment dbgCi = null;
             if (hasDebugUtils) {
-                upcallArena = Arena.ofShared();
+                Arena upcallArena = mine.own(Arena.ofShared()); // インスタンスを壊す間も呼ばれる
                 MemorySegment callback = Linker.nativeLinker().upcallStub(
                         debugCallbackHandle(),
                         FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS, ADDRESS), upcallArena);
@@ -209,12 +201,16 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
 
             MemorySegment p = tmp.allocate(JAVA_LONG);
             vkCheck(global.vkCreateInstance(ci.address(), 0L, p.address()), "vkCreateInstance");
-            inst = p.get(JAVA_LONG, 0);
-            fns = loader.functions(inst, 0L);
+            long inst = p.get(JAVA_LONG, 0);
+            VkFunctions[] table = new VkFunctions[1];
+            mine.own(() -> (table[0] != null ? table[0] : loader.functions(inst, 0L)).vkDestroyInstance(inst, 0L)); // 次の行が投げても壊せる
+            VkFunctions fns = table[0] = loader.functions(inst, 0L);
             if (hasDebugUtils) {
                 vkCheck(fns.vkCreateDebugUtilsMessengerEXT(inst, dbgCi.address(), 0L, p.address()), "vkCreateDebugUtilsMessengerEXT");
-                messenger = p.get(JAVA_LONG, 0);
+                long messenger = p.get(JAVA_LONG, 0);
+                mine.own(() -> fns.vkDestroyDebugUtilsMessengerEXT(inst, messenger, 0L));
             }
+            mine.own(surfaces);
 
             long[] pick = pickPhysicalDevice(tmp, fns, inst, enableSwapchain);
             long phys = pick[0];
@@ -235,7 +231,8 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
             putInt(dci, VkDeviceCreateInfo.enabledExtensionCount, devExts.size());
             putLong(dci, VkDeviceCreateInfo.ppEnabledExtensionNames, stringArray(tmp, devExts));
             vkCheck(fns.vkCreateDevice(phys, dci.address(), 0L, p.address()), "vkCreateDevice");
-            logDev = p.get(JAVA_LONG, 0);
+            long logDev = p.get(JAVA_LONG, 0);
+            mine.own(() -> fns.vkDestroyDevice(logDev, 0L));
             VkFunctions devFns = loader.functions(inst, logDev);
             devFns.vkGetDeviceQueue(logDev, family, 0, p.address());
 
@@ -245,8 +242,6 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
             this.device = logDev;
             this.graphicsQueue = p.get(JAVA_LONG, 0);
             this.graphicsQueueFamily = family;
-            this.debugMessenger = messenger;
-            this.upcalls = upcallArena;
             this.swapchainEnabled = enableSwapchain;
             this.validationActive = hasValidationLayer;
             MemorySegment props = tmp.allocate(VkPhysicalDeviceProperties.SIZEOF, 8);
@@ -263,24 +258,21 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
             this.timestampPeriod = props.get(JAVA_FLOAT, lim + VkPhysicalDeviceLimits.timestampPeriod);
             this.memoryTypeFlags = memoryTypeFlags(tmp);
             this.depthFormat = pickDepthFormat(tmp);
-        } catch (RuntimeException | Error t) {
-            if (fns != null && logDev != 0L) fns.vkDestroyDevice(logDev, 0L);
-            if (fns != null && messenger != 0L) fns.vkDestroyDebugUtilsMessengerEXT(inst, messenger, 0L);
-            if (fns != null && inst != 0L) fns.vkDestroyInstance(inst, 0L);
-            if (upcallArena != null) upcallArena.close();
-            loader.close();
-            throw t;
+            mine.own(this::deviceWaitIdle);
+        } catch (RuntimeException | Error e) {
+            mine.closeAfter(e);
+            throw e;
         }
     }
 
     /** 窓・面なしのヘッドレス Vulkan 1.1 コンテキストを作る。 */
     public static VkContext createHeadless(boolean validation) {
-        return new VkContext(validation, List.of(), false);
+        return new VkContext(new VkLoader(), validation, List.of(), false);
     }
 
     /** スワップチェーン拡張（{@code VK_KHR_swapchain}）と指定インスタンス拡張付きで作る。 */
     public static VkContext createForSurface(boolean validation, Collection<String> instanceExtensions) {
-        return new VkContext(validation, instanceExtensions, true);
+        return new VkContext(new VkLoader(), validation, instanceExtensions, true);
     }
 
     /** Win32 の窓の面を作るのに要るインスタンスの拡張（{@code VK_KHR_surface}・{@code VK_KHR_win32_surface}）。 */
@@ -334,7 +326,7 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
     }
 
     private long own(long surface) {
-        surfaces.add(surface);
+        surfaces.own(() -> vk.vkDestroySurfaceKHR(instance, surface, 0L));
         return surface;
     }
 
@@ -358,8 +350,9 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
         if (!swapchainEnabled || surface == 0L) return false;
         try (Arena tmp = Arena.ofConfined()) {
             MemorySegment supported = tmp.allocate(JAVA_INT);
-            int err = vk.vkGetPhysicalDeviceSurfaceSupportKHR(physicalDevice, graphicsQueueFamily, surface, supported.address());
-            return err == VK_SUCCESS && supported.get(JAVA_INT, 0) == VK_TRUE;
+            vkCheck(vk.vkGetPhysicalDeviceSurfaceSupportKHR(physicalDevice, graphicsQueueFamily, surface, supported.address()),
+                    "vkGetPhysicalDeviceSurfaceSupportKHR");
+            return supported.get(JAVA_INT, 0) == VK_TRUE;
         }
     }
 
@@ -533,19 +526,10 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
         return closed;
     }
 
+    /** 自分が開いた物を壊す（ホストから借りた装置とインスタンスは残す。待ちも呼び出し側の {@link VkDevice#close} が済ませている）。 */
     @Override
     public void close() {
-        if (closed) return;
         closed = true;
-        if (ownsHandles) { // ホストのデバイス・インスタンスは壊さない（待ちも呼び出し側の VkDevice.close が済ませている）
-            deviceWaitIdle();
-            vk.vkDestroyDevice(device, 0L);
-            for (long s : surfaces) vk.vkDestroySurfaceKHR(instance, s, 0L);
-            if (debugMessenger != 0L) vk.vkDestroyDebugUtilsMessengerEXT(instance, debugMessenger, 0L);
-            vk.vkDestroyInstance(instance, 0L);
-            if (upcalls != null) upcalls.close();
-        }
-        surfaces.clear();
-        loader.close();
+        mine.close();
     }
 }

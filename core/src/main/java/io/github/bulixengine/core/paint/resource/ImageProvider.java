@@ -18,6 +18,7 @@ import io.github.bulixengine.core.raster.ImageHeader;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.raster.svg.SvgImage;
 import io.github.bulixengine.core.text.font.SystemFonts;
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.media.AudioOutput;
 
 import java.io.ByteArrayInputStream;
@@ -270,10 +271,13 @@ public interface ImageProvider {
             return this;
         }
 
-        /** 再生中の動画を閉じ、取得を止める。 */
+        /** 再生中の動画を閉じ、取得を止める（1 つが失敗しても残りを閉じる）。以後は動画を開かず、取得も始めない。2 度目からは何もしない。 */
         public void close() {
-            delegate.closeVideos();
-            if (fetcher != null) fetcher.close();
+            delegate.closed = true;
+            try (OwnedResources mine = new OwnedResources()) {
+                if (fetcher != null) mine.own(fetcher::close);
+                mine.own(delegate::closeVideos);
+            }
         }
 
         @Override
@@ -322,6 +326,8 @@ public interface ImageProvider {
         volatile AudioSinks audio;
         /** {@code <video>} を再生する面か（{@link Web}。{@link #standard()} は再生しない）。 */
         private final boolean playsVideo;
+        /** {@link Web#close} の後（動画を開き直さない）。 */
+        volatile boolean closed;
         /** 映像の大きさが分かった動画の数（{@link Web#arrivals}）と、数えた動画。 */
         final java.util.concurrent.atomic.AtomicInteger videoSizes = new java.util.concurrent.atomic.AtomicInteger();
         private final java.util.Set<VideoPlayer> sized = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
@@ -365,13 +371,7 @@ public interface ImageProvider {
 
         void retainMedia(java.util.Set<?> keys, java.util.Set<?> mutedKeys) {
             for (Map.Entry<Object, VideoAudio> e : sounds.entrySet()) e.getValue().mute(mutedKeys.contains(e.getKey()));
-            videos.entrySet().removeIf(e -> {
-                if (keys.contains(e.getKey())) return false;
-                e.getValue().close();
-                VideoAudio a = sounds.remove(e.getKey());
-                if (a != null) a.close();
-                return true;
-            });
+            if (!keys.containsAll(videos.keySet())) closeVideos(key -> !keys.contains(key));
             gifs.keySet().removeIf(src -> !keys.contains(src));
         }
 
@@ -392,10 +392,15 @@ public interface ImageProvider {
         }
 
         void closeVideos() {
-            for (VideoPlayer v : videos.values()) v.close();
-            videos.clear();
-            for (VideoAudio a : sounds.values()) a.close();
-            sounds.clear();
+            closeVideos(key -> true);
+        }
+
+        /** 鍵が {@code gone} の再生とその音を手放して閉じる（1 つが閉じられなくても残りを閉じる）。 */
+        private void closeVideos(java.util.function.Predicate<Object> gone) {
+            try (OwnedResources closing = new OwnedResources()) {
+                for (Object key : sounds.keySet()) if (gone.test(key)) closing.own(sounds.remove(key));
+                for (Object key : videos.keySet()) if (gone.test(key)) closing.own(videos.remove(key));
+            }
         }
 
         /**
@@ -407,7 +412,7 @@ public interface ImageProvider {
          */
         private Image video(io.github.bulixengine.core.paint.model.PaintItem item, int boxW, int boxH) {
             String src = item.text();
-            if (!playsVideo) return null;
+            if (!playsVideo || closed) return null;
             boolean external = MediaUrls.isSupportedExternalVideoUrl(src), named = !external && MediaUrls.isHostName(src);
             if (!external && !named && (localRoot == null || ResourceUrls.isHttp(src) || DataUri.is(src))) return null;
             VideoSource decoder = videoSource;

@@ -1,6 +1,7 @@
 package io.github.bulixengine.common.host;
 
 import io.github.bulixengine.host.PointerState;
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.window.CursorShape;
 import io.github.bulixengine.platform.window.DragData;
 import io.github.bulixengine.platform.window.DropEffect;
@@ -32,14 +33,10 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     private static final long REFRESH_INTERVAL_MS = 8;
 
     private final StandaloneHost view;
-    /**
-     * ビューと画像の読み方と書体の出所を窓と一緒に閉じるか（単体のビューア）。公開の {@code View} を窓に出すとき（{@link ViewWindow}。M6f-7W）は
-     * ビューが自分の物を閉じるので、窓は結びを外すだけ。
-     */
-    private final boolean ownsView;
-    private final ImageProvider.Web images;
+    /** 受け取った物・付けた結び・窓・描画器（作った順に入れ、逆順に閉じる。開く途中の失敗も普通の終わりも同じ道）。 */
+    private final OwnedResources mine = new OwnedResources();
     /** 窓の描画先に載せたエンジンの描画器（M6f-7A。窓を開いた後に作る）。 */
-    private WindowRenderer renderer;
+    private final WindowRenderer renderer;
     private final FontSources fonts;
     private final Clock clock;
     private final PlatformWindow window;
@@ -72,49 +69,52 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         this(system, spec, view, fonts, clock, true);
     }
 
-    /** {@code ownsView} が偽なら、窓を閉じてもビュー・画像の読み方・書体の出所は閉じない（{@link #ownsView}）。 */
+    /**
+     * {@code ownsView} が偽なら、窓を閉じてもビュー・画像の読み方・書体の出所は閉じない（公開の {@code View} を窓に出すとき。{@link ViewWindow}。
+     * ビューが自分の物を閉じるので、窓は結びを外すだけ。M6f-7W）。
+     */
     WindowedView(WindowSystem system, WindowSpec spec, StandaloneHost view, FontSources fonts, Clock clock, boolean ownsView) {
         this.view = view;
-        this.ownsView = ownsView;
-        this.images = view.webImages();
         this.fonts = fonts;
         this.clock = clock;
         this.cssW = spec.width();
         this.cssH = spec.height();
-        PlatformWindow w;
+        this.scale = view.devicePixelRatio(); // ビューが知る倍率から始め、下の sync が窓の倍率との違いを描画先とビューへ渡す（M6a-6）
+        this.wake = () -> { // 論理のスレッド・画像と書体の取得のスレッド・資源の予算から: 眠っている窓の系を起こす（M6a-1・M9-2J）
+            if (Thread.currentThread() != windowThread) system.wakeUp();
+        };
         try {
-            w = system.open(spec, this);
-        } catch (RuntimeException | Error e) {
-            closeResources();
-            throw e;
-        }
-        this.window = w;
-        try {
+            if (ownsView) {
+                if (fonts != null) mine.own(fonts::close);
+                ImageProvider.Web images = view.webImages();
+                if (images != null) mine.own(images::close);
+                mine.own(view); // 文書を閉じ、論理のワーカーを止める
+            }
+            if (fonts != null) mine.own(() -> fonts.onLoaded(null));
+            mine.own(() -> view.onWake(null));
+            mine.own(() -> view.windowControls().attach(false));
+            mine.own(() -> view.attachWindowDrag(false));
+            PlatformWindow w = mine.own(system.open(spec, this));
+            this.window = w;
             // 描画器は窓の今の大きさと倍率で作る（下の sync はビューへ写すだけになる。分からなければ求めた大きさとビューの倍率）
             int pxW = w.pixelWidth(), pxH = w.pixelHeight();
             float s0 = w.contentScale();
             boolean known = pxW > 0 && pxH > 0 && s0 > 0f;
-            this.renderer = new WindowRenderer(w.target(), known ? Math.max(1, Math.round(pxW / s0)) : cssW,
-                    known ? Math.max(1, Math.round(pxH / s0)) : cssH, known ? s0 : view.devicePixelRatio(), spec.clearColor(), view.paintImages(),
-                    view.fontResolver());
+            this.renderer = mine.own(new WindowRenderer(w.target(), known ? Math.max(1, Math.round(pxW / s0)) : cssW,
+                    known ? Math.max(1, Math.round(pxH / s0)) : cssH, known ? s0 : scale, spec.clearColor(), view.paintImages(),
+                    view.fontResolver()));
+            view.clock(clock);
+            view.device().keyNames(w.keyNames());
+            view.setClipboard(w.clipboard());
+            view.attachWindowDrag(true);
+            view.windowControls().attach(true);
+            view.onWake(wake);
+            if (fonts != null) fonts.onLoaded(wake);
+            sync(w.pixelWidth(), w.pixelHeight(), w.contentScale()); // OS が画面に合わせて縮めた窓・倍率の掛かった窓はその大きさで描く
         } catch (RuntimeException | Error e) {
-            w.close();
-            closeResources();
+            mine.closeAfter(e);
             throw e;
         }
-        this.scale = view.devicePixelRatio(); // ビューが知る倍率から始め、下の sync が窓の倍率との違いを描画先とビューへ渡す（M6a-6）
-        view.clock(clock);
-        view.device().keyNames(w.keyNames());
-        view.setClipboard(w.clipboard());
-        view.attachWindowDrag(true);
-        view.windowControls().attach(true);
-        Runnable wake = () -> { // 論理のスレッド・画像と書体の取得のスレッド・資源の予算から: 眠っている窓の系を起こす（M6a-1・M9-2J）
-            if (Thread.currentThread() != windowThread) system.wakeUp();
-        };
-        this.wake = wake;
-        view.onWake(wake);
-        if (fonts != null) fonts.onLoaded(wake);
-        sync(w.pixelWidth(), w.pixelHeight(), w.contentScale()); // OS が画面に合わせて縮めた窓・倍率の掛かった窓はその大きさで描く
     }
 
     public StandaloneHost view() {
@@ -240,11 +240,15 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         window.textInputRect(px == null ? null : px.clone());
     }
 
-    // ------------------------------------------------------------------ 窓の出来事（開く途中に届いたものは捨てる）
+    // ------------------------------------------------------------------ 窓の出来事（開く途中と、閉じ始めた後に届いたものは捨てる）
+
+    private boolean live() {
+        return window != null && !mine.isClosed();
+    }
 
     @Override
     public void mouseMoved(double x, double y, int mods) {
-        if (window == null) return;
+        if (!live()) return;
         pointerX = x;
         pointerY = y;
         double cssX = x / scale, cssY = y / scale;
@@ -255,17 +259,17 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
 
     @Override
     public void mouseMovedBy(double dx, double dy, int mods) {
-        if (window == null) return;
+        if (!live()) return;
         double cssX = dx / scale, cssY = dy / scale;
         view.dispatch(r -> r.mouseMoveBy(cssX, cssY, held(mods)), done -> { });
     }
 
     @Override
-    public void pointerLockLost() { if (window != null) view.dispatch(r -> r.releasePointerLock(false), done -> { }); }
+    public void pointerLockLost() { if (live()) view.dispatch(r -> r.releasePointerLock(false), done -> { }); }
 
     @Override
     public void mouseLeft() {
-        if (window == null) return;
+        if (!live()) return;
         pointerX = pointerY = Double.NaN;
         shownCursor = null; // 戻ってきたら形を渡し直す（外では OS の形）
         view.mouseLeave();
@@ -274,12 +278,12 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
 
     @Override
     public void mouseButton(int button, boolean down, int mods) {
-        if (window != null) view.dispatch(r -> r.mouseButton(down, button, held(mods)), done -> { });
+        if (live()) view.dispatch(r -> r.mouseButton(down, button, held(mods)), done -> { });
     }
 
     @Override
     public void wheel(double dx, double dy, int mods) {
-        if (window != null) view.dispatch(r -> r.scroll(dx, dy, held(mods)), done -> { });
+        if (live()) view.dispatch(r -> r.scroll(dx, dy, held(mods)), done -> { });
     }
 
     /** 修飾キー {@code mods}（{@link io.github.bulixengine.platform.window.KeyCodes} のビット。{@code KeyMods} と同じ値）を押した状態。 */
@@ -289,53 +293,53 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
 
     @Override
     public void key(int key, int mods, boolean down) {
-        if (window == null) return;
+        if (!live()) return;
         if (down) view.keyDown(key, mods);
         else view.keyUp(key, mods);
     }
 
     @Override
     public void character(int codePoint) {
-        if (window != null) view.charTyped(codePoint);
+        if (live()) view.charTyped(codePoint);
     }
 
     @Override
     public void compositionStart() {
-        if (window != null) view.compositionStart();
+        if (live()) view.compositionStart();
     }
 
     @Override
     public void compositionUpdate(String text, int cursor) {
-        if (window != null) view.compositionUpdate(text, cursor);
+        if (live()) view.compositionUpdate(text, cursor);
     }
 
     @Override
     public void compositionEnd(String committed) {
-        if (window != null) view.compositionEnd(committed);
+        if (live()) view.compositionEnd(committed);
     }
 
     @Override
     public DropEffect dragEnter(double x, double y, int mods, DragData data) {
-        return window != null ? view.dragEnter(x / scale, y / scale, mods, data) : DropEffect.NONE;
+        return live() ? view.dragEnter(x / scale, y / scale, mods, data) : DropEffect.NONE;
     }
 
     @Override
     public DropEffect dragOver(double x, double y, int mods, DragData data) {
-        return window != null ? view.dragOver(x / scale, y / scale, mods, data) : DropEffect.NONE;
+        return live() ? view.dragOver(x / scale, y / scale, mods, data) : DropEffect.NONE;
     }
 
     @Override
     public void dragLeave() {
-        if (window != null) view.dragLeave();
+        if (live()) view.dragLeave();
     }
 
     @Override
     public DropEffect dragDrop(double x, double y, int mods, DragData data) {
-        return window != null ? view.dragDrop(x / scale, y / scale, mods, data) : DropEffect.NONE;
+        return live() ? view.dragDrop(x / scale, y / scale, mods, data) : DropEffect.NONE;
     }
 
     private void drainOutgoingDrag() {
-        if (window == null) return;
+        if (!live()) return;
         DragData out = view.takeOutgoingDrag();
         if (out == null) return;
         if (!window.startDrag(out, view::completeExternalDrag)) {
@@ -345,7 +349,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
 
     @Override
     public Region regionAt(double x, double y) {
-        return window != null ? view.regionAt(x / scale, y / scale) : Region.CLIENT;
+        return live() ? view.regionAt(x / scale, y / scale) : Region.CLIENT;
     }
 
     @Override
@@ -364,17 +368,17 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     @Override
     public void resized(int width, int height) {
         // 倍率は窓に聞く（別の DPI の画面へ移るとき、窓の系は倍率の知らせより先に新しい大きさを送ることがある）
-        if (window != null && sync(width, height, window.contentScale())) frame(clock.now(), true);
+        if (live() && sync(width, height, window.contentScale())) frame(clock.now(), true);
     }
 
     @Override
     public void scaleChanged(float s) {
-        if (window != null && sync(window.pixelWidth(), window.pixelHeight(), s)) frame(clock.now(), true); // 窓の今の大きさで
+        if (live() && sync(window.pixelWidth(), window.pixelHeight(), s)) frame(clock.now(), true); // 窓の今の大きさで
     }
 
     @Override
     public void refresh() {
-        if (window == null) return;
+        if (!live()) return;
         double now = clock.now();
         if (lastRefresh != Double.NEGATIVE_INFINITY && now - lastRefresh < REFRESH_INTERVAL_MS) return;
         lastRefresh = now;
@@ -383,38 +387,17 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
 
     @Override
     public void pulse() {
-        if (window != null) tick(clock.now()); // OS がループを握る間も主ループと同じく、動いている物だけを進めて描く
+        if (live()) tick(clock.now()); // OS がループを握る間も主ループと同じく、動いている物だけを進めて描く
     }
 
+    /** 描画器（GPU なら窓の面も）・窓・結び・受け取った物の順に閉じる（1 つが失敗しても残りを閉じる）。2 度目からは何もしない。 */
     @Override
     public void close() {
-        try {
-            try {
-                if (renderer != null) renderer.close(); // 描画器（GPU なら窓の面も）を窓より先に閉じる
-            } finally {
-                if (window != null) window.close();
-            }
-        } finally {
-            closeResources();
-        }
+        mine.close();
     }
 
     /** 窓の描画先に載せた描画器（開く途中は {@code null}）。 */
     WindowRenderer renderer() {
         return renderer;
-    }
-
-    private void closeResources() {
-        view.attachWindowDrag(false);
-        view.windowControls().attach(false);
-        view.onWake(null);
-        if (fonts != null) fonts.onLoaded(null);
-        if (!ownsView) return; // 公開の View はビューが自分で閉じる（M6f-7W）
-        try {
-            view.close(); // 文書を閉じ、論理のワーカーを止める
-        } finally {
-            if (images != null) images.close();
-            if (fonts != null) fonts.close();
-        }
     }
 }

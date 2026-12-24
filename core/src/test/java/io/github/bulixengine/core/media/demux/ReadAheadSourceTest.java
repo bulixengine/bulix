@@ -111,4 +111,30 @@ class ReadAheadSourceTest {
         assertEquals(List.of(0L), requests, "閉じた後に取得を始めない");
         assertTrue(closed);
     }
+
+    /** 不具合（M6a-14）: 先読みのスレッドを始められないと読みが失敗し、次にその位置を読むと、動かない先読みを待ち続けた。 */
+    @Test
+    void aRefusedReadAheadDoesNotStopTheReader() throws IOException {
+        ReadAheadSource src = new ReadAheadSource(server, task -> {
+            throw new java.util.concurrent.RejectedExecutionException("始められない");
+        });
+        byte[] buf = new byte[BLOCK];
+        for (long pos = 0; pos + BLOCK <= data.length; pos += BLOCK) {
+            assertEquals(BLOCK, src.read(pos, buf, 0, BLOCK));
+            assertArrayEquals(Arrays.copyOfRange(data, (int) pos, (int) pos + BLOCK), buf);
+        }
+    }
+
+    /** 閉じた後の読みは投げ、先読みを始め直さない。2 度閉じてよい。 */
+    @Test
+    void aClosedSourceStartsNoReadAhead() throws IOException {
+        ReadAheadSource src = new ReadAheadSource(server, background::add);
+        src.read(0, new byte[BLOCK], 0, BLOCK);
+        background.clear();
+        src.close();
+        src.close();
+        assertTrue(closed);
+        assertThrows(IOException.class, () -> src.read(BLOCK, new byte[BLOCK], 0, BLOCK));
+        assertEquals(0, background.size());
+    }
 }

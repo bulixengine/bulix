@@ -1,4 +1,5 @@
 package io.github.bulixengine.desktop.wayland;
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.window.Clipboard;
 
 import static java.lang.foreign.ValueLayout.JAVA_INT;
@@ -47,9 +48,11 @@ final class WaylandWindow implements PlatformWindow {
     private final WaylandGlobals globals;
     private final WindowSpec spec;
     private final WindowEvents events;
+    /** この窓の物（面・窓・枠・描画先）。逆順に壊し、最後に要求を送る。 */
+    private final OwnedResources mine = new OwnedResources();
     private final long surface, xdgSurface, toplevel;
-    private long decoration;
-    private PresentTarget target;
+    private final PresentTarget target;
+    private final IntFunction<String> keyNames;
     private final List<Long> enteredOutputs = new ArrayList<>();
     private int preferredScale;
     private int width, height, scale, appliedScale = 1;
@@ -62,7 +65,7 @@ final class WaylandWindow implements PlatformWindow {
     /** 前に出した絵がまだ画面に出ていない（{@code wl_surface.frame} の知らせを待つ）間の求め（無ければ 0）。 */
     private long frameCallback;
     /** 自前の枠（コンポジタが枠を描かない枠つきの窓だけ。無ければ null）。 */
-    private WaylandFrame frame;
+    private final WaylandFrame frame;
     /** コンポジタが使えると答えた操作（{@code wm_capabilities}。来なければ全て）。 */
     private boolean canMinimize = true, canMaximize = true, canMenu = true;
     private boolean presented;
@@ -85,36 +88,19 @@ final class WaylandWindow implements PlatformWindow {
         this.floatingW = width;
         this.floatingH = height;
         this.scale = globals.maxScale();
-        long s = 0L, xs = 0L, tl = 0L;
+        this.keyNames = system.seat().keyNames();
+        mine.own(connection::flush); // 壊す要求を送る
         try {
-            s = connection.req(globals.compositor, WlProtocol.WL_COMPOSITOR_CREATE_SURFACE).n()
-                    .create(WlProtocol.WL_SURFACE, connection.version(globals.compositor), this::onSurface);
-            xs = connection.req(globals.wmBase, WlProtocol.XDG_WM_BASE_GET_XDG_SURFACE).n().o(s)
-                    .create(WlProtocol.XDG_SURFACE, connection.version(globals.wmBase), this::onXdgSurface);
-            tl = connection.req(xs, WlProtocol.XDG_SURFACE_GET_TOPLEVEL).n()
-                    .create(WlProtocol.XDG_TOPLEVEL, connection.version(xs), this::onToplevel);
-        } catch (RuntimeException e) {
-            if (xs != 0L) connection.req(xs, WlProtocol.XDG_SURFACE_DESTROY).destroy();
-            if (s != 0L) connection.req(s, WlProtocol.WL_SURFACE_DESTROY).destroy();
-            throw e;
-        }
-        this.surface = s;
-        this.xdgSurface = xs;
-        this.toplevel = tl;
-        this.grabs = new WaylandGrabs(connection, globals, tl, system.clock());
-        try {
+            this.surface = connection.owned(mine, connection.req(globals.compositor, WlProtocol.WL_COMPOSITOR_CREATE_SURFACE).n()
+                    .create(WlProtocol.WL_SURFACE, connection.version(globals.compositor), this::onSurface), WlProtocol.WL_SURFACE_DESTROY);
+            this.xdgSurface = connection.owned(mine, connection.req(globals.wmBase, WlProtocol.XDG_WM_BASE_GET_XDG_SURFACE).n().o(surface)
+                    .create(WlProtocol.XDG_SURFACE, connection.version(globals.wmBase), this::onXdgSurface), WlProtocol.XDG_SURFACE_DESTROY);
+            this.toplevel = connection.owned(mine, connection.req(xdgSurface, WlProtocol.XDG_SURFACE_GET_TOPLEVEL).n()
+                    .create(WlProtocol.XDG_TOPLEVEL, connection.version(xdgSurface), this::onToplevel), WlProtocol.XDG_TOPLEVEL_DESTROY);
+            this.grabs = new WaylandGrabs(connection, globals, toplevel, system.clock());
             connection.req(toplevel, WlProtocol.XDG_TOPLEVEL_SET_TITLE).s(spec.title()).send();
             connection.req(toplevel, WlProtocol.XDG_TOPLEVEL_SET_APP_ID).s(APP_ID).send();
-            if (globals.decorationManager != 0L) {
-                decoration = connection.req(globals.decorationManager, WlProtocol.ZXDG_DECORATION_MANAGER_V1_GET_TOPLEVEL_DECORATION).n()
-                        .o(toplevel).create(WlProtocol.ZXDG_TOPLEVEL_DECORATION_V1, 1, (p, op, e) -> {
-                            if (op == WlProtocol.ZXDG_TOPLEVEL_DECORATION_V1_EV_CONFIGURE) {
-                                serverDecorated = e.i(0) == WlProtocol.ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE;
-                            }
-                        });
-                connection.req(decoration, WlProtocol.ZXDG_TOPLEVEL_DECORATION_V1_SET_MODE).u(spec.decorated()
-                        ? WlProtocol.ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE : WlProtocol.ZXDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE).send();
-            }
+            if (globals.decorationManager != 0L) askDecoration();
             connection.req(surface, WlProtocol.WL_SURFACE_COMMIT).send(); // バッファの無い最初の commit で configure を求める
             for (int i = 0; i < 5 && !configured; i++) connection.roundtrip();
             if (!configured) throw new IllegalStateException("コンポジタが窓の大きさ（xdg_surface.configure）を送らない");
@@ -122,21 +108,39 @@ final class WaylandWindow implements PlatformWindow {
                 connection.req(toplevel, WlProtocol.XDG_TOPLEVEL_SET_MIN_SIZE).i(width).i(height + titleHeight()).send();
                 connection.req(toplevel, WlProtocol.XDG_TOPLEVEL_SET_MAX_SIZE).i(width).i(height + titleHeight()).send();
             }
-            if (clientDecorated() && spec.visible()) {
-                frame = new WaylandFrame(spec.title(), spec.resizable(), width, scale, system.clock(),
-                        new WaylandTitleBar.Actions() {
-                            @Override public void minimize() { perform(Command.MINIMIZE); }
-                            @Override public void toggleMaximize() { WaylandWindow.this.toggleMaximize(); }
-                            @Override public void close() { perform(Command.CLOSE); }
-                        });
-                updateFrame();
-            }
-            this.target = openTarget();
-        } catch (RuntimeException e) {
-            close();
+            mine.own(() -> stopWaiting(frameCallback));
+            this.frame = clientDecorated() && spec.visible() ? mine.own(new WaylandFrame(spec.title(), spec.resizable(), width, scale,
+                    system.clock(), titleActions())) : null;
+            updateFrame();
+            this.target = mine.own(openTarget());
+            opened = true;
+            system.opened(this, mine);
+            mine.own(() -> closed = true);
+        } catch (RuntimeException | Error e) {
+            closed = true;
+            mine.closeAfter(e);
             throw e;
         }
-        opened = true;
+    }
+
+    /** 枠をコンポジタに描かせる（枠なしの窓は描かせない）求め。答えは最初の configure より先に来る。 */
+    private void askDecoration() {
+        long decoration = connection.owned(mine, connection.req(globals.decorationManager, WlProtocol.ZXDG_DECORATION_MANAGER_V1_GET_TOPLEVEL_DECORATION).n()
+                .o(toplevel).create(WlProtocol.ZXDG_TOPLEVEL_DECORATION_V1, 1, (p, op, e) -> {
+                    if (op == WlProtocol.ZXDG_TOPLEVEL_DECORATION_V1_EV_CONFIGURE) {
+                        serverDecorated = e.i(0) == WlProtocol.ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE;
+                    }
+                }), WlProtocol.ZXDG_TOPLEVEL_DECORATION_V1_DESTROY);
+        connection.req(decoration, WlProtocol.ZXDG_TOPLEVEL_DECORATION_V1_SET_MODE).u(spec.decorated()
+                ? WlProtocol.ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE : WlProtocol.ZXDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE).send();
+    }
+
+    private WaylandTitleBar.Actions titleActions() {
+        return new WaylandTitleBar.Actions() {
+            @Override public void minimize() { perform(Command.MINIMIZE); }
+            @Override public void toggleMaximize() { WaylandWindow.this.toggleMaximize(); }
+            @Override public void close() { perform(Command.CLOSE); }
+        };
     }
 
     /** 描き方の描画先を作る（{@link WindowSpec.Render#AUTO} は GL を作れなければ CPU。GL・Vulkan と名指しなら作れなければ開かない）。 */
@@ -486,12 +490,15 @@ final class WaylandWindow implements PlatformWindow {
             appliedScale = scale;
         }
         if (frameCallback == 0L) {
-            frameCallback = connection.req(surface, WlProtocol.WL_SURFACE_FRAME).n().create(WlProtocol.WL_CALLBACK, 1, (p, op, e) -> {
-                connection.destroyProxy(p);
-                if (frameCallback == p) frameCallback = 0L;
-            });
+            frameCallback = connection.req(surface, WlProtocol.WL_SURFACE_FRAME).n().create(WlProtocol.WL_CALLBACK, 1, (p, op, e) -> stopWaiting(p));
         }
         presented = true;
+    }
+
+    /** 絵が画面に出た知らせ {@code callback} を待つのをやめる。 */
+    private void stopWaiting(long callback) {
+        if (frameCallback == callback) frameCallback = 0L;
+        connection.destroyProxy(callback);
     }
 
     /** 前に出した絵が画面に出たか（コンポジタの {@code wl_surface.frame} の知らせ。隠れた窓には来ないので、その間は描かない）。 */
@@ -544,7 +551,7 @@ final class WaylandWindow implements PlatformWindow {
 
     @Override
     public IntFunction<String> keyNames() {
-        return system.seat().keyNames();
+        return keyNames;
     }
 
     @Override
@@ -554,6 +561,7 @@ final class WaylandWindow implements PlatformWindow {
 
     @Override
     public void cursor(CursorShape shape) {
+        if (closed) return;
         pageCursor = shape;
         refreshCursor();
     }
@@ -565,7 +573,7 @@ final class WaylandWindow implements PlatformWindow {
 
     @Override
     public boolean startDrag(DragData data, java.util.function.Consumer<DropEffect> onComplete) {
-        return system.startDrag(this, data, onComplete);
+        return !closed && system.startDrag(this, data, onComplete);
     }
 
     @Override
@@ -584,21 +592,7 @@ final class WaylandWindow implements PlatformWindow {
     @Override
     public void close() {
         if (closed) return;
-        closed = true;
-        system.closed(this);
-        try {
-            if (target != null) target.close();
-        } finally {
-            target = null;
-            if (frame != null) frame.close();
-            frame = null;
-            if (frameCallback != 0L) connection.destroyProxy(frameCallback);
-            frameCallback = 0L;
-            if (decoration != 0L) connection.req(decoration, WlProtocol.ZXDG_TOPLEVEL_DECORATION_V1_DESTROY).destroy();
-            if (toplevel != 0L) connection.req(toplevel, WlProtocol.XDG_TOPLEVEL_DESTROY).destroy();
-            if (xdgSurface != 0L) connection.req(xdgSurface, WlProtocol.XDG_SURFACE_DESTROY).destroy();
-            if (surface != 0L) connection.req(surface, WlProtocol.WL_SURFACE_DESTROY).destroy();
-            connection.dispatch();
-        }
+        connection.requireOwnThread();
+        system.closed(mine);
     }
 }

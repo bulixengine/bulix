@@ -69,7 +69,7 @@ class WaylandWindowedViewTest {
             List<String> keys = new ArrayList<>();
             view.document().addEventListener("keydown", e -> keys.add(((io.github.bulixengine.web.KeyboardEvent) e).getKey()));
             WaylandSeat seat = system.seat();
-            seat.useKeymap(Xkb.fromLayout("us"));
+            seat.useKeymap(Xkb.fromLayout(WaylandHandles.SHARED, "us"));
             seat.onPointer(0L, WlProtocol.WL_POINTER_EV_ENTER, event(arena, WlProtocol.WL_POINTER, WlProtocol.WL_POINTER_EV_ENTER,
                     1, w.surface(), 10 * 256, 60 * 256));
             seat.onPointer(0L, WlProtocol.WL_POINTER_EV_BUTTON, event(arena, WlProtocol.WL_POINTER, WlProtocol.WL_POINTER_EV_BUTTON,

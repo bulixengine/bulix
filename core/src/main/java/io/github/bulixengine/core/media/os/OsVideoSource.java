@@ -66,31 +66,26 @@ public final class OsVideoSource implements VideoSource {
     public VideoFeed open(String src) throws IOException {
         // 読むのは http(s) とローカルのファイルだけ（ホストの資源の名前などは取得へ回さない。ホストが自分の口で開く）
         if (!isFile(src) && !io.github.bulixengine.core.net.MediaUrls.isSupportedExternalVideoUrl(src)) return null;
-        Demuxer demux;
-        ByteSource input = isFile(src) ? new FileByteSource(Path.of(URI.create(src)))
-                : overHttp(src, http, maxBytes.getAsLong());
+        return open(isFile(src) ? new FileByteSource(Path.of(URI.create(src))) : overHttp(src, http, maxBytes.getAsLong()));
+    }
+
+    /** {@code input} の動画（{@code input} はこの呼び出しから流れのもの。失敗しても閉じる）。 */
+    VideoFeed open(ByteSource input) throws IOException {
+        Demuxer demux = null;
         try {
             MediaReader reader = new MediaReader(input, CHUNK_BYTES, CHUNKS);
-            if (GifFeed.isGif(reader)) {
-                try {
-                    return GifFeed.open(reader, clock); // 全体を読んで復号したので、流れはもう要らない
-                } finally {
-                    input.close();
-                }
-            }
+            if (GifFeed.isGif(reader)) return GifFeed.open(reader, clock); // 全体を読んで復号したので、入力はもう要らない
             demux = Demuxers.open(reader);
         } catch (MediaFormatException e) {
-            input.close();
             throw new UnsupportedVideoException("解けない入れ物: " + e.getMessage(), e);
-        } catch (IOException | RuntimeException e) {
-            input.close();
-            throw e;
+        } finally {
+            if (demux == null) input.close(); // 分離器を開けたら、入力は分離器が閉じる
         }
+        VideoFeed feed = DemuxFeed.open(demux, track -> OsDecoders.open(nativeCall, track), clock);
+        if (feed != null) return feed;
         StringBuilder codecs = new StringBuilder();
         for (MediaTrack t : demux.tracks()) codecs.append(codecs.isEmpty() ? "" : "・").append(t.codec());
-        VideoFeed feed = DemuxFeed.open(demux, track -> OsDecoders.open(nativeCall, track), clock);
-        if (feed == null) throw new UnsupportedVideoException("この環境の OS のデコーダで解けない形式: " + codecs);
-        return feed;
+        throw new UnsupportedVideoException("この環境の OS のデコーダで解けない形式: " + codecs);
     }
 
     /** HTTP の動画の入力: 範囲取得に、続きの塊の先読みと途中の失敗の取り直しを足す。 */

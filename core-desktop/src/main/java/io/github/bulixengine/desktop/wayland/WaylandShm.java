@@ -2,7 +2,7 @@ package io.github.bulixengine.desktop.wayland;
 
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
-import java.lang.foreign.Arena;
+import io.github.bulixengine.platform.OwnedResources;
 import java.lang.foreign.MemorySegment;
 
 /**
@@ -15,15 +15,19 @@ final class WaylandShm implements AutoCloseable {
     private static final int MAX_BUFFERS = 3;
 
     private final WlConnection connection;
+    private final WaylandHandles handles;
+    private final OwnedResources mine = new OwnedResources();
     private final long shm;
     private final int format;
     private final Buffer[] buffers = new Buffer[MAX_BUFFERS];
     private long serial;
     private Buffer last;
 
-    private final class Buffer {
+    /** 共有の画素と、それを指す {@code wl_buffer}。 */
+    private final class Buffer implements AutoCloseable {
+        private final OwnedResources names = new OwnedResources();
         final int width, height;
-        final long bytes, address, proxy;
+        final long proxy;
         final MemorySegment pixels;
         boolean busy;
         long used;
@@ -31,44 +35,41 @@ final class WaylandShm implements AutoCloseable {
         Buffer(int width, int height) {
             this.width = width;
             this.height = height;
-            this.bytes = 4L * width * height;
-            try (Arena a = Arena.ofConfined()) {
-                int fd = (int) Wl.memfd_create.invokeExact(a.allocateFrom("bulix-shm").address(), Wl.MFD_CLOEXEC);
-                if (fd < 0) throw new IllegalStateException("memfd_create に失敗");
-                try {
-                    if ((int) Wl.ftruncate.invokeExact(fd, bytes) != 0) throw new IllegalStateException("共有の画素を " + bytes + " バイトにできない");
-                    long at = (long) Wl.mmap.invokeExact(0L, bytes, Wl.PROT_READ | Wl.PROT_WRITE, Wl.MAP_SHARED, fd, 0L);
-                    if (at == Wl.MAP_FAILED || at == 0L) throw new IllegalStateException("共有の画素を写せない（mmap）");
-                    this.address = at;
-                    this.pixels = MemorySegment.ofAddress(at).reinterpret(bytes);
-                    long pool = connection.req(shm, WlProtocol.WL_SHM_CREATE_POOL).n().h(fd).i((int) bytes)
-                            .create(WlProtocol.WL_SHM_POOL, 1, (p, op, e) -> {});
-                    this.proxy = connection.req(pool, WlProtocol.WL_SHM_POOL_CREATE_BUFFER).n().i(0).i(width).i(height).i(4 * width).u(format)
-                            .create(WlProtocol.WL_BUFFER, 1, (p, op, e) -> {
-                                if (op == WlProtocol.WL_BUFFER_EV_RELEASE) busy = false;
-                            });
-                    connection.req(pool, WlProtocol.WL_SHM_POOL_DESTROY).destroy(); // バッファが画素を持ち続ける
-                } finally {
-                    int closed = (int) Wl.close.invokeExact(fd); // 送るときに libwayland が複製した
-                }
-            } catch (Throwable t) {
-                throw Wl.rethrow(t);
+            long bytes = 4L * width * height;
+            OwnedResources temporary = new OwnedResources(); // 作る間だけ要る物（バッファが画素を持ち続ける）
+            try {
+                int fd = handles.sharedMemory(bytes);
+                if (fd < 0) throw new IllegalStateException("共有の画素 " + bytes + " バイトを作れない");
+                temporary.own(() -> handles.closeDescriptor(fd)); // 送るときに libwayland が複製する
+                long at = handles.map(fd, bytes, true);
+                if (at == 0L) throw new IllegalStateException("共有の画素を写せない（mmap）");
+                names.own(() -> handles.unmap(at, bytes));
+                this.pixels = MemorySegment.ofAddress(at).reinterpret(bytes);
+                long pool = connection.owned(temporary, connection.req(shm, WlProtocol.WL_SHM_CREATE_POOL).n().h(fd).i((int) bytes)
+                        .create(WlProtocol.WL_SHM_POOL, 1, (p, op, e) -> {}), WlProtocol.WL_SHM_POOL_DESTROY);
+                this.proxy = connection.owned(names, connection.req(pool, WlProtocol.WL_SHM_POOL_CREATE_BUFFER).n().i(0).i(width).i(height).i(4 * width)
+                        .u(format).create(WlProtocol.WL_BUFFER, 1, (p, op, e) -> {
+                            if (op == WlProtocol.WL_BUFFER_EV_RELEASE) busy = false;
+                        }), WlProtocol.WL_BUFFER_DESTROY);
+                temporary.close();
+            } catch (RuntimeException | Error e) {
+                temporary.closeAfter(e);
+                names.closeAfter(e);
+                throw e;
             }
         }
 
-        void free() {
-            connection.req(proxy, WlProtocol.WL_BUFFER_DESTROY).destroy();
-            try {
-                int r = (int) Wl.munmap.invokeExact(address, bytes);
-            } catch (Throwable t) {
-                throw Wl.rethrow(t);
-            }
+        @Override
+        public void close() {
+            if (last == this) last = null; // 返したメモリを読まない
+            names.close();
         }
     }
 
     /** {@code opaque} なら {@code XRGB8888}（アルファを読ませない）、でなければ事前乗算の {@code ARGB8888}。 */
     WaylandShm(WlConnection connection, long shm, boolean opaque) {
         this.connection = connection;
+        this.handles = connection.handles();
         this.shm = shm;
         this.format = opaque ? WlProtocol.WL_SHM_FORMAT_XRGB8888 : WlProtocol.WL_SHM_FORMAT_ARGB8888;
     }
@@ -96,11 +97,11 @@ final class WaylandShm implements AutoCloseable {
             if (oldest < 0 || b.used < buffers[oldest].used) oldest = i;
         }
         int slot = empty >= 0 ? empty : free >= 0 ? free : oldest;
-        if (buffers[slot] != null) {
-            if (buffers[slot].width == width && buffers[slot].height == height) return buffers[slot]; // 全て使用中: 最も古いものに書く
-            buffers[slot].free();
-        }
-        return buffers[slot] = new Buffer(width, height);
+        Buffer old = buffers[slot];
+        if (old != null && old.width == width && old.height == height) return old; // 全て使用中: 最も古いものに書く
+        Buffer made = buffers[slot] = mine.own(new Buffer(width, height));
+        mine.release(old);
+        return made;
     }
 
     /** 最後に渡した画素の写し（試験と診断用。無ければ null）。 */
@@ -116,10 +117,6 @@ final class WaylandShm implements AutoCloseable {
 
     @Override
     public void close() {
-        for (int i = 0; i < buffers.length; i++) {
-            if (buffers[i] != null) buffers[i].free();
-            buffers[i] = null;
-        }
-        last = null;
+        mine.close();
     }
 }

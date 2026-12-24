@@ -1,0 +1,122 @@
+# 閉じられる型と、スレッドを始める型の表（M6a-14。計画書 §2.4）。CloseableOwnershipTest が、本体の型とこの表が 1 対 1 で、試験が実在することを見る。
+#
+# 形式: 型（, で並べてよい） | 持ち主 | 閉じる順 | 閉じた後の呼び出し | 試験（クラス#メソッド, …）
+#
+# 共通の決まり（行に書いていなければこれに従う）:
+# - 開いた物は、開いた直後に持ち主の OwnedResources へ渡す。途中の失敗も普通の終わりも、作った逆順に 1 度ずつ閉じ、1 つの失敗で残りを止めない。
+# - 2 度目の close は何もしない。GPU の物は、使い終わりを待ってから壊し、作る前の結び付けを戻す。
+# - 作り直すときは、新しい物を作ってから、前の物を閉じる（作れなければ前の物のまま）。
+#
+# ---- 持ち主の部品と、寿命の口
+OwnedResources | 作った部品（物を渡されて持つ） | 渡された逆順 | own は渡された物をその場で閉じて投げる | OwnedResourcesTest#closesInReverseOrderAndOnlyOnce, OwnedResourcesTest#aFailureDoesNotStopTheRest, OwnedResourcesTest#aThingGivenToAClosedOwnerIsNotLeftOpen
+Leases | 中身を貸すビュー・エンジン・3D のシーン | 貸した中身を全て空にする（1 つの失敗で残りを止めない） | 借りた側の参照は「終わった」を答える | LeasesTest#anEndedOwnerLeavesNothingInTheLease, LeasesTest#theOwnerForgetsDroppedLeasesAndStillEndsTheRest
+Subscription | 購読した呼び手 | 購読を 1 つ外す | 何もしない | SurfaceLifecycleTest#removedListenersAreNotCalled
+Effect | Scope（UI の中）か、作った呼び手 | 依存の購読を外す | 依存が変わっても動かない | SignalsTest#anEffectThatWritesItsOwnDependencyRunsAgainUntilItSettles, UiTest#dynamicSwitchesChildrenWithoutAWrapperAndDisposesTheReplacedOnesInPlace
+Mount | 描いた呼び手か、文書の終わり | 購読 → 見張り → 描いた節 | render は投げる | UiFailureContractTest#closingRemovesOnlyWhatWasDrawn, SubscriptionLifetimeTest#loadingAnotherDocumentEndsTheOldDocumentsMounts
+Scope | Mount か親の Scope | 効果と子の範囲を後ろから（どちらも投げない） | own は渡された物をその場で閉じる | SubscriptionLifetimeTest#switchingTabsAHundredTimesReturnsToTheSteadyStateOfTheFirstSwitch
+#
+# ---- エンジンとビュー
+BulixEngine, EngineInstance, EngineRuntime | 作った利用者（View.Builder が作った専用のエンジンはビュー） | 子のビュー（作った順）→ GPU の装置 → 作業スレッド | createView は投げる | ViewOwnershipTest#closingTheEngineClosesItsViewsFirstAndNothingIsFreedTwice, ViewOwnershipTest#anEngineCloseInterruptedWhileAChildIsBusyKeepsItsDevicesAndARetryFinishes
+EngineDevices | EngineRuntime | 開いた装置の逆順（子のビューの後） | device は投げる | EngineDevicesTest#closingTheEngineClosesItsDeviceAfterItsViews
+LayoutWorkers | EngineRuntime | 作業スレッドの池を止める（子のビューと装置の後） | 仕事を断る（ビューを全て閉じた後なので来ない） | ViewOwnershipTest#engineOwnsItsWorkersAndViewsRunOnThem
+LayoutTaskPool | プロセス（エンジンの外の試験と道具が使う既定の池。daemon） | setWorkerThreads が前の池を止める | 次の仕事で新しい池を使う | ViewOwnershipTest#engineOwnsItsWorkersAndViewsRunOnThem
+View, EngineSurface | 作った利用者か BulixEngine | 論理の側の文書 → ViewResources（描画の側 → 残り）→ 終わりの知らせ → エンジンの一覧 | 描く・入力・読み込みは投げるか何もしない（公開 API の契約） | ViewOwnershipTest#nothingRunsAfterClose, ViewOwnershipTest#framesAndInputQueuedBeforeCloseDoNotRunHandlersAfterIt
+ViewResources | EngineSurface | 追加の出力 → 描画器 → 画像と動画 → 論理のスレッド → 文脈と書体 → 拡張 → 利用者の受け手 | 空の物に替わっている | VideoAudioContractTest#aThrowingAudioOutputDoesNotStopTheRestOfTheRelease, ClosedHandlesTest#theContentsAreCollectedWhileEveryHandleIsHeld
+ViewOutput, ViewOutputs.Output | 作った利用者か、ビューの ViewResources | 出力の描画器 | 描く口は投げる | ViewOutputTest#outputsFollowTheViewSizeAndCloseWithIt
+StandaloneHost | WindowedView か、作った呼び手（EngineSurface は beginClose と finishClose に分けて呼ぶ） | 論理の側の文書 → 描画の側の物 → 論理のスレッド | 頼みのフレームと入力は何もしない | HostFailureInjectionTest#everyCallOfTheWindowsMayFail, WindowedViewTest#failingToOpenClosesWhatWasHandedOver
+EngineView | StandaloneHost | 文書の終わりの知らせ → 文書の状態 → 画像の口と状態の置き場 | 空の文書のまま | ClosedHandlesTest#aViewForgetsTheDocumentItReplaced, ClosedHandlesTest#theContentsAreCollectedWhileEveryHandleIsHeld
+LogicLoop | StandaloneHost | 自分で作ったワーカーを止める（残った仕事は動いても何もしない） | post は断る（RejectedExecutionException） | WindowedViewTest#failingToOpenClosesWhatWasHandedOver, ViewOwnershipTest#nothingRunsAfterClose
+ExtensionInstaller.Services | EngineSurface | 拡張の口の表を手放す（拡張の資源は、入れた逆順に ViewResources が閉じる） | 口を引くと投げる | ExtensionRegistrationTest#conflictsFailTheBuildNamingBothProvidersAndLeaveNothingBehind, ClosedHandlesTest#theContentsAreCollectedWhileEveryHandleIsHeld
+UiStateStore | EngineView | 束縛と購読を手放す | 読めるが、書けない | ClosedHandlesTest#theStateOfAClosedViewIsReadOnly
+UserErrors | EngineSurface | 利用者の受け手を手放す | ログへ書く | ClosedHandlesTest#theContentsAreCollectedWhileEveryHandleIsHeld
+Scene3DWorlds, Scene3DWorld | ビューの文書（Scene3DWorlds が文書の間のシーンを持つ） | 見せている領域から外す → 貸した中身 | シーンの操作は「終わった」を答える | ViewportApiTest#aSceneEndsOnlyWhenItIsDisposed, ViewportApiTest#replacingTheDocumentEndsItsScenes
+SelectController, SelectPopup | 文書の入力の部品（UiInput） | 開いている一覧を画面から外す（OS の物は持たない） | 何もしない | StandaloneEditingTest#selectKeyboardNavigationSkipsDisabledAndEscapeCloses, RemovedElementsTest#popupsCloseWithTheirElement
+EnginePrewarm | 自分（1 度だけ動いて終わる daemon のスレッド） | 終わりを待つ者はいない | 2 度目の start は何もしない | EnginePrewarmTest#startCompletesAndIsIdempotent
+EnginePrewarm.NullBackend | EnginePrewarm（描かない描画器。持つ物は無い） | 無し | 何もしない | EnginePrewarmTest#prewarmDoesNotChangeTheRenderedResult
+#
+# ---- 窓（窓の系に依らない側）
+WindowSystem | WindowApp | 残りの窓 → 系の物 | open は投げるか、また始める（実装の行） | HostFailureInjectionTest#aFailingWindowSystemClosesTheViewItWasShowing
+PlatformWindow, PresentTarget | WindowedView（窓）と、窓（描画先） | 描画先 → 窓 | 出来事は届かない | HostFailureInjectionTest#everyCallOfTheWindowsMayFail
+WindowApp | 回した呼び手（ViewWindow・単体のビューア） | 新しい窓から → 窓の系 | open は渡された物を閉じて投げる | HostFailureInjectionTest#everyCallOfTheWindowsMayFail, HostFailureInjectionTest#aFailingWindowSystemClosesTheViewItWasShowing
+WindowedView | WindowApp | 描画器 → 窓 → 結び（起こす口・ドラッグ・窓の操作）→ 渡されたビュー・画像・書体 | 出来事は捨てる | HostFailureInjectionTest#everyCallOfTheWindowsMayFail
+WindowRenderer | WindowedView | 描画器（GPU なら窓の面も） | resize は投げる | HostFailureInjectionTest#everyCallOfTheWindowsMayFail, WindowedViewTest#failingToOpenClosesWhatWasHandedOver
+#
+# ---- 画像・書体・音・動画
+ImageProvider.Web, ImageProvider.Standard | ViewResources か WindowedView（動画を開く・閉じるスレッドはプロセスの daemon の池で、仕事が無ければ終わる） | 動画と音の出口 → 画像の取得 | 済んだ画像だけを答え、動画も取得も始めない | HostFailureInjectionTest#oneFailingAudioOutputDoesNotKeepTheOtherVideosOpen, VideoAudioContractTest#replacingTheDocumentStopsTheStreamAndClosesTheOutput
+HttpImageFetcher | ImageProvider.Web | 知らせる口 → 始まっていない取得を失敗で終える → 自分で作ったスレッド | 取得を始めない（null） | HostFailureInjectionTest#aClosedImageFetcherStartsNothing
+OverrideImages | ViewResources | 基底の ImageProvider.Web | 基底と同じ | VideoAudioContractTest#aThrowingAudioOutputDoesNotStopTheRestOfTheRelease
+FontSources | WindowedView | 始まっていない取得を失敗で終える → 取得のスレッド | 取得を始めない（null） | HostFailureInjectionTest#aClosedFontSourceStartsNoThreads
+WebFonts | ビューの文脈（文書を替える・閉じる） | 登録した面 → 読み直す出所 | 次の文書がそのまま使う | ViewOwnershipTest#loadingEndsTheOldDocumentsTimersHandlersAndFonts
+SystemFonts | プロセス（1 度だけ動いて終わる daemon のスレッド） | 終わりを待つ者はいない | 2 度目は何もしない | FontLifecycleTest#asyncWarmUpIsIdempotent
+AudioOutput | VideoAudio | 出口の実装が決める | 呼ばれない | MediaPlaybackFailureTest#everyCallOfTheAudioOutputMayFail
+JavaSoundSink | VideoAudio | 出口の線（止める → 捨てる → 閉じる） | 書き込みは 0。もう 1 度 open できる | JavaSoundSinkTest#everyCallOfTheLineMayFail
+VideoAudio | ImageProvider.Standard | 音の出口 | 出口を開き直さない | MediaPlaybackFailureTest#everyCallOfTheAudioOutputMayFail
+VideoPlayer | ImageProvider.Standard | 動画の流れ（動画の実行器で。断られたらその場で） | 失敗した再生のまま | MediaPlaybackFailureTest#everyCallOfTheStreamMayFail, VideoPlayerTest#closingWhileOpeningReleasesTheLateStream
+VideoFeed, VideoStream, VideoDecoderBridge.Feed, VideoDecoderBridge.Stream | VideoPlayer（VideoStream は利用者の復号器の流れ。Feed と Stream は公開の型との写し） | 元の流れ | 絵も音も出ない | MediaPlaybackFailureTest#everyCallOfTheStreamMayFail, VideoAudioContractTest#replacingTheDocumentStopsTheStreamAndClosesTheOutput
+DemuxFeed | VideoPlayer（中の物は復号のスレッドが持つ） | 止める合図 → 復号のスレッドが復号器 → 分離器 → 終わりの知らせ | 絵も音も出ない | MediaStreamLifetimeTest#everyCallOfTheDemuxerAndTheDecodersMayFail, MediaStreamLifetimeTest#aStreamNobodyCanDecodeEndsItsThreadAndClosesTheInput
+GifFeed | VideoPlayer（全体を復号した絵だけを持つ） | 無し（入力は開くときに閉じる） | 絵を出さない | MediaStreamLifetimeTest#theInputIsClosedOnceWhateverHappensWhileOpening
+OsVideoSource | プロセス（先読み 1 回ごとに終わる daemon のスレッド） | 先読みは ReadAheadSource が打ち切る | 開くたびに新しい流れ | OsVideoSourceHttpTest#theNextChunkIsRequestedWhileTheFirstIsPlayingAndAFailureInTheMiddleIsRetried, MediaStreamLifetimeTest#theInputIsClosedOnceWhateverHappensWhileOpening
+Demuxer, Mp3Demuxer, Mp4Demuxer, OggDemuxer, WebmDemuxer | DemuxFeed | MediaReader | 呼ばれない | MediaStreamLifetimeTest#everyCallOfTheDemuxerAndTheDecodersMayFail, MediaStreamLifetimeTest#theInputIsClosedOnceWhateverHappensWhileOpening
+ByteSource, MediaReader, FileByteSource, HttpByteSource | 分離器（開けなければ OsVideoSource） | 読んだ塊 → 元の入力 | 読むと投げる | MediaStreamLifetimeTest#theInputIsClosedOnceWhateverHappensWhileOpening
+ReadAheadSource | MediaReader | 先読みを打ち切る → 元の入力 | 読むと投げ、先読みを始めない | ReadAheadSourceTest#closingDropsTheReadAhead, ReadAheadSourceTest#aClosedSourceStartsNoReadAhead
+TrackDecoder, MfDecoder, MfCom | DemuxFeed | COM の参照を取った逆順 → 変換器の停止 → Media Foundation の終了 → COM の終了 → ネイティブのメモリ | 呼ばれない（復号のスレッドだけが触る） | DecoderFailureInjectionTest#everyMediaFoundationCallMayFailForVideo, DecoderFailureInjectionTest#everyMediaFoundationCallMayFailWithOurOwnOutputSamples, DecoderFailureInjectionTest#everyMediaFoundationCallMayFailForAudio
+GstDecoder | DemuxFeed | パイプラインを NULL へ → 参照を取った逆順 → ネイティブのメモリ | 呼ばれない（復号のスレッドだけが触る） | DecoderFailureInjectionTest#everyGStreamerCallMayFailForVideo, DecoderFailureInjectionTest#everyGStreamerCallMayFailWithHeaderPackets
+SafeHttpClient.ChunkedInputStream, SafeHttpClient.FixedLengthInputStream, SafeHttpClient.LimitedInputStream | 取得した呼び手（範囲の流れ）か、取得の 1 回 | 本文 → ソケット | 読むと投げるか終わりを答える | HttpFailureInjectionTest#everyCallOfARedirectedCompressedFetchMayFail, HttpFailureInjectionTest#everyCallOfARangeStreamMayFail
+#
+# ---- 描画器
+RenderBackend, GpuRenderBackend, GpuResources | ViewResources・WindowRenderer | 保つ層 → 作業の層 → 面と描き方の設定 → 画像と字形の置き場 → 装置（自分で開いたものだけ） | 描くと投げる | GpuRendererFailureInjectionTest#everyCallOfFlatDrawingMayFail, GpuRendererFailureInjectionTest#everyCallOfRetainedLayersMayFail, GpuRendererFailureInjectionTest#everyCallOfScenesMayFail
+SoftwareRenderBackend | ViewResources・WindowRenderer | 勘定（画素はヒープ） | 勘定に入らない | ResourcePoolTest#closingAnAccountLeavesNothingBehind
+ProfilingRenderBackend | 測る道具 | 元の描画器 | 元の描画器と同じ | ResourcePoolTest#closingAnAccountLeavesNothingBehind
+ResourceAccount | 描画器 | 使用量を 0 にして予算から外す | 数えない | ResourcePoolTest#closingAnAccountLeavesNothingBehind
+RectRenderer, RectStream, GpuRecordStore | GpuRenderBackend | バッファと描き方の設定 | 呼ばれない | GpuRendererFailureInjectionTest#everyCallOfFlatDrawingMayFail
+OwnedTextures | 層・画像・3D の部品 | 作ったテクスチャの逆順 | 作ると投げる | GpuRendererFailureInjectionTest#everyCallOfRetainedLayersMayFail, GpuRetainedLayersRecordingTest#shiftingLayersOfDifferentSizesKeepsNoTextures
+GpuWorkLayers, GpuRetainedLayers | GpuRenderBackend | 層のテクスチャ | 呼ばれない | GpuWorkLayersTest#resizeAndCloseReleaseEveryLayerOnce, GpuRendererFailureInjectionTest#everyCallOfRetainedLayersMayFail
+SceneImages | GpuRenderBackend | 画像のテクスチャ | 呼ばれない | GpuRendererFailureInjectionTest#everyCallOfFlatDrawingMayFail
+Scene3DRenderer, Scene3DRenderer.ViewTarget, Scene3DGeometry, Scene3DShadow, Scene3DPost, Scene3DPost.Chain | GpuRenderBackend（ViewTarget は 3D の領域 1 つ、Chain は後処理の大きさ 1 つ） | 作った逆順（領域の描画先と形状 → 影 → 画像 → 後処理 → 描き方の設定） | 呼ばれない | GpuRendererFailureInjectionTest#everyCallOfScenesMayFail, Scene3DRendererFramesTest#theResourcesOfRemovedScenesAreGivenBack
+#
+# ---- GPU の装置（契約と、契約の記録用の実装）
+GpuDevice, GpuContext, GpuBuffer, GpuTexture, GpuPipeline | EngineDevices（GpuContext）・描画器（GpuDevice と、その上の物） | 装置の上の物 → 装置 → 文脈 | 作ると投げる | GlFailureInjectionTest#everyCallMayFailWhenTheDeviceClosesEverything, VkFailureInjectionTest#everyCallMayFailWhenTheDeviceClosesEverything
+GpuSurface, ForwardingGpuSurface | 窓の描画先（描画器が先に閉じてもよい） | 窓の面の上の物 → 面 | 何もしない | GlSurfaceFailureInjectionTest#everyCallOfAWindowSurfaceMayFail, VkFailureInjectionTest#everyCallOfAWindowMayFail
+RecordingGpuDevice, RecordingGpuDevice.Buffer, RecordingGpuDevice.Texture, RecordingGpuDevice.Pipeline | 描画器を GPU なしで見る試験 | 残りの物を数える | 閉じた物を使うと投げる | GpuWorkLayersTest#aDeviceThatStopsCreatingTexturesLeavesNoLeakOrDoubleClose
+#
+# ---- OpenGL
+GlPlatform | GlDevice か GlSurface | コンテキスト | 何もしない | GlFailureInjectionTest#everyCallMayFailWhenTheDeviceClosesEverything
+GlDevice | 描画器か GlSurface | 物の逆順 → ホストの結び付けを戻す → 使い終わりの合図（消した名前の使い終わりは GL の実装が待つ） | 作ると投げる | GlFailureInjectionTest#everyCallMayFailWhenTheDeviceClosesEverything, GlFailureInjectionTest#oneFailedDeleteDoesNotKeepTheRest
+GlBuffer, GlTexture, GlProgram, GlFences | GlDevice | 自分の名前 | 何もしない | GlFailureInjectionTest#everyCallMayFailWhenEachThingIsClosedFirst, GlFailureInjectionTest#everyCallMayFailWithPersistentBuffersClosedFirst
+GlSurface | 窓の描画先 | 装置とその上の物 → 描き終わりの合図 → コンテキスト | 何もしない | GlSurfaceFailureInjectionTest#everyCallOfAWindowSurfaceMayFail, GlSurfaceFailureInjectionTest#everyCallOfASharedSurfaceMayFail
+GlRootDevice | EngineDevices | 隠した窓とコンテキスト | 作ると投げる | GlfwFailureInjectionTest#everyCallOfTheRootMayFail
+GlfwGlPlatform | GlDevice か GlRootDevice | 前のコンテキストへ戻す → 窓 → GLFW の使用を 1 つ返す | 何もしない | GlfwFailureInjectionTest#everyCallOfOwnContextsMayFail, GlfwFailureInjectionTest#everyCallOfASharedContextMayFail
+#
+# ---- Vulkan
+VkProcs, VkLoader | VkContext | ローダの参照 | 呼ばれない | VkFailureInjectionTest#everyCallOfTheContextMayFail
+VkContext | EngineDevices か VkSurfaceHost | GPU の終わりを待つ → 論理の装置 → 窓の面 → 知らせの口 → インスタンス → 知らせのメモリ → 関数の表 | 装置を作ると投げる | VkFailureInjectionTest#everyCallOfTheContextMayFail
+VkDevice | 描画器か VkSurfaceHost | GPU の終わりを待つ → 物の逆順 → 描き方の設定 → 呼び出しのメモリ → 文脈（受け取ったものだけ） | 作ると投げる | VkFailureInjectionTest#everyCallMayFailWhenTheDeviceClosesEverything, VkFailureInjectionTest#everyCallOnABorrowedDeviceMayFail
+VkBuffer, VkMappedBuffer, VkTexture, VkDevice.PipelineImpl, VkDevice.ExternalTexture | VkDevice（ExternalTexture はホストの画像で、画像の見方だけを持つ） | GPU の使い終わりの後に、見方 → 物 → メモリ | 何もしない | VkFailureInjectionTest#everyCallMayFailWhenEachThingIsClosedFirst, VkFailureInjectionTest#everyCallMayFailWhenTheDeviceClosesEverything
+VkPipelines | VkDevice | 描き方の設定と配置の逆順 | 呼ばれない | VkFailureInjectionTest#everyCallMayFailWhenTheDeviceClosesEverything
+VkStack | 呼び出し 1 回の try | 借りた位置へ戻す | 使わない | VkFailureInjectionTest#everyCallOfTheContextMayFail
+VkSwapchain | VkSurfaceHost | GPU の終わりを待つ → 画像の見方と合図 → スワップチェーン | 呼ばれない | VkFailureInjectionTest#everyCallOfAWindowMayFail, VkFailureInjectionTest#everyCallOfAClientSizedWindowMayFail
+VkSurfaceHost | 窓の描画先 | スワップチェーン → 装置と文脈（窓の面を含む）→ 窓の系の後始末 | 何もしない | VkFailureInjectionTest#everyCallOfAWindowMayFail, VkFailureInjectionTest#everyCallOfAClientSizedWindowMayFail
+#
+# ---- GLFW の窓
+GlfwWindowSystem, GlfwWindow, GlfwWindow.Target | WindowApp（系）・GlfwWindowSystem（窓）・GlfwWindow（描画先） | カーソル → コールバック → GL の物とコンテキスト（窓と一体）→ GLFW の使用を 1 つ返す | 系は、窓を開けばまた始める | GlfwFailureInjectionTest#everyCallOfAWindowMayFail
+#
+# ---- Win32 の窓（開いたスレッドで閉じる）
+Win32WindowSystem | WindowApp | 残りの窓 → 起こす合図 → メモリ → OLE | 窓を開けばまた始める | Win32FailureInjectionTest#everyCallOfGlWindowsMayFail, Win32FailureInjectionTest#aWindowSystemIsClosedByTheThreadThatOpenedIt
+Win32Window | Win32WindowSystem | 落とす先 → 描画先 → 捕捉を放す → 窓とクラス → 画素 → メモリ | 捕捉・ドラッグ・求めは何もしない | Win32FailureInjectionTest#everyCallOfSoftwareWindowsMayFail, Win32FailureInjectionTest#everyCallOfThePointerLockMayFail
+Win32WindowClass, Win32Pixels, Win32DropTarget | Win32Window | 自分の番号とメモリ | 呼ばれない | Win32FailureInjectionTest#everyCallOfSoftwareWindowsMayFail
+Win32GlTarget, WglPlatform | Win32Window | GL の物 → コンテキストを離れる → コンテキスト → 窓の DC（開けなければ、前のコンテキストへ戻す） | 何もしない | Win32FailureInjectionTest#everyCallOfGlWindowsMayFail, Win32FailureInjectionTest#everyCallMayFailWhenTheCpuTakesOver
+Win32VkTarget | Win32Window | VkSurfaceHost | 何もしない | VkFailureInjectionTest#everyCallOfAWindowMayFail
+#
+# ---- Wayland の窓（開いたスレッドで閉じる）
+WaylandWindowSystem, WlConnection, WlConnection.Proxy | WindowApp（系）・WaylandWindowSystem（つながり）・WlConnection（代理） | 残りの窓 → EGL → 渡し口（クリップボード・ドラッグ）→ 座席 → 代理 → 起こす合図 → つながり → メモリ | 窓を開けばまた始める | WaylandFailureInjectionTest#everyCallOfSoftwareWindowsMayFail, WaylandFailureInjectionTest#everyCallOfTheSeatMayFail
+WaylandWindow, WaylandFrame, WaylandTitleBar | WaylandWindowSystem（窓）・WaylandWindow（枠と題の棒） | 描画先 → 枠と題の棒 → 待っている拍 → 窓の代理 → 要求を送り出す | 捕捉・ドラッグ・求めは何もしない | WaylandFailureInjectionTest#everyCallOfGlWindowsMayFail, WaylandFailureInjectionTest#everyCallOfSoftwareWindowsMayFail
+WaylandShm, WaylandShm.Buffer, WaylandShmTarget | WaylandWindow | バッファ → 写したメモリ → ファイルの番号 | 描かない | WaylandFailureInjectionTest#everyCallOfSoftwareWindowsMayFail
+WaylandGpuTarget, Egl, EglPlatform | WaylandWindow | GL の物 → コンテキストを離れる → 面 → コンテキスト → EGL の窓（開けなければ、前のコンテキストへ戻す。Vulkan なら VkSurfaceHost） | 何もしない | WaylandFailureInjectionTest#everyCallOfGlWindowsMayFail, WaylandFailureInjectionTest#everyCallMayFailWhenTheCpuTakesOver
+WaylandSeat, WaylandCursors, Xkb | WaylandWindowSystem（Xkb は座席の鍵盤） | 捕捉 → 鍵盤と配列の表 → ポインタとカーソルの絵 | 出来事は届かない | WaylandFailureInjectionTest#everyCallOfTheSeatMayFail, WaylandFailureInjectionTest#everyCallOfTheSeatMayFailWithCursorShapes
+WaylandDataDevice, WaylandDataDevice.OfferState, WaylandDataDevice.SourceState | WaylandWindowSystem（申し出と出どころは WaylandDataDevice） | 申し出と出どころ → 装置の代理 | 何もしない | WaylandFailureInjectionTest#everyCallOfDragAndDropMayFail
+#
+# ---- close という名前だが、物の寿命の口ではないもの
+CoverageRasterizer.Accumulator, GlyphOutline.PathSink, LoadedFace | 資源でない（輪郭を閉じる命令。LoadedFace は受け手を中で作る。書体のファイルは面の一覧が持つ） | 輪郭の始まりへ線を引く | 次の輪郭を始める | FontLifecycleTest#theBudgetTrimClosesFontFilesAndTheyReopenOnUse
+HTMLDialogElement, HtmlElement | 資源でない（dialog.close()。画面から消すだけ） | close イベントを送る | 閉じた dialog には何もしない | GlobalAttributeBehaviorTest#dialogOpensClosesAndKeepsTheReturnValue
+WindowControls, WaylandTitleBar.Actions | 資源でない（窓を閉じるよう求める操作。窓は WindowApp が閉じる） | 求めを積む | 窓が無ければ何もしない | WindowControlsTest#requestsWithoutAWindowDoNothing, WaylandWindowedViewTest#pageMaximizesAndRestoresThroughTheJavaApiAndCloses
+RetainedSegments | 資源でない（描いている段を閉じて画素を詰める） | 段の画素を面へ移す | 次の段を開く | RetainedPixelsTest#segmentsHoldOnlyTheirDrawnTilesAndSquashUnderStillLayers

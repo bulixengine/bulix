@@ -51,6 +51,7 @@ final class Win32 {
     static final MethodHandle CreateWindowExW = fn(USER32, "CreateWindowExW", j(JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_INT,
             JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG));
     static final MethodHandle DestroyWindow = fn(USER32, "DestroyWindow", i(JAVA_LONG));
+    static final MethodHandle IsWindow = fn(USER32, "IsWindow", i(JAVA_LONG));
     static final MethodHandle ShowWindow = fn(USER32, "ShowWindow", i(JAVA_LONG, JAVA_INT));
     static final MethodHandle DefWindowProcW = fn(USER32, "DefWindowProcW", j(JAVA_LONG, JAVA_INT, JAVA_LONG, JAVA_LONG));
     static final MethodHandle AdjustWindowRectEx = fn(USER32, "AdjustWindowRectEx", i(JAVA_LONG, JAVA_INT, JAVA_INT, JAVA_INT));

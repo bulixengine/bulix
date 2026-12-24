@@ -3,6 +3,7 @@ package io.github.bulixengine.core.paint.gpu;
 import io.github.bulixengine.core.kernel.gpu.GpuRecords;
 import io.github.bulixengine.platform.gpu.BufferDesc;
 import io.github.bulixengine.platform.gpu.BufferUsage;
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.GpuBuffer;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 import java.util.ArrayList;
@@ -16,17 +17,23 @@ import java.util.List;
 public final class GpuRecordStore implements AutoCloseable {
     public final GpuRecords records;
     public final GpuBuffer transforms, clips, effects, primitives, order;
-    private final List<GpuBuffer> all = new ArrayList<>(5);
+    private final OwnedResources mine = new OwnedResources();
     private final GpuBuffer[] recordBindings;
     private final boolean persistent;
 
     public GpuRecordStore(GpuDevice device, int transformCap, int clipCap, int effectCap, int primitiveCap) {
         this.persistent = device.caps().persistentMap();
-        this.records = new GpuRecords(transformCap, clipCap, effectCap, primitiveCap, bytes -> {
-            GpuBuffer buf = device.createBuffer(new BufferDesc(bytes, BufferUsage.RECORD));
-            all.add(buf);
-            return buf;
-        });
+        List<GpuBuffer> all = new ArrayList<>(5);
+        try {
+            this.records = new GpuRecords(transformCap, clipCap, effectCap, primitiveCap, bytes -> {
+                GpuBuffer buf = mine.own(device.createBuffer(new BufferDesc(bytes, BufferUsage.RECORD)));
+                all.add(buf);
+                return buf;
+            });
+        } catch (RuntimeException | Error e) {
+            mine.closeAfter(e);
+            throw e;
+        }
         this.transforms = all.get(0);
         this.clips = all.get(1);
         this.effects = all.get(2);
@@ -51,9 +58,6 @@ public final class GpuRecordStore implements AutoCloseable {
 
     @Override
     public void close() {
-        for (GpuBuffer b : all) {
-            b.close();
-        }
-        all.clear();
+        mine.close();
     }
 }

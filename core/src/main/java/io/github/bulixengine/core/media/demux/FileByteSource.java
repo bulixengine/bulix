@@ -17,12 +17,11 @@ public final class FileByteSource implements ByteSource {
 
     public FileByteSource(Path file) throws IOException {
         channel = FileChannel.open(file, StandardOpenOption.READ);
-        long size;
+        long size = UNKNOWN;
         try {
             size = channel.size();
-        } catch (IOException e) {
-            channel.close();
-            throw e;
+        } finally {
+            if (size == UNKNOWN) channel.close();
         }
         length = size;
     }

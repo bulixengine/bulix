@@ -18,7 +18,7 @@ import java.util.Map;
 public final class AtlasPacker {
 
     private int size;
-    private int maxSize;
+    private final int maxSize;
     private final Map<GlyphBitmap, int[]> entries = new IdentityHashMap<>();
     private int x, y, rowH;
     private boolean lastNew;
@@ -30,15 +30,10 @@ public final class AtlasPacker {
         this(size, size);
     }
 
-    /** {@code initialSize} から始め、満ちるたびに倍にして {@code maxSize} まで広げる。 */
+    /** {@code initialSize} から始め、満ちるたびに倍にして {@code maxSize} まで広げる（{@code maxSize} が初めの大きさより小さければ広げない）。 */
     public AtlasPacker(int initialSize, int maxSize) {
         this.size = initialSize;
         this.maxSize = Math.max(initialSize, maxSize);
-    }
-
-    /** 広げる上限を変える（現在の大きさより小さくはならない）。GL の最大テクスチャ寸法に合わせるために使う。 */
-    public void setMaxSize(int maxSize) {
-        this.maxSize = Math.max(size, maxSize);
     }
 
     /** 広げる上限（画素）。 */

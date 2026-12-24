@@ -1,5 +1,6 @@
 package io.github.bulixengine.vulkan;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.platform.gpu.GpuSurface;
@@ -20,32 +21,31 @@ public final class VkSurfaceHost implements GpuSurface {
         public static final WindowCallbacks NONE = new WindowCallbacks(() -> false, () -> {}, 0L, () -> {});
     }
 
+    private final OwnedResources mine = new OwnedResources();
     private final VkDevice device;
     private final VkSwapchain swapchain;
     private final WindowCallbacks callbacks;
     private boolean timingEnabled;
-    private boolean closed;
 
     /** ヘッドレス用ホストを構築する。 */
     public VkSurfaceHost(boolean validation) {
-        this.device = VkDevice.createHeadless(validation);
-        this.swapchain = null;
-        this.callbacks = WindowCallbacks.NONE;
+        this(VkContext.createHeadless(validation), true, 0L, 0, 0, null);
     }
 
-    /** 既存 {@link VkContext} 上でヘッドレスまたはスワップチェーン付きホストを構築する。 */
+    /**
+     * 既存 {@link VkContext} 上でヘッドレスまたはスワップチェーン付きホストを構築する。{@code ownsContext} なら {@code ctx} の持ち主になる
+     * （作れなかったときも閉じる）。{@code callbacks} の {@code onClose} は、作れた面を閉じるときだけ最後に呼ぶ。
+     */
     public VkSurfaceHost(VkContext ctx, boolean ownsContext, long surface, int widthPx, int heightPx,
                          WindowCallbacks callbacks) {
-        this.device = new VkDevice(ctx, ownsContext);
-        VkSwapchain sc = null;
+        this.callbacks = callbacks != null ? callbacks : WindowCallbacks.NONE;
+        this.device = mine.own(new VkDevice(ctx, ownsContext));
         try {
-            if (surface != 0L) sc = new VkSwapchain(device, surface, widthPx, heightPx);
+            this.swapchain = surface != 0L ? mine.own(new VkSwapchain(device, surface, widthPx, heightPx)) : null;
         } catch (RuntimeException | Error e) {
-            device.close(); // 作りかけのデバイスを消す（持つならコンテキストも）
+            mine.closeAfter(e);
             throw e;
         }
-        this.swapchain = sc;
-        this.callbacks = callbacks != null ? callbacks : WindowCallbacks.NONE;
     }
 
     public VkDevice vkDevice() {
@@ -121,10 +121,10 @@ public final class VkSurfaceHost implements GpuSurface {
 
     @Override
     public void close() {
-        if (closed) return;
-        closed = true;
-        if (swapchain != null) swapchain.close();
-        device.close();
-        callbacks.onClose().run();
+        if (mine.isClosed()) return;
+        OwnedResources all = new OwnedResources();
+        all.own(callbacks.onClose()::run);
+        all.own(mine);
+        all.close();
     }
 }

@@ -1,6 +1,7 @@
 package io.github.bulixengine.common.host;
 
 import io.github.bulixengine.common.view.LogicLoop;
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.window.WindowSpec;
 import io.github.bulixengine.platform.window.WindowSystem;
 
@@ -113,32 +114,42 @@ public final class StandaloneViewer {
         }
 
         String html = ViewerPage.load(source);
-        FontSources fonts = ViewerPage.installFonts(source);
-        ImageProvider.Web images = ViewerPage.imagesFor(source);
-        if (png != null) {
-            // 窓と同じく、ビューにも頁のフォルダの画像の読み方を渡す（<img> の固有の大きさと inline の SVG の画像は箱の組み立てがビューから引く）
-            StandaloneHost view = new StandaloneHost(html, w, h).images(images);
-            setup.accept(view);
-            try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(w, h, 1f)) {
-                cpu.images(images); // <viewport-3d> はフレームの値の写しから描く（GPU 無しはソフトウェアのラスタライザ）
-                long t0 = Clock.SYSTEM.millis();
-                view.frame(t0, cpu, true);
-                // http の @font-face は取れてから描き直す（最大 5 秒待つ）
-                double wait = Clock.SYSTEM.millis() + 5000;
-                while (fonts.pending() > 0 && Clock.SYSTEM.millis() < wait) Thread.sleep(20);
-                if (fonts.consumeLoaded()) {
-                    FontFaceRules.reloadOutlineFonts();
-                    view.fontsChanged();
-                    view.frame(t0, cpu, true);
-                }
-                // アニメーション（フェードインなど）が終わった後の見た目。ブラウザの --virtual-time-budget と同じ
-                if (after > 0) view.frame(t0 + after, cpu, true);
-                cpu.writePng(Path.of(png));
+        try (OwnedResources mine = new OwnedResources()) {
+            FontSources fonts = ViewerPage.installFonts(source);
+            mine.own(fonts::close);
+            ImageProvider.Web images = ViewerPage.imagesFor(source);
+            mine.own(images::close);
+            if (png != null) {
+                writePng(html, w, h, Path.of(png), after, fonts, images, setup);
+                System.out.println("wrote " + png);
+            } else {
+                run(html, w, h, resizable, decorated, windowSystem, render, fonts, images, setup);
             }
-            System.out.println("wrote " + png);
-            return;
         }
-        run(html, w, h, resizable, decorated, windowSystem, render, fonts, images, setup);
+    }
+
+    /** 窓を開かずに 1 枚描いて {@code png} へ書く（{@code after} が正なら、その時間だけ後の見た目）。 */
+    private static void writePng(String html, int w, int h, Path png, long after, FontSources fonts, ImageProvider.Web images,
+                                 java.util.function.Consumer<StandaloneHost> setup) throws Exception {
+        // 窓と同じく、ビューにも頁のフォルダの画像の読み方を渡す（<img> の固有の大きさと inline の SVG の画像は箱の組み立てがビューから引く）
+        try (StandaloneHost view = new StandaloneHost(html, w, h).images(images);
+             SoftwareRenderBackend cpu = new SoftwareRenderBackend(w, h, 1f)) {
+            setup.accept(view);
+            cpu.images(images); // <viewport-3d> はフレームの値の写しから描く（GPU 無しはソフトウェアのラスタライザ）
+            long t0 = Clock.SYSTEM.millis();
+            view.frame(t0, cpu, true);
+            // http の @font-face は取れてから描き直す（最大 5 秒待つ）
+            double wait = Clock.SYSTEM.millis() + 5000;
+            while (fonts.pending() > 0 && Clock.SYSTEM.millis() < wait) Thread.sleep(20);
+            if (fonts.consumeLoaded()) {
+                FontFaceRules.reloadOutlineFonts();
+                view.fontsChanged();
+                view.frame(t0, cpu, true);
+            }
+            // アニメーション（フェードインなど）が終わった後の見た目。ブラウザの --virtual-time-budget と同じ
+            if (after > 0) view.frame(t0 + after, cpu, true);
+            cpu.writePng(png);
+        }
     }
 
     /**
@@ -149,15 +160,7 @@ public final class StandaloneViewer {
                             FontSources fonts,
                             ImageProvider.Web images,
                             java.util.function.Consumer<StandaloneHost> setup) {
-        WindowSystem system;
-        try {
-            system = WindowSystem.load(windowSystem);
-        } catch (RuntimeException e) {
-            images.close();
-            fonts.close();
-            throw e;
-        }
-        try (WindowApp app = new WindowApp(system, Clock.SYSTEM)) {
+        try (WindowApp app = new WindowApp(WindowSystem.load(windowSystem), Clock.SYSTEM)) {
             StandaloneHost view = new StandaloneHost(html, w, h, SystemFonts.system(), LogicLoop.worker("bulix-logic")).images(images);
             app.open(WindowSpec.of("Bulix", w, h).resizable(resizable).decorated(decorated).render(render),
                     view, fonts);

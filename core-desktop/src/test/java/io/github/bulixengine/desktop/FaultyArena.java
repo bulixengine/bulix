@@ -1,0 +1,30 @@
+package io.github.bulixengine.desktop;
+
+import io.github.bulixengine.platform.Faults;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+
+/** 失敗を注入できる区画（M6a-14）: 開くのと閉じるのを {@link Faults} で数える本物の区画。 */
+public final class FaultyArena implements Arena {
+    private final Faults faults;
+    private final int id;
+    private final Arena real;
+
+    public FaultyArena(Faults faults) {
+        this.faults = faults;
+        this.id = faults.make("区画");
+        this.real = Arena.ofConfined();
+    }
+
+    @Override public MemorySegment allocate(long bytes, long align) { return real.allocate(bytes, align); }
+
+    @Override public MemorySegment.Scope scope() { return real.scope(); }
+
+    @Override
+    public void close() {
+        faults.step("消す 区画", false, () -> {
+            real.close();
+            faults.gone("区画", id);
+        });
+    }
+}

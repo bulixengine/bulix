@@ -4,12 +4,12 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 
 import io.github.bulixengine.gl.GlApi;
 import io.github.bulixengine.gl.GlPlatform;
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.desktop.gl.FfmGlApi;
 import io.github.bulixengine.desktop.gl.GlFunctions;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import java.lang.invoke.MethodHandle;
 
 /**
  * GL のコンテキストと窓の口 {@link GlPlatform} の WGL 版（FFM。計画書 §3.8 M6c ③）: Win32 の窓の DC に画素の形を決め、仮の
@@ -21,21 +21,26 @@ import java.lang.invoke.MethodHandle;
  */
 final class WglPlatform implements GlPlatform {
     private final Win32Window window;
+    private final Win32Handles handles;
+    private final OwnedResources mine = new OwnedResources();
     private final long hwnd;
-    private long dc;
-    private long context;
+    private final long dc;
+    private final long context;
     private final FfmGlApi gl;
-    private boolean closed;
 
-    /** {@code window} にコンテキストを作って現在にする（作れなければ投げ、作りかけの物は消す）。 */
+    /** {@code window} にコンテキストを作って現在にする（作れなければ、作りかけの物を消して投げる。前のコンテキストへ戻すのは {@link Win32GlTarget#open}）。 */
     WglPlatform(Win32Window window) {
         this.window = window;
+        this.handles = window.handles();
         this.hwnd = window.handle();
         try {
-            dc = (long) Win32.GetDC.invokeExact(hwnd);
-            if (dc == 0L) throw new IllegalStateException("窓の DC を取れない");
+            long d = dc = handles.getDC(hwnd);
+            if (d == 0L) throw new IllegalStateException("窓の DC を取れない");
+            mine.own(() -> handles.releaseDC(hwnd, d));
             choosePixelFormat();
-            context = createCoreContext();
+            long c = context = createCoreContext();
+            mine.own(() -> handles.deleteContext(c));
+            mine.own(this::leave);
             makeCurrent(context);
             MemorySegment swapInterval = Wgl.proc("wglSwapIntervalEXT");
             if (swapInterval.address() != 0L) {
@@ -43,12 +48,21 @@ final class WglPlatform implements GlPlatform {
             }
             GlFunctions functions = new GlFunctions(Wgl::proc);
             if (!functions.has("glBlitFramebuffer")) throw new IllegalStateException("OpenGL 3.2 の関数が無い: " + functions.missing());
-            this.gl = new FfmGlApi(functions);
+            this.gl = new FfmGlApi(functions, mine.own(handles.arena()));
             if (!gl.version(3, 2)) throw new IllegalStateException("OpenGL 3.2 に満たない: " + gl.describe());
         } catch (Throwable t) {
-            close();
+            mine.closeAfter(t);
             throw Win32.rethrow(t);
         }
+    }
+
+    /** このコンテキストが現在なら外す（ほかの窓のコンテキストが現在なら触らない）。 */
+    private void leave() {
+        if (handles.currentContext() == context) release();
+    }
+
+    private void release() {
+        if (!handles.makeCurrent(0L, 0L)) throw new IllegalStateException("GL のコンテキストを外せない");
     }
 
     private void choosePixelFormat() throws Throwable {
@@ -64,31 +78,34 @@ final class WglPlatform implements GlPlatform {
     }
 
     /** 仮のコンテキストで {@code wglCreateContextAttribsARB} を引き、3.2 core のコンテキストを作る。 */
-    private long createCoreContext() throws Throwable {
-        long legacy = (long) Wgl.wglCreateContext.invokeExact(dc);
+    private long createCoreContext() {
+        long legacy = handles.createContext(dc);
         if (legacy == 0L) throw new IllegalStateException("GL のコンテキストを作れない（GL の無い環境かもしれない）");
+        OwnedResources temporary = new OwnedResources(), made = new OwnedResources(); // 仮のものは必ず、作った物は失敗したときだけ消す
+        temporary.own(() -> handles.deleteContext(legacy));
+        temporary.own(this::release);
         try {
+            Arena temp = temporary.own(handles.arena());
             makeCurrent(legacy);
             MemorySegment create = Wgl.proc("wglCreateContextAttribsARB");
             if (create.address() == 0L) throw new IllegalStateException("wglCreateContextAttribsARB が無い（OpenGL 3.2 core を作れない）");
-            try (Arena temp = Arena.ofConfined()) {
-                int[] attribs = {Wgl.WGL_CONTEXT_MAJOR_VERSION_ARB, 3, Wgl.WGL_CONTEXT_MINOR_VERSION_ARB, 2,
-                        Wgl.WGL_CONTEXT_PROFILE_MASK_ARB, Wgl.WGL_CONTEXT_CORE_PROFILE_BIT_ARB,
-                        Wgl.WGL_CONTEXT_FLAGS_ARB, Wgl.WGL_CONTEXT_FORWARD_COMPATIBLE_BIT_ARB, 0};
-                MemorySegment list = temp.allocateFrom(JAVA_INT, attribs);
-                MethodHandle h = Wgl.bind(create, Wgl.CREATE_CONTEXT_ATTRIBS);
-                long core = (long) h.invokeExact(dc, 0L, list.address());
-                if (core == 0L) throw new IllegalStateException("OpenGL 3.2 core のコンテキストを作れない");
-                return core;
-            }
-        } finally {
-            int released = (int) Wgl.wglMakeCurrent.invokeExact(0L, 0L);
-            int deleted = (int) Wgl.wglDeleteContext.invokeExact(legacy);
+            int[] attribs = {Wgl.WGL_CONTEXT_MAJOR_VERSION_ARB, 3, Wgl.WGL_CONTEXT_MINOR_VERSION_ARB, 2,
+                    Wgl.WGL_CONTEXT_PROFILE_MASK_ARB, Wgl.WGL_CONTEXT_CORE_PROFILE_BIT_ARB,
+                    Wgl.WGL_CONTEXT_FLAGS_ARB, Wgl.WGL_CONTEXT_FORWARD_COMPATIBLE_BIT_ARB, 0};
+            long core = handles.createContext(create, dc, temp.allocateFrom(JAVA_INT, attribs).address());
+            if (core == 0L) throw new IllegalStateException("OpenGL 3.2 core のコンテキストを作れない");
+            made.own(() -> handles.deleteContext(core));
+            temporary.close();
+            return core;
+        } catch (RuntimeException | Error e) {
+            temporary.closeAfter(e);
+            made.closeAfter(e);
+            throw e;
         }
     }
 
-    private void makeCurrent(long rc) throws Throwable {
-        if ((int) Wgl.wglMakeCurrent.invokeExact(dc, rc) == 0) throw new IllegalStateException("GL のコンテキストを現在にできない");
+    private void makeCurrent(long rc) {
+        if (!handles.makeCurrent(dc, rc)) throw new IllegalStateException("GL のコンテキストを現在にできない");
     }
 
     @Override
@@ -103,11 +120,7 @@ final class WglPlatform implements GlPlatform {
 
     @Override
     public void enter() {
-        try {
-            if ((long) Wgl.wglGetCurrentContext.invokeExact() != context) makeCurrent(context);
-        } catch (Throwable t) {
-            throw Win32.rethrow(t);
-        }
+        if (handles.currentContext() != context) makeCurrent(context);
     }
 
     @Override
@@ -146,24 +159,6 @@ final class WglPlatform implements GlPlatform {
 
     @Override
     public void close() {
-        if (closed) return;
-        closed = true;
-        try {
-            if (context != 0L) {
-                if ((long) Wgl.wglGetCurrentContext.invokeExact() == context) {
-                    int released = (int) Wgl.wglMakeCurrent.invokeExact(0L, 0L);
-                }
-                int deleted = (int) Wgl.wglDeleteContext.invokeExact(context);
-                context = 0L;
-            }
-            if (dc != 0L) {
-                int released = (int) Win32.ReleaseDC.invokeExact(hwnd, dc);
-                dc = 0L;
-            }
-        } catch (Throwable t) {
-            throw Win32.rethrow(t);
-        } finally {
-            if (gl != null) gl.close();
-        }
+        mine.close();
     }
 }

@@ -72,30 +72,29 @@ public final class VideoPlayer implements AutoCloseable {
     }
 
     private void open(VideoSource decoder) {
-        VideoFeed s;
+        VideoFeed s = null;
+        boolean adopted = false;
         try {
             s = decoder.open(target(url));
+            adopted = s != null && adoptUnlessClosed(s);
         } catch (UnsupportedVideoException e) {
             unsupported = true; // 取得できたが、この環境では解けない形式
-            s = null;
         } catch (IOException | RuntimeException | LinkageError e) {
-            s = null; // 取得・復号の失敗（ネイティブの復号器が読めないことを含む）は開けなかったのと同じ
-        }
-        if (s == null) {
-            failed = true;
-            return;
-        }
-        synchronized (lock) {
-            if (!closed) {
-                try {
-                    adopt(s);
-                    return;
-                } catch (RuntimeException e) {
-                    failed = true;
-                }
+            // 取得・復号の失敗（ネイティブの復号器が読めないことを含む）は開けなかったのと同じ
+        } finally {
+            if (!adopted) {
+                failed = !closed;
+                if (s != null) s.close(); // 開いている間に閉じられた・寸法を読めなかった
             }
         }
-        s.close(); // 開いている間に閉じられた・寸法を読めなかった
+    }
+
+    private boolean adoptUnlessClosed(VideoFeed s) {
+        synchronized (lock) {
+            if (closed) return false;
+            adopt(s);
+            return true;
+        }
     }
 
     /** 開いた流れを持ち、覚えていた {@code loop} を渡す。ロックの中で呼ぶ。 */
@@ -109,13 +108,13 @@ public final class VideoPlayer implements AutoCloseable {
         hasAudio = s.hasAudio();
         boolean video = w > 0 && h > 0 && w <= Pixmap.MAX_DIMENSION && h <= Pixmap.MAX_DIMENSION;
         if (!video && !hasAudio) throw new IllegalStateException("映像も音声も無い動画: " + w + "x" + h);
-        stream = s;
         if (video) {
             frame = new Pixmap(w, h);
             width = w;
             height = h;
             initialized = true;
         }
+        stream = s;
     }
 
     /** 映像の寸法が分かり、フレームを描ける。 */

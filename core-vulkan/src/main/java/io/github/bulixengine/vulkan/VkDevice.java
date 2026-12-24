@@ -6,6 +6,7 @@ import static io.github.bulixengine.vulkan.VkStack.putInt;
 import static io.github.bulixengine.vulkan.VkStack.putLong;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.BufferDesc;
 import io.github.bulixengine.platform.gpu.GpuBuffer;
 import io.github.bulixengine.platform.gpu.GpuCaps;
@@ -45,11 +46,16 @@ public final class VkDevice implements GpuDevice {
     /** 構造体の作業領域の大きさ（1 つの呼び出しが置く構造体の合計より十分大きい）。 */
     private static final long STACK_BYTES = 256 * 1024;
 
+    private final OwnedResources mine = new OwnedResources();
+    /**
+     * テクスチャ・バッファ・転送の段。GPU が使い終わるのを待つ物（{@link #retired}）も、実際に壊すまでここが持つので、装置を閉じれば
+     * 待ちの途中の物も残らない。
+     */
+    private final OwnedResources live = new OwnedResources();
     private final VkContext ctx;
     private final VkFunctions vk;
     private final VkStack stack;
     private final VkCommands commands;
-    private final boolean ownsContext;
     private final GpuCaps caps;
     private final VkPipelines pipelines;
     private final int ringSize;
@@ -81,16 +87,16 @@ public final class VkDevice implements GpuDevice {
 
     /** 資源の通し番号（記述子の記憶の鍵。デバイスごと）。 */
     private long nextUid = 1L;
-    private final List<VkBuffer> allBuffers = new ArrayList<>();
     private final List<VkTexture> allTextures = new ArrayList<>();
     private final ArrayDeque<VkTexture> pendingInits = new ArrayDeque<>();
-    private final List<RetiredTask> retiredTasks = new ArrayList<>();
+    private final List<Retired> retired = new ArrayList<>();
 
     private int currentSeg;
     private boolean inFrame;
     private boolean closed;
 
-    private record RetiredTask(long retireAfterSeq, Runnable destroy) {}
+    /** 提出 {@code after} が終わったら {@code release} で壊す（それまでも、物は持ち主の一覧に残っている）。 */
+    private record Retired(long after, Runnable release) {}
 
     /** 検証レイヤ無効のヘッドレス {@link VkDevice} を作る。 */
     public static VkDevice createHeadless() {
@@ -106,77 +112,88 @@ public final class VkDevice implements GpuDevice {
         this(ctx, ownsContext, DEFAULT_RING);
     }
 
+    /** {@code ownsContext} なら {@code ctx} の持ち主になる（作れなかったときも閉じる）。 */
     public VkDevice(VkContext ctx, boolean ownsContext, int ringSize) {
-        if (ringSize < 1) throw new IllegalArgumentException("ringSize: " + ringSize);
         this.ctx = ctx;
         this.vk = ctx.vk;
-        this.stack = new VkStack(STACK_BYTES);
-        this.commands = new VkCommands(ctx, stack);
-        this.ownsContext = ownsContext;
         this.ringSize = ringSize;
-        this.pipelines = new VkPipelines(ctx, stack, this::retireOrDestroy);
+        if (ownsContext) mine.own(ctx);
+        try {
+            if (ringSize < 1) throw new IllegalArgumentException("ringSize: " + ringSize);
+            this.stack = new VkStack(STACK_BYTES);
+            mine.own(stack::free);
+            this.commands = new VkCommands(ctx, stack);
+            this.pipelines = mine.own(new VkPipelines(ctx, stack, this::retire));
 
-        this.minUboAlign = Math.max(16L, ctx.minUniformBufferOffsetAlignment);
-        int colorMask = ctx.framebufferColorSampleCounts & ctx.framebufferDepthSampleCounts;
-        int maxSamples = 1;
-        for (int s : new int[]{4, 2}) {
-            if ((colorMask & VkPipelines.sampleCountFlag(s)) != 0) {
-                maxSamples = s;
-                break;
+            this.minUboAlign = Math.max(16L, ctx.minUniformBufferOffsetAlignment);
+            int colorMask = ctx.framebufferColorSampleCounts & ctx.framebufferDepthSampleCounts;
+            int maxSamples = 1;
+            for (int s : new int[]{4, 2}) {
+                if ((colorMask & VkPipelines.sampleCountFlag(s)) != 0) {
+                    maxSamples = s;
+                    break;
+                }
             }
-        }
-        boolean tsSupported = ctx.timestampComputeAndGraphics && ctx.timestampPeriod > 0f;
-        this.caps = new GpuCaps(true, true, true, tsSupported, ctx.maxImageDimension2D, maxSamples > 1, maxSamples, true);
-        this.timestampPeriodNs = ctx.timestampPeriod;
+            boolean tsSupported = ctx.timestampComputeAndGraphics && ctx.timestampPeriod > 0f;
+            this.caps = new GpuCaps(true, true, true, tsSupported, ctx.maxImageDimension2D, maxSamples > 1, maxSamples, true);
+            this.timestampPeriodNs = ctx.timestampPeriod;
 
-        this.samplerNearest = createSampler(VK_FILTER_NEAREST);
-        this.samplerLinear = createSampler(VK_FILTER_LINEAR);
-        this.pipelines.trackSampler(samplerNearest);
-        this.pipelines.trackSampler(samplerLinear);
+            this.samplerNearest = pipelines.sampler(VK_FILTER_NEAREST);
+            this.samplerLinear = pipelines.sampler(VK_FILTER_LINEAR);
+            mine.own(live);
 
-        this.commandPools = new long[ringSize];
-        this.commandBuffers = new long[ringSize];
-        this.fences = new long[ringSize];
-        this.fenceSubmitSeq = new long[ringSize];
-        this.fenceSubmitted = new boolean[ringSize];
-        this.uboArenas = new VkMappedBuffer[ringSize];
-        this.uboCursors = new int[ringSize];
-        this.uploadArenas = new VkMappedBuffer[ringSize];
-        this.uploadCursors = new int[ringSize];
-        this.timestampWritten = new boolean[ringSize];
+            this.commandPools = new long[ringSize];
+            this.commandBuffers = new long[ringSize];
+            this.fences = new long[ringSize];
+            this.fenceSubmitSeq = new long[ringSize];
+            this.fenceSubmitted = new boolean[ringSize];
+            this.uboArenas = new VkMappedBuffer[ringSize];
+            this.uboCursors = new int[ringSize];
+            this.uploadArenas = new VkMappedBuffer[ringSize];
+            this.uploadCursors = new int[ringSize];
+            this.timestampWritten = new boolean[ringSize];
 
-        try (VkStack s = stack.push()) {
-            MemorySegment p = s.calloc(8);
-            for (int i = 0; i < ringSize; i++) {
-                MemorySegment cpCi = s.calloc(VkCommandPoolCreateInfo.SIZEOF);
-                putInt(cpCi, VkCommandPoolCreateInfo.sType, VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO);
-                putInt(cpCi, VkCommandPoolCreateInfo.flags, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
-                putInt(cpCi, VkCommandPoolCreateInfo.queueFamilyIndex, ctx.graphicsQueueFamily);
-                VkContext.vkCheck(vk.vkCreateCommandPool(ctx.device, cpCi.address(), 0L, p.address()), "vkCreateCommandPool");
-                commandPools[i] = p.get(JAVA_LONG, 0);
+            try (VkStack s = stack.push()) {
+                for (int i = 0; i < ringSize; i++) {
+                    MemorySegment cpCi = s.calloc(VkCommandPoolCreateInfo.SIZEOF);
+                    putInt(cpCi, VkCommandPoolCreateInfo.sType, VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO);
+                    putInt(cpCi, VkCommandPoolCreateInfo.flags, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
+                    putInt(cpCi, VkCommandPoolCreateInfo.queueFamilyIndex, ctx.graphicsQueueFamily);
+                    commandPools[i] = VkNames.create(stack, mine, "vkCreateCommandPool", p -> vk.vkCreateCommandPool(ctx.device, cpCi.address(), 0L, p),
+                            h -> vk.vkDestroyCommandPool(ctx.device, h, 0L));
 
-                MemorySegment cbAi = s.calloc(VkCommandBufferAllocateInfo.SIZEOF);
-                putInt(cbAi, VkCommandBufferAllocateInfo.sType, VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO);
-                putLong(cbAi, VkCommandBufferAllocateInfo.commandPool, commandPools[i]);
-                putInt(cbAi, VkCommandBufferAllocateInfo.level, VK_COMMAND_BUFFER_LEVEL_PRIMARY);
-                putInt(cbAi, VkCommandBufferAllocateInfo.commandBufferCount, 1);
-                VkContext.vkCheck(vk.vkAllocateCommandBuffers(ctx.device, cbAi.address(), p.address()), "vkAllocateCommandBuffers");
-                commandBuffers[i] = p.get(JAVA_LONG, 0);
+                    MemorySegment cbAi = s.calloc(VkCommandBufferAllocateInfo.SIZEOF);
+                    putInt(cbAi, VkCommandBufferAllocateInfo.sType, VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO);
+                    putLong(cbAi, VkCommandBufferAllocateInfo.commandPool, commandPools[i]);
+                    putInt(cbAi, VkCommandBufferAllocateInfo.level, VK_COMMAND_BUFFER_LEVEL_PRIMARY);
+                    putInt(cbAi, VkCommandBufferAllocateInfo.commandBufferCount, 1);
+                    MemorySegment cb = s.calloc(8);
+                    VkContext.vkCheck(vk.vkAllocateCommandBuffers(ctx.device, cbAi.address(), cb.address()), "vkAllocateCommandBuffers"); // 池と一緒に消える
+                    commandBuffers[i] = cb.get(JAVA_LONG, 0);
 
-                fences[i] = createFence(s, true);
-                uboArenas[i] = VkMappedBuffer.create(ctx, stack, INITIAL_UBO_BYTES, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-                uploadArenas[i] = VkMappedBuffer.create(ctx, stack, INITIAL_UPLOAD_BYTES, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, 0);
+                    MemorySegment fCi = s.calloc(VkFenceCreateInfo.SIZEOF);
+                    putInt(fCi, VkFenceCreateInfo.sType, VK_STRUCTURE_TYPE_FENCE_CREATE_INFO);
+                    fences[i] = VkNames.create(stack, mine, "vkCreateFence", p -> vk.vkCreateFence(ctx.device, fCi.address(), 0L, p),
+                            h -> vk.vkDestroyFence(ctx.device, h, 0L));
+                    uboArenas[i] = uboArena(INITIAL_UBO_BYTES);
+                    uploadArenas[i] = mapped(INITIAL_UPLOAD_BYTES, VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
+                }
+                if (tsSupported) {
+                    MemorySegment qpCi = s.calloc(VkQueryPoolCreateInfo.SIZEOF);
+                    putInt(qpCi, VkQueryPoolCreateInfo.sType, VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO);
+                    putInt(qpCi, VkQueryPoolCreateInfo.queryType, VK_QUERY_TYPE_TIMESTAMP);
+                    putInt(qpCi, VkQueryPoolCreateInfo.queryCount, ringSize * 2);
+                    this.timestampPool = VkNames.create(stack, mine, "vkCreateQueryPool", p -> vk.vkCreateQueryPool(ctx.device, qpCi.address(), 0L, p),
+                            h -> vk.vkDestroyQueryPool(ctx.device, h, 0L));
+                } else {
+                    this.timestampPool = 0L;
+                }
             }
-            if (tsSupported) {
-                MemorySegment qpCi = s.calloc(VkQueryPoolCreateInfo.SIZEOF);
-                putInt(qpCi, VkQueryPoolCreateInfo.sType, VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO);
-                putInt(qpCi, VkQueryPoolCreateInfo.queryType, VK_QUERY_TYPE_TIMESTAMP);
-                putInt(qpCi, VkQueryPoolCreateInfo.queryCount, ringSize * 2);
-                VkContext.vkCheck(vk.vkCreateQueryPool(ctx.device, qpCi.address(), 0L, p.address()), "vkCreateQueryPool");
-                this.timestampPool = p.get(JAVA_LONG, 0);
-            } else {
-                this.timestampPool = 0L;
-            }
+            mine.own(ctx::deviceWaitIdle);
+        } catch (RuntimeException | Error e) {
+            closed = true;
+            mine.closeAfter(e);
+            throw e;
         }
     }
 
@@ -234,17 +251,13 @@ public final class VkDevice implements GpuDevice {
     @Override
     public GpuBuffer createBuffer(BufferDesc desc) {
         if (closed) throw new IllegalStateException("closed");
-        VkBuffer b = new VkBuffer(this, nextUid++, desc, null, ringSize);
-        allBuffers.add(b);
-        return b;
+        return new VkBuffer(this, nextUid++, desc, null, ringSize);
     }
 
     @Override
     public GpuBuffer createBuffer(BufferDesc desc, ByteBuffer memory) {
         if (closed) throw new IllegalStateException("closed");
-        VkBuffer b = new VkBuffer(this, nextUid++, desc, desc.checked(memory), ringSize);
-        allBuffers.add(b);
-        return b;
+        return new VkBuffer(this, nextUid++, desc, desc.checked(memory), ringSize);
     }
 
     @Override
@@ -255,10 +268,7 @@ public final class VkDevice implements GpuDevice {
         }
         int samples = desc.samples() <= 1 ? 1 : Math.min(desc.samples(), caps.maxSamples());
         if (samples > 1 && !desc.renderTarget()) throw new IllegalArgumentException("MSAA texture must be a renderTarget: " + desc);
-        VkTexture t = new VkTexture(this, nextUid++, desc.width(), desc.height(), desc.format(), samples, desc.renderTarget(), desc.filter());
-        allTextures.add(t);
-        pendingInits.add(t);
-        return t;
+        return new VkTexture(this, nextUid++, desc.width(), desc.height(), desc.format(), samples, desc.renderTarget(), desc.filter());
     }
 
     @Override
@@ -287,14 +297,7 @@ public final class VkDevice implements GpuDevice {
         if (closed) throw new IllegalStateException("closed");
         if (inFrame) throw new IllegalStateException("フレームが開いたまま");
         int seg = currentSeg;
-        if (fenceSubmitted[seg]) {
-            commands.waitFence(fences[seg], FENCE_TIMEOUT_NS, "vkWaitForFences");
-            fenceSubmitted[seg] = false;
-            completedSeq = Math.max(completedSeq, fenceSubmitSeq[seg]);
-            harvestTimestamp(seg);
-        }
-        inFrame = true; // 待ちに失敗したフレームは開かない（次の呼び出しでまた待てる）
-        drainRetired();
+        awaitSegment(seg);
         long cmd = commandBuffers[seg];
         restartSegment(seg, cmd);
         if (timingEnabled && timestampPool != 0L) {
@@ -303,12 +306,51 @@ public final class VkDevice implements GpuDevice {
             timestampWritten[seg] = true;
         }
         flushPendingInits(cmd);
+        inFrame = true; // 待ち・記録の始めに失敗したフレームは開かない（次の呼び出しでまた始められる）
         return new VkFrame(this, seg, cmd);
+    }
+
+    /** 面 {@code seg} に出した仕事を待ち（出していなければ何もしない）、使い終わった物を壊す。 */
+    void awaitSegment(int seg) {
+        if (fenceSubmitted[seg]) {
+            commands.waitFence(fences[seg], FENCE_TIMEOUT_NS, "vkWaitForFences");
+            fenceSubmitted[seg] = false;
+            completedSeq = Math.max(completedSeq, fenceSubmitSeq[seg]);
+            harvestTimestamp(seg);
+        }
+        drainRetired();
+    }
+
+    /** 面 {@code seg} の記録 {@code cmd} を閉じて出す（投げたら、記録したことは 1 つも起きていない）。 */
+    private void submit(int seg, long cmd, long waitSem, int waitStage, long signalSem) {
+        commands.endAndSubmit(cmd, fences[seg], waitSem, waitStage, signalSem);
+        fenceSubmitSeq[seg] = ++submitSeq;
+        fenceSubmitted[seg] = true;
+    }
+
+    /** フレームの記録を出す。出せなければ、記録しながら進めた画像の配置を忘れる。 */
+    private void submitFrame(int seg, long cmd) {
+        try {
+            submit(seg, cmd, 0L, 0, 0L);
+        } catch (RuntimeException | Error e) {
+            forgetRecorded(seg);
+            throw e;
+        }
+    }
+
+    /** 記録が実行されなかった: 画像の配置も中身も分からないので、次に使うときに中身を捨てて使える配置へ移す。 */
+    private void forgetRecorded(int seg) {
+        timestampWritten[seg] = false;
+        pendingInits.clear();
+        for (VkTexture t : allTextures) {
+            t.layout = VK_IMAGE_LAYOUT_UNDEFINED;
+            pendingInits.add(t);
+        }
     }
 
     /** 面 {@code seg} のコマンドプールと UBO・転送の位置を戻し、記録を始め直す。 */
     void restartSegment(int seg, long cmd) {
-        vk.vkResetCommandPool(ctx.device, commandPools[seg], 0);
+        VkContext.vkCheck(vk.vkResetCommandPool(ctx.device, commandPools[seg], 0), "vkResetCommandPool");
         uboCursors[seg] = 0;
         uploadCursors[seg] = 0;
         commands.begin(cmd);
@@ -317,39 +359,34 @@ public final class VkDevice implements GpuDevice {
     /** フレーム {@code f} を提出し、次の面へ進める（{@link VkFrame#end}）。 */
     void endFrame(VkFrame f) {
         int seg = f.seg;
+        inFrame = false;
+        if (!f.recording) { // 読み戻しの途中で失敗した: 続きの記録は無い
+            forgetRecorded(seg);
+            return;
+        }
         if (timestampWritten[seg] && timestampPool != 0L) {
             vk.vkCmdWriteTimestamp(f.cmd, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, timestampPool, seg * 2 + 1);
         }
-        commands.endAndSubmit(f.cmd, fences[seg], 0L, 0, 0L);
-        submitSeq++;
-        fenceSubmitSeq[seg] = submitSeq;
-        fenceSubmitted[seg] = true;
+        submitFrame(seg, f.cmd);
         currentSeg = (seg + 1) % ringSize;
-        inFrame = false;
     }
 
     /** ここまでの記録を提出して完了を待つ（同じフレームの読み戻し。{@link VkFrame#readback}）。 */
     void submitAndWait(int seg, long cmd) {
-        commands.endAndSubmit(cmd, fences[seg], 0L, 0, 0L);
-        submitSeq++;
-        commands.waitFence(fences[seg], FENCE_TIMEOUT_NS, "vkWaitForFences");
-        completedSeq = Math.max(completedSeq, submitSeq);
-        drainRetired();
+        submitFrame(seg, cmd);
+        awaitSegment(seg);
     }
 
-    /** 現在開いているフレーム外から同期的にスワップチェーンへ転送する補助（{@link VkSwapchain} 用）。 */
-    void blitTextureToSwapchain(VkTexture srcTex, long swapchainImage, int srcW, int srcH, int dstTop,
-                                int dstW, int dstH, VkSwapchain.Band band, long capture, long waitSem, long signalSem, long fence) {
+    /**
+     * フレームの外から、絵をスワップチェーンの画像へ写す命令を出す（{@link VkSwapchain} 用）。使った面の番号を返す（写し終わりは
+     * {@link #awaitSegment} で待つ。待ちに失敗しても、その面を次に使うフレームが待ち直す）。
+     */
+    int blitTextureToSwapchain(VkTexture srcTex, long swapchainImage, int srcW, int srcH, int dstTop,
+                                int dstW, int dstH, VkSwapchain.Band band, long capture, long waitSem, long signalSem) {
         int seg = currentSeg; // 呼び出し時点でフレームが閉じているため、作業用コマンドを実行できる
-        if (fenceSubmitted[seg]) {
-            commands.waitFence(fences[seg], FENCE_TIMEOUT_NS, "vkWaitForFences");
-            fenceSubmitted[seg] = false;
-            completedSeq = Math.max(completedSeq, fenceSubmitSeq[seg]);
-        }
-        drainRetired();
-        vk.vkResetCommandPool(ctx.device, commandPools[seg], 0);
+        awaitSegment(seg);
         long cmd = commandBuffers[seg];
-        commands.begin(cmd);
+        restartSegment(seg, cmd);
         commands.barrier(cmd, srcTex.image, VK_IMAGE_ASPECT_COLOR_BIT, srcTex.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                 VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
                 VK_ACCESS_MEMORY_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_TRANSFER_READ_BIT);
@@ -378,11 +415,12 @@ public final class VkDevice implements GpuDevice {
         }
         commands.barrier(cmd, srcTex.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                 VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_SHADER_READ_BIT);
-        srcTex.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
         commands.barrier(cmd, swapchainImage, VK_IMAGE_ASPECT_COLOR_BIT,
                 capture != 0L ? VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL : VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
                 VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, 0);
-        commands.endAndSubmit(cmd, fence, waitSem, VK_PIPELINE_STAGE_TRANSFER_BIT, signalSem);
+        submit(seg, cmd, waitSem, VK_PIPELINE_STAGE_TRANSFER_BIT, signalSem);
+        srcTex.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL; // 出せたときだけ移る
+        return seg;
     }
 
     /** 作ったばかりのテクスチャを使える配置へ移す（フレームの始めとパス・転送の前）。 */
@@ -409,64 +447,58 @@ public final class VkDevice implements GpuDevice {
         }
     }
 
-    void forget(VkBuffer b) { allBuffers.remove(b); }
+    /** 作り終えた資源の持ち主になる。 */
+    void made(OwnedResources names) { live.own(names); }
 
-    void forget(VkTexture t) {
+    void made(VkTexture t, OwnedResources names) {
+        made(names);
+        allTextures.add(t);
+        pendingInits.add(t);
+    }
+
+    /** 使い手が閉じた資源を、GPU が使い終えた後に壊す。 */
+    void closed(OwnedResources names) { retire(() -> live.release(names)); }
+
+    void closed(VkTexture t, OwnedResources names) {
         allTextures.remove(t);
         pendingInits.remove(t);
+        closed(names);
     }
 
-    /** GPU が使い終えた後に壊す（今すぐ壊せるなら壊す）。 */
-    void retireOrDestroy(Runnable destroy) {
-        if (completedSeq >= submitSeq && !inFrame) destroy.run();
-        else retiredTasks.add(new RetiredTask(inFrame ? submitSeq + 1 : submitSeq, destroy)); // 記録中のフレームも使うので、その提出の完了まで待つ
+    /** GPU が使い終えた後に {@code release} を呼ぶ（今すぐ壊せるなら今）。壊す物は、それまで持ち主の一覧に残しておく。 */
+    void retire(Runnable release) {
+        if (completedSeq >= submitSeq && !inFrame) release.run();
+        else retired.add(new Retired(inFrame ? submitSeq + 1 : submitSeq, release)); // 記録中のフレームも使うので、その提出の完了まで待つ
     }
 
+    /** 使い終わった物を壊す（先に全て一覧から外す。1 つの失敗で残りを止めない）。 */
     private void drainRetired() {
-        Iterator<RetiredTask> it = retiredTasks.iterator();
-        while (it.hasNext()) {
-            RetiredTask r = it.next();
-            if (completedSeq >= r.retireAfterSeq) {
-                r.destroy.run();
-                it.remove();
-            }
+        OwnedResources done = null;
+        for (Iterator<Retired> it = retired.iterator(); it.hasNext(); ) {
+            Retired r = it.next();
+            if (completedSeq < r.after) continue;
+            it.remove();
+            if (done == null) done = new OwnedResources();
+            done.own(r.release::run);
         }
+        if (done != null) done.close();
     }
 
-    void waitAllFrames() {
-        ctx.deviceWaitIdle();
-        Arrays.fill(fenceSubmitted, false);
-        completedSeq = submitSeq;
-        drainRetired();
+    /** CPU から書けるバッファ（装置が持つ。使い終えたら {@link #retire(VkMappedBuffer)}）。 */
+    VkMappedBuffer mapped(int bytes, int usage) {
+        return live.own(VkMappedBuffer.create(ctx, stack, bytes, usage, 0));
     }
 
-    private long createFence(VkStack s, boolean signaled) {
-        MemorySegment fCi = s.calloc(VkFenceCreateInfo.SIZEOF);
-        putInt(fCi, VkFenceCreateInfo.sType, VK_STRUCTURE_TYPE_FENCE_CREATE_INFO);
-        if (signaled) putInt(fCi, VkFenceCreateInfo.flags, VK_FENCE_CREATE_SIGNALED_BIT);
-        MemorySegment p = s.calloc(8);
-        VkContext.vkCheck(vk.vkCreateFence(ctx.device, fCi.address(), 0L, p.address()), "vkCreateFence");
-        return p.get(JAVA_LONG, 0);
+    private VkMappedBuffer uboArena(int bytes) {
+        return live.own(VkMappedBuffer.create(ctx, stack, bytes, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT));
     }
 
-    private long createSampler(int vkFilter) {
-        try (VkStack s = stack.push()) {
-            MemorySegment ci = s.calloc(VkSamplerCreateInfo.SIZEOF);
-            putInt(ci, VkSamplerCreateInfo.sType, VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO);
-            putInt(ci, VkSamplerCreateInfo.magFilter, vkFilter);
-            putInt(ci, VkSamplerCreateInfo.minFilter, vkFilter);
-            putInt(ci, VkSamplerCreateInfo.mipmapMode, VK_SAMPLER_MIPMAP_MODE_NEAREST);
-            putInt(ci, VkSamplerCreateInfo.addressModeU, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE);
-            putInt(ci, VkSamplerCreateInfo.addressModeV, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE);
-            putInt(ci, VkSamplerCreateInfo.addressModeW, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE);
-            putFloat(ci, VkSamplerCreateInfo.maxAnisotropy, 1.0f);
-            MemorySegment p = s.calloc(8);
-            VkContext.vkCheck(vk.vkCreateSampler(ctx.device, ci.address(), 0L, p.address()), "vkCreateSampler");
-            return p.get(JAVA_LONG, 0);
-        }
+    /** {@link #mapped} のバッファを、GPU が使い終えた後に壊す（{@code null} なら何もしない）。 */
+    void retire(VkMappedBuffer b) {
+        if (b != null) retire(() -> live.release(b));
     }
 
-    VkMappedBuffer uboArena(int seg) {
+    VkMappedBuffer uboOf(int seg) {
         return uboArenas[seg];
     }
 
@@ -480,10 +512,10 @@ public final class VkDevice implements GpuDevice {
         VkMappedBuffer cur = uboArenas[seg];
         if (cursor + neededBytes <= cur.capacity) return cur;
         int newCap = Math.max(cur.capacity * 2, cursor + neededBytes);
-        VkMappedBuffer next = VkMappedBuffer.create(ctx, stack, newCap, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-        retireOrDestroy(() -> cur.destroy(ctx));
-        pipelines.invalidateCache();
+        VkMappedBuffer next = uboArena(newCap);
         uboArenas[seg] = next;
+        pipelines.invalidateCache();
+        retire(cur);
         return next;
     }
 
@@ -500,9 +532,8 @@ public final class VkDevice implements GpuDevice {
         VkMappedBuffer cur = uploadArenas[seg];
         if (curOff + bytes > cur.capacity) {
             int newCap = Math.max(cur.capacity * 2, curOff + bytes);
-            VkMappedBuffer next = VkMappedBuffer.create(ctx, stack, newCap, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, 0);
-            retireOrDestroy(() -> cur.destroy(ctx));
-            uploadArenas[seg] = next;
+            uploadArenas[seg] = mapped(newCap, VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
+            retire(cur);
         }
         uploadCursors[seg] = curOff + bytes;
         return curOff;
@@ -510,12 +541,9 @@ public final class VkDevice implements GpuDevice {
 
     VkMappedBuffer ensureReadbackCapacity(int bytes) {
         if (readbackStaging != null && readbackStaging.capacity >= bytes) return readbackStaging;
-        int cap = Math.max(65536, bytes);
-        if (readbackStaging != null) {
-            VkMappedBuffer old = readbackStaging;
-            retireOrDestroy(() -> old.destroy(ctx));
-        }
-        readbackStaging = VkMappedBuffer.create(ctx, stack, cap, VK_BUFFER_USAGE_TRANSFER_DST_BIT, 0);
+        VkMappedBuffer old = readbackStaging;
+        readbackStaging = mapped(Math.max(65536, bytes), VK_BUFFER_USAGE_TRANSFER_DST_BIT);
+        retire(old);
         return readbackStaging;
     }
 
@@ -550,29 +578,11 @@ public final class VkDevice implements GpuDevice {
         @Override public void close() {}
     }
 
+    /** 全ての仕事を待ち、作った物を全て壊す（待ちに失敗しても、残りは壊す）。 */
     @Override
     public void close() {
-        if (closed) return;
         closed = true;
-        waitAllFrames();
-        for (VkTexture t : new ArrayList<>(allTextures)) t.close();
-        allTextures.clear();
-        for (VkBuffer b : new ArrayList<>(allBuffers)) b.close();
-        allBuffers.clear();
-        drainRetired();
-        for (int i = 0; i < ringSize; i++) {
-            uboArenas[i].destroy(ctx);
-            uploadArenas[i].destroy(ctx);
-            vk.vkDestroyFence(ctx.device, fences[i], 0L);
-            vk.vkDestroyCommandPool(ctx.device, commandPools[i], 0L);
-        }
-        if (readbackStaging != null) {
-            readbackStaging.destroy(ctx);
-            readbackStaging = null;
-        }
-        if (timestampPool != 0L) vk.vkDestroyQueryPool(ctx.device, timestampPool, 0L);
-        pipelines.close();
-        stack.free();
-        if (ownsContext) ctx.close();
+        retired.clear();
+        mine.close();
     }
 }

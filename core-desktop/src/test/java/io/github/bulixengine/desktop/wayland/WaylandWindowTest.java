@@ -172,7 +172,7 @@ class WaylandWindowTest {
         Recorder r = new Recorder();
         WaylandWindow w = (WaylandWindow) system.open(spec(), r);
         int s = w.bufferScale();
-        system.seat().useKeymap(Xkb.fromLayout("us"));
+        system.seat().useKeymap(Xkb.fromLayout(WaylandHandles.SHARED, "us"));
         keyboard(WlProtocol.WL_KEYBOARD_EV_ENTER, 1, w.surface(), 0L);
         keyboard(WlProtocol.WL_KEYBOARD_EV_MODIFIERS, 2, 4, 0, 0, 0); // Ctrl を押した
         r.log.clear();
@@ -189,7 +189,7 @@ class WaylandWindowTest {
     void keysCharactersModifiersAndRepeat() throws Throwable {
         Recorder r = new Recorder();
         WaylandWindow w = (WaylandWindow) system.open(spec(), r);
-        system.seat().useKeymap(Xkb.fromLayout("us"));
+        system.seat().useKeymap(Xkb.fromLayout(WaylandHandles.SHARED, "us"));
         assertEquals("a", w.keyNames().apply('A'), "印字キーの名前は配列から（修飾なし）");
         assertEquals("1", w.keyNames().apply('1'));
         assertNull(w.keyNames().apply(KeyCodes.ENTER));
