@@ -36,6 +36,9 @@ public final class TextEditController {
     private final Consumer<HtmlNode> refocus;
     private final CaretBlink blink;
     private final InputDevice device;
+    /** 点滅と編集の途中経過を合わせてある、フォーカス中の編集の対象（無ければ null）。 */
+    @Nullable
+    private HtmlNode current;
     /** キャレット・選択・未確定文字列・値・点滅のどれかが変わるたびに増える。 */
     private int version;
 
@@ -100,8 +103,17 @@ public final class TextEditController {
     void syncFocus(@Nullable HtmlNode focused) {
         boolean editable = isEditableTarget(focused);
         if (!editable || editor(focused) != hosts) hosts.leave();
+        boolean moved = current != focused;
+        current = editable ? focused : null;
         if (!editable) blink.stop();
-        else blink.sync(focused, editor(focused).focus(focused));
+        else blink.sync(moved, editor(focused).focus(focused));
+    }
+
+    /** 部分木 {@code subtree} が文書から外れた: 中の対象の編集・選択のドラッグ・押下の数えは続かない。 */
+    void removed(HtmlNode subtree) {
+        if (subtree.contains(current)) syncFocus(null);
+        if (subtree.contains(dragField)) dragField = null;
+        if (subtree.contains(lastClickField)) lastClickField = null;
     }
 
     /** 編集か移動をしたなら、点滅を始めからにして、描き直しの合図を出す。 */

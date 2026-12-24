@@ -237,7 +237,7 @@ class NodeIdentityTest {
         HtmlNode pseudo = HtmlNode.create("span"); // 描画が作る仮想の節: parent は持つが子の並びには載らない
         NodeBuild.linkParent(pseudo, owner);
         pseudo.setId("a_before");
-        assertTrue(pseudo.isVirtualNode());
+        assertEquals(-1, pseudo.indexInParent(), "親の並びに載らない仮想の節");
 
         InteractionState state = new InteractionState();
         state.setHovered(pseudo, true);
@@ -310,8 +310,8 @@ class NodeIdentityTest {
         assertEquals(0, state.stateBitsOf(b) & ElementState.HOVER);
         assertTrue((state.stateBitsOf(b) & ElementState.ACTIVE) != 0, "別のビットは残る");
 
-        state.setChecked(b, true);
-        state.setDisabled(b, true);
+        b.setAttribute("checked", "");
+        b.setAttribute("disabled", "");
         int both = ElementState.CHECKED | ElementState.DISABLED;
         assertEquals(both, state.stateBitsOf(b) & both);
 
@@ -347,25 +347,19 @@ class NodeIdentityTest {
         assertFalse(LedgerProbe.touches(state.changeLedger(), p), "次の世代には持ち越さない");
     }
 
+    /** {@code :checked}・{@code :disabled}・{@code :open}・{@code :indeterminate} は属性だけから決まる（対話の状態に写しを持たない。M6a-11）。 */
     @Test
-    void triStateOverridesAttributeDerivedBitsAndNullRestoresThem() {
+    void theAttributeStatesComeFromTheAttributesOnly() {
         HtmlDocument d = doc("<input id='i' checked disabled>");
         HtmlNode i = d.getElementById("i");
         InteractionState state = new InteractionState();
-        int both = ElementState.CHECKED | ElementState.DISABLED;
-        assertEquals(both, state.stateBitsOf(i), "属性から決まる値");
-        state.setChecked(i, false);
-        assertEquals(ElementState.DISABLED, state.stateBitsOf(i) & both, "偽の指定は属性由来の checked を打ち消す");
-        state.setDisabled(i, true);
-        state.setChecked(i, null);
-        assertEquals(both, state.stateBitsOf(i) & both, "null で属性由来に戻る");
-        assertFalse(state.setChecked(i, null), "未指定→未指定は変化なし");
-        state.setOpen(i, true);
-        state.setIndeterminate(i, true);
-        assertEquals(ElementState.OPEN | ElementState.INDETERMINATE,
-                state.stateBitsOf(i) & (ElementState.OPEN | ElementState.INDETERMINATE));
-        assertFalse(state.setOpen(i, true));
-        assertTrue(state.setOpen(i, false));
+        int four = ElementState.CHECKED | ElementState.DISABLED | ElementState.OPEN | ElementState.INDETERMINATE;
+        assertEquals(ElementState.CHECKED | ElementState.DISABLED, state.stateBitsOf(i) & four);
+        i.removeAttribute("checked");
+        i.setAttribute("open", "");
+        i.setAttribute("indeterminate", "");
+        assertEquals(ElementState.DISABLED | ElementState.OPEN | ElementState.INDETERMINATE, state.stateBitsOf(i) & four);
+        assertNull(state.get(i), "状態は作らない");
     }
 
     @Test
@@ -385,17 +379,15 @@ class NodeIdentityTest {
         assertEquals(0, state.stateBitsOf(b.parent()) & ElementState.FOCUS_WITHIN);
     }
 
+    /** 状態は節が文書を離れるまで: 移した節（外してから入れる）も、番号を継いだ別の節も、前の状態を持たない（M6a-11）。 */
     @Test
-    void interactionStateSurvivesMovesAndDiesWithRemovedNodes() {
+    void interactionStateDiesWhenTheNodeLeavesTheDocument() {
         HtmlDocument d = doc(PAGE);
         HtmlNode b = d.getElementById("bold");
         InteractionState state = new InteractionState();
         state.setHovered(b, true);
-        StateFlags flags = state.get(b);
-
-        d.querySelector("ul").appendChild(b); // 移動（取り外し→取り付け）
-        assertSame(flags, state.get(b), "移動しても状態は節に付いてくる");
-        assertTrue(state.get(b).isHovered());
+        d.querySelector("ul").appendChild(b);
+        assertNull(state.get(b));
 
         HtmlElement temp = HtmlElement.create("em");
         d.querySelector("ul").appendChild(temp);

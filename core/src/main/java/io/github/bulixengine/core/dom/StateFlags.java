@@ -1,84 +1,16 @@
 package io.github.bulixengine.core.dom;
 
-import io.github.bulixengine.core.css.ComputedStyle;
-import io.github.bulixengine.core.css.Style;
-import io.github.bulixengine.core.css.model.ContainerBox;
-import io.github.bulixengine.core.css.model.ContainerType;
 import io.github.bulixengine.core.css.model.ElementState;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 
 /**
- * 1 つのビュー（{@link InteractionState}）が 1 つの節について持つ状態: 明示された対話状態のビット・算出スタイルの記憶・
- * 問い合わせコンテナの寸法（M5-2 で {@code InteractionState} の入れ子から出した）。再スタイルの汚れの印は持たない: 変化の入口は
- * 変更台帳（{@link io.github.bulixengine.core.dom.node.ChangeLedger}）1 本で、「仕事があるか」も台帳で答える（M3f-1。
- * {@code EngineStateGuardTest#domNodesCarryNoDirtyMarks}）。
+ * 1 つのビュー（{@link InteractionState}）が 1 つの節について持つ状態: 操作で決まる疑似クラスのビット・Top Layer の番号・問い合わせコンテナの寸法
+ * （M5-2 で {@code InteractionState} の入れ子から出した）。{@code :checked}・{@code :disabled}・{@code :open}・{@code :indeterminate} は属性だけで決まり、
+ * ここには写さない（M6a-11）。再スタイルの汚れの印も持たない: 変化の入口は変更台帳（{@link io.github.bulixengine.core.dom.node.ChangeLedger}）
+ * 1 本で、「仕事があるか」も台帳で答える（M3f-1。{@code EngineStateGuardTest#domNodesCarryNoDirtyMarks}）。
  */
 public final class StateFlags {
-    /**
-     * 明示された対話状態。{@link ElementState} のビット（HOVER / ACTIVE / FOCUS / FOCUS_VISIBLE / FOCUS_WITHIN /
-     * CHECKED / DISABLED / INDETERMINATE / OPEN）が唯一の記憶。
-     */
-    public int state;
-    /** {@link #state} のうち CHECKED / DISABLED / INDETERMINATE / OPEN は 3 値（未指定・真・偽）。指定済みのビット。 */
-    public int overridden;
-
-    /** 確定済みの算出スタイルキャッシュ。 */
-    public ComputedStyle computedStyle;
-    /** 算出時の親フォントサイズ（px）。 */
-    public float cachedParentFontSize = -1f;
-    /** 算出時のルート要素のフォントサイズ（px、rem の基準）。 */
-    public float cachedRootFontSize = -1f;
-    /** 算出時のルート要素の行の高さ（px、rlh の基準）。 */
-    public float cachedRootLineHeight = -1f;
-    /** 算出時のビューポート。font-size の vw / vh が算出値に入るので、変わったら再スタイルする。 */
-    public int cachedViewportW = -1;
-    public int cachedViewportH = -1;
-    /**
-     * 宣言値がビューポートの大きさに依存し得るか（{@code vw} / {@code cqw} などの単位、{@code var()}）。
-     * 依存しない要素は、ビューポートが変わっても算出スタイルのキャッシュをそのまま使う。
-     */
-    public boolean viewportDependent = true;
-    /** {@link #viewportDependent} を一度でも確かめたか（作りたては未確認で、依存するとみなす）。 */
-    private boolean viewportDependenceKnown;
-
-    public boolean viewportDependenceKnown() { return viewportDependenceKnown; }
-    /** {@code content-visibility: auto} で直近の配置時に表示域内（非スキップ）だったか、最後に記録された内容寸法。 */
-    public boolean contentAutoActive;
-    public float lastRememberedWidth = Float.NaN;
-    public float lastRememberedHeight = Float.NaN;
-
-    public boolean isHovered() { return (state & ElementState.HOVER) != 0; }
-    public boolean isActive() { return (state & ElementState.ACTIVE) != 0; }
-    public boolean isFocused() { return (state & ElementState.FOCUS) != 0; }
-    public boolean isFocusVisible() { return (state & ElementState.FOCUS_VISIBLE) != 0; }
-
-    /** 2 値のビットを書く。変わったら true。 */
-    boolean setBit(int bit, boolean on) {
-        int next = on ? (state | bit) : (state & ~bit);
-        if (next == state) return false;
-        state = next;
-        return true;
-    }
-
-    /** 3 値のビット（未指定は null）。 */
-    public Boolean tri(int bit) {
-        return (overridden & bit) == 0 ? null : (state & bit) != 0;
-    }
-
-    /** 3 値のビットを書く。変わったら true。 */
-    boolean setTri(int bit, Boolean value) {
-        if (java.util.Objects.equals(tri(bit), value)) return false;
-        if (value == null) {
-            overridden &= ~bit;
-            state &= ~bit;
-        } else {
-            overridden |= bit;
-            state = value ? (state | bit) : (state & ~bit);
-        }
-        return true;
-    }
+    /** 操作で決まる状態のビット（{@link ElementState} の HOVER / ACTIVE / FOCUS / FOCUS_VISIBLE / FOCUS_WITHIN / MODAL / POPOVER_OPEN）。 */
+    int state;
 
     /**
      * Top Layer の表示順の番号（M9-2A。入っていなければ 0。大きいほど前面）。振るのは {@code InteractionChains#topLayerChanged} だけで、
@@ -87,48 +19,18 @@ public final class StateFlags {
     int topLayerOrder;
 
     /** 問い合わせコンテナとして測った内容ボックスの寸法（px）。測っていなければ NaN。 */
-    public float containerWidth = Float.NaN;
-    public float containerHeight = Float.NaN;
-    /** {@link #containerBox} の結果の使い回し（算出スタイルと寸法が同じ間だけ有効）。 */
-    ComputedStyle containerStyle;
-    float containerBoxW, containerBoxH;
-    ContainerBox containerBox;
+    float containerWidth = Float.NaN;
+    float containerHeight = Float.NaN;
 
-    /**
-     * 問い合わせコンテナとしての箱（{@link InteractionState#containerOf}）。算出スタイルがまだ無ければ null。
-     * 名前の分割・カスタムプロパティの表は、算出スタイルと寸法が同じ間は使い回す。
-     */
-    ContainerBox containerBox() {
-        if (computedStyle == null) return null;
-        ComputedStyle style = computedStyle;
-        // 祖先をたどる問い合わせのたびに作り直さない（名前の分割・カスタムプロパティの表は、算出スタイルが変わるまで同じ）
-        ContainerBox hit = containerBox;
-        if (hit != null && containerStyle == style
-                && Float.floatToIntBits(containerBoxW) == Float.floatToIntBits(containerWidth)
-                && Float.floatToIntBits(containerBoxH) == Float.floatToIntBits(containerHeight)) {
-            return hit;
-        }
-        Style st = style.typed();
-        ContainerType type = switch (st.rare.containerType) {
-            case SIZE -> ContainerType.SIZE; case INLINE_SIZE -> ContainerType.INLINE_SIZE; default -> ContainerType.NORMAL;
-        };
-        String nameList = st.rare.containerName;
-        List<String> names;
-        if (nameList == null || nameList.isBlank() || "none".equalsIgnoreCase(nameList.trim())) names = List.of();
-        else {
-            names = new ArrayList<>();
-            for (String name : nameList.trim().toLowerCase(java.util.Locale.ROOT).split("\\s+")) {
-                if (!name.isEmpty() && !name.equals("none")) names.add(name);
-            }
-        }
-        ContainerBox box = new ContainerBox(containerWidth, containerHeight, type, names,
-                st.custom != null ? st.custom.asMap() : Map.of(),
-                io.github.bulixengine.core.css.WritingModes.isVertical(
-                        io.github.bulixengine.core.css.WritingModes.flowOf(st.inherited.writingMode)));
-        containerStyle = style;
-        containerBoxW = containerWidth;
-        containerBoxH = containerHeight;
-        containerBox = box;
-        return box;
+    public boolean isHovered() { return (state & ElementState.HOVER) != 0; }
+    public boolean isActive() { return (state & ElementState.ACTIVE) != 0; }
+    public boolean isFocusVisible() { return (state & ElementState.FOCUS_VISIBLE) != 0; }
+
+    /** ビットを書く。変わったら true。 */
+    boolean setBit(int bit, boolean on) {
+        int next = on ? (state | bit) : (state & ~bit);
+        if (next == state) return false;
+        state = next;
+        return true;
     }
 }

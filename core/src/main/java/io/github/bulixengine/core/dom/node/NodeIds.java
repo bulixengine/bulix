@@ -1,49 +1,49 @@
 package io.github.bulixengine.core.dom.node;
 
 import java.util.Arrays;
-import java.util.Map;
 
 /**
- * 木 1 つ分の節の番号の空間。節は {@code int} の番号を持ち、ネットワークの鍵（{@code ~番号}）・描画の整数鍵・
- * 対話状態の表（{@link NodeSlots}）の添字に使う。
+ * 木 1 つ分の節の番号の空間。節は {@code int} の番号を持ち、ネットワークの鍵（{@code ~番号}）・描画の整数鍵・公開のハンドルに使う。
  *
- * <p><b>番号だけを持つ</b>（M5-1）。以前の {@code DocumentArena} はオフヒープの列に木の形（親・子・兄弟）と
- * タグ・id・Bloom を写して持ち、{@link HtmlNode} の子の並びと二重に同期していた。木の形の正本は子の並びだけにし
- * （前の兄弟は {@link HtmlNode#siblingIndex} で O(1)）、セレクタの足切りは {@link SelectorIndex} が節の欄で持つ。</p>
+ * <p><b>番号だけを持つ</b>（M5-1）。木の形の正本は子の並び（{@link ChildList}）、セレクタの足切りは {@link SelectorIndex}、節ごとの状態は節
+ * （{@link NodeSlot}）が持つ。</p>
  *
- * <p>領域は 2 つ。{@link #sealStatic()} までに確保した番号は<b>静的領域</b>で、解放しても再利用しない
- * （パース順で決まる安定した鍵になる）。その後に確保する番号は<b>動的領域</b>で、解放すると空きリストに戻り再利用される。
- * 再利用された番号は世代（{@link #generation}）が進むので、古い番号に紐づく状態は {@link NodeSlots} が自動で無効にする。</p>
+ * <p>領域は 2 つ。{@link #sealStatic()} までに確保した番号は<b>静的領域</b>で、解放してもほかの節へ渡さない（パース順で決まる安定した鍵になる）。
+ * その後に確保する番号は<b>動的領域</b>で、解放すると空きリストに戻り再利用される。再利用に回す番号は世代（{@link #generation}）が進む。</p>
  *
- * <p>スレッド安全ではない（描画スレッドが持ち主）。{@link NodeSlots} の読み取りだけは並行してよい。</p>
+ * <p><b>フレームに載った番号はすぐには空かない</b>（M6a-11）: 箱の木が番号を読むたびに {@link #reading} で読んだ回が進む。解放した番号を一度でも
+ * 読んだ組み立てがあれば、その番号は、載せないフレームが確定する（{@link #committed}）まで待つ。待つ間は、最後の持ち主だった節だけが
+ * 取り戻せる（{@link #resume}。世代が同じことで見分ける）。1 つのフレームの中で 1 つの番号は 1 つの節だけを指し、同じフレームで外して戻した節は
+ * 同じ番号のままになる。待つ列は番号と回だけを持ち、外した節を生かし続けない。</p>
+ *
+ * <p>スレッド安全ではない（論理のスレッドが持ち主）。</p>
  */
 public final class NodeIds {
     public static final int NONE = -1;
-    /** 静的領域の欠番（再利用しない。同じ節が戻ったときの {@link NodeSlots} 保持のため世代は進めない）。 */
+    /** 静的領域の欠番（ほかの節へ渡さない。世代を進めないので、最後の持ち主はいつ戻っても同じ番号になる）。 */
     private static final int STATIC_HOLE = -2;
+    /** これ以下は待つ列の中の位置（{@code FIRST_WAITING - 位置}）。 */
+    private static final int FIRST_WAITING = -3;
 
     private int highWater; // 次に新規確保する番号
     private int staticCount; // sealStatic 時点の highWater
     private int live;
     private int freeHead = NONE;
-    private int epoch;
     /** 文書（{@code HtmlDocument}）の木の番号の空間か（{@link NodeRare#ensureRootIds} が文書の根に作るときに立てる。M9-3D）。 */
     boolean document;
 
     private Object[] owners;
-    /** 世代（解放のたびに +1）。 */
+    /** 世代（再利用に回すたびに +1）。 */
     private int[] generation;
-    /** 空きリストの次（使用中は {@link #NONE}、静的な欠番は {@link #STATIC_HOLE}）。 */
-    private int[] nextFree;
+    /** 使用中は確保したときの回（{@link #readings}）、空きは空きリストの次、欠番は {@link #STATIC_HOLE}、待つ番号は列の中の位置。 */
+    private int[] link;
 
-    /**
-     * 持ち主（{@code InteractionState} など）ごとの列挙用の表。キーも値も弱参照にする。表の実体は持ち主が持つ
-     * （{@link #slots} の戻り値を持ち主が保持する）。強参照だと、持ち主が手放されても {@link #dropSlots} が呼ばれない限り、
-     * その持ち主が持つ全節ぶんの状態（算出スタイル）が文書の寿命の間残ってしまう。値の表から持ち主へ強い参照が戻る
-     * （{@code StateFlags.owner}）ので、値を弱参照にしないとキーだけ弱くしても回収されない。
-     * 持ち主は {@code equals} / {@code hashCode} を上書きしない前提（同一性で比べる）。
-     */
-    private final Map<Object, java.lang.ref.WeakReference<NodeSlots<?>>> tables = new java.util.WeakHashMap<>();
+    /** 番号を読み始めた組み立ての回数と、確定したフレームを組んだ回（差で比べる）。 */
+    private int readings, committed;
+    /** 待つ番号の列（番号・確保したときの回・解放したときの回）。 */
+    private int[] waitingId = NO_INTS, waitingBorn = NO_INTS, waitingLeft = NO_INTS;
+    private int waiting;
+    private static final int[] NO_INTS = {};
 
     public NodeIds() {
         this(64);
@@ -53,61 +53,146 @@ public final class NodeIds {
         int cap = Math.max(16, initialCapacity);
         owners = new Object[cap];
         generation = new int[cap];
-        nextFree = new int[cap];
+        link = new int[cap];
     }
 
     private void grow() {
         int cap = owners.length * 2;
         owners = Arrays.copyOf(owners, cap);
         generation = Arrays.copyOf(generation, cap);
-        nextFree = Arrays.copyOf(nextFree, cap);
+        link = Arrays.copyOf(link, cap);
     }
 
     // ------------------------------------------------------------------
     // 確保・解放
     // ------------------------------------------------------------------
 
-    /** 番号を 1 つ確保する。静的領域が閉じていれば空きリストを優先する。 */
+    /** 番号を 1 つ確保する。空きリストを優先する。 */
     public int allocate(Object owner) {
         int id;
         if (freeHead != NONE) {
             id = freeHead;
-            freeHead = nextFree[id];
+            freeHead = link[id];
         } else {
             if (highWater == owners.length) grow();
             id = highWater++;
         }
-        owners[id] = owner;
-        nextFree[id] = NONE;
-        live++;
+        own(id, owner, readings);
         return id;
     }
 
+    private void own(int id, Object owner, int born) {
+        owners[id] = owner;
+        link[id] = born;
+        live++;
+    }
+
     /**
-     * 番号を解放する。動的領域なら再利用に回し、静的領域なら番号は予約したまま空にするだけ
-     * （静的な節が文書へ戻ってきても同じ鍵になる）。
+     * 番号を解放する。静的領域の番号は予約したまま空にする。動的領域の番号は、確保してから番号を読んだ組み立てが無ければすぐ再利用に回し、
+     * あれば載せないフレームの確定を待つ。
      */
     public void free(int id) {
         if (!isLive(id)) return;
+        int born = link[id];
         owners[id] = null;
         live--;
-        if (id >= staticCount) {
-            generation[id]++;
-            nextFree[id] = freeHead;
-            freeHead = id;
-        } else {
-            nextFree[id] = STATIC_HOLE;
+        if (id < staticCount) link[id] = STATIC_HOLE;
+        else if (born == readings) recycle(id);
+        else await(id, born);
+    }
+
+    private void recycle(int id) {
+        generation[id]++;
+        link[id] = freeHead;
+        freeHead = id;
+    }
+
+    private void await(int id, int born) {
+        if (waiting == waitingId.length) {
+            int cap = Math.max(16, waiting * 2);
+            waitingId = Arrays.copyOf(waitingId, cap);
+            waitingBorn = Arrays.copyOf(waitingBorn, cap);
+            waitingLeft = Arrays.copyOf(waitingLeft, cap);
+        }
+        waitingBorn[waiting] = born;
+        waitingLeft[waiting] = readings;
+        place(id, waiting++);
+    }
+
+    private void place(int id, int at) {
+        waitingId[at] = id;
+        link[id] = FIRST_WAITING - at;
+    }
+
+    /** 待つ列の {@code at} 番目を抜き、末尾の項で埋める（順は意味を持たない）。 */
+    private void leaveQueue(int at) {
+        int last = --waiting;
+        if (at == last) return;
+        waitingBorn[at] = waitingBorn[last];
+        waitingLeft[at] = waitingLeft[last];
+        place(waitingId[last], at);
+    }
+
+    /**
+     * 解放した番号 {@code id} を、最後の持ち主だった {@code owner} が取り戻す。{@code generation} は確保したときの世代（{@link #generation}）で、
+     * 番号がもう再利用に回っていれば取り戻せない。取り戻したか。
+     */
+    boolean resume(int id, int generation, Object owner) {
+        if (!reserved(id, generation)) return false;
+        int at = FIRST_WAITING - link[id];
+        int born = readings; // 静的領域の番号は待たないので、回は使わない
+        if (at >= 0) {
+            born = waitingBorn[at];
+            leaveQueue(at);
+        }
+        own(id, owner, born);
+        return true;
+    }
+
+    /** 番号 {@code id} が、世代 {@code generation} の最後の持ち主のために空けてあるか。 */
+    boolean reserved(int id, int generation) {
+        return id >= 0 && id < highWater && owners[id] == null && link[id] <= STATIC_HOLE && this.generation[id] == generation;
+    }
+
+    // ------------------------------------------------------------------
+    // 番号を読む組み立てと、フレームの確定
+    // ------------------------------------------------------------------
+
+    /** 箱の木が、この空間の番号を読み始める。 */
+    public void reading() {
+        readings++;
+        release();
+    }
+
+    /** 番号を読んだ組み立ての回（{@link #committed} へ渡す）。 */
+    public int readings() { return readings; }
+
+    /** {@code reading} 回目の組み立てが読んだ番号のフレームが確定した（前に確定したフレームと入れ替わった）。 */
+    public void committed(int reading) {
+        committed = reading;
+        release();
+    }
+
+    /**
+     * 待つ番号のうち、確定したフレームに載っていないものを再利用に回す: 解放した後に組んだフレームが確定したか、確定したフレームを組んだ後に確保して
+     * いて（どの確定したフレームにも載っていない）解放した後にもう組み直した。
+     */
+    private void release() {
+        for (int i = waiting - 1; i >= 0; i--) {
+            int left = waitingLeft[i];
+            if (committed - left <= 0 && (committed - waitingBorn[i] > 0 || readings - left <= 0)) continue;
+            int id = waitingId[i];
+            leaveQueue(i);
+            recycle(id);
         }
     }
 
-    /** 静的な番号を同じ番号で取り戻す（文書から外れた静的な節が同じ文書へ戻るとき）。 */
-    public boolean reclaimStatic(int id, Object owner) {
-        if (id < 0 || id >= staticCount || owners[id] != null || nextFree[id] != STATIC_HOLE) return false;
-        owners[id] = owner;
-        nextFree[id] = NONE;
-        live++;
-        return true;
-    }
+    /** 確定を待っている番号の数。 */
+    public int waitingCount() { return waiting; }
+
+    // ------------------------------------------------------------------
+    // 番号の振り直し
+    // ------------------------------------------------------------------
 
     /**
      * 外から受け取った番号（ネットワーク越しの文書など）をそのまま確保する。{@link #reset} の直後から、
@@ -117,11 +202,9 @@ public final class NodeIds {
         if (id < 0 || owner == null) throw new IllegalArgumentException("id=" + id);
         while (id >= owners.length) grow();
         if (id < highWater && owners[id] != null) throw new IllegalStateException("番号が重複: " + id);
-        for (int i = highWater; i < id; i++) nextFree[i] = STATIC_HOLE;
+        for (int i = highWater; i < id; i++) link[i] = STATIC_HOLE;
         if (id >= highWater) highWater = id + 1;
-        owners[id] = owner;
-        nextFree[id] = NONE;
-        live++;
+        own(id, owner, readings);
     }
 
     /** {@link #restore} を終える。{@code staticCount} 未満の欠番は予約のまま、それ以上の欠番は空きリストへ。 */
@@ -130,12 +213,9 @@ public final class NodeIds {
         freeHead = NONE;
         for (int i = highWater - 1; i >= staticCount; i--) {
             if (owners[i] == null) {
-                nextFree[i] = freeHead;
+                link[i] = freeHead;
                 freeHead = i;
             }
-        }
-        for (int i = 0; i < staticCount; i++) {
-            if (owners[i] == null) nextFree[i] = STATIC_HOLE;
         }
     }
 
@@ -144,9 +224,8 @@ public final class NodeIds {
         staticCount = highWater;
     }
 
-    /** 全ての番号を捨てて初期状態へ戻す（世代が全体で進み、{@link NodeSlots} は空になる）。 */
+    /** 全ての番号を捨てて初期状態へ戻す（世代が全体で進むので、前の番号は誰も取り戻せない）。 */
     public void reset() {
-        epoch++;
         for (int i = 0; i < highWater; i++) {
             owners[i] = null;
             generation[i]++;
@@ -154,6 +233,7 @@ public final class NodeIds {
         highWater = 0;
         staticCount = 0;
         live = 0;
+        waiting = 0;
         freeHead = NONE;
     }
 
@@ -169,125 +249,5 @@ public final class NodeIds {
     public int highWater() { return highWater; }
     public int staticCount() { return staticCount; }
     public int liveCount() { return live; }
-    public int epoch() { return epoch; }
     public int generation(int id) { return generation[id]; }
-
-    // ------------------------------------------------------------------
-    // 番号に紐づく外部の状態表
-    // ------------------------------------------------------------------
-
-    /**
-     * {@code owner}（対話状態など）専用の、番号で引く表。世代が合わない値は null として返す
-     * （番号が再利用された、または {@link #reset} された）。弱参照は要らない。
-     */
-    @SuppressWarnings("unchecked")
-    public <T> NodeSlots<T> slots(Object owner) {
-        synchronized (tables) {
-            java.lang.ref.WeakReference<NodeSlots<?>> ref = tables.get(owner);
-            NodeSlots<?> existing = ref != null ? ref.get() : null;
-            if (existing != null) return (NodeSlots<T>) existing;
-            NodeSlots<T> created = new NodeSlots<>(this);
-            tables.put(owner, new java.lang.ref.WeakReference<>(created));
-            return created;
-        }
-    }
-
-    /** 持ち主がこの空間に表を既に持っているか（無いなら表を作らず false）。 */
-    public boolean hasSlots(Object owner) {
-        synchronized (tables) {
-            java.lang.ref.WeakReference<NodeSlots<?>> ref = tables.get(owner);
-            return ref != null && ref.get() != null;
-        }
-    }
-
-    /** 持ち主が手放すとき。 */
-    public void dropSlots(Object owner) {
-        synchronized (tables) {
-            tables.remove(owner);
-        }
-    }
-
-    /** 別の空間へ節が移るとき、この空間上の全持ち主の登録状態を {@code dst} へ移す。 */
-    @SuppressWarnings("unchecked")
-    void migrateSlots(int oldId, NodeIds dst, int newId) {
-        if (dst == null || dst == this) return;
-        java.util.List<Map.Entry<Object, NodeSlots<?>>> entries = null;
-        synchronized (tables) {
-            if (tables.isEmpty()) return;
-            for (var e : tables.entrySet()) {
-                NodeSlots<?> s = e.getValue().get();
-                if (s != null) {
-                    if (entries == null) entries = new java.util.ArrayList<>(tables.size());
-                    entries.add(Map.entry(e.getKey(), s));
-                }
-            }
-        }
-        if (entries == null) return;
-        for (var e : entries) {
-            Object val = e.getValue().take(oldId);
-            if (val != null) ((NodeSlots<Object>) dst.slots(e.getKey())).put(newId, val);
-        }
-    }
-
-    public static final class NodeSlots<T> {
-        private static final java.lang.invoke.VarHandle VALUES =
-                java.lang.invoke.MethodHandles.arrayElementVarHandle(Object[].class);
-
-        private record Slot<T>(int gen, T value) {}
-
-        private final NodeIds ids;
-        private volatile Object[] values = new Object[16];
-        private volatile int epoch;
-
-        private NodeSlots(NodeIds ids) {
-            this.ids = ids;
-            this.epoch = ids.epoch;
-        }
-
-        @SuppressWarnings("unchecked")
-        public T get(int id) {
-            Object[] a = values;
-            if (id < 0 || id >= a.length) return null;
-            if (epoch != ids.epoch) { clear(); return null; }
-            Slot<T> s = (Slot<T>) VALUES.getAcquire(a, id);
-            if (s == null) return null;
-            if (s.gen != ids.generation(id)) {
-                VALUES.compareAndSet(a, id, s, null);
-                return null;
-            }
-            if (!ids.isLive(id)) return null;
-            return s.value;
-        }
-
-        public synchronized void put(int id, T value) {
-            if (epoch != ids.epoch) clear();
-            Object[] a = values;
-            Slot<T> entry = value == null ? null : new Slot<>(ids.generation(id), value);
-            if (id >= a.length) {
-                int n = a.length;
-                while (n <= id) n *= 2;
-                a = Arrays.copyOf(a, n);
-                a[id] = entry;
-                values = a;
-                return;
-            }
-            VALUES.setRelease(a, id, entry);
-        }
-
-        synchronized T take(int id) {
-            T v = get(id);
-            if (v != null) remove(id);
-            return v;
-        }
-
-        public synchronized void remove(int id) {
-            Object[] a = values;
-            if (id >= 0 && id < a.length) VALUES.setRelease(a, id, null);
-        }
-
-        public synchronized void clear() {
-            Arrays.fill(values, null);
-            epoch = ids.epoch;
-        }
-    }
 }

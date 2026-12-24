@@ -66,20 +66,29 @@ final class InteractionChains {
      */
     private boolean moveChain(ArrayList<HtmlNode> prev, HtmlNode target, boolean hover) {
         ArrayList<HtmlNode> next = fillAncestorsAndSelf(target, scratchChain);
-        if (sameChain(prev, next)) return false;
+        if (sameChain(prev, next)) {
+            next.clear();
+            return false;
+        }
 
         boolean changed = false;
         for (int i = 0, n = prev.size(); i < n; i++) {
             HtmlNode left = prev.get(i);
             if (!containsRef(next, left)) changed |= mark(left, hover, false);
         }
-        // 入った節だけでなく列の全ての節に付ける（付いていれば何もしない）。状態は節の番号で引くので、外して入れ直した節（親が移った押下中の節）は
-        // 前の列にあっても状態を失っている（M6a-7 B7 で見つけた）
+        // 入った節だけでなく列の全ての節に付ける（付いていれば何もしない）。外して入れ直した節（親が移った押下中の節）は、前の列にあっても
+        // 状態を失っている（M6a-7 B7 で見つけた）
         for (int i = 0, n = next.size(); i < n; i++) changed |= mark(next.get(i), hover, true);
-        scratchChain = prev;
+        reuse(prev);
         if (hover) hoveredChain = next;
         else activeChain = next;
         return changed;
+    }
+
+    /** 使い終えた列を、節を残さずに作業用の列にする（残すと、外した節を次の更新まで生かす。M6a-11）。 */
+    private void reuse(ArrayList<HtmlNode> chain) {
+        chain.clear();
+        scratchChain = chain;
     }
 
     private boolean mark(HtmlNode node, boolean hover, boolean on) {
@@ -126,7 +135,7 @@ final class InteractionChains {
                 changed = true;
             }
         }
-        scratchChain = focusWithinChain;
+        reuse(focusWithinChain);
         focusWithinChain = nextChain;
         return changed;
     }
@@ -226,7 +235,6 @@ final class InteractionChains {
         hoveredChain.clear();
         activeChain.clear();
         focusWithinChain.clear();
-        scratchChain.clear();
         hoveredNode = null;
         activeNode = null;
         focusedNode = null;

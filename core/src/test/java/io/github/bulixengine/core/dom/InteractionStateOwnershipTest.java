@@ -70,7 +70,7 @@ class InteractionStateOwnershipTest {
         int liveBefore = arena.liveCount();
         HtmlNode virtual = HtmlNode.create("span");
         NodeBuild.linkParent(virtual, doc.getElementById("host"));
-        assertTrue(virtual.isVirtualNode());
+        assertEquals(-1, virtual.indexInParent(), "親の並びに載らない仮想の節");
 
         InteractionState viewA = new InteractionState();
         InteractionState viewB = new InteractionState();
@@ -88,40 +88,28 @@ class InteractionStateOwnershipTest {
         assertTrue(viewB.get(virtual).isActive());
     }
 
+    /** 文書から外した節は、どのビューの状態も失う（同じ文書の中で移すのも、外してから入れる。M6a-11）。番号を継いだ別の節にも現れない。 */
     @Test
-    void movingNodesAndRecyclingDynamicIdsPreserveAndIsolateMultipleViews() {
-        HtmlDocument doc = (HtmlDocument) HtmlParser.parseDocument("<div id='a'><span id='s'>hi</span></div><ul id='u'></ul>");
-        HtmlNode s = doc.getElementById("s");
-        HtmlNode u = doc.getElementById("u");
+    void aNodeLosesTheStateOfEveryViewWhenItLeavesTheDocument() {
+        HtmlDocument doc = (HtmlDocument) HtmlParser.parseDocument("<div id='a'><span id='s'><b id='in'>hi</b></span></div><ul id='u'></ul>");
+        HtmlNode s = doc.getElementById("s"), in = doc.getElementById("in"), u = doc.getElementById("u");
         InteractionState viewA = new InteractionState();
         InteractionState viewB = new InteractionState();
 
         viewA.setHovered(s, true);
-        viewB.setFocused(s, true, true);
-        var flagsA = viewA.get(s);
-        var flagsB = viewB.get(s);
-
-        // 静的ノードの同一文書内移動で両方の状態実体が保たれる
+        viewB.setFocused(in, true, true);
         u.appendChild(s);
-        assertSame(flagsA, viewA.get(s));
-        assertSame(flagsB, viewB.get(s));
-        assertTrue(viewA.get(s).isHovered());
-        assertTrue(viewB.get(s).isFocused());
+        assertNull(viewA.get(s));
+        assertNull(viewB.get(in), "中の節も");
 
-        // 動的ノードの同一文書内移動でも保たれ、削除後の ID 再利用では両ビューとも無効になる
         HtmlElement dyn = HtmlElement.create("li");
         u.appendChild(dyn);
         viewA.setHovered(dyn, true);
-        viewB.setChecked(dyn, true);
-        var dynFlagsA = viewA.get(dyn);
-        var dynFlagsB = viewB.get(dyn);
+        viewB.setActive(dyn, true);
         int dynId = dyn.nodeId();
-
-        doc.getElementById("a").appendChild(dyn);
-        assertSame(dynFlagsA, viewA.get(dyn));
-        assertSame(dynFlagsB, viewB.get(dyn));
-
-        doc.getElementById("a").removeChild(dyn);
+        u.removeChild(dyn);
+        assertNull(viewA.get(dyn));
+        assertNull(viewB.get(dyn));
         HtmlElement recycled = HtmlElement.create("li");
         u.appendChild(recycled);
         assertEquals(dynId, recycled.nodeId());
@@ -129,18 +117,6 @@ class InteractionStateOwnershipTest {
         assertNull(viewB.get(recycled));
         assertEquals(0, viewA.stateBitsOf(recycled) & ElementState.INTERACTIVE_MASK);
         assertEquals(0, viewB.stateBitsOf(recycled) & ElementState.INTERACTIVE_MASK);
-
-        // 切り離されたノードに付けた状態は、文書接続時に新アリーナへ引き継がれる
-        HtmlElement detached = HtmlElement.create("div");
-        viewA.setHovered(detached, true);
-        viewB.setActive(detached, true);
-        var detA = viewA.get(detached);
-        var detB = viewB.get(detached);
-        u.appendChild(detached);
-        assertSame(detA, viewA.get(detached));
-        assertSame(detB, viewB.get(detached));
-        assertTrue(viewA.get(detached).isHovered());
-        assertTrue(viewB.get(detached).isActive());
     }
 
     @Test
@@ -200,7 +176,7 @@ class InteractionStateOwnershipTest {
             NodeBuild.linkParent(pseudo, host);
             HtmlNode txt = HtmlNode.create("#text");
             NodeBuild.appendChild(pseudo, txt);
-            assertTrue(txt.isVirtualNode());
+            assertEquals(-1, txt.parent().indexInParent(), "仮想の節の子");
 
             viewA.setHovered(txt, true);
             viewB.setActive(txt, true);

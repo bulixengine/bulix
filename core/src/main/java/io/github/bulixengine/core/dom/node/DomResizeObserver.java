@@ -7,9 +7,7 @@ import io.github.bulixengine.web.ResizeObserverCallback;
 import io.github.bulixengine.web.ResizeObserverEntry;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -25,9 +23,8 @@ final class DomResizeObserver implements ResizeObserver, LayoutObserver {
     }
 
     private final ResizeObserverCallback callback;
-    /** 対象 → 前に知らせた幅・高さ（未通知は NaN）。 */
-    private final Map<HtmlElement, double[]> observed = new LinkedHashMap<>();
-    private final Map<HtmlElement, HtmlDocument> owners = new LinkedHashMap<>();
+    /** 観測（覚える値は、前に知らせた幅と高さ）。 */
+    private final Observations observed = new Observations(this);
 
     DomResizeObserver(ResizeObserverCallback callback) {
         this.callback = Objects.requireNonNull(callback, "callback");
@@ -35,25 +32,22 @@ final class DomResizeObserver implements ResizeObserver, LayoutObserver {
 
     @Override
     public void observe(Element target) {
-        if (!(target instanceof HtmlElement el) || observed.containsKey(el)) return;
-        observed.put(el, new double[]{Double.NaN, Double.NaN});
-        if (el.getOwnerDocument() instanceof HtmlDocument doc) {
-            owners.put(el, doc);
-            doc.addLayoutObserver(this);
-        }
+        if (target instanceof HtmlElement el) observed.add(el);
     }
 
     @Override
     public void unobserve(Element target) {
-        observed.remove(target);
-        owners.remove(target);
+        if (target instanceof HtmlElement el) observed.remove(el);
     }
 
     @Override
     public void disconnect() {
-        for (HtmlDocument doc : new ArrayList<>(owners.values())) doc.removeLayoutObserver(this);
         observed.clear();
-        owners.clear();
+    }
+
+    @Override
+    public Observations observations() {
+        return observed;
     }
 
     @Override
@@ -62,16 +56,17 @@ final class DomResizeObserver implements ResizeObserver, LayoutObserver {
     }
 
     @Override
-    public void layoutUpdated() {
+    public void layoutUpdated(List<Observations.Observation> here) {
         List<ResizeObserverEntry> changed = new ArrayList<>();
-        for (Map.Entry<HtmlElement, double[]> e : observed.entrySet()) {
-            DOMRect rect = e.getKey().contentRect();
+        for (Observations.Observation o : here) {
+            HtmlElement target = o.target();
+            if (target == null) continue;
+            DOMRect rect = target.contentRect();
             if (rect == null) rect = new DOMRect();
-            double[] last = e.getValue();
-            if (Double.compare(last[0], rect.getWidth()) != 0 || Double.compare(last[1], rect.getHeight()) != 0) {
-                last[0] = rect.getWidth();
-                last[1] = rect.getHeight();
-                changed.add(new Entry(e.getKey(), rect));
+            if (Double.compare(o.seenA, rect.getWidth()) != 0 || Double.compare(o.seenB, rect.getHeight()) != 0) {
+                o.seenA = rect.getWidth();
+                o.seenB = rect.getHeight();
+                changed.add(new Entry(target, rect));
             }
         }
         if (!changed.isEmpty()) callback.call(List.copyOf(changed), this);

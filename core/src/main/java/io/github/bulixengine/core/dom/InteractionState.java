@@ -6,70 +6,28 @@ import io.github.bulixengine.core.dom.node.*;
 import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.model.ElementState;
 import io.github.bulixengine.core.css.model.StateLookup;
-import io.github.bulixengine.core.css.model.ContainerBox;
 import io.github.bulixengine.core.css.InvalidationSets;
 import io.github.bulixengine.core.css.SelectorQueryCache;
 import io.github.bulixengine.core.css.StyleAnimator;
 import io.github.bulixengine.core.css.StyleSheet;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
 
 /**
  * ビュー単位の対話状態（疑似クラス状態）や算出スタイルキャッシュを管理するクラス。
  *
  * <p>ノードオブジェクト自身（{@link HtmlNode}）が唯一のキー。文字列 ID は、ネットワークと描画の境界で
  * ノードへ解決してから渡す（解決は {@link HtmlNode#getNodeById} の索引が担う）。
- * 状態の実体は各ビューの表に保持し（文書上の節は {@link NodeIds.NodeSlots}、仮想の節は
- * {@link VirtualNodeSlots}）、{@link HtmlNode} 自体は書き換えない。節ごとの状態は {@link StateFlags}、再スタイルの無効化（台帳へ書く）は
+ * 状態の値は節に置き（{@link NodeSlot}。文書から外れた節は状態を失う。M6a-11）、節ごとの状態は {@link StateFlags}、再スタイルの無効化（台帳へ書く）は
  * {@link StyleInvalidation}、節の鎖（hover・active・focus-within）と Top Layer・不活性は {@link InteractionChains} が持つ。擬似状態は {@link StateFlags#state} の 1 本の整数
  * （{@link ElementState} のビット）が唯一の記憶で、番号の表の列へ写し書きはしない
  * （写しは誰にも読まれず、書くだけの二重コストだった）。</p>
  */
 public class InteractionState implements StyledDocumentState {
 
-    /** 番号の空間ごとの列挙用の表。節が文書から外れて番号の世代が進めば、その項は自然に無効になる。 */
-    private record Tab(NodeIds ids, NodeIds.NodeSlots<StateFlags> slots) {}
-
-    private final List<Tab> tabs = new ArrayList<>(2);
-    private volatile Tab lastTab;
-    private static final int MAX_TABS = 8;
-    /** 直近の {@code restyleBoxRecursive} が根の子孫へ降りたか（ルート専用再レイアウトの印付け省略判定用）。 */
-    public boolean restyleDescended;
+    /** 節に置く状態（文書の節にも、番号を持たない仮想の節にも同じに置く）。 */
+    private NodeSlot<StateFlags> flags = new NodeSlot<>();
     /** 再スタイルの印と無効化。 */
     final StyleInvalidation invalidation = new StyleInvalidation(this);
-
-    private Tab findTab(NodeIds ids) {
-        Tab t = lastTab;
-        if (t != null && t.ids == ids) return t;
-        synchronized (this) {
-            for (Tab other : tabs) {
-                if (other.ids == ids) return lastTab = other;
-            }
-            if (ids.hasSlots(this)) return tabFor(ids);
-            return null;
-        }
-    }
-
-    private synchronized Tab tabFor(NodeIds ids) {
-        Tab t = lastTab;
-        if (t != null && t.ids == ids) return t;
-        for (Tab other : tabs) {
-            if (other.ids == ids) return lastTab = other;
-        }
-        if (tabs.size() >= MAX_TABS) {
-            int evict = (tabs.get(0) == lastTab && tabs.size() > 1) ? 1 : 0;
-            Tab dropped = tabs.remove(evict);
-            dropped.ids.dropSlots(this);
-        }
-        t = new Tab(ids, ids.slots(this));
-        tabs.add(t);
-        return lastTab = t;
-    }
-
-    /** 番号を持たない節（仮想の節）の表。節が回収されれば項は消える。 */
-    private volatile VirtualNodeSlots<StateFlags> loose;
 
     /**
      * 無効化セットの出所。結ばれていれば、変化の影響が及ぶ要素だけを台帳へ書く。結ばれていない間（最初の描画の前）は、
@@ -120,81 +78,40 @@ public class InteractionState implements StyledDocumentState {
     }
 
     public StateFlags getOrCreate(HtmlNode node) {
-        if (node == null) return new StateFlags();
-        if (node.hasNodeId()) {
-            Tab t = findTab(node.nodeIds());
-            if (t != null) {
-                StateFlags found = t.slots.get(node.nodeId());
-                if (found != null) return found;
-            }
-        } else if (node.isVirtualNode()) {
-            synchronized (this) {
-                if (loose == null) loose = new VirtualNodeSlots<>();
-                StateFlags found = loose.get(node);
-                if (found != null) return found;
-                StateFlags created = new StateFlags();
-                loose.put(node, created);
-                return created;
-            }
-        }
-        synchronized (this) {
-            NodeIds a = node.nodeIds();
-            int id = node.nodeId();
-            Tab t = tabFor(a);
-            StateFlags found = t.slots.get(id);
-            if (found != null) return found;
-            StateFlags created = new StateFlags();
-            t.slots.put(id, created);
-            return created;
-        }
+        return node == null ? new StateFlags() : flags.getOrCreate(node, StateFlags::new);
     }
 
+    /** 節の状態（まだ無ければ null）。 */
+    public StateFlags get(HtmlNode node) {
+        return node == null ? null : flags.get(node);
+    }
 
-    /** 算出スタイルの問い合わせ先（新経路のビューが箱の木を結ぶ。null なら旧経路の印の値）。 */
+    /** 算出スタイルの問い合わせ先（ビューが箱の木を結ぶ）。 */
     private java.util.function.Function<HtmlNode, ComputedStyle> styleLookup;
     public void bindStyleLookup(java.util.function.Function<HtmlNode, ComputedStyle> lookup) { styleLookup = lookup; }
 
     /** 確定済みの算出スタイル。まだ再スタイルされていなければ null。 */
     public ComputedStyle computedStyleOf(HtmlNode node) {
-        if (styleLookup != null) return styleLookup.apply(node);
-        StateFlags flags = get(node);
-        return flags != null ? flags.computedStyle : null;
+        return styleLookup != null ? styleLookup.apply(node) : null;
     }
 
     /** 記録した問い合わせコンテナの内容ボックスの幅（{@code height} なら高さ）。{@link #setContainerSize}。測っていなければ NaN。 */
     public float containerSize(HtmlNode node, boolean height) { StateFlags f = get(node); return f == null ? Float.NaN : height ? f.containerHeight : f.containerWidth; }
 
-    public StateFlags get(HtmlNode node) {
-        if (node == null) return null;
-        if (node.hasNodeId()) {
-            Tab t = findTab(node.nodeIds());
-            return t != null ? t.slots.get(node.nodeId()) : null;
-        }
-        if (node.isVirtualNode()) {
-            VirtualNodeSlots<StateFlags> v = loose;
-            return v != null ? v.get(node) : null;
-        }
-        return null;
-    }
-
     @Override
     public ElementState stateOf(HtmlNode node) { return ElementState.of(stateBitsOf(node)); }
 
-    /** {@link #stateOf} のビット集合そのもの（値オブジェクトを作らない）。 */
-    private static final int TRI_MASK = ElementState.CHECKED | ElementState.DISABLED
-            | ElementState.INDETERMINATE | ElementState.OPEN;
-
+    /**
+     * {@link #stateOf} のビット集合そのもの（値オブジェクトを作らない）: 属性で決まるビット（{@code :checked}・{@code :disabled} ほか。毎回属性から読む）と、
+     * 操作で決まるビット（{@link StateFlags#state}）を足したもの。
+     */
     public int stateBitsOf(HtmlNode node) {
         if (node == null) return 0;
         int bits = ElementState.fromNodeAttributes(node).flags();
-        StateFlags flags = get(node);
-        if (flags != null) {
-            int explicit = flags.state;
-            int over = flags.overridden;
-            // 2 値のビットは足し、3 値のビットは指定があれば属性から決まる値を上書きする
-            bits |= explicit & ~TRI_MASK;
-            if ((explicit & ElementState.FOCUS) != 0) bits |= ElementState.FOCUS_WITHIN;
-            bits = (bits & ~over) | (explicit & over);
+        StateFlags own = get(node);
+        if (own != null) {
+            bits |= own.state;
+            if ((own.state & ElementState.FOCUS) != 0) bits |= ElementState.FOCUS_WITHIN;
         }
         return bits;
     }
@@ -240,30 +157,6 @@ public class InteractionState implements StyledDocumentState {
      */
     public boolean setFocusedNode(HtmlNode target, boolean focusVisible) { return chains.setFocusedNode(target, focusVisible); }
 
-    public boolean setChecked(HtmlNode node, Boolean checked) {
-        if (node == null) return false;
-        StateFlags flags = getOrCreate(node);
-        if (!flags.setTri(ElementState.CHECKED, checked)) return false;
-        invalidateState(node, ElementState.CHECKED);
-        return true;
-    }
-
-    public boolean setDisabled(HtmlNode node, Boolean disabled) {
-        if (node == null) return false;
-        StateFlags flags = getOrCreate(node);
-        if (!flags.setTri(ElementState.DISABLED, disabled)) return false;
-        invalidateState(node, ElementState.DISABLED);
-        return true;
-    }
-
-    public boolean setIndeterminate(HtmlNode node, Boolean indeterminate) {
-        if (node == null) return false;
-        StateFlags flags = getOrCreate(node);
-        if (!flags.setTri(ElementState.INDETERMINATE, indeterminate)) return false;
-        invalidateState(node, ElementState.INDETERMINATE);
-        return true;
-    }
-
     /** {@code :modal}（{@code dialog.showModal()} 中）。Top Layer の所属と表示順を決める。 */
     public boolean setModal(HtmlNode node, boolean modal) {
         if (node == null) return false;
@@ -306,7 +199,14 @@ public class InteractionState implements StyledDocumentState {
             setModal(n, false);
             setPopoverOpen(n, false);
         }
+        removal.accept(subtree);
     }
+
+    /** 文書から外れた部分木を受け取る先（ビューが、途中の操作やスクロール量のために持つ節を外す）。 */
+    private java.util.function.Consumer<HtmlNode> removal = n -> { };
+
+    /** {@link #removed} の続きを結ぶ（M6a-11）。 */
+    public void bindRemoval(java.util.function.Consumer<HtmlNode> viewCleanup) { removal = java.util.Objects.requireNonNull(viewCleanup, "viewCleanup"); }
 
     /** モーダル {@code <dialog>} が 1 つ以上開いているか。 */
     public boolean hasActiveModal() { return activeModalDialog() != null; }
@@ -319,14 +219,6 @@ public class InteractionState implements StyledDocumentState {
 
     /** 不活性になった節からホバー／押下状態を外す（フォーカス解除は焦点イベントを伴うため呼び出し側で行う）。 */
     public void clearInertPointerStates() { chains.clearInertPointerStates(); }
-
-    public boolean setOpen(HtmlNode node, Boolean open) {
-        if (node == null) return false;
-        StateFlags flags = getOrCreate(node);
-        if (!flags.setTri(ElementState.OPEN, open)) return false;
-        invalidateState(node, ElementState.OPEN);
-        return true;
-    }
 
     // ==========================================
     // 再スタイルの無効化（中身は StyleInvalidation。節に印は付けず、変更台帳へ書く。M3f-1）
@@ -354,13 +246,6 @@ public class InteractionState implements StyledDocumentState {
 
     /** 問い合わせコンテナの寸法を記録する。以前と違えば true（呼び手が解き直す）。 */
     public boolean setContainerSize(HtmlNode node, float width, float height) { return invalidation.setContainerSize(node, width, height); }
-
-    @Override
-    public ContainerBox containerOf(HtmlNode node) {
-        StateFlags flags = get(node);
-        return flags == null ? null : flags.containerBox();
-    }
-
 
     // ==========================================
     // アニメーション（トランジションと @keyframes のうち、再スタイルで動かす分）
@@ -426,11 +311,9 @@ public class InteractionState implements StyledDocumentState {
 
 
 
-    public synchronized void clear() {
-        if (loose != null) loose.clear();
-        for (Tab tab : tabs) tab.ids.dropSlots(this);
-        tabs.clear();
-        lastTab = null;
+    /** 全ての状態を忘れる（節に置いた値は、置き場ごと手放す）。 */
+    public void clear() {
+        flags = new NodeSlot<>();
         if (animator != null) animator.clear();
         chains.clear();
     }

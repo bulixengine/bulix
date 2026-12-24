@@ -45,6 +45,10 @@ public interface ViewHost {
     default void afterScrollSteps() {
     }
 
+    /** 部分木 {@code subtree} が文書から外れた（外す手順の中。DOM は変えず、イベントも送らない）。ホストも、中の節のために持つ物を放す（M6a-11）。 */
+    default void removed(HtmlNode subtree) {
+    }
+
     /** ビューが文書の間だけの状態を手放した（文書を替える・ビューを閉じる）。ホストも、その文書のために持つ物を手放す。 */
     default void closed() {
     }

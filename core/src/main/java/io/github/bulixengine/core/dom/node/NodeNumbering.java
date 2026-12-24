@@ -8,8 +8,11 @@ import java.util.function.ToIntFunction;
  * 節の番号（{@link NodeIds}）の振り方。{@link HtmlNode} から分けた（M5-1）。
  *
  * <p>番号の空間は木の根が 1 つ持つ（文書は最初の子が付いたとき、切り離された木は番号を問われたときに作る）。
- * 子の並びに加わった部分木には番号を振り、外れた部分木の番号は手放す（静的領域の番号は覚えておき、同じ文書へ
- * 戻れば同じ鍵になる）。番号を持つのは子の並びに載った節だけで、描画が作る仮想の節は持たない。</p>
+ * 子の並びに加わった部分木には番号を振り、外れた部分木の番号は手放す。番号を持つのは子の並びに載った節だけで、描画が作る仮想の節は持たない。</p>
+ *
+ * <p>文書から外れた節は、最後の番号と世代を自分の欄に覚えておき（{@link HtmlNode#nodeId}・{@link HtmlNode#numberGeneration}）、同じ文書へ戻れば、
+ * 番号がまだほかの節へ渡っていない限り取り戻す（{@link NodeIds#resume}。M6a-11）。戻るまでの間に別の空間の番号を持った節は、文書の番号を
+ * {@link NodeRare.Reservation} に覚えておく。</p>
  */
 final class NodeNumbering {
     private NodeNumbering() {}
@@ -19,30 +22,38 @@ final class NodeNumbering {
         return ids != null && n.ids == ids && n.nodeId >= 0 && ids.owner(n.nodeId) == n;
     }
 
-    /** {@code child} の部分木が {@code parent} の子の並びに加わった。木に番号の空間があれば番号を振る。 */
-    static void attached(HtmlNode parent, HtmlNode child) {
+    /**
+     * {@code child} の部分木が {@code parent} の子の並びに加わった。木に番号の空間があれば番号を振る。{@code child} が前にこの文書で持っていた番号を
+     * 取り戻したか（前に組んだ箱がまだあり得る）。
+     */
+    static boolean attached(HtmlNode parent, HtmlNode child) {
         NodeIds ids = treeIds(parent, false);
-        if (ids == null) return;
+        if (ids == null) return false;
         // 文書の根は最初の子が付いたときに番号の空間を持つ。親にも番号が要る
-        if (!numberedIn(parent, ids)) assign(parent, ids, false);
-        assign(child, ids, true);
+        if (!numberedIn(parent, ids)) take(parent, ids);
+        return assign(child, ids);
     }
 
     /** {@code child} の部分木が子の並びから外れた。同じ木の中の移動でなければ番号を手放す。 */
     static void detached(HtmlNode child) {
-        if (numberedIn(child, child.ids) && !child.movingInTree) release(child);
+        if (!child.movingInTree) release(child);
     }
 
     private static void release(HtmlNode n) {
-        NodeIds ids = n.ids;
-        if (numberedIn(n, ids)) {
-            // 静的領域の番号は nodeId を覚えておく（同じ文書へ戻れば同じ鍵）。動的領域の番号は手放す
-            boolean keep = n.nodeId < ids.staticCount();
-            ids.free(n.nodeId);
-            n.derivedKey = null;
-            if (!keep) { n.nodeId = -1; n.ids = null; }
-        }
+        if (numberedIn(n, n.ids)) free(n);
         for (HtmlNode c : n.children) release(c);
+    }
+
+    /** 番号を手放す。文書の番号は、戻ったときに取り戻せるよう番号と空間を覚えておく。切り離された木の空間は、木ごと手放す。 */
+    private static void free(HtmlNode n) {
+        n.ids.free(n.nodeId);
+        n.derivedKey = null;
+        if (!n.ids.document) forgetNumber(n);
+    }
+
+    private static void forgetNumber(HtmlNode n) {
+        n.nodeId = -1;
+        n.ids = null;
     }
 
     /** {@code n} の木（根まで辿った先）の番号の空間。文書の根は常に作る。断片の根は {@code create} のときだけ作り、木ごと番号を振る。 */
@@ -58,33 +69,41 @@ final class NodeNumbering {
     /** 木全体を行きがけ順に番号付けする（既存の番号は捨てて振り直す）。 */
     private static void numberTree(HtmlNode top, NodeIds ids) {
         ids.reset();
-        assign(top, ids, true);
+        assign(top, ids);
         ids.sealStatic();
     }
 
-    private static void assign(HtmlNode n, NodeIds ids, boolean recurse) {
-        if (n.ids == ids && n.nodeId >= 0 && (ids.owner(n.nodeId) == n || ids.reclaimStatic(n.nodeId, n))) {
-            // 取り戻した番号をそのまま使う
-        } else {
-            NodeIds old = n.ids;
-            int oldId = n.nodeId;
-            boolean migrate = old != null && old != ids && oldId >= 0 && old.owner(oldId) == n;
-            n.nodeId = ids.allocate(n);
-            n.ids = ids;
-            n.derivedKey = null;
-            if (migrate) {
-                old.migrateSlots(oldId, ids, n.nodeId);
-                old.free(oldId);
-            }
+    /** 部分木に {@code ids} の番号を振る。{@code n} が前の番号を取り戻したか。 */
+    private static boolean assign(HtmlNode n, NodeIds ids) {
+        boolean resumed = !numberedIn(n, ids) && take(n, ids);
+        for (HtmlNode c : n.children) assign(c, ids);
+        return resumed;
+    }
+
+    /** {@code ids} の番号を持たない {@code n} に番号を振る: 前にこの空間で持っていた番号が空けてあればそれ、無ければ新しい番号。取り戻したか。 */
+    private static boolean take(HtmlNode n, NodeIds ids) {
+        if (n.ids != ids) {
+            if (numberedIn(n, n.ids)) free(n);
+            if (n.ids != null) NodeRare.reserve(n);
+            NodeRare.restoreReservation(n, ids);
         }
-        if (recurse) for (HtmlNode c : n.children) assign(c, ids, true);
+        n.derivedKey = null;
+        if (n.ids == ids && ids.resume(n.nodeId, n.numberGeneration, n)) return true;
+        number(n, ids, ids.allocate(n));
+        return false;
+    }
+
+    private static void number(HtmlNode n, NodeIds ids, int id) {
+        n.nodeId = id;
+        n.ids = ids;
+        n.numberGeneration = ids.generation(id);
     }
 
     /** 番号。無ければ（切り離された木でも）ここで木ごと番号を振る。 */
     static int idOf(HtmlNode n) {
         if (numberedIn(n, n.ids)) return n.nodeId;
         NodeIds tree = treeIds(n, true);
-        if (!numberedIn(n, tree)) assign(n, tree, false);
+        if (!numberedIn(n, tree)) take(n, tree);
         return n.nodeId;
     }
 
@@ -131,10 +150,7 @@ final class NodeNumbering {
         List<HtmlNode> unnumbered = new ArrayList<>();
         restoreWalk(top, ids, idOf, unnumbered);
         ids.finishRestore(staticCount);
-        for (HtmlNode n : unnumbered) {
-            n.nodeId = ids.allocate(n);
-            n.ids = ids;
-        }
+        for (HtmlNode n : unnumbered) number(n, ids, ids.allocate(n));
     }
 
     private static void restoreWalk(HtmlNode n, NodeIds ids, ToIntFunction<HtmlNode> idOf, List<HtmlNode> unnumbered) {
@@ -142,11 +158,9 @@ final class NodeNumbering {
         n.derivedKey = null;
         if (want >= 0 && (want >= ids.highWater() || ids.owner(want) == null)) {
             ids.restore(want, n);
-            n.nodeId = want;
-            n.ids = ids;
+            number(n, ids, want);
         } else {
-            n.nodeId = -1;
-            n.ids = null;
+            forgetNumber(n);
             unnumbered.add(n);
         }
         for (HtmlNode c : n.children) restoreWalk(c, ids, idOf, unnumbered);

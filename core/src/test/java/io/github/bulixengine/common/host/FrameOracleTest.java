@@ -197,6 +197,110 @@ class FrameOracleTest {
         assertEquals(List.of(), bad);
     }
 
+    /**
+     * M6a-11: 要素を外す・外している間に変える・戻す・移す・並べ替える、を 1 フレームに何手か重ねた後の箱の木が、最初から作った面と一致し、
+     * 層の番号は節の今の番号で、2 つの節が 1 つの番号を持たない。
+     */
+    @Test
+    void detachAndReturnFuzzHasNoDifferenceFromTheFreshSurface() {
+        int seeds = Integer.getInteger("oracle.seeds", 40);
+        List<String> bad = java.util.stream.Stream.of("layouts", "nonlocal", "counted", "targeted", "nested").parallel()
+                .flatMap(name -> java.util.stream.LongStream.rangeClosed(1, seeds).mapToObj(seed -> detachAndReturn(MutationFuzz.DOCS.get(name), seed)))
+                .filter(java.util.Objects::nonNull).limit(5).toList();
+        assertEquals(List.of(), bad);
+    }
+
+    /** 最初に見つかった食い違い（無ければ null）。 */
+    private static String detachAndReturn(MutationFuzz.Doc doc, long seed) {
+        java.util.Random rnd = new java.util.Random(seed);
+        List<HtmlElement> away = new ArrayList<>(); // 外してある要素
+        List<String> log = new ArrayList<>();
+        StandaloneHost v = new StandaloneHost(doc.html(), 320, MutationScenario.VIEW_H, FontResolver.FALLBACK);
+        try (v; var be = new MutationScenario.NoDraw()) {
+            ResizeSettle.freezeClock(v);
+            long now = 1000;
+            v.frame(now, be, true);
+            for (int step = 0; step < 30; step++) {
+                log.clear();
+                for (int k = 1 + rnd.nextInt(4); k > 0; k--) log.add(move(doc, v, rnd, away, step * 10 + k));
+                v.frame(now += 16, be, true);
+                String at = doc.name() + "/" + seed + " 手 " + step + " " + log + ": ";
+                FrameOracle.Difference d = FrameOracle.firstDifference(v);
+                if (d != null) return at + d;
+                java.util.Map<Integer, Object> owners = new java.util.HashMap<>();
+                for (var l : v.ui().scene().nodeLayers()) {
+                    if (l.node == null || !l.node.hasNodeId()) continue;
+                    if (l.nodeId != l.node.nodeId()) return at + l.node.key() + " の層の番号 " + l.nodeId + " ≠ 節の番号 " + l.node.nodeId();
+                    Object other = owners.put(l.nodeId, l.node);
+                    if (other != null && other != l.node) return at + "番号 " + l.nodeId + " を 2 つの節が持つ";
+                }
+            }
+            return null;
+        }
+    }
+
+    /** 1 手進め、その説明を返す。 */
+    private static String move(MutationFuzz.Doc doc, StandaloneHost v, java.util.Random rnd, List<HtmlElement> away, int serial) {
+        List<HtmlElement> here = new ArrayList<>();
+        MutationScenario.elements(v.root(), here);
+        here.removeIf(e -> List.of("html", "head", "body", "style", "title").contains(e.tag));
+        if (here.isEmpty()) here.add((HtmlElement) v.document().getBody());
+        HtmlElement at = here.get(rnd.nextInt(here.size()));
+        HtmlElement up = at.parent() instanceof HtmlElement p ? p : at;
+        switch (rnd.nextInt(8)) {
+            case 0, 1 -> {
+                if (at == v.document().getBody() || here.size() < 4) return "-";
+                at.remove();
+                away.add(at);
+                return "外す " + at.key();
+            }
+            case 2, 3 -> {
+                if (away.isEmpty()) return "-";
+                HtmlElement back = away.remove(rnd.nextInt(away.size()));
+                boolean before = rnd.nextBoolean() && up != at;
+                if (before) up.insertBefore(back, at);
+                else at.appendChild(back);
+                return "戻す " + back.key() + (before ? " を前に " : " を中に ") + at.key();
+            }
+            case 4 -> {
+                if (away.isEmpty()) return "-";
+                HtmlElement gone = away.get(rnd.nextInt(away.size()));
+                List<HtmlElement> inside = new ArrayList<>(List.of(gone));
+                MutationScenario.elements(gone, inside);
+                HtmlElement e = inside.get(rnd.nextInt(inside.size()));
+                if (rnd.nextBoolean()) e.setAttribute("class", doc.classes()[rnd.nextInt(doc.classes().length)]);
+                else e.setAttribute("style", doc.styles()[rnd.nextInt(doc.styles().length)]);
+                if (rnd.nextInt(3) == 0) e.appendChild(added(doc, v, rnd, serial));
+                return "外したまま変える " + e.key();
+            }
+            case 5 -> {
+                HtmlElement to = here.get(rnd.nextInt(here.size()));
+                if (at.contains(to) || at == v.document().getBody()) return "-";
+                to.appendChild(at);
+                return "移す " + at.key() + " を " + to.key();
+            }
+            case 6 -> {
+                List<io.github.bulixengine.core.dom.node.HtmlNode> next = new ArrayList<>(up.children());
+                java.util.Collections.shuffle(next, rnd);
+                up.arrangeChildren(next);
+                return "並べ替える " + up.key();
+            }
+            default -> {
+                at.appendChild(added(doc, v, rnd, serial));
+                at.setAttribute("class", doc.classes()[rnd.nextInt(doc.classes().length)]);
+                return "足す " + at.key();
+            }
+        }
+    }
+
+    private static HtmlElement added(MutationFuzz.Doc doc, StandaloneHost v, java.util.Random rnd, int serial) {
+        HtmlElement e = (HtmlElement) v.document().createElement(rnd.nextBoolean() ? "div" : "span");
+        e.setAttribute("id", "n" + serial);
+        e.setAttribute("class", doc.classes()[rnd.nextInt(doc.classes().length)]);
+        e.setTextContent("n" + serial);
+        return e;
+    }
+
     // ---- 回帰: display 変更後のスクロール範囲（§6-182） ----
 
     /**

@@ -100,6 +100,8 @@ public final class BoxTreeCompiler {
     /** 部分木を全て解き直す容器（{@link #restyleContainers}）と、その中を辿っている深さ（0 より大きい間は子孫を全て解き直す）。 */
     private final Set<HtmlNode> restyleBelow = Collections.newSetFromMap(new IdentityHashMap<>());
     private int deep;
+    /** 文書から外れて戻った部分木の根（{@link ChangeKind#RETURNED}）。前回の箱を使わず、初めて入った節として組む（M6a-11）。 */
+    private final Set<HtmlNode> returned = Collections.newSetFromMap(new IdentityHashMap<>());
     /** カウンタを使う文書のコンパイル中だけ非 null（文書順に積み上げる。カウンタを使う文書は常に全ての節を解き直す）。 */
     private Counters counters;
     private final Counters counterState = new Counters();
@@ -220,6 +222,7 @@ public final class BoxTreeCompiler {
      */
     public BoxNode compile(HtmlNode domRoot, ChangeLedger ledger) {
         stats.reset();
+        domRoot.nodeIds().reading(); // ここから読む番号は、読んだ箱を載せないフレームが確定するまでほかの節へ渡らない（M6a-11）
         BoxNode prevRoot = root != null && root.node == domRoot ? root : null;
         boolean full = readLedger(ledger) || prevRoot == null;
         StyleSheet sheet = styles.sheet();
@@ -264,6 +267,7 @@ public final class BoxTreeCompiler {
             deep = 0;
             self.clear();
             restyleBelow.clear();
+            returned.clear();
             touched.clear();
             parentOfTouched.clear();
         }
@@ -355,6 +359,11 @@ public final class BoxTreeCompiler {
             if (node == null) {
                 if (ledger.frozenIs(i, ChangeKind.SCROLL)) continue; // 箱の木には効かない
                 return true;
+            }
+            if (ledger.frozenIs(i, ChangeKind.RETURNED)) { // 規則の及ぶ範囲は、親の CHILDREN が新しい子と同じに広げる
+                returned.add(node);
+                markSelf(node, SELF_STYLE);
+                continue;
             }
             int bit = ledger.frozenIs(i, ChangeKind.CHILDREN) ? SELF_CHILDREN
                     : ledger.frozenIs(i, ChangeKind.TEXT) ? SELF_TEXT
@@ -673,7 +682,7 @@ public final class BoxTreeCompiler {
         boolean anyTouched = parentOfTouched.contains(p);
         if (!restyleAll && !elemRestyle && !childListChanged && !anyTouched) return prevKids;
         // 位置のセレクタ: 子の並びの変わった所から規則が届く子 [lo, hi) を解き直す（M5-13）
-        long reach = positional && childListChanged && !emptiness ? SiblingWindow.of(dom, prevKids, siblingSets) : 0;
+        long reach = positional && childListChanged && !emptiness ? SiblingWindow.of(dom, prevKids, siblingSets, returned) : 0;
         int lo = (int) (reach >>> 32), hi = (int) reach;
         // 規則が子の子孫に及ぶなら、子の部分木を全て解き直す（深さの数え方は容器の 2 段目と同じ。例外のときは compile が 0 に戻す）
         boolean subtrees = lo < hi && (childListReach & InvalidationSets.REACH_CHILD_SUBTREES) != 0;
@@ -698,7 +707,7 @@ public final class BoxTreeCompiler {
                 HtmlNode ch = dom.get(i);
                 boolean in = i >= lo && i < hi;
                 if (in && subtrees) deep++;
-                pending.add(compileNode(ch, pStyle, c.find(ch, i - d), restyleAll || in || (elemRestyle && ch.nodeType == NodeType.ELEMENT),
+                pending.add(compileNode(ch, pStyle, previous(c, ch, i - d), restyleAll || in || (elemRestyle && ch.nodeType == NodeType.ELEMENT),
                         in ? Style.NO_REINHERIT : reinherit, flow));
                 if (in && subtrees) deep--;
             }
@@ -721,6 +730,13 @@ public final class BoxTreeCompiler {
         BoxChildren result = BoxChildren.ofChunks(out);
         if (!chunked && result.chunkCount() > 1) stats.rebuiltChunks += result.chunkCount();
         return result;
+    }
+
+    /** チャンク {@code c} の中の、節 {@code n} の前回の箱（無ければ null）。文書から外れて戻った節は、前の箱も続いていた補間も持たない。 */
+    private BoxNode previous(BoxChunk c, HtmlNode n, int hint) {
+        if (returned.isEmpty() || !returned.contains(n)) return c.find(n, hint);
+        styles.forget(n);
+        return null;
     }
 
     /** チャンク {@code c} の子が DOM の {@code d} から同じ節の並びで続き、どれも触れられていないか。 */

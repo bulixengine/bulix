@@ -79,6 +79,7 @@ final class DocumentLink {
     static void bind(HtmlNode node, HtmlDocument doc) {
         if (node.ownerDocument == doc) return;
         node.ownerDocument = doc;
+        if (node.rare != null) node.rare.entered(doc);
         for (HtmlNode c : node.children) bind(c, doc);
         HtmlNode content = node instanceof HtmlElement el ? el.peekTemplateContent() : null;
         if (content != null) bind(content, doc);
@@ -93,18 +94,24 @@ final class DocumentLink {
         if (doc != null) doc.indexSubtree(child);
         SelectorIndex.attached(parent, child);
         NodeBinding.attached(parent, child);
-        NodeNumbering.attached(parent, child);
+        if (NodeNumbering.attached(parent, child) && doc != null) doc.returned(child);
     }
 
-    /** {@code child} の部分木が {@code parent} の子から外れた。接続中なら id 索引と対話の状態から外し、番号を返す。 */
+    /**
+     * {@code child} の部分木が {@code parent} の子から外れた。文書につながった節が文書を離れるのはここだけで（M6a-11）、文書とビューが節のために
+     * 持つもの（id 索引・対話の状態・スクロール量・捕捉・途中の操作）を、後から見つけて捨てるのではなくここで外す。
+     */
     static void detached(HtmlNode parent, HtmlNode child) {
         if (child == null) return;
         child.listed = false;
+        MutationObserverManager.detached(parent, child);
         HtmlDocument doc = connected(parent);
         if (doc != null) {
             doc.unindexSubtree(child);
+            if (doc.windowIfCreated() != null) doc.window().pointerLock.removed(child);
             DocumentState st = doc.interactionState();
             if (st != null) st.removed(parent, child);
+            NodeSlot.dropAll(child);
         }
         NodeBinding.detached(parent, child);
         NodeNumbering.detached(child);

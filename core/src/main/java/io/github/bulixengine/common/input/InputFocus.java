@@ -17,9 +17,11 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 public final class InputFocus {
 
     private final EngineView view;
-    /** 移動量を測る前の位置（捕捉の始まりと終わりでカーソルの位置が飛ぶので、替わった後の最初の移動は 0 から数える）と、そのときの捕捉。 */
+    /**
+     * 移動量を測る前の位置（捕捉の始まりと終わりでカーソルの位置が飛ぶので、替わった後の最初の移動は 0 から数える）と、そのときまでに捕捉が替わった回数。
+     */
     private double lastX = Double.NaN, lastY = Double.NaN;
-    private HtmlNode lastLock;
+    private int lastTurns;
 
     InputFocus(EngineView view) {
         this.view = view;
@@ -84,9 +86,10 @@ public final class InputFocus {
 
     /** ポインタの位置が {@code (x, y)} になった: 前の位置からの移動量を、次の移動のイベントのために足す。 */
     void movedTo(double x, double y) {
-        HtmlNode lock = locked();
-        if (lock == lastLock && !Double.isNaN(lastX)) view.inputState().addMove(x - lastX, y - lastY);
-        lastLock = lock;
+        PointerLock lock = lock();
+        int turns = lock == null ? 0 : lock.turns();
+        if (turns == lastTurns && !Double.isNaN(lastX)) view.inputState().addMove(x - lastX, y - lastY);
+        lastTurns = turns;
         lastX = x;
         lastY = y;
     }

@@ -48,10 +48,10 @@ public record InputFacts(long document, String focusedId, HtmlNode focused, int 
         String textAfter = snap != null ? snap.textAfter() : "";
         DragSnapshot ds = router.dragSnapshot();
         HtmlNode lock = ui.document() == null ? null : router.lockedNode();
-        HtmlNode dragSrc = ds.active() && ds.source() != null && ds.source().isConnected() ? ds.source() : null;
+        HtmlNode dragSrc = ds.active() ? ds.source() : null;
         return new InputFacts(ui.documentGeneration(), f != null ? f.key() : "", f, number(f),
                 f != null && ui.interactionState().getOrCreate(f).isFocusVisible(), field != null && field == f,
-                held != null && held.isConnected() ? held : null, held != null && held.isConnected() ? number(held) : 0,
+                held, number(held),
                 start, end, backward, composition, cursor, caret, textBefore, textAfter, hints(f), tooltip(router.tooltips()),
                 ds.active(), dragSrc, number(dragSrc), ds.types(), ds.dropEffect(), ds.effectAllowed(), ds.cursor(), router.dropOutcome(),
                 lock, number(lock));

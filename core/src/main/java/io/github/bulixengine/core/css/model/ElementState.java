@@ -73,7 +73,6 @@ public record ElementState(int flags) {
     public boolean focusWithin() { return (flags & FOCUS_WITHIN) != 0; }
     public boolean checked() { return (flags & CHECKED) != 0; }
     public boolean disabled() { return (flags & DISABLED) != 0; }
-    public boolean indeterminate() { return (flags & INDETERMINATE) != 0; }
     public boolean open() { return (flags & OPEN) != 0; }
     public boolean modal() { return (flags & MODAL) != 0; }
     public boolean popoverOpen() { return (flags & POPOVER_OPEN) != 0; }

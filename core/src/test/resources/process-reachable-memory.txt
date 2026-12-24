@@ -32,9 +32,8 @@ core.dom.node.DocumentSheets#owned | READ_ONLY | data: の画像の SVG の文�
 core.dom.node.HtmlDocument#nodesById | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
 core.dom.node.HtmlDocument#tagMacros | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。独自要素の展開の表〈不変の写し。M6f-7E〉で、SVG の文書では空）
 core.dom.node.HtmlNode#attrs | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
-core.dom.node.NodeIds#tables | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
-core.dom.node.NodeIds$NodeSlots#epoch | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
-core.dom.node.NodeIds$NodeSlots#values | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。64 件まで。解析した後は描くだけ）
+core.dom.node.HtmlCSSStyleDeclaration#properties | READ_ONLY | data: の画像の SVG の文書の要素の欄（SvgImage#DATA_CACHE。64 件まで。型の上では観測の対象 Observations$Observation#target から届く。API で style を問われたときだけ作り、描くだけの SVG では作らない）
+core.dom.node.NodeRare#slots | READ_ONLY | data: の画像の SVG の文書の節の欄（SvgImage#DATA_CACHE。64 件まで。ビューに入らない文書なので操作もスクロールも受けず、解析した後は描くだけ）
 core.dom.node.UserErrors#handler | READ_ONLY | data: の画像の SVG の文書の Window が持つ、受け手の無い共有の受け口 UserErrors#LOG の欄（SvgImage#DATA_CACHE。null のまま。ビューの受け口は別の実例で、ビューを閉じると null にする）
 core.kernel.Lease#content | READ_ONLY | data: の画像の SVG の文書の要素の欄（SvgImage#DATA_CACHE。NodeRare#drawer）。画像の文書には拡張の描き手が無いので、貸した券は 1 枚も無い
 core.media.MediaPlayback#durationMicros | READ_ONLY | data: の画像の SVG の文書の要素の再生の状態の欄（SvgImage#DATA_CACHE。M6f-7H-2）。画像の文書は箱を組まず再生の操作も受けないので、要素の再生の状態（NodeRare#media）を作らない

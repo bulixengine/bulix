@@ -368,6 +368,17 @@ public final class StyleSource {
         return lookup instanceof InteractionState is ? is.changeLedger() : null;
     }
 
+    /** 文書から外れて戻った部分木 {@code subtree} の補間を捨てる（CSS Transitions 1 §3・CSS Animations 1 §3。戻った要素は前のスタイルの無い要素。M6a-11）。 */
+    void forget(HtmlNode subtree) {
+        StyleAnimator anim = animator();
+        if (anim != null && !anim.idle()) forget(anim, subtree);
+    }
+
+    private static void forget(StyleAnimator anim, HtmlNode n) {
+        anim.forget(n);
+        for (HtmlNode c : n.children()) forget(anim, c);
+    }
+
     private StyleAnimator animator() {
         return lookup instanceof InteractionState is ? is.animator() : null;
     }

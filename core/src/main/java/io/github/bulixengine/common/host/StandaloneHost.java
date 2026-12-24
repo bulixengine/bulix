@@ -84,6 +84,11 @@ public final class StandaloneHost implements AutoCloseable {
             onDocument.accept(document);
         }
 
+        @Override
+        public void removed(HtmlNode subtree) {
+            page.router.removed(subtree);
+        }
+
         /** ビューが文書の状態を手放した（次の文書の前と閉じるとき）: ホストの側の、文書の間だけ要る物も丸ごと手放す（M6a-10）。 */
         @Override
         public void closed() {

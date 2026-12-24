@@ -83,6 +83,7 @@ final class LiveDocument implements DocumentOwner {
         interaction.canvasFonts(host::fontResolver); // <canvas> の文字もビューの書体で（M6f-7G-2）
         interaction.bindStyleLookup(v3::styleOf); // CSSOM の算出スタイルは箱の木から
         interaction.bindClock(() -> settings.clock.now()); // イベントの時刻もビューの時計で読む
+        interaction.bindRemoval(this::removed);
         v3.images(settings.layoutImages());
         v3.profiler(settings.profiler);
         v3.viewportScrollbars(settings.viewportScrollbars);
@@ -131,11 +132,23 @@ final class LiveDocument implements DocumentOwner {
         }
     }
 
+    /**
+     * 部分木 {@code subtree} が文書から外れた（{@link InteractionState#removed} の続き。M6a-11）。文書の間だけ生きる物が節を持つなら、ここで放す: 後から
+     * {@code isConnected} で気づく形にすると、戻した節・別のビューへ移した節に、前の操作が効き続ける。
+     */
+    private void removed(HtmlNode subtree) {
+        scroll.removed(subtree);
+        smooth.removed(subtree);
+        v3.removed(subtree);
+        input.removed(subtree);
+        settings.host.removed(subtree);
+    }
+
     // ---- DOM から（DocumentOwner）
 
     @Override
     public void domChanged(HtmlNode node, @Nullable String attributeName) {
-        edits.changed(node, attributeName);
+        edits.changed();
     }
 
     /** {@code :target} の規則が掛かる要素は見た目が変わる（子孫・兄弟の規則にも及ぶので全体を解き直す）。 */

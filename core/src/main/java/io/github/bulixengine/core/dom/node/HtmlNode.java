@@ -81,9 +81,10 @@ public class HtmlNode implements Node, ListenerTarget {
     /** まれにしか使わない欄（使うときだけ作る。A16②）。 */
     NodeRare rare;
 
-    // 番号（NodeNumbering が振る）: 番号の空間上の番号（未だなら -1）・振った空間・明示 id の無い節の鍵（~番号）・子の並びに載っているか・
-    // 同じ木の中で移っている最中か（外れても番号を手放さない）
+    // 番号（NodeNumbering が振る）: 番号の空間上の番号（未だなら -1）と世代・振った空間・明示 id の無い節の鍵（~番号）・子の並びに載っているか・
+    // 同じ木の中で移っている最中か（外れても番号を手放さない）。文書から外れた後も、番号・世代・空間は残る（戻れば取り戻す）
     int nodeId = -1;
+    int numberGeneration;
     NodeIds ids;
     String derivedKey;
     boolean listed;
@@ -185,12 +186,6 @@ public class HtmlNode implements Node, ListenerTarget {
         HtmlNode top = this;
         while (top.parent != null && top.listed) top = top.parent;
         return top;
-    }
-
-    /** 描画が作る仮想の節か（{@code parent} は持つが親の子の並びには載らない節とその子孫）。番号は振らない。 */
-    public boolean isVirtualNode() {
-        HtmlNode top = parent != null && listed ? treeTop() : this;
-        return top.parent != null && !top.listed;
     }
 
     /** 親の子の並びの中の位置（O(1)）。子の並びに載っていなければ -1。 */

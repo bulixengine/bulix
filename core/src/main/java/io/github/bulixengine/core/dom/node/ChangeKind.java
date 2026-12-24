@@ -8,5 +8,6 @@ package io.github.bulixengine.core.dom.node;
  * 箱だけを作り直す）。{@link #MOTION} は走っている {@code transform}・{@code opacity} の補間の重ねの文脈の出入り（M3g-7。補間が
  * 始まった・終わった節。スタイルは解き直さず、箱だけを作り直す。{@code StackingMotion}）。{@link #REPLACED} は置換要素の外の入力
  * （画像の取得と復号が済んで固有の大きさが分かった。M3f-8・決定 BZ）が変わった節で、スタイルは解き直さず箱だけを作り直す。
+ * {@link #RETURNED} は文書から外れて戻った部分木の根で、前の箱を使わず、初めて入った部分木と同じに組む（外れていた間の変更は台帳に載らない。M6a-11）。
  */
-public enum ChangeKind { TEXT, CHILDREN, ATTR, STYLE, SCROLL, STYLE_SUBTREE, ANCHOR, MOTION, REPLACED }
+public enum ChangeKind { TEXT, CHILDREN, ATTR, STYLE, SCROLL, STYLE_SUBTREE, ANCHOR, MOTION, REPLACED, RETURNED }

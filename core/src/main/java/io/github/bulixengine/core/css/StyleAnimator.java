@@ -254,7 +254,7 @@ public final class StyleAnimator {
         if (node == null || !ChannelCurves.mayChange(before, after)) return;
         int key = MotionTable.keyOf(node.paintHandle(), pseudo);
         if (key == 0) return; // 文書の外の節（番号を持たない）は曲線を持たない
-        Channel c = current().channel(key);
+        Channel c = channelOf(node, key);
         MotionCurve cur = c != null ? c.curve() : null;
         MotionCurve next = ChannelCurves.next(cur, before, after, keyframes != null ? keyframes : Map.of(), rootW, rootH, now);
         if (next == cur) return;
@@ -611,14 +611,29 @@ public final class StyleAnimator {
                 e.colorSettledReported(), e.connected());
     }
 
+    /** 補間を 1 つも持たないか。 */
+    public boolean idle() {
+        return current().isEmpty();
+    }
+
     /**
-     * 描かなくなった要素 {@code node}（要素と疑似要素）の補間を捨てる（閉じた {@code details} の中身。M9-4 ④）。次に描くときは前のスタイルの
-     * 無い要素として {@code @starting-style} から始める。
+     * 描かなくなった要素 {@code node}（要素と疑似要素）の補間を捨てる（閉じた {@code details} の中身。M9-4 ④・文書から外れて戻った要素。M6a-11）。
+     * 次に描くときは前のスタイルの無い要素として {@code @starting-style} から始める。
      */
     public void forget(HtmlNode node) {
         MotionTable table = current();
-        if (table.size() == 0) return;
-        for (int kind = 0; kind < 3; kind++) if (table.get(node, kind) != null) edit(kind).remove(node);
+        if (table.isEmpty()) return;
+        for (int kind = 0; kind < 3; kind++) {
+            if (table.get(node, kind) != null) edit(kind).remove(node);
+            int key = MotionTable.keyOf(node.paintHandle(), kind);
+            if (key != 0 && channelOf(node, key) != null) editChannels().remove(key);
+        }
+    }
+
+    /** 節 {@code node} の鍵 {@code key} の曲線（無ければ null。番号が再利用された前の節の曲線は、次の {@link #advance} が捨てるまで残る）。 */
+    private Channel channelOf(HtmlNode node, int key) {
+        Channel c = current().channel(key);
+        return c != null && c.node() == node ? c : null;
     }
 
     /** 全ての補間を捨て、空の表を公開する。 */

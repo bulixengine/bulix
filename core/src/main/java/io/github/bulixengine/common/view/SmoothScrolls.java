@@ -1,8 +1,8 @@
 package io.github.bulixengine.common.view;
 
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.Iterator;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -14,8 +14,11 @@ public final class SmoothScrolls {
 
     private final ScrollState scroll;
     private final Runnable onMoved;
-    /** 動かしている最中の箱 → 目標 {x, y}。 */
-    private final Map<HtmlNode, float[]> targets = new HashMap<>();
+    /** 動かしている最中の箱と、その目標 {x, y}。 */
+    private record Moving(HtmlNode node, float[] target) { }
+
+    /** 動かしている最中の箱（1 度に数個。着いたか、文書から外れたら抜く）。 */
+    private final ArrayList<Moving> moving = new ArrayList<>(2);
     /** 直前に進めた時刻（まだ進めていなければ {@link Double#NEGATIVE_INFINITY}。時刻 0 も正しい時刻なので 0 を「まだ」の印にしない）。 */
     private double lastMs = Double.NEGATIVE_INFINITY;
 
@@ -27,25 +30,32 @@ public final class SmoothScrolls {
 
     /** 動かしている最中の箱が無いか。 */
     public boolean isEmpty() {
-        return targets.isEmpty();
+        return moving.isEmpty();
     }
 
     /** その箱の目標（動かしていなければ null）。続けて回したホイールは、今の位置ではなくこの目標から積む。 */
     @Nullable
     public float[] target(HtmlNode node) {
-        return targets.get(node);
+        for (int i = 0, n = moving.size(); i < n; i++) if (moving.get(i).node == node) return moving.get(i).target;
+        return null;
     }
 
     /** 目標を置く（整数の px に揃えて {@code 0..max} に収める）。 */
     public void scrollTo(HtmlNode node, float x, float y, float maxX, float maxY) {
-        float[] t = targets.computeIfAbsent(node, k -> new float[2]);
+        float[] t = target(node);
+        if (t == null) moving.add(new Moving(node, t = new float[2]));
         t[0] = snap(clamp(x, maxX), maxX);
         t[1] = snap(clamp(y, maxY), maxY);
     }
 
     /** その箱の目標を捨てる（即時のスクロールが上書きした）。 */
     public void cancel(HtmlNode node) {
-        targets.remove(node);
+        moving.removeIf(m -> m.node == node);
+    }
+
+    /** 部分木 {@code subtree} が文書から外れた: 中の箱はもう動かさない。 */
+    void removed(HtmlNode subtree) {
+        if (!moving.isEmpty()) moving.removeIf(m -> subtree.contains(m.node));
     }
 
     /**
@@ -55,15 +65,14 @@ public final class SmoothScrolls {
     public void advanceTo(double nowMs) {
         double dt = lastMs == Double.NEGATIVE_INFINITY ? 16 : nowMs - lastMs;
         lastMs = nowMs;
-        if (targets.isEmpty() || dt <= 0) return;
+        if (moving.isEmpty() || dt <= 0) return;
         // 1 フレームで残りの 3 割（60Hz のとき）を、経過時間に直して掛ける: フレームの時間が揺れても速さが揺れない
         float keep = (float) Math.pow(0.7, Math.min(100, dt) / 16.667);
         boolean moved = false;
-        var it = targets.entrySet().iterator();
-        while (it.hasNext()) {
-            var e = it.next();
-            HtmlNode node = e.getKey();
-            float[] t = e.getValue();
+        for (Iterator<Moving> it = moving.iterator(); it.hasNext(); ) {
+            Moving m = it.next();
+            HtmlNode node = m.node;
+            float[] t = m.target;
             float cx = scroll.getScrollX(node), cy = scroll.getScrollY(node);
             float nx = easeOnPixelGrid(cx, t[0], keep), ny = easeOnPixelGrid(cy, t[1], keep);
             if (nx != cx || ny != cy) {

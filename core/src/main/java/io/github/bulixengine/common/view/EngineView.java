@@ -194,6 +194,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         RenderFrame f = renderFrame(overlays != null ? overlays.build() : null, exclude, nowMs, ++committedFrames);
         if (overlays != null) f = f.withInPanel(overlays.panel());
         live.committed.commit(f);
+        if (live.root() != null) live.v3.committed(live.root());
         return f;
     }
 
@@ -662,7 +663,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
             HtmlNode s = d.scrolledNow.get(i);
             if (!s.isListenedFor("scroll")) continue;
             if (s.parent() == null) s.dispatchEvent(new io.github.bulixengine.core.dom.node.CoreUIEvent("scroll", true, false, 0));
-            else if (s.isConnected()) s.dispatchEvent(new io.github.bulixengine.core.dom.node.CoreUIEvent("scroll", false, false, 0));
+            else if (dom != null && dom.contains(s)) s.dispatchEvent(new io.github.bulixengine.core.dom.node.CoreUIEvent("scroll", false, false, 0));
         }
         d.scrolledNow.clear();
         d.scene3d.dropDetachedPanels();

@@ -131,7 +131,7 @@ class FrameIdentityTest {
     }
 
     /**
-     * 番号の再利用: 外した要素の番号は後から足した要素が使いうる。前に確定したフレームの当たりは前の要素（の参照）を返し、新しい要素と取り違えない。
+     * 番号の再利用: 外した要素の番号は、その要素の無いフレームが確定した後に足した要素が使いうる（M6a-11）。前に確定したフレームの当たりは前の要素（の参照）を返し、新しい要素と取り違えない。
      */
     @Test
     void aReusedNumberDoesNotMakeAnOldFrameHitTheNewElement() {
@@ -147,8 +147,9 @@ class FrameIdentityTest {
                 RenderFrame old = v.ui().renderFrame(null, null, 1016L);
                 int number = a.nodeId();
                 a.remove();
-                HtmlNode c = add(body, "#0f0");
                 v.frame(1032, b, true);
+                HtmlNode c = add(body, "#0f0");
+                v.frame(1048, b, true);
                 assertEquals(number, c.nodeId(), "前提: 新しい要素が外した要素の番号を使う");
 
                 SceneHit oldHit = hit(old, 10, 10);

@@ -7,14 +7,13 @@ import io.github.bulixengine.common.view.PanelSpace;
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.NodeSlot;
 import io.github.bulixengine.core.dom.node.TextControls;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.scene.SceneLocation;
 import io.github.bulixengine.core.text.font.OutlineFontFace;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Map;
-import java.util.WeakHashMap;
 import java.util.function.Supplier;
 
 /**
@@ -43,8 +42,8 @@ final class FieldEditor implements TargetEditor {
     private final EngineView view;
     private final FieldInput fields;
     private final EditHistory history;
-    /** 欄ごとの変換の状態（未確定文字列は確定するまで値に入れず、重ね描きだけに出す）。 */
-    private final Map<HtmlNode, TextEditing.State> states = new WeakHashMap<>();
+    /** 欄に置く変換の状態（未確定文字列は確定するまで値に入れず、重ね描きだけに出す。外れた欄の変換は、そこで終わる）。 */
+    private final NodeSlot<TextEditing.State> states = new NodeSlot<>();
 
     FieldEditor(EngineView view, FieldInput fields, EditHistory history) {
         this.view = view;
@@ -55,7 +54,7 @@ final class FieldEditor implements TargetEditor {
     /** 欄の編集の状態（無ければ値の末尾にキャレットを置いて作る）。 */
     TextEditing.State state(HtmlNode field) {
         var selection = TextControls.selection(field); // 選択は要素が持つ（値の範囲に収めて返る）
-        return states.computeIfAbsent(field, f -> new TextEditing.State(selection));
+        return states.getOrCreate(field, () -> new TextEditing.State(selection));
     }
 
     private static boolean multiline(HtmlNode field) {

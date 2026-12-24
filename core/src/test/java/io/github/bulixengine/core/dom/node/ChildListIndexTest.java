@@ -163,7 +163,7 @@ class ChildListIndexTest {
         assertNotNull(z, "移った節も id で引ける");
         assertEquals("b", z.parent.tag, "furthest block の子は新しい書式要素の子になる");
         assertEquals("p", z.parent.parent.tag);
-        assertFalse(z.isVirtualNode(), "移った節は仮想の節にならない");
+        assertTrue(z.indexInParent() >= 0, "移った節は仮想の節にならない");
         assertTrue(z.hasNodeId(), "番号を持ったまま");
         assertEquals(0, z.siblingIndex);
         assertEquals(1, z.parent.children.get(1).siblingIndex);
@@ -179,7 +179,7 @@ class ChildListIndexTest {
         assertExact(b, List.of());
         for (HtmlNode c : moving) {
             assertSame(c, d2.getElementById(c.getId()), "移った節も id で引ける");
-            assertFalse(c.isVirtualNode());
+            assertTrue(c.indexInParent() >= 0);
             assertTrue(c.hasNodeId());
         }
         assertEquals(2, SelectorEngine.querySelectorAll(d2, SelectorEngine.parse("#b > u ~ i"), null).size());
