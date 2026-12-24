@@ -55,9 +55,9 @@ public class UiInput {
         this.session = session;
         this.scrolling = new ScrollInput(session);
         this.fields = new FieldInput(session);
-        this.textEdit = new TextEditController(session, fields);
-        this.select = new SelectController(session, fields);
         this.focus = new InputFocus(session);
+        this.textEdit = new TextEditController(session, fields, n -> focus.focus(n, false));
+        this.select = new SelectController(session, fields);
     }
 
     /** 欄の値の確定と反映（{@code beforeinput}・{@code input}・{@code change}）。 */

@@ -1,141 +1,233 @@
 package io.github.bulixengine.common.input;
 
-import io.github.bulixengine.core.dom.node.HtmlDocument;
+import io.github.bulixengine.common.input.DomSelectionNav.DomPoint;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.HtmlSelection;
+import io.github.bulixengine.core.dom.node.HtmlText;
+import io.github.bulixengine.core.dom.node.TextControls;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 /**
- * 編集対象（テキスト欄・{@code contenteditable} の編集の根）ごとの取り消し／やり直しの履歴（M6f-3E）。
+ * 1 つのビューの取り消しとやり直しの履歴（M6a-9）。入力欄も編集の根も、1 回の操作（移動・貼り付け・変換の確定ほか）を 1 つの単位として持つ。
  *
- * <p>入力欄は文字列と選択の添字、{@code contenteditable} は子の部分の複製と根からの子の添字の道で保存する。
- * 上限（{@value #MAX_ENTRIES} 件）を超えた古い記録から捨てる。</p>
+ * <p>単位は、その操作がした変更（{@link Step}）の並びと前後の選択。取り消しは変更を後ろから元に戻すので、節は同じ実体のまま戻り、スクリプトが
+ * その間に足した兄弟も残る。履歴はビューに 1 本で、別の欄の編集も新しい順に戻る（どちらも Chrome と同じ）。</p>
  */
 final class EditHistory {
-    static final int MAX_ENTRIES = 100;
+    /** 残す操作の数（Chrome と同じ）。 */
+    static final int LIMIT = 1000;
 
-    /** 編集の根から節への子の添字の道（空配列は根自身）。 */
-    record NodePath(int[] indices, int offset) {
-        static NodePath capture(HtmlNode host, @Nullable HtmlNode node, int offset) {
-            if (node == null) return new NodePath(new int[0], 0);
-            if (node == host) return new NodePath(new int[0], offset);
-            List<Integer> rev = new ArrayList<>();
-            HtmlNode cur = node;
-            while (cur != null && cur != host) {
-                HtmlNode parent = cur.parent();
-                if (parent == null) return new NodePath(new int[0], 0);
-                int idx = parent.children().indexOf(cur);
-                if (idx < 0) return new NodePath(new int[0], 0);
-                rev.add(idx);
-                cur = parent;
-            }
-            if (cur != host) return new NodePath(new int[0], 0);
-            int[] arr = new int[rev.size()];
-            for (int i = 0; i < arr.length; i++) arr[i] = rev.get(arr.length - 1 - i);
-            return new NodePath(arr, offset);
-        }
+    /** 選択（入力欄なら、節が欄で、位置が値の文字の添字）。 */
+    record Selected(HtmlNode target, DomPoint anchor, DomPoint focus) { }
 
-        @Nullable
-        DomSelectionNav.DomPoint resolve(HtmlNode host) {
-            HtmlNode cur = host;
-            for (int idx : indices) {
-                if (idx < 0 || idx >= cur.children().size()) return null;
-                cur = cur.children().get(idx);
-            }
-            int max = cur instanceof io.github.bulixengine.core.dom.node.HtmlText t ? t.getLength() : cur.children().size();
-            return new DomSelectionNav.DomPoint(cur, Math.max(0, Math.min(offset, max)));
-        }
+    /** 元に戻せる変更 1 つ。スクリプトが先に変えた所では、できる分だけ行う（例外は投げない）。 */
+    sealed interface Step permits Placed, Replaced, Valued {
+        void undo();
+
+        void redo();
     }
 
-    sealed interface Entry permits ValueEntry, DomEntry {}
-
-    /** 入力欄（{@code <input>} / {@code <textarea>}）のスナップショット。 */
-    record ValueEntry(String value, int anchor, int caret) implements Entry {}
-
-    /** {@code contenteditable} の編集の根のスナップショット。 */
-    record DomEntry(List<HtmlNode> children, NodePath anchor, NodePath focus) implements Entry {
-        static DomEntry capture(HtmlNode host, @Nullable HtmlSelection sel) {
-            List<HtmlNode> cloned = new ArrayList<>(host.children().size());
-            for (HtmlNode child : host.children()) {
-                cloned.add(child.cloneNode(true));
-            }
-            if (sel != null && sel.getRangeCount() > 0) {
-                HtmlNode an = sel.getAnchorNode() instanceof HtmlNode n ? n : null;
-                HtmlNode fn = sel.getFocusNode() instanceof HtmlNode n ? n : null;
-                return new DomEntry(cloned,
-                        NodePath.capture(host, an, sel.getAnchorOffset()),
-                        NodePath.capture(host, fn, sel.getFocusOffset()));
-            }
-            NodePath root = new NodePath(new int[0], 0);
-            return new DomEntry(cloned, root, root);
+    /** 節 1 つの挿入（{@code added}）か取り外し。前後は、その場所の隣の節。 */
+    record Placed(HtmlNode node, HtmlNode parent, @Nullable HtmlNode prev, @Nullable HtmlNode next, boolean added) implements Step {
+        @Override
+        public void undo() {
+            place(!added);
         }
 
-        void apply(HtmlNode host, HtmlDocument doc) {
-            while (!host.children().isEmpty()) {
-                host.removeChild(host.children().get(host.children().size() - 1));
-            }
-            for (HtmlNode snap : children) {
-                host.appendChild(snap.cloneNode(true));
-            }
-            HtmlSelection sel = (HtmlSelection) doc.getSelection();
-            DomSelectionNav.DomPoint a = anchor.resolve(host);
-            DomSelectionNav.DomPoint f = focus.resolve(host);
-            if (a != null && f != null) {
-                sel.setBaseAndExtent(a.node(), a.offset(), f.node(), f.offset());
-            } else {
-                sel.collapse(host, 0);
+        @Override
+        public void redo() {
+            place(added);
+        }
+
+        private void place(boolean in) {
+            if (!in) {
+                if (node.parent() != null) node.parent().removeChild(node);
+            } else if (!DomSelectionNav.isInside(node, parent)) {
+                HtmlNode ref = next != null && next.parent() == parent ? next
+                        : prev != null && prev.parent() == parent ? (HtmlNode) prev.getNextSibling() : null;
+                parent.insertBefore(node, ref);
             }
         }
     }
 
-    private final Deque<Entry> undoStack = new ArrayDeque<>();
-    private final Deque<Entry> redoStack = new ArrayDeque<>();
+    /** 文字の節の {@code at} からの {@code removed} を {@code inserted} に替えた。 */
+    record Replaced(HtmlText node, int at, String removed, String inserted) implements Step {
+        @Override
+        public void undo() {
+            swap(inserted, removed);
+        }
 
-    /** 編集の前の状態を積み、やり直しを空にする。 */
-    void recordBefore(Entry before) {
-        undoStack.push(before);
-        while (undoStack.size() > MAX_ENTRIES) undoStack.removeLast();
-        redoStack.clear();
+        @Override
+        public void redo() {
+            swap(removed, inserted);
+        }
+
+        private void swap(String was, String now) {
+            int from = Math.min(at, node.getLength());
+            node.replaceData(from, Math.min(was.length(), node.getLength() - from), now);
+        }
     }
 
-    boolean canUndo() {
-        return !undoStack.isEmpty();
+    /**
+     * 入力欄の値の {@code at} からの {@code removed} を {@code inserted} に替えた。値は外からも替わるので、前後の値の長さとハッシュを持ち、今の値が
+     * それと違えば戻せない（{@link #applies}）。
+     */
+    record Valued(FieldInput fields, HtmlNode field, int at, String removed, String inserted, int before, int after) implements Step {
+        static Valued of(FieldInput fields, HtmlNode field, String was, String now) {
+            int from = 0, n = Math.min(was.length(), now.length()), end = 0;
+            while (from < n && was.charAt(from) == now.charAt(from)) from++;
+            while (end < n - from && was.charAt(was.length() - 1 - end) == now.charAt(now.length() - 1 - end)) end++;
+            return new Valued(fields, field, from, was.substring(from, was.length() - end), now.substring(from, now.length() - end),
+                    was.hashCode(), now.hashCode());
+        }
+
+        /** 今の値が、この変更を戻す（{@code redo} ならやり直す）前の値のままか。 */
+        boolean applies(boolean redo) {
+            String now = TextControls.value(field), part = redo ? removed : inserted;
+            return now.hashCode() == (redo ? before : after) && now.startsWith(part, at);
+        }
+
+        @Override
+        public void undo() {
+            swap(inserted, removed);
+        }
+
+        @Override
+        public void redo() {
+            swap(removed, inserted);
+        }
+
+        private void swap(String was, String now) {
+            String v = TextControls.value(field);
+            if (v.startsWith(was, at)) fields.write(field, v.substring(0, at) + now + v.substring(at + was.length()));
+        }
     }
 
-    boolean canRedo() {
-        return !redoStack.isEmpty();
+    /** 操作 1 つ。 */
+    static final class Unit {
+        private final Selected before;
+        private Selected after;
+        private final List<Step> steps = new ArrayList<>(2);
+        private final List<HtmlNode> targets = new ArrayList<>(1);
+
+        Unit(Selected before) {
+            this.before = after = before;
+        }
+
+        void add(Step done) {
+            steps.add(done);
+        }
+
+        /** 編集 1 つを終えた後の選択（移動のように 2 つの編集でできた操作なら、最後のものが残る）。 */
+        void after(Selected now) {
+            after = now;
+            if (!targets.contains(now.target())) targets.add(now.target());
+        }
+
+        /** 操作が変えた編集の対象（変えた順）。取り消しとやり直しの {@code input} は、この全部へ送る。 */
+        List<HtmlNode> targets() {
+            return List.copyOf(targets);
+        }
+
+        /** 操作を始めた編集の対象（移動なら引いた元）。取り消しとやり直しの {@code beforeinput} を送る先。 */
+        HtmlNode owner() {
+            return before.target();
+        }
+
+        /** 取り消した後（{@code redo} ならやり直した後）の選択。 */
+        Selected place(boolean redo) {
+            return redo ? after : before;
+        }
+
+        boolean isEmpty() {
+            return steps.isEmpty();
+        }
+
+        /** ここまでの変更を元に戻し、記録を空にする（未確定の文字を替えるとき・止められた移動をやめるとき）。 */
+        void rollback() {
+            apply(false);
+            steps.clear();
+        }
+
+        private void apply(boolean redo) {
+            if (redo) for (Step s : steps) s.redo();
+            else for (int i = steps.size() - 1; i >= 0; i--) steps.get(i).undo();
+        }
+
+        /** 対象が文書にあり、触る入力欄の値が操作の後（{@code redo} なら前）のままか。 */
+        private boolean usable(boolean redo) {
+            if (!place(redo).target().isConnected()) return false;
+            Map<HtmlNode, Boolean> seen = new IdentityHashMap<>(2);
+            for (int i = 0, n = steps.size(); i < n; i++) {
+                if (steps.get(redo ? i : n - 1 - i) instanceof Valued v && seen.put(v.field(), true) == null && !v.applies(redo)) return false;
+            }
+            return true;
+        }
     }
 
+    private final Deque<Unit> done = new ArrayDeque<>();
+    private final Deque<Unit> undone = new ArrayDeque<>();
+    /** 今の操作の記録先（操作の外では null）。 */
     @Nullable
-    Entry peekUndo() {
-        return undoStack.peek();
+    private Unit open;
+
+    /**
+     * 操作 1 つを行う: {@code body} の間の変更を 1 つの単位に記録する。別の操作の中なら（移動の 2 つの編集・受け手がした編集）、その単位に加わる。
+     * {@code selection} は今の選択。
+     */
+    boolean record(Supplier<Selected> selection, BooleanSupplier body) {
+        if (open != null) return body.getAsBoolean();
+        Unit unit = open = new Unit(selection.get());
+        try {
+            return body.getAsBoolean();
+        } finally {
+            open = null;
+            push(unit);
+        }
     }
 
-    @Nullable
-    Entry peekRedo() {
-        return redoStack.peek();
+    /** 今の操作の記録先（{@link #record} の中だけで呼ぶ）。 */
+    Unit unit() {
+        return java.util.Objects.requireNonNull(open, "操作の外では記録できない");
     }
 
-    /** 取り消し: 今の状態をやり直しへ積み、1 つ前の状態を返す。空なら null。 */
-    @Nullable
-    Entry undo(Entry current) {
-        if (undoStack.isEmpty()) return null;
-        Entry prev = undoStack.pop();
-        redoStack.push(current);
-        return prev;
+    /** 済んだ操作を積む（変更が無ければ何もしない）。やり直しは空になる。 */
+    void push(Unit unit) {
+        if (unit.isEmpty()) return;
+        while (!done.isEmpty() && !done.peek().before.target().isConnected()) done.pop(); // 外した欄の履歴を持ち続けない
+        done.push(unit);
+        while (done.size() > LIMIT) done.removeLast();
+        undone.clear();
     }
 
-    /** やり直し: 今の状態を取り消しへ積み、1 つ先の状態を返す。空なら null。 */
+    /** 次に取り消す（{@code redo} ならやり直す）操作。もう戻せない操作は捨てて、その前のものを返す（無いか、操作の途中なら null）。 */
     @Nullable
-    Entry redo(Entry current) {
-        if (redoStack.isEmpty()) return null;
-        Entry next = redoStack.pop();
-        undoStack.push(current);
-        return next;
+    Unit next(boolean redo) {
+        Deque<Unit> from = redo ? undone : done;
+        while (open == null && !from.isEmpty()) {
+            if (from.peek().usable(redo)) return from.peek();
+            from.pop();
+        }
+        return null;
+    }
+
+    /** {@link #next} の操作を取り消す（{@code redo} ならやり直す）。選択とイベントは呼び手が扱う。 */
+    void apply(boolean redo) {
+        Unit unit = (redo ? undone : done).pop();
+        unit.apply(redo);
+        (redo ? done : undone).push(unit);
+    }
+
+    void clear() {
+        done.clear();
+        undone.clear();
     }
 }

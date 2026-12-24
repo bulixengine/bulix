@@ -12,6 +12,7 @@ import io.github.bulixengine.core.layout.fragment.InlineFlow;
 import io.github.bulixengine.core.layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.layout.fragment.LayoutSession;
 import io.github.bulixengine.core.layout.fragment.LineFragment;
+import io.github.bulixengine.core.layout.fragment.LinePiece;
 import io.github.bulixengine.core.layout.fragment.WritingModeConverter;
 import io.github.bulixengine.core.layout.fragment.ScrollableOverflow;
 import io.github.bulixengine.core.layout.fragment.TableBorderPaint;
@@ -368,7 +369,7 @@ public final class SceneEmitter {
                                 r[0], r[1]);
                     } else if (child.lines != null) { // 流れの外の子と空白だけの匿名の塊は行を持たない（M3g-11 で見つけた）
                         for (LineFragment l : child.lines) {
-                            for (LineFragment.Piece p : l.pieces()) {
+                            for (LinePiece p : l.pieces()) {
                                 SceneInlineBuilder.collectAncestors(b, lb, p.text(), d, anon, cbw, session);
                             }
                             for (LineFragment.Span sp : l.spans()) {

@@ -70,7 +70,7 @@ class HangingSpaceAlignTest {
         String text = wrapped();
         LayoutFragment f = layout("text-align:right;white-space:break-spaces", text);
         LineFragment l = f.lines[0];
-        LineFragment.Piece last = l.pieces()[l.pieces().length - 1];
+        LinePiece last = l.pieces()[l.pieces().length - 1];
         assertEquals(W, l.x() + last.x() + last.width(), 0.5f, "break-spaces の空白はぶら下がらず行に入る");
     }
 }

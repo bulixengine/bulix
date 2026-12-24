@@ -12,7 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * M5-4a: シーンの文字の命令は、レイアウトが行に置いた文字の片（{@link LineFragment.Piece}）ごとに 1 つで、幅は片の幅そのもの。
+ * M5-4a: シーンの文字の命令は、レイアウトが行に置いた文字の片（{@link LinePiece}）ごとに 1 つで、幅は片の幅そのもの。
  * シーンは語に分けて送り幅を測り直さない（以前は語ごとに測り直し、語ごとに命令を作っていた。測る書体と描く書体が違うと語の間が空いた）。
  */
 class TextRunPerPieceTest {
@@ -20,7 +20,7 @@ class TextRunPerPieceTest {
     private static void pieces(LayoutFragment f, List<String> out) {
         if (f.lines != null) {
             for (LineFragment l : f.lines) {
-                for (LineFragment.Piece p : l.pieces()) {
+                for (LinePiece p : l.pieces()) {
                     if (!p.string().isBlank()) out.add(p.string() + "|" + p.width());
                 }
                 for (PlacedFragment a : l.atoms()) pieces(a.frag(), out);

@@ -371,7 +371,7 @@ public final class OutlineFontFace implements FontFace {
     }
 
     /**
-     * {@code x}（文字列の左端からの px）に最も近い字の境目（char の位置、代用対の途中には置かない）。
+     * {@code x}（文字列の左端からの px）に最も近い字の境目（char の位置、代用対の途中には置かない。字のちょうど真ん中は左の境目。Chrome と同じ）。
      * {@code positions} は {@link #positions} の結果。
      */
     public static int nearestBoundary(String text, float[] positions, double x) {
@@ -379,7 +379,7 @@ public final class OutlineFontFace implements FontFace {
         int prev = 0;
         for (int i = 0; i < text.length(); ) {
             int next = text.offsetByCodePoints(i, 1);
-            if (x < (positions[prev] + positions[next]) / 2.0) return prev;
+            if (x <= (positions[prev] + positions[next]) / 2.0) return prev;
             prev = next;
             i = next;
         }

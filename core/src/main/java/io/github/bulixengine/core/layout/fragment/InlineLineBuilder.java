@@ -201,7 +201,7 @@ final class InlineLineBuilder implements TextRun.Sink {
                 trail = closingEdges(i);
                 atom(i, items.whiteSpace(i));
             }
-            case InlineItems.BREAK -> newLine(false);
+            case InlineItems.BREAK -> breakLine(n, 0);
             case InlineItems.WBR -> {
                 if (items.whiteSpace(i).wraps()) seam.afterWrapSpace = true;
             }
@@ -516,7 +516,13 @@ final class InlineLineBuilder implements TextRun.Sink {
     }
 
     @Override
-    public void forcedBreak() {
+    public void forcedBreak(int at) {
+        breakLine(run.box(), at);
+    }
+
+    /** 箱 {@code box} の改行（{@code <br>} か、改行を保った文字の {@code at} 番目）で行を終える。 */
+    private void breakLine(BoxNode box, int at) {
+        pc.endsAt(box, at);
         newLine(false);
     }
 
@@ -648,27 +654,21 @@ final class InlineLineBuilder implements TextRun.Sink {
         }
         int k = pc.size();
         int[] order = null;
-        boolean[] rtl = null;
+        boolean[] rtl = null, atomRtl = null;
         if (bline != null) { // 双方向の並べ替え: 片・原子・箱の分を視覚の順に置き直す（M8-6 ①）
             if (trailingSpace > 0) bline.dropTrailingCarry();
             if (bline.reorders()) {
                 end = bline.compose(k, pc.x, pc.w, pc.gapAt, aPos, spanAt);
                 order = bline.pieceOrder;
                 rtl = bline.pieceRtl;
+                atomRtl = bline.atomRtl;
             }
             bline.clear();
         }
         float lineH = LayoutUnit.snap(Math.max(asc + desc, trees == null ? 0 : trees.maxHeight()));
         if (trees != null) asc = trees.ascent(asc, desc); // bottom の高い部分木は行を上へ伸ばす（AlignedSubtrees#ascent）
-        LineFragment.Piece[] pieces = pc.build(order, lineH, asc, trees);
-        boolean[] mask = null; // 右から左の片の印（無い行は null。片は向きの欄を持たない）
-        if (rtl != null) {
-            for (int j = 0; j < k; j++) {
-                if (!rtl[order[j]]) continue;
-                if (mask == null) mask = new boolean[k];
-                mask[j] = true;
-            }
-        }
+        LinePiece[] pieces = pc.build(order, lineH, asc, trees);
+        boolean[] mask = pc.marksIn(order, rtl); // 右から左の片の印（無い行は null。片は向きの欄を持たない）
         float lineBase = LayoutUnit.snap(asc);
         float hangs = x == tailHangX ? Math.min(tailHang, end) : 0;
         float width = soft || tailCollapses ? end - hangs : Math.max(end - hangs, Math.min(end, lineW)), off = lineL;
@@ -703,7 +703,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         aFrag.clear();
         aPos.clear();
         spanAt.clear();
-        lines.add(new LineFragment(LayoutUnit.snap(off), cursor, width, lineH, lineBase, pieces, atoms, spans, pc.marks(mask, pieces)));
+        lines.add(new LineFragment(LayoutUnit.snap(off), cursor, width, lineH, lineBase, pieces, atoms, spans, pc.marks(mask, atomRtl, pieces, atoms.length)));
         cursor += lineH;
         pc.clear();
         if (trees != null) trees.clear();

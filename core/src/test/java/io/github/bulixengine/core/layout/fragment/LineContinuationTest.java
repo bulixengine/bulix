@@ -24,7 +24,7 @@ class LineContinuationTest {
         List<String> out = new ArrayList<>();
         for (LineFragment l : f.lines) {
             StringBuilder sb = new StringBuilder();
-            for (LineFragment.Piece p : l.pieces()) sb.append(p.string());
+            for (LinePiece p : l.pieces()) sb.append(p.string());
             out.add(sb.toString().strip());
         }
         return out;

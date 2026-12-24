@@ -146,6 +146,23 @@ public final class ChangeLedger {
         return false;
     }
 
+    /** {@link #pendingAround} が 1 つずつ確かめる追記の数の上限（これより多ければ、当たる変更があるとみなす）。 */
+    private static final int AROUND_LIMIT = 64;
+
+    /**
+     * 凍結の前の追記に、節 {@code scope} の部分木か祖先の（か、節を絞れない）、種別 {@code except} 以外の変更があるか（あふれも含む）。文書のほかの所の
+     * 変更では、{@code scope} の中身の問いのためにフレームを組まない（M6a-9）。
+     */
+    public synchronized boolean pendingAround(HtmlNode scope, ChangeKind except) {
+        if (overflow || count > AROUND_LIMIT) return pendingOtherThan(except);
+        for (int i = 0; i < count; i++) {
+            if (kinds[i] == except.ordinal()) continue;
+            HtmlNode n = nodes[i];
+            if (n == null || scope.contains(n) || n.contains(scope)) return true;
+        }
+        return false;
+    }
+
     /** 凍結前の追記の種別の並び（観測・テスト用）。 */
     public synchronized ChangeKind[] pendingKinds() {
         ChangeKind[] all = ChangeKind.values(), out = new ChangeKind[count];

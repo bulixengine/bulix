@@ -13,24 +13,27 @@ import java.util.Arrays;
  * @param atoms    行に置いたインライン水準の原子（{@code inline-block} など。{@code x} は行の左端、{@code y} は行の上端基準の
  *                 border-box の左上。無ければ空）
  * @param spans    行に載ったインライン要素の箱の、この行の分（背景・枠線を描く断片。入れ子は外側が先。無ければ空）
- * @param marks    右から左の片とハイフンの印（{@link Marks}）。どちらも無い行は null で、片も行も欄を増やさない（M8-6 ①②）
+ * @param marks    右から左の片・ハイフン・物の無い行を終えた改行の印（{@link Marks}）。どれも無い行は null で、片も行も欄を増やさない（M8-6 ①②）
  */
-public record LineFragment(float x, float y, float width, float height, float baseline, Piece[] pieces, PlacedFragment[] atoms,
+public record LineFragment(float x, float y, float width, float height, float baseline, LinePiece[] pieces, PlacedFragment[] atoms,
                            Span[] spans, Marks marks) {
 
     /**
-     * 行の印。{@code rtl} は片ごとの、右から左の段（奇数の段）に置いたかの印（{@code pieces} と同じ添字。右から左の片が無ければ null。行の
-     * 中の片の並べ替えはレイアウトが済ませてある。{@link BidiLine}。M8-6 ①）。{@code hyphen} は {@code &shy;} の後ろで割った行の末に描く
+     * 行の印。{@code rtl} は片ごと、続けて原子ごとの、右から左の段（奇数の段）に置いたかの印（{@code pieces} の添字の後ろに {@code atoms} の添字が
+     * 続く。どれも左から右なら null。行の中の並べ替えはレイアウトが済ませてある。{@link BidiLine}。M8-6 ①）。{@code hyphen} は {@code &shy;} の後ろで割った行の末に描く
      * ハイフン（{@code hyphenate-character}）で、片 {@code hyphenAt} の論理の順の末に描く（幅は片の幅に含む。無ければ null。M8-6 ②）。
+     * {@code end} は文字の片も原子も無い行を終えた改行で、{@code <br>} の箱か、改行を保った文字の箱（改行は {@code endAt} 番目の文字）。載った物の
+     * 無い行も、文書のどこの行かを自分で答える（編集のキャレットが空の行を数え直さない。載った物のある行と、改行で終わらない行は null。M6a-9）。
      */
-    public record Marks(boolean[] rtl, String hyphen, int hyphenAt) {
-        static Marks of(boolean[] rtl, String hyphen, int hyphenAt) {
-            return rtl == null && hyphen == null ? null : new Marks(rtl, hyphen, hyphen == null ? -1 : hyphenAt);
+    public record Marks(boolean[] rtl, String hyphen, int hyphenAt, BoxNode end, int endAt) {
+        static Marks of(boolean[] rtl, String hyphen, int hyphenAt, BoxNode end, int endAt) {
+            return rtl == null && hyphen == null && end == null ? null : new Marks(rtl, hyphen, hyphen == null ? -1 : hyphenAt, end, end == null ? -1 : endAt);
         }
 
         @Override
         public boolean equals(Object o) {
-            return o instanceof Marks m && Arrays.equals(m.rtl, rtl) && java.util.Objects.equals(m.hyphen, hyphen) && m.hyphenAt == hyphenAt;
+            return o instanceof Marks m && Arrays.equals(m.rtl, rtl) && java.util.Objects.equals(m.hyphen, hyphen) && m.hyphenAt == hyphenAt
+                    && m.end == end && m.endAt == endAt;
         }
 
         @Override
@@ -62,43 +65,7 @@ public record LineFragment(float x, float y, float width, float height, float ba
         }
     }
 
-    /**
-     * 文字の節 {@code text} の {@code [start, end)}（正規化済みの文字列の位置）を、行の左端から {@code x} に幅 {@code width} で置く。
-     * 縦はレイアウトが {@code vertical-align} まで決めた位置の記録（M8-6 ④。描画とはみ出しの計算は読むだけで、ベースラインの式を写さない）:
-     * {@code top} は行の上端から文字の並び（高さ {@code height} = 自分の {@code line-height}）の上端まで、{@code base} は並びの上端から字を
-     * 描くベースラインまで、{@code descent} は字を描くベースラインから書体の内容領域の下端まで（{@link Baselines}。最初の行の書式も込み）。
-     * 右から左の段に置いたか・行の末のハイフンは行の印（{@link LineFragment#rtl(int)}・{@link LineFragment#hyphen(int)}）。
-     */
-    public record Piece(BoxNode text, int start, int end, float x, float width, float top, float height, float base, float descent) {
-        /** 相対位置の箱の中の片を {@code (dx, dy)} だけずらした片（M9-1 ⓪）。 */
-        Piece moved(float dx, float dy) {
-            return new Piece(text, start, end, x + dx, width, top + dy, height, base, descent);
-        }
-
-        /** 横の位置と幅だけを変えた片（両端揃え・語への分割）。 */
-        Piece at(int start, int end, float x, float width) {
-            return new Piece(text, start, end, x, width, top, height, base, descent);
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            return o instanceof Piece p && p.text == text && p.start == start && p.end == end
-                    && Float.compare(p.x, x) == 0 && Float.compare(p.width, width) == 0 && Float.compare(p.top, top) == 0
-                    && Float.compare(p.height, height) == 0 && Float.compare(p.base, base) == 0 && Float.compare(p.descent, descent) == 0;
-        }
-
-        @Override
-        public int hashCode() {
-            return (System.identityHashCode(text) * 31 + start) * 31 + end;
-        }
-
-        /** 載っている文字列（論理の順）。 */
-        public String string() {
-            return text.text.substring(start, end);
-        }
-    }
-
-    /** 片 {@code i} を右から左の段（奇数の段）に置いたか（描画は文字を逆順・対の括弧を反転して描く）。 */
+    /** 片 {@code i}（片の数を足した番号なら原子）を右から左の段（奇数の段）に置いたか（描画は文字を逆順・対の括弧を反転して描く）。 */
     public boolean rtl(int i) {
         return marks != null && marks.rtl != null && marks.rtl[i];
     }

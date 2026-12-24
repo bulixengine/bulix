@@ -28,9 +28,9 @@ final class BidiLine {
     private boolean[] carry = new boolean[16];
     private Open[] owner = new Open[16];
     private int n;
-    /** {@link #compose} の結果: 文字の片を視覚の順に並べた片の番号と、片ごとの右から左の印。 */
+    /** {@link #compose} の結果: 文字の片を視覚の順に並べた片の番号と、片ごと・原子ごとの右から左の印。 */
     int[] pieceOrder;
-    boolean[] pieceRtl;
+    boolean[] pieceRtl, atomRtl;
 
     BidiLine(byte base) {
         this.base = base;
@@ -168,6 +168,7 @@ final class BidiLine {
         }
         pieceOrder = new int[pieces];
         pieceRtl = new boolean[pieces];
+        atomRtl = new boolean[aPos.size()];
         int placed = 0;
         float x = 0, gapX = Float.NaN;
         for (int p = 0; p < m; p++) {
@@ -194,6 +195,7 @@ final class BidiLine {
                 }
                 case ATOM -> {
                     aPos.get(ref[i])[0] = x + lead[i];
+                    atomRtl[ref[i]] = (level[i] & 1) != 0;
                     x += width[i];
                     gapX = Float.NaN;
                 }

@@ -26,7 +26,8 @@ public final class TextControls {
         if (selection(field).set(a, c, false)) changed(field, a != c);
     }
 
-    private static String value(HtmlNode field) {
+    /** 欄の値（{@code value} 属性。無ければ空）。 */
+    public static String value(HtmlNode field) {
         return field.getAttributeOr("value", "");
     }
 

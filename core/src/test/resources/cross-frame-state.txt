@@ -161,6 +161,8 @@ common/input/InputRouter#seenEdit,seenField | CARRY | 前に描き直しを頼�
 common/view/InputSessionState#lastClickNode,lastClickTime,lastEventTime,lastRangeText,lastRatio,lastSentX,lastSentY | NONE | 入力の途中経過（ダブルクリック・ドラッグの判定） | - | -
 common/view/SmoothScrolls#lastMs | NONE | なめらかなスクロールの時刻の歩み（動きの状態そのもの） | - | -
 common/input/TextEditController#lastClickAt,lastClickField,lastClickX,lastClickY | NONE | 入力（ダブルクリックの判定） | - | -
+common/input/HostEditor#text | CARRY | 編集の根の平文（段落とブロックの木。M6a-9） | 箱（BoxNode）の実体（==）が同じ段落とブロックだけをそのまま使う。フォーカスが離れたら捨てる | EditTextTest#everyPositionHasItsBoundaryPoint, EditTextTest#keepsEverythingButTheChangedParagraph
+common/input/HostEditor | NONE | view history kept composition | 部品への参照と、入力の途中経過（DOM の境界点では表せないキャレットの行と桁・変換中の文字。M6a-9） | -
 web/FilePropertyBag#lastModified | NONE | File API の辞書 FilePropertyBag.lastModified（名前が last* だがフレームを持ち越さない。M6f-3F） | - | -
 
 # ---- 外の資源の世代（M3f-3。決定 CA）----

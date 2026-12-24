@@ -22,7 +22,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * M6f-3H: テキスト欄の重ね描き（{@link TextFieldOverlay}）と {@code contenteditable}（{@link DomCaretGeometry}）が
+ * M6f-3H: テキスト欄の重ね描き（{@link TextFieldOverlay}）と {@code contenteditable}（{@link EditLines}）が
  * 要素の言語を書体解決の鍵に渡し、キャレット位置が言語別字形の送り幅と一致することを検証する。
  */
 class ElementLanguageOverlayTest {
@@ -35,7 +35,7 @@ class ElementLanguageOverlayTest {
     }
 
     @Test
-    @DisplayName("TextFieldOverlay と DomCaretGeometry が (family, language) で同じ書体を引き、キャレットが一致する")
+    @DisplayName("TextFieldOverlay と EditLines が (family, language) で同じ書体を引き、キャレットが一致する")
     void overlayAndContentEditableCaretUseElementLanguage() {
         SystemFonts real = loclCatalog();
         List<String> keys = new CopyOnWriteArrayList<>();
@@ -96,8 +96,7 @@ class ElementLanguageOverlayTest {
 
             // contenteditable のキャレットも zh-Hans の送り幅（90px）
             HtmlNode ceNode = (HtmlNode) host.document().getElementById("ce");
-            HtmlNode textNode = ceNode.children().get(0);
-            float[] ceCaret = DomCaretGeometry.caretRect(host.ui(), ceNode, textNode, 1);
+            float[] ceCaret = new EditLines(host.ui(), EditText.of(host.ui().boxOf(ceNode), null)).caret(new EditLines.Spot(1));
             assertNotNull(ceCaret);
             assertEquals(90f, ceCaret[0], 1f, "contenteditable zh-Hans キャレットは 90px 進む");
         }

@@ -17,7 +17,7 @@ class QuotesTest {
         LayoutFragment f = InlineTextTest.frag(v.frame(), id);
         assertNotNull(f, id);
         StringBuilder sb = new StringBuilder();
-        for (LineFragment l : f.lines) for (LineFragment.Piece p : l.pieces()) sb.append(p.string());
+        for (LineFragment l : f.lines) for (LinePiece p : l.pieces()) sb.append(p.string());
         return sb.toString().replace(" ", "");
     }
 

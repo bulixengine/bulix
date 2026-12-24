@@ -51,8 +51,8 @@ final class TextRun {
         /** 保った空白の中のタブ（次のタブ位置まで進む）。 */
         void tab(int at, boolean first);
 
-        /** 保った改行。 */
-        void forcedBreak();
+        /** 保った改行（節の文字の {@code at} 番目）。 */
+        void forcedBreak(int at);
 
         /**
          * これから測る語の書式（既定は走査した節の書式 {@code scanned}）。行を組む側は {@code ::first-line} の 1 行目の間だけ別の
@@ -204,7 +204,7 @@ final class TextRun {
             int from = 0;
             for (int nl; (nl = t.indexOf('\n', from)) >= 0; from = nl + 1) {
                 segment(r, from, nl, k);
-                k.forcedBreak();
+                k.forcedBreak(nl);
             }
             segment(r, from, t.length(), k);
         } else {

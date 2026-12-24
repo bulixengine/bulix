@@ -39,7 +39,7 @@ class InlineBreakingTest {
         List<String> out = new ArrayList<>();
         for (LineFragment l : p.lines) {
             StringBuilder sb = new StringBuilder();
-            LineFragment.Piece[] ps = l.pieces();
+            LinePiece[] ps = l.pieces();
             for (int i = 0; i < ps.length; i++) sb.append(l.visual(i, ps[i].string()));
             out.add(sb.toString().replace("\u00AD", ""));
         }
@@ -141,7 +141,7 @@ class InlineBreakingTest {
         assertEquals(2, l.size(), l.toString());
         assertTrue(l.get(0).equals("abcdef\u2010") || l.get(0).equals("abcdef-"), l.toString());
         assertEquals("gh", l.get(1));
-        LineFragment.Piece[] first = p.lines[0].pieces();
+        LinePiece[] first = p.lines[0].pieces();
         assertNotNull(p.lines[0].hyphen(first.length - 1), "ハイフンは行の印として最後の片に付く");
         assertNull(p.lines[1].marks(), "最後の行は印を持たない（片も行も欄を増やさない）");
     }
@@ -197,8 +197,8 @@ class InlineBreakingTest {
         SpikeView v = view("<div id=p style='line-height:normal'>x<span style='vertical-align:top'><span style='font-size:60px'>A</span>"
                 + "<span>b</span></span></div>");
         LineFragment l = frag(v, "p").lines[0];
-        LineFragment.Piece big = null, small = null;
-        for (LineFragment.Piece pc : l.pieces()) {
+        LinePiece big = null, small = null;
+        for (LinePiece pc : l.pieces()) {
             if (pc.string().equals("A")) big = pc;
             if (pc.string().equals("b")) small = pc;
         }
@@ -214,8 +214,8 @@ class InlineBreakingTest {
         SpikeView v = view("<div id=p>x<span style='vertical-align:bottom'><span style='font-size:60px'>A</span><span>b</span></span>"
                 + "<span style='display:inline-block;height:200px;width:1px'></span></div>");
         LineFragment l = frag(v, "p").lines[0];
-        LineFragment.Piece big = null, small = null;
-        for (LineFragment.Piece pc : l.pieces()) {
+        LinePiece big = null, small = null;
+        for (LinePiece pc : l.pieces()) {
             if (pc.string().equals("A")) big = pc;
             if (pc.string().equals("b")) small = pc;
         }
@@ -235,8 +235,8 @@ class InlineBreakingTest {
                 + "<div id=t style='font-size:20px;line-height:1'>x<span style='vertical-align:top;font-size:60px'>X</span></div>");
         for (String id : new String[] {"b", "t"}) {
             LineFragment l = frag(v, id).lines[0];
-            LineFragment.Piece small = null, big = null;
-            for (LineFragment.Piece pc : l.pieces()) {
+            LinePiece small = null, big = null;
+            for (LinePiece pc : l.pieces()) {
                 if (pc.string().equals("x")) small = pc;
                 if (pc.string().equals("X")) big = pc;
             }
@@ -283,8 +283,8 @@ class InlineBreakingTest {
         SpikeView v = view("<div id=p style='font-size:10px;line-height:10px'>x<span style='vertical-align:top;line-height:normal'>"
                 + "<span style='font-size:40px'>A</span><span style='vertical-align:-30px'>b</span></span></div>");
         LineFragment l = frag(v, "p").lines[0];
-        LineFragment.Piece big = null, small = null;
-        for (LineFragment.Piece pc : l.pieces()) {
+        LinePiece big = null, small = null;
+        for (LinePiece pc : l.pieces()) {
             if (pc.string().equals("A")) big = pc;
             if (pc.string().equals("b")) small = pc;
         }

@@ -12,6 +12,7 @@ import io.github.bulixengine.core.layout.fragment.FirstLine;
 import io.github.bulixengine.core.layout.fragment.InlineFlow;
 import io.github.bulixengine.core.layout.fragment.LayoutSession;
 import io.github.bulixengine.core.layout.fragment.LineFragment;
+import io.github.bulixengine.core.layout.fragment.LinePiece;
 import io.github.bulixengine.core.layout.fragment.PlacedFragment;
 import io.github.bulixengine.core.layout.fragment.WritingModeConverter;
 
@@ -231,9 +232,9 @@ final class SceneInlineBuilder {
                     eb.runs.add(new SceneRun(r[0], r[1], r[2], r[3], null, sp.baseline(), sp.startEdge(), sp.endEdge(), null, fr.wm()));
                 }
             }
-            LineFragment.Piece[] ps = l.pieces();
+            LinePiece[] ps = l.pieces();
             for (int i = 0, j; i < ps.length; i = j) {
-                LineFragment.Piece p = ps[i];
+                LinePiece p = ps[i];
                 j = i + 1;
                 Draft tb = boxes.get(p.text());
                 if (tb == null) continue;
@@ -264,7 +265,7 @@ final class SceneInlineBuilder {
      * 片 {@code q} が、右の端 {@code right} で終わる同じ節の片 {@code p} の視覚の順の続きか（同じ縦の位置で隙間が無い）。{@code word-spacing} の
      * ある節はまとめない（レイアウトが語ごとに割った片の中の空白に足した幅を、1 つの命令の書体の送りでは描けない。M8-16 ⑰）。
      */
-    private static boolean continues(LineFragment.Piece q, LineFragment.Piece p, float right) {
+    private static boolean continues(LinePiece q, LinePiece p, float right) {
         long ws = p.text().style.inherited.wordSpacing;
         boolean spaced = io.github.bulixengine.core.css.CssLength.isDeclared(ws) && !io.github.bulixengine.core.css.CssLength.isKeyword(ws);
         return q.text() == p.text() && !spaced && Math.abs(q.x() - right) < 0.01f && q.top() == p.top() && q.height() == p.height()

@@ -342,6 +342,15 @@ public final class V3Frame {
 
     /** 要素 {@code node} の算出スタイル（CSSOM の {@code getComputedStyle}）。 */
     public io.github.bulixengine.core.css.ComputedStyle styleOf(HtmlNode node) {
+        io.github.bulixengine.core.box.BoxNode b = boxOf(node);
+        return b != null && b.kind != io.github.bulixengine.core.box.BoxKind.TEXT ? new io.github.bulixengine.core.css.ComputedStyle(b.style) : null;
+    }
+
+    /**
+     * 直近のフレームの節 {@code node} の箱（無ければ null）。箱の子は DOM の子と 1 対 1 なので、根から節までの子の位置だけで下りる（費用は木の
+     * 深さで、文書の大きさに比例しない）。
+     */
+    io.github.bulixengine.core.box.BoxNode boxOf(HtmlNode node) {
         io.github.bulixengine.core.box.BoxNode b = pipeline != null ? pipeline.boxRoot() : null;
         if (b == null || node == null) return null;
         java.util.ArrayDeque<HtmlNode> path = new java.util.ArrayDeque<>();
@@ -353,7 +362,7 @@ public final class V3Frame {
             b = b.children.get(i);
             parent = cur;
         }
-        return b.node == node && b.kind != io.github.bulixengine.core.box.BoxKind.TEXT ? new io.github.bulixengine.core.css.ComputedStyle(b.style) : null;
+        return b.node == node ? b : null;
     }
 
     /**

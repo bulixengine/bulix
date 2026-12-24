@@ -98,7 +98,7 @@ final class SpikeView {
         if (f.lines != null) {
             for (LineFragment l : f.lines) {
                 StringBuilder sb = new StringBuilder();
-                for (LineFragment.Piece p : l.pieces()) sb.append('[').append(p.string()).append('@').append(fmt(p.x())).append(']');
+                for (LinePiece p : l.pieces()) sb.append('[').append(p.string()).append('@').append(fmt(p.x())).append(']');
                 for (LineFragment.Span sp : l.spans()) {
                     sb.append('{').append(sp.box().node.tag).append(idOf(sp.box().node)).append('@').append(fmt(sp.x())).append(',').append(fmt(sp.y()))
                             .append(' ').append(fmt(sp.width())).append('x').append(fmt(sp.height())).append(sp.startEdge() ? "<" : "").append(sp.endEdge() ? ">" : "").append('}');

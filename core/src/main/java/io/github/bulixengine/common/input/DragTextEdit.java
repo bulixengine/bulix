@@ -1,171 +1,59 @@
 package io.github.bulixengine.common.input;
 
-import io.github.bulixengine.common.view.EngineView;
-import io.github.bulixengine.common.input.DomSelectionNav.DomPoint;
+import io.github.bulixengine.common.input.TargetEditor.SourceSelection;
 import io.github.bulixengine.core.dom.node.EditableDom;
-import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.HtmlSelection;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 入力欄（{@code <input>}/{@code <textarea>}）と {@code contenteditable}（M6f-3E）の間で
- * ドラッグ＆ドロップによる文字移動・コピーを行う部品（M6f-3F）。
- *
- * <p>すべての変更は既存の {@code beforeinput}（{@code insertFromDrop} / {@code deleteByDrag}）→ 履歴 → DOM/値 → {@code input}
- * の順を使う。</p>
+ * 編集の対象（入力欄と {@code contenteditable} の編集の根）の間の、ドラッグ＆ドロップによる文字の移動とコピー（M6f-3F）。位置はどちらの種類でも
+ * 文字の添字なので、手順は 1 つだけ。移動（{@code deleteByDrag} と {@code insertFromDrop} の 2 つの編集）は、履歴の 1 つの操作になる（M6a-9）。
  */
 final class DragTextEdit {
     private DragTextEdit() {}
 
-    /** ドラッグ元の選択文字と、元の編集対象での範囲。 */
-    record SourceSelection(String text, @Nullable HtmlNode owner, boolean isTextField,
-                           int fieldStart, int fieldEnd,
-                           @Nullable DomPoint domStart, @Nullable DomPoint domEnd) {
-        boolean isEditableSource() {
-            return owner != null && (isTextField ? fieldEnd > fieldStart : domStart != null && domEnd != null);
-        }
-    }
-
     /** 編集可能なドロップ先（書込可能な入力欄または {@code contenteditable} の編集の根）。無ければ null。 */
     @Nullable
-    static HtmlNode editableDropTarget(@Nullable HtmlNode node) {
-        if (node == null) return null;
-        if (TextEditController.isTextField(node)) {
-            return node.hasAttribute("readonly") || node.hasAttribute("disabled") ? null : node;
-        }
-        if (EditableDom.isContentEditable(node)) {
-            return editingHostOf(node);
-        }
-        return null;
+    static HtmlNode editableDropTarget(TextEditController edit, @Nullable HtmlNode node) {
+        if (TextEditController.isTextField(node)) return edit.editor(node).writable(node) ? node : null;
+        return node != null && EditableDom.isContentEditable(node) ? editingHostOf(node) : null;
     }
 
     /** {@code node} が属する編集の根（editing host）。 */
     @Nullable
-    static HtmlNode editingHostOf(@Nullable HtmlNode node) {
-        for (HtmlNode cur = node; cur != null; cur = cur.parent()) {
-            if (EditableDom.isEditingHost(cur)) return cur;
-        }
+    private static HtmlNode editingHostOf(@Nullable HtmlNode node) {
+        for (HtmlNode cur = node; cur != null; cur = cur.parent()) if (EditableDom.isEditingHost(cur)) return cur;
         return null;
     }
 
-    /** 押下した点が既存の非折りたたみ選択の上にあるか調べ、ドラッグ候補の {@link SourceSelection} を返す。 */
+    /** 押下した点が空でない選択の上にあれば、ドラッグの元の {@link SourceSelection}。 */
     @Nullable
-    static SourceSelection selectionAtPress(EngineView view, TextEditController edit,
-                                              @Nullable HtmlNode pressed, double x, double y) {
-        if (pressed == null) return null;
-        if (TextEditController.isTextField(pressed)) {
-            TextEditing.State st = edit.state(pressed);
-            String val = TextEditController.valueOf(pressed);
-            st.clampTo(val);
-            if (!st.hasSelection()) return null;
-            int at = edit.caretAt(pressed, x, y);
-            if (at >= st.start() && at <= st.end()) {
-                return new SourceSelection(st.selected(val), pressed, true, st.start(), st.end(), null, null);
-            }
-            return null;
-        }
-        HtmlNode host = editingHostOf(pressed);
-        if (host != null && host.getOwnerDocument() instanceof HtmlDocument doc) {
-            HtmlSelection sel = DomSelectionNav.selectionInside(host);
-            if (sel == null || sel.isCollapsed()) return null;
-            DomPoint pt = DomCaretGeometry.pointToDom(view, host, x, y);
-            if (pt == null) return null;
-            DomPoint[] r = EditText.editRange(host, sel);
-            if (r == null) return null;
-            DomPoint s = r[0], e = r[1];
-            if (DomSelectionNav.compare(pt, s) >= 0 && DomSelectionNav.compare(pt, e) <= 0) {
-                String text = DomMutations.plainText(sel);
-                if (!text.isEmpty()) {
-                    return new SourceSelection(text, host, false, 0, 0, s, e);
-                }
-            }
-        }
-        return null;
+    static SourceSelection selectionAtPress(TextEditController edit, @Nullable HtmlNode pressed, double x, double y) {
+        HtmlNode target = TextEditController.isTextField(pressed) ? pressed : editingHostOf(pressed);
+        return target == null ? null : edit.editor(target).selectionAt(target, x, y);
     }
 
     /**
-     * 編集可能な対象へドロップを実行する。{@code dropEffect} が {@code "move"} かつ {@code source} が編集元なら
-     * {@code deleteByDrag} と {@code insertFromDrop} の両方を行う。
+     * 編集の対象 {@code target} へ文字列を落とし、入れた文字を選ぶ。{@code dropEffect} が {@code "move"} で、元が書き込める編集の対象なら、先に元の文字を
+     * 消す（それを止められたら、消さずに写す）。同じ対象の中でも別の対象の間でも、手順とイベントの順は同じ（Chrome と同じ）。入れるのを止められたら、消した
+     * 文字を戻す（Chrome は消えたままにする）。
      */
-    static boolean performDrop(EngineView view, TextEditController edit, InputFocus focus,
-                               HtmlNode targetHost, double x, double y,
-                               String text, String dropEffect, @Nullable SourceSelection source) {
+    static boolean performDrop(TextEditController edit, InputFocus focus, HtmlNode target, double x, double y, String text, String dropEffect,
+                               @Nullable SourceSelection source) {
         if (text == null || text.isEmpty()) return false;
-        boolean move = "move".equals(dropEffect) && source != null && source.isEditableSource()
-                && !source.owner().hasAttribute("readonly") && !source.owner().hasAttribute("disabled");
-        boolean targetIsField = TextEditController.isTextField(targetHost);
-
-        if (move && source.owner() == targetHost) {
-            if (targetIsField) return moveWithinField(edit, targetHost, x, y, text, source);
-            return moveWithinDom(view, edit, targetHost, x, y, text, source);
-        }
-
-        // 別対象間（またはコピー）: まずドロップ先へ insertFromDrop
-        focus.focus(targetHost, false);
-        boolean inserted = targetIsField
-                ? insertIntoField(edit, targetHost, x, y, text)
-                : insertIntoDom(view, edit, targetHost, x, y, text);
-        if (!inserted) return false;
-
-        if (move) {
-            deleteFromSource(edit, source);
-        }
-        return true;
-    }
-
-    private static boolean moveWithinField(TextEditController edit, HtmlNode field,
-                                           double x, double y, String text, SourceSelection source) {
-        int dropAt = edit.caretAt(field, x, y);
-        if (dropAt < 0) dropAt = TextEditController.valueOf(field).length();
-        int s = source.fieldStart(), e = source.fieldEnd();
-        if (dropAt >= s && dropAt <= e) return false; // 自分の選択範囲の中への移動は何もしない
-        if (!edit.deleteRange(field, s, e, "deleteByDrag")) return false;
-        int adjusted = dropAt > e ? dropAt - (e - s) : dropAt;
-        return edit.insertAt(field, adjusted, text, "insertFromDrop");
-    }
-
-    private static boolean moveWithinDom(EngineView view, TextEditController edit, HtmlNode host,
-                                         double x, double y, String text, SourceSelection source) {
-        DomPoint dropPt = DomCaretGeometry.pointToDom(view, host, x, y);
-        if (dropPt == null) dropPt = EditText.of(host).edge(true);
-        DomPoint s = source.domStart(), e = source.domEnd();
-        if (DomSelectionNav.compare(dropPt, s) >= 0 && DomSelectionNav.compare(dropPt, e) <= 0) {
+        TargetEditor to = edit.editor(target);
+        HtmlNode owner = source != null ? source.owner() : target;
+        int hit = to.hit(target, x, y), length = to.length(target), at = hit < 0 ? length : hit;
+        boolean within = source != null && owner == target;
+        if (within && at >= source.from() && at <= source.to()) return false; // 自分の選択の中には落とせない
+        boolean move = "move".equals(dropEffect) && source != null && source.isEditableSource() && edit.editor(owner).writable(owner);
+        return edit.edit(owner, () -> { // 取り消すと、引く前の元の選択へ戻る
+            boolean cut = move && edit.editor(owner).delete(owner, source.from(), source.to(), "deleteByDrag");
+            if (focus.focused() != target) focus.focus(target, false);
+            int place = within && at > source.to() ? at - length + to.length(target) : at;
+            if (to.insert(target, place, text, "insertFromDrop")) return true;
+            if (cut) edit.abandon();
             return false;
-        }
-        EditText flat = EditText.of(host);
-        int flatDrop = flat.offsetOf(dropPt), flatEnd = flat.offsetOf(e), flatStart = flat.offsetOf(s);
-        if (!DomDelete.deleteByDrag(host, edit.historyOf(host), s, e)) return false;
-        int adjusted = flatDrop > flatEnd ? flatDrop - (flatEnd - flatStart) : flatDrop;
-        DomPoint afterPt = EditText.of(host).pointAt(adjusted, false);
-        boolean ok = DomMutations.insertFromDrop(host, edit.historyOf(host), afterPt, text);
-        if (ok) edit.notifyMutation(host);
-        return ok;
-    }
-
-    private static boolean insertIntoField(TextEditController edit, HtmlNode field, double x, double y, String text) {
-        int at = edit.caretAt(field, x, y);
-        if (at < 0) at = TextEditController.valueOf(field).length();
-        return edit.insertAt(field, at, text, "insertFromDrop");
-    }
-
-    private static boolean insertIntoDom(EngineView view, TextEditController edit, HtmlNode host, double x, double y, String text) {
-        DomPoint at = DomCaretGeometry.pointToDom(view, host, x, y);
-        if (at == null) at = EditText.of(host).edge(true);
-        boolean ok = DomMutations.insertFromDrop(host, edit.historyOf(host), at, text);
-        if (ok) edit.notifyMutation(host);
-        return ok;
-    }
-
-    private static void deleteFromSource(TextEditController edit, SourceSelection source) {
-        HtmlNode owner = source.owner();
-        if (owner == null) return;
-        if (source.isTextField()) {
-            edit.deleteRange(owner, source.fieldStart(), source.fieldEnd(), "deleteByDrag");
-        } else if (source.domStart() != null && source.domEnd() != null) {
-            if (DomDelete.deleteByDrag(owner, edit.historyOf(owner), source.domStart(), source.domEnd())) {
-                edit.notifyMutation(owner);
-            }
-        }
+        });
     }
 }

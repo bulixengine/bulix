@@ -15,6 +15,7 @@ import io.github.bulixengine.core.dom.node.DefaultActionContext;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.StandardDefaultActions;
+import io.github.bulixengine.core.dom.node.TextControls;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.scene.SceneHit;
 import io.github.bulixengine.core.scene3d.ViewportState;
@@ -679,7 +680,7 @@ public final class InputRouter {
     /** 編集対象のキー: 1 行の入力欄の {@code Enter} は {@code change} と暗黙のフォーム送信、ほかは編集（{@link TextEditController#key}）。 */
     private void editKey(HtmlNode field, int key, int mods, boolean enter, KeyboardEvent ev) {
         if (enter && field.definition().textEntry() && !field.is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA)) {
-            input.fields().submitInput(field.key(), TextEditController.valueOf(field)); // change を送る
+            input.fields().submitInput(field.key(), TextControls.value(field)); // change を送る
             StandardDefaultActions.execute(ev, new DefaultActionContext() { // 暗黙のフォーム送信
                 @Override
                 public void onAttributeChanged(HtmlNode node, String attrName, String attrValue) {}
@@ -754,7 +755,7 @@ public final class InputRouter {
     HtmlNode lockedNode() { return focus.locked(); }
 
     /** 編集対象 {@code target} の編集状態の写し（{@code InputFacts} 用）。 */
-    TextEditController.EditSnapshot editSnapshot(HtmlNode target) {
+    EditSnapshot editSnapshot(HtmlNode target) {
         return edit.snapshot(target);
     }
 

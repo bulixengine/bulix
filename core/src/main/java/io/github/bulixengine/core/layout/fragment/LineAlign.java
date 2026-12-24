@@ -90,10 +90,10 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
      * {@code hangs} の行（行末に {@code pre-wrap} の空白がぶら下がる）は、右の端に続く空白だけの小片の前を機会に数えない（ぶら下がる字は揃えに
      * 加わらない。CSS Text 3 §4.1.3。M8-16 ⑫）。
      */
-    Justified justify(LineFragment.Piece[] pieces, boolean[] rtl, float[] gapAt, float extra, boolean hangs, float[] xs,
+    Justified justify(LinePiece[] pieces, boolean[] rtl, float[] gapAt, float extra, boolean hangs, float[] xs,
                       boolean[] rightEdge, LayoutSession s) {
         if (extra <= 0.01f || pieces.length == 0) return null;
-        List<LineFragment.Piece> segs = new ArrayList<>(pieces.length * 2);
+        List<LinePiece> segs = new ArrayList<>(pieces.length * 2);
         List<Float> gap = new ArrayList<>(pieces.length * 2);
         boolean[] segRtl = null; // 小片の印（片の印を写す。右から左の片が無ければ null）
         for (int i = 0; i < pieces.length; i++) {
@@ -123,12 +123,12 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
         }
         if (count == 0) return null;
         float each = extra / count;
-        LineFragment.Piece[] out = new LineFragment.Piece[n];
+        LinePiece[] out = new LinePiece[n];
         float acc = 0;
         float[] oppEnd = new float[count];
         int k = 0;
         for (int i = 0; i < n; i++) {
-            LineFragment.Piece p = segs.get(i);
+            LinePiece p = segs.get(i);
             out[i] = p.at(p.start(), p.end(), LayoutUnit.snap(p.x() + acc), p.width());
             if (opp[i]) {
                 acc += each;
@@ -145,14 +145,14 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
     }
 
     /** 両端揃えで割った片と、その右から左の印（{@link LineFragment#rtl}。無ければ null）。 */
-    record Justified(LineFragment.Piece[] pieces, boolean[] rtl) { }
+    record Justified(LinePiece[] pieces, boolean[] rtl) { }
 
     /**
      * 片を折り返しの機会（UAX #14）と語の区切りの字（{@link #wordSeparator}。割れない {@code &nbsp;} を含む）の後ろで割る。最後の小片は
      * 片の幅の残りで終える（{@code letter-spacing} の差し引きを保つ）。
      * 右から左の片（M8-6 ①）は論理の順の最初の語を右の端に置き、小片を左から順に並べ直す（片の前の空白は最も左の小片の前）。
      */
-    private static void split(LineFragment.Piece p, boolean rtl, float gapAt, List<LineFragment.Piece> out, List<Float> gap,
+    private static void split(LinePiece p, boolean rtl, float gapAt, List<LinePiece> out, List<Float> gap,
                               LayoutSession s) {
         BoxNode box = p.text();
         String t = box.text;
@@ -182,13 +182,13 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
     }
 
     /** 語の区切りの字だけの小片か。 */
-    private static boolean blank(LineFragment.Piece p) {
+    private static boolean blank(LinePiece p) {
         String t = p.text().text;
         for (int i = p.start(); i < p.end(); i++) if (!wordSeparator(t.charAt(i))) return false;
         return true;
     }
 
-    private boolean opportunity(LineFragment.Piece a, LineFragment.Piece b, boolean aRtl, boolean bRtl, boolean spaceBetween) {
+    private boolean opportunity(LinePiece a, LinePiece b, boolean aRtl, boolean bRtl, boolean spaceBetween) {
         if (mode == Mode.NONE) return false;
         String at = a.text().text, bt = b.text().text;
         // 向き合う字（右から左の片は論理の順の最初の字が左の端・最後の字が右の端。M8-6 ①）と、論理の順で前の語の後ろの空白

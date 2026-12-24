@@ -50,7 +50,7 @@ class DisplayContentsTest {
     void inlineContentFlowsIntoTheParentLineAndInheritsStyle() {
         LayoutFragment f = InlineTextTest.frag(frame("<p id=p>a <span style='display:contents;font-size:32px;padding:20px'>big</span> b</p>"), "p");
         assertEquals(1, f.lines.length);
-        LineFragment.Piece[] pieces = f.lines[0].pieces();
+        LinePiece[] pieces = f.lines[0].pieces();
         assertEquals(List.of("a", "big", "b"), List.of(pieces[0].string(), pieces[1].string(), pieces[2].string()));
         assertEquals(32f, pieces[1].text().style.facts.fontStyle.fontSizePx(), 1e-3f, "子は contents の要素から継承する");
         assertEquals(0f, f.lines[0].x(), 1e-3f, "contents の要素の padding は効かない（箱が無い）");
@@ -60,7 +60,7 @@ class DisplayContentsTest {
     void pseudoElementsOfTheWrapperAreGenerated() {
         LayoutFragment f = InlineTextTest.frag(new SpikeView("<html><head><style>.c{display:contents} .c::before{content:'['} .c::after{content:']'}</style></head>"
                 + "<body><p id=p><span class=c>in</span></p></body></html>", 600, 400).frame(), "p");
-        LineFragment.Piece[] pieces = f.lines[0].pieces();
+        LinePiece[] pieces = f.lines[0].pieces();
         assertEquals(List.of("[", "in", "]"), List.of(pieces[0].string(), pieces[1].string(), pieces[2].string()));
     }
 
