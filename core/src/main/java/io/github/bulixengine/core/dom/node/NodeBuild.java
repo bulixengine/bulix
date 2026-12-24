@@ -41,11 +41,6 @@ public final class NodeBuild {
         parent.childList().insertAll(index, copy);
     }
 
-    /** 子の並びを {@code kids} にする: 残る子は付いたまま順だけが替わり、消えた子は外れ（親も消える）、増えた子は加わる。 */
-    public static void arrangeChildren(HtmlNode parent, Collection<? extends HtmlNode> kids) {
-        parent.childList().arrange(kids);
-    }
-
     /** {@code index} の子を並びから外して返す（子の親は残す。別の親へ移っていなければ外れた扱いにする）。 */
     public static HtmlNode removeChild(HtmlNode parent, int index) {
         return parent.childList().removeAt(index);
@@ -73,14 +68,45 @@ public final class NodeBuild {
         node.parent = parent;
     }
 
-    /** 文字の中身を書く（DOM の書き換えは {@code HtmlText#setData}・{@code setTextContent}）。 */
-    public static void writeText(HtmlNode node, String text) {
-        node.text = text;
+    // マークアップの字句。{{…}} を含めば、状態の値の束縛の雛形として節が覚える（NodeBinding）
+
+    /** マークアップの文字 {@code data} の節。 */
+    public static HtmlText text(String data) {
+        HtmlText t = new HtmlText(data);
+        NodeBinding.written(t, null, data);
+        return t;
     }
 
-    /** 属性を書く（id・class の索引は属性の表が保つ）。 */
+    /** マークアップの属性を書く（id・class の索引は属性の表が保つ）。 */
     public static void putAttribute(HtmlNode node, String name, String value) {
         node.attrsForWrite().put(name, value);
+        NodeBinding.written(node, name, value);
+    }
+
+    /** マークアップの文字の節に続きを足す（DOM の書き換えは {@code HtmlText#appendData}）。 */
+    public static void appendText(HtmlNode node, String more) {
+        node.text += more;
+        NodeBinding.extended(node, null, more);
+    }
+
+    /** マークアップの属性の値の末尾に足す。 */
+    public static void appendAttribute(HtmlNode node, String name, String more) {
+        node.attrsForWrite().put(name, node.attrs.getOrDefault(name, "") + more);
+        NodeBinding.extended(node, name, more);
+    }
+
+    /**
+     * 生きている文書へ解析器が DOM の API で書いた字句を覚える（{@code document.write} のように、スクリプトの後の解析）: 属性 {@code name} の値、
+     * {@code name} が null なら文字の節の末尾に足した分。
+     */
+    public static void wroteLive(HtmlNode node, String name, String text) {
+        if (name != null) NodeBinding.written(node, name, text);
+        else NodeBinding.extended(node, null, text);
+    }
+
+    /** 一覧の行の雛形 {@code template} の写し（値を写した後の字句も、書かれた字句へ戻す）。 */
+    public static HtmlNode row(HtmlNode template) {
+        return TreeOps.cloneForRow(template);
     }
 
     /** 属性を消す。消した値（無ければ null）。 */

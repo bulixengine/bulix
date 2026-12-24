@@ -157,12 +157,13 @@ core/scene3d/Scene3DWorld#snapshot,nodeChunks,lightPart | CARRY | 3D の世界�
 core/paint/gpu/Scene3DGeometry#uploaded,buffers | CARRY | GPU へ送ってある 3D の形の表と、ページごとのバッファ | 表の中の形の実体（==）が違う分だけを送り、表に無いページのバッファは捨てる | Scene3DGeometryTest#onlyTheChangedShapeIsSent
 core/scene3d/ViewportState#snapshot,cameraPart | CARRY | 3D の窓の直近の写しと、カメラの写し | 窓の変更の入口（touch）と、世界の写しの実体（==）・カメラのノードの姿勢の変化で作り直す | Scene3DRedrawTest#worldsAndViewportsReportOnlyTheFirstChangeAfterEachSnapshot, Scene3DWorldTest#theCarriedSnapshotMatchesAWorldBuiltFromScratch
 common/view/Scene3DWorlds#lastSnapshots,shown | CARRY | 直近にフレームへ渡した 3D の窓の写しの組と、板の中の位置を写す窓を添えたもの | どの窓も変わっていなければ同じ実体を返す | Scene3DFrameBoundaryTest#carriedSnapshotSetMatchesTheSetBuiltFromScratch
-core/dom/ReactiveDomBinder#lastRenderedLists | CARRY | 前に描いたリストの値 | 値が等しければ DOM を作り直さない | CarriedListBindingOracleTest#carriedListsMatchTheListBuiltFromScratch
+core/dom/node/NodeBinding#shown,reads,fresh | CARRY | 状態の値の束縛が節ごとに持つ、項目ごとに最後に写した値・部分木の読む名前の印・まだ写していないかの印（M6a-10） | 前に写した値と等しい項目は書かない。名前の印は、変わった名前を読む部分木だけへ降りる足切り。付いた・束縛を変えた節は全てへ写す | BindingPropertyTest#applyingOnlyTheChangedNamesEqualsStartingOver, BindingPropertyTest#fillingWhatWasEditedLeavesNothingToApply, CarriedListBindingOracleTest#carriedListsMatchTheListBuiltFromScratch
+core/dom/node/NodeBinding | NONE | templates declares plan row display rowTemplate | 節に書かれた束縛・それを読み解いた物・一覧の行（節の中身で、前のフレームの値ではない） | -
 common/view/EngineView#lastLayoutCostNanos,lastLayoutFinishedNanos | NONE | 計測（リサイズの間引きの目安） | - | -
 common/view/InvalidationLevel | NONE | - | 列挙（次のフレームを予約する強さ）。欄を持たない | -
 common/input/InputFocus#lastX,lastY,lastLock | NONE | 入力（ポインタの位置と、そのときに捕捉していた要素） | - | -
 common/input/InputRouter#seenEdit,seenField | CARRY | 前に描き直しを頼んだときのキャレットの版と、フォーカスのある文字の欄（P6c） | 今の版・欄と違えば描き直しを頼む（中身は使い回さない） | CaretFramesTest#theCaretBlinksAndLeavesWithTheFocus
-common/view/InputSessionState#lastClickNode,lastClickTime,lastEventTime,lastRangeText,lastRatio,lastSentX,lastSentY | NONE | 入力の途中経過（ダブルクリック・ドラッグの判定） | - | -
+common/view/InputSessionState#lastClickNode,lastClickTime,lastEventTime,lastRatio,lastSentX,lastSentY | NONE | 入力の途中経過（ダブルクリック・ドラッグの判定） | - | -
 common/view/SmoothScrolls#lastMs | NONE | なめらかなスクロールの時刻の歩み（動きの状態そのもの） | - | -
 common/input/TextEditController#lastClickAt,lastClickField,lastClickX,lastClickY | NONE | 入力（ダブルクリックの判定） | - | -
 common/input/HostEditor#text | CARRY | 編集の根の平文（段落とブロックの木。M6a-9） | 箱（BoxNode）の実体（==）が同じ段落とブロックだけをそのまま使う。フォーカスが離れたら捨てる | EditTextTest#everyPositionHasItsBoundaryPoint, EditTextTest#keepsEverythingButTheChangedParagraph

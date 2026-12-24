@@ -56,6 +56,9 @@ public interface DocumentState {
     /** 子の並びが変わった（再スタイルの無効化）。 */
     void invalidateChildList(HtmlNode parent);
 
+    /** 属性に依らずに欄 {@code field} の検証の状態（{@code :valid}・{@code :invalid}）が変わった。 */
+    void invalidateValidity(HtmlNode field);
+
     /** {@code getComputedStyle} の結果（レイアウトの寸法 {@code box} は無くてよい）。 */
     CSSStyleDeclaration computedStyle(HtmlNode node, LayoutQuery.BoxMetrics box);
 

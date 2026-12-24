@@ -3,7 +3,6 @@ package io.github.bulixengine.common.view;
 import io.github.bulixengine.common.document.Document;
 import io.github.bulixengine.common.document.SheetLoader;
 import io.github.bulixengine.core.dom.InteractionState;
-import io.github.bulixengine.core.dom.ReactiveDomBinder;
 import io.github.bulixengine.core.dom.node.DocumentOwner;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -48,8 +47,6 @@ final class LiveDocument implements DocumentOwner {
     final Scene3DWorlds scene3d;
     final DomEdits edits;
     final UiTimers timers;
-    /** 状態の値（{@link UiStateStore}）をこの文書へ写す部品（置き換える前の文字と属性を節ごとに覚える）。 */
-    final ReactiveDomBinder bindings = new ReactiveDomBinder();
     final InputSessionState input;
     /** {@code scroll} イベントを送る箱をフレームごとに移す列（使い回す。M8-23）。 */
     final ArrayList<HtmlNode> scrolledNow = new ArrayList<>(2);

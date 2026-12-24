@@ -7,7 +7,7 @@ import java.nio.ByteOrder;
 
 /**
  * 64 バイト境界に揃ったオフヒープ {@code float} 列（確保は {@link OffHeapColumns#allocateAligned}。0 クリア済み）。3D の場面の列
- * （{@code Scene3DArena}）とバインディングの直接書き込みの列（{@code BindingPatchTable}）が使う唯一の {@code float} 列（M6a-7 B6）。
+ * （{@code Scene3DArena}）が使う唯一の {@code float} 列（M6a-7 B6）。
  */
 public final class OffHeapFloatColumn {
     private static final VarHandle FLOATS = MethodHandles.byteBufferViewVarHandle(float[].class, ByteOrder.nativeOrder());

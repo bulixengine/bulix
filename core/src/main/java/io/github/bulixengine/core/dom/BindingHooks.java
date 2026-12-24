@@ -3,25 +3,27 @@ package io.github.bulixengine.core.dom;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * {@link Bindings} がホストから受け取る差し込み（翻訳）の窓口。L3（DOM）が定義する SPI で、
+ * 状態の値の束縛（{@link ReactiveDomBinder}）がホストから受け取る差し込み（翻訳）の窓口。L3（DOM）が定義する SPI で、
  * 実装は上位層の {@code core.EngineContext}（L6）が担う。DOM 層から上位層の型を参照しないための逆転。
  *
- * <p>{@link #current()} は上位層が {@link #install} した供給元を引く。未設置（エンジン文脈を一度も触っていない）なら
- * 何もしない既定（キーをそのまま返す）。
+ * <p>{@link #current()} は上位層が {@link #install} した供給元を引く。未設置（エンジン文脈を一度も触っていない）なら {@link #NONE}。</p>
  */
 public interface BindingHooks {
-    /** {@code {{i18n:key}}} などの翻訳。 */
+    /** {@code {{i18n:key}}} などの翻訳（無ければ null。訳さずに、書かれたまま残す）。 */
+    @Nullable
     Function<String, String> i18nResolver();
 
-    /** 引数つきの翻訳（{@code {{i18n:key, arg…}}}）。 */
+    /** 引数つきの翻訳（{@code {{i18n:key, arg…}}}。無ければ null）。 */
+    @Nullable
     BiFunction<String, Object[], String> i18nFormatter();
 
-    /** 何も差し込まれていないときの既定。 */
-    BindingHooks IDENTITY = new BindingHooks() {
-        @Override public Function<String, String> i18nResolver() { return key -> key; }
-        @Override public BiFunction<String, Object[], String> i18nFormatter() { return (key, args) -> key; }
+    /** 何も差し込まれていない。 */
+    BindingHooks NONE = new BindingHooks() {
+        @Override public Function<String, String> i18nResolver() { return null; }
+        @Override public BiFunction<String, Object[], String> i18nFormatter() { return null; }
     };
 
     /** このスレッドで有効な差し込み。 */
@@ -31,12 +33,12 @@ public interface BindingHooks {
 
     /** 供給元を設置する（上位層が 1 回だけ呼ぶ）。null で既定へ戻す。 */
     static void install(Supplier<BindingHooks> source) {
-        Holder.source = source != null ? source : () -> IDENTITY;
+        Holder.source = source != null ? source : () -> NONE;
     }
 
     /** 設置済みの供給元を持つだけの入れ物（インターフェースの定数は final のため）。 */
     final class Holder {
-        static volatile Supplier<BindingHooks> source = () -> IDENTITY;
+        static volatile Supplier<BindingHooks> source = () -> NONE;
 
         private Holder() {}
     }

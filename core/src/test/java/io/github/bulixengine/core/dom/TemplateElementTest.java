@@ -6,7 +6,9 @@ import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeBuild;
 import io.github.bulixengine.core.dom.parser.HtmlParser;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -107,7 +109,7 @@ public class TemplateElementTest {
     public void cloneNodeCopiesContentOnlyWhenDeep() {
         HtmlElement template = HtmlElement.create("template");
         HtmlElement item = HtmlElement.create("span");
-        NodeBuild.writeText(item, "x");
+        item.setTextContent("x");
         template.getContent().appendChild(item);
 
         HtmlElement shallow = (HtmlElement) template.cloneNode(false);
@@ -119,20 +121,15 @@ public class TemplateElementTest {
         assertEquals(1, deep.getContent().children().size());
         assertNotSame(item, deep.getContent().children().get(0));
         assertEquals("span", deep.getContent().children().get(0).tag);
-        assertEquals("x", deep.getContent().children().get(0).text());
+        assertEquals("x", deep.getContent().children().get(0).getTextContent());
     }
 
     @Test
-    public void bindingsExtractTemplateChildren() {
-        HtmlNode root = HtmlParser.parseFragment(
-                "<div id=list data-list=items><template><span>{{name}}</span></template></div>", "body");
-        NodeBuild.bindDocument(root, new HtmlDocument());
-        HtmlElement target = (HtmlElement) root.getElementById("list");
-
-        List<HtmlNode> extracted = Bindings.extractTemplateChildren(target);
-        assertEquals(1, extracted.size());
-        assertEquals("span", extracted.get(0).tag);
-        assertEquals("{{name}}", extracted.get(0).getTextContent());
+    public void listRowsAreMadeFromTheTemplateContent() {
+        HtmlDocument doc = (HtmlDocument) HtmlParser.parseDocument("<div id=list data-list=items><template><span>{{name}}</span></template></div>");
+        ReactiveDomBinder.applyAll(doc, new BoundValues(new HashMap<>(), Map.of("items", List.of(Map.of("name", "A"), Map.of("name", "B")))));
+        assertEquals("<template><span>{{name}}</span></template><span data-row-key=\"0_0\">A</span><span data-row-key=\"1_0\">B</span>",
+                doc.getElementById("list").getInnerHTML());
     }
 
     @Test

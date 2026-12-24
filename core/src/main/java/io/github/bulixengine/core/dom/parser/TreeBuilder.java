@@ -139,8 +139,10 @@ final class TreeBuilder {
     }
 
     void putAttribute(HtmlNode node, String name, String value) {
-        if (live) node.setAttribute(name, value);
-        else NodeBuild.putAttribute(node, name, value);
+        if (live) {
+            node.setAttribute(name, value);
+            NodeBuild.wroteLive(node, name, value);
+        } else NodeBuild.putAttribute(node, name, value);
     }
 
     // ---------- 挿入モード ----------
@@ -406,12 +408,11 @@ final class TreeBuilder {
         // 捨てたタグを挟んだ文字（"a<tr>b"）や表の前に出した文字は、隣のテキストノードに繋げる
         HtmlNode previous = at > 0 ? parent.children().get(at - 1) : null;
         if (previous != null && previous.nodeType == NodeType.TEXT) {
-            if (live && previous instanceof HtmlText t) t.appendData(text);
-            else NodeBuild.writeText(previous, previous.text() + text);
-        } else {
-            HtmlNode textNode = new HtmlText(text);
-            insertNodeAt(parent, at, textNode);
-        }
+            if (live && previous instanceof HtmlText t) {
+                t.appendData(text);
+                NodeBuild.wroteLive(t, null, text);
+            } else NodeBuild.appendText(previous, text);
+        } else insertNodeAt(parent, at, NodeBuild.text(text));
 
         if ("textarea".equals(parent.tag) && !parent.hasAttribute("value")) {
             putAttribute(parent, "value", text);

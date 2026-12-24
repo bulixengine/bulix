@@ -237,7 +237,7 @@ public class UiInput {
             dispatchPress(pressed, pixelX, pixelY, hostButton);
         }
 
-        startDragInteraction(session, hit, pressed, pixelX, pixelY);
+        startRangeDrag(hit, pixelX, pixelY);
         PressResult result = new PressResult(hit, pressed, hostButton, false);
         if (host != null) host.pressed(result);
         return result;
@@ -259,13 +259,9 @@ public class UiInput {
             if (isRangeNode(dragHit.node(), dragHit.layer())) {
                 float ratio = rangeRatio(dragHit.localX(), dragHit.width());
                 if (Math.abs(state.lastRatio - ratio) > 0.002f) {
-                    state.lastRatio = ratio;
-                    state.lastRangeText = generateRangeText(rangeMinMaxText(dragHit.node(), dragHit.layer()), ratio);
-                    fields.updateInputLocally(state.draggingId, state.lastRangeText);
-                    if (now - state.lastEventTime > DRAG_EVENT_INTERVAL_MS) {
-                        dispatchRangeInput(session, state.draggingId, rangeValue(state.lastRangeText));
-                        state.lastEventTime = now;
-                    }
+                    boolean send = now - state.lastEventTime > DRAG_EVENT_INTERVAL_MS;
+                    enterRange(dragHit, ratio, send);
+                    if (send) state.lastEventTime = now;
                 }
             } else if (now - state.lastEventTime > DRAG_EVENT_INTERVAL_MS) {
                 state.lastEventTime = now;
@@ -438,13 +434,8 @@ public class UiInput {
                                                      int button, ClickSink clickSink) {
         return new DefaultActionContext() {
             @Override
-            public void onAttributeChanged(HtmlNode node, String attrName, String attrValue) {
-                session.edits().attribute(node.key(), attrName, attrValue, attrValue == null);
-                if ("checked".equalsIgnoreCase(attrName)) {
-                    String val = Boolean.toString(attrValue != null);
-                    fields.submitInput(node.key(), val);
-                    if (clickSink != null) clickSink.inputChanged(node.key(), val);
-                }
+            public void checkedChanged(HtmlNode node, boolean checked) {
+                if (clickSink != null) clickSink.inputChanged(node.key(), Boolean.toString(checked));
             }
 
             @Override
@@ -471,7 +462,7 @@ public class UiInput {
     // レンジ・ドラッグ
     // ------------------------------------------------------------------
 
-    private void startDragInteraction(EngineView session, SceneHit hit, HtmlNode pressed, double pixelX, double pixelY) {
+    private void startRangeDrag(SceneHit hit, double pixelX, double pixelY) {
         if (!isRangeNode(hit.node(), hit.layer())) return;
 
         InputSessionState state = state();
@@ -479,11 +470,18 @@ public class UiInput {
         state.draggingScrollbarPart = "";
         state.lastSentX = pixelX;
         state.lastSentY = pixelY;
+        enterRange(hit, rangeRatio(hit.localX(), hit.width()), true);
+    }
 
-        state.lastRatio = rangeRatio(hit.localX(), hit.width());
-        state.lastRangeText = generateRangeText(rangeMinMaxText(hit.node(), hit.layer()), state.lastRatio);
-        fields.updateInputLocally(state.draggingId, state.lastRangeText);
-        dispatchRangeInput(session, state.draggingId, rangeValue(state.lastRangeText));
+    /** つまみを {@code ratio}（0〜1）の位置へ動かした値を欄へ書く（{@code send} なら {@code input} も送る）。 */
+    private void enterRange(SceneHit hit, float ratio, boolean send) {
+        InputSessionState state = state();
+        state.lastRatio = ratio;
+        HtmlNode slider = session.findNode(state.draggingId);
+        if (slider == null) return;
+        float min = rangeBound(hit, "min", 0), max = rangeBound(hit, "max", 100);
+        fields.write(slider, String.valueOf(Math.round(min + (max - min) * ratio)));
+        if (send) slider.dispatchEvent(new CoreUIEvent("input", true, false, 0));
     }
 
     private static boolean isRangeNode(HtmlNode node, SceneLayer layer) {
@@ -493,53 +491,26 @@ public class UiInput {
                 && "range".equalsIgnoreCase(layer.values().attr("type", "").trim());
     }
 
-    private static String rangeMinMaxText(HtmlNode node, SceneLayer layer) {
-        String min = layer != null ? layer.values().attr("min", "") : "";
-        if (min.isEmpty() && node != null) min = node.getAttributeOr("min", "0");
-        String max = layer != null ? layer.values().attr("max", "") : "";
-        if (max.isEmpty() && node != null) max = node.getAttributeOr("max", "100");
-        return "0:" + (min.isEmpty() ? "0" : min) + ":" + (max.isEmpty() ? "100" : max);
-    }
-
-    private static void dispatchRangeInput(EngineView session, String baseId, String value) {
-        HtmlNode slider = session.findNode(baseId);
-        if (slider == null) return;
-        if (slider instanceof HtmlElement el) el.captureFormDefaults();
-        slider.setAttribute("value", value);
-        slider.dispatchEvent(new CoreUIEvent("input", true, false, 0));
-    }
-
-    private static String rangeValue(String rangeText) {
-        return rangeText.split(":")[0];
-    }
-
-    private static String generateRangeText(String oldText, float ratio) {
-        float min = 0, max = 100;
-        String[] parts = (oldText != null ? oldText : "").split(":");
-        if (parts.length >= 3) {
-            try {
-                min = Float.parseFloat(parts[1]);
-                max = Float.parseFloat(parts[2]);
-            } catch (NumberFormatException ignored) {}
+    private static float rangeBound(SceneHit hit, String name, float otherwise) {
+        String v = hit.layer() != null ? hit.layer().values().attr(name, "") : "";
+        if (v.isEmpty() && hit.node() != null) v = hit.node().getAttributeOr(name, "");
+        try {
+            return v.isEmpty() ? otherwise : Float.parseFloat(v);
+        } catch (NumberFormatException e) {
+            return otherwise;
         }
-        int newVal = Math.round(min + (max - min) * ratio);
-        return newVal + ":" + min + ":" + max;
     }
 
     private void finishDrag(EngineView session, InputSessionState state) {
         if (state.draggingId.isEmpty()) return;
 
-        HtmlNode dragged = session.findInteractiveNode(state.draggingId);
-        if (state.lastRatio >= 0 && !state.lastRangeText.isEmpty()) {
-            String value = rangeValue(state.lastRangeText);
-            if (dragged != null) {
-                dispatchRangeInput(session, state.draggingId, value);
-                dragged.dispatchEvent(new CoreUIEvent("change", true, false, 0));
-            }
+        HtmlNode slider = state.lastRatio >= 0 ? session.findNode(state.draggingId) : null;
+        if (slider != null) { // 値は動かすたびに書いてある
+            slider.dispatchEvent(new CoreUIEvent("input", true, false, 0));
+            slider.dispatchEvent(new CoreUIEvent("change", true, false, 0));
         }
         state.draggingId = "";
         state.lastRatio = -1.0f;
-        state.lastRangeText = "";
     }
 
     public static String editingInputType(int keyCode, int modifiers, boolean multiLine) {

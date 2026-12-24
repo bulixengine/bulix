@@ -199,7 +199,7 @@ class ChildListIndexTest {
             java.util.Collections.shuffle(next, r);
             java.util.Map<HtmlNode, Integer> numbers = new java.util.IdentityHashMap<>();
             for (HtmlNode c : before) numbers.put(c, c.nodeId());
-            NodeBuild.arrangeChildren(p, next);
+            p.arrangeChildren(next);
             assertEquals(next, new ArrayList<>(p.children));
             for (HtmlNode c : before) if (!next.contains(c)) gone.add(c);
             assertExact(p, gone);

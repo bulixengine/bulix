@@ -146,6 +146,81 @@ final class TreeOps {
         return count;
     }
 
+    /** 中身を {@code html} を読んだ節に替える（{@code <template>} は content の中身）。読めない・深すぎるなら、今の子を残して断る。 */
+    static void setInnerHTML(HtmlNode target, @Nullable String html) {
+        HtmlNode container = target instanceof HtmlElement el && el.isTemplateElement() ? el.getContent() : target;
+        HtmlNode parsed = html == null || html.trim().isEmpty() ? null : DomUtils.parseFragment(target, html, target.tag);
+        if (parsed != null) ensureDepth(container, parsed.children); // 先に確かめる（M6a-6）
+        for (HtmlNode child : new ArrayList<>(container.children)) container.removeChild(child);
+        if (parsed != null) for (HtmlNode child : new ArrayList<>(parsed.children)) container.appendChild(child);
+    }
+
+    /**
+     * 子の並びを {@code next}（今の子と、どこにも付いていない節）にする（一覧の行。M6a-10）: 残る子は付いたまま（番号・フォーカス・スクロール量を
+     * 失わない）順だけが替わり、消えた子だけが外れ、増えた子だけが加わる。ほかの木の操作と同じに、範囲の境界を直し、{@code MutationRecord} を積み、
+     * 文書へ知らせる（知らせは子の数に依らず 1 度）。並びが同じなら何もしない。
+     */
+    static void arrange(HtmlNode parent, List<HtmlNode> next) {
+        List<HtmlNode> now = parent.children;
+        int from = 0, end = now.size(), nextEnd = next.size();
+        while (from < end && from < nextEnd && now.get(from) == next.get(from)) from++;
+        while (end > from && nextEnd > from && now.get(end - 1) == next.get(nextEnd - 1)) {
+            end--;
+            nextEnd--;
+        }
+        if (from == end && from == nextEnd) return;
+        // 変わる所の、残る子（並びは変わり得る）
+        Set<HtmlNode> stay = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (int i = from; i < nextEnd; i++) if (next.get(i).parent == parent) stay.add(next.get(i));
+        List<Runnable> records = recordsOf(parent, now, from, end, next, nextEnd, stay);
+        HtmlDocument doc = parent.ownerDocument;
+        if (doc != null) for (int i = end - 1; i >= from; i--) if (!stay.contains(now.get(i))) doc.rangesNodeRemoving(now.get(i), parent, i);
+        parent.childList().arrange(next);
+        if (doc != null) for (int i = from; i < nextEnd; i++) if (!stay.contains(next.get(i))) doc.rangesNodeInserted(parent, i, 1);
+        records.forEach(Runnable::run);
+        DocumentLink.childListChanged(parent);
+    }
+
+    /**
+     * {@link #arrange} の {@code childList} の記録（積む仕事。並べ替える前に求める）。残る子の順が同じなら、続けて外れる子・続けて加わる子の 1 かたまりに
+     * 1 つ。残る子の順も替わるなら、変わる所の全てを入れ替えた 1 つ。観測者が居なければ空。
+     */
+    private static List<Runnable> recordsOf(HtmlNode parent, List<HtmlNode> now, int from, int end, List<HtmlNode> next, int nextEnd, Set<HtmlNode> stay) {
+        HtmlDocument doc = parent.ownerDocument;
+        if (doc == null || doc.mutationObservers().isEmpty()) return List.of();
+        List<Runnable> out = new ArrayList<>();
+        int last = -1;
+        boolean ordered = true;
+        for (int i = from; i < nextEnd && ordered; i++) {
+            if (!stay.contains(next.get(i))) continue;
+            ordered = next.get(i).siblingIndex > last;
+            last = next.get(i).siblingIndex;
+        }
+        if (!ordered) {
+            List<Node> removed = List.copyOf(now.subList(from, end)), added = List.copyOf(next.subList(from, nextEnd));
+            Node before = at(now, from - 1), after = at(now, end);
+            out.add(() -> MutationObserverManager.queueChildList(parent, added, removed, before, after));
+            return out;
+        }
+        for (int side = 0; side < 2; side++) { // 外れるかたまりの後に、加わるかたまり
+            List<HtmlNode> list = side == 0 ? now : next;
+            for (int i = from, to = side == 0 ? end : nextEnd; i < to; i++) {
+                if (stay.contains(list.get(i))) continue;
+                int j = i + 1;
+                while (j < to && !stay.contains(list.get(j))) j++;
+                List<Node> run = List.copyOf(list.subList(i, j));
+                Node before = at(list, i - 1), after = at(list, j);
+                boolean adds = side == 1;
+                out.add(() -> MutationObserverManager.queueChildList(parent, adds ? run : List.of(), adds ? List.of() : run, before, after));
+                i = j;
+            }
+        }
+        return out;
+    }
+
+    @Nullable
+    private static Node at(List<HtmlNode> list, int i) { return i >= 0 && i < list.size() ? list.get(i) : null; }
+
     /** 先頭の子の前へ順に入れる（渡した節でない最初の子を基準にするので、並びは引数の順）。 */
     static void prepend(HtmlNode parent, Node... nodes) {
         if (nodes == null) return;
@@ -422,33 +497,42 @@ final class TreeOps {
 
     static HtmlNode cloneNode(HtmlNode source, boolean deep) {
         // 複製の節の文書（DOM §4.4 clone a node の document）: 文書の複製なら複製した文書、ほかは元の節の文書
-        return cloneInto(source, deep, source instanceof HtmlDocument ? null : DocumentLink.find(source));
+        return cloneInto(source, deep, source instanceof HtmlDocument ? null : DocumentLink.find(source), false);
+    }
+
+    /** 一覧の行の雛形 {@code template} の深い複製（{@link NodeBinding#copy}）。 */
+    static HtmlNode cloneForRow(HtmlNode template) {
+        return cloneInto(template, true, DocumentLink.find(template), true);
     }
 
     /**
      * {@code document} を節の文書にした複製。文書の複製では {@code document} を渡さず、複製した文書そのものを子孫の文書にする。文書に
-     * 属さない節の複製（{@code document} が null）は文書を結ばない。
+     * 属さない節の複製（{@code document} が null）は文書を結ばない。{@code forRow} は {@link NodeBinding#copy}。
      */
-    private static HtmlNode cloneInto(HtmlNode source, boolean deep, @Nullable HtmlDocument document) {
+    private static HtmlNode cloneInto(HtmlNode source, boolean deep, @Nullable HtmlDocument document, boolean forRow) {
         HtmlNode copy = blankCopy(source);
         if (!source.attrs.isEmpty()) copy.attrsForWrite().putAll(source.attrs);
         copy.text = source.text;
         copy.isPseudoNode = source.isPseudoNode;
         HtmlDocument doc = copy instanceof HtmlDocument copiedDocument ? copiedDocument : document;
         if (copy != doc) copy.ownerDocument = doc;
+        NodeBinding.copy(source, copy, forRow);
         if (!deep) return copy;
-        cloneChildren(source, copy, doc);
+        cloneChildren(source, copy, doc, forRow);
         // template の中身は子ではなく content にある
         if (source instanceof HtmlElement el && el.isTemplateElement()) {
             HtmlDocumentFragment content = el.peekTemplateContent();
-            if (content != null) cloneChildren(content, ((HtmlElement) copy).getContent(), doc);
+            if (content != null) cloneChildren(content, ((HtmlElement) copy).getContent(), doc, forRow);
         }
         return copy;
     }
 
-    private static void cloneChildren(HtmlNode from, HtmlNode to, @Nullable HtmlDocument document) {
+    private static void cloneChildren(HtmlNode from, HtmlNode to, @Nullable HtmlDocument document, boolean forRow) {
         for (HtmlNode child : from.children) {
-            NodeBuild.appendChild(to, cloneInto(child, true, document));
+            HtmlNode copy = cloneInto(child, true, document, forRow);
+            BoundRow row = child.binding != null ? child.binding.row() : null;
+            if (row != null && row.list == from) NodeBinding.inRow(copy, BoundRow.copied(to, copy));
+            NodeBuild.appendChild(to, copy);
         }
     }
 }

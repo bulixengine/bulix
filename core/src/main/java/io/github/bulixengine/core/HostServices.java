@@ -10,8 +10,8 @@ import java.util.function.Function;
  * ホストがエンジンへ差し込む口（ENGINE_REARCHITECTURE_PLAN S1 ②）: 翻訳・箱の木の描画関数・リソースの本文（画像の固有サイズと SVG の取得元は M6f-7G でビューの画像の読み方へ移した）。
  * 不変の値で、{@link EngineContext#updateHost} が丸ごと差し替える（読む側は 1 回読んだ値を使い続けてよく、途中で一部だけ変わった状態を見ない）。
  *
- * @param i18nResolver           {@code {{i18n:key}}} などの翻訳。既定はキーをそのまま返す
- * @param i18nFormatter          引数つきの翻訳（{@code {{i18n:key, arg…}}}）
+ * @param i18nResolver           {@code {{i18n:key}}} などの翻訳。null（既定）なら訳さず、書かれたまま残る
+ * @param i18nFormatter          引数つきの翻訳（{@code {{i18n:key, arg…}}}）。null（既定）なら訳さない
  * @param resourceTextResolver   リソース（{@code <link>} / {@code @import} / テンプレート）の本文を引く関数。null なら既定の解決
  *                               （{@code ns:path} をクラスパスの {@code /assets/<ns>/<path>} から）。ホストが全体を差し替えるときに使う（M6f-7E で
  *                               Minecraft のデータパック・資源パックの代わりの読み口を MOD へ移した）
@@ -59,12 +59,11 @@ public record HostServices(
             .withElement(io.github.bulixengine.core.dom.element.Scene3DElement.NAME, io.github.bulixengine.core.dom.element.Scene3DElement.DEFINITION)
             .withElement(io.github.bulixengine.core.dom.element.Scene3DElement.PANEL_NAME, io.github.bulixengine.core.dom.element.Scene3DElement.PANEL);
 
-    /** 何も差し込んでいない既定（翻訳はキーのまま・ほかは無し）。 */
     /**
-     * 既定。画像の画素数の解決（{@code pixelSizeFallback}）は標準の画像の読み方（{@link io.github.bulixengine.core.paint.software.ImageSizes#STANDARD}）
+     * 何も差し込んでいない既定。画像の画素数の解決（{@code pixelSizeFallback}）は標準の画像の読み方（{@link io.github.bulixengine.core.paint.software.ImageSizes#STANDARD}）
      * を値として持つ（M6g ①。以前はビューを作るたびに文脈へ書き戻し、同じ JVM の別のホストの解決を消していた）。
      */
-    public static final HostServices DEFAULTS = new HostServices(key -> key, (key, args) -> key, null, null,
+    public static final HostServices DEFAULTS = new HostServices(null, null, null, null,
             io.github.bulixengine.core.paint.software.ImageSizes.STANDARD, null, null, null,
             INTERNAL_VOCABULARY, null, null, null, null, null);
 

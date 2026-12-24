@@ -50,11 +50,20 @@ final class NodeAttributes {
 
     /** {@code id} を書く（空白だけ・null なら消す。前後の空白は落とす）。 */
     static void setId(HtmlNode n, String id) {
-        if (id == null || id.trim().isEmpty()) {
-            n.attrs.remove("id");
-        } else {
-            n.attrsForWrite().put("id", id.trim());
-        }
+        if (id == null || id.trim().isEmpty()) remove(n, "id");
+        else set(n, "id", id.trim());
+    }
+
+    /**
+     * 利用者が欄に入れた値を書く（打った文字・つまみ・選んだ項目）。欄の値は {@code value} 属性とは別のもの（HTML §4.10.18.1）なので、属性の変化としては
+     * 知らせない（{@code MutationObserver} の記録・要素の振る舞い）。値を読む規則（{@code :placeholder-shown}・{@code :valid} ほか）と描画は、属性の変化と同じに
+     * 直る。スクリプトが値を書く口（{@code HTMLInputElement#setValue}）は {@link #set}。
+     */
+    static void enterValue(HtmlNode field, String value) {
+        String old = field.attrs.get("value");
+        field.attrsForWrite().put("value", value);
+        HtmlDocument doc = DocumentLink.connected(field);
+        if (doc != null) doc.attributeWritten(field, "value", old, value);
     }
 
     /** {@code force} なら無いときだけ空の値で書き（あれば値を変えない）、そうでなければ消す（DOM §4.9 の {@code toggleAttribute}。名前が null なら何もせず false）。 */

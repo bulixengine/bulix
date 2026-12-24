@@ -226,8 +226,8 @@ class RetainedLayersTest {
                 + "<div id=k>" + "<p>retained text line here</p>".repeat(10) + "</div><div class=s>still text</div>";
         java.util.function.BiConsumer<StandaloneHost, Integer> move = (v, i) -> {
             if (i == 0) return;
-            v.ui().edits().style("k", "transform", "translate(" + (i * 7) + "px," + (i * 3) + "px) rotate(" + i + "deg)");
-            v.ui().edits().style("k", "opacity", String.valueOf(0.9f - i * 0.05f));
+            v.ui().findNode("k").setStyleProperty("transform", "translate(" + (i * 7) + "px," + (i * 3) + "px) rotate(" + i + "deg)");
+            v.ui().findNode("k").setStyleProperty("opacity", String.valueOf(0.9f - i * 0.05f));
         };
         String hinted = page.formatted("will-change:transform, opacity");
         try (MotionPartialRepaintTest.Twin twin = MotionPartialRepaintTest.Twin.everyLayer();
@@ -255,7 +255,7 @@ class RetainedLayersTest {
                 + "#k p{margin:2px;background:linear-gradient(90deg,#fde,#def)}</style>"
                 + "<div id=k>" + "<p>retained text line here</p>".repeat(10) + "</div>";
         java.util.function.BiConsumer<StandaloneHost, Integer> move = (v, i) -> {
-            if (i > 0) v.ui().edits().style("k", "transform", "translate(" + (i * 7) + "px," + (i * 3) + "px)");
+            if (i > 0) v.ui().findNode("k").setStyleProperty("transform", "translate(" + (i * 7) + "px," + (i * 3) + "px)");
         };
         int with = opsPerFrame(page.formatted("will-change:transform"), move), without = opsPerFrame(page.formatted("color:#000"), move);
         assertTrue(without > 30, "比べる基準（印なし）が中身を描いていない: " + without);
@@ -274,7 +274,7 @@ class RetainedLayersTest {
              StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             for (int i = 0; i < 6; i++) {
-                if (i >= 2) v.ui().edits().style("k", "border-radius", (i * 12) + "px");
+                if (i >= 2) v.ui().findNode("k").setStyleProperty("border-radius", (i * 12) + "px");
                 v.frame(t += 16, twin, true);
             }
             if (!twin.report.isEmpty()) fail(twin.report.toString());

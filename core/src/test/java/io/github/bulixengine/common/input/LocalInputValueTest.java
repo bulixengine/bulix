@@ -11,8 +11,7 @@ import io.github.bulixengine.common.view.TestItem;
 import org.junit.jupiter.api.Test;
 
 /**
- * 手元で打った入力欄の値（{@link FieldInput#updateInputLocally}・{@link EngineView#updateElementTextLocally}。MOD は隠した {@code EditBox} の値を
- * ここへ入れる）は DOM へだけ書き、描画はシーンから作り直す（M3b-4c-2b-1 で表示項目の列への書き戻し〔出力のその場書き換え〕を削除した）。
+ * 利用者が欄に入れた値（{@link FieldInput#write}・{@link io.github.bulixengine.common.view.DomEdits#value}）は DOM へだけ書き、描画はシーンから作り直す（M3b-4c-2b-1 で表示項目の列への書き戻し〔出力のその場書き換え〕を削除した）。
  *
  * <ul>
  *   <li>値を書くと再描画を予約し、次のフレームの欄の文字・プレースホルダ・range の位置・select の表示が新しい値になる。値はシーンの写しにも入る。</li>
@@ -43,7 +42,7 @@ class LocalInputValueTest {
         try (EngineView v = view()) {
             assertEquals("", item(v, "t_input").text());
             assertEquals("name", item(v, "t_ph").text(), "値が空ならプレースホルダを描く");
-            new FieldInput(v).updateInputLocally("t", "hello");
+            new FieldInput(v).write(v.findNode("t"), "hello");
             assertEquals("", item(v, "t_input").text(), "列は書き換えない（出力のその場書き換えをしない。次のフレームまで前のシーン）");
             assertNotEquals(InvalidationLevel.NONE, v.invalidationLevel(), "値の変化は再描画を予約する");
             v.flushInvalidation();
@@ -51,7 +50,7 @@ class LocalInputValueTest {
             assertEquals("", item(v, "t_ph").text(), "値があればプレースホルダは描かない");
             assertEquals("hello", v.locate("t").values().attr("value"), "シーンの写しにも値が入る");
 
-            v.edits().value("t", "hello");
+            v.edits().value(v.findNode("t"), "hello");
             assertEquals(InvalidationLevel.NONE, v.invalidationLevel(), "同じ値なら何も予約しない");
         }
     }
@@ -60,9 +59,8 @@ class LocalInputValueTest {
     void rangeSelectAndTextareaValuesAreRenderedFromTheDomValue() {
         try (EngineView v = view()) {
             var rangeBefore = item(v, "r_input").figure();
-            v.edits().value("r", "7:0:10"); // MOD のドラッグは「値:最小:最大」で入れる
+            v.edits().value(v.findNode("r"), "7");
             v.flushInvalidation();
-            assertEquals("7", v.findNode("r").getAttribute("value"), "DOM には値だけを書く");
             TestItem range = item(v, "r_input");
             var rangeAfter = range.figure();
             assertNotEquals(rangeBefore, rangeAfter, "つまみの位置が変わる");
@@ -71,12 +69,12 @@ class LocalInputValueTest {
             int thumb = rangeAfter.size() - 1;
             assertEquals(8f + 0.7f * (w - 16f), (rangeAfter.len(thumb, 0, w, h) + rangeAfter.len(thumb, 2, w, h)) / 2f, 1e-3f);
 
-            v.edits().value("s", "b");
+            v.edits().value(v.findNode("s"), "b");
             v.flushInvalidation();
             assertTrue(item(v, "s_select").text().startsWith("Beta"), "select の表示は値の選択肢の文字: " + item(v, "s_select").text());
 
             assertEquals("old", item(v, "ta_textarea").text());
-            v.edits().value("ta", "new\ntext");
+            v.edits().value(v.findNode("ta"), "new\ntext");
             v.flushInvalidation();
             assertEquals("new\ntext", item(v, "ta_textarea").text(), "textarea は値が中身より先");
         }

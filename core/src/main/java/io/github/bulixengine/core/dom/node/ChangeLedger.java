@@ -126,8 +126,14 @@ public final class ChangeLedger {
      */
     public synchronized boolean hasPending() { return overflow || count > 0 || viewportCount > 0; }
 
-    /** 凍結前の追記の数（観測・テスト用。あふれたときは {@link Integer#MAX_VALUE}）。 */
+    /** 凍結前の追記の数（あふれたときは {@link Integer#MAX_VALUE}）。状態の値を写す側が、足した節をここから探す（{@code ReactiveDomBinder#fill}）。 */
     public synchronized int pendingCount() { return overflow ? Integer.MAX_VALUE : count; }
+
+    /** 凍結前の {@code i} 番目の節（節を絞れない変更は null）。 */
+    public synchronized HtmlNode pendingNode(int i) { return nodes[i]; }
+
+    /** 凍結前の {@code i} 番目が、この種別か。 */
+    public synchronized boolean pendingIs(int i, ChangeKind kind) { return kinds[i] == kind.ordinal(); }
 
     /** 凍結前の追記に、この節のこの種別があるか（観測・テスト用。あふれたときは常に true）。 */
     public synchronized boolean pendingHas(HtmlNode node, ChangeKind kind) {

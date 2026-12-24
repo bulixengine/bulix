@@ -58,10 +58,8 @@ public class StandardDefaultActions {
             boolean wasOpen = details.attrs.containsKey("open");
             if (wasOpen) {
                 details.removeAttribute("open");
-                if (ctx != null) ctx.onAttributeChanged(details, "open", null);
             } else {
                 details.setAttribute("open", "true");
-                if (ctx != null) ctx.onAttributeChanged(details, "open", "true");
             }
             return;
         }
@@ -96,13 +94,9 @@ public class StandardDefaultActions {
             if (target instanceof HtmlElement el) el.captureFormDefaults();
             if ("checkbox".equals(inputType)) {
                 boolean wasChecked = target.attrs.containsKey("checked");
-                if (wasChecked) {
-                    target.removeAttribute("checked");
-                    if (ctx != null) ctx.onAttributeChanged(target, "checked", null);
-                } else {
-                    target.setAttribute("checked", "true");
-                    if (ctx != null) ctx.onAttributeChanged(target, "checked", "true");
-                }
+                if (wasChecked) target.removeAttribute("checked");
+                else target.setAttribute("checked", "true");
+                if (ctx != null) ctx.checkedChanged(target, !wasChecked);
                 // input / change イベントの発火
                 target.dispatchEvent(new CoreUIEvent("input", true, false, 0));
                 target.dispatchEvent(new CoreUIEvent("change", true, false, 0));
@@ -119,12 +113,12 @@ public class StandardDefaultActions {
                             if (r != target && r.attrs.containsKey("checked")) {
                                 if (r instanceof HtmlElement other) other.captureFormDefaults();
                                 r.removeAttribute("checked");
-                                if (ctx != null) ctx.onAttributeChanged(r, "checked", null);
+                                if (ctx != null) ctx.checkedChanged(r, false);
                             }
                         }
                     }
                     target.setAttribute("checked", "true");
-                    if (ctx != null) ctx.onAttributeChanged(target, "checked", "true");
+                    if (ctx != null) ctx.checkedChanged(target, true);
                     target.dispatchEvent(new CoreUIEvent("input", true, false, 0));
                     target.dispatchEvent(new CoreUIEvent("change", true, false, 0));
                 }

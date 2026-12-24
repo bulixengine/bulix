@@ -51,10 +51,8 @@ core/css/ValueTypes.java#checkProductions | PROBE | 表の検査: 生成規則�
 core/diag/StageProfiler.java#totalNanos | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/dom/StateFlags.java#isFocused | PROBE | テストが観測する診断・数・中身
 core/dom/StateFlags.java#isHovered | PROBE | テストが観測する診断・数・中身
-core/dom/node/ChangeLedger.java#pendingCount | PROBE | テストが観測する診断・数・中身（M9-3B ② まで同名の ItemProps の口に紛れて本番から呼ばれると数えていた）
 core/dom/node/ChangeLedger.java#pendingHas | PROBE | テストが観測する診断・数・中身（同上）
 core/dom/node/ChangeLedger.java#pendingKinds | PROBE | テストが観測する診断・数・中身
-core/dom/node/DomUtils.java#selectRadioButton | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/dom/node/HtmlDocument.java#defineCustomElement | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/dom/node/HtmlDocument.java#indexedNodeCount | PROBE | テストが観測する診断・数・中身
 core/dom/node/HtmlNode.java#getClasses | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
@@ -62,14 +60,14 @@ core/dom/node/HtmlNode.java#ownerDocumentField | PROBE | テストが観測す�
 core/dom/node/HtmlNode.java#prependChild | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/dom/node/HtmlNode.java#restoreNodeIds | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/dom/node/HtmlNode.java#staticNodeCount | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
+core/dom/node/NodeIds.java#liveCount | PROBE | テストが観測する診断・数・中身
 core/dom/node/NodeBuild.java#bindDocument | SETUP | テストが状態を作る・後始末する口
 core/dom/node/NodeBuild.java#deleteAttribute | SETUP | テストが状態を作る・後始末する口
 core/dom/node/NodeBuild.java#unlink | SETUP | テストが状態を作る・後始末する口
 core/dom/parser/HtmlParser.java#xhtmlToHtml | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は M6f で決める）
 core/kernel/Clock.java#advanceMillis | SETUP | 試験が手動の時計を整数のミリ秒で進める口（本番のビューは端数つきの advanceNanos で進める。M6f-9）
-core/kernel/compiler/BindingPatchTable.java#fieldName | PROBE | テストが観測する診断・数・中身
-core/kernel/compiler/BindingPatchTable.java#hasKey | PROBE | テストが観測する診断・数・中身
 core/kernel/gpu/DualKawase.java#effectiveSigma | PROBE | テストが観測する診断・数・中身
+core/kernel/gpu/PersistentVramBuffer.java#liveCount | PROBE | テストが観測する診断・数・中身
 core/kernel/gpu/PersistentVramBuffer.java#getHalf | PROBE | テストが観測する診断・数・中身
 core/kernel/gpu/PersistentVramBuffer.java#isDirty | PROBE | テストが観測する診断・数・中身
 core/kernel/gpu/RecordingGpuDevice.java#clearLog | SETUP | テストが状態を作る・後始末する口

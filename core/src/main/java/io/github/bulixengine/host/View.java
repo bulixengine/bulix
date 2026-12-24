@@ -449,7 +449,7 @@ public interface View extends AutoCloseable {
             return this;
         }
 
-        /** 翻訳（{@code {{i18n:key}}}・{@code data-i18n} など）の解決を差し込む（このビューだけ）。既定はキーをそのまま返す。 */
+        /** 翻訳（{@code {{i18n:key}}}・{@code data-i18n} など）の解決を差し込む（このビューだけ）。差し込まなければ訳さず、書かれたまま残る。 */
         public Builder i18n(java.util.function.Function<String, String> resolver) {
             this.i18n = java.util.Objects.requireNonNull(resolver, "resolver");
             return this;

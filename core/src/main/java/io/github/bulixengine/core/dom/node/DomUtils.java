@@ -19,73 +19,7 @@ public class DomUtils {
         return root;
     }
 
-    /**
-     * 書き換えても再スタイルだけで済む属性か（{@code style}・{@code class}・{@code hidden}。カスケードの入力にしかならず、箱の木の形を変えない）。
-     * DOM を直接書き換える入口（{@code DomEdits}）とバインディングの再計算（{@code ReactiveDomBinder}）が同じ分類を読む（M6a-7 B3）。
-     * 描画だけに効くゲージの {@code value} などの分類は入口ごとに持つ。
-     */
-    public static boolean restylesOnly(String attributeName) {
-        return "style".equalsIgnoreCase(attributeName) || "class".equalsIgnoreCase(attributeName) || "hidden".equalsIgnoreCase(attributeName);
-    }
-
-    // --- DOM検索・更新系 ---
-
-    public static void updateAttribute(HtmlNode target, String attrName, String attrValue, boolean remove) {
-        if (target == null || attrName == null) return;
-        if (remove) {
-            target.attrs.remove(attrName);
-        } else {
-            String val = attrValue != null ? attrValue : "true";
-            target.attrsForWrite().put(attrName, val);
-        }
-    }
-
-    public static void toggleAttribute(HtmlNode target, String attrName) {
-        if (target == null || attrName == null) return;
-        if (target.attrs.containsKey(attrName)) {
-            updateAttribute(target, attrName, null, true);
-        } else {
-            updateAttribute(target, attrName, "true", false);
-        }
-    }
-
-    public static void selectRadioButton(HtmlNode root, HtmlNode selectedRadio) {
-        if (selectedRadio == null) return;
-        String groupName = selectedRadio.attrs.getOrDefault("name", "");
-        if (root != null && !groupName.isEmpty()) {
-            clearRadioGroupRecursive(root, groupName, selectedRadio);
-        }
-        updateAttribute(selectedRadio, "checked", "true", false);
-    }
-
-    private static void clearRadioGroupRecursive(HtmlNode current, String groupName, HtmlNode keepNode) {
-        if (current != keepNode
-                && current.is(io.github.bulixengine.core.dom.element.ElementRole.INPUT)
-                && "radio".equalsIgnoreCase(current.attrs.getOrDefault("type", ""))
-                && groupName.equals(current.attrs.get("name"))) {
-            if (current.attrs.containsKey("checked")) {
-                updateAttribute(current, "checked", null, true);
-            }
-        }
-        for (HtmlNode child : current.children) {
-            clearRadioGroupRecursive(child, groupName, keepNode);
-        }
-    }
-
-    // --- innerHTML / outerHTML 操作系 ---
-
-    public static void setInnerHTML(HtmlNode target, String html) {
-        if (target == null) return;
-        // template の中身は要素の子ではなく content の子
-        HtmlNode container = target instanceof HtmlElement el && el.isTemplateElement() ? el.getContent() : target;
-        if (container == null) return;
-        HtmlNode parsedRoot = html == null || html.trim().isEmpty() ? null : parseFragment(target, html, target.tag);
-        if (parsedRoot != null) TreeOps.ensureDepth(container, parsedRoot.children); // 断るなら今の子を残す（M6a-6）
-        NodeBuild.clearChildren(container);
-        if (parsedRoot != null) {
-            for (HtmlNode child : parsedRoot.children) NodeBuild.appendChild(container, child);
-        }
-    }
+    // --- innerHTML / outerHTML の直列化 ---
 
     /** 直列化する子の並び。template は中身（content）を子として書き出す。 */
     private static java.util.List<HtmlNode> serializedChildren(HtmlNode node) {

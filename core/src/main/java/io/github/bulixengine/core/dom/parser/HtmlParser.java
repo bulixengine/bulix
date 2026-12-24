@@ -28,7 +28,7 @@ import org.slf4j.LoggerFactory;
  *
  * {@code <template>} の中身は要素の子ではなく、不活性な {@code DocumentFragment}（content）に置く。
  * パーサの挿入先・{@code innerHTML} / {@code outerHTML}・{@code cloneNode}・ネットワークの直列化が
- * 同じ置き場を読み、{@code Bindings} は content の子を雛形にする。
+ * 同じ置き場を読み、状態の値の束縛（{@code ReactiveDomBinder}）は content の子を一覧の行の雛形にする。
  *
  * LIMITATION(制約): SVG / MathML の外来要素は HTML の暗黙終了を受けず自己終了タグで閉じるが、
  * 名前空間は持たない（要素名と属性名は小文字のまま。{@code SvgRenderer} が小文字で読む）。

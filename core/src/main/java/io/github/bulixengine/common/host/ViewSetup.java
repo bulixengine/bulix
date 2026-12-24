@@ -210,19 +210,4 @@ final class ViewSetup {
         b.resources().images(images);
         return b;
     }
-
-    /**
-     * {@code data-i18n} / {@code data-i18n-placeholder} / {@code data-i18n-title} を、差し込まれた翻訳で DOM へ反映する（論理の側）。
-     * 翻訳を差し込んだビューだけが呼ぶ（既定の翻訳はキーを返すだけで、文書の本文をキーで潰してしまうため）。
-     */
-    static void applyI18n(StandaloneHost view) {
-        if (applyI18nTo(view.root())) view.invalidate();
-    }
-
-    private static boolean applyI18nTo(io.github.bulixengine.core.dom.node.HtmlNode node) {
-        if (node == null) return false;
-        boolean changed = io.github.bulixengine.core.dom.Bindings.applyI18nAttributes(node);
-        for (var child : new ArrayList<>(node.children())) changed |= applyI18nTo(child);
-        return changed;
-    }
 }

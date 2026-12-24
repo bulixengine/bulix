@@ -2,7 +2,6 @@ package io.github.bulixengine.core;
 
 import io.github.bulixengine.core.css.ColorParser;
 import io.github.bulixengine.core.dom.BindingHooks;
-import io.github.bulixengine.core.dom.Bindings;
 import io.github.bulixengine.core.paint.ItemFonts;
 import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.model.ElementType;
@@ -10,8 +9,6 @@ import io.github.bulixengine.core.raster.canvas.CanvasRenderingContext2D;
 import io.github.bulixengine.core.raster.ColorSyntax;
 import io.github.bulixengine.core.text.model.FontStyle;
 import org.junit.jupiter.api.Test;
-
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -46,16 +43,15 @@ class LayerInversionSeamsTest {
         EngineContext ctx = new EngineContext();
         ctx.updateHost(h -> h.withI18nResolver(k -> "T:" + k));
         // 文脈の外（global）は既定のまま、中だけ差し替わる
-        assertEquals("a.b", Bindings.resolve("{{i18n:a.b}}", Map.of(), Map.of()));
-        String inside = EngineContext.callWith(ctx, () -> Bindings.resolve("{{i18n:a.b}}", Map.of(), Map.of()));
-        assertEquals("T:a.b", inside);
+        assertNull(BindingHooks.current().i18nResolver());
+        assertEquals("T:a.b", EngineContext.callWith(ctx, () -> BindingHooks.current().i18nResolver().apply("a.b")));
         assertSame(ctx, EngineContext.callWith(ctx, () -> BindingHooks.current()));
     }
 
     @Test
-    void identityHooksAreHarmless() {
-        assertEquals("k", BindingHooks.IDENTITY.i18nResolver().apply("k"));
-        assertEquals("k", BindingHooks.IDENTITY.i18nFormatter().apply("k", new Object[] {1}));
+    void nothingIsTranslatedWithoutAnInstalledSource() {
+        assertNull(BindingHooks.NONE.i18nResolver());
+        assertNull(BindingHooks.NONE.i18nFormatter());
     }
 
     @Test

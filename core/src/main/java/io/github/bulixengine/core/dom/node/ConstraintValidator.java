@@ -234,19 +234,17 @@ public final class ConstraintValidator {
     }
 
     public static boolean radioGroupHasChecked(HtmlElement element) {
-        String name = element.getAttribute("name");
-        if (name == null || name.isEmpty()) {
-            return element.hasAttribute("checked");
-        }
-        HtmlNode root = TreeOps.root(element);
-        List<HtmlElement> radios = new ArrayList<>();
-        collectRadiosByName(root, name, radios);
-        for (HtmlElement r : radios) {
-            if (r.hasAttribute("checked")) {
-                return true;
-            }
-        }
+        for (HtmlElement r : radioGroup(element)) if (r.hasAttribute("checked")) return true;
         return false;
+    }
+
+    /** ラジオボタン {@code element} の組（同じ {@code name}。名前が無ければ自分だけ）。 */
+    public static List<HtmlElement> radioGroup(HtmlElement element) {
+        String name = element.getAttribute("name");
+        if (name == null || name.isEmpty()) return List.of(element);
+        List<HtmlElement> radios = new ArrayList<>();
+        collectRadiosByName(TreeOps.root(element), name, radios);
+        return radios;
     }
 
     private static void collectRadiosByName(HtmlNode node, String name, List<HtmlElement> out) {

@@ -142,7 +142,7 @@ public class EventDispatcherTest {
 
         AtomicReference<HtmlNode> forwardedNode = new AtomicReference<>();
         DefaultActionContext ctx = new DefaultActionContext() {
-            @Override public void onAttributeChanged(HtmlNode node, String attrName, String attrValue) {}
+            @Override public void checkedChanged(HtmlNode node, boolean checked) {}
             @Override public void dispatchClickTo(HtmlNode target) { forwardedNode.set(target); }
             @Override public void navigateTo(String href) {}
             @Override public void executeFormAction(HtmlNode form, String eventType) {}
@@ -162,7 +162,7 @@ public class EventDispatcherTest {
 
         AtomicBoolean formSubmitted = new AtomicBoolean(false);
         DefaultActionContext ctx = new DefaultActionContext() {
-            @Override public void onAttributeChanged(HtmlNode node, String attrName, String attrValue) {}
+            @Override public void checkedChanged(HtmlNode node, boolean checked) {}
             @Override public void dispatchClickTo(HtmlNode target) {}
             @Override public void navigateTo(String href) {}
             @Override public void executeFormAction(HtmlNode f, String eventType) {

@@ -35,12 +35,11 @@ class StructurePlanRatchetTest {
     /** M4: テンプレート・バインディングを解釈する所（core/dom の 1 か所）。 */
     private static final int M4_MAX_BINDING_INTERPRETERS = 1;
     /**
-     * 解釈の 1 か所（core/dom のバインディング）を成すファイル。M5-2 で {@code Bindings} から状態の値の DOM への同期
-     * （{@code ReactiveDomBinder}）とキー単位の依存（{@code TemplateDeps}）を分けたので、3 つで 1 か所と数える（M5-3a で分けた宣言的
-     * バインディングの走査 {@code DeclarativeBindings} は M6f-7D で MOD へ移した）。
+     * 解釈の 1 か所（core/dom の状態の値の束縛）を成すファイル: 字句を読み解く {@code TextTemplate}・{@code BindingCondition}・{@code BindingPlan}、束縛の属性と
+     * 雛形を節に覚える {@code NodeBinding}、値を写す {@code ReactiveDomBinder}（M6a-10）。
      */
-    private static final Set<String> CORE_BINDING_UNIT = Set.of(
-            "core/dom/Bindings.java", "core/dom/ReactiveDomBinder.java", "core/dom/TemplateDeps.java");
+    private static final Set<String> CORE_BINDING_UNIT = Set.of("core/dom/BindingPlan.java", "core/dom/TextTemplate.java",
+            "core/dom/BindingCondition.java", "core/dom/ReactiveDomBinder.java", "core/dom/node/NodeBinding.java");
     /** M5: 箱の木 → 断片木の段を作る所（V3Frame だけ）。 */
     private static final int M5_MAX_PIPELINE_BUILDERS = 1;
     /** M7: 2 つ以上のパッケージから参照される入れ子型（公開の面は公開面のまとまりとして除外）。 */
@@ -121,7 +120,7 @@ class StructurePlanRatchetTest {
         for (Path path : javaFiles(MAIN.resolve("core/dom"))) {
             String rel = rel(path);
             if (isBindingInterpreter(read(path))) {
-                String unit = CORE_BINDING_UNIT.contains(rel) ? "core/dom/{Bindings,ReactiveDomBinder,TemplateDeps}.java" : rel;
+                String unit = CORE_BINDING_UNIT.contains(rel) ? "core/dom の状態の値の束縛" : rel;
                 if (!interpreters.contains(unit)) interpreters.add(unit);
             }
         }

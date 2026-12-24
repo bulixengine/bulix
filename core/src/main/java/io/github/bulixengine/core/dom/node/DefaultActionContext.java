@@ -4,8 +4,8 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 
 /** {@link StandardDefaultActions} が既定動作の結果をホスト（Minecraft の画面・単体ビューア）へ伝える口。 */
 public interface DefaultActionContext {
-    /** ノードの属性が変更されたときの通知。 */
-    void onAttributeChanged(HtmlNode node, String attrName, String attrValue);
+    /** クリックで欄のチェックが変わった（{@code checked} 属性はもう書いてある）。 */
+    void checkedChanged(HtmlNode node, boolean checked);
 
     /** 別要素への合成クリックの再帰ディスパッチ。 */
     void dispatchClickTo(HtmlNode target);

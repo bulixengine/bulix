@@ -1,459 +1,323 @@
 package io.github.bulixengine.core.dom;
 
-import io.github.bulixengine.core.dom.node.NodeBuild;
-import static io.github.bulixengine.core.dom.Bindings.FOR_EXPR_PATTERN;
-import static io.github.bulixengine.core.dom.Bindings.applyI18nAttributes;
-import static io.github.bulixengine.core.dom.Bindings.evaluateCondition;
-import static io.github.bulixengine.core.dom.Bindings.extractTemplateChildren;
-import static io.github.bulixengine.core.dom.Bindings.resolve;
-import static io.github.bulixengine.core.dom.Bindings.uniquifyIds;
-
-import io.github.bulixengine.core.dom.node.DomUtils;
+import io.github.bulixengine.core.dom.node.BoundRow;
+import io.github.bulixengine.core.dom.node.ChangeKind;
+import io.github.bulixengine.core.dom.node.ChangeLedger;
+import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.InlineStyleOverlay;
-import io.github.bulixengine.core.kernel.compiler.BindingPatchTable;
+import io.github.bulixengine.core.dom.node.NodeBinding;
+import io.github.bulixengine.core.dom.node.NodeBuild;
+import io.github.bulixengine.core.dom.node.NodeType;
+import io.github.bulixengine.core.dom.node.SelectorIndex;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.regex.Matcher;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * 状態の値を DOM へ同期する（旧 {@code ReactiveStateStore} の DOM 同期処理。M5-2 で {@link Bindings} の入れ子から出した）。
- * 置換前のテンプレート（文字・属性・{@code data-show} の元の display）を節ごとに覚え、変わったキーに依る部分木（{@link TemplateDeps}）だけを
- * 解き直す。{@code data-list} / {@code data-for} の行は {@code data-row-key} で使い回す。
+ * 状態の値（{@link BoundValues}）を文書へ写す（M6a-10 で作り直した）。写す先と写した値は節の束縛（{@link NodeBinding}）が持ち、ここは 1 回の仕事の間だけの
+ * 物で、フレームをまたいで何も覚えない。
+ *
+ * <ul>
+ *   <li>値が変わった（{@link #apply}）: 変わった名前を読む所だけへ降りて写す。</li>
+ *   <li>文書を入れた（{@link #applyAll}）: 全ての束縛へ写す。</li>
+ *   <li>文書が変わった（{@link #fill}）: 足した・付け直した・束縛を変えた節を、変更台帳から探して写す。</li>
+ * </ul>
+ *
+ * <p>どれも DOM の API と同じ口で書くので、規則の当て直し・{@code MutationObserver}・要素の振る舞い・次のフレームの予約は、スクリプトが書いたときと同じに
+ * 届く。利用者のコードはマイクロタスクで動くので、写す途中に文書は変わらない。</p>
  */
 public final class ReactiveDomBinder {
-    private final Map<HtmlNode, String> originalNodeTexts = new IdentityHashMap<>();
-    private final Map<HtmlNode, Map<String, String>> originalNodeAttrs = new IdentityHashMap<>();
-    private final Map<HtmlNode, String> originalShowDisplay = new IdentityHashMap<>();
-    private final Map<String, List<HtmlNode>> listTemplates = new ConcurrentHashMap<>();
-    private final Map<String, List<Map<String, String>>> lastRenderedLists = new ConcurrentHashMap<>();
-    private final TemplateDeps templateDeps = new TemplateDeps();
-    private final List<HtmlNode> changedNodes = new ArrayList<>();
-    /**
-     * 直前までの {@link #sync} で、見た目（style / class / hidden）以外を書き換えたか。文字・子の並び・その他の属性は
-     * 箱の木の作り直しが要る。見た目だけなら呼び出し側は再スタイルで済ませられる。
-     */
-    private boolean layoutTreeChanged = false;
+    private final BoundValues values;
+    /** 変わった値の名前の印（{@link SelectorIndex#nameBits}）。 */
+    private final long[] changed;
+    /** 写した後で書き換わった物も今の値へ戻すか。 */
+    private final boolean again;
+    /** この仕事の間に、欄が初めて値を決めた名前（読む所を先に写し終えているかもしれない）。 */
+    private final List<String> decided = new ArrayList<>(0);
+    /** 文書の全体の値。 */
+    private final Scope top = new Scope() {
+        @Nullable
+        @Override
+        public String get(String key) { return values.values().get(key); }
 
-    /** {@link #layoutTreeChanged} を返して倒す。 */
-    public boolean drainLayoutTreeChanged() {
-        boolean out = layoutTreeChanged;
-        layoutTreeChanged = false;
-        return out;
-    }
-
-    /**
-     * 直前までの {@link #sync} で属性・文字を書き換えた要素を返して空にする。
-     *
-     * <p>算出スタイルは要素ごとにキャッシュされ、汚れた印が無いと使い回される。バインディングで
-     * style や class を書き換えても印を付けなければ古いスタイルのまま描かれる（以前はクリックで
-     * フォーカスが動いて祖先ごと再スタイルされたときにだけ反映されていた）ので、呼び出し側はここで
-     * 返した要素を汚してから再レイアウトを要求する。</p>
-     */
-    public List<HtmlNode> drainChangedNodes() {
-        List<HtmlNode> out = List.copyOf(changedNodes);
-        changedNodes.clear();
-        return out;
-    }
-
-    public TemplateDeps templateDeps() {
-        return templateDeps;
-    }
-
-    public boolean sync(HtmlNode root, Map<String, String> values,
-                        Map<String, List<Map<String, String>>> lists,
-                        Set<String> changedKeys) {
-        if (root == null) return false;
-        templateDeps.index(root);
-
-        Set<String> scopeKeys = null;
-        if (!changedKeys.contains(TemplateDeps.ALWAYS)) {
-            if (TemplateDeps.canSkip(templateDeps.index(root), changedKeys)) return false;
-            scopeKeys = changedKeys;
+        @Override
+        public void decide(String key, String value) {
+            values.values().put(key, value);
+            decided.add(key);
         }
+    };
 
-        patchRoot = root;
-        rootValues = values;
-        try {
-            return applyRecursive(root, values, lists, scopeKeys);
-        } finally {
-            rootValues = null;
-        }
+    private ReactiveDomBinder(BoundValues values, Collection<String> changed, boolean again) {
+        this.values = values;
+        this.changed = new long[changed.size()];
+        int i = 0;
+        for (String key : changed) this.changed[i++] = SelectorIndex.nameBits(key);
+        this.again = again;
     }
 
-    private BindingPatchTable patchTable;
-    private HtmlNode patchRoot;
-    /** 実行中の {@link #sync} が根のスコープとして受け取った値の表（局所スコープの値とは別物）。 */
-    private Map<String, String> rootValues;
+    /** {@code root} の下の全ての束縛へ写す。 */
+    public static void applyAll(HtmlNode root, BoundValues values) { new ReactiveDomBinder(values, List.of(), false).run(root, true); }
 
-    /**
-     * 数値のスタイルバインディング（{@code style="width: {{k}}%"} など）を、属性の文字列を書き換えずに直接書いた表。
-     * スタイル解決は {@link InlineStyleOverlay} を通してこの値を読む。最初に必要になるまで作らない。
-     */
-    public BindingPatchTable patchTable() {
-        return patchTable;
+    /** {@link #applyAll} に加えて、写した後でスクリプトや利用者が書き換えた所も今の値へ戻す。 */
+    public static void applyAgain(HtmlNode root, BoundValues values) { new ReactiveDomBinder(values, List.of(), true).run(root, true); }
+
+    /** 名前 {@code changed} の値を読む束縛へ写す。 */
+    public static void apply(HtmlNode root, BoundValues values, Collection<String> changed) {
+        new ReactiveDomBinder(values, changed, false).run(root, false);
     }
 
-    private BindingPatchTable tableFor(HtmlNode vNode) {
-        if (patchRoot == null) return null;
-        var ids = patchRoot.nodeIds();
-        if (ids == null || !vNode.hasNodeId() || vNode.nodeIds() != ids) return null;
-        if (patchTable == null || !patchTable.isFor(ids)) {
-            patchTable = new BindingPatchTable(ids);
-        }
-        return patchTable;
+    private void run(HtmlNode root, boolean whole) {
+        apply(root, top, whole);
+        settle(root);
     }
 
-    /** 有限の数値（CSS にそのまま書ける形）だけを読む。それ以外は NaN（従来の属性経路が扱う）。 */
-    private static float finiteNumber(String raw) {
-        if (raw == null) return Float.NaN;
-        String t = raw.trim();
-        if (t.isEmpty()) return Float.NaN;
-        for (int i = 0; i < t.length(); i++) {
-            char c = t.charAt(i);
-            if (!(c >= '0' && c <= '9') && c != '.' && c != '-' && c != '+' && c != 'e' && c != 'E') return Float.NaN;
-        }
-        try {
-            float f = Float.parseFloat(t);
-            return Float.isFinite(f) ? f : Float.NaN;
-        } catch (NumberFormatException e) {
-            return Float.NaN;
-        }
+    /** 欄が値を決めた名前を、先に写し終えた所へも写す。 */
+    private void settle(HtmlNode root) {
+        if (!decided.isEmpty()) apply(root, values, decided);
     }
 
     /**
-     * style 属性のテンプレートを解く。数値の {@code prop: {{key}}unit} は属性に書かず {@link #patchTable} の列へ直接書き、
-     * それ以外の宣言（数値でない値・式・同じ属性の重複）は従来どおり文字列に解く。
-     *
-     * @param patchChanged 直接書き込みの値が変わったら [0] を true にする
+     * 足した・付け直した・束縛を変えた節へ写す。節は、台帳 {@code ledger} の凍結前の変更（子の並び・属性・文字）から探す。写したことによる変更も台帳の後ろへ
+     * 続く。
      */
-    private String resolveInlineStyle(HtmlNode vNode, String rawStyle, Map<String, String> scopeData,
-                                      boolean[] patchChanged) {
-        var table = scopeData == rootValues ? tableFor(vNode) : null;
-        if (table == null) return resolve(rawStyle, scopeData, null);
-        String[] decls = rawStyle.split(";", -1);
-        Map<String, Integer> propCount = new HashMap<>();
-        for (String decl : decls) {
-            int colon = decl.indexOf(':');
-            if (colon > 0) propCount.merge(decl.substring(0, colon).trim().toLowerCase(Locale.ROOT), 1, Integer::sum);
-        }
-        int id = vNode.nodeId();
-        StringBuilder kept = new StringBuilder();
-        boolean armed = false;
-        for (String decl : decls) {
-            var patch = BindingPatchTable.parsePatch(decl);
-            if (patch != null && propCount.get(patch.prop()) == 1) {
-                float v = finiteNumber(scopeData.get(patch.key()));
-                if (table.set(id, patch.field(), v)) patchChanged[0] = true;
-                if (!Float.isNaN(v)) {
-                    armed = true;
-                    continue; // 属性には書かない
+    public static void fill(HtmlNode root, BoundValues values, ChangeLedger ledger) {
+        if (root.binding() == null) return; // 束縛の無い文書
+        ReactiveDomBinder binder = new ReactiveDomBinder(values, List.of(), false);
+        Set<HtmlNode> parents = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (int i = 0; ; i++) {
+            int count = ledger.pendingCount();
+            if (count == Integer.MAX_VALUE) { // 個々の変更を持ちきれなかった
+                applyAll(root, values);
+                return;
+            }
+            if (i >= count) break;
+            HtmlNode n = ledger.pendingNode(i);
+            NodeBinding b = n != null ? n.binding() : null;
+            if (b == null) continue;
+            if (b.fresh()) binder.fill(root, n);
+            else if (ledger.pendingIs(i, ChangeKind.CHILDREN) && parents.add(n)) {
+                if (binder.awaitsRows(n, b)) binder.fill(root, n); // 中身がまだ無かった一覧
+                else for (int c = 0; c < n.children().size(); c++) {
+                    NodeBinding child = n.children().get(c).binding();
+                    if (child != null && child.fresh()) binder.fill(root, n.children().get(c));
                 }
             }
-            if (decl.isBlank()) continue;
-            if (kept.length() > 0) kept.append(';');
-            kept.append(decl);
         }
-        if (armed && vNode.inlineOverlay() != table) vNode.setInlineOverlay(table);
-        return resolve(kept.toString(), scopeData, null);
+        binder.settle(root);
     }
 
-    private boolean applyRecursive(HtmlNode vNode, Map<String, String> scopeData,
-                                   Map<String, List<Map<String, String>>> lists,
-                                   Set<String> changedKeys) {
-        if (vNode == null) return false;
-        if (changedKeys != null && TemplateDeps.canSkip(templateDeps.lookup(vNode), changedKeys)) return false;
-
-        boolean changed = applyI18nAttributes(vNode);
-        if (changed) layoutTreeChanged = true;
-
-        if (applyTextPlaceholders(vNode, scopeData)) {
-            changed = true;
-            layoutTreeChanged = true;
-        }
-        if (applyAttributePlaceholders(vNode, scopeData)) changed = true;
-        if (applyDataModel(vNode, scopeData)) {
-            changed = true;
-            layoutTreeChanged = true;
-        }
-        if (applyDataBind(vNode, scopeData)) changed = true;
-        if (applyConditionalVisibility(vNode, scopeData)) changed = true;
-        if (applyDataClass(vNode, scopeData)) changed = true;
-        if (changed) changedNodes.add(vNode);
-
-        return handleListIterationOrChildren(vNode, scopeData, lists, changed, changedKeys);
+    private void fill(HtmlNode root, HtmlNode n) {
+        Scope scope = scopeOf(root, n);
+        if (scope != null) NodeBinding.readBelow(n, apply(n, scope, true));
     }
 
-    private boolean applyTextPlaceholders(HtmlNode vNode, Map<String, String> scopeData) {
-        if (vNode.text() == null && !originalNodeTexts.containsKey(vNode)) return false;
-        String rawText = originalNodeTexts.computeIfAbsent(vNode, n -> n.text() != null ? n.text() : "");
-        if (rawText.contains("{{") && !rawText.contains("{{@")) {
-            String resolved = resolve(rawText, scopeData, null);
-            if (!Objects.equals(resolved, vNode.text())) {
-                // 変更の台帳に載る口で書く（欄へ直に書くと、描いた後に届いた値が組み直されず字句のまま描かれた。7H-7D の E-3）
-                vNode.updateTextContent(resolved);
-                return true;
-            }
-        }
+    /** {@code n} が読む値の表。文書に付いていないか、まだ行を作っていない一覧の中身（行の雛形になる。書かれたまま置く）なら null。 */
+    @Nullable
+    private Scope scopeOf(HtmlNode root, HtmlNode n) {
+        if (n == root) return top;
+        HtmlNode p = n.parent();
+        Scope outer = p != null ? scopeOf(root, p) : null;
+        if (outer == null) return null;
+        BoundRow row = n.binding() != null ? n.binding().row() : null;
+        if (row != null) return new RowScope(row, outer, decided);
+        return p.binding() != null && awaitsRows(p, p.binding()) ? null : outer;
+    }
+
+    /** {@code <template>} の無い一覧で、まだ行を作っていないか。 */
+    private boolean awaitsRows(HtmlNode n, NodeBinding b) {
+        BindingPlan plan = BindingPlan.of(n, b);
+        return plan != null && plan.list != null && b.rowTemplate() == null && !hasTemplate(n);
+    }
+
+    private boolean isChanged(long reads) {
+        for (long key : changed) if ((reads & key) == key) return true;
         return false;
     }
 
-    private boolean applyAttributePlaceholders(HtmlNode vNode, Map<String, String> scopeData) {
-        if (!vNode.hasAttributes() && !originalNodeAttrs.containsKey(vNode)) return false;
-        Map<String, String> origAttrs = originalNodeAttrs.computeIfAbsent(vNode, n -> new HashMap<>(n.attributesCopy()));
-        boolean changed = false;
-        for (Map.Entry<String, String> entry : new ArrayList<>(origAttrs.entrySet())) {
-            String k = entry.getKey();
-            String rawVal = entry.getValue();
-            if (rawVal != null && rawVal.contains("{{") && !rawVal.contains("{{@")) {
-                boolean[] patchChanged = {false};
-                String resolved = "style".equalsIgnoreCase(k)
-                        ? resolveInlineStyle(vNode, rawVal, scopeData, patchChanged)
-                        : resolve(rawVal, scopeData, null);
-                if (patchChanged[0]) changed = true; // 属性は変わらなくても、見た目は変わった
-                if (!Objects.equals(resolved, vNode.getAttribute(k))) {
-                    DomUtils.updateAttribute(vNode, k, resolved, false);
-                    changed = true;
-                    if (!DomUtils.restylesOnly(k)) layoutTreeChanged = true;
-                }
-            }
+    /**
+     * {@code n} と子孫へ {@code scope} の値を写し、その部分木が読む値の名前の印を返す。{@code whole} か、まだ値を写していない部分木なら全てへ、そうで
+     * なければ変わった名前を読む所だけへ写す。
+     */
+    private long apply(HtmlNode n, Scope scope, boolean whole) {
+        NodeBinding b = n.binding();
+        if (b == null) return 0;
+        boolean all = whole || b.fresh();
+        if (!all && !isChanged(b.reads())) return b.reads();
+        BindingPlan plan = BindingPlan.of(n, b);
+        long reads = all ? 0 : b.reads();
+        if (plan != null) {
+            reads |= plan.keys;
+            if (all || isChanged(plan.keys)) plan.apply(n, b, scope, again);
         }
-        return changed;
+        reads |= plan != null && plan.list != null ? list(n, b, plan, scope, all) : children(n, scope, all);
+        b.applied(reads);
+        return reads;
     }
 
-    private boolean applyDataModel(HtmlNode vNode, Map<String, String> scopeData) {
-        if (!vNode.hasAttribute("data-model")) return false;
-        String modelKey = vNode.getAttribute("data-model").trim();
-        if (scopeData.containsKey(modelKey)) {
-            String modelVal = scopeData.getOrDefault(modelKey, "");
-            String type = vNode.getAttributeOr("type", "text");
-            if ("checkbox".equalsIgnoreCase(type) || "radio".equalsIgnoreCase(type)) {
-                boolean shouldCheck = "true".equalsIgnoreCase(modelVal) || "1".equals(modelVal);
-                boolean isCurrentlyChecked = vNode.hasAttribute("checked");
-                if (shouldCheck != isCurrentlyChecked) {
-                    DomUtils.updateAttribute(vNode, "checked", shouldCheck ? "true" : null, !shouldCheck);
-                    return true;
-                }
-            } else if (!Objects.equals(vNode.getAttribute("value"), modelVal)) {
-                DomUtils.updateAttribute(vNode, "value", modelVal, false);
-                return true;
-            }
-        } else {
-            String type = vNode.getAttributeOr("type", "text");
-            if ("checkbox".equalsIgnoreCase(type) || "radio".equalsIgnoreCase(type)) {
-                scopeData.put(modelKey, Boolean.toString(vNode.hasAttribute("checked")));
-            } else {
-                scopeData.put(modelKey, vNode.getAttributeOr("value", vNode.getTextContent().trim()));
-            }
+    private long children(HtmlNode n, Scope scope, boolean all) {
+        long reads = 0;
+        List<HtmlNode> kids = n.children();
+        for (int i = 0; i < kids.size(); i++) {
+            HtmlNode c = kids.get(i);
+            NodeBinding b = c.binding();
+            if (b == null) continue;
+            boolean skip = !all && !b.fresh() && !isChanged(b.reads());
+            reads |= skip ? b.reads() : apply(c, b.row() != null ? new RowScope(b.row(), scope, decided) : scope, all);
         }
+        return reads;
+    }
+
+    // ---- 一覧（data-list・data-for）
+
+    private long list(HtmlNode n, NodeBinding b, BindingPlan plan, Scope scope, boolean all) {
+        List<Map<String, String>> items = values.lists().get(plan.list);
+        if (items == null) return awaitsRows(n, b) ? 0 : children(n, scope, all);
+        boolean whole = all;
+        if (all || isChanged(plan.listKey)) {
+            if (all) for (HtmlNode c : n.children()) if (c.binding() != null) c.binding().refresh();
+            arrangeRows(n, b, plan, items, scope);
+            whole = false; // 写し終えた新しい行のほかは、全てへ写す印を付けた
+        }
+        return children(n, scope, whole);
+    }
+
+    private static boolean hasTemplate(HtmlNode list) {
+        for (HtmlNode c : list.children()) if (isTemplate(c)) return true;
         return false;
     }
 
-    private boolean applyDataBind(HtmlNode vNode, Map<String, String> scopeData) {
-        if (!vNode.hasAttribute("data-bind")) return false;
-        boolean changed = false;
-        for (String part : vNode.getAttribute("data-bind").split(",")) {
-            part = part.trim();
-            if (part.isEmpty()) continue;
-            String target = "text";
-            String key = part;
-            int colon = part.indexOf(':');
-            if (colon > 0) {
-                target = part.substring(0, colon).trim();
-                key = part.substring(colon + 1).trim();
-            }
-            if (scopeData.containsKey(key)) {
-                String val = scopeData.get(key);
-                if ("text".equalsIgnoreCase(target)) {
-                    if (!Objects.equals(vNode.getTextContent(), val)) {
-                        vNode.updateTextContent(val);
-                        changed = true;
-                        layoutTreeChanged = true;
-                    }
-                } else if (target.startsWith("style.")) {
-                    String prop = target.substring(6).trim();
-                    String prevStyle = vNode.getAttributeOr("style", "");
-                    vNode.setStyleProperty(prop, val);
-                    if (!Objects.equals(prevStyle, vNode.getAttributeOr("style", ""))) {
-                        changed = true;
-                    }
-                } else if (!Objects.equals(vNode.getAttribute(target), val)) {
-                    DomUtils.updateAttribute(vNode, target, val, false);
-                    changed = true;
-                    if (!DomUtils.restylesOnly(target)) layoutTreeChanged = true;
-                }
-            }
-        }
-        return changed;
+    private static boolean isTemplate(HtmlNode n) {
+        return n instanceof HtmlElement el && el.isTemplateElement();
     }
 
-    private boolean applyConditionalVisibility(HtmlNode vNode, Map<String, String> scopeData) {
-        boolean changed = false;
-        String ifExpr = vNode.getAttribute("data-if");
-        if (ifExpr != null && !ifExpr.isBlank()) {
-            Boolean evalResult = evaluateCondition(ifExpr.trim(), scopeData);
-            if (evalResult != null) {
-                boolean currentlyHidden = vNode.hasAttribute("hidden");
-                boolean shouldBeHidden = !evalResult;
-                if (currentlyHidden != shouldBeHidden) {
-                    DomUtils.updateAttribute(vNode, "hidden", shouldBeHidden ? "true" : null, !shouldBeHidden);
-                    changed = true;
-                }
-            }
+    /**
+     * 行の雛形の節: {@code <template>} があればその中身（いくつあっても続けて）、無ければ前に行を作った物か、初めて行を作るときの一覧の中身。
+     */
+    private static List<HtmlNode> rowTemplate(HtmlNode list, NodeBinding b) {
+        if (hasTemplate(list)) {
+            List<HtmlNode> out = new ArrayList<>();
+            for (HtmlNode c : list.children()) if (isTemplate(c)) out.addAll(((HtmlElement) c).getContent().children());
+            b.rowTemplate(out);
+            return out;
         }
-        if (vNode.hasAttribute("data-show")) {
-            Boolean visibleObj = evaluateCondition(vNode.getAttribute("data-show").trim(), scopeData);
-            if (visibleObj != null) {
-                // 表示時は元のインライン display を復元する。インライン指定が無ければ
-                // display を外してスタイルシートの値（例: block / flex）に委ねる。
-                String origDisp = originalShowDisplay.computeIfAbsent(vNode, n -> {
-                    String explicit = n.getAttribute("data-orig-display");
-                    if (explicit != null && !explicit.isBlank()) return explicit.trim();
-                    String inline = n.getStyleProperty("display");
-                    return inline == null || "none".equalsIgnoreCase(inline) ? "" : inline;
-                });
-                String targetDisp = visibleObj ? origDisp : "none";
-                String curDisp = vNode.getStyleProperty("display");
-                if (!Objects.equals(targetDisp.isEmpty() ? null : targetDisp, curDisp)) {
-                    vNode.setStyleProperty("display", targetDisp);
-                    changed = true;
-                }
-            }
+        if (b.rowTemplate() == null) {
+            boolean blank = true;
+            for (HtmlNode c : list.children()) blank &= c.nodeType == NodeType.COMMENT || c.nodeType == NodeType.TEXT && c.text().isBlank();
+            if (blank) return List.of();
+            b.rowTemplate(List.copyOf(list.children()));
         }
-        return changed;
+        return b.rowTemplate();
     }
 
-    private boolean applyDataClass(HtmlNode vNode, Map<String, String> scopeData) {
-        if (!vNode.hasAttribute("data-class")) return false;
-        boolean changed = false;
-        for (String item : vNode.getAttribute("data-class").split(",")) {
-            int colon = item.indexOf(':');
-            if (colon > 0) {
-                String className = item.substring(0, colon).trim();
-                String cond = item.substring(colon + 1).trim();
-                Boolean shouldHaveObj = evaluateCondition(cond, scopeData);
-                if (shouldHaveObj != null) {
-                    if (shouldHaveObj && !vNode.hasClass(className)) {
-                        vNode.addClass(className);
-                        changed = true;
-                    } else if (!shouldHaveObj && vNode.hasClass(className)) {
-                        vNode.removeClass(className);
-                        changed = true;
-                    }
-                }
+    /**
+     * 一覧の子を {@code items} の行にする。同じ鍵の行は節ごと使い回し（付いたままで、フォーカス・スクロール量・打った文字を失わない）、足りない行は雛形の
+     * 写しに値を写してから足す。行でない子は元の順で残り、行は前の行があった所（無ければ {@code <template>} の後）に並ぶ。
+     */
+    private void arrangeRows(HtmlNode list, NodeBinding b, BindingPlan plan, List<Map<String, String>> items, Scope scope) {
+        boolean first = awaitsRows(list, b);
+        List<HtmlNode> was = b.rowTemplate(), template = rowTemplate(list, b);
+        List<HtmlNode> next = new ArrayList<>(), rows = new ArrayList<>(), made = new ArrayList<>();
+        List<BoundRow> before = new ArrayList<>();
+        int at = -1, afterTemplate = 0;
+        for (HtmlNode c : list.children()) {
+            BoundRow row = c.binding() != null ? c.binding().row() : null;
+            if (row != null && row.list == list) {
+                if (at < 0) at = next.size();
+                if (row.nodes[0] == c && template.equals(was)) before.add(row); // 雛形が替わったら、行は全て作り直す
+            } else if (!first || template.isEmpty()) {
+                next.add(c);
+                if (isTemplate(c)) afterTemplate = next.size();
             }
         }
-        return changed;
+        OldRows old = new OldRows(before);
+        for (int i = 0; i < items.size() && !template.isEmpty(); i++) {
+            Map<String, String> item = items.get(i);
+            String given = item.getOrDefault("data-key", item.getOrDefault("id", item.get("key")));
+            boolean keyed = given != null && !given.isEmpty();
+            String name = keyed ? given : String.valueOf(i), key = (keyed ? "_k_" : "_row_") + name;
+            BoundRow row = old.take(key);
+            if (row == null) {
+                row = new BoundRow(list, key, i, plan.alias, item, template.size());
+                make(row, template, name, new RowScope(row, scope, decided));
+                Collections.addAll(made, row.nodes);
+            } else if (row.index != i || !row.item.equals(item) || !Objects.equals(row.alias, plan.alias)) {
+                row = row.moved(i, plan.alias, item);
+                for (HtmlNode n : row.nodes) NodeBinding.inRow(n, row);
+            }
+            Collections.addAll(rows, row.nodes);
+        }
+        next.addAll(at >= 0 ? at : afterTemplate, rows);
+        list.arrangeChildren(next);
+        for (HtmlNode n : made) n.binding().applied(n.binding().reads()); // 足す前に写した
     }
 
-    private boolean handleListIterationOrChildren(HtmlNode vNode, Map<String, String> scopeData,
-                                                  Map<String, List<Map<String, String>>> lists,
-                                                  boolean changedSoFar, Set<String> changedKeys) {
-        String listKey = null;
-        String itemAlias = null;
-        if (vNode.hasAttribute("data-list")) {
-            listKey = vNode.getAttribute("data-list").trim();
-        } else {
-            String forAttr = vNode.getAttribute("data-for");
-            if (forAttr != null && !forAttr.isBlank()) {
-                Matcher fm = FOR_EXPR_PATTERN.matcher(forAttr.trim());
-                if (fm.matches()) {
-                    itemAlias = fm.group(1).trim();
-                    listKey = fm.group(2).trim();
-                } else {
-                    listKey = forAttr.trim();
+    /** 新しい行の節を雛形から作り、値を写す（{@code name} は項目の鍵か番号）。 */
+    private void make(BoundRow row, List<HtmlNode> template, String name, Scope scope) {
+        for (int k = 0; k < row.nodes.length; k++) {
+            read(template.get(k));
+            HtmlNode n = row.nodes[k] = NodeBuild.row(template.get(k));
+            suffixIds(n, row.key);
+            if (n.nodeType == NodeType.ELEMENT) n.setAttribute("data-row-key", name + "_" + k);
+            NodeBinding.inRow(n, row);
+            apply(n, scope, true);
+        }
+    }
+
+    /** 雛形の節を読み解いておく（写しが同じ物を使う）。 */
+    private static void read(HtmlNode n) {
+        NodeBinding b = n.binding();
+        if (b == null) return;
+        BindingPlan.of(n, b);
+        for (HtmlNode c : n.children()) read(c);
+    }
+
+    /** 行の中の id を行ごとに違う物にする。 */
+    private static void suffixIds(HtmlNode n, String suffix) {
+        if (!n.getId().isEmpty()) NodeBuild.appendAttribute(n, "id", suffix);
+        for (HtmlNode c : n.children()) suffixIds(c, suffix);
+    }
+
+    /** 前の行を鍵で引く。同じ順で続く間は前から 1 つずつ合い、ずれた所から先だけ表を作る。同じ鍵の行は前から順に渡す。節の欠けた行は渡さない。 */
+    private static final class OldRows {
+        private final List<BoundRow> rows;
+        private int next;
+        /** 鍵 → まだ渡していない最初の行の番号と、同じ鍵の次の行の番号（無ければ -1）。 */
+        @Nullable
+        private Map<String, Integer> byKey;
+        private int[] same;
+
+        OldRows(List<BoundRow> rows) { this.rows = rows; }
+
+        @Nullable
+        BoundRow take(String key) {
+            BoundRow row = null;
+            if (byKey == null && next < rows.size() && key.equals(rows.get(next).key)) row = rows.get(next++);
+            else {
+                if (byKey == null) index();
+                int i = byKey.getOrDefault(key, -1);
+                if (i >= 0) {
+                    row = rows.get(i);
+                    byKey.put(key, same[i]);
                 }
             }
+            if (row != null) for (HtmlNode n : row.nodes) if (n.parent() != row.list) return null;
+            return row;
         }
 
-        if (listKey != null && !listKey.isEmpty()) {
-            if (lists.containsKey(listKey)) {
-                List<Map<String, String>> itemDataList = lists.get(listKey);
-                List<Map<String, String>> lastList = lastRenderedLists.get(vNode.key());
-                if (Objects.equals(itemDataList, lastList)) {
-                    return changedSoFar;
-                }
-
-                List<HtmlNode> tmplNodes = listTemplates.computeIfAbsent(vNode.key(), id -> extractTemplateChildren(vNode));
-                if (!tmplNodes.isEmpty()) {
-                    Map<String, HtmlNode> existingKeyedNodes = new LinkedHashMap<>();
-                    List<HtmlNode> nonKeyedNodes = new ArrayList<>();
-                    for (HtmlNode child : vNode.children()) {
-                        if ("template".equalsIgnoreCase(child.tag)) continue;
-                        String rowKey = child.getAttribute("data-row-key");
-                        if (rowKey != null && !rowKey.isEmpty()) {
-                            existingKeyedNodes.put(rowKey, child);
-                        } else {
-                            nonKeyedNodes.add(child);
-                        }
-                    }
-
-                    List<HtmlNode> newChildren = new ArrayList<>();
-                    for (HtmlNode child : vNode.children()) {
-                        if ("template".equalsIgnoreCase(child.tag)) {
-                            newChildren.add(child);
-                        }
-                    }
-
-                    int idx = 0;
-                    for (Map<String, String> itemMap : itemDataList) {
-                        Map<String, String> merged = new HashMap<>(scopeData);
-                        merged.putAll(itemMap);
-                        if (itemAlias != null && !itemAlias.isEmpty()) {
-                            for (Map.Entry<String, String> ie : itemMap.entrySet()) {
-                                merged.put(itemAlias + "." + ie.getKey(), ie.getValue());
-                            }
-                        }
-                        merged.put("_index", String.valueOf(idx));
-
-                        String rawKey = itemMap.getOrDefault("data-key", itemMap.getOrDefault("id", itemMap.get("key")));
-                        String key = (rawKey != null && !rawKey.isEmpty()) ? rawKey : String.valueOf(idx);
-
-                        for (int tIdx = 0; tIdx < tmplNodes.size(); tIdx++) {
-                            HtmlNode tmpl = tmplNodes.get(tIdx);
-                            String itemSubKey = key + "_" + tIdx;
-                            HtmlNode instance = existingKeyedNodes.remove(itemSubKey);
-                            if (instance == null && !nonKeyedNodes.isEmpty()) {
-                                instance = nonKeyedNodes.remove(0);
-                            }
-
-                            if (instance == null) {
-                                instance = tmpl.cloneNode(true);
-                                uniquifyIds(instance, idx, rawKey);
-                                instance.setAttribute("data-row-key", itemSubKey);
-                            }
-
-                            applyRecursive(instance, merged, lists, null);
-                            newChildren.add(instance);
-                        }
-                        idx++;
-                    }
-
-                    NodeBuild.arrangeChildren(vNode, newChildren);
-                    lastRenderedLists.put(vNode.key(), new ArrayList<>(itemDataList));
-                    layoutTreeChanged = true;
-                    return true;
-                }
-            }
-            return changedSoFar;
-        }
-
-        boolean changed = changedSoFar;
-        int vSize = vNode.children().size();
-        for (int i = 0; i < vSize; i++) {
-            HtmlNode vChild = vNode.children().get(i);
-            if (applyRecursive(vChild, scopeData, lists, changedKeys)) {
-                changed = true;
+        private void index() {
+            byKey = new HashMap<>();
+            same = new int[rows.size()];
+            for (int i = rows.size() - 1; i >= next; i--) {
+                Integer later = byKey.put(rows.get(i).key, i);
+                same[i] = later != null ? later : -1;
             }
         }
-        return changed;
     }
 }

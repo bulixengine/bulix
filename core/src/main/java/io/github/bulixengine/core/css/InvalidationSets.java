@@ -111,6 +111,12 @@ public final class InvalidationSets {
         return InvalidationScope.union(result, formState);
     }
 
+    /**
+     * 欄の値と検証の状態（{@code :valid}・{@code :placeholder-shown} ほか）を読む規則が、状態の変わった要素から見て及ぶ範囲。{@link #isFormAttribute} の
+     * 属性なら {@link #forAttribute} が含む。{@code <form>}・{@code <fieldset>} の状態は中の欄で決まるので、欄が変わったときは囲むフォームについても引く。
+     */
+    public InvalidationScope forFormState() { return formState; }
+
     /** {@link io.github.bulixengine.core.css.model.ElementState} のビットのどれかが変わったときに影響が及ぶ範囲。 */
     public InvalidationScope forState(int stateBits) {
         InvalidationScope result = InvalidationScope.NONE;
@@ -144,7 +150,8 @@ public final class InvalidationSets {
         return byClass.isEmpty() && byId.isEmpty() && byAttribute.isEmpty() && childListReach == 0 && formState.isEmpty();
     }
 
-    private static boolean isFormAttribute(String name) {
+    /** 欄の値と検証の状態に効く属性（小文字）か。 */
+    public static boolean isFormAttribute(String name) {
         return switch (name) {
             case "value", "placeholder", "required", "pattern", "min", "max", "step", "minlength", "maxlength",
                  "readonly", "disabled", "type", "contenteditable", "checked", "multiple" -> true;

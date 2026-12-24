@@ -1,11 +1,7 @@
-package io.github.bulixengine.core.kernel.compiler;
+package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.core.css.StyleStateAutomaton;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.css.CssParser;
-import io.github.bulixengine.core.css.StyleResolver;
-import io.github.bulixengine.core.css.StyleSheet;
 import io.github.bulixengine.core.css.model.ElementState;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;

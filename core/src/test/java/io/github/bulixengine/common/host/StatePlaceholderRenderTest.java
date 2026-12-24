@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 状態の値で解いた {@code {{key}}} は描いた文字まで届く（DOM だけでなく）。以前は解いた文字を欄へ直に書き（{@code NodeBuild.writeText}）、
+ * 状態の値で解いた {@code {{key}}} は描いた文字まで届く（DOM だけでなく）。以前は解いた文字を節の欄へ直に書き、
  * 変更の台帳に載らなかったので、描いた後に値が入った・変わった文字は組み直されず、字句 {@code {{key}}} のまま描かれ続けた（7H-7D の E-3:
  * 文書を読み込んで描いた後に状態が届くテンプレートの画面。{@code data-bind} は台帳に載る口で書くので写っていた）。
  */
