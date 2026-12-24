@@ -19,7 +19,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * 独自の構文は解析の前の変換だけが直す（計画書 PUBLIC_API_DESIGN の M6f-5B）: 通常の {@code load}・最初の文書・{@code innerHTML} は Markdown・
+ * 独自の構文は解析の前の変換だけが直す（計画書 §2.5 の M6f-5B）: 通常の {@code load}・最初の文書・{@code innerHTML} は Markdown・
  * {@code <include>}・独自の空要素・属性の別名を解かず標準の HTML として解析し、{@code view.load(source, transform)} だけが変換を掛ける。変換が
  * 失敗したら今の文書を保つ。
  */

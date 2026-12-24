@@ -19,7 +19,7 @@ import java.util.function.BiConsumer;
 import org.junit.jupiter.api.Test;
 
 /**
- * 文書の {@code <script>} を動かす口 {@link ScriptHost}（PUBLIC_API_DESIGN の M6f-3C「文書の読み込み」）の契約を、公開 API だけで固定する。
+ * 文書の {@code <script>} を動かす口 {@link ScriptHost}（計画書 §2.5 の M6f-3C「文書の読み込み」）の契約を、公開 API だけで固定する。
  * スクリプトの言語は持たず、Java の {@link ScriptHost} が本文を受け取って DOM を読む（GraalJS の実行は開発用の {@code :core:wptJsSmoke}）。
  *
  * <p>期待値は HTML §13.2.6.4.8（{@code </script>} で解析を止める）・§4.12.1（古典的なスクリプトの種類・{@code defer}・{@code async}）・

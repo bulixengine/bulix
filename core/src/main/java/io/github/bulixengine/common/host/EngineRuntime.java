@@ -14,7 +14,7 @@ import java.util.List;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * {@link BulixEngine} の実体（計画書 PUBLIC_API_DESIGN の M6f-2）: 作業スレッドの池・画素の資源の総予算・動画の復号の口と、開いているビューを持つ。
+ * {@link BulixEngine} の実体（計画書 §2.5 の M6f-2）: 作業スレッドの池・画素の資源の総予算・動画の復号の口と、開いているビューを持つ。
  * ビューは自分の文脈（翻訳・資源・書体・{@code @font-face} の登録簿）にこのエンジンの池を差し込むので、並列の区間はエンジンの池で動き、
  * プロセスの既定の池（global の文脈。MOD と単体の試験）を変えない。
  *

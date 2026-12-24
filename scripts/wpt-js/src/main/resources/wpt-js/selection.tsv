@@ -1,4 +1,4 @@
-# M6f-3C: GraalJS で原文のまま実行する WPT の一覧（PUBLIC_API_DESIGN の M6f-3C。:core:wptJsSmoke）。
+# M6f-3C: GraalJS で原文のまま実行する WPT の一覧（計画書 §2.5 の M6f-3C。:core:wptJsSmoke）。
 # SHA 76f161bdd16e4272010661f29d3e6bb97113e304
 # 欄: 区分	テスト	種類	参照	依存資源（ ; 区切り）	期待（testharness はサブテスト名、reftest は match）	選定理由	必要な API
 同期 DOM	dom/nodes/Element-remove.html	testharness	-	resources/testharness.js ; dom/nodes/ChildNode-remove.js	element should support remove() ; remove() should work if element doesn't have a parent ; remove() should work if element does have a parent ; remove() should work if element does have a parent and siblings	test() で同じ節の参照の同一性（parentNode・childNodes の中身）、操作の型（関数・length 0・戻りが undefined）を見る。外部の .js を解析の途中で読む	Document.createElement・createComment、Node.appendChild・parentNode・childNodes、ChildNode.remove

@@ -8,7 +8,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * ホストが自分で行う取得の口（画像・動画の範囲取得・配布物のダウンロード。PUBLIC_API_DESIGN の M6f-7G-4）。{@link #create} はエンジンの取得と
+ * ホストが自分で行う取得の口（画像・動画の範囲取得・配布物のダウンロード。計画書 §2.5 の M6f-7G-4）。{@link #create} はエンジンの取得と
  * 同じ守り方の実装を返す: 解決した全てのアドレスを {@link NetworkPolicy} で確かめてからそのアドレスへ直に繋ぎ（確かめた後に DNS を引き直さない）、
  * TLS は元のホスト名で証明書を確かめ、転送（リダイレクト。5 段まで）は自分で追って 1 段ごとに同じ確かめをやり直し、本文は上限で打ち切る。
  *

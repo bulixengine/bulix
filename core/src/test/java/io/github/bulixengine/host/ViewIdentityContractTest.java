@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** 公開の {@code View} の「誰の・どれの」の契約（PUBLIC_API_DESIGN の M6f-10 の B）: 要素の持ち主・ハンドル・描画先・ポインター。 */
+/** 公開の {@code View} の「誰の・どれの」の契約（計画書 §2.5 の M6f-10 の B）: 要素の持ち主・ハンドル・描画先・ポインター。 */
 class ViewIdentityContractTest {
 
     private static final String RED = "width:50px;height:50px;background:red";

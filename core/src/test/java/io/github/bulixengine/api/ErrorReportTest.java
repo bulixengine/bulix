@@ -28,7 +28,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 /**
- * 利用者のコードが投げた例外がホストの 1 つの口へ 1 度ずつ届き、ほかの受け手とページは続く（PUBLIC_API_DESIGN の M6f-9「利用者のコードの例外」。
+ * 利用者のコードが投げた例外がホストの 1 つの口へ 1 度ずつ届き、ほかの受け手とページは続く（計画書 §2.5 の M6f-9「利用者のコードの例外」。
  * HTML §8.1.4.3 の report the exception）。公開 API だけを使う。
  */
 class ErrorReportTest {

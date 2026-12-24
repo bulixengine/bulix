@@ -11,7 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 変更した直後の CSSOM の問い（PUBLIC_API_DESIGN の M6f-3B「CSSOM」。決定 DP: 論理の側の位置の問いは反映していない変更を解き、通知や
+ * 変更した直後の CSSOM の問い（計画書 §2.5 の M6f-3B「CSSOM」。決定 DP: 論理の側の位置の問いは反映していない変更を解き、通知や
  * フレームの確定を二重に行わない）。公開 API だけを使う。期待値は CSSOM §6（getComputedStyle）・CSSOM View §6〜7（矩形と offset*）。
  */
 class CssomContractTest {

@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /**
- * 確定したフレームと描いたフレームの写し・要素のハンドル・論理と描画の分離した駆動（PUBLIC_API_DESIGN の M6f-4 の完了条件のうち、
+ * 確定したフレームと描いたフレームの写し・要素のハンドル・論理と描画の分離した駆動（計画書 §2.5 の M6f-4 の完了条件のうち、
  * 描画の時点の行）。公開 API だけを使う。
  */
 class FrameSnapshotTest {

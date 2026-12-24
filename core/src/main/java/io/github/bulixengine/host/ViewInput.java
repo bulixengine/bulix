@@ -10,7 +10,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * ビューの入力の口（PUBLIC_API_DESIGN の M6f-4。{@link View#input}）。全てどのスレッドからでもよい。
+ * ビューの入力の口（計画書 §2.5 の M6f-4。{@link View#input}）。全てどのスレッドからでもよい。
  *
  * <p><b>即時の判定と処理の結果を分ける</b>: ゲームへの振り分け（押下を UI とゲームのどちらへ渡すか）は、論理の側を待たずに描いたフレームの
  * {@code frames().drawn()} の {@link FrameSnapshot#hitTest} と {@link #pointerCapture} で決める。入力を文書がどう処理したか

@@ -34,7 +34,7 @@ import java.util.function.Predicate;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * 公開の {@link ViewInput} と {@link Invalidation} の実装（PUBLIC_API_DESIGN の M6f-4B。{@link EngineSurface#input}・{@code invalidate}）。
+ * 公開の {@link ViewInput} と {@link Invalidation} の実装（計画書 §2.5 の M6f-4B。{@link EngineSurface#input}・{@code invalidate}）。
  * 入力は DOM の {@code key}・{@code code} の名前のまま入力の振り分け {@link InputRouter} へ渡し（既定動作の判定に使うキーコードは
  * {@link Keys#fromDom}）、処理の結果を {@link InputResult} で返す。フォーカス・押下・編集の状態は論理の側が公開した {@link InputFacts}
  * から答え、節はハンドル（{@link NodeHandle}）にして返す。

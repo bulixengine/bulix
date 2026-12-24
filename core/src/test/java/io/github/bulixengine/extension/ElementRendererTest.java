@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /**
- * 独自の置換要素の採寸と描画（計画書 PUBLIC_API_DESIGN の M6f-5C）: 固有の大きさは属性から箱を作るときに決まり（配置の途中で呼ばない）、
+ * 独自の置換要素の採寸と描画（計画書 §2.5 の M6f-5C）: 固有の大きさは属性から箱を作るときに決まり（配置の途中で呼ばない）、
  * 中身は描画の側の描き手が返した画素を内容の矩形へ貼る。角の丸み・不透明度・変形はエンジンが合わせ、当たりも同じ形で判定する。
  * 外の事情の変化は {@code view.invalidate()} の paint（版を進めて描き直す）と layout（測り直す）で届く。
  */

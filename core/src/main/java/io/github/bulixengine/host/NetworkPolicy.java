@@ -5,7 +5,7 @@ import java.util.Locale;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * ホストが決める通信の規則（{@link HttpFetcher#create} に渡す。PUBLIC_API_DESIGN の M6f-7G-4）。取得のたびに読むので、実行中に設定が変わって
+ * ホストが決める通信の規則（{@link HttpFetcher#create} に渡す。計画書 §2.5 の M6f-7G-4）。取得のたびに読むので、実行中に設定が変わって
  * よい（MOD は設定画面の値を読む実装を渡す）。転送（リダイレクト）の先も 1 段ごとに同じ規則で確かめ直す。
  */
 @ApiStatus.AvailableSince("2.0")

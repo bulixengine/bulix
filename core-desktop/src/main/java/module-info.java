@@ -1,6 +1,6 @@
 /**
  * デスクトップのホスト（{@code bulix-desktop}。Java 25 の FFM で OS を呼ぶ）。Win32・Wayland の窓の系と OS のデコーダの動画の口をサービスで
- * 出すだけで、パッケージは export しない（計画書 PUBLIC_API_DESIGN の M6f-7H-4）。モジュールパスでは
+ * 出すだけで、パッケージは export しない（計画書 §2.5 の M6f-7H-4）。モジュールパスでは
  * {@code --enable-native-access=io.github.bulixengine.desktop} が要る。
  */
 module io.github.bulixengine.desktop {

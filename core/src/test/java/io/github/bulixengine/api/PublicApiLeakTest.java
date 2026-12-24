@@ -16,7 +16,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * 公開 API が内部の型を外へ出さない番人（計画書 PUBLIC_API_DESIGN の M6f-1）。{@link CoreApiBoundaryTest} はソースの字句だけを見るので、
+ * 公開 API が内部の型を外へ出さない番人（計画書 §2.5 の M6f-1）。{@link CoreApiBoundaryTest} はソースの字句だけを見るので、
  * ここでは 2 つの道で見る。
  *
  * <ol>

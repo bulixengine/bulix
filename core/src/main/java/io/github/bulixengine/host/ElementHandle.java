@@ -3,7 +3,7 @@ package io.github.bulixengine.host;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * ビューの文書の要素を指す不透明な値（PUBLIC_API_DESIGN の M6f-4）。論理の側の {@link ViewElements#handle} で作るか、描いた・確定したフレーム
+ * ビューの文書の要素を指す不透明な値（計画書 §2.5 の M6f-4）。論理の側の {@link ViewElements#handle} で作るか、描いた・確定したフレーム
  * の照会（{@link FrameSnapshot#hitTest} ほか）が返す。ビュー・文書の世代（{@link #documentGeneration}）・節を持ち、作者の {@code id} は鍵に
  * しない（同じ {@code id} の要素を読み込み直しても、前のハンドルとは等しくない）。
  *

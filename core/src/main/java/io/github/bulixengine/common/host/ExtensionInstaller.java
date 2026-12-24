@@ -40,7 +40,7 @@ import java.util.Set;
 import java.util.function.Function;
 
 /**
- * 拡張（{@link Extension}）を明示して入れる（計画書 PUBLIC_API_DESIGN の M6f-5A）: 拡張の {@code install} を入れる順に 1 回ずつ呼び、登録を
+ * 拡張（{@link Extension}）を明示して入れる（計画書 §2.5 の M6f-5A）: 拡張の {@code install} を入れる順に 1 回ずつ呼び、登録を
  * 内部の語彙（{@link HostVocabulary}: 要素の定義・展開の規則・利用者の層の CSS・要素の振る舞い）とホストの値の表へ写す。登録は全て手元に
  * 溜め、全ての拡張が終わってから 1 つの値にするので、途中で失敗すれば何も残らない。旧 {@code ElementProvider → ApiSpiBridge →
  * HostElementProvider} の {@code ServiceLoader} による自動の登録（クラスパスにあるだけで全ての面に効いた）の後継。

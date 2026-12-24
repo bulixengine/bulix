@@ -1,4 +1,4 @@
-// M6f-3C・M6f-7H-6: GraalJS で固定した WPT の原文を、公開物の JAR の公開 API の上で実行する（PUBLIC_API_DESIGN の M6f-3C）。
+// M6f-3C・M6f-7H-6: GraalJS で固定した WPT の原文を、公開物の JAR の公開 API の上で実行する（計画書 §2.5 の M6f-3C）。
 // GraalJS はこのビルドにしか載らない（エンジンの公開物・試験のクラスパス・配布用の枝の生成物に入らない。決定 CC）。エンジンは
 // POM と JAR だけで解決し（Gradle Module Metadata へ切り替えない）、エンジンのソース・main の出力・試験の補助を参照しない
 // （WptJsRunnerUsesPublicApiTest）。一覧は src/main/resources/wpt-js/selection.tsv、既定の WPT の木は同じ版から改変せずに写した tree/。

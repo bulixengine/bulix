@@ -16,7 +16,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * グローバル属性と {@link HTMLElement} のプロパティ（PUBLIC_API_DESIGN の M6f-3D）: 反映の規則（HTML §2.6.1。属性との往復・既定値・
+ * グローバル属性と {@link HTMLElement} のプロパティ（計画書 §2.5 の M6f-3D）: 反映の規則（HTML §2.6.1。属性との往復・既定値・
  * 不正な値・継承）、{@code click()}、{@code innerText}/{@code outerText}、{@code accesskey}。公開 API だけを使う。
  */
 class GlobalAttributesContractTest {

@@ -15,7 +15,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 木の同一性・構造と、失敗した変更の例外と副作用（PUBLIC_API_DESIGN の M6f-3B「同一性・構造」「例外と副作用」）。公開 API だけを使う
+ * 木の同一性・構造と、失敗した変更の例外と副作用（計画書 §2.5 の M6f-3B「同一性・構造」「例外と副作用」）。公開 API だけを使う
  * （{@code ContractTestsUsePublicApiOnlyTest} が見張る）。期待値は WHATWG DOM §4.2.3（変更のアルゴリズム）・§4.2.10（集まり）。
  */
 class DomTreeContractTest {
@@ -24,7 +24,7 @@ class DomTreeContractTest {
         return BulixEngine.html("<html><body>" + body + "</body></html>").size(200, 100).manualTime().build();
     }
 
-    /** PUBLIC_API_DESIGN の M6f-3B の例: 生きた {@code children} と、取った時点の構成を保つ {@code querySelectorAll}。 */
+    /** 計画書 §2.5 の M6f-3B の例: 生きた {@code children} と、取った時点の構成を保つ {@code querySelectorAll}。 */
     @Test
     void liveChildrenAndStaticQueryResults() {
         try (View view = view("<ul id='list'></ul>")) {

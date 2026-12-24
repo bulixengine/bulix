@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 /**
- * 要素の振る舞いの寿命（計画書 PUBLIC_API_DESIGN の M6f-5A）: 接続・見張る属性の変更・切断・付け直し・文書の終わり・ビューを閉じること。
+ * 要素の振る舞いの寿命（計画書 §2.5 の M6f-5A）: 接続・見張る属性の変更・切断・付け直し・文書の終わり・ビューを閉じること。
  * 知らせは論理の側のマイクロタスクの checkpoint に起きた順で届き、振る舞いは要素ごとに 1 つ（付け直しても同じもの）。
  */
 class ElementBehaviorLifecycleTest {

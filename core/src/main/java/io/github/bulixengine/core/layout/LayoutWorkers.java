@@ -3,7 +3,7 @@ package io.github.bulixengine.core.layout;
 import java.util.concurrent.ForkJoinPool;
 
 /**
- * エンジンが持つ作業スレッドの池（計画書 PUBLIC_API_DESIGN の M6f-2。{@code BulixEngine.builder().workerThreads(n)}）。ビューの文脈
+ * エンジンが持つ作業スレッドの池（計画書 §2.5 の M6f-2。{@code BulixEngine.builder().workerThreads(n)}）。ビューの文脈
  * （{@code HostServices#workers}）が差し込み、{@link LayoutTaskPool} の並列の区間は呼んだスレッドの文脈の池で動く。エンジンを閉じるときに
  * {@link #close} で止める。並列の区間の結果はスレッドの数に依らない。
  */

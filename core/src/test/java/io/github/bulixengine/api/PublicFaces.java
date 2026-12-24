@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 公開面（計画書 PUBLIC_API_DESIGN の M6f-1 の表）と、面の間で許す依存の向き。公開 API の番人（{@link CoreApiBoundaryTest}・
+ * 公開面（計画書 §2.5 の M6f-1 の表）と、面の間で許す依存の向き。公開 API の番人（{@link CoreApiBoundaryTest}・
  * {@link ApiSignatureTest}・{@link PublicApiMigrationTest}・{@link PublicApiLeakTest}）が同じ一覧を見る。
  *
  * <p>今の公開の型は全て {@code api} の下にあり、台帳 {@code public-api-migration.txt} が型ごとに移す先の面を決める。M6f-2 以降で型を

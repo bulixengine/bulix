@@ -7,7 +7,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 進行中のドラッグ＆ドロップの状態（{@link ViewInput#drag()}。PUBLIC_API_DESIGN の M6f-3F）。
+ * 進行中のドラッグ＆ドロップの状態（{@link ViewInput#drag()}。計画書 §2.5 の M6f-3F）。
  *
  * @param source        ドラッグ元の要素のハンドル（選択文字ドラッグなどで要素が無い場合は null）
  * @param types         運んでいるデータの形式名（不変。ファイル項目があれば {@code "Files"} を含む）

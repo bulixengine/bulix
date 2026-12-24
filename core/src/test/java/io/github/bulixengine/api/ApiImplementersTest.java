@@ -21,7 +21,7 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
 /**
- * 公開の型を「エンジンの外が実装する口」と「エンジンだけが実装する口」に分ける番人（PUBLIC_API_DESIGN の M6f-7H-3）。
+ * 公開の型を「エンジンの外が実装する口」と「エンジンだけが実装する口」に分ける番人（計画書 §2.5 の M6f-7H-3）。
  *
  * <p>実装・継承できる公開の型（sealed でないインターフェース、final でも sealed でもなく公開のコンストラクタを持つクラス）は、台帳
  * {@code api-implementers.txt} に実装する者（利用者・装置）と理由を書くか、{@code @ApiStatus.NonExtendable} を付けるかのどちらか一方に
@@ -34,7 +34,7 @@ class ApiImplementersTest {
     static final Path LEDGER = Path.of("core/src/test/resources/api-implementers.txt");
     /** 実装する者の欄に書ける値。装置は {@code platform} の契約（窓・GPU・動画・OS 呼び出し）の実装者。 */
     static final Set<String> ROLES = Set.of("利用者", "装置");
-    /** 試験中の面（PUBLIC_API_DESIGN の M6f-1 の表）。最上位の型は全て {@code @ApiStatus.Experimental}、ほかの面には付けない。 */
+    /** 試験中の面（計画書 §2.5 の M6f-1 の表）。最上位の型は全て {@code @ApiStatus.Experimental}、ほかの面には付けない。 */
     static final Set<String> EXPERIMENTAL_FACES = Set.of("inspect", "testing");
     /** 最初に配布する版。{@code @ApiStatus.AvailableSince} はこの版から今の版までに収める。 */
     static final String FIRST_RELEASE = "2.0";

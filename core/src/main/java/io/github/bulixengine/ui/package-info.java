@@ -1,5 +1,5 @@
 /**
- * Java で組む UI（Signals・部品・生成した型付き CSS）（PUBLIC_API_DESIGN の M6f-6）。
+ * Java で組む UI（Signals・部品・生成した型付き CSS）（計画書 §2.5 の M6f-6）。
  *
  * <p><b>安定度</b>: 安定。{@code web} だけに依存する。</p>
  *

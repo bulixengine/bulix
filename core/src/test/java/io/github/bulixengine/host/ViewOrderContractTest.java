@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
-/** 公開の {@code View} の実行順と寿命の契約（PUBLIC_API_DESIGN の M6f-10 の A）。公開 API だけで書く。 */
+/** 公開の {@code View} の実行順と寿命の契約（計画書 §2.5 の M6f-10 の A）。公開 API だけで書く。 */
 @Timeout(60)
 class ViewOrderContractTest {
 

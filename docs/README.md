@@ -23,13 +23,12 @@ HTML はブラウザーで直接開けます。Java のコード例は `core/REA
 |:---|:---|
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | 開発環境とコマンド集（ビルド・テスト・ゲート・公開）・規約（言語・コメント・テスト・ゴールデンの更新）・枝（`dev` と `main`）・コミットの形 |
 | [ARCHITECTURE.html](ARCHITECTURE.html) | 構造・層の責務・アーキテクチャのラチェット |
-| [plan/PUBLIC_API_DESIGN.md](plan/PUBLIC_API_DESIGN.md) | 公開 API の契約、7H の試験項目、alpha から beta への互換性確認 |
 | [ENGINE_ALGORITHMS.html](ENGINE_ALGORITHMS.html) | L1〜L5 の中核のデータ構造とアルゴリズムの解説（時間・空間の計算量つき） |
 | [BENCHMARK.html](BENCHMARK.html) | 公開している性能値（今の経路）・回帰の判定の仕方・サーバー状態のパケット量（旧経路の記録は `plan/archive/08`） |
 | [低性能 PC での測定](LOW_END_PC_MEASUREMENT.html) | 準備、測定条件、結果の保存 |
 | [COVERAGE.html](COVERAGE.html) | 対応範囲（HTML 要素・CSS プロパティの拡充率と相互作用の分類）とブラウザとの差異の台帳（`WebFidelityTest` が読む） |
-| [plan/ENGINE_REARCHITECTURE_PLAN.md](plan/ENGINE_REARCHITECTURE_PLAN.md) | **現行の計画書**（Engine v3。§0 現在地・§3 優先順位表・§4 KPI・§5 運用ルール） |
-| [plan/ENGINE_FEATURE_PLAN.md](plan/ENGINE_FEATURE_PLAN.md) | **GA の後の機能拡張の計画**（独立トラック P1〜P8: 起動とメモリ・並列化・GA の後のホスト〈X11・macOS〉・リポジトリの Core 主体化・汎用ツールキット化・3D・他エンジンとの比較と WPT・開発体験。GA の前に要る段〈純 Java の書体・ホスト・動画〉は本流の M6 へ移した。§0 現在地・§2 優先順位表・§4 KPI） |
+| [plan/ENGINE_REARCHITECTURE_PLAN.md](plan/ENGINE_REARCHITECTURE_PLAN.md) | **現行の計画書**（v2.0.0 GA まで。§0 現在地・§1.2 直す不具合・§2.5 公開 API の契約・§3.1 優先順位・§4 検証と KPI・§5 運用ルール） |
+| [plan/ENGINE_FEATURE_PLAN.md](plan/ENGINE_FEATURE_PLAN.md) | **GA の後の計画と、3D の契約**（起動と並列化・X11 と macOS のホスト・部品とアクセシビリティ・開発ツール・他エンジンとの比較と WPT。§2 優先順位・§3.4 3D・§4 KPI） |
 | [plan/ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md](plan/ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md) | 旧計画の経緯と計測・持ち越す知見（付録 5.A）。`plan/archive/` の索引を兼ねる |
 
 `plan/archive/` は過去の計画と記録の原文（読み物であり、指示ではない）。MOD 時代の旧計画 `REFACTORING_PLAN.md` は

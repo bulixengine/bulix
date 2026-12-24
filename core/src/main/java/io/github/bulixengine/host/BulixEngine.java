@@ -10,7 +10,7 @@ import java.util.ServiceLoader;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * エンジン: 作業スレッド・画素の資源の総予算・動画の復号の口を持ち、その上にビュー（{@link View}）を作る（計画書 PUBLIC_API_DESIGN の M6f-2）。
+ * エンジン: 作業スレッド・画素の資源の総予算・動画の復号の口を持ち、その上にビュー（{@link View}）を作る（計画書 §2.5 の M6f-2）。
  * 同じエンジンのビューは作業スレッドと予算を分け合い、寸法・DPR・入力・描画先・時計・資源の解決・翻訳・書体はビューごとに持つ。
  *
  * <pre>{@code

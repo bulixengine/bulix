@@ -1,6 +1,12 @@
+# 記録 19: 3D の設計と実測（P6a〜P6e。2026-12-24 に計画書へ統合した時点の全文）
+
+> 読み物で、指示ではない。今の契約は [機能計画の §3.4](../ENGINE_FEATURE_PLAN.md#p6)。 中のリンクは、同じ時点の記録どうしを指すように直した。
+
+---
+
 # Bulix 3D の設計と実装計画（Track P6）
 
-2026-12-24 更新。全体の優先順位と完了条件は [機能拡張プラン](ENGINE_FEATURE_PLAN.md) の §2・§3.4・§4 と合わせて読む。
+2026-12-24 更新。全体の優先順位と完了条件は [機能拡張プラン](17_feature_plan_through_p6.md) の §2・§3.4・§4 と合わせて読む。
 
 **決定**　HTML/CSS は 3D を映す領域と UI を配置し、Java が 3D 世界を所有する。公開する専用タグは公式 3D 拡張の `<viewport-3d>` 一つに絞る。Scene と表示先の寿命を分離し、同じ世界を複数の視点から描けるようにする。
 
@@ -14,7 +20,7 @@
 
 ### 1.1 専用タグを描画領域に絞る理由
 
-窓の要素 [Scene3DElement](../../core/src/main/java/io/github/bulixengine/core/dom/element/Scene3DElement.java) は固有サイズ 300 × 150 CSS px の置換要素である。描画領域の寸法、クリップ、重なり、入力先は DOM 上で決める必要がある。通常の `div` の役割を属性で切り替えると、既存の子のレイアウトや入力先、属性を外したときの扱いまで変わる。
+窓の要素 [Scene3DElement](../../../core/src/main/java/io/github/bulixengine/core/dom/element/Scene3DElement.java) は固有サイズ 300 × 150 CSS px の置換要素である。描画領域の寸法、クリップ、重なり、入力先は DOM 上で決める必要がある。通常の `div` の役割を属性で切り替えると、既存の子のレイアウトや入力先、属性を外したときの扱いまで変わる。
 
 一方、物体の親子、姿勢、形状、材質を DOM と Java の両方から変更できると、どちらが最新の値を持つかが曖昧になる。移行前の同期処理（`Scene3DDomSync`。削除済み）は属性が変わると姿勢も読み直したので、Java で動かした物体の色を DOM で変えるだけでも、以前の位置が再適用され得た。生成元によって親の変更や破棄の可否も異なっていた。
 
@@ -91,7 +97,7 @@ Java で組む場合は `engine.createViewport()` で作り、`container.appendC
 
 ### 2.2 利用者が組み合わせられる基礎操作
 
-[公開 API](../../core/src/main/java/io/github/bulixengine/extension/scene3d) は、モデル表示や小規模なゲームに必要な親子操作、TRS、任意の三角形、PBR、glTF、骨、イベント、HTML 入力を備える。Three.js 風の高水準 API を維持し、下表の操作を同じ世界に対して使えるようにした。採否は用途と実測で決める。
+[公開 API](../../../core/src/main/java/io/github/bulixengine/extension/scene3d) は、モデル表示や小規模なゲームに必要な親子操作、TRS、任意の三角形、PBR、glTF、骨、イベント、HTML 入力を備える。Three.js 風の高水準 API を維持し、下表の操作を同じ世界に対して使えるようにした。採否は用途と実測で決める。
 
 | 用途 | 入れたもの（2026-12-23） | 見送ったものと、入れる条件 |
 |---|---|---|
@@ -114,10 +120,10 @@ Java で組む場合は `engine.createViewport()` で作り、`container.appendC
 
 | 優先 | 再現条件・観測 | 修正方針と確認方法 | 状態 |
 |---|---|---|---|
-| 最優先 | [GlDevice](../../core-gl/src/main/java/io/github/bulixengine/gl/GlDevice.java#L155) は同じフレームを再利用し、[Scene3DRenderer](../../core/src/main/java/io/github/bulixengine/core/paint/gpu/Scene3DRenderer.java#L172) は参照が変わったときだけ書き込み位置を戻す。連続描画でメモリ不足（§4.2） | 実際のフレーム開始を明示する。開始時に 1 回だけ位置を戻し、保留した資源を回収する。同じフレーム内の複数の窓は別範囲を使う。固定負荷で容量が安定することを通常 GL と Vulkan で確認 | **修正済み**。描画器がフレームの頭を `Scene3DRenderer#beginFrame` で 1 回だけ知らせる。200 フレーム描いて容量が増えないことを GL・Vulkan で固定（`drawingTheSameScenesDoesNotGrowTheBuffers`・`Scene3DRendererFramesTest`） |
-| 最優先 | [MeshBuffers.pin](../../core/src/main/java/io/github/bulixengine/core/scene3d/MeshBuffers.java#L70) が期限切れの表を最新に置き換える。骨付きの形を骨なしに替えて写しを 2 回更新し、最初の写しを読むと [レイ判定](../../core/src/main/java/io/github/bulixengine/core/scene3d/Raycaster3D.java#L273) と [CPU 描画](../../core/src/main/java/io/github/bulixengine/core/paint/software/SoftwareScene3DRasterizer.java#L157) で `NullPointerException` | 公開から読了まで、形・姿勢・境界箱の対応を保証する。読み飛ばすならフレーム全体を落とす。論理側の先行、遅い読み手、番号の再利用を組み合わせ、旧フレームの画素と命中結果を検証。GPU での同例外は未確認 | **修正済み**。`MeshBuffers#pin` は期限切れなら偽を返し、最新の表に置き換えない。確定したフレームと描いたフレームが写しを確保し、読めないフレームは描かずに前の絵を保つ（`SnapshotLifetimeTest`・`Scene3DFrameBoundaryTest`） |
-| 高 | [ワールド別描画先](../../core/src/main/java/io/github/bulixengine/core/paint/gpu/Scene3DRenderer.java#L188) が残る。記録用 GPU で異なる ID の 64 × 64 の世界を 1、10、100 個描いて閉じると、生存テクスチャは 3、30、300 枚。別の世界で 350 フレーム後も 303 枚、レンダラ終了で 0 枚 | 窓ごとの描画先と世界ごとの形を区別し、最後に使った GPU 命令の完了後に解放する。保有量を資源集計に含める。作成・削除の反復後に基準値に戻ることを確認。枚数は実機 VRAM の測定値ではない | **修正済み**。フレームの写しの組に無い世界の描画先と形を、そのフレームの頭で手放す。形・描画先・ブルーム・影を資源の集計に含めた（`theResourcesOfRemovedScenesAreGivenBack`） |
-| 高 | [SceneImpl.tick](../../core/src/main/java/io/github/bulixengine/common/scene3d/SceneImpl.java#L429) が削除済み要素の文書を参照。`SceneApiTest.theSceneEndsWhenItsElementLeavesTheDocument` は成功してもログに `NullPointerException` が残った | 時計の購読を Scene の寿命に結ぶ。窓の削除、最後の窓の切断、Scene の破棄、文書交換の各時点で、呼び出し回数と未処理のエラーを検査 | **修正済み**。場面が作られたときの窓の時計を持ち、外れた要素から文書を引かない。`SceneApiTest` が未処理のエラー 0 件を確かめる |
+| 最優先 | [GlDevice](../../../core-gl/src/main/java/io/github/bulixengine/gl/GlDevice.java#L155) は同じフレームを再利用し、[Scene3DRenderer](../../../core/src/main/java/io/github/bulixengine/core/paint/gpu/Scene3DRenderer.java#L172) は参照が変わったときだけ書き込み位置を戻す。連続描画でメモリ不足（§4.2） | 実際のフレーム開始を明示する。開始時に 1 回だけ位置を戻し、保留した資源を回収する。同じフレーム内の複数の窓は別範囲を使う。固定負荷で容量が安定することを通常 GL と Vulkan で確認 | **修正済み**。描画器がフレームの頭を `Scene3DRenderer#beginFrame` で 1 回だけ知らせる。200 フレーム描いて容量が増えないことを GL・Vulkan で固定（`drawingTheSameScenesDoesNotGrowTheBuffers`・`Scene3DRendererFramesTest`） |
+| 最優先 | [MeshBuffers.pin](../../../core/src/main/java/io/github/bulixengine/core/scene3d/MeshBuffers.java#L70) が期限切れの表を最新に置き換える。骨付きの形を骨なしに替えて写しを 2 回更新し、最初の写しを読むと [レイ判定](../../../core/src/main/java/io/github/bulixengine/core/scene3d/Raycaster3D.java#L273) と [CPU 描画](../../../core/src/main/java/io/github/bulixengine/core/paint/software/SoftwareScene3DRasterizer.java#L157) で `NullPointerException` | 公開から読了まで、形・姿勢・境界箱の対応を保証する。読み飛ばすならフレーム全体を落とす。論理側の先行、遅い読み手、番号の再利用を組み合わせ、旧フレームの画素と命中結果を検証。GPU での同例外は未確認 | **修正済み**。`MeshBuffers#pin` は期限切れなら偽を返し、最新の表に置き換えない。確定したフレームと描いたフレームが写しを確保し、読めないフレームは描かずに前の絵を保つ（`SnapshotLifetimeTest`・`Scene3DFrameBoundaryTest`） |
+| 高 | [ワールド別描画先](../../../core/src/main/java/io/github/bulixengine/core/paint/gpu/Scene3DRenderer.java#L188) が残る。記録用 GPU で異なる ID の 64 × 64 の世界を 1、10、100 個描いて閉じると、生存テクスチャは 3、30、300 枚。別の世界で 350 フレーム後も 303 枚、レンダラ終了で 0 枚 | 窓ごとの描画先と世界ごとの形を区別し、最後に使った GPU 命令の完了後に解放する。保有量を資源集計に含める。作成・削除の反復後に基準値に戻ることを確認。枚数は実機 VRAM の測定値ではない | **修正済み**。フレームの写しの組に無い世界の描画先と形を、そのフレームの頭で手放す。形・描画先・ブルーム・影を資源の集計に含めた（`theResourcesOfRemovedScenesAreGivenBack`） |
+| 高 | [SceneImpl.tick](../../../core/src/main/java/io/github/bulixengine/common/scene3d/SceneImpl.java#L429) が削除済み要素の文書を参照。`SceneApiTest.theSceneEndsWhenItsElementLeavesTheDocument` は成功してもログに `NullPointerException` が残った | 時計の購読を Scene の寿命に結ぶ。窓の削除、最後の窓の切断、Scene の破棄、文書交換の各時点で、呼び出し回数と未処理のエラーを検査 | **修正済み**。場面が作られたときの窓の時計を持ち、外れた要素から文書を引かない。`SceneApiTest` が未処理のエラー 0 件を確かめる |
 | 高 | 属性のハッシュは名前と値を別々に加算した。`position="1 1 1"` と `scale="2 2 2"` の値を一度に交換しても、写しは X 位置 1、倍率 2 のまま | 旧タグと同期処理を一緒に廃止 | **経路ごと削除**（順 3）。`RemovedTypesGuardTest#declarativeSceneTagsStayGone` が再登場を見張る |
 | 高 | 宣言用の形状・材質表で球 1 個の半径と粗さを変更。0 → 100 → 500 回で形状予約容量は 192 KiB → 3.50 MiB → 13.25 MiB、材質数は 2 → 102 → 501 | 宣言用キャッシュと文書所有の例外を撤去。寿命は `dispose()` だけで決める | **経路ごと削除**（順 3）。形・材質の「文書が持つ」区別も消した |
 
@@ -128,8 +134,8 @@ Java で組む場合は `engine.createViewport()` で作り、`container.appendC
 - **頂点形式**　`GeometryPool`、`GeometryImpl`、`VertexLayout.SCENE3D`、シェーダに属性の位置と型が分散している。定義を共通化し、CPU の読み書きと GPU の入力のオフセット・型・ストライドを試験で照合する。
 - **ノードの機能**　`NodePart` は 1 ノードにつき 1 種類。スキンと別の機能を同居させる必要が出たら、組み合わせる状態だけを独立させる。現在のハンドルとシーングラフは維持する。
 - **差分更新の費用**　`queueRewritten` と形状・材質の破棄は使用済みの最大スロットまで、`foldNodes` は塊全体を調べる。板の遮蔽判定 `Raycaster3D.blocked` は描画可能なノードを走査する。疎な世界と 1 チャンク更新を測り、逆引きや変更した塊の列挙を評価する。
-- **描画**　[InstancedBatcher](../../core/src/main/java/io/github/bulixengine/core/scene3d/InstancedBatcher.java#L46) は描画計画ごとにカリングとソートを行い、可視ノードごとに 128 B のレコードを組み立てる。工程ごとの時間は §4.4。
-- **レイ判定**　境界箱の木 [BoxTree3D](../../core/src/main/java/io/github/bulixengine/core/scene3d/BoxTree3D.java) は、描ける物の顔ぶれが同じなら形を保ち、実体の替わった塊だけを読んで、動いた箱と祖先の箱を直す。作り直すのは、物の増減・表示の切り替えと、箱の表面積の和が作ったときの 2 倍を超えたとき。1 万個で 1 個増減するフレームの最初のレイは 3.2 ms かかる（§4.4）ので、毎フレーム増減する場面が出たら部分的な挿入を検討する。
+- **描画**　[InstancedBatcher](../../../core/src/main/java/io/github/bulixengine/core/scene3d/InstancedBatcher.java#L46) は描画計画ごとにカリングとソートを行い、可視ノードごとに 128 B のレコードを組み立てる。工程ごとの時間は §4.4。
+- **レイ判定**　境界箱の木 [BoxTree3D](../../../core/src/main/java/io/github/bulixengine/core/scene3d/BoxTree3D.java) は、描ける物の顔ぶれが同じなら形を保ち、実体の替わった塊だけを読んで、動いた箱と祖先の箱を直す。作り直すのは、物の増減・表示の切り替えと、箱の表面積の和が作ったときの 2 倍を超えたとき。1 万個で 1 個増減するフレームの最初のレイは 3.2 ms かかる（§4.4）ので、毎フレーム増減する場面が出たら部分的な挿入を検討する。
 
 <a id="measurements"></a>
 
@@ -262,7 +268,7 @@ CPU の工程ごとの中央値（JDK 21、1 万個、ms。括弧は順 4 の前
 |---|---|---|
 | 1（**完了** 2026-12-23） | フレーム開始、写しの寿命、資源回収、時計の購読を修正 | §3.1 の再現テストが通り、通常 GL の連続描画で使用位置が累積しない。GPU が読み終える前に資源を再利用しない |
 | 2（**完了** 2026-12-23） | Scene と Viewport3D の分離、複数の表示先、入力経路を実装 | 1 世界・2 視点で時計が 1 フレームに 1 回・切断と再接続・片方の大きさの変更（`ViewportApiTest`・`Scene3DRendererFramesTest#viewportsOfOneWorldShareItsGeometryAndKeepTheirOwnTargets`）、重なる HUD・板の文字入力・IME・スクロール（`SceneViewportPanelTest`） |
-| 3（**完了** 2026-12-23） | サンプル、公開 API の署名と利用例、テスト、MOD の呼び出し元を移行。旧タグの登録、属性同期、文書所有の分岐、専用キャッシュを撤去 | 公開する 3D タグは 1 種類で、拡張を入れないビューは世界を作らない（`SceneApiTest`・`RemovedTypesGuardTest`）。署名の表と[変更案内](../migration.html)に破壊的変更を載せ、入力・描画の既存の試験は新 API へ移した |
+| 3（**完了** 2026-12-23） | サンプル、公開 API の署名と利用例、テスト、MOD の呼び出し元を移行。旧タグの登録、属性同期、文書所有の分岐、専用キャッシュを撤去 | 公開する 3D タグは 1 種類で、拡張を入れないビューは世界を作らない（`SceneApiTest`・`RemovedTypesGuardTest`）。署名の表と[変更案内](../../migration.html)に破壊的変更を載せ、入力・描画の既存の試験は新 API へ移した |
 | 4（**完了** 2026-12-23） | 座標変換、レイ、性能診断と BVH 更新。明示的インスタンシングと部分更新は比較して見送り（§2.2） | 使い続けた木の答えが、物を 1 つずつ解いた答えと一致（`Raycaster3DTest#aTreeKeptAcrossChangesMatchesTestingEveryBox`。移動・増減・表示・拡大の混合）。静止・1 個・全個・増減・違う形のチャンクの時間、確保、作り直しは §4.4 |
 | 5（**完了** 2026-12-24） | P6e のスレッド境界と実戦計測。形のページを GPU のバッファと共用、中身の同じ重ね描きの描き直し・Vulkan の命令ごとの確保・Vulkan の書けるメモリが尽きたときの例外を修正、`Material#setFog` を追加 | 塊を組む場所と順番を変えても世界は画素まで同じ・台本が最後まで通る（`VoxelGameTest`）。同じ台本を MOD の GameTest（`VoxelReplayGameTest`）・Minecraft の中・手元の計測器で再生（§4.5） |
 

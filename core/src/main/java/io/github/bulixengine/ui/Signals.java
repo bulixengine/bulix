@@ -10,7 +10,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * 値と導出と効果（計画書 PUBLIC_API_DESIGN の M6f-6A）。{@code import static io.github.bulixengine.ui.Signals.*} で使う。
+ * 値と導出と効果（計画書 §2.5 の M6f-6A）。{@code import static io.github.bulixengine.ui.Signals.*} で使う。
  *
  * <pre>{@code
  * var count = signal(0);

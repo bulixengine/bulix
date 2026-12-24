@@ -4,7 +4,7 @@ import java.util.Optional;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * ビューのフレームの写しの読み口（PUBLIC_API_DESIGN の M6f-4。{@link View#frames}）。どのスレッドから読んでもよく、論理の側を待たない。
+ * ビューのフレームの写しの読み口（計画書 §2.5 の M6f-4。{@link View#frames}）。どのスレッドから読んでもよく、論理の側を待たない。
  *
  * <table>
  *   <caption>どの問いにどの入口を使うか</caption>

@@ -19,7 +19,7 @@ import org.graalvm.polyglot.io.IOAccess;
 
 /**
  * 文書 1 つ（{@link Window} 1 つ）の JavaScript の realm: GraalJS の文脈と、公開 Java API との束縛（{@code bindings.js} と {@link Bridge}）。
- * 文書ごとに新しい文脈を作る（PUBLIC_API_DESIGN の M6f-3C の 2）。試験の JS は Java のクラス・ファイル・スレッドへ届かない（ホストの型の
+ * 文書ごとに新しい文脈を作る（計画書 §2.5 の M6f-3C の 2）。試験の JS は Java のクラス・ファイル・スレッドへ届かない（ホストの型の
  * 検索なし・入出力なし・{@link HostAccess.Export} の付いた {@link Bridge} のメソッドだけ。その橋も束縛の関数の中にしか無い）。
  *
  * <p>入れ子の深さ（{@link #depth}）は Java から JS を呼んでいる段の数で、0 に戻るときに GraalJS が Promise のジョブを流す（HTML の

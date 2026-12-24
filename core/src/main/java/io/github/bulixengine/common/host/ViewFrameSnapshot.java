@@ -24,7 +24,7 @@ import java.util.Optional;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * 公開の {@link FrameSnapshot} の実装（PUBLIC_API_DESIGN の M6f-4）: 確定した・描いたフレーム {@link RenderFrame} を包む。問いはフレームの
+ * 公開の {@link FrameSnapshot} の実装（計画書 §2.5 の M6f-4）: 確定した・描いたフレーム {@link RenderFrame} を包む。問いはフレームの
  * シーンと変形の木だけを読み（当たり判定 {@link SceneHitTest}・位置 {@link SceneQuery}。描画と同じ変形・切り抜き・重なりの順）、DOM は
  * 読まない（ハンドルの節は不透明な参照として層の節と {@code ==} で照らすだけ）。費用は問いごとに道の深さ × 道の上のチャンクの数で、
  * フレームごとの全節の写しや索引は作らない。

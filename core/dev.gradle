@@ -357,7 +357,7 @@ tasks.register('wptSmokeSelect', JavaExec) {
     if (project.hasProperty('wpt.root')) systemProperty 'wpt.root', project.property('wpt.root').toString()
 }
 
-// M6f-3C・M6f-7H-6: GraalJS で少数の WPT を原文のまま実行する（PUBLIC_API_DESIGN の M6f-3C）。実行器は単独のビルド scripts/wpt-js にあり、
+// M6f-3C・M6f-7H-6: GraalJS で少数の WPT を原文のまま実行する（計画書 §2.5 の M6f-3C）。実行器は単独のビルド scripts/wpt-js にあり、
 // エンジンを公開物（build/repo の JAR）から版で引く（エンジンのソース・main の出力・試験のクラス・testFixtures を見ない。GraalJS は
 // そのビルドだけに載る）。ここでは開発版を build/repo へ公開してから、そのビルドを回す。配布候補は同じビルドに候補の置き場所を渡す。
 //   ./gradlew :core:wptJsSmoke [-Pwpt.root=<WPT の木>] [-Pwpt.only=<パスの一部>] [-Pwpt.diag=<パスの一部>]

@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 公式の OS のデコーダの公開の作り手（PUBLIC_API_DESIGN の M6f-7G-4。公開 API だけ）: ホストは OS の関数を呼ぶ口と取得の口だけを渡す。
+ * 公式の OS のデコーダの公開の作り手（計画書 §2.5 の M6f-7G-4。公開 API だけ）: ホストは OS の関数を呼ぶ口と取得の口だけを渡す。
  * 形式が分からない入れ物は OS を呼ぶ前に公開の {@link UnsupportedVideoException}（取得の失敗と分けた「再生できない」）で断り、
  * {@code http(s)} はホストが渡した取得の口で読み、読む位置の上限は開くたびに読む。MOD の {@code OsVideoDecoder} が使う口（以前は内部の
  * {@code OsVideoSource}・{@code VideoFeed}・{@code Clock}）。

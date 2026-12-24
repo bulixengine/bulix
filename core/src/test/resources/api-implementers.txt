@@ -1,4 +1,4 @@
-# エンジンの外が実装・継承してよい公開の型（PUBLIC_API_DESIGN の M6f-7H-3。ApiImplementersTest が検査し、ApiSignatureTest が型の行に区分を出す）。
+# エンジンの外が実装・継承してよい公開の型（計画書 §2.5 の M6f-7H-3。ApiImplementersTest が検査し、ApiSignatureTest が型の行に区分を出す）。
 # 形式: 型（io.github.bulixengine. を除いた名前。入れ子は $）| 実装する者（利用者・装置）| 何のために実装するか
 # ここに無い、実装・継承できる公開の型には @ApiStatus.NonExtendable を付ける（エンジンだけが実装する口。抽象メソッドを足してよい）。
 # ここにある型へ抽象メソッドを足す・戻り値や引数を変えるのは外の実装を壊す: 既定の実装を持つメソッドで足すか、主版を上げる。

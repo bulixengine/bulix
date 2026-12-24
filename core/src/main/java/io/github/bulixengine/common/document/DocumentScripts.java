@@ -18,7 +18,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 文書の読み込みとスクリプトの実行（PUBLIC_API_DESIGN の M6f-3C。{@link ScriptHost} の契約）。ビューの文書を読み込む道は 1 本で、解析を
+ * 文書の読み込みとスクリプトの実行（計画書 §2.5 の M6f-3C。{@link ScriptHost} の契約）。ビューの文書を読み込む道は 1 本で、解析を
  * {@code </script>} ごとに止めながら進める（HTML §13.2.6.4.8）。
  *
  * <ul>

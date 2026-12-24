@@ -25,7 +25,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * 公開範囲と移行先の台帳 {@code public-api-migration.txt}（計画書 PUBLIC_API_DESIGN の M6f-1）の番人。
+ * 公開範囲と移行先の台帳 {@code public-api-migration.txt}（計画書 §2.5 の M6f-1）の番人。
  *
  * <ul>
  *   <li>公開の最上位の型は全て台帳に行を持つ（未分類 0）。入れ子の型とメンバーは外側の行に従い、移す先が違うものだけ
@@ -243,7 +243,7 @@ class PublicApiMigrationTest {
                 return r == null ? faceOf(t, rows) : r.face();
             }));
         }
-        assertEquals(List.of(), bad, "公開の面の依存の向き（PUBLIC_API_DESIGN の M6f-1 の表。PublicFaces#ALLOWED）");
+        assertEquals(List.of(), bad, "公開の面の依存の向き（計画書 §2.5 の M6f-1 の表。PublicFaces#ALLOWED）");
     }
 
     /**

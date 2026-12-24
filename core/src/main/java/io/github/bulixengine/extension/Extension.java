@@ -4,7 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /**
  * 標準の HTML/CSS の外側の機能（ホストの独自要素・要素の振る舞い・既定のスタイル・ホストの値）をビューへ持ち込む拡張（計画書
- * PUBLIC_API_DESIGN の M6f-5）。拡張は明示して登録したビューにだけ効く: {@code View.Builder#extension} でビューに渡すか、
+ * §2.5 の M6f-5）。拡張は明示して登録したビューにだけ効く: {@code View.Builder#extension} でビューに渡すか、
  * {@code BulixEngine.Builder#extension} でエンジンの既定（ファクトリ）にする。クラスパスにあるだけでは有効にならない。
  *
  * <pre>{@code
