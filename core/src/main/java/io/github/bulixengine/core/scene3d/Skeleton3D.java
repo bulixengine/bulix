@@ -37,10 +37,25 @@ public final class Skeleton3D {
         for (int i = 0; i < joints.length; i++) {
             if (!world.arena().isAlive(joints[i])) throw new IllegalArgumentException("dead joint: " + joints[i]);
             for (int k = 0; k < 16; k++) m[k] = world.arena().worldMat().get(joints[i] * Scene3DArena.MAT_STRIDE + k);
-            if (!Raycaster3D.invert(m, inv)) throw new IllegalArgumentException("joint " + i + " is scaled to nothing");
+            if (!invert(m, inv)) throw new IllegalArgumentException("joint " + i + " is scaled to nothing");
             System.arraycopy(inv, 0, inverse, i * 16, 16);
         }
         return new Skeleton3D(world.arena(), joints, inverse);
+    }
+
+    /** 変形の行列 {@code m}（列優先 4×4。最後の行は 0, 0, 0, 1）の逆を {@code out} へ。つぶれていれば false。 */
+    private static boolean invert(float[] m, float[] out) {
+        double a = m[0], b = m[4], c = m[8], d = m[1], e = m[5], f = m[9], g = m[2], h = m[6], i = m[10];
+        double[] r = {e * i - f * h, f * g - d * i, d * h - e * g, c * h - b * i, a * i - c * g, b * g - a * h, b * f - c * e, c * d - a * f, a * e - b * d}; // 列優先
+        double det = a * r[0] + b * r[1] + c * r[2];
+        if (Math.abs(det) < 1e-30) return false;
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 3; col++) out[col * 4 + row] = (float) (r[col * 3 + row] / det);
+            out[12 + row] = (float) (-(r[row] * m[12] + r[3 + row] * m[13] + r[6 + row] * m[14]) / det);
+        }
+        out[3] = out[7] = out[11] = 0f;
+        out[15] = 1f;
+        return true;
     }
 
     public int count() { return joints.length; }

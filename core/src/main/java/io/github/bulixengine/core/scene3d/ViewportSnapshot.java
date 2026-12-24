@@ -21,4 +21,9 @@ public record ViewportSnapshot(long id, Scene3DSnapshot world, CameraSpec camera
         if (width > 0 && height > 0) dst.setAspect((float) width / (float) height);
         return dst;
     }
+
+    /** 描く範囲 {@code width × height} の点（正規化した座標）を通るレイを {@code ray} へ（{@link CameraSpec#ray}）。 */
+    public float ray(double x, double y, int width, int height, float[] ray) {
+        return cameraInto(new CameraSpec(), width, height).ray(x, y, ray);
+    }
 }

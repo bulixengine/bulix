@@ -102,6 +102,44 @@ class SceneSpaceTest {
         }
     }
 
+    /**
+     * 近い面と遠い面の比が大きい・視点が原点から遠いカメラでも、映っている物に当たり、座標が戻る（以前は、描くための float の行列の逆から求めたので、
+     * 奥行きが失われて何にも当たらず、{@code unproject} は無限遠になった）。
+     */
+    @Test
+    void picksAndPointsWorkWithWideClippingRangesAndFarCameras() {
+        try (View v = view(PAGE)) {
+            Scene s = scene(v);
+            Viewport3D w = window(v);
+            Mesh m = box(s, 1, 0xff0000);
+            s.add(m);
+            PerspectiveCamera c = s.createPerspectiveCamera(50, 0.1, 1000);
+            s.add(c);
+            w.setScene(s);
+            w.setCamera(c);
+            int time = 0;
+            for (double near : new double[] {0.1, 0.001}) {
+                for (double far : new double[] {1000, 100000}) {
+                    for (int z : new int[] {0, 1000, 100000}) {
+                        c.setClipping(near, far);
+                        c.setPosition(0, 0, z);
+                        m.setPosition(0, 0, z - 2);
+                        v.frame(time += 16, true);
+                        String what = "near=" + near + " far=" + far + " z=" + z;
+                        Vector3 p = new Vector3(0.25, -0.25, z - 1.5), at = w.worldToDocument(p.copy());
+                        near(p, w.documentToWorld(at.copy()), 1e-3);
+                        near(p, w.unproject(w.project(p.copy())), 1e-3);
+                        Intersection hit = w.pick(at.x(), at.y());
+                        assertNotNull(hit, what);
+                        assertSame(m, hit.object(), what);
+                        near(p, new Vector3(hit.x(), hit.y(), hit.z()), 0.02);
+                        assertSame(m, s.createRaycaster().setFromCamera(w, 0, 0).intersectFirst(s).object(), what);
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     void aViewportThatIsNotPlacedHasNoCoordinates() {
         try (View v = view(PAGE)) {

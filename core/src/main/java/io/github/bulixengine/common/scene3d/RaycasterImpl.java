@@ -63,7 +63,7 @@ final class RaycasterImpl implements Raycaster {
         if (v == null || v.facade() != viewport || v.state().world() != world) throw new IllegalArgumentException("この場面を映していない窓");
         int[] size = ViewportSpace.size(ui, v);
         if (size == null) throw new IllegalStateException("窓の要素がまだ配置されていない");
-        if (caster().screenRay(v.state().snapshot(), NodeImpl.f(x, "x"), NodeImpl.f(y, "y"), size[0], size[1], ray) == 0f) {
+        if (v.state().snapshot().ray(NodeImpl.f(x, "x"), NodeImpl.f(y, "y"), size[0], size[1], ray) == 0f) {
             throw new IllegalStateException("カメラの写す範囲がつぶれている");
         }
         return this;

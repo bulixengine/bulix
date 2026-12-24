@@ -42,7 +42,7 @@ class PanelProjectionTest {
             assertTrue(p.toScreen(back[0], back[1], again));
             assertEquals(at[0], again[0], 1e-3);
             assertEquals(at[1], again[1], 1e-3);
-            assertTrue(new Raycaster3D().screenRay(view, (float) (at[0] / W * 2 - 1), (float) (1 - at[1] / H * 2), (int) W, (int) H, ray) > 0f);
+            assertTrue(camera.ray(at[0] / W * 2 - 1, 1 - at[1] / H * 2, ray) > 0f);
             float t = p.along(x, y, ray);
             double lx = (x - 120) / 100, ly = (60 - y) / 100, off = 0;
             for (int k = 0; k < 3; k++) {

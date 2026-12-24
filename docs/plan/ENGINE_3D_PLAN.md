@@ -303,6 +303,7 @@ Three.js 公式例との画素比較による合否判定、ノードの中間�
 - **形の置き場**　`GeometryPool` が頂点（40 B）と添字を direct buffer のページに置く。書き換えた形は空いた区間へ書き、古い区間は、それを含む表 `MeshBuffers` を描画の側が読み終えてから使い回す。GPU へは変わった形だけを送る（`Scene3DGeometry`）。ページのメモリは装置のバッファの CPU 側を兼ねる（`GpuDevice#createBuffer(BufferDesc, ByteBuffer)`）ので、描く側は命令を積み終えるまで表を確保しておく。利用者は配列を書き直して `BufferGeometry#update()` を呼ぶ。形と材質は `dispose()` で捨てられる。
 - **色**　照明・合成・霧は線形の値で行い、最後の 1 パスで露出・トーンマップ・sRGB への変換をする（`Scene3DPost`・`SceneLook`）。頂点の色と光（日光・ブロックの光）・アルファテスト・線形の霧（材質ごとに外せる。`Material#setFog`。空・太陽・雲に使う）・`TextureAtlas`・最近傍の標本化がある。
 - **土台**　インスタンスのバッチ・GGX の PBR・BVH のレイキャスト・Bloom・ソフトウェアのラスタライザ（`SoftwareScene3DRasterizer`）と RHI のレンダラ（`Scene3DRenderer`）。一致は許容差つき（`Scene3DSoftwareParityTest` でソフトウェアと GL は差の平均 `< 0.5`・差が 2 を超える画素 `< 0.5%`・最大差 `≤ 24`、GL と Vulkan は最大差 `≤ 4`）。
+- **画面の点とワールドの点**　レイと `project`・`unproject` は、カメラの軸・画角・近遠の面の値から倍精度で直に求める（`CameraSpec#project`・`unproject`・`ray`）。描くための行列の逆は使わない（近い面と遠い面の比が大きいか、視点が原点から遠いと、float では奥行きの行が失われる）。
 - **HTML の板**　`Scene#createPanel` の `Panel3D` の中身は、場面の中で独立に組んだ `SCENE_PANEL` の層になり、世界には板のノード（`PanelPart`・`PanelNodes`）が立つ。絵は板ごとの入れ子の描画器（`PanelSurface`。変わった範囲だけを描く）が CPU の画素へ描き、GL・Vulkan はその範囲だけをテクスチャへ送る。中の画像・canvas・補間も描き、補間は主のフレームの時刻で進む。何枚の窓で見えても組むのと描くのは 1 度だけ。
 - **板の入力**　画面の点 ↔ 板の点は射影の 1 つの対応（`PanelProjection`）。`SceneHitTest` は場面の層で手前の板から当て（`PanelHits`。手前に物があれば当たらない）、板の中の座標で下りる。文字の編集・IME の候補の位置・一覧・スクロールバー・フォーカスの移動・CSSOM View の矩形は `PanelSpace` で写してから同じコードを通る。複数の窓で見えるときは、イベントの間はその窓、普段は最後に押した窓、無ければ最初の窓で写す（`Scene3DSnapshots#viewportOf`）。背景の無い所は HTML と同じく板の要素に当たり、`pointer-events: none` の所だけ奥へ通す。
 - **ゲームの入力**　W3C Pointer Lock の形（`Element#requestPointerLock`・`Document#exitPointerLock`・`MouseEvent#getMovementX`）。捕捉の間、移動・ボタン・ホイールは捕捉した要素へ直に届き、キーは普段の行き先のまま、`Esc`・窓が前面でなくなる・要素の削除で放す。窓は `PlatformWindow#pointerLock`（Win32・GLFW・Wayland）、埋め込みのホストは `ViewInput#pointerLock` を読んでカーソルを隠す。
@@ -312,7 +313,6 @@ Three.js 公式例との画素比較による合否判定、ノードの中間�
 
 ### 既知の制限
 
-- **当たり判定（報告のみ・手元では未検証。2026-12-24）**　near 0.001・far 100,000 の透視投影で、描かれている手前の物に `pick` とクリックが当たらない。遠い面を単精度で戻すときの精度の問題と報告されている（[外からの点検 2](ENGINE_REARCHITECTURE_PLAN.md#review-1224b) の 3）。
 - **P6e**　板の絵の細かさの段が替わるフレームと、最初に世界を映すフレームは 1 フレームの予算を超える（§4.5）。Vulkan はバッファごとにメモリを確保する（小分けにしない）。CPU から直に書ける GPU のメモリ（この機械では 256 MB）が尽きたら、別の種類のメモリで確保し直す（`VkMappedBuffer`）。
 - **P6d**　影は GPU で描くときだけ・1 灯・1 枚（遠くまで写すほど縁が粗い）・透ける物は影を落とさない・動きの終わりを知らせるイベントが無い・glTF のモーフが無い・動かせるのは位置・回転・拡大だけ・骨で動くモデルは同じ `.glb` を読むたびに形も持つ（骨組みごとの複製の口が無い）。
 - **P6c**　場面のトーンマップが板の色にも掛かる・縮んだ板にミップマップが無い・板の中の GPU だけの中身（ホストのテクスチャ）と入れ子の窓の中の板は描かない・板の中のモーダルの dialog と popover はページの Top Layer に出る・交差する板どうしは中心の距離で並べる・Wayland の捕捉は要求をコンポジタが受け取る所までの確認で、実機のマウスでは未確認・CPU の 3D は作業面をフレームごとに確保する（400 × 300 で約 2.5 MB。GPU の無いときの経路）。

@@ -35,8 +35,6 @@ public final class Raycaster3D {
 
     private final BoxTree3D tree = new BoxTree3D();
     private final int[] stack = new int[STACK];
-    private final CameraSpec camera = new CameraSpec();
-    private final float[] inverse = new float[16];
     private final Hit each = new Hit();
 
     /** 全ての当たりの受け手（{@code hit} は次の当たりで書き換わる）。 */
@@ -59,27 +57,10 @@ public final class Raycaster3D {
     public boolean pickScreen(ViewportSnapshot view, float px, float py, int viewportW, int viewportH, Hit out) {
         float[] ray = new float[6];
         out.clear();
-        float far = screenRay(view, 2f * px / viewportW - 1f, 1f - 2f * py / viewportH, viewportW, viewportH, ray);
+        float far = view.ray(2.0 * px / viewportW - 1, 1 - 2.0 * py / viewportH, viewportW, viewportH, ray);
         if (far == 0f) return false;
         Scene3DSnapshot world = view.world();
         return first(world, ray, 0f, far, node -> world.panel(node) == null, out);
-    }
-
-    /**
-     * 描く範囲の点（正規化した座標。左下が (-1, -1)、右上が (1, 1)）を通るレイ: 近い面の上の始点 xyz と、単位の向き xyz を {@code ray} へ。
-     * @return 始点から遠い面までの長さ（描く範囲はそこまで）。カメラがつぶれていれば 0
-     */
-    public float screenRay(ViewportSnapshot view, float nx, float ny, int viewportW, int viewportH, float[] ray) {
-        if (!invert(view.cameraInto(camera, viewportW, viewportH).viewProjMatrix(), inverse)) return 0f;
-        float[] a = unproject(inverse, nx, ny, -1f), b = unproject(inverse, nx, ny, 1f);
-        float dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
-        float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (!(len >= 1e-12f && len < Float.POSITIVE_INFINITY)) return 0f;
-        System.arraycopy(a, 0, ray, 0, 3);
-        ray[3] = dx / len;
-        ray[4] = dy / len;
-        ray[5] = dz / len;
-        return len;
     }
 
     /**
@@ -275,43 +256,5 @@ public final class Raycaster3D {
             float x = vb.getFloat(p), y = vb.getFloat(p + 4), z = vb.getFloat(p + 8);
             for (int r = 0; r < 3; r++) out[k * 3 + r] = m[r * 4] * x + m[r * 4 + 1] * y + m[r * 4 + 2] * z + m[r * 4 + 3];
         }
-    }
-
-    // ---- 行列（列優先 4x4）----
-
-    private static float[] unproject(float[] inv, float x, float y, float z) {
-        float ox = inv[0] * x + inv[4] * y + inv[8] * z + inv[12];
-        float oy = inv[1] * x + inv[5] * y + inv[9] * z + inv[13];
-        float oz = inv[2] * x + inv[6] * y + inv[10] * z + inv[14];
-        float ow = inv[3] * x + inv[7] * y + inv[11] * z + inv[15];
-        return new float[]{ox / ow, oy / ow, oz / ow};
-    }
-
-    /** 4x4（列優先）の逆行列。特異なら false。 */
-    static boolean invert(float[] m, float[] out) {
-        double[] a = new double[16];
-        for (int i = 0; i < 16; i++) a[i] = m[i];
-        double[] inv = new double[16];
-        inv[0] = a[5] * a[10] * a[15] - a[5] * a[11] * a[14] - a[9] * a[6] * a[15] + a[9] * a[7] * a[14] + a[13] * a[6] * a[11] - a[13] * a[7] * a[10];
-        inv[4] = -a[4] * a[10] * a[15] + a[4] * a[11] * a[14] + a[8] * a[6] * a[15] - a[8] * a[7] * a[14] - a[12] * a[6] * a[11] + a[12] * a[7] * a[10];
-        inv[8] = a[4] * a[9] * a[15] - a[4] * a[11] * a[13] - a[8] * a[5] * a[15] + a[8] * a[7] * a[13] + a[12] * a[5] * a[11] - a[12] * a[7] * a[9];
-        inv[12] = -a[4] * a[9] * a[14] + a[4] * a[10] * a[13] + a[8] * a[5] * a[14] - a[8] * a[6] * a[13] - a[12] * a[5] * a[10] + a[12] * a[6] * a[9];
-        inv[1] = -a[1] * a[10] * a[15] + a[1] * a[11] * a[14] + a[9] * a[2] * a[15] - a[9] * a[3] * a[14] - a[13] * a[2] * a[11] + a[13] * a[3] * a[10];
-        inv[5] = a[0] * a[10] * a[15] - a[0] * a[11] * a[14] - a[8] * a[2] * a[15] + a[8] * a[3] * a[14] + a[12] * a[2] * a[11] - a[12] * a[3] * a[10];
-        inv[9] = -a[0] * a[9] * a[15] + a[0] * a[11] * a[13] + a[8] * a[1] * a[15] - a[8] * a[3] * a[13] - a[12] * a[1] * a[11] + a[12] * a[3] * a[9];
-        inv[13] = a[0] * a[9] * a[14] - a[0] * a[10] * a[13] - a[8] * a[1] * a[14] + a[8] * a[2] * a[13] + a[12] * a[1] * a[10] - a[12] * a[2] * a[9];
-        inv[2] = a[1] * a[6] * a[15] - a[1] * a[7] * a[14] - a[5] * a[2] * a[15] + a[5] * a[3] * a[14] + a[13] * a[2] * a[7] - a[13] * a[3] * a[6];
-        inv[6] = -a[0] * a[6] * a[15] + a[0] * a[7] * a[14] + a[4] * a[2] * a[15] - a[4] * a[3] * a[14] - a[12] * a[2] * a[7] + a[12] * a[3] * a[6];
-        inv[10] = a[0] * a[5] * a[15] - a[0] * a[7] * a[13] - a[4] * a[1] * a[15] + a[4] * a[3] * a[13] + a[12] * a[1] * a[7] - a[12] * a[3] * a[5];
-        inv[14] = -a[0] * a[5] * a[14] + a[0] * a[6] * a[13] + a[4] * a[1] * a[14] - a[4] * a[2] * a[13] - a[12] * a[1] * a[6] + a[12] * a[2] * a[5];
-        inv[3] = -a[1] * a[6] * a[11] + a[1] * a[7] * a[10] + a[5] * a[2] * a[11] - a[5] * a[3] * a[10] - a[9] * a[2] * a[7] + a[9] * a[3] * a[6];
-        inv[7] = a[0] * a[6] * a[11] - a[0] * a[7] * a[10] - a[4] * a[2] * a[11] + a[4] * a[3] * a[10] + a[8] * a[2] * a[7] - a[8] * a[3] * a[6];
-        inv[11] = -a[0] * a[5] * a[11] + a[0] * a[7] * a[9] + a[4] * a[1] * a[11] - a[4] * a[3] * a[9] - a[8] * a[1] * a[7] + a[8] * a[3] * a[5];
-        inv[15] = a[0] * a[5] * a[10] - a[0] * a[6] * a[9] - a[4] * a[1] * a[10] + a[4] * a[2] * a[9] + a[8] * a[1] * a[6] - a[8] * a[2] * a[5];
-        double det = a[0] * inv[0] + a[1] * inv[4] + a[2] * inv[8] + a[3] * inv[12];
-        if (Math.abs(det) < 1e-30) return false;
-        double r = 1.0 / det;
-        for (int i = 0; i < 16; i++) out[i] = (float) (inv[i] * r);
-        return true;
     }
 }
