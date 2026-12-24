@@ -263,9 +263,10 @@ class RemovedTypesGuardTest {
 
     /**
      * M6a-9 で消した、編集の DOM をコマンドごとにたどる型。位置は平文 {@code EditText} の 1 つ、DOM の変更は {@code EditDelete}・{@code EditInsert}・
-     * {@code EditSplit}（記録は {@code EditTree}）、キャレットの座標は {@code EditLines}。
+     * {@code EditSplit}（記録は {@code EditTree}）、キャレットの座標は {@code EditLines}。{@code SourceSelection} は、ドラッグの元の範囲の写し（ドラッグは運ぶ文字
+     * だけを持ち、消すのは今の選択）。
      */
-    static final List<String> M6A_9_DELETED_EDIT_TYPES = List.of("DomCaretGeometry", "DomDelete", "DomMutations", "DomSpanDelete");
+    static final List<String> M6A_9_DELETED_EDIT_TYPES = List.of("DomCaretGeometry", "DomDelete", "DomMutations", "DomSpanDelete", "SourceSelection");
 
     /**
      * M6a-10 で消した、文書とビューの終わりに種類ごとに片付ける型と、文書がホストの受け手を覚える口。文書の間だけ要る物は {@code LiveDocument}・

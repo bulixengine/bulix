@@ -1,0 +1,3177 @@
+# 文字のドラッグ＆ドロップと取り消しの操作の並びと、実機の Chrome の結果（M6a-9。scripts/contenteditable-drags.mjs が結果を書く。形と操作の名前も同じ所に書いてある）
+# ContentEditableDragsTest が照合する。合わせない行とその理由は drag-differences.txt。
+# Browser: Chrome/159.0.8154.113
+page <!DOCTYPE html><style>*{margin:0;border:0;padding:0;font:16px Ahem} body>*{display:block;width:240px;height:24px}</style><body><div id=host contenteditable>abcdef</div><div id=other contenteditable>uvwx</div><input id=line value=abcdef><textarea id=area>ghij</textarea><input id=dst value=987><div id=text>static</div>
+
+host>dst:move
+drag host 0-2 => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:copy
+drag host 0-2 => = | host 0-2 |
+hold Ctrl => = | host 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@host
+free Ctrl => dst=987ab | dst 3-5 |
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:copy-late
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+hold Ctrl => = | host 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@host
+free Ctrl => dst=987ab | dst 3-5 |
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:copy-given-up
+drag host 0-2 => = | host 0-2 |
+hold Ctrl => = | host 0-2 |
+over dst end => = | host 0-2 |
+free Ctrl => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:cancel
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+cancel => = | host 0-2 | dragend:none@host
+type Q => host=Qcdef | host 1-1 | beforeinput:insertText@host input:insertText@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=Qcdef | host 1-1 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>text:nowhere
+drag host 0-2 => = | host 0-2 |
+drop text 2 => = | host 0-2 | dragend:none@host
+Ctrl+z => = | host 0-2 |
+Ctrl+y => = | host 0-2 |
+
+host>host:end
+drag host 0-2 => = | host 0-2 |
+drop host end => host=cdefab | host 4-6 | drop@host beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdefab | host 4-6 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>host:middle
+drag host 0-2 => = | host 0-2 |
+drop host 4 => host=cdabef | host 2-4 | drop@host beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdabef | host 2-4 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>host:backwards
+drag host 3-5 => = | host 3-5 |
+drop host 1 => host=adebcf | host 1-3 | drop@host beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@host
+Ctrl+z => = | host 3-5 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=adebcf | host 1-3 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>host:itself
+drag host 0-2 => = | host 0-2 |
+drop host 1 => = | host 0-2 | dragend:none@host
+Ctrl+z => = | host 0-2 |
+Ctrl+y => = | host 0-2 |
+
+host>host:itself-edge
+drag host 0-2 => = | host 0-2 |
+drop host 2 => = | host 0-2 | dragend:none@host
+Ctrl+z => = | host 0-2 |
+Ctrl+y => = | host 0-2 |
+
+host>host:itself-copy
+drag host 0-2 => = | host 0-2 |
+hold Ctrl => = | host 0-2 |
+drop host 1 => = | host 0-2 | dragend:none@host
+free Ctrl => = | host 0-2 |
+Ctrl+z => = | host 0-2 |
+Ctrl+y => = | host 0-2 |
+
+line>dst:move
+drag line 0-2 => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:copy
+drag line 0-2 => = | line 0-2 |
+hold Ctrl => = | line 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@line
+free Ctrl => dst=987ab | dst 3-5 |
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:copy-late
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+hold Ctrl => = | line 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@line
+free Ctrl => dst=987ab | dst 3-5 |
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:copy-given-up
+drag line 0-2 => = | line 0-2 |
+hold Ctrl => = | line 0-2 |
+over dst end => = | line 0-2 |
+free Ctrl => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:cancel
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+cancel => = | line 0-2 | dragend:none@line
+type Q => line=Qcdef | line 1-1 | beforeinput:insertText@line input:insertText@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=Qcdef | line 1-1 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>text:nowhere
+drag line 0-2 => = | line 0-2 |
+drop text 2 => = | line 0-2 | dragend:none@line
+Ctrl+z => = | line 0-2 |
+Ctrl+y => = | line 0-2 |
+
+line>line:end
+drag line 0-2 => = | line 0-2 |
+drop line end => line=cdefab | line 4-6 | drop@line beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdefab | line 4-6 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>line:middle
+drag line 0-2 => = | line 0-2 |
+drop line 4 => line=cdabef | line 2-4 | drop@line beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdabef | line 2-4 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>line:backwards
+drag line 3-5 => = | line 3-5 |
+drop line 1 => line=adebcf | line 1-3 | drop@line beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@line
+Ctrl+z => = | line 3-5 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=adebcf | line 1-3 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>line:itself
+drag line 0-2 => = | line 0-2 |
+drop line 1 => = | line 0-2 | dragend:none@line
+Ctrl+z => = | line 0-2 |
+Ctrl+y => = | line 0-2 |
+
+line>line:itself-edge
+drag line 0-2 => = | line 0-2 |
+drop line 2 => = | line 0-2 | dragend:none@line
+Ctrl+z => = | line 0-2 |
+Ctrl+y => = | line 0-2 |
+
+line>line:itself-copy
+drag line 0-2 => = | line 0-2 |
+hold Ctrl => = | line 0-2 |
+drop line 1 => = | line 0-2 | dragend:none@line
+free Ctrl => = | line 0-2 |
+Ctrl+z => = | line 0-2 |
+Ctrl+y => = | line 0-2 |
+
+dst>host:middle
+drag dst 0-2 => = | dst 0-2 |
+drop host 4 => host=abcd98ef dst=7 | host 4-6 | drop@host beforeinput:deleteByDrag@dst input:deleteByDrag@dst beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@dst
+Ctrl+z => = | dst 0-2 | beforeinput:historyUndo@dst input:historyUndo@dst input:historyUndo@host
+Ctrl+y => host=abcd98ef dst=7 | host 4-6 | beforeinput:historyRedo@dst input:historyRedo@dst input:historyRedo@host
+
+line>host:middle
+drag line 0-2 => = | line 0-2 |
+drop host 4 => host=abcdabef line=cdef | host 4-6 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=abcdabef line=cdef | host 4-6 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+other>host:middle
+drag other 0-2 => = | other 0-2 |
+drop host 4 => host=abcduvef other=wx | host 4-6 | drop@host beforeinput:deleteByDrag@other input:deleteByDrag@other beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@other
+Ctrl+z => = | other 0-2 | beforeinput:historyUndo@other input:historyUndo@other input:historyUndo@host
+Ctrl+y => host=abcduvef other=wx | host 4-6 | beforeinput:historyRedo@other input:historyRedo@other input:historyRedo@host
+
+area>line:middle
+drag area 0-2 => = | area 0-2 |
+drop line 4 => line=abcdghef area=ij | line 4-6 | drop@line beforeinput:deleteByDrag@area input:deleteByDrag@area beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@area
+Ctrl+z => = | area 0-2 | beforeinput:historyUndo@area input:historyUndo@area input:historyUndo@line
+Ctrl+y => line=abcdghef area=ij | line 4-6 | beforeinput:historyRedo@area input:historyRedo@area input:historyRedo@line
+
+line>dst:readonly-source
+do lock line => = | BODY none |
+drag line 0-2 => = | line 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@line
+Ctrl+z => = | dst 0-0 | input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | input:historyRedo@dst
+
+host>dst:external-focus
+drag host 0-2 => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+do focus area => host=cdef dst=987ab | area 0-0 |
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+
+host>dst:key:char-Q
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+char Q => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+
+host>dst:key:Enter
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+Enter => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+
+host>dst:key:Backspace
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+Backspace => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+
+host>dst:key:ArrowRight
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+ArrowRight => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+
+host>dst:key:Ctrl+a
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+Ctrl+a => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+
+host>dst:key:Ctrl+x
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+Ctrl+x => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+
+host>dst:key:Ctrl+z
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+Ctrl+z => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+
+host>dst:key:Tab
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+Tab => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+
+host>dst:key:Ctrl+a-char-Q
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+Ctrl+a => = | host 0-2 |
+char Q => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+
+host>dst:type
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+type Q => host=Qcdef | host 1-1 | beforeinput:insertText@host input:insertText@host
+drop dst end => host=Qcdef dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@host
+Ctrl+z => host=Qcdef | host 1-1 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+
+host>dst:char-after
+drag host 0-2 => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+char Q => host=cdef dst=987Q | dst 4-4 | beforeinput:insertText@dst input:insertText@dst
+Ctrl+z => host=cdef dst=987ab | dst 3-5 | beforeinput:historyUndo@dst input:historyUndo@dst
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+
+line>dst:key:char-Q
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+char Q => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+
+line>dst:key:Enter
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+Enter => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+
+line>dst:key:Backspace
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+Backspace => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+
+line>dst:key:ArrowRight
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+ArrowRight => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+
+line>dst:key:Ctrl+a
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+Ctrl+a => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+
+line>dst:key:Ctrl+x
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+Ctrl+x => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+
+line>dst:key:Ctrl+z
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+Ctrl+z => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+
+line>dst:key:Tab
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+Tab => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+
+line>dst:key:Ctrl+a-char-Q
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+Ctrl+a => = | line 0-2 |
+char Q => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+
+line>dst:type
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+type Q => line=Qcdef | line 1-1 | beforeinput:insertText@line input:insertText@line
+drop dst end => line=Qcdef dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@line
+Ctrl+z => line=Qcdef | line 1-1 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+
+line>dst:char-after
+drag line 0-2 => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+char Q => line=cdef dst=987Q | dst 4-4 | beforeinput:insertText@dst input:insertText@dst
+Ctrl+z => line=cdef dst=987ab | dst 3-5 | beforeinput:historyUndo@dst input:historyUndo@dst
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+
+host>dst:during:select
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do select host 2-4 => = | host 2-4 |
+drop dst end => host=abef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 2-4 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=abef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:during:collapse
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do select host 6-6 => = | host 6-6 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@host
+Ctrl+z => = | host 6-6 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:during:all
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do select host 0-6 => = | host 0-6 |
+drop dst end => host= dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-6 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host= dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:during:inside
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do put host 1 ZZ => host=aZZbcdef | host 0-4 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => host=aZZbcdef | host 0-4 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:during:before
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do put host 0 12 => host=12abcdef | host 0-4 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => host=12abcdef | host 0-4 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:during:behind
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do put host 6 12 => host=abcdef12 | host 0-2 |
+drop dst end => host=cdef12 dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => host=abcdef12 | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef12 dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:during:set
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do set host zzzzzz => host=zzzzzz | host 0-0 |
+drop dst end => host=zzzzzz dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@host
+Ctrl+z => host=zzzzzz | host 0-0 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=zzzzzz dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:during:lock
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do lock host => = | BODY host:0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@host
+Ctrl+z => = | dst 0-0 | input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | input:historyRedo@dst
+
+host>dst:during:remove
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do remove host => host=(gone) | BODY none |
+drop dst end => host=(gone) dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst
+Ctrl+z => host=(gone) | dst 3-3 | input:historyUndo@dst
+Ctrl+y => host=(gone) dst=987ab | dst 3-5 | input:historyRedo@dst
+
+host>dst:during:remove-and-back
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do remove host => host=(gone) | BODY none |
+do restore host => = | BODY none |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@host
+Ctrl+z => = | dst 3-3 | input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | input:historyRedo@dst
+
+host>dst:during:move
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do last host => = | BODY none |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@host
+Ctrl+z => = | dst 3-3 | input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | input:historyRedo@dst
+
+host>dst:during:focus-target
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do focus dst => = | dst 0-0 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@host
+Ctrl+z => = | dst 0-0 | beforeinput:historyUndo@dst input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@dst input:historyRedo@dst
+
+host>dst:during:focus-other-field
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do focus area => = | area 0-0 |
+do select area 0-4 => = | area 0-4 |
+drop dst end => area= dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@area input:deleteByDrag@area beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | area 0-4 | beforeinput:historyUndo@area input:historyUndo@area input:historyUndo@dst
+Ctrl+y => area= dst=987ab | dst 3-5 | beforeinput:historyRedo@area input:historyRedo@area input:historyRedo@dst
+
+host>dst:during:blur
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do blur => = | BODY host:0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:during:lock-target
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do lock dst => = | host 0-2 |
+drop dst end => = | host 0-2 | dragend:none@host
+Ctrl+z => = | host 0-2 |
+Ctrl+y => = | host 0-2 |
+
+host>dst:during:remove-target
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do remove dst => dst=(gone) | host 0-2 |
+drop area end => host=cdef area=ghijab dst=(gone) | area 4-6 | drop@area beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@area input:insertFromDrop@area dragend:move@host
+Ctrl+z => dst=(gone) | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@area
+Ctrl+y => host=cdef area=ghijab dst=(gone) | area 4-6 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@area
+
+host>host:during:before
+drag host 0-2 => = | host 0-2 |
+over host 4 => = | host 0-2 |
+do put host 0 12 => host=12abcdef | host 0-4 |
+drop host 6 => host=cdabef | host 2-4 | drop@host beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@host
+Ctrl+z => host=12abcdef | host 0-4 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdabef | host 2-4 | beforeinput:historyRedo@host input:historyRedo@host
+
+line>dst:during:select
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do select line 2-4 => = | line 2-4 |
+drop dst end => line=abef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 2-4 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=abef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:during:collapse
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do select line 6-6 => = | line 6-6 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@line
+Ctrl+z => = | line 6-6 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:during:all
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do select line 0-6 => = | line 0-6 |
+drop dst end => line= dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-6 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line= dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:during:inside
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do put line 1 ZZ => line=aZZbcdef | line 0-4 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => line=aZZbcdef | line 0-4 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:during:before
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do put line 0 12 => line=12abcdef | line 0-4 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => line=12abcdef | line 0-4 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:during:behind
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do put line 6 12 => line=abcdef12 | line 0-2 |
+drop dst end => line=cdef12 dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => line=abcdef12 | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef12 dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:during:set
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do set line zzzzzz => line=zzzzzz | line 6-6 |
+drop dst end => line=zzzzzz dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@line
+Ctrl+z => line=zzzzzz | line 6-6 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=zzzzzz dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:during:lock
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do lock line => = | line 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@line
+Ctrl+z => = | dst 0-0 | input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | input:historyRedo@dst
+
+line>dst:during:remove
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do remove line => line=(gone) | BODY none |
+drop dst end => line=(gone) dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst
+Ctrl+z => line=(gone) | dst 0-0 | input:historyUndo@dst
+Ctrl+y => line=(gone) dst=987ab | dst 3-5 | input:historyRedo@dst
+
+line>dst:during:remove-and-back
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do remove line => line=(gone) | BODY none |
+do restore line => = | BODY none |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@line
+Ctrl+z => = | dst 0-0 | input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | input:historyRedo@dst
+
+line>dst:during:move
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do last line => = | BODY none |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@line
+Ctrl+z => = | dst 0-0 | input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | input:historyRedo@dst
+
+line>dst:during:focus-target
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do focus dst => = | dst 0-0 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@line
+Ctrl+z => = | dst 0-0 | beforeinput:historyUndo@dst input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@dst input:historyRedo@dst
+
+line>dst:during:focus-other-field
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do focus area => = | area 0-0 |
+do select area 0-4 => = | area 0-4 |
+drop dst end => area= dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@area input:deleteByDrag@area beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | area 0-4 | beforeinput:historyUndo@area input:historyUndo@area input:historyUndo@dst
+Ctrl+y => area= dst=987ab | dst 3-5 | beforeinput:historyRedo@area input:historyRedo@area input:historyRedo@dst
+
+line>dst:during:blur
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do blur => = | BODY none |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:during:lock-target
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do lock dst => = | line 0-2 |
+drop dst end => = | line 0-2 | dragend:none@line
+Ctrl+z => = | line 0-2 |
+Ctrl+y => = | line 0-2 |
+
+line>dst:during:remove-target
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do remove dst => dst=(gone) | line 0-2 |
+drop area end => line=cdef area=ghijab dst=(gone) | area 4-6 | drop@area beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@area input:insertFromDrop@area dragend:move@line
+Ctrl+z => dst=(gone) | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@area
+Ctrl+y => line=cdef area=ghijab dst=(gone) | area 4-6 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@area
+
+line>line:during:before
+drag line 0-2 => = | line 0-2 |
+over line 4 => = | line 0-2 |
+do put line 0 12 => line=12abcdef | line 0-4 |
+drop line 6 => line=cdabef | line 2-4 | drop@line beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@line
+Ctrl+z => line=12abcdef | line 0-4 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdabef | line 2-4 | beforeinput:historyRedo@line input:historyRedo@line
+
+host>dst:during:html
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do html host zzzzzz => host=zzzzzz | host 0-0 |
+drop dst end => host=zzzzzz dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@host
+Ctrl+z => host=zzzzzz | host 0-0 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=zzzzzz dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:during:same-html
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do html host abcdef => = | host 0-0 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@host
+Ctrl+z => = | host 0-0 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:drop:select
+drag host 0-2 => = | host 0-2 |
+when drop select host 2-4 => = | host 0-2 |
+drop dst end => host=abef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 2-4 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=abef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:drop:collapse
+drag host 0-2 => = | host 0-2 |
+when drop select host 6-6 => = | host 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 6-6 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:drop:before
+drag host 0-2 => = | host 0-2 |
+when drop put host 0 12 => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => host=12abcdef | host 0-4 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:drop:set
+drag host 0-2 => = | host 0-2 |
+when drop set host zzzzzz => = | host 0-2 |
+drop dst end => host=zzzzzz dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => host=zzzzzz | host 0-0 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=zzzzzz dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:drop:lock
+drag host 0-2 => = | host 0-2 |
+when drop lock host => = | host 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | dst 0-0 | input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | input:historyRedo@dst
+
+host>dst:drop:remove
+drag host 0-2 => = | host 0-2 |
+when drop remove host => = | host 0-2 |
+drop dst end => host=(gone) | BODY none | drop@dst
+Ctrl+z => host=(gone) | BODY none |
+Ctrl+y => host=(gone) | BODY none |
+
+host>dst:drop:lock-target
+drag host 0-2 => = | host 0-2 |
+when drop lock dst => = | host 0-2 |
+drop dst end => = | host 0-2 | drop@dst dragend:move@host
+Ctrl+z => = | host 0-2 |
+Ctrl+y => = | host 0-2 |
+
+host>dst:drop:disable-target
+drag host 0-2 => = | host 0-2 |
+when drop disable dst => = | host 0-2 |
+drop dst end => = | host 0-2 | drop@dst dragend:move@host
+Ctrl+z => = | host 0-2 |
+Ctrl+y => = | host 0-2 |
+
+host>dst:drop:remove-target
+drag host 0-2 => = | host 0-2 |
+when drop remove dst => = | host 0-2 |
+drop dst end => dst=(gone) | host 0-2 | drop@dst dragend:move@host
+Ctrl+z => dst=(gone) | host 0-2 |
+Ctrl+y => dst=(gone) | host 0-2 |
+
+host>dst:drop:set-target
+drag host 0-2 => = | host 0-2 |
+when drop set dst LONGER987 => = | host 0-2 |
+drop dst end => dst=LONGER987 | host 0-2 | drop@dst dragend:move@host
+Ctrl+z => dst=LONGER987 | host 0-2 |
+Ctrl+y => dst=LONGER987 | host 0-2 |
+
+host>dst:drop:put-target
+drag host 0-2 => = | host 0-2 |
+when drop put dst 0 12 => = | host 0-2 |
+drop dst end => dst=12987 | host 0-2 | drop@dst dragend:move@host
+Ctrl+z => dst=12987 | host 0-2 |
+Ctrl+y => dst=12987 | host 0-2 |
+
+host>dst:drop:select-target
+drag host 0-2 => = | host 0-2 |
+when drop select dst 0-1 => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:drop:focus-other
+drag host 0-2 => = | host 0-2 |
+when drop focus area => = | host 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | area 0-0 | beforeinput:historyUndo@area input:historyUndo@area input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@area input:historyRedo@area input:historyRedo@dst
+
+host>dst:drop:prevent
+drag host 0-2 => = | host 0-2 |
+when drop prevent => = | host 0-2 |
+drop dst end => = | host 0-2 | drop@dst dragend:move@host
+Ctrl+z => = | host 0-2 |
+Ctrl+y => = | host 0-2 |
+
+host>host:drop:select
+drag host 0-2 => = | host 0-2 |
+when drop select host 2-4 => = | host 0-2 |
+drop host 4 => = | host 2-4 | drop@host dragend:move@host
+Ctrl+z => = | host 2-4 |
+Ctrl+y => = | host 2-4 |
+
+host>host:drop:collapse
+drag host 0-2 => = | host 0-2 |
+when drop select host 6-6 => = | host 0-2 |
+drop host 4 => host=abcd ab ef | host 4-8 | drop@host beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@host
+Ctrl+z => = | host 6-6 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=abcd ab ef | host 4-8 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>host:drop:before
+drag host 0-2 => = | host 0-2 |
+when drop put host 0 12 => = | host 0-2 |
+drop host 4 => host=12abcdef | host 0-4 | drop@host dragend:move@host
+Ctrl+z => host=12abcdef | host 0-4 |
+Ctrl+y => host=12abcdef | host 0-4 |
+
+host>host:drop:set
+drag host 0-2 => = | host 0-2 |
+when drop set host zzzzzz => = | host 0-2 |
+drop host 4 => host=zzzz ab zz | host 4-8 | drop@host beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@host
+Ctrl+z => host=zzzzzz | host 0-0 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=zzzz ab zz | host 4-8 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>dst:before-delete:select
+drag host 0-2 => = | host 0-2 |
+when beforeinput:deleteByDrag select host 2-4 => = | host 0-2 |
+drop dst end => host=abef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=abef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:before-delete:collapse
+drag host 0-2 => = | host 0-2 |
+when beforeinput:deleteByDrag select host 6-6 => = | host 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:before-delete:before
+drag host 0-2 => = | host 0-2 |
+when beforeinput:deleteByDrag put host 0 12 => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => host=12abcdef | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:before-delete:set
+drag host 0-2 => = | host 0-2 |
+when beforeinput:deleteByDrag set host zzzzzz => = | host 0-2 |
+drop dst end => host=zzzzzz dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => host=zzzzzz | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=zzzzzz dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:before-delete:lock
+drag host 0-2 => = | host 0-2 |
+when beforeinput:deleteByDrag lock host => = | host 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | dst 0-0 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:before-delete:remove
+drag host 0-2 => = | host 0-2 |
+when beforeinput:deleteByDrag remove host => = | host 0-2 |
+drop dst end => host=(gone) dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst
+Ctrl+z => host=(gone) | dst 3-3 | beforeinput:historyUndo@dst input:historyUndo@dst
+Ctrl+y => host=(gone) dst=987ab | dst 3-5 | beforeinput:historyRedo@dst input:historyRedo@dst
+
+host>dst:before-delete:lock-target
+drag host 0-2 => = | host 0-2 |
+when beforeinput:deleteByDrag lock dst => = | host 0-2 |
+drop dst end => host=cdef | host none | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdef | host none | beforeinput:historyRedo@host input:historyRedo@host
+
+host>dst:before-delete:disable-target
+drag host 0-2 => = | host 0-2 |
+when beforeinput:deleteByDrag disable dst => = | host 0-2 |
+drop dst end => host=cdef | host none | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdef | host none | beforeinput:historyRedo@host input:historyRedo@host
+
+host>dst:before-delete:remove-target
+drag host 0-2 => = | host 0-2 |
+when beforeinput:deleteByDrag remove dst => = | host 0-2 |
+drop dst end => host=cdef dst=(gone) | host none | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host dragend:move@host
+Ctrl+z => dst=(gone) | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdef dst=(gone) | host 0-0 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>dst:before-delete:set-target
+drag host 0-2 => = | host 0-2 |
+when beforeinput:deleteByDrag set dst LONGER987 => = | host 0-2 |
+drop dst end => host=cdef dst=abLONGER987 | dst 0-2 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => dst=LONGER987 | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=abLONGER987 | dst 0-2 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:before-delete:put-target
+drag host 0-2 => = | host 0-2 |
+when beforeinput:deleteByDrag put dst 0 12 => = | host 0-2 |
+drop dst end => host=cdef dst=ab12987 | dst 0-2 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => dst=12987 | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=ab12987 | dst 0-2 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:before-delete:select-target
+drag host 0-2 => = | host 0-2 |
+when beforeinput:deleteByDrag select dst 0-1 => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:before-delete:focus-other
+drag host 0-2 => = | host 0-2 |
+when beforeinput:deleteByDrag focus area => = | host 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@area beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:before-delete:prevent
+drag host 0-2 => = | host 0-2 |
+when beforeinput:deleteByDrag prevent => = | host 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>host:before-delete:select
+drag host 0-2 => = | host 0-2 |
+when beforeinput:deleteByDrag select host 2-4 => = | host 0-2 |
+drop host 4 => host=ababef | host 2-4 | drop@host beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=ababef | host 2-4 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>host:before-delete:collapse
+drag host 0-2 => = | host 0-2 |
+when beforeinput:deleteByDrag select host 6-6 => = | host 0-2 |
+drop host 4 => host=abcdabef | host 4-6 | drop@host beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=abcdabef | host 4-6 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>host:before-delete:before
+drag host 0-2 => = | host 0-2 |
+when beforeinput:deleteByDrag put host 0 12 => = | host 0-2 |
+drop host 4 => host=cdabef | host 2-4 | drop@host beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@host
+Ctrl+z => host=12abcdef | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdabef | host 2-4 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>host:before-delete:set
+drag host 0-2 => = | host 0-2 |
+when beforeinput:deleteByDrag set host zzzzzz => = | host 0-2 |
+drop host 4 => host=abzzzzzz | host 0-2 | drop@host beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@host
+Ctrl+z => host=zzzzzz | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=abzzzzzz | host 0-2 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>dst:after-delete:select
+drag host 0-2 => = | host 0-2 |
+when input:deleteByDrag select host 2-4 => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:after-delete:collapse
+drag host 0-2 => = | host 0-2 |
+when input:deleteByDrag select host 6-6 => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:after-delete:before
+drag host 0-2 => = | host 0-2 |
+when input:deleteByDrag put host 0 12 => = | host 0-2 |
+drop dst end => host=12cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => host=ab12cdef | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=12cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:after-delete:set
+drag host 0-2 => = | host 0-2 |
+when input:deleteByDrag set host zzzzzz => = | host 0-2 |
+drop dst end => host=zzzzzz dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => host=abzzzzzz | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=zzzzzz dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:after-delete:lock
+drag host 0-2 => = | host 0-2 |
+when input:deleteByDrag lock host => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => host=cdef | dst 0-0 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:after-delete:remove
+drag host 0-2 => = | host 0-2 |
+when input:deleteByDrag remove host => = | host 0-2 |
+drop dst end => host=(gone) dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst
+Ctrl+z => host=(gone) | dst 3-3 | beforeinput:historyUndo@dst input:historyUndo@dst
+Ctrl+y => host=(gone) dst=987ab | dst 3-5 | beforeinput:historyRedo@dst input:historyRedo@dst
+
+host>dst:after-delete:lock-target
+drag host 0-2 => = | host 0-2 |
+when input:deleteByDrag lock dst => = | host 0-2 |
+drop dst end => host=cdef | host none | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdef | host none | beforeinput:historyRedo@host input:historyRedo@host
+
+host>dst:after-delete:disable-target
+drag host 0-2 => = | host 0-2 |
+when input:deleteByDrag disable dst => = | host 0-2 |
+drop dst end => host=cdef | host none | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdef | host none | beforeinput:historyRedo@host input:historyRedo@host
+
+host>dst:after-delete:remove-target
+drag host 0-2 => = | host 0-2 |
+when input:deleteByDrag remove dst => = | host 0-2 |
+drop dst end => host=cdef dst=(gone) | host none | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host dragend:move@host
+Ctrl+z => dst=(gone) | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdef dst=(gone) | host 0-0 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>dst:after-delete:set-target
+drag host 0-2 => = | host 0-2 |
+when input:deleteByDrag set dst LONGER987 => = | host 0-2 |
+drop dst end => host=cdef dst=abLONGER987 | dst 0-2 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => dst=LONGER987 | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=abLONGER987 | dst 0-2 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:after-delete:put-target
+drag host 0-2 => = | host 0-2 |
+when input:deleteByDrag put dst 0 12 => = | host 0-2 |
+drop dst end => host=cdef dst=ab12987 | dst 0-2 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => dst=12987 | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=ab12987 | dst 0-2 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:after-delete:select-target
+drag host 0-2 => = | host 0-2 |
+when input:deleteByDrag select dst 0-1 => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:after-delete:focus-other
+drag host 0-2 => = | host 0-2 |
+when input:deleteByDrag focus area => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>host:after-delete:select
+drag host 0-2 => = | host 0-2 |
+when input:deleteByDrag select host 2-4 => = | host 0-2 |
+drop host 4 => host=cdabef | host 2-4 | drop@host beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdabef | host 2-4 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>host:after-delete:collapse
+drag host 0-2 => = | host 0-2 |
+when input:deleteByDrag select host 6-6 => = | host 0-2 |
+drop host 4 => host=cdabef | host 2-4 | drop@host beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdabef | host 2-4 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>host:after-delete:before
+drag host 0-2 => = | host 0-2 |
+when input:deleteByDrag put host 0 12 => = | host 0-2 |
+drop host 4 => host=12cdabef | host 4-6 | drop@host beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@host
+Ctrl+z => host=ab12cdef | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=12cdabef | host 4-6 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>host:after-delete:set
+drag host 0-2 => = | host 0-2 |
+when input:deleteByDrag set host zzzzzz => = | host 0-2 |
+drop host 4 => host=abzzzzzz | host 0-2 | drop@host beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@host
+Ctrl+z => host=abzzzzzz | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=abzzzzzz | host 0-2 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>dst:before-insert:select
+drag host 0-2 => = | host 0-2 |
+when beforeinput:insertFromDrop select host 2-4 => = | host 0-2 |
+drop dst end => host=cdab | host 2-4 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@host dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdab | host 2-4 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>dst:before-insert:collapse
+drag host 0-2 => = | host 0-2 |
+when beforeinput:insertFromDrop select host 6-6 => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:before-insert:before
+drag host 0-2 => = | host 0-2 |
+when beforeinput:insertFromDrop put host 0 12 => = | host 0-2 |
+drop dst end => host=12cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => host=ab12cdef | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=12cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:before-insert:set
+drag host 0-2 => = | host 0-2 |
+when beforeinput:insertFromDrop set host zzzzzz => = | host 0-2 |
+drop dst end => host=zzzzzz dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => host=abzzzzzz | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=zzzzzz dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:before-insert:lock
+drag host 0-2 => = | host 0-2 |
+when beforeinput:insertFromDrop lock host => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => host=cdef | dst 0-0 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:before-insert:remove
+drag host 0-2 => = | host 0-2 |
+when beforeinput:insertFromDrop remove host => = | host 0-2 |
+drop dst end => host=(gone) dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst
+Ctrl+z => host=(gone) | dst 3-3 | beforeinput:historyUndo@dst input:historyUndo@dst
+Ctrl+y => host=(gone) dst=987ab | dst 3-5 | beforeinput:historyRedo@dst input:historyRedo@dst
+
+host>dst:before-insert:lock-target
+drag host 0-2 => = | host 0-2 |
+when beforeinput:insertFromDrop lock dst => = | host 0-2 |
+drop dst end => host=cdef | dst 3-3 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdef | host none | beforeinput:historyRedo@host input:historyRedo@host
+
+host>dst:before-insert:disable-target
+drag host 0-2 => = | host 0-2 |
+when beforeinput:insertFromDrop disable dst => = | host 0-2 |
+drop dst end => host=cdef | BODY none | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdef | host none | beforeinput:historyRedo@host input:historyRedo@host
+
+host>dst:before-insert:remove-target
+drag host 0-2 => = | host 0-2 |
+when beforeinput:insertFromDrop remove dst => = | host 0-2 |
+drop dst end => host=cdef dst=(gone) | BODY text:0-0 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst dragend:move@host
+Ctrl+z => dst=(gone) | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdef dst=(gone) | host 0-0 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>dst:before-insert:set-target
+drag host 0-2 => = | host 0-2 |
+when beforeinput:insertFromDrop set dst LONGER987 => = | host 0-2 |
+drop dst end => host=cdef dst=LONGER987ab | dst 9-11 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => dst=LONGER987 | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=LONGER987ab | dst 9-11 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:before-insert:put-target
+drag host 0-2 => = | host 0-2 |
+when beforeinput:insertFromDrop put dst 0 12 => = | host 0-2 |
+drop dst end => host=cdef dst=12987ab | dst 5-7 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => dst=12987 | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=12987ab | dst 5-7 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:before-insert:select-target
+drag host 0-2 => = | host 0-2 |
+when beforeinput:insertFromDrop select dst 0-1 => = | host 0-2 |
+drop dst end => host=cdef dst=ab87 | dst 0-2 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=ab87 | dst 0-2 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:before-insert:focus-other
+drag host 0-2 => = | host 0-2 |
+when beforeinput:insertFromDrop focus area => = | host 0-2 |
+drop dst end => host=cdef area=abghij | area 0-2 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@area dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@area
+Ctrl+y => host=cdef area=abghij | area 0-2 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@area
+
+host>dst:before-insert:prevent
+drag host 0-2 => = | host 0-2 |
+when beforeinput:insertFromDrop prevent => = | host 0-2 |
+drop dst end => host=cdef | dst 3-3 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdef | host 0-0 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>host:before-insert:select
+drag host 0-2 => = | host 0-2 |
+when beforeinput:insertFromDrop select host 2-4 => = | host 0-2 |
+drop host 4 => host=cdab | host 2-4 | drop@host beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdab | host 2-4 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>host:before-insert:collapse
+drag host 0-2 => = | host 0-2 |
+when beforeinput:insertFromDrop select host 6-6 => = | host 0-2 |
+drop host 4 => host=cdabef | host 2-4 | drop@host beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdabef | host 2-4 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>host:before-insert:before
+drag host 0-2 => = | host 0-2 |
+when beforeinput:insertFromDrop put host 0 12 => = | host 0-2 |
+drop host 4 => host=12cdabef | host 4-6 | drop@host beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@host
+Ctrl+z => host=ab12cdef | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=12cdabef | host 4-6 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>host:before-insert:set
+drag host 0-2 => = | host 0-2 |
+when beforeinput:insertFromDrop set host zzzzzz => = | host 0-2 |
+drop host 4 => host=abzzzzzz | host 0-2 | drop@host beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@host
+Ctrl+z => host=abzzzzzz | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=abzzzzzz | host 0-2 | beforeinput:historyRedo@host input:historyRedo@host
+
+host>dst:after-insert:select
+drag host 0-2 => = | host 0-2 |
+when input:insertFromDrop select host 2-4 => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | host 2-4 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:after-insert:collapse
+drag host 0-2 => = | host 0-2 |
+when input:insertFromDrop select host 6-6 => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:after-insert:before
+drag host 0-2 => = | host 0-2 |
+when input:insertFromDrop put host 0 12 => = | host 0-2 |
+drop dst end => host=12cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => host=ab12cdef | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=12cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:after-insert:set
+drag host 0-2 => = | host 0-2 |
+when input:insertFromDrop set host zzzzzz => = | host 0-2 |
+drop dst end => host=zzzzzz dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => host=abzzzzzz | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=zzzzzz dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:after-insert:lock
+drag host 0-2 => = | host 0-2 |
+when input:insertFromDrop lock host => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => host=cdef | dst 0-0 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:after-insert:remove
+drag host 0-2 => = | host 0-2 |
+when input:insertFromDrop remove host => = | host 0-2 |
+drop dst end => host=(gone) dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst
+Ctrl+z => host=(gone) | dst 3-3 | input:historyUndo@dst
+Ctrl+y => host=(gone) dst=987ab | dst 3-5 | input:historyRedo@dst
+
+host>dst:after-insert:lock-target
+drag host 0-2 => = | host 0-2 |
+when input:insertFromDrop lock dst => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => dst=987ab | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | host none | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:after-insert:disable-target
+drag host 0-2 => = | host 0-2 |
+when input:insertFromDrop disable dst => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | BODY none | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => dst=987ab | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | host none | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:after-insert:remove-target
+drag host 0-2 => = | host 0-2 |
+when input:insertFromDrop remove dst => = | host 0-2 |
+drop dst end => host=cdef dst=(gone) | BODY text:0-0 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => host=cdef dst=(gone) | BODY text:0-0 |
+Ctrl+y => host=cdef dst=(gone) | BODY text:0-0 |
+
+host>dst:after-insert:set-target
+drag host 0-2 => = | host 0-2 |
+when input:insertFromDrop set dst LONGER987 => = | host 0-2 |
+drop dst end => host=cdef dst=LONGER987 | dst 9-9 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => dst=LONGER987 | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=LONGER987 | host 0-0 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:after-insert:put-target
+drag host 0-2 => = | host 0-2 |
+when input:insertFromDrop put dst 0 12 => = | host 0-2 |
+drop dst end => host=cdef dst=12987ab | dst 5-7 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => dst=12987ab | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=12987ab | host 0-0 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:after-insert:select-target
+drag host 0-2 => = | host 0-2 |
+when input:insertFromDrop select dst 0-1 => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 0-1 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host>dst:after-insert:focus-other
+drag host 0-2 => = | host 0-2 |
+when input:insertFromDrop focus area => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | area 0-0 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+y => host=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+line>dst:drop:select
+drag line 0-2 => = | line 0-2 |
+when drop select line 2-4 => = | line 0-2 |
+drop dst end => line=abef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 2-4 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=abef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:drop:collapse
+drag line 0-2 => = | line 0-2 |
+when drop select line 6-6 => = | line 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 6-6 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:drop:before
+drag line 0-2 => = | line 0-2 |
+when drop put line 0 12 => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => line=12abcdef | line 0-4 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:drop:set
+drag line 0-2 => = | line 0-2 |
+when drop set line zzzzzz => = | line 0-2 |
+drop dst end => line=zzzzzz dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => line=zzzzzz | line 6-6 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=zzzzzz dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:drop:lock
+drag line 0-2 => = | line 0-2 |
+when drop lock line => = | line 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | dst 0-0 | input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | input:historyRedo@dst
+
+line>dst:drop:remove
+drag line 0-2 => = | line 0-2 |
+when drop remove line => = | line 0-2 |
+drop dst end => line=(gone) | BODY none | drop@dst
+Ctrl+z => line=(gone) | BODY none |
+Ctrl+y => line=(gone) | BODY none |
+
+line>dst:drop:lock-target
+drag line 0-2 => = | line 0-2 |
+when drop lock dst => = | line 0-2 |
+drop dst end => = | line 0-2 | drop@dst dragend:move@line
+Ctrl+z => = | line 0-2 |
+Ctrl+y => = | line 0-2 |
+
+line>dst:drop:disable-target
+drag line 0-2 => = | line 0-2 |
+when drop disable dst => = | line 0-2 |
+drop dst end => = | line 0-2 | drop@dst dragend:move@line
+Ctrl+z => = | line 0-2 |
+Ctrl+y => = | line 0-2 |
+
+line>dst:drop:remove-target
+drag line 0-2 => = | line 0-2 |
+when drop remove dst => = | line 0-2 |
+drop dst end => dst=(gone) | line 0-2 | drop@dst dragend:move@line
+Ctrl+z => dst=(gone) | line 0-2 |
+Ctrl+y => dst=(gone) | line 0-2 |
+
+line>dst:drop:set-target
+drag line 0-2 => = | line 0-2 |
+when drop set dst LONGER987 => = | line 0-2 |
+drop dst end => dst=LONGER987 | line 0-2 | drop@dst dragend:move@line
+Ctrl+z => dst=LONGER987 | line 0-2 |
+Ctrl+y => dst=LONGER987 | line 0-2 |
+
+line>dst:drop:put-target
+drag line 0-2 => = | line 0-2 |
+when drop put dst 0 12 => = | line 0-2 |
+drop dst end => dst=12987 | line 0-2 | drop@dst dragend:move@line
+Ctrl+z => dst=12987 | line 0-2 |
+Ctrl+y => dst=12987 | line 0-2 |
+
+line>dst:drop:select-target
+drag line 0-2 => = | line 0-2 |
+when drop select dst 0-1 => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:drop:focus-other
+drag line 0-2 => = | line 0-2 |
+when drop focus area => = | line 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | area 0-0 | beforeinput:historyUndo@area input:historyUndo@area input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@area input:historyRedo@area input:historyRedo@dst
+
+line>dst:drop:prevent
+drag line 0-2 => = | line 0-2 |
+when drop prevent => = | line 0-2 |
+drop dst end => = | line 0-2 | drop@dst dragend:move@line
+Ctrl+z => = | line 0-2 |
+Ctrl+y => = | line 0-2 |
+
+line>line:drop:select
+drag line 0-2 => = | line 0-2 |
+when drop select line 2-4 => = | line 0-2 |
+drop line 4 => = | line 2-4 | drop@line dragend:move@line
+Ctrl+z => = | line 2-4 |
+Ctrl+y => = | line 2-4 |
+
+line>line:drop:collapse
+drag line 0-2 => = | line 0-2 |
+when drop select line 6-6 => = | line 0-2 |
+drop line 4 => line=abcdabef | line 4-6 | drop@line beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@line
+Ctrl+z => = | line 6-6 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=abcdabef | line 4-6 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>line:drop:before
+drag line 0-2 => = | line 0-2 |
+when drop put line 0 12 => = | line 0-2 |
+drop line 4 => line=12abcdef | line 0-4 | drop@line dragend:move@line
+Ctrl+z => line=12abcdef | line 0-4 |
+Ctrl+y => line=12abcdef | line 0-4 |
+
+line>line:drop:set
+drag line 0-2 => = | line 0-2 |
+when drop set line zzzzzz => = | line 0-2 |
+drop line 4 => line=zzzzzz | line 6-6 | drop@line dragend:move@line
+Ctrl+z => line=zzzzzz | line 6-6 |
+Ctrl+y => line=zzzzzz | line 6-6 |
+
+line>dst:before-delete:select
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag select line 2-4 => = | line 0-2 |
+drop dst end => line=abef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=abef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:before-delete:collapse
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag select line 6-6 => = | line 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:before-delete:before
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag put line 0 12 => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => line=12abcdef | dst 3-3 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:before-delete:set
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag set line zzzzzz => = | line 0-2 |
+drop dst end => line=zzzzzz dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => line=zzzzzz | dst 3-3 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=zzzzzz dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:before-delete:lock
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag lock line => = | line 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | dst 0-0 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:before-delete:remove
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag remove line => = | line 0-2 |
+drop dst end => line=(gone) dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst
+Ctrl+z => line=(gone) | dst 3-3 | beforeinput:historyUndo@dst input:historyUndo@dst
+Ctrl+y => line=(gone) dst=987ab | dst 3-5 | beforeinput:historyRedo@dst input:historyRedo@dst
+
+line>dst:before-delete:lock-target
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag lock dst => = | line 0-2 |
+drop dst end => line=cdef | line 0-0 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdef | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>dst:before-delete:disable-target
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag disable dst => = | line 0-2 |
+drop dst end => line=cdef | line 0-0 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdef | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>dst:before-delete:remove-target
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag remove dst => = | line 0-2 |
+drop dst end => line=cdef dst=(gone) | line 0-0 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line dragend:move@line
+Ctrl+z => dst=(gone) | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdef dst=(gone) | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>dst:before-delete:set-target
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag set dst LONGER987 => = | line 0-2 |
+drop dst end => line=cdef dst=abLONGER987 | dst 0-2 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => dst=LONGER987 | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=abLONGER987 | dst 0-2 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:before-delete:put-target
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag put dst 0 12 => = | line 0-2 |
+drop dst end => line=cdef dst=ab12987 | dst 0-2 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => dst=12987 | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=ab12987 | dst 0-2 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:before-delete:select-target
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag select dst 0-1 => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:before-delete:focus-other
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag focus area => = | line 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@area beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:before-delete:prevent
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag prevent => = | line 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>line:before-delete:select
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag select line 2-4 => = | line 0-2 |
+drop line 4 => line=ababef | line 2-4 | drop@line beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=ababef | line 2-4 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>line:before-delete:collapse
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag select line 6-6 => = | line 0-2 |
+drop line 4 => line=abcdabef | line 4-6 | drop@line beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=abcdabef | line 4-6 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>line:before-delete:before
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag put line 0 12 => = | line 0-2 |
+drop line 4 => = | line 0-2 | drop@line beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@line
+Ctrl+z => line=12abcdef | line 0-0 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => = | line 0-2 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>line:before-delete:set
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag set line zzzzzz => = | line 0-2 |
+drop line 4 => line=abzzzzzz | line 0-2 | drop@line beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@line
+Ctrl+z => line=zzzzzz | line 0-0 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=abzzzzzz | line 0-2 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>dst:after-delete:select
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag select line 2-4 => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:after-delete:collapse
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag select line 6-6 => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:after-delete:before
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag put line 0 12 => = | line 0-2 |
+drop dst end => line=12cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => line=12cdef | dst 3-3 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=12cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:after-delete:set
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag set line zzzzzz => = | line 0-2 |
+drop dst end => line=zzzzzz dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => line=zzzzzz | dst 3-3 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=zzzzzz dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:after-delete:lock
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag lock line => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => line=cdef | dst 0-0 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:after-delete:remove
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag remove line => = | line 0-2 |
+drop dst end => line=(gone) dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst
+Ctrl+z => line=(gone) | dst 3-3 | beforeinput:historyUndo@dst input:historyUndo@dst
+Ctrl+y => line=(gone) dst=987ab | dst 3-5 | beforeinput:historyRedo@dst input:historyRedo@dst
+
+line>dst:after-delete:lock-target
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag lock dst => = | line 0-2 |
+drop dst end => line=cdef | line 0-0 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdef | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>dst:after-delete:disable-target
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag disable dst => = | line 0-2 |
+drop dst end => line=cdef | line 0-0 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdef | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>dst:after-delete:remove-target
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag remove dst => = | line 0-2 |
+drop dst end => line=cdef dst=(gone) | line 0-0 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line dragend:move@line
+Ctrl+z => dst=(gone) | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdef dst=(gone) | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>dst:after-delete:set-target
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag set dst LONGER987 => = | line 0-2 |
+drop dst end => line=cdef dst=abLONGER987 | dst 0-2 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => dst=LONGER987 | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=abLONGER987 | dst 0-2 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:after-delete:put-target
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag put dst 0 12 => = | line 0-2 |
+drop dst end => line=cdef dst=ab12987 | dst 0-2 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => dst=12987 | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=ab12987 | dst 0-2 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:after-delete:select-target
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag select dst 0-1 => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:after-delete:focus-other
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag focus area => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>line:after-delete:select
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag select line 2-4 => = | line 0-2 |
+drop line 4 => line=cdabef | line 2-4 | drop@line beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdabef | line 2-4 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>line:after-delete:collapse
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag select line 6-6 => = | line 0-2 |
+drop line 4 => line=cdabef | line 2-4 | drop@line beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdabef | line 2-4 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>line:after-delete:before
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag put line 0 12 => = | line 0-2 |
+drop line 4 => line=ab12cdef | line 0-2 | drop@line beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@line
+Ctrl+z => line=12cdef | line 0-0 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=ab12cdef | line 0-2 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>line:after-delete:set
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag set line zzzzzz => = | line 0-2 |
+drop line 4 => line=abzzzzzz | line 0-2 | drop@line beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@line
+Ctrl+z => line=zzzzzz | line 0-0 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=abzzzzzz | line 0-2 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>dst:before-insert:select
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop select line 2-4 => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:before-insert:collapse
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop select line 6-6 => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:before-insert:before
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop put line 0 12 => = | line 0-2 |
+drop dst end => line=12cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => line=12cdef | dst 3-3 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=12cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:before-insert:set
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop set line zzzzzz => = | line 0-2 |
+drop dst end => line=zzzzzz dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => line=zzzzzz | dst 3-3 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=zzzzzz dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:before-insert:lock
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop lock line => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => line=cdef | dst 0-0 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:before-insert:remove
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop remove line => = | line 0-2 |
+drop dst end => line=(gone) dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst
+Ctrl+z => line=(gone) | dst 3-3 | beforeinput:historyUndo@dst input:historyUndo@dst
+Ctrl+y => line=(gone) dst=987ab | dst 3-5 | beforeinput:historyRedo@dst input:historyRedo@dst
+
+line>dst:before-insert:lock-target
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop lock dst => = | line 0-2 |
+drop dst end => line=cdef | dst 3-3 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdef | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>dst:before-insert:disable-target
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop disable dst => = | line 0-2 |
+drop dst end => line=cdef | BODY none | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdef | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>dst:before-insert:remove-target
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop remove dst => = | line 0-2 |
+drop dst end => line=cdef dst=(gone) | BODY text:0-0 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst dragend:move@line
+Ctrl+z => dst=(gone) | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdef dst=(gone) | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>dst:before-insert:set-target
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop set dst LONGER987 => = | line 0-2 |
+drop dst end => line=cdef dst=LONGER987ab | dst 9-11 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => dst=LONGER987 | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=LONGER987ab | dst 9-11 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:before-insert:put-target
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop put dst 0 12 => = | line 0-2 |
+drop dst end => line=cdef dst=12987ab | dst 5-7 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => dst=12987 | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=12987ab | dst 5-7 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:before-insert:select-target
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop select dst 0-1 => = | line 0-2 |
+drop dst end => line=cdef dst=ab87 | dst 0-2 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=ab87 | dst 0-2 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:before-insert:focus-other
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop focus area => = | line 0-2 |
+drop dst end => line=cdef area=abghij | area 0-2 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@area dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@area
+Ctrl+y => line=cdef area=abghij | area 0-2 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@area
+
+line>dst:before-insert:prevent
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop prevent => = | line 0-2 |
+drop dst end => line=cdef | dst 3-3 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdef | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>line:before-insert:select
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop select line 2-4 => = | line 0-2 |
+drop line 4 => line=cdab | line 2-4 | drop@line beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdab | line 2-4 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>line:before-insert:collapse
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop select line 6-6 => = | line 0-2 |
+drop line 4 => line=cdefab | line 4-6 | drop@line beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdefab | line 4-6 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>line:before-insert:before
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop put line 0 12 => = | line 0-2 |
+drop line 4 => line=12cdabef | line 4-6 | drop@line beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@line
+Ctrl+z => line=12cdef | line 4-4 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=12cdabef | line 4-6 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>line:before-insert:set
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop set line zzzzzz => = | line 0-2 |
+drop line 4 => line=zzzzzzab | line 6-8 | drop@line beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@line
+Ctrl+z => line=zzzzzz | line 6-6 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=zzzzzzab | line 6-8 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>dst:after-insert:select
+drag line 0-2 => = | line 0-2 |
+when input:insertFromDrop select line 2-4 => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:after-insert:collapse
+drag line 0-2 => = | line 0-2 |
+when input:insertFromDrop select line 6-6 => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:after-insert:before
+drag line 0-2 => = | line 0-2 |
+when input:insertFromDrop put line 0 12 => = | line 0-2 |
+drop dst end => line=12cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => line=12cdef | dst 3-3 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=12cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:after-insert:set
+drag line 0-2 => = | line 0-2 |
+when input:insertFromDrop set line zzzzzz => = | line 0-2 |
+drop dst end => line=zzzzzz dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => line=zzzzzz | dst 3-3 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=zzzzzz dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:after-insert:lock
+drag line 0-2 => = | line 0-2 |
+when input:insertFromDrop lock line => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => line=cdef | dst 0-0 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:after-insert:remove
+drag line 0-2 => = | line 0-2 |
+when input:insertFromDrop remove line => = | line 0-2 |
+drop dst end => line=(gone) dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst
+Ctrl+z => line=(gone) | dst 3-3 | input:historyUndo@dst
+Ctrl+y => line=(gone) dst=987ab | dst 3-5 | input:historyRedo@dst
+
+line>dst:after-insert:lock-target
+drag line 0-2 => = | line 0-2 |
+when input:insertFromDrop lock dst => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => dst=987ab | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:after-insert:disable-target
+drag line 0-2 => = | line 0-2 |
+when input:insertFromDrop disable dst => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | BODY none | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => dst=987ab | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:after-insert:remove-target
+drag line 0-2 => = | line 0-2 |
+when input:insertFromDrop remove dst => = | line 0-2 |
+drop dst end => line=cdef dst=(gone) | BODY text:0-0 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => line=cdef dst=(gone) | BODY text:0-0 |
+Ctrl+y => line=cdef dst=(gone) | BODY text:0-0 |
+
+line>dst:after-insert:set-target
+drag line 0-2 => = | line 0-2 |
+when input:insertFromDrop set dst LONGER987 => = | line 0-2 |
+drop dst end => line=cdef dst=LONGER987 | dst 9-9 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => dst=LONGER987 | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=LONGER987 | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:after-insert:put-target
+drag line 0-2 => = | line 0-2 |
+when input:insertFromDrop put dst 0 12 => = | line 0-2 |
+drop dst end => line=cdef dst=12987ab | dst 5-7 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => dst=12987ab | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=12987ab | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:after-insert:select-target
+drag line 0-2 => = | line 0-2 |
+when input:insertFromDrop select dst 0-1 => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 0-1 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>dst:after-insert:focus-other
+drag line 0-2 => = | line 0-2 |
+when input:insertFromDrop focus area => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | area 0-0 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+y => line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line>host:drop:put
+drag line 0-2 => = | line 0-2 |
+when drop put host 0 12 => = | line 0-2 |
+drop host 4 => host=12ababcdef line=cdef | host 4-6 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=12abcdef | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=12ababcdef line=cdef | host 4-6 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:drop:put-behind
+drag line 0-2 => = | line 0-2 |
+when drop put host 6 12 => = | line 0-2 |
+drop host 4 => host=abcdabef12 line=cdef | host 4-6 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=abcdef12 | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=abcdabef12 line=cdef | host 4-6 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:drop:set
+drag line 0-2 => = | line 0-2 |
+when drop set host zzzzzz => = | line 0-2 |
+drop host 4 => host=zzzzabzz line=cdef | host 4-6 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=zzzzzz | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=zzzzabzz line=cdef | host 4-6 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:drop:short
+drag line 0-2 => = | line 0-2 |
+when drop set host z => = | line 0-2 |
+drop host 4 => host=zab line=cdef | host 1-3 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=z | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=zab line=cdef | host 1-3 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:drop:html
+drag line 0-2 => = | line 0-2 |
+when drop html host zzzzzz => = | line 0-2 |
+drop host 4 => host=zzzzzz | line 0-2 | drop@host dragend:move@line
+Ctrl+z => host=zzzzzz | line 0-2 |
+Ctrl+y => host=zzzzzz | line 0-2 |
+
+line>host:drop:empty
+drag line 0-2 => = | line 0-2 |
+when drop html host => = | line 0-2 |
+drop host 4 => host= | line 0-2 | drop@host dragend:move@line
+Ctrl+z => host= | line 0-2 |
+Ctrl+y => host= | line 0-2 |
+
+line>host:drop:wrap
+drag line 0-2 => = | line 0-2 |
+when drop wrap host => = | line 0-2 |
+drop host 4 => host=<b>abcdef</b> | line 0-2 | drop@host dragend:move@line
+Ctrl+z => host=<b>abcdef</b> | line 0-2 |
+Ctrl+y => host=<b>abcdef</b> | line 0-2 |
+
+line>host:drop:lock
+drag line 0-2 => = | line 0-2 |
+when drop lock host => = | line 0-2 |
+drop host 4 => = | line 0-2 | drop@host dragend:move@line
+Ctrl+z => = | line 0-2 |
+Ctrl+y => = | line 0-2 |
+
+line>host:drop:remove
+drag line 0-2 => = | line 0-2 |
+when drop remove host => = | line 0-2 |
+drop host 4 => host=(gone) | line 0-2 | drop@host dragend:move@line
+Ctrl+z => host=(gone) | line 0-2 |
+Ctrl+y => host=(gone) | line 0-2 |
+
+line>host:drop:move
+drag line 0-2 => = | line 0-2 |
+when drop last host => = | line 0-2 |
+drop host 4 => = | line 0-2 | drop@host dragend:move@line
+Ctrl+z => = | line 0-2 |
+Ctrl+y => = | line 0-2 |
+
+line>host:drop:select
+drag line 0-2 => = | line 0-2 |
+when drop select host 1-2 => = | line 0-2 |
+drop host 4 => host=acdabef | host 3-5 | drop@host beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => = | host 1-2 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=acdabef | host 3-5 | beforeinput:historyRedo@host input:historyRedo@host
+
+line>host:before-delete:put
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag put host 0 12 => = | line 0-2 |
+drop host 4 => host=12abcdabef line=cdef | host 6-8 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=12abcdef | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=12abcdabef line=cdef | host 6-8 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:before-delete:put-behind
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag put host 6 12 => = | line 0-2 |
+drop host 4 => host=abcdabef12 line=cdef | host 4-6 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=abcdef12 | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=abcdabef12 line=cdef | host 4-6 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:before-delete:set
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag set host zzzzzz => = | line 0-2 |
+drop host 4 => host=abzzzzzz line=cdef | host 0-2 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=zzzzzz | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=abzzzzzz line=cdef | host 0-2 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:before-delete:short
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag set host z => = | line 0-2 |
+drop host 4 => host=abz line=cdef | host 0-2 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=z | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=abz line=cdef | host 0-2 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:before-delete:html
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag html host zzzzzz => = | line 0-2 |
+drop host 4 => host=abzzzzzz line=cdef | host 0-2 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=zzzzzz | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=abzzzzzz line=cdef | host 0-2 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:before-delete:empty
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag html host => = | line 0-2 |
+drop host 4 => host=ab line=cdef | host 0-2 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host= | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=ab line=cdef | host 0-2 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:before-delete:wrap
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag wrap host => = | line 0-2 |
+drop host 4 => host=<b>abcdef</b>ab line=cdef | host 6-8 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=<b>abcdef</b> | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=<b>abcdef</b>ab line=cdef | host 6-8 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:before-delete:lock
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag lock host => = | line 0-2 |
+drop host 4 => line=cdef | line 0-0 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdef | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>host:before-delete:remove
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag remove host => = | line 0-2 |
+drop host 4 => host=(gone) line=cdef | line 0-0 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line dragend:move@line
+Ctrl+z => host=(gone) | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => host=(gone) line=cdef | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>host:before-delete:move
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag last host => = | line 0-2 |
+drop host 4 => line=cdef | line 0-0 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdef | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>host:before-delete:select
+drag line 0-2 => = | line 0-2 |
+when beforeinput:deleteByDrag select host 1-2 => = | line 0-2 |
+drop host 4 => host=acdabef | host 3-5 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@host beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=acdabef | host 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:after-delete:put
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag put host 0 12 => = | line 0-2 |
+drop host 4 => host=12abcdabef line=cdef | host 6-8 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=12abcdef | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=12abcdabef line=cdef | host 6-8 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:after-delete:put-behind
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag put host 6 12 => = | line 0-2 |
+drop host 4 => host=abcdabef12 line=cdef | host 4-6 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=abcdef12 | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=abcdabef12 line=cdef | host 4-6 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:after-delete:set
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag set host zzzzzz => = | line 0-2 |
+drop host 4 => host=abzzzzzz line=cdef | host 0-2 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=zzzzzz | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=abzzzzzz line=cdef | host 0-2 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:after-delete:short
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag set host z => = | line 0-2 |
+drop host 4 => host=abz line=cdef | host 0-2 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=z | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=abz line=cdef | host 0-2 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:after-delete:html
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag html host zzzzzz => = | line 0-2 |
+drop host 4 => host=abzzzzzz line=cdef | host 0-2 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=zzzzzz | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=abzzzzzz line=cdef | host 0-2 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:after-delete:empty
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag html host => = | line 0-2 |
+drop host 4 => host=ab line=cdef | host 0-2 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host= | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=ab line=cdef | host 0-2 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:after-delete:wrap
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag wrap host => = | line 0-2 |
+drop host 4 => host=<b>abcdef</b>ab line=cdef | host 6-8 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=<b>abcdef</b> | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=<b>abcdef</b>ab line=cdef | host 6-8 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:after-delete:lock
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag lock host => = | line 0-2 |
+drop host 4 => line=cdef | line 0-0 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdef | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>host:after-delete:remove
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag remove host => = | line 0-2 |
+drop host 4 => host=(gone) line=cdef | line 0-0 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line dragend:move@line
+Ctrl+z => host=(gone) | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => host=(gone) line=cdef | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>host:after-delete:move
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag last host => = | line 0-2 |
+drop host 4 => line=cdef | line 0-0 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdef | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>host:after-delete:select
+drag line 0-2 => = | line 0-2 |
+when input:deleteByDrag select host 1-2 => = | line 0-2 |
+drop host 4 => host=abcdabef line=cdef | host 4-6 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=abcdabef line=cdef | host 4-6 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:before-insert:put
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop put host 0 12 => = | line 0-2 |
+drop host 4 => host=12abcdabef line=cdef | host 6-8 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=12abcdef | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=12abcdabef line=cdef | host 6-8 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:before-insert:put-behind
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop put host 6 12 => = | line 0-2 |
+drop host 4 => host=abcdabef12 line=cdef | host 4-6 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=abcdef12 | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=abcdabef12 line=cdef | host 4-6 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:before-insert:set
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop set host zzzzzz => = | line 0-2 |
+drop host 4 => host=abzzzzzz line=cdef | host 0-2 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=zzzzzz | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=abzzzzzz line=cdef | host 0-2 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:before-insert:short
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop set host z => = | line 0-2 |
+drop host 4 => host=abz line=cdef | host 0-2 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=z | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=abz line=cdef | host 0-2 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:before-insert:html
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop html host zzzzzz => = | line 0-2 |
+drop host 4 => host=abzzzzzz line=cdef | host 0-2 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=zzzzzz | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=abzzzzzz line=cdef | host 0-2 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:before-insert:empty
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop html host => = | line 0-2 |
+drop host 4 => host=ab line=cdef | host 0-2 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host= | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=ab line=cdef | host 0-2 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:before-insert:wrap
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop wrap host => = | line 0-2 |
+drop host 4 => host=<b>abcdef</b>ab line=cdef | host 6-8 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => host=<b>abcdef</b> | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=<b>abcdef</b>ab line=cdef | host 6-8 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+line>host:before-insert:lock
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop lock host => = | line 0-2 |
+drop host 4 => line=cdef | BODY host:4-4 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdef | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>host:before-insert:remove
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop remove host => = | line 0-2 |
+drop host 4 => host=(gone) line=cdef | BODY none | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host dragend:move@line
+Ctrl+z => host=(gone) | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => host=(gone) line=cdef | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>host:before-insert:move
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop last host => = | line 0-2 |
+drop host 4 => line=cdef | BODY none | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdef | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line>host:before-insert:select
+drag line 0-2 => = | line 0-2 |
+when beforeinput:insertFromDrop select host 1-2 => = | line 0-2 |
+drop host 4 => host=aabcdef line=cdef | host 1-3 | drop@host beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@host
+Ctrl+y => host=aabcdef line=cdef | host 1-3 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@host
+
+host>dst:allow-move
+when dragstart allow move => = | BODY none |
+drag host 0-2 => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+
+host>dst:allow-move:copy
+when dragstart allow move => = | BODY none |
+drag host 0-2 => = | host 0-2 |
+hold Ctrl => = | host 0-2 |
+drop dst end => = | host 0-2 | dragend:none@host
+free Ctrl => = | host 0-2 |
+Ctrl+z => = | host 0-2 |
+
+host>dst:allow-move:collapse
+when dragstart allow move => = | BODY none |
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do select host 6-6 => = | host 6-6 |
+drop dst end => = | host 6-6 | dragend:none@host
+Ctrl+z => = | host 6-6 |
+
+host>dst:allow-copy
+when dragstart allow copy => = | BODY none |
+drag host 0-2 => = | host 0-2 |
+drop dst end => = | host 0-2 | dragend:none@host
+Ctrl+z => = | host 0-2 |
+
+host>dst:allow-copy:copy
+when dragstart allow copy => = | BODY none |
+drag host 0-2 => = | host 0-2 |
+hold Ctrl => = | host 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@host
+free Ctrl => dst=987ab | dst 3-5 |
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+
+host>dst:allow-copy:collapse
+when dragstart allow copy => = | BODY none |
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do select host 6-6 => = | host 6-6 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@host
+Ctrl+z => = | host 6-6 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+
+host>dst:allow-link
+when dragstart allow link => = | BODY none |
+drag host 0-2 => = | host 0-2 |
+drop dst end => = | host 0-2 | dragend:none@host
+Ctrl+z => = | host 0-2 |
+
+host>dst:allow-link:copy
+when dragstart allow link => = | BODY none |
+drag host 0-2 => = | host 0-2 |
+hold Ctrl => = | host 0-2 |
+drop dst end => = | host 0-2 | dragend:none@host
+free Ctrl => = | host 0-2 |
+Ctrl+z => = | host 0-2 |
+
+host>dst:allow-link:collapse
+when dragstart allow link => = | BODY none |
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do select host 6-6 => = | host 6-6 |
+drop dst end => = | host 6-6 | dragend:none@host
+Ctrl+z => = | host 6-6 |
+
+host>dst:allow-none
+when dragstart allow none => = | BODY none |
+drag host 0-2 => = | host 0-2 |
+drop dst end => = | host 0-2 | dragend:none@host
+Ctrl+z => = | host 0-2 |
+
+host>dst:allow-none:copy
+when dragstart allow none => = | BODY none |
+drag host 0-2 => = | host 0-2 |
+hold Ctrl => = | host 0-2 |
+drop dst end => = | host 0-2 | dragend:none@host
+free Ctrl => = | host 0-2 |
+Ctrl+z => = | host 0-2 |
+
+host>dst:allow-none:collapse
+when dragstart allow none => = | BODY none |
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do select host 6-6 => = | host 6-6 |
+drop dst end => = | host 6-6 | dragend:none@host
+Ctrl+z => = | host 6-6 |
+
+host>dst:allow-copyMove
+when dragstart allow copyMove => = | BODY none |
+drag host 0-2 => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+
+host>dst:allow-copyMove:copy
+when dragstart allow copyMove => = | BODY none |
+drag host 0-2 => = | host 0-2 |
+hold Ctrl => = | host 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@host
+free Ctrl => dst=987ab | dst 3-5 |
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+
+host>dst:allow-copyMove:collapse
+when dragstart allow copyMove => = | BODY none |
+drag host 0-2 => = | host 0-2 |
+over dst end => = | host 0-2 |
+do select host 6-6 => = | host 6-6 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@host
+Ctrl+z => = | host 6-6 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+
+host>dst:dragover-prevented
+on dragover prevent => = | BODY none |
+drag host 0-2 => = | host 0-2 |
+drop dst end => = | host 0-2 | drop@dst dragend:copy@host
+Ctrl+z => = | host 0-2 |
+
+host>dst:dragenter-prevented
+on dragenter prevent => = | BODY none |
+drag host 0-2 => = | host 0-2 |
+drop dst end => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+Ctrl+z => = | host 0-2 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+
+host>host:itself-dragover-prevented
+on dragover prevent => = | BODY none |
+drag host 0-2 => = | host 0-2 |
+drop host 1 => = | host 0-2 | drop@host dragend:copy@host
+Ctrl+z => = | host 0-2 |
+
+line>dst:allow-move
+when dragstart allow move => = | BODY none |
+drag line 0-2 => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+
+line>dst:allow-move:copy
+when dragstart allow move => = | BODY none |
+drag line 0-2 => = | line 0-2 |
+hold Ctrl => = | line 0-2 |
+drop dst end => = | line 0-2 | dragend:none@line
+free Ctrl => = | line 0-2 |
+Ctrl+z => = | line 0-2 |
+
+line>dst:allow-move:collapse
+when dragstart allow move => = | BODY none |
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do select line 6-6 => = | line 6-6 |
+drop dst end => = | line 6-6 | dragend:none@line
+Ctrl+z => = | line 6-6 |
+
+line>dst:allow-copy
+when dragstart allow copy => = | BODY none |
+drag line 0-2 => = | line 0-2 |
+drop dst end => = | line 0-2 | dragend:none@line
+Ctrl+z => = | line 0-2 |
+
+line>dst:allow-copy:copy
+when dragstart allow copy => = | BODY none |
+drag line 0-2 => = | line 0-2 |
+hold Ctrl => = | line 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@line
+free Ctrl => dst=987ab | dst 3-5 |
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+
+line>dst:allow-copy:collapse
+when dragstart allow copy => = | BODY none |
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do select line 6-6 => = | line 6-6 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@line
+Ctrl+z => = | line 6-6 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+
+line>dst:allow-link
+when dragstart allow link => = | BODY none |
+drag line 0-2 => = | line 0-2 |
+drop dst end => = | line 0-2 | dragend:none@line
+Ctrl+z => = | line 0-2 |
+
+line>dst:allow-link:copy
+when dragstart allow link => = | BODY none |
+drag line 0-2 => = | line 0-2 |
+hold Ctrl => = | line 0-2 |
+drop dst end => = | line 0-2 | dragend:none@line
+free Ctrl => = | line 0-2 |
+Ctrl+z => = | line 0-2 |
+
+line>dst:allow-link:collapse
+when dragstart allow link => = | BODY none |
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do select line 6-6 => = | line 6-6 |
+drop dst end => = | line 6-6 | dragend:none@line
+Ctrl+z => = | line 6-6 |
+
+line>dst:allow-none
+when dragstart allow none => = | BODY none |
+drag line 0-2 => = | line 0-2 |
+drop dst end => = | line 0-2 | dragend:none@line
+Ctrl+z => = | line 0-2 |
+
+line>dst:allow-none:copy
+when dragstart allow none => = | BODY none |
+drag line 0-2 => = | line 0-2 |
+hold Ctrl => = | line 0-2 |
+drop dst end => = | line 0-2 | dragend:none@line
+free Ctrl => = | line 0-2 |
+Ctrl+z => = | line 0-2 |
+
+line>dst:allow-none:collapse
+when dragstart allow none => = | BODY none |
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do select line 6-6 => = | line 6-6 |
+drop dst end => = | line 6-6 | dragend:none@line
+Ctrl+z => = | line 6-6 |
+
+line>dst:allow-copyMove
+when dragstart allow copyMove => = | BODY none |
+drag line 0-2 => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+
+line>dst:allow-copyMove:copy
+when dragstart allow copyMove => = | BODY none |
+drag line 0-2 => = | line 0-2 |
+hold Ctrl => = | line 0-2 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@line
+free Ctrl => dst=987ab | dst 3-5 |
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+
+line>dst:allow-copyMove:collapse
+when dragstart allow copyMove => = | BODY none |
+drag line 0-2 => = | line 0-2 |
+over dst end => = | line 0-2 |
+do select line 6-6 => = | line 6-6 |
+drop dst end => dst=987ab | dst 3-5 | drop@dst beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:copy@line
+Ctrl+z => = | line 6-6 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+
+line>dst:dragover-prevented
+on dragover prevent => = | BODY none |
+drag line 0-2 => = | line 0-2 |
+drop dst end => = | line 0-2 | drop@dst dragend:copy@line
+Ctrl+z => = | line 0-2 |
+
+line>dst:dragenter-prevented
+on dragenter prevent => = | BODY none |
+drag line 0-2 => = | line 0-2 |
+drop dst end => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+Ctrl+z => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+
+line>line:itself-dragover-prevented
+on dragover prevent => = | BODY none |
+drag line 0-2 => = | line 0-2 |
+drop line 1 => = | line 0-2 | drop@line dragend:copy@line
+Ctrl+z => = | line 0-2 |
+
+host:type-X:select
+at host 2-2 => = | host 2-2 |
+when beforeinput:insertText select host 2-4 => = | host 2-2 |
+type X => host=abXef | host 3-3 | beforeinput:insertText@host input:insertText@host
+Ctrl+z => = | host 2-4 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=abXef | host 3-3 | beforeinput:historyRedo@host input:historyRedo@host
+
+host:type-X:collapse
+at host 2-2 => = | host 2-2 |
+when beforeinput:insertText select host 6-6 => = | host 2-2 |
+type X => host=abcdefX | host 3-3 | beforeinput:insertText@host input:insertText@host
+Ctrl+z => = | host 6-6 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=abcdefX | host 7-7 | beforeinput:historyRedo@host input:historyRedo@host
+
+host:type-X:before
+at host 2-2 => = | host 2-2 |
+when beforeinput:insertText put host 0 12 => = | host 2-2 |
+type X => host=12abXcdef | host 3-3 | beforeinput:insertText@host input:insertText@host
+Ctrl+z => host=12abcdef | host 4-4 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=12abXcdef | host 5-5 | beforeinput:historyRedo@host input:historyRedo@host
+
+host:type-X:set
+at host 2-2 => = | host 2-2 |
+when beforeinput:insertText set host zzzzzz => = | host 2-2 |
+type X => host=Xzzzzzz | host 3-3 | beforeinput:insertText@host input:insertText@host
+Ctrl+z => host=zzzzzz | host 0-0 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=Xzzzzzz | host 1-1 | beforeinput:historyRedo@host input:historyRedo@host
+
+host:type-X:lock
+at host 2-2 => = | host 2-2 |
+when beforeinput:insertText lock host => = | host 2-2 |
+type X => = | BODY host:2-2 | beforeinput:insertText@host
+Ctrl+z => = | BODY host:2-2 |
+Ctrl+y => = | BODY host:2-2 |
+
+host:type-X:remove
+at host 2-2 => = | host 2-2 |
+when beforeinput:insertText remove host => = | host 2-2 |
+type X => host=(gone) | BODY none | beforeinput:insertText@host
+Ctrl+z => host=(gone) | BODY none |
+Ctrl+y => host=(gone) | BODY none |
+
+host:Backspace:select
+at host 0-2 => = | host 0-2 |
+when beforeinput:deleteContentBackward select host 2-4 => = | host 0-2 |
+Backspace => host=abef | host 2-2 | beforeinput:deleteContentBackward@host input:deleteContentBackward@host
+Ctrl+z => = | host 2-4 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=abef | host 2-2 | beforeinput:historyRedo@host input:historyRedo@host
+
+host:Backspace:collapse
+at host 0-2 => = | host 0-2 |
+when beforeinput:deleteContentBackward select host 6-6 => = | host 0-2 |
+Backspace => host=abcde | host 5-5 | beforeinput:deleteContentBackward@host input:deleteContentBackward@host
+Ctrl+z => = | host 6-6 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=abcde | host 5-5 | beforeinput:historyRedo@host input:historyRedo@host
+
+host:Backspace:before
+at host 0-2 => = | host 0-2 |
+when beforeinput:deleteContentBackward put host 0 12 => = | host 0-2 |
+Backspace => host=cdef | host 0-0 | beforeinput:deleteContentBackward@host input:deleteContentBackward@host
+Ctrl+z => host=12abcdef | host 0-4 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdef | host 0-0 | beforeinput:historyRedo@host input:historyRedo@host
+
+host:Backspace:set
+at host 0-2 => = | host 0-2 |
+when beforeinput:deleteContentBackward set host zzzzzz => = | host 0-2 |
+Backspace => host=zzzzzz | host 0-0 | beforeinput:deleteContentBackward@host
+Ctrl+z => host=zzzzzz | host 0-0 |
+Ctrl+y => host=zzzzzz | host 0-0 |
+
+host:Backspace:lock
+at host 0-2 => = | host 0-2 |
+when beforeinput:deleteContentBackward lock host => = | host 0-2 |
+Backspace => = | BODY host:0-2 | beforeinput:deleteContentBackward@host
+Ctrl+z => = | BODY host:0-2 |
+Ctrl+y => = | BODY host:0-2 |
+
+host:Backspace:remove
+at host 0-2 => = | host 0-2 |
+when beforeinput:deleteContentBackward remove host => = | host 0-2 |
+Backspace => host=(gone) | BODY none | beforeinput:deleteContentBackward@host
+Ctrl+z => host=(gone) | BODY none |
+Ctrl+y => host=(gone) | BODY none |
+
+host:Ctrl+x:select
+at host 0-2 => = | host 0-2 |
+when beforeinput:deleteByCut select host 2-4 => = | host 0-2 |
+Ctrl+x => host=abef | host 2-2 | beforeinput:deleteByCut@host input:deleteByCut@host
+Ctrl+z => = | host 2-4 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=abef | host 2-2 | beforeinput:historyRedo@host input:historyRedo@host
+
+host:Ctrl+x:collapse
+at host 0-2 => = | host 0-2 |
+when beforeinput:deleteByCut select host 6-6 => = | host 0-2 |
+Ctrl+x => = | host 6-6 | beforeinput:deleteByCut@host input:deleteByCut@host
+Ctrl+z => = | host 6-6 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => = | host 6-6 | beforeinput:historyRedo@host input:historyRedo@host
+
+host:Ctrl+x:before
+at host 0-2 => = | host 0-2 |
+when beforeinput:deleteByCut put host 0 12 => = | host 0-2 |
+Ctrl+x => host=cdef | host 0-0 | beforeinput:deleteByCut@host input:deleteByCut@host
+Ctrl+z => host=12abcdef | host 0-4 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=cdef | host 0-0 | beforeinput:historyRedo@host input:historyRedo@host
+
+host:Ctrl+x:set
+at host 0-2 => = | host 0-2 |
+when beforeinput:deleteByCut set host zzzzzz => = | host 0-2 |
+Ctrl+x => host=zzzzzz | host 0-0 | beforeinput:deleteByCut@host input:deleteByCut@host
+Ctrl+z => host=zzzzzz | host 0-0 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=zzzzzz | host 0-0 | beforeinput:historyRedo@host input:historyRedo@host
+
+host:Ctrl+x:lock
+at host 0-2 => = | host 0-2 |
+when beforeinput:deleteByCut lock host => = | host 0-2 |
+Ctrl+x => = | BODY host:0-2 | beforeinput:deleteByCut@host
+Ctrl+z => = | BODY host:0-2 |
+Ctrl+y => = | BODY host:0-2 |
+
+host:Ctrl+x:remove
+at host 0-2 => = | host 0-2 |
+when beforeinput:deleteByCut remove host => = | host 0-2 |
+Ctrl+x => host=(gone) | BODY none | beforeinput:deleteByCut@host
+Ctrl+z => host=(gone) | BODY none |
+Ctrl+y => host=(gone) | BODY none |
+
+line:type-X:select
+at line 2-2 => = | line 2-2 |
+when beforeinput:insertText select line 2-4 => = | line 2-2 |
+type X => line=abXef | line 3-3 | beforeinput:insertText@line input:insertText@line
+Ctrl+z => = | line 2-4 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=abXef | line 3-3 | beforeinput:historyRedo@line input:historyRedo@line
+
+line:type-X:collapse
+at line 2-2 => = | line 2-2 |
+when beforeinput:insertText select line 6-6 => = | line 2-2 |
+type X => line=abcdefX | line 3-3 | beforeinput:insertText@line input:insertText@line
+Ctrl+z => = | line 6-6 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=abcdefX | line 7-7 | beforeinput:historyRedo@line input:historyRedo@line
+
+line:type-X:before
+at line 2-2 => = | line 2-2 |
+when beforeinput:insertText put line 0 12 => = | line 2-2 |
+type X => line=12abXcdef | line 3-3 | beforeinput:insertText@line input:insertText@line
+Ctrl+z => line=12abcdef | line 4-4 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=12abXcdef | line 5-5 | beforeinput:historyRedo@line input:historyRedo@line
+
+line:type-X:set
+at line 2-2 => = | line 2-2 |
+when beforeinput:insertText set line zzzzzz => = | line 2-2 |
+type X => line=zzzzzzX | line 3-3 | beforeinput:insertText@line input:insertText@line
+Ctrl+z => line=zzzzzz | line 6-6 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=zzzzzzX | line 7-7 | beforeinput:historyRedo@line input:historyRedo@line
+
+line:type-X:lock
+at line 2-2 => = | line 2-2 |
+when beforeinput:insertText lock line => = | line 2-2 |
+type X => = | line 2-2 | beforeinput:insertText@line
+Ctrl+z => = | line 2-2 |
+Ctrl+y => = | line 2-2 |
+
+line:type-X:remove
+at line 2-2 => = | line 2-2 |
+when beforeinput:insertText remove line => = | line 2-2 |
+type X => line=(gone) | BODY none | beforeinput:insertText@line
+Ctrl+z => line=(gone) | BODY none |
+Ctrl+y => line=(gone) | BODY none |
+
+line:Backspace:select
+at line 0-2 => = | line 0-2 |
+when beforeinput:deleteContentBackward select line 2-4 => = | line 0-2 |
+Backspace => line=abef | line 2-2 | beforeinput:deleteContentBackward@line input:deleteContentBackward@line
+Ctrl+z => = | line 2-4 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=abef | line 2-2 | beforeinput:historyRedo@line input:historyRedo@line
+
+line:Backspace:collapse
+at line 0-2 => = | line 0-2 |
+when beforeinput:deleteContentBackward select line 6-6 => = | line 0-2 |
+Backspace => line=abcde | line 5-5 | beforeinput:deleteContentBackward@line input:deleteContentBackward@line
+Ctrl+z => = | line 6-6 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=abcde | line 5-5 | beforeinput:historyRedo@line input:historyRedo@line
+
+line:Backspace:before
+at line 0-2 => = | line 0-2 |
+when beforeinput:deleteContentBackward put line 0 12 => = | line 0-2 |
+Backspace => line=cdef | line 0-0 | beforeinput:deleteContentBackward@line input:deleteContentBackward@line
+Ctrl+z => line=12abcdef | line 0-4 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdef | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line:Backspace:set
+at line 0-2 => = | line 0-2 |
+when beforeinput:deleteContentBackward set line zzzzzz => = | line 0-2 |
+Backspace => line=zzzzz | line 5-5 | beforeinput:deleteContentBackward@line input:deleteContentBackward@line
+Ctrl+z => line=zzzzzz | line 6-6 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=zzzzz | line 5-5 | beforeinput:historyRedo@line input:historyRedo@line
+
+line:Backspace:lock
+at line 0-2 => = | line 0-2 |
+when beforeinput:deleteContentBackward lock line => = | line 0-2 |
+Backspace => = | line 0-2 | beforeinput:deleteContentBackward@line
+Ctrl+z => = | line 0-2 |
+Ctrl+y => = | line 0-2 |
+
+line:Backspace:remove
+at line 0-2 => = | line 0-2 |
+when beforeinput:deleteContentBackward remove line => = | line 0-2 |
+Backspace => line=(gone) | BODY none | beforeinput:deleteContentBackward@line
+Ctrl+z => line=(gone) | BODY none |
+Ctrl+y => line=(gone) | BODY none |
+
+line:Ctrl+x:select
+at line 0-2 => = | line 0-2 |
+when beforeinput:deleteByCut select line 2-4 => = | line 0-2 |
+Ctrl+x => line=abef | line 2-2 | beforeinput:deleteByCut@line input:deleteByCut@line
+Ctrl+z => = | line 2-4 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=abef | line 2-2 | beforeinput:historyRedo@line input:historyRedo@line
+
+line:Ctrl+x:collapse
+at line 0-2 => = | line 0-2 |
+when beforeinput:deleteByCut select line 6-6 => = | line 0-2 |
+Ctrl+x => = | line 6-6 | beforeinput:deleteByCut@line input:deleteByCut@line
+Ctrl+z => = | line 6-6 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => = | line 6-6 | beforeinput:historyRedo@line input:historyRedo@line
+
+line:Ctrl+x:before
+at line 0-2 => = | line 0-2 |
+when beforeinput:deleteByCut put line 0 12 => = | line 0-2 |
+Ctrl+x => line=cdef | line 0-0 | beforeinput:deleteByCut@line input:deleteByCut@line
+Ctrl+z => line=12abcdef | line 0-4 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=cdef | line 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+
+line:Ctrl+x:set
+at line 0-2 => = | line 0-2 |
+when beforeinput:deleteByCut set line zzzzzz => = | line 0-2 |
+Ctrl+x => line=zzzzzz | line 6-6 | beforeinput:deleteByCut@line input:deleteByCut@line
+Ctrl+z => line=zzzzzz | line 6-6 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+y => line=zzzzzz | line 6-6 | beforeinput:historyRedo@line input:historyRedo@line
+
+line:Ctrl+x:lock
+at line 0-2 => = | line 0-2 |
+when beforeinput:deleteByCut lock line => = | line 0-2 |
+Ctrl+x => = | line 0-2 | beforeinput:deleteByCut@line
+Ctrl+z => = | line 0-2 |
+Ctrl+y => = | line 0-2 |
+
+line:Ctrl+x:remove
+at line 0-2 => = | line 0-2 |
+when beforeinput:deleteByCut remove line => = | line 0-2 |
+Ctrl+x => line=(gone) | BODY none | beforeinput:deleteByCut@line
+Ctrl+z => line=(gone) | BODY none |
+Ctrl+y => line=(gone) | BODY none |
+
+host:lock:undo-elsewhere
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at host 1-1 => other=uvwxO | host 1-1 |
+type X => host=aXbcdef other=uvwxO | host 2-2 | beforeinput:insertText@host input:insertText@host
+do lock host => host=aXbcdef other=uvwxO | BODY host:2-2 |
+do focus dst => host=aXbcdef other=uvwxO | dst 0-0 |
+Ctrl+z => host=aXbcdef other=uvwxO | dst 0-0 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+z => host=aXbcdef | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => host=aXbcdef other=uvwxO | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => host=aXbcdef other=uvwxO | other host:2-2 | beforeinput:historyRedo@host input:historyRedo@host
+
+host:lock:undo-in-place
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at host 1-1 => other=uvwxO | host 1-1 |
+type X => host=aXbcdef other=uvwxO | host 2-2 | beforeinput:insertText@host input:insertText@host
+do lock host => host=aXbcdef other=uvwxO | BODY host:2-2 |
+Ctrl+z => host=aXbcdef other=uvwxO | BODY host:1-1 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+z => host=aXbcdef | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => host=aXbcdef other=uvwxO | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => host=aXbcdef other=uvwxO | other host:2-2 | beforeinput:historyRedo@host input:historyRedo@host
+
+host:lock:changed
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at host 1-1 => other=uvwxO | host 1-1 |
+type X => host=aXbcdef other=uvwxO | host 2-2 | beforeinput:insertText@host input:insertText@host
+do set host 12345 => host=12345 other=uvwxO | host 0-0 |
+do lock host => host=12345 other=uvwxO | BODY host:0-0 |
+do focus dst => host=12345 other=uvwxO | dst 0-0 |
+Ctrl+z => host=12345 other=uvwxO | dst 0-0 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+z => host=12345 | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+
+host:lock:unlocked
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at host 1-1 => other=uvwxO | host 1-1 |
+type X => host=aXbcdef other=uvwxO | host 2-2 | beforeinput:insertText@host input:insertText@host
+do lock host => host=aXbcdef other=uvwxO | BODY host:2-2 |
+do focus dst => host=aXbcdef other=uvwxO | dst 0-0 |
+Ctrl+z => host=aXbcdef other=uvwxO | dst 0-0 | beforeinput:historyUndo@host input:historyUndo@host
+do free host => host=aXbcdef other=uvwxO | dst 0-0 |
+Ctrl+z => host=aXbcdef | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => host=aXbcdef other=uvwxO | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => host=aXXbcdef other=uvwxO | host 2-2 | beforeinput:historyRedo@host input:historyRedo@host
+
+host:lock:redo
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at host 1-1 => other=uvwxO | host 1-1 |
+type X => host=aXbcdef other=uvwxO | host 2-2 | beforeinput:insertText@host input:insertText@host
+Ctrl+z => other=uvwxO | host 1-1 | beforeinput:historyUndo@host input:historyUndo@host
+do lock host => other=uvwxO | BODY host:1-1 |
+do focus dst => other=uvwxO | dst 0-0 |
+Ctrl+y => other=uvwxO | dst 0-0 | beforeinput:historyRedo@host input:historyRedo@host
+do free host => other=uvwxO | dst 0-0 |
+Ctrl+y => other=uvwxO | dst 0-0 |
+Ctrl+z => host=acdef other=uvwxO | dst 0-0 | beforeinput:historyUndo@host input:historyUndo@host
+
+host:lock:before-undo
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at host 1-1 => other=uvwxO | host 1-1 |
+type X => host=aXbcdef other=uvwxO | host 2-2 | beforeinput:insertText@host input:insertText@host
+when beforeinput:historyUndo lock host => host=aXbcdef other=uvwxO | host 2-2 |
+Ctrl+z => host=aXbcdef other=uvwxO | BODY host:1-1 | beforeinput:historyUndo@host input:historyUndo@host
+do free host => host=aXbcdef other=uvwxO | BODY host:1-1 |
+Ctrl+z => host=aXbcdef | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+
+host:lock:host>dst
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+drag host 0-2 => other=uvwxO | host 0-2 |
+drop dst end => host=cdef other=uvwxO dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+do lock host => host=cdef other=uvwxO dst=987ab | dst 3-5 |
+do focus area => host=cdef other=uvwxO dst=987ab | area 0-0 |
+Ctrl+z => host=cdef other=uvwxO | area 0-0 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+Ctrl+z => host=cdef | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => host=cdef other=uvwxO | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => host=cdef other=uvwxO dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host:lock:host>dst:unlocked
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+drag host 0-2 => other=uvwxO | host 0-2 |
+drop dst end => host=cdef other=uvwxO dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+do lock host => host=cdef other=uvwxO dst=987ab | dst 3-5 |
+do focus area => host=cdef other=uvwxO dst=987ab | area 0-0 |
+Ctrl+z => host=cdef other=uvwxO | area 0-0 | beforeinput:historyUndo@host input:historyUndo@host input:historyUndo@dst
+do free host => host=cdef other=uvwxO | area 0-0 |
+Ctrl+z => host=cdef | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => host=cdef other=uvwxO | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => host=ef other=uvwxO dst=987ab | dst 3-5 | beforeinput:historyRedo@host input:historyRedo@host input:historyRedo@dst
+
+host:lock:dst>host
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+drag dst 0-2 => other=uvwxO | dst 0-2 |
+drop host end => host=abcdef98 other=uvwxO dst=7 | host 6-8 | drop@host beforeinput:deleteByDrag@dst input:deleteByDrag@dst beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@dst
+do lock host => host=abcdef98 other=uvwxO dst=7 | BODY host:6-8 |
+do focus area => host=abcdef98 other=uvwxO dst=7 | area 0-0 |
+Ctrl+z => host=abcdef98 other=uvwxO | dst 0-2 | beforeinput:historyUndo@dst input:historyUndo@dst input:historyUndo@host
+Ctrl+z => host=abcdef98 | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => host=abcdef98 other=uvwxO | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => host=abcdef98 other=uvwxO dst=7 | other host:6-8 | beforeinput:historyRedo@dst input:historyRedo@dst input:historyRedo@host
+
+host:lock:dst>host:unlocked
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+drag dst 0-2 => other=uvwxO | dst 0-2 |
+drop host end => host=abcdef98 other=uvwxO dst=7 | host 6-8 | drop@host beforeinput:deleteByDrag@dst input:deleteByDrag@dst beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@dst
+do lock host => host=abcdef98 other=uvwxO dst=7 | BODY host:6-8 |
+do focus area => host=abcdef98 other=uvwxO dst=7 | area 0-0 |
+Ctrl+z => host=abcdef98 other=uvwxO | dst 0-2 | beforeinput:historyUndo@dst input:historyUndo@dst input:historyUndo@host
+do free host => host=abcdef98 other=uvwxO | dst 0-2 |
+Ctrl+z => host=abcdef98 | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => host=abcdef98 other=uvwxO | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => host=abcdef9898 other=uvwxO dst=7 | host 6-8 | beforeinput:historyRedo@dst input:historyRedo@dst input:historyRedo@host
+
+line:lock:undo-elsewhere
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at line 1-1 => other=uvwxO | line 1-1 |
+type X => other=uvwxO line=aXbcdef | line 2-2 | beforeinput:insertText@line input:insertText@line
+do lock line => other=uvwxO line=aXbcdef | line 2-2 |
+do focus dst => other=uvwxO line=aXbcdef | dst 0-0 |
+Ctrl+z => other=uvwxO line=aXbcdef | dst 0-0 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+z => line=aXbcdef | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => other=uvwxO line=aXbcdef | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => other=uvwxO line=aXbcdef | other none | beforeinput:historyRedo@line input:historyRedo@line
+
+line:lock:undo-in-place
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at line 1-1 => other=uvwxO | line 1-1 |
+type X => other=uvwxO line=aXbcdef | line 2-2 | beforeinput:insertText@line input:insertText@line
+do lock line => other=uvwxO line=aXbcdef | line 2-2 |
+Ctrl+z => other=uvwxO line=aXbcdef | line 1-1 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+z => line=aXbcdef | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => other=uvwxO line=aXbcdef | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => other=uvwxO line=aXbcdef | other none | beforeinput:historyRedo@line input:historyRedo@line
+
+line:lock:changed
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at line 1-1 => other=uvwxO | line 1-1 |
+type X => other=uvwxO line=aXbcdef | line 2-2 | beforeinput:insertText@line input:insertText@line
+do set line 12345 => other=uvwxO line=12345 | line 5-5 |
+do lock line => other=uvwxO line=12345 | line 5-5 |
+do focus dst => other=uvwxO line=12345 | dst 0-0 |
+Ctrl+z => other=uvwxO line=12345 | dst 0-0 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+z => line=12345 | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+
+line:lock:unlocked
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at line 1-1 => other=uvwxO | line 1-1 |
+type X => other=uvwxO line=aXbcdef | line 2-2 | beforeinput:insertText@line input:insertText@line
+do lock line => other=uvwxO line=aXbcdef | line 2-2 |
+do focus dst => other=uvwxO line=aXbcdef | dst 0-0 |
+Ctrl+z => other=uvwxO line=aXbcdef | dst 0-0 | beforeinput:historyUndo@line input:historyUndo@line
+do free line => other=uvwxO line=aXbcdef | dst 0-0 |
+Ctrl+z => line=aXbcdef | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => other=uvwxO line=aXbcdef | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => other=uvwxO line=aXXbcdef | line 2-2 | beforeinput:historyRedo@line input:historyRedo@line
+
+line:lock:redo
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at line 1-1 => other=uvwxO | line 1-1 |
+type X => other=uvwxO line=aXbcdef | line 2-2 | beforeinput:insertText@line input:insertText@line
+Ctrl+z => other=uvwxO | line 1-1 | beforeinput:historyUndo@line input:historyUndo@line
+do lock line => other=uvwxO | line 1-1 |
+do focus dst => other=uvwxO | dst 0-0 |
+Ctrl+y => other=uvwxO | dst 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+do free line => other=uvwxO | dst 0-0 |
+Ctrl+y => other=uvwxO | dst 0-0 |
+Ctrl+z => other=uvwxO line=acdef | dst 0-0 | beforeinput:historyUndo@line input:historyUndo@line
+
+line:lock:before-undo
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at line 1-1 => other=uvwxO | line 1-1 |
+type X => other=uvwxO line=aXbcdef | line 2-2 | beforeinput:insertText@line input:insertText@line
+when beforeinput:historyUndo lock line => other=uvwxO line=aXbcdef | line 2-2 |
+Ctrl+z => other=uvwxO line=aXbcdef | line 1-1 | beforeinput:historyUndo@line input:historyUndo@line
+do free line => other=uvwxO line=aXbcdef | line 1-1 |
+Ctrl+z => line=aXbcdef | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+
+line:lock:line>dst
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+drag line 0-2 => other=uvwxO | line 0-2 |
+drop dst end => other=uvwxO line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+do lock line => other=uvwxO line=cdef dst=987ab | dst 3-5 |
+do focus area => other=uvwxO line=cdef dst=987ab | area 0-0 |
+Ctrl+z => other=uvwxO line=cdef | area 0-0 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+z => line=cdef | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => other=uvwxO line=cdef | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => other=uvwxO line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line:lock:line>dst:unlocked
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+drag line 0-2 => other=uvwxO | line 0-2 |
+drop dst end => other=uvwxO line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+do lock line => other=uvwxO line=cdef dst=987ab | dst 3-5 |
+do focus area => other=uvwxO line=cdef dst=987ab | area 0-0 |
+Ctrl+z => other=uvwxO line=cdef | area 0-0 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+do free line => other=uvwxO line=cdef | area 0-0 |
+Ctrl+z => line=cdef | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => other=uvwxO line=cdef | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => other=uvwxO line=ef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line:lock:dst>line
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+drag dst 0-2 => other=uvwxO | dst 0-2 |
+drop line end => other=uvwxO line=abcdef98 dst=7 | line 6-8 | drop@line beforeinput:deleteByDrag@dst input:deleteByDrag@dst beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@dst
+do lock line => other=uvwxO line=abcdef98 dst=7 | line 6-8 |
+do focus area => other=uvwxO line=abcdef98 dst=7 | area 0-0 |
+Ctrl+z => other=uvwxO line=abcdef98 | dst 0-2 | beforeinput:historyUndo@dst input:historyUndo@dst input:historyUndo@line
+Ctrl+z => line=abcdef98 | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => other=uvwxO line=abcdef98 | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => other=uvwxO line=abcdef98 dst=7 | other none | beforeinput:historyRedo@dst input:historyRedo@dst input:historyRedo@line
+
+line:lock:dst>line:unlocked
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+drag dst 0-2 => other=uvwxO | dst 0-2 |
+drop line end => other=uvwxO line=abcdef98 dst=7 | line 6-8 | drop@line beforeinput:deleteByDrag@dst input:deleteByDrag@dst beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@dst
+do lock line => other=uvwxO line=abcdef98 dst=7 | line 6-8 |
+do focus area => other=uvwxO line=abcdef98 dst=7 | area 0-0 |
+Ctrl+z => other=uvwxO line=abcdef98 | dst 0-2 | beforeinput:historyUndo@dst input:historyUndo@dst input:historyUndo@line
+do free line => other=uvwxO line=abcdef98 | dst 0-2 |
+Ctrl+z => line=abcdef98 | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => other=uvwxO line=abcdef98 | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => other=uvwxO line=abcdef9898 dst=7 | line 6-8 | beforeinput:historyRedo@dst input:historyRedo@dst input:historyRedo@line
+
+line:disable:undo-elsewhere
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at line 1-1 => other=uvwxO | line 1-1 |
+type X => other=uvwxO line=aXbcdef | line 2-2 | beforeinput:insertText@line input:insertText@line
+do disable line => other=uvwxO line=aXbcdef | BODY none |
+do focus dst => other=uvwxO line=aXbcdef | dst 0-0 |
+Ctrl+z => other=uvwxO line=aXbcdef | dst 0-0 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+z => line=aXbcdef | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => other=uvwxO line=aXbcdef | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => other=uvwxO line=aXbcdef | other none | beforeinput:historyRedo@line input:historyRedo@line
+
+line:disable:undo-in-place
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at line 1-1 => other=uvwxO | line 1-1 |
+type X => other=uvwxO line=aXbcdef | line 2-2 | beforeinput:insertText@line input:insertText@line
+do disable line => other=uvwxO line=aXbcdef | BODY none |
+Ctrl+z => other=uvwxO line=aXbcdef | BODY none | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+z => line=aXbcdef | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => other=uvwxO line=aXbcdef | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => other=uvwxO line=aXbcdef | other none | beforeinput:historyRedo@line input:historyRedo@line
+
+line:disable:changed
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at line 1-1 => other=uvwxO | line 1-1 |
+type X => other=uvwxO line=aXbcdef | line 2-2 | beforeinput:insertText@line input:insertText@line
+do set line 12345 => other=uvwxO line=12345 | line 5-5 |
+do disable line => other=uvwxO line=12345 | BODY none |
+do focus dst => other=uvwxO line=12345 | dst 0-0 |
+Ctrl+z => other=uvwxO line=12345 | dst 0-0 | beforeinput:historyUndo@line input:historyUndo@line
+Ctrl+z => line=12345 | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+
+line:disable:unlocked
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at line 1-1 => other=uvwxO | line 1-1 |
+type X => other=uvwxO line=aXbcdef | line 2-2 | beforeinput:insertText@line input:insertText@line
+do disable line => other=uvwxO line=aXbcdef | BODY none |
+do focus dst => other=uvwxO line=aXbcdef | dst 0-0 |
+Ctrl+z => other=uvwxO line=aXbcdef | dst 0-0 | beforeinput:historyUndo@line input:historyUndo@line
+do free line => other=uvwxO line=aXbcdef | dst 0-0 |
+Ctrl+z => line=aXbcdef | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => other=uvwxO line=aXbcdef | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => other=uvwxO line=aXXbcdef | line 2-2 | beforeinput:historyRedo@line input:historyRedo@line
+
+line:disable:redo
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at line 1-1 => other=uvwxO | line 1-1 |
+type X => other=uvwxO line=aXbcdef | line 2-2 | beforeinput:insertText@line input:insertText@line
+Ctrl+z => other=uvwxO | line 1-1 | beforeinput:historyUndo@line input:historyUndo@line
+do disable line => other=uvwxO | BODY none |
+do focus dst => other=uvwxO | dst 0-0 |
+Ctrl+y => other=uvwxO | dst 0-0 | beforeinput:historyRedo@line input:historyRedo@line
+do free line => other=uvwxO | dst 0-0 |
+Ctrl+y => other=uvwxO | dst 0-0 |
+Ctrl+z => other=uvwxO line=acdef | dst 0-0 | beforeinput:historyUndo@line input:historyUndo@line
+
+line:disable:before-undo
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at line 1-1 => other=uvwxO | line 1-1 |
+type X => other=uvwxO line=aXbcdef | line 2-2 | beforeinput:insertText@line input:insertText@line
+when beforeinput:historyUndo disable line => other=uvwxO line=aXbcdef | line 2-2 |
+Ctrl+z => other=uvwxO line=aXbcdef | BODY none | beforeinput:historyUndo@line input:historyUndo@line
+do free line => other=uvwxO line=aXbcdef | BODY none |
+Ctrl+z => line=aXbcdef | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+
+line:disable:line>dst
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+drag line 0-2 => other=uvwxO | line 0-2 |
+drop dst end => other=uvwxO line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+do disable line => other=uvwxO line=cdef dst=987ab | dst 3-5 |
+do focus area => other=uvwxO line=cdef dst=987ab | area 0-0 |
+Ctrl+z => other=uvwxO line=cdef | area 0-0 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+Ctrl+z => line=cdef | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => other=uvwxO line=cdef | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => other=uvwxO line=cdef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line:disable:line>dst:unlocked
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+drag line 0-2 => other=uvwxO | line 0-2 |
+drop dst end => other=uvwxO line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+do disable line => other=uvwxO line=cdef dst=987ab | dst 3-5 |
+do focus area => other=uvwxO line=cdef dst=987ab | area 0-0 |
+Ctrl+z => other=uvwxO line=cdef | area 0-0 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
+do free line => other=uvwxO line=cdef | area 0-0 |
+Ctrl+z => line=cdef | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => other=uvwxO line=cdef | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => other=uvwxO line=ef dst=987ab | dst 3-5 | beforeinput:historyRedo@line input:historyRedo@line input:historyRedo@dst
+
+line:disable:dst>line
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+drag dst 0-2 => other=uvwxO | dst 0-2 |
+drop line end => other=uvwxO line=abcdef98 dst=7 | line 6-8 | drop@line beforeinput:deleteByDrag@dst input:deleteByDrag@dst beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@dst
+do disable line => other=uvwxO line=abcdef98 dst=7 | BODY none |
+do focus area => other=uvwxO line=abcdef98 dst=7 | area 0-0 |
+Ctrl+z => other=uvwxO line=abcdef98 | dst 0-2 | beforeinput:historyUndo@dst input:historyUndo@dst input:historyUndo@line
+Ctrl+z => line=abcdef98 | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => other=uvwxO line=abcdef98 | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => other=uvwxO line=abcdef98 dst=7 | other none | beforeinput:historyRedo@dst input:historyRedo@dst input:historyRedo@line
+
+line:disable:dst>line:unlocked
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+drag dst 0-2 => other=uvwxO | dst 0-2 |
+drop line end => other=uvwxO line=abcdef98 dst=7 | line 6-8 | drop@line beforeinput:deleteByDrag@dst input:deleteByDrag@dst beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@dst
+do disable line => other=uvwxO line=abcdef98 dst=7 | BODY none |
+do focus area => other=uvwxO line=abcdef98 dst=7 | area 0-0 |
+Ctrl+z => other=uvwxO line=abcdef98 | dst 0-2 | beforeinput:historyUndo@dst input:historyUndo@dst input:historyUndo@line
+do free line => other=uvwxO line=abcdef98 | dst 0-2 |
+Ctrl+z => line=abcdef98 | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => other=uvwxO line=abcdef98 | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+Ctrl+y => other=uvwxO line=abcdef9898 dst=7 | line 6-8 | beforeinput:historyRedo@dst input:historyRedo@dst input:historyRedo@line
+
+host:removed:undo
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at host 1-1 => other=uvwxO | host 1-1 |
+type X => host=aXbcdef other=uvwxO | host 2-2 | beforeinput:insertText@host input:insertText@host
+do remove host => host=(gone) other=uvwxO | BODY none |
+do focus dst => host=(gone) other=uvwxO | dst 0-0 |
+Ctrl+z => host=(gone) | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => host=(gone) other=uvwxO | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+
+host:removed:back
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at host 1-1 => other=uvwxO | host 1-1 |
+type X => host=aXbcdef other=uvwxO | host 2-2 | beforeinput:insertText@host input:insertText@host
+do remove host => host=(gone) other=uvwxO | BODY none |
+do restore host => host=aXbcdef other=uvwxO | BODY none |
+do focus dst => host=aXbcdef other=uvwxO | dst 0-0 |
+Ctrl+z => host=aXbcdef | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => host=aXbcdef other=uvwxO | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+
+host:removed:undo-back
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at host 1-1 => other=uvwxO | host 1-1 |
+type X => host=aXbcdef other=uvwxO | host 2-2 | beforeinput:insertText@host input:insertText@host
+do remove host => host=(gone) other=uvwxO | BODY none |
+do focus dst => host=(gone) other=uvwxO | dst 0-0 |
+Ctrl+z => host=(gone) | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+do restore host => host=aXbcdef | other 4-4 |
+Ctrl+z => host=aXbcdef | other 4-4 |
+
+host>dst:host-removed
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+drag host 0-2 => other=uvwxO | host 0-2 |
+drop dst end => host=cdef other=uvwxO dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+do remove host => host=(gone) other=uvwxO dst=987ab | dst 3-5 |
+do focus area => host=(gone) other=uvwxO dst=987ab | area 0-0 |
+Ctrl+z => host=(gone) other=uvwxO | area 0-0 | input:historyUndo@dst
+Ctrl+y => host=(gone) other=uvwxO dst=987ab | dst 3-5 | input:historyRedo@dst
+
+host>dst:dst-removed
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+drag host 0-2 => other=uvwxO | host 0-2 |
+drop dst end => host=cdef other=uvwxO dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host input:deleteByDrag@host beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@host
+do remove dst => host=cdef other=uvwxO dst=(gone) | BODY none |
+do focus area => host=cdef other=uvwxO dst=(gone) | area 0-0 |
+Ctrl+z => host=cdef dst=(gone) | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => host=cdef other=uvwxO dst=(gone) | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+
+dst>host:dst-removed
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+drag dst 0-2 => other=uvwxO | dst 0-2 |
+drop host end => host=abcdef98 other=uvwxO dst=7 | host 6-8 | drop@host beforeinput:deleteByDrag@dst input:deleteByDrag@dst beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@dst
+do remove dst => host=abcdef98 other=uvwxO dst=(gone) | host 6-8 |
+do focus area => host=abcdef98 other=uvwxO dst=(gone) | area 0-0 |
+Ctrl+z => other=uvwxO dst=(gone) | area 0-0 | input:historyUndo@host
+Ctrl+y => host=abcdef98 other=uvwxO dst=(gone) | host 6-8 | input:historyRedo@host
+
+dst>host:host-removed
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+drag dst 0-2 => other=uvwxO | dst 0-2 |
+drop host end => host=abcdef98 other=uvwxO dst=7 | host 6-8 | drop@host beforeinput:deleteByDrag@dst input:deleteByDrag@dst beforeinput:insertFromDrop@host input:insertFromDrop@host dragend:move@dst
+do remove host => host=(gone) other=uvwxO dst=7 | BODY none |
+do focus area => host=(gone) other=uvwxO dst=7 | area 0-0 |
+Ctrl+z => host=(gone) dst=7 | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => host=(gone) other=uvwxO dst=7 | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+
+line:removed:undo
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at line 1-1 => other=uvwxO | line 1-1 |
+type X => other=uvwxO line=aXbcdef | line 2-2 | beforeinput:insertText@line input:insertText@line
+do remove line => other=uvwxO line=(gone) | BODY none |
+do focus dst => other=uvwxO line=(gone) | dst 0-0 |
+Ctrl+z => line=(gone) | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => other=uvwxO line=(gone) | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+
+line:removed:back
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at line 1-1 => other=uvwxO | line 1-1 |
+type X => other=uvwxO line=aXbcdef | line 2-2 | beforeinput:insertText@line input:insertText@line
+do remove line => other=uvwxO line=(gone) | BODY none |
+do restore line => other=uvwxO line=aXbcdef | BODY none |
+do focus dst => other=uvwxO line=aXbcdef | dst 0-0 |
+Ctrl+z => line=aXbcdef | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => other=uvwxO line=aXbcdef | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+
+line:removed:undo-back
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at line 1-1 => other=uvwxO | line 1-1 |
+type X => other=uvwxO line=aXbcdef | line 2-2 | beforeinput:insertText@line input:insertText@line
+do remove line => other=uvwxO line=(gone) | BODY none |
+do focus dst => other=uvwxO line=(gone) | dst 0-0 |
+Ctrl+z => line=(gone) | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+do restore line => line=aXbcdef | other 4-4 |
+Ctrl+z => line=aXbcdef | other 4-4 |
+
+line>dst:line-removed
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+drag line 0-2 => other=uvwxO | line 0-2 |
+drop dst end => other=uvwxO line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+do remove line => other=uvwxO line=(gone) dst=987ab | dst 3-5 |
+do focus area => other=uvwxO line=(gone) dst=987ab | area 0-0 |
+Ctrl+z => other=uvwxO line=(gone) | area 0-0 | input:historyUndo@dst
+Ctrl+y => other=uvwxO line=(gone) dst=987ab | dst 3-5 | input:historyRedo@dst
+
+line>dst:dst-removed
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+drag line 0-2 => other=uvwxO | line 0-2 |
+drop dst end => other=uvwxO line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line input:deleteByDrag@line beforeinput:insertFromDrop@dst input:insertFromDrop@dst dragend:move@line
+do remove dst => other=uvwxO line=cdef dst=(gone) | BODY none |
+do focus area => other=uvwxO line=cdef dst=(gone) | area 0-0 |
+Ctrl+z => line=cdef dst=(gone) | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => other=uvwxO line=cdef dst=(gone) | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+
+dst>line:dst-removed
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+drag dst 0-2 => other=uvwxO | dst 0-2 |
+drop line end => other=uvwxO line=abcdef98 dst=7 | line 6-8 | drop@line beforeinput:deleteByDrag@dst input:deleteByDrag@dst beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@dst
+do remove dst => other=uvwxO line=abcdef98 dst=(gone) | line 6-8 |
+do focus area => other=uvwxO line=abcdef98 dst=(gone) | area 0-0 |
+Ctrl+z => other=uvwxO dst=(gone) | area 0-0 | input:historyUndo@line
+Ctrl+y => other=uvwxO line=abcdef98 dst=(gone) | line 6-8 | input:historyRedo@line
+
+dst>line:line-removed
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+drag dst 0-2 => other=uvwxO | dst 0-2 |
+drop line end => other=uvwxO line=abcdef98 dst=7 | line 6-8 | drop@line beforeinput:deleteByDrag@dst input:deleteByDrag@dst beforeinput:insertFromDrop@line input:insertFromDrop@line dragend:move@dst
+do remove line => other=uvwxO line=(gone) dst=7 | BODY none |
+do focus area => other=uvwxO line=(gone) dst=7 | area 0-0 |
+Ctrl+z => line=(gone) dst=7 | other 4-4 | beforeinput:historyUndo@other input:historyUndo@other
+Ctrl+y => other=uvwxO line=(gone) dst=7 | other 5-5 | beforeinput:historyRedo@other input:historyRedo@other
+
+host:unlocked-content:undo
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+at host 1-1 => other=uvwxO | host 1-1 |
+type X => host=aXbcdef other=uvwxO | host 2-2 | beforeinput:insertText@host input:insertText@host
+do set host 12345 => host=12345 other=uvwxO | host 0-0 |
+do focus dst => host=12345 other=uvwxO | dst 0-0 |
+Ctrl+z => host=1345 other=uvwxO | host 1-1 | beforeinput:historyUndo@host input:historyUndo@host
+
+host:island
+at other 4-4 => = | other 4-4 |
+type O => other=uvwxO | other 5-5 | beforeinput:insertText@other input:insertText@other
+do html host a<b>bcd</b>e => host=a<b>bcd</b>e other=uvwxO | other 5-5 |
+at host 0-0 => host=a<b>bcd</b>e other=uvwxO | host 0-0 |
+type X => host=Xa<b>bcd</b>e other=uvwxO | host 1-1 | beforeinput:insertText@host input:insertText@host
+do part host 3-3 => host=Xa<b>bcd</b>e other=uvwxO | host 5-5 |
+type Y => host=Xa<b>bcdY</b>e other=uvwxO | host 6-6 | beforeinput:insertText@host input:insertText@host
+do lock-part host => host=Xa<b contenteditable="false">bcdY</b>e other=uvwxO | host 6-6 |
+Ctrl+z => host=Xa<b contenteditable="false">bcdY</b>e other=uvwxO | host 5-5 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+z => host=a<b contenteditable="false">bcdY</b>e other=uvwxO | host 0-0 | beforeinput:historyUndo@host input:historyUndo@host
+Ctrl+y => host=Xa<b contenteditable="false">bcdY</b>e other=uvwxO | host 1-1 | beforeinput:historyRedo@host input:historyRedo@host

@@ -18,9 +18,7 @@ public final class FieldInput {
     }
 
     /** 編集の前の {@code beforeinput} を送る。取り消されたら false。 */
-    public boolean beginTextEdit(String elementId, String data, String inputType) {
-        HtmlNode control = view.findNode(elementId);
-        if (control == null) return true;
+    boolean beginTextEdit(HtmlNode control, String data, String inputType) {
         var beforeInput = CoreEvent.input("beforeinput", data, false, inputType);
         control.dispatchEvent(beforeInput);
         return !beforeInput.isDefaultPrevented();
@@ -38,10 +36,10 @@ public final class FieldInput {
         if (changed) control.dispatchEvent(CoreEvent.input("input", data, false, inputType));
     }
 
-    /** 欄の値だけを DOM へ書く（取り消しとやり直しも使う。イベントは呼び手が送る）。 */
+    /** 欄の値だけを DOM へ書く（取り消しとやり直しも使う。イベントは呼び手が送る）。文書から外れた欄にも書く。 */
     void write(HtmlNode control, String value) {
         if (control instanceof HtmlElement el) el.captureFormDefaults();
-        view.edits().value(control.key(), value);
+        view.edits().value(control, value);
     }
 
     /** 値を確定する: DOM へ書き、変わっていれば {@code input} を、いつも {@code change} を送る（チェックの類いは値だけ）。 */
