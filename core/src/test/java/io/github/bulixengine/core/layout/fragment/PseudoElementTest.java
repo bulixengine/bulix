@@ -56,7 +56,7 @@ class PseudoElementTest {
         assertEquals("<", text(p.pseudoChild(BoxNode.Pseudo.BEFORE)));
         assertEquals(">", text(p.pseudoChild(BoxNode.Pseudo.AFTER)));
         LayoutFragment f = InlineTextTest.frag(v.layout.root(), "p");
-        LineFragment.Piece[] pieces = f.lines[0].pieces();
+        LinePiece[] pieces = f.lines[0].pieces();
         assertEquals(List.of("<", "mid", ">"), List.of(pieces[0].string(), pieces[1].string(), pieces[2].string()));
     }
 

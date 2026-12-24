@@ -67,6 +67,30 @@ public final class TextContent {
         return text;
     }
 
+    /**
+     * 大文字・小文字の写像が長さを変えた（{@code ß} → {@code SS} など）中身 {@code shown} での、整えた文字列 {@code normal}（{@link
+     * WhiteSpaceProcessing#normalize}）の各文字の始まり: {@code i} 番目の文字は中身の {@code [at[i], at[i + 1])}。長さが同じなら null（同じ位置。
+     * M6a-9）。写像は言語に依らず 1 字ごとに決まるので、字ごとの長さを足せばよい。
+     */
+    public static int[] transformed(String normal, String shown, Style st) {
+        int n = normal.length();
+        if (n == shown.length()) return null;
+        boolean upper = st.inherited.textTransform == CssKeywords.TextTransform.UPPERCASE;
+        int[] at = new int[n + 1];
+        int pos = 0;
+        for (int i = 0; i < n; ) {
+            int size = Character.charCount(normal.codePointAt(i));
+            String c = normal.substring(i, i + size);
+            int length = (upper ? c.toUpperCase(Locale.ROOT) : c.toLowerCase(Locale.ROOT)).length();
+            at[i] = pos;
+            if (size == 2) at[i + 1] = pos + Math.min(1, length); // 代用対の後ろ半分
+            pos += length;
+            i += size;
+        }
+        at[n] = shown.length();
+        return at;
+    }
+
     /** 語（空白で区切った並び）の頭の文字を大文字にする（{@code continues} なら最初の語は前の節の語の続き）。 */
     static String capitalize(String text, boolean continues) {
         StringBuilder sb = null;

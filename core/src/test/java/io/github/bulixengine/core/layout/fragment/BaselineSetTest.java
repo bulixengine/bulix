@@ -154,7 +154,7 @@ class BaselineSetTest {
     private static void pieces(LayoutFragment f, List<String> out) {
         if (f.lines != null) {
             for (LineFragment l : f.lines) {
-                for (LineFragment.Piece p : l.pieces()) {
+                for (LinePiece p : l.pieces()) {
                     if (!p.string().isBlank()) out.add(String.format(Locale.ROOT, "%s|%.3f|%.3f", p.string().trim(), p.height(), p.base()));
                 }
                 for (PlacedFragment a : l.atoms()) pieces(a.frag(), out);

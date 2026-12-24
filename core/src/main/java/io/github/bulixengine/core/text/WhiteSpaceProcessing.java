@@ -1,74 +1,74 @@
 package io.github.bulixengine.core.text;
 
 import io.github.bulixengine.core.text.model.WhiteSpace;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Arrays;
 
 /**
  * {@code white-space} による空白の処理（CSS Text 3 §4.1.1 の改行と空白の畳み込み）。文字の節の中身を作るとき
  * （{@code TextContent}）に 1 度だけ通し、行を組む側はこの結果だけを見る。純粋な関数で、記憶を持たない。
  *
- * <p>M5-5 で旧 {@code TextShaper}（整形・折り返し・区切りの記憶を static の表と {@code ThreadLocal} に持っていた）から、
- * 新経路が使う唯一の部分としてここへ移した。行の分割は {@link LineBreaker} と {@code InlineFlow}、送り幅は書体が持つ。</p>
+ * <p>整えた文字列と、その各文字の元の位置（{@link #sources}）は同じ 1 回の走査（{@link #rewrite}）から出す（M6a-9。編集の位置は、描いた文字と
+ * 節の文字列の対応をこれで行き来し、描いた文字列から元の位置を推し量らない）。</p>
  */
 public final class WhiteSpaceProcessing {
-
-    /** タブは Minecraft のフォントで描けないので、畳むときは空白に開く。 */
-    private static final String TAB_SPACES = "    ";
-
     private WhiteSpaceProcessing() {}
 
     /** {@code white-space} に従ってテキストを整える。書き換えが要らなければ同じ文字列を返す。 */
-    public static String normalize(String text, WhiteSpace whiteSpace) {
+    public static String normalize(@Nullable String text, WhiteSpace whiteSpace) {
         if (text == null || text.isEmpty()) return "";
-        if (isAlreadyNormal(text, whiteSpace)) return text; // 正規表現（Matcher の生成）を避ける
-        String result = text.indexOf('\r') >= 0 ? text.replace("\r\n", "\n").replace('\r', '\n') : text;
-        if (!whiteSpace.preservesNewlines()) result = collapseRuns(result, true);
-        // 空白を保つ（pre 系）なら tab は残し、行を組むときに tab 位置まで進める。畳むなら空白と同じ
-        if (result.indexOf('\t') >= 0 && whiteSpace.collapses()) result = result.replace("\t", TAB_SPACES);
-        if (whiteSpace.collapses()) result = collapseRuns(result, false);
-        return result;
+        return isNormal(text, whiteSpace) ? text : rewrite(text, whiteSpace, null);
     }
 
     /**
-     * 改行の連続（{@code newlines}）または空白の連続を空白 1 つに置き換える。正規表現 {@code [\r\n]+} / {@code [ \t]+}
-     * （タブは直前に空白へ開いてある）の置換と同じ結果を、Matcher を作らずに出す。書き換えが要らなければ同じ文字列を返す。
+     * {@link #normalize} の結果の文字の元の位置: {@code i} 番目の文字は元の {@code [at[i], at[i + 1])} から来た（まとめた空白は元の並びの全体）。
+     * 書き換えが要らない文字列なら null（同じ位置）。
      */
-    private static String collapseRuns(String text, boolean newlines) {
-        int n = text.length();
-        int first = -1;
-        for (int i = 0; i < n; i++) {
-            char c = text.charAt(i);
-            // 改行は 1 つでも空白に置き換わる。空白は 2 つ続くときだけ変わる
-            if (newlines ? (c == '\n' || c == '\r') : (c == ' ' && i + 1 < n && text.charAt(i + 1) == ' ')) {
-                first = i;
-                break;
-            }
-        }
-        if (first < 0) return text;
-        StringBuilder sb = new StringBuilder(n);
-        sb.append(text, 0, first);
-        boolean inRun = false;
-        for (int i = first; i < n; i++) {
-            char c = text.charAt(i);
-            if (newlines ? (c == '\n' || c == '\r') : c == ' ') {
-                if (!inRun) sb.append(' ');
-                inRun = true;
-            } else {
-                sb.append(c);
-                inRun = false;
-            }
-        }
-        return sb.toString();
+    public static int @Nullable [] sources(@Nullable String text, WhiteSpace whiteSpace) {
+        if (text == null || text.isEmpty() || isNormal(text, whiteSpace)) return null;
+        int[] at = new int[text.length() + 1];
+        int n = rewrite(text, whiteSpace, at).length();
+        at[n] = text.length();
+        return Arrays.copyOf(at, n + 1);
     }
 
-    /** 改行・タブが無く、（畳むなら）空白の連続も無い: 何も書き換わらない文字列。 */
-    private static boolean isAlreadyNormal(String text, WhiteSpace whiteSpace) {
-        boolean collapses = whiteSpace.collapses();
-        char prev = 0;
+    /**
+     * 1 回の走査で整える: まとめる文字（畳む {@code white-space} の空白とタブ・保たない改行）の並びは空白 1 つに、保つ改行は {@code \n} に
+     * （{@code \r\n}・{@code \r} も。CSS Text 3 §4.1）。{@code sources} が null でなければ、出した文字ごとに元の並びの始めを書く。
+     */
+    private static String rewrite(String text, WhiteSpace ws, int @Nullable [] sources) {
+        boolean spaces = ws.collapses(), newlines = !ws.preservesNewlines();
+        int n = text.length();
+        StringBuilder out = new StringBuilder(n);
+        for (int i = 0; i < n; ) {
+            char c = text.charAt(i);
+            if (sources != null) sources[out.length()] = i;
+            i++;
+            if (collapsible(c, spaces, newlines)) {
+                while (i < n && collapsible(text.charAt(i), spaces, newlines)) i++;
+                c = ' ';
+            } else if (c == '\r') {
+                if (i < n && text.charAt(i) == '\n') i++;
+                c = '\n';
+            }
+            out.append(c);
+        }
+        return out.toString();
+    }
+
+    private static boolean collapsible(char c, boolean spaces, boolean newlines) {
+        return c == ' ' || c == '\t' ? spaces : (c == '\n' || c == '\r') && newlines;
+    }
+
+    /** 何も書き換わらない文字列か（まとめる文字は空白 1 つずつだけで、{@code \r} が無い）。 */
+    private static boolean isNormal(String text, WhiteSpace ws) {
+        boolean spaces = ws.collapses(), newlines = !ws.preservesNewlines(), after = false;
         for (int i = 0, n = text.length(); i < n; i++) {
             char c = text.charAt(i);
-            if (c == '\r' || c == '\n' || c == '\t') return false;
-            if (collapses && c == ' ' && prev == ' ') return false;
-            prev = c;
+            boolean run = collapsible(c, spaces, newlines);
+            if (c == '\r' || run && (after || c != ' ')) return false;
+            after = run;
         }
         return true;
     }

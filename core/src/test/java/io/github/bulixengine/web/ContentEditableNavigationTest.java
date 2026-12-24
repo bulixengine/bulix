@@ -45,18 +45,18 @@ class ContentEditableNavigationTest {
 
     @Test
     void deletesLikeChrome() throws IOException {
-        check("delete", 96);
+        check("delete", 93);
     }
 
     @Test
     void editsLikeChrome() throws IOException {
-        check("edit", 35);
+        check("edit", 31);
     }
 
     /** 編集できない部分（島）にかかる選択は島の手前までだけを変え、画像・島・{@code <br>} の隣の編集も Chrome と同じ所を変える。 */
     @Test
     void editsAroundAtomsLikeChrome() throws IOException {
-        check("atom", 52);
+        check("atom", 33);
     }
 
     @Test
@@ -200,11 +200,11 @@ class ContentEditableNavigationTest {
 
     /** 打った文字か消した文字の場所（{@link #letters}）と物（画像・島・hr）の並びは同じで、節の分け方か行の分け方だけが違う行。 */
     private static String atomDeviation(Row r, String actual) {
-        boolean typed = r.op().endsWith("X") || r.op().equals("type");
         String want = r.result(), html = want.substring(0, want.lastIndexOf('"')), got = actual.substring(0, actual.lastIndexOf('"'));
-        if (html.equals(got)) return typed ? "Chrome は改行の後ろの文字を別の節に置く"
-                : afterImage(r.html().contains("<img>"), want.substring(want.lastIndexOf(' ') + 1), actual.substring(actual.lastIndexOf(' ') + 1))
-                        ? "画像の直後の点を、Chrome は親の子の番号で表す" : null;
+        if (html.equals(got)) {
+            return afterImage(r.html().contains("<img>"), want.substring(want.lastIndexOf(' ') + 1), actual.substring(actual.lastIndexOf(' ') + 1))
+                    ? "画像の直後の点を、Chrome は親の子の番号で表す" : null;
+        }
         if (r.id().equals("islands") && r.op().equals("Enter X") && r.start().equals(".:2")) return "Chrome は並ぶ島の間の Enter で、後ろの行を div に入れない";
         if (r.id().equals("imgBlock") && r.mode().equals("plaintext-only") && r.op().equals("Delete")) {
             return got.equals("\"<div>ab<img></div><div>ef</div>") ? "Chrome は平文だけの編集で、つなぐ行の画像を消す（中身を失わない）" : null;
@@ -212,9 +212,7 @@ class ContentEditableNavigationTest {
         if (r.id().startsWith("island") && (html.replace("X<br>", "X").equals(got) || html.replace("X\\n", "X").equals(got) || html.replace("<br><div>", "<div>").equals(got))) {
             return "Chrome は島の前に予備の br（平文だけなら改行）を足す";
         }
-        if (r.id().equals("islandBlock") && r.start().equals(".:1->.:2")) return "Chrome は島だけを消しても、前後のブロックをつなぐ";
-        if (r.id().equals("islandLine")) return "Chrome は選択の終わりの br を消すだけで、行をつながない";
-        return r.id().equals("imgs") && r.op().equals("Enter X") && r.start().equals(".:0") ? "Chrome は画像で始まる根の先頭の Enter で、後ろの行を div に入れない" : null;
+        return r.id().equals("islandLine") ? "Chrome は選択の終わりの br を消すだけで、行をつながない" : null;
     }
 
     /** {@code want}（親と、子の番号）と {@code got}（その子の文字の始め）が、同じ画像の直後の点か。 */

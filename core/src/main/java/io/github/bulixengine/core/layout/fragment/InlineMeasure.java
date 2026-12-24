@@ -42,12 +42,12 @@ final class InlineMeasure implements TextRun.Sink {
             switch (items.kind(i)) {
                 case InlineItems.TEXT -> text(i, n);
                 case InlineItems.SPLIT -> { // インラインの中のブロック・float: 前後で行が割れ、自分は 1 行を占める（CSS 2.1 §9.2.1.1）
-                    forcedBreak();
+                    endLine();
                     MinMaxSizes c = BoxSizing.outerContribution(n, ctx, s);
                     min = Math.max(min, c.min);
                     max = Math.max(max, c.max);
                 }
-                case InlineItems.BREAK -> forcedBreak();
+                case InlineItems.BREAK -> endLine();
                 case InlineItems.WBR -> {
                     if (items.whiteSpace(i).wraps()) seam.afterWrapSpace = true;
                 }
@@ -179,7 +179,11 @@ final class InlineMeasure implements TextRun.Sink {
     }
 
     @Override
-    public void forcedBreak() {
+    public void forcedBreak(int at) {
+        endLine();
+    }
+
+    private void endLine() {
         closeChunk();
         max = Math.max(max, line - lineHang);
         line = 0;

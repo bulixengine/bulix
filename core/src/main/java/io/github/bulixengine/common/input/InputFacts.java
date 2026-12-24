@@ -37,7 +37,7 @@ public record InputFacts(long document, String focusedId, HtmlNode focused, int 
         HtmlNode f = ui.interactionState().focusedNode();
         HtmlNode held = router.heldNode();
         HtmlNode field = router.focusedTextField();
-        TextEditController.EditSnapshot snap = field != null ? router.editSnapshot(field) : null;
+        EditSnapshot snap = field != null ? router.editSnapshot(field) : null;
         float[] caret = snap != null ? snap.caret() : null;
         int start = snap != null ? snap.selectionStart() : 0;
         int end = snap != null ? snap.selectionEnd() : 0;

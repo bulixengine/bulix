@@ -2,6 +2,7 @@ package io.github.bulixengine.common.view;
 
 import io.github.bulixengine.common.document.Document;
 import io.github.bulixengine.common.document.DocumentScripts;
+import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.diag.StageProfiler;
 
 import io.github.bulixengine.core.dom.InteractionState;
@@ -29,6 +30,7 @@ import io.github.bulixengine.core.paint.scene.SceneMedia;
 import io.github.bulixengine.core.paint.scene.SceneQuery;
 import io.github.bulixengine.core.paint.scene.SceneVideo;
 import io.github.bulixengine.core.paint.scene.TransformTree;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
@@ -577,11 +579,29 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         return l == null ? settledFrame() : l.read(this::settledFrame, this::committedQueryFrame);
     }
 
+    /**
+     * 節 {@code scope} の中身だけを問う {@link #queryFrame()}（M6a-9。編集の状態・キャレット）: 組むのは、{@code scope} の部分木か祖先に、まだ組んで
+     * いない変更があるときだけ。文書のほかの所の変更では、今のシーンから答える。論理のスレッドの上からだけ呼ぶ。
+     */
+    public BoxLayoutQuery.Frame queryFrame(HtmlNode scope) {
+        return settledFrame(interactionState.changeLedger().pendingAround(scope, ChangeKind.SCROLL));
+    }
+
+    /** 直近に組んだ箱の木の、節 {@code node} の箱（無ければ null）。{@link #queryFrame} の後なら今の DOM の箱。 */
+    @Nullable
+    public BoxNode boxOf(HtmlNode node) { return v3.boxOf(node); }
+
     /** 論理のスレッドの問いの面: 台帳・予約に組んでいない変更があれば、先に組む（フレームの段の中の問いは組み立ての途中なので組まない）。 */
     private BoxLayoutQuery.Frame settledFrame() {
         Document doc = document;
+        return settledFrame(doc != null && doc.root != null && changedForQuery(doc));
+    }
+
+    /** 論理のスレッドの問いの面。{@code changed} なら先に組む。 */
+    private BoxLayoutQuery.Frame settledFrame(boolean changed) {
+        Document doc = document;
         if (doc == null || doc.root == null) return null;
-        if (!framing && !answering && v3.hasScene() && changedForQuery(doc)) {
+        if (!framing && !answering && v3.hasScene() && changed) {
             answering = true;
             try {
                 buildPending();

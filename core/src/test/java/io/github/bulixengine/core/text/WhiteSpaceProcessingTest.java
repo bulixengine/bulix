@@ -55,6 +55,38 @@ class WhiteSpaceProcessingTest {
         }
     }
 
+    /** 元の位置は、整えた文字列の各文字を元の文字列へ切れ目なく対応させる: まとめた空白は元の並びの全体、ほかの文字は 1 字（CR LF だけ 2 字）。 */
+    @Test
+    void sourcesCutTheOriginalIntoTheCharactersOfTheResult() {
+        char[] alphabet = {' ', ' ', '\t', '\n', '\r', 'a', 'b', '\u00a0'};
+        Random rnd = new Random(12);
+        for (int i = 0; i < 40_000; i++) {
+            StringBuilder sb = new StringBuilder();
+            for (int k = rnd.nextInt(14); k > 0; k--) sb.append(alphabet[rnd.nextInt(alphabet.length)]);
+            String s = sb.toString();
+            for (WhiteSpace ws : WhiteSpace.values()) {
+                String out = WhiteSpaceProcessing.normalize(s, ws), at = ws + ": " + escape(s) + " -> " + escape(out);
+                int[] from = WhiteSpaceProcessing.sources(s, ws);
+                if (from == null) {
+                    assertEquals(s, out, at); // 書き換えない文字列は、同じ位置
+                    continue;
+                }
+                assertEquals(out.length() + 1, from.length, at);
+                assertEquals(0, from[0], at);
+                assertEquals(s.length(), from[out.length()], at);
+                for (int k = 0; k < out.length(); k++) {
+                    String part = s.substring(from[k], from[k + 1]);
+                    boolean same = switch (out.charAt(k)) {
+                        case '\n' -> part.equals("\n") || part.equals("\r") || part.equals("\r\n");
+                        case ' ' -> !part.isEmpty() && part.isBlank() && (ws.collapses() || part.equals(" ") || part.matches("[\r\n]+"));
+                        default -> part.equals(out.substring(k, k + 1));
+                    };
+                    assertTrue(same, at + " の " + k + " 番目は " + escape(part));
+                }
+            }
+        }
+    }
+
     private static String visible(String s) {
         return s.replaceAll("[ \\t\\r\\n]", "");
     }

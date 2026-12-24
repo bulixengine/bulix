@@ -2,7 +2,7 @@ package io.github.bulixengine.common.input;
 
 import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.common.input.DragImageRenderer.DragVisual;
-import io.github.bulixengine.common.input.DragTextEdit.SourceSelection;
+import io.github.bulixengine.common.input.TargetEditor.SourceSelection;
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.dom.node.CoreDataTransfer;
 import io.github.bulixengine.core.dom.node.CoreDragEvent;
@@ -130,10 +130,10 @@ final class DragController {
         pressedNode = pressed;
 
         // 1. 既存の非折りたたみ選択の上を押下したか（編集欄・contenteditable）
-        SourceSelection sel = DragTextEdit.selectionAtPress(view, edit, pressed, x, y);
+        SourceSelection sel = DragTextEdit.selectionAtPress(edit, pressed, x, y);
         if (sel != null) {
             candidate = CandidateKind.SELECTION;
-            candidateSource = sel.owner() != null ? sel.owner() : pressed;
+            candidateSource = sel.owner();
             sourceSelection = sel;
             if (focusable != null && TextEditController.isEditableTarget(focusable)) {
                 deferredEditTarget = focusable;
@@ -346,7 +346,7 @@ final class DragController {
 
             if (overEv.isDefaultPrevented()) {
                 nextEffect = DragDataStore.isEffectAllowed(store.effectAllowed(), requested) ? requested : "none";
-            } else if (DragTextEdit.editableDropTarget(currentTarget) != null && store.hasPlainText()) {
+            } else if (DragTextEdit.editableDropTarget(edit, currentTarget) != null && store.hasPlainText()) {
                 nextEffect = defaultEditableEffect();
             }
         }
@@ -378,10 +378,10 @@ final class DragController {
             if (dropEv.isDefaultPrevented()) {
                 finalEffect = DragDataStore.isValidDropEffect(chosen) ? chosen : effect;
             } else {
-                HtmlNode editable = DragTextEdit.editableDropTarget(target);
+                HtmlNode editable = DragTextEdit.editableDropTarget(edit, target);
                 String plain = st.plainText();
                 if (editable != null && plain != null && !plain.isEmpty()
-                        && DragTextEdit.performDrop(view, edit, focus, editable, x, y, plain, effect, sel)) {
+                        && DragTextEdit.performDrop(edit, focus, editable, x, y, plain, effect, sel)) {
                     finalEffect = effect;
                 }
             }

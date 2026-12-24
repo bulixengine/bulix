@@ -41,7 +41,7 @@ class ListMarkerTest {
 
     private static String text(LayoutFragment marker) {
         StringBuilder sb = new StringBuilder();
-        for (LineFragment l : marker.lines) for (LineFragment.Piece p : l.pieces()) sb.append(p.string());
+        for (LineFragment l : marker.lines) for (LinePiece p : l.pieces()) sb.append(p.string());
         return sb.toString();
     }
 

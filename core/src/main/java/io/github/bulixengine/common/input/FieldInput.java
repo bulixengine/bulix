@@ -33,12 +33,15 @@ public final class FieldInput {
     void commitTextEdit(HtmlNode control, String newValue, String data, String inputType, Runnable placeSelection) {
         String safeValue = newValue != null ? newValue : "";
         boolean changed = !safeValue.equals(control.getAttributeOr("value", ""));
-        if (changed) {
-            if (control instanceof HtmlElement el) el.captureFormDefaults();
-            view.edits().value(control.key(), safeValue);
-        }
+        if (changed) write(control, safeValue);
         placeSelection.run();
         if (changed) control.dispatchEvent(CoreEvent.input("input", data, false, inputType));
+    }
+
+    /** 欄の値だけを DOM へ書く（取り消しとやり直しも使う。イベントは呼び手が送る）。 */
+    void write(HtmlNode control, String value) {
+        if (control instanceof HtmlElement el) el.captureFormDefaults();
+        view.edits().value(control.key(), value);
     }
 
     /** 値を確定する: DOM へ書き、変わっていれば {@code input} を、いつも {@code change} を送る（チェックの類いは値だけ）。 */

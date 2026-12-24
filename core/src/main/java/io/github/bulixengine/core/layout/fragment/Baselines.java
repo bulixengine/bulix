@@ -15,7 +15,7 @@ import io.github.bulixengine.core.text.model.FontStyle;
  *   <li><b>文字の並び</b>: 主なベースラインの種類（{@link #central}）・半分の行間（{@link #leadingAbove}）・行に揃えるベースライン
  *       （{@link #alignBaseline}）・字を描くベースライン（{@link #runBaseline}）。</li>
  *   <li><b>行の中の項目</b>: 文字の並び・インライン要素の箱・原子のベースラインを、{@code vertical-align} の揃えで行のどこに置くか
- *       （{@link #baselineY}）。文字の片はその結果（並びの上端・高さ・字のベースライン）を {@link LineFragment.Piece} に記録し、描画と
+ *       （{@link #baselineY}）。文字の片はその結果（並びの上端・高さ・字のベースライン）を {@link LinePiece} に記録し、描画と
  *       はみ出しの計算はそれを読むだけ（式を写さない）。</li>
  *   <li><b>断片のベースラインの組</b>: 最初と最後のベースライン（{@link LayoutFragment#firstBaseline}・{@link LayoutFragment#lastBaseline}）と
  *       その種類（中央かアルファベットか。{@link LayoutFragment#baselineKinds}）。行・子の流れから求め（{@link #derive}）、持たない（NaN）

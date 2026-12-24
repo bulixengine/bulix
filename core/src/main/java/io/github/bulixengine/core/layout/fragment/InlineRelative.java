@@ -23,9 +23,9 @@ final class InlineRelative {
     }
 
     /** 行の片のうち、ずれる箱の中の片をずらした列（ずれる片が無ければ {@code pieces} のまま）。 */
-    LineFragment.Piece[] move(LineFragment.Piece[] pieces) {
+    LinePiece[] move(LinePiece[] pieces) {
         if (text == null) return pieces;
-        LineFragment.Piece[] out = null;
+        LinePiece[] out = null;
         for (int i = 0; i < pieces.length; i++) {
             Open in = text.get(pieces[i].text());
             if (in == null) continue;

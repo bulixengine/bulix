@@ -210,6 +210,7 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | **L4c** | 取得した画像（`HttpImageFetcher`。復号した画素と寸法） | URL。`EngineView` が使う画像を全て聞き直すたびに区切り、前の区切りから聞かれていないものだけを 256 件まで古い順に手放す | 使っている画像と取得中の画像は手放さない（手放すと取得が収束しない）。バイト数の上限は [M9-6](#m9-6) |
 | **L5** | 起床条件（M6a-1） | ビューごとの未処理入力、確定フレーム、補間、次の期限 | 論理側が状態を公開する。照会は読み取り専用 |
 | **L4c** | `HostContentCollector` | `(PropertyTrees ==, 聞くホスト ==)` | 実装済み |
+| 入力 | 編集の平文 `EditText`（`HostEditor#text`。M6a-9） | ブロックごとに `BoxNode ==`（同じ箱のブロックは前回の段落をそのまま使う） | フォーカスのある編集の根 1 つだけが持つ。1 文字打って作り直すのは、その段落と祖先のブロックの並びだけ。根の箱が同じなら同じ実体。フォーカスが離れたら捨てる |
 | **L1** | `TextMemo` | 書体 `==`、文字列、整形指定 | 成形結果または未成形の幅を保持。語は範囲で引き、外れたときだけ文字列を作る |
 | **L1** | `DeclarationMemo` / `RuleSet` / `paintMemo`・`Style#transitions` | （プロパティ添字、字句） / `RuleSet ==` / `Style ==` | 遷移の組はスタイルごとに 1 回解く |
 | **L1** | `OtShaper.FaceLayout#lookups` | `OtShaper.Request` 値等価（文字体系、言語、GSUB の札と値、GPOS の値） | 面ごと 64 件で空にする。`Plan` は必要な字形の集合を持つ。lookup ごとの要約と GDEF のマーク集合は書体表の不変の値 |
@@ -247,13 +248,13 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | CSSOM の問い | `BoxLayoutQuery` は面 `Frame`（シーンと木とシート）を問いごとに `EngineView#queryFrame` から受け取り、シーンも索引も持たない。論理のスレッドの上（呼び手のスレッドで回す論理が空いていれば呼び手も。`LogicLoop#read`）では、台帳にスクロール量以外の変更・全体の組み直しの要求・採用した規則の変化があれば、フレームと同じ経路 `buildPending` で組んでから今の面を渡す。MutationObserver・`scroll` イベント・時刻で進む補間・確定はフレームに残し、観測者への知らせは次のフレームが 1 度渡す（`notifyLayout`）。ホストは `builtAhead` を起床の条件に入れる。ほかのスレッドには確定したフレームの面を渡す。要素の位置は `SceneQuery#locate` が根から節の番号の範囲（`SceneChunk#nodeLo`・`SceneLayer#nodeLo`）で絞った道で引く（組んでいないチャンクは箱の木で絞る）。CSSOM のスクロールの口はホイールと同じスクロール量だけの更新（M8-21） |
 | 起床と論理のキュー | `LogicLoop` は入れた仕事の数（`pendingWork`。フレームの頼み `postFrame` は数えない）・長さ・待ち時間・処理時間（`stats`）を持ち、値を読むだけの問い（`read`）は仕事を入れない。仕事を片付けるたびに（どちらの実行器でも）ホストが起床の条件 `Wake`（今フレームが要るか・いちばん早いタイマーの期限とその時計）と答え（フォーカス・IME のキャレット）を公開し、`onWake` の口で眠っている窓を起こす。`untilWakeMs` は描画の側・`pendingWork`・`Wake` だけを読む。窓（`WindowedView`）は要るときだけフレームを頼み、`WindowApp` は窓のうちいちばん早い起床まで眠る（上限 1 秒は知らせの漏れへの保険）。画像と書体の到着も知らせる（M6a-1） |
 | エンジンとビュー | `BulixEngine` の実体 `EngineRuntime` が作業スレッドの池（`LayoutTaskPool.Workers`）・総予算・動画の復号の口と開いているビューを持ち、閉じるときは子のビューを先に閉じる。ビュー `EngineSurface`（`View`）は `ViewSetup` で組み、論理の実行列 `LogicLoop` 1 本（呼び手方式か `workerThread`）を持つ。`Window` は文書ごとに 1 つ（`HtmlDocument` が持つ `DomWindow`。節のイベントは文書の後に Window へ伝わる）で、タイマー・rAF の口はビューが読み込んだ文書の Window にだけ差し込み（`DomWindow.Host`）、文書の終わりに `pagehide` を送る（M6f-3A）。マイクロタスクの列は Window ごと（`Microtasks`。`queueMicrotask` と `MutationObserver` の通知）で、利用者のコールバックを呼ぶ口（リスナー・タイマー・rAF・観測者・`post`）が入れ子の深さを数え、外側が空になったところで checkpoint、ホストが直に入れた分はフレームの初めに動かす（M6f-3B）。DOM は論理の側（`LogicLoop#mayTouchLogic`）、装置は描画の側だけ。`load` は論理の側の 1 つの仕事で `@font-face` の登録簿を捨てて文書と Window を替え、閉じた後は頼みのフレーム・入力・`post` の仕事を動かさない（M6f-2） |
-| 編集（`contenteditable`） | 移動・単語・削除・ドラッグ・`EditState` は、操作のたびに作る平文の表 `common.input.EditText`（文字・行を割る `<br>`・ブロックの境目・幅 0 の空行の置き場。1 つの位置に DOM の 1 つの点）を引く。範囲の削除は `DomSpanDelete` の 1 経路。`Selection#toString`・コピー・切り取りは `core.dom.node.SelectedText`（`innerText` と同じ規則を範囲に限る）。起床の判定は、どれかの描画先が描き終えた見た目 `common.host.DrawnState` を見る（M6f-11） |
+| 編集（`contenteditable`） | 位置は平文 `EditText` の添字 1 つ（`BoxNode` の純粋な関数で不変。`EditParagraph` ← `EditBlock` ← `EditText`）。文字・行を割る改行・物（U+FFFC）が見えるものと 1 対 1 で、移動・単語・選択・削除の範囲・`EditState` は全てここから引く。行・上下・Home/End・クリック・キャレットの矩形は、描いた行から作る `EditLines`・`LineSearch`。変更は「先に全部読み、後は書くだけ」の 3 つ: `EditDelete`・`EditInsert`・`EditSplit`（空白の保ち方は `EditSpaces`）。`Selection#toString`・コピー・切り取りは `core.dom.node.SelectedText`。起床の判定は `common.host.DrawnState`（M6f-11・M6a-9） |
 | ビューの文脈と寿命 | `EngineSurface` が持つ `EngineContext`（ビューの差し込み口にエンジンの池 `HostServices#workers` を足す）を論理・並列処理・非同期取得・描画で共有する。並列の区間はビューのエンジンの池で動き、プロセスの既定の池は global の文脈だけ。書体の目録は不変、登録と解決はビュー単位（開いた書体の共有の表の鍵にファイルの版）。UI の購読は mount または文書の `AbortSignal` で終了し、導出状態は購読者がいる間だけ元を購読する |
 | 文書のスクリプト | `View.Builder#scripts`（`host.ScriptHost`）を登録したビューだけ、`DocumentScripts` が文書を読む: `HtmlParser.DocumentParse` が `</script>` で止まり、最初のスクリプトの前までの木を据えてから以後の挿入を DOM の操作（変更の通知が出る）にする。1 本を 1 つのタスク（戻ると checkpoint）、`defer`/`async` の外部は解析の後、最後に `DOMContentLoaded` と `load`。実行系が `enqueueMicrotask` で受け取ったマイクロタスクはエンジンの列に入れない（`DomWindow.ScriptJobs`。JS の Promise のジョブと 1 本の列）。登録が無ければ全文を一度に解析する。言語の実装はエンジンに無く、GraalJS は `dev` の試験専用（公開物だけを読む単独のビルド `scripts/wpt-js`・`:core:wptJsSmoke`） |
 | 資源の予算 | ビューはエンジンの予算（`BulixEngine.builder().resourceBudget`・`engine.budget()`。`common.host.EngineBudget` が `core.paint.budget.ResourcePool` を包む）に描画器ごとの `ResourceAccount` を開き、作り直した描画器も同じ予算で数える。置き場の上限は `ResourceAccount#headroom`（CPU の見積もりは `cpu.screen` に数えた画面を除いて比べる）、削られたら `starve`。GPU の会計は `GpuResources`。返すのは `RenderBackend#reclaim`（描くスレッド・フレームの外。`EngineSurface#frame`・`WindowedView#tick`・`render` の初め）。描画先・アトラス・画像・合成のタイルは返さない分類で、返す求めの理由にしない。GPU の描画器は作り直す CPU の部品へ字形の記憶を引き継ぐ（M9-2J） |
 | 要素の定義 | `ElementRegistry#of` が標準とホストの定義を引き、`BoxNode.def` → `SceneLayer.def` と渡す。既定のスタイルは `ua.css`。配置・描画・当たり判定はタグ名を読まない |
 | ポインターの入力 | ホストの `HostInput`・`PointerState` と窓の `WindowEvents` を `InputRouter` が受け、ビューに 1 つの `PointerTracker`（位置を識別子ごとに持ち、決めない修飾キーとボタンを、押下を受けてまだ離されていないもので埋める）が `PointerSample` にする。`CoreEvent` のマウス・ポインター・ホイールとドラッグは全てこの値を読む |
-| 編集と選択 | 文字の欄の選択は要素が 1 つ持つ `TextControlSelection`（`NodeRare`）で、打鍵・ポインタの編集（`TextEditController`）とページの `setSelectionRange` ほか（`TextControls`）が同じものを読み書きする。値と選択は `input` を送る前に書き、受け手が直した値を上書きしない。選択だけの変化は木を変えないので、文書の印（`HtmlDocument#takeSelectionChange`）で描き直しを頼む |
+| 編集と選択 | 欄（`FieldEditor`。値の文字列の上）と編集の根（`HostEditor`）は 1 つの型 `TargetEditor` の 2 つの実装で、点滅・クリックの数え・取り消し（`TextEditController`）とドラッグの移動（`DragTextEdit`）は種類を分けない。操作 1 回が `EditHistory.Unit` 1 つで、ビューに 1 本（1,000 件）。欄の選択は要素が 1 つ持つ `TextControlSelection`（`NodeRare`）で、ページの `setSelectionRange` ほか（`TextControls`）と同じものを読み書きする。値と選択は `input` を送る前に書き、受け手が直した値を上書きしない。選択だけの変化は、文書の印（`HtmlDocument#takeSelectionChange`）で描き直しを頼む |
 | 利用者のコードの例外 | リスナー・タイマー・観測者・スクリプト・拡張・状態・作業スレッドの例外を受け止める所は、ビューに 1 つの `UserErrors`（文書へは `DomWindow#errors`）へ 1 度ずつ報告する。受け手は `View.Builder#onError`、無ければログ。本番のコードに `printStackTrace` は無い |
 | 当たり判定・ホイール | `SceneHitTest` が描画の逆順を走査し、ホイールではスクロール候補を列挙する。`ClipScope` は通常の子に親、絶対・固定配置に包含ブロックのクリップを渡す。Top Layer は継承しない。スクロールバーの順は `ScrollbarOrder.firstEscaper`、入力固有の条件は候補の選択時に判定 |
 
@@ -303,9 +304,9 @@ DOM の後、バックエンドの前に置く中間表現は **3 段（`BoxNode
 | 独立 | [M6f-9](PUBLIC_API_DESIGN.md#m6f-9) | 公開の時刻・ポインタの入力・例外の報告の形を決める | 実装は済み（2026-12-22）。公開 API の差分は外からの点検を 2 回受け、挙がった直しは M6f-10 で行った。rc.10 で 7H を取り直した（[結果](#rc10-results)）。alpha の前提 |
 | 独立 | [M6f-10](PUBLIC_API_DESIGN.md#m6f-10) | 公開 API の動作の契約（終了・移動・失敗の後）と、後から変えられない形・足りない口を直す | 実装は済み（2026-12-23。組 A〜F）。rc.10 で 7H を取り直した（[結果](#rc10-results)）。alpha の前提 |
 | 独立 | [M6f-11](PUBLIC_API_DESIGN.md#m6f-11) | 複数行の `contenteditable` の移動・コピー・切り取りと、追加の出力だけで描くビューの起床を直す（MOD と Lunex の要望の検証で見つかった） | 実装は済み（2026-12-23）。alpha の前提。`2.0.0-rc.11` の発行と 7H の自動の項目の取り直しは、P6（3D）の段が `dev` に入ってから行う |
-| 独立 | [外からの点検 2](#review-1224b) | 点検で報告された 5 件（太字の中の Enter の例外・ドラッグ移動の Undo・遠い面が遠いカメラの当たり判定・画像の後ろのキャレット・テクスチャの解放順） | 未着手・手元では未検証（2026-12-24 に記録）。報告は 1 件目を rc.11 の前に必須、2・3 件目を rc.11 の前に推奨とする。時期は未定 |
-| 独立 | [M6a-9](#m6a-9) | 編集の位置を 1 つの型から求め、段落の分割と結合・履歴の単位もそこにそろえる | 未着手。rc.11 の後、alpha の前（利用者の決定。2026-12-24） |
-| 独立 | [M6a-10](#m6a-10) | 閉じられる物の持ち主と解放の規則を共通にし、残らないことを列挙して見張る | 未着手。rc.11 の後、alpha の前（同上） |
+| 独立 | [外からの点検 2](#review-1224b) | 点検で報告された 5 件（太字の中の Enter の例外・ドラッグ移動の Undo・遠い面が遠いカメラの当たり判定・画像の後ろのキャレット・テクスチャの解放順） | 5 件とも手元で再現した。1〜4 は構造の側で直した（1・2・4 は M6a-9、3 はレイをカメラから直に求める）。残る 5 は M6a-10。どれも rc.11 に入れる |
+| 独立 | [M6a-9](#m6a-9) | 編集の位置を 1 つの型から求め、段落の分割と結合・履歴の単位もそこにそろえる | **済み（2026-12-24）**。局所の直しでなく構造から直すと利用者が決め（同日）、rc.11 の前に移した |
+| 独立 | [M6a-10](#m6a-10) | 閉じられる物の持ち主と解放の規則を共通にし、残らないことを列挙して見張る | 進行中。rc.11 の前（同上） |
 | 独立 | [M6f-12](PUBLIC_API_DESIGN.md#m6f-12) | クリップボードのイベント・`scrollIntoView` の指定・見えないビュー・温めの口を足す | 未着手。alpha の後（足しても互換は壊れない） |
 | 独立 | [M6a-8](#m6a-8) | CI で Vulkan と Windows を回し、番人と整形文脈の終わりの処理を整理する | 完了（2026-12-23。実際の CI の 3 ジョブが成功し、中断の数を固定） |
 
@@ -902,29 +903,33 @@ M7-1〜6 は完了。CSS の追加は `PropertySpecs` を起点にする。M9-2A
 
 #### 外からの点検 2（2026-12-24）　報告された 5 件
 
-利用者が受け取った点検の報告を写したもの。**手元ではまだ再現も原因の確認もしていない**（原因の欄は報告による）。直すときは先に落ちる試験で再現する。報告の再現コードは `build/review-next/ReleaseChecks.java`（結果は同じ場所の `checks.log`、Chrome との比較は `drag-chrome.mjs`。`build/` の下なので Git には入らない）。
+利用者が受け取った点検の報告を写したもの。**5 件とも手元で再現し、報告された原因も合っていた**（再現のプログラムは `build/review-next/ReleaseChecks.java`。`build/` の下なので Git には入らない）。局所の直しをせず、原因の構造を直す（利用者の決定。2026-12-24）。
 
-| 番 | 重さ | 症状（Chrome 159 との差） | 報告された原因 | 扱う段 |
+| 番 | 重さ | 症状（Chrome 159 との差） | 原因 | 直し |
 | ---: | --- | --- | --- | --- |
-| 1 | 重大 | `<div contenteditable><b>ab</b></div>` で Home → 右矢印 → Enter が `IndexOutOfBoundsException: Index -1`。Chrome は `<b>a</b><div><b>b</b></div>`。`<span>`、ブロックの中の `<b>` でも同じ | `DomMutations` の `splitPointToChild` が、分けるブロックの直接の子でない文字の節を返し、添字 -1 を使う | 例外は単独で直す。段落の分割の作り直しは [M6a-9](#m6a-9) |
-| 2 | 重要 | `abcdef` の先頭の `ab` を末尾へドラッグして `cdefab` にした後、Ctrl+Z 1 回で `cdef` になり文字が消える（Chrome は `abcdef`）。`input` と `contenteditable` の両方 | `DragTextEdit` が、元の削除と先への挿入を別々の履歴に積む | 移動 1 回を履歴 1 つにする。履歴の単位の統一は [M6a-9](#m6a-9) |
-| 3 | 重要 | 透視投影で near 0.001・far 100,000 にすると、正面 z = -2 の箱は描かれるのに `pick` とクリックが失敗する（far 1,000 では成功） | `Raycaster3D` が遠い面を単精度の逆行列から戻すときに精度を失い、レイを作れない | 局所の直し: レイの向きを遠い面の逆投影に頼らず求め、切り取る距離をカメラの設定から出す。場面の構造と探索の木は変えない |
-| 4 | 中 | `ab<img>` で画像の後ろへ移ると、画像の右端は x = 98.89 なのに `EditState.caret()` が x = 0。打った文字は正しい所に入る。IME の候補窓の位置にも効く | `DomCaretGeometry` が画像の後ろの点の座標を持たない | [M6a-9](#m6a-9) |
+| 1 | 重大 | `<div contenteditable><b>ab</b></div>` で Home → 右矢印 → Enter が `IndexOutOfBoundsException: Index -1`。Chrome は `<b>a</b><div><b>b</b></div>`。`<span>`、ブロックの中の `<b>` でも同じ | `DomMutations` の `splitPointToChild` が、分けるブロックの直接の子でない文字の節を返し、添字 -1 を使う | 済み（[M6a-9](#m6a-9)）。分割を平文の位置の上に作り直した（`EditSplit`）。どの位置の Enter も例外にならない |
+| 2 | 重要 | `abcdef` の先頭の `ab` を末尾へドラッグして `cdefab` にした後、Ctrl+Z 1 回で `cdef` になり文字が消える（Chrome は `abcdef`）。`input` と `contenteditable` の両方 | `DragTextEdit` が、元の削除と先への挿入を別々の履歴に積む | 済み（[M6a-9](#m6a-9)）。操作 1 回が履歴 1 つ。1 回で文字も元の選択も戻る |
+| 3 | 重要 | 透視投影で near 0.001・far 100,000 にすると、正面 z = -2 の箱は描かれるのに `pick` とクリックが失敗する（far 1,000 では成功） | `Raycaster3D` が遠い面を単精度の逆行列から戻すときに精度を失い、レイを作れない | 済み。レイ・`project`・`unproject` を、描くための行列の逆でなくカメラの軸と画角から倍精度で求める（`CameraSpec`） |
+| 4 | 中 | `ab<img>` で画像の後ろへ移ると、画像の右端は x = 98.89 なのに `EditState.caret()` が x = 0。打った文字は正しい所に入る。IME の候補窓の位置にも効く | `DomCaretGeometry` が画像の後ろの点の座標を持たない | 済み（[M6a-9](#m6a-9)）。物も行の中身に数え、キャレットを物の端に置く（`EditLines`） |
 | 5 | 中 | 材質の取っ手を持ったまま `scene.dispose()` → `material.dispose()` の順に閉じると、設定した画像が回収されない（逆の順なら回収される） | `MaterialImpl` は場面が終わると `alive()` が偽になり、`map = null` に届かない | [M6a-10](#m6a-10) |
 
 <a id="m6a-9"></a>
 
-#### M6a-9　編集の位置を 1 つの型にする
+#### M6a-9　編集の位置を 1 つの型にする（済み。2026-12-24）
 
-**理由（2026-12-24）**　rc.11 の前の点検で、画像か編集できない要素だけの行の隣の Backspace が前の段落ごと消す・切り取りが写した要素を残す欠陥が見つかった。どちらも「キャレットの位置」を選択（`EditingBounds`）・平文（`EditText`）・削除（`DomDelete`・`DomSpanDelete`）・座標（`DomCaretGeometry`）が別々に求めるのが原因。M6f-7H で画像・島・`<hr>` に平文の位置を持たせ、選択の終わり・削除・左右の移動をそろえた。残りをここで済ませる。
+**理由**　画像か編集できない要素だけの行の隣の Backspace が前の段落ごと消す・切り取りが写した要素を残す（M6f-7H で直した）・太字の中の Enter が例外になる・移動の取り消しで文字が消える（[点検 2](#review-1224b)）は、どれも「キャレットの位置」を選択・平文・削除・分割・座標が別々に DOM から求めていたのが原因。
 
-- 位置の型を 1 つにし、選択の範囲・削除の範囲・左右と上下の移動・Home と End・クリック・キャレットの矩形を全てそこから求める。今の座標の側は文字と空の行しか見ないので、画像だけの行に止まれるかを先に試験で確かめる。画像と島の後ろのキャレットの座標（[点検 2](#review-1224b) の 4）もここで直す。
-- 段落の分割（Enter）と結合を、同じ位置の型の上に作り直す。DOM の階層をたどって分ける子を探す処理を、`insertParagraph`・`insertLineBreak`・範囲の削除がそれぞれ持たない（[点検 2](#review-1224b) の 1）。
-- 1 回の編集操作を 1 つの履歴にまとめる仕組みを入れる。DOM の変更・選択の更新・Undo と Redo を 1 つの単位にし、ドラッグの移動（[点検 2](#review-1224b) の 2）・貼り付け・IME の確定・複合の編集が同じ口を使う。`input` の欄も同じ単位にする。
-- `DomDelete` の隣の物・隣のブロックを見る分岐（`atomBeside`・`singleDeleteRange` の結合の枝）を、位置の型の 1 歩に置き換えて消す。
-- 見張りは、並びを自動で作る性質の試験（`ContentEditableNothingLostTest`）と Chrome の実測表。上下・Home・End・クリックの行を両方に足す。
+**形**（今の型は §2.4 の「編集」の 2 行）
 
-**完了条件**　位置を求める場所が 1 つで、旧い分岐が残らない。書式の要素の中を含むどの位置の Enter も例外にならず、どの編集操作も Undo 1 回で元に戻る（性質の試験で見る）。性質の試験と Chrome の表が合格し、合わせない行は理由つきで減るか同数。
+- 位置は平文 `EditText` の添字 1 つ。レイアウトの入力の箱 `BoxNode` の純粋な関数で、空白がまとまるか・何がブロックか・何が 1 つの物かを、レイアウトが読むのと同じ値で決める（タグの表を別に持たない）。だから、見える文字と平文の文字は 1 対 1 になる。
+- 座標（上下・Home と End・クリック・キャレットの矩形）は、描いた行 `LineFragment` から作る 1 つの表 `EditLines` だけが持つ。空の行と、右から左の文字の間の物の向きは、行が自分で答える（`LineFragment.Marks` の `end`・`rtl`）。
+- 変更は 3 つ（`EditDelete`・`EditInsert`・`EditSplit`）。どれも、変える前に平文と箱から必要なことを全部読み、その後は DOM へ書くだけ。書いている途中の DOM を読み直して判断しない。
+- 操作 1 回が履歴 1 つ（`EditHistory.Unit`）。変更そのもの（節の出し入れ・文字の差し替え）を並べて持つので、節は同じ実体のまま戻る。欄も編集の根もビューに 1 本の履歴に積み、ドラッグの移動・貼り付け・IME の確定も同じ口を通る。
+- 型の参照は一方向（段落 → ブロック → 平文 → 行 → 編集 → 受け口）で、循環は番人が落とす。`DomCaretGeometry`・`DomDelete`・`DomMutations`・`DomSpanDelete` は消した。
+
+**確かめ方**　続けた操作 3,904 通りの Chrome の表と、理由つきの差の一覧（[M6f-11](PUBLIC_API_DESIGN.md#m6f-11)）。乱数の並びと操作の性質の試験 `EditPropertyTest`（どの編集も平文では 1 か所の置き換え・取り消し 1 回で節と選択まで元どおり・増分の平文が作り直しと同じ）。`EditHistoryTest`（どの 2 つの編集の対象の間の移動も 1 回で戻る）。1 回の編集の時間は文書の大きさに依らない（段落 20・500・2,000 で同じ桁）。
+
+**残した違い**　編集の平文はブロックの中の行だけをつなぐ・表のセルを越えてつながない・消した字の見た目を次に打つ字へ引き継がない・ドラッグで移すのは文字だけ（Chrome は要素ごと）。理由は一覧の各行に書いた。
 
 <a id="m6a-10"></a>
 

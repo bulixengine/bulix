@@ -27,8 +27,8 @@ class InlineRelativeOffsetTest {
         return d.lines[0];
     }
 
-    private static LineFragment.Piece piece(LineFragment l, String text) {
-        for (LineFragment.Piece p : l.pieces()) if (p.string().equals(text)) return p;
+    private static LinePiece piece(LineFragment l, String text) {
+        for (LinePiece p : l.pieces()) if (p.string().equals(text)) return p;
         throw new AssertionError("片が無い: " + text);
     }
 

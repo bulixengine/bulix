@@ -243,10 +243,10 @@ final class ExternalDragBridge {
         }
     }
 
-    private static String evaluateTarget(String type, DragDataStore store, @Nullable DomWindow win, HtmlNode target,
-                                         @Nullable HtmlNode related, double x, double y,
-                                         boolean ctrl, boolean shift, boolean alt, boolean meta,
-                                         String initEffect, String editableDefault) {
+    private String evaluateTarget(String type, DragDataStore store, @Nullable DomWindow win, HtmlNode target,
+                                  @Nullable HtmlNode related, double x, double y,
+                                  boolean ctrl, boolean shift, boolean alt, boolean meta,
+                                  String initEffect, String editableDefault) {
         store.setMode(DragDataStore.Mode.PROTECTED);
         CoreDataTransfer dt = new CoreDataTransfer(store, win, initEffect);
         CoreDragEvent ev = CoreDragEvent.trusted(type, x, y, 0, 1, ctrl, shift, alt, meta, related, dt);
@@ -256,7 +256,7 @@ final class ExternalDragBridge {
         if (ev.isDefaultPrevented()) {
             return DragDataStore.isEffectAllowed(store.effectAllowed(), requested) ? requested : "none";
         }
-        if (DragTextEdit.editableDropTarget(target) != null && store.hasPlainText()) {
+        if (DragTextEdit.editableDropTarget(edit, target) != null && store.hasPlainText()) {
             return editableDefault;
         }
         return "none";
@@ -278,10 +278,10 @@ final class ExternalDragBridge {
         if (ev.isDefaultPrevented()) {
             finalEffect = DragDataStore.isValidDropEffect(chosen) ? chosen : effect;
         } else {
-            HtmlNode editable = DragTextEdit.editableDropTarget(target);
+            HtmlNode editable = DragTextEdit.editableDropTarget(edit, target);
             String plain = store.plainText();
             if (editable != null && plain != null && !plain.isEmpty()
-                    && DragTextEdit.performDrop(view, edit, focus, editable, x, y, plain, effect, null)) {
+                    && DragTextEdit.performDrop(edit, focus, editable, x, y, plain, effect, null)) {
                 finalEffect = effect;
             }
         }

@@ -33,10 +33,11 @@ public final class TextFieldOverlay {
         var inh = loc != null && loc.style() != null ? loc.style().typed().inherited : null;
         String family = inh != null ? inh.fontFamily : null;
         String lang = inh != null ? inh.language : null;
-        return resolveFace(fonts, family, lang);
+        return face(fonts, family, lang);
     }
 
-    private static OutlineFontFace resolveFace(FontResolver fonts, String family, String lang) {
+    /** 書体の並び {@code family}・言語 {@code lang} の輪郭の書体（無ければ null）。 */
+    static OutlineFontFace face(FontResolver fonts, String family, String lang) {
         FontFace f = fonts != null ? fonts.resolve(family, lang) : null;
         if (f instanceof OutlineFontFace o) return o;
         f = SystemFonts.system().resolve(family, lang);

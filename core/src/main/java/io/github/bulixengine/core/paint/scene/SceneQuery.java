@@ -223,6 +223,11 @@ public final class SceneQuery {
      * （原点と最も近いポート）は親の位置が持つ枠から {@link ScrollTree} が求める（M3d-3。以前はポートを持たず、sticky をビューポートで近似していた）。
      */
     public static List<SceneLocation> children(SceneLocation parent, PropertyTrees properties) {
+        return children(parent, properties, null);
+    }
+
+    /** {@link #children(SceneLocation, PropertyTrees)} のうち、包含矩形が {@code near}（null なら全部）に入るチャンクの子（M6a-9）。 */
+    static List<SceneLocation> children(SceneLocation parent, PropertyTrees properties, SceneLines.Visitor near) {
         if (parent == null || parent.layer().children.chunks.length == 0) return List.of();
         ScrollTree tree = (properties != null ? properties : PropertyTrees.of(null, parent.portW(), parent.portH())).scroll;
         SceneLayer layer = parent.layer();
@@ -237,6 +242,8 @@ public final class SceneQuery {
         for (int k = 0; k < sc.chunks.length; k++) {
             SceneChunk c = sc.chunks[k];
             float cx = sc.chunkX[k], cy = sc.chunkY[k];
+            if (near != null && !c.hasDynamicBounds
+                    && !near.near(cox + cx + c.minX, coy + cy + c.minY, cox + cx + c.maxX, coy + cy + c.maxY)) continue;
             for (SceneLayer child : c.readLayers(false)) {
                 tree.place(layer, lx, ly, cox, coy, px, py, pw, ph, cx, cy, child, kb, tmp3);
                 out.add(new SceneLocation(child, tmp3[0], tmp3[1], cox, coy, px, py, pw, ph, tmp3[2], kb));

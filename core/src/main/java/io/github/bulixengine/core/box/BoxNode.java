@@ -48,16 +48,19 @@ public final class BoxNode {
      */
     public final int number;
     /**
-     * 層の鍵の元（作者の {@code id} か節の派生鍵 {@code ~番号}。節が持つ文字列の参照を写す。文字の節は null で {@link #key()} が番号から作る。
-     * 疑似要素・匿名の箱は持ち主の鍵）。{@code id} だけの変更も箱の変化として下流（シーン・ホストの中身）へ届く。
+     * 節から写した文字列（節が持つ文字列の参照）。要素なら層の鍵の元（作者の {@code id} か節の派生鍵 {@code ~番号}。疑似要素・匿名の箱は持ち主の鍵）で、
+     * {@code id} だけの変更も箱の変化として下流（シーン・ホストの中身）へ届く。文字の節なら DOM の文字列（{@link #source}）で、見える文字
+     * {@link #text} の変わらない変更（大文字で見せる文字・まとまる空白の書き換え）も、箱の変化として編集へ届く（M6a-9）。
      */
-    private final String key;
-    /** 節の印（{@link #IN_DOCUMENT}・{@link #VIRTUAL}）。 */
+    private final String copied;
+    /** 節の印（{@link #IN_DOCUMENT}・{@link #VIRTUAL}・{@link #TEXT_NODE}）。 */
     private final byte identity;
     /** {@link #identity}: 節が文書に繋がっている（{@link #paintHandle} が番号を返す）。 */
     private static final byte IN_DOCUMENT = 1;
     /** {@link #identity}: 節が DOM に無い使い捨ての節（画像のマーカーの {@code img}。{@code HtmlNode#isPseudoNode}）。 */
     private static final byte VIRTUAL = 2;
+    /** {@link #identity}: 文字の節の箱（{@link #copied} は DOM の文字列）。 */
+    private static final byte TEXT_NODE = 4;
     /**
      * カスケードの算出スタイル（M1 の不変 {@link Style}。物理のプロパティのまま。M8-2 で軸を入れ替えた写しを廃した）。文字の節は親の
      * 継承群を共有した {@link Style#forTextChild}。レイアウトは組んでいる流れの書字方向の論理の軸で読む（{@code LogicalBox}）。
@@ -168,7 +171,7 @@ public final class BoxNode {
         this.extras = extras;
         this.node = node;
         this.number = node != null ? node.nodeId() : 0;
-        this.key = keyOf(node);
+        this.copied = copyOf(node);
         this.identity = identityOf(node);
         this.style = style;
         this.context = (short) context;
@@ -199,7 +202,7 @@ public final class BoxNode {
         this.extras = source.extras;
         this.node = source.node;
         this.number = source.number;
-        this.key = source.key;
+        this.copied = source.copied;
         this.identity = source.identity;
         this.style = style;
         this.context = source.context;
@@ -249,36 +252,44 @@ public final class BoxNode {
         return true;
     }
 
-    /** 節 {@code n} の鍵の元（{@link #key}。文字の節と節の無い箱は null）。 */
-    private static String keyOf(HtmlNode n) {
-        return n == null || n.nodeType == NodeType.TEXT ? null : n.key();
+    /** 節 {@code n} から写す文字列（{@link #copied}。節の無い箱は null）。 */
+    private static String copyOf(HtmlNode n) {
+        return n == null ? null : n.nodeType == NodeType.TEXT ? n.text() : n.key();
     }
 
     private static byte identityOf(HtmlNode n) {
         if (n == null) return 0;
-        return (byte) ((n.paintHandle() != 0 ? IN_DOCUMENT : 0) | (n.isPseudoNode() ? VIRTUAL : 0));
+        return (byte) ((n.paintHandle() != 0 ? IN_DOCUMENT : 0) | (n.isPseudoNode() ? VIRTUAL : 0) | (n.nodeType == NodeType.TEXT ? TEXT_NODE : 0));
     }
 
     /**
-     * この箱が節 {@code n} の今の番号・鍵・印を写しているか（M9-3D。箱を使い回す前に確かめる。{@code id} だけの変更・番号の振り直し・文書への
-     * 出入りで箱を作り直す）。
+     * この箱が節 {@code n} の今の番号・文字列・印を写しているか（M9-3D。箱を使い回す前に確かめる。{@code id} だけの変更・見える文字の変わらない
+     * 文字列の変更・番号の振り直し・文書への出入りで箱を作り直す）。
      */
     boolean sameIdentity(HtmlNode n) {
-        return n == node && (n == null || (number == n.nodeId() && java.util.Objects.equals(key, keyOf(n)) && identity == identityOf(n)));
+        return n == node && (n == null || (number == n.nodeId() && java.util.Objects.equals(copied, copyOf(n)) && identity == identityOf(n)));
+    }
+
+    /**
+     * 文字の節の、整える前の DOM の文字列（箱を作るときに写した値。{@link #text} の元。ほかの箱は null）。編集が、見える文字と節の中の位置を
+     * 対応させるのに読む（M6a-9）。
+     */
+    public String source() {
+        return (identity & TEXT_NODE) != 0 ? copied : null;
+    }
+
+    /** 作者の {@code id}（箱を作るときに写した値。無ければ空）。 */
+    public String authorId() {
+        return copied != null && (identity & TEXT_NODE) == 0 ? copied : "";
     }
 
     /**
      * 層の鍵（M9-3D。箱を作るときに写した値から: 作者の {@code id} があればそれ、無ければ番号から導いた {@code ~番号}〔文字の節は {@code ~t番号}〕。
      * 疑似要素・匿名の箱は持ち主の鍵。節の無い箱は空）。
      */
-    /** 作者の {@code id}（箱を作るときに写した値。無ければ空）。 */
-    public String authorId() {
-        return key != null ? key : "";
-    }
-
     public String key() {
-        if (key != null) return key;
-        return node == null ? "" : HtmlNode.DERIVED_TEXT_KEY_PREFIX + number;
+        if (node == null) return "";
+        return (identity & TEXT_NODE) != 0 ? HtmlNode.DERIVED_TEXT_KEY_PREFIX + number : copied;
     }
 
     /**
@@ -331,6 +342,11 @@ public final class BoxNode {
     /** DOM に節を持たない箱（疑似要素・表の匿名の箱）か（{@link #pseudo} が {@link Pseudo#NONE} でない）。 */
     public boolean generated() {
         return pseudo != Pseudo.NONE;
+    }
+
+    /** {@code ::first-letter} の箱か、その中の文字の箱か（文字は文書のもので、描き分けるために箱だけを分けた。{@link Pseudo#FIRST_LETTER}）。 */
+    public boolean firstLetterBox() {
+        return pseudo == Pseudo.FIRST_LETTER;
     }
 
     /** {@code ::marker} の箱か（{@link Pseudo#MARKER}。描画が子の並びの先頭に置く外側のマーカー）。 */

@@ -6,45 +6,18 @@ import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.HtmlRange;
 import io.github.bulixengine.core.dom.node.HtmlSelection;
+import io.github.bulixengine.core.dom.node.HtmlText;
 import io.github.bulixengine.core.dom.node.NodeType;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
-
 /**
- * {@code contenteditable} の編集の根の中の DOM 位置・移動・選択・周辺文字列の計算（M6f-3E）。
- *
- * <p>入力欄の {@link TextEditing} と同じ語・文字の境界の規則を、DOM の木の上で使う。状態は持たない。</p>
+ * DOM の境界点と、編集の根の中の選択の読み方（M6f-3E）。編集の位置の計算（移動・行・削除の範囲）は {@link EditText} が持つ。状態は持たない。
  */
 final class DomSelectionNav {
-    static final int SURROUNDING_LIMIT = 256;
-
-    private static final Set<String> BLOCK_TAGS = Set.of(
-            "address", "article", "aside", "blockquote", "dd", "details", "dialog", "div", "dl", "dt",
-            "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6",
-            "header", "hgroup", "hr", "li", "main", "nav", "ol", "p", "pre", "section", "table",
-            "tbody", "td", "tfoot", "th", "thead", "tr", "ul");
-
     private DomSelectionNav() {}
 
     /** DOM の境界点（文字節なら UTF-16 の添字、要素なら子の添字）。 */
     record DomPoint(HtmlNode node, int offset) {}
-
-    static boolean isBlock(@Nullable HtmlNode node) {
-        return node != null && node.nodeType == NodeType.ELEMENT && BLOCK_TAGS.contains(node.tag);
-    }
-
-    static boolean isBr(@Nullable HtmlNode node) {
-        return node != null && node.nodeType == NodeType.ELEMENT && "br".equals(node.tag);
-    }
-
-    /** 編集の根の中で、1 つの物として扱う要素か: 編集できない要素（島）・{@code <hr>}・画像ほかの中身の無い行内の要素。 */
-    static boolean isAtom(HtmlNode node) {
-        if (node.nodeType != NodeType.ELEMENT || isBr(node)) return false;
-        return !EditableDom.isContentEditable(node) || "hr".equals(node.tag) || node.children().isEmpty() && !isBlock(node);
-    }
 
     static boolean isAncestor(@Nullable HtmlNode ancestor, @Nullable HtmlNode node) {
         if (ancestor == null || node == null) return false;
@@ -106,6 +79,11 @@ final class DomSelectionNav {
         return new DomPoint((HtmlNode) r.getEndContainer(), r.getEndOffset());
     }
 
+    /** 節の境界点の、最後の位置（文字の数か、子の数）。 */
+    static int size(HtmlNode node) {
+        return node instanceof HtmlText t ? t.getLength() : node.children().size();
+    }
+
     /** {@code node} が編集の根 {@code host} の中の、編集できる所か（島の中は違う）。 */
     static boolean editable(HtmlNode host, HtmlNode node) {
         return EditingBounds.area(node) == host;
@@ -113,21 +91,20 @@ final class DomSelectionNav {
 
     static DomPoint beforeNode(HtmlNode node) {
         HtmlNode p = node.parent();
-        return p == null ? new DomPoint(node, 0) : new DomPoint(p, p.children().indexOf(node));
+        return p == null ? new DomPoint(node, 0) : new DomPoint(p, node.indexInParent());
     }
 
-    /** トリプルクリック用のブロック範囲（最も近いブロック要素、無ければ編集の根）。 */
-    static DomPoint[] blockRange(HtmlNode host, DomPoint at) {
-        HtmlNode block = nearestBlock(host, at.node());
-        return new DomPoint[]{new DomPoint(block, 0), new DomPoint(block, block.children().size())};
+    static DomPoint afterNode(HtmlNode node) {
+        DomPoint before = beforeNode(node);
+        return new DomPoint(before.node(), before.offset() + 1);
     }
 
-    /** {@code node} を含む最も近いブロック要素（無ければ {@code host} 自身）。 */
-    static HtmlNode nearestBlock(HtmlNode host, @Nullable HtmlNode node) {
-        for (HtmlNode cur = node; cur != null && cur != host; cur = cur.parent()) {
-            if (isBlock(cur)) return cur;
-        }
-        return host;
+    /** 文書の順の次の節（{@code inside} なら、子があれば最初の子）。 */
+    @Nullable
+    static HtmlNode following(HtmlNode n, boolean inside) {
+        if (inside && !n.children().isEmpty()) return n.children().getFirst();
+        for (HtmlNode up = n; up != null; up = up.parent()) if (up.getNextSibling() != null) return (HtmlNode) up.getNextSibling();
+        return null;
     }
 
     /** 2 つの境界点の前後関係（DOM 順）。 */
@@ -140,25 +117,27 @@ final class DomSelectionNav {
         if (isAncestor(a, b)) {
             HtmlNode child = b;
             while (child.parent() != a) child = child.parent();
-            return a.children().indexOf(child) < offsetA ? 1 : -1;
+            return child.indexInParent() < offsetA ? 1 : -1;
         }
         if (isAncestor(b, a)) {
             HtmlNode child = a;
             while (child.parent() != b) child = child.parent();
-            return b.children().indexOf(child) < offsetB ? -1 : 1;
+            return child.indexInParent() < offsetB ? -1 : 1;
         }
-        List<HtmlNode> pa = chain(a);
-        List<HtmlNode> pb = chain(b);
-        int i = 0;
-        while (i < pa.size() && i < pb.size() && pa.get(i) == pb.get(i)) i++;
-        if (i == 0 || i >= pa.size() || i >= pb.size()) return 0;
-        HtmlNode common = pa.get(i - 1);
-        return Integer.compare(common.children().indexOf(pa.get(i)), common.children().indexOf(pb.get(i)));
+        HtmlNode x = a, y = b; // 共通の祖先のすぐ下の節
+        int dx = depth(a), dy = depth(b);
+        for (; dx > dy; dx--) x = x.parent();
+        for (; dy > dx; dy--) y = y.parent();
+        while (x.parent() != y.parent()) {
+            x = x.parent();
+            y = y.parent();
+        }
+        return x.parent() == null ? 0 : Integer.compare(x.indexInParent(), y.indexInParent());
     }
 
-    private static List<HtmlNode> chain(HtmlNode n) {
-        List<HtmlNode> out = new ArrayList<>();
-        for (HtmlNode cur = n; cur != null; cur = cur.parent()) out.add(0, cur);
-        return out;
+    private static int depth(HtmlNode n) {
+        int d = 0;
+        for (HtmlNode p = n.parent(); p != null; p = p.parent()) d++;
+        return d;
     }
 }

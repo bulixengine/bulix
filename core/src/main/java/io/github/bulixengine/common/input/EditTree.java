@@ -1,0 +1,123 @@
+package io.github.bulixengine.common.input;
+
+import io.github.bulixengine.common.input.DomSelectionNav.DomPoint;
+import io.github.bulixengine.core.dom.node.HtmlDocument;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.HtmlText;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+
+/**
+ * 編集 1 回の DOM の書き手（M6a-9）。編集が編集の根の中の DOM を変える口はここだけで、変更を {@link EditHistory.Unit} へ 1 つずつ記録する。取り消しは
+ * その記録を逆に辿るだけなので、挿入・削除・分割の規則ごとに戻し方を書かない。
+ */
+final class EditTree {
+    private final HtmlDocument doc;
+    private final EditHistory.Unit unit;
+
+    EditTree(HtmlDocument doc, EditHistory.Unit unit) {
+        this.doc = doc;
+        this.unit = unit;
+    }
+
+    // ---- 作る ----
+
+    HtmlNode element(String tag) {
+        return (HtmlNode) doc.createElement(tag);
+    }
+
+    HtmlText text(String data) {
+        return (HtmlText) doc.createTextNode(data);
+    }
+
+    /** 要素 {@code e} と同じ、中身の無い要素（{@code id} は文書に 1 つなので写さない）。 */
+    static HtmlNode shell(HtmlNode e) {
+        HtmlNode copy = e.cloneNode(false);
+        copy.removeAttribute("id");
+        return copy;
+    }
+
+    // ---- 変える ----
+
+    /** {@code node} を {@code parent} の {@code next} の前（null なら末尾）へ入れる。別の所にあれば、そこから外す。 */
+    void insert(HtmlNode parent, HtmlNode node, @Nullable HtmlNode next) {
+        if (node.parent() != null) remove(node);
+        HtmlNode prev = next != null ? (HtmlNode) next.getPreviousSibling() : (HtmlNode) parent.getLastChild();
+        parent.insertBefore(node, next);
+        unit.add(new EditHistory.Placed(node, parent, prev, next, true));
+    }
+
+    void insert(DomPoint at, HtmlNode node) {
+        insert(at.node(), node, childAt(at));
+    }
+
+    void remove(HtmlNode node) {
+        HtmlNode parent = node.parent();
+        if (parent == null) return;
+        unit.add(new EditHistory.Placed(node, parent, (HtmlNode) node.getPreviousSibling(), (HtmlNode) node.getNextSibling(), false));
+        parent.removeChild(node);
+    }
+
+    /** 文字の節の {@code at} から {@code count} 文字を {@code s} に替える。 */
+    void replace(HtmlText node, int at, int count, String s) {
+        String was = node.getData().substring(at, at + count);
+        if (was.equals(s)) return;
+        node.replaceData(at, count, s);
+        unit.add(new EditHistory.Replaced(node, at, was, s));
+    }
+
+    /** 文字の節の {@code [from, to)} を {@code s} に替える。前後の同じ文字には触らない。 */
+    void rewrite(HtmlText node, int from, int to, String s) {
+        String was = node.getData();
+        int head = 0, tail = 0, n = Math.min(to - from, s.length());
+        while (head < n && was.charAt(from + head) == s.charAt(head)) head++;
+        while (tail < n - head && was.charAt(to - 1 - tail) == s.charAt(s.length() - 1 - tail)) tail++;
+        replace(node, from + head, to - from - head - tail, s.substring(head, s.length() - tail));
+    }
+
+    /** 描かれない空白を消す（{@code kept} の節の中は、呼び手が書き直す）。 */
+    void drop(List<EditSpaces.Hidden> hidden, @Nullable HtmlText kept) {
+        for (EditSpaces.Hidden h : hidden) {
+            if (h.node() == kept) continue;
+            if (h.count() == h.node().getLength()) remove(h.node());
+            else replace(h.node(), 0, h.count(), "");
+        }
+    }
+
+    // ---- 割る ----
+
+    /** 境界点 {@code at} の後ろの子（無ければ null）。 */
+    @Nullable
+    static HtmlNode childAt(DomPoint at) {
+        return at.offset() < at.node().children().size() ? at.node().children().get(at.offset()) : null;
+    }
+
+    /**
+     * 境界点 {@code at} を、祖先 {@code container} の子の間の境界点まで持ち上げる。途中の節は、始めか終わりの点ならそのまま、間の点ならそこで割る
+     * （元の節が前の半分。後ろの半分は同じ属性の新しい節）。
+     */
+    DomPoint lift(DomPoint at, HtmlNode container) {
+        HtmlNode n = at.node();
+        int k = at.offset();
+        while (n != container) {
+            HtmlNode parent = n.parent();
+            boolean start = k == 0, end = k >= DomSelectionNav.size(n);
+            if (!start && !end) {
+                HtmlNode next = (HtmlNode) n.getNextSibling();
+                if (n instanceof HtmlText t) {
+                    String rest = t.getData().substring(k);
+                    replace(t, k, rest.length(), "");
+                    insert(parent, text(rest), next);
+                } else {
+                    HtmlNode half = shell(n);
+                    insert(parent, half, next);
+                    while (n.children().size() > k) insert(half, n.children().get(k), null);
+                }
+            }
+            k = n.indexInParent() + (start ? 0 : 1);
+            n = parent;
+        }
+        return new DomPoint(n, k);
+    }
+}

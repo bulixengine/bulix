@@ -13,7 +13,7 @@ import io.github.bulixengine.web.StaticRange;
 import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
-/** 編集できる要素の {@code beforeinput}・{@code input} の送り先と範囲、編集の始めの選択（挿入 {@link DomMutations} と削除 {@link DomDelete} が使う）。 */
+/** 編集できる要素の {@code beforeinput}・{@code input} の送り先と範囲、編集の始めの選択（{@link HostEditor} が使う）。 */
 final class DomInputEvents {
     private DomInputEvents() {}
 
@@ -32,14 +32,14 @@ final class DomInputEvents {
         return List.of(new HtmlStaticRange(s.node(), s.offset(), e.node(), e.offset()));
     }
 
-    static boolean fireBeforeInput(HtmlNode host, HtmlSelection sel, String inputType,
+    static boolean fireBeforeInput(HtmlNode host, @Nullable HtmlSelection sel, String inputType,
                                    @Nullable String data, boolean composing, List<StaticRange> ranges) {
         InputEvent ev = CoreEvent.input("beforeinput", data, composing, inputType, ranges);
         eventTarget(host, sel).dispatchEvent(ev);
         return !ev.isDefaultPrevented();
     }
 
-    static void fireInput(HtmlNode host, HtmlSelection sel, String inputType,
+    static void fireInput(HtmlNode host, @Nullable HtmlSelection sel, String inputType,
                           @Nullable String data, boolean composing) {
         InputEvent ev = CoreEvent.input("input", data, composing, inputType, List.of());
         eventTarget(host, sel).dispatchEvent(ev);

@@ -4,6 +4,7 @@ import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.TextControls;
 import io.github.bulixengine.core.kernel.Clock;
 import org.junit.jupiter.api.Test;
 
@@ -96,7 +97,7 @@ class TextEditControllerTest {
             assertFalse(edit.state(t).hasSelection(), "1 回目はキャレットを置くだけ");
             clock.advanceMillis(100);
             edit.press(t, x, y);
-            String value = TextEditController.valueOf(t);
+            String value = TextControls.value(t);
             var st = edit.state(t);
             assertEquals("one", value.substring(st.start(), st.end()), "2 回目は語を選ぶ");
             clock.advanceMillis(100);

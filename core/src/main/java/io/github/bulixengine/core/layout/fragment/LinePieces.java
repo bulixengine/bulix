@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * 今の行の文字の片（{@link InlineLineBuilder} の作業域。M8-6 ② で行を組む側から分けた）。片ごとの値を並列のプリミティブの配列に持ち、行を
- * 閉じるときに不変の {@link LineFragment.Piece} の列にする（{@link #build}）。添字は行に足した順（論理の順）。
+ * 閉じるときに不変の {@link LinePiece} の列にする（{@link #build}）。添字は行に足した順（論理の順）。
  */
 final class LinePieces {
     final List<BoxNode> box = new ArrayList<>();
@@ -20,6 +20,9 @@ final class LinePieces {
     /** 行の末にハイフンで割って描く文字列と、それを付けた片（無ければ null。M8-6 ②。付くのは論理の順の最後の片だけ）。 */
     private String hyphen;
     private int hyphenPiece;
+    /** 行を終えた改行（{@link LineFragment.Marks#end()}。改行で終わらない行は null）。 */
+    private BoxNode breakBox;
+    private int breakAt;
     // 縦の揃え（vertical-align）: 持ち上げ量・揃え・揃えの部分木（AlignedSubtrees の添字。無ければ -1）・並びの上端から行に揃えるベースライン・
     // 並びの高さ・並びの上端から字を描くベースライン・字の下
     float[] raise = new float[8], above = new float[8], height = new float[8], base = new float[8], descent = new float[8];
@@ -92,16 +95,16 @@ final class LinePieces {
      * 行の片を、視覚の順 {@code order}（null なら足した順）の不変の片にする。縦は文字の並びのベースラインの行のベースラインからのずれ（格子に
      * 丸める）から並びの上端を決めて記録する（描画はそれを読む。M8-6 ④）。top / bottom の片は揃えの部分木 {@code trees} の上端・下端へ寄せる。
      */
-    LineFragment.Piece[] build(int[] order, float lineH, float asc, AlignedSubtrees trees) {
+    LinePiece[] build(int[] order, float lineH, float asc, AlignedSubtrees trees) {
         int k = box.size();
-        LineFragment.Piece[] pieces = new LineFragment.Piece[k];
+        LinePiece[] pieces = new LinePiece[k];
         float lineBase = LayoutUnit.snap(asc);
         for (int j = 0; j < k; j++) {
             int i = order == null ? j : order[j];
             int t = tree == null ? -1 : tree[i];
             float ta = t < 0 ? above[i] : trees.above(t), th = t < 0 ? height[i] : trees.height(t);
             float dy = LayoutUnit.snap(Baselines.baselineY(align[i], raise[i], ta, th, lineH, asc) - asc);
-            pieces[j] = new LineFragment.Piece(box.get(i), start[i], end[i], x[i], w[i], lineBase - above[i] + dy, height[i], base[i],
+            pieces[j] = new LinePiece(box.get(i), start[i], end[i], x[i], w[i], lineBase - above[i] + dy, height[i], base[i],
                     descent[i]);
         }
         return pieces;
@@ -132,18 +135,51 @@ final class LinePieces {
         return out;
     }
 
-    /** 行の印（{@link LineFragment.Marks}）。{@code pieces} は行の最後の片（両端揃えで語に割った後も、ハイフンの片は終わりが同じ）。 */
-    LineFragment.Marks marks(boolean[] rtl, LineFragment.Piece[] pieces) {
+    /** 片の印 {@code marks}（足した順。null ならどれも無い）を視覚の順 {@code order} に並べた列（1 つも無ければ null）。 */
+    boolean[] marksIn(int[] order, boolean[] marks) {
+        boolean[] out = null;
+        for (int j = 0, k = box.size(); marks != null && j < k; j++) {
+            if (!marks[order[j]]) continue;
+            if (out == null) out = new boolean[k];
+            out[j] = true;
+        }
+        return out;
+    }
+
+    /** この行は箱 {@code box} の改行（{@code <br>} か、改行を保った文字の {@code at} 番目）で終わる。 */
+    void endsAt(BoxNode box, int at) {
+        breakBox = box;
+        breakAt = at;
+    }
+
+    /**
+     * 行の印（{@link LineFragment.Marks}）。{@code pieces} は行の最後の片（両端揃えで語に割った後も、ハイフンの片は終わりが同じ）、{@code atoms} は
+     * 行に置いた原子の数。
+     */
+    LineFragment.Marks marks(boolean[] rtl, boolean[] atomRtl, LinePiece[] pieces, int atoms) {
         int at = -1;
         if (hyphen != null) {
             BoxNode b = box.get(hyphenPiece);
             for (int j = pieces.length - 1; j >= 0 && at < 0; j--) if (pieces[j].text() == b && pieces[j].end() == end[hyphenPiece]) at = j;
         }
-        return LineFragment.Marks.of(rtl, at < 0 ? null : hyphen, at);
+        return LineFragment.Marks.of(joined(rtl, pieces.length, atomRtl), at < 0 ? null : hyphen, at, pieces.length == 0 && atoms == 0 ? breakBox : null, breakAt);
+    }
+
+    /** 片の印（どの片も左から右なら null）の後ろへ、原子の印を続けたもの（どれも左から右なら null）。 */
+    private static boolean[] joined(boolean[] rtl, int pieces, boolean[] atomRtl) {
+        boolean[] out = rtl;
+        for (int i = 0; atomRtl != null && i < atomRtl.length; i++) {
+            if (out == rtl) out = rtl == null ? null : java.util.Arrays.copyOf(rtl, pieces + atomRtl.length);
+            if (!atomRtl[i]) continue;
+            if (out == null) out = new boolean[pieces + atomRtl.length];
+            out[pieces + i] = true;
+        }
+        return out;
     }
 
     void clear() {
         hyphen = null;
+        breakBox = null;
         box.clear();
         tree = null;
     }

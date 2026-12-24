@@ -34,7 +34,7 @@ class PreservedSpaceEdgeTest {
 
     private static String text(LineFragment l) {
         StringBuilder sb = new StringBuilder();
-        for (LineFragment.Piece p : l.pieces()) sb.append(p.string());
+        for (LinePiece p : l.pieces()) sb.append(p.string());
         return sb.toString();
     }
 
@@ -117,7 +117,7 @@ class PreservedSpaceEdgeTest {
         LayoutFragment left = layout(String.format(body, "left"), "t");
         LineFragment l = left.lines[0];
         float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
-        for (LineFragment.Piece p : l.pieces()) {
+        for (LinePiece p : l.pieces()) {
             minX = Math.min(minX, l.x() + p.x());
             maxX = Math.max(maxX, l.x() + p.x() + p.width());
         }
@@ -126,7 +126,7 @@ class PreservedSpaceEdgeTest {
         LayoutFragment right = layout(String.format(body, "right"), "t");
         LineFragment r = right.lines[0];
         float rMax = -Float.MAX_VALUE;
-        for (LineFragment.Piece p : r.pieces()) rMax = Math.max(rMax, r.x() + p.x() + p.width());
+        for (LinePiece p : r.pieces()) rMax = Math.max(rMax, r.x() + p.x() + p.width());
         assertEquals(w, rMax, 0.5f, "右寄せ: 字の右端は容器の右端（以前は空白の幅だけ右へはみ出した）");
     }
 }

@@ -40,9 +40,9 @@ class LineBidiTest {
     private static String visual(LineFragment l) {
         StringBuilder sb = new StringBuilder();
         float prev = Float.NEGATIVE_INFINITY;
-        LineFragment.Piece[] ps = l.pieces();
+        LinePiece[] ps = l.pieces();
         for (int i = 0; i < ps.length; i++) {
-            LineFragment.Piece p = ps[i];
+            LinePiece p = ps[i];
             assertTrue(p.x() >= prev - 0.01f, "片は左から順: " + p.x() + " < " + prev);
             prev = p.x() + p.width();
             sb.append(l.visual(i, p.string()));
@@ -76,7 +76,7 @@ class LineBidiTest {
     @Test
     void mixedWordSplitsAtTheLevelChange() {
         LayoutFragment p = frag(view("<div id=p>ab" + A + B + "</div>").frame(), "p");
-        LineFragment.Piece[] ps = p.lines[0].pieces();
+        LinePiece[] ps = p.lines[0].pieces();
         assertEquals(2, ps.length);
         assertFalse(p.lines[0].rtl(0));
         assertTrue(p.lines[0].rtl(1));
@@ -92,11 +92,27 @@ class LineBidiTest {
         LayoutFragment p = frag(r, "p");
         LineFragment l = p.lines[0];
         float atomX = l.atoms()[0].x();
-        LineFragment.Piece[] ps = l.pieces();
-        LineFragment.Piece a = ps[0].string().contains(A) ? ps[0] : ps[ps.length - 1];
-        LineFragment.Piece b = a == ps[0] ? ps[ps.length - 1] : ps[0];
+        LinePiece[] ps = l.pieces();
+        LinePiece a = ps[0].string().contains(A) ? ps[0] : ps[ps.length - 1];
+        LinePiece b = a == ps[0] ? ps[ps.length - 1] : ps[0];
         assertTrue(b.x() < atomX && atomX < a.x(), "視覚の順は ב・原子・א: " + b.x() + " / " + atomX + " / " + a.x());
         assertEquals(SpikeView.find(r, "x")[0], l.x() + atomX, 0.5f, "原子の断片も同じ位置");
+    }
+
+    /** 原子の印は片の印の後ろに続き、右から左の段に置いた原子だけが持つ（キャレットが原子のどちらの端に立つかを決める）。どれも左から右なら印は無い。 */
+    @Test
+    void anAtomKeepsTheDirectionItWasPlacedIn() {
+        String atom = "<span style='display:inline-block;width:30px;height:10px'></span>";
+        LineFragment l = frag(view("<div id=p>ab " + atom + " " + A + atom + B + " cd</div>").frame(), "p").lines[0];
+        int first = l.pieces().length;
+        assertEquals(2, l.atoms().length);
+        assertTrue(l.atoms()[0].x() < l.atoms()[1].x());
+        assertFalse(l.rtl(first), "ラテン文字の間の原子");
+        assertTrue(l.rtl(first + 1), "ヘブライ文字の間の原子");
+        assertNull(frag(view("<div id=p>ab " + atom + " cd</div>").frame(), "p").lines[0].marks());
+        LineFragment alone = frag(view("<div id=p dir=rtl>" + atom + "</div>").frame(), "p").lines[0];
+        assertEquals(0, alone.pieces().length);
+        assertTrue(alone.rtl(0), "文字の無い行の原子");
     }
 
     /** 右から左の段落の字下げは行の右（始め）に付く（前の版は左に付いた）。 */
@@ -104,7 +120,7 @@ class LineBidiTest {
     void textIndentOfAnRtlParagraphIsOnTheRight() {
         LayoutFragment p = frag(view("<div id=p dir=rtl style='width:200px;text-indent:40px'>" + A + B + "</div>").frame(), "p");
         LineFragment l = p.lines[0];
-        LineFragment.Piece last = l.pieces()[l.pieces().length - 1];
+        LinePiece last = l.pieces()[l.pieces().length - 1];
         assertEquals(200 - 40, l.x() + last.x() + last.width(), 0.05f, "右の端から字下げの分だけ内側");
     }
 
@@ -113,7 +129,7 @@ class LineBidiTest {
     void textIndentOfAnRtlParagraphOfLatinTextIsOnTheRight() {
         LayoutFragment p = frag(view("<div id=p dir=rtl style='width:200px;text-indent:40px'>abc</div>").frame(), "p");
         LineFragment l = p.lines[0];
-        LineFragment.Piece last = l.pieces()[l.pieces().length - 1];
+        LinePiece last = l.pieces()[l.pieces().length - 1];
         assertEquals(200 - 40, l.x() + last.x() + last.width(), 0.05f);
         assertEquals("abc", visual(l));
     }
@@ -195,7 +211,7 @@ class LineBidiTest {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < l.pieces().length; i++) sb.append(l.visual(i, l.pieces()[i].string()).trim()).append('|');
         assertEquals(G + G + "|" + B + B + "|" + A + A + "|", sb.toString());
-        LineFragment.Piece last = l.pieces()[l.pieces().length - 1];
+        LinePiece last = l.pieces()[l.pieces().length - 1];
         assertEquals(300, l.x() + last.x() + last.width(), 0.5f, "右の端まで揃える");
     }
 

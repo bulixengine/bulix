@@ -56,7 +56,7 @@ class InlineTextTest {
 
     private static String lineText(LineFragment l) {
         StringBuilder sb = new StringBuilder();
-        for (LineFragment.Piece p : l.pieces()) sb.append(p.string());
+        for (LinePiece p : l.pieces()) sb.append(p.string());
         return sb.toString();
     }
 
@@ -69,7 +69,7 @@ class InlineTextTest {
         LayoutFragment f = layout("<div id=t style=\"white-space:pre;tab-size:4\">ab\tc\t\td</div>", "t");
         Style st = textStyle(f);
         float sp = adv(" ", st), tab = 4 * sp;
-        LineFragment.Piece[] p = f.lines[0].pieces();
+        LinePiece[] p = f.lines[0].pieces();
         assertEquals(3, p.length, "タブは文字片に含めない（片はタブで切れる）");
         float c = InlineFlow.tabStop(adv("ab", st), tab, sp);
         assertEquals(c, p[1].x(), EPS, "c は ab の後の次のタブ位置");
@@ -149,7 +149,7 @@ class InlineTextTest {
     @Test
     void letterSpacingIsAddedAfterEveryCharacterOfAnElement() { // Chrome・Firefox と同じ（節の割り方で幅が変わらない。M8-6 ②）
         LayoutFragment f = layout("<div id=t>a<span style=\"letter-spacing:10px\">aa</span>a</div>", "t");
-        LineFragment.Piece[] p = f.lines[0].pieces();
+        LinePiece[] p = f.lines[0].pieces();
         assertEquals(3, p.length);
         Style span = p[1].text().style;
         float aa = adv("aa", span); // 文字ごとに 10px 足した幅
@@ -172,14 +172,14 @@ class InlineTextTest {
         assertTrue(f.lines.length >= 3);
         for (int i = 0; i < f.lines.length; i++) {
             LineFragment l = f.lines[i];
-            LineFragment.Piece last = l.pieces()[l.pieces().length - 1];
+            LinePiece last = l.pieces()[l.pieces().length - 1];
             float end = l.x() + last.x() + last.width();
             if (i < f.lines.length - 1) assertEquals(200f, end, 0.5f, "折り返した行は両端まで: 行 " + i);
             else assertTrue(end < 199f, "最終行は揃えない");
         }
         LayoutFragment all = layout("<p id=t style=\"width:200px;text-align:justify;text-align-last:justify\">" + words + "</p>", "t");
         LineFragment l = all.lines[all.lines.length - 1];
-        LineFragment.Piece last = l.pieces()[l.pieces().length - 1];
+        LinePiece last = l.pieces()[l.pieces().length - 1];
         assertEquals(200f, l.x() + last.x() + last.width(), 0.5f, "text-align-last: justify は最終行も揃える");
     }
 
@@ -193,10 +193,10 @@ class InlineTextTest {
             LayoutFragment f = layout("<p id=t dir=" + dir + " style=\"width:200px;text-align-last:justify\">ab&nbsp;cd&nbsp;ef</p>", "t");
             assertEquals(1, f.lines.length);
             LineFragment l = f.lines[0];
-            LineFragment.Piece[] p = l.pieces();
+            LinePiece[] p = l.pieces();
             assertEquals(3, p.length, dir + ": &nbsp; の後ろで割る");
             float left = Float.MAX_VALUE, right = -Float.MAX_VALUE;
-            for (LineFragment.Piece q : p) {
+            for (LinePiece q : p) {
                 left = Math.min(left, l.x() + q.x());
                 right = Math.max(right, l.x() + q.x() + q.width());
             }
@@ -212,7 +212,7 @@ class InlineTextTest {
         LayoutFragment f = layout("<p id=t style=\"width:200px;white-space:pre-wrap;text-align:justify\">" + words + "</p>", "t");
         assertTrue(f.lines.length >= 3);
         for (int i = 0; i < f.lines.length - 1; i++) {
-            LineFragment.Piece[] p = l(f, i);
+            LinePiece[] p = l(f, i);
             int n = p.length;
             assertEquals(" ", text(p[n - 1]), "行末の 2 つ目の空白は 1 字の小片: 行 " + i);
             assertTrue(text(p[n - 2]).endsWith(" ") && !text(p[n - 2]).isBlank());
@@ -222,11 +222,11 @@ class InlineTextTest {
         }
     }
 
-    private static LineFragment.Piece[] l(LayoutFragment f, int i) {
+    private static LinePiece[] l(LayoutFragment f, int i) {
         return f.lines[i].pieces();
     }
 
-    private static String text(LineFragment.Piece p) {
+    private static String text(LinePiece p) {
         return p.text().text.substring(p.start(), p.end());
     }
 
@@ -235,7 +235,7 @@ class InlineTextTest {
         LayoutFragment f = layout("<p id=t style=\"width:200px;text-align-last:justify\">東京<br>京城</p>", "t");
         assertEquals(2, f.lines.length);
         for (LineFragment l : f.lines) {
-            LineFragment.Piece[] p = l.pieces();
+            LinePiece[] p = l.pieces();
             assertEquals(2, p.length, "字ごとに割る");
             assertEquals(0f, p[0].x(), EPS);
             assertEquals(200f, p[1].x() + p[1].width(), 0.5f, "強制改行の前の行も text-align-last で揃える");
@@ -255,7 +255,7 @@ class InlineTextTest {
     void textTransformIsAppliedOnTheInputSide() {
         LayoutFragment f = layout("<div id=t><span style=\"text-transform:uppercase\">abc</span> <span style=\"text-transform:capitalize\">hello world</span>"
                 + " <span style=\"text-transform:lowercase\">XYZ</span>​</div>", "t");
-        LineFragment.Piece[] p = f.lines[0].pieces();
+        LinePiece[] p = f.lines[0].pieces();
         assertEquals(List.of("ABC", "Hello World", "xyz"), List.of(p[0].string(), p[1].string(), p[2].string()),
                 "uppercase・capitalize・lowercase");
         // ゼロ幅の空白は折り返しの機会として中身に残し、幅 0 の片になる（M8-16 ⑰。以前は箱の中身から除いた）
@@ -272,7 +272,7 @@ class InlineTextTest {
         List<String> inc = SpikeView.dump(v.frame());
         assertEquals(SpikeView.dump(v.scratch()), inc);
         LayoutFragment f = frag(v.layout.root(), "t");
-        LineFragment.Piece[] p = f.lines[0].pieces();
+        LinePiece[] p = f.lines[0].pieces();
         assertEquals("ABC", p[0].string());
         assertEquals("DEF", p[1].string());
     }
@@ -348,7 +348,7 @@ class InlineTextTest {
         for (String b : bodies) { // min-content の幅で組むと、どの塊も 1 行に収まる（塊の途中で割れない）
             LayoutFragment f = layout("<div id=t style=\"width:min-content\">" + b + "</div>", "t");
             for (LineFragment l : f.lines) {
-                for (LineFragment.Piece p : l.pieces()) {
+                for (LinePiece p : l.pieces()) {
                     String s = p.string().stripTrailing();
                     if (!s.isEmpty() && adv(s, p.text().style) > f.width + 0.5f) fails.add(b + " 片 [" + s + "] が幅 " + f.width + " を超える");
                 }
