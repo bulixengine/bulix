@@ -24,19 +24,7 @@ public final class FieldInput {
         return !beforeInput.isDefaultPrevented();
     }
 
-    /**
-     * 打った結果の値を DOM へ書き、{@code placeSelection} で選択を置いてから {@code input} を送る（今の値と同じなら選択だけ）。前の値は DOM の今の値で
-     * 見る（受け手やページが値を替えた後に、前に知らせた値と比べて黙らない。M6f-10）。
-     */
-    void commitTextEdit(HtmlNode control, String newValue, String data, String inputType, Runnable placeSelection) {
-        String safeValue = newValue != null ? newValue : "";
-        boolean changed = !safeValue.equals(control.getAttributeOr("value", ""));
-        if (changed) write(control, safeValue);
-        placeSelection.run();
-        if (changed) control.dispatchEvent(CoreEvent.input("input", data, false, inputType));
-    }
-
-    /** 欄の値だけを DOM へ書く（取り消しとやり直し・つまみも使う。イベントは呼び手が送る）。文書から外れた欄にも書く。 */
+    /** 欄の値だけを DOM へ書く（編集・取り消しとやり直し・つまみ。イベントは呼び手が送る）。 */
     void write(HtmlNode control, String value) {
         if (control instanceof HtmlElement el) el.captureFormDefaults();
         view.edits().value(control, value);

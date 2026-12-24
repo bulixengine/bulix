@@ -300,13 +300,18 @@ final class EditText {
         return pt.node() == it.node() && pt.offset() == 0 ? EditParagraph.before(it) : EditParagraph.after(it);
     }
 
-    /**
-     * 選択のうち編集が変える範囲 {始点, 終点}（Chrome の実測どおり）: 終点が編集できない部分（島）の中なら、その島の手前まで（見えている選択の
-     * 終わりと同じ所）。始点か anchor が島の中なら、編集は何も変えない（null）。
-     */
+    /** 選択 {@code sel} の {@link #editRange(DomPoint, DomPoint, DomPoint)}。 */
     DomPoint @Nullable [] editRange(HtmlSelection sel) {
-        DomPoint s = outside(DomSelectionNav.startPoint(sel)), e = outside(DomSelectionNav.endPoint(sel));
-        if (!DomSelectionNav.editable(host(), s.node()) || !DomSelectionNav.editable(host(), DomSelectionNav.anchorPoint(sel).node())) return null;
+        return editRange(DomSelectionNav.startPoint(sel), DomSelectionNav.endPoint(sel), DomSelectionNav.anchorPoint(sel));
+    }
+
+    /**
+     * 選択 {@code start}〜{@code end} のうち編集が変える範囲 {始点, 終点}（Chrome の実測どおり）: 終点が編集できない部分（島）の中なら、その島の手前まで（見えて
+     * いる選択の終わりと同じ所）。始点か {@code anchor} が島の中なら、編集は何も変えない（null）。
+     */
+    DomPoint @Nullable [] editRange(DomPoint start, DomPoint end, DomPoint anchor) {
+        DomPoint s = outside(start), e = outside(end);
+        if (!DomSelectionNav.editable(host(), s.node()) || !DomSelectionNav.editable(host(), anchor.node())) return null;
         if (!DomSelectionNav.editable(host(), e.node())) {
             int island = objectAround(e);
             if (island < 0) return null;

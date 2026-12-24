@@ -177,7 +177,7 @@ final class EditLab implements AutoCloseable {
     // ---- 木の写し ----
 
     /** ある時の文書の木（節の実体・文字列・欄の値）と、編集の対象の選択。 */
-    record Snapshot(List<HtmlNode> nodes, List<String> data, String html, EditHistory.Selected selection, String at) {
+    record Snapshot(List<HtmlNode> nodes, List<String> data, String html, TargetEditor.Selected selection, String at) {
         /** 同じ節が同じ中身で同じ所に並ぶか（作り直した節なら、中身が同じでも違う）。 */
         boolean sameTree(Snapshot o) {
             if (nodes.size() != o.nodes.size() || !data.equals(o.data)) return false;
@@ -199,7 +199,7 @@ final class EditLab implements AutoCloseable {
         List<HtmlNode> nodes = new ArrayList<>();
         List<String> data = new ArrayList<>();
         copy(host.parent(), 0, nodes, data);
-        EditHistory.Selected s = edit.editor(target).selected(target);
+        TargetEditor.Selected s = edit.editor(target).selected(target);
         String at = target == host ? path(s.anchor()) + "->" + path(s.focus()) : target.tag + " " + s.anchor().offset() + "->" + s.focus().offset();
         return new Snapshot(nodes, data, host.getInnerHTML(), s, at);
     }

@@ -23,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 /**
- * 引いた文字（{@link DragTextEdit}。M6a-9）: 引いている間と落とす途中に、打つ・選び直す・スクリプトが中身を変える・編集を禁じる・外すが割り込んでも、消えるのは
+ * 引いた文字（{@link DragTextEdit}。M6a-9）: 引いている間と落とす途中に、打つ・選び直す・スクリプトが中身を変える・組み直す・編集を禁じる・外すが割り込んでも、消えるのは
  * 運んだ文字だけ。Chrome との比較は {@link ContentEditableDragsTest}。
  */
 class DraggedTextTest {
@@ -58,8 +58,8 @@ class DraggedTextTest {
     private static final String[] MOMENTS = {"during", "dragover", "dragleave", "drop", "beforeinput:deleteByDrag", "input:deleteByDrag", "blur", "change", "focus",
             "beforeinput:insertFromDrop", "input:insertFromDrop"};
     /** 割り込むこと。どれも、自分では文字を消さない。 */
-    private static final String[] ACTIONS = {"select", "select", "collapse", "put", "put", "readonly", "disabled", "remove", "free", "focus", "blur", "wrap", "keys", "prevent",
-            "Escape"};
+    private static final String[] ACTIONS = {"select", "select", "collapse", "put", "put", "readonly", "disabled", "remove", "free", "focus", "blur", "wrap", "rerender", "rerender",
+            "prefix", "keys", "prevent", "Escape"};
     /** 中身（どの文字も 1 つの対象にしか無い）。 */
     private static final String[] TEXTS = {"abcd", "eghk", "mnop", "qsuv", "wxyz"};
 
@@ -105,22 +105,28 @@ class DraggedTextTest {
             assertEquals(copied ? sorted(before + carried) : before, after, "消えたか、余分に増えた文字がある");
             boolean back = same && from.equals(to) && "move".equals(told[0]); // 受け手が、元の所へ入れさせた
             if (told[0] != null && !s.prevented && !back) assertEquals(copied ? "copy" : same ? "none" : "move", told[0]);
-            if (!s.rewrote) undo(p, texts, now);
+            undo(p, texts, now);
             return copied ? 2 : same ? 0 : 1;
         }
     }
 
-    /** 取り消しは、全部の対象を落とす前へ戻すか、何もしない。戻ったなら、やり直しで落とした後になる。 */
+    /**
+     * 取り消しは、全部の対象を落とす前へ戻すか、何もしない。戻ったなら、やり直しで落とした後になる。途中でスクリプトが中身を書き替えていても同じで、足した文字
+     * （{@code 7}）も減らない（M6a-12）。
+     */
     private static void undo(EditPage p, List<String> before, List<String> after) {
         for (String t : TARGETS) {
             HTMLElement e = p.element(t);
             if (!e.isConnected() || (Scene.field(e) ? e.hasAttribute("readonly") || e.hasAttribute("disabled") : !e.isContentEditable())) continue;
             e.focus();
+            long added = added(p);
             p.key("z", KeyMods.CONTROL);
             List<String> now = texts(p);
             assertTrue(now.equals(before) || now.equals(after), "半分だけ戻った: " + now);
+            assertEquals(added, added(p), "取り消しで、スクリプトの足した文字が変わった");
             p.key("y", KeyMods.CONTROL);
             assertEquals(after, texts(p), "やり直し");
+            assertEquals(added, added(p), "やり直しで、スクリプトの足した文字が変わった");
             return;
         }
     }
@@ -131,8 +137,8 @@ class DraggedTextTest {
         private final Random random;
         private final List<String> story;
         private final List<String> during = new ArrayList<>();
-        /** ドラッグの既定の動作を止めたか（伝える効果は頁の選んだもの）と、中身を書き替えたか（編集の根の取り消しは、替えた所では Chrome と同じく位置で戻す）。 */
-        boolean prevented, rewrote;
+        /** ドラッグの既定の動作を止めたか（伝える効果は頁の選んだもの）。 */
+        boolean prevented;
 
         Scene(EditPage p, Random random, List<String> story) {
             this.p = p;
@@ -142,18 +148,17 @@ class DraggedTextTest {
 
         void plan() {
             String at = MOMENTS[random.nextInt(MOMENTS.length)], action = ACTIONS[random.nextInt(ACTIONS.length)];
-            if (at.equals("beforeinput:insertFromDrop") && action.equals("select")) action = "collapse"; // ここで範囲を選ぶのは、それを替えよという頁の指示（Chrome も同じ）
             if (at.equals("during")) {
                 during.add(action);
                 return;
             }
-            String type = at.split(":")[0], input = at.contains(":") ? at.substring(at.indexOf(':') + 1) : null, act = action;
+            String type = at.split(":")[0], input = at.contains(":") ? at.substring(at.indexOf(':') + 1) : null;
             p.document.addEventListener(type, new EventListener() {
                 @Override
                 public void handleEvent(Event e) {
                     if (input != null && !input.equals(((InputEvent) e).getInputType())) return;
                     p.document.removeEventListener(type, this, true);
-                    act(at, act, e);
+                    act(at, action, e);
                 }
             }, true);
         }
@@ -178,6 +183,8 @@ class DraggedTextTest {
                     if (p.document.getActiveElement() instanceof HTMLElement active) active.blur();
                 }
                 case "wrap" -> wrap(e);
+                case "rerender" -> p.rerender(id);
+                case "prefix" -> put(e, 0);
                 case "keys" -> {
                     if (event != null) return; // キーはイベントの外から来る
                     p.key("a", KeyMods.CONTROL);
@@ -204,7 +211,6 @@ class DraggedTextTest {
         }
 
         private void put(HTMLElement e, int at) {
-            rewrote = true;
             switch (e) {
                 case HTMLInputElement i -> i.setRangeText("7", Math.min(at, i.getValue().length()), Math.min(at, i.getValue().length()));
                 case HTMLTextAreaElement t -> t.setRangeText("7", Math.min(at, t.getValue().length()), Math.min(at, t.getValue().length()));
@@ -216,7 +222,6 @@ class DraggedTextTest {
 
         private void wrap(HTMLElement e) {
             if (field(e) || e.getFirstChild() == null) return;
-            rewrote = true;
             Element b = p.document.createElement("b");
             Node child = e.getFirstChild();
             e.insertBefore(b, child);
@@ -239,6 +244,11 @@ class DraggedTextTest {
     /** 対象ごとの中身（スクリプトの足した数字を除く）。 */
     private static List<String> texts(EditPage p) {
         return Arrays.stream(TARGETS).map(t -> p.text(t).replace("7", "")).toList();
+    }
+
+    /** スクリプトの足した数字の数。 */
+    private static long added(EditPage p) {
+        return Arrays.stream(TARGETS).flatMapToInt(t -> p.text(t).chars()).filter(c -> c == '7').count();
     }
 
     private static String letters(EditPage p) {

@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
  * 利用者が選んでいる範囲。Selection API の {@code Selection}（{@code window.getSelection()} / {@code document.getSelection()}）。
  *
  * 範囲は 1 つだけ持つ（Chrome と同じ）。{@code anchor} は選び始めた側、{@code focus} は動かす側で、
- * 後ろ向きに選んだとき範囲の始点が focus になる。変更のたびに文書へ {@code selectionchange} が届く。
+ * 後ろ向きに選んだとき範囲の始点が focus になる。変わると、今の仕事が終わった所で文書へ {@code selectionchange} が届く（続けて変えても 1 回）。
  */
 @ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable

@@ -454,13 +454,45 @@ public class RangeSelectionTest {
     @Test
     void selectionChangeEventIsDispatched() {
         List<String> events = new ArrayList<>();
-        doc.addEventListener("selectionchange", e -> events.add(e.getType()));
         Selection s = doc.getSelection();
+        doc.addEventListener("selectionchange", e -> events.add(e.getType() + " " + s.getRangeCount()));
         s.collapse(hello, 1);
         s.extend(hello, 3);
+        assertEquals(List.of(), events, "変えた所では送らない");
+        doc.window().performMicrotaskCheckpoint();
+        assertEquals(List.of("selectionchange 1"), events, "続けて変えても 1 回");
         s.removeAllRanges();
+        doc.window().performMicrotaskCheckpoint();
         s.removeAllRanges(); // 変わらないので送らない
-        assertEquals(List.of("selectionchange", "selectionchange", "selectionchange"), events);
+        doc.window().performMicrotaskCheckpoint();
+        assertEquals(List.of("selectionchange 1", "selectionchange 0"), events);
+    }
+
+    /** 受け手が選択を同じ所へ置き直しても、知らせは続かない。 */
+    @Test
+    void selectingTheSamePlaceAgainIsNotAChange() {
+        int[] heard = {0};
+        Selection s = doc.getSelection();
+        doc.addEventListener("selectionchange", e -> {
+            heard[0]++;
+            if (s.isCollapsed()) {
+                s.collapse(hello, 2);
+                s.collapseToEnd();
+            } else {
+                s.setBaseAndExtent(hello, 3, hello, 1);
+            }
+        });
+        s.setBaseAndExtent(hello, 3, hello, 1);
+        doc.window().performMicrotaskCheckpoint();
+        assertEquals(1, heard[0]);
+        assertEquals("backward", s.getDirection());
+        s.setBaseAndExtent(hello, 1, hello, 3); // 向きだけが違うのも変更（受け手が元の向きへ戻すので 2 回）
+        doc.window().performMicrotaskCheckpoint();
+        assertEquals(3, heard[0]);
+        s.collapse(hello, 2);
+        doc.window().performMicrotaskCheckpoint();
+        assertEquals(4, heard[0]);
+        assertFalse(doc.window().hasPendingMicrotasks());
     }
 
     @Test

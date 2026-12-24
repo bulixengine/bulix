@@ -4,15 +4,21 @@ import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.core.dom.node.DragDataStore;
 import io.github.bulixengine.core.dom.node.EditableDom;
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.HtmlSelection;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * 編集の対象（入力欄と {@code contenteditable} の編集の根）の文字をドラッグで動かす・写す、受け手が {@code dragover} と {@code drop} を止めなかったときの既定の
  * 動作（M6f-3F・M6a-9）。
  *
  * <p>元の範囲は覚えない。覚えるのは運ぶ文字（{@link Picked}）だけで、消してよいのは「今の選択」が、その文字のままのとき。途中で選択や中身が替わっても、消えるのは
- * 運んだ文字だけになる。条件は、効果を示すとき（{@link #effect}）と、受け手が済んだ後（{@link #drop}）に、その時の文書へ聞く。移動（{@code deleteByDrag} →
- * 落とす先を選ぶ → {@code insertFromDrop}）は履歴の 1 つの操作。順も、選択を消すのも、その場で聞くのも Chrome と同じ。</p>
+ * 運んだ文字だけになる。条件は、効果を示すとき（{@link #effect}）と、受け手が済んだ後（{@link #drop}）に、その時の文書へ聞く。</p>
+ *
+ * <p>移動は履歴の 1 つの操作で、消すのと入れるのの間に頁のコードは動かない（M6a-12）: 両方の {@code beforeinput}（{@code deleteByDrag} と
+ * {@code insertFromDrop}）→ もう 1 度確かめる → 消して入れる → 両方の {@code input}。頁は、運んだ文字がどこにも無い所も、2 つある所も見ない（Chrome は、消して知らせた
+ * 後に、入れてよいかを聞く）。</p>
  */
 final class DragTextEdit {
     /** 編集の対象から引いた選択: 対象と、引き始めた時の文字。 */
@@ -39,12 +45,18 @@ final class DragTextEdit {
         return null;
     }
 
-    /** {@code node} の点へ文字を落とせる編集の対象（無ければ null）。引いた選択 {@code from} そのものの上には落とせない。 */
+    /** {@code node} の点へ文字を落とせる編集の対象（無ければ null）。引いた選択 {@code from} そのものの上と、その中にある別の対象には落とせない。 */
     @Nullable
     private HtmlNode targetAt(HtmlNode node, double x, double y, @Nullable Picked from) {
         HtmlNode to = ownerOf(node);
         if (to == null || !edit.writable(to) || to != node && !EditableDom.isContentEditable(node)) return null;
-        return from != null && from.owner() == to && edit.editor(to).covers(to, x, y) ? null : to;
+        return from != null && (from.owner() == to ? edit.editor(to).covers(to, x, y) : holds(from.owner(), to)) ? null : to;
+    }
+
+    /** 編集の根 {@code owner} の今の選択の中に、別の対象 {@code to} があるか（選択を消すと、{@code to} も消える）。 */
+    private static boolean holds(HtmlNode owner, HtmlNode to) {
+        HtmlSelection sel = owner == to || !owner.contains(to) ? null : DomSelectionNav.selectionInside(owner);
+        return sel != null && sel.containsNode(to, true);
     }
 
     /** 点の下に、空でない選択のある編集の対象（{@code pressed} は点の下の節。無ければ null）。 */
@@ -84,29 +96,33 @@ final class DragTextEdit {
     }
 
     /**
-     * 運んだ文字を {@code aim} へ落とし、入れた文字を選ぶ。{@code does} が移動なら、先に引いた選択を消す。行った効果を返す: 消せなければ写しただけ（{@code copy}）、
-     * 入れられなければ {@code none}（消した文字は戻す。Chrome は消えたままにする）。
+     * 運んだ文字を {@code aim} へ落とし、入れた文字を選ぶ。{@code does} が移動なら、引いた選択を消す。行った効果を返す: 消せなければ写しただけ（{@code copy}）、
+     * 入れられなければ何も変えずに {@code none}。
      */
     String drop(Aim aim, DragDataStore data, String does, @Nullable Picked from) {
-        HtmlNode to = aim.target();
         String s = data.plainText();
-        if (s == null || s.isEmpty() || !edit.writable(to) || !aim.place().stands()) return "none";
-        boolean moves = from != null && does.equals("move"), within = moves && from.owner() == to;
+        if (s == null || s.isEmpty() || !edit.writable(aim.target()) || !aim.place().stands()) return "none";
         String[] done = {"none"};
-        edit.edit(to, () -> {
-            TargetEditor.Place at = aim.place(), left = !moves || !movable(from) ? null
-                    : edit.editor(from.owner()).delete(from.owner(), from.text(), "deleteByDrag", within ? at : null);
-            String now = moves && left == null ? "copy" : does;
-            if (!DragDataStore.isEffectAllowed(data.effectAllowed(), now)) return false;
-            if (left != null && within) at = left;
-            if (focus.focused() != to) focus.focus(to, false);
-            if (edit.writable(to) && at.select() && edit.editor(to).insert(to, s, "insertFromDrop", true)) {
-                done[0] = now;
-                return true;
-            }
-            if (left != null) edit.abandon();
-            return false;
+        edit.edit(aim.target(), () -> {
+            done[0] = land(aim, s, data.effectAllowed(), does, from);
+            return !done[0].equals("none");
         });
         return done[0];
+    }
+
+    private String land(Aim aim, String s, String allowed, String does, @Nullable Picked from) {
+        HtmlNode to = aim.target(), owner = from != null && does.equals("move") ? from.owner() : null;
+        TargetEditor.Edit in = edit.editor(to).insertion(to, s, "insertFromDrop", aim.place());
+        TargetEditor.Edit out = owner == null || !movable(from) ? null
+                : edit.editor(owner).deletion(owner, from.text(), "deleteByDrag", owner == to ? aim.place() : null);
+        if (out != null && !out.ask()) out = null;
+        if (!DragDataStore.isEffectAllowed(allowed, owner != null && out == null ? "copy" : does) || !in.ask()) return "none";
+        if (out != null && (!out.stands() || holds(owner, to))) out = null; // 聞いている間に、選択が替わった
+        String now = owner != null && out == null ? "copy" : does;
+        if (!DragDataStore.isEffectAllowed(allowed, now) || !edit.make(out == null ? List.of(in) : List.of(out, in))) return "none";
+        if (out != null) out.tell();
+        if (focus.focused() != to) focus.focus(to, false);
+        in.tell();
+        return now;
     }
 }

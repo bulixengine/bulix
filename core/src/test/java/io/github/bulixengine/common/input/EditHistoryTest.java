@@ -2,7 +2,6 @@ package io.github.bulixengine.common.input;
 
 import static io.github.bulixengine.common.input.EditPage.TARGETS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.host.KeyMods;
 import io.github.bulixengine.web.Element;
@@ -11,7 +10,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 取り消しとやり直しの単位（{@link EditHistory}。M6a-9）: 履歴は文書に 1 本で、1 回の操作（欄の間の移動も）は 1 つの単位。結果・選択・フォーカス・
- * イベントの順は、実機の Chrome で測ったもの。
+ * イベントの順は、実機の Chrome で測ったもの（移動の途中のイベントの順だけは違う。両方へ聞いてから変える。M6a-12）。頁が途中で中身を組み直すときは
+ * {@link EditIntegrityTest}。
  */
 class EditHistoryTest {
     /** 選んだ字を引いて落とす: 元から消えて、落とした字が選ばれ、1 回の取り消しで両方の欄と元の選択・フォーカスへ戻り、1 回でやり直せる。 */
@@ -26,7 +26,7 @@ class EditHistoryTest {
                     assertEquals(moved, p.text(to), name);
                     if (!from.equals(to)) assertEquals("ad", p.text(from), name);
                     assertEquals(to + " " + (moved.length() - 2) + "-" + moved.length(), p.selected(), name + ": 落とした字が選ばれる");
-                    assertEquals("beforeinput:deleteByDrag@" + from + " input:deleteByDrag@" + from + " beforeinput:insertFromDrop@" + to + " input:insertFromDrop@" + to,
+                    assertEquals("beforeinput:deleteByDrag@" + from + " beforeinput:insertFromDrop@" + to + " input:deleteByDrag@" + from + " input:insertFromDrop@" + to,
                             p.fired(), name);
                     p.key("z", KeyMods.CONTROL);
                     assertEquals("abcd", p.text(to), name + ": 取り消し");
@@ -63,7 +63,7 @@ class EditHistoryTest {
         }
     }
 
-    /** {@code beforeinput} で消すのを止めれば、写すだけになる。入れるのを止めれば、消した字は戻り、履歴にも残らない（Chrome は字を失う）。 */
+    /** {@code beforeinput} で消すのを止めれば、写すだけになる。入れるのを止めれば、始めから何も変わらず、履歴にも残らない（Chrome は字を失う）。 */
     @Test
     void stoppingHalfOfAMoveLosesNothing() {
         for (String from : TARGETS) {
@@ -85,7 +85,7 @@ class EditHistoryTest {
                     assertEquals("abcd", p.text(to), name + ": 入れるのを止めた");
                     assertEquals("abcd", p.text(from), name);
                     assertEquals(from + " 1-3", p.selected(), name);
-                    assertTrue(p.fired().endsWith(" beforeinput:insertFromDrop@" + to + " input:historyUndo@" + from), name + ": 戻したことも input で知らせる");
+                    assertEquals("beforeinput:deleteByDrag@" + from + " beforeinput:insertFromDrop@" + to, p.fired(), name + ": 変わっていないので input は送らない");
                     p.key("z", KeyMods.CONTROL);
                     p.key("y", KeyMods.CONTROL);
                     assertEquals("abcd abcd ", p.text(from) + " " + p.text(to) + " " + p.fired(), name + ": 履歴に残らない");
@@ -191,7 +191,11 @@ class EditHistoryTest {
                         assertEquals(now + " abcd", p.text(t) + " " + p.text(before), name);
                         assertEquals(EditPage.travelled("historyUndo", before, before), p.fired(), name + ": 書き込めない対象へは何も送らない");
                         p.free(t);
-                        if (changed) continue; // 欄の値が替わっていれば戻せず、編集の根では同じ位置の文字を戻す（Chrome と同じ）
+                        if (changed) { // 替わった文字を、位置だけで書き換えない（Chrome は書き換える）
+                            p.key("z", KeyMods.CONTROL);
+                            assertEquals("12345 abcd", p.text(t) + " " + p.text(before), name + ": 書き込めても、替わった中身は戻さない");
+                            p.replace(t, "aXbcd");
+                        }
                         p.key("z", KeyMods.CONTROL);
                         assertEquals("abcd abcd", p.text(t) + " " + p.text(before), name + ": また書き込めるようになれば戻せる");
                         p.lock(t, lock);
@@ -208,7 +212,7 @@ class EditHistoryTest {
         }
     }
 
-    /** 2 つの対象を変えた移動は、両方を戻すか、何もしない（片側に書き込めなくても、文字は消えず、2 重にもならない）。 */
+    /** 2 つの対象を変えた移動は、両方を戻すか、何もしない（片側に書き込めなくても、片側が文書に無くても、文字は消えず、2 重にもならない）。 */
     @Test
     void aMoveIsUndoneOnBothSidesOrNotAtAll() {
         for (String from : TARGETS) {
@@ -216,7 +220,6 @@ class EditHistoryTest {
                 if (from.equals(to)) continue;
                 for (String side : new String[] {from, to}) {
                     for (String lock : EditPage.LOCKS) {
-                        if (lock.equals("remove")) continue; // 外した側は、残った側だけを戻す
                         try (EditPage p = new EditPage()) {
                             String name = from + " → " + to + "、" + side + " " + lock;
                             String elsewhere = java.util.Arrays.stream(TARGETS).filter(t -> !t.equals(from) && !t.equals(to)).findFirst().orElseThrow();
@@ -253,10 +256,10 @@ class EditHistoryTest {
                     if (((io.github.bulixengine.web.InputEvent) e).getInputType().equals("deleteByDrag")) p.replace(t, "zz");
                 });
                 p.drag(t, t, 0);
-                assertEquals("abzz", p.text(t), "値が替われば、始めに入る（Chrome と同じ）");
+                assertEquals("zz", p.text(t), "知らせた時には入れ終えているので、頁の書いた値が残る");
                 p.fired();
                 p.key("z", KeyMods.CONTROL);
-                assertEquals("abzz ", p.text(t) + " " + p.fired());
+                assertEquals("zz ", p.text(t) + " " + p.fired());
             }
         }
     }

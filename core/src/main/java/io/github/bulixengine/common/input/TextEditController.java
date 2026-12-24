@@ -11,6 +11,7 @@ import io.github.bulixengine.platform.window.KeyCodes;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -29,7 +30,7 @@ public final class TextEditController {
     private static final double MULTI_CLICK_PX = 4;
 
     private final EngineView view;
-    private final EditHistory history = new EditHistory(this::writable);
+    private final EditHistory history;
     private final FieldEditor fields;
     private final HostEditor hosts;
     /** 取り消した操作のある欄へフォーカスを移す口。 */
@@ -53,6 +54,7 @@ public final class TextEditController {
     TextEditController(EngineView view, InputDevice device, FieldInput input, Consumer<HtmlNode> refocus) {
         this.view = view;
         this.device = device;
+        this.history = new EditHistory(this::writable, input::write);
         this.fields = new FieldEditor(view, input, history);
         this.hosts = new HostEditor(view, history);
         this.refocus = refocus;
@@ -155,7 +157,7 @@ public final class TextEditController {
             case KeyCodes.C, KeyCodes.X -> changed(copy(editor, target, key == KeyCodes.X));
             case KeyCodes.V -> {
                 String s = device.clipboard().get();
-                yield changed(s == null || s.isEmpty() || editor.insert(target, s, "insertFromPaste", false));
+                yield changed(s == null || s.isEmpty() || history.perform(editor.insertion(target, s, "insertFromPaste", null)));
             }
             default -> changed(editor.key(target, key, mods));
         };
@@ -166,7 +168,7 @@ public final class TextEditController {
         if (!editor.selected(target).isRange()) return true;
         String s = editor.selectedText(target);
         device.clipboard().set(s);
-        return !cut || editor.delete(target, s, "deleteByCut", null) != null;
+        return !cut || history.perform(editor.deletion(target, s, "deleteByCut", null));
     }
 
     /**
@@ -179,7 +181,23 @@ public final class TextEditController {
     }
 
     /**
-     * 今 戻せる最も新しい操作を取り消す（{@code redo} なら、取り消した操作をやり直す）。履歴はビューに 1 本なので、別の欄の操作も新しい順に戻り、フォーカスは
+     * 頁へ聞き終えた {@code edits} を、今の操作（{@link #edit} の中）で続けて行う。間に頁のコードは動かない。前の編集のせいで後の編集が行えなければ（文字が消えて、
+     * 落とす先が見えなくなった）、行った分を元に戻す。全て行ったか。
+     */
+    boolean make(List<TargetEditor.Edit> edits) {
+        EditHistory.Unit unit = history.unit();
+        int steps = unit.size();
+        TargetEditor.Selected before = edits.getFirst().selected();
+        for (TargetEditor.Edit e : edits) {
+            if (e.make()) continue;
+            if (unit.size() > steps && history.takeBack(unit, steps)) editor(before.target()).select(before);
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * 今 戻せる最も新しい操作を取り消す（{@code redo} なら、取り消した操作をやり直す）。履歴はビューに 1 本なので、別の欄の操作も新しい順に戻り、選択とフォーカスは
      * その欄へ移る。{@code beforeinput} は操作を始めた欄（もう書き込めなければ、変えた欄）へ、{@code input} はそこと、操作の変えた全ての欄へ送る（どれも
      * Chrome と同じ）。
      */
@@ -188,35 +206,19 @@ public final class TextEditController {
         EditHistory.Unit unit = history.next(redo);
         if (unit == null) return false;
         String type = redo ? "historyRedo" : "historyUndo";
-        HtmlNode start = unit.place(false).target(), asked = writable(start) ? start : unit.targets().stream().filter(this::writable).findFirst().orElseThrow();
+        HtmlNode start = unit.place(false).target(), asked = writable(start) ? start : unit.targets().getFirst();
         if (!editor(asked).allows(asked, type) || !writable(asked) || history.next(redo) != unit) return false; // 受け手が止めたか、戻せなくした
         history.apply(unit, redo);
-        restored(unit, asked, redo, type);
-        return true;
-    }
-
-    /**
-     * 今の操作（{@link #edit} の中）をやめる: ここまでの変更を元に戻し、選択とフォーカスも操作の前へ戻す。変わった欄は、もう送った {@code input} の後で
-     * 中身が戻ったことを {@code input} で知る。
-     */
-    void abandon() {
-        EditHistory.Unit unit = history.unit();
-        unit.rollback();
-        restored(unit, null, false, "historyUndo");
-    }
-
-    /** 変更を戻した（{@code redo} ならやり直した）操作 {@code unit} の選択とフォーカスを戻し、{@code asked} と変わった欄へ {@code input} を送る。 */
-    private void restored(EditHistory.Unit unit, @Nullable HtmlNode asked, boolean redo, String type) {
-        EditHistory.Selected to = unit.place(redo);
+        TargetEditor.Selected to = unit.place(redo);
         HtmlNode at = to.target();
         if (at.isConnected() && isEditableTarget(at) && UiFocus.isMouseFocusable(at)) { // 外した・禁じた対象へは戻らない
             if (at != view.interactionState().focusedNode()) refocus.accept(at);
             editor(at).select(to);
         }
-        Set<HtmlNode> told = new LinkedHashSet<>();
-        if (asked != null) told.add(asked);
+        Set<HtmlNode> told = new LinkedHashSet<>(List.of(asked));
         told.addAll(unit.targets());
         for (HtmlNode t : told) if (writable(t)) editor(t).sendInput(t, type);
+        return true;
     }
 
     /** キャレットを {@code index} へ置く（{@code extend} なら選択を広げる。入力欄用）。 */
