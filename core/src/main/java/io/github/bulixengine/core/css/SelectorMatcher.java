@@ -425,9 +425,7 @@ public final class SelectorMatcher {
             };
             default -> false;
         };
-        if (editableControl) {
-            return !node.hasAttribute("readonly") && !node.hasAttribute("disabled");
-        }
+        if (editableControl) return io.github.bulixengine.core.dom.node.TextControls.isMutable(node);
         // contenteditable は編集ホストとその子孫（false の島は除く。M6f-3E）
         return io.github.bulixengine.core.dom.node.EditableDom.isContentEditable(node);
     }

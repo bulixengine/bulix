@@ -4,10 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.common.input.DomSelectionNav.DomPoint;
+import io.github.bulixengine.common.input.DragTextEdit.Picked;
 import io.github.bulixengine.common.input.EditText.Cut;
 import io.github.bulixengine.common.input.EditText.Row;
 import io.github.bulixengine.core.box.BoxNode;
+import io.github.bulixengine.core.dom.node.DragDataStore;
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.TextControls;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -298,11 +301,12 @@ class EditPropertyTest {
                 EditText was = lab.text;
                 int a = r.nextInt(was.length() + 1), f = r.nextInt(was.length() + 1);
                 lab.select(was.caretAt(a), was.caretAt(f));
-                TargetEditor.SourceSelection source = dragged(lab, lab.host);
-                if (source == null) continue;
+                Picked picked = picked(lab, lab.host);
+                if (picked == null) continue;
                 EditLab.Snapshot before = lab.snapshot();
-                String rest = letters(was.text(0, source.from()) + was.text(source.to(), was.length())), text = letters(source.text());
-                boolean done = DragTextEdit.performDrop(lab.edit, lab.input.focus(), lab.host, r.nextInt(300), r.nextInt(120), source.text(), "move", source);
+                DomPoint[] range = was.editRange(lab.selection());
+                String rest = letters(was.text(0, was.offsetOf(range[0])) + was.text(was.offsetOf(range[1]), was.length())), text = letters(picked.text());
+                boolean done = drop(lab, picked, lab.host, r.nextInt(300), r.nextInt(120));
                 lab.read();
                 EditLab.Snapshot after = lab.snapshot();
                 String now = letters(lab.text.text()), why = null;
@@ -320,11 +324,24 @@ class EditPropertyTest {
         assertTrue(moved > 500, "動かした数が少ない: " + moved);
     }
 
-    /** 対象 {@code target} の選択の上を押したときの、ドラッグの元（選択が無いか、画面に無ければ null）。 */
+    private static DragTextEdit drags(EditLab lab) {
+        return new DragTextEdit(lab.view, lab.edit, lab.input.focus());
+    }
+
+    /** 対象 {@code target} の選択の上（キャレットの所）を押して引いた選択（選択が無いか、画面に無ければ null）。 */
     @Nullable
-    private static TargetEditor.SourceSelection dragged(EditLab lab, HtmlNode target) {
+    private static Picked picked(EditLab lab, HtmlNode target) {
         float[] caret = lab.edit.caretRect(target);
-        return caret == null ? null : lab.edit.editor(target).selectionAt(target, caret[0], caret[1] + caret[3] / 2);
+        return caret == null || drags(lab).selectedAt(target, caret[0], caret[1] + caret[3] / 2) == null ? null : drags(lab).pick(target);
+    }
+
+    /** 引いた選択を {@code to} の点へ落とす（受け手の無い {@code dragover} と {@code drop} と同じ順に聞く）。落とせたか。 */
+    private static boolean drop(EditLab lab, Picked picked, HtmlNode to, double x, double y) {
+        DragDataStore data = new DragDataStore(DragDataStore.Mode.READ_WRITE);
+        data.putString("text/plain", picked.text());
+        String effect = drags(lab).effect(to, x, y, data, picked);
+        DragTextEdit.Aim aim = effect.equals("none") ? null : drags(lab).aim(to, x, y, picked);
+        return aim != null && !drags(lab).drop(aim, data, effect, picked).equals("none");
     }
 
     private static String letters(String s) {
@@ -362,13 +379,13 @@ class EditPropertyTest {
             lab.view.queryFrame();
             select(lab, target, r);
             EditLab.Snapshot before = lab.snapshot(target);
-            TargetEditor.SourceSelection source = r.nextInt(4) == 0 ? dragged(lab, target) : null;
+            Picked picked = r.nextInt(4) == 0 ? picked(lab, target) : null;
             HtmlNode to = targets.get(r.nextInt(targets.size()));
-            String op = source != null ? "drag to " + to.getAttributeOr("id", "") : EditLab.EDITS[r.nextInt(EditLab.EDITS.length)];
-            if (source == null) lab.run(target, op);
-            else DragTextEdit.performDrop(lab.edit, lab.input.focus(), to, 20 + r.nextInt(100), 10, source.text(), "move", source);
+            String op = picked != null ? "drag to " + to.getAttributeOr("id", "") : EditLab.EDITS[r.nextInt(EditLab.EDITS.length)];
+            if (picked == null) lab.run(target, op);
+            else drop(lab, picked, to, 20 + r.nextInt(100), 10);
             lab.view.queryFrame();
-            EditLab.Snapshot after = lab.snapshot(source == null ? target : to);
+            EditLab.Snapshot after = lab.snapshot(picked == null ? target : to);
             log.add(before + "  " + op + " => " + after);
             if (!after.sameTree(before)) {
                 HtmlNode focused = lab.input.focus().focused();
@@ -386,12 +403,13 @@ class EditPropertyTest {
 
     /** 対象の中のでたらめな範囲を選ぶ。 */
     private static void select(EditLab lab, HtmlNode target, Random r) {
-        int n = lab.edit.editor(target).length(target), a = r.nextInt(n + 1), f = r.nextBoolean() ? a : r.nextInt(n + 1);
-        if (TextEditController.isTextField(target)) {
+        boolean field = TextEditController.isTextField(target);
+        EditText text = field ? null : EditText.of(lab.view.boxOf(target), null);
+        int n = field ? TextControls.value(target).length() : text.length(), a = r.nextInt(n + 1), f = r.nextBoolean() ? a : r.nextInt(n + 1);
+        if (field) {
             lab.edit.placeCaret(target, a, false);
             lab.edit.placeCaret(target, f, true);
         } else {
-            EditText text = EditText.of(lab.view.boxOf(target), null);
             lab.select(text.caretAt(a), text.caretAt(f));
         }
     }

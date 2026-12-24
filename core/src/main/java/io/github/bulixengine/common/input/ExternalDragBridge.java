@@ -2,68 +2,48 @@ package io.github.bulixengine.common.input;
 
 import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.core.dom.node.CoreBlob;
-import io.github.bulixengine.core.dom.node.CoreDataTransfer;
-import io.github.bulixengine.core.dom.node.CoreDragEvent;
-import io.github.bulixengine.core.dom.node.DomWindow;
 import io.github.bulixengine.core.dom.node.DragDataStore;
-import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.platform.window.DragData;
 import io.github.bulixengine.platform.window.DragFile;
 import io.github.bulixengine.platform.window.DropEffect;
-import io.github.bulixengine.platform.window.KeyCodes;
 import io.github.bulixengine.web.File;
 import io.github.bulixengine.web.FilePropertyBag;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.BiFunction;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * 窓の契約（{@link DragData}・{@link DragFile}）とコアの {@link DragDataStore} の変換・
  * OS との間の外部ドラッグ状態管理（M6f-3G）。
  *
- * <p>内部ドラッグ（{@link DragController}）とは状態を分離し、自己ドロップ時も元の {@code sourceNode} を保持する。
+ * <p>外から来たドラッグは、ビューの中で引き始めたもの（{@link DragController}）とは別の {@link DragOperation} にする（自分の窓へ戻って落としても、元の側は続いている）。
  * 保護段階（{@link #fromMetadata}）では文字列・ファイルの中身を絶対に読まず、形式名とファイルの MIME 型だけを登録する。
  * 受け入れられた {@code drop} の直前（{@link #materializeForDrop}）にだけ中身を読む。</p>
  */
 final class ExternalDragBridge {
     private final EngineView view;
-    private final TextEditController edit;
-    private final InputFocus focus;
+    private final DragTextEdit text;
     private final Runnable redraw;
-    private final BiFunction<Double, Double, HtmlNode> hitElement;
-    private final Supplier<DomWindow> docWindow;
-
-    // 進行中のドラッグ（OS・外部ホストから流入）
-    private boolean external;
-    private @Nullable DragDataStore externalStore;
-    private @Nullable HtmlNode externalTarget;
-    private double externalX, externalY;
-    private String externalEffect = "none";
-    private DropEffect dropOutcome = DropEffect.NONE;
-
-    // OS への引き渡し
     private final InputDevice device;
+
+    /** 外から来て、進行中のドラッグ（無ければ null）。 */
+    @Nullable
+    private DragOperation drag;
+    private DropEffect dropOutcome = DropEffect.NONE;
+    /** OS へ渡す、まだ取りに来ていないドラッグ。 */
     private final AtomicReference<DragData> pendingOutgoingDrag = new AtomicReference<>();
 
-    ExternalDragBridge(EngineView view, InputDevice device, TextEditController edit, InputFocus focus, Runnable redraw,
-                       BiFunction<Double, Double, HtmlNode> hitElement, Supplier<DomWindow> docWindow) {
+    ExternalDragBridge(EngineView view, InputDevice device, DragTextEdit text, Runnable redraw) {
         this.view = view;
         this.device = device;
-        this.edit = edit;
-        this.focus = focus;
+        this.text = text;
         this.redraw = redraw;
-        this.hitElement = hitElement;
-        this.docWindow = docWindow;
     }
 
     @Nullable
     DragSnapshot snapshotIfActive() {
-        if (!external || externalStore == null) return null;
-        return new DragSnapshot(true, null, externalStore.typesList(), externalEffect,
-                externalStore.effectAllowed(), DragSnapshot.cursorFor(externalEffect));
+        return drag == null ? null : drag.snapshot();
     }
 
     DropEffect dropOutcome() { return dropOutcome; }
@@ -78,98 +58,43 @@ final class ExternalDragBridge {
         return true;
     }
 
-    DropEffect onEnter(double x, double y, int mods, DragData data) {
-        boolean ctrl = (mods & KeyCodes.MOD_CONTROL) != 0;
-        boolean shift = (mods & KeyCodes.MOD_SHIFT) != 0;
-        boolean alt = (mods & KeyCodes.MOD_ALT) != 0;
-        boolean meta = (mods & KeyCodes.MOD_SUPER) != 0;
-        external = true;
-        externalStore = fromMetadata(data);
-        externalTarget = hitElement.apply(x, y);
-        externalX = x;
-        externalY = y;
-        String init = DragDataStore.initialDropEffect(externalStore.effectAllowed(), ctrl, shift, alt);
-        String edDef = DragSnapshot.editableDefaultFor(externalStore, false, ctrl);
-        externalEffect = externalTarget != null
-                ? evaluateTarget("dragenter", externalStore, docWindow.get(), externalTarget, null,
-                        x, y, ctrl, shift, alt, meta, init, edDef)
-                : "none";
-        dropOutcome = DropEffect.fromDomName(externalEffect);
-        redraw.run();
+    DropEffect onEnter(double x, double y, DragData data) {
+        enter(x, y, data);
         return dropOutcome;
     }
 
-    DropEffect onOver(double x, double y, int mods, DragData data) {
-        if (!external || externalStore == null) {
-            onEnter(x, y, mods, data);
-        }
-        boolean ctrl = (mods & KeyCodes.MOD_CONTROL) != 0;
-        boolean shift = (mods & KeyCodes.MOD_SHIFT) != 0;
-        boolean alt = (mods & KeyCodes.MOD_ALT) != 0;
-        boolean meta = (mods & KeyCodes.MOD_SUPER) != 0;
-        externalX = x;
-        externalY = y;
-        HtmlNode immediate = hitElement.apply(x, y);
-        String init = DragDataStore.initialDropEffect(externalStore.effectAllowed(), ctrl, shift, alt);
-        String edDef = DragSnapshot.editableDefaultFor(externalStore, false, ctrl);
-        if (immediate != externalTarget) {
-            if (immediate != null) {
-                evaluateTarget("dragenter", externalStore, docWindow.get(), immediate, externalTarget,
-                        x, y, ctrl, shift, alt, meta, init, edDef);
-            }
-            if (externalTarget != null) {
-                dispatchLeave(externalStore, docWindow.get(), externalTarget, immediate,
-                        x, y, ctrl, shift, alt, meta);
-            }
-            externalTarget = immediate;
-        }
-        externalEffect = externalTarget != null
-                ? evaluateTarget("dragover", externalStore, docWindow.get(), externalTarget, null,
-                        x, y, ctrl, shift, alt, meta, init, edDef)
-                : "none";
-        dropOutcome = DropEffect.fromDomName(externalEffect);
-        redraw.run();
-        return dropOutcome;
+    private DragOperation enter(double x, double y, DragData data) {
+        DragOperation op = drag = new DragOperation(view, text, fromMetadata(data), null, null);
+        op.enter(x, y);
+        answer(op.effect());
+        return op;
     }
 
-    void onLeave(boolean ctrl, boolean shift, boolean alt, boolean meta) {
-        if (external && externalStore != null && externalTarget != null) {
-            dispatchLeave(externalStore, docWindow.get(), externalTarget, null,
-                    externalX, externalY, ctrl, shift, alt, meta);
-        }
-        clearExternal();
-        dropOutcome = DropEffect.NONE;
-        redraw.run();
+    DropEffect onOver(double x, double y, DragData data) {
+        DragOperation op = drag != null ? drag : enter(x, y, data);
+        op.over(x, y);
+        return answer(op.effect());
     }
 
-    DropEffect onDrop(double x, double y, int mods, DragData data) {
-        boolean ctrl = (mods & KeyCodes.MOD_CONTROL) != 0;
-        boolean shift = (mods & KeyCodes.MOD_SHIFT) != 0;
-        boolean alt = (mods & KeyCodes.MOD_ALT) != 0;
-        boolean meta = (mods & KeyCodes.MOD_SUPER) != 0;
-        if (!external || externalStore == null) {
-            dropOutcome = DropEffect.NONE;
-            return dropOutcome;
-        }
-        DropEffect result = DropEffect.NONE;
-        if (externalTarget != null && !"none".equals(externalEffect)) {
-            result = dispatchDrop(view, edit, focus, externalStore, docWindow.get(), externalTarget,
-                    x, y, ctrl, shift, alt, meta, externalEffect, data);
-        } else if (externalTarget != null) {
-            dispatchLeave(externalStore, docWindow.get(), externalTarget, null,
-                    x, y, ctrl, shift, alt, meta);
-        }
-        dropOutcome = result;
-        clearExternal();
-        redraw.run();
-        return result;
+    void onLeave() {
+        DragOperation op = drag;
+        drag = null;
+        if (op != null) op.leave();
+        answer("none");
     }
 
-    private void clearExternal() {
-        external = false;
-        externalStore = null;
-        externalTarget = null;
-        externalEffect = "none";
+    DropEffect onDrop(double x, double y, DragData data) {
+        DragOperation op = drag;
+        if (op == null) return dropOutcome = DropEffect.NONE;
+        if (!op.effect().equals("none")) materializeForDrop(op.data(), data, view.clock().millis());
+        String done = op.drop(x, y);
+        drag = null;
+        return answer(done);
+    }
+
+    private DropEffect answer(String effect) {
+        redraw.run();
+        return dropOutcome = DropEffect.fromDomName(effect);
     }
 
     /** 保護段階用のストアをメタデータだけで作る（{@code readString}・{@code readBytes} を呼ばない）。 */
@@ -235,58 +160,4 @@ final class ExternalDragBridge {
         }
     }
 
-    private String evaluateTarget(String type, DragDataStore store, @Nullable DomWindow win, HtmlNode target,
-                                  @Nullable HtmlNode related, double x, double y,
-                                  boolean ctrl, boolean shift, boolean alt, boolean meta,
-                                  String initEffect, String editableDefault) {
-        store.setMode(DragDataStore.Mode.PROTECTED);
-        CoreDataTransfer dt = new CoreDataTransfer(store, win, initEffect);
-        CoreDragEvent ev = CoreDragEvent.trusted(type, x, y, 0, 1, ctrl, shift, alt, meta, related, dt);
-        target.dispatchEvent(ev);
-        String requested = dt.getDropEffect();
-        dt.disassociate();
-        if (ev.isDefaultPrevented()) {
-            return DragDataStore.isEffectAllowed(store.effectAllowed(), requested) ? requested : "none";
-        }
-        if (DragTextEdit.editableDropTarget(edit, target) != null && store.hasPlainText()) {
-            return editableDefault;
-        }
-        return "none";
-    }
-
-    private static DropEffect dispatchDrop(EngineView view, TextEditController edit, InputFocus focus,
-                                           DragDataStore store, @Nullable DomWindow win, HtmlNode target,
-                                           double x, double y, boolean ctrl, boolean shift, boolean alt, boolean meta,
-                                           String effect, DragData data) {
-        materializeForDrop(store, data, view.clock().millis());
-        store.setMode(DragDataStore.Mode.READ_ONLY);
-        CoreDataTransfer dt = new CoreDataTransfer(store, win, effect);
-        CoreDragEvent ev = CoreDragEvent.trusted("drop", x, y, 0, 0, ctrl, shift, alt, meta, null, dt);
-        target.dispatchEvent(ev);
-        String chosen = dt.getDropEffect();
-        dt.disassociate();
-
-        String finalEffect = "none";
-        if (ev.isDefaultPrevented()) {
-            finalEffect = DragDataStore.isValidDropEffect(chosen) ? chosen : effect;
-        } else {
-            HtmlNode editable = DragTextEdit.editableDropTarget(edit, target);
-            String plain = store.plainText();
-            if (editable != null && plain != null && !plain.isEmpty()
-                    && DragTextEdit.performDrop(edit, focus, editable, x, y, plain, effect, null)) {
-                finalEffect = effect;
-            }
-        }
-        return DropEffect.fromDomName(finalEffect);
-    }
-
-    private static void dispatchLeave(DragDataStore store, @Nullable DomWindow win, HtmlNode target,
-                                      @Nullable HtmlNode related, double x, double y,
-                                      boolean ctrl, boolean shift, boolean alt, boolean meta) {
-        store.setMode(DragDataStore.Mode.PROTECTED);
-        CoreDataTransfer dt = new CoreDataTransfer(store, win, "none");
-        CoreDragEvent ev = CoreDragEvent.trusted("dragleave", x, y, 0, 1, ctrl, shift, alt, meta, related, dt);
-        target.dispatchEvent(ev);
-        dt.disassociate();
-    }
 }

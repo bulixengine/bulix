@@ -3,13 +3,10 @@ package io.github.bulixengine.common.input;
 import io.github.bulixengine.core.dom.node.TextControlSelection;
 import io.github.bulixengine.platform.window.KeyCodes;
 
-import io.github.bulixengine.platform.window.Clipboard;
-
-
 /**
  * テキスト欄（{@code input} / {@code textarea}）の編集規則（Minecraft の {@code EditBox} に依存しない純 Java）。
- * キャレットと選択範囲・単語単位の移動・行頭／行末・上下移動・クリップボードを、文字列とキーから計算して返す。
- * DOM は触らない。結果を適用する側（{@code StandaloneHost}）が {@code beforeinput} / {@code input} を送る。
+ * キャレットと選択範囲・単語単位の移動・行頭／行末・上下移動を、文字列とキーから計算して返す。
+ * DOM もクリップボードも触らない。結果を適用する側（{@code FieldEditor}）が {@code beforeinput} / {@code input} を送る。
  *
  * <p>位置は UTF-16 の添字で、サロゲートペアの途中には止まらない。
  */
@@ -113,6 +110,11 @@ public final class TextEditing {
         static Result edit(String text, int caret, String inputType, String data) {
             return new Result(true, true, text, caret, caret, inputType, data);
         }
+
+        /** 同じ編集の、後の選択だけを {@code anchor}〜{@code caret} にしたもの。 */
+        Result select(int anchor, int caret) {
+            return new Result(handled, changed, text, caret, anchor, inputType, data);
+        }
     }
 
     /** 文字（コードポイント）の入力。選択があれば置き換える。 */
@@ -122,41 +124,17 @@ public final class TextEditing {
     }
 
     /**
-     * キー（GLFW）の押下。矢印・Home / End・Backspace / Delete・Enter（複数行のみ）・Ctrl+A / C / X / V を扱う。
+     * キー（GLFW）の押下。矢印・Home / End・Backspace / Delete・Enter（複数行のみ）・Ctrl+A を扱う。
      * {@code Tab} などここで扱わないキーは {@link Result#handled()} が false。
      */
-    public static Result key(State s, String text, int key, int mods, boolean multiline, Clipboard clipboard) {
+    public static Result key(State s, String text, int key, int mods, boolean multiline) {
         s.clampTo(text);
         boolean shift = (mods & KeyCodes.MOD_SHIFT) != 0;
         boolean word = (mods & (KeyCodes.MOD_CONTROL | KeyCodes.MOD_ALT)) != 0;
-        boolean ctrl = (mods & (KeyCodes.MOD_CONTROL | KeyCodes.MOD_SUPER)) != 0;
-
-        if (ctrl) {
-            switch (key) {
-                case KeyCodes.A -> {
-                    s.select(0, text.length());
-                    return Result.moved(s);
-                }
-                case KeyCodes.C -> {
-                    if (s.hasSelection() && clipboard != null) clipboard.set(s.selected(text));
-                    return Result.moved(s);
-                }
-                case KeyCodes.X -> {
-                    if (!s.hasSelection()) return Result.moved(s);
-                    if (clipboard != null) clipboard.set(s.selected(text));
-                    return replace(s, text, "", "deleteByCut");
-                }
-                case KeyCodes.V -> {
-                    String clip = clipboard != null ? clipboard.get() : null;
-                    if (clip == null || clip.isEmpty()) return Result.moved(s);
-                    clip = clip.replace("\r\n", "\n").replace('\r', '\n');
-                    if (!multiline) clip = clip.replace('\n', ' ');
-                    return replace(s, text, clip, "insertFromPaste");
-                }
-                default -> { }
-            }
+        if (key == KeyCodes.A && (mods & (KeyCodes.MOD_CONTROL | KeyCodes.MOD_SUPER)) != 0) {
+            s.select(0, text.length());
+            return Result.moved(s);
         }
-
         switch (key) {
             case KeyCodes.LEFT -> {
                 if (s.hasSelection() && !shift) s.set(s.start(), false);
@@ -203,7 +181,8 @@ public final class TextEditing {
         }
     }
 
-    private static Result replace(State s, String text, String insertion, String inputType) {
+    /** 選択を {@code insertion} に替える（空なら消す）。 */
+    static Result replace(State s, String text, String insertion, String inputType) {
         int from = s.start(), to = s.end();
         String next = text.substring(0, from) + insertion + text.substring(to);
         return Result.edit(next, from + insertion.length(), inputType, insertion.isEmpty() ? null : insertion);

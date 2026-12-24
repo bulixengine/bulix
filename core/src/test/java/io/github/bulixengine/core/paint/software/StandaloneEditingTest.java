@@ -6,6 +6,7 @@ import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.common.input.TextEditing;
 import io.github.bulixengine.common.input.UiFocus;
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.web.HTMLElement;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFW;
 
@@ -21,8 +22,8 @@ class StandaloneEditingTest {
 
     // ---- TextEditing（純粋な編集規則） ----
 
-    private static String apply(TextEditing.State s, String text, int key, int mods, boolean multi, Clipboard cb) {
-        TextEditing.Result r = TextEditing.key(s, text, key, mods, multi, cb);
+    private static String apply(TextEditing.State s, String text, int key, int mods, boolean multi) {
+        TextEditing.Result r = TextEditing.key(s, text, key, mods, multi);
         if (r.changed()) {
             s.select(r.anchor(), r.caret());
             return r.text();
@@ -35,20 +36,20 @@ class StandaloneEditingTest {
     void caretMovesAndEditsInTheMiddle() {
         TextEditing.State s = new TextEditing.State(5);
         String t = "hello";
-        t = apply(s, t, GLFW.GLFW_KEY_LEFT, 0, false, null);
-        t = apply(s, t, GLFW.GLFW_KEY_LEFT, 0, false, null);
+        t = apply(s, t, GLFW.GLFW_KEY_LEFT, 0, false);
+        t = apply(s, t, GLFW.GLFW_KEY_LEFT, 0, false);
         assertEquals(3, s.caret());
         TextEditing.Result r = TextEditing.type(s, t, "X");
         assertEquals("helXlo", r.text());
         assertEquals(4, r.caret());
         s.select(0, 0);
-        t = apply(s, t, GLFW.GLFW_KEY_DELETE, 0, false, null);
+        t = apply(s, t, GLFW.GLFW_KEY_DELETE, 0, false);
         assertEquals("ello", t);
-        t = apply(s, t, GLFW.GLFW_KEY_BACKSPACE, 0, false, null);
+        t = apply(s, t, GLFW.GLFW_KEY_BACKSPACE, 0, false);
         assertEquals("ello", t, "先頭の Backspace は何も消さない");
-        apply(s, t, GLFW.GLFW_KEY_END, 0, false, null);
+        apply(s, t, GLFW.GLFW_KEY_END, 0, false);
         assertEquals(4, s.caret());
-        apply(s, t, GLFW.GLFW_KEY_HOME, 0, false, null);
+        apply(s, t, GLFW.GLFW_KEY_HOME, 0, false);
         assertEquals(0, s.caret());
     }
 
@@ -56,14 +57,14 @@ class StandaloneEditingTest {
     void shiftExtendsSelectionAndTypingReplacesIt() {
         TextEditing.State s = new TextEditing.State(0);
         String t = "abcdef";
-        apply(s, t, GLFW.GLFW_KEY_RIGHT, SHIFT, false, null);
-        apply(s, t, GLFW.GLFW_KEY_RIGHT, SHIFT, false, null);
+        apply(s, t, GLFW.GLFW_KEY_RIGHT, SHIFT, false);
+        apply(s, t, GLFW.GLFW_KEY_RIGHT, SHIFT, false);
         assertEquals("ab", s.selected(t));
         TextEditing.Result r = TextEditing.type(s, t, "Z");
         assertEquals("Zcdef", r.text());
         assertEquals(1, r.caret());
         // 選択があるときの矢印は、端へ寄せて解除する
-        apply(s, t, GLFW.GLFW_KEY_LEFT, 0, false, null);
+        apply(s, t, GLFW.GLFW_KEY_LEFT, 0, false);
         assertFalse(s.hasSelection());
         assertEquals(0, s.caret());
     }
@@ -72,36 +73,15 @@ class StandaloneEditingTest {
     void wordMovementAndDeletion() {
         TextEditing.State s = new TextEditing.State(0);
         String t = "foo bar  baz";
-        apply(s, t, GLFW.GLFW_KEY_RIGHT, CTRL, false, null);
+        apply(s, t, GLFW.GLFW_KEY_RIGHT, CTRL, false);
         assertEquals(3, s.caret());
-        apply(s, t, GLFW.GLFW_KEY_RIGHT, CTRL, false, null);
+        apply(s, t, GLFW.GLFW_KEY_RIGHT, CTRL, false);
         assertEquals(7, s.caret());
-        apply(s, t, GLFW.GLFW_KEY_LEFT, CTRL, false, null);
+        apply(s, t, GLFW.GLFW_KEY_LEFT, CTRL, false);
         assertEquals(4, s.caret());
         s.select(t.length(), t.length());
-        t = apply(s, t, GLFW.GLFW_KEY_BACKSPACE, CTRL, false, null);
+        t = apply(s, t, GLFW.GLFW_KEY_BACKSPACE, CTRL, false);
         assertEquals("foo bar  ", t);
-    }
-
-    @Test
-    void clipboardCopyCutPasteAndSelectAll() {
-        Clipboard cb = Clipboard.inMemory();
-        TextEditing.State s = new TextEditing.State(0);
-        String t = "hello world";
-        apply(s, t, GLFW.GLFW_KEY_A, CTRL, false, cb);
-        assertEquals("hello world", s.selected(t));
-        apply(s, t, GLFW.GLFW_KEY_C, CTRL, false, cb);
-        assertEquals("hello world", cb.get());
-        s.select(0, 5);
-        t = apply(s, t, GLFW.GLFW_KEY_X, CTRL, false, cb);
-        assertEquals(" world", t);
-        assertEquals("hello", cb.get());
-        s.select(t.length(), t.length());
-        t = apply(s, t, GLFW.GLFW_KEY_V, CTRL, false, cb);
-        assertEquals(" worldhello", t);
-        cb.set("a\r\nb");
-        s.select(0, 0);
-        assertEquals("a b", apply(s, "", GLFW.GLFW_KEY_V, CTRL, false, cb), "1 行の欄では改行を空白にして貼る");
     }
 
     @Test
@@ -109,28 +89,28 @@ class StandaloneEditingTest {
         TextEditing.State s = new TextEditing.State(0);
         String t = "ab\ncdef\ng";
         s.set(6, false); // "cdef" の 'e' の前（行頭から 3 → 列 3）
-        apply(s, t, GLFW.GLFW_KEY_UP, 0, true, null);
+        apply(s, t, GLFW.GLFW_KEY_UP, 0, true);
         assertEquals(2, s.caret(), "短い上の行では行末へ");
-        apply(s, t, GLFW.GLFW_KEY_DOWN, 0, true, null);
+        apply(s, t, GLFW.GLFW_KEY_DOWN, 0, true);
         assertEquals(5, s.caret(), "列 2 を保って下へ");
-        apply(s, t, GLFW.GLFW_KEY_HOME, 0, true, null);
+        apply(s, t, GLFW.GLFW_KEY_HOME, 0, true);
         assertEquals(3, s.caret());
-        apply(s, t, GLFW.GLFW_KEY_END, 0, true, null);
+        apply(s, t, GLFW.GLFW_KEY_END, 0, true);
         assertEquals(7, s.caret());
-        TextEditing.Result r = TextEditing.key(s, t, GLFW.GLFW_KEY_ENTER, 0, true, null);
+        TextEditing.Result r = TextEditing.key(s, t, GLFW.GLFW_KEY_ENTER, 0, true);
         assertEquals("ab\ncdef\n\ng".length(), r.text().length());
-        assertFalse(TextEditing.key(s, t, GLFW.GLFW_KEY_ENTER, 0, false, null).handled(), "1 行の欄の Enter は欄では使わない");
-        assertFalse(TextEditing.key(s, t, GLFW.GLFW_KEY_TAB, 0, true, null).handled());
+        assertFalse(TextEditing.key(s, t, GLFW.GLFW_KEY_ENTER, 0, false).handled(), "1 行の欄の Enter は欄では使わない");
+        assertFalse(TextEditing.key(s, t, GLFW.GLFW_KEY_TAB, 0, true).handled());
     }
 
     @Test
     void surrogatePairsAreNotSplit() {
         String t = "a😀b"; // 絵文字（2 char）
         TextEditing.State s = new TextEditing.State(3);
-        apply(s, t, GLFW.GLFW_KEY_LEFT, 0, false, null);
+        apply(s, t, GLFW.GLFW_KEY_LEFT, 0, false);
         assertEquals(1, s.caret());
         s.set(3, false);
-        assertEquals("ab", apply(s, t, GLFW.GLFW_KEY_BACKSPACE, 0, false, null));
+        assertEquals("ab", apply(s, t, GLFW.GLFW_KEY_BACKSPACE, 0, false));
     }
 
     // ---- UiFocus・StandaloneHost ----
@@ -230,6 +210,43 @@ class StandaloneEditingTest {
             v.mouseButton(false, 0);
             assertEquals(6, v.input().textEdit().state(v.root().getNodeById("t")).caret());
         }
+    }
+
+    /** コピー・切り取り・貼り付けの規則は、欄でも編集の根でも同じ。1 行の欄だけは、貼る改行を空白にする。 */
+    @Test
+    void clipboardKeysWorkTheSameInEveryTarget() {
+        String page = "<html><body style='margin:0'><input id='line' value='hello world'><textarea id='area'>hello world</textarea><div id='host' contenteditable>hello world</div></body></html>";
+        for (String id : List.of("line", "area", "host")) {
+            StandaloneHost v = new StandaloneHost(page, 200, 200);
+            Clipboard cb = Clipboard.inMemory();
+            v.setClipboard(cb);
+            try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(200, 200, 1f)) {
+                v.frame(0, cpu, true);
+                v.input().focus().focus(v.root().getNodeById(id), false);
+                v.keyDown(GLFW.GLFW_KEY_A, CTRL);
+                v.keyDown(GLFW.GLFW_KEY_C, CTRL);
+                assertEquals("hello world", cb.get(), id);
+                v.keyDown(GLFW.GLFW_KEY_LEFT, 0);
+                for (int i = 0; i < 5; i++) v.keyDown(GLFW.GLFW_KEY_RIGHT, SHIFT);
+                v.keyDown(GLFW.GLFW_KEY_X, CTRL);
+                assertEquals("hello", cb.get(), id);
+                assertEquals(" world", shown(v, id), id);
+                v.keyDown(GLFW.GLFW_KEY_X, CTRL);
+                assertEquals("hello", cb.get(), id + ": 選んでいなければ、写さない");
+                v.keyDown(GLFW.GLFW_KEY_END, 0);
+                v.keyDown(GLFW.GLFW_KEY_V, CTRL);
+                assertEquals(" worldhello", shown(v, id), id);
+                cb.set("a\r\nb");
+                v.keyDown(GLFW.GLFW_KEY_A, CTRL);
+                v.keyDown(GLFW.GLFW_KEY_V, CTRL);
+                assertEquals(id.equals("line") ? "a b" : "a\nb", shown(v, id), id);
+            }
+        }
+    }
+
+    private static String shown(StandaloneHost v, String id) {
+        HtmlNode n = v.root().getNodeById(id);
+        return n.definition().textEntry() ? n.getAttributeOr("value", "") : ((HTMLElement) n).getInnerText().replace('\u00A0', ' ');
     }
 
     @Test

@@ -3,54 +3,34 @@ package io.github.bulixengine.common.input;
 import io.github.bulixengine.common.input.DomSelectionNav.DomPoint;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.EditableDom;
-import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.HtmlSelection;
 import io.github.bulixengine.core.dom.node.HtmlStaticRange;
-import io.github.bulixengine.core.dom.node.NodeType;
 import io.github.bulixengine.web.InputEvent;
-import io.github.bulixengine.web.StaticRange;
 import org.jetbrains.annotations.Nullable;
+
 import java.util.List;
 
-/** 編集できる要素の {@code beforeinput}・{@code input} の送り先と範囲、編集の始めの選択（{@link HostEditor} が使う）。 */
+/**
+ * 編集の根へ送る編集のイベント（{@link HostEditor} が使う）。送り先は、キャレットがどの要素の中にあっても編集の根（Input Events の Trusted Targets。変換の
+ * イベントは、フォーカスのある要素）。
+ */
 final class DomInputEvents {
     private DomInputEvents() {}
 
-    static HtmlNode eventTarget(HtmlNode host, @Nullable HtmlSelection sel) {
-        if (sel != null && sel.getRangeCount() > 0 && sel.getFocusNode() instanceof HtmlNode f) {
-            for (HtmlNode cur = f; cur != null; cur = cur.parent()) {
-                if (cur.nodeType == NodeType.ELEMENT && DomSelectionNav.isInside(host, cur)) return cur;
-                if (cur == host) break;
-            }
-        }
-        return host;
-    }
-
-    static List<StaticRange> targetRange(HtmlNode host, DomPoint s, DomPoint e) {
-        if (EditableDom.isPlaintextOnly(host)) return List.of();
-        return List.of(new HtmlStaticRange(s.node(), s.offset(), e.node(), e.offset()));
-    }
-
-    static boolean fireBeforeInput(HtmlNode host, @Nullable HtmlSelection sel, String inputType,
-                                   @Nullable String data, boolean composing, List<StaticRange> ranges) {
-        InputEvent ev = CoreEvent.input("beforeinput", data, composing, inputType, ranges);
-        eventTarget(host, sel).dispatchEvent(ev);
+    /** {@code beforeinput}。{@code start}〜{@code end} は変える範囲（無ければ null）。続けてよいか。 */
+    static boolean before(HtmlNode host, String inputType, @Nullable String data, boolean composing, @Nullable DomPoint start, @Nullable DomPoint end) {
+        boolean ranged = start != null && !EditableDom.isPlaintextOnly(host);
+        InputEvent ev = CoreEvent.input("beforeinput", data, composing, inputType,
+                ranged ? List.of(new HtmlStaticRange(start.node(), start.offset(), end.node(), end.offset())) : List.of());
+        host.dispatchEvent(ev);
         return !ev.isDefaultPrevented();
     }
 
-    static void fireInput(HtmlNode host, @Nullable HtmlSelection sel, String inputType,
-                          @Nullable String data, boolean composing) {
-        InputEvent ev = CoreEvent.input("input", data, composing, inputType, List.of());
-        eventTarget(host, sel).dispatchEvent(ev);
+    static void after(HtmlNode host, String inputType, @Nullable String data, boolean composing) {
+        host.dispatchEvent(CoreEvent.input("input", data, composing, inputType, List.of()));
     }
 
-    static HtmlSelection ensureSelection(HtmlNode host, HtmlDocument doc) {
-        HtmlSelection sel = DomSelectionNav.selectionInside(host);
-        if (sel != null) return sel;
-        sel = (HtmlSelection) doc.getSelection();
-        DomPoint p = DomSelectionNav.initialPoint(host);
-        sel.collapse(p.node(), p.offset());
-        return sel;
+    static void composition(HtmlNode host, String type, String data) {
+        host.dispatchEvent(CoreEvent.composition(type, data));
     }
 }

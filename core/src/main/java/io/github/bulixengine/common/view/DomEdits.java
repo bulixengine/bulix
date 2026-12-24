@@ -104,14 +104,18 @@ public final class DomEdits {
         view.requestRestyle();
     }
 
+    /** 要素 {@code elementId} の値を {@link #value(HtmlNode, String)} で書く。 */
+    public void value(String elementId, String newText) {
+        HtmlNode target = view.findNode(elementId);
+        if (target != null) value(target, newText);
+    }
+
     /**
      * 入力欄の値を DOM へ書く（range の {@code 値:表示} は値だけ）。描画は DOM の写し（{@code DomValues}）からシーンで作り直す（M3b-4c-2b-1 で
      * 表示項目の列への書き戻し〔出力のその場書き換え〕を削除した。欄・range・select の表示の文字とプレースホルダは描画が値から決める）。
      */
-    public void value(String elementId, String newText) {
+    public void value(HtmlNode target, String newText) {
         String text = newText != null ? newText : "";
-        HtmlNode target = view.findNode(elementId);
-        if (target == null) return;
         if ("range".equalsIgnoreCase(target.getAttributeOr("type", "")) && text.contains(":")) text = text.split(":")[0];
         if (Objects.equals(target.getAttribute("value"), text)) return;
         DomUtils.updateAttribute(target, "value", text, false);

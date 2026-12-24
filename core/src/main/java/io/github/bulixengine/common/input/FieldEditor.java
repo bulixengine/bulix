@@ -11,17 +11,35 @@ import io.github.bulixengine.core.dom.node.TextControls;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.scene.SceneLocation;
 import io.github.bulixengine.core.text.font.OutlineFontFace;
-import io.github.bulixengine.platform.window.Clipboard;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.Supplier;
 
 /**
  * 入力欄（{@code <input>} の文字の種類と {@code <textarea>}）の編集。規則は {@link TextEditing}（値の文字列の上の計算）が、値の書き込みとイベントは
  * {@link FieldInput} が持ち、ここは両者と履歴をつなぐ。選択は要素が持つ（{@link TextControls}）。
  */
 final class FieldEditor implements TargetEditor {
+    /** 点から決めた文字の位置と、その時の値。値が替われば位置には意味が無くなり、先頭に入る（Chrome と同じ）。 */
+    private record At(HtmlNode field, String value, int index) implements Place {
+        @Override
+        public boolean stands() {
+            return TextControls.value(field).equals(value);
+        }
+
+        int now() {
+            return stands() ? index : 0;
+        }
+
+        @Override
+        public boolean select() {
+            TextControls.select(field, now(), now());
+            return true;
+        }
+    }
+
     private final EngineView view;
     private final FieldInput fields;
     private final EditHistory history;
@@ -48,58 +66,61 @@ final class FieldEditor implements TargetEditor {
 
     @Override
     public boolean type(HtmlNode field, String s) {
-        return apply(field, TextEditing.type(state(field), TextControls.value(field), s));
+        return edit(field, () -> TextEditing.type(state(field), TextControls.value(field), s));
     }
 
     @Override
-    public boolean key(HtmlNode field, int key, int mods, Clipboard clipboard) {
-        return apply(field, TextEditing.key(state(field).detached(), TextControls.value(field), key, mods, multiline(field), clipboard));
+    public boolean key(HtmlNode field, int key, int mods) {
+        return edit(field, () -> TextEditing.key(state(field).detached(), TextControls.value(field), key, mods, multiline(field)));
     }
 
     @Override
-    public boolean insert(HtmlNode field, int at, String s, String inputType) {
-        String lines = s.replace("\r\n", "\n").replace('\r', '\n'), text = multiline(field) ? lines : lines.replace('\n', ' '), was = TextControls.value(field);
-        int from = Math.clamp(at, 0, was.length()), end = from + text.length();
-        return !text.isEmpty() && replace(field, was.substring(0, from) + text + was.substring(from), text, inputType, from, end);
+    public boolean insert(HtmlNode field, String s, String inputType, boolean select) {
+        String lines = s.replace("\r\n", "\n").replace('\r', '\n'), text = multiline(field) ? lines : lines.replace('\n', ' ');
+        return edit(field, () -> {
+            TextEditing.Result r = TextEditing.replace(state(field), TextControls.value(field), text, inputType);
+            return select ? r.select(r.caret() - text.length(), r.caret()) : r;
+        });
     }
 
     @Override
-    public boolean delete(HtmlNode field, int from, int to, String inputType) {
-        String was = TextControls.value(field);
-        int s = Math.clamp(from, 0, was.length()), e = Math.clamp(to, s, was.length());
-        return s < e && replace(field, was.substring(0, s) + was.substring(e), null, inputType, s, s);
+    @Nullable
+    public Place delete(HtmlNode field, String only, String inputType, @Nullable Place goal) {
+        Place[] left = {null};
+        return edit(field, () -> {
+            if (!selectedText(field).equals(only)) return TextEditing.Result.IGNORED;
+            TextEditing.State st = state(field);
+            TextEditing.Result r = TextEditing.replace(st, TextControls.value(field), "", inputType);
+            int at = goal instanceof At g ? g.now() : st.start(), to = at >= st.end() ? at - only.length() : Math.min(at, st.start());
+            left[0] = new At(field, r.text(), to);
+            return r.select(to, to);
+        }) ? left[0] : null;
     }
 
-    /** {@code readonly}・{@code disabled} の欄は、選択とコピーだけ。 */
     @Override
-    public boolean writable(HtmlNode field) {
-        return !field.hasAttribute("readonly") && !field.hasAttribute("disabled");
-    }
-
-    @Override
-    public int length(HtmlNode field) {
-        return TextControls.value(field).length();
-    }
-
-    /** 編集の結果を反映する。値が変わるなら {@code beforeinput} が通ってからキャレットを動かす。 */
-    private boolean apply(HtmlNode field, TextEditing.Result r) {
-        if (!r.handled()) return false;
-        if (r.changed()) return replace(field, r.text(), r.data(), r.inputType(), r.anchor(), r.caret());
-        TextControls.select(field, r.anchor(), r.caret());
-        return true;
+    public String selectedText(HtmlNode field) {
+        return state(field).selected(TextControls.value(field));
     }
 
     /**
-     * 値を {@code next} に、選択を {@code anchor}〜{@code caret} に替える（{@code beforeinput} が通ったとき）。どちらも {@code input} を送る前に
-     * 済ませ、受け手が値や選択を直せばそれが残る（M6f-10）。
+     * 編集 1 つ。結果 {@code aim} は {@code beforeinput} の後でもう 1 度求める（受け手が値や選択を替えていれば、その後の所に行う）。値の変わらない結果なら、選択だけを
+     * 動かす。値も選択も {@code input} を送る前に書き、受け手が直せばそれが残る（M6f-10）。
      */
-    private boolean replace(HtmlNode field, String next, @Nullable String data, String inputType, int anchor, int caret) {
-        if (!writable(field) || !fields.beginTextEdit(field.key(), data, inputType)) return false;
+    private boolean edit(HtmlNode field, Supplier<TextEditing.Result> aim) {
+        TextEditing.Result first = aim.get();
+        if (first.changed() && !(TargetEditor.writable(view, field) && fields.beginTextEdit(field, first.data(), first.inputType())
+                && TargetEditor.writable(view, field))) return false;
+        TextEditing.Result r = first.changed() ? aim.get() : first;
+        if (!r.handled()) return false;
+        if (!r.changed()) {
+            TextControls.select(field, r.anchor(), r.caret());
+            return true;
+        }
         return history.record(() -> selected(field), () -> {
             String was = TextControls.value(field);
-            fields.commitTextEdit(field, next, data, inputType, () -> {
-                TextControls.select(field, anchor, caret);
-                if (!was.equals(next)) history.unit().add(EditHistory.Valued.of(fields, field, was, next));
+            fields.commitTextEdit(field, r.text(), r.data(), r.inputType(), () -> {
+                TextControls.select(field, r.anchor(), r.caret());
+                if (!was.equals(r.text())) history.unit().add(EditHistory.Valued.of(fields, field, was, r.text()));
                 history.unit().after(selected(field));
             });
             return true;
@@ -107,6 +128,11 @@ final class FieldEditor implements TargetEditor {
     }
 
     // ---- IME ----
+
+    @Override
+    public boolean composing(HtmlNode field) {
+        return state(field).isComposing();
+    }
 
     @Override
     public void compositionStart(HtmlNode field) {
@@ -127,7 +153,7 @@ final class FieldEditor implements TargetEditor {
         TextEditing.State st = state(field);
         String composed = st.endComposition(), committed = data != null ? data : composed;
         field.dispatchEvent(CoreEvent.composition("compositionend", committed));
-        if (!committed.isEmpty()) apply(field, TextEditing.type(st, TextControls.value(field), committed));
+        if (!committed.isEmpty()) type(field, committed);
     }
 
     // ---- ポインタ ----
@@ -160,12 +186,17 @@ final class FieldEditor implements TargetEditor {
     }
 
     @Override
-    @Nullable
-    public SourceSelection selectionAt(HtmlNode field, double x, double y) {
+    public boolean covers(HtmlNode field, double x, double y) {
         TextEditing.State st = state(field);
         int at = st.hasSelection() ? hit(field, x, y) : -1;
-        return at < st.start() || at > st.end() ? null
-                : new SourceSelection(st.selected(TextControls.value(field)), field, st.start(), st.end());
+        return at >= 0 && at >= st.start() && at <= st.end();
+    }
+
+    @Override
+    public Place placeAt(HtmlNode field, double x, double y) {
+        String value = TextControls.value(field);
+        int at = hit(field, x, y);
+        return new At(field, value, at < 0 ? value.length() : at);
     }
 
     // ---- 取り消し・やり直し ----
@@ -178,7 +209,7 @@ final class FieldEditor implements TargetEditor {
 
     @Override
     public boolean allows(HtmlNode field, String inputType) {
-        return fields.beginTextEdit(field.key(), null, inputType);
+        return fields.beginTextEdit(field, null, inputType);
     }
 
     @Override
@@ -196,7 +227,7 @@ final class FieldEditor implements TargetEditor {
     @Override
     public boolean focus(HtmlNode field) {
         TextEditing.State st = state(field);
-        return !st.hasSelection() && !st.isComposing() && writable(field);
+        return !st.hasSelection() && !st.isComposing() && TargetEditor.writable(view, field);
     }
 
     @Override

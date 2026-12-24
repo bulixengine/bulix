@@ -88,7 +88,7 @@ public final class InputRouter {
         this.focus = input.focus();
         this.scrolling = input.scrolling();
         this.tooltips = new Tooltips(view, () -> redraw = true);
-        this.drag = new DragController(view, input, edit, focus, () -> redraw = true);
+        this.drag = new DragController(view, device, edit, focus, () -> redraw = true);
     }
 
     /** 進行中のドラッグ＆ドロップの状態（{@link InputFacts} 用。M6f-3F）。 */
@@ -397,7 +397,7 @@ public final class InputRouter {
         device.otherButton = -1;
         orbit = null;
         edit.release();
-        drag.onKeyDown(KeyCodes.ESCAPE); // 進行中の HTML のドラッグは取り消す
+        drag.cancel();
         view.edits().press("");
         inputStateClearPressed();
         view.inputState().draggingId = "";
@@ -433,11 +433,9 @@ public final class InputRouter {
         HtmlNode focusable = focus.press(pressed != null ? pressed.pressedNode() : null);
         edit.release();
         boolean isScrollbar = pressed != null && pressed.hit() != null && pressed.hit().isScrollbar();
-        DragController.ArmResult arm = (isScrollbar || orbit != null)
-                ? DragController.ArmResult.NONE
-                : drag.onLeftPress(pressed != null ? pressed.pressedNode() : null, focusable, device.pointerX, device.pointerY);
-        if (arm != DragController.ArmResult.DEFERRED_SELECTION
-                && focusable != null && TextEditController.isEditableTarget(focusable)) {
+        boolean waits = !isScrollbar && orbit == null
+                && drag.onLeftPress(pressed != null ? pressed.pressedNode() : null, focusable, device.pointerX, device.pointerY);
+        if (!waits && focusable != null && TextEditController.isEditableTarget(focusable)) {
             edit.press(focusable, device.pointerX, device.pointerY); // キャレット・単語・行の選択
             redraw = true;
         } else if (focusable != null && focusable.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT) && select.open(focusable)) {
@@ -545,7 +543,7 @@ public final class InputRouter {
     public void keyDown(int key, int mods, String domKey, String domCode, boolean repeat) {
         view.inputState().pointer.key(key, mods, true);
         tooltips.dismiss();
-        if (drag.onKeyDown(key)) { // ドラッグ中の Escape はキャンセル（M6f-3F）
+        if (drag.onKey(key, true)) { // 引いている間の入力は頁へ渡さない（HTML §6.11.5）
             keyUsed(key);
             return;
         }
@@ -634,7 +632,11 @@ public final class InputRouter {
 
     public void keyUp(int key, int mods, String domKey, String domCode) {
         view.inputState().pointer.key(key, mods, false);
-                boolean pressUsed = consumedKeys.remove(key);
+        boolean pressUsed = consumedKeys.remove(key);
+        if (drag.onKey(key, false)) {
+            consumed();
+            return;
+        }
         KeyboardEvent ev = keyEvent("keyup", focus.focused(), key, mods, domKey, domCode, false);
         if (ev != null && ev.isDefaultPrevented()) outPrevented = true;
         if (pressUsed || outPrevented) consumed();
@@ -669,36 +671,43 @@ public final class InputRouter {
 
     /** 文字の入力（Unicode のコードポイント）。フォーカス中のテキスト欄のキャレットの位置に入れる。入ったか。 */
     public boolean charTyped(int codePoint) {
-        HtmlNode field = focusedTextControl();
-        if (field != null) consumed(); // テキスト欄が受けた（beforeinput で止められても、最大の長さで入らなくても）
+        HtmlNode field = typingTarget();
         boolean changed = field != null && edit.typeCodePoint(field, codePoint);
         if (changed) redraw = true;
         return changed;
     }
 
+    /**
+     * 文字と変換の入力を受ける、フォーカス中の編集の対象（無ければ null）。あれば入力は使ったことにする（{@code beforeinput} で止められても、最大の長さで入らなくても）。
+     * ドラッグの間は渡さない（HTML §6.11.5）。その前からの変換だけは、終わりまで続ける。
+     */
+    private HtmlNode typingTarget() {
+        HtmlNode field = focusedTextControl();
+        if (field == null) return null;
+        consumed();
+        return drag.isActive() && !edit.composing(field) ? null : field;
+    }
+
     /** IME 未確定入力の開始（{@code compositionstart}）。 */
     public void compositionStart() {
-        HtmlNode field = focusedTextControl();
+        HtmlNode field = typingTarget();
         if (field == null) return;
-        consumed();
         edit.compositionStart(field);
         redraw = true;
     }
 
     /** IME 未確定文字列の更新（{@code compositionupdate}）。 */
     public void compositionUpdate(String data, int cursor) {
-        HtmlNode field = focusedTextControl();
+        HtmlNode field = typingTarget();
         if (field == null) return;
-        consumed();
         edit.compositionUpdate(field, data, cursor);
         redraw = true;
     }
 
     /** IME の確定または取り消し（{@code compositionend}）。確定文字列があればテキスト欄に反映する。 */
     public void compositionEnd(String data) {
-        HtmlNode field = focusedTextControl();
+        HtmlNode field = typingTarget();
         if (field == null) return;
-        consumed();
         edit.compositionEnd(field, data);
         redraw = true;
     }

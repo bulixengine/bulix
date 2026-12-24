@@ -1,19 +1,14 @@
 package io.github.bulixengine.common.input;
 
-import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.common.input.DragImageRenderer.DragVisual;
-import io.github.bulixengine.common.input.TargetEditor.SourceSelection;
+import io.github.bulixengine.common.input.DragTextEdit.Picked;
+import io.github.bulixengine.common.view.EngineView;
+import io.github.bulixengine.core.dom.element.ControlKind;
 import io.github.bulixengine.core.dom.element.ElementRole;
-import io.github.bulixengine.core.dom.node.CoreDataTransfer;
-import io.github.bulixengine.core.dom.node.CoreDragEvent;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.DragDataStore;
-import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.PointerSample;
 import io.github.bulixengine.core.paint.OverlayOps;
-import io.github.bulixengine.core.paint.scene.SceneHit;
-import io.github.bulixengine.platform.window.CursorShape;
 import io.github.bulixengine.platform.window.DragData;
 import io.github.bulixengine.platform.window.DropEffect;
 import io.github.bulixengine.platform.window.KeyCodes;
@@ -21,7 +16,8 @@ import io.github.bulixengine.web.HTMLElement;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * HTML §6.11 のビュー内ドラッグ＆ドロップ処理モデル（M6f-3F）。
+ * ポインタで引き始めるドラッグ＆ドロップ（HTML §6.11.5。M6f-3F）: 押した所の引ける物を覚え、しきい値だけ動いたら {@link DragOperation} を 1 つ始め、動き・
+ * 時計・キー・解放で進める。引いている間のキー・文字・変換は頁へ渡さない（同 §6.11.5。{@link InputRouter} が聞く）。
  *
  * <p>状態はすべて 1 ビューのインスタンスに閉じる。静止時の {@code drag} イベント（350 ms 周期）は
  * ビューのタイマー（注入した時計 {@code EngineView#timers()}）を使い、ドラッグ終了・文書切替時に必ず解除する。</p>
@@ -31,483 +27,250 @@ final class DragController {
     static final double DRAG_THRESHOLD_PX = 4.0;
     static final long DRAG_TIMER_MS = 350L;
 
-    enum ArmResult { NONE, ARMED, DEFERRED_SELECTION }
-
-    private enum CandidateKind { NONE, ELEMENT, SELECTION }
-
+    /**
+     * 押した所から引ける物: 要素 {@code source} か、{@code selection} なら編集の対象 {@code source} の選択（文字は引き始める時に読む）。引かずに離せば、
+     * {@code caretIn}（無ければ null）にキャレットを置く。
+     */
+    private record Candidate(HtmlNode source, boolean selection, HtmlNode pressed, double x, double y, @Nullable HtmlNode caretIn) { }
 
     private final EngineView view;
-    private final UiInput input;
     private final TextEditController edit;
-    private final InputFocus focus;
+    private final DragTextEdit text;
     private final DragImageRenderer imageRenderer;
     private final InputDevice device;
     private final Runnable redraw;
     private final ExternalDragBridge ext;
 
-    // 待機中のドラッグ候補
-    private CandidateKind candidate = CandidateKind.NONE;
-    private double pressX, pressY;
-    private @Nullable HtmlNode candidateSource;
-    private @Nullable HtmlNode pressedNode;
-    private @Nullable SourceSelection sourceSelection;
-    private @Nullable HtmlNode deferredEditTarget;
-
-    // 進行中のドラッグ（ビュー内）
-    private boolean active;
+    @Nullable
+    private Candidate candidate;
+    /** 進行中のドラッグ（ビューの中で引き始めたもの。無ければ null）と、その像。 */
+    @Nullable
+    private DragOperation drag;
+    @Nullable
+    private DragVisual visual;
+    /** 窓の外へ出て、続きを OS に渡したか。 */
     private boolean osDragHandoff;
-    private @Nullable DragDataStore store;
-    private @Nullable HtmlNode sourceNode;
-    private @Nullable HtmlNode currentTarget;
-    private double dragX, dragY;
-    private String currentDropEffect = "none";
-    private CursorShape currentCursor = CursorShape.DEFAULT;
-    private @Nullable DragVisual visual;
     private int dragTimerId;
 
-    DragController(EngineView view, UiInput input, TextEditController edit, InputFocus focus, Runnable redraw) {
+    DragController(EngineView view, InputDevice device, TextEditController edit, InputFocus focus, Runnable redraw) {
         this.view = view;
-        this.input = input;
         this.edit = edit;
-        this.focus = focus;
+        this.text = new DragTextEdit(view, edit, focus);
         this.imageRenderer = new DragImageRenderer(view);
-        this.device = input.device();
+        this.device = device;
         this.redraw = redraw;
-        this.ext = new ExternalDragBridge(view, device, edit, focus, redraw, this::hitElement, this::docWindow);
+        this.ext = new ExternalDragBridge(view, device, text, redraw);
     }
 
     boolean isActive() {
-        return active;
+        return drag != null;
     }
 
     DragSnapshot snapshot() {
-        DragSnapshot extSnap = ext.snapshotIfActive();
-        if (extSnap != null) return extSnap;
-        if (!active || store == null) return DragSnapshot.NONE;
-        return new DragSnapshot(true, sourceNode, store.typesList(), currentDropEffect, store.effectAllowed(), currentCursor);
+        DragSnapshot external = ext.snapshotIfActive();
+        return external != null ? external : drag != null ? drag.snapshot() : DragSnapshot.NONE;
     }
+
+    // ------------------------------------------------------------------
+    // 外から来た・外へ渡したドラッグ
+    // ------------------------------------------------------------------
 
     DropEffect dropOutcome() { return ext.dropOutcome(); }
     @Nullable DragData takeOutgoingDrag() { return ext.takeOutgoingDrag(); }
     void rejectOutgoingDrag() { osDragHandoff = false; }
 
     DropEffect onExternalEnter(double x, double y, int mods, DragData data) {
-        applyModifiers(mods);
-        return ext.onEnter(x, y, mods, data);
+        view.inputState().pointer.modifiers(mods);
+        return ext.onEnter(x, y, data);
     }
 
     DropEffect onExternalOver(double x, double y, int mods, DragData data) {
-        applyModifiers(mods);
-        return ext.onOver(x, y, mods, data);
+        view.inputState().pointer.modifiers(mods);
+        return ext.onOver(x, y, data);
     }
 
-    void onExternalLeave() { ext.onLeave(pointer().ctrl(), pointer().shift(), pointer().alt(), pointer().meta()); }
+    void onExternalLeave() { ext.onLeave(); }
 
     DropEffect onExternalDrop(double x, double y, int mods, DragData data) {
-        applyModifiers(mods);
-        return ext.onDrop(x, y, mods, data);
+        view.inputState().pointer.modifiers(mods);
+        return ext.onDrop(x, y, data);
     }
 
-    void completeExternalDrag(DropEffect effect) {
-        if (!active || store == null) return;
-        DropEffect resolved = effect != null ? effect : DropEffect.NONE;
-        if (sourceNode != null && sourceNode.isConnected()) {
-            dispatchDrag("dragend", sourceNode, dragX, dragY, null, resolved.domName(), DragDataStore.Mode.PROTECTED);
+    void completeExternalDrag(@Nullable DropEffect effect) {
+        if (drag != null) end(drag, (effect != null ? effect : DropEffect.NONE).domName());
+    }
+
+    // ------------------------------------------------------------------
+    // 入力
+    // ------------------------------------------------------------------
+
+    /** 左ボタンの押下。引けば選択ごと動くので、キャレットを置くのを離すまで待つか。 */
+    boolean onLeftPress(@Nullable HtmlNode pressed, @Nullable HtmlNode focusable, double x, double y) {
+        candidate = null;
+        if (pressed == null) return false;
+
+        // 1. 空でない選択の上（編集欄・contenteditable）
+        HtmlNode owner = text.selectedAt(pressed, x, y);
+        if (owner != null) {
+            HtmlNode caretIn = TextEditController.isEditableTarget(focusable) ? focusable : null;
+            candidate = new Candidate(owner, true, pressed, x, y, caretIn);
+            return caretIn != null;
         }
-        resetActive();
-    }
 
-    // ------------------------------------------------------------------
-    // 入力フック
-    // ------------------------------------------------------------------
+        // 2. レンジスライダーはドラッグ＆ドロップではなくスライダー操作。未選択の編集欄の中では、自身が明示的に draggable="true" でない限り選択のドラッグ
+        if (pressed.definition().control() == ControlKind.RANGE
+                || TextEditController.isEditableTarget(pressed) && !"true".equalsIgnoreCase(pressed.getAttribute("draggable"))) return false;
 
-    ArmResult onLeftPress(@Nullable HtmlNode pressed, @Nullable HtmlNode focusable, double x, double y) {
-        disarm();
-        if (pressed == null) return ArmResult.NONE;
-        pressX = x;
-        pressY = y;
-        pressedNode = pressed;
-
-        // 1. 既存の非折りたたみ選択の上を押下したか（編集欄・contenteditable）
-        SourceSelection sel = DragTextEdit.selectionAtPress(edit, pressed, x, y);
-        if (sel != null) {
-            candidate = CandidateKind.SELECTION;
-            candidateSource = sel.owner();
-            sourceSelection = sel;
-            if (focusable != null && TextEditController.isEditableTarget(focusable)) {
-                deferredEditTarget = focusable;
-                return ArmResult.DEFERRED_SELECTION;
+        // 3. 祖先へ辿って draggable が真の最初の要素（HTML §6.11.5）
+        for (HtmlNode cur = pressed; cur != null; cur = cur.parent()) {
+            if (cur instanceof HTMLElement el && el.isDraggable()) {
+                candidate = new Candidate(cur, false, pressed, x, y, null);
+                break;
             }
-            return ArmResult.ARMED;
         }
-
-        // 2. レンジスライダーはドラッグ＆ドロップではなくスライダー操作
-        if (pressed.definition().control() == io.github.bulixengine.core.dom.element.ControlKind.RANGE) {
-            return ArmResult.NONE;
-        }
-
-        // 3. 未選択の編集欄内では、自身が明示的に draggable="true" でない限り選択ドラッグを優先
-        if (TextEditController.isEditableTarget(pressed) && !hasExplicitDraggableTrue(pressed)) {
-            return ArmResult.NONE;
-        }
-
-        // 4. 祖先へ辿って draggable が真の最初の要素を探す（HTML §6.11.5）
-        HtmlNode draggable = findDraggableAncestor(pressed);
-        if (draggable != null) {
-            candidate = CandidateKind.ELEMENT;
-            candidateSource = draggable;
-            return ArmResult.ARMED;
-        }
-        return ArmResult.NONE;
+        return false;
     }
 
+    /** ポインタが動いた。ドラッグに使ったか。 */
     boolean onMove(double x, double y) {
-        if (active) {
-            if (!osDragHandoff && device.canDragOut() && (x < 0 || y < 0 || x >= view.rootW() || y >= view.rootH())) {
-                handoffToOs();
-                return true;
-            }
-            if (!osDragHandoff) stepDrag(x, y);
+        if (drag != null) {
+            if (osDragHandoff) return true;
+            if (device.canDragOut() && (x < 0 || y < 0 || x >= view.rootW() || y >= view.rootH())) handoffToOs(drag);
+            else step(drag, x, y);
             return true;
         }
-        if (candidate == CandidateKind.NONE) return false;
-        if (Math.hypot(x - pressX, y - pressY) < DRAG_THRESHOLD_PX) return false;
-        return startDrag(x, y);
+        Candidate c = candidate;
+        return c != null && Math.hypot(x - c.x(), y - c.y()) >= DRAG_THRESHOLD_PX && start(c, x, y);
     }
 
+    /** 左ボタンの解放。ドラッグを終えたか。 */
     boolean onLeftRelease(double x, double y) {
-        if (active) {
-            finishDrop(x, y);
+        if (drag != null) {
+            DragOperation op = drag;
+            end(op, op.drop(x, y));
             return true;
         }
-        HtmlNode deferred = deferredEditTarget;
-        disarm();
-        if (deferred != null && deferred.isConnected()) {
-            edit.press(deferred, x, y);
+        Candidate c = candidate;
+        candidate = null;
+        if (c != null && c.caretIn() != null && c.caretIn().isConnected()) {
+            edit.press(c.caretIn(), x, y);
             edit.release();
         }
         return false;
     }
 
-    boolean onKeyDown(int key) {
-        if (active && key == KeyCodes.ESCAPE) {
-            cancel();
-            return true;
-        }
-        return false;
+    /** 引いている間のキー: 頁には渡さない。{@code Escape} の押下はやめ、ほかは（修飾キーなら効果が替わるので）すぐ {@code dragover} を送る。使ったか。 */
+    boolean onKey(int key, boolean down) {
+        if (drag == null) return false;
+        if (down && key == KeyCodes.ESCAPE) cancel();
+        else if (!osDragHandoff) stepInPlace();
+        return true;
     }
 
     void onMouseLeave() {
-        if (!active || store == null) return;
-        if (currentTarget != null) {
-            HtmlNode prev = currentTarget;
-            currentTarget = null;
-            currentDropEffect = "none";
-            currentCursor = CursorShape.NO_DROP;
-            dispatchDrag("dragleave", prev, dragX, dragY, null, "none", DragDataStore.Mode.PROTECTED);
-            redraw.run();
-        }
-        if (!osDragHandoff && device.canDragOut()) {
-            handoffToOs();
-        }
-    }
-
-    private void handoffToOs() {
-        if (store == null) return;
-        stopTimer();
-        visual = null;
-        osDragHandoff = true;
+        DragOperation op = drag;
+        if (op == null) return;
+        op.leave();
         redraw.run();
-        if (!ext.handoff(store)) osDragHandoff = false;
+        if (drag == op && !osDragHandoff && device.canDragOut()) handoffToOs(op);
     }
 
-    /** 修飾キーを含むポインターの状態（effectAllowed と dropEffect の決定・ドラッグのイベントに使う。{@link InputRouter} が書く）。 */
-    private PointerSample pointer() {
-        return view.inputState().pointer.current();
-    }
-
-    private void applyModifiers(int mods) {
-        view.inputState().pointer.modifiers(mods);
+    /** 進行中のドラッグをやめ、押した所の引ける物も忘れる。 */
+    void cancel() {
+        candidate = null;
+        DragOperation op = drag;
+        if (op == null) return;
+        op.leave();
+        end(op, "none");
     }
 
     void overlay(OverlayOps out) {
-        if (active && visual != null) {
-            visual.overlay(out, dragX, dragY);
-        }
+        if (drag != null && visual != null) visual.overlay(out, drag.x(), drag.y());
     }
 
     // ------------------------------------------------------------------
     // 開始・進行・終了（HTML §6.11.5）
     // ------------------------------------------------------------------
 
-    private boolean startDrag(double x, double y) {
-        CandidateKind kind = candidate;
-        HtmlNode src = candidateSource;
-        HtmlNode pressed = pressedNode;
-        SourceSelection sel = sourceSelection;
-        disarm();
-        if (src == null || !src.isConnected()) return false;
+    private boolean start(Candidate c, double x, double y) {
+        candidate = null;
+        HtmlNode source = c.source();
+        Picked picked = c.selection() ? text.pick(source) : null;
+        if (!source.isConnected() || c.selection() && picked == null) return false;
 
-        DragDataStore newStore = new DragDataStore(DragDataStore.Mode.READ_WRITE);
-        populateDefaultData(newStore, kind, src, sel);
-        newStore.setEffectAllowedRaw("uninitialized");
-
-        CoreDataTransfer startDt = new CoreDataTransfer(newStore, docWindow(), "none");
-        CoreDragEvent startEv = CoreDragEvent.trusted("dragstart", pressX, pressY, 0, 1,
-                pointer().ctrl(), pointer().shift(), pointer().alt(), pointer().meta(), null, startDt);
-        src.dispatchEvent(startEv);
-        startDt.disassociate();
-
-        if (startEv.isDefaultPrevented()) {
-            return false;
-        }
+        DragDataStore data = new DragDataStore(DragDataStore.Mode.READ_WRITE);
+        putDefaultData(data, source, picked);
+        DragOperation op = new DragOperation(view, text, data, source, picked);
+        if (!op.start(c.x(), c.y())) return false;
 
         // 開始が確定した: 押下を pointercancel で打ち切り、:active とテキスト選択ドラッグを解除
-        active = true;
-        store = newStore;
-        sourceNode = src;
-        currentTarget = null;
-        currentDropEffect = "none";
-        currentCursor = CursorShape.NO_DROP;
-        dragX = x;
-        dragY = y;
-
+        drag = op;
         view.edits().press("");
         edit.release();
-        if (pressed != null && pressed.isConnected()) {
-            pressed.dispatchEvent(CoreEvent.pointer("pointercancel", x, y, 0, pointer(), null));
+        if (c.pressed().isConnected()) {
+            c.pressed().dispatchEvent(CoreEvent.pointer("pointercancel", x, y, 0, view.inputState().pointer.current(), null));
         }
 
         // ドラッグ像は開始時に 1 回だけ生成（毎フレームは OverlayOps の 1 項目）
-        String badgeText = kind == CandidateKind.SELECTION && sel != null ? sel.text() : null;
-        this.sourceSelection = sel;
-        visual = imageRenderer.capture(newStore.dragImageElement(), newStore.dragImageX(), newStore.dragImageY(),
-                src, badgeText, pressX, pressY);
-
-        newStore.setMode(DragDataStore.Mode.PROTECTED);
-        stepDrag(x, y);
+        visual = imageRenderer.capture(data.dragImageElement(), data.dragImageX(), data.dragImageY(),
+                source, picked != null ? picked.text() : null, c.x(), c.y());
+        step(op, x, y);
         return true;
     }
 
-    private void stepDrag(double x, double y) {
-        if (!active || store == null || sourceNode == null) return;
-        dragX = x;
-        dragY = y;
+    /** 点 {@code (x, y)} へ進める。受け手が終わらせていれば（{@code drag} が替わる）、そこで止まる。 */
+    private void step(DragOperation op, double x, double y) {
+        if (drag != op) return;
         redraw.run();
-
-        // 1. sourceNode へ drag イベント（取り消すとドラッグ全体を中止）
-        CoreDragEvent dragEv = dispatchDrag("drag", sourceNode, x, y, null, "none", DragDataStore.Mode.PROTECTED);
-        if (dragEv.isDefaultPrevented() || !active) {
-            cancel();
-            return;
-        }
-
-        // 2. 直下の非 inert 要素を特定（無ければ body / documentElement）
-        // Blink/Chrome と同じく、dragenter が未取消でもポインター直下の要素を currentTarget に保ち、
-        // dragover だけを取り消す対象でも dragover / drop が届くようにする。
-        HtmlNode immediate = hitElement(x, y);
-        if (immediate != currentTarget) {
-            if (immediate != null) {
-                dispatchDrag("dragenter", immediate, x, y, currentTarget,
-                        initialDropEffect(), DragDataStore.Mode.PROTECTED);
-            }
-            if (currentTarget != null) {
-                dispatchDrag("dragleave", currentTarget, x, y, immediate, "none", DragDataStore.Mode.PROTECTED);
-            }
-            currentTarget = immediate;
-        }
-
-        // 3. currentTarget へ dragover
-        String nextEffect = "none";
-        if (currentTarget != null) {
-            String initEffect = initialDropEffect();
-            CoreDataTransfer overDt = new CoreDataTransfer(store, docWindow(), initEffect);
-            store.setMode(DragDataStore.Mode.PROTECTED);
-            CoreDragEvent overEv = CoreDragEvent.trusted("dragover", x, y, 0, 1,
-                    pointer().ctrl(), pointer().shift(), pointer().alt(), pointer().meta(), null, overDt);
-            currentTarget.dispatchEvent(overEv);
-            String requested = overDt.getDropEffect();
-            overDt.disassociate();
-
-            if (overEv.isDefaultPrevented()) {
-                nextEffect = DragDataStore.isEffectAllowed(store.effectAllowed(), requested) ? requested : "none";
-            } else if (DragTextEdit.editableDropTarget(edit, currentTarget) != null && store.hasPlainText()) {
-                nextEffect = defaultEditableEffect();
-            }
-        }
-        currentDropEffect = nextEffect;
-        currentCursor = DragSnapshot.cursorFor(currentDropEffect);
-        scheduleTimer();
-    }
-
-    private void finishDrop(double x, double y) {
-        stopTimer();
-        DragDataStore st = store;
-        HtmlNode src = sourceNode;
-        HtmlNode target = currentTarget;
-        String effect = currentDropEffect;
-        SourceSelection sel = sourceSelection;
-        dragX = x;
-        dragY = y;
-
-        String finalEffect = "none";
-        if (st != null && target != null && !"none".equals(effect)) {
-            st.setMode(DragDataStore.Mode.READ_ONLY);
-            CoreDataTransfer dropDt = new CoreDataTransfer(st, docWindow(), effect);
-            CoreDragEvent dropEv = CoreDragEvent.trusted("drop", x, y, 0, 0,
-                    pointer().ctrl(), pointer().shift(), pointer().alt(), pointer().meta(), null, dropDt);
-            target.dispatchEvent(dropEv);
-            String chosen = dropDt.getDropEffect();
-            dropDt.disassociate();
-
-            if (dropEv.isDefaultPrevented()) {
-                finalEffect = DragDataStore.isValidDropEffect(chosen) ? chosen : effect;
-            } else {
-                HtmlNode editable = DragTextEdit.editableDropTarget(edit, target);
-                String plain = st.plainText();
-                if (editable != null && plain != null && !plain.isEmpty()
-                        && DragTextEdit.performDrop(edit, focus, editable, x, y, plain, effect, sel)) {
-                    finalEffect = effect;
-                }
-            }
-        } else if (st != null && target != null) {
-            dispatchDrag("dragleave", target, x, y, null, "none", DragDataStore.Mode.PROTECTED);
-        }
-
-        if (st != null && src != null && src.isConnected()) {
-            dispatchDrag("dragend", src, x, y, null, finalEffect, DragDataStore.Mode.PROTECTED);
-        }
-        resetActive();
-    }
-
-    private void cancel() {
-        stopTimer();
-        DragDataStore st = store;
-        HtmlNode src = sourceNode;
-        HtmlNode target = currentTarget;
-        if (st != null && target != null) {
-            dispatchDrag("dragleave", target, dragX, dragY, null, "none", DragDataStore.Mode.PROTECTED);
-        }
-        if (st != null && src != null && src.isConnected()) {
-            dispatchDrag("dragend", src, dragX, dragY, null, "none", DragDataStore.Mode.PROTECTED);
-        }
-        resetActive();
-    }
-
-    private void resetActive() {
-        stopTimer();
-        active = false;
-        osDragHandoff = false;
-        ext.clearPendingOutgoing();
-        store = null;
-        sourceNode = null;
-        currentTarget = null;
-        sourceSelection = null;
-        currentDropEffect = "none";
-        currentCursor = CursorShape.DEFAULT;
-        visual = null;
-        redraw.run();
-    }
-
-    private CoreDragEvent dispatchDrag(String type, HtmlNode target, double x, double y,
-                                       @Nullable HtmlNode related, String dropEffect, DragDataStore.Mode mode) {
-        store.setMode(mode);
-        CoreDataTransfer dt = new CoreDataTransfer(store, docWindow(), dropEffect);
-        CoreDragEvent ev = CoreDragEvent.trusted(type, x, y, 0, "dragend".equals(type) ? 0 : 1,
-                pointer().ctrl(), pointer().shift(), pointer().alt(), pointer().meta(), related, dt);
-        target.dispatchEvent(ev);
-        dt.disassociate();
-        return ev;
-    }
-
-    // ------------------------------------------------------------------
-    // 補助
-    // ------------------------------------------------------------------
-
-    private void populateDefaultData(DragDataStore st, CandidateKind kind, HtmlNode src, @Nullable SourceSelection sel) {
-        if (kind == CandidateKind.SELECTION && sel != null) {
-            st.putString("text/plain", sel.text());
-            st.setDefaultKind("selection");
-            return;
-        }
-        if (src.is(ElementRole.LINK) && src.hasAttribute("href")) {
-            String href = src.getAttributeOr("href", "");
-            st.putString("text/uri-list", href);
-            st.putString("text/plain", href);
-            st.setDefaultKind("link");
-        } else if (src.is(ElementRole.IMG) && src.hasAttribute("src")) {
-            String imgSrc = src.getAttributeOr("src", "");
-            st.putString("text/uri-list", imgSrc);
-            st.putString("text/plain", imgSrc);
-            st.setDefaultKind("image");
-        } else {
-            st.setDefaultKind("element");
-        }
-    }
-
-    private String initialDropEffect() {
-        return store == null ? "none" : DragDataStore.initialDropEffect(store.effectAllowed(), pointer().ctrl(), pointer().shift(), pointer().alt());
-    }
-
-    private String defaultEditableEffect() {
-        return store == null ? "none" : DragSnapshot.editableDefaultFor(store, sourceSelection != null && sourceSelection.isEditableSource(), pointer().ctrl());
-    }
-
-    @Nullable
-    private HtmlNode hitElement(double x, double y) {
-        SceneHit hit = view.hitTest(x, y);
-        if (hit != null) {
-            HtmlNode n = view.findInteractiveNode(hit.baseId()); // 文字は持つ要素へ上ってある
-            if (n != null && !view.interactionState().isInert(n)) return n;
-        }
-        return fallbackTarget();
-    }
-
-    @Nullable
-    private HtmlNode fallbackTarget() {
-        if (view.document() != null && view.document().root instanceof HtmlDocument doc) {
-            if (doc.getBody() instanceof HtmlNode body) return body;
-            if (doc.getDocumentElement() instanceof HtmlNode root) return root;
-        }
-        return null;
-    }
-
-    @Nullable
-    private io.github.bulixengine.core.dom.node.DomWindow docWindow() {
-        return view.document() != null && view.document().root instanceof HtmlDocument doc ? doc.window() : null;
-    }
-
-    private static boolean hasExplicitDraggableTrue(HtmlNode node) {
-        String v = node.getAttribute("draggable");
-        return v != null && v.length() == 4
-                && (v.charAt(0) == 't' || v.charAt(0) == 'T')
-                && (v.charAt(1) == 'r' || v.charAt(1) == 'R')
-                && (v.charAt(2) == 'u' || v.charAt(2) == 'U')
-                && (v.charAt(3) == 'e' || v.charAt(3) == 'E');
-    }
-
-    @Nullable
-    private static HtmlNode findDraggableAncestor(HtmlNode from) {
-        for (HtmlNode cur = from; cur != null; cur = cur.parent()) {
-            if (cur instanceof HTMLElement el && el.isDraggable()) return cur;
-        }
-        return null;
-    }
-
-    private void disarm() {
-        candidate = CandidateKind.NONE;
-        candidateSource = null;
-        pressedNode = null;
-        sourceSelection = null;
-        deferredEditTarget = null;
-    }
-
-    private void scheduleTimer() {
+        if (!op.drag(x, y) && drag == op) cancel();
+        if (drag != op) return;
+        op.over(x, y);
+        if (drag != op || !op.isHere()) return;
         stopTimer();
         dragTimerId = view.timers().setTimeout(() -> {
             dragTimerId = 0;
-            if (active) stepDrag(dragX, dragY);
+            stepInPlace();
         }, DRAG_TIMER_MS);
+    }
+
+    /** ポインタの動かないまま進める（ビューの外にあれば、的が無いので何もしない）。 */
+    private void stepInPlace() {
+        if (drag != null && device.pointerX >= 0 && device.pointerY >= 0) step(drag, device.pointerX, device.pointerY);
+    }
+
+    private void handoffToOs(DragOperation op) {
+        stopTimer();
+        visual = null;
+        osDragHandoff = true;
+        redraw.run();
+        if (!ext.handoff(op.data())) osDragHandoff = false;
+    }
+
+    /** ドラッグ {@code op} を、効果 {@code effect} で終える（受け手がもう終わらせていれば、何もしない）。 */
+    private void end(DragOperation op, String effect) {
+        if (drag != op) return;
+        stopTimer();
+        drag = null;
+        visual = null;
+        osDragHandoff = false;
+        ext.clearPendingOutgoing();
+        redraw.run();
+        op.end(effect);
+    }
+
+    private static void putDefaultData(DragDataStore data, HtmlNode source, @Nullable Picked picked) {
+        if (picked != null) {
+            data.putString("text/plain", picked.text());
+            data.setDefaultKind("selection");
+            return;
+        }
+        boolean link = source.is(ElementRole.LINK), image = source.is(ElementRole.IMG);
+        String url = link ? source.getAttribute("href") : image ? source.getAttribute("src") : null;
+        if (url != null) {
+            data.putString("text/uri-list", url);
+            data.putString("text/plain", url);
+        }
+        data.setDefaultKind(url == null ? "element" : link ? "link" : "image");
     }
 
     private void stopTimer() {
