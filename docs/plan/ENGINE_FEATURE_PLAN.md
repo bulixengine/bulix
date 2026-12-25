@@ -17,7 +17,7 @@
 | 途中の段 | P7a: Chrome との比・起動・プロセスのメモリは測った。残りは Firefox・JavaFX などの相手と、ヒープの測り方をそろえること |
 | 前提が無い段 | P1b の判定、P1d ②④、P7a の残り、P7f ②。いつでも始められるが、本編の段を先にする |
 | GA まで凍結 | P3 の全て（X11、macOS、Metal、ハードウェアの復号）。macOS は環境ができてから |
-| 3D の残り | rc.11 の公開の後に、MOD へ変更を入れる（本編の [M6a-15](ENGINE_REARCHITECTURE_PLAN.md#m6a-15)） |
+| 3D の残り | rc.11 の公開の後に、MOD へ変更を入れる（本編の [M6a-16](ENGINE_REARCHITECTURE_PLAN.md#m6a-16)） |
 
 **利用者が決めること**
 
@@ -220,7 +220,7 @@ Windows の Win32、Linux の Wayland、GL と Vulkan の FFM、動画と音は�
 
 **結果**（2026-12-24）　P6a〜P6e を終えた。掘って集めて作って置けるボクセルの世界に、HUD・持ち物・工作・メニュー・3D の中のフォームを載せた見本 `demo.voxel` が、Minecraft の中で 144 fps を保つ。UI と 3D が描画のスレッドで使う時間は、どの場面でも p95 2.5 ms 以下。
 
-**残り**　rc.11 の公開の後に、MOD へ変更を入れる。パッチは `build/p6-handoff/` の `mod-java-only-3d.patch`、`mod-voxel-check.patch` の順。`build/` を消さない。手順は本編の [M6a-15](ENGINE_REARCHITECTURE_PLAN.md#m6a-15)。
+**残り**　rc.11 の公開の後に、MOD へ変更を入れる。パッチは `build/p6-handoff/` の `mod-java-only-3d.patch`、`mod-voxel-check.patch` の順。`build/` を消さない。手順は本編の [M6a-16](ENGINE_REARCHITECTURE_PLAN.md#m6a-16)。
 
 <a id="p6-api"></a>
 

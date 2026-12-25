@@ -1,7 +1,5 @@
 package io.github.bulixengine.core.dom.node;
 
-import io.github.bulixengine.core.dom.node.HtmlNode;
-
 /** {@link StandardDefaultActions} が既定動作の結果をホスト（Minecraft の画面・単体ビューア）へ伝える口。 */
 public interface DefaultActionContext {
     /** クリックで欄のチェックが変わった（{@code checked} 属性はもう書いてある）。 */
@@ -12,7 +10,4 @@ public interface DefaultActionContext {
 
     /** a[href] などのナビゲーション実行。 */
     void navigateTo(String href);
-
-    /** ホイールスクロール。 */
-    default void scroll(double deltaX, double deltaY) {}
 }

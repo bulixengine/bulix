@@ -15,6 +15,7 @@ import io.github.bulixengine.core.dom.node.FormController;
 import io.github.bulixengine.core.dom.node.FormRules;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.StandardDefaultActions;
 import io.github.bulixengine.core.dom.node.TextControls;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.scene.SceneHit;
@@ -541,7 +542,7 @@ public final class InputRouter {
 
     /**
      * キーの押下（GLFW のキーコードと修飾キー）。ポインタを捕捉していれば {@code Esc} は捕捉を放す。{@code keydown} を（フォーカス中の要素、無ければ文書へ）送り、
-     * 止められなければ既定動作: {@code F12} でインスペクタ、開いた一覧の {@code ↑↓ Enter Esc}、{@code Tab} でフォーカス移動、テキスト欄の
+     * 止められなければ既定動作: {@code F12} でインスペクタ、開いた一覧の {@code ↑↓ Enter Esc}、手前の popover か dialog を閉じる {@code Esc}、{@code Tab} でフォーカス移動、テキスト欄の
      * 編集と {@code Enter} の送信、{@code <select>} を開く、十字キーの空間移動、ボタン・リンクの {@code Enter} とチェックボックス・ボタンの {@code Space}。
      */
     public void keyDown(int key, int mods) {
@@ -591,6 +592,7 @@ public final class InputRouter {
             redraw = true;
             if (select.key(key, null)) return true;
         }
+        if (key == KeyCodes.ESCAPE && StandardDefaultActions.dismissTopmost(view.inputState().events)) return true;
         if (accessKey(ev)) return true;
         if (key == KeyCodes.TAB) {
             focus.next(shift ? -1 : 1);
@@ -631,8 +633,8 @@ public final class InputRouter {
         int access = AccessKeys.pressedKey(ev);
         if (access < 0) return false;
         HtmlElement assigned = AccessKeys.find(view.rootNode(), access);
-        if (assigned == null) return false;
-        assigned.focus();
+        if (assigned == null || view.interactionState().isInert(assigned)) return false;
+        focus.focus(assigned, false);
         if (AccessKeys.hasActivationBehavior(assigned)) input.dispatchClick(assigned, 0, 0, 0, null, linkSink);
         redraw = true;
         return true;
@@ -665,8 +667,7 @@ public final class InputRouter {
         if (enter && field.definition().textEntry() && !field.is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA)) {
             if (FormRules.isDisabled(field)) return;
             input.fields().submit(field, TextControls.value(field)); // change を送る
-            if (!view.inputState().events.shows(field)) return;
-            FormController.submitImplicitly(field, button -> input.dispatchClick(button, 0, 0, 0, null, linkSink));
+            FormController.submitImplicitly(view.inputState().events, field, button -> input.dispatchClick(button, 0, 0, 0, null, linkSink));
             return;
         }
         if (edit.key(field, key, mods)) redraw = true;

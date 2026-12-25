@@ -1,6 +1,5 @@
 package io.github.bulixengine.core;
 
-import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -10,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -25,7 +25,8 @@ import java.util.TreeMap;
 final class MethodRefs {
     private MethodRefs() {}
 
-    enum Kind { CALL, READ, WRITE, NEW, NEW_ARRAY }
+    /** {@code REF} は、メソッド参照かラムダの本体（{@code invokedynamic} が結ぶメソッド）。 */
+    enum Kind { CALL, REF, READ, WRITE, NEW, NEW_ARRAY }
 
     /**
      * 1 つの命令。{@code NEW} の {@code name} は空で {@code owner} が作る型、{@code NEW_ARRAY} の {@code owner} は基本型の番号（{@code int} は 10）、
@@ -83,10 +84,7 @@ final class MethodRefs {
                 }
                 case 7, 8, 16, 19, 20 -> pair[i] = new int[] {in.readUnsignedShort(), 0};
                 case 9, 10, 11, 12, 17, 18 -> pair[i] = new int[] {in.readUnsignedShort(), in.readUnsignedShort()};
-                case 15 -> {
-                    in.readUnsignedByte();
-                    in.readUnsignedShort();
-                }
+                case 15 -> pair[i] = new int[] {in.readUnsignedByte(), in.readUnsignedShort(), 0}; // 3 つ目があるのは MethodHandle だけ
                 default -> throw new IOException("知らない定数の種類 " + tag);
             }
         }
@@ -97,6 +95,8 @@ final class MethodRefs {
             skipAttributes(in);
         }
         Map<String, List<Site>> out = new TreeMap<>();
+        List<Runnable> bodies = new ArrayList<>(); // 結ぶメソッドの表（BootstrapMethods）は、メソッドの後ろにある
+        List<int[]> bootstraps = new ArrayList<>();
         for (int n = in.readUnsignedShort(); n > 0; n--) {
             in.skipNBytes(2);
             List<Site> sites = out.computeIfAbsent(utf8[in.readUnsignedShort()], k -> new ArrayList<>());
@@ -104,9 +104,24 @@ final class MethodRefs {
             for (int a = in.readUnsignedShort(); a > 0; a--) {
                 boolean code = "Code".equals(utf8[in.readUnsignedShort()]);
                 byte[] body = in.readNBytes(in.readInt());
-                if (code) scan(body, utf8, pair, sites);
+                if (code) bodies.add(() -> scan(body, utf8, pair, bootstraps, sites));
             }
         }
+        for (int a = in.readUnsignedShort(); a > 0; a--) {
+            boolean table = "BootstrapMethods".equals(utf8[in.readUnsignedShort()]);
+            int size = in.readInt();
+            if (!table) {
+                in.skipNBytes(size);
+                continue;
+            }
+            for (int n = in.readUnsignedShort(); n > 0; n--) {
+                in.skipNBytes(2);
+                int[] args = new int[in.readUnsignedShort()];
+                for (int i = 0; i < args.length; i++) args[i] = in.readUnsignedShort();
+                bootstraps.add(args);
+            }
+        }
+        bodies.forEach(Runnable::run);
         return out;
     }
 
@@ -117,10 +132,8 @@ final class MethodRefs {
         }
     }
 
-    private static void scan(byte[] attribute, String[] utf8, int[][] pair, List<Site> out) throws IOException {
-        DataInputStream in = new DataInputStream(new ByteArrayInputStream(attribute));
-        in.skipNBytes(4);
-        byte[] c = in.readNBytes(in.readInt());
+    private static void scan(byte[] attribute, String[] utf8, int[][] pair, List<int[]> bootstraps, List<Site> out) {
+        byte[] c = Arrays.copyOfRange(attribute, 8, 8 + u4(attribute, 4));
         int constant = -1;
         for (int pc = 0; pc < c.length; ) {
             int op = c[pc] & 0xFF, next = -1;
@@ -130,6 +143,11 @@ final class MethodRefs {
                 case 0xB2, 0xB4 -> out.add(member(Kind.READ, u2(c, pc + 1), utf8, pair));
                 case 0xB3, 0xB5 -> out.add(member(Kind.WRITE, u2(c, pc + 1), utf8, pair));
                 case 0xB6, 0xB7, 0xB8, 0xB9 -> out.add(member(Kind.CALL, u2(c, pc + 1), utf8, pair));
+                case 0xBA -> {
+                    for (int arg : bootstraps.get(pair[u2(c, pc + 1)][0])) {
+                        if (pair[arg] != null && pair[arg].length == 3) out.add(member(Kind.REF, pair[arg][1], utf8, pair));
+                    }
+                }
                 case 0xBB -> out.add(new Site(Kind.NEW, utf8[pair[u2(c, pc + 1)][0]], "", "", -1));
                 case 0xBC -> out.add(new Site(Kind.NEW_ARRAY, Integer.toString(c[pc + 1]), "", "", constant));
                 default -> { }

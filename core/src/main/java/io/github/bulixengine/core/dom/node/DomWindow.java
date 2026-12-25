@@ -136,7 +136,7 @@ public final class DomWindow implements Window, ListenerTarget {
         host = null;
         CoreEvent event = new CoreEvent("pagehide", false, false);
         event.markTrusted(false);
-        EventDispatcher.dispatchTo(this, event);
+        fire(event);
         microtasks.clear(); // 閉じた文書のマイクロタスクは動かさない（pagehide のリスナーの分は、その終わりの checkpoint で動いた）
     }
 
@@ -165,8 +165,13 @@ public final class DomWindow implements Window, ListenerTarget {
 
     @Override
     public boolean dispatchEvent(Event event) {
-        return EventDispatcher.dispatchTo(this, Objects.requireNonNull(event, "event"));
+        CoreEvent.sentByPage(Objects.requireNonNull(event, "event"));
+        fire(event);
+        return !event.isDefaultPrevented();
     }
+
+    /** エンジンが Window へ送る（{@code load}・{@code pagehide}）。 */
+    public void fire(Event event) { EventDispatcher.propagate(this, event, false); }
 
     @Override
     public List<EventListenerEntry> getEventListenersSnapshot() {

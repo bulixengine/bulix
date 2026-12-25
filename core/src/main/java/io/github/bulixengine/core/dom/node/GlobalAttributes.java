@@ -232,20 +232,25 @@ final class GlobalAttributes {
 
     /**
      * 見つけるまで隠した祖先を見せる（HTML §6.1 の ancestor revealing algorithm。M6f-3D）: 自分と祖先のうち {@code hidden=until-found} の要素へ
-     * 根に近い順に {@code beforematch}（泡立つ）を送り、{@code hidden} を外す。見せたものがあれば true。
+     * 根に近い順に {@code beforematch}（泡立つ）を送り、{@code hidden} を外す。受け手が祖先を外すか、自分で見せるか隠し直すかしたら、そこで終わる。見せたものがあれば true。
      */
     static boolean revealUntilFound(HtmlNode node) {
         java.util.ArrayDeque<HtmlNode> hidden = new java.util.ArrayDeque<>();
-        for (HtmlNode n = node; n != null; n = n.parent()) {
-            String v = n.getAttribute("hidden");
-            if (v != null && v.equalsIgnoreCase("until-found")) hidden.addFirst(n);
-        }
+        for (HtmlNode n = node; n != null; n = n.parent()) if (hiddenUntilFound(n)) hidden.addFirst(n);
         EventScope scope = EventScope.of(node);
+        boolean revealed = false;
         for (HtmlNode n : hidden) {
+            if (!hiddenUntilFound(n)) break;
             CoreEvent event = new CoreEvent("beforematch", true, false);
             event.markTrusted(false);
-            if (scope.send(n, event)) n.removeAttribute("hidden");
+            if (!scope.send(n, event) || !hiddenUntilFound(n)) break;
+            n.removeAttribute("hidden");
+            revealed = true;
         }
-        return !hidden.isEmpty();
+        return revealed;
+    }
+
+    private static boolean hiddenUntilFound(HtmlNode n) {
+        return "until-found".equalsIgnoreCase(n.getAttribute("hidden"));
     }
 }

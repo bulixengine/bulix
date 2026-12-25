@@ -2,6 +2,7 @@ package io.github.bulixengine.core.dom.node;
 
 import io.github.bulixengine.web.CompositionEvent;
 import io.github.bulixengine.web.CustomEvent;
+import io.github.bulixengine.web.DOMException;
 import io.github.bulixengine.web.HTMLElement;
 import io.github.bulixengine.web.FocusEvent;
 import io.github.bulixengine.web.FormDataEvent;
@@ -43,6 +44,8 @@ public class CoreEvent implements Event {
     private boolean stopPropagation = false;
     private boolean stopImmediatePropagation = false;
     private boolean inPassiveListener = false;
+    /** 配送の途中か（DOM Standard §2.2 の dispatch flag）。 */
+    private boolean dispatching;
     private List<EventTarget> composedPath = Collections.emptyList();
 
     public CoreEvent(String type, boolean bubbles, boolean cancelable, boolean composed) {
@@ -71,8 +74,30 @@ public class CoreEvent implements Event {
         return target;
     }
 
-    public void setTarget(EventTarget target) {
+    /** {@code target} へ配り始める。 */
+    void begin(EventTarget target) {
+        requireIdle();
+        dispatching = true;
         this.target = target;
+    }
+
+    /** 配り終えた（止めた印も戻す。DOM Standard §2.9 の 7〜10）。 */
+    void finish() {
+        dispatching = false;
+        stopPropagation = stopImmediatePropagation = false;
+        eventPhase = NONE;
+        currentTarget = null;
+    }
+
+    /** 頁のコードが送る（公開の {@code dispatchEvent}。DOM Standard §2.7）: 配送の途中のイベントは送れず、利用者の操作の印は消える。 */
+    static void sentByPage(Event event) {
+        if (!(event instanceof CoreEvent e)) return;
+        e.requireIdle();
+        e.isTrusted = false;
+    }
+
+    private void requireIdle() {
+        if (dispatching) throw new DOMException("The event is already being dispatched.", "InvalidStateError", DOMException.INVALID_STATE_ERR);
     }
 
     @Nullable

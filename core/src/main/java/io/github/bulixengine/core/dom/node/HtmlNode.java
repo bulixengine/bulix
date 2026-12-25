@@ -441,14 +441,12 @@ public class HtmlNode implements Node, ListenerTarget {
         NodeEvents.remove(this, type, listener, options);
     }
 
-    @Override public boolean dispatchEvent(Event event) { return dispatchEvent(event, ev -> StandardDefaultActions.execute(ev, null)); }
-
-    /**
-     * 既定動作を {@code defaultActions} に差し替えて配送する。リンク遷移やフォーム送信のように
-     * 呼び出し側の文脈（画面・セッション）が要る既定動作を、同じ伝播経路で走らせるための入口（{@link NodeEvents#dispatch}）。
-     */
-    public boolean dispatchEvent(Event event, EventDispatcher.DefaultActionHandler defaultActions) {
-        return NodeEvents.dispatch(this, DocumentLink.find(this), event, defaultActions);
+    /** 頁のコードがイベントを送る入口。クリックなら、押す動作も行う（{@link StandardDefaultActions#scripted}）。 */
+    @Override public boolean dispatchEvent(Event event) {
+        if (event == null) return false;
+        CoreEvent.sentByPage(event);
+        EventScope.of(this).tell(this, event, StandardDefaultActions::scripted);
+        return !event.isDefaultPrevented();
     }
 
     @Override public List<EventListenerEntry> getEventListenersSnapshot() { return NodeEvents.snapshot(this); }

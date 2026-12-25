@@ -128,12 +128,14 @@ public final class TextControls {
         if (doc.getActiveElement() == field) doc.selectionChanged();
         TextControlSelection s = selection(field);
         s.selectEvent |= selectEvent;
-        if (s.notifying) return;
-        s.notifying = true;
-        EventScope scope = EventScope.of(field);
+        EventScope scope = doc.events();
+        if (s.notifying == scope) return;
+        s.notifying = scope;
         doc.window().queueMicrotask(() -> {
+            if (s.notifying != scope) return; // 知らせる前に別の文書へ移り、そこで変わった
             boolean select = s.selectEvent;
-            s.notifying = s.selectEvent = false;
+            s.notifying = null;
+            s.selectEvent = false;
             if (!select || scope.tell(field, new CoreEvent("select", true, false))) scope.tell(field, new CoreEvent("selectionchange", true, false));
         });
     }
