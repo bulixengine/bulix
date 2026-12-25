@@ -54,6 +54,84 @@ class DraggedTextTest {
         }
     }
 
+    /**
+     * 途中で頁が選び直したら、消えるのは引いた物だけ（M6a-15。前は文字が同じかだけを見て、同じ文字の別の所を消した）: 別の所の同じ文字は、選んでいても残って
+     * 写しになる。同じ所を選び直しただけなら、いつもの移動。
+     */
+    @Test
+    void sameTextElsewhereIsNotTheCarriedText() {
+        for (String from : TARGETS) {
+            for (String to : TARGETS) {
+                if (from.equals(to)) continue;
+                for (String moment : new String[] {"during", "dragenter", "dragover", "drop", "beforeinput:deleteByDrag", "beforeinput:insertFromDrop"}) {
+                    for (boolean elsewhere : new boolean[] {true, false}) {
+                        String name = from + " → " + to + " " + moment + (elsewhere ? " 別の所" : " 同じ所");
+                        try (EditPage p = new EditPage(Arrays.stream(TARGETS).map(t -> t.equals(from) ? "abcdab" : "wxyz").toArray(String[]::new))) {
+                            Runnable again = () -> p.select(from, elsewhere ? 4 : 0, elsewhere ? 6 : 2);
+                            List<String> ended = new ArrayList<>();
+                            p.document.addEventListener("dragend", e -> ended.add(((DragEvent) e).getDataTransfer().getDropEffect()));
+                            if (moment.contains(":")) p.when(moment, again);
+                            else p.document.addEventListener(moment, e -> again.run());
+                            p.select(from, 0, 2);
+                            p.drag(from, to, 180, 0, moment.equals("during") ? again : () -> { });
+                            // 欄の中の選択はフォーカスを移さないが、編集の根の選択は移す。どちらでも、消えるのは引いた物だけ
+                            assertEquals(elsewhere ? "abcdab" : "cdab", p.text(from), name);
+                            assertEquals("wxyzab", p.text(to), name);
+                            assertEquals(List.of(elsewhere ? "copy" : "move"), ended, name);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** 選んだ範囲の中の欄へ、引いている間に書いた値は消えない（M6a-15）: 文字は同じでも、取った物のままではない。 */
+    @Test
+    void aDraftWrittenInsideTheSelectionSurvives() {
+        for (String write : new String[] {"なし", "値", "欄を替える"}) {
+            for (boolean cut : new boolean[] {false, true}) {
+                try (EditPage p = new EditPage("abcd", "wxyz", "wxyz", "wxyz", "wxyz")) {
+                    HTMLElement host = p.element("host");
+                    host.setInnerHTML("ab<input id=draft style='width:20px'>cd");
+                    p.view.frame(16, true);
+                    HTMLInputElement draft = (HTMLInputElement) p.document.getElementById("draft");
+                    Runnable all = () -> p.document.getSelection().setBaseAndExtent(host.getFirstChild(), 0, host.getLastChild(), 2);
+                    p.when("beforeinput:" + (cut ? "deleteByCut" : "deleteByDrag"), () -> {
+                        if (write.equals("値")) draft.setValue("draft");
+                        if (write.equals("欄を替える")) {
+                            Element other = draft.cloneNode(true) instanceof Element e ? e : null;
+                            draft.replaceWith(other);
+                            ((HTMLInputElement) other).setValue("draft");
+                        }
+                        all.run();
+                    });
+                    host.focus();
+                    all.run();
+                    if (cut) p.key("x", KeyMods.CONTROL);
+                    else p.drag("host", "line", 180, 0, () -> { });
+                    HTMLInputElement left = (HTMLInputElement) host.querySelector("input");
+                    if (write.equals("なし")) assertEquals("", p.text("host"), "取った物のままなら消える");
+                    else assertEquals("draft abcd", (left == null ? "(消えた)" : left.getValue()) + " " + p.text("host"), write + (cut ? " 切り取り" : " ドラッグ"));
+                }
+            }
+        }
+    }
+
+    /** 切り取りも同じ: {@code beforeinput} で別の所の同じ文字を選び直したら、写すだけで何も消さない（M6a-15）。 */
+    @Test
+    void cutRemovesOnlyWhatItCopied() {
+        for (String at : TARGETS) {
+            for (boolean elsewhere : new boolean[] {true, false}) {
+                try (EditPage p = new EditPage("abcdab", "abcdab", "abcdab", "abcdab", "abcdab")) {
+                    p.select(at, 0, 2);
+                    p.when("beforeinput:deleteByCut", () -> p.select(at, elsewhere ? 4 : 0, elsewhere ? 6 : 2));
+                    p.key("x", KeyMods.CONTROL);
+                    assertEquals(elsewhere ? "abcdab" : "cdab", p.text(at), at + (elsewhere ? " 別の所" : " 同じ所"));
+                }
+            }
+        }
+    }
+
     /** 割り込む所。{@code during} は、引いている間（イベントの外）。 */
     private static final String[] MOMENTS = {"during", "dragover", "dragleave", "drop", "beforeinput:deleteByDrag", "input:deleteByDrag", "blur", "change", "focus",
             "beforeinput:insertFromDrop", "input:insertFromDrop"};

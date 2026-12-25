@@ -43,19 +43,30 @@ final class FlexSegment implements FlexStats {
     }
 
     /**
-     * 区画を置く値のうち容器全体で 1 つのもの（値等価。容器ごとに 1 つ作る）: 折り返さない容器は行の交差軸の大きさとベースライン・主軸の間・
-     * auto 余白、折り返す容器は内容の交差軸の大きさ（column の wrap-reverse の基準）・行ごとに足す大きさ・行の間。
+     * 区画を置く値のうち容器全体で 1 つのもの（値等価。容器ごとに 1 つ作る）: 折り返さない容器は行の交差軸の大きさとベースライン・主軸の余り
+     * （{@code autoMargins} なら auto 余白へ、でなければ項目の間へ配る）、折り返す容器は内容の交差軸の大きさ（column の wrap-reverse の基準）・行へ足す
+     * 余り・行の間の余り。
      */
-    record Place(float innerCross, float lineCross, float lineBase, float between, float autoM, float extra, float linesBetween) {
+    record Place(float innerCross, float lineCross, float lineBase, FreeSpace main, boolean autoMargins, FreeSpace stretch, FreeSpace between) {
         /** この値。前回の値 {@code prior}（無ければ null）と同じならそれを使う。 */
-        static Place of(float innerCross, float lineCross, float lineBase, float between, float autoM, float extra, float linesBetween, Place prior) {
+        static Place of(float innerCross, float lineCross, float lineBase, FreeSpace main, boolean autoMargins, FreeSpace stretch, FreeSpace between,
+                        Place prior) {
             if (prior != null && Float.compare(prior.innerCross, innerCross) == 0 && Float.compare(prior.lineCross, lineCross) == 0
-                    && Float.compare(prior.lineBase, lineBase) == 0 && Float.compare(prior.between, between) == 0
-                    && Float.compare(prior.autoM, autoM) == 0 && Float.compare(prior.extra, extra) == 0
-                    && Float.compare(prior.linesBetween, linesBetween) == 0) {
+                    && Float.compare(prior.lineBase, lineBase) == 0 && prior.main.equals(main) && prior.autoMargins == autoMargins
+                    && prior.stretch.equals(stretch) && prior.between.equals(between)) {
                 return prior;
             }
-            return new Place(innerCross, lineCross, lineBase, between, autoM, extra, linesBetween);
+            return new Place(innerCross, lineCross, lineBase, main, autoMargins, stretch, between);
+        }
+
+        /** 容器の {@code i} 番目の行の前に入る余り。 */
+        float beforeLine(int i) {
+            return stretch.before(i) + between.before(i);
+        }
+
+        /** 区画の最初の物の番号（主軸の項目か auto 余白・行）が、区画の中の位置に効くか（割り切れない余りを配るとき）。 */
+        boolean uneven() {
+            return main.uneven() || stretch.uneven() || between.uneven();
         }
     }
 
@@ -64,10 +75,11 @@ final class FlexSegment implements FlexStats {
      * （1 つなら {@code first}、複数なら {@code rest} の全て。要約は {@code ==} で比べる）の最初の {@code from} から最後の {@code to} の前まで。
      * 容器の要約の並びは持たない（使い回す区画が古い並びと古い箱を残さない）。
      * 測る段の入力は容器・項目・主軸の大きさ（区画が読むときだけ）・柔軟な長さを解いた主軸の大きさ（解く余りが無ければ null）、置く段の入力は
-     * 容器で 1 つの {@link Place} と区画の横の位置 {@code at}（折り返さない row は主軸の始まり、折り返す column は交差軸の始まり。他は 0）。
+     * 容器で 1 つの {@link Place}・区画の横の位置 {@code at}（折り返さない row は主軸の始まり、折り返す column は交差軸の始まり。他は 0）・区画の最初の物の
+     * 番号 {@code nth}（余りの取り分が番号で違うときだけ。{@link Place#uneven}。他は 0 なので、前に物が増えても区画を使い回せる）。
      * 前回の鍵との比べ合いは値を渡して行い（{@link #sameBase}・{@link #samePlace}）、鍵は組み直す区画の分だけ作る（確保を塊の数に比例させない）。
      */
-    static final class Input implements FlexStats {
+    static final class Input implements FlexStats, ChunkInput {
         final Frame frame;
         private final FlexRun first;
         private final FlexRun[] rest;
@@ -76,13 +88,14 @@ final class FlexSegment implements FlexStats {
         final float[] targets;
         final Place place;
         final float at;
+        final int nth;
         // 区画の要約（鍵に入らない。測る段の値と、最初の行のベースライン〈区画の中の位置。ベースラインで揃える項目のもの、最初の項目のもの。
         // 無ければ NaN〉）
         private final int lines, autos, count;
         private final float natural, above, below, used;
         final float baseAligned, baseFirst;
 
-        Input(Frame frame, FlexRun[] all, int run, int end, int from, int to, float innerMain, float[] targets, Place place, float at,
+        Input(Frame frame, FlexRun[] all, int run, int end, int from, int to, float innerMain, float[] targets, Place place, float at, int nth,
               FlexStats stats, float baseAligned, float baseFirst) {
             this.frame = frame;
             this.first = all[run];
@@ -93,6 +106,7 @@ final class FlexSegment implements FlexStats {
             this.targets = targets;
             this.place = place;
             this.at = at;
+            this.nth = nth;
             this.lines = stats.lines();
             this.autos = stats.autos();
             this.count = stats.count();
@@ -118,10 +132,10 @@ final class FlexSegment implements FlexStats {
 
         @Override public int count() { return count; }
 
-
+        @Override public BoxChunk source(int i) { return run(i).source; }
 
         /** 区画が触れる要約の数と、その {@code i} 番目。 */
-        int runCount() {
+        @Override public int runCount() {
             return rest == null ? 1 : rest.length;
         }
 
@@ -138,8 +152,8 @@ final class FlexSegment implements FlexStats {
         }
 
         /** 置く段の入力が同じか。 */
-        boolean samePlace(Place place, float at) {
-            return Float.compare(this.at, at) == 0 && Objects.equals(this.place, place);
+        boolean samePlace(Place place, float at, int nth) {
+            return Float.compare(this.at, at) == 0 && this.nth == nth && Objects.equals(this.place, place);
         }
 
         @Override
@@ -147,7 +161,7 @@ final class FlexSegment implements FlexStats {
             if (!(o instanceof Input i) || i.runCount() != runCount()) return false;
             for (int k = 0, n = runCount(); k < n; k++) if (i.run(k) != run(k)) return false;
             return i.from == from && i.to == to && Float.compare(i.innerMain, innerMain) == 0 && i.frame.equals(frame)
-                    && Arrays.equals(i.targets, targets) && i.samePlace(place, at);
+                    && Arrays.equals(i.targets, targets) && i.samePlace(place, at, nth);
         }
 
         @Override
@@ -155,7 +169,7 @@ final class FlexSegment implements FlexStats {
             int h = (frame.hashCode() * 31 + from) * 31 + to;
             h = h * 31 + Float.floatToIntBits(innerMain);
             for (int i = 0, n = runCount(); i < n; i++) h = h * 31 + System.identityHashCode(run(i));
-            return (h * 31 + Arrays.hashCode(targets)) * 31 + Objects.hashCode(place) + Float.floatToIntBits(at);
+            return (h * 31 + Arrays.hashCode(targets)) * 31 + Objects.hashCode(place) + Float.floatToIntBits(at) + nth;
         }
     }
 
@@ -269,29 +283,30 @@ final class FlexSegment implements FlexStats {
     }
 
     /**
-     * 置く段: 容器全体の結果（{@code place}・区画の横の位置 {@code at}）で項目を置き、区画の断片にする。鍵（{@link Input}）は測る段の入力
+     * 置く段: 容器全体の結果（{@code place}・区画の横の位置 {@code at}・最初の物の番号 {@code nth}）で項目を置き、区画の断片にする。鍵（{@link Input}）は測る段の入力
      * （{@link #measure} に渡したものと同じ値）と置く段の入力。
      */
-    FlowChunk finish(Frame frame, FlexRun[] all, int run, int end, int from, int to, float innerMain, float[] targets, Place place, float at,
+    FlowChunk finish(Frame frame, FlexRun[] all, int run, int end, int from, int to, float innerMain, float[] targets, Place place, float at, int nth,
                      BoxChunk source, LayoutSession s) {
         boolean row = fl.row();
         if (fl.wrap()) {
             // 折り返す容器: 行を交差軸に積む。row は区画の中の位置（区画の位置は流れが足す）、column は内容ボックスの横の位置
-            float p = row ? 0 : at;
+            float start = (row ? 0 : at) - place.beforeLine(nth);
             for (int i = 0; i < nLines; i++) {
                 List<FlexItem> line = lines.get(i);
-                float cross = lineNatural(i) + place.extra();
+                float p = start + place.beforeLine(nth + i);
+                float cross = lineNatural(i) + place.stretch().before(nth + i + 1) - place.stretch().before(nth + i);
                 float lineStart = !fl.wrapReverse() ? p : row ? -p - cross : place.innerCross() - p - cross;
                 fl.stretch(line, cross);
-                float[] sp = fl.mainSpacing(fl.used(line), FlexLines.autos(line), line.size(), innerMain);
-                fl.placeMain(line, sp[1], sp[2], sp[0], innerMain);
+                int margins = FlexLines.autos(line);
+                fl.placeMain(line, 0, fl.mainSpacing(fl.used(line), margins, line.size(), innerMain), margins > 0, 0, innerMain);
                 for (FlexItem it : line) fl.placeCross(it, lineStart, cross, lineAbove(i));
-                p += cross + place.linesBetween();
+                start += lineNatural(i) + fl.crossGap();
             }
         } else if (!items.isEmpty()) {
             // 折り返さない容器: 1 つの行の一部。column は区画の中の位置（裏返しの基準も区画の始まり）、row は内容ボックスの横の位置
             fl.stretch(items, place.lineCross());
-            fl.placeMain(items, row ? at : 0, place.between(), place.autoM(), row ? innerMain : 0);
+            fl.placeMain(items, (row ? at : 0) - place.main().before(nth), place.main(), place.autoMargins(), nth, row ? innerMain : 0);
             for (FlexItem it : items) fl.placeCross(it, 0, place.lineCross(), place.lineBase());
         }
         fl.mirror(items);
@@ -331,7 +346,7 @@ final class FlexSegment implements FlexStats {
                 }
             }
         }
-        Input in = new Input(frame, all, run, end, from, to, innerMain, targets, place, at, this, baseAligned, baseFirst);
+        Input in = new Input(frame, all, run, end, from, to, innerMain, targets, place, at, nth, this, baseAligned, baseFirst);
         return new FlowChunk(source, null, frags, xs, ys, extent, 0, 0, 0, 0, false, slots,
                 pend == null ? null : pend.toArray(new OutOfFlow.Pending[0]), 0, in, in);
     }

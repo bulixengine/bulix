@@ -77,7 +77,7 @@ def configureCoreTest = { Test t, List<String> includeTagList, List<String> excl
     t.maxHeapSize = '3g' // 既定のヒープでは全件実行が OutOfMemoryError で落ちる
     t.workingDir = rootProject.projectDir
     t.testLogging { showStandardStreams = true }
-    ['golden.update', 'fidelity.dump', 'fidelity.export', 'benchmark.enforce', 'gpu.baseline.exact', 'gpu.baseline.update', 'wpt.smoke.diag', 'contract.update', 'wpt.parsing.update', 'wpt.parsing.diag', 'ratchet.update', 'oracle.seeds', 'verify.oracle'].each { key ->
+    ['golden.update', 'fidelity.dump', 'fidelity.export', 'benchmark.enforce', 'gpu.baseline.exact', 'gpu.baseline.update', 'wpt.smoke.diag', 'contract.update', 'wpt.parsing.update', 'wpt.parsing.diag', 'ratchet.update', 'oracle.seeds', 'verify.oracle', 'matrix.seeds', 'matrix.steps'].each { key ->
         def value = System.getProperty(key)
         if (value != null) t.systemProperty key, value
         t.inputs.property key, value ?: ''

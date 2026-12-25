@@ -42,7 +42,7 @@ class PatchedMemoNoDuplicateItemsTest {
                     HtmlNode r = view.root().getNodeById("r" + rnd.nextInt(30));
                     switch (rnd.nextInt(3)) {
                         case 0 -> { if (r instanceof HtmlElement e) e.setAttribute("class", "row dim".equals(e.getAttribute("class")) ? "row" : "row dim"); }
-                        case 1 -> view.ui().edits().hover(r.key());
+                        case 1 -> view.ui().edits().hover(r);
                         default -> { if (r instanceof HtmlElement e) e.setAttribute("style", "border-radius:" + rnd.nextInt(12) + "px"); }
                     }
                     now += 16;

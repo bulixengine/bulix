@@ -17,7 +17,7 @@ public final class ChunkedFlow {
     private final boolean collapseTop;
     /**
      * チャンクの最初の流れの箱より前の素通しの箱のうち、前のチャンク（流れの前なら親の先頭）の余白と相殺して位置が変わった箱の、親の内容ボックス
-     * 基準の位置（チャンクごと。変わらない箱は NaN、無いチャンクは null。全て無ければ null。{@code BlockFlow#carried}）。
+     * 基準の位置（チャンクごと。素通しでない子は NaN、無いチャンクは null。全て無ければ null。{@link StackedChunks}）。
      */
     private final float[][] carriedY;
 

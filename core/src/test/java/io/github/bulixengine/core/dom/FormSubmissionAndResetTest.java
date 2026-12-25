@@ -125,6 +125,7 @@ public class FormSubmissionAndResetTest {
     @DisplayName("submit ハンドラで preventDefault した場合 formdata は発火しないこと")
     public void testSubmitPreventDefaultCancelsFormData() {
         HtmlElement form = HtmlElement.create("form");
+        new HtmlDocument().appendChild(form); // 文書につながっていない form は送れない
         AtomicBoolean formdataFired = new AtomicBoolean(false);
 
         form.addEventListener("submit", ev -> {
@@ -177,8 +178,7 @@ public class FormSubmissionAndResetTest {
         assertEquals(List.of("form:reset:cancelable=true"), resetEvents);
         assertEquals("initial", input.getAttribute("value"), "input の値が初期値に戻ること");
         assertTrue(checkbox.hasAttribute("checked"), "checkbox が初期の checked 状態に戻ること");
-        assertTrue(inputChanges.contains("input:input") && inputChanges.contains("input:change"),
-                "リセット時に input / change イベントが通知されること");
+        assertEquals(List.of(), inputChanges, "リセットが知らせるのは reset だけ（input と change は利用者の入力の知らせ。M6a-15）");
     }
 
     @Test

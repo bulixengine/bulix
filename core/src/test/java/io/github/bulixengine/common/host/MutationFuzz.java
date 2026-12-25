@@ -186,6 +186,24 @@ public final class MutationFuzz {
         DOCS.put("nested", new Doc("nested", NESTED, NESTED_CLASSES, NESTED_STYLES, 60));
     }
 
+    /** 子が箱の塊（32 個）を超える入れ物の文書（M6a-15。{@link #DOCS} の文書の子は十数個までで、2 つ目の塊の誤りが出ない）。 */
+    static final Doc MANY = new Doc("many", """
+            <style>body{margin:0;font-size:11px} .fx{display:flex;flex-wrap:wrap;gap:3px} .fx>*{min-width:30px;padding:1px;background:#def}
+            .gr{display:grid;grid-template-columns:repeat(7,1fr);gap:2px} .gc{display:grid;grid-auto-flow:column;grid-template-rows:repeat(6,14px)}
+            .fc{display:flex;flex-flow:column wrap;height:200px} .fl{float:left;width:40px} .p{padding:4px;border:2px solid #555}
+            .rel{position:relative;top:2px} .abs{position:absolute;right:4px;width:20px;height:9px} .span{grid-row:span 2}
+            .red{color:red;background:#fcc} .op{opacity:.5} .ct{display:contents} td{border:1px solid #999}</style>
+            """ + "<div class=fx id=A>" + many(70, "<div id=a%1$d>%1$d</div>") + "</div><div class=gr id=B>" + many(66, "<b id=b%1$d>%1$d word</b>")
+            + "</div><div id=C>" + many(40, "<p id=c%1$d>%1$d</p>") + "</div><table id=T>" + many(40, "<tr id=r%1$d><td>%1$d</td><td>x</td></tr>")
+            + "</table><div class=gc id=D>" + many(50, "<i id=d%1$d>%1$d</i>") + "</div>",
+            new String[]{"fx", "gr", "gc", "fc", "fl", "p", "p rel", "rel", "abs", "span", "red", "red op", "op", "ct", "", "fx p", "gr red"},
+            new String[]{"", "color:blue", "height:30px", "width:60px", "display:none", "order:2", "margin:9px 0", "display:flex", "display:inline-block",
+                    "background:#0f0"}, 30);
+
+    private static String many(int n, String item) {
+        return java.util.stream.IntStream.range(0, n).mapToObj(item::formatted).collect(java.util.stream.Collectors.joining());
+    }
+
     static final Path SEEDS_FILE = Path.of("core/src/test/resources/mutation-seeds.txt");
 
     private static List<String> sigs(StandaloneHost v) {

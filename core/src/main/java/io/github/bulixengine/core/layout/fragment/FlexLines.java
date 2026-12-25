@@ -34,7 +34,7 @@ final class FlexLines {
     private final float mainGap, crossGap;
     private final LayoutSession s;
     private final LayoutCache cache;
-    /** {@link #crossParts}・{@link #mainSpacing} の答えを書く作業域（この容器の整形の間だけ。呼んだ側がすぐ読む）。 */
+    /** {@link #crossParts} の答えを書く作業域（この容器の整形の間だけ。呼んだ側がすぐ読む）。 */
     private final float[] parts = new float[3];
 
     FlexLines(Style st, float cw, float ch, float minCH, float maxCH, LayoutSession s) {
@@ -296,26 +296,19 @@ final class FlexLines {
     }
 
     /**
-     * 折り返す容器の行の揃え（{@code align-content}）: {@code n} 行の自然な大きさと間隔の和 {@code used} と内容の交差軸の大きさから
-     * {1 行ごとに足す大きさ, 最初の行の位置, 行の間}。{@code wrap-reverse} の裏返しは置く側（{@link FlexSegment}）が行う。
+     * 折り返す容器の {@code n} 行の揃え（{@code align-content}）{行ごとに足す大きさ, 行の間に配る余り}: 行の自然な大きさと間隔の和 {@code used} と内容の
+     * 交差軸の大きさから。{@code wrap-reverse} の裏返しは置く側（{@link FlexSegment}）が行う。
      */
-    float[] contentAlign(int n, float used, float innerCross) {
-        float extra = 0, start = 0, between = crossGap;
-        if (n > 0) {
-            FlexGridStyle fg = st.flexGrid;
-            Alignment ac = fg.alignContent == null ? Alignment.NORMAL : fg.alignContent;
-            float free = innerCross - used;
-            if ((ac == Alignment.NORMAL || ac == Alignment.STRETCH) && free > 0) {
-                extra = free / n;
-                free = 0;
-            }
-            if (free < -0.01f && fg.alignContentOverflow == io.github.bulixengine.core.css.model.OverflowPosition.SAFE) ac = Alignment.START;
-            // wrap-reverse は交差軸の始点が下（右）。start / end は書字方向の向きなので、下の裏返しと打ち消すよう入れ替える
-            if (wrapReverse) ac = ac == Alignment.START ? Alignment.END : ac == Alignment.END ? Alignment.START : ac;
-            start = distributeStart(ac, free, n);
-            between = distributeBetween(ac, free, n, crossGap);
-        }
-        return new float[]{extra, start, between};
+    FreeSpace[] contentAlign(int n, float used, float innerCross) {
+        FlexGridStyle fg = st.flexGrid;
+        Alignment ac = fg.alignContent == null ? Alignment.NORMAL : fg.alignContent;
+        float free = innerCross - used;
+        if (n == 0) return new FreeSpace[]{FreeSpace.NONE, FreeSpace.NONE};
+        if ((ac == Alignment.NORMAL || ac == Alignment.STRETCH) && free > 0) return new FreeSpace[]{FreeSpace.into(free, n, wrapReverse), FreeSpace.NONE};
+        if (free < -0.01f && fg.alignContentOverflow == io.github.bulixengine.core.css.model.OverflowPosition.SAFE) ac = Alignment.START;
+        // wrap-reverse は交差軸の始点が下（右）。start / end は書字方向の向きなので、下の裏返しと打ち消すよう入れ替える
+        if (wrapReverse) ac = ac == Alignment.START ? Alignment.END : ac == Alignment.END ? Alignment.START : ac;
+        return new FreeSpace[]{FreeSpace.NONE, FreeSpace.between(ac, free, n, wrapReverse)};
     }
 
     // ---- 4. stretch と位置 ----
@@ -341,26 +334,16 @@ final class FlexLines {
     }
 
     /**
-     * 主軸の余りの配り方 {auto 余白 1 つの大きさ, 最初の項目の位置, 項目の間}: auto 余白が正の余りを先に吸い（§8.1）、無ければ
-     * {@code justify-content}。{@code used} は項目の主軸の大きさ・余白・間隔の和、{@code autos} は auto 余白の数、{@code n} は項目の数。
-     * 答えは作業域で、次に呼ぶまでに読む。
+     * 主軸の余りの配り方: auto 余白があれば正の余りを先に吸い（§8.1。{@code autos} 個へ等しく足す）、無ければ {@code n} 個の項目の間に
+     * {@code justify-content}。{@code used} は項目の主軸の大きさ・余白・間隔の和。どちらかは auto 余白の数で分かる。
      */
-    float[] mainSpacing(float used, int autos, int n, float innerMain) {
+    FreeSpace mainSpacing(float used, int autos, int n, float innerMain) {
         float free = innerMain - used;
-        float autoM = autos > 0 && free > 0 ? free / autos : 0;
-        float start = 0, between = mainGap;
-        if (autos == 0) {
-            FlexGridStyle fg = st.flexGrid;
-            Alignment jc = fg.justifyContent == null ? Alignment.NORMAL : fg.justifyContent;
-            if (free < -0.01f && fg.justifyContentOverflow == io.github.bulixengine.core.css.model.OverflowPosition.SAFE) jc = Alignment.START;
-            Alignment a = flexRelative(jc);
-            start = distributeStart(a, free, n);
-            between = distributeBetween(a, free, n, mainGap);
-        }
-        parts[0] = autoM;
-        parts[1] = start;
-        parts[2] = between;
-        return parts;
+        if (autos > 0) return FreeSpace.into(free, autos, reverse);
+        FlexGridStyle fg = st.flexGrid;
+        Alignment jc = fg.justifyContent == null ? Alignment.NORMAL : fg.justifyContent;
+        if (free < -0.01f && fg.justifyContentOverflow == io.github.bulixengine.core.css.model.OverflowPosition.SAFE) jc = Alignment.START;
+        return FreeSpace.between(flexRelative(jc), free, n, reverse);
     }
 
     /** 行の項目の主軸の大きさ・余白・間隔の和と auto 余白の数（{@link #mainSpacing} の入力）。 */
@@ -380,19 +363,28 @@ final class FlexLines {
     }
 
     /**
-     * 主軸の位置: {@code pos} から {@code between} ずつ空けて置き、auto 余白に {@code autoM} を入れる。{@code *-reverse} は {@code anchor}
-     * （内容の主軸の終わり。区画の中の位置で置くときは 0）から裏返す。最後の項目の後の位置を返す。
+     * 主軸の位置: 余りを除いた位置 {@code pos} から間隔だけ空けて並べ、{@code first} 番目からの余り {@code spare} を足す（番号は {@code autoMargins} なら
+     * auto 余白、でなければ項目で数える）。{@code *-reverse} は {@code anchor}（内容の主軸の終わり。区画の中の位置で置くときは 0）から裏返す。
      */
-    float placeMain(List<FlexItem> line, float pos, float between, float autoM, float anchor) {
+    void placeMain(List<FlexItem> line, float pos, FreeSpace spare, boolean autoMargins, int first, float anchor) {
+        int k = first;
+        boolean endFirst = row && rtl ? !reverse : reverse; // 主軸の始まりの側にあるのは、物理の終わり（右・下）の余白か
         for (FlexItem it : line) {
-            if (it.autoMS) it.mMS = autoM;
-            if (it.autoME) it.mME = autoM;
-            float outer = it.mainSize(row) + it.outerMain();
-            float mb = reverse ? anchor - pos - outer : pos; // 余白の箱の主軸の始点（物理の左・上）
-            it.mainPos = mb + it.mMS;
-            pos += outer + between;
+            float at = pos + spare.before(k), lead = 0, trail = 0; // 主軸の始まりの側・終わりの側の auto 余白
+            if (autoMargins) {
+                if (endFirst ? it.autoME : it.autoMS) lead = -spare.before(k) + spare.before(++k);
+                if (endFirst ? it.autoMS : it.autoME) trail = -spare.before(k) + spare.before(++k);
+            } else {
+                k++;
+            }
+            if (it.autoMS) it.mMS = 0;
+            if (it.autoME) it.mME = 0;
+            float fixed = it.mainSize(row) + it.outerMain();
+            if (it.autoMS) it.mMS = endFirst ? trail : lead;
+            if (it.autoME) it.mME = endFirst ? lead : trail;
+            it.mainPos = (reverse ? anchor - at - fixed - lead - trail : at) + it.mMS; // 余白の箱の主軸の始点（物理の左・上）から
+            pos += fixed + mainGap;
         }
-        return pos;
     }
 
     /**
@@ -414,13 +406,13 @@ final class FlexLines {
         float outer = it.outerCross(row);
         if (it.autoCross()) {
             float free = Math.max(0, cross - outer);
-            if (it.autoCS) it.mCS = it.autoCE ? free / 2 : free;
-            if (it.autoCE) it.mCE = it.autoCS ? free / 2 : free;
+            if (it.autoCS) it.mCS = it.autoCE ? LayoutUnit.share(free, 2) : free;
+            if (it.autoCE) it.mCE = it.autoCS ? free - it.mCS : free;
             it.crossPos = lineStart + it.mCS;
             return;
         }
         float off = switch (it.align) {
-            case CENTER -> (cross - outer) / 2;
+            case CENTER -> LayoutUnit.share(cross - outer, 2);
             case FLEX_END, END, SELF_END -> cross - outer;
             case BASELINE -> row ? lineBase - it.baseline : 0;
             default -> 0;
@@ -492,37 +484,6 @@ final class FlexLines {
         return st.facts.overflowVisible();
     }
 
-    /**
-     * 余りの配り方 {先頭のずれ, 項目の間}（{@code justify-content} / {@code align-content}）。既定の揃えは unsafe: はみ出しても
-     * center は両側へ・end は始点側へはみ出す。{@code space-*} は余りが負なら先頭詰め、1 項目の around / evenly は中央。
-     */
-    static float[] distribute(Alignment j, float free, int n, float gapW) {
-        return new float[]{distributeStart(j, free, n), distributeBetween(j, free, n, gapW)};
-    }
-
-    /** {@link #distribute} の先頭のずれ。 */
-    static float distributeStart(Alignment j, float free, int n) {
-        if (j == null) return 0;
-        return switch (j) {
-            case CENTER -> free / 2f;
-            case END, FLEX_END, RIGHT, SELF_END -> free;
-            case SPACE_AROUND -> free > 0 && n > 0 ? free / n / 2f : 0;
-            case SPACE_EVENLY -> free > 0 ? free / (n + 1) : 0;
-            default -> 0;
-        };
-    }
-
-    /** {@link #distribute} の項目の間。 */
-    static float distributeBetween(Alignment j, float free, int n, float gapW) {
-        if (j == null) return gapW;
-        return switch (j) {
-            case SPACE_BETWEEN -> free > 0 && n > 1 ? gapW + free / (n - 1) : gapW;
-            case SPACE_AROUND -> free > 0 && n > 0 ? gapW + free / n : gapW;
-            case SPACE_EVENLY -> free > 0 ? gapW + free / (n + 1) : gapW;
-            default -> gapW;
-        };
-    }
-
     /** 1 つだけの項目として揃えたときの主軸の位置の割合（abspos の子の静的位置。§4.1）。 */
     float staticMainFactor() {
         Alignment jc = st.flexGrid.justifyContent == null ? Alignment.NORMAL : st.flexGrid.justifyContent;
@@ -531,8 +492,12 @@ final class FlexLines {
             case SPACE_AROUND, SPACE_EVENLY -> Alignment.CENTER;
             default -> jc;
         };
-        float[] d = distribute(flexRelative(jc), 1, 1, 0);
-        float f = reverse ? 1 - d[0] : d[0];
+        float d = switch (flexRelative(jc)) {
+            case CENTER -> 0.5f;
+            case END, FLEX_END, SELF_END -> 1;
+            default -> 0;
+        };
+        float f = reverse ? 1 - d : d;
         return row && rtl ? 1 - f : f;
     }
 

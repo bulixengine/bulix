@@ -1,8 +1,9 @@
 package io.github.bulixengine.common.input;
 
 import io.github.bulixengine.common.input.DragImageRenderer.DragVisual;
-import io.github.bulixengine.common.input.DragTextEdit.Picked;
+import io.github.bulixengine.common.input.TargetEditor.Taken;
 import io.github.bulixengine.common.view.EngineView;
+import io.github.bulixengine.common.view.InputSessionState;
 import io.github.bulixengine.core.dom.element.ControlKind;
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.dom.node.CoreEvent;
@@ -211,7 +212,7 @@ final class DragController {
     private boolean start(Candidate c, double x, double y) {
         candidate = null;
         HtmlNode source = c.source();
-        Picked picked = c.selection() ? text.pick(source) : null;
+        Taken picked = c.selection() ? text.pick(source) : null;
         if (!source.isConnected() || c.selection() && picked == null) return false;
 
         DragDataStore data = new DragDataStore(DragDataStore.Mode.READ_WRITE);
@@ -221,11 +222,10 @@ final class DragController {
 
         // 開始が確定した: 押下を pointercancel で打ち切り、:active とテキスト選択ドラッグを解除
         drag = op;
-        view.edits().press("");
+        view.edits().press(null);
         edit.release();
-        if (c.pressed() != null && c.pressed().isConnected()) { // 今送った dragstart の受け手が外したかもしれない
-            c.pressed().dispatchEvent(CoreEvent.pointer("pointercancel", x, y, 0, view.inputState().pointer.current(), null));
-        }
+        InputSessionState input = view.inputState();
+        input.events.send(c.pressed(), CoreEvent.pointer("pointercancel", x, y, 0, input.pointer.current(), null));
 
         // ドラッグ像は開始時に 1 回だけ生成（毎フレームは OverlayOps の 1 項目）
         visual = imageRenderer.capture(data.dragImageElement(), data.dragImageX(), data.dragImageY(),
@@ -274,7 +274,7 @@ final class DragController {
         op.end(effect);
     }
 
-    private static void putDefaultData(DragDataStore data, HtmlNode source, @Nullable Picked picked) {
+    private static void putDefaultData(DragDataStore data, HtmlNode source, @Nullable Taken picked) {
         if (picked != null) {
             data.putString("text/plain", picked.text());
             data.setDefaultKind("selection");

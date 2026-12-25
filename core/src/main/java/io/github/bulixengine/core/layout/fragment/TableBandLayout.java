@@ -217,7 +217,7 @@ final class TableBandLayout {
     private float alignOffset(int i, float h, int r) {
         float free = h - content[i].height;
         return switch (align(i)) {
-            case ALIGN_MIDDLE -> free / 2;
+            case ALIGN_MIDDLE -> LayoutUnit.share(free, 2);
             case ALIGN_BOTTOM -> free;
             case ALIGN_BASELINE -> band.rowSpan(i) == 1 && baselineAligned(i)
                     ? above[r] - (content[i] == natural[i] ? baseline[i] : cellBaseline(i, content[i])) : 0;

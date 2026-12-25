@@ -73,6 +73,39 @@ public final class FormRules {
     }
 
     // ------------------------------------------------------------------
+    // ラベル
+    // ------------------------------------------------------------------
+
+    /**
+     * {@code label} の部品（labeled control。HTML §4.10.4）: {@code for} があれば、その id を持つ最初の要素がラベルを付けられる要素のときだけそれで、中の部品へは
+     * 戻らない。無ければ、ラベルを付けられる最初の子孫。
+     */
+    @Nullable
+    static HtmlElement labeledControl(HtmlNode label) {
+        String id = label.getAttribute("for");
+        if (id == null) return firstLabelable(label);
+        return !id.isEmpty() && TreeOps.root(label).getElementById(id) instanceof HtmlElement el && isLabelable(el) ? el : null;
+    }
+
+    @Nullable
+    private static HtmlElement firstLabelable(HtmlNode node) {
+        for (HtmlNode c : node.children) {
+            HtmlElement found = c instanceof HtmlElement el && isLabelable(el) ? el : firstLabelable(c);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    /** ラベルを付けられる要素（labelable element。HTML §4.10.2）か。 */
+    private static boolean isLabelable(HtmlNode node) {
+        return switch (node.tag) {
+            case "button", "meter", "output", "progress", "select", "textarea" -> true;
+            case "input" -> node instanceof HTMLInputElement i && !i.getType().equals("hidden");
+            default -> false;
+        };
+    }
+
+    // ------------------------------------------------------------------
     // 無効
     // ------------------------------------------------------------------
 

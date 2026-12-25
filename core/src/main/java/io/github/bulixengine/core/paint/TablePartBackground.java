@@ -92,7 +92,7 @@ final class TablePartBackground {
         List<BoxDecorations.BackgroundLayer> layers = BoxDecorations.layersView(box.style, decor.devicePixelRatio());
         for (int i = 0, n = cells.length / 4; i < n; i++) {
             BoxDecorations.Rect r = new BoxDecorations.Rect(bx + cells[i * 4], by + cells[i * 4 + 1], cells[i * 4 + 2], cells[i * 4 + 3]);
-            ClipRect cellClip = PaintSupport.intersectClip(elements, clip, r, null, id);
+            ClipRect cellClip = PaintSupport.intersectClip(elements, clip, r, null, PaintSupport.partKey(box, PaintKeys.PART_NODE));
             RenderMeta meta = new RenderMeta(cellClip, null, null, fontHVal, ox, oy, false);
             if (bgColor != 0x00000000) {
                 addElement(elements, ElementType.RECT, r.x(), r.y(), r.w(), r.h(), "", 0, bgColor, passiveEvents, 0, 1f, 0, 0, 1f, 1f, 0, transDur,

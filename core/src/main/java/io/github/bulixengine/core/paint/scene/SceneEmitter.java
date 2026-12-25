@@ -441,7 +441,7 @@ public final class SceneEmitter {
         for (int k = 0; k < fcCount; k++) {
             FlowChunk fc = f.flow.chunks[k];
             boolean uniform = f.flow.isUniformChunk(k);
-            boolean canReuseChunk = uniform && fc.source != null && !latestBoxes.diverged(fc.source);
+            boolean canReuseChunk = uniform && !latestBoxes.diverged(fc);
             SceneChunk prev = uniform && prevChunks != null ? prevChunks.get(fc) : null; // 一様なチャンクを前から順に 1 度ずつ引く
             SceneChunk same = canReuseChunk ? prev : null;
             // 通す列の道の子を含むか、前に含んだチャンクは使い回さず、窓の外でも組む（M9-2 ①）
@@ -470,7 +470,7 @@ public final class SceneEmitter {
         for (int k = 0; k < fcCount; k++) {
             FlowChunk fc = f.flow.chunks[k];
             boolean uniform = f.flow.isUniformChunk(k);
-            boolean canReuseChunk = uniform && fc.source != null && !latestBoxes.diverged(fc.source);
+            boolean canReuseChunk = uniform && !latestBoxes.diverged(fc);
             SceneChunk prev = uniform && prevChunks != null ? prevChunks.get(fc) : null; // 1 つ目の繰り返しと同じ順に引き直す
             if (kept[k] != null) {
                 if (!kept[k].isUnbuilt()) {
@@ -481,7 +481,7 @@ public final class SceneEmitter {
                 continue;
             }
             // 組むチャンクの子を 1 段たどる（一様でない・display: contents の子を持つチャンクは子の子の断片も持つので部分木）
-            if (uniform && !fc.source.hasContents()) latestBoxes.expand(fc.source);
+            if (uniform) latestBoxes.expand(f.box, fc);
             else latestBoxes.expandSubtree(f.box);
             int len = fc.frags.length;
             SceneLayer[] layers = new SceneLayer[len];
@@ -531,8 +531,10 @@ public final class SceneEmitter {
                                boolean childFlexGrid, boolean childBlocksFloat, boolean needOverflow, float[][] chunkOverflow) {
         FlowChunk fc = f.flow.chunks[k];
         BoxNode[] boxes = new BoxNode[fc.frags.length];
+        boolean one = fc.sourceCount() == 1;
+        if (!one) latestBoxes.expand(f.box, fc); // 塊をまたぐ区画は項目の来た塊を探さず、先に分岐した塊をたどる
         for (int i = 0; i < boxes.length; i++) {
-            BoxNode lb = latestBoxes.itemOf(fc.source, fc.frags[i].box, i);
+            BoxNode l = fc.frags[i].box, lb = one ? latestBoxes.itemOf(fc.source, l, i) : latestBoxes.of(l);
             if (SceneNodes.buildsOffWindow(lb)) return null;
             boxes[i] = lb;
         }

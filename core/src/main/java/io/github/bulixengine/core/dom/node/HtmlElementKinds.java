@@ -36,6 +36,7 @@ final class HtmlElementKinds {
             case "fieldset" -> new FieldSet(name);
             case "object" -> new ObjectElement(name);
             case "form" -> new Form(name);
+            case "label" -> new Label(name);
             case "video" -> new Video(name);
             case "canvas" -> new CanvasElement(name);
             case "audio" -> new Audio(name);
@@ -246,7 +247,17 @@ final class HtmlElementKinds {
     }
 
     static final class Form extends HtmlElement implements HTMLFormElement {
+        /** 送信（検証から {@code formdata} まで）とリセットの途中か。受け手の中で同じ form にもう 1 度求めても、何もしない（HTML §4.10.21.3・§4.10.21.5）。 */
+        boolean submitting, resetting;
+
         Form(String tag) { super(tag); }
+    }
+
+    static final class Label extends HtmlElement {
+        /** 部品へクリックを渡している途中か（互いを指すラベルで回り続けない）。 */
+        boolean forwarding;
+
+        Label(String tag) { super(tag); }
     }
 
     static final class Video extends HtmlElement implements HTMLVideoElement {

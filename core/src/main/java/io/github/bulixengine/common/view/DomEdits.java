@@ -24,28 +24,34 @@ public final class DomEdits {
         view.requestRender();
     }
 
-    /** 押下中（:active）の要素を ID で書く（擬似要素は持ち主の要素へ。inert なら外す）。変化があれば再スタイルを要求する。 */
-    public void press(String id) {
-        HtmlNode node = view.findInteractiveNode(id);
+    /** 押下中（:active）の要素を書く（null・文書に無い・inert なら外す）。変化があれば再スタイルを要求する。 */
+    public void press(HtmlNode target) {
+        HtmlNode node = inDocument(target);
         if (node != null && interaction.isInert(node)) node = null;
         if (interaction.setActiveNode(node)) view.requestRestyle();
     }
 
-    /** ホバー中（:hover）の要素を ID で書く（空なら外す）。変化があれば再スタイルを要求する。 */
-    public void hover(String baseId) {
-        HtmlNode node = view.findInteractiveNode(baseId);
+    /** ホバー中（:hover）の要素を書く（null なら外す）。変化があれば再スタイルを要求する。 */
+    public void hover(HtmlNode target) {
+        HtmlNode node = inDocument(target);
         if (node != null && interaction.isInert(node)) node = null;
         if (interaction.setHoveredNode(node)) view.requestRestyle();
     }
 
-    /** フォーカス中（:focus / :focus-visible / :focus-within）の要素を ID で書く（inert なら何もしない）。変化があれば再スタイルを要求する。 */
-    public void focus(String baseId, boolean focusVisible) {
-        HtmlNode target = view.findInteractiveNode(baseId);
+    /** フォーカス中（:focus / :focus-visible / :focus-within）の要素を書く（null なら外し、inert なら何もしない）。変化があれば再スタイルを要求する。 */
+    public void focus(HtmlNode to, boolean focusVisible) {
+        HtmlNode target = inDocument(to);
         if (target != null && interaction.isInert(target)) return;
         boolean changed = view.rootNode() instanceof HtmlDocument doc // 文書の activeElement は同じ状態から読むので、焦点イベントは文書に任せる
                 ? doc.setFocusedElement(target instanceof HtmlElement el ? el : null, focusVisible)
                 : interaction.setFocusedNode(target, focusVisible);
         if (changed) view.requestRestyle();
+    }
+
+    /** {@code node} がこの文書の木にあればそのまま、無ければ null。 */
+    private HtmlNode inDocument(HtmlNode node) {
+        HtmlNode root = view.rootNode();
+        return node != null && root != null && root.contains(node) ? node : null;
     }
 
     /** 利用者が欄 {@code field} に入れた値を書く（今の値と同じなら何もしない。属性の変化ではない。{@link HtmlNode#enterValue}）。 */

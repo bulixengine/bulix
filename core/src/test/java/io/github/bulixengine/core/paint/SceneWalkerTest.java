@@ -38,7 +38,7 @@ public class SceneWalkerTest {
 
         @Override
         public void syncLayers(List<SceneWalker.Group> want, io.github.bulixengine.core.paint.LayerContext at) {
-            current = want.stream().map(SceneWalker.Group::id).toList();
+            current = want.stream().map(g -> g.box() + "#" + g.step()).toList();
             syncs.add(current);
         }
 

@@ -82,11 +82,16 @@ final class OutOfFlow {
 
         /** 領域の中で、余白の箱の幅 {@code outerW}・高さ {@code outerH} の箱を揃えるずれ {dx, dy}。 */
         float dx(float outerW) {
-            return Float.isNaN(areaW) ? 0 : alignX * (areaW - outerW);
+            return Float.isNaN(areaW) ? 0 : aligned(alignX, areaW - outerW);
         }
 
         float dy(float outerH) {
-            return Float.isNaN(areaH) ? 0 : alignY * (areaH - outerH);
+            return Float.isNaN(areaH) ? 0 : aligned(alignY, areaH - outerH);
+        }
+
+        /** 余り {@code free} のうち始まりの側に入る分（{@code factor} は始まり 0・中央 0.5・終わり 1）。中央は流れの中の揃えと同じ丸め。 */
+        private static float aligned(float factor, float free) {
+            return factor == 0.5f ? LayoutUnit.share(free, 2) : factor * free;
         }
     }
 

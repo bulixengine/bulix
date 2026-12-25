@@ -18,6 +18,7 @@ import io.github.bulixengine.core.box.BoxChunk;
  * 塊の要約を引き直さずに使う）。ブロックの流れではどちらも null。</p>
  */
 public final class FlowChunk {
+    /** 子が来た箱の塊（使い回しの鍵。行が塊をまたぐ flex・grid の区画では最初の塊。全ての塊は {@link #source(int)}）。無ければ null。 */
     public final BoxChunk source;
     public final ConstraintSpace space;
     public final LayoutFragment[] frags;
@@ -101,6 +102,25 @@ public final class FlowChunk {
         this.exportsFloats = ex;
         this.top = t;
         this.bottom = b;
+    }
+
+    /**
+     * 子が来た箱の塊の数（{@link #source} が無ければ 0）。描く値だけの変化は断片に現れず箱の塊に現れるので、断片から最新の箱を引く側（シーン）は
+     * 全ての塊を見る（M6a-15。以前は最初の塊だけを見て、33 個目以降の項目の色の変化が画面に出なかった）。
+     */
+    public int sourceCount() {
+        return source == null ? 0 : input instanceof ChunkInput in ? in.runCount() : 1;
+    }
+
+    /** 子が来た {@code i} 番目の箱の塊。 */
+    public BoxChunk source(int i) {
+        return i == 0 ? source : ((ChunkInput) input).source(i);
+    }
+
+    /** 子が来た箱の塊のどれかが {@code display: contents} の子を持つか。 */
+    public boolean hasContents() {
+        for (int i = 0, n = sourceCount(); i < n; i++) if (source(i).hasContents()) return true;
+        return false;
     }
 
     /** この制約で並べた、このチャンクの結果か（全体の結果で並べた flex・grid・表の塊は制約を持たないので当たらない）。 */

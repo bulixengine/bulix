@@ -7,7 +7,7 @@ import io.github.bulixengine.core.paint.SceneWalker.Resolved;
  * 描画側は項目の列の位置で走査器に姿勢・祖先・範囲を問わず、走査器が渡すこの文脈だけを読む（走査器がシーンを直接たどる 2b-4b で、
  * 文脈の出どころを列から層の階層に替えても描画側は変わらない）。
  *
- * <p>走査器は文脈の実体を使い回す: 渡された呼び出しの間だけ有効で、描画側は持ち続けない（同一性で覚えない。覚えるなら ID で）。</p>
+ * <p>走査器は文脈の実体を使い回す: 渡された呼び出しの間だけ有効で、描画側は持ち続けない（同一性で覚えない。覚えるなら鍵で）。</p>
  */
 public interface LayerContext {
     /**
@@ -17,10 +17,10 @@ public interface LayerContext {
     Resolved OUTSIDE = new Resolved(io.github.bulixengine.core.raster.Matrix2D.IDENTITY, 1f, 1f, java.util.List.of(), null);
 
     /**
-     * 文脈の祖先の箱（自分を含む）のうち、ID が {@code id} の箱の姿勢（無ければ null）。クリップの持ち主は項目の祖先の箱なので、
-     * 持ち主の ID から姿勢を引く。同じフレームの中では、同じ箱は同じ実体を返す（{@link Resolved} の同一性で、作ったクリップの前提を確かめられる）。
+     * 文脈の祖先の箱（自分を含む）のうち、錨の鍵が {@code key}（{@link io.github.bulixengine.core.paint.model.PaintItem#key}）の箱の姿勢（無ければ null）。
+     * クリップの持ち主は項目の祖先の箱なので、持ち主の鍵から姿勢を引く（{@code id} では引かない。祖先と子孫が同じ {@code id} のことがある）。同じフレームの中では、同じ箱は同じ実体を返す（{@link Resolved} の同一性で、作ったクリップの前提を確かめられる）。
      */
-    Resolved owner(String id);
+    Resolved owner(long key);
 
     /** 描く項目の文脈（{@link Painter#drawItem}）。 */
     interface Item extends LayerContext {

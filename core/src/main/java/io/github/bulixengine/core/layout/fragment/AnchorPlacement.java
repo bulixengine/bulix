@@ -345,7 +345,7 @@ final class AnchorPlacement {
             case END -> a0 + aLen + mStart;
             case SPAN_START -> a0 + aLen - size - mEnd;
             case SPAN_END -> a0 + mStart;
-            case CENTER, SPAN_ALL -> a0 + (aLen - size) / 2f;
+            case CENTER, SPAN_ALL -> a0 + LayoutUnit.share(aLen - size, 2);
         };
     }
 

@@ -49,7 +49,7 @@ class GpuLayerAttemptTest {
     }
 
     private static Group group(float opacity, LayerSpec spec) {
-        return new Group("g", opacity, 0, spec, new double[]{1, 0, 0, 1}, null, Matrix2D.IDENTITY, null, true);
+        return new Group(1, 0, 0, opacity, spec, new double[]{1, 0, 0, 1}, false, Matrix2D.IDENTITY, null, true);
     }
 
     @Test

@@ -185,7 +185,7 @@ class RetainedPixelsTest {
              StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
             for (int i = 0; i < 24; i++) {
-                v.ui().edits().hover(v.root().getNodeById(i % 2 == 0 ? "b1" : "b2").key());
+                v.ui().edits().hover(v.root().getNodeById(i % 2 == 0 ? "b1" : "b2"));
                 v.frame(t += 16, twin, true);
             }
             if (!twin.report.isEmpty()) fail(twin.report.toString());

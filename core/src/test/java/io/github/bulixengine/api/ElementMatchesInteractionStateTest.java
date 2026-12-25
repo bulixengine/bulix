@@ -70,7 +70,7 @@ class ElementMatchesInteractionStateTest {
         SoftwareRenderBackend be = new SoftwareRenderBackend(200, 200);
         h.frame(1000, be, true);
         Element i = h.document().getElementById("i");
-        h.post(() -> h.ui().edits().focus(((HtmlNode) i).key(), false));
+        h.post(() -> h.ui().edits().focus((HtmlNode) i, false));
         h.frame(1016, be, false);
         assertTrue(i.matches(":focus"));
         assertFalse(h.document().getElementById("j").matches(":focus"));

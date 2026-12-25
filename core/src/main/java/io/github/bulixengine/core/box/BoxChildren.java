@@ -162,16 +162,20 @@ public abstract sealed class BoxChildren permits BoxChunk, BoxChildren.Chunked {
     /** チャンクの列から並びを作る（空のチャンクは捨てる。1 個なら、そのチャンクそのもの）。 */
     public static BoxChildren ofChunks(List<BoxChunk> chunks) {
         int n = 0, live = 0;
-        for (BoxChunk c : chunks) {
-            if (c.size() > 0) { n += c.size(); live++; }
+        BoxChunk last = BoxChunk.EMPTY;
+        for (int i = 0, all = chunks.size(); i < all; i++) { // 組み直す箱ごとに通るので、反復子を作らない
+            BoxChunk c = chunks.get(i);
+            if (c.size() == 0) continue;
+            n += c.size();
+            live++;
+            last = c;
         }
-        if (live == 0) return BoxChunk.EMPTY;
-        if (live == 1) {
-            for (BoxChunk c : chunks) if (c.size() > 0) return c;
-        }
+        if (live <= 1) return last;
         BoxChunk[] out = new BoxChunk[live];
-        int k = 0;
-        for (BoxChunk c : chunks) if (c.size() > 0) out[k++] = c;
+        for (int i = 0, k = 0; k < live; i++) {
+            BoxChunk c = chunks.get(i);
+            if (c.size() > 0) out[k++] = c;
+        }
         return new Chunked(out, n);
     }
 

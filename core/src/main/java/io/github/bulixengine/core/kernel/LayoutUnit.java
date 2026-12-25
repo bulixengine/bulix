@@ -25,4 +25,20 @@ public final class LayoutUnit {
         if (!(Math.abs(v) < EXACT_LIMIT)) return v;
         return Math.round(v * SCALE) / (float) SCALE;
     }
+
+    /** 格子の上の長さ {@code total} を {@code n} 個に等しく分けた 1 つ分（格子の上。0 の側へ切り捨てる。Chrome の {@code LayoutUnit} の割り算と同じ）。 */
+    public static float share(float total, int n) {
+        if (!(Math.abs(total) < EXACT_LIMIT)) return total / n;
+        return Math.round(total * SCALE) / n / (float) SCALE;
+    }
+
+    /**
+     * 格子の上の長さ {@code total} を {@code n} 個に等しく分けたときの、初めの {@code i} 個分（最も近い格子点。ちょうど半分は大きい側）。割り切れない
+     * 余りは {@code i} が進むにつれて配られ、{@code i == n} で {@code total} そのものになる。1 つ分を足し重ねないので、どこで区切って足しても同じ値。
+     */
+    public static float share(float total, int n, int i) {
+        if (!(Math.abs(total) < EXACT_LIMIT)) return total / n * i;
+        long twice = 2L * Math.round(total * SCALE) * i + n;
+        return Math.floorDiv(twice, 2L * n) / (float) SCALE;
+    }
 }

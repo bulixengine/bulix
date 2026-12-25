@@ -51,7 +51,7 @@ final class GridBand {
      * 帯の断片の鍵と要約: 容器の値・帯が触れる塊の列の寄与（{@code ==}。配置と要約を持つ）と始まり・終わりの項目・帯の行の番号と行の定義・
      * 帯の内側の高さ（全体で解く 1 つの帯だけ。それ以外は NaN）。要約は行の寸法・高さ・最初と最後のベースライン（帯の上端から）。
      */
-    static final class Input {
+    static final class Input implements ChunkInput {
         final Frame frame;
         private final GridCols first;
         private final GridCols[] rest;
@@ -81,9 +81,11 @@ final class GridBand {
             this.baseLast = baseLast;
         }
 
-        int runCount() {
+        @Override public int runCount() {
             return first == null ? 0 : rest == null ? 1 : 1 + rest.length;
         }
+
+        @Override public BoxChunk source(int i) { return run(i).placed.run.source; }
 
         GridCols run(int i) {
             return i == 0 ? first : rest[i - 1];

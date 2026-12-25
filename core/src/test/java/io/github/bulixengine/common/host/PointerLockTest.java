@@ -124,7 +124,7 @@ class PointerLockTest {
             assertNull(v.ui().interactionState().activeNode(), "押した印は残らない");
             v.post(() -> v.document().exitPointerLock());
             v.mouseMove(30, 80);
-            assertTrue(v.input().textEdit() != null && v.ui().inputState().draggingId.isEmpty());
+            assertTrue(v.input().textEdit() != null && v.ui().inputState().dragging == null);
         }
     }
 

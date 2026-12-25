@@ -158,7 +158,7 @@ final class TextRaster {
         int alpha = (anim.color() >>> 24) & 0xFF;
         if (alpha < 4) return;
         // 箱の外へは出さない。箱は項目の座標（親相対のことがある）なので、項目自身の姿勢で解く
-        Clip boxed = backend.clips.plusBox(clip, new float[]{el.x(), el.y(), el.x() + el.width(), el.y() + el.height(), 0, 0, 0, 0}, el.id());
+        Clip boxed = backend.clips.plusBox(clip, new float[]{el.x(), el.y(), el.x() + el.width(), el.y() + el.height(), 0, 0, 0, 0}, el.key());
         // 最初の行のベースラインはレイアウトが記録した値（M8-8 ⑤）。後ろの行は行の高さずつ下。改行は CR LF・CR・LF のどれも 1 つ
         // （HTML の改行の正規化）。行ごとに文字を走査して分け、全体の置き換えと行の配列を作らない
         float first = el.y() + recordedBaseline(el, face, style), ascent = face.ascent(style);

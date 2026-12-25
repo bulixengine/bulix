@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.common.input.DomSelectionNav.DomPoint;
-import io.github.bulixengine.common.input.DragTextEdit.Picked;
+import io.github.bulixengine.common.input.TargetEditor.Taken;
 import io.github.bulixengine.common.input.EditText.Cut;
 import io.github.bulixengine.common.input.EditText.Row;
 import io.github.bulixengine.core.box.BoxNode;
@@ -301,7 +301,7 @@ class EditPropertyTest {
                 EditText was = lab.text;
                 int a = r.nextInt(was.length() + 1), f = r.nextInt(was.length() + 1);
                 lab.select(was.caretAt(a), was.caretAt(f));
-                Picked picked = picked(lab, lab.host);
+                Taken picked = picked(lab, lab.host);
                 if (picked == null) continue;
                 EditLab.Snapshot before = lab.snapshot();
                 DomPoint[] range = was.editRange(lab.selection());
@@ -330,13 +330,13 @@ class EditPropertyTest {
 
     /** 対象 {@code target} の選択の上（キャレットの所）を押して引いた選択（選択が無いか、画面に無ければ null）。 */
     @Nullable
-    private static Picked picked(EditLab lab, HtmlNode target) {
+    private static Taken picked(EditLab lab, HtmlNode target) {
         float[] caret = lab.edit.caretRect(target);
         return caret == null || drags(lab).selectedAt(target, caret[0], caret[1] + caret[3] / 2) == null ? null : drags(lab).pick(target);
     }
 
     /** 引いた選択を {@code to} の点へ落とす（受け手の無い {@code dragover} と {@code drop} と同じ順に聞く）。落とせたか。 */
-    private static boolean drop(EditLab lab, Picked picked, HtmlNode to, double x, double y) {
+    private static boolean drop(EditLab lab, Taken picked, HtmlNode to, double x, double y) {
         DragDataStore data = new DragDataStore(DragDataStore.Mode.READ_WRITE);
         data.putString("text/plain", picked.text());
         String effect = drags(lab).effect(to, x, y, data, picked);
@@ -379,7 +379,7 @@ class EditPropertyTest {
             lab.view.queryFrame();
             select(lab, target, r);
             EditLab.Snapshot before = lab.snapshot(target);
-            Picked picked = r.nextInt(4) == 0 ? picked(lab, target) : null;
+            Taken picked = r.nextInt(4) == 0 ? picked(lab, target) : null;
             HtmlNode to = targets.get(r.nextInt(targets.size()));
             String op = picked != null ? "drag to " + to.getAttributeOr("id", "") : EditLab.EDITS[r.nextInt(EditLab.EDITS.length)];
             if (picked == null) lab.run(target, op);

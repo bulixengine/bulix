@@ -274,11 +274,11 @@ final class GridFlow implements FormattingEngine {
         float ms = autoStart ? 0 : mStart, me = autoEnd ? 0 : mEnd;
         float free = area - size - ms - me;
         if (autoStart || autoEnd) {
-            float share = Math.max(0, free) / ((autoStart ? 1 : 0) + (autoEnd ? 1 : 0));
+            float share = LayoutUnit.share(Math.max(0, free), autoStart && autoEnd ? 2 : 1);
             return autoStart ? share : ms;
         }
         return ms + switch (a) {
-            case CENTER -> free / 2;
+            case CENTER -> LayoutUnit.share(free, 2);
             case END, FLEX_END, SELF_END, RIGHT -> free;
             default -> 0;
         };

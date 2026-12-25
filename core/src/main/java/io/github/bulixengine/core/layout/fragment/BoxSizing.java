@@ -70,7 +70,7 @@ final class BoxSizing {
      * 決まりすぎなら、包含ブロックが rtl のとき左の余白を捨てる（右の余白を残して右に寄せる）。負の余りは 0 で止める。
      */
     static float marginLeft(BoxGeometry g, float cbw, float w, boolean containerRtl) {
-        if (g.autoML && g.autoMR) return Math.max(0, (cbw - w) / 2f);
+        if (g.autoML && g.autoMR) return Math.max(0, LayoutUnit.share(cbw - w, 2));
         if (g.autoML) return Math.max(0, cbw - w - g.mR);
         if (!g.autoMR && containerRtl) return Math.max(g.mL, cbw - w - g.mR);
         return g.mL;
@@ -152,7 +152,7 @@ final class BoxSizing {
      * どちらも auto でなければ始まりの側（{@code left}）を捨てる（CSS 2.2 §10.3.7。M8-15）。
      */
     static float absoluteStartMargin(float free, float start, float end, boolean autoStart, boolean autoEnd, boolean inline, boolean rtl) {
-        if (autoStart && autoEnd) return inline && free < 0 ? (rtl ? free : 0) : free / 2;
+        if (autoStart && autoEnd) return inline && free < 0 ? (rtl ? free : 0) : LayoutUnit.share(free, 2);
         if (autoStart) return free - end;
         return inline && rtl && !autoEnd ? free - end : start;
     }

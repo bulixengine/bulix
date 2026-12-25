@@ -1,0 +1,27 @@
+<div id=b style="width:101px;height:101px"><div id=i style="position:absolute;inset:0;margin:auto"></div></div>|2912,2912
+<div id=b style="width:101px;height:101px;display:flex;align-items:center;justify-content:center"><div id=i style="position:absolute"></div></div>|2912,2912
+<div id=b style="width:101px;height:101px;display:grid;align-items:center;justify-items:center"><div id=i style="position:absolute"></div></div>|2912,2912
+<div id=b style="width:5.015625px;height:5.015625px"><div id=i style="position:absolute;inset:0;margin:auto"></div></div>|0,-159
+<table id=b><tr><td style="height:101px;vertical-align:middle"><div id=i></div></table>|0,2912
+<div id=b style="width:101px;height:101px;text-align:center"><span id=i style="display:inline-block;vertical-align:top"></span></div>|2912,0
+<fieldset id=b style="margin:0;padding:0;border:0 solid;border-top:20.015625px solid;width:101px"><legend id=i style="padding:0;margin:0 auto"></legend></fieldset>|2912,320
+<div id=b style="display:flex;align-items:center;height:5.015625px"><div id=i></div></div>|0,-159
+<div id=b style="display:grid;align-items:center;height:5.015625px;grid-template-rows:100%"><div id=i></div></div>|0,-159
+<div id=b style="width:100.015625px;height:100.015625px"><div id=i style="position:absolute;inset:0;margin:auto"></div></div>|2880,2880
+<div id=b style="width:100.015625px;height:100.015625px;display:flex;align-items:center;justify-content:center"><div id=i style="position:absolute"></div></div>|2880,2880
+<div id=b style="width:100.015625px;height:100.015625px;display:grid;align-items:center;justify-items:center"><div id=i style="position:absolute"></div></div>|2880,2880
+<table id=b><tr><td style="height:100.015625px;vertical-align:middle"><div id=i></div></table>|0,2880
+<div id=b style="width:100.015625px;height:100.015625px;text-align:center"><span id=i style="display:inline-block;vertical-align:top"></span></div>|2880,0
+<fieldset id=b style="margin:0;padding:0;border:0 solid;border-top:20.015625px solid;width:100.015625px"><legend id=i style="padding:0;margin:0 auto"></legend></fieldset>|2880,320
+<div id=b style="width:100.046875px;height:100.046875px"><div id=i style="position:absolute;inset:0;margin:auto"></div></div>|2881,2881
+<div id=b style="width:100.046875px;height:100.046875px;display:flex;align-items:center;justify-content:center"><div id=i style="position:absolute"></div></div>|2881,2881
+<div id=b style="width:100.046875px;height:100.046875px;display:grid;align-items:center;justify-items:center"><div id=i style="position:absolute"></div></div>|2881,2881
+<table id=b><tr><td style="height:100.046875px;vertical-align:middle"><div id=i></div></table>|0,2881
+<div id=b style="width:100.046875px;height:100.046875px;text-align:center"><span id=i style="display:inline-block;vertical-align:top"></span></div>|2881,0
+<fieldset id=b style="margin:0;padding:0;border:0 solid;border-top:20.015625px solid;width:100.046875px"><legend id=i style="padding:0;margin:0 auto"></legend></fieldset>|2881,320
+<div id=b style="width:100.078125px;height:100.078125px"><div id=i style="position:absolute;inset:0;margin:auto"></div></div>|2882,2882
+<div id=b style="width:100.078125px;height:100.078125px;display:flex;align-items:center;justify-content:center"><div id=i style="position:absolute"></div></div>|2882,2882
+<div id=b style="width:100.078125px;height:100.078125px;display:grid;align-items:center;justify-items:center"><div id=i style="position:absolute"></div></div>|2882,2882
+<table id=b><tr><td style="height:100.078125px;vertical-align:middle"><div id=i></div></table>|0,2882
+<div id=b style="width:100.078125px;height:100.078125px;text-align:center"><span id=i style="display:inline-block;vertical-align:top"></span></div>|2882,0
+<fieldset id=b style="margin:0;padding:0;border:0 solid;border-top:20.015625px solid;width:100.078125px"><legend id=i style="padding:0;margin:0 auto"></legend></fieldset>|2882,320

@@ -230,13 +230,14 @@ final class PaintSupport {
 
     /**
      * 描画領域（角丸 {@code r}）で親のクリップを狭める（{@link BoxDecorations#intersectClip}）。
-     * 領域は要素 {@code ownerId} 自身の箱なので、その要素の変形に矩形も付いていく（{@link ClipRect#ownerId()}）。
+     * 領域は要素（錨の鍵 {@code owner}。{@link #partKey} の {@link PaintKeys#PART_NODE}）自身の箱なので、その要素の変形に矩形も付いていく
+     * （{@link ClipRect#owner()}）。
      */
-    static ClipRect intersectClip(ClipRect parent, BoxDecorations.Rect area, Corners r, String ownerId) {
-        return intersectClip(null, parent, area, r, ownerId);
+    static ClipRect intersectClip(ClipRect parent, BoxDecorations.Rect area, Corners r, long owner) {
+        return intersectClip(null, parent, area, r, owner);
     }
 
-    static ClipRect intersectClip(OpList elements, ClipRect parent, BoxDecorations.Rect area, Corners r, String ownerId) {
+    static ClipRect intersectClip(OpList elements, ClipRect parent, BoxDecorations.Rect area, Corners r, long owner) {
         float x0 = area.x(), y0 = area.y(), x1 = x0 + area.w(), y1 = y0 + area.h();
         float rx0 = 0f, rx1 = 0f, rx2 = 0f, rx3 = 0f, ry0 = 0f, ry1 = 0f, ry2 = 0f, ry3 = 0f;
         boolean ell = false;
@@ -253,6 +254,6 @@ final class PaintSupport {
                 : new float[]{x0 - ox, y0 - oy, x1 - ox, y1 - oy, rx0, rx1, rx2, rx3};
         return BoxDecorations.intersectClipRect(
                 parent, x0, y0, x1, y1, rx0, rx1, rx2, rx3, ry0, ry1, ry2, ry3,
-                ell, ownerId, ClipRect.appendChain(parent, chainOwn, ownerId, ox, oy));
+                ell, owner, ClipRect.appendChain(parent, chainOwn, owner, ox, oy));
     }
 }

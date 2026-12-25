@@ -34,7 +34,7 @@ public final class PanelSpace {
     /** 画面の点 {@code (x, y)} の、要素 {@code node} のある面の文書の座標。板が絵に出ていなければ null。 */
     public static double[] toLayout(EngineView view, HtmlNode node, double x, double y) {
         if (panelOf(node) == null) return new double[]{x, y};
-        SceneHit at = view.localCoords(node.key(), x, y);
+        SceneHit at = view.localCoords(node, x, y);
         return at == null ? null : new double[]{at.absX() + at.localX(), at.absY() + at.localY()};
     }
 

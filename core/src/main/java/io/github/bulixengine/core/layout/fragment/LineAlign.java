@@ -73,7 +73,7 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
     float offset(boolean soft, float lineW, float width) {
         if (width > lineW) return rtl ? lineW - width : 0;
         TextAlign a = soft ? normal : last;
-        if (a == TextAlign.CENTER) return (lineW - width) / 2f;
+        if (a == TextAlign.CENTER) return LayoutUnit.share(lineW - width, 2);
         if (a == TextAlign.RIGHT) return lineW - width;
         return 0;
     }

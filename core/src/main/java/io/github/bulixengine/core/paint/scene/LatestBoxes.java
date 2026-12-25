@@ -3,6 +3,7 @@ package io.github.bulixengine.core.paint.scene;
 import io.github.bulixengine.core.box.BoxChildren;
 import io.github.bulixengine.core.box.BoxChunk;
 import io.github.bulixengine.core.box.BoxNode;
+import io.github.bulixengine.core.layout.fragment.FlowChunk;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -60,13 +61,20 @@ final class LatestBoxes {
         return p != null ? p : l;
     }
 
-    /** チャンク {@code lch}（レイアウトの側）が最新の木で分岐しているか（子のどれかの最新の箱が違う）。 */
-    boolean diverged(BoxChunk lch) {
-        return diverged.contains(lch);
+    /** 断片の塊 {@code fc} の子が来た箱の塊（flex・grid の区画は行が塊をまたぐ）のどれかが最新の木で分岐しているか（子のどれかの最新の箱が違う）。 */
+    boolean diverged(FlowChunk fc) {
+        for (int i = 0, n = fc.sourceCount(); i < n; i++) if (diverged.contains(fc.source(i))) return true;
+        return false;
+    }
+
+    /** 箱 {@code owner} の断片の塊 {@code fc} の子をたどる: 普段は 1 段、{@code display: contents} の子の子を持つなら部分木。 */
+    void expand(BoxNode owner, FlowChunk fc) {
+        if (fc.hasContents()) expandSubtree(owner);
+        else for (int i = 0, n = fc.sourceCount(); i < n; i++) expand(fc.source(i));
     }
 
     /** チャンク {@code lch} の子を 1 段たどる（待っていなければ何もしない）。 */
-    void expand(BoxChunk lch) {
+    private void expand(BoxChunk lch) {
         BoxChunk pch = pending.remove(lch);
         if (pch == null) return;
         for (int i = 0, n = Math.min(lch.size(), pch.size()); i < n; i++) pair(lch.get(i), pch.get(i));
@@ -89,7 +97,7 @@ final class LatestBoxes {
     }
 
     /** チャンク {@code lch} の子と、その部分木の待っている組を全てたどる。 */
-    void expandDeep(BoxChunk lch) {
+    private void expandDeep(BoxChunk lch) {
         expand(lch);
         for (int i = 0, n = lch.size(); i < n; i++) expandSubtree(lch.get(i));
     }

@@ -61,7 +61,7 @@ final class HostEditor implements TargetEditor {
         @Override
         public boolean ask() {
             finish();
-            return stands() && DomInputEvents.before(host, type, data, false, at.start(), at.end());
+            return stands() && events.before(host, type, data, false, at.start(), at.end());
         }
 
         @Override
@@ -84,7 +84,7 @@ final class HostEditor implements TargetEditor {
 
         @Override
         public void tell() {
-            if (changed) DomInputEvents.after(host, type, data, false);
+            if (changed) events.after(host, type, data, false);
         }
 
         @Override
@@ -122,6 +122,7 @@ final class HostEditor implements TargetEditor {
     }
 
     private final EngineView view;
+    private final DomInputEvents events;
     private final EditHistory history;
     /** 最後に読んだ平文（箱の同じ部分を次に使う。フォーカスが離れたら捨てる）。 */
     @Nullable
@@ -133,6 +134,7 @@ final class HostEditor implements TargetEditor {
 
     HostEditor(EngineView view, EditHistory history) {
         this.view = view;
+        this.events = new DomInputEvents(view);
         this.history = history;
     }
 
@@ -155,7 +157,7 @@ final class HostEditor implements TargetEditor {
     /** {@code host} の、直近に組んだ平文。 */
     @Nullable
     private EditText shown(HtmlNode host) {
-        BoxNode box = view.boxOf(host);
+        BoxNode box = view.inputState().events.shows(host) ? view.boxOf(host) : null; // よその文書へ移った編集の根には触れない
         if (box == null || box.kind == BoxKind.NONE) return null;
         return text = EditText.of(box, text);
     }
@@ -284,8 +286,9 @@ final class HostEditor implements TargetEditor {
     }
 
     @Override
-    public Edit deletion(HtmlNode host, String only, String inputType, @Nullable Place goal) {
-        return new HostEdit(host, inputType, null, now -> selectedText(host).equals(only) ? chosen(now, "") : null, 0, (tree, now, at) -> {
+    public Edit deletion(Taken taken, String inputType, @Nullable Place goal) {
+        HtmlNode host = taken.owner();
+        return new HostEdit(host, inputType, null, now -> taken.stands() ? chosen(now, "") : null, 0, (tree, now, at) -> {
             DomPoint p = goal instanceof HostPlace place ? place.now() : null;
             int to = p == null ? at.from() : now.offsetOf(p), after = now.length() - to; // 置き場所より後ろの文字の数は、消しても変わらない
             EditText then = erase(tree, now, at) < 0 ? null : read(host);
@@ -296,11 +299,11 @@ final class HostEditor implements TargetEditor {
         });
     }
 
-    /** 選んだ平文（改行しない空白は普通の空白にする。Chrome と同じ）。 */
     @Override
-    public String selectedText(HtmlNode host) {
+    @Nullable
+    public Taken take(HtmlNode host) {
         HtmlSelection sel = DomSelectionNav.selectionInside(host);
-        return sel == null ? "" : sel.toString().replace('\u00A0', ' ');
+        return sel == null || sel.isCollapsed() ? null : new HostTaken(host, sel);
     }
 
     // ---- キー ----
@@ -380,7 +383,7 @@ final class HostEditor implements TargetEditor {
     @Override
     public void compositionStart(HtmlNode host) {
         finish();
-        DomInputEvents.composition(host, "compositionstart", "");
+        events.composition(host, "compositionstart", "");
     }
 
     /**
@@ -390,11 +393,11 @@ final class HostEditor implements TargetEditor {
     @Override
     public void compositionUpdate(HtmlNode host, @Nullable String data, int cursor) {
         String s = data != null ? data : "";
-        DomInputEvents.composition(host, "compositionupdate", s);
+        events.composition(host, "compositionupdate", s);
         EditText now = read(host);
         Cut cut = now == null ? null : composed(now, s);
         if (cut == null) return;
-        DomInputEvents.before(host, "insertCompositionText", s, true, cut.start(), cut.end()); // 変換中の入力は取り消せない
+        events.before(host, "insertCompositionText", s, true, cut.start(), cut.end()); // 変換中の入力は取り消せない
         now = TargetEditor.writable(view, host) ? read(host) : null;
         cut = now == null ? null : composed(now, s);
         if (cut == null) return;
@@ -409,7 +412,7 @@ final class HostEditor implements TargetEditor {
         c.cursor = Math.clamp(cursor, 0, s.length());
         settle(host, c.from + c.cursor, 0);
         c.unit.after(selected(host));
-        DomInputEvents.after(host, "insertCompositionText", s, true);
+        events.after(host, "insertCompositionText", s, true);
     }
 
     /** {@code s} に替える未確定文字列の範囲（変換の始めなら今の選択）。スクリプトが文字列を変えていれば、そこまでを 1 つの操作にして始め直す。 */
@@ -430,7 +433,7 @@ final class HostEditor implements TargetEditor {
         String committed = data != null ? data : active ? composition.text : "";
         if (active || !committed.isEmpty()) compositionUpdate(host, committed, committed.length());
         finish();
-        DomInputEvents.composition(host, "compositionend", committed);
+        events.composition(host, "compositionend", committed);
     }
 
     /** 変換の途中なら、そこまでの変更を 1 つの操作として履歴に積んで終える。 */
@@ -508,7 +511,7 @@ final class HostEditor implements TargetEditor {
     @Override
     public boolean allows(HtmlNode host, String inputType) {
         HtmlSelection sel = DomSelectionNav.selectionInside(host);
-        return DomInputEvents.before(host, inputType, null, false, sel == null ? null : DomSelectionNav.startPoint(sel), sel == null ? null : DomSelectionNav.endPoint(sel));
+        return events.before(host, inputType, null, false, sel == null ? null : DomSelectionNav.startPoint(sel), sel == null ? null : DomSelectionNav.endPoint(sel));
     }
 
     @Override
@@ -520,7 +523,7 @@ final class HostEditor implements TargetEditor {
 
     @Override
     public void sendInput(HtmlNode host, String inputType) {
-        DomInputEvents.after(host, inputType, null, false);
+        events.after(host, inputType, null, false);
     }
 
     /** 境界点 {@code p}（スクリプトがその後 DOM を変えていれば、編集の根の中の近い点）。 */

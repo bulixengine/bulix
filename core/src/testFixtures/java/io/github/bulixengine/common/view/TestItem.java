@@ -92,7 +92,7 @@ public record TestItem(
             boolean ell = r.length >= 12;
             cur = BoxDecorations.intersectClipRect(cur, x0, y0, x1, y1, r[4], r[5], r[6], r[7],
                     ell ? r[8] : 0f, ell ? r[9] : 0f, ell ? r[10] : 0f, ell ? r[11] : 0f,
-                    ell, part.ownerId(), ClipRect.appendChain(cur, r, part.ownerId(), rx, ry));
+                    ell, part.owner(), ClipRect.appendChain(cur, r, part.owner(), rx, ry));
         }
         return cur;
     }

@@ -1,0 +1,243 @@
+# クリックで動く要素（M6a-15）: 頁の #hit を利用者が押したときと、スクリプトが #hit.click() を呼んだときの Chrome の結果。生成物（node scripts/click-activation.mjs）。場合を足すときは、頁の行だけを書き足す。
+# 結果: click の的の並び | チェックボックス・ラジオボタンの on / off と details の open / closed（木の順） | フラグメント | フォーカス
+style *{margin:0;font:16px sans-serif}body{line-height:30px}label,a,summary,button,b,details{display:inline-block;min-width:60px}summary{list-style:none}button,input,textarea,progress{vertical-align:top}
+
+<label for=x><b id=hit>click</b></label><input id=x type=checkbox>
+押す => b input#x | on |  | input#x
+click() => b input#x | on |  | input#x
+
+<label for=x><b id=hit>Upload</b> <progress id=x max=100 value=20></progress></label>
+押す => b progress#x |  |  | body
+click() => b progress#x |  |  | body
+
+<label for=hit>Upload <progress id=hit max=100 value=20></progress></label>
+押す => progress |  |  | body
+click() => progress |  |  | body
+
+<label for=x><b id=hit>Speed</b> <meter id=x max=100 value=30></meter></label>
+押す => b meter#x |  |  | body
+click() => b meter#x |  |  | body
+
+<label><b id=hit>Upload</b> <progress></progress></label>
+押す => b progress |  |  | body
+click() => b progress |  |  | body
+
+<label for=hit id=hit>click</label>
+押す => label |  |  | body
+click() => label |  |  | body
+
+<label for=x><span id=x><b id=hit>click</b></span></label>
+押す => b |  |  | body
+click() => b |  |  | body
+
+<label for=x><b id=hit>click</b></label><span id=x></span><input id=x type=checkbox>
+押す => b | off |  | body
+click() => b | off |  | body
+
+<label for=x><b id=hit>click</b></label><input type=hidden id=x>
+押す => b |  |  | body
+click() => b |  |  | body
+
+<label for><b id=hit>click</b> <input type=checkbox></label>
+押す => b | off |  | body
+click() => b | off |  | body
+
+<label for=""><b id=hit>click</b> <input type=checkbox></label>
+押す => b | off |  | body
+click() => b | off |  | body
+
+<label for=nope><b id=hit>click</b> <input type=checkbox></label>
+押す => b | off |  | body
+click() => b | off |  | body
+
+<label><b id=hit>click</b> <input type=hidden><input type=checkbox></label>
+押す => b input | on |  | input
+click() => b input | on |  | input
+
+<label><b id=hit>click</b> <output>o</output><input type=checkbox></label>
+押す => b output | off |  | body
+click() => b output | off |  | body
+
+<label><b id=hit>click</b> <progress></progress><input type=checkbox></label>
+押す => b progress | off |  | body
+click() => b progress | off |  | body
+
+<label for=x><progress id=y></progress> <b id=hit>click</b></label><label for=y><progress id=x></progress></label>
+押す => b progress#x progress#y |  |  | body
+click() => b progress#x progress#y |  |  | body
+
+<label for=x><b id=hit>click</b></label><fieldset id=x>f</fieldset>
+押す => b |  |  | body
+click() => b |  |  | body
+
+<label for=x><b id=hit>click</b></label><div id=x tabindex=0>f</div>
+押す => b |  |  | body
+click() => b |  |  | body
+
+<label for=x><b id=hit>click</b></label><select id=x><option>1<option>2</select>
+押す => b select#x |  |  | select#x
+click() => b select#x |  |  | select#x
+
+<label for=x><b id=hit>click</b></label><textarea id=x></textarea>
+押す => b textarea#x |  |  | textarea#x
+click() => b textarea#x |  |  | textarea#x
+
+<label for=x><b id=hit>click</b></label><input id=x>
+押す => b input#x |  |  | input#x
+click() => b input#x |  |  | input#x
+
+<label for=x><b id=hit>click</b></label><button type=button id=x>b</button>
+押す => b button#x |  |  | button#x
+click() => b button#x |  |  | button#x
+
+<label for=x><b id=hit>click</b></label><input id=x type=radio name=r><input type=radio name=r checked>
+押す => b input#x | on off |  | input#x
+click() => b input#x | on off |  | input#x
+
+<label for=x><b id=hit>click</b></label><input id=x type=checkbox disabled>
+押す => b | off |  | body
+click() => b | off |  | body
+
+<label><b id=hit>click</b> <button type=button id=k>b</button></label>
+押す => b button#k |  |  | button#k
+click() => b button#k |  |  | button#k
+
+<label><input type=checkbox id=hit></label>
+押す => input | on |  | input
+click() => input | on |  | body
+
+<label><b><input type=checkbox id=hit></b></label>
+押す => input | on |  | input
+click() => input | on |  | body
+
+<label><a href="#q" id=hit>click</a> <input type=checkbox></label>
+押す => a | off | #q | a
+click() => a | off | #q | body
+
+<label><a id=hit>click</a> <input type=checkbox></label>
+押す => a input | on |  | input
+click() => a input | on |  | input
+
+<label><button type=button id=hit>click</button> <input type=checkbox></label>
+押す => button | off |  | button
+click() => button | off |  | body
+
+<label><input type=checkbox> <button type=button id=hit>click</button></label>
+押す => button | off |  | button
+click() => button | off |  | body
+
+<label for=c><button type=button disabled id=hit>click</button></label><input type=checkbox id=c>
+押す =>  | off |  | body
+click() =>  | off |  | body
+
+<label for=c><textarea id=hit></textarea></label><input type=checkbox id=c>
+押す => textarea | off |  | textarea
+click() => textarea | off |  | body
+
+<label for=c><input id=hit></label><input type=checkbox id=c>
+押す => input | off |  | input
+click() => input | off |  | body
+
+<label for=c><b id=hit>x</b> <select><option>1</select></label><input type=checkbox id=c>
+押す => b input#c | on |  | input#c
+click() => b input#c | on |  | input#c
+
+<label><label id=hit>click</label> <input type=checkbox></label>
+押す => label | off |  | body
+click() => label | off |  | body
+
+<label><span contenteditable id=hit>click</span> <input type=checkbox></label>
+押す => span input | on |  | input
+click() => span input | on |  | input
+
+<label><span tabindex=0 id=hit>click</span> <input type=checkbox></label>
+押す => span input | on |  | input
+click() => span input | on |  | input
+
+<label><img usemap="#m" id=hit style="width:60px;height:20px"> <input type=checkbox></label>
+押す => img | off |  | body
+click() => img | off |  | body
+
+<label><img id=hit style="width:60px;height:20px"> <input type=checkbox></label>
+押す => img input | on |  | input
+click() => img input | on |  | input
+
+<label for=c><details><summary id=hit>s</summary>t</details></label><input type=checkbox id=c>
+押す => summary | open off |  | summary
+click() => summary | open off |  | body
+
+<label for=c><details open><summary>s</summary><b id=hit>t</b></details></label><input type=checkbox id=c>
+押す => b | open off |  | body
+click() => b | open off |  | body
+
+<details><summary><b id=hit>s</b></summary>t</details>
+押す => b | open |  | summary
+click() => b | open |  | body
+
+<details><summary><button type=button><b id=hit>click</b></button></summary>t</details>
+押す => b | closed |  | button
+click() => b | closed |  | body
+
+<details><summary><a href="#q" id=hit>click</a></summary>t</details>
+押す => a | closed | #q | a
+click() => a | closed | #q | body
+
+<details><summary><label for=c id=hit>click</label></summary>t</details><input type=checkbox id=c>
+押す => label input#c | closed on |  | input#c
+click() => label input#c | closed on |  | input#c
+
+<details><summary><label id=hit>click</label></summary>t</details>
+押す => label | closed |  | summary
+click() => label | closed |  | body
+
+<details><summary><input type=checkbox id=hit></summary>t</details>
+押す => input | closed on |  | input
+click() => input | closed on |  | body
+
+<details><summary><input id=hit></summary>t</details>
+押す => input | closed |  | input
+click() => input | closed |  | body
+
+<details><summary><progress id=hit value=1></progress></summary>t</details>
+押す => progress | open |  | summary
+click() => progress | open |  | body
+
+<details open><summary>first</summary><summary id=hit>second</summary></details>
+押す => summary | open |  | body
+click() => summary | open |  | body
+
+<div><summary id=hit>alone</summary></div>
+押す => summary |  |  | body
+click() => summary |  |  | body
+
+<a href="#q"><b id=hit>click</b></a>
+押す => b |  | #q | a
+click() => b |  | #q | body
+
+<a href="#q"><button type=button id=hit>click</button></a>
+押す => button |  | #q | button
+click() => button |  | #q | body
+
+<a href="#q"><label for=c id=hit>click</label></a><input type=checkbox id=c>
+押す => label input#c | on |  | input#c
+click() => label input#c | on |  | input#c
+
+<a href="#q"><label id=hit>click</label></a>
+押す => label |  | #q | a
+click() => label |  | #q | body
+
+<a href="#q"><input type=checkbox id=hit></a>
+押す => input | on |  | input
+click() => input | on |  | body
+
+<a href="#q"><input id=hit></a>
+押す => input |  | #q | input
+click() => input |  | #q | body
+
+<a href="#q"><details><summary id=hit>click</summary>t</details></a>
+押す => summary | open |  | summary
+click() => summary | open |  | body
+
+<button type=button><a href="#q" id=hit>click</a></button>
+押す => a |  | #q | a
+click() => a |  | #q | body

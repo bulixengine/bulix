@@ -209,8 +209,8 @@ class PaintKeysTest {
                 @Override public void drawItem(io.github.bulixengine.core.paint.model.PaintItem el, LayerContext.Item item, float flat) {
                     if (!"card_bg".equals(el.id())) return;
                     bg[0] = io.github.bulixengine.common.host.TestItems.value(el);
-                    owner[0] = item.owner("card");
-                    noSuchOwner[0] = item.owner("no-such-box") == null;
+                    owner[0] = item.owner(PaintKeys.nodeKeyOf(cardHandle));
+                    noSuchOwner[0] = item.owner(PaintKeys.nodeKeyOf(cardHandle + 10_000)) == null;
                 }
             }, null);
             assertNotNull(bg[0], "card_bg is drawn");

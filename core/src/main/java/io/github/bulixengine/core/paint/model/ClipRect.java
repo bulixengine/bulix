@@ -4,8 +4,8 @@ package io.github.bulixengine.core.paint.model;
 /**
  * クリップ矩形と角丸情報（角ごとの横の半径 4 値 + 縦の半径 4 値）。
  * <p>
- * {@code ownerId} は、この矩形を自分の箱で狭めた要素の id（背景レイヤーなど、要素自身の箱で切るとき）。
- * その要素が動く（transform / animation）と、矩形も一緒に動かなければならない。{@code null} は
+ * {@code owner} は、この矩形を自分の箱で狭めた要素の錨の鍵（{@link PaintItem#key}。背景レイヤーなど、要素自身の箱で切るとき）。
+ * その要素が動く（transform / animation）と、矩形も一緒に動かなければならない。0 は
  * 動かない祖先（スクロール領域など）のクリップで、描画側は要素の変形の分だけ矩形を逆にずらして画面に留める。
  * <p>
  * 縦の半径（{@code *V}）が全部 0 なら円の角で、縦は横と同じ。楕円の角が 1 つでもあれば、縦も全部の角に入る。
@@ -18,7 +18,7 @@ package io.github.bulixengine.core.paint.model;
 public record ClipRect(
         float minX, float minY, float maxX, float maxY,
         float radiusTopLeft, float radiusTopRight, float radiusBottomRight, float radiusBottomLeft,
-        String ownerId,
+        long owner,
         float radiusTopLeftV, float radiusTopRightV, float radiusBottomRightV, float radiusBottomLeftV,
         java.util.List<ClipChainPart> chain
 ) {
@@ -30,30 +30,30 @@ public record ClipRect(
 
     public ClipRect(float minX, float minY, float maxX, float maxY,
                     float radiusTopLeft, float radiusTopRight, float radiusBottomRight, float radiusBottomLeft,
-                    String ownerId,
+                    long owner,
                     float radiusTopLeftV, float radiusTopRightV, float radiusBottomRightV, float radiusBottomLeftV) {
-        this(minX, minY, maxX, maxY, radiusTopLeft, radiusTopRight, radiusBottomRight, radiusBottomLeft, ownerId,
+        this(minX, minY, maxX, maxY, radiusTopLeft, radiusTopRight, radiusBottomRight, radiusBottomLeft, owner,
                 radiusTopLeftV, radiusTopRightV, radiusBottomRightV, radiusBottomLeftV, java.util.List.of());
     }
 
     public ClipRect(float minX, float minY, float maxX, float maxY,
                     float radiusTopLeft, float radiusTopRight, float radiusBottomRight, float radiusBottomLeft,
-                    String ownerId) {
-        this(minX, minY, maxX, maxY, radiusTopLeft, radiusTopRight, radiusBottomRight, radiusBottomLeft, ownerId, 0f, 0f, 0f, 0f);
+                    long owner) {
+        this(minX, minY, maxX, maxY, radiusTopLeft, radiusTopRight, radiusBottomRight, radiusBottomLeft, owner, 0f, 0f, 0f, 0f);
     }
 
     public ClipRect(float minX, float minY, float maxX, float maxY,
                     float radiusTopLeft, float radiusTopRight, float radiusBottomRight, float radiusBottomLeft) {
-        this(minX, minY, maxX, maxY, radiusTopLeft, radiusTopRight, radiusBottomRight, radiusBottomLeft, null);
+        this(minX, minY, maxX, maxY, radiusTopLeft, radiusTopRight, radiusBottomRight, radiusBottomLeft, 0L);
     }
 
     /** {@code parent}（null 可）の連鎖末尾に 1 要素を足した不変リストを作る。 */
-    public static java.util.List<ClipChainPart> appendChain(ClipRect parent, float[] rect, String owner) {
+    public static java.util.List<ClipChainPart> appendChain(ClipRect parent, float[] rect, long owner) {
         return appendChain(parent, rect, owner, 0, 0);
     }
 
     /** {@code parent}（null 可）の連鎖末尾に、所有者の原点付きの 1 要素を足した不変リストを作る。 */
-    public static java.util.List<ClipChainPart> appendChain(ClipRect parent, float[] rect, String owner,
+    public static java.util.List<ClipChainPart> appendChain(ClipRect parent, float[] rect, long owner,
                                                             int ownerOriginX, int ownerOriginY) {
         ClipChainPart part = new ClipChainPart(rect, owner, ownerOriginX, ownerOriginY);
         if (parent == null || parent.chain.isEmpty()) return java.util.List.of(part);
@@ -87,7 +87,7 @@ public record ClipRect(
         float rbr = arr.length >= 7 ? arr[6] : rtl;
         float rbl = arr.length >= 8 ? arr[7] : rtl;
         if (arr.length >= 12) {
-            return new ClipRect(arr[0], arr[1], arr[2], arr[3], rtl, rtr, rbr, rbl, null, arr[8], arr[9], arr[10], arr[11]);
+            return new ClipRect(arr[0], arr[1], arr[2], arr[3], rtl, rtr, rbr, rbl, 0L, arr[8], arr[9], arr[10], arr[11]);
         }
         return new ClipRect(arr[0], arr[1], arr[2], arr[3], rtl, rtr, rbr, rbl);
     }

@@ -34,7 +34,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -203,7 +202,7 @@ public class InteractionPipelineTest {
             assertNotNull(layer.borderRadii(), layer.id() + " は角丸の形を持つこと");
             assertTrue(layer.borderRadii().hasRadius(), layer.id() + " の角は丸いこと");
             if (layer.clipRect() != null) {
-                assertNull(layer.clipRect().ownerId(), layer.id() + " の祖先のクリップは変形に付いていかないこと");
+                assertEquals(0L, layer.clipRect().owner(), layer.id() + " の祖先のクリップは変形に付いていかないこと");
             }
         }
     }

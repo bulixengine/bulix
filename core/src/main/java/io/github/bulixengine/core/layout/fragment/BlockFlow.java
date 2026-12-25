@@ -71,14 +71,14 @@ final class BlockFlow implements FormattingEngine {
         BoxChildren kids = node.flow;
         LineFragment[] lines = null;
         ChunkedFlow flow = null;
-        Assembled a;
+        StackedChunks a;
         float insetL = cb.insetLeft(), insetT = cb.insetTop();
         // 流れの外の子はインラインの内容の項目（行の中の静的位置。M8-15）: 流れの中のブロックと float が無ければ行だけの流れ
         if (legend == null && (text || (kids.hasInline() && !kids.hasInFlowBlock() && !kids.hasFloat() && !kids.hasBlockInInline()))) {
             InlineFlow.Result r = InlineFlow.layout(text ? List.of(node) : kids.toList(), st, text ? null : node.firstLine(), flowW, prior, inherited, 0,
                     childPct, s);
             lines = r.lines().length > 0 ? r.lines() : null;
-            a = new Assembled(r.height());
+            a = new StackedChunks(r.height());
             for (OutOfFlow.Pending p : r.pending()) cb.add(p.shift(insetL, insetT));
         } else {
             ConstraintSpace base = s.space(flowW, Float.NaN, Float.NaN, Float.NaN, dir | cols);
@@ -94,25 +94,28 @@ final class BlockFlow implements FormattingEngine {
             Floats.Space in = inherited;
             boolean mixedFlow = chunks == null;
             if (mixedFlow) chunks = new FlowChunk[]{mixed(st, kids, legend, base, pct, priorFlow, floatBottom, in, 0, excOut, br, s)};
-            a = assemble(chunks, collapseTop, collapseBottom);
+            a = StackedChunks.of(chunks, collapseTop, collapseBottom);
             if (mixedFlow && a.chunkY.length == 1 && a.chunkY[0] != 0 && (!inherited.isEmpty() || chunks[0].leadCount > 0 || br != null)) {
                 // 流れの原点（最初の子の相殺しない余白の下）を 0 と見積もって外れた: 受け取った float と、流れの前に置いた float の
                 // 除外領域を正しい原点の座標で並べ直す（float 自身の位置は ChunkedFlow.y が内容ボックスの上端から解く）
                 in = inherited.translate(0, -a.chunkY[0]);
                 chunks = new FlowChunk[]{mixed(st, kids, legend, base, pct, priorFlow, floatBottom, in, a.chunkY[0], excOut, br, s)};
-                a = assemble(chunks, collapseTop, collapseBottom);
+                a = StackedChunks.of(chunks, collapseTop, collapseBottom);
             }
             // 独立した整形コンテキストを作らない箱は、自分の部分木が置いた float を親へ返す（後ろの兄弟が避ける。border-box 基準）
             if (!root && chunks.length == 1) floatsOut = excOut[0].suffix(in.size()).translate(insetL, insetT + a.chunkY[0]);
             // 独立した整形コンテキストの根は中の float を含んで高さを決める
             if (root && chunks.length == 1) a.contentH = Math.max(a.contentH, LayoutUnit.snap(a.chunkY[0] + floatBottom[0]));
             flow = chunks.length > 0 ? new ChunkedFlow(chunks, a.chunkY, a.firstStarted, collapseTop, a.carriedY) : null;
-            // 流れの箱が始まる前の静的位置は内容ボックスの上端が基準（最初の流れの箱の相殺した余白の分は下がらない。ChunkedFlow#y の先頭の子と同じ）
+            // チャンクの流れの箱が始まる前の静的位置は StackedChunks が解いたもの、後ろの静的位置はチャンクの上端から
             for (int k = 0, first = 0; k < chunks.length; first += chunks[k++].frags.length) {
                 OutOfFlow.Pending[] cp = chunks[k].pending;
                 if (cp == null) continue;
-                int lead = k < a.firstStarted ? cp.length : k == a.firstStarted ? chunks[k].leadPending : 0;
-                for (int i = 0; i < cp.length; i++) cb.add(flowStatic(cp[i], st, flowW, s).inFlow(insetL, insetT + (i < lead ? 0 : a.chunkY[k]), first));
+                int lead = StackedChunks.leading(chunks[k]);
+                for (int i = 0; i < cp.length; i++) {
+                    float dy = i < lead ? a.leadShift(k, i) : a.chunkY[k];
+                    cb.add(flowStatic(cp[i], st, flowW, s).inFlow(insetL, insetT + dy, first));
+                }
             }
         }
         ColumnOutput rules = null;
@@ -134,12 +137,12 @@ final class BlockFlow implements FormattingEngine {
         if (docRoot && Float.isFinite(space.availableBlockSize)) h = space.availableBlockSize;
         // 使った高さが中身の auto の高さと違う（min-height・max-height・比で挟んだ）: 最後の子の下の余白は親の下の余白と隣り合わず、外へ渡さない
         // （中身の高さにも入れない。Chrome・Firefox と同じ。WPT margin-collapse-min-height-*。M8-6 ②）
-        if (collapseBottom && a.started && h != LayoutUnit.snap(a.contentH + g.vdec() + spill)) collapseBottom = false;
+        if (collapseBottom && a.started() && h != LayoutUnit.snap(a.contentH + g.vdec() + spill)) collapseBottom = false;
 
         float tp = Math.max(0, g.mT), tn = Math.min(0, g.mT), bp = Math.max(0, g.mB), bn = Math.min(0, g.mB);
         if (collapseTop) { tp = Math.max(tp, a.leadPos); tn = Math.min(tn, a.leadNeg); }
-        if (collapseBottom && a.started) { bp = Math.max(bp, a.trailPos); bn = Math.min(bn, a.trailNeg); }
-        boolean through = collapseTop && collapseBottom && !a.started && lines == null && h == 0;
+        if (collapseBottom && a.started()) { bp = Math.max(bp, a.trailPos); bn = Math.min(bn, a.trailNeg); }
+        boolean through = collapseTop && collapseBottom && !a.started() && lines == null && h == 0;
         LayoutFragment f = cb.finish(h, flow, lines, null).addPlaced(split).topMargin(tp, tn).bottomMargin(bp, bn).collapseThrough(through)
                 .baseline(textareaBaseline(node, space.writingMode, insetT, s)).floatsOut(floatsOut).columns(rules).build();
         // 外側の ::marker は項目を整形した後で、最初の行のベースラインに揃えて行の始めの側の外（ltr は左、rtl は右）に置く（OutsideMarker）
@@ -365,104 +368,6 @@ final class BlockFlow implements FormattingEngine {
                         .pending(r.pending().isEmpty() ? null : r.pending().toArray(OutOfFlow.NONE)).build(), 0);
             }
         }
-    }
-
-    /** チャンクを縦に並べ、チャンク境界を跨いで余白を相殺した結果。 */
-    private static final class Assembled {
-        final float[] chunkY;
-        float contentH, leadPos, leadNeg, trailPos, trailNeg;
-        boolean started;
-        /** 最初に流れの箱が始まったチャンク（無ければチャンクの数）。 */
-        int firstStarted;
-        /** チャンクを跨いだ余白と相殺した素通しの箱の位置（{@link ChunkedFlow#y}。無ければ null）。 */
-        float[][] carriedY;
-
-        Assembled(float contentH) {
-            this.chunkY = null;
-            this.contentH = contentH;
-            this.started = contentH > 0;
-        }
-
-        Assembled(int n) {
-            this.chunkY = new float[n];
-        }
-    }
-
-    private static Assembled assemble(FlowChunk[] chunks, boolean collapseTop, boolean collapseBottom) {
-        Assembled a = new Assembled(chunks.length);
-        a.firstStarted = chunks.length;
-        float y = 0, pp = 0, pn = 0;
-        for (int k = 0; k < chunks.length; k++) {
-            FlowChunk fc = chunks[k];
-            float[] carried = carried(fc, y, a.started ? pp : a.leadPos, a.started ? pn : a.leadNeg);
-            if (carried != null) {
-                if (a.carriedY == null) a.carriedY = new float[chunks.length][];
-                a.carriedY[k] = carried;
-            }
-            if (fc.through) {
-                if (!a.started) { a.leadPos = Math.max(a.leadPos, fc.leadPos); a.leadNeg = Math.min(a.leadNeg, fc.leadNeg); }
-                else { pp = Math.max(pp, fc.leadPos); pn = Math.min(pn, fc.leadNeg); }
-                a.chunkY[k] = y;
-                continue;
-            }
-            if (!a.started) {
-                a.started = true;
-                a.firstStarted = k;
-                float lp = Math.max(a.leadPos, fc.leadPos), ln = Math.min(a.leadNeg, fc.leadNeg);
-                if (collapseTop) { a.leadPos = lp; a.leadNeg = ln; y = 0; }
-                else { y = lp + ln; a.leadPos = a.leadNeg = 0; }
-            } else {
-                y += Math.max(pp, fc.leadPos) + Math.min(pn, fc.leadNeg);
-            }
-            a.chunkY[k] = y;
-            y += fc.height;
-            pp = fc.trailPos;
-            pn = fc.trailNeg;
-        }
-        if (!a.started) {
-            a.contentH = collapseTop ? 0 : Math.max(0, a.leadPos + a.leadNeg);
-            if (!collapseTop) a.leadPos = a.leadNeg = 0;
-        } else if (collapseBottom) {
-            a.contentH = y;
-            a.trailPos = pp;
-            a.trailNeg = pn;
-        } else {
-            a.contentH = y + pp + pn;
-        }
-        a.contentH = LayoutUnit.snap(a.contentH);
-        return a;
-    }
-
-    /**
-     * チャンクの最初の流れの箱より前にある素通しの箱（高さ 0 で上下の余白が隣り合う箱）の、チャンクを跨いだ余白と相殺した位置（親の内容ボックス
-     * 基準。前のチャンクの終わりの余白 {@code (cp, cn)}・流れが始まる前なら親の先頭の余白と相殺する。CSS 2 §8.3.1）。チャンクの中の位置
-     * （{@link ChunkBuilder}）はチャンクの頭から相殺しているので、跨いだ余白の分だけ違う箱だけを返す（違わなければ null）。以前はチャンクの上端
-     * （前のチャンクの border-box の下端）にチャンクの中の位置を足すだけで、末尾に足した空の箱が前の兄弟の下の余白を相殺せずに上がった。
-     *
-     * @param base 前のチャンクの border-box の下端（流れが始まる前は 0）
-     */
-    private static float[] carried(FlowChunk fc, float base, float cp, float cn) {
-        int pre = fc.through ? fc.frags.length : fc.leadCount;
-        if (pre == 0 || (base == 0 && cp == 0 && cn == 0)) return null;
-        float[] out = null;
-        float lp = cp, ln = cn, llp = 0, lln = 0;
-        for (int i = 0; i < pre; i++) {
-            LayoutFragment f = fc.frags[i];
-            if (!f.collapseThrough) continue; // float は流れの余白に効かない
-            float delta = base + Math.max(lp, f.topPos) + Math.min(ln, f.topNeg) - (Math.max(llp, f.topPos) + Math.min(lln, f.topNeg));
-            float sp = Math.max(f.topPos, f.bottomPos), sn = Math.min(f.topNeg, f.bottomNeg);
-            lp = Math.max(lp, sp);
-            ln = Math.min(ln, sn);
-            llp = Math.max(llp, sp);
-            lln = Math.min(lln, sn);
-            if (delta == 0) continue;
-            if (out == null) {
-                out = new float[pre];
-                java.util.Arrays.fill(out, Float.NaN);
-            }
-            out[i] = LayoutUnit.snap(fc.y[i] + delta);
-        }
-        return out;
     }
 
     /**

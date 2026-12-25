@@ -8,6 +8,7 @@ import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.paint.model.PaintOffsets;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.paint.model.PaintKeys;
 import io.github.bulixengine.core.raster.Matrix2D;
 import io.github.bulixengine.core.text.model.FontResolver;
 import java.util.ArrayList;
@@ -88,8 +89,8 @@ class PaintOffsetsTest {
         }
     }
 
-    /** 中身の節 {@code content} の子を描くときの節の姿勢の縦の移動（{@code snapDpr} が 0 なら丸めない）。 */
-    private static float contentPoseY(RenderFrame f, String content, float snapDpr) {
+    /** 中身の節（鍵 {@code content}）の子を描くときの節の姿勢の縦の移動（{@code snapDpr} が 0 なら丸めない）。 */
+    private static float contentPoseY(RenderFrame f, long content, float snapDpr) {
         SceneWalker walker = new SceneWalker();
         walker.setScrollSnapDpr(snapDpr);
         float[] y = {Float.NaN};
@@ -132,7 +133,7 @@ class PaintOffsetsTest {
             io.github.bulixengine.core.dom.node.HtmlNode box = view.root().getNodeById("box");
             view.ui().scrollState().setScroll(box, 0f, 10.3f);
             RenderFrame f = view.ui().renderFrame(null, null, 1032);
-            String content = box.key() + io.github.bulixengine.core.paint.SceneWalker.SCROLL_CONTENT_SUFFIX;
+            long content = PaintKeys.keyOf(box.nodeId(), PaintKeys.PART_SCROLL_CONTENT);
             float raw = contentPoseY(f, content, 0f), snapped = contentPoseY(f, content, 2f);
             assertEquals(raw - 0.2f, snapped, 1e-4f, "中身の節の移動 -10.3 を装置の画素 0.5 の格子の -10.5 へ丸める");
             assertEquals(10.3f, view.ui().scrollState().getScrollY(box), 1e-6f, "スクロール量は丸めで書き換えない");

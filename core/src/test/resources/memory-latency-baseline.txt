@@ -34,8 +34,8 @@ ab-inc-vs-full:showcase:hover | 0.4545 | 0.7000
 ab-inc-vs-full:showcase:text | 0.1798 | 0.3000
 ab-inc-vs-full:large-list-2000:child | 0.0609 | 1.0500
 ab-inc-vs-full:varied-list-2000:hover | 0.0075 | 0.6000
-ab-inc-vs-full:multicol-400:text | 0.1100 | 0.2500
-ab-inc-vs-full:multicol-nested-400:text | 0.1850 | 0.4000
+ab-inc-vs-full:multicol-400:text | 0.0600 | 0.1500
+ab-inc-vs-full:multicol-nested-400:text | 0.1560 | 0.3000
 ab-inc-vs-full:page-list-8000:scroll | 0.0340 | 0.0500
 latency:showcase:open | 2.1512 | 4.8502 | ms=12.2932 ref=5.4760
 latency:showcase:resizeexact | 1.0569 | 2.6529 | ms=6.1223 ref=5.5649

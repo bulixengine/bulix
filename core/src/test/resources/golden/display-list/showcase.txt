@@ -15,8 +15,8 @@
 014: [~15_bg] RECT rect=[29,27,26,26] color=#FFFFFFFF r=6 radii=[6,6,6,6]
 015: [~15_bgl0_0] RECT rect=[29,27,26,26] clip=[29.0,26.8,55.0,52.8] shader=[kind=1,#FF6366F1,#FF3B82F6]
 016: [~15_b_round] ROUNDED_BORDER rect=[29,27,26,26] radii=[6,6,6,6] roundedBorder=[w=1.0,1.0,1.0,1.0,c=#FF818CF8,#FF818CF8,#FF818CF8,#FF818CF8]
-017: [~t16] NODE rect=[37,31,11,18] color=#FFFFFFFF
-018: [~t16_txt_0] TEXT rect=[37,31,10,18] color=#FFFFFFFF text="E"
+017: [~t16] NODE rect=[37,31,10,17] color=#FFFFFFFF
+018: [~t16_txt_0] TEXT rect=[37,31,10,17] color=#FFFFFFFF text="E"
 019: [~18] NODE rect=[65,23,216,34] color=#FFF8FAFC
 020: [~18_bg] RECT rect=[65,23,216,34] color=#FFF8FAFC
 021: [~20] NODE rect=[65,23,216,21] color=#FFF8FAFC
@@ -336,8 +336,8 @@
 335: [~t279_txt_0] TEXT rect=[245,425,70,13] color=#FF38BDF8 text="TOP RATED" clip=[215.0,111.2,555.0,587.0]
 336: [~281] NODE rect=[328,425,41,14] color=#FF94A3B8 clip=[215.0,111.2,555.0,587.0]
 337: [~281_bg] RECT rect=[328,425,41,14] color=#FF94A3B8 clip=[215.0,111.2,555.0,587.0]
-338: [~t282] NODE rect=[328,425,88,14] color=#FF94A3B8 clip=[327.8,424.9,369.0,438.6]
-339: [~t282_txt_0] TEXT rect=[328,425,88,14] color=#FF94A3B8 text="Fitness & GPS" clip=[327.8,424.9,369.0,438.6]
+338: [~t282] NODE rect=[328,425,88,14] color=#FF94A3B8 clip=[327.8,424.9,369.0,438.5]
+339: [~t282_txt_0] TEXT rect=[328,425,88,14] color=#FF94A3B8 text="Fitness & GPS" clip=[327.8,424.9,369.0,438.5]
 340: [~285] NODE rect=[238,449,131,60] color=#FFFFFFFF clip=[215.0,111.2,555.0,587.0] radii=[6,6,6,6]
 341: [~285_bg] RECT rect=[238,449,131,60] color=#FFFFFFFF r=6 clip=[215.0,111.2,555.0,587.0] radii=[6,6,6,6]
 342: [~285_bgl0_0] RECT rect=[238,449,131,60] clip=[238.0,449.1,369.0,509.1] shader=[kind=1,#FF0C4A6E,#FF0284C7]
@@ -386,8 +386,8 @@
 385: [~t318_txt_0] TEXT rect=[408,425,62,13] color=#FFF43F5E text="SAVE 25%" clip=[215.0,111.2,555.0,587.0]
 386: [~320] NODE rect=[483,425,49,14] color=#FF94A3B8 clip=[215.0,111.2,555.0,587.0]
 387: [~320_bg] RECT rect=[483,425,49,14] color=#FF94A3B8 clip=[215.0,111.2,555.0,587.0]
-388: [~t321] NODE rect=[483,425,57,14] color=#FF94A3B8 clip=[482.7,424.9,532.0,438.6]
-389: [~t321_txt_0] TEXT rect=[483,425,57,14] color=#FF94A3B8 text="4K 144Hz" clip=[482.7,424.9,532.0,438.6]
+388: [~t321] NODE rect=[483,425,57,14] color=#FF94A3B8 clip=[482.7,424.9,532.0,438.5]
+389: [~t321_txt_0] TEXT rect=[483,425,57,14] color=#FF94A3B8 text="4K 144Hz" clip=[482.7,424.9,532.0,438.5]
 390: [~324] NODE rect=[401,449,131,60] color=#FFFFFFFF clip=[215.0,111.2,555.0,587.0] radii=[6,6,6,6]
 391: [~324_bg] RECT rect=[401,449,131,60] color=#FFFFFFFF r=6 clip=[215.0,111.2,555.0,587.0] radii=[6,6,6,6]
 392: [~324_bgl0_0] RECT rect=[401,449,131,60] clip=[401.0,449.1,532.0,509.1] shader=[kind=1,#FF4C1D95,#FF6D28D9]

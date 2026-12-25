@@ -1,10 +1,11 @@
 package io.github.bulixengine.common.input;
 
-import io.github.bulixengine.common.input.DragTextEdit.Picked;
+import io.github.bulixengine.common.input.TargetEditor.Taken;
 import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.core.dom.node.CoreDataTransfer;
 import io.github.bulixengine.core.dom.node.CoreDragEvent;
 import io.github.bulixengine.core.dom.node.DragDataStore;
+import io.github.bulixengine.core.dom.node.EventScope;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.PointerSample;
@@ -23,22 +24,24 @@ final class DragOperation {
     private final DragTextEdit text;
     /** 始まった時の文書。ビューが次の文書へ替わったら、そちらの要素には何も送らない。 */
     private final Document document;
+    private final EventScope events;
     private final DragDataStore data;
     /** 引いた要素（ビューの外から来たなら null）と、それが編集の対象なら引いた選択。 */
     @Nullable
     private final HtmlNode source;
     @Nullable
-    private final Picked picked;
+    private final Taken picked;
     @Nullable
     private HtmlNode target;
     private String effect = "none";
     /** 直近の点（イベントの座標）。 */
     private double x, y;
 
-    DragOperation(EngineView view, DragTextEdit text, DragDataStore data, @Nullable HtmlNode source, @Nullable Picked picked) {
+    DragOperation(EngineView view, DragTextEdit text, DragDataStore data, @Nullable HtmlNode source, @Nullable Taken picked) {
         this.view = view;
         this.text = text;
         this.document = view.domDocument();
+        this.events = new EventScope(() -> document instanceof HtmlDocument doc ? doc : null);
         this.data = data;
         this.source = source;
         this.picked = picked;
@@ -69,7 +72,7 @@ final class DragOperation {
     boolean start(double pressX, double pressY) {
         x = pressX;
         y = pressY;
-        boolean starts = !send("dragstart", source, null, "none", DragDataStore.Mode.READ_WRITE).isDefaultPrevented();
+        boolean starts = !send("dragstart", source, null, "none", DragDataStore.Mode.READ_WRITE).isDefaultPrevented() && events.owns(source);
         data.setMode(DragDataStore.Mode.PROTECTED);
         return starts;
     }
@@ -141,6 +144,7 @@ final class DragOperation {
     private String ask(String type) {
         HtmlNode to = target;
         CoreDragEvent ev = send(type, to, null, offered());
+        if (!events.shows(to)) return "none";
         if (!ev.isDefaultPrevented()) return text.effect(to, x, y, data, picked);
         String asked = ev.getDataTransfer().getDropEffect();
         return DragDataStore.isEffectAllowed(data.effectAllowed(), asked) ? asked : "none";
@@ -162,7 +166,10 @@ final class DragOperation {
         CoreDataTransfer dt = new CoreDataTransfer(data, document instanceof HtmlDocument doc ? doc.window() : null, dropEffect);
         CoreDragEvent ev = CoreDragEvent.trusted(type, x, y, 0, type.equals("drop") || type.equals("dragend") ? 0 : 1,
                 p.ctrl(), p.shift(), p.alt(), p.meta(), related, dt);
-        to.dispatchEvent(ev);
+        switch (type) {
+            case "dragstart", "drag", "dragend" -> events.tell(to, ev); // 引いている要素は、木から外れていてもよい（並べ替える頁がある）
+            default -> events.send(to, ev);
+        }
         dt.disassociate();
         return ev;
     }
@@ -172,7 +179,7 @@ final class DragOperation {
     private HtmlNode hit() {
         if (!isHere()) return null;
         SceneHit hit = view.hitTest(x, y);
-        HtmlNode n = hit == null ? null : view.findInteractiveNode(hit.baseId()); // 文字は持つ要素へ上ってある
+        HtmlNode n = view.target(hit); // 文字は持つ要素へ上ってある
         if (n != null && !view.interactionState().isInert(n)) return n;
         if (!(document instanceof HtmlDocument doc)) return null;
         return doc.getBody() instanceof HtmlNode body ? body : doc.getDocumentElement() instanceof HtmlNode root ? root : null;

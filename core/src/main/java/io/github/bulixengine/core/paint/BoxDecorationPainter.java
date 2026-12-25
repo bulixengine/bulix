@@ -344,7 +344,7 @@ public final class BoxDecorationPainter {
         if (!hasInset) return;
         BoxDecorations.Rect pad = bounds.area(box, LayerBoxes.Box.PADDING_BOX);
         if (pad.w() <= 0 || pad.h() <= 0) return;
-        ClipRect padClip = intersectClip(elements, clip, pad, border.innerRadii(), id);
+        ClipRect padClip = intersectClip(elements, clip, pad, border.innerRadii(), PaintSupport.partKey(box, PaintKeys.PART_NODE));
         ItemProps events = ItemProps.parent(id);
         Corners inner = border.innerRadii() != null ? border.innerRadii() : Corners.ZERO;
         int n = 0;
@@ -502,7 +502,7 @@ public final class BoxDecorationPainter {
         for (int i = 0; i < regions.length; i++) {
             if (regions[i][2] <= regions[i][0] || regions[i][3] <= regions[i][1]) continue;
             ClipRect clip = PaintSupport.intersectClip(elements, meta.clipRect(), new BoxDecorations.Rect(regions[i][0], regions[i][1], // 連鎖に fieldset の空間の
-                    regions[i][2] - regions[i][0], regions[i][3] - regions[i][1]), null, id); // 矩形を足す（連鎖の無い矩形はフレームに固定され、スクロールの節が動くと上の枠線が切れた。T2）
+                    regions[i][2] - regions[i][0], regions[i][3] - regions[i][1]), null, PaintSupport.partKey(box, PaintKeys.PART_NODE)); // 矩形を足す（連鎖の無い矩形はフレームに固定され、スクロールの節が動くと上の枠線が切れた。T2）
             if (b.useRoundedBorder()) {
                 RoundedBorderSpec spec = new RoundedBorderSpec(widths[0], widths[1], widths[2], widths[3],
                         colors[0], colors[1], colors[2], colors[3], b.dashKind());

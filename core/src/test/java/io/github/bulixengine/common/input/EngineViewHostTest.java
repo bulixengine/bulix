@@ -135,20 +135,20 @@ class EngineViewHostTest {
     void domEditsWriteInteractionStateByIdAndRequestRestyle() {
         try (EngineView v = view(new RecordingHost())) {
             v.flushInvalidation();
-            v.edits().hover("a");
+            v.edits().hover(v.findNode("a"));
             assertEquals("a", v.interactionState().hoveredNode().getId());
             assertEquals(InvalidationLevel.RESTYLE, v.invalidationLevel());
-            v.edits().press("b");
+            v.edits().press(v.findNode("b"));
             assertEquals("b", v.activePressedId());
-            v.edits().focus("b", true);
+            v.edits().focus(v.findNode("b"), true);
             assertEquals("b", v.focusedId());
-            v.edits().hover("");
+            v.edits().hover(null);
             assertNull(v.interactionState().hoveredNode(), "空の ID で外す");
 
             NodeBuild.putAttribute(v.findNode("a"), "inert", "");
             v.interactionState().invalidateAll();
             v.flushInvalidation();
-            v.edits().hover("a");
+            v.edits().hover(v.findNode("a"));
             assertNull(v.interactionState().hoveredNode(), "inert の要素はホバーにならない");
 
             v.findNode("a").setStyleProperty("width", "150px");
@@ -168,7 +168,7 @@ class EngineViewHostTest {
             assertEquals(InvalidationLevel.REPOSITION, v.invalidationLevel());
             assertFalse(scrolling.wheel(300, 230, 0, -1), "スクロールする箱の外");
             v.flushInvalidation();
-            assertTrue(scrolling.drag("box", ScrollInput.SB_V_THUMB, loc.x() + 110, loc.y() + loc.h()));
+            assertTrue(scrolling.drag(box, ScrollInput.SB_V_THUMB, loc.x() + 110, loc.y() + loc.h()));
             assertEquals(400f - loc.h(), v.scrollState().getScrollY(box), 2f, "つまみを溝の下端へ引くと末尾まで");
         }
     }

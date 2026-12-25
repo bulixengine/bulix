@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<!-- flex・グリッドの余りの配り方を Chrome で測る頁（FreeSpaceChromeParityTest の shares.txt の元）。取り直し:
+     chrome --headless=new --dump-dom file:///…/shares.html の <pre> の中身を shares.txt へ写す。1 行は「容器の様式|項目の数|項目の様式|項目ごとの x,y（1/64 px）」。 -->
+<style>body{margin:0;font:13px/20px sans-serif}.b{position:relative;width:101px;height:101px}.i{width:10px;height:10px;flex:none}</style><body><pre id=o></pre><script>
+const out = [];
+function run(css, n, item) {
+  const b = document.createElement('div');
+  b.className = 'b';
+  b.style.cssText = css;
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('div');
+    d.className = 'i';
+    d.style.cssText = item || '';
+    b.append(d);
+  }
+  document.body.append(b);
+  const r = b.getBoundingClientRect();
+  out.push([css, n, item || '', [...b.children].map(c => { const q = c.getBoundingClientRect(); return (q.left - r.left) * 64 + ',' + (q.top - r.top) * 64; }).join(' ')].join('|'));
+  b.remove();
+}
+const ALIGN = ['center', 'flex-end', 'space-between', 'space-around', 'space-evenly'], SIZE = ['101px', '100.015625px', '100.046875px', '15.015625px'];
+for (const dir of ['row', 'row-reverse', 'column', 'column-reverse']) for (const rtl of dir.startsWith('row') ? ['', 'direction:rtl;'] : ['']) for (const size of SIZE)
+  for (const n of [2, 3, 4, 7]) for (const gap of ['', 'gap:1px;']) {
+    const box = 'display:flex;flex-direction:' + dir + ';' + rtl + gap + (dir.startsWith('row') ? 'width:' : 'height:') + size;
+    for (const a of ALIGN) run(box + ';justify-content:' + a, n);
+    for (const m of ['margin:auto', dir.startsWith('row') ? 'margin-left:auto' : 'margin-top:auto']) run(box, n, m);
+  }
+for (const wrap of ['wrap', 'wrap-reverse']) for (const dir of ['row', 'column']) for (const size of SIZE) for (const n of [2, 3, 4, 7]) for (const a of [...ALIGN, 'stretch']) for (const gap of ['', 'gap:1px;'])
+  run('display:flex;flex-direction:' + dir + ';flex-wrap:' + wrap + ';' + gap + (dir === 'row' ? 'height:' : 'width:') + size + ';align-content:' + a, n, dir === 'row' ? 'width:90px' : 'height:90px');
+for (const size of SIZE) for (const n of [2, 3, 4, 7]) for (const a of ALIGN) for (const gap of ['', 'gap:1px;']) {
+  run('display:grid;grid-auto-rows:10px;' + gap + 'height:' + size + ';align-content:' + a.replace('flex-', ''), n);
+  run('display:grid;grid-template-columns:repeat(' + n + ',10px);' + gap + 'width:' + size + ';justify-content:' + a.replace('flex-', ''), n);
+}
+for (const size of SIZE) for (const item of ['', 'margin:auto']) {
+  run('display:flex;height:' + size + ';align-items:center', 1, item);
+  run('display:flex;flex-direction:column;width:' + size + ';align-items:center', 1, item);
+  run('display:grid;height:' + size + ';width:' + size + ';align-items:center;justify-items:center', 1, item);
+  run('display:block;width:' + size, 1, item);
+}
+document.getElementById('o').textContent = out.join('\n');
+</script>

@@ -48,6 +48,15 @@ final class FieldEditor implements TargetEditor {
         }
     }
 
+    /** 欄の選択から取った文字と、その範囲。値の中の文字に実体は無いので、同じ範囲に同じ文字があれば、取った物のまま（範囲の外は替わっていてよい。Chrome と同じ）。 */
+    private record FieldTaken(FieldEditor editor, HtmlNode owner, int start, int end, String text) implements Taken {
+        @Override
+        public boolean stands() {
+            TextEditing.State st = editor.state(owner);
+            return st.start() == start && st.end() == end && st.selected(TextControls.value(owner)).equals(text);
+        }
+    }
+
     /** 編集 1 つ。結果 {@code aim} は行う時に求め直す（{@code beforeinput} の受け手が値や選択を替えていれば、その後の所に行う）。 */
     private final class FieldEdit implements Edit {
         private final HtmlNode field;
@@ -92,7 +101,7 @@ final class FieldEditor implements TargetEditor {
 
         @Override
         public void tell() {
-            if (changed) field.dispatchEvent(CoreEvent.input("input", result.data(), false, result.inputType()));
+            if (changed) fields.events().tell(field, CoreEvent.input("input", result.data(), false, result.inputType()));
         }
 
         @Override
@@ -146,19 +155,22 @@ final class FieldEditor implements TargetEditor {
     }
 
     @Override
-    public Edit deletion(HtmlNode field, String only, String inputType, @Nullable Place goal) {
-        At place = goal instanceof At at ? at : null;
-        return new FieldEdit(field, place, () -> {
-            if (!selectedText(field).equals(only)) return TextEditing.Result.IGNORED;
-            TextEditing.State st = state(field);
-            int at = place != null ? place.now() : st.start(), to = at >= st.end() ? at - only.length() : Math.min(at, st.start());
-            return TextEditing.replace(st, TextControls.value(field), "", inputType).select(to, to);
-        });
+    @Nullable
+    public Taken take(HtmlNode field) {
+        TextEditing.State st = state(field);
+        return st.hasSelection() ? new FieldTaken(this, field, st.start(), st.end(), st.selected(TextControls.value(field))) : null;
     }
 
     @Override
-    public String selectedText(HtmlNode field) {
-        return state(field).selected(TextControls.value(field));
+    public Edit deletion(Taken taken, String inputType, @Nullable Place goal) {
+        HtmlNode field = taken.owner();
+        At place = goal instanceof At at ? at : null;
+        return new FieldEdit(field, place, () -> {
+            if (!taken.stands()) return TextEditing.Result.IGNORED;
+            TextEditing.State st = state(field);
+            int at = place != null ? place.now() : st.start(), to = at >= st.end() ? at - taken.text().length() : Math.min(at, st.start());
+            return TextEditing.replace(st, TextControls.value(field), "", inputType).select(to, to);
+        });
     }
 
     // ---- IME ----
@@ -171,7 +183,7 @@ final class FieldEditor implements TargetEditor {
     @Override
     public void compositionStart(HtmlNode field) {
         state(field).startComposition();
-        field.dispatchEvent(CoreEvent.composition("compositionstart", ""));
+        fields.events().send(field, CoreEvent.composition("compositionstart", ""));
     }
 
     @Override
@@ -179,15 +191,14 @@ final class FieldEditor implements TargetEditor {
         TextEditing.State st = state(field);
         if (!st.isComposing()) st.startComposition();
         st.updateComposition(data, cursor);
-        field.dispatchEvent(CoreEvent.composition("compositionupdate", st.compositionText));
+        fields.events().send(field, CoreEvent.composition("compositionupdate", st.compositionText));
     }
 
     @Override
     public void compositionEnd(HtmlNode field, @Nullable String data) {
         TextEditing.State st = state(field);
         String composed = st.endComposition(), committed = data != null ? data : composed;
-        field.dispatchEvent(CoreEvent.composition("compositionend", committed));
-        if (!committed.isEmpty()) type(field, committed);
+        if (fields.events().send(field, CoreEvent.composition("compositionend", committed)) && !committed.isEmpty()) type(field, committed);
     }
 
     // ---- ポインタ ----
@@ -252,7 +263,7 @@ final class FieldEditor implements TargetEditor {
 
     @Override
     public void sendInput(HtmlNode field, String inputType) {
-        field.dispatchEvent(CoreEvent.input("input", null, false, inputType));
+        fields.events().tell(field, CoreEvent.input("input", null, false, inputType));
     }
 
     // ---- 描画と状態 ----

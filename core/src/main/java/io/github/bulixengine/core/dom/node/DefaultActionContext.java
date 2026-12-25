@@ -13,9 +13,6 @@ public interface DefaultActionContext {
     /** a[href] などのナビゲーション実行。 */
     void navigateTo(String href);
 
-    /** フォーカス移動。 */
-    default void setFocus(HtmlNode node) {}
-
     /** ホイールスクロール。 */
     default void scroll(double deltaX, double deltaY) {}
 }

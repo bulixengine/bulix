@@ -90,8 +90,8 @@ public final class ScrollInput {
         List<SceneHit> hits = view.scrollContainersAt(pixelX, pixelY);
         for (int i = 0, hn = hits.size(); i < hn; i++) {
             SceneHit h = hits.get(i);
-            HtmlNode scrollNode = h.node() != null ? h.node() : view.findNode(h.baseId());
-            if (scrollNode == null || view.interactionState().isInert(scrollNode)) continue;
+            HtmlNode scrollNode = h.node();
+            if (!view.inputState().events.shows(scrollNode) || view.interactionState().isInert(scrollNode)) continue; // 描いた後に文書から出た箱もある
             float limitX = Math.max(0, h.layer().scrollWidth - h.width()), limitY = Math.max(0, h.layer().scrollHeight - h.height());
             if (limitX <= 0 && limitY <= 0) continue;
             if (mover.move(scrollNode, limitX, limitY)) return true;
@@ -171,16 +171,15 @@ public final class ScrollInput {
     public boolean trackClick(SceneHit hit, double pixelX, double pixelY) {
         if (hit == null || !hit.isScrollbar()) return false;
         String part = hit.scrollbarPart();
-        return (SB_V_TRACK.equals(part) || SB_H_TRACK.equals(part)) && drag(hit.baseId(), part, pixelX, pixelY);
+        return (SB_V_TRACK.equals(part) || SB_H_TRACK.equals(part)) && drag(hit.node(), part, pixelX, pixelY);
     }
 
-    /** @param nodeId スクロールする節の ID  @param part つかんでいる部品の接尾辞（{@code SB_*}）。軌道上の点につまみの中心が来るようにスクロールする */
-    public boolean drag(String nodeId, String part, double pixelX, double pixelY) {
-        if (nodeId == null || nodeId.isEmpty() || part == null) return false;
+    /** @param scrollNode スクロールする節  @param part つかんでいる部品の接尾辞（{@code SB_*}）。軌道上の点につまみの中心が来るようにスクロールする */
+    public boolean drag(HtmlNode scrollNode, String part, double pixelX, double pixelY) {
+        if (scrollNode == null || part == null) return false;
         boolean vertical = part.equals(SB_V_THUMB) || part.equals(SB_V_TRACK);
         if (!vertical && !part.equals(SB_H_THUMB) && !part.equals(SB_H_TRACK)) return false;
-        HtmlNode scrollNode = view.findNode(nodeId);
-        SceneLocation box = scrollNode == null ? null : view.locate(scrollNode);
+        SceneLocation box = view.locate(scrollNode);
         double[] at = box == null ? null : PanelSpace.toLayout(view, scrollNode, pixelX, pixelY);
         if (at == null) return false;
         pixelX = at[0];

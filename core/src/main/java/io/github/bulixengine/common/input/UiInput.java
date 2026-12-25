@@ -12,6 +12,7 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.CoreUIEvent;
 import io.github.bulixengine.core.dom.node.DefaultActionContext;
+import io.github.bulixengine.core.dom.node.EventScope;
 import io.github.bulixengine.core.dom.node.FormRules;
 import io.github.bulixengine.core.dom.node.StandardDefaultActions;
 import io.github.bulixengine.core.paint.scene.SceneHit;
@@ -120,42 +121,48 @@ public class UiInput {
         return session.inputState();
     }
 
+    /** 入力のイベントを送る口（ビューの今の文書のもの。文書が替われば、前の文書の要素には何も続かない）。 */
+    private EventScope events() {
+        return state().events;
+    }
+
     // ------------------------------------------------------------------
     // ポインタ
     // ------------------------------------------------------------------
 
-    public String hover(double pixelX, double pixelY) {
+    /** ポインターが点 {@code (pixelX, pixelY)} へ来た。描いた所（inert でない）の上か。 */
+    public boolean hover(double pixelX, double pixelY) {
         return hover(pixelX, pixelY, session.hitTest(pixelX, pixelY));
     }
 
     /** 点 {@code (pixelX, pixelY)} を当てた結果 {@code hit} でホバーを進める（呼び手がもう当てたとき。スクロールの後のホバーの問い直し）。 */
-    String hover(double pixelX, double pixelY, SceneHit hit) {
+    boolean hover(double pixelX, double pixelY, SceneHit hit) {
         InputSessionState state = state();
         state.hoverX = pixelX;
         state.hoverY = pixelY;
 
-        String currentHitId = baseIdOf(hit);
-
+        boolean over = hit != null && !hit.baseId().isEmpty();
         HtmlNode previous = session.interactionState().hoveredNode();
-        HtmlNode next = !currentHitId.isEmpty() ? session.findInteractiveNode(currentHitId) : null;
+        HtmlNode next = session.target(hit);
         if (next != null && session.interactionState().isInert(next)) {
             next = null;
-            currentHitId = "";
+            over = false;
         }
         boolean enteredNewTarget = previous != next;
         session.scene3d().enter(hit, false);
         try {
-            return hovered(previous, next, enteredNewTarget, pixelX, pixelY, currentHitId);
+            hovered(previous, next, enteredNewTarget, pixelX, pixelY);
+            return over;
         } finally {
             session.scene3d().leave();
         }
     }
 
-    private String hovered(HtmlNode previous, HtmlNode next, boolean enteredNewTarget, double pixelX, double pixelY, String currentHitId) {
+    private void hovered(HtmlNode previous, HtmlNode next, boolean enteredNewTarget, double pixelX, double pixelY) {
         InputSessionState state = state();
         if (enteredNewTarget) {
-            HoverTransition.dispatch(previous, next, pixelX, pixelY, state.pointer.current());
-            session.edits().hover(next != null ? next.key() : "");
+            HoverTransition.dispatch(events(), previous, next, pixelX, pixelY, state.pointer.current());
+            session.edits().hover(next);
         }
 
         double now = session.clock().now();
@@ -163,7 +170,6 @@ public class UiInput {
             move(next, pixelX, pixelY);
             state.lastEventTime = now;
         }
-        return currentHitId;
     }
 
     /** 移動のイベントを {@code target} へ、前に送ってから動いた量と送る。 */
@@ -171,7 +177,7 @@ public class UiInput {
         InputSessionState state = state();
         double dx = state.movedX(), dy = state.movedY();
         state.moveSent();
-        HoverTransition.move(target, x, y, dx, dy, state.pointer.current());
+        HoverTransition.move(events(), target, x, y, dx, dy, state.pointer.current());
     }
 
     /** ポインタを捕捉した要素 {@code target} へのボタンの押下と解放（当てずに届け、離したら {@code click} も。P6c）。 */
@@ -180,16 +186,21 @@ public class UiInput {
             dispatchPress(target, x, y, hostButton);
             return;
         }
+        if (lift(target, x, y, hostButton)) dispatchClick(target, x, y, hostButton, null, clickSink);
+    }
+
+    /** ボタンを離したことを {@code target} へ送る。まだ文書の中にあるか。 */
+    private boolean lift(HtmlNode target, double x, double y, int hostButton) {
         int button = domButton(hostButton);
-        target.dispatchEvent(CoreEvent.pointer("pointerup", x, y, button, state().pointer.current(), null));
-        target.dispatchEvent(CoreEvent.mouse("mouseup", x, y, button, state().pointer.current(), null));
-        dispatchClick(target, x, y, hostButton, null, clickSink);
+        return events().send(target, CoreEvent.pointer("pointerup", x, y, button, state().pointer.current(), null))
+                && events().send(target, CoreEvent.mouse("mouseup", x, y, button, state().pointer.current(), null));
     }
 
     public PressResult press(double pixelX, double pixelY, int hostButton, Host host) {
         SceneHit hit = session.hitTest(pixelX, pixelY);
+        state().press(null, null);
         if (hit == null) {
-            session.edits().press("");
+            session.edits().press(null);
             return null;
         }
         session.scene3d().enter(hit, true);
@@ -205,9 +216,9 @@ public class UiInput {
 
         if (hit.isScrollbar()) {
             String sbPart = hit.scrollbarPart();
-            HtmlNode sbOwner = hit.node() != null ? hit.node() : session.findNode(hit.baseId());
+            HtmlNode sbOwner = hit.node();
             if (sbOwner != null && session.interactionState().isInert(sbOwner)) {
-                session.edits().press("");
+                session.edits().press(null);
                 return null;
             }
             if (ScrollInput.SB_V_TRACK.equals(sbPart) || ScrollInput.SB_H_TRACK.equals(sbPart)) {
@@ -216,7 +227,7 @@ public class UiInput {
                 if (host != null) host.pressed(result);
                 return result;
             }
-            state.draggingId = hit.baseId();
+            state.dragging = sbOwner;
             state.draggingScrollbarPart = sbPart;
             state.lastSentX = pixelX;
             state.lastSentY = pixelY;
@@ -225,32 +236,28 @@ public class UiInput {
             return result;
         }
 
-        String baseId = baseIdOf(hit);
-        HtmlNode pressed = session.findInteractiveNode(baseId);
+        HtmlNode pressed = session.target(hit);
         if (pressed != null && session.interactionState().isInert(pressed)) {
-            session.edits().press("");
+            session.edits().press(null);
             return null;
         }
-        session.edits().press(baseId);
-        state.pressedHit = hit;
+        session.edits().press(pressed);
+        state.press(pressed, hit); // 受け手が押した要素を外したら、ここから消える
 
-        if (pressed != null) {
-            dispatchPress(pressed, pixelX, pixelY, hostButton);
-        }
-
+        dispatchPress(pressed, pixelX, pixelY, hostButton);
         startRangeDrag(hit, pixelX, pixelY);
-        PressResult result = new PressResult(hit, pressed, hostButton, false);
+        PressResult result = new PressResult(hit, state().pressed(), hostButton, false);
         if (host != null) host.pressed(result);
         return result;
     }
 
     public boolean drag(double pixelX, double pixelY) {
         InputSessionState state = state();
-        if (state.draggingId.isEmpty()) return false;
-        if (scrolling.drag(state.draggingId, state.draggingScrollbarPart, pixelX, pixelY)) {
+        if (state.dragging == null) return false;
+        if (scrolling.drag(state.dragging, state.draggingScrollbarPart, pixelX, pixelY)) {
             return true;
         }
-        SceneHit dragHit = session.localCoords(state.draggingId, pixelX, pixelY);
+        SceneHit dragHit = session.localCoords(state.dragging, pixelX, pixelY);
         double now = session.clock().now();
 
         if (dragHit != null) {
@@ -276,51 +283,38 @@ public class UiInput {
     }
 
     public void release(double pixelX, double pixelY, int hostButton, boolean synthesizeClick, ClickSink clickSink) {
-        InputSessionState state = state();
-        // 押下中の節は InteractionState が持つ。解除する前に読み、クリック合成に使う。
-        HtmlNode pressed = session.interactionState().activeNode();
-        SceneHit pressedHit = state.pressedHit;
-        session.edits().press("");
+        SceneHit pressedHit = state().pressedHit;
+        session.edits().press(null);
 
         SceneHit hit = session.hitTest(pixelX, pixelY);
         session.scene3d().enter(hit, false);
         try {
-            release(hit, pressed, pressedHit, pixelX, pixelY, hostButton, synthesizeClick, clickSink);
+            release(hit, pressedHit, pixelX, pixelY, hostButton, synthesizeClick, clickSink);
         } finally {
             session.scene3d().leave();
+            state().press(null, null);
         }
-        state.pressedHit = null;
     }
 
-    private void release(SceneHit hit, HtmlNode pressed, SceneHit pressedHit, double pixelX, double pixelY, int hostButton, boolean synthesizeClick,
-                         ClickSink clickSink) {
-        InputSessionState state = state();
-        HtmlNode released = hit != null
-                ? session.findInteractiveNode(baseIdOf(hit))
-                : null;
-        if (released != null && session.interactionState().isInert(released)) released = null;
-        int button = domButton(hostButton);
-        if (released != null) {
-            released.dispatchEvent(CoreEvent.pointer("pointerup", pixelX, pixelY, button, state.pointer.current(), null));
-            released.dispatchEvent(CoreEvent.mouse("mouseup", pixelX, pixelY, button, state.pointer.current(), null));
-        }
+    private void release(SceneHit hit, SceneHit pressedHit, double pixelX, double pixelY, int hostButton, boolean synthesizeClick, ClickSink clickSink) {
+        HtmlNode released = session.target(hit);
+        if (released != null && !session.interactionState().isInert(released)) lift(released, pixelX, pixelY, hostButton);
+        finishDrag();
+        if (!synthesizeClick) return;
 
-        finishDrag(session, state);
-
-        if (synthesizeClick && pressed != null && released != null) {
-            HtmlNode target = nearestCommonAncestor(pressed, released);
-            if (target != null) {
-                dispatchClick(target, pixelX, pixelY, hostButton, pressedHit, clickSink);
-            }
-        }
+        // 受け手が済んだ今の文書で決める: 押した要素も離した所の要素も、文書に居続けて、不活性でないとき
+        HtmlNode pressed = state().pressed();
+        if (pressed == null || !events().shows(released) || session.interactionState().isInert(pressed) || session.interactionState().isInert(released)) return;
+        dispatchClick(nearestCommonAncestor(pressed, released), pixelX, pixelY, hostButton, pressedHit, clickSink);
     }
 
     public void dispatchPress(HtmlNode target, double x, double y, int hostButton) {
         if (target == null) return;
         state().pressedButton = hostButton;
         int button = domButton(hostButton);
-        target.dispatchEvent(CoreEvent.pointer("pointerdown", x, y, button, state().pointer.current(), null));
-        target.dispatchEvent(CoreEvent.mouse("mousedown", x, y, button, state().pointer.current(), null));
+        if (events().send(target, CoreEvent.pointer("pointerdown", x, y, button, state().pointer.current(), null))) {
+            events().send(target, CoreEvent.mouse("mousedown", x, y, button, state().pointer.current(), null));
+        }
     }
 
     /**
@@ -330,7 +324,7 @@ public class UiInput {
      */
     public void dispatchClick(HtmlNode target, double x, double y, int hostButton,
                               SceneHit clickedHit, ClickSink clickSink) {
-        if (target == null) return;
+        if (!events().shows(target)) return;
         boolean disabled = FormRules.insideDisabledControl(target); // 利用者の操作の click は無効な部品に届かない（HTML §4.10.19.5）
         if (disabled && domButton(hostButton) == 0) {
             StandardDefaultActions.pressedDisabled(target);
@@ -347,15 +341,13 @@ public class UiInput {
             int button = domButton(hostButton);
             if (button == 0) {
                 MouseEvent click = CoreEvent.click(x, y, 0, state().pointer.current());
-                target.dispatchEvent(click, event -> StandardDefaultActions.execute(
+                boolean stays = events().send(target, click, event -> StandardDefaultActions.execute(
                         event, createClickDefaults(x, y, clickedHit, hostButton, activeClickSink)));
-                dispatchDoubleClickIfRepeated(target, x, y);
+                if (stays) dispatchDoubleClickIfRepeated(target, x, y);
                 return;
             }
-            if (button == 2) {
-                target.dispatchEvent(CoreEvent.mouse("contextmenu", x, y, button, state().pointer.current(), null));
-            }
-            if (!disabled) target.dispatchEvent(CoreEvent.mouse("auxclick", x, y, button, state().pointer.current(), null));
+            if (button == 2) events().send(target, CoreEvent.mouse("contextmenu", x, y, button, state().pointer.current(), null));
+            if (!disabled) events().send(target, CoreEvent.mouse("auxclick", x, y, button, state().pointer.current(), null));
         } finally {
             activeClickSink = previousSink;
             activeClickedHit = previousHit;
@@ -379,13 +371,8 @@ public class UiInput {
         String code = domCode != null ? domCode : Keys.domCode(keyCode);
         KeyboardEvent event = CoreEvent.keyboard(type, domKey != null ? domKey : Keys.domKey(keyCode, device.keyNames()), code,
                 domCode != null ? Keys.domLocation(code) : Keys.domLocation(keyCode), ctrl, shift, alt, meta, repeat, false);
-        target.dispatchEvent(event);
+        events().send(target, event);
         return event;
-    }
-
-    /** ヒットした描画層の基底ノード ID。テキスト片やパーツでも持ち主の節へ戻れる。 */
-    private static String baseIdOf(SceneHit hit) {
-        return hit == null ? "" : hit.baseId();
     }
 
     // ------------------------------------------------------------------
@@ -429,7 +416,7 @@ public class UiInput {
         double now = Double.isNaN(at) ? session.clock().now() : at;
         if (state.lastClickNode == target && now - state.lastClickTime <= DOUBLE_CLICK_INTERVAL_MS) {
             state.lastClickNode = null;
-            target.dispatchEvent(CoreEvent.doubleClick(x, y, state.pointer.current()));
+            events().send(target, CoreEvent.doubleClick(x, y, state.pointer.current()));
         } else {
             state.lastClickNode = target;
             state.lastClickTime = now;
@@ -463,12 +450,11 @@ public class UiInput {
     // ------------------------------------------------------------------
 
     private void startRangeDrag(SceneHit hit, double pixelX, double pixelY) {
-        if (!isRangeNode(hit.node(), hit.layer())) return;
-        HtmlNode slider = session.findNode(hit.baseId());
+        InputSessionState state = state();
+        HtmlNode slider = isRangeNode(hit.node(), hit.layer()) ? state.pressed() : null;
         if (slider == null || FormRules.isDisabled(slider)) return;
 
-        InputSessionState state = state();
-        state.draggingId = hit.baseId();
+        state.dragging = slider;
         state.draggingScrollbarPart = "";
         state.lastSentX = pixelX;
         state.lastSentY = pixelY;
@@ -479,11 +465,11 @@ public class UiInput {
     private void enterRange(SceneHit hit, float ratio, boolean send) {
         InputSessionState state = state();
         state.lastRatio = ratio;
-        HtmlNode slider = session.findNode(state.draggingId);
+        HtmlNode slider = state.dragging;
         if (slider == null || FormRules.isDisabled(slider)) return;
         float min = rangeBound(hit, "min", 0), max = rangeBound(hit, "max", 100);
         fields.write(slider, String.valueOf(Math.round(min + (max - min) * ratio)));
-        if (send) slider.dispatchEvent(new CoreUIEvent("input", true, false, 0));
+        if (send) events().tell(slider, new CoreUIEvent("input", true, false, 0));
     }
 
     private static boolean isRangeNode(HtmlNode node, SceneLayer layer) {
@@ -503,16 +489,14 @@ public class UiInput {
         }
     }
 
-    private void finishDrag(EngineView session, InputSessionState state) {
-        if (state.draggingId.isEmpty()) return;
-
-        HtmlNode slider = state.lastRatio >= 0 ? session.findNode(state.draggingId) : null;
-        if (slider != null) { // 値は動かすたびに書いてある
-            slider.dispatchEvent(new CoreUIEvent("input", true, false, 0));
-            slider.dispatchEvent(new CoreUIEvent("change", true, false, 0));
-        }
-        state.draggingId = "";
+    private void finishDrag() {
+        InputSessionState state = state();
+        HtmlNode slider = state.lastRatio >= 0 ? state.dragging : null;
+        state.dragging = null;
         state.lastRatio = -1.0f;
+        if (slider != null && events().tell(slider, new CoreUIEvent("input", true, false, 0))) { // 値は動かすたびに書いてある
+            events().tell(slider, new CoreUIEvent("change", true, false, 0));
+        }
     }
 
     public static String editingInputType(int keyCode, int modifiers, boolean multiLine) {

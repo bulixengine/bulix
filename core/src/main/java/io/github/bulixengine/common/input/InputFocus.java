@@ -38,7 +38,7 @@ public final class InputFocus {
 
     /** {@code node} へフォーカスを移す（null なら外す）。{@code visible} はキーボードで移したとき（{@code :focus-visible}）。 */
     public void focus(HtmlNode node, boolean visible) {
-        view.edits().focus(node != null ? node.key() : "", visible);
+        view.edits().focus(node, visible);
     }
 
     /** {@code Tab} 順（{@code tabindex} の正の値が先、続いて文書順）の次（{@code step} が負なら前）へ移す。移した先（無ければ null）。 */
@@ -55,11 +55,11 @@ public final class InputFocus {
         return to;
     }
 
-    /** 押下した要素から近い、フォーカスできる祖先（自分を含む）へ移す（無ければフォーカスを外す）。移した先。 */
+    /** 押下した要素から近い、フォーカスできる祖先（自分を含む）へ移す（無ければフォーカスを外す）。移した先（受け手がよそへ移していれば null）。 */
     public HtmlNode press(HtmlNode pressed) {
         HtmlNode to = UiFocus.nearestFocusable(pressed);
         if (to != focused()) focus(to, false);
-        return to;
+        return to == focused() ? to : null;
     }
 
     // ------------------------------------------------------------------

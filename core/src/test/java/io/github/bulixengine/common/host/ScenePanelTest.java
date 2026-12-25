@@ -101,7 +101,7 @@ class ScenePanelTest {
             assertEquals(5, h.localX(), 1e-3);
             assertEquals(5, h.localY(), 1e-3);
             assertEquals(20, h.absX(), 1e-3, "板の中の位置は、文書の左上に置いた板の座標");
-            SceneHit local = v.ui().localCoords("k", 175, 155);
+            SceneHit local = v.ui().localCoords(v.root().getNodeById("k"), 175, 155);
             assertEquals(5, local.localX(), 1e-3);
             assertEquals("k", v.drawnFrame().hit(175, 155).baseId(), "描いたフレームの当たりも同じ");
         }

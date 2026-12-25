@@ -257,15 +257,16 @@ final class FlexChunks extends ChunkPriors {
             }
             float natural = Math.max(crossNB, above + below);
             innerCross = !row ? fl.cw() : !Float.isNaN(fl.ch()) ? fl.ch() : FlexLines.clamp(natural, minCH, maxCH);
-            float[] sp = fl.mainSpacing(used, autos, total, innerMain);
-            float autoM = sp[0], start = sp[1], between = sp[2];
-            FlexSegment.Place place = FlexSegment.Place.of(0, innerCross, above, between, autoM, 0, 0, prevPlace);
-            float pos = start;
-            for (int j = 0; j < ns; j++) {
+            FreeSpace spare = fl.mainSpacing(used, autos, total, innerMain);
+            FlexSegment.Place place = FlexSegment.Place.of(0, innerCross, above, spare.shared(), autos > 0, FreeSpace.NONE, FreeSpace.NONE, prevPlace);
+            float natural0 = 0; // 余りを除いた位置
+            for (int j = 0, nth = 0; j < ns; j++) {
                 FlexStats o = stats(j);
+                float pos = natural0 + spare.before(nth);
                 chunkY[j] = row ? 0 : fl.reverse() ? innerMain - pos : pos;
-                place(j, keyed, frame, keyMain, targets, place, row ? pos : 0, s);
-                pos += o.used() + autoM * o.autos() + between * o.count();
+                place(j, keyed, frame, keyMain, targets, place, row ? pos : 0, place.uneven() ? nth : 0, s);
+                natural0 += o.used() + gap * o.count();
+                nth += autos > 0 ? o.autos() : o.count();
             }
         } else {
             int lines = 0;
@@ -277,14 +278,16 @@ final class FlexChunks extends ChunkPriors {
             }
             sum += fl.crossGap() * Math.max(0, lines - 1);
             innerCross = !row ? fl.cw() : !Float.isNaN(fl.ch()) ? fl.ch() : FlexLines.clamp(sum, minCH, maxCH);
-            float[] ca = fl.contentAlign(lines, sum, innerCross);
-            FlexSegment.Place place = FlexSegment.Place.of(row ? 0 : innerCross, 0, 0, 0, 0, ca[0], ca[2], prevPlace);
-            float p = ca[1];
-            for (int j = 0; j < ns; j++) {
+            FreeSpace[] ca = fl.contentAlign(lines, sum, innerCross);
+            FlexSegment.Place place = FlexSegment.Place.of(row ? 0 : innerCross, 0, 0, FreeSpace.NONE, false, ca[0].shared(), ca[1].shared(), prevPlace);
+            float natural0 = 0;
+            for (int j = 0, nth = 0; j < ns; j++) {
                 FlexStats o = stats(j);
+                float p = natural0 + ca[0].before(nth) + ca[1].before(nth);
                 chunkY[j] = !row ? 0 : fl.wrapReverse() ? innerCross - p : p;
-                place(j, keyed, frame, keyMain, targets, place, row ? 0 : p, s);
-                p += o.natural() + (ca[0] + ca[2]) * o.lines();
+                place(j, keyed, frame, keyMain, targets, place, row ? 0 : p, place.uneven() ? nth : 0, s);
+                natural0 += o.natural() + fl.crossGap() * o.lines();
+                nth += o.lines();
             }
         }
         if (ns > 0) { // 最初の行のベースライン（折り返さない容器の行は全ての区画にまたがる）
@@ -312,13 +315,13 @@ final class FlexChunks extends ChunkPriors {
         else work0 = w;
     }
 
-    /** 置く段: 区画 {@code j} を全体の結果 {@code place}・横の位置 {@code at} で置く（前回の区画が同じ鍵なら使い回す）。 */
+    /** 置く段: 区画 {@code j} を全体の結果 {@code place}・横の位置 {@code at}・最初の物の番号 {@code nth} で置く（前回の区画が同じ鍵なら使い回す）。 */
     private void place(int j, boolean keyed, FlexSegment.Frame frame, float keyMain, float[][] targets, FlexSegment.Place place, float at,
-                       LayoutSession s) {
+                       int nth, LayoutSession s) {
         BoxChunk source = keyed ? runs[segRun(j)].source : null;
         FlowChunk pc = chunks[j];
         FlexSegment w = work(j);
-        if (w == null && pc.source == source && ((FlexSegment.Input) pc.input).samePlace(place, at)) {
+        if (w == null && pc.source == source && ((FlexSegment.Input) pc.input).samePlace(place, at, nth)) {
             s.cache().chunkHit();
             return;
         }
@@ -326,7 +329,7 @@ final class FlexChunks extends ChunkPriors {
         if (w == null) { // 測る段は前回と同じで、置く値だけが違う: 測り直す（前回と同じ値になる。要約は前回のもので、この整形で作った項目は無い）
             w = FlexSegment.measure(fl, runs, segRun(j), segEnd(j), segFrom(j), segTo(j), keyMain, tj, at(keyed ? segRun(j) : -1));
         }
-        chunks[j] = w.finish(frame, runs, segRun(j), segEnd(j), segFrom(j), segTo(j), keyMain, tj, place, at, source, s);
+        chunks[j] = w.finish(frame, runs, segRun(j), segEnd(j), segFrom(j), segTo(j), keyMain, tj, place, at, nth, source, s);
         s.cache().chunkComputed();
     }
 

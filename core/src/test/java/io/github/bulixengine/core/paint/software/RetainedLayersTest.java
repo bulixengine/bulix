@@ -363,7 +363,7 @@ class RetainedLayersTest {
                 + "<div id=b1 class=b>one</div><div id=b2 class=b>two</div>";
         String withLayer = root + "<div id=k><i></i>" + "<u></u>".repeat(10) + "</div>";
         java.util.function.BiConsumer<StandaloneHost, Integer> hover = (v, i) ->
-                v.ui().edits().hover(v.root().getNodeById(i % 2 == 0 ? "b1" : "b2").key());
+                v.ui().edits().hover(v.root().getNodeById(i % 2 == 0 ? "b1" : "b2"));
         try (MotionPartialRepaintTest.Twin twin = MotionPartialRepaintTest.Twin.everyLayer();
              StandaloneHost v = new StandaloneHost(withLayer, W, H, FontResolver.FALLBACK)) {
             long t = 1000;
@@ -404,7 +404,7 @@ class RetainedLayersTest {
             v.frame(t, twin, true);
             long full = twin.partial.fullFrames();
             for (int i = 0; i < 48; i++) {
-                if (i % 3 == 0) v.ui().edits().hover(v.root().getNodeById("c" + (i / 3) % 12).key());
+                if (i % 3 == 0) v.ui().edits().hover(v.root().getNodeById("c" + (i / 3) % 12));
                 v.frame(t += 16, twin, true);
             }
             if (!twin.report.isEmpty()) fail(twin.report.toString());

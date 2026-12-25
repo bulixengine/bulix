@@ -405,6 +405,8 @@ public class HtmlDocument extends HtmlNode implements Document {
      */
     public boolean setFocusedElement(@Nullable Element element, boolean focusVisible) {
         HtmlNode target = element instanceof HtmlNode node ? node : null;
+        EventScope scope = new EventScope(() -> this);
+        if (target != null && !scope.shows(target)) return false; // 文書に無い要素はフォーカスできない
         if (target != null && interactionState.isInert(target)) {
             HtmlNode old = interactionState.focusedNode();
             if (old != null && interactionState.isInert(old)) {
@@ -417,16 +419,17 @@ public class HtmlDocument extends HtmlNode implements Document {
             return target != null && interactionState.setFocusedNode(target, focusVisible);
         }
 
-        interactionState.setFocusedNode(target, focusVisible);
-
+        // 離れる側の受け手が動く間は、どこにもフォーカスが無い（Chrome と同じ）。受け手がフォーカスを移すか、移す先を文書から出したら、そこで終わる
         if (oldActive != null) {
-            oldActive.dispatchEvent(new CoreEvent.CoreFocusEvent("focusout", true, false, element));
-            oldActive.dispatchEvent(new CoreEvent.CoreFocusEvent("blur", false, false, element));
+            interactionState.setFocusedNode(null, false);
+            if (scope.tell(oldActive, new CoreEvent.CoreFocusEvent("focusout", true, false, element))) {
+                scope.tell(oldActive, new CoreEvent.CoreFocusEvent("blur", false, false, element));
+            }
         }
-
-        if (target != null) {
-            target.dispatchEvent(new CoreEvent.CoreFocusEvent("focusin", true, false, oldActive));
-            target.dispatchEvent(new CoreEvent.CoreFocusEvent("focus", false, false, oldActive));
+        if (target == null || interactionState.focusedNode() != null || !scope.shows(target) || interactionState.isInert(target)) return true;
+        interactionState.setFocusedNode(target, focusVisible);
+        if (scope.tell(target, new CoreEvent.CoreFocusEvent("focusin", true, false, oldActive)) && interactionState.focusedNode() == target) {
+            scope.tell(target, new CoreEvent.CoreFocusEvent("focus", false, false, oldActive));
         }
         return true;
     }
