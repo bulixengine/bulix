@@ -721,7 +721,7 @@ public final class InputRouter {
         return field != null ? edit.caretRect(field) : null;
     }
 
-    /** IME は変換の途中だが、始めた対象がもう受けられないか（{@code InputFacts} 用）。 */
+    /** IME は変換の途中だが、受ける対象が無いか（{@code InputFacts} 用）。 */
     boolean imeStranded() { return ime.stranded(); }
 
     /** フォーカス中のテキスト欄（無ければ null）。 */

@@ -10,13 +10,25 @@ import io.github.bulixengine.core.dom.node.HtmlText;
 import io.github.bulixengine.core.dom.node.TextMark;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+
 /**
- * 編集の根の変換 1 回（{@link HostEditor}。M6a-17・M6a-18）。未確定の文字は文書の中にあり、頁はいつでもそれを替えられる。
+ * 編集の根の変換 1 回（{@link HostEditor}。M6a-17〜19）。未確定の文字は文書の中にあり、頁はいつでもそれを替えられる。
  *
  * <p>消してよい物は 2 つだけで、どちらも実体で覚える: 始めた時に利用者が選んでいた物と、自分の入れた文字（{@link #own}）。頁の書いた文字は、
- * 文字列や位置が同じでも、どちらにも入らない。例外は 1 つ: 頁が中身の変わらないまま節を組み直した（{@link #redrawn}）なら、新しい節の同じ所に印を付け直す。</p>
+ * 文字列や位置が同じでも、どちらにも入らない。隣の、平文に出ない節も入らない（{@link EditDelete} の {@code exact}）。例外は 1 つ: 頁が中身の変わらないまま節を
+ * 組み直した（{@link #redrawn}）なら、新しい節の同じ所に印を付け直す。</p>
+ *
+ * <p>位置は全て平文で数える。IME の文字列は、入れる前に平文の形にする（{@link TextEditing#lines}）。頁へのイベントには、IME の文字列のまま載せる。</p>
  */
 final class HostComposition implements Composition {
+    /** 平文の文字では見分けの付かない節 1 つ（{@link EditText#things}）の、ある時の中身: 要素の全体と、欄の値。 */
+    private record Thing(String html, long content) {
+        static List<Thing> in(EditText text, int from, int to) {
+            return text.things(from, to).stream().map(n -> new Thing(n.getOuterHTML(), EditTrial.content(n))).toList();
+        }
+    }
+
     private final HostEditor editor;
     private final HtmlNode host;
     /** 最初の文字の入る所: 始めた時の選択か、空にした後の、文字のあった所（選択がまだ無ければ null）。 */
@@ -35,6 +47,8 @@ final class HostComposition implements Composition {
     @Nullable
     private EditText written;
     private int from, to;
+    /** その範囲の中の、平文の文字では見分けの付かない物（自分の入れた文字の中には無い）。 */
+    private List<Thing> things = List.of();
     /** 最後に文字を入れた後に、頁が節を組み直したか。 */
     private boolean redrawn;
     /** 変更を溜める操作（まだ変えていないか、ほかの編集が間に入った後は null）と、溜めた変更ごと戻せば変換の前に戻るか（始めに何も置き換えていない）。 */
@@ -56,10 +70,12 @@ final class HostComposition implements Composition {
         start = sel == null ? null : new HostTaken(host, sel);
         own = null;
         written = now;
+        things = List.of();
         if (start == null || now == null) return;
         from = now.offsetOf(start.start());
         to = now.offsetOf(start.end());
         if (from < to) mark(now, from, to);
+        things = Thing.in(now, from, to);
         solid = marked(now) == from;
     }
 
@@ -127,14 +143,16 @@ final class HostComposition implements Composition {
         written = now;
         from = a;
         to = b;
+        things = List.of();
     }
 
     /**
-     * 頁が、中身を変えないまま節を組み直しただけか: 平文の全体が印を付けた時と同じで、変換の文字だけでなく、同じ段落の隣の文字も一緒に書き直されている。変換の文字の
-     * 節だけが同じ文字の別の節に替わったのは、頁の書いた文字（段落にほかの文字が無ければ、どちらとも決められない。文書は何も変わっていないので、組み直しと見る）。
+     * 頁が、中身を変えないまま節を組み直しただけか: 平文の全体が印を付けた時と同じで、範囲の中の、平文の文字では見分けの付かない物も同じ中身（画像も欄も、平文では
+     * 同じ 1 文字になる）。変換の文字だけでなく、同じ段落の隣の文字も一緒に書き直されている。変換の文字の節だけが同じ文字の別の節に替わったのは、頁の書いた文字
+     * （段落にほかの文字が無ければ、どちらとも決められない。文書は何も変わっていないので、組み直しと見る）。
      */
     private boolean redrawn(EditText now) {
-        if (written == null || now.length() != written.length() || !plain(now.text()).equals(plain(written.text()))) return false;
+        if (written == null || now.length() != written.length() || !plain(now.text()).equals(plain(written.text())) || !Thing.in(now, from, to).equals(things)) return false;
         HtmlNode left = beside(written, from, -1), right = beside(written, to, 0), l = beside(now, from, -1), r = beside(now, to, 0);
         return left == null && right == null || left != null && (l != left || l == beside(now, from, 0)) || right != null && (r != right || r == beside(now, to, -1));
     }
@@ -169,12 +187,13 @@ final class HostComposition implements Composition {
     }
 
     /** @param ending 確定か取り消しか（もう続いている変換ではないが、受け手が何をしても、書ける間は最後まで行う） */
-    private void write(String s, int cursor, boolean ending) {
-        editor.events.composition(host, "compositionupdate", s);
+    private void write(String data, int cursor, boolean ending) {
+        String s = TextEditing.lines(data);
+        editor.events.composition(host, "compositionupdate", data);
         EditText now = now(ending);
         Cut cut = now == null ? null : aim(now, s);
         if (cut == null) return;
-        editor.events.before(host, "insertCompositionText", s, true, cut.start(), cut.end()); // 変換中の入力は取り消せない
+        editor.events.before(host, "insertCompositionText", data, true, cut.start(), cut.end()); // 変換中の入力は取り消せない
         now = now(ending);
         cut = now == null ? null : aim(now, s);
         if (cut == null) return;
@@ -183,13 +202,13 @@ final class HostComposition implements Composition {
         boolean follows = !s.isEmpty() || sel != null && holds(now, sel, at); // 空にするだけなら、頁がよそに作った選択は動かさない
         open(at < 0, cut);
         int a = s.isEmpty() && undoable && editor.history.takeBack(unit, 0) ? cut.from() - lead
-                : editor.replace(new EditTree(editor.document(), unit), now, cut, s) - s.length();
-        this.cursor = Math.clamp(cursor, 0, s.length());
+                : editor.replace(new EditTree(editor.document(), unit), now, cut, s, true) - s.length();
+        this.cursor = TextEditing.linesTo(data, cursor);
         if (follows && (sel != null || editor.focused(host))) editor.settle(host, a + this.cursor, 0); // フォーカスも選択もよその要素にあれば、そこに残す
         if (at < 0) lead = a - cut.from();
         wrote(a, s);
         unit.after(editor.selected(host));
-        editor.events.after(host, "insertCompositionText", s, true);
+        editor.events.after(host, "insertCompositionText", data, true);
     }
 
     /** まだ続けてよければ（受け手が変換を終わらせていず、書き込める）、今の平文。 */
@@ -257,6 +276,7 @@ final class HostComposition implements Composition {
         } else if (s.isEmpty()) {
             written = now;
             from = to = Math.clamp(at, 0, now.length());
+            things = List.of();
             start = new HostTaken(host, editor.document(), now.caretAt(from));
             solid = false;
         } else {

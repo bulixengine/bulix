@@ -27,7 +27,7 @@ final class EditLab implements AutoCloseable {
             "<div style='position:absolute'></div>", "<button>", "<img style='float:left;width:5px;height:5px'>", "<select><option>o</select>",
             "<span style='display:contents'>", "<span style='display:block'>"};
 
-    /** 操作（{@link #run}）。打つ文字・Enter・削除・切り取り・1 行と 2 行の貼り付け・変換の確定と取り消し。 */
+    /** 操作（{@link #run}。ほかに {@code insert X} は X の貼り付け、{@code compose X} は X の変換と確定）。打つ文字・Enter・削除・切り取り・1 行と 2 行の貼り付け・変換の確定と取り消し。 */
     static final String[] EDITS = {"type X", "type  ", "type x y", "Enter", "Shift+Enter", "Backspace", "Delete", "Ctrl+Backspace", "Ctrl+Delete", "cut",
             "paste", "paste lines", "ime", "ime cancel"};
 
@@ -150,6 +150,11 @@ final class EditLab implements AutoCloseable {
                 clipboard.set(inserted(op));
                 edit.key(target, KeyCodes.V, KeyCodes.MOD_CONTROL);
             }
+            case String s when s.startsWith("insert ") -> {
+                clipboard.set(inserted(op));
+                edit.key(target, KeyCodes.V, KeyCodes.MOD_CONTROL);
+            }
+            case String s when s.startsWith("compose ") -> compose(target, "k", inserted(op), inserted(op));
             case "ime" -> compose(target, "k", "か ", "かな", inserted(op));
             case "ime cancel" -> compose(target, "k", "", "ka", "");
             default -> edit.type(target, inserted(op));
@@ -170,7 +175,7 @@ final class EditLab implements AutoCloseable {
             case "paste" -> "PQ";
             case "paste lines" -> "P\nQ";
             case "ime" -> "仮名";
-            default -> op.startsWith("type ") ? op.substring(5) : "";
+            default -> op.startsWith("type ") || op.startsWith("insert ") || op.startsWith("compose ") ? op.substring(op.indexOf(' ') + 1) : "";
         };
     }
 

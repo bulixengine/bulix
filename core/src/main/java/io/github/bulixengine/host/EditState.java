@@ -12,7 +12,7 @@ import org.jetbrains.annotations.ApiStatus;
  * @param selectionStart    選択の始め（選択が無ければキャレットの位置）
  * @param selectionEnd      選択の終わり
  * @param backward          選択の向きが後ろ向き（キャレットが始めの側。DOM の {@code selectionDirection} の {@code "backward"}）
- * @param composition       IME の未確定の文字列（変換中でなければ空）
+ * @param composition       IME の未確定の文字列（変換中でなければ空）。改行は、欄や編集の根に入る形（{@code \n}。1 行の欄では空白）にそろえてある
  * @param compositionCursor 未確定の文字列の中のカーソル
  * @param caret             キャレット（変換中は未確定の文字列の始め）の矩形。描いたフレームの座標（CSS px）で、IME の候補窓をここへ置く
  * @param textBefore        選択の前の周辺の平文（IME の surrounding text 用。上限あり）

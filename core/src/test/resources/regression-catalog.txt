@@ -738,3 +738,10 @@ M6a-18 | CompositionEditsTest#theCompositionLivesInItsParagraph | 変換の途�
 M6a-18 | CompositionEditsTest#aDragInTheMiddleIsKept, TextMarkTest#whatTheUserErasesShrinksIt | 変換の途中に文字を引いて落とすと、変換が自分の文字を見失った
 M6a-18 | TextMarkTest#joinedTextKeepsItsMarkAndRanges | 変換の取り消しか削除で隣の文字の節が 1 つにまとまると、頁の選択がまとめた節の外へずれた
 M6a-18 | TextMarkTest#textInsideItSplitsIt, TextMarkTest#whatThePageRewritesIsThePages | 未確定の文字の間へ空文字を入れてから同じ文字に書き直すと、頁の文字を変換の文字と取り違えた
+M6a-19 | CompositionBoundaryTest#aStartWithoutATargetNeverReachesALaterOne, WindowChromeTest#aCompositionStartedOnAButtonNeverReachesTheNextField | 編集する所の無い時（ボタンのフォーカスなど）に始まった変換が、後でフォーカスした欄や次に読んだ文書の欄へ確定し、選んでいた文字を上書きした（不具合 25）
+M6a-19 | CompositionBoundaryTest#theComposedStringIsCountedInThePlainText, CompositionBoundaryTest#everyCharacterComesAndGoes | 未確定の文字列が CRLF を含むと、入れた文字の数を平文と違う数え方で覚え、確定が隣の文字まで置き換えた（不具合 26）
+M6a-19 | CompositionBoundaryTest#aFieldTakesTheSameLineBreaksAsAPaste | 欄の変換が、未確定の文字列と確定の改行を、貼り付けと違って CRLF のまま（1 行の欄でも改行のまま）値へ入れた
+M6a-19 | CompositionPropertyTest#linesAreOneReplacementInTheText | 空白をまとめる編集の根で、改行の隣の空白を含む文字列を貼り付けるか変換すると、その空白か隣の空白が見えなくなり、後の確定の範囲がずれた
+M6a-19 | CompositionBoundaryTest#whatIsNotShownBesideTheCompositionStays, CompositionPropertyTest#whatIsNotShownOutsideTheRangeStays | 未確定の文字の隣に頁が足した描かれない要素（hidden の要素・入力・注釈）が、変換の取り消しで一緒に消えた（不具合 27）
+M6a-19 | CompositionBoundaryTest#whatWasNotSelectedBesideTheSelectionStays, CompositionPropertyTest#whatIsNotShownOutsideTheRangeStays | 選んだ文字を変換で置き換えると、選んでいない隣の描かれない要素も消えた
+M6a-19 | CompositionBoundaryTest#anotherThingInTheSamePlaceIsNotWhatWasSelected, CompositionBoundaryTest#theSameThingInTheSamePlaceIsStillSelected, CompositionBoundaryTest#aFieldWithAnotherValueIsAnotherThing | 変換の始めに選んでいた画像・欄・編集できない要素を、頁が別の物に組み直して同じ所を選ぶと、最初の更新が新しい物を消した（不具合 28）

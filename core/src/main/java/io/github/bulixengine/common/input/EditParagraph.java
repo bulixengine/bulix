@@ -107,6 +107,12 @@ final class EditParagraph implements EditPart {
         return new Item(kinds[i], nodes[i], raw, even ? raw + 1 : value(i, RAW_END), shown, even ? shown + 1 : value(i, SHOWN_END), boxes == null ? null : boxes[i]);
     }
 
+    /** 平文の {@code k} 番目の文字と同じ節から続けて出た文字の終わり（{@code k == length()} なら {@code k}）。 */
+    int runEnd(int k) {
+        int i = k < text.length() ? spanAt(k) + 1 : kinds.length;
+        return i < kinds.length ? flat(i) : text.length();
+    }
+
     // ---- 位置 → DOM ----
 
     /** 物 {@code it} のすぐ前の境界点。 */
@@ -145,6 +151,11 @@ final class EditParagraph implements EditPart {
     /** 平文の {@code at} 番目が改行か。 */
     boolean breaks(int at) {
         return at < text.length() && text.charAt(at) == '\n';
+    }
+
+    /** 空白だけの文字の節か（空の節も）。 */
+    static boolean blank(HtmlNode n) {
+        return n instanceof HtmlText t && t.getData().chars().allMatch(c -> c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f');
     }
 
     static boolean isSpace(char c) {

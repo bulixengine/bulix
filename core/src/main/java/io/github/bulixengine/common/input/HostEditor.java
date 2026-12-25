@@ -226,12 +226,13 @@ final class HostEditor implements TargetEditor {
     }
 
     /**
-     * 平文の範囲 {@code at} を {@code s} に替え、入れた文字の終わりの位置を返す。範囲の始めの文字の節に入っている分は、その節の中で替える（打った文字は、
-     * 選んでいた文字と同じ太字やリンクの中に残る）。
+     * 平文の範囲 {@code at} を {@code s} に替え、入れた文字の終わりの位置を返す（{@code s} は {@link TextEditing#lines} の形で、入った文字はその長さだけ前から）。
+     * 範囲の始めの文字の節に入っている分は、その節の中で替える（打った文字は、選んでいた文字と同じ太字やリンクの中に残る）。{@code exact} なら、範囲の物だけを消す
+     * （{@link EditDelete}）。
      */
-    int replace(EditTree tree, EditText now, Cut at, String s) {
+    int replace(EditTree tree, EditText now, Cut at, String s, boolean exact) {
         int keep = s.isEmpty() ? at.from() : now.sameText(at.from(), at.to());
-        EditDelete.run(tree, now, keep, at.to(), at.fills());
+        EditDelete.run(tree, now, at, keep, exact);
         return write(tree, keep < at.to() && !s.isEmpty() ? read(now.host()) : now, at.from(), keep, s);
     }
 
@@ -243,16 +244,13 @@ final class HostEditor implements TargetEditor {
         return then == null ? from : then.offsetOf(end);
     }
 
-    private static String lines(String s) {
-        return s.replace("\r\n", "\n").replace('\r', '\n');
-    }
-
     /** 打つ文字列の改行は、Enter と同じ段落の分割になる（平文だけの編集の根では文字のまま）。 */
     @Override
     public boolean type(HtmlNode host, String s) {
-        String[] parts = EditableDom.isPlaintextOnly(host) ? new String[] {lines(s)} : lines(s).split("\n", -1);
+        String lines = TextEditing.lines(s);
+        String[] parts = EditableDom.isPlaintextOnly(host) ? new String[] {lines} : lines.split("\n", -1);
         return edit(host, "insertText", s, now -> chosen(now, s), (tree, now, cut) -> {
-            int at = replace(tree, now, cut, parts[0]);
+            int at = replace(tree, now, cut, parts[0], false);
             for (int i = 1; i < parts.length; i++) {
                 EditText then = read(host);
                 if (then == null) break;
@@ -266,12 +264,12 @@ final class HostEditor implements TargetEditor {
     /** 改行は {@code <br>} になる（平文だけの編集の根では文字のまま）。 */
     @Override
     public Edit insertion(HtmlNode host, String s, String inputType, @Nullable Place at) {
-        String text = lines(s);
+        String text = TextEditing.lines(s);
         return new HostEdit(host, inputType, EditableDom.isPlaintextOnly(host) ? text : null, now -> {
             if (!(at instanceof HostPlace place)) return chosen(now, text);
             DomPoint p = place.now();
             return p == null ? null : cut(now, text, now.editRange(p, p, p));
-        }, at == null ? 0 : text.length(), (tree, now, cut) -> replace(tree, now, cut, text));
+        }, at == null ? 0 : text.length(), (tree, now, cut) -> replace(tree, now, cut, text, false));
     }
 
     @Override

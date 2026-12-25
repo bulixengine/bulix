@@ -107,6 +107,12 @@ final class DomSelectionNav {
         return null;
     }
 
+    /** 境界点 {@code p} のすぐ後ろの節（文字の節の中なら、その次の節。無ければ null）。 */
+    @Nullable
+    static HtmlNode following(DomPoint p) {
+        return p.offset() < p.node().children().size() ? p.node().children().get(p.offset()) : following(p.node(), false);
+    }
+
     /** 2 つの境界点の前後関係（DOM 順）。 */
     static int compare(DomPoint a, DomPoint b) {
         if (a.node() == b.node()) return Integer.compare(a.offset(), b.offset());

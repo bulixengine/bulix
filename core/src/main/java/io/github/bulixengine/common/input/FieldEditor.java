@@ -183,6 +183,12 @@ final class FieldEditor implements TargetEditor {
         return field.is(ElementRole.TEXTAREA);
     }
 
+    /** 外から来た文字列 {@code s} の、{@code field} に入る形（1 行の欄では、改行は空白になる）。文字の数は {@link TextEditing#lines} と同じ。 */
+    static String fitted(HtmlNode field, String s) {
+        String lines = TextEditing.lines(s);
+        return multiline(field) ? lines : lines.replace('\n', ' ');
+    }
+
     // ---- 編集 ----
 
     @Override
@@ -197,7 +203,7 @@ final class FieldEditor implements TargetEditor {
 
     @Override
     public Edit insertion(HtmlNode field, String s, String inputType, @Nullable Place at) {
-        String lines = s.replace("\r\n", "\n").replace('\r', '\n'), text = multiline(field) ? lines : lines.replace('\n', ' ');
+        String text = fitted(field, s);
         return new FieldEdit(field, null, () -> {
             TextEditing.State from = at instanceof At a ? new TextEditing.State(a.now()) : state(field);
             TextEditing.Result r = TextEditing.replace(from, TextControls.value(field), text, inputType);
