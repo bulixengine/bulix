@@ -220,6 +220,28 @@ class EditIntegrityTest {
         }
     }
 
+    /** 引いている間に、選んだ物の中の値や属性を頁が替えたら、消さずに写す。見た目を替えただけなら（引いた物に印を付ける頁）、動かす（M6a-20）。 */
+    @Test
+    void aMoveLeavesWhatThePageWroteIntoTheSelection() {
+        for (String when : new String[] {"dragstart", "dragover", "drop", "beforeinput"}) {
+            for (String attribute : new String[] {"value", "data-draft", "class", "style"}) {
+                try (Scene s = new Scene("", "<div id=from contenteditable>ab<input id=t type=hidden value=old>cdef</div><input id=to value=12>")) {
+                    HTMLElement from = s.element("from");
+                    from.focus();
+                    s.document.getSelection().setBaseAndExtent(from.getFirstChild(), 1, from.getLastChild(), 1);
+                    boolean looks = attribute.equals("class") || attribute.equals("style");
+                    s.document.addEventListener(when, e -> s.element("t").setAttribute(attribute, "DRAFT"));
+                    Element t = s.element("t");
+                    s.drag(s.element("to"), 0);
+                    assertEquals(looks ? "adef" : "abcdef", from.getTextContent(), when + " " + attribute);
+                    assertEquals(!looks, t.isConnected(), when + " " + attribute);
+                    assertEquals(looks ? "move" : "copy", s.dropped, when + " " + attribute);
+                    assertEquals("12bc", ((HTMLInputElement) s.element("to")).getValue(), when + " " + attribute);
+                }
+            }
+        }
+    }
+
     // ---- 下見が見る形 ----
 
     /** 操作が足した節の中へ頁が入れた文字と要素は、取り消しで消えない。 */

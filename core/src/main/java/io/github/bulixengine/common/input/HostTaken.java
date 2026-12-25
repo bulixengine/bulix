@@ -6,7 +6,6 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.HtmlRange;
 import io.github.bulixengine.core.dom.node.HtmlSelection;
 import io.github.bulixengine.core.dom.node.HtmlText;
-import io.github.bulixengine.core.dom.node.TextControls;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -14,15 +13,11 @@ import java.util.List;
 
 /**
  * 編集の根 {@code host} の選択から取った物（{@link HostEditor}。M6a-15）。所は DOM の生きた範囲として、前に足した文字にも付いて動く。中身は、範囲に掛かる節の並びと、
- * その文字（欄なら値）で覚えるので、同じ文字の別の所はもちろん、同じ所に入った別の節や、取った後に書いた欄の値も、取った物とは見ない。
+ * その文字と属性（欄の値も）で覚えるので、同じ文字の別の所はもちろん、同じ所に入った別の節や、取った後に頁が書いた中身も、取った物とは見ない。
  */
 final class HostTaken implements TargetEditor.Taken {
-    /** 範囲に掛かる節 1 つ（文字の節なら範囲の中の文字、文字の欄なら値、ほかは空）。節は実体で比べる。 */
-    private record Piece(HtmlNode node, String text) {
-        boolean same(Piece other) {
-            return node == other.node && text.equals(other.text);
-        }
-    }
+    /** 範囲に掛かる節 1 つ（文字の節なら範囲の中の文字、ほかは空）と、見た目でない属性（{@link EditContent#data}）。節は実体で比べる。 */
+    private record Piece(HtmlNode node, String text, List<String> data) { }
 
     private final HtmlNode host;
     private final HtmlRange range;
@@ -60,7 +55,7 @@ final class HostTaken implements TargetEditor.Taken {
     @Override
     public boolean stands() {
         HtmlSelection sel = DomSelectionNav.selectionInside(host);
-        return sel != null && DomSelectionNav.startPoint(sel).equals(start()) && DomSelectionNav.endPoint(sel).equals(end()) && intact();
+        return sel != null && DomSelectionNav.startPoint(sel).equals(start()) && DomSelectionNav.endPoint(sel).equals(end()) && same(true);
     }
 
     DomPoint start() {
@@ -71,12 +66,19 @@ final class HostTaken implements TargetEditor.Taken {
         return new DomPoint((HtmlNode) range.getEndContainer(), range.getEndOffset());
     }
 
-    /** 取った物が、選択に依らず、今もそのまま編集の根の中にあるか。 */
+    /** 取った節と文字が、選択に依らず、今もそのまま編集の根の中にあるか（属性は見ない）。 */
     boolean intact() {
+        return same(false);
+    }
+
+    private boolean same(boolean data) {
         if (!DomSelectionNav.isInside(host, start().node()) || !DomSelectionNav.isInside(host, end().node())) return false;
         List<Piece> now = pieces();
         if (now.size() != pieces.size()) return false;
-        for (int i = 0; i < now.size(); i++) if (!now.get(i).same(pieces.get(i))) return false;
+        for (int i = 0; i < now.size(); i++) {
+            Piece a = now.get(i), b = pieces.get(i);
+            if (a.node != b.node || !a.text.equals(b.text) || data && !a.data.equals(b.data)) return false;
+        }
         return true;
     }
 
@@ -93,9 +95,9 @@ final class HostTaken implements TargetEditor.Taken {
         for (HtmlNode n = start.node() instanceof HtmlText t ? t : DomSelectionNav.following(start); n != null && n != stop; n = DomSelectionNav.following(n, true)) {
             if (n instanceof HtmlText t) {
                 String s = t.getData();
-                out.add(new Piece(n, s.substring(n == start.node() ? start.offset() : 0, n == end.node() ? end.offset() : s.length())));
+                out.add(new Piece(n, s.substring(n == start.node() ? start.offset() : 0, n == end.node() ? end.offset() : s.length()), List.of()));
             } else {
-                out.add(new Piece(n, n.definition().textEntry() ? TextControls.value(n) : ""));
+                out.add(new Piece(n, "", EditContent.data(n)));
             }
         }
         return out;

@@ -10,7 +10,7 @@ import java.util.List;
  * どちらかを当てることはできない。印は、文字の変わるたびに、変わった所を受け取って動く（{@link LivePositions}）。
  *
  * <ul>
- *   <li>指すのは、文字の節の文字・文字でない節（{@code <br>}）・欄の値の範囲。空の範囲は、値の中の位置を指す。</li>
+ *   <li>指すのは、文字の節の文字・文字でない節（{@code <br>} や画像）・欄の値の範囲。空の範囲は、値の中の位置を指す。文字でない節の中身は見ない。</li>
  *   <li>すぐ前とすぐ後ろへ入った文字は、印の外。印の中へ入った文字も印ではなく、印が 2 つに割れる。{@code splitText} で分かれた文字は、分かれた先の節で指し、利用者の編集が隣の節へまとめた
  *   文字は、まとめた先の節で指す。</li>
  *   <li>一部でも消えるか書き替わった印は、もう何も指さない（同じ文字に書き替えても、書いたのは頁）。ただし、印より広い所を同じ文字列で書き直したのは、何も
@@ -81,7 +81,7 @@ public final class TextMark {
     /** {@code a} のすぐ後ろが {@code b} か: 間にあるのは、{@code b} を包む要素の始まりと、空の文字の節だけ。 */
     private static boolean joined(Piece a, Piece b) {
         if (a.holder == b.holder) return a.end == b.start;
-        if (a.end < a.all.length() || b.start > 0) return false;
+        if (a.holder.nodeType == NodeType.TEXT && a.end < a.all.length() || b.start > 0) return false; // 欄は、ほかの節と並べば 1 つの物
         HtmlNode n = after(a.holder);
         while (n != null && n != b.holder && (n.contains(b.holder) || n.nodeType == NodeType.TEXT && n.text.isEmpty())) {
             n = n.children.isEmpty() ? after(n) : n.children.getFirst();

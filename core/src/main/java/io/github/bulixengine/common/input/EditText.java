@@ -217,22 +217,6 @@ final class EditText {
         return null;
     }
 
-    /** 平文の {@code [from, to)} の中の、平文の文字では見分けの付かない節: 1 つの物（どれも {@link EditParagraph#OBJECT}）と、間の平文に出ない節。文書の順。 */
-    List<HtmlNode> things(int from, int to) {
-        List<HtmlNode> out = new ArrayList<>(0);
-        HtmlNode prev = null;
-        for (int k = from, end; k < to; k = end) {
-            Place p = place(k);
-            Item it = p.line().item(p.at());
-            end = Math.max(k + 1, p.base() + p.line().runEnd(p.at()));
-            if (it == null || it.node() == prev) continue;
-            if (prev != null) unseen(DomSelectionNav.following(prev, false), it.node(), out);
-            if (it.isObject()) out.add(it.node());
-            prev = it.node();
-        }
-        return out;
-    }
-
     /** 平文の {@code at} の物（段落の終わりなら、最後の物か空の行の置き場）の節。範囲の外なら null。 */
     @Nullable
     HtmlNode nodeAt(int at) {
