@@ -114,7 +114,8 @@ class ViewCombinationContractTest {
         Random rnd = new Random(seed);
         Map<Integer, List<String>> log = new HashMap<>();
         List<Element> pool = new ArrayList<>();
-        Side[] sides = {new Side("A", false, log), new Side("B", seed % 2 == 0, log)};
+        boolean worker = seed % 2 == 0;
+        Side[] sides = {new Side("A", false, log), new Side("B", worker, log)};
         int[][] sizes = {{100, 60}, {100, 60}};
         try {
             for (int step = 0; step < 60; step++) {
@@ -139,9 +140,11 @@ class ViewCombinationContractTest {
                         if (e != null) owner(sides, e).view.post(w -> e.remove()).join();
                     }
                     case 3 -> { // 別のビュー（か同じビュー）へ外さずに移す・外した要素を戻す
+                        if (e != null && worker) leave(sides, e, s);
                         if (e != null) s.view.post(w -> s.root().insertBefore(e, s.root().getFirstChild())).join();
                     }
                     case 4 -> { // 仕事の途中で投げても、そこまでの変更だけが残る
+                        if (e != null && worker) leave(sides, e, s);
                         assertTrue(s.view.post(w -> {
                             if (e != null) s.root().appendChild(e);
                             throw new IllegalStateException("boom");
@@ -178,6 +181,15 @@ class ViewCombinationContractTest {
             alternates(n, events);
             assertTrue(events.get(events.size() - 1).endsWith("-"), n + " は閉じたら切れている: " + events);
         });
+    }
+
+    /**
+     * 要素 {@code e} を {@code to} へ入れる前に、居る別のビューの側で外して済むのを待つ（{@code ElementBehavior} の説明にある、ワーカー方式の
+     * ビューの間の移し方）。外さずに移すと、元のビューのワーカーが同時に動いていて、移した先の接続の知らせが元の切断の知らせを追い越しうる。
+     */
+    private static void leave(Side[] sides, Element e, Side to) {
+        Side from = owner(sides, e);
+        if (from != to) from.view.post(w -> e.remove()).join();
     }
 
     /** 要素の居るビュー（居なければ最初のビュー）。 */
