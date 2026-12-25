@@ -18,10 +18,10 @@ import org.jetbrains.annotations.Nullable;
 interface Composition {
     HtmlNode target();
 
-    /** 未確定の文字列（無ければ空）。 */
+    /** 未確定の文字列（無ければ空）。対象の文字列の形（{@link TextEditing#lines}）で、頁へのイベントに載せる IME の文字列とは、改行の数え方が違うことがある。 */
     String text();
 
-    /** 未確定の文字列の中のキャレットの位置。 */
+    /** 未確定の文字列 {@link #text} の中のキャレットの位置。 */
     int cursor();
 
     /** 未確定の文字のある所（欄なら入る所）の、対象の文字列（欄の値か、編集の根の平文）の中の範囲。文字が無いか、頁が替えてもう分からなければ null。 */
@@ -30,7 +30,7 @@ interface Composition {
     /** 始まりを知らせる。 */
     void start();
 
-    /** 未確定の文字列を {@code data} に替える。{@code cursor} は、その中のキャレットの位置。 */
+    /** 未確定の文字列を、IME の文字列 {@code data} に替える。{@code cursor} は {@code data} の中のキャレットの位置。 */
     void update(String data, int cursor);
 
     /** 利用者が確定した（{@code data} が空なら取り消した）。呼ぶ時には、もう続いている変換ではない。 */

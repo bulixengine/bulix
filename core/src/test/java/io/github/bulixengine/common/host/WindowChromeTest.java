@@ -199,6 +199,33 @@ class WindowChromeTest {
         }
     }
 
+    /** 編集する所の無い時に始まった変換は、後で欄へフォーカスが移っても入らない。窓は IME を 1 度切って終わらせ、その欄のために付け直す（M6a-19。不具合 25）。 */
+    @Test
+    void aCompositionStartedOnAButtonNeverReachesTheNextField() {
+        String page = "<html><body style=\"margin:0\"><button id=\"a\">x</button><input id=\"b\" value=\"DRAFT\"></body></html>";
+        try (WindowApp app = new WindowApp(system, clock)) {
+            WindowedView win = app.open(spec(400, 120), new StandaloneHost(page, 400, 120), null);
+            FakeWindowSystem.FakeWindow w = system.opened.get(0);
+            win.view().post(() -> ((io.github.bulixengine.core.dom.node.HtmlElement) win.view().root().getNodeById("a")).focus());
+            app.step();
+            w.compose("ka", 2);
+            app.step();
+            assertNull(w.caret, "ボタンに IME は要らない");
+
+            win.view().post(() -> ((io.github.bulixengine.core.dom.node.HtmlElement) win.view().root().getNodeById("b")).focus());
+            app.step();
+            assertNull(w.caret, "ボタンで始めた変換が続く間は、欄のために IME を付けない");
+            w.commit("KA");
+            app.step();
+            assertEquals("DRAFT", win.view().root().getNodeById("b").getAttribute("value"));
+            assertNotNull(w.caret, "終わったら、欄のために付ける");
+            w.compose("ni", 2);
+            w.commit("NI");
+            app.step();
+            assertTrue(win.view().root().getNodeById("b").getAttribute("value").contains("NI"));
+        }
+    }
+
     @Test
     void cursorValuesParseTheFallbackKeyword() {
         assertEquals(CursorShape.POINTER, Cursors.parse("url(a,b.cur) 1 2, pointer"));

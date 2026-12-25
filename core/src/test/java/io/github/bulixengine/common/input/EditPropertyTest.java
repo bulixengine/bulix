@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
  */
 class EditPropertyTest {
     /** 見込みと違ってよい、わけのある結果（件数も固定する）。 */
-    private enum Excuse {
+    enum Excuse {
         /** 空の項目の Enter は、行を足さずにリストを抜ける。 */
         LEAVES_THE_LIST,
         /** 行の外に置く箱（float・絶対配置）の横の空白は、箱が消えるか動くと、まとまり方が変わる。文字と行は同じ。 */
@@ -51,7 +51,7 @@ class EditPropertyTest {
             String html = EditLab.document(r), mode = r.nextInt(5) == 0 ? "plaintext-only" : "true";
             List<String> log = new ArrayList<>();
             try (EditLab lab = new EditLab(mode, html)) {
-                String why = editAndUndo(lab, r, log, excused);
+                String why = editAndUndo(lab, r, EditLab.EDITS, log, excused);
                 if (why != null) bad.add(seed + " " + mode + " " + why + "\n    " + String.join("\n    ", log));
             } catch (RuntimeException e) {
                 bad.add(seed + " " + mode + " " + e + " " + List.of(e.getStackTrace()).subList(0, 6) + "\n    " + String.join("\n    ", log));
@@ -63,12 +63,12 @@ class EditPropertyTest {
 
     /** 編集を何度か行い、1 回ごとに見込み・取り消し・やり直しを確かめ、最後に全部を取り消す。破れた約束を返す。 */
     @Nullable
-    private static String editAndUndo(EditLab lab, Random r, List<String> log, Map<Excuse, Integer> excused) {
+    static String editAndUndo(EditLab lab, Random r, String[] edits, List<String> log, Map<Excuse, Integer> excused) {
         List<EditLab.Snapshot> trees = new ArrayList<>(List.of(lab.snapshot()));
         for (int k = 0, n = 1 + r.nextInt(6); k < n; k++) {
             int length = lab.text.length(), a = r.nextInt(length + 1), f = r.nextInt(2) == 0 ? a : r.nextInt(length + 1);
             if (k == 0 || r.nextInt(3) > 0) lab.select(lab.text.caretAt(a), lab.text.caretAt(f));
-            String op = EditLab.EDITS[r.nextInt(EditLab.EDITS.length)];
+            String op = edits[r.nextInt(edits.length)];
             EditLab.Snapshot before = lab.snapshot();
             Model model = new Model(lab, op);
             lab.run(op);
@@ -344,12 +344,12 @@ class EditPropertyTest {
         return aim != null && !drags(lab).drop(aim, data, effect, picked).equals("none");
     }
 
-    private static String letters(String s) {
+    static String letters(String s) {
         return s.replaceAll("[\\s\u00A0]", "");
     }
 
     /** {@code now} が、{@code rest} のどこかに {@code text} を入れたものか。 */
-    private static boolean isInserted(String now, String rest, String text) {
+    static boolean isInserted(String now, String rest, String text) {
         for (int i = 0; i <= rest.length(); i++) if (now.equals(rest.substring(0, i) + text + rest.substring(i))) return true;
         return false;
     }

@@ -65,8 +65,8 @@ final class FieldComposition implements Composition {
 
     @Override
     public void update(String data, int cursor) {
-        text = data;
-        this.cursor = Math.clamp(cursor, 0, data.length());
+        text = FieldEditor.fitted(field, data);
+        this.cursor = TextEditing.linesTo(data, cursor);
         if (!editor.tell(field, "compositionupdate", data) || !editor.composes(this)) return;
         if (!text.isEmpty()) aim();
         fresh = text.isEmpty();
@@ -89,7 +89,7 @@ final class FieldComposition implements Composition {
         int anchor = now.anchor(), caret = now.caret();
         if (!editor.tell(field, "compositionend", data) || data.isEmpty()) return;
         // 受け手が選び直していなければ、キャレットは入れた文字の後ろへ
-        editor.commit(field, data, this::aim, at -> now.anchor() == anchor && now.caret() == caret);
+        editor.commit(field, FieldEditor.fitted(field, data), this::aim, at -> now.anchor() == anchor && now.caret() == caret);
     }
 
     @Override

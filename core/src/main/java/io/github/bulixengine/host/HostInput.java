@@ -373,13 +373,14 @@ public sealed interface HostInput {
     /**
      * IME の変換の開始（{@code compositionstart}）。変換は、この時フォーカスのある編集の対象のもので、{@link #compositionEnd} まで続く。途中でフォーカスが離れたら、
      * 未確定の文字を確定してそこで終わる。対象が文書から外れるか文書が替わっても終わる。終わった変換の続きは、{@link #compositionEnd} か次の開始まで、どこにも入らない。
+     * この時に編集の対象が無かった変換も同じで、後で欄がフォーカスを持っても入らず、使ったとは答えない（{@link InputResult#consumed}）。
      */
     static CompositionStart compositionStart() {
         return CompositionStart.INSTANCE;
     }
 
     /**
-     * IME の未確定の文字列の更新（{@code compositionupdate}）。
+     * IME の未確定の文字列の更新（{@code compositionupdate}）。開始の知らせが無ければ、ここから変換が始まる。
      *
      * @param data   未確定の文字列
      * @param cursor 未確定の文字列の中のカーソルの位置（UTF-16 の単位。0〜{@code data.length()}）
@@ -388,7 +389,10 @@ public sealed interface HostInput {
         return new CompositionUpdate(data, cursor);
     }
 
-    /** IME の確定（{@code compositionend}）。{@code data} が空なら変換の取り消し。始めた変換は、必ずこれで終える（{@link #compositionStart}）。 */
+    /**
+     * IME の確定（{@code compositionend}）。{@code data} が空なら変換の取り消し。始めた変換は、必ずこれで終える（{@link #compositionStart}）。変換の途中でなければ、
+     * {@code data} をフォーカスのある編集の対象へ入れる（未確定の文字を出さない IME）。
+     */
     static CompositionEnd compositionEnd(String data) {
         return new CompositionEnd(data);
     }

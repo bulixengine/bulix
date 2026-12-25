@@ -20,7 +20,7 @@ import java.util.Objects;
  * @param focused           フォーカス中の要素（無ければ null）と番号
  * @param pointerLock       ポインタを捕捉した要素（無ければ null）と番号
  * @param caret             フォーカス中のテキスト欄のキャレットの矩形 {x, y, w, h}（テキスト欄でなければ null）
- * @param imeStranded       IME の変換を始めた対象が、もう受けられないか（{@link InputRouter#imeCursorRect}）
+ * @param imeStranded       IME の変換を受ける対象が、始めから無いか、もう受けられないか（{@link InputRouter#imeCursorRect}）
  */
 public record InputFacts(long document, String focusedId, HtmlNode focused, int focusedNumber, boolean focusVisible, boolean textEntry,
         HtmlNode held, int heldNumber, int selectionStart, int selectionEnd, boolean backward, String composition, int compositionCursor,

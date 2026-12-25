@@ -70,7 +70,7 @@ final class EditInsert {
         raw = EditableDom.isPlaintextOnly(text.host()) && space.preservesNewlines();
         left = prior == null ? null : EditSpaces.beside(line, at, -1);
         right = next == null ? null : EditSpaces.beside(line, till, 1);
-        hidden = EditSpaces.between(text, at < till ? line.item(till - 1) : prior, after);
+        hidden = EditSpaces.between(text, at < till ? line.item(till - 1) : offset > from ? text.place(from).line().item(0) : prior, after);
         beyond = EditSpaces.after(text, line, till, right);
     }
 
@@ -135,10 +135,12 @@ final class EditInsert {
         Ends start = new Ends(line.edge(at - EditSpaces.count(left), -1, cluster), lo == 0);
         Ends end = new Ends(line.edge(till + EditSpaces.count(right), 1, cluster), endsNode(t, hi));
         if (lines.length == 1) {
-            Joined all = balance ? EditSpaces.join(left, first, right, start, end) : new Joined(first, first.length() - trailing);
+            if (left == null && first.startsWith("\n")) harden(this.left, false);
+            if (right == null && first.endsWith("\n")) harden(this.right, true);
+            Joined all = balance ? EditSpaces.join(left, first, right, start, end) : new Joined(first, first.length());
             tree.rewrite(t, lo, hi, all.text());
             if (EditSpaces.hard(all.text())) tree.drop(beyond, null);
-            return new DomPoint(t, lo + all.end());
+            return new DomPoint(t, lo + all.end() - trailing);
         }
         if (left == null && first.isEmpty()) harden(this.left, false);
         if (right == null && last.isEmpty()) harden(this.right, true);

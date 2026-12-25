@@ -89,8 +89,8 @@ final class HostTaken implements TargetEditor.Taken {
     private List<Piece> pieces() {
         DomPoint start = start(), end = end();
         List<Piece> out = new ArrayList<>();
-        HtmlNode stop = end.node() instanceof HtmlText t ? DomSelectionNav.following(t, false) : from(end);
-        for (HtmlNode n = start.node() instanceof HtmlText t ? t : from(start); n != null && n != stop; n = DomSelectionNav.following(n, true)) {
+        HtmlNode stop = end.node() instanceof HtmlText t ? DomSelectionNav.following(t, false) : DomSelectionNav.following(end);
+        for (HtmlNode n = start.node() instanceof HtmlText t ? t : DomSelectionNav.following(start); n != null && n != stop; n = DomSelectionNav.following(n, true)) {
             if (n instanceof HtmlText t) {
                 String s = t.getData();
                 out.add(new Piece(n, s.substring(n == start.node() ? start.offset() : 0, n == end.node() ? end.offset() : s.length())));
@@ -99,11 +99,5 @@ final class HostTaken implements TargetEditor.Taken {
             }
         }
         return out;
-    }
-
-    /** 要素の中の境界点の、すぐ後ろの節。 */
-    @Nullable
-    private static HtmlNode from(DomPoint p) {
-        return p.offset() < p.node().children().size() ? p.node().children().get(p.offset()) : DomSelectionNav.following(p.node(), false);
     }
 }

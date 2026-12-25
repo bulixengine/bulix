@@ -146,7 +146,7 @@ final class EditSplit {
         if (last != null && last.kind() == EditParagraph.EMPTY) return null;
         DomPoint end = closed != null ? DomSelectionNav.afterNode(closed) : last != null ? EditParagraph.end(last) : line.closing(line.length() - 1);
         HtmlNode n = EditTree.childAt(tree.lift(end, root));
-        while (n != null && EditSpaces.blank(n)) n = (HtmlNode) n.getNextSibling();
+        while (n != null && EditParagraph.blank(n)) n = (HtmlNode) n.getNextSibling();
         return n;
     }
 
@@ -241,7 +241,7 @@ final class EditSplit {
 
     /** 項目 {@code outer} の見える中身が、リスト {@code list} で終わるか。 */
     private static boolean endsWith(HtmlNode outer, HtmlNode list) {
-        for (HtmlNode n = (HtmlNode) list.getNextSibling(); n != null; n = (HtmlNode) n.getNextSibling()) if (!EditSpaces.blank(n)) return false;
+        for (HtmlNode n = (HtmlNode) list.getNextSibling(); n != null; n = (HtmlNode) n.getNextSibling()) if (!EditParagraph.blank(n)) return false;
         return DomSelectionNav.isInside(outer, list);
     }
 }

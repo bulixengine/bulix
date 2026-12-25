@@ -24,22 +24,30 @@ import java.util.List;
  * <p>約束は 1 つ: 消した後の平文は、前の平文からその範囲を除いたもの。違うのは、つながらない行の間に改行が残ることだけ（表のセルはどれも残り、行を
  * セルの外とはつながない。1 行を占める物は自分の行に残る）。残る形は Chrome の実測どおり。</p>
  *
+ * <p>隣の物との間にある、平文に出ない節（描かれない要素・注釈・中身の無い要素）は、利用者の削除なら一緒に消える（Chrome と同じ）。{@code exact} なら、範囲の外の
+ * 平文に出ない節は残す（変換の約束。{@link Composition}。M6a-19）。</p>
+ *
  * <p>平文と箱を読むのは構築子だけで、その後は DOM を変えるだけ。範囲の端の 2 つの行のどちらが残るか・つながるか・何を外すかは、書き始める前に全て
  * 決まっている（節を割った後では、同じ節の指す中身が変わる）。</p>
  */
 final class EditDelete {
     /**
-     * 終わる行の残りの引っ越し（2 つのブロックの行がつながるとき）: 残りを直に持つ所、行の終わりで中身の終わる行内の塊（置き場ごと丸ごと移す。無ければ
-     * null）、行を渡して空になるブロック（空になる外側も含めて一番外。無ければ null）、行き先の空白の扱いでも同じに見えるよう書き直す文字の種類（無ければ
-     * -1）、行き先で見えてしまう、描かれない空白。
+     * 終わる行の残りの引っ越し（2 つのブロックの行がつながるとき）: 残りを直に持つ所、始めの節（範囲のすぐ後ろの物か、その前の残す節）、行の終わりで中身の終わる
+     * 行内の塊（置き場ごと丸ごと移す。無ければ null）、行を渡して空になるブロック（空になる外側も含めて一番外。無ければ null）、行き先の空白の扱いでも同じに見えるよう書き直す文字の種類（無ければ
+     * -1）、行き先で見えてしまう、描かれない空白、空になるブロックの中の、行より後ろの残す節。
      */
-    private record Move(HtmlNode source, @Nullable HtmlNode closed, @Nullable HtmlNode emptied, byte rewrites, List<Hidden> hidden) { }
+    private record Move(HtmlNode source, HtmlNode first, @Nullable HtmlNode closed, @Nullable HtmlNode emptied, byte rewrites, List<Hidden> hidden, List<HtmlNode> behind) { }
+
+    /** 範囲の物だけを消すときの、範囲の両端の点。{@code start} より前と {@code end} より後ろの、平文に出ない節は残す（{@code start} が null なら、前は全て範囲の中）。 */
+    private record Bounds(@Nullable DomPoint start, DomPoint end) { }
 
     private final EditTree tree;
     private final HtmlNode root;
     /** 範囲の始まる行と終わる行、その中の範囲の端、行を直に持つブロック。 */
     private final Row head, tail;
     private final int a, b;
+    /** 範囲の物だけを消すか（範囲の外の、平文に出ない節を残す）。 */
+    private final boolean exact;
     private final HtmlNode headBlock, tailBlock;
     /** 端の行に残る、範囲のすぐ前の物とすぐ後ろの物（行のその側が空なら null。範囲が 1 行を占める物の横で始まるか終わるなら、その物）。 */
     @Nullable
@@ -61,6 +69,11 @@ final class EditDelete {
     /** 外す所の両端の点と、その間の外す節。 */
     private final DomPoint lo, hi;
     private final List<HtmlNode> gone = new ArrayList<>();
+    /**
+     * その間にあっても残す、範囲の外の節（{@link Bounds}）: そのままの所に残すものと、空のまま残ると行や物に見える入れ物（ブロック・行内の塊）が外れるので、消した所へ
+     * 移すもの。
+     */
+    private final List<HtmlNode> spared = new ArrayList<>(0), carried = new ArrayList<>(0);
     /** 中身が全て消えるセル（範囲の端の無いもの）。 */
     private final List<HtmlNode> cleared = new ArrayList<>();
     /** 残った行の入る所。 */
@@ -82,16 +95,19 @@ final class EditDelete {
     private final List<Hidden> beyond;
 
     static void run(EditTree tree, EditText text, Cut cut) {
-        run(tree, text, cut.from(), cut.to(), cut.fills());
+        run(tree, text, cut, cut.from(), false);
     }
 
-    /** {@code fills} なら、消した所へ文字が入る（{@link Cut}。始めの行は、空になっても残す）。 */
-    static void run(EditTree tree, EditText text, int from, int to, boolean fills) {
-        if (from < to) new EditDelete(tree, text, from, to, fills).run();
+    /** 範囲 {@code cut} の {@code from} から後ろを消す（{@code cut.fills} なら、始めの行は空になっても残す）。{@code exact} なら、範囲の物だけを消す。 */
+    static void run(EditTree tree, EditText text, Cut cut, int from, boolean exact) {
+        if (from < cut.to()) new EditDelete(tree, text, cut, from, exact).run();
     }
 
-    private EditDelete(EditTree tree, EditText text, int from, int to, boolean fills) {
+    private EditDelete(EditTree tree, EditText text, Cut cut, int from, boolean exact) {
+        int to = cut.to();
+        boolean fills = cut.fills();
         this.tree = tree;
+        this.exact = exact;
         root = text.host();
         head = text.edge(from, from, to, fills);
         tail = text.edge(to, from, to, fills);
@@ -123,9 +139,10 @@ final class EditDelete {
         DomPoint start = start(), stop = end();
         lo = widen(start, headStays ? headBlock : head.cell(), false);
         hi = widen(stop, !across ? headBlock : tailStays ? tailBlock : tail.cell(), true);
-        collect(cell ? null : text);
+        Bounds own = exact ? bounds(text, cut, from) : null;
+        collect(text, !cell, own);
         into = DomSelectionNav.isAncestor(headBlock, tailBlock) ? common(start.node(), tailBlock) : headBlock;
-        move = join && next != null && lines ? move(text, stop) : null;
+        move = join && next != null && lines ? move(text, stop, own) : null;
         holds = headStays && prior == null && (across ? !join || next == null : next == null) && (lines || tailStays || ending == null);
         tailHolds = tailStays && next == null && ending == null;
         opens = upper && above == null && (headStays ? head.solid() : !tail.solid());
@@ -189,40 +206,78 @@ final class EditDelete {
         return at;
     }
 
+    /**
+     * 範囲の両端: 範囲の端の物。端が段落の境目なら、そこには物が無いので、編集の範囲の端の点（中の物より内側へは入らない）。{@code cut} の途中の {@code from} から消すなら、
+     * 前の節は全て範囲の中。
+     */
+    private Bounds bounds(EditText text, Cut cut, int from) {
+        Item first = text.item(from, cut.to(), 1), last = text.item(from, cut.to(), -1);
+        DomPoint start = first == null ? cut.start() : EditParagraph.before(first), end = last == null ? cut.end() : EditParagraph.end(last);
+        if (head.isTable()) start = DomSelectionNav.beforeNode(table(head));
+        else if (a == head.line().length() && DomSelectionNav.compare(cut.start(), start) < 0) start = cut.start();
+        if (tail.isTable()) end = DomSelectionNav.afterNode(table(tail));
+        else if (b == 0 && DomSelectionNav.compare(end, cut.end()) < 0) end = cut.end();
+        return new Bounds(from == cut.from() ? start : null, end);
+    }
+
     private static HtmlNode common(HtmlNode a, HtmlNode b) {
         HtmlNode n = a;
         while (!DomSelectionNav.isInside(n, b)) n = n.parent();
         return n;
     }
 
-    /** 両端の点の間の節を {@link #gone} に集める。{@code cells} が null でなければ、範囲はセルをまたぐ（端の表は、セルの中身だけを外す）。 */
-    private void collect(@Nullable EditText cells) {
+    /** 両端の点の間の節を {@link #gone} に集める。{@code cells} なら、範囲はセルをまたぐ（端の表は、セルの中身だけを外す）。{@code own} があれば、その外の節を残す。 */
+    private void collect(EditText text, boolean cells, @Nullable Bounds own) {
         HtmlNode a = lo.node(), b = hi.node();
         if (a == b && a instanceof HtmlText) return;
         HtmlNode top = common(a, b), from = a instanceof HtmlText ? null : EditTree.childAt(lo), to = b instanceof HtmlText ? null : EditTree.childAt(hi);
         for (HtmlNode n = a; n != top; n = n.parent()) {
-            take(from, null, gone, cells);
+            take(from, null, gone, spared, text, cells, own);
             from = (HtmlNode) n.getNextSibling();
         }
-        List<HtmlNode> after = new ArrayList<>();
+        List<HtmlNode> after = new ArrayList<>(), kept = new ArrayList<>(0);
         for (HtmlNode n = b; n != top; n = n.parent()) {
-            if (!(n instanceof HtmlText)) take(n.children().isEmpty() ? null : n.children().getFirst(), to, after, cells);
+            List<HtmlNode> level = new ArrayList<>(0);
+            if (!(n instanceof HtmlText)) take(n.children().isEmpty() ? null : n.children().getFirst(), to, after, level, text, cells, own);
+            kept.addAll(0, level);
             to = n;
         }
-        take(from, to, gone, cells);
+        take(from, to, gone, spared, text, cells, own);
         gone.addAll(after);
+        spared.addAll(kept);
     }
 
-    /** 兄弟 {@code [n, end)} を外す物に足す。 */
-    private void take(@Nullable HtmlNode n, @Nullable HtmlNode end, List<HtmlNode> out, @Nullable EditText cells) {
+    /** 兄弟 {@code [n, end)} を、外す物 {@code out} に足す。範囲 {@code own} の外の節は {@code left} に足して残し、それを囲む行内の要素も残す。 */
+    private void take(@Nullable HtmlNode n, @Nullable HtmlNode end, List<HtmlNode> out, List<HtmlNode> left, EditText text, boolean cells, @Nullable Bounds own) {
         for (; n != null && n != end; n = (HtmlNode) n.getNextSibling()) {
-            BoxNode b = cells == null ? null : cells.box(n);
+            boolean ends = own != null && (holds(n, own.end.node()) || own.start != null && holds(n, own.start.node()) || ending != null && holds(n, ending.node()));
+            if (own != null && !ends && isOutside(n, own)) {
+                (EditParagraph.blank(n) ? out : left).add(n);
+                continue;
+            }
+            if (ends && !n.children().isEmpty()) {
+                List<HtmlNode> inner = new ArrayList<>(), kept = new ArrayList<>(0);
+                take(n.children().getFirst(), null, inner, kept, text, cells, own);
+                BoxKind k = kept.isEmpty() ? null : text.box(n).kind;
+                if (k == BoxKind.INLINE || k == BoxKind.CONTENTS) {
+                    out.addAll(inner);
+                    left.addAll(kept);
+                    continue;
+                }
+                carried.addAll(kept);
+            }
+            BoxNode b = cells ? text.box(n) : null;
             if (b == null || !isTablePart(b.kind)) out.add(n);
             else if (b.kind == BoxKind.TABLE_CELL || b.kind == BoxKind.TABLE_CAPTION) {
                 out.addAll(n.children());
                 cleared.add(n);
-            } else for (HtmlNode c : n.children()) if (!(c instanceof HtmlText)) take(c, (HtmlNode) c.getNextSibling(), out, cells);
+            } else for (HtmlNode c : n.children()) if (!(c instanceof HtmlText)) take(c, (HtmlNode) c.getNextSibling(), out, left, text, true, own);
         }
+    }
+
+    /** 節 {@code n} の全体が、範囲 {@code own} の外にあるか。 */
+    private static boolean isOutside(HtmlNode n, Bounds own) {
+        return own.start != null && DomSelectionNav.compare(DomSelectionNav.afterNode(n), own.start) <= 0 || DomSelectionNav.compare(own.end, DomSelectionNav.beforeNode(n)) <= 0;
     }
 
     private static boolean isTablePart(BoxKind k) {
@@ -232,7 +287,7 @@ final class EditDelete {
         };
     }
 
-    private Move move(EditText text, DomPoint stop) {
+    private Move move(EditText text, DomPoint stop, @Nullable Bounds own) {
         Item stops = tail.line().item(tail.line().lineEnd(b) - 1);
         HtmlNode closed = null, emptied = null;
         for (HtmlNode n = (ending != null && ending.kind() == EditParagraph.HOLDER ? ending : stops).box(); n != null && !holds(n, follow) && !holds(n, headBlock); ) {
@@ -244,8 +299,22 @@ final class EditDelete {
         WhiteSpace was = tail.block().box.style.facts.whiteSpace, now = text.box(into).style.facts.whiteSpace;
         boolean shows = was.collapses() && !now.collapses() || !was.preservesNewlines() && now.preservesNewlines();
         byte rewrites = shows ? EditParagraph.TEXT : now.collapses() && !was.collapses() ? EditParagraph.KEPT : -1;
-        return new Move(DomSelectionNav.isAncestor(tailBlock, headBlock) ? common(common(stop.node(), headBlock), last) : tailBlock, closed, emptied, rewrites,
-                shows ? EditSpaces.within(text, tail.line(), b, tail.line().lineEnd(b), last) : List.of());
+        HtmlNode source = DomSelectionNav.isAncestor(tailBlock, headBlock) ? common(common(stop.node(), headBlock), last) : tailBlock, first = next.node();
+        for (HtmlNode n : spared.reversed()) if (holds(source, n) && DomSelectionNav.compare(own.end, DomSelectionNav.beforeNode(n)) <= 0) first = n;
+        return new Move(source, first, closed, emptied, rewrites,
+                shows ? EditSpaces.within(text, tail.line(), b, tail.line().lineEnd(b), last) : List.of(), own != null && emptied != null ? behind(last, emptied) : List.of());
+    }
+
+    /** 外すブロック {@code emptied} の中の、移す行の最後の節 {@code last} より後ろの、平文に出ない節（行を終える物は除く）。 */
+    private List<HtmlNode> behind(HtmlNode last, HtmlNode emptied) {
+        List<HtmlNode> out = new ArrayList<>(0);
+        HtmlNode from = DomSelectionNav.following(last, false), stop = DomSelectionNav.following(emptied, false);
+        if (ending != null && !holds(last, ending.node())) {
+            EditText.unseen(from, ending.node(), out);
+            from = DomSelectionNav.following(ending.node(), false);
+        }
+        EditText.unseen(from, stop, out);
+        return out;
     }
 
     /** 移す行を終える物が、丸ごと移す塊の中にあるか（一緒に移り、後ろに次の行が来れば、そのまま行を割る）。 */
@@ -270,6 +339,7 @@ final class EditDelete {
     // ---- 書く ----
 
     private void run() {
+        for (HtmlNode n : carried) tree.insert(lo.node() instanceof HtmlText t ? DomSelectionNav.afterNode(t) : lo, n); // 節の残りは、範囲と一緒に消える
         clear();
         HtmlNode last = move == null ? null : move();
         if (holds) hold();
@@ -309,7 +379,7 @@ final class EditDelete {
         }
         HtmlNode stop = EditTree.childAt(tree.lift(move.closed != null ? DomSelectionNav.afterNode(move.closed) : last.isText()
                 ? new DomPoint(last.node(), Math.min(rest, ((HtmlText) last.node()).getLength())) : DomSelectionNav.afterNode(last.node()), move.source));
-        DomPoint first = tree.lift(next.isText() ? new DomPoint(next.node(), 0) : DomSelectionNav.beforeNode(next.node()), move.source);
+        DomPoint first = tree.lift(move.first instanceof HtmlText ? new DomPoint(move.first, 0) : DomSelectionNav.beforeNode(move.first), move.source);
         if (move.rewrites >= 0) convert(line, b, end); // 行の後ろの文字は、もう別の節にある
         HtmlNode ref = EditTree.childAt(tree.lift(prior != null ? EditParagraph.end(prior) : lo, into)), moved = null;
         for (HtmlNode n = EditTree.childAt(first), after; n != stop; n = after) {
@@ -317,6 +387,7 @@ final class EditDelete {
             tree.insert(into, n, ref);
             moved = n;
         }
+        for (HtmlNode n : move.behind) tree.insert(into, n, ref);
         if (move.emptied != null) tree.remove(move.emptied);
         return moved;
     }
@@ -346,7 +417,7 @@ final class EditDelete {
         tree.insert(lo.node() instanceof HtmlText t ? tree.lift(lo, t.parent()) : lo, br);
         if (!alone) return;
         dropBlanks(br);
-        if (hollow) return; // 空の行で終わった選択
+        if (hollow || exact && !only(br)) return; // 空の行で終わった選択か、ブロックに残す節がある
         for (HtmlNode b = headBlock; b != bare && only(b); b = br.parent()) {
             tree.insert(b.parent(), br, b);
             tree.remove(b);
@@ -356,11 +427,11 @@ final class EditDelete {
 
     /** {@code n} の兄弟のうち、描かれない空白の節を外す。 */
     private void dropBlanks(HtmlNode n) {
-        for (HtmlNode c : List.copyOf(n.parent().children())) if (c != n && EditSpaces.blank(c)) tree.remove(c);
+        for (HtmlNode c : List.copyOf(n.parent().children())) if (c != n && EditParagraph.blank(c)) tree.remove(c);
     }
 
     private static boolean only(HtmlNode n) {
-        for (HtmlNode c : n.parent().children()) if (c != n && !EditSpaces.blank(c)) return false;
+        for (HtmlNode c : n.parent().children()) if (c != n && !EditParagraph.blank(c)) return false;
         return true;
     }
 

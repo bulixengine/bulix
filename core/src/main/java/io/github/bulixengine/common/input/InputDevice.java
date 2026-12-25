@@ -16,6 +16,9 @@ import java.util.function.Predicate;
  * 部品ごと手放す。注釈の無い欄は論理の側だけが読み書きする。</p>
  */
 public final class InputDevice {
+    /** 窓の IME の変換（始まりの知らせから終わりの知らせまで）: 無い・このビューの編集の対象が受けた・始まった時に受ける対象が無かった。 */
+    enum Converting { NONE, HERE, ELSEWHERE }
+
     /** ホイール 1 目盛りの既定の量（CSS px）。 */
     private static final float DEFAULT_WHEEL_STEP = 30f;
 
@@ -24,8 +27,8 @@ public final class InputDevice {
     boolean leftDown;
     /** 押している左以外のボタン（GLFW の番号）。無ければ -1。 */
     int otherButton = -1;
-    /** 窓の IME が、このビューの欄で始めた変換の途中か（終わりの知らせまで。受ける対象は文書の側の {@link ImeInput} が持つ）。 */
-    boolean converting;
+    /** 窓の IME の変換。始まった時に決まり、フォーカスや文書が替わっても、終わりの知らせまで変わらない（受けている対象は文書の側の {@link ImeInput} が持つ）。 */
+    Converting converting = Converting.NONE;
     /** {@code F12} の要素インスペクタ（ポインタの下の要素の箱モデルと算出スタイルを重ねる）。 */
     boolean inspector;
 

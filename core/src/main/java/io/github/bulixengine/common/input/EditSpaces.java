@@ -41,11 +41,6 @@ final class EditSpaces {
         }
     }
 
-    /** 空白だけの文字の節か（空の節も）。 */
-    static boolean blank(HtmlNode n) {
-        return n instanceof HtmlText t && t.getData().chars().allMatch(c -> c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f');
-    }
-
     /** 段落 {@code line} の位置 {@code at} のすぐ前（{@code dir} が負）か後ろの空白の並び（空白をまとめる節の空白が無ければ null）。 */
     @Nullable
     static Run beside(EditParagraph line, int at, int dir) {
@@ -62,7 +57,7 @@ final class EditSpaces {
         List<Hidden> out = new ArrayList<>(0);
         for (HtmlNode n = DomSelectionNav.following(prev.node(), false); n != null && n != next.node(); ) {
             boolean shown = n instanceof HtmlText || text.box(n).kind != BoxKind.NONE;
-            if (blank(n)) out.add(new Hidden((HtmlText) n, ((HtmlText) n).getLength()));
+            if (EditParagraph.blank(n)) out.add(new Hidden((HtmlText) n, ((HtmlText) n).getLength()));
             n = DomSelectionNav.following(n, shown);
         }
         if (next.isText() && next.raw() > 0) out.add(new Hidden((HtmlText) next.node(), next.raw()));
@@ -77,7 +72,7 @@ final class EditSpaces {
         for (HtmlNode n = line.item(from).node(); n != null && n != stop; ) {
             int first = k;
             while (k < to && line.item(k).node() == n) k++;
-            if (first == k && blank(n)) out.add(new Hidden((HtmlText) n, ((HtmlText) n).getLength()));
+            if (first == k && EditParagraph.blank(n)) out.add(new Hidden((HtmlText) n, ((HtmlText) n).getLength()));
             n = DomSelectionNav.following(n, n instanceof HtmlText || text.box(n).kind != BoxKind.NONE && !EditBlock.isAtom(text.box(n)));
         }
         return out;
@@ -98,7 +93,7 @@ final class EditSpaces {
         return r == null ? 0 : r.count;
     }
 
-    /** 前の空白 {@code left}・新しい文字 {@code s}・後ろの空白 {@code right} をつないだ、どの空白も 1 つずつ見える文字列。 */
+    /** 前の空白 {@code left}・新しい文字 {@code s}（保つ改行を含むことがある）・後ろの空白 {@code right} をつないだ、どの空白も 1 つずつ見える文字列。 */
     static Joined join(@Nullable Run left, String s, @Nullable Run right, Ends start, Ends end) {
         int n = s.length(), i = 0, j = n;
         while (i < n && EditParagraph.isSpace(s.charAt(i))) i++;
@@ -107,8 +102,8 @@ final class EditSpaces {
             return new Joined(all, all.length() - count(right));
         }
         while (EditParagraph.isSpace(s.charAt(j - 1))) j--;
-        String head = run(left, s.substring(0, i), null, start, Ends.INSIDE) + visibleIn(s.substring(i, j));
-        String tail = run(null, s.substring(j), right, Ends.INSIDE, end);
+        String head = run(left, s.substring(0, i), null, start, Ends.of(s.charAt(i) == '\n')) + visibleIn(s.substring(i, j));
+        String tail = run(null, s.substring(j), right, Ends.of(s.charAt(j - 1) == '\n'), end);
         return new Joined(head + tail, head.length() + (n == j ? 0 : tail.length() - count(right)));
     }
 
@@ -136,7 +131,7 @@ final class EditSpaces {
         return out.toString();
     }
 
-    /** 文字列 {@code s} の中の空白の並びの全部を、1 つずつ見える書き方にする（両端の空白は行の端として扱う）。 */
+    /** 文字列 {@code s} の中の空白の並びの全部を、1 つずつ見える書き方にする（両端と改行の隣の空白は、行の端として扱う）。 */
     static String visibleIn(String s) {
         StringBuilder out = null;
         for (int i = 0, n = s.length(); i < n; ) {
@@ -148,7 +143,7 @@ final class EditSpaces {
                 continue;
             }
             if (out == null) out = new StringBuilder(n).append(s, 0, i);
-            out.append(visible(s.substring(i, j), i == 0, j == n));
+            out.append(visible(s.substring(i, j), i == 0 || s.charAt(i - 1) == '\n', j == n || s.charAt(j) == '\n'));
             i = j;
         }
         return out == null ? s : out.toString();
