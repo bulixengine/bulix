@@ -78,12 +78,12 @@ final class CssomView {
 
     /** offsetParent の padding edge（border の内側）から測った位置（offsetParent が無ければ初期包含ブロックから）。 */
     static int offsetFromParent(HtmlElement el, boolean horizontal) {
+        HtmlNode doc = el.getOwnerDocument() instanceof HtmlDocument d ? d : null;
         LayoutQuery query = query(el);
         LayoutQuery.BoxMetrics m = query != null ? query.metrics(el) : null;
         if (m == null) return 0;
         LayoutQuery.BoxMetrics parent = m.offsetParent() != null ? query.metrics(m.offsetParent()) : null;
         if (parent == null) { // 初期包含ブロックから: ビューポートのスクロールを戻す（M8-23）
-            HtmlNode doc = el.getOwnerDocument() instanceof HtmlDocument d ? d : null;
             float scrolled = doc == null ? 0 : horizontal ? query.scrollLeft(doc) : query.scrollTop(doc);
             return Math.round((horizontal ? m.x() : m.y()) + scrolled);
         }

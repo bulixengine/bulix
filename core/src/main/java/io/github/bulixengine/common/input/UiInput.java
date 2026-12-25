@@ -327,7 +327,7 @@ public class UiInput {
         if (!events().shows(target)) return;
         boolean disabled = FormRules.insideDisabledControl(target); // 利用者の操作の click は無効な部品に届かない（HTML §4.10.19.5）
         if (disabled && domButton(hostButton) == 0) {
-            StandardDefaultActions.pressedDisabled(target);
+            StandardDefaultActions.pressedDisabled(events(), target);
             return;
         }
 
@@ -341,8 +341,7 @@ public class UiInput {
             int button = domButton(hostButton);
             if (button == 0) {
                 MouseEvent click = CoreEvent.click(x, y, 0, state().pointer.current());
-                boolean stays = events().send(target, click, event -> StandardDefaultActions.execute(
-                        event, createClickDefaults(x, y, clickedHit, hostButton, activeClickSink)));
+                boolean stays = events().send(target, click, StandardDefaultActions.click(createClickDefaults(x, y, clickedHit, hostButton, activeClickSink)));
                 if (stays) dispatchDoubleClickIfRepeated(target, x, y);
                 return;
             }

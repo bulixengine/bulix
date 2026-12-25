@@ -10,8 +10,8 @@ public final class TextControlSelection {
     private int caret;
     /** 向きの指定の無い範囲（{@code selectionDirection} の {@code "none"}）。 */
     private boolean undirected;
-    /** 変わった知らせ（{@link TextControls}）を入れてあるか。 */
-    boolean notifying;
+    /** 変わった知らせ（{@link TextControls}）を入れてある文書の範囲（無ければ null）。 */
+    EventScope notifying;
     /** 次の知らせに {@code select} を含めるか。 */
     boolean selectEvent;
 

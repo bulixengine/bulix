@@ -56,7 +56,7 @@ public final class PointerLock {
         document.window().queueMicrotask(() -> {
             CoreEvent e = new CoreEvent(type, true, false);
             e.markTrusted(false);
-            document.dispatchEvent(e);
+            document.events().tell(document, e);
         });
     }
 }

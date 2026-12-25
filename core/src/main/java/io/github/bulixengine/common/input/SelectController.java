@@ -138,7 +138,7 @@ public final class SelectController {
 
     /** 選んだ値を反映し、変わっていれば {@code input} と {@code change} を送ってから {@code onChosen} へ知らせる。 */
     private void commit(HtmlNode select, String value, BiConsumer<HtmlNode, String> onChosen) {
-        if (select == null || FormRules.isDisabled(select)) return;
+        if (select == null || FormRules.isDisabled(select) || view.interactionState().isInert(select)) return;
         HtmlNode current = SelectOptions.current(select);
         if (current != null && value.equals(SelectOptions.value(current))) return;
         fields.enter(select, value);

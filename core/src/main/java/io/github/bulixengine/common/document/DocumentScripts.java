@@ -68,8 +68,8 @@ public final class DocumentScripts {
             }
             for (HtmlNode d : deferred) run(host, window, d);
         }
-        doc.dispatchEvent(trusted("DOMContentLoaded", true));
-        window.dispatchEvent(trusted("load", false));
+        doc.events().tell(doc, trusted("DOMContentLoaded", true));
+        window.fire(trusted("load", false));
     }
 
     /** UA が送るイベント（{@code isTrusted}。取り消せない）。 */

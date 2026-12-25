@@ -10,7 +10,8 @@ import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.CoreEvent;
-import io.github.bulixengine.core.dom.node.EventDispatcher;
+import io.github.bulixengine.core.dom.node.DocumentOwner;
+import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeBuild;
@@ -22,7 +23,7 @@ import io.github.bulixengine.core.paint.scene.SceneHitTest;
 import io.github.bulixengine.core.text.font.SystemFonts;
 import io.github.bulixengine.core.text.model.FontResolver;
 import io.github.bulixengine.core.text.model.TextSelection;
-import io.github.bulixengine.web.MouseEvent;
+import io.github.bulixengine.web.Event;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -45,20 +46,12 @@ public class InteractionPipelineTest {
     @Test
     @DisplayName("F5-1: 子要素クリック時に親コンテナの onclick がバブリングで発火する")
     void testContainerOnclickBubbling() {
-        HtmlNode container = HtmlNode.create("div");
-        NodeBuild.putAttribute(container, "id", "container");
-        NodeBuild.putAttribute(container, "onclick", "parentAction");
-
-        HtmlNode child = HtmlNode.create("span");
-        NodeBuild.putAttribute(child, "id", "child");
-        NodeBuild.appendChild(container, child);
-
+        HtmlDocument doc = (HtmlDocument) DocumentLoader.parseDocument("<div id=container onclick=parentAction><span id=child></span></div>", "", 100, 100).root;
         List<String> invokedActions = new ArrayList<>();
-        MouseEvent clickEvent = CoreEvent.click(10, 10, 0);
-
-        EventDispatcher.dispatchEvent(child, clickEvent, (node, action) -> {
-            invokedActions.add(node.getId() + ":" + action);
-        }, null);
+        doc.owner(new DocumentOwner() {
+            @Override public void runInlineAction(HtmlNode node, Event event, String action) { invokedActions.add(node.getId() + ":" + action); }
+        });
+        doc.getElementById("child").dispatchEvent(CoreEvent.click(10, 10, 0));
 
         assertEquals(1, invokedActions.size());
         assertEquals("container:parentAction", invokedActions.getFirst());

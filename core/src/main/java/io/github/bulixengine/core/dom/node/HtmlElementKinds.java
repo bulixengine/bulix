@@ -336,7 +336,7 @@ final class HtmlElementKinds {
         public void close(String value) {
             if (!hasAttribute("open")) return;
             setReturnValue(value);
-            close();
+            TopLayerOps.close(EventScope.of(this), this);
         }
     }
 }

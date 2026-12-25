@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** 節の EventTarget の実装（リスナーの登録と配送の入口）。{@link HtmlNode} から分けた（M5-1）。 */
+/** 節の EventTarget の実装（リスナーの登録。配送は {@link EventScope}）。{@link HtmlNode} から分けた（M5-1）。 */
 final class NodeEvents {
     private NodeEvents() {}
 
@@ -75,39 +75,5 @@ final class NodeEvents {
     static List<EventListenerEntry> snapshot(HtmlNode n) {
         List<EventListenerEntry> listeners = NodeRare.eventListeners(n, false);
         return listeners == null || listeners.isEmpty() ? List.of() : new ArrayList<>(listeners);
-    }
-
-    /**
-     * 既定動作を {@code defaultActions} に差し替えて配送する。{@code on*} 属性のアクション名は、文書の
-     * 持ち主（{@link DocumentOwner#runInlineAction}）へ渡る。ただし渡るのは
-     * 伝播がすべて終わってからで、どこかのリスナーが {@code preventDefault} していれば渡らない
-     * （クライアントのリスナーが先に走り、取り消されなければ文書の外へ出す）。
-     */
-    static boolean dispatch(HtmlNode n, HtmlDocument document, Event event,
-                            EventDispatcher.DefaultActionHandler defaultActions) {
-        DocumentOwner owner = document != null ? document.owner() : DocumentOwner.NONE;
-        if (owner == DocumentOwner.NONE) return EventDispatcher.dispatchEvent(n, event, null, defaultActions);
-
-        DeferredRunnables deferredOutbound = new DeferredRunnables();
-        return EventDispatcher.dispatchEvent(n, event,
-                (node, action) -> deferredOutbound.add(() -> owner.runInlineAction(node, event, action)),
-                ev -> {
-                    deferredOutbound.runAll();
-                    if (defaultActions != null) defaultActions.executeDefaultAction(ev);
-                });
-    }
-
-    private static final class DeferredRunnables {
-        private List<Runnable> items;
-
-        void add(Runnable action) {
-            if (items == null) items = new ArrayList<>(2);
-            items.add(action);
-        }
-
-        void runAll() {
-            if (items == null) return;
-            for (int i = 0, n = items.size(); i < n; i++) items.get(i).run();
-        }
     }
 }

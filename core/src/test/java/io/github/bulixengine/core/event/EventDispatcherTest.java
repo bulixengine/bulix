@@ -1,8 +1,12 @@
 package io.github.bulixengine.core.event;
 
+import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.web.Event;
 import io.github.bulixengine.web.MouseEvent;
 import io.github.bulixengine.core.dom.node.DefaultActionContext;
-import io.github.bulixengine.core.dom.node.EventDispatcher;
+import io.github.bulixengine.core.dom.node.DocumentOwner;
+import io.github.bulixengine.core.dom.node.EventScope;
+import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.StandardDefaultActions;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -26,20 +30,26 @@ import io.github.bulixengine.core.css.model.TextAlign;
 import io.github.bulixengine.core.css.model.BorderStyle;
 
 public class EventDispatcherTest {
+    private interface InlineAction { void run(HtmlNode node, Event event, String action); }
+
+    /** {@code on*} 属性の動作を {@code inline} が受ける文書の body。 */
+    private static HtmlNode owned(String html, InlineAction inline) {
+        HtmlDocument doc = (HtmlDocument) DocumentLoader.parseDocument(html, "", 100, 100).root;
+        doc.owner(new DocumentOwner() {
+            @Override public void runInlineAction(HtmlNode node, Event event, String action) { inline.run(node, event, action); }
+        });
+        return (HtmlNode) doc.getBody();
+    }
 
     @Test
     public void testEventBubblingFiresContainerOnClick() {
         // コンテナの onclick が子のクリックで発火すること（F5 の完了条件）
-        HtmlNode root = HtmlParser.parse("<div id=\"container\" onclick=\"container_clicked\"><button id=\"btn\">Click Me</button></div>");
+        List<String> actions = new ArrayList<>();
+        HtmlNode root = owned("<div id=\"container\" onclick=\"container_clicked\"><button id=\"btn\">Click Me</button></div>", (node, event, action) -> actions.add(node.getId() + ":" + action));
         HtmlNode container = root.children().get(0);
         HtmlNode btn = container.children().get(0);
 
-        List<String> actions = new ArrayList<>();
-        MouseEvent clickEvent = CoreEvent.click(10, 10, 0);
-
-        EventDispatcher.dispatchEvent(btn, clickEvent, (node, action) -> {
-            actions.add(node.getId() + ":" + action);
-        }, null);
+        btn.dispatchEvent(CoreEvent.click(10, 10, 0));
 
         // ボタン自身には onclick は無いが、バブリングによって親コンテナの onclick が呼ばれる
         assertEquals(List.of("container:container_clicked"), actions);
@@ -47,21 +57,16 @@ public class EventDispatcherTest {
 
     @Test
     public void testStopPropagationPreventsBubbling() {
-        HtmlNode root = HtmlParser.parse("<div id=\"parent\" onclick=\"parent_act\"><button id=\"child\" onclick=\"child_act\">Btn</button></div>");
+        List<String> actions = new ArrayList<>();
+        HtmlNode root = owned("<div id=\"parent\" onclick=\"parent_act\"><button id=\"child\" onclick=\"child_act\">Btn</button></div>",
+                (node, event, action) -> actions.add(node.getId() + ":" + action));
         HtmlNode parent = root.children().get(0);
         HtmlNode child = parent.children().get(0);
 
-        List<String> actions = new ArrayList<>();
-        MouseEvent clickEvent = CoreEvent.click(10, 10, 0);
+        child.addEventListener("click", Event::stopPropagation);
+        child.dispatchEvent(CoreEvent.click(10, 10, 0));
 
-        EventDispatcher.dispatchEvent(child, clickEvent, (node, action) -> {
-            actions.add(node.getId() + ":" + action);
-            if ("child".equals(node.getId())) {
-                clickEvent.stopPropagation();
-            }
-        }, null);
-
-        // child のハンドラ内で stopPropagation されたため、parent のハンドラは呼ばれない
+        // child のリスナーが stopPropagation したので、parent の動作は呼ばれない
         assertEquals(List.of("child:child_act"), actions);
     }
 
@@ -74,24 +79,22 @@ public class EventDispatcherTest {
         assertFalse(details.hasAttribute("open"), "初期状態は閉じている");
 
         MouseEvent click1 = CoreEvent.click(5, 5, 0);
-        EventDispatcher.dispatchEvent(summary, click1, null, ev -> StandardDefaultActions.execute(ev, null));
+        summary.dispatchEvent(click1);
         assertTrue(details.hasAttribute("open"), "1 回目のクリックで開く");
 
         MouseEvent click2 = CoreEvent.click(5, 5, 0);
-        EventDispatcher.dispatchEvent(summary, click2, null, ev -> StandardDefaultActions.execute(ev, null));
+        summary.dispatchEvent(click2);
         assertFalse(details.hasAttribute("open"), "2 回目のクリックで閉じる");
     }
 
     @Test
     public void testPreventDefaultCancelsDefaultAction() {
-        HtmlNode root = HtmlParser.parse("<details id=\"d\"><summary id=\"s\" onclick=\"cancel_me\">Title</summary></details>");
+        HtmlNode root = owned("<details id=\"d\"><summary id=\"s\" onclick=\"cancel_me\">Title</summary></details>", (node, event, action) -> event.preventDefault());
         HtmlNode details = root.children().get(0);
         HtmlNode summary = details.children().get(0);
 
         MouseEvent click = CoreEvent.click(5, 5, 0);
-        EventDispatcher.dispatchEvent(summary, click, (node, act) -> {
-            click.preventDefault();
-        }, ev -> StandardDefaultActions.execute(ev, null));
+        summary.dispatchEvent(click);
 
         assertTrue(click.isDefaultPrevented());
         assertFalse(details.hasAttribute("open"), "preventDefault されたので開かない");
@@ -105,11 +108,11 @@ public class EventDispatcherTest {
         assertFalse(cb.hasAttribute("checked"));
 
         MouseEvent click1 = CoreEvent.click(5, 5, 0);
-        EventDispatcher.dispatchEvent(cb, click1, null, ev -> StandardDefaultActions.execute(ev, null));
+        cb.dispatchEvent(click1);
         assertTrue(cb.hasAttribute("checked"));
 
         MouseEvent click2 = CoreEvent.click(5, 5, 0);
-        EventDispatcher.dispatchEvent(cb, click2, null, ev -> StandardDefaultActions.execute(ev, null));
+        cb.dispatchEvent(click2);
         assertFalse(cb.hasAttribute("checked"));
     }
 
@@ -127,7 +130,7 @@ public class EventDispatcherTest {
         assertFalse(r2.hasAttribute("checked"));
 
         MouseEvent clickR2 = CoreEvent.click(5, 5, 0);
-        EventDispatcher.dispatchEvent(r2, clickR2, null, ev -> StandardDefaultActions.execute(ev, null));
+        r2.dispatchEvent(clickR2);
 
         assertFalse(r1.hasAttribute("checked"), "r1 は解除される");
         assertTrue(r2.hasAttribute("checked"), "r2 がチェックされる");
@@ -147,7 +150,7 @@ public class EventDispatcherTest {
         };
 
         MouseEvent click = CoreEvent.click(5, 5, 0);
-        EventDispatcher.dispatchEvent(label, click, null, ev -> StandardDefaultActions.execute(ev, ctx));
+        EventScope.over(root).send(label, click, StandardDefaultActions.click(ctx));
 
         assertSame(chk, forwardedNode.get(), "label のクリックが対象の input へ転送される");
     }
@@ -162,7 +165,7 @@ public class EventDispatcherTest {
         form.addEventListener("submit", ev -> submitters.add(((io.github.bulixengine.web.SubmitEvent) ev).getSubmitter()));
 
         MouseEvent click = CoreEvent.click(5, 5, 0);
-        EventDispatcher.dispatchEvent(btn, click, null, ev -> StandardDefaultActions.execute(ev, null));
+        btn.dispatchEvent(click);
 
         assertEquals(List.of(btn), submitters, "form へ submit が 1 度だけ届く（onsubmit の動作は、このイベントが運ぶ）");
     }

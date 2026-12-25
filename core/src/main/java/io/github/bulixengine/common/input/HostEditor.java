@@ -75,7 +75,7 @@ final class HostEditor implements TargetEditor {
         public boolean make() {
             if (!stands()) return false;
             EditHistory.Unit unit = history.unit();
-            int steps = unit.size(), caret = change.apply(new EditTree((HtmlDocument) host.getOwnerDocument(), unit), now, at);
+            int steps = unit.size(), caret = change.apply(new EditTree(document(), unit), now, at);
             if (caret >= 0) settle(host, caret, selects);
             changed = unit.size() > steps; // 変わらなければ、キャレットが動いただけ
             if (changed) unit.after(selected());
@@ -169,11 +169,14 @@ final class HostEditor implements TargetEditor {
         return shown(host);
     }
 
+    /** ビューの今の文書（編集の根から引かない。受け手が根を別のビューへ移すと、そのビューの文書になる）。 */
+    private HtmlDocument document() { return (HtmlDocument) view.domDocument(); }
+
     /** {@code host} の中の選択（無ければ、始めに置く）。 */
-    private static HtmlSelection selection(HtmlNode host) {
+    private HtmlSelection selection(HtmlNode host) {
         HtmlSelection sel = DomSelectionNav.selectionInside(host);
         if (sel != null) return sel;
-        sel = (HtmlSelection) host.getOwnerDocument().getSelection();
+        sel = (HtmlSelection) document().getSelection();
         DomPoint p = DomSelectionNav.initialPoint(host);
         sel.collapse(p.node(), p.offset());
         return sel;
@@ -188,7 +191,7 @@ final class HostEditor implements TargetEditor {
 
     /** 選択を {@code in} に替える編集の範囲（編集できる所に無ければ null）。 */
     @Nullable
-    private static Cut chosen(EditText now, String in) {
+    private Cut chosen(EditText now, String in) {
         return cut(now, in, now.editRange(selection(now.host())));
     }
 
@@ -229,7 +232,7 @@ final class HostEditor implements TargetEditor {
     }
 
     /** 範囲を消し、キャレットの位置を返す（隣に消す物の無いキャレットなら -1: 何も起きない）。 */
-    private static int erase(EditTree tree, EditText now, Cut at) {
+    private int erase(EditTree tree, EditText now, Cut at) {
         HtmlSelection sel = selection(now.host());
         boolean stays = at.from() == at.to() && sel.isCollapsed() && at.from() == now.offsetOf(DomSelectionNav.focusPoint(sel));
         EditDelete.run(tree, now, at);
@@ -320,7 +323,7 @@ final class HostEditor implements TargetEditor {
             case KeyCodes.LEFT, KeyCodes.RIGHT, KeyCodes.UP, KeyCodes.DOWN, KeyCodes.HOME, KeyCodes.END -> move(host, sel, key, shift, word);
             case KeyCodes.BACKSPACE, KeyCodes.DELETE -> {
                 int dir = key == KeyCodes.BACKSPACE ? -1 : 1;
-                yield edit(host, (word ? "deleteWord" : "deleteContent") + (dir < 0 ? "Backward" : "Forward"), null, now -> beside(now, dir, word), HostEditor::erase);
+                yield edit(host, (word ? "deleteWord" : "deleteContent") + (dir < 0 ? "Backward" : "Forward"), null, now -> beside(now, dir, word), this::erase);
             }
             case KeyCodes.ENTER, KeyCodes.KP_ENTER -> {
                 boolean line = shift || EditableDom.isPlaintextOnly(host);
@@ -339,7 +342,7 @@ final class HostEditor implements TargetEditor {
 
     /** Backspace（{@code dir} が負）か Delete が消す範囲: 選択に中身があればそれ、無ければキャレットの隣（消す物が無ければ空の範囲）。 */
     @Nullable
-    private static Cut beside(EditText now, int dir, boolean word) {
+    private Cut beside(EditText now, int dir, boolean word) {
         Cut sel = chosen(now, "");
         if (sel == null || sel.from() < sel.to() || !selection(now.host()).isCollapsed() && now.offsetOf(sel.start()) < now.offsetOf(sel.end())) return sel;
         Cut one = now.deletion(sel.from(), dir, word);
@@ -406,7 +409,7 @@ final class HostEditor implements TargetEditor {
         if (s.isEmpty() && !c.replaced && history.takeBack(c.unit, 0)) {
             c.from = c.start;
         } else {
-            c.from = replace(new EditTree((HtmlDocument) host.getOwnerDocument(), c.unit), now, cut, s) - s.length();
+            c.from = replace(new EditTree(document(), c.unit), now, cut, s) - s.length();
         }
         c.text = s;
         c.cursor = Math.clamp(cursor, 0, s.length());
@@ -462,7 +465,7 @@ final class HostEditor implements TargetEditor {
         EditText now = read(host);
         Spot s = spotAt(now, x, y);
         if (s == null) return false;
-        HtmlSelection sel = (HtmlSelection) host.getOwnerDocument().getSelection();
+        HtmlSelection sel = (HtmlSelection) document().getSelection();
         if (count == 1) {
             put(now.caretAt(s.at()), s, sel, false);
             return true;
@@ -540,7 +543,7 @@ final class HostEditor implements TargetEditor {
         if (composition != null && composition.host != host) finish();
         if (DomSelectionNav.selectionInside(host) == null) {
             selection(host);
-            ((HtmlDocument) host.getOwnerDocument()).takeSelectionChange(); // 今描いている重ね描きに入る
+            (document()).takeSelectionChange(); // 今描いている重ね描きに入る
         }
         return selection(host).isCollapsed() && composition == null;
     }

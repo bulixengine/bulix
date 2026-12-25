@@ -14,10 +14,10 @@ line>dst:type 5 => = | line 0-2 |
 
 [order] 移動は、両方の beforeinput を何も変えないうちに送り、消すのと入れるのを続けて行ってから、両方の input を送る。頁は、運んだ文字がどこにも無い所も、2 つある所も見ない。聞いている間に引いた選択が替わるか、元に書き込めなくなれば、消さずに写す（M6a-12）。Chrome は、消して input を送った後に入れてよいかを聞くので、その間に頁が動く
 host>dst:after-delete:lock-target 2 => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host beforeinput:insertFromDrop@dst input:deleteByDrag@host input:insertFromDrop@dst dragend:move@host
-host>dst:after-delete:disable-target 2 => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host beforeinput:insertFromDrop@dst input:deleteByDrag@host input:insertFromDrop@dst dragend:move@host
+host>dst:after-delete:disable-target 2 => host=cdef dst=987ab | host 0-0 | drop@dst beforeinput:deleteByDrag@host beforeinput:insertFromDrop@dst input:deleteByDrag@host input:insertFromDrop@dst dragend:move@host
 host>dst:after-delete:remove-target 2 => host=cdef dst=(gone) | host 0-0 | drop@dst beforeinput:deleteByDrag@host beforeinput:insertFromDrop@dst input:deleteByDrag@host dragend:move@host
 line>dst:after-delete:lock-target 2 => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line beforeinput:insertFromDrop@dst input:deleteByDrag@line input:insertFromDrop@dst dragend:move@line
-line>dst:after-delete:disable-target 2 => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@line beforeinput:insertFromDrop@dst input:deleteByDrag@line input:insertFromDrop@dst dragend:move@line
+line>dst:after-delete:disable-target 2 => line=cdef dst=987ab | line 0-0 | drop@dst beforeinput:deleteByDrag@line beforeinput:insertFromDrop@dst input:deleteByDrag@line input:insertFromDrop@dst dragend:move@line
 line>dst:after-delete:remove-target 2 => line=cdef dst=(gone) | line 0-0 | drop@dst beforeinput:deleteByDrag@line beforeinput:insertFromDrop@dst input:deleteByDrag@line dragend:move@line
 line>host:after-delete:lock 2 => host=abcdabef line=cdef | host 4-6 | drop@host beforeinput:deleteByDrag@line beforeinput:insertFromDrop@host input:deleteByDrag@line input:insertFromDrop@host dragend:move@line
 line>host:after-delete:remove 2 => host=(gone) line=cdef | line 0-0 | drop@host beforeinput:deleteByDrag@line beforeinput:insertFromDrop@host input:deleteByDrag@line dragend:move@line
@@ -467,14 +467,14 @@ line>dst:dragover-prevented 3 => = | line 0-2 | beforeinput:historyUndo@line inp
 [undo-whole] 取り消しは、操作の変えた所を全部戻すか、何もしない。編集を禁じた所・文書から外した所・頁が中身を替えた所に触る操作は飛ばして残し、元のとおりになれば戻せる。Chrome は、戻せる側だけを戻すか、替わった文字を位置だけで書き換えて操作を使い切るので、文字が消えるか重なる
 host>dst:after-delete:lock-target 3 => host=cdef dst=987ab | dst 3-5 |
 host>dst:after-delete:lock-target 4 => host=cdef dst=987ab | dst 3-5 |
-host>dst:after-delete:disable-target 3 => host=cdef dst=987ab | dst 3-5 |
-host>dst:after-delete:disable-target 4 => host=cdef dst=987ab | dst 3-5 |
+host>dst:after-delete:disable-target 3 => host=cdef dst=987ab | host 0-0 |
+host>dst:after-delete:disable-target 4 => host=cdef dst=987ab | host 0-0 |
 host>dst:after-delete:remove-target 3 => host=cdef dst=(gone) | host 0-0 |
 host>dst:after-delete:remove-target 4 => host=cdef dst=(gone) | host 0-0 |
 line>dst:after-delete:lock-target 3 => line=cdef dst=987ab | dst 3-5 |
 line>dst:after-delete:lock-target 4 => line=cdef dst=987ab | dst 3-5 |
-line>dst:after-delete:disable-target 3 => line=cdef dst=987ab | dst 3-5 |
-line>dst:after-delete:disable-target 4 => line=cdef dst=987ab | dst 3-5 |
+line>dst:after-delete:disable-target 3 => line=cdef dst=987ab | line 0-0 |
+line>dst:after-delete:disable-target 4 => line=cdef dst=987ab | line 0-0 |
 line>dst:after-delete:remove-target 3 => line=cdef dst=(gone) | line 0-0 |
 line>dst:after-delete:remove-target 4 => line=cdef dst=(gone) | line 0-0 |
 line>host:after-delete:lock 3 => host=abcdabef line=cdef | host 4-6 |

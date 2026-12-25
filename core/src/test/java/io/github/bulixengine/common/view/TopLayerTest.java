@@ -5,7 +5,11 @@ import io.github.bulixengine.common.document.DocumentLoader;
 import io.github.bulixengine.common.host.TestItems;
 import io.github.bulixengine.core.box.Display;
 
+import io.github.bulixengine.core.dom.node.DefaultActionContext;
+import io.github.bulixengine.core.dom.node.EventScope;
 import io.github.bulixengine.core.dom.node.HtmlElement;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.StandardDefaultActions;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -135,14 +139,19 @@ public class TopLayerTest {
         assertNull(item(render(c), "d_backdrop"));
     }
 
+    /** 利用者のクリック（ビューの入力と同じ既定の動作）。 */
     private static void click(HtmlElement el) {
-        el.dispatchEvent(new io.github.bulixengine.core.dom.node.CoreUIEvent("click", true, true, 0));
+        scope(el).send(el, new io.github.bulixengine.core.dom.node.CoreUIEvent("click", true, true, 0), StandardDefaultActions.click(new DefaultActionContext() {
+            @Override public void checkedChanged(HtmlNode node, boolean checked) { }
+            @Override public void dispatchClickTo(HtmlNode target) { }
+            @Override public void navigateTo(String href) { }
+        }));
     }
 
-    private static void key(HtmlElement el, String key) {
-        el.dispatchEvent(new io.github.bulixengine.core.dom.node.CoreEvent.CoreKeyboardEvent("keydown", true, true,
-                key, key, 0, false, false, false, false, false, false));
-    }
+    /** 利用者の {@code Esc}。 */
+    private static void escape(HtmlElement el) { StandardDefaultActions.dismissTopmost(scope(el)); }
+
+    private static EventScope scope(HtmlElement el) { return EventScope.over((HtmlNode) el.getOwnerDocument()); }
 
     @Test
     public void popovertargetButtonTogglesShowsAndHides() {
@@ -181,10 +190,10 @@ public class TopLayerTest {
         d.addEventListener("close", e -> events.add("close"));
         d.showModal();
         c.el("p").showPopover();
-        key(c.el("d"), "Escape");
+        escape(c.el("d"));
         assertFalse(c.el("p").isPopoverOpen(), "popover (topmost) closes first");
         assertTrue(d.isModalOpen());
-        key(c.el("d"), "Escape");
+        escape(c.el("d"));
         assertFalse(d.isModalOpen());
         assertFalse(d.hasAttribute("open"));
         assertEquals(java.util.List.of("cancel", "close"), events);
@@ -196,7 +205,7 @@ public class TopLayerTest {
         HtmlElement d = c.el("d");
         d.addEventListener("cancel", e -> e.preventDefault());
         d.showModal();
-        key(d, "Escape");
+        escape(d);
         assertTrue(d.isModalOpen());
     }
 }

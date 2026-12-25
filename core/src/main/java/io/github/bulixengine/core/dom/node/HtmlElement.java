@@ -361,7 +361,7 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
     public boolean isInertState() { return TopLayerOps.isInert(this); }
 
     /** {@code dialog.close()}。閉じたら {@code close} イベントを送る。 */
-    public void close() { TopLayerOps.close(this); }
+    public void close() { TopLayerOps.close(EventScope.of(this), this); }
 
     /** {@code showModal()} で開いていて、まだ閉じていないか（{@code :modal}）。 */
     public boolean isModalOpen() { return TopLayerOps.isModalOpen(this); }
@@ -385,12 +385,15 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
     private boolean clickInProgress;
 
     @Override
-    public void click() {
+    public void click() { click(EventScope.of(this)); }
+
+    /** {@code scope} の中で行う {@code click()}（ラベルが部品へ渡すクリックは、ラベルの操作の続き）。 */
+    void click(EventScope scope) {
         if (clickInProgress || definition().formControl() && FormRules.isDisabled(this)) return;
         clickInProgress = true;
         try {
-            dispatchEvent(new CoreEvent.CoreMouseEvent("click", true, true, 0, 0, 0, 0, 0,
-                    false, false, false, false, (short) 0, (short) 0, null));
+            scope.tell(this, new CoreEvent.CoreMouseEvent("click", true, true, 0, 0, 0, 0, 0,
+                    false, false, false, false, (short) 0, (short) 0, null), StandardDefaultActions::scripted);
         } finally {
             clickInProgress = false;
         }
@@ -398,27 +401,14 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
 
     @Override
     public void focus() {
-        if (FormRules.isDisabled(this) || isInertState()) return;
-        io.github.bulixengine.web.Document ownerDoc = getOwnerDocument();
-        if (ownerDoc instanceof HtmlDocument doc) {
-            doc.setFocusedElement(this, false);
-            return;
-        }
         HtmlDocument doc = DocumentLink.connected(this);
-        if (doc != null) doc.setFocusedElement(this, false);
+        if (doc != null && !isInertState()) doc.setFocusedElement(this, false);
     }
 
     @Override
     public void blur() {
-        io.github.bulixengine.web.Document ownerDoc = getOwnerDocument();
-        if (ownerDoc instanceof HtmlDocument doc) {
-            if (doc.getActiveElement() == this) {
-                doc.setFocusedElement(null, false);
-            }
-            return;
-        }
         HtmlDocument doc = DocumentLink.connected(this);
-        if (doc != null && doc.getActiveElement() == this) doc.setFocusedElement(null, false);
+        if (doc != null && doc.interactionState().focusedNode() == this) doc.setFocusedElement(null, false);
     }
 
     // ---- フォームと制約の検証（§4.10） ----
@@ -428,11 +418,11 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
     }
 
     public boolean checkValidity() {
-        return FormController.validate(this, false);
+        return FormController.validate(EventScope.of(this), this, false);
     }
 
     public boolean reportValidity() {
-        return FormController.validate(this, true);
+        return FormController.validate(EventScope.of(this), this, true);
     }
 
     public void setCustomValidity(String error) {
@@ -450,17 +440,14 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
         return ConstraintValidator.getValidationMessage(this, getValidity(), customValidityMessage);
     }
 
-    public void requestSubmit() {
-        FormController.requestSubmit(this, null);
-    }
+    public void requestSubmit() { submitFrom(null); }
 
-    public void requestSubmit(@Nullable HTMLElement submitter) {
-        HtmlElement sub = submitter instanceof HtmlElement el ? el : null;
-        FormController.requestSubmit(this, sub);
-    }
+    public void requestSubmit(@Nullable HTMLElement submitter) { submitFrom(submitter instanceof HtmlElement el ? el : null); }
+
+    private void submitFrom(@Nullable HtmlElement submitter) { FormController.requestSubmit(EventScope.of(this), this, submitter); }
 
     public void reset() {
-        FormController.reset(this);
+        FormController.reset(EventScope.of(this), this);
     }
 
     // ---- 再生の操作（HTMLMediaElement。M6i ⑤。状態は要素が今の src ごとに持つ MediaPlayback。M6f-7H-2） ----

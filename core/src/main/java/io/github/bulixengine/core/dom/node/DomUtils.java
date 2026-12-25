@@ -13,8 +13,8 @@ public class DomUtils {
      * （{@link HtmlDocument#tagMacros}）を展開する。以前はプロセスに 1 つの static の口で、MOD の起動が展開する解析器を結んでいた（M6f-7E）。
      */
     static HtmlNode parseFragment(HtmlNode owner, String html, String contextTag) {
-        HtmlNode root = NodeServices.get().parseFragment(html, contextTag);
         HtmlDocument doc = owner instanceof HtmlDocument d ? d : owner.getOwnerDocument() instanceof HtmlDocument d ? d : null;
+        HtmlNode root = NodeServices.get().parseFragment(html, contextTag);
         if (doc != null) CustomTagExpander.expandMacros(root, doc.tagMacros());
         return root;
     }

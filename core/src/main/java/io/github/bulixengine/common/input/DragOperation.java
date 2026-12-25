@@ -41,7 +41,7 @@ final class DragOperation {
         this.view = view;
         this.text = text;
         this.document = view.domDocument();
-        this.events = new EventScope(() -> document instanceof HtmlDocument doc ? doc : null);
+        this.events = view.inputState().events;
         this.data = data;
         this.source = source;
         this.picked = picked;

@@ -67,6 +67,11 @@ public class HtmlDocument extends HtmlNode implements Document {
     /** この文書の Window（初めて読まれたときに作る。M6f-3A）。 */
     private DomWindow window;
     boolean ended;
+    /** この文書で始まる操作の範囲。寿命が終わると替わる: 途中の操作はそこで止まり、終わった文書の節へ頁が新しく始める操作は動く。 */
+    private EventScope events = new EventScope(this);
+
+    /** この文書で始まる操作の範囲（続きのイベントと既定の動作の、届いてよい所。M6a-16）。 */
+    public EventScope events() { return events; }
 
     /** この文書の Window（{@code document.defaultView}。無ければ作る）。 */
     public DomWindow window() {
@@ -94,6 +99,8 @@ public class HtmlDocument extends HtmlNode implements Document {
     public void endLifetime() {
         if (ended) return;
         ended = true;
+        events.end();
+        events = new EventScope(this);
         try {
             DomWindow w = window;
             if (w != null) w.firePageHide();
@@ -322,15 +329,6 @@ public class HtmlDocument extends HtmlNode implements Document {
         inertAttrCount = Math.max(0, inertAttrCount + delta);
     }
 
-    /** 不活性になった要素のフォーカス・ホバー・押下状態を解除する。 */
-    public void clearInertFocusAndPointer() {
-        HtmlNode focused = interactionState.focusedNode();
-        if (focused != null && interactionState.isInert(focused)) {
-            setFocusedElement(null, false);
-        }
-        interactionState.clearInertPointerStates();
-    }
-
     /** 属性が変わった。要素の振る舞いへ知らせ、規則が読む範囲だけを汚して、持ち主に知らせる。 */
     void attributeChanged(HtmlNode node, String name, @Nullable String oldValue, @Nullable String newValue) {
         if (reactions != null) reactions.attributeChanged(node, name, oldValue, newValue);
@@ -340,17 +338,12 @@ public class HtmlDocument extends HtmlNode implements Document {
     /** 属性の表の値が替わった（属性の変化と、利用者が欄に入れた値）。規則が読む範囲だけを汚して、持ち主に知らせる。 */
     void attributeWritten(HtmlNode node, String name, @Nullable String oldValue, @Nullable String newValue) {
         sheets.nodeChanged(node);
-        if ("inert".equals(name)) {
-            if (oldValue == null && newValue != null) {
-                inertAttrCount++;
-                clearInertFocusAndPointer();
-            } else if (oldValue != null && newValue == null) {
-                inertAttrCount = Math.max(0, inertAttrCount - 1);
-            }
-        }
+        boolean inert = "inert".equals(name) && (oldValue == null) != (newValue == null);
+        if (inert) noteInertAttribute(newValue != null ? 1 : -1);
         interactionState.invalidateAttribute(node, name, oldValue, newValue);
         interactionState.changeLedger().append(node, ChangeKind.ATTR, name);
         owner.domChanged(node, name);
+        if (inert && newValue != null) FocusOps.leaveInert(this); // 頁のコード（blur）は、書き終えてから動かす
     }
 
     /** 属性に依らずに欄の検証の状態が変わった（{@code setCustomValidity}）。状態を読む規則が及ぶ範囲だけを汚して、持ち主に知らせる。 */
@@ -399,39 +392,12 @@ public class HtmlDocument extends HtmlNode implements Document {
     }
 
     /**
-     * フォーカス中の要素を更新し、焦点イベントを送る。
+     * フォーカス中の要素を更新し、焦点イベントを送る（{@link FocusOps#move}）。
      *
      * @return 対話状態かフォーカス先が変わったとき true
      */
     public boolean setFocusedElement(@Nullable Element element, boolean focusVisible) {
-        HtmlNode target = element instanceof HtmlNode node ? node : null;
-        EventScope scope = new EventScope(() -> this);
-        if (target != null && !scope.shows(target)) return false; // 文書に無い要素はフォーカスできない
-        if (target != null && interactionState.isInert(target)) {
-            HtmlNode old = interactionState.focusedNode();
-            if (old != null && interactionState.isInert(old)) {
-                return setFocusedElement(null, false);
-            }
-            return false;
-        }
-        HtmlNode oldActive = interactionState.focusedNode();
-        if (oldActive == target) {
-            return target != null && interactionState.setFocusedNode(target, focusVisible);
-        }
-
-        // 離れる側の受け手が動く間は、どこにもフォーカスが無い（Chrome と同じ）。受け手がフォーカスを移すか、移す先を文書から出したら、そこで終わる
-        if (oldActive != null) {
-            interactionState.setFocusedNode(null, false);
-            if (scope.tell(oldActive, new CoreEvent.CoreFocusEvent("focusout", true, false, element))) {
-                scope.tell(oldActive, new CoreEvent.CoreFocusEvent("blur", false, false, element));
-            }
-        }
-        if (target == null || interactionState.focusedNode() != null || !scope.shows(target) || interactionState.isInert(target)) return true;
-        interactionState.setFocusedNode(target, focusVisible);
-        if (scope.tell(target, new CoreEvent.CoreFocusEvent("focusin", true, false, oldActive)) && interactionState.focusedNode() == target) {
-            scope.tell(target, new CoreEvent.CoreFocusEvent("focus", false, false, oldActive));
-        }
-        return true;
+        return FocusOps.move(this, element instanceof HtmlNode node ? node : null, focusVisible, null);
     }
 
     /** 索引に載っている節の数（明示した id を持つ接続中の節だけ。派生鍵の節は含まない）。 */

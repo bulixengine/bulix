@@ -13,7 +13,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.function.BiConsumer;
 
 /**
  * WHATWG DOM Standard §2.9 に準拠したイベントディスパッチャ。
@@ -22,46 +21,30 @@ import java.util.function.BiConsumer;
  * 1. キャプチャフェーズ (CAPTURING_PHASE): root -> target の親
  * 2. ターゲットフェーズ (AT_TARGET): target (capture のリスナーを登録順に、続けてほかのリスナーを登録順に実行)
  * 3. バブリングフェーズ (BUBBLING_PHASE): target の親 -> root (bubbles == true の場合)
- * 4. 既定動作 (Default Action): !defaultPrevented の場合に実行
+ *
+ * <p>行うのは伝播だけ。{@code on*} 属性の動作と既定の動作は {@link EventScope} が行う（M6a-16）。</p>
  */
 public class EventDispatcher {
 
     /**
-     * イベントを対象ノードにディスパッチする。
+     * {@code event} を {@code target} から伝える（節なら祖先と Window へ、{@link DomWindow}・{@link DomAbortSignal} ならそれだけへ）。{@code inline} なら、通った
+     * {@code on*} 属性の動作を集めて返す（無ければ null で、何も作らない）。節へ送れるのは {@link EventScope} だけ。
      */
-    public static boolean dispatchEvent(
-            HtmlNode target,
-            Event event,
-            BiConsumer<HtmlNode, String> inlineCallback,
-            DefaultActionHandler defaultHandler
-    ) {
-        if (target == null || event == null) return false;
-        return dispatch(target, event, inlineCallback, defaultHandler);
-    }
-
-    /** 節でない的（{@link DomWindow}・{@link DomAbortSignal}）へ配る。経路は的だけで、既定動作は無い。 */
-    public static boolean dispatchTo(ListenerTarget target, Event event) {
-        if (target == null || event == null) return false;
-        return dispatch(target, event, null, null);
-    }
-
-    private static boolean dispatch(
-            ListenerTarget target,
-            Event event,
-            @Nullable BiConsumer<HtmlNode, String> inlineCallback,
-            @Nullable DefaultActionHandler defaultHandler
-    ) {
-        CoreEvent coreEvent = event instanceof CoreEvent ce ? ce : null;
-        if (coreEvent != null) {
-            coreEvent.setTarget(target);
-            if (target instanceof HtmlNode node) {
-                Object owner = node instanceof HtmlDocument d ? d : node.getOwnerDocument();
-                if (owner instanceof HtmlDocument doc) coreEvent.stampIfUnset(doc.interactionState().nowMs());
-            } else if (target instanceof DomWindow w) {
-                coreEvent.stampIfUnset(w.document().interactionState().nowMs());
-            }
+    static EventScope.@Nullable InlineActions propagate(ListenerTarget target, Event event, boolean inline) {
+        // 配る文書は始めに 1 度だけ決める（受け手が的を別の文書へ移しても、マイクロタスクと例外の報告は、始めた文書のもの。M6a-16）
+        HtmlDocument document = target instanceof DomWindow w ? w.document() : target instanceof HtmlNode node ? DocumentLink.find(node) : null;
+        if (!(event instanceof CoreEvent coreEvent)) return walk(target, event, inline, document);
+        coreEvent.begin(target);
+        try {
+            if (document != null) coreEvent.stampIfUnset(document.interactionState().nowMs());
+            return walk(target, event, inline, document);
+        } finally {
+            coreEvent.finish();
         }
+    }
 
+    private static EventScope.@Nullable InlineActions walk(ListenerTarget target, Event event, boolean inline, @Nullable HtmlDocument document) {
+        EventScope.InlineActions actions = null;
         // ターゲットからルートまでのパス（[target, parent, ..., root, window]。composedPath と伝播の両方で共有）。文書の後は
         // Window（HTML §8.1.8.1 の「親を得る」。load は Window へ伝えない）。節でない的は自分だけ。
         List<ListenerTarget> composedPath = new ArrayList<>(8);
@@ -81,7 +64,7 @@ public class EventDispatcher {
             composedPath.add(target);
         }
 
-        if (coreEvent != null) {
+        if (event instanceof CoreEvent coreEvent) {
             @SuppressWarnings("unchecked")
             List<EventTarget> targets = (List<EventTarget>) (List<?>) composedPath;
             coreEvent.setComposedPathOwned(targets);
@@ -97,7 +80,7 @@ public class EventDispatcher {
             ListenerTarget node = composedPath.get(i);
             setCurrentTarget(event, node);
 
-            invokeListeners(node, event, true);
+            invokeListeners(node, event, true, document);
             if (isStopped(event)) break;
         }
 
@@ -107,16 +90,16 @@ public class EventDispatcher {
             setCurrentTarget(event, target);
 
             // 的でも capture のリスナーが先（DOM §2.9 の 12・13 は経路の全体を capture で、続けて bubble で呼ぶ。以前は登録順に混ぜていた）
-            invokeListeners(target, event, true);
+            invokeListeners(target, event, true, document);
             boolean goesOn = !isStopped(event); // capture のリスナーが止めたら、的のほかのリスナーと on* 属性へも進まない
-            if (goesOn) invokeListeners(target, event, false);
+            if (goesOn) invokeListeners(target, event, false, document);
 
             // インライン on* 属性の実行
-            if (goesOn && target instanceof HtmlNode t && !isImmediateStopped(event) && inlineCallback != null && t.attrs != null && !t.attrs.isEmpty()) {
+            if (goesOn && target instanceof HtmlNode t && !isImmediateStopped(event) && inline && t.attrs != null && !t.attrs.isEmpty()) {
                 attrName = "on" + eventType.toLowerCase(Locale.ROOT);
                 String action = t.attrs.get(attrName);
                 if (action != null && !action.isEmpty()) {
-                    inlineCallback.accept(t, action);
+                    actions = EventScope.InlineActions.add(null, t, action);
                 }
             }
         }
@@ -128,15 +111,15 @@ public class EventDispatcher {
                 ListenerTarget at = composedPath.get(i);
                 setCurrentTarget(event, at);
 
-                invokeListeners(at, event, false);
+                invokeListeners(at, event, false, document);
 
                 if (at instanceof HtmlNode node) {
                     // インライン on* 属性の実行
-                    if (!isImmediateStopped(event) && inlineCallback != null && node.attrs != null && !node.attrs.isEmpty()) {
+                    if (!isImmediateStopped(event) && inline && node.attrs != null && !node.attrs.isEmpty()) {
                         if (attrName == null) attrName = "on" + eventType.toLowerCase(Locale.ROOT);
                         String action = node.attrs.get(attrName);
                         if (action != null && !action.isEmpty()) {
-                            inlineCallback.accept(node, action);
+                            actions = EventScope.InlineActions.add(actions, node, action);
                         }
                     }
                 }
@@ -144,44 +127,24 @@ public class EventDispatcher {
                 if (isStopped(event)) break;
             }
         }
-
-        // 伝播終了
-        setPhase(event, Event.NONE);
-        setCurrentTarget(event, null);
-
-        // 4. 既定動作 (Default Action) の実行
-        if (!event.isDefaultPrevented() && defaultHandler != null) {
-            defaultHandler.executeDefaultAction(event);
-        }
-
-        return !event.isDefaultPrevented();
+        return actions;
     }
 
-    public static boolean dispatchEvent(HtmlNode target, Event event) {
-        return dispatchEvent(target, event, null, null);
-    }
-
-    private static void invokeListeners(ListenerTarget node, Event event, boolean capturePhase) {
+    private static void invokeListeners(ListenerTarget node, Event event, boolean capturePhase, @Nullable HtmlDocument document) {
         List<EventListenerEntry> listeners = node.getEventListenersSnapshot();
-        Microtasks microtasks = null; // 最初に呼ぶリスナーの前に 1 度だけ引く（節ごとに祖先を辿る）
-        boolean looked = false;
         for (int i = 0, n = listeners.size(); i < n; i++) {
             if (isImmediateStopped(event)) break;
             EventListenerEntry entry = listeners.get(i);
             if (!entry.type().equals(event.getType())) continue; // 種類は大文字小文字を区別する（DOM Standard §2.10）
             if (entry.capture() != capturePhase) continue;
 
-            if (!looked) {
-                microtasks = microtasksOf(node);
-                looked = true;
-            }
-            dispatchToListener(node, entry, event, microtasks);
+            dispatchToListener(node, entry, event, document != null ? document.window().microtasks() : null);
         }
     }
 
     /**
-     * @param microtasks 相手の Window のマイクロタスクの列（外側に利用者のコードが無ければ、リスナーの終わりに checkpoint。HTML §8.1.4.4。
-     *                   M6f-3B）。文書に属さない相手は null
+     * @param microtasks 配る文書の Window のマイクロタスクの列（外側に利用者のコードが無ければ、リスナーの終わりに checkpoint。HTML §8.1.4.4。
+     *                   M6f-3B）。文書に属さない相手（利用者が作った信号など）は null
      */
     private static void dispatchToListener(ListenerTarget node, EventListenerEntry entry, Event event, @Nullable Microtasks microtasks) {
         if (entry.removed()) return; // 配送の途中で外した（先のリスナーの removeEventListener・信号の中止・once）
@@ -205,13 +168,6 @@ public class EventDispatcher {
             }
             if (microtasks != null) microtasks.exit();
         }
-    }
-
-    /** リスナーを持つ相手の Window のマイクロタスクの列。文書に属さない相手（利用者が作った信号など）は null。 */
-    private static @Nullable Microtasks microtasksOf(ListenerTarget target) {
-        if (target instanceof DomWindow w) return w.microtasks();
-        if (target instanceof HtmlNode n && DocumentLink.find(n) instanceof HtmlDocument doc) return doc.window().microtasks();
-        return null;
     }
 
     private static void setPhase(Event event, short phase) {
@@ -238,14 +194,6 @@ public class EventDispatcher {
             return ce.isImmediatePropagationStopped();
         }
         return false;
-    }
-
-    /**
-     * イベントの既定動作（Default Action）を実行するハンドラ。
-     */
-    @FunctionalInterface
-    public interface DefaultActionHandler {
-        void executeDefaultAction(Event event);
     }
 
     /**

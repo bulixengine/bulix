@@ -5,8 +5,6 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.scene.SceneHit;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.function.Supplier;
-
 /**
  * 1 つのビューの入力のジェスチャの途中経過（{@link EngineView#inputState()}。文書ごとに 1 つ。M4-4a で {@code UiView} の入れ子から出した）。
  * ホバー・押下・フォーカスの節は {@link io.github.bulixengine.core.dom.InteractionState} が持つので、ここにはドラッグ・クリック・送信の途中の値だけを
@@ -29,8 +27,8 @@ public final class InputSessionState {
     /** ポインターの状態（修飾キー・押しているボタン・種別・時刻）。 */
     public final PointerTracker pointer;
     /**
-     * 入力のイベントを送る口（{@link EventScope}）: 入力は、ビューの今の文書の中だけで続く。入力の部品は節の {@code dispatchEvent} を直に呼ばない
-     * （{@code InputEventScopeGuardTest}）。
+     * 入力のイベントを送る口（{@link EventScope}）: 入力は、この文書の中だけで続く（文書が替われば、この状態ごと新しくなる）。入力の部品は節の
+     * {@code dispatchEvent} を直に呼ばない（{@code EventScopeGuardTest}）。
      */
     public final EventScope events;
     /** 押下時にヒットした描画層の結果。click のアクション名を GUI へ返すときに使う。 */
@@ -44,9 +42,9 @@ public final class InputSessionState {
     public double lastClickTime = Double.NEGATIVE_INFINITY;
 
     /** {@code pointer} はビューの持ち物（文書が替わっても、押しているボタンと修飾キーは続く）。 */
-    InputSessionState(PointerTracker pointer, Supplier<@Nullable HtmlNode> root) {
+    InputSessionState(PointerTracker pointer, EventScope events) {
         this.pointer = pointer;
-        this.events = new EventScope(root);
+        this.events = events;
     }
 
     /** 要素 {@code target}（{@code hit} を当てた所。無ければ null）を押した。 */

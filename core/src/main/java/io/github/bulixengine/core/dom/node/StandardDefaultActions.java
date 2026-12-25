@@ -1,133 +1,63 @@
 package io.github.bulixengine.core.dom.node;
 
-import io.github.bulixengine.web.KeyboardEvent;
-import io.github.bulixengine.web.WheelEvent;
-import io.github.bulixengine.web.Event;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-
 import io.github.bulixengine.core.dom.element.ElementRole;
+import io.github.bulixengine.web.Event;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 
 /**
- * HTML 標準の既定動作（Default Actions）。
- *
- * クリック（popover の開閉と、部品・ラベル・{@code summary}・リンクの動作 {@link ClickActivation}）・ホイール・Esc。
+ * クリックの既定の動作。行うのは {@link EventScope} だけで、文書と的は渡されたものを使う（M6a-16）。利用者のクリック（{@link #click}）は、外側の popover も閉じる。
+ * 頁のコードが送ったクリック（{@link #scripted}）は閉じない（Chrome と同じ）。ほかの種類のイベントに既定の動作は無く、キーとホイールの動作は入力の口が行う。
  */
-public class StandardDefaultActions {
+public final class StandardDefaultActions {
+    private StandardDefaultActions() {}
 
-    public static void execute(Event event, DefaultActionContext ctx) {
-        if (event == null || event.isDefaultPrevented()) return;
-        Object targetObj = event.getTarget();
-        if (!(targetObj instanceof HtmlNode target)) return;
-
-        String type = event.getType().toLowerCase(Locale.ROOT);
-
-        switch (type) {
-            case "click" -> handleClick(target, ctx);
-            case "wheel" -> handleWheel(event, ctx);
-            case "keydown" -> handleKeyDown(event, target, ctx);
-        }
+    /** 頁のコードが送ったイベント（{@code dispatchEvent}・{@code click()}）の既定の動作。 */
+    static void scripted(EventScope scope, HtmlNode target, Event event) {
+        if (event.getType().equalsIgnoreCase("click") && !FormRules.insideDisabledControl(target)) activate(scope, target, invoked(scope, target), null);
     }
 
-    private static void handleClick(HtmlNode target, DefaultActionContext ctx) {
-        if (FormRules.insideDisabledControl(target)) { // 無効な部品に押す動作は無い
-            pressedDisabled(target);
-            return;
-        }
-        // Popover: 外側のクリックで auto の popover を閉じ（light dismiss）、popovertarget の要素は開閉する（HTML §6.12）
-        HtmlNode invoker = popoverInvoker(target);
-        HtmlNode invoked = invoker != null ? TreeOps.root(invoker).getElementById(invoker.attrs.get("popovertarget")) : null;
-        lightDismiss(target, invoked);
-        if (invoker != null && invoked instanceof io.github.bulixengine.core.dom.node.HtmlElement pop
-                && pop.hasAttribute("popover")) {
-            String action = invoker.attrs.getOrDefault("popovertargetaction", "toggle").toLowerCase(Locale.ROOT);
-            switch (action) {
-                case "show" -> pop.showPopover();
-                case "hide" -> pop.hidePopover();
-                default -> pop.togglePopover();
-            }
-            return;
-        }
-        ClickActivation.run(target, ctx);
+    /** 利用者のクリックの既定の動作（{@code context} は結果をホストへ伝える口）。 */
+    public static EventScope.DefaultAction click(DefaultActionContext context) {
+        return (scope, target, event) -> {
+            Invoked popover = invoked(scope, target);
+            TopLayerOps.lightDismiss(scope, popover != null ? popover.element : null, open -> event.composedPath().contains(open));
+            activate(scope, target, popover, context);
+        };
     }
 
     /** 無効な部品かその中が押された: 部品は何もしないが、外側の popover は閉じる。 */
-    public static void pressedDisabled(HtmlNode target) {
-        lightDismiss(target, null);
+    public static void pressedDisabled(EventScope scope, HtmlNode target) {
+        TopLayerOps.lightDismiss(scope, null, open -> open.contains(target));
     }
 
-    private static void handleWheel(Event event, DefaultActionContext ctx) {
-        if (event instanceof WheelEvent we && ctx != null) {
-            ctx.scroll(we.getDeltaX(), we.getDeltaY());
+    /** {@code Esc}: いちばん手前の popover かモーダル dialog を閉じる。閉じるもの（{@code cancel} で断ったものも）があったか。 */
+    public static boolean dismissTopmost(EventScope scope) { return TopLayerOps.dismissTopmost(scope); }
+
+    private static void activate(EventScope scope, HtmlNode target, @Nullable Invoked popover, @Nullable DefaultActionContext context) {
+        if (popover == null) {
+            ClickActivation.run(scope, target, context);
+            return;
+        }
+        switch (popover.action) {
+            case "show" -> popover.element.showPopover();
+            case "hide" -> popover.element.hidePopover();
+            default -> popover.element.togglePopover();
         }
     }
 
-    /** 欄の Enter の送信は、信頼されたキーだけが起こす（{@link FormController#submitImplicitly}。入力の口が呼ぶ）。 */
-    private static void handleKeyDown(Event event, HtmlNode target, DefaultActionContext ctx) {
-        if (event instanceof KeyboardEvent ke) {
-            String key = ke.getKey();
-            if ("Escape".equals(key) || "Esc".equals(key)) {
-                closeTopmostOnEscape(target);
-                return;
-            }
-        }
-    }
+    /** ボタンが開閉する popover（HTML §6.12 の {@code popovertarget}）と、{@code popovertargetaction}。 */
+    private record Invoked(HtmlElement element, String action) {}
 
-    /** {@code popovertarget} を持つボタン（自身か祖先）。 */
-    private static HtmlNode popoverInvoker(HtmlNode target) {
+    /** {@code target} か祖先のボタンが開閉する popover（ボタンか popover が文書に無ければ null）。 */
+    @Nullable
+    private static Invoked invoked(EventScope scope, HtmlNode target) {
         for (HtmlNode cur = target; cur != null; cur = cur.parent) {
-            if (cur.attrs != null && cur.attrs.containsKey("popovertarget")
-                    && (cur.is(io.github.bulixengine.core.dom.element.ElementRole.BUTTON) || cur.is(io.github.bulixengine.core.dom.element.ElementRole.INPUT))) return cur;
+            if (cur.attrs == null || !cur.attrs.containsKey("popovertarget") || !(cur.is(ElementRole.BUTTON) || cur.is(ElementRole.INPUT))) continue;
+            return scope.shows(cur) && scope.root().getElementById(cur.attrs.get("popovertarget")) instanceof HtmlElement e && e.hasAttribute("popover")
+                    ? new Invoked(e, cur.attrs.getOrDefault("popovertargetaction", "toggle").toLowerCase(Locale.ROOT)) : null;
         }
         return null;
-    }
-
-    /** auto（既定）か hint の popover か。manual は light dismiss と Esc の対象外。 */
-    private static boolean isAutoPopover(HtmlNode n) {
-        if (n.attrs == null || !n.attrs.containsKey("popover")) return false;
-        String v = n.attrs.get("popover");
-        return v == null || v.isEmpty() || "auto".equalsIgnoreCase(v) || "hint".equalsIgnoreCase(v);
-    }
-
-    private static boolean contains(HtmlNode ancestor, HtmlNode node) {
-        for (HtmlNode cur = node; cur != null; cur = cur.parent) if (cur == ancestor) return true;
-        return false;
-    }
-
-    /** 文書順に、閉じられる（不活性でない、表示中の auto popover とモーダルの dialog）を集める。 */
-    private static void collectDismissable(HtmlNode node, List<io.github.bulixengine.core.dom.node.HtmlElement> out) {
-        if (node instanceof io.github.bulixengine.core.dom.node.HtmlElement el && !el.isInertState()) {
-            if ((isAutoPopover(el) && el.isPopoverOpen())
-                    || ("dialog".equalsIgnoreCase(el.tag) && el.isModalOpen())) out.add(el);
-        }
-        for (HtmlNode child : node.children) collectDismissable(child, out);
-    }
-
-    /** クリックが表示中の auto popover の外（かつ、その popover を開閉するボタンの外）なら閉じる。 */
-    private static void lightDismiss(HtmlNode clicked, HtmlNode invokedByClick) {
-        List<io.github.bulixengine.core.dom.node.HtmlElement> open = new ArrayList<>();
-        collectDismissable(TreeOps.root(clicked), open);
-        for (var el : open) {
-            if (!isAutoPopover(el) || "dialog".equalsIgnoreCase(el.tag) && el.isModalOpen()) continue;
-            if (contains(el, clicked) || el == invokedByClick) continue;
-            el.hidePopover();
-        }
-    }
-
-    /** Esc: いちばん手前（文書順で最後）の popover かモーダル dialog を閉じる。dialog は先に cancel を送り、止められたら閉じない。 */
-    private static void closeTopmostOnEscape(HtmlNode target) {
-        List<io.github.bulixengine.core.dom.node.HtmlElement> open = new ArrayList<>();
-        collectDismissable(TreeOps.root(target), open);
-        if (open.isEmpty()) return;
-        var top = open.get(open.size() - 1);
-        if ("dialog".equalsIgnoreCase(top.tag) && top.isModalOpen()) {
-            CoreEvent cancel = new CoreEvent("cancel", false, true);
-            if (EventScope.of(top).send(top, cancel) && !cancel.isDefaultPrevented()) top.close();
-        } else {
-            top.hidePopover();
-        }
     }
 }

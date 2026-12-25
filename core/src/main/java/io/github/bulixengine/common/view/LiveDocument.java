@@ -4,6 +4,7 @@ import io.github.bulixengine.common.document.Document;
 import io.github.bulixengine.common.document.SheetLoader;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.DocumentOwner;
+import io.github.bulixengine.core.dom.node.EventScope;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.LayoutQuery;
@@ -92,7 +93,7 @@ final class LiveDocument implements DocumentOwner {
         this.scene3d = new Scene3DWorlds(view, settings.ids, interaction.changeLedger());
         this.edits = new DomEdits(view, interaction);
         this.timers = new UiTimers(settings.sessionId, settings.ids, () -> settings.clock.now(), () -> settings.errors);
-        this.input = new InputSessionState(settings.pointer, this::root);
+        this.input = new InputSessionState(settings.pointer, EventScope.over(root()));
         // スクロールの口はスクロール量だけの更新（ホイールと同じ）。面は問いのスレッドで選ぶ（M8-21）
         this.query = new BoxLayoutQuery(scroll, requests::reposition, view::queryFrame, smooth);
     }
