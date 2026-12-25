@@ -37,7 +37,7 @@ public sealed interface HostInput {
         return new Key(down, key, code, modifiers, repeat);
     }
 
-    /** 確定した文字（フォーカスのあるテキスト欄へ入る）。 */
+    /** 確定した文字（フォーカスのあるテキスト欄へ入る）。IME の変換の途中なら、未確定の文字とは別に入り、変換は続く（変換の確定は {@link #compositionEnd}）。 */
     static Text text(String text) {
         return new Text(text);
     }

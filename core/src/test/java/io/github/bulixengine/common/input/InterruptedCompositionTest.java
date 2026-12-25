@@ -33,12 +33,12 @@ import org.junit.jupiter.api.Test;
  * 同じ順で知らせを送るかは、ここでは見ない。
  */
 class InterruptedCompositionTest {
-    private static final String[] TARGETS = {"<input id=%s value=%s>", "<textarea id=%s>%s</textarea>", "<div id=%s contenteditable>%s</div>"};
-    private static final String FIELD = TARGETS[0], HOST = TARGETS[2];
+    static final String[] TARGETS = {"<input id=%s value=%s>", "<textarea id=%s>%s</textarea>", "<div id=%s contenteditable>%s</div>"};
+    static final String FIELD = TARGETS[0], HOST = TARGETS[2];
     private static final String NEXT = "<!DOCTYPE html><body><input id=b value=DRAFT autofocus>";
 
     /** 変換する対象 {@code a}（中身は {@code abcdef}。キャレットは 2 文字目の後）と、別の対象 {@code b}（{@code DRAFT}）の頁 1 枚。 */
-    private static final class Page implements AutoCloseable {
+    static final class Page implements AutoCloseable {
         final List<String> errors = new ArrayList<>(), log = new ArrayList<>();
         final View view;
         final HTMLElement a;
@@ -147,7 +147,7 @@ class InterruptedCompositionTest {
     private static Page host() { return new Page(HOST, FIELD); }
 
     /** 全ての組を見て、破れた約束をまとめて落とす。 */
-    private static final class Wrong {
+    static final class Wrong {
         private final StringBuilder all = new StringBuilder();
         private int count, wrong;
 

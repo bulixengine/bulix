@@ -7,13 +7,14 @@ import io.github.bulixengine.common.view.PanelSpace;
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.NodeSlot;
+import io.github.bulixengine.core.dom.node.TextControlSelection;
 import io.github.bulixengine.core.dom.node.TextControls;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.scene.SceneLocation;
 import io.github.bulixengine.core.text.font.OutlineFontFace;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -58,8 +59,8 @@ final class FieldEditor implements TargetEditor {
     }
 
     /** 編集 1 つ。結果 {@code aim} は行う時に求め直す（{@code beforeinput} の受け手が値や選択を替えていれば、その後の所に行う）。 */
-    private final class FieldEdit implements Edit {
-        private final HtmlNode field;
+    private class FieldEdit implements Edit {
+        final HtmlNode field;
         private final Supplier<TextEditing.Result> aim;
         /** 変えた後の選択へ動かす置き場所（無ければ null）。 */
         @Nullable
@@ -73,9 +74,13 @@ final class FieldEditor implements TargetEditor {
             this.aim = aim;
         }
 
+        TextEditing.Result aim() {
+            return aim.get();
+        }
+
         @Override
         public boolean stands() {
-            result = aim.get();
+            result = aim();
             return result.handled() && (!result.changed() || TargetEditor.writable(view, field));
         }
 
@@ -91,12 +96,17 @@ final class FieldEditor implements TargetEditor {
             String was = TextControls.value(field);
             changed = result.changed() && !was.equals(result.text());
             if (changed) fields.write(field, result.text());
-            TextControls.select(field, result.anchor(), result.caret());
+            if (result.changed()) TextControls.edited(field, was, result.from(), result.from() + result.removed(was), result.inserted()); // 同じ文字を打っても、利用者が替えた
+            select(result);
             if (goal != null) goal.move(result.caret());
             if (!changed) return true;
             history.unit().add(EditStep.Replaced.of(field, was, result.text()));
             history.unit().after(selected());
             return true;
+        }
+
+        void select(TextEditing.Result now) {
+            TextControls.select(field, now.anchor(), now.caret());
         }
 
         @Override
@@ -110,22 +120,63 @@ final class FieldEditor implements TargetEditor {
         }
     }
 
+    /**
+     * 変換の文字 {@code s} を、変換の決めた範囲 {@code range}（無ければ null で、何もしない）に替える編集。キャレットは、{@code follows}（範囲を渡す）が真なら入れた
+     * 文字の後ろへ移り、でなければ頁の作った選択を、同じ文字を指したままにする。
+     */
+    private final class Commit extends FieldEdit {
+        private final String s;
+        private final Supplier<int[]> range;
+        private final Predicate<int[]> follows;
+        private boolean follow;
+
+        Commit(HtmlNode field, String s, Supplier<int[]> range, Predicate<int[]> follows) {
+            super(field, null, null);
+            this.s = s;
+            this.range = range;
+            this.follows = follows;
+        }
+
+        @Override
+        TextEditing.Result aim() {
+            int[] at = range.get();
+            if (at == null) return TextEditing.Result.IGNORED;
+            TextEditing.Result r = TextEditing.replace(new TextEditing.State(new TextControlSelection(at[0], at[1], false)), TextControls.value(field), s, "insertText");
+            follow = follows.test(at);
+            return follow ? r : kept(r, at, state(field));
+        }
+
+        /** 今の選択 {@code st} を、範囲 {@code at} が入れた文字に替わった後の値の上へ移す。境目は、選んでいた側に付く。 */
+        private static TextEditing.Result kept(TextEditing.Result r, int[] at, TextEditing.State st) {
+            int end = at[0] + r.inserted().length(), d = end - at[1];
+            int lo = st.start() >= at[1] ? st.start() + d : st.start() <= at[0] ? st.start() : end;
+            int hi = !st.hasSelection() ? lo : st.end() <= at[0] ? st.end() : st.end() >= at[1] ? st.end() + d : end;
+            return st.anchor() <= st.caret() ? r.select(lo, hi) : r.select(hi, lo);
+        }
+
+        @Override
+        void select(TextEditing.Result now) {
+            if (follow) super.select(now);
+            else TextControls.shift(field, now.anchor(), now.caret());
+        }
+    }
+
     private final EngineView view;
     private final FieldInput fields;
     private final EditHistory history;
-    /** 欄に置く変換の状態（未確定文字列は確定するまで値に入れず、重ね描きだけに出す。外れた欄の変換は、そこで終わる）。 */
-    private final NodeSlot<TextEditing.State> states = new NodeSlot<>();
+    /** 続いている変換（無ければ null）。 */
+    private final Supplier<Composition> composing;
 
-    FieldEditor(EngineView view, FieldInput fields, EditHistory history) {
+    FieldEditor(EngineView view, FieldInput fields, EditHistory history, Supplier<Composition> composing) {
         this.view = view;
         this.fields = fields;
         this.history = history;
+        this.composing = composing;
     }
 
-    /** 欄の編集の状態（無ければ値の末尾にキャレットを置いて作る）。 */
+    /** 欄の選択（要素が持つものを、値の範囲に収めて読む。初めてなら、キャレットは値の末尾）。 */
     TextEditing.State state(HtmlNode field) {
-        var selection = TextControls.selection(field); // 選択は要素が持つ（値の範囲に収めて返る）
-        return states.getOrCreate(field, () -> new TextEditing.State(selection));
+        return new TextEditing.State(TextControls.selection(field));
     }
 
     private static boolean multiline(HtmlNode field) {
@@ -175,25 +226,30 @@ final class FieldEditor implements TargetEditor {
 
     // ---- IME ----
 
-    @Override
-    public void compositionStart(HtmlNode field) {
-        state(field).startComposition();
-        fields.events().send(field, CoreEvent.composition("compositionstart", ""));
+    /** {@code field} で続いている変換（無ければ null）。 */
+    @Nullable
+    private Composition composing(HtmlNode field) {
+        Composition c = composing.get();
+        return c != null && c.target() == field ? c : null;
     }
 
-    @Override
-    public void compositionUpdate(HtmlNode field, @Nullable String data, int cursor) {
-        TextEditing.State st = state(field);
-        if (!st.isComposing()) st.startComposition();
-        st.updateComposition(data, cursor);
-        fields.events().send(field, CoreEvent.composition("compositionupdate", st.compositionText));
+    /** {@code c} が、まだ続いている変換か。 */
+    boolean composes(Composition c) {
+        return composing.get() == c;
     }
 
-    @Override
-    public void compositionEnd(HtmlNode field, @Nullable String data) {
-        TextEditing.State st = state(field);
-        String composed = st.endComposition(), committed = data != null ? data : composed;
-        if (fields.events().send(field, CoreEvent.composition("compositionend", committed)) && !committed.isEmpty()) type(field, committed);
+    boolean writable(HtmlNode field) {
+        return TargetEditor.writable(view, field);
+    }
+
+    /** 変換のイベントを送る。続けてよいか。 */
+    boolean tell(HtmlNode field, String type, String data) {
+        return fields.events().send(field, CoreEvent.composition(type, data));
+    }
+
+    /** 変換の文字を値に入れる（{@link Commit}）。 */
+    void commit(HtmlNode field, String s, Supplier<int[]> range, Predicate<int[]> follows) {
+        history.perform(new Commit(field, s, range, follows));
     }
 
     // ---- ポインタ ----
@@ -265,15 +321,26 @@ final class FieldEditor implements TargetEditor {
 
     @Override
     public boolean focus(HtmlNode field) {
-        TextEditing.State st = state(field);
-        return !st.hasSelection() && !st.isComposing() && TargetEditor.writable(view, field);
+        return !state(field).hasSelection() && composing(field) == null && writable(field);
     }
 
     @Override
     public void overlay(OverlayOps out, HtmlNode field, boolean caret) {
         SceneLocation loc = view.locate(field);
         OutlineFontFace face = face(loc);
-        if (face != null) TextFieldOverlay.build(out, field.key(), loc, face, TextControls.value(field), multiline(field), state(field), caret);
+        if (face != null) TextFieldOverlay.build(out, field.key(), loc, face, TextControls.value(field), multiline(field), shown(field), caret);
+    }
+
+    /** 重ね描きに出す選択と未確定の文字: 変換の文字は、頁がキャレットを移していても、入る所に出す。 */
+    private TextEditing.State shown(HtmlNode field) {
+        TextEditing.State st = state(field);
+        Composition c = composing(field);
+        if (c == null || c.text().isEmpty()) return st;
+        int[] at = c.place();
+        TextEditing.State out = at == null ? new TextEditing.State(st.caret()) // 入る所が無くなった: 続けて打てば、今のキャレットへ入る
+                : at[0] == st.start() && at[1] == st.end() ? st.detached() : new TextEditing.State(new TextControlSelection(at[0], at[1], false));
+        out.updateComposition(c.text(), c.cursor());
+        return out;
     }
 
     /** 重ね描きのキャレットの矩形（書体が無ければ、欄の内側の左端）。 */
@@ -291,9 +358,10 @@ final class FieldEditor implements TargetEditor {
     @Override
     public EditSnapshot snapshot(HtmlNode field, float[] caret) {
         TextEditing.State st = state(field);
-        String value = TextControls.value(field), composed = st.isComposing() ? st.compositionText : "";
+        Composition c = composing(field);
+        String value = TextControls.value(field), composed = c == null ? "" : c.text();
         int start = st.start(), end = st.end(), n = EditSnapshot.AROUND;
-        return new EditSnapshot(start, end, st.caret() < st.anchor(), composed, Math.clamp(st.compositionCursor, 0, composed.length()), caret,
+        return new EditSnapshot(start, end, st.caret() < st.anchor(), composed, c == null ? 0 : c.cursor(), caret,
                 value.substring(Math.max(0, start - n), start), value.substring(end, Math.min(value.length(), end + n)));
     }
 

@@ -14,11 +14,13 @@ import io.github.bulixengine.core.dom.node.EditableDom;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.HtmlSelection;
+import io.github.bulixengine.core.dom.node.HtmlText;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.platform.window.KeyCodes;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * {@code contenteditable} の編集の根の編集（M6a-9）。
@@ -60,7 +62,6 @@ final class HostEditor implements TargetEditor {
 
         @Override
         public boolean ask() {
-            finish();
             return stands() && events.before(host, type, data, false, at.start(), at.end());
         }
 
@@ -74,6 +75,7 @@ final class HostEditor implements TargetEditor {
         @Override
         public boolean make() {
             if (!stands()) return false;
+            if (composing(host) != null) take(now, at);
             EditHistory.Unit unit = history.unit();
             int steps = unit.size(), caret = change.apply(new EditTree(document(), unit), now, at);
             if (caret >= 0) settle(host, caret, selects);
@@ -97,26 +99,25 @@ final class HostEditor implements TargetEditor {
     private record Kept(DomPoint at, Spot spot) { }
 
     private final EngineView view;
-    private final DomInputEvents events;
-    private final EditHistory history;
+    final DomInputEvents events;
+    final EditHistory history;
+    /** 続いている変換（無ければ null）。 */
+    private final Supplier<Composition> composing;
     /** 最後に読んだ平文（箱の同じ部分を次に使う。フォーカスが離れたら捨てる）。 */
     @Nullable
     private EditText text;
     @Nullable
     private Kept kept;
-    /** 今の変換（始まりの知らせから終わりまで。無ければ null）。 */
-    @Nullable
-    private HostComposition composition;
 
-    HostEditor(EngineView view, EditHistory history) {
+    HostEditor(EngineView view, EditHistory history, Supplier<Composition> composing) {
         this.view = view;
         this.events = new DomInputEvents(view);
         this.history = history;
+        this.composing = composing;
     }
 
-    /** フォーカスが編集の根から離れた: 変換を終え、読んだ平文を捨てる。 */
+    /** フォーカスが編集の根から離れた: 読んだ平文を捨てる。 */
     void leave() {
-        finish();
         text = null;
         kept = null;
     }
@@ -125,7 +126,7 @@ final class HostEditor implements TargetEditor {
 
     /** {@code host} の今の平文（未反映の変更があれば組んでから。描かれていなければ null）。 */
     @Nullable
-    private EditText read(HtmlNode host) {
+    EditText read(HtmlNode host) {
         view.queryFrame();
         return shown(host);
     }
@@ -140,16 +141,16 @@ final class HostEditor implements TargetEditor {
 
     /** 状態の問いのための {@link #read}: 組むのは、編集の根の中か祖先に変更があるときだけ。 */
     @Nullable
-    private EditText peek(HtmlNode host) {
+    EditText peek(HtmlNode host) {
         view.queryFrame(host);
         return shown(host);
     }
 
     /** ビューの今の文書（編集の根から引かない。受け手が根を別のビューへ移すと、そのビューの文書になる）。 */
-    private HtmlDocument document() { return (HtmlDocument) view.domDocument(); }
+    HtmlDocument document() { return (HtmlDocument) view.domDocument(); }
 
     /** {@code host} の中の選択（無ければ、始めに置く）。 */
-    private HtmlSelection selection(HtmlNode host) {
+    HtmlSelection selection(HtmlNode host) {
         HtmlSelection sel = DomSelectionNav.selectionInside(host);
         if (sel != null) return sel;
         sel = (HtmlSelection) document().getSelection();
@@ -167,13 +168,13 @@ final class HostEditor implements TargetEditor {
 
     /** 選択を {@code in} に替える編集の範囲（編集できる所に無ければ null）。 */
     @Nullable
-    private Cut chosen(EditText now, String in) {
+    Cut chosen(EditText now, String in) {
         return cut(now, in, now.editRange(selection(now.host())));
     }
 
     /** 範囲 {@code r} を {@code in} に替える編集の範囲（イベントへ渡すのは {@code r} そのもの）。 */
     @Nullable
-    private static Cut cut(EditText now, String in, DomPoint @Nullable [] r) {
+    static Cut cut(EditText now, String in, DomPoint @Nullable [] r) {
         return r == null ? null : now.selected(now.offsetOf(r[0]), now.offsetOf(r[1]), in, r[0], r[1]);
     }
 
@@ -197,7 +198,7 @@ final class HostEditor implements TargetEditor {
     }
 
     /** 変えた DOM を組み直し、キャレットを平文の {@code caret} に置く（その前の {@code selects} 文字を選ぶ）。 */
-    private void settle(HtmlNode host, int caret, int selects) {
+    void settle(HtmlNode host, int caret, int selects) {
         EditText now = read(host);
         if (now == null) return;
         if (selects > 0) {
@@ -205,6 +206,15 @@ final class HostEditor implements TargetEditor {
             selection(host).collapse(from.node(), from.offset());
         }
         place(now, new Spot(Math.clamp(caret, 0, now.length())), selects > 0);
+    }
+
+    /** 平文の範囲 {@code at} の文字を、利用者がこれから替える（同じ文字を打つなら DOM は変わらないが、もう変換の文字ではない）。 */
+    private static void take(EditText now, Cut at) {
+        for (int k = at.from(); k < at.to(); k++) {
+            EditBlock.Place p = now.place(k);
+            EditParagraph.Item it = p.line().item(p.at());
+            if (it != null && it.isText()) ((HtmlText) it.node()).taken(it.raw(), it.rawEnd());
+        }
     }
 
     /** 範囲を消し、キャレットの位置を返す（隣に消す物の無いキャレットなら -1: 何も起きない）。 */
@@ -219,7 +229,7 @@ final class HostEditor implements TargetEditor {
      * 平文の範囲 {@code at} を {@code s} に替え、入れた文字の終わりの位置を返す。範囲の始めの文字の節に入っている分は、その節の中で替える（打った文字は、
      * 選んでいた文字と同じ太字やリンクの中に残る）。
      */
-    private int replace(EditTree tree, EditText now, Cut at, String s) {
+    int replace(EditTree tree, EditText now, Cut at, String s) {
         int keep = s.isEmpty() ? at.from() : now.sameText(at.from(), at.to());
         EditDelete.run(tree, now, keep, at.to(), at.fills());
         return write(tree, keep < at.to() && !s.isEmpty() ? read(now.host()) : now, at.from(), keep, s);
@@ -354,83 +364,24 @@ final class HostEditor implements TargetEditor {
 
     // ---- IME ----
 
-    @Override
-    public void compositionStart(HtmlNode host) {
-        begin(host);
-        events.composition(host, "compositionstart", "");
+    /** {@code c} が、まだ続いている変換か。 */
+    boolean composes(Composition c) {
+        return composing.get() == c;
     }
 
-    private HostComposition begin(HtmlNode host) {
-        finish();
-        return composition = new HostComposition(host, document());
-    }
-
-    /** {@code host} の今の変換（無ければ null）。 */
+    /** {@code host} で続いている変換（無ければ null）。 */
     @Nullable
-    private HostComposition composition(HtmlNode host) {
-        return composition != null && composition.host == host ? composition : null;
+    private Composition composing(HtmlNode host) {
+        Composition c = composing.get();
+        return c != null && c.target() == host ? c : null;
     }
 
-    /**
-     * 未確定文字列を替える: 前の未確定文字列（まだ無ければ選択）を選んで打つのと同じ置き換えで、変更は変換の間 1 つの操作に溜まる。何も置き換えずに始めた
-     * 変換が空になったら、溜めた変更を戻す（頁が間に中身を替えていて戻せなければ、文字だけを消す）。受け手が変換を終わらせたら、続けない。
-     */
-    @Override
-    public void compositionUpdate(HtmlNode host, @Nullable String data, int cursor) {
-        HostComposition c = composition(host);
-        if (c == null) c = begin(host);
-        String s = data != null ? data : "";
-        events.composition(host, "compositionupdate", s);
-        EditText now = composed(c);
-        Cut cut = now == null ? null : aim(c, now, s);
-        if (cut == null) return;
-        events.before(host, "insertCompositionText", s, true, cut.start(), cut.end()); // 変換中の入力は取り消せない
-        now = composed(c);
-        cut = now == null ? null : aim(c, now, s);
-        if (cut == null) return;
-        if (c.find(now) != cut.from()) history.push(c.release()); // 頁が書き替えた: そこまでを 1 つの操作にして、始め直す
-        c.open(selected(host), cut);
-        int from = s.isEmpty() && c.undoable() && history.takeBack(c.unit(), 0) ? c.origin(cut.from())
-                : replace(new EditTree(document(), c.unit()), now, cut, s) - s.length();
-        int caret = Math.clamp(cursor, 0, s.length());
-        settle(host, from + caret, 0);
-        c.wrote(read(host), cut.from(), from, s, caret);
-        c.unit().after(selected(host));
-        events.after(host, "insertCompositionText", s, true);
+    boolean writable(HtmlNode host) {
+        return TargetEditor.writable(view, host);
     }
 
-    /** 変換 {@code c} が今も続いていて、文字を入れられるなら、編集の根の今の平文（でなければ null）。 */
-    @Nullable
-    private EditText composed(HostComposition c) {
-        return composition == c && TargetEditor.writable(view, c.host) ? read(c.host) : null;
-    }
-
-    /**
-     * {@code s} に替える範囲: 変換 {@code c} の未確定の文字。まだ無いか、頁が書き替えてもう無ければ、今の選択（Chrome と同じ）。空に替えるのは自分の文字だけなので、
-     * それが無ければ何も変えない（null。取り消しが、頁の書いた文章や選択を消さない）。
-     */
-    @Nullable
-    private Cut aim(HostComposition c, EditText now, String s) {
-        int from = c.isEmpty() ? -1 : c.find(now), to = from + c.length();
-        if (from >= 0) return new Cut(from, to, true, now.pointAt(from, false), now.caretAt(to));
-        return s.isEmpty() ? null : chosen(now, s);
-    }
-
-    /** {@code data} が null なら（フォーカスが離れる）、入れてある文字のまま確定する。 */
-    @Override
-    public void compositionEnd(HtmlNode host, @Nullable String data) {
-        HostComposition c = composition(host);
-        String committed = data != null ? data : c == null ? "" : c.left(read(host));
-        if (data != null && (!data.isEmpty() || c != null && !c.isEmpty())) compositionUpdate(host, data, data.length());
-        finish();
-        events.composition(host, "compositionend", committed);
-    }
-
-    /** 変換の途中なら、そこまでの変更を 1 つの操作として履歴に積んで終える。 */
-    void finish() {
-        HostComposition c = composition;
-        composition = null;
-        if (c != null) history.push(c.release());
+    boolean focused(HtmlNode host) {
+        return view.interactionState().focusedNode() == host;
     }
 
     // ---- ポインタ ----
@@ -527,12 +478,11 @@ final class HostEditor implements TargetEditor {
     /** 選択が編集の根の中に無ければ始めに置く（スクリプトが置いた選択は変えない）。 */
     @Override
     public boolean focus(HtmlNode host) {
-        if (composition != null && composition.host != host) finish();
         if (DomSelectionNav.selectionInside(host) == null) {
             selection(host);
             (document()).takeSelectionChange(); // 今描いている重ね描きに入る
         }
-        return selection(host).isCollapsed() && composition == null;
+        return selection(host).isCollapsed() && composing(host) == null;
     }
 
     @Override
@@ -540,10 +490,10 @@ final class HostEditor implements TargetEditor {
         EditText now = peek(host);
         HtmlSelection sel = DomSelectionNav.selectionInside(host);
         if (now == null || sel == null) return;
-        HostComposition c = composition(host);
-        int from = c == null || c.isEmpty() ? -1 : c.find(now);
+        Composition c = composing(host);
+        int[] own = c == null ? null : c.place();
         EditOverlay.paint(out, new EditLines(view, now), now.offsetOf(DomSelectionNav.startPoint(sel)), now.offsetOf(DomSelectionNav.endPoint(sel)),
-                Math.max(from, 0), from < 0 ? 0 : from + c.length(), caret ? focusSpot(now, sel) : null);
+                own == null ? 0 : own[0], own == null ? 0 : own[1], caret ? focusSpot(now, sel) : null);
     }
 
     @Override
@@ -558,8 +508,8 @@ final class HostEditor implements TargetEditor {
         EditText now = shown(host);
         Selected sel = selected(host);
         int a = now.offsetOf(sel.anchor()), b = now.offsetOf(sel.focus()), start = Math.min(a, b), end = Math.max(a, b), n = EditSnapshot.AROUND;
-        HostComposition c = composition(host);
-        String composed = c == null ? "" : c.left(now);
+        Composition c = composing(host);
+        String composed = c == null || c.place() == null ? "" : c.text(); // 頁が書き替えて、もう自分の文字と分からなければ無い
         return new EditSnapshot(start, end, b < a, composed, composed.isEmpty() ? 0 : c.cursor(), caret,
                 now.text(Math.max(0, start - n), start), now.text(end, Math.min(now.length(), end + n)));
     }

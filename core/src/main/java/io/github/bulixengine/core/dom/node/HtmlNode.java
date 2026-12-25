@@ -345,6 +345,11 @@ public class HtmlNode implements Node, ListenerTarget {
         if (parent != null) parent.removeChild(this);
     }
 
+    /** 利用者の編集が、これからこの節を外す（中の文字の印は、その分だけ縮む。{@link TextMark}）。 */
+    public void taken() {
+        if (ownerDocument != null) ownerDocument.live.taken(this);
+    }
+
     /**
      * 子の並びを {@code next}（今の子と、どこにも付いていない節）にする: 残る子は付いたまま順だけが替わり、消えた子だけが外れ、増えた子だけが加わる
      * （一覧の行。{@link TreeOps#arrange}）。

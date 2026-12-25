@@ -729,3 +729,12 @@ M6a-17 | InterruptedCompositionTest#theRestOfACompositionNeverReachesAnotherTarg
 M6a-17 | InterruptedCompositionTest#theRestOfACompositionNeverReachesTheNextDocument | 変換の途中に View.load() で文書を替えると、前の文書の変換の続きが新しい文書の欄に入った（不具合 22）
 M6a-17 | InterruptedCompositionTest#aSecondStartEndsTheFirst, InterruptedCompositionTest#aFieldThatChangesItsKindStillEnds | 終わりの来ないまま次の変換が始まると前の未確定の文字が消え、変換の途中で欄の種類が変わると変換中の印が残った
 M6a-17 | WindowChromeTest#aStrandedCompositionTurnsTheImeOffOnce | 変換の途中に頁がフォーカスを次の欄へ移しても、窓の IME は前の変換を続けていた（不具合 22）
+M6a-18 | CompositionOwnershipTest#leavingAFieldNeverReplacesTheSelectionOfThePage, CompositionModelTest#everyInterruptionOfAnInput, CompositionModelTest#everyInterruptionOfATextArea | 入力欄の変換の途中か、終わりのイベントの受け手の中で頁が値か選択を替えてからフォーカスが離れると、自動の確定が、頁の選んだ文章を未確定の文字で上書きした（不具合 23）
+M6a-18 | CompositionOwnershipTest#aCancelTellsTheTextOfThePageFromItsOwn, CompositionModelTest#everyInterruptionOfAHost, CompositionModelTest#everyInterruptionOfAHostWithRepeatedCharacters | 編集の根の未確定の文字の間に、頁がそれと同じ文字で終わる文字列を入れると、取り消しが頁の文字を消した（不具合 24）
+M6a-18 | CompositionEditsTest#anotherEditInTheMiddleIsKept, CompositionWalkTest#randomInterruptionsOfAHost | 変換の途中に打鍵・貼り付け・削除・Enter・取り消しが入ると、変換が黙って終わり、後の確定が未確定の文字と二重に入った
+M6a-18 | CompositionWalkTest#randomInterruptionsOfAnInput, CompositionWalkTest#randomInterruptionsOfATextArea, CompositionWalkTest#moreRandomInterruptionsOfAHost | 始まりの受け手が選び直すと頁の選択を置き換え、空の更新の後に頁が選んだ文章を次の文字が消し、離れた編集の根が選択を奪い返した
+M6a-18 | CompositionEditsTest#aTargetThatStopsBeingEditableIsLeftAlone, CompositionModelTest#everyInterruptionOfAnInput | 変換の無い時の空の確定（IME の遅れた取り消し）が、迷子の compositionend を頁へ送った
+M6a-18 | CompositionEditsTest#theCompositionLivesInItsParagraph | 変換の途中に頁が変換の段落を動かすと、取り消しても未確定の文字が残り、確定した文字が別の段落に入った
+M6a-18 | CompositionEditsTest#aDragInTheMiddleIsKept, TextMarkTest#whatTheUserErasesShrinksIt | 変換の途中に文字を引いて落とすと、変換が自分の文字を見失った
+M6a-18 | TextMarkTest#joinedTextKeepsItsMarkAndRanges | 変換の取り消しか削除で隣の文字の節が 1 つにまとまると、頁の選択がまとめた節の外へずれた
+M6a-18 | TextMarkTest#textInsideItSplitsIt, TextMarkTest#whatThePageRewritesIsThePages | 未確定の文字の間へ空文字を入れてから同じ文字に書き直すと、頁の文字を変換の文字と取り違えた

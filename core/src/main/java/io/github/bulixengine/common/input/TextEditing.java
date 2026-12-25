@@ -51,21 +51,9 @@ public final class TextEditing {
             return compositionText != null;
         }
 
-        public void startComposition() {
-            compositionText = "";
-            compositionCursor = 0;
-        }
-
         public void updateComposition(String text, int cursor) {
             compositionText = text != null ? text : "";
             compositionCursor = Math.max(0, Math.min(compositionText.length(), cursor));
-        }
-
-        public String endComposition() {
-            String committed = compositionText;
-            compositionText = null;
-            compositionCursor = 0;
-            return committed != null ? committed : "";
         }
 
         public boolean hasSelection() {
@@ -97,23 +85,30 @@ public final class TextEditing {
     /**
      * 編集の結果。{@code handled} はキーを使ったか、{@code changed} は文字列が変わるか（変わるなら
      * {@code text} が新しい値、{@code inputType} / {@code data} は {@code input} イベント用）。
-     * キャレットと選択は {@code caret} / {@code anchor} で、{@code changed} のときは適用が成功してから反映する。
+     * キャレットと選択は {@code caret} / {@code anchor} で、{@code changed} のときは適用が成功してから反映する。{@code from} は、前の文字列の、替えた所の始め
+     * （そこからの {@link #removed} 文字が、{@code data} になった）。
      */
     public record Result(boolean handled, boolean changed, String text, int caret, int anchor,
-                         String inputType, String data) {
-        static final Result IGNORED = new Result(false, false, null, 0, 0, null, null);
+                         String inputType, String data, int from) {
+        static final Result IGNORED = new Result(false, false, null, 0, 0, null, null, 0);
 
         static Result moved(State s) {
-            return new Result(true, false, null, s.caret(), s.anchor(), null, null);
+            return new Result(true, false, null, s.caret(), s.anchor(), null, null, 0);
         }
 
-        static Result edit(String text, int caret, String inputType, String data) {
-            return new Result(true, true, text, caret, caret, inputType, data);
+        /** 入れた文字（無ければ空）。 */
+        String inserted() {
+            return data == null ? "" : data;
+        }
+
+        /** 前の文字列 {@code was} から消えた文字の数。 */
+        int removed(String was) {
+            return was.length() - (text.length() - inserted().length());
         }
 
         /** 同じ編集の、後の選択だけを {@code anchor}〜{@code caret} にしたもの。 */
         Result select(int anchor, int caret) {
-            return new Result(handled, changed, text, caret, anchor, inputType, data);
+            return new Result(handled, changed, text, caret, anchor, inputType, data, from);
         }
     }
 
@@ -185,7 +180,8 @@ public final class TextEditing {
     static Result replace(State s, String text, String insertion, String inputType) {
         int from = s.start(), to = s.end();
         String next = text.substring(0, from) + insertion + text.substring(to);
-        return Result.edit(next, from + insertion.length(), inputType, insertion.isEmpty() ? null : insertion);
+        int caret = from + insertion.length();
+        return new Result(true, true, next, caret, caret, inputType, insertion.isEmpty() ? null : insertion, from);
     }
 
     // ------------------------------------------------------------------

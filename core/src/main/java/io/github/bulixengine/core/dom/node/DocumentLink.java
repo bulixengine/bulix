@@ -78,6 +78,7 @@ final class DocumentLink {
     /** 部分木（{@code <template>} の中身も）の節の文書を {@code doc} にする。{@code node} の文書がもう {@code doc} なら、下の節も済んでいる。 */
     static void bind(HtmlNode node, HtmlDocument doc) {
         if (node.ownerDocument == doc) return;
+        if (node.ownerDocument != null) node.ownerDocument.live.left(node);
         node.ownerDocument = doc;
         if (node.rare != null) node.rare.entered(doc);
         for (HtmlNode c : node.children) bind(c, doc);

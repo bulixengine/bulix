@@ -372,9 +372,7 @@ final class EditDelete {
             HtmlText p = (HtmlText) prior.node(), n = (HtmlText) next.node();
             boolean beside = p.getNextSibling() == n;
             if (beside) { // 隣に来た文字の節は 1 つにまとめる
-                String rest = n.getData();
-                tree.remove(n);
-                tree.replace(p, p.getLength(), 0, rest);
+                tree.join(p, n);
             }
             if (beside || p == n) {
                 int at = prior.rawEnd(), from = left != null ? left.raw() : at, to = right != null ? at + right.rawEnd() - right.raw() : at;

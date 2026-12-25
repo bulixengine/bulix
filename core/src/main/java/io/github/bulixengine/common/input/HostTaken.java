@@ -1,6 +1,7 @@
 package io.github.bulixengine.common.input;
 
 import io.github.bulixengine.common.input.DomSelectionNav.DomPoint;
+import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.HtmlRange;
 import io.github.bulixengine.core.dom.node.HtmlSelection;
@@ -32,7 +33,17 @@ final class HostTaken implements TargetEditor.Taken {
         this.host = host;
         this.range = (HtmlRange) sel.getRangeAt(0).cloneRange();
         this.text = sel.toString().replace('\u00A0', ' ');
-        this.pieces = pieces(sel);
+        this.pieces = pieces();
+    }
+
+    /** 文書 {@code document} の境界点 {@code p} の、空の範囲。 */
+    HostTaken(HtmlNode host, HtmlDocument document, DomPoint p) {
+        this.host = host;
+        this.range = new HtmlRange(document);
+        range.setStart(p.node(), p.offset());
+        range.collapse(true);
+        this.text = "";
+        this.pieces = pieces();
     }
 
     @Override
@@ -49,21 +60,34 @@ final class HostTaken implements TargetEditor.Taken {
     @Override
     public boolean stands() {
         HtmlSelection sel = DomSelectionNav.selectionInside(host);
-        if (sel == null || !at(DomSelectionNav.startPoint(sel), range.getStartContainer(), range.getStartOffset())
-                || !at(DomSelectionNav.endPoint(sel), range.getEndContainer(), range.getEndOffset())) return false;
-        List<Piece> now = pieces(sel);
+        return sel != null && DomSelectionNav.startPoint(sel).equals(start()) && DomSelectionNav.endPoint(sel).equals(end()) && intact();
+    }
+
+    DomPoint start() {
+        return new DomPoint((HtmlNode) range.getStartContainer(), range.getStartOffset());
+    }
+
+    DomPoint end() {
+        return new DomPoint((HtmlNode) range.getEndContainer(), range.getEndOffset());
+    }
+
+    /** 取った物が、選択に依らず、今もそのまま編集の根の中にあるか。 */
+    boolean intact() {
+        if (!DomSelectionNav.isInside(host, start().node()) || !DomSelectionNav.isInside(host, end().node())) return false;
+        List<Piece> now = pieces();
         if (now.size() != pieces.size()) return false;
         for (int i = 0; i < now.size(); i++) if (!now.get(i).same(pieces.get(i))) return false;
         return true;
     }
 
-    private static boolean at(DomPoint p, Object node, int offset) {
-        return p.node() == node && p.offset() == offset;
+    /** 取った物の節が、どれも編集の根の中に無いか（頁が節ごと組み直した）。 */
+    boolean dropped() {
+        return !pieces.isEmpty() && pieces.stream().noneMatch(p -> DomSelectionNav.isInside(host, p.node));
     }
 
-    /** 選択に掛かる節（文書の順）。費用は選んだ量に比例する。 */
-    private static List<Piece> pieces(HtmlSelection sel) {
-        DomPoint start = DomSelectionNav.startPoint(sel), end = DomSelectionNav.endPoint(sel);
+    /** 範囲に掛かる節（文書の順）。費用は選んだ量に比例する。 */
+    private List<Piece> pieces() {
+        DomPoint start = start(), end = end();
         List<Piece> out = new ArrayList<>();
         HtmlNode stop = end.node() instanceof HtmlText t ? DomSelectionNav.following(t, false) : from(end);
         for (HtmlNode n = start.node() instanceof HtmlText t ? t : from(start); n != null && n != stop; n = DomSelectionNav.following(n, true)) {

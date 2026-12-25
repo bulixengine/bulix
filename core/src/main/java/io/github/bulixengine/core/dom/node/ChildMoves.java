@@ -47,7 +47,7 @@ final class ChildMoves {
      * @param stay {@code now} の {@code [from, end)} と {@code next} の {@code [from, nextEnd)} の両方にある子
      */
     static void update(HtmlDocument doc, HtmlNode parent, List<HtmlNode> now, int from, int end, List<HtmlNode> next, int nextEnd, Set<HtmlNode> stay) {
-        List<HtmlRange> inside = doc.rangesWithin(parent);
+        List<HtmlRange> inside = doc.live.within(parent);
         if (inside.isEmpty()) return;
         ChildMoves moves = new ChildMoves(parent, now, from, end, next, nextEnd, stay);
         moves.choose(doc.selectedRange(), doc.selectsBackward());

@@ -18,7 +18,7 @@ final class CharacterDataOps {
         String insert = data == null ? "" : data;
         int end = (int) Math.min(old.length(), (long) offset + Math.max(0, count));
         node.text = old.substring(0, offset) + insert + old.substring(end);
-        if (node.ownerDocument != null) node.ownerDocument.rangesReplaceData(node, offset, end - offset, insert.length());
+        if (node.ownerDocument != null) node.ownerDocument.live.replaced(node, old, offset, end, insert);
         MutationObserverManager.queueCharacterData(node, old);
         DocumentLink.nodeChanged(node, null);
     }

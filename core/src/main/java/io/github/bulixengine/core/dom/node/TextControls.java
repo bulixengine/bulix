@@ -26,6 +26,23 @@ public final class TextControls {
         if (selection(field).set(a, c, false)) changed(field, a != c);
     }
 
+    /** {@link #select} の、頁の作った選択を、入った文字の分だけ動かすもの（向きを保ち、{@code select} を送らない）。 */
+    public static void shift(HtmlNode field, int anchor, int caret) {
+        TextControlSelection s = selection(field);
+        if (s.set(anchor, caret, s.undirected())) changed(field, false);
+    }
+
+    /** 欄の値が、{@code was} の {@code [from, to)} を {@code s} に替えたものになった（どこを替えたかが分かる書き手が、書いた後に呼ぶ。{@link TextMark} が付いて動く）。 */
+    public static void rewritten(HtmlNode field, String was, int from, int to, String s) {
+        if (field.ownerDocument != null) field.ownerDocument.live.rewritten(field, was, from, to, s);
+    }
+
+    /** {@link #rewritten} の、利用者の編集が替えたもの: 消えた文字の分だけ、印は縮む（全部なら、あった所を指す空の印になる）。 */
+    public static void edited(HtmlNode field, String was, int from, int to, String s) {
+        if (field.ownerDocument != null) field.ownerDocument.live.taken(field, from, to);
+        rewritten(field, was, from, to, s);
+    }
+
     /** 欄の値（{@code value} 属性。無ければ空）。 */
     public static String value(HtmlNode field) {
         return field.getAttributeOr("value", "");
@@ -109,6 +126,7 @@ public final class TextControls {
         int s = now.start(), e = now.end(), delta = text.length() - (to - from);
         field.captureFormDefaults();
         field.setAttribute("value", old.substring(0, from) + text + old.substring(to));
+        rewritten(field, old, from, to, text);
         if (select) {
             s = from;
             e = newEnd;

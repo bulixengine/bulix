@@ -53,10 +53,31 @@ public class HtmlText extends HtmlNode implements Text {
         rest.ownerDocument = ownerDocument;
         if (parent != null) {
             parent.insertBefore(rest, getNextSibling());
-            if (ownerDocument != null) ownerDocument.rangesSplitText(this, offset, rest);
+            if (ownerDocument != null) ownerDocument.live.split(this, offset, rest);
         }
         CharacterDataOps.replaceData(this, offset, text.length() - offset, "");
         return rest;
+    }
+
+    /** 利用者の編集の {@link #replaceData}: 消す文字の分だけ、文字の印は縮む（頁が消したのなら、印は何も指さなくなる）。 */
+    public void edit(int at, int count, String s) {
+        taken(at, at + count);
+        replaceData(at, count, s);
+    }
+
+    /** 利用者の編集が、{@code [from, to)} の文字をこれから替える（同じ文字に替わるなら、書き直しは起きない）。 */
+    public void taken(int from, int to) {
+        if (ownerDocument != null) ownerDocument.live.taken(this, from, to);
+    }
+
+    /** 利用者の編集が、この節の {@code start} から後ろの文字を、節 {@code to} の {@code at} から後ろへ移す（移した先にはもう書いてある。文字の印が付いて移る）。 */
+    public void moved(int start, HtmlText to, int at) {
+        if (ownerDocument != null) ownerDocument.live.moved(this, start, to, at);
+    }
+
+    /** この節の文字を全て、前の節 {@code to} の {@code at} から後ろへまとめた（この節は、この後で外す）。範囲と文字の印は、同じ文字を指したまま。 */
+    public void joined(HtmlText to, int at) {
+        if (ownerDocument != null) ownerDocument.live.joined(this, to, at);
     }
 
     @Override
