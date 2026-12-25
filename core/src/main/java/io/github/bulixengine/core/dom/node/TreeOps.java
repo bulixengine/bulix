@@ -56,7 +56,7 @@ final class TreeOps {
         List<HtmlNode> nodes = new ArrayList<>(fragment.children);
         // 範囲の境界は 1 つずつ先頭から外したのと同じに動かす（外す前の木で、外す子の中の境界を断片の先頭へ寄せる）
         HtmlDocument fragmentDocument = fragment.ownerDocument;
-        if (fragmentDocument != null) for (HtmlNode c : nodes) fragmentDocument.rangesNodeRemoving(c, fragment, 0);
+        if (fragmentDocument != null) for (HtmlNode c : nodes) fragmentDocument.live.removing(c, fragment, 0);
         fragment.childList().removeEvery();
         for (HtmlNode c : nodes) c.parent = null;
         MutationObserverManager.queueChildList(fragment, List.of(), List.copyOf(nodes), null, null);
@@ -73,7 +73,7 @@ final class TreeOps {
         int count = nodes.size();
         for (HtmlNode c : nodes) c.parent = parent;
         parent.childList().insertAll(insertIndex, nodes);
-        if (parent.ownerDocument != null) parent.ownerDocument.rangesNodeInserted(parent, insertIndex, count);
+        if (parent.ownerDocument != null) parent.ownerDocument.live.inserted(parent, insertIndex, count);
 
         MutationObserverManager.queueChildList(parent, List.copyOf(nodes), List.of(), prevSibling, refChild);
         DocumentLink.childListChanged(parent);
@@ -89,7 +89,7 @@ final class TreeOps {
         }
         Node prevSibling = target.getPreviousSibling();
         Node nextSibling = target.getNextSibling();
-        if (parent.ownerDocument != null) parent.ownerDocument.rangesNodeRemoving(target, parent, removedIndex);
+        if (parent.ownerDocument != null) parent.ownerDocument.live.removing(target, parent, removedIndex);
         parent.childList().removeAt(removedIndex);
         target.parent = null;
 
@@ -167,11 +167,11 @@ final class TreeOps {
         List<Runnable> records = recordsOf(parent, now, from, end, next, nextEnd, stay, ordered);
         HtmlDocument doc = parent.ownerDocument;
         if (doc != null) { // 外れる子 → 残る子の並べ替え → 加わる子の順に直す
-            for (int i = end - 1; i >= from; i--) if (!stay.contains(now.get(i))) doc.rangesNodeRemoving(now.get(i), parent, i);
+            for (int i = end - 1; i >= from; i--) if (!stay.contains(now.get(i))) doc.live.removing(now.get(i), parent, i);
             if (!ordered) ChildMoves.update(doc, parent, now, from, end, next, nextEnd, stay);
         }
         parent.childList().arrange(next);
-        if (doc != null) for (int i = from; i < nextEnd; i++) if (!stay.contains(next.get(i))) doc.rangesNodeInserted(parent, i, 1);
+        if (doc != null) for (int i = from; i < nextEnd; i++) if (!stay.contains(next.get(i))) doc.live.inserted(parent, i, 1);
         records.forEach(Runnable::run);
         if (!ordered) DocumentLink.reordered(parent);
         DocumentLink.childListChanged(parent);

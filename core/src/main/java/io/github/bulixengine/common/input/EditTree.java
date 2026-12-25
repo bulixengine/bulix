@@ -60,6 +60,7 @@ final class EditTree {
         Spot from = Spot.of(node);
         if (from == null) return;
         unit.add(new Placed(node, from, null, EditTrial.content(node)));
+        node.taken();
         from.parent().removeChild(node);
     }
 
@@ -67,7 +68,7 @@ final class EditTree {
     void replace(HtmlText node, int at, int count, String s) {
         String all = node.getData(), was = all.substring(at, at + count);
         if (was.equals(s)) return;
-        node.replaceData(at, count, s);
+        node.edit(at, count, s);
         unit.add(new Replaced(node, at, was, s, all.hashCode(), node.getData().hashCode()));
     }
 
@@ -78,6 +79,14 @@ final class EditTree {
         while (head < n && was.charAt(from + head) == s.charAt(head)) head++;
         while (tail < n - head && was.charAt(to - 1 - tail) == s.charAt(s.length() - 1 - tail)) tail++;
         replace(node, from + head, to - from - head - tail, s.substring(head, s.length() - tail));
+    }
+
+    /** 文字の節 {@code node} の後ろへ、隣の節 {@code next} の文字をまとめる。 */
+    void join(HtmlText node, HtmlText next) {
+        int at = node.getLength();
+        replace(node, at, 0, next.getData());
+        next.joined(node, at);
+        remove(next);
     }
 
     /** 描かれない空白を消す（{@code kept} の節の中は、呼び手が書き直す）。 */
@@ -110,9 +119,10 @@ final class EditTree {
             if (!start && !end) {
                 HtmlNode next = (HtmlNode) n.getNextSibling();
                 if (n instanceof HtmlText t) {
-                    String rest = t.getData().substring(k);
-                    replace(t, k, rest.length(), "");
-                    insert(parent, text(rest), next);
+                    HtmlText half = text(t.getData().substring(k));
+                    t.moved(k, half, 0);
+                    replace(t, k, half.getLength(), "");
+                    insert(parent, half, next);
                 } else {
                     HtmlNode half = shell(n);
                     insert(parent, half, next);

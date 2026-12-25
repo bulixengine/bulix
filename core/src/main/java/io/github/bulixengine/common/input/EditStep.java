@@ -92,6 +92,7 @@ sealed interface EditStep {
             } else {
                 String v = TextControls.value(holder);
                 write.accept(holder, v.substring(0, at) + now + v.substring(at + was.length()));
+                TextControls.rewritten(holder, v, at, at + was.length(), now);
             }
         }
     }

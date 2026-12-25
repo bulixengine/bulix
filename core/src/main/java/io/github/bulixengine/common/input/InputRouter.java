@@ -209,7 +209,6 @@ public final class InputRouter {
             redraw = true;
         }
         if (select.removed(subtree)) redraw = true;
-        ime.removed(subtree);
         edit.removed(subtree);
         drag.removed(subtree);
         tooltips.removed(subtree);
@@ -709,9 +708,8 @@ public final class InputRouter {
     public void compositionEnd(String data) { converted(ime.end(data)); }
 
     private void converted(boolean used) {
-        if (!used) return;
-        consumed();
-        redraw = true;
+        if (used) consumed();
+        redraw |= used;
     }
 
     /**

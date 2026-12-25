@@ -89,7 +89,6 @@ class TextFieldOverlayTest {
         SceneLocation el = field("<body style='margin:0'><input id=fld value='ab' style='width:200px;height:30px;font-size:16px'></body>");
         OutlineFontFace face = faceOrSkip(el);
         TextEditing.State st = new TextEditing.State(2);
-        st.startComposition();
         st.updateComposition("xyz", 1);
         DrawOps out = build("f", el, face, "ab", false, st);
         TestItem pre = part(out, "_ime_txt"), caret = part(out, "_caret");

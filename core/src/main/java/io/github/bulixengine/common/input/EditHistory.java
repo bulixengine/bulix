@@ -88,21 +88,25 @@ final class EditHistory {
     private final Predicate<HtmlNode> writable;
     /** 入力欄の値の書き手。 */
     private final BiConsumer<HtmlNode, String> write;
+    /** 続いている変換（無ければ null）。ほかの操作の間は止まる。 */
+    private final Supplier<Composition> composing;
     private final Deque<Unit> done = new ArrayDeque<>();
     private final Deque<Unit> undone = new ArrayDeque<>();
     /** 今の操作の記録先（操作の外では null）。 */
     @Nullable
     private Unit open;
 
-    EditHistory(Predicate<HtmlNode> writable, BiConsumer<HtmlNode, String> write) {
+    EditHistory(Predicate<HtmlNode> writable, BiConsumer<HtmlNode, String> write, Supplier<Composition> composing) {
         this.writable = writable;
         this.write = write;
+        this.composing = composing;
     }
 
     /** 編集 1 つを行う: 頁へ聞き、変えて記録し、頁へ知らせる。変わったか、使ったか。 */
     boolean perform(TargetEditor.Edit edit) {
         return edit.ask() && record(edit::selected, () -> {
             if (!edit.make()) return false;
+            resume();
             edit.tell();
             return true;
         });
@@ -114,6 +118,7 @@ final class EditHistory {
      */
     boolean record(Supplier<Selected> selection, BooleanSupplier body) {
         if (open != null) return body.getAsBoolean();
+        pause();
         Unit unit = open = new Unit(selection.get());
         try {
             return body.getAsBoolean();
@@ -121,6 +126,16 @@ final class EditHistory {
             open = null;
             push(unit);
         }
+    }
+
+    /** 続いている変換を、ほかの操作（取り消しも）の前に止める。 */
+    void pause() {
+        if (composing.get() != null) composing.get().pause();
+    }
+
+    /** 操作の変更が済んだので、続いている変換を続ける（頁のコードが動く前に。受け手はまた中身を替える）。 */
+    void resume() {
+        if (composing.get() != null) composing.get().resume();
     }
 
     /** 今の操作の記録先（{@link #record} の中だけで呼ぶ）。 */
@@ -172,6 +187,7 @@ final class EditHistory {
         (redo ? undone : done).remove(unit);
         run(unit.steps, redo);
         (redo ? done : undone).push(unit);
+        resume();
     }
 
     /**

@@ -42,7 +42,7 @@ public final class TextEditController {
     private HtmlNode current;
     /** 続いている変換（途中でなければ null）。 */
     @Nullable
-    private Converting converting;
+    private Composition composing;
     /** キャレット・選択・未確定文字列・値・点滅のどれかが変わるたびに増える。 */
     private int version;
 
@@ -57,9 +57,9 @@ public final class TextEditController {
     TextEditController(EngineView view, InputDevice device, FieldInput input, Consumer<HtmlNode> refocus) {
         this.view = view;
         this.device = device;
-        this.history = new EditHistory(this::writable, input::write);
-        this.fields = new FieldEditor(view, input, history);
-        this.hosts = new HostEditor(view, history);
+        this.history = new EditHistory(this::writable, input::write, () -> composing);
+        this.fields = new FieldEditor(view, input, history, () -> composing);
+        this.hosts = new HostEditor(view, history, () -> composing);
         this.refocus = refocus;
         this.clickClock = () -> view.clock().now();
         this.blink = new CaretBlink(view, () -> version++);
@@ -89,7 +89,7 @@ public final class TextEditController {
         return isTextField(target) ? fields : hosts;
     }
 
-    /** 欄の編集の状態（無ければ値の末尾にキャレットを置いて作る）。 */
+    /** 欄の選択（{@link FieldEditor#state}）。 */
     public TextEditing.State state(HtmlNode field) {
         return fields.state(field);
     }
@@ -117,7 +117,10 @@ public final class TextEditController {
     /** 部分木 {@code subtree} が文書から外れた: 中の対象の編集・選択のドラッグ・押下の数えは続かない。 */
     void removed(HtmlNode subtree) {
         if (subtree.contains(current)) syncFocus(null);
-        if (converting != null && subtree.contains(converting.target)) converting = null;
+        if (subtree.contains(composing())) { // 変換は続かない。戻しても、入れた文字は 1 つの操作として取り消せる
+            composing.pause();
+            composing = null;
+        }
         if (subtree.contains(dragField)) dragField = null;
         if (subtree.contains(lastClickField)) lastClickField = null;
     }
@@ -197,6 +200,7 @@ public final class TextEditController {
             if (unit.size() > steps && history.takeBack(unit, steps)) editor(before.target()).select(before);
             return false;
         }
+        history.resume();
         return true;
     }
 
@@ -206,7 +210,7 @@ public final class TextEditController {
      * Chrome と同じ）。
      */
     private boolean travel(boolean redo) {
-        hosts.finish();
+        history.pause();
         EditHistory.Unit unit = history.next(redo);
         if (unit == null) return false;
         String type = redo ? "historyRedo" : "historyUndo";
@@ -236,31 +240,35 @@ public final class TextEditController {
     // IME
     // ------------------------------------------------------------------
 
-    /** 変換を受けている対象と、始めた時の種類の編集（途中で欄の種類が変わっても、始めたもので終える）。 */
-    private record Converting(HtmlNode target, TargetEditor by) {}
-
-    /** 対象 {@code target} の変換を受ける編集（続いている変換が無ければ、今の種類の編集で始める。編集の対象でなければ null）。 */
+    /** 続いている変換の対象（途中でなければ null）。 */
     @Nullable
-    private TargetEditor converting(HtmlNode target) {
-        if (converting != null && converting.target == target) return converting.by;
-        converting = isEditableTarget(target) ? new Converting(target, editor(target)) : null;
-        return converting == null ? null : converting.by;
+    HtmlNode composing() {
+        return composing == null ? null : composing.target();
     }
 
-    /** IME 未確定入力の開始（compositionstart）。変換を受ける対象は、呼び手（{@link ImeInput}）が決める。 */
+    /** 対象 {@code target} の続いている変換（無ければ、その種類の編集で始める。編集の対象でなければ null）。ほかの対象の変換は、そこで終わる。 */
+    @Nullable
+    private Composition composing(HtmlNode target) {
+        if (composing != null && composing.target() == target) return composing;
+        compositionLeave();
+        if (!isEditableTarget(target)) return null;
+        return composing = isTextField(target) ? new FieldComposition(fields, target) : new HostComposition(hosts, target);
+    }
+
+    /** IME 未確定入力の開始（compositionstart）。変換を受ける対象は、呼び手（{@link ImeInput}）が決める。前の変換は、そこで終わる。 */
     public void compositionStart(HtmlNode target) {
-        converting = null;
-        TargetEditor by = converting(target);
-        if (by == null) return;
-        by.compositionStart(target);
+        compositionLeave();
+        Composition c = composing(target);
+        if (c == null) return;
+        c.start();
         composed(target);
     }
 
     /** IME 未確定文字列の更新（compositionupdate）。 */
-    public void compositionUpdate(HtmlNode target, String data, int cursor) {
-        TargetEditor by = converting(target);
-        if (by == null) return;
-        by.compositionUpdate(target, data, cursor);
+    public void compositionUpdate(HtmlNode target, @Nullable String data, int cursor) {
+        Composition c = composing(target);
+        if (c == null) return;
+        c.update(data != null ? data : "", cursor);
         composed(target);
     }
 
@@ -269,12 +277,21 @@ public final class TextEditController {
         version++;
     }
 
-    /** IME の確定または取り消し（compositionend）。確定文字列があれば反映する。{@code data} が null なら、今の未確定文字列のまま確定する。 */
-    public void compositionEnd(HtmlNode target, @Nullable String data) {
-        TargetEditor by = converting(target);
-        converting = null;
-        if (by == null) return;
-        by.compositionEnd(target, data);
+    /** IME の確定または取り消し（compositionend）。確定文字列があれば反映する。 */
+    public void compositionEnd(HtmlNode target, String data) {
+        Composition c = composing(target);
+        composing = null; // 受け手がフォーカスを移しても、2 度は終えない
+        if (c == null) return;
+        c.end(data);
+        changed(true);
+    }
+
+    /** 続いている変換を、今の未確定文字列のまま確定して終える（フォーカスが対象から離れる・次の変換が始まる）。 */
+    void compositionLeave() {
+        Composition c = composing;
+        composing = null;
+        if (c == null) return;
+        c.leave();
         changed(true);
     }
 

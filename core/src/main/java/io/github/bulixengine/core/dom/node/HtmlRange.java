@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * WHATWG DOM Standard §5 の {@link Range}。生きた範囲で、{@link HtmlDocument} が節の挿入・削除・文字の変更のたびに
- * 境界点を直す（{@link HtmlDocument#rangesNodeInserted} など）。
+ * 境界点を直す（{@link LivePositions}）。
  *
  * 境界点の比較・内容の取り出し・複製・挿入は、仕様の手順をそのまま写している。
  */
@@ -27,7 +27,7 @@ public final class HtmlRange implements Range {
         this.document = document;
         this.startNode = document;
         this.endNode = document;
-        document.registerRange(this);
+        document.live.add(this);
     }
 
     // ---- 境界点
@@ -445,6 +445,18 @@ public final class HtmlRange implements Range {
             endOffset -= offset;
         } else if (endNode == rest.parent && endOffset == after) {
             endOffset++;
+        }
+    }
+
+    /** {@code node} の文字が全て、前の節 {@code to} の {@code at} から後ろへまとまった（DOM Standard の normalize の 6.4）。 */
+    void onJoinText(HtmlNode node, HtmlNode to, int at) {
+        if (startNode == node) {
+            startNode = to;
+            startOffset += at;
+        }
+        if (endNode == node) {
+            endNode = to;
+            endOffset += at;
         }
     }
 

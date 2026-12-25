@@ -29,6 +29,9 @@ public final class TextControlSelection {
 
     public int end() { return Math.max(caret, anchor); }
 
+    /** 向きの指定が無いか（畳んでいる間も覚えている）。 */
+    boolean undirected() { return undirected; }
+
     /** DOM の {@code selectionDirection}。 */
     String direction() {
         return undirected || caret == anchor ? "none" : caret < anchor ? "backward" : "forward";
