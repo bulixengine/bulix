@@ -19,6 +19,8 @@ final class FaultyWin32 extends Win32Handles {
     /** 偽のカーソルの位置と、閉じ込めているか。 */
     int cursorX = 11, cursorY = 22;
     boolean clipped, clipboardOpen;
+    /** GL の無い機械のふり（コンテキストを作れない）。 */
+    boolean noGl;
     /** 偽のクリップボードに渡ったメモリ（OS のもの）。 */
     long given;
 
@@ -85,7 +87,7 @@ final class FaultyWin32 extends Win32Handles {
     /** 返していない DC の数。 */
     int heldDCs() { return ids.entrySet().stream().filter(e -> e.getKey().startsWith("dc")).mapToInt(Map.Entry::getValue).sum(); }
 
-    @Override long createContext(long dc) { return made("コンテキスト", () -> super.createContext(dc)); }
+    @Override long createContext(long dc) { return made("コンテキスト", () -> noGl ? 0L : super.createContext(dc)); }
     @Override long createContext(MemorySegment create, long dc, long attribs) { return made("コンテキスト", () -> super.createContext(create, dc, attribs)); }
 
     @Override

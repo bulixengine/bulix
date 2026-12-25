@@ -189,8 +189,9 @@ M1〜M8 の上限値は `StructurePlanRatchetTest` が持ち、増えたら CI �
 
 CI は 2 本ある。GPU は無いので、GL と Vulkan は Mesa（llvmpipe・lavapipe）が CPU で描く:
 
-- `build`（毎回の push）: 3 つのジョブを並べて回す。
-  - `build`（Ubuntu）: `./gradlew build -x test`（全モジュールのコンパイル・ビルド時 SPIR-V 検証・`:core` の依存グラフ検査・`:core` 単独のスモーク）、`:core:test`、WPT の JS、確保量と保持ヒープ。
+- `build`（毎回の push）: 4 つのジョブを並べて回す。
+  - `build`（Ubuntu）: `./gradlew build -x test`（全モジュールのコンパイル・ビルド時 SPIR-V 検証・`:core` の依存グラフ検査・`:core` 単独のスモーク）、`:core:test`、WPT の JS。
+  - `gates`（Ubuntu）: 確保量と経路の回数（`:core:costGate`）、保持ヒープ（`:core:memoryAndLatencyGate -Pgate.only=heap`）。
   - `devices`（Ubuntu）: 画面の無い X（Xvfb。`scripts/x11-headless.sh`）の上の `:core-gl:test`・`:core-lwjgl:test`・`:core-vulkan:test`（検証レイヤつき）と、Weston（`scripts/wayland-headless.sh`）の上の `:core-desktop:test`。
   - `windows`: `:core:test`・`:core-desktop:test`。
 - `full-tests`（手動 + 毎日 1 回）: 全テスト。書体・GPU が開発機と違うので環境差で落ちうる。毎回は回さず、失敗は注釈とサマリーに出す。同じ流れの `wpt` の仕事が WPT の段の全件を版を固定した木で走らせ、合格の一覧と比べて後退で赤になる（`scripts/wpt-nightly.sh`。容器 `ubuntu:24.04` で書体を 4 つの包みに固定。Linux の書体で合わない分は `tiers/platform-linux.txt` に指紋つきで明示し、取り直しは WSL で `bash scripts/wpt-nightly.sh -Pwpt.update` か Run workflow の `wpt_update`）。

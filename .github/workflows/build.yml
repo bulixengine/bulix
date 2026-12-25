@@ -42,7 +42,7 @@ jobs:
       github.repository_id == '1506292885' &&
       github.actor_id == '183931123' && github.triggering_actor == github.actor
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45 # :core の試験を 1 本の JVM で回すので 25 分ほどかかる
 
     steps:
       - name: Checkout
@@ -90,6 +90,33 @@ jobs:
       - name: Summarize test failures
         if: failure()
         run: java scripts/CiSummarizeTests.java
+
+  # 確保量・近道の経路の回数・ヒープ。試験と別の機械で同時に回す（試験の後に続けると、ジョブの時間の上限に当たって回らないことがあった）
+  gates:
+    if: >-
+      github.repository_id == '1506292885' &&
+      github.actor_id == '183931123' && github.triggering_actor == github.actor
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      # gradlew は Windows 上でコミットされており実行ビットが立っていないため、ここで付与する
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
 
       # 新しい JVM・ワーカー 1 本・内蔵書体・描画なしで、1 フレームの確保量と経路の回数（完全一致）を基準値と比べる（memo* カウンタ判定は M0 で撤去）。
       # 確保量の許容は手元が ±5%、ここは ±12%（2 コアの機械では JIT の進み方で実行ごとに ±8% ほど揺れた。近道を 1 つ切ると +100% 以上）。
