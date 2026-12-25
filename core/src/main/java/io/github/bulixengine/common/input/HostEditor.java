@@ -96,31 +96,6 @@ final class HostEditor implements TargetEditor {
     /** 最後に置いたキャレットの、DOM の境界点では表せない分（折り返しのどちらの行に立つか・上下の移動が目指す位置）。選択が動けば効かない。 */
     private record Kept(DomPoint at, Spot spot) { }
 
-    /**
-     * 変換 1 回: 変更を溜める操作と、始めた平文の位置（{@code replaced} なら、始めに選択を置き換えた）と、今の未確定文字列の始め（1 行を占める物の隣で
-     * 始めた文字は、その隣の新しい行に入る）。
-     */
-    private static final class Composition {
-        final HtmlNode host;
-        final EditHistory.Unit unit;
-        final int start;
-        final boolean replaced;
-        int from;
-        String text = "";
-        int cursor;
-
-        Composition(Selected before, Cut at) {
-            host = before.target();
-            unit = new EditHistory.Unit(before);
-            start = from = at.from();
-            replaced = at.from() < at.to();
-        }
-
-        int end() {
-            return from + text.length();
-        }
-    }
-
     private final EngineView view;
     private final DomInputEvents events;
     private final EditHistory history;
@@ -129,8 +104,9 @@ final class HostEditor implements TargetEditor {
     private EditText text;
     @Nullable
     private Kept kept;
+    /** 今の変換（始まりの知らせから終わりまで。無ければ null）。 */
     @Nullable
-    private Composition composition;
+    private HostComposition composition;
 
     HostEditor(EngineView view, EditHistory history) {
         this.view = view;
@@ -379,71 +355,82 @@ final class HostEditor implements TargetEditor {
     // ---- IME ----
 
     @Override
-    public boolean composing(HtmlNode host) {
-        return composition != null && composition.host == host;
-    }
-
-    @Override
     public void compositionStart(HtmlNode host) {
-        finish();
+        begin(host);
         events.composition(host, "compositionstart", "");
     }
 
+    private HostComposition begin(HtmlNode host) {
+        finish();
+        return composition = new HostComposition(host, document());
+    }
+
+    /** {@code host} の今の変換（無ければ null）。 */
+    @Nullable
+    private HostComposition composition(HtmlNode host) {
+        return composition != null && composition.host == host ? composition : null;
+    }
+
     /**
-     * 未確定文字列を替える: 前の未確定文字列（初めなら選択）を選んで打つのと同じ置き換えで、変更は変換の間 1 つの操作に溜まる。何も置き換えずに始めた
-     * 変換が空になったら、溜めた変更を戻す（頁が間に中身を替えていて戻せなければ、文字だけを消す）。
+     * 未確定文字列を替える: 前の未確定文字列（まだ無ければ選択）を選んで打つのと同じ置き換えで、変更は変換の間 1 つの操作に溜まる。何も置き換えずに始めた
+     * 変換が空になったら、溜めた変更を戻す（頁が間に中身を替えていて戻せなければ、文字だけを消す）。受け手が変換を終わらせたら、続けない。
      */
     @Override
     public void compositionUpdate(HtmlNode host, @Nullable String data, int cursor) {
+        HostComposition c = composition(host);
+        if (c == null) c = begin(host);
         String s = data != null ? data : "";
         events.composition(host, "compositionupdate", s);
-        EditText now = read(host);
-        Cut cut = now == null ? null : composed(now, s);
+        EditText now = composed(c);
+        Cut cut = now == null ? null : aim(c, now, s);
         if (cut == null) return;
         events.before(host, "insertCompositionText", s, true, cut.start(), cut.end()); // 変換中の入力は取り消せない
-        now = TargetEditor.writable(view, host) ? read(host) : null;
-        cut = now == null ? null : composed(now, s);
+        now = composed(c);
+        cut = now == null ? null : aim(c, now, s);
         if (cut == null) return;
-        if (composition == null) composition = new Composition(selected(host), cut);
-        Composition c = composition;
-        if (s.isEmpty() && !c.replaced && history.takeBack(c.unit, 0)) {
-            c.from = c.start;
-        } else {
-            c.from = replace(new EditTree(document(), c.unit), now, cut, s) - s.length();
-        }
-        c.text = s;
-        c.cursor = Math.clamp(cursor, 0, s.length());
-        settle(host, c.from + c.cursor, 0);
-        c.unit.after(selected(host));
+        if (c.find(now) != cut.from()) history.push(c.release()); // 頁が書き替えた: そこまでを 1 つの操作にして、始め直す
+        c.open(selected(host), cut);
+        int from = s.isEmpty() && c.undoable() && history.takeBack(c.unit(), 0) ? c.origin(cut.from())
+                : replace(new EditTree(document(), c.unit()), now, cut, s) - s.length();
+        int caret = Math.clamp(cursor, 0, s.length());
+        settle(host, from + caret, 0);
+        c.wrote(read(host), cut.from(), from, s, caret);
+        c.unit().after(selected(host));
         events.after(host, "insertCompositionText", s, true);
     }
 
-    /** {@code s} に替える未確定文字列の範囲（変換の始めなら今の選択）。スクリプトが文字列を変えていれば、そこまでを 1 つの操作にして始め直す。 */
+    /** 変換 {@code c} が今も続いていて、文字を入れられるなら、編集の根の今の平文（でなければ null）。 */
     @Nullable
-    private Cut composed(EditText now, String s) {
-        Composition c = composition;
-        if (c != null && c.host == now.host() && c.end() <= now.length()
-                && now.text(c.from, c.end()).replace('\u00A0', ' ').equals(c.text.replace('\u00A0', ' '))) {
-            return new Cut(c.from, c.end(), true, now.pointAt(c.from, false), now.caretAt(c.end()));
-        }
-        finish();
-        return chosen(now, s);
+    private EditText composed(HostComposition c) {
+        return composition == c && TargetEditor.writable(view, c.host) ? read(c.host) : null;
     }
 
+    /**
+     * {@code s} に替える範囲: 変換 {@code c} の未確定の文字。まだ無いか、頁が書き替えてもう無ければ、今の選択（Chrome と同じ）。空に替えるのは自分の文字だけなので、
+     * それが無ければ何も変えない（null。取り消しが、頁の書いた文章や選択を消さない）。
+     */
+    @Nullable
+    private Cut aim(HostComposition c, EditText now, String s) {
+        int from = c.isEmpty() ? -1 : c.find(now), to = from + c.length();
+        if (from >= 0) return new Cut(from, to, true, now.pointAt(from, false), now.caretAt(to));
+        return s.isEmpty() ? null : chosen(now, s);
+    }
+
+    /** {@code data} が null なら（フォーカスが離れる）、入れてある文字のまま確定する。 */
     @Override
     public void compositionEnd(HtmlNode host, @Nullable String data) {
-        boolean active = composing(host);
-        String committed = data != null ? data : active ? composition.text : "";
-        if (active || !committed.isEmpty()) compositionUpdate(host, committed, committed.length());
+        HostComposition c = composition(host);
+        String committed = data != null ? data : c == null ? "" : c.left(read(host));
+        if (data != null && (!data.isEmpty() || c != null && !c.isEmpty())) compositionUpdate(host, data, data.length());
         finish();
         events.composition(host, "compositionend", committed);
     }
 
     /** 変換の途中なら、そこまでの変更を 1 つの操作として履歴に積んで終える。 */
     void finish() {
-        Composition c = composition;
+        HostComposition c = composition;
         composition = null;
-        if (c != null) history.push(c.unit);
+        if (c != null) history.push(c.release());
     }
 
     // ---- ポインタ ----
@@ -553,9 +540,10 @@ final class HostEditor implements TargetEditor {
         EditText now = peek(host);
         HtmlSelection sel = DomSelectionNav.selectionInside(host);
         if (now == null || sel == null) return;
-        Composition c = composition != null && composition.host == host ? composition : null;
+        HostComposition c = composition(host);
+        int from = c == null || c.isEmpty() ? -1 : c.find(now);
         EditOverlay.paint(out, new EditLines(view, now), now.offsetOf(DomSelectionNav.startPoint(sel)), now.offsetOf(DomSelectionNav.endPoint(sel)),
-                c == null ? 0 : c.from, c == null ? 0 : c.end(), caret ? focusSpot(now, sel) : null);
+                Math.max(from, 0), from < 0 ? 0 : from + c.length(), caret ? focusSpot(now, sel) : null);
     }
 
     @Override
@@ -570,8 +558,9 @@ final class HostEditor implements TargetEditor {
         EditText now = shown(host);
         Selected sel = selected(host);
         int a = now.offsetOf(sel.anchor()), b = now.offsetOf(sel.focus()), start = Math.min(a, b), end = Math.max(a, b), n = EditSnapshot.AROUND;
-        Composition c = composition != null && composition.host == host ? composition : null;
-        return new EditSnapshot(start, end, b < a, c == null ? "" : c.text, c == null ? 0 : c.cursor, caret,
+        HostComposition c = composition(host);
+        String composed = c == null ? "" : c.left(now);
+        return new EditSnapshot(start, end, b < a, composed, composed.isEmpty() ? 0 : c.cursor(), caret,
                 now.text(Math.max(0, start - n), start), now.text(end, Math.min(now.length(), end + n)));
     }
 }

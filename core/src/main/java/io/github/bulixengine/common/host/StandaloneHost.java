@@ -89,6 +89,11 @@ public final class StandaloneHost implements AutoCloseable {
             page.router.removed(subtree);
         }
 
+        @Override
+        public void focusLeaves() {
+            page.router.focusLeaves();
+        }
+
         /** ビューが文書の状態を手放した（次の文書の前と閉じるとき）: ホストの側の、文書の間だけ要る物も丸ごと手放す（M6a-10）。 */
         @Override
         public void closed() {
@@ -795,11 +800,11 @@ public final class StandaloneHost implements AutoCloseable {
         loop.post(() -> page.router.rejectOutgoingDrag());
     }
 
-    /** フォーカス中のテキスト欄のキャレットの矩形 {x, y, w, h}（CSS px。IME の候補窓の配置用）。 */
+    /** フォーカス中のテキスト欄のキャレットの矩形 {x, y, w, h}（CSS px。IME の候補窓の配置用。{@link InputRouter#imeCursorRect}）。 */
     public float[] imeCursorRect() {
         return loop.read(() -> page.router.imeCursorRect(), () -> {
-            float[] r = page.facts.caret();
-            return r != null ? r.clone() : null;
+            InputFacts f = page.facts;
+            return f.caret() == null || f.imeStranded() ? null : f.caret().clone();
         });
     }
 

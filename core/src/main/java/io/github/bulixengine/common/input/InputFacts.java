@@ -20,17 +20,18 @@ import java.util.Objects;
  * @param focused           フォーカス中の要素（無ければ null）と番号
  * @param pointerLock       ポインタを捕捉した要素（無ければ null）と番号
  * @param caret             フォーカス中のテキスト欄のキャレットの矩形 {x, y, w, h}（テキスト欄でなければ null）
+ * @param imeStranded       IME の変換を始めた対象が、もう受けられないか（{@link InputRouter#imeCursorRect}）
  */
 public record InputFacts(long document, String focusedId, HtmlNode focused, int focusedNumber, boolean focusVisible, boolean textEntry,
         HtmlNode held, int heldNumber, int selectionStart, int selectionEnd, boolean backward, String composition, int compositionCursor,
         float[] caret, String textBefore, String textAfter, TextInputHints hints, io.github.bulixengine.host.Tooltip tooltip,
         boolean dragging, HtmlNode dragSource, int dragSourceNumber, List<String> dragTypes,
         String dropEffect, String effectAllowed, CursorShape dragCursor, DropEffect dropOutcome,
-        HtmlNode pointerLock, int pointerLockNumber) {
+        HtmlNode pointerLock, int pointerLockNumber, boolean imeStranded) {
 
     public static final InputFacts NONE = new InputFacts(0, "", null, 0, false, false, null, 0, 0, 0, false, "", 0, null, "", "",
             TextInputHints.DEFAULT, null, false, null, 0, List.of(), "none", "uninitialized", CursorShape.DEFAULT, DropEffect.NONE,
-            null, 0);
+            null, 0, false);
 
     /** 論理の側の今の値（論理の側だけ）。 */
     public static InputFacts of(EngineView ui, InputRouter router) {
@@ -54,7 +55,7 @@ public record InputFacts(long document, String focusedId, HtmlNode focused, int 
                 held, number(held),
                 start, end, backward, composition, cursor, caret, textBefore, textAfter, hints(f), tooltip(router.tooltips()),
                 ds.active(), dragSrc, number(dragSrc), ds.types(), ds.dropEffect(), ds.effectAllowed(), ds.cursor(), router.dropOutcome(),
-                lock, number(lock));
+                lock, number(lock), router.imeStranded());
     }
 
     private static io.github.bulixengine.host.Tooltip tooltip(Tooltips t) {
@@ -83,6 +84,6 @@ public record InputFacts(long document, String focusedId, HtmlNode focused, int 
                 && dragging == o.dragging && dragSource == o.dragSource && dragSourceNumber == o.dragSourceNumber
                 && dragTypes.equals(o.dragTypes) && dropEffect.equals(o.dropEffect)
                 && effectAllowed.equals(o.effectAllowed) && dragCursor == o.dragCursor && dropOutcome == o.dropOutcome
-                && pointerLock == o.pointerLock && pointerLockNumber == o.pointerLockNumber;
+                && pointerLock == o.pointerLock && pointerLockNumber == o.pointerLockNumber && imeStranded == o.imeStranded;
     }
 }

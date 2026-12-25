@@ -24,6 +24,8 @@ public final class InputDevice {
     boolean leftDown;
     /** 押している左以外のボタン（GLFW の番号）。無ければ -1。 */
     int otherButton = -1;
+    /** 窓の IME が、このビューの欄で始めた変換の途中か（終わりの知らせまで。受ける対象は文書の側の {@link ImeInput} が持つ）。 */
+    boolean converting;
     /** {@code F12} の要素インスペクタ（ポインタの下の要素の箱モデルと算出スタイルを重ねる）。 */
     boolean inspector;
 

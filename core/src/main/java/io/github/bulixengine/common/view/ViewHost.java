@@ -49,6 +49,10 @@ public interface ViewHost {
     default void removed(HtmlNode subtree) {
     }
 
+    /** フォーカスのある要素から、フォーカスが離れる（まだ離れていない。頁のコードが動いてよい）。ホストは、その要素で続けていた入力を終える（M6a-17）。 */
+    default void focusLeaves() {
+    }
+
     /** ビューが文書の間だけの状態を手放した（文書を替える・ビューを閉じる）。ホストも、その文書のために持つ物を手放す。 */
     default void closed() {
     }

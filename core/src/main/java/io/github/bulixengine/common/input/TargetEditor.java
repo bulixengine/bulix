@@ -91,15 +91,12 @@ interface TargetEditor {
 
     // ---- IME ----
 
-    /** 変換の途中か。 */
-    boolean composing(HtmlNode target);
-
     void compositionStart(HtmlNode target);
 
     /** 未確定文字列を {@code data} に替える。{@code cursor} はその中のキャレットの位置。 */
     void compositionUpdate(HtmlNode target, @Nullable String data, int cursor);
 
-    /** 変換を終える。{@code data} は確定した文字列（空なら取り消し、null なら今の未確定文字列）。 */
+    /** 変換を終える。{@code data} は確定した文字列（空なら取り消し、null なら今の未確定文字列のまま確定）。 */
     void compositionEnd(HtmlNode target, @Nullable String data);
 
     // ---- ポインタ（画面の座標。CSS px） ----

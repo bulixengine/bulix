@@ -128,9 +128,9 @@ final class EditHistory {
         return Objects.requireNonNull(open, "操作の外では記録できない");
     }
 
-    /** 済んだ操作を積む（変更が無ければ何もしない）。やり直しは空になる。 */
-    void push(Unit unit) {
-        if (unit.isEmpty()) return;
+    /** 済んだ操作を積む（操作か変更が無ければ何もしない）。やり直しは空になる。 */
+    void push(@Nullable Unit unit) {
+        if (unit == null || unit.isEmpty()) return;
         forgetRemoved();
         done.push(unit);
         while (done.size() > LIMIT) done.removeLast();
