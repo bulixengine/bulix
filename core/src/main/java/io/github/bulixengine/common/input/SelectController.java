@@ -147,6 +147,6 @@ public final class SelectController {
 
     private boolean ownerUnder(HtmlNode owner, double x, double y) {
         SceneHit hit = view.hitTest(x, y);
-        return owner != null && hit != null && owner.key().equals(hit.baseId());
+        return owner != null && owner == view.target(hit);
     }
 }

@@ -457,10 +457,10 @@ public final class BoxDecorations {
             float inMinX, float inMinY, float inMaxX, float inMaxY,
             float rx0, float rx1, float rx2, float rx3,
             float ry0, float ry1, float ry2, float ry3,
-            boolean inElliptical, String ownerId, List<ClipChainPart> chain) {
+            boolean inElliptical, long owner, List<ClipChainPart> chain) {
         if (outer == null) {
             return normalizeToClipRect(inMinX, inMinY, inMaxX, inMaxY,
-                    rx0, rx1, rx2, rx3, ry0, ry1, ry2, ry3, inElliptical, ownerId, chain);
+                    rx0, rx1, rx2, rx3, ry0, ry1, ry2, ry3, inElliptical, owner, chain);
         }
         float minX = Math.max(outer.minX(), inMinX);
         float minY = Math.max(outer.minY(), inMinY);
@@ -474,14 +474,14 @@ public final class BoxDecorations {
         float outRx3 = Math.max(cornerRadiusScalar(outer, 3, minX, maxY, false), cornerRadiusInline(inMinX, inMinY, inMaxX, inMaxY, rx3, ry3, inElliptical, 3, minX, maxY, false));
         if (!anyEll) {
             return normalizeToClipRect(minX, minY, maxX, maxY,
-                    outRx0, outRx1, outRx2, outRx3, 0f, 0f, 0f, 0f, false, ownerId, chain);
+                    outRx0, outRx1, outRx2, outRx3, 0f, 0f, 0f, 0f, false, owner, chain);
         }
         float outRy0 = Math.max(cornerRadiusScalar(outer, 0, minX, minY, true), cornerRadiusInline(inMinX, inMinY, inMaxX, inMaxY, rx0, ry0, inElliptical, 0, minX, minY, true));
         float outRy1 = Math.max(cornerRadiusScalar(outer, 1, maxX, minY, true), cornerRadiusInline(inMinX, inMinY, inMaxX, inMaxY, rx1, ry1, inElliptical, 1, maxX, minY, true));
         float outRy2 = Math.max(cornerRadiusScalar(outer, 2, maxX, maxY, true), cornerRadiusInline(inMinX, inMinY, inMaxX, inMaxY, rx2, ry2, inElliptical, 2, maxX, maxY, true));
         float outRy3 = Math.max(cornerRadiusScalar(outer, 3, minX, maxY, true), cornerRadiusInline(inMinX, inMinY, inMaxX, inMaxY, rx3, ry3, inElliptical, 3, minX, maxY, true));
         return normalizeToClipRect(minX, minY, maxX, maxY,
-                outRx0, outRx1, outRx2, outRx3, outRy0, outRy1, outRy2, outRy3, true, ownerId, chain);
+                outRx0, outRx1, outRx2, outRx3, outRy0, outRy1, outRy2, outRy3, true, owner, chain);
     }
 
     private static float cornerRadiusScalar(ClipRect clip, int corner, float x, float y, boolean vertical) {
@@ -532,7 +532,7 @@ public final class BoxDecorations {
             float minX, float minY, float maxX, float maxY,
             float rx0, float rx1, float rx2, float rx3,
             float ry0, float ry1, float ry2, float ry3,
-            boolean elliptical, String ownerId, List<ClipChainPart> chain) {
+            boolean elliptical, long owner, List<ClipChainPart> chain) {
         if (maxX < minX) maxX = minX;
         if (maxY < minY) maxY = minY;
         float halfW = Math.max(0f, (maxX - minX) / 2f), halfH = Math.max(0f, (maxY - minY) / 2f);
@@ -541,7 +541,7 @@ public final class BoxDecorations {
             return new ClipRect(minX, minY, maxX, maxY,
                     Math.clamp(rx0, 0f, limit), Math.clamp(rx1, 0f, limit),
                     Math.clamp(rx2, 0f, limit), Math.clamp(rx3, 0f, limit),
-                    ownerId, 0f, 0f, 0f, 0f, chain);
+                    owner, 0f, 0f, 0f, 0f, chain);
         }
         rx0 = Math.clamp(rx0, 0f, halfW); ry0 = Math.clamp(ry0, 0f, halfH);
         rx1 = Math.clamp(rx1, 0f, halfW); ry1 = Math.clamp(ry1, 0f, halfH);
@@ -553,7 +553,7 @@ public final class BoxDecorations {
         if (rx3 <= 0f || ry3 <= 0f) rx3 = ry3 = 0f;
         boolean stillEll = rx0 != ry0 || rx1 != ry1 || rx2 != ry2 || rx3 != ry3;
         return stillEll
-                ? new ClipRect(minX, minY, maxX, maxY, rx0, rx1, rx2, rx3, ownerId, ry0, ry1, ry2, ry3, chain)
-                : new ClipRect(minX, minY, maxX, maxY, rx0, rx1, rx2, rx3, ownerId, 0f, 0f, 0f, 0f, chain);
+                ? new ClipRect(minX, minY, maxX, maxY, rx0, rx1, rx2, rx3, owner, ry0, ry1, ry2, ry3, chain)
+                : new ClipRect(minX, minY, maxX, maxY, rx0, rx1, rx2, rx3, owner, 0f, 0f, 0f, 0f, chain);
     }
 }

@@ -77,7 +77,7 @@ public class PipelineBench {
     public Object hoverFrame() {
         if (hoverTarget == null) return null;
         hoverOn = !hoverOn;
-        view.ui().edits().hover(hoverOn ? hoverTarget.key() : "");
+        view.ui().edits().hover(hoverOn ? hoverTarget : null);
         view.frame(now += 16, NO_DRAW, true);
         return TestItems.of(view.ui());
     }

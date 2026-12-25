@@ -14,7 +14,7 @@ public interface HTMLFormElement extends HTMLElement {
     /** {@link #checkValidity} に加え、最初の満たさない部品を利用者へ知らせる（{@code reportValidity}）。 */
     boolean reportValidity();
 
-    /** 送信を頼む（{@code requestSubmit()}。検証と {@code submit} イベントを経る）。 */
+    /** 送信を頼む（{@code requestSubmit()}。検証と {@code submit} イベントを経る）。文書につながっていない form と、この form の送信の途中では、何もしない。 */
     void requestSubmit();
 
     /**
@@ -24,6 +24,6 @@ public interface HTMLFormElement extends HTMLElement {
      */
     void requestSubmit(@Nullable HTMLElement submitter);
 
-    /** 持ち主がこの form である部品を初めの値に戻す（{@code reset}。{@code select} は {@code selected} 属性の選択へ）。 */
+    /** 持ち主がこの form である部品を初めの値に戻す（{@code reset}。{@code select} は {@code selected} 属性の選択へ）。送るのは {@code reset} だけで、止めれば戻さない。その途中では、何もしない。 */
     void reset();
 }

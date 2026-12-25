@@ -38,8 +38,8 @@ final class FieldsetLegend {
         LayoutFragment f = s.cache().layout(legend, s.space(cw, lw, Float.NaN, Float.NaN, ConstraintSpace.FORMATTING_ROOT), PriorChildren.oofOnce(prior, legend), s);
         boolean autoL = lg.autoML, autoR = lg.autoMR;
         float free = cw - f.width - (autoL ? 0 : lg.mL) - (autoR ? 0 : lg.mR);
-        float ml = autoL && autoR ? Math.max(0, free / 2) : autoL ? Math.max(0, free) : lg.mL;
-        float top = Math.max(0, (fg.bT - f.height) / 2);
+        float ml = autoL && autoR ? Math.max(0, LayoutUnit.share(free, 2)) : autoL ? Math.max(0, free) : lg.mL;
+        float top = Math.max(0, LayoutUnit.share(fg.bT - f.height, 2));
         float spill = Math.max(0, top + f.height + lg.mB - fg.bT);
         return new Placed(new PlacedFragment(f, LayoutUnit.snap(fg.bL + fg.pL + ml), LayoutUnit.snap(top)), LayoutUnit.snap(spill));
     }

@@ -71,7 +71,7 @@ class SplitDamagePixelTest {
                     }
                 } else {
                     // 前のボタンのホバーが外れ、離れたボタンに付く（範囲は 2 つの離れた矩形）
-                    view.ui().edits().hover(view.root().getNodeById(CORNERS[step % 4]).key());
+                    view.ui().edits().hover(view.root().getNodeById(CORNERS[step % 4]));
                 }
                 now += 16;
                 long before = cpu.untouchedPixels();
@@ -124,9 +124,9 @@ class SplitDamagePixelTest {
         assertTrue(split >= 20);
     }
 
-    private static void buttons(HtmlNode n, List<String> out) {
+    private static void buttons(HtmlNode n, List<HtmlNode> out) {
         if (out.size() >= 4) return;
-        if ("button".equals(n.tag)) out.add(n.key());
+        if ("button".equals(n.tag)) out.add(n);
         for (HtmlNode c : n.children()) buttons(c, out);
     }
 
@@ -144,7 +144,7 @@ class SplitDamagePixelTest {
             long now = 10_000L;
             a.frame(now, partial, true);
             b.frame(now, full, true);
-            List<String> ka = new ArrayList<>(), kb = new ArrayList<>();
+            List<HtmlNode> ka = new ArrayList<>(), kb = new ArrayList<>();
             buttons(a.root(), ka);
             buttons(b.root(), kb);
             assertEquals(4, ka.size());

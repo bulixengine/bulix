@@ -18,12 +18,12 @@ import java.util.List;
  * 根を全面にしていた。シーンが変わったフレームも全面にしない（M9-2I）: 変わった効果の新旧の読む範囲はシーンの違いが足し、ここはそれに掛かる
  * 変わらない効果へ広げる（描く順を問わない保守的な広げ。効果より上に描く変化でも読む範囲を描き直す）。</p>
  *
- * <p>記録は要素の id ごとに 1 つ（CSS px）。全面の走査は記録を作り直し、差分の走査はたどった要素の記録だけを書き換えて、たどった範囲の外の記録を持ち越す
+ * <p>記録は箱（{@link Group#box}。作者の {@code id} は重なるので使わない）ごとに 1 つ（CSS px）。全面の走査は記録を作り直し、差分の走査はたどった要素の記録だけを書き換えて、たどった範囲の外の記録を持ち越す
  * （たどらなかった要素は前と同じ所にある: 動いた・出入りした・効果の変わった要素は、シーンの違い〈{@link SceneDamage}〉が新旧の読む範囲を
  * 範囲に入れるので、この走査がたどる。M9-2I）。スレッドセーフではない。</p>
  */
 final class BackdropRecord {
-    private String[] ids = new String[4], nextIds = new String[4];
+    private int[] ids = new int[4], nextIds = new int[4];
     private float[] boxes = new float[16], nextBoxes = new float[16];
     private int n, nextN;
     private boolean replace;
@@ -67,14 +67,14 @@ final class BackdropRecord {
             LayerSpec s = g.spec();
             if (s == null || !s.hasBackdrop() || g == last) continue;
             last = g;
-            if (indexOf(nextIds, nextN, g.id()) >= 0) continue;
+            if (indexOf(nextIds, nextN, g.box()) >= 0) continue;
             float[] b = s.backdropShape().bounds();
             OutsideSceneRecord.rect(b[0], b[1], b[2], b[3], g.pose(), frame, scratch);
             double[] m = g.map();
             double k = m != null ? Math.max(Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])) : 1.0;
             double unit = Math.max(Math.abs(frame.a()), Math.abs(frame.d()));
             float r = (float) (LayerEffects.backdropReachOf(s.backdrop()) * k / (unit > 0.0 ? unit : 1.0)) + LayerEffects.BACKDROP_READ_PAD;
-            add(g.id(), scratch[0] - r, scratch[1] - r, scratch[2] + r, scratch[3] + r);
+            add(g.box(), scratch[0] - r, scratch[1] - r, scratch[2] + r, scratch[3] + r);
         }
     }
 
@@ -90,21 +90,19 @@ final class BackdropRecord {
                 add(ids[k], boxes[4 * k], boxes[4 * k + 1], boxes[4 * k + 2], boxes[4 * k + 3]);
             }
         }
-        String[] t = ids;
+        int[] t = ids;
         ids = nextIds;
         nextIds = t;
         float[] f = boxes;
         boxes = nextBoxes;
         nextBoxes = f;
         n = nextN;
-        Arrays.fill(nextIds, null); // 前のシーンの id を持ち続けない
         nextN = 0;
         last = null;
     }
 
     /** 記録を全部捨てる（描く項目の無いフレーム）。 */
     void clear() {
-        Arrays.fill(ids, 0, n, null);
         n = 0;
         nextN = 0;
         last = null;
@@ -113,7 +111,7 @@ final class BackdropRecord {
     /** 記録の数（試験）。 */
     int size() { return n; }
 
-    private void add(String id, float x0, float y0, float x1, float y1) {
+    private void add(int id, float x0, float y0, float x1, float y1) {
         if (nextN == nextIds.length) {
             nextIds = Arrays.copyOf(nextIds, nextN * 2);
             nextBoxes = Arrays.copyOf(nextBoxes, nextN * 8);
@@ -126,8 +124,8 @@ final class BackdropRecord {
         nextN++;
     }
 
-    private static int indexOf(String[] ids, int n, String id) {
-        for (int k = 0; k < n; k++) if (java.util.Objects.equals(ids[k], id)) return k;
+    private static int indexOf(int[] ids, int n, int id) {
+        for (int k = 0; k < n; k++) if (ids[k] == id) return k;
         return -1;
     }
 

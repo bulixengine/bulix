@@ -335,8 +335,8 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         return SceneHitTest.scrollContainersAt(scene(), hitTestContext(), pixelX, pixelY);
     }
 
-    public SceneHit localCoords(String elementId, double pixelX, double pixelY) {
-        HtmlNode target = findNode(elementId);
+    /** 点を要素 {@code target} の座標で見たもの（要素の外の点も。絵に出ていなければ null）。 */
+    public SceneHit localCoords(HtmlNode target, double pixelX, double pixelY) {
         return target == null ? null : SceneHitTest.localCoords(scene(), hitTestContext(), target, target.hasNodeId() ? target.nodeId() : 0, pixelX, pixelY);
     }
 
@@ -365,24 +365,15 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     }
 
     /**
-     * 当てた所のポインターのイベントの的で、対話状態（hover / active）の持ち主になる要素。擬似要素（{@code x_before}）とその中の文字は DOM に
-     * 無いので要素（{@code x}）へ読み替え、文字の節は文字を持つ要素へ上る（UI Events の的は要素。M6f-7H-7 まで文字の上の押下・ホバー・
-     * ホイールの的が {@code Text} だった）。
+     * 当てた所のポインターのイベントの的で、対話状態（hover / active）の持ち主になる要素（無い・もう文書に無いなら null）。擬似要素とその中の文字・
+     * 生成した画像は DOM に無いので持ち主の要素へ読み替え、文字の節は文字を持つ要素へ上る（UI Events の的は要素。M6f-7H-7 まで文字の上の押下・
+     * ホバー・ホイールの的が {@code Text} だった）。層が持つ節の実体から引く（M6a-15 までは {@code id} で引き直し、同じ {@code id} の要素が
+     * 2 つある頁では、どれを指しても文書で最初の要素に届いた）。
      */
-    public HtmlNode findInteractiveNode(String baseId) {
-        if (baseId == null || baseId.isEmpty()) return null;
-        HtmlNode node = findNode(baseId);
-        if (node == null) node = findNode(generatedContentOwnerId(baseId));
-        while (node != null && node.nodeType != NodeType.ELEMENT) node = node.parent();
-        return node;
-    }
-
-    private static String generatedContentOwnerId(String id) {
-        String base = id.endsWith("_txt") ? id.substring(0, id.length() - "_txt".length()) : id;
-        for (String suffix : new String[]{"_before", "_after", "_marker"}) {
-            if (base.length() > suffix.length() && base.endsWith(suffix)) return base.substring(0, base.length() - suffix.length());
-        }
-        return base;
+    public HtmlNode target(SceneHit hit) {
+        HtmlNode node = hit == null ? null : hit.node(), root = rootNode();
+        while (node != null && (node.nodeType != NodeType.ELEMENT || node.isPseudoNode())) node = node.parent();
+        return node != null && root != null && root.contains(node) ? node : null;
     }
 
     /** 押下中の節の ID（無ければ空。節は {@link InteractionState} が唯一の持ち主で、書くのは {@link DomEdits}）。 */
@@ -661,9 +652,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         d.scroll.takeScrolled(d.scrolledNow);
         for (int i = 0, n = d.scrolledNow.size(); i < n; i++) {
             HtmlNode s = d.scrolledNow.get(i);
-            if (!s.isListenedFor("scroll")) continue;
-            if (s.parent() == null) s.dispatchEvent(new io.github.bulixengine.core.dom.node.CoreUIEvent("scroll", true, false, 0));
-            else if (dom != null && dom.contains(s)) s.dispatchEvent(new io.github.bulixengine.core.dom.node.CoreUIEvent("scroll", false, false, 0));
+            if (s.isListenedFor("scroll")) d.input.events.send(s, new io.github.bulixengine.core.dom.node.CoreUIEvent("scroll", s.parent() == null, false, 0));
         }
         d.scrolledNow.clear();
         d.scene3d.dropDetachedPanels();

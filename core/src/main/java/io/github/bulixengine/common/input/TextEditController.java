@@ -163,12 +163,12 @@ public final class TextEditController {
         };
     }
 
-    /** 選んだ文字をクリップボードへ写す。切り取り（{@code cut}）なら、写した文字だけを消す。 */
+    /** 選んだ文字をクリップボードへ写す。切り取り（{@code cut}）なら、写した物だけを消す。 */
     private boolean copy(TargetEditor editor, HtmlNode target, boolean cut) {
-        if (!editor.selected(target).isRange()) return true;
-        String s = editor.selectedText(target);
-        device.clipboard().set(s);
-        return !cut || history.perform(editor.deletion(target, s, "deleteByCut", null));
+        TargetEditor.Taken taken = editor.take(target);
+        if (taken == null) return true;
+        device.clipboard().set(taken.text());
+        return !cut || history.perform(editor.deletion(taken, "deleteByCut", null));
     }
 
     /**
@@ -211,9 +211,9 @@ public final class TextEditController {
         history.apply(unit, redo);
         TargetEditor.Selected to = unit.place(redo);
         HtmlNode at = to.target();
-        if (at.isConnected() && isEditableTarget(at) && UiFocus.isMouseFocusable(at)) { // 外した・禁じた対象へは戻らない
+        if (view.inputState().events.shows(at) && isEditableTarget(at) && UiFocus.isMouseFocusable(at)) { // 外した・禁じた対象へは戻らない
             if (at != view.interactionState().focusedNode()) refocus.accept(at);
-            editor(at).select(to);
+            if (at == view.interactionState().focusedNode()) editor(at).select(to); // フォーカスの受け手が、移すか外すかした
         }
         Set<HtmlNode> told = new LinkedHashSet<>(List.of(asked));
         told.addAll(unit.targets());
@@ -252,7 +252,7 @@ public final class TextEditController {
     }
 
     private void composed(HtmlNode target) {
-        syncFocus(target);
+        if (view.inputState().events.shows(target)) syncFocus(target); // 受け手が外していれば、もう片付けてある
         version++;
     }
 

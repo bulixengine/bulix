@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -127,7 +126,7 @@ public class EngineScrollClipRotationTest {
         assertEquals(100f, g.borderRadii().topLeft(), 0.01f);
         var clip = g.clipRect();
         assertNotNull(clip, "祖先（親の overflow）のクリップは別に持つ");
-        assertNull(clip.ownerId(), "祖先のクリップは、この要素の変形に付いていかない");
+        assertEquals(0L, clip.owner(), "祖先のクリップは、この要素の変形に付いていかない");
         assertEquals(100f, clip.maxX() - clip.minX(), 0.5f, "祖先の矩形のまま（箱と合成しない）");
         assertEquals(0f, clip.radiusTopLeft(), 0.01f, "祖先の矩形に、箱の半径が付かない");
     }

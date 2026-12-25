@@ -121,9 +121,12 @@ public final class LogicLoop {
         return r == Thread.currentThread() || executor == CALLER && r == null;
     }
 
-    /** 片付けていない仕事・フレームの頼みがあるか（動いている最中を含む）。 */
+    /**
+     * 片付けていない仕事・フレームの頼みがあるか（動いている最中を含む）。偽なら、呼ぶ前に入れた仕事は全て済んでいる: 列を先に読むので、空に見えた
+     * 仕事はもう取り出されていて、取り出したスレッドは済ませるまで印を下ろさない（逆に読むと、2 つを読む間に取り出された仕事を見落とす。M6a-15）。
+     */
     public boolean busy() {
-        return scheduled.get() || !queue.isEmpty();
+        return !queue.isEmpty() || scheduled.get();
     }
 
     /** 入れてまだ終わっていない仕事の数（入力・ほかのスレッドからの仕事。動いている最中を含む。{@link #postFrame} のフレームの頼みは数えない）。 */

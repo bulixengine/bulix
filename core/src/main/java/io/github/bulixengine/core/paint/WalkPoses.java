@@ -512,14 +512,14 @@ final class WalkPoses {
     }
 
     /**
-     * 錨 {@code from} 自身か祖先のうち、ID が {@code id} の錨の子孫の基準の姿勢（無ければ null。クリップの持ち主は項目の祖先の箱）。保つ層の錨を
+     * 錨 {@code from} 自身か祖先のうち、鍵が {@code key} の錨の子孫の基準の姿勢（無ければ null。クリップの持ち主は項目の祖先の箱）。保つ層の錨を
      * 越えて探さない（越えた先の持ち主は {@link LayerContext#OUTSIDE}。祖先の切り抜きは層を重ねるときに掛ける）。
      */
-    Resolved ancestor(WalkAnchor from, String id) {
-        if (id == null) return null;
+    Resolved ancestor(WalkAnchor from, long key) {
+        if (key == 0L) return null;
         WalkAnchor a = from, layer = null;
         for (int guard = 0; a != null && guard < 1024; guard++, a = a.parent) {
-            if (a.item.idIs(id)) return layer != null ? LayerContext.OUTSIDE : base(a);
+            if (a.item.key() == key) return layer != null ? LayerContext.OUTSIDE : base(a);
             if (layer == null && retainedIndex(a) >= 0) layer = a;
         }
         // 錨の無い持ち主（中身の大きさ 0 の箱ほか）の矩形は根の座標: 根の段は描く先の基準（null）、保つ層の中では根の基準を層の画素へ写した姿勢
@@ -593,8 +593,8 @@ final class WalkPoses {
             groups.addAll(parentGroups);
             LayerSpec spec = fx ? el.layer() : null;
             boolean spreads = spec != null && (!spec.filters().isEmpty() || spec.hasBackdrop()); // 出力が祖先の切り抜きを要る効果（M9-1 ①）
-            groups.add(new Group(el.id(), Math.max(0f, anim.opacity()), a != null ? seqOf(a) : -1, spec,
-                    new double[]{pose.a(), pose.b(), pose.c(), pose.d()}, null, pose, spreads ? el.clipRect() : null, a == null || a.many));
+            groups.add(new Group(a != null ? a.own.motionKey() : 0, a != null ? seqOf(a) : -1, 0, Math.max(0f, anim.opacity()), spec,
+                    new double[]{pose.a(), pose.b(), pose.c(), pose.d()}, false, pose, spreads ? el.clipRect() : null, a == null || a.many));
         }
         return new Resolved(pose, parentOpacity * anim.opacity(), parentResidual * (group ? 1f : anim.opacity()), groups, anim);
     }

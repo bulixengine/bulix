@@ -260,7 +260,7 @@ class ScenePanelInputTest {
             v.draw();
             for (int at : new int[]{0, 5, 11}) {
                 ((io.github.bulixengine.web.HTMLInputElement) v.node("t")).setSelectionRange(at, at);
-                v.host.ui().edits().focus("t", false);
+                v.host.ui().edits().focus(v.node("t"), false);
                 v.draw();
                 float[] c = v.host.imeCursorRect();
                 assertTrue(c[0] > 80 && c[0] < 320 && c[3] > 8, "キャレットは画面の板の上");

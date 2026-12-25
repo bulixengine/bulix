@@ -45,7 +45,7 @@ final class CpuRaster {
         }
 
         boolean isMask() {
-            return group.maskOf() != null;
+            return group.mask();
         }
     }
 

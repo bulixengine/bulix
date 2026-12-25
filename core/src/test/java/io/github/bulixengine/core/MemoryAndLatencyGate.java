@@ -98,7 +98,8 @@ public final class MemoryAndLatencyGate {
             {"large-list-2000", "child", "100", "200", "1.05"},
             {"varied-list-2000", "hover", "100", "200", "0.60"},
             // 段組の中の 1 か所の編集（M8-7 ⑨）: 列に分ける仕事は中身の大きさに比例するが、段落の組み直し・シーンは編集した所だけ
-            {"multicol-400", "text", "200", "300", "0.25"},
+            // 200 フレームの暖機では翻訳の途中を測り、同じコードが 0.13〜0.32 倍に散った（Windows は 1,000 でも途中。M6a-15）。定常を測り、上限を締めた
+            {"multicol-400", "text", "3000", "300", "0.15"},
             // 入れ子の段組の釣り合わせの器ごとの組み直し（NestedRows）は増分のフレームだけが通る。ゲートの JDK 21 では 200 フレームの暖機では
             // まだ翻訳されず、増分が全組みの 0.45 倍前後に見えた（定常は 0.13〜0.20 倍。JDK 25 は 200 でも定常）。暖機を延ばして定常を測り、
             // 上限は実測 0.18〜0.19 倍に合わせて 0.40 から締めた（M9-1）
@@ -356,7 +357,7 @@ public final class MemoryAndLatencyGate {
         HtmlNode anchor;
         HtmlNode added;
         List<HtmlNode> fragmentChildren = List.of();
-        String[] hoverIds = {"", ""};
+        io.github.bulixengine.core.dom.node.HtmlNode[] hoverNodes = {null, null};
         CardGridLive live;
 
         static ScenarioTarget find(StandaloneHost v, String doc) {
@@ -367,7 +368,7 @@ public final class MemoryAndLatencyGate {
                 t.parent = row.parent();
                 t.anchor = row;
                 if (!row.children().isEmpty() && row.children().get(0) instanceof HtmlText tx) t.textTarget = tx;
-                t.hoverIds = new String[]{v.root().getNodeById("item-100").key(), v.root().getNodeById("item-101").key()};
+                t.hoverNodes = new io.github.bulixengine.core.dom.node.HtmlNode[]{v.root().getNodeById("item-100"), v.root().getNodeById("item-101")};
             } else if (doc.startsWith("multicol-")) {
                 int n = Integer.parseInt(doc.substring(doc.lastIndexOf('-') + 1));
                 HtmlNode p = v.root().getNodeById("p" + n / 2);
@@ -385,7 +386,7 @@ public final class MemoryAndLatencyGate {
                 t.anchor = btn;
                 t.textTarget = firstNonBlankText(firstTag(v.root(), "body"));
                 HtmlNode b2 = secondTag(v.root(), "button", btn);
-                t.hoverIds = new String[]{btn.key(), (b2 != null ? b2 : btn).key()};
+                t.hoverNodes = new io.github.bulixengine.core.dom.node.HtmlNode[]{btn, (b2 != null ? b2 : btn)};
             }
             t.bodyTarget = firstTag(v.root(), "body");
             if (doc.startsWith("card-grid-")) t.live = CardGridLive.of(v);
@@ -435,7 +436,7 @@ public final class MemoryAndLatencyGate {
                         ScenarioTarget t, long[] now, int i, String html, boolean forceFull) {
         StandaloneHost v = view[0];
         switch (scenario) {
-            case "hover" -> v.ui().edits().hover(t.hoverIds[i & 1]);
+            case "hover" -> v.ui().edits().hover(t.hoverNodes[i & 1]);
             case "text" -> t.textTarget.setData((i & 1) == 0 ? "Row item A text " + (i & 7) : "Row item B text " + (i & 7));
             case "fontsize" -> ((HtmlElement) t.bodyTarget).setAttribute("style", (i & 1) == 0 ? "font-size:16px" : "font-size:15px");
             // M6b: 毎フレーム新しい大きさ（字の記憶の鍵は 1/16 px）。見える字を全て塗り直す 1 フレーム（文字の準備の上限）

@@ -150,7 +150,7 @@ final class LayerImagePainter {
                                 currentColor(box), devicePixelRatio);
                         if (raster == null) continue;
                     }
-                    ClipRect layerClip = intersectClip(elements, clip, paint, paintRadii, id);
+                    ClipRect layerClip = intersectClip(elements, clip, paint, paintRadii, PaintSupport.partKey(box, PaintKeys.PART_NODE));
                     RenderMeta imageMeta = new RenderMeta(layerClip, null, null, fontHVal, 0f, 0f, ox, oy, false, null);
                     // image-orientation: none のラスタの画像は保存の向きのまま敷く（既定は描画器が EXIF の向きに直す。M9-3B ②）
                     boolean stored = !svg && !ReplacedInput.fromImage(box.style.typed());
@@ -181,7 +181,7 @@ final class LayerImagePainter {
                 scratchGradientEvents.copyFrom(events);
                 scratchGradientEvents.shaderGradient(shader, localGradient);
                 RenderMeta gradientMeta = coversPaint ? layerMeta(clip, paintRadii, fontHVal, ox, oy)
-                        : layerMeta(intersectClip(elements, clip, paint, paintRadii, id), null, fontHVal, ox, oy);
+                        : layerMeta(intersectClip(elements, clip, paint, paintRadii, PaintSupport.partKey(box, PaintKeys.PART_NODE)), null, fontHVal, ox, oy);
                 addElement(elements, ElementType.RECT, gx0, gy0, gx1 - gx0, gy1 - gy0, "",
                         0, 0, scratchGradientEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, gradientMeta, bglPartKey);
             }

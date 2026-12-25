@@ -134,22 +134,49 @@ class VoxelGameTest {
 
     @Test
     void whereAndWhenChunksAreBuiltDoesNotChangeTheWorld() throws Exception {
-        int[] here = world(Runnable::run, () -> { });
+        World here = world(Runnable::run, () -> { });
         ArrayDeque<Runnable> late = new ArrayDeque<>();
-        assertArrayEquals(here, world(late::add, () -> { // 1 段に 1 つだけ、後に頼んだ方から動く
+        assertSameWorld(here, world(late::add, () -> { // 1 段に 1 つだけ、後に頼んだ方から動く
             if (!late.isEmpty()) late.pollLast().run();
         }), "遅れて、順番も替わって組んだ世界");
         ExecutorService pool = Executors.newFixedThreadPool(3);
         try {
-            assertArrayEquals(here, world(pool, () -> { }), "3 本のスレッドで組んだ世界");
+            assertSameWorld(here, world(pool, () -> { }), "3 本のスレッドで組んだ世界");
         } finally {
             pool.shutdown();
             assertTrue(pool.awaitTermination(10, TimeUnit.SECONDS));
         }
     }
 
-    /** 歩きながら、組んでいる途中の塊も変えた世界の絵。 */
-    private static int[] world(Executor builders, Runnable step) throws Exception {
+    /** 世界の形（形と三角形の数・ブロックの印。組み立ての結果）と、描いた絵。 */
+    private record World(String shape, int[] pixels) { }
+
+    /** 組み立てと描画を分けて比べ、違えば両方の絵と違う画素の場所を書き出す（不具合 13。CI には例外の名前しか残らなかった）。 */
+    private static void assertSameWorld(World here, World there, String how) throws Exception {
+        assertEquals(here.shape(), there.shape(), how + "の形");
+        int n = 0, x0 = W, y0 = H, x1 = 0, y1 = 0;
+        for (int i = 0; i < here.pixels().length; i++) {
+            if (here.pixels()[i] == there.pixels()[i]) continue;
+            n++;
+            x0 = Math.min(x0, i % W);
+            y0 = Math.min(y0, i / W);
+            x1 = Math.max(x1, i % W);
+            y1 = Math.max(y1, i / W);
+        }
+        if (n == 0) return;
+        Path dir = Files.createDirectories(Path.of("core/build/voxel-world"));
+        for (World w : new World[] {here, there}) {
+            var image = new java.awt.image.BufferedImage(W, H, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            image.setRGB(0, 0, W, H, w.pixels(), 0, W);
+            javax.imageio.ImageIO.write(image, "png", dir.resolve(w == here ? "expected.png" : "actual.png").toFile());
+        }
+        String what = how + ": 形は同じで、絵が " + n + " 画素違う（" + x0 + "," + y0 + "〜" + x1 + "," + y1 + "。形 " + here.shape() + "。絵は " + dir + "）";
+        System.out.println(what); // CI のログは例外の文を省く
+        fail(what);
+    }
+
+    /** 歩きながら、組んでいる途中の塊も変えた世界。 */
+    private static World world(Executor builders, Runnable step) throws Exception {
         try (View v = view()) {
             Scene[] scene = new Scene[1];
             Chunks[] made = new Chunks[1];
@@ -189,10 +216,17 @@ class VoxelGameTest {
                 }).join();
                 Thread.onSpinWait();
             }
-            v.post(w -> assertEquals(chunks.shapes(), scene[0].getStats().drawable(), "外した塊の形が残らない")).join();
+            String[] shape = new String[1];
+            v.post(w -> {
+                var stats = scene[0].getStats();
+                assertEquals(chunks.shapes(), stats.drawable(), "外した塊の形が残らない");
+                long blocks = 0;
+                for (int x = 0; x < 80; x++) for (int z = -32; z < 48; z++) for (int y = 0; y < Terrain.HEIGHT; y++) blocks = blocks * 31 + chunks.block(x, y, z);
+                shape[0] = "形 " + stats.drawable() + "・三角形 " + stats.triangles() + "・ブロックの印 " + Long.toHexString(blocks);
+            }).join();
             v.stepLogic(1000);
             assertTrue(v.render(v.frames().committed().orElseThrow(), 1000));
-            return v.pixels();
+            return new World(shape[0], v.pixels());
         }
     }
 

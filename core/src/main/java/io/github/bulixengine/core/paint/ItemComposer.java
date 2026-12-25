@@ -7,6 +7,7 @@ import io.github.bulixengine.core.paint.model.LayerSpec;
 import io.github.bulixengine.core.paint.scene.DrawOps;
 import io.github.bulixengine.core.paint.scene.MotionFrame;
 import io.github.bulixengine.core.paint.scene.OpItem;
+import io.github.bulixengine.core.paint.scene.SceneLayer;
 
 /**
  * 描画命令（{@link DrawOps}。使い回すカーソルで読む）に毎フレームの文脈（基準の位置・原点・祖先のクリップ・親の錨・祖先の文字色）を足して
@@ -36,8 +37,8 @@ final class ItemComposer {
     /** 受け手と、これから組む項目がマスク画像の項目か（走査が決める）。 */
     SceneTraversal.Visitor out;
     boolean mask;
-    /** 錨の ID → 組むときに足す移動量（走査が書く。最初の錨にだけ足して消す）。 */
-    java.util.Map<String, float[]> moves;
+    /** 中身をまとめたスクロールコンテナの中の sticky の箱の層 → 箱の錨に足す縦の移動（走査が書く。足したら消す）。層の実体で引く（{@code id} は重なる）。 */
+    java.util.Map<SceneLayer, Float> stickyMoves;
 
     // ---- 1 つの箱を組み立てる間だけ使う ----
     private float layerX, layerY, originX, originY;
@@ -224,7 +225,7 @@ final class ItemComposer {
                 WalkAnchor a = composeInto(c, nextAnchor());
                 if (selfSpec != null) a.own.overrideLayer(selfSpec);
                 a.parent = anchorParent != null ? anchorParent.anchor() : null;
-                applyMove(a);
+                stick(a);
                 box.setAnchor(a, true);
                 break;
             }
@@ -269,7 +270,7 @@ final class ItemComposer {
                 if (selfSpec != null) it.overrideLayer(selfSpec);
                 a = fresh;
                 a.parent = anchorParent != null ? anchorParent.anchor() : null;
-                applyMove(a);
+                stick(a);
             }
             if (self != null) self.setAnchor(a, false);
             addNode(a);
@@ -277,7 +278,7 @@ final class ItemComposer {
             return;
         }
         fresh.parent = parentOf(it);
-        applyMove(fresh);
+        if (self != null && self.content != null) self.content.move(fresh);
         addNode(fresh);
         out.anchor(fresh);
     }
@@ -295,16 +296,10 @@ final class ItemComposer {
         return pid.equals(selfKey) ? self.anchor() : null;
     }
 
-    private void applyMove(WalkAnchor a) {
-        if (moves == null || moves.isEmpty()) return;
-        // 移動は数個（スクロールの中身・つまみ）なので、錨の ID を組まずに比べる
-        for (java.util.Iterator<java.util.Map.Entry<String, float[]>> i = moves.entrySet().iterator(); i.hasNext(); ) {
-            java.util.Map.Entry<String, float[]> e = i.next();
-            if (!a.item.idIs(e.getKey())) continue;
-            i.remove();
-            a.move(e.getValue()[0], e.getValue()[1]);
-            return;
-        }
+    /** 組んでいる箱が、中身をまとめたコンテナの中の sticky の箱なら、貼り付きのずれの増減を箱の錨 {@code a} に足す。 */
+    private void stick(WalkAnchor a) {
+        Float dy = self == null || stickyMoves == null || stickyMoves.isEmpty() ? null : stickyMoves.remove(self.layer);
+        if (dy != null) a.move(0f, dy);
     }
 
     private void addNode(WalkAnchor a) {

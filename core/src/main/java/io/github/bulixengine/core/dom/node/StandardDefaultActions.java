@@ -5,7 +5,6 @@ import io.github.bulixengine.web.WheelEvent;
 import io.github.bulixengine.web.Event;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
-import io.github.bulixengine.core.dom.element.ControlKind;
 import io.github.bulixengine.core.dom.element.ElementRole;
 
 import java.util.ArrayList;
@@ -15,8 +14,7 @@ import java.util.Locale;
 /**
  * HTML 標準の既定動作（Default Actions）。
  *
- * a (href), label (for / 包含), summary / details, checkbox / radio,
- * button[type=submit/reset], フォーカス移動, スクロール, テキスト入力などの標準ブラウザ動作を一箇所に集約する。
+ * クリック（popover の開閉と、部品・ラベル・{@code summary}・リンクの動作 {@link ClickActivation}）・ホイール・Esc。
  */
 public class StandardDefaultActions {
 
@@ -53,91 +51,12 @@ public class StandardDefaultActions {
             }
             return;
         }
-        // フォーカス移動（クリックされたフォーカス可能要素へフォーカス）
-        if (isNaturallyFocusable(target) && ctx != null) {
-            ctx.setFocus(target);
-        }
-
-        // 1. summary / details
-        HtmlNode summaryNode = findSelfOrAncestor(target, "summary");
-        if (summaryNode != null && summaryNode.parent != null && summaryNode.parent.is(io.github.bulixengine.core.dom.element.ElementRole.DETAILS)) {
-            HtmlNode details = summaryNode.parent;
-            boolean wasOpen = details.attrs.containsKey("open");
-            if (wasOpen) {
-                details.removeAttribute("open");
-            } else {
-                details.setAttribute("open", "true");
-            }
-            return;
-        }
-
-        // 2. label (for 属性または包含コントロール)
-        HtmlNode labelNode = labelOf(target);
-        if (labelNode != null) {
-            HtmlNode control = labelNode.attrs.containsKey("for") ? TreeOps.root(labelNode).getElementById(labelNode.attrs.get("for"))
-                    : findFirstFormControl(labelNode);
-            if (control != null && ctx != null) {
-                ctx.dispatchClickTo(control);
-                return;
-            }
-        }
-
-        // 3. 部品（ボタンは中の要素の上のクリックでも）
-        for (HtmlNode n = target; n != null; n = n.parent) {
-            if (!isFormControl(n)) continue;
-            if (n instanceof HtmlElement control && press(control, ctx)) return;
-            break;
-        }
-
-        // 4. a (anchor with href)
-        HtmlNode anchorNode = findSelfOrAncestor(target, "a");
-        if (anchorNode != null && anchorNode.attrs.containsKey("href")) {
-            String href = anchorNode.attrs.get("href");
-            // ページ内リンク（#id）は文書のフラグメント識別子を変える。:target の規則がこれを読む
-            if (href != null && href.startsWith("#")
-                    && anchorNode.getOwnerDocument() instanceof io.github.bulixengine.core.dom.node.HtmlDocument document) {
-                document.setTargetFragment(href);
-            }
-            if (href != null && !href.isEmpty() && ctx != null) {
-                ctx.navigateTo(href);
-            }
-        }
+        ClickActivation.run(target, ctx);
     }
 
     /** 無効な部品かその中が押された: 部品は何もしないが、外側の popover は閉じる。 */
     public static void pressedDisabled(HtmlNode target) {
         lightDismiss(target, null);
-    }
-
-    /** {@code target} を囲む {@code label}。間に部品があれば、クリックはその部品のものなので null。 */
-    private static HtmlNode labelOf(HtmlNode target) {
-        for (HtmlNode n = target; n != null && !isFormControl(n); n = n.parent) if (n.is(ElementRole.LABEL)) return n;
-        return null;
-    }
-
-    /** 部品 {@code control} の押す動作（チェック・送信・リセット。HTML §4.10.5.1・§4.10.6）。動いたか。 */
-    private static boolean press(HtmlElement control, DefaultActionContext ctx) {
-        ControlKind kind = control.definition().control();
-        if (kind == ControlKind.CHECKBOX || kind == ControlKind.RADIO) {
-            boolean checked = control.hasAttribute("checked");
-            if (checked && kind == ControlKind.RADIO) return true;
-            control.captureFormDefaults();
-            if (kind == ControlKind.RADIO) {
-                for (HtmlElement other : FormRules.uncheckOthers(control)) if (ctx != null) ctx.checkedChanged(other, false);
-            }
-            if (checked) control.removeAttribute("checked");
-            else control.setAttribute("checked", "true");
-            if (ctx != null) ctx.checkedChanged(control, !checked);
-            control.dispatchEvent(new CoreUIEvent("input", true, false, 0));
-            control.dispatchEvent(new CoreUIEvent("change", true, false, 0));
-            return true;
-        }
-        boolean submits = FormRules.isSubmitButton(control);
-        HtmlElement form = submits || FormRules.isResetButton(control) ? FormRules.formOf(control) : null;
-        if (form == null) return false;
-        if (submits) form.requestSubmit(control);
-        else form.reset();
-        return true;
     }
 
     private static void handleWheel(Event event, DefaultActionContext ctx) {
@@ -206,38 +125,9 @@ public class StandardDefaultActions {
         var top = open.get(open.size() - 1);
         if ("dialog".equalsIgnoreCase(top.tag) && top.isModalOpen()) {
             CoreEvent cancel = new CoreEvent("cancel", false, true);
-            top.dispatchEvent(cancel);
-            if (!cancel.isDefaultPrevented()) top.close();
+            if (EventScope.of(top).send(top, cancel) && !cancel.isDefaultPrevented()) top.close();
         } else {
             top.hidePopover();
         }
-    }
-
-    private static boolean isNaturallyFocusable(HtmlNode node) {
-        if (node == null) return false;
-        if (node.is(io.github.bulixengine.core.dom.element.ElementRole.LINK) && node.attrs.containsKey("href")) return true;
-        return isFormControl(node);
-    }
-
-    private static boolean isFormControl(HtmlNode node) {
-        return (node != null && node.definition().formControl());
-    }
-
-    private static HtmlNode findSelfOrAncestor(HtmlNode node, String tag) {
-        HtmlNode cur = node;
-        while (cur != null) {
-            if (tag.equalsIgnoreCase(cur.tag)) return cur;
-            cur = cur.parent;
-        }
-        return null;
-    }
-
-    private static HtmlNode findFirstFormControl(HtmlNode root) {
-        for (HtmlNode child : root.children) {
-            if (isFormControl(child)) return child;
-            HtmlNode nested = findFirstFormControl(child);
-            if (nested != null) return nested;
-        }
-        return null;
     }
 }

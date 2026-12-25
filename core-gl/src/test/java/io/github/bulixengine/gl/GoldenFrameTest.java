@@ -78,11 +78,11 @@ class GoldenFrameTest {
                 long t = T0;
                 record(out, doc + "/open", v, sw, t);
                 // :hover の規則が掛かる要素（リストは item-100.. / それ以外はボタン）を順に乗せる
-                List<String> hoverKeys = new ArrayList<>();
-                if (doc.equals("showcase")) collectButtons(v.root(), hoverKeys, 4);
-                else for (int i = 100; i < 104; i++) hoverKeys.add(v.root().getNodeById("item-" + i).key());
-                for (int i = 0; i < hoverKeys.size(); i++) {
-                    v.ui().edits().hover(hoverKeys.get(i));
+                List<io.github.bulixengine.core.dom.node.HtmlNode> hoverNodes = new ArrayList<>();
+                if (doc.equals("showcase")) collectButtons(v.root(), hoverNodes, 4);
+                else for (int i = 100; i < 104; i++) hoverNodes.add(v.root().getNodeById("item-" + i));
+                for (int i = 0; i < hoverNodes.size(); i++) {
+                    v.ui().edits().hover(hoverNodes.get(i));
                     record(out, doc + "/hover" + i, v, sw, t += 16);
                 }
                 v.ui().edits().hover(null);
@@ -117,9 +117,9 @@ class GoldenFrameTest {
         return out;
     }
 
-    private static void collectButtons(io.github.bulixengine.core.dom.node.HtmlNode n, List<String> out, int max) {
+    private static void collectButtons(io.github.bulixengine.core.dom.node.HtmlNode n, List<io.github.bulixengine.core.dom.node.HtmlNode> out, int max) {
         if (out.size() >= max) return;
-        if ("button".equals(n.tag)) out.add(n.key());
+        if ("button".equals(n.tag)) out.add(n);
         for (var c : n.children()) collectButtons(c, out, max);
     }
 

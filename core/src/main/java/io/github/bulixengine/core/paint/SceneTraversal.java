@@ -20,7 +20,7 @@ import io.github.bulixengine.core.paint.scene.ViewportContent;
 import io.github.bulixengine.core.paint.scene.StackingKind;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -72,23 +72,32 @@ public final class SceneTraversal {
         final HtmlNode node;
         final String id;
         final ClipRect clip;
-        /** 中の sticky の箱の節の ID（描く順）と、貼り付きの式の値（{@link WalkSupport#STICKY_WORDS} 語ずつ。{@link WalkSupport#stickyDyAt}）。 */
-        final String[] stickyIds;
+        /** 中の sticky の箱（描く順）と、貼り付きの式の値（{@link WalkSupport#STICKY_WORDS} 語ずつ。{@link WalkSupport#stickyDyAt}）。 */
+        final List<WalkBox> stickies;
         final float[] sticky;
         WalkAnchor anchor;
         String thumbVId, thumbHId;
         float kx, ky, fx0, fy0;
+        /** 今のスクロール量での移動: 中身の節と、縦・横のつまみの節（{@link #move}）。 */
+        float dx, dy, thumbDy, thumbDx;
 
-        Content(WalkBox box, String id, ClipRect clip, String[] stickyIds, float[] sticky) {
+        Content(WalkBox box, String id, ClipRect clip, List<WalkBox> stickies, float[] sticky) {
             this.box = box;
             this.node = box.node;
             this.id = id;
             this.clip = clip;
-            this.stickyIds = stickyIds;
+            this.stickies = stickies;
             this.sticky = sticky;
         }
 
         @Override public WalkAnchor anchor() { return anchor; }
+
+        /** コンテナの組み立てが組んだ節の錨 {@code a} が、中身かつまみの節なら、今のスクロール量での移動を足す。 */
+        void move(WalkAnchor a) {
+            if (a.item.idIs(id)) a.move(dx, dy);
+            else if (a.item.idIs(thumbVId)) a.move(0f, thumbDy);
+            else if (a.item.idIs(thumbHId)) a.move(thumbDx, 0f);
+        }
 
         /** 中身の節の ID（保持した層の名前）。 */
         public String id() { return id; }
@@ -110,8 +119,8 @@ public final class SceneTraversal {
         public float fy0() { return fy0; }
 
         /** 中の sticky の箱（上の inset だけ）の数と、{@code i} 番目の節の ID。 */
-        public int stickyCount() { return stickyIds.length; }
-        public String stickyId(int i) { return stickyIds[i]; }
+        public int stickyCount() { return stickies.size(); }
+        public String stickyId(int i) { return stickies.get(i).key(); }
 
         /** {@code i} 番目の sticky の箱に、中身と一緒に縦へ {@code dy} スクロールしたとき足す移動（貼り付きのずれの増減）。 */
         public float stickyExtraAt(int i, float dy) {
@@ -150,8 +159,8 @@ public final class SceneTraversal {
     private BoxDecorations.Rect canvasArea;
     private Set<HtmlNode> followedScrollers = Set.of();
     private final List<Content> contents = new ArrayList<>();
-    /** 錨の ID → 組むときに足す移動量（中身の節・つまみ・中身の中の sticky。最初の錨にだけ）。 */
-    private final Map<String, float[]> moves = new HashMap<>();
+    /** 中身をまとめたコンテナの中の sticky の箱の層 → 箱の錨に足す縦の移動（{@link ItemComposer#stickyMoves}）。 */
+    private final Map<SceneLayer, Float> stickyMoves = new IdentityHashMap<>();
     private Visitor out;
     /**
      * スクロールバーをまだ描いていない、重ねの文脈のスクロールコンテナの箱と、そのクリップ、スクロールバーより上に描く最初の子（{@link #barsBeforeEscaper}。
@@ -166,7 +175,7 @@ public final class SceneTraversal {
         this.rootH = rootH;
         this.painter = new BoxItemPainter(rootW, rootH, keyframes != null ? keyframes : Map.of(), fragIds);
         this.clipTextMasks = new ClipTextMasks(painter, fragIds);
-        this.composer.moves = moves;
+        this.composer.stickyMoves = stickyMoves;
     }
 
     public void setDevicePixelRatio(float dpr) { this.devicePixelRatio = dpr; }
@@ -212,7 +221,7 @@ public final class SceneTraversal {
         this.painter.decor.setDevicePixelRatio(devicePixelRatio);
         this.fragIds.set(0);
         this.contents.clear();
-        this.moves.clear();
+        this.stickyMoves.clear();
         this.followedScrollers = SceneAnchorFollow.followedScrollers(scene);
         this.canvasSource = null;
         this.canvasImageHost = null;
@@ -256,7 +265,7 @@ public final class SceneTraversal {
             this.canvasImageHost = null;
             this.canvasArea = null;
             this.followedScrollers = Set.of();
-            this.moves.clear();
+            this.stickyMoves.clear();
             this.viewport = null;
         }
     }
@@ -575,7 +584,8 @@ public final class SceneTraversal {
     private void contentNode(WalkBox box) {
         Content content = box.content;
         WalkSupport.contentNodeOps(scratch, box, content.clip);
-        moves.put(content.id, new float[]{-box.actualScrollX(), -box.actualScrollY()});
+        content.dx = -box.actualScrollX();
+        content.dy = -box.actualScrollY();
         try {
             composer.composeFinal(scratch, box);
         } finally {
@@ -611,13 +621,11 @@ public final class SceneTraversal {
             if (sticky == null) {
                 box.setUnscrolled(false);
             } else {
-                String[] stickyIds = new String[stickyBoxes.size()];
-                for (int i = 0; i < stickyIds.length; i++) stickyIds[i] = stickyBoxes.get(i).key();
-                Content content = new Content(box, box.scrollContentKey(), childClip, stickyIds, sticky);
+                Content content = new Content(box, box.scrollContentKey(), childClip, stickyBoxes, sticky);
                 box.content = content;
                 contents.add(content);
                 float dy = box.actualScrollY();
-                for (int i = 0; i < stickyIds.length; i++) moves.put(stickyIds[i], new float[]{0f, content.stickyExtraAt(i, dy)});
+                for (int i = 0; i < stickyBoxes.size(); i++) stickyMoves.put(stickyBoxes.get(i).layer, content.stickyExtraAt(i, dy));
                 childParent = content.id;
                 childRef = content;
             }
@@ -652,8 +660,8 @@ public final class SceneTraversal {
             if (!WalkSupport.scrollbarOps(scratch, box, clip, content)) return;
             if (content != null) { // つまみは組んだときと同じ整数の位置へ（小数のまま動かすと角の縁の画素が組み直しと違う）
                 float dx = box.actualScrollX(), dy = box.actualScrollY();
-                if (content.thumbVId != null) moves.put(content.thumbVId, new float[]{0f, Math.round(content.fy0 + content.ky * dy)});
-                if (content.thumbHId != null) moves.put(content.thumbHId, new float[]{Math.round(content.fx0 + content.kx * dx), 0f});
+                content.thumbDy = Math.round(content.fy0 + content.ky * dy);
+                content.thumbDx = Math.round(content.fx0 + content.kx * dx);
             }
             composer.composeFinal(scratch, box);
         } finally {

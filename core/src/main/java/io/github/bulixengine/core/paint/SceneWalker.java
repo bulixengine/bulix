@@ -50,13 +50,19 @@ public final class SceneWalker {
     public record Resolved(Matrix2D pose, float opacity, float residual, List<Group> groups, AnimatedValues anim) {}
 
     /**
-     * 不透明度を持つ祖先（グループ）。層にまとめて描き、{@code opacity} を掛けて重ねる。{@code anchor} は錨の走査の中の通し番号。{@code clip} は
+     * 不透明度を持つ祖先（グループ）。層にまとめて描き、{@code opacity} を掛けて重ねる。{@code anchor} は錨の走査の中の通し番号で、{@code step} は
+     * 同じ錨の何番目の層か（0 は箱のグループ、1 はマスクの層、2 からは演算で重ねるマスクの層。錨の無い {@code background-clip: text} の層は錨が -1 で、
+     * 並びの通し番号）。同じ層かはこの 2 つで決める（{@link #sameLayer}。作者の {@code id} は重なる）。{@code box} は箱の補間の鍵
+     * （{@link MotionFrame#keyOf}。フレームをまたいで箱を指す。無ければ 0）。{@code mask} は 1 つ外の層のマスクか。{@code clip} は
      * 錨の祖先の切り抜き（錨の項目のクリップ。無ければ null）で、外へ広がる効果（{@code filter}・{@code backdrop-filter}）の出力を描画側が
      * これで切る（層の中身は項目ごとに切られているが、ぼかしの広がりと貼る背景は切られない。M9-1 ①）。効果の無いグループは null。{@code many} は
      * 錨の箱の部分木が 2 つ以上の項目を描きうるか（{@link WalkAnchor#many}。偽なら不透明度を項目に掛けて層にしない。M9-1）。
      */
-    public record Group(String id, float opacity, int anchor, LayerSpec spec, double[] map, String maskOf, Matrix2D pose, ClipRect clip,
-                        boolean many) {}
+    public record Group(int box, int anchor, int step, float opacity, LayerSpec spec, double[] map, boolean mask, Matrix2D pose, ClipRect clip,
+                        boolean many) {
+        /** 1 回の走査の中で、{@code o} と同じ層か（続けて描く項目は同じ層へ描く）。 */
+        public boolean sameLayer(Group o) { return anchor == o.anchor && step == o.step; }
+    }
 
     /** スクロール節（{@code _scrollc}）の id の接尾辞。 */
     public static final String SCROLL_CONTENT_SUFFIX = "_scrollc";
@@ -398,7 +404,7 @@ public final class SceneWalker {
     }
 
     /** フィルター・マスクの無い（不透明度だけの）グループか（層にするかを項目の数で決める）。 */
-    private static boolean counted(Group g) { return g.spec() == null && g.maskOf() == null; }
+    private static boolean counted(Group g) { return g.spec() == null && !g.mask(); }
 
     /**
      * 保つ層 {@code i} の錨 {@code a} を描画側へ知らせる（描く順。走査ごとに 1 度）: 開いた内側の層を閉じてから、錨の根の座標の
@@ -490,11 +496,11 @@ public final class SceneWalker {
             return clipTextMaskChain;
         }
         if (clipText == null || clipTextInMask || parent != clipTextParent) {
-            String id = "#ct" + (++clipTextSeq);
+            clipTextSeq += 2;
             Matrix2D pose = r.pose();
             double[] map = {pose.a(), pose.b(), pose.c(), pose.d()};
             List<Group> base = r.groups();
-            clipText = new Group(id, 1f, -1, LayerSpec.CLIP_TEXT, map, null, pose, null, true);
+            clipText = new Group(0, -1, clipTextSeq, 1f, LayerSpec.CLIP_TEXT, map, false, pose, null, true);
             clipTextParent = parent;
             clipTextInMask = false;
             clipTextChain = new ArrayList<>(base.size() + 1);
@@ -502,7 +508,7 @@ public final class SceneWalker {
             clipTextChain.add(clipText);
             clipTextMaskChain = new ArrayList<>(base.size() + 2);
             clipTextMaskChain.addAll(clipTextChain);
-            clipTextMaskChain.add(new Group(id + "#mask", 1f, -1, null, map, id, pose, null, true));
+            clipTextMaskChain.add(new Group(0, -1, clipTextSeq + 1, 1f, null, map, true, pose, null, true));
         }
         return clipTextChain;
     }
@@ -520,12 +526,12 @@ public final class SceneWalker {
             if (g.anchor() != seq || g.spec() == null || !g.spec().masked()) continue;
             List<Group> out = new ArrayList<>(gn + 1);
             out.addAll(base.subList(0, gi + 1));
-            out.add(new Group(g.id() + "#mask", 1f, g.anchor(), null, g.map(), g.id(), g.pose(), null, true));
+            out.add(new Group(g.box(), g.anchor(), 1, 1f, null, g.map(), true, g.pose(), null, true));
             List<CompositeOp> ops = g.spec().maskComposites();
             int layer = ops.isEmpty() ? -1 : PaintParts.maskLayerOf(key);
             CompositeOp op = layer >= 0 && layer < ops.size() ? ops.get(layer) : CompositeOp.ADD;
             if (op != CompositeOp.ADD) {
-                out.add(new Group(g.id() + "#mask#" + layer, 1f, g.anchor(), LayerSpec.maskLayer(op), g.map(), null, g.pose(), null, true));
+                out.add(new Group(g.box(), g.anchor(), 2 + layer, 1f, LayerSpec.maskLayer(op), g.map(), false, g.pose(), null, true));
             }
             out.addAll(base.subList(gi + 1, gn));
             return out;
@@ -547,10 +553,10 @@ public final class SceneWalker {
         @Override public AnimatedValues anim() { return av; }
 
         @Override
-        public Resolved owner(String id) {
-            if (id == null) return null;
-            if (el.idIs(id)) return r;
-            return poses.ancestor(parent, id);
+        public Resolved owner(long key) {
+            if (key == 0L) return null;
+            if (el.key() == key) return r;
+            return poses.ancestor(parent, key);
         }
     }
 

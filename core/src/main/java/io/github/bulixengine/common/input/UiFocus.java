@@ -8,6 +8,7 @@ import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.dom.element.ElementDefinition;
 import io.github.bulixengine.core.css.CssProperty;
 import io.github.bulixengine.core.dom.InteractionState;
+import io.github.bulixengine.core.dom.node.ClickActivation;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.FormRules;
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -67,7 +68,7 @@ public final class UiFocus {
     }
 
     private static boolean isNaturallyFocusable(HtmlNode node) {
-        return node.definition().naturallyFocusable(node.hasAttribute("href"))
+        return node.definition().naturallyFocusable(node.hasAttribute("href")) && (!node.is(ElementRole.SUMMARY) || ClickActivation.isSummary(node))
                 || io.github.bulixengine.core.dom.node.EditableDom.isEditingHost(node);
     }
 

@@ -18,15 +18,26 @@ import org.jetbrains.annotations.Nullable;
 interface TargetEditor {
 
     /** 対象の選択（入力欄なら、節が欄で、位置が値の文字の添字）。 */
-    record Selected(HtmlNode target, DomPoint anchor, DomPoint focus) {
-        boolean isRange() {
-            return !anchor.equals(focus);
-        }
-    }
+    record Selected(HtmlNode target, DomPoint anchor, DomPoint focus) { }
 
     /** 点から決めた、文字を入れる所。中身が変わるのに付いて動き、使う時に確かめる。 */
     interface Place {
         /** 決めた時のまま、文字を入れられる所か。 */
+        boolean stands();
+    }
+
+    /**
+     * 選択から取った物（写してから消す: 切り取りとドラッグ）。頁は途中で選択も中身も替えられるので、消してよいのは、今選んでいるのが取った物そのもの
+     * （同じ所の同じ中身）のときだけ。文字が同じでも、別の所や別の中身なら、消すと頁の別の物が失われる（M6a-15）。
+     */
+    interface Taken {
+        /** 取った対象。 */
+        HtmlNode owner();
+
+        /** 取った時の文字。 */
+        String text();
+
+        /** 今の選択が、取った物のままか。 */
         boolean stands();
     }
 
@@ -68,14 +79,15 @@ interface TargetEditor {
     /** 今の選択を、外から来た文字列 {@code s} に替える編集（貼り付け）。{@code at} があれば（ドロップ）、選択ではなくそこへ入れ、入れた文字を選ぶ。 */
     Edit insertion(HtmlNode target, String s, String inputType, @Nullable Place at);
 
-    /**
-     * 今の選択を消す編集（切り取りとドラッグの元）。選んでいる文字が {@code only} でなければ、それは渡した文字ではないので行えない。{@code goal}（同じ対象の中の
-     * 置き場所）は、消した後の文字の上での場所へ動く。
-     */
-    Edit deletion(HtmlNode target, String only, String inputType, @Nullable Place goal);
+    /** 今の選択を取る（選んでいなければ null）。 */
+    @Nullable
+    Taken take(HtmlNode target);
 
-    /** 今選んでいる文字（選んでいなければ空）。 */
-    String selectedText(HtmlNode target);
+    /**
+     * 取った物を消す編集（切り取りとドラッグの元）。今の選択が取った物のままでなければ、行えない。{@code goal}（同じ対象の中の置き場所）は、消した後の文字の上での
+     * 場所へ動く。
+     */
+    Edit deletion(Taken taken, String inputType, @Nullable Place goal);
 
     // ---- IME ----
 

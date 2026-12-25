@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!-- 余りを 2 つに分ける所（絶対配置・表のセル・legend・文字の揃え）を Chrome で測る頁（FreeSpaceChromeParityTest の halves.txt の元。取り直しは shares.html と同じ）。
+     1 行は「HTML|id=i の左上 x,y（1/64 px。id=b の左上から）」。 -->
+<style>body{margin:0;font:13px/20px sans-serif}#b{position:relative}#i{width:10px;height:10px}table{border-spacing:0}td{padding:0}</style><body><pre id=o></pre><script>
+const out=[];
+function run(html){const h=document.createElement('div');h.innerHTML=html;document.body.append(h);const b=h.querySelector('#b').getBoundingClientRect(),q=h.querySelector('#i').getBoundingClientRect();out.push(html+'|'+(q.left-b.left)*64+','+(q.top-b.top)*64);h.remove();}
+for(const z of ['101px','100.015625px','100.046875px','100.078125px']){
+ const wh='width:'+z+';height:'+z;
+ run(`<div id=b style="${wh}"><div id=i style="position:absolute;inset:0;margin:auto"></div></div>`);
+ run(`<div id=b style="${wh};display:flex;align-items:center;justify-content:center"><div id=i style="position:absolute"></div></div>`);
+ run(`<div id=b style="${wh};display:grid;align-items:center;justify-items:center"><div id=i style="position:absolute"></div></div>`);
+ run(`<div id=b style="width:5.015625px;height:5.015625px"><div id=i style="position:absolute;inset:0;margin:auto"></div></div>`);
+ run(`<table id=b><tr><td style="height:${z};vertical-align:middle"><div id=i></div></table>`);
+ run(`<div id=b style="${wh};text-align:center"><span id=i style="display:inline-block;vertical-align:top"></span></div>`);
+ run(`<fieldset id=b style="margin:0;padding:0;border:0 solid;border-top:20.015625px solid;width:${z}"><legend id=i style="padding:0;margin:0 auto"></legend></fieldset>`);
+ run(`<div id=b style="display:flex;align-items:center;height:5.015625px"><div id=i></div></div>`);
+ run(`<div id=b style="display:grid;align-items:center;height:5.015625px;grid-template-rows:100%"><div id=i></div></div>`);
+}
+document.getElementById('o').textContent=out.join('\n');
+</script>

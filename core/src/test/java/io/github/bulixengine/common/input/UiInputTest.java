@@ -40,10 +40,10 @@ class UiInputTest {
     void hoverSetsInteractionStateAndRestyles() {
         try (EngineView v = view()) {
             UiInput in = new UiInput(v);
-            assertEquals("a", in.hover(20, 20));
+            assertTrue(in.hover(20, 20));
             assertEquals("a", v.interactionState().hoveredNode().getId());
             assertEquals(InvalidationLevel.RESTYLE, v.invalidationLevel());
-            assertEquals("", in.hover(300, 230));
+            assertFalse(in.hover(300, 230));
             assertEquals(null, v.interactionState().hoveredNode());
         }
     }

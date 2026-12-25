@@ -77,7 +77,7 @@ class ExcludedNodesTest {
             assertFalse(still.needsRepaint(), "同じ値の除く節で何も変わらなければ描き直しは要らない");
             b.render(still);
 
-            ui.edits().hover("s");
+            ui.edits().hover(ui.findNode("s"));
             ui.flushInvalidation();
             RenderFrame hovered = ui.renderFrame(null, hidden, 1048);
             long partial = b.partialFrames();

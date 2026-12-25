@@ -137,11 +137,11 @@ class FrameOracleTest {
 
     // ---- ファズ: 偽陽性 0 ----
 
-    /** 毎手の増分の結果が、最初から作った面と一致する（偽陽性 0）。種の数は {@code -Doracle.seeds}（既定 60。完了の判定は 1500）。 */
+    /** 毎手の増分の結果が、最初から作った面と一致する（偽陽性 0）。種の数は {@code -Doracle.seeds}（既定 150。完了の判定は 1500）。 */
     @Test
     @Tag("slow")
     void layoutsFuzzHasNoDifferenceFromTheFreshSurface() {
-        int seeds = Integer.getInteger("oracle.seeds", 60);
+        int seeds = Integer.getInteger("oracle.seeds", 150);
         MutationFuzz.Doc doc = MutationFuzz.DOCS.get("layouts");
         List<String> bad = new ArrayList<>();
         for (long seed = 1; seed <= seeds && bad.size() < 5; seed++) {
@@ -161,7 +161,7 @@ class FrameOracleTest {
      */
     @Test
     void nonLocalCssFuzzHasNoDifferenceFromTheFreshSurface() {
-        int seeds = Integer.getInteger("oracle.seeds", 40);
+        int seeds = Integer.getInteger("oracle.seeds", 150);
         List<String> bad = new ArrayList<>();
         for (String name : List.of("nonlocal", "counted")) {
             MutationFuzz.Doc doc = MutationFuzz.DOCS.get(name);
@@ -183,7 +183,7 @@ class FrameOracleTest {
      */
     @Test
     void targetedInvalidationFuzzHasNoDifferenceFromTheFreshSurface() {
-        int seeds = Integer.getInteger("oracle.seeds", 40);
+        int seeds = Integer.getInteger("oracle.seeds", 150);
         MutationFuzz.Doc doc = MutationFuzz.DOCS.get("targeted");
         List<String> bad = new ArrayList<>();
         for (long seed = 1; seed <= seeds && bad.size() < 5; seed++) {
@@ -199,13 +199,15 @@ class FrameOracleTest {
 
     /**
      * M6a-11: 要素を外す・外している間に変える・戻す・移す・並べ替える、を 1 フレームに何手か重ねた後の箱の木が、最初から作った面と一致し、
-     * 層の番号は節の今の番号で、2 つの節が 1 つの番号を持たない。
+     * 層の番号は節の今の番号で、2 つの節が 1 つの番号を持たない。子が塊（32 個）を超える文書 {@link MutationFuzz#MANY} も回す（M6a-15）。
      */
     @Test
     void detachAndReturnFuzzHasNoDifferenceFromTheFreshSurface() {
-        int seeds = Integer.getInteger("oracle.seeds", 40);
-        List<String> bad = java.util.stream.Stream.of("layouts", "nonlocal", "counted", "targeted", "nested").parallel()
-                .flatMap(name -> java.util.stream.LongStream.rangeClosed(1, seeds).mapToObj(seed -> detachAndReturn(MutationFuzz.DOCS.get(name), seed)))
+        int seeds = Integer.getInteger("oracle.seeds", 150);
+        List<MutationFuzz.Doc> docs = new ArrayList<>(List.of(MutationFuzz.MANY));
+        for (String name : List.of("layouts", "nonlocal", "counted", "targeted", "nested")) docs.add(MutationFuzz.DOCS.get(name));
+        List<String> bad = docs.parallelStream()
+                .flatMap(doc -> java.util.stream.LongStream.rangeClosed(1, seeds).mapToObj(seed -> detachAndReturn(doc, seed)))
                 .filter(java.util.Objects::nonNull).limit(5).toList();
         assertEquals(List.of(), bad);
     }

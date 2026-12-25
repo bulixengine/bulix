@@ -375,7 +375,7 @@ public final class SceneRasterizer {
     /** 開いている層を、項目の祖先のグループ {@code want} に合わせる（共通の手前までを残し、残りを閉じて重ね、足りない分を開く）。 */
     private void syncLayers(List<Group> want, LayerContext at) {
         int common = 0;
-        while (common < raster.depth() && common < want.size() && raster.layerAt(common).group.id().equals(want.get(common).id())) common++;
+        while (common < raster.depth() && common < want.size() && raster.layerAt(common).group.sameLayer(want.get(common))) common++;
         while (raster.depth() > common) closeLayer();
         for (int i = common; i < want.size(); i++) openLayer(want.get(i), at);
         clips.skip(raster.skipChain());
@@ -391,7 +391,7 @@ public final class SceneRasterizer {
         java.util.List<io.github.bulixengine.core.paint.model.ClipChainPart> skip = ancestors != null ? g.clip().chain() : raster.skipChain();
         queue.flush(); // 描画先が変わる前に、溜めた分を今の描画先へ
         CpuRaster.Layer top = raster.top();
-        if (g.maskOf() != null) {
+        if (g.mask()) {
             // マスクの層。親（中身の層）が GPU の層なら GPU で、そうでなければ CPU で描く
             if (top != null && top.pixmap == null && GpuLayerAttempt.beginMask(route.current())) {
                 raster.pushGpuLayer(g, skip);
@@ -457,15 +457,11 @@ public final class SceneRasterizer {
     private static final float CULL_PAD = 128f;
 
     /**
-     * 項目の箱を姿勢で写した範囲が、クリップの外接（保持する層へ記録中でない通常の描画）に全く掛からないか。掛からない項目は何も塗らない。
+     * 項目の箱を姿勢で写した範囲が、クリップの外接に全く掛からないか。掛からない項目は何も塗らない。
      * 文字はあふれて箱の外へ出うるので、横方向は見ず、縦方向だけを余白つきで見る（箱の縦のはみ出しは行の高さ程度）。
      * 影の部品の矩形は、ぼかしが消える所までの広さを既に含む。シーン（3D）は箱の外へ描きうるので省かない。
      */
     private boolean outsideClip(PaintItem el, Matrix2D pose, Clip clip) {
-        if (clips.recording()) { // 記録中は clip を見ない（null 可）
-            // 保持する層への記録中はコンテナの切り取りを外しているので、層の実体（描画先と同じ大きさ）の範囲で判定する（段階 1b）
-            return outsideBox(el, pose, 0, 0, raster.targetWidth(), raster.targetHeight());
-        }
         return outsideBox(el, pose, clip.x0(), clip.y0(), clip.x1(), clip.y1());
     }
 
@@ -502,12 +498,6 @@ public final class SceneRasterizer {
         float opacity = res.residual() * flat;
         if (opacity <= 0.005f) return;
         AnimatedValues anim = item.anim();
-        // 保持層への記録中の判定は層の実体の範囲だけで決まりクリップを要さない。記録中のクリップは使い回しの覚えが無く
-        // 毎回作り直す（確保が出る）ので、画面外項目はその前に捨てる
-        if (cullOffscreen && clips.recording() && outsideClip(el, res.pose(), null)) {
-            culledItems++;
-            return;
-        }
         Clip clip = clips.build(el, anim);
         if (clip.empty()) return;
         if (cullOffscreen && outsideClip(el, res.pose(), clip)) {

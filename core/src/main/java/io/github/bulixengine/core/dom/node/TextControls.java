@@ -130,11 +130,11 @@ public final class TextControls {
         s.selectEvent |= selectEvent;
         if (s.notifying) return;
         s.notifying = true;
+        EventScope scope = EventScope.of(field);
         doc.window().queueMicrotask(() -> {
             boolean select = s.selectEvent;
             s.notifying = s.selectEvent = false;
-            if (select) field.dispatchEvent(new CoreEvent("select", true, false));
-            field.dispatchEvent(new CoreEvent("selectionchange", true, false));
+            if (!select || scope.tell(field, new CoreEvent("select", true, false))) scope.tell(field, new CoreEvent("selectionchange", true, false));
         });
     }
 }

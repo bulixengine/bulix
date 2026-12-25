@@ -231,7 +231,7 @@ final class WalkSupport {
                 ? new float[]{minX - ox, minY - oy, maxX - ox, maxY - oy, rx0, rx1, rx2, rx3, ry0, ry1, ry2, ry3}
                 : new float[]{minX - ox, minY - oy, maxX - ox, maxY - oy, rx0, rx1, rx2, rx3};
         return BoxDecorations.intersectClipRect(parentClip, minX, minY, maxX, maxY, rx0, rx1, rx2, rx3, ry0, ry1, ry2, ry3,
-                elliptical, null, ClipRect.appendChain(parentClip, chainOwn, box.key(), ox, oy));
+                elliptical, 0L, ClipRect.appendChain(parentClip, chainOwn, PaintSupport.partKey(box.layer, PaintKeys.PART_NODE), ox, oy));
     }
 
     static LayerSpec layerSpecFor(WalkBox box) {

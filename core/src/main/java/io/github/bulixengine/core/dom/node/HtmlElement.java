@@ -428,15 +428,11 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
     }
 
     public boolean checkValidity() {
-        return validate(false);
+        return FormController.validate(this, false);
     }
 
     public boolean reportValidity() {
-        return validate(true);
-    }
-
-    private boolean validate(boolean report) {
-        return this instanceof HtmlElementKinds.Form ? FormController.validateForm(this, report) : FormController.validate(List.of(this), report);
+        return FormController.validate(this, true);
     }
 
     public void setCustomValidity(String error) {

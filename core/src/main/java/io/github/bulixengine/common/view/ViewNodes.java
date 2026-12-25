@@ -12,8 +12,6 @@ interface ViewNodes {
 
     HtmlNode findNode(String nodeId);
 
-    HtmlNode findInteractiveNode(String baseId);
-
     SceneHit hitTest(double pixelX, double pixelY);
 
     void requestRestyle();

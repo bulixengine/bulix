@@ -92,7 +92,7 @@ final class LiveDocument implements DocumentOwner {
         this.scene3d = new Scene3DWorlds(view, settings.ids, interaction.changeLedger());
         this.edits = new DomEdits(view, interaction);
         this.timers = new UiTimers(settings.sessionId, settings.ids, () -> settings.clock.now(), () -> settings.errors);
-        this.input = new InputSessionState(settings.pointer);
+        this.input = new InputSessionState(settings.pointer, this::root);
         // スクロールの口はスクロール量だけの更新（ホイールと同じ）。面は問いのスレッドで選ぶ（M8-21）
         this.query = new BoxLayoutQuery(scroll, requests::reposition, view::queryFrame, smooth);
     }

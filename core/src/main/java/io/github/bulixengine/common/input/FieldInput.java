@@ -3,6 +3,7 @@ package io.github.bulixengine.common.input;
 import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.CoreUIEvent;
+import io.github.bulixengine.core.dom.node.EventScope;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
@@ -20,8 +21,7 @@ public final class FieldInput {
     /** 編集の前の {@code beforeinput} を送る。取り消されたら false。 */
     boolean beginTextEdit(HtmlNode control, String data, String inputType) {
         var beforeInput = CoreEvent.input("beforeinput", data, false, inputType);
-        control.dispatchEvent(beforeInput);
-        return !beforeInput.isDefaultPrevented();
+        return events().send(control, beforeInput) && !beforeInput.isDefaultPrevented();
     }
 
     /** 欄の値だけを DOM へ書く（編集・取り消しとやり直し・つまみ。イベントは呼び手が送る）。 */
@@ -33,13 +33,21 @@ public final class FieldInput {
     /** 値を確定する: 変わっていれば書いて {@code input} を、いつも {@code change} を送る。 */
     void submit(HtmlNode control, String value) {
         if (!value.equals(control.getAttributeOr("value", ""))) enter(control, value);
-        else control.dispatchEvent(new CoreUIEvent("change", true, false, 0));
+        else changed(control);
     }
 
     /** 今と違う値 {@code value} を書いて、{@code input} と {@code change} を送る。 */
     void enter(HtmlNode control, String value) {
         write(control, value);
-        control.dispatchEvent(CoreEvent.input("input", value, false, "insertText"));
-        control.dispatchEvent(new CoreUIEvent("change", true, false, 0));
+        if (events().tell(control, CoreEvent.input("input", value, false, "insertText"))) changed(control);
+    }
+
+    private void changed(HtmlNode control) {
+        events().tell(control, new CoreUIEvent("change", true, false, 0));
+    }
+
+    /** 入力のイベントを送る口（ビューの今の文書のもの）。 */
+    EventScope events() {
+        return view.inputState().events;
     }
 }

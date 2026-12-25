@@ -25,6 +25,11 @@ public class ClipChainTest {
         return TestItems.of(io.github.bulixengine.common.view.FrameRender.document(doc, 500, 400, java.util.Map.of(), ss, FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState()));
     }
 
+    /** 部品の持ち主の節の {@code id}（持ち主は節の錨の鍵で持つ。{@code id} は箱の項目から引く）。 */
+    private static String ownerOf(List<TestItem> items, ClipChainPart p) {
+        return items.stream().filter(i -> i.key() == p.owner()).map(TestItem::id).findFirst().orElse(null);
+    }
+
     @Test
     void theChainKeepsEveryAncestorClipWithItsOwner() {
         List<TestItem> items = render("<div id=\"outer\" style=\"overflow:hidden;width:200px;height:100px\">"
@@ -34,8 +39,8 @@ public class ClipChainTest {
         ClipRect clip = leaf.clipRect();
         assertNotNull(clip);
         assertEquals(2, clip.chain().size());
-        assertEquals("outer", clip.chain().get(0).ownerId());
-        assertEquals("inner", clip.chain().get(1).ownerId());
+        assertEquals("outer", ownerOf(items, clip.chain().get(0)));
+        assertEquals("inner", ownerOf(items, clip.chain().get(1)));
         // 合成した矩形は内側（100x50）
         assertEquals(100f, clip.maxX() - clip.minX(), 0.5f);
         assertEquals(50f, clip.maxY() - clip.minY(), 0.5f);
@@ -53,7 +58,7 @@ public class ClipChainTest {
         TestItem abs = items.stream().filter(i -> i.id().equals("abs_bg")).findFirst().orElseThrow();
         ClipRect clip = abs.clipRect();
         for (ClipChainPart p : clip == null ? List.<ClipChainPart>of() : clip.chain()) {
-            assertTrue(!"clipper".equals(p.ownerId()), "木の親（clipper）の overflow は掛からない");
+            assertTrue(!"clipper".equals(ownerOf(items, p)), "木の親（clipper）の overflow は掛からない");
         }
     }
 }

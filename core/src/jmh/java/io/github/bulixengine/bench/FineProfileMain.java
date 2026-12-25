@@ -297,13 +297,13 @@ public final class FineProfileMain {
         switch (scenario) {
             case "idle" -> { }
             case "hover" -> {
-                v.ui().edits().hover(t.hoverIds[i & 1]);
+                v.ui().edits().hover(t.hoverNodes[i & 1]);
             }
             case "scrollhover" -> {
                 // スクロールを 1 度起こして保持層を作らせたあと、画面外の項目の :hover を往復する（記録フレームの走査コスト）
                 if (i == -600) v.mouseMove(t.scrollPoint[0], t.scrollPoint[1]);
                 if (i == -599 || i == -598) v.scroll(0, -1); // 負が下方向（先頭では上へは動かない）
-                if (i >= -597) v.ui().edits().hover(t.hoverIds[i & 1]);
+                if (i >= -597) v.ui().edits().hover(t.hoverNodes[i & 1]);
             }
             case "scroll" -> {
                 if (i == -600) v.mouseMove(t.scrollPoint[0], t.scrollPoint[1]);
@@ -365,7 +365,7 @@ public final class FineProfileMain {
         HtmlNode styleTarget, bodyTarget, parent, anchor, added;
         double[][] hover = {{10, 10}, {20, 20}};
         double[] scrollPoint = {50, 50};
-        String[] hoverIds = {"", ""};
+        io.github.bulixengine.core.dom.node.HtmlNode[] hoverNodes = {null, null};
 
         static Target find(StandaloneHost v, String doc) {
             Target t = new Target();
@@ -392,15 +392,15 @@ public final class FineProfileMain {
             }
             t.bodyTarget = firstOf(v.root(), "body");
             if (list) {
-                t.hoverIds = new String[]{v.root().getNodeById("item-100").key(), v.root().getNodeById("item-101").key()};
+                t.hoverNodes = new io.github.bulixengine.core.dom.node.HtmlNode[]{v.root().getNodeById("item-100"), v.root().getNodeById("item-101")};
             } else {
                 HtmlNode b2 = secondOf(v.root(), "button");
-                t.hoverIds = new String[]{t.styleTarget.key(), (b2 != null ? b2 : t.styleTarget).key()};
+                t.hoverNodes = new io.github.bulixengine.core.dom.node.HtmlNode[]{t.styleTarget, (b2 != null ? b2 : t.styleTarget)};
                 if (b2 == null && doc.endsWith(".html")) {
                     // 実文書で button が 2 つ無いとき: class に btn を持つ要素を 2 つ使う（Chrome との比較は {@code BenchScenarios} の場面で行う）
                     java.util.List<HtmlNode> btns = new java.util.ArrayList<>();
                     collectBtnClass(v.root(), btns);
-                    if (btns.size() >= 2) t.hoverIds = new String[]{btns.get(0).key(), btns.get(1).key()};
+                    if (btns.size() >= 2) t.hoverNodes = new io.github.bulixengine.core.dom.node.HtmlNode[]{btns.get(0), btns.get(1)};
                 }
             }
             // ホバーの往復: :hover の規則が掛かる（interactiveState の）要素を 2 つ探して、その中心を行き来する

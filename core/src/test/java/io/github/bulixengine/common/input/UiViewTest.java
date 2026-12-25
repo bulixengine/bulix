@@ -52,7 +52,7 @@ class UiViewTest {
     void hoverRestylesThroughTheInvalidationQueue() {
         try (EngineView view = load()) {
             int[] beforeColors = colors(view);
-            view.edits().hover("a");
+            view.edits().hover(view.findNode("a"));
             assertEquals(InvalidationLevel.RESTYLE, view.invalidationLevel());
             view.flushInvalidation();
             assertEquals(InvalidationLevel.NONE, view.invalidationLevel());
@@ -121,12 +121,12 @@ class UiViewTest {
     @Test
     void closeDropsDocumentAndState() {
         EngineView view = load();
-        view.inputState().draggingId = "x";
+        view.inputState().dragging = view.rootNode();
         view.close();
         assertNull(view.document());
         assertNull(view.scene());
         assertTrue(TestItems.of(view).isEmpty());
         assertFalse(view.renderFrame(null, null, 0L).scene() != null, "閉じたビューには描くフレームが無い");
-        assertEquals("", view.inputState().draggingId);
+        assertNull(view.inputState().dragging);
     }
 }

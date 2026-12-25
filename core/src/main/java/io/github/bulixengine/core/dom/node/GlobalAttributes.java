@@ -240,11 +240,11 @@ final class GlobalAttributes {
             String v = n.getAttribute("hidden");
             if (v != null && v.equalsIgnoreCase("until-found")) hidden.addFirst(n);
         }
+        EventScope scope = EventScope.of(node);
         for (HtmlNode n : hidden) {
             CoreEvent event = new CoreEvent("beforematch", true, false);
             event.markTrusted(false);
-            n.dispatchEvent(event);
-            if (n.isConnected()) n.removeAttribute("hidden");
+            if (scope.send(n, event)) n.removeAttribute("hidden");
         }
         return !hidden.isEmpty();
     }

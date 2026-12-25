@@ -25,9 +25,10 @@ final class TablePriors {
     private final Map<BoxNode, LayoutFragment> singles = new IdentityHashMap<>();
     private final Map<HtmlNode, LayoutFragment> singlesByNode = new IdentityHashMap<>();
 
+    /** 前回の断片 {@code prior} から引く。前回は表でなかった（{@code display} が替わった）なら、塊の並びの意味が違うので何も引かない。 */
     static TablePriors of(LayoutFragment prior) {
         TablePriors p = new TablePriors(); // 空の表は確保が小さいので共有しない（プロセス共有の可変の値を持たない）
-        if (prior == null || prior.flow == null) return p;
+        if (prior == null || prior.flow == null || !prior.box.kind.tableContainer()) return p;
         FlowChunk[] top = prior.flow.chunks;
         for (LayoutFragment f : top[0].frags) {
             if (f.box == null) continue;

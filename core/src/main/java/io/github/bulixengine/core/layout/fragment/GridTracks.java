@@ -3,6 +3,7 @@ package io.github.bulixengine.core.layout.fragment;
 import io.github.bulixengine.core.css.GridTrackList;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.model.CssKeywords.Alignment;
+import io.github.bulixengine.core.kernel.LayoutUnit;
 
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -258,12 +259,12 @@ final class GridTracks {
             default -> distribution;
         };
         if (free < -0.01f && safe) a = Alignment.START;
-        float[] d = FlexLines.distribute(a, free, n, gap);
+        float between = distributeBetween(a, free, n, gap);
         float[] out = new float[n + 1];
-        float pos = d[0];
+        float pos = distributeStart(a, free, n);
         for (int i = 0; i < n; i++) {
             out[i] = pos;
-            pos += sizes[i] + (i < n - 1 ? d[1] : 0);
+            pos += sizes[i] + (i < n - 1 ? between : 0);
         }
         out[n] = pos;
         return out;
@@ -285,7 +286,32 @@ final class GridTracks {
             default -> distribution;
         };
         if (free < -0.01f && safe) a = Alignment.START;
-        return n <= 1 ? gap : FlexLines.distributeBetween(a, free, n, gap);
+        return n <= 1 ? gap : distributeBetween(a, free, n, gap);
+    }
+
+    /**
+     * 余り {@code free} を {@code *-content} で配るときの先頭のずれ。既定の揃えは unsafe: はみ出しても center は両側へ・end は始点側へはみ出す。
+     * {@code space-*} は余りが負なら先頭詰め。1 つ分は格子の上へ切り捨てる（{@link LayoutUnit#share}。Chrome のグリッドと同じ。割り切れない余りを
+     * 進むにつれて配る flex〔{@link FreeSpace}〕とは違う）。
+     */
+    private static float distributeStart(Alignment a, float free, int n) {
+        return switch (a) {
+            case CENTER -> LayoutUnit.share(free, 2);
+            case END -> free;
+            case SPACE_AROUND -> free > 0 && n > 0 ? LayoutUnit.share(free, 2 * n) : 0;
+            case SPACE_EVENLY -> free > 0 ? LayoutUnit.share(free, n + 1) : 0;
+            default -> 0;
+        };
+    }
+
+    /** {@link #distributeStart} と同じ配り方の、トラックの間の間隔。 */
+    private static float distributeBetween(Alignment a, float free, int n, float gap) {
+        return switch (a) {
+            case SPACE_BETWEEN -> free > 0 && n > 1 ? gap + LayoutUnit.share(free, n - 1) : gap;
+            case SPACE_AROUND -> free > 0 && n > 0 ? gap + LayoutUnit.share(free, n) : gap;
+            case SPACE_EVENLY -> free > 0 ? gap + LayoutUnit.share(free, n + 1) : gap;
+            default -> gap;
+        };
     }
 
     static float sum(float[] v) {

@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * form の検証・送信・リセット（HTML §4.10.20.3・§4.10.21・§4.10.22）。どの部品が form のものか・無効か・送信ボタンかは {@link FormRules} に、送る値と
@@ -18,47 +19,56 @@ public final class FormController {
     private FormController() {
     }
 
-    /** form の部品を検証する（{@link #validate}）。 */
-    static boolean validateForm(HtmlElement form, boolean report) {
-        return validate(FormRules.controlsOf(form), report);
+    /** {@code target}（form なら、その全ての部品）を検証する（{@link #validate(List, Predicate, boolean)}）。 */
+    static boolean validate(HtmlElement target, boolean report) {
+        EventScope scope = EventScope.of(target);
+        return target instanceof HtmlElementKinds.Form form
+                ? validate(FormRules.controlsOf(form), c -> scope.owns(c) && FormRules.formOf(c) == form, report)
+                : validate(List.of(target), scope::owns, report);
     }
 
     /**
      * {@code controls} のうち制約を満たさない全てへ {@code invalid} を送る。{@code report} なら、{@code invalid} を止められなかった最初の部品へ
-     * フォーカスする。全て満たすか（検証に加わらない部品は常に満たす）。
+     * フォーカスする。受け手がよそへ移した部品（{@code asked} でなくなったもの）は飛ばす。全て満たすか（検証に加わらない部品は常に満たす）。
      */
-    static boolean validate(List<HtmlElement> controls, boolean report) {
-        List<HtmlElement> invalid = new ArrayList<>();
+    private static boolean validate(List<HtmlElement> controls, Predicate<HtmlElement> asked, boolean report) {
+        List<HtmlElement> invalid = new ArrayList<>(), unhandled = new ArrayList<>();
         for (HtmlElement c : controls) if (c.isWillValidate() && !c.getValidity().isValid()) invalid.add(c);
-        HtmlElement first = null;
         for (HtmlElement c : invalid) {
+            if (!asked.test(c)) continue;
             CoreEvent event = new CoreEvent("invalid", false, true);
-            c.dispatchEvent(event);
-            if (first == null && !event.isDefaultPrevented()) first = c;
+            EventScope.of(c).tell(c, event);
+            if (!event.isDefaultPrevented()) unhandled.add(c);
         }
-        if (report && first != null) first.focus();
+        if (report) unhandled.stream().filter(asked).findFirst().ifPresent(HtmlElement::focus);
         return invalid.isEmpty();
     }
 
     /**
-     * {@code submitter}（無ければ null）で送る: 断る（何も始める前）→ 検証 → {@code submit} → 中身を集めて {@code formdata}。
+     * {@code submitter}（無ければ null）で送る: 断る（何も始める前）→ 検証 → {@code submit} → 中身を集めて {@code formdata}。文書につながっていない form は送れず、
+     * 途中で文書から出たら、そこでやめる（HTML §4.10.21.3 の cannot navigate）。
      *
      * @throws DOMException {@code submitter} が送信ボタンでない（標準の {@code TypeError} の代わりの {@code NotSupportedError}）・この form のものでない
      *                      （{@code NotFoundError}）
      */
     static void requestSubmit(HtmlElement form, @Nullable HtmlElement submitter) {
-        if (!(form instanceof HtmlElementKinds.Form)) return;
+        if (!(form instanceof HtmlElementKinds.Form f)) return;
         if (submitter != null) {
             if (!FormRules.isSubmitButton(submitter)) throw new DOMException("The submitter is not a submit button.", "NotSupportedError");
             if (FormRules.formOf(submitter) != form) {
                 throw new DOMException("The submitter is not associated with this form.", "NotFoundError", DOMException.NOT_FOUND_ERR);
             }
         }
-        if (!validateForm(form, true)) return;
-        CoreEvent.CoreSubmitEvent submit = new CoreEvent.CoreSubmitEvent(submitter);
-        form.dispatchEvent(submit);
-        if (submit.isDefaultPrevented()) return;
-        form.dispatchEvent(new CoreEvent.CoreFormDataEvent(entriesOf(form, submitter)));
+        if (f.submitting || !form.isConnected()) return;
+        EventScope scope = EventScope.of(form);
+        f.submitting = true;
+        try {
+            if (!validate(form, true)) return;
+            CoreEvent.CoreSubmitEvent submit = new CoreEvent.CoreSubmitEvent(submitter);
+            if (scope.send(form, submit) && !submit.isDefaultPrevented()) scope.send(form, new CoreEvent.CoreFormDataEvent(entriesOf(form, submitter)));
+        } finally {
+            f.submitting = false;
+        }
     }
 
     /**
@@ -79,16 +89,19 @@ public final class FormController {
         if (typed <= 1) requestSubmit(form, null);
     }
 
-    /** 部品を初めの値に戻す。{@code reset} を止められたら何もしない。 */
+    /**
+     * 部品を初めの値に戻す（HTML §4.10.21.5）。知らせるのは {@code reset} だけで、止められたら何もしない。戻すのは、受け手が済んだ時の form の部品で、その間に
+     * 頁のコードは動かない（{@code input} と {@code change} は利用者の入力の知らせで、リセットでは送らない。以前は部品ごとに送り、受け手がよそへ移した部品の値も消した）。
+     */
     static void reset(HtmlElement form) {
-        if (!(form instanceof HtmlElementKinds.Form)) return;
-        CoreEvent reset = new CoreEvent("reset", true, true);
-        form.dispatchEvent(reset);
-        if (reset.isDefaultPrevented()) return;
-        for (HtmlElement c : FormRules.controlsOf(form)) {
-            ((HtmlElementKinds.Control) c).resetState();
-            c.dispatchEvent(new CoreUIEvent("input", true, false, 0));
-            c.dispatchEvent(new CoreUIEvent("change", true, false, 0));
+        if (!(form instanceof HtmlElementKinds.Form f) || f.resetting) return;
+        f.resetting = true;
+        try {
+            CoreEvent reset = new CoreEvent("reset", true, true);
+            if (!EventScope.of(form).tell(form, reset) || reset.isDefaultPrevented()) return;
+            for (HtmlElement c : FormRules.controlsOf(form)) ((HtmlElementKinds.Control) c).resetState();
+        } finally {
+            f.resetting = false;
         }
     }
 
