@@ -47,7 +47,10 @@ final class EditTrial {
         return true;
     }
 
-    /** {@code node} の中身の指紋: 自身と中の全ての節の、名前と文字（欄なら値）の和。並びと属性は見ない（替わっても、文字は失われない）。 */
+    /**
+     * {@code node} の中身の指紋: 自身と中の全ての節の、名前と文字（値を持つ部品なら値）の和。並びとほかの属性は見ない（段落に番号の属性を付ける頁でも、段落を分けたのを
+     * 取り消せる）。
+     */
     static long content(HtmlNode node) {
         return new EditTrial().sum(node);
     }
@@ -100,7 +103,7 @@ final class EditTrial {
         long sum = 0;
         Deque<HtmlNode> rest = new ArrayDeque<>();
         for (HtmlNode n = top; n != null; n = rest.poll()) {
-            boolean holds = n instanceof HtmlText || n.definition().textEntry();
+            boolean holds = n instanceof HtmlText || n.definition().valueControl();
             sum += mix((long) n.tag.hashCode() << 32 | (holds ? texts.getOrDefault(n, Replaced.text(n).hashCode()) : 0) & 0xFFFFFFFFL);
             for (HtmlNode c : n.children()) if (!parents.containsKey(c)) rest.push(c);
             rest.addAll(arrived.getOrDefault(n, Set.of()));

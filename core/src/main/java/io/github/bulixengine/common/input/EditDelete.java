@@ -17,6 +17,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * 平文の範囲 {@code [from, to)} を DOM から消す（M6a-9）。どの消し方（Backspace・Delete・単語・切り取り・上書き・移動）もここを通る。
@@ -41,13 +42,17 @@ final class EditDelete {
     /** 範囲の物だけを消すときの、範囲の両端の点。{@code start} より前と {@code end} より後ろの、平文に出ない節は残す（{@code start} が null なら、前は全て範囲の中）。 */
     private record Bounds(@Nullable DomPoint start, DomPoint end) { }
 
+    /** 書き手（{@link #removed} の下見なら null）。 */
+    @Nullable
     private final EditTree tree;
     private final HtmlNode root;
     /** 範囲の始まる行と終わる行、その中の範囲の端、行を直に持つブロック。 */
     private final Row head, tail;
     private final int a, b;
-    /** 範囲の物だけを消すか（範囲の外の、平文に出ない節を残す）。 */
+    /** 範囲の物だけを消すか（範囲の外の、平文に出ない節を残す）と、その時、文字が無くなっても残す、文字を包む要素（無ければ null）。 */
     private final boolean exact;
+    @Nullable
+    private final Predicate<HtmlNode> keeps;
     private final HtmlNode headBlock, tailBlock;
     /** 端の行に残る、範囲のすぐ前の物とすぐ後ろの物（行のその側が空なら null。範囲が 1 行を占める物の横で始まるか終わるなら、その物）。 */
     @Nullable
@@ -95,19 +100,31 @@ final class EditDelete {
     private final List<Hidden> beyond;
 
     static void run(EditTree tree, EditText text, Cut cut) {
-        run(tree, text, cut, cut.from(), false);
+        run(tree, text, cut, cut.from(), false, null);
     }
 
-    /** 範囲 {@code cut} の {@code from} から後ろを消す（{@code cut.fills} なら、始めの行は空になっても残す）。{@code exact} なら、範囲の物だけを消す。 */
-    static void run(EditTree tree, EditText text, Cut cut, int from, boolean exact) {
-        if (from < cut.to()) new EditDelete(tree, text, cut, from, exact).run();
+    /**
+     * 範囲 {@code cut} の {@code from} から後ろを消す（{@code cut.fills} なら、始めの行は空になっても残す）。{@code exact} なら、範囲の物だけを消す。{@code keeps} があれば、
+     * 範囲は文字だけで、それに当たる、文字を包む要素は空のまま残す。
+     */
+    static void run(EditTree tree, EditText text, Cut cut, int from, boolean exact, @Nullable Predicate<HtmlNode> keeps) {
+        if (from < cut.to()) new EditDelete(tree, text, cut, from, exact, keeps).run();
     }
 
-    private EditDelete(EditTree tree, EditText text, Cut cut, int from, boolean exact) {
+    /** 消すと文書から無くなる節: 中身ごと外すもの（{@code moved} は、その中から移して残す）と、中身を移してから外すもの。 */
+    record Removed(List<HtmlNode> whole, List<HtmlNode> moved, List<HtmlNode> emptied) { }
+
+    /** 範囲 {@code cut} の {@code from} から後ろを、範囲の物だけを消す消し方で消すと、文書から無くなる節。何も変えない。 */
+    static Removed removed(EditText text, Cut cut, int from) {
+        return from < cut.to() ? new EditDelete(null, text, cut, from, true, null).removed() : new Removed(List.of(), List.of(), List.of());
+    }
+
+    private EditDelete(@Nullable EditTree tree, EditText text, Cut cut, int from, boolean exact, @Nullable Predicate<HtmlNode> keeps) {
         int to = cut.to();
         boolean fills = cut.fills();
         this.tree = tree;
         this.exact = exact;
+        this.keeps = keeps;
         root = text.host();
         head = text.edge(from, from, to, fills);
         tail = text.edge(to, from, to, fills);
@@ -255,13 +272,14 @@ final class EditDelete {
                 (EditParagraph.blank(n) ? out : left).add(n);
                 continue;
             }
-            if (ends && !n.children().isEmpty()) {
+            if ((ends || keeps != null) && !n.children().isEmpty()) {
                 List<HtmlNode> inner = new ArrayList<>(), kept = new ArrayList<>(0);
                 take(n.children().getFirst(), null, inner, kept, text, cells, own);
+                boolean stays = keeps != null && keeps.test(n);
                 BoxKind k = kept.isEmpty() ? null : text.box(n).kind;
-                if (k == BoxKind.INLINE || k == BoxKind.CONTENTS) {
+                if (stays || k == BoxKind.INLINE || k == BoxKind.CONTENTS) {
                     out.addAll(inner);
-                    left.addAll(kept);
+                    left.addAll(stays ? List.of(n) : kept);
                     continue;
                 }
                 carried.addAll(kept);
@@ -334,6 +352,13 @@ final class EditDelete {
                     && home.parts[i] instanceof EditParagraph p && !p.solid && (dir > 0 || !p.closed());
         }
         return false;
+    }
+
+    private Removed removed() {
+        List<HtmlNode> emptied = new ArrayList<>(0);
+        if (move != null && move.emptied != null) for (HtmlNode n = tailBlock; n != move.emptied.parent(); n = n.parent()) emptied.add(n);
+        if (move != null && ending != null && ending.raw() < 0 && !closes()) emptied.add(ending.node());
+        return new Removed(gone, carried, emptied);
     }
 
     // ---- 書く ----

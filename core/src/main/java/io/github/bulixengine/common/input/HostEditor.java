@@ -20,6 +20,7 @@ import io.github.bulixengine.platform.window.KeyCodes;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -227,12 +228,12 @@ final class HostEditor implements TargetEditor {
 
     /**
      * 平文の範囲 {@code at} を {@code s} に替え、入れた文字の終わりの位置を返す（{@code s} は {@link TextEditing#lines} の形で、入った文字はその長さだけ前から）。
-     * 範囲の始めの文字の節に入っている分は、その節の中で替える（打った文字は、選んでいた文字と同じ太字やリンクの中に残る）。{@code exact} なら、範囲の物だけを消す
-     * （{@link EditDelete}）。
+     * 範囲の始めの文字の節に入っている分は、その節の中で替える（打った文字は、選んでいた文字と同じ太字やリンクの中に残る）。{@code exact} と {@code keeps} は
+     * {@link EditDelete#run}。
      */
-    int replace(EditTree tree, EditText now, Cut at, String s, boolean exact) {
+    int replace(EditTree tree, EditText now, Cut at, String s, boolean exact, @Nullable Predicate<HtmlNode> keeps) {
         int keep = s.isEmpty() ? at.from() : now.sameText(at.from(), at.to());
-        EditDelete.run(tree, now, at, keep, exact);
+        EditDelete.run(tree, now, at, keep, exact, keeps);
         return write(tree, keep < at.to() && !s.isEmpty() ? read(now.host()) : now, at.from(), keep, s);
     }
 
@@ -250,7 +251,7 @@ final class HostEditor implements TargetEditor {
         String lines = TextEditing.lines(s);
         String[] parts = EditableDom.isPlaintextOnly(host) ? new String[] {lines} : lines.split("\n", -1);
         return edit(host, "insertText", s, now -> chosen(now, s), (tree, now, cut) -> {
-            int at = replace(tree, now, cut, parts[0], false);
+            int at = replace(tree, now, cut, parts[0], false, null);
             for (int i = 1; i < parts.length; i++) {
                 EditText then = read(host);
                 if (then == null) break;
@@ -269,7 +270,7 @@ final class HostEditor implements TargetEditor {
             if (!(at instanceof HostPlace place)) return chosen(now, text);
             DomPoint p = place.now();
             return p == null ? null : cut(now, text, now.editRange(p, p, p));
-        }, at == null ? 0 : text.length(), (tree, now, cut) -> replace(tree, now, cut, text, false));
+        }, at == null ? 0 : text.length(), (tree, now, cut) -> replace(tree, now, cut, text, false, null));
     }
 
     @Override

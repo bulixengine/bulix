@@ -745,3 +745,7 @@ M6a-19 | CompositionPropertyTest#linesAreOneReplacementInTheText | 空白をま�
 M6a-19 | CompositionBoundaryTest#whatIsNotShownBesideTheCompositionStays, CompositionPropertyTest#whatIsNotShownOutsideTheRangeStays | 未確定の文字の隣に頁が足した描かれない要素（hidden の要素・入力・注釈）が、変換の取り消しで一緒に消えた（不具合 27）
 M6a-19 | CompositionBoundaryTest#whatWasNotSelectedBesideTheSelectionStays, CompositionPropertyTest#whatIsNotShownOutsideTheRangeStays | 選んだ文字を変換で置き換えると、選んでいない隣の描かれない要素も消えた
 M6a-19 | CompositionBoundaryTest#anotherThingInTheSamePlaceIsNotWhatWasSelected, CompositionBoundaryTest#theSameThingInTheSamePlaceIsStillSelected, CompositionBoundaryTest#aFieldWithAnotherValueIsAnotherThing | 変換の始めに選んでいた画像・欄・編集できない要素を、頁が別の物に組み直して同じ所を選ぶと、最初の更新が新しい物を消した（不具合 28）
+M6a-20 | CompositionContentTest#whatThePageWritesIntoTheSelectionStays, CompositionContentTest#whatIsStillTheSameIsReplaced, CompositionContentTest#howTheTextWasWrittenDoesNotMatter, CompositionPropertyTest#whatThePageWritesAnywhereStays | IME の変換を始めた後に、頁が選択の中の要素へ足した文字・子や替えた属性・値が、最初の更新で選択と一緒に消えた（要素が同じ実体なら中身を比べていなかった。不具合 29）
+M6a-20 | CompositionContentTest#anElementAroundTheCompositionKeepsWhatThePageWrote | 未確定の文字を包む要素に頁が行き先や data-* を書いても、変換の取り消しが要素ごと消した
+M6a-20 | CompositionContentTest#aCutLeavesWhatThePageChanged, EditIntegrityTest#aMoveLeavesWhatThePageWroteIntoTheSelection | 切り取りとドラッグの移動が、途中で頁が値や属性を替えた要素も消した
+M6a-20 | CompositionContentTest#aRedoLeavesTheValuesThePageChanged | やり直しが、頁が値を替えた hidden・range・select などの部品を消した
