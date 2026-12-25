@@ -25,6 +25,13 @@ public interface DocumentOwner {
     default void domChanged(HtmlNode node, @Nullable String attributeName) {
     }
 
+    /**
+     * フォーカスのある要素から、フォーカスが離れる（まだ離れていない。{@code focusout} と {@code blur} の前）。その要素で続いていた入力（IME の変換）を終えるので、
+     * 頁のコードが動く。
+     */
+    default void focusLeaves() {
+    }
+
     /** {@code :target} の要素が変わった。 */
     default void targetChanged() {
     }

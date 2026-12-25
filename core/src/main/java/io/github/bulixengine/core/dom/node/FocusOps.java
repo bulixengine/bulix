@@ -28,7 +28,8 @@ final class FocusOps {
         }
         if (old == target) return target != null && state.setFocusedNode(target, focusVisible);
 
-        if (old != null) {
+        if (old != null) document.owner().focusLeaves(); // 続いていた変換を終える。受け手が移すか外すかすれば、もう離れている
+        if (old != null && state.focusedNode() == old) {
             state.setFocusedNode(null, false);
             if (scope.tell(old, new CoreEvent.CoreFocusEvent("focusout", true, false, target))) {
                 scope.tell(old, new CoreEvent.CoreFocusEvent("blur", false, false, target));

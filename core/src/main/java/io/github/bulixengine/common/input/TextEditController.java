@@ -40,6 +40,9 @@ public final class TextEditController {
     /** 点滅と編集の途中経過を合わせてある、フォーカス中の編集の対象（無ければ null）。 */
     @Nullable
     private HtmlNode current;
+    /** 続いている変換（途中でなければ null）。 */
+    @Nullable
+    private Converting converting;
     /** キャレット・選択・未確定文字列・値・点滅のどれかが変わるたびに増える。 */
     private int version;
 
@@ -114,6 +117,7 @@ public final class TextEditController {
     /** 部分木 {@code subtree} が文書から外れた: 中の対象の編集・選択のドラッグ・押下の数えは続かない。 */
     void removed(HtmlNode subtree) {
         if (subtree.contains(current)) syncFocus(null);
+        if (converting != null && subtree.contains(converting.target)) converting = null;
         if (subtree.contains(dragField)) dragField = null;
         if (subtree.contains(lastClickField)) lastClickField = null;
     }
@@ -232,34 +236,45 @@ public final class TextEditController {
     // IME
     // ------------------------------------------------------------------
 
-    /** 変換の途中か。 */
-    boolean composing(HtmlNode target) {
-        return isEditableTarget(target) && editor(target).composing(target);
+    /** 変換を受けている対象と、始めた時の種類の編集（途中で欄の種類が変わっても、始めたもので終える）。 */
+    private record Converting(HtmlNode target, TargetEditor by) {}
+
+    /** 対象 {@code target} の変換を受ける編集（続いている変換が無ければ、今の種類の編集で始める。編集の対象でなければ null）。 */
+    @Nullable
+    private TargetEditor converting(HtmlNode target) {
+        if (converting != null && converting.target == target) return converting.by;
+        converting = isEditableTarget(target) ? new Converting(target, editor(target)) : null;
+        return converting == null ? null : converting.by;
     }
 
-    /** IME 未確定入力の開始（compositionstart）。 */
+    /** IME 未確定入力の開始（compositionstart）。変換を受ける対象は、呼び手（{@link ImeInput}）が決める。 */
     public void compositionStart(HtmlNode target) {
-        if (!isEditableTarget(target)) return;
-        editor(target).compositionStart(target);
+        converting = null;
+        TargetEditor by = converting(target);
+        if (by == null) return;
+        by.compositionStart(target);
         composed(target);
     }
 
     /** IME 未確定文字列の更新（compositionupdate）。 */
     public void compositionUpdate(HtmlNode target, String data, int cursor) {
-        if (!isEditableTarget(target)) return;
-        editor(target).compositionUpdate(target, data, cursor);
+        TargetEditor by = converting(target);
+        if (by == null) return;
+        by.compositionUpdate(target, data, cursor);
         composed(target);
     }
 
     private void composed(HtmlNode target) {
-        if (view.inputState().events.shows(target)) syncFocus(target); // 受け手が外していれば、もう片付けてある
+        if (target == view.interactionState().focusedNode()) syncFocus(target); // 受け手が移すか外すかしていれば、もう片付けてある
         version++;
     }
 
-    /** IME の確定または取り消し（compositionend）。確定文字列があれば反映する。 */
-    public void compositionEnd(HtmlNode target, String data) {
-        if (!isEditableTarget(target)) return;
-        editor(target).compositionEnd(target, data);
+    /** IME の確定または取り消し（compositionend）。確定文字列があれば反映する。{@code data} が null なら、今の未確定文字列のまま確定する。 */
+    public void compositionEnd(HtmlNode target, @Nullable String data) {
+        TargetEditor by = converting(target);
+        converting = null;
+        if (by == null) return;
+        by.compositionEnd(target, data);
         changed(true);
     }
 

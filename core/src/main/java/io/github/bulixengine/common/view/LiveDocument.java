@@ -152,6 +152,11 @@ final class LiveDocument implements DocumentOwner {
         edits.changed();
     }
 
+    @Override
+    public void focusLeaves() {
+        settings.host.focusLeaves();
+    }
+
     /** {@code :target} の規則が掛かる要素は見た目が変わる（子孫・兄弟の規則にも及ぶので全体を解き直す）。 */
     @Override
     public void targetChanged() {

@@ -171,6 +171,34 @@ class WindowChromeTest {
         }
     }
 
+    /** 変換の途中で頁がフォーカスを移したら、窓は IME を 1 度切って残った変換を終わらせ、次の欄のために付け直す（M6a-17。不具合 22）。 */
+    @Test
+    void aStrandedCompositionTurnsTheImeOffOnce() {
+        String two = "<html><body style=\"margin:0\"><input id=\"a\"><input id=\"b\"></body></html>";
+        try (WindowApp app = new WindowApp(system, clock)) {
+            WindowedView win = app.open(spec(400, 120), new StandaloneHost(two, 400, 120), null);
+            FakeWindowSystem.FakeWindow w = system.opened.get(0);
+            win.view().post(() -> ((io.github.bulixengine.core.dom.node.HtmlElement) win.view().root().getNodeById("a")).focus());
+            app.step();
+            assertNotNull(w.caret);
+            w.compose("ka", 2);
+            app.step();
+            assertNotNull(w.caret, "続いている変換は切らない");
+
+            win.view().post(() -> ((io.github.bulixengine.core.dom.node.HtmlElement) win.view().root().getNodeById("b")).focus());
+            app.step();
+            assertNull(w.caret, "受ける欄の無い変換は、IME を切って終わらせる");
+            w.commit(""); // 切られた IME の終わりの知らせ
+            app.step();
+            assertNotNull(w.caret, "終わったら、次の欄のために付け直す");
+            w.compose("ni", 2);
+            w.commit("NI");
+            app.step();
+            assertEquals("ka", win.view().root().getNodeById("a").getAttribute("value"));
+            assertEquals("NI", win.view().root().getNodeById("b").getAttribute("value"));
+        }
+    }
+
     @Test
     void cursorValuesParseTheFallbackKeyword() {
         assertEquals(CursorShape.POINTER, Cursors.parse("url(a,b.cur) 1 2, pointer"));

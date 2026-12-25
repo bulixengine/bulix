@@ -370,7 +370,10 @@ public sealed interface HostInput {
         }
     }
 
-    /** IME の変換の開始（{@code compositionstart}）。 */
+    /**
+     * IME の変換の開始（{@code compositionstart}）。変換は、この時フォーカスのある編集の対象のもので、{@link #compositionEnd} まで続く。途中でフォーカスが離れたら、
+     * 未確定の文字を確定してそこで終わる。対象が文書から外れるか文書が替わっても終わる。終わった変換の続きは、{@link #compositionEnd} か次の開始まで、どこにも入らない。
+     */
     static CompositionStart compositionStart() {
         return CompositionStart.INSTANCE;
     }
@@ -385,7 +388,7 @@ public sealed interface HostInput {
         return new CompositionUpdate(data, cursor);
     }
 
-    /** IME の確定（{@code compositionend}）。{@code data} が空なら変換の取り消し。 */
+    /** IME の確定（{@code compositionend}）。{@code data} が空なら変換の取り消し。始めた変換は、必ずこれで終える（{@link #compositionStart}）。 */
     static CompositionEnd compositionEnd(String data) {
         return new CompositionEnd(data);
     }

@@ -176,11 +176,6 @@ final class FieldEditor implements TargetEditor {
     // ---- IME ----
 
     @Override
-    public boolean composing(HtmlNode field) {
-        return state(field).isComposing();
-    }
-
-    @Override
     public void compositionStart(HtmlNode field) {
         state(field).startComposition();
         fields.events().send(field, CoreEvent.composition("compositionstart", ""));

@@ -49,6 +49,8 @@ public final class InputRouter {
     private final Tooltips tooltips;
     /** ビュー内のドラッグ＆ドロップ（HTML §6.11。M6f-3F）。 */
     private final DragController drag;
+    /** IME の変換の行き先。 */
+    private final ImeInput ime;
 
     /** ビューの装置（ポインタの位置・押しているボタン。文書をまたいで続く）。 */
     private final InputDevice device;
@@ -89,6 +91,7 @@ public final class InputRouter {
         this.scrolling = input.scrolling();
         this.tooltips = new Tooltips(view, () -> redraw = true);
         this.drag = new DragController(view, device, edit, focus, () -> redraw = true);
+        this.ime = new ImeInput(edit, device, this::typingTarget);
     }
 
     /** 進行中のドラッグ＆ドロップの状態（{@link InputFacts} 用。M6f-3F）。 */
@@ -206,10 +209,14 @@ public final class InputRouter {
             redraw = true;
         }
         if (select.removed(subtree)) redraw = true;
+        ime.removed(subtree);
         edit.removed(subtree);
         drag.removed(subtree);
         tooltips.removed(subtree);
     }
+
+    /** フォーカスのある要素から、フォーカスが離れる（まだ離れていない）: 変換はそこで終わる。頁のコードが動く。 */
+    public void focusLeaves() { ime.leave(); }
 
     /** 表示領域の大きさが変わった: 位置が古くなる一覧を閉じる。 */
     public void resized() {
@@ -682,45 +689,42 @@ public final class InputRouter {
     }
 
     /**
-     * 文字と変換の入力を受ける、フォーカス中の編集の対象（無ければ null）。あれば入力は使ったことにする（{@code beforeinput} で止められても、最大の長さで入らなくても）。
-     * ドラッグの間は渡さない（HTML §6.11.5）。その前からの変換だけは、終わりまで続ける。
+     * 文字を打つか変換を始めたら受ける、フォーカス中の編集の対象（無ければ null）。あれば入力は使ったことにする（{@code beforeinput} で止められても、最大の長さで
+     * 入らなくても）。ドラッグの間は渡さない（HTML §6.11.5。その前からの変換は、始めた対象で続く: {@link ImeInput}）。
      */
     private HtmlNode typingTarget() {
         HtmlNode field = focusedTextControl();
         if (field == null) return null;
         consumed();
-        return drag.isActive() && !edit.composing(field) ? null : field;
+        return drag.isActive() ? null : field;
     }
 
     /** IME 未確定入力の開始（{@code compositionstart}）。 */
-    public void compositionStart() {
-        HtmlNode field = typingTarget();
-        if (field == null) return;
-        edit.compositionStart(field);
+    public void compositionStart() { converted(ime.start()); }
+
+    /** IME 未確定文字列の更新（{@code compositionupdate}）。始めた対象にだけ届く。 */
+    public void compositionUpdate(String data, int cursor) { converted(ime.update(data, cursor)); }
+
+    /** IME の確定または取り消し（{@code compositionend}）。確定文字列があれば、変換を始めた対象に反映する。 */
+    public void compositionEnd(String data) { converted(ime.end(data)); }
+
+    private void converted(boolean used) {
+        if (!used) return;
+        consumed();
         redraw = true;
     }
 
-    /** IME 未確定文字列の更新（{@code compositionupdate}）。 */
-    public void compositionUpdate(String data, int cursor) {
-        HtmlNode field = typingTarget();
-        if (field == null) return;
-        edit.compositionUpdate(field, data, cursor);
-        redraw = true;
-    }
-
-    /** IME の確定または取り消し（{@code compositionend}）。確定文字列があればテキスト欄に反映する。 */
-    public void compositionEnd(String data) {
-        HtmlNode field = typingTarget();
-        if (field == null) return;
-        edit.compositionEnd(field, data);
-        redraw = true;
-    }
-
-    /** フォーカス中のテキスト欄のキャレットの矩形 {x, y, w, h}（CSS px。IME の候補窓の配置用）。テキスト欄でなければ null。 */
+    /**
+     * フォーカス中のテキスト欄のキャレットの矩形 {x, y, w, h}（CSS px。IME の候補窓の配置用）。テキスト欄でないか、IME の変換を受ける対象がもう無ければ null
+     * （窓は IME を外して、残った変換を終わらせる。終わりの知らせが来れば、また答える）。
+     */
     public float[] imeCursorRect() {
-        HtmlNode field = focusedTextControl();
+        HtmlNode field = imeStranded() ? null : focusedTextControl();
         return field != null ? edit.caretRect(field) : null;
     }
+
+    /** IME は変換の途中だが、始めた対象がもう受けられないか（{@code InputFacts} 用）。 */
+    boolean imeStranded() { return ime.stranded(); }
 
     /** フォーカス中のテキスト欄（無ければ null）。 */
     public HtmlNode focusedTextField() {
