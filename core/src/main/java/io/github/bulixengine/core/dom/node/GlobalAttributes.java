@@ -241,8 +241,7 @@ final class GlobalAttributes {
         boolean revealed = false;
         for (HtmlNode n : hidden) {
             if (!hiddenUntilFound(n)) break;
-            CoreEvent event = new CoreEvent("beforematch", true, false);
-            event.markTrusted(false);
+            CoreEvent event = CoreEvent.trusted("beforematch", true, false);
             if (!scope.send(n, event) || !hiddenUntilFound(n)) break;
             n.removeAttribute("hidden");
             revealed = true;

@@ -64,6 +64,8 @@ public final class UiTimers {
     private final java.util.function.Supplier<UserErrors> errors;
     private final Map<Integer, RafCallback> rafCallbacks = new ConcurrentHashMap<>();
     private final Map<Integer, TimerTask> timers = new ConcurrentHashMap<>();
+    /** タイマーを最後に動かした時刻（登録簿の時計のミリ秒。まだ動かしていなければ {@link Double#NEGATIVE_INFINITY}）。 */
+    private double lastRunMs = Double.NEGATIVE_INFINITY;
     /** 今呼んでいるフレームの animation frame コールバック（呼んでいない間は null。論理の側だけが読み書きする）。 */
     private List<RafCallback> running;
 
@@ -99,12 +101,13 @@ public final class UiTimers {
 
     /**
      * いちばん早いタイマーの時刻（登録簿の時計のミリ秒。無ければ {@link Double#POSITIVE_INFINITY}）。M6a-1: タイマーがあるだけでは次のフレームを
-     * 頼まず、この時刻に起きる（タイマーの数に比例。フレームごとではなく、論理の側が仕事を片付けたときに読む）。
+     * 頼まず、この時刻に起きる（タイマーの数に比例。フレームごとではなく、論理の側が仕事を片付けたときに読む）。前に動かした時から {@code gapMs} は
+     * 空ける（見えないビューの間引き。0 なら空けない。M6f-12）。
      */
-    public double nextDueMs() {
+    public double nextDueMs(double gapMs) {
         double due = Double.POSITIVE_INFINITY;
         for (TimerTask t : timers.values()) due = Math.min(due, t.nextExecutionTime);
-        return due;
+        return gapMs > 0 ? Math.max(due, lastRunMs + gapMs) : due;
     }
 
     /** 次の描画フレームの直前に 1 回だけ呼ばれるコールバックを登録する。 */
@@ -208,17 +211,22 @@ public final class UiTimers {
      */
     public void shiftClock(double deltaMs) {
         for (TimerTask task : timers.values()) task.nextExecutionTime += deltaMs;
+        lastRunMs += deltaMs;
     }
 
     /**
      * 時刻が来たタイマーを、期限の早い順（同じ期限は登録の順）に 1 つずつ実行する（登録簿の時計で読む。HTML §8.6 の timer initialization
-     * steps: 期限の早いタスクが先に入る）。先に動いたタイマーが消したタイマーは、期限を迎えていても動かさない。
+     * steps: 期限の早いタスクが先に入る）。先に動いたタイマーが消したタイマーは、期限を迎えていても動かさない。前に動かした時から
+     * {@code gapMs} が経っていなければ、まだ動かさない（{@link #nextDueMs}）。
      */
-    public void runDueTimers() {
+    public void runDueTimers(double gapMs) {
         if (timers.isEmpty()) return;
         double now = millis.getAsDouble();
+        if (gapMs > 0 && now < lastRunMs + gapMs) return;
         List<TimerTask> due = new ArrayList<>();
         for (TimerTask task : timers.values()) if (now >= task.nextExecutionTime) due.add(task);
+        if (due.isEmpty()) return;
+        lastRunMs = now;
         if (due.size() > 1) due.sort(DUE_ORDER);
         for (TimerTask task : due) {
             if (timers.get(task.id) != task) continue; // 先に動いたタイマーが消した

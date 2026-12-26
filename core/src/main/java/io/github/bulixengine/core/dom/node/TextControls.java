@@ -154,7 +154,7 @@ public final class TextControls {
             boolean select = s.selectEvent;
             s.notifying = null;
             s.selectEvent = false;
-            if (!select || scope.tell(field, new CoreEvent("select", true, false))) scope.tell(field, new CoreEvent("selectionchange", true, false));
+            if (!select || scope.tell(field, CoreEvent.trusted("select", true, false))) scope.tell(field, CoreEvent.trusted("selectionchange", true, false));
         });
     }
 }

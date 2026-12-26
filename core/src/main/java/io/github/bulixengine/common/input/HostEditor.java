@@ -17,6 +17,7 @@ import io.github.bulixengine.core.dom.node.HtmlSelection;
 import io.github.bulixengine.core.dom.node.HtmlText;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.web.DataTransfer;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Function;
@@ -45,6 +46,9 @@ final class HostEditor implements TargetEditor {
         private final String type;
         @Nullable
         private final String data;
+        /** 貼るか落とす中身（{@code data} とどちらか一方。無ければ null）。 */
+        @Nullable
+        private final DataTransfer from;
         private final Function<EditText, Cut> aim;
         private final int selects;
         private final Change change;
@@ -52,10 +56,11 @@ final class HostEditor implements TargetEditor {
         private Cut at;
         private boolean changed;
 
-        HostEdit(HtmlNode host, String type, @Nullable String data, Function<EditText, Cut> aim, int selects, Change change) {
+        HostEdit(HtmlNode host, String type, @Nullable String data, @Nullable DataTransfer from, Function<EditText, Cut> aim, int selects, Change change) {
             this.host = host;
             this.type = type;
             this.data = data;
+            this.from = from;
             this.aim = aim;
             this.selects = selects;
             this.change = change;
@@ -63,7 +68,7 @@ final class HostEditor implements TargetEditor {
 
         @Override
         public boolean ask() {
-            return stands() && events.before(host, type, data, false, at.start(), at.end());
+            return stands() && events.before(host, type, data, from, false, at.start(), at.end());
         }
 
         @Override
@@ -87,7 +92,7 @@ final class HostEditor implements TargetEditor {
 
         @Override
         public void tell() {
-            if (changed) events.after(host, type, data, false);
+            if (changed) events.after(host, type, data, from, false);
         }
 
         @Override
@@ -195,7 +200,7 @@ final class HostEditor implements TargetEditor {
     // ---- 編集 ----
 
     private boolean edit(HtmlNode host, String type, @Nullable String data, Function<EditText, Cut> aim, Change change) {
-        return history.perform(new HostEdit(host, type, data, aim, 0, change));
+        return history.perform(new HostEdit(host, type, data, null, aim, 0, change));
     }
 
     /** 変えた DOM を組み直し、キャレットを平文の {@code caret} に置く（その前の {@code selects} 文字を選ぶ）。 */
@@ -264,9 +269,10 @@ final class HostEditor implements TargetEditor {
 
     /** 改行は {@code <br>} になる（平文だけの編集の根では文字のまま）。 */
     @Override
-    public Edit insertion(HtmlNode host, String s, String inputType, @Nullable Place at) {
+    public Edit insertion(HtmlNode host, String s, String inputType, @Nullable Place at, DataTransfer from) {
         String text = TextEditing.lines(s);
-        return new HostEdit(host, inputType, EditableDom.isPlaintextOnly(host) ? text : null, now -> {
+        boolean plain = EditableDom.isPlaintextOnly(host);
+        return new HostEdit(host, inputType, plain ? text : null, plain ? null : from, now -> {
             if (!(at instanceof HostPlace place)) return chosen(now, text);
             DomPoint p = place.now();
             return p == null ? null : cut(now, text, now.editRange(p, p, p));
@@ -276,7 +282,7 @@ final class HostEditor implements TargetEditor {
     @Override
     public Edit deletion(Taken taken, String inputType, @Nullable Place goal) {
         HtmlNode host = taken.owner();
-        return new HostEdit(host, inputType, null, now -> taken.stands() ? chosen(now, "") : null, 0, (tree, now, at) -> {
+        return new HostEdit(host, inputType, null, null, now -> taken.stands() ? chosen(now, "") : null, 0, (tree, now, at) -> {
             DomPoint p = goal instanceof HostPlace place ? place.now() : null;
             int to = p == null ? at.from() : now.offsetOf(p), after = now.length() - to; // 置き場所より後ろの文字の数は、消しても変わらない
             EditText then = erase(tree, now, at) < 0 ? null : read(host);
@@ -300,7 +306,7 @@ final class HostEditor implements TargetEditor {
     public boolean key(HtmlNode host, int key, int mods) {
         boolean shift = (mods & KeyCodes.MOD_SHIFT) != 0, word = (mods & (KeyCodes.MOD_CONTROL | KeyCodes.MOD_ALT)) != 0;
         HtmlSelection sel = selection(host);
-        if (key == KeyCodes.A && (mods & (KeyCodes.MOD_CONTROL | KeyCodes.MOD_SUPER)) != 0) {
+        if (key == KeyCodes.A && Keys.isCommand(mods)) {
             sel.selectAllChildren(host);
             return true;
         }
@@ -451,7 +457,7 @@ final class HostEditor implements TargetEditor {
     @Override
     public boolean allows(HtmlNode host, String inputType) {
         HtmlSelection sel = DomSelectionNav.selectionInside(host);
-        return events.before(host, inputType, null, false, sel == null ? null : DomSelectionNav.startPoint(sel), sel == null ? null : DomSelectionNav.endPoint(sel));
+        return events.before(host, inputType, null, null, false, sel == null ? null : DomSelectionNav.startPoint(sel), sel == null ? null : DomSelectionNav.endPoint(sel));
     }
 
     @Override
@@ -463,7 +469,7 @@ final class HostEditor implements TargetEditor {
 
     @Override
     public void sendInput(HtmlNode host, String inputType) {
-        events.after(host, inputType, null, false);
+        events.after(host, inputType, null, null, false);
     }
 
     /** 境界点 {@code p}（スクリプトがその後 DOM を変えていれば、編集の根の中の近い点）。 */

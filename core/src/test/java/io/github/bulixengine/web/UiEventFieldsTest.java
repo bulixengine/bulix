@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.bulixengine.host.HostInput;
 import io.github.bulixengine.host.KeyMods;
 import io.github.bulixengine.host.MouseButton;
 import io.github.bulixengine.common.input.Keys;
@@ -106,6 +107,32 @@ class UiEventFieldsTest {
             assertEquals(1, inputs.size());
             assertEquals("insertText", inputs.get(0).getInputType());
             assertFalse(inputs.get(0).isComposing());
+        }
+    }
+
+    /** エンジンが送るイベントは {@code isTrusted}（Chrome と同じ）。頁が自分で送ったイベントは違う。 */
+    @Test
+    void eventsFromTheEngineAreTrusted() {
+        try (View v = BulixEngine.html("<form id=f><input id=i value=abc></form><form id=g><input required></form><dialog id=d>x</dialog><dialog id=e>x</dialog><p id=p>text</p>")
+                .size(200, 100).manualTime().build()) {
+            v.frame(0, true);
+            Document doc = v.window().getDocument();
+            java.util.Map<String, Boolean> heard = new java.util.TreeMap<>();
+            for (String type : List.of("select", "selectionchange", "close", "cancel", "invalid", "reset", "visibilitychange")) {
+                doc.addEventListener(type, e -> heard.merge(type, e.isTrusted(), Boolean::logicalAnd), new AddEventListenerOptions(true, false, false, null));
+            }
+            v.post(w -> ((HTMLInputElement) doc.getElementById("i")).select());
+            v.post(w -> doc.getSelection().selectAllChildren(doc.getElementById("p")));
+            ((HTMLFormElement) doc.getElementById("f")).reset();
+            ((HTMLFormElement) doc.getElementById("g")).checkValidity();
+            ((HTMLDialogElement) doc.getElementById("d")).showModal();
+            ((HTMLDialogElement) doc.getElementById("d")).close();
+            ((HTMLDialogElement) doc.getElementById("e")).showModal();
+            v.input().dispatch(HostInput.keyDown("Escape", "Escape", 0)).toCompletableFuture().join();
+            v.setVisible(false);
+            assertEquals("{cancel=true, close=true, invalid=true, reset=true, select=true, selectionchange=true, visibilitychange=true}", heard.toString());
+            doc.dispatchEvent(v.window().newEvent("reset"));
+            assertEquals(false, heard.get("reset"));
         }
     }
 }

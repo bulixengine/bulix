@@ -53,10 +53,6 @@ public final class PointerLock {
     }
 
     private void fire(String type) {
-        document.window().queueMicrotask(() -> {
-            CoreEvent e = new CoreEvent(type, true, false);
-            e.markTrusted(false);
-            document.events().tell(document, e);
-        });
+        document.window().queueMicrotask(() -> document.events().tell(document, CoreEvent.trusted(type, true, false)));
     }
 }

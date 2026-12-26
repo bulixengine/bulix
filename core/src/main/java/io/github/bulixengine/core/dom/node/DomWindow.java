@@ -7,6 +7,8 @@ import io.github.bulixengine.web.Blob;
 import io.github.bulixengine.web.BlobPropertyBag;
 import io.github.bulixengine.web.CSSStyleDeclaration;
 import io.github.bulixengine.web.CSSStyleSheet;
+import io.github.bulixengine.web.ClipboardEvent;
+import io.github.bulixengine.web.ClipboardEventInit;
 import io.github.bulixengine.web.CustomEvent;
 import io.github.bulixengine.web.CustomEventInit;
 import io.github.bulixengine.web.DataTransfer;
@@ -131,13 +133,12 @@ public final class DomWindow implements Window, ListenerTarget {
         this.host = host;
     }
 
-    /** 文書を替える・ビューを閉じるときの {@code pagehide}（HTML §7.4.2.2。泡立たない）。タイマーの口も外す。 */
+    /** 文書を替える・ビューを閉じるときの {@code pagehide}（HTML §7.4.2.2。泡立たない）と、続く {@code visibilitychange}。タイマーの口も外す。 */
     public void firePageHide() {
         host = null;
-        CoreEvent event = new CoreEvent("pagehide", false, false);
-        event.markTrusted(false);
-        fire(event);
-        microtasks.clear(); // 閉じた文書のマイクロタスクは動かさない（pagehide のリスナーの分は、その終わりの checkpoint で動いた）
+        fire(CoreEvent.trusted("pagehide", false, false));
+        document.leave();
+        microtasks.clear(); // 閉じた文書のマイクロタスクは動かさない（リスナーの分は、その終わりの checkpoint で動いた）
     }
 
     private Host host(String what) {
@@ -338,6 +339,17 @@ public final class DomWindow implements Window, ListenerTarget {
     public DragEvent newDragEvent(String type, DragEventInit init) {
         Objects.requireNonNull(type, "type");
         return new CoreDragEvent(type, init != null ? init : new DragEventInit());
+    }
+
+    @Override
+    public ClipboardEvent newClipboardEvent(String type) {
+        return newClipboardEvent(type, new ClipboardEventInit());
+    }
+
+    @Override
+    public ClipboardEvent newClipboardEvent(String type, ClipboardEventInit init) {
+        Objects.requireNonNull(type, "type");
+        return new CoreClipboardEvent(type, init != null ? init : new ClipboardEventInit());
     }
 
     @Override

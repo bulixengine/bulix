@@ -48,7 +48,7 @@ final class HandlerMatrix {
     private static final List<String> TYPES = List.of("pointerover", "pointerenter", "mouseover", "mouseenter", "pointermove", "mousemove", "pointerout", "pointerleave", "mouseout",
             "mouseleave", "pointerdown", "mousedown", "pointerup", "mouseup", "pointercancel", "click", "dblclick", "contextmenu", "auxclick", "wheel", "scroll", "keydown", "keyup",
             "beforeinput", "input", "change", "select", "selectionchange", "compositionstart", "compositionupdate", "compositionend", "focusin", "focus", "focusout", "blur", "submit",
-            "formdata", "reset", "invalid", "toggle", "beforetoggle", "cancel", "close", "dragstart", "drag", "dragenter", "dragover", "dragleave", "drop", "dragend");
+            "formdata", "reset", "invalid", "toggle", "beforetoggle", "cancel", "close", "dragstart", "drag", "dragenter", "dragover", "dragleave", "drop", "dragend", "copy", "cut", "paste");
 
     /** 頁 1 枚と、移す先の別のビュー。 */
     static final class Page implements AutoCloseable {

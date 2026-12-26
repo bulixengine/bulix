@@ -120,6 +120,12 @@ public interface Window extends EventTarget {
     /** {@code new DragEvent(type, eventInitDict)}。 */
     DragEvent newDragEvent(String type, DragEventInit eventInitDict);
 
+    /** {@code new ClipboardEvent(type)}（{@code clipboardData} は null）。 */
+    ClipboardEvent newClipboardEvent(String type);
+
+    /** {@code new ClipboardEvent(type, eventInitDict)}。送っても、本物のクリップボードの操作は起きない。 */
+    ClipboardEvent newClipboardEvent(String type, ClipboardEventInit eventInitDict);
+
     /** {@code new Blob()}（空の {@link Blob}）。 */
     Blob newBlob();
 

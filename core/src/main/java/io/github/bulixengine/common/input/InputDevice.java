@@ -32,7 +32,7 @@ public final class InputDevice {
     /** {@code F12} の要素インスペクタ（ポインタの下の要素の箱モデルと算出スタイルを重ねる）。 */
     boolean inspector;
 
-    private Clipboard clipboard = Clipboard.inMemory();
+    private final ClipboardContents clipboard = new ClipboardContents();
     /**
      * 印字キーの表示名（{@code KeyboardEvent.key} の既定値用）。キーボードの配列に依るので窓の側が教える（GLFW なら {@code glfwGetKeyName} の表。計画書
      * §3.8 M6c ①: ビューごとに持ち、プロセスで 1 つの口にしない）。
@@ -45,10 +45,10 @@ public final class InputDevice {
     @Nullable
     private Predicate<DragData> externalDrag;
 
-    public Clipboard clipboard() { return clipboard; }
+    ClipboardContents clipboard() { return clipboard; }
 
-    /** クリップボードの実体（null ならこのビューの中だけのメモリ）。 */
-    public void clipboard(@Nullable Clipboard c) { clipboard = c != null ? c : Clipboard.inMemory(); }
+    /** 窓のクリップボード（null ならこのビューの中だけのメモリ）。 */
+    public void clipboard(@Nullable Clipboard c) { clipboard.window(c); }
 
     public IntFunction<String> keyNames() { return keyNames; }
 

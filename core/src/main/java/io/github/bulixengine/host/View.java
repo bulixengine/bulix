@@ -212,13 +212,29 @@ public interface View extends AutoCloseable {
     /** 変化が無くても次のフレームで描き直す（ホストの事情。どのスレッドからでもよい）。 */
     void requestFrame();
 
+    /**
+     * このビューが見えるかを知らせる（既定は見える。どのスレッドからでもよい。Page Visibility）。見えないと知らせると、頁の {@code document.isHidden()} が真になって
+     * {@code visibilitychange} が届き、見えるまで次のように休む。文書を {@link #load} で替えても、この状態は続く。
+     * <ul>
+     *   <li>描画の更新（{@code requestAnimationFrame}・補間・再レイアウト・観測者・フレームの確定）は止まり、見えた後の最初のフレームで、溜まった変化を
+     *       まとめて出す。頁の Java が大きさや位置を問えば、その場で組んで今の値を答える。</li>
+     *   <li>タイマーは 1 秒に 1 度まで（期限から 1 秒以内）に間引く。{@link #post} の仕事と入力は、そのまま動く。</li>
+     *   <li>{@link #untilNextFrameMs} は次のタイマーまでの時間（無ければ無限）になり、{@link #frame} は {@code force} でなければ描かない。
+     *       {@link #render} はフレームを指すので、見えなくても描く。音を続けるなら {@link #stepMedia} を呼ぶ。</li>
+     * </ul>
+     * 窓に出したビュー（{@link Builder#openWindow}）には、窓の最小化と復帰を窓が知らせる。
+     */
+    @ApiStatus.AvailableSince("2.0")
+    void setVisible(boolean visible);
+
     /** 外の入力が変わった要素の知らせ（{@code invalidate().paint(handle)}・{@code layout(handle)}。どのスレッドからでもよい）。 */
     Invalidation invalidate();
 
     /**
      * 次にフレームが要るまでのミリ秒（読むだけで論理の側に仕事を入れない。どのスレッドからでもよい）: 0 は今（入力の反映待ち・補間・
      * まだ描いていない確定したフレーム・{@link #requestFrame}）、期限のあるタイマーだけが待っていればその時刻まで（1 ミリ秒より細かい端数を含む）、
-     * 何も無ければ {@link Double#POSITIVE_INFINITY}（入力が来るまで眠ってよい）。整数のミリ秒を取る口で眠るときは
+     * 何も無ければ {@link Double#POSITIVE_INFINITY}（入力が来るまで眠ってよい）。見えないビュー（{@link #setVisible}）は、間引いたタイマーだけで
+     * 起きる。整数のミリ秒を取る口で眠るときは
      * {@code (long) Math.ceil(ms)} にする（切り捨てると期限の直前に 0 で回り続ける。無限は {@link Long#MAX_VALUE} になる）。
      *
      * <p>確定したフレームは、ビュー自身の描画器か開いている追加の出力（{@link #openOutput}）のどれか 1 つが描き終えれば、描いたとみなす。

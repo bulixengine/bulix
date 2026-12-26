@@ -3,10 +3,14 @@ import io.github.bulixengine.common.host.TestWindowRenderer;
 
 import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.common.host.WindowApp;
+import io.github.bulixengine.platform.window.PlatformWindow;
 import io.github.bulixengine.platform.window.WindowSpec;
 import io.github.bulixengine.platform.window.WindowSystem;
 import io.github.bulixengine.common.host.WindowedView;
 import io.github.bulixengine.core.kernel.Clock;
+import io.github.bulixengine.web.Document;
+import io.github.bulixengine.web.FrameRequestCallback;
+import io.github.bulixengine.web.Window;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -116,6 +120,51 @@ class Win32WindowedViewTest {
             assertEquals(200, TestWindowRenderer.backendOf(win).pixmap().height(), 1);
             assertEquals(Math.round(300 / scale), win.view().width(), "ビューも窓の大きさを追う");
             assertEquals(Math.round(200 / scale), win.view().height());
+        }
+    }
+
+    /** OS が最小化した窓の文書は見えなくなり、{@code requestAnimationFrame} が止まる。元に戻すと、溜まった変化を描く（M6f-12）。 */
+    @Test
+    void aMinimizedWindowHidesItsDocument() {
+        Clock.Manual clock = new Clock.Manual();
+        try (WindowApp app = new WindowApp(new Win32WindowSystem(), clock)) {
+            WindowedView win = app.open(spec(), new StandaloneHost(PAGE, 160, 100), null);
+            app.step();
+            Win32Window w = (Win32Window) win.window();
+            Document doc = win.view().document();
+            Window page = doc.getDefaultView();
+            List<String> heard = new ArrayList<>();
+            doc.addEventListener("visibilitychange", e -> heard.add(doc.getVisibilityState()));
+            int[] frames = {0};
+            page.requestAnimationFrame(new FrameRequestCallback() {
+                @Override
+                public void call(double now) {
+                    frames[0]++;
+                    page.requestAnimationFrame(this);
+                }
+            });
+            steps(app, clock);
+            assertTrue(frames[0] > 0);
+            w.perform(PlatformWindow.Command.MINIMIZE);
+            steps(app, clock);
+            assertEquals(List.of("hidden"), heard);
+            int before = frames[0];
+            doc.getElementById("red").setAttribute("style", "width:40px;height:40px;background:#00f");
+            steps(app, clock);
+            assertEquals(before, frames[0], "最小化の間は呼ばない");
+            w.perform(PlatformWindow.Command.RESTORE);
+            steps(app, clock);
+            assertEquals(List.of("hidden", "visible"), heard);
+            assertTrue(frames[0] > before);
+            int at = Math.round(10 * w.contentScale());
+            assertEquals(0x0000FF, Win32Capture.client(w, w.pixelWidth(), w.pixelHeight())[at * w.pixelWidth() + at], "最小化の間の変化が窓に出る");
+        }
+    }
+
+    private static void steps(WindowApp app, Clock.Manual clock) {
+        for (int i = 0; i < 4; i++) {
+            app.step();
+            clock.advanceMillis(16);
         }
     }
 }

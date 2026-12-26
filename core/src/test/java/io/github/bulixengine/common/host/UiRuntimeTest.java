@@ -52,28 +52,28 @@ class UiRuntimeTest {
         int interval = timers.setInterval(every::incrementAndGet, 50);
 
         clock.advanceMillis(10);
-        timers.runDueTimers();
+        timers.runDueTimers(0);
         assertEquals(0, once.get());
         assertEquals(0, every.get());
 
         clock.advanceMillis(50);
-        timers.runDueTimers();
+        timers.runDueTimers(0);
         assertEquals(0, once.get());
         assertEquals(1, every.get());
 
         clock.advanceMillis(60);
-        timers.runDueTimers();
+        timers.runDueTimers(0);
         assertEquals(1, once.get());
         assertEquals(2, every.get());
 
         clock.advanceMillis(380);
-        timers.runDueTimers();
+        timers.runDueTimers(0);
         assertEquals(1, once.get(), "setTimeout は 1 回だけ");
         assertEquals(3, every.get());
 
         assertTrue(timers.clearInterval(interval));
         clock.advanceMillis(4500);
-        timers.runDueTimers();
+        timers.runDueTimers(0);
         assertEquals(3, every.get());
         assertTrue(timers.isEmpty());
     }
@@ -88,22 +88,22 @@ class UiRuntimeTest {
             view.clock(first);
             view.timers().setInterval(every::incrementAndGet, 1000);
             first.advanceMillis(600);
-            view.timers().runDueTimers();
+            view.timers().runDueTimers(0);
             assertEquals(0, every.get());
 
             Clock.Manual second = new Clock.Manual(90_000_000_000L); // 別の時計へ: 残り 400ms を保つ
             view.clock(second);
             second.advanceMillis(399);
-            view.timers().runDueTimers();
+            view.timers().runDueTimers(0);
             assertEquals(0, every.get(), "差し替えた時計で残りの待ち時間が縮んだ");
             second.advanceMillis(1);
-            view.timers().runDueTimers();
+            view.timers().runDueTimers(0);
             assertEquals(1, every.get());
             second.advanceMillis(999);
-            view.timers().runDueTimers();
+            view.timers().runDueTimers(0);
             assertEquals(1, every.get());
             second.advanceMillis(1);
-            view.timers().runDueTimers();
+            view.timers().runDueTimers(0);
             assertEquals(2, every.get(), "実時間でなくビューの時計で次の回が来る");
         } finally {
             view.close();
@@ -122,7 +122,7 @@ class UiRuntimeTest {
 
         timers.runAnimationFrames(1);
         clock.advanceMillis(10);
-        timers.runDueTimers();
+        timers.runDueTimers(0);
         assertEquals(2, ran.get());
     }
 

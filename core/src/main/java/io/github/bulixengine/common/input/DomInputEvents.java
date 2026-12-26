@@ -7,6 +7,7 @@ import io.github.bulixengine.core.dom.node.EditableDom;
 import io.github.bulixengine.core.dom.node.EventScope;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.HtmlStaticRange;
+import io.github.bulixengine.web.DataTransfer;
 import io.github.bulixengine.web.InputEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,16 +28,16 @@ final class DomInputEvents {
         return view.inputState().events;
     }
 
-    /** {@code beforeinput}。{@code start}〜{@code end} は変える範囲（無ければ null）。続けてよいか。 */
-    boolean before(HtmlNode host, String inputType, @Nullable String data, boolean composing, @Nullable DomPoint start, @Nullable DomPoint end) {
+    /** {@code beforeinput}。{@code from} は貼るか落とす中身、{@code start}〜{@code end} は変える範囲（無ければ null）。続けてよいか。 */
+    boolean before(HtmlNode host, String inputType, @Nullable String data, @Nullable DataTransfer from, boolean composing, @Nullable DomPoint start, @Nullable DomPoint end) {
         boolean ranged = start != null && !EditableDom.isPlaintextOnly(host);
-        InputEvent ev = CoreEvent.input("beforeinput", data, composing, inputType,
+        InputEvent ev = CoreEvent.input("beforeinput", data, from, composing, inputType,
                 ranged ? List.of(new HtmlStaticRange(start.node(), start.offset(), end.node(), end.offset())) : List.of());
         return events().send(host, ev) && !ev.isDefaultPrevented();
     }
 
-    void after(HtmlNode host, String inputType, @Nullable String data, boolean composing) {
-        events().tell(host, CoreEvent.input("input", data, composing, inputType, List.of()));
+    void after(HtmlNode host, String inputType, @Nullable String data, @Nullable DataTransfer from, boolean composing) {
+        events().tell(host, CoreEvent.input("input", data, from, composing, inputType, List.of()));
     }
 
     void composition(HtmlNode host, String type, String data) {

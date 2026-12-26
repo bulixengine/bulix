@@ -143,22 +143,28 @@ final class EditLab implements AutoCloseable {
             case "Delete" -> edit.key(target, KeyCodes.DELETE, 0);
             case "Ctrl+Backspace" -> edit.key(target, KeyCodes.BACKSPACE, KeyCodes.MOD_CONTROL);
             case "Ctrl+Delete" -> edit.key(target, KeyCodes.DELETE, KeyCodes.MOD_CONTROL);
-            case "cut" -> edit.key(target, KeyCodes.X, KeyCodes.MOD_CONTROL);
+            case "cut" -> clip(target, ClipboardInput.Operation.CUT);
             case "undo" -> edit.key(target, 'Z', KeyCodes.MOD_CONTROL);
             case "redo" -> edit.key(target, 'Y', KeyCodes.MOD_CONTROL);
             case "paste", "paste lines" -> {
                 clipboard.set(inserted(op));
-                edit.key(target, KeyCodes.V, KeyCodes.MOD_CONTROL);
+                clip(target, ClipboardInput.Operation.PASTE);
             }
             case String s when s.startsWith("insert ") -> {
                 clipboard.set(inserted(op));
-                edit.key(target, KeyCodes.V, KeyCodes.MOD_CONTROL);
+                clip(target, ClipboardInput.Operation.PASTE);
             }
             case String s when s.startsWith("compose ") -> compose(target, "k", inserted(op), inserted(op));
             case "ime" -> compose(target, "k", "か ", "かな", inserted(op));
             case "ime cancel" -> compose(target, "k", "", "ka", "");
             default -> edit.type(target, inserted(op));
         }
+    }
+
+    /** クリップボードの操作は、フォーカスのある対象に働く。 */
+    private void clip(HtmlNode target, ClipboardInput.Operation op) {
+        if (input.focus().focused() != target) input.focus().focus(target, false);
+        input.clipboard().run(op, false);
     }
 
     /** 変換 1 回: 未確定の文字列を順に替え、最後の文字列で終える。 */

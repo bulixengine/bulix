@@ -2,8 +2,11 @@ package io.github.bulixengine.api;
 
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
+import io.github.bulixengine.web.ScrollIntoViewOptions;
+import io.github.bulixengine.web.ScrollOptions;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -85,5 +88,47 @@ class ScrollBehaviorTest {
             for (long t = 48; t <= 600; t += 16) s.frame(t, false);
             assertEquals(10f, box.getScrollTop(), "取り消した減速の目標へは戻らない");
         }
+    }
+
+    /** {@code scrollIntoView} の {@code behavior} は、箱の指定より強い。{@code "instant"} は減速の最中でもすぐに着き、前の目標へは戻らない。 */
+    @Test
+    void theCallChoosesTheBehavior() {
+        try (View s = surface("auto")) {
+            var box = s.window().getDocument().getElementById("s");
+            s.window().getDocument().getElementById("t").scrollIntoView(new ScrollIntoViewOptions().setBehavior("smooth"));
+            assertEquals(0f, box.getScrollTop());
+            s.frame(16, false);
+            assertTrue(box.getScrollTop() > 0 && box.getScrollTop() < 800, "途中: " + box.getScrollTop());
+            for (long t = 32; t <= 1000; t += 16) s.frame(t, false);
+            assertEquals(800f, box.getScrollTop());
+        }
+        try (View s = surface("smooth")) {
+            var box = s.window().getDocument().getElementById("s");
+            var target = s.window().getDocument().getElementById("t");
+            box.setScrollTop(300);
+            s.frame(16, false);
+            target.scrollIntoView(new ScrollIntoViewOptions().setBehavior("instant").setBlock("end"));
+            assertEquals(720f, box.getScrollTop());
+            for (long t = 32; t <= 1000; t += 16) s.frame(t, false);
+            assertEquals(720f, box.getScrollTop(), "止めた減速の目標へは戻らない");
+            target.scrollIntoView(new ScrollIntoViewOptions().setBlock("center"));
+            assertEquals(720f, box.getScrollTop(), "auto は箱の指定（smooth）に従う");
+            for (long t = 1016; t <= 2000; t += 16) s.frame(t, false);
+            assertEquals(760f, box.getScrollTop());
+        }
+    }
+
+    /** 辞書の値は書いたものが読め、名前でない値は断る（Web IDL の列挙。{@code TypeError} に当たる）。 */
+    @Test
+    void theOptionsTakeOnlyTheStandardNames() {
+        ScrollIntoViewOptions o = new ScrollIntoViewOptions();
+        assertEquals("start nearest auto", o.getBlock() + " " + o.getInline() + " " + o.getBehavior());
+        o.setBlock("end").setInline("center").setBehavior("smooth");
+        assertEquals("end center smooth", o.getBlock() + " " + o.getInline() + " " + o.getBehavior());
+        assertThrows(IllegalArgumentException.class, () -> o.setBlock("top"));
+        assertThrows(IllegalArgumentException.class, () -> o.setInline("Start"));
+        assertThrows(IllegalArgumentException.class, () -> o.setBehavior("fast"));
+        ScrollOptions base = new ScrollOptions().setBehavior("instant");
+        assertEquals("instant", base.getBehavior());
     }
 }

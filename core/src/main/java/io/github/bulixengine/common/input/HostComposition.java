@@ -191,7 +191,7 @@ final class HostComposition implements Composition {
         EditText now = now(ending);
         Cut cut = now == null ? null : aim(now, s);
         if (cut == null) return;
-        editor.events.before(host, "insertCompositionText", data, true, cut.start(), cut.end()); // 変換中の入力は取り消せない
+        editor.events.before(host, "insertCompositionText", data, null, true, cut.start(), cut.end()); // 変換中の入力は取り消せない
         now = now(ending);
         cut = now == null ? null : aim(now, s);
         if (cut == null) return;
@@ -206,7 +206,7 @@ final class HostComposition implements Composition {
         if (at < 0) lead = a - cut.from();
         wrote(a, s);
         unit.after(editor.selected(host));
-        editor.events.after(host, "insertCompositionText", data, true);
+        editor.events.after(host, "insertCompositionText", data, null, true);
     }
 
     /** 自分の文字を包む要素 {@code n} が、頁の書いた属性を持つか（始めに選んでいた物の中にあって、属性が替わっていないものは違う）。文字が無くなっても外さない。 */

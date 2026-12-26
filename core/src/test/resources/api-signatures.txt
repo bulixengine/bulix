@@ -604,6 +604,7 @@ public final class host.BulixEngine implements java.lang.AutoCloseable
     public static host.BulixEngine$Builder host.BulixEngine.builder()
     public static host.View$Builder host.BulixEngine.empty()
     public static host.View$Builder host.BulixEngine.html(java.lang.String)
+    public static java.util.concurrent.CompletableFuture<java.lang.Void> host.BulixEngine.prewarm()
     public static void host.BulixEngine.preloadSystemFonts()
     public void host.BulixEngine.close()
 public static final class host.BulixEngine$Builder
@@ -1007,6 +1008,7 @@ public abstract interface host.View extends java.lang.AutoCloseable [実装: エ
     public abstract void host.View.requestFrame()
     public abstract void host.View.resize(int,int)
     public abstract void host.View.resize(int,int,float)
+    public abstract void host.View.setVisible(boolean)
     public abstract void host.View.stepLogic(double)
     public abstract void host.View.stepMedia()
     public abstract void host.View.writePng(java.nio.file.Path) throws java.io.IOException
@@ -3476,6 +3478,15 @@ public abstract interface web.ChildNode [実装: エンジン]
     public abstract void web.ChildNode.before(web.Node...)
     public abstract void web.ChildNode.remove()
     public abstract void web.ChildNode.replaceWith(web.Node...)
+public abstract interface web.ClipboardEvent extends web.Event [実装: エンジン]
+    public abstract web.DataTransfer web.ClipboardEvent.getClipboardData()
+public final class web.ClipboardEventInit extends web.EventInit
+    public web.ClipboardEventInit web.ClipboardEventInit.setBubbles(boolean)
+    public web.ClipboardEventInit web.ClipboardEventInit.setCancelable(boolean)
+    public web.ClipboardEventInit web.ClipboardEventInit.setClipboardData(web.DataTransfer)
+    public web.ClipboardEventInit web.ClipboardEventInit.setComposed(boolean)
+    public web.ClipboardEventInit()
+    public web.DataTransfer web.ClipboardEventInit.getClipboardData()
 public abstract interface web.Comment extends web.CharacterData [実装: エンジン]
 public abstract interface web.CompositionEvent extends web.UIEvent [実装: エンジン]
     public abstract java.lang.String web.CompositionEvent.getData()
@@ -3561,6 +3572,7 @@ public abstract interface web.DataTransferItemList extends java.lang.Iterable<we
     public abstract void web.DataTransferItemList.clear()
     public abstract void web.DataTransferItemList.remove(int)
 public abstract interface web.Document extends web.Node, web.NonElementParentNode, web.ParentNode [実装: エンジン]
+    public abstract boolean web.Document.isHidden()
     public abstract web.Comment web.Document.createComment(java.lang.String)
     public abstract web.DocumentFragment web.Document.createDocumentFragment()
     public abstract web.Element web.Document.createElement(java.lang.String)
@@ -3578,6 +3590,7 @@ public abstract interface web.Document extends web.Node, web.NonElementParentNod
     public abstract web.Text web.Document.createTextNode(java.lang.String)
     public abstract web.Window web.Document.getDefaultView()
     public abstract java.lang.String web.Document.getTitle()
+    public abstract java.lang.String web.Document.getVisibilityState()
     public abstract java.util.List<web.CSSStyleSheet> web.Document.getAdoptedStyleSheets()
     public abstract void web.Document.exitPointerLock()
     public abstract void web.Document.setAdoptedStyleSheets(java.util.List<web.CSSStyleSheet>)
@@ -3649,6 +3662,8 @@ public abstract interface web.Element extends web.Node, web.ParentNode, web.Chil
     public abstract void web.Element.removeAttribute(java.lang.String)
     public abstract void web.Element.requestPointerLock()
     public abstract void web.Element.scrollIntoView()
+    public abstract void web.Element.scrollIntoView(boolean)
+    public abstract void web.Element.scrollIntoView(web.ScrollIntoViewOptions)
     public abstract void web.Element.scrollTo(double,double)
     public abstract void web.Element.setAttribute(java.lang.String,java.lang.String)
     public abstract void web.Element.setClassName(java.lang.String)
@@ -3677,7 +3692,7 @@ public abstract interface web.Event [実装: エンジン]
     public static final short web.Event.BUBBLING_PHASE = 3
     public static final short web.Event.CAPTURING_PHASE = 1
     public static final short web.Event.NONE = 0
-public class web.EventInit sealed permits web.CustomEventInit, web.DragEventInit
+public class web.EventInit sealed permits web.ClipboardEventInit, web.CustomEventInit, web.DragEventInit
     public boolean web.EventInit.isBubbles()
     public boolean web.EventInit.isCancelable()
     public boolean web.EventInit.isComposed()
@@ -3971,6 +3986,7 @@ public abstract interface web.HTMLTextAreaElement extends web.HTMLElement [実�
 public abstract interface web.HTMLVideoElement extends web.HTMLMediaElement [実装: エンジン]
 public abstract interface web.InputEvent extends web.UIEvent [実装: エンジン]
     public abstract boolean web.InputEvent.isComposing()
+    public abstract web.DataTransfer web.InputEvent.getDataTransfer()
     public abstract java.lang.String web.InputEvent.getData()
     public abstract java.lang.String web.InputEvent.getInputType()
     public abstract java.util.List<web.StaticRange> web.InputEvent.getTargetRanges()
@@ -4172,6 +4188,17 @@ public abstract interface web.ResizeObserverCallback [実装: 利用者]
 public abstract interface web.ResizeObserverEntry [実装: エンジン]
     public abstract web.DOMRect web.ResizeObserverEntry.getContentRect()
     public abstract web.Element web.ResizeObserverEntry.getTarget()
+public final class web.ScrollIntoViewOptions extends web.ScrollOptions
+    public web.ScrollIntoViewOptions web.ScrollIntoViewOptions.setBehavior(java.lang.String)
+    public web.ScrollIntoViewOptions web.ScrollIntoViewOptions.setBlock(java.lang.String)
+    public web.ScrollIntoViewOptions web.ScrollIntoViewOptions.setInline(java.lang.String)
+    public web.ScrollIntoViewOptions()
+    public java.lang.String web.ScrollIntoViewOptions.getBlock()
+    public java.lang.String web.ScrollIntoViewOptions.getInline()
+public class web.ScrollOptions sealed permits web.ScrollIntoViewOptions
+    public web.ScrollOptions web.ScrollOptions.setBehavior(java.lang.String)
+    public web.ScrollOptions()
+    public java.lang.String web.ScrollOptions.getBehavior()
 public abstract interface web.Selection [実装: エンジン]
     public abstract boolean web.Selection.containsNode(web.Node,boolean)
     public abstract boolean web.Selection.isCollapsed()
@@ -4250,6 +4277,8 @@ public abstract interface web.Window extends web.EventTarget [実装: エンジ�
     public abstract web.Blob web.Window.newBlob(java.util.List<java.lang.Object>,web.BlobPropertyBag)
     public abstract web.CSSStyleDeclaration web.Window.getComputedStyle(web.Element)
     public abstract web.CSSStyleSheet web.Window.newCSSStyleSheet()
+    public abstract web.ClipboardEvent web.Window.newClipboardEvent(java.lang.String)
+    public abstract web.ClipboardEvent web.Window.newClipboardEvent(java.lang.String,web.ClipboardEventInit)
     public abstract web.CustomEvent web.Window.newCustomEvent(java.lang.String)
     public abstract web.CustomEvent web.Window.newCustomEvent(java.lang.String,web.CustomEventInit)
     public abstract web.DOMParser web.Window.newDOMParser()

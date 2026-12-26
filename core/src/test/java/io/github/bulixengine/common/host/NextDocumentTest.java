@@ -8,7 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.TextControls;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.text.model.FontResolver;
 import io.github.bulixengine.extension.HostDrawing;
@@ -22,6 +24,7 @@ import io.github.bulixengine.host.OfficialExtensions;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.host.ViewExtensions;
 import io.github.bulixengine.platform.window.Clipboard;
+import io.github.bulixengine.platform.window.KeyCodes;
 import io.github.bulixengine.web.MouseEvent;
 import io.github.bulixengine.web.Window;
 import java.lang.ref.WeakReference;
@@ -78,7 +81,6 @@ class NextDocumentTest {
             v.mouseMove(20, 130);
             v.mouseButton(true, 0);
             v.load(PAGE);
-            assertSame(clipboard, v.device().clipboard());
             assertSame(names, v.device().keyNames());
             assertEquals(12, v.device().wheelStep());
             assertEquals(20, v.router().pointerX(), "ポインタは動いていない");
@@ -95,6 +97,13 @@ class NextDocumentTest {
             v.mouseButton(true, 0);
             v.mouseButton(false, 0);
             assertEquals(List.of("next.html"), navigated);
+
+            clipboard.set("held");
+            v.load("<!DOCTYPE html><input id=i>");
+            HtmlElement field = (HtmlElement) v.root().getElementById("i");
+            field.focus();
+            v.keyDown(KeyCodes.V, KeyCodes.MOD_CONTROL);
+            assertEquals("held", TextControls.value(field));
         }
     }
 

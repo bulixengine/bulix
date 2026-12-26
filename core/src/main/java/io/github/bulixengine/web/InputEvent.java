@@ -12,6 +12,13 @@ public interface InputEvent extends UIEvent {
     @Nullable
     String getData();
 
+    /**
+     * 貼り付けたか落とした中身（{@code dataTransfer}。読むだけ）。書式を持てる編集の根（{@code contenteditable}）への {@code insertFromPaste} と {@code insertFromDrop}
+     * だけが持ち、そのときの {@link #getData} は null。文字の欄と {@code contenteditable="plaintext-only"} では逆に、文字が {@link #getData} に入り、ここは null。
+     */
+    @Nullable
+    DataTransfer getDataTransfer();
+
     boolean isComposing();
 
     String getInputType();

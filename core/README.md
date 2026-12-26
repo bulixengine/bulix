@@ -27,7 +27,7 @@ It combines off-heap columns on direct `ByteBuffer` + `VarHandle` (standard JDK 
   - Layout: Block, Inline, Flexbox, Grid, Table, and Container Queries (`@container`). Multicolumn layout splits lines, blocks, floats, nested multicol, and flex / grid / table containers into per-column box fragments (see the root README for its limits). Coverage is partial (see the root README for the WPT tier-1 numbers); an always-on WPT smoke set of **833 tests** drawn from every targeted spec runs with the unit tests (`WptSmokeTest`). For parsing and computed values, 6,537 of 10,637 cases extracted from WPT's `css/*/parsing/` tests pass (`WptParsingRatchetTest`; all 304 properties, including the CSS Logical 1 properties, are validated at parse time against a value grammar, including math-function type checking).
   - Colors: RGB, HSL, `oklch`, `display-p3`, and gradients.
   - CSS `@keyframes` and `transition` animations.
-  - WHATWG DOM interfaces and UI Events (Mouse, Pointer, Keyboard, Wheel, Focus, and IME Composition) for Java callers. There is no JavaScript engine.
+  - WHATWG DOM interfaces and UI Events (Mouse, Pointer, Keyboard, Wheel, Focus, Clipboard, and IME Composition) for Java callers. There is no JavaScript engine.
 - **Architectural Rigor**:
   - 7-layer unidirectional architecture (L1–L7) mechanically enforced by `LayerDependencyRatchetTest` (0 upward dependencies).
   - The public API is defined by the packages exported from `io.github.bulixengine.core`. Start with `io.github.bulixengine.host.BulixEngine`.
@@ -288,6 +288,10 @@ try (View view = BulixEngine.html("<input id='name'>").size(400, 100).build()) {
 
 To route a press between the UI and a game without waiting for the logic side, read the last drawn frame: `view.frames().drawn()` answers `hitTest(x, y)` with the element and what a press would do (`HitResult.Interaction`: `ACTIVATE`, `EDIT`, `SCROLLBAR`, `NONE`), and `in.pointerCapture()` tells which element holds the current press. `in.focus()` returns the focused element as a handle. A host asks for a redraw with `view.requestFrame()`, reports outside changes with `view.invalidate().paint(handle)` / `.layout(handle)`, and may sleep while `view.untilNextFrameMs()` is above 0 (a `double`; positive infinity means "until input arrives", so round up with `(long) Math.ceil(ms)` before passing it to a millisecond sleep). Pages read and set the selection of text fields with the DOM members (`selectionStart`, `setSelectionRange`, `setRangeText`, `select`).
 
+Tell a view when nobody can see it, for example while its game screen is closed but kept: `view.setVisible(false)`. The page then reads `document.isHidden()` as `true` and gets `visibilitychange`; `requestAnimationFrame`, animations, and drawing stop, and timers run at most once a second, as in a background browser tab. Forced frames (`view.frame(now, true)`) still draw. A view opened with `openWindow(…)` does this by itself while its window is minimized.
+
+Copy, cut, and paste go through the clipboard you connect with `in.setClipboard(...)`, which carries plain text only. Pages can listen for `copy`, `cut`, and `paste` (`ClipboardEvent`), read or replace the data, and cancel them. Formats other than text stay inside the view that copied them.
+
 ---
 
 ## 🔍 Inspecting a View
@@ -330,7 +334,19 @@ Bulix (`:core`) is purpose-built as an **in-process embedded UI engine** (e.g., 
 
 ---
 
-## ⏱️ Faster Cold Start (optional, JDK 24+)
+## ⏱️ Faster Cold Start
+
+### Prewarm in the background (any JDK)
+
+Most of the time to the first screen in a new JVM is one-time work: loading classes, parsing the built-in style sheet, and running code that is not compiled yet. Call `BulixEngine.prewarm()` as early as you can, for example while your application or game is still loading. It draws a small sample page on a low-priority daemon thread, once per process, and keeps no view. You do not have to wait for the returned `CompletableFuture`.
+
+```java
+BulixEngine.prewarm(); // returns at once
+```
+
+Measured on Windows with JDK 21 and system fonts (2026-12-26, new JVM for each run, median of 7 alternating rounds, `ColdStartMain`): opening the showcase page and drawing its first frame takes `631 ms` without the call and `116 ms` after it has finished. The prewarm itself takes about `694 ms` in the background.
+
+### AOT cache (optional, JDK 24+)
 
 The engine itself targets Java 21, but on JDK 24+ you can ship an AOT cache (JEP 483) to cut process-to-first-frame time by roughly 2x — no code change:
 

@@ -174,7 +174,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         }
         reclaim();
         boolean due = !drawn || view.needsFrame();
-        if (due && (!drawn || window.frameReady()) && frame(nowMs, !drawn)) return true; // 前の絵が画面に出るまで次を描かない
+        if (due && (!drawn || view.hidden() || window.frameReady()) && frame(nowMs, !drawn)) return true; // 前の絵が画面に出るまで次を描かない（見えない窓は描かず、タイマーだけ進める）
         updateCursor(); // 見た目の変わらない変化（何も描かない欄からのフォーカスの移り・形だけの :hover）も窓へ出す
         updateTextInput();
         return false;
@@ -355,6 +355,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     @Override
     public void displayStateChanged(WindowState.DisplayState s) {
         state = state.withDisplayState(s);
+        view.setVisible(s != WindowState.DisplayState.MINIMIZED); // 頁の document.hidden（M6f-12）
         view.windowControls().update(state); // 開く途中の知らせも受ける（最大化して開く窓）
     }
 

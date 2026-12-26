@@ -12,6 +12,7 @@ import io.github.bulixengine.core.dom.node.TextControls;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.scene.SceneLocation;
 import io.github.bulixengine.core.text.font.OutlineFontFace;
+import io.github.bulixengine.web.DataTransfer;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Predicate;
@@ -202,11 +203,11 @@ final class FieldEditor implements TargetEditor {
     }
 
     @Override
-    public Edit insertion(HtmlNode field, String s, String inputType, @Nullable Place at) {
+    public Edit insertion(HtmlNode field, String s, String inputType, @Nullable Place at, DataTransfer from) {
         String text = fitted(field, s);
         return new FieldEdit(field, null, () -> {
-            TextEditing.State from = at instanceof At a ? new TextEditing.State(a.now()) : state(field);
-            TextEditing.Result r = TextEditing.replace(from, TextControls.value(field), text, inputType);
+            TextEditing.State where = at instanceof At a ? new TextEditing.State(a.now()) : state(field);
+            TextEditing.Result r = TextEditing.replace(where, TextControls.value(field), text, inputType);
             return at == null ? r : r.select(r.caret() - text.length(), r.caret());
         });
     }

@@ -4,7 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /** {@link Window#newEvent} の設定（DOM Standard §2.2 {@code dictionary EventInit}）。 */
 @ApiStatus.AvailableSince("2.0")
-public sealed class EventInit permits CustomEventInit, DragEventInit {
+public sealed class EventInit permits ClipboardEventInit, CustomEventInit, DragEventInit {
 
     private boolean bubbles;
     private boolean cancelable;

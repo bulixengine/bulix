@@ -749,3 +749,10 @@ M6a-20 | CompositionContentTest#whatThePageWritesIntoTheSelectionStays, Composit
 M6a-20 | CompositionContentTest#anElementAroundTheCompositionKeepsWhatThePageWrote | 未確定の文字を包む要素に頁が行き先や data-* を書いても、変換の取り消しが要素ごと消した
 M6a-20 | CompositionContentTest#aCutLeavesWhatThePageChanged, EditIntegrityTest#aMoveLeavesWhatThePageWroteIntoTheSelection | 切り取りとドラッグの移動が、途中で頁が値や属性を替えた要素も消した
 M6a-20 | CompositionContentTest#aRedoLeavesTheValuesThePageChanged | やり直しが、頁が値を替えた hidden・range・select などの部品を消した
+M6f-12 | ClipboardContractTest#aPasswordIsNeverCopied | パスワードの欄で Ctrl+C・Ctrl+X を押すと、中身がクリップボードへ写った
+M6f-12 | ClipboardContractTest#cuttingFromAFieldThatCannotBeWrittenCopiesNothing | 書けない欄（readonly）の Ctrl+X が、消さずに写した（Chrome は何もしない）
+M6f-12 | ClipboardContractTest#altGrTypesInsteadOfRunningACommand | AltGr（Ctrl+Alt）と A・C・V・X・Z・Y が編集の命令になり、選んだ文字が消えた（AltGr で文字を打つ配列で起きる）
+M6f-12 | ScrollIntoViewChromeParityTest#everyAlignmentLandsWhereChromeDoes | 引数なしの scrollIntoView も、包含ブロックの外のスクロールの箱と画面に固定した要素の祖先を動かし、変形した箱の中・縦書き・端数の位置で Chrome と違う所に着いた。箱より大きい要素を、近い端でなく始めの端に揃えた
+M6f-12 | ScrollBehaviorTest#theCallChoosesTheBehavior | 減速の最中にすぐ動かす scrollIntoView を呼ぶと、次のフレームから前の目標へ戻った
+M6f-12 | WindowControlsTest#aMinimizedWindowIsHiddenAndSleeps | 最小化した窓でも requestAnimationFrame と補間が回り続けた
+M6f-12 | UiEventFieldsTest#eventsFromTheEngineAreTrusted | エンジンが送る select・selectionchange・close・cancel・invalid・reset の isTrusted が偽だった

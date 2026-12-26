@@ -2,8 +2,10 @@ package io.github.bulixengine.common.input;
 
 import io.github.bulixengine.common.input.TargetEditor.Taken;
 import io.github.bulixengine.common.view.EngineView;
+import io.github.bulixengine.core.dom.node.CoreDataTransfer;
 import io.github.bulixengine.core.dom.node.DragDataStore;
 import io.github.bulixengine.core.dom.node.EditableDom;
+import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.HtmlSelection;
 import org.jetbrains.annotations.Nullable;
@@ -101,15 +103,17 @@ final class DragTextEdit {
         if (s == null || s.isEmpty() || !edit.writable(aim.target()) || !aim.place().stands()) return "none";
         String[] done = {"none"};
         edit.edit(aim.target(), () -> {
-            done[0] = land(aim, s, data.effectAllowed(), does, from);
+            done[0] = land(aim, s, data, does, from);
             return !done[0].equals("none");
         });
         return done[0];
     }
 
-    private String land(Aim aim, String s, String allowed, String does, @Nullable Taken from) {
+    private String land(Aim aim, String s, DragDataStore data, String does, @Nullable Taken from) {
+        String allowed = data.effectAllowed();
         HtmlNode to = aim.target(), owner = from != null && does.equals("move") ? from.owner() : null;
-        TargetEditor.Edit in = edit.editor(to).insertion(to, s, "insertFromDrop", aim.place());
+        CoreDataTransfer carried = new CoreDataTransfer(data.copy(DragDataStore.Mode.READ_ONLY), to.getOwnerDocument() instanceof HtmlDocument doc ? doc.window() : null, "none");
+        TargetEditor.Edit in = edit.editor(to).insertion(to, s, "insertFromDrop", aim.place(), carried);
         TargetEditor.Edit out = owner == null || !movable(from) ? null
                 : edit.editor(owner).deletion(from, "deleteByDrag", owner == to ? aim.place() : null);
         if (out != null && !out.ask()) out = null;

@@ -2,11 +2,13 @@ package io.github.bulixengine.common.view;
 
 import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.web.ScrollIntoViewOptions;
 import io.github.bulixengine.core.css.AtRuleProcessor;
 import io.github.bulixengine.core.css.StyleSheet;
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.dom.node.LayoutQuery;
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.paint.scene.ClipScope;
 import io.github.bulixengine.core.paint.scene.DisplayScene;
 import io.github.bulixengine.core.paint.scene.PanelHits;
 import io.github.bulixengine.core.paint.scene.PropertyTrees;
@@ -237,60 +239,69 @@ public final class BoxLayoutQuery implements LayoutQuery {
         Frame f = frames.get();
         BoxMetrics m = metrics(f, node);
         if (m == null || !m.scrolls()) return;
-        float nx = Math.clamp(Float.isNaN(x) ? 0 : x, 0, m.maxScrollX());
-        float ny = Math.clamp(Float.isNaN(y) ? 0 : y, 0, m.maxScrollY());
-        if (smoothFor(f, node)) { // 目標だけを置き、ビューの時刻で毎フレーム近づける（読み出しは途中の位置）
-            smooth.scrollTo(node, nx, ny, m.maxScrollX(), m.maxScrollY());
-            onScrollChanged.run();
-            return;
+        if (move(f, node, Math.clamp(Float.isNaN(x) ? 0 : x, 0, m.maxScrollX()), Math.clamp(Float.isNaN(y) ? 0 : y, 0, m.maxScrollY()), m, "auto")) onScrollChanged.run();
+    }
+
+    /**
+     * 箱 {@code node} を {@code (x, y)}（範囲に丸めてある）へ動かす。{@code behavior} が {@code "auto"} なら箱の {@code scroll-behavior} に従う。減速して動かすなら目標だけを
+     * 置き、ビューの時刻で毎フレーム近づける（読み出しは途中の位置）。即時のスクロールは、動いている最中の減速を上書きする。動くか。
+     */
+    private boolean move(Frame f, HtmlNode node, float x, float y, BoxMetrics m, String behavior) {
+        boolean there = x == scrollState.getScrollX(node) && y == scrollState.getScrollY(node);
+        if (smooth != null && (behavior.equals("smooth") || behavior.equals("auto") && smoothFor(f, node))) {
+            if (there && smooth.target(node) == null) return false;
+            smooth.scrollTo(node, x, y, m.maxScrollX(), m.maxScrollY());
+            return true;
         }
-        if (smooth != null) smooth.cancel(node); // 即時のスクロールは、動いている最中の減速を上書きする
-        if (nx == scrollState.getScrollX(node) && ny == scrollState.getScrollY(node)) return;
-        scrollState.setScroll(node, nx, ny);
-        onScrollChanged.run();
+        if (smooth != null) smooth.cancel(node);
+        if (there) return false;
+        scrollState.setScroll(node, x, y);
+        return true;
     }
 
     @Override
-    public void scrollIntoView(HtmlNode node) {
+    public void scrollIntoView(HtmlNode node, ScrollIntoViewOptions options) {
         Frame f = frames.get();
         SceneLocation target = locatedOf(f, node);
-        if (target == null) return;
-        float ex = target.x();
-        float ey = target.y();
-        float ew = target.w(), eh = target.h();
-        boolean changed = false;
-        for (HtmlNode a = node.parent(); a != null; a = a.parent()) {
-            if (a.is(ElementRole.SCENE_PANEL)) { // ここから外は、板を写した画面の矩形を、板を映す窓の祖先で寄せる（P6c）
-                double[] xs = {ex, ex + ew, ex + ew, ex}, ys = {ey, ey, ey + eh, ey + eh};
-                a = leavePanel(f, a, xs, ys);
-                if (a == null) break;
-                float[] r = TransformTree.hull(xs, ys);
-                ex = r[0];
-                ey = r[1];
-                ew = r[2];
-                eh = r[3];
-            }
+        if (target == null || target.displayNone()) return;
+        IntoView alignX = IntoView.of(options, target.style(), true), alignY = IntoView.of(options, target.style(), false);
+        double left = target.x(), top = target.y(), right = left + target.w(), bottom = top + target.h();
+        double[] xs = {left, right, right, left}, ys = {top, top, bottom, bottom}; // 要素の 4 隅。外へ出るたびに、出た箱の変形を通す
+        boolean moved = false;
+        for (HtmlNode a = node; ; ) {
+            transform(f, a, xs, ys);
+            a = a.is(ElementRole.SCENE_PANEL) ? leavePanel(f, a, xs, ys) : scroller(f, a); // 板から外は、板を映す窓の中の、板を写した矩形で続ける（P6c）
+            if (a == null) break;
             BoxMetrics m = metrics(f, a);
             if (m == null || !m.scrolls()) continue;
-            float curX = scrollState.getScrollX(a);
-            float curY = scrollState.getScrollY(a);
-            float top = m.y() + m.bT();
-            float left = m.x() + m.bL();
-            float right = left + m.clientWidth();
-            float nextY = Math.clamp(curY + (ey - top), 0, m.maxScrollY());
-            float dx = 0;
-            if (ex < left) dx = ex - left;
-            else if (ex + ew > right) dx = Math.min(ex + ew - right, ex - left);
-            float nextX = Math.clamp(curX + dx, 0, m.maxScrollX());
-            if (nextX != curX || nextY != curY) {
-                if (smoothFor(f, a)) smooth.scrollTo(a, nextX, nextY, m.maxScrollX(), m.maxScrollY());
-                else scrollState.setScroll(a, nextX, nextY);
-                changed = true;
+            float[] r = TransformTree.hull(xs, ys);
+            float fromX = scrollState.getScrollX(a), fromY = scrollState.getScrollY(a);
+            float x = SmoothScrolls.snap(fromX + alignX.shift(r[0], r[2], m.x() + m.bL(), m.clientWidth()), m.maxScrollX());
+            float y = SmoothScrolls.snap(fromY + alignY.shift(r[1], r[3], m.y() + m.bT(), m.clientHeight()), m.maxScrollY());
+            moved |= move(f, a, x, y, m, options.getBehavior());
+            for (int i = 0; i < xs.length; i++) {
+                xs[i] -= x - fromX;
+                ys[i] -= y - fromY;
             }
-            ex -= nextX - curX;
-            ey -= nextY - curY;
         }
-        if (changed) onScrollChanged.run();
+        if (moved) onScrollChanged.run();
+    }
+
+    /**
+     * 要素 {@code a} をスクロールで動かしうる、すぐ外側の祖先: 流れの中なら親、絶対配置と固定配置なら包含ブロック（その間のスクロールの箱は {@code a} を動かさない）。
+     * 画面に固定した箱なら null。
+     */
+    @Nullable
+    private static HtmlNode scroller(Frame f, HtmlNode a) {
+        SceneLocation at = locatedOf(f, a);
+        if (at == null || at.node() != a || !at.layer().isAbsolute()) return a.parent();
+        boolean fixed = at.layer().isFixed();
+        for (HtmlNode up = a.parent(); up != null; up = up.parent()) {
+            if (up.parent() == null) return fixed ? null : up;
+            SceneLocation box = locatedOf(f, up);
+            if (box != null && !at.layer().isTopLayer() && ClipScope.containsOof(box.layer(), fixed)) return up;
+        }
+        return null;
     }
 
     /** 見えている部分（{@code x, y, w, h}。祖先の切り取りと {@code scrollRoot}・ビューポートで切る）。見えなければ幅・高さ 0。並べていなければ null。 */

@@ -76,6 +76,8 @@ web.CSSStyleRule | web | M6f-3A | 済み（M6f-3A）: web の CSSStyleRule（int
 web.CSSStyleSheet | web | M6f-3A | 済み（M6f-3A）: web の CSSStyleSheet（構築したシート。insertRule・deleteRule・replaceSync・disabled）。旧 StyleRule と Document#adoptStyleRules を置き換えた | ConstructedStyleSheetTest
 web.CharacterData | web | M6f-3A | 済み（M6f-3A）: web の CharacterData（interface CharacterData : Node） | WebTypeHierarchyTest
 web.ChildNode | web | M6f-3A | 済み（M6f-3A）: web の ChildNode（interface mixin ChildNode） | WebTypeHierarchyTest
+web.ClipboardEvent | web | M6f-12 | 済み（M6f-12）: web の ClipboardEvent（interface ClipboardEvent : Event） | ClipboardContractTest
+web.ClipboardEventInit | web | M6f-12 | 済み（M6f-12）: web の ClipboardEventInit（dictionary ClipboardEventInit : EventInit） | ClipboardContractTest
 web.Comment | web | M6f-3A | 済み（M6f-3A）: web の Comment（interface Comment : CharacterData） | WebTypeHierarchyTest
 web.CompositionEvent | web | M6f-3A | 済み（M6f-3A）: web の CompositionEvent（interface CompositionEvent : UIEvent） | ImeCompositionTest
 web.CustomEvent | web | M6f-3A | 済み（M6f-3A）: web の CustomEvent（interface CustomEvent : Event） | WebTypeHierarchyTest
@@ -113,6 +115,8 @@ web.HTMLDialogElement | web | M6f-3D | 済み（M6f-3D）: web の HTMLDialogEle
 web.HTMLCanvasElement | web | M6f-7G-2 | 済み（M6f-7G-2）: web の HTMLCanvasElement（width・height・getContext("2d")。画素は要素が持ち、箱の組み立てが写す） | CanvasContractTest
 web.CanvasRenderingContext2D | web | M6f-7G-2 | 済み（M6f-7G-2）: web の CanvasRenderingContext2D（状態・変換・合成・様式・影・矩形・パス・文字。内部の CanvasSurface と MOD の Canvas2DContext の継承を置き換えた） | CanvasContractTest
 web.CanvasGradient | web | M6f-7G-2 | 済み（M6f-7G-2）: web の CanvasGradient（addColorStop。IndexSizeError・SyntaxError） | CanvasContractTest
+web.ScrollIntoViewOptions | web | M6f-12 | 済み（M6f-12）: web の ScrollIntoViewOptions（dictionary ScrollIntoViewOptions : ScrollOptions） | ScrollIntoViewChromeParityTest
+web.ScrollOptions | web | M6f-12 | 済み（M6f-12）: web の ScrollOptions（dictionary ScrollOptions） | ScrollBehaviorTest
 web.TextMetrics | web | M6f-7G-2 | 済み（M6f-7G-2）: web の TextMetrics（measureText の答え。ビューの書体で測る） | CanvasContractTest
 web.AbstractRange | web | M6f-3E | 済み（M6f-3E）: web の AbstractRange（interface AbstractRange。Range と StaticRange の共通の型） | ContentEditableContractTest
 web.StaticRange | web | M6f-3E | 済み（M6f-3E）: web の StaticRange（interface StaticRange : AbstractRange。beforeinput の getTargetRanges） | ContentEditableContractTest

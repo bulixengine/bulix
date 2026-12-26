@@ -91,7 +91,7 @@ final class TopLayerOps {
         DocumentState st = stateOf(el);
         el.removeAttribute("open");
         if (st != null) st.setModal(el, false);
-        scope.tell(el, new CoreEvent("close", false, false));
+        scope.tell(el, CoreEvent.trusted("close", false, false));
     }
 
     // ---- 利用者が閉じる（外側のクリックと Esc） ----
@@ -129,7 +129,7 @@ final class TopLayerOps {
         if (open.isEmpty()) return false;
         HtmlElement top = open.getLast();
         if (isDialog(top) && isModalOpen(top)) {
-            CoreEvent cancel = new CoreEvent("cancel", false, true);
+            CoreEvent cancel = CoreEvent.trusted("cancel", false, true);
             if (scope.send(top, cancel) && !cancel.isDefaultPrevented()) close(scope, top);
         } else {
             top.hidePopover();

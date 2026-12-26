@@ -19,10 +19,11 @@
 | 項目 | 2026-12-26 の状態 |
 | --- | --- |
 | 公開版 | プレリリース `2.0.0-rc.11`（`f3d980835`。2026-12-26）。結果は [候補の記録](#candidate-results)。前は `2.0.0-rc.10`（`3df0525e1`） |
-| 開発枝 | `dev`。rc.11 の後は計画書だけを変えた |
+| 開発枝 | `dev`。rc.11 の後に [M6f-12](#m6f-12) を入れた。公開 API は足しただけで、変えた・消した署名は無い |
 | 直す不具合 | 0 件（[§1.2](#defects)） |
 | 手元の検査（rc.11 の元のコミット） | Windows は全モジュールの試験 6,066 件で、不合格は既知の `GpuBaselineTest` の 1 件だけ（この機械だけの基準の画像。最大差 4。画像は直していない）。Linux は 6,072 件で失敗 0。独立照合・性能・ヒープ（両 OS）・WPT の段の全件（後退 0）・外部利用例・実窓・MOD も合格。内訳は [候補の記録](#candidate-results)。入力は `HostInput` と模擬の窓からで、実機の IME ではない |
-| まだ回していない検査 | 実機の IME（Windows・Wayland）。rc.11 を入れた実機の Minecraft での操作 |
+| 手元の検査（[M6f-12](#m6f-12) の後） | Windows は全モジュールの試験 6,093 件で、不合格は同じ `GpuBaselineTest` の 1 件だけ。独立照合つきの `:core`、種を 30 倍にした行列、`costGate`、`memoryAndLatencyGate`、WPT の段の全件（後退 0・新しい合格 0）と JS 7 / 7 も合格。MOD はコミット済みの `9754c595` を別の clone で組み、600 件と GameTest 14＋13 が合格。Linux Full は 6,098 件で失敗 0（飛ばし 81。`costGate`・`memoryAndLatencyGate` も合格） |
+| まだ回していない検査 | 実機の IME（Windows・Wayland）。rc.11 を入れた実機の Minecraft での操作と、その中での `prewarm()` の効き目 |
 | GitHub の CI | `f3d980835` で 4 つのジョブ全てが合格。その前の 2 回の不合格は、試験と CI の側の 3 件だった（本体は変えていない）。GL の無い Windows で窓が開くことを求める試験、30 分の上限に当たる確保量の検査（別のジョブ `gates` に分けた）、ワーカー方式のビューの間の移し方が公開の説明と違う試験 |
 | WPT | 段 1 は 12,317 / 15,754（78.2%）、段 2 は 1,075 / 2,001（53.7%）。構文と算出値は 6,537 / 10,637（[§4.3](#wpt-gates)） |
 | Chrome との比 | 71 場面のうち、1.15 倍以下は開発機で 34、低性能 PC で 59。超えるのは 32 と 6（[§4.6](#targets)。2026-12-18） |
@@ -31,8 +32,8 @@
 
 **次にやること**　優先順位の表は [§3.1](#roadmap)、手順は [§3.6](#ga)。
 
-1. [M6f-12](#m6f-12) の、互換を壊さずに足す口。
-2. 並行して、[M9-3B](#m9-3b) と [M8-16](#m8-16) の残りから WPT を進め、続けて性能の段へ移る。
+1. [M9-3B](#m9-3b) と [M8-16](#m8-16) の残りから WPT を進める。
+2. 続けて性能の段（[M8-24](#m8-24) から）へ移る。
 
 **利用者が用意するもの・決めること**
 
@@ -66,7 +67,7 @@
 
 外からの点検（対象は `b919327a4`）の指摘を、1 コミット先の `99d37c211` で回し直した。再現のプログラムと記録は `build/review-b919/` にある（Git の管理外）。
 
-**残り 0 件**（2026-12-26）。新しく見つけたら、番 30 から書く。
+**残り 0 件**（2026-12-26）。新しく見つけたら、番 30 から書く。[M6f-12](#m6f-12) で口を足しながら見つけた 7 件は、その場で直した（`regression-catalog.txt` の `M6f-12`）。
 
 **直した番号**　3〜7 は [M6a-11](#m6a-11)、1・2 は [M6a-12](#m6a-12)、8〜11 は [M6a-13](#m6a-13)、12 は [M6a-14](#m6a-14)、13〜18 は [M6a-15](#m6a-15)、19・20 は [M6a-16](#m6a-16)、21・22 は [M6a-17](#m6a-17)、23・24 は [M6a-18](#m6a-18)、25〜28 は [M6a-19](#m6a-19)、29 は [M6a-20](#m6a-20) で直した（番号は詰めない）。M6a-11 では、点検に無い 2 件も見つけて直した: 外している間に変えた属性・文字・子が、同じフレームで戻すと描かれない。外した部分木の中の変化が `MutationObserver` に届かない。M6a-12 で見つけて直したのは 5 件: 取り消しが、頁の足した中身ごと節を外す。文書の `selectionchange` をその場で送り、編集の途中で頁のコードが動く。引いた選択の中にある欄へ落とせる。変換の途中に頁が組み直すと、未確定の文字が残る。`selectionchange` の受け手が同じ所を選び直すと、知らせが終わらない。M6a-13 で見つけて直したのは 7 件: 送信ボタンを押しても `submit` と `formdata` が届かない。欄の Enter が 2 度送り、送信ボタンの有無と無効を見ない。`onreset` が 2 度届く。ボタンの中の要素を押しても動かない。別の form の同じ名前のラジオボタンが 1 つの組になる。`reportValidity` が最後の欄へフォーカスする。つまみやボタンの `required` が送信を止める。M6a-14 では、失敗を注入しなくても起きるものも見つけて直した: 大きさの違う層をずらすたびに、GPU の予備のテクスチャが積もる。どのトラックも解けない動画を開くと、復号のスレッドが回り続け、入力が開いたまま残る。OS の復号器を 2 度閉じると、メモリを 2 度返す。開けない音の出口を、描く拍ごとに開き直す。閉じた画像の取得の口に聞くと描画が例外で止まり、閉じた書体の出所に聞くとスレッドを作り直して残す。別のスレッドから Win32 の窓の系を閉じると、OS の窓が残る。M6a-15 で見つけて直したのは 10 件: 子が 33 個以上ある flex と grid で、色など描く値だけの変化が、2 つ目以降の塊の子に出ない。中身の無い flex・grid を `display: table` へ替えると例外で止まる。同じ `id` の要素が 2 つある頁では、押す・乗せる・つかむが、どれを指しても文書で最初の要素に届く。切り抜く箱の子孫が同じ `id` だと、中身が箱の外に描かれる（貼り付け・スクロールの移動と、隣り合う半透明の層も取り違えた）。子の塊の頭（33 個目の子など）にある絶対配置の箱の静的位置が、前の余白の分だけ上がる。入り切らない逆向きの flex の `space-around`・`space-evenly` が、逆の端に寄る。中央揃えの半端が、場所ごとに違う向きへ丸まる。前の要素の `blur` の受け手がフォーカスをよそへ移しても、始めの移動が続いて上書きする。検証の受け手がフォームから出した欄にも `invalid` を送る。押している間に外してすぐ戻した要素に `click` が届く。
 
@@ -170,10 +171,12 @@
 | 編集 | IME の変換の文字だけの段落を、頁が同じ文字の新しい節に書き直すと、組み直しと見て変換を続ける（文書に違いが無く、頁の文字とも決められない）。欄の変換の途中の Backspace は、未確定の文字でなく値の文字を消す（実機の IME は、変換中の打鍵を頁へ渡さない）。編集の根の変換の途中の Enter では、変換は新しい段落で続く（Chrome は終わる）。文字を引いている間に始まった変換は、始まりだけをホストへ「使った」と答え、続きはどこにも入れない | — |
 | 編集 | 変換を始めた後に頁が `class` と `style` だけを替えた物は、選んでいた物のままと見て、置き換えと一緒に消える（印を付けるだけの頁で、置き換えが切れないように）。逆に、描かれない節をまたぐ選択を頁が包み直すか割ると、何も置き換えずに今のキャレットへ入る（消し過ぎない側）。取り消しとやり直しは、ほかの属性の変化を見ない（段落に番号を付ける頁で、段落の分割を取り消せなくなるため） | — |
 | 編集 | やり直し（Ctrl+Y）は、消す物の中の部品の値が 1 つでも替わっていれば止まるが、値の和で比べる（`EditTrial#sum`）ので、同じ種類の 2 つの欄の値を頁が入れ替えたことには気付かない。`checked`・`<option>` の `selected`・`<button>` の `value` の変化も見ない。どれも直後の Ctrl+Z で、替えた後の値ごと戻る。IME の変換・切り取り・ドラッグには無い。直すなら、部品ごとに値を覚えて比べる（P2。M6a-19 から同じ。再現は `build/review-rc11-m6a20-check/RedoCheck.java`） | rc.11 の後 |
+| 編集 | クリップボードへ写すのは文字だけで、`text/html` を付けない。貼るのも文字だけ。頁が `copy` で入れたほかの形式はそのビューの中だけにあり、窓のクリップボードの文字が同じ間だけ中身とみなす（同じ文字をよそで写し直しても気付かない）。`navigator.clipboard` と `execCommand` は無い | — |
+| スクロール | `scroll-margin`・`scroll-padding` は `scrollIntoView` に効かない。右から左の箱と `vertical-rl` の箱のスクロールの原点は左で、Chrome の負の `scrollLeft` と違う（`ScrollIntoViewChromeParityTest` の `DIFFERENT`） | — |
 | フォーム | `novalidate`・`formnovalidate`・`output` のリセットが無い。画像のボタンが送る座標はいつも 0。ラジオボタンの出し入れだけでは、同じ組のほかのボタンの `:valid` を当て直さない。form と同じ id の要素を前に足しても、検証の状態を当て直さない。組の中の 1 つだけが `required` のとき、ほかのボタンは不足にならない。チェックの切り替えは `click` の受け手が終わってから行うので、受け手は替わる前の値を読む（Chrome は先に替え、止められたら戻す） | — |
 | dialog | 閉じても、開く前にフォーカスのあった要素へ戻さず、閉じた dialog の中の欄がフォーカスを持ったままなら、打った文字はそこへ入る（`popover`・`display: none` も同じ）。`autofocus` の無い dialog を開いても、中の最初の要素へは移さない | — |
 | メディア | 外部のメディアを断っている間に開けなかった動画は、許した後も頁を開き直すまで黒い。同時に開くのは 16 本まで | — |
-| ホスト | OS からの実際のドロップ（Win32・Wayland）と、Wayland・macOS の実際の窓は確かめていない | [M6j](#m6j) |
+| ホスト | OS からの実際のドロップ（Win32・Wayland）と、Wayland・macOS の実際の窓は確かめていない。Wayland の窓は、画面に出ていないこと（`suspended`）をビューへ伝えない。伝えるのは Win32 と GLFW の最小化だけ | [M6j](#m6j) |
 
 ### 1.5 監査の結果と行き先
 
@@ -269,6 +272,8 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 | エンジンとビュー | `EngineRuntime` が作業スレッドの池・総予算・復号の口・開いたビューを持つ。`EngineSurface`（`View`）は `ViewSetup` で組み、論理の実行列 `LogicLoop` を 1 本持つ。`EngineContext` が論理・並列・取得・描画の文脈。書体の目録は不変で、登録はビューごと |
 | フレーム | `EngineView` → 凍結した `ChangeLedger` → `LogicLoop` → `RenderFrame`（確定の番号と文書の世代を持つ）。`View#frame` も `stepLogic`＋`render` も同じ経路で、ほかのスレッドが論理の側を動かしていても、頼んだフレームの確定まで待つ。描いた時刻をホストが知らせ、カーソルと当たり判定はその時刻の変形を読む |
 | 起床 | 仕事を片付けるたびに、ホストが起床の条件 `Wake` と問いの答えを公開する。窓は要るときだけフレームを頼み、`WindowApp` は最も早い起床まで眠る（上限 1 秒は知らせの漏れへの保険） |
+| 見えないビュー | `View#setVisible`（窓なら最小化）を `ViewSettings` が持ち、文書は `DocumentOwner#visible` で聞く。見えない間は組まず、描かず、`requestAnimationFrame` を呼ばない。動かすのはマイクロタスクと、1 秒に 1 度にそろえたタイマー（`UiTimers#nextDueMs`）だけ。`frame(…, force)` は描く。見えたら、過ぎたタイマーと 1 フレームをすぐ動かす |
+| 下準備 | `BulixEngine#prewarm` → `EnginePrewarm`。利用者と同じ公開の道で見本の頁を 1 枚開いて閉じるだけで、専用の経路を持たない。プロセスに 1 度、低い優先度の daemon のスレッド |
 | 文書とスクリプト | `Window` は文書ごとに 1 つ。マイクロタスクの列は Window ごと。`load` は論理の側の 1 つの仕事で文書と Window を替える。`<script>` は `View.Builder#scripts` を登録したビューだけが読む |
 | 持ち主と解放 | 文書の間だけの物は `LiveDocument`・`HostedDocument`、続く物は `ViewSettings`・`InputDevice`、描画の側は `DrawSide`、開いた物は `ViewResources`、3D の場面は `SceneParts`。閉じる物は `OwnedResources`（作った逆順に 1 度）、利用者の取っ手は `Leases` が貸す `Lease` |
 | 装置と OS の物 | 物は自分の `OwnedResources` に作り、できあがってから親へ渡す（物が先に閉じれば親から外れ、親が先なら残りを全て閉じる）。OS とドライバの呼び出しは、試験が差し替える 1 つの口を通す: `GlApi`・`VkProcs`・`Glfw`・`Win32Handles`・`WaylandHandles`・`NativeCall`。口の代わりの `Faults` が、呼び出しを 1 つずつ失敗させる |
@@ -316,13 +321,15 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 | 経路 | 形 |
 | --- | --- |
 | 位置の問い | 論理のスレッドからの問いは、未反映の変更を `buildPending` で組んでから答える。ほかのスレッドは確定したフレームで答える。要素の道は節の番号の範囲で絞る |
+| 見える所まで動かす | `scrollIntoView` は `BoxLayoutQuery` が、的から外の箱へ順に、`IntoView`（揃え方を書字方向から物理の辺へ直したもの）で動かす。包含ブロックの内側にあるスクロールの箱は飛ばし、箱を出るたびに変形を当てる。すぐ動かすときは、減速の途中を止める |
 | 当たり判定 | `SceneHitTest` が描画の逆順に走る。`ClipScope` は、通常の子に親の、位置指定に包含ブロックの切り抜きを渡す。ホイールはスクロールできる候補を並べる |
 | 入力 | `HostInput`・`WindowEvents` を `InputRouter` が受け、`PointerTracker` が値にする。マウス・ポインター・ホイール・ドラッグのイベントは同じ値を読む。送る口は `InputSessionState#events`（文書の `EventScope`）。`Esc` で手前の popover か dialog を閉じるのは `InputRouter` のキーの既定の動作で、閉じるものがあればホストへは使ったと答える。IME の変換の行き先は `ImeInput`（下の行）。押している要素は `InputSessionState#pressed` 1 つで、文書から外れたら消え、`click` は起きない |
-| イベントの配送と既定の動作 | `EventDispatcher` は伝播だけを行う。`EventScope#deliver` だけが、伝播 → `on*` の動作 → 止められておらず、的がまだこの文書のものか → 既定の動作 `(範囲, 的, イベント)`、の順に進める。公開の `dispatchEvent`・`click()` も入力も同じ所を通る。`send` は文書の中の的へ、`tell` はもう起きたことを、外した的へも送る。文書の寿命が終わると範囲は空になり、途中の操作は止まる |
+| イベントの配送と既定の動作 | `EventDispatcher` は伝播だけを行う。エンジンの送るイベントは `CoreEvent#trusted` で作る（`isTrusted` が真）。`EventScope#deliver` だけが、伝播 → `on*` の動作 → 止められておらず、的がまだこの文書のものか → 既定の動作 `(範囲, 的, イベント)`、の順に進める。公開の `dispatchEvent`・`click()` も入力も同じ所を通る。`send` は文書の中の的へ、`tell` はもう起きたことを、外した的へも送る。文書の寿命が終わると範囲は空になり、途中の操作は止まる |
 | IME の変換 | 1 回の変換は 1 つの `Composition`。欄は `FieldComposition`、編集の根は `HostComposition` で、続いている 1 つを `TextEditController` が持つ。IME が途中かどうかと、始まった時に受ける対象があったか（`converting` の `NONE`・`HERE`・`ELSEWHERE`）は、文書が替わっても続く `InputDevice` が持つ。途中なのに変換が無ければ、`ImeInput` が続きを捨てる（窓は IME を 1 度外して付け直す）。IME の文字列は、入れる前に平文の形（`TextEditing#lines`）にする。消してよいのは、始めた時に選んでいた物と自分の入れた文字だけで、`TextMark` と `HostTaken` が由来で追う（[M6a-18](#m6a-18) の 3）。隣の平文に出ない節は残し（`EditDelete` の `exact`）、始めに選んでいた物を消すのは、消すと文書から無くなる物の中身 `EditContent`（`EditDelete` の下見が外すと答えた節だけから作る）が、始めた時と同じ時だけ（`HostComposition#aim` の 1 か所。[M6a-20](#m6a-20)）。自分の文字を消す時は、それを包む要素のうち頁の書いた属性を持つものを残す。欄の未確定の文字は、確定まで値に入れず重ねて描く |
 | フォーカスの移動 | `FocusOps#move` 1 本。離れる前に、続いている変換を確定して終える（`DocumentOwner#focusLeaves`）。`focusout`・`blur` の後に、行き先が今も使えるかを確かめてから入れる。`showModal` は移す先を先に決めてからここへ渡す。`inert` を書いたときは、属性の記録が済んだ最後に外す |
 | クリックの動作 | `ClickActivation` が的から根へ 1 度上り、最も近い部品・ラベル・`summary`・リンクの動作を 1 つ行う。部品などの上のクリックは、それを囲むラベルと `summary` を動かさず、囲むリンクは動かす。利用者のクリックだけが、外側の popover を閉じる（`StandardDefaultActions#click` と `scripted` の違い） |
 | 編集 | 欄 `FieldEditor` と編集の根 `HostEditor` は `TargetEditor` の 2 つの実装。編集 1 つは `Edit` で、頁へ聞く `ask`・変える `make`・知らせる `tell` に分かれ、`make` の中で頁のコードは動かない。範囲はいつも行う時の選択（落とすときだけ、点から決めた `Place`）から決め直す。写してから消す編集（切り取り・ドラッグ）は、選択が取った物 `Taken` のままのときだけ消す。移動は両方へ聞いてから、消して入れるのを続けて行う。書いてよいかは `writable` 1 つ |
+| クリップボード | キーの操作は `ClipboardInput` 1 つ。頁へ `ClipboardEvent` を 1 つ送り、止められなければ、**今の**フォーカスと選択に写す・切り取る・貼るを行う（Chrome と同じ）。中身は `ClipboardContents`（窓のクリップボードと、頁が入れた文字でない形式）。パスワードの欄からは何も出さない |
 | 取り消し | `EditHistory` がビューに 1 本（1,000 件）。段 `EditStep` は `Placed`（節の出し入れと移動）と `Replaced`（文字の置き換え。節と欄で同じ）の 2 つ。`EditTrial` が全ての段を文書を変えずに試し、文字・場所・中身のどれかが記録と違えば、何も変えず飛ばして残す。続いている変換は、ほかの操作の前に止め（`pause`）、変えた直後・頁のコードが動く前に続ける（`resume`） |
 | 生きた位置 | 範囲と文字の印は `LivePositions` が文書ごとに持ち、節の増減・文字の置き換え・分割・まとめ・利用者の削除を 1 か所で知らせる。範囲は位置、印は文字を指す: 印の中へ入った文字は印でなく、頁が書き替えた文字は同じ文字列でも頁の物 |
 | 編集の位置 | 平文 `EditText` の添字 1 つ。文字・行を割る改行・物（U+FFFC）が、見える物と 1 対 1。変更は `EditDelete`・`EditInsert`・`EditSplit` の 3 つ。文書の選択の `selectionchange` は、欄と同じくマイクロタスクで 1 回にまとめ、同じ所なら送らない |
@@ -385,8 +392,9 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 | <a id="m6f-9"></a>M6f-9 値の形 | 時刻は全て単調な時計の `double` のミリ秒で、`View#now()` が答える（負にもなる）。ポインタの入力は `PointerState` を添える。決めない修飾キーとボタンは、ビューが受けた押下から埋める。例外は `ErrorReport` で 1 度ずつ届く |
 | <a id="m6f-10"></a>M6f-10 動作 | 削除・再利用・移動・失敗・終了の後の動作を `ViewCombinationContractTest`（乱数の順 × 60 手）で守る。`post` の例外は返した約束に入る。同じ `key` の部品は中身を変えず、変わる所は `Signal` で書く |
 | <a id="m6f-11"></a>M6f-11 編集と起床 | 編集の位置は見えるものと 1 対 1（[決定 DS](#decisions)）。`untilNextFrameMs` は、最新の確定したフレームを自分の描画器か開いた出力のどれか 1 つが描けば休む。描画先を開く・閉じる・作り直すと 1 度 0 に戻る |
+| <a id="m6f-12"></a>M6f-12 足した口 | `ClipboardEvent`・`InputEvent#getDataTransfer`、`scrollIntoView(boolean)`・`scrollIntoView(ScrollIntoViewOptions)`、`Document#isHidden`・`getVisibilityState`・`visibilitychange` と `View#setVisible`、`BulixEngine#prewarm`。`DataTransfer` は配送の間だけ読み書きできる。見えなくしても、入力と `frame(…, force)` は受ける。下準備の失敗は利用者に届かない |
 
-足しても互換を壊さないので後の版に回したもの: 複数の指の同時の押下、`loadAsync`、`openWindow` の窓の設定、`NetworkPolicy` を `View` に渡す口、装置の明示の注入、音量、1 枚だけを引き直す `Invalidation#images(String)`。次に足す口は [M6f-12](#m6f-12)。
+足しても互換を壊さないので後の版に回したもの: 複数の指の同時の押下、`loadAsync`、`openWindow` の窓の設定、`NetworkPolicy` を `View` に渡す口、装置の明示の注入、音量、1 枚だけを引き直す `Invalidation#images(String)`。`<img>` と背景がホストのテクスチャを受ける口と、描き手をまとめて呼ぶ口は、MOD の計測の値が出てから決める。F5・F12 と IME の候補の窓は MOD の側の仕事。
 
 <a id="phases"></a>
 
@@ -410,8 +418,8 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 | 8 | [M6a-18](#m6a-18) | IME の変換が消してよい物を約束として決め、1 つの編集操作に作り直す（不具合 23・24） | **完了**（2026-12-26）。残った穴は順 9 で閉じた |
 | 9 | [M6a-19](#m6a-19) | 変換の始まりと、消してよい物の境界を最後まで保つ（不具合 25〜28） | **完了**（2026-12-26）。残った穴は順 10 で閉じた |
 | 10 | [M6a-20](#m6a-20) | 消す前に比べる物を、実際に消す物から作る（不具合 29）。rc.11 の前の最後の直し | **完了**（2026-12-26） |
-| 11 | [M6f-12](#m6f-12) | クリップボードのイベントなど、足しても互換を壊さない口 | 未着手。alpha を待たない |
-| 12 | [M9-3B](#m9-3b) の残り | HTML の `transform-box`、最後の共有の記憶の削除、背景と枠の WPT | 順 11 以降は並行できる |
+| 11 | [M6f-12](#m6f-12) | クリップボードのイベント、`scrollIntoView` の指定、見えないビュー、下準備の口 | **完了**（2026-12-26） |
+| 12 | [M9-3B](#m9-3b) の残り | HTML の `transform-box`、最後の共有の記憶の削除、背景と枠の WPT | 未着手。順 12 以降は並行できる |
 | 13 | [M8-16](#m8-16) の残り | 文字の中の float、空白、マーカー、行の高さ | 進行中（①〜⑰ 済み） |
 | 14 | [M8-17](#m8-17) | 表と、表の中の `display`（WPT 367 件） | 未着手 |
 | 15 | [M8-18](#m8-18) | ブロックの寸法・比率・直交する書字方向（886 件） | 未着手 |
@@ -422,7 +430,7 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 | 20 | [M7-9](#m7-9) | 規則の追加・照合・一括の削除を、変わった量に比例させる | 未着手 |
 | 21 | [M9-6](#m9-6) | 論理が塞がってもスクロールが進み、描画のスレッドで画像を復号しない | 未着手 |
 | 22 | [M9-5](#m9-5) | Chrome 比 1.15 倍を超える場面を無くす | 順 19〜21 の後に測り直す |
-| 23 | [M6f-8](#m6f-8) | 配った alpha と照らして beta を出す | 順 11 と、独立の段 [M6a](#m6a) |
+| 23 | [M6f-8](#m6f-8) | 配った alpha と照らして beta を出す | 独立の段 [M6a](#m6a) |
 | 24 | [M6j ④⑤](#m6j) | Wayland を Linux の既定にする | 独立。Linux の実機が要る |
 | 25 | [M6g ②〜⑥⑧](#m6g) | WPT の目標の確定、ファズ、上限、`SECURITY.md` | 順 12〜18 の後 |
 | 26 | [M6h](#m6h) | v2.0.0 GA | 全て |
@@ -811,22 +819,7 @@ M6a-17 の試験は、頁の足す文字を未確定の文字と混ざらない�
 
 **11. 完了条件（満たした）**　`SelectionUpdate` が 36 / 36。以前の指摘が戻っていない。[§1.2](#defects) の P0・P1 が 0。性能の上限を緩めず、[§4.1](#checks) の検査が合格する（この機械だけの `GpuBaselineTest` の 1 件は、画像を直さず記録に残す）。rc.11 の公開と一緒に閉じた。
 
-<a id="m6f"></a><a id="m6f-12"></a>
-
-#### M6f-12　互換を壊さずに足す口
-
-どれも型へのメソッドの追加か新しい型で、互換を壊さない。MOD と Lunex の要望から来たもの。上から順に行う。
-
-| 件 | 今 | 足す形 |
-| --- | --- | --- |
-| `copy`・`cut`・`paste` と `InputEvent#getDataTransfer` | イベントを送らない | Clipboard API の `ClipboardEvent` と、Input Events の `dataTransfer`。文字でない形式はビューの中だけで持つ |
-| `scrollIntoView` の指定 | 引数なし（`block: "start"`）だけ | CSSOM View の `ScrollIntoViewOptions` |
-| 見えないビュー | 知らせる口が無い | Page Visibility の `getHidden`・`getVisibilityState`・`visibilitychange`。見えない間は `requestAnimationFrame` を止め、タイマーを間引く |
-| 温めの口 | 内部の `EnginePrewarm` だけ | `BulixEngine` の static の口。MOD の計測で差が出なければ、口を足さず `EnginePrewarm` を消す |
-
-`<img>` と背景がホストのテクスチャを受ける口と、描き手をまとめて呼ぶ口は、MOD の計測の値が出てから決める。F5・F12 と IME の候補の窓は MOD の側の仕事。
-
-<a id="m6f-8"></a>
+<a id="m6f"></a><a id="m6f-8"></a>
 
 #### M6f-8　配った alpha と照らして beta を出す
 
@@ -1080,6 +1073,7 @@ css-break 137、css-contain 123、css-anchor-position 119、css-multicol 34、cs
 | <a id="m6a-14"></a>M6a-14 | GL・Vulkan の装置と物、描画器、GLFW・Win32・Wayland の窓、OS の復号器、音、HTTP、窓とビューの結び付けを、`OwnedResources` の 1 つの規則に載せた。閉じられる型 159 の持ち主・順・試験は `closeable-types.txt` に載せ、表に無い型は `CloseableOwnershipTest` が落とす。公開 API は変えていない。GLFW だけは、開いたスレッド以外から閉じても断らない（GLFW の約束のまま）。形は [§2.4](#contracts) | [付録 5.A](ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md)・`regression-catalog.txt` の `M6a-14` |
 | M6f-1〜7 | 公開 API の面・所有・Web の型・拡張・Java UI・公式の利用者 | [13](archive/13_public_api_through_7g4.md) |
 | M6f-7H・9〜11 | 配布の検証（rc.1〜rc.10）、時刻・入力・例外の形、動作の契約、複数行の編集 | [18](archive/18_public_api_design_through_m6f11.md) |
+| M6f-12 | 互換を壊さずに足す口 4 件（[§2.5](#public-api)）。イベントの順と揃え方は、実機の Chrome 159 で取った表（`chrome-clipboard.txt`・`chrome-scroll-into-view.txt` 1,014 行）と照らす。計画の `getHidden` は、真偽の値の規約で `isHidden` にした。下準備は差が大きかったので口を足し、中身を公開の道で頁を開く形に作り直した（MOD の HUD の最初の画面が 641 → 67 ms）。途中で、パスワードがクリップボードへ写るなどの古い不具合 7 件を直した。残る制限は [§1.4](#limits) | [付録 5.A](ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md)・`regression-catalog.txt` の `M6f-12` |
 | P6a〜P6e | 3D（`viewport-3d`） | [19](archive/19_engine_3d_plan_p6.md)・[機能計画 §3.4](ENGINE_FEATURE_PLAN.md#p6) |
 
 <a id="gates"></a>
@@ -1189,6 +1183,7 @@ css-break 137、css-contain 123、css-anchor-position 119、css-multicol 34、cs
 | 指標 | 今 | 番人 |
 | --- | --- | --- |
 | 静止中の起床、照会で入る仕事 | 0 / 0 | `IdleWakeTest`・`AuditLoads`・`MediaLifetimeTest` |
+| 見えないビューの描画・`requestAnimationFrame` / タイマー | 0 / 1 秒に 1 度まで | `VisibilityContractTest`・`WindowControlsTest`・`Win32WindowedViewTest`（本物の窓の最小化） |
 | 1 件の文字の変更（16,000 件の一覧。CPU・1 スレッド） | 表 2.36 ms・flex 2.91 ms・grid 2.90 ms。確保は 0.17〜0.36 MB で総数に依らない | `ItemCountScalingTest` |
 | 文書のスクロール（500 / 4,000 行） | 確保 1,744 B / フレーム。行の数に依らない | `costGate` の `page-list` |
 | 変更の直後の位置の問い（16,000 行の表） | スクロール 0.066 ms・2.6 KB。問い 1 回 3.9 KB | `CssomAfterChangeTest` |
@@ -1208,6 +1203,7 @@ css-break 137、css-contain 123、css-anchor-position 119、css-multicol 34、cs
 | GPU の重い動く層（GL） | 0.109 ms | 非退行 |
 | 保持ヒープ（`varied-list-2000` / `large-list-2000`） | 13.03 / 2.63 MB（前者は、M6a-11 の前の同じ日の実測で 12.95） | 13.5 / 4.1 MB 以下 |
 | GC の停止（`:core` 単体） | p99 4.65 ms | p99 10.5 ms・最長 16.7 ms 以下 |
+| プロセスで最初に頁を開いて描くまで（新しい JVM・Java 21・MOD の開き方・ゲームの外。5 回の中央値） | HUD 641 → 67 ms（`BulixEngine.prewarm()` の後。前の内部の `EnginePrewarm` は 263）。見本の `showcase` は 631 → 116 ms（[BENCHMARK](../BENCHMARK.html)） | 記録だけ |
 | 段組の増分 / 全組み（400 段落 / 入れ子） | 0.055〜0.077 / 0.15〜0.19（両 OS） | 0.15 / 0.30 以下 |
 
 <a id="measurements"></a>

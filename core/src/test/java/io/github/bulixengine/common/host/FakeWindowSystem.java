@@ -182,6 +182,14 @@ public final class FakeWindowSystem implements WindowSystem {
             post(e -> e.compositionEnd(text));
         }
 
+        /** 前に出した絵が画面に出たか（偽なら、窓の系が次の拍をまだ返していない）。 */
+        boolean ready = true;
+
+        @Override
+        public boolean frameReady() {
+            return ready;
+        }
+
         /** OS の当たり判定の問い（窓の系が同期で聞く）。 */
         WindowEvents.Region regionAt(double x, double y) {
             return events.regionAt(x, y);
