@@ -124,6 +124,7 @@ final class SvgEffects {
         float vw = (float) r.vpW, vh = (float) r.vpH, f = (float) r.fontSize(st), rf = 16f;
         Path2D p = new Path2D();
         switch (v.shape()) {
+            case BOX -> p.rect(x, y, w, h);
             case INSET -> {
                 float[] d = v.inset(x, y, w, h, vw, vh, f, rf);
                 insetPath(p, d);

@@ -1,13 +1,11 @@
 package io.github.bulixengine.core.media;
 
-import io.github.bulixengine.core.kernel.style.CssUnits;
-
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
- * 画像の候補の選択: {@code <img srcset sizes>}（HTML §4.8.4.3）と {@code image-set()}（CSS Images 4 §2.3）。
+ * 画像の候補の選択: {@code <img srcset sizes>}（HTML §4.8.4.3）。{@code image-set()}（CSS Images 4 §2.3）の候補は値の型
+ * （{@code core.css.ImageLayers}）が字句の木から読み、選び方（{@link #nearer}）だけをここと共有する。
  *
  * 候補は {@code (url, density)}。{@code w} 記述子は {@code sizes} で決めた描画幅で割って密度にする。描画幅は呼び手が渡す
  * （{@code sizes} の条件と長さは CSS の媒体の評価器と数式で読む {@code core.css.SourceSizes}。この層は CSS を参照できない。M8-8 ④）。
@@ -108,117 +106,15 @@ public final class ImageSources {
         return out;
     }
 
-    /** 最も近い密度を選ぶ: dppx 以上で最小、無ければ最大。同じ密度は先のもの。 */
+    /** 最も近い密度を選ぶ（{@link #nearer}）。 */
     public static ImageChoice pick(List<Candidate> cands, double dppx) {
-        if (cands.isEmpty()) return null;
         Candidate best = null;
-        for (Candidate c : cands) {
-            if (best == null) best = c;
-            else if (best.density < dppx) {
-                if (c.density > best.density) best = c;
-            } else if (c.density >= dppx && c.density < best.density) {
-                best = c;
-            }
-        }
-        return new ImageChoice(best.url, best.density);
+        for (Candidate c : cands) if (best == null || nearer(c.density, best.density, dppx)) best = c;
+        return best == null ? null : new ImageChoice(best.url, best.density);
     }
 
-    private static List<String> splitTopLevel(String s, char sep) {
-        List<String> out = new ArrayList<>();
-        int depth = 0, start = 0;
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == '(') depth++;
-            else if (c == ')') depth = Math.max(0, depth - 1);
-            else if (c == sep && depth == 0) {
-                out.add(s.substring(start, i));
-                start = i + 1;
-            }
-        }
-        out.add(s.substring(start));
-        return out;
-    }
-
-    // ------------------------------------------------------------------ image-set()
-
-    /**
-     * {@code image-set(url(a.png) 1x, url("b.png") 2x, "c.png" 3x, url(d.png) 96dpi)} の候補（書いた順。読めない候補は除く）。
-     * {@code image-set} でなければ null。{@code dpi} / {@code dpcm} は 96dpi = 1x に直す。算出値を組むときに 1 回だけ読み
-     * （{@code ImageLayers}）、描画は {@link #pick} で密度を選ぶ。
-     */
-    public static List<Candidate> imageSetCandidates(String value) {
-        if (value == null) return null;
-        String v = value.trim();
-        String lower = v.toLowerCase(Locale.ROOT);
-        String prefix = lower.startsWith("-webkit-image-set(") ? "-webkit-image-set(" : lower.startsWith("image-set(") ? "image-set(" : null;
-        if (prefix == null || !v.endsWith(")")) return null;
-        String inner = v.substring(prefix.length(), v.length() - 1);
-        List<Candidate> cands = new ArrayList<>();
-        for (String option : splitTopLevel(inner, ',')) {
-            String o = option.trim();
-            if (o.isEmpty()) continue;
-            String url;
-            String rest;
-            if (o.regionMatches(true, 0, "url(", 0, 4)) {
-                int close = matchingParen(o, 3);
-                if (close < 0) continue;
-                url = unquote(o.substring(4, close).trim());
-                rest = o.substring(close + 1).trim();
-            } else if (o.startsWith("\"") || o.startsWith("'")) {
-                char q = o.charAt(0);
-                int end = o.indexOf(q, 1);
-                if (end < 0) continue;
-                url = o.substring(1, end);
-                rest = o.substring(end + 1).trim();
-            } else {
-                continue;
-            }
-            if (url.isEmpty()) continue;
-            double density = 1;
-            for (String word : rest.split("\\s+")) {
-                String w = word.toLowerCase(Locale.ROOT);
-                if (w.isEmpty() || w.startsWith("type(")) continue;
-                density = resolution(w, density);
-            }
-            if (!(density > 0)) continue;
-            cands.add(new Candidate(url, density));
-        }
-        return List.copyOf(cands);
-    }
-
-    private static double resolution(String w, double def) {
-        try {
-            int at = CssUnits.unitStart(w);
-            double dppx = CssUnits.dppx(1, w.substring(at));
-            if (at > 0 && !Double.isNaN(dppx)) return Double.parseDouble(w.substring(0, at)) * dppx;
-        } catch (NumberFormatException e) {
-            return -1;
-        }
-        return def;
-    }
-
-    private static int matchingParen(String s, int open) {
-        int depth = 0;
-        char quote = 0;
-        for (int i = open; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (quote != 0) {
-                if (c == quote) quote = 0;
-            } else if (c == '"' || c == '\'') {
-                quote = c;
-            } else if (c == '(') {
-                depth++;
-            } else if (c == ')' && --depth == 0) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    private static String unquote(String s) {
-        if (s.length() >= 2 && (s.startsWith("\"") || s.startsWith("'")) && s.charAt(s.length() - 1) == s.charAt(0)) {
-            return s.substring(1, s.length() - 1);
-        }
-        return s;
+    /** 密度 {@code candidate} が今の候補 {@code best} より良いか: dppx 以上で最小、無ければ最大。同じ密度は先のもの（{@code srcset} と {@code image-set()} の共通の規則）。 */
+    public static boolean nearer(double candidate, double best, double dppx) {
+        return best < dppx ? candidate > best : candidate >= dppx && candidate < best;
     }
 }

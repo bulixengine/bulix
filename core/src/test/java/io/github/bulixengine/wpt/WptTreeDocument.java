@@ -19,7 +19,9 @@ import java.util.regex.Pattern;
  *       CSS の場所を基準に解く）</li>
  *   <li>{@code url()}・{@code src}・{@code href}・{@code xlink:href}・{@code poster} は、木の根からの相対のパス（先頭の {@code /} なし）へ</li>
  * </ul>
- * {@code data:}・{@code http(s):}・{@code #} で始まるもの・{@code about:} は変えない。XHTML（{@code .xht}・{@code .xhtml}）は
+ * 名前に {@code .sub.} を含むファイルは、WPT のサーバーと同じくホスト名とポートの差し込み（{@link #substitute}）を先に置き換える。文書と同じ
+ * 出所の URL は木の相対のパスになり、別の出所（別のポート・別のホスト名）は {@code http:} の URL のまま残って、{@link #pathOfOtherOrigin} が
+ * 木のファイルへ引く（M9-3B の 3）。{@code data:}・他の {@code http(s):}・{@code #} で始まるもの・{@code about:} は変えない。XHTML（{@code .xht}・{@code .xhtml}）は
  * ブラウザと同じく XHTML として読む。
  */
 final class WptTreeDocument {
@@ -44,9 +46,28 @@ final class WptTreeDocument {
 
     /** 木の根からの相対のパス {@code rel}（{@code css/css-flexbox/x.html}）の文書を、資源の参照を書き換えた HTML で返す。 */
     static String load(Path root, String rel) throws IOException {
-        String s = Files.readString(root.resolve(rel), StandardCharsets.UTF_8);
+        String s = substitute(rel, Files.readString(root.resolve(rel), StandardCharsets.UTF_8));
         if (rel.endsWith(".xht") || rel.endsWith(".xhtml") || rel.endsWith(".xml")) s = HtmlParser.xhtmlToHtml(s);
         return rewriteHtml(root, "/" + rel, s);
+    }
+
+    /** WPT のサーバーの既定のホスト名とポート（{@code wptserve} の設定の既定。文書は http の 1 つめのポートから届く）。 */
+    static final String HOST = "web-platform.test", ALT_HOST = "not-web-platform.test", PORT = "8000", OTHER_PORT = "8001";
+    private static final String ORIGIN = "http://" + HOST + ":" + PORT + "/";
+    private static final Pattern OTHER_ORIGIN = Pattern.compile("http://(?:" + ALT_HOST + ":(?:" + PORT + "|" + OTHER_PORT + ")|" + HOST + ":"
+            + OTHER_PORT + ")/([^?#]*)");
+
+    /** 名前に {@code .sub.} を含むファイル {@code name} の、ホスト名とポートの差し込みを置き換える（他の差し込みはそのまま）。 */
+    static String substitute(String name, String text) {
+        if (!name.contains(".sub.")) return text;
+        return text.replace("{{host}}", HOST).replace("{{hosts[][]}}", HOST).replace("{{hosts[alt][]}}", ALT_HOST)
+                .replace("{{ports[http][0]}}", PORT).replace("{{ports[http][1]}}", OTHER_PORT);
+    }
+
+    /** 別の出所の WPT のサーバーの URL {@code url} が指す、木の根からの相対のパス（他の URL は null。CORS の応答のヘッダーを頼む問い合わせは見ない）。 */
+    static String pathOfOtherOrigin(String url) {
+        Matcher m = OTHER_ORIGIN.matcher(url == null ? "" : url);
+        return m.lookingAt() ? m.group(1) : null;
     }
 
     static String rewriteHtml(Path root, String docUrl, String html) {
@@ -135,7 +156,7 @@ final class WptTreeDocument {
         Path p = root.resolve(stripFragment(target));
         try {
             if (!p.normalize().startsWith(root.normalize()) || !Files.isRegularFile(p)) return null;
-            return rewriteCss(root, "/" + target, Files.readString(p, StandardCharsets.UTF_8), depth);
+            return rewriteCss(root, "/" + target, substitute(target, Files.readString(p, StandardCharsets.UTF_8)), depth);
         } catch (IOException | RuntimeException e) {
             return null;
         }
@@ -148,6 +169,7 @@ final class WptTreeDocument {
     static String resolve(String baseUrl, String ref) {
         if (ref == null) return null;
         String r = ref.trim();
+        if (r.startsWith(ORIGIN)) r = r.substring(ORIGIN.length() - 1); // 同じ出所の絶対の URL
         if (r.isEmpty() || r.startsWith("#") || r.startsWith("//")) return null;
         int colon = r.indexOf(':');
         int slash = r.indexOf('/');

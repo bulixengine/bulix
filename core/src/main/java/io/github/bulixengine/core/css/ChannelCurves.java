@@ -21,7 +21,7 @@ final class ChannelCurves {
     static boolean declares(Style s) {
         if (s == null) return false;
         VisualStyle v = s.visual;
-        return v.transition != null || v.transitionDuration != null || v.animation != null || v.animationName != null;
+        return TransitionStarts.declares(v) || v.animationName != null;
     }
 
     /**
@@ -41,9 +41,7 @@ final class ChannelCurves {
      */
     static MotionCurve next(MotionCurve cur, Style before, Style after, Map<String, Keyframes> keyframes, int rootW, int rootH, double now) {
         if (after == null) return null; // 箱を作らなくなった: 次に現れたら初めてとして始める
-        VisualStyle v = after.visual;
-        AnimationTiming timing = v.animation != null || v.animationName != null
-                ? AnimationParser.parse(new ComputedStyle(after), keyframes::containsKey) : null;
+        AnimationTiming timing = AnimationTiming.of(after.visual, keyframes::containsKey);
         Object source = timing != null ? keyframes.get(timing.name()) : null;
         if (source == null) timing = null;
         boolean sameAnim = cur != null ? sameAnimation(cur, timing, source) : timing == null;

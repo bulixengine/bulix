@@ -5,7 +5,7 @@ import io.github.bulixengine.core.css.ColorParser;
 import io.github.bulixengine.core.paint.BoxDecorations.Rect;
 import io.github.bulixengine.core.css.CssGradient;
 import io.github.bulixengine.core.css.CssGradient.ConicGradient;
-import io.github.bulixengine.core.css.CssGradient.Gradient;
+import io.github.bulixengine.core.css.Gradient;
 import io.github.bulixengine.core.css.CssGradient.LinearGradient;
 import io.github.bulixengine.core.css.CssGradient.RadialGradient;
 import io.github.bulixengine.core.paint.model.Gradients.ResolvedStops;
@@ -36,7 +36,7 @@ public class ShaderGradientTest {
 
     /** 基準の位置 u（停止点の尺度）を返す関数と、同じ停止点・混合器で、全画素を比べる。 */
     private static void compare(String css, Gradient g, BiFunction<Float, Float, Double> position, ResolvedStops stops,
-                                boolean repeating, ColorParser.ColorMixer mixer, int tolerance) {
+                                boolean repeating, CssGradient.Interpolation space, int tolerance) {
         ShaderGradient shader = Gradients.shaderGradient(g, TILE.x(), TILE.y(), TILE.w(), TILE.h(), W, H, FONT, FONT);
         assertNotNull(shader, css + " はシェーダーで描ける");
         int checked = 0;
@@ -44,7 +44,7 @@ public class ShaderGradientTest {
             for (float x = TILE.x() + 0.41f; x < TILE.x() + TILE.w(); x += 2.9f) {
                 float u = position.apply(x, y).floatValue();
                 if (nearBoundary(stops, u, repeating)) continue;
-                int expected = Gradients.colorAt(stops, u, repeating, mixer);
+                int expected = Gradients.colorAt(stops, u, repeating, space);
                 int actual = ShaderGradientEmulator.colorOf(shader, x, y);
                 assertColorClose(expected, actual, tolerance, css + " (" + x + ", " + y + ") u=" + u);
                 checked++;
@@ -77,9 +77,8 @@ public class ShaderGradientTest {
         double length = Math.abs(TILE.w() * sin) + Math.abs(TILE.h() * cos);
         ResolvedStops stops = Gradients.resolveStops(g.stops(), (float) length, 0xFF000000, W, H, FONT, FONT);
         double cx = TILE.x() + TILE.w() / 2.0, cy = TILE.y() + TILE.h() / 2.0;
-        ColorParser.ColorMixer mixer = g.colorSpace() == null ? null : ColorParser.mixer(g.colorSpace());
-        compare(css, g, (x, y) -> ((x - cx) * sin - (y - cy) * cos) / length + 0.5, stops, g.repeating(), mixer,
-                mixer == null ? 2 : 24);
+        compare(css, g, (x, y) -> ((x - cx) * sin - (y - cy) * cos) / length + 0.5, stops, g.repeating(), g.space(),
+                g.space() == null ? 2 : 24);
     }
 
     @Test
@@ -189,7 +188,10 @@ public class ShaderGradientTest {
         assertEquals(0, hard.segmentAt(-5f), "最初の停止点の手前は最初の区間");
         ShaderGradient oklab = Gradients.shaderGradient((LinearGradient) CssGradient.parse(
                 "linear-gradient(to right in oklab, red, lime, blue)"), TILE.x(), TILE.y(), TILE.w(), TILE.h(), W, H, FONT, FONT);
-        assertEquals(1 + 2 * 32, oklab.stopCount(), "幅のある区間を 32 に刻む");
+        assertTrue(oklab.stopCount() > 1 + 2 * 8 && oklab.stopCount() <= 1 + 2 * 128, "幅のある区間を 8 から始め、直線からずれる所だけを細かく刻む: " + oklab.stopCount());
+        ShaderGradient near = Gradients.shaderGradient((LinearGradient) CssGradient.parse(
+                "linear-gradient(to right in oklab, #808080, #828282)"), TILE.x(), TILE.y(), TILE.w(), TILE.h(), W, H, FONT, FONT);
+        assertEquals(1 + 8, near.stopCount(), "ずれの無い区間は刻みを増やさない");
         ShaderGradient zero = Gradients.shaderGradient((LinearGradient) CssGradient.parse(
                 "repeating-linear-gradient(red 10px, blue 10px)"), TILE.x(), TILE.y(), TILE.w(), TILE.h(), W, H, FONT, FONT);
         assertArrayEquals(new int[]{0xFF0000FF, 0xFF0000FF}, zero.colors(), "周期が 0 の繰り返しは最後の色の単色");

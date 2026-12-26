@@ -26,8 +26,13 @@ public record TransformOrigin(String text, LengthResolver.CompiledLength x, Leng
 
     /** 字句を読む。空・読めない語は中心（{@code null} の値は null）。 */
     public static TransformOrigin parse(String value) {
+        return parse(value, null);
+    }
+
+    /** {@link #parse(String)} の、読んだ値 {@code values}（null なら字句から読む）の版。字句を読み直さない。 */
+    static TransformOrigin parse(String value, List<CssSyntax.ComponentValue> values) {
         if (value == null) return null;
-        List<List<CssSyntax.ComponentValue>> parts = CssSyntax.splitOnWhitespace(CssSyntax.parseComponentValues(value));
+        List<List<CssSyntax.ComponentValue>> parts = CssSyntax.splitOnWhitespace(CssSyntax.valuesOf(value, values));
         String text = value.trim();
         if (parts.isEmpty()) return new TransformOrigin(text, CENTER, CENTER);
         List<CssSyntax.ComponentValue> a = parts.get(0);

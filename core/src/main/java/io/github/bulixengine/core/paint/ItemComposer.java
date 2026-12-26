@@ -410,7 +410,7 @@ final class ItemComposer {
         for (WalkBox a = text.paintParent(); a != null && a.style() != null; a = a.paintParent()) {
             io.github.bulixengine.core.css.Style as = a.style().typed();
             if (as.inheritedPaint.color != inherited) break;
-            AnimationSpec anim = as.visual.animation != null || as.visual.animationName != null
+            AnimationSpec anim = io.github.bulixengine.core.css.AnimationTiming.declares(as.visual)
                     ? animator.parseAnimationDef(a.style(), a.w(), a.h(), as.inheritedPaint.color, 0).withChannels(AnimationSpec.CH_COLOR)
                     : AnimationSpec.NONE;
             if (!anim.isEmpty() || transitionsColor(a.style())) {

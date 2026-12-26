@@ -170,6 +170,10 @@ public final class WptTierRun {
             List<String[]> refs = refs(Files.readString(res.root.resolve(file), StandardCharsets.UTF_8), file);
             String base = file.replaceAll("[^A-Za-z0-9.-]", "_");
             WptReftestRatchetTest.writePng(res.render(file), out.resolve(base + ".test.png"));
+            if (!refs.isEmpty() && !Files.exists(res.root.resolve(refs.get(0)[0].replaceAll("[?#].*$", "")))) { // 木に無い参照（about:blank など）
+                System.out.println("WPT-TIERS-DIAG NOREF " + file);
+                continue;
+            }
             if (!refs.isEmpty()) WptReftestRatchetTest.writePng(res.render(refs.get(0)[0]), out.resolve(base + ".ref.png"));
             System.out.println("WPT-TIERS-DIAG " + judge(res, refs.isEmpty() ? "crashtest" : "reftest", file) + " " + file
                     + (refs.isEmpty() ? "" : " 参照 " + refs.get(0)[1] + " " + refs.get(0)[0]) + " → " + out.toAbsolutePath());
@@ -312,7 +316,7 @@ public final class WptTierRun {
             this.root = root.toAbsolutePath().normalize();
             this.fonts = fonts;
             this.webFonts = webFonts;
-            images = ImageProvider.standard(this.root);
+            images = new TreeImages(ImageProvider.standard(this.root));
             fontSources = new FontSources(null).setBase(this.root.toString());
             // 描画の側は文脈の書体の解決で字を引く（レイアウトに渡す書体と同じものを入れないと Ahem で描かれない）
             ctx.updateHost(h -> h.withFontReader(fontSources).withFontResolver(fonts).withPixelSizeFallback(src -> {
@@ -349,6 +353,28 @@ public final class WptTierRun {
             if (webFonts) WebFonts.shared().clear();
             return WptReftestRatchetTest.drawn(WptTreeDocument.load(root, rel), fonts, images);
         }
+    }
+
+    /** 木の画像の読み手 {@code tree} に、別の出所の WPT のサーバーの URL（{@link WptTreeDocument#pathOfOtherOrigin}）を足す（URL は変えずに引く）。 */
+    private record TreeImages(ImageProvider tree) implements ImageProvider {
+        private static String local(String src) {
+            String p = WptTreeDocument.pathOfOtherOrigin(src);
+            return p != null ? p : src;
+        }
+
+        @Override
+        public Image load(String src, int boxW, int boxH) { return tree.load(local(src), boxW, boxH); }
+
+        @Override
+        public Image load(io.github.bulixengine.core.paint.model.PaintItem item, int boxW, int boxH) {
+            return WptTreeDocument.pathOfOtherOrigin(item.text()) != null ? load(item.text(), boxW, boxH) : tree.load(item, boxW, boxH);
+        }
+
+        @Override
+        public int[] intrinsicSize(String src) { return tree.intrinsicSize(local(src)); }
+
+        @Override
+        public io.github.bulixengine.core.raster.svg.SvgImage svg(String src) { return tree.svg(local(src)); }
     }
 
     static Verdict judge(Resources res, String kind, String test) throws IOException {

@@ -208,7 +208,7 @@ Windows の Win32、Linux の Wayland、GL と Vulkan の FFM、動画と音は�
 | `UiSweep` | 1 つの入力の時刻を動かし、違いの出る時刻の範囲を探す |
 | `UiWatch`（`:core:runUiWatch`） | HTML・CSS・Java の配線を保存するたびに比べ直す |
 
-分かっている欠け: キーフレームの中に書いた `animation-timing-function` を無視し、要素の緩急で全区間を進む（2026-12-24 に再現。直すのは本編の [M9-3B](ENGINE_REARCHITECTURE_PLAN.md#m9-3b)）。
+分かっている欠け: 1 つの要素が動かす `animation` は 1 つだけ（`@keyframes` のある最後の名前）で、キーフレームの `transform` の中の `var()` は置き換えない。段に書いた緩急は本編の [M9-3B](ENGINE_REARCHITECTURE_PLAN.md#m9-3b) で効くようになった。
 
 **P8 の完了条件**　見本アプリ 3 本を文書の手順だけで作れる。F12 で部品の木と状態を見て書き換えられる。
 

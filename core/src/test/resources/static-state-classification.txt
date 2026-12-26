@@ -17,6 +17,7 @@ core/css/CurrentColorDependents.java#COLOR_PROPERTIES | IMMUTABLE_TABLE | curren
 core/css/CssNumbers.java#HEX | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/css/LengthResolver.java#ZERO_RADII_XY | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/css/LogicalProperties.java#TARGET | IMMUTABLE_TABLE | 論理プロパティから写りうる物理のプロパティの通し番号（M7-3a）。初期化で作った後は読むだけ
+core/css/MotionShorthands.java#INITIAL | IMMUTABLE_TABLE | 動きのショートハンドが書かなかった成分の初期値（M9-3B）。宣言の表から静的初期化で作った不変の表
 core/dom/element/StandardElements.java#BY_NAME | IMMUTABLE_TABLE | 標準の要素の定義（M9-3C・決定 DM）。静的初期化で作った不変の表
 core/dom/element/StandardElements.java#INPUT_BY_TYPE | IMMUTABLE_TABLE | input の type ごとの定義の変種（M9-3C）。静的初期化で作った不変の表
 core/css/PropertyRegistry.java#PROPERTIES | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
@@ -56,7 +57,6 @@ common/document/CssResources.java#CACHE | PROCESS_RESOURCE | クラスパスの�
 common/document/SheetLoader.java#SHEET_TEMPLATES | PURE_MEMO | 同じ本文・同じ環境のスタイルシートの雛形。synchronized の中でだけ触り、removeEldestEntry で上限つき
 common/host/EnginePrewarm.java#started | PROCESS_RESOURCE | プロセスに 1 回だけの下準備（クラスの読み込みと JIT）の進み。synchronized の中でだけ触る
 core/EngineContext.java#SCOPED | THREAD_SCOPE | このスレッドで走っている面の文脈（runWith の間だけ置く）
-core/css/CssSyntax.java#VALUE_CACHE | PURE_MEMO | 値の文字列 → 字句の木（不変）。上限 VALUE_CACHE_LIMIT（256 件・512 字まで。M8-4 ①で 1,024 から下げた）で空にする。宣言の解析の経路は読んだ値（ParsedValue）を通して使わない（M8-4 ①）。残る読み手は描画・補間が算出値の字句を読み直す所（M9-3 で型付きの値にして消す）
 core/css/GlyphUnits.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
 core/dom/BindingHooks.java#source | CONTEXT_SEAM | EngineContext が静的初期化で 1 回だけ結ぶ、このスレッドの文脈の翻訳・JSON 解析を引く口（層の逆転）
 core/dom/parser/CharacterReferences.java#table | IMMUTABLE_TABLE | 名前つき文字参照の表。初めて使うときに 1 回だけ読み込み、その後は読むだけ

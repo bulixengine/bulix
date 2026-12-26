@@ -112,14 +112,15 @@ class CpuRasterTest {
         assertNotNull(owner.maskPixmap, "描かれたマスクは中身の層に預ける");
         assertArrayEquals(new int[]{3, 0, 4, 1}, owner.maskRegion);
 
-        // 描かれなかったマスクは預けない
+        // 描く画素が無いマスクは、中身の全てを消す空の範囲で預ける（CSS Masking 1 §6 の透明な黒。M9-3B の 5）
         CpuRaster r2 = new CpuRaster(W, H);
         r2.beginFrame(0, false);
         r2.pushCpuLayer(group("owner", 1f, null), null, null);
         r2.pushCpuLayer(group("m", 1f, "owner"), null, null);
         CpuRaster.Layer m2 = r2.popLayer();
         r2.closeCpuLayer(m2, null, true, null);
-        assertNull(r2.top().maskPixmap);
+        assertNotNull(r2.top().maskPixmap);
+        assertArrayEquals(new int[4], r2.top().maskRegion);
     }
 
     @Test

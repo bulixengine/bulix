@@ -358,13 +358,10 @@ final class CpuRaster {
         dirty.set(l.parentDirty);
         target = parent;
         if (l.isMask()) {
-            // マスクは合成せず、中身の層に預ける（描かれていなければ、マスクなしと同じ）
-            if (any) {
-                owner.maskPixmap = l.pixmap;
-                owner.maskRegion = region;
-            } else {
-                pool.give(l.pixmap);
-            }
+            // マスクは合成せず、中身の層に預ける。描く画素が無いマスク（届いていない・読めない画像）は透明な黒で、中身の全てを消す
+            // （CSS Masking 1 §6。以前は CPU だけがマスクなしと同じに描いた。M9-3B の 5）
+            owner.maskPixmap = l.pixmap;
+            owner.maskRegion = any ? region : new int[4];
             return;
         }
         LayerSpec spec = l.group.spec();

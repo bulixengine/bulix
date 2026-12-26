@@ -16,7 +16,7 @@ import io.github.bulixengine.core.css.model.CssKeywords;
  * {@code clip-path}・画像の層ほか）も、ここで 1 回だけ型にする（{@link TypedValues}。M9-3A）。</p>
  */
 final class SpecifiedValue {
-    static final byte K_NONE = 0, K_LENGTH = 1, K_KEYWORD = 2, K_COLOR = 3;
+    static final byte K_NONE = 0, K_LENGTH = 1, K_KEYWORD = 2, K_COLOR = 3, K_NUMBER = 4;
 
     /** 値の字句（宣言のまま）。 */
     final String text;
@@ -40,8 +40,18 @@ final class SpecifiedValue {
     /** 色の ARGB（{@link #hasColor} のときだけ意味を持つ）。 */
     final int color;
     final boolean hasColor;
-    /** 群が型で持つ値（{@link TypedValues#parse}）。型で持たないプロパティ・全域キーワード・{@code var()} を含む値は null。 */
+    /**
+     * 群が型で持つ値（{@link TypedValues#parse}）。型で持たないプロパティ・全域キーワード・{@code var()} を含む値は null。色は
+     * {@code rgb()} で書けないときの {@link CssColor}。
+     */
     final Object typed;
+    /** 値が数式なら読み終えた式（長さは {@link LengthResolver.CompiledLength}、数は {@link CssMath.Node}）。ほかは null。 */
+    final Object math;
+    /**
+     * 算出で字句を書き換える値（{@link #absolutize}・{@link #currentColor}）の読んだ列（{@link ValueComputer} が列のまま書き換える）。ほかの値と、
+     * 字句から作った値は null（持ち続けない）。
+     */
+    final java.util.List<CssSyntax.ComponentValue> values;
 
     private static final byte[] KIND = new byte[ComputedStyle.CssPropertyId.count()];
     @SuppressWarnings("rawtypes")
@@ -58,6 +68,8 @@ final class SpecifiedValue {
                 KIND[id] = K_COLOR;
             } else if (p.type() == PropertyRegistry.ValueType.LENGTH || p.type() == PropertyRegistry.ValueType.LENGTH_PERCENTAGE) {
                 KIND[id] = K_LENGTH;
+            } else if (p.type() == PropertyRegistry.ValueType.NUMBER || p.type() == PropertyRegistry.ValueType.INTEGER) {
+                KIND[id] = K_NUMBER;
             }
         }
     }
@@ -75,8 +87,10 @@ final class SpecifiedValue {
         this.hasVar = !computed && Substitutions.resolvable(text);
         this.viewport = ViewportUnits.inValue(text);
         this.absolutize = !computed && wide == null && UnitText.hasAbsolutizableUnit(text);
-        this.writingAxis = absolutize && UnitText.hasWritingAxisUnit(text);
         this.currentColor = wide == null && UnitText.mentionsCurrentColor(text);
+        // 写し: 宣言の列は大きな列の一部のことがある
+        this.values = values != null && (absolutize || currentColor) && !hasVar ? java.util.List.copyOf(values) : null;
+        this.writingAxis = absolutize && UnitText.hasWritingAxisUnit(text, values);
         byte kind = id >= 0 ? KIND[id] : K_NONE;
         boolean typed = wide == null && !hasVar;
         long len = 0L;
@@ -84,6 +98,8 @@ final class SpecifiedValue {
         Enum<?> kw = null;
         int argb = 0;
         boolean hasCol = false;
+        Object math = null;
+        CssColor space = null;
         if (typed && kind == K_LENGTH) {
             // em などを含む値も詰められる（font-size の算出が読む。群の構築に届く値は算出で px にしてある）
             CssExprs.Builder scratch = new CssExprs.Builder();
@@ -91,7 +107,11 @@ final class SpecifiedValue {
             if (!CssLength.isCalc(v)) {
                 len = v;
                 hasLen = true;
+            } else {
+                math = scratch.last();
             }
+        } else if (typed && kind == K_NUMBER) {
+            if (text.indexOf('(') > 0) math = CssMath.parse(CssSyntax.trim(CssSyntax.valuesOf(text, values)));
         } else if (typed && kind == K_KEYWORD) {
             kw = CssKeywords.parse((Class) KEYWORD_TYPE[id], text);
         } else if (typed && kind == K_COLOR && !currentColor) {
@@ -99,6 +119,7 @@ final class SpecifiedValue {
             if (!"auto".equalsIgnoreCase(t)) { // outline-color: auto は currentcolor と同じに描く
                 argb = values != null ? ColorParser.parseColor(t, values) : ColorParser.parseColor(t);
                 hasCol = true;
+                space = CssColor.of(t, values);
             }
         }
         this.length = len;
@@ -106,7 +127,8 @@ final class SpecifiedValue {
         this.keyword = kw;
         this.color = argb;
         this.hasColor = hasCol;
-        this.typed = typed && id >= 0 ? TypedValues.parse(id, text) : null;
+        this.math = math;
+        this.typed = space != null ? space : typed && id >= 0 ? TypedValues.parse(id, text, values) : null;
     }
 
     /** 添字 {@code id} のプロパティ（未登録の名前は {@code ComputedStyle.CssPropertyId.NONE}）の値 {@code text}。null は null。 */
@@ -125,6 +147,11 @@ final class SpecifiedValue {
      */
     static SpecifiedValue computed(int id, String text) {
         return text == null ? null : new SpecifiedValue(id, text, true);
+    }
+
+    /** {@link #computed(int, String)} の、列を書き換えた値 {@code value} の版（字句を読み直さない）。 */
+    static SpecifiedValue computed(int id, ParsedValue value) {
+        return new SpecifiedValue(id, value.text(), value.values(), true);
     }
 
     /** 添字 {@code id} の初期値（登録表の初期値の字句。展開が書かれなかったロングハンドへ配る値を、宣言ごとに作らない）。無ければ null。 */

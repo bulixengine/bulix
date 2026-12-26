@@ -54,12 +54,17 @@ public final class FilterList {
 
     /** 値を読む。null は null。 */
     public static FilterList parse(String value) {
+        return parse(value, null);
+    }
+
+    /** {@link #parse(String)} の、読んだ値 {@code values}（null なら字句から読む）の版。字句を読み直さない。 */
+    static FilterList parse(String value, List<ComponentValue> values) {
         if (value == null) return null;
         if ("none".equals(value)) return NONE;
         String v = value.trim();
         if (v.isEmpty() || v.equalsIgnoreCase("none")) return new FilterList(value, true, List.of());
         List<Fn> out = new ArrayList<>();
-        for (ComponentValue cv : CssSyntax.parseComponentValues(v)) {
+        for (ComponentValue cv : CssSyntax.valuesOf(v, values)) {
             if (CssSyntax.isWhitespace(cv)) continue;
             Fn f = cv instanceof CssSyntax.Function fn ? function(fn) : null;
             if (f == null) return new FilterList(value, false, List.of());

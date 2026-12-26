@@ -15,6 +15,15 @@ public final class ResourceUrls {
         return url != null && (url.regionMatches(true, 0, "http://", 0, 7) || url.regionMatches(true, 0, "https://", 0, 8));
     }
 
+    /**
+     * 文書と別の出所の資源か（M9-3B の 3）。文書はホストが文字列か自分の資源で渡し、URL を持たないので、網から取る資源（{@link #isHttp}）は
+     * どれも別の出所、ホストが渡すもの（基準のディレクトリのファイル・クラスパス・{@code data:}・ホストの scheme）は同じ出所になる。
+     * CORS の許可（{@code crossorigin} と応答のヘッダー）は見ない: 取得した資源は全て許可の無いものとして扱う（安全な側）。
+     */
+    public static boolean isCrossOrigin(String url) {
+        return isHttp(url);
+    }
+
     /** エンジンの資源（{@code classpath:} の前置き）。 */
     public static boolean isClasspath(String url) {
         return url != null && url.regionMatches(true, 0, CLASSPATH, 0, CLASSPATH.length());

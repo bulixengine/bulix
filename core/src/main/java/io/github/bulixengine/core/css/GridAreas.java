@@ -25,8 +25,13 @@ public record GridAreas(String text, int rows, int columns, List<Area> areas) {
 
     /** 字句を読む。{@code none} は空、無効な値は null。 */
     public static GridAreas parse(String value) {
+        return parse(value, null);
+    }
+
+    /** {@link #parse(String)} の、読んだ値 {@code values}（null なら字句から読む）の版。字句を読み直さない。 */
+    static GridAreas parse(String value, List<CssSyntax.ComponentValue> values) {
         if (value == null) return null;
-        List<CssSyntax.ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(value));
+        values = CssSyntax.trim(CssSyntax.valuesOf(value, values));
         String text = value.trim();
         if (values.size() == 1 && CssSyntax.tokenOf(values.getFirst()) instanceof CssSyntax.Token t && t.isIdent("none")) {
             return new GridAreas(text, 0, 0, List.of());

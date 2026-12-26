@@ -112,6 +112,16 @@ public final class PropertyKeywords {
     /** {@code image-orientation}（CSS Images 3 §5.4）。{@code from-image} はファイルの向き（EXIF）に直して描き、{@code none} は保存のまま。 */
     public enum ImageOrientation implements Keyword { FROM_IMAGE, NONE }
 
+    /** {@code transform-box}（CSS Transforms 1 §6.2）: 変形の原点と割合の基準の箱。 */
+    public enum TransformBox implements Keyword {
+        CONTENT_BOX, BORDER_BOX, FILL_BOX, STROKE_BOX, VIEW_BOX;
+
+        /** CSS の箱を持つ要素で内容の箱を指すか（{@code fill-box} は {@code content-box}、残りは境界の箱と読み替える）。 */
+        public boolean contentOfCssBox() {
+            return this == CONTENT_BOX || this == FILL_BOX;
+        }
+    }
+
     /** {@code break-inside}。 */
     public enum BreakInside implements Keyword { AUTO, AVOID, AVOID_PAGE, AVOID_COLUMN, AVOID_REGION }
 

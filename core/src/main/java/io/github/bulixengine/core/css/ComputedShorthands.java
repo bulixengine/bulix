@@ -58,6 +58,8 @@ public final class ComputedShorthands {
             case "font" -> { return ComputedShorthandForms.font(longhand); }
             case "grid-template" -> { return ComputedShorthandForms.gridTemplate(longhand); }
             case "grid" -> { return ComputedShorthandForms.grid(longhand); }
+            case "transition" -> { return MotionShorthands.TRANSITION.css(longhand); }
+            case "animation" -> { return MotionShorthands.ANIMATION.css(longhand); }
             case "container" -> { return ComputedShorthandForms.container(longhand); }
             default -> { }
         }

@@ -101,8 +101,10 @@ final class ValueTypes {
             // CSS Values 4 §7.4
             {"ratio", "<number [0,∞]> [ / <number [0,∞]> ]?"},
             // CSS Images 3・4（グラデーション）
-            {"image", "<url> | <gradient> | image-set( <any>+ ) | -webkit-image-set( <any>+ ) | cross-fade( <any>+ )"
-                    + " | element( <any>+ ) | paint( <any>+ ) | image( <any>+ ) | light-dark( <any>+ )"},
+            {"image", "<plain-image> | image-set( <image-set-option># ) | -webkit-image-set( <image-set-option># ) | light-dark( <any>+ )"},
+            {"plain-image", "<url> | <gradient> | image( <color> ) | cross-fade( <any>+ ) | element( <any>+ ) | paint( <any>+ )"},
+            // CSS Images 4 §2.3（入れ子の image-set() は書けない）
+            {"image-set-option", "[ <plain-image> | <string> ] [ <resolution [0,∞]> || type( <string> ) ]?"},
             {"gradient", "linear-gradient( [ <linear-prefix> , ]? <color-stop-list> )"
                     + " | repeating-linear-gradient( [ <linear-prefix> , ]? <color-stop-list> )"
                     + " | radial-gradient( [ <radial-prefix> , ]? <color-stop-list> )"
@@ -176,8 +178,9 @@ final class ValueTypes {
             {"counter-list", "[ <custom-ident except none> <integer>? ]+"},
             {"easing-function", "linear | ease | ease-in | ease-out | ease-in-out | step-start | step-end"
                     + " | cubic-bezier( <number [0,1]> , <number> , <number [0,1]> , <number> )"
-                    + " | steps( <integer [1,∞]> [ , [ jump-start | jump-end | jump-none | jump-both | start | end ] ]? )"
-                    + " | linear( <any>+ )"},
+                    + " | steps( <integer [2,∞]> , jump-none )"
+                    + " | steps( <integer [1,∞]> [ , [ jump-start | jump-end | jump-both | start | end ] ]? )"
+                    + " | linear( [ <number> && <percentage>{0,2} ]#{2,} )"},
     };
 
     private static final Map<String, ValueGrammar.Node> PRODUCTIONS = compile();

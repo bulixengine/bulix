@@ -296,8 +296,9 @@ _p('mix-blend-mode', '親', '', 'Y2')
 _p('isolation', '親', '', 'Y2 Y7')
 _p('backdrop-filter', '親', '', 'Y3 Y2')
 _p('clip-path', '親', '', 'Y4 D4')
+_p('clip', '親', '', 'Y4', '古い切り抜き。絶対・固定配置の箱だけに効き、重ねの文脈は作らない')
 _p('mask-image mask-position mask-size mask-repeat mask-origin mask-clip mask-mode mask-composite', '親', '', 'Y5 D2')
-_p('transform transform-origin rotate translate scale perspective', '親', '飛', 'Y1 L6', 'absolute・fixed の包含ブロックにもなる')
+_p('transform transform-origin transform-box rotate translate scale perspective', '親', '飛', 'Y1 L6', 'absolute・fixed の包含ブロックにもなる')
 _p('position', '飛', '親', 'L6 Y6 Y7', 'absolute/fixed は包含ブロックへ、sticky はスクロールの親に効く')
 _p('top right bottom left', '飛', '', 'L6')
 _p('float clear', '飛', '並', 'L7', '同じ BFC の後ろの箱（いとこを含む）に効く')
@@ -382,7 +383,7 @@ UNREG_OVERRIDE = {
     'background-position-x': ('糖', '', '`background-position` の片方'), 'background-position-y': ('糖', '', '`background-position` の片方'),
     'border-shape': ('描', 'D4 D3', ''), 'word-wrap': ('糖', '', '`overflow-wrap` の旧名'),
     'initial-letter': ('並', 'N6', '頭文字'), 'transform-style': ('親', 'N3', ''), 'backface-visibility': ('親', 'N3', ''),
-    'transform-box': ('親', 'Y1 B1', ''), 'perspective-origin': ('親', 'Y1', '補間の表にだけ名前がある'),
+    'perspective-origin': ('親', 'Y1', '補間の表にだけ名前がある'),
     'color-scheme': ('横', 'D1 V2', 'UA の既定の色を切り替える'),
     'text-combine-upright': ('字', 'T1 L2', '縦中横'), 'line-clamp': ('字', 'L2 B1', ''), 'scrollbar-gutter': ('寸', 'B1 Y6', ''),
     'overflow-block': ('糖', '', '`overflow-x`/`-y` の論理版'), 'overflow-inline': ('糖', '', '`overflow-x`/`-y` の論理版'),

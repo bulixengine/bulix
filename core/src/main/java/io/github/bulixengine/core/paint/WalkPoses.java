@@ -191,7 +191,7 @@ final class WalkPoses {
         if (c != null) {
             PaintItem el = a.item; // 節の錨: 不透明度と変形の遷移を足し、色は静的な値のまま
             c.sample(now, el.opacity(), el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), el.color(), el.bgColor(),
-                    el.width(), el.height(), el.animDef(), true, false, v);
+                    a.refW, a.refH, el.animDef(), true, false, v);
         } else {
             PaintItem el = a.item;
             v.set(el.opacity(), el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), el.color(), el.bgColor());
@@ -424,7 +424,7 @@ final class WalkPoses {
         float[] r = reach;
         MotionCurve curve = curve(a);
         if (curve != null) {
-            curve.reach(el.animDef(), el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), w, h, reachScratch, r);
+            curve.reach(el.animDef(), el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), a.refW, a.refH, reachScratch, r);
         } else {
             MotionCurve.still(el.translateX(), el.translateY(), el.scaleX(), el.scaleY(), el.rotate(), el.skew(), r);
         }

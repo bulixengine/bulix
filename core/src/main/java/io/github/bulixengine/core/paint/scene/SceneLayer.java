@@ -81,6 +81,8 @@ public final class SceneLayer {
      * 絵が変わった。効果だけの大きさ 0 の箱は自分を描く項目 2 つと数えて、子が 1 つでもグループの層を開いた）。
      */
     public static final int FLAG_HAS_NODE = 1 << 27;
+    /** {@link #clip} が古い {@code clip} の矩形（層を作らず、自分と子孫の切り抜きの列に足す。M9-3B の 5）。 */
+    public static final int FLAG_CUTS_RECT = 1 << 28;
 
     // ---- 計画書 §3.4 データモデル ----
     /**
@@ -494,6 +496,7 @@ public final class SceneLayer {
     public boolean isScrollContainer() { return (flags & FLAG_SCROLL_CONTAINER) != 0; }
     public boolean clipsX() { return (flags & FLAG_CLIPS_X) != 0; }
     public boolean clipsY() { return (flags & FLAG_CLIPS_Y) != 0; }
+    public boolean cutsRect() { return (flags & FLAG_CUTS_RECT) != 0; }
     public boolean isTopLayer() { return (flags & FLAG_TOP_LAYER) != 0; }
 
     /**

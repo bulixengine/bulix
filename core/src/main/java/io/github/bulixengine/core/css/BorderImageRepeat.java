@@ -32,8 +32,13 @@ public final class BorderImageRepeat {
 
     /** 値を読む。null は null、読めなければ {@link #STRETCH}。 */
     public static BorderImageRepeat parse(String value) {
+        return parse(value, null);
+    }
+
+    /** {@link #parse(String)} の、読んだ値 {@code values}（null なら字句から読む）の版。字句を読み直さない。 */
+    static BorderImageRepeat parse(String value, List<ComponentValue> values) {
         if (value == null) return null;
-        List<ComponentValue> words = CssSyntax.trim(CssSyntax.parseComponentValues(value));
+        List<ComponentValue> words = CssSyntax.trim(CssSyntax.valuesOf(value, values));
         Mode[] modes = new Mode[2];
         int n = 0;
         for (ComponentValue c : words) {

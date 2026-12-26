@@ -163,7 +163,7 @@ public final class TransformTree {
         Transform2D tr = layer.transform;
         if (c != null) { // 静的な姿勢に遷移の残りを足し、節の錨のキーフレーム（箱の大きさで解いた値）を重ねる
             c.pose(timeMs, tr != null ? tr.tx() : 0f, tr != null ? tr.ty() : 0f, tr != null ? tr.sx() : 1f, tr != null ? tr.sy() : 1f,
-                    tr != null ? tr.rotate() : 0f, tr != null ? tr.skew() : 0f, layer.w, layer.h,
+                    tr != null ? tr.rotate() : 0f, tr != null ? tr.skew() : 0f, Transform2D.refW(layer), Transform2D.refH(layer),
                     c.animation() != null ? layer.anchorAnimation() : null, out6, ps != null ? ps : new PoseScratch());
             out6[0] += udx;
             out6[1] += udy;

@@ -194,6 +194,7 @@ public final class LayerCost {
                 case CONIC_GRADIENT -> CONIC;
                 case RADIAL_GRADIENT -> RADIAL;
                 case LINEAR_GRADIENT -> LINEAR;
+                case COLOR -> SOLID;
                 case URL, IMAGE_SET, OTHER -> IMAGE;
             };
             if (kind < 0) continue;

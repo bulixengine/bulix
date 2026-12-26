@@ -51,7 +51,8 @@ import java.util.regex.Pattern;
  *   <li>{@link Guard#DOM_TAG}: 要素の名前（{@code HtmlNode#tag}）と節から引く要素の定義（{@code HtmlNode#definition}・{@code #is}・{@code ElementRegistry}）の読み。M9-3C で 0（描画は箱の木が
  *       写した値を読む）</li>
  *   <li>{@link Guard#CSS_HELPER}: 描画とレイアウトが、文字列を受け取る {@code core.css}・{@code core.media} のメソッドを呼ぶ（CSS の値を補助を
- *       通して読み直す。名前の綴りで見る {@link Guard#CSS_STRING_PARSE} は補助の中を数えない）。値の読みでない口（{@link #NOT_VALUE_READS}）は除く</li>
+ *       通して読み直す。名前の綴りで見る {@link Guard#CSS_STRING_PARSE} は補助の中を数えない）。値の読みでない口（{@link #NOT_VALUE_READS}）は除く。
+ *       字句の木 {@code CssSyntax} の口は、文字列を受け取らないものも数える（M9-3B。値は宣言を読むときに 1 度だけ型にする）</li>
  * </ul>
  */
 final class BoundaryGuards {
@@ -64,7 +65,7 @@ final class BoundaryGuards {
             + "# css-parse: レイアウトと描画の CSS の文字列の読み直し（M8-5・M8-8・M8-9・M9-3・M9-4 で 0。残る PaintParts の 2 は層と部品の番地の照合で CSS の値でない。呼び出し先の型で数える）\n"
             + "# retokenize: 宣言の前処理・展開・確かめの経路の字句の読み直し（M8-4 ①。残りは字句しか無い入口と、規則を読む CssParser の構文の段）\n"
             + "# M8-8 ① の型と形の番人（数はファイルごと。型の参照の番人は参照する別々のメンバーの数）:\n"
-            + "#   unit-table: CssUnits の外の単位の名前の照合（M8-8 ④ で ImageSources・TextStroke・TransformOrigin・AnimationParser を 0。残りは割合の % の字句・数式の関数名・SVG・canvas・補間の M9）\n"
+            + "#   unit-table: CssUnits の外の単位の名前の照合（M8-8 ④ で ImageSources・TextStroke・TransformOrigin・補間の一括指定を 0。残りは割合の % の字句・数式の関数名・SVG・canvas・補間の M9）\n"
             + "#   physical-out: レイアウトが出力を物理の枠へ写す WritingModeConverter の口（M8-8 ⑤。許した境界は AnchorPlacement の余白の 1 か所）\n"
             + "#   baseline-shape: 描画の ascent・descent を半分にする式（M8-8 ⑤ で 0。部品の文字・textarea の行は断片に記録した Baselines#controlText を、正立の字の縦の原点は書体を読む。行は無い）\n"
             + "#   dom-read: 描画・レイアウトの DOM の型のメンバーの読み（dom-tag を除く。M8-8 ② で 0。M9-3D で節の同一性の札の例外も外した）\n"
@@ -182,7 +183,8 @@ final class BoundaryGuards {
                     case DOM_TAG -> m.owner().startsWith(DOM_PKG) && tagRead(m);
                     case CSS_HELPER -> !m.field() && (m.owner().startsWith("io/github/bulixengine/core/css/")
                             || m.owner().startsWith("io/github/bulixengine/core/media/"))
-                            && m.descriptor().substring(0, m.descriptor().indexOf(')')).contains("Ljava/lang/String;")
+                            && (m.descriptor().substring(0, m.descriptor().indexOf(')')).contains("Ljava/lang/String;")
+                            || m.owner().startsWith("io/github/bulixengine/core/css/CssSyntax"))
                             && !NOT_VALUE_READS.contains(b);
                     case CSS_STRING_PARSE -> parsesString(m);
                     default -> false;

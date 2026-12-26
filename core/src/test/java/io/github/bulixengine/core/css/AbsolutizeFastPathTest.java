@@ -49,8 +49,8 @@ class AbsolutizeFastPathTest {
             assertTrue(UnitText.mayContainDimension(v), v);
         }
         var m = new LengthResolver.Metrics(0, 800, 600, 10f, 16f, 12f, 16f, Float.NaN, Float.NaN);
-        assertEquals("block", UnitText.absolutizeUnits("block", m));
-        assertEquals("20px", UnitText.absolutizeUnits("2em", m));
+        assertEquals("block", UnitText.absolutizeUnits(ParsedValue.parse("block"), m).text());
+        assertEquals("20px", UnitText.absolutizeUnits(ParsedValue.parse("2em"), m).text());
     }
 
     /**

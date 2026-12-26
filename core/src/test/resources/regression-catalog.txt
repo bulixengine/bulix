@@ -756,3 +756,29 @@ M6f-12 | ScrollIntoViewChromeParityTest#everyAlignmentLandsWhereChromeDoes | 引
 M6f-12 | ScrollBehaviorTest#theCallChoosesTheBehavior | 減速の最中にすぐ動かす scrollIntoView を呼ぶと、次のフレームから前の目標へ戻った
 M6f-12 | WindowControlsTest#aMinimizedWindowIsHiddenAndSleeps | 最小化した窓でも requestAnimationFrame と補間が回り続けた
 M6f-12 | UiEventFieldsTest#eventsFromTheEngineAreTrusted | エンジンが送る select・selectionchange・close・cancel・invalid・reset の isTrusted が偽だった
+M9-3B | KeyframeEasingTest#eachIntervalUsesTheEasingOfTheKeyframeItStartsFrom,KeyframeEasingTest#reversedIterationsRunTheSameCurveBackwards | @keyframes の段に書いた animation-timing-function を捨て、要素の緩急で全ての区間を進めた
+M9-3B | KeyframeEasingTest#stepsJump,KeyframeEasingTest#linearFollowsItsPoints,KeyframeEasingTest#transitionsUseStepsToo,EasingsTest#stepsAndLinearOutput | steps()・linear()・step-start・step-end が ease の曲線で進んだ（緩急の読み手が cubic-bezier() だけを正規表現で読んだ）
+M9-3B | KeyframeEasingTest#keyframesThatDoNotDeclareAPropertyDoNotSplitItsInterval | 描画の側の補間が、不透明度・色を宣言しない段を既定の値（不透明度 1・要素の色）で間に入れた
+M9-3B | TransformBoxTest#contentBoxMovesTheOrigin,TransformBoxTest#percentagesUseTheContentBox,TransformBoxTest#changingTheBoxMovesTheOrigin | HTML の箱が transform-box を読まず、content-box・fill-box でも境界の箱を原点と割合の移動の基準にした
+M9-3B | TransformBoxTest#motionUsesTheSameBox | 割合の移動の遷移の途中が、端数を丸めた項目の大きさで解かれ、静的な値と基準がずれた
+M9-3B | ImageOrientationTest#noneIsIgnoredForImagesFromAnotherOrigin,gradle:wptTiers | 網から取る（別の出所の）画像でも image-orientation: none が効き、保存の向きが読めた
+M9-3B | ImageValuesTest#aSingleStopPaintsASolidColor,ImageValuesTest#imageColorIsASolidImage | 停止点が 1 つの勾配と image(<color>) を無効な画像として捨てた
+M9-3B | ImageValuesTest#imageSetPicksGradientsAndSkipsUnusableOptions,ImageValuesTest#aMaskReadsTheSameImages | image-set() の候補に勾配を選べず、読めない type の候補も選んだ（候補を選ぶ所が背景とマスクで別だった）
+M9-3B | VisualValuePixelsTest#theBodyLendsItsBackgroundToTheCanvas | transparent と書いた html を背景ありと見て、body の背景がキャンバスへ伝わらなかった
+M9-3B | VisualValuePixelsTest#roundKeepsTheRatioOfTheAutoAxis | background-repeat: round で 1 軸だけを縮め、auto の軸の比率を保たなかった
+M9-3B | VisualValuePixelsTest#spaceAlsoTilesUnderTheBorder | background-repeat: space の敷き詰めが、枠の下まで続かなかった
+M9-3B | VisualValuePixelsTest#anSvgWithOneLengthKeepsItsContentsUnscaled | 幅か高さの片方だけを持つ SVG の中身を拡大した
+M9-3B | VisualValuePixelsTest#modernColorsInterpolateInOklabAndLegacyOnesInSrgb,VisualValuePixelsTest#noneTakesTheOtherColorsComponent | 勾配の色を ARGB へ丸めてから混ぜ、oklch() などの色と none の成分が補間の前に消えた
+M9-3B | VisualValuePixelsTest#aMissingHueStillGoesTheLongerWay | longer hue の補間が、色相の欠けた色（黒・白・透明）の側で 1 周しなかった
+M9-3B | VisualValuePixelsTest#anglesMayBeCalculated,VisualValuePixelsTest#stopsMeasureInFontAndLineUnits | 勾配の角度の calc() と、停止点の lh などの字の単位を読まなかった
+M9-3B | VisualValuePixelsTest#sidesOfDifferentColorsMeetOnTheDiagonal | 色の違う 2 辺の枠が角で重なり、片方の色が角の全体を塗った（幅 0 の箱の枠の三角形が描けない）
+M9-3B | VisualValuePixelsTest#translucentCornersAreNotPaintedTwice | 半透明の枠の角が 2 度塗られて濃くなった
+M9-3B | VisualValuePixelsTest#theLegacyClipCutsOnlyOutOfFlowBoxes,VisualValuePixelsTest#theLegacyClipIsNotAStackingContext,VisualValuePixelsTest#changingTheLegacyClipRepaintsOnlyWhatItUncovers,SceneHitClipTest#theLegacyClipLimitsHitsWithoutAStackingContext | 古い clip プロパティを読まなかった
+M9-3B | VisualValuePixelsTest#anUnreadableMaskHidesTheBox | 読めない画像のマスクで箱が見えたままになった
+M9-3B | WillChangeTest#namesOfGroupEffectsBoundTheBackdrop | will-change に filter などを挙げた箱が、backdrop-filter の読む背景の範囲を区切らなかった
+M9-3B | SvgRendererTest#patternsTileTheFill,SvgRendererTest#patternsFadeScaleAndStopAtCycles | SVG の <pattern> の塗りを描かなかった
+M9-3B | SvgRendererTest#aTrailingCommaInvalidatesTheTransformAttribute | SVG の transform 属性の末尾のカンマを読み飛ばして変形を当てた
+M9-3B | MotionShorthandsTest#aLaterShorthandResetsTheLonghands | 後に書いた transition・animation の一括指定が、先に書いたロングハンド（長さ・遅れ・回数）を初期値へ戻さなかった
+M9-3B | MotionShorthandsTest#anEndlessAnimationWithoutADurationIsOver | 長さが 0 の animation を infinite で書くと、1 ミリ秒の回が終わらず、毎フレーム描き直した
+M9-3B | MotionShorthandsTest#theTimingComesFromTheLastKnownGroup | 長さを書かない animation が 1 秒動き、カンマで並べた animation-name はどれも動かなかった
+M9-3B | MotionShorthandsTest#theShorthandIsSerializedInItsShortestForm | getComputedStyle の transition・animation が、書いた字句のままだった

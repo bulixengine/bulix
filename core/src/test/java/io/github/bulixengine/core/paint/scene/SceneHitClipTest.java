@@ -65,6 +65,23 @@ class SceneHitClipTest {
         assertEquals("k", hit(s, 70, 70), "clip-path の中の箱に当たらない");
     }
 
+    /** 古い {@code clip} の外は自分にも流れの子にも配置した子孫にも当たらない（重ねの文脈でない箱でも。描く形と同じ）。 */
+    @Test
+    void theLegacyClipLimitsHitsWithoutAStackingContext() {
+        for (String z : new String[]{"auto", "2"}) {
+            DisplayScene s = scene("<div id=under style='position:absolute;left:0;top:0;width:200px;height:200px;background:#ccc'></div>"
+                    + "<div id=k style='position:absolute;left:20px;top:20px;width:100px;height:100px;clip:rect(0,50px,50px,0);z-index:" + z + ";"
+                    + "background:#c33'><div id=kid style='height:30px;background:#36c'></div>"
+                    + "<div id=pos style='position:absolute;z-index:5;left:30px;top:0;width:60px;height:20px;background:#6c3'></div></div>");
+            assertEquals("kid", hit(s, 30, 45), "z-index: " + z);
+            assertEquals("k", hit(s, 30, 60));
+            assertEquals("pos", hit(s, 60, 25));
+            assertEquals("under", hit(s, 80, 25), "clip の外の、z-index を持つ子孫");
+            assertEquals("under", hit(s, 80, 45), "clip の外の子");
+            assertEquals("under", hit(s, 30, 100), "clip の外の自分");
+        }
+    }
+
     /** ホイールの的（スクロールコンテナ）も {@code clip-path} の外では選ばない。 */
     @Test
     void scrollContainersOutsideTheClipPathAreNotTargets() {

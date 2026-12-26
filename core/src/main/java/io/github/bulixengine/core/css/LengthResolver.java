@@ -378,7 +378,7 @@ public class LengthResolver {
                 if (corners[i] != null && !corners[i].fixed()) fixed = false;
             }
             if (!fixed) return new CornerShape(corners, null, 0f, 0f);
-            float[] r = cornerRadiiXY(corners, Float.MAX_VALUE, Float.MAX_VALUE, 0f, 0f, style.fontSizePx(), style.rootFontSizePx());
+            float[] r = cornerRadiiXY(corners, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, 0f, 0f, style.fontSizePx(), style.rootFontSizePx());
             // 絶対の長さの半径は縮めない値だけを持つ（読んだ角はスタイルごとに持たない。保持ヒープ。M8-4 ①）
             return new CornerShape(null, r, Math.max(r[0] + r[1], r[3] + r[2]), Math.max(r[4] + r[7], r[5] + r[6]));
         }
@@ -404,7 +404,7 @@ public class LengthResolver {
         if (!hasNonZeroCornerRadius(style)) return ZERO_RADII_XY;
         CornerShape shape = cornerShape(style);
         float[] r = shape.unscaled;
-        if (r == null) return cornerRadiiXY(shape.corners, w, h, rootW, rootH, style.fontSizePx(), style.rootFontSizePx());
+        if (r == null) return cornerRadiiXY(shape.corners, w, h, w, h, rootW, rootH, style.fontSizePx(), style.rootFontSizePx());
         if (w >= shape.needW && h >= shape.needH) return r;
         // 絶対の長さは箱の寸法に依らないので、縮める倍率だけを掛ける（CSS Backgrounds 3 §5.5）
         float f = 1f;
@@ -438,20 +438,22 @@ public class LengthResolver {
             }
         }
 
-        /** 箱 {@code w × h} の四隅の楕円の半径 {@code {rx0..rx3, ry0..ry3}}（辺に収まるよう縮める）。 */
-        float[] resolve(float w, float h, float rootW, float rootH, float fontSize, float rootFontSize) {
-            return cornerRadiiXY(corners, w, h, rootW, rootH, fontSize, rootFontSize);
+        /**
+         * 矩形 {@code w × h} の四隅の楕円の半径 {@code {rx0..rx3, ry0..ry3}}（辺に収まるよう縮める）。割合は基準の箱 {@code baseW × baseH} に対して。
+         */
+        float[] resolve(float w, float h, float baseW, float baseH, float rootW, float rootH, float fontSize, float rootFontSize) {
+            return cornerRadiiXY(corners, w, h, baseW, baseH, rootW, rootH, fontSize, rootFontSize);
         }
     }
 
-    private static float[] cornerRadiiXY(CornerRadius[] corners, float w, float h, float rootW, float rootH,
+    private static float[] cornerRadiiXY(CornerRadius[] corners, float w, float h, float baseW, float baseH, float rootW, float rootH,
                                          float fontSize, float rootFontSize) {
         float[] out = new float[8];
         for (int i = 0; i < 4; i++) {
             CornerRadius c = corners[i];
             if (c == null) continue;
-            float rx = c.x(w, rootW, rootH, fontSize, rootFontSize);
-            float ry = c.y(h, rootW, rootH, fontSize, rootFontSize);
+            float rx = c.x(baseW, rootW, rootH, fontSize, rootFontSize);
+            float ry = c.y(baseH, rootW, rootH, fontSize, rootFontSize);
             if (rx <= 0 || ry <= 0) rx = ry = 0;
             out[i] = rx;
             out[4 + i] = ry;

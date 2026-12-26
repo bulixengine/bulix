@@ -19,10 +19,9 @@ final class ColorFunctions {
     private ColorFunctions() {}
 
     /** {@link ColorParser#mixer} の本体。読めなければ {@code oklab}。 */
-    static ColorParser.ColorMixer mixer(String space) {
-        Interpolation parsed = Interpolation.parse(space == null ? "oklab" : space);
-        Interpolation interpolation = parsed != null ? parsed : Interpolation.parse("oklab");
-        return (from, to, t) -> mix(ColorValue.fromArgb(from), ColorValue.fromArgb(to), 1 - t, t, interpolation, 1.0).toArgb();
+    /** 2 色（ARGB）を Oklab で混ぜる（{@link ColorParser#OKLAB}）。 */
+    static int mixOklab(int from, int to, double t) {
+        return mix(ColorValue.fromArgb(from), ColorValue.fromArgb(to), 1 - t, t, Interpolation.OKLAB, 1.0).toArgb();
     }
 
     // ==========================================
@@ -57,16 +56,36 @@ final class ColorFunctions {
     /** 引数の列（空白区切り）を 1 つの色として読む。 */
     static ColorValue parseColorArgument(List<ComponentValue> arg) {
         List<ComponentValue> v = CssSyntax.trim(arg);
-        if (v.size() != 1) return null;
-        long parsed = ColorParser.parseValue(v.getFirst());
-        if (parsed != ColorParser.INVALID) {
-            // 16 進・名前付き・関数のいずれも ARGB を経由しない: 関数は色空間を保ったまま返したい
-            if (v.getFirst() instanceof CssSyntax.Function f && !f.name().toLowerCase(Locale.ROOT).endsWith("-gradient")) {
-                return parseFunction(f);
+        return v.size() == 1 ? color(v.getFirst()) : null;
+    }
+
+    /** 値 1 つを色として読む（関数は色空間と {@code none} を保ったまま。{@code currentcolor}・グラデーション・色でないものは null）。 */
+    static ColorValue color(ComponentValue v) {
+        if (v instanceof CssSyntax.Function f) return parseFunction(f);
+        long parsed = ColorParser.parseValue(v);
+        return parsed == ColorParser.INVALID ? null : ColorValue.fromArgb((int) parsed);
+    }
+
+    /**
+     * 古い書き方の色か（CSS Color 4 §12: 名前・16 進・{@code rgb()}・{@code hsl()}・{@code hwb()}）。全部が古い書き方なら既定の補間は sRGB、1 つでも
+     * 違えば Oklab（{@code currentcolor} は古い書き方として扱う）。相対色と {@code color-mix()} は新しい書き方。
+     */
+    static boolean legacy(ComponentValue v) {
+        if (!(v instanceof CssSyntax.Function f)) return true;
+        return switch (f.name().toLowerCase(Locale.ROOT)) {
+            case "rgb", "rgba", "hsl", "hsla", "hwb" -> {
+                Token first = CssSyntax.trim(f.args()).isEmpty() ? null : CssSyntax.tokenOf(CssSyntax.trim(f.args()).getFirst());
+                yield first == null || !first.isIdent("from");
             }
-            return ColorValue.fromArgb((int) parsed);
-        }
-        return null;
+            case "light-dark" -> CssSyntax.split(f.args(), Type.COMMA).stream().map(CssSyntax::trim).allMatch(a -> a.size() == 1 && legacy(a.getFirst()));
+            default -> false;
+        };
+    }
+
+    /** 端の 2 色を補間空間へ 1 度だけ移した混ぜ方（グラデーションの 1 区間。{@code t} は 0 で前の色、1 で後ろの色）。 */
+    static java.util.function.DoubleFunction<ColorValue> between(ColorValue from, ColorValue to, Interpolation in) {
+        ColorValue a = ColorSpaces.convertKeepingMissing(from, in.space()), b = ColorSpaces.convertKeepingMissing(to, in.space());
+        return t -> mix(a, b, 1 - t, t, in, 1.0);
     }
 
     /** 成分の 1 つの書き方。 */
@@ -329,11 +348,17 @@ final class ColorFunctions {
     // ---- color-mix()
 
     /** 補間の空間と、極座標の空間での色相の補間方法。 */
-    private record Interpolation(ColorSpace space, String hueMethod) {
+    record Interpolation(ColorSpace space, String hueMethod) {
+        /** 既定の補間（新しい書き方の色。CSS Color 4 §12.1）。 */
+        static final Interpolation OKLAB = new Interpolation(ColorSpace.OKLAB, "shorter");
 
         /** {@code oklch longer hue} のような {@code in} の後ろの書き方を読む。読めなければ null。 */
         static Interpolation parse(String text) {
-            List<List<ComponentValue>> words = CssSyntax.splitOnWhitespace(CssSyntax.parseComponentValues(text));
+            return parse(CssSyntax.splitOnWhitespace(CssSyntax.parseComponentValues(text)));
+        }
+
+        /** {@link #parse(String)} の、空白で区切った語 {@code words} の版。 */
+        static Interpolation parse(List<List<ComponentValue>> words) {
             if (words.isEmpty()) return null;
             Token first = CssSyntax.tokenOf(words.getFirst().getFirst());
             if (first == null || first.type() != Type.IDENT) return null;
@@ -430,7 +455,8 @@ final class ColorFunctions {
         int hueIndex = space.hueIndex();
         double hueA = hueIndex >= 0 ? ca.component(hueIndex) : Double.NaN;
         double hueB = hueIndex >= 0 ? cb.component(hueIndex) : Double.NaN;
-        double[] hues = hueIndex >= 0 ? fixHues(hueA, hueB, interpolation.hueMethod()) : null;
+        // 欠けた色相は、寄せる前に相手の値で補う（CSS Color 4 §12.2。longer なら同じ色相の間を 1 周する）
+        double[] hues = hueIndex >= 0 ? fixHues(Double.isNaN(hueA) ? hueB : hueA, Double.isNaN(hueB) ? hueA : hueB, interpolation.hueMethod()) : null;
 
         double premultiplyA = Double.isNaN(alphaA) ? 1 : alphaA;
         double premultiplyB = Double.isNaN(alphaB) ? 1 : alphaB;
@@ -438,10 +464,7 @@ final class ColorFunctions {
             double va = ca.component(i);
             double vb = cb.component(i);
             if (i == hueIndex) {
-                out[i] = hues[0] * w1 + hues[1] * w2;
-                if (Double.isNaN(va) && Double.isNaN(vb)) out[i] = Double.NaN;
-                else if (Double.isNaN(va)) out[i] = vb;
-                else if (Double.isNaN(vb)) out[i] = va;
+                out[i] = Double.isNaN(va) && Double.isNaN(vb) ? Double.NaN : hues[0] * w1 + hues[1] * w2;
                 continue;
             }
             if (Double.isNaN(va) && Double.isNaN(vb)) {
@@ -460,7 +483,7 @@ final class ColorFunctions {
         return new ColorValue(space, out[0], out[1], out[2], resultAlpha);
     }
 
-    /** 色相 2 つを、補間方法に応じて 360° 以内に寄せる（CSS ColorValue 4 §12.4）。欠けた色相はそのまま返す。 */
+    /** 色相 2 つを、補間方法に応じて 360° 以内に寄せる（CSS ColorValue 4 §12.4）。両方が欠けた色相は 0。 */
     static double[] fixHues(double h1, double h2, String method) {
         if (Double.isNaN(h1) || Double.isNaN(h2)) return new double[]{ColorValue.zero(h1), ColorValue.zero(h2)};
         h1 = ((h1 % 360) + 360) % 360;

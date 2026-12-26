@@ -36,10 +36,15 @@ public final class ShadowList {
 
     /** 値を読む。null は null。 */
     public static ShadowList parse(String value) {
+        return parse(value, null);
+    }
+
+    /** {@link #parse(String)} の、読んだ値 {@code values}（null なら字句から読む）の版。字句を読み直さない。 */
+    static ShadowList parse(String value, List<ComponentValue> values) {
         if (value == null) return null;
         if ("none".equals(value)) return NONE;
         List<Shadow> out = new ArrayList<>();
-        for (List<ComponentValue> part : CssSyntax.split(CssSyntax.parseComponentValues(value), Type.COMMA)) {
+        for (List<ComponentValue> part : CssSyntax.split(CssSyntax.valuesOf(value, values), Type.COMMA)) {
             List<List<ComponentValue>> words = CssSyntax.splitOnWhitespace(CssSyntax.trim(part));
             if (words.size() == 1 && isWord(words.getFirst(), "none")) return new ShadowList(value, List.of());
             Shadow s = shadow(words);

@@ -366,6 +366,7 @@ public final class MotionCurve {
             AnimationSpec.TransformTrack k = spec.transforms();
             EasingFunction cp = spec.easing();
             widenKeyframe(out, k, 0f, cp, ps);
+            widenKnots(out, k, cp, ps);
             float cur = 0f;
             while (cur < 100f) { // 全てのプロパティの段の位置で区切った区間ごとに刻む（区間を作らずに次の段を探す）
                 float next = 100f;
@@ -382,6 +383,25 @@ public final class MotionCurve {
             float pad = (hi - lo) * 0.05f + (c < 2 ? 0.5f : 0f);
             out[2 * c] = lo - pad;
             out[2 * c + 1] = hi + pad;
+        }
+    }
+
+    /**
+     * {@code linear()} の折れる点（{@link EasingFunction#knots}）の姿勢を足す: 点の間は直線なので、行き過ぎの頂点は点の上にある。刻み
+     * （{@link #REACH_STEPS}）の間の尖った点を落とさない。同じ位置に 2 つの出力を書いた点は、左からの値も取る（M9-3B）。
+     */
+    private static void widenKnots(float[] out, AnimationSpec.TransformTrack k, EasingFunction own, PoseScratch ps) {
+        for (int p = 0; p < 4; p++) {
+            float[] pcts = k.pcts()[p];
+            for (int i = 0; i < pcts.length - 1; i++) {
+                EasingFunction e = k.easings()[p][i];
+                for (float knot : (e != null ? e : own).knots()) {
+                    if (knot < 0f || knot > 1f) continue;
+                    float at = pcts[i] + (pcts[i + 1] - pcts[i]) * knot;
+                    widenKeyframe(out, k, at, own, ps);
+                    widenKeyframe(out, k, Math.max(0f, Math.nextDown(at)), own, ps);
+                }
+            }
         }
     }
 
@@ -551,23 +571,16 @@ public final class MotionCurve {
                     animElapsed(now));
             if (!Float.isNaN(pct)) {
                 List<AnimationSpec.Keyframe> frames = spec.frames(); // 進行度の順（AnimationSpec が並べる）
-                AnimationSpec.Keyframe f0 = frames.getFirst(), f1 = frames.getLast();
-                for (int i = 0; i < frames.size() - 1; i++) {
-                    AnimationSpec.Keyframe cur = frames.get(i), next = frames.get(i + 1);
-                    if (pct >= cur.pct() && pct <= next.pct()) {
-                        f0 = cur;
-                        f1 = next;
-                        break;
-                    }
-                }
-                float span = f1.pct() - f0.pct();
-                EasingFunction cp = spec.easing();
-                float t = cp.apply(span > 0f ? Math.clamp((pct - f0.pct()) / span, 0f, 1f) : 0f);
+                EasingFunction own = spec.easing();
                 int ch = spec.animatedChannels();
-                // @keyframes で宣言されたチャネルだけを上書きし、他のチャネルの遷移を潰さない
-                if ((ch & AnimationSpec.CH_OPACITY) != 0) op = lerp(f0.op(), f1.op(), t);
+                // @keyframes で宣言されたチャネルだけを上書きし、他のチャネルの遷移を潰さない。区間と緩急はチャネルごと（M9-3B）
+                if ((ch & AnimationSpec.CH_OPACITY) != 0) {
+                    int i = intervalStart(frames, AnimationSpec.CH_OPACITY, pct);
+                    AnimationSpec.Keyframe a = frames.get(i), b = frames.get(intervalEnd(frames, AnimationSpec.CH_OPACITY, i));
+                    op = lerp(a.op(), b.op(), eased(a.pct(), b.pct(), pct, a.easing(), own));
+                }
                 if ((ch & AnimationSpec.CH_TRANSFORM) != 0 && spec.transforms() != null) {
-                    float[] p = keyframePose(spec.transforms(), pct, cp, ps);
+                    float[] p = keyframePose(spec.transforms(), pct, own, ps);
                     tx = p[0];
                     ty = p[1];
                     sx = p[2];
@@ -575,8 +588,16 @@ public final class MotionCurve {
                     rot = p[4];
                     skew = p[5];
                 }
-                if ((ch & AnimationSpec.CH_COLOR) != 0) col = ColorParser.SRGB.mix(f0.color(), f1.color(), t);
-                if ((ch & AnimationSpec.CH_BG_COLOR) != 0) bg = ColorParser.SRGB.mix(f0.bgColor(), f1.bgColor(), t);
+                if ((ch & AnimationSpec.CH_COLOR) != 0) {
+                    int i = intervalStart(frames, AnimationSpec.CH_COLOR, pct);
+                    AnimationSpec.Keyframe a = frames.get(i), b = frames.get(intervalEnd(frames, AnimationSpec.CH_COLOR, i));
+                    col = ColorParser.SRGB.mix(a.color(), b.color(), eased(a.pct(), b.pct(), pct, a.easing(), own));
+                }
+                if ((ch & AnimationSpec.CH_BG_COLOR) != 0) {
+                    int i = intervalStart(frames, AnimationSpec.CH_BG_COLOR, pct);
+                    AnimationSpec.Keyframe a = frames.get(i), b = frames.get(intervalEnd(frames, AnimationSpec.CH_BG_COLOR, i));
+                    bg = ColorParser.SRGB.mix(a.bgColor(), b.bgColor(), eased(a.pct(), b.pct(), pct, a.easing(), own));
+                }
             }
         }
         if (out6 != null) {
@@ -587,31 +608,61 @@ public final class MotionCurve {
     }
 
     /**
-     * 変形のキーフレームの列 {@code k} の進行度 {@code pct}（0〜100）の姿勢: プロパティごとに、宣言したキーフレームの区間を緩急
-     * {@code easing} で
-     * 進め、関数ごとに補間して合成の順に {@code ps} へ掛ける（M9-4 ⑤）。返す配列は {@code ps} のもの。
+     * 変形のキーフレームの列 {@code k} の進行度 {@code pct}（0〜100）の姿勢: プロパティごとに、宣言したキーフレームの区間を、始まりの段の緩急
+     * （書かなければ要素の緩急 {@code own}）で進め、関数ごとに補間して合成の順に {@code ps} へ掛ける（M9-4 ⑤）。返す配列は {@code ps} のもの。
      */
-    static float[] keyframePose(AnimationSpec.TransformTrack k, float pct, EasingFunction easing, PoseScratch ps) {
+    static float[] keyframePose(AnimationSpec.TransformTrack k, float pct, EasingFunction own, PoseScratch ps) {
         ps.reset();
         for (int p = 0; p < 4; p++) {
             float[] pcts = k.pcts()[p];
             double[][] vs = k.values()[p];
             int n = pcts.length;
-            if (n == 1 || pct <= pcts[0]) {
+            if (n == 1) {
                 ps.then(vs[0]);
                 continue;
             }
-            if (pct >= pcts[n - 1]) {
-                ps.then(vs[n - 1]);
-                continue;
-            }
             int i = 0;
-            while (i < n - 2 && pct > pcts[i + 1]) i++;
-            float span = pcts[i + 1] - pcts[i];
-            float t = easing.apply(span > 0f ? Math.clamp((pct - pcts[i]) / span, 0f, 1f) : 0f);
-            ps.thenMix(vs[i], vs[i + 1], t);
+            while (i < n - 2 && pct >= pcts[i + 1]) i++; // 段の時刻ちょうどは、その段から始まる区間
+            float t = eased(pcts[i], pcts[i + 1], pct, k.easings()[p][i], own);
+            if (t == 0f) ps.then(vs[i]);
+            else if (t == 1f) ps.then(vs[i + 1]);
+            else ps.thenMix(vs[i], vs[i + 1], t);
         }
         return ps.trs();
+    }
+
+    /**
+     * 段の列 {@code frames}（進行度の順）でチャネル {@code ch} の {@code pct} を含む区間の始まりの段の位置: 進行度が {@code pct} 以下の、
+     * チャネルを宣言した最後の段（段の時刻ちょうどは、その段から始まる区間。同じ進行度の段は後の宣言が勝つ）。100% は最後の区間の終わり。
+     */
+    private static int intervalStart(List<AnimationSpec.Keyframe> frames, int ch, float pct) {
+        int start = -1;
+        for (int i = 0, n = frames.size(); i < n; i++) {
+            AnimationSpec.Keyframe f = frames.get(i);
+            if (start >= 0 && (f.pct() > pct || f.pct() >= 100f)) break;
+            if ((f.definedChannels() & ch) != 0) start = i;
+        }
+        return Math.max(start, 0);
+    }
+
+    /** 位置 {@code start} の段から始まるチャネル {@code ch} の区間の終わりの段の位置（次に宣言した段。同じ進行度は後の宣言）。無ければ {@code start}。 */
+    private static int intervalEnd(List<AnimationSpec.Keyframe> frames, int ch, int start) {
+        int end = start;
+        for (int i = start + 1, n = frames.size(); i < n; i++) {
+            AnimationSpec.Keyframe f = frames.get(i);
+            if (end != start && f.pct() > frames.get(end).pct()) break;
+            if ((f.definedChannels() & ch) != 0) end = i;
+        }
+        return end;
+    }
+
+    /**
+     * 進行度 {@code from}〜{@code to} の区間の {@code pct} の進みに、始まりの段の緩急 {@code easing}（null は要素の緩急 {@code own}）を掛けた値。
+     * 論理の側の補間（{@link MotionTable#valueAtPct}）も同じ式を使う。
+     */
+    static float eased(float from, float to, float pct, EasingFunction easing, EasingFunction own) {
+        float span = to - from;
+        return (easing != null ? easing : own).apply(span > 0f ? Math.clamp((pct - from) / span, 0f, 1f) : 0f);
     }
 
     private static float lerp(float a, float b, float t) {

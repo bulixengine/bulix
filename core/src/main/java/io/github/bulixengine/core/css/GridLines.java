@@ -38,8 +38,13 @@ public record GridLines(String text, List<Line> lines) {
 
     /** 字句を読む。読めない値は null（初期値の auto）。 */
     public static GridLines parse(String value) {
+        return parse(value, null);
+    }
+
+    /** {@link #parse(String)} の、読んだ値 {@code values}（null なら字句から読む）の版。字句を読み直さない。 */
+    static GridLines parse(String value, List<CssSyntax.ComponentValue> values) {
         if (value == null) return null;
-        List<CssSyntax.ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(value));
+        values = CssSyntax.trim(CssSyntax.valuesOf(value, values));
         List<Line> lines = new ArrayList<>(2);
         int from = 0;
         for (int i = 0; i <= values.size(); i++) {

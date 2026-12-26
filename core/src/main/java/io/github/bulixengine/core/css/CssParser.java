@@ -9,6 +9,7 @@ import io.github.bulixengine.core.css.CssSyntax.Type;
 import io.github.bulixengine.core.css.StyleSheet.CascadeOrigin;
 import io.github.bulixengine.core.css.StyleSheet.ContainerQuery;
 import io.github.bulixengine.core.css.StyleSheet.StyleRule;
+import io.github.bulixengine.core.css.model.EasingFunction;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -161,7 +162,7 @@ public final class CssParser {
          * @param scopeLimit {@code @scope (...) to (<下限>)} の下限（根の直下の規則の主語から外す対象）。無ければ null
          * @param starting   {@code @starting-style} の中か（M7-3b）
          */
-        private record Scope(List<String> layer, List<String> media, List<ContainerQuery> containers,
+        private record Scope(List<String> layer, List<Condition<MediaEnvironment>> media, List<ContainerQuery> containers,
                              List<Selector> parents, List<Selector> rootSelectors,
                              List<Selector> scopeLimit, boolean starting) {
 
@@ -174,8 +175,8 @@ public final class CssParser {
             }
 
             Scope withMedia(String condition) {
-                List<String> next = new ArrayList<>(media);
-                next.add(condition);
+                List<Condition<MediaEnvironment>> next = new ArrayList<>(media);
+                next.add(AtRuleProcessor.mediaQuery(condition));
                 return new Scope(layer, List.copyOf(next), containers, parents, rootSelectors, scopeLimit, starting);
             }
 
@@ -366,7 +367,7 @@ public final class CssParser {
         // ---- アットルール
 
         private static boolean mediaHolds(Scope scope, MediaEnvironment env) {
-            for (String q : scope.media()) if (!AtRuleProcessor.evaluateMediaQuery(q, env)) return false;
+            for (Condition<MediaEnvironment> q : scope.media()) if (!q.holds(env)) return false;
             return true;
         }
 
@@ -517,8 +518,8 @@ public final class CssParser {
 
         /**
          * {@code @keyframes} を型付きのブロック列にする。キーフレームのセレクタは {@code from} / {@code to} /
-         * 0〜100 の割合（カンマで複数）。読めないセレクタのブロックは捨てる。{@code !important} の宣言と
-         * {@code animation-*} は無効（CSS Animations 1 §4.2）。文法に合わない値の宣言も捨てる（M8-4 ③。以前は確かめずに持ち、補間で
+         * 0〜100 の割合（カンマで複数）。読めないセレクタのブロックは捨てる。{@code !important} の宣言と、
+         * {@code animation-timing-function}（段から次の段までの緩急。M9-3B）以外の {@code animation-*} は無効（CSS Animations 1 §4.2）。文法に合わない値の宣言も捨てる（M8-4 ③。以前は確かめずに持ち、補間で
          * 壊れた値を描いた）。
          */
         private static void collectKeyframes(CssSyntax.Rule rule, StyleSheet sheet) {
@@ -535,16 +536,24 @@ public final class CssParser {
                 List<Float> stops = keyframeStops(step.prelude());
                 if (stops == null) continue;
                 Map<String, String> declarations = new LinkedHashMap<>();
+                EasingFunction easing = null;
                 for (Item item : CssSyntax.parseBlockContents(step.block())) {
                     Declaration d = item.declaration();
-                    if (d == null || d.important() || d.name().startsWith("animation")) continue;
+                    if (d == null || d.important()) continue;
+                    String property = d.name().toLowerCase(Locale.ROOT);
+                    boolean ofStep = property.equals(CssProperty.ANIMATION_TIMING_FUNCTION);
+                    if (!ofStep && property.startsWith("animation")) continue;
                     ParsedValue value = ParsedValue.of(d.value());
-                    if (!CompiledDeclarations.accepts(d.name().toLowerCase(Locale.ROOT), value)) continue;
+                    if (!CompiledDeclarations.accepts(property, value)) continue;
+                    if (ofStep) { // 段から次の段までの緩急（CSS Animations 1 §4.3。列なら最初の値）
+                        easing = Easings.of(CssSyntax.split(value.values(), Type.COMMA).getFirst());
+                        continue;
+                    }
                     declarations.remove(d.name());
                     declarations.put(d.name(), value.text());
                 }
                 // 描画の側のチャネルの値は段ごとに 1 度だけ型付きで読み、同じ宣言の複数のセレクタは読んだ値を共有する（M9-4 ③）
-                KeyframeBlock typed = KeyframeBlock.of(stops.getFirst(), java.util.Collections.unmodifiableMap(new LinkedHashMap<>(declarations)));
+                KeyframeBlock typed = KeyframeBlock.of(stops.getFirst(), easing, java.util.Collections.unmodifiableMap(new LinkedHashMap<>(declarations)));
                 for (float stop : stops) blocks.add(typed.at(stop));
             }
             sheet.keyframes.put(name, new Keyframes(name, List.copyOf(blocks)));

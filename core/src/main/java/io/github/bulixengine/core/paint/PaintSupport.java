@@ -49,12 +49,17 @@ final class PaintSupport {
                 && b.def.role() != ElementRole.DOCUMENT && b.def.role() != ElementRole.TEXT;
     }
 
-    /** 背景をキャンバスに譲る要素（背景を持つ html、無ければ背景を持つ body）。根 {@code root} の層から探す。無ければ null。 */
+    /**
+     * 背景をキャンバスに譲る要素（背景を持つ html、無ければ背景を持つ body。CSS Backgrounds 3 §2.11.2）。根 {@code root} の層から探す。無ければ
+     * null。背景を持つかは算出値で決め（{@code html} の {@code background: transparent} は持たない。以前は宣言の有無で決め、body の背景が
+     * 伝わらなかった。M9-3B の 5）、html か body に {@code contain} があれば body からは譲らない（CSS Contain 2 §3）。
+     */
     static SceneLayer canvasBackgroundSource(SceneLayer root) {
         SceneLayer html = childWithRole(root, ElementRole.HTML);
         if (html != null && hasBackground(html)) return html;
         SceneLayer body = childWithRole(html != null ? html : root, ElementRole.BODY);
-        return body != null && hasBackground(body) ? body : null;
+        if (body == null || !hasBackground(body) || body.style.typed().facts.containment != 0) return null;
+        return html != null && html.style.typed().facts.containment != 0 ? null : body;
     }
 
     /** 根の要素（文書の根 {@code root} の子の html。無ければ null）。キャンバスの背景の画像の大きさと位置の基準（CSS Backgrounds 3 §2.11.1）。 */
@@ -95,7 +100,7 @@ final class PaintSupport {
 
     private static boolean hasBackground(SceneLayer box) {
         io.github.bulixengine.core.css.VisualStyle v = box.style.typed().visual;
-        return box.style.typed().declaresBackgroundColor() || !io.github.bulixengine.core.css.ImageLayers.isNone(v.backgroundImage);
+        return (box.style.typed().backgroundColor() >>> 24) != 0 || !io.github.bulixengine.core.css.ImageLayers.isNone(v.backgroundImage);
     }
 
     /**

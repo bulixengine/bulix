@@ -28,9 +28,14 @@ record InlineDeclarations(String source, CompiledDeclarations normal, CompiledDe
             return null;
         }
         if (held instanceof InlineDeclarations d && d.source == text) return d;
-        InlineDeclarations parsed = parse(text, memo);
+        InlineDeclarations parsed = memo != null ? memo.inline(text) : parse(text, null);
         node.setInlineStyle(parsed);
         return parsed;
+    }
+
+    /** 同じ字句の別の実体 {@code text} の組。 */
+    InlineDeclarations of(String text) {
+        return new InlineDeclarations(text, normal, important, normalRevert, impRevert);
     }
 
     /**

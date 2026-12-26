@@ -13,7 +13,7 @@ import java.util.List;
  * 解析した宣言は読んだ列をそのまま渡し、字句しか無い入口（{@code @supports}・CSSOM・ホストが直に書いた表・{@code var()} を置き換えた
  * 後の値・展開器の定数）だけが {@link #parse} で 1 回読む。展開した値は語の列の部分（{@link ShorthandWords#value}）で、読み直さない。</p>
  *
- * <p>値は持ち運ぶだけで保持しない（型付きの値 {@link SpecifiedValue} は字句だけを持つ）。列は読み取り専用として扱う。</p>
+ * <p>値は持ち運ぶだけで保持しない（型付きの値 {@link SpecifiedValue} は、算出で字句を書き換える値の列だけを持つ）。列は読み取り専用として扱う。</p>
  */
 record ParsedValue(String text, List<ComponentValue> values) {
 

@@ -257,6 +257,12 @@ class RemovedTypesGuardTest {
     /** M9-3B ②（2026-12-16）: エンジン独自の属性 {@code <img data-hit-alpha>} の透過の当たり判定（決定 CH。要るなら利用者の Java の側で持つ）。 */
     static final List<String> M9_3B_DELETED_HIT_ALPHA_TYPES = List.of("AlphaMask", "AlphaMaskProvider", "AlphaMasks", "AlphaHitTest");
 
+    /**
+     * M9-3B の残りで消した、字句を引き直す道: 値の文字列から字句の木を引く、プロセスに 1 つの記憶 {@code VALUE_CACHE} と、補間の一括指定を使うたびに
+     * 文字列から読んだ {@code AnimationParser}（宣言のときに {@code MotionShorthands} が展開し、{@code MotionList} の型で持つ）。
+     */
+    static final List<String> M9_3B_DELETED_RETOKENIZE_TYPES = List.of("AnimationParser", "VALUE_CACHE");
+
     /** M6f-7A で消した型（装置の実装は文脈と面だけを作り、窓は描画先だけを返す。クリップボードは platform.window.Clipboard の 1 つ）。 */
     static final List<String> M6F_7A_DELETED_TYPES = List.of("GlRenderBackend", "VkRenderBackend", "GpuApiKind", "HostDevice",
             "SoftwarePresent", "DesktopVideoDecoder", "SurfaceClipboard", "GpuSurfaceHost");
@@ -305,6 +311,7 @@ class RemovedTypesGuardTest {
             Map.entry("窓の方式の段組（M8-7 ⑧。上から組む断片化へ）", M8_7_DELETED_WINDOW_TYPES),
             Map.entry("要素の名前の判定（M9-3C・決定 DM。要素定義の登録表 ElementRegistry と StandardElements へ）", M9_3C_DELETED_ELEMENT_TYPES),
             Map.entry("画像の透過の当たり判定 data-hit-alpha（M9-3B ②・決定 CH。独自の属性を撤去）", M9_3B_DELETED_HIT_ALPHA_TYPES),
+            Map.entry("値の文字列の引き直し（M9-3B。宣言を読むときの型付きの値へ）", M9_3B_DELETED_RETOKENIZE_TYPES),
             Map.entry("補間の 2 本目の持ち手（M9-4 ⑦。書き手 StyleAnimator と表 MotionTable の 1 つへ）", M9_4_DELETED_MOTION_TYPES),
             Map.entry("GL・Vulkan の描画器の包みと装置・窓・動画の内部の写し（M6f-7A。装置の契約 platform へ。描画器はエンジンが面の上に作る）", M6F_7A_DELETED_TYPES),
             Map.entry("コマンドごとに DOM をたどる編集（M6a-9。平文 EditText の位置 1 つへ）", M6A_9_DELETED_EDIT_TYPES),

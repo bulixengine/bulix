@@ -79,6 +79,11 @@ public final class CssExprs {
             return list.size() - 1;
         }
 
+        /** 最後に足した式（無ければ null）。 */
+        LengthResolver.CompiledLength last() {
+            return list == null ? null : list.getLast();
+        }
+
         public CssExprs build() {
             return list == null ? EMPTY : new CssExprs(list.toArray(new LengthResolver.CompiledLength[0]));
         }

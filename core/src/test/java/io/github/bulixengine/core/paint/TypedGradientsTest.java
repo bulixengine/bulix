@@ -11,6 +11,7 @@ import io.github.bulixengine.core.paint.model.Gradients;
 import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.common.view.TestBoxes;
 import io.github.bulixengine.core.css.CssGradient;
+import io.github.bulixengine.core.css.Gradient;
 import io.github.bulixengine.core.css.ImageLayers;
 import io.github.bulixengine.core.paint.BoxDecorations.Rect;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
@@ -28,14 +29,14 @@ class TypedGradientsTest {
     @Test
     void gradientsAreReadOnceWithTheDeclaration() {
         ImageLayers l = ImageLayers.parse("url(a.png), radial-gradient(circle 10px at right 5px bottom 20%, red, blue), -webkit-linear-gradient(red, blue)");
-        assertNull(l.gradientOf(0), "画像の層は勾配を持たない");
-        CssGradient.RadialGradient r = assertInstanceOf(CssGradient.RadialGradient.class, l.gradientOf(1));
-        assertSame(r, l.gradientOf(1), "層の勾配は読んだ 1 つ");
+        assertNull(l.gradientOf(0, 1.0), "画像の層は勾配を持たない");
+        CssGradient.RadialGradient r = assertInstanceOf(CssGradient.RadialGradient.class, l.gradientOf(1, 1.0));
+        assertSame(r, l.gradientOf(1, 1.0), "層の勾配は読んだ 1 つ");
         assertTrue(r.circle());
         assertNull(r.extent(), "明示した半径");
         assertEquals(10f, r.radii(100, 60, VW, VH, 16, 16)[1], 1e-4f, "円は縦も同じ半径");
-        assertTrue(l.gradient(2), "古い書き方も勾配の層として数える");
-        assertNull(l.gradientOf(2), "-webkit- の古い書き方は読まない（以前と同じ）");
+        assertEquals(ImageLayers.Kind.LINEAR_GRADIENT, l.kind(2), "古い書き方も勾配の層として数える");
+        assertNull(l.gradientOf(2, 1.0), "-webkit- の古い書き方は読まない（以前と同じ）");
 
         BoxDecorations.BackgroundLayer a = layer("background:linear-gradient(red, blue), linear-gradient(lime, red)");
         BoxDecorations.BackgroundLayer b = layer("background:linear-gradient(red, blue), linear-gradient(lime, red)");
@@ -45,8 +46,8 @@ class TypedGradientsTest {
 
     @Test
     void keywordsAndFunctionNamesIgnoreCase() {
-        CssGradient.Gradient lower = CssGradient.parse("radial-gradient(circle closest-side at right 10px top 20%, red, blue 40%)");
-        CssGradient.Gradient upper = CssGradient.parse("RADIAL-GRADIENT(CIRCLE Closest-Side AT RIGHT 10PX TOP 20%, RED, BLUE 40%)");
+        Gradient lower = CssGradient.parse("radial-gradient(circle closest-side at right 10px top 20%, red, blue 40%)");
+        Gradient upper = CssGradient.parse("RADIAL-GRADIENT(CIRCLE Closest-Side AT RIGHT 10PX TOP 20%, RED, BLUE 40%)");
         Rect tile = new Rect(0, 0, 100, 60);
         assertEquals(Gradients.shaderGradient(lower, tile.x(), tile.y(), tile.w(), tile.h(), VW, VH, 16, 16), Gradients.shaderGradient(upper, tile.x(), tile.y(), tile.w(), tile.h(), VW, VH, 16, 16));
         assertNull(CssGradient.parse("radial-gradient(at, red, blue)"), "at の後ろに位置が無ければ無効");
@@ -73,14 +74,14 @@ class TypedGradientsTest {
 
     @Test
     void stopPositionsAreCompiledLengthsAndAngles() {
-        CssGradient.Gradient g = CssGradient.parse("linear-gradient(90deg, red calc(50% - 10px), 2em, blue 0, lime 4rem)");
+        Gradient g = CssGradient.parse("linear-gradient(90deg, red calc(50% - 10px), 2em, blue 0, lime 4rem)");
         Gradients.ResolvedStops s = Gradients.resolveStops(g.stops(), 100, 0xFF000000, VW, VH, 10, 20);
         assertEquals(0.40f, s.positions()[0], 1e-5f, "calc(50% − 10px) は線の長さ 100px で 40px");
         assertEquals(0.40f, s.positions()[1], 1e-5f, "0 は前の停止点へ揃える");
         assertEquals(0.80f, s.positions()[2], 1e-5f, "4rem は根の字の大きさ");
         assertEquals(0.40f, s.hints()[0], 1e-5f, "2em（20px）のヒントは区間 [0.4, 0.4] の中へ収める");
 
-        CssGradient.Gradient conic = CssGradient.parse("conic-gradient(red calc(45deg + 45deg), blue 0.5turn, lime 75%)");
+        Gradient conic = CssGradient.parse("conic-gradient(red calc(45deg + 45deg), blue 0.5turn, lime 75%)");
         Gradients.ResolvedStops a = Gradients.resolveStops(conic.stops(), 1, 0xFF000000, VW, VH, 16, 16);
         assertEquals(0.25f, a.positions()[0], 1e-5f, "角度の式は読むときに割合へ");
         assertEquals(0.50f, a.positions()[1], 1e-5f);
@@ -90,7 +91,7 @@ class TypedGradientsTest {
     /** 素の {@code currentcolor} の停止点は描く要素の {@code color}。同じ宣言でも要素ごとに違う色になる。 */
     @Test
     void currentColorStopsTakeEachElementsColor() {
-        CssGradient.Gradient g = CssGradient.parse("linear-gradient(CurrentColor, currentcolor)");
+        Gradient g = CssGradient.parse("linear-gradient(CurrentColor, currentcolor)");
         assertTrue(g.stops().getFirst().currentColor());
         int[] px = render("<style>html,body{margin:0;background:#fff}div{position:absolute;top:0;width:40px;height:40px;"
                 + "background:linear-gradient(currentcolor, currentcolor)}</style>"

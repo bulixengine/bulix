@@ -260,7 +260,7 @@ public class ModernValuesAndSelectorsTest {
 
     @Test
     public void testConicGradientWithFromAndPosition() {
-        CssGradient.Gradient g = CssGradient.parse("conic-gradient(from 90deg at 25% 75%, red, blue 50%, lime)");
+        Gradient g = CssGradient.parse("conic-gradient(from 90deg at 25% 75%, red, blue 50%, lime)");
         ConicGradient conic = assertInstanceOf(ConicGradient.class, g);
         assertEquals(90, conic.from(), 1e-9);
         assertEquals(25f, conic.center().x().offset().value(), 1e-6);

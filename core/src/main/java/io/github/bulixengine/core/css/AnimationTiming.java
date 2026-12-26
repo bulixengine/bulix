@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * {@code animation} の時間まわりの指定（名前・長さ・遅延・回数・方向・fill・イージング）と、
- * 経過時間から {@code @keyframes} の進行度への変換。読み取りは {@code core.css.AnimationParser}。
+ * 経過時間から {@code @keyframes} の進行度への変換。スタイルの型付きの値（{@link MotionList}）から {@link #of} で組む。
  *
  * @param name   適用する {@code @keyframes} の名前
  * @param easing 緩急（スタイルの側が 1 度だけ読んだ型付きの値。M9-4 ③）
@@ -21,11 +21,31 @@ public record AnimationTiming(String name, int durationMs, int delayMs, float it
         this(name, durationMs, delayMs, iterationCount, direction, fillMode, easing, false);
     }
 
-    /** 方向と fill は CSS の語（{@code alternate}・{@code forwards} など）で渡す。読めなければ既定。 */
-    public static AnimationTiming of(String name, int durationMs, int delayMs, float iterationCount,
-                                     String direction, String fillMode, EasingFunction easing, boolean paused) {
-        return new AnimationTiming(name, Math.max(1, durationMs), delayMs, iterationCount,
-                AnimationSpec.Direction.fromCss(direction), AnimationSpec.FillMode.fromCss(fillMode), easing, paused);
+    /**
+     * スタイルの {@code animation-*} から、動かす 1 つの組: {@code @keyframes} の在る名前（{@code known}）のうち最後のもの（後の組が前の組を
+     * 上書きする。CSS Animations 1 §3）。名前が無い・{@code none}・どれも在らないなら null。
+     * LIMITATION(制約): 1 つの要素が同時に動かすアニメーションは 1 つ
+     */
+    public static AnimationTiming of(VisualStyle v, java.util.function.Predicate<String> known) {
+        MotionList names = v.animationName;
+        for (int i = names == null ? -1 : names.size() - 1; i >= 0; i--) {
+            String name = MotionList.name(names, i);
+            if (name == null || !known.test(name)) continue;
+            int duration = MotionList.milliseconds(v.animationDuration, i);
+            float count = MotionList.count(v.animationIterationCount, i);
+            if (duration == 0 && Float.isInfinite(count)) count = 1f; // 長さ 0 の回は、無限に重ねても 0 秒で終わる（Web Animations 1 §4.6.2）
+            return new AnimationTiming(name, Math.max(1, duration), MotionList.milliseconds(v.animationDelay, i), count, MotionList.direction(v.animationDirection, i),
+                    MotionList.fill(v.animationFillMode, i), MotionList.easing(v.animationTimingFunction, i),
+                    MotionList.paused(v.animationPlayState, i));
+        }
+        return null;
+    }
+
+    /** {@code animation-name} が {@code none} でない名前を挙げるか。 */
+    public static boolean declares(VisualStyle v) {
+        MotionList names = v.animationName;
+        for (int i = 0, n = names == null ? 0 : names.size(); i < n; i++) if (MotionList.name(names, i) != null) return true;
+        return false;
     }
 
     /** {@code transition-property} に書かれたショートハンド {@code shorthand} が、ロングハンド {@code property} を含むか（再帰）。 */

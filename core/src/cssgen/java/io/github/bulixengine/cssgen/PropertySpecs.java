@@ -56,6 +56,7 @@ final class PropertySpecs {
             "-webkit-border-image", "border-image", "-webkit-text-stroke",
             "mask", "-webkit-mask", "-webkit-mask-image", "-webkit-mask-position", "-webkit-mask-size", "-webkit-mask-repeat",
             "-webkit-mask-origin", "-webkit-mask-clip", "-webkit-mask-composite", "-webkit-mask-mode", "-webkit-clip-path", "-webkit-backdrop-filter", "-webkit-app-region",
+            "transition", "animation",
             // 論理のショートハンドは論理のロングハンドへ分ける（物理へ写すのは算出の前。M7-3a）。border-inline は辺のショートハンドへ
             "margin-inline", "margin-block", "padding-inline", "padding-block", "inset-inline", "inset-block",
             "border-inline", "border-block",
@@ -407,7 +408,7 @@ final class PropertySpecs {
 
         section("描画", Api.VISUAL, Group.VISUAL);
         paint("background-color", "transparent", COLOR).animatable().channel("CH_BG_COLOR").syntax("<color>");
-        paint("background-image", "none", LIST).opaque().typed("css.ImageLayers").syntax("[ <image> | none ]#");
+        paint("background-image", "none", LIST).typed("css.ImageLayers").syntax("[ <image> | none ]#");
         paint("background-position", "0% 0%", LIST).animatable().typed("css.LayerPositions").syntax("<bg-position>#");
         paint("background-size", "auto", LIST).animatable().typed("css.LayerSizes").syntax("<bg-size>#");
         paint("background-repeat", "repeat", LIST).typed("css.LayerRepeats").syntax("<repeat-style>#");
@@ -423,6 +424,7 @@ final class PropertySpecs {
         paint("opacity", "1", NUMBER).animatable().channel("CH_OPACITY").syntax("<number> | <percentage> | auto"); // auto は草案（WPT opacity-auto-valid.tentative）
         paint("transform", "none", LIST).animatable().channel("CH_TRANSFORM").typed("css.TransformList").syntax("none | <transform-function>+");
         paint("transform-origin", "50% 50%", LIST).animatable().typed("css.TransformOrigin").syntax("left | center | right | top | bottom | <length-percentage> | [ left | center | right | <length-percentage> ] [ top | center | bottom | <length-percentage> ] <length>? | [ [ center | left | right ] && [ center | top | bottom ] ] <length>?");
+        paintKeyword("transform-box", "PropertyKeywords.TransformBox", "VIEW_BOX").syntax("content-box | border-box | fill-box | stroke-box | view-box");
         // 個別変形プロパティ・書字方向・段区切り
         layout("rotate", "none", OTHER).animatable().channel("CH_TRANSFORM").typed("css.TransformList::rotate").syntax("none | <angle> | [ x | y | z | <number>{3} ] && <angle>");
         layout("translate", "none", OTHER).animatable().channel("CH_TRANSFORM").typed("css.TransformList::translate").syntax("none | <length-percentage> [ <length-percentage> <length>? ]?");
@@ -436,6 +438,8 @@ final class PropertySpecs {
         paintKeyword("isolation", "CssKeywords.Isolation", "AUTO");
         // クリップ・マスク・背景のフィルター。どれも重ねの文脈を作り、層に描いて合成する
         paint("clip-path", "none", OTHER).animatable().typed("css.ClipPath").syntax("<url> | [ <basic-shape> || [ <geometry-box> | half-border-box ] ] | none");
+        // CSS Masking 1 付録 A（古い clip。絶対配置の箱だけを切る）
+        paint("clip", "auto", OTHER).typed("css.ClipPath::parseClip").syntax("rect( [ <length> | auto ]#{4} ) | rect( [ <length> | auto ]{4} ) | auto");
         paint("backdrop-filter", "none", LIST).animatable().typed("css.FilterList").syntax("none | <filter-value-list>");
         paint("mask-image", "none", LIST).typed("css.ImageLayers").syntax("[ <image> | none ]#");
         paint("mask-position", "0% 0%", LIST).typed("css.LayerPositions").syntax("<position>#");
@@ -464,24 +468,24 @@ final class PropertySpecs {
         // CSSOM View §13: プログラムからのスクロールを減速して進めるか
         paintKeyword("scroll-behavior", "PropertyKeywords.ScrollBehavior", "AUTO").api(Api.OTHER).syntax("auto | smooth");
 
-        section("トランジション・アニメーション（読み手がショートハンドとロングハンドを両方読む）", Api.OTHER, Group.VISUAL);
-        paint("transition-property", "all", LIST).opaque().syntax("none | [ all | <custom-ident except none> ]#");
-        paint("transition-duration", "0s", TIME).syntax("<time [0,∞]>#");
-        paint("transition-delay", "0s", TIME).syntax("<time>#");
-        paint("transition-timing-function", "ease", LIST).syntax("<easing-function>#");
-        paintShorthand("transition", null,
+        section("トランジション・アニメーション", Api.OTHER, Group.VISUAL);
+        paint("transition-property", "all", LIST).typed("css.MotionList::properties").opaque().syntax("none | [ all | <custom-ident except none> ]#");
+        paint("transition-duration", "0s", TIME).typed("css.MotionList::times").syntax("<time [0,∞]>#");
+        paint("transition-delay", "0s", TIME).typed("css.MotionList::times").syntax("<time>#");
+        paint("transition-timing-function", "ease", LIST).typed("css.MotionList::easings").syntax("<easing-function>#");
+        paintShorthand("transition", "MotionShorthands::transition",
                 "transition-property", "transition-duration", "transition-delay", "transition-timing-function")
                 .syntax("[ [ none | all | <custom-ident> ] || <time [0,∞]> || <easing-function> || <time>"
                         + " || [ normal | allow-discrete ] ]#");
-        paint("animation-name", "none", LIST).opaque().syntax("[ none | <custom-ident except none> | <string> ]#");
-        paint("animation-duration", "0s", TIME).syntax("[ auto | <time [0,∞]> ]#");
-        paint("animation-delay", "0s", TIME).syntax("<time>#");
-        paint("animation-timing-function", "ease", LIST).syntax("<easing-function>#");
-        paint("animation-iteration-count", "1", LIST).syntax("[ infinite | <number [0,∞]> ]#");
-        paint("animation-direction", "normal", LIST).syntax("[ normal | reverse | alternate | alternate-reverse ]#");
-        paint("animation-fill-mode", "none", LIST).syntax("[ none | forwards | backwards | both ]#");
-        paint("animation-play-state", "running", LIST).syntax("[ running | paused ]#"); // 止めている間は経過が進まない（CSS Animations 1 §3.10）
-        paintShorthand("animation", null, "animation-name", "animation-duration", "animation-delay", "animation-timing-function",
+        paint("animation-name", "none", LIST).typed("css.MotionList::names").opaque().syntax("[ none | <custom-ident except none> | <string> ]#");
+        paint("animation-duration", "0s", TIME).typed("css.MotionList::times").syntax("[ auto | <time [0,∞]> ]#");
+        paint("animation-delay", "0s", TIME).typed("css.MotionList::times").syntax("<time>#");
+        paint("animation-timing-function", "ease", LIST).typed("css.MotionList::easings").syntax("<easing-function>#");
+        paint("animation-iteration-count", "1", LIST).typed("css.MotionList::counts").syntax("[ infinite | <number [0,∞]> ]#");
+        paint("animation-direction", "normal", LIST).typed("css.MotionList::directions").syntax("[ normal | reverse | alternate | alternate-reverse ]#");
+        paint("animation-fill-mode", "none", LIST).typed("css.MotionList::fills").syntax("[ none | forwards | backwards | both ]#");
+        paint("animation-play-state", "running", LIST).typed("css.MotionList::playStates").syntax("[ running | paused ]#"); // 止めている間は経過が進まない（CSS Animations 1 §3.10）
+        paintShorthand("animation", "MotionShorthands::animation", "animation-name", "animation-duration", "animation-delay", "animation-timing-function",
                 "animation-iteration-count", "animation-direction", "animation-fill-mode", "animation-play-state")
                 .syntax("[ [ auto | <time [0,∞]> ] || <easing-function> || <time> || [ infinite | <number [0,∞]> ]"
                         + " || [ normal | reverse | alternate | alternate-reverse ] || [ none | forwards | backwards | both ]"

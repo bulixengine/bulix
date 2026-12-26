@@ -118,7 +118,7 @@ class TypedVisualValuesTest {
 
     @Test
     void clipPathsResolveAgainstTheReferenceBox() {
-        ClipShape.Context ctx = ClipShape.Context.of(new float[]{0, 0, 200, 100}, new float[]{10, 10, 180, 80}, new float[]{20, 20, 160, 60},
+        ClipShape.Context ctx = ClipShape.Context.of(new float[]{0, 0, 200, 100}, new float[]{10, 10, 180, 80}, new float[]{20, 20, 160, 60}, new float[4], null,
                 800, 600, 16, 16);
         assertShape(ClipShape.of(ClipPath.parse("inset(10% round 5px)"), ctx), ClipShape.of(ClipPath.parse("INSET(10%   ROUND 5PX)"), ctx));
         assertShape(ClipShape.of(ClipPath.parse("circle(50px at right 10px top 20px)"), ctx),
@@ -137,12 +137,33 @@ class TypedVisualValuesTest {
         assertTrue(poly.evenOdd());
         assertArrayEquals(new float[]{0, 0, 200, 100}, poly.bounds(), 1e-4f);
         assertNotNull(ClipShape.of(ClipPath.parse("path('M 0 0 L 10 0 L 10 10 Z')"), ctx));
-        for (String v : new String[]{"circle(banana)", "url(#c)", "border-box", "inset(1px) circle()"}) {
+        for (String v : new String[]{"circle(banana)", "url(#c)", "inset(1px) circle()"}) {
             ClipPath c = ClipPath.parse(v);
             assertFalse(c.isNone(), v + " は none ではない（重ねの文脈を作る）");
             assertNull(ClipShape.of(c, ctx), v + " は切らない");
         }
         assertNull(ClipShape.of(ClipPath.parse("circle(calc(10px - 20px))"), ctx), "解いて負になる半径は切らない");
+        assertArrayEquals(new float[]{20, 90, 180, 100, 20, 20, 0, 0, 10, 10, 0, 0},
+                ClipShape.of(ClipPath.parse("inset(90% 10% 0 round 10% 10% 0 0)"), ctx).data(), 1e-4f, "半径の % は基準の箱に対して");
+    }
+
+    /** {@code rect()}・{@code xywh()} と箱だけの値（CSS Shapes 1 §3.1・Masking 1 §5.1。M9-3B の 5。以前は切らなかった）。 */
+    @Test
+    void rectanglesAndBoxesResolveToInsets() {
+        ClipShape corners = new ClipShape(ClipShape.Kind.INSET, new float[]{0, 0, 200, 100, 30, 5, 0, 0, 30, 5, 0, 0}, false);
+        ClipShape.Context ctx = ClipShape.Context.of(new float[]{0, 0, 200, 100}, new float[]{10, 10, 180, 80}, new float[]{20, 20, 160, 60},
+                new float[]{1, 2, 3, 4}, corners, 800, 600, 16, 16);
+        assertArrayEquals(new float[]{20, 10, 150, 90}, ClipShape.of(ClipPath.parse("rect(10px 150px 90% 10%)"), ctx).bounds(), 1e-4f,
+                "どの値も箱の左上から測る");
+        assertArrayEquals(new float[]{0, 0, 200, 100}, ClipShape.of(ClipPath.parse("rect(auto auto auto auto)"), ctx).bounds(), 1e-4f);
+        ClipShape empty = ClipShape.of(ClipPath.parse("rect(50px 20px 10px 80px)"), ctx);
+        assertArrayEquals(new float[]{80, 50, 80, 50}, empty.bounds(), 1e-4f, "右が左より手前なら大きさ 0（入れ替えない）");
+        assertArrayEquals(new float[]{15, 14, 65, 46}, ClipShape.of(ClipPath.parse("xywh(5px 5% 50px 40%) padding-box"), ctx).bounds(), 1e-4f);
+        assertArrayEquals(new float[]{0, 0, 200, 100, 30, 5, 0, 0, 30, 5, 0, 0}, ClipShape.of(ClipPath.parse("border-box"), ctx).data(), 1e-4f,
+                "箱だけの値は border-radius の角を含む");
+        assertArrayEquals(new float[]{10, 10, 190, 90, 20, 0, 0, 0, 20, 0, 0, 0}, ClipShape.of(ClipPath.parse("padding-box"), ctx).data(), 1e-4f,
+                "内側の箱の角は、枠の太さだけ小さい");
+        assertArrayEquals(new float[]{-4, -1, 202, 103}, ClipShape.of(ClipPath.parse("margin-box"), ctx).bounds(), 1e-4f);
     }
 
     /** 算出値は文字列を持たず型付きの値。重ねの文脈は none でない値で作り、描けない値は効果を持たない。 */

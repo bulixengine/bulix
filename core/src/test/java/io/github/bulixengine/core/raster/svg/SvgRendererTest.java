@@ -42,6 +42,52 @@ class SvgRendererTest {
         assertEquals(0xFF000000, px(p, 5, 5));
     }
 
+    /** {@code <pattern>}（SVG 2 §14.3）: 2 種類の単位・{@code viewBox}・{@code patternTransform}・{@code href} の継承。以前は図形ごと描かなかった。 */
+    @Test
+    void patternsTileTheFill() {
+        String two = "<rect width='5' height='10' fill='#ff0000'/><rect x='5' width='5' height='10' fill='#0000ff'/>";
+        Pixmap p = draw("<svg width='40' height='20'><defs><pattern id='p' patternUnits='userSpaceOnUse' x='2' width='10' height='10'>" + two
+                + "</pattern></defs><rect width='30' height='20' fill='url(#p)'/></svg>", 40, 20);
+        for (int x : new int[]{3, 13, 23}) assertEquals(0xFFFF0000, px(p, x, 15), "赤の列 " + x);
+        for (int x : new int[]{0, 8, 18, 28}) assertEquals(0xFF0000FF, px(p, x, 5), "青の列 " + x);
+        assertEquals(0, px(p, 32, 5), "図形の外は塗らない");
+
+        Pixmap box = draw("<svg width='40' height='20'><defs><pattern id='p' width='.5' height='1' patternContentUnits='objectBoundingBox'>"
+                + "<rect width='.25' height='1' fill='#ff0000'/></pattern></defs><rect x='10' width='20' height='20' fill='url(#p)'/></svg>", 40, 20);
+        assertEquals(0xFFFF0000, px(box, 12, 10));
+        assertEquals(0, px(box, 17, 10));
+        assertEquals(0xFFFF0000, px(box, 22, 10), "既定の単位は形の箱の割合（2 枚並ぶ）");
+
+        Pixmap view = draw("<svg width='40' height='20'><defs><pattern id='q' viewBox='0 0 10 10' width='20' height='20' patternUnits='userSpaceOnUse'>" + two
+                + "</pattern><pattern id='p' href='#q' patternTransform='translate(10 0)'/></defs><rect width='40' height='20' fill='url(#p)'/></svg>", 40, 20);
+        assertEquals(0xFFFF0000, px(view, 15, 10), "viewBox が中身を 2 倍にし、patternTransform が 10 ずらす");
+        assertEquals(0xFF0000FF, px(view, 25, 10));
+        assertEquals(0xFF0000FF, px(view, 5, 10));
+    }
+
+    @Test
+    void patternsFadeScaleAndStopAtCycles() {
+        String svg = "<svg width='20' height='20' viewBox='0 0 10 10'><defs><pattern id='p' patternUnits='userSpaceOnUse' width='2' height='10'>"
+                + "<rect width='1' height='10' fill='#ff0000'/></pattern></defs><rect width='10' height='10' fill='url(#p)' fill-opacity='.5'/></svg>";
+        Pixmap p = draw(svg, 40, 40);
+        assertNear(0x80FF0000, px(p, 1, 20), 1);
+        assertNear(0x80FF0000, px(p, 2, 20), 1);
+        assertEquals(0, px(p, 5, 20), "タイルは画面の画素数で描く（拡大しても縁が滲まない）");
+        Pixmap cycle = draw("<svg width='20' height='20'><defs><pattern id='p' patternUnits='userSpaceOnUse' width='10' height='10'>"
+                + "<rect width='10' height='10' fill='url(#p)'/></pattern></defs><rect width='20' height='20' fill='url(#p)'/></svg>", 20, 20);
+        assertEquals(0, px(cycle, 5, 5));
+        Pixmap fallback = draw("<svg width='20' height='20'><defs><pattern id='p' width='0' height='1'/></defs>"
+                + "<rect width='20' height='20' fill='url(#p) #00ff00'/></svg>", 20, 20);
+        assertEquals(0xFF00FF00, px(fallback, 5, 5), "塗れないパターンは控えの色");
+    }
+
+    /** 属性の {@code rotate(90,)} は誤りで、変換しない（以前は末尾の空の引数を捨てて回した）。 */
+    @Test
+    void aTrailingCommaInvalidatesTheTransformAttribute() {
+        Pixmap p = draw("<svg width='20' height='20'><rect width='10' height='10' fill='#00ff00' transform='rotate(90,)'/></svg>", 20, 20);
+        assertEquals(0xFF00FF00, px(p, 5, 5));
+    }
+
     @Test
     void viewBoxScalesUserSpaceToOutput() {
         Pixmap p = draw("<svg width='10' height='10' viewBox='0 0 100 100'><rect x='50' width='50' height='100' fill='#00ff00'/></svg>", 20, 20);

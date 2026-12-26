@@ -73,22 +73,22 @@ public class StyleAnimatorTest {
 
     @Test
     public void parsesTransitionShorthandListAndCyclesLonghands() {
-        List<TransitionTiming> list = AnimationParser.parseTransitions(
-                styleOf("transition: width 2s 0.5s linear, height 300ms ease-in"));
+        List<TransitionTiming> list = TransitionStarts.of(
+                styleOf("transition: width 2s 0.5s linear, height 300ms ease-in").typed());
         assertEquals(2, list.size());
-        assertEquals(new TransitionTiming("width", 2000, 500, io.github.bulixengine.core.css.model.EasingFunction.of("linear")), list.get(0));
-        assertEquals(new TransitionTiming("height", 300, 0, io.github.bulixengine.core.css.model.EasingFunction.of("ease-in")), list.get(1));
+        assertEquals(new TransitionTiming("width", 2000, 500, io.github.bulixengine.core.css.Easings.of("linear")), list.get(0));
+        assertEquals(new TransitionTiming("height", 300, 0, io.github.bulixengine.core.css.Easings.of("ease-in")), list.get(1));
 
-        List<TransitionTiming> cycled = AnimationParser.parseTransitions(
-                styleOf("transition-property: width, height, margin-left; transition-duration: 1s, 2s; transition-delay: 100ms"));
+        List<TransitionTiming> cycled = TransitionStarts.of(
+                styleOf("transition-property: width, height, margin-left; transition-duration: 1s, 2s; transition-delay: 100ms").typed());
         assertEquals(List.of(1000, 2000, 1000), cycled.stream().map(TransitionTiming::durationMs).toList());
         assertEquals(List.of(100, 100, 100), cycled.stream().map(TransitionTiming::delayMs).toList());
 
-        assertEquals(List.of("none"), AnimationParser.parseTransitions(styleOf("transition: none")).stream()
+        assertEquals(List.of("none"), TransitionStarts.of(styleOf("transition: none").typed()).stream()
                 .map(TransitionTiming::property).toList());
         assertEquals("height", AnimationTiming.transitionFor(list, "height").property());
         assertEquals("all", AnimationTiming.transitionFor(
-                AnimationParser.parseTransitions(styleOf("transition: all 1s")), "padding-left").property());
+                TransitionStarts.of(styleOf("transition: all 1s").typed()), "padding-left").property());
     }
 
     @Test

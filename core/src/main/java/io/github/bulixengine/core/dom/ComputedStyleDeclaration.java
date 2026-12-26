@@ -1,10 +1,7 @@
 package io.github.bulixengine.core.dom;
 
-import io.github.bulixengine.core.css.TransitionTiming;
 import io.github.bulixengine.web.CSSStyleDeclaration;
 import io.github.bulixengine.web.DOMException;
-import io.github.bulixengine.core.css.AnimationParser;
-import io.github.bulixengine.core.css.AnimationTiming;
 import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.CssNumbers;
 import io.github.bulixengine.core.css.model.AnimationSpec;
@@ -23,8 +20,7 @@ import java.util.Locale;
  * {@code NoModificationAllowedError}。
  *
  * <p>列挙（{@code length}・{@code item}）は対応する全部のロングハンドを名前の順に並べ、続けてカスタムプロパティ
- * （CSSOM §6.7.2: 算出スタイルの宣言は宣言の有無に依らない）。誰も指定していないロングハンドは初期値を返し、
- * {@code transition-*}・{@code animation-*} は一括指定と各ロングハンドを合わせた組から求める。</p>
+ * （CSSOM §6.7.2: 算出スタイルの宣言は宣言の有無に依らない）。誰も指定していないロングハンドは初期値を返す。</p>
  *
  * <p>補間の途中（遷移・キーフレーム）の要素は、描画の側で補間するプロパティ（{@code transform}・{@code opacity}・{@code color}・
  * {@code background-color}）もその時刻の値を返す（CSS Animations 1 §3・CSS Transitions 1 §2 の算出値。変形は {@code matrix(…)}）。値は
@@ -42,21 +38,13 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
     }
 
     @Nullable
-    private final ComputedStyle computed;
-    @Nullable
     private final Style style;
-    @Nullable
-    private List<TransitionTiming> lazyTransitions;
     @Nullable
     private final LayoutQuery.BoxMetrics box;
     @Nullable
     private final LayoutQuery.Moving moving;
-    @Nullable
-    private AnimationTiming lazyAnimation;
-    private boolean animationRead;
 
     ComputedStyleDeclaration(@Nullable ComputedStyle style, @Nullable LayoutQuery.BoxMetrics box, @Nullable LayoutQuery.Moving moving) {
-        this.computed = style;
         this.style = style != null ? style.typed() : null;
         this.box = box;
         this.moving = style != null ? moving : null;
@@ -120,14 +108,6 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
             String m = movingValue(name);
             if (m != null) return m;
         }
-        if (name.startsWith("transition-")) {
-            String t = transitionLonghand(name);
-            if (t != null) return t;
-        }
-        if (name.startsWith("animation-")) {
-            String a = animationLonghand(name);
-            if (a != null) return a;
-        }
         String value = style.cssomProperty(name);
         if (value != null && !value.isEmpty()) return io.github.bulixengine.core.css.CalcSimplifier.computed(name, value);
         PropertyRegistry.Property p = name.startsWith("--") ? null : PropertyRegistry.get(name);
@@ -138,29 +118,6 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
             return rgb(io.github.bulixengine.core.css.ColorParser.parseColor(p.initial()));
         }
         return p.initial();
-    }
-
-    /** {@code transition-*} の算出値: 一括指定と各ロングハンドを合わせたプロパティごとの組を、カンマ区切りで並べる。 */
-    @Nullable
-    private String transitionLonghand(String name) {
-        if (computed == null) return null;
-        List<TransitionTiming> ts = lazyTransitions;
-        if (ts == null) lazyTransitions = ts = AnimationParser.parseTransitions(computed);
-        if (ts.isEmpty()) return null;
-        StringBuilder sb = new StringBuilder();
-        for (TransitionTiming t : ts) {
-            if (!sb.isEmpty()) sb.append(", ");
-            switch (name) {
-                case "transition-property" -> sb.append(t.property());
-                case "transition-duration" -> sb.append(seconds(t.durationMs()));
-                case "transition-delay" -> sb.append(seconds(t.delayMs()));
-                case "transition-timing-function" -> sb.append(t.easing().text());
-                default -> {
-                    return null;
-                }
-            }
-        }
-        return sb.toString();
     }
 
     /** 補間の途中の値（効いているチャネルのプロパティだけ。ほかは null）。 */
@@ -199,48 +156,11 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
         return sb.append(')').toString();
     }
 
-    /** {@code animation-*} の算出値: 一括指定と各ロングハンドを合わせた 1 組（名前が無い・{@code none} なら null で初期値）。 */
-    @Nullable
-    private String animationLonghand(String name) {
-        if (computed == null) return null;
-        if (!animationRead) {
-            animationRead = true;
-            lazyAnimation = AnimationParser.parse(computed, word -> !isNumber(word)); // 名前は @keyframes の有無に依らない
-        }
-        AnimationTiming a = lazyAnimation;
-        if (a == null) return null;
-        return switch (name) {
-            case "animation-name" -> a.name();
-            case "animation-duration" -> seconds(a.durationMs());
-            case "animation-delay" -> seconds(a.delayMs());
-            case "animation-timing-function" -> a.easing().text();
-            case "animation-iteration-count" -> Float.isInfinite(a.iterationCount()) ? "infinite" : CssNumbers.trimmed(a.iterationCount(), 4);
-            case "animation-direction" -> a.direction().name().toLowerCase(Locale.ROOT).replace('_', '-');
-            case "animation-fill-mode" -> a.fillMode().name().toLowerCase(Locale.ROOT).replace('_', '-');
-            case "animation-play-state" -> a.paused() ? "paused" : "running";
-            default -> null;
-        };
-    }
-
-    private static boolean isNumber(String word) {
-        try {
-            Float.parseFloat(word);
-            return true;
-        } catch (NumberFormatException e) {
-            return false;
-        }
-    }
-
     /** 色の算出値の表記（{@code rgb(r, g, b)}、半透明なら {@code rgba(…)}。StyleProperties の生成物と同じ書き方）。 */
     private static String rgb(int argb) {
         int a = (argb >>> 24) & 0xFF, r = (argb >>> 16) & 0xFF, g = (argb >>> 8) & 0xFF, b = argb & 0xFF;
         if (a == 0xFF) return "rgb(" + r + ", " + g + ", " + b + ")";
         return argb == 0 ? "rgba(0, 0, 0, 0)" : "rgba(" + r + ", " + g + ", " + b + ", " + io.github.bulixengine.core.css.CssNumbers.alpha8(a) + ")";
-    }
-
-    /** ミリ秒を CSS の秒の表記へ（300 → {@code 0.3s}）。 */
-    private static String seconds(int ms) {
-        return java.math.BigDecimal.valueOf(ms, 3).stripTrailingZeros().toPlainString() + "s";
     }
 
     @Nullable

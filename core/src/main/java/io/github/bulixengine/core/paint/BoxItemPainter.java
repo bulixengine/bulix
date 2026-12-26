@@ -2,6 +2,7 @@ package io.github.bulixengine.core.paint;
 
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
+import io.github.bulixengine.core.paint.scene.Transform2D;
 import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.LengthResolver;
 import io.github.bulixengine.core.css.Style;
@@ -255,24 +256,26 @@ final class BoxItemPainter {
         String id = box.key();
 
         float opacity = Style.num(st.visual.opacity, 1.0f);
-        float[] tr = anim.transformOf(box);
-        float tx = tr[0], ty = tr[1], sx = tr[2], sy = tr[3];
-        float rot = tr[4];
+        Transform2D tr = box.transform; // 変形と原点は層を作るときに 1 度だけ解いた値（M9-3B）
+        float tx = 0f, ty = 0f, sx = 1f, sy = 1f, rot = 0f, ox = 0.5f, oy = 0.5f;
+        if (tr != null) {
+            tx = tr.tx();
+            ty = tr.ty();
+            sx = tr.sx();
+            sy = tr.sy();
+            rot = tr.rotate();
+            ox = tr.originX();
+            oy = tr.originY();
+        }
 
-        AnimationSpec animDef = anim.parseAnimationDef(box.style, box.w, box.h, color, bgColor);
+        AnimationSpec animDef = anim.parseAnimationDef(box.style, Transform2D.refW(box), Transform2D.refH(box), color, bgColor);
         AnimationSpec colorBgAnim = animDef.isEmpty() ? AnimationSpec.NONE : animDef.withChannels(AnimationSpec.CH_COLOR | AnimationSpec.CH_BG_COLOR);
         int transDur = transitionMs(box.style);
         boolean interactive = box.interactive();
 
-        float ox = 0.5f, oy = 0.5f;
         ItemProps anchorEvents = scratchAnchorProps.reset();
         if (parentId != null) anchorEvents.parentId(parentId);
-        if (tr.length > 5 && tr[5] != 0f) anchorEvents.skew(tr[5]);
-        if (st.visual.transformOrigin != null) {
-            float[] origin = st.visual.transformOrigin.fractions(box.w, box.h, rootW, rootH, st.inherited.fontSize, st.inherited.rootFontSizePx);
-            ox = origin[0];
-            oy = origin[1];
-        }
+        if (tr != null && tr.skew() != 0f) anchorEvents.skew(tr.skew());
 
         // 算出済みの font-size をそのまま運ぶ。描画側は書体の em からの倍率に直す。
         // 以前は 16 倍した「倍率」を渡し、描画側が 12 で割るという二重の換算だった。

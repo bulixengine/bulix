@@ -489,7 +489,7 @@ public final class Layerization {
      * （{@link SceneLayerProps} がスタッキングを決めるのと同じ値）。
      */
     private static boolean groupEffects(SceneLayer l, boolean isolates) {
-        if (l.clip != null) return true;
+        if (l.clip != null && !l.cutsRect()) return true; // 古い clip の矩形は層を作らない（祖先の overflow と同じ）
         LayerEffects e = l.effects;
         if (e != null && (e.opacity() < 1f || !e.filters().isEmpty() || e.blendMode() != BlendMode.NORMAL
                 || e.masked() || e.hasBackdrop() || (isolates && e.isolate()))) return true;

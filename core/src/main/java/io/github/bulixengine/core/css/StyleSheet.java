@@ -141,10 +141,10 @@ public class StyleSheet {
         boolean changed = false;
         for (int i = 0, rn = rules.size(); i < rn; i++) {
             StyleRule rule = rules.get(i);
-            List<String> mq = rule.mediaQueries;
+            List<Condition<CssParser.MediaEnvironment>> mq = rule.mediaQueries;
             boolean active = true;
             for (int j = 0, qn = mq.size(); j < qn; j++) {
-                if (!AtRuleProcessor.evaluateMediaQuery(mq.get(j), next)) {
+                if (!mq.get(j).holds(next)) {
                     active = false;
                     break;
                 }
@@ -176,10 +176,10 @@ public class StyleSheet {
         rules = RuleSet.of(sorted);
     }
 
-    public record ContainerQuery(String name, String condition, boolean styleOnly) {
+    public record ContainerQuery(String name, Condition<ContainerBox> condition, boolean styleOnly) {
 
         public static ContainerQuery of(String name, String condition) {
-            return new ContainerQuery(name, condition, onlyStyleFeatures(condition));
+            return new ContainerQuery(name, AtRuleProcessor.containerQuery(condition), onlyStyleFeatures(condition));
         }
 
         /** 条件が {@code style()} の問い合わせだけでできているか（寸法の特性を含まない）。 */
@@ -250,7 +250,7 @@ public class StyleSheet {
         /** 外側から順に並んだ {@code @container} の条件。全部が満たされたときだけ規則が掛かる。 */
         public List<ContainerQuery> containerQueries = List.of();
         /** 外側から順に並んだ {@code @media} の条件。ビューポートに対して全部が真のときだけ規則が掛かる。 */
-        public List<String> mediaQueries = List.of();
+        public List<Condition<CssParser.MediaEnvironment>> mediaQueries = List.of();
         /** 現在のメディア環境で {@link #mediaQueries} が全部真か。{@link StyleSheet#updateMediaEnvironment} が更新する。 */
         public boolean mediaActive = true;
 
