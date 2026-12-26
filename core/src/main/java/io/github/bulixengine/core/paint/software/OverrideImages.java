@@ -1,4 +1,6 @@
 package io.github.bulixengine.core.paint.software;
+
+import io.github.bulixengine.core.media.ImageAnswer;
 import io.github.bulixengine.core.paint.resource.ImageFetcher;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
 
@@ -13,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * 呼び出し側の画像の出所（{@code src} → 画素かファイルの中身）を先に引き、無ければ基底の {@link ImageProvider} へ回す。
@@ -44,9 +47,16 @@ public final class OverrideImages implements ImageProvider {
     private final ImageProvider base;
     private final ImageFetcher fetcher;
     private final Function<String, ? extends Answer> override;
+    private final Predicate<String> pending;
 
     /** {@code base} は {@link ImageProvider#standard()}・{@link ImageProvider.Web}（画像の表を持つ読み方）。 */
     public OverrideImages(ImageProvider base, Function<String, ? extends Answer> override) {
+        this(base, override, src -> false);
+    }
+
+    /** {@code pending} は、差し替え側が取り寄せている途中か（答えの無い {@code src} について聞く。M6f-13）。 */
+    public OverrideImages(ImageProvider base, Function<String, ? extends Answer> override, Predicate<String> pending) {
+        this.pending = java.util.Objects.requireNonNull(pending, "pending");
         this.base = java.util.Objects.requireNonNull(base, "base");
         this.fetcher = ImageProvider.fetcherOf(base);
         this.override = java.util.Objects.requireNonNull(override, "override");
@@ -151,6 +161,27 @@ public final class OverrideImages implements ImageProvider {
     public SvgImage svg(String src) {
         if (SvgImage.looksLikeSvg(src) && answer(src) instanceof Encoded e) return svgOf(src, e);
         return base.svg(src);
+    }
+
+    /**
+     * 差し替え側に答えがあれば、その頭で決める。まだ取り寄せている途中（{@link #pending}）なら、届いた知らせで聞き直すまで待ち、どちらでもなければ基底に聞く。
+     */
+    @Override
+    public ImageAnswer request(String src) {
+        ImageAnswer host = hostAnswer(src);
+        return host != null ? host : base.request(src);
+    }
+
+    @Override
+    public ImageAnswer again(String src, boolean fromHost) {
+        ImageAnswer host = hostAnswer(src);
+        return host == null && fromHost ? base.request(src) : host;
+    }
+
+    /** 差し替え側の答えの結果（取り寄せている途中なら、まだ分からない結果。答えないなら null）。 */
+    private ImageAnswer hostAnswer(String src) {
+        if (answer(src) != null) return new ImageAnswer(ImageProvider.super.request(src).result(), true);
+        return pending.test(src) ? new ImageAnswer(() -> null, true) : null;
     }
 
     @Override

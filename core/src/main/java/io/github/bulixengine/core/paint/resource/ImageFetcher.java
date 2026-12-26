@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.paint.resource;
 
+import io.github.bulixengine.core.media.ImageAnswer;
+import io.github.bulixengine.core.media.ImageResult;
 import io.github.bulixengine.core.net.ResourceUrls;
 import io.github.bulixengine.core.net.SafeHttpClient;
 import io.github.bulixengine.core.raster.ExifOrientation;
@@ -18,6 +20,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -200,6 +203,61 @@ public final class ImageFetcher {
         return e.size;
     }
 
+    /**
+     * {@code <img>} が {@code src} を要求する（M6f-13）: 頭（形式と寸法）が分かれば読めたとする。{@code http(s)} は取得を始め（前に失敗していても、もう 1 度）、
+     * ほかは頭だけを背景で読む（画素は、描くときに復号する）。分かったら {@link #onArrival} の口を呼ぶ。
+     */
+    ImageAnswer request(String src) {
+        Entry e = entry(src);
+        if (e == null) return ImageAnswer.settled(ImageResult.FAILED);
+        e.asked = round;
+        if (ResourceUrls.isHttp(src)) {
+            synchronized (e) {
+                if (e.size == null && e.text == null && e.blank == SELF) e.blank = null;
+            }
+            if (e.size == null && e.text == null) loaded(e);
+            return ImageAnswer.of(() -> {
+                boolean busy = e.pending != null; // 先に読む（取得は、寸法を書いてから pending を消す）
+                return e.size != null ? ImageProvider.result(e.size) : busy ? null : ImageResult.FAILED;
+            });
+        }
+        if (e.size != null) return ImageAnswer.settled(ImageProvider.result(e.size));
+        AtomicReference<ImageResult> found = new AtomicReference<>();
+        local(1);
+        Runnable head = () -> {
+            ImageResult read = ImageResult.FAILED; // 読む途中の例外も失敗（結果を決めないと、要素が待ち続ける）
+            try {
+                int[] size = closed ? null : files.size(src);
+                if (size != null && e.size == null) e.size = size;
+                read = ImageProvider.result(size);
+            } finally {
+                found.set(read);
+                local(-1);
+                settled();
+            }
+        };
+        try {
+            store.executor().execute(head);
+        } catch (RejectedExecutionException ex) { // 聞いた直後に閉じた
+            found.set(ImageResult.FAILED);
+            local(-1);
+        }
+        return ImageAnswer.of(found::get);
+    }
+
+    /** 取得を待たない仕事の残りを {@code by} だけ変える。 */
+    private void local(int by) {
+        synchronized (waiting) {
+            local += by;
+            if (local == 0) waiting.notifyAll();
+        }
+    }
+
+    /** 画像か動画の結果が分かった: 届いた知らせの口を呼ぶ（組み直しも描き直しも求めない）。 */
+    void settled() {
+        for (Runnable r : listeners) r.run();
+    }
+
     /** 取得した {@code http(s)} の、画像として復号しない本文（SVG）。取得中・失敗・ラスタの画像なら null（取得を始める）。 */
     @Nullable
     byte[] text(String url) {
@@ -326,9 +384,7 @@ public final class ImageFetcher {
         if (remote) {
             fetching.incrementAndGet();
         } else {
-            synchronized (waiting) {
-                local++;
-            }
+            local(1);
         }
         Runnable job = () -> {
             SharedImage.Decoded shown = e.decoded();
@@ -366,11 +422,9 @@ public final class ImageFetcher {
         if (remote) {
             fetching.decrementAndGet();
         } else {
-            synchronized (waiting) {
-                if (--local == 0) waiting.notifyAll();
-            }
+            local(-1);
         }
-        for (Runnable r : listeners) r.run();
+        settled();
     }
 
     /** 読んだファイルの中身 {@code data} を画像 {@code e} のものにする。{@code keep} は、引き直せない中身を画素と一緒に持つか。 */

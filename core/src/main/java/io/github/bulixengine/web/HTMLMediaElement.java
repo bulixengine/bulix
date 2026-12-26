@@ -2,6 +2,7 @@ package io.github.bulixengine.web;
 
 import java.util.concurrent.CompletionStage;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 再生する要素（HTML §4.8.11 HTMLMediaElement）。{@link HTMLVideoElement}・{@link HTMLAudioElement} の上位。
@@ -38,6 +39,16 @@ public interface HTMLMediaElement extends HTMLElement {
 
     /** 長さ（秒。{@code duration}）。分からない間は {@link Double#NaN}。 */
     double getDuration();
+
+    /**
+     * 今の {@code src} が再生できなかった理由（{@code error}。失敗していなければ null）。{@code src} を書き直すと null に戻る。
+     *
+     * <p>開けると {@code loadeddata}、開けないと {@code error} が、この要素だけに届く（伝播しない）。標準との違い: 開くのは文書の中で描かれるときなので、
+     * 表示していない要素・木の外の要素にはどちらも届かない。同時に開ける数を超えて待っている間は、まだ何も届かない。</p>
+     */
+    @Nullable
+    @ApiStatus.AvailableSince("2.0")
+    MediaError getError();
 
     /** 再生の速さ（{@code playbackRate}。1 が通常）。 */
     double getPlaybackRate();

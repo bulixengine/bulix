@@ -28,6 +28,7 @@ import io.github.bulixengine.core.raster.Matrix2D;
  */
 final class ImageOp extends Op {
     private static final double ONE = 65536.0;
+    private static final long HALF = 1L << 15;
 
     /** 元の画像の画素（事前乗算）と大きさ。 */
     int[] src;
@@ -39,6 +40,8 @@ final class ImageOp extends Op {
     /** 縮小のときの 1 方向の標本の数（1 なら双一次 1 回）と、標本の間隔（画像の画素）。 */
     int taps;
     float stepX, stepY;
+    /** 混ぜずに最も近い画素を取るか（{@code image-rendering}。{@link #taps} は 1 で、{@link #offX}・{@link #offY} は {@link #nearestShift}。M6f-13）。 */
+    boolean nearest;
     /** 箱（局所。角の丸み {@link #rx}・{@link #ry}）と、被覆率の縁の幅を決める拡大率。 */
     float ex0, ey0, ex1, ey1, scale;
     float[] rx, ry;
@@ -54,8 +57,10 @@ final class ImageOp extends Op {
     boolean bounded;
     final double[] bound = new double[8];
 
-    /** 画素 1 つ右へ進んだときの標本の歩み（16.16）と、縮小の標本ごとのずれ（16.16。{@code taps} 個）。 */
+    /** 画素 1 つ右へ進んだときの標本の歩み（{@link #fine}）と、縮小の標本ごとのずれ（16.16。{@code taps} 個）。 */
     private long du, dv;
+    /** 置き場の端の外で、まだ描く幅（{@link #rim}）。 */
+    private long rimX, rimY;
     private long[] offX = new long[0], offY = new long[0];
     /** 軸平行のときの列ごと（{@code taps} 個ずつ）・行ごとの値（{@link #seal} が作る。使い回す）。 */
     private final Axis cols = new Axis(), rows = new Axis();
@@ -96,28 +101,30 @@ final class ImageOp extends Op {
         }
 
         /** 位置 {@code i}（局所の座標 {@code l}・標本の位置 {@code f}）の値を書く。 */
-        void put(int i, float l, long f, int n, long[] off, int taps, float c0, float c1) {
+        void put(int i, float l, long f, int n, long rim, long[] off, int taps, boolean nearest, float c0, float c1) {
             local[i] = l;
-            inside[i] = within(f, n);
+            inside[i] = within(f, n, rim);
             core[i] = l >= c0 && l <= c1;
-            samples(i, f, n, off, taps, lo, hi, weight);
+            samples(i, f, n, off, taps, nearest, lo, hi, weight);
         }
 
         /** 敷き詰めの軸の位置 {@code i}: 畳み方 {@code fold} の A（標本の位置 {@code fa}）と B（{@code fb}）を書く。 */
-        void putTiled(int i, float l, TileFold fold, long fa, long fb, int n, long[] off, int taps, float c0, float c1) {
+        void putTiled(int i, float l, TileFold fold, long fa, long fb, int n, long rim, long[] off, int taps, boolean nearest,
+                      float c0, float c1) {
             local[i] = l;
             core[i] = l >= c0 && l <= c1;
-            okA[i] = fold.okA && within(fa, n);
+            okA[i] = fold.okA && within(fa, n, rim);
             seam[i] = fold.weight256();
-            okB[i] = seam[i] > 0 && fold.okB && within(fb, n);
+            okB[i] = seam[i] > 0 && fold.okB && within(fb, n, rim);
             inside[i] = okA[i] || okB[i];
-            samples(i, fa, n, off, taps, lo, hi, weight);
-            if (seam[i] > 0) samples(i, fb, n, off, taps, loB, hiB, weightB);
+            samples(i, fa, n, off, taps, nearest, lo, hi, weight);
+            if (seam[i] > 0) samples(i, fb, n, off, taps, nearest, loB, hiB, weightB);
         }
 
-        private static void samples(int i, long f, int n, long[] off, int taps, int[] lo, int[] hi, int[] weight) {
+        private static void samples(int i, long f, int n, long[] off, int taps, boolean nearest, int[] lo, int[] hi, int[] weight) {
             for (int t = 0; t < taps; t++) {
                 long q = f + off[t];
+                if (nearest) q &= -(1L << 16); // 重みが 0 になり、混ぜても元の画素のまま
                 int k = i * taps + t;
                 lo[k] = low(q, n);
                 hi[k] = high(q, n);
@@ -126,9 +133,26 @@ final class ImageOp extends Op {
         }
     }
 
-    /** 標本の位置（双一次の左上の点の 16.16）が画像の半画素の外にないか（{@code [-1, n]}。以前の {@code [-0.5, n + 0.5]} の中心）。 */
-    private static boolean within(long f, int n) {
-        return f >= -(1L << 16) && f <= ((long) n << 16);
+    /** 標本の位置（双一次の左上の点の 16.16。画像の始めは -0.5）が、画像の置き場の端から {@code rim} の外にないか。 */
+    private static boolean within(long f, int n, long rim) {
+        return f >= -HALF - rim && f <= ((long) n << 16) - HALF + rim;
+    }
+
+    /**
+     * 置き場の端の外で、まだ描く幅（画像の画素。16.16）: 画面の半画素（端が画素の途中にあるときだけ、その画素を描く）。縮めた画像では画像の半画素。
+     * 以前は拡げた画像でも画像の半画素で、範囲の外へ 1 画素広く描く GPU では {@code object-fit: contain} の絵がはみ出した（M6f-13）。
+     */
+    private static long rim(float step) {
+        return fixed(Math.min(0.5, 0.498 * step));
+    }
+
+    /**
+     * 最も近い画素を取るときに標本の位置（双一次の左上の点の 16.16）へ足す量（整数部が、その点の入る画素になる。シェーダーの {@code imgAt} と同じ）。
+     * 画素の境にちょうど載る点は、少し手前へ寄せて、丸めの向きに依らず手前の画素に決める（Chrome と同じ）。寄せる量は画像の 1/256 画素か、画面の
+     * 1/16 画素の小さい方: 大きく拡げた画像では、画像の 1/256 画素が画面の 1 画素を超える。
+     */
+    private static long nearestShift(float step) {
+        return HALF - fixed(Math.min(1.0 / 256.0, step / 16.0));
     }
 
     private static int low(long f, int n) {
@@ -147,46 +171,61 @@ final class ImageOp extends Op {
         return Math.round(v * ONE);
     }
 
+    /**
+     * 行の始めの標本の位置と歩み（小数 32 桁）。16.16 の歩みを足し重ねると、丸めが画素の数だけ積もる: 1 × 1 の画像を 784px に拡げると右端が 3px 縮み、
+     * 大きく拡げた画像の画素の境もずれた（M6f-13）。
+     */
+    private static long fine(double v) {
+        return Math.round(v * ONE * ONE);
+    }
+
+    /** 標本の位置（{@link #fine}）を 16.16 へ丸める。ちょうど半分の値は、小数 32 桁の誤差に依らず上へ決める（畳んだタイルと 1 枚ずつの画像が揃う）。 */
+    private static long coarse(long f) {
+        return (f + HALF + 64) >> 16;
+    }
+
     /** 局所の x {@code l} の標本の位置（16.16。{@link #rowU} と同じ式。境の向こうの標本 B に使う）。 */
     private long fixedU(float l) {
-        return fixed(sx * ((double) l - px0) - 0.5);
+        return coarse(fine(sx * ((double) l - px0) - 0.5));
     }
 
     private long fixedV(float l) {
-        return fixed(sy * ((double) l - py0) - 0.5);
+        return coarse(fine(sy * ((double) l - py0) - 0.5));
     }
 
     /**
-     * 畳む前の標本の位置 {@code f}（行の始めと歩みから求めた 16.16。敷き詰めない画像と同じ値）を、局所の位置 {@code l} を畳んだ {@code folded}
-     * のタイルへ移す: 間隔 {@code step} の整数倍（局所 → 画像の画素は {@code k}）を引く。畳んだ局所の位置から求め直すと float の丸めで 16.16 の
+     * 畳む前の標本の位置 {@code f}（{@link #fine}。敷き詰めない画像と同じ値）を、局所の位置 {@code l} を畳んだ {@code folded}
+     * のタイルへ移して 16.16 に丸める: 間隔 {@code step} の整数倍（局所 → 画像の画素は {@code k}）を引く。畳んだ局所の位置から求め直すと float の丸めで 16.16 の
      * 下の桁がずれ、隙間なく並ぶタイルが 1 枚ずつの画像と 1 段違った（WPT の background-repeat-round-roundup）。
      */
     private static long folded(long f, float l, float folded, float step, float k) {
         long periods = Math.round(((double) l - folded) / step);
-        return f - fixed(periods * (double) step * k);
+        return coarse(f - fine(periods * (double) step * k));
     }
 
-    /** 行 {@code dy}（画素の中心）の、画素 0 の標本の x（16.16）。 */
+    /** 行 {@code dy}（画素の中心）の、画素 0 の標本の x（{@link #fine}）。 */
     private long rowU(double dy) {
-        return fixed(sx * (inv.a() * 0.5 + inv.c() * dy + inv.e() - px0) - 0.5);
+        return fine(sx * (inv.a() * 0.5 + inv.c() * dy + inv.e() - px0) - 0.5);
     }
 
     private long rowV(double dy) {
-        return fixed(sy * (inv.b() * 0.5 + inv.d() * dy + inv.f() - py0) - 0.5);
+        return fine(sy * (inv.b() * 0.5 + inv.d() * dy + inv.f() - py0) - 0.5);
     }
 
     @Override
     void seal() {
-        du = fixed(sx * inv.a());
-        dv = fixed(sy * inv.b());
+        du = fine(sx * inv.a());
+        dv = fine(sy * inv.b());
+        rimX = rim(stepX);
+        rimY = rim(stepY);
         if (offX.length < taps) {
             offX = new long[taps];
             offY = new long[taps];
         }
         for (int t = 0; t < taps; t++) {
             float k = taps == 1 ? 0f : (t + 0.5f) / taps - 0.5f;
-            offX[t] = fixed(k * stepX);
-            offY[t] = fixed(k * stepY);
+            offX[t] = nearest ? nearestShift(stepX) : fixed(k * stepX);
+            offY[t] = nearest ? nearestShift(stepY) : fixed(k * stepY);
         }
         if (!(fast && axis)) return;
         int nx = x1 - x0, ny = y1 - y0;
@@ -199,18 +238,20 @@ final class ImageOp extends Op {
             float l = (float) inv.applyX(x + 0.5, y0 + 0.5);
             if (tx) {
                 fold.set(l, tiling.x(), tiling.stepX(), tiling.w(), scale);
-                cols.putTiled(x - x0, l, fold, folded(u0 + x * du, l, fold.a, tiling.stepX(), sx), fixedU(fold.b), sw, offX, taps, cx0, cx1);
+                if (nearest) fold.nearest();
+                cols.putTiled(x - x0, l, fold, folded(u0 + x * du, l, fold.a, tiling.stepX(), sx), fixedU(fold.b), sw, rimX, offX, taps, nearest, cx0, cx1);
             } else {
-                cols.put(x - x0, l, u0 + x * du, sw, offX, taps, cx0, cx1);
+                cols.put(x - x0, l, coarse(u0 + x * du), sw, rimX, offX, taps, nearest, cx0, cx1);
             }
         }
         for (int y = y0; y < y1; y++) {
             float l = (float) inv.applyY(x0 + 0.5, y + 0.5);
             if (ty) {
                 fold.set(l, tiling.y(), tiling.stepY(), tiling.h(), scale);
-                rows.putTiled(y - y0, l, fold, folded(rowV(y + 0.5), l, fold.a, tiling.stepY(), sy), fixedV(fold.b), sh, offY, taps, cy0, cy1);
+                if (nearest) fold.nearest();
+                rows.putTiled(y - y0, l, fold, folded(rowV(y + 0.5), l, fold.a, tiling.stepY(), sy), fixedV(fold.b), sh, rimY, offY, taps, nearest, cy0, cy1);
             } else {
-                rows.put(y - y0, l, rowV(y + 0.5), sh, offY, taps, cy0, cy1);
+                rows.put(y - y0, l, coarse(rowV(y + 0.5)), sh, rimY, offY, taps, nearest, cy0, cy1);
             }
         }
     }
@@ -241,13 +282,19 @@ final class ImageOp extends Op {
                 if (tiled) {
                     fx.set(lx, tiling.x(), tiling.stepX(), tiling.w(), scale);
                     fy.set(ly, tiling.y(), tiling.stepY(), tiling.h(), scale);
-                    long ua = tiling.stepX() > 0f ? folded(u, lx, fx.a, tiling.stepX(), sx) : u;
-                    long va = tiling.stepY() > 0f ? folded(v, ly, fy.a, tiling.stepY(), sy) : v;
+                    if (nearest) {
+                        fx.nearest();
+                        fy.nearest();
+                    }
+                    long ua = tiling.stepX() > 0f ? folded(u, lx, fx.a, tiling.stepX(), sx) : coarse(u);
+                    long va = tiling.stepY() > 0f ? folded(v, ly, fy.a, tiling.stepY(), sy) : coarse(v);
                     int c = tiledColor(fx, fy, ua, va);
                     put(y * w + x, dx, dy, c == 0 ? 0 : SoftShapes.scalePremul(c, box));
                     continue;
                 }
-                if (!within(u, sw) || !within(v, sh)) continue;
+                u = coarse(u);
+                v = coarse(v);
+                if (!within(u, sw, rimX) || !within(v, sh, rimY)) continue;
                 int c = taps == 1 ? sample(u, v) : average(u, v);
                 put(y * w + x, dx, dy, c == 0 ? 0 : SoftShapes.scalePremul(c, box));
             }
@@ -303,7 +350,7 @@ final class ImageOp extends Op {
 
     /** 標本の位置 {@code (u, v)}（16.16）の標本（どちらかの軸が隙間・画像の半画素の外なら透明）。 */
     private int sampleAt(long u, boolean okX, long v, boolean okY) {
-        if (!okX || !okY || !within(u, sw) || !within(v, sh)) return 0;
+        if (!okX || !okY || !within(u, sw, rimX) || !within(v, sh, rimY)) return 0;
         return taps == 1 ? sample(u, v) : average(u, v);
     }
 
@@ -344,6 +391,7 @@ final class ImageOp extends Op {
 
     /** 標本の位置 {@code (u, v)}（16.16）の双一次。 */
     private int sample(long u, long v) {
+        if (nearest) return src[low(v + offY[0], sh) * sw + low(u + offX[0], sw)];
         int xa = low(u, sw), xb = high(u, sw), ra = low(v, sh) * sw, rb = high(v, sh) * sw;
         return LayerComposite.mix(src[ra + xa], src[ra + xb], src[rb + xa], src[rb + xb], weight(u), weight(v));
     }

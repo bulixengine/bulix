@@ -38,6 +38,15 @@ public interface FrameSnapshot {
     /** 要素の枠の箱を、要素と祖先の変形（補間の途中の姿勢を含む）で写した外接矩形。このフレームに無ければ空。 */
     Optional<DOMRect> bounds(ElementHandle element);
 
+    /**
+     * {@link #bounds} を、祖先の切り抜き（{@code overflow}・{@code clip-path}）とビューの端で切った、見える範囲の外接矩形。切り抜きも外接矩形で扱うので、
+     * 角の丸い・回した切り抜きでは、見える画素を必ず含む少し大きい矩形になる。丸ごと切られていれば幅と高さが 0、このフレームに無ければ空。
+     * {@code IntersectionObserver} の {@code intersectionRect} と同じ式で、ほかの要素に隠れているか・不透明度は見ない。ホストの場面を要素の見える
+     * 所だけに描く（はさみの矩形）のに使う。
+     */
+    @ApiStatus.AvailableSince("2.0")
+    Optional<DOMRect> visibleBounds(ElementHandle element);
+
     /** 点の下のいちばん手前の要素（{@code pointer-events: none}・見えない要素は通り抜ける。何も無ければ空）。 */
     Optional<HitResult> hitTest(double x, double y);
 

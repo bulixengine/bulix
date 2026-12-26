@@ -604,6 +604,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         Document doc = live.document;
         if (doc == null || doc.root == null) return;
         if (doc.sheet != null) doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withResolution(dppx));
+        live.environmentChanged();
         requestRender();
     }
 
@@ -762,6 +763,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
             d.interaction.invalidateAll();
         } else if (!sameSize) {
             doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withSize(newRootW, newRootH));
+            d.environmentChanged();
         }
         buildFrame(sameSize);
         lastLayoutFinishedNanos = settings.clock.nanos();

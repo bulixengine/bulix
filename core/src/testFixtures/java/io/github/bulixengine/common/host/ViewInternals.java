@@ -21,6 +21,17 @@ public final class ViewInternals {
         return host(view).input();
     }
 
+    /** 取得を待たない画像を読み終え、届いた結果を送る（{@link StandaloneHost#settleImages}）。 */
+    public static boolean settleImages(View view) {
+        return host(view).settleImages();
+    }
+
+    /** 今までに引かれた、取得を待たない画像が済むまで待つ（結果は次のフレームが取り込む。どのスレッドからでも呼べる）。 */
+    public static void awaitLocalImages(View view) {
+        var web = ((EngineSurface) view).view().webImages();
+        if (web != null) web.fetcher().awaitLocal();
+    }
+
     private static StandaloneHost host(View view) {
         if (!(view instanceof EngineSurface s)) throw new IllegalArgumentException("エンジンが作ったビューでない");
         s.requireLogic("ViewInternals");

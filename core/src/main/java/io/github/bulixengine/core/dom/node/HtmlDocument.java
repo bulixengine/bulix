@@ -42,6 +42,7 @@ public class HtmlDocument extends HtmlNode implements Document {
     /** この文書を持つビューを結ぶ（寿命の終わりに文書が自分で外す）。 */
     public void owner(DocumentOwner owner) {
         this.owner = Objects.requireNonNull(owner, "owner");
+        if (loads != null) loads.queue();
     }
 
     DocumentOwner owner() {
@@ -63,6 +64,16 @@ public class HtmlDocument extends HtmlNode implements Document {
         super(NodeType.ROOT, "root");
         this.ownerDocument = this;
     }
+
+    /** 画像と動画の成否の知らせ（初めて使うときに作る。M6f-13）。 */
+    @Nullable
+    private volatile ResourceLoads loads;
+
+    ResourceLoads loads() { return loads == null ? loads = new ResourceLoads(this) : loads; }
+
+    /** 使ったことがあればそれ（無ければ null）。 */
+    @Nullable
+    public ResourceLoads loadsIfCreated() { return loads; }
 
     /** この文書の Window（初めて読まれたときに作る。M6f-3A）。 */
     private DomWindow window;
@@ -109,6 +120,7 @@ public class HtmlDocument extends HtmlNode implements Document {
             if (reactions != null) reactions.end();
         } finally {
             owner = DocumentOwner.NONE;
+            if (loads != null) loads.end();
             layoutObservers.end(this);
             lent.close();
             setInteractionState(null);

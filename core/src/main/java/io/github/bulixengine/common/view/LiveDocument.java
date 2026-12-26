@@ -2,12 +2,19 @@ package io.github.bulixengine.common.view;
 
 import io.github.bulixengine.common.document.Document;
 import io.github.bulixengine.common.document.SheetLoader;
+import io.github.bulixengine.core.css.CssParser;
+import io.github.bulixengine.core.css.SourceSizes;
 import io.github.bulixengine.core.dom.InteractionState;
+import io.github.bulixengine.core.dom.node.ChangeKind;
 import io.github.bulixengine.core.dom.node.DocumentOwner;
 import io.github.bulixengine.core.dom.node.EventScope;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.LayoutQuery;
+import io.github.bulixengine.core.dom.node.ResourceLoads;
+import io.github.bulixengine.core.media.ImageAnswer;
+import io.github.bulixengine.core.media.ImageChoice;
+import io.github.bulixengine.core.media.ImageRequest;
 import io.github.bulixengine.core.paint.RenderFrame;
 import io.github.bulixengine.core.paint.model.PaintOffsets;
 import io.github.bulixengine.web.Event;
@@ -160,6 +167,31 @@ final class LiveDocument implements DocumentOwner {
     @Override
     public boolean visible() {
         return settings.visible;
+    }
+
+    @Nullable
+    @Override
+    public ImageRequest image(@Nullable String src, @Nullable String srcset, @Nullable String sizes, @Nullable ImageChoice unless) {
+        CssParser.MediaEnvironment env = document.sheet != null ? document.sheet.mediaEnvironment() : CssParser.MediaEnvironment.of(0, 0);
+        ImageChoice choice = SourceSizes.forImg(src, srcset, sizes, env.width(), env.height(), env.resolution()); // 箱と同じ選び方（ReplacedInput）
+        return choice == null || choice.equals(unless) ? null : new ImageRequest(choice, settings.images.request(choice.url()));
+    }
+
+    @Nullable
+    @Override
+    public ImageAnswer imageAgain(String url, boolean fromHost) {
+        return settings.images.again(url, fromHost);
+    }
+
+    /** 画面の大きさか DPR が変わった: 候補をそれで選ぶ画像を選び直す。 */
+    void environmentChanged() {
+        ResourceLoads l = dom() != null ? dom().loadsIfCreated() : null;
+        if (l != null) l.environmentChanged();
+    }
+
+    @Override
+    public void resourceSettled(HtmlNode element) {
+        interaction.changeLedger().append(element, ChangeKind.REPLACED);
     }
 
     /** {@code :target} の規則が掛かる要素は見た目が変わる（子孫・兄弟の規則にも及ぶので全体を解き直す）。 */

@@ -1,0 +1,92 @@
+package io.github.bulixengine.common.host;
+
+import io.github.bulixengine.common.document.Document;
+import io.github.bulixengine.common.view.EngineView;
+import io.github.bulixengine.common.view.LogicLoop;
+import io.github.bulixengine.core.dom.node.HtmlDocument;
+import io.github.bulixengine.core.dom.node.ResourceLoads;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
+
+/**
+ * 画像と動画の成否を、読んだスレッドから論理の側の文書へ届ける（M6f-13。何を誰へ送るかは文書の {@link ResourceLoads} が決める）。文書が替わっても
+ * 使い続け、いつも今の文書の分だけを見る（終わった文書は待つものを手放している）。
+ */
+final class LoadNotices {
+    private final EngineView ui;
+    private final LogicLoop loop;
+    private final BooleanSupplier closing;
+
+    LoadNotices(EngineView ui, LogicLoop loop, BooleanSupplier closing) {
+        this.ui = ui;
+        this.loop = loop;
+        this.closing = closing;
+    }
+
+    /** 今の文書の待つ列（使っていなければ null。どのスレッドからでも）。 */
+    @Nullable
+    private ResourceLoads loads() {
+        Document d = ui.document();
+        return d != null && d.root instanceof HtmlDocument dom ? dom.loadsIfCreated() : null;
+    }
+
+    private boolean waiting() {
+        ResourceLoads l = loads();
+        return l != null && l.isWaiting();
+    }
+
+    /** 知らせられる結果があるか（論理の側）。 */
+    boolean ready() {
+        ResourceLoads l = loads();
+        return l != null && l.landed();
+    }
+
+    /** 届いた結果の {@code load}・{@code error} を送る（論理の側）。送ったか。 */
+    boolean deliver() {
+        ResourceLoads l = loads();
+        return l != null && !closing.getAsBoolean() && l.deliver();
+    }
+
+    /** ホストの画像の中身が替わった（論理の側）: 大きさを引き直し、待っていた・失敗した画像を聞き直す。 */
+    void hostImagesChanged() {
+        ui.imagesArrived();
+        ResourceLoads l = loads();
+        if (l != null) l.hostImagesChanged();
+    }
+
+    /**
+     * 結果が 1 つ分かった（読んだスレッドで）: ワーカーの論理なら、その場で {@link #deliver} を頼む。呼び手の論理では、次のフレームが送る。
+     *
+     * @return ホストを起こしてよいか（閉じたビューへ遅れて届いたなら false）
+     */
+    boolean landed() {
+        if (loop.runsOnCaller() || !waiting()) return true;
+        try {
+            loop.post(this::deliver);
+            return true;
+        } catch (RejectedExecutionException e) {
+            return false;
+        }
+    }
+
+    /**
+     * 読み終えるのを待った後で（描画の側）: 届いた結果を送り、受け手が替えた所と新しく分かった大きさ（{@code arrived}）を {@code rebuild} で同じ時刻の
+     * フレームに入れる。呼び手の論理なら、済むまで待つ。
+     *
+     * @return イベントを送ったか
+     */
+    boolean settle(boolean arrived, Runnable rebuild) {
+        if (!arrived && !waiting()) return false;
+        AtomicBoolean told = new AtomicBoolean();
+        loop.post(() -> {
+            told.set(deliver());
+            if (arrived) ui.imagesArrived();
+            if (arrived || told.get()) rebuild.run();
+        });
+        loop.awaitCaller();
+        return told.get();
+    }
+}

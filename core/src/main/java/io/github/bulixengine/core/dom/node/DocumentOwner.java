@@ -1,5 +1,8 @@
 package io.github.bulixengine.core.dom.node;
 
+import io.github.bulixengine.core.media.ImageAnswer;
+import io.github.bulixengine.core.media.ImageChoice;
+import io.github.bulixengine.core.media.ImageRequest;
 import io.github.bulixengine.web.Event;
 import org.jetbrains.annotations.Nullable;
 
@@ -46,6 +49,29 @@ public interface DocumentOwner {
      * {@code on*} 属性のアクション名が順に渡る。アクション名の意味は文書の外（描画やネットワーク）が決めるので、DOM の側は名前と宣言を渡すだけにする。
      */
     default void runInlineAction(HtmlNode node, Event event, String action) {
+    }
+
+    /**
+     * {@code <img>} の候補（属性の値。無ければ null）から、この文書の画面の大きさと DPR で 1 つを選び、読むのを始める（箱と同じ選び方と同じ画像の表）。
+     *
+     * @param unless 選んだのがこの候補なら、要求しない（画面の大きさだけが変わった。null なら必ず要求する）
+     * @return 候補が無い・{@code unless} と同じなら null
+     */
+    @Nullable
+    default ImageRequest image(@Nullable String src, @Nullable String srcset, @Nullable String sizes, @Nullable ImageChoice unless) {
+        return null;
+    }
+
+    /**
+     * ホストが画像の中身を替えた後に、画像 {@code url} を聞き直す。ホストが答えず、前もホストの画像（{@code fromHost}）でなかったなら null（結果は変わらない）。
+     */
+    @Nullable
+    default ImageAnswer imageAgain(String url, boolean fromHost) {
+        return null;
+    }
+
+    /** 画像か動画の結果が {@code element} に届いた（イベントの前。受け手が箱の大きさを問えるよう、次の組み立てが中身の寸法を引き直す）。 */
+    default void resourceSettled(HtmlNode element) {
     }
 
     /** レイアウト結果の読み口。無ければ CSSOM View は 0 を返す。 */

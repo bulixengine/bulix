@@ -170,6 +170,7 @@ final class LayerImagePainter {
                     boolean stored = !svg && !ReplacedInput.fromImage(box.style.typed(), url);
                     scratchImageEvents.copyFrom(events);
                     ItemProps tileEvents = scratchImageEvents.content(stored ? StoredOrientation.INSTANCE : raster)
+                            .pixelated(!svg && box.style.typed().inherited.imageRendering.nearest())
                             .imageTiling(!tiled ? null : new Tiling(first.x(), first.y(), grid.nx() > 1 ? grid.stepX() : 0f,
                                     grid.ny() > 1 ? grid.stepY() : 0f, grid.w(), grid.h()));
                     addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, gx0, gy0, gx1 - gx0, gy1 - gy0, svg ? "" : url,
@@ -248,7 +249,8 @@ final class LayerImagePainter {
         for (BorderImage.Cell c : cells) {
             long biKey = PaintSupport.partKey(box, PaintParts.borderImage(part++));
             scratchImageEvents.copyFrom(events);
-            ItemProps cellEvents = scratchImageEvents.content(new ImageCrop(c.sx(), c.sy(), c.sw(), c.sh(), !fromImage)).imageTiling(c.tiling());
+            ItemProps cellEvents = scratchImageEvents.content(new ImageCrop(c.sx(), c.sy(), c.sw(), c.sh(), !fromImage)).imageTiling(c.tiling())
+                    .pixelated(box.style.typed().inherited.imageRendering.nearest());
             addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, c.dx(), c.dy(), c.dw(), c.dh(), url,
                     0, 0, cellEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, meta, biKey);
         }

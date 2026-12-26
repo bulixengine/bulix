@@ -36,6 +36,26 @@ public final class MediaPlayback {
         return element.get();
     }
 
+    @org.jetbrains.annotations.Nullable
+    private volatile MediaOutcome outcome;
+
+    /** 開いた結果（まだなら null）。1 度決まれば変わらない（閉じて開き直しても、もう知らせない）。 */
+    @org.jetbrains.annotations.Nullable
+    public MediaOutcome outcome() {
+        return outcome;
+    }
+
+    /** 失敗したか。 */
+    public boolean failed() {
+        MediaOutcome o = outcome;
+        return o != null && o.code() != 0;
+    }
+
+    /** 開いた結果を書く（どのスレッドからでも。2 度目からは何もしない）。 */
+    public synchronized void finish(MediaOutcome result) {
+        if (outcome == null) outcome = result;
+    }
+
     /** 受け持つ {@code src}。 */
     public String src() {
         return src;

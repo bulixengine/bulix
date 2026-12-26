@@ -1,0 +1,135 @@
+# image-rendering の画素の取り方の、Chrome 159 の結果（M6f-13）。生成物（node scripts/image-rendering.mjs）。
+# 名前 <TAB> 画面の細かさ <TAB> 64 × 64 の枠の中の要素（IMG は 5 × 4 の画像）<TAB> 左から右への画素が取った画像の列・上から下への画素が取った行（. は絵が無い・? は混ざった色）
+# value の行: 値 <TAB> 書いた後の style の値と算出値
+img pixelated 1	1	<img src="IMG" style="image-rendering:pixelated;width:1px;height:1px">	2 1
+img pixelated 2	1	<img src="IMG" style="image-rendering:pixelated;width:2px;height:2px">	13 02
+img pixelated 3	1	<img src="IMG" style="image-rendering:pixelated;width:3px;height:3px">	024 013
+img pixelated 4	1	<img src="IMG" style="image-rendering:pixelated;width:4px;height:4px">	0134 0123
+img pixelated 5	1	<img src="IMG" style="image-rendering:pixelated;width:5px;height:5px">	01234 01123
+img pixelated 6	1	<img src="IMG" style="image-rendering:pixelated;width:6px;height:5px">	012234 01123
+img pixelated 7	1	<img src="IMG" style="image-rendering:pixelated;width:7px;height:6px">	0112334 001223
+img pixelated 8	1	<img src="IMG" style="image-rendering:pixelated;width:8px;height:7px">	00122344 0011233
+img pixelated 9	1	<img src="IMG" style="image-rendering:pixelated;width:9px;height:8px">	001123344 00112233
+img pixelated 10	1	<img src="IMG" style="image-rendering:pixelated;width:10px;height:9px">	0011223344 001112233
+img pixelated 12	1	<img src="IMG" style="image-rendering:pixelated;width:12px;height:11px">	001112233344 00011122333
+img pixelated 13	1	<img src="IMG" style="image-rendering:pixelated;width:13px;height:12px">	0001122233444 000111222333
+img pixelated 15	1	<img src="IMG" style="image-rendering:pixelated;width:15px;height:14px">	000111222333444 00001112222333
+img pixelated 20	1	<img src="IMG" style="image-rendering:pixelated;width:20px;height:18px">	00001111222233334444 000001111222223333
+img pixelated 23	1	<img src="IMG" style="image-rendering:pixelated;width:23px;height:21px">	00000111122222333344444 000001111112222233333
+img pixelated 31	1	<img src="IMG" style="image-rendering:pixelated;width:31px;height:28px">	0000001111112222222333333444444 0000000111111122222223333333
+img pixelated 50	1	<img src="IMG" style="image-rendering:pixelated;width:50px;height:45px">	00000000001111111111222222222233333333334444444444 000000000001111111111112222222222233333333333
+img pixelated 60	1	<img src="IMG" style="image-rendering:pixelated;width:60px;height:54px">	000000000000111111111111222222222222333333333333444444444444 000000000000001111111111111222222222222223333333333333
+img crisp-edges 1	1	<img src="IMG" style="image-rendering:crisp-edges;width:1px;height:1px">	2 1
+img crisp-edges 2	1	<img src="IMG" style="image-rendering:crisp-edges;width:2px;height:2px">	13 02
+img crisp-edges 3	1	<img src="IMG" style="image-rendering:crisp-edges;width:3px;height:3px">	024 013
+img crisp-edges 4	1	<img src="IMG" style="image-rendering:crisp-edges;width:4px;height:4px">	0134 0123
+img crisp-edges 5	1	<img src="IMG" style="image-rendering:crisp-edges;width:5px;height:5px">	01234 01123
+img crisp-edges 6	1	<img src="IMG" style="image-rendering:crisp-edges;width:6px;height:5px">	012234 01123
+img crisp-edges 7	1	<img src="IMG" style="image-rendering:crisp-edges;width:7px;height:6px">	0112334 001223
+img crisp-edges 8	1	<img src="IMG" style="image-rendering:crisp-edges;width:8px;height:7px">	00122344 0011233
+img crisp-edges 9	1	<img src="IMG" style="image-rendering:crisp-edges;width:9px;height:8px">	001123344 00112233
+img crisp-edges 10	1	<img src="IMG" style="image-rendering:crisp-edges;width:10px;height:9px">	0011223344 001112233
+img crisp-edges 12	1	<img src="IMG" style="image-rendering:crisp-edges;width:12px;height:11px">	001112233344 00011122333
+img crisp-edges 13	1	<img src="IMG" style="image-rendering:crisp-edges;width:13px;height:12px">	0001122233444 000111222333
+img crisp-edges 15	1	<img src="IMG" style="image-rendering:crisp-edges;width:15px;height:14px">	000111222333444 00001112222333
+img crisp-edges 20	1	<img src="IMG" style="image-rendering:crisp-edges;width:20px;height:18px">	00001111222233334444 000001111222223333
+img crisp-edges 23	1	<img src="IMG" style="image-rendering:crisp-edges;width:23px;height:21px">	00000111122222333344444 000001111112222233333
+img crisp-edges 31	1	<img src="IMG" style="image-rendering:crisp-edges;width:31px;height:28px">	0000001111112222222333333444444 0000000111111122222223333333
+img crisp-edges 50	1	<img src="IMG" style="image-rendering:crisp-edges;width:50px;height:45px">	00000000001111111111222222222233333333334444444444 000000000001111111111112222222222233333333333
+img crisp-edges 60	1	<img src="IMG" style="image-rendering:crisp-edges;width:60px;height:54px">	000000000000111111111111222222222222333333333333444444444444 000000000000001111111111111222222222222223333333333333
+img at 0.25 10	1	<img src="IMG" style="image-rendering:pixelated;margin-left:0.25px;margin-top:0.25px;width:10px;height:10px">	0011223344 0001122233
+img at 0.25 13	1	<img src="IMG" style="image-rendering:pixelated;margin-left:0.25px;margin-top:0.25px;width:13px;height:13px">	0001122233444 0001111222333
+img at 0.25 23	1	<img src="IMG" style="image-rendering:pixelated;margin-left:0.25px;margin-top:0.25px;width:23px;height:23px">	00000111122222333344444 00000011111122222333333
+img at 0.25 3	1	<img src="IMG" style="image-rendering:pixelated;margin-left:0.25px;margin-top:0.25px;width:3px;height:3px">	024 013
+img at 0.5 10	1	<img src="IMG" style="image-rendering:pixelated;margin-left:0.5px;margin-top:0.5px;width:10px;height:10px">	.0011223344 .0001122233
+img at 0.5 13	1	<img src="IMG" style="image-rendering:pixelated;margin-left:0.5px;margin-top:0.5px;width:13px;height:13px">	.0001122233444 .0001111222333
+img at 0.5 23	1	<img src="IMG" style="image-rendering:pixelated;margin-left:0.5px;margin-top:0.5px;width:23px;height:23px">	.00000111122222333344444 .00000011111122222333333
+img at 0.5 3	1	<img src="IMG" style="image-rendering:pixelated;margin-left:0.5px;margin-top:0.5px;width:3px;height:3px">	.024 .013
+img at 0.75 10	1	<img src="IMG" style="image-rendering:pixelated;margin-left:0.75px;margin-top:0.75px;width:10px;height:10px">	.0011223344 .0001122233
+img at 0.75 13	1	<img src="IMG" style="image-rendering:pixelated;margin-left:0.75px;margin-top:0.75px;width:13px;height:13px">	.0001122233444 .0001111222333
+img at 0.75 23	1	<img src="IMG" style="image-rendering:pixelated;margin-left:0.75px;margin-top:0.75px;width:23px;height:23px">	.00000111122222333344444 .00000011111122222333333
+img at 0.75 3	1	<img src="IMG" style="image-rendering:pixelated;margin-left:0.75px;margin-top:0.75px;width:3px;height:3px">	.024 .013
+img size 7.5	1	<img src="IMG" style="image-rendering:pixelated;width:7.5px;height:7.5px">	00122344 00112233
+img size 12.5	1	<img src="IMG" style="image-rendering:pixelated;width:12.5px;height:12.5px">	0001122233444 0001111222333
+img size 22.4	1	<img src="IMG" style="image-rendering:pixelated;width:22.4px;height:22.4px">	0000111112222333334444 0000001111122222233333
+img cover	1	<img src="IMG" style="image-rendering:pixelated;width:31px;height:50px;object-fit:cover">	1111111112222222222222333333333 00000000000001111111111112222222222222333333333333
+img contain	1	<img src="IMG" style="image-rendering:pixelated;width:50px;height:50px;object-fit:contain">	00000000001111111111222222222233333333334444444444 .....0000000000111111111122222222223333333333
+img scaled	1	<img src="IMG" style="image-rendering:pixelated;transform:scale(5.3);transform-origin:0 0">	00000111111222223333344444? 000001111112222233333?
+img inherited	1	<div style="image-rendering:pixelated"><img src="IMG" style="width:23px;height:23px"></div>	00000111122222333344444 00000011111122222333333
+background	1	<div style="image-rendering:pixelated;width:40px;height:40px;background:url(IMG) 0 0/40px 40px no-repeat"></div>	0000000011111111222222223333333344444444 0000000000111111111122222222223333333333
+background tiled	1	<div style="image-rendering:pixelated;width:50px;height:50px;background:url(IMG) 0 0/13px 13px"></div>	00011222334440001122233444000112223344400011222334 00011112223330001111222333000111122233300011112223
+background tiled at 3	1	<div style="image-rendering:pixelated;width:50px;height:50px;background:url(IMG) 3px 2px/20px 16px"></div>	44400001111222233334444000011112222333344440000111 33000011112222333300001111222233330000111122223333
+border image	1	<div style="image-rendering:pixelated;box-sizing:border-box;width:50px;height:50px;border:12px solid;border-image:url(IMG) 1 fill / 12px stretch"></div>	00000000000011111111122222222333333333444444444444 00000000000011111111111112222222222222333333333333
+canvas	1	<canvas width=5 height=4 style="image-rendering:pixelated;width:31px;height:31px"></canvas>	0000001111112222222333333444444 0000000011111111222222233333333
+canvas crisp	1	<canvas width=5 height=4 style="image-rendering:crisp-edges;width:12px;height:50px"></canvas>	001112233344 00000000000001111111111112222222222222333333333333
+img pixelated 1	1.5	<img src="IMG" style="image-rendering:pixelated;width:1px;height:1px">	1? 1?
+img pixelated 2	1.5	<img src="IMG" style="image-rendering:pixelated;width:2px;height:2px">	024 013
+img pixelated 3	1.5	<img src="IMG" style="image-rendering:pixelated;width:3px;height:3px">	0123? 0123?
+img pixelated 4	1.5	<img src="IMG" style="image-rendering:pixelated;width:4px;height:4px">	012234 001223
+img pixelated 5	1.5	<img src="IMG" style="image-rendering:pixelated;width:5px;height:5px">	0012234? 0011223?
+img pixelated 6	1.5	<img src="IMG" style="image-rendering:pixelated;width:6px;height:5px">	001123344 0011223?
+img pixelated 7	1.5	<img src="IMG" style="image-rendering:pixelated;width:7px;height:6px">	0011223344? 001112233
+img pixelated 8	1.5	<img src="IMG" style="image-rendering:pixelated;width:8px;height:7px">	001112233344 0001122233?
+img pixelated 9	1.5	<img src="IMG" style="image-rendering:pixelated;width:9px;height:8px">	0001122233344? 000111222333
+img pixelated 10	1.5	<img src="IMG" style="image-rendering:pixelated;width:10px;height:9px">	000111222333444 0001111222333?
+img pixelated 12	1.5	<img src="IMG" style="image-rendering:pixelated;width:12px;height:11px">	000011122223334444 0000111122223333?
+img pixelated 13	1.5	<img src="IMG" style="image-rendering:pixelated;width:13px;height:12px">	0000111122223333444? 000001111222223333
+img pixelated 15	1.5	<img src="IMG" style="image-rendering:pixelated;width:15px;height:14px">	0000011112222233334444? 000001111112222233333
+img pixelated 20	1.5	<img src="IMG" style="image-rendering:pixelated;width:20px;height:18px">	000000111111222222333333444444 000000011111112222223333333
+img pixelated 23	1.5	<img src="IMG" style="image-rendering:pixelated;width:23px;height:21px">	0000000111111122222223333333444444? 0000000011111111222222223333333?
+img pixelated 31	1.5	<img src="IMG" style="image-rendering:pixelated;width:31px;height:28px">	0000000001111111111222222222333333333444444444? 000000000001111111111222222222223333333333
+img pixelated 50	1.5	<img src="IMG" style="image-rendering:pixelated;width:50px;height:45px">	000000000000000111111111111111222222222222222333333333333333444444444444444 0000000000000000011111111111111111222222222222222223333333333333333?
+img pixelated 60	1.5	<img src="IMG" style="image-rendering:pixelated;width:60px;height:54px">	000000000000000000111111111111111111222222222222222222333333333333333333444444444444444444 000000000000000000001111111111111111111112222222222222222222233333333333333333333
+img crisp-edges 1	1.5	<img src="IMG" style="image-rendering:crisp-edges;width:1px;height:1px">	1? 1?
+img crisp-edges 2	1.5	<img src="IMG" style="image-rendering:crisp-edges;width:2px;height:2px">	024 013
+img crisp-edges 3	1.5	<img src="IMG" style="image-rendering:crisp-edges;width:3px;height:3px">	0123? 0123?
+img crisp-edges 4	1.5	<img src="IMG" style="image-rendering:crisp-edges;width:4px;height:4px">	012234 001223
+img crisp-edges 5	1.5	<img src="IMG" style="image-rendering:crisp-edges;width:5px;height:5px">	0012234? 0011223?
+img crisp-edges 6	1.5	<img src="IMG" style="image-rendering:crisp-edges;width:6px;height:5px">	001123344 0011223?
+img crisp-edges 7	1.5	<img src="IMG" style="image-rendering:crisp-edges;width:7px;height:6px">	0011223344? 001112233
+img crisp-edges 8	1.5	<img src="IMG" style="image-rendering:crisp-edges;width:8px;height:7px">	001112233344 0001122233?
+img crisp-edges 9	1.5	<img src="IMG" style="image-rendering:crisp-edges;width:9px;height:8px">	0001122233344? 000111222333
+img crisp-edges 10	1.5	<img src="IMG" style="image-rendering:crisp-edges;width:10px;height:9px">	000111222333444 0001111222333?
+img crisp-edges 12	1.5	<img src="IMG" style="image-rendering:crisp-edges;width:12px;height:11px">	000011122223334444 0000111122223333?
+img crisp-edges 13	1.5	<img src="IMG" style="image-rendering:crisp-edges;width:13px;height:12px">	0000111122223333444? 000001111222223333
+img crisp-edges 15	1.5	<img src="IMG" style="image-rendering:crisp-edges;width:15px;height:14px">	0000011112222233334444? 000001111112222233333
+img crisp-edges 20	1.5	<img src="IMG" style="image-rendering:crisp-edges;width:20px;height:18px">	000000111111222222333333444444 000000011111112222223333333
+img crisp-edges 23	1.5	<img src="IMG" style="image-rendering:crisp-edges;width:23px;height:21px">	0000000111111122222223333333444444? 0000000011111111222222223333333?
+img crisp-edges 31	1.5	<img src="IMG" style="image-rendering:crisp-edges;width:31px;height:28px">	0000000001111111111222222222333333333444444444? 000000000001111111111222222222223333333333
+img crisp-edges 50	1.5	<img src="IMG" style="image-rendering:crisp-edges;width:50px;height:45px">	000000000000000111111111111111222222222222222333333333333333444444444444444 0000000000000000011111111111111111222222222222222223333333333333333?
+img crisp-edges 60	1.5	<img src="IMG" style="image-rendering:crisp-edges;width:60px;height:54px">	000000000000000000111111111111111111222222222222222222333333333333333333444444444444444444 000000000000000000001111111111111111111112222222222222222222233333333333333333333
+img at 0.25 10	1.5	<img src="IMG" style="image-rendering:pixelated;margin-left:0.25px;margin-top:0.25px;width:10px;height:10px">	000111222333444 000011112223333
+img at 0.25 13	1.5	<img src="IMG" style="image-rendering:pixelated;margin-left:0.25px;margin-top:0.25px;width:13px;height:13px">	0000111122223333444? 0000011111222223333?
+img at 0.25 23	1.5	<img src="IMG" style="image-rendering:pixelated;margin-left:0.25px;margin-top:0.25px;width:23px;height:23px">	0000000111111122222223333333444444? 0000000001111111122222222233333333?
+img at 0.25 3	1.5	<img src="IMG" style="image-rendering:pixelated;margin-left:0.25px;margin-top:0.25px;width:3px;height:3px">	0123? 0123?
+img at 0.5 10	1.5	<img src="IMG" style="image-rendering:pixelated;margin-left:0.5px;margin-top:0.5px;width:10px;height:10px">	.?00011122233344? .?00011112222333?
+img at 0.5 13	1.5	<img src="IMG" style="image-rendering:pixelated;margin-left:0.5px;margin-top:0.5px;width:13px;height:13px">	.?0001111222233334444 .?0000111112222233333
+img at 0.5 23	1.5	<img src="IMG" style="image-rendering:pixelated;margin-left:0.5px;margin-top:0.5px;width:23px;height:23px">	.?0000001111111222222233333334444444 .?0000000011111111122222222333333333
+img at 0.5 3	1.5	<img src="IMG" style="image-rendering:pixelated;margin-left:0.5px;margin-top:0.5px;width:3px;height:3px">	.?1234 .?0123
+img at 0.75 10	1.5	<img src="IMG" style="image-rendering:pixelated;margin-left:0.75px;margin-top:0.75px;width:10px;height:10px">	.?00011122233344? .?00011112222333?
+img at 0.75 13	1.5	<img src="IMG" style="image-rendering:pixelated;margin-left:0.75px;margin-top:0.75px;width:13px;height:13px">	.?0001111222233334444 .?0000111112222233333
+img at 0.75 23	1.5	<img src="IMG" style="image-rendering:pixelated;margin-left:0.75px;margin-top:0.75px;width:23px;height:23px">	.?0000001111111222222233333334444444 .?0000000011111111122222222333333333
+img at 0.75 3	1.5	<img src="IMG" style="image-rendering:pixelated;margin-left:0.75px;margin-top:0.75px;width:3px;height:3px">	.?1234 .?0123
+img size 7.5	1.5	<img src="IMG" style="image-rendering:pixelated;width:7.5px;height:7.5px">	001112233344 000111222333
+img size 12.5	1.5	<img src="IMG" style="image-rendering:pixelated;width:12.5px;height:12.5px">	0000111122223333444? 0000011111222223333?
+img size 22.4	1.5	<img src="IMG" style="image-rendering:pixelated;width:22.4px;height:22.4px">	000000011111122222223333334444444 000000001111111112222222233333333
+img cover	1.5	<img src="IMG" style="image-rendering:pixelated;width:31px;height:50px;object-fit:cover">	1111111111111122222222222222222223333333333333? 000000000000000000011111111111111111112222222222222222223333333333333333333
+img contain	1.5	<img src="IMG" style="image-rendering:pixelated;width:50px;height:50px;object-fit:contain">	000000000000000111111111111111222222222222222333333333333333444444444444444 .......?00000000000000011111111111111122222222222222233333333333333?
+img scaled	1.5	<img src="IMG" style="image-rendering:pixelated;transform:scale(5.3);transform-origin:0 0">	000000001111111122222222333333334444444? 0000000011111111222222223333333?
+img inherited	1.5	<div style="image-rendering:pixelated"><img src="IMG" style="width:23px;height:23px"></div>	0000000111111122222223333333444444? 0000000001111111122222222233333333?
+background	1.5	<div style="image-rendering:pixelated;width:40px;height:40px;background:url(IMG) 0 0/40px 40px no-repeat"></div>	000000000000111111111111222222222222333333333333444444444444 000000000000000111111111111111222222222222222333333333333333
+background tiled	1.5	<div style="image-rendering:pixelated;width:50px;height:50px;background:url(IMG) 0 0/13px 13px"></div>	000011112222333344440001111222233334444000011112222333344440001111222233334 000001111122222333330000111112222233333000001111122222333330000111112222233
+background tiled at 3	1.5	<div style="image-rendering:pixelated;width:50px;height:50px;background:url(IMG) 3px 2px/20px 16px"></div>	444440000001111112222223333334444440000001111112222223333334444440000001111 333000000111111222222333333000000111111222222333333000000111111222222333333
+border image	1.5	<div style="image-rendering:pixelated;box-sizing:border-box;width:50px;height:50px;border:12px solid;border-image:url(IMG) 1 fill / 12px stretch"></div>	000000000000000000111111111111122222222222223333333333333444444444444444444 000000000000000000111111111111111111112222222222222222222333333333333333333
+canvas	1.5	<canvas width=5 height=4 style="image-rendering:pixelated;width:31px;height:31px"></canvas>	00000000011111111112222222223333333334444444444 00000000000011111111111222222222222333333333333
+canvas crisp	1.5	<canvas width=5 height=4 style="image-rendering:crisp-edges;width:12px;height:50px"></canvas>	000011122223334444 000000000000000000011111111111111111112222222222222222223333333333333333333
+value	auto	auto auto
+value	smooth	- auto
+value	high-quality	- auto
+value	crisp-edges	crisp-edges crisp-edges
+value	pixelated	pixelated pixelated
+value	optimizeSpeed	- auto
+value	optimizeQuality	- auto
+value	-webkit-optimize-contrast	-webkit-optimize-contrast -webkit-optimize-contrast
+value	-moz-crisp-edges	- auto
+value	nearest	- auto

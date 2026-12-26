@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.dom.node;
 
-
 import io.github.bulixengine.web.CSSStyleDeclaration;
 import io.github.bulixengine.web.DOMException;
 import io.github.bulixengine.web.DOMRect;
@@ -15,6 +14,7 @@ import io.github.bulixengine.web.ValidityState;
 import io.github.bulixengine.core.dom.element.CustomElementPainter;
 import io.github.bulixengine.core.dom.element.HostDrawer;
 import io.github.bulixengine.core.dom.node.HtmlDocument.HtmlDocumentFragment;
+import io.github.bulixengine.web.MediaError;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -117,6 +117,7 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
         if (templateContent == null) {
             templateContent = new HtmlDocumentFragment();
             templateContent.ownerDocument = ownerDocument;
+            templateContent.rare().template = true;
         }
         return templateContent;
     }
@@ -461,7 +462,7 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
      * 今の {@code src} の再生の操作と様子（無ければ作る。{@code src} が替わっていれば新しい実体）。{@code video}・{@code audio} でない・
      * {@code src} の無い要素は null。箱を作るときに描画の値の写しへ参照を写す（ホストの再生の鍵。M6f-7H-2）。
      */
-    public io.github.bulixengine.core.media.MediaPlayback mediaPlayback() { return MediaElementOps.playback(this, true); }
+    public io.github.bulixengine.core.media.MediaPlayback mediaPlayback() { return MediaElementOps.shown(this); }
 
     /**
      * ホストの場面の要素の描き手（無ければ作る。描き手の無い要素・終わった文書では null）。描いた画素は描き手の中にあるので、要素を手放せば一緒に消え、
@@ -501,4 +502,6 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
     public void setPlaybackRate(double rate) { MediaElementOps.setPlaybackRate(this, rate); }
 
     public boolean isEnded() { return MediaElementOps.isEnded(this); }
+
+    @Nullable public MediaError getError() { return MediaElementOps.error(this); }
 }

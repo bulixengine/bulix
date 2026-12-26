@@ -10,9 +10,11 @@ import java.util.Locale;
 /** {@link CanvasRenderingContext2D} の文字（{@code font} の解釈・{@code measureText}・{@code fillText}・{@code strokeText}）。本体から分けた（M5-9）。 */
 final class CanvasText {
     private final CanvasRenderingContext2D ctx;
+    private final CanvasHostText hostTexts;
 
     CanvasText(CanvasRenderingContext2D ctx) {
         this.ctx = ctx;
+        this.hostTexts = new CanvasHostText(ctx);
     }
 
     record ParsedFont(float sizePx, int weight, boolean italic, String family) {}
@@ -158,7 +160,7 @@ final class CanvasText {
         if (text == null || text.isEmpty() || !CanvasRenderingContext2D.finite(x, y) || maxWidth <= 0) return;
         ParsedFont f = currentFont();
         FontFace face = ctx.fonts.resolve(f.family());
-        if (!(face instanceof OutlineFontFace outline)) return;
+        if (!(face instanceof OutlineFontFace) && !(face instanceof HostCanvasFace)) return;
         Matrix2D m = ctx.state.transform;
         double scale = m.meanScale();
         if (!(scale > 0) || !Double.isFinite(scale)) return;
@@ -175,6 +177,11 @@ final class CanvasText {
         double baselineShift = baselineShift(asc, desc);
         double oy = y + baselineShift;
         boolean plainScale = m.b() == 0 && m.c() == 0 && m.a() > 0 && Math.abs(m.a() - m.d()) <= 1e-9 * Math.max(1, m.a());
+        if (!(face instanceof OutlineFontFace outline)) {
+            FontStyle style = new FontStyle(px, f.weight() >= 600, f.italic(), 0, f.weight(), true);
+            hostTexts.draw((HostCanvasFace) face, text, style, ox, oy, width, face.ascent(style), face.descent(style), paint, m, scale, plainScale);
+            return;
+        }
         int fgArgb = paint instanceof Paint.Solid s ? s.argb() : 0xFF000000;
         if (strokeOutline || !plainScale) {
             // 回転・せん断・反転・非一様な拡大、または縁取り: 輪郭をパスとして変換して塗る / 縁取る

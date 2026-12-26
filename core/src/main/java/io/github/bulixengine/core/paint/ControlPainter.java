@@ -116,6 +116,10 @@ final class ControlPainter {
         }
         ObjectPosition position = objectPosition(box);
         if (position != ObjectPosition.CENTER) imageEvents = (imageEvents == mediaEvents ? mediaEvents.copy() : imageEvents).objectPosition(position);
+        // SVG は描く大きさの画素を持つので、画素を混ぜない指定は掛からない（M6f-13）
+        if (st.inherited.imageRendering.nearest() && !(imageEvents.content() instanceof RasterImage)) {
+            imageEvents = (imageEvents == mediaEvents ? mediaEvents.copy() : imageEvents).pixelated(true);
+        }
         long mediaKey = PaintSupport.partKey(box, PaintKeys.PART_MEDIA);
         addElement(elements, type, fitMode, innerX, innerY, innerW, innerH, src, color, 0, imageEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur,
                 colorBgAnim.withChannels(AnimationSpec.CH_COLOR), innerMeta, mediaKey);
@@ -160,7 +164,7 @@ final class ControlPainter {
         ItemProps canvasEvents = partsEvents.copy().content(r != null ? CanvasContent.of(r.width(), r.height()).with(r.canvas())
                 : new CanvasContent(CanvasContent.DEFAULT_WIDTH, CanvasContent.DEFAULT_HEIGHT));
         Style st = box.style.typed();
-        canvasEvents.objectPosition(objectPosition(box));
+        canvasEvents.objectPosition(objectPosition(box)).pixelated(st.inherited.imageRendering.nearest());
         ImageFitMode fitMode = ImageFitMode.of(st.rare.objectFit);
         long canvasKey = PaintSupport.partKey(box, PaintKeys.PART_CANVAS);
         addElement(elements, ElementType.CANVAS, fitMode, innerX, innerY, innerW, innerH, id, color, bgColor, canvasEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, canvasKey);

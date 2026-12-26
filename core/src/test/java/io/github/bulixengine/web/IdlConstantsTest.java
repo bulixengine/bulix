@@ -55,6 +55,15 @@ class IdlConstantsTest {
         }
     }
 
+    /** HTML §4.8.11.1 MediaError。 */
+    @Test
+    void mediaErrorCodes() {
+        assertEquals(1, MediaError.MEDIA_ERR_ABORTED);
+        assertEquals(2, MediaError.MEDIA_ERR_NETWORK);
+        assertEquals(3, MediaError.MEDIA_ERR_DECODE);
+        assertEquals(4, MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED);
+    }
+
     @Test
     void eventPhasesAndUiEventConstants() {
         assertEquals(0, Event.NONE);

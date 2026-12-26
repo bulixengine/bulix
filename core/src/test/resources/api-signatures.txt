@@ -99,6 +99,7 @@ public abstract interface extension.HostFont [実装: 利用者]
     public abstract float extension.HostFont.descent()
     public abstract float extension.HostFont.unitsPerEm()
     public abstract extension.HostDrawing extension.HostFont.draw(extension.HostTextRun)
+    public default extension.SurfaceImage extension.HostFont.rasterize(extension.HostTextRun)
 public abstract interface extension.HostImage sealed permits extension.EncodedImage, extension.SurfaceImage
 public final class extension.HostTextRun
     public boolean extension.HostTextRun.bold()
@@ -136,6 +137,7 @@ public abstract interface extension.ImageReference [実装: 利用者]
     public abstract java.lang.String extension.ImageReference.resolve(java.util.Map<java.lang.String, java.lang.String>,java.lang.String)
 public abstract interface extension.ImageSource [実装: 利用者]
     public abstract extension.HostImage extension.ImageSource.load(java.lang.String)
+    public default boolean extension.ImageSource.isPending(java.lang.String)
 public final record extension.IntrinsicSize
     record (float width, float height, float aspectRatio, boolean fillsAvailableWidth)
     public boolean extension.IntrinsicSize.fillsAvailableWidth()
@@ -693,6 +695,7 @@ public abstract interface host.FrameSnapshot [実装: エンジン]
     public abstract java.util.Optional<host.HitResult> host.FrameSnapshot.hitTest(double,double)
     public abstract java.util.Optional<host.HitResult> host.FrameSnapshot.localCoords(host.ElementHandle,double,double)
     public abstract java.util.Optional<web.DOMRect> host.FrameSnapshot.bounds(host.ElementHandle)
+    public abstract java.util.Optional<web.DOMRect> host.FrameSnapshot.visibleBounds(host.ElementHandle)
     public abstract long host.FrameSnapshot.documentGeneration()
     public abstract long host.FrameSnapshot.frameNumber()
 public final record host.HitResult
@@ -2312,6 +2315,7 @@ public final class ui.css.Css
     public static ui.css.Declaration ui.css.Css.hyphenateCharacter(ui.css.Raw)
     public static ui.css.Declaration ui.css.Css.hyphens(ui.css.Keyword$Hyphens)
     public static ui.css.Declaration ui.css.Css.imageOrientation(ui.css.Keyword$ImageOrientation)
+    public static ui.css.Declaration ui.css.Css.imageRendering(ui.css.Keyword$ImageRendering)
     public static ui.css.Declaration ui.css.Css.inlineSize(ui.Signal<? extends ui.css.Value<ui.css.Length>>)
     public static ui.css.Declaration ui.css.Css.inlineSize(ui.css.Value<ui.css.Length>)
     public static ui.css.Declaration ui.css.Css.inset(ui.css.Value<ui.css.Length>...)
@@ -2911,6 +2915,14 @@ public static final enum ui.css.Keyword$ImageOrientation implements ui.css.CssVa
     public static final ui.css.Keyword$ImageOrientation ui.css.Keyword$ImageOrientation.NONE
     public static ui.css.Keyword$ImageOrientation ui.css.Keyword$ImageOrientation.valueOf(java.lang.String)
     public static ui.css.Keyword$ImageOrientation[] ui.css.Keyword$ImageOrientation.values()
+public static final enum ui.css.Keyword$ImageRendering implements ui.css.CssValue
+    enum (AUTO, CRISP_EDGES, PIXELATED)
+    public java.lang.String ui.css.Keyword$ImageRendering.css()
+    public static final ui.css.Keyword$ImageRendering ui.css.Keyword$ImageRendering.AUTO
+    public static final ui.css.Keyword$ImageRendering ui.css.Keyword$ImageRendering.CRISP_EDGES
+    public static final ui.css.Keyword$ImageRendering ui.css.Keyword$ImageRendering.PIXELATED
+    public static ui.css.Keyword$ImageRendering ui.css.Keyword$ImageRendering.valueOf(java.lang.String)
+    public static ui.css.Keyword$ImageRendering[] ui.css.Keyword$ImageRendering.values()
 public static final enum ui.css.Keyword$Isolation implements ui.css.CssValue
     enum (AUTO, ISOLATE)
     public java.lang.String ui.css.Keyword$Isolation.css()
@@ -3900,6 +3912,19 @@ public abstract interface web.HTMLFormElement extends web.HTMLElement [実装: �
     public abstract void web.HTMLFormElement.requestSubmit()
     public abstract void web.HTMLFormElement.requestSubmit(web.HTMLElement)
     public abstract void web.HTMLFormElement.reset()
+public abstract interface web.HTMLImageElement extends web.HTMLElement [実装: エンジン]
+    public abstract boolean web.HTMLImageElement.isComplete()
+    public abstract int web.HTMLImageElement.getNaturalHeight()
+    public abstract int web.HTMLImageElement.getNaturalWidth()
+    public abstract java.lang.String web.HTMLImageElement.getAlt()
+    public abstract java.lang.String web.HTMLImageElement.getCurrentSrc()
+    public abstract java.lang.String web.HTMLImageElement.getSizes()
+    public abstract java.lang.String web.HTMLImageElement.getSrc()
+    public abstract java.lang.String web.HTMLImageElement.getSrcset()
+    public abstract void web.HTMLImageElement.setAlt(java.lang.String)
+    public abstract void web.HTMLImageElement.setSizes(java.lang.String)
+    public abstract void web.HTMLImageElement.setSrc(java.lang.String)
+    public abstract void web.HTMLImageElement.setSrcset(java.lang.String)
 public abstract interface web.HTMLInputElement extends web.HTMLElement [実装: エンジン]
     public abstract boolean web.HTMLInputElement.checkValidity()
     public abstract boolean web.HTMLInputElement.isChecked()
@@ -3946,6 +3971,7 @@ public abstract interface web.HTMLMediaElement extends web.HTMLElement [実装: 
     public abstract double web.HTMLMediaElement.getCurrentTime()
     public abstract double web.HTMLMediaElement.getDuration()
     public abstract double web.HTMLMediaElement.getPlaybackRate()
+    public abstract web.MediaError web.HTMLMediaElement.getError()
     public abstract java.util.concurrent.CompletionStage<java.lang.Void> web.HTMLMediaElement.play()
     public abstract void web.HTMLMediaElement.pause()
     public abstract void web.HTMLMediaElement.setCurrentTime(double)
@@ -4060,6 +4086,13 @@ public abstract interface web.KeyboardEvent extends web.UIEvent [実装: エン�
     public static final int web.KeyboardEvent.DOM_KEY_LOCATION_NUMPAD = 3
     public static final int web.KeyboardEvent.DOM_KEY_LOCATION_RIGHT = 2
     public static final int web.KeyboardEvent.DOM_KEY_LOCATION_STANDARD = 0
+public abstract interface web.MediaError [実装: エンジン]
+    public abstract int web.MediaError.getCode()
+    public abstract java.lang.String web.MediaError.getMessage()
+    public static final int web.MediaError.MEDIA_ERR_ABORTED = 1
+    public static final int web.MediaError.MEDIA_ERR_DECODE = 3
+    public static final int web.MediaError.MEDIA_ERR_NETWORK = 2
+    public static final int web.MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED = 4
 public abstract interface web.MediaQueryList [実装: エンジン]
     public abstract boolean web.MediaQueryList.isMatches()
     public abstract java.lang.String web.MediaQueryList.getMedia()

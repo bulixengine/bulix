@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.paint.resource;
 
+import io.github.bulixengine.core.media.ImageAnswer;
+import io.github.bulixengine.core.media.ImageResult;
 import io.github.bulixengine.core.net.ClasspathResources;
 import io.github.bulixengine.core.net.SafeHttpClient;
 import io.github.bulixengine.core.net.ResourceUrls;
@@ -102,6 +104,37 @@ public interface ImageProvider {
      */
     default Image pixels(String src) {
         return load(src, 0, 0);
+    }
+
+    /**
+     * {@code <img>} の要求（M6f-13）: 読み始めて、結果の読み口を返す。読めたかは頭（形式と寸法）で決め、画素の復号は待たない。箱の無い画像も読む。
+     * 既定は、今分かる寸法だけで答える。
+     */
+    default ImageAnswer request(String src) {
+        int[] size = intrinsicSize(src);
+        return ImageAnswer.settled(size != null ? result(size) : result(svg(src)));
+    }
+
+    /** ホストが中身を替えた後の聞き直し（{@code DocumentOwner#imageAgain}）。ホストの出所を持たない読み方では null。 */
+    default ImageAnswer again(String src, boolean fromHost) {
+        return null;
+    }
+
+    /** 固有の画素数（{@link #intrinsicSize} の形）の結果。横に寝かせた写真（EXIF の 5〜8）は、立てた向きの幅と高さ。 */
+    static ImageResult result(int[] size) {
+        if (size == null) return ImageResult.FAILED;
+        return orientationOf(size) >= 5 ? new ImageResult(size[1], size[0]) : new ImageResult(size[0], size[1]);
+    }
+
+    /** SVG の文書の結果。寸法が無く比だけあれば、300 × 150 に収まる大きさ（CSS Images 3 §5.2。Chrome の {@code naturalWidth} と同じ）。 */
+    static ImageResult result(SvgImage svg) {
+        if (svg == null) return ImageResult.FAILED;
+        double w = svg.width(), h = svg.height(), ratio = svg.naturalRatio();
+        if (Double.isNaN(svg.naturalWidth()) && Double.isNaN(svg.naturalHeight()) && ratio > 0) {
+            w = Math.min(300, 150 * ratio);
+            h = w / ratio;
+        }
+        return new ImageResult((int) Math.round(w), (int) Math.round(h));
     }
 
     /** 文書が使う画像の大きさを全て引き直した後の知らせ: 使われなくなった画像を手放してよい（{@link ImageFetcher#releaseUnasked}）。 */
@@ -316,6 +349,11 @@ public interface ImageProvider {
         }
 
         @Override
+        public ImageAnswer request(String src) {
+            return delegate.request(src);
+        }
+
+        @Override
         public void releaseUnasked() {
             fetcher.releaseUnasked();
         }
@@ -422,11 +460,14 @@ public interface ImageProvider {
          */
         private Image video(io.github.bulixengine.core.paint.model.PaintItem item, int boxW, int boxH) {
             String src = item.text();
-            if (!playsVideo || closed) return null;
+            if (closed) return null;
+            if (!playsVideo) return refused(item, "このビューは動画を再生しない（View.Builder#videos）", null);
             boolean external = MediaUrls.isSupportedExternalVideoUrl(src), named = !external && MediaUrls.isHostName(src);
-            if (!external && !named && (fetcher.files().root() == null || ResourceUrls.isHttp(src) || DataUri.is(src))) return null;
+            if (!external && !named && (fetcher.files().root() == null || ResourceUrls.isHttp(src) || DataUri.is(src))) {
+                return refused(item, "動画として開けない指定: " + src, null);
+            }
             VideoSource decoder = videoSource;
-            if (!decoder.supported()) return unsupportedVideo.at(boxW, boxH);
+            if (!decoder.supported()) return refused(item, "動画の復号の口が無い", unsupportedVideo.at(boxW, boxH));
             AudioSinks sinks = audio;
             io.github.bulixengine.core.media.MediaPlayback playback = playback(item);
             Object key = playback != null ? playback : src;
@@ -436,7 +477,8 @@ public interface ImageProvider {
                 java.util.concurrent.Executor ex = videoExecutor;
                 String target = external || named ? src : fetcher.files().videoUri(src);
                 // 読めないローカルのパスは開かない再生（失敗）として覚え、拍ごとにファイルを引き直さない
-                v = new VideoPlayer(target == null ? null : decoder, target == null ? src : target, sinks == null, ex == null ? VIDEO_IO : ex);
+                v = new VideoPlayer(target == null ? null : decoder, target == null ? src : target, sinks == null, ex == null ? VIDEO_IO : ex, playback,
+                        fetcher::settled);
                 videos.put(key, v);
                 if (playback != null) playback.reopened(); // 外して戻した要素は今の位置から続ける
             }
@@ -453,6 +495,16 @@ public interface ImageProvider {
             // 音は描く拍ごとに見えているかに依らず流す（pumpMedia）。ここでは要素の muted と位置の移動を知らせるだけ
             if (sinks != null) sounds.computeIfAbsent(key, k -> new VideoAudio(sinks.of(item))).note(moved, muted(item));
             return frame == null ? null : new Image(frame, v.width(), v.height());
+        }
+
+        /** 開かずに断った動画: 要素の再生へ失敗を 1 度書いて知らせ、代わりの絵 {@code shown} を返す（M6f-13）。 */
+        private Image refused(io.github.bulixengine.core.paint.model.PaintItem item, String problem, Image shown) {
+            io.github.bulixengine.core.media.MediaPlayback playback = playback(item);
+            if (playback != null && playback.outcome() == null) {
+                playback.finish(new io.github.bulixengine.core.media.MediaOutcome(io.github.bulixengine.web.MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED, problem));
+                fetcher.settled();
+            }
+            return shown;
         }
 
         /** 動画の項目の要素の再生の状態（GIF の画像・要素の無い項目は null。M6f-7H-2）。 */
@@ -517,6 +569,20 @@ public interface ImageProvider {
                 return v != null && v.isInitialized() && v.width() > 0 ? new int[]{v.width(), v.height()} : null;
             }
             return fetcher.size(src);
+        }
+
+        @Override
+        public ImageAnswer request(String src) {
+            if (src == null || src.isBlank()) return ImageAnswer.settled(ImageResult.FAILED);
+            if (gifByDecoder(src) && MediaUrls.mayBeGif(src)) return ImageAnswer.of(() -> { // 描かれるときに、復号の口が動画として開く
+                VideoPlayer v = videos.get(src);
+                if (v == null || !v.isInitialized() && !v.isFailed()) return null;
+                return v.isFailed() ? ImageResult.FAILED : new ImageResult(v.width(), v.height());
+            });
+            if (!SvgImage.looksLikeSvg(src)) return fetcher.request(src);
+            if (!ResourceUrls.isHttp(src)) return ImageProvider.super.request(src);
+            ImageAnswer text = fetcher.request(src);
+            return ImageAnswer.of(() -> text.get() == null ? null : ImageProvider.result(svg(src)));
         }
 
         /** テスト用: {@code src} の結果（画像か「無い」）を覚えているか。 */

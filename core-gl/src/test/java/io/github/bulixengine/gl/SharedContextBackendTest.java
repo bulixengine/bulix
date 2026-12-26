@@ -98,6 +98,57 @@ class SharedContextBackendTest {
         }
     }
 
+    /**
+     * 縮めて貼るホストの使い方（{@code TextureHandle} の説明。M6f-13）: ホストが面のテクスチャにミップマップを作り、読み方を変えたまま戻さなくても、
+     * 続く描画（一部だけの描き直し・面の画素を読む {@code backdrop-filter}）の画素は変わらない。
+     */
+    @Test
+    void mipmapsAndSamplingLeftOnTheTextureByTheHostDoNotChangeLaterFrames() {
+        requireGl();
+        makeHostCurrent();
+        String html = "<body style='margin:0;background:#fff'><div style='position:absolute;left:0;top:0;width:64px;height:64px;"
+                + "background:repeating-linear-gradient(90deg,#f00 0 3px,#00f 3px 7px)'></div>"
+                + "<div id=m style='position:absolute;left:4px;top:4px;width:12px;height:12px;background:#0a0'></div>"
+                + "<div style='position:absolute;left:20px;top:20px;width:30px;height:30px;backdrop-filter:blur(3px)'></div>"
+                + "<div style='position:absolute;left:2px;top:50px;width:20px;height:10px;backdrop-filter:invert(1)'></div>";
+        try (var plain = hostView(html); var used = hostView(html)) {
+            for (int f = 0; f < 6; f++) {
+                int at = f;
+                for (var v : java.util.List.of(plain, used)) {
+                    ((io.github.bulixengine.web.HTMLElement) v.window().getDocument().getElementById("m")).getStyle().setProperty("left", 4 + 9 * at + "px");
+                    v.stepLogic(f * 16);
+                    assertTrue(v.render(v.frames().committed().orElseThrow(), f * 16));
+                }
+                org.junit.jupiter.api.Assertions.assertArrayEquals(level(plain, 0), level(used, 0), "フレーム " + f);
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, (int) used.texture().orElseThrow().handle());
+                GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_REPEAT);
+                assertEquals(32, GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 1, GL11.GL_TEXTURE_WIDTH), "2 段目ができる");
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+                int[] half = level(used, 1), full = level(used, 0);
+                int mean = 0;
+                for (int i : new int[] {0, 1, 64, 65}) mean += full[i] >> 16 & 0xFF;
+                assertEquals(mean / 4.0, half[0] >> 16 & 0xFF, 2, "2 段目は今の画素を縮めたもの");
+            }
+        }
+    }
+
+    private static io.github.bulixengine.host.View hostView(String html) {
+        return io.github.bulixengine.host.BulixEngine.html(html).size(64, 64).manualTime().target(io.github.bulixengine.host.BulixEngine.Target.GPU)
+                .hostDevice(io.github.bulixengine.platform.HostGpu.openGl(host.surface().windowHandle())).build();
+    }
+
+    private static int[] level(io.github.bulixengine.host.View v, int level) {
+        int[] px = new int[(64 >> level) * (64 >> level)];
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, (int) v.texture().orElseThrow().handle());
+        GL11.glGetTexImage(GL11.GL_TEXTURE_2D, level, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, px);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+        return px;
+    }
+
     @Test
     void rendersIntoATextureTheHostCanSampleAndRestoresHostState() {
         requireGl();

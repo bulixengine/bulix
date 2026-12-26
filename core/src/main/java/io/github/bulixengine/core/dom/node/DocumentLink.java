@@ -81,6 +81,7 @@ final class DocumentLink {
         if (node.ownerDocument != null) node.ownerDocument.live.left(node);
         node.ownerDocument = doc;
         if (node.rare != null) node.rare.entered(doc);
+        if (node instanceof ImageElement img) img.entered(doc);
         for (HtmlNode c : node.children) bind(c, doc);
         HtmlNode content = node instanceof HtmlElement el ? el.peekTemplateContent() : null;
         if (content != null) bind(content, doc);
@@ -91,6 +92,10 @@ final class DocumentLink {
         if (child == null) return;
         child.listed = true;
         if (parent.ownerDocument != null) bind(child, parent.ownerDocument);
+        if (child.rare != null && child.rare.template) { // 雛形の中身の複製を挿し込んだ
+            child.rare.template = false;
+            if (parent.ownerDocument != null) parent.ownerDocument.loads().leftTemplate();
+        }
         HtmlDocument doc = connected(parent);
         if (doc != null) doc.indexSubtree(child);
         SelectorIndex.attached(parent, child);
@@ -119,6 +124,7 @@ final class DocumentLink {
         if (child == null) return;
         child.listed = false;
         MutationObserverManager.detached(parent, child);
+        if (parent.ownerDocument != null && NodeRare.inTemplate(parent)) parent.ownerDocument.loads().leftTemplate();
         HtmlDocument doc = connected(parent);
         if (doc != null) {
             doc.unindexSubtree(child);

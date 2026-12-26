@@ -20,4 +20,14 @@ public interface ImageSource {
      */
     @Nullable
     HostImage load(String src);
+
+    /**
+     * {@link #load} が {@code null} を返した {@code src} を、取り寄せている途中か。true の間、{@code <img>} は成否を決めずに待ち（{@code load} も {@code error} も
+     * 届かず、{@code complete} は false）、{@code view.invalidate().images()} で知らせたときに聞き直す。既定は false で、答えが無く、エンジンの既定の解決でも
+     * 読めなければすぐに {@code error} を送る（後で届けば、{@code load} も送る）。論理の側から呼ぶ。
+     */
+    @ApiStatus.AvailableSince("2.0")
+    default boolean isPending(String src) {
+        return false;
+    }
 }

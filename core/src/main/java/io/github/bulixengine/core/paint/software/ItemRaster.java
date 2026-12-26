@@ -411,7 +411,7 @@ final class ItemRaster {
         Pixmap pm = img.pixmap();
         if (tiling != null) {
             // 敷き詰め（背景・マスクの層と枠画像の辺。M9-3B ②）: 最初のタイルに画像を貼り、画素の位置を最初のタイルへ畳む（Tiling）
-            ShapeGeometry.Image gi = ShapeGeometry.tiled(x0, y0, w, h, tiling, pm.width(), pm.height(), scale);
+            ShapeGeometry.Image gi = ShapeGeometry.tiled(x0, y0, w, h, tiling, pm.width(), pm.height(), scale, el.pixelated());
             if (gi != null) paintImage(pm, gi, tiling, x0, y0, w, h, rx, ry, res, clip, opacity, scale);
             return;
         }
@@ -443,7 +443,8 @@ final class ItemRaster {
         op.x0 = r[0]; op.y0 = r[1]; op.x1 = r[2]; op.y1 = r[3];
         op.src = pm.pixels(); op.sw = pm.width(); op.sh = pm.height();
         op.px0 = px0; op.py0 = py0; op.sx = sx; op.sy = sy;
-        op.taps = taps; op.stepX = sx / scale; op.stepY = sy / scale;
+        op.nearest = taps == ShapeGeometry.Image.NEAREST;
+        op.taps = Math.max(1, taps); op.stepX = sx / scale; op.stepY = sy / scale;
         op.tiling = tiling;
         op.ex0 = x0; op.ey0 = y0; op.ex1 = x0 + w; op.ey1 = y0 + h; op.scale = scale;
         op.rx = backend.freezeRadii(rx); op.ry = backend.freezeRadii(ry);

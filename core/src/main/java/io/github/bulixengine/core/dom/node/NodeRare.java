@@ -28,8 +28,19 @@ final class NodeRare {
     TextControls.Preedit preedit;
     /** {@code <video>}・{@code <audio>} の今の {@code src} の再生の操作と様子（{@link MediaElementOps#playback}。M6f-7H-2）。 */
     io.github.bulixengine.core.media.MediaPlayback media;
+    /** その再生が開くのを待っている・知らせ終えた印（M6f-13。{@link MediaElementOps#shown}）。 */
+    MediaElementOps.Opening opening;
     /** ホストの場面の要素の描き手（文書から借りる。{@link HtmlElement#hostDrawer}。M6a-10）。 */
     io.github.bulixengine.core.kernel.Lease<io.github.bulixengine.core.dom.element.HostDrawer> drawer;
+
+    /** この節を根とする木は雛形（{@code <template>} の中身とその複製・一覧の行の雛形）で、中の画像を読まない（M6f-13）。 */
+    boolean template;
+
+    /** {@code n} が雛形の中にあるか。 */
+    static boolean inTemplate(HtmlNode n) {
+        HtmlNode root = TreeOps.root(n);
+        return root.rare != null && root.rare.template;
+    }
 
     /** この節に付いた {@code MutationObserver} の登録（{@link MutationObserverManager}。無ければ null。M6a-11）。 */
     List<MutationObserverManager.Registration> mutationObservers;

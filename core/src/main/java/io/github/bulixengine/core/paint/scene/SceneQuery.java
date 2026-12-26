@@ -63,6 +63,22 @@ public final class SceneQuery {
     public static float[] bounds(DisplayScene scene, PropertyTrees properties, List<SceneLocation> path) {
         if (path.isEmpty()) return null;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
+        float[] r = borderBox(scene, dyn, path);
+        double[] xs = {r[0], r[0] + r[2], r[0] + r[2], r[0]};
+        double[] ys = {r[1], r[1], r[1] + r[3], r[1] + r[3]};
+        float[] pose = new float[TransformTree.POSE];
+        boolean transformed = false;
+        for (int i = path.size() - 1; i >= 0; i--) {
+            SceneLocation at = path.get(i);
+            if (!dyn.transform.local(at.layer(), pose)) continue;
+            TransformTree.forward(xs, ys, at.x(), at.y(), at.layer().w, at.layer().h, pose);
+            transformed = true;
+        }
+        return transformed ? TransformTree.hull(xs, ys) : r;
+    }
+
+    /** 道 {@code path} の最後の要素の枠の箱 {@code {x, y, w, h}}（変形の前。段組の列ごとに切り出した要素は、全部の断片を合わせた矩形）。 */
+    static float[] borderBox(DisplayScene scene, PropertyTrees dyn, List<SceneLocation> path) {
         SceneLocation box = path.get(path.size() - 1);
         float fx0 = box.x(), fy0 = box.y(), fx1 = box.x() + box.w(), fy1 = box.y() + box.h();
         if (box.layer().columnSlice()) {
@@ -75,17 +91,7 @@ public final class SceneQuery {
                 fy1 = Math.max(fy1, f.y() + f.h());
             }
         }
-        double[] xs = {fx0, fx1, fx1, fx0};
-        double[] ys = {fy0, fy0, fy1, fy1};
-        float[] pose = new float[TransformTree.POSE];
-        boolean transformed = false;
-        for (int i = path.size() - 1; i >= 0; i--) {
-            SceneLocation at = path.get(i);
-            if (!dyn.transform.local(at.layer(), pose)) continue;
-            TransformTree.forward(xs, ys, at.x(), at.y(), at.layer().w, at.layer().h, pose);
-            transformed = true;
-        }
-        return transformed ? TransformTree.hull(xs, ys) : new float[] {fx0, fy0, fx1 - fx0, fy1 - fy0};
+        return new float[] {fx0, fy0, fx1 - fx0, fy1 - fy0};
     }
 
     /** {@link #pathTo} の道の記録（下りた祖先の位置）と、当てる節の実体（null なら番号だけ）。 */

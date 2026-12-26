@@ -147,6 +147,7 @@ public final class StandaloneHost implements AutoCloseable {
     private volatile FontResolver fonts;
     private final LogicLoop loop;
     private final EngineView ui;
+    private final LoadNotices loads;
     /** 入力の装置（ポインタの位置・クリップボード・遷移の受け皿ほか。文書をまたいで続く）。 */
     private volatile InputDevice device = new InputDevice();
     /** 今の文書の間だけ要る物（入力の部品・確定の歩み）。 */
@@ -222,6 +223,7 @@ public final class StandaloneHost implements AutoCloseable {
         this.fonts = fonts;
         this.loop = loop;
         this.ui = new EngineView("standalone", new Hooks());
+        this.loads = new LoadNotices(ui, loop, () -> closing);
         ui.logicLoop(loop); // CSSOM の問いは論理のスレッドの上なら組んでから、ほかなら確定したフレームから答える（M8-21）
         this.page = new HostedDocument(ui, device);
         loop.afterDrain(this::afterDrain);
@@ -355,7 +357,7 @@ public final class StandaloneHost implements AutoCloseable {
      * 描いた絵に画像がまだ無いことがある: 届くと {@link #onWake} で知らせ、次の {@link #frame} が描き直す。待つなら {@link #settleImages}。
      */
     public StandaloneHost images(ImageProvider provider) {
-        drawing.images(provider, this::wake);
+        drawing.images(provider, () -> { if (loads.landed()) wake(); });
         loop.post(() -> {
             ui.imageProvider(provider); // レイアウトも同じ読み方で <img> の固有の大きさを引く（M3f-8）
         });
@@ -378,7 +380,7 @@ public final class StandaloneHost implements AutoCloseable {
     void hostImagesChanged() {
         drawing.redrawn();
         loop.post(() -> {
-            ui.imagesArrived();
+            loads.hostImagesChanged();
             page.redraw = true;
         });
     }
@@ -550,10 +552,10 @@ public final class StandaloneHost implements AutoCloseable {
     private Wake currentWake() {
         HostedDocument p = page;
         boolean hidden = !ui.visible();
-        boolean now = hidden ? ui.microtasksPending() : p.redraw || p.router.redrawPending() || p.animating || lastNow < p.compositorUntil || !ui.smoothScrolls().isEmpty()
+        boolean now = loads.ready() || (hidden ? ui.microtasksPending() : p.redraw || p.router.redrawPending() || p.animating || lastNow < p.compositorUntil || !ui.smoothScrolls().isEmpty()
                 || ui.invalidationLevel() != InvalidationLevel.NONE || ui.interactionState().changeLedger().hasPending() || ui.resizePending()
                 || ui.timers().hasAnimationFrames() || ui.observersPending()
-                || ui.builtAhead();
+                || ui.builtAhead());
         Wake was = wake;
         double due = ui.timers().nextDueMs(hidden ? HIDDEN_TIMER_GAP_MS : 0);
         Clock c = ui.clock();
@@ -589,17 +591,11 @@ public final class StandaloneHost implements AutoCloseable {
      */
     public boolean settleImages() {
         DrawSide.Notice n = drawing.settleImages();
-        if (n == DrawSide.Notice.NONE) return false;
-        drawing.redrawn();
-        if (n == DrawSide.Notice.ARRIVED) {
-            loop.post(() -> {
-                ui.imagesArrived();
-                page.redraw = true;
-                if (framed && !closing && ui.visible()) commit(lastNow, lastNow, false);
-            });
-            loop.awaitCaller();
-        }
-        return true;
+        if (n != DrawSide.Notice.NONE) drawing.redrawn();
+        return loads.settle(n == DrawSide.Notice.ARRIVED, () -> {
+            page.redraw = true;
+            if (framed && !closing && ui.visible()) commit(lastNow, lastNow, false);
+        }) || n != DrawSide.Notice.NONE;
     }
 
     /** ビューの描画器が最後に描いたもの（描画の側）。 */
@@ -639,6 +635,7 @@ public final class StandaloneHost implements AutoCloseable {
         ui.interactionState().setAnimationTime(nowMs);
         // 前の仕事の外（ホストのスレッドが直に）で入れたマイクロタスクを、このフレームのコールバックより先に動かす（M6f-3B）
         if (ui.document() != null && ui.document().root instanceof io.github.bulixengine.core.dom.node.HtmlDocument d) d.window().performMicrotaskCheckpoint();
+        loads.deliver();
         if (!ui.visible()) { // 見えない文書に描画の機会は無い（HTML §8.1.7.3）: rAF・補間・組み立て・観測者・確定は、見えるまで待つ
             ui.timers().runDueTimers(HIDDEN_TIMER_GAP_MS);
             page.publishFacts(ui);
