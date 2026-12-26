@@ -66,7 +66,8 @@ public interface View extends AutoCloseable {
      * 終わると完了し、仕事の例外で失敗する（仕事が投げた {@link java.util.concurrent.CancellationException} も失敗として
      * {@link java.util.concurrent.CompletionException} で包む）。取り消して返すのは、閉じたビューへ入れて動かさなかった仕事だけ。
      *
-     * <p>完了した時には、その仕事が変えた入力の状態（{@link #input} の読み口）が、結果を受け取ったスレッドから見える。</p>
+     * <p>完了した時には、その仕事が変えた入力の状態（{@link #input} の読み口）と、次にフレームが要る時（{@link #untilNextFrameMs}）が、
+     * 結果を受け取ったスレッドから見える。</p>
      *
      * <p>呼び手方式で論理の側の外から呼べば、呼び手がそのまま動かしてから戻る。どちらの方式でも、論理の側の仕事の中から呼んだときは、今の仕事が
      * 終わった後に動く（戻った時にはまだ完了していない）。だから論理の側の仕事の中で戻り値を待たない（{@code join()}・{@code get()} は

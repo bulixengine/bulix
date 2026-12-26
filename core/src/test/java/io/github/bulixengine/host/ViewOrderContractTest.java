@@ -199,6 +199,23 @@ class ViewOrderContractTest {
         }
     }
 
+    /** {@code post}・{@code dispatch} の結果を受け取った所からは、その仕事は済んでいる（まだ片付けていない仕事としてフレームを求めない）。 */
+    @Test
+    void aFinishedTaskOrInputDoesNotAskForAFrame() throws Exception {
+        for (boolean worker : new boolean[] {true, false}) {
+            try (View v = view(worker)) {
+                v.frame(1, true);
+                v.setVisible(false); // 描く側の事情では起きない
+                CompletableFuture<Double> task = new CompletableFuture<>(), input = new CompletableFuture<>();
+                // 仕事の中から入れると、結果の受け手は仕事が動く前に必ず付いている
+                v.post(w -> v.post(x -> { }).thenRun(() -> task.complete(v.untilNextFrameMs())));
+                assertEquals(Double.POSITIVE_INFINITY, task.get(30, TimeUnit.SECONDS), "post worker=" + worker);
+                v.post(w -> v.input().dispatch(HostInput.pointerMove(10, 10)).thenAccept(r -> input.complete(v.untilNextFrameMs())));
+                assertEquals(Double.POSITIVE_INFINITY, input.get(30, TimeUnit.SECONDS), "dispatch worker=" + worker);
+            }
+        }
+    }
+
     /** 拡張は自分の資源を、入れた逆の順に、文書を外した後・{@code close()} が戻る前に 1 度だけ放す。 */
     @Test
     void extensionsReleaseTheirResourcesOnClose() {
