@@ -104,16 +104,22 @@ final class StyleGroupGen {
         StringBuilder s = new StringBuilder(header("型で持つ値（{@code Storage.VALUE}）を、宣言の値（{@link SpecifiedValue}）を作るときに\n"
                 + " * 1 回だけ解く口。規則の宣言は照合した全ての要素が同じ型の値を共有し、群を組むたびに字句を解き直さない。\n */\n"));
         s.append("final class TypedValues {\n    private TypedValues() {}\n\n");
-        s.append("    /** 添字 {@code id} の値 {@code text} を群が持つ型にする。型で持たない値は null。 */\n");
-        s.append("    static Object parse(int id, String text) {\n        return switch (id) {\n");
+        s.append("    /**\n     * 添字 {@code id} の値 {@code text} を群が持つ型にする。型で持たない値は null。{@code values} は読んだ値（null なら字句から読む）。\n     */\n");
+        s.append("    static Object parse(int id, String text, java.util.List<CssSyntax.ComponentValue> values) {\n        return switch (id) {\n");
         for (List<Field> fs : groups.values()) {
             for (Field f : fs) {
                 if (f.kind != Kind.VALUE) continue;
-                s.append("            case ").append(id(f)).append(" -> ").append(f.enumType).append('.').append(f.parser).append("(text);\n");
+                s.append("            case ").append(id(f)).append(" -> ").append(f.enumType).append('.').append(f.parser)
+                        .append(readsValues(f) ? "(text, values);\n" : "(text);\n");
             }
         }
         s.append("            default -> null;\n        };\n    }\n}\n");
         return s.toString();
+    }
+
+    /** 型が字句の木を読むか（{@code core.css} の型。{@code core.css.model} の型は語を並べただけの値で、字句のまま読む）。 */
+    private static boolean readsValues(Field f) {
+        return f.enumType.startsWith(PKG + '.') && f.enumType.indexOf('.', PKG.length() + 1) < 0;
     }
 
     private static String header(String what) {

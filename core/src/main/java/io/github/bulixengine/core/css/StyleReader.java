@@ -38,7 +38,8 @@ final class StyleReader {
     static long length(Source cs, int id, CssExprs.Builder exprs) {
         SpecifiedValue v = cs != null ? cs.value(id) : null;
         if (v == null) return CssLength.UNDECLARED;
-        return v.hasLength ? v.length : CssLength.parse(v.text, exprs);
+        if (v.hasLength) return v.length;
+        return v.math instanceof LengthResolver.CompiledLength e ? CssLength.expression(e, exprs) : CssLength.parse(v.text, exprs);
     }
 
     /**
@@ -60,7 +61,7 @@ final class StyleReader {
                 return Float.NaN;
             }
         } else {
-            LengthResolver.Quantity q = s.indexOf('(') > 0 ? CssMath.evaluate(CssMath.parse(s), PERCENT_AS_IS, java.util.Map.of()) : null;
+            LengthResolver.Quantity q = math(cs, id);
             if (q == null) return Float.NaN;
             if (q.dimension() == LengthResolver.Dimension.NUMBER) v = (float) q.value();
             else if (q.dimension() == LengthResolver.Dimension.PERCENT) v = (float) q.value() / 100f;
@@ -90,7 +91,7 @@ final class StyleReader {
                 return Style.NO_INTEGER;
             }
         } else {
-            LengthResolver.Quantity q = s.indexOf('(') > 0 ? CssMath.evaluate(CssMath.parse(s), PERCENT_AS_IS, java.util.Map.of()) : null;
+            LengthResolver.Quantity q = math(cs, id);
             if (q == null || q.dimension() != LengthResolver.Dimension.NUMBER) return Style.NO_INTEGER;
             v = q.value();
         }
@@ -115,6 +116,12 @@ final class StyleReader {
             if (v < 1_000_000_000_000L) v = v * 10 + (d - '0'); // int の範囲を超えたら先は読まない（後で端へ丸める）
         }
         return neg ? -v : v;
+    }
+
+    /** 数の値が数式（宣言の値を作ったときに読んだ木）なら、割合を割合のまま解いた量。数式でなければ null。 */
+    private static LengthResolver.Quantity math(Source cs, int id) {
+        SpecifiedValue v = cs != null ? cs.value(id) : null;
+        return v != null && v.math instanceof CssMath.Node n ? CssMath.evaluate(n, PERCENT_AS_IS, java.util.Map.of()) : null;
     }
 
     /** 割合を割合のまま解く文脈。 */
@@ -174,7 +181,11 @@ final class StyleReader {
      * 以前の書き方なら表を作らない（M7-2b）。
      */
     static CssColor[] colorSpace(CssColor[] spaces, int size, int at, Source cs, int id, CssColor inherited) {
-        CssColor c = isDeclared(cs, id) ? CssColor.of(cs.get(id)) : inherited;
+        CssColor c = inherited;
+        if (isDeclared(cs, id)) {
+            SpecifiedValue v = cs.value(id);
+            c = v.hasColor ? (CssColor) v.typed : CssColor.of(v.text);
+        }
         if (c == null) return spaces;
         CssColor[] out = spaces != null ? spaces : new CssColor[size];
         out[at] = c;

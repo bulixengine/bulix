@@ -130,6 +130,14 @@ class WptTierListTest {
         assertNull(WptTreeDocument.resolve("/css/css-x/t.html", "data:image/png;base64,AAAA"));
         assertNull(WptTreeDocument.resolve("/css/css-x/t.html", "http://example.com/a.png"));
         assertNull(WptTreeDocument.resolve("/css/css-x/t.html", "#x"));
+        // *.sub.* の差し込み: 同じ出所は木の相対のパス、別のポートは http の URL のまま残り、読み手が木のファイルへ引く（M9-3B の 3）
+        String same = WptTreeDocument.substitute("t.sub.html", "http://{{host}}:{{ports[http][0]}}/css/a.png");
+        String other = WptTreeDocument.substitute("t.sub.html", "http://{{hosts[][]}}:{{ports[http][1]}}/css/a.png?pipe=x");
+        assertEquals("css/a.png", WptTreeDocument.resolve("/css/css-x/t.sub.html", same));
+        assertNull(WptTreeDocument.pathOfOtherOrigin(same));
+        assertNull(WptTreeDocument.resolve("/css/css-x/t.sub.html", other));
+        assertEquals("css/a.png", WptTreeDocument.pathOfOtherOrigin(other));
+        assertEquals("{{host}}", WptTreeDocument.substitute("t.html", "{{host}}"), "名前に .sub. の無いファイルは置き換えない");
     }
 
     @Test

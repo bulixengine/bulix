@@ -242,7 +242,7 @@ final class CompiledDeclarations {
     }
 
     /** {@code var()} を置き換えた値が受け取れるか（算出のときに無効なら {@code unset}。CSS Variables 1 §3.1）。 */
-    static boolean acceptsSubstituted(int id, String value) {
+    static boolean acceptsSubstituted(int id, ParsedValue value) {
         return id < 0 || accepts(ComputedStyle.CssPropertyId.name(id), value);
     }
 

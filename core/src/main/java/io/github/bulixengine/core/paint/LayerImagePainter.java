@@ -49,7 +49,7 @@ final class LayerImagePainter {
      */
     private static NaturalSize imageSize(SceneLayer box, String url) {
         LayerImages sizes = images(box);
-        return sizes != null ? sizes.of(url, ReplacedInput.fromImage(box.style.typed())) : null;
+        return sizes != null ? sizes.of(url, ReplacedInput.fromImage(box.style.typed(), url)) : null;
     }
 
     /**
@@ -107,7 +107,7 @@ final class LayerImagePainter {
                 // background-clip: text の層の項目は、走査器が文字の形で切る層にまとめる（M9-3B ②。DrawOps#CLIP_TEXT）
                 elements.clipText = !maskLayers && paintArea == null && layer.clip() == LayerBoxes.Box.TEXT;
                 String url = layer.url();
-                io.github.bulixengine.core.css.CssGradient.Gradient gradient = layer.gradient();
+                io.github.bulixengine.core.css.Gradient gradient = layer.gradient();
                 if (url == null && gradient == null) continue;
                 if (LayerImages.fragment(url) != null) { // 文書の中の <mask>（背景の層の #id は画像でないので描かない）
                     if (maskLayers) drawMaskReference(elements, box, url, i, clip, events, fontHVal, ox, oy);
@@ -153,7 +153,7 @@ final class LayerImagePainter {
                     ClipRect layerClip = intersectClip(elements, clip, paint, paintRadii, PaintSupport.partKey(box, PaintKeys.PART_NODE));
                     RenderMeta imageMeta = new RenderMeta(layerClip, null, null, fontHVal, 0f, 0f, ox, oy, false, null);
                     // image-orientation: none のラスタの画像は保存の向きのまま敷く（既定は描画器が EXIF の向きに直す。M9-3B ②）
-                    boolean stored = !svg && !ReplacedInput.fromImage(box.style.typed());
+                    boolean stored = !svg && !ReplacedInput.fromImage(box.style.typed(), url);
                     scratchImageEvents.copyFrom(events);
                     ItemProps tileEvents = scratchImageEvents.content(stored ? StoredOrientation.INSTANCE : raster)
                             .imageTiling(!tiled ? null : new Tiling(first.x(), first.y(), grid.nx() > 1 ? grid.stepX() : 0f,
@@ -232,7 +232,7 @@ final class LayerImagePainter {
         String url = BorderImage.sourceUrl(box.style);
         if (url == null || url.isEmpty() || SvgImage.looksLikeSvg(url)) return false;
         // 切り出しの範囲は from-image ならファイルの向き（EXIF）に直した画像の画素（CSS Images 3 §5.4。M9-3B ②）
-        boolean fromImage = ReplacedInput.fromImage(box.style.typed());
+        boolean fromImage = ReplacedInput.fromImage(box.style.typed(), url);
         int[] size = turned(PaintServices.imagePixelSize(url), fromImage);
         if (size == null || size[0] <= 0 || size[1] <= 0) return false;
         List<BorderImage.Cell> cells = BorderImage.cells(box.style, size[0], size[1], bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box),

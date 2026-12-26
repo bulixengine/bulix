@@ -36,7 +36,7 @@
 <p>§1〜§4 は <code>scripts/gen-coverage.py</code> の生成物（下の印の間を書き換える。手で直さない）。生成の道具（Python）は配布用の枝 <code>main</code> には入れない（計画書 §1.17 決定 CC）。§5・§6 は手で書く。</p>
 <!-- coverage:begin -->
 <h2 id="section-1">1. まとめ</h2>
-<p>数えた時点: 2026-12-02（分母の取得日）、エンジンは <code>1c0792cf</code>。<code>python scripts/gen-coverage.py</code> で作り直す（§6）。</p>
+<p>数えた時点: 2026-12-02（分母の取得日）、エンジンは <code>b8e44bc64</code>。<code>python scripts/gen-coverage.py</code> で作り直す（§6）。</p>
 <ul>
 <li><strong>拡充率</strong> = ✅ / 分母。部分（読めるが一部だけ効く・近似）と ✖（未対応・登録のみ・一時的に無い）は数えない。</li>
 <li><strong>段</strong>は §2.9（部品で割れるか。素因数は §2.1）。対応していない機能にも、足すときの見込みとして付ける。<strong>割り切れる率</strong> = （合成＋素＋積）/ 段を付けた数。残りは余り（エンジンが名前で特別扱いする）と新部品（今の部品で表せない）。</li>
@@ -65,10 +65,10 @@
 <td>CSS プロパティ</td>
 <td>MDN の標準（接頭辞なし）</td>
 <td>493</td>
-<td>282</td>
+<td>284</td>
 <td>16</td>
-<td>195</td>
-<td><strong>57.2%</strong></td>
+<td>193</td>
+<td><strong>57.6%</strong></td>
 <td>60</td>
 <td>206</td>
 <td>216</td>
@@ -79,11 +79,11 @@
 <tr>
 <td>CSS のキーワード値</td>
 <td>登録済みのプロパティの、MDN の構文に出るキーワード</td>
-<td>967</td>
-<td>853</td>
+<td>973</td>
+<td>859</td>
 <td>0</td>
 <td>114</td>
-<td><strong>88.2%</strong></td>
+<td><strong>88.3%</strong></td>
 <td>—</td>
 <td>—</td>
 <td>—</td>
@@ -170,10 +170,10 @@
 <td>HTML 属性</td>
 <td>WHATWG HTML の属性の一覧（イベント属性を除く）</td>
 <td>146</td>
-<td>50</td>
+<td>62</td>
 <td>0</td>
-<td>96</td>
-<td><strong>34.2%</strong></td>
+<td>84</td>
+<td><strong>42.5%</strong></td>
 <td>5</td>
 <td>15</td>
 <td>33</td>
@@ -1362,7 +1362,7 @@
 </tbody>
 </table></div>
 <h2 id="section-3">3. CSS</h2>
-<h3>3.1 登録済みのロングハンド（244 件）</h3>
+<h3>3.1 登録済みのロングハンド（246 件）</h3>
 <p><code>PropertyRegistry</code> の全ロングハンド。<strong>種類</strong>は §2.10 の相互作用、<strong>部品</strong>は §2.5 の部品（括弧の中は §2.6 の記号）、<strong>段</strong>は §2.9、<strong>描くときの単位</strong>は §2.1 の素因数（式は §2.2）。<strong>無効化</strong>は <code>PropertyRegistry.Invalidation</code>。状態: ✅ 効く／✖ 登録のみ（読み手が無い）／⏸ G3 一時的に無い（計画書 §3.2 の穴。今は無い）。</p>
 <h4>糖（36 件、うち効くもの 36 件）</h4>
 <div class="table"><table>
@@ -2270,7 +2270,7 @@
 </tr>
 </tbody>
 </table></div>
-<h4>親（24 件、うち効くもの 24 件）</h4>
+<h4>親（26 件、うち効くもの 26 件）</h4>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2366,6 +2366,16 @@
 <td>—</td>
 </tr>
 <tr>
+<td><code>clip</code></td>
+<td>—</td>
+<td>S1（Y4）</td>
+<td>CLIP</td>
+<td>素</td>
+<td>PAINT</td>
+<td>✅</td>
+<td>古い切り抜き。絶対・固定配置の箱だけに効き、重ねの文脈は作らない</td>
+</tr>
+<tr>
 <td><code>mask-image</code> <code>mask-position</code> <code>mask-size</code> <code>mask-repeat</code> <code>mask-origin</code> <code>mask-clip</code> <code>mask-mode</code> <code>mask-composite</code></td>
 <td>—</td>
 <td>S1 S2（Y5 D2）</td>
@@ -2376,7 +2386,7 @@
 <td>—</td>
 </tr>
 <tr>
-<td><code>transform</code> <code>transform-origin</code></td>
+<td><code>transform</code> <code>transform-origin</code> <code>transform-box</code></td>
 <td>飛</td>
 <td>S3 L6（Y1 L6）</td>
 <td>FILL_SHADED（回転）・px の矩形</td>
@@ -2541,7 +2551,7 @@
 </tr>
 </tbody>
 </table></div>
-<h3>3.2 ショートハンド・別名（71 件。段はすべて合成、種類はすべて糖）</h3>
+<h3>3.2 ショートハンド・別名（72 件。段はすべて合成、種類はすべて糖）</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2705,6 +2715,11 @@
 <td><code>font</code></td>
 <td><code>font-style</code>, <code>font-variant</code>, <code>font-weight</code>, <code>font-stretch</code>, <code>font-variant-ligatures</code>, <code>font-language-override</code>, <code>font-size</code>, <code>line-height</code>, <code>font-family</code></td>
 <td>一部 ✖</td>
+</tr>
+<tr>
+<td><code>word-wrap</code></td>
+<td><code>overflow-wrap</code></td>
+<td>✅</td>
 </tr>
 <tr>
 <td><code>-webkit-appearance</code></td>
@@ -2908,7 +2923,7 @@
 </tr>
 </tbody>
 </table></div>
-<h3>3.3 未登録の標準プロパティ（208 件、仕様の群ごと）</h3>
+<h3>3.3 未登録の標準プロパティ（206 件、仕様の群ごと）</h3>
 <p><code>PropertyRegistry</code> に無いもの（論理プロパティは M7-3a で登録した。<code>overflow-inline</code> などの残りの論理プロパティは写さないので ✖）。SVG の提示属性は SVG の描画器の中でだけ効く（部分）。種類・部品・段は、足すときに通る道の見込み。</p>
 <div class="table"><table>
 <thead>
@@ -3248,15 +3263,6 @@
 <td><code>white-space</code> の片方</td>
 </tr>
 <tr>
-<td>CSS Text</td>
-<td><code>word-wrap</code></td>
-<td>✖</td>
-<td>糖</td>
-<td>—</td>
-<td>合成</td>
-<td><code>overflow-wrap</code> の旧名</td>
-</tr>
-<tr>
 <td>Motion Path</td>
 <td><code>offset</code> <code>offset-anchor</code> <code>offset-distance</code> <code>offset-path</code> <code>offset-position</code> <code>offset-rotate</code></td>
 <td>✖</td>
@@ -3298,33 +3304,6 @@
 <td>✖</td>
 <td>描</td>
 <td>S1 S2（D1）</td>
-<td>積</td>
-<td>—</td>
-</tr>
-<tr>
-<td>CSS Transforms</td>
-<td><code>backface-visibility</code> <code>transform-style</code></td>
-<td>✖</td>
-<td>親</td>
-<td>N3</td>
-<td>新部品</td>
-<td>—</td>
-</tr>
-<tr>
-<td>CSS Transforms</td>
-<td><code>perspective-origin</code></td>
-<td>✖</td>
-<td>親</td>
-<td>S3（Y1）</td>
-<td>素</td>
-<td>補間の表にだけ名前がある</td>
-</tr>
-<tr>
-<td>CSS Transforms</td>
-<td><code>transform-box</code></td>
-<td>✖</td>
-<td>親</td>
-<td>S3 B1（Y1 B1）</td>
 <td>積</td>
 <td>—</td>
 </tr>
@@ -3372,6 +3351,24 @@
 <td>S1 L7（L7 D4）</td>
 <td>積</td>
 <td>float の除外領域の形</td>
+</tr>
+<tr>
+<td>CSS Transforms</td>
+<td><code>backface-visibility</code> <code>transform-style</code></td>
+<td>✖</td>
+<td>親</td>
+<td>N3</td>
+<td>新部品</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Transforms</td>
+<td><code>perspective-origin</code></td>
+<td>✖</td>
+<td>親</td>
+<td>S3（Y1）</td>
+<td>素</td>
+<td>補間の表にだけ名前がある</td>
 </tr>
 <tr>
 <td>CSS View Transitions</td>
@@ -3510,7 +3507,7 @@
 </tr>
 </tbody>
 </table></div>
-<h3>3.4 キーワード値（967 件中 853 件）</h3>
+<h3>3.4 キーワード値（973 件中 859 件）</h3>
 <p>登録済みのロングハンドについて、MDN の構文（<code>syntax</code> と、そこから参照する型の構文）に出るキーワードを数えた。色の名前・書体の名前・数値の型は数えない。値を列挙型で持つプロパティは列挙型の定数と照らした（確か）。文字列のまま持つプロパティは、キーワードの文字列を読むコードがあるかで判定した（推定。<code>auto</code>・<code>none</code> のようなありふれた語は別の意味の参照でも当たる）。CSS 全域キーワード（<code>inherit</code>・<code>initial</code>・<code>unset</code>・<code>revert</code>・<code>revert-layer</code>）は全プロパティで効くので数えない。</p>
 <div class="table"><table>
 <thead>
@@ -4375,6 +4372,12 @@
 <td>—</td>
 </tr>
 <tr>
+<td><code>transform-box</code></td>
+<td>5/5</td>
+<td>列挙型</td>
+<td>—</td>
+</tr>
+<tr>
 <td><code>rotate</code></td>
 <td>4/4</td>
 <td>文字列（推定）</td>
@@ -4437,6 +4440,12 @@
 <tr>
 <td><code>clip-path</code></td>
 <td>8/8</td>
+<td>文字列（推定）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>clip</code></td>
+<td>1/1</td>
 <td>文字列（推定）</td>
 <td>—</td>
 </tr>
@@ -6832,7 +6841,7 @@
 <tr>
 <td><code>accesskey</code></td>
 <td>HTML elements</td>
-<td>✖</td>
+<td>✅</td>
 <td>I2</td>
 <td>素</td>
 <td>—</td>
@@ -6944,7 +6953,7 @@
 <tr>
 <td><code>controls</code></td>
 <td>audio; video img;</td>
-<td>✖</td>
+<td>✅</td>
 <td>S1 S2 S3 G1（D7 I1）</td>
 <td>積</td>
 <td>—</td>
@@ -7128,7 +7137,7 @@
 <tr>
 <td><code>media</code></td>
 <td>link; meta; source; style</td>
-<td>✖</td>
+<td>✅</td>
 <td>C3</td>
 <td>素</td>
 <td>—</td>
@@ -7248,7 +7257,7 @@
 <tr>
 <td><code>selected</code></td>
 <td>option</td>
-<td>✖</td>
+<td>✅</td>
 <td>C1 E1（C2）</td>
 <td>余り</td>
 <td>—</td>
@@ -7336,7 +7345,7 @@
 <tr>
 <td><code>spellcheck</code></td>
 <td>HTML elements</td>
-<td>✖</td>
+<td>✅</td>
 <td>S1 S2 I3（I3 D3）</td>
 <td>積</td>
 <td>—</td>
@@ -7424,7 +7433,7 @@
 <tr>
 <td><code>usemap</code></td>
 <td>img</td>
-<td>✖</td>
+<td>✅</td>
 <td>S1 S3 G1（I1）</td>
 <td>積</td>
 <td>イメージマップ</td>
@@ -7455,7 +7464,7 @@
 </tr>
 </tbody>
 </table></div>
-<p><strong>画面の外の属性（振る舞い・資源・メタ、68 件）</strong>: 読むコードがあるもの 7 件（<code>color</code> <code>form</code> <code>maxlength</code> <code>minlength</code> <code>name</code> <code>pattern</code> <code>required</code>）、無いもの 61 件（<code>abbr</code> <code>accept</code> <code>accept-charset</code> <code>action</code> <code>allow</code> <code>allowfullscreen</code> <code>as</code> <code>async</code> <code>autocapitalize</code> <code>autocomplete</code> <code>autocorrect</code> <code>blocking</code> <code>charset</code> <code>cite</code> <code>content</code> <code>customelementregistry</code> <code>data</code> <code>datetime</code> <code>defer</code> <code>dirname</code> <code>download</code> <code>enctype</code> <code>enterkeyhint</code> <code>fetchpriority</code> <code>formaction</code> <code>formenctype</code> <code>formmethod</code> <code>formnovalidate</code> <code>formtarget</code> <code>headers</code> <code>headingoffset</code> <code>headingreset</code> <code>hreflang</code> <code>http-equiv</code> <code>imagesizes</code> <code>imagesrcset</code> <code>inputmode</code> <code>integrity</code> <code>is</code> <code>itemid</code> <code>itemprop</code> <code>itemref</code> <code>itemscope</code> <code>itemtype</code> <code>list</code> <code>method</code> <code>nomodule</code> <code>nonce</code> <code>novalidate</code> <code>ping</code> <code>playsinline</code> <code>preload</code> <code>referrerpolicy</code> <code>rel</code> <code>sandbox</code> <code>scope</code> <code>shadowrootslotassignment</code> <code>switch</code> <code>target</code> <code>translate</code> <code>writingsuggestions</code>）。</p>
+<p><strong>画面の外の属性（振る舞い・資源・メタ、68 件）</strong>: 読むコードがあるもの 13 件（<code>async</code> <code>autocapitalize</code> <code>autocorrect</code> <code>color</code> <code>defer</code> <code>form</code> <code>maxlength</code> <code>minlength</code> <code>name</code> <code>pattern</code> <code>rel</code> <code>required</code> <code>translate</code>）、無いもの 55 件（<code>abbr</code> <code>accept</code> <code>accept-charset</code> <code>action</code> <code>allow</code> <code>allowfullscreen</code> <code>as</code> <code>autocomplete</code> <code>blocking</code> <code>charset</code> <code>cite</code> <code>content</code> <code>customelementregistry</code> <code>data</code> <code>datetime</code> <code>dirname</code> <code>download</code> <code>enctype</code> <code>enterkeyhint</code> <code>fetchpriority</code> <code>formaction</code> <code>formenctype</code> <code>formmethod</code> <code>formnovalidate</code> <code>formtarget</code> <code>headers</code> <code>headingoffset</code> <code>headingreset</code> <code>hreflang</code> <code>http-equiv</code> <code>imagesizes</code> <code>imagesrcset</code> <code>inputmode</code> <code>integrity</code> <code>is</code> <code>itemid</code> <code>itemprop</code> <code>itemref</code> <code>itemscope</code> <code>itemtype</code> <code>list</code> <code>method</code> <code>nomodule</code> <code>nonce</code> <code>novalidate</code> <code>ping</code> <code>playsinline</code> <code>preload</code> <code>referrerpolicy</code> <code>sandbox</code> <code>scope</code> <code>shadowrootslotassignment</code> <code>switch</code> <code>target</code> <code>writingsuggestions</code>）。</p>
 <h3>4.3 イベント属性（89 件）</h3>
 <p><code>on*</code> の属性は名前ごとのコードを持たず、まとめて受ける（<code>DomValues.hasEventHandlers</code>）。その要素をヒットテストの対象にし、値をホストへ渡す名前として扱う。JavaScript は実行しないので、全件を部分とする（素因数 I1、段は合成）。</p>
 <p><code>onafterprint</code> <code>onauxclick</code> <code>onbeforeinput</code> <code>onbeforematch</code> <code>onbeforeprint</code> <code>onbeforetoggle</code> <code>onbeforeunload</code> <code>onblur</code> <code>oncancel</code> <code>oncanplay</code> <code>oncanplaythrough</code> <code>onchange</code> <code>onclick</code> <code>onclose</code> <code>oncommand</code> <code>oncontextlost</code> <code>oncontextmenu</code> <code>oncontextrestored</code> <code>oncopy</code> <code>oncuechange</code> <code>oncut</code> <code>ondblclick</code> <code>ondrag</code> <code>ondragend</code> <code>ondragenter</code> <code>ondragleave</code> <code>ondragover</code> <code>ondragstart</code> <code>ondrop</code> <code>ondurationchange</code> <code>onemptied</code> <code>onended</code> <code>onerror</code> <code>onfocus</code> <code>onformdata</code> <code>onhashchange</code> <code>oninput</code> <code>oninvalid</code> <code>onkeydown</code> <code>onkeypress</code> <code>onkeyup</code> <code>onlanguagechange</code> <code>onload</code> <code>onloadeddata</code> <code>onloadedmetadata</code> <code>onloadstart</code> <code>onmessage</code> <code>onmessageerror</code> <code>onmousedown</code> <code>onmouseenter</code> <code>onmouseleave</code> <code>onmousemove</code> <code>onmouseout</code> <code>onmouseover</code> <code>onmouseup</code> <code>onoffline</code> <code>ononline</code> <code>onpagehide</code> <code>onpagereveal</code> <code>onpageshow</code> <code>onpageswap</code> <code>onpaste</code> <code>onpause</code> <code>onplay</code> <code>onplaying</code> <code>onpopstate</code> <code>onprogress</code> <code>onratechange</code> <code>onrejectionhandled</code> <code>onreset</code> <code>onresize</code> <code>onscroll</code> <code>onscrollend</code> <code>onsecuritypolicyviolation</code> <code>onseeked</code> <code>onseeking</code> <code>onselect</code> <code>onslotchange</code> <code>onstalled</code> <code>onstorage</code> <code>onsubmit</code> <code>onsuspend</code> <code>ontimeupdate</code> <code>ontoggle</code> <code>onunhandledrejection</code> <code>onunload</code> <code>onvolumechange</code> <code>onwaiting</code> <code>onwheel</code></p>

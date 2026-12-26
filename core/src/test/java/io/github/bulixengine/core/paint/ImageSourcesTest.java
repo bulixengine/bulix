@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.paint;
 
+import io.github.bulixengine.core.css.ImageLayers;
 import io.github.bulixengine.core.css.LayerPositions;
 import io.github.bulixengine.core.paint.model.ImageFitMode;
 import io.github.bulixengine.core.paint.model.ObjectPosition;
 import io.github.bulixengine.core.media.ImageChoice;
 import io.github.bulixengine.core.css.SourceSizes;
-import io.github.bulixengine.core.media.ImageSources;
 import org.junit.jupiter.api.Test;
 
 
@@ -85,15 +85,31 @@ class ImageSourcesTest {
 
     @Test
     void imageSetPicksByResolution() {
-        var v = ImageSources.imageSetCandidates("image-set(url(a.png) 1x, url(\"b.png\") 2x, 'c.png' 192dpi)");
-        assertEquals("a.png", ImageSources.pick(v, 1).url());
-        assertEquals("b.png", ImageSources.pick(v, 1.5).url());
+        ImageLayers v = ImageLayers.parse("image-set(url(a.png) 1x, url(\"b.png\") 2x, 'c.png' 192dpi)");
+        assertEquals("a.png", v.image(0, 1).url());
+        assertEquals("b.png", v.image(0, 1.5).url());
         // 192dpi = 2dppx。同じ密度は先のもの
-        assertEquals("b.png", ImageSources.pick(v, 2).url());
-        assertEquals(2, ImageSources.pick(v, 2).density());
-        assertEquals("a.png", ImageSources.pick(ImageSources.imageSetCandidates("-webkit-image-set(url(a.png) 1x)"), 3).url());
-        assertNull(ImageSources.imageSetCandidates("url(a.png)"));
-        assertEquals(1, ImageSources.imageSetCandidates(" IMAGE-SET(url(a.png))").size(), "大文字の関数名も読む");
+        assertEquals("b.png", v.image(0, 2).url());
+        assertEquals(2, v.image(0, 2).density());
+        assertEquals("a.png", ImageLayers.parse("-webkit-image-set(url(a.png) 1x)").image(0, 3).url());
+        assertEquals("a.png", ImageLayers.parse(" IMAGE-SET(url(a.png))").image(0, 1).url(), "大文字の関数名も読む");
+    }
+
+    /** 候補の画像は勾配・単色でもよく、式の解像度を解き、読めない {@code type()} と 0 の解像度の候補は選ばない（CSS Images 4 §2.3）。 */
+    @Test
+    void imageSetOptionsAreAnyImage() {
+        ImageLayers v = ImageLayers.parse("image-set(linear-gradient(red, blue) 1x, 'b.png' calc(1x * 2))");
+        assertNull(v.image(0, 1));
+        assertEquals(2, v.gradientOf(0, 1).stops().size());
+        assertEquals("b.png", v.image(0, 2).url());
+        assertNull(v.gradientOf(0, 2));
+        ImageLayers typed = ImageLayers.parse("image-set('a.avif' 1x type('image/unsupported'), 'b.png' type('IMAGE/PNG') 1x)");
+        assertEquals("b.png", typed.image(0, 1).url());
+        for (String none : new String[]{"image-set('a.png' 0x)", "image-set('a.png' calc(-1 * 1x))", "image-set('a.png' type('image/unsupported'))"}) {
+            ImageLayers l = ImageLayers.parse(none);
+            assertNull(l.image(0, 1), none);
+            assertFalse(l.paints(), none);
+        }
     }
 
     // ------------------------------------------------------------------ ObjectFit

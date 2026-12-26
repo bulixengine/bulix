@@ -88,17 +88,6 @@ public final class MemFootprintMain {
         }
     }
 
-    /** クラスの private static なキャッシュ（Map）を空にして、そのぶんの保持量を見る。 */
-    private static void clearCache(String cls, String field) {
-        try {
-            java.lang.reflect.Field f = Class.forName(cls).getDeclaredField(field);
-            f.setAccessible(true);
-            ((java.util.Map<?, ?>) f.get(null)).clear();
-        } catch (Exception e) {
-            System.out.println("MEM clear failed " + e);
-        }
-    }
-
     private static final java.util.List<java.util.zip.ZipFile> HELD_JARS = new java.util.ArrayList<>();
 
     /**
@@ -140,10 +129,6 @@ public final class MemFootprintMain {
             printGrowth(doc, histoBefore, histogramMap());
             double privAfter = privateMb();
             System.out.printf("MEM %-18s html=%6.0f KB  heapRetained=%7.1f MB  processPrivateDelta=%7.1f MB%n", doc, html.length() / 1024.0, (after - before) / 1048576.0, privAfter - privBefore);
-            if (System.getProperty("mem.clear") != null) {
-                clearCache("io.github.bulixengine.core.css.CssSyntax", "VALUE_CACHE");
-                System.out.printf("MEM %-18s after clearing CssSyntax.VALUE_CACHE: heapRetained=%7.1f MB%n", doc, (used() - before) / 1048576.0);
-            }
             if (System.getProperty("mem.histo") != null) histogram(doc);
             if (System.getProperty("mem.dump") != null) dumpHeap(System.getProperty("mem.dump"));
             v.close();

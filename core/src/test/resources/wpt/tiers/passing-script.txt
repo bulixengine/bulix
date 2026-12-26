@@ -57,7 +57,6 @@ css/CSS2/text/text-transform-bicameral-019.xht
 css/CSS2/text/text-transform-bicameral-020.xht
 css/CSS2/text/text-transform-bicameral-021.xht
 css/CSS2/text/text-transform-bicameral-022.xht
-css/CSS2/visufx/clip-001.xht
 css/CSS2/visufx/visibility-descendants-003.html
 css/CSS2/visuren/whitespace-present-1b.html
 css/css-anchor-position/anchor-position-dynamic-005.html
@@ -74,6 +73,7 @@ css/css-anchor-position/position-try-switch-from-fixed-anchor.html
 css/css-anchor-position/position-visibility-anchor-visible-non-intervening-container.html
 css/css-backgrounds/animations/background-color-animation-fragmented.html
 css/css-backgrounds/animations/background-color-animation-half-opaque.html
+css/css-backgrounds/animations/background-color-animation-will-change-contents.html
 css/css-backgrounds/animations/background-color-animation-with-mask.html
 css/css-backgrounds/background-clip/clip-text-animated-text.html
 css/css-backgrounds/background-position-xy-three-four-values-passthru.html
@@ -343,14 +343,12 @@ css/css-lists/list-with-image-display-changed-001.html
 css/css-lists/outside-marker-container-becomes-boundary.html
 css/css-lists/outside-marker-container-moves-deeper.html
 css/css-masking/clip-path/animations/clip-path-animation-forward-fill-positive-delay.html
+css/css-masking/clip-path/animations/clip-path-animation-forward-fill.html
+css/css-masking/clip-path/animations/clip-path-animation-geometry-box-delay.html
 css/css-masking/clip-path/animations/clip-path-animation-incompatible-shapes2.html
-css/css-masking/clip-path/animations/clip-path-animation-initial.html
+css/css-masking/clip-path/animations/clip-path-animation-linear-easing.html
 css/css-masking/clip-path/animations/clip-path-animation-none-backdrop-filter-subpixel-offset.html
-css/css-masking/clip-path/animations/clip-path-animation-none.html
 css/css-masking/clip-path/animations/clip-path-animation-reference-delay.html
-css/css-masking/clip-path/animations/clip-path-animation-revert-layer.html
-css/css-masking/clip-path/animations/clip-path-animation-revert.html
-css/css-masking/clip-path/animations/clip-path-animation-unset.html
 css/css-masking/clip-path/animations/clip-path-transition-allow-discrete-shape.html
 css/css-masking/clip-path/animations/two-clip-path-animation-diff-length1.html
 css/css-masking/clip-path/animations/two-clip-path-animation-diff-length4.html
@@ -526,6 +524,8 @@ css/css-transforms/animation/translate-explicit-and-implicit-keyframes.html
 css/css-transforms/change-scale-wide-range.html
 css/css-transforms/individual-transform/stacking-context-001.html
 css/css-transforms/transform-box/cssbox-border-box.html
+css/css-transforms/transform-box/cssbox-content-box-001.html
+css/css-transforms/transform-box/cssbox-fill-box.html
 css/css-transforms/transform-box/cssbox-initial.html
 css/css-transforms/transform-box/cssbox-stroke-box.html
 css/css-transforms/transform-box/cssbox-view-box.html
@@ -1254,7 +1254,6 @@ css/css-values/urls/cross-origin/url-import-cross-origin-anonymous-negative.sub.
 css/css-values/urls/cross-origin/url-import-cross-origin-use-credentials-negative.sub.html
 css/css-values/urls/cross-origin/url-svg-filter-cross-origin-anonymous-negative.sub.html
 css/css-values/urls/cross-origin/url-svg-filter-cross-origin-use-credentials-negative.sub.html
-css/css-values/urls/integrity/url-import-integrity-negative.sub.html
 css/css-values/urls/integrity/url-svg-filter-integrity-after-load-without-integrity-negative.sub.html
 css/css-values/urls/integrity/url-svg-filter-integrity-negative.sub.html
 css/css-values/vh-update-and-transition-in-subframe.html

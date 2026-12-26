@@ -5,6 +5,8 @@ import io.github.bulixengine.core.css.MaskShorthand;
 import io.github.bulixengine.core.css.StyleSheet;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
+import io.github.bulixengine.core.net.ResourceUrls;
+import io.github.bulixengine.core.raster.ExifOrientation;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.text.model.FontResolver;
 
@@ -38,7 +40,15 @@ public final class SvgSnapshot {
     /**
      * 文書の外の画像 1 つ: 画像としての SVG の文書か、ラスタの画像の画素（保存された向きのまま）とファイルの向き（EXIF の値。無ければ 1）。
      */
-    public record Image(SvgImage svg, Pixmap pixels, int orientation) {}
+    public record Image(SvgImage svg, Pixmap pixels, int orientation) {
+        /**
+         * 画像 {@code url} の画素をファイルの向きに直して使うか: ラスタの画像が向きを持ち、要素の {@code image-orientation}（{@code specified}）が
+         * {@code none} でないか、画像が文書と別の出所（CSS Images 3 §5.4。{@code none} は効かない）。
+         */
+        boolean turned(String url, String specified) {
+            return svg == null && orientation != ExifOrientation.NORMAL && (!"none".equals(specified) || ResourceUrls.isCrossOrigin(url));
+        }
+    }
 
     private final HtmlNode root;
     private final Map<HtmlNode, Map<String, String>> declared;

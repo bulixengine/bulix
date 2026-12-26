@@ -45,9 +45,14 @@ public final class CssLength {
             case VMAX -> PackedCssValue.length(c.value(), PackedCssValue.U_VMAX);
             case EM -> PackedCssValue.length(c.value(), PackedCssValue.U_EM);
             case REM -> PackedCssValue.length(c.value(), PackedCssValue.U_REM);
-            case EXPRESSION -> PackedCssValue.calc(exprs.add(c));
+            case EXPRESSION -> expression(c, exprs);
             default -> PackedCssValue.keyword(keywordAtom(raw));
         };
+    }
+
+    /** 読み終えた式 {@code c} を群の式の表 {@code exprs} に足した値。 */
+    static long expression(LengthResolver.CompiledLength c, CssExprs.Builder exprs) {
+        return PackedCssValue.calc(exprs.add(c));
     }
 
     private static long parseFast(String raw) {

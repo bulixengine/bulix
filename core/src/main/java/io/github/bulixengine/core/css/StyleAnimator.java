@@ -215,9 +215,7 @@ public final class StyleAnimator {
     /** {@link #observe} の、疑似要素 {@code pseudo}（{@link MotionTable#ELEMENT} ほかの種類。{@code node} は持ち主の要素）の版。 */
     public void observe(HtmlNode node, int pseudo, ComputedStyle before, ComputedStyle target, Map<String, Keyframes> keyframes, double now) {
         VisualStyle r = target.typed().visual;
-        boolean hasTransitionSpec = hasValue(r.transition) || hasValue(r.transitionDuration);
-        boolean hasAnimationSpec = hasValue(r.animation) || hasValue(r.animationName);
-        boolean begins = hasAnimationSpec || (hasTransitionSpec && before != null);
+        boolean begins = AnimationTiming.declares(r) || (TransitionStarts.mayRun(r) && before != null);
         MotionTable table = current();
         if (!begins && table.size() == 0) return;
         Element existing = table.get(node, pseudo);
@@ -376,7 +374,7 @@ public final class StyleAnimator {
     }
 
     private static void updateAnimation(Work w, ComputedStyle target, Map<String, Keyframes> keyframes, double now) {
-        AnimationTiming timing = AnimationParser.parse(target, keyframes::containsKey);
+        AnimationTiming timing = AnimationTiming.of(target.typed().visual, keyframes::containsKey);
         if (timing == null) {
             w.animation = null;
             return;
@@ -416,14 +414,21 @@ public final class StyleAnimator {
                     if (!isGenericAnimatable(property) && !DISCRETE_KEYFRAME_PROPERTIES.contains(property) && !property.equals(CssProperty.COLOR)) continue;
                     String text = longhand.getValue().trim();
                     MotionValue typed = UnitText.containsIgnoreCase(text, "currentcolor") ? null : MotionValue.of(property, text);
-                    stops.computeIfAbsent(property, k -> new ArrayList<>()).add(new Stop(block.percent(), text, typed));
+                    stops.computeIfAbsent(property, k -> new ArrayList<>()).add(new Stop(block.percent(), text, typed, block.easing()));
                 }
             }
         }
         if (stops.isEmpty()) return Map.of(); // 描画の側のチャネルだけのキーフレーム（論理の側は持たない）
         for (Map.Entry<String, List<Stop>> e : stops.entrySet()) {
-            e.getValue().sort(Comparator.comparingDouble(Stop::pct));
-            e.setValue(List.copyOf(e.getValue()));
+            List<Stop> sorted = e.getValue();
+            sorted.sort(Comparator.comparingDouble(Stop::pct));
+            // 同じ進行度の段は後の宣言が勝つ（描画の側の曲線と同じ）
+            List<Stop> last = new ArrayList<>(sorted.size());
+            for (Stop s : sorted) {
+                if (!last.isEmpty() && last.getLast().pct() == s.pct()) last.removeLast();
+                last.add(s);
+            }
+            e.setValue(List.copyOf(last));
         }
         return java.util.Collections.unmodifiableMap(stops);
     }
@@ -678,9 +683,5 @@ public final class StyleAnimator {
     private static boolean isGenericAnimatable(String property) {
         PropertyRegistry.Property declared = PropertyRegistry.get(property);
         return declared != null && declared.animatable() && !declared.isShorthand() && PropertyRegistry.motionChannel(property) == 0;
-    }
-
-    private static boolean hasValue(String value) {
-        return value != null && !value.isBlank() && !value.trim().equalsIgnoreCase("none");
     }
 }

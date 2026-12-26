@@ -101,7 +101,7 @@ public final class MotionTable {
      * キーフレームの 1 段の値（割合 {@code pct}）。{@code value} は段を読んだときに型付きにした値で、{@code currentcolor} を含む段は要素の色で
      * 解くので null（標本のときに字句 {@code text} を要素の色で読む）。
      */
-    public record Stop(float pct, String text, MotionValue value) {}
+    public record Stop(float pct, String text, MotionValue value, EasingFunction easing) {}
 
     /**
      * 走っている {@code @keyframes}（CSS Animations 1）。{@code startMs} は止めていた間の分だけ後ろへずらした開始時刻、{@code pausedAt} は止めた
@@ -538,14 +538,13 @@ public final class MotionTable {
      * {@code currentcolor} は要素の色で補間する（M7-6）。省いた影の色は要素の色（M9-4 ③）。
      */
     static String valueAtPct(String property, List<Stop> stops, float pct, EasingFunction easing, ComputedStyle target) {
+        // 段の時刻ちょうどは、その段から始まる区間。100% は最後の区間の終わり（描画の側の曲線と同じ）
         Stop previous = null;
         Stop next = null;
-        for (Stop stop : stops) {
-            if (stop.pct <= pct) previous = stop;
-            if (stop.pct >= pct) {
-                next = stop;
-                break;
-            }
+        for (int i = 0, n = stops.size(); i < n && next == null; i++) {
+            Stop stop = stops.get(i);
+            if (stop.pct <= pct && stop.pct < 100f) previous = stop;
+            else next = stop;
         }
         String base = target != null ? valueOf(target, property) : PropertyRegistry.initialValue(property);
         String from = previous != null ? previous.text : base;
@@ -568,9 +567,7 @@ public final class MotionTable {
         }
         float fromPct = previous != null ? previous.pct : 0f;
         float toPct = next != null ? next.pct : 100f;
-        float span = toPct - fromPct;
-        float raw = span > 0f ? Math.clamp((pct - fromPct) / span, 0f, 1f) : 0f;
-        double eased = easing.apply(raw);
+        double eased = MotionCurve.eased(fromPct, toPct, pct, previous != null ? previous.easing : null, easing);
         String mixed = MotionValue.mix(property, a, b, eased);
         return mixed != null ? mixed : (eased < 0.5 ? from : to);
     }

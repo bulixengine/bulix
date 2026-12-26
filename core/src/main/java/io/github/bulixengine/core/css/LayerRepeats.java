@@ -40,9 +40,14 @@ public final class LayerRepeats {
 
     /** 値を読む。null は null。読めない層は {@code repeat}。 */
     public static LayerRepeats parse(String value) {
+        return parse(value, null);
+    }
+
+    /** {@link #parse(String)} の、読んだ値 {@code values}（null なら字句から読む）の版。字句を読み直さない。 */
+    static LayerRepeats parse(String value, List<ComponentValue> values) {
         if (value == null) return null;
         List<Repeat> out = new ArrayList<>();
-        for (List<ComponentValue> part : CssSyntax.split(CssSyntax.parseComponentValues(value), Type.COMMA)) {
+        for (List<ComponentValue> part : CssSyntax.split(CssSyntax.valuesOf(value, values), Type.COMMA)) {
             List<List<ComponentValue>> words = CssSyntax.splitOnWhitespace(CssSyntax.trim(part));
             if (!words.isEmpty()) out.add(repeat(words));
         }
@@ -83,17 +88,29 @@ public final class LayerRepeats {
     public static final int MAX_AXIS = 1 << 16;
 
     /**
-     * 敷き方 {@code s} の軸のタイルの長さ: {@code round} は配置領域の長さ {@code areaLen} に整数の枚数が収まるよう伸び縮みさせ（§3.4）、
-     * ほかは {@code tile} のまま。
+     * {@code round} の軸のタイル {@code tile}（{@code [幅, 高さ]}）を、配置領域 {@code areaW × areaH} に整数の枚数が収まるよう伸び縮みさせる
+     * （CSS Backgrounds 3 §3.4）。{@code round} が片方の軸だけで、もう片方の大きさの指定が {@code auto} なら、{@code ratio}（画像の固有の比があるか）の
+     * ときはそちらも同じ率で伸び縮みさせて比を保つ（M9-3B の 5）。
      */
-    public static float tileLength(Style s, float areaLen, float tile) {
-        return s == Style.ROUND ? areaLen / Math.max(1, Math.round(areaLen / tile)) : tile;
+    public static float[] fitRound(Repeat r, LayerSizes.Size size, float[] tile, float areaW, float areaH, boolean ratio) {
+        boolean x = r.x() == Style.ROUND, y = r.y() == Style.ROUND;
+        if (!x && !y) return tile;
+        float w = x ? roundLength(areaW, tile[0]) : tile[0], h = y ? roundLength(areaH, tile[1]) : tile[1];
+        boolean lengths = ratio && size.fit() == LayerSizes.Fit.LENGTH;
+        if (x && !y && lengths && !size.hasHeight()) h = tile[1] * w / tile[0];
+        if (y && !x && lengths && !size.hasWidth()) w = tile[0] * h / tile[1];
+        return new float[]{w, h};
+    }
+
+    private static float roundLength(float areaLen, float tile) {
+        return areaLen / Math.max(1, Math.round(areaLen / tile));
     }
 
     /**
      * 1 軸の格子 {@code {始点, 間隔, 数}}（CSS Backgrounds 3 §3.4）。配置領域は {@code areaStart} から {@code areaLen}、描く範囲は
      * {@code paintMin}〜{@code paintMax}、最初のタイルは {@code origin}（位置で解いた）から長さ {@code tile}。{@code repeat}・{@code round} は描く範囲を
-     * 覆うまで前後に、{@code space} は配置領域の端から均等に（2 枚入らなければ 1 枚を位置に）、{@code no-repeat} は 1 枚。描く範囲に掛かる
+     * 覆うまで前後に、{@code space} は配置領域の端から均等な隙間で並べた続きを描く範囲いっぱいに（2 枚入らなければ 1 枚を位置に）、
+     * {@code no-repeat} は 1 枚。描く範囲に掛かる
      * タイルが無ければ null。HTML の箱の層（{@code BoxDecorations#tiles}）と SVG の要素のマスクの層が同じ 1 か所で決める（M9-3B ②）。
      */
     public static float[] axis(Style s, float areaStart, float areaLen, float paintMin, float paintMax, float origin, float tile) {
@@ -106,13 +123,11 @@ public final class LayerRepeats {
             case SPACE -> {
                 int count = (int) Math.floor(areaLen / tile);
                 if (count >= 2) {
-                    count = Math.min(count, MAX_AXIS);
-                    float gap = (areaLen - count * tile) / (count - 1);
-                    // 描く範囲に掛かるタイルだけ（始めと終わりを詰める）
-                    float step = tile + gap;
-                    int lo = Math.max(0, (int) Math.floor((paintMin - areaStart - tile) / step));
-                    while (lo < count && areaStart + lo * step + tile <= paintMin) lo++;
-                    int hi = count;
+                    float step = tile + (areaLen - count * tile) / (count - 1);
+                    // 描く範囲に掛かるタイルだけ（始めと終わりを詰める）。描く範囲が配置領域より広ければ（枠の下など）その外にも並べる
+                    int lo = (int) Math.floor((paintMin - areaStart - tile) / step);
+                    while (areaStart + lo * step + tile <= paintMin) lo++;
+                    int hi = Math.min(lo + MAX_AXIS, (int) Math.ceil((paintMax - areaStart) / step) + 1);
                     while (hi > lo && areaStart + (hi - 1) * step >= paintMax) hi--;
                     return hi > lo ? new float[]{areaStart + lo * step, step, hi - lo} : null;
                 }

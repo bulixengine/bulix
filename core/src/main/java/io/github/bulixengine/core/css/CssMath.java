@@ -121,7 +121,11 @@ public final class CssMath {
 
     /** 数式の文字列（関数 1 つ）を木に読む。数式でなければ null。 */
     public static Node parse(String text) {
-        List<ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(text == null ? "" : text));
+        return parse(CssSyntax.trim(CssSyntax.parseComponentValues(text == null ? "" : text)));
+    }
+
+    /** 読んだ値 {@code values}（前後の空白を除いた、関数 1 つ）を木に読む。数式でなければ null。 */
+    static Node parse(List<ComponentValue> values) {
         return values.size() == 1 && values.getFirst() instanceof CssSyntax.Function f ? parse(f) : null;
     }
 

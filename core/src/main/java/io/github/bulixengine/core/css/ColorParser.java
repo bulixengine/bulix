@@ -88,18 +88,10 @@ public class ColorParser {
         return "rgba(" + r + ", " + g + ", " + b + ", " + CssNumbers.alpha8(a) + ")";
     }
 
-    /** 2 色（ARGB）を補間空間で混ぜる関数。空間の読み取りを 1 回で済ませたいとき（グラデーションの各点）に使う。 */
+    /** 2 色（ARGB）を混ぜる関数（トランジション・アニメーションの色と、登録したカスタムプロパティの {@code <color>}）。 */
     @FunctionalInterface
     public interface ColorMixer {
         int mix(int from, int to, double t);
-    }
-
-    /**
-     * 補間空間の書き方（{@code "oklab"}・{@code "srgb"}・{@code "lch longer hue"} など、{@code color-mix(in …)} の {@code in} の後ろの書き方）から、
-     * 2 色を混ぜる関数を作る。読めなければ {@code oklab}。宣言を読むとき（グラデーションの {@code in <space>}）に 1 度だけ呼ぶ。
-     */
-    public static ColorMixer mixer(String space) {
-        return ColorFunctions.mixer(space);
     }
 
     /**
@@ -127,7 +119,7 @@ public class ColorParser {
     }
 
     /** Oklab で混ぜる関数（登録したカスタムプロパティの {@code <color>} の補間）。 */
-    public static final ColorMixer OKLAB = ColorFunctions.mixer("oklab");
+    public static final ColorMixer OKLAB = ColorFunctions::mixOklab;
 
     /** 近道が扱わない書き方（従来の解釈器に任せる）。 */
     private static final long NOT_FAST = Long.MIN_VALUE + 1;

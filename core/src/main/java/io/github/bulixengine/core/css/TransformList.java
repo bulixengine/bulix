@@ -67,11 +67,16 @@ public final class TransformList {
 
     /** {@code transform} の値（関数の列）。知らない関数・引数の無い関数は飛ばす（恒等）。null は null。 */
     public static TransformList parse(String value) {
+        return parse(value, null);
+    }
+
+    /** {@link #parse(String)} の、読んだ値 {@code values}（null なら字句から読む）の版。字句を読み直さない。 */
+    static TransformList parse(String value, List<ComponentValue> values) {
         if (value == null) return null;
         if ("none".equals(value)) return NONE;
         if (isNoneText(value)) return new TransformList(value, true, List.of());
         List<Fn> out = new ArrayList<>();
-        for (ComponentValue v : CssSyntax.parseComponentValues(value)) {
+        for (ComponentValue v : CssSyntax.valuesOf(value, values)) {
             if (v instanceof CssSyntax.Function fn) {
                 Fn f = function(fn);
                 if (f != null) out.add(f);
@@ -82,9 +87,14 @@ public final class TransformList {
 
     /** {@code translate} の値（{@code <length-percentage> [<length-percentage> <length>?]?}。z は描かない）。 */
     public static TransformList translate(String value) {
+        return translate(value, null);
+    }
+
+    /** {@link #translate(String)} の、読んだ値 {@code values}（null なら字句から読む）の版。字句を読み直さない。 */
+    static TransformList translate(String value, List<ComponentValue> values) {
         if (value == null) return null;
         if ("none".equals(value)) return NONE;
-        List<ComponentValue> parts = words(value);
+        List<ComponentValue> parts = words(value, values);
         if (isNoneText(value) || parts.isEmpty()) return new TransformList(value, isNoneText(value), List.of());
         Fn f = new Fn(Op.TRANSLATE, length(List.of(parts.get(0))), parts.size() > 1 ? length(List.of(parts.get(1))) : ZERO, null);
         return new TransformList(value, false, List.of(f));
@@ -92,9 +102,14 @@ public final class TransformList {
 
     /** {@code rotate} の値（「軸 角度」「x y z 角度」「角度」〈z 軸まわり〉）。 */
     public static TransformList rotate(String value) {
+        return rotate(value, null);
+    }
+
+    /** {@link #rotate(String)} の、読んだ値 {@code values}（null なら字句から読む）の版。字句を読み直さない。 */
+    static TransformList rotate(String value, List<ComponentValue> values) {
         if (value == null) return null;
         if ("none".equals(value)) return NONE;
-        List<ComponentValue> parts = words(value);
+        List<ComponentValue> parts = words(value, values);
         if (isNoneText(value) || parts.isEmpty()) return new TransformList(value, isNoneText(value), List.of());
         Fn f;
         Token first = CssSyntax.tokenOf(parts.get(0));
@@ -119,9 +134,14 @@ public final class TransformList {
 
     /** {@code scale} の値（{@code [<number> | <percentage>]{1,3}}。z は描かない）。 */
     public static TransformList scale(String value) {
+        return scale(value, null);
+    }
+
+    /** {@link #scale(String)} の、読んだ値 {@code values}（null なら字句から読む）の版。字句を読み直さない。 */
+    static TransformList scale(String value, List<ComponentValue> values) {
         if (value == null) return null;
         if ("none".equals(value)) return NONE;
-        List<ComponentValue> parts = words(value);
+        List<ComponentValue> parts = words(value, values);
         if (isNoneText(value) || parts.isEmpty()) return new TransformList(value, isNoneText(value), List.of());
         double sx = number(List.of(parts.get(0)), 1);
         double sy = parts.size() > 1 ? number(List.of(parts.get(1)), sx) : sx;
@@ -259,9 +279,9 @@ public final class TransformList {
         return out;
     }
 
-    private static List<ComponentValue> words(String value) {
+    private static List<ComponentValue> words(String value, List<ComponentValue> values) {
         List<ComponentValue> out = new ArrayList<>();
-        for (ComponentValue v : CssSyntax.parseComponentValues(value)) {
+        for (ComponentValue v : CssSyntax.valuesOf(value, values)) {
             if (!CssSyntax.isWhitespace(v)) out.add(v);
         }
         return out;

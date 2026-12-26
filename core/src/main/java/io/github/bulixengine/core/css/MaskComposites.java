@@ -25,8 +25,13 @@ public final class MaskComposites {
 
     /** 値を読む。null は null。読めない項目は {@code add}。 */
     public static MaskComposites parse(String value) {
+        return parse(value, null);
+    }
+
+    /** {@link #parse(String)} の、読んだ値 {@code values}（null なら字句から読む）の版。字句を読み直さない。 */
+    static MaskComposites parse(String value, List<ComponentValue> values) {
         if (value == null) return null;
-        List<List<ComponentValue>> layers = CssSyntax.split(CssSyntax.parseComponentValues(value), Type.COMMA);
+        List<List<ComponentValue>> layers = CssSyntax.split(CssSyntax.valuesOf(value, values), Type.COMMA);
         byte[] ops = new byte[Math.max(1, layers.size())];
         for (int i = 0; i < ops.length; i++) {
             List<ComponentValue> item = i < layers.size() ? CssSyntax.trim(layers.get(i)) : List.of();

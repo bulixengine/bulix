@@ -10,7 +10,7 @@ import java.util.List;
  * 長さ（{@code calc()} も 1 つの値）に 1 回だけ読んだ値（M9-3B ②）。1 語の角は横と縦が同じ。横の % は箱の幅、縦の % は箱の高さが基準。
  *
  * <p>何が壊れていたか: 以前は算出値の文字列のまま持ち、スタイルを解き直すたびに（リサイズでは毎フレーム全ての角丸の箱で）% と
- * ビューポートの単位を探して字句へ分け、半径を読み直していた（プロセスで共有する字句の表 {@code CssSyntax#VALUE_CACHE} の最大の読み手）。</p>
+ * ビューポートの単位を探して字句へ分け、半径を読み直していた（プロセスで共有した字句の表の最大の読み手）。</p>
  */
 public final class CornerRadius {
 
@@ -29,8 +29,13 @@ public final class CornerRadius {
 
     /** 値を読む。null は null。 */
     public static CornerRadius parse(String value) {
+        return parse(value, null);
+    }
+
+    /** {@link #parse(String)} の、読んだ値 {@code values}（null なら字句から読む）の版。字句を読み直さない。 */
+    static CornerRadius parse(String value, List<ComponentValue> values) {
         if (value == null) return null;
-        return of(value, CssSyntax.trim(CssSyntax.parseComponentValues(value)));
+        return of(value, CssSyntax.trim(CssSyntax.valuesOf(value, values)));
     }
 
     /** 読んだ値 {@code values}（前後の空白を除いた 1〜2 語）から。{@code text} は算出値の書き方。 */
@@ -49,7 +54,7 @@ public final class CornerRadius {
     private static boolean fixed(CompiledLength l) {
         return switch (l.unit()) {
             case PIXELS, EM, REM, NONE -> true;
-            case EXPRESSION -> !UnitText.hasPercentOrViewportUnit(l.raw());
+            case EXPRESSION -> !UnitText.hasPercentOrViewportUnit(l.raw(), List.of(l.expression()));
             default -> false;
         };
     }

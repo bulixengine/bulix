@@ -17,8 +17,13 @@ public record BorderSpacing(String text, LengthResolver.CompiledLength horizonta
 
     /** 字句を読む。読めない値は null（初期値の 0）。 */
     public static BorderSpacing parse(String value) {
+        return parse(value, null);
+    }
+
+    /** {@link #parse(String)} の、読んだ値 {@code values}（null なら字句から読む）の版。字句を読み直さない。 */
+    static BorderSpacing parse(String value, List<CssSyntax.ComponentValue> values) {
         if (value == null) return null;
-        List<List<CssSyntax.ComponentValue>> parts = CssSyntax.splitOnWhitespace(CssSyntax.parseComponentValues(value));
+        List<List<CssSyntax.ComponentValue>> parts = CssSyntax.splitOnWhitespace(CssSyntax.valuesOf(value, values));
         if (parts.isEmpty() || parts.size() > 2) return null;
         LengthResolver.CompiledLength h = length(parts.get(0)), v = parts.size() > 1 ? length(parts.get(1)) : h;
         return h == null || v == null ? null : new BorderSpacing(value.trim(), h, v);

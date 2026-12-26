@@ -73,7 +73,8 @@ public final class ComputedStyle {
         float own = parentFontSize;
         String fontSize = properties != null ? properties.get(CssProperty.FONT_SIZE) : null;
         if (fontSize != null) {
-            own = ValueComputer.resolveFontSize(fontSize, new ValueComputer.Context(Map.of(), parentFontSize, rootFontSize, 0, 0), false);
+            own = ValueComputer.resolveFontSize(SpecifiedValue.of(CssPropertyIndex.FONT_SIZE, fontSize),
+                    new ValueComputer.Context(Map.of(), parentFontSize, rootFontSize, 0, 0));
         }
         return new ComputedStyle(properties, own, rootFontSize);
     }

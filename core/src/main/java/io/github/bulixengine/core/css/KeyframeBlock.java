@@ -2,6 +2,7 @@ package io.github.bulixengine.core.css;
 
 
 import io.github.bulixengine.core.css.model.AnimationSpec;
+import io.github.bulixengine.core.css.model.EasingFunction;
 
 import java.util.Map;
 
@@ -14,6 +15,8 @@ import java.util.Map;
  * 読み、変形は {@code KeyframeTransforms} が要素ごとに関数の列を読み直した）。</p>
  *
  * @param percent        進行度（0〜100）
+ * @param easing         段の {@code animation-timing-function}（この段から、同じプロパティを宣言した次の段までの緩急。CSS Animations 1 §4.3）。
+ *                       書かなければ null で、要素の緩急を使う
  * @param declarations   宣言（小文字のプロパティ名 → 値の字句。宣言順）
  * @param declared       宣言したプロパティの描画の側のチャネル（{@code AnimationSpec.CH_*} の和。読めない値も含む。重ねの文脈の判定が読む）
  * @param defined        値を読めた描画の側のチャネル（{@code AnimationSpec.CH_*} の和。変形は宣言だけで立つ）
@@ -24,13 +27,16 @@ import java.util.Map;
  *                       共有の配列で、書き換えない
  * @param transformsDeclared 宣言した変形のプロパティ（ビット {@code 1 << 位置}）
  */
-public record KeyframeBlock(float percent, Map<String, String> declarations, int declared, int defined, float opacity, int color,
+public record KeyframeBlock(float percent, EasingFunction easing, Map<String, String> declarations, int declared, int defined, float opacity, int color,
                             int bgColor, TransformList[] transforms, int transformsDeclared) {
 
     private static final String[] TRANSFORM_NAMES = {CssProperty.TRANSLATE, CssProperty.ROTATE, CssProperty.SCALE, CssProperty.TRANSFORM};
 
-    /** 宣言 {@code declarations}（確かめた値の字句）の段を、進行度 {@code percent} で作る。描画の側のチャネルの値をここで 1 度だけ読む。 */
-    public static KeyframeBlock of(float percent, Map<String, String> declarations) {
+    /**
+     * 宣言 {@code declarations}（確かめた値の字句）の段を、進行度 {@code percent}・緩急 {@code easing}（null は要素の緩急）で作る。描画の側の
+     * チャネルの値をここで 1 度だけ読む。
+     */
+    public static KeyframeBlock of(float percent, EasingFunction easing, Map<String, String> declarations) {
         int declared = 0;
         for (String property : declarations.keySet()) declared |= PropertyRegistry.motionChannel(property);
         int defined = 0;
@@ -66,12 +72,12 @@ public record KeyframeBlock(float percent, Map<String, String> declarations, int
             bgColor = ColorParser.parseColor(bgDecl);
             defined |= AnimationSpec.CH_BG_COLOR;
         }
-        return new KeyframeBlock(percent, declarations, declared, defined, opacity, color, bgColor, transforms, transformsDeclared);
+        return new KeyframeBlock(percent, easing, declarations, declared, defined, opacity, color, bgColor, transforms, transformsDeclared);
     }
 
     /** 同じ宣言の段を進行度 {@code pct} に置いた写し（{@code 0%, 50% { … }} の複数のセレクタ。値は読み直さない）。 */
     public KeyframeBlock at(float pct) {
-        return new KeyframeBlock(pct, declarations, declared, defined, opacity, color, bgColor, transforms, transformsDeclared);
+        return new KeyframeBlock(pct, easing, declarations, declared, defined, opacity, color, bgColor, transforms, transformsDeclared);
     }
 
     /** 変形のプロパティ {@code property}（{@link KeyframeTransforms#TRANSLATE} ほかの位置）を宣言したか。 */

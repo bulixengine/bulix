@@ -59,8 +59,13 @@ public record GridTrackList(String text, boolean subgrid, List<Entry> entries) {
 
     /** 字句を読む。読めない値は null（初期値になる）。{@code none}・{@code masonry} は空の並び。 */
     public static GridTrackList parse(String value) {
+        return parse(value, null);
+    }
+
+    /** {@link #parse(String)} の、読んだ値 {@code values}（null なら字句から読む）の版。字句を読み直さない。 */
+    static GridTrackList parse(String value, List<CssSyntax.ComponentValue> values) {
         if (value == null) return null;
-        List<CssSyntax.ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(value));
+        values = CssSyntax.trim(CssSyntax.valuesOf(value, values));
         String text = value.trim();
         if (values.size() == 1) {
             CssSyntax.Token t = CssSyntax.tokenOf(values.getFirst());

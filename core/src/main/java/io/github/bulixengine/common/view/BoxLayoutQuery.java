@@ -16,6 +16,7 @@ import io.github.bulixengine.core.paint.scene.SceneLocation;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
 import io.github.bulixengine.core.paint.scene.TransformTree;
 import io.github.bulixengine.core.paint.scene.SceneQuery;
+import io.github.bulixengine.core.paint.scene.Transform2D;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
 import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 import org.jetbrains.annotations.Nullable;
@@ -215,7 +216,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
         c.sample(tree.timeMs(), io.github.bulixengine.core.css.Style.num(st.visual.opacity, 1f),
                 tr != null ? tr.tx() : 0f, tr != null ? tr.ty() : 0f, tr != null ? tr.sx() : 1f, tr != null ? tr.sy() : 1f,
                 tr != null ? tr.rotate() : 0f, tr != null ? tr.skew() : 0f, st.inheritedPaint.color, st.backgroundColor(),
-                layer.w, layer.h, spec, true, true,
+                Transform2D.refW(layer), Transform2D.refH(layer), spec, true, true,
                 (op, tx, ty, sx, sy, rot, skew, col, bg) -> out[0] = new Moving(channels, op, tx, ty, sx, sy, rot, skew, col, bg));
         return out[0];
     }

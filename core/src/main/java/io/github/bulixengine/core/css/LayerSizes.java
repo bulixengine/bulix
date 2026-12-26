@@ -101,9 +101,14 @@ public final class LayerSizes {
 
     /** 値を読む。null は null。読めない層は {@code auto}。 */
     public static LayerSizes parse(String value) {
+        return parse(value, null);
+    }
+
+    /** {@link #parse(String)} の、読んだ値 {@code values}（null なら字句から読む）の版。字句を読み直さない。 */
+    static LayerSizes parse(String value, List<ComponentValue> values) {
         if (value == null) return null;
         List<Size> out = new ArrayList<>();
-        for (List<ComponentValue> part : CssSyntax.split(CssSyntax.parseComponentValues(value), Type.COMMA)) {
+        for (List<ComponentValue> part : CssSyntax.split(CssSyntax.valuesOf(value, values), Type.COMMA)) {
             List<List<ComponentValue>> words = CssSyntax.splitOnWhitespace(CssSyntax.trim(part));
             if (!words.isEmpty()) out.add(size(words));
         }

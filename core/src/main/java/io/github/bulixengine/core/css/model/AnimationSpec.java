@@ -122,15 +122,17 @@ public record AnimationSpec(
     }
 
     /**
-     * 1 つのキーフレームの不透明度と色（変形は {@link #transforms}。M9-4 ⑤）。
+     * 1 つのキーフレームの不透明度と色（変形は {@link #transforms}。M9-4 ⑤）。区間はチャネルごとで、宣言した段（{@code definedChannels}）だけが
+     * 端になる（CSS Animations 1 §4.2）。どのチャネルも 0% と 100% に宣言した段を持つ（無ければ作る側が要素の値の段を足す）。
      *
      * @param pct             進行度（0〜100）
      * @param op              不透明度
      * @param color           文字色（ARGB）
      * @param bgColor         背景色（ARGB）
-     * @param definedChannels このキーフレームで宣言されたチャネルのビットマスク
+     * @param definedChannels このキーフレームで宣言されたチャネルのビットマスク（宣言していないチャネルの値は意味を持たない）
+     * @param easing          この段から同じチャネルの次の段までの緩急（null は要素の緩急。M9-3B）
      */
-    public record Keyframe(float pct, float op, int color, int bgColor, int definedChannels) {
+    public record Keyframe(float pct, float op, int color, int bgColor, int definedChannels, EasingFunction easing) {
     }
 
     /**
@@ -141,16 +143,18 @@ public record AnimationSpec(
      *
      * @param pcts   プロパティごとの進行度（0〜100。昇順）
      * @param values プロパティごと・キーフレームごとの解いた関数の列
+     * @param easings プロパティごと・キーフレームごとの、次の段までの緩急（null は要素の緩急。M9-3B）
      */
-    public record TransformTrack(float[][] pcts, double[][][] values) {
+    public record TransformTrack(float[][] pcts, double[][][] values, EasingFunction[][] easings) {
         public TransformTrack {
-            if (pcts.length != 4 || values.length != 4) throw new IllegalArgumentException("4 つのプロパティ");
+            if (pcts.length != 4 || values.length != 4 || easings.length != 4) throw new IllegalArgumentException("4 つのプロパティ");
         }
 
         /** 中身が同じなら等しい（項目の比較が、解き直しただけの同じ値を変化と見ない）。 */
         @Override
         public boolean equals(Object o) {
-            return o instanceof TransformTrack t && java.util.Arrays.deepEquals(pcts, t.pcts) && java.util.Arrays.deepEquals(values, t.values);
+            return o instanceof TransformTrack t && java.util.Arrays.deepEquals(pcts, t.pcts) && java.util.Arrays.deepEquals(values, t.values)
+                    && java.util.Arrays.deepEquals(easings, t.easings);
         }
 
         @Override

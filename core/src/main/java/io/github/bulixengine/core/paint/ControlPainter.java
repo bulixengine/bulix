@@ -110,7 +110,7 @@ final class ControlPainter {
         }
         // image-orientation: none はファイルの画素を保存の向きのまま描く（既定の from-image は描画器が EXIF の向きに直す。M9-3B ②）
         if (type == ElementType.IMAGE && imageEvents == mediaEvents && !src.isEmpty()
-                && !io.github.bulixengine.core.box.ReplacedInput.fromImage(st)) {
+                && !io.github.bulixengine.core.box.ReplacedInput.fromImage(st, src)) {
             imageEvents = mediaEvents.copy().content(io.github.bulixengine.core.paint.model.StoredOrientation.INSTANCE);
         }
         ObjectPosition position = objectPosition(box);

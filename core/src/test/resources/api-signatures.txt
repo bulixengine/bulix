@@ -2218,6 +2218,7 @@ public final class ui.css.Css
     public static ui.css.Declaration ui.css.Css.breakInside(ui.css.Keyword$BreakInside)
     public static ui.css.Declaration ui.css.Css.captionSide(ui.css.Keyword$CaptionSide)
     public static ui.css.Declaration ui.css.Css.clear(ui.css.Keyword$Clear)
+    public static ui.css.Declaration ui.css.Css.clip(ui.css.Raw)
     public static ui.css.Declaration ui.css.Css.clipPath(ui.css.Raw)
     public static ui.css.Declaration ui.css.Css.color(ui.Signal<? extends ui.css.Value<ui.css.Color>>)
     public static ui.css.Declaration ui.css.Css.color(ui.css.Value<ui.css.Color>)
@@ -2469,6 +2470,7 @@ public final class ui.css.Css
     public static ui.css.Declaration ui.css.Css.top(ui.Signal<? extends ui.css.Value<ui.css.Length>>)
     public static ui.css.Declaration ui.css.Css.top(ui.css.Value<ui.css.Length>)
     public static ui.css.Declaration ui.css.Css.transform(ui.css.Raw)
+    public static ui.css.Declaration ui.css.Css.transformBox(ui.css.Keyword$TransformBox)
     public static ui.css.Declaration ui.css.Css.transformOrigin(ui.css.Raw)
     public static ui.css.Declaration ui.css.Css.transition(ui.css.Raw)
     public static ui.css.Declaration ui.css.Css.transitionDelay(ui.css.Value<ui.css.Time>)
@@ -3205,6 +3207,16 @@ public static final enum ui.css.Keyword$TextWrapStyle implements ui.css.CssValue
     public static final ui.css.Keyword$TextWrapStyle ui.css.Keyword$TextWrapStyle.STABLE
     public static ui.css.Keyword$TextWrapStyle ui.css.Keyword$TextWrapStyle.valueOf(java.lang.String)
     public static ui.css.Keyword$TextWrapStyle[] ui.css.Keyword$TextWrapStyle.values()
+public static final enum ui.css.Keyword$TransformBox implements ui.css.CssValue
+    enum (CONTENT_BOX, BORDER_BOX, FILL_BOX, STROKE_BOX, VIEW_BOX)
+    public java.lang.String ui.css.Keyword$TransformBox.css()
+    public static final ui.css.Keyword$TransformBox ui.css.Keyword$TransformBox.BORDER_BOX
+    public static final ui.css.Keyword$TransformBox ui.css.Keyword$TransformBox.CONTENT_BOX
+    public static final ui.css.Keyword$TransformBox ui.css.Keyword$TransformBox.FILL_BOX
+    public static final ui.css.Keyword$TransformBox ui.css.Keyword$TransformBox.STROKE_BOX
+    public static final ui.css.Keyword$TransformBox ui.css.Keyword$TransformBox.VIEW_BOX
+    public static ui.css.Keyword$TransformBox ui.css.Keyword$TransformBox.valueOf(java.lang.String)
+    public static ui.css.Keyword$TransformBox[] ui.css.Keyword$TransformBox.values()
 public static final enum ui.css.Keyword$UnicodeBidi implements ui.css.CssValue
     enum (NORMAL, EMBED, ISOLATE, BIDI_OVERRIDE, ISOLATE_OVERRIDE, PLAINTEXT)
     public java.lang.String ui.css.Keyword$UnicodeBidi.css()

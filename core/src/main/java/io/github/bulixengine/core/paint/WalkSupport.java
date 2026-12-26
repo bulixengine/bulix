@@ -225,13 +225,19 @@ final class WalkSupport {
                 ry3 = r[7];
             }
         }
+        return narrowed(box, parentClip, clipX, clipY, minX, minY, maxX, maxY, rx0, rx1, rx2, rx3, ry0, ry1, ry2, ry3, elliptical);
+    }
+
+    /** 切り抜きの列 {@code outer}（null 可）に、箱 {@code box} の節が持つ矩形（{@code clipX}・{@code clipY} は切る軸）を足す。 */
+    private static ClipRect narrowed(WalkBox box, ClipRect outer, boolean clipX, boolean clipY, float minX, float minY, float maxX, float maxY,
+                                     float rx0, float rx1, float rx2, float rx3, float ry0, float ry1, float ry2, float ry3, boolean elliptical) {
         int ox = boxHasOwnNode(box) && clipX ? Math.round(box.x()) : 0;
         int oy = boxHasOwnNode(box) && clipY ? Math.round(box.y()) : 0;
         float[] chainOwn = elliptical
                 ? new float[]{minX - ox, minY - oy, maxX - ox, maxY - oy, rx0, rx1, rx2, rx3, ry0, ry1, ry2, ry3}
                 : new float[]{minX - ox, minY - oy, maxX - ox, maxY - oy, rx0, rx1, rx2, rx3};
-        return BoxDecorations.intersectClipRect(parentClip, minX, minY, maxX, maxY, rx0, rx1, rx2, rx3, ry0, ry1, ry2, ry3,
-                elliptical, 0L, ClipRect.appendChain(parentClip, chainOwn, PaintSupport.partKey(box.layer, PaintKeys.PART_NODE), ox, oy));
+        return BoxDecorations.intersectClipRect(outer, minX, minY, maxX, maxY, rx0, rx1, rx2, rx3, ry0, ry1, ry2, ry3,
+                elliptical, 0L, ClipRect.appendChain(outer, chainOwn, PaintSupport.partKey(box.layer, PaintKeys.PART_NODE), ox, oy));
     }
 
     static LayerSpec layerSpecFor(WalkBox box) {
@@ -242,7 +248,7 @@ final class WalkSupport {
         float ly = rel ? box.y() - Math.round(box.y()) : box.y();
         // 切り抜きの図形と背景のフィルターの形は、シーンが箱の左上を原点に 1 度だけ読んだもの（SceneLayerProps）を描く位置へずらす（M9-1 ④。
         // 以前は毎フレーム clip-path の値の文字列を読み直した）
-        ClipShape clip = box.layer.clip != null ? translated(box.layer.clip, lx, ly) : null;
+        ClipShape clip = box.layer.clip != null && !box.layer.cutsRect() ? translated(box.layer.clip, lx, ly) : null;
         List<FilterOp> backdrop = fx.backdropFilters();
         ClipShape backdropShape = !backdrop.isEmpty() && fx.backdropShape() != null ? translated(fx.backdropShape(), lx, ly) : null;
         return new LayerSpec(fx.opacity(), fx.filters(), fx.blendMode(), fx.isolate(), clip,
@@ -434,9 +440,17 @@ final class WalkSupport {
 
     /**
      * 子 {@code child} のクリップ（{@link ClipScope#of}）: 流れの子は流れのクリップ、絶対配置の子は包含ブロックの子のクリップ（包含ブロックが無ければ
-     * null）、Top Layer の子は null（祖先の切り抜きを受けない）。
+     * null）、Top Layer の子は null（祖先の切り抜きを受けない）。古い {@code clip} を持つ子は、自分と子孫を切る矩形を足す（M9-3B の 5）。
      */
     static ClipRect clipForChild(WalkBox child, ClipRect flowClip) {
+        ClipRect given = inheritedClip(child, flowClip);
+        if (!child.layer.cutsRect()) return given;
+        float[] d = child.layer.clip.data(); // 箱の左上からの辺（ClipPath#parseClip）
+        float x = child.x(), y = child.y();
+        return narrowed(child, given, true, true, x + d[0], y + d[1], x + d[2], y + d[3], 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, false);
+    }
+
+    private static ClipRect inheritedClip(WalkBox child, ClipRect flowClip) {
         ClipScope.Source from = ClipScope.of(child.layer); // 出どころは当たり判定と同じ規則（M9-2D）
         if (from == ClipScope.Source.FLOW) return flowClip;
         if (from == ClipScope.Source.VIEWPORT) return null;

@@ -28,8 +28,13 @@ final class CssColor {
 
     /** 書いた値 {@code text} の算出値。以前の書き方の sRGB・解けない値・{@code currentcolor} を含む値は null。 */
     static CssColor of(String text) {
+        return of(text, null);
+    }
+
+    /** {@link #of(String)} の、読んだ値 {@code values}（null なら字句から読む）の版。 */
+    static CssColor of(String text, java.util.List<CssSyntax.ComponentValue> values) {
         if (text == null || !mayNeedSpace(text)) return null;
-        var values = CssSyntax.trim(CssSyntax.parseComponentValues(text));
+        values = CssSyntax.trim(CssSyntax.valuesOf(text, values));
         if (values.size() != 1 || !(values.getFirst() instanceof CssSyntax.Function f)) return null;
         if (text.toLowerCase(Locale.ROOT).contains("currentcolor")) return null;
         ColorValue v = ColorFunctions.parseFunction(f);

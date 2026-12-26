@@ -27,6 +27,9 @@ public final class WillChange {
     /** 変形・不透明度を変える印（描画器が層にする理由。M3g-11）。 */
     public static final int COMPOSITE = 16;
 
+    /** 背景のフィルターが読む範囲の根を作る（Filter Effects 2 §2.1 の Backdrop Root。変形・{@code isolation} は作らない）。 */
+    public static final int BACKDROP_ROOT = 32;
+
     private static final Set<String> EXCLUDED = Set.of("initial", "inherit", "unset", "revert", "revert-layer", "revert-rule", "default",
             "will-change", "none", "all", "auto");
     private static final Set<String> TRANSFORMS = Set.of("transform", "translate", "rotate", "scale");
@@ -36,6 +39,10 @@ public final class WillChange {
     /** 重ねの文脈だけを作る名前。 */
     private static final Set<String> STACKERS = Set.of("opacity", "clip-path", "-webkit-clip-path", "mask", "mask-image", "-webkit-mask",
             "-webkit-mask-image", "mask-border", "isolation", "mix-blend-mode", "view-transition-name");
+
+    /** {@link #BACKDROP_ROOT} を作る名前（初期値でない値が層へまとめて描く効果）。 */
+    private static final Set<String> BACKDROP_ROOTS = Set.of("opacity", "filter", "backdrop-filter", "-webkit-backdrop-filter", "clip-path",
+            "-webkit-clip-path", "mask", "mask-image", "-webkit-mask", "-webkit-mask-image", "mask-border", "mix-blend-mode");
 
     private WillChange() {
     }
@@ -73,6 +80,7 @@ public final class WillChange {
         int bits = 0;
         for (String item : value.split(",")) {
             String n = item.trim().toLowerCase(Locale.ROOT);
+            if (BACKDROP_ROOTS.contains(n)) bits |= BACKDROP_ROOT;
             if (TRANSFORMS.contains(n)) bits |= STACKING | CONTAINS_FIXED | COMPOSITE;
             else if (n.equals("opacity")) bits |= STACKING | COMPOSITE;
             else if (CONTAINERS.contains(n)) bits |= STACKING | CONTAINS_FIXED;

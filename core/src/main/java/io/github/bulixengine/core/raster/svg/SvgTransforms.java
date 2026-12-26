@@ -214,6 +214,7 @@ final class SvgTransforms {
     private static String[] split(String args, boolean css) {
         String t = args.trim();
         if (t.isEmpty()) return new String[0];
+        if (t.charAt(t.length() - 1) == ',') return null; // split は末尾の空の引数を捨てる（rotate(90,) は誤り）
         String[] parts = t.split(css ? "\\s*,\\s*" : "[\\s,]+");
         for (String p : parts) if (p.isEmpty()) return null;
         return parts;

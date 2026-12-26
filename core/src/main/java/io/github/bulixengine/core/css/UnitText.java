@@ -29,42 +29,13 @@ final class UnitText {
      * 置き換えるのは寸法のトークンだけで、文字列・{@code url()}・識別子・16 進の色の中は触らない。
      * コンテナを知らない文脈の {@code cq*} は、仕様どおり小ビューポート単位（{@code vw} / {@code vh} …）に直す。
      */
-    static String absolutizeUnits(String value, Metrics metrics) {
-        // 寸法のトークン（数値の直後に単位）が 1 つも無い値（キーワード・色・単位なしの数値）は、字句解析も直列化もしない
-        if (!mayContainDimension(value)) return value;
-        List<ComponentValue> values = CssSyntax.parseComponentValues(value);
-        // 置き換える寸法が 1 つも無ければ（px だけの値など）、直列化しない（値ごとに文字列を作って捨てていた）
-        if (!anyReplaceableDimension(values, metrics)) return value;
-        boolean[] changed = {false};
-        String result = CssSyntax.serialize(values, token -> {
-            if (token.type() != Type.DIMENSION) return token.raw();
-            String unit = lowerUnit(token.unit());
-            String replacement = replaceUnit(token, unit, metrics);
-            if (replacement == null) return token.raw();
-            changed[0] = true;
-            return replacement;
-        });
-        return changed[0] ? result : value;
+    static ParsedValue absolutizeUnits(ParsedValue value, Metrics metrics) {
+        return rewritten(value, CssSyntax.rewrite(value.values(), t -> t.type() == Type.DIMENSION ? replaceUnit(t, metrics) : null));
     }
 
-    /** 値の木に、{@link #replaceUnit} が px などへ置き換える寸法のトークンがあるか（関数・ブロックの中も見る）。 */
-    private static boolean anyReplaceableDimension(List<ComponentValue> values, Metrics metrics) {
-        for (int i = 0, n = values.size(); i < n; i++) { // 反復子を作らない（値ごとに呼ばれる）
-            ComponentValue v = values.get(i);
-            switch (v) {
-                case CssSyntax.Preserved p -> {
-                    Token t = p.token();
-                    if (t.type() == Type.DIMENSION && replaceUnit(t, lowerUnit(t.unit()), metrics) != null) return true;
-                }
-                case CssSyntax.Function f -> {
-                    if (anyReplaceableDimension(f.args(), metrics)) return true;
-                }
-                case CssSyntax.Block b -> {
-                    if (anyReplaceableDimension(b.body(), metrics)) return true;
-                }
-            }
-        }
-        return false;
+    /** 列を {@code values} に書き換えた値（同じ列なら {@code value} そのもの。字句は書き換えたときだけ組む）。 */
+    private static ParsedValue rewritten(ParsedValue value, List<ComponentValue> values) {
+        return values == value.values() ? value : new ParsedValue(CssSyntax.serialize(values), values);
     }
 
     /**
@@ -83,7 +54,7 @@ final class UnitText {
     /** {@link #hasAbsolutizableUnit} の字句解析による答え（基準。逃がし文字と ASCII の外の文字を含む値に使う）。 */
     static boolean hasAbsolutizableUnitByTokens(String value) {
         if (!mayContainDimension(value)) return false;
-        return anyReplaceableDimension(CssSyntax.parseComponentValues(value), Metrics.of(0, 0, 0, 16f, 16f));
+        return anyUnit(CssSyntax.parseComponentValues(value), CssUnits::replacedAtComputedTime);
     }
 
     /**
@@ -187,14 +158,14 @@ final class UnitText {
     }
 
     /** 値に書字方向で軸の決まる単位（{@code vi}・{@code vb}・{@code cqi}・{@code cqb} と小・大・動的の形）の寸法があるか。 */
-    static boolean hasWritingAxisUnit(String value) {
-        return mayEndAUnitWithIOrB(value) && anyUnit(CssSyntax.parseComponentValues(value),
+    static boolean hasWritingAxisUnit(String value, List<ComponentValue> values) {
+        return mayEndAUnitWithIOrB(value) && anyUnit(CssSyntax.valuesOf(value, values),
                 u -> u.axis == CssUnits.Axis.INLINE || u.axis == CssUnits.Axis.BLOCK);
     }
 
     /** 値に割合か、ビューポート・コンテナを基準にする単位の寸法があるか（箱の大きさで変わり得る値）。 */
-    static boolean hasPercentOrViewportUnit(String value) {
-        return value.indexOf('%') >= 0 || mayContainDimension(value) && anyUnit(CssSyntax.parseComponentValues(value),
+    static boolean hasPercentOrViewportUnit(String value, List<ComponentValue> values) {
+        return value.indexOf('%') >= 0 || mayContainDimension(value) && anyUnit(CssSyntax.valuesOf(value, values),
                 u -> u.basis == CssUnits.Basis.VIEWPORT || u.basis == CssUnits.Basis.CONTAINER);
     }
 
@@ -255,33 +226,33 @@ final class UnitText {
         return false;
     }
 
-    /** 単位の小文字形。もともと小文字なら写しを作らない（値ごと・寸法ごとに呼ばれる）。 */
-    private static String lowerUnit(String unit) {
-        for (int i = 0, n = unit.length(); i < n; i++) {
-            char c = unit.charAt(i);
-            if (c >= 'A' && c <= 'Z' || c > 127) return unit.toLowerCase(Locale.ROOT);
-        }
-        return unit;
-    }
-
     /**
-     * 換算して置き換える文字列。換算しない単位（px・ビューポート単位・時間・角度など）は null。行とブロックの軸の単位は書字方向で幅・高さの
+     * 換算して置き換える寸法。換算しない単位（px・ビューポート単位・時間・角度など）は null。行とブロックの軸の単位は書字方向で幅・高さの
      * 単位へ写す（{@code vi}・{@code vb} は要素の、{@code cqi}・{@code cqb} はコンテナの書字方向。M8-4 ①。以前は横書きに決め打ち）。
      */
-    private static String replaceUnit(Token token, String unit, Metrics metrics) {
-        CssUnits.Unit u = CssUnits.of(unit);
+    private static ComponentValue replaceUnit(Token token, Metrics metrics) {
+        CssUnits.Unit u = CssUnits.of(token.unit());
         if (!CssUnits.replacedAtComputedTime(u)) return null;
-        float n = (float) token.number();
-        return switch (u.basis) {
-            case VIEWPORT -> numberText(token.number()) + CssUnits.viewportUnit(CssUnits.physical(u.axis, metrics.vertical())).text;
+        CssUnits.Axis viewport = switch (u.basis) {
+            case VIEWPORT -> CssUnits.physical(u.axis, metrics.vertical());
             case CONTAINER -> {
                 CssUnits.Axis axis = CssUnits.physical(u.axis, metrics.containerVertical());
-                // コンテナが無い: 小ビューポート単位にする（レイアウトがビューポートで解く）
-                yield containerKnows(axis, metrics) ? px(n * LengthResolver.lengthUnitInPixels(u, metrics))
-                        : numberText(token.number()) + CssUnits.viewportUnit(axis).text;
+                yield containerKnows(axis, metrics) ? null : axis; // コンテナが無い: 小ビューポート単位にする（レイアウトがビューポートで解く）
             }
-            default -> px(n * LengthResolver.lengthUnitInPixels(u, metrics));
+            default -> null;
         };
+        if (viewport != null) return dimension(numberText(token.number()), CssUnits.viewportUnit(viewport).text, token);
+        String px = px((float) token.number() * LengthResolver.lengthUnitInPixels(u, metrics));
+        return dimension(px.substring(0, px.length() - 2), "px", token);
+    }
+
+    /** トークン {@code place} の位置の、数 {@code number}・単位 {@code unit} の寸法（有限でない数は、読めない語）。 */
+    private static ComponentValue dimension(String number, String unit, Token place) {
+        double n = Double.parseDouble(number);
+        String raw = number + unit;
+        return new CssSyntax.Preserved(Double.isFinite(n)
+                ? new Token(Type.DIMENSION, "", n, unit, number.indexOf('.') < 0, raw, place.start(), place.end())
+                : new Token(Type.IDENT, raw, 0, "", false, raw, place.start(), place.end()));
     }
 
     /** その軸（幅・高さ・小さい方・大きい方）の寸法を、問い合わせコンテナが答えられるか。 */
@@ -318,13 +289,13 @@ final class UnitText {
      * 置き換える（M7-6）。素の {@code currentcolor}（{@code border-color: currentcolor}・影やグラデーションの色）は算出値でも語のまま
      * （CSS Color 4 §4.3）で、描く・{@code getComputedStyle} が要素の色で解く。色の関数の値は算出のときに 1 つの色に決める。
      */
-    static String resolveCurrentColorInColorFunctions(String value, String color) {
-        if (color == null || !containsIgnoreCase(value, "currentcolor")) return value;
-        java.util.List<CssSyntax.ComponentValue> values = CssSyntax.parseComponentValues(value);
+    static ParsedValue resolveCurrentColorInColorFunctions(ParsedValue value, java.util.function.Supplier<String> color) {
         java.util.Set<CssSyntax.Token> nested = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        collectNestedCurrentColor(values, false, nested);
+        collectNestedCurrentColor(value.values(), false, nested);
         if (nested.isEmpty()) return value;
-        return CssSyntax.serialize(values, token -> nested.contains(token) ? color : token.raw());
+        List<ComponentValue> with = ParsedValue.parse(color.get()).values();
+        if (with.size() != 1) return value; // 色の算出値は 1 つの値
+        return rewritten(value, CssSyntax.rewrite(value.values(), t -> nested.contains(t) ? CssSyntax.at(with.getFirst(), t) : null));
     }
 
     private static void collectNestedCurrentColor(java.util.List<CssSyntax.ComponentValue> values, boolean inColor,

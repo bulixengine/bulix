@@ -498,11 +498,6 @@ public final class Style {
         return visual.isCurrentColor(VisualStyle.CS_backgroundColor) ? inheritedPaint.color : visual.backgroundColor;
     }
 
-    /** {@code background-color} の宣言があるか（キャンバスの背景へ伝える根の判定）。 */
-    public boolean declaresBackgroundColor() {
-        return visual.isDeclaredColor(VisualStyle.CS_backgroundColor);
-    }
-
     /** {@code color} の宣言が要素か祖先にあるか（{@code ::first-line}・{@code ::placeholder} が持ち主の色を上書きするか）。 */
     public boolean declaresColor() {
         return inheritedPaint.isDeclaredColor(InheritedPaintStyle.CS_color);

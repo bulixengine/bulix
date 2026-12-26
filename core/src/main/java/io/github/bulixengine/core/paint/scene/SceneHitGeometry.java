@@ -183,13 +183,14 @@ final class SceneHitGeometry {
     static boolean withinChildClip(SceneLayer l, float lx, float ly, double px, double py) {
         ElementRole role = l.def.role();
         if (role == ElementRole.DOCUMENT || role == ElementRole.TEXT) return true; // 描画と同じ（ビューポートの縁は描画先の縁。M8-23）
+        if (clippedOut(l, lx, ly, px, py)) return false;
         if (l.clipsX() && (px < lx + l.bL || px > lx + l.w - l.bR)) return false;
         if (l.clipsY() && (py < ly + l.bT || py > ly + l.h - l.bB)) return false;
         // 両方向を切る箱は内側の角丸の外の子を描かない（描画と同じ式。M9-1 ⑥）
         return !(l.clipsX() && l.clipsY() && InnerCorners.outsideCurve(l, px - lx, py - ly));
     }
 
-    /** 層 {@code l}（位置 {@code (lx, ly)}）の {@code clip-path} の外の点か（自分にも子孫にも当たらない。CSS Masking 1 §5.1。M9-1 ⑥）。 */
+    /** 層 {@code l}（位置 {@code (lx, ly)}）の {@code clip-path}・古い {@code clip} の外の点か（自分にも子孫にも当たらない。CSS Masking 1 §5.1。M9-1 ⑥）。 */
     static boolean clippedOut(SceneLayer l, float lx, float ly, double px, double py) {
         return l.clip != null && l.clip.signedDistance((float) (px - lx), (float) (py - ly)) > 0f;
     }

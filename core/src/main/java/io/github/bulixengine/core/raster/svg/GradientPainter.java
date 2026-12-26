@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.raster.svg;
 
-import io.github.bulixengine.core.css.ImageLayers;
+import io.github.bulixengine.core.css.CssGradient;
+import io.github.bulixengine.core.css.Gradient;
 import io.github.bulixengine.core.raster.Pixmap;
 
 /**
@@ -13,10 +14,10 @@ import io.github.bulixengine.core.raster.Pixmap;
 public interface GradientPainter {
 
     /**
-     * 層 {@code layers} の {@code index} 番目の勾配を、{@code tileW × tileH}（CSS px）のタイルとして {@code pxW × pxH} の画素に塗る（事前乗算）。
+     * 勾配 {@code g} を、{@code tileW × tileH}（CSS px）のタイルとして {@code pxW × pxH} の画素に塗る（事前乗算）。
      * {@code currentColor} は素の {@code currentcolor} の停止点の色、{@code vw}・{@code vh}・{@code fontPx}・{@code rootFontPx} は長さの単位の基準。
-     * 勾配でない・塗るものが無ければ null。
+     * 塗るものが無ければ null。
      */
-    Pixmap tile(ImageLayers layers, int index, float tileW, float tileH, int pxW, int pxH, int currentColor, float vw, float vh, float fontPx,
+    Pixmap tile(Gradient g, float tileW, float tileH, int pxW, int pxH, int currentColor, float vw, float vh, float fontPx,
                 float rootFontPx);
 }

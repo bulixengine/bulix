@@ -4,6 +4,7 @@ import static io.github.bulixengine.common.view.TestBoxes.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -86,9 +87,9 @@ class TypedBackgroundLayersTest {
         assertEquals("c.png", l.image(1, 1.0).url(), "引用符と関数名の大文字に依らない");
         assertEquals("d.png", l.image(2, 1.0).url());
         assertNull(l.image(3, 1.0));
-        assertTrue(l.gradient(3));
+        assertNotNull(l.gradientOf(3, 1.0));
         assertNull(l.image(4, 1.0));
-        assertFalse(l.gradient(4));
+        assertNull(l.gradientOf(4, 1.0));
 
         TestBoxes.Box box = find(TestBoxes.layout("<div id=b style='border:10px solid;border-image-source:URL(\"frame.png\")'></div>", 200, 100), "b");
         assertEquals("frame.png", BorderImage.sourceUrl(box.style()));

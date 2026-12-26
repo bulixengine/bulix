@@ -140,7 +140,7 @@ public final class BoxDecorationPainter {
                 && radii[0] >= (box.w / 2) - 1 && radii[1] >= (box.w / 2) - 1
                 && radii[2] >= (box.w / 2) - 1 && radii[3] >= (box.w / 2) - 1
                 && box.w > 0 && box.h > 0 && Math.abs(box.w - box.h) <= 2;
-        boolean useRoundedBorder = anyRadius && hasBorder && !isCircle;
+        boolean useRoundedBorder = (anyRadius || mitred(box, styles, colors)) && !isCircle;
 
         Corners innerRadii;
         if (corners.isElliptical()) {
@@ -164,6 +164,26 @@ public final class BoxDecorationPainter {
 
         return scratchBorder.set(hasBorder, isCircle, useRoundedBorder,
                 bwTop, bwRight, bwBottom, bwLeft, bcTop, bcRight, bcBottom, bcLeft, styles, innerRadii, dashKind);
+    }
+
+    /**
+     * 直角の枠線の角を斜めの継ぎ目で分けるか（CSS Backgrounds 3 §4.3。{@code width: 0} の箱の「枠の三角形」もこれで描く）: 実線だけの枠で、
+     * 太さのある隣り合う 2 辺の色が違うか、半透明。辺ごとの帯は角で重なるので、色が違えば片方が角の全体を塗り、半透明なら角が濃くなった
+     * （M9-3B の 5）。同じ不透明な色の枠は帯のまま（角の絵が同じで、1 辺ずつの矩形が速い）。
+     */
+    private static boolean mitred(SceneLayer box, BorderStyle[] styles, int[] colors) {
+        boolean mitred = false;
+        for (int i = 0; i < 4; i++) {
+            int j = (i + 1) & 3;
+            if (borderWidth(box, i) <= 0f) continue;
+            if (styles[i] != BorderStyle.SOLID) return false;
+            mitred |= borderWidth(box, j) > 0f && (colors[i] != colors[j] || (colors[i] >>> 24) != 0xFF);
+        }
+        return mitred;
+    }
+
+    private static float borderWidth(SceneLayer box, int side) {
+        return switch (side) { case 0 -> box.bT; case 1 -> box.bR; case 2 -> box.bB; default -> box.bL; };
     }
 
     /**
@@ -236,7 +256,7 @@ public final class BoxDecorationPainter {
                                     ClipRect clip, Corners radii, BorderSpec border, ItemProps events, float fontHVal, float ox, float oy) {
         List<BoxDecorations.BackgroundLayer> layers = BoxDecorations.layers(box.style, devicePixelRatio);
         boolean any = false;
-        for (BoxDecorations.BackgroundLayer l : layers) any |= l.url() != null || l.isGradient();
+        for (BoxDecorations.BackgroundLayer l : layers) any |= l.url() != null || l.gradient() != null;
         if (!any) return;
         int frag = fragIds.getAndIncrement();
         bounds.with(box, fx, fy, fw, fh, true, () -> layerImages.drawImageLayers(elements, box, id, layers, "_f" + frag + "_bgl", frag, clip, radii, border, events, fontHVal, ox, oy));

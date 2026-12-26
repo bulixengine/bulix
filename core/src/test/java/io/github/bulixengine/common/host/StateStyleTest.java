@@ -13,7 +13,7 @@ import io.github.bulixengine.core.css.StyleResolver;
 import io.github.bulixengine.core.css.StyleSheet;
 import io.github.bulixengine.core.css.StyleSheet.CascadeOrigin;
 import io.github.bulixengine.core.css.StyleSheet.Specificity;
-import io.github.bulixengine.core.css.model.EasingFunction;
+import io.github.bulixengine.core.css.Easings;
 import io.github.bulixengine.core.css.model.ElementState;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
@@ -261,12 +261,12 @@ public class StateStyleTest {
 
     @Test
     public void testCubicBezierAndEaseDefault() {
-        assertEquals(0.0f, EasingFunction.of("ease").apply(0.0f), 1e-5f);
-        assertEquals(1.0f, EasingFunction.of("ease").apply(1.0f), 1e-5f);
-        assertEquals(0.5f, EasingFunction.of("linear").apply(0.5f), 1e-5f);
+        assertEquals(0.0f, Easings.of("ease").apply(0.0f), 1e-5f);
+        assertEquals(1.0f, Easings.of("ease").apply(1.0f), 1e-5f);
+        assertEquals(0.5f, Easings.of("linear").apply(0.5f), 1e-5f);
 
-        float easeMid = EasingFunction.of(null).apply(0.5f);
-        float explicitBezierMid = EasingFunction.of("cubic-bezier(0.25, 0.1, 0.25, 1.0)").apply(0.5f);
+        float easeMid = Easings.of(null).apply(0.5f);
+        float explicitBezierMid = Easings.of("cubic-bezier(0.25, 0.1, 0.25, 1.0)").apply(0.5f);
         assertEquals(explicitBezierMid, easeMid, 1e-5f);
         assertTrue(easeMid > 0.75f && easeMid < 0.85f, "CSS ease の t=0.5 評価値: " + easeMid);
     }

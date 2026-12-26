@@ -11,10 +11,10 @@ import java.util.List;
  * 字句は算出値を組むときに {@link ClipPath} が 1 回だけ読み、ここは基準の箱の寸法で解く（M9-3A。以前は層を組むたびに読み直した）。
  * レイヤーの合成シェーダーが、箱の座標に戻した画素の位置でこの図形の符号付き距離を計算して切る。
  *
- * <p>対応: {@code inset()}（角丸の {@code round}・楕円の半径を含む）・{@code circle()}・{@code ellipse()}・{@code polygon()}
- * ({@code nonzero} / {@code evenodd})・{@code path()}（SVG パスを線分に平らにする）。基準の箱は {@code border-box}（既定）・
- * {@code padding-box}・{@code content-box}。文書の中の {@code <clipPath>} の参照 {@code url(#id)} は子の形の多角形（{@link #ofReference}）。
- * {@code rect()} / {@code xywh()} は読めない（その値は無効で、切らない）。
+ * <p>対応: {@code inset()}・{@code rect()}・{@code xywh()}（角丸の {@code round}・楕円の半径を含む）・{@code circle()}・{@code ellipse()}・{@code polygon()}
+ * ({@code nonzero} / {@code evenodd})・{@code path()}（SVG パスを線分に平らにする）・箱だけの値（箱の辺と {@code border-radius} の角）。基準の箱は
+ * {@code border-box}（既定）・{@code margin-box}・{@code padding-box}・{@code content-box}。文書の中の {@code <clipPath>} の参照 {@code url(#id)} は
+ * 子の形の多角形（{@link #ofReference}）。
  *
  * <p>データの並び（{@link Kind} ごと）:
  * <ul>
@@ -43,22 +43,50 @@ public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
     public record Context(float x, float y, float w, float h, float rootW, float rootH, float fontSize, float rootFontSize,
                           float borderX, float borderY, float borderW, float borderH,
                           float paddingX, float paddingY, float paddingW, float paddingH,
-                          float contentX, float contentY, float contentW, float contentH) {
-        /** 基準の箱を 3 つ（border / padding / content）与える。値の中の geometry-box キーワードで選ぶ。 */
-        public static Context of(float[] border, float[] padding, float[] content, float rootW, float rootH, float fontSize, float rootFontSize) {
+                          float contentX, float contentY, float contentW, float contentH, float[] margin, ClipShape corners) {
+        /**
+         * 基準の箱を 3 つ（border / padding / content）と、{@code margin-box} のための余白 {@code margin}（上・右・下・左）、箱だけの値のための
+         * 枠の箱の角 {@code corners}（{@code border-radius}。無ければ null）を与える。値の中の geometry-box キーワードで選ぶ。
+         */
+        public static Context of(float[] border, float[] padding, float[] content, float[] margin, ClipShape corners, float rootW, float rootH, float fontSize, float rootFontSize) {
             return new Context(border[0], border[1], border[2], border[3], rootW, rootH, fontSize, rootFontSize,
                     border[0], border[1], border[2], border[3], padding[0], padding[1], padding[2], padding[3],
-                    content[0], content[1], content[2], content[3]);
+                    content[0], content[1], content[2], content[3], margin, corners);
         }
 
         Context withBox(ClipPath.Box box) {
             return switch (box) {
-                case PADDING -> new Context(paddingX, paddingY, paddingW, paddingH, rootW, rootH, fontSize, rootFontSize,
-                        borderX, borderY, borderW, borderH, paddingX, paddingY, paddingW, paddingH, contentX, contentY, contentW, contentH);
-                case CONTENT, FILL -> new Context(contentX, contentY, contentW, contentH, rootW, rootH, fontSize, rootFontSize,
-                        borderX, borderY, borderW, borderH, paddingX, paddingY, paddingW, paddingH, contentX, contentY, contentW, contentH);
+                case PADDING -> at(paddingX, paddingY, paddingW, paddingH);
+                case CONTENT, FILL -> at(contentX, contentY, contentW, contentH);
+                case MARGIN -> at(borderX - margin[3], borderY - margin[0], Math.max(0f, borderW + margin[1] + margin[3]),
+                        Math.max(0f, borderH + margin[0] + margin[2]));
                 case BORDER, STROKE, VIEW -> this; // CSS の箱を持つ要素の stroke-box・view-box は border-box（CSS Masking 1 §5.1）
             };
+        }
+
+        private Context at(float x, float y, float w, float h) {
+            return new Context(x, y, w, h, rootW, rootH, fontSize, rootFontSize, borderX, borderY, borderW, borderH,
+                    paddingX, paddingY, paddingW, paddingH, contentX, contentY, contentW, contentH, margin, corners);
+        }
+
+        /** この箱の辺の図形: 枠の箱の角 {@code corners} を、枠の箱の辺からのずれだけ縮める（外側へは同じだけ広げる）。 */
+        private ClipShape edges() {
+            float[] d = new float[12];
+            d[0] = x;
+            d[1] = y;
+            d[2] = x + w;
+            d[3] = y + h;
+            if (corners != null) {
+                float l = x - borderX, t = y - borderY, r = borderX + borderW - d[2], b = borderY + borderH - d[3];
+                float[] dx = {l, r, r, l}, dy = {t, t, b, b};
+                for (int i = 0; i < 4; i++) {
+                    float rx = corners.data[4 + i], ry = corners.data[8 + i];
+                    if (rx <= 0f || ry <= 0f || rx <= dx[i] || ry <= dy[i]) continue; // 角の丸みより内側は直角
+                    d[4 + i] = rx - dx[i];
+                    d[8 + i] = ry - dy[i];
+                }
+            }
+            return new ClipShape(Kind.INSET, d, false);
         }
     }
 
@@ -68,13 +96,14 @@ public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
 
     /**
      * {@code clip-path} の算出値（{@link ClipPath}。字句はスタイルを組むときに 1 回だけ読んである。M9-3A）を、基準の箱の寸法で図形に解く。
-     * {@code none}・読めない値・対応しない図形・負の半径は null（切らない）。
+     * {@code none}・読めない値・負の半径は null（切らない）。
      */
     public static ClipShape of(ClipPath value, Context ctx) {
         if (value == null || value.shape() == null) return null;
         Context c = ctx.withBox(value.box());
         float x = c.x(), y = c.y(), w = c.w(), h = c.h(), vw = c.rootW(), vh = c.rootH(), f = c.fontSize(), rf = c.rootFontSize();
         return switch (value.shape()) {
+            case BOX -> c.edges();
             case INSET -> new ClipShape(Kind.INSET, value.inset(x, y, w, h, vw, vh, f, rf), false);
             case CIRCLE -> {
                 float[] d = value.circle(x, y, w, h, vw, vh, f, rf);

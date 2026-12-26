@@ -61,12 +61,16 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
 
     /** 要素の {@code image-orientation} が向きに従う（{@code from-image}）とき、ファイルの向きで幅と高さが入れ替わるか。 */
     public boolean turned(io.github.bulixengine.core.css.Style style) {
-        return ExifOrientation.swapsAxes(orientation) && fromImage(style);
+        return ExifOrientation.swapsAxes(orientation) && fromImage(style, source);
     }
 
-    /** {@code style} の {@code image-orientation} が画像のファイルの向きに従うか（{@code from-image}。初期値）。 */
-    public static boolean fromImage(io.github.bulixengine.core.css.Style style) {
-        return style == null || style.inherited.imageOrientation != PropertyKeywords.ImageOrientation.NONE;
+    /**
+     * 画像 {@code url} をファイルの向きに直して使うか: {@code style} の {@code image-orientation} が {@code from-image}（初期値）か、画像が文書と
+     * 別の出所（{@link ResourceUrls#isCrossOrigin}。{@code none} は効かない: 保存の向きは、読めないはずの画像の中身の情報になる。CSS Images 3
+     * §5.4）。寸法・背景・枠の画像・描画の全てがこの 1 つを読む（M9-3B の 3）。
+     */
+    public static boolean fromImage(io.github.bulixengine.core.css.Style style, String url) {
+        return style == null || style.inherited.imageOrientation != PropertyKeywords.ImageOrientation.NONE || ResourceUrls.isCrossOrigin(url);
     }
 
     /** 向きを直した固有の幅（{@link #turned} なら保存の高さ）。 */

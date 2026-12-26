@@ -60,10 +60,15 @@ public final class BorderImageEdges {
 
     /** 値を読む。null は null。読めない語があれば辺の無い値（{@link #or} が既定値に替える）。 */
     public static BorderImageEdges parse(String value) {
+        return parse(value, null);
+    }
+
+    /** {@link #parse(String)} の、読んだ値 {@code values}（null なら字句から読む）の版。字句を読み直さない。 */
+    static BorderImageEdges parse(String value, List<ComponentValue> values) {
         if (value == null) return null;
         List<Edge> read = new ArrayList<>(4);
         boolean fill = false;
-        for (List<ComponentValue> word : CssSyntax.splitOnWhitespace(CssSyntax.trim(CssSyntax.parseComponentValues(value)))) {
+        for (List<ComponentValue> word : CssSyntax.splitOnWhitespace(CssSyntax.trim(CssSyntax.valuesOf(value, values)))) {
             Token t = CssSyntax.soleToken(word);
             if (t != null && t.type() == Type.IDENT && t.value().equalsIgnoreCase("fill")) {
                 fill = true;

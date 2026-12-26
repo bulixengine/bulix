@@ -38,6 +38,11 @@ public final class WalkAnchor {
      * 箱の無い錨は真）。不透明度のグループを層にするかをこれで決める（M9-1）。
      */
     boolean many = true;
+    /**
+     * 変形の参照の箱の大きさ（{@code transform-box}。補間の途中の割合の移動を解く。箱の錨は箱が書く。{@link
+     * io.github.bulixengine.core.paint.scene.Transform2D#refW}）。箱の無い錨は変形を補間しない（0）。
+     */
+    float refW, refH;
     boolean resolving;
     /** 自分か祖先の錨の補間が今動いているか（{@link MotionDamage#cause}。0 = まだ求めていない・1 = 止まっている・2 = 動いている）と、その補間が止まる時刻。 */
     byte motion;
@@ -86,6 +91,7 @@ public final class WalkAnchor {
         curveLooked = false;
         seq = -1;
         many = true;
+        refW = refH = 0f;
         resolving = false;
         motion = 0;
         causeUntil = Double.NEGATIVE_INFINITY;

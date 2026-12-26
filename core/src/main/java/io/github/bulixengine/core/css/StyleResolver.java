@@ -217,7 +217,7 @@ public class StyleResolver {
             if (box == null || !box.hasName(query.name())) continue;
             // 寸法の問い合わせは寸法を答えられるコンテナ、style() だけの問い合わせは名前が合う最も近い要素が相手
             if (query.styleOnly() || box.isSizeContainer()) {
-                return AtRuleProcessor.evaluateContainerQuery(query.condition(), box);
+                return query.condition().holds(box);
             }
         }
         return false;

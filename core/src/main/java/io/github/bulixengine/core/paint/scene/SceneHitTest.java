@@ -207,11 +207,13 @@ public final class SceneHitTest {
     private static SceneHit hitStacking(SceneLayer l, float lx, float ly, float originX, float originY,
                                         float portX, float portY, float portW, float portH,
                                         double px, double py, HitScratch s) {
-        boolean self = s.inside;
-        if (!self && !l.passesOof()) return null;
+        boolean given = s.inside;
+        if (!given && !l.passesOof()) return null;
         toLayerSpace(l, lx, ly, px, py, s);
         double cpx = s.ptX, cpy = s.ptY;
-        if (clippedOut(l, lx, ly, cpx, cpy)) return null; // clip-path の外は自分にも子孫にも当たらない（M9-1 ⑥）
+        boolean cut = clippedOut(l, lx, ly, cpx, cpy), self = given && !cut;
+        // clip-path の外は自分にも子孫にも当たらない（M9-1 ⑥）。古い clip は切り抜きの列なので、受けない流れの外の子孫（固定配置）は当たる
+        if (cut && !(l.cutsRect() && l.passesOof())) return null;
         if (!isValueControl(l)) {
             SceneHit h, bars = self && l.wantsScrollbars() ? hitScrollbars(l, lx, ly, cpx, cpy, s) : null;
             SceneLayer slot = bars != null ? ScrollbarOrder.firstEscaper(l) : null;
@@ -247,7 +249,7 @@ public final class SceneHitTest {
                     if ((kl & SceneLayer.LAYER_NEG) != 0 && (h = hitZPass(l, lx, ly, cox, coy, npx, npy, npw, nph, cpx, cpy, SceneLayer.LAYER_NEG, s)) != null) return h;
                     if (slot != null && s.barsHit == bars) return bars; // 位置の子を通らなかった（描く側も最後に描く）
                 } finally {
-                    s.leave(outerBases, outerScope, self);
+                    s.leave(outerBases, outerScope, given);
                     s.barsSlot = outerSlot;
                     s.barsHit = outerBars;
                     s.noCull = outerNoCull;
@@ -263,6 +265,7 @@ public final class SceneHitTest {
         if (!s.inside) return null; // 受ける切り抜きの外: 自分の中身と流れの子孫は当たらない（配置の段の子孫は呼び手が探した）
         toLayerSpace(l, lx, ly, px, py, s);
         double cpx = s.ptX, cpy = s.ptY;
+        if (clippedOut(l, lx, ly, cpx, cpy)) return null; // 古い clip の外
         SceneHit h;
         if (!isValueControl(l)) {
             if (l.wantsScrollbars() && (h = hitScrollbars(l, lx, ly, cpx, cpy, s)) != null) return h;

@@ -152,8 +152,17 @@ final class ValueComputer {
             if (metrics == null) metrics = unitMetrics(style, ctx, ownFontSize);
             // line-height 自身の lh は親の行の高さ（CSS Values 4 §6.1.1。以前は自分の宣言から解いた高さを使っていた）
             Metrics m = id == CssPropertyIndex.LINE_HEIGHT ? metrics.withLineHeight(parentLineHeightPx(ctx)) : metrics;
-            String done = finishValue(raw.text, lineHeightPercent, replaceColor, OPAQUE_BY_ID[id], ownFontSize, m, ownColor, ctx);
-            if (!done.equals(raw.text)) style.put(id, SpecifiedValue.computed(id, done));
+            if (lineHeightPercent) {
+                String t = raw.text.trim();
+                Float pct = parseNumber(t.substring(0, t.length() - 1));
+                if (pct != null) {
+                    style.put(id, SpecifiedValue.computed(id, px(ownFontSize * pct / 100f)));
+                    continue;
+                }
+            }
+            ParsedValue from = new ParsedValue(raw.text, CssSyntax.trim(CssSyntax.valuesOf(raw.text, raw.values)));
+            ParsedValue done = finishValue(from, replaceColor, OPAQUE_BY_ID[id], m, ownColor, ctx);
+            if (done != from) style.put(id, SpecifiedValue.computed(id, done));
         }
         // 添字を持たない宣言（未登録の名前）。{@code --*} は値を解かない（親から共有したまま書き換えていない表は {@code --*} だけ）
         if (style.extras != null && !style.extrasFromParent) {
@@ -161,12 +170,11 @@ final class ValueComputer {
                 if (key.startsWith("--")) continue;
                 String value = style.extras.get(key);
                 if (value == null) continue;
-                boolean lineHeightPercent = CssProperty.LINE_HEIGHT.equals(key) && value.trim().endsWith("%");
-                boolean replaceColor = !CssProperty.COLOR.equals(key) && UnitText.mentionsCurrentColor(value);
+                boolean replaceColor = UnitText.mentionsCurrentColor(value);
                 boolean absolutize = UnitText.hasAbsolutizableUnit(value); // 添字の無い名前は登録表に無いので、長さとして解かない印も無い
-                if (!lineHeightPercent && !replaceColor && !absolutize) continue;
+                if (!replaceColor && !absolutize) continue;
                 if (metrics == null) metrics = unitMetrics(style, ctx, ownFontSize);
-                style.putExtra(key, finishValue(value, lineHeightPercent, replaceColor, !absolutize, ownFontSize, metrics, ownColor, ctx));
+                style.putExtra(key, finishValue(ParsedValue.parse(value), replaceColor, !absolutize, metrics, ownColor, ctx).text());
             }
         }
         computeLineWidths(style);
@@ -182,17 +190,12 @@ final class ValueComputer {
     }
 
     /**
-     * 1 つの宣言の算出値: {@code line-height} の %・単位の px 化・色の関数の中の {@code currentcolor} の置き換え。素の
+     * 1 つの宣言の算出値: 単位の px 化・色の関数の中の {@code currentcolor} の置き換え（書き換えなければ {@code value} そのもの）。素の
      * {@code currentcolor} は語のまま（CSS Color 4 §4.3。継承した子は子の色で解く。M7-6）。
      */
-    private static String finishValue(String value, boolean lineHeightPercent, boolean replaceColor, boolean opaque,
-                                      float fontPx, Metrics metrics, String ownColor, Context ctx) {
-        if (lineHeightPercent) {
-            Float pct = parseNumber(value.trim().substring(0, value.trim().length() - 1));
-            if (pct != null) return px(fontPx * pct / 100f);
-        }
+    private static ParsedValue finishValue(ParsedValue value, boolean replaceColor, boolean opaque, Metrics metrics, String ownColor, Context ctx) {
         if (!opaque) value = UnitText.absolutizeUnits(value, metrics);
-        if (replaceColor) value = UnitText.resolveCurrentColorInColorFunctions(value, currentColor(ownColor, ctx));
+        if (replaceColor) value = UnitText.resolveCurrentColorInColorFunctions(value, () -> currentColor(ownColor, ctx));
         return value;
     }
 
@@ -415,7 +418,7 @@ final class ValueComputer {
             };
             if (!Float.isNaN(result)) return result >= 0 ? result : parent;
         }
-        return resolveFontSize(value.text, ctx, false);
+        return resolveFontSize(value.text, value.values, ctx, false);
     }
 
     /**
@@ -434,11 +437,11 @@ final class ValueComputer {
     /** {@code vertical} は要素の書字方向が縦か（{@code font-size: 1vi} の軸。CSS Values 4 §6.1.2）。 */
     static float resolveFontSize(SpecifiedValue value, Context ctx, boolean vertical) {
         if (!vertical || !value.writingAxis) return resolveFontSize(value, ctx);
-        return resolveFontSize(value.text, ctx, true);
+        return resolveFontSize(value.text, value.values, ctx, true);
     }
 
     /** font-size の em / % / smaller / larger は「親の」フォントサイズが基準。 */
-    static float resolveFontSize(String value, Context ctx, boolean vertical) {
+    private static float resolveFontSize(String value, List<ComponentValue> read, Context ctx, boolean vertical) {
         String v = value.trim().toLowerCase(Locale.ROOT);
         float parent = ctx.parentFontSize();
         Float absolute = ABSOLUTE_SIZES.get(v);
@@ -452,7 +455,7 @@ final class ValueComputer {
                 parentLineHeightPx(ctx), ctx.rootLineHeightPx(),
                 ctx.containerW(), ctx.containerH(), GlyphUnits.of(null, ctx.parent(), parent, ctx.glyphFonts(), ctx.language()),
                 vertical, hasContainer ? ctx.containerVertical() : vertical);
-        List<ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(value));
+        List<ComponentValue> values = CssSyntax.trim(CssSyntax.valuesOf(value, read));
         if (values.size() != 1) return parent;
         float result;
         if (values.getFirst() instanceof CssSyntax.Function f) {

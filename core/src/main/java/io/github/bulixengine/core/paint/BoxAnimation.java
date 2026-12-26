@@ -1,16 +1,14 @@
 package io.github.bulixengine.core.paint;
 
 import io.github.bulixengine.core.css.TransitionTiming;
-import io.github.bulixengine.core.paint.scene.SceneLayer;
 import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.Style;
-import io.github.bulixengine.core.css.TransformList;
 import io.github.bulixengine.core.css.VisualStyle;
 import io.github.bulixengine.core.css.Keyframes;
 import io.github.bulixengine.core.css.KeyframeBlock;
-import io.github.bulixengine.core.css.AnimationParser;
 import io.github.bulixengine.core.css.AnimationTiming;
 import io.github.bulixengine.core.css.model.AnimationSpec;
+import io.github.bulixengine.core.css.model.EasingFunction;
 import io.github.bulixengine.core.css.Transforms;
 import io.github.bulixengine.core.css.TransformMix;
 import io.github.bulixengine.core.css.KeyframeTransforms;
@@ -21,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/** 箱の {@code transform}・{@code transition}・{@code animation} を、描画項目が運ぶ値（{@link AnimationSpec} など）に解く。 */
+/** 箱の {@code transition}・{@code animation} を、描画項目が運ぶ値（{@link AnimationSpec} など）に解く。 */
 final class BoxAnimation {
     private int rootW;
     private int rootH;
@@ -38,25 +36,13 @@ final class BoxAnimation {
         this.keyframes = keyframes;
     }
 
-    private static final float[] IDENTITY_TRS = {0f, 0f, 1f, 1f, 0f, 0f};
-
-    /** 箱の算出値の {@code translate} / {@code rotate} / {@code scale} / {@code transform} を宣言順に合成して {@code {tx, ty, sx, sy, rot}} にする。 */
-    float[] transformOf(SceneLayer box) {
-        Style st = box.style.typed();
-        VisualStyle v = st.visual;
-        TransformList tr = v.translate, rot = v.rotate, sc = v.scale, tf = v.transform;
-        if (TransformList.isNone(tr) && TransformList.isNone(rot) && TransformList.isNone(sc) && TransformList.isNone(tf)) return IDENTITY_TRS;
-        Transforms.Context ctx = new Transforms.Context(box.w, box.h, rootW, rootH, st.inherited.fontSize, st.inherited.rootFontSizePx);
-        return Transforms.toTrs(Transforms.compose(tr, rot, sc, tf, ctx));
-    }
-
     /**
      * CSS の {@code animation} ショートハンド・各ロングハンドと {@code @keyframes} を
-     * {@link AnimationSpec} に解決する。
+     * {@link AnimationSpec} に解決する。{@code baseW × baseH} は変形の参照の箱（割合の移動の基準。{@code transform-box}）。
      */
     AnimationSpec parseAnimationDef(ComputedStyle style, float baseW, float baseH, int baseColor, int baseBgColor) {
         VisualStyle r = style.typed().visual;
-        if (r.animation == null && r.animationName == null) {
+        if (!AnimationTiming.declares(r)) {
             return AnimationSpec.NONE;
         }
         // 結果はスタイルと（@keyframes・基準の大きさと色）だけで決まるので、スタイルの置き場に覚える。
@@ -105,34 +91,32 @@ final class BoxAnimation {
     }
 
     private AnimationSpec resolveAnimationDef(ComputedStyle style, float baseW, float baseH, int baseColor, int baseBgColor) {
-        AnimationTiming timing = AnimationParser.parse(style, keyframes::containsKey);
+        AnimationTiming timing = AnimationTiming.of(style.typed().visual, keyframes::containsKey);
         if (timing == null) return AnimationSpec.NONE;
         String name = timing.name();
 
         List<AnimationSpec.Keyframe> frames = new ArrayList<>();
-        int animatedChannels = 0;
+        int animatedChannels = 0, starts = 0, ends = 0; // 宣言したチャネルと、0%・100% に宣言のあるチャネル
 
-        // 段の値は規則を読むときに型付きで読んである（KeyframeBlock#of。M9-4 ③）。描画は宣言されていないチャネルを要素の値で埋めるだけ
+        // 段の値は規則を読むときに型付きで読んである（KeyframeBlock#of。M9-4 ③）。段が宣言しないチャネルはその段の値を持たない
+        // （definedChannels に無い。曲線が区間の端に使わない。M9-3B。以前は不透明度 1・要素の色を値として間に入れた）
         for (KeyframeBlock block : keyframes.get(name).blocks()) {
             int defined = block.defined();
+            if (defined == 0) continue;
             animatedChannels |= defined;
-            frames.add(new AnimationSpec.Keyframe(block.percent(), (defined & AnimationSpec.CH_OPACITY) != 0 ? block.opacity() : 1f,
-                    (defined & AnimationSpec.CH_COLOR) != 0 ? block.color() : baseColor,
-                    (defined & AnimationSpec.CH_BG_COLOR) != 0 ? block.bgColor() : baseBgColor, defined));
+            if (block.percent() <= 0f) starts |= defined;
+            if (block.percent() >= 100f) ends |= defined;
+            frames.add(new AnimationSpec.Keyframe(block.percent(), block.opacity(), block.color(), block.bgColor(), defined, block.easing()));
         }
 
-        if (frames.isEmpty() || animatedChannels == 0) return AnimationSpec.NONE;
-        // 0%（from）か 100%（to）が書かれていなければ、要素自身の元の値がその端（CSS Animations 1 §4.2）。
+        if (animatedChannels == 0) return AnimationSpec.NONE;
+        // 0%（from）か 100%（to）に宣言が無いチャネルは、要素自身の元の値がその端（CSS Animations 1 §4.2。チャネルごと）。
         // {@code @keyframes spin { to { transform: rotate(360deg) } }} は、元の姿勢から 360° まで回る
-        boolean hasStart = false, hasEnd = false;
-        for (AnimationSpec.Keyframe f : frames) {
-            hasStart |= f.pct() <= 0f;
-            hasEnd |= f.pct() >= 100f;
-        }
-        if (!hasStart || !hasEnd) {
+        int noStart = animatedChannels & ~starts, noEnd = animatedChannels & ~ends;
+        if ((noStart | noEnd) != 0) {
             float baseOpacity = Style.num(style.typed().visual.opacity, 1f);
-            if (!hasStart) frames.add(new AnimationSpec.Keyframe(0f, baseOpacity, baseColor, baseBgColor, animatedChannels));
-            if (!hasEnd) frames.add(new AnimationSpec.Keyframe(100f, baseOpacity, baseColor, baseBgColor, animatedChannels));
+            if (noStart != 0) frames.add(new AnimationSpec.Keyframe(0f, baseOpacity, baseColor, baseBgColor, noStart, null));
+            if (noEnd != 0) frames.add(new AnimationSpec.Keyframe(100f, baseOpacity, baseColor, baseBgColor, noEnd, null));
         }
         AnimationSpec.TransformTrack transforms = (animatedChannels & AnimationSpec.CH_TRANSFORM) != 0
                 ? transformTrack(KeyframeTransforms.of(keyframes.get(name), style.typed(), rootW, rootH), baseW, baseH) : null;
@@ -149,16 +133,19 @@ final class BoxAnimation {
         Transforms.Context ctx = new Transforms.Context(w, h, k.rootW, k.rootH, k.fontSize, k.rootFontSize);
         float[][] pcts = new float[4][];
         double[][][] values = new double[4][][];
+        EasingFunction[][] easings = new EasingFunction[4][];
         for (int p = 0; p < 4; p++) {
             int n = k.size(p);
             pcts[p] = new float[n];
             values[p] = new double[n][];
+            easings[p] = new EasingFunction[n];
             for (int i = 0; i < n; i++) {
                 pcts[p][i] = k.pct(p, i);
                 values[p][i] = TransformMix.resolve(k.value(p, i), ctx);
+                easings[p][i] = k.easing(p, i);
             }
         }
-        return new AnimationSpec.TransformTrack(pcts, values);
+        return new AnimationSpec.TransformTrack(pcts, values, easings);
     }
 
     /**

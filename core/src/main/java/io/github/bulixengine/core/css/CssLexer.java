@@ -67,7 +67,9 @@ final class CssLexer {
         }
 
         private void emit(Type type, String value, double number, String unit, boolean flag, int start) {
-            out.add(new Token(type, value, number, unit, flag, rawText(type, start), start, pos));
+            // エスケープの無い語は、値と元の字句が同じ文字列
+            String raw = value.length() == pos - start && s.startsWith(value, start) ? value : rawText(type, start);
+            out.add(new Token(type, value, number, unit, flag, raw, start, pos));
         }
 
         /**
@@ -358,7 +360,10 @@ final class CssLexer {
         // ---- 名前とエスケープ
 
         private String consumeName() {
-            StringBuilder sb = new StringBuilder();
+            int start = pos;
+            while (pos < len && isNameChar(s.charAt(pos))) pos++;
+            if (pos >= len || !startsEscape(pos)) return s.substring(start, pos); // エスケープの無い名前（ほとんど）は切り出すだけ
+            StringBuilder sb = new StringBuilder().append(s, start, pos);
             while (pos < len) {
                 char c = s.charAt(pos);
                 if (isNameChar(c)) {

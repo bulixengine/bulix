@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.bulixengine.core.css.Easings;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -14,6 +15,7 @@ class EasingOutputRangeTest {
     private static final String[] OVERSHOOTS = {
             "cubic-bezier(.5,2.5,.5,1)", "cubic-bezier(.5,0,.5,-1.5)", "cubic-bezier(0.68,-0.55,0.265,1.55)",
             "cubic-bezier(.3,-.8,.7,1.8)", "cubic-bezier(0, 1.5, 1, 1.5)", "cubic-bezier(1, -0.4, 0, -0.4)", "CUBIC-BEZIER( .1 , 3 , .9 , 3 )",
+            "linear(0, 1.4 30%, 0.9 60%, 1)", "linear(-0.5, 2, 1)", "linear(0, 3 50%, 0 50%, 1)",
     };
 
     @Test
@@ -21,11 +23,11 @@ class EasingOutputRangeTest {
         for (String e : OVERSHOOTS) {
             float lo = 0f, hi = 1f;
             for (int i = 0; i <= 20_000; i++) {
-                float y = EasingFunction.of(e).apply(i / 20_000f);
+                float y = Easings.of(e).apply(i / 20_000f);
                 lo = Math.min(lo, y);
                 hi = Math.max(hi, y);
             }
-            float[] r = EasingFunction.of(e).outputRange();
+            float[] r = Easings.of(e).outputRange();
             assertTrue(r[0] <= lo + 1e-4f && r[1] >= hi - 1e-4f, e + ": " + r[0] + ".." + r[1] + " が引いた " + lo + ".." + hi + " を覆わない");
             float pad = 0.03f * (hi - lo) + 1e-3f;
             assertTrue(r[0] >= lo - pad && r[1] <= hi + pad, e + ": " + r[0] + ".." + r[1] + " が引いた " + lo + ".." + hi + " より広すぎる");
@@ -35,11 +37,11 @@ class EasingOutputRangeTest {
 
     @Test
     void curvesThatStayInsideShareOneUnitRange() {
-        float[] unit = EasingFunction.of(null).outputRange();
+        float[] unit = Easings.of(null).outputRange();
         assertArrayEquals(new float[]{0f, 1f}, unit);
-        for (String e : new String[]{"ease", "linear", "ease-in-out", "steps(3, jump-both)", "cubic-bezier(.4,0,.2,1)", "cubic-bezier(1,1,0,0)",
+        for (String e : new String[]{"ease", "linear", "ease-in-out", "steps(3, jump-both)", "step-start", "linear(0, 0.2, 1)", "cubic-bezier(.4,0,.2,1)", "cubic-bezier(1,1,0,0)",
                 "cubic-bezier(oops)"}) {
-            assertSame(unit, EasingFunction.of(e).outputRange(), e);
+            assertSame(unit, Easings.of(e).outputRange(), e);
         }
     }
 }

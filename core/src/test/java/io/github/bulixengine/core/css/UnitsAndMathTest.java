@@ -141,8 +141,8 @@ class UnitsAndMathTest {
 
     @Test
     void radiusWithSmallViewportUnitsIsNotTreatedAsFixed() {
-        assertTrue(UnitText.hasPercentOrViewportUnit("10svh"));
-        assertTrue(UnitText.hasPercentOrViewportUnit("calc(1px + 2cqw)"));
-        assertFalse(UnitText.hasPercentOrViewportUnit("10px 4em"));
+        assertTrue(UnitText.hasPercentOrViewportUnit("10svh", null));
+        assertTrue(UnitText.hasPercentOrViewportUnit("calc(1px + 2cqw)", null));
+        assertFalse(UnitText.hasPercentOrViewportUnit("10px 4em", null));
     }
 }

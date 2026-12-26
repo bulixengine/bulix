@@ -5,7 +5,6 @@ import io.github.bulixengine.core.css.MaskShorthand;
 import io.github.bulixengine.core.css.StyleSheet;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
-import io.github.bulixengine.core.raster.CanvasGradient;
 import io.github.bulixengine.core.raster.canvas.CanvasRenderingContext2D;
 import io.github.bulixengine.core.raster.Matrix2D;
 import io.github.bulixengine.core.raster.Path2D;
@@ -13,9 +12,7 @@ import io.github.bulixengine.core.raster.Paint;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.text.model.FontResolver;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -32,8 +29,8 @@ import java.util.function.Function;
  * {@code ellipse}・{@code line}・{@code polyline}・{@code polygon}・{@code path}・{@code text}・{@code image}（{@link SvgImageElement}）、{@code viewBox} と
  * {@code preserveAspectRatio}、{@code transform} 属性（matrix / translate / scale / rotate / skewX / skewY）、
  * {@code fill} / {@code stroke} とその不透明度・線幅・端・結合・マイター・破線・{@code fill-rule}・{@code opacity}（グループは
- * 別のビットマップに描いて重ねる）、{@code linearGradient} / {@code radialGradient}（{@code gradientUnits} /
- * {@code gradientTransform} / {@code spreadMethod} / {@code href} の継承）、{@code clip-path}（基本図形と {@code <clipPath>}）と
+ * 別のビットマップに描いて重ねる）、{@code linearGradient} / {@code radialGradient}・{@code pattern}
+ * （{@link SvgPaintServers}）、{@code clip-path}（基本図形と {@code <clipPath>}）と
  * {@code mask}（{@code <mask>} と文書の外の画像の層。位置・大きさ・繰り返し・箱・読み方・合成。{@link SvgEffects}・{@link SvgMaskLayers}）、CSS の {@code transform}・{@code transform-origin}・{@code transform-box}・個別の変形
  * プロパティ（{@link SvgTransforms}）、{@code currentColor}、
  * 提示属性と {@code style} 属性（宣言の優先は style が上）。
@@ -43,7 +40,7 @@ import java.util.function.Function;
  * {@code @container}・{@code var()} の規則は対象外。
  *
  * LIMITATION(R8):
- * {@code filter}・{@code marker}・{@code pattern}・{@code tspan} の個別配置・{@code textPath}・
+ * {@code filter}・{@code marker}・{@code tspan} の個別配置・{@code textPath}・
  * {@code symbol} の {@code viewBox} は持たない。テキストは {@link CanvasRenderingContext2D#fillText} と同じ制約（回転しない）。
  */
 public final class SvgRenderer {
@@ -88,6 +85,9 @@ public final class SvgRenderer {
     /** {@code <clipPath>} の覆いを描いている（子を白で塗り、線・不透明度・マスクを使わない。{@link SvgEffects}）。 */
     boolean clipMode;
     private final SvgEffects effects = new SvgEffects(this);
+    private final SvgPaintServers paints = new SvgPaintServers(this);
+    /** 根の継ぐ値（{@link #rootStyle}。参照先の要素〔{@code <pattern>}〕の中身が継ぐ）。 */
+    Style root;
 
     private SvgRenderer(CanvasRenderingContext2D ctx) {
         this.ctx = ctx;
@@ -113,7 +113,9 @@ public final class SvgRenderer {
      *                 描くときに規則を照らさないので、写した木は生きた文書の祖先を読まない。M8-8 ②）
      */
     /**
-     * {@code viewportW × viewportH} は文書が寸法を持たないときのビューポート（画像の具体的な大きさ。CSS px。CSS Images 3 §5.3）。NaN なら 300×150。
+     * {@code viewportW × viewportH} は画像の具体的な大きさ（CSS px。CSS Images 3 §5.3）。{@code viewBox} が無く {@code width} と {@code height} の絶対の
+     * 長さが揃わない文書は、これをビューポートにする（割合の長さは具体的な大きさに対して解く。M9-3B の 5。以前は片方だけの長さをビューポートにして
+     * 絵を引き伸ばした）。NaN なら足りない方を 300×150 で補う。
      * {@code snap} は写し（規則の宣言・マスクの層の文書の外の画像・部分木の外から引いた要素。{@code svg} はその根）。{@code gradients} は CSS の
      * 勾配の層を塗る口（{@link GradientPainter}。null なら塗れない）。
      */
@@ -123,11 +125,12 @@ public final class SvgRenderer {
         int h = Math.max(1, Math.min(Pixmap.MAX_DIMENSION, pxH));
         SvgRenderer r = start(svg, w, h, fonts, gradients, snap);
         CanvasRenderingContext2D ctx = r.ctx;
-        Style root = rootStyle(currentColor);
+        Style root = r.root = rootStyle(currentColor);
         SvgSize.Size size = SvgSize.of(svg);
-        double docW = !Double.isNaN(size.width()) ? size.width() : viewportW > 0 ? viewportW : 300;
-        double docH = !Double.isNaN(size.height()) ? size.height() : viewportH > 0 ? viewportH : 150;
         double[] vb = SvgSize.viewBox(svg);
+        boolean fluid = vb == null && size.width() != 0 && size.height() != 0 && (Double.isNaN(size.width()) || Double.isNaN(size.height()));
+        double docW = !Double.isNaN(size.width()) && !(fluid && viewportW > 0) ? size.width() : viewportW > 0 ? viewportW : 300;
+        double docH = !Double.isNaN(size.height()) && !(fluid && viewportH > 0) ? size.height() : viewportH > 0 ? viewportH : 150;
         double vbW = vb != null ? vb[2] : docW;
         double vbH = vb != null ? vb[3] : docH;
         r.vpW = vbW;
@@ -173,7 +176,8 @@ public final class SvgRenderer {
         r.vpW = vpW;
         r.vpH = vpH;
         r.ctx.setTransform(toPixels);
-        r.renderChildren(container, r.styleFor(container, rootStyle(currentColor)), 0);
+        r.root = rootStyle(currentColor);
+        r.renderChildren(container, r.styleFor(container, r.root), 0);
         return r.ctx.bitmap();
     }
 
@@ -391,8 +395,8 @@ public final class SvgRenderer {
             return;
         }
         double[] bbox = path.bounds(Matrix2D.IDENTITY);
-        Paint fill = paintFor(st.get("fill"), st, bbox, number(st.get("fill-opacity"), 1) * elementOpacity);
-        Paint stroke = paintFor(st.get("stroke"), st, bbox, number(st.get("stroke-opacity"), 1) * elementOpacity);
+        Paint fill = paints.of(st.get("fill"), st, bbox, number(st.get("fill-opacity"), 1) * elementOpacity);
+        Paint stroke = paints.of(st.get("stroke"), st, bbox, number(st.get("stroke-opacity"), 1) * elementOpacity);
         boolean evenOdd = "evenodd".equals(st.get("fill-rule"));
         if (fill != null) {
             ctx.fillStyle(fill);
@@ -456,7 +460,7 @@ public final class SvgRenderer {
         });
         ctx.textBaseline("alphabetic");
         Paint fill = clipMode ? Paint.solid(0xFFFFFFFF)
-                : paintFor(st.get("fill"), st, textBounds(el, st), number(st.get("fill-opacity"), 1) * opacity);
+                : paints.of(st.get("fill"), st, textBounds(el, st), number(st.get("fill-opacity"), 1) * opacity);
         if (fill != null) {
             ctx.fillStyle(fill);
             ctx.fillText(content, x, y);
@@ -471,131 +475,6 @@ public final class SvgRenderer {
         if (list == null) return def;
         String[] parts = list.trim().split("[\\s,]+");
         return parts.length == 0 ? def : length(parts[0], def, ref);
-    }
-
-    // ------------------------------------------------------------------ 塗り
-
-    /** {@code null} は塗らない。 */
-    private Paint paintFor(String value, Style st, double[] bbox, double opacity) {
-        if (value == null) return null;
-        String v = value.trim();
-        if (v.isEmpty() || v.equalsIgnoreCase("none")) return null;
-        double alpha = clamp01(opacity);
-        if (v.regionMatches(true, 0, "url(", 0, 4)) {
-            int close = v.indexOf(')');
-            if (close < 0) return null;
-            String ref = v.substring(4, close).trim();
-            if (ref.length() >= 2 && (ref.startsWith("\"") || ref.startsWith("'"))) ref = ref.substring(1, ref.length() - 1);
-            String fallback = v.substring(close + 1).trim();
-            Paint g = ref.startsWith("#") ? gradientFor(ids.get(ref.substring(1)), bbox, alpha) : null;
-            if (g != null) return g;
-            return fallback.isEmpty() ? null : paintFor(fallback, st, bbox, opacity);
-        }
-        if (v.equalsIgnoreCase("currentcolor")) v = st.get("color") == null ? "black" : st.get("color");
-        if (!ColorParser.isColor(v)) return null;
-        int argb = ColorParser.parseColor(v);
-        return Paint.solid(withAlpha(argb, alpha));
-    }
-
-    private Paint gradientFor(HtmlNode g, double[] bbox, double alpha) {
-        if (g == null || !(g.tag.equals("lineargradient") || g.tag.equals("radialgradient"))) return null;
-        boolean objectBox = !"userspaceonuse".equals(lower(inherited(g, "gradientunits")));
-        if (objectBox && (bbox == null || bbox[2] - bbox[0] <= 0 || bbox[3] - bbox[1] <= 0)) return null;
-        List<HtmlNode> stops = stopsOf(g);
-        if (stops.isEmpty()) return null;
-        if (stops.size() == 1) {
-            return Paint.solid(withAlpha(stopColor(stops.get(0)), alpha * stopOpacity(stops.get(0))));
-        }
-        double bw = bbox == null ? 1 : bbox[2] - bbox[0];
-        double bh = bbox == null ? 1 : bbox[3] - bbox[1];
-        double refW = objectBox ? 1 : vpW, refH = objectBox ? 1 : vpH;
-        CanvasGradient grad;
-        if (g.tag.equals("lineargradient")) {
-            grad = CanvasGradient.linear(
-                    length(inherited(g, "x1"), 0, refW), length(inherited(g, "y1"), 0, refH),
-                    length(inherited(g, "x2"), objectBox ? 1 : refW, refW), length(inherited(g, "y2"), 0, refH));
-        } else {
-            double cx = length(inherited(g, "cx"), objectBox ? 0.5 : refW / 2, refW);
-            double cy = length(inherited(g, "cy"), objectBox ? 0.5 : refH / 2, refH);
-            double r = length(inherited(g, "r"), objectBox ? 0.5 : Math.min(refW, refH) / 2, Math.min(refW, refH));
-            double fx = inherited(g, "fx") == null ? cx : length(inherited(g, "fx"), cx, refW);
-            double fy = inherited(g, "fy") == null ? cy : length(inherited(g, "fy"), cy, refH);
-            grad = CanvasGradient.radial(fx, fy, 0, cx, cy, Math.max(0, r));
-        }
-        double last = 0;
-        for (HtmlNode s : stops) {
-            double off = offset(s.getAttribute("offset"));
-            off = Math.max(last, Math.min(1, off));
-            last = off;
-            grad.addColorStop(off, withAlpha(stopColor(s), alpha * stopOpacity(s)));
-        }
-        grad.spread(switch (String.valueOf(lower(inherited(g, "spreadmethod")))) {
-            case "reflect" -> CanvasGradient.Spread.REFLECT;
-            case "repeat" -> CanvasGradient.Spread.REPEAT;
-            default -> CanvasGradient.Spread.PAD;
-        });
-        Matrix2D m = Matrix2D.IDENTITY;
-        if (objectBox) m = Matrix2D.translate(bbox[0], bbox[1]).multiply(Matrix2D.scale(bw, bh));
-        Matrix2D gt = SvgTransforms.attribute(inherited(g, "gradienttransform"));
-        if (gt != null) m = m.multiply(gt);
-        grad.transform(m);
-        return grad;
-    }
-
-    private static double offset(String s) {
-        if (s == null) return 0;
-        String t = s.trim();
-        if (t.endsWith("%")) return number(t.substring(0, t.length() - 1), 0) / 100;
-        return number(t, 0);
-    }
-
-    private int stopColor(HtmlNode stop) {
-        Style st = styleFor(stop, new Style());
-        String c = st.local("stop-color");
-        if (c == null) return 0xFF000000;
-        if (c.equalsIgnoreCase("currentcolor")) c = st.get("color") == null ? "black" : st.get("color");
-        return ColorParser.isColor(c) ? ColorParser.parseColor(c) : 0xFF000000;
-    }
-
-    private double stopOpacity(HtmlNode stop) {
-        return clamp01(number(styleFor(stop, new Style()).local("stop-opacity"), 1));
-    }
-
-    /** {@code href} をたどって stop を持つ最初のグラデーションの stop を返す。 */
-    private List<HtmlNode> stopsOf(HtmlNode g) {
-        HtmlNode cur = g;
-        for (int i = 0; i < 8 && cur != null; i++) {
-            List<HtmlNode> out = new ArrayList<>();
-            for (HtmlNode c : cur.children()) if (c.nodeType == NodeType.ELEMENT && c.tag.equals("stop")) out.add(c);
-            if (!out.isEmpty()) return out;
-            cur = hrefTarget(cur);
-        }
-        return List.of();
-    }
-
-    private HtmlNode hrefTarget(HtmlNode n) {
-        String href = n.getAttributeOr("href", n.getAttribute("xlink:href"));
-        return href != null && href.startsWith("#") ? ids.get(href.substring(1)) : null;
-    }
-
-    /** グラデーションの属性は {@code href} の先から継承する。 */
-    private String inherited(HtmlNode g, String attr) {
-        HtmlNode cur = g;
-        for (int i = 0; i < 8 && cur != null; i++) {
-            String v = cur.getAttribute(attr);
-            if (v != null) return v;
-            cur = hrefTarget(cur);
-        }
-        return null;
-    }
-
-    private static String lower(String s) {
-        return s == null ? null : s.trim().toLowerCase(Locale.ROOT);
-    }
-
-    private static int withAlpha(int argb, double alpha) {
-        int a = (int) Math.round(((argb >>> 24) & 0xFF) * clamp01(alpha));
-        return (a << 24) | (argb & 0x00FFFFFF);
     }
 
     // ------------------------------------------------------------------ スタイル
@@ -712,7 +591,7 @@ public final class SvgRenderer {
         return SvgSize.length(s, def, ref, st == null ? 16 : length(st.get("font-size"), 16, 0));
     }
 
-    private static double length(String s, double def, double ref) {
+    static double length(String s, double def, double ref) {
         return SvgSize.length(s, def, ref, 16);
     }
 

@@ -5,6 +5,7 @@ import io.github.bulixengine.core.dom.element.ElementDefinition;
 import io.github.bulixengine.core.box.BoxKind;
 import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.box.Display;
+import io.github.bulixengine.core.css.ClipPath;
 import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.MaskComposites;
 import io.github.bulixengine.core.css.MaskModes;
@@ -116,7 +117,7 @@ final class SceneLayerProps {
         if (fixed) flags |= SceneLayer.FLAG_FIXED;
         if (zAuto) flags |= SceneLayer.FLAG_Z_AUTO;
         if (displayNone) flags |= SceneLayer.FLAG_DISPLAY_NONE;
-        Transform2D transform = isText ? null : Transform2D.parse(st, w, h, vw, vh);
+        Transform2D transform = isText ? null : Transform2D.parse(st, w, h, bL + pL, bT + pT, bR + pR, bB + pB, vw, vh);
         StickyConstraint sticky = isText ? null : StickyConstraint.of(st, mT, mR, mB, mL);
         // 包含矩形が描く位置・塗る範囲を表さない層（M3b-4c-2b-2c で content-visibility: auto〔描くかがビューポートで決まる〕を足した）。当たり判定と描くフレームのカリングはこの層を含むチャンクを飛ばさない。
         // 静的な変形は包含矩形に入れ、補間の宣言は別の印にした（M3b-4.26。動いている間だけ外す。計画書 §1.4 決定 Y）
@@ -135,12 +136,13 @@ final class SceneLayerProps {
             float fontPx = st.inherited.fontSize, rootFontPx = st.inherited.rootFontSizePx;
             int fgColor = st.inheritedPaint.color;
             List<FilterOp> filters = FilterOp.resolve(v.filter, new FilterOp.Context(vw, vh, fontPx, rootFontPx, fgColor));
-            boolean isolate = hasBlendDesc;
+            // 背景を読む子孫の範囲を、will-change の挙げた効果も区切る（Filter Effects 2 §2.1。効果そのものを持つ箱は層なので区切れている）
+            boolean isolate = hasBlendDesc || children.backdropBelow && (st.facts.willChange & WillChange.BACKDROP_ROOT) != 0;
             float[] border = {0f, 0f, w, h};
             float[] padding = {bL, bT, Math.max(0f, w - bL - bR), Math.max(0f, h - bT - bB)};
             float[] content = {padding[0] + pL, padding[1] + pT, Math.max(0f, padding[2] - pL - pR), Math.max(0f, padding[3] - pT - pB)};
             clip = v.clipPath != null && v.clipPath.reference() != null ? ClipShape.ofReference(lb != null ? lb.extras.clip() : null, w, h)
-                    : ClipShape.of(v.clipPath, ClipShape.Context.of(border, padding, content, vw, vh, fontPx, rootFontPx));
+                    : ClipShape.of(v.clipPath, ClipShape.Context.of(border, padding, content, new float[]{mT, mR, mB, mL}, corners, vw, vh, fontPx, rootFontPx));
             boolean luminance = masked && MaskModes.luminance(v.maskMode);
             List<CompositeOp> composites = masked ? maskComposites(v) : List.of();
             List<FilterOp> backdropFilters = FilterOp.resolve(v.backdropFilter, new FilterOp.Context(vw, vh, fontPx, rootFontPx, fgColor));
@@ -153,6 +155,14 @@ final class SceneLayerProps {
                     || clip != null || masked || !backdropFilters.isEmpty()) {
                 effects = new LayerEffects(opacity, filters, blend, isolate, masked, luminance, composites, backdropFilters, backdropShape);
             }
+        }
+
+        // 古い clip（絶対・固定配置の箱だけ。CSS Masking 1 付録 A）: 重ねの文脈にも層にもせず、祖先の overflow と同じ切り抜きの列に足す矩形
+        // LIMITATION(制約): clip-path と clip の両方を持つ箱は clip-path だけで切る
+        if (clip == null && !anonymous && st.facts.outOfFlowPositioned && !ClipPath.isNone(v.clip)) {
+            float[] border = {0f, 0f, w, h};
+            clip = ClipShape.of(v.clip, ClipShape.Context.of(border, border, border, null, null, vw, vh, st.inherited.fontSize, st.inherited.rootFontSizePx));
+            if (clip != null) flags |= SceneLayer.FLAG_CUTS_RECT;
         }
 
         // 自分を描くか: 大きさのある箱と、大きさ 0 でも外側の影（広がり・ぼかし・ずれ）を描く箱（M9-2G。以前は効果を持つ大きさ 0 の箱だけが

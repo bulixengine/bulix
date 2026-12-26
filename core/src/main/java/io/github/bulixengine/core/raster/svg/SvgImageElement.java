@@ -56,9 +56,9 @@ final class SvgImageElement {
         return new Natural(w, h, w / h);
     }
 
-    /** ラスタの画像の向きを直すか（{@code image-orientation: none} でなく、ファイルが向きを持つ）。 */
-    private static boolean oriented(SvgSnapshot.Image img, SvgRenderer.Style st) {
-        return img != null && img.svg() == null && img.orientation() != ExifOrientation.NORMAL && !"none".equals(st.get("image-orientation"));
+    /** ラスタの画像の向きを直すか（{@link SvgSnapshot.Image#turned}）。 */
+    private static boolean oriented(SvgSnapshot.Image img, String url, SvgRenderer.Style st) {
+        return img != null && img.turned(url, st.get("image-orientation"));
     }
 
     /**
@@ -67,7 +67,7 @@ final class SvgImageElement {
     static double[] box(SvgRenderer r, HtmlNode el, SvgRenderer.Style st, Function<String, SvgSnapshot.Image> images) {
         String url = href(el);
         SvgSnapshot.Image img = url == null || url.startsWith("#") ? null : images.apply(url);
-        return viewport(r, el, st, natural(img, oriented(img, st)));
+        return viewport(r, el, st, natural(img, oriented(img, url, st)));
     }
 
     private static double[] viewport(SvgRenderer r, HtmlNode el, SvgRenderer.Style st, Natural n) {
@@ -113,7 +113,7 @@ final class SvgImageElement {
         if (url == null || url.startsWith("#")) return;
         SvgSnapshot.Image img = r.images.apply(url);
         if (img == null) return; // 読み込み中・読めない
-        boolean oriented = oriented(img, st);
+        boolean oriented = oriented(img, url, st);
         Natural n = natural(img, oriented);
         double[] vp = viewport(r, el, st, n);
         if (vp == null) return;

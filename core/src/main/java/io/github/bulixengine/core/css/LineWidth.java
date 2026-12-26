@@ -18,8 +18,13 @@ public record LineWidth(String text, LengthResolver.CompiledLength length) {
 
     /** 字句を読む。読めない値は null（初期値の 0）。 */
     public static LineWidth parse(String value) {
+        return parse(value, null);
+    }
+
+    /** {@link #parse(String)} の、読んだ値 {@code values}（null なら字句から読む）の版。字句を読み直さない。 */
+    static LineWidth parse(String value, List<CssSyntax.ComponentValue> values) {
         if (value == null) return null;
-        List<CssSyntax.ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(value));
+        values = CssSyntax.trim(CssSyntax.valuesOf(value, values));
         if (values.size() != 1) return null;
         String text = value.trim();
         CssSyntax.Token t = CssSyntax.tokenOf(values.getFirst());

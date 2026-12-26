@@ -121,8 +121,9 @@ final class StyleFinalizer {
             SpecifiedValue value = style.value(id);
             if (value == null || !value.hasVar) continue;
             String resolved = vars.substitute(value.text);
-            if (resolved != null && !CompiledDeclarations.acceptsSubstituted(id, resolved)) resolved = null;
-            style.replace(id, SpecifiedValue.of(id, resolved != null ? resolved : "unset"), style.orderOf(id)); // 書いた順は保つ
+            SpecifiedValue with = resolved == null ? SpecifiedValue.of(id, "unset")
+                    : sheet != null ? sheet.declarationMemo.substituted(id, resolved) : DeclarationMemo.substitute(id, resolved);
+            style.replace(id, with, style.orderOf(id)); // 書いた順は保つ
         }
         // 添字を持たない宣言: {@code --*}（と未登録の名前）。親から共有したまま書き換えていない表は、親が解き終えた値
         if (style.extras == null || style.extrasFromParent) return;

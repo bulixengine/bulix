@@ -32,7 +32,7 @@ public final class IdInitOrderMain {
         opaque.setAccessible(true);
         boolean[] opaqueIds = (boolean[]) opaque.get(null);
         for (String n : new String[]{"font-family", "content", "src", "animation-name", "transition-property", "grid-template-areas",
-                "list-style-image", "background-image"}) {
+                "list-style-image"}) {
             if (!opaqueIds[ComputedStyle.idOf(n)]) bad.append("OPAQUE_BY_ID ").append(n).append('\n');
         }
         Field plan = Class.forName("io.github.bulixengine.core.css.Shorthands").getDeclaredField("ORDER_IDS");

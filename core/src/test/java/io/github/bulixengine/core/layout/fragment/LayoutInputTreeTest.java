@@ -40,7 +40,7 @@ class LayoutInputTreeTest {
         BoxNode latest = find(v.boxRoot, v.byId("item-7")), input = find(v.boxRoot.layout, v.byId("item-7"));
         assertNotNull(latest);
         assertEquals(0xFF123456, latest.style.inheritedPaint.color, "最新の木は新しい色");
-        assertTrue(latest.style.declaresBackgroundColor());
+        assertEquals(0xFFABCDEF, latest.style.backgroundColor());
         assertSame(input, latest.layout, "最新の箱のレイアウトの入力は前回の箱");
         assertTrue(input.style.inheritedPaint.color != 0xFF123456, "レイアウトの入力の箱の描画だけの群は古いまま（レイアウトは読まない）");
         assertAligned(v);

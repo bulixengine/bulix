@@ -104,26 +104,17 @@ public final class CssSyntax {
     public record Block(Type open, List<ComponentValue> body, int start, int end) implements ComponentValue {}
 
     /**
-     * 短い値の字句解析の結果。算出スタイルの値（{@code 12px}・{@code rgba(...)}・{@code transform}）は、描画のたびに
-     * 箱ごと同じ文字列が来るので、文字列で覚えて解析をやり直さない。返す木は読み取り専用（変更しようとすると例外）。
-     * 置き場はプロセス（M3f-3 で決めた）: 値は文字列だけで決まる不変の木で、文書を開き直すたび・同じ {@code style} 属性を書いた要素どうしで
-     * 共有する。保持は上限の件数で抑える（ビューを閉じても残るので、保持ヒープのゲートの値を満ち具合の分だけ動かす）。
-     * M8-4 ①で宣言の解析の経路が使わなくなり（読んだ列を通す）、読み手は描画と補間が算出値の字句を読み直す所だけになった（M9-3 で撤去）。
-     * 件数の上限は 1,024 → 256（解析の経路が溢れさせて空にしていた分が無くなり、満ちたまま残るようになったため。保持は最大で約 1 MB）。
+     * 字句 {@code source} をコンポーネント値の木に読む。記憶しない: 宣言・条件・段の値は 1 回読んだ列か型付きの値を持ち回し（{@link ParsedValue}・
+     * {@link SpecifiedValue}）、同じ字句を読み直すのは字句しか無い入口だけ（M9-3B。以前はプロセスで共有する記憶が、描画と補間が算出値の字句を
+     * 毎フレーム読み直すのを隠していた）。
      */
-    private static final int VALUE_CACHE_LIMIT = 256;
-    private static final int VALUE_CACHE_MAX_LENGTH = 512;
-    private static final java.util.concurrent.ConcurrentHashMap<String, List<ComponentValue>> VALUE_CACHE =
-            new java.util.concurrent.ConcurrentHashMap<>();
-
     public static List<ComponentValue> parseComponentValues(String source) {
-        if (source == null || source.length() > VALUE_CACHE_MAX_LENGTH) return parseComponentValues(tokenize(source));
-        List<ComponentValue> hit = VALUE_CACHE.get(source);
-        if (hit != null) return hit;
-        List<ComponentValue> parsed = java.util.Collections.unmodifiableList(parseComponentValues(tokenize(source)));
-        if (VALUE_CACHE.size() >= VALUE_CACHE_LIMIT) VALUE_CACHE.clear();
-        VALUE_CACHE.put(source, parsed);
-        return parsed;
+        return parseComponentValues(tokenize(source));
+    }
+
+    /** 読んだ値 {@code values}。null（字句しか無い入口）なら字句 {@code text} を読む。 */
+    static List<ComponentValue> valuesOf(String text, List<ComponentValue> values) {
+        return values != null ? values : parseComponentValues(text);
     }
 
     /** トークン列をコンポーネント値の木にする。閉じていない関数・ブロックは EOF で閉じる。 */
@@ -344,7 +335,8 @@ public final class CssSyntax {
                                          java.util.function.Function<Token, String> tokenText) {
         ComponentValue previous = null;
         for (ComponentValue v : values) {
-            if (previous != null && v.start() > previous.end()) sb.append(' ');
+            // 空白の隣には足さない（語を繋いだ値〔ShorthandWords〕の空白は元の位置を持たない）
+            if (previous != null && v.start() > previous.end() && !isWhitespace(v) && !isWhitespace(previous)) sb.append(' ');
             switch (v) {
                 case Preserved p -> sb.append(tokenText.apply(p.token()));
                 case Function f -> {
@@ -360,6 +352,44 @@ public final class CssSyntax {
             }
             previous = v;
         }
+    }
+
+    /**
+     * 列 {@code values} のトークンを {@code replacement} の値で置き換えた列（null を返したトークンはそのまま。関数・ブロックの中も辿る）。
+     * 1 つも置き換えなければ {@code values} そのもの。置き換える値は元のトークンの位置を持つこと（{@link #at}）。
+     */
+    static List<ComponentValue> rewrite(List<ComponentValue> values, java.util.function.Function<Token, ComponentValue> replacement) {
+        List<ComponentValue> out = null;
+        for (int i = 0, n = values.size(); i < n; i++) { // 反復子を作らない（要素ごとに呼ばれる）
+            ComponentValue v = values.get(i), r = v;
+            switch (v) {
+                case Preserved p -> {
+                    ComponentValue with = replacement.apply(p.token());
+                    if (with != null) r = with;
+                }
+                case Function f -> {
+                    List<ComponentValue> args = rewrite(f.args(), replacement);
+                    if (args != f.args()) r = new Function(f.name(), args, f.start(), f.end());
+                }
+                case Block b -> {
+                    List<ComponentValue> body = rewrite(b.body(), replacement);
+                    if (body != b.body()) r = new Block(b.open(), body, b.start(), b.end());
+                }
+            }
+            if (r != v && out == null) out = new ArrayList<>(values);
+            if (out != null) out.set(i, r);
+        }
+        return out != null ? out : values;
+    }
+
+    /** 値 {@code v} を、トークン {@code place} の位置に置いたもの（{@link #rewrite} の置き換え）。 */
+    static ComponentValue at(ComponentValue v, Token place) {
+        return switch (v) {
+            case Preserved p -> new Preserved(new Token(p.token().type(), p.token().value(), p.token().number(), p.token().unit(), p.token().flag(),
+                    p.token().raw(), place.start(), place.end()));
+            case Function f -> new Function(f.name(), f.args(), place.start(), place.end());
+            case Block b -> new Block(b.open(), b.body(), place.start(), place.end());
+        };
     }
 
     private static char openChar(Type open) {
@@ -556,20 +586,6 @@ public final class CssSyntax {
         List<Declaration> out = new ArrayList<>();
         for (Item item : parseBlockContents(parseComponentValues(source))) {
             if (item.declaration() != null) out.add(item.declaration());
-        }
-        return out;
-    }
-
-    /**
-     * カンマ区切りの文字列をトップレベルで分割し、各部分の文字列リストを返す。
-     * 関数や括弧の内側のカンマでは分割しない。
-     */
-    public static List<String> parseCommaList(String text) {
-        List<String> out = new ArrayList<>();
-        if (text == null || text.isBlank()) return out;
-        for (List<ComponentValue> part : split(parseComponentValues(text), Type.COMMA)) {
-            String s = serialize(part).trim();
-            if (!s.isEmpty()) out.add(s);
         }
         return out;
     }

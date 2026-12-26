@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.core.paint.resource.ImageProvider;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.raster.ExifOrientation;
 import io.github.bulixengine.core.raster.Pixmap;
@@ -20,6 +21,18 @@ import java.util.zip.CRC32;
  * 縦に撮った写真が横に寝て、箱も横長になった（WPT の image-orientation の 12 本）。
  */
 class ImageOrientationTest {
+    /** 名前が {@code o6.png} で終わる URL に、向き 6 の画像を答える（取得はしない）。他は既定の解決。 */
+    private static final ImageProvider NAMED = new ImageProvider() {
+        @Override
+        public Image load(String src, int boxW, int boxH) {
+            return src.endsWith("o6.png") ? new Image(Pixmap.fromStraightArgb(40, 20, halves()), 40, 20, 6) : ImageProvider.standard().load(src, boxW, boxH);
+        }
+
+        @Override
+        public int[] intrinsicSize(String src) {
+            return src.endsWith("o6.png") ? new int[]{40, 20, 6} : ImageProvider.standard().intrinsicSize(src);
+        }
+    };
     private static final int W = 120, H = 80, WHITE = 0xFFFFFFFF, RED = 0xFFFF0000, BLUE = 0xFF0000FF;
 
     /** PNG の画素より前の {@code eXIf} を読み、画素の後ろの {@code eXIf} は読まない（WPT の image-orientation-exif-png）。 */
@@ -108,18 +121,49 @@ class ImageOrientationTest {
         assertEquals(WHITE, stored[25 * W + 5]);
     }
 
+    /**
+     * 別の出所の画像（網から取る {@code http(s):}）は {@code image-orientation: none} でもファイルの向きに直す（CSS Images 3 §5.4。保存の向きは
+     * 読めないはずの中身の情報）。{@code <img>} の大きさ・背景・枠の画像・{@code <svg>} の {@code <image>} が同じ規則で、同じ出所は {@code none} が効く。
+     */
+    @Test
+    void noneIsIgnoredForImagesFromAnotherOrigin() throws Exception {
+        String remote = "https://example.com/o6.png", own = "o6.png";
+        for (String src : new String[]{remote, own}) {
+            boolean turned = src.equals(remote);
+            int[] img = render("<img src='" + src + "' style='display:block;image-orientation:none'>");
+            assertUpright(img, turned, src + " の img");
+            int[] bg = render("<div style='width:100px;height:60px;background:url(" + src + ") no-repeat;image-orientation:none'></div>");
+            assertUpright(bg, turned, src + " の背景");
+            int[] svg = render("<svg width='100' height='60' style='display:block;image-orientation:none'><image href='" + src + "'/></svg>");
+            assertUpright(svg, turned, src + " の <image>");
+        }
+    }
+
+    /** 40×20 の画像（左が赤）を、{@code turned} なら 20×40（上が赤）に、でなければ保存の向きのまま描いたか。 */
+    private static void assertUpright(int[] px, boolean turned, String what) {
+        assertEquals(RED, px[5 * W + 5], what);
+        assertEquals(turned ? WHITE : BLUE, px[5 * W + 30], what);
+        assertEquals(turned ? BLUE : WHITE, px[35 * W + 5], what);
+    }
+
     /** 向き {@code orientation} の 40×20 の PNG（保存の画素は左半分が赤・右半分が青）の {@code data:} の URI。 */
     private static String turned(int orientation) throws Exception {
+        byte[] png = withExif(PngEncoder.encode(40, 20, halves()), orientation, true);
+        return "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(png);
+    }
+
+    private static int[] halves() {
         int[] argb = new int[40 * 20];
         for (int y = 0; y < 20; y++) for (int x = 0; x < 40; x++) argb[y * 40 + x] = x < 20 ? RED : BLUE;
-        byte[] png = withExif(PngEncoder.encode(40, 20, argb), orientation, true);
-        return "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(png);
+        return argb;
     }
 
     private int[] render(String body) {
         String html = "<style>html,body{margin:0;background:#fff}</style>" + body;
         StandaloneHost view = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
+            view.images(NAMED);
+            cpu.images(NAMED);
             view.frame(1000, cpu, true);
             view.frame(1016, cpu, true);
             return java.util.Arrays.copyOf(cpu.pixmap().pixels(), W * H);

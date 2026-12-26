@@ -2,8 +2,8 @@ package io.github.bulixengine.core.paint;
 
 import io.github.bulixengine.core.box.NaturalSize;
 import io.github.bulixengine.core.css.ComputedStyle;
-import io.github.bulixengine.core.css.CssSyntax;
 import io.github.bulixengine.core.css.CssGradient;
+import io.github.bulixengine.core.css.Gradient;
 import io.github.bulixengine.core.css.ImageLayers;
 import io.github.bulixengine.core.css.LayerBoxes;
 import io.github.bulixengine.core.css.LayerBoxes.Box;
@@ -157,13 +157,9 @@ public final class BoxDecorations {
      */
     public record BackgroundLayer(ImageLayers images, int index, LayerPositions.Position position, LayerSizes.Size size,
                                   LayerRepeats.Repeat repeat, Box origin, Box clip, double dppx) {
-        public boolean isGradient() {
-            return images.gradient(index);
-        }
-
-        /** 層の勾配（宣言を読んだときに型にした値。勾配でない・読めない層は null。M9-3B ②）。 */
-        public CssGradient.Gradient gradient() {
-            return images.gradientOf(index);
+        /** 層の勾配（宣言を読んだときに型にした値。{@code image-set()} が選んだ勾配を含む。勾配でない・読めない層は null。M9-3B ②）。 */
+        public Gradient gradient() {
+            return images.gradientOf(index, dppx);
         }
 
         /** {@code url(...)}（または {@code image-set()} が選んだ候補）の URL。画像でなければ null。 */
@@ -310,16 +306,16 @@ public final class BoxDecorations {
     /** 層のタイルの格子。描く範囲 {@code paint} に掛からなければ null。 */
     public static Grid tiles(BackgroundLayer layer, Rect area, Rect paint, NaturalSize natural, float rootW, float rootH,
                              float fontSize, float rootFontSize) {
-        if (area.w() <= 0 || area.h() <= 0 || paint.w() <= 0 || paint.h() <= 0) return null;
+        // 配置領域は幅か高さが 0 でもよい（cover や書いた大きさのタイルは余白・枠の下に見える。M9-3B の 5）
+        if (paint.w() <= 0 || paint.h() <= 0) return null;
 
         float[] tile = LayerTileSize.of(layer.size(), area.w(), area.h(), natural, rootW, rootH, fontSize, rootFontSize);
-        float tileW = tile[0], tileH = tile[1];
-        if (tileW <= 0 || tileH <= 0) return null;
+        if (!(tile[0] > 0) || !(tile[1] > 0)) return null;
 
         LayerRepeats.Repeat repeat = layer.repeat();
-        // round は敷き詰めの数が整数になるようにタイルを伸び縮みさせる（§3.4）
-        tileW = LayerRepeats.tileLength(repeat.x(), area.w(), tileW);
-        tileH = LayerRepeats.tileLength(repeat.y(), area.h(), tileH);
+        tile = LayerRepeats.fitRound(repeat, layer.size(), tile, area.w(), area.h(), natural != null && natural.hasRatio());
+        float tileW = tile[0], tileH = tile[1];
+        if (!(tileW > 0) || !(tileH > 0)) return null;
 
         // % は「領域 − タイル」に対する割合（§3.6）
         LayerPositions.Position pos = layer.position();

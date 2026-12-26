@@ -6,6 +6,7 @@ import io.github.bulixengine.core.css.KeyframeTransforms;
 import io.github.bulixengine.core.css.Keyframes;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.model.AnimationSpec;
+import io.github.bulixengine.core.css.Easings;
 import io.github.bulixengine.core.css.model.EasingFunction;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;
@@ -72,18 +73,18 @@ class TypedKeyframesTest {
         assertTrue(io.github.bulixengine.core.css.TransformList.isNone(t1.value(KeyframeTransforms.TRANSFORM, 2)), "none は変形なし");
     }
 
-    /** 緩急は型付きの値: キーワードは共有の値、等しさと CSSOM の綴りは書いた字句、出力の範囲は作るときに 1 度だけ求める。 */
+    /** 緩急は型付きの値: キーワードは共有の値、等しさと CSSOM の綴りは算出値の書き方、出力の範囲は作るときに 1 度だけ求める。 */
     @Test
     void easingIsATypedValue() {
-        assertSame(EasingFunction.EASE, EasingFunction.of(null));
-        assertSame(EasingFunction.LINEAR, EasingFunction.of(" linear "));
-        assertEquals(EasingFunction.of("cubic-bezier(.5, 2, .5, 1)"), EasingFunction.of("cubic-bezier(.5, 2, .5, 1)"));
-        assertNotEquals(EasingFunction.of("ease"), EasingFunction.of("ease-in"));
-        EasingFunction over = EasingFunction.of("cubic-bezier(.5, 2, .5, 1)");
+        assertSame(EasingFunction.EASE, Easings.of(null));
+        assertSame(EasingFunction.LINEAR, Easings.of(" linear "));
+        assertEquals(Easings.of("cubic-bezier(.5, 2, .5, 1)"), Easings.of("cubic-bezier(.5, 2, .5, 1)"));
+        assertNotEquals(Easings.of("ease"), Easings.of("ease-in"));
+        EasingFunction over = Easings.of("cubic-bezier(.5, 2, .5, 1)");
         assertSame(over.outputRange(), over.outputRange());
         assertTrue(over.outputRange()[1] > 1f);
-        assertEquals("cubic-bezier(.5, 2, .5, 1)", over.text());
-        assertEquals(EasingFunction.EASE.apply(0.3f), EasingFunction.of("nonsense(1)").apply(0.3f), 0f, "読めない指定は ease の曲線");
+        assertEquals("cubic-bezier(0.5, 2, 0.5, 1)", over.text(), "算出値の書き方（CSSOM §6.7.2）");
+        assertEquals(EasingFunction.EASE.apply(0.3f), Easings.of("nonsense(1)").apply(0.3f), 0f, "読めない指定は ease の曲線");
 
         try (SoftwareRenderBackend backend = new SoftwareRenderBackend(100, 60, 1f);
              StandaloneHost v = new StandaloneHost("<html><body><div id='b' style='transition: opacity 1s cubic-bezier(0.1, 0.7, 1, 0.1)'></div>"

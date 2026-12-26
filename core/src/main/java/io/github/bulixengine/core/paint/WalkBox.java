@@ -10,6 +10,7 @@ import io.github.bulixengine.core.paint.scene.PropertyTrees;
 import io.github.bulixengine.core.paint.scene.SceneChildren;
 import io.github.bulixengine.core.paint.scene.SceneChunk;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
+import io.github.bulixengine.core.paint.scene.Transform2D;
 import io.github.bulixengine.core.paint.scene.ScrollTree;
 import io.github.bulixengine.core.paint.scene.StackingKind;
 import io.github.bulixengine.core.paint.scene.ViewportContent;
@@ -127,6 +128,8 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     void setAnchor(WalkAnchor a, boolean early) {
         this.anchor = a;
         a.many = layer.paintsMany();
+        a.refW = Transform2D.refW(layer);
+        a.refH = Transform2D.refH(layer);
         this.anchorEarly = early;
     }
 

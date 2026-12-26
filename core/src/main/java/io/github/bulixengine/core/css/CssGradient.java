@@ -9,13 +9,15 @@ import io.github.bulixengine.core.kernel.style.CssUnits;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.DoubleFunction;
+import java.util.function.DoubleToIntFunction;
 
 /**
  * 背景・マスクの層のグラデーション（CSS Images 3 / 4 の {@code linear-gradient()}・{@code radial-gradient()}・{@code conic-gradient()} と
  * {@code repeating-*}、色の補間のヒント、{@code in <色空間>}）を、宣言を読むときに 1 回だけ型にした値（M9-3B ②。{@link ImageLayers} が層ごとに持つ）。
  * 停止点の位置・放射の大きさは {@link CompiledLength}（{@code calc()} も 1 つの値。円錐の角度は 360° を 100% にした割合）、中心は
- * {@link LayerPositions.Position}、色は ARGB と素の {@code currentcolor} の印（色の関数の中の {@code currentcolor} は算出で置き換えてから来る。
- * M7-6）、補間空間は混ぜる関数まで作って持つ。描画は箱の寸法で位置を解くだけで、字句を読まない。
+ * {@link LayerPositions.Position}、色は書いた色空間のままの値（{@code none} の成分も残す。M9-3B の 5）と素の {@code currentcolor} の印（色の関数の中の
+ * {@code currentcolor} は算出で置き換えてから来る。M7-6）。描画は箱の寸法で位置を解くだけで、字句を読まない。
  *
  * <p>何が壊れていたか: 以前は描画が層の書き方を {@code currentcolor} を要素の色に置き換えた文字列にしてから読み（プロセスに 1 つの表
  * {@code Gradients#PARSE_CACHE} に覚えた）、停止点の位置・半径・中心を描くたびに文字列から {@code parseDim} で読み直していた。要素の色が
@@ -27,12 +29,22 @@ public final class CssGradient {
 
     /**
      * 色の停止点 1 つ。{@code position2} は {@code red 10% 20%} の形のとき。{@code hint} は色の補間のヒント（色を持たず、{@code position} が 2 つの
-     * 停止点の間の中間点）。{@code currentColor} なら色は要素の {@code color}（{@link #color(int)}）。
+     * 停止点の間の中間点）。色 {@code value} は書いた色空間のままで、{@code currentcolor} とヒントは null（{@code currentcolor} の色は要素の
+     * {@code color}。{@link #color(int)}）。
      */
-    public record ColorStop(int argb, boolean currentColor, CompiledLength position, CompiledLength position2, boolean hint) {
-        /** 要素の色 {@code current} の下での色。 */
+    public record ColorStop(ColorValue value, CompiledLength position, CompiledLength position2, boolean hint) {
+        /** 素の {@code currentcolor} の停止点か。 */
+        public boolean currentColor() {
+            return value == null && !hint;
+        }
+
+        /** 要素の色 {@code current} の下での色（ARGB）。 */
         public int color(int current) {
-            return currentColor ? current : argb;
+            return value == null ? current : value.toArgb();
+        }
+
+        private ColorValue value(int current) {
+            return value == null ? ColorValue.fromArgb(current) : value;
         }
 
         /** 1 つ目（{@code second} なら 2 つ目）の位置が書かれているか。 */
@@ -52,40 +64,17 @@ public final class CssGradient {
         }
     }
 
-    /** {@code in <space>} の補間空間（{@code "oklch longer hue"} など）と、それで 2 色を混ぜる関数。 */
-    public record Interpolation(String text, ColorParser.ColorMixer mixer) {
-        /** 書き方が同じなら等しい（関数は書き方から決まる）。 */
-        @Override
-        public boolean equals(Object o) {
-            return o instanceof Interpolation i && text.equals(i.text);
-        }
-
-        @Override
-        public int hashCode() {
-            return text.hashCode();
+    /** 補間空間（{@code in} の後ろの書き方 {@code "oklch longer hue"} など）。 */
+    public record Interpolation(String text, ColorFunctions.Interpolation in) {
+        /** 停止点 {@code a} と {@code b} の間の色（ARGB。端の 2 色はここで 1 度だけ補間空間へ移す）。{@code current} は要素の {@code color}。 */
+        public DoubleToIntFunction between(ColorStop a, ColorStop b, int current) {
+            DoubleFunction<ColorValue> mix = ColorFunctions.between(a.value(current), b.value(current), in);
+            return t -> mix.apply(t).toArgb();
         }
     }
 
-    /** グラデーションの共通の持ち物。 */
-    public sealed interface Gradient permits LinearGradient, RadialGradient, ConicGradient {
-        List<ColorStop> stops();
-
-        /** {@code repeating-*} か。 */
-        boolean repeating();
-
-        /** 補間空間。書かれていなければ null（乗算済みアルファの sRGB）。 */
-        Interpolation space();
-
-        /** 補間空間の書き方。書かれていなければ null。 */
-        default String colorSpace() {
-            return space() == null ? null : space().text();
-        }
-
-        /** 補間空間で混ぜる関数。書かれていなければ null。 */
-        default ColorParser.ColorMixer mixer() {
-            return space() == null ? null : space().mixer();
-        }
-    }
+    /** 新しい書き方の色を含む勾配の、書かれていない補間空間（CSS Images 4 §3.1・CSS Color 4 §12.1）。 */
+    private static final Interpolation OKLAB = new Interpolation("oklab", ColorFunctions.Interpolation.OKLAB);
 
     /**
      * {@code linear-gradient()}。{@code angle} は度（0 = 上へ、90 = 右へ。時計回り）。{@code to <角>} は箱の縦横比で角度が決まるので
@@ -156,16 +145,19 @@ public final class CssGradient {
         List<List<ComponentValue>> head = CssSyntax.splitOnWhitespace(args.getFirst());
         if (!head.isEmpty() && !isColorStop(args.getFirst())) {
             first = 1;
-            int i = 0;
-            Token lead = CssSyntax.soleToken(head.get(0));
+            int in = interpolationStart(head);
+            if (in >= 0) {
+                space = interpolation(head, in);
+                if (space == null) return null;
+                head = withoutInterpolation(head, in);
+            }
+            Token lead = head.isEmpty() ? null : CssSyntax.soleToken(head.get(0));
             if (lead != null && lead.isIdent("to")) {
                 int sx = 0, sy = 0;
-                for (i = 1; i < head.size(); i++) {
+                for (int i = 1; i < head.size(); i++) {
                     Token side = CssSyntax.soleToken(head.get(i));
                     if (side == null || side.type() != Type.IDENT) return null;
-                    String word = side.value().toLowerCase(Locale.ROOT);
-                    if (word.equals("in")) break;
-                    switch (word) {
+                    switch (side.value().toLowerCase(Locale.ROOT)) {
                         case "left" -> sx = -1;
                         case "right" -> sx = 1;
                         case "top" -> sy = -1;
@@ -180,19 +172,14 @@ public final class CssGradient {
                 } else {
                     angle = sx > 0 ? 90 : sx < 0 ? 270 : sy < 0 ? 0 : 180;
                 }
-            } else if (lead != null && lead.type() != Type.IDENT) {
-                Double a = angleOf(lead);
+            } else if (!head.isEmpty()) {
+                Double a = head.size() == 1 ? angleOf(head.get(0)) : null;
                 if (a == null) return null;
                 angle = a;
-                i = 1;
-            }
-            if (i < head.size()) {
-                space = interpolation(head, i);
-                if (space == null) return null;
             }
         }
         List<ColorStop> stops = parseStops(args.subList(first, args.size()), false);
-        return stops == null ? null : new LinearGradient(angle, cornerX, cornerY, stops, repeating, space);
+        return stops == null ? null : new LinearGradient(angle, cornerX, cornerY, stops, repeating, space(space, args, first));
     }
 
     private static RadialGradient parseRadial(List<List<ComponentValue>> args, boolean repeating) {
@@ -206,22 +193,19 @@ public final class CssGradient {
         List<List<ComponentValue>> head = CssSyntax.splitOnWhitespace(args.getFirst());
         if (!head.isEmpty() && !isColorStop(args.getFirst())) {
             first = 1;
+            int in = interpolationStart(head);
+            if (in >= 0) {
+                space = interpolation(head, in);
+                if (space == null) return null;
+                head = withoutInterpolation(head, in);
+            }
             List<CompiledLength> lengths = new ArrayList<>();
             for (int i = 0; i < head.size(); i++) {
                 Token t = CssSyntax.soleToken(head.get(i));
                 String word = t != null && t.type() == Type.IDENT ? t.value().toLowerCase(Locale.ROOT) : null;
-                if ("in".equals(word)) {
-                    space = interpolation(head, i);
-                    if (space == null) return null;
-                    break;
-                } else if ("at".equals(word)) {
-                    int end = positionEnd(head, i + 1);
-                    if (end == i + 1) return null;
-                    center = LayerPositions.position(head.subList(i + 1, end));
-                    if (end < head.size()) {
-                        space = interpolation(head, end);
-                        if (space == null) return null;
-                    }
+                if ("at".equals(word)) {
+                    if (i + 1 == head.size()) return null;
+                    center = LayerPositions.position(head.subList(i + 1, head.size()));
                     break;
                 } else if ("circle".equals(word)) {
                     circle = true;
@@ -246,11 +230,11 @@ public final class CssGradient {
                 if (!circle && lengths.size() != 2) return null;
                 List<ColorStop> stops = parseStops(args.subList(first, args.size()), false);
                 return stops == null ? null : new RadialGradient(circle, null, lengths.get(0),
-                        lengths.size() > 1 ? lengths.get(1) : null, center, stops, repeating, space);
+                        lengths.size() > 1 ? lengths.get(1) : null, center, stops, repeating, space(space, args, first));
             }
         }
         List<ColorStop> stops = parseStops(args.subList(first, args.size()), false);
-        return stops == null ? null : new RadialGradient(circle, extent, null, null, center, stops, repeating, space);
+        return stops == null ? null : new RadialGradient(circle, extent, null, null, center, stops, repeating, space(space, args, first));
     }
 
     private static ConicGradient parseConic(List<List<ComponentValue>> args, boolean repeating) {
@@ -261,26 +245,23 @@ public final class CssGradient {
         List<List<ComponentValue>> head = CssSyntax.splitOnWhitespace(args.getFirst());
         if (!head.isEmpty() && !isColorStop(args.getFirst())) {
             first = 1;
+            int in = interpolationStart(head);
+            if (in >= 0) {
+                space = interpolation(head, in);
+                if (space == null) return null;
+                head = withoutInterpolation(head, in);
+            }
             for (int i = 0; i < head.size(); i++) {
                 Token t = CssSyntax.soleToken(head.get(i));
                 String word = t != null && t.type() == Type.IDENT ? t.value().toLowerCase(Locale.ROOT) : null;
                 if ("from".equals(word)) {
                     if (i + 1 >= head.size()) return null;
-                    Double a = angleOf(CssSyntax.soleToken(head.get(++i)));
+                    Double a = angleOf(head.get(++i));
                     if (a == null) return null;
                     from = a;
                 } else if ("at".equals(word)) {
-                    int end = positionEnd(head, i + 1);
-                    if (end == i + 1) return null;
-                    center = LayerPositions.position(head.subList(i + 1, end));
-                    if (end < head.size()) {
-                        space = interpolation(head, end);
-                        if (space == null) return null;
-                    }
-                    break;
-                } else if ("in".equals(word)) {
-                    space = interpolation(head, i);
-                    if (space == null) return null;
+                    if (i + 1 == head.size()) return null;
+                    center = LayerPositions.position(head.subList(i + 1, head.size()));
                     break;
                 } else {
                     return null;
@@ -288,18 +269,28 @@ public final class CssGradient {
             }
         }
         List<ColorStop> stops = parseStops(args.subList(first, args.size()), true);
-        return stops == null ? null : new ConicGradient(from, center, stops, repeating, space);
+        return stops == null ? null : new ConicGradient(from, center, stops, repeating, space(space, args, first));
     }
 
-    /** {@code at} の後ろの位置の語の終わり（{@code in} の手前か末尾）。 */
-    private static int positionEnd(List<List<ComponentValue>> head, int from) {
-        int i = from;
-        while (i < head.size()) {
-            Token p = CssSyntax.soleToken(head.get(i));
-            if (p != null && p.isIdent("in")) break;
-            i++;
+    /** {@code in <space> [<method> hue]?} の始まりの番号（向き・形・位置の前にも後ろにも書ける。CSS Images 4 §3.1）。無ければ −1。 */
+    private static int interpolationStart(List<List<ComponentValue>> head) {
+        for (int i = 0; i < head.size(); i++) {
+            Token t = CssSyntax.soleToken(head.get(i));
+            if (t != null && t.isIdent("in")) return i;
         }
-        return i;
+        return -1;
+    }
+
+    /** {@code head[in]} から始まる補間空間の語の終わり。 */
+    private static int interpolationEnd(List<List<ComponentValue>> head, int in) {
+        Token hue = in + 3 < head.size() ? CssSyntax.soleToken(head.get(in + 3)) : null;
+        return Math.min(head.size(), hue != null && hue.isIdent("hue") ? in + 4 : in + 2);
+    }
+
+    private static List<List<ComponentValue>> withoutInterpolation(List<List<ComponentValue>> head, int in) {
+        List<List<ComponentValue>> rest = new ArrayList<>(head.subList(0, in));
+        rest.addAll(head.subList(interpolationEnd(head, in), head.size()));
+        return rest;
     }
 
     private static Extent extentOf(String word) {
@@ -314,25 +305,38 @@ public final class CssGradient {
 
     /** {@code head[inIndex]} が {@code in} の後ろの補間空間（{@code oklch longer hue}）。読めなければ null。 */
     private static Interpolation interpolation(List<List<ComponentValue>> head, int inIndex) {
-        Token in = CssSyntax.soleToken(head.get(inIndex));
-        if (in == null || !in.isIdent("in") || inIndex + 1 >= head.size()) return null;
+        List<List<ComponentValue>> words = head.subList(inIndex + 1, interpolationEnd(head, inIndex));
+        ColorFunctions.Interpolation read = ColorFunctions.Interpolation.parse(words);
+        if (read == null) return null; // 空間の名前が読めなければグラデーションごと無効
         StringBuilder sb = new StringBuilder();
-        for (int i = inIndex + 1; i < head.size(); i++) {
-            if (sb.length() > 0) sb.append(' ');
-            sb.append(CssSyntax.serialize(head.get(i)));
+        for (List<ComponentValue> word : words) {
+            if (!sb.isEmpty()) sb.append(' ');
+            sb.append(CssSyntax.serialize(word));
         }
-        String text = sb.toString();
-        // 空間の名前が読めるか（読めなければグラデーションごと無効）
-        ColorParser.ColorMixer mixer = ColorParser.mixer(text);
-        try {
-            mixer.mix(0xFF000000, 0xFFFFFFFF, 0.5);
-        } catch (RuntimeException e) {
-            return null;
-        }
-        return new Interpolation(text, mixer);
+        return new Interpolation(sb.toString(), read);
     }
 
-    /** 角度（{@code 45deg} / {@code 0.5turn} / {@code 0}）を度にする。角度でなければ null。 */
+    /** 補間空間: 書いてあれば {@code written}、無ければ {@code args} の {@code first} 番目からの停止点の色で決める既定（全部古い書き方なら null）。 */
+    private static Interpolation space(Interpolation written, List<List<ComponentValue>> args, int first) {
+        if (written != null) return written;
+        for (List<ComponentValue> arg : args.subList(first, args.size())) {
+            for (ComponentValue v : arg) {
+                if (v instanceof CssSyntax.Function f && !LengthResolver.isMathFunction(f.name()) && !ColorFunctions.legacy(v)) return OKLAB;
+            }
+        }
+        return null;
+    }
+
+    /** 1 語の角度（{@code 45deg}・{@code calc(1turn / 8)}・{@code 0}）を度にする。無限の式は 0（どの向きでもよい）。角度でなければ null。 */
+    private static Double angleOf(List<ComponentValue> word) {
+        if (word.size() == 1 && word.getFirst() instanceof CssSyntax.Function f) {
+            LengthResolver.Quantity q = CssMath.evaluate(f, LengthResolver.Metrics.of(1, 0, 0, 16, 16));
+            if (q == null || q.dimension() != LengthResolver.Dimension.ANGLE) return null;
+            return Double.isFinite(q.value()) ? q.value() : 0;
+        }
+        return angleOf(CssSyntax.soleToken(word));
+    }
+
     private static Double angleOf(Token t) {
         if (t == null) return null;
         if (t.type() == Type.NUMBER && t.number() == 0) return 0.0;
@@ -345,14 +349,19 @@ public final class CssGradient {
     /** 引数が色の停止点（色を含む）か、向きなどの設定か。 */
     private static boolean isColorStop(List<ComponentValue> arg) {
         for (List<ComponentValue> word : CssSyntax.splitOnWhitespace(arg)) {
-            if (word.size() == 1 && ColorParser.isColor(CssSyntax.serialize(word))) return true;
+            if (word.size() == 1 && (isCurrentColor(word.getFirst()) || ColorFunctions.color(word.getFirst()) != null)) return true;
         }
         return false;
     }
 
+    private static boolean isCurrentColor(ComponentValue v) {
+        Token t = CssSyntax.tokenOf(v);
+        return t != null && t.type() == Type.IDENT && t.value().equalsIgnoreCase("currentcolor");
+    }
+
     /**
      * 色の停止点のリスト。1 つの引数は {@code <color> [<position> [<position>]]} か、補間のヒント（位置だけ）。
-     * 色が 2 つ未満・ヒントが両端や連続にある・読めない語があれば null。
+     * 色が無い・ヒントが両端や連続にある・読めない語があれば null。色が 1 つだけなら単色（CSS Images 4 §3.5.1）。
      */
     private static List<ColorStop> parseStops(List<List<ComponentValue>> args, boolean angular) {
         List<ColorStop> stops = new ArrayList<>();
@@ -361,36 +370,44 @@ public final class CssGradient {
         for (List<ComponentValue> arg : args) {
             List<List<ComponentValue>> words = CssSyntax.splitOnWhitespace(arg);
             if (words.isEmpty()) return null;
-            Integer color = null;
+            ColorValue color = null;
             boolean current = false;
             List<CompiledLength> positions = new ArrayList<>(2);
             for (List<ComponentValue> word : words) {
-                String text = CssSyntax.serialize(word);
                 if (isPosition(word, angular)) {
+                    String text = CssSyntax.serialize(word);
                     positions.add(angular ? angle(word, text) : LengthResolver.compile(text, word));
-                } else if (color == null && word.size() == 1 && ColorParser.isColor(text)) {
-                    Token t = CssSyntax.tokenOf(word.getFirst());
-                    current = t != null && t.type() == Type.IDENT && t.value().equalsIgnoreCase("currentcolor");
-                    color = current ? 0 : ColorParser.parseColor(text, word);
+                } else if (color == null && !current && word.size() == 1) {
+                    current = isCurrentColor(word.getFirst());
+                    color = current ? null : ColorFunctions.color(word.getFirst());
+                    if (!current && color == null) return null;
                 } else {
                     return null;
                 }
             }
-            if (color == null) {
+            if (color == null && !current) {
                 // 位置だけの項は色の間のヒント
                 if (positions.size() != 1 || previousWasHint) return null;
-                stops.add(new ColorStop(0, false, positions.getFirst(), null, true));
+                stops.add(new ColorStop(null, positions.getFirst(), null, true));
                 previousWasHint = true;
                 continue;
             }
             if (positions.size() > 2) return null;
-            stops.add(new ColorStop(color, current, positions.isEmpty() ? null : positions.get(0),
+            stops.add(new ColorStop(color, positions.isEmpty() ? null : positions.get(0),
                     positions.size() > 1 ? positions.get(1) : null, false));
             previousWasHint = false;
             colors++;
         }
-        if (colors < 2 || previousWasHint) return null; // 末尾のヒントも無効
+        if (colors < 1 || previousWasHint) return null; // 末尾のヒントも無効
         return List.copyOf(stops);
+    }
+
+    /** {@code image(<color>)} の引数 {@code args} の単色（停止点が 1 つの勾配。固有の大きさを持たない画像。CSS Images 4 §2.4）。色でなければ null。 */
+    static Gradient solid(List<ComponentValue> args) {
+        List<List<ComponentValue>> one = List.of(CssSyntax.trim(args));
+        if (one.getFirst().size() != 1) return null;
+        List<ColorStop> stops = parseStops(one, false);
+        return stops == null ? null : new LinearGradient(180, 0, 0, stops, false, null);
     }
 
     private static boolean isPosition(List<ComponentValue> word, boolean angular) {

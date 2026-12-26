@@ -12,9 +12,13 @@ import io.github.bulixengine.core.css.StyleSheet.CascadeOrigin;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 
 /**
- * {@code @media} と {@code @supports} の条件式の評価。
+ * {@code @media}・{@code @container}・{@code @supports} の条件式の読み取り。規則は読んだ条件（{@link Condition}）を持ち、
+ * 環境やコンテナが変わるたびに字句を読み直さない。
  *
  * ブロックの切り出し自体は {@link CssTokenizer} が行うため、以前の
  * 「@media の中身を文字列として平坦化してから正規表現で再マッチする」処理は不要になった。
@@ -39,32 +43,31 @@ public final class AtRuleProcessor {
     }
 
     /**
-     * メディアクエリリストを評価する。
+     * 字句しか無い呼び出し（{@code matchMedia}・{@code sizes}）の、メディアクエリリストの真偽。規則は {@link #mediaQuery} で読んだ条件を持つ。
      *
      * @param condition {@code @media} を除いた条件部（{@code "(min-width: 500px) and (max-width: 1000px)"} など）
      */
     public static boolean evaluateMediaQuery(String condition, MediaEnvironment env) {
-        if (condition == null) return true;
+        return condition == null || mediaQuery(condition).holds(env);
+    }
+
+    /** メディアクエリリスト（カンマは OR）を読む。空の条件は真。 */
+    static Condition<MediaEnvironment> mediaQuery(String condition) {
         String cond = condition.trim();
         if (cond.toLowerCase(Locale.ROOT).startsWith("@media")) cond = cond.substring("@media".length()).trim();
-        if (cond.isEmpty()) return true;
-
-        // クエリリストのカンマは OR
-        for (String query : CssTokenizer.splitSelectorList(cond)) {
-            if (evaluateSingleQuery(query, env)) return true;
-        }
-        return false;
+        if (cond.isEmpty()) return new Condition<>(condition, env -> true);
+        List<Predicate<MediaEnvironment>> queries = new ArrayList<>(1);
+        for (String query : CssTokenizer.splitSelectorList(cond)) queries.add(singleQuery(query));
+        return new Condition<>(condition, any(queries));
     }
 
     /**
      * {@code [not | only]? <media-type> [and <condition>]?} または {@code <condition>}。
      * メディアタイプは {@code all} と {@code screen} が真、それ以外（{@code print} など）は偽。
      */
-    private static boolean evaluateSingleQuery(String query, MediaEnvironment env) {
+    private static Predicate<MediaEnvironment> singleQuery(String query) {
         String q = query.trim().toLowerCase(Locale.ROOT);
-        if (q.startsWith("(") || q.startsWith("not (") || q.startsWith("not(")) {
-            return evaluateCondition(q, feature -> evaluateMediaFeature(feature, env));
-        }
+        if (q.startsWith("(") || q.startsWith("not (") || q.startsWith("not(")) return condition(q, AtRuleProcessor::mediaFeature);
 
         boolean negated = false;
         if (q.startsWith("only ")) {
@@ -77,56 +80,57 @@ public final class AtRuleProcessor {
         String type = sp < 0 ? q : q.substring(0, sp);
         String rest = sp < 0 ? "" : q.substring(sp + 1).trim();
 
-        boolean result = "all".equals(type) || "screen".equals(type);
+        boolean screen = "all".equals(type) || "screen".equals(type);
+        Predicate<MediaEnvironment> result = env -> screen;
         if (!rest.isEmpty()) {
-            if (!rest.startsWith("and")) return false; // 構文として無効なクエリは not all
-            result &= evaluateCondition(rest.substring(3).trim(), feature -> evaluateMediaFeature(feature, env));
+            if (!rest.startsWith("and")) return env -> false; // 構文として無効なクエリは not all
+            result = result.and(condition(rest.substring(3).trim(), AtRuleProcessor::mediaFeature));
         }
-        return negated != result;
+        return negated ? result.negate() : result;
     }
 
     /**
-     * {@code @container} の条件部を、問い合わせコンテナの寸法で評価する。
+     * {@code @container} の条件部を読む。
      * 寸法の特性（{@code width} / {@code height} / {@code inline-size} / {@code block-size} / {@code aspect-ratio} /
      * {@code orientation}、{@code min-} / {@code max-} と範囲構文）と、{@code style(--name: value)} を書ける。
      * 寸法を測っていない・コンテナの種類が答えられない特性（{@code inline-size} のコンテナへの高さの問い合わせ）は偽。
      */
-    public static boolean evaluateContainerQuery(String condition, ContainerBox box) {
-        if (condition == null || condition.isBlank() || box == null) return false;
-        return evaluateCondition(condition.trim(), feature -> evaluateContainerFeature(feature, box));
+    static Condition<ContainerBox> containerQuery(String condition) {
+        return new Condition<>(condition, condition.isBlank() ? box -> false : condition(condition.trim(), AtRuleProcessor::containerFeature));
     }
 
-    /** {@code @supports} の条件部を評価する。 */
+    /** {@code @supports} の条件部を評価する（相手が無いので、読んだその場で決まる）。 */
     public static boolean evaluateSupports(String condition) {
         if (condition == null || condition.isBlank()) return false;
-        return evaluateCondition(condition.trim(), AtRuleProcessor::evaluateSupportsFeature);
+        return AtRuleProcessor.<Void>condition(condition.trim(), feature -> {
+            boolean supported = evaluateSupportsFeature(feature);
+            return none -> supported;
+        }).test(null);
     }
 
-    /** 括弧の中身を評価する関数（{@code @media} と {@code @supports} で中身の意味だけが違う）。 */
-    private interface FeatureTest {
-        boolean test(String inner);
+    /** 括弧の中身を読む関数（{@code @media}・{@code @container}・{@code @supports} で中身の意味だけが違う）。 */
+    private interface FeatureReader<E> {
+        Predicate<E> read(String inner);
     }
 
     /**
      * {@code not <in-parens>} / {@code <in-parens> [and <in-parens>]*} / {@code <in-parens> [or <in-parens>]*}。
      * {@code <in-parens>} は入れ子の条件か、括弧で囲んだ特性。
      */
-    private static boolean evaluateCondition(String condition, FeatureTest test) {
+    private static <E> Predicate<E> condition(String condition, FeatureReader<E> feature) {
         String c = condition.trim();
         String lower = c.toLowerCase(Locale.ROOT);
-        if (lower.startsWith("not ") || lower.startsWith("not(")) {
-            return !evaluateInParens(c.substring(3).trim(), test);
-        }
+        if (lower.startsWith("not ") || lower.startsWith("not(")) return inParens(c.substring(3).trim(), feature).negate();
 
-        List<String> operands = new ArrayList<>();
+        List<Predicate<E>> operands = new ArrayList<>();
         List<String> operators = new ArrayList<>();
         int i = 0;
         while (i < c.length()) {
             while (i < c.length() && Character.isWhitespace(c.charAt(i))) i++;
             if (i >= c.length()) break;
             int end = c.charAt(i) == '(' ? matchingParen(c, i) + 1 : functionEnd(c, i);
-            if (end <= i) return false;
-            operands.add(c.substring(i, end));
+            if (end <= i) return e -> false;
+            operands.add(inParens(c.substring(i, end), feature));
             i = end;
             while (i < c.length() && Character.isWhitespace(c.charAt(i))) i++;
             if (i >= c.length()) break;
@@ -135,129 +139,112 @@ public final class AtRuleProcessor {
             operators.add(c.substring(i, wordEnd).toLowerCase(Locale.ROOT));
             i = wordEnd;
         }
-        if (operands.isEmpty()) return false;
-
-        boolean isAnd = operators.stream().allMatch("and"::equals);
-        boolean isOr = operators.stream().allMatch("or"::equals);
-        if (!isAnd && !isOr) return false; // and と or の混在は括弧が要る（CSS の規定）
-
-        boolean result = isAnd;
-        for (String operand : operands) {
-            boolean v = evaluateInParens(operand, test);
-            result = isAnd ? result && v : result || v;
-        }
-        return result;
+        if (operands.isEmpty()) return e -> false;
+        if (operators.stream().allMatch("and"::equals)) return all(operands);
+        return operators.stream().allMatch("or"::equals) ? any(operands) : e -> false; // and と or の混在は括弧が要る（CSS の規定）
     }
 
-    private static boolean evaluateInParens(String s, FeatureTest test) {
+    private static <E> Predicate<E> all(List<Predicate<E>> of) {
+        Predicate<E> out = of.getFirst();
+        for (int i = 1; i < of.size(); i++) out = out.and(of.get(i));
+        return out;
+    }
+
+    private static <E> Predicate<E> any(List<Predicate<E>> of) {
+        Predicate<E> out = e -> false;
+        for (Predicate<E> p : of) out = out.or(p);
+        return out;
+    }
+
+    private static <E> Predicate<E> inParens(String s, FeatureReader<E> feature) {
         String t = s.trim();
         if (t.startsWith("(") && matchingParen(t, 0) == t.length() - 1) {
             String inner = t.substring(1, t.length() - 1).trim();
             String lower = inner.toLowerCase(Locale.ROOT);
-            if (inner.startsWith("(") || lower.startsWith("not ") || lower.startsWith("not(")) {
-                return evaluateCondition(inner, test);
-            }
-            return test.test(inner);
+            if (inner.startsWith("(") || lower.startsWith("not ") || lower.startsWith("not(")) return condition(inner, feature);
+            return feature.read(inner);
         }
         // selector(...) などの関数形
-        return test.test(t);
+        return feature.read(t);
     }
 
     // ---- @media の特性
 
-    private static boolean evaluateMediaFeature(String feature, MediaEnvironment env) {
+    private static Predicate<MediaEnvironment> mediaFeature(String feature) {
         String f = feature.trim().toLowerCase(Locale.ROOT);
         int colon = f.indexOf(':');
         if (colon < 0) {
-            if (f.contains("<") || f.contains(">") || f.contains("=")) return evaluateRange(f, env);
-            return evaluateBooleanFeature(f, env);
+            if (f.contains("<") || f.contains(">") || f.contains("=")) return range(f, AtRuleProcessor::mediaOperand);
+            return booleanFeature(f);
         }
         String name = f.substring(0, colon).trim();
         String value = f.substring(colon + 1).trim();
 
-        switch (name) {
-            case "width", "min-width", "max-width" -> {
-                return compare(name, env.width(), parseLength(value));
-            }
-            case "height", "min-height", "max-height" -> {
-                return compare(name, env.height(), parseLength(value));
-            }
-            // Media Queries 4 §6.3: 1 CSS px あたりのデバイスピクセル（dppx / x / dpi / dpcm）
-            case "resolution", "min-resolution", "max-resolution" -> {
-                return compare(name, env.resolution(), parseResolution(value));
-            }
-            case "-webkit-device-pixel-ratio", "-webkit-min-device-pixel-ratio", "-webkit-max-device-pixel-ratio" -> {
-                return compare(name.substring("-webkit-".length()), env.resolution(), parseNumber(value));
-            }
-            case "aspect-ratio", "min-aspect-ratio", "max-aspect-ratio" -> {
-                double ratio = parseRatio(value);
-                double actual = env.height() > 0 ? (double) env.width() / env.height() : Double.NaN;
-                return !Double.isNaN(ratio) && !Double.isNaN(actual) && compare(name, actual, ratio);
-            }
-            case "orientation" -> {
-                boolean portrait = env.height() >= env.width();
-                return "portrait".equals(value) ? portrait : "landscape".equals(value) && !portrait;
-            }
-            case "prefers-color-scheme" -> {
-                return "dark".equals(value) ? env.prefersDark() : "light".equals(value) && !env.prefersDark();
-            }
-            case "prefers-reduced-motion" -> {
-                return "reduce".equals(value) ? env.prefersReducedMotion()
-                        : "no-preference".equals(value) && !env.prefersReducedMotion();
-            }
-            case "prefers-contrast", "forced-colors", "prefers-reduced-transparency", "prefers-reduced-data" -> {
-                return "no-preference".equals(value) || "none".equals(value);
-            }
-            // Minecraft はマウスで操作する（精密なポインタがあり、ホバーできる）
-            case "hover", "any-hover" -> {
-                return "hover".equals(value);
-            }
-            case "pointer", "any-pointer" -> {
-                return "fine".equals(value);
-            }
-            case "color" -> {
-                return parseLength(value) <= 8;
-            }
-            case "scripting" -> {
-                return "none".equals(value);
-            }
-            default -> {
-                return false; // 未知の特性は偽（CSS の規定）
-            }
-        }
-    }
-
-    private static boolean evaluateBooleanFeature(String name, MediaEnvironment env) {
         return switch (name) {
-            case "width" -> env.width() > 0;
-            case "height" -> env.height() > 0;
-            case "resolution", "-webkit-device-pixel-ratio" -> env.resolution() > 0;
-            case "color", "hover", "any-hover", "pointer", "any-pointer" -> true;
-            case "prefers-reduced-motion" -> env.prefersReducedMotion();
-            default -> false;
+            case "width", "min-width", "max-width" -> compare(name, MediaEnvironment::width, parseLength(value));
+            case "height", "min-height", "max-height" -> compare(name, MediaEnvironment::height, parseLength(value));
+            // Media Queries 4 §6.3: 1 CSS px あたりのデバイスピクセル（dppx / x / dpi / dpcm）
+            case "resolution", "min-resolution", "max-resolution" -> compare(name, MediaEnvironment::resolution, parseResolution(value));
+            case "-webkit-device-pixel-ratio", "-webkit-min-device-pixel-ratio", "-webkit-max-device-pixel-ratio" ->
+                    compare(name.substring("-webkit-".length()), MediaEnvironment::resolution, parseNumber(value));
+            case "aspect-ratio", "min-aspect-ratio", "max-aspect-ratio" ->
+                    compare(name, env -> env.height() > 0 ? (double) env.width() / env.height() : Double.NaN, parseRatio(value));
+            case "orientation" -> orientation(value, env -> env.height() >= env.width());
+            case "prefers-color-scheme" -> env -> "dark".equals(value) ? env.prefersDark() : "light".equals(value) && !env.prefersDark();
+            case "prefers-reduced-motion" -> env -> "reduce".equals(value) ? env.prefersReducedMotion()
+                    : "no-preference".equals(value) && !env.prefersReducedMotion();
+            case "prefers-contrast", "forced-colors", "prefers-reduced-transparency", "prefers-reduced-data" ->
+                    constant("no-preference".equals(value) || "none".equals(value));
+            // Minecraft はマウスで操作する（精密なポインタがあり、ホバーできる）
+            case "hover", "any-hover" -> constant("hover".equals(value));
+            case "pointer", "any-pointer" -> constant("fine".equals(value));
+            case "color" -> constant(parseLength(value) <= 8);
+            case "scripting" -> constant("none".equals(value));
+            default -> constant(false); // 未知の特性は偽（CSS の規定）
         };
     }
 
-    /** 範囲構文 {@code (width >= 600px)} / {@code (400px < width <= 700px)}。 */
-    private static boolean evaluateRange(String f, MediaEnvironment env) {
-        return evaluateRange(f, name -> switch (name) {
-            case "width" -> env.width();
-            case "height" -> env.height();
-            case "resolution" -> env.resolution();
-            default -> isResolution(name) ? parseResolution(name) : parseLength(name);
-        });
+    private static <E> Predicate<E> constant(boolean value) {
+        return e -> value;
     }
 
-    /** 範囲構文の本体。名前（{@code width} など）は {@code operand} が数にし、長さはそのまま解く。 */
-    private static boolean evaluateRange(String f, java.util.function.ToDoubleFunction<String> operand) {
-        List<String> parts = new ArrayList<>();
-        List<String> ops = new ArrayList<>();
+    private static <E> Predicate<E> orientation(String value, Predicate<E> portrait) {
+        return "portrait".equals(value) ? portrait : "landscape".equals(value) ? portrait.negate() : constant(false);
+    }
+
+    private static Predicate<MediaEnvironment> booleanFeature(String name) {
+        return switch (name) {
+            case "width" -> env -> env.width() > 0;
+            case "height" -> env -> env.height() > 0;
+            case "resolution", "-webkit-device-pixel-ratio" -> env -> env.resolution() > 0;
+            case "color", "hover", "any-hover", "pointer", "any-pointer" -> constant(true);
+            case "prefers-reduced-motion" -> MediaEnvironment::prefersReducedMotion;
+            default -> constant(false);
+        };
+    }
+
+    /** 範囲構文 {@code (width >= 600px)} / {@code (400px < width <= 700px)} の項。 */
+    private static ToDoubleFunction<MediaEnvironment> mediaOperand(String name) {
+        switch (name) {
+            case "width": return MediaEnvironment::width;
+            case "height": return MediaEnvironment::height;
+            case "resolution": return MediaEnvironment::resolution;
+            default:
+                double dppx = parseResolution(name), v = Double.isNaN(dppx) ? parseLength(name) : dppx;
+                return env -> v;
+        }
+    }
+
+    /** 範囲構文の本体。項（名前か値）は {@code operand} が読み、答えられない項は NaN（比較は偽になる）。 */
+    private static <E> Predicate<E> range(String f, Function<String, ToDoubleFunction<E>> operand) {
+        List<ToDoubleFunction<E>> parts = new ArrayList<>(3);
+        List<String> ops = new ArrayList<>(2);
         int i = 0;
         int start = 0;
         while (i < f.length()) {
             char ch = f.charAt(i);
             if (ch == '<' || ch == '>' || ch == '=') {
-                parts.add(f.substring(start, i).trim());
+                parts.add(operand.apply(f.substring(start, i).trim()));
                 int opEnd = i + 1;
                 if (opEnd < f.length() && f.charAt(opEnd) == '=') opEnd++;
                 ops.add(f.substring(i, opEnd));
@@ -266,46 +253,36 @@ public final class AtRuleProcessor {
                 i++;
             }
         }
-        parts.add(f.substring(start).trim());
-        if (parts.size() != ops.size() + 1 || parts.size() < 2 || parts.size() > 3) return false;
+        parts.add(operand.apply(f.substring(start).trim()));
+        if (parts.size() > 3) return constant(false);
 
-        boolean result = true;
-        for (int k = 0; k < ops.size(); k++) {
-            double left = operand.applyAsDouble(parts.get(k));
-            double right = operand.applyAsDouble(parts.get(k + 1));
-            if (Double.isNaN(left) || Double.isNaN(right)) return false;
-            result &= switch (ops.get(k)) {
-                case "<" -> left < right;
-                case "<=" -> left <= right;
-                case ">" -> left > right;
-                case ">=" -> left >= right;
-                case "=" -> left == right;
-                default -> false;
-            };
-        }
-        return result;
+        List<Predicate<E>> pairs = new ArrayList<>(2);
+        for (int k = 0; k < ops.size(); k++) pairs.add(compared(parts.get(k), ops.get(k), parts.get(k + 1)));
+        return all(pairs);
     }
 
-    private static boolean compare(String name, double actual, double limit) {
-        if (Double.isNaN(limit)) return false;
-        if (name.startsWith("min-")) return actual >= limit;
-        if (name.startsWith("max-")) return actual <= limit;
-        return actual == limit;
+    private static <E> Predicate<E> compared(ToDoubleFunction<E> left, String op, ToDoubleFunction<E> right) {
+        return switch (op) { // NaN との比較はどれも偽
+            case "<" -> e -> left.applyAsDouble(e) < right.applyAsDouble(e);
+            case "<=" -> e -> left.applyAsDouble(e) <= right.applyAsDouble(e);
+            case ">" -> e -> left.applyAsDouble(e) > right.applyAsDouble(e);
+            case ">=" -> e -> left.applyAsDouble(e) >= right.applyAsDouble(e);
+            case "=" -> e -> left.applyAsDouble(e) == right.applyAsDouble(e);
+            default -> constant(false);
+        };
     }
 
-    private static boolean isResolution(String v) {
-        return !Double.isNaN(parseResolution(v));
+    /** 特性 {@code name}（{@code min-}・{@code max-} つきなら以上・以下）の値と限り {@code limit} の比較（どちらかが NaN なら偽）。 */
+    private static <E> Predicate<E> compare(String name, ToDoubleFunction<E> actual, double limit) {
+        if (name.startsWith("min-")) return e -> actual.applyAsDouble(e) >= limit;
+        if (name.startsWith("max-")) return e -> actual.applyAsDouble(e) <= limit;
+        return e -> actual.applyAsDouble(e) == limit;
     }
 
     /** 解像度（dppx に直す。単位の表は {@link CssUnits}）。1dppx = 96dpi、1dpcm = 96 / 2.54 dpi。 */
     private static double parseResolution(String v) {
-        Token t = soleToken(v);
+        Token t = CssSyntax.soleToken(CssSyntax.trim(CssSyntax.parseComponentValues(v)));
         return t != null && t.type() == CssSyntax.Type.DIMENSION ? CssUnits.dppx(t.number(), t.unit()) : Double.NaN;
-    }
-
-    private static Token soleToken(String v) {
-        List<CssSyntax.ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(v));
-        return CssSyntax.soleToken(values);
     }
 
     private static double parseNumber(String v) {
@@ -348,44 +325,31 @@ public final class AtRuleProcessor {
 
     // ---- @container の特性
 
-    private static boolean evaluateContainerFeature(String feature, ContainerBox box) {
+    private static Predicate<ContainerBox> containerFeature(String feature) {
         String f = feature.trim();
-        if (f.regionMatches(true, 0, "style(", 0, 6) && f.endsWith(")")) {
-            return evaluateStyleQuery(f.substring(6, f.length() - 1).trim(), box);
-        }
-        f = f.toLowerCase(Locale.ROOT);
-        boolean sizeContainer = box.type() != ContainerType.NORMAL;
-        if (!sizeContainer) return false;
-        boolean bothAxes = box.type() == ContainerType.SIZE;
+        if (f.regionMatches(true, 0, "style(", 0, 6) && f.endsWith(")")) return styleFeature(f.substring(6, f.length() - 1).trim());
+        return ((Predicate<ContainerBox>) ContainerBox::isSizeContainer).and(sizeFeature(f.toLowerCase(Locale.ROOT)));
+    }
 
+    private static Predicate<ContainerBox> sizeFeature(String f) {
         int colon = f.indexOf(':');
         if (colon < 0) {
-            if (f.contains("<") || f.contains(">") || f.contains("=")) {
-                return evaluateRange(f, name -> containerOperand(name, box, bothAxes));
-            }
-            return isContainerFeature(f) && !Double.isNaN(containerOperand(f, box, bothAxes));
+            if (f.contains("<") || f.contains(">") || f.contains("=")) return range(f, AtRuleProcessor::containerOperand);
+            if (!isContainerFeature(f)) return constant(false);
+            ToDoubleFunction<ContainerBox> actual = containerOperand(f);
+            return box -> !Double.isNaN(actual.applyAsDouble(box));
         }
         String name = f.substring(0, colon).trim();
         String value = f.substring(colon + 1).trim();
-        switch (name) {
+        return switch (name) {
             case "width", "min-width", "max-width", "inline-size", "min-inline-size", "max-inline-size",
-                 "height", "min-height", "max-height", "block-size", "min-block-size", "max-block-size": {
-                double actual = containerOperand(name.startsWith("min-") || name.startsWith("max-") ? name.substring(4) : name,
-                        box, bothAxes);
-                return !Double.isNaN(actual) && compare(name, actual, parseLength(value));
-            }
-            case "aspect-ratio", "min-aspect-ratio", "max-aspect-ratio": {
-                double ratio = parseRatio(value);
-                return bothAxes && box.height() > 0 && !Double.isNaN(ratio) && compare(name, box.width() / box.height(), ratio);
-            }
-            case "orientation": {
-                if (!bothAxes || Double.isNaN(box.height())) return false;
-                boolean portrait = box.height() >= box.width();
-                return "portrait".equals(value) ? portrait : "landscape".equals(value) && !portrait;
-            }
-            default:
-                return false; // 未知の特性は偽（CSS の規定）
-        }
+                 "height", "min-height", "max-height", "block-size", "min-block-size", "max-block-size" ->
+                    compare(name, containerOperand(name.startsWith("min-") || name.startsWith("max-") ? name.substring(4) : name), parseLength(value));
+            case "aspect-ratio", "min-aspect-ratio", "max-aspect-ratio" -> compare(name, containerOperand("aspect-ratio"), parseRatio(value));
+            case "orientation" -> ((Predicate<ContainerBox>) box -> box.type() == ContainerType.SIZE && !Float.isNaN(box.height()))
+                    .and(orientation(value, box -> box.height() >= box.width()));
+            default -> constant(false); // 未知の特性は偽（CSS の規定）
+        };
     }
 
     /**
@@ -393,17 +357,18 @@ public final class AtRuleProcessor {
      * 行とブロックの寸法で、{@code container-type: inline-size} が答えられるのは行の軸だけ（縦書きなら高さ。CSS Contain 3 §6.1。
      * M8-4 ①。以前は横書きに決め打ちしていた）。
      */
-    private static double containerOperand(String name, ContainerBox box, boolean bothAxes) {
-        boolean answersWidth = bothAxes || !box.vertical();
-        boolean answersHeight = bothAxes || box.vertical();
-        return switch (name) {
-            case "width" -> answersWidth ? box.width() : Double.NaN;
-            case "height" -> answersHeight ? box.height() : Double.NaN;
-            case "inline-size" -> box.inlineSize();
-            case "block-size" -> bothAxes ? box.blockSize() : Double.NaN;
-            case "aspect-ratio", "orientation" -> bothAxes && box.height() > 0 ? box.width() / box.height() : Double.NaN;
-            default -> name.contains("/") ? parseRatio(name) : parseLength(name);
-        };
+    private static ToDoubleFunction<ContainerBox> containerOperand(String name) {
+        switch (name) {
+            case "width": return box -> box.type() == ContainerType.SIZE || !box.vertical() ? box.width() : Double.NaN;
+            case "height": return box -> box.type() == ContainerType.SIZE || box.vertical() ? box.height() : Double.NaN;
+            case "inline-size": return ContainerBox::inlineSize;
+            case "block-size": return box -> box.type() == ContainerType.SIZE ? box.blockSize() : Double.NaN;
+            case "aspect-ratio", "orientation":
+                return box -> box.type() == ContainerType.SIZE && box.height() > 0 ? box.width() / box.height() : Double.NaN;
+            default:
+                double v = name.contains("/") ? parseRatio(name) : parseLength(name);
+                return box -> v;
+        }
     }
 
     private static boolean isContainerFeature(String name) {
@@ -417,15 +382,16 @@ public final class AtRuleProcessor {
      * {@code style(--name: value)}（コンテナのカスタムプロパティの算出値との一致）と
      * {@code style(--name)}（値が空でない）。値の比較は空白をそろえた文字列で行う。
      */
-    private static boolean evaluateStyleQuery(String body, ContainerBox box) {
+    private static Predicate<ContainerBox> styleFeature(String body) {
         int colon = body.indexOf(':');
         String name = (colon < 0 ? body : body.substring(0, colon)).trim();
-        if (!name.startsWith("--")) return false;
-        String actual = box.customProperties().get(name);
-        if (colon < 0) return actual != null && !actual.isBlank();
-        String expected = body.substring(colon + 1).trim();
-        if (actual == null) return false;
-        return normalizeSpaces(actual).equalsIgnoreCase(normalizeSpaces(expected));
+        if (!name.startsWith("--")) return constant(false);
+        String expected = colon < 0 ? null : normalizeSpaces(body.substring(colon + 1));
+        return box -> {
+            String actual = box.customProperties().get(name);
+            if (actual == null) return false;
+            return expected == null ? !actual.isBlank() : normalizeSpaces(actual).equalsIgnoreCase(expected);
+        };
     }
 
     private static String normalizeSpaces(String s) {

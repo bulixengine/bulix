@@ -1,6 +1,8 @@
 package io.github.bulixengine.core.raster.svg;
 
 import io.github.bulixengine.core.css.ColorParser;
+import io.github.bulixengine.core.css.CssGradient;
+import io.github.bulixengine.core.css.Gradient;
 import io.github.bulixengine.core.css.ImageLayers;
 import io.github.bulixengine.core.css.LayerBoxes;
 import io.github.bulixengine.core.css.LayerPositions;
@@ -98,15 +100,15 @@ final class SvgMaskLayers {
     /** 層 {@code i} の覆い。 */
     private Layer layer(ImageLayers layers, int i, Values v, HtmlNode el, SvgRenderer.Style st, double[] ownBox, Matrix2D user, int depth) {
         if (layers.none(i)) return Layer.TRANSPARENT;
-        if (layers.gradient(i)) {
-            if (r.gradients() == null || layers.gradientOf(i) == null) return Layer.UNRESOLVED; // 読めない勾配は描けない画像（透明な黒）
-            Pixmap p = tiles(null, layers, i, 1.0, v, el, st, ownBox, user);
+        Gradient gradient = layers.gradientOf(i, 1.0);
+        if (gradient != null) {
+            if (r.gradients() == null) return Layer.UNRESOLVED;
+            Pixmap p = tiles(null, null, gradient, i, 1.0, v, el, st, ownBox, user);
             if (p != null) SvgEffects.toMaskAlpha(p, MaskModes.luminance(v.modes, i, false));
             return Layer.of(p);
         }
-        if (!layers.picture(i)) return Layer.UNRESOLVED;
         ImageChoice choice = layers.image(i, 1.0);
-        if (choice == null || choice.url() == null) return Layer.UNRESOLVED;
+        if (choice == null) return Layer.UNRESOLVED; // 読めない勾配・描けない画像（透明な黒）
         String url = choice.url();
         if (url.startsWith("#")) {
             HtmlNode mk = r.ids.get(url.substring(1));
@@ -116,23 +118,22 @@ final class SvgMaskLayers {
         }
         SvgSnapshot.Image img = r.images.apply(url);
         if (img == null) return Layer.UNRESOLVED;
-        Pixmap p = tiles(img, layers, i, choice.density(), v, el, st, ownBox, user);
+        Pixmap p = tiles(img, url, null, i, choice.density(), v, el, st, ownBox, user);
         if (p != null) SvgEffects.toMaskAlpha(p, MaskModes.luminance(v.modes, i, false));
         return Layer.of(p);
     }
 
     /**
-     * 層 {@code i} の画像（文書の外の画像 {@code img}、null なら {@code layers} の勾配）を配置領域に敷いて描いた画素（何も描かなければ null）。
+     * 層 {@code i} の画像（文書の外の画像 {@code img}、null なら勾配 {@code gradient}）を配置領域に敷いて描いた画素（何も描かなければ null）。
      * 勾配は固有の大きさを持たない（既定のタイルは配置領域。CSS Images 3 §5.3）。
      */
-    private Pixmap tiles(SvgSnapshot.Image img, ImageLayers layers, int i, double density, Values v, HtmlNode el, SvgRenderer.Style st,
-                         double[] ownBox, Matrix2D user) {
+    private Pixmap tiles(SvgSnapshot.Image img, String url, Gradient gradient, int i, double density, Values v, HtmlNode el,
+                         SvgRenderer.Style st, double[] ownBox, Matrix2D user) {
         double[] area = box(v.origins, i, el, st, ownBox);
         if (area == null) return null;
         float ax = (float) area[0], ay = (float) area[1], aw = (float) (area[2] - area[0]), ah = (float) (area[3] - area[1]);
         if (!(aw > 0) || !(ah > 0)) return null;
-        boolean turned = img != null && img.svg() == null && !"none".equals(st.get("image-orientation"))
-                && img.orientation() != ExifOrientation.NORMAL;
+        boolean turned = img != null && img.turned(url, st.get("image-orientation"));
         float nw, nh, nr;
         if (img == null) {
             nw = nh = nr = 0f;
@@ -150,7 +151,8 @@ final class SvgMaskLayers {
         float vw = (float) r.vpW, vh = (float) r.vpH, font = (float) r.fontSize(st);
         float[] t = LayerSizes.at(v.sizes, i).tile(aw, ah, nw, nh, nr, vw, vh, font, 16f);
         var repeat = LayerRepeats.at(v.repeats, i);
-        float tw = LayerRepeats.tileLength(repeat.x(), aw, t[0]), th = LayerRepeats.tileLength(repeat.y(), ah, t[1]);
+        t = LayerRepeats.fitRound(repeat, LayerSizes.at(v.sizes, i), t, aw, ah, nr > 0);
+        float tw = t[0], th = t[1];
         if (!(tw > 0) || !(th > 0)) return null;
         var pos = LayerPositions.at(v.positions, i);
         float tx = ax + pos.x().resolve(aw - tw, vw, vh, font, 16f), ty = ay + pos.y().resolve(ah - th, vw, vh, font, 16f);
@@ -160,7 +162,7 @@ final class SvgMaskLayers {
         float[] gx = LayerRepeats.axis(repeat.x(), ax, aw, (float) clip[0], (float) clip[2], tx, tw);
         float[] gy = LayerRepeats.axis(repeat.y(), ay, ah, (float) clip[1], (float) clip[3], ty, th);
         if (gx == null || gy == null) return null;
-        Pixmap tile = img != null ? tilePixels(img, turned, tw, th, user) : gradientPixels(layers, i, st, tw, th, vw, vh, font, user);
+        Pixmap tile = img != null ? tilePixels(img, turned, tw, th, user) : gradientPixels(gradient, st, tw, th, vw, vh, font, user);
         if (tile == null) return null;
         CanvasRenderingContext2D c = r.newCanvas();
         c.setTransform(user);
@@ -180,14 +182,14 @@ final class SvgMaskLayers {
         return img.svg().snapshot().render(pw, ph, tw, th, 0xFF000000, r.fonts(), r.gradients());
     }
 
-    /** 勾配の層 {@code i} の 1 枚のタイルの画素（{@link GradientPainter}。HTML の箱の層と同じ値の解き方と塗り方）。 */
-    private Pixmap gradientPixels(ImageLayers layers, int i, SvgRenderer.Style st, float tw, float th, float vw, float vh, float font,
+    /** 勾配 {@code gradient} の 1 枚のタイルの画素（{@link GradientPainter}。HTML の箱の層と同じ値の解き方と塗り方）。 */
+    private Pixmap gradientPixels(Gradient gradient, SvgRenderer.Style st, float tw, float th, float vw, float vh, float font,
                                   Matrix2D user) {
         double sx = Math.hypot(user.a(), user.b()), sy = Math.hypot(user.c(), user.d());
         int pw = (int) Math.clamp(Math.round(tw * sx), 1, SvgImage.MAX_RASTER), ph = (int) Math.clamp(Math.round(th * sy), 1, SvgImage.MAX_RASTER);
         String color = st.get("color");
         int current = color != null && ColorParser.isColor(color) ? ColorParser.parseColor(color) : 0xFF000000;
-        return r.gradients().tile(layers, i, tw, th, pw, ph, current, vw, vh, font, 16f);
+        return r.gradients().tile(gradient, tw, th, pw, ph, current, vw, vh, font, 16f);
     }
 
     /**

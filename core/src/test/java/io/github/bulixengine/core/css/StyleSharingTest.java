@@ -122,7 +122,7 @@ class StyleSharingTest {
                 VisualStyle.CS_outlineColor}) {
             assertTrue(ps.visual.isCurrentColor(at), "宣言の無い辺と outline は初期値の currentcolor");
         }
-        assertTrue(ps.declaresBackgroundColor());
+        assertTrue(ps.visual.isDeclaredColor(VisualStyle.CS_backgroundColor));
         assertEquals(io.github.bulixengine.core.css.model.OverflowPosition.SAFE, ps.flexGrid.justifyContentOverflow);
         assertFalse(ps.visual.isCurrentColor(VisualStyle.CS_columnRuleColor));
 

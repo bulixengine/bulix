@@ -18,14 +18,14 @@ class WillChangeTest {
 
     @Test
     void namesMapToTheirEffects() {
-        int sc = WillChange.STACKING, fixed = WillChange.CONTAINS_FIXED, comp = WillChange.COMPOSITE;
+        int sc = WillChange.STACKING, fixed = WillChange.CONTAINS_FIXED, comp = WillChange.COMPOSITE, root = WillChange.BACKDROP_ROOT;
         assertEquals(0, WillChange.bits("auto"));
         assertEquals(0, WillChange.bits(null));
         assertEquals(0, WillChange.bits("height, scroll-position, contents, foo"));
         assertEquals(sc | fixed | comp, WillChange.bits("Transform"));
         assertEquals(sc | fixed | comp, WillChange.bits("scroll-position, translate"));
-        assertEquals(sc | comp, WillChange.bits("opacity"));
-        assertEquals(sc | fixed, WillChange.bits("filter"));
+        assertEquals(sc | comp | root, WillChange.bits("opacity"));
+        assertEquals(sc | fixed | root, WillChange.bits("filter"));
         assertEquals(sc | fixed, WillChange.bits("contain"));
         assertEquals(sc, WillChange.bits("isolation"));
         assertEquals(sc | WillChange.CONTAINS_ABSOLUTE, WillChange.bits("position"));
@@ -44,6 +44,20 @@ class WillChangeTest {
         }
         for (String hint : new String[]{"will-change:height", "will-change:z-index", "will-change:auto", "color:black"}) {
             assertEquals(RED, pixel(doc.formatted(hint), 50, 50), hint + " が重ねの文脈を作った");
+        }
+    }
+
+    /** 背景の範囲（Filter Effects 2 §2.1）: 中の {@code backdrop-filter} は、効果を挙げた箱より下（外の赤）を読まない。変形は区切らない。 */
+    @Test
+    void namesOfGroupEffectsBoundTheBackdrop() {
+        String doc = "<style>body{margin:0;background:red}#wc{%s;width:100px;height:100px}#f{width:100px;height:100px;backdrop-filter:invert(1)}</style>"
+                + "<div id=wc><div id=f></div></div>";
+        for (String hint : new String[]{"will-change:opacity", "will-change:filter", "will-change:clip-path", "will-change:mask-image",
+                "will-change:mix-blend-mode", "will-change:backdrop-filter", "clip-path:inset(0)"}) {
+            assertEquals(RED, pixel(doc.formatted(hint), 50, 50), hint + " の外の背景を読んだ");
+        }
+        for (String hint : new String[]{"will-change:transform", "will-change:height", "color:black"}) {
+            assertEquals(0xff00ffff, pixel(doc.formatted(hint), 50, 50), hint + " が背景の範囲を区切った");
         }
     }
 

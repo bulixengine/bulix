@@ -32,8 +32,38 @@ final class DeclarationMemo {
      */
     Shorthands.Expansion substitutedExpansion(int id, String text) {
         return (Shorthands.Expansion) lookup(new Key(Integer.MIN_VALUE + 1 + id, text),
-                k -> Shorthands.expandSubstituted(id, ParsedValue.parse(text), this));
+                k -> Shorthands.expandSubstituted(id, readSubstituted(text), this));
     }
+
+    /**
+     * {@code var()} を置き換えた後の添字 {@code id} の値 {@code text} の型付きの値。受け取れない値は {@code unset}（算出のときに無効。
+     * CSS Variables 1 §3.1）。{@link #substitutedExpansion} と同じく、記憶に無いときだけ 1 回読む。
+     */
+    SpecifiedValue substituted(int id, String text) {
+        return (SpecifiedValue) lookup(new Key(SUBSTITUTED + id, text), k -> substitute(id, text));
+    }
+
+    /** {@link #substituted} の鍵の始まり（添字より大きい）。 */
+    private static final int SUBSTITUTED = 1 << 16;
+
+    /** 記憶を通さない {@link #substituted}。 */
+    static SpecifiedValue substitute(int id, String text) {
+        ParsedValue value = readSubstituted(text);
+        return CompiledDeclarations.acceptsSubstituted(id, value) ? SpecifiedValue.of(id, value) : SpecifiedValue.of(id, "unset");
+    }
+
+    /** {@code var()} を置き換えた字句を読む（置き換えて初めて在る字句なので、宣言のときに読んだ列が無い）。 */
+    private static ParsedValue readSubstituted(String text) {
+        return ParsedValue.parse(text);
+    }
+
+    /** {@code style} 属性の字句 {@code text} を解いた組（同じ字句を書いた要素が共有する。{@link InlineDeclarations#source} は書いた要素ごと）。 */
+    InlineDeclarations inline(String text) {
+        InlineDeclarations d = (InlineDeclarations) lookup(new Key(INLINE, text), k -> InlineDeclarations.parse(text, this));
+        return d.source() == text ? d : d.of(text);
+    }
+
+    private static final int INLINE = Integer.MAX_VALUE;
 
     /** 表現の属性を写した宣言の字句 {@code text}（{@link PresentationalHints#text}）を前処理した組（M8-4 ⑤）。 */
     CompiledDeclarations hints(String text) {

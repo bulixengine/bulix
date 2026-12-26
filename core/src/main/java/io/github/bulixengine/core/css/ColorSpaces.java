@@ -220,9 +220,29 @@ final class ColorSpaces {
         }
     }
 
+    /** 成分を空間 {@code target} のものにする。sRGB の書き方の違い（hsl・hwb）どうしは XYZ を通さず、丸めの誤差を足さない。欠けた成分は 0。 */
+    private static double[] converted(ColorValue c, ColorSpace target) {
+        double[] v = {ColorValue.zero(c.c0()), ColorValue.zero(c.c1()), ColorValue.zero(c.c2())};
+        double[] srgb = switch (c.space()) {
+            case SRGB -> v;
+            case HSL -> hslToSrgb(v);
+            case HWB -> hwbToSrgb(v);
+            default -> null;
+        };
+        if (srgb != null) {
+            switch (target) {
+                case SRGB: return srgb;
+                case HSL: return srgbToHsl(srgb);
+                case HWB: return srgbToHwb(srgb);
+                default: break;
+            }
+        }
+        return fromXyzD65(toXyzD65(c), target);
+    }
+
     static ColorValue convert(ColorValue c, ColorSpace target) {
         if (c.space() == target) return c;
-        double[] out = fromXyzD65(toXyzD65(c), target);
+        double[] out = converted(c, target);
         return new ColorValue(target, out[0], out[1], out[2], c.alpha());
     }
 
@@ -232,7 +252,7 @@ final class ColorSpaces {
      */
     static ColorValue convertKeepingMissing(ColorValue c, ColorSpace target) {
         if (c.space() == target) return c;
-        double[] out = fromXyzD65(toXyzD65(c), target);
+        double[] out = converted(c, target);
         ColorValue converted = new ColorValue(target, out[0], out[1], out[2], c.alpha());
         return markPowerlessHue(converted);
     }
@@ -360,9 +380,7 @@ final class ColorSpaces {
     static double[] toDeviceSrgb(ColorValue c) {
         ColorValue clean = c.withoutMissing();
         if (clean.space().isSrgbBounded()) {
-            double[] rgb = clean.space() == ColorSpace.SRGB ? clean.components()
-                    : fromXyzD65(toXyzD65(clean), ColorSpace.SRGB);
-            return clip(rgb);
+            return clip(converted(clean, ColorSpace.SRGB));
         }
         double[] linear = multiply(XYZ_TO_LIN_SRGB, toXyzD65(clean));
         if (inGamut(linear)) return clip(new double[]{linearToSrgb(linear[0]), linearToSrgb(linear[1]), linearToSrgb(linear[2])});

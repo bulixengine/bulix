@@ -84,7 +84,7 @@ final class ComputedShorthandForms {
     }
 
     /** カンマで区切った層の値（関数の中のカンマでは切らない）。 */
-    private static List<String> layerValues(String v) {
+    static List<String> layerValues(String v) {
         List<String> out = new ArrayList<>();
         if (v.isEmpty()) return out;
         for (List<ComponentValue> layer : CssSyntax.split(CssSyntax.parseComponentValues(v), CssSyntax.Type.COMMA)) {
