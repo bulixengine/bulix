@@ -52,6 +52,16 @@ public interface GpuTexture extends AutoCloseable {
         }
     }
 
+    /** {@link GpuDevice#createImage} の引数を確かめ、中身のバイトを返す（実装の共通の検査）。 */
+    static int checkImage(TextureDesc desc, java.nio.ByteBuffer pixels) {
+        if (desc.format() != TextureFormat.RGBA8 && desc.format() != TextureFormat.RGBA8_SRGB || desc.samples() > 1 || desc.renderTarget()) {
+            throw new IllegalArgumentException("書き換えない画像にできない: " + desc);
+        }
+        int bytes = Math.multiplyExact(Math.multiplyExact(desc.width(), desc.height()), 4);
+        if (pixels.remaining() < bytes) throw new IllegalArgumentException("画素が足りない: " + pixels.remaining() + " < " + bytes);
+        return bytes;
+    }
+
     /** コピー・MSAA の解決の元にできる形式か確かめる。形式を問わない画素の移動なので、内容を読み書きできない RGBA16F（3D の HDR）も通す。 */
     static void checkCopyable(GpuTexture t) {
         TextureFormat f = t.format();

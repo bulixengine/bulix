@@ -21,22 +21,40 @@ public final class GifAnimation {
     private final int width;
     private final int height;
     private final List<Pixmap> frames;
-    private final int[] delaysMs;
-    private final long totalMs;
+    private final Timeline timeline;
 
     private GifAnimation(int width, int height, List<Pixmap> frames, int[] delaysMs) {
         this.width = width;
         this.height = height;
         this.frames = frames;
-        this.delaysMs = delaysMs;
-        long sum = 0;
-        for (int d : delaysMs) sum += d;
-        this.totalMs = sum;
+        this.timeline = new Timeline(delaysMs);
     }
 
-    /** 1 画素の空の 1 枚（GIF ではないことの目印用）。 */
-    public static GifAnimation single() {
-        return new GifAnimation(1, 1, List.of(new Pixmap(1, 1)), new int[]{DEFAULT_DELAY_MS});
+    /** フレームの表示時間の並び（画素を持たない。{@link Player} はこれだけを持ち続ける）。 */
+    private static final class Timeline {
+        final int[] delaysMs;
+        final long totalMs;
+
+        Timeline(int[] delaysMs) {
+            this.delaysMs = delaysMs;
+            long sum = 0;
+            for (int d : delaysMs) sum += d;
+            this.totalMs = sum;
+        }
+
+        int frames() { return delaysMs.length; }
+
+        int indexAt(double elapsedMs, boolean loop) {
+            if (delaysMs.length <= 1 || totalMs <= 0) return 0;
+            double t = elapsedMs < 0 ? 0 : elapsedMs;
+            if (loop) t %= totalMs;
+            else if (t >= totalMs) return delaysMs.length - 1;
+            for (int i = 0; i < delaysMs.length; i++) {
+                if (t < delaysMs[i]) return i;
+                t -= delaysMs[i];
+            }
+            return delaysMs.length - 1;
+        }
     }
 
     public int width() {
@@ -53,7 +71,12 @@ public final class GifAnimation {
 
     /** 1 周の長さ（ms）。 */
     public long durationMs() {
-        return totalMs;
+        return timeline.totalMs;
+    }
+
+    /** 全フレームの画素のバイト。 */
+    public long bytes() {
+        return 4L * width * height * frames.size();
     }
 
     public Pixmap frame(int index) {
@@ -61,7 +84,7 @@ public final class GifAnimation {
     }
 
     public int delayMs(int index) {
-        return delaysMs[index];
+        return timeline.delaysMs[index];
     }
 
     /** {@code bytes} が GIF の先頭（{@code GIF87a} / {@code GIF89a}）か。 */
@@ -71,15 +94,7 @@ public final class GifAnimation {
 
     /** 経過時間 {@code elapsedMs} に表示するフレーム。{@code loop} が偽なら最後のフレームで止まる。 */
     public int frameIndexAt(double elapsedMs, boolean loop) {
-        if (frames.size() <= 1 || totalMs <= 0) return 0;
-        double t = elapsedMs < 0 ? 0 : elapsedMs;
-        if (loop) t %= totalMs;
-        else if (t >= totalMs) return frames.size() - 1;
-        for (int i = 0; i < delaysMs.length; i++) {
-            if (t < delaysMs[i]) return i;
-            t -= delaysMs[i];
-        }
-        return frames.size() - 1;
+        return timeline.indexAt(elapsedMs, loop);
     }
 
     /**
@@ -141,18 +156,18 @@ public final class GifAnimation {
     }
 
     /**
-     * 再生位置。{@link #pixmap()} は 1 枚を使い回し、{@link #update(double)} で現在のフレームを書き込む。
-     * 描画スレッドでだけ使う。
+     * 再生位置。{@link #pixmap()} は 1 枚を使い回し、{@link #update} で現在のフレームを書き込む。GIF の画素は持ち続けない（描くたびに
+     * 受け取る。ビューの間で分け合う画素を、見えない再生が抱えて手放させないことが無いように。M9-7）。描画スレッドでだけ使う。
      */
     public static final class Player {
-        private final GifAnimation anim;
+        private final Timeline timeline;
         private final Pixmap display;
         private double startMs = Double.NEGATIVE_INFINITY;
         private int shown = -1;
         private boolean loop;
 
         public Player(GifAnimation anim) {
-            this.anim = anim;
+            this.timeline = anim.timeline;
             this.display = new Pixmap(anim.width, anim.height);
         }
 
@@ -160,27 +175,27 @@ public final class GifAnimation {
             return display;
         }
 
-        public GifAnimation animation() {
-            return anim;
-        }
-
         /** 動いて見えるか（2 枚以上）。 */
         public boolean isAnimated() {
-            return anim.frameCount() > 1;
+            return timeline.frames() > 1;
         }
 
         /**
          * まだ動いて見えるか（M6a-6。描き直しの起床の条件）: 2 枚以上で、まだ描いていないか、繰り返すか、繰り返さないなら最後の 1 枚をまだ出していない。
          */
         public boolean isRunning() {
-            return isAnimated() && (shown < 0 || loop || shown != anim.frameCount() - 1);
+            return isAnimated() && (shown < 0 || loop || shown != timeline.frames() - 1);
         }
 
-        /** 最初の呼び出しの時刻を 0 として、{@code nowMs} のフレームにする。 @return 表示を書き換えたか */
-        public boolean update(double nowMs, boolean loop) {
+        /**
+         * 最初の呼び出しの時刻を 0 として、{@code nowMs} のフレームにする。{@code anim} は作ったときと同じ中身の GIF（復号し直した実体でもよい）。
+         *
+         * @return 表示を書き換えたか
+         */
+        public boolean update(GifAnimation anim, double nowMs, boolean loop) {
             this.loop = loop;
             if (startMs == Double.NEGATIVE_INFINITY) startMs = nowMs;
-            int idx = anim.frameIndexAt(nowMs - startMs, loop);
+            int idx = timeline.indexAt(nowMs - startMs, loop);
             if (idx == shown) return false;
             System.arraycopy(anim.frame(idx).pixels(), 0, display.pixels(), 0, display.pixels().length);
             display.markChanged();

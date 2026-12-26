@@ -97,6 +97,13 @@ public final class ExifOrientation {
     }
 
     /**
+     * {@link #apply} の結果を {@code src} に持たせて使い回す（{@link Pixmap#derived}）: 同じ画素を描くビューと描画器の間で、直すのは 1 度だけ。
+     */
+    public static Pixmap upright(Pixmap src, int o) {
+        return o <= NORMAL || o > 8 || src.width() <= 0 || src.height() <= 0 ? src : src.derived(o, p -> apply(p, o));
+    }
+
+    /**
      * 保存された画素 {@code src}（事前乗算）を向き {@code o} に直した新しい画素。{@link #NORMAL} なら {@code src} をそのまま返す。
      */
     public static Pixmap apply(Pixmap src, int o) {

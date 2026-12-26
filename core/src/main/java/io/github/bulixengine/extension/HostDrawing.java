@@ -17,8 +17,16 @@ public sealed interface HostDrawing permits HostDrawing.Pixels, HostDrawing.Text
     }
 
     /**
-     * ホストが持つ GPU のテクスチャ（GL はテクスチャの名前、Vulkan は描画器が受ける画像の持ち手）。GPU の描画器だけが貼り、CPU の描画器では
-     * 何も描かない。テクスチャは描画が終わるまで貸したままにし、上書き・解放しない。
+     * ホストが持つ GPU のテクスチャ。GPU の描画器だけが貼り、CPU の描画器では何も描かない。
+     * <ul>
+     *   <li><b>GL</b>: テクスチャの名前（ビューの文脈と物を分け合う文脈のもの）。名前になりえない値は、描くフレームが
+     *       {@link IllegalArgumentException} を投げる。</li>
+     *   <li><b>Vulkan</b>: ビューと同じ {@code VkDevice} の {@code VkImage}（{@code VK_FORMAT_R8G8B8A8_UNORM}・
+     *       {@code VK_IMAGE_USAGE_SAMPLED_BIT}・1 枚・1 段・標本 1）。{@code VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL} の配置で渡す
+     *       （エンジンは配置を変えない）。持ち手が正しいかは確かめられない。</li>
+     * </ul>
+     * 同じエンジンの、同じ API の別のビューの {@code View#texture()} の持ち手も、そのまま渡せる。テクスチャは GPU がこのフレームを描き終えるまで
+     * 貸したままにし、上書き・解放しない（Vulkan なら、{@code View#render}・{@code frame} から戻った後に同じキューへ出したフェンスが済むまで）。
      */
     static HostDrawing texture(long handle, int width, int height) {
         return new Texture(handle, width, height, 0L, false);

@@ -31,6 +31,12 @@ public final class Scene3DSnapshots {
         return null;
     }
 
+    /** 画像 {@code image} を貼った材質を持つ世界を、どれかの窓が映しているか。 */
+    public boolean uses(Texture3D image) {
+        for (ViewportSnapshot v : viewports) if (v.world().uses(image)) return true;
+        return false;
+    }
+
     /** 番号 {@code worldId} の世界を映す窓があるか。 */
     public boolean shows(long worldId) {
         for (ViewportSnapshot v : viewports) if (v.world().worldId() == worldId) return true;

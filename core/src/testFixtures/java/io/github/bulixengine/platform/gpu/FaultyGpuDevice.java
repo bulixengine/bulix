@@ -59,6 +59,14 @@ public final class FaultyGpuDevice implements GpuDevice, GpuSurface {
     @Override public GpuBuffer createBuffer(BufferDesc desc) { return createBuffer(desc, ByteBuffer.allocateDirect((int) desc.size()).order(ByteOrder.nativeOrder())); }
     @Override public GpuBuffer createBuffer(BufferDesc desc, ByteBuffer memory) { return new Buffer(faults.make("Buffer"), desc, memory); }
     @Override public GpuTexture createTexture(TextureDesc desc) { return new Texture(faults.make("Texture"), desc.width(), desc.height(), desc.format(), desc.samples(), true); }
+    @Override public GpuTexture shareImage(GpuTexture image) {
+        Texture of = ((Texture) image).read();
+        return new Texture(faults.make("Texture"), of.pw, of.ph, of.format, 1, false);
+    }
+    @Override public GpuTexture createImage(TextureDesc desc, ByteBuffer pixels) {
+        if (!inFrame) faults.misuse("フレームの外で画像を作った");
+        return new Texture(faults.make("Texture"), desc.width(), desc.height(), desc.format(), 1, false);
+    }
     @Override public GpuTexture wrapExternal(long handle, int w, int h) { return new Texture(faults.make("Texture"), w, h, TextureFormat.RGBA8, 1, false); }
     @Override public GpuPipeline createPipeline(PipelineDesc desc) { return new Pipeline(faults.make("Pipeline"), desc); }
 

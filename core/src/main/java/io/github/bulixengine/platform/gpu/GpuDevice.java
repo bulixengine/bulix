@@ -24,7 +24,28 @@ public interface GpuDevice extends AutoCloseable {
 
     GpuTexture createTexture(TextureDesc desc);
 
-    /** ホストが持つテクスチャを包む（コピーなし。閉じてもホストのテクスチャは消さない）。 */
+    /**
+     * 画像: 中身 {@code pixels}（{@link GpuFrame#upload} と同じ並びで全面）の決まった、書き換えないテクスチャを作る（M9-7）。開いたフレームの
+     * 間に、パスの外で呼ぶ。戻った時点から、このフレームの命令も、同じ組（{@link #shareGroup}）の別の装置も読める（作ったフレームの提出に
+     * 失敗しても中身は残る）。描画先・{@link GpuFrame#upload} と {@link GpuFrame#copy} の先にはしない。形式は RGBA8 と RGBA8_SRGB。
+     */
+    GpuTexture createImage(TextureDesc desc, java.nio.ByteBuffer pixels);
+
+    /**
+     * 同じ組の装置が {@link #createImage} で作った（か、これで分け合った）、まだ閉じていない画像 {@code image} を、この装置で読むための物を返す
+     * （写さない。フレームの間に、パスの外で呼ぶ）。GPU の画像は、最後の 1 つを閉じ、それぞれの装置が読み終えた後に壊れる。
+     */
+    GpuTexture shareImage(GpuTexture image);
+
+    /** 画像を分け合える装置の組の鍵（{@code equals} で比べる）。鍵の等しい装置の間で {@link #shareImage} が使える。既定は自分だけ。 */
+    default Object shareGroup() {
+        return this;
+    }
+
+    /**
+     * ホストが持つテクスチャを包む（コピーなし。閉じてもホストのテクスチャは消さない）。{@code nativeHandle} は GL ならテクスチャの名前、Vulkan なら
+     * 同じ {@code VkDevice} の {@code VkImage}（{@code R8G8B8A8_UNORM}・{@code SAMPLED}。{@code SHADER_READ_ONLY_OPTIMAL} の配置で置いておく）。
+     */
     GpuTexture wrapExternal(long nativeHandle, int width, int height);
 
     GpuPipeline createPipeline(PipelineDesc desc);

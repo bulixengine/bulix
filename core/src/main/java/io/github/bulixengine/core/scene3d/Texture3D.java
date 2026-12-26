@@ -13,6 +13,8 @@ public final class Texture3D {
     /** 事前乗算の画素か（{@link #premultiplied}）と、画素を描画器が引く板（{@link #ofPanel}。ふつうの画像は null）。 */
     private final boolean premultiplied;
     private final PanelPart panel;
+    /** 捨てたか（{@link #dispose}。論理の側が書き、描画の側が読む）。 */
+    private volatile boolean disposed;
 
     public Texture3D(int width, int height, int[] argb) {
         this(width, height, checked(width, height, argb).clone(), false, false, null);
@@ -29,6 +31,14 @@ public final class Texture3D {
 
     /** 画素を持たず、描画器が文書の部分木 {@code panel} の今の絵を引く画像（{@link PanelNodes}）。 */
     static Texture3D ofPanel(PanelPart panel) { return new Texture3D(1, 1, null, false, false, panel); }
+
+    /**
+     * もう使わないと知らせる（{@link Scene3DWorld#disposeTexture}）。前に取った写しはまだ読めるので画素は残し、描画の側は、映す写しが使わなく
+     * なったフレームで GPU のテクスチャを放す。
+     */
+    void dispose() { disposed = true; }
+
+    public boolean isDisposed() { return disposed; }
 
     /** 画素を描画器が引く板（ふつうの画像は null）。 */
     public PanelPart panel() { return panel; }

@@ -127,15 +127,17 @@ final class MaterialImpl implements Material {
     public Texture getMap() {
         Texture3D image = now().baseColorMap();
         if (image == null) return null;
-        if (map == null || map.image() != image) map = TextureImpl.of(world.get(), image);
+        if (map == null || !map.shows(image)) map = TextureImpl.of(world.get(), image);
         return map;
     }
 
     @Override
     public Material setMap(Texture texture) {
-        if (texture != null && (!(texture instanceof TextureImpl t) || t.world() != world)) throw new IllegalArgumentException("別の場面の画像");
-        map = (TextureImpl) texture;
-        return image(now(), map == null ? null : map.image(), now().mapRepeat());
+        if (texture != null && (!(texture instanceof TextureImpl t) || t.world != world)) throw new IllegalArgumentException("別の場面の画像");
+        TextureImpl next = (TextureImpl) texture;
+        Material set = image(now(), next == null ? null : next.image(), now().mapRepeat()); // 捨てた画像なら、何も変えずに投げる
+        map = next;
+        return set;
     }
 
     @Override public boolean isMapRepeat() { return now().mapRepeat(); }

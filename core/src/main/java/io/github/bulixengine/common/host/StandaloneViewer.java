@@ -137,19 +137,25 @@ public final class StandaloneViewer {
             setup.accept(view);
             cpu.images(images); // <viewport-3d> はフレームの値の写しから描く（GPU 無しはソフトウェアのラスタライザ）
             long t0 = Clock.SYSTEM.millis();
-            view.frame(t0, cpu, true);
+            draw(view, cpu, t0);
             // http の @font-face は取れてから描き直す（最大 5 秒待つ）
             double wait = Clock.SYSTEM.millis() + 5000;
             while (fonts.pending() > 0 && Clock.SYSTEM.millis() < wait) Thread.sleep(20);
             if (fonts.consumeLoaded()) {
                 FontFaceRules.reloadOutlineFonts();
                 view.fontsChanged();
-                view.frame(t0, cpu, true);
+                draw(view, cpu, t0);
             }
             // アニメーション（フェードインなど）が終わった後の見た目。ブラウザの --virtual-time-budget と同じ
-            if (after > 0) view.frame(t0 + after, cpu, true);
+            if (after > 0) draw(view, cpu, t0 + after);
             cpu.writePng(png);
         }
+    }
+
+    /** 時刻 {@code t} の絵を、頁のローカルの画像が揃うまで描く（画像は背景で読む。M9-7）。 */
+    private static void draw(StandaloneHost view, SoftwareRenderBackend cpu, double t) {
+        view.frame(t, cpu, true);
+        while (view.settleImages()) view.frame(t, cpu, true);
     }
 
     /**

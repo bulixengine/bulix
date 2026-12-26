@@ -42,7 +42,8 @@ WindowRenderer | WindowedView | 描画器（GPU なら窓の面も） | resize �
 #
 # ---- 画像・書体・音・動画
 ImageProvider.Web, ImageProvider.Standard | ViewResources か WindowedView（動画を開く・閉じるスレッドはプロセスの daemon の池で、仕事が無ければ終わる） | 動画と音の出口 → 画像の取得 | 済んだ画像だけを答え、動画も取得も始めない | HostFailureInjectionTest#oneFailingAudioOutputDoesNotKeepTheOtherVideosOpen, VideoAudioContractTest#replacingTheDocumentStopsTheStreamAndClosesTheOutput
-HttpImageFetcher | ImageProvider.Web | 知らせる口 → 始まっていない取得を失敗で終える → 自分で作ったスレッド | 取得を始めない（null） | HostFailureInjectionTest#aClosedImageFetcherStartsNothing
+ImageFetcher | ImageProvider.Web | 知らせる口 → 始まっていない取得を失敗で終える → 自分で作った取得のスレッド → 使っている中身（ImageStore へ返す） | 取得も復号も始めない（null） | HostFailureInjectionTest#aClosedImageFetcherStartsNothing, SharedImagesTest#theSameImageInEightViewsIsDecodedOnceAndHeldOnce
+ImageStore | EngineRuntime（エンジンの外の読み方は、自分の ImageFetcher） | 復号の池（動いている復号は捨てる）→ 画素 → 勘定。ビューと装置の後 | 復号を始めない | SharedImagesTest#theSameImageInEightViewsIsDecodedOnceAndHeldOnce, HostFailureInjectionTest#aClosedImageFetcherStartsNothing
 OverrideImages | ViewResources | 基底の ImageProvider.Web | 基底と同じ | VideoAudioContractTest#aThrowingAudioOutputDoesNotStopTheRestOfTheRelease
 FontSources | WindowedView | 始まっていない取得を失敗で終える → 取得のスレッド | 取得を始めない（null） | HostFailureInjectionTest#aClosedFontSourceStartsNoThreads
 WebFonts | ビューの文脈（文書を替える・閉じる） | 登録した面 → 読み直す出所 | 次の文書がそのまま使う | ViewOwnershipTest#loadingEndsTheOldDocumentsTimersHandlersAndFonts
@@ -70,6 +71,7 @@ ResourceAccount | 描画器 | 使用量を 0 にして予算から外す | 数�
 RectRenderer, RectStream, GpuRecordStore | GpuRenderBackend | バッファと描き方の設定 | 呼ばれない | GpuRendererFailureInjectionTest#everyCallOfFlatDrawingMayFail
 OwnedTextures | 層・画像・3D の部品 | 作ったテクスチャの逆順 | 作ると投げる | GpuRendererFailureInjectionTest#everyCallOfRetainedLayersMayFail, GpuRetainedLayersRecordingTest#shiftingLayersOfDifferentSizesKeepsNoTextures
 GpuWorkLayers, GpuRetainedLayers | GpuRenderBackend | 層のテクスチャ | 呼ばれない | GpuWorkLayersTest#resizeAndCloseReleaseEveryLayerOnce, GpuRendererFailureInjectionTest#everyCallOfRetainedLayersMayFail
+GpuImages | EngineRuntime（エンジンの外の描画器は自分で持つ） | 描画器が開いた物は先に閉じてある → 勘定 | 数えない | SharedTexturesTest#viewsOnOneGpuSendAnImageOnceAndHoldItOnce, GpuRendererFailureInjectionTest#everyCallOfFlatDrawingMayFail
 SceneImages | GpuRenderBackend | 画像のテクスチャ | 呼ばれない | GpuRendererFailureInjectionTest#everyCallOfFlatDrawingMayFail
 Scene3DRenderer, Scene3DRenderer.ViewTarget, Scene3DGeometry, Scene3DShadow, Scene3DPost, Scene3DPost.Chain | GpuRenderBackend（ViewTarget は 3D の領域 1 つ、Chain は後処理の大きさ 1 つ） | 作った逆順（領域の描画先と形状 → 影 → 画像 → 後処理 → 描き方の設定） | 呼ばれない | GpuRendererFailureInjectionTest#everyCallOfScenesMayFail, Scene3DRendererFramesTest#theResourcesOfRemovedScenesAreGivenBack
 #
@@ -90,7 +92,7 @@ GlfwGlPlatform | GlDevice か GlRootDevice | 前のコンテキストへ戻す �
 VkProcs, VkLoader | VkContext | ローダの参照 | 呼ばれない | VkFailureInjectionTest#everyCallOfTheContextMayFail
 VkContext | EngineDevices か VkSurfaceHost | GPU の終わりを待つ → 論理の装置 → 窓の面 → 知らせの口 → インスタンス → 知らせのメモリ → 関数の表 | 装置を作ると投げる | VkFailureInjectionTest#everyCallOfTheContextMayFail
 VkDevice | 描画器か VkSurfaceHost | GPU の終わりを待つ → 物の逆順 → 描き方の設定 → 呼び出しのメモリ → 文脈（受け取ったものだけ） | 作ると投げる | VkFailureInjectionTest#everyCallMayFailWhenTheDeviceClosesEverything, VkFailureInjectionTest#everyCallOnABorrowedDeviceMayFail
-VkBuffer, VkMappedBuffer, VkTexture, VkDevice.PipelineImpl, VkDevice.ExternalTexture | VkDevice（ExternalTexture はホストの画像で、画像の見方だけを持つ） | GPU の使い終わりの後に、見方 → 物 → メモリ | 何もしない | VkFailureInjectionTest#everyCallMayFailWhenEachThingIsClosedFirst, VkFailureInjectionTest#everyCallMayFailWhenTheDeviceClosesEverything
+VkBuffer, VkMappedBuffer, VkTexture, VkDevice.PipelineImpl | VkDevice（ホストの画像なら、画像の見方だけを持つ。分け合う画像は VkSharedImage が使う数を数え、最後の 1 つが壊す） | GPU の使い終わりの後に、見方 → 物 → メモリ | 何もしない | VkFailureInjectionTest#everyCallMayFailWhenEachThingIsClosedFirst, VkFailureInjectionTest#everyCallMayFailWhenTheDeviceClosesEverything
 VkPipelines | VkDevice | 描き方の設定と配置の逆順 | 呼ばれない | VkFailureInjectionTest#everyCallMayFailWhenTheDeviceClosesEverything
 VkStack | 呼び出し 1 回の try | 借りた位置へ戻す | 使わない | VkFailureInjectionTest#everyCallOfTheContextMayFail
 VkSwapchain | VkSurfaceHost | GPU の終わりを待つ → 画像の見方と合図 → スワップチェーン | 呼ばれない | VkFailureInjectionTest#everyCallOfAWindowMayFail, VkFailureInjectionTest#everyCallOfAClientSizedWindowMayFail

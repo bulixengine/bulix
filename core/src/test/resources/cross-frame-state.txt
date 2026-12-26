@@ -114,12 +114,12 @@ core/paint/gpu/GpuWorkLayers#slots,retiring,liveBytes,retiringBytes,frame | RESO
 core/paint/gpu/GpuWorkLayers | NONE | device textures clearNew budget grain created evicted refused overBudget reclaimed failed | 部品・設定（予算と刻み）・診断の数 | -
 platform/gpu/DirtyRanges#lo,hi,explicit | CARRY | GPU バッファの面（リングの 1 枚）ごとの、CPU 側の写しのまだ写していない範囲（M6a-7 C3。GL と Vulkan のバッファが共有） | 面へ写すとき範囲だけを写し、写したその面の範囲だけを消す。印を 1 度も付けない使い手には毎回全体を写す | DirtyRangesTest#randomWritesThroughTheRingMatchAFullCopyOnEverySegment
 platform/gpu/DirtyRanges | NONE | size | バッファの大きさ（不変） | -
-core/paint/gpu/ImageTextureCache#map | RESOURCE | 画像のテクスチャ | 画像の実体（同一性）と版 | ImageTextureCacheTest#keysCompareByIdentity, ImageTextureCacheTest#versionIsMutableAndClearForgetsEverything
-core/paint/gpu/ImageTextureCache | NONE | limit clock | 上限と LRU の時計 | -
+core/paint/gpu/GpuImages#images | RESOURCE | 書き換えない画像の GPU のテクスチャ（エンジンに 1 つ。M9-7） | （装置の組 shareGroup、画像の中身 ImageContent。値は鍵だけで決まる）。開いた描画器の全てが閉じたら壊す | SharedTexturesTest#viewsOnOneGpuSendAnImageOnceAndHoldItOnce, SharedTexturesTest#devicesThatCannotShareKeepTheirOwn
+core/paint/gpu/GpuCanvasImages#images | RESOURCE | この描画器が開いているテクスチャ（分け合う中身と、書き換わる画素の自分の分。M9-7） | 中身 ImageContent か、画素の面 Pixmap（同一性）と版。今描いていない分だけを、バイトの上限と描いていないフレーム数で手放す | SharedTexturesTest#visibleImagesAreSentOnceHoweverManyThereAre, SharedTexturesTest#imagesOutsideTheRepaintedAreaAreStillInUse, ExtensionRenderersGpuTest#repeatedUpdatesReuseOneTextureAndCloseReleasesEverything
+core/paint/resource/ImageStore#contents,loaded | RESOURCE | 復号した画像（エンジンに 1 つ。M9-7） | ファイルの中身（長さと SHA-256 と復号器）か、ホストの画素の配列（==）と大きさ。使うビューが無くなれば捨て、描いていない画素だけを上限で手放す | SharedImagesTest#theSameImageInEightViewsIsDecodedOnceAndHeldOnce, SharedImagesTest#imagesInUseBeyondTheLimitSettleAndStayDecoded, SharedImagesTest#imagesOffTheScreenAreDroppedAndDecodedAgainOnlyWhenDrawn
 core/paint/budget/ResourceAccount#seenTrims | NONE | 予算の低メモリの知らせの数のうち、この勘定が見た数（M9-2J。知らせを 1 回だけ返す求めにする。描く作業を飛ばさない） | - | -
 core/paint/gpu/GpuResources | NONE | gpu account seenCreated seenRefused workCeiling | 資源の勘定へ書く会計（M9-2J）。seen* は勘定へ差分を足すために前に書いた作った数・断った数を覚える診断の数で、描く作業を飛ばさない。作業用の層の予算は毎フレーム予算の空きから決め直す | -
 core/paint/software/SoftwareRenderBackend#seenCreated,account | NONE | 資源の勘定と、勘定へ差分を足すために前に書いた作った層の数（M9-2J。描く作業を飛ばさない） | - | -
-core/paint/gpu/GpuCanvas#externalTexCache | RESOURCE | ホストのテクスチャを包む実体 | ホストのテクスチャの番号 | -
 core/media/demux/MediaReader#last,lastIndex | RESOURCE | 最後に読んだ入力の塊（LRU の表を引く前の近道。M6i ②） | 塊の番号（値は入力のバイトと番号だけで決まる） | Mp4DemuxerTest#packetsMatchFfmpeg, HttpByteSourceTest#demuxesOverRangeRequestsLikeFfmpeg
 core/media/demux/VorbisDurations#prevMask | NONE | 包みの 1 バイト目の「前の窓が長い」のビットの位置（設定の見出しから作る定数。フレームを跨ぐ状態ではない） | - | -
 core/media/MediaPlayback | NONE | src element paused speed seekSerial seekMicros positionMicros durationMicros ended | 仕様が持てと決めた要素ごとの再生の状態（HTMLMediaElement の一時停止・位置・速さ。M6f-7H-2）で、作業を省くための記憶ではない。要素が今の src ごとに持ち（NodeRare#media）、参照がホストの再生の鍵になる | -

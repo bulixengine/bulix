@@ -127,6 +127,9 @@ class VkFailureInjectionTest {
                 GpuTexture fresh = d.createTexture(TextureDesc.rgba8(8, 8, true));
                 GpuFrame f = d.beginFrame();
                 try {
+                    GpuTexture image = d.createImage(TextureDesc.rgba8Linear(4, 4, false), direct(64)), shared = d.shareImage(image); // 分け合う画像（M9-7）
+                    things.add(shared);
+                    image.close(); // 作った側が先に閉じる
                     f.upload(fresh, 0, 0, 2, 2, direct(16));
                     GpuPass p = f.beginPass(color, i == 1 ? depth2 : depth, LoadOp.CLEAR, 0xFF112233, 1f, null);
                     try {
@@ -138,6 +141,8 @@ class VkFailureInjectionTest {
                     }
                     p = f.beginPass(color, LoadOp.LOAD, 0, null);
                     try {
+                        p.bind(flat, bindings(flat.desc().shader(), records, shared));
+                        p.drawInstanced(4, 1, 0);
                         p.bind(flat, bindings(flat.desc().shader(), records, fresh));
                         p.drawInstanced(4, 1, 0);
                         p.bind(lists, bindings(lists.desc().shader(), records, fresh));

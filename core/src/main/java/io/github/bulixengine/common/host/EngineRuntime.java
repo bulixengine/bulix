@@ -6,6 +6,8 @@ import io.github.bulixengine.internal.ViewSpec;
 import io.github.bulixengine.core.layout.LayoutTaskPool;
 import io.github.bulixengine.core.layout.LayoutWorkers;
 import io.github.bulixengine.core.paint.budget.ResourcePool;
+import io.github.bulixengine.core.paint.gpu.GpuImages;
+import io.github.bulixengine.core.paint.resource.ImageStore;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.ResourceBudget;
 import io.github.bulixengine.host.View;
@@ -26,7 +28,7 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.Internal
 public final class EngineRuntime implements EngineInstance {
 
-    /** ビューの間で分け合うもの（作業スレッド・総予算・動画の復号の口・GPU の装置）。 */
+    /** ビューの間で分け合うもの（作業スレッド・総予算・復号した画像・動画の復号の口・GPU の装置）。 */
     private final EngineResources shared;
     /** 開いているビュー（作った順。閉じたビューは自分で抜ける）。 */
     private final List<EngineSurface> views = new ArrayList<>();
@@ -40,7 +42,7 @@ public final class EngineRuntime implements EngineInstance {
         VideoDecoder decoder = spec.videoDecoder() != null ? spec.videoDecoder() : VideoDecoderBridge.installed();
         // 作業スレッドの池は最後に作る（ほかの部品を作れなかったときに池を残さない）
         LayoutWorkers workers = new LayoutWorkers(spec.workerThreads() > 0 ? spec.workerThreads() : LayoutTaskPool.defaultThreads());
-        this.shared = new EngineResources(owner, workers, budget, decoder, new EngineDevices());
+        this.shared = new EngineResources(owner, workers, budget, ImageStore.pooled(budget.pool()), GpuImages.of(budget.pool()), decoder, new EngineDevices());
     }
 
     @Override
@@ -126,6 +128,8 @@ public final class EngineRuntime implements EngineInstance {
         }
         if (!last) failures.throwAfter(new IllegalStateException("閉じ終えていないビューが残る（装置と作業スレッドは止めていない）。close() を呼び直す"));
         failures.attempt(shared.devices()::close); // 子のビューの描画器を全て閉じた後に、エンジンの装置を壊す
+        failures.attempt(shared.textures()::close);
+        failures.attempt(shared.images()::close);
         failures.attempt(shared.workers()::close);
         failures.throwIfAny();
     }

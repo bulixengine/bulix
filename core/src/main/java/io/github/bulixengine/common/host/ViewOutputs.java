@@ -17,11 +17,14 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * （{@link Draw}）で描く。大きさはビューに従い（{@link #resize}）、ビューを閉じれば閉じる（{@link #closeAll}）。
  */
 final class ViewOutputs {
-    /** 描画器 {@code b} へ、前に描いたもの {@code target} と比べて描く（ビューの描画器と同じ経路）。 */
-    @FunctionalInterface
+    /** ビューの描画器と同じ描く経路。 */
     interface Draw {
+        /** 描画器 {@code b} へ、前に描いたもの {@code target} と比べて描く。 */
         boolean on(RenderBackend b, DrawTarget target, FrameSnapshot frame, double drawTimeMs,
                    Collection<? extends ElementHandle> hidden);
+
+        /** 描画器 {@code b} が最後に描いた {@code target} の画素（引いた画像が揃うのを待つ）。 */
+        int[] pixels(RenderBackend b, DrawTarget target);
     }
 
     /** 描画器の作り手と持ち主（{@link ViewResources}）。 */
@@ -115,7 +118,12 @@ final class ViewOutputs {
             return o == null ? Optional.empty() : o.all().backends.texture(o.backend(), o.width(), o.height());
         }
 
-        @Override public int[] pixels() { return open().backend().pixmap().pixels(); }
+        @Override
+        public int[] pixels() {
+            Open o = open();
+            return o.draw().pixels(o.backend(), o.target());
+        }
+
         @Override public int pixelWidth() { return open().width(); }
         @Override public int pixelHeight() { return open().height(); }
         @Override public boolean isClosed() { return open == null; }

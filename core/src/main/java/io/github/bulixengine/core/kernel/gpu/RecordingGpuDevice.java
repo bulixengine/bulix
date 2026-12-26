@@ -40,6 +40,7 @@ public final class RecordingGpuDevice implements GpuDevice {
     private boolean closed;
     /** 作って閉じていないテクスチャの数（M9-2H。閉じ忘れと二重に閉じるのを試験で見る）。 */
     private int liveTextures;
+    private Object group = this;
 
     public RecordingGpuDevice() {
         this(new GpuCaps(true, false, false, false, 16384, true, 4));
@@ -111,6 +112,39 @@ public final class RecordingGpuDevice implements GpuDevice {
         return new Texture(desc.width(), desc.height(), desc.format(), 0, desc.samples(), desc.renderTarget(), true);
     }
 
+    /** 画像を分け合う組を決める（試験: 2 つの装置に同じ鍵を渡す）。 */
+    public RecordingGpuDevice shareGroup(Object group) {
+        this.group = group;
+        return this;
+    }
+
+    @Override
+    public Object shareGroup() {
+        return group;
+    }
+
+    @Override
+    public GpuTexture createImage(TextureDesc desc, ByteBuffer pixels) {
+        if (!inFrame) throw new IllegalStateException("フレームの外で画像を作った");
+        GpuTexture.checkImage(desc, pixels);
+        Texture t = (Texture) createTexture(desc);
+        pixels.get(pixels.position(), t.contents());
+        t.image = true;
+        log.add(new Command.Upload(0, 0, desc.width(), desc.height()));
+        return t;
+    }
+
+    @Override
+    public GpuTexture shareImage(GpuTexture image) {
+        Texture of = (Texture) image;
+        of.open();
+        if (!of.image) throw new IllegalArgumentException("createImage で作った画像でない");
+        liveTextures++;
+        Texture t = new Texture(of);
+        t.image = true;
+        return t;
+    }
+
     @Override
     public GpuTexture wrapExternal(long nativeHandle, int width, int height) {
         return new Texture(width, height, TextureFormat.RGBA8, nativeHandle, 1, false, false);
@@ -179,6 +213,20 @@ public final class RecordingGpuDevice implements GpuDevice {
         /** RGBA8 / R8（非 MSAA）の画素（左上原点・行は物理寸法の幅で詰める）。それ以外の形式・MSAA は null（内容の命令は使えない）。 */
         final byte[] pixels;
         boolean closed;
+        /** 書き換えない画像（{@link #createImage}）。 */
+        boolean image;
+
+        /** 画像 {@code of} と同じ中身を見る物。 */
+        Texture(Texture of) {
+            this.pw = this.w = of.pw;
+            this.ph = this.h = of.ph;
+            this.counted = true;
+            this.samples = 1;
+            this.renderTarget = false;
+            this.format = of.format;
+            this.handle = of.handle;
+            this.pixels = of.pixels;
+        }
 
         Texture(int w, int h, TextureFormat format, long handle, int samples, boolean renderTarget, boolean counted) {
             this.pw = this.w = w;
@@ -190,6 +238,11 @@ public final class RecordingGpuDevice implements GpuDevice {
             this.handle = handle;
             this.pixels = ((format == TextureFormat.RGBA8 || format == TextureFormat.RGBA8_SRGB || format == TextureFormat.R8) && samples == 1)
                     ? new byte[w * h * format.bytesPerPixel] : null;
+        }
+
+        Texture writable() {
+            if (image) throw new IllegalArgumentException("書き換えない画像へは描けない");
+            return this;
         }
 
         byte[] contents() {
@@ -252,7 +305,7 @@ public final class RecordingGpuDevice implements GpuDevice {
         public GpuPass beginPass(GpuTexture colorTarget, GpuTexture depthTarget, LoadOp load,
                                  int clearArgb, float clearDepth, int[] scissor) {
             live();
-            Texture t = (Texture) colorTarget;
+            Texture t = ((Texture) colorTarget).writable();
             t.open();
             if (depthTarget != null) {
                 Texture dt = (Texture) depthTarget;
@@ -286,7 +339,7 @@ public final class RecordingGpuDevice implements GpuDevice {
         @Override
         public void upload(GpuTexture dst, int x, int y, int w, int h, ByteBuffer src) {
             live();
-            Texture t = (Texture) dst;
+            Texture t = ((Texture) dst).writable();
             t.open();
             GpuTexture.checkRegion(t, x, y, w, h);
             int bpp = t.format.bytesPerPixel, row = w * bpp;
@@ -302,7 +355,7 @@ public final class RecordingGpuDevice implements GpuDevice {
         @Override
         public void copy(GpuTexture src, GpuTexture dst, int[] region) {
             live();
-            Texture s = (Texture) src, d = (Texture) dst;
+            Texture s = (Texture) src, d = ((Texture) dst).writable();
             s.open();
             d.open();
             GpuTexture.checkCopyable(s);

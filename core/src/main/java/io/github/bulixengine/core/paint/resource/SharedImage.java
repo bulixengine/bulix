@@ -1,0 +1,128 @@
+package io.github.bulixengine.core.paint.resource;
+
+import io.github.bulixengine.core.raster.DecodedBitmap;
+import io.github.bulixengine.core.raster.ExifOrientation;
+import io.github.bulixengine.core.raster.GifAnimation;
+import io.github.bulixengine.core.raster.ImageContent;
+import io.github.bulixengine.core.raster.ImageDecoder;
+import io.github.bulixengine.core.raster.Pixmap;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * 画像の中身 1 つ（M9-7。計画書 §2.3）: 描ける形の画素を 1 つだけ持ち、同じ中身を使うビューが分け合う。持ち主は {@link ImageStore}。
+ *
+ * <p>鍵は、ファイルの中身なら長さと SHA-256 と復号器、ホストの復号済みの画素なら配列の参照と大きさ（{@code SurfaceImage} の約束: 中身を変えたら
+ * 新しい配列で渡す）。{@code src} は鍵にしない（同じ中身を別の名前で引いても 1 つ、同じ名前の中身が変われば別の物）。画素を手放しても、この実体は
+ * 使うビューがある間は残り、復号し直した画素の名前（{@link Pixmap#content}）も同じなので、GPU へは送り直さない。</p>
+ */
+final class SharedImage implements ImageContent {
+
+    /**
+     * 復号した結果。
+     *
+     * @param image 事前乗算の画素と、ファイルの向き（EXIF）
+     * @param gif   GIF なら全フレーム（GIF でない・読めなければ null）
+     */
+    record Decoded(ImageProvider.Image image, @Nullable GifAnimation gif) {
+        long bytes() {
+            return image.pixmap().bytes() + (gif == null ? 0 : gif.bytes());
+        }
+    }
+
+    /** 画素を作る仕事（読めない中身なら null）。 */
+    interface Decoding {
+        @Nullable
+        Decoded run(SharedImage of) throws IOException;
+    }
+
+    private record FileKey(long a, long b, long c, long d, int length, ImageDecoder decoder) {}
+
+    /** 配列は参照の同一性で比べる（record の等しさ）。 */
+    private record PixelsKey(int[] argb, int width, int height) {}
+
+    final Object key;
+    /** 使っているもの（{@link ImageStore} の同期の中で書く）。 */
+    final List<ImageStore.User> users = new CopyOnWriteArrayList<>();
+    /** 今持っている画素（まだ・手放した・読めないなら null）。 */
+    @Nullable
+    volatile Decoded decoded;
+    /** 引き直せない（取得した）ファイルの中身。画素を手放した後に復号し直すために持つ。 */
+    @Nullable
+    volatile byte[] encoded;
+    /** {@link ImageStore} が数えたバイト（その同期の中で読み書きする）。 */
+    long counted;
+
+    SharedImage(Object key) {
+        this.key = key;
+    }
+
+    @Override
+    public boolean shown() {
+        for (ImageStore.User u : users) if (u.shown()) return true;
+        return false;
+    }
+
+    @Override
+    public long drawn() {
+        long last = 0;
+        for (ImageStore.User u : users) last = Math.max(last, u.drawn());
+        return last;
+    }
+
+    @Override
+    public boolean released() {
+        return users.isEmpty();
+    }
+
+    /** ファイルの中身 {@code data} の鍵。 */
+    static Object key(byte[] data, ImageDecoder decoder) {
+        try {
+            ByteBuffer h = ByteBuffer.wrap(MessageDigest.getInstance("SHA-256").digest(data));
+            return new FileKey(h.getLong(), h.getLong(), h.getLong(), h.getLong(), data.length, decoder);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e); // 全ての Java の実装が持つ（MessageDigest の仕様）
+        }
+    }
+
+    /** ホストの復号済みの画素の鍵。 */
+    static Object key(int[] argb, int width, int height) {
+        return new PixelsKey(argb, width, height);
+    }
+
+    /**
+     * 中身 {@code c}（null 可）が、もう {@code argb}（非事前乗算）と同じ画素を持つか。引くたびに新しい配列を作るホストで、同じ絵を写し直しては
+     * 描き直し続けることが無いようにする。
+     */
+    static boolean shows(@Nullable SharedImage c, int[] argb, int width, int height) {
+        Decoded d = c == null ? null : c.decoded;
+        if (d == null) return false;
+        Pixmap pm = d.image().pixmap();
+        if (pm.width() != width || pm.height() != height) return false;
+        int[] px = pm.pixels();
+        for (int i = 0; i < px.length; i++) if (px[i] != Pixmap.premultiply(argb[i])) return false;
+        return true;
+    }
+
+    /** ファイルの中身を復号する。向き（EXIF）を持つ画像は、向きを直した画素もここで作っておく（描画のスレッドで直さない）。 */
+    @Nullable
+    Decoded decode(byte[] data, ImageDecoder decoder) throws IOException {
+        GifAnimation gif = GifAnimation.looksLikeGif(data) ? GifAnimation.decode(data, decoder) : null;
+        DecodedBitmap bmp = decoder.decode(data);
+        if (bmp == null) return null;
+        int orientation = ExifOrientation.of(data);
+        Pixmap pixels = Pixmap.fromStraightArgb(bmp.width(), bmp.height(), bmp.argb()).named(this);
+        ExifOrientation.upright(pixels, orientation);
+        return new Decoded(new ImageProvider.Image(pixels, bmp.width(), bmp.height(), orientation), gif);
+    }
+
+    /** ホストの復号済みの画素（非事前乗算）を、描ける形（事前乗算）に写す。 */
+    Decoded premultiply(int[] argb, int width, int height) {
+        return new Decoded(new ImageProvider.Image(Pixmap.fromStraightArgb(width, height, argb).named(this), width, height), null);
+    }
+}

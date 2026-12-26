@@ -56,6 +56,7 @@ final class GpuResources {
         if (why == ResourceAccount.TRIM) {
             gpu.work.evictFree();
             gpu.dropRetained();
+            gpu.canvas().images.trim();
         } else {
             gpu.work.budget(workBudget());
             gpu.work.fit();
@@ -89,7 +90,7 @@ final class GpuResources {
         account.hold(ResourceAccount.GPU_RETAINED, gpu.retained.heldBytes());
         account.hold(ResourceAccount.GPU_ATLAS, gpu.canvas().atlasBytes());
         Scene3DRenderer worlds = gpu.scene3dRenderer();
-        account.hold(ResourceAccount.GPU_IMAGES, gpu.canvas().imageBytes() + (worlds == null ? 0L : worlds.heldBytes()));
+        account.hold(ResourceAccount.GPU_IMAGES, gpu.canvas().images.ownBytes() + (worlds == null ? 0L : worlds.heldBytes()));
         long overlay = 0;
         for (GpuTexture t : gpu.overlayTex.values()) overlay += 4L * t.width() * t.height();
         account.hold(ResourceAccount.GPU_OVERLAY, overlay);

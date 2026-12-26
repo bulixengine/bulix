@@ -37,7 +37,7 @@ public interface ViewOutput extends AutoCloseable {
     /** GPU の描画先なら、描いた色のテクスチャ（コピーなし。読んでよい期間は {@link View#texture()} と同じ）。CPU なら空。 */
     Optional<TextureHandle> texture();
 
-    /** 描いた画素（前乗算の ARGB。行は上から。{@link #pixelWidth()} × {@link #pixelHeight()}）。 */
+    /** 描いた画素（前乗算の ARGB。行は上から。{@link #pixelWidth()} × {@link #pixelHeight()}）。手元の画像を待つのは {@link View#pixels} と同じ。 */
     int[] pixels();
 
     int pixelWidth();

@@ -13,6 +13,11 @@ class RecordingGpuDeviceTest extends GpuDeviceContract {
         return new RecordingGpuDevice();
     }
 
+    @Override
+    protected GpuDevice peer(GpuDevice d) {
+        return new RecordingGpuDevice().shareGroup(d.shareGroup());
+    }
+
     /** 描画側が 1 フレームに RHI を呼ぶ形（レコードは直接バッファへ書き、パスは層ごと）。図形の数を変えても呼び出し数は同じ。 */
     private static int callsForOneFrame(int rows) {
         RecordingGpuDevice d = new RecordingGpuDevice();

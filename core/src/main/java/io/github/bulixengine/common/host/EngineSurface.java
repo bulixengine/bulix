@@ -364,7 +364,18 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         requireRender("openOutput()");
         synchronized (renderLock) { // 閉じるのと競って開いた出力を残さない
             if (closed.get()) throw new IllegalStateException("閉じたビュー");
-            return in(() -> open.outputs.open(devicePixelRatio, w, h, this::drawOn));
+            return in(() -> open.outputs.open(devicePixelRatio, w, h, new ViewOutputs.Draw() {
+                @Override
+                public boolean on(RenderBackend b, DrawTarget target, io.github.bulixengine.host.FrameSnapshot frame, double drawTimeMs,
+                                  java.util.Collection<? extends io.github.bulixengine.host.ElementHandle> hidden) {
+                    return drawOn(b, target, frame, drawTimeMs, hidden);
+                }
+
+                @Override
+                public int[] pixels(RenderBackend b, DrawTarget target) {
+                    return outputPixels(b, target);
+                }
+            }));
         }
     }
 
@@ -423,6 +434,28 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         return present(null, nowMs, force, null);
     }
 
+    /** 画像を待つ描き直しの回数の上限（引くたびに違う中身を返すホストの画像で終わらなくならない）。 */
+    private static final int SETTLE_ROUNDS = 16;
+
+    /**
+     * 描いた絵が引いた画像のうち、取得を待たないもの（ローカル・ホスト）が済むのを待って {@code redraw} で描き直すのを、届くものが無くなるまで
+     * 繰り返す（M9-7）。{@code manualTime()} のビューの描画（同じ入力なら同じ画素）と、画素を読む口（{@link #pixels} ほか）だけが使う。
+     */
+    private void settle(Runnable redraw) {
+        for (int i = 0; i < SETTLE_ROUNDS && !closed.get() && in(view::settleImages); i++) redraw.run();
+    }
+
+    /** ビューの描画器が最後に描いた絵を、画像が揃ったものにする（描いた時刻・除いた要素のまま。{@link #settle}）。 */
+    private void settleDrawn() {
+        DrawTarget last = view.drawn();
+        RenderFrame f = last.frame;
+        if (f == null || closed.get()) return;
+        double at = last.at;
+        ExcludedNodes without = last.exclude;
+        boolean latest = f == view.latestFrame();
+        settle(() -> paint(latest ? null : f, at, true, without)); // 見えないビューでも、求められた絵は揃える
+    }
+
     @Override
     public void stepLogic(double nowMs) {
         ViewClock.finite(nowMs);
@@ -472,28 +505,62 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         ExcludedNodes exclude = s.excluded(hidden);
         if (closed.get()) return false;
         run(view::noticeImages);
+        boolean drew = paintOutput(b, target, s.frame(), exclude, drawTimeMs);
+        if (drew && time.manual() != null) settle(() -> paintOutput(b, target, s.frame(), exclude, drawTimeMs));
+        return drew;
+    }
+
+    private boolean paintOutput(RenderBackend b, DrawTarget target, RenderFrame f, ExcludedNodes exclude, double at) {
         synchronized (renderLock) {
             if (closed.get()) return false; // 待つ間に閉じた（出力の描画器はもう閉じた）
             return in(() -> {
                 b.reclaim();
-                if (view.drawFrame(b, target, s.frame(), exclude, drawTimeMs, false) == null) return false;
+                if (view.drawFrame(b, target, f, exclude, at, false) == null) return false;
                 open.waitForHostRead(b);
                 return true;
             });
         }
     }
 
+    /** 追加の出力の画素（引いた画像が揃うのを待つ。{@link #pixels} と同じ）。 */
+    int[] outputPixels(RenderBackend b, DrawTarget target) {
+        requireRender("pixels()");
+        RenderFrame f = target.frame;
+        if (f != null) {
+            double at = target.at;
+            ExcludedNodes without = target.exclude;
+            settle(() -> paintOutput(b, target, f, without, at));
+        }
+        return b.pixmap().pixels();
+    }
+
     /**
-     * 描画の側: フレーム {@code f}（null なら最後に確定したもの）を時刻 {@code nowMs} で描き、描き終えたら描いたフレームの写しを公開して画素の
-     * 受け手・寿命の購読へ知らせる（{@link #frame}・{@link #render} の 1 つの経路）。
+     * 描画の側: フレーム {@code f}（null なら最後に確定したもの）を時刻 {@code nowMs} で描き、描き終えたら画素の受け手・寿命の購読へ知らせる
+     * （{@link #frame}・{@link #render} の 1 つの経路）。画像を待たない: まだ復号していない画像は、届いた次のフレームで描く。{@code manualTime()} の
+     * ビューだけは、同じ入力から同じ画素を出すために、取得を待たない画像が揃うまで描き直してから知らせる（M9-7）。
      */
     private boolean present(RenderFrame f, double nowMs, boolean force, ExcludedNodes exclude) {
-        boolean drew;
+        boolean drew = paint(f, nowMs, force, exclude);
+        if (drew && time.manual() != null) settle(() -> paint(f, nowMs, force, exclude));
+        synchronized (renderLock) {
+            if (closed.get()) return false; // フレームの間に別のスレッドが閉じた: 知らせない
+            ViewResources r = open;
+            if (drew && r.sink != null) {
+                var pm = r.backend().pixmap();
+                r.sink.accept(pm.pixels(), pm.width(), pm.height());
+            }
+        }
+        life.notifyRender(l -> l.onFrame(nowMs, drew));
+        return drew;
+    }
+
+    /** ビューの描画器へ描き、描いたフレームの写しを公開する。描いたか。 */
+    private boolean paint(RenderFrame f, double nowMs, boolean force, ExcludedNodes exclude) {
         synchronized (renderLock) { // 描く間は閉じる側が描画器・画像・音の出口を閉じない（M6f-7H-1）
             if (closed.get()) return false;
             ViewResources r = open;
             RenderBackend backend = r.backend();
-            drew = in(() -> {
+            return in(() -> {
                 backend.reclaim(); // 予算の求めがあれば、描く前に返す（描かないフレームでも。M9-2J）
                 if (f == null && !force && view.hidden()) return false; // 見えないビューは、フレームを指されたときだけ描く（M6f-12）
                 var p = view.drawFrame(backend, f, exclude, nowMs, force);
@@ -502,14 +569,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
                 r.waitForHostRead(backend);
                 return true;
             });
-            if (closed.get()) return false; // フレームの間に別のスレッドが閉じた: 知らせない
-            if (drew && r.sink != null) {
-                var pm = backend.pixmap();
-                r.sink.accept(pm.pixels(), pm.width(), pm.height());
-            }
         }
-        life.notifyRender(l -> l.onFrame(nowMs, drew));
-        return drew;
     }
 
     @Override
@@ -549,10 +609,22 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         }
     };
 
-    @Override public int[] pixels() { requireRender("pixels()"); return backend().pixmap().pixels(); }
+    @Override
+    public int[] pixels() {
+        requireRender("pixels()");
+        settleDrawn();
+        return backend().pixmap().pixels();
+    }
+
     @Override public int pixelWidth() { return ViewOutputs.pixels(w, view.devicePixelRatio()); }
     @Override public int pixelHeight() { return ViewOutputs.pixels(h, view.devicePixelRatio()); }
-    @Override public void writePng(Path file) throws IOException { requireRender("writePng()"); backend().writePng(file); }
+
+    @Override
+    public void writePng(Path file) throws IOException {
+        requireRender("writePng()");
+        settleDrawn();
+        backend().writePng(file);
+    }
 
     // ---- 文書の寿命 ----
 

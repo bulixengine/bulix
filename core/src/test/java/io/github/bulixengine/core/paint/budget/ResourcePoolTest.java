@@ -86,19 +86,27 @@ class ResourcePoolTest {
         assertTrue(a.pending());
     }
 
-    /** 低メモリの知らせは、再生成できる資源を持つ勘定に 1 度だけ {@code TRIM} を渡す。持たない勘定は知らせを見たことにするだけ。 */
+    /**
+     * 低メモリの知らせは、ビューの描画器の全てに 1 度だけ {@code TRIM} を渡す（自分の勘定に返せる物が無くても、ビューの間で分け合うテクスチャを
+     * 閉じる。M9-7）。分け合う資源の勘定は、持っているときだけ。
+     */
     @Test
     void trimIsDeliveredOncePerAccount() {
         ResourcePool pool = new ResourcePool(ResourcePool.UNLIMITED, ResourcePool.UNLIMITED);
-        ResourceAccount a = pool.open("a"), b = pool.open("b");
+        ResourceAccount a = pool.open("a"), b = pool.open("b"), empty = pool.openShared("textures"), images = pool.openShared("images");
         a.hold(ResourceAccount.CPU_RETAINED, MB);
         b.hold(ResourceAccount.CPU_SCREEN, MB);
+        images.hold(ResourceAccount.CPU_IMAGES, MB);
         pool.trim();
-        assertTrue(a.pending());
-        assertFalse(b.pending());
-        assertEquals(ResourceAccount.TRIM, a.takeReclaim());
-        assertEquals(ResourceAccount.NONE, a.takeReclaim());
-        assertEquals(ResourceAccount.NONE, b.takeReclaim());
+        for (ResourceAccount r : new ResourceAccount[]{a, b, images}) {
+            assertTrue(r.pending());
+            assertEquals(ResourceAccount.TRIM, r.takeReclaim());
+            assertFalse(r.pending());
+            assertEquals(ResourceAccount.NONE, r.takeReclaim());
+        }
+        assertFalse(empty.pending());
+        assertEquals(ResourceAccount.NONE, empty.takeReclaim());
+        assertEquals(2, pool.usage().views(), "分け合う資源の勘定はビューに数えない");
         a.count(0, MB);
         assertEquals(MB, pool.usage().reclaimedBytes());
     }

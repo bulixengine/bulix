@@ -5,7 +5,10 @@ import io.github.bulixengine.web.HTMLMediaElement;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.media.VideoFeed;
 import io.github.bulixengine.core.media.VideoSource;
+import io.github.bulixengine.core.paint.resource.ImageFetcher;
+import io.github.bulixengine.core.paint.resource.ImageFiles;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
+import io.github.bulixengine.core.paint.resource.ImageStore;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -117,7 +120,9 @@ class MediaLifetimeTest {
         static Page open(String html) {
             Decoder decoder = new Decoder();
             AtomicLong gifClock = new AtomicLong();
-            ImageProvider.Web web = new ImageProvider.Web(true).videoSource(decoder, Runnable::run);
+            // GIF は呼んだスレッドで復号する（背景で読むと、最初のフレームに間に合うかが時間で変わる。M9-7）
+            ImageProvider.Web web = new ImageProvider.Web(new ImageFetcher(ImageStore.direct(), true, ImageFiles.DEFAULT, null, null), true)
+                    .videoSource(decoder, Runnable::run);
             web.clock(gifClock::get);
             StandaloneHost host = new StandaloneHost(html, 120, 60, FontResolver.FALLBACK).images(web);
             host.clock(new Clock.Manual());

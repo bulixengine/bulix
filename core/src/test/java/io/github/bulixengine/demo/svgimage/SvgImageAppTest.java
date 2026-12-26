@@ -35,7 +35,7 @@ class SvgImageAppTest {
             SvgImageApp.wire(view);
             Clock.Manual clock = new Clock.Manual(1_000_000_000L);
             view.clock(clock);
-            view.frame(clock.millis(), cpu, true);
+            frame(view, cpu, clock);
             var doc = view.document();
             Element image = doc.getElementById("play");
             DOMRect svg = doc.getElementById("playsvg").getBoundingClientRect();
@@ -96,8 +96,14 @@ class SvgImageAppTest {
         view.mouseButton(false, 0);
         for (int i = 0; i < 2; i++) { // 1 つめのフレームでクリックを配り、書き換えた属性は次のフレームで描く
             clock.advanceMillis(16);
-            view.frame(clock.millis(), cpu, true);
+            frame(view, cpu, clock);
         }
+    }
+
+    /** 頁のフォルダの画像（背景で読む。M9-7）が揃うまで描く。 */
+    private static void frame(StandaloneHost view, SoftwareRenderBackend cpu, Clock.Manual clock) {
+        view.frame(clock.millis(), cpu, true);
+        while (view.settleImages()) view.frame(clock.millis(), cpu, true);
     }
 
     private static int pixel(SoftwareRenderBackend cpu, int[] at) {

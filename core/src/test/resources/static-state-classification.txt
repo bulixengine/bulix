@@ -36,7 +36,6 @@ core/paint/model/BlendMode.java#BY_KEYWORD | IMMUTABLE_TABLE | 静的初期化�
 core/paint/port/GpuCoverage.java#KINDS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/paint/gpu/RectStream.java#ZERO4 | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/paint/model/Corners.java#ZERO_RAW | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-core/paint/resource/CropImages.java#CACHE | LOCKED | アクセスするメソッドが synchronized
 core/paint/emit/ShapeGeometry.java#ZERO_F4 | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/paint/software/TextRaster.java#NO_RADII | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/paint/software/SceneRasterizer.java#ZERO4 | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）

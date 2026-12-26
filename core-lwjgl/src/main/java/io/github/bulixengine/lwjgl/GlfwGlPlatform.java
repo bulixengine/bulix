@@ -15,6 +15,8 @@ import org.lwjgl.system.MemoryUtil;
 final class GlfwGlPlatform implements GlPlatform {
     private final Glfw glfw;
     private final boolean hostManaged;
+    /** 物を分け合う組（ホストの窓か、エンジンの根の窓。分け合わなければ自分）。 */
+    private final Object shareGroup;
     private final LwjglGlApi gl;
     private final OwnedResources mine = new OwnedResources();
     private long window;
@@ -26,6 +28,7 @@ final class GlfwGlPlatform implements GlPlatform {
     GlfwGlPlatform(Glfw glfw, int widthPx, int heightPx, float dpr, boolean visible, String title, long shareWith, boolean resizable) {
         this.glfw = glfw;
         this.hostManaged = shareWith != MemoryUtil.NULL;
+        this.shareGroup = hostManaged ? new SharedWith(shareWith) : this;
         this.prevContext = glfw.currentContext();
         this.prevCaps = glfw.capabilities();
         try {
@@ -59,6 +62,14 @@ final class GlfwGlPlatform implements GlPlatform {
         long gone = window;
         window = MemoryUtil.NULL;
         glfw.destroyWindow(gone);
+    }
+
+    /** GLFW の窓 {@code window} のコンテキストと物を分け合う組。 */
+    private record SharedWith(long window) { }
+
+    @Override
+    public Object shareGroup() {
+        return shareGroup;
     }
 
     @Override

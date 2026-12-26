@@ -10,7 +10,6 @@ import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.media.VideoFeed;
 import io.github.bulixengine.core.media.VideoSource;
 import io.github.bulixengine.core.net.SafeHttpClient;
-import io.github.bulixengine.core.paint.resource.HttpImageFetcher;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.font.FontSources;
@@ -176,7 +175,7 @@ class HostFailureInjectionTest {
     @Test
     void oneFailingAudioOutputDoesNotKeepTheOtherVideosOpen() {
         Faults faults = new Faults();
-        ImageProvider.Web images = ImageProvider.web(false, null, io.github.bulixengine.core.net.ClasspathResources.ENGINE_ONLY);
+        ImageProvider.Web images = new ImageProvider.Web(false);
         images.videoSource(videos(faults), Runnable::run).audio(item -> () -> output(faults));
         StandaloneHost host = new StandaloneHost("<video src='http://a.test/1.mp4' style='width:8px;height:8px'></video>"
                 + "<video src='http://a.test/2.mp4' style='width:8px;height:8px'></video>", 40, 30).images(images);
@@ -234,12 +233,15 @@ class HostFailureInjectionTest {
     /** 不具合: 閉じた取得の口に聞くと投げ、取得中の数が戻らなかった。 */
     @Test
     void aClosedImageFetcherStartsNothing() {
-        HttpImageFetcher fetcher = new HttpImageFetcher(new SafeHttpClient(NetworkPolicy.permissive()));
-        fetcher.close();
-        fetcher.close();
-        assertNull(fetcher.fetched("http://127.0.0.1:1/a.png"));
-        assertNull(fetcher.fetched("http://127.0.0.1:1/a.png"));
-        assertEquals(0, fetcher.pending());
+        ImageProvider.Web images = new ImageProvider.Web(true);
+        images.close();
+        images.close();
+        for (int i = 0; i < 2; i++) {
+            assertNull(images.load("http://127.0.0.1:1/a.png", 1, 1));
+            assertNull(images.load("data:image/png;base64,AAAA", 1, 1));
+        }
+        assertEquals(0, images.fetcher().pending());
+        assertTrue(images.fetcher().awaitLocal(), "復号も始めない（待つものが無い）");
     }
 
     /** 不具合: 閉じた書体の出所に聞くと、取得のスレッドの池を作り直して残した。 */

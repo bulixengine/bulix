@@ -23,7 +23,7 @@ import java.util.Map;
  * （{@link PanelImage}）は窓ごとに解像度が違うので窓と板の組ごとに持ち、変わった範囲を上げる。
  */
 final class SceneImages implements AutoCloseable {
-    /** 使われなくなった画像のテクスチャを手放すまでのフレーム数。 */
+    /** 使われなくなった画像のテクスチャを手放すまでのフレーム数（捨てた画像はすぐ手放す。{@link #keepOnly}）。 */
     static final long IDLE_FRAMES = 300;
 
     private static final class Entry {
@@ -65,8 +65,11 @@ final class SceneImages implements AutoCloseable {
         if (!panels.isEmpty()) GpuOwnership.releaseIf(panels.values(), this::idle, this::dropped, textures::release);
     }
 
-    /** これから描くフレームに無い窓の、板の絵を手放す。 */
+    /** これから描くフレームに無い窓の、板の絵を手放す。捨てた画像（{@link Texture3D#isDisposed}）は、映す写しがもう使わなければ手放す。 */
     void keepOnly(Scene3DSnapshots shown) {
+        if (!images.isEmpty()) {
+            GpuOwnership.releaseIf(images.entrySet(), e -> e.getKey().isDisposed() && !shown.uses(e.getKey()), e -> dropped(e.getValue()), textures::release);
+        }
         if (panels.isEmpty()) return;
         GpuOwnership.releaseIf(panels.entrySet(), e -> shown.get(e.getKey().viewport) == null, e -> dropped(e.getValue()), textures::release);
     }

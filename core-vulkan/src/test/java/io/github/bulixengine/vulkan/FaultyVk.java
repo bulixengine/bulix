@@ -392,8 +392,7 @@ final class FaultyVk implements VkProcs {
             }
             case "vkWaitForFences" -> await(i64((long) a[2], 0));
             case "vkDeviceWaitIdle" -> {
-                for (Work w : pending) signaled.add(w.fence);
-                pending.clear();
+                while (!pending.isEmpty()) finish(pending.removeFirst());
             }
             case "vkGetQueryPoolResults" -> put((long) a[5], 8, 1_000_000L);
             case "vkGetSwapchainImagesKHR" -> {
@@ -434,7 +433,7 @@ final class FaultyVk implements VkProcs {
         long cmd = i64(i64(info, VkSubmitInfo.pCommandBuffers), 0);
         Cmd c = cmds.get(cmd);
         if (!c.executable) faults.misuse("閉じていないコマンドバッファを出した");
-        if (signaled.contains(fence)) faults.misuse("合図したままのフェンスで出した");
+        if (fence != 0L && signaled.contains(fence)) faults.misuse("合図したままのフェンスで出した");
         if (i32(info, VkSubmitInfo.waitSemaphoreCount) == 1) consume(i64(i64(info, VkSubmitInfo.pWaitSemaphores), 0));
         Set<Long> uses = closure(c.uses);
         for (long h : uses) check("vkQueueSubmit", h);
@@ -461,7 +460,12 @@ final class FaultyVk implements VkProcs {
         int at = -1;
         for (int i = 0; i < pending.size(); i++) if (pending.get(i).fence == fence) at = i;
         if (at < 0 && !signaled.contains(fence)) faults.misuse("合図の来ないフェンスを待った");
-        for (int i = 0; i <= at; i++) signaled.add(pending.removeFirst().fence);
+        for (int i = 0; i <= at; i++) finish(pending.removeFirst()); // 1 つのキューなので、先に出した仕事も終わっている
+    }
+
+    /** 仕事 {@code w} が終わった（フェンスなしで出したものは、後のフェンスの合図で終わりと分かる）。 */
+    private void finish(Work w) {
+        if (w.fence != 0L) signaled.add(w.fence);
     }
 
     private int acquire(long swapchain, long semaphore, long out) {

@@ -77,6 +77,7 @@ public final class VkDevice implements GpuDevice {
     private final VkMappedBuffer[] uploadArenas;
     private final int[] uploadCursors;
     private VkMappedBuffer readbackStaging;
+    private final VkImageUploads images;
 
     // タイムスタンプ計測
     private final long timestampPool;
@@ -144,6 +145,7 @@ public final class VkDevice implements GpuDevice {
 
             this.commandPools = new long[ringSize];
             this.commandBuffers = new long[ringSize];
+            this.images = new VkImageUploads(this, commandPools);
             this.fences = new long[ringSize];
             this.fenceSubmitSeq = new long[ringSize];
             this.fenceSubmitted = new boolean[ringSize];
@@ -162,14 +164,7 @@ public final class VkDevice implements GpuDevice {
                     commandPools[i] = VkNames.create(stack, mine, "vkCreateCommandPool", p -> vk.vkCreateCommandPool(ctx.device, cpCi.address(), 0L, p),
                             h -> vk.vkDestroyCommandPool(ctx.device, h, 0L));
 
-                    MemorySegment cbAi = s.calloc(VkCommandBufferAllocateInfo.SIZEOF);
-                    putInt(cbAi, VkCommandBufferAllocateInfo.sType, VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO);
-                    putLong(cbAi, VkCommandBufferAllocateInfo.commandPool, commandPools[i]);
-                    putInt(cbAi, VkCommandBufferAllocateInfo.level, VK_COMMAND_BUFFER_LEVEL_PRIMARY);
-                    putInt(cbAi, VkCommandBufferAllocateInfo.commandBufferCount, 1);
-                    MemorySegment cb = s.calloc(8);
-                    VkContext.vkCheck(vk.vkAllocateCommandBuffers(ctx.device, cbAi.address(), cb.address()), "vkAllocateCommandBuffers"); // 池と一緒に消える
-                    commandBuffers[i] = cb.get(JAVA_LONG, 0);
+                    commandBuffers[i] = VkImageUploads.commandBuffer(ctx, stack, commandPools[i]);
 
                     MemorySegment fCi = s.calloc(VkFenceCreateInfo.SIZEOF);
                     putInt(fCi, VkFenceCreateInfo.sType, VK_STRUCTURE_TYPE_FENCE_CREATE_INFO);
@@ -277,7 +272,32 @@ public final class VkDevice implements GpuDevice {
         if (nativeHandle == 0L || width <= 0 || height <= 0) {
             throw new IllegalArgumentException("invalid external texture: handle=" + nativeHandle + " " + width + "x" + height);
         }
-        return new ExternalTexture(nativeHandle, width, height);
+        return new VkTexture(this, nextUid++, nativeHandle, width, height);
+    }
+
+    @Override
+    public GpuTexture createImage(TextureDesc desc, ByteBuffer pixels) {
+        if (closed) throw new IllegalStateException("closed");
+        if (!inFrame) throw new IllegalStateException("フレームの外で画像を作った");
+        if (desc.width() > caps.maxTextureSize() || desc.height() > caps.maxTextureSize()) throw new IllegalArgumentException("texture too large: " + desc);
+        int bytes = GpuTexture.checkImage(desc, pixels);
+        return new VkTexture(this, nextUid++, images.send(currentSeg, desc, pixels, bytes));
+    }
+
+    @Override
+    public GpuTexture shareImage(GpuTexture image) {
+        if (closed) throw new IllegalStateException("closed");
+        VkSharedImage of = ((VkTexture) image).shared();
+        of.share();
+        return new VkTexture(this, nextUid++, of);
+    }
+
+    /** 同じ {@code VkDevice} とキューの上の装置の組（1 つのキューなので、先に出した中身を後の提出が読める）。 */
+    private record ShareGroup(long device, long queue) {}
+
+    @Override
+    public Object shareGroup() {
+        return new ShareGroup(ctx.device, ctx.graphicsQueue);
     }
 
     @Override
@@ -288,7 +308,6 @@ public final class VkDevice implements GpuDevice {
 
     @Override
     public long nativeHandle(GpuTexture texture) {
-        if (texture instanceof ExternalTexture ext) return ext.handle;
         return ((VkTexture) texture).image;
     }
 
@@ -316,6 +335,7 @@ public final class VkDevice implements GpuDevice {
             commands.waitFence(fences[seg], FENCE_TIMEOUT_NS, "vkWaitForFences");
             fenceSubmitted[seg] = false;
             completedSeq = Math.max(completedSeq, fenceSubmitSeq[seg]);
+            images.finished(seg);
             harvestTimestamp(seg);
         }
         drainRetired();
@@ -350,6 +370,7 @@ public final class VkDevice implements GpuDevice {
 
     /** 面 {@code seg} のコマンドプールと UBO・転送の位置を戻し、記録を始め直す。 */
     void restartSegment(int seg, long cmd) {
+        images.restart(seg);
         VkContext.vkCheck(vk.vkResetCommandPool(ctx.device, commandPools[seg], 0), "vkResetCommandPool");
         uboCursors[seg] = 0;
         uploadCursors[seg] = 0;
@@ -545,23 +566,6 @@ public final class VkDevice implements GpuDevice {
         readbackStaging = mapped(Math.max(65536, bytes), VK_BUFFER_USAGE_TRANSFER_DST_BIT);
         retire(old);
         return readbackStaging;
-    }
-
-    private static final class ExternalTexture implements GpuTexture {
-        final long handle;
-        final int w;
-        final int h;
-
-        ExternalTexture(long handle, int w, int h) {
-            this.handle = handle;
-            this.w = w;
-            this.h = h;
-        }
-
-        @Override public int width() { return w; }
-        @Override public int height() { return h; }
-        @Override public TextureFormat format() { return TextureFormat.RGBA8; }
-        @Override public void close() { /* 呼び出し元所有の外部ハンドルのため破棄しない */ }
     }
 
     /** パイプラインの記述と、それが使うシェーダー（実体は {@link VkPipelines} がデバイス破棄まで保持して共有する）。 */

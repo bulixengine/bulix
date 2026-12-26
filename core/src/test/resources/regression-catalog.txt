@@ -822,3 +822,10 @@ M9-3B | MotionShorthandsTest#aLaterShorthandResetsTheLonghands | 後に書いた
 M9-3B | MotionShorthandsTest#anEndlessAnimationWithoutADurationIsOver | 長さが 0 の animation を infinite で書くと、1 ミリ秒の回が終わらず、毎フレーム描き直した
 M9-3B | MotionShorthandsTest#theTimingComesFromTheLastKnownGroup | 長さを書かない animation が 1 秒動き、カンマで並べた animation-name はどれも動かなかった
 M9-3B | MotionShorthandsTest#theShorthandIsSerializedInItsShortestForm | getComputedStyle の transition・animation が、書いた字句のままだった
+M9-7 | ExtensionRenderersGpuTest#aHostTextureHandleWiderThanAnIntIsDrawn | §1.2 の 31: 要素の描き手が Vulkan のテクスチャを返すと、64 ビットの持ち手を黙って断り、何も描かれず知らせも無かった（実機の画素は GL・Vulkan の SharedImagesOnGpuContract が CPU の描画と比べる）
+M9-7 | SceneTextureDisposeTest#replacingAndDisposingATextureEveryFrameKeepsOneOnTheGpu,SceneTextureDisposeTest#aTextureNoMaterialUsesIsReleasedByTheNextFrame | §1.2 の 32: 3D の画像に捨てる口が無く、毎フレーム替えると使わなくなった画像が 300 フレームの間 GPU に積もった（1024² を 120 回で 480 MiB）
+M9-7 | SharedImagesTest#theFirstPaintOfTwoHundredLocalImagesDecodesNothingOnTheDrawThread | ローカルとホストの画像を描画のスレッドで復号し、画像 200 枚の頁の最初の 1 フレームが 290〜740 ms 止まった
+M9-7 | SharedImagesTest#imagesInUseBeyondTheLimitSettleAndStayDecoded | 使っている画像が 128 枚を超えると全てを捨て、描くたびに復号し直した
+M9-7 | SharedTexturesTest#visibleImagesAreSentOnceHoweverManyThereAre,SharedTexturesTest#imagesOutsideTheRepaintedAreaAreStillInUse | 画像が 65 枚を超えると、描き直すたびに GPU へ送り直した（400 枚で GL 19 ms・Vulkan 71 ms）
+M9-7 | SharedImagesTest#theSameImageInEightViewsIsDecodedOnceAndHeldOnce,SharedTexturesTest#viewsOnOneGpuSendAnImageOnceAndHoldItOnce | 同じ画像をビューの数だけヒープと GPU に写して持ち、ヒープの分は使用量にも入らなかった（16 MiB の画像を 8 ビューで +149 MiB）
+M9-7 | SharedImagesTest#aHostImageTooLargeToHoldDoesNotStopThePage | ホストが一辺 8,192 を超える画素を返すと、描画が毎フレーム例外で止まり、頁の全てが描かれなかった

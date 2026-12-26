@@ -4,10 +4,10 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 描画器 1 つの資源の勘定（M9-2J）: 分類ごとの今のバイトを予算（{@link ResourcePool}）へ知らせ、置き場が使ってよい量を聞き、予算が求めたら
+ * 描画器 1 つか、ビューの間で分け合う画像（{@link ResourcePool#openShared}。M9-7）の資源の勘定（M9-2J）: 分類ごとの今のバイトを予算（{@link ResourcePool}）へ知らせ、置き場が使ってよい量を聞き、予算が求めたら
  * 返す。書くのは持ち主の描画器（描くスレッド）だけで、読むのは予算の同期の中。
  *
- * <p><b>分類</b>: CPU は画面の画素（{@link #CPU_SCREEN}）と保つ層のタイル・作業用の画素（{@link #CPU_RETAINED}。再生成できる）。GPU は
+ * <p><b>分類</b>: CPU は画面の画素（{@link #CPU_SCREEN}）と保つ層のタイル・作業用の画素（{@link #CPU_RETAINED}。再生成できる）・復号した画像（{@link #CPU_IMAGES}。M9-7）。GPU は
  * 主の描画先（{@link #GPU_TARGET}）・作業用の層（{@link #GPU_WORK}。再生成できる。GPU が使い終えるのを待つ閉じた層は数えない）・保つ層
  * （{@link #GPU_RETAINED}。再生成できる）・字形のアトラス・画像のテクスチャ・CPU の画素を重ねるテクスチャ。</p>
  *
@@ -15,19 +15,22 @@ import java.util.Map;
  * {@link #headroom} で上限を決め、予算に削られたら {@link #starve} で知らせ、描いた後に {@link #hold} で今のバイトを書く。</p>
  */
 public final class ResourceAccount {
-    public static final int CPU_SCREEN = 0, CPU_RETAINED = 1, GPU_TARGET = 2, GPU_WORK = 3, GPU_RETAINED = 4, GPU_ATLAS = 5, GPU_IMAGES = 6,
-            GPU_OVERLAY = 7, CATEGORIES = 8;
-    static final String[] NAMES = {"cpu.screen", "cpu.retained", "gpu.target", "gpu.work", "gpu.retained", "gpu.atlas", "gpu.images", "gpu.overlay"};
-    static final int[] KIND = {ResourcePool.CPU, ResourcePool.CPU, ResourcePool.GPU, ResourcePool.GPU, ResourcePool.GPU, ResourcePool.GPU,
-            ResourcePool.GPU, ResourcePool.GPU};
-    /** 再生成できる（予算が求めたら返す）分類。 */
-    private static final boolean[] RECLAIMABLE = {false, true, false, true, true, false, false, false};
+    public static final int CPU_SCREEN = 0, CPU_RETAINED = 1, CPU_IMAGES = 2, GPU_TARGET = 3, GPU_WORK = 4, GPU_RETAINED = 5, GPU_ATLAS = 6,
+            GPU_IMAGES = 7, GPU_OVERLAY = 8, CATEGORIES = 9;
+    static final String[] NAMES = {"cpu.screen", "cpu.retained", "cpu.images", "gpu.target", "gpu.work", "gpu.retained", "gpu.atlas", "gpu.images",
+            "gpu.overlay"};
+    static final int[] KIND = {ResourcePool.CPU, ResourcePool.CPU, ResourcePool.CPU, ResourcePool.GPU, ResourcePool.GPU, ResourcePool.GPU,
+            ResourcePool.GPU, ResourcePool.GPU, ResourcePool.GPU};
+    /** 再生成できる（予算が求めたら返す）分類。画像は、描いていないものだけを返す（描いているものは上限を超えても持つ）。 */
+    private static final boolean[] RECLAIMABLE = {false, true, true, false, true, true, false, false, false};
 
     /** {@link #takeReclaim} の答え: 何もしない・低メモリの知らせ（再生成できる資源を全て返す）・使ってよい量を超えた（超えた分を返す）。 */
     public static final int NONE = 0, TRIM = 1, OVER = 2;
 
     private final ResourcePool pool;
     private final String name;
+    /** ビューの描画器の勘定か（偽ならビューの間で分け合う資源の勘定。ビューの数に数えない）。 */
+    final boolean view;
     // 予算の同期の中で読み書きする
     final long[] held = new long[CATEGORIES];
     final long[] own = new long[2], peak = new long[2];
@@ -38,9 +41,10 @@ public final class ResourceAccount {
     private final boolean[] starvedNow = new boolean[2];
     private volatile Runnable waker = () -> { };
 
-    ResourceAccount(ResourcePool pool, String name) {
+    ResourceAccount(ResourcePool pool, String name, boolean view) {
         this.pool = pool;
         this.name = name;
+        this.view = view;
         this.seenTrims = pool.trims();
     }
 
@@ -104,7 +108,7 @@ public final class ResourceAccount {
             long trims = pool.trims();
             if (seenTrims != trims) {
                 seenTrims = trims;
-                if (reclaimable() > 0) return TRIM;
+                if (view || reclaimable() > 0) return TRIM; // ビューの描画器は、分け合う画像も手放す（M9-7。自分の勘定には無い）
             }
             for (int kind = 0; kind < 2; kind++) if (own[kind] > pool.allowance(this, kind) && reclaimable(kind) > 0) return OVER;
             return NONE;
@@ -142,7 +146,7 @@ public final class ResourceAccount {
     public ResourcePool.Usage usage() {
         synchronized (pool) {
             return new ResourcePool.Usage(own[ResourcePool.CPU], own[ResourcePool.GPU], peak[ResourcePool.CPU], peak[ResourcePool.GPU], allocations,
-                    reclaimedBytes, closed ? 0 : 1, named(held));
+                    reclaimedBytes, closed || !view ? 0 : 1, named(held));
         }
     }
 

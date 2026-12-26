@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.paint.resource;
 
 import io.github.bulixengine.core.net.ClasspathResources;
+import io.github.bulixengine.core.net.SafeHttpClient;
 import io.github.bulixengine.core.net.ResourceUrls;
 
 import io.github.bulixengine.core.paint.model.PaintItem;
@@ -11,21 +12,16 @@ import io.github.bulixengine.core.media.VideoPlayer;
 import io.github.bulixengine.core.net.DataUri;
 import io.github.bulixengine.core.net.MediaUrls;
 import io.github.bulixengine.core.raster.GifAnimation;
-import io.github.bulixengine.core.raster.DecodedBitmap;
 import io.github.bulixengine.core.raster.ExifOrientation;
-import io.github.bulixengine.core.raster.ImageDecoder;
-import io.github.bulixengine.core.raster.ImageHeader;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.raster.svg.SvgImage;
 import io.github.bulixengine.core.text.font.SystemFonts;
+import io.github.bulixengine.host.NetworkPolicy;
 import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.media.AudioOutput;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -100,16 +96,27 @@ public interface ImageProvider {
         return SvgImage.isSvgDataUri(src) ? SvgImage.cachedFromDataUri(src) : null;
     }
 
-    /** 文書が使う画像の大きさを全て引き直した後の知らせ: 使われなくなった画像を手放してよい（{@link HttpImageFetcher#releaseUnasked}）。 */
+    /**
+     * 論理の側が {@code src} の画素を引く（文書の中の SVG が描く画像。M9-7）。まだ無ければ null で、届いたら箱を組み直す知らせが出る
+     * （{@link #load} の画像は描き直すだけ）。既定は {@link #load(String, int, int)}。
+     */
+    default Image pixels(String src) {
+        return load(src, 0, 0);
+    }
+
+    /** 文書が使う画像の大きさを全て引き直した後の知らせ: 使われなくなった画像を手放してよい（{@link ImageFetcher#releaseUnasked}）。 */
     default void releaseUnasked() { }
 
     /**
      * 既定の解決。次を引く: {@code data:} の SVG と PNG/JPEG/GIF・
      * クラスパス（{@code classpath:} か先頭 {@code /}）。ローカルのファイル（{@code file:}・絶対パス・相対パス）は読まない
      * （{@link #standard(Path)} で基準のディレクトリを渡したときだけ。M6g ⑥・決定 BO）。HTTP は引かない（{@link #web()} を使う）。
+     *
+     * <p>面を持たない描画器・道具・試験の読み方で、呼ぶたびに別の置き場を持ち、引いたスレッドで復号する（ビューは {@link #view} で、
+     * エンジンの置き場と背景のスレッドを使う。経路は同じで、走らせる実行器だけが違う。M9-7）。</p>
      */
     static ImageProvider standard() {
-        return Standard.INSTANCE;
+        return standard(null, ClasspathResources.ENGINE_ONLY);
     }
 
     /**
@@ -119,21 +126,16 @@ public interface ImageProvider {
      * @throws IllegalArgumentException {@code directory} がディレクトリでない
      */
     static ImageProvider standard(Path directory) {
-        return new Standard(null, LocalFiles.root(directory), false, ClasspathResources.ENGINE_ONLY);
+        return standard(directory, ClasspathResources.ENGINE_ONLY);
+    }
+
+    private static ImageProvider standard(Path directory, ClasspathResources classpath) {
+        return new Standard(new ImageFetcher(ImageStore.direct(), true, ImageFiles.under(directory, classpath), null, null), false);
     }
 
     /**
-     * ビューの既定（M6f-7H-6）: {@link #standard()} のクラスパスの資源を {@code classpath} の範囲（エンジン自身 → ビューの資源のクラスローダー）で
-     * 引き、{@code directory} が null でなければその下のローカルのファイルも読む。
-     */
-    static ImageProvider standard(Path directory, ClasspathResources classpath) {
-        return new Standard(null, directory == null ? null : LocalFiles.root(directory), false, classpath);
-    }
-
-    /**
-     * {@link #standard()} に加えて {@code http(s)://} の画像も引く（背景スレッドで取得するので、初回は null を返し、
-     * 取れた次のフレームから見える。ローカル／LAN への接続は断る）。ウェブページを描くための入口。
-     * 描き直しの合図には {@link HttpImageFetcher#completedCount()} が使える。
+     * {@link #standard()} に加えて {@code http(s)://} の画像も引く（ローカル／LAN への接続は断る）。読むのも復号も背景のスレッドなので、初回は
+     * null を返し、届いた次のフレームから見える（{@link Web#onArrival}）。窓のビューアのための入口で、画素の置き場は自分で持つ。
      */
     static Web web() {
         return new Web(false);
@@ -145,16 +147,24 @@ public interface ImageProvider {
     }
 
     /**
-     * {@code <video>} を復号の口で再生するが、{@code http(s)://} の画像は引かない（{@code View.Builder#videos}。M6f-7G-3）。画像の取得を
-     * ホストが自分の規則で受け持つ面（Minecraft の MOD）のための入口。遠くの GIF はエンジンが取得しないので、復号の口へ動画として渡す。
+     * エンジンのビューの読み方（M9-7）: 画素はエンジンの置き場 {@code store} が持ち、背景のスレッドで読んで復号する。
+     *
+     * @param http      {@code http(s)://} の画像を引くか
+     * @param videos    {@code <video>} を復号の口で再生するか（{@code View.Builder#videos}。M6f-7G-3）。画像の取得をホストが自分の規則で受け持つ
+     *                  面（Minecraft の MOD）は {@code http} を切ってこれだけを立てる。遠くの GIF はエンジンが取得しないので、復号の口へ動画として渡す
+     * @param directory null でなければ、その下のローカルのファイルも読む
+     * @param classpath クラスパスの資源を探す範囲（エンジン自身 → ビューの資源のクラスローダー。M6f-7H-6）
      */
-    static Web media(Path directory) {
-        return new Web(null, directory);
+    static Web view(ImageStore store, boolean http, boolean videos, Path directory, ClasspathResources classpath) {
+        return new Web(new ImageFetcher(store, false, ImageFiles.under(directory, classpath),
+                http ? new SafeHttpClient(NetworkPolicy.publicOnly()) : null, null), videos);
     }
 
-    /** {@link #web(Path)}（{@code http} が true）か {@link #media}（false）を、クラスパスの資源の範囲 {@code classpath} で作る（M6f-7H-6）。 */
-    static Web web(boolean http, Path directory, ClasspathResources classpath) {
-        return new Web(http ? new HttpImageFetcher(false) : null, directory, classpath);
+    /** 読み方 {@code p} の画像の表（{@link #standard()}・{@link Web} だけが持つ。ほかは {@link IllegalArgumentException}）。 */
+    static ImageFetcher fetcherOf(ImageProvider p) {
+        if (p instanceof Web w) return w.fetcher();
+        if (p instanceof Standard s) return s.fetcher;
+        throw new IllegalArgumentException("画像の表を持たない読み方: " + p);
     }
 
     /** 動画の項目ごとの、音の出口の作り手（{@link Web#audio}）。 */
@@ -163,36 +173,31 @@ public interface ImageProvider {
         java.util.function.Supplier<? extends AudioOutput> of(io.github.bulixengine.core.paint.model.PaintItem video);
     }
 
-    /** {@link #web()}・{@link #media} の実体。{@link #arrivals()} で取得の進み具合を見られる。 */
+    /** ビューの読み方（{@link #web()}・{@link #view}）。{@link #arrivals()}・{@link #repaints()} で、届いた画像を見られる。 */
     final class Web implements ImageProvider {
-        private final HttpImageFetcher fetcher;
+        private final ImageFetcher fetcher;
         private final Standard delegate;
 
+        /** 自分の置き場と取得のクライアントを持つ読み方（{@code allowPrivate} なら LAN・ループバックへも接続する。試験）。 */
         public Web(boolean allowPrivate) {
             this(allowPrivate, null);
         }
 
         /** {@code localDirectory} が null ならローカルのファイルは読まない。 */
         public Web(boolean allowPrivate, Path localDirectory) {
-            this(new HttpImageFetcher(allowPrivate), localDirectory);
+            this(new ImageFetcher(ImageStore.pooled(io.github.bulixengine.core.paint.budget.ResourcePool.unlimited()), true,
+                    ImageFiles.under(localDirectory, ClasspathResources.ENGINE_ONLY),
+                    new SafeHttpClient(allowPrivate ? NetworkPolicy.permissive() : NetworkPolicy.publicOnly()), null), true);
         }
 
-        /**
-         * 取得（と取得のスレッドでの復号）を {@code fetcher} に任せる（テストは呼び手のスレッドで走らせる取得を渡して決定的にする）。
-         * null なら {@code http(s)://} の画像を引かず、動画だけを再生する（{@link ImageProvider#media}）。
-         */
-        public Web(HttpImageFetcher fetcher, Path localDirectory) {
-            this(fetcher, localDirectory, ClasspathResources.ENGINE_ONLY);
+        /** 読むことを表 {@code fetcher} に任せる（試験は呼び手のスレッドで走らせる表を渡して決定的にする）。 */
+        public Web(ImageFetcher fetcher, boolean playsVideo) {
+            this.fetcher = fetcher.forView();
+            delegate = new Standard(fetcher, playsVideo);
         }
 
-        /** クラスパスの資源を {@code classpath} の範囲で引く（M6f-7H-6）。 */
-        public Web(HttpImageFetcher fetcher, Path localDirectory, ClasspathResources classpath) {
-            this.fetcher = fetcher;
-            delegate = new Standard(fetcher, localDirectory == null ? null : LocalFiles.root(localDirectory), true, classpath);
-        }
-
-        /** 画像の取得（{@link ImageProvider#media} は null）。 */
-        public HttpImageFetcher fetcher() {
+        /** 画像の表。 */
+        public ImageFetcher fetcher() {
             return fetcher;
         }
 
@@ -200,12 +205,17 @@ public interface ImageProvider {
          * 固有の大きさが新しく分かった数（取れた画像と、映像の大きさが分かった動画の和。増えたら論理の側が画像の要素の大きさを引き直す）。
          */
         public int arrivals() {
-            return (fetcher == null ? 0 : fetcher.completedCount()) + delegate.videoSizes.get();
+            return fetcher.arrivals() + delegate.videoSizes.get();
         }
 
-        /** 画像が取れたら {@code wake} を呼ぶ（取得の無い面は何もしない）。戻り値で外す。 */
+        /** 画素だけが届いた数（増えたら描き直す。M9-7）。 */
+        public int repaints() {
+            return fetcher.repaints();
+        }
+
+        /** 画像が届いたら {@code wake} を呼ぶ。戻り値で外す。 */
         public Runnable onArrival(Runnable wake) {
-            return fetcher == null ? () -> { } : fetcher.onArrival(wake);
+            return fetcher.onArrival(wake);
         }
 
         /** GIF アニメーションの時計（テスト用に差し替えられる。既定は現在時刻）。 */
@@ -275,7 +285,7 @@ public interface ImageProvider {
         public void close() {
             delegate.closed = true;
             try (OwnedResources mine = new OwnedResources()) {
-                if (fetcher != null) mine.own(fetcher::close);
+                mine.own(fetcher::close);
                 mine.own(delegate::closeVideos);
             }
         }
@@ -296,30 +306,33 @@ public interface ImageProvider {
         }
 
         @Override
+        public Image pixels(String src) {
+            return delegate.pixels(src);
+        }
+
+        @Override
         public SvgImage svg(String src) {
             return delegate.svg(src);
         }
 
         @Override
         public void releaseUnasked() {
-            if (fetcher != null) fetcher.releaseUnasked();
+            fetcher.releaseUnasked();
         }
     }
 
     final class Standard implements ImageProvider {
-        static final Standard INSTANCE = new Standard(null, null, false, ClasspathResources.ENGINE_ONLY);
-        private static final int MAX_CACHE = 128;
-        private static final Image MISSING = new Image(new Pixmap(0, 0), 0, 0);
-        private final Map<String, Image> decoded = new ConcurrentHashMap<>();
+        /** 読んだ SVG の文書を覚える数の上限。 */
+        private static final int MAX_SVGS = 128;
+        /** 読めなかった SVG の印。 */
+        private static final Object MISSING = new Object();
         /** 読んだ SVG の文書（読めなかったものは {@link #MISSING}。{@link #svg}）。 */
         private final Map<String, Object> svgs = new ConcurrentHashMap<>();
 
-        private final HttpImageFetcher remote;
-        /** ローカルのファイルを読む基準のディレクトリ（実パス）。null なら読まない。 */
-        private final Path localRoot;
-        /** クラスパスの資源を探す範囲（M6f-7H-6）。 */
-        private final ClasspathResources classpath;
+        /** 画像の表（読む・復号する・画素を借りるのは全てここ。M9-7）。 */
+        final ImageFetcher fetcher;
         volatile java.util.function.DoubleSupplier clock = io.github.bulixengine.core.kernel.Clock.SYSTEM::now;
+        /** GIF の再生の位置と表示中の 1 枚（ビューのもの。全フレームの画素は {@link #fetcher} から描くたびに借りる）。 */
         private final Map<String, GifAnimation.Player> gifs = new ConcurrentHashMap<>();
         volatile VideoSource videoSource = VideoSource.NONE;
         volatile java.util.concurrent.Executor videoExecutor;
@@ -345,17 +358,14 @@ public interface ImageProvider {
             t.setDaemon(true);
             return t;
         });
-        private static final GifAnimation.Player NOT_GIF = new GifAnimation.Player(GifAnimation.single());
 
-        private Standard(HttpImageFetcher remote, Path localRoot, boolean playsVideo, ClasspathResources classpath) {
-            this.remote = remote;
-            this.localRoot = localRoot;
+        Standard(ImageFetcher fetcher, boolean playsVideo) {
+            this.fetcher = fetcher;
             this.playsVideo = playsVideo;
-            this.classpath = classpath;
         }
 
         boolean hasAnimation() {
-            for (GifAnimation.Player p : gifs.values()) if (p != NOT_GIF && p.isRunning()) return true;
+            for (GifAnimation.Player p : gifs.values()) if (p.isRunning()) return true;
             for (Map.Entry<Object, VideoPlayer> e : videos.entrySet()) {
                 VideoPlayer v = e.getValue();
                 if (v.isFailed() || v.isClosed()) continue; // 「再生できない」は動かない
@@ -414,7 +424,7 @@ public interface ImageProvider {
             String src = item.text();
             if (!playsVideo || closed) return null;
             boolean external = MediaUrls.isSupportedExternalVideoUrl(src), named = !external && MediaUrls.isHostName(src);
-            if (!external && !named && (localRoot == null || ResourceUrls.isHttp(src) || DataUri.is(src))) return null;
+            if (!external && !named && (fetcher.files().root() == null || ResourceUrls.isHttp(src) || DataUri.is(src))) return null;
             VideoSource decoder = videoSource;
             if (!decoder.supported()) return unsupportedVideo.at(boxW, boxH);
             AudioSinks sinks = audio;
@@ -424,7 +434,7 @@ public interface ImageProvider {
             if (v == null) {
                 if (videos.size() >= MAX_PLAYERS) return unsupportedVideo.at(boxW, boxH);
                 java.util.concurrent.Executor ex = videoExecutor;
-                String target = external || named ? src : localVideo(src);
+                String target = external || named ? src : fetcher.files().videoUri(src);
                 // 読めないローカルのパスは開かない再生（失敗）として覚え、拍ごとにファイルを引き直さない
                 v = new VideoPlayer(target == null ? null : decoder, target == null ? src : target, sinks == null, ex == null ? VIDEO_IO : ex);
                 videos.put(key, v);
@@ -460,16 +470,6 @@ public interface ImageProvider {
             return item.content() instanceof io.github.bulixengine.core.paint.model.VideoContent v && v.loop();
         }
 
-        /** ローカルの動画のパスを、基準のディレクトリの下の実在のファイルの {@code file:} の URI にする。読めなければ null。 */
-        private String localVideo(String src) {
-            try {
-                Path real = LocalFiles.resolveMedia(localRoot, src);
-                return real == null ? null : real.toUri().toString();
-            } catch (IOException | RuntimeException e) {
-                return null; // パスとして読めない名前
-            }
-        }
-
         /**
          * 動画扱いの項目（リモートの {@code .gif}）は、GIF なら時刻でフレームを進める。{@code media-loop} が無ければ最後で止まる。
          * GIF でなければ（動画など）通常の画像の引き方。
@@ -477,10 +477,10 @@ public interface ImageProvider {
         @Override
         public Image load(io.github.bulixengine.core.paint.model.PaintItem item, int boxW, int boxH) {
             if (item.type() == io.github.bulixengine.core.paint.model.ElementType.VIDEO && item.text() != null) {
-                GifAnimation.Player p = MediaUrls.mayBeGif(item.text()) ? gifPlayer(item.text()) : null;
-                if (p != null) {
-                    p.update(clock.getAsDouble(), loops(item));
-                    GifAnimation a = p.animation();
+                GifAnimation a = MediaUrls.mayBeGif(item.text()) && !gifByDecoder(item.text()) ? fetcher.gif(item.text()) : null;
+                if (a != null) {
+                    GifAnimation.Player p = gifs.computeIfAbsent(item.text(), k -> new GifAnimation.Player(a));
+                    p.update(a, clock.getAsDouble(), loops(item));
                     return new Image(p.pixmap(), a.width(), a.height());
                 }
             }
@@ -493,107 +493,35 @@ public interface ImageProvider {
 
         /** 遠くの GIF を復号の口へ動画として渡すか（動画だけの面はエンジンが取得しない。{@link ImageProvider#media}）。 */
         private boolean gifByDecoder(String src) {
-            return playsVideo && remote == null && ResourceUrls.isHttp(src);
-        }
-
-        private GifAnimation.Player gifPlayer(String src) {
-            GifAnimation.Player p = gifs.get(src);
-            if (p == null) {
-                try {
-                    GifAnimation anim;
-                    if (ResourceUrls.isHttp(src)) { // 取得のスレッドが復号を済ませた（M3f-8）。取得中は覚えず、取れた次のフレームで引き直す
-                        HttpImageFetcher.Fetched f = remote != null ? remote.fetched(src) : null;
-                        if (f == null) return null;
-                        anim = f.gif();
-                    } else {
-                        byte[] bytes = readBytes(src);
-                        if (bytes == null) return null;
-                        anim = GifAnimation.decode(bytes);
-                    }
-                    p = anim == null ? NOT_GIF : new GifAnimation.Player(anim);
-                } catch (IOException | RuntimeException e) {
-                    p = NOT_GIF;
-                }
-                if (gifs.size() >= 16) gifs.clear();
-                gifs.put(src, p);
-            }
-            return p == NOT_GIF ? null : p;
+            return playsVideo && !fetcher.fetches() && ResourceUrls.isHttp(src);
         }
 
         @Override
         public Image load(String src, int boxW, int boxH) {
             if (src == null || src.isBlank()) return null;
-            try {
-                if (SvgImage.looksLikeSvg(src)) return fromSvg(src, boxW, boxH);
-                if (ResourceUrls.isHttp(src)) { // 取得のスレッドが復号まで済ませた画素だけを使う（描画のスレッドで復号しない。M3f-8）
-                    HttpImageFetcher.Fetched f = remote != null ? remote.fetched(src) : null;
-                    return f != null ? f.image() : null;
-                }
-                Image cached = decoded.get(src);
-                if (cached == null) {
-                    try {
-                        cached = decodeBitmap(src);
-                    } catch (RuntimeException e) {
-                        // パスとして読めない名前（Windows の Path.of は "item:minecraft:beacon" の ':' で投げる）は何度引いても同じ。
-                        // 覚えないと、ホストの描き手が無い面で毎フレーム例外を作って読み直していた（B12）
-                        cached = null;
-                    } catch (IOException e) {
-                        // data: の中身は URI そのものなので、読めない画像は何度引いても同じ。覚えないと毎フレーム復号し直す
-                        // （壊れた 4 KB の PNG で 1 回 1.2 ms。M9-2K P2）。ファイルは後から置かれうるので覚えない
-                        if (!DataUri.is(src)) throw e;
-                        cached = null;
-                    }
-                    if (decoded.size() >= MAX_CACHE) decoded.clear();
-                    decoded.put(src, cached == null ? MISSING : cached);
-                }
-                return cached == MISSING ? null : cached;
-            } catch (RuntimeException | IOException e) {
-                return null;
-            }
+            return SvgImage.looksLikeSvg(src) ? fromSvg(src, boxW, boxH) : fetcher.image(src);
         }
 
-        /**
-         * 固有の画素数（M3f-8）: {@code http(s)} は取得のスレッドが復号した寸法（取得を始める。済むまで
-         * null）、{@code data:}・クラスパス・基準の下のファイルは頭だけを読む（画素は復号しない）。
-         */
+        @Override
+        public Image pixels(String src) {
+            if (src == null || src.isBlank()) return null;
+            return SvgImage.looksLikeSvg(src) ? fromSvg(src, 0, 0) : fetcher.pixels(src);
+        }
+
+        /** 固有の画素数（M3f-8。{@link ImageFetcher#size}）。復号の口が動画として開いた GIF は、映像の大きさ（開くまでは null）。 */
         @Override
         public int[] intrinsicSize(String src) {
             if (src == null || src.isBlank() || SvgImage.looksLikeSvg(src)) return null;
-            try {
-                if (ResourceUrls.isHttp(src)) {
-                    if (gifByDecoder(src) && MediaUrls.mayBeGif(src)) { // 復号の口が開いた GIF の映像の大きさ（開くまでは null）
-                        VideoPlayer v = videos.get(src);
-                        return v != null && v.isInitialized() && v.width() > 0 ? new int[]{v.width(), v.height()} : null;
-                    }
-                    HttpImageFetcher.Fetched f = remote != null ? remote.fetched(src) : null;
-                    return f != null ? f.size() : null;
-                }
-                byte[] head = readHead(src);
-                return withOrientation(ImageHeader.size(head), ExifOrientation.of(head));
-            } catch (IOException | RuntimeException e) {
-                return null; // パスとして読めない名前・読めないファイル
+            if (gifByDecoder(src) && MediaUrls.mayBeGif(src)) {
+                VideoPlayer v = videos.get(src);
+                return v != null && v.isInitialized() && v.width() > 0 ? new int[]{v.width(), v.height()} : null;
             }
-        }
-
-        /** {@code src} の頭（{@link ImageHeader#HEAD_BYTES} まで。{@code data:} は全体）。読めなければ null。 */
-        private byte[] readHead(String src) throws IOException {
-            if (DataUri.is(src)) return DataUri.decode(src, HttpImageFetcher.MAX_BYTES);
-            String resource = ResourceUrls.classpathResource(src);
-            if (resource != null) {
-                byte[] head = classpath.head(resource, ImageHeader.HEAD_BYTES);
-                if (head != null) return head;
-                if (ResourceUrls.isClasspath(src)) return null;
-            }
-            Path path = LocalFiles.resolve(localRoot, src);
-            if (path == null) return null;
-            try (InputStream in = Files.newInputStream(path)) {
-                return in.readNBytes(ImageHeader.HEAD_BYTES);
-            }
+            return fetcher.size(src);
         }
 
         /** テスト用: {@code src} の結果（画像か「無い」）を覚えているか。 */
         boolean remembers(String src) {
-            return decoded.containsKey(src);
+            return fetcher.remembers(src);
         }
 
         /**
@@ -606,12 +534,12 @@ public interface ImageProvider {
             if (SvgImage.isSvgDataUri(src)) return SvgImage.cachedFromDataUri(src);
             Object cached = svgs.get(src);
             if (cached != null) {
-                if (remote != null) remote.touch(src); // 文書はここが覚えていて取得した本文を聞き直さない
+                fetcher.touch(src); // 文書はここが覚えていて取得した本文を聞き直さない
                 return cached instanceof SvgImage s ? s : null;
             }
             SvgImage svg = null;
             try {
-                byte[] bytes = readBytes(src);
+                byte[] bytes = ResourceUrls.isHttp(src) ? fetcher.text(src) : fetcher.files().read(src);
                 if (bytes == null && ResourceUrls.isHttp(src)) return null; // 取得中
                 if (bytes != null && bytes.length <= SvgImage.MAX_BYTES) svg = SvgImage.parse(new String(bytes, StandardCharsets.UTF_8));
             } catch (IOException e) {
@@ -619,7 +547,7 @@ public interface ImageProvider {
             } catch (RuntimeException e) {
                 svg = null; // パスとして読めない名前・壊れた文書は何度引いても同じ
             }
-            if (svgs.size() >= MAX_CACHE) svgs.clear();
+            if (svgs.size() >= MAX_SVGS) svgs.clear();
             svgs.put(src, svg == null ? MISSING : svg);
             return svg;
         }
@@ -630,31 +558,6 @@ public interface ImageProvider {
             Pixmap p = svg.rasterize(Math.max(1, boxW), Math.max(1, boxH), 0xFF000000, SystemFonts.system(),
                     io.github.bulixengine.core.paint.model.Gradients::tile);
             return p == null ? null : new Image(p, (float) svg.width(), (float) svg.height());
-        }
-
-        private Image decodeBitmap(String src) throws IOException {
-            byte[] bytes = readBytes(src);
-            if (bytes == null) return null;
-            DecodedBitmap bmp = ImageDecoder.standard().decode(bytes);
-            if (bmp == null) return null;
-            return new Image(Pixmap.fromStraightArgb(bmp.width(), bmp.height(), bmp.argb()), bmp.width(), bmp.height(), ExifOrientation.of(bytes));
-        }
-
-        private byte[] readBytes(String src) throws IOException {
-            if (DataUri.is(src)) return DataUri.decode(src, HttpImageFetcher.MAX_BYTES); // 復号の前に長さで断る（M6g ⑤）
-            if (ResourceUrls.isHttp(src)) { // 復号しなかった本文（SVG）だけ。ラスタの画像は取得のスレッドが復号した画素を使う
-                HttpImageFetcher.Fetched f = remote != null ? remote.fetched(src) : null;
-                return f != null ? f.bytes() : null;
-            }
-            String resource = ResourceUrls.classpathResource(src);
-            if (resource != null) {
-                byte[] bytes = classpath.read(resource, HttpImageFetcher.MAX_BYTES);
-                if (bytes != null) return bytes;
-                // Linux / macOS の絶対パス（/tmp/a.gif など）も "/" で始まるので、リソースが無ければ実ファイルとして読む（基準の下だけ）
-                if (ResourceUrls.isClasspath(src)) return null;
-            }
-            Path path = LocalFiles.resolve(localRoot, src);
-            return path == null ? null : Files.readAllBytes(path);
         }
     }
 }

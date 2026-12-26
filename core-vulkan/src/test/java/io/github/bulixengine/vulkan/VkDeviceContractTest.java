@@ -40,6 +40,11 @@ class VkDeviceContractTest extends GpuDeviceContract {
     }
 
     @Override
+    protected GpuDevice peer(GpuDevice d) {
+        return new VkDevice(((VkDevice) d).context(), false);
+    }
+
+    @Override
     protected void closeDevice(GpuDevice d) {
         VkDevice vk = (VkDevice) d;
         List<String> msgs = vk.context().validationMessages();

@@ -38,7 +38,7 @@ class HttpImageRetentionTest {
     private String base;
     private final Map<String, Integer> requests = new ConcurrentHashMap<>();
     private final List<Runnable> queue = new ArrayList<>();
-    private HttpImageFetcher fetcher;
+    private ImageFetcher fetcher;
     private ImageProvider.Web web;
 
     @BeforeEach
@@ -64,8 +64,8 @@ class HttpImageRetentionTest {
         });
         server.start();
         base = "http://127.0.0.1:" + server.getAddress().getPort() + "/";
-        fetcher = new HttpImageFetcher(new SafeHttpClient(NetworkPolicy.permissive()), queue::add);
-        web = new ImageProvider.Web(fetcher, null);
+        fetcher = new ImageFetcher(ImageStore.direct(), true, ImageFiles.DEFAULT, new SafeHttpClient(NetworkPolicy.permissive()), queue::add);
+        web = new ImageProvider.Web(fetcher, true);
     }
 
     @AfterEach
@@ -130,8 +130,8 @@ class HttpImageRetentionTest {
                 settle(v, b, 20);
                 assertEquals(0, queue.size());
             }
-            long kept = requests.keySet().stream().filter(path -> fetcher.size(base + path.substring(1)) != null).count();
-            assertTrue(kept <= HttpImageFetcher.MAX_ENTRIES, "覚えている数: " + kept);
+            long kept = requests.keySet().stream().filter(path -> fetcher.remembers(base + path.substring(1))).count();
+            assertTrue(kept <= ImageFetcher.MAX_ENTRIES, "覚えている数: " + kept);
             int before = requests.values().stream().mapToInt(Integer::intValue).sum();
             assertEquals(600, before, "どの頁の画像も 1 度だけ取得する");
         } finally {

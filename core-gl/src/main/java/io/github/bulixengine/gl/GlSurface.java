@@ -57,6 +57,7 @@ public final class GlSurface implements GpuSurface {
                 drawn.own(this::dropRenderFence);
                 gl.glBindVertexArray(GlNames.vertexArray(gl, drawn));
                 this.device = drawn.own(new GlDevice(gl));
+                this.device.shareGroup(platform.shareGroup());
                 this.device.setExclusiveContext(true); // 自前のコンテキスト（ホストの文脈とは別。ホスト共有時も enter/exit で切り替える）
                 if (hostManaged) gl.glFinish();
             } finally {
