@@ -24,7 +24,7 @@
 | 手元の検査（rc.11 の元のコミット） | Windows は全モジュールの試験 6,066 件で、不合格は既知の `GpuBaselineTest` の 1 件だけ（この機械だけの基準の画像。最大差 4。画像は直していない）。Linux は 6,072 件で失敗 0。独立照合・性能・ヒープ（両 OS）・WPT の段の全件（後退 0）・外部利用例・実窓・MOD も合格。内訳は [候補の記録](#candidate-results)。入力は `HostInput` と模擬の窓からで、実機の IME ではない |
 | 手元の検査（[M6f-13](#m6f-13) の後） | 全モジュールの試験は Windows 6,239 件（独立照合つき）・Linux 6,245 件。Windows の全件での不合格は 3 件で、2 件は直して、その組だけを回し直して合格（README のコード例と、画像の届きを歩数で待っていた窓の試験）。残る 1 件は既知の `GpuBaselineTest`（この機械だけの基準の画像が [M8-16](#m8-16) より前のもの。段の前の版が描いた画とは、GL の画素が全て同じ）。Linux は失敗 0（飛ばしたもの 82）。`costGate`・`memoryAndLatencyGate`（両 OS）・WPT の段の全件（後退 0）・JS の WPT 7 / 7・MOD（`7e7ae7e5` の写し。試験 658 件と、2 つのゲーム内の試験サーバー）も合格 |
 | まだ回していない検査 | 実機の IME（Windows・Wayland）。rc.11 を入れた実機の Minecraft での操作と、その中での `prewarm()` の効き目 |
-| GitHub の CI | `7e124c638`（[M9-7](#m9-7) まで）で、build・windows・devices・gates の 4 つのジョブ全てが合格。[M6f-13](#m6f-13) を入れたコミットの結果は、次にこの行を直すときに書く |
+| GitHub の CI | `5c0d22643`（[M6f-13](#m6f-13) まで）で、build・windows・devices・gates の 4 つのジョブ全てが合格。夜の `full-tests` は `7e124c638` で、WPT の 12 本が Linux の書体で合わずに落ちた。[M9-3B](#m9-3b) と [M8-16](#m8-16) で合格の一覧へ足したときに `platform-linux.txt` を取り直していなかったためで、取り直した。`full-tests` の次の結果は、次にこの行を直すときに書く |
 | WPT | 段 1 は 12,861 / 15,754（81.6%）、段 2 は 1,100 / 2,001（55.0%）。構文と算出値は 6,655 / 10,637（[§4.3](#wpt-gates)） |
 | Chrome との比 | 71 場面のうち、1.15 倍以下は開発機で 34、低性能 PC で 59。超えるのは 32 と 6（[§4.6](#targets)。2026-12-18） |
 | 3D | [P6a〜P6e](ENGINE_FEATURE_PLAN.md#p6) は完了。MOD へは `20122365` で取り込んだ（push 済み。MOD の CI は合格）。MOD の要望から [P6f](ENGINE_FEATURE_PLAN.md#p6f) と [P6g](ENGINE_FEATURE_PLAN.md#p6g) を足した |
@@ -1164,7 +1164,7 @@ css-break 137、css-contain 123、css-anchor-position 119、css-multicol 34、cs
 | 段 2 | **1,100 / 2,001（55.0%）** | 全件の分母では 1,100 / 3,414 |
 | 構文と算出値 | 6,655 / 10,637 | `WptParsingRatchetTest`。321 プロパティの文法 |
 | スモーク | 833 件・42 仕様 | 全 OS で常時 |
-| 夜の全件 | 一覧と比べた後退 0 | Linux の書体で合わない 67 件は `platform-linux.txt` |
+| 夜の全件 | 一覧と比べた後退 0 | Linux の書体で合わない 78 件は `platform-linux.txt` |
 | JavaScript | 7 / 7 | 公開 API だけの [固定の例](../../scripts/wpt-js/src/main/resources/wpt-js/selection.tsv)。広げるのは [P7g](ENGINE_FEATURE_PLAN.md#p7g)。上の分母と合わせない |
 
 段 1 の不合格 2,893 件の内訳は、直す段ごとに [§3.3〜§3.5](#fixes) に書いた（2026-12-14 の分類。その後に直った分を含む上限）。大きい系統は、値と寸法の規則（M8-18）、flex と grid の揃え（M8-19）。
