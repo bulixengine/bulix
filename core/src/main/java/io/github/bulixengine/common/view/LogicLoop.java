@@ -52,6 +52,8 @@ public final class LogicLoop {
     private final ConcurrentLinkedQueue<Object> queue = new ConcurrentLinkedQueue<>();
     /** 入れてまだ終わっていない仕事の数（フレームの頼みを除く。動いている最中を含む）。 */
     private final AtomicInteger pendingWork = new AtomicInteger();
+    /** 動いている仕事をまだ {@link #pendingWork} に数えているか（論理のスレッドだけが触る。{@link #finishTask}）。 */
+    private boolean counting;
     /** 入れてまだ動き始めていない数（フレームの頼みを含む）と、その最大。 */
     private final AtomicInteger queued = new AtomicInteger();
     private final AtomicInteger maxQueued = new AtomicInteger();
@@ -132,6 +134,16 @@ public final class LogicLoop {
     /** 入れてまだ終わっていない仕事の数（入力・ほかのスレッドからの仕事。動いている最中を含む。{@link #postFrame} のフレームの頼みは数えない）。 */
     public int pendingWork() {
         return pendingWork.get();
+    }
+
+    /**
+     * 動いている仕事を、もう {@link #pendingWork} に数えない（論理のスレッドで、仕事の結果を渡す直前に呼ぶ。2 度目からは何もしない）: 結果を
+     * 受け取ったスレッドに、済んだ仕事が「まだ片付けていない」と見えないようにする。
+     */
+    public void finishTask() {
+        if (!counting || !onLogicThread()) return;
+        counting = false;
+        pendingWork.decrementAndGet();
     }
 
     /** 仕事を入れる（どのスレッドからでもよい。入れた順に動く）。終わるまで {@link #pendingWork} に数える。 */
@@ -255,6 +267,7 @@ public final class LogicLoop {
                 Entry e0 = item instanceof Entry e ? e : null;
                 Runnable task = e0 != null ? e0.task() : (Runnable) item;
                 boolean work = e0 == null || e0.work();
+                counting = work;
                 long start = clock.nanos();
                 if (e0 != null && e0.at() >= 0) maxWaitNs.accumulateAndGet(start - e0.at(), Math::max);
                 try {
@@ -266,7 +279,7 @@ public final class LogicLoop {
                     }
                     errors.report(io.github.bulixengine.host.ErrorReport.Source.TASK, "", e);
                 } finally {
-                    if (work) pendingWork.decrementAndGet();
+                    finishTask();
                     processed.incrementAndGet();
                     busyNs.addAndGet(clock.nanos() - start);
                 }

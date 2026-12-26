@@ -532,12 +532,15 @@ public final class StandaloneHost implements AutoCloseable {
 
     /**
      * 論理のスレッドが、起床の条件と入力の状態を公開する（呼び手のスレッドで回すときは要らない）。仕事と入力の結果を知らせる前にも呼び、結果を
-     * 受け取ったスレッドがその仕事の後の状態を読めるようにする（M6f-10）。
+     * 受け取ったスレッドがその仕事の後の状態を読めるようにする（M6f-10）。動いている仕事を済んだと数えるのは、公開した後
+     * （{@link #untilWakeMs} が、古い条件で眠ってよいと答えないように）。
      */
     void publishAnswers() {
-        if (loop.runsOnCaller()) return;
-        wake = currentWake();
-        page.publishFacts(ui);
+        if (!loop.runsOnCaller()) {
+            wake = currentWake();
+            page.publishFacts(ui);
+        }
+        loop.finishTask();
     }
 
     /** 論理の側の起床の条件（論理のスレッドで読む）。 */

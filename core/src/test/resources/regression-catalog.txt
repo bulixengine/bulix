@@ -756,6 +756,7 @@ M6f-12 | ScrollIntoViewChromeParityTest#everyAlignmentLandsWhereChromeDoes | 引
 M6f-12 | ScrollBehaviorTest#theCallChoosesTheBehavior | 減速の最中にすぐ動かす scrollIntoView を呼ぶと、次のフレームから前の目標へ戻った
 M6f-12 | WindowControlsTest#aMinimizedWindowIsHiddenAndSleeps | 最小化した窓でも requestAnimationFrame と補間が回り続けた
 M6f-12 | UiEventFieldsTest#eventsFromTheEngineAreTrusted | エンジンが送る select・selectionchange・close・cancel・invalid・reset の isTrusted が偽だった
+M6f-12 | ViewOrderContractTest#aFinishedTaskOrInputDoesNotAskForAFrame,VisibilityContractTest#aWorkerViewSleepsToo | post・dispatch の結果を受け取ったスレッドに、済んだ仕事がまだ残って見え、何も待たないビューの untilNextFrameMs が 0 を答えた（結果を渡した後に仕事の数を減らしていた。GitHub の遅い機械で試験が落ちて見つかった）。公開した後、結果を渡す前に数え終える
 M9-3B | KeyframeEasingTest#eachIntervalUsesTheEasingOfTheKeyframeItStartsFrom,KeyframeEasingTest#reversedIterationsRunTheSameCurveBackwards | @keyframes の段に書いた animation-timing-function を捨て、要素の緩急で全ての区間を進めた
 M9-3B | KeyframeEasingTest#stepsJump,KeyframeEasingTest#linearFollowsItsPoints,KeyframeEasingTest#transitionsUseStepsToo,EasingsTest#stepsAndLinearOutput | steps()・linear()・step-start・step-end が ease の曲線で進んだ（緩急の読み手が cubic-bezier() だけを正規表現で読んだ）
 M9-3B | KeyframeEasingTest#keyframesThatDoNotDeclareAPropertyDoNotSplitItsInterval | 描画の側の補間が、不透明度・色を宣言しない段を既定の値（不透明度 1・要素の色）で間に入れた
