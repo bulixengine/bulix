@@ -95,6 +95,9 @@ final class ViewSetup {
                 case SurfaceImage raw -> new OverrideImages.Raw(raw.width(), raw.height(), raw.argb(), raw.cssWidth(), raw.cssHeight());
                 case EncodedImage e -> new OverrideImages.Encoded(e.data()); // エンジンが復号する（M6f-7G）
             };
+        }, path -> {
+            ImageSource scheme = extensions.imageFor(path);
+            return scheme != null ? scheme.isPending(path) : view != null && view.isPending(path);
         });
     }
 

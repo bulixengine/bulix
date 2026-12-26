@@ -499,7 +499,9 @@ final class TreeOps {
 
     static HtmlNode cloneNode(HtmlNode source, boolean deep) {
         // 複製の節の文書（DOM §4.4 clone a node の document）: 文書の複製なら複製した文書、ほかは元の節の文書
-        return cloneInto(source, deep, source instanceof HtmlDocument ? null : DocumentLink.find(source), false);
+        HtmlNode copy = cloneInto(source, deep, source instanceof HtmlDocument ? null : DocumentLink.find(source), false);
+        if (NodeRare.inTemplate(source)) copy.rare().template = true; // 雛形の中身の複製も、文書へ挿し込むまで画像を読まない
+        return copy;
     }
 
     /** 一覧の行の雛形 {@code template} の深い複製（{@link NodeBinding#copy}）。 */
@@ -518,6 +520,7 @@ final class TreeOps {
         copy.isPseudoNode = source.isPseudoNode;
         HtmlDocument doc = copy instanceof HtmlDocument copiedDocument ? copiedDocument : document;
         if (copy != doc) copy.ownerDocument = doc;
+        if (copy instanceof ImageElement img) img.entered(doc);
         NodeBinding.copy(source, copy, forRow);
         if (!deep) return copy;
         cloneChildren(source, copy, doc, forRow);

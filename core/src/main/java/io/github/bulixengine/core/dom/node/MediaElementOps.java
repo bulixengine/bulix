@@ -1,6 +1,9 @@
 package io.github.bulixengine.core.dom.node;
 
+import io.github.bulixengine.core.media.MediaOutcome;
 import io.github.bulixengine.core.media.MediaPlayback;
+import io.github.bulixengine.web.MediaError;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * {@code Element} の再生の操作（HTMLMediaElement の {@code play}・{@code pause}・{@code currentTime}・{@code playbackRate} ほか。
@@ -23,6 +26,77 @@ final class MediaElementOps {
         if (p != null && p.src().equals(src)) return p;
         if (!create) return null;
         return r.media = new MediaPlayback(src, el);
+    }
+
+    /** 箱を作る要素の再生の状態（無ければ null）。まだ成否の分からない再生は、結果を待つ列に載せる（開くのは描かれた再生だけ。M6f-13）。 */
+    static MediaPlayback shown(HtmlElement el) {
+        if (!el.definition().mediaPlayer()) return null;
+        MediaPlayback p = playback(el, true);
+        if (p == null && "".equals(el.getAttribute("src"))) { // 空の指定は、開けないとすぐに決まる（HTML §4.8.11.5）。再生は無い
+            MediaPlayback none = el.rare().media;
+            if (none == null || !none.src().isEmpty()) el.rare().media = none = new MediaPlayback("", el);
+            none.finish(new MediaOutcome(MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED, "src が空"));
+            await(el, none);
+        } else if (p != null) {
+            await(el, p);
+        }
+        return p;
+    }
+
+    private static void await(HtmlElement el, MediaPlayback p) {
+        NodeRare r = el.rare();
+        if (r.opening != null && r.opening.playback == p) return; // もう待っているか、知らせ終えた
+        HtmlDocument doc = DocumentLink.connected(el);
+        if (doc != null) doc.loads().await(r.opening = new Opening(el, p));
+    }
+
+    /** 開くのを待っている（知らせ終えたら {@link #told}）再生。木から外した要素の再生はホストが閉じるので待たない（戻せば、箱を作るときにまた待つ）。 */
+    static final class Opening extends ResourceLoads.Load {
+        final MediaPlayback playback;
+        private boolean told;
+
+        private Opening(HtmlElement el, MediaPlayback playback) {
+            super(el);
+            this.playback = playback;
+        }
+
+        @Override boolean current() { return target.rare.media == playback && DocumentLink.connected(target) != null; }
+
+        @Override boolean ready() { return playback.outcome() != null; }
+
+        @Override
+        String settle() {
+            told = true;
+            return playback.failed() ? "error" : "loadeddata";
+        }
+
+        @Override
+        void release() {
+            if (target.rare.opening == this) target.rare.opening = null;
+        }
+    }
+
+    /** {@code src} を書いた（{@code set}）か消した。失敗した再生は、同じ値を書いても開き直す。消しただけでは、失敗の理由が残る（Chrome と同じ）。 */
+    static void sourceWritten(HtmlElement el, boolean set) {
+        if (!set || !el.definition().mediaPlayer()) return;
+        NodeRare r = el.rare;
+        if (r != null && r.media != null && r.media.failed()) r.media = null;
+    }
+
+    /** 今の {@code src} が再生できなかった理由（知らせた後だけ。無ければ null）。 */
+    @Nullable
+    static MediaError error(HtmlElement el) {
+        Opening o = el.rare != null ? el.rare.opening : null;
+        MediaPlayback p = o != null && o.told ? o.playback : null;
+        String src = el.getAttribute("src");
+        if (p == null || p != el.rare.media || !p.failed() || src != null && !p.src().equals(src)) return null;
+        return new Failure(p.outcome().code(), p.outcome().message());
+    }
+
+    private record Failure(int code, String message) implements MediaError {
+        @Override public int getCode() { return code; }
+
+        @Override public String getMessage() { return message; }
     }
 
     static void play(HtmlElement el) {

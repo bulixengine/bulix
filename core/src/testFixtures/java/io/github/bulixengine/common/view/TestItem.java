@@ -40,7 +40,7 @@ public record TestItem(
         String fontFamily, LayerSpec layer, float skew, boolean relativeOrigin,
         boolean pointerEventsNone,
         TextProps textProps, ItemFigure figure, io.github.bulixengine.core.paint.model.ObjectPosition objectPosition,
-        io.github.bulixengine.core.paint.model.Tiling imageTiling
+        io.github.bulixengine.core.paint.model.Tiling imageTiling, boolean pixelated
 ) implements PaintItem {
 
     /** 鍵が 0（未割り当て）なら ID から、親の鍵が 0 なら親の ID から作る。 */
@@ -67,7 +67,7 @@ public record TestItem(
                     .parent(p.parentId(), p.parentKey()).shadow(p.shadowBlur(), shiftedShape(p)).gradient(shiftedGradient(p))
                     .fontFamily(p.fontFamily()).layer(p.layer()).skew(p.skew()).relativeOrigin(p.relativeOrigin())
                     .pointerEventsNone(p instanceof OpItem o && o.pointerEventsNone()).textProps(p.textProps())
-                    .figure(p.figure()).objectPosition(p.objectPosition()).imageTiling(shiftedTiling(p));
+                    .figure(p.figure()).objectPosition(p.objectPosition()).imageTiling(shiftedTiling(p)).pixelated(p.pixelated());
         }
         return b.build();
     }
@@ -192,6 +192,7 @@ public record TestItem(
         private ItemFigure figure;
         private io.github.bulixengine.core.paint.model.ObjectPosition objectPosition;
         private io.github.bulixengine.core.paint.model.Tiling imageTiling;
+        private boolean pixelated;
 
         private Builder(String id, ElementType type) {
             this.id = id;
@@ -258,12 +259,15 @@ public record TestItem(
         /** 画像を敷き詰める格子（M9-3B ②）。 */
         public Builder imageTiling(io.github.bulixengine.core.paint.model.Tiling v) { meta(); imageTiling = v; return this; }
 
+        /** 画素を混ぜずに描く（{@code image-rendering}。M6f-13）。 */
+        public Builder pixelated(boolean v) { meta(); pixelated = v; return this; }
+
         public TestItem build() {
             return new TestItem(id, base, type, x, y, w, h, text, color, bg, content, radius, opacity, tx, ty, sx, sy, rot,
                     transition, anim, fit, key,
                     hasMeta, clip, radii, circle, rounded, fontHeight, baseline, lineHeight, originX, originY, interactive,
                     parentId, parentKey, shadowBlur, shadowShape, gradient, fontFamily, layer, skew, relativeOrigin,
-                    pointerEventsNone, textProps, figure, objectPosition, imageTiling);
+                    pointerEventsNone, textProps, figure, objectPosition, imageTiling, pixelated);
         }
     }
 }

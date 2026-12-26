@@ -155,7 +155,7 @@ public final class StandaloneViewer {
     /** 時刻 {@code t} の絵を、頁のローカルの画像が揃うまで描く（画像は背景で読む。M9-7）。 */
     private static void draw(StandaloneHost view, SoftwareRenderBackend cpu, double t) {
         view.frame(t, cpu, true);
-        while (view.settleImages()) view.frame(t, cpu, true);
+        for (int i = 0; i < 16 && view.settleImages(); i++) view.frame(t, cpu, true); // load のたびに src を替える頁でも終わる
     }
 
     /**

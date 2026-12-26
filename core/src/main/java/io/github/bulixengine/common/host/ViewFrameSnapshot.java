@@ -14,6 +14,7 @@ import io.github.bulixengine.core.paint.scene.SceneHitTest;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
 import io.github.bulixengine.core.paint.scene.SceneLocation;
 import io.github.bulixengine.core.paint.scene.SceneQuery;
+import io.github.bulixengine.core.paint.scene.VisibleBounds;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.host.FrameSnapshot;
 import io.github.bulixengine.host.HitResult;
@@ -102,12 +103,26 @@ final class ViewFrameSnapshot implements FrameSnapshot {
 
     @Override
     public Optional<DOMRect> bounds(ElementHandle element) {
+        List<SceneLocation> path = pathOf(element);
+        return path.isEmpty() ? Optional.empty() : rect(SceneQuery.bounds(scene(), trees(), path));
+    }
+
+    @Override
+    public Optional<DOMRect> visibleBounds(ElementHandle element) {
+        List<SceneLocation> path = pathOf(element);
+        return path.isEmpty() ? Optional.empty() : rect(VisibleBounds.of(scene(), trees(), frame.scene().scene3d(), path, null));
+    }
+
+    private static Optional<DOMRect> rect(float[] r) {
+        return r == null ? Optional.empty() : Optional.of(new DOMRect(r[0], r[1], r[2], r[3]));
+    }
+
+    /** 要素の、シーンの道（根から順。このフレームに無い・表示されていなければ空）。 */
+    private List<SceneLocation> pathOf(ElementHandle element) {
         HtmlNode node = mine(element);
-        if (node == null) return Optional.empty();
+        if (node == null) return List.of();
         List<SceneLocation> path = SceneQuery.pathTo(scene(), trees(), ((NodeHandle) element).number(), node);
-        if (path.isEmpty() || path.get(path.size() - 1).displayNone()) return Optional.empty();
-        float[] r = SceneQuery.bounds(scene(), trees(), path);
-        return Optional.of(new DOMRect(r[0], r[1], r[2], r[3]));
+        return path.isEmpty() || path.get(path.size() - 1).displayNone() ? List.of() : path;
     }
 
     /**

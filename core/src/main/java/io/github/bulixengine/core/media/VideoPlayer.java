@@ -3,12 +3,14 @@ package io.github.bulixengine.core.media;
 import io.github.bulixengine.platform.media.UnsupportedVideoException;
 import io.github.bulixengine.core.net.MediaUrls;
 import io.github.bulixengine.core.raster.Pixmap;
+import io.github.bulixengine.web.MediaError;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * {@code <video>} の 1 本の再生。復号の口 {@link VideoSource}（ホストの公開 SPI を {@code common.VideoDecoderBridge} が写したもの）だけを読み（計画書 §3.8 M6e）、フレームを {@link Pixmap} に書く。
@@ -25,6 +27,9 @@ public final class VideoPlayer implements AutoCloseable {
     private static final int DRAIN_BYTES = 16384;
 
     private final String url;
+    @Nullable
+    private final MediaPlayback playback;
+    private final Runnable settled;
     private final boolean drainAudio;
     private final Executor executor;
     private final Object lock = new Object();
@@ -52,11 +57,22 @@ public final class VideoPlayer implements AutoCloseable {
      * @param executor   開く・閉じる仕事を走らせる先（ネットワークの I/O を含むので描画スレッドでも論理のスレッドでもない所）
      */
     public VideoPlayer(VideoSource decoder, String url, boolean drainAudio, Executor executor) {
+        this(decoder, url, drainAudio, executor, null, () -> { });
+    }
+
+    /**
+     * @param playback 開いた結果を書く先（要素の再生。無ければ null。M6f-13）
+     * @param settled  結果を書いた後に、開いたスレッドで呼ぶ口（論理の側を起こす）
+     */
+    public VideoPlayer(VideoSource decoder, String url, boolean drainAudio, Executor executor, @Nullable MediaPlayback playback, Runnable settled) {
+        this.playback = playback;
+        this.settled = settled;
         this.url = url;
         this.drainAudio = drainAudio;
         this.executor = executor;
         if (decoder == null || !decoder.supported()) {
             failed = true;
+            settle("開けない指定: " + url);
             return;
         }
         executor.execute(() -> open(decoder));
@@ -71,21 +87,31 @@ public final class VideoPlayer implements AutoCloseable {
         return MediaUrls.convertToDirectLink(url);
     }
 
+    /** 開いた結果を要素の再生（あれば）へ書いて知らせる（{@code problem} が null なら開けた）。 */
+    private void settle(@Nullable String problem) {
+        if (playback != null) playback.finish(problem == null ? MediaOutcome.OPENED : new MediaOutcome(MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED, problem));
+        settled.run(); // 要素の再生の無い GIF の画像も、<img> が結果を待っている
+    }
+
     private void open(VideoSource decoder) {
         VideoFeed s = null;
+        String problem = null;
         boolean adopted = false;
         try {
             s = decoder.open(target(url));
             adopted = s != null && adoptUnlessClosed(s);
         } catch (UnsupportedVideoException e) {
             unsupported = true; // 取得できたが、この環境では解けない形式
+            problem = e.getMessage();
         } catch (IOException | RuntimeException | LinkageError e) {
             // 取得・復号の失敗（ネイティブの復号器が読めないことを含む）は開けなかったのと同じ
+            problem = e.getMessage();
         } finally {
             if (!adopted) {
                 failed = !closed;
                 if (s != null) s.close(); // 開いている間に閉じられた・寸法を読めなかった
             }
+            if (!closed) settle(adopted ? null : problem != null ? problem : "開けない: " + url); // 閉じた再生は、開き直したときに知らせる
         }
     }
 

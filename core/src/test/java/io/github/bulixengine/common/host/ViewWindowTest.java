@@ -191,7 +191,8 @@ class ViewWindowTest {
                         w.click(10, 10);
                         return true;
                     }
-                    boolean painted = w.pixel(110, 10) == 0xFF0000; // 画像は背景で写し、届いたら描き直す（M9-7）
+                    boolean painted = w.pixel(110, 10) == 0xFF0000;
+                    if (!painted) ViewInternals.awaitLocalImages(v); // 画像は背景で写し、届いたら次の歩で描き直す（M9-7）。歩の数で写しの速さを測らない
                     assertTrue(waiting || painted, "ビューの画像の読み方で描く: " + Integer.toHexString(w.pixel(110, 10)));
                     return waiting && !(painted && clicks.get() >= 2);
                 });

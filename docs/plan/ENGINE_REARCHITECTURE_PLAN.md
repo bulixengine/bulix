@@ -16,24 +16,24 @@
 
 **共通の原因**　DOM を変えた後に「どの要素が、どの文書に属し、どの状態を引き継ぐか」を、処理ごとに別々に判断している。症状ごとに直さず、この判断を 1 か所に集める段 M6a-11〜15 を足した。[M6a-11](#m6a-11)（外す・戻す・移す・並べ替える）、[M6a-12](#m6a-12)（編集の移動と取り消し）、[M6a-13](#m6a-13)（フォームの規則）、[M6a-14](#m6a-14)（装置・窓・復号器・通信の寿命）は済んだ。[M6a-15](#m6a-15)（横断の点検）も、直しと手元の検査まで済んだ。その再監査で、操作の始まった文書を途中で取り直す経路が 2 件（[§1.2](#defects) の 19・20）残っていたので、[M6a-16](#m6a-16) でイベントの配送と操作の続け方を作り直した。直しと手元の検査は済んだ。その再監査で、IME の変換が別の文字と別の欄を書き替える 2 件（21・22）が見つかり、[M6a-17](#m6a-17) で、変換 1 回を始めた対象と入れた文字に結んだ。その再レビューで、同じ変換が頁の選択と文字を消す 2 件（23・24）が残っていたので、[M6a-18](#m6a-18) で、変換が消してよい物を約束として決め、変換 1 回を 1 つの編集操作に作り直した。その再レビューで、始まりの知らせ・改行の数え方・隣の描かれない要素・組み直した物の 4 か所で約束が途切れる 4 件（25〜28）が見つかり、[M6a-19](#m6a-19) で境界ごとに閉じた。その再レビューで、変換を始めた後に頁が同じ要素の中へ書いた物を消す 1 件（29）が見つかり、[M6a-20](#m6a-20) で、「変わったかを比べる物」を「実際に消す物」から作る形にした。独立の再レビュー（`build/review-rc11-m6a20-check/`）で直っていることを確かめ、rc.11 のための監査はここで終えた。
 
-| 項目 | 2026-12-26 の状態 |
+| 項目 | 2026-12-27 の状態 |
 | --- | --- |
 | 公開版 | プレリリース `2.0.0-rc.11`（`f3d980835`。2026-12-26）。結果は [候補の記録](#candidate-results)。前は `2.0.0-rc.10`（`3df0525e1`） |
-| 開発枝 | `dev`。rc.11 の後に [M6f-12](#m6f-12)・[M9-3B](#m9-3b)・[M8-16](#m8-16)・[M9-7](#m9-7) を入れた。公開 API は足しただけで、変えた・消した署名は無い。ただし装置の契約 `GpuDevice` に抽象の口が 2 つ増えたので、自分で装置を実装したものは足さないと使えない（公式の 2 つのほかには無い） |
+| 開発枝 | `dev`。rc.11 の後に [M6f-12](#m6f-12)・[M9-3B](#m9-3b)・[M8-16](#m8-16)・[M9-7](#m9-7)・[M6f-13](#m6f-13) を入れた。公開 API は足しただけで、変えた・消した署名は無い。ただし装置の契約 `GpuDevice` に抽象の口が 2 つ増えたので、自分で装置を実装したものは足さないと使えない（公式の 2 つのほかには無い） |
 | 直す不具合 | 1 件（[§1.2](#defects) の 30。変形の縁の細りで、見た目だけ） |
 | 手元の検査（rc.11 の元のコミット） | Windows は全モジュールの試験 6,066 件で、不合格は既知の `GpuBaselineTest` の 1 件だけ（この機械だけの基準の画像。最大差 4。画像は直していない）。Linux は 6,072 件で失敗 0。独立照合・性能・ヒープ（両 OS）・WPT の段の全件（後退 0）・外部利用例・実窓・MOD も合格。内訳は [候補の記録](#candidate-results)。入力は `HostInput` と模擬の窓からで、実機の IME ではない |
-| 手元の検査（[M9-7](#m9-7) の後） | 全モジュールの試験は Windows 6,209 件（`:core` は独立照合つき。後から 1 件足した）・Linux 6,216 件で、Windows の不合格は既知の `GpuBaselineTest` の 1 件だけ（この機械だけの基準の画像。[M8-16](#m8-16) からの差。見本の文書 9 つを CPU・GL・Vulkan で描いた 27 枚は、直す前と画素まで同じ）。Linux は失敗 0（飛ばしたもの 82）。`costGate`・`memoryAndLatencyGate`（両 OS）・WPT の段の全件（一覧からの後退 0）・JS の WPT 7 / 7・MOD（`7e7ae7e5` の写し。試験 658 件と、2 つのゲーム内の試験サーバー）も合格 |
+| 手元の検査（[M6f-13](#m6f-13) の後） | 全モジュールの試験は Windows 6,239 件（独立照合つき）・Linux 6,245 件。Windows の全件での不合格は 3 件で、2 件は直して、その組だけを回し直して合格（README のコード例と、画像の届きを歩数で待っていた窓の試験）。残る 1 件は既知の `GpuBaselineTest`（この機械だけの基準の画像が [M8-16](#m8-16) より前のもの。段の前の版が描いた画とは、GL の画素が全て同じ）。Linux は失敗 0（飛ばしたもの 82）。`costGate`・`memoryAndLatencyGate`（両 OS）・WPT の段の全件（後退 0）・JS の WPT 7 / 7・MOD（`7e7ae7e5` の写し。試験 658 件と、2 つのゲーム内の試験サーバー）も合格 |
 | まだ回していない検査 | 実機の IME（Windows・Wayland）。rc.11 を入れた実機の Minecraft での操作と、その中での `prewarm()` の効き目 |
-| GitHub の CI | `77b3d807c`（[M8-16](#m8-16) まで）で 4 つのジョブ全てが合格。[M9-7](#m9-7) を入れたコミットの結果は、次にこの行を直すときに書く |
-| WPT | 段 1 は 12,858 / 15,754（81.6%）、段 2 は 1,100 / 2,001（55.0%）。構文と算出値は 6,647 / 10,637（[§4.3](#wpt-gates)） |
+| GitHub の CI | `7e124c638`（[M9-7](#m9-7) まで）で、build・windows・devices・gates の 4 つのジョブ全てが合格。[M6f-13](#m6f-13) を入れたコミットの結果は、次にこの行を直すときに書く |
+| WPT | 段 1 は 12,861 / 15,754（81.6%）、段 2 は 1,100 / 2,001（55.0%）。構文と算出値は 6,655 / 10,637（[§4.3](#wpt-gates)） |
 | Chrome との比 | 71 場面のうち、1.15 倍以下は開発機で 34、低性能 PC で 59。超えるのは 32 と 6（[§4.6](#targets)。2026-12-18） |
 | 3D | [P6a〜P6e](ENGINE_FEATURE_PLAN.md#p6) は完了。MOD へは `20122365` で取り込んだ（push 済み。MOD の CI は合格）。MOD の要望から [P6f](ENGINE_FEATURE_PLAN.md#p6f) と [P6g](ENGINE_FEATURE_PLAN.md#p6g) を足した |
-| MOD の要望 | 20 件を CPU・GL・Vulkan の検査と試作で確かめ、採否と行き先を決めた（[§1.5](#mod-requests)。2026-12-26）。[M9-7](#m9-7) の分は済み。残りは [M6f-13](#m6f-13)・[P6f](ENGINE_FEATURE_PLAN.md#p6f)・[P6g](ENGINE_FEATURE_PLAN.md#p6g) |
+| MOD の要望 | 20 件を CPU・GL・Vulkan の検査と試作で確かめ、採否と行き先を決めた（[§1.5](#mod-requests)。2026-12-26）。[M9-7](#m9-7) と [M6f-13](#m6f-13) の分は済み。残りは [P6f](ENGINE_FEATURE_PLAN.md#p6f)・[P6g](ENGINE_FEATURE_PLAN.md#p6g) |
 | 配布 | GitHub のプレリリースまで。Maven Central への alpha は後回しにし、順番から外した（2026-12-26 の利用者の決定。[M6a](#m6a)）。準備は済み |
 
 **次にやること**　優先順位の表は [§3.1](#roadmap)、手順は [§3.6](#ga)。
 
-1. MOD が待っている要望の段（2026-12-26 の利用者の決定で、レイアウトの WPT より前に置いた）。[M6f-13](#m6f-13)（成否のイベントと `image-rendering`）→ [P6f](ENGINE_FEATURE_PLAN.md#p6f)・[P6g](ENGINE_FEATURE_PLAN.md#p6g)（3D）。
+1. MOD が待っている要望の段（2026-12-26 の利用者の決定で、レイアウトの WPT より前に置いた）。残りは 3D の [P6f](ENGINE_FEATURE_PLAN.md#p6f) → [P6g](ENGINE_FEATURE_PLAN.md#p6g)。
 2. [M8-17](#m8-17)（表と、表の中の `display`）から、レイアウトの WPT を進める。
 3. 続けて性能の段（[M8-24](#m8-24) から）へ移る。
 
@@ -69,7 +69,7 @@
 
 外からの点検（対象は `b919327a4`）の指摘を、1 コミット先の `99d37c211` で回し直した。再現のプログラムと記録は `build/review-b919/` にある（Git の管理外）。
 
-**残り 1 件**（2026-12-26）。新しく見つけたら、番 33 から書く。[M6f-12](#m6f-12)・[M9-3B](#m9-3b)・[M9-7](#m9-7) で見つけて、その場で直したものは `regression-catalog.txt` の同じ番号の行にある。
+**残り 1 件**（2026-12-26）。新しく見つけたら、番 33 から書く。[M6f-12](#m6f-12)・[M9-3B](#m9-3b)・[M9-7](#m9-7)・[M6f-13](#m6f-13) で見つけて、その場で直したものは `regression-catalog.txt` の同じ番号の行にある。
 
 | 番 | 重さ | 起きること | 原因と直し方 |
 | ---: | --- | --- | --- |
@@ -190,7 +190,9 @@
 | dialog | 閉じても、開く前にフォーカスのあった要素へ戻さず、閉じた dialog の中の欄がフォーカスを持ったままなら、打った文字はそこへ入る（`popover`・`display: none` も同じ）。`autofocus` の無い dialog を開いても、中の最初の要素へは移さない | — |
 | メディア | 外部のメディアを断っている間に開けなかった動画は、許した後も頁を開き直すまで黒い。同時に開くのは 16 本まで | — |
 | 画像とメディア | 描き手が返す Vulkan の持ち手は、正しいかを確かめられない（誤った値や、閉じたビューの持ち手は、ドライバの中で落ちる。`HostDrawing.texture` に約束を書いた）。`pixels()` と `manualTime()` の描画は、取得中の HTTP の画像を待たない | — |
-| 画像とメディア | 画像の `load`・`error` と、動画の `error`・`MediaError` が無く、出なかったことを頁が知れない。`image-rendering` は効かない。ホストの書体の文字を `canvas` へ描くと、寸法は答えるが何も描かない | [M6f-13](#m6f-13) |
+| 画像とメディア | 画像の `load`・`error`: `loading="lazy"` は見ず、すぐに読む。`Window` の `load` は画像を待たない。`complete` は、前に読んだ画像でも、結果を知らせるときに真になる（Chrome は `src` を書いた時）。画像を取りやめる `src` の削除は何も送らない。`<picture>` と `decode()` は無い | — |
+| 画像とメディア | 動画と音は、文書の中で描かれるときに開くので、木の外と `display: none` の動画には成否が届かない。届くのは `loadeddata` と `error` だけで、途中のイベント（`loadedmetadata`・`canplay` ほか）は無い。理由はいつも `MEDIA_ERR_SRC_NOT_SUPPORTED` で、途中で切れた通信や復号の失敗を分けない | — |
+| 画像とメディア | ホストの書体の文字を `canvas` へ描くのは、書体が `HostFont#rasterize` を実装したときだけ。無ければ、寸法だけを答え、描けないことを書体ごとに 1 度知らせる。`FrameSnapshot#visibleBounds` は外接矩形で答える（丸い切り抜き・回した切り抜き・`clip-path` の形では、見えない角を含む） | — |
 | ホスト | OS からの実際のドロップ（Win32・Wayland）と、Wayland・macOS の実際の窓は確かめていない。Wayland の窓は、画面に出ていないこと（`suspended`）をビューへ伝えない。伝えるのは Win32 と GLFW の最小化だけ | [M6j](#m6j) |
 
 ### 1.5 監査の結果と行き先
@@ -212,7 +214,7 @@
 | 行き先 | 要望 | 決め手 |
 | --- | --- | --- |
 | [M9-7](#m9-7)（済み） | 同じ画像をビューの間で分け合う | 16 MiB の画像 1 枚を 8 ビューで使うと、ヒープ +149 → +22 MiB、GPU の画像 128 → 16 MiB |
-| [M6f-13](#m6f-13) | 画像と動画の成否のイベント、`image-rendering`、`canvas` にホストの書体、切り抜いた後の見える範囲、出力のテクスチャを縮めて貼る約束 | 初めの 2 つは標準にあって無いもの。残りは、小さな口か説明を足せば済む |
+| [M6f-13](#m6f-13)（済み） | 画像と動画の成否のイベント、`image-rendering`、`canvas` にホストの書体、切り抜いた後の見える範囲、出力のテクスチャを縮めて貼る約束 | 初めの 2 つは標準にあって無いもの。残りは、小さな口か説明を足せば済む |
 | [P6f](ENGINE_FEATURE_PLAN.md#p6f) | 足し算と掛け算の合成、奥行きの比べ方とずらし、奥行きの書き方、ミップマップ、テクスチャの一部の更新、円筒の霧、絵の色へ別の色を混ぜる、形の違う物をまとめて描く | 初めの 6 つは材質・テクスチャ・霧の設定。色を混ぜるのは、足す光に頂点の色を掛ける設定だけを足す。まとめて描く口は足さず、GL の命令の費用を下げる |
 | [P6g](ENGINE_FEATURE_PLAN.md#p6g) | 表示の値のままの計算、光の表、3D にホストの GPU のテクスチャ | 1 つ目は、世界ごとに選ぶ設定として受ける（2026-12-26 の利用者の決定。既定は線形のまま）。残りの 2 つは条件つき |
 | 足さない | `<img>` と背景が GPU のテクスチャを受ける | 要素の描き手（`ElementRenderer`）が、GL では既に返せる。切り抜き・変形・ぼかしなど 16 通りで、塗られた画素の数が画素を返す形と同じ。36 個の描き直しは 0.74 ms。MOD がこちらへ移った後も要るなら、決め直す |
@@ -344,7 +346,7 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 
 | 経路 | 形 |
 | --- | --- |
-| 描画命令 | 図形・文字・枠に分ける。置換の中身は `ItemContent`、SVG の画素は `RasterImage`。背景とマスクの敷き詰めは格子を持つ 1 項目 |
+| 描画命令 | 図形・文字・枠に分ける。置換の中身は `ItemContent`、SVG の画素は `RasterImage`。背景とマスクの敷き詰めは格子を持つ 1 項目。`image-rendering` は、箱を作るときに画像の項目の印にして（`PaintItem#pixelated`）、CPU の `ImageOp` と GPU のシェーダーが同じ式で最も近い画素を取る。境に載った点は手前の画素にそろえる（Chrome と同じ） |
 | 描き直し | CPU は `DamageRegion` の重ならない領域ごとに描く。GPU は `GpuLayerBatch` で重ならない不透明度だけの兄弟をまとめる。背景を読む効果の範囲は `SceneDamage`・`BackdropRecord` |
 | 層割り | `MovingLayers` が動く節と祖先の印を持つ。保つ値打ちは層ごとの `LayerWorth` に、置き場の重み（CPU・GPU）を掛けて決める |
 | 変形の基準の箱 | 変形・原点・`transform-box` を箱の寸法で解くのは `Transform2D#parse` だけ。描く項目・補間の途中・当たり判定・CSSOM の矩形・描き直す範囲は、その値（`refW`・`refH` を含む）を読む |
@@ -353,6 +355,7 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 | Top Layer | 所属と順は対話の状態 `InteractionChains` だけが決め、箱へ写す。描画と当たり判定は `SceneLayer.compareStackOrder` の同じ順 |
 | 資源の予算 | ビューはエンジンの予算に描画器ごとの `ResourceAccount` を開く。返すのは描くスレッドで、フレームの外。描画先・アトラスと、今描いている画像は返さない。ビューの間で分け合う画像は、エンジンが別の勘定（`openShared`）で 1 度だけ数える |
 | 画像の持ち方 | `data:`・クラスパス・ローカル・HTTP・ホストの画像は、どれも `ImageFetcher` の 1 本の経路で読む。読む・復号する・写すのは背景のスレッドだけ。描ける画素は `ImageStore`、テクスチャは `GpuImages` が 1 つずつ持ち、ビューは借りる。まだ無い画像は描かず（中身が替わった画像は前の画素を描き）、届いたら描き直す。寸法が新しく分かったときだけ組み直す。`pixels()`・`writePng()` と `manualTime()` の描画は、取得を待たない画像が揃うのを待つ |
+| 画像と動画の成否 | `ImageElement`（`<img>`）が、候補を選び直すたびに要求 1 つ（`ImageRequest`）を出し、`ResourceLoads`（文書に 1 つ）が待つ。結果 `ImageAnswer` は読んだスレッドが書き、論理の側が `load`・`error` を送る（作業スレッドの論理はその場で、呼び手の論理は次のフレームで）。動画と音は、開いた結果 `MediaOutcome` を `MediaPlayback` に書く。古い `src` と終わった文書の分は、要求を手放して捨てる。箱が画像を引く道とは別で、箱の無い画像にも届く |
 | 画像の GPU への送り方 | 書き換えない画像は `GpuDevice#createImage` で 1 度だけ送り、同じ組の装置は `shareImage` で写さずに読む。GL は印（`GLsync`）を待ち、Vulkan は別の提出で先に送る。最後に閉じた装置が、自分の GPU の終わりの後に壊す。ホストのテクスチャはフレームごとに包み直す（持ち手の値は使い回される） |
 
 **問い・入力・編集**
@@ -360,6 +363,7 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 | 経路 | 形 |
 | --- | --- |
 | 位置の問い | 論理のスレッドからの問いは、未反映の変更を `buildPending` で組んでから答える。ほかのスレッドは確定したフレームで答える。要素の道は節の番号の範囲で絞る |
+| 見える範囲 | `VisibleBounds` の 1 つの式。シーンの道を要素から根へたどり、当たり判定と同じ `ClipScope` で切り、層ごとに今の変形で外へ写す。`FrameSnapshot#visibleBounds` と `IntersectionObserver` が読む |
 | 見える所まで動かす | `scrollIntoView` は `BoxLayoutQuery` が、的から外の箱へ順に、`IntoView`（揃え方を書字方向から物理の辺へ直したもの）で動かす。包含ブロックの内側にあるスクロールの箱は飛ばし、箱を出るたびに変形を当てる。すぐ動かすときは、減速の途中を止める |
 | スクロールできる向き | 利用者が動かせるかは軸ごとに決める（`SceneLayer#userScrollsX`・`userScrollsY`）。バー・ホイール・キー・慣性が同じ答えを読む。`hidden` の軸は API でだけ動く |
 | 当たり判定 | `SceneHitTest` が描画の逆順に走る。`ClipScope` は、通常の子に親の、位置指定に包含ブロックの切り抜きを渡す。ホイールはスクロールできる候補を並べる |
@@ -434,6 +438,7 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 | <a id="m6f-10"></a>M6f-10 動作 | 削除・再利用・移動・失敗・終了の後の動作を `ViewCombinationContractTest`（乱数の順 × 60 手）で守る。`post` の例外は返した約束に入る。同じ `key` の部品は中身を変えず、変わる所は `Signal` で書く |
 | <a id="m6f-11"></a>M6f-11 編集と起床 | 編集の位置は見えるものと 1 対 1（[決定 DS](#decisions)）。`untilNextFrameMs` は、最新の確定したフレームを自分の描画器か開いた出力のどれか 1 つが描けば休む。描画先を開く・閉じる・作り直すと 1 度 0 に戻る |
 | <a id="m6f-12"></a>M6f-12 足した口 | `ClipboardEvent`・`InputEvent#getDataTransfer`、`scrollIntoView(boolean)`・`scrollIntoView(ScrollIntoViewOptions)`、`Document#isHidden`・`getVisibilityState`・`visibilitychange` と `View#setVisible`、`BulixEngine#prewarm`。`DataTransfer` は配送の間だけ読み書きできる。見えなくしても、入力と `frame(…, force)` は受ける。下準備の失敗は利用者に届かない |
+| <a id="m6f-13"></a>M6f-13 足した口 | `HTMLImageElement`（`load`・`error` を受け、`complete`・`naturalWidth` などを答える）、`HTMLMediaElement#getError` と `MediaError`、CSS の `image-rendering`、`HostFont#rasterize`（`canvas` に描く画素を論理の側で返す。任意）、`ImageSource#isPending`（ホストが取り寄せている途中の画像を、失敗にせず待たせる。任意）、`FrameSnapshot#visibleBounds`。古い `src` の結果と、終わった文書へは送らない。ホストの画像は、`error` の後に届けば `load` も送る。GL の `TextureHandle` は、ホストがミップマップを作り、読み方を変えてよい（戻さなくてよい。描くたびに作り直す） |
 
 足しても互換を壊さないので後の版に回したもの: 複数の指の同時の押下、`loadAsync`、`openWindow` の窓の設定、`NetworkPolicy` を `View` に渡す口、装置の明示の注入、音量、1 枚だけを引き直す `Invalidation#images(String)`。`<img>` と背景がホストのテクスチャを受ける口は足さず、描き手をまとめて呼ぶ口は見送った（[§1.5](#mod-requests)）。F5・F12 と IME の候補の窓は MOD の側の仕事。
 
@@ -463,8 +468,8 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 | 12 | [M9-3B](#m9-3b) の残り | HTML の `transform-box`、最後の共有の記憶の削除、背景・枠・グラデーション・マスクの WPT、段ごとの緩急 | **完了**（2026-12-26） |
 | 13 | [M8-16](#m8-16) の残り | 文字の中の float、空白、マーカー、行の高さ | **完了**（2026-12-26） |
 | 14 | [M9-7](#m9-7) | 描画のスレッドで画像を復号しない。同じ画像をビューの間で分け合い、上限をバイトで持つ（不具合 31・32 も） | **完了**（2026-12-26） |
-| 15 | [M6f-13](#m6f-13) | 画像と動画の成否のイベント、`image-rendering`、`canvas` にホストの書体 | 未着手。**次の段**。復号の結果（順 14 の `ImageFetcher`）を知らせの元にする |
-| 16 | [P6f](ENGINE_FEATURE_PLAN.md#p6f) | 3D の合成・奥行き・ミップマップ・テクスチャの更新・霧の設定。GL の命令の費用を下げる | 未着手。`Texture#dispose` は順 14 で足した |
+| 15 | [M6f-13](#m6f-13) | 画像と動画の成否のイベント、`image-rendering`、`canvas` にホストの書体、見える範囲 | **完了**（2026-12-27） |
+| 16 | [P6f](ENGINE_FEATURE_PLAN.md#p6f) | 3D の合成・奥行き・ミップマップ・テクスチャの更新・霧の設定。GL の命令の費用を下げる | 未着手。**次の段**。`Texture#dispose` は順 14 で足した |
 | 17 | [P6g](ENGINE_FEATURE_PLAN.md#p6g) | 3D を表示の値のまま計算する、世界ごとの設定。光の表とホストのテクスチャの採否 | 順 16 |
 | 18 | [M8-17](#m8-17) | 表と、表の中の `display`（WPT 367 件） | 未着手。順 18 以降は並行できる |
 | 19 | [M8-18](#m8-18) | ブロックの寸法・比率・直交する書字方向（886 件） | 未着手 |
@@ -860,26 +865,7 @@ M6a-17 の試験は、頁の足す文字を未確定の文字と混ざらない�
 
 **11. 完了条件（満たした）**　`SelectionUpdate` が 36 / 36。以前の指摘が戻っていない。[§1.2](#defects) の P0・P1 が 0。性能の上限を緩めず、[§4.1](#checks) の検査が合格する（この機械だけの `GpuBaselineTest` の 1 件は、画像を直さず記録に残す）。rc.11 の公開と一緒に閉じた。
 
-<a id="m6f"></a><a id="m6f-13"></a>
-
-#### M6f-13　画像と動画の成否、`image-rendering`、ホストの書体の canvas
-
-[MOD の要望](#mod-requests)のうち、頁とホストの API に足すもの。どれも足すだけで、今の署名と既定の動作は変えない。
-
-| 足すもの | 今（2026-12-26 の検査） | 形 |
-| --- | --- | --- |
-| 画像の `load`・`error` | 成功・壊れた画像・無い画像のどれでも、イベントも `onError` も 0 件 | 標準の名前と順。取得と復号の側で分かった結果を論理の側へ渡して送る。古い `src` の結果と、終わった文書へは送らない。`complete`・`naturalWidth`・`naturalHeight` も同じ結果から答える |
-| 動画と音の `error` と `MediaError` | 失敗を画で示すだけ | `HTMLMediaElement` に `error` のイベントと、理由を答える `MediaError`。成功は `loadeddata` |
-| `image-rendering` | 効かない。4 色のはずの拡大が 1,156 色 | `PropertySpecs` に足す。`pixelated`・`crisp-edges` は最近傍で広げる。`<img>`・背景・枠の画像・`canvas` で、CPU・GL・Vulkan をそろえる |
-| `canvas` にホストの書体 | `measureText` は答えるが、`fillText` は 0 画素。例外も無い | `canvas` は論理の側で画素にするが、`HostFont#draw` は描画の側から呼ぶ約束で、GPU のテクスチャも返せる。そのままは呼べないので、論理の側で画素を返す任意の口を `HostFont` に足す。持たない書体では、描けないことを 1 度知らせる |
-| 切り抜いた後の見える範囲 | `FrameSnapshot#bounds` は切り抜く前の箱。`IntersectionObserver` は正しい範囲を答えるが、スクロールのたびには知らせない | `FrameSnapshot` に、祖先の切り抜きを掛けた外接矩形を答える口を 1 つ。式は観測者と分け合う。丸い切り抜きと回した切り抜きも外接矩形で答える |
-| 出力のテクスチャを縮めて貼る約束 | GL では、ホストがミップマップを作り、読み方を変えて戻さなくても、続く描画の差は 0 画素 | `TextureHandle` の説明に、GL に限って変えてよいことと、描くたびにミップマップを作り直すことを書き、試験で守る。Vulkan の画像は 1 段なので、ホストの画像へ写す |
-
-イベントの順は、[M6f-12](#m6f-12) と同じく、先に実機の Chrome で測った表を作って照らす。
-
-**完了条件**　画像と動画の成功・失敗・`src` の差し替え・要素の移動・文書の終わりで、届くイベントが表と一致する。`image-rendering` は 3 つの描画器の画素が一致し、`css-images` の WPT の後退 0。公開 API の対応表・`AvailableSince`・`-Papi.update` をそろえる。
-
-<a id="m6f-8"></a>
+<a id="m6f"></a><a id="m6f-8"></a>
 
 #### M6f-8　配った alpha と照らして beta を出す
 
@@ -1107,6 +1093,7 @@ css-break 137、css-contain 123、css-anchor-position 119、css-multicol 34、cs
 | M6f-1〜7 | 公開 API の面・所有・Web の型・拡張・Java UI・公式の利用者 | [13](archive/13_public_api_through_7g4.md) |
 | M6f-7H・9〜11 | 配布の検証（rc.1〜rc.10）、時刻・入力・例外の形、動作の契約、複数行の編集 | [18](archive/18_public_api_design_through_m6f11.md) |
 | M6f-12 | 互換を壊さずに足す口 4 件（[§2.5](#public-api)）。イベントの順と揃え方は、実機の Chrome 159 で取った表（`chrome-clipboard.txt`・`chrome-scroll-into-view.txt` 1,014 行）と照らす。計画の `getHidden` は、真偽の値の規約で `isHidden` にした。下準備は差が大きかったので口を足し、中身を公開の道で頁を開く形に作り直した（MOD の HUD の最初の画面が 641 → 67 ms）。途中で、パスワードがクリップボードへ写るなどの古い不具合 7 件を直した。残る制限は [§1.4](#limits) | [付録 5.A](ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md)・`regression-catalog.txt` の `M6f-12` |
+| M6f-13 | MOD の要望の 6 件（[§2.5](#public-api)）。イベントの順は、実機の Chrome 159 で取った 91 の場面（`chrome-media-loads.txt`）と照らし、わざと違える 8 つには理由を書いた。`image-rendering` の画素の取り方も実測の表（`chrome-image-rendering.txt`）と合い、CPU・GL・Vulkan の画素が一致する。途中で、`object-fit: contain` の画像が GPU で 1 行はみ出す、大きく拡げた画像が CPU で右へ縮む（1 × 1 を 784px に拡げると 3px）、`IntersectionObserver` が変形と `clip-path` を見ない、の 3 件を直した。WPT は新しい合格 3（`css-images`）、後退 0。残る制限は [§1.4](#limits) | [付録 5.A](ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md)・`regression-catalog.txt` の `M6f-13` |
 | P6a〜P6e | 3D（`viewport-3d`） | [19](archive/19_engine_3d_plan_p6.md)・[機能計画 §3.4](ENGINE_FEATURE_PLAN.md#p6) |
 
 <a id="gates"></a>
@@ -1173,14 +1160,14 @@ css-break 137、css-contain 123、css-anchor-position 119、css-multicol 34、cs
 
 | 区分 | 合格 / 分母 | 内訳と注意 |
 | --- | --- | --- |
-| 段 1 | **12,858 / 15,754（81.6%）** | reftest 12,116 / 14,224、layout 424 / 902、parsing 318 / 628。全件の分母では 61.2%（21,018） |
+| 段 1 | **12,861 / 15,754（81.6%）** | reftest 12,118 / 14,224、layout 424 / 902、parsing 319 / 628。全件の分母では 61.2%（21,018） |
 | 段 2 | **1,100 / 2,001（55.0%）** | 全件の分母では 1,100 / 3,414 |
-| 構文と算出値 | 6,647 / 10,637 | `WptParsingRatchetTest`。318 プロパティの文法 |
+| 構文と算出値 | 6,655 / 10,637 | `WptParsingRatchetTest`。321 プロパティの文法 |
 | スモーク | 833 件・42 仕様 | 全 OS で常時 |
 | 夜の全件 | 一覧と比べた後退 0 | Linux の書体で合わない 67 件は `platform-linux.txt` |
 | JavaScript | 7 / 7 | 公開 API だけの [固定の例](../../scripts/wpt-js/src/main/resources/wpt-js/selection.tsv)。広げるのは [P7g](ENGINE_FEATURE_PLAN.md#p7g)。上の分母と合わせない |
 
-段 1 の不合格 2,896 件の内訳は、直す段ごとに [§3.3〜§3.5](#fixes) に書いた（2026-12-14 の分類。その後に直った分を含む上限）。大きい系統は、値と寸法の規則（M8-18）、flex と grid の揃え（M8-19）。
+段 1 の不合格 2,893 件の内訳は、直す段ごとに [§3.3〜§3.5](#fixes) に書いた（2026-12-14 の分類。その後に直った分を含む上限）。大きい系統は、値と寸法の規則（M8-18）、flex と grid の揃え（M8-19）。
 
 **M9-3B で外した偶然の合格**　7 件。`clip-path-animation-{initial,none,revert,revert-layer,unset}` は、`steps(2)` の 9.999 秒の所から始め、スクリプトで 1 ミリ秒待ってから撮る試験。道具はスクリプトを動かさず 9.999 秒を描くので、切り替わる前の姿が正しい。前は段の緩急を無視し、早く切り替わって合っていた。`clip-001.xht` は、読み込みのスクリプトで `clip` を外す試験で、`clip` を読まない間だけ合っていた。`url-import-integrity-negative.sub` は、別の出所の差し込みを置き換えていなかったので、読めない URL で合っていた。残る課題は `integrity()` を読むこと。
 
@@ -1213,6 +1200,7 @@ css-break 137、css-contain 123、css-anchor-position 119、css-multicol 34、cs
 | 行の形 2,941 と、`textarea` のクリックとキー 2,219 の、表に理由を書いていない Chrome との差 | 0 / 0 | 0（`InlineChromeParityTest`・`TextareaChromeParityTest`。わざと違える形と未対応の形は `*-different.txt`） |
 | 子の塊の切れ目を変えたときに動く箱（2,465 の文書） / 余りと中央揃えの Chrome との差 | 0 / 0 | 0（`ChunkDivisionTest`・`FreeSpaceChromeParityTest`） |
 | 子が 100 個ある入れ物 21 種で、描く値だけの変化が届かない子 / `display` を替えた 867 組の、最初から作った面との差 | 0 / 0 | 0（`ManyChildrenTest`） |
+| 画像と動画の成否 91 の場面で、理由の無い Chrome との差 / 見える範囲 13 の形の差 | 0 / 0 | 0（`MediaLoadsChromeParityTest`・`VisibleBoundsTest`。理由のある差は 8） |
 | 外した要素の残り（触り方 47 通り × 5 回） | 0（前は 21 通りで残った） | 0（`RemovedElementsTest`。取り消しの履歴 1,000 件だけは除く） |
 | 呼び出しを 1 つずつ失敗させたときに、残る物・2 度閉じた物・戻らない結び付け / 表に無い閉じられる型 | 0 / 0 | 0（`*FailureInjectionTest`・`MediaStreamLifetimeTest`・`MediaPlaybackFailureTest`・`CloseableOwnershipTest`） |
 

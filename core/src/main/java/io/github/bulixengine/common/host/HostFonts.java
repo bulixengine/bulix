@@ -6,14 +6,17 @@ import io.github.bulixengine.core.paint.model.PaintItem;
 import io.github.bulixengine.core.paint.model.SceneDrawer;
 import io.github.bulixengine.core.paint.model.TextProps;
 import io.github.bulixengine.core.raster.Pixmap;
+import io.github.bulixengine.core.raster.canvas.HostCanvasFace;
 import io.github.bulixengine.core.text.font.SystemFonts;
 import io.github.bulixengine.core.text.model.BitmapFontFace;
 import io.github.bulixengine.core.text.model.FontFace;
 import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.text.model.FontStyle;
 import io.github.bulixengine.extension.HostDrawing;
 import io.github.bulixengine.extension.HostFont;
 import io.github.bulixengine.extension.HostTextRun;
 import io.github.bulixengine.extension.SurfaceImage;
+import io.github.bulixengine.host.ErrorReport;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -100,14 +103,14 @@ final class HostFonts implements FontResolver {
         return Optional.empty();
     }
 
-    /** 拡張の書体 1 つの面（測定と描画）。 */
-    static final class Face extends BitmapFontFace implements HostTextFace {
+    /** 拡張の書体 1 つの面（測定と、文書・canvas の描画）。 */
+    static final class Face extends BitmapFontFace implements HostTextFace, HostCanvasFace {
         private final HostFont font;
         private final String family;
         private final UserErrors errors;
         /** 描き手が返した画素 → 変換した画素（同じ参照なら変換と転送を使い回す。描き手が手放せば消える）。 */
         private final Map<SurfaceImage, Pixmap> converted = Collections.synchronizedMap(new WeakHashMap<>());
-        private volatile boolean reported;
+        private volatile boolean reported, reportedCanvas;
 
         Face(HostFont font, String family, UserErrors errors) {
             super(positive(font.unitsPerEm()), font.ascent(), font.descent(), BitmapFontFace.DEFAULT_LINE_GAP_RATIO);
@@ -141,16 +144,35 @@ final class HostFonts implements FontResolver {
             } catch (RuntimeException e) {
                 if (!reported) { // 毎フレーム呼ぶので、知らせるのは書体ごとに最初の 1 度だけ
                     reported = true;
-                    errors.report(io.github.bulixengine.host.ErrorReport.Source.RENDERER, family, e);
+                    errors.report(ErrorReport.Source.RENDERER, family, e);
                 }
                 return null;
             }
             return switch (d) {
                 case null -> null;
-                case HostDrawing.Pixels p -> new SceneDrawer.Pixels(converted.computeIfAbsent(p.image(),
-                        img -> Pixmap.fromStraightArgb(img.width(), img.height(), img.argb())));
+                case HostDrawing.Pixels p -> new SceneDrawer.Pixels(pixmap(p.image()));
                 case HostDrawing.Texture t -> new SceneDrawer.Texture(t.handle(), t.width(), t.height(), t.fence(), t.bottomUp());
             };
+        }
+
+        @Override
+        public Pixmap canvasText(String text, FontStyle style, float baseline, float width, float height, int color, int pixelWidth, int pixelHeight) {
+            HostTextRun run = HostTextRun.builder(text.replace((char) 0xA0, ' '), family).fontSize(style.fontSizePx()).baseline(baseline)
+                    .color(color).bold(style.bold()).italic(style.italic()).size(width, height).pixelSize(pixelWidth, pixelHeight).build();
+            try {
+                SurfaceImage img = font.rasterize(run);
+                return img == null ? null : pixmap(img);
+            } catch (RuntimeException e) {
+                if (!reportedCanvas) { // canvas に描けない書体（口を持たない・投げた）: 黙って描かないままにしない
+                    reportedCanvas = true;
+                    errors.report(ErrorReport.Source.RENDERER, family, e);
+                }
+                return null;
+            }
+        }
+
+        private Pixmap pixmap(SurfaceImage image) {
+            return converted.computeIfAbsent(image, img -> Pixmap.fromStraightArgb(img.width(), img.height(), img.argb()));
         }
     }
 }

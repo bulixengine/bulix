@@ -246,5 +246,8 @@ public final class NodeBinding {
     @Nullable
     public List<HtmlNode> rowTemplate() { return rowTemplate; }
 
-    public void rowTemplate(List<HtmlNode> nodes) { rowTemplate = nodes; }
+    public void rowTemplate(List<HtmlNode> nodes) {
+        rowTemplate = nodes;
+        for (HtmlNode n : nodes) n.rare().template = true;
+    }
 }

@@ -57,6 +57,8 @@ final class MetaWords {
     static final int POINTER_NONE = 1 << 21;
     /** 節の錨が自分の位置に原点を移す（{@code relativeOrigin}）。 */
     static final int RELATIVE_ORIGIN = 1 << 22;
+    /** 画像の画素を混ぜない（{@code image-rendering}。M6f-13）。 */
+    static final int PIXELATED = 1 << 23;
 
     /** 印の語と固定の 5 語（M9-3B ② で、誰も読まない項目の数〈{@code data-count}〉の語を消した）。 */
     static final int FIXED = 6;
@@ -100,6 +102,7 @@ final class MetaWords {
             if (h.objectPosition() != null) { fl |= POSITION; a[p++] = b.ref(h.objectPosition()); }
             if (h.pointerEventsNone()) fl |= POINTER_NONE;
             if (h.relativeOrigin()) fl |= RELATIVE_ORIGIN;
+            if (h.pixelated()) fl |= PIXELATED;
         }
         a[start] = fl;
         return p - start;

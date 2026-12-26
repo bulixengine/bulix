@@ -556,6 +556,19 @@ HTMLFormElement#reportValidity() | HTMLFormElement.reportValidity() | form.repor
 HTMLFormElement#requestSubmit() | HTMLFormElement.requestSubmit() | form.requestSubmit() | → undefined | FormControlTypesTest | 省略できる引数・共用体の引数は多重定義で表す
 HTMLFormElement#requestSubmit(HTMLElement) | HTMLFormElement.requestSubmit() | form.requestSubmit(submitter) | → undefined | FormControlTypesTest | 省略できる引数・共用体の引数は多重定義で表す
 HTMLFormElement#reset() | HTMLFormElement.reset() | form.reset() | → undefined | FormControlTypesTest | -
+HTMLImageElement | interface HTMLImageElement : HTMLElement | x instanceof HTMLImageElement | Java の型が IDL の上位の型・mixin を実装する | ImageLoadEventsTest | -
+HTMLImageElement#getAlt() | HTMLImageElement.alt | h.alt | → DOMString | ImageLoadEventsTest | -
+HTMLImageElement#getCurrentSrc() | HTMLImageElement.currentSrc | h.currentSrc | → USVString | MediaLoadsChromeParityTest | 書かれたままの URL（絶対の URL に直さない）
+HTMLImageElement#getNaturalHeight() | HTMLImageElement.naturalHeight | h.naturalHeight | → unsigned long | MediaLoadsChromeParityTest | -
+HTMLImageElement#getNaturalWidth() | HTMLImageElement.naturalWidth | h.naturalWidth | → unsigned long | MediaLoadsChromeParityTest | -
+HTMLImageElement#getSizes() | HTMLImageElement.sizes | h.sizes | → DOMString | ImageLoadEventsTest | -
+HTMLImageElement#getSrc() | HTMLImageElement.src | h.src | → USVString | ImageLoadEventsTest | 書かれたままの URL（絶対の URL に直さない）
+HTMLImageElement#getSrcset() | HTMLImageElement.srcset | h.srcset | → USVString | ImageLoadEventsTest | -
+HTMLImageElement#isComplete() | HTMLImageElement.complete | h.complete | → boolean | MediaLoadsChromeParityTest | 前に読んだ画像でも、結果を知らせるときに true になる
+HTMLImageElement#setAlt(String) | HTMLImageElement.alt | h.alt = v | 次の読み出しが書いた値を返す | ImageLoadEventsTest | -
+HTMLImageElement#setSizes(String) | HTMLImageElement.sizes | h.sizes = v | 次の読み出しが書いた値を返す | ImageLoadEventsTest | -
+HTMLImageElement#setSrc(String) | HTMLImageElement.src | h.src = v | 次の読み出しが書いた値を返す | ImageLoadEventsTest | -
+HTMLImageElement#setSrcset(String) | HTMLImageElement.srcset | h.srcset = v | 次の読み出しが書いた値を返す | ImageLoadEventsTest | -
 HTMLInputElement | interface HTMLInputElement : HTMLElement | x instanceof HTMLInputElement | Java の型が IDL の上位の型・mixin を実装する | MovedMemberHomesTest | -
 HTMLInputElement#checkValidity() | HTMLInputElement.checkValidity() | input.checkValidity() | → boolean | FormControlTypesTest | -
 HTMLInputElement#getForm() | HTMLInputElement.form | input.form | → HTMLFormElement | MovedMemberHomesTest | -
@@ -599,6 +612,7 @@ HTMLLinkElement#setRel(String) | HTMLLinkElement.rel | h.rel = v | 次の読み�
 HTMLMediaElement | interface HTMLMediaElement : HTMLElement | x instanceof HTMLMediaElement | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
 HTMLMediaElement#getCurrentTime() | HTMLMediaElement.currentTime | media.currentTime | → double | MediaElementApiTest | -
 HTMLMediaElement#getDuration() | HTMLMediaElement.duration | media.duration | → double | MediaElementApiTest | -
+HTMLMediaElement#getError() | HTMLMediaElement.error | media.error | → MediaError? | MediaLoadsChromeParityTest | -
 HTMLMediaElement#getPlaybackRate() | HTMLMediaElement.playbackRate | media.playbackRate | → double | MediaElementApiTest | -
 HTMLMediaElement#isEnded() | HTMLMediaElement.ended | media.ended | → boolean | MediaElementApiTest | -
 HTMLMediaElement#isPaused() | HTMLMediaElement.paused | media.paused | → boolean | MediaElementApiTest | -
@@ -716,6 +730,13 @@ KeyboardEvent#isCtrlKey() | KeyboardEvent.ctrlKey | event.ctrlKey | → boolean 
 KeyboardEvent#isMetaKey() | KeyboardEvent.metaKey | event.metaKey | → boolean | SurfaceInputTest | -
 KeyboardEvent#isRepeat() | KeyboardEvent.repeat | event.repeat | → boolean | UiEventFieldsTest | -
 KeyboardEvent#isShiftKey() | KeyboardEvent.shiftKey | event.shiftKey | → boolean | SurfaceInputTest | -
+MediaError | interface MediaError | x instanceof MediaError | Java の型が IDL の上位の型・mixin を実装する | MediaLoadsChromeParityTest | -
+MediaError#MEDIA_ERR_ABORTED | MediaError.MEDIA_ERR_ABORTED | MediaError.MEDIA_ERR_ABORTED | = 1 | IdlConstantsTest | -
+MediaError#MEDIA_ERR_DECODE | MediaError.MEDIA_ERR_DECODE | MediaError.MEDIA_ERR_DECODE | = 3 | IdlConstantsTest | -
+MediaError#MEDIA_ERR_NETWORK | MediaError.MEDIA_ERR_NETWORK | MediaError.MEDIA_ERR_NETWORK | = 2 | IdlConstantsTest | -
+MediaError#MEDIA_ERR_SRC_NOT_SUPPORTED | MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED | MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED | = 4 | IdlConstantsTest | -
+MediaError#getCode() | MediaError.code | error.code | → unsigned short | MediaLoadsChromeParityTest | -
+MediaError#getMessage() | MediaError.message | error.message | → DOMString | ImageLoadEventsTest | -
 MediaQueryList | interface MediaQueryList | x instanceof MediaQueryList | Java の型がある | DomValueContractTest | EventTarget を継がず change イベントを持たない（matches は読むたびに今の値を返す）
 MediaQueryList#getMedia() | MediaQueryList.media | mediaQueryList.media | → DOMString | DomValueContractTest | -
 MediaQueryList#isMatches() | MediaQueryList.matches | mediaQueryList.matches | → boolean | DomValueContractTest | -

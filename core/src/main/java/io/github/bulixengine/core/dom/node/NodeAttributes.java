@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.dom.node;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -43,9 +45,16 @@ final class NodeAttributes {
         String oldVal = n.attrs.get(name);
         String newVal = value != null ? value : "";
         n.attrsForWrite().put(name, newVal);
-        if (n instanceof HtmlElement el && "style".equals(name)) el.syncStyleFromAttribute(newVal);
+        if (n instanceof HtmlElement el) written(el, name, newVal);
         MutationObserverManager.queueAttributes(n, name, oldVal);
         DocumentLink.attributeChanged(n, name, oldVal, newVal);
+    }
+
+    /** 要素が属性の値から作って持つ物（インライン style・画像の要求・再生の失敗）を合わせる。同じ値を書いたときも呼ぶ。 */
+    private static void written(HtmlElement el, String name, @Nullable String value) {
+        if ("style".equals(name)) el.syncStyleFromAttribute(value);
+        else if (el instanceof ImageElement img) img.attributeWritten(name);
+        else if ("src".equals(name)) MediaElementOps.sourceWritten(el, value != null);
     }
 
     /** {@code id} を書く（空白だけ・null なら消す。前後の空白は落とす）。 */
@@ -80,7 +89,7 @@ final class NodeAttributes {
         name = lower(name);
         if (!n.attrs.containsKey(name)) return;
         String oldVal = n.attrs.remove(name);
-        if (n instanceof HtmlElement el && "style".equals(name)) el.syncStyleFromAttribute(null);
+        if (n instanceof HtmlElement el) written(el, name, null);
         MutationObserverManager.queueAttributes(n, name, oldVal);
         DocumentLink.attributeChanged(n, name, oldVal, null);
     }

@@ -3529,6 +3529,14 @@ css/css-images/parsing/image-orientation-invalid.html#8
 css/css-images/parsing/image-orientation-invalid.html#9
 css/css-images/parsing/image-orientation-valid.html#0
 css/css-images/parsing/image-orientation-valid.html#1
+css/css-images/parsing/image-rendering-computed.html#0
+css/css-images/parsing/image-rendering-computed.html#3
+css/css-images/parsing/image-rendering-computed.html#4
+css/css-images/parsing/image-rendering-invalid.html#0
+css/css-images/parsing/image-rendering-invalid.html#1
+css/css-images/parsing/image-rendering-valid.html#0
+css/css-images/parsing/image-rendering-valid.html#3
+css/css-images/parsing/image-rendering-valid.html#4
 css/css-images/parsing/object-fit-computed.html#0
 css/css-images/parsing/object-fit-computed.html#1
 css/css-images/parsing/object-fit-computed.html#2

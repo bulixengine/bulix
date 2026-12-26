@@ -17,6 +17,7 @@ import io.github.bulixengine.core.paint.scene.SceneLayer;
 import io.github.bulixengine.core.paint.scene.TransformTree;
 import io.github.bulixengine.core.paint.scene.SceneQuery;
 import io.github.bulixengine.core.paint.scene.Transform2D;
+import io.github.bulixengine.core.paint.scene.VisibleBounds;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
 import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 import org.jetbrains.annotations.Nullable;
@@ -305,55 +306,15 @@ public final class BoxLayoutQuery implements LayoutQuery {
         return null;
     }
 
-    /** 見えている部分（{@code x, y, w, h}。祖先の切り取りと {@code scrollRoot}・ビューポートで切る）。見えなければ幅・高さ 0。並べていなければ null。 */
+    /** 見えている部分（{@link VisibleBounds}）。見えなければ幅・高さ 0。並べていない・{@code scrollRoot} が要素を包まなければ null。 */
     @Nullable
     @Override
     public float[] visibleRect(HtmlNode node, @Nullable HtmlNode scrollRoot) {
         Frame f = frames.get();
-        BoxMetrics m = metrics(f, node);
-        if (m == null) return null;
-        float[] rect = {m.x(), m.y(), m.w(), m.h()};
-        boolean reachedRoot = scrollRoot == null;
-        for (HtmlNode a = node.parent(); a != null && !empty(rect); a = a.parent()) {
-            BoxMetrics am = metrics(f, a);
-            if (am == null) continue;
-            if (a == scrollRoot) {
-                intersect(rect, am.x() + am.bL(), am.y() + am.bT(), am.clientWidth(), am.clientHeight());
-                reachedRoot = true;
-                break;
-            }
-            if (am.clips()) intersect(rect, am.x() + am.bL(), am.y() + am.bT(), am.clientWidth(), am.clientHeight());
-            if (a.is(ElementRole.SCENE_PANEL) && !empty(rect)) {
-                double[] xs = {rect[0], rect[0] + rect[2], rect[0] + rect[2], rect[0]}, ys = {rect[1], rect[1], rect[1] + rect[3], rect[1] + rect[3]};
-                HtmlNode viewport = leavePanel(f, a, xs, ys);
-                if (viewport == null) return new float[]{rect[0], rect[1], 0f, 0f};
-                rect = TransformTree.hull(xs, ys);
-                BoxMetrics vm = metrics(f, viewport);
-                if (vm != null) intersect(rect, vm.x() + vm.bL(), vm.y() + vm.bT(), vm.clientWidth(), vm.clientHeight()); // 窓の外は映らない
-                a = viewport;
-                if (a == scrollRoot) {
-                    reachedRoot = true;
-                    break;
-                }
-            }
-        }
-        if (!reachedRoot) return null;
-        if (scrollRoot == null) intersect(rect, 0, 0, f.trees().viewportW(), f.trees().viewportH());
-        return rect;
-    }
-
-    private static boolean empty(float[] r) {
-        return r[2] <= 0 || r[3] <= 0;
-    }
-
-    /** {@code r} を矩形との交わりにする（交わらなければ幅・高さ 0。左上は交わりの左上）。 */
-    private static void intersect(float[] r, float x, float y, float w, float h) {
-        float l = Math.max(r[0], x), t = Math.max(r[1], y);
-        float rr = Math.min(r[0] + r[2], x + w), b = Math.min(r[1] + r[3], y + h);
-        r[0] = l;
-        r[1] = t;
-        r[2] = rr > l && b > t ? rr - l : 0;
-        r[3] = rr > l && b > t ? b - t : 0;
+        if (f == null || !node.hasNodeId()) return null;
+        java.util.List<SceneLocation> path = SceneQuery.pathTo(f.scene(), f.trees(), node.nodeId(), node);
+        if (path.isEmpty() || path.get(path.size() - 1).displayNone()) return null;
+        return VisibleBounds.of(f.scene(), f.trees(), f.worlds(), path, scrollRoot);
     }
 
     @Override

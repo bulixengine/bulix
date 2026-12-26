@@ -136,9 +136,15 @@ public final class ShapeGeometry {
 
     // ------------------------------------------------------------------ 画像
 
-    /** 画像の置き方: 貼る位置 {@code (px0,py0)}・大きさ・局所 1 単位あたりの画像の画素数・縮小時の標本数・描く範囲。 */
-    public     record Image(float px0, float py0, float plW, float plH, float sx, float sy, int taps,
-                 float bx0, float by0, float bx1, float by1) {}
+    /**
+     * 画像の置き方: 貼る位置 {@code (px0,py0)}・大きさ・局所 1 単位あたりの画像の画素数・1 方向の標本の数・描く範囲。標本の数 {@code taps} は、1 なら双一次の
+     * 1 回、2 以上なら縮小の平均、{@link #NEAREST} なら混ぜずに最も近い画素（{@code image-rendering}。M6f-13）。CPU とシェーダーが同じ値を読む。
+     */
+    public record Image(float px0, float py0, float plW, float plH, float sx, float sy, int taps,
+                 float bx0, float by0, float bx1, float by1) {
+        /** 混ぜずに最も近い画素を取る {@link #taps}。 */
+        public static final int NEAREST = 0;
+    }
 
     /**
      * 画像（実寸 {@code iw x ih} CSS 単位、画素 {@code pmW x pmH}）を箱 {@code el} に {@code object-fit} で置く形。
@@ -148,16 +154,16 @@ public final class ShapeGeometry {
         float x0 = el.x(), y0 = el.y(), w = el.width(), h = el.height();
         ImagePlacement pl = ObjectFit.place(el.fitMode(), el.objectPosition(), iw, ih, w, h);
         if (!(pl.w() > 0) || !(pl.h() > 0)) return null;
-        return placed(x0, y0, w, h, x0 + pl.x(), y0 + pl.y(), pl.w(), pl.h(), pmW, pmH, scale);
+        return placed(x0, y0, w, h, x0 + pl.x(), y0 + pl.y(), pl.w(), pl.h(), pmW, pmH, scale, el.pixelated());
     }
 
     /**
      * 敷き詰めの格子 {@code t}（M9-3B ②）で箱 {@code (x0, y0, w, h)} に敷く画像: 最初のタイルに画像を伸ばして貼る置き方で、描く範囲は並べる軸では
      * 箱を 1 画素ぶん広げたもの（タイルが箱を覆う）、並べない軸では最初のタイルとの交わり。タイルの大きさが 0 以下なら null。
      */
-    public static Image tiled(float x0, float y0, float w, float h, Tiling t, int pmW, int pmH, float scale) {
+    public static Image tiled(float x0, float y0, float w, float h, Tiling t, int pmW, int pmH, float scale, boolean pixelated) {
         if (!(t.w() > 0) || !(t.h() > 0)) return null;
-        Image one = placed(x0, y0, w, h, t.x(), t.y(), t.w(), t.h(), pmW, pmH, scale);
+        Image one = placed(x0, y0, w, h, t.x(), t.y(), t.w(), t.h(), pmW, pmH, scale, pixelated);
         float m = 1f / Math.max(scale, 0.01f);
         return new Image(one.px0(), one.py0(), one.plW(), one.plH(), one.sx(), one.sy(), one.taps(),
                 t.stepX() > 0f ? x0 - m : one.bx0(), t.stepY() > 0f ? y0 - m : one.by0(),
@@ -165,10 +171,10 @@ public final class ShapeGeometry {
     }
 
     private static Image placed(float x0, float y0, float w, float h, float px0, float py0, float plW, float plH,
-                                int pmW, int pmH, float scale) {
+                                int pmW, int pmH, float scale, boolean pixelated) {
         float sx = pmW / plW, sy = pmH / plH;
         // 縮小するときは対象の画素の中を複数点で標本化して、折り返しの粗さを抑える
-        int taps = (int) Math.min(4, Math.max(1, Math.ceil(Math.max(sx, sy) / Math.max(scale, 0.01f))));
+        int taps = pixelated ? Image.NEAREST : (int) Math.min(4, Math.max(1, Math.ceil(Math.max(sx, sy) / Math.max(scale, 0.01f))));
         float m = 1f / Math.max(scale, 0.01f);
         return new Image(px0, py0, plW, plH, sx, sy, taps,
                 Math.max(x0 - m, px0), Math.max(y0 - m, py0), Math.min(x0 + w + m, px0 + plW), Math.min(y0 + h + m, py0 + plH));

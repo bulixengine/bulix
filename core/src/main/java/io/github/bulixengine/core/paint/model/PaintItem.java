@@ -188,6 +188,9 @@ public interface PaintItem {
     /** 画像・キャンバス・動画の中身の置き場所（{@code object-position}。初期値の中央なら null。M9-3B ②）。 */
     ObjectPosition objectPosition();
 
+    /** 画像・キャンバス・動画の画素を、混ぜずに最も近い画素で描くか（{@code image-rendering: pixelated}・{@code crisp-edges}。M6f-13）。 */
+    boolean pixelated();
+
     /** 錨の箱を層に描いて合成する指定（無ければ null）。 */
     LayerSpec layer();
 

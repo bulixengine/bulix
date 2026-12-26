@@ -32,6 +32,14 @@ final class TileFold {
         return this;
     }
 
+    /** 最も近い画素を取る画像の継ぎ目（M6f-13）: 両側を混ぜずに片方を取る。境にちょうど載る画素は手前のタイルのもの（シェーダーの {@code nearestTile} と同じ）。 */
+    TileFold nearest() {
+        if (!okA || !okB) return this;
+        if (b > a && weight >= 0.5f - 1f / 256f) a = b;
+        weight = 0f;
+        return this;
+    }
+
     /** 重みの 256 段（{@code SoftShapes#mix256} の比）。 */
     int weight256() {
         return weight <= 0f ? 0 : Math.min(256, (int) (weight * 256f + 0.5f));

@@ -238,15 +238,17 @@ public final class ShaderSources {
                 } else if (d - size <= step - d) { if (d - size < hw) { wb = 0.5 - (d - size) * scale; b = o + size; } }
                 else if (step - d < hw) { wb = 0.5 - (step - d) * scale; b = o; }
             }
-            // 画像（op 7）の局所の位置 p の標本（事前乗算）。画像の半画素の外は透明。縮小は taps × taps 点の平均（CPU の ImageOp と同じ並び）
+            // 画像（op 7）の局所の位置 p の標本（事前乗算）。置き場の端から画面の半画素（縮めた画像では画像の半画素）の外は透明。縮小は taps × taps 点の平均（CPU の ImageOp と同じ並び）
             vec4 imgAt(vec2 p) {
                 vec4 pl = extF4(4), sz = extF4(8);
                 vec2 uv = (p - pl.xy) * pl.zw;
                 vec2 imgSize = sz.xy;
-                if (uv.x < -0.5 || uv.y < -0.5 || uv.x > imgSize.x + 0.5 || uv.y > imgSize.y + 0.5) return vec4(0.0);
+                vec2 stp = vec2(extF(12), extF(13)), rim = min(vec2(0.5), 0.498 * stp);
+                if (uv.x < -rim.x || uv.y < -rim.y || uv.x > imgSize.x + rim.x || uv.y > imgSize.y + rim.y) return vec4(0.0);
                 int taps = int(sz.z + 0.5);
+                // 最も近い画素（image-rendering）: 画素の中心を引けば、線形の標本でも混ざらない。境に載った点は手前（ImageOp#nearestShift）
+                if (taps == 0) uv = floor(uv - min(vec2(1.0 / 256.0), stp / 16.0)) + 0.5;
                 if (taps <= 1) return texture(uImgTex, uv / imgSize);
-                vec2 stp = vec2(extF(12), extF(13));
                 vec4 tx = vec4(0.0);
                 for (int j = 0; j < taps; j++) {
                     for (int i = 0; i < taps; i++) {
@@ -255,6 +257,12 @@ public final class ShaderSources {
                     }
                 }
                 return tx / float(taps * taps);
+            }
+            // 最も近い画素を取る画像の継ぎ目（tileAxis の後）: 両側を混ぜずに片方を取る。境にちょうど載る画素は手前のタイル（TileFold#nearest と同じ）
+            void nearestTile(inout float a, bool okA, float b, bool okB, inout float wb) {
+                if (!okA || !okB) return;
+                if (b > a && wb >= 0.5 - 1.0 / 256.0) a = b;
+                wb = 0.0;
             }
             // 畳んだ位置の画像の標本（どちらかの軸が隙間なら透明）
             vec4 imgSample(float x, bool okX, float y, bool okY) {
@@ -371,6 +379,10 @@ public final class ShaderSources {
                     bool ioxa, ioxb, ioya, ioyb;
                     tileAxis(vLocal.x, tI.x, tI.z, tZ.x, vScale, ixa, ioxa, ixb, ioxb, iwx);
                     tileAxis(vLocal.y, tI.y, tI.w, tZ.y, vScale, iya, ioya, iyb, ioyb, iwy);
+                    if (extF(10) < 0.5) {
+                        nearestTile(ixa, ioxa, ixb, ioxb, iwx);
+                        nearestTile(iya, ioya, iyb, ioyb, iwy);
+                    }
                     vec4 tx = imgSample(ixa, ioxa, iya, ioya);
                     if (iwx > 0.0) tx = mix(tx, imgSample(ixb, ioxb, iya, ioya), iwx);
                     if (iwy > 0.0) {

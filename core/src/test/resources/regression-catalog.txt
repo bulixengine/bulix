@@ -829,3 +829,8 @@ M9-7 | SharedImagesTest#imagesInUseBeyondTheLimitSettleAndStayDecoded | 使っ�
 M9-7 | SharedTexturesTest#visibleImagesAreSentOnceHoweverManyThereAre,SharedTexturesTest#imagesOutsideTheRepaintedAreaAreStillInUse | 画像が 65 枚を超えると、描き直すたびに GPU へ送り直した（400 枚で GL 19 ms・Vulkan 71 ms）
 M9-7 | SharedImagesTest#theSameImageInEightViewsIsDecodedOnceAndHeldOnce,SharedTexturesTest#viewsOnOneGpuSendAnImageOnceAndHoldItOnce | 同じ画像をビューの数だけヒープと GPU に写して持ち、ヒープの分は使用量にも入らなかった（16 MiB の画像を 8 ビューで +149 MiB）
 M9-7 | SharedImagesTest#aHostImageTooLargeToHoldDoesNotStopThePage | ホストが一辺 8,192 を超える画素を返すと、描画が毎フレーム例外で止まり、頁の全てが描かれなかった
+M6f-13 | GlImageRenderingTest#smoothImagesEndWhereTheCpuEndsThem,VkImageRenderingTest#smoothImagesEndWhereTheCpuEndsThem,ImageRenderingChromeParityTest#everyPixelTakesTheSameSourcePixelAsChrome | 拡げた画像の縁を画像の半画素ぶん外まで描いていて、object-fit: contain の絵が GPU で 1 行はみ出した（縁は画面の半画素まで: ImageOp#rim とシェーダーの同じ式）
+M6f-13 | StretchedImageTest#aSinglePixelFillsTheWholeBox,StretchedImageTest#theBordersOfThreePixelsStayAtThirds,StretchedImageTest#repeatedTilesKeepTheirPlaces,GlImageRenderingTest#stretchedImagesKeepTheirBorders,VkImageRenderingTest#stretchedImagesKeepTheirBorders | CPU の画像の標本の歩みを 16.16 で足し重ねていて、大きく拡げた画像の画素の境がずれ、右端が縮んだ（1 × 1 の画像を 784px にすると 3px）
+M6f-13 | VisibleBoundsTest#agreesWithChromeAndWithTheObserver | IntersectionObserver が変形を無視し、包含ブロックでない祖先の overflow も掛け、clip-path は掛けなかった: 変形で画面へ入った要素が見えないまま、切られない絶対配置の要素が隠れたままだった
+M6f-13 | MediaLoadsChromeParityTest#everyRowOfTheTableMatches,ImageLoadEventsTest#anAnswerAfterAnErrorIsALoad | 画像の load・error と動画の error が無く、壊れた画像・無い画像を頁が知れなかった
+M6f-13 | HostFontCanvasTest#textIsMeasuredPlacedAndColoured,HostFontCanvasTest#aFontThatCannotRasterizeIsReportedOnce | ホストの書体の文字を canvas へ描くと、寸法は答えるのに何も描かれず、知らせも無かった

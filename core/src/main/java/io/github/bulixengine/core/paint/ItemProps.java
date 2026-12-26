@@ -33,6 +33,7 @@ final class ItemProps {
         private ItemFigure figure;
         private io.github.bulixengine.core.paint.model.Tiling imageTiling;
         private io.github.bulixengine.core.paint.model.ObjectPosition objectPosition;
+        private boolean pixelated;
         ItemProps() {
         }
 
@@ -52,6 +53,7 @@ final class ItemProps {
             this.figure = null;
             this.imageTiling = null;
             this.objectPosition = null;
+            this.pixelated = false;
             return this;
         }
 
@@ -83,6 +85,7 @@ final class ItemProps {
             this.figure = src.figure;
             this.imageTiling = src.imageTiling;
             this.objectPosition = src.objectPosition;
+            this.pixelated = src.pixelated;
         }
 
         // --- 置換の中身の指定 ---
@@ -108,7 +111,7 @@ final class ItemProps {
             h.clear().parent(parentId, key).shadow(shadowBlur, shadowShape).shaderGradient(shaderGradient)
                     .pointerEventsNone(pointerEventsNone)
                     .skew(skew).relativeOrigin(relativeOrigin).fontFamily(fontFamily).text(text).figure(figure).imageTiling(imageTiling)
-                    .objectPosition(objectPosition);
+                    .objectPosition(objectPosition).pixelated(pixelated);
         }
 
         /** 変形・不透明度を引き継ぐ親の錨の ID（無ければ null）。 */
@@ -148,6 +151,12 @@ final class ItemProps {
         /** 画像・キャンバス・動画の中身の置き場所（{@code object-position}。初期値なら null。M9-3B ②）。 */
         ItemProps objectPosition(io.github.bulixengine.core.paint.model.ObjectPosition p) {
             this.objectPosition = p == io.github.bulixengine.core.paint.model.ObjectPosition.CENTER ? null : p;
+            return this;
+        }
+
+        /** 画像の画素を混ぜずに、最も近い画素で描く（{@code image-rendering}。M6f-13）。 */
+        ItemProps pixelated(boolean nearest) {
+            this.pixelated = nearest;
             return this;
         }
 

@@ -110,6 +110,8 @@ web.HTMLObjectElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLObjectEle
 web.HTMLOutputElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLOutputElement（interface HTMLOutputElement : HTMLElement） | WebTypeHierarchyTest
 web.HTMLStyleElement | web | M6f-3D | 済み（M6f-3D）: web の HTMLStyleElement（media・disabled・sheet。挿入・削除・中身の変更を次のフレームで当てる） | GlobalAttributeBehaviorTest
 web.HTMLLinkElement | web | M6f-3D | 済み（M6f-3D）: web の HTMLLinkElement（href・rel・media・disabled・sheet。rel=stylesheet の中身はビューの資源の解決で読む） | GlobalAttributeBehaviorTest
+web.HTMLImageElement | web | M6f-13 | 済み（M6f-13）: web の HTMLImageElement（src・srcset・sizes・alt・currentSrc・complete・naturalWidth・naturalHeight。load・error を受ける） | ImageLoadEventsTest
+web.MediaError | web | M6f-13 | 済み（M6f-13）: web の MediaError（code・message。動画と音を開けなかった理由） | MediaLoadsChromeParityTest
 web.HTMLTemplateElement | web | M6f-7D | 済み（M6f-7D）: web の HTMLTemplateElement（content。MOD の雛形が中身の DocumentFragment を読む） | TemplateContentTest
 web.HTMLDialogElement | web | M6f-3D | 済み（M6f-3D）: web の HTMLDialogElement（open・returnValue・show・showModal・close） | GlobalAttributeBehaviorTest
 web.HTMLCanvasElement | web | M6f-7G-2 | 済み（M6f-7G-2）: web の HTMLCanvasElement（width・height・getContext("2d")。画素は要素が持ち、箱の組み立てが写す） | CanvasContractTest

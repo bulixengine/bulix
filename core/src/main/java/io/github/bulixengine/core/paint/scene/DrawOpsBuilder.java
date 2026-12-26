@@ -384,6 +384,7 @@ public final class DrawOpsBuilder {
         private io.github.bulixengine.core.paint.model.ItemFigure figure;
         private io.github.bulixengine.core.paint.model.Tiling imageTiling;
         private io.github.bulixengine.core.paint.model.ObjectPosition objectPosition;
+        private boolean pixelated;
 
         /** 全ての欄を既定値にする。 */
         public Hints clear() {
@@ -400,6 +401,7 @@ public final class DrawOpsBuilder {
             figure = null;
             imageTiling = null;
             objectPosition = null;
+            pixelated = false;
             return this;
         }
 
@@ -425,6 +427,8 @@ public final class DrawOpsBuilder {
         public Hints imageTiling(io.github.bulixengine.core.paint.model.Tiling v) { imageTiling = v; return this; }
         /** 画像・キャンバス・動画の中身の置き場所（初期値なら null。M9-3B ②）。 */
         public Hints objectPosition(io.github.bulixengine.core.paint.model.ObjectPosition v) { objectPosition = v; return this; }
+        /** 画像の画素を混ぜずに、最も近い画素で描く（{@code image-rendering}。M6f-13）。 */
+        public Hints pixelated(boolean v) { pixelated = v; return this; }
 
         /** 影の形・画像の敷き詰めの格子と（{@code gradientToo} なら）グラデーションを {@code (dx, dy)} だけずらす（命令の座標を原点からにするとき）。 */
         public Hints shift(float dx, float dy, boolean gradientToo) {
@@ -447,6 +451,7 @@ public final class DrawOpsBuilder {
         io.github.bulixengine.core.paint.model.ItemFigure figure() { return figure; }
         io.github.bulixengine.core.paint.model.Tiling imageTiling() { return imageTiling; }
         io.github.bulixengine.core.paint.model.ObjectPosition objectPosition() { return objectPosition; }
+        boolean pixelated() { return pixelated; }
 
         /** {@code o}（null なら空）の欄を写す。 */
         void copyFrom(Hints o) {
@@ -467,6 +472,7 @@ public final class DrawOpsBuilder {
             figure = o.figure;
             imageTiling = o.imageTiling;
             objectPosition = o.objectPosition;
+            pixelated = o.pixelated;
         }
 
         /**
@@ -481,7 +487,8 @@ public final class DrawOpsBuilder {
                     && shaderGradient == o.shaderGradient && pointerEventsNone == o.pointerEventsNone
                     && Float.floatToRawIntBits(skew) == Float.floatToRawIntBits(o.skew) && relativeOrigin == o.relativeOrigin
                     && java.util.Objects.equals(fontFamily, o.fontFamily) && java.util.Objects.equals(text, o.text) && figure == o.figure
-                    && java.util.Objects.equals(imageTiling, o.imageTiling) && java.util.Objects.equals(objectPosition, o.objectPosition);
+                    && java.util.Objects.equals(imageTiling, o.imageTiling) && java.util.Objects.equals(objectPosition, o.objectPosition)
+                    && pixelated == o.pixelated;
         }
 
         /** 全ての欄が既定値か（float は値で比べ、-0 も既定値とみなす。空の付帯情報は語を持たない）。 */
@@ -489,7 +496,7 @@ public final class DrawOpsBuilder {
             return parentId == null && parentKey == 0L && shadowBlur == 0f && shadowShape == null && shaderGradient == null
                     && !pointerEventsNone && skew == 0f
                     && !relativeOrigin && fontFamily == null && text == null && figure == null && imageTiling == null
-                    && objectPosition == null;
+                    && objectPosition == null && !pixelated;
         }
     }
 }

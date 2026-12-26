@@ -110,6 +110,16 @@ public final class PropertyKeywords {
     /** {@code image-orientation}（CSS Images 3 §5.4）。{@code from-image} はファイルの向き（EXIF）に直して描き、{@code none} は保存のまま。 */
     public enum ImageOrientation implements Keyword { FROM_IMAGE, NONE }
 
+    /** {@code image-rendering}（CSS Images 3 §5.3）: 画像を実寸でない大きさに描くときの、画素の取り方。 */
+    public enum ImageRendering implements Keyword {
+        AUTO, CRISP_EDGES, PIXELATED;
+
+        /** 画素を混ぜずに、最も近い画素を取るか。 */
+        public boolean nearest() {
+            return this != AUTO;
+        }
+    }
+
     /** {@code transform-box}（CSS Transforms 1 §6.2）: 変形の原点と割合の基準の箱。 */
     public enum TransformBox implements Keyword {
         CONTENT_BOX, BORDER_BOX, FILL_BOX, STROKE_BOX, VIEW_BOX;
