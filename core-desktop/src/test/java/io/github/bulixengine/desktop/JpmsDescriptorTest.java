@@ -449,6 +449,7 @@ class JpmsDescriptorTest {
                 int[][] px = new int[1][];
                 int[] width = new int[1];
                 var b = io.github.bulixengine.host.BulixEngine.html(html).size(40, 40).clearColor(0xFFFFFFFF)
+                        .manualTime() // 画像が揃うのを待って描く
                         .sink((p, w, h) -> { px[0] = p.clone(); width[0] = w; });
                 if (args[0].equals("opener")) b.classpathResources(Main.class::getResourceAsStream);
                 try (io.github.bulixengine.host.View v = b.build()) {

@@ -143,8 +143,33 @@ public final class GlDevice implements GpuDevice {
     @Override public int framesInFlight() { return ringSize; } // 回す同期の環の数だけのフレームが GPU で走りうる（M9-2H）
 
     @Override
+    public GpuTexture createImage(TextureDesc desc, ByteBuffer pixels) {
+        live();
+        if (!inFrame) throw new IllegalStateException("フレームの外で画像を作った");
+        if (desc.width() > caps.maxTextureSize() || desc.height() > caps.maxTextureSize()) throw new IllegalArgumentException("texture too large: " + desc);
+        int bytes = GpuTexture.checkImage(desc, pixels);
+        return new GlTexture(gl, mine, GlImage.create(gl, desc, directOf(pixels, bytes)));
+    }
+
+    @Override
+    public GpuTexture shareImage(GpuTexture image) {
+        live();
+        GlImage of = ((GlTexture) image).image();
+        of.share(gl);
+        return new GlTexture(gl, mine, of);
+    }
+
+    private Object shareGroup = this;
+
+    /** 物（テクスチャ）を分け合う文脈の組の鍵（{@link GlPlatform#shareGroup}）。 */
+    void shareGroup(Object group) { shareGroup = group; }
+
+    @Override public Object shareGroup() { return shareGroup; }
+
+    @Override
     public GpuTexture wrapExternal(long nativeHandle, int width, int height) {
         live();
+        if (nativeHandle <= 0 || nativeHandle > 0xFFFF_FFFFL) throw new IllegalArgumentException("GL のテクスチャの名前でない: " + nativeHandle);
         return new GlTexture(gl, mine, (int) nativeHandle, width, height);
     }
 
@@ -465,7 +490,7 @@ public final class GlDevice implements GpuDevice {
         public GpuPass beginPass(GpuTexture colorTarget, GpuTexture depthTarget, LoadOp load,
                                  int clearArgb, float clearDepth, int[] scissor) {
             live();
-            GlTexture t = (GlTexture) colorTarget;
+            GlTexture t = ((GlTexture) colorTarget).writable();
             GlTexture dt = (GlTexture) depthTarget;
             if (dt != null && (dt.format != TextureFormat.DEPTH24 || dt.w != t.w || dt.h != t.h)) {
                 throw new IllegalArgumentException("深度ターゲットが一致しない");
@@ -484,7 +509,7 @@ public final class GlDevice implements GpuDevice {
         @Override
         public void upload(GpuTexture dst, int x, int y, int w, int h, ByteBuffer pixels) {
             live();
-            GlTexture t = (GlTexture) dst;
+            GlTexture t = ((GlTexture) dst).writable();
             GpuTexture.checkContent(t, t.samples);
             GpuTexture.checkRegion(t, x, y, w, h);
             int row = w * t.format.bytesPerPixel;
@@ -497,7 +522,7 @@ public final class GlDevice implements GpuDevice {
         @Override
         public void copy(GpuTexture src, GpuTexture dst, int[] region) {
             live();
-            GlTexture s = (GlTexture) src, d = (GlTexture) dst;
+            GlTexture s = (GlTexture) src, d = ((GlTexture) dst).writable();
             GpuTexture.checkCopyable(s);
             if (s.format != d.format) throw new IllegalArgumentException("形式が違う: " + s.format + " / " + d.format);
             GpuTexture.checkRegion(s, region[0], region[1], region[2], region[3]);

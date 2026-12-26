@@ -350,7 +350,10 @@ public final class StandaloneHost implements AutoCloseable {
         return drawing.images();
     }
 
-    /** 画像の読み方（描画とレイアウトが同じ読み方で引く）。既定は {@link ImageProvider#standard()}。 */
+    /**
+     * 画像の読み方（描画とレイアウトが同じ読み方で引く）。既定は {@link ImageProvider#standard()}。{@link ImageProvider.Web} は背景で読むので、
+     * 描いた絵に画像がまだ無いことがある: 届くと {@link #onWake} で知らせ、次の {@link #frame} が描き直す。待つなら {@link #settleImages}。
+     */
     public StandaloneHost images(ImageProvider provider) {
         drawing.images(provider, this::wake);
         loop.post(() -> {
@@ -579,6 +582,32 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     /**
+     * 引かれた画像のうち取得を待たないもの（ローカル・ホスト）が済むまで待ち、届いていれば描き直しを求める（描画の側。M9-7）。大きさが新しく
+     * 分かったなら、前のフレームの時刻のまま組み直して確定する（タイマーと {@code requestAnimationFrame} は動かさない）。
+     *
+     * @return 届いたか（描き直すと、また別の画像を引くことがある。偽になるまで繰り返せば、描いた絵に全ての画像がある）
+     */
+    public boolean settleImages() {
+        DrawSide.Notice n = drawing.settleImages();
+        if (n == DrawSide.Notice.NONE) return false;
+        drawing.redrawn();
+        if (n == DrawSide.Notice.ARRIVED) {
+            loop.post(() -> {
+                ui.imagesArrived();
+                page.redraw = true;
+                if (framed && !closing && ui.visible()) commit(lastNow, lastNow, false);
+            });
+            loop.awaitCaller();
+        }
+        return true;
+    }
+
+    /** ビューの描画器が最後に描いたもの（描画の側）。 */
+    DrawTarget drawn() {
+        return drawing.main();
+    }
+
+    /**
      * 論理のスレッドに時刻 {@code nowMs} のフレームを頼む（ホストの描画の合図。Chrome の BeginFrame）。まだ組んでいない頼みがあれば時刻だけを
      * 進めて 1 回にまとめる。{@code force} なら変化が無くてもフレームを確定し直す。
      */
@@ -617,6 +646,11 @@ public final class StandaloneHost implements AutoCloseable {
         }
         ui.timers().runAnimationFrames((double) nowMs);
         ui.timers().runDueTimers(0); // ホイール・アンカー・scroll-behavior: smooth の減速は flushInvalidation がビューの時刻で進める
+        commit(nowMs, prevNow, force);
+    }
+
+    /** 溜まった変化を組み、見た目が変わっていればフレームを確定する（{@code prevNow} は前のフレームの時刻）。論理の側。 */
+    private void commit(double nowMs, double prevNow, boolean force) {
         long t0 = Clock.SYSTEM.nanos();
         ui.flushInvalidation();
         HostedDocument p = page;

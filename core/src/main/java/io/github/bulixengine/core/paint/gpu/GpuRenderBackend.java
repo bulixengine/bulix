@@ -296,6 +296,8 @@ public final class GpuRenderBackend implements RenderBackend {
         PreparedFrame c = cpu.prepare(f);
         return lastPrepared = new PreparedFrame(f, null, closed || c.needsRepaint() || paintedClear != Integer.toUnsignedLong(clearPremul), c);
     }
+    /** 画像のテクスチャを {@code all} で分け合う（エンジンのビューの描画器。M9-7）。既定は自分だけで持つ。 */
+    public GpuRenderBackend shareImages(GpuImages all) { inside(() -> canvas.images.share(all)); return this; }
     /** 次の準備で描き直しを要るにする（書体の登録など、描画器の外の事情で絵が変わるとホストが知ったとき）。 */
     @Override public void invalidate() { paintedClear = -1L; }
     public long gpuShapeCount() { return rects != null ? rects.accepted() - canvas.gpuGlyphs - canvas.gpuImages : 0; }

@@ -19,7 +19,7 @@ class UnreadableImageSourceCacheTest {
 
     @Test
     void sourceThatCannotBeAPathIsRememberedAsMissing() {
-        ImageProvider.Standard p = ImageProvider.Standard.INSTANCE;
+        ImageProvider.Standard p = (ImageProvider.Standard) ImageProvider.standard();
         String src = "item:minecraft:beacon\u0000" + System.nanoTime(); // NUL で、OS に依らずパスにできない
         assertNull(p.load(src, 16, 16), "読めない名前は画像にならない");
         assertTrue(p.remembers(src), "読めない名前の結果を覚える（次のフレームで読み直さない）");
@@ -50,7 +50,7 @@ class UnreadableImageSourceCacheTest {
      */
     @Test
     void brokenDataUriImageIsRememberedAsMissing() throws Exception {
-        ImageProvider.Standard p = ImageProvider.Standard.INSTANCE;
+        ImageProvider.Standard p = (ImageProvider.Standard) ImageProvider.standard();
         String src = noisePng(System.nanoTime()).substring(0, 4096);
         assertNull(p.load(src, 16, 16), "切れた PNG は画像にならない");
         assertTrue(p.remembers(src), "切れた data: の画像の結果を覚える");
@@ -66,7 +66,7 @@ class UnreadableImageSourceCacheTest {
      */
     @Test
     void lookingUpADecodedDataUriImageDoesNotCopyTheUri() throws Exception {
-        ImageProvider.Standard p = ImageProvider.Standard.INSTANCE;
+        ImageProvider.Standard p = (ImageProvider.Standard) ImageProvider.standard();
         String src = noisePng(11);
         assertNotNull(p.load(src, 160, 160));
         long bytes = allocatedBy(() -> {

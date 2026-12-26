@@ -128,7 +128,7 @@ final class SvgImageElement {
                 drawSvg(r, img.svg(), n, x, y, w, h, par);
                 return;
             }
-            Pixmap pixels = oriented ? ExifOrientation.apply(img.pixels(), img.orientation()) : img.pixels();
+            Pixmap pixels = oriented ? ExifOrientation.upright(img.pixels(), img.orientation()) : img.pixels();
             double pw = pixels.width(), ph = pixels.height();
             Matrix2D m = Matrix2D.translate(x, y).multiply(SvgSize.viewBoxTransform(null, pw, ph, w, h, par));
             ctx.transform(m.a(), m.b(), m.c(), m.d(), m.e(), m.f());

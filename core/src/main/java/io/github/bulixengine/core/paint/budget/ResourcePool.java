@@ -50,7 +50,15 @@ public final class ResourcePool {
 
     /** 描画器 1 つの勘定を開く（{@code name} は診断用）。閉じるまで数える。 */
     public synchronized ResourceAccount open(String name) {
-        ResourceAccount a = new ResourceAccount(this, name);
+        return open(new ResourceAccount(this, name, true));
+    }
+
+    /** ビューの間で分け合う資源（復号した画像と、その GPU のテクスチャ。M9-7）の勘定を開く。合計には数え、ビューの数には数えない。 */
+    public synchronized ResourceAccount openShared(String name) {
+        return open(new ResourceAccount(this, name, false));
+    }
+
+    private ResourceAccount open(ResourceAccount a) {
         accounts.add(a);
         return a;
     }
@@ -80,7 +88,7 @@ public final class ResourcePool {
     public synchronized Usage usage() {
         long[] cats = new long[ResourceAccount.CATEGORIES];
         for (ResourceAccount a : accounts) for (int c = 0; c < cats.length; c++) cats[c] += a.held[c];
-        return new Usage(total[CPU], total[GPU], peak[CPU], peak[GPU], allocations, reclaimedBytes, accounts.size(),
+        return new Usage(total[CPU], total[GPU], peak[CPU], peak[GPU], allocations, reclaimedBytes, views(),
                 ResourceAccount.named(cats));
     }
 
@@ -91,8 +99,19 @@ public final class ResourcePool {
         for (ResourceAccount a : accounts) a.resetPeaks();
     }
 
-    /** 開いている勘定の数（試験）。 */
-    public synchronized int views() { return accounts.size(); }
+    /** 開いているビューの描画器の勘定の数。 */
+    public synchronized int views() {
+        int n = 0;
+        for (ResourceAccount a : accounts) if (a.view) n++;
+        return n;
+    }
+
+    /** 種類 {@code kind} を分け合う勘定の数（ビューの描画器の全てと、今持っている分け合う資源の勘定）。 */
+    private int sharers(int kind) {
+        int n = 0;
+        for (ResourceAccount a : accounts) if (a.view || a.own[kind] > 0) n++;
+        return n;
+    }
 
     // ---- 勘定から（同期の中） ----
 
@@ -101,7 +120,7 @@ public final class ResourcePool {
         long others = total[kind] - a.own[kind];
         long l = limit[kind];
         long allow = l == UNLIMITED ? UNLIMITED : l - others;
-        if (l != UNLIMITED && accounts.size() > 1 && otherStarving(a, kind)) allow = Math.min(allow, l / accounts.size());
+        if (l != UNLIMITED && accounts.size() > 1 && otherStarving(a, kind)) allow = Math.min(allow, l / Math.max(1, sharers(kind)));
         return Math.max(0L, allow);
     }
 
@@ -143,7 +162,7 @@ public final class ResourcePool {
      */
     synchronized boolean pending(ResourceAccount a) {
         if (a.closed) return false;
-        if (a.seenTrims != trims && a.reclaimable() > 0) return true;
+        if (a.seenTrims != trims && (a.view || a.reclaimable() > 0)) return true;
         for (int kind = 0; kind < 2; kind++) if (a.own[kind] > allowance(a, kind) && a.reclaimable(kind) > 0) return true;
         return false;
     }

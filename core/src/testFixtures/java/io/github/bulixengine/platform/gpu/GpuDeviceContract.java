@@ -13,8 +13,86 @@ public abstract class GpuDeviceContract {
     /** 検査する実装を作る（使えなければ assumption で中断）。 */
     protected abstract GpuDevice open();
 
+    /** {@code d} と画像を分け合えるもう 1 つの装置（試験が {@code d} より先に閉じる）。 */
+    protected abstract GpuDevice peer(GpuDevice d);
+
     protected void closeDevice(GpuDevice d) {
         d.close();
+    }
+
+    /** {@code w × h} の、1 画素ごとに違う RGBA の並び。 */
+    private static ByteBuffer pattern(int w, int h, int seed) {
+        ByteBuffer b = ByteBuffer.allocateDirect(w * h * 4);
+        for (int i = 0; i < w * h; i++) b.putInt(((i * 5 + seed) & 0xFF) << 24 | ((i * 3) & 0xFF) << 16 | (seed & 0xFF) << 8 | 0xFF);
+        return b.flip();
+    }
+
+    private static void assertPattern(GpuDevice d, GpuTexture t, int seed, String what) {
+        byte[] want = new byte[t.width() * t.height() * 4];
+        pattern(t.width(), t.height(), seed).get(want);
+        assertArrayEquals(want, readAll(d, t, new int[]{0, 0, t.width(), t.height()}), what);
+    }
+
+    /** 画像（M9-7）: 作ったフレームの間から読め、同じ組の別の装置で分け合え、作った側が閉じても残る。 */
+    @Test
+    void anImageIsSharedWithAnotherDeviceOfTheGroupAndOutlivesItsMaker() {
+        GpuDevice d = open();
+        try {
+            GpuDevice other = peer(d);
+            try {
+                assertEquals(d.shareGroup(), other.shareGroup());
+                GpuFrame f = d.beginFrame();
+                GpuTexture first = d.createImage(TextureDesc.rgba8Linear(13, 7, false), pattern(13, 7, 40));
+                GpuTexture second = d.createImage(TextureDesc.rgba8Linear(13, 7, false), pattern(13, 7, 90)); // 1 フレームに何枚でも
+                ByteBuffer now = ByteBuffer.allocateDirect(13 * 7 * 4);
+                f.readback(first, new int[]{0, 0, 13, 7}, now);
+                GpuFrame g = other.beginFrame(); // 作った側のフレームがまだ開いている間に、分け合って読む
+                GpuTexture shared = other.shareImage(first);
+                assertEquals(13, shared.width());
+                assertEquals(7, shared.height());
+                g.end();
+                assertPattern(other, shared, 40, "作った側の提出を待たずに読める");
+                f.end();
+                assertPattern(d, second, 90, "2 枚目");
+                first.close();
+                second.close();
+                for (int i = 0; i < 5; i++) d.beginFrame().end(); // 作った側の後始末が全て済む
+                assertPattern(other, shared, 40, "作った側が閉じても残る");
+                f = d.beginFrame();
+                GpuTexture back = d.shareImage(shared);
+                f.end();
+                shared.close();
+                for (int i = 0; i < 5; i++) other.beginFrame().end();
+                assertPattern(d, back, 40, "分け合った物からも分け合える");
+                back.close();
+                for (int i = 0; i < 5; i++) d.beginFrame().end();
+            } finally {
+                other.close();
+            }
+        } finally {
+            closeDevice(d);
+        }
+    }
+
+    @Test
+    void anImageIsNeverWrittenAgain() {
+        GpuDevice d = open();
+        try {
+            GpuTexture src = d.createTexture(TextureDesc.rgba8Linear(4, 4, true));
+            clear(d, src, 0xFF112233, null);
+            GpuFrame f = d.beginFrame();
+            GpuTexture image = d.createImage(TextureDesc.rgba8Linear(4, 4, false), pattern(4, 4, 7));
+            assertThrows(RuntimeException.class, () -> f.upload(image, 0, 0, 4, 4, pattern(4, 4, 8)));
+            assertThrows(RuntimeException.class, () -> f.copy(src, image, new int[]{0, 0, 4, 4}));
+            assertThrows(IllegalArgumentException.class, () -> d.createImage(TextureDesc.rgba8Linear(4, 4, true), pattern(4, 4, 1)), "描画先");
+            assertThrows(IllegalArgumentException.class, () -> d.createImage(TextureDesc.rgba8Linear(4, 4, false), pattern(3, 4, 1)), "足りない画素");
+            assertThrows(RuntimeException.class, () -> d.shareImage(src), "createImage で作っていない");
+            f.end();
+            assertPattern(d, image, 7, "中身は変わらない");
+            image.close();
+        } finally {
+            closeDevice(d);
+        }
     }
 
     protected static byte[] readAll(GpuDevice d, GpuTexture t, int[] region) {

@@ -123,6 +123,7 @@ BulixEngine.html(html)
     .size(800, 600)
     .sink((int[] pixels, int width, int height) -> {
         // Upload pixels (ARGB) to your game engine texture, Swing BufferedImage, etc.
+        // Images decode in the background: one that is not ready yet appears in a later frame.
     })
     .build();
 ```

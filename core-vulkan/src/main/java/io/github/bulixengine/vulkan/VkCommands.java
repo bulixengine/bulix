@@ -57,7 +57,7 @@ final class VkCommands {
         }
     }
 
-    /** 記録を閉じて {@code queue} へ出す（{@code waitSem}・{@code signalSem} は 0 なら使わない）。{@code fence} は出す前に戻す。 */
+    /** 記録を閉じて {@code queue} へ出す（{@code fence}・{@code waitSem}・{@code signalSem} は 0 なら使わない）。{@code fence} は出す前に戻す。 */
     void endAndSubmit(long cmd, long fence, long waitSem, int waitStage, long signalSem) {
         VkContext.vkCheck(vk.vkEndCommandBuffer(cmd), "vkEndCommandBuffer");
         try (VkStack s = stack.push()) {
@@ -74,8 +74,7 @@ final class VkCommands {
                 putInt(si, VkSubmitInfo.signalSemaphoreCount, 1);
                 putPtr(si, VkSubmitInfo.pSignalSemaphores, s.longs(signalSem));
             }
-            MemorySegment pFence = s.longs(fence);
-            VkContext.vkCheck(vk.vkResetFences(device, 1, pFence.address()), "vkResetFences");
+            if (fence != 0L) VkContext.vkCheck(vk.vkResetFences(device, 1, s.longs(fence).address()), "vkResetFences");
             synchronized (queueLock) {
                 VkContext.vkCheck(vk.vkQueueSubmit(queue, 1, si.address(), fence), "vkQueueSubmit");
             }

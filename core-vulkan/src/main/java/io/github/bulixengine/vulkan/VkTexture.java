@@ -14,6 +14,7 @@ import io.github.bulixengine.platform.gpu.LoadOp;
 import io.github.bulixengine.platform.gpu.TextureFormat;
 import io.github.bulixengine.vulkan.VkStructs.*;
 import java.lang.foreign.MemorySegment;
+import java.util.function.Supplier;
 
 /**
  * {@link VkDevice} のテクスチャ（{@code VkImage}・メモリ・ビューと、描画先にしたときのフレームバッファ）。計画書 §3.8 M6c ⑤ で
@@ -32,6 +33,10 @@ final class VkTexture implements GpuTexture {
     final long image;
     final long imageView;
     int layout = VK_IMAGE_LAYOUT_UNDEFINED;
+    /** 分け合う画像を読む物なら、その画像（M9-7）。 */
+    private final VkSharedImage shared;
+    /** 読むだけの物か（分け合う画像とホストの画像。配置は {@code SHADER_READ_ONLY_OPTIMAL} のまま）。 */
+    private final boolean fixed;
     /** 使う範囲（M9-2H。{@link GpuTexture#use}。上端の原点の側に置く）。 */
     int uw, uh;
     private long fboNoDepth;
@@ -43,7 +48,6 @@ final class VkTexture implements GpuTexture {
 
     VkTexture(VkDevice dev, long uid, int w, int h, TextureFormat format, int samples, boolean renderTarget, FilterMode filter) {
         VkContext ctx = dev.context();
-        VkFunctions vk = ctx.vk;
         this.dev = dev;
         this.uid = uid;
         this.w = this.uw = w;
@@ -53,6 +57,8 @@ final class VkTexture implements GpuTexture {
         this.samples = samples;
         this.renderTarget = renderTarget;
         this.filter = filter;
+        this.shared = null;
+        this.fixed = false;
 
         int usage;
         int aspect;
@@ -68,7 +74,66 @@ final class VkTexture implements GpuTexture {
             aspect = VK_IMAGE_ASPECT_COLOR_BIT;
         }
 
-        try (VkStack s = dev.stack().push()) {
+        try {
+            this.image = image(ctx, dev.stack(), names, () -> ctx, w, h, vkFormat, samples, usage);
+            this.imageView = view(ctx, dev.stack(), names, () -> ctx, image, vkFormat, aspect);
+        } catch (RuntimeException | Error e) {
+            names.closeAfter(e);
+            throw e;
+        }
+        dev.made(this, names);
+    }
+
+    /** 分け合う画像 {@code of} を読む物（閉じると、GPU が読み終えた後に使い終えたと知らせる。M9-7）。 */
+    VkTexture(VkDevice dev, long uid, VkSharedImage of) {
+        this(dev, uid, of.w, of.h, of.format, of.vkFormat, of.filter, of, of.image);
+    }
+
+    /** ホストの {@code VkImage}（{@link io.github.bulixengine.platform.gpu.GpuDevice#wrapExternal} の約束）を読む物。壊すのは自分の見方だけ。 */
+    VkTexture(VkDevice dev, long uid, long image, int w, int h) {
+        this(dev, uid, w, h, TextureFormat.RGBA8, VkPipelines.vkFormat(TextureFormat.RGBA8, 0), FilterMode.LINEAR, null, image);
+    }
+
+    private VkTexture(VkDevice dev, long uid, int w, int h, TextureFormat format, int vkFormat, FilterMode filter, VkSharedImage shared, long image) {
+        this.dev = dev;
+        this.uid = uid;
+        this.w = this.uw = w;
+        this.h = this.uh = h;
+        this.format = format;
+        this.vkFormat = vkFormat;
+        this.samples = 1;
+        this.renderTarget = false;
+        this.filter = filter;
+        this.shared = shared;
+        this.fixed = true;
+        this.image = image;
+        this.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        VkContext ctx = dev.context();
+        if (shared != null) {
+            this.imageView = shared.view;
+            names.own(() -> shared.release(ctx));
+        } else {
+            this.imageView = view(ctx, dev.stack(), names, () -> ctx, image, vkFormat, VK_IMAGE_ASPECT_COLOR_BIT);
+        }
+        dev.made(names); // 配置を移さないので、作ったばかりのテクスチャの列には入れない
+    }
+
+    /** 描画先・送り先にするテクスチャか確かめる（画像とホストの物は読むだけ）。 */
+    VkTexture writable() {
+        if (fixed) throw new IllegalArgumentException("書き換えない画像・ホストのテクスチャへは描けない");
+        return this;
+    }
+
+    /** 分け合う画像（{@link VkDevice#createImage}。そうでなければ投げる）。 */
+    VkSharedImage shared() {
+        if (shared == null) throw new IllegalArgumentException("createImage で作った画像でない");
+        return shared;
+    }
+
+    /** GPU のメモリつきの {@code VkImage} を作り、{@code names} に持たせる（壊すときは {@code by} の文脈の関数で）。 */
+    static long image(VkContext ctx, VkStack stack, OwnedResources names, Supplier<VkContext> by, int w, int h, int vkFormat, int samples, int usage) {
+        VkFunctions vk = ctx.vk;
+        try (VkStack s = stack.push()) {
             MemorySegment iCi = s.calloc(VkImageCreateInfo.SIZEOF);
             putInt(iCi, VkImageCreateInfo.sType, VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO);
             putInt(iCi, VkImageCreateInfo.imageType, VK_IMAGE_TYPE_2D);
@@ -81,8 +146,8 @@ final class VkTexture implements GpuTexture {
             putInt(iCi, VkImageCreateInfo.usage, usage);
             putInt(iCi, VkImageCreateInfo.sharingMode, VK_SHARING_MODE_EXCLUSIVE);
             putInt(iCi, VkImageCreateInfo.initialLayout, VK_IMAGE_LAYOUT_UNDEFINED);
-            this.image = VkNames.create(dev.stack(), names, "vkCreateImage", p -> vk.vkCreateImage(ctx.device, iCi.address(), 0L, p),
-                    i -> vk.vkDestroyImage(ctx.device, i, 0L));
+            long image = VkNames.create(stack, names, "vkCreateImage", p -> vk.vkCreateImage(ctx.device, iCi.address(), 0L, p),
+                    i -> by.get().vk.vkDestroyImage(ctx.device, i, 0L));
 
             MemorySegment req = s.calloc(VkMemoryRequirements.SIZEOF);
             vk.vkGetImageMemoryRequirements(ctx.device, image, req.address());
@@ -91,23 +156,25 @@ final class VkTexture implements GpuTexture {
             putInt(ma, VkMemoryAllocateInfo.sType, VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO);
             putLong(ma, VkMemoryAllocateInfo.allocationSize, getLong(req, VkMemoryRequirements.size));
             putInt(ma, VkMemoryAllocateInfo.memoryTypeIndex, memType);
-            long memory = VkNames.create(dev.stack(), names, "vkAllocateMemory(image)", p -> vk.vkAllocateMemory(ctx.device, ma.address(), 0L, p),
-                    m -> vk.vkFreeMemory(ctx.device, m, 0L));
+            long memory = VkNames.create(stack, names, "vkAllocateMemory(image)", p -> vk.vkAllocateMemory(ctx.device, ma.address(), 0L, p),
+                    m -> by.get().vk.vkFreeMemory(ctx.device, m, 0L));
             VkContext.vkCheck(vk.vkBindImageMemory(ctx.device, image, memory, 0L), "vkBindImageMemory");
+            return image;
+        }
+    }
 
+    /** {@code image} の全体の見方（{@code VkImageView}）を作り、{@code names} に持たせる。 */
+    static long view(VkContext ctx, VkStack stack, OwnedResources names, Supplier<VkContext> by, long image, int vkFormat, int aspect) {
+        try (VkStack s = stack.push()) {
             MemorySegment ivCi = s.calloc(VkImageViewCreateInfo.SIZEOF);
             putInt(ivCi, VkImageViewCreateInfo.sType, VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO);
             putLong(ivCi, VkImageViewCreateInfo.image, image);
             putInt(ivCi, VkImageViewCreateInfo.viewType, VK_IMAGE_VIEW_TYPE_2D);
             putInt(ivCi, VkImageViewCreateInfo.format, vkFormat);
             VkCommands.subresourceRange(ivCi, VkImageViewCreateInfo.subresourceRange, aspect);
-            this.imageView = VkNames.create(dev.stack(), names, "vkCreateImageView", p -> vk.vkCreateImageView(ctx.device, ivCi.address(), 0L, p),
-                    v -> vk.vkDestroyImageView(ctx.device, v, 0L));
-        } catch (RuntimeException | Error e) {
-            names.closeAfter(e);
-            throw e;
+            return VkNames.create(stack, names, "vkCreateImageView", p -> ctx.vk.vkCreateImageView(ctx.device, ivCi.address(), 0L, p),
+                    v -> by.get().vk.vkDestroyImageView(ctx.device, v, 0L));
         }
-        dev.made(this, names);
     }
 
     /** このテクスチャ（と {@code depth}）へ描くフレームバッファ（作ったら持ち続け、深度が替われば作り直す）。 */

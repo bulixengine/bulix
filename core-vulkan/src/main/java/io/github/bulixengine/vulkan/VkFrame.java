@@ -55,7 +55,7 @@ final class VkFrame implements GpuFrame {
     public GpuPass beginPass(GpuTexture colorTarget, GpuTexture depthTarget, LoadOp load, int clearArgb, float clearDepth, int[] scissor) {
         live();
         dev.flushPendingInits(cmd);
-        VkTexture t = (VkTexture) colorTarget;
+        VkTexture t = ((VkTexture) colorTarget).writable();
         VkTexture dt = (VkTexture) depthTarget;
         if (dt != null && (dt.format != TextureFormat.DEPTH24 || dt.w != t.w || dt.h != t.h || dt.samples != t.samples)) {
             throw new IllegalArgumentException("深度ターゲットが一致しない");
@@ -114,7 +114,7 @@ final class VkFrame implements GpuFrame {
     public void upload(GpuTexture dst, int x, int y, int w, int h, ByteBuffer pixels) {
         live();
         dev.flushPendingInits(cmd);
-        VkTexture t = (VkTexture) dst;
+        VkTexture t = ((VkTexture) dst).writable();
         GpuTexture.checkContent(t, t.samples);
         GpuTexture.checkRegion(t, x, y, w, h);
         int bytes = w * h * t.format.bytesPerPixel;
@@ -142,7 +142,7 @@ final class VkFrame implements GpuFrame {
     public void copy(GpuTexture src, GpuTexture dst, int[] region) {
         live();
         dev.flushPendingInits(cmd);
-        VkTexture s = (VkTexture) src, d = (VkTexture) dst;
+        VkTexture s = (VkTexture) src, d = ((VkTexture) dst).writable();
         GpuTexture.checkCopyable(s);
         if (s.format != d.format) throw new IllegalArgumentException("形式が違う: " + s.format + " / " + d.format);
         GpuTexture.checkRegion(s, region[0], region[1], region[2], region[3]);

@@ -110,11 +110,11 @@ final class ViewResources implements ViewOutputs.Backends {
         host.ui().errors(errors);
         host.ui().scripts(s.scripts());
         all.own(drawing);
-        ImageProvider images = ViewSetup.images(s, engine.videoDecoder(), extensions);
+        ImageProvider images = ViewSetup.images(s, engine.images(), engine.videoDecoder(), extensions);
         drawing.own(() -> ViewSetup.closeImages(images));
         if (s.audio() != null) ViewSetup.audio(images, new ViewAudio(handles, host::drawingDocument, s.audio()));
         host.images(images);
-        this.factory = ViewSetup.backends(s, fonts, images, gpuProvider, engine.devices());
+        this.factory = ViewSetup.backends(s, fonts, images, gpuProvider, engine);
         this.backend = windowed ? account(new SoftwareRenderBackend(1, 1, 1f)) : createBackend(s.width(), s.height(), s.devicePixelRatio());
         this.outputs = new ViewOutputs(this, host::targetsChanged);
     }

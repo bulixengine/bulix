@@ -57,7 +57,7 @@ final class ViewSettings {
     }
 
     private Pixmap pixels(String src) {
-        var img = images.load(src, 0, 0);
+        var img = images.pixels(src);
         return img == null ? null : img.pixmap();
     }
 }

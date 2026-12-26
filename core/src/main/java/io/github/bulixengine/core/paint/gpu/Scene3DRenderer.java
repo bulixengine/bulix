@@ -203,10 +203,10 @@ public final class Scene3DRenderer implements AutoCloseable {
 
     /** これから描くフレームの写しの組 {@code shown} に無い窓の描画先と板の絵、どの窓も映していない世界の形を手放す。 */
     void keepOnly(Scene3DSnapshots shown) {
+        images.keepOnly(shown);
         if (targets.isEmpty()) return;
         GpuOwnership.releaseIf(targets.entrySet(), e -> shown.get(e.getKey()) == null, Map.Entry::getValue, mine::release);
         GpuOwnership.releaseIf(geometries.entrySet(), e -> !shown.shows(e.getKey()), Map.Entry::getValue, mine::release);
-        images.keepOnly(shown);
     }
 
     /** 単独のフレームを開いて描画する（テスト・単発呼び出し用）。 */

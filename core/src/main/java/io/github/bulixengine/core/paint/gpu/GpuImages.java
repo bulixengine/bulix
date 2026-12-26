@@ -1,0 +1,110 @@
+package io.github.bulixengine.core.paint.gpu;
+
+import io.github.bulixengine.core.paint.budget.ResourceAccount;
+import io.github.bulixengine.core.paint.budget.ResourcePool;
+import io.github.bulixengine.core.raster.ImageContent;
+import io.github.bulixengine.platform.gpu.GpuDevice;
+import io.github.bulixengine.platform.gpu.GpuTexture;
+import io.github.bulixengine.platform.gpu.TextureDesc;
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
+
+/**
+ * 書き換えない画像の GPU のテクスチャの置き場（M9-7。計画書 §2.3・§2.4）。エンジンが 1 つ持ち、同じ装置の組（{@link GpuDevice#shareGroup}）の上の
+ * 描画器は、同じ中身（{@link ImageContent}）を 1 度だけ送って 1 枚だけ持つ。描画器はそれぞれ、自分の装置で読む物（{@link GpuDevice#shareImage}）を
+ * 開いて閉じる。GPU の画像が壊れるのは、最後の描画器が閉じて、それぞれの装置が読み終えた後。
+ *
+ * <p>何枚を持つかは数でなくバイトで決める: 今描いていない分は、合計が上限（{@link #KEEP_BYTES} と予算の残りの小さいほう）を超えたら描画器が古い順に
+ * 閉じる（{@link GpuCanvas}）。今描いている分は、上限を超えても閉じない（閉じると描くたびに送り直す）。スレッドセーフ。</p>
+ */
+public final class GpuImages implements AutoCloseable {
+    /** 今は描いていないテクスチャを持っておくバイトの上限（予算が小さければその残り）。 */
+    public static final long KEEP_BYTES = 256L << 20;
+
+    private record Key(Object group, ImageContent content) {}
+
+    /** GPU の画像 1 枚と、それを読む物（描画器ごとに 1 つ）。 */
+    private record Shared(long bytes, List<GpuTexture> open) {}
+
+    private final ResourceAccount account;
+    private final long keep;
+    private final Map<Key, Shared> images = new HashMap<>();
+    private long held, uploads;
+
+    private GpuImages(ResourceAccount account, long keep) {
+        this.account = account;
+        this.keep = keep;
+    }
+
+    /** エンジンの置き場（使用量は予算 {@code pool} に数える）。 */
+    public static GpuImages of(ResourcePool pool) {
+        return of(pool, KEEP_BYTES);
+    }
+
+    /** 描いていない分の上限を渡す置き場（試験）。 */
+    public static GpuImages of(ResourcePool pool, long keep) {
+        return new GpuImages(pool.openShared("textures"), keep);
+    }
+
+    /** 中身 {@code content} を {@code device} で読むテクスチャを開く（まだ GPU に無ければ {@code pixels} を送る。フレームの間に、パスの外で）。 */
+    synchronized GpuTexture open(GpuDevice device, ImageContent content, TextureDesc desc, Supplier<ByteBuffer> pixels) {
+        Key key = new Key(device.shareGroup(), content);
+        Shared s = images.get(key);
+        if (s != null) {
+            GpuTexture t = device.shareImage(s.open().get(0));
+            s.open().add(t);
+            return t;
+        }
+        GpuTexture t = device.createImage(desc, pixels.get());
+        uploads++;
+        s = new Shared(4L * desc.width() * desc.height(), new ArrayList<>(1));
+        s.open().add(t);
+        images.put(key, s);
+        hold(s.bytes());
+        account.count(1, 0);
+        return t;
+    }
+
+    /** {@link #open} で開いたテクスチャを閉じる。 */
+    synchronized void close(GpuDevice device, ImageContent content, GpuTexture texture) {
+        Key key = new Key(device.shareGroup(), content);
+        Shared s = images.get(key);
+        if (s != null && s.open().remove(texture) && s.open().isEmpty()) {
+            images.remove(key);
+            hold(-s.bytes());
+        }
+        texture.close();
+    }
+
+    private void hold(long more) {
+        held += more;
+        account.hold(ResourceAccount.GPU_IMAGES, held);
+    }
+
+    /** 上限を超えて持っているか（描画器は、今描いていない分を閉じる）。 */
+    synchronized boolean over() {
+        return held > Math.min(keep, account.headroom(ResourceAccount.GPU_IMAGES));
+    }
+
+    /** 今持っているバイト。 */
+    public synchronized long bytes() {
+        return held;
+    }
+
+    /** GPU へ送った回数（試験）。 */
+    public synchronized long uploads() {
+        return uploads;
+    }
+
+    /** 勘定を閉じる（描画器は先に全て閉じてある）。 */
+    @Override
+    public synchronized void close() {
+        images.clear();
+        held = 0;
+        account.close();
+    }
+}

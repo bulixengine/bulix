@@ -263,6 +263,12 @@ class RemovedTypesGuardTest {
      */
     static final List<String> M9_3B_DELETED_RETOKENIZE_TYPES = List.of("AnimationParser", "VALUE_CACHE");
 
+    /**
+     * M9-7 で消した、画像の持ち方ごとの表: HTTP の画像だけの表、向きを直した写し・切り抜いた写しのプロセスに 1 つの表と、描画器ごとに 64 枚までの
+     * テクスチャの表。画素はエンジンの {@code ImageStore}、テクスチャは {@code GpuImages} の 1 つずつが持つ。
+     */
+    static final List<String> M9_7_DELETED_IMAGE_TYPES = List.of("HttpImageFetcher", "OrientedImages", "ImageTextureCache");
+
     /** M6f-7A で消した型（装置の実装は文脈と面だけを作り、窓は描画先だけを返す。クリップボードは platform.window.Clipboard の 1 つ）。 */
     static final List<String> M6F_7A_DELETED_TYPES = List.of("GlRenderBackend", "VkRenderBackend", "GpuApiKind", "HostDevice",
             "SoftwarePresent", "DesktopVideoDecoder", "SurfaceClipboard", "GpuSurfaceHost");
@@ -312,6 +318,7 @@ class RemovedTypesGuardTest {
             Map.entry("要素の名前の判定（M9-3C・決定 DM。要素定義の登録表 ElementRegistry と StandardElements へ）", M9_3C_DELETED_ELEMENT_TYPES),
             Map.entry("画像の透過の当たり判定 data-hit-alpha（M9-3B ②・決定 CH。独自の属性を撤去）", M9_3B_DELETED_HIT_ALPHA_TYPES),
             Map.entry("値の文字列の引き直し（M9-3B。宣言を読むときの型付きの値へ）", M9_3B_DELETED_RETOKENIZE_TYPES),
+            Map.entry("画像の持ち方ごとの表（M9-7。エンジンの ImageStore と GpuImages へ）", M9_7_DELETED_IMAGE_TYPES),
             Map.entry("補間の 2 本目の持ち手（M9-4 ⑦。書き手 StyleAnimator と表 MotionTable の 1 つへ）", M9_4_DELETED_MOTION_TYPES),
             Map.entry("GL・Vulkan の描画器の包みと装置・窓・動画の内部の写し（M6f-7A。装置の契約 platform へ。描画器はエンジンが面の上に作る）", M6F_7A_DELETED_TYPES),
             Map.entry("コマンドごとに DOM をたどる編集（M6a-9。平文 EditText の位置 1 つへ）", M6A_9_DELETED_EDIT_TYPES),

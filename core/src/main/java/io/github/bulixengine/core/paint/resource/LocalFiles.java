@@ -7,7 +7,7 @@ import java.nio.file.Path;
 
 /**
  * 画像の {@code src} をローカルのファイルとして読むときの線引き（M6g ⑥・決定 BO）。ホストが基準のディレクトリを渡したときだけ読み、
- * 読めるのはその下の通常ファイルで、{@link HttpImageFetcher#MAX_BYTES} 以下のものだけ。{@code ..} とシンボリックリンクで基準の外へ
+ * 読めるのはその下の通常ファイルで、{@link ImageFetcher#MAX_BYTES} 以下のものだけ。{@code ..} とシンボリックリンクで基準の外へ
  * 出るものは読まない。
  */
 final class LocalFiles {
@@ -31,7 +31,7 @@ final class LocalFiles {
      */
     static Path resolve(Path root, String src) throws IOException {
         Path real = resolveMedia(root, src);
-        return real != null && Files.size(real) <= HttpImageFetcher.MAX_BYTES ? real : null;
+        return real != null && Files.size(real) <= ImageFetcher.MAX_BYTES ? real : null;
     }
 
     /**

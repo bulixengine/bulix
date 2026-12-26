@@ -201,7 +201,7 @@ try (View surface = BulixEngine.html(html).size(600, 300).build()) {
 // Software pixel buffer callback (ARGB int[])
 BulixEngine.html(html)
     .size(800, 600)
-    .sink((int[] pixels, int width, int height) -> { /* upload to host texture/image */ })
+    .sink((int[] pixels, int width, int height) -> { /* upload to host texture/image; images decode in the background and appear in a later frame */ })
     .build();
 
 // Or GPU offscreen / shared host device (requires :core-gl or :core-vulkan)

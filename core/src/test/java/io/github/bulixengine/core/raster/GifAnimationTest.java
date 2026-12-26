@@ -101,12 +101,13 @@ public class GifAnimationTest {
 
     @Test
     void playerWritesOnlyOnChange() throws Exception {
-        GifAnimation.Player p = new GifAnimation.Player(GifAnimation.decode(gif(2, 2, 20)));
-        assertTrue(p.update(1000, true));
+        GifAnimation a = GifAnimation.decode(gif(2, 2, 20));
+        GifAnimation.Player p = new GifAnimation.Player(a);
+        assertTrue(p.update(a, 1000, true));
         int v = p.pixmap().version();
-        assertFalse(p.update(1100, true));
+        assertFalse(p.update(a, 1100, true));
         assertEquals(v, p.pixmap().version());
-        assertTrue(p.update(1200, true));
+        assertTrue(p.update(a, 1200, true));
         assertTrue(p.pixmap().version() > v);
         assertEquals(0xFF00FF00, p.pixmap().get(0, 0) | 0); // 緑
     }
@@ -120,6 +121,8 @@ public class GifAnimationTest {
         try {
             TestItem item = TestItem.builder("g", ElementType.VIDEO).bounds(0, 0, 2, 2).text(file.toString())
                     .anim(null).fit(null).build();
+            assertNull(web.load(item, 2, 2), "背景で読む（M9-7）");
+            assertTrue(web.fetcher().awaitLocal());
             ImageProvider.Image first = web.load(item, 2, 2);
             assertNotNull(first);
             assertEquals(0xFFFF0000, first.pixmap().get(0, 0));

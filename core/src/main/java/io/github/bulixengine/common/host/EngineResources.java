@@ -2,13 +2,15 @@ package io.github.bulixengine.common.host;
 
 import io.github.bulixengine.core.layout.LayoutWorkers;
 import io.github.bulixengine.core.paint.budget.ResourcePool;
+import io.github.bulixengine.core.paint.gpu.GpuImages;
+import io.github.bulixengine.core.paint.resource.ImageStore;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.platform.media.VideoDecoder;
 
 /**
- * 1 つのエンジンのビューが分け合うもの: 配置の作業スレッド・画素の資源の総予算・動画の復号の口・GPU の装置と、公開のエンジン。作る・閉じるのは
+ * 1 つのエンジンのビューが分け合うもの: 配置の作業スレッド・画素の資源の総予算・復号した画像とその GPU のテクスチャの置き場・動画の復号の口・GPU の装置と、公開のエンジン。作る・閉じるのは
  * {@link EngineRuntime}、ビュー（{@link EngineSurface}）は使うだけで、エンジンの実体を知らない。
  */
-record EngineResources(BulixEngine owner, LayoutWorkers workers, EngineBudget budget, VideoDecoder videoDecoder, EngineDevices devices) {
+record EngineResources(BulixEngine owner, LayoutWorkers workers, EngineBudget budget, ImageStore images, GpuImages textures, VideoDecoder videoDecoder, EngineDevices devices) {
     ResourcePool pool() { return budget.pool(); }
 }

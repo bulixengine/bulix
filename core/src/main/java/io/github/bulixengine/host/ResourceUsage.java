@@ -6,6 +6,8 @@ import org.jetbrains.annotations.ApiStatus;
 
 /**
  * 画素の資源の使用量の写し（{@link ResourceBudget#usage}・{@link View#resourceUsage}。計画書 M9-2J）。バイトは物理寸法の RGBA8 換算。
+ * 復号した画像の画素（{@code cpu.images}）とそのテクスチャ（{@code gpu.images}）は、ビューの間で分け合うので、エンジンの合計だけが 1 度ずつ数える
+ * （ビューの分には、動画・拡張が描く面・3D の画像のような、そのビューだけの物が入る）。
  *
  * @param cpuBytes      今の CPU のヒープの画素のバイト
  * @param gpuBytes      今の GPU の論理容量のバイト
@@ -14,7 +16,7 @@ import org.jetbrains.annotations.ApiStatus;
  * @param allocations   作業用の層・保つ層・タイルの面を新しく確保した回数（使い回しは数えない）
  * @param reclaimedBytes 予算と低メモリの知らせで返したバイトの累計
  * @param views         数えたビューの数（閉じたビューは含まない）
- * @param categories    分類ごとの今のバイト（{@code cpu.screen}・{@code cpu.retained}・{@code gpu.target}・{@code gpu.work}・
+ * @param categories    分類ごとの今のバイト（{@code cpu.screen}・{@code cpu.retained}・{@code cpu.images}・{@code gpu.target}・{@code gpu.work}・
  *                      {@code gpu.retained}・{@code gpu.atlas}・{@code gpu.images}・{@code gpu.overlay}）
  */
 @ApiStatus.AvailableSince("2.0")

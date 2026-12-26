@@ -173,7 +173,7 @@ class ViewWindowTest {
     @Test
     void windowInputReachesTheSameViewAndTheBuilderResourcesAreUsed() {
         AtomicInteger clicks = new AtomicInteger();
-        List<Integer> seenClicks = new ArrayList<>();
+        AtomicInteger steps = new AtomicInteger(), pressed = new AtomicInteger();
         int[] red = new int[16];
         java.util.Arrays.fill(red, 0xFFFF0000);
         AtomicReference<String> text = new AtomicReference<>();
@@ -185,17 +185,15 @@ class ViewWindowTest {
                     byId(v, "box").addEventListener("click", e -> clicks.incrementAndGet());
                 },
                 (v, w) -> {
-                    seenClicks.add(clicks.get());
-                    if (seenClicks.size() == 1 || w.pixel(110, 10) != 0xFF0000) { // 画像は取れ次第描き直す
-                        assertTrue(seenClicks.size() < 50, "ビューの画像の読み方で描く: " + Integer.toHexString(w.pixel(110, 10)));
-                        if (seenClicks.size() == 1) w.click(10, 10);
+                    boolean waiting = steps.incrementAndGet() < 200;
+                    if (pressed.get() < 2 && pressed.get() == clicks.get()) { // 前のクリックが届いてから次を押す
+                        pressed.incrementAndGet();
+                        w.click(10, 10);
                         return true;
                     }
-                    if (clicks.get() < 2 && seenClicks.size() < 50) {
-                        if (clicks.get() == 1 && seenClicks.get(seenClicks.size() - 2) == 0) w.click(10, 10);
-                        return true;
-                    }
-                    return false;
+                    boolean painted = w.pixel(110, 10) == 0xFF0000; // 画像は背景で写し、届いたら描き直す（M9-7）
+                    assertTrue(waiting || painted, "ビューの画像の読み方で描く: " + Integer.toHexString(w.pixel(110, 10)));
+                    return waiting && !(painted && clicks.get() >= 2);
                 });
         assertEquals("こんにちは", text.get(), "翻訳は初期化の前の文書に当ててある");
         assertEquals(2, clicks.get(), "1 回押すごとに 1 度");

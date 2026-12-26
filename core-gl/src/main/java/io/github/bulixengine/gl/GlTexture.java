@@ -22,6 +22,8 @@ final class GlTexture implements GpuTexture {
     final int id, rboId;
     final int w, h, samples;
     final TextureFormat format;
+    /** 分け合う画像を読む物なら、その画像（書き換えない。M9-7）。 */
+    private GlImage image;
     /** 使う範囲（M9-2H。{@link GpuTexture#use}。下端の原点の側に置く: GL の行 0 から {@code uh} 行）。 */
     int uw, uh;
     private int fbo;
@@ -39,6 +41,21 @@ final class GlTexture implements GpuTexture {
         this.h = this.uh = h;
         this.format = TextureFormat.RGBA8;
         this.samples = 1;
+        device.own(names);
+    }
+
+    /** 分け合う画像 {@code image} を読む物（閉じると使い終えたと知らせる）。 */
+    GlTexture(GlApi gl, OwnedResources device, GlImage image) {
+        this.gl = gl;
+        this.device = device;
+        this.id = image.id;
+        this.rboId = 0;
+        this.w = this.uw = image.w;
+        this.h = this.uh = image.h;
+        this.format = image.format;
+        this.samples = 1;
+        this.image = image;
+        names.own(() -> image.release(gl));
         device.own(names);
     }
 
@@ -143,6 +160,18 @@ final class GlTexture implements GpuTexture {
             made.closeAfter(e);
             throw e;
         }
+    }
+
+    /** 描画先・送り先にするテクスチャか確かめる（分け合う画像は読むだけ）。 */
+    GlTexture writable() {
+        if (image != null) throw new IllegalArgumentException("書き換えない画像へは描けない");
+        return this;
+    }
+
+    /** 分け合う画像（{@link GlDevice#createImage}。そうでなければ投げる）。 */
+    GlImage image() {
+        if (image == null) throw new IllegalArgumentException("createImage で作った画像でない");
+        return image;
     }
 
     /** 内容の画素の形（{@code R8} は赤、他は RGBA）。 */

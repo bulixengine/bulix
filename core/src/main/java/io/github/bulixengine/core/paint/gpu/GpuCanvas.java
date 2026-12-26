@@ -17,7 +17,6 @@ import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
 import io.github.bulixengine.core.text.font.GlyphBitmap;
 import java.nio.ByteBuffer;
-import java.nio.IntBuffer;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,35 +33,26 @@ import java.util.Map;
 final class GpuCanvas implements GpuSink {
     private static final int ATLAS_SIZE = 1024;
     private static final int ATLAS_MAX_SIZE = 4096;
-    private static final int IMAGE_CACHE_LIMIT = 64;
 
     private final GpuRenderBackend gpu;
     /** 字形のアトラス・画像・ホストのテクスチャを包む実体。 */
     private final OwnedTextures textures;
     private AtlasPacker atlas;
-    private final ImageTextureCache<Pixmap, GpuTexture> imageTex = new ImageTextureCache<>(IMAGE_CACHE_LIMIT);
-    private final Map<Long, External> externalTexCache = new HashMap<>();
+    /** 画像のテクスチャ（エンジンで分け合う分と、この描画器だけの分）。 */
+    final GpuCanvasImages images;
+    /** このフレームで貼ったホストのテクスチャの包み（次のフレームへは持ち越さない: ホストが壊した持ち手の番号は、別の物に使い回される）。 */
+    private final Map<Long, GpuTexture> externals = new HashMap<>();
     private GpuTexture atlasTex;
     /** 溜めている図形が貼る画像のテクスチャ（溜めた図形は 1 つの画像しか貼れない。違う画像の前に吐く）。 */
     private GpuTexture rectRunImg;
     private Scene3DRenderer scene3dRenderer;
     private ByteBuffer scratchGlyphBuf;
     long gpuGlyphs, gpuImages;
-    /** 画像のテクスチャのバイト（RGBA8。資源の勘定。M9-2J）。 */
-    private long imageBytes;
-    private long frame;
-
-    /** ホストのテクスチャを包む実体と、最後に使ったフレーム。 */
-    private static final class External {
-        final GpuTexture texture;
-        long lastUse;
-
-        External(GpuTexture texture) { this.texture = texture; }
-    }
 
     GpuCanvas(GpuRenderBackend gpu) {
         this.gpu = gpu;
         this.textures = new OwnedTextures(gpu.device);
+        this.images = new GpuCanvasImages(gpu);
     }
 
     /** 空のアトラスを作る（描画器の資源の初期化と、{@link #abandon} の次のフレームの頭。ホストの文脈の中で呼ぶ）。 */
@@ -74,10 +64,9 @@ final class GpuCanvas implements GpuSink {
     /** フレームの頭（{@code shown} はこのフレームの 3D の写し）。 */
     void beginFrame(Scene3DSnapshots shown) {
         rectRunImg = null;
-        frame++;
         if (atlasTex == null) init();
-        // ホストが作り直し続けるテクスチャの、もう貼らない番号を溜めない
-        if (!externalTexCache.isEmpty()) GpuOwnership.releaseIf(externalTexCache.values(), e -> frame - e.lastUse > GpuWorkLayers.IDLE_FRAMES, e -> e.texture, textures::release);
+        images.beginFrame();
+        if (!externals.isEmpty()) GpuOwnership.releaseIf(externals.values(), t -> true, t -> t, textures::release);
         if (scene3dRenderer == null) return;
         scene3dRenderer.beginFrame();
         scene3dRenderer.keepOnly(shown);
@@ -87,8 +76,6 @@ final class GpuCanvas implements GpuSink {
 
     /** 字形のアトラス（R8）と画像のテクスチャのバイト（資源の勘定。M9-2J）。 */
     long atlasBytes() { return atlasTex == null ? 0L : (long) atlasTex.width() * atlasTex.height(); }
-
-    long imageBytes() { return imageBytes; }
 
     Scene3DRenderer scene3dRenderer() { return scene3dRenderer; }
 
@@ -115,12 +102,11 @@ final class GpuCanvas implements GpuSink {
     void abandon() {
         OwnedResources gone = new OwnedResources();
         gone.own(textures::releaseAll);
+        gone.own(images::releaseAll);
         if (scene3dRenderer != null) gone.own(scene3dRenderer);
         scene3dRenderer = null;
         atlasTex = rectRunImg = null;
-        imageTex.clear();
-        imageBytes = 0;
-        externalTexCache.clear();
+        externals.clear();
         gone.close();
     }
 
@@ -351,7 +337,7 @@ final class GpuCanvas implements GpuSink {
         if (image.width() > 8192 || image.height() > 8192) return false;
         if (!acceptsRectImage(pose, bx0, by0, bx1, by1, rx, ry, clips, opacity, 64)) return false;
         gpu.flushOverlay();
-        GpuTexture tex = imageTexture(image);
+        GpuTexture tex = images.texture(image);
         pushRectImage(pose, tex, image.width(), image.height(), bx0, by0, bx1, by1, px0, py0, sx, sy,
                 x0, y0, x1, y1, rx, ry, taps, stepX, stepY, tiling, clips, opacity);
         return true;
@@ -361,10 +347,10 @@ final class GpuCanvas implements GpuSink {
     public boolean drawTexture(Matrix2D pose, long handle, int imgW, int imgH, float bx0, float by0, float bx1, float by1,
                                float px0, float py0, float sx, float sy,
                                float x0, float y0, float x1, float y1, float[] rx, float[] ry, GpuClip[] clips, float opacity) {
-        if (handle <= 0 || handle > Integer.MAX_VALUE || imgW <= 0 || imgH <= 0 || imgW > 16384 || imgH > 16384) return false;
+        if (handle == 0L || imgW <= 0 || imgH <= 0 || imgW > 16384 || imgH > 16384) return false;
         if (!acceptsRectImage(pose, bx0, by0, bx1, by1, rx, ry, clips, opacity, 2048)) return false;
         gpu.flushOverlay();
-        GpuTexture tex = wrapExternalCached(handle, imgW, imgH);
+        GpuTexture tex = external(handle, imgW, imgH);
         pushRectImage(pose, tex, imgW, imgH, bx0, by0, bx1, by1, px0, py0, sx, sy, x0, y0, x1, y1, rx, ry, 1, 0f, 0f, Tiling.NONE, clips, opacity);
         return true;
     }
@@ -374,16 +360,14 @@ final class GpuCanvas implements GpuSink {
         gpu.surface().waitForHost(fence);
     }
 
-    private GpuTexture wrapExternalCached(long handle, int w, int h) {
-        External e = externalTexCache.get(handle);
-        if (e != null && (e.texture.width() != w || e.texture.height() != h)) {
-            externalTexCache.remove(handle);
-            textures.release(e.texture);
-            e = null;
-        }
-        if (e == null) externalTexCache.put(handle, e = new External(textures.own(gpu.device.wrapExternal(handle, w, h))));
-        e.lastUse = frame;
-        return e.texture;
+    private GpuTexture external(long handle, int w, int h) {
+        GpuTexture t = externals.get(handle);
+        if (t != null && t.width() == w && t.height() == h) return t;
+        if (t != null) drain(); // 溜めた図形が、前の大きさの包みを貼るかもしれない
+        GpuTexture made = textures.own(gpu.device.wrapExternal(handle, w, h));
+        externals.put(handle, made);
+        textures.release(t);
+        return made;
     }
 
     @Override
@@ -442,43 +426,5 @@ final class GpuCanvas implements GpuSink {
         rects.pushImage(pose, bx0 - m, by0 - m, bx1 + m, by1 + m, px0, py0, sx, sy, x0, y0, x1, y1, rx, ry, imgW, imgH,
                 taps, stepX, stepY, tiling, clips, opacity);
         gpuImages++;
-    }
-
-    private GpuTexture imageTexture(Pixmap image) {
-        ImageTextureCache.Entry<GpuTexture> e = imageTex.get(image);
-        if (e != null) {
-            GpuTexture tex = e.texture;
-            if (e.version != image.version()) {
-                gpu.flushAll();
-                gpu.endPass();
-                uploadArgbFull(tex, image);
-                e.version = image.version();
-            }
-            return tex;
-        }
-        if (imageTex.isFull()) {
-            GpuTexture oldTex = imageTex.evictOldest().texture;
-            if (oldTex == rectRunImg) gpu.flushAll();
-            imageBytes -= 4L * oldTex.width() * oldTex.height();
-            textures.release(oldTex);
-        }
-        gpu.endPass();
-        GpuTexture tex = textures.create(TextureDesc.rgba8Linear(image.width(), image.height(), false), t -> uploadArgbFull(t, image));
-        imageTex.put(image, tex, image.version());
-        imageBytes += 4L * tex.width() * tex.height();
-        return tex;
-    }
-
-    private void uploadArgbFull(GpuTexture dst, Pixmap pm) {
-        int w = pm.width(), h = pm.height();
-        int[] src = pm.pixels();
-        int bytes = w * h * 4;
-        ByteBuffer buf = gpu.ensureScratchRgba(bytes);
-        IntBuffer ib = buf.asIntBuffer();
-        for (int i = 0; i < src.length; i++) {
-            ib.put(Integer.rotateLeft(src[i], 8));
-        }
-        buf.limit(bytes).position(0);
-        gpu.activeFrame.upload(dst, 0, 0, w, h, buf);
     }
 }

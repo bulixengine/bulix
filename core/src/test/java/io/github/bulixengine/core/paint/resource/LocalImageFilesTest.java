@@ -60,6 +60,8 @@ class LocalImageFilesTest {
         }
         ImageProvider.Web web = ImageProvider.web(root);
         try {
+            assertNull(web.load("sub/a.png", 2, 2), "背景で読む（M9-7）");
+            assertTrue(web.fetcher().awaitLocal());
             assertNotNull(web.load("sub/a.png", 2, 2), "web(dir) も同じ規則");
         } finally {
             web.close();
@@ -93,7 +95,7 @@ class LocalImageFilesTest {
     @Test
     void oversizedLocalFileIsNotRead() throws IOException {
         Path root = root();
-        byte[] big = new byte[HttpImageFetcher.MAX_BYTES + 1];
+        byte[] big = new byte[ImageFetcher.MAX_BYTES + 1];
         byte[] head = png(0xFFFF0000);
         System.arraycopy(head, 0, big, 0, head.length);
         Files.write(root.resolve("big.png"), big);

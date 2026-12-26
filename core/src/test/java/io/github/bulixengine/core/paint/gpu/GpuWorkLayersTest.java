@@ -262,6 +262,8 @@ class GpuWorkLayersTest {
             return inner.createTexture(desc);
         }
 
+        @Override public GpuTexture createImage(TextureDesc desc, java.nio.ByteBuffer pixels) { return inner.createImage(desc, pixels); }
+        @Override public GpuTexture shareImage(GpuTexture image) { return inner.shareImage(image); }
         @Override public GpuTexture wrapExternal(long nativeHandle, int width, int height) { return inner.wrapExternal(nativeHandle, width, height); }
         @Override public GpuPipeline createPipeline(PipelineDesc desc) { return inner.createPipeline(desc); }
         @Override public GpuFrame beginFrame() { return inner.beginFrame(); }

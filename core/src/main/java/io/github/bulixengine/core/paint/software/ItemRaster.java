@@ -31,14 +31,13 @@ import io.github.bulixengine.core.paint.model.RoundedBorderSpec;
 import io.github.bulixengine.core.paint.model.ShaderGradient;
 import io.github.bulixengine.core.paint.model.Tiling;
 import io.github.bulixengine.core.raster.Matrix2D;
+import io.github.bulixengine.core.raster.ExifOrientation;
 import io.github.bulixengine.core.raster.Pixmap;
 
 /** ソフトウェア描画の、項目の種類ごとの塗り（背景・グラデーション・影・角丸と円の枠線・画像・3D の場面・部品の図形）。座標の変換・クリップ・塗りの記録は {@link SceneRasterizer} が持つ。A8 で {@code SceneRasterizer} から切り出した（文字は {@link TextRaster}）。 */
 final class ItemRaster {
 
     private final SceneRasterizer backend;
-    /** ファイルの向き（EXIF）に直した画素（M9-3B ②）。 */
-    private final OrientedImages oriented = new OrientedImages();
 
     ItemRaster(SceneRasterizer backend) {
         this.backend = backend;
@@ -382,11 +381,22 @@ final class ItemRaster {
             case ImageCrop c -> {
                 if (src == null || src.isEmpty()) yield null;
                 ImageProvider.Image whole = backend.resources.images().load(src, boxW, boxH);
-                yield CropImages.crop(c, c.stored() ? whole : oriented.of(whole));
+                yield CropImages.crop(c, c.stored() ? whole : upright(whole));
             }
             case StoredOrientation s -> src == null || src.isEmpty() ? null : backend.resources.images().load(el, boxW, boxH);
-            case null, default -> src == null || src.isEmpty() ? null : oriented.of(backend.resources.images().load(el, boxW, boxH));
+            case null, default -> src == null || src.isEmpty() ? null : upright(backend.resources.images().load(el, boxW, boxH));
         };
+    }
+
+    /**
+     * ファイルの向き（EXIF）を持つ画像を、向きを直した画素にする（{@code image-orientation: from-image}。CSS Images 3 §5.4）。固有の大きさも
+     * 5〜8 の向きでは幅と高さを入れ替える。向きを持たない・null ならそのまま。直した画素は元の画素が持つ（{@link ExifOrientation#upright}）。
+     */
+    private static ImageProvider.Image upright(ImageProvider.Image src) {
+        if (src == null || src.orientation() == ExifOrientation.NORMAL) return src;
+        boolean swap = ExifOrientation.swapsAxes(src.orientation());
+        return new ImageProvider.Image(ExifOrientation.upright(src.pixmap(), src.orientation()), swap ? src.cssH() : src.cssW(),
+                swap ? src.cssW() : src.cssH());
     }
 
     void drawImage(PaintItem el, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {

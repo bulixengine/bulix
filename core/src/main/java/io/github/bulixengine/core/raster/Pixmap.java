@@ -1,6 +1,10 @@
 package io.github.bulixengine.core.raster;
 
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.UnaryOperator;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 事前乗算済みアルファの ARGB ピクセル面（Canvas 2D のビットマップ）。
@@ -22,14 +26,73 @@ public final class Pixmap {
     private final int width;
     private final int height;
     private final int[] pixels;
+    /** 中身の名前（{@link #content}。書き換わりうる面は null）。 */
+    @Nullable
+    private final ImageContent content;
+    /** この面から作った面（{@link #derived}。作るまで null。この面の同期の中で読み書きする）。 */
+    @Nullable
+    private Map<Object, Pixmap> derived;
+    /** {@link #derived} に持つ数の上限（動く {@code border-image-slice} は毎フレーム違う範囲を切り出す。いっぱいになれば空にする）。 */
+    private static final int MAX_DERIVED = 128;
 
     public Pixmap(int width, int height) {
+        this(width, height, null, null);
+    }
+
+    private Pixmap(int width, int height, int[] pixels, @Nullable ImageContent content) {
         if (!fits(width, height)) {
             throw new IllegalArgumentException("Bad pixmap size " + width + "x" + height);
         }
         this.width = width;
         this.height = height;
-        this.pixels = new int[width * height];
+        this.pixels = pixels != null ? pixels : new int[width * height];
+        this.content = content;
+    }
+
+    /**
+     * 同じ画素を、名前 {@code content} の書き換えない面として見る面（画素は写さない。M9-7）。名前が等しい面は画素も等しい約束なので、GPU の
+     * テクスチャをビューの間で分け合う鍵になる（復号し直して別の面になっても、名前が同じなら送り直さない）。以後この画素を書き換えない。
+     */
+    public Pixmap named(ImageContent content) {
+        return new Pixmap(width, height, pixels, java.util.Objects.requireNonNull(content, "content"));
+    }
+
+    /** 書き換えない中身の名前（{@link #named}）。書き換わりうる面（キャンバス・動画・ホストが描く面）は null。 */
+    @Nullable
+    public ImageContent content() {
+        return content;
+    }
+
+    /** 元の中身 {@code of} から {@code part} で作った面の名前。 */
+    private record Derived(ImageContent of, Object part) implements ImageContent {
+        @Override public boolean shown() { return of.shown(); }
+        @Override public long drawn() { return of.drawn(); }
+        @Override public boolean released() { return of.released(); }
+        @Override public boolean isPart() { return true; }
+    }
+
+    /**
+     * この面から {@code make} で作る面（切り出し・向きの直し。{@code part} が作り方の名前）。1 度だけ作ってこの面が持ち、この面と一緒に手放す
+     * （M9-7。以前はプロセスに 1 つの表と描画器ごとの表が別々に写しを持った）。元が名前を持てば、作った面も名前を持つ。元を書き換えたら
+     * （{@link #markChanged}）作り直す。どのスレッドからでもよい。
+     */
+    public synchronized Pixmap derived(Object part, UnaryOperator<Pixmap> make) {
+        if (derived == null) derived = new HashMap<>(4);
+        Pixmap hit = derived.get(part);
+        if (hit == null) {
+            hit = make.apply(this);
+            if (content != null) hit = hit.named(new Derived(content, part));
+            if (derived.size() == MAX_DERIVED) derived.clear();
+            derived.put(part, hit);
+        }
+        return hit;
+    }
+
+    /** この面と、ここから作った面（{@link #derived}）の画素のバイト。 */
+    public synchronized long bytes() {
+        long n = 4L * pixels.length;
+        if (derived != null) for (Pixmap p : derived.values()) n += p.bytes();
+        return n;
     }
 
     public int width() {
@@ -58,6 +121,11 @@ public final class Pixmap {
     /** {@link #pixels()} を直接書き換えたことを知らせる（GPU のテクスチャを上げ直させる）。 */
     public void markChanged() {
         version++;
+        if (derived != null) dropDerived();
+    }
+
+    private synchronized void dropDerived() {
+        derived = null;
     }
 
     public int get(int x, int y) {

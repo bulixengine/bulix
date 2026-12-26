@@ -30,7 +30,7 @@ final class GpuOwnership {
      * 表 {@code table} から、要らなくなった項目（{@code stale}）を外し、その物（{@code thing}）を持ち主に閉じさせる（{@code release}）。先に全ての
      * 項目を外す（閉じるのに失敗しても、閉じた物を表に残さない）。1 つの失敗で残りを止めない。
      */
-    static <E, T extends AutoCloseable> void releaseIf(Iterable<E> table, Predicate<? super E> stale, Function<? super E, T> thing, Consumer<? super T> release) {
+    static <E, T> void releaseIf(Iterable<E> table, Predicate<? super E> stale, Function<? super E, T> thing, Consumer<? super T> release) {
         OwnedResources gone = null;
         for (Iterator<E> it = table.iterator(); it.hasNext(); ) {
             E e = it.next();

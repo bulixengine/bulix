@@ -244,7 +244,8 @@ public interface View extends AutoCloseable {
     double untilNextFrameMs();
 
     /**
-     * この面の画素の資源の使用量（計画書 M9-2J。描画先・保つ層・作業用の層・アトラスなど。予算を共有していてもこの面の分だけ）。
+     * この面の画素の資源の使用量（計画書 M9-2J。描画先・保つ層・作業用の層・アトラスなど。予算を共有していてもこの面の分だけ。
+     * ビューの間で分け合う画像は、エンジンの {@link ResourceBudget#usage} にだけ入る）。
      * 予算はエンジンの {@link BulixEngine#budget}。
      */
     ResourceUsage resourceUsage();
@@ -264,6 +265,8 @@ public interface View extends AutoCloseable {
 
     /**
      * 直近のフレームの画素（事前乗算の ARGB、左上原点、{@link #pixelWidth()} × {@link #pixelHeight()}）。次の {@link #frame} まで有効。
+     * その絵が引いた手元の画像（ローカル・クラスパス・{@code data:}・ホストの {@link io.github.bulixengine.extension.ImageSource}）の復号がまだなら、
+     * 済むのを待って描き直してから返す（取得中の HTTP の画像は待たない）。毎フレーム出すホストは、待たない {@link Builder#sink} か {@link #texture} を使う。
      *
      * @throws IllegalStateException 閉じたビュー
      */
@@ -274,7 +277,7 @@ public interface View extends AutoCloseable {
     int pixelHeight();
 
     /**
-     * 直近のフレームを PNG として書き出す（親のフォルダは作る）。
+     * 直近のフレームを PNG として書き出す（親のフォルダは作る。手元の画像を待つのは {@link #pixels} と同じ）。
      *
      * @throws IllegalStateException 閉じたビュー
      */
@@ -386,7 +389,11 @@ public interface View extends AutoCloseable {
             return this;
         }
 
-        /** 描くたびに画素を受け取るカスタムホストの窓口を付ける（{@link PixelSink}）。 */
+        /**
+         * 描くたびに画素を受け取るカスタムホストの窓口を付ける（{@link PixelSink}）。画像は背景で復号し、描画は待たないので、まだ無い画像は
+         * 最初のフレームに載らず、届いた後の {@link View#frame} が描き直して渡す。画像の揃った 1 枚だけが要るなら {@link View#pixels}・
+         * {@link View#writePng} を使うか、{@link #manualTime} を付ける。
+         */
         public Builder sink(PixelSink sink) {
             this.sink = java.util.Objects.requireNonNull(sink, "sink");
             return this;
@@ -486,6 +493,7 @@ public interface View extends AutoCloseable {
          * クラスパスの資源（{@code classpath:}・先頭が {@code /} の画像の URL、{@code ns:path} の
          * {@code /assets/<ns>/<path>} の CSS とテンプレート）を、エンジン自身の資源の後に {@code opener} で開く（このビューだけ。M6f-7H-6）。
          * {@code opener} は先頭が {@code /} の絶対の名前を受けて、開いた流れか（無ければ）{@code null} を返す。エンジンが読み終えたら閉じる。
+         * 画像は背景のスレッドで読むので、{@code opener} は複数のスレッドから同時に呼ばれうる。
          *
          * <p>渡さなければ、{@link #build}・{@link #openWindow} を呼んだスレッドの文脈のクラスローダー（{@link Thread#getContextClassLoader}。
          * 無ければシステムのクラスローダー）をその時に 1 度読み、その {@link ClassLoader#getResourceAsStream} で探す。クラスパスでは利用者の JAR の
@@ -512,7 +520,8 @@ public interface View extends AutoCloseable {
          * ビューの時刻を {@link View#frame} に渡した {@code nowMs} だけで進める（実時計を読まない）。タイマー・
          * {@code requestAnimationFrame}・CSS の遷移とアニメーション・ホイールのスクロールの減速・入力の間引き・ダブルクリックの判定・
          * イベントの {@code timeStamp} が、すべてこの時刻で決まる。時刻は 0 から始まり、フレームの間の入力は直前のフレームの時刻に起きたことになる。
-         * 同じ文書・同じ入力の列・同じ {@code nowMs} の列なら、何度・どのスレッドで・どちらの実行方式で動かしても同じ画素と同じイベントの順になる。
+         * 同じ文書・同じ入力の列・同じ {@code nowMs} の列なら、何度・どのスレッドで・どちらの実行方式で動かしても同じ画素と同じイベントの順になる
+         * （画像は背景で復号するので、このビューの描画は、手元の画像が揃うのを待ってから戻る。取得中の HTTP の画像は待たない）。
          * 既定は実時計（{@code nowMs} はアニメーションの時刻にだけ使う）。
          */
         public Builder manualTime() {

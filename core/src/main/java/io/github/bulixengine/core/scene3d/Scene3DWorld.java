@@ -150,6 +150,16 @@ public final class Scene3DWorld {
         materials.dispose(materialId);
     }
 
+    /** 画像を捨てる。貼っている材質は、画像の無い材質になる。貼っている材質が無くても、描画の側が放せるように次の写しを取らせる。 */
+    public void disposeTexture(Texture3D image) {
+        image.dispose();
+        for (int id = 0, n = materials.count(); id < n; id++) {
+            MaterialDesc m = materials.get(id);
+            if (m.baseColorMap() == image) materials.replace(id, m.withMap(null));
+        }
+        touch();
+    }
+
     // ------------------------------------------------------------------ カメラとライトのノード
 
     /** ノード {@code id} をカメラ・ライト・骨で動く物・モデルの根にする（設定を替えるのも同じ口）。 */

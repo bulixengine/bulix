@@ -53,6 +53,12 @@ public final class Scene3DSnapshot {
         return map == null ? null : map.panel();
     }
 
+    /** 画像 {@code image} を貼った材質があるか。 */
+    boolean uses(Texture3D image) {
+        for (MaterialDesc m : materials) if (m.baseColorMap() == image) return true;
+        return false;
+    }
+
     /** 文書の節 {@code number} を貼った、絵に出る板のノード（無ければ -1）。 */
     public int nodeOfPanel(int number) {
         for (int node : panels) if (panel(node).number() == number) return node;

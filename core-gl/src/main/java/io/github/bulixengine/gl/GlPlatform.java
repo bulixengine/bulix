@@ -15,6 +15,11 @@ public interface GlPlatform extends AutoCloseable {
     /** ホストのコンテキストと共有するか（真なら窓を持たず、{@link #exit()} でホストのコンテキストへ戻す）。 */
     boolean hostManaged();
 
+    /** 物（テクスチャ）を分け合うコンテキストの組の鍵（{@code equals} で比べる。既定は、どことも分け合わない）。 */
+    default Object shareGroup() {
+        return this;
+    }
+
     /** このコンテキストを現在にする（それまで現在だったものは {@link #exit()} のために覚える）。 */
     void enter();
 

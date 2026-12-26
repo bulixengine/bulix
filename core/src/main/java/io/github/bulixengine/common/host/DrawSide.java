@@ -5,6 +5,7 @@ import io.github.bulixengine.core.paint.ExcludedNodes;
 import io.github.bulixengine.core.paint.PreparedFrame;
 import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.paint.RenderFrame;
+import io.github.bulixengine.core.paint.resource.ImageFetcher;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
 import io.github.bulixengine.core.paint.software.OverrideImages;
 import org.jetbrains.annotations.Nullable;
@@ -16,20 +17,34 @@ import java.util.concurrent.atomic.AtomicLong;
  * 求め（{@link #redrawn}・{@link #fontsSwapped}）だけはどのスレッドからでもよい。ビューを閉じ終えると丸ごと手放す（M6a-10）。
  */
 final class DrawSide {
-    /** 画像の読み方と、その Web の部分（取得つき。無ければ null）・前に見た取れた数・到着の知らせを外す口。 */
+    /** 画像の読み方と、そのビューの部分（背景で読む。無ければ null）・前に見た届いた数（組み直し・描き直し）・到着の知らせを外す口。 */
     private static final class Images {
         static final Images NONE = new Images(null, () -> { });
         final ImageProvider provider;
         final ImageProvider.Web web;
         final Runnable unhook;
-        volatile int seen;
+        volatile int seen, painted;
 
         Images(@Nullable ImageProvider provider, Runnable arrived) {
             this.provider = provider;
             this.web = provider instanceof ImageProvider.Web w ? w : provider instanceof OverrideImages o ? o.web() : null;
             // 読み方を替えた時点までの到着は数えない（数えると、何も届いていないのに最初の描画の後に 1 度組み直して描き直していた。M6f-7G-3）
             this.seen = web != null ? web.arrivals() : -1;
+            this.painted = web != null ? web.repaints() : -1;
             this.unhook = web != null ? web.onArrival(arrived) : () -> { };
+        }
+
+        boolean landed() {
+            return web.arrivals() != seen || web.repaints() != painted;
+        }
+
+        /** 前に見てから届いたもの。見たことにする。 */
+        Notice take() {
+            int done = web.arrivals(), drawn = web.repaints();
+            Notice n = done != seen ? Notice.ARRIVED : drawn != painted ? Notice.REDRAW : Notice.NONE;
+            seen = done;
+            painted = drawn;
+            return n;
         }
     }
 
@@ -79,6 +94,11 @@ final class DrawSide {
         fontSwaps.incrementAndGet();
     }
 
+    /** ビューの描画器が最後に描いたもの（まだ何も描いていなければ {@link DrawTarget#frame} が null）。 */
+    DrawTarget main() {
+        return main;
+    }
+
     /** 今描いている（最後に描いた）フレームの文書の世代。 */
     long document() {
         return document;
@@ -88,7 +108,7 @@ final class DrawSide {
     boolean needsFrame(@Nullable RenderFrame committed) {
         if (drawn.stale(committed, redraws.get(), motion)) return true;
         Images i = images;
-        return i.web != null && (i.web.arrivals() != i.seen || i.web.hasAnimation());
+        return i.web != null && (i.landed() || i.web.hasAnimation());
     }
 
     /** {@link #noticeImages} の答え: 変わりは無い・描き直しが要る・取れた画像がある（論理の側が大きさを引き直す）。 */
@@ -98,11 +118,17 @@ final class DrawSide {
     Notice noticeImages() {
         Images i = images;
         if (i.web == null) return Notice.NONE;
-        int done = i.web.arrivals();
-        boolean arrived = done != i.seen;
-        if (!arrived && !i.web.hasAnimation()) return Notice.NONE;
-        i.seen = done;
-        return arrived ? Notice.ARRIVED : Notice.REDRAW;
+        Notice n = i.take();
+        return n == Notice.NONE && i.web.hasAnimation() ? Notice.REDRAW : n;
+    }
+
+    /**
+     * 今までに引かれた画像のうち、取得を待たないもの（ローカル・ホスト）の復号が済むまで待ち、届いたものを見る（{@link #noticeImages} の答え。
+     * 画像のアニメーションは見ない）。{@link Notice#NONE} なら、描いた絵にはもう全ての画像がある。描画の側で呼ぶ（M9-7）。
+     */
+    Notice settleImages() {
+        Images i = images;
+        return i.web == null || !i.web.fetcher().awaitLocal() ? Notice.NONE : i.take();
     }
 
     /**
@@ -124,7 +150,10 @@ final class DrawSide {
         }
         document = f.document();
         RenderFrame shown = f.at(at).withExclude(exclude); // 描く時刻の値（変形の木もこの時刻。当たり判定とカーソルが読む。M9-4 ⑥）
+        ImageFetcher table = images.web != null ? images.web.fetcher() : null;
+        if (table != null) table.beginDraw();
         PreparedFrame prepared = DrawTarget.paint(backend, shown, ui.profiler());
+        if (table != null) table.endDraw();
         if (to == main) ui.noteDrawn(shown);
         to.drew(f, at, exclude, seen, swaps);
         drawn.note(to, ui.committedFrame());

@@ -49,12 +49,15 @@ class ExtensionRenderersGpuTest {
                     assertEquals(0, rec.count(RecordingGpuDevice.Command.CreateTexture.class), "作らずに上げ直す");
                     assertTrue(rec.count(RecordingGpuDevice.Command.Upload.class) >= 20, "版ごとに上げ直す");
 
-                    for (int i = 0; i < 100; i++) { // 大きさが変わり続けても、テクスチャの数は表の上限で止まる
-                        int w = 41 + i;
-                        view.document().getElementById("l").setAttribute("data-w", Integer.toString(w));
+                    int most = 0;
+                    for (int i = 0; i < 400; i++) { // 大きさが変わり続けても、使わなくなったテクスチャは溜まり続けない
+                        view.document().getElementById("l").setAttribute("data-w", Integer.toString(41 + i));
                         view.frame(1000L + 16L * i, backend, true);
+                        most = Math.max(most, rec.liveTextures());
                     }
-                    assertTrue(rec.liveTextures() <= baseline + 64, "画像のテクスチャは表の上限まで: " + rec.liveTextures());
+                    assertTrue(most <= baseline + 125, "120 フレーム描いていない物は放す（M9-7 で枚数の上限を、描いていない時間とバイトの上限へ替えた）: " + most);
+                    for (int i = 0; i < 125; i++) view.frame(10_000L + 16L * i, backend, true);
+                    assertTrue(rec.liveTextures() <= baseline + 1, "変わらなくなれば今の 1 枚だけ: " + rec.liveTextures());
                 } finally {
                     backend.close();
                 }
@@ -93,6 +96,31 @@ class ExtensionRenderersGpuTest {
                 frame.set(2);
                 view.frame(16L, backend, true);
                 assertEquals(1, waits.size(), "同期を返さないフレームでは待たない（前の同期は消えていてよい）");
+            }
+            return null;
+        });
+    }
+
+    /** 計画書 §1.2 の 31: Vulkan の持ち手は 64 ビットの番地で、{@code int} の範囲を超えても描く（以前は黙って断った）。 */
+    @Test
+    void aHostTextureHandleWiderThanAnIntIsDrawn() throws Exception {
+        long[] handle = {0x0000_7F3A_1234_5678L};
+        ExtensionRenderers renderers = new ExtensionRenderers(io.github.bulixengine.core.dom.node.UserErrors.LOG);
+        var painter = renderers.painter("test", a -> IntrinsicSize.of(40, 20), slot -> HostDrawing.texture(handle[0], 40, 20));
+        EngineContext ctx = new EngineContext();
+        ctx.updateHost(h -> h.withVocabulary(h.vocabulary().withElement("x-tex", ElementDefinition.host("x-tex", painter))));
+        RecordingGpuDevice rec = new RecordingGpuDevice();
+        EngineContext.callWith(ctx, () -> {
+            try (StandaloneHost view = new StandaloneHost("<body style='margin:0'><x-tex></x-tex></body>", 100, 60, FontResolver.FALLBACK);
+                 GpuRenderBackend backend = new GpuRenderBackend(() -> rec, 100, 60, 1f)) {
+                view.frame(0L, backend, true);
+                long before = draws(rec);
+                view.frame(16L, backend, true);
+                long with = draws(rec) - before;
+                handle[0] = 0L; // 持ち手が無い
+                before = draws(rec);
+                view.frame(32L, backend, true);
+                assertTrue(with > draws(rec) - before, "テクスチャを貼る描画の命令を出す: " + with);
             }
             return null;
         });

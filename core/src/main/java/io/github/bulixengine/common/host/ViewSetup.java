@@ -17,6 +17,7 @@ import io.github.bulixengine.platform.GpuApi;
 import io.github.bulixengine.platform.gpu.GpuBackendProvider;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
+import io.github.bulixengine.core.paint.resource.ImageStore;
 import io.github.bulixengine.core.paint.software.OverrideImages;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.font.SystemFonts;
@@ -77,16 +78,13 @@ final class ViewSetup {
     /**
      * 画像の読み方。拡張が登録したスキームの URL はその口だけが答え（M6f-5B）、ほかはビューの差し込みを先に引き、無ければ既定（HTTP を
      * 許すなら取得つき。動画だけを許すなら取得なし〈M6f-7G-3〉。動画の復号はエンジンの口、音はビューの出口）。既定はクラスパス・{@code data:}・基準のディレクトリの下のファイル・HTTP だけを読むので、
-     * 登録の無いスキームの URL はどこにも届かない（{@code LocalFiles#hasForeignScheme}）。
+     * 登録の無いスキームの URL はどこにも届かない（{@code LocalFiles#hasForeignScheme}）。画素はエンジンの置き場 {@code store} が持つ（M9-7）。
      */
-    static ImageProvider images(ViewSpec s, VideoDecoder videoDecoder, ExtensionInstaller.Installed extensions) {
-        java.nio.file.Path local = s.localImages();
-        var classpath = io.github.bulixengine.core.net.ClasspathResources.of(s.classpathResources());
-        ImageProvider.Web web = s.webImages() || s.videos() ? ImageProvider.web(s.webImages(), local, classpath) : null;
-        if (web != null) {
-            web.videoSource(VideoDecoderBridge.adapt(videoDecoder));
-        }
-        ImageProvider base = web != null ? web : ImageProvider.standard(local, classpath);
+    static ImageProvider images(ViewSpec s, ImageStore store, VideoDecoder videoDecoder, ExtensionInstaller.Installed extensions) {
+        boolean videos = s.webImages() || s.videos();
+        ImageProvider.Web base = ImageProvider.view(store, s.webImages(), videos, s.localImages(),
+                io.github.bulixengine.core.net.ClasspathResources.of(s.classpathResources()));
+        if (videos) base.videoSource(VideoDecoderBridge.adapt(videoDecoder));
         ImageSource view = s.images();
         if (view == null && extensions.images().isEmpty()) return base;
         return new OverrideImages(base, path -> {
@@ -170,11 +168,11 @@ final class ViewSetup {
     }
 
     /**
-     * 描画先の作り方。GPU なら、ホストの装置があればその上に、無ければエンジンの装置（{@code devices}。ビューの間で分け合う。M6f-4C）
+     * 描画先の作り方。GPU なら、ホストの装置があればその上に、無ければエンジンの装置（{@code engine.devices()}。ビューの間で分け合う。M6f-4C）
      * の上に作る。作った実装を {@code gpuProvider[0]} に覚え、作り直すときも同じ実装を使う。
      */
     static BackendFactory backends(ViewSpec s, FontResolver fonts, ImageProvider images, GpuBackendProvider[] gpuProvider,
-                                   EngineDevices devices) {
+                                   EngineResources engine) {
         int clear = s.clearColor();
         return switch (s.target()) {
             case SOFTWARE -> (cw, ch, r) -> new SoftwareRenderBackend(cw, ch, r).clearColor(clear).fonts(fonts).images(images);
@@ -192,21 +190,23 @@ final class ViewSetup {
                 if (host != null) {
                     yield (cw, ch, r) -> {
                         if (gpuProvider[0] == null) gpuProvider[0] = GpuBackends.providerFor(host.api());
-                        return gpu(GpuBackends.open(gpuProvider[0], cw, ch, r, host, null), fonts, images);
+                        return gpu(GpuBackends.open(gpuProvider[0], cw, ch, r, host, null), fonts, images, engine.textures());
                     };
                 }
                 yield (cw, ch, r) -> {
-                    GpuBackends.Opened d = devices.device(chosen); // 最初の GPU のビューが開き、後のビューは同じ装置を使う
+                    GpuBackends.Opened d = engine.devices().device(chosen); // 最初の GPU のビューが開き、後のビューは同じ装置を使う
                     gpuProvider[0] = d.provider();
-                    return gpu(GpuBackends.open(d.provider(), cw, ch, r, null, d.context()), fonts, images);
+                    return gpu(GpuBackends.open(d.provider(), cw, ch, r, null, d.context()), fonts, images, engine.textures());
                 };
             }
         };
     }
 
-    /** 装置の実装の面に載せたエンジンの描画器へ、ビューの書体と画像の読み方を渡す。 */
-    private static RenderBackend gpu(io.github.bulixengine.core.paint.gpu.GpuRenderBackend b, FontResolver fonts, ImageProvider images) {
+    /** 装置の実装の面に載せたエンジンの描画器へ、ビューの書体と画像の読み方・エンジンで分け合うテクスチャの置き場を渡す。 */
+    private static RenderBackend gpu(io.github.bulixengine.core.paint.gpu.GpuRenderBackend b, FontResolver fonts, ImageProvider images,
+                                     io.github.bulixengine.core.paint.gpu.GpuImages textures) {
         b.fonts(fonts);
+        b.shareImages(textures);
         b.resources().images(images);
         return b;
     }

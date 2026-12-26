@@ -5,8 +5,10 @@ import io.github.bulixengine.core.EngineContext;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.host.NetworkPolicy;
 import io.github.bulixengine.core.net.SafeHttpClient;
-import io.github.bulixengine.core.paint.resource.HttpImageFetcher;
+import io.github.bulixengine.core.paint.resource.ImageFetcher;
+import io.github.bulixengine.core.paint.resource.ImageFiles;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
+import io.github.bulixengine.core.paint.resource.ImageStore;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.raster.DecodedBitmap;
 import io.github.bulixengine.core.raster.ImageDecoder;
@@ -74,7 +76,7 @@ class AsyncImageDecodeTest {
 
     /** 取得をためる実行器の Web の読み方（ループバックへの接続を許す）。 */
     private ImageProvider.Web web() {
-        return new ImageProvider.Web(new HttpImageFetcher(new SafeHttpClient(NetworkPolicy.permissive()), queue::add), null);
+        return new ImageProvider.Web(new ImageFetcher(ImageStore.direct(), true, ImageFiles.DEFAULT, new SafeHttpClient(NetworkPolicy.permissive()), queue::add), true);
     }
 
     private void runFetches() {
