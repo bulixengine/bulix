@@ -32,7 +32,6 @@ UserErrors | EngineSurface | 利用者の受け手を手放す | ログへ書く
 Scene3DWorlds, Scene3DWorld | ビューの文書（Scene3DWorlds が文書の間のシーンを持つ） | 見せている領域から外す → 貸した中身 | シーンの操作は「終わった」を答える | ViewportApiTest#aSceneEndsOnlyWhenItIsDisposed, ViewportApiTest#replacingTheDocumentEndsItsScenes
 SelectController, SelectPopup | 文書の入力の部品（UiInput） | 開いている一覧を画面から外す（OS の物は持たない） | 何もしない | StandaloneEditingTest#selectKeyboardNavigationSkipsDisabledAndEscapeCloses, RemovedElementsTest#popupsCloseWithTheirElement
 EnginePrewarm | 自分（1 度だけ動いて終わる daemon のスレッド） | 終わりを待つ者はいない | 2 度目の start は何もしない | EnginePrewarmTest#startCompletesAndIsIdempotent
-EnginePrewarm.NullBackend | EnginePrewarm（描かない描画器。持つ物は無い） | 無し | 何もしない | EnginePrewarmTest#prewarmDoesNotChangeTheRenderedResult
 #
 # ---- 窓（窓の系に依らない側）
 WindowSystem | WindowApp | 残りの窓 → 系の物 | open は投げるか、また始める（実装の行） | HostFailureInjectionTest#aFailingWindowSystemClosesTheViewItWasShowing

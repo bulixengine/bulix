@@ -3,6 +3,7 @@ package io.github.bulixengine.core.dom.node;
 import io.github.bulixengine.web.CompositionEvent;
 import io.github.bulixengine.web.CustomEvent;
 import io.github.bulixengine.web.DOMException;
+import io.github.bulixengine.web.DataTransfer;
 import io.github.bulixengine.web.HTMLElement;
 import io.github.bulixengine.web.FocusEvent;
 import io.github.bulixengine.web.FormDataEvent;
@@ -373,23 +374,22 @@ public class CoreEvent implements Event {
         private final boolean composing;
         private final String inputType;
         private final List<StaticRange> targetRanges;
+        @Nullable
+        private final DataTransfer dataTransfer;
 
-        public CoreInputEvent(String type, boolean bubbles, boolean cancelable,
-                              @Nullable String data, boolean composing, String inputType) {
-            this(type, bubbles, cancelable, data, composing, inputType, List.of());
-        }
-
-        public CoreInputEvent(String type, boolean bubbles, boolean cancelable,
-                              @Nullable String data, boolean composing, String inputType,
-                              List<StaticRange> targetRanges) {
+        CoreInputEvent(String type, boolean bubbles, boolean cancelable,
+                       @Nullable String data, @Nullable DataTransfer dataTransfer, boolean composing, String inputType,
+                       List<StaticRange> targetRanges) {
             super(type, bubbles, cancelable, 0);
             this.data = data;
+            this.dataTransfer = dataTransfer;
             this.composing = composing;
             this.inputType = inputType != null ? inputType : "";
             this.targetRanges = targetRanges == null || targetRanges.isEmpty() ? List.of() : List.copyOf(targetRanges);
         }
 
         @Nullable @Override public String getData() { return data; }
+        @Nullable @Override public DataTransfer getDataTransfer() { return dataTransfer; }
         @Override public boolean isComposing() { return composing; }
         @Override public String getInputType() { return inputType; }
         @Override public List<StaticRange> getTargetRanges() { return targetRanges; }
@@ -460,6 +460,13 @@ public class CoreEvent implements Event {
     // ==========================================
     // イベント生成ファクトリ（旧 UiEvents / DomEvent の統合）
     // ==========================================
+
+    /** エンジンが送る、型を持たないイベント（{@code isTrusted}。{@code composed} でない）。 */
+    public static CoreEvent trusted(String type, boolean bubbles, boolean cancelable) {
+        CoreEvent ev = new CoreEvent(type, bubbles, cancelable);
+        ev.markTrusted(false);
+        return ev;
+    }
 
     public static PointerEvent pointer(String type, double clientX, double clientY, int button, PointerSample p,
                                            @Nullable EventTarget relatedTarget) {
@@ -539,14 +546,15 @@ public class CoreEvent implements Event {
     }
 
     public static InputEvent input(String type, @Nullable String data, boolean composing, String inputType) {
-        return input(type, data, composing, inputType, List.of());
+        return input(type, data, null, composing, inputType, List.of());
     }
 
-    public static InputEvent input(String type, @Nullable String data, boolean composing, String inputType,
+    /** {@code dataTransfer} は、貼り付けたか落とした中身（{@code data} とどちらか一方）。 */
+    public static InputEvent input(String type, @Nullable String data, @Nullable DataTransfer dataTransfer, boolean composing, String inputType,
                                    List<StaticRange> targetRanges) {
         boolean cancelable = "beforeinput".equals(type) && !composing;
         CoreInputEvent ev = new CoreInputEvent(
-                type, true, cancelable, data, composing, inputType, targetRanges
+                type, true, cancelable, data, dataTransfer, composing, inputType, targetRanges
         );
         ev.markTrusted(true);
         return ev;
@@ -595,12 +603,6 @@ public class CoreEvent implements Event {
 
     public static CoreSubmitEvent submit(@Nullable HTMLElement submitter) {
         CoreSubmitEvent ev = new CoreSubmitEvent(submitter);
-        ev.markTrusted(true);
-        return ev;
-    }
-
-    public static CoreEvent reset() {
-        CoreEvent ev = new CoreEvent("reset", true, true);
         ev.markTrusted(true);
         return ev;
     }

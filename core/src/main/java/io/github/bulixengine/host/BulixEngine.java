@@ -98,6 +98,19 @@ public final class BulixEngine implements AutoCloseable {
         platform().preloadSystemFonts();
     }
 
+    /**
+     * エンジンの一度きりの準備を、優先度の低い裏のスレッドで始める: 小さな見本の頁を画面の外で数フレーム描いて閉じ、クラスの読み込み・既定のスタイルの解析・
+     * OS の書体の一覧の走査を済ませる。ホストの起動の途中で呼んでおくと、最初の画面が速く開く（新しい JVM の最初の画面の時間の大半は、この準備）。
+     *
+     * <p>何度呼んでも準備は 1 回だけ。呼ばなくても、終わる前に画面を開いても、結果は変わらない。GPU の装置は作らない。</p>
+     *
+     * @return 準備が終わると完了する（読み込み画面で待つホストのため。待たなくてよい）。準備に失敗しても、例外ではなく普通に完了する
+     */
+    @ApiStatus.AvailableSince("2.0")
+    public static java.util.concurrent.CompletableFuture<Void> prewarm() {
+        return platform().prewarm();
+    }
+
     /** このエンジンの全てのビューが分け合う画素の資源の予算（{@link Builder#resourceBudget}。既定は上限なし）。 */
     public ResourceBudget budget() {
         return impl.budget();

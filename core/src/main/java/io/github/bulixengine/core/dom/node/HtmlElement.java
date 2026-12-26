@@ -10,6 +10,7 @@ import io.github.bulixengine.web.HTMLElement;
 import io.github.bulixengine.web.HTMLCollection;
 import io.github.bulixengine.web.Node;
 import io.github.bulixengine.web.NodeList;
+import io.github.bulixengine.web.ScrollIntoViewOptions;
 import io.github.bulixengine.web.ValidityState;
 import io.github.bulixengine.core.dom.element.CustomElementPainter;
 import io.github.bulixengine.core.dom.element.HostDrawer;
@@ -89,7 +90,11 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
     public void scrollTo(float x, float y) { CssomView.scrollTo(this, x, y); }
 
     @Override public void requestPointerLock() { if (getOwnerDocument() instanceof HtmlDocument doc) doc.window().pointerLock.request(this); }
-    @Override public void scrollIntoView() { CssomView.scrollIntoView(this); }
+    @Override public void scrollIntoView() { scrollIntoView(new ScrollIntoViewOptions()); }
+
+    @Override public void scrollIntoView(boolean alignToTop) { scrollIntoView(new ScrollIntoViewOptions().setBlock(alignToTop ? "start" : "end")); }
+
+    @Override public void scrollIntoView(ScrollIntoViewOptions options) { CssomView.scrollIntoView(this, options != null ? options : new ScrollIntoViewOptions()); }
 
     /** ResizeObserver が読む content box（padding box の左上が原点）。レイアウトされていなければ null（内部の口。M6f-4 で inspect の断片の照会へ）。 */
     @Nullable public DOMRect contentRect() { return CssomView.contentRect(this); }

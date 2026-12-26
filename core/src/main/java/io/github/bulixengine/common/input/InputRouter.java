@@ -548,7 +548,7 @@ public final class InputRouter {
 
     /**
      * キーの押下（GLFW のキーコードと修飾キー）。ポインタを捕捉していれば {@code Esc} は捕捉を放す。{@code keydown} を（フォーカス中の要素、無ければ文書へ）送り、
-     * 止められなければ既定動作: {@code F12} でインスペクタ、開いた一覧の {@code ↑↓ Enter Esc}、手前の popover か dialog を閉じる {@code Esc}、{@code Tab} でフォーカス移動、テキスト欄の
+     * 止められなければ既定動作: {@code F12} でインスペクタ、開いた一覧の {@code ↑↓ Enter Esc}、手前の popover か dialog を閉じる {@code Esc}、{@code Tab} でフォーカス移動、コピー・切り取り・貼り付け、テキスト欄の
      * 編集と {@code Enter} の送信、{@code <select>} を開く、十字キーの空間移動、ボタン・リンクの {@code Enter} とチェックボックス・ボタンの {@code Space}。
      */
     public void keyDown(int key, int mods) {
@@ -603,6 +603,12 @@ public final class InputRouter {
         if (key == KeyCodes.TAB) {
             focus.next(shift ? -1 : 1);
             return true;
+        }
+        ClipboardInput.Operation clip = ClipboardInput.of(key, mods);
+        if (clip != null) {
+            boolean used = input.clipboard().run(clip, shift);
+            redraw |= used;
+            return used;
         }
         if (focused == null) { // 文書のスクロールのキー（ビューポートか、囲むスクロールの箱。M8-23）
             boolean scrolled = scrolling.key(null, key, shift);

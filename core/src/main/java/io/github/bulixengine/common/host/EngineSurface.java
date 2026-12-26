@@ -495,6 +495,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
             RenderBackend backend = r.backend();
             drew = in(() -> {
                 backend.reclaim(); // 予算の求めがあれば、描く前に返す（描かないフレームでも。M9-2J）
+                if (f == null && !force && view.hidden()) return false; // 見えないビューは、フレームを指されたときだけ描く（M6f-12）
                 var p = view.drawFrame(backend, f, exclude, nowMs, force);
                 if (p == null) return false;
                 if (p.frame().number() > 0) frameReader.drawn(ViewFrameSnapshot.drawn(handles, p)); // 地の色だけのフレームは写さない（まだ確定していない）
@@ -582,6 +583,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     }
 
     @Override public void requestFrame() { offer(view::invalidate); }
+    @Override public void setVisible(boolean visible) { offer(() -> view.setVisible(visible)); }
     @Override public io.github.bulixengine.host.Invalidation invalidate() { return input; }
 
     @Override

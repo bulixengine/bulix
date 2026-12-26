@@ -212,6 +212,12 @@ public interface Element extends Node, ParentNode, ChildNode, NonDocumentTypeChi
     /** スクロールコンテナの祖先を、この要素の上端が見えるようにスクロールする（{@code block: "start", inline: "nearest"}）。 */
     void scrollIntoView();
 
+    /** 上端（{@code alignToTop}）か下端（{@code block: "end"}）を揃える形。 */
+    void scrollIntoView(boolean alignToTop);
+
+    /** 揃え方と動き方を選ぶ形。この要素を動かさない箱（絶対配置の要素の包含ブロックの内側にあるスクロールの箱）は動かない。 */
+    void scrollIntoView(ScrollIntoViewOptions options);
+
     /**
      * Captures the pointer for this element (W3C Pointer Lock 2.0 {@code requestPointerLock}). While captured, the host hides the cursor and
      * mouse events go to this element with a fixed position; read the motion from {@link MouseEvent#getMovementX()} and

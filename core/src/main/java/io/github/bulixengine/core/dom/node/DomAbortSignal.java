@@ -67,8 +67,7 @@ public final class DomAbortSignal implements AbortSignal, ListenerTarget {
         if (aborted) return;
         aborted = true;
         reason = abortReason != null ? abortReason : new DOMException("The operation was aborted.", "AbortError", DOMException.ABORT_ERR);
-        CoreEvent event = new CoreEvent("abort", false, false);
-        event.markTrusted(false);
+        CoreEvent event = CoreEvent.trusted("abort", false, false);
         EventDispatcher.propagate(this, event, false);
         listeners.clear(); // 中断は 1 度だけ: 受け手（購読を外す口など）を持ち続けない
     }

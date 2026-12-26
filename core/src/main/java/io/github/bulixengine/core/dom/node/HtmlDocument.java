@@ -67,6 +67,8 @@ public class HtmlDocument extends HtmlNode implements Document {
     /** この文書の Window（初めて読まれたときに作る。M6f-3A）。 */
     private DomWindow window;
     boolean ended;
+    /** 寿命の終わりの {@code pagehide} を送り終えた（ここからは、まだ持ち主がいても見えない）。 */
+    private boolean gone;
     /** この文書で始まる操作の範囲。寿命が終わると替わる: 途中の操作はそこで止まり、終わった文書の節へ頁が新しく始める操作は動く。 */
     private EventScope events = new EventScope(this);
 
@@ -111,6 +113,30 @@ public class HtmlDocument extends HtmlNode implements Document {
             lent.close();
             setInteractionState(null);
         }
+    }
+
+    // ---- Page Visibility（M6f-12）
+
+    @Override
+    public boolean isHidden() {
+        return gone || !owner.visible();
+    }
+
+    @Override
+    public String getVisibilityState() {
+        return isHidden() ? "hidden" : "visible";
+    }
+
+    /** 見えるかが変わった（変わった後に呼ぶ）。 */
+    public void visibilityChanged() {
+        events.tell(this, CoreEvent.trusted("visibilitychange", true, false));
+    }
+
+    /** {@code pagehide} の後: 見えていた文書は見えなくなる（HTML §7.4.2.2 の「visibility state を hidden にする」）。 */
+    void leave() {
+        boolean was = isHidden();
+        gone = true;
+        if (!was) visibilityChanged();
     }
 
     /** 拡張の要素の振る舞い（M6f-5A。{@link ElementReactions#install} が結ぶ。表が空なら null）。 */

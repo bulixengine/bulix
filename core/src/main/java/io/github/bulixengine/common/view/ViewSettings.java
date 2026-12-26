@@ -34,6 +34,8 @@ final class ViewSettings {
     volatile UserErrors errors = UserErrors.LOG;
     /** レイアウトが画像の固有の大きさを引く読み方（M3f-8。{@link EngineView#imageProvider}）。 */
     ImageProvider images = ImageProvider.standard();
+    /** ビューが見えるか（ホストの知らせ。{@link EngineView#setVisible}）。後に入れる文書も、この状態で始まる。 */
+    boolean visible = true;
     /** ビューポートのスクロールバーを描くか。 */
     boolean viewportScrollbars = true;
     /** 文書の束縛が読む状態の値（{@link EngineView#applyState}。状態の置き場の無いビューでは null）。 */

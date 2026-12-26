@@ -128,6 +128,17 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     /** 補間の表の描画の側のチャネルの曲線の数（診断・テスト用）。 */
     public int motionCurveCount() { return live.interaction.motionTable().channelCount(); }
 
+    /** ビューが見えるか（{@link #setVisible}）。 */
+    public boolean visible() { return settings.visible; }
+
+    /** ビューが見えるかを替え、変わったら今の文書へ {@code visibilitychange} を送る（Page Visibility。M6f-12）。 */
+    public void setVisible(boolean visible) {
+        if (settings.visible == visible) return;
+        settings.visible = visible;
+        HtmlDocument dom = live.dom();
+        if (dom != null) dom.visibilityChanged();
+    }
+
     /**
      * このビューの時計を差し替える（間引き・アニメーション・タイマー。テストは {@link Clock.Manual} を渡して実時間を待たない）。待っている
      * タイマーは残りの待ち時間を保ち、別の時計の時刻は比べられないので直前のレイアウトの記録は捨てる。null は実時計。
@@ -698,7 +709,13 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     /** 次のフレームで動かすものがあるか（コールバックの外で入れたマイクロタスク・最初の知らせを待つ交差と大きさの観測者）。 */
     public boolean observersPending() {
         HtmlDocument dom = live.dom();
-        return dom != null && (dom.layoutObserversAdded() || dom.window().hasPendingMicrotasks());
+        return dom != null && dom.layoutObserversAdded() || microtasksPending();
+    }
+
+    /** まだ動かしていないマイクロタスクがあるか（コールバックの外で入れた分。次のフレームが動かす）。 */
+    public boolean microtasksPending() {
+        HtmlDocument dom = live.dom();
+        return dom != null && dom.window().hasPendingMicrotasks();
     }
 
     /** {@link #flushInvalidation} の、台帳を凍結した後。 */

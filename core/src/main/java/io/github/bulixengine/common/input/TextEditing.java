@@ -126,7 +126,7 @@ public final class TextEditing {
         s.clampTo(text);
         boolean shift = (mods & KeyCodes.MOD_SHIFT) != 0;
         boolean word = (mods & (KeyCodes.MOD_CONTROL | KeyCodes.MOD_ALT)) != 0;
-        if (key == KeyCodes.A && (mods & (KeyCodes.MOD_CONTROL | KeyCodes.MOD_SUPER)) != 0) {
+        if (key == KeyCodes.A && Keys.isCommand(mods)) {
             s.select(0, text.length());
             return Result.moved(s);
         }

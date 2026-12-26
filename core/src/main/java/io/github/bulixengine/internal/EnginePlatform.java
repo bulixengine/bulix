@@ -43,4 +43,7 @@ public interface EnginePlatform {
 
     /** {@link BulixEngine#preloadSystemFonts} の実体（プロセスに 1 つの書体の目録を裏で読み始める。2 度目からは何もしない）。 */
     void preloadSystemFonts();
+
+    /** {@link BulixEngine#prewarm} の実体（プロセスで 1 回。戻り値は温めの終わり）。 */
+    java.util.concurrent.CompletableFuture<Void> prewarm();
 }

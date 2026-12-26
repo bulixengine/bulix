@@ -2,6 +2,7 @@ package io.github.bulixengine.core.dom.node;
 
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Element;
+import io.github.bulixengine.web.ScrollIntoViewOptions;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -116,9 +117,9 @@ final class CssomView {
         if (query != null) query.scrollTo(scrollTarget(el), x, y);
     }
 
-    static void scrollIntoView(HtmlElement el) {
+    static void scrollIntoView(HtmlElement el, ScrollIntoViewOptions options) {
         LayoutQuery query = query(el);
-        if (query != null) query.scrollIntoView(el);
+        if (query != null) query.scrollIntoView(el, options);
     }
 
     /** 内容の箱（padding の内側）の、枠の箱の左上からの矩形。並べていなければ null。 */

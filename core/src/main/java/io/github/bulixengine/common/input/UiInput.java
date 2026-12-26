@@ -42,6 +42,7 @@ public class UiInput {
     private final SelectController select;
     private final InputFocus focus;
     private final ScrollInput scrolling;
+    private final ClipboardInput clipboard;
 
     /** クリックの配送中だけ有効な、GUI 側のアクション受け皿。 */
     private ClickSink activeClickSink = ClickSink.NONE;
@@ -61,7 +62,8 @@ public class UiInput {
         this.scrolling = new ScrollInput(session, device);
         this.fields = new FieldInput(session);
         this.focus = new InputFocus(session);
-        this.textEdit = new TextEditController(session, device, fields, n -> focus.focus(n, false));
+        this.textEdit = new TextEditController(session, fields, n -> focus.focus(n, false));
+        this.clipboard = new ClipboardInput(session, textEdit, focus, device.clipboard());
         this.select = new SelectController(session, fields);
     }
 
@@ -71,6 +73,7 @@ public class UiInput {
     public SelectController select() { return select; }
     public InputFocus focus() { return focus; }
     public ScrollInput scrolling() { return scrolling; }
+    ClipboardInput clipboard() { return clipboard; }
 
     /** このビューの入力の装置。 */
     public InputDevice device() {

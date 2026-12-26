@@ -1,0 +1,30 @@
+package io.github.bulixengine.core.dom.node;
+
+import io.github.bulixengine.web.ClipboardEvent;
+import io.github.bulixengine.web.ClipboardEventInit;
+import io.github.bulixengine.web.DataTransfer;
+import org.jetbrains.annotations.Nullable;
+
+/** {@link ClipboardEvent} の実装（Clipboard API and events §7。M6f-12）。 */
+public final class CoreClipboardEvent extends CoreEvent implements ClipboardEvent {
+
+    private final @Nullable DataTransfer clipboardData;
+
+    CoreClipboardEvent(String type, ClipboardEventInit init) {
+        super(type, init.isBubbles(), init.isCancelable(), init.isComposed());
+        this.clipboardData = init.getClipboardData();
+    }
+
+    /** 利用者の操作のイベント（{@code copy}・{@code cut}・{@code paste}）。 */
+    public CoreClipboardEvent(String type, CoreDataTransfer data) {
+        super(type, true, true, true);
+        this.clipboardData = data;
+        markTrusted(true);
+    }
+
+    @Nullable
+    @Override
+    public DataTransfer getClipboardData() {
+        return clipboardData;
+    }
+}

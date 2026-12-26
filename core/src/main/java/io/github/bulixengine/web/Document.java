@@ -67,6 +67,17 @@ public interface Document extends Node, NonElementParentNode, ParentNode {
     void exitPointerLock();
 
     /**
+     * 頁が見えないか（{@code hidden}。Page Visibility）。ホストが {@code View#setVisible(false)} と知らせたか、窓が最小化されている間は真で、見えるかが変わると
+     * この文書へ {@code visibilitychange} が届く（泡立ち、止められない）。ビューに入っていない文書は、いつも見えない。
+     */
+    @ApiStatus.AvailableSince("2.0")
+    boolean isHidden();
+
+    /** 見えるかの状態（{@code visibilityState}）: {@code "visible"} か {@code "hidden"}。 */
+    @ApiStatus.AvailableSince("2.0")
+    String getVisibilityState();
+
+    /**
      * 文書をスクロールする要素（{@code scrollingElement}。CSSOM View §6.2）: ルート要素。その要素の {@code scrollTop}・{@code scrollTo}・
      * {@code scrollHeight}・{@code clientHeight} はビューポートを読み書きする。ルート要素が無ければ null。
      */

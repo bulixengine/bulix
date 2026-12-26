@@ -71,6 +71,13 @@ public final class DragDataStore {
         this.mode = mode;
     }
 
+    /** 今の項目だけの写し（元が後で変わっても、終わっても変わらない）。 */
+    public DragDataStore copy(Mode mode) {
+        DragDataStore out = new DragDataStore(mode);
+        for (Entry e : entries) out.entries.add(new Entry(e.kind, e.type, e.stringData, e.fileData));
+        return out;
+    }
+
     public Mode mode() {
         return mode;
     }

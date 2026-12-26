@@ -57,4 +57,9 @@ public final class BuiltInEnginePlatform implements EnginePlatform {
     public void preloadSystemFonts() {
         io.github.bulixengine.core.text.font.SystemFonts.warmUpAsync();
     }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Void> prewarm() {
+        return EnginePrewarm.start();
+    }
 }

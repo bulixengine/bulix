@@ -8,6 +8,7 @@ import io.github.bulixengine.core.dom.node.TextControls;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.scene.SceneLocation;
 import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.web.DataTransfer;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.LinkedHashSet;
@@ -21,7 +22,7 @@ import java.util.function.DoubleSupplier;
  * 1 つのビューのテキスト編集の受け口（{@code <input>} の文字の欄・{@code <textarea>}・{@code contenteditable} の編集の根。M4-3a・M6f-3E・M6a-9）。
  *
  * <p>欄の種類ごとの編集は {@link TargetEditor} の 2 つの実装に任せ、ここは種類に依らないものだけを持つ: キャレットの点滅（{@link CaretBlink}）・
- * 取り消しとやり直し（{@link EditHistory}）・続けた押下の数えとドラッグの選択・クリップボード・描き直しの合図。</p>
+ * 取り消しとやり直し（{@link EditHistory}）・続けた押下の数えとドラッグの選択・描き直しの合図。</p>
  *
  * <p>スレッドセーフではない（ビューの論理のスレッドだけが呼ぶ）。</p>
  */
@@ -36,7 +37,6 @@ public final class TextEditController {
     /** 取り消した操作のある欄へフォーカスを移す口。 */
     private final Consumer<HtmlNode> refocus;
     private final CaretBlink blink;
-    private final InputDevice device;
     /** 点滅と編集の途中経過を合わせてある、フォーカス中の編集の対象（無ければ null）。 */
     @Nullable
     private HtmlNode current;
@@ -54,9 +54,8 @@ public final class TextEditController {
     private double lastClickX, lastClickY;
     private int clickCount;
 
-    TextEditController(EngineView view, InputDevice device, FieldInput input, Consumer<HtmlNode> refocus) {
+    TextEditController(EngineView view, FieldInput input, Consumer<HtmlNode> refocus) {
         this.view = view;
-        this.device = device;
         this.history = new EditHistory(this::writable, input::write, () -> composing);
         this.fields = new FieldEditor(view, input, history, () -> composing);
         this.hosts = new HostEditor(view, history, () -> composing);
@@ -150,32 +149,25 @@ public final class TextEditController {
     }
 
     /**
-     * 編集のキー（矢印・Home / End・Backspace / Delete・Enter（textarea / contenteditable）・Ctrl+A / C / X / V / Z / Y）。
+     * 編集のキー（矢印・Home / End・Backspace / Delete・Enter（textarea / contenteditable）・Ctrl+A / Z / Y）。クリップボードのキーは {@link ClipboardInput} が使う。
      */
     public boolean key(HtmlNode target, int key, int mods) {
         if (!isEditableTarget(target)) return false;
-        TargetEditor editor = editor(target);
-        if ((mods & (KeyCodes.MOD_CONTROL | KeyCodes.MOD_SUPER)) == 0) return changed(editor.key(target, key, mods));
-        return switch (key) {
-            case 'Z', 'Y' -> {
-                changed(travel(key == 'Y' || (mods & KeyCodes.MOD_SHIFT) != 0));
-                yield true;
-            }
-            case KeyCodes.C, KeyCodes.X -> changed(copy(editor, target, key == KeyCodes.X));
-            case KeyCodes.V -> {
-                String s = device.clipboard().get();
-                yield changed(s == null || s.isEmpty() || history.perform(editor.insertion(target, s, "insertFromPaste", null)));
-            }
-            default -> changed(editor.key(target, key, mods));
-        };
+        if ((key == 'Z' || key == 'Y') && Keys.isCommand(mods)) {
+            changed(travel(key == 'Y' || (mods & KeyCodes.MOD_SHIFT) != 0));
+            return true;
+        }
+        return changed(editor(target).key(target, key, mods));
     }
 
-    /** 選んだ文字をクリップボードへ写す。切り取り（{@code cut}）なら、写した物だけを消す。 */
-    private boolean copy(TargetEditor editor, HtmlNode target, boolean cut) {
-        TargetEditor.Taken taken = editor.take(target);
-        if (taken == null) return true;
-        device.clipboard().set(taken.text());
-        return !cut || history.perform(editor.deletion(taken, "deleteByCut", null));
+    /** 切り取り: 写した物 {@code taken} だけを消す。 */
+    void cut(TargetEditor.Taken taken) {
+        changed(history.perform(editor(taken.owner()).deletion(taken, "deleteByCut", null)));
+    }
+
+    /** 貼り付け: 今の選択を文字列 {@code s}（空でない）に替える。{@code from} は貼る中身の全て（書式を持てる対象の、イベントに添える）。 */
+    void paste(HtmlNode target, String s, DataTransfer from) {
+        changed(history.perform(editor(target).insertion(target, s, "insertFromPaste", null, from)));
     }
 
     /**

@@ -28,7 +28,7 @@ public final class FormController {
         for (HtmlElement c : form != null ? FormRules.controlsOf(form) : List.of(target)) if (c.isWillValidate() && !c.getValidity().isValid()) invalid.add(c);
         for (HtmlElement c : invalid) {
             if (!scope.owns(c) || form != null && FormRules.formOf(c) != form) continue;
-            CoreEvent event = new CoreEvent("invalid", false, true);
+            CoreEvent event = CoreEvent.trusted("invalid", false, true);
             scope.tell(c, event);
             if (!event.isDefaultPrevented()) unhandled.add(c);
         }
@@ -94,7 +94,7 @@ public final class FormController {
         if (!(form instanceof HtmlElementKinds.Form f) || f.resetting) return;
         f.resetting = true;
         try {
-            CoreEvent reset = new CoreEvent("reset", true, true);
+            CoreEvent reset = CoreEvent.trusted("reset", true, true);
             if (!scope.tell(form, reset) || reset.isDefaultPrevented()) return;
             for (HtmlElement c : FormRules.controlsOf(form)) ((HtmlElementKinds.Control) c).resetState();
         } finally {

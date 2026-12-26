@@ -1,30 +1,25 @@
 package io.github.bulixengine.common.host;
 
-import io.github.bulixengine.core.paint.RenderBackend;
-import io.github.bulixengine.core.raster.Pixmap;
-import io.github.bulixengine.core.text.model.FontResolver;
-
-import java.util.List;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.HostInput;
+import io.github.bulixengine.host.View;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * エンジンの一度きりの初期化（クラスのロード・静的表・UA スタイルシートの解析・各段のコードの温め）を、
- * 画面を開く前に別スレッドで済ませる。コールド JVM の最初の {@code open} は、処理の大半がこの一度きりの仕事
- * （インタープリタで走る初回の実行）で、showcase で約 450 ms かかる。ゲームの起動時やロード画面の裏で
- * {@link #start()} を呼んでおけば、最初の画面はウォームな状態から開く。
+ * 公開の {@link BulixEngine#prewarm()} の実体（R6 → M6f-12）。新しい JVM の最初の画面は、処理の大半が一度きりの仕事（クラスの読み込み・静的な表・UA の
+ * スタイルシートの解析・インタープリタで走る初回の実行）なので、見本の頁を裏で数フレーム描いて済ませておく。
  *
- * <p>代表的な文書（見出し・段落・リスト・flex・grid・フォーム・遷移・スクロール）を小さな表示で数フレーム描くだけで、
- * 状態は共有キャッシュ（スタイルシートの雛形・語の表・フォントの幅）にだけ残り、画面は 1 つも残さない。
- * 失敗しても本体の動作には影響しないので、例外は握りつぶして完了扱いにする。
+ * <p>見本の頁（見出し・段落・リスト・flex・grid・フォーム・遷移・スクロール）は、利用者と同じ公開の道で開く: エンジンの作成・書体の一覧・CPU の描画も一緒に済む。
+ * 残るのは共有のキャッシュ（シートの雛形・語の表・書体の幅）だけで、エンジンとビューは残さない。</p>
  */
-public final class EnginePrewarm {
+final class EnginePrewarm {
     private EnginePrewarm() { }
 
     private static final Object LOCK = new Object();
     private static CompletableFuture<Void> started;
 
-    /** 温めを別スレッド（デーモン）で始める。2 回目以降は、同じ温めの完了を表す Future を返す。 */
-    public static CompletableFuture<Void> start() {
+    /** 温めを、優先度を下げた daemon のスレッドで始める。2 回目以降は何も始めず、同じ温めの終わりを返す。 */
+    static CompletableFuture<Void> start() {
         synchronized (LOCK) {
             if (started == null) {
                 CompletableFuture<Void> f = new CompletableFuture<>();
@@ -42,32 +37,22 @@ public final class EnginePrewarm {
                 started = f;
                 t.start();
             }
-            return started;
+            return started.copy(); // 受け取った側が完了させても、ほかの呼び手には届かない
         }
     }
 
-    /** 呼び出したスレッドで温める（テスト・計測用）。 */
-    public static void runNow() {
-        StandaloneHost v = new StandaloneHost(HTML, 800, 600, FontResolver.FALLBACK);
-        try {
-            NullBackend b = new NullBackend();
-            long t = 1000;
-            v.frame(t, b, true);
-            v.mouseMove(60, 40);
-            for (int i = 0; i < 4; i++) v.frame(t += 16, b, true);
-            v.mouseMove(300, 200);
-            for (int i = 0; i < 4; i++) v.frame(t += 16, b, true);
-            v.scroll(0, -3);
-            for (int i = 0; i < 2; i++) v.frame(t += 16, b, true);
-        } finally {
-            v.close();
+    /** 呼び出したスレッドで温める。 */
+    static void runNow() {
+        try (View v = BulixEngine.html(HTML).size(800, 600).manualTime().build()) {
+            double t = 0;
+            v.frame(t, true);
+            v.input().dispatch(HostInput.pointerMove(60, 40));
+            for (int i = 0; i < 4; i++) v.frame(t += 16, true);
+            v.input().dispatch(HostInput.pointerMove(300, 200));
+            for (int i = 0; i < 4; i++) v.frame(t += 16, true);
+            v.input().dispatch(HostInput.wheel(0, -3));
+            for (int i = 0; i < 2; i++) v.frame(t += 16, true);
         }
-    }
-
-    private static final class NullBackend implements RenderBackend {
-        @Override public void render(io.github.bulixengine.core.paint.PreparedFrame frame) { }
-        @Override public Pixmap pixmap() { throw new UnsupportedOperationException(); }
-        @Override public float devicePixelRatio() { return 1f; }
     }
 
     private static final String HTML = """

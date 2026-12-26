@@ -157,6 +157,11 @@ final class LiveDocument implements DocumentOwner {
         settings.host.focusLeaves();
     }
 
+    @Override
+    public boolean visible() {
+        return settings.visible;
+    }
+
     /** {@code :target} の規則が掛かる要素は見た目が変わる（子孫・兄弟の規則にも及ぶので全体を解き直す）。 */
     @Override
     public void targetChanged() {

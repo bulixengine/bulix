@@ -129,8 +129,9 @@ public final class StandaloneHost implements AutoCloseable {
      * @param now   今フレームが要るか（再描画の求め・無効化・台帳・補間・スクロールの減速・{@code requestAnimationFrame}・3D の変更）
      * @param dueMs いちばん早いタイマーの時刻（{@code clock} のミリ秒。無ければ {@link Double#POSITIVE_INFINITY}）
      * @param clock ビューの時計（タイマーの時刻はこの時計で比べる）
+     * @param hidden ビューが見えないか（描く側の事情では起きない。M6f-12）
      */
-    private record Wake(boolean now, double dueMs, Clock clock) {
+    private record Wake(boolean now, double dueMs, Clock clock, boolean hidden) {
         /** 今から次に起きるまでのミリ秒（0 = 今。{@link Double#POSITIVE_INFINITY} = 知らせが来るまで）。 */
         double untilMs() {
             if (now) return 0;
@@ -166,7 +167,7 @@ public final class StandaloneHost implements AutoCloseable {
     private final AtomicBoolean tickQueued = new AtomicBoolean();
     private final Runnable tickTask = this::tick;
     /** 論理の側の起床の条件（仕事を片付けるたびに論理のスレッドが書く。初めは「今」）。 */
-    private volatile Wake wake = new Wake(true, Double.POSITIVE_INFINITY, Clock.SYSTEM);
+    private volatile Wake wake = new Wake(true, Double.POSITIVE_INFINITY, Clock.SYSTEM, false);
     /** 論理の側が仕事を片付けた・画像が届いたときに呼ぶ（眠っている窓のスレッドを起こす。どのスレッドからも呼ばれる）。 */
     private volatile Runnable waker = () -> { };
     /** 直近の読み込みか、その後のフレームの反映にかかった時間（ミリ秒。フレームでは文字列を組まない）。 */
@@ -481,8 +482,29 @@ public final class StandaloneHost implements AutoCloseable {
      */
     public double untilWakeMs() {
         if (closing) return Double.POSITIVE_INFINITY;
-        if (drawing.needsFrame(ui.committedFrame()) || loop.pendingWork() > 0) return 0;
-        return loop.read(this::currentWake, () -> wake).untilMs();
+        if (loop.pendingWork() > 0) return 0;
+        Wake w = loop.read(this::currentWake, () -> wake);
+        return !w.hidden() && drawing.needsFrame(ui.committedFrame()) ? 0 : w.untilMs();
+    }
+
+    /** 見えないビューがタイマーを動かす間隔の下限（ミリ秒。Chrome の後ろの頁と同じ、1 秒に 1 度。M6f-12）。 */
+    private static final double HIDDEN_TIMER_GAP_MS = 1000;
+
+    /**
+     * ビューが見えるかを知らせる（公開の {@code View#setVisible}・窓の最小化。M6f-12）。見えない間の {@link #tick} はタイマーだけを間引いて動かし、描画の更新は
+     * 見えるまで待つ。どのスレッドからでもよい。
+     */
+    void setVisible(boolean visible) {
+        loop.post(() -> {
+            if (closing) return;
+            if (visible && !ui.visible()) page.redraw = true; // 止めていた間の変化と、終わった補間の最後の値を、次のフレームで確定する
+            ui.setVisible(visible);
+        });
+    }
+
+    /** ビューが見えないか（論理の側の今の値か、論理が塞がっていれば公開した値）。 */
+    boolean hidden() {
+        return loop.read(() -> !ui.visible(), () -> wake.hidden());
     }
 
     /**
@@ -521,25 +543,26 @@ public final class StandaloneHost implements AutoCloseable {
     /** 論理の側の起床の条件（論理のスレッドで読む）。 */
     private Wake currentWake() {
         HostedDocument p = page;
-        boolean now = p.redraw || p.router.redrawPending() || p.animating || lastNow < p.compositorUntil || !ui.smoothScrolls().isEmpty()
+        boolean hidden = !ui.visible();
+        boolean now = hidden ? ui.microtasksPending() : p.redraw || p.router.redrawPending() || p.animating || lastNow < p.compositorUntil || !ui.smoothScrolls().isEmpty()
                 || ui.invalidationLevel() != InvalidationLevel.NONE || ui.interactionState().changeLedger().hasPending() || ui.resizePending()
                 || ui.timers().hasAnimationFrames() || ui.observersPending()
                 || ui.builtAhead();
         Wake was = wake;
-        double due = ui.timers().nextDueMs();
+        double due = ui.timers().nextDueMs(hidden ? HIDDEN_TIMER_GAP_MS : 0);
         Clock c = ui.clock();
-        return was.now() == now && was.dueMs() == due && was.clock() == c ? was : new Wake(now, due, c);
+        return was.now() == now && was.dueMs() == due && was.clock() == c && was.hidden() == hidden ? was : new Wake(now, due, c, hidden);
     }
 
     /**
      * 時刻 {@code nowMs} のフレームを論理のスレッドに頼み（{@link #requestFrame}）、確定したフレームを {@code backend} に描く（{@link #draw}）。
      *
-     * @return 描いたか（新しく確定したフレームが無く {@code force} でもなければ描かない）
+     * @return 描いたか（新しく確定したフレームが無いか見えないビューで、{@code force} でもなければ描かない）
      */
     public boolean frame(double nowMs, RenderBackend backend, boolean force) {
         noticeImages();
         requestFrame(nowMs, force);
-        return draw(backend, nowMs, force);
+        return (force || !hidden()) && draw(backend, nowMs, force);
     }
 
     /**
@@ -584,8 +607,13 @@ public final class StandaloneHost implements AutoCloseable {
         ui.interactionState().setAnimationTime(nowMs);
         // 前の仕事の外（ホストのスレッドが直に）で入れたマイクロタスクを、このフレームのコールバックより先に動かす（M6f-3B）
         if (ui.document() != null && ui.document().root instanceof io.github.bulixengine.core.dom.node.HtmlDocument d) d.window().performMicrotaskCheckpoint();
+        if (!ui.visible()) { // 見えない文書に描画の機会は無い（HTML §8.1.7.3）: rAF・補間・組み立て・観測者・確定は、見えるまで待つ
+            ui.timers().runDueTimers(HIDDEN_TIMER_GAP_MS);
+            page.publishFacts(ui);
+            return;
+        }
         ui.timers().runAnimationFrames((double) nowMs);
-        ui.timers().runDueTimers(); // ホイール・アンカー・scroll-behavior: smooth の減速は flushInvalidation がビューの時刻で進める
+        ui.timers().runDueTimers(0); // ホイール・アンカー・scroll-behavior: smooth の減速は flushInvalidation がビューの時刻で進める
         long t0 = Clock.SYSTEM.nanos();
         ui.flushInvalidation();
         HostedDocument p = page;

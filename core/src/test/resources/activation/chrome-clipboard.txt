@@ -1,0 +1,330 @@
+# copy・cut・paste のイベントと、受け手がしたことの後の、Chrome 159 の結果（M6f-12）。生成物（node scripts/clipboard-events.mjs）。
+# 行: キー 所（フォーカスと選択） 受け手のすること => 起きたイベント（旗 b=伝わる c=止められる o=境界を越える・中身。受け手が変えたら > の後） | 変わった値 | フォーカスと選択 | 終わった後の clipboardData | クリップボードの中身
+copy host 1-4 none => copy@host:bco{} | = | host 1-4 | after {} | board {text/plain=bcd +html}
+copy host 1-4 prevent => copy@host:bco{} | = | host 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy host 1-4 set => copy@host:bco{}>{text/plain=SET} | = | host 1-4 | after {} | board {text/plain=bcd +html}
+copy host 1-4 set+prevent => copy@host:bco{}>{text/plain=SET} | = | host 1-4 | after {} | board {text/plain=SET}
+copy host 1-4 own+prevent => copy@host:bco{}>{application/x-own=OWN} | = | host 1-4 | after {} | board {application/x-own=OWN}
+copy host 1-4 html+prevent => copy@host:bco{}>{text/plain=H,application/x-own=OWN +html} | = | host 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy host 1-4 clear => copy@host:bco{} | = | host 1-4 | after {} | board {text/plain=bcd +html}
+copy host 1-4 focusLine => copy@host:bco{} | = | line 6-6 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy host 1-4 throw => copy@host:bco{} | = | host 1-4 | after {} | board {text/plain=bcd +html}
+copy host 2 none => copy@host:bco{} | = | host 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy host 2 prevent => copy@host:bco{} | = | host 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy host 2 set => copy@host:bco{}>{text/plain=SET} | = | host 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy host 2 set+prevent => copy@host:bco{}>{text/plain=SET} | = | host 2-2 | after {} | board {text/plain=SET}
+copy host 2 own+prevent => copy@host:bco{}>{application/x-own=OWN} | = | host 2-2 | after {} | board {application/x-own=OWN}
+copy host 2 html+prevent => copy@host:bco{}>{text/plain=H,application/x-own=OWN +html} | = | host 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy host 2 clear => copy@host:bco{} | = | host 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy host 2 focusLine => copy@host:bco{} | = | line 6-6 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy host 2 throw => copy@host:bco{} | = | host 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy plain 1-4 none => copy@plain:bco{} | = | plain 1-4 | after {} | board {text/plain=bcd +html}
+copy plain 1-4 prevent => copy@plain:bco{} | = | plain 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy plain 1-4 set => copy@plain:bco{}>{text/plain=SET} | = | plain 1-4 | after {} | board {text/plain=bcd +html}
+copy plain 1-4 set+prevent => copy@plain:bco{}>{text/plain=SET} | = | plain 1-4 | after {} | board {text/plain=SET}
+copy plain 1-4 own+prevent => copy@plain:bco{}>{application/x-own=OWN} | = | plain 1-4 | after {} | board {application/x-own=OWN}
+copy plain 1-4 html+prevent => copy@plain:bco{}>{text/plain=H,application/x-own=OWN +html} | = | plain 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy plain 1-4 clear => copy@plain:bco{} | = | plain 1-4 | after {} | board {text/plain=bcd +html}
+copy plain 1-4 focusLine => copy@plain:bco{} | = | line 6-6 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy plain 1-4 throw => copy@plain:bco{} | = | plain 1-4 | after {} | board {text/plain=bcd +html}
+copy line 1-4 none => copy@line:bco{} | = | line 1-4 | after {} | board {text/plain=bcd}
+copy line 1-4 prevent => copy@line:bco{} | = | line 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy line 1-4 set => copy@line:bco{}>{text/plain=SET} | = | line 1-4 | after {} | board {text/plain=bcd}
+copy line 1-4 set+prevent => copy@line:bco{}>{text/plain=SET} | = | line 1-4 | after {} | board {text/plain=SET}
+copy line 1-4 own+prevent => copy@line:bco{}>{application/x-own=OWN} | = | line 1-4 | after {} | board {application/x-own=OWN}
+copy line 1-4 html+prevent => copy@line:bco{}>{text/plain=H,application/x-own=OWN +html} | = | line 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy line 1-4 clear => copy@line:bco{} | = | line 1-4 | after {} | board {text/plain=bcd}
+copy line 1-4 focusLine => copy@line:bco{} | = | line 1-4 | after {} | board {text/plain=bcd}
+copy line 1-4 throw => copy@line:bco{} | = | line 1-4 | after {} | board {text/plain=bcd}
+copy line 2 none => copy@line:bco{} | = | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy line 2 prevent => copy@line:bco{} | = | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy line 2 set => copy@line:bco{}>{text/plain=SET} | = | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy line 2 set+prevent => copy@line:bco{}>{text/plain=SET} | = | line 2-2 | after {} | board {text/plain=SET}
+copy line 2 own+prevent => copy@line:bco{}>{application/x-own=OWN} | = | line 2-2 | after {} | board {application/x-own=OWN}
+copy line 2 html+prevent => copy@line:bco{}>{text/plain=H,application/x-own=OWN +html} | = | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy line 2 clear => copy@line:bco{} | = | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy line 2 focusLine => copy@line:bco{} | = | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy line 2 throw => copy@line:bco{} | = | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy area 1-4 none => copy@area:bco{} | = | area 1-4 | after {} | board {text/plain=bcd}
+copy area 1-4 prevent => copy@area:bco{} | = | area 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy area 1-4 set => copy@area:bco{}>{text/plain=SET} | = | area 1-4 | after {} | board {text/plain=bcd}
+copy area 1-4 set+prevent => copy@area:bco{}>{text/plain=SET} | = | area 1-4 | after {} | board {text/plain=SET}
+copy area 1-4 own+prevent => copy@area:bco{}>{application/x-own=OWN} | = | area 1-4 | after {} | board {application/x-own=OWN}
+copy area 1-4 html+prevent => copy@area:bco{}>{text/plain=H,application/x-own=OWN +html} | = | area 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy area 1-4 clear => copy@area:bco{} | = | area 1-4 | after {} | board {text/plain=bcd}
+copy area 1-4 focusLine => copy@area:bco{} | = | line 6-6 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy area 1-4 throw => copy@area:bco{} | = | area 1-4 | after {} | board {text/plain=bcd}
+copy pw 1-4 none =>  | = | pw 1-4 | - | board {text/plain=H,application/x-own=OWN +html}
+copy pw 1-4 prevent =>  | = | pw 1-4 | - | board {text/plain=H,application/x-own=OWN +html}
+copy pw 1-4 set =>  | = | pw 1-4 | - | board {text/plain=H,application/x-own=OWN +html}
+copy pw 1-4 set+prevent =>  | = | pw 1-4 | - | board {text/plain=H,application/x-own=OWN +html}
+copy pw 1-4 own+prevent =>  | = | pw 1-4 | - | board {text/plain=H,application/x-own=OWN +html}
+copy pw 1-4 html+prevent =>  | = | pw 1-4 | - | board {text/plain=H,application/x-own=OWN +html}
+copy pw 1-4 clear =>  | = | pw 1-4 | - | board {text/plain=H,application/x-own=OWN +html}
+copy pw 1-4 focusLine =>  | = | pw 1-4 | - | board {text/plain=H,application/x-own=OWN +html}
+copy pw 1-4 throw =>  | = | pw 1-4 | - | board {text/plain=H,application/x-own=OWN +html}
+copy ro 1-4 none => copy@ro:bco{} | = | ro 1-4 | after {} | board {text/plain=bcd}
+copy ro 1-4 prevent => copy@ro:bco{} | = | ro 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy ro 1-4 set => copy@ro:bco{}>{text/plain=SET} | = | ro 1-4 | after {} | board {text/plain=bcd}
+copy ro 1-4 set+prevent => copy@ro:bco{}>{text/plain=SET} | = | ro 1-4 | after {} | board {text/plain=SET}
+copy ro 1-4 own+prevent => copy@ro:bco{}>{application/x-own=OWN} | = | ro 1-4 | after {} | board {application/x-own=OWN}
+copy ro 1-4 html+prevent => copy@ro:bco{}>{text/plain=H,application/x-own=OWN +html} | = | ro 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy ro 1-4 clear => copy@ro:bco{} | = | ro 1-4 | after {} | board {text/plain=bcd}
+copy ro 1-4 focusLine => copy@ro:bco{} | = | line 6-6 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy ro 1-4 throw => copy@ro:bco{} | = | ro 1-4 | after {} | board {text/plain=bcd}
+copy p 1-4 none => copy@p:bco{} | = | BODY 1-4 | after {} | board {text/plain=ara +html}
+copy p 1-4 prevent => copy@p:bco{} | = | BODY 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy p 1-4 set => copy@p:bco{}>{text/plain=SET} | = | BODY 1-4 | after {} | board {text/plain=ara +html}
+copy p 1-4 set+prevent => copy@p:bco{}>{text/plain=SET} | = | BODY 1-4 | after {} | board {text/plain=SET}
+copy p 1-4 own+prevent => copy@p:bco{}>{application/x-own=OWN} | = | BODY 1-4 | after {} | board {application/x-own=OWN}
+copy p 1-4 html+prevent => copy@p:bco{}>{text/plain=H,application/x-own=OWN +html} | = | BODY 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy p 1-4 clear => copy@p:bco{} | = | BODY 1-4 | after {} | board {text/plain=ara +html}
+copy p 1-4 focusLine => copy@p:bco{} | = | line 6-6 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy p 1-4 throw => copy@p:bco{} | = | BODY 1-4 | after {} | board {text/plain=ara +html}
+copy b none => copy@b:bco{} | = | b - | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy b prevent => copy@b:bco{} | = | b - | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy b set => copy@b:bco{}>{text/plain=SET} | = | b - | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy b set+prevent => copy@b:bco{}>{text/plain=SET} | = | b - | after {} | board {text/plain=SET}
+copy b own+prevent => copy@b:bco{}>{application/x-own=OWN} | = | b - | after {} | board {application/x-own=OWN}
+copy b html+prevent => copy@b:bco{}>{text/plain=H,application/x-own=OWN +html} | = | b - | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy b clear => copy@b:bco{} | = | b - | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy b focusLine => copy@b:bco{} | = | line 6-6 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy b throw => copy@b:bco{} | = | b - | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy b+p 1-4 none => copy@p:bco{} | = | b 1-4 | after {} | board {text/plain=ara +html}
+copy b+p 1-4 prevent => copy@p:bco{} | = | b 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy b+p 1-4 set => copy@p:bco{}>{text/plain=SET} | = | b 1-4 | after {} | board {text/plain=ara +html}
+copy b+p 1-4 set+prevent => copy@p:bco{}>{text/plain=SET} | = | b 1-4 | after {} | board {text/plain=SET}
+copy b+p 1-4 own+prevent => copy@p:bco{}>{application/x-own=OWN} | = | b 1-4 | after {} | board {application/x-own=OWN}
+copy b+p 1-4 html+prevent => copy@p:bco{}>{text/plain=H,application/x-own=OWN +html} | = | b 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy b+p 1-4 clear => copy@p:bco{} | = | b 1-4 | after {} | board {text/plain=ara +html}
+copy b+p 1-4 focusLine => copy@p:bco{} | = | line 6-6 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy b+p 1-4 throw => copy@p:bco{} | = | b 1-4 | after {} | board {text/plain=ara +html}
+copy none none => copy@BODY:bco{} | = | BODY - | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy none prevent => copy@BODY:bco{} | = | BODY - | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy none set => copy@BODY:bco{}>{text/plain=SET} | = | BODY - | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy none set+prevent => copy@BODY:bco{}>{text/plain=SET} | = | BODY - | after {} | board {text/plain=SET}
+copy none own+prevent => copy@BODY:bco{}>{application/x-own=OWN} | = | BODY - | after {} | board {application/x-own=OWN}
+copy none html+prevent => copy@BODY:bco{}>{text/plain=H,application/x-own=OWN +html} | = | BODY - | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy none clear => copy@BODY:bco{} | = | BODY - | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy none focusLine => copy@BODY:bco{} | = | line 6-6 | after {} | board {text/plain=H,application/x-own=OWN +html}
+copy none throw => copy@BODY:bco{} | = | BODY - | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut host 1-4 none => cut@host:bco{}; beforeinput:deleteByCut@host data=null transfer=null; input:deleteByCut@host data=null transfer=null | host=aef | host 1-1 | after {} | board {text/plain=bcd +html}
+cut host 1-4 prevent => cut@host:bco{} | = | host 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut host 1-4 set => cut@host:bco{}>{text/plain=SET}; beforeinput:deleteByCut@host data=null transfer=null; input:deleteByCut@host data=null transfer=null | host=aef | host 1-1 | after {} | board {text/plain=bcd +html}
+cut host 1-4 set+prevent => cut@host:bco{}>{text/plain=SET} | = | host 1-4 | after {} | board {text/plain=SET}
+cut host 1-4 own+prevent => cut@host:bco{}>{application/x-own=OWN} | = | host 1-4 | after {} | board {application/x-own=OWN}
+cut host 1-4 html+prevent => cut@host:bco{}>{text/plain=H,application/x-own=OWN +html} | = | host 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut host 1-4 clear => cut@host:bco{}; beforeinput:deleteByCut@host data=null transfer=null; input:deleteByCut@host data=null transfer=null | host=aef | host 1-1 | after {} | board {text/plain=bcd +html}
+cut host 1-4 focusLine => cut@host:bco{} | = | line 6-6 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut host 1-4 throw => cut@host:bco{}; beforeinput:deleteByCut@host data=null transfer=null; input:deleteByCut@host data=null transfer=null | host=aef | host 1-1 | after {} | board {text/plain=bcd +html}
+cut host 2 none => cut@host:bco{} | = | host 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut host 2 prevent => cut@host:bco{} | = | host 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut host 2 set => cut@host:bco{}>{text/plain=SET} | = | host 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut host 2 set+prevent => cut@host:bco{}>{text/plain=SET} | = | host 2-2 | after {} | board {text/plain=SET}
+cut host 2 own+prevent => cut@host:bco{}>{application/x-own=OWN} | = | host 2-2 | after {} | board {application/x-own=OWN}
+cut host 2 html+prevent => cut@host:bco{}>{text/plain=H,application/x-own=OWN +html} | = | host 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut host 2 clear => cut@host:bco{} | = | host 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut host 2 focusLine => cut@host:bco{} | = | line 6-6 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut host 2 throw => cut@host:bco{} | = | host 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut plain 1-4 none => cut@plain:bco{}; beforeinput:deleteByCut@plain data=null transfer=null; input:deleteByCut@plain data=null transfer=null | plain=aef | plain 1-1 | after {} | board {text/plain=bcd +html}
+cut plain 1-4 prevent => cut@plain:bco{} | = | plain 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut plain 1-4 set => cut@plain:bco{}>{text/plain=SET}; beforeinput:deleteByCut@plain data=null transfer=null; input:deleteByCut@plain data=null transfer=null | plain=aef | plain 1-1 | after {} | board {text/plain=bcd +html}
+cut plain 1-4 set+prevent => cut@plain:bco{}>{text/plain=SET} | = | plain 1-4 | after {} | board {text/plain=SET}
+cut plain 1-4 own+prevent => cut@plain:bco{}>{application/x-own=OWN} | = | plain 1-4 | after {} | board {application/x-own=OWN}
+cut plain 1-4 html+prevent => cut@plain:bco{}>{text/plain=H,application/x-own=OWN +html} | = | plain 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut plain 1-4 clear => cut@plain:bco{}; beforeinput:deleteByCut@plain data=null transfer=null; input:deleteByCut@plain data=null transfer=null | plain=aef | plain 1-1 | after {} | board {text/plain=bcd +html}
+cut plain 1-4 focusLine => cut@plain:bco{} | = | line 6-6 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut plain 1-4 throw => cut@plain:bco{}; beforeinput:deleteByCut@plain data=null transfer=null; input:deleteByCut@plain data=null transfer=null | plain=aef | plain 1-1 | after {} | board {text/plain=bcd +html}
+cut line 1-4 none => cut@line:bco{}; beforeinput:deleteByCut@line data=null transfer=null; input:deleteByCut@line data=null transfer=null | line=aef | line 1-1 | after {} | board {text/plain=bcd}
+cut line 1-4 prevent => cut@line:bco{} | = | line 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut line 1-4 set => cut@line:bco{}>{text/plain=SET}; beforeinput:deleteByCut@line data=null transfer=null; input:deleteByCut@line data=null transfer=null | line=aef | line 1-1 | after {} | board {text/plain=bcd}
+cut line 1-4 set+prevent => cut@line:bco{}>{text/plain=SET} | = | line 1-4 | after {} | board {text/plain=SET}
+cut line 1-4 own+prevent => cut@line:bco{}>{application/x-own=OWN} | = | line 1-4 | after {} | board {application/x-own=OWN}
+cut line 1-4 html+prevent => cut@line:bco{}>{text/plain=H,application/x-own=OWN +html} | = | line 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut line 1-4 clear => cut@line:bco{}; beforeinput:deleteByCut@line data=null transfer=null; input:deleteByCut@line data=null transfer=null | line=aef | line 1-1 | after {} | board {text/plain=bcd}
+cut line 1-4 focusLine => cut@line:bco{}; beforeinput:deleteByCut@line data=null transfer=null; input:deleteByCut@line data=null transfer=null | line=aef | line 1-1 | after {} | board {text/plain=bcd}
+cut line 1-4 throw => cut@line:bco{}; beforeinput:deleteByCut@line data=null transfer=null; input:deleteByCut@line data=null transfer=null | line=aef | line 1-1 | after {} | board {text/plain=bcd}
+cut line 2 none => cut@line:bco{} | = | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut line 2 prevent => cut@line:bco{} | = | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut line 2 set => cut@line:bco{}>{text/plain=SET} | = | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut line 2 set+prevent => cut@line:bco{}>{text/plain=SET} | = | line 2-2 | after {} | board {text/plain=SET}
+cut line 2 own+prevent => cut@line:bco{}>{application/x-own=OWN} | = | line 2-2 | after {} | board {application/x-own=OWN}
+cut line 2 html+prevent => cut@line:bco{}>{text/plain=H,application/x-own=OWN +html} | = | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut line 2 clear => cut@line:bco{} | = | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut line 2 focusLine => cut@line:bco{} | = | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut line 2 throw => cut@line:bco{} | = | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut area 1-4 none => cut@area:bco{}; beforeinput:deleteByCut@area data=null transfer=null; input:deleteByCut@area data=null transfer=null | area=aef | area 1-1 | after {} | board {text/plain=bcd}
+cut area 1-4 prevent => cut@area:bco{} | = | area 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut area 1-4 set => cut@area:bco{}>{text/plain=SET}; beforeinput:deleteByCut@area data=null transfer=null; input:deleteByCut@area data=null transfer=null | area=aef | area 1-1 | after {} | board {text/plain=bcd}
+cut area 1-4 set+prevent => cut@area:bco{}>{text/plain=SET} | = | area 1-4 | after {} | board {text/plain=SET}
+cut area 1-4 own+prevent => cut@area:bco{}>{application/x-own=OWN} | = | area 1-4 | after {} | board {application/x-own=OWN}
+cut area 1-4 html+prevent => cut@area:bco{}>{text/plain=H,application/x-own=OWN +html} | = | area 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut area 1-4 clear => cut@area:bco{}; beforeinput:deleteByCut@area data=null transfer=null; input:deleteByCut@area data=null transfer=null | area=aef | area 1-1 | after {} | board {text/plain=bcd}
+cut area 1-4 focusLine => cut@area:bco{} | = | line 6-6 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut area 1-4 throw => cut@area:bco{}; beforeinput:deleteByCut@area data=null transfer=null; input:deleteByCut@area data=null transfer=null | area=aef | area 1-1 | after {} | board {text/plain=bcd}
+cut pw 1-4 none =>  | = | pw 1-4 | - | board {text/plain=H,application/x-own=OWN +html}
+cut pw 1-4 prevent =>  | = | pw 1-4 | - | board {text/plain=H,application/x-own=OWN +html}
+cut pw 1-4 set =>  | = | pw 1-4 | - | board {text/plain=H,application/x-own=OWN +html}
+cut pw 1-4 set+prevent =>  | = | pw 1-4 | - | board {text/plain=H,application/x-own=OWN +html}
+cut pw 1-4 own+prevent =>  | = | pw 1-4 | - | board {text/plain=H,application/x-own=OWN +html}
+cut pw 1-4 html+prevent =>  | = | pw 1-4 | - | board {text/plain=H,application/x-own=OWN +html}
+cut pw 1-4 clear =>  | = | pw 1-4 | - | board {text/plain=H,application/x-own=OWN +html}
+cut pw 1-4 focusLine =>  | = | pw 1-4 | - | board {text/plain=H,application/x-own=OWN +html}
+cut pw 1-4 throw =>  | = | pw 1-4 | - | board {text/plain=H,application/x-own=OWN +html}
+cut ro 1-4 none => cut@ro:bco{} | = | ro 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut ro 1-4 prevent => cut@ro:bco{} | = | ro 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut ro 1-4 set => cut@ro:bco{}>{text/plain=SET} | = | ro 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut ro 1-4 set+prevent => cut@ro:bco{}>{text/plain=SET} | = | ro 1-4 | after {} | board {text/plain=SET}
+cut ro 1-4 own+prevent => cut@ro:bco{}>{application/x-own=OWN} | = | ro 1-4 | after {} | board {application/x-own=OWN}
+cut ro 1-4 html+prevent => cut@ro:bco{}>{text/plain=H,application/x-own=OWN +html} | = | ro 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut ro 1-4 clear => cut@ro:bco{} | = | ro 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut ro 1-4 focusLine => cut@ro:bco{} | = | line 6-6 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut ro 1-4 throw => cut@ro:bco{} | = | ro 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut p 1-4 none => cut@p:bco{} | = | BODY 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut p 1-4 prevent => cut@p:bco{} | = | BODY 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut p 1-4 set => cut@p:bco{}>{text/plain=SET} | = | BODY 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut p 1-4 set+prevent => cut@p:bco{}>{text/plain=SET} | = | BODY 1-4 | after {} | board {text/plain=SET}
+cut p 1-4 own+prevent => cut@p:bco{}>{application/x-own=OWN} | = | BODY 1-4 | after {} | board {application/x-own=OWN}
+cut p 1-4 html+prevent => cut@p:bco{}>{text/plain=H,application/x-own=OWN +html} | = | BODY 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut p 1-4 clear => cut@p:bco{} | = | BODY 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut p 1-4 focusLine => cut@p:bco{} | = | line 6-6 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut p 1-4 throw => cut@p:bco{} | = | BODY 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut b none => cut@b:bco{} | = | b - | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut b prevent => cut@b:bco{} | = | b - | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut b set => cut@b:bco{}>{text/plain=SET} | = | b - | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut b set+prevent => cut@b:bco{}>{text/plain=SET} | = | b - | after {} | board {text/plain=SET}
+cut b own+prevent => cut@b:bco{}>{application/x-own=OWN} | = | b - | after {} | board {application/x-own=OWN}
+cut b html+prevent => cut@b:bco{}>{text/plain=H,application/x-own=OWN +html} | = | b - | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut b clear => cut@b:bco{} | = | b - | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut b focusLine => cut@b:bco{} | = | line 6-6 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut b throw => cut@b:bco{} | = | b - | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut b+p 1-4 none => cut@p:bco{} | = | b 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut b+p 1-4 prevent => cut@p:bco{} | = | b 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut b+p 1-4 set => cut@p:bco{}>{text/plain=SET} | = | b 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut b+p 1-4 set+prevent => cut@p:bco{}>{text/plain=SET} | = | b 1-4 | after {} | board {text/plain=SET}
+cut b+p 1-4 own+prevent => cut@p:bco{}>{application/x-own=OWN} | = | b 1-4 | after {} | board {application/x-own=OWN}
+cut b+p 1-4 html+prevent => cut@p:bco{}>{text/plain=H,application/x-own=OWN +html} | = | b 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut b+p 1-4 clear => cut@p:bco{} | = | b 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut b+p 1-4 focusLine => cut@p:bco{} | = | line 6-6 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut b+p 1-4 throw => cut@p:bco{} | = | b 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut none none => cut@BODY:bco{} | = | BODY - | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut none prevent => cut@BODY:bco{} | = | BODY - | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut none set => cut@BODY:bco{}>{text/plain=SET} | = | BODY - | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut none set+prevent => cut@BODY:bco{}>{text/plain=SET} | = | BODY - | after {} | board {text/plain=SET}
+cut none own+prevent => cut@BODY:bco{}>{application/x-own=OWN} | = | BODY - | after {} | board {application/x-own=OWN}
+cut none html+prevent => cut@BODY:bco{}>{text/plain=H,application/x-own=OWN +html} | = | BODY - | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut none clear => cut@BODY:bco{} | = | BODY - | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut none focusLine => cut@BODY:bco{} | = | line 6-6 | after {} | board {text/plain=H,application/x-own=OWN +html}
+cut none throw => cut@BODY:bco{} | = | BODY - | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste host 1-4 none => paste@host:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@host data=null transfer={text/plain=H,application/x-own=OWN +html}; input:insertFromPaste@host data=null transfer={text/plain=H,application/x-own=OWN +html} | host=a<b>H</b>ef | host 1-1 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste host 1-4 prevent => paste@host:bco{text/plain=H,application/x-own=OWN +html} | = | host 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste host 1-4 set => paste@host:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@host data=null transfer={text/plain=H,application/x-own=OWN +html}; input:insertFromPaste@host data=null transfer={text/plain=H,application/x-own=OWN +html} | host=a<b>H</b>ef | host 1-1 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste host 1-4 set+prevent => paste@host:bco{text/plain=H,application/x-own=OWN +html} | = | host 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste host 1-4 own+prevent => paste@host:bco{text/plain=H,application/x-own=OWN +html} | = | host 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste host 1-4 html+prevent => paste@host:bco{text/plain=H,application/x-own=OWN +html} | = | host 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste host 1-4 clear => paste@host:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@host data=null transfer={text/plain=H,application/x-own=OWN +html}; input:insertFromPaste@host data=null transfer={text/plain=H,application/x-own=OWN +html} | host=a<b>H</b>ef | host 1-1 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste host 1-4 focusLine => paste@host:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@line data="H" transfer=null; input:insertFromPaste@line data="H" transfer=null | line=abcdefH | line 7-7 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste host 1-4 throw => paste@host:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@host data=null transfer={text/plain=H,application/x-own=OWN +html}; input:insertFromPaste@host data=null transfer={text/plain=H,application/x-own=OWN +html} | host=a<b>H</b>ef | host 1-1 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste host 2 none => paste@host:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@host data=null transfer={text/plain=H,application/x-own=OWN +html}; input:insertFromPaste@host data=null transfer={text/plain=H,application/x-own=OWN +html} | host=ab<b>H</b>cdef | host 1-1 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste host 2 prevent => paste@host:bco{text/plain=H,application/x-own=OWN +html} | = | host 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste host 2 set => paste@host:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@host data=null transfer={text/plain=H,application/x-own=OWN +html}; input:insertFromPaste@host data=null transfer={text/plain=H,application/x-own=OWN +html} | host=ab<b>H</b>cdef | host 1-1 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste host 2 set+prevent => paste@host:bco{text/plain=H,application/x-own=OWN +html} | = | host 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste host 2 own+prevent => paste@host:bco{text/plain=H,application/x-own=OWN +html} | = | host 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste host 2 html+prevent => paste@host:bco{text/plain=H,application/x-own=OWN +html} | = | host 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste host 2 clear => paste@host:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@host data=null transfer={text/plain=H,application/x-own=OWN +html}; input:insertFromPaste@host data=null transfer={text/plain=H,application/x-own=OWN +html} | host=ab<b>H</b>cdef | host 1-1 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste host 2 focusLine => paste@host:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@line data="H" transfer=null; input:insertFromPaste@line data="H" transfer=null | line=abcdefH | line 7-7 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste host 2 throw => paste@host:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@host data=null transfer={text/plain=H,application/x-own=OWN +html}; input:insertFromPaste@host data=null transfer={text/plain=H,application/x-own=OWN +html} | host=ab<b>H</b>cdef | host 1-1 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste plain 1-4 none => paste@plain:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@plain data="H" transfer=null; input:insertFromPaste@plain data="H" transfer=null | plain=aHef | plain 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste plain 1-4 prevent => paste@plain:bco{text/plain=H,application/x-own=OWN +html} | = | plain 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste plain 1-4 set => paste@plain:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@plain data="H" transfer=null; input:insertFromPaste@plain data="H" transfer=null | plain=aHef | plain 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste plain 1-4 set+prevent => paste@plain:bco{text/plain=H,application/x-own=OWN +html} | = | plain 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste plain 1-4 own+prevent => paste@plain:bco{text/plain=H,application/x-own=OWN +html} | = | plain 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste plain 1-4 html+prevent => paste@plain:bco{text/plain=H,application/x-own=OWN +html} | = | plain 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste plain 1-4 clear => paste@plain:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@plain data="H" transfer=null; input:insertFromPaste@plain data="H" transfer=null | plain=aHef | plain 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste plain 1-4 focusLine => paste@plain:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@line data="H" transfer=null; input:insertFromPaste@line data="H" transfer=null | line=abcdefH | line 7-7 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste plain 1-4 throw => paste@plain:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@plain data="H" transfer=null; input:insertFromPaste@plain data="H" transfer=null | plain=aHef | plain 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste line 1-4 none => paste@line:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@line data="H" transfer=null; input:insertFromPaste@line data="H" transfer=null | line=aHef | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste line 1-4 prevent => paste@line:bco{text/plain=H,application/x-own=OWN +html} | = | line 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste line 1-4 set => paste@line:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@line data="H" transfer=null; input:insertFromPaste@line data="H" transfer=null | line=aHef | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste line 1-4 set+prevent => paste@line:bco{text/plain=H,application/x-own=OWN +html} | = | line 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste line 1-4 own+prevent => paste@line:bco{text/plain=H,application/x-own=OWN +html} | = | line 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste line 1-4 html+prevent => paste@line:bco{text/plain=H,application/x-own=OWN +html} | = | line 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste line 1-4 clear => paste@line:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@line data="H" transfer=null; input:insertFromPaste@line data="H" transfer=null | line=aHef | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste line 1-4 focusLine => paste@line:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@line data="H" transfer=null; input:insertFromPaste@line data="H" transfer=null | line=aHef | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste line 1-4 throw => paste@line:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@line data="H" transfer=null; input:insertFromPaste@line data="H" transfer=null | line=aHef | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste line 2 none => paste@line:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@line data="H" transfer=null; input:insertFromPaste@line data="H" transfer=null | line=abHcdef | line 3-3 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste line 2 prevent => paste@line:bco{text/plain=H,application/x-own=OWN +html} | = | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste line 2 set => paste@line:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@line data="H" transfer=null; input:insertFromPaste@line data="H" transfer=null | line=abHcdef | line 3-3 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste line 2 set+prevent => paste@line:bco{text/plain=H,application/x-own=OWN +html} | = | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste line 2 own+prevent => paste@line:bco{text/plain=H,application/x-own=OWN +html} | = | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste line 2 html+prevent => paste@line:bco{text/plain=H,application/x-own=OWN +html} | = | line 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste line 2 clear => paste@line:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@line data="H" transfer=null; input:insertFromPaste@line data="H" transfer=null | line=abHcdef | line 3-3 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste line 2 focusLine => paste@line:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@line data="H" transfer=null; input:insertFromPaste@line data="H" transfer=null | line=abHcdef | line 3-3 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste line 2 throw => paste@line:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@line data="H" transfer=null; input:insertFromPaste@line data="H" transfer=null | line=abHcdef | line 3-3 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste area 1-4 none => paste@area:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@area data="H" transfer=null; input:insertFromPaste@area data="H" transfer=null | area=aHef | area 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste area 1-4 prevent => paste@area:bco{text/plain=H,application/x-own=OWN +html} | = | area 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste area 1-4 set => paste@area:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@area data="H" transfer=null; input:insertFromPaste@area data="H" transfer=null | area=aHef | area 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste area 1-4 set+prevent => paste@area:bco{text/plain=H,application/x-own=OWN +html} | = | area 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste area 1-4 own+prevent => paste@area:bco{text/plain=H,application/x-own=OWN +html} | = | area 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste area 1-4 html+prevent => paste@area:bco{text/plain=H,application/x-own=OWN +html} | = | area 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste area 1-4 clear => paste@area:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@area data="H" transfer=null; input:insertFromPaste@area data="H" transfer=null | area=aHef | area 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste area 1-4 focusLine => paste@area:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@line data="H" transfer=null; input:insertFromPaste@line data="H" transfer=null | line=abcdefH | line 7-7 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste area 1-4 throw => paste@area:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@area data="H" transfer=null; input:insertFromPaste@area data="H" transfer=null | area=aHef | area 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste pw 1-4 none => paste@pw:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@pw data="H" transfer=null; input:insertFromPaste@pw data="H" transfer=null | pw=aHef | pw 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste pw 1-4 prevent => paste@pw:bco{text/plain=H,application/x-own=OWN +html} | = | pw 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste pw 1-4 set => paste@pw:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@pw data="H" transfer=null; input:insertFromPaste@pw data="H" transfer=null | pw=aHef | pw 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste pw 1-4 set+prevent => paste@pw:bco{text/plain=H,application/x-own=OWN +html} | = | pw 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste pw 1-4 own+prevent => paste@pw:bco{text/plain=H,application/x-own=OWN +html} | = | pw 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste pw 1-4 html+prevent => paste@pw:bco{text/plain=H,application/x-own=OWN +html} | = | pw 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste pw 1-4 clear => paste@pw:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@pw data="H" transfer=null; input:insertFromPaste@pw data="H" transfer=null | pw=aHef | pw 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste pw 1-4 focusLine => paste@pw:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@line data="H" transfer=null; input:insertFromPaste@line data="H" transfer=null | line=abcdefH | line 7-7 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste pw 1-4 throw => paste@pw:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@pw data="H" transfer=null; input:insertFromPaste@pw data="H" transfer=null | pw=aHef | pw 2-2 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste ro 1-4 none => paste@ro:bco{text/plain=H,application/x-own=OWN +html} | = | ro 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste ro 1-4 prevent => paste@ro:bco{text/plain=H,application/x-own=OWN +html} | = | ro 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste ro 1-4 set => paste@ro:bco{text/plain=H,application/x-own=OWN +html} | = | ro 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste ro 1-4 set+prevent => paste@ro:bco{text/plain=H,application/x-own=OWN +html} | = | ro 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste ro 1-4 own+prevent => paste@ro:bco{text/plain=H,application/x-own=OWN +html} | = | ro 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste ro 1-4 html+prevent => paste@ro:bco{text/plain=H,application/x-own=OWN +html} | = | ro 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste ro 1-4 clear => paste@ro:bco{text/plain=H,application/x-own=OWN +html} | = | ro 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste ro 1-4 focusLine => paste@ro:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@line data="H" transfer=null; input:insertFromPaste@line data="H" transfer=null | line=abcdefH | line 7-7 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste ro 1-4 throw => paste@ro:bco{text/plain=H,application/x-own=OWN +html} | = | ro 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste p 1-4 none => paste@p:bco{text/plain=H,application/x-own=OWN +html} | = | BODY 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste p 1-4 prevent => paste@p:bco{text/plain=H,application/x-own=OWN +html} | = | BODY 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste p 1-4 set => paste@p:bco{text/plain=H,application/x-own=OWN +html} | = | BODY 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste p 1-4 set+prevent => paste@p:bco{text/plain=H,application/x-own=OWN +html} | = | BODY 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste p 1-4 own+prevent => paste@p:bco{text/plain=H,application/x-own=OWN +html} | = | BODY 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste p 1-4 html+prevent => paste@p:bco{text/plain=H,application/x-own=OWN +html} | = | BODY 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste p 1-4 clear => paste@p:bco{text/plain=H,application/x-own=OWN +html} | = | BODY 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste p 1-4 focusLine => paste@p:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@line data="H" transfer=null; input:insertFromPaste@line data="H" transfer=null | line=abcdefH | line 7-7 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste p 1-4 throw => paste@p:bco{text/plain=H,application/x-own=OWN +html} | = | BODY 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste b none => paste@b:bco{text/plain=H,application/x-own=OWN +html} | = | b - | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste b prevent => paste@b:bco{text/plain=H,application/x-own=OWN +html} | = | b - | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste b set => paste@b:bco{text/plain=H,application/x-own=OWN +html} | = | b - | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste b set+prevent => paste@b:bco{text/plain=H,application/x-own=OWN +html} | = | b - | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste b own+prevent => paste@b:bco{text/plain=H,application/x-own=OWN +html} | = | b - | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste b html+prevent => paste@b:bco{text/plain=H,application/x-own=OWN +html} | = | b - | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste b clear => paste@b:bco{text/plain=H,application/x-own=OWN +html} | = | b - | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste b focusLine => paste@b:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@line data="H" transfer=null; input:insertFromPaste@line data="H" transfer=null | line=abcdefH | line 7-7 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste b throw => paste@b:bco{text/plain=H,application/x-own=OWN +html} | = | b - | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste b+p 1-4 none => paste@p:bco{text/plain=H,application/x-own=OWN +html} | = | b 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste b+p 1-4 prevent => paste@p:bco{text/plain=H,application/x-own=OWN +html} | = | b 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste b+p 1-4 set => paste@p:bco{text/plain=H,application/x-own=OWN +html} | = | b 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste b+p 1-4 set+prevent => paste@p:bco{text/plain=H,application/x-own=OWN +html} | = | b 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste b+p 1-4 own+prevent => paste@p:bco{text/plain=H,application/x-own=OWN +html} | = | b 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste b+p 1-4 html+prevent => paste@p:bco{text/plain=H,application/x-own=OWN +html} | = | b 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste b+p 1-4 clear => paste@p:bco{text/plain=H,application/x-own=OWN +html} | = | b 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste b+p 1-4 focusLine => paste@p:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@line data="H" transfer=null; input:insertFromPaste@line data="H" transfer=null | line=abcdefH | line 7-7 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste b+p 1-4 throw => paste@p:bco{text/plain=H,application/x-own=OWN +html} | = | b 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste none none => paste@BODY:bco{text/plain=H,application/x-own=OWN +html} | = | BODY - | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste none prevent => paste@BODY:bco{text/plain=H,application/x-own=OWN +html} | = | BODY - | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste none set => paste@BODY:bco{text/plain=H,application/x-own=OWN +html} | = | BODY - | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste none set+prevent => paste@BODY:bco{text/plain=H,application/x-own=OWN +html} | = | BODY - | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste none own+prevent => paste@BODY:bco{text/plain=H,application/x-own=OWN +html} | = | BODY - | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste none html+prevent => paste@BODY:bco{text/plain=H,application/x-own=OWN +html} | = | BODY - | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste none clear => paste@BODY:bco{text/plain=H,application/x-own=OWN +html} | = | BODY - | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste none focusLine => paste@BODY:bco{text/plain=H,application/x-own=OWN +html}; beforeinput:insertFromPaste@line data="H" transfer=null; input:insertFromPaste@line data="H" transfer=null | line=abcdefH | line 7-7 | after {} | board {text/plain=H,application/x-own=OWN +html}
+paste none throw => paste@BODY:bco{text/plain=H,application/x-own=OWN +html} | = | BODY - | after {} | board {text/plain=H,application/x-own=OWN +html}
+new type => copy  null
+new init => paste bc {text/plain=T}
+new dispatch paste => abcdef {text/plain=T}
+new dispatch cut => abcdef {}

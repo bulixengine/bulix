@@ -32,6 +32,11 @@ public interface DocumentOwner {
     default void focusLeaves() {
     }
 
+    /** ビューが見えるか（Page Visibility。ビューに入っていない文書は見えない）。 */
+    default boolean visible() {
+        return false;
+    }
+
     /** {@code :target} の要素が変わった。 */
     default void targetChanged() {
     }

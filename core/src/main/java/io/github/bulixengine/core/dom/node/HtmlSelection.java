@@ -237,7 +237,7 @@ public final class HtmlSelection implements Selection {
         notifying = true;
         document.window().queueMicrotask(() -> {
             notifying = false;
-            document.events().tell(document, new CoreEvent("selectionchange", false, false));
+            document.events().tell(document, CoreEvent.trusted("selectionchange", false, false));
         });
     }
 }

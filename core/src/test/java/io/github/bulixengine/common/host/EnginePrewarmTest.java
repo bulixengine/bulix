@@ -1,70 +1,54 @@
 package io.github.bulixengine.common.host;
 
-import io.github.bulixengine.core.paint.RenderBackend;
-import io.github.bulixengine.common.view.TestItem;
-import io.github.bulixengine.core.raster.Pixmap;
-import io.github.bulixengine.core.text.model.FontResolver;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.ArrayList;
-import java.util.List;
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-/** R6: 事前の温め（EnginePrewarm）は、完了し、何度呼んでも 1 回で、画面の結果を変えず、並走しても壊れない。 */
-public class EnginePrewarmTest {
+/** 公開の温めの口 {@link BulixEngine#prewarm()}（R6 → M6f-12）: 完了し、何度呼んでも 1 回で、画面の結果を変えず、並走しても壊れない。 */
+class EnginePrewarmTest {
 
     private static final String DOC = "<html><head><style>body{margin:8px} .a{display:flex;gap:4px} .a div{padding:4px;background:#def}"
             + " p{line-height:1.3}</style></head><body><p>Some wrapped paragraph text for the prewarm equivalence check, long enough to wrap.</p>"
             + "<div class=\"a\"><div>x</div><div>y</div><div>z</div></div><ul><li>one</li><li>two</li></ul></body></html>";
 
-    private static final class Capture implements RenderBackend {
-        List<TestItem> last = List.of();
-        @Override public void render(io.github.bulixengine.core.paint.PreparedFrame frame) {
-            last = new ArrayList<>(TestItems.drawn(frame.frame())); // 走査器と同じくシーンをたどる
-        }
-        @Override public Pixmap pixmap() { throw new UnsupportedOperationException(); }
-        @Override public float devicePixelRatio() { return 1f; }
-    }
-
-    private static List<TestItem> open() {
-        StandaloneHost v = new StandaloneHost(DOC, 400, 300, FontResolver.FALLBACK);
-        try {
-            Capture c = new Capture();
-            v.frame(1000, c, true);
-            v.frame(1016, c, true);
-            return c.last;
-        } finally {
-            v.close();
+    private static int[] open() {
+        try (View v = BulixEngine.html(DOC).size(400, 300).manualTime().build()) {
+            v.frame(0, true);
+            v.frame(16, true);
+            return v.pixels().clone();
         }
     }
 
     @Test
-    public void startCompletesAndIsIdempotent() throws Exception {
-        CompletableFuture<Void> a = EnginePrewarm.start();
-        CompletableFuture<Void> b = EnginePrewarm.start();
-        assertSame(a, b, "2 回目以降は同じ温めを返す");
+    void startCompletesAndIsIdempotent() throws Exception {
+        CompletableFuture<Void> a = BulixEngine.prewarm();
         a.get(60, TimeUnit.SECONDS);
-        assertTrue(a.isDone() && !a.isCompletedExceptionally());
+        CompletableFuture<Void> b = BulixEngine.prewarm();
+        assertTrue(b.isDone(), "2 回目は何も始めず、同じ温めの終わりを返す");
+        assertNotSame(a, b, "呼び手が自分の結果を触っても、ほかの呼び手には届かない");
     }
 
     @Test
-    public void prewarmDoesNotChangeTheRenderedResult() throws Exception {
-        List<TestItem> before = open();
-        assertFalse(before.isEmpty());
+    void prewarmDoesNotChangeTheRenderedResult() {
+        int[] before = open();
         EnginePrewarm.runNow();
-        assertEquals(before, open(), "温めたあとに開いた画面は、温める前と同じ表示リスト");
+        assertArrayEquals(before, open(), "温めたあとに開いた画面は、温める前と同じ絵");
     }
 
     @Test
-    public void openingWhilePrewarmRunsOnAnotherThreadGivesTheSameResult() throws Exception {
-        List<TestItem> expected = open();
+    void openingWhilePrewarmRunsOnAnotherThreadGivesTheSameResult() throws Exception {
+        int[] expected = open();
         for (int i = 0; i < 5; i++) {
             Thread t = new Thread(EnginePrewarm::runNow);
             t.start();
-            assertEquals(expected, open(), "別スレッドの温めと並走しても結果は同じ（" + i + "）");
+            assertArrayEquals(expected, open(), "別スレッドの温めと並走しても結果は同じ（" + i + "）");
             t.join(60_000);
             assertFalse(t.isAlive());
         }

@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.dom.node;
 
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.web.ScrollIntoViewOptions;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -87,7 +88,8 @@ public interface LayoutQuery {
     /** スクロール位置を設定する（範囲に丸める）。位置の決め直しと描き直しを求める。 */
     void scrollTo(HtmlNode node, float x, float y);
 
-    void scrollIntoView(HtmlNode node);
+    /** {@code node} を動かすスクロールの箱を内側から順に動かして、{@code options} のとおりに揃える。 */
+    void scrollIntoView(HtmlNode node, ScrollIntoViewOptions options);
 
     /** {@code node} の矩形を、クリップする祖先と {@code root}（null ならビューポート）で切り取った矩形。 */
     @Nullable

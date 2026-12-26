@@ -17,6 +17,11 @@ public final class Keys {
 
     // 値は窓の系の契約 {@link KeyCodes}（M6f-7A で移した）。ここは DOM の名前との対応だけを持つ
 
+    /** 修飾キー {@code mods} が、編集の命令のもの（Ctrl か Cmd）か。Alt も押していれば違う: AltGr は Ctrl+Alt として届き、その組は文字を打つ（ポーランド語の ą ほか）。 */
+    static boolean isCommand(int mods) {
+        return (mods & (MOD_CONTROL | MOD_SUPER)) != 0 && (mods & MOD_ALT) == 0;
+    }
+
     /** キーコードの DOM の {@code key}。印字キーは {@code printableNames} に聞き、無ければ {@code Unidentified}。 */
     public static String domKey(int keyCode, IntFunction<String> printableNames) {
         return switch (keyCode) {

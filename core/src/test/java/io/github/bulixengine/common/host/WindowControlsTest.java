@@ -204,4 +204,56 @@ class WindowControlsTest {
             assertEquals(WindowEvents.Region.CLIENT, view.regionAt(140, 15));
         }
     }
+
+    /**
+     * 最小化した窓の頁は見えない（{@code document.hidden}。M6f-12）: アニメーションで回り続けず、タイマーだけが 1 秒に 1 度まで動く。画面に出した知らせが来ない窓
+     * （{@code frameReady} が偽）でもタイマーは進む。元に戻すと、次のフレームで溜まった変化を描く。
+     */
+    @Test
+    void aMinimizedWindowIsHiddenAndSleeps() {
+        StandaloneHost view = new StandaloneHost("<html><body style='margin:0;background:#fff'><div id='a' style='width:50px;height:50px;background:#f00'></div></body></html>",
+                200, 120, FontResolver.FALLBACK);
+        try (WindowApp app = new WindowApp(system, clock)) {
+            app.open(spec(200, 120), view, null);
+            FakeWindowSystem.FakeWindow w = system.opened.get(0);
+            app.step();
+            io.github.bulixengine.web.Document doc = view.document();
+            io.github.bulixengine.web.Window page = doc.getDefaultView();
+            List<String> heard = new ArrayList<>();
+            doc.addEventListener("visibilitychange", e -> heard.add(doc.getVisibilityState()));
+            int[] frames = {0}, ticks = {0};
+            page.requestAnimationFrame(new io.github.bulixengine.web.FrameRequestCallback() {
+                @Override public void call(double t) {
+                    frames[0]++;
+                    page.requestAnimationFrame(this);
+                }
+            });
+            page.setInterval(() -> ticks[0]++, 100);
+            for (int i = 0; i < 5; i++) app.step();
+            assertTrue(frames[0] > 0);
+            w.osDisplayState(DisplayState.MINIMIZED);
+            app.step();
+            assertEquals(List.of("hidden"), heard);
+            w.ready = false;
+            int framesWas = frames[0], ticksWas = ticks[0], presents = w.presents;
+            doc.getElementById("a").setAttribute("style", "width:50px;height:50px;background:#00f");
+            long until = clock.millis() + 5000;
+            int rounds = 0;
+            while (clock.millis() < until) {
+                app.step();
+                system.waitEvents(app.idleWaitMs());
+                rounds++;
+            }
+            assertEquals(framesWas, frames[0], "rAF は止まる");
+            assertEquals(presents, w.presents, "描かない");
+            assertTrue(ticks[0] - ticksWas >= 4 && ticks[0] - ticksWas <= 6, "タイマーは 1 秒に 1 度: " + (ticks[0] - ticksWas));
+            assertTrue(rounds <= 30, "回り続けない: " + rounds);
+            w.ready = true;
+            w.osDisplayState(DisplayState.NORMAL);
+            app.step();
+            assertEquals(List.of("hidden", "visible"), heard);
+            assertEquals(0x0000FF, w.pixel(10, 10));
+            assertTrue(frames[0] > framesWas);
+        }
+    }
 }

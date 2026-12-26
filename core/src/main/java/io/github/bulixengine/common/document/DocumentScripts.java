@@ -68,15 +68,8 @@ public final class DocumentScripts {
             }
             for (HtmlNode d : deferred) run(host, window, d);
         }
-        doc.events().tell(doc, trusted("DOMContentLoaded", true));
-        window.fire(trusted("load", false));
-    }
-
-    /** UA が送るイベント（{@code isTrusted}。取り消せない）。 */
-    private static CoreEvent trusted(String type, boolean bubbles) {
-        CoreEvent event = new CoreEvent(type, bubbles, false);
-        event.markTrusted(false);
-        return event;
+        doc.events().tell(doc, CoreEvent.trusted("DOMContentLoaded", true, false));
+        window.fire(CoreEvent.trusted("load", false, false));
     }
 
     /** 古典的なスクリプトか（{@code type} が無いか JavaScript の MIME 型。{@code module} とほかの種類は動かさない）。 */

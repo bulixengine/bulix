@@ -6,6 +6,7 @@ import io.github.bulixengine.core.dom.node.EditableDom;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.TextControls;
 import io.github.bulixengine.core.paint.OverlayOps;
+import io.github.bulixengine.web.DataTransfer;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -76,8 +77,11 @@ interface TargetEditor {
     /** 編集のキー（取り消し・やり直しとクリップボードのほか）を使う。 */
     boolean key(HtmlNode target, int key, int mods);
 
-    /** 今の選択を、外から来た文字列 {@code s} に替える編集（貼り付け）。{@code at} があれば（ドロップ）、選択ではなくそこへ入れ、入れた文字を選ぶ。 */
-    Edit insertion(HtmlNode target, String s, String inputType, @Nullable Place at);
+    /**
+     * 今の選択を、外から来た文字列 {@code s} に替える編集（貼り付け）。{@code at} があれば（ドロップ）、選択ではなくそこへ入れ、入れた文字を選ぶ。{@code from} は
+     * {@code s} を含む中身の全てで、書式を持てる対象の {@code beforeinput} と {@code input} に添える（{@code dataTransfer}）。
+     */
+    Edit insertion(HtmlNode target, String s, String inputType, @Nullable Place at, DataTransfer from);
 
     /** 今の選択を取る（選んでいなければ null）。 */
     @Nullable

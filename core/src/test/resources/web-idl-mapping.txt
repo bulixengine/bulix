@@ -180,6 +180,15 @@ ChildNode#after(Node[]) | ChildNode.after() | childNode.after(...nodes) | → un
 ChildNode#before(Node[]) | ChildNode.before() | childNode.before(...nodes) | → undefined | WebTypeHierarchyTest | 可変長の引数（IDL の ...）は Java の可変長引数
 ChildNode#remove() | ChildNode.remove() | childNode.remove() | → undefined | WebTypeHierarchyTest | -
 ChildNode#replaceWith(Node[]) | ChildNode.replaceWith() | childNode.replaceWith(...nodes) | → undefined | WptDomBehaviorTest | 可変長の引数（IDL の ...）は Java の可変長引数
+ClipboardEvent | interface ClipboardEvent : Event | x instanceof ClipboardEvent | Java の型が IDL の上位の型・mixin を実装する | ClipboardContractTest | -
+ClipboardEvent#getClipboardData() | ClipboardEvent.clipboardData | event.clipboardData | → DataTransfer? | ClipboardContractTest | -
+ClipboardEventInit | dictionary ClipboardEventInit : EventInit | - | Java の型が IDL の上位の型・mixin を実装する | ClipboardContractTest | -
+ClipboardEventInit#<init>() | new ClipboardEventInit() | new ClipboardEventInit() | 新しい ClipboardEventInit | ClipboardContractTest | -
+ClipboardEventInit#getClipboardData() | ClipboardEventInit.clipboardData | init.clipboardData | → DataTransfer? | ClipboardContractTest | -
+ClipboardEventInit#setBubbles(boolean) | ClipboardEventInit.bubbles | { bubbles: v } | 次の読み出しが書いた値を返す | ClipboardContractTest | 辞書の欄の設定は続けて書けるように自分を返す
+ClipboardEventInit#setCancelable(boolean) | ClipboardEventInit.cancelable | { cancelable: v } | 次の読み出しが書いた値を返す | ClipboardContractTest | 辞書の欄の設定は続けて書けるように自分を返す
+ClipboardEventInit#setClipboardData(DataTransfer) | ClipboardEventInit.clipboardData | { clipboardData: v } | 次の読み出しが書いた値を返す | ClipboardContractTest | 辞書の欄の設定は続けて書けるように自分を返す
+ClipboardEventInit#setComposed(boolean) | ClipboardEventInit.composed | { composed: v } | 次の読み出しが書いた値を返す | ClipboardContractTest | 辞書の欄の設定は続けて書けるように自分を返す
 Comment | interface Comment : CharacterData | x instanceof Comment | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
 CompositionEvent | interface CompositionEvent : UIEvent | x instanceof CompositionEvent | Java の型が IDL の上位の型・mixin を実装する | ImeCompositionTest | -
 CompositionEvent#getData() | CompositionEvent.data | event.data | → DOMString | ImeCompositionTest | -
@@ -281,6 +290,8 @@ Document#getScrollingElement() | Document.scrollingElement | document.scrollingE
 Document#getSelection() | Document.getSelection() | document.getSelection() | → Selection | RangeSelectionTest | -
 Document#getStyleSheets() | Document.styleSheets | d.styleSheets | → StyleSheetList | GlobalAttributeBehaviorTest | -
 Document#getTitle() | Document.title | document.title | → DOMString | DomMemberCoverageTest | -
+Document#getVisibilityState() | Document.visibilityState | document.visibilityState | → DOMString | VisibilityContractTest | -
+Document#isHidden() | Document.hidden | document.hidden | → boolean | VisibilityContractTest | -
 Document#setAdoptedStyleSheets(List) | Document.adoptedStyleSheets | document.adoptedStyleSheets = v | 次の読み出しが書いた値を返す | ConstructedStyleSheetTest | ObservableArray への書き込みは一覧を丸ごと設定し直す
 Document#setTitle(String) | Document.title | document.title = v | 次の読み出しが書いた値を返す | DomMemberCoverageTest | -
 DocumentFragment | interface DocumentFragment : Node; DocumentFragment includes NonElementParentNode, ParentNode | x instanceof DocumentFragment | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
@@ -349,6 +360,8 @@ Element#removeAttribute(String) | Element.removeAttribute() | element.removeAttr
 Element#requestPointerLock() | Element.requestPointerLock() | element.requestPointerLock() | → undefined | PointerLockTest | Pointer Lock 2.0 の Promise と options は持たない（結果は文書の pointerlockchange・pointerlockerror で知らせる）
 Element#scrollBy(double,double) | Element.scrollBy() | element.scrollBy(x, x2) | → undefined | CssomViewTest | -
 Element#scrollIntoView() | Element.scrollIntoView() | element.scrollIntoView() | → undefined | CssomViewTest | -
+Element#scrollIntoView(ScrollIntoViewOptions) | Element.scrollIntoView() | element.scrollIntoView(options) | → undefined | ScrollIntoViewChromeParityTest | 省略できる引数・共用体の引数は多重定義で表す
+Element#scrollIntoView(boolean) | Element.scrollIntoView() | element.scrollIntoView(flag) | → undefined | ScrollIntoViewChromeParityTest | 省略できる引数・共用体の引数は多重定義で表す
 Element#scrollTo(double,double) | Element.scrollTo() | element.scrollTo(x, x2) | → undefined | CssomViewTest | -
 Element#setAttribute(String,String) | Element.setAttribute() | element.setAttribute(s, s2) | → undefined | ElementGeometryAndDatasetTest | -
 Element#setClassName(String) | Element.className | element.className = v | 次の読み出しが書いた値を返す | DomMemberCoverageTest | -
@@ -664,6 +677,7 @@ HTMLTextAreaElement#setValue(String) | HTMLTextAreaElement.value | textArea.valu
 HTMLVideoElement | interface HTMLVideoElement : HTMLMediaElement | x instanceof HTMLVideoElement | Java の型が IDL の上位の型・mixin を実装する | WebTypeHierarchyTest | -
 InputEvent | interface InputEvent : UIEvent | x instanceof InputEvent | Java の型が IDL の上位の型・mixin を実装する | ImeCompositionTest | -
 InputEvent#getData() | InputEvent.data | event.data | → DOMString | ImeCompositionTest | -
+InputEvent#getDataTransfer() | InputEvent.dataTransfer | event.dataTransfer | → DataTransfer? | ClipboardContractTest | -
 InputEvent#getInputType() | InputEvent.inputType | event.inputType | → DOMString | UiEventFieldsTest | -
 InputEvent#getTargetRanges() | InputEvent.getTargetRanges() | event.getTargetRanges() | → sequence<StaticRange> | ContentEditableContractTest | sequence・FrozenArray は変更できない List
 InputEvent#isComposing() | InputEvent.isComposing | event.isComposing | → boolean | UiEventFieldsTest | -
@@ -865,6 +879,17 @@ ResizeObserverCallback#call(List,ResizeObserver) | callback ResizeObserverCallba
 ResizeObserverEntry | interface ResizeObserverEntry | x instanceof ResizeObserverEntry | Java の型がある | MovedMemberHomesTest | -
 ResizeObserverEntry#getContentRect() | ResizeObserverEntry.contentRect | resizeObserverEntry.contentRect | → DOMRect | MovedMemberHomesTest | -
 ResizeObserverEntry#getTarget() | ResizeObserverEntry.target | resizeObserverEntry.target | → Element | ObserverOptionsTest | -
+ScrollIntoViewOptions | dictionary ScrollIntoViewOptions : ScrollOptions | - | Java の型が IDL の上位の型・mixin を実装する | ScrollBehaviorTest | -
+ScrollIntoViewOptions#<init>() | new ScrollIntoViewOptions() | new ScrollIntoViewOptions() | 新しい ScrollIntoViewOptions | ScrollBehaviorTest | -
+ScrollIntoViewOptions#getBlock() | ScrollIntoViewOptions.block | init.block | → DOMString | ScrollBehaviorTest | -
+ScrollIntoViewOptions#getInline() | ScrollIntoViewOptions.inline | init.inline | → DOMString | ScrollBehaviorTest | -
+ScrollIntoViewOptions#setBehavior(String) | ScrollIntoViewOptions.behavior | { behavior: v } | 次の読み出しが書いた値を返す | ScrollBehaviorTest | 辞書の欄の設定は続けて書けるように自分を返す
+ScrollIntoViewOptions#setBlock(String) | ScrollIntoViewOptions.block | { block: v } | 次の読み出しが書いた値を返す | ScrollBehaviorTest | 辞書の欄の設定は続けて書けるように自分を返す
+ScrollIntoViewOptions#setInline(String) | ScrollIntoViewOptions.inline | { inline: v } | 次の読み出しが書いた値を返す | ScrollBehaviorTest | 辞書の欄の設定は続けて書けるように自分を返す
+ScrollOptions | dictionary ScrollOptions | - | Java の型がある | ScrollBehaviorTest | -
+ScrollOptions#<init>() | new ScrollOptions() | new ScrollOptions() | 新しい ScrollOptions | ScrollBehaviorTest | -
+ScrollOptions#getBehavior() | ScrollOptions.behavior | init.behavior | → DOMString | ScrollBehaviorTest | -
+ScrollOptions#setBehavior(String) | ScrollOptions.behavior | { behavior: v } | 次の読み出しが書いた値を返す | ScrollBehaviorTest | 辞書の欄の設定は続けて書けるように自分を返す
 Selection | interface Selection | x instanceof Selection | Java の型がある | RangeSelectionTest | -
 Selection#addRange(Range) | Selection.addRange() | selection.addRange(range) | → undefined | RangeSelectionTest | -
 Selection#collapse(Node,int) | Selection.collapse() | selection.collapse(node, n) | → undefined | RangeSelectionTest | -
@@ -945,6 +970,8 @@ Window#newBlob() | new Blob() | new Blob() | 新しい Blob（この Window の�
 Window#newBlob(List) | new Blob() | new Blob(parts) | 新しい Blob（この Window の文書に属する） | DragAndDropContractTest | IDL のコンストラクター new Blob() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数は多重定義で表す
 Window#newBlob(List,BlobPropertyBag) | new Blob() | new Blob(parts, options) | 新しい Blob（この Window の文書に属する） | DragAndDropContractTest | IDL のコンストラクター new Blob() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数は多重定義で表す
 Window#newCSSStyleSheet() | new CSSStyleSheet() | new CSSStyleSheet() | 新しい CSSStyleSheet（この Window の文書に属する） | ConstructedStyleSheetTest | IDL のコンストラクター new CSSStyleSheet() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；CSSStyleSheetInit（baseURL・media・disabled）は取らない
+Window#newClipboardEvent(String) | new ClipboardEvent() | new ClipboardEvent(type) | 新しい ClipboardEvent（この Window の文書に属する） | ClipboardContractTest | IDL のコンストラクター new ClipboardEvent() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数は多重定義で表す
+Window#newClipboardEvent(String,ClipboardEventInit) | new ClipboardEvent() | new ClipboardEvent(type, init) | 新しい ClipboardEvent（この Window の文書に属する） | ClipboardContractTest | IDL のコンストラクター new ClipboardEvent() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数は多重定義で表す
 Window#newCustomEvent(String) | new CustomEvent() | new CustomEvent(s) | 新しい CustomEvent（この Window の文書に属する） | WindowEventsTest | IDL のコンストラクター new CustomEvent() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数・共用体の引数は多重定義で表す
 Window#newCustomEvent(String,CustomEventInit) | new CustomEvent() | new CustomEvent(s, init) | 新しい CustomEvent（この Window の文書に属する） | WindowEventsTest | IDL のコンストラクター new CustomEvent() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）；省略できる引数・共用体の引数は多重定義で表す
 Window#newDOMParser() | new DOMParser() | new DOMParser() | 新しい DOMParser（この Window のビューの拡張で独自要素を展開する） | DomParserContractTest | IDL のコンストラクター new DOMParser() を、realm（文書とビュー）を持つ Window の生成口にした（Java の new では属する文書・ビューを決められない）

@@ -63,6 +63,11 @@ public final class WindowOpening {
             public void preloadSystemFonts() {
                 real.preloadSystemFonts();
             }
+
+            @Override
+            public java.util.concurrent.CompletableFuture<Void> prewarm() {
+                return real.prewarm();
+            }
         });
     }
 }

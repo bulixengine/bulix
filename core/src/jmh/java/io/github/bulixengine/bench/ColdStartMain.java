@@ -44,7 +44,7 @@ public class ColdStartMain {
         String pw = System.getProperty("cold.prewarm");
         long pwStart = System.nanoTime();
         if (pw != null) {
-            java.util.concurrent.CompletableFuture<Void> f = io.github.bulixengine.common.host.EnginePrewarm.start();
+            java.util.concurrent.CompletableFuture<Void> f = io.github.bulixengine.host.BulixEngine.prewarm();
             if (pw.equals("join")) f.join();
             System.out.printf("PREWARM %s %.1f ms%n", pw, (System.nanoTime() - pwStart) / 1e6);
         }
