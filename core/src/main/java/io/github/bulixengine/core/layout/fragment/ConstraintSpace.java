@@ -138,13 +138,18 @@ public final class ConstraintSpace {
     }
 
     /**
-     * 使える幅だけを {@code w} へ縮めた制約（float を避けて残り幅に縮む箱。{@link FloatAvoid}）。余白・パディングの % の基準は包含ブロックの幅のまま
+     * 使える幅だけを {@code w} へ縮めた制約（float の横の残り幅へ縮小して合わせる表と直交フローの根。{@link FloatAvoid}）。余白・パディングの % の基準は包含ブロックの幅のまま
      * （{@link #edgeBase()} を保つ。CSS 2.2 §8.3）で、確定した寸法・書字方向・除外領域・付加の入力は全て引き継ぐ。
      */
     ConstraintSpace withAvailableWidth(float w) {
         float edge = edgeBase();
         if (w == availableWidth) return this;
         return new ConstraintSpace(w, fixedWidth, fixedHeight, percentHeightBase, availableBlockSize, flags, writingMode, w == edge ? Float.NaN : edge, exclusions, extras);
+    }
+
+    /** 親が幅を {@code w}（border-box）に決めた制約。% の基準（使える幅）は変えない（float を避けて残り幅に縮む箱。{@link FloatAvoid}）。 */
+    ConstraintSpace withFixedWidth(float w) {
+        return new ConstraintSpace(availableWidth, w, fixedHeight, percentHeightBase, availableBlockSize, flags, writingMode, edgeBasis, exclusions, extras);
     }
 
     /** 除外領域だけを差し替えた制約（同じなら自分）。 */

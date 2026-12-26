@@ -8,6 +8,7 @@ import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.scene.SceneHit;
+import io.github.bulixengine.core.paint.scene.SceneLayer;
 import io.github.bulixengine.core.paint.scene.SceneLocation;
 
 import java.util.List;
@@ -43,9 +44,12 @@ public final class ScrollInput {
         return notches == 0 ? 0 : -notches * (glide ? GLIDE_PIXELS_PER_NOTCH : device.wheelStep());
     }
 
-    /** カーソルの下の 1 つのスクロールする箱を動かす（動かしたか）。{@code limitX}・{@code limitY} は動かせる最大量。 */
+    /**
+     * カーソルの下の 1 つのスクロールする箱 {@code layer}（要素 {@code node}）を動かす（動かしたか）。{@code limitX}・{@code limitY} はスクロールの範囲。
+     * 利用者がスクロールできない軸（{@link SceneLayer#userScrollsX}）は今の位置のまま。
+     */
     private interface Mover {
-        boolean move(HtmlNode node, float limitX, float limitY);
+        boolean move(SceneLayer layer, HtmlNode node, float limitX, float limitY);
     }
 
     /**
@@ -55,10 +59,10 @@ public final class ScrollInput {
     public boolean wheel(double pixelX, double pixelY, double scrollX, double scrollY) {
         float sens = device.wheelStep();
         ScrollState state = view.scrollState();
-        return firstMovable(pixelX, pixelY, (node, limitX, limitY) -> {
+        return firstMovable(pixelX, pixelY, (layer, node, limitX, limitY) -> {
             float curX = state.getScrollX(node), curY = state.getScrollY(node);
-            float nextX = Math.clamp(curX - (float) scrollX * sens, 0, limitX);
-            float nextY = Math.clamp(curY - (float) scrollY * sens, 0, limitY);
+            float nextX = layer.userScrollsX() ? Math.clamp(curX - (float) scrollX * sens, 0, limitX) : curX;
+            float nextY = layer.userScrollsY() ? Math.clamp(curY - (float) scrollY * sens, 0, limitY) : curY;
             if (Math.abs(nextX - curX) <= 0.1f && Math.abs(nextY - curY) <= 0.1f) return false;
             state.setScroll(node, nextX, nextY);
             view.requestScrollReposition();
@@ -73,12 +77,12 @@ public final class ScrollInput {
     public boolean glide(double pixelX, double pixelY, double notchesX, double notchesY) {
         SmoothScrolls smooth = view.smoothScrolls();
         ScrollState state = view.scrollState();
-        return firstMovable(pixelX, pixelY, (node, limitX, limitY) -> {
+        return firstMovable(pixelX, pixelY, (layer, node, limitX, limitY) -> {
             float[] base = smooth.target(node);
             float curX = base != null ? base[0] : state.getScrollX(node);
             float curY = base != null ? base[1] : state.getScrollY(node);
-            float nextX = SmoothScrolls.snap(SmoothScrolls.clamp(curX - (float) notchesX * GLIDE_PIXELS_PER_NOTCH, limitX), limitX);
-            float nextY = SmoothScrolls.snap(SmoothScrolls.clamp(curY - (float) notchesY * GLIDE_PIXELS_PER_NOTCH, limitY), limitY);
+            float nextX = layer.userScrollsX() ? SmoothScrolls.snap(SmoothScrolls.clamp(curX - (float) notchesX * GLIDE_PIXELS_PER_NOTCH, limitX), limitX) : curX;
+            float nextY = layer.userScrollsY() ? SmoothScrolls.snap(SmoothScrolls.clamp(curY - (float) notchesY * GLIDE_PIXELS_PER_NOTCH, limitY), limitY) : curY;
             if (Math.abs(nextX - curX) <= 0.1f && Math.abs(nextY - curY) <= 0.1f) return false;
             smooth.scrollTo(node, nextX, nextY, limitX, limitY);
             return true;
@@ -94,7 +98,7 @@ public final class ScrollInput {
             if (!view.inputState().events.shows(scrollNode) || view.interactionState().isInert(scrollNode)) continue; // 描いた後に文書から出た箱もある
             float limitX = Math.max(0, h.layer().scrollWidth - h.width()), limitY = Math.max(0, h.layer().scrollHeight - h.height());
             if (limitX <= 0 && limitY <= 0) continue;
-            if (mover.move(scrollNode, limitX, limitY)) return true;
+            if (mover.move(h.layer(), scrollNode, limitX, limitY)) return true;
         }
         return false;
     }
@@ -140,7 +144,7 @@ public final class ScrollInput {
         ScrollState state = view.scrollState();
         for (HtmlNode p = from != null ? from : view.rootNode(); p != null; p = PanelSpace.outer(view, p)) {
             SceneLocation box = view.locate(p);
-            if (box == null || !box.layer().wantsScrollbars() || view.interactionState().isInert(p)) continue;
+            if (box == null || !(vertical ? box.layer().userScrollsY() : box.layer().userScrollsX()) || view.interactionState().isInert(p)) continue;
             float portW = Math.max(0f, box.w() - box.bL() - box.bR()), portH = Math.max(0f, box.h() - box.bT() - box.bB());
             float limit = vertical ? Math.max(0f, box.scrollHeight() - box.h()) : Math.max(0f, box.scrollWidth() - box.w());
             if (limit <= 0f) continue;

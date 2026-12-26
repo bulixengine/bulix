@@ -21,7 +21,7 @@ final class ChunkBuilder {
     private float clearY = Float.NEGATIVE_INFINITY;
     private final LayoutSession s;
     private List<OutOfFlow.Pending> pend;
-    /** 次に置く箱に足す、囲む相対位置のインライン要素のずれ（インラインの中のブロック・float。{@link #inlineRelative}）。 */
+    /** 次に置く箱に足す、囲む相対位置のインライン要素のずれ（インラインの中のブロック。{@link #inlineRelative}）。 */
     private float inlineRelX, inlineRelY;
 
     ChunkBuilder(int cap, LayoutSession s) {
@@ -127,29 +127,37 @@ final class ChunkBuilder {
     }
 
     /**
-     * 次に置く箱（{@link #add}・{@link #addFloat}）に、囲む相対位置のインライン要素のずれ {@code d}（{dx, dy}。null で 0）を足す（CSS 2.1
-     * §9.2.1.1。置く位置だけで、流れの位置・float の除外領域は変えない。M8-16 ⑮）。
+     * 次に置く箱（{@link #add}）に、囲む相対位置のインライン要素のずれ {@code d}（{dx, dy}。null で 0）を足す（CSS 2.1 §9.2.1.1。置く位置だけで、
+     * 流れの位置は変えない。M8-16 ⑮）。
      */
     void inlineRelative(float[] d) {
         inlineRelX = d == null ? 0 : d[0];
         inlineRelY = d == null ? 0 : d[1];
     }
 
-    /** float を流れに影響させずに置く（{@code x}, {@code y} はチャンク基準の border-box の左上）。 */
-    void addFloat(LayoutFragment f, float x, float y) {
+    /**
+     * float を流れに影響させずに置く（{@code x}, {@code y} はチャンク基準の border-box の左上）。自分と、囲むインライン要素 {@code in}（無ければ
+     * null）の相対位置のずれは置く位置だけに足す（除外領域は変えない。CSS 2.2 §9.4.3）。
+     */
+    void addFloat(LayoutFragment f, float x, float y, InlineSpans.Open in) {
         if (n == frags.length) {
             frags = java.util.Arrays.copyOf(frags, n * 2);
             xs = java.util.Arrays.copyOf(xs, n * 2);
             ys = java.util.Arrays.copyOf(ys, n * 2);
         }
         frags[n] = f;
-        x += inlineRelX;
-        y += inlineRelY;
+        float[] rel = OutOfFlow.relativeOffset(f, s);
+        if (rel != null) { x += rel[0]; y += rel[1]; }
+        if (in != null) { x += in.relX; y += in.relY; }
         xs[n] = x;
         ys[n++] = y;
         if (f.pending != null) {
             if (pend == null) pend = new ArrayList<>();
-            for (OutOfFlow.Pending p : f.pending) pend.add(p.lift(x, y, f.box));
+            for (OutOfFlow.Pending p : f.pending) {
+                OutOfFlow.Pending q = p.lift(x, y, f.box);
+                for (InlineSpans.Open o = in; o != null; o = o.parent) q = q.through(o.box); // 囲むインライン要素も包含ブロックになれる
+                pend.add(q);
+            }
         }
     }
 

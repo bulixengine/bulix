@@ -28,14 +28,24 @@ final class SpikeView {
     final FragmentLayout layout;
     final int vw, vh;
     BoxNode boxRoot;
+    private final FontResolver fonts;
+
+    /** 読み込んだ HTML。 */
+    final String html;
 
     SpikeView(String html, int vw, int vh) {
+        this(html, vw, vh, FontResolver.FALLBACK);
+    }
+
+    SpikeView(String html, int vw, int vh, FontResolver fonts) {
+        this.html = html;
         this.vw = vw;
         this.vh = vh;
+        this.fonts = fonts;
         this.doc = DocumentLoader.parseDocument(html, null, vw, vh);
         ((HtmlDocument) doc.root).setInteractionState(state);
-        this.styles = new StyleSource(doc.sheet, state, null, vw, vh, FontResolver.FALLBACK);
-        this.pipeline = new FragmentPipeline(styles, new LayoutSession(FontResolver.FALLBACK));
+        this.styles = new StyleSource(doc.sheet, state, null, vw, vh, fonts);
+        this.pipeline = new FragmentPipeline(styles, new LayoutSession(fonts));
         this.compiler = pipeline.compiler();
         this.layout = pipeline.layout();
     }
@@ -70,7 +80,7 @@ final class SpikeView {
 
     /** 同じ DOM をゼロから（前回の木もキャッシュも無しで）作った結果（FrameOracle 相当の独立の面）。 */
     LayoutFragment scratch() {
-        return new FragmentPipeline(new StyleSource(doc.sheet, state, null, vw, vh, FontResolver.FALLBACK), new LayoutSession(FontResolver.FALLBACK))
+        return new FragmentPipeline(new StyleSource(doc.sheet, state, null, vw, vh, fonts), new LayoutSession(fonts))
                 .frame(doc.root, null, vw, vh);
     }
 
@@ -159,6 +169,20 @@ final class SpikeView {
                 find(p.frag(), x + r[0], y + r[1], id, hit);
             }
         }
+    }
+
+    /** {@code id} の要素が class の {@code o} を持つなら、中身の到達範囲 {幅, 高さ}（{@link ScrollableOverflow}。無ければ null）。 */
+    float[] scrollRange(LayoutFragment root, String id) {
+        LayoutFragment[] hit = {null};
+        root.flow.forEach((c, x, y) -> scroller(c, id, hit));
+        if (hit[0] == null) return null;
+        float[] r = ScrollableOverflow.of(hit[0], new java.util.IdentityHashMap<>(), layout.session());
+        return new float[]{r[0], r[1]};
+    }
+
+    private static void scroller(LayoutFragment f, String id, LayoutFragment[] hit) {
+        if (f.box != null && id.equals(f.box.node.getAttribute("id")) && "o".equals(f.box.node.getAttribute("class"))) hit[0] = f;
+        if (hit[0] == null && f.flow != null) f.flow.forEach((c, x, y) -> scroller(c, id, hit));
     }
 
     /** {@code id} のインライン要素の行ごとの箱の絶対位置 {x, y, w, h, 開始端, 終了端}（行の順）。 */

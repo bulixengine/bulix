@@ -21,10 +21,10 @@ class MulticolPushedFloatTest {
         assertEquals(y, b.y(), 0.01f, what + " y");
     }
 
-    /** 列の高さ 100（5 行）。3 行目の後ろの float（高さ 60・分けない）は 1 列目の残り 40 に入らない。 */
+    /** 列の高さ 100（5 行）。3 行目の中の float（高さ 70・分けない）は、3 行目の上端から 1 列目の残り 60 に入らない（位置は Chrome と同じ）。 */
     private static final String PARAGRAPH = "<div style='columns:2;column-gap:0;column-fill:auto;height:100px;width:200px'><div id=p>"
             + "<span id=l1>aaaa</span> <span id=l2>bbbb</span> <span id=l3>cccc</span>"
-            + "<div id=f style='float:left;width:20px;height:60px;break-inside:avoid'></div> "
+            + "<div id=f style='float:left;width:20px;height:70px;break-inside:avoid'></div> "
             + "<span id=l4>dddd</span> <span id=l5>eeee</span> <span id=l6>ffff</span> <span id=l7>gggg</span> <span id=l8>hhhh</span></div></div>";
 
     @Test

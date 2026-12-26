@@ -88,6 +88,20 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
         return turned(style) && ratio > 0 ? 1f / ratio : ratio;
     }
 
+    /**
+     * 固有の大きさの欠けた分を、一辺 {@code size} の正方形の既定の大きさで補った写し（既定の大きさの決め方。CSS Images 3 §5.2。画像のマーカーの既定の
+     * 大きさは置換要素の 300 x 150 ではない）: 片方だけ持てば比か {@code size}、比だけなら正方形に収まる大きさ、何も無ければ正方形。読めていない画像は補わない。
+     * {@code per} は {@code image-set()} の候補の解像度（固有の大きさを割る。1 はそのまま）。
+     */
+    ReplacedInput within(float size, double per) {
+        boolean noW = Float.isNaN(width), noH = Float.isNaN(height), byRatio = ratio > 0;
+        if (pending || !noW && !noH && per == 1) return this;
+        float iw = (float) (width / per), ih = (float) (height / per);
+        float w = !noW ? iw : !noH ? (byRatio ? ih * ratio : size) : byRatio ? Math.min(size, size * ratio) : size;
+        float h = !noH ? ih : byRatio ? w / ratio : size;
+        return new ReplacedInput(def, this.size, w, h, ratio, false, labels, source, density * per, gif, svg, poster, orientation, fills, canvas, drawer);
+    }
+
     /** 置換の種類（{@link ElementDefinition#replaced}）。 */
     public ReplacedContent kind() {
         return def.replaced();

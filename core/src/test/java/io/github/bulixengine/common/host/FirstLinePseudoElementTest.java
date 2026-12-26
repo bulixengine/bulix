@@ -64,7 +64,7 @@ public class FirstLinePseudoElementTest {
         assertTrue(sawLine1 && sawLine2, "1 行目と 2 行目が揃う");
 
         List<TestItem> flBgs = items.stream()
-                .filter(i -> i.type() == ElementType.RECT && i.id().contains("_flbg_"))
+                .filter(i -> i.type() == ElementType.RECT && i.id().contains("_first_line_frag_"))
                 .toList();
         assertEquals(1, flBgs.size(), "::first-line の背景 RECT が 1 つ出る");
         assertEquals(0xFFFFFF00, flBgs.get(0).bgColor(), "::first-line 背景色が黄色");

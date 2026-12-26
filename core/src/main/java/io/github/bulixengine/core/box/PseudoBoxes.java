@@ -8,12 +8,15 @@ import io.github.bulixengine.core.css.CssSyntax.Type;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeBuild;
+import io.github.bulixengine.core.dom.node.TextControls;
+import io.github.bulixengine.core.media.ImageChoice;
 import io.github.bulixengine.core.net.ResourceUrls;
 import io.github.bulixengine.core.raster.svg.SvgImage;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -57,18 +60,21 @@ final class PseudoBoxes {
                          CounterStyles counterStyles, boolean viewportMoved, boolean item, ViewImages images) {
         if (resolved == null) return null;
         Style st = resolved.style();
-        if (counters != null) counters.apply(owner, st, false);
-        int[] qd = Quotes.depth(counters);
-        Content content = evaluate(st.rare.content, owner, st, qd, counters, counterStyles);
-        Quotes.store(qd, counters); // 文書順の深さを次の生成内容へ
+        if (counters != null) counters.apply(null, st, MarkerBoxes.listItem(st));
+        BoxNode marker = MarkerBoxes.listItem(st) ? MarkerBoxes.build(owner, which.markerOf(), st, prev != null ? prev.marker() : null, styles, counters,
+                counterStyles, counters != null ? counters.value(Counters.LIST_ITEM) : 1, images) : null; // 引用符の深さも、中身より先に数える
+        Quotes quotes = new Quotes(owner, which, st, counters, styles.scope());
+        Content content = evaluate(st.rare.content, owner, st, quotes, counters, counterStyles);
+        quotes.store();
         if (prev != null) st = st.shareEqualGroups(prev.style);
         BoxKind kind = BoxKind.of(owner, st, item);
         if (kind == BoxKind.NONE || kind == BoxKind.TEXT) return null;
         boolean freshLayout = viewportMoved && st.facts.usesViewportUnits;
         BoxChildren pk = prev != null && prev.sameIdentity(owner) ? prev.children : BoxChunk.EMPTY;
         BoxNode[] kids = children(owner, which, st, content, pk, styles, images);
-        if (!freshLayout && same(kids, pk) && prev.style == st && prev.kind == kind) return prev;
-        return new BoxNode(owner, st, kind, null, new BoxChunk(kids), which, null, null, BoxExtras.NONE,
+        LayerImages layers = LayerImages.of(st, null, null, images, null, prev != null ? prev.extras.images() : null); // 背景の画像の大きさ（要素と同じ）
+        if (!freshLayout && same(kids, pk) && prev.style == st && prev.kind == kind && prev.marker() == marker && prev.extras.images() == layers) return prev;
+        return new BoxNode(owner, st, kind, null, new BoxChunk(kids), which, null, null, BoxExtras.images(layers).withMarker(marker),
                 prev != null && !freshLayout ? prev.layout : null);
     }
 
@@ -93,11 +99,31 @@ final class PseudoBoxes {
                 k++;
             }
             if (i < urls.length && !broken(urls[i], images)) {
-                kids[k] = image(owner, which, ts, urls[i], i, k < pk.size() ? pk.get(k) : null, styles, images);
+                kids[k] = image(owner, which, ts, new ImageChoice(urls[i], 1), i, 0, k < pk.size() ? pk.get(k) : null, styles, images);
                 k++;
             }
         }
         return kids;
+    }
+
+    /**
+     * {@code <textarea>} の子の箱: 見えている値（{@link TextControls#shown}）の文字 1 つ（M8-16 ⑳）。文書の文字と同じ流れに組むので、折り返し・タブ・揃え・
+     * 右から左の字・スクロールの範囲が {@code white-space} ほかの規則のとおりに決まる（以前は描画が改行だけで行を分け、行に組まなかった）。空の値と改行で
+     * 終わる値には、キャレットの立つ最後の行が要るので、改行を 1 つ足す（Chrome の {@code TextControlElement::AddPlaceholderBreakElementIfNecessary}）。
+     * {@code prev} は前回の子（変わらなければそのまま返す）。
+     */
+    static BoxChildren value(HtmlNode field, Style st, BoxChildren prev) {
+        BoxNode p = prev.size() == 1 && prev.get(0).pseudo == BoxNode.Pseudo.VALUE ? prev.get(0) : null;
+        Style ts = io.github.bulixengine.core.css.GeneratedContentStyles.valueText(st, p != null ? p.style : null);
+        if (p != null) ts = ts.shareEqualGroups(p.style);
+        String raw = TextControls.shown(field).text();
+        if (raw.isEmpty() || raw.endsWith("\n") || raw.endsWith("\r")) raw += raw.endsWith("\r") ? "\n\n" : "\n";
+        String text = TextContent.of(raw, ts);
+        boolean same = p != null && raw.equals(p.values.text()), sameText = p != null && text.equals(p.text);
+        if (same && sameText && ts == p.style && p.sameIdentity(field)) return prev;
+        DomValues values = same ? p.values : new DomValues(Map.of(), raw, false, null, ControlNumbers.NONE, 0, null);
+        return new BoxChunk(new BoxNode[]{new BoxNode(field, ts, BoxKind.TEXT, sameText ? p.text : text, BoxChunk.EMPTY, BoxNode.Pseudo.VALUE, null, null,
+                BoxExtras.NONE, p != null ? p.layout : null, values)});
     }
 
     /** 子の箱が前回の子 {@code pk} と同じ参照の並びか。 */
@@ -128,15 +154,18 @@ final class PseudoBoxes {
     }
 
     /**
-     * {@code url()} の画像の箱（匿名の置換要素。スタイルは疑似要素から継ぐ匿名の箱のもの〔{@code ts}〕で、大きさは画像の固有の大きさ。
-     * CSS Generated Content 3 §1.1）。前回の同じ位置の画像の箱 {@code p} と URL・入力・スタイルが同じなら {@code p}。
+     * 画像 {@code image} の箱（匿名の置換要素。スタイルは疑似要素から継ぐ匿名の箱のもの〔{@code ts}〕で、大きさは画像の固有の大きさ。
+     * CSS Generated Content 3 §1.1）。{@code size} が正なら、固有の大きさの欠けた分をその大きさの正方形で補い、候補の解像度で割る（画像のマーカー。
+     * 0 は置換要素の既定）。前回の同じ位置の画像の箱 {@code p} と URL・入力・スタイルが同じなら {@code p}。
      */
-    private static BoxNode image(HtmlNode owner, BoxNode.Pseudo which, Style ts, String url, int index, BoxNode p, StyleSource styles,
-                                 ViewImages images) {
+    static BoxNode image(HtmlNode owner, BoxNode.Pseudo which, Style ts, ImageChoice image, int index, float size, BoxNode p, StyleSource styles,
+                         ViewImages images) {
+        String url = image.url();
         BoxNode prevImg = p != null && p.replaced() != null ? p : null;
         HtmlNode img = prevImg != null && url.equals(prevImg.node.getAttribute("src")) ? prevImg.node
-                : imageNode(owner, url, "_" + which.keyName + "_img" + index);
+                : imageNode(owner, "img", url, "_" + which.keyName + "_img" + index);
         ReplacedInput r = ReplacedInput.of(img, styles.viewportW(), styles.viewportH(), styles.devicePixelRatio(), images);
+        if (size > 0) r = r.within(size, image.density());
         if (prevImg != null && prevImg.node == img && Objects.equals(r, prevImg.replaced())) r = prevImg.replaced();
         if (prevImg != null && prevImg.node == img && prevImg.replaced() == r && prevImg.style == ts) return prevImg;
         BoxExtras re = prevImg != null && prevImg.replaced() == r ? prevImg.extras : BoxExtras.replaced(r);
@@ -144,14 +173,23 @@ final class PseudoBoxes {
                 prevImg != null ? prevImg.layout : null, DomValues.of(img, null, true, images, prevImg != null ? prevImg.values : null));
     }
 
+    /** 背景だけを描く中身の無い箱（グラデーションのマーカー。スタイル {@code st} が大きさと背景を持つ）。前回の箱 {@code p} とスタイルが同じなら {@code p}。 */
+    static BoxNode painted(HtmlNode owner, BoxNode.Pseudo which, Style st, BoxNode p) {
+        BoxNode same = p != null && p.replaced() == null && p.kind == BoxKind.INLINE_BLOCK ? p : null;
+        if (same != null && same.style == st) return same;
+        HtmlNode box = same != null ? same.node : imageNode(owner, "span", null, "_" + which.keyName + "_box");
+        return new BoxNode(box, st, BoxKind.INLINE_BLOCK, null, BoxChunk.EMPTY, BoxNode.Pseudo.NONE, null, null, BoxExtras.NONE,
+                same != null ? same.layout : null, DomValues.of(box, null, true, null, same != null ? same.values : null));
+    }
+
     /**
-     * 生成した画像の DOM に無い使い捨ての {@code img} の節（持ち主の子として親だけを繋ぐ。番号は持ち主の鍵に {@code suffix} を足したもの。
-     * 画像のマーカー〔{@link MarkerBoxes}〕と {@code content} の {@code url()} が使う）。
+     * 生成した画像の DOM に無い使い捨ての節（持ち主の子として親だけを繋ぐ。番号は持ち主の鍵に {@code suffix} を足したもの）: {@code url} の画像の
+     * {@code img}（画像のマーカー〔{@link MarkerBoxes}〕と {@code content} の {@code url()}）か、画像を背景に描く {@code span}（{@code url} は null）。
      */
-    static HtmlNode imageNode(HtmlNode owner, String url, String suffix) {
-        HtmlNode image = io.github.bulixengine.core.dom.node.HtmlElement.create("img");
+    private static HtmlNode imageNode(HtmlNode owner, String tag, String url, String suffix) {
+        HtmlNode image = io.github.bulixengine.core.dom.node.HtmlElement.create(tag);
         NodeBuild.markPseudo(image);
-        image.setAttribute("src", url); // 親に繋ぐ前に書く（DOM の観測者には見えない節なので、属性の変更を通知させない）
+        if (url != null) image.setAttribute("src", url); // 親に繋ぐ前に書く（DOM の観測者には見えない節なので、属性の変更を通知させない）
         NodeBuild.linkParent(image, owner);
         image.setId(owner.key() + suffix);
         return image;
@@ -159,12 +197,12 @@ final class PseudoBoxes {
 
     /**
      * {@code content} の値（文字列・{@code attr()}・{@code counter()}・{@code counters()}・{@code url()}・引用符の語の並び）を評価する。
-     * {@code st} は生成内容の箱のスタイル（{@code quotes}）、{@code depth} は引用符の入れ子の深さ（{@link Quotes#depth}。評価で増減する）。
+     * {@code st} は生成内容の箱のスタイル（{@code quotes}）、{@code quotes} は引用符の入れ子の深さと言語（評価で深さが増減する）。
      * 値は字句の読み手（{@link CssSyntax}）のトークンで読む: 文字列のエスケープ（{@code \A}・{@code \627 } の 16 進と行継続。CSS Syntax 3
      * §4.3.5・§4.3.7）は字句の読み手が解く（以前は値を 1 字ずつ手で切り出し、{@code \} の次の 1 字をそのまま出していた）。
      * {@code /} の後ろの代替テキスト（CSS Generated Content 3 §1.1）は描かない。
      */
-    static Content evaluate(String content, HtmlNode owner, Style st, int[] depth, Counters counters, CounterStyles cs) {
+    static Content evaluate(String content, HtmlNode owner, Style st, Quotes quotes, Counters counters, CounterStyles cs) {
         if (content == null) return new Content(new String[]{""}, new String[0]);
         StringBuilder out = new StringBuilder();
         List<String> texts = new ArrayList<>(1), images = new ArrayList<>(0);
@@ -183,7 +221,7 @@ final class PseudoBoxes {
             Token t = CssSyntax.tokenOf(v);
             if (t == null) continue;
             if (t.type() == Type.STRING) out.append(t.value());
-            else if (t.type() == Type.IDENT) out.append(Quotes.keyword(t.value(), st, depth)); // open-quote などの語
+            else if (t.type() == Type.IDENT) out.append(quotes.keyword(t.value(), st)); // open-quote などの語
             else if (t.isDelim('/')) break;
         }
         texts.add(out.toString());

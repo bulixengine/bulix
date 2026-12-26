@@ -27,8 +27,9 @@ input[type="hidden"] { display: none !important; }
 /* §15.3.6 双方向テキスト（向きは :dir() が読む Directionality。dir=auto と bdi は中身の最初の強い文字で決まる） */
 [dir]:dir(ltr), bdi:dir(ltr), input[type="tel" i]:dir(ltr) { direction: ltr; }
 [dir]:dir(rtl), bdi:dir(rtl) { direction: rtl; }
-bdi, output { unicode-bidi: isolate; }
+bdi, output, [dir=ltr i], [dir=rtl i], [dir=auto i] { unicode-bidi: isolate; }
 bdo, bdo[dir] { unicode-bidi: isolate-override; }
+textarea[dir=auto i], pre[dir=auto i] { unicode-bidi: plaintext; }
 
 /* §15.3.2 ページ */
 html, body { display: block; }
@@ -120,7 +121,10 @@ input, select, textarea { text-align: initial; }
 input[type="reset"], input[type="button"], input[type="submit"], button { text-align: center; }
 input, button, select, textarea { display: inline-block; }
 input[type="radio"], input[type="checkbox"], input[type="reset"], input[type="button"], input[type="submit"], input[type="color"], input[type="search"], select, button { box-sizing: border-box; }
-textarea { white-space: pre-wrap; }
+textarea { white-space: pre-wrap; overflow-wrap: break-word; }
+textarea[wrap="off" i] { white-space: pre; overflow-wrap: normal; }
+/* 編集している欄は、あふれた文字を切って見せない（CSS Overflow 4 §4.2。Chrome も欄にフォーカスがある間は clip と扱う） */
+input:focus, textarea:focus { text-overflow: clip !important; }
 /* 平文だけの編集の根は空白と改行をそのまま見せる（Chromium の実測。打った改行は文字の改行として入る） */
 [contenteditable="plaintext-only" i] { white-space: pre-wrap; }
 /* フォームコントロールは中身を枠で切る（Chromium の実測。チェックボックス・ラジオ・レンジの印は枠の外にも描く） */
@@ -163,9 +167,9 @@ button, input[type="button"], input[type="submit"], input[type="reset"] { backgr
 button:hover, input[type="button"]:hover, input[type="submit"]:hover, input[type="reset"]:hover { background-color: #e5e5e5; border-color: #4f4f4f; }
 button:active, input[type="button"]:active, input[type="submit"]:active, input[type="reset"]:active { background-color: #f5f5f5; border-color: #8d8d8d; }
 input, textarea { background-color: white; color: black; border: 1px solid #767676; border-radius: 2px; padding: 1px 2px; }
-/* select の角は Chromium の html.css と同じく丸めない。appearance: auto の部品の丸み（2px）は StyleResolver の調整が足す */
+/* select・textarea の角は Chromium の html.css と同じく丸めない。appearance: auto の部品の丸み（2px）は StyleResolver の調整が足す */
 select { background-color: white; color: black; border: 1px solid #767676; border-radius: 0; padding: 0 4px; }
-textarea { padding: 2px; width: 100%; height: 120px; overflow: auto; }
+textarea { padding: 2px; border-radius: 0; width: 100%; height: 120px; overflow: auto; }
 /* チェックボックスとラジオボタンは枠線・背景・角丸を持たない（Chromium の html.css と同じ。appearance: none で素の箱になる）。
  * border-color は部品の未選択の輪の色（下の状態ごとの色の基準） */
 input[type="checkbox"], input[type="radio"] { width: 13px; height: 13px; padding: 0; margin: 3px 3px 3px 4px;

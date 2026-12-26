@@ -75,7 +75,7 @@ class ElementLanguageOverlayTest {
             stJa.compositionText = "漢";
             stJa.compositionCursor = 1;
             OverlayOps outJa = new OverlayOps();
-            TextFieldOverlay.build(outJa, "ja", jaLoc, jaFace, "漢", false, stJa);
+            TextFieldOverlay.build(outJa, "ja", jaLoc, jaFace, "漢", stJa);
             DrawOps opsJa = outJa.build();
             float[] caretJa = OverlayOps.boundsOf(opsJa, "ja_caret");
             assertNotNull(caretJa);
@@ -89,7 +89,7 @@ class ElementLanguageOverlayTest {
             assertTrue(imeHasJa, "IME 未確定文字の幅も ja (70px)");
 
             OverlayOps outSc = new OverlayOps();
-            TextFieldOverlay.build(outSc, "sc", scLoc, scFace, "漢", false, new TextEditing.State(1));
+            TextFieldOverlay.build(outSc, "sc", scLoc, scFace, "漢", new TextEditing.State(1));
             float[] caretSc = OverlayOps.boundsOf(outSc.build(), "sc_caret");
             assertNotNull(caretSc);
             assertEquals(scLoc.x() + TextFieldOverlay.PAD + 90f, caretSc[0], 1f, "zh-Hans キャレットは 90px 進む");

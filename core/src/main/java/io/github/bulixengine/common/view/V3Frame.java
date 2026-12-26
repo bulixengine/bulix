@@ -374,10 +374,11 @@ public final class V3Frame {
     }
 
     /**
-     * 背景かマスクが画像の URL を引く要素と、inline の SVG の要素のマスクの層が文書の外の画像を引く {@code svg} を {@code out} へ渡す（画像が
-     * 届いたら箱を作り直して固有の大きさと画像を写し直す。M9-3B。{@link io.github.bulixengine.core.box.LayerImages}・
-     * {@link io.github.bulixengine.core.raster.svg.SvgSnapshot#referencesImages}）。文書の中の参照先の {@code <mask>} の中の要素のマスクの
-     * 層が文書の外の画像を引くなら、その参照先も渡す（参照の表が写し直して参照する要素を作り直す）。箱の木を 1 度たどる。
+     * 背景かマスクが画像の URL を引く要素（疑似要素と、{@code content}・マーカーの画像なら持ち主。M8-16 ㉓）と、inline の SVG の要素のマスクの層が文書の外の
+     * 画像を引く {@code svg} を {@code out} へ渡す（画像が届いたら箱を作り直して固有の大きさと画像を写し直す。M9-3B。
+     * {@link io.github.bulixengine.core.box.LayerImages#referencesImages}・{@link io.github.bulixengine.core.raster.svg.SvgSnapshot#referencesImages}）。
+     * 文書の中の参照先の {@code <mask>} の中の要素のマスクの層が文書の外の画像を引くなら、その参照先も渡す（参照の表が写し直して参照する要素を
+     * 作り直す）。箱の木を 1 度たどる。
      */
     void imageLayerElements(java.util.function.Consumer<HtmlNode> out) {
         io.github.bulixengine.core.box.BoxNode root = pipeline != null ? pipeline.boxRoot() : null;
@@ -387,11 +388,12 @@ public final class V3Frame {
         while (!stack.isEmpty()) {
             io.github.bulixengine.core.box.BoxNode b = stack.pop();
             if (b.node != null && b.node.nodeType == io.github.bulixengine.core.dom.node.NodeType.ELEMENT
-                    && (io.github.bulixengine.core.box.LayerImages.referencesImages(b.style)
+                    && (io.github.bulixengine.core.box.LayerImages.referencesImages(b)
                     || b.values.svg() != null && b.values.svg().referencesImages())) {
                 out.accept(b.node);
             }
-            for (int i = 0, n = b.children.size(); i < n; i++) stack.push(b.children.get(i));
+            for (int i = 0, n = b.flow.size(); i < n; i++) stack.push(b.flow.get(i));
+            if (b.outsideMarker() != null) stack.push(b.outsideMarker());
         }
         pipeline.compiler().referenceImageTargets(out); // 参照先の <mask> の中の要素のマスクの層の画像
     }

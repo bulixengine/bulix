@@ -182,6 +182,21 @@ public final class SvgImage {
         return naturalRatio;
     }
 
+    /**
+     * 画像の文書の根の背景の色（{@code background-color}・{@code background} の色だけの値）で画像の全体を塗る: 根の要素の背景は、CSS の文書と同じく
+     * キャンバスを塗る（CSS Backgrounds 3 §2.11.1。M8-16 ㉓。以前は読まず、{@code <svg style="background: red">} の画像が透明だった。WPT css-pseudo の
+     * marker-content-012・css-lists の list-style-image-gradients）。
+     */
+    static void paintCanvas(io.github.bulixengine.core.raster.canvas.CanvasRenderingContext2D ctx, SvgRenderer.Style root, int w, int h) {
+        for (String name : new String[]{"background", "background-color"}) {
+            String v = root.local(name);
+            if (v == null || !io.github.bulixengine.core.css.ColorParser.isColor(v)) continue;
+            ctx.fillStyle(v.equalsIgnoreCase("currentcolor") ? root.get("color") : v);
+            ctx.fillRect(0, 0, w, h);
+            return;
+        }
+    }
+
     /** {@code pxW × pxH}（一辺は {@link #MAX_RASTER} まで）に描く。 */
     public Pixmap rasterize(int pxW, int pxH, int currentColor, FontResolver fonts, GradientPainter gradients) {
         return snapshot.render(Math.min(MAX_RASTER, pxW), Math.min(MAX_RASTER, pxH), currentColor, fonts, gradients);

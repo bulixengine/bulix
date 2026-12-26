@@ -26,11 +26,11 @@ import java.util.Objects;
  * 写すと要素ごとに表を作ることになる）。</p>
  *
  * @param attrs       写した属性（挿入順・変更不可。無ければ空）
- * <p>子孫の中身で決まる値（textarea の中身・select の表示の文字・inline の svg の写し）も写す（M8-8 ②: 以前は描画が箱の DOM の節から
+ * <p>子孫の中身で決まる値（select の表示の文字・inline の svg の写し）も写す（M8-8 ②: 以前は描画が箱の DOM の節から
  * select の選択肢と svg の部分木を辿り、svg は文書の {@code authorSheet} を読んでいた。計画書 §1.5 ⑤）。子孫の変化は台帳が祖先を
  * 触れたことにするので、この要素の写しも作り直される。</p>
  *
- * @param text        textarea の中身（{@code value} 属性が無いときの既定の値）・select の表示の文字（今の値の選択肢の文字。他の要素は null）
+ * @param text        select の表示の文字（今の値の選択肢の文字）・textarea の中身の文字の箱が持つ、見えている値（{@link BoxNode#source}）。他の箱は null
  * @param interactive 状態の擬似クラス（{@code :hover} など）の規則が掛かり得る要素か（項目に印を付け、背景が透明でも当たり判定の項目を出す）
  * @param svg         inline の {@code svg} 要素の描く写し（部分木と規則の宣言。他の要素は null）
  * @param fraction    数を値に持つ部品（range・progress・meter）の値の位置（0〜1。属性を HTML の数の規則で解いたもの。{@link ControlNumbers}）。
@@ -82,7 +82,7 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
     static DomValues of(HtmlNode n, StyleSheet sheet, boolean matched, ViewImages images, DomValues prev) {
         if (n.nodeType != NodeType.ELEMENT) return NONE;
         boolean interactive = matched || prev == null ? sheet != null && StyleResolver.hasInteractiveRules(n, sheet) : prev.interactive;
-        String text = n.is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA) ? n.getTextContent() : n.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT) ? SelectOptions.shownLabel(n) : null;
+        String text = n.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT) ? SelectOptions.shownLabel(n) : null;
         SvgSnapshot svg = n.is(io.github.bulixengine.core.dom.element.ElementRole.SVG) ? SvgSnapshot.copyOf(n, sheet,
                 src -> ViewImages.externalImage(images, src), prev != null ? prev.svg : null) : null;
         // 再生の状態は要素が src ごとに持つ実体（無ければここで作る。論理の側の箱の組み立て。M6f-7H-2）

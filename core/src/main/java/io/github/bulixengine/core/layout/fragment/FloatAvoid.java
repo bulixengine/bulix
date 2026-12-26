@@ -2,6 +2,7 @@ package io.github.bulixengine.core.layout.fragment;
 
 import io.github.bulixengine.core.box.BoxKind;
 import io.github.bulixengine.core.box.BoxNode;
+import io.github.bulixengine.core.kernel.LayoutUnit;
 
 /**
  * 同じ BFC の float と流れの箱（Engine v3 M2b-1。旧 {@code FlowBuilder} の {@code floatSpace} の受け渡しと BFC の箱の回避の移植）。
@@ -12,8 +13,8 @@ import io.github.bulixengine.core.box.BoxNode;
  *   <li>独立した整形コンテキストを作らないブロック（{@link #intrude}）: 箱は float に重なって置かれ、中の行が float を避ける
  *       （CSS 2.2 §9.5）。子の上端は余白の相殺で決まるので、自分の上の余白で見積もって整形し、子孫の余白が抜けて上端が違えば
  *       正しい上端の座標で整形し直す（1 回。LayoutNG の BFC の位置が後で決まる場合と同じ）。</li>
- *   <li>独立した整形コンテキストの根・置換要素・flex・grid・表（{@link #place}）: border-box が float の margin-box と重ならない。
- *       幅が auto なら float の間の残り幅に縮み、残り幅に入らなければ次に float が終わる所まで下がる。</li>
+ *   <li>独立した整形コンテキストの根・置換要素・flex・grid・表（{@link #place}）: border-box が float の margin-box と重ならない（余白は
+ *       float に重なってよい）。幅が auto なら float の間の残り幅に縮み、残り幅に入らなければ次に float が終わる所まで下がる。</li>
  * </ul>
  */
 final class FloatAvoid {
@@ -44,45 +45,44 @@ final class FloatAvoid {
         return f.floatsOut.isEmpty() ? exc : exc.merge(f.floatsOut.translate(f.marginLeft, y));
     }
 
-    /** float と重ならない箱を、残り幅に縮めるか float の下へ下げて {@code b} に足す。 */
+    /** float と重ならない箱を、残り幅に縮めるか float の下へ下げて {@code b} に足す（位置と幅の規則は Chrome と同じ。M8-16 ⑱）。 */
     static void place(BoxNode child, ConstraintSpace sp, Floats.Space exc, ChunkBuilder b, LayoutFragment prev,
                       LayoutSession s) {
         float cw = sp.availableWidth;
-        BoxGeometry cg = new BoxGeometry(child.style, cw, s);
-        float predicted = b.peekY(Math.max(0, cg.mT), Math.min(0, cg.mT)), y = predicted;
-        boolean autoW = child.replaced() == null && Float.isNaN(cg.specifiedWidth(child, cw, cw - cg.mL - cg.mR, MinMaxContext.of(sp.percentHeightBase), s));
+        BoxGeometry g = new BoxGeometry(child.style, cw, s);
+        float predicted = b.peekY(Math.max(0, g.mT), Math.min(0, g.mT)), y = predicted;
+        boolean fills = child.replaced() == null && Float.isNaN(BoxSizing.decidedWidth(child, sp, g, s)), rtl = sp.containerRtl();
+        boolean shrinks = child.kind == BoxKind.TABLE || OrthogonalFlow.adapts(child, sp.writingMode); // 残り幅に縮小して合わせる
         LayoutFragment f = s.cache().layout(child, sp, prev, s);
-        float x = 0, used = cw;
+        float x = f.marginLeft, used = Float.NaN;
         for (int guard = 0; guard < 64; guard++) {
             float h = Math.max(f.height, 0.01f);
             if (!exc.intrudes(y, y + h)) {
-                if (used != cw) { // 下げた・縮めた後で float に掛からなくなった: 元の幅で整形し直す
-                    used = cw;
-                    f = s.cache().layout(child, sp, f, s);
-                    continue;
+                if (Float.isNaN(used)) {
+                    x = f.marginLeft;
+                    break;
                 }
-                x = 0;
-                break;
-            }
-            float[] av = exc.available(y, y + h, cw);
-            float avail = Math.max(0, av[1] - av[0]);
-            if (autoW && Math.abs(avail - used) > 0.01f) {
-                used = avail;
-                f = s.cache().layout(child, sp.withAvailableWidth(avail), f, s);
+                used = Float.NaN; // 下げた・縮めた後で float に掛からなくなった: 元の幅で整形し直す
+                f = s.cache().layout(child, sp, f, s);
                 continue;
             }
-            if (cg.mL + f.width + cg.mR <= avail + 0.01f) {
-                x = av[0];
-                break;
+            float[] av = exc.available(y, y + h, cw);
+            float left = Math.max(av[0], g.mL), right = Math.min(av[1], cw - g.mR); // 余白は float の幅に重なる
+            float band = Math.max(0, right - left);
+            if (fills && !(Math.abs(band - used) <= 0.01f)) {
+                used = band;
+                f = s.cache().layout(child, shrinks ? sp.withAvailableWidth(band + g.mL + g.mR)
+                        : sp.withFixedWidth(g.clampWidth(child.style, band, cw, s)), f, s);
+                continue;
             }
+            float room = right - left - f.width;
+            x = g.autoML && g.autoMR ? left + Math.max(0, LayoutUnit.share(room, 2)) : g.autoML || rtl && !g.autoMR ? right - f.width : left;
+            if (f.width <= (rtl ? right - av[0] : av[1] - left) + 0.01f) break; // 行の終わりの側の余白は、はみ出してよい
             float next = exc.nextBottom(y); // 入らない: 次に float が終わる所まで下げる
-            if (next == Float.POSITIVE_INFINITY) {
-                x = av[0];
-                break;
-            }
+            if (next == Float.POSITIVE_INFINITY) break;
             y = next;
         }
         if (y != predicted) b.placeAt(y, f);
-        b.add(f, x);
+        b.add(f, x - f.marginLeft);
     }
 }

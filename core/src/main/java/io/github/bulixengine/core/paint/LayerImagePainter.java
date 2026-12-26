@@ -136,6 +136,16 @@ final class LayerImagePainter {
                 float gx1 = Math.min(last.maxX(), paint.maxX()), gy1 = Math.min(last.maxY(), paint.maxY());
                 if (gx1 <= gx0 || gy1 <= gy0) continue;
                 boolean tiled = grid.nx() > 1 || grid.ny() > 1;
+                // 角の無い描画領域の層（グラデーションと並べた画像）は、塗る範囲を項目の箱にし、縁を背景色と同じく画素に揃える（端数の幅の箱の右端が
+                // 背景色と 1 画素ずれていた。M8-16 ㉓。以前は描画領域で切り抜き、縁に被覆率が掛かった）。角丸の描画領域の全体を塗る 1 枚のグラデーションも、
+                // 形は描画領域そのもので、祖先のクリップは別に渡す。合成した 1 つの角丸矩形は、祖先の縁が円や角丸の箱を切ると、切り口の角に半径を当てて
+                // 形を歪め、祖先が動くと矩形ごと動いてしまう。形（角丸）と切り取り（祖先）を分ければどちらも正確に描ける。ほかの層は描画領域で切り抜く
+                // （1 枚だけの画像は、項目の箱が画像の箱で、置き場所が画素に揃う）
+                boolean square = (url == null || tiled) && (paintRadii == null || Corners.ZERO.equals(paintRadii));
+                boolean shape = url == null && !tiled && Math.abs(gx0 - paint.x()) < 0.01f && Math.abs(gy0 - paint.y()) < 0.01f
+                        && Math.abs(gx1 - paint.maxX()) < 0.01f && Math.abs(gy1 - paint.maxY()) < 0.01f;
+                RenderMeta layerMeta = square ? layerMeta(clip, null, fontHVal, ox, oy) : shape ? layerMeta(clip, paintRadii, fontHVal, ox, oy)
+                        : layerMeta(intersectClip(elements, clip, paint, paintRadii, PaintSupport.partKey(box, PaintKeys.PART_NODE)), null, fontHVal, ox, oy);
                 long bglPartKey = PaintSupport.partKey(box, frag >= 0 ? PaintParts.fragmentTile(frag, i, 0)
                         : maskLayers ? PaintParts.maskTile(i, 0) : PaintParts.backgroundTile(i, 0));
                 if (url != null) {
@@ -150,17 +160,20 @@ final class LayerImagePainter {
                                 currentColor(box), devicePixelRatio);
                         if (raster == null) continue;
                     }
-                    ClipRect layerClip = intersectClip(elements, clip, paint, paintRadii, PaintSupport.partKey(box, PaintKeys.PART_NODE));
-                    RenderMeta imageMeta = new RenderMeta(layerClip, null, null, fontHVal, 0f, 0f, ox, oy, false, null);
+                    if (!square) { // 切り抜きだけが縁に被覆率を掛ける
+                        gx0 = first.x();
+                        gy0 = first.y();
+                        gx1 = last.maxX();
+                        gy1 = last.maxY();
+                    }
                     // image-orientation: none のラスタの画像は保存の向きのまま敷く（既定は描画器が EXIF の向きに直す。M9-3B ②）
                     boolean stored = !svg && !ReplacedInput.fromImage(box.style.typed(), url);
                     scratchImageEvents.copyFrom(events);
                     ItemProps tileEvents = scratchImageEvents.content(stored ? StoredOrientation.INSTANCE : raster)
                             .imageTiling(!tiled ? null : new Tiling(first.x(), first.y(), grid.nx() > 1 ? grid.stepX() : 0f,
                                     grid.ny() > 1 ? grid.stepY() : 0f, grid.w(), grid.h()));
-                    // 項目の箱は格子の範囲（以前の塊と同じ。描画領域の縁は切り抜きだけが被覆率を掛ける）
-                    addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, first.x(), first.y(), last.maxX() - first.x(), last.maxY() - first.y(), svg ? "" : url,
-                            0, 0, tileEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, imageMeta, bglPartKey);
+                    addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, gx0, gy0, gx1 - gx0, gy1 - gy0, svg ? "" : url,
+                            0, 0, tileEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, layerMeta, bglPartKey);
                     continue;
                 }
                 // グラデーションは全てのタイルを 1 つの多段の命令にする: シェーダーが画素の位置を最初のタイルへ畳み、タイルの間の隙間は塗らない
@@ -172,18 +185,10 @@ final class LayerImagePainter {
                     shader = shader.tiled(new Tiling(first.x() + offX, first.y() + offY, grid.nx() > 1 ? grid.stepX() : 0f,
                             grid.ny() > 1 ? grid.stepY() : 0f, grid.w(), grid.h()));
                 }
-                // 並べたタイルは描画領域の角丸を切り抜きで当てる（以前のタイルごとの項目と同じ。どのタイルも描画領域を覆わなかった）
-                boolean coversPaint = !tiled && Math.abs(gx0 - paint.x()) < 0.01f && Math.abs(gy0 - paint.y()) < 0.01f
-                        && Math.abs(gx1 - paint.maxX()) < 0.01f && Math.abs(gy1 - paint.maxY()) < 0.01f;
-                // 塗る範囲 = 描画領域のとき（ふつうの背景）、角丸の形は描画領域そのもので、祖先のクリップは別に渡す。
-                // 合成した 1 つの角丸矩形（layerClip）は、祖先の縁が円や角丸の箱を切ると、切り口の角に半径を当てて形を歪め、
-                // 祖先が動くと矩形ごと動いてしまう。形（角丸）と切り取り（祖先）を分ければどちらも正確に描ける
                 scratchGradientEvents.copyFrom(events);
                 scratchGradientEvents.shaderGradient(shader, localGradient);
-                RenderMeta gradientMeta = coversPaint ? layerMeta(clip, paintRadii, fontHVal, ox, oy)
-                        : layerMeta(intersectClip(elements, clip, paint, paintRadii, PaintSupport.partKey(box, PaintKeys.PART_NODE)), null, fontHVal, ox, oy);
                 addElement(elements, ElementType.RECT, gx0, gy0, gx1 - gx0, gy1 - gy0, "",
-                        0, 0, scratchGradientEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, gradientMeta, bglPartKey);
+                        0, 0, scratchGradientEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, layerMeta, bglPartKey);
             }
         } finally {
             elements.clipText = savedClipText;

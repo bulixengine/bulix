@@ -14,6 +14,8 @@ public final class BoxChunk extends BoxChildren {
     private final BoxNode[] items;
     /** 中身の事実（構築時に 1 回だけ求める不変の導出値）: インライン水準の子・ブロック水準の子があるか。 */
     private final boolean inline, block, floats, contents, ordinals, table;
+    /** 項目でないかもしれない子の部分木の中に、この並びの項目と同じ {@code list-item} カウンタで数えるマーカーがあるか（{@link MarkerBoxes#renumber}）。 */
+    private final boolean nested;
     /**
      * 流れの中のブロック水準の子（float・流れの外の箱でないもの）があるか・インライン要素として辿る子の内容の中にそれか float があるか
      * （インラインの中のブロック。CSS 2.1 §9.2.1.1。G1。float は M8-5 ③から: 持ち主のブロックの流れが float として置く）。辿る規則は
@@ -28,7 +30,7 @@ public final class BoxChunk extends BoxChildren {
     /** {@code items} の所有権を受け取る（呼び出し側は以後書き換えない）。 */
     BoxChunk(BoxNode[] items) {
         this.items = items;
-        boolean in = false, bl = false, fl = false, co = false, od = false, tb = false, sf = true, ib = false, bi = false, mo = false;
+        boolean in = false, bl = false, fl = false, co = false, od = false, ne = false, tb = false, sf = true, ib = false, bi = false, mo = false;
         for (BoxNode b : items) {
             if (b.layout != b) sf = false;
             if ((b.style != null && b.style.facts.declaresMotion) || b.flow.declaresMotion()) mo = true;
@@ -38,6 +40,7 @@ public final class BoxChunk extends BoxChildren {
             if (b.kind == BoxKind.CONTENTS) { // 中身の事実を引き継ぐ（中身のチャンクは構築済み）
                 co = true;
                 od |= b.children.hasOrdinalMarkers(); // 中身の項目は親の項目として数える（MarkerBoxes#renumber が中へ辿る）
+                ne |= b.children.hasNestedOrdinals();
                 in |= b.flow.hasInline();
                 bl |= b.flow.hasBlock();
                 fl |= b.flow.hasFloat();
@@ -46,6 +49,7 @@ public final class BoxChunk extends BoxChildren {
                 bi |= b.flow.hasBlockInInline();
                 continue;
             }
+            if (!ne && (b.children.hasOrdinalMarkers() || b.children.hasNestedOrdinals()) && !MarkerBoxes.ownsNumbers(b.style)) ne = true;
             var pos = b.kind == BoxKind.NONE || b.kind == BoxKind.TEXT ? null : b.style.box.position;
             boolean outOfFlow = pos == io.github.bulixengine.core.css.model.Position.ABSOLUTE
                     || pos == io.github.bulixengine.core.css.model.Position.FIXED;
@@ -61,6 +65,7 @@ public final class BoxChunk extends BoxChildren {
         this.floats = fl;
         this.contents = co;
         this.ordinals = od;
+        this.nested = ne;
         this.table = tb;
         this.self = sf;
         this.inFlowBlock = ib;
@@ -87,6 +92,8 @@ public final class BoxChunk extends BoxChildren {
 
     /** 番号に依るマーカー（{@link MarkerBoxes}）を持つ子を含むか（親が子の並びを組み直したら数え直す）。 */
     public boolean hasOrdinalMarkers() { return ordinals; }
+
+    @Override boolean hasNestedOrdinals() { return nested; }
 
     /** 子かその部分木のどれかが補間（{@code animation}・{@code transition}）を宣言しているか。 */
     public boolean declaresMotion() { return motion; }

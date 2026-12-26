@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * ショートハンドの値をロングハンドの値に分ける関数群。{@link PropertyRegistry} がプロパティごとに 1 つずつ参照する。
@@ -185,6 +186,27 @@ final class ShorthandExpanders {
     static Map<String, ParsedValue> flexFlow(ParsedValue value) {
         return anyOrder(value, "flex-direction", "flex-wrap");
     }
+
+    static Map<String, ParsedValue> textWrap(ParsedValue value) {
+        return anyOrder(value, "text-wrap-mode", "text-wrap-style");
+    }
+
+    /** {@code white-space}: 1 語で組を表す古い書き方か、空白の畳み方と折り返すかの順不同の組（CSS Text 4 §3）。 */
+    static Map<String, ParsedValue> whiteSpace(ParsedValue value) {
+        List<List<ComponentValue>> words = ShorthandWords.words(value);
+        if (words.size() == 1) {
+            for (int i = 0; i < WHITE_SPACES.length; i += 3) {
+                if (ShorthandWords.isIdent(words.getFirst(), WHITE_SPACES[i].text())) {
+                    return Map.of("white-space-collapse", WHITE_SPACES[i + 1], "text-wrap-mode", WHITE_SPACES[i + 2]);
+                }
+            }
+        }
+        return anyOrder(value, "white-space-collapse", "text-wrap-mode");
+    }
+
+    /** {@code white-space} の古い語と、その畳み方・折り返すか。 */
+    private static final ParsedValue[] WHITE_SPACES = Stream.of("normal", "collapse", "wrap", "pre", "preserve", "nowrap",
+            "pre-wrap", "preserve", "wrap", "pre-line", "preserve-breaks", "wrap").map(ParsedValue::constant).toArray(ParsedValue[]::new);
 
     /**
      * {@code overflow} を {@code overflow-x} / {@code overflow-y} に展開する。

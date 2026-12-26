@@ -98,9 +98,13 @@ class BlockificationAndExtrasTest {
         inc = v.frame();
         assertEquals(List.of("10. ", "11. "), markers(inc, "c", "d"));
         assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc));
-        ((HtmlElement) v.byId("w")).setAttribute("style", "display:block"); // contents をやめると中の項目は div の項目として数え直す
+        ((HtmlElement) v.byId("w")).setAttribute("style", "display:block"); // contents をやめても、間に一覧が無いので同じ番号の続き（M8-16 ㉑）
         inc = v.frame();
-        assertEquals(List.of("1. ", "2. ", "1. ", "10. "), markers(inc, "a", "d", "n", "c"));
+        assertEquals(List.of("1. ", "2. ", "3. ", "10. ", "11. "), markers(inc, "a", "n", "b", "c", "d"));
+        assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc));
+        ((HtmlElement) v.byId("w")).setAttribute("style", "contain:style"); // 中の番号は外と分かれる（CSS Containment 3 §4.4）
+        inc = v.frame();
+        assertEquals(List.of("1. ", "1. ", "2. ", "10. ", "2. "), markers(inc, "a", "n", "b", "c", "d"));
         assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc));
     }
 

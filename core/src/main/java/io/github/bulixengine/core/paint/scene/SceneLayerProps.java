@@ -85,11 +85,14 @@ final class SceneLayerProps {
                 : (display != null && display.isInlineLevel()) ? StackingKind.INLINE
                 : StackingKind.BLOCK;
 
-        boolean scrollContainer = st.facts.scrollContainer;
-        Overflow ox = st.facts.overflowX, oy = st.facts.overflowY; // 軸の組の読み替えは StyleFacts（M8-4 ④）
+        // overflow（と paint containment の切り抜き）は原子でないインラインの箱に効かない（CSS Overflow 3 §3.1。M8-16 ㉓: 箱の中の原子をこの層が持つように
+        // なり、行の高さしかない箱が原子を切っていた）
+        boolean inlineBox = lb != null && lb.kind == BoxKind.INLINE;
+        boolean scrollContainer = st.facts.scrollContainer && !inlineBox;
+        Overflow ox = inlineBox ? Overflow.VISIBLE : st.facts.overflowX, oy = inlineBox ? Overflow.VISIBLE : st.facts.overflowY; // 軸の組の読み替えは StyleFacts（M8-4 ④）
         boolean clipsX = ox != Overflow.VISIBLE;
         boolean clipsY = oy != Overflow.VISIBLE;
-        boolean overflowScrollbars = ox == Overflow.SCROLL || ox == Overflow.AUTO || oy == Overflow.SCROLL || oy == Overflow.AUTO;
+        boolean overflowScrollbars = ox.userScrolls() || oy.userScrolls();
         boolean invisible = st.inherited.visibility != Visibility.VISIBLE;
         // ビューポート（文書の根の箱）のスクロールバーも内側の箱と同じ部品（M8-23）
         boolean wantsScrollbars = w > 0f && h > 0f && overflowScrollbars && !invisible;
@@ -177,7 +180,7 @@ final class SceneLayerProps {
 
         // 3D の板（P6c）は 2D の描画・当たり判定のどの段にも出ない（3D の描画と当たりが、板を根にしたシーンとしてたどる）
         int propagated = def.role() == ElementRole.SCENE_PANEL ? 0 : computePropagatedLayers(kind, zIndex, hidden, hasNode, topLayer,
-                def.valueControl(), wantsScrollbars, children.propagatedLayers);
+                def.paintsValue(), wantsScrollbars, children.propagatedLayers);
 
         return new Computed(kind, zIndex, flags, propagated, transform, clip, corners, effects, sticky);
     }
@@ -196,10 +199,10 @@ final class SceneLayerProps {
     }
 
     private static int computePropagatedLayers(StackingKind kind, int zIndex, boolean hidden, boolean hasNode,
-                                               boolean topLayer, boolean valueControl, boolean wantsScrollbars, int childLayers) {
+                                               boolean topLayer, boolean paintsValue, boolean wantsScrollbars, int childLayers) {
         if (hidden) return 0;
-        int kids = valueControl ? 0 : childLayers;
-        int selfAfter = (!valueControl && wantsScrollbars) ? SceneLayer.LAYER_AFTER : 0;
+        int kids = paintsValue ? 0 : childLayers;
+        int selfAfter = (!paintsValue && wantsScrollbars) ? SceneLayer.LAYER_AFTER : 0;
         final int scMask = SceneLayer.LAYER_NEG | SceneLayer.LAYER_POS0 | SceneLayer.LAYER_POSZ | SceneLayer.LAYER_HOIST;
         return switch (kind) {
             case ROOT -> 0;

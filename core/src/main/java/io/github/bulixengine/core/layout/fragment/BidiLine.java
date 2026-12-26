@@ -1,11 +1,13 @@
 package io.github.bulixengine.core.layout.fragment;
 
+import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.layout.fragment.InlineSpans.Open;
 import io.github.bulixengine.core.layout.fragment.InlineSpans.SpanAt;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * 1 行の双方向の並べ替え（UAX #9 の L2。CSS Writing Modes 3 §2.4。M8-6 ①）。{@link InlineLineBuilder} の作業域で、行に置いた項目
@@ -19,7 +21,7 @@ import java.util.List;
  * <p>段は {@link InlineBidi} が段落全体で決めた値。行の項目の段に奇数が無く段落が左から右なら並べ替えない（{@link #reorders}）。</p>
  */
 final class BidiLine {
-    private static final byte PIECE = 0, ATOM = 1, GAP = 2, FIXED = 3, MARK = 4;
+    private static final byte PIECE = 0, ATOM = 1, GAP = 2, FIXED = 3, MARK = 4, CUT = 5;
 
     private final byte base;
     private byte[] kind = new byte[16], level = new byte[16];
@@ -56,9 +58,22 @@ final class BidiLine {
         if (w > 0) add(FIXED, -1, w, 0, base, o, false);
     }
 
+    /** 箱 {@code o} の中の改行（幅 0。段落の区切りは段落の段なので、箱の分が行の終わりの側にも出る。UAX #9 の L1）。 */
+    void end(Open o) {
+        add(FIXED, -1, 0, 0, base, o, false);
+    }
+
     /** 箱 {@code o} を開いた位置の印（中身が無い箱だけが使う）。 */
     void mark(Open o, byte lv) {
         add(MARK, -1, 0, 0, lv, o, false);
+    }
+
+    /**
+     * 次に足す項目の前にある分離の境目（囲む側の段 {@code lv}。無ければ -1 で、何もしない）。分離の書式文字は囲む側の中立の字なので、中と外の項目が
+     * 同じ高さの段でも 1 続きに裏返さない（UAX #9 の X5a・L2。M8-16 ㉑）。並べ替えにだけ使い、行には残さない。
+     */
+    void cut(byte lv) {
+        if (lv >= 0 && n > 0) add(CUT, -1, 0, 0, lv, null, false);
     }
 
     /** 行末の、箱の開始端の前へ出した空白を除く（行の幅に数えない）。 */
@@ -75,8 +90,52 @@ final class BidiLine {
                 n--;
                 return;
             }
-            if (kind[i] != MARK) return;
+            if (kind[i] < MARK && (kind[i] != FIXED || width[i] != 0)) return; // 幅 0 は箱の中の改行（end）
         }
+    }
+
+    /**
+     * 行の終わりの空白・タブ（それを囲む・後ろに続く、中身の無い箱の印も）を段落の段へ戻す（UAX #9 の L1。M8-16 ⑲）。文字の片の末の空白は
+     * 別の片に割る（{@code metrics} はその節の書式）。以前は空白が前の語の段のままで、右から左の段落の行末の空白が語の右に出た。
+     */
+    void settleTail(LinePieces pc, Function<BoxNode, TextRun.Metrics> metrics) {
+        for (int i = n - 1; i >= 0; i--) {
+            if (kind[i] == ATOM) return;
+            if (kind[i] == PIECE) {
+                int k = ref[i], c = pc.end[k];
+                String t = pc.box.get(k).text;
+                while (c > pc.start[k] && TextRun.breakSpace(t.charAt(c - 1))) c--;
+                if (c > pc.start[k]) {
+                    if (c == pc.end[k] || level[i] == base) return;
+                    add(PIECE, pc.split(k, c, metrics.apply(pc.box.get(k))), 0, 0, base, owner[i], false);
+                    for (int j = n - 1; j > i + 1; j--) swap(j, j - 1); // 割った空白は元の片のすぐ後ろ
+                    return;
+                }
+            }
+            level[i] = base;
+        }
+    }
+
+    private void swap(int a, int b) {
+        byte k = kind[a], lv = level[a];
+        int r = ref[a];
+        float w = width[a], l = lead[a];
+        boolean c = carry[a];
+        Open o = owner[a];
+        kind[a] = kind[b];
+        level[a] = level[b];
+        ref[a] = ref[b];
+        width[a] = width[b];
+        lead[a] = lead[b];
+        carry[a] = carry[b];
+        owner[a] = owner[b];
+        kind[b] = k;
+        level[b] = lv;
+        ref[b] = r;
+        width[b] = w;
+        lead[b] = l;
+        carry[b] = c;
+        owner[b] = o;
     }
 
     /** 行を並べ替えるか（段落が右から左、または奇数の段の項目がある）。 */
@@ -127,15 +186,15 @@ final class BidiLine {
     }
 
     /**
-     * 行を視覚の順に置き直す。{@code pX}・{@code pGapAt}（片 {@code [0, pieces)}）と原子の左端 {@code aPos[i][0]} を書き換え、{@code spanAt}
-     * を視覚の範囲ごとの箱の分に置き換え、行の幅（左の縁から右の縁まで）を返す。片の視覚の順は {@link #pieceOrder}。
+     * 行を視覚の順に置き直す。片 {@code pc}・原子 {@code aPos} の左端と前の空白を書き換え、{@code spanAt} を視覚の範囲ごとの箱の分に置き換え、行の
+     * 幅（左の縁から右の縁まで）を返す。片の視覚の順は {@link #pieceOrder}。
      */
-    float compose(int pieces, float[] pX, float[] pW, float[] pGapAt, List<float[]> aPos, List<SpanAt> spanAt) {
-        int nb = spanAt.size();
+    float compose(LinePieces pc, List<float[]> aPos, List<SpanAt> spanAt) {
+        int pieces = pc.size(), nb = spanAt.size();
         // 箱ごとの中身の項目の数（印を除く）。中身の無い箱だけが印を使う
         int[] content = new int[nb];
         for (int i = 0; i < n; i++) {
-            if (kind[i] == MARK) continue;
+            if (kind[i] >= MARK) continue;
             for (Open o = owner[i]; o != null; o = o.parent) {
                 int b = indexOf(spanAt, o);
                 if (b >= 0) content[b]++;
@@ -153,6 +212,9 @@ final class BidiLine {
             keep[m++] = i;
         }
         int[] ord = visualOrder(keep, m);
+        int kept = 0;
+        for (int p = 0; p < m; p++) if (kind[ord[p]] != CUT) ord[kept++] = ord[p];
+        m = kept;
         List<Run> runs = boxRuns(ord, m, spanAt);
         // 範囲の始まり・終わりの位置ごとの範囲（始まりは外側の箱から、終わりは内側の箱から）
         List<List<Run>> starts = new ArrayList<>(m), ends = new ArrayList<>(m);
@@ -170,7 +232,7 @@ final class BidiLine {
         pieceRtl = new boolean[pieces];
         atomRtl = new boolean[aPos.size()];
         int placed = 0;
-        float x = 0, gapX = Float.NaN;
+        float x = 0, gapX = Float.NaN, gapW = 0;
         for (int p = 0; p < m; p++) {
             List<Run> s = starts.get(p);
             if (s != null) {
@@ -186,20 +248,25 @@ final class BidiLine {
             switch (kind[i]) {
                 case PIECE -> {
                     int k = ref[i];
-                    pX[k] = x;
-                    pGapAt[k] = gapX;
+                    pc.x[k] = x;
+                    pc.gap(k, gapX, gapW);
                     pieceRtl[k] = (level[i] & 1) != 0;
                     if (placed < pieces) pieceOrder[placed++] = k;
-                    x += pW[k];
+                    x += pc.w[k];
                     gapX = Float.NaN;
                 }
                 case ATOM -> {
-                    aPos.get(ref[i])[0] = x + lead[i];
+                    float[] a = aPos.get(ref[i]);
+                    a[0] = x + lead[i];
+                    a[LineAtoms.OUTER_X] = x;
+                    a[LineAtoms.GAP_X] = gapX;
+                    a[LineAtoms.GAP_W] = gapW;
                     atomRtl[ref[i]] = (level[i] & 1) != 0;
                     x += width[i];
                     gapX = Float.NaN;
                 }
                 case GAP -> {
+                    gapW = width[i] + (Float.isNaN(gapX) ? 0 : gapW);
                     if (Float.isNaN(gapX)) gapX = x;
                     x += width[i];
                 }

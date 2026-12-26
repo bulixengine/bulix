@@ -81,7 +81,7 @@ class ElementTypeClassificationTest {
 
     /**
      * HTML から作れる全ての部品が、原始的な命令（矩形・文字・枠・画像）と図形だけで出る: 欄の文字は矩形の項目の文字と並べ方
-     * （{@link TextBlock#FIELD}・{@link TextBlock#LINES}）、印・溝・つまみ・値は矩形に載る図形。
+     * （{@link TextBlock#FIELD}）、印・溝・つまみ・値は矩形に載る図形。
      */
     @Test
     void everyPartIsBuiltFromPrimitiveItems() {
@@ -97,7 +97,7 @@ class ElementTypeClassificationTest {
                 assertEquals(ElementType.RECT, i.type(), "図形は矩形の項目に載る: " + i.id());
             }
         }
-        assertEquals(EnumSet.allOf(TextBlock.class), blocks, "文書の文字・1 行の欄・複数行の欄");
+        assertEquals(EnumSet.allOf(TextBlock.class), blocks, "文書の文字（複数行の欄の中身も）・1 行の欄");
         // range・progress・meter・チェック・ラジオの点・未確定の横棒
         assertEquals(6, figures.size(), "部品の図形の数: " + figures);
     }

@@ -12,6 +12,7 @@ import io.github.bulixengine.core.dom.node.TextControls;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.scene.SceneLocation;
 import io.github.bulixengine.core.text.font.OutlineFontFace;
+import io.github.bulixengine.platform.window.KeyCodes;
 import io.github.bulixengine.web.DataTransfer;
 import org.jetbrains.annotations.Nullable;
 
@@ -20,7 +21,8 @@ import java.util.function.Supplier;
 
 /**
  * 入力欄（{@code <input>} の文字の種類と {@code <textarea>}）の編集。規則は {@link TextEditing}（値の文字列の上の計算）が、値の書き込みとイベントは
- * {@link FieldInput} が持ち、ここは両者と履歴をつなぐ。選択は要素が持つ（{@link TextControls}）。
+ * {@link FieldInput} が持ち、ここは両者と履歴をつなぐ。選択は要素が持つ（{@link TextControls}）。字の場所は、1 行の欄なら {@link TextFieldOverlay}、
+ * {@code <textarea>} なら組んだ行（{@link AreaLines}）が答える。
  */
 final class FieldEditor implements TargetEditor {
     /** 点から決めた文字の位置と、その時の値。値が替われば位置には意味が無くなり、先頭に入る（Chrome と同じ）。 */
@@ -167,9 +169,11 @@ final class FieldEditor implements TargetEditor {
     private final EditHistory history;
     /** 続いている変換（無ければ null）。 */
     private final Supplier<Composition> composing;
+    private final AreaLines areas;
 
-    FieldEditor(EngineView view, FieldInput fields, EditHistory history, Supplier<Composition> composing) {
+    FieldEditor(EngineView view, FieldInput fields, EditReader reader, EditHistory history, Supplier<Composition> composing) {
         this.view = view;
+        this.areas = new AreaLines(view, reader);
         this.fields = fields;
         this.history = history;
         this.composing = composing;
@@ -199,7 +203,11 @@ final class FieldEditor implements TargetEditor {
 
     @Override
     public boolean key(HtmlNode field, int key, int mods) {
-        return history.perform(new FieldEdit(field, null, () -> TextEditing.key(state(field).detached(), TextControls.value(field), key, mods, multiline(field))));
+        boolean multiline = multiline(field), extend = (mods & KeyCodes.MOD_SHIFT) != 0;
+        int to = multiline && !((key == KeyCodes.HOME || key == KeyCodes.END) && TextEditing.byWord(mods)) ? areas.move(field, key) : -1;
+        if (to >= 0) return history.perform(new FieldEdit(field, null, () -> TextEditing.moved(state(field).detached(), to, extend)));
+        int along = multiline ? areas.logical(field, key) : key;
+        return history.perform(new FieldEdit(field, null, () -> TextEditing.key(state(field).detached(), TextControls.value(field), along, mods, multiline)));
     }
 
     @Override
@@ -259,19 +267,36 @@ final class FieldEditor implements TargetEditor {
         history.perform(new Commit(field, s, range, follows));
     }
 
+    /** 編集かキャレットの移動の後: {@code <textarea>} の中のスクロールを、キャレットが見える所まで動かす。 */
+    void reveal(HtmlNode field) {
+        if (multiline(field)) areas.reveal(field, cursor(field));
+    }
+
+    /** 続いている変換の文字の中の、キャレットの位置。 */
+    private int cursor(HtmlNode field) {
+        Composition c = composing(field);
+        return c == null ? 0 : c.cursor();
+    }
+
     // ---- ポインタ ----
 
     @Override
     public int hit(HtmlNode field, double x, double y) {
+        return hit(field, x, y, false);
+    }
+
+    /** 点に最も近い値の位置（{@code place} なら、そこへキャレットを置く）。 */
+    private int hit(HtmlNode field, double x, double y, boolean place) {
+        if (multiline(field)) return areas.hit(field, x, y, place);
         SceneLocation loc = view.locate(field);
         OutlineFontFace face = face(loc);
         double[] at = face == null ? null : PanelSpace.toLayout(view, field, x, y);
-        return at == null ? -1 : TextFieldOverlay.caretAt(loc, face, TextControls.value(field), multiline(field), at[0], at[1]);
+        return at == null ? -1 : TextFieldOverlay.caretAt(loc, face, TextControls.value(field), at[0]);
     }
 
     @Override
     public boolean press(HtmlNode field, double x, double y, int count) {
-        int at = hit(field, x, y);
+        int at = hit(field, x, y, count == 1);
         if (at < 0) return false;
         String text = TextControls.value(field);
         int[] r = count == 1 ? new int[] {at, at} : count == 2 ? TextEditing.wordRange(text, at)
@@ -282,7 +307,7 @@ final class FieldEditor implements TargetEditor {
 
     @Override
     public boolean drag(HtmlNode field, double x, double y) {
-        int at = hit(field, x, y);
+        int at = hit(field, x, y, true);
         if (at < 0 || at == state(field).caret()) return false;
         TextControls.select(field, state(field).anchor(), at);
         return true;
@@ -333,9 +358,13 @@ final class FieldEditor implements TargetEditor {
 
     @Override
     public void overlay(OverlayOps out, HtmlNode field, boolean caret) {
+        if (multiline(field)) {
+            areas.overlay(out, field, cursor(field), caret);
+            return;
+        }
         SceneLocation loc = view.locate(field);
         OutlineFontFace face = face(loc);
-        if (face != null) TextFieldOverlay.build(out, field.key(), loc, face, TextControls.value(field), multiline(field), shown(field), caret);
+        if (face != null) TextFieldOverlay.build(out, field.key(), loc, face, TextControls.value(field), shown(field), caret);
     }
 
     /** 重ね描きに出す選択と未確定の文字: 変換の文字は、頁がキャレットを移していても、入る所に出す。 */
@@ -356,8 +385,8 @@ final class FieldEditor implements TargetEditor {
         SceneLocation loc = view.locate(field);
         if (loc == null) return null;
         OverlayOps out = new OverlayOps();
-        overlay(out, field, true);
-        float[] caret = OverlayOps.boundsOf(out.build(), field.key() + "_caret");
+        if (!multiline(field)) overlay(out, field, true);
+        float[] caret = multiline(field) ? areas.caret(field, cursor(field)) : OverlayOps.boundsOf(out.build(), field.key() + "_caret");
         return caret != null ? caret
                 : new float[] {loc.x() + loc.bL() + 4f, loc.y() + loc.bT() + 4f, 1f, Math.max(1f, loc.h() - loc.bT() - loc.bB() - 8f)};
     }

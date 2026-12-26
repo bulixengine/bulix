@@ -68,6 +68,23 @@ public final class ChunkedFlow {
         }
     }
 
+    /**
+     * 箱の最初の行を持つ匿名の行の塊（混在の流れ。前に流れの中のブロックがあれば最初の行はその中で、null）。{@code ::first-line} の掛かる行の塊を
+     * レイアウト（{@link BlockFlow}）・描画用の木・編集が同じ規則で決める。
+     */
+    public LayoutFragment firstLines() {
+        for (FlowChunk c : chunks) {
+            for (LayoutFragment f : c.frags) {
+                if (f.box == null) {
+                    if (f.lines != null) return f;
+                } else if (!f.box.style.facts.floating) {
+                    return null;
+                }
+            }
+        }
+        return null;
+    }
+
     /** 子の断片の総数。 */
     public int size() {
         int n = 0;

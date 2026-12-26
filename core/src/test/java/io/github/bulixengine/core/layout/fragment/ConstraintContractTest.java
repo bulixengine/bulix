@@ -24,14 +24,14 @@ class ConstraintContractTest {
         return b;
     }
 
-    /** 400 幅の包含ブロックの左 100 に float。BFC の箱の margin-left:10% は 400 の 10% = 40（残り幅 300 の 30 ではない）。 */
+    /** 400 幅の包含ブロックの左 100 に float。BFC の箱の margin-left:30% は 400 の 30% = 120（残り幅 300 の 90 ではない）で、float の幅に重なる。 */
     @Test
     void percentMarginOfFloatAvoidingBoxUsesContainingBlockWidth() {
         LayoutFragment r = root("<div style='width:400px'><div style='float:left;width:100px;height:50px'></div>"
-                + "<div id=b style='overflow:hidden;margin-left:10%;height:20px'></div></div>");
+                + "<div id=b style='overflow:hidden;margin-left:30%;height:20px'></div></div>");
         float[] b = at(r, "b");
-        assertEquals(140, b[0], EPS, "x = float 100 + 余白 40");
-        assertEquals(260, b[2], EPS, "幅 = 残り 300 - 余白 40");
+        assertEquals(120, b[0], EPS, "x = 余白 120（float 100 の右。足し合わせない。Chrome と同じ）");
+        assertEquals(280, b[2], EPS, "幅 = 400 - 余白 120");
     }
 
     /** padding の % も同じ。幅 auto の箱の border-box は残り幅いっぱい（padding を含む）で、中身が padding 40 を引いた分。 */

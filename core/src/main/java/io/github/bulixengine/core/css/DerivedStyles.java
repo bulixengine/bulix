@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.css;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -11,12 +12,38 @@ final class DerivedStyles {
     static final Object KEY_MARKER_OWNER = new Object(), KEY_MARKER_DECLARED = new Object();
     private static final String[] FIRST_LINE_PROPS = {
             CssProperty.COLOR, CssProperty.FONT_FAMILY, CssProperty.FONT_SIZE, CssProperty.FONT_STYLE,
-            CssProperty.FONT_WEIGHT, CssProperty.FONT_KERNING, CssProperty.LETTER_SPACING, CssProperty.LINE_HEIGHT,
+            CssProperty.FONT_WEIGHT, CssProperty.FONT_STRETCH, CssProperty.FONT_KERNING, CssProperty.FONT_VARIANT,
+            CssProperty.FONT_VARIANT_LIGATURES, CssProperty.FONT_FEATURE_SETTINGS, CssProperty.LETTER_SPACING, CssProperty.WORD_SPACING,
+            CssProperty.LINE_HEIGHT,
             CssProperty.TEXT_TRANSFORM, CssProperty.TEXT_DECORATION, CssProperty.TEXT_SHADOW, CssProperty.VERTICAL_ALIGN,
             CssProperty.WEBKIT_TEXT_STROKE_WIDTH, CssProperty.WEBKIT_TEXT_STROKE_COLOR};
 
+    /** UA の {@code ::marker} の規則（CSS Lists 3 付録 A）が決めるプロパティ。値は {@link #markerUa}。 */
+    static final List<String> MARKER_UA = List.of(CssProperty.UNICODE_BIDI, CssProperty.FONT_VARIANT, CssProperty.TEXT_TRANSFORM,
+            CssProperty.WHITE_SPACE_COLLAPSE, CssProperty.TEXT_WRAP_MODE);
+
     /**
-     * マーカーのスタイル（UA の {@code ::marker} の規則: 外側は {@code inline-block}・{@code white-space: pre}・{@code text-transform: none}）。
+     * UA の {@code ::marker} の規則の、プロパティ {@code property} の値: {@code unicode-bidi: isolate}・{@code font-variant-numeric: tabular-nums}・
+     * {@code text-transform: none}・{@code white-space: pre}（M8-16 ㉑）。{@code font-variant-numeric} は {@code font-variant} の成分として持つので、項目
+     * {@code item} から継ぐ成分に足す。
+     */
+    static String markerUa(String property, Style item) {
+        return switch (property) {
+            case CssProperty.UNICODE_BIDI -> "isolate";
+            case CssProperty.TEXT_TRANSFORM -> "none";
+            case CssProperty.WHITE_SPACE_COLLAPSE -> "preserve";
+            case CssProperty.TEXT_WRAP_MODE -> "nowrap";
+            default -> {
+                String inherited = item.cssProperty(CssProperty.FONT_VARIANT);
+                if (inherited == null || inherited.equals("normal")) yield "tabular-nums";
+                boolean spaced = inherited.contains("tabular-nums") || inherited.contains("proportional-nums"); // 項目の指定した数字の幅
+                yield spaced || inherited.equals("none") ? inherited : inherited + " tabular-nums";
+            }
+        };
+    }
+
+    /**
+     * マーカーのスタイル（外側は {@code inline-block}。UA の {@code ::marker} の規則は {@link #markerUa}）。
      * {@code text-align}・{@code text-align-last} は {@code ::marker} に当たらず（CSS Pseudo 4 §3.5 の表に無い）、持ち主から継がずに初期値にする
      * （WPT css-pseudo/marker-text-align-001。複数行のマーカー〈{@code list-style-type: "[m]\A longtext"}〉の行の揃えが項目の揃えに依らない）。
      * {@code text-indent} も同じく当たらず継がない（css-pseudo/marker-content-023。M8-16 ⑪。以前は項目の字下げをマーカーの行に当てた）。
@@ -24,8 +51,7 @@ final class DerivedStyles {
     static ComputedStyle markerFromOwner(ComputedStyle parent) {
         StyleTable tbl = CascadeState.start(parent.typed(), null); // 継承する値は ofOwned が親の型付きの群から写す
         tbl.putText(CssPropertyIndex.DISPLAY, "inline-block");
-        tbl.putText(CssPropertyIndex.WHITE_SPACE, "pre");
-        tbl.putText(CssPropertyIndex.TEXT_TRANSFORM, "none");
+        for (String p : MARKER_UA) tbl.put(p, markerUa(p, parent.typed()));
         tbl.putText(CssPropertyIndex.TEXT_ALIGN, "start");
         tbl.putText(CssPropertyIndex.TEXT_ALIGN_LAST, "auto");
         tbl.putText(CssPropertyIndex.TEXT_INDENT, "0");

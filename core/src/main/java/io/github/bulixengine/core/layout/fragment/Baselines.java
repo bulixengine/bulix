@@ -73,8 +73,8 @@ final class Baselines {
 
     /**
      * フォームの部品の文字のベースライン（border-box の上端から。M8-8 ⑤）: 内容ボックスの上端 {@code insetTop} から、行の高さ {@code lineH} の
-     * 並びのベースライン。1 行の部品（input・select）は内容ボックスの高さを行の高さに（Chrome の内側の編集の箱と同じく縦の中央）、textarea は
-     * 最初の行。描画と編集の重ね描きは断片に記録したこの値を読み、書体の指標から縦の位置を決め直さない。
+     * 並びのベースライン。1 行の部品（input・select）が使い、内容ボックスの高さを行の高さにする（Chrome の内側の編集の箱と同じく縦の中央）。
+     * 描画と編集の重ね描きは断片に記録したこの値を読み、書体の指標から縦の位置を決め直さない（textarea の中身は、ふつうの行に組む。M8-16 ⑳）。
      */
     static float controlText(FontFace face, FontStyle fs, float insetTop, float lineH) {
         return insetTop + runBaseline(face, fs, lineH);

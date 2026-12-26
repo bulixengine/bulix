@@ -36,22 +36,23 @@ final class LineOof {
     }
 
     /**
-     * 今の行の位置 {@code (x, y)} に流れの外の箱 {@code n} を積む（道 {@code path}）。{@code afterContent} はその前に行の中身があるか
-     * （元がブロック水準の箱は、中身の後ろなら次の行の頭）。
+     * 今の行の位置 {@code x} に流れの外の箱 {@code n} を積む（道 {@code path}）。{@code (dx, dy)} は囲むインラインの箱の相対位置のずれ（箱の中身と
+     * 一緒に静的位置もずれる。M8-16 ㉓）、{@code afterContent} はその前に行の中身があるか（元がブロック水準の箱は、中身の後ろなら次の行の頭）。
      */
-    void add(BoxNode n, float x, float y, OofPath path, boolean afterContent) {
-        if (!InlineItems.originallyInline(n)) {
+    void add(BoxNode n, float x, float dx, float dy, OofPath path, boolean afterContent) {
+        boolean block = !InlineItems.originallyInline(n);
+        if (block) {
             if (marks == null) marks = new BitSet();
             int k = 2 * (size() - lineStart);
             marks.set(k);
             if (afterContent) marks.set(k + 1);
         }
-        mutable().add(new OutOfFlow.Pending(n, x, y, Float.NaN, Float.NaN, 0, 0, -1, path));
+        mutable().add(new OutOfFlow.Pending(n, block ? dx : x + dx, dy, Float.NaN, Float.NaN, 0, 0, -1, path));
     }
 
     /**
      * 今の行の直接の箱を持ち主の座標にする: インライン水準の箱は行の中の位置に行の左端 {@code off}（float を避けた左端と揃えのずれ）を足し、
-     * 上端は行の最終の上端 {@code top}。右から左の行（{@code rtl}）では、行の中身の幅 {@code width} の右端から論理の位置を戻した点を箱の右の
+     * 上端は行の最終の上端 {@code top} に相対位置のずれを足す。右から左の行（{@code rtl}）では、行の中身の幅 {@code width} の右端から論理の位置を戻した点を箱の右の
      * 辺にする。ブロック水準の箱は内容ボックスの始めの辺（左、右から左なら {@code availW}。float を避けない）で、前に中身があれば行の下端
      * {@code bottom}（次の行の頭）。原子の中の箱を差し込む前に呼ぶ。
      */
@@ -59,8 +60,8 @@ final class LineOof {
         for (int i = lineStart, n = size(); i < n; i++) {
             OutOfFlow.Pending p = list.get(i);
             int k = 2 * (i - lineStart);
-            if (marks != null && marks.get(k)) list.set(i, p.at(rtl ? availW : 0, marks.get(k + 1) ? bottom : top, rtl));
-            else list.set(i, p.at(rtl ? off + width - p.x() : off + p.x(), top, rtl));
+            if (marks != null && marks.get(k)) list.set(i, p.at(rtl ? availW - p.x() : p.x(), p.y() + (marks.get(k + 1) ? bottom : top), rtl));
+            else list.set(i, p.at(rtl ? off + width - p.x() : off + p.x(), p.y() + top, rtl));
         }
         if (marks != null) marks.clear();
     }

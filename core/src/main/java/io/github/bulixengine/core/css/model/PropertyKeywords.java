@@ -59,13 +59,11 @@ public final class PropertyKeywords {
     /** {@code text-wrap-style}。 */
     public enum TextWrapStyle implements Keyword { AUTO, BALANCE, STABLE, PRETTY, AVOID_ORPHANS }
 
-    /**
-     * {@code white-space}（CSS Text 4 §3。{@code white-space-collapse} と {@code text-wrap-mode} の組。組は古い 1 語があればその語で
-     * 書く: {@code preserve nowrap} は {@code pre}）。
-     */
-    public enum WhiteSpace implements Keyword {
-        NORMAL, NOWRAP, PRE, PRE_WRAP, PRE_LINE, BREAK_SPACES, PRESERVE_BREAKS__NOWRAP, BREAK_SPACES__NOWRAP
-    }
+    /** {@code text-wrap-mode}（折り返すか。CSS Text 4 §6.3）。 */
+    public enum TextWrapMode implements Keyword { WRAP, NOWRAP }
+
+    /** {@code white-space-collapse}（空白の畳み方。CSS Text 4 §3.1）。 */
+    public enum WhiteSpaceCollapse implements Keyword { COLLAPSE, PRESERVE, PRESERVE_BREAKS, BREAK_SPACES }
 
     /** {@code word-break}。 */
     public enum WordBreak implements Keyword { NORMAL, BREAK_ALL, KEEP_ALL, MANUAL, AUTO_PHRASE, BREAK_WORD }
@@ -171,29 +169,6 @@ public final class PropertyKeywords {
         if (type == TextJustify.class) return text.equals("distribute") ? "inter-character" : text;
         if (type == GridAutoFlow.class) return text.equals("row dense") || text.equals("dense row") ? "dense" : text;
         if (type == ObjectFit.class) return text.equals("contain scale-down") || text.equals("scale-down contain") ? "scale-down" : text;
-        if (type == WhiteSpace.class) return whiteSpace(text);
         return text;
-    }
-
-    /** {@code white-space} の組（{@code collapse}・{@code preserve} などと {@code wrap}・{@code nowrap}）を 1 つの書き方へ。 */
-    private static String whiteSpace(String text) {
-        String collapse = "collapse";
-        boolean wrap = true;
-        for (String w : text.split(" ")) {
-            switch (w) {
-                case "collapse", "preserve", "preserve-breaks", "break-spaces" -> collapse = w;
-                case "wrap" -> wrap = true;
-                case "nowrap" -> wrap = false;
-                default -> {
-                    return text; // 古い 1 語（normal・pre など）
-                }
-            }
-        }
-        return switch (collapse) {
-            case "preserve" -> wrap ? "pre-wrap" : "pre";
-            case "preserve-breaks" -> wrap ? "pre-line" : "preserve-breaks nowrap";
-            case "break-spaces" -> wrap ? "break-spaces" : "break-spaces nowrap";
-            default -> wrap ? "normal" : "nowrap";
-        };
     }
 }

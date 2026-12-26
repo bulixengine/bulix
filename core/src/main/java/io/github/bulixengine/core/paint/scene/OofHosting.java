@@ -134,7 +134,7 @@ final class OofHosting {
                 placed.ops(), placed.children, placed.box, placed.frag, placed.node, placed.style, placed.display,
                 placed.bT, placed.bR, placed.bB, placed.bL, placed.pT, placed.pR, placed.pB, placed.pL,
                 nmT, nmR, nmB, nmL, placed.collapsedBorders, placed.tableBorders, placed.scrollWidth, placed.scrollHeight, placed.lineHeight, placed.reach,
-                placed.firstLine, placed.firstLineBgRect, null, follow, placed.stackingKind, placed.zIndex,
+                null, follow, placed.stackingKind, placed.zIndex,
                 placed.flags, placed.propagatedLayers, placed.routes, null);
     }
 }

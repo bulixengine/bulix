@@ -360,7 +360,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
             for (int i = 0; i < ls.length; i++) {
                 SceneLayer l = ls[i];
                 boolean painted = j < p.size() && p.get(j).layer == l;
-                if ((l.propagatedLayers & mask) == 0 && !l.hasDynamicBounds() && !l.def.valueControl()) {
+                if ((l.propagatedLayers & mask) == 0 && !l.hasDynamicBounds() && !l.def.paintsValue()) {
                     if (painted) j++;
                     continue;
                 }

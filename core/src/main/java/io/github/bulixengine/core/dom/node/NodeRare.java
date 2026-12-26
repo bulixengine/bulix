@@ -24,6 +24,8 @@ final class NodeRare {
     Object attachment;
     /** 文字の欄の選択（{@link TextControls#selection}。M6f-10）。 */
     TextControlSelection textSelection;
+    /** {@code <textarea>} の中に見せている未確定の文字（{@link TextControls#compose}。変換中でなければ null。M8-16 ⑳）。 */
+    TextControls.Preedit preedit;
     /** {@code <video>}・{@code <audio>} の今の {@code src} の再生の操作と様子（{@link MediaElementOps#playback}。M6f-7H-2）。 */
     io.github.bulixengine.core.media.MediaPlayback media;
     /** ホストの場面の要素の描き手（文書から借りる。{@link HtmlElement#hostDrawer}。M6a-10）。 */

@@ -1,0 +1,16 @@
+# decor.txt のうち、Chrome と違う形（1 行 1 つの HTML）。同じになったら InlineChromeParityTest が落ちるので消す。
+# 未対応: 最初の行が子のブロックの中にある箱の ::first-line（子のブロックの行に当てない。BlockFlow#layoutRun の LIMITATION）
+"<style>#d::first-line{background:cyan;color:transparent}</style><div id=d><p style=\"margin:0;padding:10px\">aa<br>b</p>cc</div>"
+# 未対応: ::first-line が変える値を、行の中の要素が持ち主と同じ値で宣言し直した形（宣言の有無でなく値の一致で継承と見なす。DerivedStyles#firstLineChild）
+"<style>#d::first-line{background:cyan;color:transparent;font-size:20px}</style><div id=d><u style=\"font-size:10px\">a</u> b</div>"
+"<style>#d::first-line{background:cyan;color:transparent;font-size:5px}</style><div id=d><u style=\"font-size:10px\">a</u> b</div>"
+"<style>#d::first-line{background:cyan;color:transparent;font-size:20px;line-height:1}</style><div id=d><u style=\"font-size:10px\">a</u> b</div>"
+# わざと違える: 入れ子の text-top は親のインライン箱の内容領域の上端に揃える（CSS 2.2 §10.8.1）。Chrome は負の行間で親の行の箱の上端に揃える
+"<div style=\"font-size:10px;line-height:5px;padding:20px 0\">a <span class=y style=\"vertical-align:text-top;font-size:20px\">a<u style=\"vertical-align:text-top\">a</u></span> a</div>"
+# わざと違える: 右から左の行の中の流れの外の箱の静的位置は、包含ブロックの始めの辺（右）を前後の字の境目に置く（CSS Position 3 §4.1）。Chrome は左の辺を置く
+"<div style=\"background:yellow;direction:rtl;padding:10px 0\">a<span style=\"position:relative;left:10px\"><b style=\"font-weight:400\"><i class=a style=\"position:absolute\"></i></b></span>c</div>"
+"<div style=\"background:yellow;direction:rtl;padding:10px 0\">a<span style=\"position:relative;left:10px;top:10px\"><b style=\"font-weight:400\"><i class=a style=\"position:absolute\"></i></b></span>c</div>"
+"<div style=\"background:yellow;direction:rtl;padding:10px 0\">a<span style=\"position:relative;right:10px\"><b style=\"font-weight:400\"><i class=a style=\"position:absolute\"></i></b></span>c</div>"
+"<div style=\"background:yellow;direction:rtl;padding:10px 0\">a<span style=\"position:relative;left:10px\"><b style=\"font-weight:400\"><i class=a style=\"position:fixed\"></i></b></span>c</div>"
+"<div style=\"background:yellow;direction:rtl;padding:10px 0\">a<span style=\"position:relative;left:10px;top:10px\"><b style=\"font-weight:400\"><i class=a style=\"position:fixed\"></i></b></span>c</div>"
+"<div style=\"background:yellow;direction:rtl;padding:10px 0\">a<span style=\"position:relative;right:10px\"><b style=\"font-weight:400\"><i class=a style=\"position:fixed\"></i></b></span>c</div>"

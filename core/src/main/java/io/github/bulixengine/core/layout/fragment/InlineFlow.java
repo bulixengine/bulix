@@ -7,6 +7,7 @@ import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.TabSize;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.StyleFacts;
+import io.github.bulixengine.core.css.model.PropertyKeywords;
 import io.github.bulixengine.core.kernel.LayoutUnit;
 import io.github.bulixengine.core.text.LineBreaker;
 import io.github.bulixengine.core.text.model.FontFace;
@@ -38,40 +39,33 @@ public final class InlineFlow {
 
     private InlineFlow() { }
 
-    /** 整形の結果。{@code height} は行の高さの和。{@code pending} は中の流れの外の箱の静的位置（内容ボックス基準）。 */
-    record Result(LineFragment[] lines, float height, List<OutOfFlow.Pending> pending) { }
+    /**
+     * 整形の結果。{@code height} は行の高さの和。{@code pending} は中の流れの外の箱の静的位置、{@code floats} は行の中の float（文書の順。どちらも
+     * 内容ボックス基準）、{@code space} はその float を足した除外領域。
+     */
+    record Result(LineFragment[] lines, float height, List<OutOfFlow.Pending> pending, List<LineFloats.Put> floats, Floats.Space space) { }
 
     /**
-     * {@code kids} を幅 {@code availW} で行に組む。{@code container} は行の支柱（strut）と揃えの持ち主。{@code prior} は持ち主の
-     * 前回の断片（行に置いた原子の候補を引く。無ければ null）。
+     * {@code kids} の、インラインの中のブロックで割った内容の区間 {@code segment}（{@link InlineItems}。0 が最初のブロックの前）を、幅
+     * {@code availW} で float（{@code around}）を避けて行に組む。{@code container} は行の支柱（strut）と揃えの持ち主、{@code firstLine} は
+     * {@code ::first-line} のスタイル（無ければ null）、{@code prior} は持ち主の前回の断片（行に置いた原子の候補を引く。無ければ null）、
+     * {@code pctH} は行に置く原子・float の % の高さの基準（容器の確定した内容の高さ。不定なら NaN）、{@code first} は {@code kids} が容器の
+     * 最初の行を含むか（字下げが掛かる）、{@code marker} は容器の外側のマーカーの断片（最初の行が高さに収める。無ければ null）。
      */
-    static Result layout(List<BoxNode> kids, Style container, float availW, LayoutFragment prior, LayoutSession s) {
-        return layout(kids, container, null, availW, prior, Floats.Space.EMPTY, 0, Float.NaN, s);
-    }
-
-    /**
-     * float を避けて組む（{@code exc} は容器の内容ボックス基準、{@code originY} はこの行の並びの上端の容器での位置、{@code pctH} は行に置く
-     * 原子の % の高さの基準〔容器の確定した内容の高さ。不定なら NaN〕）。
-     */
-    static Result layout(List<BoxNode> kids, Style container, Style firstLine, float availW, LayoutFragment prior, Floats.Space exc,
-                         float originY, float pctH, LayoutSession s) {
-        return layout(kids, container, firstLine, availW, prior, exc, originY, pctH, 0, s);
-    }
-
-    /** インラインの中のブロックで割った内容の区間 {@code segment} だけを組む（{@link InlineItems}。0 が最初のブロックの前）。 */
-    static Result layout(List<BoxNode> kids, Style container, Style firstLine, float availW, LayoutFragment prior, Floats.Space exc,
-                         float originY, float pctH, int segment, LayoutSession s) {
+    static Result layout(List<BoxNode> kids, Style container, Style firstLine, float availW, LayoutFragment prior, Floats.Around around,
+                         float pctH, int segment, boolean first, LayoutFragment marker, LayoutSession s) {
         InlineItems items = InlineItemsBuilder.build(kids, container.facts.whiteSpace); // IFC の項目の列（組み直しても同じ。M8-6 ②）
         InlineBidi bidi = InlineBidi.of(items, container); // 段落の双方向の段（組み直しても同じ。M8-6 ①）
-        Result r = build(container, firstLine, availW, prior, exc, originY, 0, pctH, items, segment, bidi, s);
+        boolean indents = first && segment == 0;
+        Result r = build(container, firstLine, availW, prior, around, 0, pctH, items, segment, indents, marker, bidi, s);
         int n = r.lines.length;
-        if (n < 2 || n > 10 || !balanced(container) || !exc.isEmpty() || !balanceable(items)) return r; // 原子の中の流れの外の箱は組み直すたびに渡し直す
+        if (n < 2 || n > 10 || !balanced(container) || !balanceable(items)) return r; // 原子の中の流れの外の箱は組み直すたびに渡し直す
         // text-wrap: balance（CSS Text 4 §6.1）: 行数を変えずに、折り返しの判定の幅をできるだけ狭めて組み直す（旧 FlowBuilder.balanceLines。
         // 狭める量は 1px 単位まで二分探索）。行の幅と揃えは元のまま
         float lo = 0, hi = availW;
         for (int iter = 0; iter < 12 && hi - lo > 1f; iter++) {
             float mid = (lo + hi) / 2;
-            Result t = build(container, firstLine, availW, prior, exc, originY, mid, pctH, items, segment, bidi, s);
+            Result t = build(container, firstLine, availW, prior, around, mid, pctH, items, segment, indents, marker, bidi, s);
             if (t.lines.length == n) {
                 lo = mid;
                 r = t;
@@ -82,35 +76,34 @@ public final class InlineFlow {
         return r;
     }
 
-    private static Result build(Style container, Style firstLine, float availW, LayoutFragment prior, Floats.Space exc, float originY,
-                                float shrink, float pctH, InlineItems items, int segment, InlineBidi bidi, LayoutSession s) {
-        InlineLineBuilder b = new InlineLineBuilder(container, firstLine, availW, prior, exc, originY, shrink, pctH, items, segment, bidi, s);
+    private static Result build(Style container, Style firstLine, float availW, LayoutFragment prior, Floats.Around around, float shrink,
+                                float pctH, InlineItems items, int segment, boolean indents, LayoutFragment marker, InlineBidi bidi, LayoutSession s) {
+        InlineLineBuilder b = new InlineLineBuilder(container, firstLine, availW, prior, around, shrink, pctH, items, segment, indents, marker, bidi, s);
         b.run();
         return b.finish();
     }
 
-    /** {@code text-wrap: balance} / {@code text-wrap-style: balance}。 */
+    /** 折り返す行の長さを揃えるか（{@code text-wrap-style: balance}）。 */
     static boolean balanced(Style st) {
-        if (st.inherited.textWrapStyle == io.github.bulixengine.core.css.model.PropertyKeywords.TextWrapStyle.BALANCE) return true;
-        return st.inherited.textWrap != null && st.inherited.textWrap.balanced();
+        return st.inherited.textWrapStyle == PropertyKeywords.TextWrapStyle.BALANCE && st.facts.whiteSpace.wraps();
     }
 
     /** 組み直しても副作用の無い並び（float・流れの外の箱を含まない）か。 */
     private static boolean balanceable(InlineItems items) {
         for (int i = 0; i < items.size; i++) {
             byte k = items.kind(i);
-            if (k == InlineItems.OOF || k == InlineItems.SPLIT && Floats.is(items.box(i))) return false;
+            if (k == InlineItems.OOF || k == InlineItems.FLOAT) return false;
         }
         return true;
     }
 
     /**
-     * {@code kids}（持ち主のスタイル {@code container}）の内在サイズ（内容ボックスの幅）。{@code ctx} は原子（インラインブロックほか）の内容の
-     * 内在サイズの文脈。
+     * {@code kids}（持ち主のスタイル {@code container}）の内在サイズ（内容ボックスの幅）。{@code firstLine} は容器の最初の行を含むか（字下げが掛かる）、
+     * {@code ctx} は原子（インラインブロックほか）の内容の内在サイズの文脈。
      */
-    static MinMaxSizes minMax(List<BoxNode> kids, Style container, MinMaxContext ctx, LayoutSession s) {
+    static MinMaxSizes minMax(List<BoxNode> kids, Style container, boolean firstLine, MinMaxContext ctx, LayoutSession s) {
         InlineItems items = InlineItemsBuilder.build(kids, container.facts.whiteSpace);
-        return new InlineMeasure(ctx, InlineBidi.of(items, container), s).measure(items);
+        return new InlineMeasure(container, ctx, InlineBidi.of(items, container), s).measure(items, firstLine);
     }
 
     /** 1 行の高さ（{@code line-height}。{@code normal} は書体の推奨値）。 */
@@ -122,6 +115,20 @@ public final class InlineFlow {
             case ComputedStyle.LH_PERCENT, ComputedStyle.LH_EM, ComputedStyle.LH_NUMBER -> LayoutUnit.snap(f.lineHeightValue * fs.fontSizePx());
             default -> LayoutUnit.snap(face.normalLineHeight(fs));
         };
+    }
+
+    /**
+     * 箱 {@code owner} の {@code ::first-line} の背景を塗る、最初の行 {@code l} の範囲 {x, y, 幅, 高さ}（行の原点から。中身が無ければ null）: 根の
+     * インラインの箱の分で、横は字下げを除いた行の中身、縦は {@code ::first-line} の書体の内容領域（行の高さではない。CSS Pseudo 4 §2.2・
+     * CSS 2.2 §10.6.1。M8-16 ㉓。以前は字下げと行の高さの全体を塗った）。{@code availW} は内容の幅。
+     */
+    public static float[] firstLineBox(BoxNode owner, LineFragment l, float availW, LayoutSession s) {
+        Style line = owner.firstLine();
+        FontFace face = s.face(line);
+        float asc = face.ascent(line.facts.fontStyle), h = asc + face.descent(line.facts.fontStyle);
+        if (Baselines.central(line, s.writingMode())) asc = h / 2; // 中央のベースラインは em の箱の真ん中
+        float indent = textIndent(owner.style, availW, s), w = l.width() - indent;
+        return w > 0 && h > 0 ? new float[]{l.x() + (LineAlign.rtl(owner.style) ? 0 : indent), l.y() + l.baseline() - asc, w, h} : null;
     }
 
     /** {@code text-indent}（宣言が無ければ 0。% は {@code availW} が基準）。 */
@@ -167,12 +174,14 @@ public final class InlineFlow {
     }
 
     /**
-     * タブの間隔（{@code tab-size}。数なら空白の幅の倍数、長さならその px。既定は 8）。空白の幅 {@code space} は {@code letter-spacing}・
-     * {@code word-spacing} を含む（CSS Text 3 §4.2。M8-16 ⑰。以前は書体の送りだけで、{@code word-spacing} のある行のタブが短かった）。
+     * タブの間隔（タブを書いた箱の {@code tab-size}。数なら空白の幅の倍数、長さならその px。既定は 8）。空白の幅は行を持つブロックの容器
+     * {@code container} のもので、{@code letter-spacing}・{@code word-spacing} を含む（CSS Text 3 §4.2。M8-16 ⑰⑲。以前はタブを書いた箱の
+     * 書体の空白で、大きな字の箱のタブの位置が行ごとにそろわなかった）。
      */
-    static float tabWidth(Style st, float space, FontStyle fs, LayoutSession s) {
-        TabSize ts = st.inherited.tabSize;
-        return ts == null ? 8 * space : ts.px(space, s.viewportW(), s.viewportH(), fs.fontSizePx(), st.inherited.rootFontSizePx);
+    static float tabWidth(TextRun.Metrics m, Style container, LayoutSession s) {
+        TabSize ts = m.style().inherited.tabSize;
+        float space = TextRun.spaceWidth(container, s.face(container), s);
+        return ts == null ? 8 * space : ts.px(space, s.viewportW(), s.viewportH(), m.fs().fontSizePx(), m.style().inherited.rootFontSizePx);
     }
 
     /**

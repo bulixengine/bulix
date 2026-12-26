@@ -252,7 +252,14 @@ class StyleFactsTest {
                 {"break-spaces", WhiteSpace.BREAK_SPACES}, {"prex", WhiteSpace.NORMAL}, {"x", WhiteSpace.NORMAL}};
         for (Object[] c : spaces) {
             assertEquals(c[1], WhiteSpace.of((String) c[0]), String.valueOf(c[0]));
-            assertEquals(c[1], (c[0] == null ? facts() : facts(CssProperty.WHITE_SPACE, (String) c[0])).whiteSpace, String.valueOf(c[0]));
+        }
+        Object[][] pairs = {{"collapse", "wrap", WhiteSpace.NORMAL}, {"collapse", "NoWrap", WhiteSpace.NOWRAP}, {"preserve", "nowrap", WhiteSpace.PRE},
+                {"\tpreserve\n", "wrap", WhiteSpace.PRE_WRAP}, {"preserve-breaks", "wrap", WhiteSpace.PRE_LINE},
+                {"preserve-breaks", "nowrap", WhiteSpace.PRESERVE_BREAKS_NOWRAP}, {"break-spaces", "wrap", WhiteSpace.BREAK_SPACES},
+                {"break-spaces", "nowrap", WhiteSpace.PRE}, {"x", "x", WhiteSpace.NORMAL}};
+        assertEquals(WhiteSpace.NORMAL, facts().whiteSpace);
+        for (Object[] c : pairs) {
+            assertEquals(c[2], facts(CssProperty.WHITE_SPACE_COLLAPSE, (String) c[0], CssProperty.TEXT_WRAP_MODE, (String) c[1]).whiteSpace, c[0] + " " + c[1]);
         }
         Object[][] breaks = {{null, WordBreak.NORMAL}, {"normal", WordBreak.NORMAL}, {"break-all", WordBreak.BREAK_ALL},
                 {"KEEP-ALL", WordBreak.KEEP_ALL}, {"break-word", WordBreak.NORMAL}, {"x", WordBreak.NORMAL}};
@@ -273,8 +280,10 @@ class StyleFactsTest {
             assertEquals(c[1], f.overflowWrapBreaks, String.join(" ", (String[]) c[0]));
             assertEquals(c[2], f.overflowWrapAnywhere, String.join(" ", (String[]) c[0]));
         }
-        assertTrue(facts(CssProperty.TEXT_OVERFLOW, "ellipsis").ellipsis);
-        assertFalse(facts(CssProperty.TEXT_OVERFLOW, "clip").ellipsis);
+        assertEquals("…", facts(CssProperty.TEXT_OVERFLOW, "ellipsis", CssProperty.OVERFLOW_X, "hidden").overflowMark);
+        assertNull(facts(CssProperty.TEXT_OVERFLOW, "ellipsis").overflowMark, "overflow: visible の箱は切らない");
+        assertNull(facts(CssProperty.TEXT_OVERFLOW, "clip", CssProperty.OVERFLOW_X, "hidden").overflowMark);
+        assertEquals("a  b c", facts(CssProperty.TEXT_OVERFLOW, "\"a  b\\a\\c c\"", CssProperty.OVERFLOW_X, "hidden").overflowMark, "空白はそのまま、改行の並びは空白 1 つ");
         for (String rtl : new String[]{"rtl", "RTL", " Rtl "}) assertTrue(facts(CssProperty.DIRECTION, rtl).rtl, rtl);
         for (String ltr : new String[]{"ltr", "bogus", ""}) assertFalse(facts(CssProperty.DIRECTION, ltr).rtl, ltr);
         assertFalse(facts().rtl);

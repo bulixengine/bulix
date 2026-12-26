@@ -197,6 +197,108 @@ class ListMarkerTest {
         assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc));
     }
 
+    /** 項目の中の項目は、間に自分の一覧（{@code ol}・{@code ul}・{@code contain: style}）が無ければ同じ番号の続き（CSS Lists 3 §4.4。M8-16 ㉑）。 */
+    @Test
+    void itemsInsideItemsContinueTheSameNumbers() {
+        SpikeView v = view("<ol><li id=a>a<section id=box><li id=b>b</li></section></li><div><section><li id=c>c</li></section></div>"
+                + "<li id=d>d<ol><li id=e>e</li></ol></li><li id=f>f</li></ol>"
+                + "<ol reversed><li id=g>g<section><li id=h>h</li></section></li><li id=i>i</li></ol>");
+        assertEquals(List.of("1. ", "2. ", "3. ", "4. ", "1. ", "5. "), markers(v.frame(), "a", "b", "c", "d", "e", "f"));
+        assertEquals(List.of("3. ", "2. ", "1. "), markers(v.frame(), "g", "h", "i"));
+        HtmlElement li = HtmlElement.create("li");
+        li.updateTextContent("new");
+        v.byId("box").appendChild(li);
+        LayoutFragment inc = v.frame();
+        assertEquals(List.of("1. ", "2. ", "4. ", "5. ", "1. ", "6. "), markers(inc, "a", "b", "c", "d", "e", "f"), "中に足した項目が後ろの全てを進める");
+        assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc));
+        ((HtmlElement) v.byId("box")).setAttribute("style", "contain:style");
+        inc = v.frame();
+        assertEquals(List.of("1. ", "1. ", "2. ", "3. "), markers(inc, "a", "b", "c", "d"), "contain: style の中の番号は外へ出ない");
+        assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc));
+        v.byId("a").parent().removeChild(v.byId("a"));
+        inc = v.frame();
+        assertEquals(List.of("1. ", "2. ", "3. "), markers(inc, "c", "d", "f"));
+        assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc));
+    }
+
+    /** {@code details} の中の項目も、外の一覧の番号の続き（開いているときだけ箱があり、数える）。 */
+    @Test
+    void itemsInsideOpenDetailsAreCounted() {
+        SpikeView v = view("<ol><li id=a>a</li><details id=d><summary>s</summary><li id=b>b</li></details><li id=c>c</li></ol>");
+        assertEquals(List.of("1. ", "2. "), markers(v.frame(), "a", "c"));
+        ((HtmlElement) v.byId("d")).setAttribute("open", "");
+        LayoutFragment inc = v.frame();
+        assertEquals(List.of("1. ", "2. ", "3. "), markers(inc, "a", "b", "c"));
+        assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc));
+    }
+
+    /** {@code ::before}・{@code ::after} も {@code display: list-item} ならマーカーを持ち、要素の項目と同じ番号で数える（M8-16 ㉑）。 */
+    @Test
+    void generatedListItemsHaveMarkers() {
+        SpikeView v = view("<style>.x::before,.x::after{content:'c';display:list-item;list-style-type:decimal}</style><ol><li id=a>a</li><div id=x class=x>m</div><li id=b>b</li></ol>");
+        LayoutFragment r = v.frame();
+        List<String> found = new ArrayList<>();
+        InlineTextTest.frag(r, "x").flow.forEach((c, x, y) -> {
+            if (c.oof != null) for (PlacedFragment p : c.oof) if (p.frag().box.pseudo.marker()) found.add(text(p.frag()));
+        });
+        assertEquals(List.of("2. ", "3. "), found);
+        assertEquals(List.of("1. ", "4. "), markers(r, "a", "b"));
+        ((HtmlElement) v.byId("x")).setAttribute("class", "");
+        assertEquals(List.of("1. ", "2. "), markers(v.frame(), "a", "b"));
+        assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(v.frame()));
+    }
+
+    /** UA の {@code ::marker} の規則（CSS Lists 3 付録 A）: 字の変換・空白・双方向の分離・数字の幅は項目から継がない（M8-16 ㉑）。 */
+    @Test
+    void theMarkerKeepsItsUaStyle() {
+        LayoutFragment r = view("<ol style='list-style-type:lower-alpha;text-transform:uppercase;white-space:normal;padding-left:40px;text-indent:30px'><li id=a>x</li></ol>").frame();
+        PlacedFragment m = outside(r, "a");
+        assertNotNull(m);
+        assertEquals("a. ", text(m.frag()));
+        assertEquals(-m.frag().width, m.x(), EPS, "字下げは項目の行だけ");
+        assertEquals("isolate", m.frag().box.style.cssProperty("unicode-bidi"));
+        assertEquals("preserve", m.frag().box.style.cssProperty("white-space-collapse"));
+        assertTrue(m.frag().box.style.cssProperty("font-variant").contains("tabular-nums"));
+    }
+
+    private static final String IMAGE = "url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2712%27%20height%3D%2730%27%2F%3E)";
+
+    /** 画像のマーカーは後ろに 7px の余白を持ち、最初の行が高さに収める（行が子のブロックの中なら中身を下げる。Chrome 159 の実測。M8-16 ㉓）。 */
+    @Test
+    void anImageMarkerMakesRoomOnTheFirstLine() {
+        SpikeView v = view("<ul id=u style='padding-left:40px'><li id=a>x</li><li id=b><p id=p style='margin:0'>x</p></li><li id=c></li><li id=t>x<br>y</li></ul>");
+        v.frame();
+        ((HtmlElement) v.byId("u")).setAttribute("style", "padding-left:40px;list-style-image:" + IMAGE);
+        LayoutFragment r = v.frame();
+        assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(r));
+        float below = 20 - InlineTextTest.frag(view("<p id=q>x</p>").frame(), "q").firstBaseline; // 行のベースラインより下
+        for (String id : new String[]{"a", "b", "c"}) {
+            PlacedFragment m = outside(r, id);
+            assertNotNull(m, id);
+            assertEquals(-19, m.x(), EPS, "12px の画像と 7px の余白");
+            assertEquals(0, m.y(), EPS, "項目の上へはみ出さない: " + id);
+            assertEquals(30 + below, InlineTextTest.frag(r, id).height, EPS, id);
+        }
+        assertEquals(30 + below + 20, InlineTextTest.frag(r, "t").height, EPS, "2 行目は元の高さ");
+    }
+
+    /** {@code display: inline list-item} はマーカーで始まるインライン（いつも内側）で、行の中に割れる（M8-16 ㉓。以前はブロックになった）。 */
+    @Test
+    void anInlineListItemStartsWithItsMarker() {
+        SpikeView v = view("<ol><li id=a>a</li></ol><p id=p style='width:300px'>x<span id=s style='display:inline list-item;list-style-type:\"* \"'>one two</span>y</p>");
+        LayoutFragment r = v.frame();
+        LineFragment l = InlineTextTest.frag(r, "p").lines[0];
+        assertEquals(1, l.atoms().length);
+        assertEquals("* ", text(l.atoms()[0].frag()));
+        List<float[]> s = SpikeView.spans(r, "s");
+        assertEquals(1, s.size());
+        FontStyle fs = InlineTextTest.frag(r, "p").box.style.facts.fontStyle;
+        assertEquals(FontFace.FALLBACK.advance("* one two", fs), s.get(0)[2], EPS);
+        ((HtmlElement) v.byId("s")).setAttribute("style", "display:inline");
+        assertEquals(0, InlineTextTest.frag(v.frame(), "p").lines[0].atoms().length);
+        assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(v.frame()));
+    }
+
     @Test
     void closedDetailsShowsOnlyTheSummaryWithADisclosureMarker() {
         SpikeView v = view("<details id=d><summary id=s>sum</summary><div id=c style='height:30px'>body</div></details>");

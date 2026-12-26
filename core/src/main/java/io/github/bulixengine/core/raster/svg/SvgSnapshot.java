@@ -62,8 +62,11 @@ public final class SvgSnapshot {
     /** 部分木の外を指した id（引けなかったものを含む）。 */
     private final String[] outsideIds;
 
+    /** 画像としての SVG の文書か（根の背景を描き手が塗る。文書の中の {@code <svg>} の背景は箱が塗る）。 */
+    final boolean document;
+
     private SvgSnapshot(HtmlNode root, Map<HtmlNode, Map<String, String>> declared, long signature, Map<String, Image> images, boolean external,
-                        List<HtmlNode> outside, String[] outsideIds) {
+                        List<HtmlNode> outside, String[] outsideIds, boolean document) {
         this.root = root;
         this.declared = declared;
         this.signature = signature;
@@ -71,6 +74,7 @@ public final class SvgSnapshot {
         this.external = external;
         this.outside = outside;
         this.outsideIds = outsideIds;
+        this.document = document;
     }
 
     /** 文書の外の画像を引かない写し（{@link #copyOf(HtmlNode, StyleSheet, Function, SvgSnapshot)} の {@code images} が null）。 */
@@ -115,13 +119,13 @@ public final class SvgSnapshot {
             copies.add(c);
         }
         return new SvgSnapshot(copy, declared.isEmpty() ? Map.of() : Collections.unmodifiableMap(declared), signature, found, !urls.isEmpty(),
-                List.copyOf(copies), outside.ids().toArray(String[]::new));
+                List.copyOf(copies), outside.ids().toArray(String[]::new), false);
     }
 
     /** 画像の SVG の木 {@code root}（文書に属さない。写さない）と、その SVG 自身の {@code <style>} の規則。画像の文書は外の資源を引かない。 */
     static SvgSnapshot ofImage(HtmlNode root, StyleSheet sheet) {
         Map<HtmlNode, Map<String, String>> declared = SvgCascade.of(root, sheet);
-        return new SvgSnapshot(root, declared, signatureOf(root, declared), Map.of(), false, List.of(), new String[0]);
+        return new SvgSnapshot(root, declared, signatureOf(root, declared), Map.of(), false, List.of(), new String[0], true);
     }
 
     /**

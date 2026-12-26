@@ -31,11 +31,29 @@ public final class BoxNode {
      */
     public enum Pseudo {
         NONE, BEFORE, AFTER, MARKER, ANONYMOUS,
+        /** {@code display: list-item} の {@code ::before} / {@code ::after} のマーカー（{@code ::before::marker}。CSS Pseudo 4 §4.1。M8-16 ㉑）。 */
+        BEFORE_MARKER, AFTER_MARKER,
         /** {@code ::first-letter} の箱とその中の文字（M8-16。{@link FirstLetterBoxes}。文字の箱の節は持ち主、中の文字の節は元の文字の節）。 */
-        FIRST_LETTER;
+        FIRST_LETTER,
+        /** {@code <textarea>} の中身: 見えている値の文字（M8-16 ⑳。{@link PseudoBoxes#value}。節は欄で、欄の子の文字〔既定の値〕は箱を持たない）。 */
+        VALUE,
+        /** あふれた行の末に描く文字列と、切って見えない原子の入れ物（{@code text-overflow}。{@link #overflowPart}。箱の木には現れない。M8-16 ㉒）。 */
+        ELLIPSIS,
+        /** {@code ::first-line} の背景を描く、最初の行の箱（{@link #firstLinePart}。箱の木には現れない。M8-16 ㉓）。 */
+        FIRST_LINE;
 
         /** 生成した箱の層の鍵に入れる名前（小文字。鍵を作るたびに名前を変換しない）。 */
         public final String keyName = name().toLowerCase(java.util.Locale.ROOT);
+
+        /** この種類の箱（要素なら {@link #NONE}）が {@code list-item} のときの、マーカーの種類。 */
+        Pseudo markerOf() {
+            return this == BEFORE ? BEFORE_MARKER : this == AFTER ? AFTER_MARKER : MARKER;
+        }
+
+        /** どれかの箱のマーカーか。 */
+        public boolean marker() {
+            return this == MARKER || this == BEFORE_MARKER || this == AFTER_MARKER;
+        }
     }
 
     /** 元の DOM の節（文書の根も含む）。疑似要素の箱では持ち主の要素。 */
@@ -181,10 +199,10 @@ public final class BoxNode {
         this.children = children;
         this.pseudo = pseudo;
         BoxNode marker = extras.marker();
-        BoxNode lead = marker != null && MarkerBoxes.inside(style) ? marker : null;
+        BoxNode lead = marker != null && MarkerBoxes.inside(kind, style) ? marker : null;
         BoxChildren raw = before == null && after == null && lead == null ? children : BoxChildren.withPseudos(lead, before, children, after);
         BoxChildren fixed = TableBoxes.fixup(node, style, kind, raw, prevFlow);
-        this.flow = extras.firstLetter() != null ? FirstLetterBoxes.split(fixed, extras.firstLetter(), node, prevFlow) : fixed;
+        this.flow = extras.firstLetter() != null ? FirstLetterBoxes.split(fixed, extras.firstLetter(), extras.images(), node, prevFlow) : fixed;
         this.role = BoxRole.of(node, pseudo, kind);
         this.def = pseudo != Pseudo.NONE || node == null ? (kind == BoxKind.TEXT ? StandardElements.TEXT : StandardElements.GENERIC)
                 : node.definition();
@@ -215,6 +233,21 @@ public final class BoxNode {
         this.role = pseudo == source.pseudo ? source.role : BoxRole.NONE;
         this.def = pseudo == source.pseudo ? source.def : StandardElements.TEXT;
         this.layout = this;
+    }
+
+    /**
+     * ブロックコンテナ {@code owner} のあふれた行（{@code text-overflow}。M8-16 ㉒）のために描く側が足す箱: 行の末に描く文字列 {@code text}、または
+     * （null なら）切って見えない原子の入れ物。書式は {@code style}。箱の木には入れず、描く側が行の記録（{@code LineCut}）から作る。
+     */
+    public static BoxNode overflowPart(BoxNode owner, Style style, String text) {
+        return new BoxNode(owner.node, style, text != null ? BoxKind.TEXT : BoxKind.INLINE, text, BoxChunk.EMPTY, Pseudo.ELLIPSIS, null, null,
+                BoxExtras.NONE, null);
+    }
+
+    /** ブロックコンテナ {@code owner} の {@code ::first-line} の背景を描く箱（{@link #overflowPart} と同じく描く側が足す。画像の写しは持ち主のもの。M8-16 ㉓）。 */
+    public static BoxNode firstLinePart(BoxNode owner) {
+        return new BoxNode(owner.node, owner.firstLine(), BoxKind.INLINE, null, BoxChunk.EMPTY, Pseudo.FIRST_LINE, null, null,
+                BoxExtras.images(owner.extras.images()), null);
     }
 
     /** 写しなら元の箱、それ以外は自分（{@link #original}）。 */
@@ -272,10 +305,15 @@ public final class BoxNode {
 
     /**
      * 文字の節の、整える前の DOM の文字列（箱を作るときに写した値。{@link #text} の元。ほかの箱は null）。編集が、見える文字と節の中の位置を
-     * 対応させるのに読む（M6a-9）。
+     * 対応させるのに読む（M6a-9）。{@code <textarea>} の中身（{@link Pseudo#VALUE}）なら、見えている値。
      */
     public String source() {
-        return (identity & TEXT_NODE) != 0 ? copied : null;
+        return (identity & TEXT_NODE) != 0 ? copied : pseudo == Pseudo.VALUE ? values.text() : null;
+    }
+
+    /** 編集できる文字を持たない生成した箱か（{@code ::first-letter} の文字と {@code <textarea>} の中身は、生成した箱でも編集する文字）。 */
+    public boolean uneditable() {
+        return pseudo != Pseudo.NONE && pseudo != Pseudo.FIRST_LETTER && pseudo != Pseudo.VALUE;
     }
 
     /** 作者の {@code id}（箱を作るときに写した値。無ければ空）。 */
@@ -308,7 +346,7 @@ public final class BoxNode {
     /** {@link #flow} に足した疑似要素の箱（{@code ::before} / {@code ::after}。{@code ::marker} は {@link #marker}。無ければ null）。 */
     public BoxNode pseudoChild(Pseudo which) {
         if (which == Pseudo.MARKER) return extras.marker();
-        if (flow == children) return null;
+        if (flow == children || pseudo != Pseudo.NONE) return null; // 疑似要素の中の文字は、持ち主と同じ種類を名乗る
         BoxNode p = pseudoIn(flow, which);
         return p != null ? p.original() : null; // ::first-letter の道の写しは元の箱
     }
@@ -317,7 +355,7 @@ public final class BoxNode {
     private static BoxNode pseudoIn(BoxChildren kids, Pseudo which) {
         if (kids.size() == 0) return null;
         if (which == Pseudo.BEFORE) {
-            int first = kids.get(0).pseudo == Pseudo.MARKER ? 1 : 0;
+            int first = kids.get(0).markerBox() ? 1 : 0;
             if (kids.size() <= first) return null;
             BoxNode b = kids.get(first);
             return wraps(b) ? pseudoIn(b.children, which) : b.pseudo == which ? b : null;
@@ -349,9 +387,9 @@ public final class BoxNode {
         return pseudo == Pseudo.FIRST_LETTER;
     }
 
-    /** {@code ::marker} の箱か（{@link Pseudo#MARKER}。描画が子の並びの先頭に置く外側のマーカー）。 */
+    /** {@code ::marker} の箱か（{@link Pseudo#marker}。描画が子の並びの先頭に置く外側のマーカー）。 */
     public boolean markerBox() {
-        return pseudo == Pseudo.MARKER;
+        return pseudo.marker();
     }
 
     /** 表の匿名の箱か（{@link Pseudo#ANONYMOUS}）。 */

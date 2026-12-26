@@ -112,6 +112,17 @@ public final class TextEditing {
         }
     }
 
+    /** 修飾キー {@code mods} が、移動と削除を単語ごと（{@code Home}・{@code End} なら全体）にするか。 */
+    static boolean byWord(int mods) {
+        return (mods & (KeyCodes.MOD_CONTROL | KeyCodes.MOD_ALT)) != 0;
+    }
+
+    /** キャレットを {@code to} へ動かす（{@code extend} なら選択を広げる）。 */
+    static Result moved(State s, int to, boolean extend) {
+        s.set(to, extend);
+        return Result.moved(s);
+    }
+
     /** 文字（コードポイント）の入力。選択があれば置き換える。 */
     public static Result type(State s, String text, String insertion) {
         s.clampTo(text);
@@ -119,13 +130,14 @@ public final class TextEditing {
     }
 
     /**
-     * キー（GLFW）の押下。矢印・Home / End・Backspace / Delete・Enter（複数行のみ）・Ctrl+A を扱う。
+     * キー（GLFW）の押下。矢印・Home / End・Backspace / Delete・Enter（複数行のみ）・Ctrl+A を扱う。値を 1 行として数えるので、折り返した行の間の移動と行の端は
+     * {@link AreaLines} が先に決める。
      * {@code Tab} などここで扱わないキーは {@link Result#handled()} が false。
      */
     public static Result key(State s, String text, int key, int mods, boolean multiline) {
         s.clampTo(text);
         boolean shift = (mods & KeyCodes.MOD_SHIFT) != 0;
-        boolean word = (mods & (KeyCodes.MOD_CONTROL | KeyCodes.MOD_ALT)) != 0;
+        boolean word = byWord(mods);
         if (key == KeyCodes.A && Keys.isCommand(mods)) {
             s.select(0, text.length());
             return Result.moved(s);
@@ -141,21 +153,11 @@ public final class TextEditing {
                 else s.set(word ? wordEnd(text, s.caret()) : step(text, s.caret(), 1), shift);
                 return Result.moved(s);
             }
-            case KeyCodes.HOME -> {
-                s.set(word || !multiline ? 0 : lineStart(text, s.caret()), shift);
-                return Result.moved(s);
+            case KeyCodes.HOME, KeyCodes.UP -> {
+                return moved(s, 0, shift);
             }
-            case KeyCodes.END -> {
-                s.set(word || !multiline ? text.length() : lineEnd(text, s.caret()), shift);
-                return Result.moved(s);
-            }
-            case KeyCodes.UP, KeyCodes.DOWN -> {
-                if (!multiline) {
-                    s.set(key == KeyCodes.UP ? 0 : text.length(), shift);
-                    return Result.moved(s);
-                }
-                s.set(verticalMove(text, s.caret(), key == KeyCodes.UP ? -1 : 1), shift);
-                return Result.moved(s);
+            case KeyCodes.END, KeyCodes.DOWN -> {
+                return moved(s, text.length(), shift);
             }
             case KeyCodes.BACKSPACE, KeyCodes.DELETE -> {
                 boolean back = key == KeyCodes.BACKSPACE;
@@ -259,36 +261,7 @@ public final class TextEditing {
     /** {@code at} がある行の範囲 {@code [start, end]}（トリプルクリックの選択。改行は含まない）。 */
     public static int[] lineRange(String text, int at) {
         at = Math.max(0, Math.min(text.length(), at));
-        return new int[]{lineStart(text, at), lineEnd(text, at)};
-    }
-
-    static int lineStart(String text, int caret) {
-        return startOfLine(text, caret);
-    }
-
-    static int lineEnd(String text, int caret) {
-        int e = text.indexOf('\n', caret);
-        return e < 0 ? text.length() : e;
-    }
-
-    /** 行をまたぐ上下移動。列は保ち、行が短ければ行末へ。先頭行の上は先頭、末尾行の下は末尾。 */
-    static int verticalMove(String text, int caret, int dir) {
-        int start = startOfLine(text, caret);
-        int col = caret - start;
-        if (dir < 0) {
-            if (start == 0) return 0;
-            int prevEnd = start - 1;
-            int prevStart = startOfLine(text, prevEnd);
-            return prevStart + Math.min(col, prevEnd - prevStart);
-        }
-        int end = lineEnd(text, caret);
-        if (end >= text.length()) return text.length();
-        int nextStart = end + 1;
-        int nextEnd = lineEnd(text, nextStart);
-        return nextStart + Math.min(col, nextEnd - nextStart);
-    }
-
-    private static int startOfLine(String text, int caret) {
-        return caret == 0 ? 0 : text.lastIndexOf('\n', caret - 1) + 1;
+        int end = text.indexOf('\n', at);
+        return new int[]{at == 0 ? 0 : text.lastIndexOf('\n', at - 1) + 1, end < 0 ? text.length() : end};
     }
 }

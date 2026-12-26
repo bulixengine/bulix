@@ -85,7 +85,7 @@ class ControlTextBaselineTest {
     }
 
     @Test
-    void textareaFirstLineIsRecordedAndItsLinesStepByTheLineHeight() {
+    void textareaRecordsTheBaselineOfTheFirstLineOfItsText() {
         try (StandaloneHost v = host()) {
             SceneLocation loc = v.ui().locate(v.root().getNodeById("ta"));
             float tb = loc.textBaseline();
@@ -93,8 +93,6 @@ class ControlTextBaselineTest {
             // 内容ボックスの上端（枠線 1 + パディング 2）から、20px の行の並びのベースライン
             float contentTop = loc.bT() + loc.pT();
             assertTrue(tb > contentTop && tb < contentTop + 20f, "最初の行のベースライン " + tb + " が最初の行の中に無い");
-            TestItem ta = item(TestItems.of(v), "ta_textarea", TextBlock.LINES);
-            assertEquals(tb, ta.y() + ta.baseline(), 0.01f, "textarea の項目（層の border-box の座標）のベースラインが記録と違う");
         }
     }
 
@@ -104,7 +102,7 @@ class ControlTextBaselineTest {
             SceneLocation loc = v.ui().locate(v.root().getNodeById("fld"));
             OutlineFontFace face = TextFieldOverlay.face(SystemFonts.system(), loc);
             OverlayOps out = new OverlayOps();
-            TextFieldOverlay.build(out, "f", loc, face, "xy", false, new TextEditing.State(1));
+            TextFieldOverlay.build(out, "f", loc, face, "xy", new TextEditing.State(1));
             DrawOps ops = out.build();
             TestItem caret = TestItems.of(ops).stream().filter(i -> i.id().endsWith("_caret")).findFirst().orElseThrow();
             float glyphTop = loc.y() + loc.textBaseline() - face.ascent(TextFieldOverlay.style(loc));

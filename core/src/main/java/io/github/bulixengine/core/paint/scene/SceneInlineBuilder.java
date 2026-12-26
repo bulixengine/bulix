@@ -4,6 +4,7 @@ import io.github.bulixengine.core.box.BoxKind;
 import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.box.Display;
 import io.github.bulixengine.core.css.ComputedStyle;
+import io.github.bulixengine.core.css.ImageLayers;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.kernel.LayoutUnit;
@@ -11,6 +12,7 @@ import io.github.bulixengine.core.layout.fragment.BoxGeometry;
 import io.github.bulixengine.core.layout.fragment.FirstLine;
 import io.github.bulixengine.core.layout.fragment.InlineFlow;
 import io.github.bulixengine.core.layout.fragment.LayoutSession;
+import io.github.bulixengine.core.layout.fragment.LineCut;
 import io.github.bulixengine.core.layout.fragment.LineFragment;
 import io.github.bulixengine.core.layout.fragment.LinePiece;
 import io.github.bulixengine.core.layout.fragment.PlacedFragment;
@@ -45,6 +47,9 @@ final class SceneInlineBuilder {
         }
     }
 
+    /** 切った行の見えない原子の入れ物の書式（原子の寸法と当たりは残り、描かない。Chrome の hidden for paint。M8-16 ㉒）。 */
+    private static final Style UNSEEN = ComputedStyle.of(Map.of("opacity", "0"), ComputedStyle.DEFAULT_FONT_SIZE, ComputedStyle.DEFAULT_FONT_SIZE).typed();
+
     static final class Draft {
         BoxNode box;
         HtmlNode node;
@@ -54,8 +59,6 @@ final class SceneInlineBuilder {
         float x, y, w, h, mT, mR, mB, mL, pT, pR, pB, pL, bT, bR, bB, bL;
         float[] collapsedBorders;
         float scrollWidth, scrollHeight, lineHeight;
-        ComputedStyle firstLine;
-        float[] firstLineBgRect;
         final List<SceneRun> runs = new ArrayList<>(0);
         final List<Child> children = new ArrayList<>(0);
 
@@ -68,8 +71,11 @@ final class SceneInlineBuilder {
                                float cbw, LayoutSession session) {
         for (int i = 0, n = owner.flow.size(); i < n; i++) {
             BoxNode c = owner.flow.get(i), lc = latestOwner.flow.get(i);
-            if (c.kind == BoxKind.NONE || c.kind.atomicInline()) continue;
-            if (c.outOfFlowPositioned()) continue;
+            if (c.kind == BoxKind.NONE || c.outOfFlowPositioned()) continue;
+            if (c.kind.atomicInline()) { // 原子の層は、囲むインラインの箱の子（箱の効果・重ねの文脈が中の原子にも掛かる。M8-16 ㉓）
+                if (parent.box != null) boxes.put(c, parent);
+                continue;
+            }
             if (c.kind == BoxKind.CONTENTS) {
                 inlineChildren(c, lc, parent, boxes, cbw, session);
                 continue;
@@ -104,10 +110,20 @@ final class SceneInlineBuilder {
                 if (parent == ownerDraft) inFlowOrder(ownerDraft, d, n, owner, latestOwner);
                 else parent.add(d, 0f, 0f);
                 boxes.put(n, d);
+                if (n.kind == BoxKind.INLINE) hostAtoms(n, d, boxes);
             }
             parent = d;
         }
         return parent;
+    }
+
+    /** インラインの箱 {@code n}（下書き {@code d}）の直接の子の原子を、{@code d} の子にする（{@link #inlineChildren} と同じ規則）。 */
+    private static void hostAtoms(BoxNode n, Draft d, Map<BoxNode, Draft> boxes) {
+        for (int i = 0, k = n.flow.size(); i < k; i++) {
+            BoxNode c = n.flow.get(i);
+            if (c.kind == BoxKind.CONTENTS) hostAtoms(c, d, boxes);
+            else if (c.kind.atomicInline() && !c.outOfFlowPositioned()) boxes.put(c, d);
+        }
     }
 
     /**
@@ -174,8 +190,8 @@ final class SceneInlineBuilder {
         }
         float[] blocks = null;
         for (Child c : b.children) {
-            if (c.item instanceof SceneLayer sl) {
-                blocks = union(blocks, new float[]{c.x, c.y, c.x + sl.w, c.y + sl.h});
+            if (c.item instanceof SceneLayer sl) { // 中の原子は箱の矩形に入らない（行に出した箱の分だけ。CSS 2.2 §10.6.1）
+                if (!sl.box.kind.atomicInline()) blocks = union(blocks, new float[]{c.x, c.y, c.x + sl.w, c.y + sl.h});
                 continue;
             }
             if (!(c.item instanceof Draft cd)) continue;
@@ -204,25 +220,25 @@ final class SceneInlineBuilder {
     }
 
     /**
-     * 行 {@code lines}（原点は箱の論理の座標の {@code (ox, oy)}）を描く断片にする。断片・原子の位置は {@code fr} で物理へ写す（M8-2）。
+     * 箱 {@code owner}（最新の箱）の行 {@code lines}（原点は箱の論理の座標の {@code (ox, oy)}）を描く断片にする。断片・原子の位置は {@code fr} で物理へ
+     * 写す（M8-2）。{@code firstLineOwner} は、並びが箱の最初の行を含み {@code ::first-line} があるなら {@code owner}、それ以外は null。{@code cbw} は
+     * 内容の幅（字下げの % の基準）。
      */
-    static void lines(Draft block, LineFragment[] lines, float ox, float oy, Frame fr, Map<BoxNode, Draft> boxes,
-                      PrevLayers prev, BoxNode firstLineOwner, SceneEmitter emitter, LayoutSession session,
+    static void lines(Draft block, BoxNode owner, LineFragment[] lines, float ox, float oy, Frame fr, Map<BoxNode, Draft> boxes,
+                      PrevLayers prev, BoxNode firstLineOwner, float cbw, SceneEmitter emitter, LayoutSession session,
                       boolean inFlexOrGrid, boolean blocksFloat) {
         if (lines == null) return;
-        if (firstLineOwner != null && lines.length > 0) {
-            block.firstLine = new ComputedStyle(firstLineOwner.firstLine());
-            LineFragment l0 = lines[0];
-            if (l0.width() > 0 && l0.height() > 0) {
-                block.firstLineBgRect = fr.rect(ox + l0.x(), oy + l0.y(), l0.width(), l0.height());
-            }
-        }
+        Draft marks = null, unseen = null; // 切った行の末の文字列と、切って見えない原子（M8-16 ㉒）
+        if (firstLineOwner != null && lines.length > 0) firstLineBackground(block, firstLineOwner, lines[0], ox, oy, fr, cbw, session);
         for (int li = 0; li < lines.length; li++) {
             LineFragment l = lines[li];
             boolean first = li == 0 && firstLineOwner != null;
-            for (PlacedFragment a : l.atoms()) {
+            for (int i = 0; i < l.atoms().length; i++) {
+                PlacedFragment a = l.atoms()[i];
+                if (!l.atomShown(i) && unseen == null) block.add(unseen = part(BoxNode.overflowPart(owner, UNSEEN, null), session), 0f, 0f);
                 float[] r = fr.rect(ox + l.x() + a.x(), oy + l.y() + a.y(), a.frag().width, a.frag().height);
-                block.add(emitter.buildBlock(a.frag(), r[0], r[1], prev, inFlexOrGrid, blocksFloat, false,
+                Draft host = l.atomShown(i) ? boxes.getOrDefault(a.frag().box, block) : unseen;
+                host.add(emitter.buildBlock(a.frag(), r[0], r[1], prev, host == block && inFlexOrGrid, host == block && blocksFloat, false,
                         Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY), r[0], r[1]);
             }
             for (LineFragment.Span sp : l.spans()) {
@@ -234,9 +250,9 @@ final class SceneInlineBuilder {
             }
             LinePiece[] ps = l.pieces();
             for (int i = 0, j; i < ps.length; i = j) {
-                LinePiece p = ps[i];
+                LinePiece p = l.shown(i), q;
                 j = i + 1;
-                Draft tb = boxes.get(p.text());
+                Draft tb = p != null ? boxes.get(p.text()) : null;
                 if (tb == null) continue;
                 Style st = first ? FirstLine.of(tb.style.typed(), firstLineOwner.style, firstLineOwner.firstLine()) : p.text().style;
                 ComputedStyle fl = first ? new ComputedStyle(st) : null;
@@ -247,9 +263,9 @@ final class SceneInlineBuilder {
                 // 続けば（向きの変わる所で割れた片）1 つの命令にまとめる（字の詰めが片の境目でも 1 つの並びと同じに掛かる）
                 String text = l.visual(i, all.substring(p.start(), p.end()));
                 float right = p.x() + p.width(), w = p.width();
-                while (j < ps.length && continues(ps[j], p, right)) {
-                    text += l.visual(j, all.substring(ps[j].start(), ps[j].end()));
-                    right = ps[j].x() + ps[j].width();
+                while (j < ps.length && (q = l.shown(j)) != null && continues(q, p, right)) {
+                    text += l.visual(j, all.substring(q.start(), q.end()));
+                    right = q.x() + q.width();
                     w = right - p.x();
                     j++;
                 }
@@ -258,7 +274,33 @@ final class SceneInlineBuilder {
                 float[] r = fr.rect(ox + l.x() + p.x(), fy, w, p.height());
                 tb.runs.add(new SceneRun(r[0], r[1], r[2], r[3], text, p.base(), true, true, fl, fr.wm()));
             }
+            LineCut cut = l.cut();
+            if (cut == null || cut.text().isEmpty()) continue;
+            if (marks == null) block.add(marks = part(BoxNode.overflowPart(owner, Style.forTextChild(owner.style), cut.text()), session), 0f, 0f);
+            float[] r = fr.rect(ox + l.x() + cut.x(), LayoutUnit.snap(oy + l.y() + cut.top()), cut.width(), cut.height());
+            marks.runs.add(new SceneRun(r[0], r[1], r[2], r[3], cut.text(), cut.base(), true, true, null, fr.wm()));
         }
+    }
+
+    /** 描く側が足す箱 {@code part}（{@link BoxNode#overflowPart}・{@link BoxNode#firstLinePart}）の下書き。 */
+    private static Draft part(BoxNode part, LayoutSession session) {
+        return inlineDraft(part, part, 0f, session);
+    }
+
+    /**
+     * {@code owner} の {@code ::first-line} が背景を持てば、最初の行 {@code l} の範囲（{@link InlineFlow#firstLineBox}）のインラインの箱を、下書き {@code block} の
+     * 最初の子に足す（根のインラインの箱の代わり。行の中身より下に、箱の背景と同じ描き方で描く。M8-16 ㉓）。何が壊れていたか: 以前はブロックの層に
+     * 矩形を持たせて色だけを塗り、{@code background-image} を描かず、浮動体・子のブロックの背景より下に描いていた。
+     */
+    private static void firstLineBackground(Draft block, BoxNode owner, LineFragment l, float ox, float oy, Frame fr, float cbw, LayoutSession session) {
+        Style line = owner.firstLine();
+        if ((line.backgroundColor() >>> 24) == 0 && ImageLayers.isNone(line.visual.backgroundImage)) return;
+        float[] r = InlineFlow.firstLineBox(owner, l, cbw, session);
+        if (r == null) return;
+        Draft d = part(BoxNode.firstLinePart(owner), session);
+        float[] p = fr.rect(ox + r[0], oy + r[1], r[2], r[3]);
+        d.runs.add(new SceneRun(p[0], p[1], p[2], p[3], null, 0f, true, true, null, fr.wm()));
+        block.children.addFirst(new Child(d, 0f, 0f));
     }
 
     /**
@@ -289,7 +331,7 @@ final class SceneInlineBuilder {
         return new SceneLayer(d.x, d.y, d.w, d.h, p.transform(), p.clip(), p.corners(),
                 p.effects(), p.sticky(), DrawOps.EMPTY, kids, d.box, null, d.node, d.style, d.display,
                 d.bT, d.bR, d.bB, d.bL, d.pT, d.pR, d.pB, d.pL, d.mT, d.mR, d.mB, d.mL,
-                d.collapsedBorders, null, d.scrollWidth, d.scrollHeight, d.lineHeight, null, d.firstLine, d.firstLineBgRect,
+                d.collapsedBorders, null, d.scrollWidth, d.scrollHeight, d.lineHeight, null,
                 runArr, null, p.kind(), p.zIndex(), p.layerFlags(), p.propagatedLayers(), null, emitter);
     }
 

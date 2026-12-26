@@ -154,6 +154,21 @@ class CounterScopeTest {
                 "reversed の既定の増分 -1 を作者の -3 が置き換える");
     }
 
+    /** {@code contain: style} の中の増減・設定は外へ出ない（CSS Containment 2 §3.4。M8-16 ㉑）。引用符の深さも同じ。 */
+    @Test
+    void styleContainmentKeepsCountersAndQuotesInside() {
+        SpikeView v = view(".i{counter-increment:n} .s::before{content:counter(n)} .o::before{content:open-quote}",
+                "<body style='counter-reset:n'><span class=i></span><div id=box style='contain:style'><span class='i s' id=a></span><span class=o id=o1></span></div>"
+                        + "<span class='i s' id=b></span><span class=o id=o2></span></body>");
+        v.frame();
+        assertEquals(List.of("1", "2"), List.of(before(v, "a"), before(v, "b")), "中の最初の増分は新しい実体を作り、外は中の増分を見ない");
+        assertEquals(List.of("“", "“"), List.of(before(v, "o1"), before(v, "o2")));
+        ((HtmlElement) v.byId("box")).setAttribute("style", "");
+        v.frame();
+        assertEquals(List.of("2", "3"), List.of(before(v, "a"), before(v, "b")));
+        assertEquals(List.of("“", "‘"), List.of(before(v, "o1"), before(v, "o2")));
+    }
+
     @Test
     void incrementalFramesMatchAFromScratchBuild() {
         SpikeView v = view("span::before{content:counters(n, '.')} .c{display:contents}",

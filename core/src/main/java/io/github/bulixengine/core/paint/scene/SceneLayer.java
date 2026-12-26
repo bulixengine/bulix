@@ -143,8 +143,6 @@ public final class SceneLayer {
      * 層を使い回すとき、親が到達範囲を求め直しても使い回した子の中へ下りない（段組の列のように親の断片だけが毎フレーム新しくなる流れ）。
      */
     final float[] reach;
-    public final ComputedStyle firstLine;
-    public final float[] firstLineBgRect;
     public final AnchorScroll follow;
     public final StackingKind stackingKind;
     /**
@@ -184,7 +182,7 @@ public final class SceneLayer {
                float bT, float bR, float bB, float bL, float pT, float pR, float pB, float pL,
                float mT, float mR, float mB, float mL, float[] collapsedBorders, CollapsedBorders tableBorders,
                float scrollWidth, float scrollHeight, float lineHeight, float[] reach,
-               ComputedStyle firstLine, float[] firstLineBgRect, SceneRun[] runs, AnchorScroll follow,
+               SceneRun[] runs, AnchorScroll follow,
                StackingKind stackingKind, int zIndex, int flags, int propagatedLayers, OofRoute[] routes, SceneEmitter opsFrom) {
         this.nodeId = node != null && box != null ? box.number : 0;
         this.x = x;
@@ -215,8 +213,6 @@ public final class SceneLayer {
         this.scrollHeight = scrollHeight;
         this.lineHeight = lineHeight;
         this.reach = reach;
-        this.firstLine = firstLine;
-        this.firstLineBgRect = firstLineBgRect;
         this.follow = follow;
         this.stackingKind = stackingKind;
         this.zIndex = zIndex;
@@ -391,8 +387,6 @@ public final class SceneLayer {
         this.scrollHeight = src.scrollHeight;
         this.lineHeight = src.lineHeight;
         this.reach = src.reach;
-        this.firstLine = src.firstLine;
-        this.firstLineBgRect = src.firstLineBgRect;
         this.follow = src.follow;
         this.stackingKind = src.stackingKind;
         this.zIndex = src.zIndex;
@@ -473,7 +467,7 @@ public final class SceneLayer {
     }
 
     /**
-     * フォームの部品（input・select・textarea）の文字のベースライン（border-box の上端から）。レイアウトが断片に記録した最初のベースライン
+     * フォームの部品（input・select）の文字のベースライン（border-box の上端から）。レイアウトが断片に記録した最初のベースライン
      * （{@code Baselines#controlText}）で、描画と編集の重ね描きが書体の指標から縦の位置を決め直さずに読む（M8-8 ⑤）。縦書きの流れの断片は
      * 論理のブロックの軸の値なので持たない（NaN）。
      */
@@ -514,6 +508,10 @@ public final class SceneLayer {
     public boolean backdropBelow() { return (flags & FLAG_BACKDROP_BELOW) != 0; }
     public boolean propagatesBlend() { return (flags & FLAG_PROPAGATES_BLEND) != 0; }
     public boolean wantsScrollbars() { return (flags & FLAG_WANTS_SCROLLBARS) != 0; }
+    /** 利用者が横にスクロールできるか（{@code overflow-x} が {@code scroll}・{@code auto}）。バーの描画・当たり・ホイール・キーが読む（M8-16 ㉓）。 */
+    public boolean userScrollsX() { return wantsScrollbars() && style.facts().overflowX.userScrolls(); }
+    /** {@link #userScrollsX} の縦。 */
+    public boolean userScrollsY() { return wantsScrollbars() && style.facts().overflowY.userScrolls(); }
     public boolean isOrigin() { return (flags & FLAG_IS_ORIGIN) != 0; }
     public boolean isAbsolute() { return (flags & FLAG_ABSOLUTE) != 0; }
     public boolean isFixed() { return (flags & FLAG_FIXED) != 0; }

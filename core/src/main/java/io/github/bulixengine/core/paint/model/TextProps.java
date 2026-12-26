@@ -19,12 +19,14 @@ import io.github.bulixengine.core.text.model.FontStyle;
  * @param shadow        {@code text-shadow} が指定されているのに影の描画命令にならなかった文字か（ビットマップ書体の簡易の影）
  * @param strokeWidth   {@code -webkit-text-stroke} の幅（px。縁取りが無ければ 0）
  * @param strokeArgb    縁取りの色（非乗算 ARGB）
- * @param block         並べ方（{@link TextBlock}。文書の文字は {@link TextBlock#FLOW}、部品の欄は {@link TextBlock#FIELD}・{@link TextBlock#LINES}）
+ * @param block         並べ方（{@link TextBlock}。文書の文字は {@link TextBlock#FLOW}、1 行の欄は {@link TextBlock#FIELD}）
  * @param language      要素の言語（BCP 47。未指定は null、不明の明示は {@code ""}。書体解決の鍵に使う。M6f-3H）
+ * @param overflow      1 行の欄に入らない文字の代わりに末に描く文字列（{@code text-overflow}。切るだけなら null。文書の文字は行の片が切り方を持つので
+ *                      null。M8-16 ㉒）
  */
 public record TextProps(int weight, boolean italic, float letterSpacing, String features, float stretch,
                         int decoration, boolean shadow, float strokeWidth, int strokeArgb, TextBlock block,
-                        String language) {
+                        String language, String overflow) {
 
     public TextProps {
         java.util.Objects.requireNonNull(block, "block");
@@ -33,14 +35,14 @@ public record TextProps(int weight, boolean italic, float letterSpacing, String 
     /** 言語の指定の無い互換の構築子（{@code language = null}）。 */
     public TextProps(int weight, boolean italic, float letterSpacing, String features, float stretch,
                      int decoration, boolean shadow, float strokeWidth, int strokeArgb, TextBlock block) {
-        this(weight, italic, letterSpacing, features, stretch, decoration, shadow, strokeWidth, strokeArgb, block, null);
+        this(weight, italic, letterSpacing, features, stretch, decoration, shadow, strokeWidth, strokeArgb, block, null, null);
     }
 
     public static final int UNDERLINE = 1;
     public static final int LINE_THROUGH = 2;
 
     /** 全ての欄が既定値の指定。 */
-    public static final TextProps DEFAULT = new TextProps(400, false, 0f, null, FontStyle.NORMAL_STRETCH, 0, false, 0f, 0, TextBlock.FLOW, null);
+    public static final TextProps DEFAULT = new TextProps(400, false, 0f, null, FontStyle.NORMAL_STRETCH, 0, false, 0f, 0, TextBlock.FLOW, null, null);
 
     /** 書体の照合と字の送りに効く欄だけを持つ指定（飾り・影・縁取り・言語は無し）。 */
     public static TextProps font(int weight, boolean italic, float letterSpacing, String features, float stretch) {
@@ -49,25 +51,31 @@ public record TextProps(int weight, boolean italic, float letterSpacing, String 
 
     /** 書体の照合・字の送り・言語（M6f-3H）を持つ指定（飾り・影・縁取りは無し）。 */
     public static TextProps font(int weight, boolean italic, float letterSpacing, String features, float stretch, String language) {
-        return new TextProps(weight, italic, letterSpacing, features, stretch, 0, false, 0f, 0, TextBlock.FLOW, language);
+        return new TextProps(weight, italic, letterSpacing, features, stretch, 0, false, 0f, 0, TextBlock.FLOW, language, null);
     }
 
     /** 飾りの線・影・縁取りを足した写し（書体の欄と言語はそのまま）。 */
     public TextProps withRun(int decoration, boolean shadow, float strokeWidth, int strokeArgb) {
         if (decoration == this.decoration && shadow == this.shadow && strokeWidth == this.strokeWidth && strokeArgb == this.strokeArgb) return this;
-        return new TextProps(weight, italic, letterSpacing, features, stretch, decoration, shadow, strokeWidth, strokeArgb, block, language);
+        return new TextProps(weight, italic, letterSpacing, features, stretch, decoration, shadow, strokeWidth, strokeArgb, block, language, overflow);
     }
 
     /** 成形の機能の指定だけ違う写し（縦書きの正立の字を {@code vert} で描くとき）。 */
     public TextProps withFeatures(String newFeatures) {
         if (java.util.Objects.equals(features, newFeatures)) return this;
-        return new TextProps(weight, italic, letterSpacing, newFeatures, stretch, decoration, shadow, strokeWidth, strokeArgb, block, language);
+        return new TextProps(weight, italic, letterSpacing, newFeatures, stretch, decoration, shadow, strokeWidth, strokeArgb, block, language, overflow);
     }
 
     /** 並べ方だけ違う写し（部品の欄の文字）。 */
     public TextProps withBlock(TextBlock newBlock) {
         if (newBlock == block) return this;
-        return new TextProps(weight, italic, letterSpacing, features, stretch, decoration, shadow, strokeWidth, strokeArgb, newBlock, language);
+        return new TextProps(weight, italic, letterSpacing, features, stretch, decoration, shadow, strokeWidth, strokeArgb, newBlock, language, overflow);
+    }
+
+    /** 欄に入らない文字の代わりに描く文字列だけ違う写し。 */
+    public TextProps withOverflow(String mark) {
+        if (java.util.Objects.equals(mark, overflow)) return this;
+        return new TextProps(weight, italic, letterSpacing, features, stretch, decoration, shadow, strokeWidth, strokeArgb, block, language, mark);
     }
 
     /** {@code p}（null は {@link #DEFAULT}）の並べ方。 */

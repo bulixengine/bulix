@@ -68,6 +68,11 @@ public record ElementDefinition(String name, ElementRole role, ReplacedContent r
         return control != ControlKind.NONE && control != ControlKind.BUTTON;
     }
 
+    /** 値を部品の絵として描き、子の箱を描かない部品か（{@code input}・{@code select}。{@code textarea} の値は中の行に組む。M8-16 ⑳）。 */
+    public boolean paintsValue() {
+        return valueControl() && control != ControlKind.TEXTAREA;
+    }
+
     /** キャレットを持つ文字の入力か（{@code textarea} と 1 行の文字の {@code input}）。 */
     public boolean textEntry() {
         return control == ControlKind.TEXT || control == ControlKind.TEXTAREA;

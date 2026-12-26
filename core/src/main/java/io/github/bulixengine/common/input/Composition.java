@@ -30,6 +30,9 @@ interface Composition {
     /** 未確定の文字のある所（欄なら入る所）の、対象の文字列（欄の値か、編集の根の平文）の中の範囲。文字が無いか、頁が替えてもう分からなければ null。 */
     int @Nullable [] place();
 
+    /** 未確定の文字を対象の中に見せる（{@code standing} が偽なら外す）。文書に入れてあるか重ねて描くなら、何もしない。 */
+    void show(boolean standing);
+
     /** 始まりを知らせる。 */
     void start();
 

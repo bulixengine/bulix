@@ -1,0 +1,336 @@
+# 行の中の float と、横の文字の位置の、Chrome 159 の結果（M8-16。書体は Ahem 10px、body の幅 200px）。生成物（node scripts/inline-chrome.mjs floats）。
+# 行: HTML（JSON の文字列） => #id と行ごとの x,y,幅,高さ、%id とスクロールの範囲の幅,高さ、文字の続きごとの左上（文書の順。空白は飛ばす）
+# head <style>body{margin:0;width:200px;font:10px/10px Ahem}.l{float:left;width:30px;height:15px}.r{float:right;width:30px;height:15px}.w{width:80px}.h{height:25px}.n{white-space:nowrap}.b{display:inline-block;width:40px;height:30px}.s{float:left}</style>
+"<div id=d style=\"width:100px\">aaaa<i id=f class=\"l \" style=\"\"></i>bbb</div>" => #d 0,0,100,10 "aaaa" 30,0 #f 0,0,30,15 "bbb" 70,0
+"<div id=d style=\"width:100px\">aaaa <i id=f class=\"l \" style=\"\"></i>bbb</div>" => #d 0,0,100,20 "aaaa" 30,0 #f 0,0,30,15 "bbb" 30,10
+"<div id=d style=\"width:100px\">aaaa<i id=f class=\"l \" style=\"\"></i> bbb</div>" => #d 0,0,100,20 "aaaa" 30,0 #f 0,0,30,15 "bbb" 30,10
+"<div id=d style=\"width:100px\">aaaaaaaa<i id=f class=\"l \" style=\"\"></i>bbb cc</div>" => #d 0,0,100,20 "aaaaaaaa" 0,0 #f 0,10,30,15 "bbb" 80,0 "cc" 30,10
+"<div id=d style=\"width:100px\">aaaaaaaa <i id=f class=\"l \" style=\"\"></i>bbb cc</div>" => #d 0,0,100,20 "aaaaaaaa" 0,0 #f 0,10,30,15 "bbb" 30,10 "cc" 70,10
+"<div id=d style=\"width:100px\">aa bb cc <i id=f class=\"l \" style=\"\"></i> dd ee ff gg</div>" => #d 0,0,100,30 "aa" 0,0 "bb" 30,0 "cc" 60,0 #f 0,10,30,15 "dd" 30,10 "ee" 60,10 "ff" 30,20 "gg" 60,20
+"<div id=d style=\"direction:rtl;width:100px\">aaaa<i id=f class=\"l \" style=\"\"></i>bbb</div>" => #d 0,0,100,10 "aaaa" 30,0 #f 0,0,30,15 "bbb" 70,0
+"<div id=d style=\"direction:rtl;width:100px\">aaaa <i id=f class=\"l \" style=\"\"></i>bbb</div>" => #d 0,0,100,20 "aaaa" 60,0 #f 0,0,30,15 "bbb" 70,10
+"<div id=d style=\"direction:rtl;width:100px\">aaaa<i id=f class=\"l \" style=\"\"></i> bbb</div>" => #d 0,0,100,20 "aaaa" 60,0 #f 0,0,30,15 "bbb" 70,10
+"<div id=d style=\"direction:rtl;width:100px\">aaaaaaaa<i id=f class=\"l \" style=\"\"></i>bbb cc</div>" => #d 0,0,100,20 "aaaaaaaa" -10,0 #f 0,10,30,15 "bbb" 70,0 "cc" 80,10
+"<div id=d style=\"direction:rtl;width:100px\">aaaaaaaa <i id=f class=\"l \" style=\"\"></i>bbb cc</div>" => #d 0,0,100,20 "aaaaaaaa" 20,0 #f 0,10,30,15 "bbb" 40,10 "cc" 80,10
+"<div id=d style=\"direction:rtl;width:100px\">aa bb cc <i id=f class=\"l \" style=\"\"></i> dd ee ff gg</div>" => #d 0,0,100,30 "aa" 20,0 "bb" 50,0 "cc" 80,0 #f 0,10,30,15 "dd" 50,10 "ee" 80,10 "ff" 50,20 "gg" 80,20
+"<div id=d style=\"text-align:right;width:100px\">aaaa<i id=f class=\"l \" style=\"\"></i>bbb</div>" => #d 0,0,100,10 "aaaa" 30,0 #f 0,0,30,15 "bbb" 70,0
+"<div id=d style=\"text-align:right;width:100px\">aaaa <i id=f class=\"l \" style=\"\"></i>bbb</div>" => #d 0,0,100,20 "aaaa" 60,0 #f 0,0,30,15 "bbb" 70,10
+"<div id=d style=\"text-align:right;width:100px\">aaaa<i id=f class=\"l \" style=\"\"></i> bbb</div>" => #d 0,0,100,20 "aaaa" 60,0 #f 0,0,30,15 "bbb" 70,10
+"<div id=d style=\"text-align:right;width:100px\">aaaaaaaa<i id=f class=\"l \" style=\"\"></i>bbb cc</div>" => #d 0,0,100,20 "aaaaaaaa" 0,0 #f 0,10,30,15 "bbb" 80,0 "cc" 80,10
+"<div id=d style=\"text-align:right;width:100px\">aaaaaaaa <i id=f class=\"l \" style=\"\"></i>bbb cc</div>" => #d 0,0,100,20 "aaaaaaaa" 20,0 #f 0,10,30,15 "bbb" 40,10 "cc" 80,10
+"<div id=d style=\"text-align:right;width:100px\">aa bb cc <i id=f class=\"l \" style=\"\"></i> dd ee ff gg</div>" => #d 0,0,100,30 "aa" 20,0 "bb" 50,0 "cc" 80,0 #f 0,10,30,15 "dd" 50,10 "ee" 80,10 "ff" 50,20 "gg" 80,20
+"<div id=d style=\"text-align:center;width:100px\">aaaa<i id=f class=\"l \" style=\"\"></i>bbb</div>" => #d 0,0,100,10 "aaaa" 30,0 #f 0,0,30,15 "bbb" 70,0
+"<div id=d style=\"text-align:center;width:100px\">aaaa <i id=f class=\"l \" style=\"\"></i>bbb</div>" => #d 0,0,100,20 "aaaa" 45,0 #f 0,0,30,15 "bbb" 50,10
+"<div id=d style=\"text-align:center;width:100px\">aaaa<i id=f class=\"l \" style=\"\"></i> bbb</div>" => #d 0,0,100,20 "aaaa" 45,0 #f 0,0,30,15 "bbb" 50,10
+"<div id=d style=\"text-align:center;width:100px\">aaaaaaaa<i id=f class=\"l \" style=\"\"></i>bbb cc</div>" => #d 0,0,100,20 "aaaaaaaa" 0,0 #f 0,10,30,15 "bbb" 80,0 "cc" 55,10
+"<div id=d style=\"text-align:center;width:100px\">aaaaaaaa <i id=f class=\"l \" style=\"\"></i>bbb cc</div>" => #d 0,0,100,20 "aaaaaaaa" 10,0 #f 0,10,30,15 "bbb" 35,10 "cc" 75,10
+"<div id=d style=\"text-align:center;width:100px\">aa bb cc <i id=f class=\"l \" style=\"\"></i> dd ee ff gg</div>" => #d 0,0,100,30 "aa" 10,0 "bb" 40,0 "cc" 70,0 #f 0,10,30,15 "dd" 40,10 "ee" 70,10 "ff" 40,20 "gg" 70,20
+"<div id=d style=\"text-align:justify;width:100px\">aaaa<i id=f class=\"l \" style=\"\"></i>bbb</div>" => #d 0,0,100,10 "aaaa" 30,0 #f 0,0,30,15 "bbb" 70,0
+"<div id=d style=\"text-align:justify;width:100px\">aaaa <i id=f class=\"l \" style=\"\"></i>bbb</div>" => #d 0,0,100,20 "aaaa" 30,0 #f 0,0,30,15 "bbb" 30,10
+"<div id=d style=\"text-align:justify;width:100px\">aaaa<i id=f class=\"l \" style=\"\"></i> bbb</div>" => #d 0,0,100,20 "aaaa" 30,0 #f 0,0,30,15 "bbb" 30,10
+"<div id=d style=\"text-align:justify;width:100px\">aaaaaaaa<i id=f class=\"l \" style=\"\"></i>bbb cc</div>" => #d 0,0,100,20 "aaaaaaaa" 0,0 #f 0,10,30,15 "bbb" 80,0 "cc" 30,10
+"<div id=d style=\"text-align:justify;width:100px\">aaaaaaaa <i id=f class=\"l \" style=\"\"></i>bbb cc</div>" => #d 0,0,100,20 "aaaaaaaa" 0,0 #f 0,10,30,15 "bbb" 30,10 "cc" 70,10
+"<div id=d style=\"text-align:justify;width:100px\">aa bb cc <i id=f class=\"l \" style=\"\"></i> dd ee ff gg</div>" => #d 0,0,100,30 "aa" 0,0 "bb" 40,0 "cc" 80,0 #f 0,10,30,15 "dd" 30,10 "ee" 80,10 "ff" 30,20 "gg" 60,20
+"<div id=d style=\"width:100px\">aaaa<i id=f class=\"r \" style=\"\"></i>bbb</div>" => #d 0,0,100,10 "aaaa" 0,0 #f 70,0,30,15 "bbb" 40,0
+"<div id=d style=\"width:100px\">aaaa <i id=f class=\"r \" style=\"\"></i>bbb</div>" => #d 0,0,100,20 "aaaa" 0,0 #f 70,0,30,15 "bbb" 0,10
+"<div id=d style=\"width:100px\">aaaa<i id=f class=\"r \" style=\"\"></i> bbb</div>" => #d 0,0,100,20 "aaaa" 0,0 #f 70,0,30,15 "bbb" 0,10
+"<div id=d style=\"width:100px\">aaaaaaaa<i id=f class=\"r \" style=\"\"></i>bbb cc</div>" => #d 0,0,100,20 "aaaaaaaa" 0,0 #f 70,10,30,15 "bbb" 80,0 "cc" 0,10
+"<div id=d style=\"width:100px\">aaaaaaaa <i id=f class=\"r \" style=\"\"></i>bbb cc</div>" => #d 0,0,100,20 "aaaaaaaa" 0,0 #f 70,10,30,15 "bbb" 0,10 "cc" 40,10
+"<div id=d style=\"width:100px\">aa bb cc <i id=f class=\"r \" style=\"\"></i> dd ee ff gg</div>" => #d 0,0,100,30 "aa" 0,0 "bb" 30,0 "cc" 60,0 #f 70,10,30,15 "dd" 0,10 "ee" 30,10 "ff" 0,20 "gg" 30,20
+"<div id=d style=\"direction:rtl;width:100px\">aaaa<i id=f class=\"r \" style=\"\"></i>bbb</div>" => #d 0,0,100,10 "aaaa" 0,0 #f 70,0,30,15 "bbb" 40,0
+"<div id=d style=\"direction:rtl;width:100px\">aaaa <i id=f class=\"r \" style=\"\"></i>bbb</div>" => #d 0,0,100,20 "aaaa" 30,0 #f 70,0,30,15 "bbb" 40,10
+"<div id=d style=\"direction:rtl;width:100px\">aaaa<i id=f class=\"r \" style=\"\"></i> bbb</div>" => #d 0,0,100,20 "aaaa" 30,0 #f 70,0,30,15 "bbb" 40,10
+"<div id=d style=\"direction:rtl;width:100px\">aaaaaaaa<i id=f class=\"r \" style=\"\"></i>bbb cc</div>" => #d 0,0,100,20 "aaaaaaaa" -10,0 #f 70,10,30,15 "bbb" 70,0 "cc" 50,10
+"<div id=d style=\"direction:rtl;width:100px\">aaaaaaaa <i id=f class=\"r \" style=\"\"></i>bbb cc</div>" => #d 0,0,100,20 "aaaaaaaa" 20,0 #f 70,10,30,15 "bbb" 10,10 "cc" 50,10
+"<div id=d style=\"direction:rtl;width:100px\">aa bb cc <i id=f class=\"r \" style=\"\"></i> dd ee ff gg</div>" => #d 0,0,100,30 "aa" 20,0 "bb" 50,0 "cc" 80,0 #f 70,10,30,15 "dd" 20,10 "ee" 50,10 "ff" 20,20 "gg" 50,20
+"<div id=d style=\"text-align:right;width:100px\">aaaa<i id=f class=\"r \" style=\"\"></i>bbb</div>" => #d 0,0,100,10 "aaaa" 0,0 #f 70,0,30,15 "bbb" 40,0
+"<div id=d style=\"text-align:right;width:100px\">aaaa <i id=f class=\"r \" style=\"\"></i>bbb</div>" => #d 0,0,100,20 "aaaa" 30,0 #f 70,0,30,15 "bbb" 40,10
+"<div id=d style=\"text-align:right;width:100px\">aaaa<i id=f class=\"r \" style=\"\"></i> bbb</div>" => #d 0,0,100,20 "aaaa" 30,0 #f 70,0,30,15 "bbb" 40,10
+"<div id=d style=\"text-align:right;width:100px\">aaaaaaaa<i id=f class=\"r \" style=\"\"></i>bbb cc</div>" => #d 0,0,100,20 "aaaaaaaa" 0,0 #f 70,10,30,15 "bbb" 80,0 "cc" 50,10
+"<div id=d style=\"text-align:right;width:100px\">aaaaaaaa <i id=f class=\"r \" style=\"\"></i>bbb cc</div>" => #d 0,0,100,20 "aaaaaaaa" 20,0 #f 70,10,30,15 "bbb" 10,10 "cc" 50,10
+"<div id=d style=\"text-align:right;width:100px\">aa bb cc <i id=f class=\"r \" style=\"\"></i> dd ee ff gg</div>" => #d 0,0,100,30 "aa" 20,0 "bb" 50,0 "cc" 80,0 #f 70,10,30,15 "dd" 20,10 "ee" 50,10 "ff" 20,20 "gg" 50,20
+"<div id=d style=\"text-align:center;width:100px\">aaaa<i id=f class=\"r \" style=\"\"></i>bbb</div>" => #d 0,0,100,10 "aaaa" 0,0 #f 70,0,30,15 "bbb" 40,0
+"<div id=d style=\"text-align:center;width:100px\">aaaa <i id=f class=\"r \" style=\"\"></i>bbb</div>" => #d 0,0,100,20 "aaaa" 15,0 #f 70,0,30,15 "bbb" 20,10
+"<div id=d style=\"text-align:center;width:100px\">aaaa<i id=f class=\"r \" style=\"\"></i> bbb</div>" => #d 0,0,100,20 "aaaa" 15,0 #f 70,0,30,15 "bbb" 20,10
+"<div id=d style=\"text-align:center;width:100px\">aaaaaaaa<i id=f class=\"r \" style=\"\"></i>bbb cc</div>" => #d 0,0,100,20 "aaaaaaaa" 0,0 #f 70,10,30,15 "bbb" 80,0 "cc" 25,10
+"<div id=d style=\"text-align:center;width:100px\">aaaaaaaa <i id=f class=\"r \" style=\"\"></i>bbb cc</div>" => #d 0,0,100,20 "aaaaaaaa" 10,0 #f 70,10,30,15 "bbb" 5,10 "cc" 45,10
+"<div id=d style=\"text-align:center;width:100px\">aa bb cc <i id=f class=\"r \" style=\"\"></i> dd ee ff gg</div>" => #d 0,0,100,30 "aa" 10,0 "bb" 40,0 "cc" 70,0 #f 70,10,30,15 "dd" 10,10 "ee" 40,10 "ff" 10,20 "gg" 40,20
+"<div id=d style=\"text-align:justify;width:100px\">aaaa<i id=f class=\"r \" style=\"\"></i>bbb</div>" => #d 0,0,100,10 "aaaa" 0,0 #f 70,0,30,15 "bbb" 40,0
+"<div id=d style=\"text-align:justify;width:100px\">aaaa <i id=f class=\"r \" style=\"\"></i>bbb</div>" => #d 0,0,100,20 "aaaa" 0,0 #f 70,0,30,15 "bbb" 0,10
+"<div id=d style=\"text-align:justify;width:100px\">aaaa<i id=f class=\"r \" style=\"\"></i> bbb</div>" => #d 0,0,100,20 "aaaa" 0,0 #f 70,0,30,15 "bbb" 0,10
+"<div id=d style=\"text-align:justify;width:100px\">aaaaaaaa<i id=f class=\"r \" style=\"\"></i>bbb cc</div>" => #d 0,0,100,20 "aaaaaaaa" 0,0 #f 70,10,30,15 "bbb" 80,0 "cc" 0,10
+"<div id=d style=\"text-align:justify;width:100px\">aaaaaaaa <i id=f class=\"r \" style=\"\"></i>bbb cc</div>" => #d 0,0,100,20 "aaaaaaaa" 0,0 #f 70,10,30,15 "bbb" 0,10 "cc" 40,10
+"<div id=d style=\"text-align:justify;width:100px\">aa bb cc <i id=f class=\"r \" style=\"\"></i> dd ee ff gg</div>" => #d 0,0,100,30 "aa" 0,0 "bb" 40,0 "cc" 80,0 #f 70,10,30,15 "dd" 0,10 "ee" 50,10 "ff" 0,20 "gg" 30,20
+"<div id=d style=\"width:100px\">aaaaaaa<i id=f class=\"l \" style=\"\"></i></div>" => #d 0,0,100,10 "aaaaaaa" 30,0 #f 0,0,30,15
+"<div id=d style=\"width:100px\">aaaaaaa<i id=f class=\"l \" style=\"\"></i>b</div>" => #d 0,0,100,10 "aaaaaaa" 30,0 #f 0,0,30,15 "b" 100,0
+"<div id=d style=\"width:100px\">aaaaaaa<i id=f class=\"l \" style=\"\"></i> b</div>" => #d 0,0,100,20 "aaaaaaa" 30,0 #f 0,0,30,15 "b" 30,10
+"<div id=d style=\"width:100px\"><span style=\"padding-right:10px\">aaaaaaa<i id=f class=\"l \" style=\"\"></i></span>b</div>" => #d 0,0,100,10 "aaaaaaa" 0,0 #f 0,10,30,15 "b" 80,0
+"<div id=d style=\"width:100px\"><span style=\"padding-right:10px\">aaaaaaa<i id=f class=\"l \" style=\"\"></i>c</span>b</div>" => #d 0,0,100,10 "aaaaaaa" 30,0 #f 0,0,30,15 "c" 100,0 "b" 120,0
+"<div id=d style=\"width:100px\">aaaaaaa <i id=f class=\"l \" style=\"\"></i></div>" => #d 0,0,100,10 "aaaaaaa" 30,0 #f 0,0,30,15
+"<div id=d style=\"width:100px\">aaaaaaa <i id=f class=\"l \" style=\"\"></i>b</div>" => #d 0,0,100,20 "aaaaaaa" 30,0 #f 0,0,30,15 "b" 30,10
+"<div id=d style=\"width:100px\">aaaaaaa <i id=f class=\"l \" style=\"\"></i> b</div>" => #d 0,0,100,20 "aaaaaaa" 30,0 #f 0,0,30,15 "b" 30,10
+"<div id=d style=\"width:100px\"><span style=\"padding-right:10px\">aaaaaaa <i id=f class=\"l \" style=\"\"></i></span>b</div>" => #d 0,0,100,10 "aaaaaaa" 0,0 #f 0,10,30,15 "b" 90,0
+"<div id=d style=\"width:100px\"><span style=\"padding-right:10px\">aaaaaaa <i id=f class=\"l \" style=\"\"></i>c</span>b</div>" => #d 0,0,100,20 "aaaaaaa" 30,0 #f 0,0,30,15 "c" 30,10 "b" 50,10
+"<div id=d style=\"width:100px\">aaaaaa <i id=f class=\"l \" style=\"\"></i></div>" => #d 0,0,100,10 "aaaaaa" 30,0 #f 0,0,30,15
+"<div id=d style=\"width:100px\">aaaaaa <i id=f class=\"l \" style=\"\"></i>b</div>" => #d 0,0,100,20 "aaaaaa" 30,0 #f 0,0,30,15 "b" 30,10
+"<div id=d style=\"width:100px\">aaaaaa <i id=f class=\"l \" style=\"\"></i> b</div>" => #d 0,0,100,20 "aaaaaa" 30,0 #f 0,0,30,15 "b" 30,10
+"<div id=d style=\"width:100px\"><span style=\"padding-right:10px\">aaaaaa <i id=f class=\"l \" style=\"\"></i></span>b</div>" => #d 0,0,100,20 "aaaaaa" 30,0 #f 0,0,30,15 "b" 30,10
+"<div id=d style=\"width:100px\"><span style=\"padding-right:10px\">aaaaaa <i id=f class=\"l \" style=\"\"></i>c</span>b</div>" => #d 0,0,100,20 "aaaaaa" 30,0 #f 0,0,30,15 "c" 30,10 "b" 50,10
+"<div id=d style=\"width:100px\">aaaaaa<i id=f class=\"l \" style=\"\"></i></div>" => #d 0,0,100,10 "aaaaaa" 30,0 #f 0,0,30,15
+"<div id=d style=\"width:100px\">aaaaaa<i id=f class=\"l \" style=\"\"></i>b</div>" => #d 0,0,100,10 "aaaaaa" 30,0 #f 0,0,30,15 "b" 90,0
+"<div id=d style=\"width:100px\">aaaaaa<i id=f class=\"l \" style=\"\"></i> b</div>" => #d 0,0,100,20 "aaaaaa" 30,0 #f 0,0,30,15 "b" 30,10
+"<div id=d style=\"width:100px\"><span style=\"padding-right:10px\">aaaaaa<i id=f class=\"l \" style=\"\"></i></span>b</div>" => #d 0,0,100,10 "aaaaaa" 30,0 #f 0,0,30,15 "b" 100,0
+"<div id=d style=\"width:100px\"><span style=\"padding-right:10px\">aaaaaa<i id=f class=\"l \" style=\"\"></i>c</span>b</div>" => #d 0,0,100,10 "aaaaaa" 30,0 #f 0,0,30,15 "c" 90,0 "b" 110,0
+"<div id=d style=\"width:100px\">aaaaaaaa<i id=f class=\"l \" style=\"\"></i></div>" => #d 0,0,100,10 "aaaaaaaa" 0,0 #f 0,10,30,15
+"<div id=d style=\"width:100px\">aaaaaaaa<i id=f class=\"l \" style=\"\"></i>b</div>" => #d 0,0,100,10 "aaaaaaaa" 0,0 #f 0,10,30,15 "b" 80,0
+"<div id=d style=\"width:100px\">aaaaaaaa<i id=f class=\"l \" style=\"\"></i> b</div>" => #d 0,0,100,10 "aaaaaaaa" 0,0 #f 0,10,30,15 "b" 90,0
+"<div id=d style=\"width:100px\"><span style=\"padding-right:10px\">aaaaaaaa<i id=f class=\"l \" style=\"\"></i></span>b</div>" => #d 0,0,100,10 "aaaaaaaa" 0,0 #f 0,10,30,15 "b" 90,0
+"<div id=d style=\"width:100px\"><span style=\"padding-right:10px\">aaaaaaaa<i id=f class=\"l \" style=\"\"></i>c</span>b</div>" => #d 0,0,100,10 "aaaaaaaa" 0,0 #f 0,10,30,15 "c" 80,0 "b" 100,0
+"<div id=d style=\"width:100px\">aa bbbb<i id=f class=\"l \" style=\"\"></i>ccc</div>" => #d 0,0,100,20 "aa" 0,0 "bbbb" 30,10 #f 0,10,30,15 "ccc" 70,10
+"<div id=d style=\"width:100px\">aa bbbb<i id=f class=\"r \" style=\"\"></i>cccc</div>" => #d 0,0,100,20 "aa" 0,0 "bbbb" 0,10 #f 70,10,30,15 "cccc" 40,10
+"<div id=d style=\"width:100px\">aa bb<i id=f class=\"l \" style=\"\"></i>cc</div>" => #d 0,0,100,10 "aa" 30,0 "bb" 60,0 #f 0,0,30,15 "cc" 80,0
+"<div id=d style=\"width:100px\">aaa bbb<i id=f class=\"l \" style=\"\"></i>ccc dd</div>" => #d 0,0,100,30 "aaa" 0,0 "bbb" 30,10 #f 0,10,30,15 "ccc" 60,10 "dd" 30,20
+"<div id=d style=\"width:100px\">aaa bbb<i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i>ccc dd</div>" => #d 0,0,100,30 "aaa" 0,0 "bbb" 30,10 #f 0,10,30,15 #g 70,10,30,15 "ccc" 60,10 "dd" 30,20
+"<div id=d style=\"width:100px\">aaa <b>bbb<i id=f class=\"l \" style=\"\"></i></b>ccc dd</div>" => #d 0,0,100,30 "aaa" 0,0 "bbb" 30,10 #f 0,10,30,15 "ccc" 60,10 "dd" 30,20
+"<div id=d style=\"width:100px\">aaa <b>bbb</b><i id=f class=\"l \" style=\"\"></i><u>c</u>cc dd</div>" => #d 0,0,100,30 "aaa" 0,0 "bbb" 30,10 #f 0,10,30,15 "c" 60,10 "cc" 70,10 "dd" 30,20
+"<div id=d style=\"width:100px\">aaaa<i id=f class=\"l w\" style=\"\"></i>bb cc</div>" => #d 0,0,100,10 "aaaa" 0,0 #f 0,10,80,15 "bb" 40,0 "cc" 70,0
+"<div id=d style=\"width:100px\">aa<i id=f class=\"l w\" style=\"\"></i>bb cc</div>" => #d 0,0,100,20 "aa" 80,0 #f 0,0,80,15 "bb" 100,0 "cc" 80,10
+"<div id=d style=\"width:0\">un<i id=f class=\"l \" style=\"\"></i>bro<i id=g class=\"l \" style=\"\"></i>ken</div>" => #d 0,0,0,10 "un" 0,0 #f 0,10,30,15 "bro" 20,0 #g 0,25,30,15 "ken" 50,0
+"<div id=d style=\"width:0\">un<span style=\"float:left\">x</span>bro<b id=g style=\"float:left\">float</b>ken</div>" => #d 0,0,0,10 "un" 0,0 "x" 0,10 "bro" 20,0 #g 0,20,50,10 "float" 0,20 "ken" 50,0
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i>aa bb cc dd</div>" => #d 0,0,100,20 #f 0,0,30,15 "aa" 30,0 "bb" 60,0 "cc" 30,10 "dd" 60,10
+"<div id=d style=\"width:100px\"> <i id=f class=\"l \" style=\"\"></i> aa bb cc dd</div>" => #d 0,0,100,20 #f 0,0,30,15 "aa" 30,0 "bb" 60,0 "cc" 30,10 "dd" 60,10
+"<div id=d style=\"width:100px\"><span><i id=f class=\"l \" style=\"\"></i>aa bb cc dd</span></div>" => #d 0,0,100,20 #f 0,0,30,15 "aa" 30,0 "bb" 60,0 "cc" 30,10 "dd" 60,10
+"<div id=d style=\"width:100px\"><span><i id=f class=\"l w\" style=\"\"></i>aa bb cc dd</span></div>" => #d 0,0,100,30 #f 0,0,80,15 "aa" 80,0 "bb" 80,10 "cc" 0,20 "dd" 30,20
+"<div id=d style=\"width:100px\"><span><i id=f class=\"l w\" style=\"\"></i><i id=g class=\"l w\" style=\"\"></i>aa bb cc dd</span></div>" => #d 0,0,100,40 #f 0,0,80,15 #g 0,15,80,15 "aa" 80,0 "bb" 80,10 "cc" 80,20 "dd" 0,30
+"<div id=d style=\"width:100px\"><span><i id=f class=\"l w\" style=\"\"></i><i id=g class=\"r \" style=\"\"></i>aa bb cc dd</span></div>" => #d 0,0,100,35 #f 0,0,80,15 #g 70,15,30,15 "aa" 80,0 "bb" 0,15 "cc" 30,15 "dd" 0,25
+"<div id=d style=\"width:100px\"><span style=\"padding-left:20px\"><i id=f class=\"l \" style=\"\"></i>aa bb cc dd</span></div>" => #d 0,0,100,20 #f 0,0,30,15 "aa" 50,0 "bb" 80,0 "cc" 30,10 "dd" 60,10
+"<div id=d style=\"width:100px\"><span style=\"padding-left:80px\"><i id=f class=\"l \" style=\"\"></i>aa bb cc dd</span></div>" => #d 0,0,100,30 #f 0,10,30,15 "aa" 80,0 "bb" 30,10 "cc" 60,10 "dd" 30,20
+"<div id=d style=\"width:100px\"><span style=\"padding:0 10px\"><i id=f class=\"l \" style=\"\"></i></span></div>" => #d 0,0,100,10 #f 0,0,30,15
+"<div id=d style=\"width:100px\"><span><i id=f class=\"l \" style=\"\"></i></span></div>" => #d 0,0,100,0 #f 0,0,30,15
+"<div id=d style=\"width:100px\"><span><i id=f class=\"l \" style=\"\"></i></span><span><i id=g class=\"r \" style=\"\"></i></span></div>" => #d 0,0,100,0 #f 0,0,30,15 #g 70,0,30,15
+"<div id=d style=\"width:100px\">aa<br><i id=f class=\"l \" style=\"\"></i>bb cc dd ee</div>" => #d 0,0,100,30 "aa" 0,0 #f 0,10,30,15 "bb" 30,10 "cc" 60,10 "dd" 30,20 "ee" 60,20
+"<div id=d style=\"width:100px\">aa <i id=f class=\"l \" style=\"\"></i><br>bb cc dd ee</div>" => #d 0,0,100,30 "aa" 30,0 #f 0,0,30,15 "bb" 30,10 "cc" 60,10 "dd" 0,20 "ee" 30,20
+"<div id=d style=\"width:100px\">aa<br><i id=f class=\"l \" style=\"\"></i><br>bb</div>" => #d 0,0,100,30 "aa" 0,0 #f 0,10,30,15 "bb" 30,20
+"<div id=d style=\"width:100px\">aa bb cc dd <i id=f class=\"l \" style=\"\"></i>ee ff gg hh</div>" => #d 0,0,100,40 "aa" 0,0 "bb" 30,0 "cc" 60,0 "dd" 30,10 #f 0,10,30,15 "ee" 60,10 "ff" 30,20 "gg" 60,20 "hh" 0,30
+"<div id=d style=\"width:100px;text-indent:20px\"><i id=f class=\"l \" style=\"\"></i>aa bb cc</div>" => #d 0,0,100,20 #f 0,0,30,15 "aa" 50,0 "bb" 80,0 "cc" 30,10
+"<div id=d style=\"width:100px;text-indent:20px\"><span><i id=f class=\"l \" style=\"\"></i></span>aa bb cc</div>" => #d 0,0,100,20 #f 0,0,30,15 "aa" 50,0 "bb" 80,0 "cc" 30,10
+"<div id=d style=\"width:100px;text-indent:30px\"><span><i id=f class=\"l w\" style=\"\"></i></span>aa bb cc</div>" => #d 0,0,100,35 #f 0,0,80,15 "aa" 30,15 "bb" 60,15 "cc" 0,25
+"<div id=d style=\"width:100px;text-indent:50px\">aa <i id=f class=\"l \" style=\"\"></i>bb cc</div>" => #d 0,0,100,20 "aa" 80,0 #f 0,0,30,15 "bb" 30,10 "cc" 60,10
+"<div id=d style=\"width:100px\">aaaa<i id=f class=\"l \" style=\"\"></i><i id=g class=\"l \" style=\"\"></i><i id=h class=\"l \" style=\"\"></i>bb cc</div>" => #d 0,0,100,35 "aaaa" 60,0 #f 0,0,30,15 #g 30,0,30,15 #h 60,10,30,15 "bb" 100,0 "cc" 0,25
+"<div id=d style=\"width:100px\">aaaa<i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i>bb cc</div>" => #d 0,0,100,20 "aaaa" 30,0 #f 0,0,30,15 #g 70,0,30,15 "bb" 70,0 "cc" 30,10
+"<div id=d style=\"width:100px\">aaaaaaaa<i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i>b cc dd ee</div>" => #d 0,0,100,40 "aaaaaaaa" 0,0 #f 0,10,30,15 #g 70,10,30,15 "b" 80,0 "cc" 30,10 "dd" 30,20 "ee" 0,30
+"<div id=d style=\"width:100px\">aaaa<i id=f class=\"l w\" style=\"\"></i><i id=g class=\"l \" style=\"\"></i>bb cc</div>" => #d 0,0,100,10 "aaaa" 0,0 #f 0,10,80,15 #g 0,25,30,15 "bb" 40,0 "cc" 70,0
+"<div id=d style=\"width:100px\">aaaa<i id=f class=\"l w\" style=\"\"></i><i id=g class=\"r \" style=\"\"></i>bb cc</div>" => #d 0,0,100,10 "aaaa" 0,0 #f 0,10,80,15 #g 70,25,30,15 "bb" 40,0 "cc" 70,0
+"<div id=d style=\"width:100px\">aaaaa<i id=f class=\"l \" style=\"\"></i>bb <i id=g class=\"l \" style=\"\"></i>cc dd ee ff</div>" => #d 0,0,100,40 "aaaaa" 30,0 #f 0,0,30,15 "bb" 80,0 #g 30,10,30,15 "cc" 60,10 "dd" 60,20 "ee" 0,30 "ff" 30,30
+"<div id=d style=\"width:100px\">aa<i id=f class=\"l h\" style=\"\"></i> bb cc <i id=g class=\"l \" style=\"\"></i>dd ee ff gg</div>" => #d 0,0,100,40 "aa" 30,0 #f 0,0,30,25 "bb" 60,0 "cc" 60,10 #g 30,10,30,15 "dd" 60,20 "ee" 0,30 "ff" 30,30 "gg" 60,30
+"<div id=d style=\"width:100px\">aa bb cc dd<i id=f class=\"l \" style=\"\"></i><i id=g class=\"l \" style=\"width:90px\"></i><i id=h class=\"r \" style=\"\"></i> ee ff gg</div>" => #d 0,0,100,50 "aa" 0,0 "bb" 30,0 "cc" 60,0 "dd" 30,10 #f 0,10,30,15 #g 0,25,90,15 #h 70,40,30,15 "ee" 60,10 "ff" 0,40 "gg" 30,40
+"<div id=d style=\"width:100px\">aa<i id=f class=\"l \" style=\"\"></i>bb<i id=g class=\"l \" style=\"clear:left\"></i>cc dd ee</div>" => #d 0,0,100,20 "aa" 30,0 #f 0,0,30,15 "bb" 50,0 #g 0,15,30,15 "cc" 70,0 "dd" 30,10 "ee" 60,10
+"<div id=d style=\"width:100px\">aa<i id=f class=\"l \" style=\"\"></i>bb<i id=g class=\"r \" style=\"clear:left\"></i>cc dd ee</div>" => #d 0,0,100,30 "aa" 30,0 #f 0,0,30,15 "bb" 50,0 #g 70,15,30,15 "cc" 70,0 "dd" 30,10 "ee" 0,20
+"<div id=d style=\"width:100px\">aa<i id=f class=\"r \" style=\"\"></i>bb<i id=g class=\"l \" style=\"clear:both\"></i>cc dd ee</div>" => #d 0,0,100,30 "aa" 0,0 #f 70,0,30,15 "bb" 20,0 #g 0,15,30,15 "cc" 40,0 "dd" 30,10 "ee" 30,20
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i>aa<i id=g class=\"l \" style=\"clear:left\"></i>bb cc dd ee</div>" => #d 0,0,100,20 #f 0,0,30,15 "aa" 30,0 #g 0,15,30,15 "bb" 50,0 "cc" 80,0 "dd" 30,10 "ee" 60,10
+"<div id=d style=\"width:100px\"><span><i id=f class=\"l \" style=\"\"></i><i id=g class=\"l \" style=\"clear:left\"></i></span>aa bb cc dd ee</div>" => #d 0,0,100,30 #f 0,0,30,15 #g 0,15,30,15 "aa" 30,0 "bb" 60,0 "cc" 30,10 "dd" 60,10 "ee" 30,20
+"<div id=d style=\"width:100px\">aa<i id=f class=\"l \" style=\"\"></i>bb<i id=g class=\"l \" style=\"clear:right\"></i>cc dd ee</div>" => #d 0,0,100,30 "aa" 60,0 #f 0,0,30,15 "bb" 80,0 #g 30,0,30,15 "cc" 100,0 "dd" 60,10 "ee" 0,20
+"<div class=l id=o></div><div id=d style=\"width:100px\">aaaa<i id=f class=\"l \" style=\"\"></i>bbb</div>" => #o 0,0,30,15 #d 0,0,100,25 "aaaa" 30,15 #f 0,15,30,15 "bbb" 70,15
+"<div class=\"l h\" id=o></div><div id=d style=\"width:100px\">aa bb<i id=f class=\"l \" style=\"\"></i> cc dd ee</div>" => #o 0,0,30,25 #d 0,0,100,40 "aa" 30,0 "bb" 60,0 #f 30,10,30,15 "cc" 60,10 "dd" 60,20 "ee" 0,30
+"<div class=\"r h\" id=o></div><div id=d style=\"\">aa bb<i id=f class=\"l \" style=\"\"></i> cc dd ee</div>" => #o 170,0,30,25 #d 0,0,200,10 "aa" 30,0 "bb" 60,0 #f 0,0,30,15 "cc" 90,0 "dd" 120,0 "ee" 150,0
+"<div class=\"l w\" id=o></div><div id=d style=\"width:100px\">aaaaaa <i id=f class=\"l \" style=\"\"></i>bb</div>" => #o 0,0,80,15 #d 0,0,100,35 "aaaaaa" 30,15 #f 0,15,30,15 "bb" 30,25
+"<div id=d style=\"width:100px\"><p id=p style=\"margin:0\">aa<i id=f class=\"l h\" style=\"\"></i>bb</p><p id=q style=\"margin:0\">cc dd ee ff gg hh</p></div>" => #d 0,0,100,40 #p 0,0,100,10 "aa" 30,0 #f 0,0,30,25 "bb" 50,0 #q 0,10,100,30 "cc" 30,10 "dd" 60,10 "ee" 30,20 "ff" 60,20 "gg" 0,30 "hh" 30,30
+"<div id=d style=\"width:100px\"><div id=e style=\"margin:20px 0\"></div>aa<i id=f class=\"l \" style=\"\"></i>bb</div>" => #d 0,20,100,10 #e 0,20,100,0 "aa" 30,20 #f 0,20,30,15 "bb" 50,20
+"<div id=d style=\"width:100px\"><div id=e style=\"margin:20px 0\"></div><span><i id=f class=\"l \" style=\"\"></i></span></div>" => #d 0,20,100,0 #e 0,20,100,0 #f 0,20,30,15
+"<div id=d style=\"width:100px\"><p id=p style=\"margin:10px 0\">aa</p><i id=f class=\"l \" style=\"\"></i><p id=q style=\"margin:10px 0\">bb</p></div>" => #d 0,10,100,30 #p 0,10,100,10 "aa" 0,10 #f 0,30,30,15 #q 0,30,100,10 "bb" 30,30
+"<div id=d style=\"width:100px\"><p id=p style=\"margin:10px 0\">aa</p><span><i id=f class=\"l \" style=\"\"></i></span><p id=q style=\"margin:10px 0\">bb</p></div>" => #d 0,10,100,30 #p 0,10,100,10 "aa" 0,10 #f 0,30,30,15 #q 0,30,100,10 "bb" 30,30
+"<div id=d style=\"width:100px\"><p id=p style=\"margin:10px 0\">aa</p>bb<i id=f class=\"l \" style=\"\"></i>cc<p id=q style=\"margin:10px 0\">dd ee</p></div>" => #d 0,10,100,50 #p 0,10,100,10 "aa" 0,10 "bb" 30,30 #f 0,30,30,15 "cc" 50,30 #q 0,50,100,10 "dd" 0,50 "ee" 30,50
+"<div id=d style=\"width:100px\"><span>aa<i id=f class=\"l \" style=\"\"></i>bb<div id=e>cc dd ee ff</div>gg<i id=g class=\"l \" style=\"\"></i>hh</span></div>" => #d 0,0,100,40 "aa" 30,0 #f 0,0,30,15 "bb" 50,0 #e 0,10,100,20 "cc" 30,10 "dd" 60,10 "ee" 0,20 "ff" 30,20 "gg" 30,30 #g 0,30,30,15 "hh" 50,30
+"<div id=d style=\"width:100px\"><span>aa<div id=e>cc</div><i id=f class=\"l \" style=\"\"></i>bb cc</span></div>" => #d 0,0,100,30 "aa" 0,0 #e 0,10,100,10 "cc" 0,10 #f 0,20,30,15 "bb" 30,20 "cc" 60,20
+"<div id=d style=\"width:100px\"><span>aaaaaaaa<i id=f class=\"l \" style=\"\"></i><div id=e>cc dd ee ff</div>gg</span></div>" => #d 0,0,100,40 "aaaaaaaa" 0,0 #f 0,10,30,15 #e 0,10,100,20 "cc" 30,10 "dd" 60,10 "ee" 30,20 "ff" 60,20 "gg" 0,30
+"<div id=d style=\"width:100px\">aa<i id=f class=\"l \" style=\"position:relative;left:5px;top:3px\"></i>bb</div>" => #d 0,0,100,10 "aa" 30,0 #f 5,3,30,15 "bb" 50,0
+"<div id=d style=\"width:100px\"><span style=\"position:relative;left:5px;top:3px\">aa<i id=f class=\"l \" style=\"\"></i>bb</span></div>" => #d 0,0,100,10 "aa" 35,3 #f 5,3,30,15 "bb" 55,3
+"<div id=d style=\"width:100px\"><div id=f class=l style=\"position:relative;left:5px;top:3px\"></div>aa bb</div>" => #d 0,0,100,10 #f 5,3,30,15 "aa" 30,0 "bb" 60,0
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"l \" style=\"clear:left;width:60px\"></i><b id=x class=b></b> <b id=y class=b></b></div>" => #d 0,0,100,64 #f 0,0,30,15 #g 0,15,60,15 #x 60,0,40,30 #y 0,32,40,30
+"<div id=d style=\"width:100px\"><i id=f class=\"l w\" style=\"\"></i><i id=g class=\"r w\" style=\"\"></i><b id=x class=b></b> <b id=y class=b></b></div>" => #d 0,0,100,62 #f 0,0,80,15 #g 20,15,80,15 #x 0,30,40,30 #y 50,30,40,30
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"l \" style=\"clear:left;width:60px\"></i>aa <b id=x class=b></b> bb</div>" => #d 0,0,100,52 #f 0,0,30,15 #g 0,15,60,15 "aa" 60,0 #x 60,10,40,30 "bb" 0,42
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"l \" style=\"clear:left;width:60px\"></i>a <span id=x style=\"font-size:30px;line-height:30px\">b</span> cc</div>" => #d 0,0,100,50 #f 0,0,30,15 #g 0,15,60,15 "a" 60,0 #x 60,10,30,30 "b" 60,10 "cc" 0,40
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"l \" style=\"clear:left;width:50px\"></i>aaa <b id=x class=b style=\"width:20px\"></b>bb</div>" => #d 0,0,100,42 #f 0,0,30,15 #g 0,15,50,15 "aaa" 50,0 #x 50,10,20,30 "bb" 70,32
+"<div id=d style=\"width:100px\">aa<i id=f class=\"r \" style=\"\"></i><b id=x class=b></b>bb cc</div>" => #d 0,0,100,42 "aa" 0,22 #f 70,0,30,15 #x 20,0,40,30 "bb" 0,32 "cc" 30,32
+"<div id=d style=\"width:100px;white-space:nowrap\">aaaa <i id=f class=\"l \" style=\"\"></i> bbbbbbbbbb</div>" => #d 0,0,100,10 "aaaa" 30,0 #f 0,0,30,15 "bbbbbbbbbb" 80,0
+"<div id=d style=\"width:100px;white-space:nowrap\">aaaaaaaaaaaa <i id=f class=\"r \" style=\"\"></i> bbbb</div>" => #d 0,0,100,10 "aaaaaaaaaaaa" 0,0 #f 70,10,30,15 "bbbb" 130,0
+"<div id=d style=\"width:100px\">aa <span class=n>bbbb cccc <i id=f class=\"r \" style=\"\"></i> dd ee</span> ff</div>" => #d 0,0,100,30 "aa" 0,0 "bbbb" 0,10 "cccc" 50,10 #f 70,20,30,15 "dd" 100,10 "ee" 130,10 "ff" 0,20
+"<div id=d style=\"width:100px\">aa <span class=n>bbb<i id=f class=\"r \" style=\"\"></i> dd</span> ff</div>" => #d 0,0,100,30 "aa" 0,0 "bbb" 0,10 #f 70,10,30,15 "dd" 40,10 "ff" 0,20
+"<div id=d style=\"width:20px;white-space:nowrap\">X<span id=f style=\"float:left\">X</span></div>" => #d 0,0,20,10 "X" 10,0 #f 0,0,10,10 "X" 0,0
+"<div id=d style=\"width:100px;white-space:pre\">aaaa\n<i id=f class=\"l \" style=\"\"></i>bb\ncc dd</div>" => #d 0,0,100,30 "aaaa" 0,0 #f 0,10,30,15 "bb" 30,10 "cc" 30,20 "dd" 60,20
+"<div id=d style=\"width:100px;white-space:pre-wrap\">aaaa bb  <i id=f class=\"l \" style=\"\"></i>cc dd</div>" => #d 0,0,100,20 "aaaa" 0,0 "bb" 50,0 #f 0,10,30,15 "cc" 30,10 "dd" 60,10
+"<div id=d style=\"width:100px;white-space:pre-wrap\">aaaa bbbbb<i id=f class=\"l \" style=\"\"></i>  cc dd</div>" => #d 0,0,100,20 "aaaa" 0,0 "bbbbb" 50,0 #f 0,10,30,15 "cc" 30,10 "dd" 60,10
+"<div id=d style=\"width:100px;white-space:nowrap\"><i id=f class=\"l \" style=\"\"></i>12345678</div>" => #d 0,0,100,10 #f 0,0,30,15 "12345678" 30,0
+"<div id=d style=\"width:100px;white-space:nowrap\"><i id=f class=\"l \" style=\"\"></i>12 45678</div>" => #d 0,0,100,10 #f 0,0,30,15 "12" 30,0 "45678" 60,0
+"<div id=d style=\"width:100px;white-space:nowrap\"><i id=f class=\"l \" style=\"\"></i>1234 6789</div>" => #d 0,0,100,10 #f 0,0,30,15 "1234" 30,0 "6789" 80,0
+"<div id=d style=\"width:100px;white-space:nowrap\"><i id=f class=\"l \" style=\"\"></i>12345678<br>1</div>" => #d 0,0,100,20 #f 0,0,30,15 "12345678" 30,0 "1" 30,10
+"<div id=d style=\"width:100px;white-space:nowrap\"><i id=f class=\"l \" style=\"\"></i><b id=x class=b></b>5678 0</div>" => #d 0,0,100,32 #f 0,0,30,15 #x 30,0,40,30 "5678" 70,22 "0" 120,22
+"<div id=d style=\"width:100px;white-space:nowrap\"><i id=f class=\"l \" style=\"\"></i><b id=x class=b style=\"width:80px\"></b></div>" => #d 0,0,100,32 #f 0,0,30,15 #x 30,0,80,30
+"<div id=d style=\"width:100px;white-space:nowrap\"><i id=f class=\"l \" style=\"\"></i><span style=\"white-space:normal\">1234 5678</span></div>" => #d 0,0,100,20 #f 0,0,30,15 "1234" 30,0 "5678" 30,10
+"<div id=d style=\"width:100px;white-space:nowrap\"><i id=f class=\"l \" style=\"\"></i>12345<i id=g class=\"l \" style=\"\"></i>678</div>" => #d 0,0,100,10 #f 0,0,30,15 "12345" 30,0 #g 30,10,30,15 "678" 80,0
+"<div id=d style=\"width:100px;white-space:pre\"><i id=f class=\"l \" style=\"\"></i>12345678</div>" => #d 0,0,100,10 #f 0,0,30,15 "12345678" 30,0
+"<div id=d style=\"width:100px;white-space:pre\"><i id=f class=\"l \" style=\"\"></i>12 45678</div>" => #d 0,0,100,10 #f 0,0,30,15 "12" 30,0 "45678" 60,0
+"<div id=d style=\"width:100px;white-space:pre\"><i id=f class=\"l \" style=\"\"></i>1234 6789</div>" => #d 0,0,100,10 #f 0,0,30,15 "1234" 30,0 "6789" 80,0
+"<div id=d style=\"width:100px;white-space:pre\"><i id=f class=\"l \" style=\"\"></i>12345678<br>1</div>" => #d 0,0,100,20 #f 0,0,30,15 "12345678" 30,0 "1" 30,10
+"<div id=d style=\"width:100px;white-space:pre\"><i id=f class=\"l \" style=\"\"></i><b id=x class=b></b>5678 0</div>" => #d 0,0,100,32 #f 0,0,30,15 #x 30,0,40,30 "5678" 70,22 "0" 120,22
+"<div id=d style=\"width:100px;white-space:pre\"><i id=f class=\"l \" style=\"\"></i><b id=x class=b style=\"width:80px\"></b></div>" => #d 0,0,100,32 #f 0,0,30,15 #x 30,0,80,30
+"<div id=d style=\"width:100px;white-space:pre\"><i id=f class=\"l \" style=\"\"></i><span style=\"white-space:normal\">1234 5678</span></div>" => #d 0,0,100,20 #f 0,0,30,15 "1234" 30,0 "5678" 30,10
+"<div id=d style=\"width:100px;white-space:pre\"><i id=f class=\"l \" style=\"\"></i>12345<i id=g class=\"l \" style=\"\"></i>678</div>" => #d 0,0,100,10 #f 0,0,30,15 "12345" 30,0 #g 30,10,30,15 "678" 80,0
+"<div id=d style=\"width:100px;white-space:pre-wrap\"><i id=f class=\"l \" style=\"\"></i>12345678</div>" => #d 0,0,100,25 #f 0,0,30,15 "12345678" 0,15
+"<div id=d style=\"width:100px;white-space:pre-wrap\"><i id=f class=\"l \" style=\"\"></i>12 45678</div>" => #d 0,0,100,20 #f 0,0,30,15 "12" 30,0 "45678" 30,10
+"<div id=d style=\"width:100px;white-space:pre-wrap\"><i id=f class=\"l \" style=\"\"></i>1234 6789</div>" => #d 0,0,100,20 #f 0,0,30,15 "1234" 30,0 "6789" 30,10
+"<div id=d style=\"width:100px;white-space:pre-wrap\"><i id=f class=\"l \" style=\"\"></i>12345678<br>1</div>" => #d 0,0,100,35 #f 0,0,30,15 "12345678" 0,15 "1" 0,25
+"<div id=d style=\"width:100px;white-space:pre-wrap\"><i id=f class=\"l \" style=\"\"></i><b id=x class=b></b>5678 0</div>" => #d 0,0,100,42 #f 0,0,30,15 #x 30,0,40,30 "5678" 0,32 "0" 50,32
+"<div id=d style=\"width:100px;white-space:pre-wrap\"><i id=f class=\"l \" style=\"\"></i><b id=x class=b style=\"width:80px\"></b></div>" => #d 0,0,100,47 #f 0,0,30,15 #x 0,15,80,30
+"<div id=d style=\"width:100px;white-space:pre-wrap\"><i id=f class=\"l \" style=\"\"></i><span style=\"white-space:normal\">1234 5678</span></div>" => #d 0,0,100,20 #f 0,0,30,15 "1234" 30,0 "5678" 30,10
+"<div id=d style=\"width:100px;white-space:pre-wrap\"><i id=f class=\"l \" style=\"\"></i>12345<i id=g class=\"l \" style=\"\"></i>678</div>" => #d 0,0,100,25 #f 0,0,30,15 "12345" 30,15 #g 0,15,30,15 "678" 80,15
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><span class=n>12345678</span></div>" => #d 0,0,100,25 #f 0,0,30,15 "12345678" 0,15
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><span class=n>1234 678</span> 9</div>" => #d 0,0,100,25 #f 0,0,30,15 "1234" 0,15 "678" 50,15 "9" 90,15
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"width:0;height:20px\"></i><i id=g class=\"r \" style=\"clear:left;width:0;height:50px\"></i><div id=e style=\"overflow:hidden;margin:0 -10px;height:10px\"></div></div>" => #d 0,0,100,10 #f 0,0,0,20 #g 100,20,0,50 #e -10,0,120,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"width:0;height:20px\"></i>aa bb cc dd</div>" => #d 0,0,100,20 #f 0,0,0,20 "aa" 0,0 "bb" 30,0 "cc" 60,0 "dd" 0,10
+"<div id=d style=\"width:120px\">aaaaaaaaaaaa<i id=f class=\"l \" style=\"width:0;height:20px\"></i><br>bb</div>" => #d 0,0,120,20 "aaaaaaaaaaaa" 0,0 #f 0,0,0,20 "bb" 0,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"width:0;height:20px\"></i><div id=e style=\"clear:left\">aa</div></div>" => #d 0,0,100,30 #f 0,0,0,20 #e 0,20,100,10 "aa" 0,20
+"<div id=d style=\"width:100px\"><b id=x class=b></b><i id=f class=\"l \" style=\"\"></i><b id=y class=b></b></div>" => #d 0,0,100,64 #x 30,0,40,30 #f 0,0,30,15 #y 0,32,40,30
+"<div id=d style=\"width:100px\"><b id=x class=b></b><i id=f class=\"l \" style=\"\"></i><b id=y class=b style=\"width:20px\"></b></div>" => #d 0,0,100,32 #x 30,0,40,30 #f 0,0,30,15 #y 70,0,20,30
+"<div id=d style=\"width:100px\">aaaa<wbr><i id=f class=\"l \" style=\"\"></i>bbbbb</div>" => #d 0,0,100,20 "aaaa" 30,0 #f 0,0,30,15 "bbbbb" 30,10
+"<div id=d style=\"width:100px\">aaaa<i id=f class=\"l \" style=\"\"></i><wbr>bbbbb</div>" => #d 0,0,100,20 "aaaa" 30,0 #f 0,0,30,15 "bbbbb" 30,10
+"<div id=d style=\"width:80px\">aa<b id=x class=b></b><i id=f class=\"r \" style=\"\"></i>bb</div>" => #d 0,0,80,32 "aa" 0,22 #x 20,0,40,30 #f 50,32,30,15 "bb" 60,22
+"<div id=d style=\"width:100px\">aa<i id=f class=\"l \" style=\"\"></i><b id=x style=\"position:absolute;width:5px;height:5px\"></b>bb</div>" => #d 0,0,100,10 "aa" 30,0 #f 0,0,30,15 #x 50,0,5,5 "bb" 50,0
+"<div id=d style=\"width:100px\">aa<b id=x style=\"position:absolute;width:5px;height:5px\"></b><i id=f class=\"l \" style=\"\"></i>bb</div>" => #d 0,0,100,10 "aa" 30,0 #x 50,0,5,5 #f 0,0,30,15 "bb" 50,0
+"<div id=d style=\"width:200px;white-space:pre;tab-size:4\"><i id=f class=\"l \" style=\"\"></i>a\tb</div>" => #d 0,0,200,10 #f 0,0,30,15 "a" 30,0 "b" 80,0
+"<div id=d style=\"width:200px;white-space:pre;tab-size:4\"><span><i id=f class=\"l \" style=\"\"></i></span>a\tb</div>" => #d 0,0,200,10 #f 0,0,30,15 "a" 30,0 "b" 80,0
+"<div id=d style=\"width:200px;white-space:pre;tab-size:4;direction:rtl\"><span><i id=f class=\"r \" style=\"\"></i></span>a\tb</div>" => #d 0,0,200,10 #f 170,0,30,15 "a" 160,0 "b" 110,0
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 5px\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #e 30,0,65,10
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 5px\"></div></div>" => #d 0,0,100,10 #f 70,0,30,15 #e 5,0,65,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 5px\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #g 70,0,30,15 #e 30,0,40,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 40px\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #e 40,0,20,10
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 40px\"></div></div>" => #d 0,0,100,10 #f 70,0,30,15 #e 40,0,20,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 40px\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #g 70,0,30,15 #e 40,0,20,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 -5px\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #e 30,0,70,10
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 -5px\"></div></div>" => #d 0,0,100,10 #f 70,0,30,15 #e 0,0,70,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 -5px\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #g 70,0,30,15 #e 30,0,40,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 auto\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #e 30,0,70,10
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 auto\"></div></div>" => #d 0,0,100,10 #f 70,0,30,15 #e 0,0,70,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 auto\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #g 70,0,30,15 #e 30,0,40,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 auto 0 0\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #e 30,0,70,10
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 auto 0 0\"></div></div>" => #d 0,0,100,10 #f 70,0,30,15 #e 0,0,70,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 auto 0 0\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #g 70,0,30,15 #e 30,0,40,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin:0 10px\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #e 30,0,40,10
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin:0 10px\"></div></div>" => #d 0,0,100,10 #f 70,0,30,15 #e 10,0,40,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin:0 10px\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #g 70,0,30,15 #e 30,0,40,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin:0 auto\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #e 45,0,40,10
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin:0 auto\"></div></div>" => #d 0,0,100,10 #f 70,0,30,15 #e 15,0,40,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin:0 auto\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #g 70,0,30,15 #e 30,0,40,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:60px;margin-left:10px\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #e 30,0,60,10
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:60px;margin-left:10px\"></div></div>" => #d 0,0,100,10 #f 70,0,30,15 #e 10,0,60,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:60px;margin-left:10px\"></div></div>" => #d 0,0,100,25 #f 0,0,30,15 #g 70,0,30,15 #e 10,15,60,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:90px;margin:0 5px\"></div></div>" => #d 0,0,100,25 #f 0,0,30,15 #e 5,15,90,10
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:90px;margin:0 5px\"></div></div>" => #d 0,0,100,25 #f 70,0,30,15 #e 5,15,90,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:90px;margin:0 5px\"></div></div>" => #d 0,0,100,25 #f 0,0,30,15 #g 70,0,30,15 #e 5,15,90,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin-left:-10px\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #e 30,0,40,10
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin-left:-10px\"></div></div>" => #d 0,0,100,10 #f 70,0,30,15 #e 0,0,40,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin-left:-10px\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #g 70,0,30,15 #e 30,0,40,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin-left:auto\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #e 60,0,40,10
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin-left:auto\"></div></div>" => #d 0,0,100,10 #f 70,0,30,15 #e 30,0,40,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin-left:auto\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #g 70,0,30,15 #e 30,0,40,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:65px;margin-right:10px\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #e 30,0,65,10
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:65px;margin-right:10px\"></div></div>" => #d 0,0,100,10 #f 70,0,30,15 #e 0,0,65,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:65px;margin-right:10px\"></div></div>" => #d 0,0,100,25 #f 0,0,30,15 #g 70,0,30,15 #e 0,15,65,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;padding:0 40px\"></div></div>" => #d 0,0,100,25 #f 0,0,30,15 #e 0,15,100,10
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;padding:0 40px\"></div></div>" => #d 0,0,100,25 #f 70,0,30,15 #e 0,15,100,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;padding:0 40px\"></div></div>" => #d 0,0,100,25 #f 0,0,30,15 #g 70,0,30,15 #e 0,15,100,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;padding:0 10%\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #e 30,0,70,10
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;padding:0 10%\"></div></div>" => #d 0,0,100,10 #f 70,0,30,15 #e 0,0,70,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;padding:0 10%\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #g 70,0,30,15 #e 30,0,40,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;min-width:75px\"></div></div>" => #d 0,0,100,25 #f 0,0,30,15 #e 0,15,100,10
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;min-width:75px\"></div></div>" => #d 0,0,100,25 #f 70,0,30,15 #e 0,15,100,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;min-width:75px\"></div></div>" => #d 0,0,100,25 #f 0,0,30,15 #g 70,0,30,15 #e 0,15,100,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;max-width:50px;margin:0 auto\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #e 40,0,50,10
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;max-width:50px;margin:0 auto\"></div></div>" => #d 0,0,100,10 #f 70,0,30,15 #e 10,0,50,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;max-width:50px;margin:0 auto\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #g 70,0,30,15 #e 30,0,40,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:50%;margin-left:5%\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #e 30,0,50,10
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:50%;margin-left:5%\"></div></div>" => #d 0,0,100,10 #f 70,0,30,15 #e 5,0,50,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:50%;margin-left:5%\"></div></div>" => #d 0,0,100,25 #f 0,0,30,15 #g 70,0,30,15 #e 5,15,50,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 5px\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #e 30,0,65,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 5px\"></div></div>" => #d 0,0,100,10 #f 70,0,30,15 #e 5,0,65,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 5px\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #g 70,0,30,15 #e 30,0,40,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 -5px\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #e 30,0,70,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 -5px\"></div></div>" => #d 0,0,100,10 #f 70,0,30,15 #e 0,0,70,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;margin:0 -5px\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #g 70,0,30,15 #e 30,0,40,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin:0 10px\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #e 50,0,40,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin:0 10px\"></div></div>" => #d 0,0,100,10 #f 70,0,30,15 #e 30,0,40,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin:0 10px\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #g 70,0,30,15 #e 30,0,40,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin:0 auto\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #e 45,0,40,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin:0 auto\"></div></div>" => #d 0,0,100,10 #f 70,0,30,15 #e 15,0,40,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin:0 auto\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #g 70,0,30,15 #e 30,0,40,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:65px;margin:0 10px\"></div></div>" => #d 0,0,100,25 #f 0,0,30,15 #e 25,15,65,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:65px;margin:0 10px\"></div></div>" => #d 0,0,100,10 #f 70,0,30,15 #e 5,0,65,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:65px;margin:0 10px\"></div></div>" => #d 0,0,100,25 #f 0,0,30,15 #g 70,0,30,15 #e 25,15,65,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:90px;margin:0 5px\"></div></div>" => #d 0,0,100,25 #f 0,0,30,15 #e 5,15,90,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:90px;margin:0 5px\"></div></div>" => #d 0,0,100,25 #f 70,0,30,15 #e 5,15,90,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:90px;margin:0 5px\"></div></div>" => #d 0,0,100,25 #f 0,0,30,15 #g 70,0,30,15 #e 5,15,90,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin-right:auto\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #e 30,0,40,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin-right:auto\"></div></div>" => #d 0,0,100,10 #f 70,0,30,15 #e 0,0,40,10
+"<div id=d style=\"width:100px;direction:rtl\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><div id=e style=\"overflow:hidden;height:10px;width:40px;margin-right:auto\"></div></div>" => #d 0,0,100,10 #f 0,0,30,15 #g 70,0,30,15 #e 30,0,40,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><table id=t style=\"border-spacing:0;\"><tr><td style=\"padding:0\">aa bb</table></div>" => #d 0,0,100,10 #f 0,0,30,15 #t 30,0,50,10 "aa" 30,0 "bb" 60,0
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><table id=t style=\"border-spacing:0;\"><tr><td style=\"padding:0\">aa bb</table></div>" => #d 0,0,100,10 #f 70,0,30,15 #t 0,0,50,10 "aa" 0,0 "bb" 30,0
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><table id=t style=\"border-spacing:0;\"><tr><td style=\"padding:0\">aa bb</table></div>" => #d 0,0,100,20 #f 0,0,30,15 #g 70,0,30,15 #t 30,0,40,20 "aa" 30,0 "bb" 30,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><table id=t style=\"border-spacing:0;margin:0 5px\"><tr><td style=\"padding:0\">aa bb</table></div>" => #d 0,0,100,10 #f 0,0,30,15 #t 30,0,50,10 "aa" 30,0 "bb" 60,0
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><table id=t style=\"border-spacing:0;margin:0 5px\"><tr><td style=\"padding:0\">aa bb</table></div>" => #d 0,0,100,10 #f 70,0,30,15 #t 5,0,50,10 "aa" 5,0 "bb" 35,0
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><table id=t style=\"border-spacing:0;margin:0 5px\"><tr><td style=\"padding:0\">aa bb</table></div>" => #d 0,0,100,20 #f 0,0,30,15 #g 70,0,30,15 #t 30,0,40,20 "aa" 30,0 "bb" 30,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><table id=t style=\"border-spacing:0;margin:0 auto\"><tr><td style=\"padding:0\">aa bb</table></div>" => #d 0,0,100,10 #f 0,0,30,15 #t 40,0,50,10 "aa" 40,0 "bb" 70,0
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><table id=t style=\"border-spacing:0;margin:0 auto\"><tr><td style=\"padding:0\">aa bb</table></div>" => #d 0,0,100,10 #f 70,0,30,15 #t 10,0,50,10 "aa" 10,0 "bb" 40,0
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><table id=t style=\"border-spacing:0;margin:0 auto\"><tr><td style=\"padding:0\">aa bb</table></div>" => #d 0,0,100,20 #f 0,0,30,15 #g 70,0,30,15 #t 30,0,40,20 "aa" 30,0 "bb" 30,10
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><table id=t style=\"border-spacing:0;margin-left:auto\"><tr><td style=\"padding:0\">aa bb</table></div>" => #d 0,0,100,10 #f 0,0,30,15 #t 50,0,50,10 "aa" 50,0 "bb" 80,0
+"<div id=d style=\"width:100px\"><i id=f class=\"r \" style=\"\"></i><table id=t style=\"border-spacing:0;margin-left:auto\"><tr><td style=\"padding:0\">aa bb</table></div>" => #d 0,0,100,10 #f 70,0,30,15 #t 20,0,50,10 "aa" 20,0 "bb" 50,0
+"<div id=d style=\"width:100px\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><table id=t style=\"border-spacing:0;margin-left:auto\"><tr><td style=\"padding:0\">aa bb</table></div>" => #d 0,0,100,20 #f 0,0,30,15 #g 70,0,30,15 #t 30,0,40,20 "aa" 30,0 "bb" 30,10
+"<div id=d style=\"float:left\">aaaa<i id=f class=\"l \" style=\"\"></i>bb</div>" => #d 0,0,90,15 "aaaa" 30,0 #f 0,0,30,15 "bb" 70,0
+"<div id=d style=\"width:min-content\">aaaa<i id=f class=\"l \" style=\"\"></i>bb</div>" => #d 0,0,60,10 "aaaa" 0,0 #f 0,10,30,15 "bb" 40,0
+"<div id=d style=\"float:left\"><i id=f class=\"l \" style=\"\"></i>aa bb</div>" => #d 0,0,80,15 #f 0,0,30,15 "aa" 30,0 "bb" 60,0
+"<div id=d style=\"width:min-content\"><i id=f class=\"l \" style=\"\"></i>aa bb</div>" => #d 0,0,30,35 #f 0,0,30,15 "aa" 0,15 "bb" 0,25
+"<div id=d style=\"float:left\"><span><i id=f class=\"l \" style=\"\"></i>aa bb</span></div>" => #d 0,0,80,15 #f 0,0,30,15 "aa" 30,0 "bb" 60,0
+"<div id=d style=\"width:min-content\"><span><i id=f class=\"l \" style=\"\"></i>aa bb</span></div>" => #d 0,0,30,35 #f 0,0,30,15 "aa" 0,15 "bb" 0,25
+"<div id=d style=\"float:left\">aa<i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i>bb</div>" => #d 0,0,100,15 "aa" 30,0 #f 0,0,30,15 #g 70,0,30,15 "bb" 50,0
+"<div id=d style=\"width:min-content\">aa<i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i>bb</div>" => #d 0,0,40,10 "aa" 0,0 #f 0,10,30,15 #g 10,25,30,15 "bb" 20,0
+"<div id=d style=\"float:left\">aa<i id=f class=\"l \" style=\"\"></i><br><i id=g class=\"l \" style=\"\"></i>bbb</div>" => #d 0,0,60,35 "aa" 30,0 #f 0,0,30,15 #g 30,10,30,15 "bbb" 0,25
+"<div id=d style=\"width:min-content\">aa<i id=f class=\"l \" style=\"\"></i><br><i id=g class=\"l \" style=\"\"></i>bbb</div>" => #d 0,0,30,50 "aa" 0,0 #f 0,10,30,15 #g 0,25,30,15 "bbb" 0,40
+"<div id=d style=\"float:left\">aa<i id=f class=\"l \" style=\"\"></i><i id=g class=\"l \" style=\"clear:left\"></i>bb</div>" => #d 0,0,70,30 "aa" 30,0 #f 0,0,30,15 #g 0,15,30,15 "bb" 50,0
+"<div id=d style=\"width:min-content\">aa<i id=f class=\"l \" style=\"\"></i><i id=g class=\"l \" style=\"clear:left\"></i>bb</div>" => #d 0,0,40,10 "aa" 0,0 #f 0,10,30,15 #g 0,25,30,15 "bb" 20,0
+"<div id=d style=\"float:left\">aa<i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"clear:left\"></i>bb</div>" => #d 0,0,70,30 "aa" 30,0 #f 0,0,30,15 #g 40,15,30,15 "bb" 50,0
+"<div id=d style=\"width:min-content\">aa<i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"clear:left\"></i>bb</div>" => #d 0,0,40,10 "aa" 0,0 #f 0,10,30,15 #g 10,25,30,15 "bb" 20,0
+"<div id=d style=\"float:left\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i></div>" => #d 0,0,60,15 #f 0,0,30,15 #g 30,0,30,15
+"<div id=d style=\"width:min-content\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i></div>" => #d 0,0,30,0 #f 0,0,30,15 #g 0,15,30,15
+"<div id=d style=\"float:left\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"l \" style=\"clear:left\"></i></div>" => #d 0,0,30,30 #f 0,0,30,15 #g 0,15,30,15
+"<div id=d style=\"width:min-content\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"l \" style=\"clear:left\"></i></div>" => #d 0,0,30,0 #f 0,0,30,15 #g 0,15,30,15
+"<div id=d style=\"float:left\"><i id=f class=\"l \" style=\"\"></i><p id=p style=\"margin:0\">aa bb</p></div>" => #d 0,0,50,20 #f 0,0,30,15 #p 0,0,50,20 "aa" 30,0 "bb" 30,10
+"<div id=d style=\"width:min-content\"><i id=f class=\"l \" style=\"\"></i><p id=p style=\"margin:0\">aa bb</p></div>" => #d 0,0,30,35 #f 0,0,30,15 #p 0,0,30,35 "aa" 0,15 "bb" 0,25
+"<div id=d style=\"float:left\"><i id=f class=\"l \" style=\"\"></i><p id=p style=\"margin:0\">aa<br>bbbbbb</p></div>" => #d 0,0,60,25 #f 0,0,30,15 #p 0,0,60,25 "aa" 30,0 "bbbbbb" 0,15
+"<div id=d style=\"width:min-content\"><i id=f class=\"l \" style=\"\"></i><p id=p style=\"margin:0\">aa<br>bbbbbb</p></div>" => #d 0,0,60,25 #f 0,0,30,15 #p 0,0,60,25 "aa" 30,0 "bbbbbb" 0,15
+"<div id=d style=\"float:left\"><i id=f class=\"l \" style=\"\"></i><p id=p style=\"margin:0;overflow:hidden\">aa bb</p></div>" => #d 0,0,80,15 #f 0,0,30,15 #p 30,0,50,10 "aa" 30,0 "bb" 60,0
+"<div id=d style=\"width:min-content\"><i id=f class=\"l \" style=\"\"></i><p id=p style=\"margin:0;overflow:hidden\">aa bb</p></div>" => #d 0,0,30,20 #f 0,0,30,15 #p 30,0,0,20 "aa" 30,0 "bb" 30,10
+"<div id=d style=\"float:left\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><p id=p style=\"margin:0 10px\">aa</p></div>" => #d 0,0,60,25 #f 0,0,30,15 #g 30,0,30,15 #p 10,0,40,25 "aa" 10,15
+"<div id=d style=\"width:min-content\"><i id=f class=\"l \" style=\"\"></i><i id=g class=\"r \" style=\"\"></i><p id=p style=\"margin:0 10px\">aa</p></div>" => #d 0,0,40,40 #f 0,0,30,15 #g 10,15,30,15 #p 10,0,20,40 "aa" 10,30
+"<div id=d style=\"float:left\"><i id=f class=\"l \" style=\"\"></i><p id=p style=\"margin:0;clear:left\">aaaa</p></div>" => #d 0,0,40,25 #f 0,0,30,15 #p 0,15,40,10 "aaaa" 0,15
+"<div id=d style=\"width:min-content\"><i id=f class=\"l \" style=\"\"></i><p id=p style=\"margin:0;clear:left\">aaaa</p></div>" => #d 0,0,40,25 #f 0,0,30,15 #p 0,15,40,10 "aaaa" 0,15
+"<div id=d style=\"float:left\">aa bb<p id=p style=\"margin:0\">aa</p><i id=f class=\"l \" style=\"\"></i>cc</div>" => #d 0,0,50,35 "aa" 0,0 "bb" 30,0 #p 0,10,50,10 "aa" 0,10 #f 0,20,30,15 "cc" 30,20
+"<div id=d style=\"width:min-content\">aa bb<p id=p style=\"margin:0\">aa</p><i id=f class=\"l \" style=\"\"></i>cc</div>" => #d 0,0,30,55 "aa" 0,0 "bb" 0,10 #p 0,20,30,10 "aa" 0,20 #f 0,30,30,15 "cc" 0,45
+"<div id=d style=\"float:left\"><i id=f class=\"l \" style=\"\"></i><p id=p style=\"margin:0\"><i id=g class=\"l \" style=\"\"></i>aa</p></div>" => #d 0,0,50,30 #f 0,0,30,15 #p 0,0,50,10 #g 0,15,30,15 "aa" 30,0
+"<div id=d style=\"width:min-content\"><i id=f class=\"l \" style=\"\"></i><p id=p style=\"margin:0\"><i id=g class=\"l \" style=\"\"></i>aa</p></div>" => #d 0,0,30,40 #f 0,0,30,15 #p 0,0,30,40 #g 0,15,30,15 "aa" 0,30
+"<div id=d style=\"float:left\"><i id=f class=\"l \" style=\"\"></i><b id=x class=b></b></div>" => #d 0,0,70,32 #f 0,0,30,15 #x 30,0,40,30
+"<div id=d style=\"width:min-content\"><i id=f class=\"l \" style=\"\"></i><b id=x class=b></b></div>" => #d 0,0,40,47 #f 0,0,30,15 #x 0,15,40,30
+"<div id=d style=\"float:left\"><span>aa<i id=f class=\"l \" style=\"\"></i><div id=e>cc</div>dd</span></div>" => #d 0,0,50,30 "aa" 30,0 #f 0,0,30,15 #e 0,10,50,10 "cc" 30,10 "dd" 0,20
+"<div id=d style=\"width:min-content\"><span>aa<i id=f class=\"l \" style=\"\"></i><div id=e>cc</div>dd</span></div>" => #d 0,0,30,45 "aa" 0,0 #f 0,10,30,15 #e 0,10,30,25 "cc" 0,25 "dd" 0,35
+"<div id=d style=\"float:left\"><i id=f class=\"l \" style=\"margin-left:-50px\"></i>aa</div>" => #d 0,0,20,15 #f -50,0,30,15 "aa" 0,0
+"<div id=d style=\"width:min-content\"><i id=f class=\"l \" style=\"margin-left:-50px\"></i>aa</div>" => #d 0,0,20,10 #f -50,0,30,15 "aa" 0,0
+"<div id=d style=\"float:left\">aa <i id=f class=\"l \" style=\"\"></i></div>" => #d 0,0,50,15 "aa" 30,0 #f 0,0,30,15
+"<div id=d style=\"width:min-content\">aa <i id=f class=\"l \" style=\"\"></i></div>" => #d 0,0,30,10 "aa" 0,0 #f 0,10,30,15
+"<div id=d style=\"float:left\"><i id=f class=\"l \" style=\"\"></i><p id=p style=\"margin:0\"></p>aa</div>" => #d 0,0,30,25 #f 0,0,30,15 #p 0,0,30,0 "aa" 0,15
+"<div id=d style=\"width:min-content\"><i id=f class=\"l \" style=\"\"></i><p id=p style=\"margin:0\"></p>aa</div>" => #d 0,0,30,25 #f 0,0,30,15 #p 0,0,30,0 "aa" 0,15
+"<div id=d style=\"float:left\"><i id=f class=\"l \" style=\"\"></i><p id=p style=\"margin:0\"></p><p id=q style=\"margin:0\">aa</p></div>" => #d 0,0,30,25 #f 0,0,30,15 #p 0,0,30,0 #q 0,0,30,25 "aa" 0,15
+"<div id=d style=\"width:min-content\"><i id=f class=\"l \" style=\"\"></i><p id=p style=\"margin:0\"></p><p id=q style=\"margin:0\">aa</p></div>" => #d 0,0,30,25 #f 0,0,30,15 #p 0,0,30,0 #q 0,0,30,25 "aa" 0,15
+"<div id=d style=\"float:left\"><i id=f class=\"l \" style=\"\"></i><ul id=u style=\"margin:0;padding:0 0 0 10px\"><li id=v style=\"display:block\">aa bb</li><li style=\"display:block\">aa bb cc</li></ul></div>" => #d 0,0,90,30 #f 0,0,30,15 #u 0,0,90,30 #v 10,0,80,10 "aa" 30,0 "bb" 60,0 "aa" 30,10 "bb" 60,10 "cc" 10,20
+"<div id=d style=\"width:min-content\"><i id=f class=\"l \" style=\"\"></i><ul id=u style=\"margin:0;padding:0 0 0 10px\"><li id=v style=\"display:block\">aa bb</li><li style=\"display:block\">aa bb cc</li></ul></div>" => #d 0,0,30,65 #f 0,0,30,15 #u 0,0,30,65 #v 10,0,20,35 "aa" 10,15 "bb" 10,25 "aa" 10,35 "bb" 10,45 "cc" 10,55
+"<div id=d style=\"float:left\"><i id=f class=\"l \" style=\"\"></i><table id=t style=\"border-spacing:0\"><tr><td style=\"padding:0\">aa</table></div>" => #d 0,0,50,15 #f 0,0,30,15 #t 30,0,20,10 "aa" 30,0
+"<div id=d style=\"width:min-content\"><i id=f class=\"l \" style=\"\"></i><table id=t style=\"border-spacing:0\"><tr><td style=\"padding:0\">aa</table></div>" => #d 0,0,30,25 #f 0,0,30,15 #t 0,15,20,10 "aa" 0,15
+"<div id=d style=\"float:left\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"display:flex;margin:0 5px\">aa</div></div>" => #d 0,0,55,15 #f 0,0,30,15 #e 30,0,20,10 "aa" 30,0
+"<div id=d style=\"width:min-content\"><i id=f class=\"l \" style=\"\"></i><div id=e style=\"display:flex;margin:0 5px\">aa</div></div>" => #d 0,0,30,10 #f 0,0,30,15 #e 30,0,0,10 "aa" 30,0

@@ -22,18 +22,21 @@ public record LineFragment(float x, float y, float width, float height, float ba
      * 行の印。{@code rtl} は片ごと、続けて原子ごとの、右から左の段（奇数の段）に置いたかの印（{@code pieces} の添字の後ろに {@code atoms} の添字が
      * 続く。どれも左から右なら null。行の中の並べ替えはレイアウトが済ませてある。{@link BidiLine}。M8-6 ①）。{@code hyphen} は {@code &shy;} の後ろで割った行の末に描く
      * ハイフン（{@code hyphenate-character}）で、片 {@code hyphenAt} の論理の順の末に描く（幅は片の幅に含む。無ければ null。M8-6 ②）。
-     * {@code end} は文字の片も原子も無い行を終えた改行で、{@code <br>} の箱か、改行を保った文字の箱（改行は {@code endAt} 番目の文字）。載った物の
-     * 無い行も、文書のどこの行かを自分で答える（編集のキャレットが空の行を数え直さない。載った物のある行と、改行で終わらない行は null。M6a-9）。
+     * {@code end} は文字の片も原子も無い行を終えた改行で、{@code <br>} の箱か、改行を保った文字の箱（改行は {@code endAt} 番目の文字。改行で終わらない
+     * タブだけの行なら、最後のタブの後ろ）。載った物の無い行も、文書のどこの行かを自分で答える（編集のキャレットが空の行を数え直さない。載った物のある行と、
+     * 中身の無い行は null。M6a-9・M8-16 ⑳）。{@code cut} はあふれた行の切り方（{@code text-overflow}。切らない行は null。M8-16 ㉒）。
+     * {@code hangs} は行末にぶら下がる空白がインライン要素の箱の中にある印（箱の幅は空白を含むが、はみ出しに数えない。M8-16 ㉓）。
      */
-    public record Marks(boolean[] rtl, String hyphen, int hyphenAt, BoxNode end, int endAt) {
-        static Marks of(boolean[] rtl, String hyphen, int hyphenAt, BoxNode end, int endAt) {
-            return rtl == null && hyphen == null && end == null ? null : new Marks(rtl, hyphen, hyphen == null ? -1 : hyphenAt, end, end == null ? -1 : endAt);
+    public record Marks(boolean[] rtl, String hyphen, int hyphenAt, BoxNode end, int endAt, LineCut cut, boolean hangs) {
+        static Marks of(boolean[] rtl, String hyphen, int hyphenAt, BoxNode end, int endAt, LineCut cut, boolean hangs) {
+            return rtl == null && hyphen == null && end == null && cut == null && !hangs ? null
+                    : new Marks(rtl, hyphen, hyphen == null ? -1 : hyphenAt, end, end == null ? -1 : endAt, cut, hangs);
         }
 
         @Override
         public boolean equals(Object o) {
             return o instanceof Marks m && Arrays.equals(m.rtl, rtl) && java.util.Objects.equals(m.hyphen, hyphen) && m.hyphenAt == hyphenAt
-                    && m.end == end && m.endAt == endAt;
+                    && m.end == end && m.endAt == endAt && java.util.Objects.equals(m.cut, cut) && m.hangs == hangs;
         }
 
         @Override
@@ -65,14 +68,38 @@ public record LineFragment(float x, float y, float width, float height, float ba
         }
     }
 
+    /** 行末にぶら下がる空白がインライン要素の箱の中にあるか（{@link Marks#hangs}）。 */
+    boolean hangs() {
+        return marks != null && marks.hangs;
+    }
+
     /** 片 {@code i}（片の数を足した番号なら原子）を右から左の段（奇数の段）に置いたか（描画は文字を逆順・対の括弧を反転して描く）。 */
     public boolean rtl(int i) {
         return marks != null && marks.rtl != null && marks.rtl[i];
     }
 
-    /** 片 {@code i} の末に描くハイフン（無ければ null）。 */
+    /** 片 {@code i} の末に描くハイフン（無ければ null。片の途中で切る行は描かない）。 */
     public String hyphen(int i) {
-        return marks != null && marks.hyphenAt == i ? marks.hyphen : null;
+        return marks != null && marks.hyphenAt == i && (marks.cut == null || marks.cut.piece() != i) ? marks.hyphen : null;
+    }
+
+    /** あふれた行の切り方（切らない行は null）。 */
+    public LineCut cut() {
+        return marks != null ? marks.cut : null;
+    }
+
+    /** 片 {@code i} の描く分（切った行の見えない片は null、途中で切る片は見える範囲だけの片）。 */
+    public LinePiece shown(int i) {
+        LineCut c = cut();
+        if (c == null) return pieces[i];
+        if (i < c.from() || i >= c.to() || c.piece() == i && c.start() == c.end()) return null;
+        return c.piece() == i ? pieces[i].at(c.start(), c.end(), pieces[i].x() + c.dx(), c.shown()) : pieces[i];
+    }
+
+    /** 原子 {@code i} を描くか（切った行の見えない原子でないか）。 */
+    public boolean atomShown(int i) {
+        LineCut c = cut();
+        return c == null || c.hidden() == null || !c.hidden()[i];
     }
 
     /**

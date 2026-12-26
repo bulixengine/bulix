@@ -4,7 +4,6 @@ import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.StyleFacts;
 import io.github.bulixengine.core.css.model.AnimationSpec;
-import io.github.bulixengine.core.css.model.Overflow;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.model.ClipRect;
 import io.github.bulixengine.core.paint.model.ClipShape;
@@ -147,12 +146,8 @@ final class WalkSupport {
         SceneLayer l = box.layer;
         if (l.style == null) return false;
         StyleFacts f = l.style.facts();
-        boolean y = l.scrollHeight > l.h && (userScrolls(f.overflowY) || box.actualScrollY() != 0f);
-        return y || (l.scrollWidth > l.w && (userScrolls(f.overflowX) || box.actualScrollX() != 0f));
-    }
-
-    private static boolean userScrolls(Overflow o) {
-        return o == Overflow.SCROLL || o == Overflow.AUTO;
+        boolean y = l.scrollHeight > l.h && (f.overflowY.userScrolls() || box.actualScrollY() != 0f);
+        return y || (l.scrollWidth > l.w && (f.overflowX.userScrolls() || box.actualScrollX() != 0f));
     }
 
     static float[] stickyScrollParams(WalkBox box, WalkBox port, int rootW, int rootH) {
@@ -177,7 +172,7 @@ final class WalkSupport {
             if (child.displayNone()) continue;
             // 配置された子孫・sticky・content-visibility: auto（どちらも包含矩形が動く層の印）を持たない部分木には、まとめられない子孫が無い
             if ((child.layer.propagatedLayers & UNSCROLLABLE_HINT) == 0 && !child.layer.hasDynamicBounds()
-                    && !child.def.valueControl()) continue;
+                    && !child.def.paintsValue()) continue;
             if (child.layer.isFixed() || child.layer.contentVisibilityAuto()) return true;
             if (child.layer.sticky != null) {
                 if (underSticky || stickyScrollParams(child, container, rootW, rootH) == null) return true;
@@ -417,10 +412,11 @@ final class WalkSupport {
 
     /**
      * 層 {@code l}（左上 {@code (x, y)}）の縦のスクロールバーの溝（つまみはこの中を動く）を {@code out}（x・y・幅・高さ）に入れる。縦に
-     * スクロールする範囲が無ければ偽（描かない）。描く側（{@link #scrollbarOps}）と描き直す範囲（{@link SceneDamage}。M3b-4.29）が同じ規則で求める。
+     * スクロールする範囲が無いか、利用者が縦にスクロールできなければ偽（描かない）。描く側（{@link #scrollbarOps}）と描き直す範囲（{@link SceneDamage}。
+     * M3b-4.29）が同じ規則で求める。
      */
     static boolean verticalTrack(SceneLayer l, float x, float y, float[] out) {
-        if (!(l.scrollHeight > l.h + 2 && l.h > 12)) return false;
+        if (!(l.userScrollsY() && l.scrollHeight > l.h + 2 && l.h > 12)) return false;
         out[0] = x + l.w - l.bR - SCROLLBAR_BAR - 2;
         out[1] = y + l.bT + 2;
         out[2] = SCROLLBAR_BAR;
@@ -430,7 +426,7 @@ final class WalkSupport {
 
     /** {@link #verticalTrack} の横（下の辺に沿う溝）。 */
     static boolean horizontalTrack(SceneLayer l, float x, float y, float[] out) {
-        if (!(l.scrollWidth > l.w + 2 && l.w > 12)) return false;
+        if (!(l.userScrollsX() && l.scrollWidth > l.w + 2 && l.w > 12)) return false;
         out[0] = x + l.bL + 2;
         out[1] = y + l.h - l.bB - SCROLLBAR_BAR - 2;
         out[2] = l.w - l.bL - l.bR - 4;

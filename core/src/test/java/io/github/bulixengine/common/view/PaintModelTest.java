@@ -176,7 +176,7 @@ public class PaintModelTest {
         TestItem layer = tiles.getFirst();
         TestItem absLayer = TestItems.absolute(r.elements, layer);
         assertEquals(Math.round(a.x()), absLayer.x());
-        assertEquals(40, absLayer.width(), "格子の範囲（4 枚）");
+        assertEquals(35, absLayer.width(), "塗る範囲（4 枚目は途中まで。縁は背景色と同じく画素に揃う）");
         assertEquals(ElementType.IMAGE, absLayer.type());
         assertEquals("a.png", absLayer.text());
         Tiling t = layer.imageTiling();
@@ -184,8 +184,7 @@ public class PaintModelTest {
         assertEquals(10f, t.stepX(), 0.01f);
         assertEquals(0f, t.stepY(), "repeat-x は縦に並べない");
         assertEquals(10f, t.w(), 0.01f);
-        // 描画領域（border-box）で切る
-        assertEquals(a.x() + a.w(), layer.clipRect().maxX(), 0.01f);
+        assertNull(layer.clipRect(), "項目の箱が描画領域（border-box）で終わるので切り抜かない");
 
         List<TestItem> centered = parts(r, "b_bgl0");
         assertEquals(1, centered.size());

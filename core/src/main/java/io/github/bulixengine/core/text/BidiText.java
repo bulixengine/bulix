@@ -62,25 +62,22 @@ public final class BidiText {
      * 論理順の文字列を視覚順にする。双方向の書式文字（LRM・RLM・ALM・LRE/RLE/PDF/LRO/RLO・LRI/RLI/FSI/PDI）は
      * 並べ替えの入力に使い、出力からは除く（描かず幅も持たない。CSS Text 3 §4.1.1、M8-6）。
      *
-     * <p>{@link Bidi} は分離（isolate）を持たないので、LRI→LRE・RLI→RLE・FSI→最初の強い文字の向きの埋め込み・PDI→PDF へ
-     * 1 字ずつ写して並べる（周りの文字の向きへ影響しない分離の厳密さは持たない）。</p>
-     *
      * @param baseRtl 段落の向き（{@code direction: rtl}）。{@code null} は最初の強い文字で決める（HTML の {@code dir=auto} 相当）
      */
     public static String toVisual(String text, Boolean baseRtl) {
         boolean formatted = BidiFormat.has(text);
-        if (!formatted && !hasRtl(text)) return text;
-        String input = formatted ? embeddingsForIsolates(text) : text;
-        int flags = baseRtl == null ? Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT
-                : baseRtl ? Bidi.DIRECTION_RIGHT_TO_LEFT : Bidi.DIRECTION_LEFT_TO_RIGHT;
-        Bidi bidi = new Bidi(input, flags);
-        if (bidi.isLeftToRight()) return formatted ? BidiFormat.strip(text) : text;
+        if (!formatted && !Boolean.TRUE.equals(baseRtl) && !hasRtl(text)) return text; // 右から左の段落なら、左から右の字だけでも端の空白・記号が動く
+        byte[] at = levels(text, baseRtl);
+        if (at == null) return formatted ? BidiFormat.strip(text) : text;
 
-        int runs = bidi.getRunCount();
+        int n = text.length(), runs = 0;
+        int[] starts = new int[n + 1];
+        for (int i = 0; i < n; i++) if (i == 0 || at[i] != at[i - 1]) starts[runs++] = i;
+        starts[runs] = n;
         byte[] levels = new byte[runs];
         Integer[] order = new Integer[runs];
         for (int r = 0; r < runs; r++) {
-            levels[r] = (byte) bidi.getRunLevel(r);
+            levels[r] = at[starts[r]];
             order[r] = r;
         }
         Bidi.reorderVisually(levels, 0, order, 0, runs);
@@ -88,9 +85,9 @@ public final class BidiText {
         StringBuilder out = new StringBuilder(text.length());
         for (int visual = 0; visual < runs; visual++) {
             int r = order[visual];
-            int start = bidi.getRunStart(r);
-            int limit = bidi.getRunLimit(r);
-            if ((bidi.getRunLevel(r) & 1) == 0) {
+            int start = starts[r];
+            int limit = starts[r + 1];
+            if ((levels[r] & 1) == 0) {
                 for (int i = start; i < limit; i++) {
                     char c = text.charAt(i);
                     if (!BidiFormat.is(c)) out.append(c);
@@ -109,25 +106,135 @@ public final class BidiText {
 
     /**
      * 段落の文字列 {@code text}（論理順。段落の区切り U+2029・改行を含んでよい）の字ごとの埋め込みの段（UAX #9 の X1〜I2。段落ごとに
-     * 基底の段を決める）。全ての段が偶数（並べ替えも鏡像化も要らない）なら null。書式文字の段は並べ替えに使わない（呼ぶ側が飛ばす）。
+     * 基底の段を決める）。全ての段が偶数（並べ替えも鏡像化も要らない）なら null。分離の書式文字は囲む側の中立の字としての段を持ち（分離の中と
+     * 外の、同じ高さの段の字を並べ替えのときに分ける）、ほかの書式文字の段は使わない（呼ぶ側が飛ばす）。
      *
      * @param baseRtl 基底の向き（{@code direction: rtl}）。{@code null} は段落ごとに最初の強い文字で決める（{@code unicode-bidi: plaintext}）
      */
     public static byte[] levels(String text, Boolean baseRtl) {
-        String input = BidiFormat.has(text) ? embeddingsForIsolates(text) : text;
-        int flags = baseRtl == null ? Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT
-                : baseRtl ? Bidi.DIRECTION_RIGHT_TO_LEFT : Bidi.DIRECTION_LEFT_TO_RIGHT;
-        Bidi bidi = new Bidi(input, flags);
-        if (bidi.isLeftToRight()) return null;
+        byte[] out = resolve(text, baseRtl, 0);
+        for (byte lv : out) if ((lv & 1) != 0) return out;
+        return null;
+    }
+
+    /** 段の上限（UAX #9 の max_depth）。 */
+    private static final int MAX_DEPTH = 125;
+
+    /**
+     * {@link #levels} の、偶数だけでも段を返し、全ての段に {@code under}（偶数）を足す版。{@link Bidi} は分離を知らないので、分離 1 つを囲む側の中立の字 1 つに替えて外側を求め、中は
+     * 囲む側の埋め込みの段から始まる別の段落として求める（UAX #9 の X5a〜X6a・BD13。M8-16 ㉑。以前は分離を埋め込みへ写したので、右から左の段落で
+     * 分離の中の語と後ろの数字が 1 続きになり、逆の順に並んだ）。
+     */
+    private static byte[] resolve(String text, Boolean baseRtl, int under) {
         int n = text.length();
         byte[] out = new byte[n];
-        boolean odd = false;
-        for (int r = 0, runs = bidi.getRunCount(); r < runs; r++) {
-            byte lv = (byte) bidi.getRunLevel(r);
-            odd |= (lv & 1) != 0;
-            java.util.Arrays.fill(out, bidi.getRunStart(r), Math.min(n, bidi.getRunLimit(r)), lv);
+        int first = 0;
+        while (first < n && !isolate(text.charAt(first))) first++;
+        if (first == n) {
+            runs(text, baseRtl, under, out);
+            return out;
         }
-        return odd ? out : null;
+        StringBuilder outer = new StringBuilder(n);
+        int[] at = new int[n], close = new int[n]; // 外側の字の元の位置と、分離を始める字なら対の PDI の位置（無ければ中身の終わり。中身が無ければ 0）
+        for (int i = 0; i < n; i++) {
+            char c = text.charAt(i);
+            at[outer.length()] = i;
+            if (!isolate(c)) {
+                outer.append(c);
+                continue;
+            }
+            outer.append('\uFFFC'); // 対の無い PDI も中立の字
+            if (c == PDI) continue;
+            int end = isolateEnd(text, i + 1);
+            close[i] = end;
+            i = end < n && text.charAt(end) == PDI ? end : end - 1;
+        }
+        byte[] around = new byte[outer.length()];
+        runs(outer.toString(), baseRtl, under, around);
+        Embeddings embedding = new Embeddings(outer, baseRtl);
+        for (int k = 0; k < around.length; k++) {
+            int i = at[k], end = close[i];
+            out[i] = around[k];
+            int level = under + embedding.next(k);
+            if (end == 0) continue;
+            char c = text.charAt(i);
+            boolean rtl = c == RLI || c == FSI && firstStrongIsRtl(text, i + 1);
+            int below = rtl ? level + 1 & ~1 : level + 2 & ~1; // 右から左の中身の段は 1 から数える
+            if (below + 64 > MAX_DEPTH) java.util.Arrays.fill(out, i + 1, end, around[k]); // 深すぎる分離は囲む側の段のまま
+            else System.arraycopy(resolve(text.substring(i + 1, end), rtl, below), 0, out, i + 1, end - i - 1);
+            if (end < n && text.charAt(end) == PDI) out[end] = around[k];
+        }
+        return out;
+    }
+
+    /** 分離の無い {@code text} の段に {@code under} を足して {@code out} に書く。 */
+    private static void runs(String text, Boolean baseRtl, int under, byte[] out) {
+        if (out.length == 0) return;
+        Bidi bidi = new Bidi(text, baseRtl == null ? Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT
+                : baseRtl ? Bidi.DIRECTION_RIGHT_TO_LEFT : Bidi.DIRECTION_LEFT_TO_RIGHT);
+        for (int r = 0, n = bidi.getRunCount(); r < n; r++) {
+            java.util.Arrays.fill(out, bidi.getRunStart(r), Math.min(out.length, bidi.getRunLimit(r)), (byte) (under + bidi.getRunLevel(r)));
+        }
+    }
+
+    private static final char LRI = 0x2066, RLI = 0x2067, FSI = 0x2068, PDI = 0x2069;
+
+    private static boolean isolate(char c) {
+        return c >= LRI && c <= PDI;
+    }
+
+    /** {@code from} の前の字が始めた分離の終わり: 対の PDI の位置、無ければ段落の終わり。 */
+    private static int isolateEnd(String text, int from) {
+        int depth = 0, i = from;
+        for (int n = text.length(); i < n; i++) {
+            char c = text.charAt(i);
+            if (Character.getDirectionality(c) == Character.DIRECTIONALITY_PARAGRAPH_SEPARATOR) return i;
+            if (c == PDI && depth-- == 0) return i;
+            if (c != PDI && isolate(c)) depth++;
+        }
+        return i;
+    }
+
+    /** 分離の無い文字列を前から読んで、字ごとの、明示の埋め込みと上書きだけで決まる段（UAX #9 の X1〜X8）。 */
+    private static final class Embeddings {
+        private final CharSequence text;
+        private final Boolean baseRtl;
+        private final int[] stack = new int[64];
+        /** 深すぎて積まなかった埋め込みの数。 */
+        private int top, overflow;
+
+        Embeddings(CharSequence text, Boolean baseRtl) {
+            this.text = text;
+            this.baseRtl = baseRtl;
+            paragraph(0);
+        }
+
+        private void paragraph(int from) {
+            top = overflow = 0;
+            stack[0] = (baseRtl != null ? baseRtl : firstStrongIsRtl(text, from)) ? 1 : 0;
+        }
+
+        /** 位置 {@code k}（0 から順に渡す）の字の段。 */
+        int next(int k) {
+            int now = stack[top];
+            switch (text.charAt(k)) {
+                case 0x202A, 0x202D -> push(now + 2 & ~1);
+                case 0x202B, 0x202E -> push(now + 1 | 1);
+                case 0x202C -> {
+                    if (overflow > 0) overflow--;
+                    else if (top > 0) top--;
+                }
+                default -> {
+                    if (Character.getDirectionality(text.charAt(k)) == Character.DIRECTIONALITY_PARAGRAPH_SEPARATOR) paragraph(k + 1);
+                }
+            }
+            return now;
+        }
+
+        private void push(int level) {
+            if (level > 61 || overflow > 0) overflow++; // Bidi の段の上限
+            else stack[++top] = level;
+        }
     }
 
     /**
@@ -186,36 +293,17 @@ public final class BidiText {
         };
     }
 
-    /** 分離の書式文字を、同じ長さの埋め込みの書式文字へ写す（{@link Bidi} が分離を知らないため）。 */
-    private static String embeddingsForIsolates(String text) {
-        StringBuilder sb = null;
-        for (int i = 0, n = text.length(); i < n; i++) {
-            char c = text.charAt(i);
-            char m = switch (c) {
-                case 0x2066 -> 0x202A;
-                case 0x2067 -> 0x202B;
-                case 0x2068 -> firstStrongIsRtl(text, i + 1) ? (char) 0x202B : (char) 0x202A;
-                case 0x2069 -> 0x202C;
-                default -> c;
-            };
-            if (m != c) {
-                if (sb == null) sb = new StringBuilder(text);
-                sb.setCharAt(i, m);
-            }
-        }
-        return sb == null ? text : sb.toString();
-    }
-
-    /** {@code from} 以降（対の PDI まで。入れ子の分離の中は飛ばす）の最初の強い文字が右から左か。 */
-    private static boolean firstStrongIsRtl(String text, int from) {
+    /** {@code from} 以降（対の PDI か段落の終わりまで。入れ子の分離の中は飛ばす）の最初の強い文字が右から左か。 */
+    private static boolean firstStrongIsRtl(CharSequence text, int from) {
         int depth = 0;
         for (int i = from; i < text.length(); ) {
-            int cp = text.codePointAt(i);
+            int cp = Character.codePointAt(text, i);
             i += Character.charCount(cp);
             if (cp == 0x2066 || cp == 0x2067 || cp == 0x2068) { depth++; continue; }
             if (cp == 0x2069) { if (depth == 0) return false; depth--; continue; }
-            if (depth > 0) continue;
             byte d = Character.getDirectionality(cp);
+            if (d == Character.DIRECTIONALITY_PARAGRAPH_SEPARATOR) return false;
+            if (depth > 0) continue;
             if (d == Character.DIRECTIONALITY_LEFT_TO_RIGHT) return false;
             if (d == Character.DIRECTIONALITY_RIGHT_TO_LEFT || d == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC) return true;
         }

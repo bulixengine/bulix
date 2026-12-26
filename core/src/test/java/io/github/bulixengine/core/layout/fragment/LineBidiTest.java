@@ -166,8 +166,8 @@ class LineBidiTest {
     @Test
     void isolatedElementKeepsItsOwnOrder() {
         LayoutFragment p = frag(view("<div id=p>" + A + " <span style='unicode-bidi:isolate'>ab</span> " + B + "</div>").frame(), "p");
-        // 段落は左から右: א（右から左の 1 字）・ab・ב（右から左の 1 字）は論理の順のまま
-        assertEquals(A + "ab" + B, visual(p.lines[0]).replace(" ", ""));
+        // 分離した箱は並びの外からは中立の 1 字に見え、右から左の字に挟まれて右から左の並びに入る（UAX #9 の N1。Chrome も ב ab א）。中の順はそのまま
+        assertEquals(B + "ab" + A, visual(p.lines[0]).replace(" ", ""));
     }
 
     /**

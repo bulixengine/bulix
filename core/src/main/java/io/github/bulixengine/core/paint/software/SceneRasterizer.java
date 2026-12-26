@@ -25,8 +25,6 @@ import io.github.bulixengine.core.paint.model.Corners;
 import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.paint.model.RoundedBorderSpec;
 import io.github.bulixengine.core.paint.model.ShaderGradient;
-import io.github.bulixengine.core.paint.model.TextBlock;
-import io.github.bulixengine.core.paint.model.TextProps;
 import io.github.bulixengine.core.paint.port.GpuSink;
 import io.github.bulixengine.core.paint.port.LayerStore;
 import io.github.bulixengine.core.paint.resource.PaintResources;
@@ -563,10 +561,7 @@ public final class SceneRasterizer {
             case SCENE -> itemRaster.drawScene3d(el, rx, ry, res, clip, opacity);
             case IMAGE -> itemRaster.drawImage(el, rx, ry, res, clip, opacity);
             case TEXT_IF_ANY -> {
-                if (el.text() != null && !el.text().isEmpty()) {
-                    if (TextProps.blockOf(el.textProps()) == TextBlock.LINES) textRaster.drawLines(el, anim, res, clip, opacity);
-                    else textRaster.drawText(el, anim, res, clip, opacity);
-                }
+                if (el.text() != null && !el.text().isEmpty()) textRaster.drawText(el, anim, res, clip, opacity);
             }
             case BORDER_ONLY -> { }
         }

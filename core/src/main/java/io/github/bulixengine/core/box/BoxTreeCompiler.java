@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.box;
 
 import io.github.bulixengine.core.dom.element.ElementRole;
+import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.InvalidationSets;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.WritingModes;
@@ -474,7 +475,7 @@ public final class BoxTreeCompiler {
                 // display: contents の要素はカウンタを当てず範囲も閉じない（子は親の子の並びの兄弟として数える。Blink・Gecko と同じ。M8-16 ⑧）
                 boolean counted = counters != null && kind != BoxKind.CONTENTS;
                 if (counted && element) counters.apply(n, style, MarkerBoxes.listItem(style));
-                int mark = counted ? counters.mark() : 0;
+                int mark = counted ? counters.mark((style.facts.containment & ComputedStyle.CONTAIN_STYLE) != 0) : 0;
                 // 疑似要素: 持ち主を解き直したとき（とカウンタを使う文書）だけ作り直し、それ以外は前回の箱のまま
                 boolean pseudos = element && PseudoBoxes.capable(n);
                 // 寸法が変わった容器の疑似要素も解き直す（疑似要素にとっては持ち主が容器。M2b-5）
@@ -489,23 +490,27 @@ public final class BoxTreeCompiler {
                 if (contextMoved) kidsRestyle = true;
                 if (deep > 0) kidsRestyle = true;
                 if (kidsRestyle && (deep > 0 || contextMoved)) childReinherit = Style.NO_REINHERIT;
-                children = compileChildren(n, style, usable ? prev.children : null, kidsRestyle, elemRestyle, childReinherit, selfKinds,
-                        childContext);
+                children = n.is(ElementRole.TEXTAREA) ? PseudoBoxes.value(n, style, usable ? prev.children : BoxChunk.EMPTY)
+                        : compileChildren(n, style, usable ? prev.children : null, kidsRestyle, elemRestyle, childReinherit, selfKinds, childContext);
                 // 番号に依るマーカー: 子の並びが変わった・子に触れた（li の value は箱を変えない）・自分を解き直した（start・reversed）なら
                 // 文書順に数え直す（カウンタを使う文書は Counters）
                 // display: contents の中の項目は箱の親が数える（MarkerBoxes#renumber が中へ辿る。M7-4c）
-                if (counters == null && kind != BoxKind.CONTENTS && children.hasOrdinalMarkers()
-                        && (!usable || children != prev.children || resolve || parentOfTouched.contains(n))) {
-                    int[] rebuilt = {0};
-                    children = MarkerBoxes.renumber(n, children, styles, counterStyles, rebuilt);
-                    stats.rebuiltBoxes += rebuilt[0];
+                // 項目の部分木の中の項目も、間に一覧（counter-reset）が無ければ同じ番号の続き（M8-16 ㉑）。そこへ触れても子の並びは変わらないことがある
+                if (counters == null && kind != BoxKind.CONTENTS) {
+                    boolean nested = children.hasNestedOrdinals();
+                    if (nested && (children.hasOrdinalMarkers() || MarkerBoxes.ownsNumbers(style)) || children.hasOrdinalMarkers()
+                            && (!usable || children != prev.children || resolve || parentOfTouched.contains(n))) {
+                        int[] rebuilt = {0};
+                        children = MarkerBoxes.renumber(n, style, children, styles, counterStyles, rebuilt);
+                        stats.rebuiltBoxes += rebuilt[0];
+                    }
                 }
                 if (pseudos) after = redoPseudo ? pseudo(BoxNode.Pseudo.AFTER, n, style, usable ? prev : null, item != 0) : prev.pseudoChild(BoxNode.Pseudo.AFTER);
-                if (element && firstLineContainer(kind)) { // ::first-line（値が前回と同じなら前回の参照）
+                if (pseudos && firstLineContainer(kind)) { // ::first-line（値を持つ部品の中身には当てない。値が前回と同じなら前回の参照）
                     firstLine = redoPseudo || !usable ? styles.firstLine(n, style) : prev.firstLine();
                     if (usable && firstLine != null && firstLine.equals(prev.firstLine())) firstLine = prev.firstLine();
                 }
-                if (element && firstLineContainer(kind) && styles.usesFirstLetter()) { // ::first-letter（継承元は最初の文字を持つ箱。M8-16）
+                if (pseudos && firstLineContainer(kind) && styles.usesFirstLetter()) { // ::first-letter（継承元は最初の文字を持つ箱。M8-16）
                     Style from = FirstLetterBoxes.carrierParent(before, children, after, style);
                     firstLetter = from != null ? styles.firstLetter(n, from) : null;
                     if (usable && firstLetter != null && firstLetter.equals(prev.firstLetter())) firstLetter = prev.firstLetter();
@@ -539,7 +544,7 @@ public final class BoxTreeCompiler {
         SvgReference clipRef = kind == BoxKind.NONE || kind == BoxKind.TEXT || n.nodeType != NodeType.ELEMENT
                 ? null : domSame ? prev.extras.clip() : references.track(n, style, values.svg() != null ? values.svg().outsideIds() : null);
         LayerImages layerImages = kind == BoxKind.NONE || kind == BoxKind.TEXT ? null
-                : domSame ? prev.extras.images() : LayerImages.of(style, images, resolveReference, prev != null ? prev.extras.images() : null);
+                : domSame ? prev.extras.images() : LayerImages.of(style, firstLine, firstLetter, images, resolveReference, prev != null ? prev.extras.images() : null);
         BoxExtras extras = BoxExtras.of(replaced, marker, MarkerBoxes.NO_ORDINAL, TableBoxes.spanOf(n, kind, BoxNode.Pseudo.NONE), popover,
                 firstLine, firstLetter, backdrop, topLayer, anchorScroll, layerImages, clipRef, prev != null ? prev.extras : null);
         // 走っている補間の重ねの文脈（M3g-7。集合が変わった節は台帳の MOTION で届く）
@@ -623,7 +628,7 @@ public final class BoxTreeCompiler {
     private BoxNode marker(HtmlNode owner, Style style, BoxNode prev) {
         int ordinal = counters != null ? counters.value(Counters.LIST_ITEM)
                 : prev != null && prev.ordinal() != MarkerBoxes.NO_ORDINAL ? prev.ordinal() : 1;
-        BoxNode b = MarkerBoxes.build(owner, style, prev, styles, counters, counterStyles, ordinal, images);
+        BoxNode b = MarkerBoxes.build(owner, BoxNode.Pseudo.MARKER, style, prev, styles, counters, counterStyles, ordinal, images);
         if (b != null && b != prev) stats.rebuiltBoxes += 2;
         return b;
     }

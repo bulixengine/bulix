@@ -32,6 +32,7 @@ public final class TextEditController {
 
     private final EngineView view;
     private final EditHistory history;
+    private final EditReader reader;
     private final FieldEditor fields;
     private final HostEditor hosts;
     /** 取り消した操作のある欄へフォーカスを移す口。 */
@@ -57,8 +58,9 @@ public final class TextEditController {
     TextEditController(EngineView view, FieldInput input, Consumer<HtmlNode> refocus) {
         this.view = view;
         this.history = new EditHistory(this::writable, input::write, () -> composing);
-        this.fields = new FieldEditor(view, input, history, () -> composing);
-        this.hosts = new HostEditor(view, history, () -> composing);
+        this.reader = new EditReader(view);
+        this.fields = new FieldEditor(view, input, reader, history, () -> composing);
+        this.hosts = new HostEditor(view, reader, history, () -> composing);
         this.refocus = refocus;
         this.clickClock = () -> view.clock().now();
         this.blink = new CaretBlink(view, () -> version++);
@@ -106,7 +108,7 @@ public final class TextEditController {
     /** 現在のフォーカス先に合わせて点滅と初期選択を整える（JS が既に置いた選択は上書きしない）。 */
     void syncFocus(@Nullable HtmlNode focused) {
         boolean editable = isEditableTarget(focused);
-        if (!editable || editor(focused) != hosts) hosts.leave();
+        if (!editable || !EditReader.reads(focused)) reader.leave();
         boolean moved = current != focused;
         current = editable ? focused : null;
         if (!editable) blink.stop();
@@ -118,19 +120,35 @@ public final class TextEditController {
         if (subtree.contains(current)) syncFocus(null);
         if (subtree.contains(composing())) { // 変換は続かない。戻しても、入れた文字は 1 つの操作として取り消せる
             composing.pause();
-            composing = null;
+            finish();
         }
         if (subtree.contains(dragField)) dragField = null;
         if (subtree.contains(lastClickField)) lastClickField = null;
     }
 
-    /** 編集か移動をしたなら、点滅を始めからにして、描き直しの合図を出す。 */
+    /** 編集か移動をしたなら、点滅を始めからにして、描き直しの合図を出し、キャレットを見える所に置く。 */
     private boolean changed(boolean done) {
         if (!done) return false;
+        placed();
+        if (current != null && editor(current) == fields) fields.reveal(current);
+        return true;
+    }
+
+    /** {@link #changed} の、点の下へ置いたもの（もう見えている所なので、スクロールしない）。 */
+    private void placed() {
         syncFocus(view.interactionState().focusedNode());
+        if (composing != null) composing.show(true); // 間に入った編集が、入る所を動かしている
         blink.resetVisible();
         version++;
-        return true;
+    }
+
+    /** 続いている変換を終えて返す（無ければ null）。未確定の文字は、もう見せない。 */
+    @Nullable
+    private Composition finish() {
+        Composition c = composing;
+        composing = null;
+        if (c != null) c.show(false);
+        return c;
     }
 
     // ------------------------------------------------------------------
@@ -265,14 +283,16 @@ public final class TextEditController {
     }
 
     private void composed(HtmlNode target) {
+        if (composing != null) composing.show(true);
         if (target == view.interactionState().focusedNode()) syncFocus(target); // 受け手が移すか外すかしていれば、もう片付けてある
+        if (target == current && isTextField(target)) fields.reveal(target);
         version++;
     }
 
     /** IME の確定または取り消し（compositionend）。確定文字列があれば反映する。 */
     public void compositionEnd(HtmlNode target, String data) {
-        Composition c = composing(target);
-        composing = null; // 受け手がフォーカスを移しても、2 度は終えない
+        composing(target);
+        Composition c = finish(); // 受け手がフォーカスを移しても、2 度は終えない
         if (c == null) return;
         c.end(data);
         changed(true);
@@ -280,8 +300,7 @@ public final class TextEditController {
 
     /** 続いている変換を、今の未確定文字列のまま確定して終える（フォーカスが対象から離れる・次の変換が始まる）。 */
     void compositionLeave() {
-        Composition c = composing;
-        composing = null;
+        Composition c = finish();
         if (c == null) return;
         c.leave();
         changed(true);
@@ -294,7 +313,8 @@ public final class TextEditController {
     public void press(HtmlNode target, double x, double y) {
         if (!isEditableTarget(target)) return;
         int count = countClick(target, x, y);
-        boolean placed = changed(editor(target).press(target, x, y, count));
+        boolean placed = editor(target).press(target, x, y, count);
+        if (placed) placed();
         dragField = placed && count == 1 ? target : null;
     }
 

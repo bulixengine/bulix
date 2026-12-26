@@ -25,7 +25,6 @@ public final class PaintKeys {
     public static final int PART_CHECKBOX = 0x7004;
     public static final int PART_RADIO = 0x7005;
     public static final int PART_SELECT = 0x7006;
-    public static final int PART_TEXTAREA = 0x7007;
     public static final int PART_CANVAS = 0x7008;
     public static final int PART_SCENE = 0x7009;
     public static final int PART_MEDIA = 0x700A;

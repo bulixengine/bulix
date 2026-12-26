@@ -41,6 +41,11 @@ public record BoxExtras(ReplacedInput replaced, BoxNode marker, int ordinal, int
         return replaced == null ? NONE : new BoxExtras(replaced, null, MarkerBoxes.NO_ORDINAL, 0, null, null, null, null, 0, null, null, null);
     }
 
+    /** 背景の層の画像の写しだけを持つ値（{@code ::first-letter} の箱と、描く側が足す {@code ::first-line} の背景の箱。無ければ {@link #NONE}）。 */
+    static BoxExtras images(LayerImages images) {
+        return images == null ? NONE : new BoxExtras(null, null, MarkerBoxes.NO_ORDINAL, 0, null, null, null, null, 0, null, images, null);
+    }
+
     /**
      * 欄から値を作る。全ての欄が {@code prev} と同じ参照（数は同じ値）なら {@code prev}、どれも持たないなら {@link #NONE}（確保しない）。
      */

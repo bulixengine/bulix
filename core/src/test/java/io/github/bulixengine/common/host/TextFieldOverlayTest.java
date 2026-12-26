@@ -40,9 +40,9 @@ class TextFieldOverlayTest {
         return TestItems.of(ops).stream().filter(it -> it.id().endsWith(part)).findFirst().orElse(null);
     }
 
-    private static DrawOps build(String key, SceneLocation el, OutlineFontFace face, String text, boolean multiline, TextEditing.State st) {
+    private static DrawOps build(String key, SceneLocation el, OutlineFontFace face, String text, TextEditing.State st) {
         OverlayOps out = new OverlayOps();
-        TextFieldOverlay.build(out, key, el, face, text, multiline, st);
+        TextFieldOverlay.build(out, key, el, face, text, st);
         return out.build();
     }
 
@@ -51,7 +51,7 @@ class TextFieldOverlayTest {
         SceneLocation el = field("<body style='margin:0'><input id=fld value='hello' style='width:200px;height:30px;font-size:16px'></body>");
         OutlineFontFace face = faceOrSkip(el);
         TextEditing.State st = new TextEditing.State(3);
-        DrawOps out = build("f", el, face, "hello", false, st);
+        DrawOps out = build("f", el, face, "hello", st);
         TestItem caret = part(out, "_caret");
         assertNotNull(caret);
         float expected = (el.x() + el.bL()) + TextFieldOverlay.PAD + face.positions("hello", TextFieldOverlay.style(el))[3];
@@ -60,28 +60,9 @@ class TextFieldOverlayTest {
         org.junit.jupiter.api.Assertions.assertArrayEquals(new float[]{caret.x(), caret.y(), caret.width(), caret.height()},
                 io.github.bulixengine.core.paint.OverlayOps.boundsOf(out, "f_caret"), 0.5f, "ホストは ID でキャレットを引く");
         // 点からの逆算はキャレットの位置へ戻る
-        assertEquals(3, TextFieldOverlay.caretAt(el, face, "hello", false, expected, (el.y() + el.bT()) + 5));
-        assertEquals(0, TextFieldOverlay.caretAt(el, face, "hello", false, (el.x() + el.bL()) - 50, (el.y() + el.bT()) + 5));
-        assertEquals(5, TextFieldOverlay.caretAt(el, face, "hello", false, (el.x() + el.bL()) + 1000, (el.y() + el.bT()) + 5));
-    }
-
-    @Test
-    void selectionSpansRowsOfATextareaAndTheCaretFollowsTheRow() {
-        SceneLocation el = field("<body style='margin:0'><textarea id=fld style='width:200px;height:80px;font-size:16px'>ab\ncd</textarea></body>");
-        OutlineFontFace face = faceOrSkip(el);
-        String text = "ab\ncd";
-        TextEditing.State st = new TextEditing.State(4); // 2 行目の "c" の後
-        st.select(1, st.caret());                                   // 1 行目の "a" の後から選択
-        DrawOps out = build("t", el, face, text, true, st);
-        TestItem sel0 = part(out, "_sel0"), sel1 = part(out, "_sel1"), caret = part(out, "_caret");
-        assertNotNull(sel0, "1 行目の選択が無い");
-        assertNotNull(sel1, "2 行目の選択が無い");
-        assertNotNull(caret);
-        assertTrue(sel1.y() > sel0.y(), "2 行目の選択が 1 行目より下に無い");
-        assertEquals(sel1.y(), caret.y(), "キャレットが 2 行目に無い");
-        // 2 行目の中の点は 2 行目の添字（3 以上）になる
-        int at = TextFieldOverlay.caretAt(el, face, text, true, (el.x() + el.bL()) + 1000, sel1.y() + 2);
-        assertEquals(text.length(), at);
+        assertEquals(3, TextFieldOverlay.caretAt(el, face, "hello", expected));
+        assertEquals(0, TextFieldOverlay.caretAt(el, face, "hello", (el.x() + el.bL()) - 50));
+        assertEquals(5, TextFieldOverlay.caretAt(el, face, "hello", (el.x() + el.bL()) + 1000));
     }
 
     @Test
@@ -90,7 +71,7 @@ class TextFieldOverlayTest {
         OutlineFontFace face = faceOrSkip(el);
         TextEditing.State st = new TextEditing.State(2);
         st.updateComposition("xyz", 1);
-        DrawOps out = build("f", el, face, "ab", false, st);
+        DrawOps out = build("f", el, face, "ab", st);
         TestItem pre = part(out, "_ime_txt"), caret = part(out, "_caret");
         assertNotNull(pre);
         assertEquals("xyz", pre.text());

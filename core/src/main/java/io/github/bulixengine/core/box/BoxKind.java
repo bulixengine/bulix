@@ -71,7 +71,8 @@ public enum BoxKind {
     /**
      * 算出値の {@code display} の箱の種類（M7-2b。以前は字句の 1 語だけを見て、{@code block flex} などの複数語の値を
      * ブロックにしていた）。ruby・math・grid-lanes・{@code -webkit-box} の内側は持たないのでブロック（インライン水準ならインライン）、
-     * {@code inline list-item} はブロックのリスト項目として扱う。
+     * {@code inline list-item} はマーカーで始まるインライン（M8-16 ㉓。以前はブロックのリスト項目として扱った）、{@code inline flow-root list-item} は
+     * 行の中の原子のリスト項目（M8-16 ㉑）。
      */
     static BoxKind of(CssDisplay d) {
         boolean inline = d.outer() == io.github.bulixengine.core.css.model.DisplayOutside.INLINE;
@@ -82,8 +83,8 @@ public enum BoxKind {
                 case FLEX -> inline ? INLINE_FLEX : FLEX;
                 case GRID -> inline ? INLINE_GRID : GRID;
                 case TABLE -> inline ? INLINE_TABLE : TABLE;
-                case FLOW_ROOT -> inline && !d.listItem() ? INLINE_BLOCK : BLOCK;
-                case FLOW, RUBY, MATH -> inline && !d.listItem() ? INLINE : BLOCK;
+                case FLOW_ROOT -> inline ? INLINE_BLOCK : BLOCK;
+                case FLOW, RUBY, MATH -> inline ? INLINE : BLOCK;
                 case TABLE_ROW_GROUP, TABLE_HEADER_GROUP, TABLE_FOOTER_GROUP -> TABLE_ROW_GROUP;
                 case TABLE_ROW -> TABLE_ROW;
                 case TABLE_CELL -> TABLE_CELL;

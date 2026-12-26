@@ -36,7 +36,7 @@
 <p>§1〜§4 は <code>scripts/gen-coverage.py</code> の生成物（下の印の間を書き換える。手で直さない）。生成の道具（Python）は配布用の枝 <code>main</code> には入れない（計画書 §1.17 決定 CC）。§5・§6 は手で書く。</p>
 <!-- coverage:begin -->
 <h2 id="section-1">1. まとめ</h2>
-<p>数えた時点: 2026-12-02（分母の取得日）、エンジンは <code>b8e44bc64</code>。<code>python scripts/gen-coverage.py</code> で作り直す（§6）。</p>
+<p>数えた時点: 2026-12-02（分母の取得日）、エンジンは <code>accd5d041</code>。<code>python scripts/gen-coverage.py</code> で作り直す（§6）。</p>
 <ul>
 <li><strong>拡充率</strong> = ✅ / 分母。部分（読めるが一部だけ効く・近似）と ✖（未対応・登録のみ・一時的に無い）は数えない。</li>
 <li><strong>段</strong>は §2.9（部品で割れるか。素因数は §2.1）。対応していない機能にも、足すときの見込みとして付ける。<strong>割り切れる率</strong> = （合成＋素＋積）/ 段を付けた数。残りは余り（エンジンが名前で特別扱いする）と新部品（今の部品で表せない）。</li>
@@ -65,10 +65,10 @@
 <td>CSS プロパティ</td>
 <td>MDN の標準（接頭辞なし）</td>
 <td>493</td>
-<td>284</td>
+<td>286</td>
 <td>16</td>
-<td>193</td>
-<td><strong>57.6%</strong></td>
+<td>191</td>
+<td><strong>58.0%</strong></td>
 <td>60</td>
 <td>206</td>
 <td>216</td>
@@ -79,11 +79,11 @@
 <tr>
 <td>CSS のキーワード値</td>
 <td>登録済みのプロパティの、MDN の構文に出るキーワード</td>
-<td>973</td>
-<td>859</td>
+<td>963</td>
+<td>855</td>
 <td>0</td>
-<td>114</td>
-<td><strong>88.3%</strong></td>
+<td>108</td>
+<td><strong>88.8%</strong></td>
 <td>—</td>
 <td>—</td>
 <td>—</td>
@@ -1784,7 +1784,7 @@
 <td>—</td>
 </tr>
 <tr>
-<td><code>white-space</code> <code>word-break</code> <code>line-break</code> <code>overflow-wrap</code> <code>text-wrap</code> <code>text-wrap-style</code></td>
+<td><code>white-space-collapse</code> <code>word-break</code> <code>line-break</code> <code>overflow-wrap</code> <code>text-wrap-mode</code> <code>text-wrap-style</code></td>
 <td>—</td>
 <td>T2</td>
 <td>px の矩形</td>
@@ -2551,7 +2551,7 @@
 </tr>
 </tbody>
 </table></div>
-<h3>3.2 ショートハンド・別名（72 件。段はすべて合成、種類はすべて糖）</h3>
+<h3>3.2 ショートハンド・別名（74 件。段はすべて合成、種類はすべて糖）</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2715,6 +2715,16 @@
 <td><code>font</code></td>
 <td><code>font-style</code>, <code>font-variant</code>, <code>font-weight</code>, <code>font-stretch</code>, <code>font-variant-ligatures</code>, <code>font-language-override</code>, <code>font-size</code>, <code>line-height</code>, <code>font-family</code></td>
 <td>一部 ✖</td>
+</tr>
+<tr>
+<td><code>text-wrap</code></td>
+<td><code>text-wrap-mode</code>, <code>text-wrap-style</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><code>white-space</code></td>
+<td><code>white-space-collapse</code>, <code>text-wrap-mode</code></td>
+<td>✅</td>
 </tr>
 <tr>
 <td><code>word-wrap</code></td>
@@ -2923,7 +2933,7 @@
 </tr>
 </tbody>
 </table></div>
-<h3>3.3 未登録の標準プロパティ（206 件、仕様の群ごと）</h3>
+<h3>3.3 未登録の標準プロパティ（204 件、仕様の群ごと）</h3>
 <p><code>PropertyRegistry</code> に無いもの（論理プロパティは M7-3a で登録した。<code>overflow-inline</code> などの残りの論理プロパティは写さないので ✖）。SVG の提示属性は SVG の描画器の中でだけ効く（部分）。種類・部品・段は、足すときに通る道の見込み。</p>
 <div class="table"><table>
 <thead>
@@ -3218,51 +3228,6 @@
 <td>—</td>
 </tr>
 <tr>
-<td>CSS Text</td>
-<td><code>hanging-punctuation</code></td>
-<td>✖</td>
-<td>字</td>
-<td>A1 T2（T2 L2）</td>
-<td>積</td>
-<td>—</td>
-</tr>
-<tr>
-<td>CSS Text</td>
-<td><code>hyphenate-limit-chars</code></td>
-<td>✖</td>
-<td>字</td>
-<td>T2</td>
-<td>素</td>
-<td>—</td>
-</tr>
-<tr>
-<td>CSS Text</td>
-<td><code>text-autospace</code></td>
-<td>✖</td>
-<td>字</td>
-<td>T1</td>
-<td>素</td>
-<td>—</td>
-</tr>
-<tr>
-<td>CSS Text</td>
-<td><code>text-fit</code></td>
-<td>✖</td>
-<td>字</td>
-<td>B1 T1（T1 B1）</td>
-<td>積</td>
-<td>—</td>
-</tr>
-<tr>
-<td>CSS Text</td>
-<td><code>text-wrap-mode</code> <code>white-space-collapse</code></td>
-<td>✖</td>
-<td>糖</td>
-<td>—</td>
-<td>合成</td>
-<td><code>white-space</code> の片方</td>
-</tr>
-<tr>
 <td>Motion Path</td>
 <td><code>offset</code> <code>offset-anchor</code> <code>offset-distance</code> <code>offset-path</code> <code>offset-position</code> <code>offset-rotate</code></td>
 <td>✖</td>
@@ -3304,6 +3269,42 @@
 <td>✖</td>
 <td>描</td>
 <td>S1 S2（D1）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Text</td>
+<td><code>hanging-punctuation</code></td>
+<td>✖</td>
+<td>字</td>
+<td>A1 T2（T2 L2）</td>
+<td>積</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Text</td>
+<td><code>hyphenate-limit-chars</code></td>
+<td>✖</td>
+<td>字</td>
+<td>T2</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Text</td>
+<td><code>text-autospace</code></td>
+<td>✖</td>
+<td>字</td>
+<td>T1</td>
+<td>素</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CSS Text</td>
+<td><code>text-fit</code></td>
+<td>✖</td>
+<td>字</td>
+<td>B1 T1（T1 B1）</td>
 <td>積</td>
 <td>—</td>
 </tr>
@@ -3507,7 +3508,7 @@
 </tr>
 </tbody>
 </table></div>
-<h3>3.4 キーワード値（973 件中 859 件）</h3>
+<h3>3.4 キーワード値（963 件中 855 件）</h3>
 <p>登録済みのロングハンドについて、MDN の構文（<code>syntax</code> と、そこから参照する型の構文）に出るキーワードを数えた。色の名前・書体の名前・数値の型は数えない。値を列挙型で持つプロパティは列挙型の定数と照らした（確か）。文字列のまま持つプロパティは、キーワードの文字列を読むコードがあるかで判定した（推定。<code>auto</code>・<code>none</code> のようなありふれた語は別の意味の参照でも当たる）。CSS 全域キーワード（<code>inherit</code>・<code>initial</code>・<code>unset</code>・<code>revert</code>・<code>revert-layer</code>）は全プロパティで効くので数えない。</p>
 <div class="table"><table>
 <thead>
@@ -4090,10 +4091,16 @@
 <td>—</td>
 </tr>
 <tr>
-<td><code>text-wrap</code></td>
-<td>4/6</td>
-<td>文字列（推定）</td>
-<td><code>pretty</code> <code>stable</code></td>
+<td><code>white-space-collapse</code></td>
+<td>4/5</td>
+<td>列挙型</td>
+<td><code>preserve-spaces</code></td>
+</tr>
+<tr>
+<td><code>text-wrap-mode</code></td>
+<td>2/2</td>
+<td>列挙型</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>text-wrap-style</code></td>
@@ -4106,12 +4113,6 @@
 <td>4/7</td>
 <td>列挙型</td>
 <td><code>full-size-kana</code> <code>full-width</code> <code>math-auto</code></td>
-</tr>
-<tr>
-<td><code>white-space</code></td>
-<td>6/11</td>
-<td>列挙型</td>
-<td><code>collapse</code> <code>preserve</code> <code>preserve-breaks</code> <code>preserve-spaces</code> <code>wrap</code></td>
 </tr>
 <tr>
 <td><code>word-break</code></td>
@@ -4164,7 +4165,7 @@
 <tr>
 <td><code>text-overflow</code></td>
 <td>2/2</td>
-<td>列挙型</td>
+<td>文字列（推定）</td>
 <td>—</td>
 </tr>
 <tr>
@@ -7771,6 +7772,16 @@ W6 以降は HTML 標準の既定値と同じなので、ブラウザ自身の U
 <td><code>ToggleBaselineTest</code></td>
 <td><code>core/src/test/resources/inline-chrome/</code></td>
 <td>チェックボックス・ラジオ・range を含む行の高さと位置</td>
+</tr>
+<tr>
+<td><code>InlineChromeParityTest</code></td>
+<td><code>core/src/test/resources/inline-chrome/{floats,white-space,order,ellipsis,decor}.txt</code></td>
+<td>行の中の float・空白とタブ・双方向の並び・<code>text-overflow</code>・行の中の箱の描く位置（わざと違える形は <code>*-different.txt</code>。取り直しは <code>scripts/inline-chrome.mjs</code>）</td>
+</tr>
+<tr>
+<td><code>TextareaChromeParityTest</code></td>
+<td><code>core/src/test/resources/contenteditable/chrome-textarea.txt</code></td>
+<td><code>&lt;textarea&gt;</code> のクリックとキーでのキャレットの移動（取り直しは <code>scripts/textarea-keys.mjs</code>）</td>
 </tr>
 <tr>
 <td><code>FieldsetLegendChromeParityTest</code></td>

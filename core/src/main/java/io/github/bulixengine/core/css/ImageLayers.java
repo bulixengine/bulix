@@ -70,14 +70,16 @@ public final class ImageLayers {
             List<ComponentValue> layer = CssSyntax.trim(part);
             String t = CssSyntax.serialize(layer).trim();
             if (t.isEmpty()) continue;
-            Kind k = kindOf(layer);
+            List<ComponentValue> image = lightDark(layer);
+            boolean clear = image != layer && kindOf(image) == Kind.NONE;
+            Kind k = clear ? Kind.COLOR : kindOf(image);
             texts.add(t);
             kinds.add(k);
             Option[] images = NOTHING;
             if (k == Kind.IMAGE_SET) {
-                images = setOptions((CssSyntax.Function) layer.getFirst());
+                images = setOptions((CssSyntax.Function) image.getFirst());
             } else if (k != Kind.NONE && k != Kind.OTHER) {
-                Option only = option(k, layer.getFirst(), 1.0);
+                Option only = clear ? new Option(null, CssGradient.solid(CssSyntax.valuesOf("transparent", null)), 1.0) : option(k, image.getFirst(), 1.0);
                 if (only != null) images = new Option[]{only};
             }
             options.add(images);
@@ -85,6 +87,20 @@ public final class ImageLayers {
             paints |= images.length > 0 || k != Kind.NONE && k != Kind.OTHER && k != Kind.IMAGE_SET;
         }
         return new ImageLayers(value, List.copyOf(texts), kinds.toArray(Kind[]::new), options.toArray(Option[][]::new), paints);
+    }
+
+    /**
+     * {@code light-dark(<明>, <暗>)} の層なら選ぶ側の引数（CSS Color 5 §7。色と同じく明るい配色の側。{@link ColorFunctions#parseLightDark}。M8-16 ㉓）、
+     * それ以外は {@code layer} のまま。引数の {@code none} は画像が無いのではなく透明な画像になる（画像のマーカーは記号に戻らず、見えない画像の分を空ける）。
+     */
+    private static List<ComponentValue> lightDark(List<ComponentValue> layer) {
+        List<ComponentValue> v = layer;
+        while (v.size() == 1 && v.getFirst() instanceof CssSyntax.Function f && f.name().equalsIgnoreCase("light-dark")) {
+            List<List<ComponentValue>> sides = CssSyntax.split(f.args(), Type.COMMA);
+            if (sides.size() != 2) return layer;
+            v = CssSyntax.trim(sides.getFirst());
+        }
+        return v;
     }
 
     /** 種類 {@code k} の画像 1 つ（URL・勾配・{@code image(<color>)}）。読めなければ null。 */

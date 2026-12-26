@@ -221,13 +221,30 @@ final class EditLines {
         return i < r.line().pieces().length || text.objectAround(new DomPoint(node, 0)) >= 0 ? null : node;
     }
 
-    /** 片か、1 つの物の原子 {@code i} の、行内方向の位置 {@code goal} に最も近い場所。 */
+    /** 片か、1 つの物の原子 {@code i}（-1 なら、片も原子も無い行の始め）の、行内方向の位置 {@code goal} に最も近い場所。 */
     Spot spotAt(Row r, int i, float goal) {
         float x = r.block().inline(r.line(), goal, goal);
-        int object = text.objectAround(new DomPoint(box(r.line(), i).node, 0));
+        int object = i < 0 ? -1 : text.objectAround(new DomPoint(box(r.line(), i).node, 0));
         if (object >= 0) return beside(r, i, object, x);
-        int at = offsetIn(r, i, x);
+        int at = amongTabs(r, i < 0 ? Math.max(0, firstOffset(r)) : offsetIn(r, i, x), x);
         return new Spot(at, wrapsAt(r, at), Float.NaN);
+    }
+
+    /** 平文の位置 {@code at} と、その前後に続くタブ（片に載らない）の境目のうち、行の左端から {@code x} に最も近いもの。 */
+    private int amongTabs(Row r, int at, float x) {
+        Place p = text.place(at);
+        EditParagraph line = p.line();
+        int best = p.at(), from = Math.max(line.lineStart(best), firstOffset(r) - p.base()), to = line.lineEnd(best);
+        float least = Math.abs(edge(r, p, best > from) - x);
+        for (int dir = -1; dir <= 1; dir += 2) {
+            for (int k = p.at() + dir; k >= from && k <= to && line.text.charAt(dir < 0 ? k : k - 1) == '\t'; k += dir) {
+                float d = Math.abs(edge(r, text.place(p.base() + k), k > from) - x);
+                if (d >= least) continue;
+                least = d;
+                best = k;
+            }
+        }
+        return p.base() + best;
     }
 
     /** 行 {@code r} の、平文の位置 {@code object} の物の、近い側の縁（行内の編集できない部分は、行に載った分の全体を 1 つの物とみなす）。 */
@@ -314,7 +331,8 @@ final class EditLines {
         if (p.line().solid) return new Spot(p.base() + (end ? 1 : 0));
         Row r = rowAt(p, s.upstream());
         if (r == null) return s;
-        return end ? pastHidden(r, Math.max(p.base() + p.line().lineStart(p.at()), lastOffset(r))) : new Spot(Math.max(0, firstOffset(r)));
+        Spot to = end ? pastHidden(r, Math.max(p.base() + p.line().lineStart(p.at()), lastOffset(r))) : new Spot(Math.max(0, firstOffset(r)));
+        return to.at() == s.at() && to.upstream() == s.upstream() ? s : to; // 動かなければ、上下の移動が目指す位置も覚えたまま（Chrome と同じ）
     }
 
     /** 行 {@code r} の最後の物の後ろの平文の位置（編集の文字も物も無い行なら -1）。 */
@@ -461,7 +479,8 @@ final class EditLines {
         DomPoint first = null;
         for (LinePiece p : l.pieces()) {
             if (generated(p.text())) continue;
-            first = earlier(first, new DomPoint(p.text().node, base(p.text()) + p.start()));
+            boolean room = p.x() > 0 || !ordered && p.x() + p.width() < l.width();
+            first = earlier(first, new DomPoint(p.text().node, base(p.text()) + (room ? beforeTabs(p.text(), p.start()) : p.start())));
             if (ordered) break;
         }
         for (PlacedFragment a : l.atoms()) {
@@ -469,7 +488,15 @@ final class EditLines {
             first = earlier(first, new DomPoint(a.frag().box.node, 0));
             if (ordered) break;
         }
-        return first != null || l.marks() == null || l.marks().end() == null ? first : new DomPoint(l.marks().end().node, l.marks().endAt());
+        if (first != null || l.marks() == null || l.marks().end() == null) return first;
+        BoxNode end = l.marks().end();
+        return new DomPoint(end.node, end.text == null ? l.marks().endAt() : beforeTabs(end, l.marks().endAt()));
+    }
+
+    /** 文字の箱 {@code box} の {@code at} 番目の前に続くタブの始め（行の頭のタブは片に載らないが、その行のもの）。 */
+    private static int beforeTabs(BoxNode box, int at) {
+        while (at > 0 && box.text.charAt(at - 1) == '\t') at--;
+        return at;
     }
 
     private static DomPoint earlier(@Nullable DomPoint a, DomPoint b) {
@@ -594,9 +621,9 @@ final class EditLines {
         return own == null || own == box || own.text == null ? 0 : Math.max(0, own.text.length() - box.text.length());
     }
 
-    /** 文書に文字の無い箱（疑似要素。{@code ::first-letter} の文字は文書のもの）か。 */
+    /** 編集する文字を持たない箱（疑似要素）か。 */
     static boolean generated(BoxNode box) {
-        return box.generated() && !box.firstLetterBox();
+        return box.uneditable();
     }
 
     // ---- 書体 ----

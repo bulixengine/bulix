@@ -343,7 +343,6 @@ final class BoxItemPainter {
                 case GAUGE -> NativeControls.drawGauge(elements, decor.bounds, box, color, bgColor, fallbackRadius, partsEvents, baseMeta, transDur, colorBgAnim);
                 case SVG -> controls.drawSvgElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
                 case io.github.bulixengine.core.dom.element.ElementPart.CANVAS -> controls.drawCanvasElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
-                case TEXTAREA -> controls.drawTextareaElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
                 case SELECT -> controls.drawSelectElement(elements, box, id, color, bgColor, fallbackRadius, partsEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
                 case INPUT -> {
                     if (isPlainRange(box)) {
@@ -372,7 +371,6 @@ final class BoxItemPainter {
                 }
             }
             decor.drawColumnRules(elements, box, id, color, passiveBorderEvents, innerMeta, transDur);
-            decor.drawFirstLineBackground(elements, box, id, color, partsEvents, innerMeta, transDur);
             decor.drawOutline(elements, box, id, color, passiveBorderEvents, baseMeta, transDur);
         } finally {
             elements.restoreOrigin(savedOrigin);
