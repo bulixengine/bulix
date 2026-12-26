@@ -87,11 +87,10 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
      * ごとに割り、余り {@code extra} を機会の数で等分してずらした片の列を返す。機会の位置は前に空白があればその始まり、無ければ前の片の
      * 終わり。{@code xs}（原子の左端・インライン要素の箱の端）は、その位置以前の機会の数だけずらす（書き換える）。{@code rightEdge[i]} の
      * 端（箱の終了端）は、その位置より厳密に前の機会だけ（{@code </span> }の後ろの空白は箱の外）。機会が無ければ null（揃えない）。
-     * {@code hangs} の行（行末に {@code pre-wrap} の空白がぶら下がる）は、右の端に続く空白だけの小片の前を機会に数えない（ぶら下がる字は揃えに
-     * 加わらない。CSS Text 3 §4.1.3。M8-16 ⑫）。
+     * 行の終わりの端（右から左の段落なら左）に続く空白だけの小片の前は機会に数えない（ぶら下がる字は揃えに加わらず、{@code break-spaces} の
+     * 行末の空白も伸ばさない。CSS Text 3 §4.1.3。M8-16 ⑫⑲）。
      */
-    Justified justify(LinePiece[] pieces, boolean[] rtl, float[] gapAt, float extra, boolean hangs, float[] xs,
-                      boolean[] rightEdge, LayoutSession s) {
+    Justified justify(LinePiece[] pieces, boolean[] rtl, float[] gapAt, float extra, float[] xs, boolean[] rightEdge, LayoutSession s) {
         if (extra <= 0.01f || pieces.length == 0) return null;
         List<LinePiece> segs = new ArrayList<>(pieces.length * 2);
         List<Float> gap = new ArrayList<>(pieces.length * 2);
@@ -117,9 +116,10 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
                 count++;
             }
         }
-        for (int i = n - 2; hangs && i >= 0 && blank(segs.get(i + 1)); i--) {
-            if (opp[i]) count--;
-            opp[i] = false;
+        for (int i = 0; i + 1 < n && blank(segs.get(this.rtl ? i : n - 1 - i)); i++) {
+            int o = this.rtl ? i : n - 2 - i;
+            if (opp[o]) count--;
+            opp[o] = false;
         }
         if (count == 0) return null;
         float each = extra / count;
@@ -181,10 +181,10 @@ record LineAlign(TextAlign normal, boolean justifyNormal, TextAlign last, boolea
         if (out.size() > from) gap.set(from, gapAt);
     }
 
-    /** 語の区切りの字だけの小片か。 */
+    /** 空白だけの小片か（改行しない空白は数えない）。 */
     private static boolean blank(LinePiece p) {
         String t = p.text().text;
-        for (int i = p.start(); i < p.end(); i++) if (!wordSeparator(t.charAt(i))) return false;
+        for (int i = p.start(); i < p.end(); i++) if (!TextRun.breakSpace(t.charAt(i))) return false;
         return true;
     }
 

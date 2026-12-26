@@ -14,7 +14,6 @@ import io.github.bulixengine.core.paint.AnimatedValues;
 
 import io.github.bulixengine.core.paint.SceneWalker.Resolved;
 import io.github.bulixengine.core.paint.model.PaintItem;
-import io.github.bulixengine.core.paint.model.RenderMeta;
 import io.github.bulixengine.core.paint.model.TextBlock;
 import io.github.bulixengine.core.paint.model.TextProps;
 import io.github.bulixengine.core.raster.Matrix2D;
@@ -87,11 +86,16 @@ final class TextRaster {
         s.textX = el.x() + (field ? 4f : el.subpixelX());
         s.stroke = textStroke(el);
         String shown = text;
+        TextProps tp = el.textProps() != null ? el.textProps() : TextProps.DEFAULT;
         if (field || el.isPart("_ph")) {
             float available = Math.max(0f, el.width() - 8f);
-            shown = text.substring(0, face.fitChars(text, s.style, available));
+            int fits = face.fitChars(text, s.style, available);
+            shown = text.substring(0, fits);
+            if (fits < text.length() && tp.overflow() != null) { // 代わりの文字列と一緒に入る所まで（最初の字は入らなくても見せる。M8-16 ㉒）
+                fits = face.fitChars(text, s.style, available - face.advance(tp.overflow(), s.style));
+                shown = text.substring(0, Math.max(fits, Character.charCount(text.codePointAt(0)))) + tp.overflow();
+            }
         }
-        TextProps tp = el.textProps() != null ? el.textProps() : TextProps.DEFAULT;
         s.shadow = tp.shadow();
         boolean decorated = !field && !el.isPart("_ph");
         s.underline = decorated && tp.underline();
@@ -143,34 +147,6 @@ final class TextRaster {
                 float top = s.baseline - primary.strikeoutPosition(size) - thick / 2f;
                 backend.fillRect(res.pose(), s.textX, top, s.textX + s.width, top + thick, argb, clip, opacity);
             }
-        }
-    }
-
-    /** 改行で分けた複数の行（{@link TextBlock#LINES}。箱の左から 4px の内側に置き、箱の外は描かない）。 */
-    void drawLines(PaintItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
-        String full = el.text() == null ? "" : el.text();
-        if (full.isEmpty()) return;
-        OutlineFontFace face = faceFor(el);
-        if (face == null) return;
-        float fontH = el.hasMeta() ? el.fontHeight() : RenderMeta.EMPTY.fontHeight();
-        FontStyle style = styleFor(el, fontH > 0f ? fontH : 16f);
-        float lineHeight = el.lineHeight() > 0f ? el.lineHeight() : fontH * (1.0f + io.github.bulixengine.core.text.model.BitmapFontFace.DEFAULT_LINE_GAP_RATIO); // RenderMeta#resolvedLineHeight
-        int alpha = (anim.color() >>> 24) & 0xFF;
-        if (alpha < 4) return;
-        // 箱の外へは出さない。箱は項目の座標（親相対のことがある）なので、項目自身の姿勢で解く
-        Clip boxed = backend.clips.plusBox(clip, new float[]{el.x(), el.y(), el.x() + el.width(), el.y() + el.height(), 0, 0, 0, 0}, el.key());
-        // 最初の行のベースラインはレイアウトが記録した値（M8-8 ⑤）。後ろの行は行の高さずつ下。改行は CR LF・CR・LF のどれも 1 つ
-        // （HTML の改行の正規化）。行ごとに文字を走査して分け、全体の置き換えと行の配列を作らない
-        float first = el.y() + recordedBaseline(el, face, style), ascent = face.ascent(style);
-        int start = 0, len = full.length();
-        for (int i = 0; start <= len; i++) {
-            int end = start;
-            while (end < len && full.charAt(end) != '\n' && full.charAt(end) != '\r') end++;
-            float baseline = first + i * lineHeight;
-            if (baseline - ascent > el.y() + el.height()) break;
-            if (end > start) drawRun(full.substring(start, end), face, style, el.x() + 4f, baseline, anim.color(), false, res, boxed, opacity);
-            if (end == len) break;
-            start = end + (full.charAt(end) == '\r' && end + 1 < len && full.charAt(end + 1) == '\n' ? 2 : 1);
         }
     }
 

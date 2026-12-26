@@ -46,7 +46,13 @@ public class StyleResolver {
      * {@code SELECTION} は選択範囲の、見た目の規則を受け取る。
      */
     public enum PseudoType {
-        BEFORE, AFTER, MARKER, PLACEHOLDER, SELECTION, BACKDROP, FIRST_LINE, FIRST_LETTER;
+        BEFORE, AFTER, MARKER, PLACEHOLDER, SELECTION, BACKDROP, FIRST_LINE, FIRST_LETTER,
+        /** {@code ::before::marker}・{@code ::after::marker}（{@code list-item} の疑似要素のマーカー。CSS Pseudo 4 §4.1）。 */
+        BEFORE_MARKER, AFTER_MARKER;
+
+        boolean marker() {
+            return this == MARKER || this == BEFORE_MARKER || this == AFTER_MARKER;
+        }
 
         /** 持ち主の子として箱を作る疑似要素（{@code content} が箱を生む）。 */
         public static final List<PseudoType> GENERATED = List.of(BEFORE, AFTER);
@@ -63,47 +69,18 @@ public class StyleResolver {
      *
      * @param node                持ち主の要素
      * @param parentComputedStyle 持ち主の算出スタイル
-     * @param rootFontSize        rem の基準
+     * @param in                  規則・状態・環境変数・単位の基準
+     * @param animated            宣言に重ねる遷移・キーフレームの今の値（プロパティ → 値。{@link StyleAnimator#sample}。無ければ空。M9-4 ②）
      * @return 箱を作るなら算出スタイル。{@code ::before} / {@code ::after} は {@code content} が {@code none} / {@code normal}、
      *         または {@code display: none} なら null（CSS 2.2 §12.1）。{@code ::marker} / {@code ::placeholder} は
      *         規則が 1 つも掛からなければ null
      */
-    public static ComputedStyle resolvePseudoStyle(HtmlNode node, PseudoType type, StyleSheet sheet,
-                                                   StateLookup stateLookup,
-                                                   ComputedStyle parentComputedStyle, Map<String, String> env,
-                                                   float rootFontSize, float rootLineHeight, int viewportW, int viewportH) {
-        StateLookup lookup = stateLookup != null ? stateLookup : SelectorMatcher.STATIC_ATTRIBUTES;
-        ContainerBox container = node != null && type != null && sheet != null && parentComputedStyle != null
-                && node.nodeType == NodeType.ELEMENT && !node.isPseudoNode() && sheet.index().hasPseudoRules(type)
-                ? lookup.nearestSizeContainer(node)
-                : ContainerBox.NONE_SIZE;
-        return resolvePseudoStyle(node, type, sheet, stateLookup, parentComputedStyle, env,
-                rootFontSize, rootLineHeight, viewportW, viewportH, container);
-    }
-
-    /** 祖先から引き継いだ最寄りのサイズコンテナを受け取って疑似要素の算出スタイルを解決する。 */
-    public static ComputedStyle resolvePseudoStyle(HtmlNode node, PseudoType type, StyleSheet sheet,
-                                                   StateLookup stateLookup,
-                                                   ComputedStyle parentComputedStyle, Map<String, String> env,
-                                                   float rootFontSize, float rootLineHeight, int viewportW, int viewportH,
-                                                   ContainerBox container) {
-        return resolvePseudoStyle(node, type, sheet, stateLookup, parentComputedStyle, env, rootFontSize, rootLineHeight, viewportW,
-                viewportH, container, Map.of());
-    }
-
-    /**
-     * {@link #resolvePseudoStyle} の、遷移・キーフレームの今の値 {@code animated}（プロパティ → 値。{@link StyleAnimator#sample}）を宣言に重ねて
-     * 解く版（疑似要素の補間。要素の {@code StyleSource#resolve} と同じ重ね方。M9-4 ②）。
-     */
-    public static ComputedStyle resolvePseudoStyle(HtmlNode node, PseudoType type, StyleSheet sheet,
-                                                   StateLookup stateLookup,
-                                                   ComputedStyle parentComputedStyle, Map<String, String> env,
-                                                   float rootFontSize, float rootLineHeight, int viewportW, int viewportH,
-                                                   ContainerBox container, Map<String, String> animated) {
-        if (!pseudoApplies(node, type, sheet, parentComputedStyle)) return null;
-        StyleTable raw = resolveDeclarations(node, type, parentComputedStyle.typed(), sheet, stateLookup);
+    static ComputedStyle resolvePseudoStyle(HtmlNode node, PseudoType type, ComputedStyle parentComputedStyle,
+                                            GeneratedContentStyles.Inputs in, Map<String, String> animated) {
+        if (!pseudoApplies(node, type, in.sheet(), parentComputedStyle)) return null;
+        StyleTable raw = resolveDeclarations(node, type, parentComputedStyle.typed(), in.sheet(), in.lookup());
         if (!animated.isEmpty()) animated.forEach(raw::put);
-        return pseudoFrom(raw, node, type, sheet, stateLookup, parentComputedStyle, env, rootFontSize, rootLineHeight, viewportW, viewportH, container);
+        return pseudoFrom(raw, node, type, parentComputedStyle, in);
     }
 
     /**
@@ -111,14 +88,13 @@ public class StyleResolver {
      * CSS Transitions 2 §3.2。M9-4 ④。以前は要素だけが始まりのスタイルを持ち、疑似要素は終点へ飛んだ）。当たる {@code @starting-style} の
      * 規則が無い・箱を作らないなら null。
      */
-    public static ComputedStyle resolveStartingPseudoStyle(HtmlNode node, PseudoType type, StyleSheet sheet, StateLookup stateLookup,
-                                                           ComputedStyle parentComputedStyle, Map<String, String> env,
-                                                           float rootFontSize, float rootLineHeight, int viewportW, int viewportH) {
+    static ComputedStyle resolveStartingPseudoStyle(HtmlNode node, PseudoType type, ComputedStyle parentComputedStyle,
+                                                    GeneratedContentStyles.Inputs in) {
+        StyleSheet sheet = in.sheet();
         if (!pseudoApplies(node, type, sheet, parentComputedStyle)) return null;
-        MatchedRules withStarting = match(node, type, sheet, stateLookup, true);
-        if (withStarting.equals(match(node, type, sheet, stateLookup, false))) return null; // @starting-style の規則が当たらない
-        StyleTable raw = cascade(withStarting, node, type, parentComputedStyle.typed(), sheet);
-        return pseudoFrom(raw, node, type, sheet, stateLookup, parentComputedStyle, env, rootFontSize, rootLineHeight, viewportW, viewportH, null);
+        MatchedRules withStarting = match(node, type, sheet, in.lookup(), true);
+        if (withStarting.equals(match(node, type, sheet, in.lookup(), false))) return null; // @starting-style の規則が当たらない
+        return pseudoFrom(cascade(withStarting, node, type, parentComputedStyle.typed(), sheet), node, type, parentComputedStyle, in);
     }
 
     /**
@@ -128,45 +104,61 @@ public class StyleResolver {
      */
     private static boolean pseudoApplies(HtmlNode node, PseudoType type, StyleSheet sheet, ComputedStyle parentComputedStyle) {
         return node != null && type != null && sheet != null && parentComputedStyle != null && node.nodeType == NodeType.ELEMENT
-                && !node.isPseudoNode() && sheet.index().hasPseudoRules(type);
+                && !node.isPseudoNode() && pseudoRules(node, type, sheet);
+    }
+
+    /**
+     * 疑似要素 {@code type} に掛かる規則があり得るか: 規則が 1 つでもあるか、UA の規則が引用符を出す {@code <q>} の {@code ::before} /
+     * {@code ::after}（HTML §15.3.4。UA のスタイルシートに書くと、どの文書の要素も疑似要素のカスケードを解くことになるので、ここで補う。M8-16 ㉓）。
+     */
+    public static boolean pseudoRules(HtmlNode node, PseudoType type, StyleSheet sheet) {
+        return sheet.index().hasPseudoRules(type) || uaContent(node, type) != null;
+    }
+
+    /** UA の規則が決める {@code content}（{@code q::before} / {@code q::after} の引用符。無ければ null）。 */
+    private static String uaContent(HtmlNode node, PseudoType type) {
+        if (!node.is(io.github.bulixengine.core.dom.element.ElementRole.QUOTE)) return null;
+        return type == PseudoType.BEFORE ? "open-quote" : type == PseudoType.AFTER ? "close-quote" : null;
     }
 
     /** カスケードした疑似要素の表 {@code raw} の算出スタイル（{@code ::before}・{@code ::after} は箱を作らないなら null）。 */
-    private static ComputedStyle pseudoFrom(StyleTable raw, HtmlNode node, PseudoType type, StyleSheet sheet, StateLookup stateLookup,
-                                            ComputedStyle parentComputedStyle, Map<String, String> env, float rootFontSize,
-                                            float rootLineHeight, int viewportW, int viewportH, ContainerBox container) {
+    private static ComputedStyle pseudoFrom(StyleTable raw, HtmlNode node, PseudoType type, ComputedStyle parentComputedStyle,
+                                            GeneratedContentStyles.Inputs in) {
         Style parent = parentComputedStyle.typed();
-        if (container == null) {
-            StateLookup lookup = stateLookup != null ? stateLookup : SelectorMatcher.STATIC_ATTRIBUTES;
-            // 疑似要素にとっては、持ち主の要素もコンテナになり得る（cqw などの基準）
-            container = lookup.nearestSizeContainer(node);
-        }
-
         if (type != PseudoType.BEFORE && type != PseudoType.AFTER) {
-            // ::marker の white-space・text-transform は継いだ値と同じでも UA の値（pre・none）を退ける宣言
-            boolean overridesUa = type == PseudoType.MARKER && (raw.containsKey(CssProperty.WHITE_SPACE) || raw.containsKey(CssProperty.TEXT_TRANSFORM));
+            // UA の ::marker の規則が決めるプロパティは、継いだ値と同じ宣言でも UA の値を退ける
+            boolean overridesUa = false;
+            if (type.marker()) for (String p : DerivedStyles.MARKER_UA) overridesUa |= raw.containsKey(p);
             if (!overridesUa && !declaresAnything(raw, parent)) return null;
-            if (type == PseudoType.MARKER) { // UA の ::marker の規則は作者の宣言より弱い（CSS Lists 3 付録 A。M8-16 ⑯。以前は作者の値を上書きした）
-                if (!raw.containsKey(CssProperty.WHITE_SPACE)) raw.put(CssProperty.WHITE_SPACE, "pre");
-                if (!raw.containsKey(CssProperty.TEXT_TRANSFORM)) raw.put(CssProperty.TEXT_TRANSFORM, "none");
+            if (type.marker()) { // UA の ::marker の規則は作者の宣言より弱い（CSS Lists 3 付録 A。M8-16 ⑯。以前は作者の値を上書きした）
+                for (String p : DerivedStyles.MARKER_UA) if (!raw.containsKey(p)) raw.put(p, DerivedStyles.markerUa(p, parent));
             }
             if (type == PseudoType.FIRST_LETTER) { // 行の中の箱（float なら浮動の箱）で、表示型と位置指定は効かない（CSS Pseudo 4 §3.6）
                 raw.put(CssProperty.DISPLAY, "inline");
                 raw.put(CssProperty.POSITION, "static");
             }
-            return finalizeComputedStyleOwned(raw, sheet, env, parent, parentComputedStyle.fontSizePx(), rootFontSize,
-                    rootLineHeight, viewportW, viewportH, container);
+            return finishPseudo(raw, node, parent, parentComputedStyle.fontSizePx(), in);
         }
 
-        if (!raw.containsKey(CssProperty.CONTENT)) return null; // content は継承しないので、宣言が無ければ none
-        ComputedStyle computed = finalizeComputedStyleOwned(raw, sheet, env, parent,
-                parentComputedStyle.fontSizePx(), rootFontSize, rootLineHeight, viewportW, viewportH, container);
+        if (!raw.containsKey(CssProperty.CONTENT)) { // content は継承しないので、宣言が無ければ none（q は UA の引用符）
+            String ua = uaContent(node, type);
+            if (ua == null) return null;
+            raw.put(CssProperty.CONTENT, ua);
+        }
+        ComputedStyle computed = finishPseudo(raw, node, parent, parentComputedStyle.fontSizePx(), in);
         String content = computed.get(CssPropertyIndex.CONTENT);
         if (content == null) return null;
         content = content.trim();
         if (content.isEmpty() || content.equals("none") || content.equals("normal")) return null;
         if ("none".equals(computed.get(CssPropertyIndex.DISPLAY))) return null;
         return computed;
+    }
+
+    private static ComputedStyle finishPseudo(StyleTable raw, HtmlNode node, Style parent, float parentFontSize, GeneratedContentStyles.Inputs in) {
+        // 疑似要素にとっては、持ち主の要素もコンテナになり得る（cqw などの基準）
+        ContainerBox container = (in.lookup() != null ? in.lookup() : SelectorMatcher.STATIC_ATTRIBUTES).nearestSizeContainer(node);
+        return finalizeComputedStyleOwned(raw, in.sheet(), in.env(), parent, parentFontSize, in.rootFontSize(), in.rootLineHeight(),
+                in.viewportW(), in.viewportH(), container, in.glyphFonts());
     }
 
     /** 継承した値のほかに、規則が宣言した値が 1 つでもあるか。 */
@@ -252,7 +244,8 @@ public class StyleResolver {
 
         // revert の巻き戻し先は、revert / revert-layer を書いた掛かる宣言か、UA の枠線色を読む部品（input）があるときだけ写す
         boolean trackOrigins = pseudo == null && node != null
-                && (node.is(io.github.bulixengine.core.dom.element.ElementRole.INPUT) || node.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT)) || trackRevert;
+                && (node.is(io.github.bulixengine.core.dom.element.ElementRole.INPUT) || node.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT)
+                || node.is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA)) || trackRevert;
         StyleRule[] matched = null;
         int count = 0;
         boolean scoped = false;

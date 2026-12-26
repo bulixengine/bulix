@@ -232,17 +232,6 @@ final class ItemClips {
     }
 
     /**
-     * {@code base} の部品に、箱 {@code rect}（{@code {x0, y0, x1, y1[, rx×4[, ry×4]]}}。持ち主 {@code owner} の姿勢で解く）で切る部品を
-     * 足したクリップ（持ち主の記録は使わない）。文字の入力欄が自分の箱の外へ出さないときに使う。
-     */
-    Clip plusBox(Clip base, float[] rect, long owner) {
-        List<ClipPart> parts = new ArrayList<>(base.parts());
-        ownerCount = 0;
-        addPart(parts, rect, owner);
-        return finish(parts);
-    }
-
-    /**
      * 平行移動だけが違う空間（逆行列の線形の部分と倍率が同じ）で、別の部品の領域をすっかり含む直角のクリップは、重ねても何も変わらないので除く
      * （M8-23: 以前は同じ逆行列のときだけ比べ、ビューポートの大きさの body が切る文書で部品が GPU の上限を超えた）。
      * 入れ子の箱が同じ範囲で切るとき（親が直角・子が丸角など）に、GPU が受け取れる部品数（{@link io.github.bulixengine.core.paint.port.GpuSink#MAX_CLIPS}）を超えて、

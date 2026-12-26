@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.box;
 
 import io.github.bulixengine.core.css.ComputedStyle;
+import io.github.bulixengine.core.css.GeneratedContentStyles;
 import io.github.bulixengine.core.css.SelectorMatcher;
 import io.github.bulixengine.core.css.MatchedRules;
 import io.github.bulixengine.core.css.MotionTable;
@@ -285,10 +286,8 @@ public final class StyleSource {
      * 箱を作らない（{@code content} が none / normal・{@code display: none}・規則が無い）なら null。
      */
     public Resolved pseudo(HtmlNode owner, Style ownerStyle, boolean after, Style before) {
-        // 疑似要素の規則が 1 つも無い文書は何も作らない（StyleResolver も同じ判定をするが、ここで先に返して持ち主の包みを作らない）
-        if (sheet == null || !sheet.index().hasPseudoRules(after ? StyleResolver.PseudoType.AFTER : StyleResolver.PseudoType.BEFORE)) return null;
-        ComputedStyle cs = io.github.bulixengine.core.css.GeneratedContentStyles.resolve(owner, after, sheet, scope,
-                new ComputedStyle(ownerStyle), env, rootFontSize, rootLineHeight, viewportW, viewportH);
+        if (!styled(owner, after ? StyleResolver.PseudoType.AFTER : StyleResolver.PseudoType.BEFORE)) return null;
+        ComputedStyle cs = GeneratedContentStyles.resolve(owner, after, new ComputedStyle(ownerStyle), pseudoInputs(), Map.of());
         if (cs == null) return null;
         Style start = before == null && sheet.usesStartingStyle() ? startingPseudo(owner, ownerStyle, after) : null;
         StyleAnimator anim = animator();
@@ -296,10 +295,22 @@ public final class StyleSource {
         return new Resolved(Style.of(cs, ownerStyle), start, false);
     }
 
+    /**
+     * 疑似要素 {@code type} に掛かる規則があり得るか。{@link StyleResolver} も同じ判定をするが、規則の無い文書で箱ごとに解く入力と持ち主の包みを
+     * 作らないよう、先に聞く。
+     */
+    private boolean styled(HtmlNode owner, StyleResolver.PseudoType type) {
+        return sheet != null && StyleResolver.pseudoRules(owner, type, sheet);
+    }
+
+    /** 疑似要素のスタイルを解く入力（要素と同じ規則・基準・書体）。 */
+    private GeneratedContentStyles.Inputs pseudoInputs() {
+        return new GeneratedContentStyles.Inputs(sheet, scope, env, rootFontSize, rootLineHeight, viewportW, viewportH, glyphFonts);
+    }
+
     /** 前の箱の無い疑似要素の {@code @starting-style} の始まりのスタイル（当たる規則が無ければ null。M9-4 ④）。 */
     private Style startingPseudo(HtmlNode owner, Style ownerStyle, boolean after) {
-        ComputedStyle s = io.github.bulixengine.core.css.GeneratedContentStyles.resolveStarting(owner, after, sheet, scope,
-                new ComputedStyle(ownerStyle), env, rootFontSize, rootLineHeight, viewportW, viewportH);
+        ComputedStyle s = GeneratedContentStyles.resolveStarting(owner, after, new ComputedStyle(ownerStyle), pseudoInputs());
         return s != null ? Style.of(s, ownerStyle) : null;
     }
 
@@ -313,15 +324,13 @@ public final class StyleSource {
         ComputedStyle target = cs;
         Style ownerAfter = TransitionStarts.declares(cs.typed().visual) ? anim.afterChangeParent(owner) : null;
         if (ownerAfter != null) {
-            ComputedStyle t = io.github.bulixengine.core.css.GeneratedContentStyles.resolve(owner, after, sheet, scope,
-                    new ComputedStyle(ownerAfter), env, rootFontSize, rootLineHeight, viewportW, viewportH);
+            ComputedStyle t = GeneratedContentStyles.resolve(owner, after, new ComputedStyle(ownerAfter), pseudoInputs(), Map.of());
             if (t != null) target = t;
         }
         anim.observe(owner, kind, before == null ? null : new ComputedStyle(before), target, sheet.keyframes, now);
         Map<String, String> values = anim.sample(owner, kind, now);
         if (values.isEmpty()) return cs;
-        ComputedStyle animated = io.github.bulixengine.core.css.GeneratedContentStyles.resolve(owner, after, sheet, scope,
-                new ComputedStyle(ownerStyle), env, rootFontSize, rootLineHeight, viewportW, viewportH, values);
+        ComputedStyle animated = GeneratedContentStyles.resolve(owner, after, new ComputedStyle(ownerStyle), pseudoInputs(), values);
         return animated != null ? animated : cs;
     }
 
@@ -330,8 +339,8 @@ public final class StyleSource {
      * 文字の節に効くスタイルは {@code FirstLine}（core.layout.fragment）が持ち主との差から作る。
      */
     public Style firstLine(HtmlNode owner, Style ownerStyle) {
-        ComputedStyle cs = io.github.bulixengine.core.css.GeneratedContentStyles.firstLineDeclared(owner, sheet, scope,
-                new ComputedStyle(ownerStyle), env, rootFontSize, rootLineHeight, viewportW, viewportH);
+        if (!styled(owner, StyleResolver.PseudoType.FIRST_LINE)) return null;
+        ComputedStyle cs = GeneratedContentStyles.firstLineDeclared(owner, new ComputedStyle(ownerStyle), pseudoInputs());
         return cs == null ? null : Style.of(cs, ownerStyle);
     }
 
@@ -340,8 +349,8 @@ public final class StyleSource {
      * 何も宣言しないなら null。M8-16）。
      */
     public Style firstLetter(HtmlNode owner, Style parentStyle) {
-        ComputedStyle cs = io.github.bulixengine.core.css.GeneratedContentStyles.firstLetterDeclared(owner, sheet, scope,
-                new ComputedStyle(parentStyle), env, rootFontSize, rootLineHeight, viewportW, viewportH);
+        if (!styled(owner, StyleResolver.PseudoType.FIRST_LETTER)) return null;
+        ComputedStyle cs = GeneratedContentStyles.firstLetterDeclared(owner, new ComputedStyle(parentStyle), pseudoInputs());
         return cs == null ? null : Style.of(cs, parentStyle);
     }
 
@@ -352,15 +361,25 @@ public final class StyleSource {
 
     /** {@code ::backdrop} のスタイル（継承元は持ち主。規則が無ければ null。描画だけが読む）。 */
     public Style backdrop(HtmlNode owner, Style ownerStyle) {
-        ComputedStyle cs = io.github.bulixengine.core.css.GeneratedContentStyles.backdropDeclared(owner, sheet, scope,
-                new ComputedStyle(ownerStyle), env, rootFontSize, rootLineHeight, viewportW, viewportH);
+        if (!styled(owner, StyleResolver.PseudoType.BACKDROP)) return null;
+        ComputedStyle cs = GeneratedContentStyles.backdropDeclared(owner, new ComputedStyle(ownerStyle), pseudoInputs());
         return cs == null ? null : Style.of(cs, ownerStyle);
     }
 
-    /** {@code ::marker} の規則が宣言したスタイル（規則が無ければ null。{@link MarkerBoxes}）。 */
-    public io.github.bulixengine.core.css.ComputedStyle markerDeclared(HtmlNode owner, Style ownerStyle) {
-        return io.github.bulixengine.core.css.GeneratedContentStyles.markerDeclared(owner, sheet, scope, new ComputedStyle(ownerStyle),
-                env, rootFontSize, rootLineHeight, viewportW, viewportH);
+    /** マーカー {@code which} の規則が宣言したスタイル（継承元はリスト項目の箱のスタイル {@code itemStyle}。規則が無ければ null。{@link MarkerBoxes}）。 */
+    io.github.bulixengine.core.css.ComputedStyle markerDeclared(HtmlNode owner, BoxNode.Pseudo which, Style itemStyle) {
+        StyleResolver.PseudoType type = switch (which) {
+            case BEFORE_MARKER -> StyleResolver.PseudoType.BEFORE_MARKER;
+            case AFTER_MARKER -> StyleResolver.PseudoType.AFTER_MARKER;
+            default -> StyleResolver.PseudoType.MARKER;
+        };
+        if (!styled(owner, type)) return null;
+        ComputedStyle item = new ComputedStyle(itemStyle);
+        return switch (which) {
+            case BEFORE_MARKER -> GeneratedContentStyles.pseudoMarkerDeclared(owner, false, item, pseudoInputs());
+            case AFTER_MARKER -> GeneratedContentStyles.pseudoMarkerDeclared(owner, true, item, pseudoInputs());
+            default -> GeneratedContentStyles.markerDeclared(owner, item, pseudoInputs());
+        };
     }
 
     /** このビューの変更台帳（状態の参照先がビューの状態でなければ null）。 */
@@ -411,6 +430,11 @@ public final class StyleSource {
      */
     public boolean setContainerSize(HtmlNode node, float width, float height) {
         return lookup instanceof InteractionState is && is.setContainerSize(node, width, height);
+    }
+
+    /** 固有の大きさを持たないマーカーの画像の一辺（{@link GeneratedContentStyles#markerImageSize}。ビューの書体で測る）。 */
+    float markerImageSize(Style marker) {
+        return GeneratedContentStyles.markerImageSize(marker, glyphFonts);
     }
 
     /** 文字の節のスタイル（親の継承群をそのまま共有する）。 */

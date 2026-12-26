@@ -6,6 +6,7 @@ import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.kernel.LayoutUnit;
 import io.github.bulixengine.core.css.TextOrientation;
 import io.github.bulixengine.core.css.WritingModes;
+import io.github.bulixengine.core.text.Graphemes;
 import io.github.bulixengine.core.text.BidiText;
 import io.github.bulixengine.core.text.model.FontFace;
 import io.github.bulixengine.core.text.model.FontStyle;
@@ -42,8 +43,8 @@ final class TextRun {
         /** 区間をまとめて 1 語として置いてよいか（行に収まる）。{@link #triesWhole} の受け手だけが呼ばれる。 */
         boolean fits(float w);
 
-        /** 畳まれる空白（次の語との間の空き）。{@code wraps} はその空白の {@code white-space} が折り返しを許すか。 */
-        void space(float w, boolean wraps);
+        /** 畳まれる空白（次の語との間の空き。節の {@code at} 番目の字）。{@code wraps} はその空白の {@code white-space} が折り返しを許すか。 */
+        void space(float w, boolean wraps, int at);
 
         /** 語 {@code [start, end)}。{@code hang} は幅 {@code w} のうち行末にぶら下がる後ろの空白の幅。 */
         void word(int start, int end, float w, float hang, boolean first);
@@ -135,7 +136,7 @@ final class TextRun {
             return b;
         }
 
-        private static float wordSpacing(Style st, LayoutSession s) {
+        static float wordSpacing(Style st, LayoutSession s) {
             long v = st.inherited.wordSpacing;
             if (!io.github.bulixengine.core.css.CssLength.isDeclared(v) || io.github.bulixengine.core.css.CssLength.isKeyword(v)) return 0;
             // % は自分の書体の大きさ（1em）が基準で、% のまま継承する（CSS Text 4 §8.1）
@@ -158,7 +159,7 @@ final class TextRun {
         }
 
         /** {@code [start, end)} の幅（{@code rtl} なら描く順の文字列で測る）。 */
-        private float advance(int start, int end, boolean rtl) {
+        float advance(int start, int end, boolean rtl) {
             String t = measured;
             float w;
             if (upright != null) w = mixed(t, start, end);
@@ -198,6 +199,11 @@ final class TextRun {
 
     private TextRun() { }
 
+    /** スタイル {@code st} の空白 1 つの幅（{@code letter-spacing}・{@code word-spacing} を含む）。 */
+    static float spaceWidth(Style st, FontFace face, LayoutSession s) {
+        return face.advance(" ", st.facts.fontStyle) + Metrics.wordSpacing(st, s);
+    }
+
     static void scan(Metrics r, Sink k) {
         String t = r.box.text;
         if (r.ws.preservesNewlines()) {
@@ -222,7 +228,7 @@ final class TextRun {
         String t = r.box.text;
         int from = a, to = b;
         if (t.charAt(from) == ' ') {
-            k.space(k.metrics(r).spaceW, r.ws.wraps());
+            k.space(k.metrics(r).spaceW, r.ws.wraps(), from);
             from++;
         }
         boolean trailing = to > from && t.charAt(to - 1) == ' ';
@@ -230,14 +236,17 @@ final class TextRun {
         if (to > from) {
             if (!r.ws.wraps()) {
                 Metrics m = k.metrics(r);
-                float w = m.advance(from, to);
-                k.word(from, to, w, otherSpaces(m, from, to, w), true);
+                for (int w = from, e; w < to; w = e) { // word-spacing があれば語ごとに置く（preserved と同じ）
+                    e = m.wordSpacing != 0 ? afterSpaces(t, w, to) : to;
+                    float ww = m.advance(w, e);
+                    k.word(w, e, ww, hangOf(m, w, e, ww), w == from);
+                }
             } else {
                 // word-spacing があれば語ごとに置く（一時アダプタが片を語ごとに割って書体の幅で並べ直すので、片を語に揃える）
                 Metrics m0 = k.metrics(r);
                 float whole = k.triesWhole() && m0.wordSpacing == 0 ? m0.advance(from, to) : Float.NaN;
                 if (!Float.isNaN(whole) && k.fits(whole)) {
-                    k.word(from, to, whole, otherSpaces(m0, from, to, whole), true); // 1 行に収まる: 語ごとに測らない
+                    k.word(from, to, whole, hangOf(m0, from, to, whole), true); // 1 行に収まる: 語ごとに測らない
                 } else {
                     for (int w = from; w < to; ) {
                         int brk = r.nextBreak(w, to);
@@ -246,15 +255,15 @@ final class TextRun {
                         if (core > w) {
                             Metrics m = k.metrics(r);
                             float ww = m.advance(w, core);
-                            k.word(w, core, ww, otherSpaces(m, w, core, ww), w == from);
+                            k.word(w, core, ww, hangOf(m, w, core, ww), w == from);
                         }
-                        if (core < brk) k.space(k.metrics(r).spaceW, true);
+                        if (core < brk) k.space(k.metrics(r).spaceW, true, core);
                         w = brk;
                     }
                 }
             }
         }
-        if (trailing) k.space(k.metrics(r).spaceW, r.ws.wraps());
+        if (trailing) k.space(k.metrics(r).spaceW, r.ws.wraps(), to);
     }
 
     private static void preserved(Metrics r, int a, int b, Sink k) {
@@ -267,7 +276,7 @@ final class TextRun {
             Metrics m = k.metrics(r);
             float whole = m.advance(a, b);
             if (!wraps || k.fits(whole)) {
-                k.word(a, b, whole, wraps && !bs ? trailingSpaces(m, a, b, whole) : 0, true);
+                k.word(a, b, whole, hangOf(m, a, b, whole), true);
                 return;
             }
         }
@@ -297,34 +306,34 @@ final class TextRun {
             }
             Metrics m = k.metrics(r);
             float w = m.advance(i, j);
-            k.word(i, j, w, wraps && !bs ? trailingSpaces(m, i, j, w) : 0, i == a);
+            k.word(i, j, w, hangOf(m, i, j, w), i == a);
             i = j;
         }
     }
 
     /**
-     * 畳む型の語の後ろの「その他の空白」（U+0020・改行しない空白を除く Zs。U+1680 など）の幅。行末にぶら下がり、行の幅と
-     * 内在サイズに数えない（CSS Text 3 §4.1.3 の段階 II）。
+     * 語 {@code [a, b)} の末の、行末にぶら下がる空白の始まり（無ければ {@code b}。CSS Text 3 §4.1.3 の段階 II）: どの型でも「その他の空白」（U+0020・
+     * 改行しない空白を除く Zs。U+3000・U+1680 など）と、{@code pre-wrap} の保った空白（M8-16 ⑬）。{@code pre}・{@code break-spaces} の空白は
+     * ぶら下がらない。畳む型の語は U+0020 で終わらない（{@link Sink#space} へ分ける）。
      */
-    private static float otherSpaces(Metrics r, int a, int b, float w) {
-        String t = r.box.text;
+    static int hangStart(Metrics r, int a, int b) {
+        if (!r.ws.collapses() && (!r.ws.wraps() || r.ws.breaksSpaces())) return b;
         int core = b;
-        while (core > a && hangingSpace(t.charAt(core - 1))) core--;
-        if (core == b) return 0;
-        return core == a ? w : w - r.advance(a, core);
+        while (core > a && breakSpace(r.box.text.charAt(core - 1))) core--;
+        return core;
     }
 
-    /** 語 {@code [a, b)}（幅 {@code w}）のうち行末にぶら下がる幅（{@link Sink#word} の {@code hang} と同じ規則。測り直した語に使う）。 */
+    /** 語 {@code [a, b)}（幅 {@code w}）のうち行末にぶら下がる幅（{@link #hangStart}。行の幅と内在サイズに数えない）。 */
     static float hangOf(Metrics r, int a, int b, float w) {
-        if (r.ws.collapses()) return otherSpaces(r, a, b, w);
-        return r.ws.wraps() && !r.ws.breaksSpaces() ? trailingSpaces(r, a, b, w) : 0;
+        int core = hangStart(r, a, b);
+        return core == b ? 0 : core == a ? w : w - r.advance(a, core);
     }
 
     /**
      * {@code break-spaces} で後ろが割れる所になる空白: 保った空白と、その他の空白区切り（U+3000 ほか。CSS Text 3 §3。M8-16 ⑬。以前は
      * U+0020 だけで、U+3000 の並びが 1 語になって行からはみ出した）。
      */
-    private static boolean breakSpace(char c) {
+    static boolean breakSpace(char c) {
         return c == ' ' || hangingSpace(c);
     }
 
@@ -335,25 +344,15 @@ final class TextRun {
     /** {@code from} より後ろで、空白の並びが終わる位置（{@code to} まで。空白が無ければ {@code to}）。 */
     private static int afterSpaces(String t, int from, int to) {
         int i = from + 1;
-        while (i < to && t.charAt(i) != ' ') i++;
-        while (i < to && t.charAt(i) == ' ') i++;
+        do {
+            while (i < to && t.charAt(i) != ' ') i++;
+            while (i < to && t.charAt(i) == ' ') i++;
+        } while (i < to && Graphemes.continuesCluster(t.codePointAt(i))); // 空白に付く結合文字は空白から離さない
         return i;
     }
 
     private static int nextTab(String t, int from, int to) {
         int i = t.indexOf('\t', from);
         return i < 0 || i > to ? to : i;
-    }
-
-    /**
-     * {@code [a, b)}（幅 {@code w}）の後ろの空白の幅（{@code pre-wrap} で行末にぶら下がる）。保った空白とその他の空白区切り（U+3000 ほか。
-     * CSS Text 3 §4.1.3 の段階 II。M8-16 ⑬。以前は U+0020 だけで、U+3000 の後ろで割って次の行へ送った）。
-     */
-    private static float trailingSpaces(Metrics r, int a, int b, float w) {
-        String t = r.box.text;
-        int core = b;
-        while (core > a && (t.charAt(core - 1) == ' ' || hangingSpace(t.charAt(core - 1)))) core--;
-        if (core == b) return 0;
-        return core == a ? w : w - r.advance(a, core);
     }
 }

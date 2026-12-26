@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.common.view.TestItem;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -30,6 +31,10 @@ class LocalInputValueTest {
         EngineView v = new EngineView("local-input");
         v.loadLocalHtml(HTML, 320, 200);
         return v;
+    }
+
+    private static List<String> texts(EngineView v) {
+        return TestItems.of(v).stream().map(TestItem::text).filter(java.util.Objects::nonNull).toList();
     }
 
     private static TestItem item(EngineView v, String id) {
@@ -73,10 +78,10 @@ class LocalInputValueTest {
             v.flushInvalidation();
             assertTrue(item(v, "s_select").text().startsWith("Beta"), "select の表示は値の選択肢の文字: " + item(v, "s_select").text());
 
-            assertEquals("old", item(v, "ta_textarea").text());
+            assertTrue(texts(v).contains("old"), "" + texts(v));
             v.edits().value(v.findNode("ta"), "new\ntext");
             v.flushInvalidation();
-            assertEquals("new\ntext", item(v, "ta_textarea").text(), "textarea は値が中身より先");
+            assertTrue(texts(v).containsAll(List.of("new", "text")) && !texts(v).contains("old"), "textarea は値が中身より先: " + texts(v));
         }
     }
 }

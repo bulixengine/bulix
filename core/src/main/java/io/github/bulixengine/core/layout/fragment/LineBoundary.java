@@ -21,6 +21,8 @@ final class LineBoundary {
     private int lastItem = -1, textItem = -1;
     /** 最後に置いたのが折り返せる空白・タブか、その後ろに {@code <wbr>} があるか。 */
     boolean afterWrapSpace;
+    /** 最後に置いたのが、折り返しを許さない箱の空白・タブか（機会はその箱の {@code white-space} が決めるので、後ろでは割れない。CSS Text 3 §5.1）。 */
+    private boolean afterFixedSpace;
 
     LineBoundary(InlineItems items) {
         this.items = items;
@@ -35,32 +37,39 @@ final class LineBoundary {
     void placedText(int c, WhiteSpace ws) {
         lastChar = c;
         lastItem = textItem;
-        afterWrapSpace = ws.wraps() && c == ' ';
+        afterWrapSpace = c == ' ' && ws.wraps();
+        afterFixedSpace = c == ' ' && !ws.wraps();
+    }
+
+    /** 畳まれる空白（折り返せるなら {@code wraps}）か、機会を作る {@code <wbr>} を置いた。 */
+    void placedSpace(boolean wraps) {
+        afterWrapSpace = wraps;
+        afterFixedSpace = !wraps;
     }
 
     /** 今の文字の項目のタブを置いた。 */
     void placedTab(WhiteSpace ws) {
         lastChar = '\t';
         lastItem = textItem;
-        afterWrapSpace = ws.wraps();
+        placedSpace(ws.wraps());
     }
 
     /** 原子の項目 {@code item} を置いた。 */
     void placedAtom(int item) {
         lastChar = InlineFlow.ATOM_CHAR;
         lastItem = item;
-        afterWrapSpace = false;
+        afterWrapSpace = afterFixedSpace = false;
     }
 
     /** 行の頭（新しい行・強制の改行の後ろ）: 前の内容が無い。 */
     void reset() {
         lastChar = -1;
         lastItem = -1;
-        afterWrapSpace = false;
+        afterWrapSpace = afterFixedSpace = false;
     }
 
     /** 前の内容と、今の文字の項目の字 {@code c}（その項目の {@code word-break}・{@code line-break}）の境目が機会か（間に畳まれた空白が無いとき）。 */
     boolean breaksBefore(int c, WordBreak wb, LineBreak lb) {
-        return afterWrapSpace || items.commonWhiteSpace(lastItem, textItem).wraps() && InlineFlow.breaksBetween(lastChar, c, wb, lb);
+        return afterWrapSpace || !afterFixedSpace && items.commonWhiteSpace(lastItem, textItem).wraps() && InlineFlow.breaksBetween(lastChar, c, wb, lb);
     }
 }

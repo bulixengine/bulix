@@ -90,8 +90,7 @@ final class LineSearch implements SceneLines.Visitor {
      */
     private static Spot spotIn(EditLines lines, Row r, float goal, int dir, float level) {
         int i = lines.nearest(r, goal);
-        if (i < 0) return new Spot(Math.max(0, lines.firstOffset(r)));
-        HtmlNode cluster = lines.cluster(r, i);
+        HtmlNode cluster = i < 0 ? null : lines.cluster(r, i);
         if (cluster == null) return lines.spotAt(r, i, goal);
         SceneLocation box = lines.view.locate(cluster);
         Spot in = box == null || box.displayNone() ? null : inside(lines, box, flow(r.block().box), goal, dir, level);

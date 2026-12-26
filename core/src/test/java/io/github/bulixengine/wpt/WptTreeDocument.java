@@ -35,6 +35,9 @@ final class WptTreeDocument {
     private static final Pattern STYLE_BLOCK = Pattern.compile("(?is)(<style\\b[^>]*>)(.*?)(</style\\s*>)");
     private static final Pattern ATTR = Pattern.compile(
             "(?i)(\\s(?:src|href|xlink:href|poster|data)\\s*=\\s*)(?:\"([^\"]*)\"|'([^']*)')");
+    private static final Pattern SRCSET = Pattern.compile("(?i)(\\s(?:srcset|imagesrcset)\\s*=\\s*)(?:\"([^\"]*)\"|'([^']*)')");
+    /** {@code srcset} の 1 つの候補: 前の区切り・URL（空白まで。末尾のコンマは区切り）・記述子（次のコンマまで）。 */
+    private static final Pattern CANDIDATE = Pattern.compile("([\\s,]*)(\\S*[^\\s,])([^,]*)");
     private static final Pattern STYLE_ATTR = Pattern.compile("(?i)(\\sstyle\\s*=\\s*)(?:\"([^\"]*)\"|'([^']*)')");
     private static final Pattern URL = Pattern.compile("(?i)url\\(\\s*(?:\"([^\"]*)\"|'([^']*)'|([^)\\s]*))\\s*\\)");
     private static final Pattern IMPORT = Pattern.compile(
@@ -116,6 +119,10 @@ final class WptTreeDocument {
             String r = resolve(docUrl, v);
             return m.group(1) + "\"" + (r == null ? v : r).replace("\"", "&quot;") + "\"";
         });
+        a = replace(SRCSET, a, m -> m.group(1) + "\"" + replace(CANDIDATE, m.group(2) != null ? m.group(2) : m.group(3), c -> {
+            String r = resolve(docUrl, c.group(2));
+            return c.group(1) + (r == null ? c.group(2) : r).replace(" ", "%20") + c.group(3);
+        }) + "\"");
         return replace(STYLE_ATTR, a, m -> {
             String v = m.group(2) != null ? m.group(2) : m.group(3);
             char q = m.group(2) != null ? '"' : '\'';

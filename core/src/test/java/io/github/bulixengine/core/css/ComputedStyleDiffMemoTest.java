@@ -108,18 +108,19 @@ class ComputedStyleDiffMemoTest {
         ComputedStyle defaultMarker = owner.derivedMarker(null);
         assertSame(defaultMarker, owner.derivedMarker(null));
         assertEquals("inline-block", defaultMarker.get("display"));
-        assertEquals("pre", defaultMarker.get("white-space"));
+        assertEquals("preserve", defaultMarker.get("white-space-collapse"));
+        assertEquals("nowrap", defaultMarker.get("text-wrap-mode"));
         assertEquals("none", defaultMarker.get("text-transform"));
         assertEquals(0xFFDC143C, ColorParser.parseColor(defaultMarker.get("color")));
         assertNull(defaultMarker.get("width"));
 
         ComputedStyle declared = new ComputedStyle(
-                Map.of("color", "teal", "content", "'*'", "display", "block", "white-space", "normal"), 18f, 16f);
+                Map.of("color", "teal", "content", "'*'", "display", "block", "white-space-collapse", "collapse"), 18f, 16f);
         ComputedStyle marker = owner.derivedMarker(declared);
         assertSame(marker, owner.derivedMarker(declared));
         assertNull(marker.get("content"));
         assertEquals("inline-block", marker.get("display"));
-        assertEquals("normal", marker.get("white-space"), "作者の宣言は UA の pre より強い（M8-16 ⑯。UA の値は宣言の側が無いときだけ足す）");
+        assertEquals("collapse", marker.get("white-space-collapse"), "作者の宣言は UA の値より強い（M8-16 ⑯。UA の値は宣言の側が無いときだけ足す）");
         assertEquals("none", marker.get("text-transform"));
         assertEquals(0xFF008080, ColorParser.parseColor(marker.get("color")));
         assertEquals(18f, marker.fontSizePx());

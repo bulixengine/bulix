@@ -746,7 +746,7 @@ $$</p>
 <tbody>
 <tr>
 <td style="text-align:left">インライン（<code>InlineFlow</code>・<code>InlineItemsBuilder</code>・<code>InlineLineBuilder</code>）</td>
-<td style="text-align:left">IFC の内容を 1 回辿って平らな項目の列にし、<code>TextRun</code> が文字を折り返しの機会（UAX #14。<code>hyphens</code> なら <code>&amp;shy;</code> の後ろも）で単位に割り、単位を順に行へ足して入らなければ折り返す貪欲法。<code>overflow-wrap</code> で入らない語は書記素の境目（UAX #29）の二分探索で割る。行の高さはベースラインより上の最大＋下の最大と、<code>vertical-align: top/bottom</code> の揃えの部分木の高さの大きい方</td>
+<td style="text-align:left">IFC の内容を 1 回辿って平らな項目の列にし、<code>TextRun</code> が文字を折り返しの機会（UAX #14。<code>hyphens</code> なら <code>&amp;shy;</code> の後ろも）で単位に割り、単位を順に行へ足して入らなければ折り返す貪欲法。<code>overflow-wrap</code> で入らない語は書記素の境目（UAX #29）の二分探索で割る。文字の中の float は行を割らず、入れば今の行の上端に、入らなければ行の下に置く（<code>LineFloats</code>）。行の高さはベースラインより上の最大＋下の最大と、<code>vertical-align: top/bottom</code> の揃えの部分木の高さの大きい方</td>
 <td style="text-align:left">単位の数 $U$ と文字数 $n_t$ に対し $O(U + n_t)$。float があれば ＋$O(\ell, e)$</td>
 <td style="text-align:left">〔実装〕</td>
 </tr>

@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.layout.fragment;
 
-import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.box.BoxChildren;
 import io.github.bulixengine.core.box.BoxChunk;
 import io.github.bulixengine.core.box.BoxKind;
@@ -73,10 +72,12 @@ final class BlockFlow implements FormattingEngine {
         ChunkedFlow flow = null;
         StackedChunks a;
         float insetL = cb.insetLeft(), insetT = cb.insetTop();
+        // 外側の ::marker は中身より先に組む（最初の行がマーカーの箱も収める）。置くのは項目を整形した後（OutsideMarker）
+        LayoutFragment outside = text ? null : OutsideMarker.layout(node, cw, prior, s);
         // 流れの外の子はインラインの内容の項目（行の中の静的位置。M8-15）: 流れの中のブロックと float が無ければ行だけの流れ
         if (legend == null && (text || (kids.hasInline() && !kids.hasInFlowBlock() && !kids.hasFloat() && !kids.hasBlockInInline()))) {
-            InlineFlow.Result r = InlineFlow.layout(text ? List.of(node) : kids.toList(), st, text ? null : node.firstLine(), flowW, prior, inherited, 0,
-                    childPct, s);
+            InlineFlow.Result r = InlineFlow.layout(text ? List.of(node) : kids.toList(), st, text ? null : node.firstLine(), flowW, prior,
+                    inherited.isEmpty() ? Floats.Around.NONE : new Floats.Around(inherited, 0, null, null), childPct, 0, true, outside, s);
             lines = r.lines().length > 0 ? r.lines() : null;
             a = new StackedChunks(r.height());
             for (OutOfFlow.Pending p : r.pending()) cb.add(p.shift(insetL, insetT));
@@ -93,15 +94,16 @@ final class BlockFlow implements FormattingEngine {
             if (chunks != null && exportsFloats(chunks)) chunks = null; // 子孫の float が後ろの兄弟に掛かる: 混在の流れで並べ直す
             Floats.Space in = inherited;
             boolean mixedFlow = chunks == null;
-            if (mixedFlow) chunks = new FlowChunk[]{mixed(st, kids, legend, base, pct, priorFlow, floatBottom, in, 0, excOut, br, s)};
+            if (mixedFlow) chunks = new FlowChunk[]{mixed(node, legend, outside, base, pct, priorFlow, floatBottom, in, 0, excOut, br, s)};
             a = StackedChunks.of(chunks, collapseTop, collapseBottom);
             if (mixedFlow && a.chunkY.length == 1 && a.chunkY[0] != 0 && (!inherited.isEmpty() || chunks[0].leadCount > 0 || br != null)) {
                 // 流れの原点（最初の子の相殺しない余白の下）を 0 と見積もって外れた: 受け取った float と、流れの前に置いた float の
                 // 除外領域を正しい原点の座標で並べ直す（float 自身の位置は ChunkedFlow.y が内容ボックスの上端から解く）
                 in = inherited.translate(0, -a.chunkY[0]);
-                chunks = new FlowChunk[]{mixed(st, kids, legend, base, pct, priorFlow, floatBottom, in, a.chunkY[0], excOut, br, s)};
+                chunks = new FlowChunk[]{mixed(node, legend, outside, base, pct, priorFlow, floatBottom, in, a.chunkY[0], excOut, br, s)};
                 a = StackedChunks.of(chunks, collapseTop, collapseBottom);
             }
+            if (outside != null) a.push(OutsideMarker.push(outside, chunks, Baselines.central(st, s.writingMode())));
             // 独立した整形コンテキストを作らない箱は、自分の部分木が置いた float を親へ返す（後ろの兄弟が避ける。border-box 基準）
             if (!root && chunks.length == 1) floatsOut = excOut[0].suffix(in.size()).translate(insetL, insetT + a.chunkY[0]);
             // 独立した整形コンテキストの根は中の float を含んで高さを決める
@@ -144,10 +146,9 @@ final class BlockFlow implements FormattingEngine {
         if (collapseBottom && a.started()) { bp = Math.max(bp, a.trailPos); bn = Math.min(bn, a.trailNeg); }
         boolean through = collapseTop && collapseBottom && !a.started() && lines == null && h == 0;
         LayoutFragment f = cb.finish(h, flow, lines, null).addPlaced(split).topMargin(tp, tn).bottomMargin(bp, bn).collapseThrough(through)
-                .baseline(textareaBaseline(node, space.writingMode, insetT, s)).floatsOut(floatsOut).columns(rules).build();
-        // 外側の ::marker は項目を整形した後で、最初の行のベースラインに揃えて行の始めの側の外（ltr は左、rtl は右）に置く（OutsideMarker）
-        PlacedFragment marker = text || node.marker() == null ? null : OutsideMarker.place(node, f, cw, prior, s);
-        if (marker == null) return f;
+                .floatsOut(floatsOut).columns(rules).build();
+        if (outside == null) return f;
+        PlacedFragment marker = OutsideMarker.place(node, f, outside, cw, s);
         LayoutFragment.Builder out = f.with(space);
         float lineless = OutsideMarker.linelessBaseline(f, marker);
         if (!Float.isNaN(lineless)) { // 行の無い項目: マーカーが 1 行を作り、項目の高さとベースラインになる（OutsideMarker#linelessBaseline）
@@ -169,16 +170,6 @@ final class BlockFlow implements FormattingEngine {
         boolean rtl = st.facts.rtl;
         float x = InlineItems.originallyInline(p.box()) ? LineAlign.of(st).offset(false, flowW, 0) : rtl ? flowW : 0;
         return x == 0 && !rtl ? p : p.at(p.x() + x, p.y(), rtl);
-    }
-
-    /**
-     * textarea の最初の行の文字のベースライン（中身は行に組まず描画が描く。{@link Baselines#controlText}。M8-8 ⑤）。行に揃えるときは
-     * スクロールコンテナなので使わず（下の余白の端）、flex・グリッドの揃えと描画が読む。縦書きの流れと他の箱は NaN（行と子の流れから求める）。
-     */
-    private static float textareaBaseline(BoxNode node, int wm, float insetT, LayoutSession s) {
-        if (node.def.role() != ElementRole.TEXTAREA || io.github.bulixengine.core.css.WritingModes.isVertical(wm)) return Float.NaN;
-        io.github.bulixengine.core.text.model.FontFace face = s.face(node.style);
-        return Baselines.controlText(face, node.style.facts.fontStyle, insetT, InlineFlow.lineHeight(node.style, face));
     }
 
     /** ブロック水準の子だけの流れ: チャンクごとに前回の {@link FlowChunk} を引き、外れたチャンクだけ並べ直す。 */
@@ -255,11 +246,12 @@ final class BlockFlow implements FormattingEngine {
 
     /**
      * インラインとブロックが混在する・float を含む子: インラインの連なりを匿名の塊にして並べ、float を左右に置く
-     * （{@link Floats}。同じ BFC のインラインの行は float を避ける）。{@code inherited} は外の float（チャンク基準）、{@code lead} は
+     * （{@link Floats}。同じ BFC のインラインの行は float を避ける。文字の後ろとインライン要素の中の float は連なりの項目で、行を組む側が
+     * 行の中に置く。{@link LineFloats}）。{@code inherited} は外の float（チャンク基準）、{@code lead} は
      * チャンクの原点の内容ボックスでの位置（流れの箱が始まる前に置いた float の除外領域をチャンク基準へ移す分）で、
      * {@code floatBottom[0]} に一番下の float の下端、{@code excOut[0]} に最後の除外領域（{@code inherited} が先頭）を返す。
      */
-    private static FlowChunk mixed(Style st, BoxChildren kids, BoxNode skip, ConstraintSpace base, ConstraintSpace pct,
+    private static FlowChunk mixed(BoxNode node, BoxNode skip, LayoutFragment marker, ConstraintSpace base, ConstraintSpace pct,
                                    ChunkedFlow priorFlow, float[] floatBottom, Floats.Space inherited, float lead,
                                    Floats.Space[] excOut, Floats.Breaks frame, LayoutSession s) {
         // 器の切れ目をチャンクの座標へ（内容ボックスの上端から lead 下が原点）
@@ -270,7 +262,9 @@ final class BlockFlow implements FormattingEngine {
         List<BoxNode> run = new ArrayList<>();
         Floats.Space exc = inherited;
         int seg = 0; // run の内容のうち、インラインの中のブロックで割って置き終えた区間の数（次に組む区間）
-        for (BoxNode child : kids.toList()) {
+        boolean inline = false; // run に空白と流れの外の箱でない中身があるか
+        boolean first = true; // まだ行もブロックも置いていないか（字下げは容器の最初の行だけ。CSS Text 3 §8.1）
+        for (BoxNode child : node.flow.toList()) {
             if (child.kind == BoxKind.NONE || child == skip) continue; // skip: fieldset の描画される legend
             if (child.outOfFlowPositioned()) {
                 // インラインの連なりの中・前の流れの外の箱は行の項目（行を割らず、静的位置は行の中。元がインライン水準なら連なりを始める。
@@ -284,27 +278,39 @@ final class BlockFlow implements FormattingEngine {
             }
             if (!child.kind.blockLevel()) {
                 run.add(child);
-                if (InlineItems.descends(child)
-                        && (child.flow.hasInFlowBlock() || child.flow.hasBlockInInline() || child.flow.hasFloat())) { // 原子の中は割らない
-                    // インラインの中のブロック（CSS 2.1 §9.2.1.1）と float: 前の区間の行を匿名の塊にして、この流れの子として並べる
+                inline |= !child.collapsibleWhitespace();
+                if (InlineItems.descends(child) && (child.flow.hasInFlowBlock() || child.flow.hasBlockInInline())) { // 原子の中は割らない
+                    // インラインの中のブロック（CSS 2.1 §9.2.1.1）: 前の区間の行を匿名の塊にして、この流れの子として並べる
                     List<BoxNode> blocks = new ArrayList<>();
                     List<float[]> rel = new ArrayList<>();
                     InlineItems.collect(child, blocks, rel, 0, 0, base.availableWidth, pct.percentHeightBase, s);
                     for (int k = 0; k < blocks.size(); k++) {
                         BoxNode blk = blocks.get(k);
-                        layoutRun(st, run, seg++, base, pct.percentHeightBase, b, exc, s);
+                        exc = layoutRun(node, marker, run, seg++, first, base, pct, cur, b, exc, lead, br, s);
                         b.inlineRelative(rel.get(k)); // 囲む相対位置のインラインのずれ（置く位置だけ。流れは変えない）
-                        exc = Floats.is(blk) ? floatBox(blk, base, pct, cur, b, exc, lead, br, s) : inFlowBlock(blk, base, pct, cur, b, exc, s);
+                        exc = inFlowBlock(blk, base, pct, cur, b, exc, s);
                         b.inlineRelative(null);
                     }
                 }
                 continue;
             }
-            flushRun(st, run, seg, base, pct.percentHeightBase, b, exc, s);
+            boolean floating = Floats.is(child);
+            if (inline && floating) { // 文字の後ろの float は行の中に置く（M8-16 ⑱）
+                run.add(child);
+                continue;
+            }
+            exc = layoutRun(node, marker, run, seg, first, base, pct, cur, b, exc, lead, br, s);
+            run.clear();
             seg = 0;
-            exc = Floats.is(child) ? floatBox(child, base, pct, cur, b, exc, lead, br, s) : inFlowBlock(child, base, pct, cur, b, exc, s);
+            first &= !inline && floating;
+            inline = false;
+            if (!floating) {
+                exc = inFlowBlock(child, base, pct, cur, b, exc, s);
+                continue;
+            }
+            exc = floatBox(Floats.size(child, base.availableWidth, pct.percentHeightBase, cur.find(child), s), null, base, b, exc, lead, br, s);
         }
-        flushRun(st, run, seg, base, pct.percentHeightBase, b, exc, s);
+        exc = layoutRun(node, marker, run, seg, first, base, pct, cur, b, exc, lead, br, s);
         floatBottom[0] = exc.bottom();
         excOut[0] = exc;
         return b.build(null, pct, null);
@@ -323,14 +329,13 @@ final class BlockFlow implements FormattingEngine {
         return new Floats.Breaks(colH, colH, 0);
     }
 
-    /** float を 1 つ置く。更新した除外領域を返す。 */
-    private static Floats.Space floatBox(BoxNode child, ConstraintSpace base, ConstraintSpace pct, Cursor cur, ChunkBuilder b,
-                                        Floats.Space exc, float lead, Floats.Breaks br, LayoutSession s) {
+    /** 整形した float を 1 つ、今の流れの位置に置く（{@code in} は囲むいちばん内側のインラインの箱か null）。更新した除外領域を返す。 */
+    private static Floats.Space floatBox(Floats.Sized z, InlineSpans.Open in, ConstraintSpace base, ChunkBuilder b, Floats.Space exc, float lead,
+                                        Floats.Breaks br, LayoutSession s) {
         // 流れの箱が始まる前の float は内容ボックスの上端（チャンク基準で -lead）から積み、位置は内容ボックス基準で持つ（ChunkedFlow.y）
         boolean leading = !b.started();
-        Floats.Placed p = Floats.place(child, exc, leading ? -lead : b.flowY(), base.availableWidth, pct.percentHeightBase,
-                base.containerRtl(), cur.find(child), br, s);
-        b.addFloat(p.frag(), p.x(), leading ? p.y() + lead : p.y());
+        Floats.Placed p = Floats.place(z, exc, leading ? -lead : b.flowY(), base.availableWidth, base.containerRtl(), br, s);
+        b.addFloat(p.frag(), p.x(), leading ? p.y() + lead : p.y(), in);
         return p.space();
     }
 
@@ -347,27 +352,31 @@ final class BlockFlow implements FormattingEngine {
         return exc;
     }
 
-    private static void flushRun(Style st, List<BoxNode> run, int seg, ConstraintSpace base, float pctH, ChunkBuilder b,
-                                 Floats.Space exc, LayoutSession s) {
-        layoutRun(st, run, seg, base, pctH, b, exc, s);
-        run.clear();
-    }
-
-    /** インラインの連なり {@code run} の区間 {@code seg}（{@link InlineItems}）を匿名の塊にして置く。 */
-    private static void layoutRun(Style st, List<BoxNode> run, int seg, ConstraintSpace base, float pctH, ChunkBuilder b,
-                                  Floats.Space exc, LayoutSession s) {
-        if (run.isEmpty()) return;
+    /**
+     * インラインの連なり {@code run} の区間 {@code seg}（{@link InlineItems}）を匿名の塊にして置き、行の中の float をその後ろに並べる。更新した
+     * 除外領域を返す。
+     */
+    private static Floats.Space layoutRun(BoxNode node, LayoutFragment marker, List<BoxNode> run, int seg, boolean first, ConstraintSpace base,
+                                         ConstraintSpace pct, Cursor cur, ChunkBuilder b, Floats.Space exc, float lead, Floats.Breaks br, LayoutSession s) {
         boolean blank = true;
         for (BoxNode n : run) blank &= n.collapsibleWhitespace();
-        if (!blank) {
-            // LIMITATION: 混在の流れの匿名の塊には ::first-line を掛けない（1 行目がチャンクの中にあり、チャンクの記憶と分けられない）
-            InlineFlow.Result r = InlineFlow.layout(run, st, null, base.availableWidth, null, exc, b.flowY(), pctH, seg, s);
-            if (r.lines().length > 0 || !r.pending().isEmpty()) {
-                b.add(s.fragment(null, base, base.availableWidth, r.height()).collapseThrough(r.lines().length == 0)
-                        .lines(r.lines().length > 0 ? r.lines() : null)
-                        .pending(r.pending().isEmpty() ? null : r.pending().toArray(OutOfFlow.NONE)).build(), 0);
-            }
+        if (blank) return exc;
+        // ::first-line は箱の最初の行だけ（前に流れの中のブロックが無い連なり。ChunkedFlow#firstLines。混在の流れの塊は使い回さない）
+        // LIMITATION: 最初の行が子のブロックの中にあるときは掛けない（CSS Pseudo 4 §2.2.2。子の断片の記憶の鍵に外のスタイルが要る）
+        InlineFlow.Result r = InlineFlow.layout(run, node.style, first && seg == 0 ? node.firstLine() : null, base.availableWidth, null,
+                new Floats.Around(exc, b.flowY(), cur, br), pct.percentHeightBase, seg, first, marker, s);
+        boolean lines = r.lines().length > 0;
+        if (lines || !r.pending().isEmpty()) {
+            b.add(s.fragment(null, base, base.availableWidth, r.height()).collapseThrough(!lines).lines(lines ? r.lines() : null)
+                    .pending(r.pending().isEmpty() ? null : r.pending().toArray(OutOfFlow.NONE)).build(), 0);
         }
+        if (b.started()) {
+            for (LineFloats.Put p : r.floats()) b.addFloat(p.sized().frag(), p.x(), p.y(), p.in());
+            return r.space();
+        }
+        // 行の無い連なりで、流れの箱がまだ始まっていない: 直下の float と同じ原点（親と相殺する余白の前）に置く
+        for (LineFloats.Put p : r.floats()) exc = floatBox(p.sized(), p.in(), base, b, exc, lead, br, s);
+        return exc;
     }
 
     /**
@@ -412,29 +421,13 @@ final class BlockFlow implements FormattingEngine {
         float min = 0, max = 0;
         BoxChildren kids = node.flow;
         if (node.kind == BoxKind.TEXT || !kids.hasBlock()) {
-            MinMaxSizes m = InlineFlow.minMax(node.kind == BoxKind.TEXT ? List.of(node) : kids.toList(), st, kidCtx, s);
+            MinMaxSizes m = InlineFlow.minMax(node.kind == BoxKind.TEXT ? List.of(node) : kids.toList(), st, true, kidCtx, s);
             min = m.min;
             max = m.max;
         } else {
-            List<BoxNode> run = new ArrayList<>();
-            for (BoxNode child : kids.toList()) {
-                if (child.kind == BoxKind.NONE || child.outOfFlowPositioned()) continue;
-                if (!child.kind.blockLevel()) { run.add(child); continue; }
-                if (!run.isEmpty()) {
-                    MinMaxSizes m = InlineFlow.minMax(run, st, kidCtx, s);
-                    min = Math.max(min, m.min);
-                    max = Math.max(max, m.max);
-                    run.clear();
-                }
-                MinMaxSizes m = BoxSizing.outerContribution(child, kidCtx, s);
-                min = Math.max(min, m.min);
-                max = Math.max(max, m.max);
-            }
-            if (!run.isEmpty()) {
-                MinMaxSizes m = InlineFlow.minMax(run, st, kidCtx, s);
-                min = Math.max(min, m.min);
-                max = Math.max(max, m.max);
-            }
+            MinMaxSizes m = new FlowMinMax(st, kidCtx, s).measure(kids.toList());
+            min = m.min;
+            max = m.max;
         }
         if (node.kind != BoxKind.TEXT && Multicol.is(st)) { // 段組の容器: max-content は列の数だけ並べた幅
             MinMaxSizes m = Multicol.minMax(st, min, max, s);

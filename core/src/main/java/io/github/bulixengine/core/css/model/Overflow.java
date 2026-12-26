@@ -9,8 +9,13 @@ public enum Overflow implements CssKeywords.Keyword {
         return this != VISIBLE;
     }
 
-    /** 利用者がスクロールできる（スクロールコンテナ）か。{@code hidden} はスクロールコンテナだがスクロールバーを持たない。 */
+    /** スクロールコンテナか。{@code hidden} もスクロールコンテナだが、動かせるのはスクリプトだけ（{@link #userScrolls}）。 */
     public boolean scrolls() {
         return this == SCROLL || this == AUTO || this == HIDDEN;
+    }
+
+    /** 利用者（ホイール・キー・スクロールバー）がこの軸をスクロールできるか。 */
+    public boolean userScrolls() {
+        return this == SCROLL || this == AUTO;
     }
 }

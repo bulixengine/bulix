@@ -304,8 +304,8 @@ public final class SceneEmitter {
             SceneInlineBuilder.Draft d = new SceneInlineBuilder.Draft();
             Map<BoxNode, SceneInlineBuilder.Draft> boxes = new IdentityHashMap<>();
             boxes.put(b, d);
-            SceneInlineBuilder.lines(d, f.lines, f.insetLeft, f.insetTop, frame, boxes, kidsIdx, null, // 断片は層自身から（SceneLayer#runsFromSelf）
-                    this, session, childFlexGrid, childBlocksFloat);
+            SceneInlineBuilder.lines(d, lb, f.lines, f.insetLeft, f.insetTop, frame, boxes, kidsIdx, null, // 断片は層自身から（SceneLayer#runsFromSelf）
+                    0f, this, session, childFlexGrid, childBlocksFloat);
             SceneLayerProps.Computed p = SceneLayerProps.compute(lb, SceneNodes.defOf(b), style, display, pw, ph,
                     bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL,
                     anonymous, interactive, parentInFlexOrGrid, parentBlocksFloat,
@@ -314,7 +314,7 @@ public final class SceneEmitter {
             return new SceneLayer(x, y, pw, ph, p.transform(), p.clip(), p.corners(),
                     p.effects(), p.sticky(), DrawOps.EMPTY, SceneChildren.EMPTY, lb, f, node, style, display,
                     bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, tableBorders, scrollWidth, scrollHeight, lineHeight, reach,
-                    d.firstLine, d.firstLineBgRect, d.runs.isEmpty() ? SceneLayer.NO_RUNS : d.runs.toArray(SceneLayer.NO_RUNS),
+                    d.runs.isEmpty() ? SceneLayer.NO_RUNS : d.runs.toArray(SceneLayer.NO_RUNS),
                     null, p.kind(), p.zIndex(), p.layerFlags(), p.propagatedLayers(), null, this);
         }
 
@@ -332,8 +332,6 @@ public final class SceneEmitter {
             cBot = wBot;
         }
         SceneChildren sceneChildren;
-        ComputedStyle firstLine = null;
-        float[] firstLineBgRect = null;
         float[][] chunkOverflow = null;
         router.enter(in, originated, b);
         int awayFlag = OofRouter.withBase(originated) ? SceneLayer.FLAG_PLACES_OOF_AWAY : 0; // 子の原点を位置の基準にする（M9-2C）
@@ -353,11 +351,12 @@ public final class SceneEmitter {
             if (f.lines != null) SceneInlineBuilder.inlineChildren(b, lb, d, textBoxes, cbw, session);
             List<OofRoute> inlineHosted = router.throughInlines(); // 行の中のインラインの箱を通る項（M9-2C）
             if (f.lines != null) {
-                SceneInlineBuilder.lines(d, f.lines, cx, cy, frame, textBoxes, kidsIdx, lb.firstLine() != null ? lb : null,
-                        this, session, childFlexGrid, childBlocksFloat);
+                SceneInlineBuilder.lines(d, lb, f.lines, cx, cy, frame, textBoxes, kidsIdx, lb.firstLine() != null ? lb : null,
+                        cbw, this, session, childFlexGrid, childBlocksFloat);
             }
             if (f.flow != null) {
                 java.util.Set<BoxNode> direct = b.flow.hasBlockInInline() ? SceneInlineBuilder.directChildren(b) : null;
+                LayoutFragment first = lb.firstLine() != null ? f.flow.firstLines() : null;
                 f.flow.forEach((child, x1, y1) -> {
                     if (child.box != null) {
                         SceneInlineBuilder.Draft parent = direct != null && !direct.contains(child.box)
@@ -376,8 +375,8 @@ public final class SceneEmitter {
                                 SceneInlineBuilder.collectAncestors(b, lb, sp.box(), d, anon, cbw, session);
                             }
                         }
-                        SceneInlineBuilder.lines(d, child.lines, cx + x1, cy + y1, frame, anon, kidsIdx, null,
-                                this, session, childFlexGrid, childBlocksFloat);
+                        SceneInlineBuilder.lines(d, lb, child.lines, cx + x1, cy + y1, frame, anon, kidsIdx, child == first ? lb : null,
+                                cbw, this, session, childFlexGrid, childBlocksFloat);
                     }
                 });
             }
@@ -388,8 +387,6 @@ public final class SceneEmitter {
             }
             oofHosting.intoInlines(inlineHosted, textBoxes, anon, kidsIdx, b, lb, d, cbw, session);
             BoxNode legend = oofHosting.intoDraft(b, f, frame, d, kidsIdx, childFlexGrid, childBlocksFloat);
-            firstLine = d.firstLine;
-            firstLineBgRect = d.firstLineBgRect;
             sceneChildren = SceneInlineBuilder.freezeChildren(d.children, display, vw, vh, this).withLegend(legend);
         }
         router.exit();
@@ -409,7 +406,7 @@ public final class SceneEmitter {
         return new SceneLayer(x, y, pw, ph, p.transform(), p.clip(), p.corners(),
                 p.effects(), p.sticky(), DrawOps.EMPTY, sceneChildren, lb, f, node, style, display,
                 bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, tableBorders, scrollWidth, scrollHeight, lineHeight, reach,
-                firstLine, firstLineBgRect, SceneLayer.NO_RUNS, null, p.kind(), p.zIndex(), p.layerFlags() | awayFlag, p.propagatedLayers(), routes, this);
+                SceneLayer.NO_RUNS, null, p.kind(), p.zIndex(), p.layerFlags() | awayFlag, p.propagatedLayers(), routes, this);
     }
 
     /** 子の並びのチャンクと、その位置（{@link OofOrder} が流れの外の層を差し込む）。 */

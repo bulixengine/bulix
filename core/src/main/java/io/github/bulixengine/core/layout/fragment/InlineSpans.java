@@ -21,7 +21,7 @@ final class InlineSpans {
         final int depth;
         final BoxGeometry g;
         final byte align;
-        final float raise, ascent, descent, lineHeight;
+        final float raise, ascent, descent, lineHeight, strutAsc;
         float start, marginStart;
         boolean startEdge = true, hasContent, reopen;
         /**
@@ -36,8 +36,9 @@ final class InlineSpans {
          */
         final float relX, relY;
 
+        /** {@code lineHeight}・{@code strutAsc} は自分の line-height の箱の高さと、その上端から行に揃えるベースラインまで。 */
         Open(BoxNode box, int item, Open parent, int depth, BoxGeometry g, byte align, float raise, float ascent, float descent,
-             float lineHeight, float[] rel) {
+             float lineHeight, float strutAsc, float[] rel) {
             this.box = box;
             this.item = item;
             this.parent = parent;
@@ -48,6 +49,7 @@ final class InlineSpans {
             this.ascent = ascent;
             this.descent = descent;
             this.lineHeight = lineHeight;
+            this.strutAsc = strutAsc;
             this.relX = (parent == null ? 0 : parent.relX) + (rel == null ? 0 : rel[0]);
             this.relY = (parent == null ? 0 : parent.relY) + (rel == null ? 0 : rel[1]);
         }
@@ -87,6 +89,11 @@ final class InlineSpans {
 
     /** 今の行に出した箱の分（左右の端は行の左端基準）。 */
     record SpanAt(Open ob, float left, float right, boolean startEdge, boolean endEdge) {
+        /** {@code from} から後ろの端を {@code d} だけ前へ寄せた範囲（除いた行末の空白の分）。 */
+        SpanAt back(float from, float d) {
+            return right < from ? this : new SpanAt(ob, left < from ? left : left - d, right - d, startEdge, endEdge);
+        }
+
         /**
          * 縦の位置を決めた {@link LineFragment.Span}（行の高さ {@code lineH}・行のベースライン {@code lineBase}）。top / bottom の箱は揃えの部分木
          * {@code trees} ごと寄せる（部分木に項目が無ければ自分の行の高さの箱で）。
@@ -106,19 +113,17 @@ final class InlineSpans {
     }
 
     /**
-     * 行の原子の位置（{@code aPos} は {x, ascent, marginTop, 揃え, 外側の高さ, 揃えの部分木, 根からの持ち上げ, 相対位置の dx, dy}。x は両端揃えの
-     * 後の {@code atomX}）。箱の位置は LayoutUnit の格子。相対位置のずれ（自分と祖先の箱の和）は流れの位置を決めた後に足す（M9-1 ⓪）。
+     * 行の原子の位置（置き場所は {@link LineAtoms#at}。x は両端揃えの後の {@code atomX}）。箱の位置は LayoutUnit の格子。相対位置のずれ（自分と祖先の箱の和）は流れの位置を決めた後に足す（M9-1 ⓪）。
      */
-    static PlacedFragment[] atoms(List<LayoutFragment> aFrag, List<float[]> aPos, float[] atomX, float lineH, float asc, AlignedSubtrees trees) {
-        if (aFrag.isEmpty()) return LineFragment.NO_ATOMS;
-        PlacedFragment[] atoms = new PlacedFragment[aFrag.size()];
+    static PlacedFragment[] atoms(LineAtoms line, float[] atomX, float lineH, float asc, AlignedSubtrees trees) {
+        PlacedFragment[] atoms = new PlacedFragment[line.frag.size()];
         for (int i = 0; i < atoms.length; i++) {
-            float[] p = aPos.get(i);
+            float[] p = line.at.get(i);
             int t = (int) p[5];
             // ベースラインに揃える原子の持ち上げは p[1] に足してある。top / bottom は揃えの部分木（p[5]）ごと寄せ、根からの持ち上げは p[6]
             float ay = (t < 0 ? Baselines.baselineY((byte) p[3], 0, p[1], p[4], lineH, asc)
                     : Baselines.baselineY((byte) p[3], p[6], trees.above(t), trees.height(t), lineH, asc)) - p[1] + p[2];
-            atoms[i] = new PlacedFragment(aFrag.get(i), LayoutUnit.snap(atomX[i] + p[7]), LayoutUnit.snap(ay + p[8]));
+            atoms[i] = new PlacedFragment(line.frag.get(i), LayoutUnit.snap(atomX[i] + p[7]), LayoutUnit.snap(ay + p[8]));
         }
         return atoms;
     }
@@ -134,7 +139,7 @@ final class InlineSpans {
      * 行の持ち主の内容ボックスの座標へ持ち上げて {@code out} へ一度だけ渡す（決定 DD・M8-10）。位置は行の左端 {@code lineX}・上端 {@code lineY}
      * に原子の位置を足す（原子の内容ボックスの inset は原子の断片の静的位置が含む。二重に足さない）。道は原子を外側へ足し、原子を置いた時に
      * 開いていたインラインの箱を外側から通す（直接の子の {@link OofPath#inOpen} と同じ形）。文書の順を保つため、原子より後ろで登録した直接の
-     * 流れの外の箱の前へ差し込む。原子自身が包含ブロックなら、原子が置いた分は {@code pending} に無い。{@code atomOof} は空にする。
+     * 流れの外の箱の前へ差し込む。原子自身が包含ブロックなら、原子が置いた分は {@code pending} に無い。
      */
     static void liftAtoms(List<AtomOof> atomOof, PlacedFragment[] atoms, List<OutOfFlow.Pending> out, float lineX, float lineY) {
         int added = 0;
@@ -149,7 +154,6 @@ final class InlineSpans {
                 added++;
             }
         }
-        atomOof.clear();
     }
 
     /** 行に出した箱の分を、縦の位置を決めて外側の箱が先（描く順）に並べる（左右の端は {@code atomX} の {@code na} 番目から）。 */

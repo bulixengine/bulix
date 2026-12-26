@@ -1,6 +1,9 @@
 package io.github.bulixengine.core.dom.node;
 
 import io.github.bulixengine.web.DOMException;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Objects;
 
 /**
  * 文字の欄の選択の口（HTML §4.10.20 APIs for the text control selections。M6f-10）。選択は要素が持つ {@link TextControlSelection} 1 つで、変わると
@@ -46,6 +49,40 @@ public final class TextControls {
     /** 欄の値（{@code value} 属性。無ければ空）。 */
     public static String value(HtmlNode field) {
         return field.getAttributeOr("value", "");
+    }
+
+    // ---- 見えている文字（M8-16 ⑳） ----
+
+    /** 変換中の未確定の文字 {@code text} と、値の中の入る所 {@code place}。 */
+    record Preedit(TextMark place, String text) { }
+
+    /**
+     * {@code <textarea>} の中に、変換中の未確定の文字 {@code text} を値の {@code place} の所に見せる（空なら、もう見せない）。中身の行に組まれるので、
+     * 折り返しも後ろの文字の送りも、確定した文字と同じになる。値は変わらない。
+     */
+    public static void compose(HtmlNode field, @Nullable TextMark place, String text) {
+        Preedit next = place == null || text.isEmpty() ? null : new Preedit(place, text), now = field.rare == null ? null : field.rare.preedit;
+        if (Objects.equals(next, now)) return;
+        field.rare().preedit = next;
+        reshow(field);
+    }
+
+    /** 見えている文字が値の外の理由で変わった: 箱を作り直すよう、変更台帳に書く。 */
+    private static void reshow(HtmlNode field) {
+        if (field.isConnected() && field.getOwnerDocument() instanceof HtmlDocument doc) doc.interactionState().changeLedger().append(field, ChangeKind.REPLACED);
+    }
+
+    /**
+     * {@code <textarea>} に見えている文字: 値（まだ {@code value} 属性が無ければ、中身の文字）に、未確定の文字を差し込んだもの。頁が値を替えて入る所が
+     * 無くなっていれば、今のキャレットに見せる（続けて打てば、そこへ入る）。
+     */
+    public static ShownText shown(HtmlNode field) {
+        String value = field.hasAttribute("value") ? value(field) : field.getTextContent();
+        Preedit p = field.rare == null ? null : field.rare.preedit;
+        if (p == null) return new ShownText(value, 0, 0, "");
+        if (p.place.stands(field)) return new ShownText(value, p.place.start(), p.place.end(), p.text);
+        int caret = selection(field).caret();
+        return new ShownText(value, caret, caret, p.text);
     }
 
     /** 利用者が値を書き替えられる欄か（{@code readonly} が無く、無効（{@link FormRules#isDisabled}）でない。{@code :read-write} も編集も、この規則を見る）。 */
@@ -144,6 +181,7 @@ public final class TextControls {
     private static void changed(HtmlNode field, boolean selectEvent) {
         if (!(field.getOwnerDocument() instanceof HtmlDocument doc)) return;
         if (doc.getActiveElement() == field) doc.selectionChanged();
+        if (field.rare().preedit != null) reshow(field); // 入る所の無くなった未確定の文字は、キャレットに見せている
         TextControlSelection s = selection(field);
         s.selectEvent |= selectEvent;
         EventScope scope = doc.events();

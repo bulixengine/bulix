@@ -9,7 +9,6 @@ public enum ElementPart {
     GAUGE,
     SVG,
     CANVAS,
-    TEXTAREA,
     SELECT,
     /** {@code input}（型と {@code appearance} で描き分ける）。 */
     INPUT,

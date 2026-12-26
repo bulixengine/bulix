@@ -3,6 +3,7 @@ package io.github.bulixengine.core.paint;
 import io.github.bulixengine.core.dom.element.ControlKind;
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
+import io.github.bulixengine.core.css.TextOverflow;
 import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.core.dom.element.CustomElementPainter;
 import io.github.bulixengine.core.raster.svg.SvgSnapshot;
@@ -165,32 +166,6 @@ final class ControlPainter {
         addElement(elements, ElementType.CANVAS, fitMode, innerX, innerY, innerW, innerH, id, color, bgColor, canvasEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, canvasKey);
     }
 
-    void drawTextareaElement(OpList elements, SceneLayer box, String id, int color, int bgColor, int fallbackRadius,
-                                     ItemProps partsEvents, ItemProps passiveBorderEvents,
-                                     BorderSpec border, RenderMeta baseMeta, RenderMeta innerMeta, float rOff,
-                                     int transDur, AnimationSpec colorBgAnim) {
-        String val = box.values().attrs().getOrDefault("value", box.values().text());
-        float innerX = decor.bounds.px() + border.bwLeft();
-        float innerY = decor.bounds.py() + border.bwTop();
-        float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight());
-        float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
-        // 最初の行の文字のベースラインはレイアウトが記録した値（M8-8 ⑤。項目の上端から）
-        float tb = box.textBaseline();
-        baseMeta = baseMeta.withBaseline(tb);
-        innerMeta = innerMeta.withBaseline(tb - border.bwTop());
-
-        ItemProps taEvents = field(partsEvents, TextBlock.LINES);
-
-        long taKey = PaintSupport.partKey(box, PaintKeys.PART_TEXTAREA);
-        if (border.useRoundedBorder()) {
-            decor.drawRoundedBorder(elements, id, box, passiveBorderEvents, border, baseMeta, transDur);
-            addElement(elements, ElementType.RECT, innerX, innerY, innerW, innerH, val, color, bgColor, taEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, taKey);
-        } else {
-            addElement(elements, ElementType.RECT, decor.bounds.px(), decor.bounds.py(), box.w, box.h, val, color, bgColor, taEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, taKey);
-            if (border.hasBorder()) decor.drawStraightBorders(elements, id, box, rOff, passiveBorderEvents, border, baseMeta, transDur);
-        }
-    }
-
     void drawSelectElement(OpList elements, SceneLayer box, String id, int color, int bgColor, int fallbackRadius,
                                    ItemProps partsEvents, ItemProps passiveBorderEvents,
                                    BorderSpec border, RenderMeta baseMeta, RenderMeta innerMeta, float rOff,
@@ -242,7 +217,11 @@ final class ControlPainter {
                 drawBorderedControl(elements, id, box, innerX, innerY, innerW, innerH, val, color, swatchColor, fallbackRadius, field(partsEvents, TextBlock.FIELD), passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
             }
             default -> {
-                drawBorderedControl(elements, id, box, innerX, innerY, innerW, innerH, val, color, bgColor, fallbackRadius, field(partsEvents, TextBlock.FIELD), passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
+                TextOverflow overflow = box.style.typed().box.textOverflow; // 欄は overflow の値に依らず入らない文字を切る（M8-16 ㉒）
+                String mark = overflow != null ? overflow.mark() : null;
+                ItemProps valueEvents = field(partsEvents, TextBlock.FIELD);
+                if (mark != null) valueEvents.text(valueEvents.text().withOverflow(mark));
+                drawBorderedControl(elements, id, box, innerX, innerY, innerW, innerH, val, color, bgColor, fallbackRadius, valueEvents, passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
                 if (box.values().attrs().containsKey("placeholder")) {
                     String placeholderText = val.isEmpty() ? box.values().attrs().get("placeholder") : "";
                     // 入力欄の内容領域をそのまま渡す。縦の位置は値と同じく記録したベースライン（innerMeta）
@@ -250,8 +229,8 @@ final class ControlPainter {
                     ItemProps phEvents = passiveBorderEvents.copy();
                     phEvents.pointerEventsNone();
                     String phLang = box.style.typed().inherited.language;
-                    if (phLang != null) {
-                        phEvents.text(TextProps.font(400, false, 0f, null, io.github.bulixengine.core.text.model.FontStyle.NORMAL_STRETCH, phLang));
+                    if (phLang != null || mark != null) {
+                        phEvents.text(TextProps.font(400, false, 0f, null, io.github.bulixengine.core.text.model.FontStyle.NORMAL_STRETCH, phLang).withOverflow(mark));
                     }
                     // UA の既定の色（#aaa）。LIMITATION(制約): ::placeholder の color は描画に届いていない（M2c で箱の木が
                     // ::placeholder の算出スタイルを持たなくなってから既定の色だけ。4c-1a で読まない口を消した）

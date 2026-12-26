@@ -89,6 +89,8 @@ final class ReplacedFlow implements FormattingEngine {
             // ラスタの画像は image-orientation: from-image ならファイルの向き（EXIF）で幅と高さを入れ替える（CSS Images 3 §5.4。M9-3B ②）
             if (r.width() > 0 && r.height() > 0) return new Intrinsic(r.naturalWidth(n.style), r.naturalHeight(n.style), r.naturalRatio(n.style), false);
             if (vector(r)) return defaultSized(r);
+            // 何も指さない img は場所を取らない（HTML §15.4.2。src を後で入れる img が文字の間に 16px の隙間を空けていた。M8-16 ㉓）
+            if (r.kind() == ReplacedContent.IMAGE && r.source().isBlank()) return new Intrinsic(0, 0, Float.NaN, false);
             float fb = r.pending() ? LayoutMetrics.PENDING_IMAGE_SIZE : LayoutMetrics.FALLBACK_REPLACED_SIZE;
             return new Intrinsic(fb, fb, Float.NaN, false);
         }

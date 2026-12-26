@@ -250,6 +250,8 @@ public final class ScrollableOverflow {
             // 行末にぶら下がる空白は溢れに数えない（CSS Text 3 §4.1.3。スクロールバーを作らない。M8-16 ⑬）: 行の幅はぶら下がる分を除いた
             // 中身の幅（入らない語の行はその語まで、両端揃えの行は行の幅）なので、片の右端をそこで止める
             float lineR = lx + l.width();
+            a.ext(lineR, ly + l.height()); // 片を持たない行（改行だけ・ぶら下がらないタブ）も場所を取る（M8-16 ⑲）
+            a.desc(lx, ly + l.height()); // 行の幅は原子の余白を含むので、子孫のはみ出しの右端は片と原子から決める
             for (LinePiece p : l.pieces()) {
                 float top = ly + p.top();
                 float r = Math.min(lx + p.x() + p.width(), lineR), b = top + Math.max(p.height(), p.base() + p.descent());
@@ -257,7 +259,9 @@ public final class ScrollableOverflow {
                 a.desc(r, b);
             }
             for (LineFragment.Span sp : l.spans()) {
+                // ぶら下がる空白を載せた箱も行の幅まで（M8-16 ㉓）。負の余白で行の幅より右へ出た箱は数える
                 float r = lx + sp.x() + sp.width(), b = ly + sp.y() + sp.height();
+                if (l.hangs()) r = Math.min(r, lineR);
                 a.ext(r, b);
                 a.desc(r, b);
             }

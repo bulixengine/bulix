@@ -4,7 +4,6 @@ import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
 import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.core.css.BoxGeomStyle;
-import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.LayerBoxes;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.paint.model.ClipRect;
@@ -298,21 +297,6 @@ public final class BoxDecorationPainter {
             drawLines(elements, id, "_cr_", bounds.px() + r[i], bounds.py() + r[i + 1], r[i + 2], r[i + 3], new float[]{0, 0, 0, r[i + 2]},
                     new BorderStyle[]{ls, ls, ls, ls}, new int[]{c, c, c, c}, 0, events, meta, transDur, true, box);
         }
-    }
-
-    /** {@code ::first-line} の背景色（透明以外なら 1 行目の領域に矩形を敷く）。 */
-    void drawFirstLineBackground(OpList elements, SceneLayer box, String id, int fallbackColor,
-                                 ItemProps events, RenderMeta meta, int transDur) {
-        float[] rect = box.firstLineBgRect;
-        if (rect == null || rect[2] <= 0 || rect[3] <= 0) return;
-        io.github.bulixengine.core.css.ComputedStyle fl = box.firstLine;
-        if (fl == null) return;
-        int bg = fl.typed().backgroundColor();
-        if ((bg >>> 24) == 0) return;
-        int part = fragIds.getAndIncrement();
-        long key = PaintSupport.partKey(box, PaintParts.firstLineBackground(part));
-        addElement(elements, ElementType.RECT, rect[0] + bounds.px(), rect[1] + bounds.py(), rect[2], rect[3],
-                "", 0, bg, events, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, meta, key);
     }
 
     /**

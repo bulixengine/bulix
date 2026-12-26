@@ -66,7 +66,7 @@ public final class SvgRenderer {
      * 変換として読まない。
      */
     static final Set<String> CSS_ONLY = Set.of("transform-box", "translate", "rotate", "scale", "mask-position", "mask-size", "mask-repeat",
-            "mask-origin", "mask-clip", "mask-mode", "mask-composite", "image-orientation");
+            "mask-origin", "mask-clip", "mask-mode", "mask-composite", "image-orientation", "background", "background-color");
     /** 変換の属性は SVG の字句で別に読む（{@link SvgTransforms}。CSS の値が読めなければ属性へ戻る）。 */
     private static final Set<String> TRANSFORM_ATTRIBUTES = Set.of("transform", "transform-origin");
 
@@ -138,6 +138,7 @@ public final class SvgRenderer {
         Matrix2D fit = SvgSize.viewBoxTransform(vb, vbW, vbH, w, h, svg.getAttribute("preserveaspectratio"));
         if (SvgSize.viewBoxDisablesRendering(svg) || !(docW > 0) || !(docH > 0)) return ctx.bitmap(); // 幅か高さが 0 は描かない
         Style st = r.styleFor(svg, root);
+        if (snap.document) SvgImage.paintCanvas(ctx, st, w, h);
         // 根の clip-path・mask は CSS の箱（CSS px。viewBox の前）の座標。属性だけを読む（style と規則の値は文書の箱が切る）
         ctx.setTransform(Matrix2D.scale(w / docW, h / docH));
         SvgEffects.Layers fx = r.effects.begin(svg, st, new double[]{0, 0, docW, docH}, r.rootAttribute(svg, "clip-path"),

@@ -92,7 +92,7 @@ public class HitTestAndOcclusionTest {
      */
     @Test
     public void testNodeIdsThatLookLikeRenderPartSuffixesKeepTheirOwnIdentity() {
-        String[] ids = {"user_img", "search_input", "price_label", "a_bg", "x_sb_v", "x_sb_vt", "c_ph", "pane_textarea", "s_shadow_1", "b_b_top"};
+        String[] ids = {"user_img", "search_input", "price_label", "a_bg", "x_sb_v", "x_sb_vt", "c_ph", "pane_select", "s_shadow_1", "b_b_top"};
         StringBuilder html = new StringBuilder();
         for (int i = 0; i < ids.length; i++) {
             html.append("<button id=\"").append(ids[i]).append("\" onclick=\"act\" style=\"position: absolute; left: ")

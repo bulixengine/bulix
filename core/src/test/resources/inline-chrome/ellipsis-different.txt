@@ -1,0 +1,11 @@
+# ellipsis.txt のうち、Chrome とわざと違える形（1 行 1 つの HTML）。同じになったら InlineChromeParityTest が落ちるので消す。
+# 余白のある原子の後ろの代わりの文字列: 余白の箱のすぐ外に置く。Chrome は左右の余白を合わせた幅を枠の箱の左端から数えるので、左から右では左の余白の
+# 分だけ離れ、右から左では余白を空けない
+"<div class=e style=\"width:100px\"><i class=a style=\"margin:0 5px\"></i><i class=a style=\"margin:0 5px\"></i><i class=a style=\"margin:0 5px\"></i></div>"
+"<div class=e style=\"width:95px\"><i class=a style=\"margin:0 5px\"></i><i class=a style=\"margin:0 5px\"></i><i class=a style=\"margin:0 5px\"></i></div>"
+"<div class=e style=\"width:60px\"><i class=a style=\"margin:0 5px\"></i><i class=a style=\"margin:0 5px\"></i><i class=a style=\"margin:0 5px\"></i></div>"
+"<div class=e style=\"width:55px\"><i class=a style=\"margin:0 5px\"></i><i class=a style=\"margin:0 5px\"></i><i class=a style=\"margin:0 5px\"></i></div>"
+"<div class=e style=\"direction:rtl;width:100px\"><i class=a style=\"margin:0 5px\"></i><i class=a style=\"margin:0 5px\"></i><i class=a style=\"margin:0 5px\"></i></div>"
+"<div class=e style=\"direction:rtl;width:95px\"><i class=a style=\"margin:0 5px\"></i><i class=a style=\"margin:0 5px\"></i><i class=a style=\"margin:0 5px\"></i></div>"
+"<div class=e style=\"direction:rtl;width:60px\"><i class=a style=\"margin:0 5px\"></i><i class=a style=\"margin:0 5px\"></i><i class=a style=\"margin:0 5px\"></i></div>"
+"<div class=e style=\"direction:rtl;width:55px\"><i class=a style=\"margin:0 5px\"></i><i class=a style=\"margin:0 5px\"></i><i class=a style=\"margin:0 5px\"></i></div>"

@@ -1,0 +1,42 @@
+package io.github.bulixengine.core.layout.fragment;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 今の行に置いた原子（{@link InlineLineBuilder} の作業域。最初の原子で作るので、文字だけの段落は持たない）。
+ */
+final class LineAtoms {
+    /** {@link #at} の、余白の箱の左端・幅と、前の畳んだ空白の始まり（無ければ NaN）・幅（{@code text-overflow} が読む。M8-16 ㉒）。 */
+    static final int OUTER_X = 9, OUTER_W = 10, GAP_X = 11, GAP_W = 12;
+
+    final List<LayoutFragment> frag = new ArrayList<>();
+    /**
+     * 原子の置き場所: {x, ascent, marginTop, 揃え, 外側の高さ, 揃えの部分木, 根からの持ち上げ, 相対位置の dx, dy} と、{@link #OUTER_X} からの 4 つ。
+     */
+    final List<float[]> at = new ArrayList<>();
+    /**
+     * 中に未解決の流れの外の箱（{@link LayoutFragment#pending}）を持つ原子（無ければ null）。行を閉じて原子の位置（双方向の並べ替え・揃え・
+     * ベースライン・相対位置の後）が決まってから、行の持ち主へ一度だけ渡す（決定 DD・M8-10。原子を測る間・折り返しを試す間は登録しない）。
+     */
+    List<InlineSpans.AtomOof> oof;
+
+    /** 原子 {@code f} を足す。 */
+    void add(LayoutFragment f, float[] place) {
+        frag.add(f);
+        at.add(place);
+    }
+
+    /** 次に足す原子の中の流れの外の箱を覚える（{@code registered} は行の持ち主が登録した直接の流れの外の箱の数）。 */
+    void holdsOof(int registered, InlineSpans.Open owner) {
+        if (oof == null) oof = new ArrayList<>(2);
+        oof.add(new InlineSpans.AtomOof(frag.size(), registered, owner));
+    }
+
+    /** 行を閉じた。 */
+    void clear() {
+        frag.clear();
+        at.clear();
+        oof = null;
+    }
+}

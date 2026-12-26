@@ -3,8 +3,6 @@ package io.github.bulixengine.common.host;
 
 import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.model.ElementType;
-import io.github.bulixengine.core.paint.model.TextProps;
-import io.github.bulixengine.core.paint.model.TextBlock;
 import io.github.bulixengine.core.paint.model.PaintOffsets;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.raster.Pixmap;
@@ -38,7 +36,7 @@ class RelativeTextareaPaintTest {
              SoftwareRenderBackend sw = new SoftwareRenderBackend(300, 160, 1f)) {
             v.frame(0, sw, true);
             List<TestItem> rel = TestItems.of(v.ui());
-            assertTrue(rel.stream().anyMatch(i -> i.isPart("_textarea") && TextProps.blockOf(i.textProps()) == TextBlock.LINES), "textarea の項目がある");
+            assertTrue(rel.stream().anyMatch(i -> "line two".equals(i.text())), "textarea の 2 行目の項目がある");
             // 親相対の命令をシーンから描いた画素（M3b-4.30b で列だけのフレームを消したので、絶対座標に直した列との比べは無くした）
             Pixmap painted = sw.pixmap();
             int lit = 0;

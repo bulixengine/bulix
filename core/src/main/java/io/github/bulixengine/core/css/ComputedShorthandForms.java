@@ -124,7 +124,20 @@ final class ComputedShorthandForms {
         return parts.isEmpty() ? "none" : String.join(" ", parts);
     }
 
-    // ---- 書体・グリッド・コンテナ ----
+    // ---- 書体・空白・グリッド・コンテナ ----
+
+    /** {@code white-space}: 組を表す 1 語があればその語（{@code preserve nowrap} は {@code pre}。CSS Text 4 §3）。 */
+    static String whiteSpace(UnaryOperator<String> longhand) {
+        String collapse = longhand.apply("white-space-collapse"), mode = longhand.apply("text-wrap-mode");
+        if (collapse.isEmpty() || mode.isEmpty()) return "";
+        boolean wrap = !mode.equalsIgnoreCase("nowrap");
+        return switch (collapse) {
+            case "collapse" -> wrap ? "normal" : "nowrap";
+            case "preserve" -> wrap ? "pre-wrap" : "pre";
+            case "preserve-breaks" -> wrap ? "pre-line" : "preserve-breaks nowrap";
+            default -> wrap ? collapse : collapse + " " + mode;
+        };
+    }
 
     /** {@code font}: 形・小文字の大文字・太さ・大きさ {@code / 行の高さ}・書体名（{@code font-variant} が {@code small-caps} 以外なら書けない）。 */
     static String font(UnaryOperator<String> longhand) {

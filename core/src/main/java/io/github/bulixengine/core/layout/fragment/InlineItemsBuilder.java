@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * IFC の内容を 1 回辿って {@link InlineItems} を作る（M8-6 ②。Chrome の {@code InlineItemsBuilder} に当たる）。木を辿る規則はここ 1 か所:
- * 文字の節は {@link InlineItems#TEXT}、{@code display: contents} は項目を作らず中身を続け、流れの外の箱・行を割る箱・{@code <br>}・
+ * 文字の節は {@link InlineItems#TEXT}、{@code display: contents} は項目を作らず中身を続け、流れの外の箱・float・行を割る箱・{@code <br>}・
  * {@code <wbr>}・原子の順に見分け、残りのインライン要素は開始と終了の対で中身を包む。状態を持たない（並べる先は作る途中の列）。
  */
 final class InlineItemsBuilder {
@@ -30,6 +30,7 @@ final class InlineItemsBuilder {
             }
             default -> {
                 if (k.outOfFlowPositioned()) items.append(InlineItems.OOF, k, parentWs);
+                else if (Floats.is(k)) items.append(InlineItems.FLOAT, k, parentWs);
                 else if (InlineItems.splits(k)) items.append(InlineItems.SPLIT, k, parentWs);
                 else if (InlineFlow.isBreak(k)) items.append(InlineItems.BREAK, k, parentWs);
                 else if (InlineFlow.isWordBreakOpportunity(k)) items.append(InlineItems.WBR, k, parentWs);

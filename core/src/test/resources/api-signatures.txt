@@ -2466,6 +2466,7 @@ public final class ui.css.Css
     public static ui.css.Declaration ui.css.Css.textShadow(ui.css.Raw)
     public static ui.css.Declaration ui.css.Css.textTransform(ui.css.Keyword$TextTransform)
     public static ui.css.Declaration ui.css.Css.textWrap(ui.css.Keyword$TextWrap)
+    public static ui.css.Declaration ui.css.Css.textWrapMode(ui.css.Keyword$TextWrapMode)
     public static ui.css.Declaration ui.css.Css.textWrapStyle(ui.css.Keyword$TextWrapStyle)
     public static ui.css.Declaration ui.css.Css.top(ui.Signal<? extends ui.css.Value<ui.css.Length>>)
     public static ui.css.Declaration ui.css.Css.top(ui.css.Value<ui.css.Length>)
@@ -2484,6 +2485,7 @@ public final class ui.css.Css
     public static ui.css.Declaration ui.css.Css.verticalAlign(ui.css.Value<ui.css.Length>)
     public static ui.css.Declaration ui.css.Css.visibility(ui.css.Keyword$Visibility)
     public static ui.css.Declaration ui.css.Css.whiteSpace(ui.css.Keyword$WhiteSpace)
+    public static ui.css.Declaration ui.css.Css.whiteSpaceCollapse(ui.css.Keyword$WhiteSpaceCollapse)
     public static ui.css.Declaration ui.css.Css.widows(int)
     public static ui.css.Declaration ui.css.Css.width(ui.Signal<? extends ui.css.Value<ui.css.Length>>)
     public static ui.css.Declaration ui.css.Css.width(ui.css.Value<ui.css.Length>)
@@ -3197,6 +3199,13 @@ public static final enum ui.css.Keyword$TextWrap implements ui.css.CssValue
     public static final ui.css.Keyword$TextWrap ui.css.Keyword$TextWrap.WRAP
     public static ui.css.Keyword$TextWrap ui.css.Keyword$TextWrap.valueOf(java.lang.String)
     public static ui.css.Keyword$TextWrap[] ui.css.Keyword$TextWrap.values()
+public static final enum ui.css.Keyword$TextWrapMode implements ui.css.CssValue
+    enum (WRAP, NOWRAP)
+    public java.lang.String ui.css.Keyword$TextWrapMode.css()
+    public static final ui.css.Keyword$TextWrapMode ui.css.Keyword$TextWrapMode.NOWRAP
+    public static final ui.css.Keyword$TextWrapMode ui.css.Keyword$TextWrapMode.WRAP
+    public static ui.css.Keyword$TextWrapMode ui.css.Keyword$TextWrapMode.valueOf(java.lang.String)
+    public static ui.css.Keyword$TextWrapMode[] ui.css.Keyword$TextWrapMode.values()
 public static final enum ui.css.Keyword$TextWrapStyle implements ui.css.CssValue
     enum (AUTO, BALANCE, STABLE, PRETTY, AVOID_ORPHANS)
     public java.lang.String ui.css.Keyword$TextWrapStyle.css()
@@ -3259,6 +3268,15 @@ public static final enum ui.css.Keyword$WhiteSpace implements ui.css.CssValue
     public static final ui.css.Keyword$WhiteSpace ui.css.Keyword$WhiteSpace.PRE_WRAP
     public static ui.css.Keyword$WhiteSpace ui.css.Keyword$WhiteSpace.valueOf(java.lang.String)
     public static ui.css.Keyword$WhiteSpace[] ui.css.Keyword$WhiteSpace.values()
+public static final enum ui.css.Keyword$WhiteSpaceCollapse implements ui.css.CssValue
+    enum (COLLAPSE, PRESERVE, PRESERVE_BREAKS, BREAK_SPACES)
+    public java.lang.String ui.css.Keyword$WhiteSpaceCollapse.css()
+    public static final ui.css.Keyword$WhiteSpaceCollapse ui.css.Keyword$WhiteSpaceCollapse.BREAK_SPACES
+    public static final ui.css.Keyword$WhiteSpaceCollapse ui.css.Keyword$WhiteSpaceCollapse.COLLAPSE
+    public static final ui.css.Keyword$WhiteSpaceCollapse ui.css.Keyword$WhiteSpaceCollapse.PRESERVE
+    public static final ui.css.Keyword$WhiteSpaceCollapse ui.css.Keyword$WhiteSpaceCollapse.PRESERVE_BREAKS
+    public static ui.css.Keyword$WhiteSpaceCollapse ui.css.Keyword$WhiteSpaceCollapse.valueOf(java.lang.String)
+    public static ui.css.Keyword$WhiteSpaceCollapse[] ui.css.Keyword$WhiteSpaceCollapse.values()
 public static final enum ui.css.Keyword$WordBreak implements ui.css.CssValue
     enum (NORMAL, BREAK_ALL, KEEP_ALL, MANUAL, AUTO_PHRASE, BREAK_WORD)
     public java.lang.String ui.css.Keyword$WordBreak.css()

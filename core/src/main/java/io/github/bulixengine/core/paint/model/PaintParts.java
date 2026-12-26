@@ -53,7 +53,7 @@ public final class PaintParts {
     private static final int TEXT_END = 0x4000;
     private static final int BGL = 0x4000, MASK = 0x6000, FRAG_IMAGE = 0x6400, FRAG_IMAGE_END = 0x6C00;
     private static final int FIXED_BASE = 0x7000, LEGEND_RING = 0x7100, BORDER_IMAGE = 0x7200, TSH = 0x7300, TSH_END = 0x7400;
-    private static final int FRAG = 0x8000, FRAG_RING = 0x8800, FIRST_LINE_BG = 0x9000, FRAG_LINE = 0x9800;
+    private static final int FRAG = 0x8000, FRAG_RING = 0x8800, FRAG_LINE = 0x9800;
     private static final int SIDE = 0xA000, OUTLINE = 0xB000, SHADOW = 0xC000, INSET_SHADOW = 0xE000;
 
     private static final String[] DIRS = {"top", "right", "bottom", "left"};
@@ -69,7 +69,6 @@ public final class PaintParts {
         FIXED[PaintKeys.PART_CHECKBOX - FIXED_BASE] = "_input";
         FIXED[PaintKeys.PART_RADIO - FIXED_BASE] = "_input";
         FIXED[PaintKeys.PART_SELECT - FIXED_BASE] = "_select";
-        FIXED[PaintKeys.PART_TEXTAREA - FIXED_BASE] = "_textarea";
         FIXED[PaintKeys.PART_CANVAS - FIXED_BASE] = "_canvas";
         FIXED[PaintKeys.PART_SCENE - FIXED_BASE] = "_scene";
         FIXED[PaintKeys.PART_MEDIA - FIXED_BASE] = "_img";
@@ -122,8 +121,6 @@ public final class PaintParts {
     public static int fragment(int n) { return FRAG + (n & 0x7FF); }
     /** インラインの断片の角丸の枠線 {@code _b_round_N}。 */
     public static int fragmentRing(int n) { return FRAG_RING + (n & 0x7FF); }
-    /** {@code ::first-line} の背景 {@code _flbg_N}。 */
-    public static int firstLineBackground(int n) { return FIRST_LINE_BG + (n & 0x7FF); }
     /** インラインの断片の枠線の辺 {@code dir} の片 {@code n}（{@code _b_DIR_N}）。 */
     public static int fragmentSide(int dir, int n) { return FRAG_LINE + ((dir & 3) << 9) + (n & 0x1FF); }
     /** 外側の影 {@code _shadow_N}。 */
@@ -217,8 +214,7 @@ public final class PaintParts {
         if (p >= BORDER_IMAGE && p < BORDER_IMAGE + 64) { sb.append("_bi").append(p - BORDER_IMAGE); return; }
         if (p >= TSH && p < TSH_END) { sb.append("_tsh").append(p - TSH); return; }
         if (p >= FRAG && p < FRAG_RING) { sb.append("_frag_").append(p - FRAG); return; }
-        if (p >= FRAG_RING && p < FIRST_LINE_BG) { sb.append("_b_round_").append(p - FRAG_RING); return; }
-        if (p >= FIRST_LINE_BG && p < FRAG_LINE) { sb.append("_flbg_").append(p - FIRST_LINE_BG); return; }
+        if (p >= FRAG_RING && p < FRAG_LINE) { sb.append("_b_round_").append(p - FRAG_RING); return; }
         if (p >= FRAG_LINE && p < SIDE) { q = p - FRAG_LINE; sb.append("_b_").append(DIRS[q >> 9]).append('_').append(q & 0x1FF); return; }
         if (p >= SIDE && p < SHADOW) {
             q = p - (p < OUTLINE ? SIDE : OUTLINE);
@@ -248,8 +244,7 @@ public final class PaintParts {
         if (p >= BORDER_IMAGE && p < BORDER_IMAGE + 64) return num(s, lit(s, at, "_bi"), p - BORDER_IMAGE);
         if (p >= TSH && p < TSH_END) return num(s, lit(s, at, "_tsh"), p - TSH);
         if (p >= FRAG && p < FRAG_RING) return num(s, lit(s, at, "_frag_"), p - FRAG);
-        if (p >= FRAG_RING && p < FIRST_LINE_BG) return num(s, lit(s, at, "_b_round_"), p - FRAG_RING);
-        if (p >= FIRST_LINE_BG && p < FRAG_LINE) return num(s, lit(s, at, "_flbg_"), p - FIRST_LINE_BG);
+        if (p >= FRAG_RING && p < FRAG_LINE) return num(s, lit(s, at, "_b_round_"), p - FRAG_RING);
         if (p >= FRAG_LINE && p < SIDE) {
             q = p - FRAG_LINE;
             return num(s, lit(s, lit(s, lit(s, at, "_b_"), DIRS[q >> 9]), "_"), q & 0x1FF);

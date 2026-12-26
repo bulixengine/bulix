@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.input;
 
+import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.TextControlSelection;
@@ -8,8 +9,8 @@ import io.github.bulixengine.core.dom.node.TextMark;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 入力欄の変換 1 回（{@link FieldEditor}。M6a-18）。未確定の文字列は、確定するまで値に入れず、入る所に重ねて描くだけ。入る所は始めた時の選択で、値の中の印
- * （{@link TextMark}）として付いて動く。頁が値を替えて印が消えたら、入る所は無い。
+ * 入力欄の変換 1 回（{@link FieldEditor}。M6a-18）。未確定の文字列は、確定するまで値に入れず、入る所に見せるだけ（1 行の欄は重ねて描き、{@code <textarea>} は
+ * 中身の行に組む。M8-16 ⑳）。入る所は始めた時の選択で、値の中の印（{@link TextMark}）として付いて動く。頁が値を替えて印が消えたら、入る所は無い。
  */
 final class FieldComposition implements Composition {
     private final FieldEditor editor;
@@ -51,6 +52,11 @@ final class FieldComposition implements Composition {
     @Override
     public int @Nullable [] place() {
         return text.isEmpty() ? null : range();
+    }
+
+    @Override
+    public void show(boolean standing) {
+        if (field.is(ElementRole.TEXTAREA)) TextControls.compose(field, standing ? place : null, standing ? text : "");
     }
 
     /** 入る所の、値の中の範囲（頁が値を替えて、もう無ければ null）。 */

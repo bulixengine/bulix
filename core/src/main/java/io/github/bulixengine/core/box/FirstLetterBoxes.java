@@ -39,13 +39,13 @@ final class FirstLetterBoxes {
     }
 
     /**
-     * 流れ {@code flow} の最初の文字を、スタイル {@code letter} の文字の箱に分けた流れ（最初の文字が無ければ {@code flow}）。{@code owner} は
-     * 持ち主の節、{@code prev} は持ち主の前回の流れ（無ければ null）。
+     * 流れ {@code flow} の最初の文字を、スタイル {@code letter}（背景の画像の写しは {@code images}）の文字の箱に分けた流れ（最初の文字が無ければ
+     * {@code flow}）。{@code owner} は持ち主の節、{@code prev} は持ち主の前回の流れ（無ければ null）。
      */
-    static BoxChildren split(BoxChildren flow, Style letter, HtmlNode owner, BoxChildren prev) {
+    static BoxChildren split(BoxChildren flow, Style letter, LayerImages images, HtmlNode owner, BoxChildren prev) {
         List<BoxNode> path = new ArrayList<>(4);
         if (walk(flow, path) != FOUND) return flow;
-        return rewrite(flow, path, 0, letter, owner, prev);
+        return rewrite(flow, path, 0, letter, images, owner, prev);
     }
 
     /** 並び {@code kids} を文書順に辿る（見つけたら {@code path} に道を積んで {@link #FOUND}）。 */
@@ -61,7 +61,7 @@ final class FirstLetterBoxes {
     }
 
     private static int visit(BoxNode b, List<BoxNode> path) {
-        if (b.pseudo == BoxNode.Pseudo.MARKER || b.kind == BoxKind.NONE) return NOT_FOUND;
+        if (b.markerBox() || b.kind == BoxKind.NONE) return NOT_FOUND;
         if (b.kind == BoxKind.TEXT) {
             if (letterLength(b.text) == 0) return NOT_FOUND; // 空白・句読点だけの文字は飛ばす（Chrome と同じ）
             path.add(b);
@@ -79,7 +79,7 @@ final class FirstLetterBoxes {
     }
 
     /** 道の {@code depth} 段目の箱を並び {@code kids} の中で替えた並び。{@code prev} は同じ段の前回の並び（無ければ null）。 */
-    private static BoxChildren rewrite(BoxChildren kids, List<BoxNode> path, int depth, Style letter, HtmlNode owner, BoxChildren prev) {
+    private static BoxChildren rewrite(BoxChildren kids, List<BoxNode> path, int depth, Style letter, LayerImages images, HtmlNode owner, BoxChildren prev) {
         BoxNode b = path.get(depth);
         int chunk = -1, local = -1, flat = 0;
         for (int c = 0, n = kids.chunkCount(); c < n && chunk < 0; c++) {
@@ -99,12 +99,12 @@ final class FirstLetterBoxes {
         BoxNode[] put;
         if (depth == path.size() - 1) {
             int len = letterLength(b.text);
-            BoxNode head = letterBox(b, b.text.substring(0, len), letter, owner, prevAt);
+            BoxNode head = letterBox(b, b.text.substring(0, len), letter, images, owner, prevAt);
             BoxNode prevRest = prev != null && flat + 1 < prev.size() ? prev.get(flat + 1) : null;
             put = len == b.text.length() ? new BoxNode[]{head} : new BoxNode[]{head, rest(b, b.text.substring(len), prevRest)};
         } else {
             BoxNode prevCopy = prevAt != null && prevAt.original() == b ? prevAt : null;
-            BoxChildren inner = rewrite(b.flow, path, depth + 1, letter, owner, prevCopy != null ? prevCopy.flow : null);
+            BoxChildren inner = rewrite(b.flow, path, depth + 1, letter, images, owner, prevCopy != null ? prevCopy.flow : null);
             put = new BoxNode[]{prevCopy != null && prevCopy.flow == inner ? prevCopy : new BoxNode(b, b.style, b.pseudo, b.text, inner)};
         }
         BoxChunk ch = kids.chunk(chunk);
@@ -126,19 +126,20 @@ final class FirstLetterBoxes {
         return new BoxChildren.Chunked(out, kids.size() - 1 + put.length);
     }
 
-    /** 文字の箱（スタイル {@code letter}）と中の文字 {@code text}。{@code prevAt} が同じ中身の前回の文字の箱なら、それを使う。 */
-    private static BoxNode letterBox(BoxNode source, String text, Style letter, HtmlNode owner, BoxNode prevAt) {
+    /** 文字の箱（スタイル {@code letter}・背景の画像 {@code images}）と中の文字 {@code text}。{@code prevAt} が同じ中身の前回の文字の箱なら、それを使う。 */
+    private static BoxNode letterBox(BoxNode source, String text, Style letter, LayerImages images, HtmlNode owner, BoxNode prevAt) {
         BoxNode prevText = prevAt != null && prevAt.pseudo == BoxNode.Pseudo.FIRST_LETTER && prevAt.children.size() == 1
                 ? prevAt.children.get(0) : null;
         Style ts = Style.forTextChild(letter, prevText != null ? prevText.style : null);
         String shown = TextContent.of(text, ts);
-        if (prevText != null && prevAt.style == letter && prevText.style == ts && prevText.original() == source && prevText.text.equals(shown)) {
+        if (prevText != null && prevAt.style == letter && prevAt.extras.images() == images && prevText.style == ts && prevText.original() == source
+                && prevText.text.equals(shown)) {
             return prevAt;
         }
         BoxNode tb = new BoxNode(source, ts, BoxNode.Pseudo.FIRST_LETTER, shown, BoxChunk.EMPTY);
         BoxKind kind = letter.facts.floating ? BoxKind.BLOCK : BoxKind.INLINE;
         return new BoxNode(owner, letter, kind, null, new BoxChunk(new BoxNode[]{tb}), BoxNode.Pseudo.FIRST_LETTER, null, null,
-                BoxExtras.NONE, (BoxNode) null);
+                BoxExtras.images(images), (BoxNode) null);
     }
 
     /** 最初の文字の後ろの残り {@code text}（元の文字の箱 {@code source} の写し）。 */

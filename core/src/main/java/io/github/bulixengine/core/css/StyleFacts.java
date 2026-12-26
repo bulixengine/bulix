@@ -127,7 +127,12 @@ public final class StyleFacts {
      * 語の中で割ってよいか（{@code overflow-wrap: anywhere | break-word}・{@code word-break: break-word}）と、その機会を min-content に数えるか
      * （{@code anywhere}・{@code word-break: break-word}。CSS Text 3 §5.5。M8-6 ②）。
      */
-    public final boolean overflowWrapBreaks, overflowWrapAnywhere, ellipsis;
+    public final boolean overflowWrapBreaks, overflowWrapAnywhere;
+    /**
+     * 行からあふれた中身の代わりに描く文字列（{@code text-overflow}。{@code clip} と、どちらの軸も {@code overflow: visible} の箱は null。軸を
+     * 問わないのは Chrome と同じ。M8-16 ㉒）。
+     */
+    public final String overflowMark;
     /**
      * {@code &shy;}（U+00AD）の位置で割れるか（{@code hyphens: manual | auto}）と、割った行の末に描く文字列（{@code hyphenate-character}。
      * {@code auto} は null で、書体が決める。M8-6 ②）。
@@ -286,7 +291,7 @@ public final class StyleFacts {
                 && noBlockPercent(fg.rowGap, fg.exprs) && GridTrackList.blockBaseFree(fg.gridTemplateRows) && GridTrackList.blockBaseFree(fg.gridAutoRows);
         rtl = in.direction == PropertyKeywords.Direction.RTL;
         bfcByStyle = floating || (bits & (ComputedStyle.CONTAIN_LAYOUT | ComputedStyle.CONTAIN_PAINT)) != 0 || scrollContainer;
-        whiteSpace = whiteSpace(in.whiteSpace);
+        whiteSpace = whiteSpace(in.whiteSpaceCollapse, in.textWrapMode != PropertyKeywords.TextWrapMode.NOWRAP);
         wordBreak = in.wordBreak == PropertyKeywords.WordBreak.BREAK_ALL ? WordBreak.BREAK_ALL
                 : in.wordBreak == PropertyKeywords.WordBreak.KEEP_ALL ? WordBreak.KEEP_ALL : WordBreak.NORMAL;
         boolean breakWord = in.wordBreak == PropertyKeywords.WordBreak.BREAK_WORD;
@@ -301,7 +306,7 @@ public final class StyleFacts {
         overflowWrapAnywhere = breakWord || in.overflowWrap == CssKeywords.OverflowWrap.ANYWHERE;
         hyphenates = in.hyphens != PropertyKeywords.Hyphens.NONE;
         hyphenateCharacter = stringValue(in.hyphenateCharacter);
-        ellipsis = b.textOverflow == CssKeywords.TextOverflow.ELLIPSIS;
+        overflowMark = overflowVisible() || b.textOverflow == null ? null : b.textOverflow.mark();
         fontStyle = in.fontStyleSpec;
     }
 
@@ -353,16 +358,13 @@ public final class StyleFacts {
         };
     }
 
-    /** {@code white-space} の算出の値から、空白の扱い（{@code break-spaces nowrap} は {@code pre} と同じ扱い）。 */
-    static WhiteSpace whiteSpace(PropertyKeywords.WhiteSpace v) {
-        return switch (v == null ? PropertyKeywords.WhiteSpace.NORMAL : v) {
-            case NORMAL -> WhiteSpace.NORMAL;
-            case NOWRAP -> WhiteSpace.NOWRAP;
-            case PRE, BREAK_SPACES__NOWRAP -> WhiteSpace.PRE;
-            case PRE_WRAP -> WhiteSpace.PRE_WRAP;
-            case PRE_LINE -> WhiteSpace.PRE_LINE;
-            case BREAK_SPACES -> WhiteSpace.BREAK_SPACES;
-            case PRESERVE_BREAKS__NOWRAP -> WhiteSpace.PRESERVE_BREAKS_NOWRAP;
+    /** 空白の畳み方と折り返すかから、空白の扱い（{@code break-spaces nowrap} は {@code pre} と同じ扱い）。 */
+    static WhiteSpace whiteSpace(PropertyKeywords.WhiteSpaceCollapse v, boolean wraps) {
+        return switch (v == null ? PropertyKeywords.WhiteSpaceCollapse.COLLAPSE : v) {
+            case COLLAPSE -> wraps ? WhiteSpace.NORMAL : WhiteSpace.NOWRAP;
+            case PRESERVE -> wraps ? WhiteSpace.PRE_WRAP : WhiteSpace.PRE;
+            case PRESERVE_BREAKS -> wraps ? WhiteSpace.PRE_LINE : WhiteSpace.PRESERVE_BREAKS_NOWRAP;
+            case BREAK_SPACES -> wraps ? WhiteSpace.BREAK_SPACES : WhiteSpace.PRE;
         };
     }
 

@@ -170,6 +170,10 @@ final class HostComposition implements Composition {
 
     // ---- 変える ----
 
+    /** 未確定の文字は、もう文書に入っている。 */
+    @Override
+    public void show(boolean standing) { }
+
     @Override
     public void start() {
         editor.events.composition(host, "compositionstart", "");

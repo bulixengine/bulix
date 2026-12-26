@@ -33,6 +33,12 @@ public abstract sealed class BoxChildren permits BoxChunk, BoxChildren.Chunked {
         return false;
     }
 
+    /** どれかのチャンクの子の部分木の中に、この並びと同じカウンタで数えるマーカーがあるか（O(チャンク数)）。 */
+    boolean hasNestedOrdinals() {
+        for (int c = 0, n = chunkCount(); c < n; c++) if (chunk(c).hasNestedOrdinals()) return true;
+        return false;
+    }
+
     /** どれかのチャンクの子かその部分木が補間を宣言しているか（{@link BoxChunk#declaresMotion()}。O(チャンク数)）。 */
     public boolean declaresMotion() {
         for (int c = 0, n = chunkCount(); c < n; c++) if (chunk(c).declaresMotion()) return true;

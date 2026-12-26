@@ -10,14 +10,16 @@ import io.github.bulixengine.core.kernel.LayoutUnit;
  * 置く（CSS Lists 3 §3.2・CSS 2.2 §12.5.1）: 項目が ltr なら左外に右の余白の端が項目の左端に接するように、rtl なら右外に左の余白の端が項目の右端に
  * 接するように。向きは項目の {@code direction} で決め、マーカー自身の {@code direction} では動かさない（M8-16 ⑩。以前は rtl の項目でも左外に置いた）。
  * 縦は項目の最初の行のベースラインへマーカーのベースラインを揃え、行が無ければ内容の上端。
- * 項目の内在サイズには寄与しない。高さ・ベースラインには、項目に行が無いときだけ寄与する（{@link #linelessBaseline}）。置いた断片は項目の
- * {@link LayoutFragment#oof} に持つ（border-box 基準）。
+ * 項目の内在サイズには寄与しない。最初の行はマーカーの箱も収める高さになり（{@link LineExtent#first}。行が子のブロックの中なら中身を下げる。
+ * {@link #push}）、行が無ければマーカーが 1 行を作る（{@link #linelessBaseline}）: 画像や大きな書体のマーカーが項目の上へはみ出さない（Blink と
+ * 同じ。M8-16 ㉓。以前は行のある項目に寄与せず、同じ画像のマーカーが、中身のある項目と空の項目で違う高さに出た。WPT CSS2/lists の
+ * list-style-image-applies-to-*）。置いた断片は項目の {@link LayoutFragment#oof} に持つ（border-box 基準）。
  */
 final class OutsideMarker {
     private OutsideMarker() { }
 
-    /** {@code item}（整形済みの {@code laidOut}）の外側のマーカーを置く（無ければ null）。{@code cw} は項目の内容の幅。 */
-    static PlacedFragment place(BoxNode item, LayoutFragment laidOut, float cw, LayoutFragment prior, LayoutSession s) {
+    /** {@code item} の外側のマーカーの断片（無ければ null）。{@code cw} は項目の内容の幅、{@code prior} は項目の前回の断片。 */
+    static LayoutFragment layout(BoxNode item, float cw, LayoutFragment prior, LayoutSession s) {
         BoxNode m = item.outsideMarker();
         if (m == null || m.kind == BoxKind.NONE) return null;
         BoxGeometry mg = new BoxGeometry(m.style, cw, s);
@@ -25,11 +27,32 @@ final class OutsideMarker {
         // 折り返す値にすると項目の幅で折り返す。M8-16 ⑯。WPT css-pseudo の marker-hyphens）
         var mm = s.cache().minMax(m, MinMaxContext.NONE, s);
         float w = LayoutUnit.snap(mg.clampWidth(m.style, Math.min(Math.max(mm.min, cw), mm.max), cw, s));
-        LayoutFragment f = s.cache().layout(m, s.space(cw, w, Float.NaN, Float.NaN, ConstraintSpace.FORMATTING_ROOT), PriorChildren.oofOnce(prior, m), s);
+        return s.cache().layout(m, s.space(cw, w, Float.NaN, Float.NaN, ConstraintSpace.FORMATTING_ROOT), PriorChildren.oofOnce(prior, m), s);
+    }
+
+    /** 整形済みの項目 {@code laidOut} の外側に、マーカーの断片 {@code f}（{@link #layout}）を置く。 */
+    static PlacedFragment place(BoxNode item, LayoutFragment laidOut, LayoutFragment f, float cw, LayoutSession s) {
+        BoxGeometry mg = new BoxGeometry(f.box.style, cw, s);
         float base = laidOut.firstBaseline, own = f.firstBaseline;
         float y = !Float.isNaN(base) && !Float.isNaN(own) ? base - own : laidOut.insetTop;
         float x = LineAlign.rtl(item.style) ? laidOut.width + mg.mL : -(f.width + mg.mR);
         return new PlacedFragment(f, LayoutUnit.snap(x), LayoutUnit.snap(y));
+    }
+
+    /**
+     * 項目の最初の行が子のブロックの中にあるとき、マーカー（断片 {@code marker}）が項目の上へはみ出さないよう中身を下げる量: 最初の行を持つ子の
+     * 上端からそのベースラインまでに、マーカーのベースラインより上が収まらない分（Blink の UnpositionedListMarker::AddToBox と同じ）。
+     */
+    static float push(LayoutFragment marker, FlowChunk[] chunks, boolean central) {
+        if (Float.isNaN(marker.firstBaseline)) return 0;
+        for (FlowChunk c : chunks) {
+            for (LayoutFragment f : c.frags) {
+                if (f.box != null && f.box.style.facts.floating) continue;
+                float b = Baselines.of(f, true, central);
+                if (!Float.isNaN(b)) return LayoutUnit.snap(Math.max(0, marker.firstBaseline - b));
+            }
+        }
+        return 0;
     }
 
     /**

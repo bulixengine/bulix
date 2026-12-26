@@ -355,7 +355,9 @@ final class CompoundParser {
             rest.append(')');
         }
         pseudoKind = kind;
-        if (second || type == null) {
+        if (second && type == PseudoType.MARKER && (rendered == PseudoType.BEFORE || rendered == PseudoType.AFTER)) {
+            rendered = rendered == PseudoType.BEFORE ? PseudoType.BEFORE_MARKER : PseudoType.AFTER_MARKER;
+        } else if (second || type == null) {
             // 描かない擬似要素・シャドウ木の擬似要素。詳細度は数えるが、要素そのものには一致させない
             conditions |= Condition.NEVER.bit;
             rendered = null;

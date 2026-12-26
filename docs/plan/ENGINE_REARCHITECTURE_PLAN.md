@@ -19,20 +19,20 @@
 | 項目 | 2026-12-26 の状態 |
 | --- | --- |
 | 公開版 | プレリリース `2.0.0-rc.11`（`f3d980835`。2026-12-26）。結果は [候補の記録](#candidate-results)。前は `2.0.0-rc.10`（`3df0525e1`） |
-| 開発枝 | `dev`。rc.11 の後に [M6f-12](#m6f-12) と [M9-3B](#m9-3b) を入れた。公開 API は足しただけで、変えた・消した署名は無い |
+| 開発枝 | `dev`。rc.11 の後に [M6f-12](#m6f-12)・[M9-3B](#m9-3b)・[M8-16](#m8-16) を入れた。公開 API は足しただけで、変えた・消した署名は無い |
 | 直す不具合 | 1 件（[§1.2](#defects) の 30。変形の縁の細り。見た目だけ） |
 | 手元の検査（rc.11 の元のコミット） | Windows は全モジュールの試験 6,066 件で、不合格は既知の `GpuBaselineTest` の 1 件だけ（この機械だけの基準の画像。最大差 4。画像は直していない）。Linux は 6,072 件で失敗 0。独立照合・性能・ヒープ（両 OS）・WPT の段の全件（後退 0）・外部利用例・実窓・MOD も合格。内訳は [候補の記録](#candidate-results)。入力は `HostInput` と模擬の窓からで、実機の IME ではない |
-| 手元の検査（[M9-3B](#m9-3b) の後） | Windows は全モジュールの試験 6,141 件（独立照合つき）で、不合格は既知の `GpuBaselineTest` の 1 件だけ（上の行と同じ画像。最大差 4）。Linux は 6,147 件で失敗 0。`costGate`（軽くなった 6 行を締めた）・WPT の段の全件（一覧からの後退 0）・JS の WPT 7 / 7・MOD（コミット済みの `4107f173` の写し。ゲーム内の試験 15 件と 13 件）も合格。`memoryAndLatencyGate` は両 OS で合格。Windows は通しの 1 回で `multicol-nested-400:text` の比だけが 0.373 倍（上限 0.300）になり、直前のコミットと交互に 3 回ずつ（0.14〜0.22 倍で同じ）と通しのやり直し（0.181 倍）で、揺れと確かめた |
+| 手元の検査（[M8-16](#m8-16) の後） | Windows は全モジュールの試験 6,183 件（`:core` は独立照合つき）で、不合格は既知の `GpuBaselineTest` の 1 件だけ（この機械だけの基準の画像。`…` で終わるようになった 4 か所と、前からの 2 画素。画像は直していない）。Linux は同じ 6,183 件で失敗 0（飛ばしたもの 82）。`costGate` 62 行・`memoryAndLatencyGate`（両 OS）・WPT の段の全件（一覧からの後退 0）・JS の WPT 7 / 7・MOD（`d900c697` の写し。試験 646 件と、ゲーム内の試験 15 件と 13 件）も合格 |
 | まだ回していない検査 | 実機の IME（Windows・Wayland）。rc.11 を入れた実機の Minecraft での操作と、その中での `prewarm()` の効き目 |
-| GitHub の CI | `f3d980835` で 4 つのジョブ全てが合格。その前の 2 回の不合格は、試験と CI の側の 3 件だった（本体は変えていない）。GL の無い Windows で窓が開くことを求める試験、30 分の上限に当たる確保量の検査（別のジョブ `gates` に分けた）、ワーカー方式のビューの間の移し方が公開の説明と違う試験 |
-| WPT | 段 1 は 12,592 / 15,754（79.9%）、段 2 は 1,083 / 2,001（54.1%）。構文と算出値は 6,565 / 10,637（[§4.3](#wpt-gates)） |
+| GitHub の CI | `accd5d041`（[M6f-12](#m6f-12)・[M9-3B](#m9-3b) を含む）で 4 つのジョブ全てが合格。前の `593d91520` は Linux の 1 件が不合格で、本体の不具合だった: ワーカー方式で `post`・`dispatch` の結果を受け取った直後に、済んだ仕事がまだ残って見え、`untilNextFrameMs` が 0 を答えた（余分なフレームを 1 回頼むだけ）。結果を渡す前に数え終えるようにした。rc.11 の `f3d980835` も全て合格 |
+| WPT | 段 1 は 12,858 / 15,754（81.6%）、段 2 は 1,100 / 2,001（55.0%）。構文と算出値は 6,647 / 10,637（[§4.3](#wpt-gates)） |
 | Chrome との比 | 71 場面のうち、1.15 倍以下は開発機で 34、低性能 PC で 59。超えるのは 32 と 6（[§4.6](#targets)。2026-12-18） |
 | 3D | [P6a〜P6e](ENGINE_FEATURE_PLAN.md#p6) は完了。MOD へは `20122365` で取り込んだ（push 済み。MOD の CI は合格） |
 | 配布 | GitHub のプレリリースまで。Maven Central への alpha は後回しにし、順番から外した（2026-12-26 の利用者の決定。[M6a](#m6a)）。準備は済み |
 
 **次にやること**　優先順位の表は [§3.1](#roadmap)、手順は [§3.6](#ga)。
 
-1. [M8-16](#m8-16) の残りから、レイアウトの WPT を進める。
+1. [M8-17](#m8-17)（表と、表の中の `display`）から、レイアウトの WPT を進める。
 2. 続けて性能の段（[M8-24](#m8-24) から）へ移る。
 
 **利用者が用意するもの・決めること**
@@ -170,6 +170,10 @@
 | 描画 | フィルター: 文書の中の SVG の `<filter>`（WPT 約 65 件）、`backdrop-filter` の縁の折り返しと根の要素、画面の外まで広がる影の一部が無い。文書の外の SVG の `#id`、`<marker>`、`foreignObject` のマスクも読まない | — |
 | 描画 | 背景と枠: `background-attachment` は常に `scroll`。表の列と列の組の背景、`border-image` のグラデーションと SVG、行の中の箱の影の順が無い。色相で補間するグラデーションは、8 ビットの丸めで 1〜12 階調ずれる場面がある（WPT 8 件） | — |
 | 描画 | 変形した箱のはみ出しと窓の外からの描画がある文書は、文書のスクロールで見える帯を描き直す | — |
+| 行 | `::first-line` は、最初の行が子のブロックの中にあると効かない。行の中の要素が持ち主と同じ値を宣言し直したときも、継承とみなして当てる。`::first-line` の `currentcolor` は、行の中の箱の背景に届かない | — |
+| 行 | `text-overflow` の切り口が画素の途中に来ると、Chrome と 1px 違う（WPT 2 件）。`q` の一部だけの引用符を消す規則は、残りの深さにも効く。`-webkit-line-clamp` と `text-wrap: balance` の動く場面は合わせていない | — |
+| 入力 | `::placeholder` の色と書体は描画に届かない。`textarea` でタブを 2 つ以上続けると、間のキャレットの位置は近似。`img` の `alt` は描かない | — |
+| 入力 | `textarea` は `rows`・`cols` を読まず、大きさの指定が無ければ幅いっぱい・高さ 120px になる（Chrome は 20 字 × 2 行。UA のスタイルの古い既定） | [M8-18](#m8-18) |
 | 文字 | `smcp` を持たない書体で `font-variant: small-caps` を合成しない。アラビア文字の語の中の形と、インド系文字の並べ替えが無い | [P5e](ENGINE_FEATURE_PLAN.md#p5) |
 | 動き | 1 つの要素が動かす `animation` は 1 つだけ（`@keyframes` のある最後の名前）。キーフレームの `transform` の中の `var()` は置き換えない。`transition-behavior` は読み飛ばす。CSS の 3D は 2D へ写した近似（WPT 約 60 件） | — |
 | 配置 | 高さを指定した `<button>` の文字が縦の中央に来ない（ブロックの `align-content` が無い） | [M8-19](#m8-19) |
@@ -195,7 +199,7 @@
 | --- | --- | --- |
 | 件数と構造（2026-12-22） | 深さや件数で急に遅くなる配置・解き直し、規則の追加での全体の組み直し、論理が塞がる間のスクロールの停止 | [M8-24](#m8-24)・[M7-9](#m7-9)・[M9-6](#m9-6) |
 | 性能（2026-12-12・18） | 1 要素を解く費用、幅の変更での行の前処理、動く項目の走査、描き直す面積 | [M9-5](#m9-5) |
-| WPT の不合格の分類（2026-12-14） | 段 1 の不合格の 79% は、実装済みの名前だけで書かれた試験。機能の追加より、既にある機能の規則の誤りが多い | [M8-16〜20・M7-8・M9-3B](#m8-wpt) |
+| WPT の不合格の分類（2026-12-14） | 段 1 の不合格の 79% は、実装済みの名前だけで書かれた試験。機能の追加より、既にある機能の規則の誤りが多い | [M8-17〜20・M7-8](#m8-wpt) |
 
 <a id="contracts"></a>
 
@@ -250,7 +254,7 @@ DOM の後、描画器の前に置く中間表現は `BoxNode` → `LayoutFragme
 | L4 | 取得した画像 `HttpImageFetcher` | URL | 使っていないものだけを 256 件まで残す。バイトの上限は [M9-6](#m9-6) |
 | L4 | `HostContentCollector` | `(PropertyTrees ==, 聞くホスト ==)` | — |
 | L5 | 起床の条件 | 未処理の入力、確定したフレーム、補間、次の期限 | 照会は読むだけで、仕事を作らない |
-| 入力 | 編集の平文 `EditText` | ブロックごとに `BoxNode ==` | フォーカスのある編集の根 1 つだけ |
+| 入力 | 編集の平文 `EditText` | ブロックごとに `BoxNode ==` | フォーカスのある編集の根か `textarea` 1 つだけ（`EditReader`） |
 | DOM | 状態の値の束縛 `NodeBinding` | 項目ごとに最後に写した値 | 節が持つ。降りる先は `SelectorIndex#nameBits` で絞る |
 | L1 | `TextMemo` | 書体 `==`、文字列、整形の指定 | 語は範囲で引き、外れたときだけ文字列を作る |
 | L1 | `DeclarationMemo`、`RuleSet`、`Style#transitions` | （プロパティの添字、字句）、`RuleSet ==`、`Style ==` | — |
@@ -307,7 +311,11 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 | 寸法と位置 | `LogicalBox`・`BoxSizing`・`Baselines` が軸・寸法・基準線を決める。段組は `ColumnFlow`・`Fragmenter`。grid の自動配置は `GridOccupancy` |
 | 塊ごとの組み | 表・flex・grid は、箱の塊ごとの要約と区画を `FlowChunk` にし、容器の結果は要約の足し合わせで決める。区画の行は箱の塊の境をまたぐので、シーンは触れた塊の全て（`FlowChunk#source(int)`）から最新の箱を引く。前回との突き合わせは `ChunkPriors`・`TablePriors` |
 | 長さの分け方 | 余りを個数で分けるのは `LayoutUnit.share` だけ。flex は `FreeSpace` が通しの番号から位置を求め（塊の切れ目に依らない）、grid はトラックごとに切り捨てる。中央揃えの半分は切り捨て。どれも Chrome と同じ値で、実測の表 `flex-chrome/` と照らす |
-| 行 | `InlineItemsBuilder` → `InlineBidi` → `InlineLineBuilder`。折り返しの機会は `LineBreaker`（UAX #14 と生成した表）。要素の境目をまたぐ割れない並びは、続きの幅 `LineContinuation` を数えて一度で送る。描画の側で並べ替えない |
+| 行 | `InlineItemsBuilder` → `InlineBidi` → `InlineLineBuilder`。折り返しの機会は `LineBreaker`（UAX #14 と生成した表）。要素の境目をまたぐ割れない並びは、続きの幅 `LineContinuation` を数えて一度で送る。行の高さと縦の揃えは `LineExtent`（入れ子の持ち上げを足し合わせる）。行の片の並べ替えは `BidiLine` で済ませ、描画の側では並べ替えない。`dir` と `bdi` の分離は `BidiText` が段を決める |
+| 行の中の float | float は行を割らず、折り返しの機会も作らない。`LineFloats` が、入れば今の行の上端に、入らなければ行の下に置き、行の左端と幅を決める。断片は行に入れず、流れの子として渡す。縮小して合わせる幅は `FlowMinMax` が、続く float と隣の文字を 1 行に並べて測る |
+| 空白 | `white-space` は `white-space-collapse` と `text-wrap-mode` の一括指定で、`text-wrap` と折り返しの値を分け合う。行末にぶら下がる空白は、箱の端をまたいでも行の幅に数えず（`LineFragment.Marks#hangs`）、揃えとスクロールの範囲にも入れない。タブの止まる位置は容器から数える |
+| あふれた行の省略 | `text-overflow` の切り方は `LineEllipsis` が決め、行に `LineCut` として書く。読むのは描く側だけで、片・原子・箱の分は変えない（キャレット・当たり・スクロールの範囲は切る前の並びのまま）。1 行の入力欄は描き手 `ControlPainter` が同じ値を読み、編集している間は外す |
+| 生成した中身 | マーカーは `MarkerBoxes` が、項目と `list-item` にした `::before`・`::after` に作る。外側のマーカーは最初の行より先に組み、その行の高さに入れる。番号は入れ子の要素を越えて続き、`contain: style` の中のカウンタと引用符は外へ出ない。`q` の引用符は `Quotes` が言語から引く。疑似要素の画像は、要素の画像と同じ `LayerImages`・`ImageLayers` を通る |
 | 成形 | `OtShaper` が要求ごとの `Plan` を使い、どの lookup も当たらない並びは成形せずに測る。副表は要約 `GlyphDigest` で飛ばす |
 | 流れの外の箱 | 子の未解決の位置指定は、親が子を置いた後に一度だけ上へ渡す。描く先が違えば `OofPath` → `OofRouter` → `OofRoute`。置くのは、道の上の重ねの文脈か、後に位置指定の中身を描くかもしれない兄弟がある最も内側の段 |
 | ビューポート | `ViewportOverflow` が根か body の `overflow` を伝える。文書の根はビューポートの大きさのスクロールコンテナで、量は内側の箱と同じ `ScrollState` に持つ |
@@ -321,7 +329,7 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 | 層割り | `MovingLayers` が動く節と祖先の印を持つ。保つ値打ちは層ごとの `LayerWorth` に、置き場の重み（CPU・GPU）を掛けて決める |
 | 変形の基準の箱 | 変形・原点・`transform-box` を箱の寸法で解くのは `Transform2D#parse` だけ。描く項目・補間の途中・当たり判定・CSSOM の矩形・描き直す範囲は、その値（`refW`・`refH` を含む）を読む |
 | 古い `clip` | 層にも重ねの文脈にもせず、祖先の `overflow` と同じ切り抜きの列に矩形を足す（`SceneLayer#cutsRect`）。当たり判定も同じ |
-| 背景とマスク | キャンバスの背景は根を基準にビューポートへ描く。空のマスクは子孫も隠す。`mask-composite` は `add` のほかを CPU で合成する |
+| 背景とマスク | 角の丸くない箱のグラデーションと敷き詰めの縁は、背景色と同じ画素で終わる（`LayerImagePainter`）。キャンバスの背景は根を基準にビューポートへ描く。空のマスクは子孫も隠す。`mask-composite` は `add` のほかを CPU で合成する |
 | Top Layer | 所属と順は対話の状態 `InteractionChains` だけが決め、箱へ写す。描画と当たり判定は `SceneLayer.compareStackOrder` の同じ順 |
 | 資源の予算 | ビューはエンジンの予算に描画器ごとの `ResourceAccount` を開く。返すのは描くスレッドで、フレームの外。描画先・アトラス・画像は返さない |
 
@@ -331,6 +339,7 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 | --- | --- |
 | 位置の問い | 論理のスレッドからの問いは、未反映の変更を `buildPending` で組んでから答える。ほかのスレッドは確定したフレームで答える。要素の道は節の番号の範囲で絞る |
 | 見える所まで動かす | `scrollIntoView` は `BoxLayoutQuery` が、的から外の箱へ順に、`IntoView`（揃え方を書字方向から物理の辺へ直したもの）で動かす。包含ブロックの内側にあるスクロールの箱は飛ばし、箱を出るたびに変形を当てる。すぐ動かすときは、減速の途中を止める |
+| スクロールできる向き | 利用者が動かせるかは軸ごとに決める（`SceneLayer#userScrollsX`・`userScrollsY`）。バー・ホイール・キー・慣性が同じ答えを読む。`hidden` の軸は API でだけ動く |
 | 当たり判定 | `SceneHitTest` が描画の逆順に走る。`ClipScope` は、通常の子に親の、位置指定に包含ブロックの切り抜きを渡す。ホイールはスクロールできる候補を並べる |
 | 入力 | `HostInput`・`WindowEvents` を `InputRouter` が受け、`PointerTracker` が値にする。マウス・ポインター・ホイール・ドラッグのイベントは同じ値を読む。送る口は `InputSessionState#events`（文書の `EventScope`）。`Esc` で手前の popover か dialog を閉じるのは `InputRouter` のキーの既定の動作で、閉じるものがあればホストへは使ったと答える。IME の変換の行き先は `ImeInput`（下の行）。押している要素は `InputSessionState#pressed` 1 つで、文書から外れたら消え、`click` は起きない |
 | イベントの配送と既定の動作 | `EventDispatcher` は伝播だけを行う。エンジンの送るイベントは `CoreEvent#trusted` で作る（`isTrusted` が真）。`EventScope#deliver` だけが、伝播 → `on*` の動作 → 止められておらず、的がまだこの文書のものか → 既定の動作 `(範囲, 的, イベント)`、の順に進める。公開の `dispatchEvent`・`click()` も入力も同じ所を通る。`send` は文書の中の的へ、`tell` はもう起きたことを、外した的へも送る。文書の寿命が終わると範囲は空になり、途中の操作は止まる |
@@ -341,6 +350,7 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 | クリップボード | キーの操作は `ClipboardInput` 1 つ。頁へ `ClipboardEvent` を 1 つ送り、止められなければ、**今の**フォーカスと選択に写す・切り取る・貼るを行う（Chrome と同じ）。中身は `ClipboardContents`（窓のクリップボードと、頁が入れた文字でない形式）。パスワードの欄からは何も出さない |
 | 取り消し | `EditHistory` がビューに 1 本（1,000 件）。段 `EditStep` は `Placed`（節の出し入れと移動）と `Replaced`（文字の置き換え。節と欄で同じ）の 2 つ。`EditTrial` が全ての段を文書を変えずに試し、文字・場所・中身のどれかが記録と違えば、何も変えず飛ばして残す。続いている変換は、ほかの操作の前に止め（`pause`）、変えた直後・頁のコードが動く前に続ける（`resume`） |
 | 生きた位置 | 範囲と文字の印は `LivePositions` が文書ごとに持ち、節の増減・文字の置き換え・分割・まとめ・利用者の削除を 1 か所で知らせる。範囲は位置、印は文字を指す: 印の中へ入った文字は印でなく、頁が書き替えた文字は同じ文字列でも頁の物 |
+| `textarea` の中身 | 値を文書の文字と同じ流れに組む（`ShownText` が、値と変換の途中の文字を合わせた見える文字列）。点の当たり・上下の移動・選択の矩形は、編集の根と同じ `EditReader`・`EditLines`・`LineSearch` が答え、値の位置との対応だけを `AreaLines` が持つ。`input` は 1 行のまま `ControlPainter` が描く |
 | 編集の位置 | 平文 `EditText` の添字 1 つ。文字・行を割る改行・物（U+FFFC）が、見える物と 1 対 1。変更は `EditDelete`・`EditInsert`・`EditSplit` の 3 つ。文書の選択の `selectionchange` は、欄と同じくマイクロタスクで 1 回にまとめ、同じ所なら送らない |
 | フォーム | 持ち主・無効・送信ボタン・ラジオボタンの組は `FormRules`、`select` の選択肢と選択は `SelectOptions` だけが、今の木から答える（状態を持たない）。送る値と戻し方は種類ごとの `Control#appendEntries`・`resetState`。欄の Enter は、最初の送信ボタンを押すのと同じ。`onsubmit`・`onreset` の動作はイベントが運ぶ。ラベルの指す部品は `FormRules#labeledControl` |
 | フォームの無効化 | `FormInvalidation` が、変わった所から無効と検証の状態の替わり得る要素（`fieldset` の中の部品、離れた持ち主の form、`select`、ラジオボタンの組）を求める。部品を含まない部分木は子孫の Bloom で飛ばし、書く数は中の部品と選択肢の数に比例する |
@@ -429,8 +439,8 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 | 10 | [M6a-20](#m6a-20) | 消す前に比べる物を、実際に消す物から作る（不具合 29）。rc.11 の前の最後の直し | **完了**（2026-12-26） |
 | 11 | [M6f-12](#m6f-12) | クリップボードのイベント、`scrollIntoView` の指定、見えないビュー、下準備の口 | **完了**（2026-12-26） |
 | 12 | [M9-3B](#m9-3b) の残り | HTML の `transform-box`、最後の共有の記憶の削除、背景・枠・グラデーション・マスクの WPT、段ごとの緩急 | **完了**（2026-12-26） |
-| 13 | [M8-16](#m8-16) の残り | 文字の中の float、空白、マーカー、行の高さ | 進行中（①〜⑰ 済み）。**次の段**。順 13 以降は並行できる |
-| 14 | [M8-17](#m8-17) | 表と、表の中の `display`（WPT 367 件） | 未着手 |
+| 13 | [M8-16](#m8-16) の残り | 文字の中の float、空白、マーカー、行の高さ | **完了**（2026-12-26） |
+| 14 | [M8-17](#m8-17) | 表と、表の中の `display`（WPT 367 件） | 未着手。**次の段**。順 14 以降は並行できる |
 | 15 | [M8-18](#m8-18) | ブロックの寸法・比率・直交する書字方向（886 件） | 未着手 |
 | 16 | [M8-19](#m8-19) | flex と grid の揃えと最小の大きさ（581 件） | 未着手 |
 | 17 | [M7-8](#m7-8) | CSS の構文・値・カスケード（323 件） | 未着手 |
@@ -912,33 +922,19 @@ CSS の追加と変更は `PropertySpecs` から始め、文法・格納する�
 - 直した後に `:core:wptTiers` の全件を回し、新しい合格と後退を別々に記録する。相殺しない。
 - 各段の完了条件: 系統ごとに原因・直した境界・増減を記録し、残した系統は理由を書いて次の段か機能計画へ回す。後退 0。
 
-<a id="m8-16"></a>
-
-#### M8-16　行と文字の整形の不整合（残り）
-
-①〜⑰で段 1 は 11,288 → 12,162（+874）、後退 0。残りの試験ごとの原因は [記録 16](archive/16_rearchitecture_plan_through_m6a10.md#m8-16)。
-
-| 残り | 直し方 |
-| --- | --- |
-| 文字の中の float（改行 2 件と、CSS2/floats の同じ形） | float を区間の境目にせず、行を組む側が行の中で float を置く |
-| 空白 48 件（うち `textarea` 21 件） | `textarea` の中身を流れの文字として組む。`text-wrap: balance`、タブ、ぶら下がる空白のはみ出し |
-| 生成内容とマーカー | `::marker` の UA のスタイル、`::before`・`::after` を `list-item` にしたもの、`display: inline flow-root list-item`、`text-overflow` の文字列 9 件 |
-| `::first-letter` | `<q>` の引用符の生成、デーヴァナーガリーの結合のまとまり、背景の右端 |
-| 行の高さ 5 件 | 負の行間の重なりほか。2 件は書体の環境の差で、不具合ではない |
-
-行の分け方が変わると画素のゴールデンが変わる。書き直しは人が確かめる。
-
 <a id="m8-17"></a>
 
 #### M8-17　表と、表の中の display（367 件）
 
-`*-applies-to`（表の中の `display` ごとに、全ての要素に効くプロパティを試す）、CSS2/tables（無名の箱 42・固定の表 14）、css-tables。表の中の箱の背景と枠を描く順と、無名の箱の生成を CSS 2.2 §17 に合わせる。`colgroup` の無い `<col>` の幅も読む。
+`*-applies-to`（表の中の `display` ごとに、全ての要素に効くプロパティを試す）、CSS2/tables（無名の箱 42・固定の表 14）、css-tables。表の中の箱の背景と枠を描く順と、無名の箱の生成を CSS 2.2 §17 に合わせる。`colgroup` の無い `<col>` の幅と、セルの `max-width`・`cellpadding="0"` も読む（M8-16 の残りの 4 件ほどがこれを待つ）。
 
 <a id="m8-18"></a>
 
 #### M8-18　ブロックの寸法・比率・直交する書字方向（886 件）
 
 CSS2/normal-flow 255（最小と最大の寸法・%・置換要素）、aspect-ratio 99、contain-intrinsic-size 30、intrinsic-percent-replaced 17、margin と float、直交する流れの寸法、body からの書字方向の伝播 20、フォーム部品 58、css-overflow、css-ui。縦書きの絶対配置の残り約 32 件（ルートが `vertical-rl` のときの初めの包含ブロックと、大きさの変更の後の直交するルート）もここ。式は `BoxSizing` と `Baselines` に集め、整形ごとに写さない。
+
+`textarea` の既定の大きさ（`rows`・`cols`。[§1.4](#limits)）と、直交する書字方向の float（M8-16 の残り）もここで直す。
 
 <a id="m8-19"></a>
 
@@ -1029,6 +1025,7 @@ css-break 137、css-contain 123、css-anchor-position 119、css-multicol 34、cs
 | <a id="m8-13"></a>M8-13 | 文書の全体の文字の大きさの変更を 171 → 27.9 ms（Arial） | [12](archive/12_plan_implementation_notes.md#m8-13) |
 | <a id="m8-14"></a>M8-14 | 解き直す要素の数が、測った全ての場面で Chrome と一致 | [12](archive/12_plan_implementation_notes.md#m8-14) |
 | <a id="m8-15"></a>M8-15 | 流れの外の箱の静的位置と縦書き。段 1 +302・段 2 +6。残る 76 件は M8-18・M8-19 と `<object>`（[機能計画 P5h](ENGINE_FEATURE_PLAN.md#p5)） | [14](archive/14_roadmap_through_7g4.md#m8-15) |
+| <a id="m8-16"></a>M8-16 | 行と文字の整形。①〜⑰で段 1 +874、⑱〜㉓で新しい合格 273（段 1 +266、段 2 +17。構文の分を含む）、後退 0。文字の中の float、空白とタブ、`textarea` の中身、マーカー、`text-overflow`、行の中の箱の縦の位置を、実機の Chrome で測った 2,941 の形と照らす。`textarea` を描く専用の行分けと、float で行を割る道は消した。残した形は [§1.4](#limits) と `inline-chrome/*-different.txt`。表のセルの幅は M8-17、直交する書字方向の float は M8-18 | [14](archive/14_roadmap_through_7g4.md#part-4)・[付録 5.A](ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md)・`regression-catalog.txt` の `M8-16` |
 | <a id="m8-21"></a>M8-21 | 変更の直後の位置の問いが、確定した値を答える | [14](archive/14_roadmap_through_7g4.md#m8-21) |
 | <a id="m8-22"></a>M8-22 | 表・flex・grid を塊ごとに使い回し、画面の外を組まない | [14](archive/14_roadmap_through_7g4.md#m8-22) |
 | <a id="m8-23"></a>M8-23 | 文書の全体のスクロールを、内側の箱と同じ経路にした | [14](archive/14_roadmap_through_7g4.md#m8-23) |
@@ -1132,16 +1129,18 @@ css-break 137、css-contain 123、css-anchor-position 119、css-multicol 34、cs
 
 | 区分 | 合格 / 分母 | 内訳と注意 |
 | --- | --- | --- |
-| 段 1 | **12,592 / 15,754（79.9%）** | reftest 11,863 / 14,224、layout 421 / 902、parsing 308 / 628。全件の分母では 59.9%（21,018） |
-| 段 2 | **1,083 / 2,001（54.1%）** | 全件の分母では 1,083 / 3,414 |
-| 構文と算出値 | 6,565 / 10,637 | `WptParsingRatchetTest`。318 プロパティの文法 |
+| 段 1 | **12,858 / 15,754（81.6%）** | reftest 12,116 / 14,224、layout 424 / 902、parsing 318 / 628。全件の分母では 61.2%（21,018） |
+| 段 2 | **1,100 / 2,001（55.0%）** | 全件の分母では 1,100 / 3,414 |
+| 構文と算出値 | 6,647 / 10,637 | `WptParsingRatchetTest`。318 プロパティの文法 |
 | スモーク | 833 件・42 仕様 | 全 OS で常時 |
 | 夜の全件 | 一覧と比べた後退 0 | Linux の書体で合わない 67 件は `platform-linux.txt` |
 | JavaScript | 7 / 7 | 公開 API だけの [固定の例](../../scripts/wpt-js/src/main/resources/wpt-js/selection.tsv)。広げるのは [P7g](ENGINE_FEATURE_PLAN.md#p7g)。上の分母と合わせない |
 
-段 1 の不合格 3,162 件の内訳は、直す段ごとに [§3.3〜§3.5](#fixes) に書いた（2026-12-14 の分類。その後に直った分を含む上限）。大きい系統は、値と寸法の規則（M8-18）、flex と grid の揃え（M8-19）。
+段 1 の不合格 2,896 件の内訳は、直す段ごとに [§3.3〜§3.5](#fixes) に書いた（2026-12-14 の分類。その後に直った分を含む上限）。大きい系統は、値と寸法の規則（M8-18）、flex と grid の揃え（M8-19）。
 
 **M9-3B で外した偶然の合格**　7 件。`clip-path-animation-{initial,none,revert,revert-layer,unset}` は、`steps(2)` の 9.999 秒の所から始め、スクリプトで 1 ミリ秒待ってから撮る試験。道具はスクリプトを動かさず 9.999 秒を描くので、切り替わる前の姿が正しい。前は段の緩急を無視し、早く切り替わって合っていた。`clip-001.xht` は、読み込みのスクリプトで `clip` を外す試験で、`clip` を読まない間だけ合っていた。`url-import-integrity-negative.sub` は、別の出所の差し込みを置き換えていなかったので、読めない URL で合っていた。残る課題は `integrity()` を読むこと。
+
+**M8-16 で落ちた印**　`<script>` を持ち、走らせずに比べる試験（合格に数えない）のうち 52 件。44 件は `css-ui/compute-kind-widget-generated` の `textarea` で、枠の値をスクリプトで書くと OS の部品の見た目が切れることを見る。走らせなければ、角の丸い部品のままが正しい（前は `textarea` に部品の見た目が無く、参照と合っていた）。残りの 8 件も、スクリプトが書き換える前の姿を比べている。
 
 <a id="structure-kpi"></a>
 
@@ -1167,6 +1166,7 @@ css-break 137、css-contain 123、css-anchor-position 119、css-multicol 34、cs
 | 操作の途中の変化 20,540 組（操作 107 × 起きる全てのイベント × 変化 20）で、別のビューへ漏れた続き・失われた文字・余分な動作・残ったフォーカス | 0 | 0（`HandlerChangeMatrixTest`・`EditingChangeMatrixTest`・`ScriptedChangeMatrixTest`） |
 | 頁の API から始めた操作の途中の変化 736 組の、理由の無い Chrome との差 | 0 | 0（`HandlerReentranceChromeParityTest`。理由のある差は 5 種） |
 | 範囲を通らないイベントの配送・既定の動作 / エンジンの中から呼ぶ公開の入口 / 頁のコードの後に引き直す文書 | 0 / 0 / 0 | 0（`EventScopeGuardTest`） |
+| 行の形 2,941 と、`textarea` のクリックとキー 2,219 の、表に理由を書いていない Chrome との差 | 0 / 0 | 0（`InlineChromeParityTest`・`TextareaChromeParityTest`。わざと違える形と未対応の形は `*-different.txt`） |
 | 子の塊の切れ目を変えたときに動く箱（2,465 の文書） / 余りと中央揃えの Chrome との差 | 0 / 0 | 0（`ChunkDivisionTest`・`FreeSpaceChromeParityTest`） |
 | 子が 100 個ある入れ物 21 種で、描く値だけの変化が届かない子 / `display` を替えた 867 組の、最初から作った面との差 | 0 / 0 | 0（`ManyChildrenTest`） |
 | 外した要素の残り（触り方 47 通り × 5 回） | 0（前は 21 通りで残った） | 0（`RemovedElementsTest`。取り消しの履歴 1,000 件だけは除く） |
@@ -1192,10 +1192,10 @@ css-break 137、css-contain 123、css-anchor-position 119、css-multicol 34、cs
 
 | 指標 | 今 | 守ること |
 | --- | --- | --- |
-| `memoryAndLatencyGate`（3 回の中央値・1 スレッド） | `showcase open` 11.4 ms、`voidwave` 28.3、`fontsize` 22.8、`inherited` 5.49、`child` 1.93、`animate` 11.6（日によって ±40% ずれる） | 全ての行で今の上限 |
+| `memoryAndLatencyGate`（3 回の中央値・1 スレッド） | `showcase open` 11.8 ms、`voidwave` 28.8、`fontsize` 23.6、`inherited` 5.02、`child` 1.83、`animate` 11.4（日によって ±40% ずれる） | 全ての行で今の上限 |
 | CPU の描画（`showcase`・900×600） | 13.7 ms・確保 0.35 MB | 15 ms・1 MB 以下 |
 | GPU の重い動く層（GL） | 0.109 ms | 非退行 |
-| 保持ヒープ（`varied-list-2000` / `large-list-2000`） | 13.03 / 2.63 MB（前者は、M6a-11 の前の同じ日の実測で 12.95） | 13.5 / 4.1 MB 以下 |
+| 保持ヒープ（`varied-list-2000` / `large-list-2000`） | 12.37 / 2.66 MB | 13.5 / 4.1 MB 以下 |
 | GC の停止（`:core` 単体） | p99 4.65 ms | p99 10.5 ms・最長 16.7 ms 以下 |
 | プロセスで最初に頁を開いて描くまで（新しい JVM・Java 21・MOD の開き方・ゲームの外。5 回の中央値） | HUD 641 → 67 ms（`BulixEngine.prewarm()` の後。前の内部の `EnginePrewarm` は 263）。見本の `showcase` は 631 → 116 ms（[BENCHMARK](../BENCHMARK.html)） | 記録だけ |
 | 段組の増分 / 全組み（400 段落 / 入れ子） | 0.055〜0.077 / 0.15〜0.19（両 OS） | 0.15 / 0.30 以下 |

@@ -50,7 +50,6 @@ class PaintPartsTest {
         expected.put(PaintParts.textShadowAnchor(7), OWNER + "_tsh7");
         expected.put(PaintParts.fragment(5), OWNER + "_frag_5");
         expected.put(PaintParts.fragmentRing(6), OWNER + "_b_round_6");
-        expected.put(PaintParts.firstLineBackground(1), OWNER + "_flbg_1");
         expected.put(PaintParts.fragmentSide(2, 11), OWNER + "_b_bottom_11");
         expected.put(PaintParts.shadow(0), OWNER + "_shadow_0");
         expected.put(PaintParts.insetShadow(3), OWNER + "_shadow_in3");

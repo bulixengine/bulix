@@ -1,0 +1,71 @@
+# 表 white-space.txt のうち、わざと Chrome と違える形（InlineChromeParityTest）。理由の行の下に、表と同じ書き方の HTML を並べる。
+
+# 双方向の並べ替え: 行末の空白は段落の段へ戻す（UAX #9 の L1）。Chrome は break-spaces の空白を前の語の段のままにする
+"<div id=d class=\"\" style=\"white-space:break-spaces;width:60px;direction:rtl\">aa bb  cc</div>"
+"<div id=d class=\"\" style=\"white-space:break-spaces;width:60px;direction:rtl\">aaaaa   bb</div>"
+"<div id=d class=\"\" style=\"white-space:break-spaces;width:60px;direction:rtl\">aa  bb cc dd</div>"
+"<div id=d class=\"\" style=\"white-space:break-spaces;width:60px;direction:rtl\">aaa　　　　bb</div>"
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:60px;direction:rtl\"><span id=s class=k>aaaaa  </span>  bb</div>"
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:min-content;direction:rtl\"><span id=s class=k>aaaaa  </span>  bb</div>"
+
+# 行末の U+3000 はぶら下がり、min-content に数えない（CSS Text 3 §4.1.3・§9）。Chrome は数える
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:min-content\">a　　b</div>"
+"<div id=d class=\"\" style=\"white-space:pre-wrap;tab-size:4;width:min-content\">a　　b</div>"
+"<div id=d class=\"\" style=\"white-space:pre-line;tab-size:4;width:min-content\">a　　b</div>"
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:min-content\">aaaa<span id=s class=n>　</span><u id=u>bb</u></div>"
+
+# U+3000 の前後を両端揃えの機会に数えるかは実装が決める（CSS Text 3 §6.4.1）。Chrome は字の両側を機会にする
+"<div id=d class=\"\" style=\"white-space:break-spaces;width:60px;text-align-last:justify\">aaa　　　　bb</div>"
+"<div id=d class=\"\" style=\"white-space:normal;text-align-last:justify;width:200px\">aa　<u id=u>bb</u> <u id=v>cc</u></div>"
+"<div id=d class=\"\" style=\"white-space:normal;direction:rtl;text-align-last:justify;width:200px\">aa　<u id=u>bb</u> <u id=v>cc</u></div>"
+"<div id=d class=\"\" style=\"white-space:pre-wrap;text-align-last:justify;width:200px\">aa　<u id=u>bb</u> <u id=v>cc</u></div>"
+"<div id=d class=\"\" style=\"white-space:pre-wrap;direction:rtl;text-align-last:justify;width:200px\">aa　<u id=u>bb</u> <u id=v>cc</u></div>"
+"<div id=d class=\"\" style=\"white-space:break-spaces;text-align-last:justify;width:200px\">aa　<u id=u>bb</u> <u id=v>cc</u></div>"
+"<div id=d class=\"\" style=\"white-space:break-spaces;direction:rtl;text-align-last:justify;width:200px\">aa　<u id=u>bb</u> <u id=v>cc</u></div>"
+"<div id=d class=\"\" style=\"white-space:normal;direction:rtl;text-align-last:justify;width:200px\">　　<u id=u>bb</u></div>"
+"<div id=d class=\"\" style=\"white-space:pre-wrap;direction:rtl;text-align-last:justify;width:200px\">　　<u id=u>bb</u></div>"
+"<div id=d class=\"\" style=\"white-space:break-spaces;direction:rtl;text-align-last:justify;width:200px\">　　<u id=u>bb</u></div>"
+
+# 行末に並ぶ空白だけの箱: Chrome は箱に分けた空白を両端揃えの機会に数え、同じ箱の中の空白は数えない（書き方で変わる）
+"<div id=d class=\"\" style=\"white-space:break-spaces;direction:rtl;text-align-last:justify;width:200px\">aa <u id=u>bb  </u></div>"
+"<div id=d class=\"\" style=\"white-space:pre-wrap;direction:rtl;text-align-last:justify;width:200px\"><u id=u>aa</u> bb <u id=v>  </u></div>"
+"<div id=d class=\"\" style=\"white-space:break-spaces;text-align-last:justify;width:200px\"><u id=u>aa</u> bb <u id=v>  </u></div>"
+"<div id=d class=\"\" style=\"white-space:break-spaces;direction:rtl;text-align-last:justify;width:200px\"><u id=u>aa</u> bb <u id=v>  </u></div>"
+
+# 行末の pre-wrap の空白は箱の中でもぶら下がる（CSS Text 3 §4.1.3）。Chrome は段落の white-space が normal なら幅に数え、前の畳まれる空白を消す
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:min-content;\">aa <span id=s class=w>  </span> bb</div>"
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:60px;text-align:right\">aa <span id=s class=w>  </span> bb</div>"
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:min-content;text-align:right\">aa <span id=s class=w>  </span> bb</div>"
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:min-content;direction:rtl\">aa <span id=s class=w>  </span> bb</div>"
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:60px;text-align:right\"><span id=s class=w>aa  </span>  bb</div>"
+
+# 語の間の折り返さない・break-spaces の空白の前後は機会なので、min-content は空白の幅（CSS Text 3 §5.1）。Chrome は続きの空白を足す
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:min-content;\">aa <span id=s class=e>  </span> bb</div>"
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:min-content;text-align:right\">aa <span id=s class=e>  </span> bb</div>"
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:min-content;direction:rtl\">aa <span id=s class=e>  </span> bb</div>"
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:min-content;\">aa <span id=s class=k>  </span> bb</div>"
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:min-content;text-align:right\">aa <span id=s class=k>  </span> bb</div>"
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:min-content;direction:rtl\">aa <span id=s class=k>  </span> bb</div>"
+
+# 折り返さないタブの並びの前は、前の空白（折り返す箱）の後ろの機会（CSS Text 3 §5.1）。Chrome は 2 つ以上のタブだと割らない
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:min-content;\">aaaaa <span id=s class=e>\t\t</span> bb</div>"
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:min-content;text-align:right\">aaaaa <span id=s class=e>\t\t</span> bb</div>"
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:60px;direction:rtl\">aaaaa <span id=s class=e>\t\t</span> bb</div>"
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:min-content;direction:rtl\">aaaaa <span id=s class=e>\t\t</span> bb</div>"
+
+# 改行の前の畳まれる空白は行末なので max-content に数えない（CSS Text 3 §4.1.2）。Chrome は改行が 2 つだと数える
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:max-content;\">aa <span id=s class=e>\n\n</span> bb</div>"
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:max-content;text-align:right\">aa <span id=s class=e>\n\n</span> bb</div>"
+"<div id=d class=\"\" style=\"white-space:normal;tab-size:4;width:max-content;direction:rtl\">aa <span id=s class=e>\n\n</span> bb</div>"
+
+# 最初の行の字下げは min-content に数える（CSS Text 3 §8.1）。Chrome は行の頭に float があると数えない
+"<div id=d class=\"\" style=\"white-space:normal;text-indent:20px;width:min-content\"><i id=f class=l></i>aa bb</div>"
+
+# text-wrap: balance の行の分け方は実装が決める（CSS Text 4 §6.4.1）。どちらも行数は同じで、一番長い行も同じ幅
+"<div id=d style=\"text-wrap:balance;width:80px\">aa bb cc dd ee</div>"
+"<div id=d style=\"text-wrap:balance;width:80px\">aa <span id=s class=p>bb cc</span> dd ee</div>"
+"<div id=d style=\"text-wrap:balance;width:80px\">aa bb cc dd ee ff gg hh ii jj kk</div>"
+
+# 閉じる箱の終わりの端は、行末の空白を挟んでも前の語と一緒に行に入る（入らなければ語ごと次の行へ。normal の空白と同じ）。Chrome は端を見ずに置き、行からはみ出す
+"<div id=d class=\"o\" style=\"white-space:pre-wrap;width:60px;text-align:right\">aa <span id=s class=p>bb </span></div>"
+"<div id=d class=\"o\" style=\"white-space:pre-wrap;width:60px;text-align:center\">aa <span id=s class=p>bb </span></div>"

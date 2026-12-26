@@ -149,12 +149,14 @@ class WptTierListTest {
         Files.writeString(root.resolve("css/css-x/t.html"), "<!DOCTYPE html><link rel=\"stylesheet\" href=\"../support/common.css\">"
                 + "<link rel=match href=t-ref.html><link rel=\"alternate stylesheet\" href=\"../support/common.css\">"
                 + "<style>@import '../support/deep.css' screen; i { background: url(support/i.png) }</style>"
+                + "<img srcset='/images/x.png 0.5x, support/y.png 2x,data:image/png;base64,AA 3x'>"
                 + "<img src=\"support/a.png\"><span style=\"background:url(support/s.png)\"></span>");
         String html = WptTreeDocument.load(root, "css/css-x/t.html");
         assertTrue(html.contains(">div { background-image: url(\"css/css-x/support/d.png\") } p { background: url(\"css/support/bg.png\") }</style>"), html);
         assertTrue(html.contains("@media screen{div { background-image: url(\"css/css-x/support/d.png\") }}"), html);
         assertTrue(html.contains("i { background: url(\"css/css-x/support/i.png\") }"), html);
         assertTrue(html.contains("<img src=\"css/css-x/support/a.png\">"), html);
+        assertTrue(html.contains("<img srcset=\"images/x.png 0.5x, css/css-x/support/y.png 2x,data:image/png;base64,AA 3x\">"), html);
         assertTrue(html.contains("style=\"background:url('css/css-x/support/s.png')\""), "属性の中の url() は属性と違う引用符: " + html);
         assertFalse(html.contains("alternate stylesheet\" href=\"../"), "代わりのスタイルシートは読まないが、href は書き換える: " + html);
     }

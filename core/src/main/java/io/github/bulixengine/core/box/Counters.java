@@ -39,6 +39,9 @@ final class Counters {
     private int siblingsFrom;
     private int[] outerSiblingsFrom = new int[16];
     private int depth;
+    /** 今いる {@code contain: style} の範囲の最初の実体の位置（これより外の実体は中から変えない）と、範囲ごとの {外側の値・入ったときの引用符の深さ・子の並びの深さ}。 */
+    private int containedFrom;
+    private final List<int[]> outerContained = new ArrayList<>();
 
     /** 引用符の入れ子の深さ（文書順に積み上がる。カウンタの範囲とは別で、子を抜けても戻さない）。 */
     int quoteDepth;
@@ -50,13 +53,22 @@ final class Counters {
         reversed.clear();
         siblingsFrom = 0;
         depth = 0;
+        containedFrom = 0;
+        outerContained.clear();
     }
 
-    /** 要素の子の並びに入る（戻り値を {@link #release} に渡す）。 */
-    int mark() {
+    /**
+     * 要素の子の並びに入る（戻り値を {@link #release} に渡す）。{@code contained} は要素が {@code contain: style} を持つか: 中の増減は外の
+     * 実体を変えずに中で新しい実体を作り、引用符の深さは抜けるときに戻す（CSS Containment 3 §4.4。M8-16 ㉑。読むだけなら外の値も見える）。
+     */
+    int mark(boolean contained) {
         if (depth == outerSiblingsFrom.length) outerSiblingsFrom = Arrays.copyOf(outerSiblingsFrom, depth * 2);
         outerSiblingsFrom[depth++] = siblingsFrom;
         siblingsFrom = names.size();
+        if (contained) {
+            outerContained.add(new int[]{containedFrom, quoteDepth, depth});
+            containedFrom = siblingsFrom;
+        }
         return siblingsFrom;
     }
 
@@ -67,11 +79,16 @@ final class Counters {
             values.removeLast();
             reversed.remove(names.size());
         }
+        if (!outerContained.isEmpty() && outerContained.getLast()[2] == depth) {
+            int[] outer = outerContained.removeLast();
+            containedFrom = outer[0];
+            quoteDepth = outer[1];
+        }
         siblingsFrom = outerSiblingsFrom[--depth];
     }
 
     int value(String name) {
-        int i = innermost(name);
+        int i = names.lastIndexOf(name);
         return i < 0 ? 0 : values.get(i);
     }
 
@@ -81,20 +98,20 @@ final class Counters {
         return out;
     }
 
-    /** 要素（または疑似要素。{@code node} は持ち主）の宣言を当てる。{@code listItem} は {@code display: list-item} か。 */
+    /** 要素 {@code node}（疑似要素なら null。持ち主の属性は読まない）の宣言を当てる。{@code listItem} は {@code display: list-item} か。 */
     void apply(HtmlNode node, Style st, boolean listItem) {
-        if (node.nodeType == NodeType.TEXT) return;
+        if (node != null && node.nodeType == NodeType.TEXT) return;
         String rs = st.rare.counterReset, inc = st.rare.counterIncrement, set = st.rare.counterSet;
+        Integer value = listItem && node != null && node.hasAttribute("value") ? parseInt(node.getAttribute("value")) : null;
         if (none(rs) && none(inc) && none(set)) {
             if (!listItem) return;
             int i = innermost(LIST_ITEM);
             increment(LIST_ITEM, i >= 0 && reversed.contains(i) ? -1 : 1);
-            Integer v = node.hasAttribute("value") ? parseInt(node.getAttribute("value")) : null;
-            if (v != null) set(LIST_ITEM, v);
+            if (value != null) set(LIST_ITEM, value);
             return;
         }
         Map<String, Integer> resets = parseList(rs, 0, false);
-        boolean ol = node.is(io.github.bulixengine.core.dom.element.ElementRole.ORDERED_LIST);
+        boolean ol = node != null && node.is(io.github.bulixengine.core.dom.element.ElementRole.ORDERED_LIST);
         if (resets.containsKey(LIST_ITEM) && ol && node.hasAttribute("start")) {
             Integer start = parseInt(node.getAttribute("start"));
             if (start != null) resets.put(LIST_ITEM, start - 1);
@@ -115,11 +132,13 @@ final class Counters {
         }
         increments.forEach(this::increment);
         Map<String, Integer> sets = parseList(set, 0, false);
-        if (listItem && !sets.containsKey(LIST_ITEM) && node.hasAttribute("value")) {
-            Integer v = parseInt(node.getAttribute("value"));
-            if (v != null) sets.put(LIST_ITEM, v);
-        }
+        if (value != null && !sets.containsKey(LIST_ITEM)) sets.put(LIST_ITEM, value);
         sets.forEach(this::set);
+    }
+
+    /** 宣言 {@code list}（{@code counter-reset} ほか）が {@code list-item} に書いた値。書いていなければ null。 */
+    static Integer listItem(String list, int dflt, boolean sum) {
+        return LIST_ITEM.equals(list) ? Integer.valueOf(dflt) : none(list) ? null : parseList(list, dflt, sum).get(LIST_ITEM);
     }
 
     private static int listItemChildren(HtmlNode list) {
@@ -157,9 +176,10 @@ final class Counters {
         else values.set(i, value);
     }
 
+    /** 今の範囲から変えられる最も内側の実体の位置（無ければ -1）。 */
     private int innermost(String name) {
-        for (int i = names.size() - 1; i >= 0; i--) if (names.get(i).equals(name)) return i;
-        return -1;
+        int i = names.lastIndexOf(name);
+        return i < containedFrom ? -1 : i;
     }
 
     private static boolean none(String v) {

@@ -9,6 +9,7 @@ import io.github.bulixengine.core.raster.svg.SvgReference;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 
 /**
@@ -45,17 +46,14 @@ public final class LayerImages {
     }
 
     /**
-     * スタイル {@code style} の背景・マスクの層の画像を {@code images} で引く（null なら {@code data:} の SVG だけ）。{@code url()} の層が無い・
-     * どの画像も分からなければ null。値が {@code prev} と同じなら {@code prev}（箱の希少な入力は参照で比べる）。{@code local} は文書の中の
-     * {@code #id} の参照先を写す口（null なら参照を読まない）。
+     * スタイル {@code style} と、その箱の {@code ::first-line}（{@code line}）・{@code ::first-letter}（{@code letter}。どちらも無ければ null）の背景・マスクの
+     * 層の画像を {@code images} で引く（null なら {@code data:} の SVG だけ）。{@code url()} の層が無い・どの画像も分からなければ null。値が {@code prev} と
+     * 同じなら {@code prev}（箱の希少な入力は参照で比べる）。{@code local} は文書の中の {@code #id} の参照先を写す口（null なら参照を読まない）。
+     * 疑似要素の画像も持ち主の 1 つの写しに載せ、その箱はこの写しを共有する（M8-16 ㉓。以前は写さず、画像が領域いっぱいに伸びた）。
      */
-    static LayerImages of(Style style, ViewImages images, Function<String, SvgReference> local, LayerImages prev) {
-        if (style == null) return null;
-        ImageLayers bg = style.visual.backgroundImage, mask = style.visual.maskImage;
-        if (!hasUrl(bg) && !hasUrl(mask)) return null;
-        List<String> refs = new ArrayList<>(2);
-        if (bg != null) bg.collectUrls(refs);
-        if (mask != null) mask.collectUrls(refs);
+    static LayerImages of(Style style, Style line, Style letter, ViewImages images, Function<String, SvgReference> local, LayerImages prev) {
+        List<String> refs = urls(letter, urls(line, urls(style, null)));
+        if (refs == null) return null;
         List<String> known = new ArrayList<>(refs.size());
         float[] px = new float[refs.size() * 3];
         SvgImage[] docs = new SvgImage[refs.size()];
@@ -94,6 +92,18 @@ public final class LayerImages {
         return out.equals(prev) ? prev : out;
     }
 
+    /** スタイル {@code st}（無ければ null）の背景・マスクの層が引く URL を {@code into}（null ならまだ無い）へ足した列。 */
+    private static List<String> urls(Style st, List<String> into) {
+        if (st == null) return into;
+        List<String> out = into;
+        for (ImageLayers l : new ImageLayers[]{st.visual.backgroundImage, st.visual.maskImage}) {
+            if (!hasUrl(l)) continue;
+            if (out == null) out = new ArrayList<>(2);
+            l.collectUrls(out);
+        }
+        return out;
+    }
+
     /** 文書の中の参照 {@code #id} の id。そうでない URL は null。 */
     public static String fragment(String url) {
         return url != null && url.length() > 1 && url.charAt(0) == '#' ? url.substring(1) : null;
@@ -115,8 +125,26 @@ public final class LayerImages {
         return false;
     }
 
-    /** スタイルの背景かマスクが画像の URL を引くか（画像が届いたときに箱を作り直す要素。{@code EngineView#imagesArrived}）。 */
-    public static boolean referencesImages(Style style) {
+    /**
+     * 箱 {@code b} が画像の URL を引くか（画像が届いたときに箱を作り直す。{@code EngineView#imagesArrived}）: 自分と {@code ::first-line}・
+     * {@code ::first-letter} の背景かマスク、項目の {@code list-style-image}、{@code ::before}・{@code ::after} の {@code content}、マーカーの中の画像の箱
+     * （生成した画像は文書に無いので、文書の画像の要素としては知らされない。まだ読めない画像は箱も作らないので、値で見る。M8-16 ㉓）。
+     * LIMITATION(制約): {@code ::marker} の {@code content} が読めない画像だけのマーカーは箱が無いので、後から読めるようになっても作り直さない
+     * （取得の途中の {@code http(s)} の画像は箱を持つので作り直す）。
+     */
+    public static boolean referencesImages(BoxNode b) {
+        return references(b.style) || references(b.extras.firstLine()) || references(b.extras.firstLetter())
+                || MarkerBoxes.listItem(b.style) && hasUrl(b.style.inherited.listStyleImage)
+                || b.pseudo != BoxNode.Pseudo.NONE && (b.style.rare.content != null && b.style.rare.content.toLowerCase(Locale.ROOT).contains("url(")
+                || b.pseudo.marker() && holdsImage(b.children));
+    }
+
+    private static boolean holdsImage(BoxChildren kids) {
+        for (int i = 0, n = kids.size(); i < n; i++) if (kids.get(i).replaced() != null) return true;
+        return false;
+    }
+
+    private static boolean references(Style style) {
         return style != null && (hasUrl(style.visual.backgroundImage) || hasUrl(style.visual.maskImage));
     }
 

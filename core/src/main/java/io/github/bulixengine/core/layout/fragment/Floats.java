@@ -15,7 +15,7 @@ import java.util.Arrays;
  * 除外領域は同じ BFC の中で共有する（CSS 2.2 §9.5）: 親は独立した整形コンテキストを作らないブロックの子へ、その子の上端より下に掛かる
  * 矩形を {@link ConstraintSpace#exclusions} に相対座標で渡し（掛からない子は {@link Space#EMPTY} で鍵を変えない）、子が置いた float は
  * 子の断片の {@link LayoutFragment#floatsOut} で親へ返り、後ろの兄弟が避ける。独立した整形コンテキストの根は float を含んで高さを決め、
- * 外の float とは重ならずに横に縮むか、入らなければ下がる（{@link BlockFlow}）。範囲外: 行が収まらないときの行の押し下げ。</p>
+ * 外の float とは重ならずに横に縮むか、入らなければ下がる（{@link BlockFlow}）。文字の中の float は行を組む側が置く（{@link LineFloats}）。</p>
  */
 final class Floats {
     private Floats() { }
@@ -63,14 +63,19 @@ final class Floats {
         /** {@code y} より下で最初に float が終わる位置（無ければ +∞）。 */
         float nextBottom(float y) {
             float next = Float.POSITIVE_INFINITY;
-            for (float[] f : rects) if (f[4] > y) next = Math.min(next, f[4]);
+            for (float[] f : rects) if (f[4] > y && wide(f)) next = Math.min(next, f[4]);
             return next;
         }
 
         /** 帯 {@code [y0, y1)} に掛かる float があるか。 */
         boolean intrudes(float y0, float y1) {
-            for (float[] f : rects) if (f[4] > y0 && f[3] < y1) return true;
+            for (float[] f : rects) if (f[4] > y0 && f[3] < y1 && wide(f)) return true;
             return false;
+        }
+
+        /** 行と箱が避ける float か（幅の無い float は横を塞がず、{@code clear} と後の float の上端だけに効く。Chrome と同じ。M8-16 ⑱）。 */
+        private static boolean wide(float[] f) {
+            return f[2] > f[1];
         }
 
         /** 値等価（制約の鍵 {@link ConstraintSpace} に載る）。 */
@@ -94,7 +99,7 @@ final class Floats {
         float[] available(float y0, float y1, float cw) {
             float l = 0, r = cw;
             for (float[] f : rects) {
-                if (f[4] <= y0 || f[3] >= y1) continue;
+                if (f[4] <= y0 || f[3] >= y1 || !wide(f)) continue;
                 if (f[0] == 0) l = Math.max(l, f[2]);
                 else r = Math.min(r, f[1]);
             }
@@ -128,6 +133,20 @@ final class Floats {
             float y = Float.NEGATIVE_INFINITY;
             for (float[] f : rects) y = Math.max(y, f[3]);
             return y;
+        }
+    }
+
+    /**
+     * 行の並びが避ける・足す float の入力（{@link LineFloats}）: 除外領域 {@code space}（持ち主の内容ボックス基準）、行の並びの上端 {@code originY}、
+     * 前回の float の断片を引く並び {@code cursor} と断片化の器の切れ目 {@code breaks}（どちらも無ければ null）。
+     */
+    record Around(Space space, float originY, BlockFlow.Cursor cursor, Breaks breaks) {
+        /** 避ける float も、断片化の器も無い（文字だけのブロックはほとんどこれ）。 */
+        static final Around NONE = new Around(Space.EMPTY, 0, null, null);
+
+        /** 前回の float {@code n} の断片（無ければ null）。 */
+        LayoutFragment prior(BoxNode n) {
+            return cursor == null ? null : cursor.find(n);
         }
     }
 
@@ -172,19 +191,25 @@ final class Floats {
     /** 置いた結果（{@code x}, {@code y} は内容ボックス基準の border-box の左上）と、足した後の除外領域。 */
     record Placed(LayoutFragment frag, float x, float y, Space space) { }
 
-    /** float を 1 つ整形して、流れの位置 {@code flowY} 以降で入る所に置く。 */
-    static Placed place(BoxNode box, Space space, float flowY, float cw, float pctBase, boolean rtl, LayoutFragment prior, LayoutSession s) {
-        return place(box, space, flowY, cw, pctBase, rtl, prior, null, s);
+    /** 置く前の、整形した float の断片と余白。 */
+    record Sized(LayoutFragment frag, BoxGeometry g) {
+        /** margin-box の幅。 */
+        float outerW() { return g.mL + frag.width + g.mR; }
     }
 
-    /** {@code br} は断片化の器の切れ目（無ければ null）。 */
-    static Placed place(BoxNode box, Space space, float flowY, float cw, float pctBase, boolean rtl, LayoutFragment prior, Breaks br,
-                        LayoutSession s) {
-        Style st = box.style;
-        BoxGeometry g = new BoxGeometry(st, cw, s);
-        float w = BoxSizing.fitContentWidth(box, g, cw, cw - g.mL - g.mR, MinMaxContext.of(pctBase), s); // 縮小して合わせる
-        LayoutFragment f = s.cache().layout(box, s.childSpace(box, cw, w, Float.NaN, pctBase, ConstraintSpace.FORMATTING_ROOT), prior, s);
-        float outerW = g.mL + f.width + g.mR, outerH = g.mT + f.height + g.mB;
+    /** float を縮小して合わせた幅で整形する（位置は {@link #place} が決める）。 */
+    static Sized size(BoxNode box, float cw, float pctBase, LayoutFragment prior, LayoutSession s) {
+        BoxGeometry g = new BoxGeometry(box.style, cw, s);
+        float w = BoxSizing.fitContentWidth(box, g, cw, cw - g.mL - g.mR, MinMaxContext.of(pctBase), s);
+        return new Sized(s.cache().layout(box, s.childSpace(box, cw, w, Float.NaN, pctBase, ConstraintSpace.FORMATTING_ROOT), prior, s), g);
+    }
+
+    /** 整形した float を、流れの位置 {@code flowY} 以降で入る所に置く。{@code br} は断片化の器の切れ目（無ければ null）。 */
+    static Placed place(Sized z, Space space, float flowY, float cw, boolean rtl, Breaks br, LayoutSession s) {
+        LayoutFragment f = z.frag();
+        BoxGeometry g = z.g();
+        Style st = f.box.style;
+        float outerW = z.outerW(), outerH = g.mT + f.height + g.mB;
         boolean right = right(st, rtl);
         float y = Math.max(flowY, space.lastTop());
         Clear c = st.box.clear;

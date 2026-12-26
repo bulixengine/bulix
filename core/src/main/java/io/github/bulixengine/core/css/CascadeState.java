@@ -280,27 +280,29 @@ final class CascadeState {
 
     private static final String[] SIDES = {"top", "right", "bottom", "left"};
     private static final String[] CORNERS = {"top-left", "top-right", "bottom-right", "bottom-left"};
-    /** OS の部品で描く select の角の半径（Chrome〈Windows〉の部品の丸み）。 */
-    private static final String NATIVE_SELECT_RADIUS = "2px";
+    /** OS の部品で描く select・textarea の角の半径（Chrome〈Windows〉の部品の丸み）。 */
+    private static final String NATIVE_RADIUS = "2px";
 
     /**
-     * select の部品の見た目（CSS UI 4 §7.2・§7.4）: {@code appearance} が部品の見た目（{@code auto} と、{@code button}・{@code menulist}
-     * ほかの互換の値）で、作者が背景か枠線（角丸を含む）を書いていなければ、OS の部品と同じく角を丸める（{@link #NATIVE_SELECT_RADIUS}）。
-     * UA のスタイルシートの select は Chromium の html.css と同じく角を丸めない。{@code none}・{@code base-select}・一覧でない select の
+     * select・textarea の部品の見た目（CSS UI 4 §7.2・§7.4）: {@code appearance} が部品の見た目（{@code auto} と、{@code button}・{@code menulist}
+     * ほかの互換の値）で、作者が背景か枠線（角丸を含む）を書いていなければ、OS の部品と同じく角を丸める（{@link #NATIVE_RADIUS}）。
+     * UA のスタイルシートの select・textarea は Chromium の html.css と同じく角を丸めない。{@code none}・{@code base-select}・一覧でない select の
      * {@code menulist-button}（CSS の箱に下向きのボタン）と、作者が背景か枠線を書いた select（値が UA と同じでも。出どころで決める）は
      * CSS の箱のまま描く。
      *
      * <p>何が壊れていたか: 以前は UA のスタイルシートが select の角を常に丸め、{@code menulist-button} と作者が枠線・背景を書いた select が
      * Chrome と違って丸かった（WPT の {@code css-ui/appearance-menulist-button-002}。参照の {@code -webkit-appearance} が捨てられていた間は
-     * 偽って合格していた）。</p>
+     * 偽って合格していた）。textarea も同じ規則にした（M8-16 ⑳。中身を流れの文字として角の内側で切り抜くので、枠を消した欄の端の字が丸く
+     * 欠けた。WPT css-text/white-space/textarea-pre-wrap-014）。</p>
      */
-    private static void adjustSelect(HtmlNode node, StyleTable result, boolean authorDecoration) {
+    private static void roundNativeBox(HtmlNode node, StyleTable result, boolean authorDecoration) {
         if (authorDecoration) return;
         String a = result.get(CssProperty.APPEARANCE);
         String v = a == null ? "auto" : a.trim().toLowerCase(java.util.Locale.ROOT);
         if (v.equals("none") || v.equals("base-select")) return;
-        if (v.equals("menulist-button") && io.github.bulixengine.core.dom.node.SelectOptions.isDropDown(node)) return;
-        for (String corner : CORNERS) result.put("border-" + corner + "-radius", NATIVE_SELECT_RADIUS);
+        if (v.equals("menulist-button") && node.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT)
+                && io.github.bulixengine.core.dom.node.SelectOptions.isDropDown(node)) return;
+        for (String corner : CORNERS) result.put("border-" + corner + "-radius", NATIVE_RADIUS);
     }
 
     /**
@@ -313,8 +315,8 @@ final class CascadeState {
      * Chrome と違って見えた。
      */
     static void adjustForAppearance(HtmlNode node, StyleTable result, StyleTable uaValues, boolean authorDecoration) {
-        if (node.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT)) {
-            adjustSelect(node, result, authorDecoration);
+        if (node.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT) || node.is(io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA)) {
+            roundNativeBox(node, result, authorDecoration);
             return;
         }
         boolean toggle = StyleResolver.isNativeToggle(node, result.get(CssProperty.APPEARANCE));

@@ -31,6 +31,13 @@ final class StackedChunks {
         this.firstStarted = n;
     }
 
+    /** 流れの中身の全部を {@code d} だけ下げる（外側のマーカーが最初の行より高い。{@link OutsideMarker#push}）。 */
+    void push(float d) {
+        if (d <= 0 || !started()) return;
+        for (int k = 0; k < chunkY.length; k++) chunkY[k] += d;
+        contentH += d;
+    }
+
     /** 流れの箱が始まったか（始まらなければ、余白は箱の上下で隣り合う）。 */
     boolean started() {
         return firstStarted < (chunkY == null ? 1 : chunkY.length);

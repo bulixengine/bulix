@@ -60,13 +60,37 @@ class TypedKeywordsTest {
         assertEquals("small-caps oldstyle-nums super", computed("font-variant", "super oldstyle-nums small-caps"));
     }
 
+    /**
+     * {@code white-space} と {@code text-wrap} は {@code text-wrap-mode} を分け合い、後に書いたほうが勝つ（CSS Text 4 §3・§6。値は Chrome で測った。
+     * M8-16 ⑲。以前は 2 つを別の値で持ち、{@code text-wrap: nowrap} が折り返しを止めなかった）。
+     */
+    @Test
+    void whiteSpaceAndTextWrapShareTheWrapMode() {
+        String[][] rows = {
+                // 宣言, white-space, white-space-collapse, text-wrap, text-wrap-mode, text-wrap-style
+                {"white-space: pre; text-wrap: balance", "pre-wrap", "preserve", "balance", "wrap", "balance"},
+                {"text-wrap: balance; white-space: nowrap", "nowrap", "collapse", "nowrap balance", "nowrap", "balance"},
+                {"text-wrap: nowrap", "nowrap", "collapse", "nowrap", "nowrap", "auto"},
+                {"white-space: break-spaces; text-wrap-mode: nowrap", "break-spaces nowrap", "break-spaces", "nowrap", "nowrap", "auto"},
+                {"white-space-collapse: preserve-breaks", "pre-line", "preserve-breaks", "wrap", "wrap", "auto"},
+                {"text-wrap: pretty nowrap; white-space: normal", "normal", "collapse", "pretty", "wrap", "pretty"}};
+        for (String[] r : rows) {
+            try (View s = BulixEngine.html("<body><p id=p style='" + r[0] + "'>a</p>").size(200, 200).manualTime().build()) {
+                s.frame(0, true);
+                var cs = s.window().getComputedStyle(s.window().getDocument().getElementById("p"));
+                String[] names = {"white-space", "white-space-collapse", "text-wrap", "text-wrap-mode", "text-wrap-style"};
+                for (int i = 0; i < names.length; i++) assertEquals(r[i + 1], cs.getPropertyValue(names[i]), r[0] + " の " + names[i]);
+            }
+        }
+    }
+
     @Test
     void layoutReadsTheTypedValues() {
         assertEquals(WritingModes.VERTICAL_RL, WritingModes.flowOf("tb-rl"), "古い書き方も縦書き（以前は横書きと読んでいた）");
         assertEquals(PropertyKeywords.GridAutoFlow.COLUMN__DENSE, CssKeywords.parse(PropertyKeywords.GridAutoFlow.class, "dense  column"));
         assertTrue(PropertyKeywords.GridAutoFlow.COLUMN__DENSE.column() && PropertyKeywords.GridAutoFlow.COLUMN__DENSE.dense());
         assertEquals(io.github.bulixengine.core.text.model.WhiteSpace.PRESERVE_BREAKS_NOWRAP,
-                StyleFacts.whiteSpace(PropertyKeywords.WhiteSpace.PRESERVE_BREAKS__NOWRAP));
+                StyleFacts.whiteSpace(PropertyKeywords.WhiteSpaceCollapse.PRESERVE_BREAKS, false));
         assertEquals("annotation(a) ruby", FontVariant.parse("ruby annotation(a)").cssText());
     }
 

@@ -87,12 +87,7 @@ final class RenderedText {
     }
 
     static String whiteSpace(CSSStyleDeclaration cs) {
-        String ws = cs.getPropertyValue("white-space");
-        if (ws.isEmpty()) {
-            String collapse = cs.getPropertyValue("white-space-collapse");
-            return "preserve".equals(collapse) || "break-spaces".equals(collapse) ? "pre" : "preserve-breaks".equals(collapse) ? "pre-line" : "normal";
-        }
-        return ws;
+        return cs.getPropertyValue("white-space");
     }
 
     static String transform(String text, String transform) {

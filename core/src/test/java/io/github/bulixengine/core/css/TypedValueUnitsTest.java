@@ -2,13 +2,8 @@ package io.github.bulixengine.core.css;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.css.model.PropertyKeywords;
-import io.github.bulixengine.core.css.model.TextWrap;
 import io.github.bulixengine.core.kernel.style.CssUnits;
 import io.github.bulixengine.core.kernel.style.PackedCssValue;
 import org.junit.jupiter.api.Test;
@@ -82,22 +77,6 @@ class TypedValueUnitsTest {
         assertEquals(20f, TabSize.parse("5vw").px(10, 400, 300, 16, 16), EPS);
         assertNull(TabSize.parse("-1"));
         assertNull(TabSize.parse("auto"));
-    }
-
-    @Test
-    void textWrapReadsBothComponents() {
-        TextWrap balance = TextWrap.parse("wrap balance");
-        assertTrue(balance.balanced());
-        assertFalse(balance.nowrap());
-        TextWrap nowrap = TextWrap.parse("NOWRAP");
-        assertTrue(nowrap.nowrap());
-        assertEquals(PropertyKeywords.TextWrapStyle.AUTO, nowrap.style());
-        assertTrue(TextWrap.parse("balance").balanced());
-        assertEquals(PropertyKeywords.TextWrapStyle.PRETTY, TextWrap.parse("pretty nowrap").style());
-        assertNull(TextWrap.parse("wrap nowrap"));
-        assertNull(TextWrap.parse("balance pretty"));
-        assertNull(TextWrap.parse("sideways"));
-        assertNotEquals(TextWrap.parse("balance"), TextWrap.parse("pretty"));
     }
 
     /** 数と単位の境と、詰めた長さの単位の名前は {@code CssUnits} の 1 か所で決める（{@code CssLength} の写しの表を消した）。 */

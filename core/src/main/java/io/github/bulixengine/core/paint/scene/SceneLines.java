@@ -94,9 +94,10 @@ public final class SceneLines {
         List<Block> out = new ArrayList<>(1);
         if (f.lines != null) out.add(new Block(box, f.lines, layer.box.firstLine() != null, f.insetLeft, f.insetTop, ox, oy));
         if (f.flow != null) {
+            LayoutFragment first = layer.box.firstLine() != null ? f.flow.firstLines() : null;
             f.flow.forEach((child, x, y) -> {
                 if (child.box == null && child.lines != null && child.lines.length > 0) {
-                    out.add(new Block(box, child.lines, false, f.insetLeft + x, f.insetTop + y, ox, oy));
+                    out.add(new Block(box, child.lines, child == first, f.insetLeft + x, f.insetTop + y, ox, oy));
                 }
             });
         }

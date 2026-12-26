@@ -214,7 +214,7 @@ public final class SceneHitTest {
         boolean cut = clippedOut(l, lx, ly, cpx, cpy), self = given && !cut;
         // clip-path の外は自分にも子孫にも当たらない（M9-1 ⑥）。古い clip は切り抜きの列なので、受けない流れの外の子孫（固定配置）は当たる
         if (cut && !(l.cutsRect() && l.passesOof())) return null;
-        if (!isValueControl(l)) {
+        if (!paintsValue(l)) {
             SceneHit h, bars = self && l.wantsScrollbars() ? hitScrollbars(l, lx, ly, cpx, cpy, s) : null;
             SceneLayer slot = bars != null ? ScrollbarOrder.firstEscaper(l) : null;
             if (bars != null && slot == null) return bars;
@@ -267,7 +267,7 @@ public final class SceneHitTest {
         double cpx = s.ptX, cpy = s.ptY;
         if (clippedOut(l, lx, ly, cpx, cpy)) return null; // 古い clip の外
         SceneHit h;
-        if (!isValueControl(l)) {
+        if (!paintsValue(l)) {
             if (l.wantsScrollbars() && (h = hitScrollbars(l, lx, ly, cpx, cpy, s)) != null) return h;
             if (withinChildClip(l, lx, ly, cpx, cpy)) {
                 int kl = l.children.propagatedLayers;
@@ -358,10 +358,10 @@ public final class SceneHitTest {
                     : z < 0 ? (mask & SceneLayer.LAYER_NEG) != 0
                     : z > 0 && (mask & SceneLayer.LAYER_POSZ) != 0;
             if (matches) s.pushZ(child, ci, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy);
-            if (hoistOnly && !isValueControl(child) && (child.children.propagatedLayers & SceneLayer.LAYER_HOIST) != 0) {
+            if (hoistOnly && !paintsValue(child) && (child.children.propagatedLayers & SceneLayer.LAYER_HOIST) != 0) {
                 descendForZ(child, true, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, mask, s);
             }
-        } else if (!isValueControl(child)) {
+        } else if (!paintsValue(child)) {
             toLayerSpace(child, lx, ly, cpx, cpy, s);
             boolean inner = hoistOnly || (ci && withinChildClip(child, lx, ly, s.ptX, s.ptY));
             if (inner || child.passesOof()) descendForZ(child, inner, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, mask, s);
@@ -541,14 +541,14 @@ public final class SceneHitTest {
         if (k == StackingKind.BLOCK) {
             toLayerSpace(child, lx, ly, cpx, cpy, s);
             double lpx = s.ptX, lpy = s.ptY;
-            if (!isValueControl(child) && (child.children.propagatedLayers & SceneLayer.LAYER_BLOCK) != 0
+            if (!paintsValue(child) && (child.children.propagatedLayers & SceneLayer.LAYER_BLOCK) != 0
                     && withinChildClip(child, lx, ly, lpx, lpy)) {
                 SceneHit h = descendPass(child, lx, ly, cox, coy, portX, portY, portW, portH, lpx, lpy, PASS_BLOCK, s);
                 if (h != null) return h;
             }
             return hitSelf(child, lx, ly, cox, coy, lpx, lpy, s);
         }
-        if (k == StackingKind.INLINE && !isValueControl(child)
+        if (k == StackingKind.INLINE && !paintsValue(child)
                 && (child.children.propagatedLayers & SceneLayer.LAYER_BLOCK) != 0) {
             toLayerSpace(child, lx, ly, cpx, cpy, s);
             double lpx = s.ptX, lpy = s.ptY;
@@ -572,7 +572,7 @@ public final class SceneHitTest {
         if (k == StackingKind.FLOAT) {
             return hitPlain(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
         }
-        if ((k == StackingKind.BLOCK || k == StackingKind.INLINE) && !isValueControl(child)) {
+        if ((k == StackingKind.BLOCK || k == StackingKind.INLINE) && !paintsValue(child)) {
             toLayerSpace(child, lx, ly, cpx, cpy, s);
             double lpx = s.ptX, lpy = s.ptY;
             if (withinChildClip(child, lx, ly, lpx, lpy)) {
@@ -599,14 +599,14 @@ public final class SceneHitTest {
         if (k == StackingKind.INLINE) {
             toLayerSpace(child, lx, ly, cpx, cpy, s);
             double lpx = s.ptX, lpy = s.ptY;
-            if (!isValueControl(child) && (child.children.propagatedLayers & SceneLayer.LAYER_INLINE) != 0
+            if (!paintsValue(child) && (child.children.propagatedLayers & SceneLayer.LAYER_INLINE) != 0
                     && withinChildClip(child, lx, ly, lpx, lpy)) {
                 SceneHit h = hitInlinesPass(child, lx, ly, cox, coy, portX, portY, portW, portH, lpx, lpy, s);
                 if (h != null) return h;
             }
             return hitSelf(child, lx, ly, cox, coy, lpx, lpy, s);
         }
-        if (k == StackingKind.BLOCK && !isValueControl(child)) {
+        if (k == StackingKind.BLOCK && !paintsValue(child)) {
             toLayerSpace(child, lx, ly, cpx, cpy, s);
             double lpx = s.ptX, lpy = s.ptY;
             if (withinChildClip(child, lx, ly, lpx, lpy)) {
@@ -634,13 +634,13 @@ public final class SceneHitTest {
             return null;
         }
         if (k == StackingKind.POSITIONED) {
-            if (!isValueControl(child) && (child.children.propagatedLayers & SceneLayer.LAYER_POS0) != 0) {
+            if (!paintsValue(child) && (child.children.propagatedLayers & SceneLayer.LAYER_POS0) != 0) {
                 SceneHit h = pos0Below(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
                 if (h != null) return h;
             }
             return hitPlain(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
         }
-        return isValueControl(child) ? null : pos0Below(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
+        return paintsValue(child) ? null : pos0Below(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
     }
 
     /**
@@ -681,7 +681,7 @@ public final class SceneHitTest {
                                           float portX, float portY, float portW, float portH,
                                           double cpx, double cpy, HitScratch s) {
         StackingKind k = child.stackingKind;
-        if ((k == StackingKind.BLOCK || k == StackingKind.INLINE) && !isValueControl(child)) {
+        if ((k == StackingKind.BLOCK || k == StackingKind.INLINE) && !paintsValue(child)) {
             toLayerSpace(child, lx, ly, cpx, cpy, s);
             double lpx = s.ptX, lpy = s.ptY;
             SceneHit h;

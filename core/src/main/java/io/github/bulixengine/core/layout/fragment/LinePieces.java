@@ -17,6 +17,8 @@ final class LinePieces {
     float[] x = new float[8], w = new float[8];
     /** 片の前の空白の始まりの x（両端揃えの機会の位置。前に空白が無ければ NaN）。 */
     float[] gapAt = new float[8];
+    /** その空白の幅（{@code gapAt} が NaN なら読まない。あふれた行を切る容器の行だけが覚え、ほかは null。M8-16 ㉒）。 */
+    private float[] gapW;
     /** 行の末にハイフンで割って描く文字列と、それを付けた片（無ければ null。M8-6 ②。付くのは論理の順の最後の片だけ）。 */
     private String hyphen;
     private int hyphenPiece;
@@ -30,6 +32,11 @@ final class LinePieces {
     /** 揃えの部分木の添字（top / bottom の片が出るまで null で、無い片は -1）。 */
     private int[] tree;
 
+    /** {@code cuts} は、あふれた行を切る容器（{@code text-overflow}）の行か。 */
+    LinePieces(boolean cuts) {
+        if (cuts) gapW = new float[8];
+    }
+
     int size() {
         return box.size();
     }
@@ -39,7 +46,7 @@ final class LinePieces {
     }
 
     /** 片を足し、その添字を返す。 */
-    int add(BoxNode b, int s, int e, float px, float pw, float gap, byte va, float r, int t, TextRun.Metrics run) {
+    int add(BoxNode b, int s, int e, float px, float pw, float gap, float space, byte va, float r, int t, TextRun.Metrics run) {
         int k = box.size();
         if (k == start.length) grow(k * 2);
         box.add(b);
@@ -47,7 +54,7 @@ final class LinePieces {
         end[k] = e;
         x[k] = px;
         w[k] = pw;
-        gapAt[k] = gap;
+        gap(k, gap, space);
         raise[k] = r;
         align[k] = va;
         if (t >= 0 && tree == null) {
@@ -60,6 +67,17 @@ final class LinePieces {
         base[k] = run.glyphBase();
         descent[k] = run.glyphDescent();
         return k;
+    }
+
+    /** 片 {@code k} の前の空白の始まり {@code at}（無ければ NaN）と幅を置く。 */
+    void gap(int k, float at, float width) {
+        gapAt[k] = at;
+        if (gapW != null) gapW[k] = width;
+    }
+
+    /** 片 {@code k} の前の空白の幅（{@link LineEllipsis} だけが読む）。 */
+    float gapWidth(int k) {
+        return gapW[k];
     }
 
     /** 節 {@code b} の {@code start} からの片を、空白だけを挟んで続く直前の片へまとめられるなら、その添字（できなければ -1。タブはまとめない）。 */
@@ -76,12 +94,22 @@ final class LinePieces {
         w[k] = right - x[k];
     }
 
+    /** 片 {@code k} の末の空白 {@code [at, end)} を別の片にし（並びの最後に足す。視覚の順は {@link BidiLine} が持つ）、その添字を返す。 */
+    int split(int k, int at, TextRun.Metrics m) {
+        float tail = Math.min(w[k], m.advance(at, end[k]));
+        int added = add(box.get(k), at, end[k], x[k] + w[k] - tail, tail, Float.NaN, 0, align[k], raise[k], tree == null ? -1 : tree[k], m);
+        end[k] = at;
+        w[k] -= tail;
+        return added;
+    }
+
     private void grow(int c) {
         start = Arrays.copyOf(start, c);
         end = Arrays.copyOf(end, c);
         x = Arrays.copyOf(x, c);
         w = Arrays.copyOf(w, c);
         gapAt = Arrays.copyOf(gapAt, c);
+        if (gapW != null) gapW = Arrays.copyOf(gapW, c);
         raise = Arrays.copyOf(raise, c);
         above = Arrays.copyOf(above, c);
         height = Arrays.copyOf(height, c);
@@ -154,15 +182,15 @@ final class LinePieces {
 
     /**
      * 行の印（{@link LineFragment.Marks}）。{@code pieces} は行の最後の片（両端揃えで語に割った後も、ハイフンの片は終わりが同じ）、{@code atoms} は
-     * 行に置いた原子の数。
+     * 行に置いた原子の数、{@code cut} はあふれた行の切り方（{@link LineEllipsis}。切らなければ null）、{@code hangs} は箱の中の空白がぶら下がるか。
      */
-    LineFragment.Marks marks(boolean[] rtl, boolean[] atomRtl, LinePiece[] pieces, int atoms) {
+    LineFragment.Marks marks(boolean[] rtl, boolean[] atomRtl, LinePiece[] pieces, int atoms, LineCut cut, boolean hangs) {
         int at = -1;
         if (hyphen != null) {
             BoxNode b = box.get(hyphenPiece);
             for (int j = pieces.length - 1; j >= 0 && at < 0; j--) if (pieces[j].text() == b && pieces[j].end() == end[hyphenPiece]) at = j;
         }
-        return LineFragment.Marks.of(joined(rtl, pieces.length, atomRtl), at < 0 ? null : hyphen, at, pieces.length == 0 && atoms == 0 ? breakBox : null, breakAt);
+        return LineFragment.Marks.of(joined(rtl, pieces.length, atomRtl), at < 0 ? null : hyphen, at, pieces.length == 0 && atoms == 0 ? breakBox : null, breakAt, cut, hangs);
     }
 
     /** 片の印（どの片も左から右なら null）の後ろへ、原子の印を続けたもの（どれも左から右なら null）。 */

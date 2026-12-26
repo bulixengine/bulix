@@ -341,7 +341,7 @@ class DrawOpsTest {
     @Test
     void typedTextPropsRoundTripThroughTheMetaWordsAndDefaultsCarryNoWord() {
         var tp = new io.github.bulixengine.core.paint.model.TextProps(700, false, 0f, null, 100f, 1, false, 0f, 0,
-                io.github.bulixengine.core.paint.model.TextBlock.LINES);
+                io.github.bulixengine.core.paint.model.TextBlock.FIELD);
         DrawOpsBuilder b = new DrawOpsBuilder();
         DrawOpsBuilder.Hints with = new DrawOpsBuilder.Hints().parent("p", 0x5L).text(tp);
         b.add(ElementType.TEXT, 0, ImageFitMode.FILL, PaintKeys.keyOf(5, PaintParts.text(0)), 1f, 2f, 3f, 4f, "a", 5, 0, null, 0, 1f, 0f, 0f, 1f, 1f,

@@ -54,15 +54,19 @@ final class BoxSizing {
      */
     static Inline inFlowWidth(BoxNode node, ConstraintSpace space, BoxGeometry g, LayoutSession s) {
         if (!Float.isNaN(space.fixedWidth)) return new Inline(LayoutUnit.snap(space.fixedWidth), LayoutUnit.snap(g.mL));
-        Style st = node.style;
-        float cbw = space.availableWidth, avail = cbw - g.mL - g.mR;
-        float spec = g.specifiedWidth(node, cbw, avail, MinMaxContext.of(space.percentHeightBase), s);
-        if (Float.isNaN(spec) && ratioApplies(node)) { // aspect-ratio: 確定した高さから幅を決める
-            float hd = !Float.isNaN(space.fixedHeight) ? space.fixedHeight : g.specifiedHeight(st, space.percentHeightBase, s);
-            if (!Float.isNaN(hd)) spec = g.ratioWidth(st, g.clampHeight(st, hd, space.percentHeightBase, s), cbw, s);
-        }
-        float w = g.clampWidth(st, Float.isNaN(spec) ? Math.max(0, avail) : spec, cbw, s);
+        float cbw = space.availableWidth, spec = decidedWidth(node, space, g, s);
+        float w = g.clampWidth(node.style, Float.isNaN(spec) ? Math.max(0, cbw - g.mL - g.mR) : spec, cbw, s);
         return new Inline(LayoutUnit.snap(w), LayoutUnit.snap(marginLeft(g, cbw, w, space.containerRtl())));
+    }
+
+    /** 流れの中のブロック水準の箱の、使える幅に依らず決まる幅（指定の幅か、{@code aspect-ratio} と確定した高さ。挟む前）。無ければ NaN。 */
+    static float decidedWidth(BoxNode node, ConstraintSpace space, BoxGeometry g, LayoutSession s) {
+        Style st = node.style;
+        float cbw = space.availableWidth;
+        float spec = g.specifiedWidth(node, cbw, cbw - g.mL - g.mR, MinMaxContext.of(space.percentHeightBase), s);
+        if (!Float.isNaN(spec) || !ratioApplies(node)) return spec;
+        float hd = !Float.isNaN(space.fixedHeight) ? space.fixedHeight : g.specifiedHeight(st, space.percentHeightBase, s);
+        return Float.isNaN(hd) ? Float.NaN : g.ratioWidth(st, g.clampHeight(st, hd, space.percentHeightBase, s), cbw, s);
     }
 
     /**

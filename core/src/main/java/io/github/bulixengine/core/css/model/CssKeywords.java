@@ -119,8 +119,6 @@ public final class CssKeywords {
 
     public enum TextTransform implements Keyword { NONE, CAPITALIZE, UPPERCASE, LOWERCASE }
 
-    public enum TextOverflow implements Keyword { CLIP, ELLIPSIS }
-
     public enum OverflowWrap implements Keyword { NORMAL, ANYWHERE, BREAK_WORD }
 
     public enum FontStyle implements Keyword { NORMAL, ITALIC, OBLIQUE }

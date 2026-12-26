@@ -6,8 +6,6 @@ import io.github.bulixengine.common.input.EditLines.Spot;
 import io.github.bulixengine.common.input.EditText.Cut;
 import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.common.view.PanelSpace;
-import io.github.bulixengine.core.box.BoxKind;
-import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.WritingModes;
 import io.github.bulixengine.core.dom.node.EditableDom;
@@ -101,55 +99,33 @@ final class HostEditor implements TargetEditor {
         }
     }
 
-    /** 最後に置いたキャレットの、DOM の境界点では表せない分（折り返しのどちらの行に立つか・上下の移動が目指す位置）。選択が動けば効かない。 */
-    private record Kept(DomPoint at, Spot spot) { }
-
     private final EngineView view;
+    private final EditReader reader;
     final DomInputEvents events;
     final EditHistory history;
     /** 続いている変換（無ければ null）。 */
     private final Supplier<Composition> composing;
-    /** 最後に読んだ平文（箱の同じ部分を次に使う。フォーカスが離れたら捨てる）。 */
-    @Nullable
-    private EditText text;
-    @Nullable
-    private Kept kept;
 
-    HostEditor(EngineView view, EditHistory history, Supplier<Composition> composing) {
+    HostEditor(EngineView view, EditReader reader, EditHistory history, Supplier<Composition> composing) {
         this.view = view;
+        this.reader = reader;
         this.events = new DomInputEvents(view);
         this.history = history;
         this.composing = composing;
     }
 
-    /** フォーカスが編集の根から離れた: 読んだ平文を捨てる。 */
-    void leave() {
-        text = null;
-        kept = null;
-    }
-
     // ---- 読む ----
 
-    /** {@code host} の今の平文（未反映の変更があれば組んでから。描かれていなければ null）。 */
+    /** {@code host} の今の平文（{@link EditReader#read}）。 */
     @Nullable
     EditText read(HtmlNode host) {
-        view.queryFrame();
-        return shown(host);
+        return reader.read(host);
     }
 
-    /** {@code host} の、直近に組んだ平文。 */
-    @Nullable
-    private EditText shown(HtmlNode host) {
-        BoxNode box = view.inputState().events.shows(host) ? view.boxOf(host) : null; // よその文書へ移った編集の根には触れない
-        if (box == null || box.kind == BoxKind.NONE) return null;
-        return text = EditText.of(box, text);
-    }
-
-    /** 状態の問いのための {@link #read}: 組むのは、編集の根の中か祖先に変更があるときだけ。 */
+    /** 状態の問いのための {@link #read}（{@link EditReader#peek}）。 */
     @Nullable
     EditText peek(HtmlNode host) {
-        view.queryFrame(host);
-        return shown(host);
+        return reader.peek(host);
     }
 
     /** ビューの今の文書（編集の根から引かない。受け手が根を別のビューへ移すと、そのビューの文書になる）。 */
@@ -167,9 +143,7 @@ final class HostEditor implements TargetEditor {
 
     /** 選択の動く端の、キャレットの場所。 */
     private Spot focusSpot(EditText now, HtmlSelection sel) {
-        DomPoint p = DomSelectionNav.focusPoint(sel);
-        int at = now.offsetOf(p);
-        return kept != null && kept.at.equals(p) && kept.spot.at() == at ? kept.spot : new Spot(at);
+        return reader.spot(now, DomSelectionNav.focusPoint(sel));
     }
 
     /** 選択を {@code in} に替える編集の範囲（編集できる所に無ければ null）。 */
@@ -194,7 +168,7 @@ final class HostEditor implements TargetEditor {
     private void put(DomPoint p, Spot spot, HtmlSelection sel, boolean extend) {
         if (extend) sel.extend(p.node(), p.offset());
         else sel.collapse(p.node(), p.offset());
-        kept = new Kept(p, spot);
+        reader.keep(p, spot);
     }
 
     // ---- 編集 ----
@@ -360,7 +334,7 @@ final class HostEditor implements TargetEditor {
     }
 
     /** 画面の矢印のキーの、位置 {@code at} の行での向き: 行の中を前（-1）か後ろ（1）へ、または前の行（-2）か後ろの行（2）へ。 */
-    private static int arrow(EditText now, int at, int key) {
+    static int arrow(EditText now, int at, int key) {
         Style style = now.place(at).block().box.style;
         int flow = WritingModes.flowOf(style.inherited.writingMode), dir = key == KeyCodes.LEFT || key == KeyCodes.UP ? -1 : 1;
         if (WritingModes.isVertical(flow) != (key == KeyCodes.UP || key == KeyCodes.DOWN)) return WritingModes.blockFromRight(flow) ? -2 * dir : 2 * dir;
@@ -510,7 +484,7 @@ final class HostEditor implements TargetEditor {
 
     @Override
     public EditSnapshot snapshot(HtmlNode host, float[] caret) {
-        EditText now = shown(host);
+        EditText now = reader.shown(host);
         Selected sel = selected(host);
         int a = now.offsetOf(sel.anchor()), b = now.offsetOf(sel.focus()), start = Math.min(a, b), end = Math.max(a, b), n = EditSnapshot.AROUND;
         Composition c = composing(host);

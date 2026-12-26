@@ -65,7 +65,7 @@ public final class StandardElements {
         put(m, replaced("select", ElementRole.SELECT, ReplacedContent.SELECT, ElementPart.SELECT).withControl(ControlKind.SELECT).withFocus(Focus.ALWAYS)
                 .withClickActivated().withCapturesPress());
         put(m, plain("textarea", ElementRole.TEXTAREA).withControl(ControlKind.TEXTAREA).withFragmented(false).withoutPseudos()
-                .withFocus(Focus.ALWAYS).withPart(ElementPart.TEXTAREA).withHitTarget().withCapturesPress());
+                .withFocus(Focus.ALWAYS).withHitTarget().withCapturesPress());
         put(m, replaced("progress", ElementRole.PROGRESS, ReplacedContent.GAUGE, ElementPart.GAUGE).withPseudos().withoutHitTarget());
         // 置換の画像とメディア
         put(m, replaced("img", ElementRole.IMG, ReplacedContent.IMAGE, ElementPart.MEDIA));

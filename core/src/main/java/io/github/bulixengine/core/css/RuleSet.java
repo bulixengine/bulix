@@ -76,7 +76,10 @@ public final class RuleSet implements Iterable<StyleRule> {
      * {@code counter()} / {@code counters()}）。UA の暗黙の {@code list-item} だけなら使わない扱い（番号は {@code MarkerBoxes#renumber} が
      * 数える。作者が {@code list-item} を増減・設定する文書は {@code Counters} が数える。M8-16 ⑧）。{@code content} の引用符の語
      * （{@code open-quote}・{@code close-quote}・{@code no-open-quote}・{@code no-close-quote}）も同じ扱い: 引用符の入れ子の深さは
-     * カウンタと同じく文書順に積み上がる（CSS Generated Content 3 §2.1。M8-16 ⑪。以前は祖先の {@code q} の数で近似した）。
+     * カウンタと同じく文書順に積み上がる（CSS Generated Content 3 §2.1。M8-16 ⑪。以前は祖先の {@code q} の数で近似した）。{@code <q>} の UA の
+     * 引用符の片側だけを替える規則（{@code q::after} だけの {@code content}。対にならなくなる）も同じ扱いで、両側を替える規則（よくあるリセットの
+     * {@code q:before, q:after { content: none }}）は対のままなので数えない。疑似要素を
+     * {@code list-item} にする規則も同じ扱い: 要素の項目と混ざって数えるので、子の並びだけでは数え直せない（M8-16 ㉑）。
      */
     public boolean usesCounters() { return (derived().facts & USES_COUNTERS) != 0; }
 
@@ -99,7 +102,7 @@ public final class RuleSet implements Iterable<StyleRule> {
     }
 
     private static Derived derive(List<StyleRule> rules) {
-        int facts = 0, interactiveCount = 0;
+        int facts = 0, interactiveCount = 0, replaced = 0;
         for (StyleRule rule : rules) {
             if ((rule.stateMask & ElementState.INTERACTIVE_MASK) != 0) interactiveCount++;
             Selector selector = rule.parsedSelector();
@@ -109,7 +112,11 @@ public final class RuleSet implements Iterable<StyleRule> {
             if (rule.startingStyle) facts |= USES_STARTING;
             boolean ua = rule.specificity != null && rule.specificity.origin() == StyleSheet.CascadeOrigin.USER_AGENT;
             for (var e : rule.properties.entrySet()) facts |= declarationFacts(e.getKey(), e.getValue(), ua);
+            if (selector.pseudoElement() == null) continue;
+            if (listItem(rule.properties.get(CssProperty.DISPLAY))) facts |= USES_COUNTERS;
+            if ("q".equals(selector.subject().tag) && rule.properties.containsKey(CssProperty.CONTENT)) replaced |= selector.isAfter() ? 2 : 1;
         }
+        if (replaced == 1 || replaced == 2) facts |= USES_COUNTERS;
         StyleRule[] interactive = new StyleRule[interactiveCount];
         int i = 0;
         for (StyleRule rule : rules) if ((rule.stateMask & ElementState.INTERACTIVE_MASK) != 0) interactive[i++] = rule;
@@ -130,6 +137,10 @@ public final class RuleSet implements Iterable<StyleRule> {
         }
         if (property.equals("text-transform") && value.toLowerCase(Locale.ROOT).contains("capitalize")) facts |= USES_CAPITALIZE;
         return facts;
+    }
+
+    private static boolean listItem(String display) {
+        return display != null && display.toLowerCase(Locale.ROOT).contains("list-item");
     }
 
     /** 値が引用符の語（{@code open-quote}・{@code close-quote} と {@code no-} の付く形）を含むか。 */

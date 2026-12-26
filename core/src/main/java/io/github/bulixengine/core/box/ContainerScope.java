@@ -7,6 +7,7 @@ import io.github.bulixengine.core.css.model.ElementState;
 import io.github.bulixengine.core.css.model.SiblingHasScan;
 import io.github.bulixengine.core.css.model.StateLookup;
 import io.github.bulixengine.core.dom.InteractionState;
+import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
 import java.util.ArrayList;
@@ -56,6 +57,18 @@ final class ContainerScope implements StateLookup {
     void pop() {
         nodes.removeLast();
         styles.removeLast();
+    }
+
+    /** 今の節（列の末尾）を囲む {@code <q>} の数（{@link Quotes}）。 */
+    int quotes() {
+        int n = 0;
+        for (int i = nodes.size() - 2; i >= 0; i--) if (nodes.get(i).is(ElementRole.QUOTE)) n++;
+        return n;
+    }
+
+    /** 今の節（列の末尾）の親の言語（無ければ null）。 */
+    String parentLanguage() {
+        return styles.size() < 2 ? null : styles.get(styles.size() - 2).inherited.language;
     }
 
     @Override

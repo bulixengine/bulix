@@ -25,7 +25,7 @@ final class SceneHitGeometry {
         if (s.ctx.accept() != null && !s.ctx.accept().test(l)) return null;
         int bar = 4;
         float curX = s.scroll.scrollX(l), curY = s.scroll.scrollY(l);
-        if (l.scrollWidth > l.w + 2f && l.w > 12f) {
+        if (l.userScrollsX() && l.scrollWidth > l.w + 2f && l.w > 12f) {
             float tx = lx + l.bL + 2f, ty = ly + l.h - l.bB - bar - 2f;
             float tw = l.w - l.bL - l.bR - 4f;
             float thumbW = Math.round(Math.max(12f, tw * (l.w / l.scrollWidth)));
@@ -38,7 +38,7 @@ final class SceneHitGeometry {
                 return new SceneHit(l, px - tx, py - ty, "_sb_ht", tx, ty, null);
             }
         }
-        if (l.scrollHeight > l.h + 2f && l.h > 12f) {
+        if (l.userScrollsY() && l.scrollHeight > l.h + 2f && l.h > 12f) {
             float tx = lx + l.w - l.bR - bar - 2f, ty = ly + l.bT + 2f;
             float th = l.h - l.bT - l.bB - 4f;
             float thumbH = Math.round(Math.max(12f, th * (l.h / l.scrollHeight)));
@@ -176,8 +176,8 @@ final class SceneHitGeometry {
         return !l.contentVisibilityAuto() || dyn.scroll.nearViewport(lx, ly, l.w, l.h);
     }
 
-    static boolean isValueControl(SceneLayer l) {
-        return l.def.valueControl();
+    static boolean paintsValue(SceneLayer l) {
+        return l.def.paintsValue();
     }
 
     static boolean withinChildClip(SceneLayer l, float lx, float ly, double px, double py) {

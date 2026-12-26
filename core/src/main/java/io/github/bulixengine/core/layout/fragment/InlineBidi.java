@@ -19,6 +19,9 @@ import io.github.bulixengine.core.text.model.BidiFormat;
  * 段を求めず null（行は論理の順のまま。費用は文字の走査 1 回）。</p>
  */
 final class InlineBidi {
+    /** 畳まれて無くなった空白の代わりに段落に置く字（位置を変えず、向きも持たない U+200B）。 */
+    private static final char COLLAPSED = 0x200B;
+
     private final String text;
     private final byte[] levels;
     /** 項目ごとの段落での位置（文字の節・原子はその字、インライン要素の開始は内容の始まり。他は -1）。 */
@@ -45,6 +48,7 @@ final class InlineBidi {
         sb.append(BidiText.opening(wrap, rtl));
         Reopen reopen = new Reopen();
         reopen.push(BidiText.opening(wrap, rtl), BidiText.closing(wrap));
+        boolean spaced = true; // 前の字が畳まれる空白か（段落の頭も同じ）。続く節の頭の空白は畳まれて無くなり、並びに関わらない（CSS Text 3 §4.1.1）
         for (int i = 0; i < items.size; i++) {
             BoxNode n = items.box(i);
             offsets[i] = -1;
@@ -53,15 +57,21 @@ final class InlineBidi {
                     offsets[i] = sb.length();
                     for (int nl = n.text.indexOf('\n'); nl >= 0; nl = n.text.indexOf('\n', nl + 1)) reopen.at(sb.length() + nl);
                     sb.append(n.text);
+                    if (n.text.isEmpty()) continue;
+                    boolean collapses = n.style.facts.whiteSpace.collapses();
+                    if (collapses && spaced && n.text.charAt(0) == ' ') sb.setCharAt(offsets[i], COLLAPSED);
+                    spaced = collapses && n.text.charAt(n.text.length() - 1) == ' ';
                 }
                 case InlineItems.SPLIT -> sb.append(' ');
                 case InlineItems.BREAK -> {
                     reopen.at(sb.length());
                     sb.append('\n');
+                    spaced = true;
                 }
                 case InlineItems.ATOM -> {
                     offsets[i] = sb.length();
                     sb.append(InlineFlow.ATOM_CHAR);
+                    spaced = false;
                 }
                 case InlineItems.OPEN -> {
                     String open = BidiText.opening(mode(n), LineAlign.rtl(n.style));
@@ -73,7 +83,7 @@ final class InlineBidi {
                     sb.append(BidiText.closing(mode(n)));
                     reopen.pop();
                 }
-                default -> { } // 流れの外の箱・<wbr> は段落に字を置かない
+                default -> { } // 流れの外の箱・float・<wbr> は段落に字を置かない
             }
         }
         sb.append(BidiText.closing(wrap));
@@ -195,25 +205,14 @@ final class InlineBidi {
     }
 
     /**
-     * 段落の位置 {@code at} より前で最初の、書式文字でない字の段（要素の境目の前の畳まれた空白・原子の前の空白の段。書式文字の段は
-     * 並べ替えに使わない）。前に字が無ければ基底の段。
-     */
-    byte before(int at) {
-        for (int i = Math.min(at, text.length()) - 1; i >= 0; i--) {
-            if (!BidiFormat.is(text.charAt(i))) return levels[i];
-        }
-        return base;
-    }
-
-    /**
      * 段落の位置 {@code o} から始まる文字の節 {@code t} の、{@code from} から始まる段の続く範囲の終わり（{@code to} まで）。書式文字は前後の
-     * 範囲に含める（行を組む側の片の割り方と {@link TextRun.Metrics#advance} の測り方が同じ範囲を使う）。
+     * 範囲に含める（同じ段の字の間に挟まる分離の境目では分ける。行を組む側の片の割り方と {@link TextRun.Metrics#advance} の測り方が同じ範囲を使う）。
      */
     int runEnd(String t, int o, int from, int to) {
         int i = firstStrong(t, from, to); // 先頭の書式文字の連なりは範囲に含める
         byte lv = at(o + i);
         int b = i + 1;
-        while (b < to && (at(o + b) == lv || BidiFormat.is(t.charAt(b)))) b++;
+        while (b < to && (at(o + b) == lv || BidiFormat.is(t.charAt(b))) && !divides(o + b, lv)) b++;
         return b;
     }
 
@@ -231,9 +230,37 @@ final class InlineBidi {
     /** 段落の位置 {@code o} から始まる文字の節の {@code [from, to)} の字が全て段 {@code level} か（書式文字は数えない）。 */
     boolean uniform(int o, int from, int to, byte level) {
         if (o < 0) return level == base;
+        boolean begun = false;
         for (int i = from; i < to; i++) {
-            if (levels[o + i] != level && !BidiFormat.is(this.text.charAt(o + i))) return false;
+            boolean format = BidiFormat.is(this.text.charAt(o + i));
+            if (format ? begun && divides(o + i, level) : levels[o + i] != level) return false;
+            begun |= !format;
         }
         return true;
+    }
+
+    /** 段落の位置 {@code at} の字が、段 {@code level} の連なりを分ける分離の書式文字か（その字の段は囲む側の段で、中の段より低い）。 */
+    private boolean divides(int at, byte level) {
+        return isolate(at) && levels[at] < level;
+    }
+
+    private boolean isolate(int at) {
+        char c = text.charAt(at);
+        return c >= 0x2066 && c <= 0x2069;
+    }
+
+    /**
+     * 段落の位置 {@code from} で終わる行の項目と {@code at} から始まる項目を分ける分離の書式文字（2 つの間と、後の項目の頭）の、最も低い段
+     * （無ければ -1。{@link BidiLine#cut}）。
+     */
+    byte cut(int from, int at) {
+        byte low = -1;
+        for (int i = Math.max(from, 0); i < at; i++) low = lower(low, i);
+        for (int i = Math.max(at, 0); i < text.length() && BidiFormat.is(text.charAt(i)); i++) low = lower(low, i);
+        return low;
+    }
+
+    private byte lower(byte low, int at) {
+        return isolate(at) && (low < 0 || levels[at] < low) ? levels[at] : low;
     }
 }

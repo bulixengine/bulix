@@ -2,6 +2,7 @@
 # 鍵 | 分類 | 理由。鍵は io/github/bulixengine/ からの相対パス#欄。型で安全な欄（volatile・Atomic・Concurrent* ほか）も載せる。
 # 分類: IMMUTABLE_TABLE / PURE_MEMO / PROCESS_RESOURCE / HOST_CONFIG / CONTEXT_SEAM / THREAD_SCOPE / LOCKED / DIAGNOSTIC / PENDING（要対処。0 でなければならない）。
 # ビュー（UiView）や描画器・文脈に閉じるべき状態は載せずに直す（M4-2 で補間の状態・診断の数・タイマーの番号・描画器の切り替えを直した）。M6 の「グローバルな可変の static 0」はこの表の分類で判定する
+core/box/Quotes.java#BY_LANGUAGE | IMMUTABLE_TABLE | 言語ごとの quotes: auto の引用符（M8-16）。静的初期化で作った不変の表
 core/css/ColorParser.java#NAMED_COLORS | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
 core/css/ComputedStyle.java#INITIALS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/css/ComputedStyle.java#INITIAL_KEYWORDS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
@@ -58,6 +59,7 @@ common/document/SheetLoader.java#SHEET_TEMPLATES | PURE_MEMO | 同じ本文・�
 common/host/EnginePrewarm.java#started | PROCESS_RESOURCE | プロセスに 1 回だけの下準備（クラスの読み込みと JIT）の進み。synchronized の中でだけ触る
 core/EngineContext.java#SCOPED | THREAD_SCOPE | このスレッドで走っている面の文脈（runWith の間だけ置く）
 core/css/GlyphUnits.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
+core/css/ShorthandExpanders.java#WHITE_SPACES | IMMUTABLE_TABLE | white-space の古い語と、その畳み方・折り返すか（M8-16 ⑲）。静的初期化で作った後は読むだけの表
 core/dom/BindingHooks.java#source | CONTEXT_SEAM | EngineContext が静的初期化で 1 回だけ結ぶ、このスレッドの文脈の翻訳・JSON 解析を引く口（層の逆転）
 core/dom/parser/CharacterReferences.java#table | IMMUTABLE_TABLE | 名前つき文字参照の表。初めて使うときに 1 回だけ読み込み、その後は読むだけ
 core/dom/parser/HtmlParser.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ

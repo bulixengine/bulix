@@ -85,18 +85,9 @@ class StandaloneEditingTest {
     }
 
     @Test
-    void multilineEnterAndVerticalMovement() {
-        TextEditing.State s = new TextEditing.State(0);
+    void enterBreaksTheLineOnlyInAMultilineField() {
+        TextEditing.State s = new TextEditing.State(7);
         String t = "ab\ncdef\ng";
-        s.set(6, false); // "cdef" の 'e' の前（行頭から 3 → 列 3）
-        apply(s, t, GLFW.GLFW_KEY_UP, 0, true);
-        assertEquals(2, s.caret(), "短い上の行では行末へ");
-        apply(s, t, GLFW.GLFW_KEY_DOWN, 0, true);
-        assertEquals(5, s.caret(), "列 2 を保って下へ");
-        apply(s, t, GLFW.GLFW_KEY_HOME, 0, true);
-        assertEquals(3, s.caret());
-        apply(s, t, GLFW.GLFW_KEY_END, 0, true);
-        assertEquals(7, s.caret());
         TextEditing.Result r = TextEditing.key(s, t, GLFW.GLFW_KEY_ENTER, 0, true);
         assertEquals("ab\ncdef\n\ng".length(), r.text().length());
         assertFalse(TextEditing.key(s, t, GLFW.GLFW_KEY_ENTER, 0, false).handled(), "1 行の欄の Enter は欄では使わない");

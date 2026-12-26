@@ -13,20 +13,23 @@ import java.util.List;
  * 段落の双方向の段（{@link InlineBidi}）の 3 つが同じ列を先頭から読む（以前は 3 つがそれぞれ箱の木を再帰で辿り、辿り方の規則を写していた）。
  *
  * <p>項目の種類: 文字の節 {@link #TEXT}・インライン要素の開始 {@link #OPEN} と終了 {@link #CLOSE}・インライン水準の原子 {@link #ATOM}・
- * {@code <br>} {@link #BREAK}・{@code <wbr>} {@link #WBR}・流れの外の箱 {@link #OOF}・行を割るブロックと float {@link #SPLIT}
- * （CSS 2.1 §9.2.1.1）。{@code display: contents} は項目を作らず中身を続けて並べ、{@code display: none} は並べない。
+ * {@code <br>} {@link #BREAK}・{@code <wbr>} {@link #WBR}・流れの外の箱 {@link #OOF}・行を割るブロック {@link #SPLIT}
+ * （CSS 2.1 §9.2.1.1）・行の中で置く float {@link #FLOAT}（行を割らず、折り返しの機会も作らない。{@link LineFloats}。M8-16 ⑱）。
+ * {@code display: contents} は項目を作らず中身を続けて並べ、{@code display: none} は並べない。
  * {@link #whiteSpace} は項目の親（インラインの持ち主）の {@code white-space}（原子の前後と {@code <wbr>} の機会を決める）。</p>
  *
  * <p>区間（インラインの中のブロックで割った内容。区間 {@code k} は {@code k} 番目の {@link #SPLIT} の後ろ）は添字の範囲
  * {@code [segmentStart(k), segmentEnd(k))} で、区間の頭で開いているインライン要素は {@link #openAt} の続き。</p>
  */
 final class InlineItems {
-    static final byte TEXT = 0, OPEN = 1, CLOSE = 2, ATOM = 3, BREAK = 4, WBR = 5, OOF = 6, SPLIT = 7;
+    static final byte TEXT = 0, OPEN = 1, CLOSE = 2, ATOM = 3, BREAK = 4, WBR = 5, OOF = 6, SPLIT = 7, FLOAT = 8;
+    /** {@link #code} の種類のビットの数。 */
+    private static final int KIND_BITS = 4;
 
     private static final int[] NO_SPLITS = new int[0];
 
     /**
-     * 項目ごとの種類（下の 3 ビット）と、対になる項目の添字 + 1（上のビット。{@link #OPEN} は自分の {@link #CLOSE}、{@link #CLOSE} は自分の
+     * 項目ごとの種類（下の {@link #KIND_BITS} ビット）と、対になる項目の添字 + 1（上のビット。{@link #OPEN} は自分の {@link #CLOSE}、{@link #CLOSE} は自分の
      * {@link #OPEN}。他は 0）。1 本の配列に詰める（IFC を組むたびに作るので、物と配列の数を減らす。容量は子の数から始め、足りなければ倍）。
      */
     private int[] code;
@@ -71,12 +74,12 @@ final class InlineItems {
 
     /** {@code open}（{@link #OPEN}）と {@code close}（{@link #CLOSE}）を対にする。 */
     void pair(int open, int close) {
-        code[open] |= (close + 1) << 3;
-        code[close] |= (open + 1) << 3;
+        code[open] |= (close + 1) << KIND_BITS;
+        code[close] |= (open + 1) << KIND_BITS;
     }
 
     byte kind(int i) {
-        return (byte) (code[i] & 7);
+        return (byte) (code[i] & (1 << KIND_BITS) - 1);
     }
 
     BoxNode box(int i) {
@@ -125,7 +128,7 @@ final class InlineItems {
         int n = 0;
         int[] out = new int[4];
         for (int i = 0; i < at; i++) {
-            if (kind(i) == OPEN && (code[i] >>> 3) - 1 >= at) {
+            if (kind(i) == OPEN && (code[i] >>> KIND_BITS) - 1 >= at) {
                 if (n == out.length) out = Arrays.copyOf(out, n * 2);
                 out[n++] = i;
             }
@@ -141,11 +144,16 @@ final class InlineItems {
     }
 
     /**
-     * 行を割る箱（インラインの内容の中にある、流れの外でないブロック水準の箱）か。float も割る: 持ち主のブロックの流れが、直下の float と
-     * 同じく行の連なりの間に float として置く（M8-5 ③）。
+     * 改行（{@code <br>} の項目 {@code i}・改行を保った文字の項目 {@code i} の {@code at} 番目の字）の直後に続けて閉じるインライン要素の数。その
+     * 終了端は改行と同じ行に入る（M8-16 ⑲）。改行の後ろに同じ項目の字があれば 0。
      */
+    int closingAfterBreak(int i, int at) {
+        return kind(i) == TEXT && at < box(i).text.length() - 1 ? 0 : closingAfter(i);
+    }
+
+    /** 行を割る箱（インラインの内容の中にある、流れの中のブロック水準の箱。流れの外の箱と float は割らない）か。 */
     static boolean splits(BoxNode n) {
-        return n.kind.blockLevel() && !n.outOfFlowPositioned();
+        return n.kind.blockLevel() && !n.outOfFlowPositioned() && !Floats.is(n);
     }
 
     /** 流れの外の箱 {@code n} の元の {@code display}（ブロック化の前の算出値）がインライン水準か（宣言なしの初期値は inline）。 */
@@ -154,13 +162,13 @@ final class InlineItems {
         return d == null || d.outer() == io.github.bulixengine.core.css.model.DisplayOutside.INLINE;
     }
 
-    /** インライン要素（{@code display: contents} を含む）として中へ降りる箱か（文字・原子・行を割る箱・流れの外の箱でないもの）。 */
+    /** インライン要素（{@code display: contents} を含む）として中へ降りる箱か（文字・原子・ブロック水準の箱・流れの外の箱でないもの）。 */
     static boolean descends(BoxNode k) {
-        return k.kind != BoxKind.NONE && k.kind != BoxKind.TEXT && !k.kind.atomicInline() && !k.outOfFlowPositioned() && !splits(k);
+        return k.kind != BoxKind.NONE && k.kind != BoxKind.TEXT && !k.kind.atomicInline() && !k.outOfFlowPositioned() && !k.kind.blockLevel();
     }
 
     /**
-     * インライン要素 {@code n} の内容にある行を割る箱（ブロック・float）を、文書の順に {@code out} へ足す（項目の列と同じ規則）。{@code rel} には
+     * インライン要素 {@code n} の内容にある行を割るブロックを、文書の順に {@code out} へ足す（項目の列と同じ規則）。{@code rel} には
      * 同じ順に、箱を囲むインライン要素（{@code n} を含む）の相対位置のずれの和 {dx, dy}（無ければ null）を足す: 相対位置のインラインのずれは
      * 中のブロックにも掛かる（CSS 2.1 §9.2.1.1。M8-16 ⑮）。% の基準は行の持ち主の内容ボックス {@code cbw}・{@code cbh}（行の中の箱と同じ）。
      */

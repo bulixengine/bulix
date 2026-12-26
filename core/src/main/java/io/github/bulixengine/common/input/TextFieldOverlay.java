@@ -13,12 +13,13 @@ import io.github.bulixengine.core.text.model.FontStyle;
 
 
 /**
- * テキスト欄（{@code <input>} / {@code <textarea>}）の編集の見た目（選択範囲・キャレット・IME の未確定文字）を重ね描きの命令（{@link OverlayOps}）として作り、
+ * 1 行の入力欄（{@code <input>}）の編集の見た目（選択範囲・キャレット・IME の未確定文字）を重ね描きの命令（{@link OverlayOps}）として作り、
  * 点からキャレットの位置を求める。
  *
  * <p>欄の文字はコアの描画（{@code TextRaster}）が、欄の項目の左上から {@link #PAD} だけ内側に、{@link #face} の書体で描く。
  * ここも同じ書体・同じ原点で位置を決めるので、描いた文字とキャレットがずれない。スタンドアロンのビュー（{@code StandaloneHost}）と
- * Minecraft の MOD の画面が、この同じ計算を使う（M3a で MOD の旧レンダラの欄の描き方を撤去した）。
+ * Minecraft の MOD の画面が、この同じ計算を使う（M3a で MOD の旧レンダラの欄の描き方を撤去した）。{@code <textarea>} の中身は文書の流れに組むので、
+ * 組んだ行から求める（{@link AreaLines}。M8-16 ⑳）。
  */
 public final class TextFieldOverlay {
 
@@ -52,12 +53,8 @@ public final class TextFieldOverlay {
         return loc.style().typed().facts.fontStyle;
     }
 
-    private static float lineHeight(SceneLocation loc, FontStyle style) {
-        return loc.lineHeightPx() > 0f ? loc.lineHeightPx() : style.fontSizePx() * 1.2f;
-    }
-
     /**
-     * 欄の最初の行の字の上端（文書の座標）: 描いた文字と同じく、レイアウトが記録したベースライン（{@link SceneLocation#textBaseline}。M8-8 ⑤）
+     * 欄の字の上端（文書の座標）: 描いた文字と同じく、レイアウトが記録したベースライン（{@link SceneLocation#textBaseline}。M8-8 ⑤）
      * から ascent だけ上。記録が無ければ（縦書きの流れの部品）内側の上端（描画も字の上端を項目の上端に置く）。
      */
     private static float glyphTop(SceneLocation loc, OutlineFontFace face, FontStyle style) {
@@ -65,46 +62,33 @@ public final class TextFieldOverlay {
         return Float.isNaN(base) ? loc.y() + loc.bT() : loc.y() + base - face.ascent(style);
     }
 
-    /** 点（文書の座標）の下の文字の位置（{@code text} の添字）。 */
-    public static int caretAt(SceneLocation loc, OutlineFontFace face, String text, boolean multiline, double px, double py) {
-        FontStyle st = style(loc);
-        return caretAtRect(st, loc.x() + loc.bL(), glyphTop(loc, face, st), lineHeight(loc, st), face, text, multiline, px, py);
-    }
-
-    private static int caretAtRect(FontStyle style, float rx, float top, float lineH,
-                                   OutlineFontFace face, String text, boolean multiline, double px, double py) {
-        if (!multiline) return OutlineFontFace.nearestBoundary(text, face.positions(text, style), px - (rx + PAD));
-        String[] lines = text.split("\n", -1);
-        int row = Math.max(0, Math.min(lines.length - 1, (int) Math.floor((py - top) / lineH)));
-        int offset = 0;
-        for (int i = 0; i < row; i++) offset += lines[i].length() + 1;
-        return offset + OutlineFontFace.nearestBoundary(lines[row], face.positions(lines[row], style), px - (rx + PAD));
+    /** 横の位置 {@code px}（文書の座標）に最も近い文字の位置（{@code text} の添字）。 */
+    public static int caretAt(SceneLocation loc, OutlineFontFace face, String text, double px) {
+        return OutlineFontFace.nearestBoundary(text, face.positions(text, style(loc)), px - (loc.x() + loc.bL() + PAD));
     }
 
     /** 選択も未確定文字も無い、キャレットだけの見た目（ホストが自分の編集の状態から作るとき。詰めた重ね描きの命令）。 */
-    public static DrawOps caret(String key, SceneLocation loc, OutlineFontFace face, String text, boolean multiline, int caret) {
+    public static DrawOps caret(String key, SceneLocation loc, OutlineFontFace face, String text, int caret) {
         OverlayOps out = new OverlayOps();
-        build(out, key, loc, face, text, multiline, new TextEditing.State(Math.max(0, Math.min(text.length(), caret))));
+        build(out, key, loc, face, text, new TextEditing.State(Math.max(0, Math.min(text.length(), caret))));
         return out.build();
     }
 
     /**
-     * 選択範囲（行ごとの矩形）・キャレット・IME の未確定文字を重ね描き {@code out} へ足す（M3b-4.30b。以前は値の項目の列を返した）。
+     * 選択範囲・キャレット・IME の未確定文字を重ね描き {@code out} へ足す（M3b-4.30b。以前は値の項目の列を返した）。
      * {@code key} は項目の ID の頭（欄の要素の ID）。
      *
-     * @param loc       欄の要素の位置（画面の上の位置）
-     * @param text      欄の今の値
-     * @param multiline textarea なら true
-     * @param st        キャレット・選択・未確定文字
+     * @param loc  欄の要素の位置（画面の上の位置）
+     * @param text 欄の今の値
+     * @param st   キャレット・選択・未確定文字
      */
-    public static void build(OverlayOps out, String key, SceneLocation loc, OutlineFontFace face, String text, boolean multiline,
-                             TextEditing.State st) {
-        build(out, key, loc, face, text, multiline, st, true);
+    public static void build(OverlayOps out, String key, SceneLocation loc, OutlineFontFace face, String text, TextEditing.State st) {
+        build(out, key, loc, face, text, st, true);
     }
 
     /** {@code showCaret} が false ならキャレットだけ描かない（点滅の消灯時）。 */
-    public static void build(OverlayOps out, String key, SceneLocation loc, OutlineFontFace face, String text, boolean multiline,
-                             TextEditing.State st, boolean showCaret) {
+    public static void build(OverlayOps out, String key, SceneLocation loc, OutlineFontFace face, String text, TextEditing.State st,
+                             boolean showCaret) {
         FontStyle style = style(loc);
         float rx = loc.x() + loc.bL(), ry = loc.y() + loc.bT();
         float rw = Math.max(0f, loc.w() - loc.bL() - loc.bR());
@@ -117,44 +101,19 @@ public final class TextFieldOverlay {
                 ? io.github.bulixengine.core.paint.model.TextProps.font(style.weight(), style.italic(), style.letterSpacingPx(),
                         style.features(), style.stretch(), css.inherited.language)
                 : null;
-        float lineH = multiline ? lineHeight(loc, style) : rh;
-        buildRect(out, key, style, rx, ry, rw, rh, glyphTop(loc, face, style), lineH, color, bgColor, face, text, multiline, st, showCaret,
-                fontFamily, textProps);
-    }
-
-    /** {@code top0} は最初の行の字の上端（{@link #glyphTop}）。行は行の高さずつ下。 */
-    private static void buildRect(OverlayOps out, String key, FontStyle style, float rx, float ry, float rw, float rh, float top0, float lineH,
-                                  int fgColor, int bgColor, OutlineFontFace face, String text, boolean multiline, TextEditing.State st,
-                                  boolean showCaret, String fontFamily, io.github.bulixengine.core.paint.model.TextProps textProps) {
-        float glyphH = face.ascent(style) + face.descent(style);
+        float glyphH = face.ascent(style) + face.descent(style), top = glyphTop(loc, face, style);
         float left = rx + PAD, right = rx + rw - PAD;
-        int caretColor = (fgColor >>> 24) == 0 ? 0xFF000000 : (fgColor | 0xFF000000);
-        String[] lines = multiline ? text.split("\n", -1) : new String[]{text};
-        int offset = 0;
-        for (int row = 0; row < lines.length; row++) {
-            String line = lines[row];
-            float top = top0 + row * lineH;
-            if (top > ry + rh) break;
-            float[] pos = face.positions(line, style);
-            if (st.hasSelection() && st.start() <= offset + line.length() && st.end() >= offset) {
-                int lo = Math.max(0, st.start() - offset), hi = Math.min(line.length(), st.end() - offset);
-                float x0 = Math.min(right, left + pos[lo]);
-                float x1 = Math.min(right, left + pos[hi]);
-                // 行をまたぐ選択は、行末の改行も塗る
-                if (st.end() > offset + line.length() && row < lines.length - 1) x1 = Math.min(right, x1 + 4f);
-                if (x1 > x0) rect(out, key, "_sel" + row, x0, top, x1 - x0, glyphH, SELECTION);
-            }
-            if (st.caret() >= offset && st.caret() <= offset + line.length()) {
-                int rel = st.caret() - offset;
-                float caretX = Math.min(right, left + pos[rel]);
-                if (st.isComposing() && st.compositionText != null && !st.compositionText.isEmpty()) {
-                    caretX = composition(out, key, fgColor, bgColor, st, line, rel, caretX, top, glyphH, right, style, face, lineH,
-                            fontFamily, textProps);
-                }
-                if (showCaret) rect(out, key, "_caret", caretX, top, 1f, glyphH, caretColor);
-            }
-            offset += line.length() + 1;
+        if (top > ry + rh) return;
+        float[] pos = face.positions(text, style);
+        if (st.hasSelection()) {
+            float x0 = Math.min(right, left + pos[st.start()]), x1 = Math.min(right, left + pos[st.end()]);
+            if (x1 > x0) rect(out, key, "_sel0", x0, top, x1 - x0, glyphH, SELECTION);
         }
+        float caretX = Math.min(right, left + pos[st.caret()]);
+        if (st.isComposing() && st.compositionText != null && !st.compositionText.isEmpty()) {
+            caretX = composition(out, key, color, bgColor, st, text, st.caret(), caretX, top, glyphH, right, style, face, rh, fontFamily, textProps);
+        }
+        if (showCaret) rect(out, key, "_caret", caretX, top, 1f, glyphH, (color >>> 24) == 0 ? 0xFF000000 : (color | 0xFF000000));
     }
 
     /** IME の未確定文字を、キャレットの位置に重ねて描く項目。未確定文字の中のキャレットの x を返す。 */

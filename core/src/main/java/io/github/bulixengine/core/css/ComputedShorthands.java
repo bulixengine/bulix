@@ -61,6 +61,7 @@ public final class ComputedShorthands {
             case "transition" -> { return MotionShorthands.TRANSITION.css(longhand); }
             case "animation" -> { return MotionShorthands.ANIMATION.css(longhand); }
             case "container" -> { return ComputedShorthandForms.container(longhand); }
+            case "white-space" -> { return ComputedShorthandForms.whiteSpace(longhand); }
             default -> { }
         }
         if (subs.size() == 2 && subs.get(0).contains("-start") && subs.get(1).contains("-end")) {

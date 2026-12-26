@@ -48,7 +48,7 @@ final class PropertySpecs {
             "place-content", "place-items", "place-self", "container", "position-try",
             "contain-intrinsic-size",
             "font", "list-style", "outline", "columns", "column-rule",
-            "-webkit-appearance", "word-wrap",
+            "-webkit-appearance", "word-wrap", "white-space", "text-wrap",
             "-webkit-background-clip", // background ショートハンドの background-clip: border-box より先に（先に入ったものが勝つ）
             "background",
             "border", "border-color", "border-width", "border-style",
@@ -278,7 +278,7 @@ final class PropertySpecs {
                 "square", "decimal", "decimal-leading-zero", "lower-roman", "upper-roman", "lower-alpha", "upper-alpha",
                 "lower-latin", "upper-latin", "lower-greek").syntax("none | <string> | symbols( [ cyclic | numeric | alphabetic | symbolic | fixed ]? [ <string> | <image> ]+ ) | <custom-ident>");
         keyword("list-style-position", "CssKeywords.ListStylePosition", "OUTSIDE").inherited().api(Api.TEXT);
-        layout("list-style-image", "none", OTHER).inherited().api(Api.TEXT).opaque().syntax("none | <image>");
+        layout("list-style-image", "none", OTHER).inherited().api(Api.TEXT).typed("css.ImageLayers").syntax("none | <image>");
         shorthand("list-style", "ShorthandExpanders::listStyle", "list-style-type", "list-style-position", "list-style-image")
                 .api(Api.TEXT).syntax("<'list-style-position'> || <'list-style-image'> || <'list-style-type'>");
 
@@ -321,11 +321,17 @@ final class PropertySpecs {
         keyword("text-justify", "PropertyKeywords.TextJustify", "AUTO").inherited().syntax("auto | none | inter-word | inter-character | ruby | distribute");
         // tab の幅（空白の幅の倍数か長さ。CSS Text 3 §4.2）
         layout("tab-size", "8", OTHER).inherited().typed("css.TabSize").apiFn("int v", "CssValues.integer(v)").apiFn("Value<Length> v", "v").syntax("<number [0,∞]> | <length [0,∞]>");
-        // 行の長さを揃える折り返し（CSS Text 4 §6.1）。text-wrap はショートハンドだが、ロングハンドへ分けずに折り返すかと揃え方の組で持つ
-        layout("text-wrap", "wrap", OTHER).inherited().apiKeywords("TextWrap", "wrap", "nowrap", "balance", "pretty", "stable").typed("TextWrap").syntax("[ wrap | nowrap ] || [ auto | balance | stable | pretty | avoid-orphans ]");
+        // 空白の畳み方・折り返すか・行の長さの揃え方と、2 つずつを組にするショートハンド（CSS Text 4 §3・§6。M8-16 ⑲）
+        keyword("white-space-collapse", "PropertyKeywords.WhiteSpaceCollapse", "COLLAPSE").inherited().syntax("collapse | preserve | preserve-breaks | break-spaces");
+        keyword("text-wrap-mode", "PropertyKeywords.TextWrapMode", "WRAP").inherited().syntax("wrap | nowrap");
         keyword("text-wrap-style", "PropertyKeywords.TextWrapStyle", "AUTO").inherited().syntax("auto | balance | stable | pretty | avoid-orphans");
+        shorthand("text-wrap", "ShorthandExpanders::textWrap", "text-wrap-mode", "text-wrap-style").syntax("<'text-wrap-mode'> || <'text-wrap-style'>")
+                .apiKeywords("TextWrap", "wrap", "nowrap", "balance", "pretty", "stable").apiFn("TextWrap v", "v");
+        shorthand("white-space", "ShorthandExpanders::whiteSpace", "white-space-collapse", "text-wrap-mode")
+                .syntax("normal | pre | pre-wrap | pre-line | <'white-space-collapse'> || <'text-wrap-mode'>")
+                .apiKeywords("WhiteSpace", "normal", "nowrap", "pre", "pre-wrap", "pre-line", "break-spaces", "preserve-breaks nowrap", "break-spaces nowrap")
+                .apiFn("WhiteSpace v", "v");
         keyword("text-transform", "CssKeywords.TextTransform", "NONE").inherited();
-        keyword("white-space", "PropertyKeywords.WhiteSpace", "NORMAL").inherited().syntax("normal | pre | pre-wrap | pre-line | [ collapse | preserve | preserve-breaks | break-spaces ] || [ wrap | nowrap ]");
         keyword("word-break", "PropertyKeywords.WordBreak", "NORMAL").inherited().syntax("normal | break-all | keep-all | manual | auto-phrase | break-word");
         // 折り返しの厳しさ（CSS Text 3 §5.3。M8-16）。auto は strict と同じ（小書きの仮名・長音の手前で割らない）
         keyword("line-break", "PropertyKeywords.LineBreak", "AUTO").inherited().syntax("auto | loose | normal | strict | anywhere");
@@ -341,7 +347,7 @@ final class PropertySpecs {
         keyword("unicode-bidi", "PropertyKeywords.UnicodeBidi", "NORMAL").group(Group.RARE)
                 .syntax("normal | embed | isolate | bidi-override | isolate-override | plaintext");
         layout("vertical-align", "baseline", LENGTH_PERCENTAGE).animatable().syntax("[ first | last ] || [ baseline | text-bottom | alphabetic | ideographic | middle | central | mathematical | text-top ] || [ <length-percentage> | sub | super | top | center | bottom ]");
-        keyword("text-overflow", "CssKeywords.TextOverflow", "CLIP");
+        layout("text-overflow", "clip", OTHER).typed("css.TextOverflow").apiKeywords("TextOverflow", "clip", "ellipsis").syntax("clip | ellipsis | <string>");
         paint("color", "black", COLOR).inherited().animatable().channel("CH_COLOR").syntax("<color>");
         // フォームコントロールの強調色（CSS UI 4 §6.1）。auto は UA の既定の色
         paint("accent-color", "auto", COLOR).inherited().colorKeyword("auto").api(Api.VISUAL).apiFn("Value<Color> v", "v").syntax("auto | <color>");
