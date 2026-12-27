@@ -198,8 +198,10 @@ public record Selector(
          * {@code :host}・{@code ::part()}・{@code ::slotted()}・名前の無い {@code |E}・カスタム要素の状態 {@code :state()}。
          */
         NEVER,
-        /** {@code :root}（と最上位の {@code :scope}・{@code &}）。 */
+        /** {@code :root}。 */
         ROOT,
+        /** {@code @scope} の外の {@code :scope} と最上位の {@code &}: 問いを始めた節（{@link StateLookup#scopingRoot}）。規則では {@code :root} と同じ。 */
+        SCOPE,
         EMPTY,
         /** {@code :link}・{@code :any-link}（href を持つ a / area）。 */
         LINK,

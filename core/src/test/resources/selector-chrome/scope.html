@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- ScopeChromeParityTest の表 scope.txt を取る頁。chrome --headless=new --dump-dom で開き、<pre> の中身を写す。
+     行: セレクタ|問いを始めた所|querySelectorAll の id|matches|closest の id -->
+<html id="H"><body id="B"><section id="S"><div id="a" class="x"><p id="b" class="x"></p><div id="c"><p id="d" class="x"></p></div></div><p id="e"></p></section><script>
+const root = document.getElementById('S'), detached = root.cloneNode(true), fragment = document.createDocumentFragment();
+fragment.append(...root.cloneNode(true).childNodes);
+const at = (n, id) => n.querySelector('#' + id);
+const scopes = {document, H: document.documentElement, S: root, a: at(root, 'a'), c: at(root, 'c'), 'detached S': detached,
+    'detached a': at(detached, 'a'), fragment, 'fragment a': at(fragment, 'a')};
+const selectors = [':scope', '&', ':scope > div', '& > div', ':scope > p', ':scope p', '* > :scope > p', ':scope + p', ':scope ~ p', ':is(:scope) > p',
+    ':is(:scope > div) > p', ':where(:scope) p', ':not(:scope)', ':not(:scope) > p', ':scope > :not(:scope > div)', ':is(:scope, .x) > p', ':has(> :scope)',
+    'div:has(:scope p)', ':scope:has(p)', ':scope:root', ':root > :scope', ':scope .x p', 'html :scope > div p', ':scope > #a', '#a > :scope', ':scope #c > p',
+    '#a:scope > p', '#S > :scope p', ':nth-child(1 of :scope)', ':nth-child(1 of :scope > *)', ':scope > div, :scope > p', 'p, :scope'];
+const rows = [];
+for (const s of selectors) for (const [name, n] of Object.entries(scopes)) {
+    const found = [...n.querySelectorAll(s)].map(e => e.id).filter(id => id).join(' ');
+    rows.push([s, name, found, n.matches ? n.matches(s) : '', n.closest ? n.closest(s)?.id ?? 'null' : ''].join('|'));
+}
+document.body.innerHTML = '<pre></pre>';
+document.querySelector('pre').textContent = rows.join('\n');
+</script></body></html>

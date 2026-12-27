@@ -107,7 +107,7 @@ final class CompoundParser {
         anySeen = true;
         rest.append('&');
         if (nesting == null || nesting.parents() == null) {
-            conditions |= Condition.ROOT.bit;
+            conditions |= Condition.SCOPE.bit;
             spec[1]++;
             return;
         }
@@ -409,9 +409,9 @@ final class CompoundParser {
         }
         spec[1]++;
         if (name.equals("scope")) {
-            // @scope の中は根（:where(<根>) と (0,1,0)）、外は文書のルート（querySelector の起点を持たないので）
+            // @scope の中は根（:where(<根>) と (0,1,0)）、外は問いを始めた節か文書の根（照合のときに決まる）
             if (nesting != null && nesting.scopeRoot() != null) addAnyOf(nesting.scopeRoot());
-            else conditions |= Condition.ROOT.bit;
+            else conditions |= Condition.SCOPE.bit;
             return;
         }
         PseudoNames.SimpleClass simple = PseudoNames.simple(name);

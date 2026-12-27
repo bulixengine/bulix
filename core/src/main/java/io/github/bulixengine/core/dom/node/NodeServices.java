@@ -18,6 +18,9 @@ public interface NodeServices {
     /** {@code element} 自身が {@code selectors} に当たるか。 */
     boolean matches(HtmlElement element, String selectors);
 
+    /** {@code element} から上（自分を含む）の、最初に {@code selectors} に当たる要素（無ければ null）。 */
+    HtmlNode closest(HtmlElement element, String selectors);
+
     /** 新しい文書の対話状態。 */
     DocumentState newDocumentState();
 

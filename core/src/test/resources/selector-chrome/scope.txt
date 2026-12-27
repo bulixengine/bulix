@@ -1,0 +1,288 @@
+:scope|document|H||
+:scope|H||true|H
+:scope|S||true|S
+:scope|a||true|a
+:scope|c||true|c
+:scope|detached S||true|S
+:scope|detached a||true|a
+:scope|fragment|||
+:scope|fragment a||true|a
+&|document|H||
+&|H||true|H
+&|S||true|S
+&|a||true|a
+&|c||true|c
+&|detached S||true|S
+&|detached a||true|a
+&|fragment|||
+&|fragment a||true|a
+:scope > div|document|||
+:scope > div|H||false|null
+:scope > div|S|a|false|null
+:scope > div|a|c|false|null
+:scope > div|c||false|null
+:scope > div|detached S|a|false|null
+:scope > div|detached a|c|false|null
+:scope > div|fragment|||
+:scope > div|fragment a|c|false|null
+& > div|document|||
+& > div|H||false|null
+& > div|S|a|false|null
+& > div|a|c|false|null
+& > div|c||false|null
+& > div|detached S|a|false|null
+& > div|detached a|c|false|null
+& > div|fragment|||
+& > div|fragment a|c|false|null
+:scope > p|document|||
+:scope > p|H||false|null
+:scope > p|S|e|false|null
+:scope > p|a|b|false|null
+:scope > p|c|d|false|null
+:scope > p|detached S|e|false|null
+:scope > p|detached a|b|false|null
+:scope > p|fragment|||
+:scope > p|fragment a|b|false|null
+:scope p|document|b d e||
+:scope p|H|b d e|false|null
+:scope p|S|b d e|false|null
+:scope p|a|b d|false|null
+:scope p|c|d|false|null
+:scope p|detached S|b d e|false|null
+:scope p|detached a|b d|false|null
+:scope p|fragment|||
+:scope p|fragment a|b d|false|null
+* > :scope > p|document|||
+* > :scope > p|H||false|null
+* > :scope > p|S|e|false|null
+* > :scope > p|a|b|false|null
+* > :scope > p|c|d|false|null
+* > :scope > p|detached S||false|null
+* > :scope > p|detached a|b|false|null
+* > :scope > p|fragment|||
+* > :scope > p|fragment a||false|null
+:scope + p|document|||
+:scope + p|H||false|null
+:scope + p|S||false|null
+:scope + p|a||false|null
+:scope + p|c||false|null
+:scope + p|detached S||false|null
+:scope + p|detached a||false|null
+:scope + p|fragment|||
+:scope + p|fragment a||false|null
+:scope ~ p|document|||
+:scope ~ p|H||false|null
+:scope ~ p|S||false|null
+:scope ~ p|a||false|null
+:scope ~ p|c||false|null
+:scope ~ p|detached S||false|null
+:scope ~ p|detached a||false|null
+:scope ~ p|fragment|||
+:scope ~ p|fragment a||false|null
+:is(:scope) > p|document|||
+:is(:scope) > p|H||false|null
+:is(:scope) > p|S|e|false|null
+:is(:scope) > p|a|b|false|null
+:is(:scope) > p|c|d|false|null
+:is(:scope) > p|detached S|e|false|null
+:is(:scope) > p|detached a|b|false|null
+:is(:scope) > p|fragment|||
+:is(:scope) > p|fragment a|b|false|null
+:is(:scope > div) > p|document|||
+:is(:scope > div) > p|H||false|null
+:is(:scope > div) > p|S|b|false|null
+:is(:scope > div) > p|a|d|false|null
+:is(:scope > div) > p|c||false|null
+:is(:scope > div) > p|detached S|b|false|null
+:is(:scope > div) > p|detached a|d|false|null
+:is(:scope > div) > p|fragment|||
+:is(:scope > div) > p|fragment a|d|false|null
+:where(:scope) p|document|b d e||
+:where(:scope) p|H|b d e|false|null
+:where(:scope) p|S|b d e|false|null
+:where(:scope) p|a|b d|false|null
+:where(:scope) p|c|d|false|null
+:where(:scope) p|detached S|b d e|false|null
+:where(:scope) p|detached a|b d|false|null
+:where(:scope) p|fragment|||
+:where(:scope) p|fragment a|b d|false|null
+:not(:scope)|document|B S a b c d e||
+:not(:scope)|H|B S a b c d e|false|null
+:not(:scope)|S|a b c d e|false|B
+:not(:scope)|a|b c d|false|S
+:not(:scope)|c|d|false|a
+:not(:scope)|detached S|a b c d e|false|null
+:not(:scope)|detached a|b c d|false|S
+:not(:scope)|fragment|a b c d e||
+:not(:scope)|fragment a|b c d|false|null
+:not(:scope) > p|document|b d e||
+:not(:scope) > p|H|b d e|false|null
+:not(:scope) > p|S|b d|false|null
+:not(:scope) > p|a|d|false|null
+:not(:scope) > p|c||false|null
+:not(:scope) > p|detached S|b d|false|null
+:not(:scope) > p|detached a|d|false|null
+:not(:scope) > p|fragment|b d||
+:not(:scope) > p|fragment a|d|false|null
+:scope > :not(:scope > div)|document|B||
+:scope > :not(:scope > div)|H|B|false|null
+:scope > :not(:scope > div)|S|e|false|null
+:scope > :not(:scope > div)|a|b|false|null
+:scope > :not(:scope > div)|c|d|false|null
+:scope > :not(:scope > div)|detached S|e|false|null
+:scope > :not(:scope > div)|detached a|b|false|null
+:scope > :not(:scope > div)|fragment|||
+:scope > :not(:scope > div)|fragment a|b|false|null
+:is(:scope, .x) > p|document|b||
+:is(:scope, .x) > p|H|b|false|null
+:is(:scope, .x) > p|S|b e|false|null
+:is(:scope, .x) > p|a|b|false|null
+:is(:scope, .x) > p|c|d|false|null
+:is(:scope, .x) > p|detached S|b e|false|null
+:is(:scope, .x) > p|detached a|b|false|null
+:is(:scope, .x) > p|fragment|b||
+:is(:scope, .x) > p|fragment a|b|false|null
+:has(> :scope)|document|||
+:has(> :scope)|H||false|null
+:has(> :scope)|S||false|B
+:has(> :scope)|a||false|S
+:has(> :scope)|c||false|a
+:has(> :scope)|detached S||false|null
+:has(> :scope)|detached a||false|S
+:has(> :scope)|fragment|||
+:has(> :scope)|fragment a||false|null
+div:has(:scope p)|document|||
+div:has(:scope p)|H||false|null
+div:has(:scope p)|S||false|null
+div:has(:scope p)|a||false|null
+div:has(:scope p)|c||false|a
+div:has(:scope p)|detached S||false|null
+div:has(:scope p)|detached a||false|null
+div:has(:scope p)|fragment|||
+div:has(:scope p)|fragment a||false|null
+:scope:has(p)|document|H||
+:scope:has(p)|H||true|H
+:scope:has(p)|S||true|S
+:scope:has(p)|a||true|a
+:scope:has(p)|c||true|c
+:scope:has(p)|detached S||true|S
+:scope:has(p)|detached a||true|a
+:scope:has(p)|fragment|||
+:scope:has(p)|fragment a||true|a
+:scope:root|document|H||
+:scope:root|H||true|H
+:scope:root|S||false|null
+:scope:root|a||false|null
+:scope:root|c||false|null
+:scope:root|detached S||false|null
+:scope:root|detached a||false|null
+:scope:root|fragment|||
+:scope:root|fragment a||false|null
+:root > :scope|document|||
+:root > :scope|H||false|null
+:root > :scope|S||false|null
+:root > :scope|a||false|null
+:root > :scope|c||false|null
+:root > :scope|detached S||false|null
+:root > :scope|detached a||false|null
+:root > :scope|fragment|||
+:root > :scope|fragment a||false|null
+:scope .x p|document|b d||
+:scope .x p|H|b d|false|null
+:scope .x p|S|b d|false|null
+:scope .x p|a||false|null
+:scope .x p|c||false|null
+:scope .x p|detached S|b d|false|null
+:scope .x p|detached a||false|null
+:scope .x p|fragment|||
+:scope .x p|fragment a||false|null
+html :scope > div p|document|||
+html :scope > div p|H||false|null
+html :scope > div p|S|b d|false|null
+html :scope > div p|a|d|false|null
+html :scope > div p|c||false|null
+html :scope > div p|detached S||false|null
+html :scope > div p|detached a||false|null
+html :scope > div p|fragment|||
+html :scope > div p|fragment a||false|null
+:scope > #a|document|||
+:scope > #a|H||false|null
+:scope > #a|S|a|false|null
+:scope > #a|a||false|null
+:scope > #a|c||false|null
+:scope > #a|detached S|a|false|null
+:scope > #a|detached a||false|null
+:scope > #a|fragment|||
+:scope > #a|fragment a||false|null
+#a > :scope|document|||
+#a > :scope|H||false|null
+#a > :scope|S||false|null
+#a > :scope|a||false|null
+#a > :scope|c||true|c
+#a > :scope|detached S||false|null
+#a > :scope|detached a||false|null
+#a > :scope|fragment|||
+#a > :scope|fragment a||false|null
+:scope #c > p|document|d||
+:scope #c > p|H|d|false|null
+:scope #c > p|S|d|false|null
+:scope #c > p|a|d|false|null
+:scope #c > p|c||false|null
+:scope #c > p|detached S|d|false|null
+:scope #c > p|detached a|d|false|null
+:scope #c > p|fragment|||
+:scope #c > p|fragment a|d|false|null
+#a:scope > p|document|||
+#a:scope > p|H||false|null
+#a:scope > p|S||false|null
+#a:scope > p|a|b|false|null
+#a:scope > p|c||false|null
+#a:scope > p|detached S||false|null
+#a:scope > p|detached a|b|false|null
+#a:scope > p|fragment|||
+#a:scope > p|fragment a|b|false|null
+#S > :scope p|document|||
+#S > :scope p|H||false|null
+#S > :scope p|S||false|null
+#S > :scope p|a|b d|false|null
+#S > :scope p|c||false|null
+#S > :scope p|detached S||false|null
+#S > :scope p|detached a|b d|false|null
+#S > :scope p|fragment|||
+#S > :scope p|fragment a||false|null
+:nth-child(1 of :scope)|document|H||
+:nth-child(1 of :scope)|H||true|H
+:nth-child(1 of :scope)|S||true|S
+:nth-child(1 of :scope)|a||true|a
+:nth-child(1 of :scope)|c||true|c
+:nth-child(1 of :scope)|detached S||true|S
+:nth-child(1 of :scope)|detached a||true|a
+:nth-child(1 of :scope)|fragment|||
+:nth-child(1 of :scope)|fragment a||true|a
+:nth-child(1 of :scope > *)|document|||
+:nth-child(1 of :scope > *)|H||false|null
+:nth-child(1 of :scope > *)|S|a|false|null
+:nth-child(1 of :scope > *)|a|b|false|null
+:nth-child(1 of :scope > *)|c|d|false|null
+:nth-child(1 of :scope > *)|detached S|a|false|null
+:nth-child(1 of :scope > *)|detached a|b|false|null
+:nth-child(1 of :scope > *)|fragment|||
+:nth-child(1 of :scope > *)|fragment a|b|false|null
+:scope > div, :scope > p|document|||
+:scope > div, :scope > p|H||false|null
+:scope > div, :scope > p|S|a e|false|null
+:scope > div, :scope > p|a|b c|false|null
+:scope > div, :scope > p|c|d|false|null
+:scope > div, :scope > p|detached S|a e|false|null
+:scope > div, :scope > p|detached a|b c|false|null
+:scope > div, :scope > p|fragment|||
+:scope > div, :scope > p|fragment a|b c|false|null
+p, :scope|document|H b d e||
+p, :scope|H|b d e|true|H
+p, :scope|S|b d e|true|S
+p, :scope|a|b d|true|a
+p, :scope|c|d|true|c
+p, :scope|detached S|b d e|true|S
+p, :scope|detached a|b d|true|a
+p, :scope|fragment|b d e||
+p, :scope|fragment a|b d|true|a

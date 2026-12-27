@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.css;
 
+import io.github.bulixengine.core.css.model.ElementState;
 import io.github.bulixengine.core.css.model.StateLookup;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
@@ -42,9 +43,25 @@ public final class SelectorEngine {
         return false;
     }
 
+    /** 問いの間の照合の環境: 要素の状態と、{@code :scope} の指す節（問いを始めた {@code scopingRoot}。不具合 34）。 */
+    private record Query(StateLookup state, HtmlNode scopingRoot) implements StateLookup {
+        @Override public ElementState stateOf(HtmlNode node) { return state.stateOf(node); }
+
+        static Query from(HtmlNode scopingRoot, StateLookup state) {
+            return new Query(state != null ? state : SelectorMatcher.STATIC_ATTRIBUTES, scopingRoot);
+        }
+    }
+
     /** DOM の {@code matches}: {@code selectors} は {@link #parse} の結果。 */
     public static boolean matches(HtmlNode node, List<Selector> selectors, StateLookup state) {
-        return matchesAny(selectors, node, state);
+        return matchesAny(selectors, node, Query.from(node, state));
+    }
+
+    /** DOM の {@code closest}: {@code node} から上の、最初に当たる要素（無ければ null）。祖先を照らす間も {@code :scope} は {@code node}。 */
+    public static HtmlNode closest(HtmlNode node, List<Selector> selectors, StateLookup state) {
+        Query query = Query.from(node, state);
+        for (HtmlNode n = node; n != null; n = n.parent()) if (n.nodeType == NodeType.ELEMENT && matchesAny(selectors, n, query)) return n;
+        return null;
     }
 
     /**
@@ -54,13 +71,13 @@ public final class SelectorEngine {
      */
     public static HtmlNode querySelector(HtmlNode root, List<Selector> selectors, StateLookup state) {
         List<HtmlNode> found = new ArrayList<>(1);
-        search(root, selectors, state, found, true);
+        search(root, selectors, Query.from(root, state), found, true);
         return found.isEmpty() ? null : found.getFirst();
     }
 
     public static List<HtmlNode> querySelectorAll(HtmlNode root, List<Selector> selectors, StateLookup state) {
         List<HtmlNode> results = new ArrayList<>();
-        search(root, selectors, state, results, false);
+        search(root, selectors, Query.from(root, state), results, false);
         return results;
     }
 

@@ -38,6 +38,11 @@ public final class DomNodeServices implements NodeServices {
         return SelectorEngine.matches(element, parse(element, selectors), state(element));
     }
 
+    @Override
+    public HtmlNode closest(HtmlElement element, String selectors) {
+        return SelectorEngine.closest(element, parse(element, selectors), state(element));
+    }
+
     /**
      * 利用者の動作の擬似クラス（:hover・:focus・:checked など）を照合する状態: 節の文書の対話状態（スタイルが読むのと同じ値。Selectors 4 §8）。
      * 文書に結ばれていない節は属性だけの既定の状態（null）。以前は常に既定の状態で照合し、ポインタの下の要素も {@code matches(':hover')} が偽だった（M6g-0）。

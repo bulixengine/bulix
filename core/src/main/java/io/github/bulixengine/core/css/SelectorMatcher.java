@@ -219,6 +219,10 @@ public final class SelectorMatcher {
         // :root は文書要素（ルートの子の html）だけ。W7 までは文書に html が無いことがあったので、
         // パーサの合成ノードにも一致させていた（html を書いた文書では :root の宣言が 2 つの箱に掛かっていた）
         if ((conditions & Condition.ROOT.bit) != 0 && !isDocumentElement(node)) return false;
+        if ((conditions & Condition.SCOPE.bit) != 0) {
+            HtmlNode scope = lookup.scopingRoot(); // 断片から問えば、断片は要素でないので何にも当たらない
+            if (scope == null || scope.nodeType == NodeType.ROOT ? !isDocumentElement(node) : node != scope) return false;
+        }
         if (bloomRejects(token, node)) return false;
         if (token.id != null && !token.id.equals(node.getId())) return false;
         if (!token.tag.equals("*") && !token.tag.equals(node.tag)) return false;

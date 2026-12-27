@@ -299,12 +299,7 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
     @Nullable
     @Override
     public Element closest(String selectors) {
-        for (HtmlNode cur = this; cur != null; cur = cur.parent) {
-            if (cur instanceof Element el && el.matches(selectors)) {
-                return el;
-            }
-        }
-        return null;
+        return (Element) NodeServices.get().closest(this, selectors);
     }
 
     @Override
