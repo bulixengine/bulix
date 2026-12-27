@@ -150,6 +150,24 @@ class SharedTexturesTest {
         }
     }
 
+    /** 違う画像は 8 枚ずつまとめて描く（M9-6 ③。以前は 1 枚ごとに描く命令を出し、GL では貼る画像の切り替えに 1 回 14 µs かかった）。 */
+    @Test
+    void differentImagesAreDrawnTogether() {
+        for (int[] c : new int[][]{{40, 40, 5}, {120, 8, 1}, {120, 1, 1}, {9, 9, 2}}) { // 置く数・違う画像の数・描く命令
+            try (Bench b = new Bench(GpuImages.KEEP_BYTES)) {
+                StringBuilder html = new StringBuilder("<style>body{margin:0}div{float:left;border:1px solid #123;border-radius:2px;background:#fed}</style>");
+                for (int i = 0; i < c[0]; i++) html.append("<div><img src='i").append(i % c[1]).append("' width=10 height=10></div>");
+                b.open(html.toString(), images(c[1], 10));
+                b.frames(2);
+                b.devices.get(0).clearLog();
+                b.frames(1);
+                long draws = b.devices.get(0).commands().stream()
+                        .filter(k -> k instanceof RecordingGpuDevice.Command.Bind bind && bind.shaderId().equals("rects")).count();
+                assertEquals(c[2], draws, c[0] + " 個・" + c[1] + " 種類");
+            }
+        }
+    }
+
     /** 一部だけを描き直すフレームが続いても、塗らなかった（が見えている）画像を手放さない。 */
     @Test
     void imagesOutsideTheRepaintedAreaAreStillInUse() {

@@ -322,6 +322,31 @@ public final class DrawOps {
         return Arrays.equals(data, from, data.length, o.data, from, data.length);
     }
 
+    /**
+     * 命令 {@code [from, to)} を {@code (dx, dy)} だけ動かした列（座標を自分で持つ重ね描きの列だけに使う。M9-6 ①）。矩形 {@code port}
+     * {@code {x, y, w, h}}（null なら見ない）と交わらなくなった命令は {@link #NOWHERE} へ置く（描かない。語の数を変えないので、ほかの命令の位置は動かない）。
+     */
+    public DrawOps moved(int from, int to, float dx, float dy, float[] port) {
+        int[] d = data.clone();
+        int p = runs * RUN_WORDS;
+        for (int e = 0; e < to; e++) {
+            int m = d[p + 1];
+            if (e >= from) {
+                float x = Float.intBitsToFloat(d[p + 2]) + dx, y = Float.intBitsToFloat(d[p + 3]) + dy;
+                float w = Float.intBitsToFloat(d[p + 4]), h = Float.intBitsToFloat(d[p + 5]);
+                boolean out = port != null && (x + w <= port[0] || y + h <= port[1] || x >= port[0] + port[2] || y >= port[1] + port[3]);
+                d[p + 2] = Float.floatToRawIntBits(x);
+                d[p + 3] = Float.floatToRawIntBits(out ? NOWHERE : y);
+            }
+            p += 6;
+            for (int bit = 0; bit <= 15; bit++) p += fieldWords(m, bit); // HAS_KEY から HAS_LINE までの欄
+        }
+        return new DrawOps(d, refs, count, entries, runs, metaStart, ownerHandle);
+    }
+
+    /** どの面にも入らない縦の位置（{@link #moved}）。 */
+    private static final float NOWHERE = -1e6f;
+
     /** 欄のビット {@code bit}（{@link #HAS_KEY} から {@link #HAS_LINE}）が記録の中で持つ語の数。 */
     private static int fieldWords(int mask, int bit) {
         int has = 1 << bit;

@@ -90,7 +90,7 @@ class GlRectRendererTest {
         e.st.flush();
         GpuFrame f = e.dev.beginFrame();
         GpuPass p = f.beginPass(e.target, LoadOp.CLEAR, 0, null);
-        e.rr.draw(p, e.st, e.dummy, e.dummy, 0, count, W, H);
+        e.rr.draw(p, e.st, e.dummy, new GpuTexture[0], 0, e.dummy, 0, count, W, H);
         p.end();
         ByteBuffer rgba = ByteBuffer.allocateDirect(W * H * 4);
         f.readback(e.target, new int[]{0, 0, W, H}, rgba);
@@ -189,9 +189,9 @@ class GlRectRendererTest {
                     item("a", 20, 20, 80, 60, 0xFFFF0000, 6, 1f, 0, 0, 1, 1, 0),
                     item("b", 50, 40, 80, 60, 0xFF0000FF, 0, 0.5f, 25, 10, 1, 1, 0))));
             int[] first = drawGpu(e, n);
-            assertEquals(10, e.dev.samplerUniformSets(e.rr.pipeline()), "サンプラーは最初の描画で 10 個（記録の見え方 8 と 2D 2）");
+            assertEquals(17, e.dev.samplerUniformSets(e.rr.pipeline()), "サンプラーは最初の描画で 17 個（記録の見え方 8・字形アトラス・画像 8）");
             for (int i = 0; i < 5; i++) assertArrayEquals(first, drawGpu(e, n), "描画 " + i);
-            assertEquals(10, e.dev.samplerUniformSets(e.rr.pipeline()), "重ねて描いても設定し直さない");
+            assertEquals(17, e.dev.samplerUniformSets(e.rr.pipeline()), "重ねて描いても設定し直さない");
             assertEquals(GL11.GL_NO_ERROR, GL11.glGetError());
         }
     }

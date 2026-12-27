@@ -837,3 +837,7 @@ M6f-13 | HostFontCanvasTest#textIsMeasuredPlacedAndColoured,HostFontCanvasTest#a
 P6f | GlDeviceDrawTest#theHostsPolygonOffsetDoesNotMoveOurDepth,GlPassStateTest#theStateOfADrawDoesNotDependOnTheDrawsBeforeIt | GL のホストが奥行きのずらし（GL_POLYGON_OFFSET_FILL）を入れたままだと、3D の面の奥行きもずれて場面が消えた: 描くときのずらしを毎回決め、触ったフレームの終わりにホストの値へ戻す
 P6f | SceneMaterialTest#everySettingDrawsTheColorOfItsFormula,GlSceneMaterialTest#everySettingDrawsTheColorOfItsFormula,VkSceneMaterialTest#everySettingDrawsTheColorOfItsFormula | 同じ平面に後から重ねた切り抜き・半透明の面（草の側面・旗の柄）が、奥行きの比べ方が LESS なので描かれなかった: 既定を LESS_EQUAL にした
 P6f | GlPassStateTest#anotherDrawOnlySetsWhatChanged | GL の装置が描く命令ごとに状態を全て設定し直し、400 命令の場面の描画に 2.7 ms かかった: 続く命令では、前の命令から変わったものだけを設定する
+M9-6 | ScrollWhileLogicBlockedTest#theScrollGoesOnWhileTheLogicThreadIsBlocked,ScrollWhileLogicBlockedTest#anotherNotchContinuesFromTheDrawnPosition,ScenePanelInputTest#theScrollInThePanelGoesOnWhileTheLogicIsStill | 論理のスレッドが 200 ms 塞がると、減速の途中のスクロールが止まった（描いた 12 フレーム全てが同じ位置）: 減速を曲線にして確定したフレームへ載せ、描画の側も同じ曲線を引く
+M9-6 | ScrollWhileLogicBlockedTest#draggingTheThumbStopsTheGlide | 減速の途中でスクロールバーのつまみを掴んでも、減速が続いて引いた位置から動いた
+M9-6 | SharedTexturesTest#differentImagesAreDrawnTogether | 画像が替わるたびに描く命令を分け、画像 400 枚の描き直しに GL で 6.8 ms かかった（貼る画像を替える 1 回が 14 µs）: 1 回の命令で 8 枚まで貼る
+M9-6 | VkPresentWaitTest#aPresentOnlyWaitsForTheOneBeforeThePreviousOne,VkPresentWaitTest#changingTheBandDoesNotWaitEither | Vulkan の窓への提示が写し終わりを毎回待ち、CPU が GPU の描画の間ずっと止まった（GPU に 7 ms の仕事がある頁で 7.7 ms）: 写す命令の枠を面ごとに 2 つ持つ

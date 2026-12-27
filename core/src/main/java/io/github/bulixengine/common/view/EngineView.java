@@ -174,7 +174,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         if (s == null) return null;
         double now = nowMs();
         // スクロール量は描画へ渡す不変の写し（M4-5a。量が変わったときだけ作り直される）
-        return d.trees.of(s, d.scroll.offsets(), rootW, rootH, d.motion.frame(d.interaction.motionTable(), s.root, now), d.offsets, now);
+        return d.trees.of(s, d.scroll.offsets(), d.smooth.curves(), rootW, rootH, d.motion.frame(d.interaction.motionTable(), s.root, now), d.offsets, now);
     }
 
     /**
@@ -186,15 +186,16 @@ public final class EngineView implements AutoCloseable, ViewNodes {
      * 論理の側はこの前に済ませておく（{@link #flushInvalidation}。MOD はセッションの {@code prepareFrame}）。</p>
      */
     public RenderFrame renderFrame(DrawOps overlays, ExcludedNodes exclude, double nowMs) {
-        return renderFrame(overlays, exclude, nowMs, 0L);
+        RenderFrame f = renderFrame((OverlayOps) null, exclude, nowMs, 0L);
+        return overlays == null ? f : f.withOverlays(overlays);
     }
 
-    private RenderFrame renderFrame(DrawOps overlays, ExcludedNodes exclude, double nowMs, long number) {
+    private RenderFrame renderFrame(OverlayOps overlays, ExcludedNodes exclude, double nowMs, long number) {
         LiveDocument d = live;
         DisplayScene s = d.v3.scene();
         SceneSource source = s == null ? null
                 : new SceneSource(s, propertyTrees(), d.v3.keyframes(), d.v3.devicePixelRatio(), d.scene3d.snapshots(s)); // 3D は変わったワールドだけ写し直す
-        return new RenderFrame(overlays, d.offsets, source, exclude, nowMs, number, d.generation, null);
+        return RenderFrame.compose(overlays, d.offsets, source, exclude, nowMs, number, d.generation);
     }
 
     /**
@@ -202,8 +203,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
      * 確定したフレームは確定の順の番号（1 から）と組んだ文書の世代を持つ（M6f-4。公開の {@code FrameSnapshot}）。
      */
     public RenderFrame commitFrame(OverlayOps overlays, ExcludedNodes exclude, double nowMs) {
-        RenderFrame f = renderFrame(overlays != null ? overlays.build() : null, exclude, nowMs, ++committedFrames);
-        if (overlays != null) f = f.withInPanel(overlays.panel());
+        RenderFrame f = renderFrame(overlays, exclude, nowMs, ++committedFrames);
         live.committed.commit(f);
         if (live.root() != null) live.v3.committed(live.root());
         return f;
@@ -329,7 +329,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         RenderFrame f = d.drawn;
         if (now == null || f == null || f.scene() == null) return now;
         PropertyTrees shown = f.scene().properties();
-        return f.scene().scene() == d.v3.scene() && shown.scroll == now.scroll && f.offsets() == d.offsets ? shown : now;
+        return f.scene().scene() == d.v3.scene() && shown.scroll.isOf(now.scroll) && f.offsets() == d.offsets ? shown : now;
     }
 
     public SceneHit hitTest(double pixelX, double pixelY) {
@@ -656,7 +656,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         // コールバックの外で入れたマイクロタスク（ホストのスレッドが直に変えた DOM の MutationObserver の通知など）を動かす（M6f-3B。
         // コールバックの中の分はその終わりに動いている）。中の変更もこのフレームの台帳へ入る
         if (dom != null) dom.window().performMicrotaskCheckpoint();
-        d.smooth.advanceTo(nowMs()); // 減速して近づけるスクロールを、補間と同じビューの時刻で進める
+        d.smooth.advanceTo(nowMs(), d.v3.devicePixelRatio()); // 減速して近づけるスクロールの、この時刻の量
         // 量が変わったスクロールの箱へ scroll を送る（ビューポートは文書へ、泡立つ。要素へは泡立たない。CSSOM View §13.1。M8-23）。
         // 受け手の変更はこのフレームの台帳へ入る
         // 受け手の無い箱には作らない（既定動作が無いので見えない。スクロールのフレームで確保しない）

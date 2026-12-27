@@ -103,18 +103,20 @@ class RecordingGpuDeviceTest extends GpuDeviceContract {
     }
 
     @Test
-    void theRectProgramNeedsFiveRecordBuffersAndTwoTextures() {
+    void theRectProgramNeedsFiveRecordBuffersAndNineTextures() {
         RecordingGpuDevice d = new RecordingGpuDevice();
         GpuTexture t = d.createTexture(TextureDesc.rgba8(8, 8, true));
         GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("rects"), BlendOp.PREMULTIPLIED));
         GpuBuffer[] five = new GpuBuffer[5];
         for (int i = 0; i < 5; i++) five[i] = d.createBuffer(new BufferDesc(256, BufferUsage.RECORD));
+        GpuTexture[] nine = new GpuTexture[1 + io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.RECT_IMAGES];
+        java.util.Arrays.fill(nine, t);
         ByteBuffer u = ByteBuffer.allocateDirect(16);
         GpuFrame f = d.beginFrame();
         GpuPass pass = f.beginPass(t, LoadOp.LOAD, 0, null);
-        assertThrows(IllegalArgumentException.class, () -> pass.bind(p, new GpuBindings(java.util.Arrays.copyOf(five, 4), new GpuTexture[]{t, t}, u)), "4 本では足りない（図形・描画順・変換・効果・クリップの 5 本。決定 BL）");
-        assertThrows(IllegalArgumentException.class, () -> pass.bind(p, new GpuBindings(five, new GpuTexture[]{t}, u)), "アトラスと画像の 2 枚");
-        pass.bind(p, new GpuBindings(five, new GpuTexture[]{t, t}, u));
+        assertThrows(IllegalArgumentException.class, () -> pass.bind(p, new GpuBindings(java.util.Arrays.copyOf(five, 4), nine, u)), "4 本では足りない（図形・描画順・変換・効果・クリップの 5 本。決定 BL）");
+        assertThrows(IllegalArgumentException.class, () -> pass.bind(p, new GpuBindings(five, java.util.Arrays.copyOf(nine, 8), u)), "アトラスと画像の 9 枚");
+        pass.bind(p, new GpuBindings(five, nine, u));
         pass.drawInstanced(4, 1000, 0);
         pass.end();
         f.end();

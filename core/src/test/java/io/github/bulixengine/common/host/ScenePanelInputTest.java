@@ -219,6 +219,34 @@ class ScenePanelInputTest {
         }, v -> v.host.ui().scrollState().getScrollY(v.node("o")));
     }
 
+    /** 論理の側を進めずに描画だけを進めても、板の中のスクロールと欄のキャレットは、同じ時刻を組み直した絵と同じ（M9-6 ①）。 */
+    @Test
+    void theScrollInThePanelGoesOnWhileTheLogicIsStill() {
+        try (View a = panel(); View b = panel()) {
+            for (View v : List.of(a, b)) {
+                v.node("o").setInnerHTML("<div style='height:20px;background:#cde'></div><input id='f' value='abc' style='display:block;width:90px;height:20px'>"
+                        + "<div style='height:300px;background:linear-gradient(#fff,#36c)'></div>");
+                v.draw();
+                v.host.ui().edits().focus(v.node("f"), false);
+                v.host.mouseMove(100 + 60, 50 + 150);
+                v.host.scroll(0, -1);
+                v.draw();
+            }
+            float before = v3dScroll(a);
+            for (double t = a.now + 16; t < a.now + 160; t += 16) {
+                b.host.frame(t, b.canvas, false);
+                a.host.draw(a.canvas, t, false);
+                samePixels(b.canvas.pixmap(), a.canvas.pixmap());
+            }
+            assertEquals(before, a.host.ui().scrollState().getScrollY(a.node("o")), "論理の側は進めていない");
+            assertTrue(v3dScroll(a) > before + 10, "描いた量は進んだ: " + before + " → " + v3dScroll(a));
+        }
+    }
+
+    private static float v3dScroll(View v) {
+        return v.host.ui().drawnFrame().scene().properties().scroll.offsets().getScrollY(v.node("o"));
+    }
+
     @Test
     void eventsBubbleFromThePanelToTheDocument() {
         try (View v = panel()) {

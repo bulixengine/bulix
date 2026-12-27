@@ -2,6 +2,7 @@ package io.github.bulixengine.core.paint.gpu;
 
 import io.github.bulixengine.core.paint.port.GpuClip;
 import io.github.bulixengine.core.kernel.gpu.GpuRecords;
+import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
 import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 import io.github.bulixengine.platform.gpu.GpuPass;
@@ -36,6 +37,9 @@ public final class RectStream implements AutoCloseable {
     private int slots;
     private int count;
     private int runStart;
+    /** 溜めている図形が貼る画像（{@link #drain} が 1 回で描けるのは {@link ShaderPrograms#RECT_IMAGES} 枚まで）。 */
+    private final GpuTexture[] images = new GpuTexture[ShaderPrograms.RECT_IMAGES];
+    private int imageCount;
     private long accepted;
     private long drawCalls;
 
@@ -101,6 +105,7 @@ public final class RectStream implements AutoCloseable {
         slots = 0;
         count = 0;
         runStart = 0;
+        imageCount = 0;
         clipCount = 0;
         lastClips = null;
         Arrays.fill(clipTable, -1);
@@ -219,7 +224,17 @@ public final class RectStream implements AutoCloseable {
         trees.setExtFloat(ext, 3, innerR);
     }
 
-    public void pushImage(Matrix2D pose, float bx0, float by0, float bx1, float by1, float px0, float py0, float sx, float sy,
+    /** 画像 {@code tex} の図形を、溜めている図形と一緒に描けるか（描けなければ、積む前に {@link #drain} する）。 */
+    public boolean hasRoomFor(GpuTexture tex) { return imageCount < images.length || imageSlot(tex) < imageCount; }
+
+    /** 溜めている図形の中の {@code tex} の番号（まだ無ければ次の番号）。 */
+    private int imageSlot(GpuTexture tex) {
+        int i = 0;
+        while (i < imageCount && images[i] != tex) i++;
+        return i;
+    }
+
+    public void pushImage(GpuTexture tex, Matrix2D pose, float bx0, float by0, float bx1, float by1, float px0, float py0, float sx, float sy,
                           float x0, float y0, float x1, float y1, float[] rx, float[] ry, int imgW, int imgH,
                           int taps, float stepX, float stepY, Tiling tiling, GpuClip[] clips, float opacity) {
         open(pose, GpuRecords.OP_IMAGE, bx0, by0, bx1, by1, 0, clips, opacity, 0f);
@@ -235,6 +250,10 @@ public final class RectStream implements AutoCloseable {
         trees.setExtFloat(ext, 8, imgW);
         trees.setExtFloat(ext, 9, imgH);
         trees.setExtFloat(ext, 10, taps);
+        int slot = imageSlot(tex);
+        images[slot] = tex;
+        imageCount = Math.max(imageCount, slot + 1);
+        trees.setExtFloat(ext, 11, slot);
         trees.setExtFloat(ext, 12, stepX);
         trees.setExtFloat(ext, 13, stepY);
         for (int i = 0; i < 4; i++) {
@@ -388,19 +407,22 @@ public final class RectStream implements AutoCloseable {
     }
 
     /** 溜めてまだ吐いていない矩形を吐かずに捨てる（枠はフレームの頭の {@link #begin} まで使わない）。 */
-    public void skipPending() { runStart = count; }
+    public void skipPending() {
+        runStart = count;
+        imageCount = 0;
+    }
 
     private static boolean same(float[] key, int o, float[] r) {
         return key[o] == r[0] && key[o + 1] == r[1] && key[o + 2] == r[2] && key[o + 3] == r[3];
     }
 
-    /** 溜めた矩形を開いている {@link GpuPass} へ 1 回のインスタンス描画で吐く。 */
-    public void drain(GpuPass pass, GpuTexture atlasTex, GpuTexture imgTex, int viewW, int viewH) {
+    /** 溜めた矩形を開いている {@link GpuPass} へ 1 回のインスタンス描画で吐く（使わない画像の番号には {@code none} を結ぶ）。 */
+    public void drain(GpuPass pass, GpuTexture atlasTex, GpuTexture none, int viewW, int viewH) {
         int n = count - runStart;
         if (n <= 0) return;
         store.flush();
-        renderer.draw(pass, store, atlasTex, imgTex, runStart, n, viewW, viewH);
-        runStart = count;
+        renderer.draw(pass, store, atlasTex, images, imageCount, none, runStart, n, viewW, viewH);
+        skipPending();
         drawCalls++;
     }
 

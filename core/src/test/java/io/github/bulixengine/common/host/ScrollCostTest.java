@@ -138,7 +138,7 @@ class ScrollCostTest {
         }
     }
 
-    /** 保持の有無だけが違う 1 つの面。同じ途中の位置から 3 px ずつ往復する。 */
+    /** 保持の有無だけが違う 1 つの面。同じ途中の位置から 4 px ずつ往復する（目標は 20 px ずつ。フレームごとに向きを変えるので、減速の曲線はその 2 割で折り返す）。 */
     private static final class RetainSide implements AutoCloseable {
         final StandaloneHost view;
         final io.github.bulixengine.core.paint.gpu.GpuRenderBackend gpu;
@@ -154,7 +154,7 @@ class ScrollCostTest {
         }
 
         void step() {
-            view.scroll(0, (frames++ & 1) == 0 ? -0.1 : 0.1);
+            view.scroll(0, (frames++ & 1) == 0 ? -0.5 : 0.5);
             view.frame(now += 16, gpu, true);
         }
 
@@ -218,7 +218,7 @@ class ScrollCostTest {
             for (int i = 0; i < warm + n; i++) {
                 if (i == warm) alloc0 = mx.getThreadAllocatedBytes(tid);
                 long t0 = System.nanoTime();
-                view.scroll(0, (i & 1) == 0 ? -0.1 : 0.1);
+                view.scroll(0, (i & 1) == 0 ? -0.5 : 0.5);
                 long t1 = System.nanoTime();
                 now += 16;
                 view.frame(now, backend, true);

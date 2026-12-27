@@ -21,15 +21,19 @@ public final class ShaderPrograms {
                     new Uniform("uOpacity", UniformType.FLOAT)),
             List.of("uTex"), 1, List.of()); // サンプラーは GLSL と同じ binding 1 から（0 は定数ブロック）
 
+    /** {@link #RECTS} の 1 回の描く命令が貼れる画像の数（断片シェーダーの読む物は、GL と Vulkan が保証する 16 個に収まる）。 */
+    public static final int RECT_IMAGES = 8;
+
     /**
      * 矩形（SDF 図形）。図形・描画順・変換・効果・クリップは記録の表（{@code GpuRecords} の 5 本）として渡し、添字で引いて
-     * {@code drawInstanced} 1 回で描く。2D のサンプラーは字形アトラスと画像（ユニット 1・2）。
+     * {@code drawInstanced} 1 回で描く。2D のサンプラーは字形アトラス（ユニット 1）と
+     * {@link #RECT_IMAGES} 枚の画像（ユニット 2 から。図形が番号で選ぶ）。
      * レコード列は {@code Bindings#records} の 0=図形・1=描画順・2=変換・3=効果・4=クリップ。
      */
     public static final ShaderProgram RECTS = new ShaderProgram("rects",
             ShaderSources.RECORDS + ShaderSources.RECT_VERTEX, ShaderSources.RECT_FRAGMENT,
             List.of(new Uniform("uView", UniformType.VEC2), new Uniform("uOrderBase", UniformType.INT)),
-            List.of("uAtlas", "uImgTex"), 1,
+            List.of("uAtlas", "uImg0", "uImg1", "uImg2", "uImg3", "uImg4", "uImg5", "uImg6", "uImg7"), 1,
             List.of(new RecordView("uPrF", 0, ViewFormat.FLOAT32, 16), new RecordView("uPrI", 0, ViewFormat.INT32, 17),
                     new RecordView("uPrH", 0, ViewFormat.HALF16, 18), new RecordView("uOrder", 1, ViewFormat.INT32, 19),
                     new RecordView("uTrF", 2, ViewFormat.FLOAT32, 20), new RecordView("uEfF", 3, ViewFormat.FLOAT32, 21),

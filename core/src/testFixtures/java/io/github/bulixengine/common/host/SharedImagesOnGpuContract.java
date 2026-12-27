@@ -105,6 +105,29 @@ public abstract class SharedImagesOnGpuContract {
         check();
     }
 
+    /** 1 回の描く命令が貼れる枚数（8）を超える画像が、間の図形と重なり合っても、描く順と画素は同じ（M9-6 ③）。 */
+    @Test
+    void moreImagesThanOneDrawHoldsKeepTheirOrder() {
+        SurfaceImage[] images = images(21, 24);
+        StringBuilder html = new StringBuilder("<body style='margin:0;background:#fff'><style>*{position:absolute}img{width:24px;height:24px}</style>");
+        for (int i = 0; i < 90; i++) {
+            int x = i * 29 % 130, y = i * 17 % 90;
+            html.append("<img src='t:").append(i * i % 21).append("' style='left:").append(x).append("px;top:").append(y).append("px'>");
+            if (i % 3 == 0) html.append("<div style='width:20px;height:9px;background:#").append(100 + i * 9).append(";left:").append(x + 9).append("px;top:").append(y + 9).append("px'></div>");
+        }
+        try (BulixEngine engine = BulixEngine.builder().build()) {
+            View cpu = open(engine, html.toString(), images, false), gpu = open(engine, html.toString(), images, true);
+            cpu.frame(0, true);
+            for (int k = 0; k < 4; k++) {
+                gpu.frame(k * 16L, true);
+                assertArrayEquals(cpu.pixels(), gpu.pixels(), "フレーム " + k);
+            }
+            gpu.close();
+            cpu.close();
+        }
+        check();
+    }
+
     /** 低メモリの知らせ: 描いている画像は残し、描いていない画像だけを放す。 */
     @Test
     void trimReleasesOnlyTheImagesNoViewDraws() {

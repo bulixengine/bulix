@@ -5,18 +5,20 @@ import io.github.bulixengine.core.paint.model.PaintOffsets;
 import io.github.bulixengine.core.paint.scene.DisplayScene;
 import io.github.bulixengine.core.paint.scene.MotionFrame;
 import io.github.bulixengine.core.paint.scene.PropertyTrees;
+import io.github.bulixengine.core.paint.scene.ScrollCurve;
 import io.github.bulixengine.core.paint.scene.TransformTree;
 
 /**
  * 直近のシーンの property tree（スクロール位置・ビューポートの寸法と、動いている錨の曲線・利用者の平行移動）の 1 層のメモ（計画書 §2.3）。鍵はシーンの根・
- * スクロール量の写し・動いている値・平行移動の表の実体（{@code ==}）と、ビューポートの大きさ・時刻（動いている節があるときだけ）。動いている節が無い
+ * スクロール量の写し・減速の曲線の列・動いている値・平行移動の表の実体（{@code ==}）と、ビューポートの大きさ・時刻（動いている節があるときだけ）。動いている節が無い
  * フレームは、量が変わるまで同じ値を返す。論理の側の部品で、文書ごとに 1 つ（{@link LiveDocument}）。
  */
 final class PropertyTreesMemo {
     private Object root;
     private ScrollOffsets scroll;
+    private ScrollCurve[] curves;
     private int width = -1, height = -1;
-    /** スクロール量とビューポートだけの木（錨の目標を渡す走査が読む）。 */
+    /** スクロール量（と減速の曲線）とビューポートだけの木（錨の目標を渡す走査が読む）。 */
     private PropertyTrees scrollTrees;
 
     private MotionFrame motion;
@@ -26,14 +28,15 @@ final class PropertyTreesMemo {
     private TransformTree transform;
     private PropertyTrees trees;
 
-    PropertyTrees of(DisplayScene scene, ScrollOffsets scrolled, int w, int h, MotionFrame moving, PaintOffsets moved, double now) {
-        if (scrollTrees == null || root != scene.root || scroll != scrolled || width != w || height != h) {
+    PropertyTrees of(DisplayScene scene, ScrollOffsets scrolled, ScrollCurve[] easing, int w, int h, MotionFrame moving, PaintOffsets moved, double now) {
+        if (scrollTrees == null || root != scene.root || scroll != scrolled || curves != easing || width != w || height != h) {
             if (root != scene.root) transform = null; // 変形の木はシーンの層を指す（M3d-7）
             root = scene.root;
             scroll = scrolled;
+            curves = easing;
             width = w;
             height = h;
-            scrollTrees = PropertyTrees.of(scrolled, w, h);
+            scrollTrees = PropertyTrees.of(scene, scrolled, easing, w, h);
             trees = null;
         }
         if (trees == null || moving != motion || moved != offsets || (!moving.isEmpty() && now != time)) {

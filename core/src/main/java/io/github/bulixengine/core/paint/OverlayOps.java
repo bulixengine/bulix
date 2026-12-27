@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.paint;
 
 import io.github.bulixengine.core.css.model.AnimationSpec;
+import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.paint.model.ItemContent;
 import io.github.bulixengine.core.paint.model.PaintKeys;
@@ -26,6 +27,8 @@ public final class OverlayOps {
     /** 3D の板の中の重ね描き（{@link #inPanel}。無ければ null）と、その板の番号。 */
     private OverlayOps panel;
     private int panelNumber;
+    /** 編集の欄に付いて動く分（{@link #carriedBy}。無ければ null）。 */
+    private OverlayCarrier carrier;
 
     public OverlayOps() { this(0, 0); }
 
@@ -46,6 +49,17 @@ public final class OverlayOps {
     /** {@link #inPanel} に足した重ね描き（無ければ null）。 */
     public RenderFrame.PanelOverlays panel() {
         return panel == null || panel.size() == 0 ? null : new RenderFrame.PanelOverlays(panelNumber, panel.build());
+    }
+
+    /** {@code from} 番目から後に足した項目は、編集の欄 {@code field}（節の番号 {@code number}）の中身に付いて動く（描画の側がスクロールを進めたとき。M9-6 ①）。 */
+    public void carriedBy(HtmlNode field, int number, int from) {
+        if (size() > from) carrier = new OverlayCarrier(number, field, from, size(), false);
+    }
+
+    /** {@link #carriedBy} の分（3D の板の中の分を含む。1 フレームに 1 つ: フォーカスは 1 つ）。 */
+    OverlayCarrier carrier() {
+        OverlayCarrier in = panel != null ? panel.carrier : null;
+        return in != null ? new OverlayCarrier(in.number(), in.node(), in.from(), in.to(), true) : carrier;
     }
 
     private OpList ops() {

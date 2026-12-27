@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.paint.scene;
 
 import io.github.bulixengine.core.layout.model.ScrollOffsets;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * スクロールの木（{@link PropertyTrees} の 1 本。M3d-3。計画書 §2.4・§3.5a）。
@@ -10,7 +11,8 @@ import io.github.bulixengine.core.layout.model.ScrollOffsets;
  * （{@link StickyConstraint}）とスクロールに追従するアンカー（{@code AnchorScroll}）は、最も近いスクロールの節の値で決まる位置のずれとして、この木が解く。</p>
  *
  * <p><b>値</b>: フレームのスクロール量の写し（{@link ScrollOffsets}）とビューポートの大きさ（根の節のポート）。不変の値で、スクロールしたフレームは
- * シーンを作り直さずにこの値だけを替える。</p>
+ * シーンを作り直さずにこの値だけを替える。減速して動いている最中の箱があれば、その曲線（{@link ScrollMotion}）も持ち、描画の側は自分の時刻の量の木を
+ * {@link #at} で引く（M9-6 ①）。</p>
  *
  * <p><b>層を置く式はここだけ</b>（{@link #place}）: 走査器・当たり判定・CSSOM の問い・描き直す範囲は、親から受けた「子の枠」（原点と最も近いポート。
  * {@link #childOriginX}・{@link #childPortX} ほか）と子の層から、この式で位置を求める。以前は同じ式を 5 か所が別々に持ち、子の一覧の問いだけが
@@ -21,11 +23,15 @@ public final class ScrollTree {
     public static final float CONTENT_VISIBILITY_MARGIN = 640f;
 
     private final ScrollOffsets offsets;
+    /** 動いている最中のスクロール（無ければ null）。時刻を替えた木も、確定した木と同じ実体を持つ。 */
+    @Nullable
+    private final ScrollMotion motion;
     /** 根の節のポート（ビューポート）の大きさ。 */
     public final float viewportW, viewportH;
 
-    ScrollTree(ScrollOffsets offsets, float viewportW, float viewportH) {
+    ScrollTree(ScrollOffsets offsets, @Nullable ScrollMotion motion, float viewportW, float viewportH) {
         this.offsets = offsets != null ? offsets : ScrollOffsets.EMPTY;
+        this.motion = motion;
         this.viewportW = viewportW;
         this.viewportH = viewportH;
     }
@@ -33,6 +39,23 @@ public final class ScrollTree {
     /** 節の値（スクロール量の不変の写し）。 */
     public ScrollOffsets offsets() {
         return offsets;
+    }
+
+    /** 時刻 {@code ms} の量の木（動いている箱が無い・量が同じならこの木）。 */
+    ScrollTree at(double ms) {
+        if (motion == null) return this;
+        ScrollOffsets now = motion.at(ms);
+        return now == offsets ? this : new ScrollTree(now, motion, viewportW, viewportH);
+    }
+
+    /** 時刻 {@code ms} に、減速して動いている箱があるか。 */
+    public boolean activeAt(double ms) {
+        return motion != null && motion.activeAt(ms);
+    }
+
+    /** {@code committed} か、それの時刻を替えた木か。 */
+    public boolean isOf(ScrollTree committed) {
+        return this == committed || motion != null && motion == committed.motion;
     }
 
     /** 層 {@code scroller} の節のスクロール量（節でない層・節の無い層は 0）。 */

@@ -64,6 +64,7 @@ public final class ScrollInput {
             float nextX = layer.userScrollsX() ? Math.clamp(curX - (float) scrollX * sens, 0, limitX) : curX;
             float nextY = layer.userScrollsY() ? Math.clamp(curY - (float) scrollY * sens, 0, limitY) : curY;
             if (Math.abs(nextX - curX) <= 0.1f && Math.abs(nextY - curY) <= 0.1f) return false;
+            view.smoothScrolls().cancel(node);
             state.setScroll(node, nextX, nextY);
             view.requestScrollReposition();
             return true;
@@ -189,6 +190,7 @@ public final class ScrollInput {
         pixelX = at[0];
         pixelY = at[1];
         ScrollState state = view.scrollState();
+        view.smoothScrolls().cancel(scrollNode); // つまんだら、前の減速の目標へは行かない
         if (vertical) {
             float trackY = box.y() + box.bT() + 2, trackH = box.h() - box.bT() - box.bB() - 4;
             float thumbH = Math.max(12, trackH * (box.h() / (float) Math.max(1, box.scrollHeight())));

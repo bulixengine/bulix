@@ -31,11 +31,11 @@ public record SceneSource(DisplayScene scene, PropertyTrees properties, Map<Stri
     }
 
     /**
-     * 変形の木の時刻を {@code ms} に替えた値（描く時刻の値。M9-4 ⑥）。動いている値が無ければこの値のまま。シーン・スクロールの木・3D の写しは
+     * 変形とスクロールの木の時刻を {@code ms} に替えた値（描く時刻の値。M9-4 ⑥・M9-6 ①）。動いている値が無ければこの値のまま。シーンと 3D の写しは
      * 共有する。
      */
     public SceneSource at(double ms) {
-        PropertyTrees p = properties.withTransform(properties.transform.at(ms));
+        PropertyTrees p = properties.at(ms);
         return p == properties ? this : new SceneSource(scene, p, keyframes, devicePixelRatio, scene3d);
     }
 

@@ -19,10 +19,11 @@ import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
  * @param nowMs    描く時刻（ミリ秒。補間の時刻）
  * @param number   ビューが確定した順の番号（1 から。確定していないフレーム〔試験・ベンチが組むだけのもの・地の色だけのもの〕は 0。M6f-4）
  * @param inPanel  3D の板の中の重ね描き（{@link PanelOverlays}。無ければ null。板の絵を描く入れ子の描画器が描く）
+ * @param carrier  重ね描きのうち、編集の欄に付いて動く分（無ければ null。M9-6 ①）
  * @param document 組んだ文書の世代（ビューが文書を入れるたびに 1 つ進む。文書が無ければ 0。M6f-4）
  */
 public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource scene, ExcludedNodes exclude, double nowMs, long number, long document,
-                          PanelOverlays inPanel) {
+                          PanelOverlays inPanel, OverlayCarrier carrier) {
     public RenderFrame {
         overlays = overlays != null ? overlays : DrawOps.EMPTY;
         offsets = offsets != null ? offsets : PaintOffsets.EMPTY;
@@ -30,7 +31,7 @@ public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource sc
 
     /** 確定していないフレーム（番号 0・世代 0）。 */
     public RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource scene, ExcludedNodes exclude, double nowMs) {
-        this(overlays, offsets, scene, exclude, nowMs, 0L, 0L, null);
+        this(overlays, offsets, scene, exclude, nowMs, 0L, 0L, null, null);
     }
 
     /** 3D の板（文書の節の番号 {@code number}）の中の重ね描き（座標は板の左上から）。 */
@@ -39,9 +40,10 @@ public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource sc
     /** 板 {@code number} の中の重ね描き。 */
     public DrawOps panelOverlays(int number) { return inPanel != null && inPanel.number == number ? inPanel.ops : DrawOps.EMPTY; }
 
-    /** 3D の板の中の重ね描きを {@code in}（null 可）に替えたフレーム。 */
-    public RenderFrame withInPanel(PanelOverlays in) {
-        return in == inPanel ? this : new RenderFrame(overlays, offsets, scene, exclude, nowMs, number, document, in);
+    /** 重ね描き {@code overlays}（3D の板の中の分と、編集の欄に付いて動く分を含む。無ければ null）のフレーム。 */
+    public static RenderFrame compose(OverlayOps overlays, PaintOffsets offsets, SceneSource scene, ExcludedNodes exclude, double nowMs, long number, long document) {
+        if (overlays == null) return new RenderFrame(null, offsets, scene, exclude, nowMs, number, document, null, null);
+        return new RenderFrame(overlays.build(), offsets, scene, exclude, nowMs, number, document, overlays.panel(), overlays.carrier());
     }
 
     /** シーンも重ね描きも無い、何も描かないフレーム（全面を地の色で塗る）。 */
@@ -51,17 +53,17 @@ public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource sc
 
     /** 重ね描きを {@code more} に替えたフレーム（ホストがシーンの外の重ね描き〔キャレット〕を足す）。 */
     public RenderFrame withOverlays(DrawOps more) {
-        return new RenderFrame(more, offsets, scene, exclude, nowMs, number, document, inPanel);
+        return new RenderFrame(more, offsets, scene, exclude, nowMs, number, document, inPanel, null);
     }
 
     /** 平行移動を {@code o} に替えたフレーム。 */
     public RenderFrame withOffsets(PaintOffsets o) {
-        return new RenderFrame(overlays, o, scene, exclude, nowMs, number, document, inPanel);
+        return new RenderFrame(overlays, o, scene, exclude, nowMs, number, document, inPanel, carrier);
     }
 
     /** 除く節を {@code e} に替えたフレーム（確定したフレームを面ごとに違う除き方で描くホスト用。M3f-9b）。 */
     public RenderFrame withExclude(ExcludedNodes e) {
-        return e == exclude ? this : new RenderFrame(overlays, offsets, scene, e, nowMs, number, document, inPanel);
+        return e == exclude ? this : new RenderFrame(overlays, offsets, scene, e, nowMs, number, document, inPanel, carrier);
     }
 
     /**
@@ -84,10 +86,19 @@ public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource sc
 
     /**
      * 描く時刻を {@code ms} に替えたフレーム（1 回だけ組んだフレームを毎フレーム描くホスト用）。変形の木の時刻も替えるので、この値の当たり判定
-     * （{@link #hit}）は描いた姿勢で答える（M9-4 ⑥。決定 DN。以前は時刻だけを替え、当たりは確定した時刻の姿勢のままだった）。
+     * （{@link #hit}）は描いた姿勢で答える（M9-4 ⑥。決定 DN。以前は時刻だけを替え、当たりは確定した時刻の姿勢のままだった）。減速の途中の
+     * スクロールもこの時刻の量になり、編集の欄の重ね描きは欄と一緒に動く（M9-6 ①）。
      */
     public RenderFrame at(double ms) {
-        return ms == nowMs ? this : new RenderFrame(overlays, offsets, scene != null ? scene.at(ms) : null, exclude, ms, number, document, inPanel);
+        if (ms == nowMs) return this;
+        SceneSource s = scene != null ? scene.at(ms) : null;
+        DrawOps over = overlays;
+        PanelOverlays in = inPanel;
+        if (carrier != null && s != null && s.properties().scroll != scene.properties().scroll) {
+            if (!carrier.inPanel()) over = carrier.moved(over, scene, s);
+            else if (in != null) in = new PanelOverlays(in.number, carrier.moved(in.ops, scene, s));
+        }
+        return new RenderFrame(over, offsets, s, exclude, ms, number, document, in, carrier);
     }
 
     /**

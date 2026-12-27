@@ -40,7 +40,7 @@ import java.util.List;
  */
 public final class VkDevice implements GpuDevice {
     public static final int DEFAULT_RING = 3;
-    private static final long FENCE_TIMEOUT_NS = 10_000_000_000L;
+    static final long FENCE_TIMEOUT_NS = 10_000_000_000L;
     private static final int INITIAL_UBO_BYTES = 256 * 1024;
     private static final int INITIAL_UPLOAD_BYTES = 4 * 1024 * 1024;
     /** 構造体の作業領域の大きさ（1 つの呼び出しが置く構造体の合計より十分大きい）。 */
@@ -157,19 +157,9 @@ public final class VkDevice implements GpuDevice {
 
             try (VkStack s = stack.push()) {
                 for (int i = 0; i < ringSize; i++) {
-                    MemorySegment cpCi = s.calloc(VkCommandPoolCreateInfo.SIZEOF);
-                    putInt(cpCi, VkCommandPoolCreateInfo.sType, VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO);
-                    putInt(cpCi, VkCommandPoolCreateInfo.flags, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
-                    putInt(cpCi, VkCommandPoolCreateInfo.queueFamilyIndex, ctx.graphicsQueueFamily);
-                    commandPools[i] = VkNames.create(stack, mine, "vkCreateCommandPool", p -> vk.vkCreateCommandPool(ctx.device, cpCi.address(), 0L, p),
-                            h -> vk.vkDestroyCommandPool(ctx.device, h, 0L));
-
+                    commandPools[i] = commands.pool(mine);
                     commandBuffers[i] = VkImageUploads.commandBuffer(ctx, stack, commandPools[i]);
-
-                    MemorySegment fCi = s.calloc(VkFenceCreateInfo.SIZEOF);
-                    putInt(fCi, VkFenceCreateInfo.sType, VK_STRUCTURE_TYPE_FENCE_CREATE_INFO);
-                    fences[i] = VkNames.create(stack, mine, "vkCreateFence", p -> vk.vkCreateFence(ctx.device, fCi.address(), 0L, p),
-                            h -> vk.vkDestroyFence(ctx.device, h, 0L));
+                    fences[i] = commands.fence(mine);
                     uboArenas[i] = uboArena(INITIAL_UBO_BYTES);
                     uploadArenas[i] = mapped(INITIAL_UPLOAD_BYTES, VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
                 }
@@ -341,17 +331,12 @@ public final class VkDevice implements GpuDevice {
         drainRetired();
     }
 
-    /** 面 {@code seg} の記録 {@code cmd} を閉じて出す（投げたら、記録したことは 1 つも起きていない）。 */
-    private void submit(int seg, long cmd, long waitSem, int waitStage, long signalSem) {
-        commands.endAndSubmit(cmd, fences[seg], waitSem, waitStage, signalSem);
-        fenceSubmitSeq[seg] = ++submitSeq;
-        fenceSubmitted[seg] = true;
-    }
-
-    /** フレームの記録を出す。出せなければ、記録しながら進めた画像の配置を忘れる。 */
+    /** 面 {@code seg} の記録 {@code cmd} を閉じて出す。出せなければ（記録したことは 1 つも起きていない）、記録しながら進めた画像の配置を忘れる。 */
     private void submitFrame(int seg, long cmd) {
         try {
-            submit(seg, cmd, 0L, 0, 0L);
+            commands.endAndSubmit(cmd, fences[seg], 0L, 0, 0L);
+            fenceSubmitSeq[seg] = submitted();
+            fenceSubmitted[seg] = true;
         } catch (RuntimeException | Error e) {
             forgetRecorded(seg);
             throw e;
@@ -398,50 +383,13 @@ public final class VkDevice implements GpuDevice {
         awaitSegment(seg);
     }
 
-    /**
-     * フレームの外から、絵をスワップチェーンの画像へ写す命令を出す（{@link VkSwapchain} 用）。使った面の番号を返す（写し終わりは
-     * {@link #awaitSegment} で待つ。待ちに失敗しても、その面を次に使うフレームが待ち直す）。
-     */
-    int blitTextureToSwapchain(VkTexture srcTex, long swapchainImage, int srcW, int srcH, int dstTop,
-                                int dstW, int dstH, VkSwapchain.Band band, long capture, long waitSem, long signalSem) {
-        int seg = currentSeg; // 呼び出し時点でフレームが閉じているため、作業用コマンドを実行できる
-        awaitSegment(seg);
-        long cmd = commandBuffers[seg];
-        restartSegment(seg, cmd);
-        commands.barrier(cmd, srcTex.image, VK_IMAGE_ASPECT_COLOR_BIT, srcTex.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                VK_ACCESS_MEMORY_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_TRANSFER_READ_BIT);
-        commands.barrier(cmd, swapchainImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, VK_ACCESS_TRANSFER_WRITE_BIT);
-        try (VkStack s = stack.push()) {
-            MemorySegment blit = s.calloc(VkImageBlit.SIZEOF);
-            VkCommands.colorLayers(blit, VkImageBlit.srcSubresource);
-            VkCommands.xyz(blit, VkImageBlit.srcOffsets + VkOffset3D.SIZEOF, srcW, srcH, 1);
-            VkCommands.colorLayers(blit, VkImageBlit.dstSubresource);
-            VkCommands.xyz(blit, VkImageBlit.dstOffsets, 0, dstTop, 0);
-            VkCommands.xyz(blit, VkImageBlit.dstOffsets + VkOffset3D.SIZEOF, dstW, dstH, 1);
-            vk.vkCmdBlitImage(cmd, srcTex.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                    swapchainImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, blit.address(), VK_FILTER_NEAREST);
-            if (band != null) { // 上の帯（窓の自前の枠の題の棒）は画素をそのまま写す
-                MemorySegment region = VkFrame.bufferImageCopy(s, 0L, 0, 0, Math.min(band.width(), dstW), Math.min(band.height(), dstTop));
-                putInt(region, VkBufferImageCopy.bufferRowLength, band.width());
-                vk.vkCmdCopyBufferToImage(cmd, band.buffer(), swapchainImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, region.address());
-            }
-            if (capture != 0L) { // 試験: 出す画像をそのまま読む
-                commands.barrier(cmd, swapchainImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                        VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT);
-                vk.vkCmdCopyImageToBuffer(cmd, swapchainImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, capture, 1,
-                        VkFrame.bufferImageCopy(s, 0L, 0, 0, dstW, dstH).address());
-            }
-        }
-        commands.barrier(cmd, srcTex.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_SHADER_READ_BIT);
-        commands.barrier(cmd, swapchainImage, VK_IMAGE_ASPECT_COLOR_BIT,
-                capture != 0L ? VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL : VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
-                VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, 0);
-        submit(seg, cmd, waitSem, VK_PIPELINE_STAGE_TRANSFER_BIT, signalSem);
-        srcTex.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL; // 出せたときだけ移る
-        return seg;
+    /** フレームの外でキューへ出した仕事に番号を付ける（{@link VkPresentRing}。{@link #retire} は、この仕事の終わりも待つ）。 */
+    long submitted() { return ++submitSeq; }
+
+    /** {@link #submitted} の番号 {@code seq} の仕事が終わった（1 つのキューなので、先に出した仕事も全て終わっている）。 */
+    void finished(long seq) {
+        completedSeq = Math.max(completedSeq, seq);
+        drainRetired();
     }
 
     /** 作ったばかりのテクスチャを使える配置へ移す（フレームの始めとパス・転送の前）。 */

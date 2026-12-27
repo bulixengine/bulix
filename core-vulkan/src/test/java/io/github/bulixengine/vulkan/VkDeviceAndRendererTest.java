@@ -64,7 +64,7 @@ class VkDeviceAndRendererTest {
         st.flush();
         GpuFrame f = dev.beginFrame();
         GpuPass p = f.beginPass(target, LoadOp.CLEAR, 0, null);
-        rr.draw(p, st, dummy, dummy, 0, count, W, H);
+        rr.draw(p, st, dummy, new GpuTexture[0], 0, dummy, 0, count, W, H);
         p.end();
         ByteBuffer rgba = ByteBuffer.allocateDirect(W * H * 4);
         f.readback(target, new int[]{0, 0, W, H}, rgba);

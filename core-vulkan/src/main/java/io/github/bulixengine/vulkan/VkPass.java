@@ -21,8 +21,8 @@ final class VkPass implements GpuPass {
     private final VkFrame frame;
     private final VkTexture colorTarget;
     private final VkTexture depthTarget;
-    private final VkTexture[] boundTexturesScratch = new VkTexture[4];
-    private final long[] boundSamplersScratch = new long[4];
+    private final VkTexture[] boundTexturesScratch = new VkTexture[VkPipelines.MAX_TEXTURES];
+    private final long[] boundSamplersScratch = new long[VkPipelines.MAX_TEXTURES];
     private final VkBuffer[] boundBuffersScratch = new VkBuffer[8];
     private boolean bound;
     private boolean done;

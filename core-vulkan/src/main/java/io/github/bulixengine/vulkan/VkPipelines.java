@@ -33,6 +33,8 @@ import java.util.function.Consumer;
  */
 final class VkPipelines implements AutoCloseable {
     private static final int MAX_CACHED_SETS = 4096;
+    /** 1 つのプログラムが読むテクスチャの数の上限（字形アトラスと、図形が貼る 8 枚の画像）。 */
+    static final int MAX_TEXTURES = 9;
 
     record RenderPassKey(int colorFormat, int depthFormat, int samples, LoadOp loadOp) {}
 
@@ -70,7 +72,7 @@ final class VkPipelines implements AutoCloseable {
         int seg;
         int nTex;
         int nBuf;
-        final long[] texIds = new long[4];
+        final long[] texIds = new long[MAX_TEXTURES];
         final long[] bufIds = new long[8];
         int hash;
 
@@ -123,7 +125,7 @@ final class VkPipelines implements AutoCloseable {
     private final Map<DescKey, Long> descriptorSets = new HashMap<>();
     private final DescKey probeKey = new DescKey();
     private final PipelineKey probePipeline = new PipelineKey();
-    private final long[] scratchTexIds = new long[4];
+    private final long[] scratchTexIds = new long[MAX_TEXTURES];
     private final long[] scratchBufIds = new long[8];
 
     private long activePool;
@@ -421,7 +423,7 @@ final class VkPipelines implements AutoCloseable {
         try (VkStack s = stack.push()) {
             MemorySegment sizes = s.calloc(VkDescriptorPoolSize.SIZEOF, 3);
             poolSize(sizes, 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, 512);
-            poolSize(sizes, 1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1536);
+            poolSize(sizes, 1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 512 * MAX_TEXTURES);
             poolSize(sizes, 2, VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER, 4096);
             MemorySegment ci = s.calloc(VkDescriptorPoolCreateInfo.SIZEOF);
             putInt(ci, VkDescriptorPoolCreateInfo.sType, VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO);

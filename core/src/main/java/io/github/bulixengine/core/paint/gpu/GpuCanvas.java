@@ -1,7 +1,6 @@
 package io.github.bulixengine.core.paint.gpu;
 
 import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.GpuPass;
 import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.platform.gpu.TextureDesc;
 import io.github.bulixengine.core.paint.model.BlendMode;
@@ -43,8 +42,6 @@ final class GpuCanvas implements GpuSink {
     /** このフレームで貼ったホストのテクスチャの包み（次のフレームへは持ち越さない: ホストが壊した持ち手の番号は、別の物に使い回される）。 */
     private final Map<Long, GpuTexture> externals = new HashMap<>();
     private GpuTexture atlasTex;
-    /** 溜めている図形が貼る画像のテクスチャ（溜めた図形は 1 つの画像しか貼れない。違う画像の前に吐く）。 */
-    private GpuTexture rectRunImg;
     private Scene3DRenderer scene3dRenderer;
     private ByteBuffer scratchGlyphBuf;
     long gpuGlyphs, gpuImages;
@@ -63,7 +60,6 @@ final class GpuCanvas implements GpuSink {
 
     /** フレームの頭（{@code shown} はこのフレームの 3D の写し）。 */
     void beginFrame(Scene3DSnapshots shown) {
-        rectRunImg = null;
         if (atlasTex == null) init();
         images.beginFrame();
         if (!externals.isEmpty()) GpuOwnership.releaseIf(externals.values(), t -> true, t -> t, textures::release);
@@ -82,17 +78,13 @@ final class GpuCanvas implements GpuSink {
     /** 溜めてまだ吐いていない図形を捨てる（走査をやり直す: 捨てた走査の図形を、消し直した主の描画先へ描かない。M9-2H）。 */
     void skipPending() {
         if (gpu.rects != null) gpu.rects.skipPending();
-        rectRunImg = null;
     }
 
     /** 溜めた図形を今の描画先へ吐く。 */
     void drain() {
         RectStream rects = gpu.rects;
         if (rects == null || rects.pending() == 0) return;
-        GpuPass pass = gpu.ensurePass();
-        GpuTexture img = rectRunImg != null ? rectRunImg : gpu.dummyTex;
-        rects.drain(pass, atlasTex, img, gpu.viewW, gpu.viewH);
-        rectRunImg = null;
+        rects.drain(gpu.ensurePass(), atlasTex, gpu.dummyTex, gpu.viewW, gpu.viewH);
     }
 
     /**
@@ -105,7 +97,7 @@ final class GpuCanvas implements GpuSink {
         gone.own(images::releaseAll);
         if (scene3dRenderer != null) gone.own(scene3dRenderer);
         scene3dRenderer = null;
-        atlasTex = rectRunImg = null;
+        atlasTex = null;
         externals.clear();
         gone.close();
     }
@@ -414,16 +406,15 @@ final class GpuCanvas implements GpuSink {
         return rects.acceptsImage(pose, bx0 - m, by0 - m, bx1 + m, by1 + m, rx, ry, clips, opacity);
     }
 
-    /** テクスチャ {@code tex} を貼る図形を積む（溜めた図形が別の画像を貼るなら先に吐く）。 */
+    /** テクスチャ {@code tex} を貼る図形を積む（溜めた図形と一緒に貼れる枚数を超えるなら先に吐く）。 */
     void pushRectImage(Matrix2D pose, GpuTexture tex, int imgW, int imgH, float bx0, float by0, float bx1, float by1,
                        float px0, float py0, float sx, float sy, float x0, float y0, float x1, float y1,
                        float[] rx, float[] ry, int taps, float stepX, float stepY, Tiling tiling, GpuClip[] clips, float opacity) {
         RectStream rects = gpu.rects;
         float m = 1f / Math.max((float) pose.meanScale(), 0.01f);
-        if (rects.pending() > 0 && rectRunImg != null && rectRunImg != tex) drain();
+        if (!rects.hasRoomFor(tex)) drain();
         beforeShape(pose, bx0 - m, by0 - m, bx1 + m, by1 + m);
-        rectRunImg = tex;
-        rects.pushImage(pose, bx0 - m, by0 - m, bx1 + m, by1 + m, px0, py0, sx, sy, x0, y0, x1, y1, rx, ry, imgW, imgH,
+        rects.pushImage(tex, pose, bx0 - m, by0 - m, bx1 + m, by1 + m, px0, py0, sx, sy, x0, y0, x1, y1, rx, ry, imgW, imgH,
                 taps, stepX, stepY, tiling, clips, opacity);
         gpuImages++;
     }

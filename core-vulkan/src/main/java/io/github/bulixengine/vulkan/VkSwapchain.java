@@ -37,7 +37,8 @@ public final class VkSwapchain implements AutoCloseable {
     private long swapchain;
     private long[] images = new long[0];
     private long[] renderFinishedSems = new long[0];
-    private long imageAvailableSem;
+    /** 写す命令の枠（スワップチェーンを作り直しても同じ物を使う）。 */
+    private final VkPresentRing ring;
 
     private int extentW;
     private int extentH;
@@ -46,18 +47,11 @@ public final class VkSwapchain implements AutoCloseable {
     /** 面の大きさをクライアントが決めるか（{@code currentExtent} が {@code 0xFFFFFFFF}。Wayland）。 */
     private boolean clientSized;
     /** 中身の上の帯（無ければ null）。 */
-    private Band band;
+    private VkPresentRing.Band band;
     /** 試験: 次に出す画像を読むか・読む先・読んだ画素（ARGB・行は上から）。 */
     private boolean capture;
     private VkMappedBuffer captureBuffer;
     private int[] captured;
-
-    /** 上の帯の画素（スワップチェーンの画像と同じ並びの 4 バイトの画素・{@code width × height}・行は上から）を持つバッファ。 */
-    record Band(VkMappedBuffer pixels, int width, int height) {
-        long buffer() {
-            return pixels.buffer;
-        }
-    }
 
     public VkSwapchain(VkDevice device, long surface, int width, int height) {
         if (device == null) throw new IllegalArgumentException("device is null");
@@ -70,8 +64,8 @@ public final class VkSwapchain implements AutoCloseable {
         if (!ctx.swapchainEnabled) throw new IllegalStateException("VkContext が VK_KHR_swapchain 拡張なしで作成されている");
         if (!ctx.supportsPresent(surface)) throw new IllegalStateException("グラフィックスキューが指定 VkSurfaceKHR の提示に対応していない");
         mine.own(() -> device.retire(captureBuffer));
-        mine.own(() -> device.retire(band == null ? null : band.pixels()));
         try {
+            this.ring = new VkPresentRing(device, mine);
             recreate(width, height);
         } catch (RuntimeException | Error e) {
             mine.closeAfter(e);
@@ -86,7 +80,7 @@ public final class VkSwapchain implements AutoCloseable {
 
     /**
      * オフスクリーンカラーターゲットをスワップチェーン画像へ転送し提示する。
-     * リサイズや {@code VK_ERROR_OUT_OF_DATE_KHR} 発生時は自動再構築してリトライする。
+     * リサイズや {@code VK_ERROR_OUT_OF_DATE_KHR} 発生時は自動再構築してリトライする。直前の提示も、今のフレームの描画も待たない（{@link VkPresentRing}）。
      *
      * <p>途中で失敗したら、スワップチェーンを捨てて投げる（受け取ったまま出せなかった画像と、合図したまま待たれないセマフォは、続けて使えない）。
      * 次の呼び出しが作り直す。</p>
@@ -106,17 +100,18 @@ public final class VkSwapchain implements AutoCloseable {
         }
         int pres;
         try {
-            int idx = acquire();
+            VkPresentRing.Slot slot = ring.next();
+            int idx = acquire(slot.acquired);
             if (idx < 0) {
                 recreate(wantW, wantH);
                 if (extentW <= 0 || extentH <= 0) return;
-                idx = acquire();
+                idx = acquire(slot.acquired);
                 if (idx < 0) VkContext.vkCheck(VK_ERROR_OUT_OF_DATE_KHR, "vkAcquireNextImageKHR");
             }
-            int seg = device.blitTextureToSwapchain(srcTex, images[idx], srcW, srcH, Math.min(top, extentH), extentW, extentH, band,
-                    capture ? captureBuffer.buffer : 0L, imageAvailableSem, renderFinishedSems[idx]);
+            ring.copy(slot, srcTex, srcW, srcH, new VkPresentRing.Target(images[idx], extentW, extentH, bgra(), renderFinishedSems[idx]),
+                    Math.min(top, extentH), band, capture ? captureBuffer.buffer : 0L);
             pres = queuePresent(idx);
-            device.awaitSegment(seg); // 帯と写しのバッファを次に書く前に、写し終わりを待つ
+            if (capture) ring.await(slot);
             if (pres != VK_ERROR_OUT_OF_DATE_KHR && pres != VK_SUBOPTIMAL_KHR) VkContext.vkCheck(pres, "vkQueuePresentKHR");
         } catch (RuntimeException | Error e) {
             OwnedResources undo = new OwnedResources();
@@ -131,11 +126,11 @@ public final class VkSwapchain implements AutoCloseable {
         if (pres != VK_SUCCESS) recreate(wantW, wantH);
     }
 
-    /** 次に出す画像の番号（面が変わって作り直しが要るなら -1）。 */
-    private int acquire() {
+    /** 次に出す画像の番号（受け取れたら {@code acquired} に合図する。面が変わって作り直しが要るなら -1）。 */
+    private int acquire(long acquired) {
         try (VkStack s = stack.push()) {
             MemorySegment index = s.calloc(4);
-            int err = vk.vkAcquireNextImageKHR(ctx.device, swapchain, ACQUIRE_TIMEOUT_NS, imageAvailableSem, 0L, index.address());
+            int err = vk.vkAcquireNextImageKHR(ctx.device, swapchain, ACQUIRE_TIMEOUT_NS, acquired, 0L, index.address());
             if (err == VK_ERROR_OUT_OF_DATE_KHR) return -1;
             if (err != VK_SUBOPTIMAL_KHR) VkContext.vkCheck(err, "vkAcquireNextImageKHR");
             return index.get(JAVA_INT, 0);
@@ -165,25 +160,16 @@ public final class VkSwapchain implements AutoCloseable {
     public void topBand(int[] argb, int width, int height) {
         if (mine.isClosed()) return;
         if (argb == null || width <= 0 || height <= 0) {
-            band(null);
+            band = null;
             return;
         }
-        boolean bgra = imageFormat == VK_FORMAT_B8G8R8A8_UNORM; // 中身の写しと同じく変換しない並び（UNORM）だけ
-        if (!bgra && imageFormat != VK_FORMAT_R8G8B8A8_UNORM) {
+        if (!bgra() && imageFormat != VK_FORMAT_R8G8B8A8_UNORM) { // 中身の写しと同じく変換しない並び（UNORM）だけ
             throw new IllegalStateException("帯を写せない画像の並び: " + imageFormat);
         }
-        int bytes = width * height * 4;
-        if (band == null || band.pixels().capacity < bytes) {
-            band(new Band(device.mapped(bytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT), width, height));
-        } else if (band.width() != width || band.height() != height) {
-            band = new Band(band.pixels(), width, height);
-        }
-        java.nio.ByteBuffer map = band.pixels().map; // 小さな端の並びの int の ARGB は B・G・R・A のバイト
-        for (int i = 0, n = width * height; i < n; i++) {
-            int p = argb[i];
-            map.putInt(i * 4, bgra ? p : (p & 0xFF00FF00) | ((p >>> 16) & 0xFF) | ((p & 0xFF) << 16));
-        }
+        band = new VkPresentRing.Band(java.util.Arrays.copyOf(argb, width * height), width, height);
     }
+
+    private boolean bgra() { return imageFormat == VK_FORMAT_B8G8R8A8_UNORM; }
 
     /** 試験と診断用: 次に出す画像（中身と帯を写した後）を読む。読んだ画素は {@link #captured()}。 */
     public void captureNextPresent() {
@@ -197,20 +183,13 @@ public final class VkSwapchain implements AutoCloseable {
     }
 
     private int[] readCapture(int w, int h) {
-        boolean bgra = imageFormat == VK_FORMAT_B8G8R8A8_UNORM;
+        boolean bgra = bgra();
         int[] out = new int[w * h];
         for (int i = 0; i < out.length; i++) {
             int p = captureBuffer.map.getInt(i * 4);
             out[i] = bgra ? p : (p & 0xFF00FF00) | ((p >>> 16) & 0xFF) | ((p & 0xFF) << 16);
         }
         return out;
-    }
-
-    /** 帯を {@code next} に替え、前の画素は前の提示の写しが読み終えてから壊す。 */
-    private void band(Band next) {
-        Band old = band;
-        band = next;
-        if (old != null) device.retire(old.pixels());
     }
 
     /** 今のスワップチェーンを捨てる（次の {@link #present} が作り直す）。 */
@@ -314,20 +293,11 @@ public final class VkSwapchain implements AutoCloseable {
             int imgCount = count.get(JAVA_INT, 0);
             images = new long[imgCount];
             renderFinishedSems = new long[imgCount];
-            imageAvailableSem = createSemaphore(owner);
+            ring.semaphores(owner);
             for (int i = 0; i < imgCount; i++) {
                 images[i] = pImgs.getAtIndex(JAVA_LONG, i);
-                renderFinishedSems[i] = createSemaphore(owner);
+                renderFinishedSems[i] = device.commands().semaphore(owner);
             }
-        }
-    }
-
-    private long createSemaphore(OwnedResources owner) {
-        try (VkStack s = stack.push()) {
-            MemorySegment sci = s.calloc(VkSemaphoreCreateInfo.SIZEOF);
-            putInt(sci, VkSemaphoreCreateInfo.sType, VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO);
-            return VkNames.create(stack, owner, "vkCreateSemaphore", p -> vk.vkCreateSemaphore(ctx.device, sci.address(), 0L, p),
-                    h -> vk.vkDestroySemaphore(ctx.device, h, 0L));
         }
     }
 

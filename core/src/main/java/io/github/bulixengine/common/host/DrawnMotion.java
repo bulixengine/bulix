@@ -20,8 +20,8 @@ final class DrawnMotion {
         return true;
     }
 
-    /** フレーム {@code f} の補間が時刻 {@code t} に動いているか（シーンの補間の窓の中か、property tree の曲線が動いている）。 */
+    /** フレーム {@code f} の絵が時刻 {@code t} に動いているか（シーンの補間の窓の中か、property tree の曲線・減速するスクロールが動いている）。 */
     boolean activeAt(RenderFrame f, double t) {
-        return f.scene() != null && (t < until || f.scene().properties().transform.motion().activeAt(t));
+        return f.scene() != null && (t < until || f.scene().properties().transform.motion().activeAt(t) || f.scene().properties().scroll.activeAt(t));
     }
 }

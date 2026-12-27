@@ -357,7 +357,9 @@ public final class TextEditController {
             if (at == null) return;
             out = out.inPanel(panel.nodeId(), at.x(), at.y());
         }
+        int from = out.size();
         editor(target).overlay(out, target, blink.isVisible());
+        out.carriedBy(target, target.nodeId(), from);
     }
 
     /** キャレットの矩形 {x, y, w, h}（画面の座標。IME の候補窓の位置）。無ければ null。 */

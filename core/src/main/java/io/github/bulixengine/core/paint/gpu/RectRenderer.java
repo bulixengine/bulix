@@ -17,14 +17,14 @@ import java.nio.ByteOrder;
  */
 public final class RectRenderer implements AutoCloseable {
     private final GpuPipeline pipeline;
-    private final GpuTexture[] textures = new GpuTexture[2];
+    private final GpuTexture[] textures = new GpuTexture[1 + ShaderPrograms.RECT_IMAGES];
     private final ByteBuffer uniforms = ByteBuffer.allocateDirect(ShaderPrograms.RECTS.uniformBytes())
             .order(ByteOrder.nativeOrder());
     private Object cachedBindingsArray;
     private GpuBindings cachedBindings;
 
     public RectRenderer(GpuDevice device) {
-        this.pipeline = device.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.RECTS, BlendOp.PREMULTIPLIED));
+        this.pipeline = device.createPipeline(new PipelineDesc(ShaderPrograms.RECTS, BlendOp.PREMULTIPLIED));
     }
 
     /** テスト・診断用。 */
@@ -34,15 +34,16 @@ public final class RectRenderer implements AutoCloseable {
 
     /**
      * 描画順の {@code [first, first + count)} を現在開いている {@link GpuPass} に描く（上が {@code y = 0}。どの API も同じ向き。M9-2G）。
+     * 画像の図形は {@code images} の自分の番号の 1 枚を貼る（使うのは初めの {@code imageCount} 枚で、残りの番号には {@code none} を結ぶ）。
      */
-    public void draw(GpuPass pass, GpuRecordStore store, GpuTexture atlasTex, GpuTexture imgTex,
+    public void draw(GpuPass pass, GpuRecordStore store, GpuTexture atlasTex, GpuTexture[] images, int imageCount, GpuTexture none,
                      int first, int count, int viewW, int viewH) {
         if (count <= 0) return;
         uniforms.clear();
         uniforms.putFloat(viewW).putFloat(viewH).putInt(first);
         uniforms.flip();
         textures[0] = atlasTex;
-        textures[1] = imgTex;
+        for (int i = 1; i < textures.length; i++) textures[i] = i <= imageCount ? images[i - 1] : none;
         Object[] recs = store.recordBindings();
         if (cachedBindings == null || cachedBindingsArray != recs) {
             cachedBindingsArray = recs;

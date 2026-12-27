@@ -52,6 +52,28 @@ public final class ScrollOffsets implements ScrollPositions {
         return nodes.length == 0 ? EMPTY : new ScrollOffsets(nodes, numbers, xy);
     }
 
+    /** 節 {@code node}（番号 {@code number}）の量だけを {@code (x, y)} に替えた写し（同じ量ならこの写し。0 になった節は抜く）。 */
+    public ScrollOffsets with(HtmlNode node, int number, float x, float y) {
+        int i = indexOf(node), n = nodes.length;
+        if (x == getScrollX(node) && y == getScrollY(node)) return this;
+        boolean gone = x == 0f && y == 0f;
+        int at = i >= 0 ? i : n, size = gone ? n - 1 : Math.max(n, at + 1);
+        HtmlNode[] ns = java.util.Arrays.copyOf(nodes, size);
+        int[] ids = java.util.Arrays.copyOf(numbers, size);
+        float[] to = java.util.Arrays.copyOf(xy, 2 * size);
+        if (gone) {
+            System.arraycopy(nodes, at + 1, ns, at, size - at);
+            System.arraycopy(numbers, at + 1, ids, at, size - at);
+            System.arraycopy(xy, 2 * at + 2, to, 2 * at, 2 * (size - at));
+        } else {
+            ns[at] = node;
+            ids[at] = number;
+            to[2 * at] = x;
+            to[2 * at + 1] = y;
+        }
+        return of(ns, ids, to);
+    }
+
     /** 節の番号（持っていなければ -1）。 */
     private int indexOf(HtmlNode node) {
         if (node == null || nodes.length == 0) return -1;

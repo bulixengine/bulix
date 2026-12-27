@@ -5,6 +5,7 @@ import static io.github.bulixengine.vulkan.VkStack.putInt;
 import static io.github.bulixengine.vulkan.VkStack.putLong;
 import static io.github.bulixengine.vulkan.VkStack.putPtr;
 
+import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.vulkan.VkStructs.*;
 import java.lang.foreign.MemorySegment;
 
@@ -17,6 +18,7 @@ final class VkCommands {
     private final VkStack stack;
     private final long device;
     private final long queue;
+    private final int family;
     /** 装置のキューの鍵（{@link VkContext#queueLock}）。 */
     private final Object queueLock;
 
@@ -26,6 +28,39 @@ final class VkCommands {
         this.stack = stack;
         this.device = ctx.device;
         this.queue = ctx.graphicsQueue;
+        this.family = ctx.graphicsQueueFamily;
+    }
+
+    /** コマンドプールを作る（{@code owner} が持つ）。 */
+    long pool(OwnedResources owner) {
+        try (VkStack s = stack.push()) {
+            MemorySegment ci = s.calloc(VkCommandPoolCreateInfo.SIZEOF);
+            putInt(ci, VkCommandPoolCreateInfo.sType, VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO);
+            putInt(ci, VkCommandPoolCreateInfo.flags, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
+            putInt(ci, VkCommandPoolCreateInfo.queueFamilyIndex, family);
+            return VkNames.create(stack, owner, "vkCreateCommandPool", p -> vk.vkCreateCommandPool(device, ci.address(), 0L, p),
+                    h -> vk.vkDestroyCommandPool(device, h, 0L));
+        }
+    }
+
+    /** 合図していないフェンスを作る（{@code owner} が持つ）。 */
+    long fence(OwnedResources owner) {
+        try (VkStack s = stack.push()) {
+            MemorySegment ci = s.calloc(VkFenceCreateInfo.SIZEOF);
+            putInt(ci, VkFenceCreateInfo.sType, VK_STRUCTURE_TYPE_FENCE_CREATE_INFO);
+            return VkNames.create(stack, owner, "vkCreateFence", p -> vk.vkCreateFence(device, ci.address(), 0L, p),
+                    h -> vk.vkDestroyFence(device, h, 0L));
+        }
+    }
+
+    /** セマフォを作る（{@code owner} が持つ）。 */
+    long semaphore(OwnedResources owner) {
+        try (VkStack s = stack.push()) {
+            MemorySegment ci = s.calloc(VkSemaphoreCreateInfo.SIZEOF);
+            putInt(ci, VkSemaphoreCreateInfo.sType, VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO);
+            return VkNames.create(stack, owner, "vkCreateSemaphore", p -> vk.vkCreateSemaphore(device, ci.address(), 0L, p),
+                    h -> vk.vkDestroySemaphore(device, h, 0L));
+        }
     }
 
     /** 1 度だけ提出する記録を始める。 */

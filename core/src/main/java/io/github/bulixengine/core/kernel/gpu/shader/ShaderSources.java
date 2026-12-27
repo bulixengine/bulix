@@ -74,7 +74,14 @@ public final class ShaderSources {
             EF_TBO_F(22, uClF);
             EF_TBO_F(23, uClH);
             EF_TEX2D(1, uAtlas);
-            EF_TEX2D(2, uImgTex);
+            EF_TEX2D(2, uImg0);
+            EF_TEX2D(3, uImg1);
+            EF_TEX2D(4, uImg2);
+            EF_TEX2D(5, uImg3);
+            EF_TEX2D(6, uImg4);
+            EF_TEX2D(7, uImg5);
+            EF_TEX2D(8, uImg6);
+            EF_TEX2D(9, uImg7);
             EF_LOC(0) flat in int vSlot;
             EF_LOC(1) flat in float vScale;
             EF_LOC(2) flat in float vOpacity;
@@ -238,6 +245,19 @@ public final class ShaderSources {
                 } else if (d - size <= step - d) { if (d - size < hw) { wb = 0.5 - (d - size) * scale; b = o + size; } }
                 else if (step - d < hw) { wb = 0.5 - (step - d) * scale; b = o; }
             }
+            // この図形が貼る画像（1 回の描く命令は 8 枚まで貼れる。番号は図形ごとの値なので、枝の中で引いても隣の画素と同じ枝を通る）
+            vec4 imgTexel(vec2 st) {
+                switch (int(extF(11) + 0.5)) {
+                    case 0: return texture(uImg0, st);
+                    case 1: return texture(uImg1, st);
+                    case 2: return texture(uImg2, st);
+                    case 3: return texture(uImg3, st);
+                    case 4: return texture(uImg4, st);
+                    case 5: return texture(uImg5, st);
+                    case 6: return texture(uImg6, st);
+                    default: return texture(uImg7, st);
+                }
+            }
             // 画像（op 7）の局所の位置 p の標本（事前乗算）。置き場の端から画面の半画素（縮めた画像では画像の半画素）の外は透明。縮小は taps × taps 点の平均（CPU の ImageOp と同じ並び）
             vec4 imgAt(vec2 p) {
                 vec4 pl = extF4(4), sz = extF4(8);
@@ -248,12 +268,12 @@ public final class ShaderSources {
                 int taps = int(sz.z + 0.5);
                 // 最も近い画素（image-rendering）: 画素の中心を引けば、線形の標本でも混ざらない。境に載った点は手前（ImageOp#nearestShift）
                 if (taps == 0) uv = floor(uv - min(vec2(1.0 / 256.0), stp / 16.0)) + 0.5;
-                if (taps <= 1) return texture(uImgTex, uv / imgSize);
+                if (taps <= 1) return imgTexel(uv / imgSize);
                 vec4 tx = vec4(0.0);
                 for (int j = 0; j < taps; j++) {
                     for (int i = 0; i < taps; i++) {
                         vec2 off = (vec2(float(i), float(j)) + 0.5) / float(taps) - 0.5;
-                        tx += texture(uImgTex, (uv + off * stp) / imgSize);
+                        tx += imgTexel((uv + off * stp) / imgSize);
                     }
                 }
                 return tx / float(taps * taps);

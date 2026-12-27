@@ -39,8 +39,8 @@ final class FaultyVk implements VkProcs {
     private static final ThreadLocal<FaultyVk> CURRENT = new ThreadLocal<>();
     private static final Map<String, MemorySegment> STUBS = stubs();
 
-    /** 記録の中の 1 つの画像の配置の決まり: {@code from}（{@code UNDEFINED} なら問わない）でなければならず、{@code to} になる。 */
-    private record Move(long image, int from, int to) { }
+    /** 記録の中の 1 つの画像の配置の決まり: {@code from}（{@code UNDEFINED} なら問わない）でなければならず、{@code to} になる。{@code after} の段の後に移る。 */
+    private record Move(long image, int from, int to, int after) { }
 
     private static final class Cmd {
         final List<Move> moves = new ArrayList<>();
@@ -93,6 +93,9 @@ final class FaultyVk implements VkProcs {
         faults.delete("loader", loader);
     }
 
+    /** 出して、終わったと CPU がまだ知らない仕事の数。 */
+    int unfinished() { return pending.size(); }
+
     /** ホストが先に作った物（呼び出しは数えない）。 */
     long host(String kind) { return made(kind); }
 
@@ -140,7 +143,7 @@ final class FaultyVk implements VkProcs {
                 && !name.endsWith("Requirements") && !name.endsWith("Properties") && !name.equals("vkGetDeviceQueue") || name.startsWith("vkEnumerate");
         if (result && faults.fails(name)) {
             if (!name.equals("vkDeviceWaitIdle")) return VK_ERROR_OUT_OF_HOST_MEMORY;
-            pending.clear();
+            while (!pending.isEmpty()) finish(pending.removeFirst()); // 失った装置のフェンスの待ちは、必ず戻る
             return VK_ERROR_DEVICE_LOST;
         }
         for (Object arg : a) if (arg instanceof Long h) check(name, h);
@@ -265,7 +268,7 @@ final class FaultyVk implements VkProcs {
             case "vkCmdPipelineBarrier" -> {
                 long b = (long) a[9];
                 c.uses.add(i64(b, VkImageMemoryBarrier.image));
-                c.moves.add(new Move(i64(b, VkImageMemoryBarrier.image), i32(b, VkImageMemoryBarrier.oldLayout), i32(b, VkImageMemoryBarrier.newLayout)));
+                c.moves.add(new Move(i64(b, VkImageMemoryBarrier.image), i32(b, VkImageMemoryBarrier.oldLayout), i32(b, VkImageMemoryBarrier.newLayout), (int) a[1]));
             }
             case "vkCmdBeginRenderPass" -> {
                 long pass = i64((long) a[1], VkRenderPassBeginInfo.renderPass), fb = i64((long) a[1], VkRenderPassBeginInfo.framebuffer);
@@ -288,7 +291,7 @@ final class FaultyVk implements VkProcs {
         }
     }
 
-    private static void stay(Cmd c, long image, int layout) { c.moves.add(new Move(image, layout, layout)); }
+    private static void stay(Cmd c, long image, int layout) { c.moves.add(new Move(image, layout, layout, -1)); }
 
     private int other(String name, Object[] a) {
         switch (name) {
@@ -438,11 +441,16 @@ final class FaultyVk implements VkProcs {
         Cmd c = cmds.get(cmd);
         if (!c.executable) faults.misuse("閉じていないコマンドバッファを出した");
         if (fence != 0L && signaled.contains(fence)) faults.misuse("合図したままのフェンスで出した");
-        if (i32(info, VkSubmitInfo.waitSemaphoreCount) == 1) consume(i64(i64(info, VkSubmitInfo.pWaitSemaphores), 0));
+        int waits = 0; // 合図を待つ段
+        if (i32(info, VkSubmitInfo.waitSemaphoreCount) == 1) {
+            consume(i64(i64(info, VkSubmitInfo.pWaitSemaphores), 0));
+            waits = i32(i64(info, VkSubmitInfo.pWaitDstStageMask), 0);
+        }
         Set<Long> uses = closure(c.uses);
         for (long h : uses) check("vkQueueSubmit", h);
         for (Move m : c.moves) {
             int now = layouts.get(m.image);
+            if (acquired.contains(m.image) && (m.after & waits) == 0) faults.misuse("受け取りの合図を待たずに画像の配置を移す");
             if (m.from != VK_IMAGE_LAYOUT_UNDEFINED && m.from != now) faults.misuse(label(m.image) + " の配置は " + now + "（記録は " + m.from + "）");
             layouts.put(m.image, m.to);
         }
