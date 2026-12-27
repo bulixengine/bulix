@@ -3,6 +3,7 @@ package io.github.bulixengine.core.box;
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.InvalidationSets;
+import io.github.bulixengine.core.css.RuleChanges;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.WritingModes;
 import io.github.bulixengine.core.css.StyleSheet;
@@ -70,7 +71,7 @@ public final class BoxTreeCompiler {
     static final int VERTICAL_ABOVE = 0x800;
 
     private StyleSource styles;
-    /** 前回のコンパイルで使った解き方（{@link #restyleWith} で替わったら次のコンパイルで全ての要素を解き直す）。 */
+    /** 前回のコンパイルで使った解き方（{@link #restyleWith} で替わったら、次のコンパイルで差し替えが効く要素を解き直す）。 */
     private StyleSource compiledWith;
     /**
      * この組み立てでビューポートの大きさが前回から変わったか。大きさは整形の記憶の鍵（箱の {@code ==} と {@code ConstraintSpace}）に無いので、
@@ -171,10 +172,9 @@ public final class BoxTreeCompiler {
     }
 
     /**
-     * スタイルの解き方を差し替える（ビューポートの大きさ・DPR の変化: {@code vw} などの単位・メディアクエリ・置換要素の候補が変わる）。次の
-     * {@link #compile} は、掛かる規則が替わった（{@link StyleSource#sameRules} でない）なら全ての要素を、そうでなければビューポートに依る
-     * 要素（{@link #markViewportDependent}）だけを解き直す。どちらも前回の木と並走して、値が同じ群は前回のインスタンスへ寄せ、何も変わらない
-     * 箱は前回の参照のまま返す（下流のレイアウトのキャッシュが {@code ==} で当たる）。
+     * スタイルの解き方を差し替える（ビューポートの大きさ・DPR・シートの変化: {@code vw} などの単位・掛かる規則・置換要素の候補が変わる）。次の
+     * {@link #compile} は、差し替えが効く要素（{@link RestyleTargets}: 足された・消えた規則が当たる・ビューポートに依る）だけを解き直す。前回の
+     * 木と並走して、値が同じ群は前回のインスタンスへ寄せ、何も変わらない箱は前回の参照のまま返す（下流のレイアウトのキャッシュが {@code ==} で当たる）。
      */
     public void restyleWith(StyleSource styles) {
         this.styles = styles;
@@ -227,26 +227,25 @@ public final class BoxTreeCompiler {
         BoxNode prevRoot = root != null && root.node == domRoot ? root : null;
         boolean full = readLedger(ledger) || prevRoot == null;
         StyleSheet sheet = styles.sheet();
+        java.util.List<HtmlNode> swapped = java.util.List.of(); // 解き方の差し替えで解き直す要素（M7-9）
+        if (!full && styles != compiledWith) {
+            RuleChanges rules = styles.changesFrom(compiledWith);
+            // カウンタは文書順に値を積み直すので、解き直すなら全ての節を解き直す（restyleContainers と同じ）
+            full = rules.whole() || nonLocal.counters();
+            if (!full) {
+                swapped = RestyleTargets.of(domRoot, root, compiledWith, styles, rules);
+                swapped.forEach(markStyle);
+                for (HtmlNode c : domRoot.children()) if (c.nodeType == NodeType.ELEMENT) markSelf(c, SELF_STYLE); // rem の基準
+            }
+        }
         references.begin(domRoot, sheet, images, full);
-        if (!full) references.stale(domRoot, ledger, node -> markSelf(node, SELF_BOX)); // 参照先が変わった要素を作り直す
-        boolean resolved = !full && styles != compiledWith;
-        // カウンタは文書順に値を積み直すので、解き直すなら全ての節を解き直す（restyleContainers と同じ）
-        if (resolved && nonLocal.counters()) full = true;
-        boolean rulesChanged = resolved && !styles.sameRules(compiledWith);
+        if (!full) references.stale(domRoot, ledger, swapped, node -> markSelf(node, SELF_BOX)); // 参照先が変わった要素を作り直す
         viewportMoved = compiledWith != null && (compiledWith.viewportW() != styles.viewportW() || compiledWith.viewportH() != styles.viewportH());
         compiledWith = styles;
         stats.full = full;
         counters = full && nonLocal.counters() ? counterState : null;
         if (counters != null) counters.clear();
         if (sheet != null) counterStyles = io.github.bulixengine.core.css.CounterStyles.of(sheet.counterStyles);
-        if (resolved && !full) {
-            if (rulesChanged) {
-                touched.add(domRoot);
-                deep = 1; // 根から下の全ての要素を解き直す（restyleContainers の容器の部分木と同じ）
-            } else {
-                markViewportDependent(domRoot);
-            }
-        }
         if (full && prevRoot != null) { // 前回の箱を渡して全ての節を解き直す（値の変わらない箱は前回の参照のまま）
             wholePass = true;
             deep = 1;
@@ -273,41 +272,6 @@ public final class BoxTreeCompiler {
             parentOfTouched.clear();
         }
     }
-
-    /**
-     * 掛かる規則が同じままビューポートの大きさか DPR だけが変わった: 大きさが変わったなら前回の算出値がビューポートの単位を使った要素（派生の事実
-     * {@code StyleFacts.usesViewportUnits}）と、ビューポート・DPR で候補を選ぶ置換要素（{@link ReplacedInput#dependsOnViewport}）・ルート要素
-     * （{@code rem} の基準を解き方に覚えさせる）を、台帳の {@code STYLE} と同じく「自身が変わった節」にする。継承値が変われば子孫は
-     * 継承の打ち切りの規則で解き直される。
-     */
-    private void markViewportDependent(HtmlNode domRoot) {
-        for (HtmlNode c : domRoot.children()) if (c.nodeType == NodeType.ELEMENT) markSelf(c, SELF_STYLE);
-        java.util.ArrayDeque<BoxNode> stack = new java.util.ArrayDeque<>();
-        stack.push(root);
-        while (!stack.isEmpty()) {
-            BoxNode b = stack.pop();
-            if (b.kind != BoxKind.TEXT && b.node != null && b.style != null
-                    && (viewportMoved && (b.style.facts.usesViewportUnits || pseudoUsesViewport(b)) || ReplacedInput.dependsOnViewport(b.node))) {
-                markSelf(b.node.isPseudoNode() && b.node.parent() != null ? b.node.parent() : b.node, SELF_STYLE);
-            }
-            BoxChildren kids = b.children;
-            for (int c = 0, cn = kids.chunkCount(); c < cn; c++) {
-                BoxChunk ch = kids.chunk(c);
-                for (int i = 0, n = ch.size(); i < n; i++) stack.push(ch.get(i));
-            }
-        }
-    }
-
-    /** 疑似要素の箱（{@link BoxNode#flow} にあり {@code children} には無い）がビューポートの単位を使うか。持ち主を解き直すと作り直される。 */
-    private static boolean pseudoUsesViewport(BoxNode b) {
-        for (BoxNode.Pseudo which : PSEUDOS) {
-            BoxNode p = b.pseudoChild(which);
-            if (p != null && p.style.facts.usesViewportUnits) return true;
-        }
-        return false;
-    }
-
-    private static final BoxNode.Pseudo[] PSEUDOS = {BoxNode.Pseudo.BEFORE, BoxNode.Pseudo.AFTER, BoxNode.Pseudo.MARKER};
 
     private void markSelf(HtmlNode node, int bit) {
         self.merge(node, bit, (a, b) -> a | b);
@@ -468,7 +432,7 @@ public final class BoxTreeCompiler {
                     ? Style.inheritedChange(prev.style, style) : Style.NO_REINHERIT;
             boolean element = n.nodeType == NodeType.ELEMENT;
             // コンテナ問い合わせの相手（擬似要素と子孫の祖先の列。M2b-5）。容器の種類・名前が変わったら子孫を全て解き直す
-            boolean deepen = element && (restyleBelow.contains(n) || (usable && containerChanged(style, prev.style)));
+            boolean deepen = element && (unmeasured(n, style, kind) || restyleBelow.contains(n) || (usable && containerChanged(style, prev.style)));
             if (element) styles.scope().push(n, style);
             if (deepen) deep++;
             try {
@@ -654,6 +618,12 @@ public final class BoxTreeCompiler {
      */
     private static int itemOf(BoxKind kind, int context) {
         return kind.flexContainer() || kind.gridContainer() || (kind == BoxKind.CONTENTS && (context & ITEM) != 0) ? ITEM : 0;
+    }
+
+    /** 寸法を持てない箱になった容器（原子でないインライン・{@code display: contents}）の、前に測った寸法を忘れる。忘れたら子孫を解き直す（M7-9）。 */
+    private boolean unmeasured(HtmlNode n, Style style, BoxKind kind) {
+        return (kind == BoxKind.INLINE || kind == BoxKind.CONTENTS) && style.containerType() != io.github.bulixengine.core.css.model.ContainerType.NORMAL
+                && styles.setContainerSize(n, Float.NaN, Float.NaN);
     }
 
     /** 容器の種類・名前が変わったか（非継承なので子の解き直しとして届かない。子孫のコンテナ問い合わせの相手が変わる）。 */

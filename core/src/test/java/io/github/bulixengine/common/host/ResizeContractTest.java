@@ -81,7 +81,7 @@ class ResizeContractTest {
     /**
      * ホストのリサイズの予約（{@code FrameRequests#resize}）が台帳へ節の無い変更を積み、箱の木が全ての要素を解き直していた（showcase の
      * 1px の幅の変更で 402 要素。Chrome はビューポートに依る要素だけ）。大きさの変化は解き方の差し替え（{@code BoxTreeCompiler#restyleWith}）で
-     * 視口に依る要素とルート要素だけを解き直し、{@code @media} の切り替わりは全ての要素を解き直す。どちらも最初から作った面と一致する。
+     * 視口に依る要素とルート要素だけを解き直し、{@code @media} の切り替わりは切り替わった規則が当たる要素（この文書では全ての li）も解き直す。どちらも最初から作った面と一致する。
      */
     @Test
     void hostResizeRestylesOnlyViewportDependentElements() {
@@ -101,7 +101,7 @@ class ResizeContractTest {
             long before = v.ui().restyledNodes();
             v.resize(280, 300); // @media (max-width:300px) が掛かる
             ResizeSettle.frameUntilApplied(v, be, now += 16);
-            assertTrue(v.ui().restyledNodes() - before >= 40, "規則が替わったので全ての要素を解き直す: " + (v.ui().restyledNodes() - before));
+            assertTrue(v.ui().restyledNodes() - before >= 40, "切り替わった規則が当たる li を解き直す: " + (v.ui().restyledNodes() - before));
             assertNull(FrameOracle.firstDifference(v), "w=280");
         }
     }

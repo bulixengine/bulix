@@ -418,6 +418,9 @@ public class HtmlNode implements Node, ListenerTarget {
      */
     public HtmlNode getNodeById(String targetId) { return TreeOps.lookupById(this, targetId, false); }
 
+    /** この木の、{@code id} 属性が一致する要素の全て（文書順）。文書に接続していなければ null（索引が無い）。 */
+    public @Nullable List<HtmlNode> elementsById(String id) { return TreeOps.elementsById(this, id); }
+
     public HtmlElement querySelector(String selector) {
         HtmlNode found = NodeServices.get().querySelector(this, selector);
         return found instanceof HtmlElement he ? he : null;

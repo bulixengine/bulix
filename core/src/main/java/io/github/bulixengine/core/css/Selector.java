@@ -298,6 +298,21 @@ public record Selector(
             this.dependentStateMask = mask;
         }
 
+        /** 書いた条件が全て同じか（求めて持つ欄は書いた条件から決まる）。シートを読み直した前後で、変わっていない規則を見分ける（M7-9）。 */
+        @Override
+        public boolean equals(Object o) {
+            return this == o || o instanceof SelectorToken t && stateFlags == t.stateFlags && absentStateFlags == t.absentStateFlags
+                    && conditions == t.conditions && tag.equals(t.tag) && java.util.Objects.equals(id, t.id) && classes.equals(t.classes)
+                    && attrMatchers.equals(t.attrMatchers) && notSelectors.equals(t.notSelectors) && anyOfSelectors.equals(t.anyOfSelectors)
+                    && nths.equals(t.nths) && hasSelectors.equals(t.hasSelectors) && langRanges.equals(t.langRanges)
+                    && directions.equals(t.directions);
+        }
+
+        @Override
+        public int hashCode() {
+            return (tag.hashCode() * 31 + java.util.Objects.hashCode(id)) * 31 + classes.hashCode();
+        }
+
         /** 条件 {@code c} を持つか。 */
         public boolean has(Condition c) {
             return (conditions & c.bit) != 0;

@@ -15,7 +15,6 @@ import io.github.bulixengine.core.dom.node.NodeType;
 import io.github.bulixengine.core.dom.node.ConstraintValidator;
 import io.github.bulixengine.core.dom.node.SelectorIndex;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BiPredicate;
@@ -110,36 +109,55 @@ public final class SelectorMatcher {
     }
 
     /**
-     * {@code index} 番目の複合セレクタを {@code node} に当て、左へ結合子をたどって先頭まで一致するか。
-     * 子孫・間接兄弟の結合子は、条件を満たす全候補を後戻りして試す。
+     * {@link #walk} の答え: 当たった・この候補では当たらない・もっと前の兄弟を候補にしても当たらない・もっと上の祖先を候補にしても当たらない（後のものほど
+     * 強い。Blink の {@code SelectorChecker::MatchStatus} と同じ分け方）。
      */
+    private static final int MATCHED = 0, NOT_HERE = 1, NO_SIBLING = 2, NO_ANCESTOR = 3;
+
+    /** {@code index} 番目の複合セレクタを {@code node} に当て、左へ結合子をたどって先頭まで一致するか。 */
     private static boolean matchesChain(Selector selector, int index, HtmlNode node,
                                         BiPredicate<SelectorToken, HtmlNode> compoundTest, Anchor anchor) {
-        List<SelectorToken> compounds = selector.compounds();
-        if (node == null || !compoundTest.test(compounds.get(index), node)) return false;
-        if (index == 0) return anchor == null || anchor.accepts(node);
+        return node != null && walk(selector, index, node, compoundTest, anchor) == MATCHED;
+    }
 
-        char combinator = selector.combinators().charAt(index - 1);
-        switch (combinator) {
+    /**
+     * {@link #matchesChain} の本体。子孫・間接兄弟の結合子は候補を近い方から試し、左の残りが「これより上の祖先（前の兄弟）では当たらない」と答えたら
+     * 戻る（M7-9）: 上の候補の祖先は今の候補の祖先に全て含まれるので、残りを試し直しても当たらない。段ごとに祖先を 1 度だけ上るので、費用は深さと結合子の
+     * 数の和。以前は全ての組み合わせを試し、5 段の子孫結合子が深さ 40 で 8.9 ms かかった。
+     */
+    private static int walk(Selector selector, int index, HtmlNode node, BiPredicate<SelectorToken, HtmlNode> compoundTest, Anchor anchor) {
+        if (!compoundTest.test(selector.compounds().get(index), node)) return NOT_HERE;
+        if (index == 0) return anchor == null || anchor.accepts(node) ? MATCHED : NOT_HERE;
+        switch (selector.combinators().charAt(index - 1)) {
             case '>': {
-                return matchesChain(selector, index - 1, node.parent(), compoundTest, anchor);
+                HtmlNode p = parentElement(node);
+                return p == null ? NO_ANCESTOR : walk(selector, index - 1, p, compoundTest, anchor);
             }
             case '+': {
-                return matchesChain(selector, index - 1, previousElementSibling(node), compoundTest, anchor);
+                HtmlNode s = previousElementSibling(node);
+                return s == null ? NO_SIBLING : walk(selector, index - 1, s, compoundTest, anchor);
             }
             case '~': {
                 for (HtmlNode s = previousElementSibling(node); s != null; s = previousElementSibling(s)) {
-                    if (matchesChain(selector, index - 1, s, compoundTest, anchor)) return true;
+                    int found = walk(selector, index - 1, s, compoundTest, anchor);
+                    if (found != NOT_HERE) return found;
                 }
-                return false;
+                return NO_SIBLING;
             }
             default: { // ' ' 子孫結合子
-                for (HtmlNode p = node.parent(); p != null; p = p.parent()) {
-                    if (matchesChain(selector, index - 1, p, compoundTest, anchor)) return true;
+                for (HtmlNode p = parentElement(node); p != null; p = parentElement(p)) {
+                    int found = walk(selector, index - 1, p, compoundTest, anchor);
+                    if (found == MATCHED || found == NO_ANCESTOR) return found;
                 }
-                return false;
+                return NO_ANCESTOR;
             }
         }
+    }
+
+    /** 親の要素（文書・断片は要素でないので null。以前は {@code * > html} や {@code :not(.a) .b} が文書の節にも当たった）。 */
+    private static HtmlNode parentElement(HtmlNode node) {
+        HtmlNode p = node.parent();
+        return p != null && p.nodeType == NodeType.ELEMENT ? p : null;
     }
 
     /** 複合セレクタ 1 単位が静的属性のみで node に一致するか。 */
@@ -608,81 +626,5 @@ public final class SelectorMatcher {
 
     private static boolean isCountableElement(HtmlNode node) {
         return node.countsAsSiblingElement();
-    }
-
-    /**
-     * {@code querySelector} / {@code querySelectorAll} の実体。
-     *
-     * 解いたセレクタの記憶は文書ごとの {@link SelectorQueryCache} が持つ（M8-8 ③。以前はプロセスに 1 つの static の表）。
-     * {@code core/dom} が {@code core/css} の内部型を直接 new する循環もここで断っている。
-     */
-    public static final class SelectorEngine {
-
-        private SelectorEngine() {}
-
-        /**
-         * セレクタリスト（{@code "a:link, a:visited"}）をパースする。無効なセレクタが 1 つでもあれば、または空なら null
-         * （DOM の {@code querySelector}・{@code matches} は {@code SyntaxError} を投げる。M7-4a）。記憶しない（文書ごとの記憶は
-         * {@link SelectorQueryCache}）。
-         *
-         * 何が壊れていたか: 以前はカンマを読み飛ばして 1 本のセレクタとして照合していた。その後も無効なリストを空のリストにして黙って
-         * 何にも当てなかったので、書き損じに気づけなかった。
-         */
-        public static List<Selector> parse(String selector) {
-            List<Selector> parsed = SelectorParser.parseList(selector == null ? "" : selector);
-            // 正しいリストは空にならないので、空のリストを「無効」の印にする
-            return parsed == null || parsed.isEmpty() ? null : List.copyOf(parsed);
-        }
-
-        /**
-         * 疑似要素（{@code ::before} など）は要素ではないので、{@code querySelector} には当たらない。利用者の動作の擬似クラス（:hover・:focus など）は
-         * {@code state}（文書の対話状態。スタイルが読むのと同じ値）で照合する。null なら属性だけの既定の状態（文書に結ばれていない節）。
-         */
-        private static boolean matchesAny(List<Selector> selectors, HtmlNode node, StateLookup state) {
-            for (Selector s : selectors) {
-                if (s.pseudoElement() == null && SelectorMatcher.matches(s, node, state)) return true;
-            }
-            return false;
-        }
-
-        /** DOM の {@code matches}: {@code selectors} は {@link #parse} の結果。 */
-        public static boolean matches(HtmlNode node, List<Selector> selectors, StateLookup state) {
-            return matchesAny(selectors, node, state);
-        }
-
-        /**
-         * {@code selectors} は {@link #parse} の結果（無効なリストは呼び手が先に断る）。{@code state} は {@link #matchesAny} と同じ。
-         * DOM §4.2.6: 当てるのは {@code root} の子孫の要素だけで、{@code root} 自身（文書・要素）と文字の節は含めない（以前は自分と文字の節も照合し、
-         * {@code *} に文書の節と文字の節が当たった）。
-         */
-        public static HtmlNode querySelector(HtmlNode root, List<Selector> selectors, StateLookup state) {
-            for (HtmlNode child : root.children()) {
-                HtmlNode found = querySelectorInternal(child, selectors, state);
-                if (found != null) return found;
-            }
-            return null;
-        }
-
-        private static HtmlNode querySelectorInternal(HtmlNode node, List<Selector> selectors, StateLookup state) {
-            if (node.nodeType == NodeType.ELEMENT && matchesAny(selectors, node, state)) return node; // 文字・注釈の節は要素ではない
-            for (HtmlNode child : node.children()) {
-                HtmlNode found = querySelectorInternal(child, selectors, state);
-                if (found != null) return found;
-            }
-            return null;
-        }
-
-        public static List<HtmlNode> querySelectorAll(HtmlNode root, List<Selector> selectors, StateLookup state) {
-            List<HtmlNode> results = new ArrayList<>();
-            for (HtmlNode child : root.children()) querySelectorAllInternal(child, selectors, state, results);
-            return results;
-        }
-
-        private static void querySelectorAllInternal(HtmlNode node, List<Selector> selectors, StateLookup state, List<HtmlNode> results) {
-            if (node.nodeType == NodeType.ELEMENT && matchesAny(selectors, node, state)) results.add(node);
-            for (HtmlNode child : node.children()) {
-                querySelectorAllInternal(child, selectors, state, results);
-            }
-        }
     }
 }

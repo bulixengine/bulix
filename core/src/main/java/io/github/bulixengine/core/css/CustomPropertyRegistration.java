@@ -63,6 +63,18 @@ public final class CustomPropertyRegistration {
         this.initialValue = initialValue;
     }
 
+    /** 同じ登録か（構文の選択肢は構文の字句から決まる）。 */
+    @Override
+    public boolean equals(Object o) {
+        return this == o || o instanceof CustomPropertyRegistration r && name.equals(r.name) && syntax.equals(r.syntax) && inherits == r.inherits
+                && java.util.Objects.equals(initialValue, r.initialValue);
+    }
+
+    @Override
+    public int hashCode() {
+        return name.hashCode();
+    }
+
     public String name() {
         return name;
     }

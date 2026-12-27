@@ -106,22 +106,33 @@ final class PaintReferences {
     }
 
     /**
-     * 凍結した台帳 {@code ledger} の変化で参照先が変わった id の写しを捨て、引く要素を {@code mark} へ渡す。参照先の部分木（自分を含む）と
-     * 写しが部分木の外から引いた要素の部分木の変化と、それらの id の指す要素の入れ替わりを見る。文書から外れた引く要素は忘れる。
+     * 凍結した台帳 {@code ledger} の変化と、規則かビューポートの変化で解き直す要素 {@code restyled} から、参照先が変わった id の写しを捨て、引く
+     * 要素を {@code mark} へ渡す。参照先の部分木（自分を含む）と写しが部分木の外から引いた要素の部分木の変化と、それらの id の指す要素の入れ替わりを
+     * 見る。{@code restyled} は参照先の祖先も見る（{@code clip-rule} などを継ぐ）。文書から外れた引く要素は忘れる。
      */
-    void stale(HtmlNode root, ChangeLedger ledger, Consumer<HtmlNode> mark) {
-        if (byId.isEmpty() || ledger == null || ledger.frozenSize() == 0) return;
+    void stale(HtmlNode root, ChangeLedger ledger, List<HtmlNode> restyled, Consumer<HtmlNode> mark) {
+        int frozen = ledger != null ? ledger.frozenSize() : 0;
+        if (byId.isEmpty() || frozen == 0 && restyled.isEmpty()) return;
         Map<HtmlNode, List<Entry>> targets = new IdentityHashMap<>();
         for (Entry e : byId.values()) {
             if (e.target != null) targets.computeIfAbsent(e.target, k -> new ArrayList<>(1)).add(e);
             for (HtmlNode o : e.outside) if (o != null) targets.computeIfAbsent(o, k -> new ArrayList<>(1)).add(e);
         }
         List<Entry> moved = new ArrayList<>();
-        for (int i = 0, n = ledger.frozenSize(); i < n; i++) {
-            for (HtmlNode cur = ledger.frozenNode(i); cur != null && !targets.isEmpty(); cur = cur.parent()) {
-                List<Entry> hit = targets.remove(cur);
-                if (hit != null) for (Entry e : hit) if (!moved.contains(e)) moved.add(e);
+        if (!restyled.isEmpty()) {
+            Set<HtmlNode> above = Collections.newSetFromMap(new IdentityHashMap<>());
+            above.addAll(restyled);
+            for (HtmlNode target : List.copyOf(targets.keySet())) {
+                for (HtmlNode cur = target; cur != null; cur = cur.parent()) {
+                    if (!above.contains(cur)) continue;
+                    moved(targets, target, moved);
+                    break;
+                }
             }
+            for (HtmlNode r : restyled) for (HtmlNode cur = r; cur != null && !targets.isEmpty(); cur = cur.parent()) moved(targets, cur, moved);
+        }
+        for (int i = 0; i < frozen; i++) {
+            for (HtmlNode cur = ledger.frozenNode(i); cur != null && !targets.isEmpty(); cur = cur.parent()) moved(targets, cur, moved);
             if (!ledger.frozenIs(i, ChangeKind.RETURNED)) continue;
             HtmlNode back = ledger.frozenNode(i); // 外れて戻った部分木は、中のどこでも変わり得た（M6a-11）
             for (Map.Entry<HtmlNode, List<Entry>> t : targets.entrySet()) {
@@ -139,6 +150,12 @@ final class PaintReferences {
                 else forget(r);
             }
         }
+    }
+
+    /** 参照先 {@code target} の id を {@code moved} へ移す。 */
+    private static void moved(Map<HtmlNode, List<Entry>> targets, HtmlNode target, List<Entry> moved) {
+        List<Entry> hit = targets.remove(target);
+        if (hit != null) for (Entry e : hit) if (!moved.contains(e)) moved.add(e);
     }
 
     /** 写しが部分木の外から引いた id のどれかが、解いたときと別の要素を指すか。 */

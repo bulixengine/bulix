@@ -8,7 +8,6 @@ import io.github.bulixengine.core.css.CssGradient.RadialGradient;
 import io.github.bulixengine.core.css.LengthResolver.Dimension;
 import io.github.bulixengine.core.css.LengthResolver.Metrics;
 import io.github.bulixengine.core.css.LengthResolver.Quantity;
-import io.github.bulixengine.core.css.SelectorMatcher.SelectorEngine;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.parser.HtmlParser;

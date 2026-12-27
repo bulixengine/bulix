@@ -4,17 +4,13 @@ import io.github.bulixengine.core.css.MotionTable.Channel;
 import io.github.bulixengine.core.css.MotionTable.Element;
 import io.github.bulixengine.core.css.MotionTable.KeyframeRun;
 import io.github.bulixengine.core.css.MotionTable.MovingColor;
-import io.github.bulixengine.core.css.MotionTable.Stop;
 import io.github.bulixengine.core.css.MotionTable.Transition;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 
 /**
  * 算出スタイルの値を時間で動かす（CSS Transitions / Animations）、ビューにただ 1 つの<b>書き手</b>（補間の持ち手は 1 つ。M9-4 ⑦）。
@@ -224,7 +220,8 @@ public final class StyleAnimator {
         ComputedStyle changeFrom = existing != null && existing.target() != null ? existing.target() : before;
         Work w = work.load(existing);
         if (changeFrom != null && changeFrom != target) startTransitions(w, changeFrom, target, now);
-        updateAnimation(w, target, keyframes, now);
+        Channel channel = channelOf(node, MotionTable.keyOf(node.paintHandle(), pseudo));
+        w.animation = KeyframeRuns.next(w.animation, channel != null ? channel.curve() : null, target, keyframes, now);
         if (existing != null && !w.styleChanged && !w.transitionsChanged && w.animation == existing.animation()
                 && w.colorTransition == existing.colorTransition() && w.colorSource == existing.colorSource() && !existing.settledReported()) {
             return; // 目標の値も補間も変わらない（動いている要素の毎フレームの解き直し）: 表の項を替えない（前の目標は同じ値）
@@ -249,11 +246,13 @@ public final class StyleAnimator {
      */
     public void observeChannels(HtmlNode node, int pseudo, Style before, Style after, Map<String, Keyframes> keyframes, int rootW, int rootH,
                                 double now) {
-        if (node == null || !ChannelCurves.mayChange(before, after)) return;
+        boolean moved = ChannelCurves.mayChange(before, after);
+        if (node == null || !moved && (after == null || after.visual.animationName == null)) return;
         int key = MotionTable.keyOf(node.paintHandle(), pseudo);
         if (key == 0) return; // 文書の外の節（番号を持たない）は曲線を持たない
         Channel c = channelOf(node, key);
         MotionCurve cur = c != null ? c.curve() : null;
+        if (!moved && ChannelCurves.sameKeyframes(cur, after, keyframes)) return; // スタイルが同じでも、名前の指す @keyframes は替わり得る（M7-9）
         MotionCurve next = ChannelCurves.next(cur, before, after, keyframes != null ? keyframes : Map.of(), rootW, rootH, now);
         if (next == cur) return;
         if (next == null) {
@@ -371,66 +370,6 @@ public final class StyleAnimator {
         MotionValue e = MotionValue.of(CssProperty.COLOR, after);
         if (!MotionValue.interpolable(CssProperty.COLOR, s, e)) return null;
         return new Transition(CssProperty.COLOR, s, e, now, spec.durationMs(), spec.delayMs(), spec.easing());
-    }
-
-    private static void updateAnimation(Work w, ComputedStyle target, Map<String, Keyframes> keyframes, double now) {
-        AnimationTiming timing = AnimationTiming.of(target.typed().visual, keyframes::containsKey);
-        if (timing == null) {
-            w.animation = null;
-            return;
-        }
-        Keyframes source = keyframes.get(timing.name());
-        KeyframeRun current = w.animation;
-        if (current != null && current.source() == source && current.timing().name().equals(timing.name())) {
-            // 同じ名前のまま。長さなどの指定の変更は反映するが、開始時刻は変えない。止めたら止めた時刻を覚え、動かしたら止めていた分だけ
-            // 開始を後ろへずらす（CSS Animations 1 §3.10）
-            double start = current.startMs();
-            double pausedAt = current.pausedAt();
-            if (timing.paused() && !current.paused()) pausedAt = now;
-            else if (!timing.paused() && current.paused()) {
-                start += now - current.pausedAt();
-                pausedAt = Double.NEGATIVE_INFINITY;
-            }
-            if (!timing.equals(current.timing()) || start != current.startMs() || pausedAt != current.pausedAt()) {
-                w.animation = KeyframeRun.of(timing, start, pausedAt, current.stops(), source);
-            }
-            return;
-        }
-        Map<String, List<Stop>> stops = stopsOf(source);
-        w.animation = stops.isEmpty() ? null : KeyframeRun.of(timing, now, timing.paused() ? now : Double.NEGATIVE_INFINITY, stops, source);
-    }
-
-    /** {@code @keyframes} の段を、論理の側が動かすプロパティごとの割合の昇順の段にする（値は 1 度だけ型付きに読む）。 */
-    private static Map<String, List<Stop>> stopsOf(Keyframes source) {
-        Map<String, List<Stop>> stops = new LinkedHashMap<>();
-        for (KeyframeBlock block : source.blocks()) {
-            for (Map.Entry<String, String> declaration : block.declarations().entrySet()) {
-                // ショートハンド（border-radius・margin・outline・inset など）はロングハンドへ展開して、1 つずつ補間する
-                Map<String, String> longhands = new LinkedHashMap<>();
-                expandInto(declaration.getKey(), declaration.getValue().trim(), longhands, 0);
-                for (Map.Entry<String, String> longhand : longhands.entrySet()) {
-                    String property = longhand.getKey();
-                    // 文字色の段は currentcolor を解くためだけに持つ（値は出さない。M9-4 ④）
-                    if (!isGenericAnimatable(property) && !DISCRETE_KEYFRAME_PROPERTIES.contains(property) && !property.equals(CssProperty.COLOR)) continue;
-                    String text = longhand.getValue().trim();
-                    MotionValue typed = UnitText.containsIgnoreCase(text, "currentcolor") ? null : MotionValue.of(property, text);
-                    stops.computeIfAbsent(property, k -> new ArrayList<>()).add(new Stop(block.percent(), text, typed, block.easing()));
-                }
-            }
-        }
-        if (stops.isEmpty()) return Map.of(); // 描画の側のチャネルだけのキーフレーム（論理の側は持たない）
-        for (Map.Entry<String, List<Stop>> e : stops.entrySet()) {
-            List<Stop> sorted = e.getValue();
-            sorted.sort(Comparator.comparingDouble(Stop::pct));
-            // 同じ進行度の段は後の宣言が勝つ（描画の側の曲線と同じ）
-            List<Stop> last = new ArrayList<>(sorted.size());
-            for (Stop s : sorted) {
-                if (!last.isEmpty() && last.getLast().pct() == s.pct()) last.removeLast();
-                last.add(s);
-            }
-            e.setValue(List.copyOf(last));
-        }
-        return java.util.Collections.unmodifiableMap(stops);
     }
 
     // ------------------------------------------------------------------ 読み手
@@ -654,33 +593,8 @@ public final class StyleAnimator {
 
     // ------------------------------------------------------------------
 
-    /**
-     * 補間はできないが、{@code @keyframes} に書かれたら 50% で切り替わる（離散的に動く）プロパティ。
-     * {@code outline: 0 solid} → {@code outline: 6px solid} のように、ショートハンドが運ぶスタイルのキーワードも要る。
-     */
-    private static final Set<String> DISCRETE_KEYFRAME_PROPERTIES = Set.of(
-            "outline-style", "border-top-style", "border-right-style", "border-bottom-style", "border-left-style", "visibility");
-
-    /** ショートハンドを、ロングハンドまで再帰的に展開して {@code out} に入れる。ロングハンド・未知のプロパティはそのまま。 */
-    static void expandInto(String property, String value, Map<String, String> out, int depth) {
-        PropertyRegistry.Property declared = PropertyRegistry.get(property);
-        if (declared == null || !declared.isShorthand() || declared.expander() == null || depth > 4) {
-            out.put(property, value);
-            return;
-        }
-        expandInto(declared, ParsedValue.parse(value), out, depth); // 字句を 1 回だけ読み、入れ子は読んだ値で分ける
-    }
-
-    private static void expandInto(PropertyRegistry.Property declared, ParsedValue value, Map<String, String> out, int depth) {
-        for (Map.Entry<String, ParsedValue> part : declared.expander().apply(value).entrySet()) {
-            if (part.getValue() == null) continue;
-            PropertyRegistry.Property inner = PropertyRegistry.get(part.getKey());
-            if (inner == null || !inner.isShorthand() || inner.expander() == null || depth + 1 > 4) out.put(part.getKey(), part.getValue().text());
-            else expandInto(inner, part.getValue(), out, depth + 1);
-        }
-    }
-
-    private static boolean isGenericAnimatable(String property) {
+    /** 論理の側が動かす（描画の側のチャネルを持たない）補間できるロングハンドか。 */
+    static boolean isGenericAnimatable(String property) {
         PropertyRegistry.Property declared = PropertyRegistry.get(property);
         return declared != null && declared.animatable() && !declared.isShorthand() && PropertyRegistry.motionChannel(property) == 0;
     }

@@ -35,6 +35,20 @@ final class ChannelCurves {
     }
 
     /**
+     * スタイル {@code style} の {@code animation-name} が今指す {@code @keyframes}（在る名前のうち最後のもの）が、曲線 {@code cur}（無ければ null）の
+     * 動かしているものと同じか（M7-9: シートの {@code @keyframes} だけが替わると、スタイルは同じ実体のまま）。
+     */
+    static boolean sameKeyframes(MotionCurve cur, Style style, Map<String, Keyframes> keyframes) {
+        MotionList names = style.visual.animationName;
+        Keyframes source = null;
+        for (int i = names.size() - 1; i >= 0 && source == null; i--) {
+            String name = MotionList.name(names, i);
+            if (name != null) source = keyframes.get(name);
+        }
+        return source == (cur != null ? cur.animationSource() : null);
+    }
+
+    /**
      * 今の曲線 {@code cur}（無ければ null）の、時刻 {@code now} のスタイルの変化（{@code before} → {@code after}）の後の曲線。曲線が替わらなければ
      * {@code cur} そのもの、補間が無くなれば（箱を作らなくなった・遷移もキーフレームも無い）null。{@code keyframes} は文書の
      * {@code @keyframes}、{@code rootW}・{@code rootH} はビューポート（変形の {@code vw}・{@code vh}）。
@@ -60,8 +74,8 @@ final class ChannelCurves {
             }
         }
         if (sameAnim && changed == 0 && !cancels(cur, specs)) return cur; // 補間する値も、走っている遷移の組も変わっていない
-        boolean continues = cur != null && timing != null && cur.animationSource() == source && cur.animation() != null
-                && cur.animation().name().equals(timing.name());
+        // 同じ名前の間は、@keyframes の中身が替わっても開始時刻を保つ（M7-9。論理の側の StyleAnimator#updateAnimation と同じ）
+        boolean continues = cur != null && timing != null && cur.animation() != null && cur.animation().name().equals(timing.name());
         double animStart = continues ? cur.animStartTime() : now;
         // animation-play-state: 止めたら止めた時刻を覚え、動かしたら止めていた分だけ開始を後ろへずらす（CSS Animations 1 §3.10）
         double pausedAt = continues ? cur.animPausedAt() : MotionCurve.RUNNING;

@@ -271,6 +271,10 @@ public final class Style {
     /** {@link #reinherit(Style, int, float)} に要素自身の言語（{@link ElementLanguage#own}。無ければ null）を渡す版（M6f-3H）。 */
     public Style reinherit(Style parent, int changed, float rootFontSizePx, String ownLanguage) {
         InheritanceRecipe r = recipe;
+        if (propagatesOverflow()) { // 伝える前の値から継ぎ直す（伝えるかは、箱の木が親の今の値で決め直す）
+            return new Style(inherited, inheritedPaint, box, visual, flexGrid, table, rare, custom, facts.usesViewportUnits, r)
+                    .reinherit(parent, changed, rootFontSizePx, ownLanguage);
+        }
         if (r == null || parent == null || !r.allows(changed) || Float.compare(inherited.rootFontSizePx, rootFontSizePx) != 0) return null;
         float font = r.declaresFontSize ? inherited.fontSize : parent.inherited.fontSize;
         StyleReader.Source src = r.source(font, rootFontSizePx, ownLanguage);
@@ -373,7 +377,7 @@ public final class Style {
         if (this == o) return true;
         return o != null && same(inherited, o.inherited) && same(box, o.box) && same(flexGrid, o.flexGrid) && same(table, o.table)
                 && same(rare, o.rare) && java.util.Objects.equals(custom, o.custom) && facts.usesViewportUnits == o.facts.usesViewportUnits
-                && facts.containsFixed == o.facts.containsFixed;
+                && facts.containsFixed == o.facts.containsFixed && propagatesOverflow() == o.propagatesOverflow();
     }
 
     private static boolean same(Object a, Object b) {

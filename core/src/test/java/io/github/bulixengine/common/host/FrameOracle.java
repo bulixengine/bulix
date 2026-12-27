@@ -74,6 +74,12 @@ public final class FrameOracle {
         fresh.clock(new Clock.Manual());
         if (!(live.root().cloneNode(true) instanceof HtmlDocument copy)) throw new IllegalStateException("root が文書でない");
         adopt(copy, copy);
+        String adopted = live.root() instanceof HtmlDocument d ? d.adoptedCss() : "";
+        if (!adopted.isEmpty()) { // Java から採用したシート（authorCss に入らない。M7-9）
+            var sheet = copy.window().newCSSStyleSheet();
+            sheet.replaceSync(adopted);
+            copy.setAdoptedStyleSheets(List.of(sheet));
+        }
         fresh.ui().installDocument(copy, live.ui().document().authorCss(), live.width(), live.height());
         // M8-3: 算出値を比べるので、要素ごとのホバー・押下のビットと、フォーカスの節（:hover ほかの一致を決める対話の状態）を複製の
         // 同じ位置の要素へ移す（ポインタの下の節は文字の置き換えで木から外れても、要素のビットは次のポインタの移動まで残る）

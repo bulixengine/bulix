@@ -1,7 +1,6 @@
 package io.github.bulixengine.core.css;
 
 import io.github.bulixengine.core.css.model.*;
-import io.github.bulixengine.core.css.SelectorMatcher.SelectorEngine;
 import io.github.bulixengine.core.css.StyleSheet.StyleRule;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.parser.HtmlParser;

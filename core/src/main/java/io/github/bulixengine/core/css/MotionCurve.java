@@ -254,7 +254,7 @@ public final class MotionCurve {
             }
         }
         double as = animStartTime, ap = animPausedAt;
-        boolean ran = prior != null && prior.anim == anim && prior.animStartTime == animStartTime && prior.animSource == animSource;
+        boolean ran = anim != null && prior != null && prior.anim != null && prior.anim.name().equals(anim.name()) && prior.animStartTime == animStartTime;
         if (anim != null && animStartTime == at && !ran) {
             as = now;
             if (ap != RUNNING) ap += now - at;

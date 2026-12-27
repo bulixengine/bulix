@@ -3,6 +3,8 @@ package io.github.bulixengine.core.dom.node;
 import io.github.bulixengine.web.CSSStyleDeclaration;
 import io.github.bulixengine.web.Node;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -27,19 +29,20 @@ final class RenderedText {
 
     /** {@code innerText = value}: 中身を、改行を {@code <br>} にした文字の節で置き換える。 */
     static void setInnerText(HtmlElement el, String value) {
-        while (el.getFirstChild() != null) el.removeChild(el.getFirstChild());
-        fragment(el, value, null);
+        TreeOps.replaceAll(el, lines(el, value));
     }
 
     /** {@code outerText = value}: 要素そのものを、改行を {@code <br>} にした文字の節で置き換える。親が無ければ {@code NoModificationAllowedError}。 */
     static void setOuterText(HtmlElement el, String value) {
         Node parent = el.getParentNode();
         if (parent == null) throw new io.github.bulixengine.web.DOMException("親の無い要素の outerText は書けない", "NoModificationAllowedError");
-        fragment((HtmlNode) parent, value, el);
+        for (HtmlNode n : lines((HtmlNode) parent, value)) parent.insertBefore(n, el);
         parent.removeChild(el);
     }
 
-    private static void fragment(HtmlNode parent, String value, Node before) {
+    /** 改行を {@code <br>} にした、まだどこにも付いていない節の並び。 */
+    private static List<HtmlNode> lines(HtmlNode parent, String value) {
+        List<HtmlNode> out = new ArrayList<>();
         String v = value == null ? "" : value;
         var doc = parent.getOwnerDocument() != null ? parent.getOwnerDocument() : (io.github.bulixengine.web.Document) parent;
         StringBuilder text = new StringBuilder();
@@ -47,15 +50,16 @@ final class RenderedText {
             char ch = i < v.length() ? v.charAt(i) : '\n';
             boolean end = i == v.length();
             if (ch == '\r' || ch == '\n') {
-                if (text.length() > 0) parent.insertBefore(doc.createTextNode(text.toString()), before);
+                if (text.length() > 0) out.add((HtmlNode) doc.createTextNode(text.toString()));
                 text.setLength(0);
                 if (end) break;
                 if (ch == '\r' && i + 1 < v.length() && v.charAt(i + 1) == '\n') i++;
-                parent.insertBefore(doc.createElement("br"), before);
+                out.add((HtmlNode) doc.createElement("br"));
             } else {
                 text.append(ch);
             }
         }
+        return out;
     }
 
     private static boolean rendered(HtmlDocument doc, HtmlElement el) {

@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.core.css.StyleSheet.RuleIndex;
 import io.github.bulixengine.core.css.StyleSheet.StyleRule;
 import io.github.bulixengine.core.css.model.ElementState;
 

@@ -15,9 +15,9 @@ core.css.StyleSheet#positionTryRules | READ_ONLY | 雛形のシートの @positi
 core.css.StyleSheet#registeredProperties | READ_ONLY | 雛形のシートの @property。解析のときに埋める
 core.css.StyleSheet$LayerTree#ranks | READ_ONLY | 雛形のシートのカスケードの層の順。解析のときに埋める
 core.css.StyleSheet$LayerTree$Node#children | READ_ONLY | 雛形のシートのカスケードの層の木。解析のときに埋める
-core.css.StyleSheet$RuleIndex#byClass | READ_ONLY | 雛形のシートの規則の索引。RuleSet#derived の中で 1 回だけ作る
-core.css.StyleSheet$RuleIndex#byId | READ_ONLY | 雛形のシートの規則の索引。RuleSet#derived の中で 1 回だけ作る
-core.css.StyleSheet$RuleIndex#byTag | READ_ONLY | 雛形のシートの規則の索引。RuleSet#derived の中で 1 回だけ作る
+core.css.RuleIndex#byClass | READ_ONLY | 雛形のシートの規則の索引。RuleSet#derived の中で 1 回だけ作る
+core.css.RuleIndex#byId | READ_ONLY | 雛形のシートの規則の索引。RuleSet#derived の中で 1 回だけ作る
+core.css.RuleIndex#byTag | READ_ONLY | 雛形のシートの規則の索引。RuleSet#derived の中で 1 回だけ作る
 core.css.StyleSheet$StyleRule#compiled | READ_ONLY | 規則の宣言の前処理。解析した規則が持って生まれる（M7-5）
 core.css.StyleSheet$StyleRule#properties | READ_ONLY | 規則の宣言の表。解析のときに埋める
 core.css.model.ContainerBox#customProperties | READ_ONLY | 雛形のシートは持たない。@container の条件（Condition<ContainerBox>）の型の引数から届くだけで、問い合わせる容器は照合のときに渡す。表は作った後は読むだけ

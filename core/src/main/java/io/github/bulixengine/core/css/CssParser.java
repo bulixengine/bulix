@@ -52,6 +52,7 @@ public final class CssParser {
         List<String> fontFaces = CssRuleParser.parseInto(css, sheet, env, origin);
         // 受け手は文脈（ビュー）の HostServices#fontFaceRules（M6a-0。以前はプロセスに 1 つの fontFaceCallback）
         io.github.bulixengine.core.text.font.FontFaceRules.acceptRules(fontFaces);
+        sheet.fontFaces(fontFaces);
         sheet.updateMediaEnvironment(env);
 
         // 安定ソートなので、詳細度が同じルールは記述順（後勝ち）が保たれる

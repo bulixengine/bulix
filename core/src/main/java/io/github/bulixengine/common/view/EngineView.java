@@ -467,11 +467,11 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         if (settings.state != null && d.root() != null) ReactiveDomBinder.fill(d.root(), settings.state, d.interaction.changeLedger());
     }
 
-    /** 採用したシートか文書の {@code <style>}・{@code <link>} が変わった（DocumentSheets。M6f-3D）なら、シートを作り直して全体を解き直す。 */
+    /** シートの源が変わったなら作り直す（M6f-3D）。替わった規則が当たる要素だけを解き直し、レイアウトがスタイルの外で読む規則なら全体を作り直す（M7-9）。 */
     private void refreshSheets(LiveDocument d) {
+        var before = d.document.sheet;
         if (!d.document.sheetSourcesChanged() || !d.document.refreshSheetSources(rootW, rootH, devicePixelRatio)) return;
-        d.interaction.invalidateAll();
-        markInvalidation(InvalidationLevel.RELAYOUT);
+        markInvalidation(before == null || d.document.sheet.changesLayoutInputs(before) ? InvalidationLevel.RELAYOUT : InvalidationLevel.RESTYLE);
     }
 
     /**
@@ -596,7 +596,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
 
     /**
      * デバイスピクセル比を変える（{@code @media (resolution)}・srcset・SVG の画素数が変わる）。{@code @media} の条件を評価し直し、次のフレームが
-     * 掛かる規則が替わったなら全ての要素を、そうでなければ候補を DPR で選ぶ画像だけを解き直す（{@code V3Frame}。M9-3B ②。以前は全体を作り直した）。
+     * 切り替わった規則が当たる要素と、候補を DPR で選ぶ画像だけを解き直す（{@code V3Frame}。M9-3B ②・M7-9。以前は全体を作り直した）。
      */
     public void setDevicePixelRatio(float dppx) {
         if (dppx <= 0 || Math.abs(dppx - devicePixelRatio) < 0.001f) return;
@@ -757,7 +757,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         Document doc = d.document;
         if (doc == null || doc.root == null) return;
         long startedAt = settings.clock.nanos();
-        // @media はシートを読み直さず、新しいビューポートで条件だけ評価し直す（解き方の差し替えで全ての要素を解き直す）
+        // @media はシートを読み直さず、新しいビューポートで条件だけ評価し直す（フレームは切り替わった規則が当たる要素を解き直す）
         if (doc.sheet == null) {
             doc.rebuildSheet(newRootW, newRootH, devicePixelRatio);
             d.interaction.invalidateAll();

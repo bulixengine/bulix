@@ -101,24 +101,24 @@ public class CompoundInterpolatorTest {
     @Test
     public void shorthandsExpandToLonghands() {
         Map<String, String> out = new LinkedHashMap<>();
-        StyleAnimator.expandInto("border-radius", "6px", out, 0);
+        KeyframeRuns.expandInto("border-radius", "6px", out, 0);
         assertEquals(Map.of("border-top-left-radius", "6px", "border-top-right-radius", "6px", "border-bottom-right-radius", "6px",
                 "border-bottom-left-radius", "6px"), out);
         out.clear();
-        StyleAnimator.expandInto("margin", "0 10px", out, 0);
+        KeyframeRuns.expandInto("margin", "0 10px", out, 0);
         assertEquals(Map.of("margin-top", "0", "margin-right", "10px", "margin-bottom", "0", "margin-left", "10px"), out);
         out.clear();
-        StyleAnimator.expandInto("border-color", "#f00 #00f", out, 0);
+        KeyframeRuns.expandInto("border-color", "#f00 #00f", out, 0);
         assertEquals("#f00", out.get("border-top-color"));
         assertEquals("#00f", out.get("border-right-color"));
         out.clear();
-        StyleAnimator.expandInto("inset", "20px", out, 0);
+        KeyframeRuns.expandInto("inset", "20px", out, 0);
         assertEquals(Map.of("top", "20px", "right", "20px", "bottom", "20px", "left", "20px"), out);
         out.clear();
-        StyleAnimator.expandInto("width", "10px", out, 0); // ロングハンドはそのまま
+        KeyframeRuns.expandInto("width", "10px", out, 0); // ロングハンドはそのまま
         assertEquals(Map.of("width", "10px"), out);
         out.clear();
-        StyleAnimator.expandInto("--custom", "1", out, 0); // 未知のプロパティもそのまま
+        KeyframeRuns.expandInto("--custom", "1", out, 0); // 未知のプロパティもそのまま
         assertEquals(Map.of("--custom", "1"), out);
     }
 }

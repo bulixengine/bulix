@@ -8,7 +8,7 @@ import io.github.bulixengine.core.css.ColorParser;
 import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.CssParser;
 import io.github.bulixengine.core.css.CssProperty;
-import io.github.bulixengine.core.css.SelectorMatcher.SelectorEngine;
+import io.github.bulixengine.core.css.SelectorEngine;
 import io.github.bulixengine.core.css.StyleSheet;
 import io.github.bulixengine.core.css.StyleSheet.StyleRule;
 import io.github.bulixengine.core.dom.node.HtmlNode;

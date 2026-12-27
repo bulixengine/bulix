@@ -10,6 +10,7 @@ import io.github.bulixengine.core.kernel.style.CssUnits;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -176,6 +177,12 @@ public final class MotionList {
     /** {@code @keyframes} の名前。{@code none} は null。 */
     static String name(MotionList l, int i) {
         return at(l, i) instanceof Name n ? n.value : null;
+    }
+
+    /** {@code animation-name} の列が {@code keyframes} のどれかを挙げるか。 */
+    public boolean namesAny(Set<String> keyframes) {
+        for (Object item : items) if (item instanceof Name n && n.value != null && keyframes.contains(n.value)) return true;
+        return false;
     }
 
     static float count(MotionList l, int i) {

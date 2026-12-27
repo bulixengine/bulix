@@ -51,8 +51,8 @@ class ViewportResizeTest {
             LayoutFragment inc = p.frame(doc.root, state.changeLedger(), w, h);
             assertFalse(p.compiler().stats().full(), "w=" + w + " は前回の木と照合する");
             int restyled = p.compiler().stats().restyled();
-            if (rulesChanged) assertTrue(restyled >= 30, "w=" + w + " は @media が替わったので全ての要素を解き直す: " + p.compiler().stats());
-            else assertTrue(restyled <= 6, "w=" + w + " はビューポートに依る要素（vw の 2 つ・ルート要素）だけを解き直す: " + p.compiler().stats());
+            // ビューポートに依る要素（vw の 2 つ・ルート要素）と、@media が替わったなら替わった規則が当たる要素（.mq）だけ（M7-9。以前は全ての要素）
+            assertTrue(restyled <= (rulesChanged ? 8 : 6), "w=" + w + ": " + p.compiler().stats());
             LayoutFragment fresh = new FragmentPipeline(new StyleSource(doc.sheet, state, null, w, h, FontResolver.FALLBACK), new LayoutSession(FontResolver.FALLBACK))
                     .frame(doc.root, null, w, h);
             assertEquals(SpikeView.dump(fresh), SpikeView.dump(inc), "w=" + w);

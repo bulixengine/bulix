@@ -459,6 +459,13 @@ public class HtmlDocument extends HtmlNode implements Document {
         if (sameId.isEmpty()) nodesById.remove(id);
     }
 
+    /** 索引から、{@code id} 属性が {@code id} の要素の全てを引く（順は決まらない。変えてよい写し）。 */
+    List<HtmlNode> indexedElements(String id) {
+        List<HtmlNode> out = new ArrayList<>(1);
+        for (HtmlNode node : nodesById.getOrDefault(id, List.of())) if (node.nodeType == NodeType.ELEMENT && id.equals(node.getId())) out.add(node);
+        return out;
+    }
+
     /**
      * 索引から、{@code scope} の部分木にある最初の（文書順で先頭の）節を引く。
      * 索引の外で {@code id} が書き換わった節（属性表のイテレータ越しの削除など）は、ここで取り除く。

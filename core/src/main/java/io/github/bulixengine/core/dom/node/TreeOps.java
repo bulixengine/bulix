@@ -11,6 +11,7 @@ import io.github.bulixengine.core.dom.node.HtmlDocument.HtmlDocumentFragment;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -33,17 +34,20 @@ final class TreeOps {
         if (refChild == newChild) refChild = (HtmlNode) newChild.getNextSibling();
 
         Node prevSibling = refChild != null ? refChild.getPreviousSibling() : parent.getLastChild();
-        // すでに親がある場合は旧親から取り外す（同じ木の中で移るなら番号を保つ）
-        if (newChild.parent != null) {
-            newChild.movingInTree = NodeNumbering.numberedIn(newChild, NodeNumbering.treeIds(parent, false));
-            try {
-                newChild.parent.removeChild(newChild);
-            } finally {
-                newChild.movingInTree = false;
-            }
-        }
+        takeOut(newChild, parent);
         attach(parent, List.of(newChild), refChild, prevSibling);
         return newChild;
+    }
+
+    /** {@code parent} の下へ移す節を、今の親（あれば）から外す（同じ木の中で移るなら番号を保つ）。 */
+    private static void takeOut(HtmlNode node, HtmlNode parent) {
+        if (node.parent == null) return;
+        node.movingInTree = NodeNumbering.numberedIn(node, NodeNumbering.treeIds(parent, false));
+        try {
+            node.parent.removeChild(node);
+        } finally {
+            node.movingInTree = false;
+        }
     }
 
     /**
@@ -53,7 +57,15 @@ final class TreeOps {
      */
     private static HtmlNode insertFragment(HtmlNode parent, HtmlNode fragment, HtmlNode refChild) {
         if (fragment.children.isEmpty()) return fragment;
+        List<HtmlNode> nodes = takeChildren(fragment);
+        attach(parent, nodes, refChild, refChild != null ? refChild.getPreviousSibling() : parent.getLastChild());
+        return fragment;
+    }
+
+    /** 断片の子を全て外して返す（記録・知らせは 1 組）。 */
+    private static List<HtmlNode> takeChildren(HtmlNode fragment) {
         List<HtmlNode> nodes = new ArrayList<>(fragment.children);
+        if (nodes.isEmpty()) return nodes;
         // 範囲の境界は 1 つずつ先頭から外したのと同じに動かす（外す前の木で、外す子の中の境界を断片の先頭へ寄せる）
         HtmlDocument fragmentDocument = fragment.ownerDocument;
         if (fragmentDocument != null) for (HtmlNode c : nodes) fragmentDocument.live.removing(c, fragment, 0);
@@ -61,9 +73,26 @@ final class TreeOps {
         for (HtmlNode c : nodes) c.parent = null;
         MutationObserverManager.queueChildList(fragment, List.of(), List.copyOf(nodes), null, null);
         DocumentLink.childListChanged(fragment);
+        return nodes;
+    }
 
-        attach(parent, nodes, refChild, refChild != null ? refChild.getPreviousSibling() : parent.getLastChild());
-        return fragment;
+    /**
+     * 子の全てを {@code nodes}（{@code parent} の子のほかは、どこにも付いていない節）に替える（DOM §4.2.3 の replace all。M7-9）: 記録（外した子の全てと
+     * 加えた子の全てを 1 つに）と知らせは子の数に依らず 1 組。以前は子を先頭から 1 つずつ外し、外すたびに残りの全ての位置を付け直して知らせた
+     * （64,000 個の子の {@code innerHTML = ""} が 6.5 秒）。
+     */
+    static void replaceAll(HtmlNode parent, List<HtmlNode> nodes) {
+        List<HtmlNode> removed = List.copyOf(parent.children);
+        if (removed.isEmpty() && nodes.isEmpty()) return;
+        HtmlDocument doc = parent.ownerDocument;
+        if (doc != null) for (int i = removed.size() - 1; i >= 0; i--) doc.live.removing(removed.get(i), parent, i);
+        parent.childList().removeEvery();
+        for (HtmlNode c : removed) c.parent = null;
+        for (HtmlNode c : nodes) c.parent = parent;
+        parent.childList().insertAll(0, nodes);
+        if (doc != null && !nodes.isEmpty()) doc.live.inserted(parent, 0, nodes.size());
+        MutationObserverManager.queueChildList(parent, List.copyOf(nodes), List.copyOf(removed), null, null);
+        DocumentLink.childListChanged(parent);
     }
 
     /** 外し終えた節の並びを {@code refChild} の前（null なら末尾）へまとめて足し、知らせを 1 組にする。 */
@@ -141,9 +170,8 @@ final class TreeOps {
     static void setInnerHTML(HtmlNode target, @Nullable String html) {
         HtmlNode container = target instanceof HtmlElement el && el.isTemplateElement() ? el.getContent() : target;
         HtmlNode parsed = html == null || html.trim().isEmpty() ? null : DomUtils.parseFragment(target, html, target.tag);
-        if (parsed != null) ensureDepth(container, parsed.children); // 先に確かめる（M6a-6）
-        for (HtmlNode child : new ArrayList<>(container.children)) container.removeChild(child);
-        if (parsed != null) for (HtmlNode child : new ArrayList<>(parsed.children)) container.appendChild(child);
+        if (parsed != null) ensureEachCanInsert(container, parsed.children.toArray(Node[]::new), container.children); // 先に確かめる（M6a-6）
+        replaceAll(container, parsed != null ? takeChildren(parsed) : List.of());
     }
 
     /**
@@ -235,12 +263,22 @@ final class TreeOps {
         for (Node n : nodes) parent.appendChild(n);
     }
 
-    /** 今の子を先頭から 1 つずつ外し（外すたびに変更を知らせる）、{@code nodes} を順に足す。入れられない節があれば外す前に断る。 */
+    /** 子の全てを {@code nodes}（断片は中身）に替える。入れられない節があれば外す前に断る。 */
     static void replaceChildren(HtmlNode parent, Node... nodes) {
         ensureEachCanInsert(parent, nodes, parent.children);
-        List<HtmlNode> current = new ArrayList<>(parent.children);
-        for (HtmlNode child : current) parent.removeChild(child);
-        append(parent, nodes);
+        if (nodes == null) nodes = new Node[0];
+        Set<HtmlNode> next = new LinkedHashSet<>(); // 同じ節を 2 度渡されたら後の方（2 つ以上は断片へ順に移してから入れる。DOM §4.2.6）
+        for (Node x : nodes) {
+            HtmlNode n = (HtmlNode) x;
+            if (n.nodeType == NodeType.DOCUMENT_FRAGMENT) {
+                next.addAll(takeChildren(n));
+                continue;
+            }
+            if (nodes.length > 1 || n.parent != parent) takeOut(n, parent); // 1 つだけの今の子は、ほかの子と一緒に外す
+            next.remove(n);
+            next.add(n);
+        }
+        replaceAll(parent, List.copyOf(next));
     }
 
     // ---- ChildNode ミックスイン ----
@@ -431,7 +469,16 @@ final class TreeOps {
         return chain;
     }
 
-    /** 切り離された木の id の線形走査。文書順で最初に一致する節を返す。 */
+    /** {@code id} 属性が {@code id} の要素の全て（文書順。文書の索引から）。切り離された木なら null（呼び手が走査する。M7-9）。 */
+    @Nullable
+    static List<HtmlNode> elementsById(HtmlNode scope, String id) {
+        HtmlDocument doc = DocumentLink.connected(scope);
+        if (doc == null) return null;
+        List<HtmlNode> found = doc.indexedElements(id);
+        if (found.size() > 1) found.sort((a, b) -> (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) != 0 ? -1 : 1);
+        return found;
+    }
+
     /**
      * {@code id} 属性か派生鍵（{@code ~番号}）が {@code targetId} の節を {@code scope} の部分木から引く（{@code elementOnly} なら要素だけ）。
      * 文書に接続していれば索引から、切り離された木では部分木を走査する。

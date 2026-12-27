@@ -4,7 +4,9 @@ package io.github.bulixengine.core.css;
 import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.core.css.model.EasingFunction;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * キーフレームのブロック 1 つ。{@code percent} は 0〜100。{@code from} は 0、{@code to} は 100。{@code declarations} は宣言順を保つ（論理の側の
@@ -78,6 +80,21 @@ public record KeyframeBlock(float percent, EasingFunction easing, Map<String, St
     /** 同じ宣言の段を進行度 {@code pct} に置いた写し（{@code 0%, 50% { … }} の複数のセレクタ。値は読み直さない）。 */
     public KeyframeBlock at(float pct) {
         return new KeyframeBlock(pct, easing, declarations, declared, defined, opacity, color, bgColor, transforms, transformsDeclared);
+    }
+
+    /**
+     * 同じ段か: 進行度・緩急・宣言（順も。後のショートハンドは前のロングハンドを消す）で比べる。ほかの欄は宣言から決まる（M7-9。シートを読み
+     * 直したときに、中身の同じ {@code @keyframes} を替わったものと数えない）。
+     */
+    @Override
+    public boolean equals(Object o) {
+        return this == o || o instanceof KeyframeBlock b && Float.compare(b.percent, percent) == 0 && Objects.equals(b.easing, easing)
+                && List.copyOf(b.declarations.entrySet()).equals(List.copyOf(declarations.entrySet()));
+    }
+
+    @Override
+    public int hashCode() {
+        return Float.hashCode(percent) * 31 + declarations.hashCode();
     }
 
     /** 変形のプロパティ {@code property}（{@link KeyframeTransforms#TRANSLATE} ほかの位置）を宣言したか。 */

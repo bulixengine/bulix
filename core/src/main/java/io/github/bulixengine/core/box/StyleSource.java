@@ -5,6 +5,7 @@ import io.github.bulixengine.core.css.GeneratedContentStyles;
 import io.github.bulixengine.core.css.SelectorMatcher;
 import io.github.bulixengine.core.css.MatchedRules;
 import io.github.bulixengine.core.css.MotionTable;
+import io.github.bulixengine.core.css.RuleChanges;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.StyleResolver;
 import io.github.bulixengine.core.css.StyleAnimator;
@@ -117,12 +118,9 @@ public final class StyleSource {
     /** 画像の候補を選ぶ DPR（1 CSS px の画素数。M9-3B ②）。 */
     public float devicePixelRatio() { return devicePixelRatio; }
 
-    /**
-     * {@code other} と同じ規則の集合を掛けるか（同じシートで、構築した時の {@code @media} の有効・無効が同じ）。ビューポートの大きさだけが
-     * 変わったときに、全ての要素を解き直すか（規則が替わった）、ビューポートに依る要素だけを解き直すかを決める（{@link BoxTreeCompiler}）。
-     */
-    public boolean sameRules(StyleSource other) {
-        return other != null && other.sheet == sheet && other.activeRules.equals(activeRules);
+    /** {@code before} から替わった、掛かる規則（シートと、構築した時の {@code @media} の有効・無効で比べる。{@link RestyleTargets}）。 */
+    RuleChanges changesFrom(StyleSource before) {
+        return RuleChanges.between(before.sheet, before.activeRules, sheet, activeRules);
     }
 
     /** 要素の算出スタイル。{@code parent} は親の {@link Style}（根の直下は {@link Style#DEFAULT}）。 */

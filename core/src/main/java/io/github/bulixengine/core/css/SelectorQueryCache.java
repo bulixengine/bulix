@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.core.css.SelectorMatcher.SelectorEngine;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;

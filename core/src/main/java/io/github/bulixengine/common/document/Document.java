@@ -67,7 +67,9 @@ public class Document {
             ownerCss = now;
         }
         if (authorCss().equals(before) && hd.adoptedCss() == adoptedCss) return false;
+        StyleSheet replaced = sheet;
         rebuildSheet(width, height, dppx);
+        if (replaced != null) sheet.keepKeyframes(replaced);
         return true;
     }
 

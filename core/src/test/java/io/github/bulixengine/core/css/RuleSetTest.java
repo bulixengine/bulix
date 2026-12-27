@@ -61,7 +61,7 @@ class RuleSetTest {
         assertSame(before, sheet.rules(), "変わらなければ同じ集合");
         assertSame(sheet.index(), sheet.index(), "派生は集合の値の一部で、1 度だけ解く");
         assertSame(sheet.invalidationSets(), sheet.invalidationSets());
-        StyleSheet.RuleIndex oldIndex = sheet.index();
+        RuleIndex oldIndex = sheet.index();
         assertFalse(before.usesHasSelectors());
 
         sheet.merge(CssParser.parse(".x:has(.y) { color: blue }", 800));
@@ -80,7 +80,7 @@ class RuleSetTest {
     void mediaChangesDoNotRebuildTheSet() {
         StyleSheet sheet = CssParser.parse("@media (min-width: 500px) { .w { color: red } } .a { color: blue }", 800);
         RuleSet before = sheet.rules();
-        StyleSheet.RuleIndex index = sheet.index();
+        RuleIndex index = sheet.index();
         assertTrue(sheet.updateMediaEnvironment(CssParser.MediaEnvironment.of(300, 300)));
         assertSame(before, sheet.rules(), "@media の有効・無効は集合の外の状態（派生は読まない）");
         assertSame(index, sheet.index());

@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.dom.node;
 
-import java.util.ArrayList;
+import java.util.List;
 
 /** 節の文字の内容（{@code textContent}）の読み書き。{@link HtmlNode} から分けた（M5-1）。 */
 final class NodeText {
@@ -28,14 +28,15 @@ final class NodeText {
         // 要素やフラグメントの場合: 既存の子を全削除し、非空なら Text ノードを1つ追加
         // template の textContent は（getter は空でも）中身を書き換える
         HtmlNode container = n instanceof HtmlElement el && el.isTemplateElement() ? el.getContent() : n;
-        for (HtmlNode child : new ArrayList<>(container.children)) container.removeChild(child);
+        List<HtmlNode> next = List.of();
         if (textContent != null && !textContent.isEmpty()) {
             HtmlText txtNode = new HtmlText(textContent);
             // 描画要素の id と親子の連鎖（mc-parent）は節の id で引くので、空の id を作らない。
             // 空のままだと同じく空の id の節どうしが取り違えられ、祖先の transform などが掛からない
             txtNode.setId(n.key() + "_txt");
-            container.appendChild(txtNode);
+            next = List.of(txtNode);
         }
+        TreeOps.replaceAll(container, next);
     }
 
     /**

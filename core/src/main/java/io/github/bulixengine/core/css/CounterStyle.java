@@ -75,6 +75,22 @@ public final class CounterStyle {
         this.fallback = fallback;
     }
 
+    /** 記述子の全て（同じ規則かを比べる。{@code null} は書かれなかった記述子）。 */
+    private List<Object> descriptors() {
+        return java.util.Arrays.asList(name, system, extendsName, fixedFirst, symbols, additiveSymbols, negativePrefix, negativeSuffix,
+                negativeSpecified, prefix, suffix, ranges, padWidth, padSymbol, fallback);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return this == o || o instanceof CounterStyle c && descriptors().equals(c.descriptors());
+    }
+
+    @Override
+    public int hashCode() {
+        return name.hashCode();
+    }
+
     /**
      * {@code @counter-style <name>} の宣言列を読む。必要な記述子が無い・値が読めないなど、
      * 規則として成立しないときは {@code null}（その名前の規則は無かったことになる）。

@@ -74,9 +74,9 @@ public final class V3Frame {
     private long retiredRestyled, retiredLaidOut;
 
     /**
-     * 1 フレームを作る。{@code ledger} はこのフレームの凍結済みの台帳（null なら全体を作り直す）。環境変数・規則・書体・
-     * スクロールの状態の入れ物が前回と違えば、全体を作り直す。ビューポートの大きさと装置の画素比の変化は増分で組む（画素比は解き方の差し替えで
-     * 候補を DPR で選ぶ画像だけを解き直し、描く項目は新しい画素比で組み直す。M9-3B ②）。
+     * 1 フレームを作る。{@code ledger} はこのフレームの凍結済みの台帳（null なら全体を作り直す）。環境変数・書体・スクロールの状態の入れ物が前回と
+     * 違えば、全体を作り直す。ビューポートの大きさ・装置の画素比・シートの変化は、解き方を差し替えて増分で組む（足された・消えた規則が当たる要素
+     * 〔M7-9〕、候補を DPR で選ぶ画像などだけを解き直す。描く項目は新しい画素比・{@code @keyframes} で組み直す。M9-3B ②）。
      *
      * <p>シーンが前回から変わったかを返す（根が前回と同じ実体で、台帳が再スタイルとスクロールだけなら false）。表示項目の列は組まない
      * （描画器が準備でシーンから組む。M3b-4c-2b-2b）。</p>
@@ -95,19 +95,22 @@ public final class V3Frame {
     boolean frame(Document doc, ChangeLedger ledger, int w, int h, float devicePixelRatio, Map<String, String> envNow,
                   InteractionState state, ScrollState scrollState, FontResolver fontResolver,
                   java.util.function.Supplier<StackingMotion> motion) {
-        boolean rebuild = pipeline == null || doc.sheet != sheet || !Objects.equals(envNow == null ? Map.of() : envNow, env)
+        boolean rebuild = pipeline == null || !Objects.equals(envNow == null ? Map.of() : envNow, env)
                 || fontResolver != fonts || scrollState != scroll;
         boolean rescaled = !rebuild && Float.compare(devicePixelRatio, dpr) != 0;
         boolean resized = !rebuild && (w != width || h != height || rescaled);
-        if (resized) {
+        if (resized || !rebuild && doc.sheet != sheet) {
             width = w;
             height = h;
+            sheet = doc.sheet;
             pipeline.restyleWith(new StyleSource(doc.sheet, state, env, w, h, fonts));
         }
-        if (rescaled) { // 描く項目が画素比を読む（SVG の画素数・image-set() の候補）: 層の描く項目を新しい画素比で組み直す。箱と断片は使い回す
-            dpr = devicePixelRatio;
-            newEmitter(w, h);
-        }
+        // 描く項目が @keyframes（中身が同じなら前の表のまま）と画素比（SVG の画素数・image-set() の候補）を読む: 層の描く項目を組み直す。箱と断片は使い回す
+        Map<String, io.github.bulixengine.core.css.Keyframes> frames = doc.sheet != null ? doc.sheet.keyframes : Map.of();
+        boolean moved = !rebuild && !frames.equals(keyframes);
+        if (moved) keyframes = frames;
+        if (rescaled) dpr = devicePixelRatio;
+        if (rescaled || moved) newEmitter(w, h);
         StyleSource fresh = null;
         if (rebuild) {
             width = w;
@@ -126,7 +129,7 @@ public final class V3Frame {
             pipeline.compiler().remembered(remembered);
             pipeline.compiler().stackingMotion(stacking);
             pipeline.compiler().images(images);
-            keyframes = doc.sheet != null ? doc.sheet.keyframes : Map.of();
+            keyframes = frames;
             newEmitter(w, h);
             ledger = null;
         }

@@ -841,3 +841,11 @@ M9-6 | ScrollWhileLogicBlockedTest#theScrollGoesOnWhileTheLogicThreadIsBlocked,S
 M9-6 | ScrollWhileLogicBlockedTest#draggingTheThumbStopsTheGlide | 減速の途中でスクロールバーのつまみを掴んでも、減速が続いて引いた位置から動いた
 M9-6 | SharedTexturesTest#differentImagesAreDrawnTogether | 画像が替わるたびに描く命令を分け、画像 400 枚の描き直しに GL で 6.8 ms かかった（貼る画像を替える 1 回が 14 µs）: 1 回の命令で 8 枚まで貼る
 M9-6 | VkPresentWaitTest#aPresentOnlyWaitsForTheOneBeforeThePreviousOne,VkPresentWaitTest#changingTheBandDoesNotWaitEither | Vulkan の窓への提示が写し終わりを毎回待ち、CPU が GPU の描画の間ずっと止まった（GPU に 7 ms の仕事がある頁で 7.7 ms）: 写す命令の枠を面ごとに 2 つ持つ
+M7-9 | RuleChangeMotionTest#addingAndRemovingARuleKeepsRunningAnimationsAndTransitions | 規則を 1 つ足すと、動いている補間が初めへ戻った（x が 161.6 → 0.0）: 同じ補間かを @keyframes の名前と宣言で見て、始めた時刻を引き継ぐ
+M7-9 | RuleChangeTest#oneRuleRestylesOnlyTheElementsItMatches,RuleChangesTest#onlyTheElementsOfTheChangedRulesAreListed | 規則を 1 つ足すと文書の全ての要素を解き直し、箱も断片も作り直した（2,000 行で 6,005 節・2,004 箱）: 足した・消えた規則が当たる要素だけを解き直す
+M7-9 | ViewportOverflowChangeTest#classChangesOnTheRootMatchAFreshBuild | html の色だけを変えると、body の overflow:hidden のビューポートへの伝播が消えた。伝播の有無が替わったのに、整形の記憶が前の断片を返した
+M7-9 | ContainerDisplayChangeTest#sizeQueriesStopWhenTheContainerCannotBeSizeContained | 問い合わせのコンテナーが display:inline・contents に替わった後も、前に測った大きさで @container を解いた
+M7-9 | SelectorChainTest#failingDescendantChainsClimbTheAncestorsOnce,SelectorChainTest#failingSiblingChainsWalkTheSiblingsOnce | 当たらない子孫結合子の並びが、祖先の組み合わせを全て試した（5 段・深さ 40 で 6.4 ms）: これより上では当たらないと分かったら戻る
+M7-9 | SelectorChainTest#combinatorsDoNotMatchTheDocumentNode | 結合子の左の :not(.a) や * が文書の節に当たり、:not(.a) > html が html を返した
+M7-9 | SelectorChainTest#randomSelectorsMatchTheNaiveWalk | #id で始まる querySelector が文書の全ての要素を照らした（64,000 要素で 7 ms）: 文書の id の索引から引く
+M7-9 | ReplaceAllTest#clearingManyChildrenIsLinear,ReplaceAllTest#everySetterQueuesOneRecordForTheParent | innerHTML・textContent・replaceChildren が前の子を 1 つずつ外し、64,000 個で 10 秒かかり、MutationRecord を子の数だけ作った: 1 度に外して記録は 1 つ

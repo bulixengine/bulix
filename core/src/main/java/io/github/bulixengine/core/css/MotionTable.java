@@ -121,10 +121,10 @@ public final class MotionTable {
 
         /**
          * 時刻 {@code at} に始めたなら時刻 {@code now} に始めたものに替えたもの（止めた時刻も同じだけずらす。保留の開始。M9-4 ⑦）。前から走って
-         * いたもの（{@code prior} と等しい）は替えない。
+         * いたもの（{@code prior} と同じ名前・同じ開始時刻）は替えない。
          */
         KeyframeRun rebased(double at, double now, KeyframeRun prior) {
-            if (startMs != at || at == now || equals(prior)) return this;
+            if (startMs != at || at == now || prior != null && prior.startMs == startMs && prior.timing.name().equals(timing.name())) return this;
             return new KeyframeRun(timing, now, paused() ? pausedAt + (now - at) : pausedAt, stops, source, generic);
         }
 

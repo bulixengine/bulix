@@ -4,7 +4,7 @@ import io.github.bulixengine.web.DOMException;
 import io.github.bulixengine.core.css.CssSyntax;
 import io.github.bulixengine.core.css.PropertyRegistry;
 import io.github.bulixengine.core.css.Selector;
-import io.github.bulixengine.core.css.SelectorMatcher.SelectorEngine;
+import io.github.bulixengine.core.css.SelectorEngine;
 import io.github.bulixengine.core.css.model.StateLookup;
 import io.github.bulixengine.core.dom.node.DocumentState;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
