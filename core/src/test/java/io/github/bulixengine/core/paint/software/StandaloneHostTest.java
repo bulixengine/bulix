@@ -203,7 +203,7 @@ private static void click(StandaloneHost v, SoftwareRenderBackend cpu, double x,
         ImageProvider.Web web = new ImageProvider.Web(true);
         try {
             String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/i.png";
-            assertNull(web.load(url, 4, 4), "初回は取得中");
+            web.load(url, 4, 4); // 取得を始める。先に届いていれば、もう画像を返す（どちらになるかは決まっていない）
             waitDone(web);
             ImageProvider.Image got = web.load(url, 4, 4);
             assertNotNull(got);

@@ -121,7 +121,7 @@ public class GifAnimationTest {
         try {
             TestItem item = TestItem.builder("g", ElementType.VIDEO).bounds(0, 0, 2, 2).text(file.toString())
                     .anim(null).fit(null).build();
-            assertNull(web.load(item, 2, 2), "背景で読む（M9-7）");
+            web.load(item, 2, 2); // 背景で読み始める。先に読み終えていれば、もう画像を返す（どちらになるかは決まっていない）
             assertTrue(web.fetcher().awaitLocal());
             ImageProvider.Image first = web.load(item, 2, 2);
             assertNotNull(first);
