@@ -17,7 +17,6 @@ final class CascadeState {
     private final StyleTable result;
     private final StyleTable uaValues;
     private final StyleTable userValues;
-    private final Style parent;
 
     /** 現在のレイヤー（と重要度・オリジン）の始まりの時点の結果。{@code revert-layer} の巻き戻し先。 */
     private StyleTable layerBase;
@@ -39,11 +38,10 @@ final class CascadeState {
      * @param uaValues   UA オリジンの宣言だけで重ねた結果（{@code revert} の巻き戻し先）。巻き戻しを追わないなら null
      * @param userValues UA とユーザーのオリジンの宣言で重ねた結果。巻き戻しを追わないなら null
      */
-    CascadeState(StyleTable result, StyleTable uaValues, StyleTable userValues, Style parent) {
+    CascadeState(StyleTable result, StyleTable uaValues, StyleTable userValues) {
         this.result = result;
         this.uaValues = uaValues;
         this.userValues = userValues;
-        this.parent = parent;
         this.layerBase = uaValues != null ? result.copy() : null;
     }
 
@@ -58,18 +56,18 @@ final class CascadeState {
         }
         switch (s.origin()) {
             case USER_AGENT -> {
-                applyDeclarations(result, rule.compiled(), null, layerBase, parent);
+                applyDeclarations(result, rule.compiled(), null, layerBase);
                 if (uaValues != null) {
-                    applyDeclarations(uaValues, rule.compiled(), null, uaValues, parent);
-                    applyDeclarations(userValues, rule.compiled(), null, userValues, parent);
+                    applyDeclarations(uaValues, rule.compiled(), null, uaValues);
+                    applyDeclarations(userValues, rule.compiled(), null, userValues);
                 }
             }
             case USER -> {
-                applyDeclarations(result, rule.compiled(), uaValues, layerBase, parent);
-                if (uaValues != null) applyDeclarations(userValues, rule.compiled(), uaValues, userValues, parent);
+                applyDeclarations(result, rule.compiled(), uaValues, layerBase);
+                if (uaValues != null) applyDeclarations(userValues, rule.compiled(), uaValues, userValues);
             }
             default -> {
-                applyDeclarations(result, rule.compiled(), userValues, layerBase, parent);
+                applyDeclarations(result, rule.compiled(), userValues, layerBase);
                 noteAuthor(rule.compiled());
             }
         }
@@ -114,7 +112,7 @@ final class CascadeState {
         currentLayer = HINTS_LAYER;
         currentImportant = false;
         started = true;
-        applyDeclarations(result, declarations, userValues, layerBase, parent);
+        applyDeclarations(result, declarations, userValues, layerBase);
         noteAuthor(declarations);
     }
 
@@ -129,7 +127,7 @@ final class CascadeState {
             currentOrigin = CascadeOrigin.AUTHOR;
             currentLayer = StyleSheet.LayerTree.UNLAYERED;
         }
-        applyDeclarations(result, declarations, userValues, layerBase, parent);
+        applyDeclarations(result, declarations, userValues, layerBase);
         noteAuthor(declarations);
     }
 
@@ -176,13 +174,13 @@ final class CascadeState {
      * @param layerBase    {@code revert-layer} の巻き戻し先（今のレイヤーの始まりの時点の結果）
      */
     private static void applyDeclarations(StyleTable target, CompiledDeclarations decls,
-                                          StyleTable revertSource, StyleTable layerBase, Style parent) {
+                                          StyleTable revertSource, StyleTable layerBase) {
         for (int i = 0; i < decls.n; i++) {
             String key = decls.names[i];
             CssWideKeyword keyword = decls.wide[i];
 
             if (decls.isAll[i]) {
-                if (keyword != null) applyAll(target, keyword, revertSource, layerBase, parent);
+                if (keyword != null) applyAll(target, keyword, revertSource, layerBase);
                 continue;
             }
             if (keyword == CssWideKeyword.REVERT && revertSource != null) {
@@ -255,7 +253,7 @@ final class CascadeState {
 
     /** {@code all} はカスタムプロパティと {@code direction} 以外のすべてを書き換える。 */
     private static void applyAll(StyleTable target, CssWideKeyword keyword,
-                                 StyleTable revertSource, StyleTable layerBase, Style parent) {
+                                 StyleTable revertSource, StyleTable layerBase) {
         target.clearForAll();
         StyleTable source = keyword == CssWideKeyword.REVERT_LAYER ? layerBase
                 : keyword == CssWideKeyword.REVERT ? revertSource : null;
@@ -270,10 +268,11 @@ final class CascadeState {
         }
         for (String longhand : PropertyRegistry.allLonghands()) {
             if (LogicalProperties.isLogical(ComputedStyle.idOf(longhand))) continue; // 物理の対が書き換わる
+            // 親の値を写さず、個別の宣言と同じ全域キーワードで置く（算出が親から受け取り、継承の手がかりにも載る。M8-24。以前はここで親の値を
+            // 写し、親だけが変わったときに古い値のまま残った）
             boolean fromParent = keyword == CssWideKeyword.INHERIT
                     || (keyword != CssWideKeyword.INITIAL && PropertyRegistry.isInherited(longhand));
-            String value = fromParent && parent != null ? parent.cssProperty(longhand) : null;
-            if (value == null) value = PropertyRegistry.initialValue(longhand);
+            String value = fromParent ? "inherit" : PropertyRegistry.initialValue(longhand);
             if (value != null) target.put(longhand, value);
         }
     }

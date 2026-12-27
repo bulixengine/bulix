@@ -64,14 +64,6 @@ public class StyleSheet {
         return rules.usesPositionalSelectors();
     }
 
-    /**
-     * どれかの規則が {@code inherit} を宣言値に取るか。取るなら、親の非継承プロパティの変化が子の算出値に届き得るので、
-     * 親が変われば子孫も算出し直す。取らなければ、継承しないプロパティだけの変化で子孫を巻き込まない。
-     */
-    public boolean usesInheritKeyword() {
-        return rules.usesInheritKeyword();
-    }
-
     /** {@code @starting-style} の中の規則があるか。あれば、前のスタイルの無い要素の遷移の始まりを解き直す（M7-3b）。 */
     public boolean usesStartingStyle() {
         return rules.usesStartingStyle();

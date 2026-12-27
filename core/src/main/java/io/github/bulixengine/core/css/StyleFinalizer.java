@@ -52,7 +52,7 @@ final class StyleFinalizer {
                 ownFontSize * LengthResolver.NORMAL_LINE_HEIGHT_EM, rootLineHeightPx,
                 container.width(), container.height());
         Style p = parentStyle != null ? parentStyle : Style.DEFAULT;
-        int deps = style.inheritDeps; // 継承し直しの印（M5-10）は置き換え・算出の前の宣言から
+        int deps = 0; // 継承し直しの印（M5-10）は置き換え・算出の前の宣言から
         SpecifiedValue[] declared = style.values;
         for (int id = 0; id < declared.length; id++) {
             if (declared[id] != null) deps |= InheritanceRecipe.depsOf(id, declared[id]);

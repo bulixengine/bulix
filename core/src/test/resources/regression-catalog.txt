@@ -852,3 +852,5 @@ M7-9 | ReplaceAllTest#clearingManyChildrenIsLinear,ReplaceAllTest#everySetterQue
 M7-9 | ScopeChromeParityTest#everyQueryMatchesChrome | §1.2 の 34: 要素からの querySelector・matches・closest の :scope（と最上位の &）が文書の根を指し、:scope > p が何にも当たらなかった（Chrome で取った 288 行のうち 125 行が違った）: 問いを始めた節を照合の環境 StateLookup#scopingRoot で渡す
 M8-24 | ItemCountScalingTest#anUnbreakableWordCostsInProportionToItsLength,InlineBreakingTest#everyLineOfALongWordTakesAsMuchAsFits | overflow-wrap で割る長い語が、行ごとに残りの全体を測り直し、長さの二乗で遅くなった（4 万字で 68 ms・100 MB）: 境目は語で 1 度だけ求め、行に入る長さの 2 倍までを測る
 M8-24 | ItemCountScalingTest#scrollingADocumentWithCountersRestylesNothing | カウンタを使う文書で、組んだ窓の外までスクロールするたびに全ての要素を解き直した（2,000 行で 6,005 節・15 ms）: スクロールだけの台帳の項目は、全体を解く理由にしない
+M8-24 | ItemCountScalingTest#aParentsOwnValueRestylesOnlyTheChildrenThatTookIt | 親の背景だけの変化で、要素の子を全て解き直した（8,000 子で 8,001 節。UA の表の規則が inherit を使うので、どの文書でも起きた）: 子が親から受け取った継承しない値を継承の手がかりに持ち、その値が変わった子だけを解き直す
+M8-24 | ReinheritOracleTest#reinheritedStylesEqualStylesBuiltFromScratch | all: inherit・all: unset の要素が、親の値だけが変わったときに古い値のまま残った（カスケードが親の値を写し、継承の手がかりに載らない）: 個別の宣言と同じ全域キーワードで置く

@@ -245,42 +245,39 @@ public final class Style {
         return new Style(inh, paint, box, visual, fg, table, rare, custom, viewport, recipe);
     }
 
-    /** 子を継承し直さない印（{@link #reinherit} の {@code changed}）。 */
-    public static final int NO_REINHERIT = InheritanceRecipe.NONE;
-
-    /** 親の算出スタイルが {@code before} から {@code after} になったときに、子の継承する値のどの種類が変わり得るか（{@link #reinherit} へ渡す）。 */
-    public static int inheritedChange(Style before, Style after) {
-        return InheritanceRecipe.changed(before, after);
+    /** 親の変化 {@code change} で、親から受け取った継承しない値（{@code inherit} など）が変わったか（手がかりが無ければ真）。 */
+    public boolean asks(ParentChange change) {
+        return recipe == null || recipe.asks(change);
     }
 
     /**
      * 親の継承する値だけが変わったときの算出スタイル（M5-10。計画書 §1.10 決定 AH）: 継承しない 5 群と {@code --*} は前回（この値）のまま、
      * 継承する 2 群を、要素が宣言した継承値（{@link #recipe}）と新しい親 {@code parent} の群から作り直す。宣言が変わった種類
-     * {@code changed}（{@link InheritanceRecipe#changed}）に依る・手がかりが無い・ルートの書体の大きさが前回と違うなら null（全部を解き直す）。
+     * {@code change} に依る・手がかりが無い・ルートの書体の大きさが前回と違うなら null（全部を解き直す）。
      * 群が前回と同じ値なら前回の参照（全部同じならこの値そのもの）を返すので、子孫の作り直しは参照の比較で打ち切られる。
      *
-     * <p>親の群のうち変わらなかった群（{@code changed} に印が無い）は作り直さない（M3d-2。Blink の independent inheritance と同じ形）:
+     * <p>親の群のうち変わらなかった群（{@code change} に印が無い）は作り直さない（M3d-2。Blink の independent inheritance と同じ形）:
      * 群は宣言した値（{@link #recipe}。前回と同じ）と親の同じ群だけから作るので、親の群が前回と同値なら結果も前回と同値。レイアウトに
      * 効く群（書体）は {@link InheritanceRecipe#FONT}、描画だけの群（色）は {@link InheritanceRecipe#COLOR} の印で分かる。描画だけの群が
      * 変わったときは導出値 {@link StyleFacts} を共有する（{@link #withPaint}）。</p>
      */
-    public Style reinherit(Style parent, int changed, float rootFontSizePx) {
-        return reinherit(parent, changed, rootFontSizePx, null);
+    public Style reinherit(Style parent, ParentChange change, float rootFontSizePx) {
+        return reinherit(parent, change, rootFontSizePx, null);
     }
 
-    /** {@link #reinherit(Style, int, float)} に要素自身の言語（{@link ElementLanguage#own}。無ければ null）を渡す版（M6f-3H）。 */
-    public Style reinherit(Style parent, int changed, float rootFontSizePx, String ownLanguage) {
+    /** {@link #reinherit(Style, ParentChange, float)} に要素自身の言語（{@link ElementLanguage#own}。無ければ null）を渡す版（M6f-3H）。 */
+    public Style reinherit(Style parent, ParentChange change, float rootFontSizePx, String ownLanguage) {
         InheritanceRecipe r = recipe;
         if (propagatesOverflow()) { // 伝える前の値から継ぎ直す（伝えるかは、箱の木が親の今の値で決め直す）
             return new Style(inherited, inheritedPaint, box, visual, flexGrid, table, rare, custom, facts.usesViewportUnits, r)
-                    .reinherit(parent, changed, rootFontSizePx, ownLanguage);
+                    .reinherit(parent, change, rootFontSizePx, ownLanguage);
         }
-        if (r == null || parent == null || !r.allows(changed) || Float.compare(inherited.rootFontSizePx, rootFontSizePx) != 0) return null;
+        if (r == null || parent == null || !r.allows(change) || Float.compare(inherited.rootFontSizePx, rootFontSizePx) != 0) return null;
         float font = r.declaresFontSize ? inherited.fontSize : parent.inherited.fontSize;
         StyleReader.Source src = r.source(font, rootFontSizePx, ownLanguage);
         boolean sameLang = ownLanguage == null || ownLanguage.equals(parent.inherited.language);
         InheritedStyle inh;
-        if ((changed & InheritanceRecipe.FONT) == 0) {
+        if ((change.inherited & InheritanceRecipe.FONT) == 0) {
             inh = inherited;
         } else if ((r.groupMask & StyleProperties.GROUP_INHERITED) == 0 && sameLang
                 && Float.compare(font, parent.inherited.fontSize) == 0
@@ -291,7 +288,7 @@ public final class Style {
             inh = inh.equals(inherited) ? inherited : inh.equals(parent.inherited) ? parent.inherited : inh;
         }
         InheritedPaintStyle paint;
-        if ((changed & InheritanceRecipe.COLOR) == 0) {
+        if ((change.inherited & InheritanceRecipe.COLOR) == 0) {
             paint = inheritedPaint;
         } else if ((r.groupMask & StyleProperties.GROUP_INHERITED_PAINT) == 0) {
             paint = parent.inheritedPaint;

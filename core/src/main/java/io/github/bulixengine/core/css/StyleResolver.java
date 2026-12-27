@@ -280,7 +280,7 @@ public class StyleResolver {
         StyleTable result = CascadeState.start(parent, sheet);
         StyleTable uaValues = m.trackOrigins ? result.copy() : null;
         StyleTable userValues = m.trackOrigins ? result.copy() : null;
-        CascadeState state = new CascadeState(result, uaValues, userValues, parent);
+        CascadeState state = new CascadeState(result, uaValues, userValues);
         boolean inlineNormalDone = false;
         boolean inlineImportantDone = false;
         boolean hintsDone = m.hints == null;

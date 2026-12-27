@@ -28,7 +28,6 @@ class RuleSetTest {
         RuleSet none = rules("p { color: red } .a { width: 10px }");
         assertFalse(none.usesHasSelectors());
         assertFalse(none.usesPositionalSelectors());
-        assertFalse(none.usesInheritKeyword());
         assertFalse(none.usesContainerQueries());
         assertFalse(none.declaresContainers());
         assertFalse(none.usesCounters());
@@ -38,7 +37,6 @@ class RuleSetTest {
         assertTrue(rules(".a:has(.b) { color: red }").usesHasSelectors());
         assertTrue(rules("li + li { color: red }").usesPositionalSelectors());
         assertTrue(rules("li:nth-child(2) { color: red }").usesPositionalSelectors());
-        assertTrue(rules("td { border-color: INHERIT }").usesInheritKeyword());
         assertTrue(rules("@container (min-width: 10px) { .a { color: red } }").usesContainerQueries());
         assertTrue(rules(".c { container-type: inline-size }").declaresContainers());
         assertTrue(rules(".c { container: x / size }").declaresContainers());
@@ -91,7 +89,6 @@ class RuleSetTest {
     void emptySheetsShareTheEmptySet() {
         assertSame(RuleSet.EMPTY, new StyleSheet().rules());
         assertSame(RuleSet.EMPTY, CssParser.parse("", 800).rules());
-        assertFalse(RuleSet.EMPTY.usesInheritKeyword());
         assertEquals(0, RuleSet.EMPTY.index().size());
     }
 

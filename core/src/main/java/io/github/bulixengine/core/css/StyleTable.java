@@ -51,8 +51,8 @@ public final class StyleTable {
      * 値は親が解き終えた算出値なので、{@code var()} の置換・全域キーワード・単位の算出で見回らない（M5-8a）。
      */
     boolean extrasFromParent;
-    /** カスケードが見つけた、親の値に依る宣言の印（{@link InheritanceRecipe}。論理プロパティを写したなど）。 */
-    int inheritDeps;
+    /** 算出で親から受け取った、継承しない値の添字（無ければ null。{@link InheritanceRecipe} が持つ。M8-24）。 */
+    java.util.BitSet taken;
 
     StyleTable() {
         values = new SpecifiedValue[CssPropertyIndex.LOGICAL_FIRST];
@@ -76,7 +76,7 @@ public final class StyleTable {
         t.pendingOrder = pendingOrder != null ? pendingOrder.clone() : null;
         t.pendingSeq = pendingSeq;
         t.mayHaveWideKeyword = mayHaveWideKeyword;
-        t.inheritDeps = inheritDeps;
+        t.taken = taken == null ? null : (java.util.BitSet) taken.clone();
         if (logical != null) {
             t.logical = logical.copy();
             t.seq = seq;
@@ -405,7 +405,7 @@ public final class StyleTable {
         pendingOrder = null;
         pendingSeq = 0;
         mayHaveWideKeyword = false;
-        inheritDeps = 0;
+        taken = null;
     }
 
     @Override

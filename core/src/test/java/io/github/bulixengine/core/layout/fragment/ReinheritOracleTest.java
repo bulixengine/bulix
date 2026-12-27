@@ -37,7 +37,8 @@ class ReinheritOracleTest {
             "outline: 1px solid currentcolor", "font-size: larger", "font-size: smaller", "font-size: 80%", "font-size: 13px",
             "font-size: xx-large", "font-weight: bolder", "font-weight: lighter", "font-weight: 700", "line-height: 150%",
             "line-height: 1.4", "line-height: 2em", "--h: 20px", "--w: 2em", "--n: 3", "--c: green", "transition: color 1s",
-            "animation: none", "background: #eee", "margin: 1em auto", "font: italic 1.2em serif", "text-decoration: underline currentcolor"};
+            "animation: none", "background: #eee", "margin: 1em auto", "font: italic 1.2em serif", "text-decoration: underline currentcolor",
+            "all: inherit", "all: unset", "all: initial", "all: revert", "width: var(--none, inherit)", "border-top-color: var(--none, inherit)"};
 
     private static final List<String> LENGTHS = List.of("2em", "1rem", "3ch", "2ex", "1lh", "5px", "2vw", "calc(1em + 2px)",
             "max(1em, 4px)", "var(--w, 3px)");

@@ -64,9 +64,6 @@ public final class RuleSet implements Iterable<StyleRule> {
     /** 兄弟の並び・位置（{@code + ~ :nth-* :empty}）を読む規則があるか。 */
     public boolean usesPositionalSelectors() { return (derived().facts & POSITIONAL) != 0; }
 
-    /** どれかの規則が {@code inherit} を宣言値に取るか。 */
-    public boolean usesInheritKeyword() { return (derived().facts & USES_INHERIT) != 0; }
-
     /** {@code @container} の中の規則があるか。 */
     public boolean usesContainerQueries() { return (derived().facts & USES_CQ) != 0; }
 
@@ -88,8 +85,8 @@ public final class RuleSet implements Iterable<StyleRule> {
     /** {@code text-transform: capitalize} を使うか（語の続きが前の節の文字に依る非局所の依存）。 */
     public boolean usesCapitalize() { return (derived().facts & USES_CAPITALIZE) != 0; }
 
-    private static final int DECLARES_CONTAINERS = 1, USES_HAS = 1 << 1, POSITIONAL = 1 << 2, USES_INHERIT = 1 << 3,
-            USES_CQ = 1 << 4, USES_COUNTERS = 1 << 5, USES_CAPITALIZE = 1 << 6, USES_STARTING = 1 << 7;
+    private static final int DECLARES_CONTAINERS = 1, USES_HAS = 1 << 1, POSITIONAL = 1 << 2,
+            USES_CQ = 1 << 3, USES_COUNTERS = 1 << 4, USES_CAPITALIZE = 1 << 5, USES_STARTING = 1 << 6;
 
     /** 規則から決まる派生の全部（不変）。 */
     private record Derived(RuleIndex index, InvalidationSets invalidation, StyleRule[] interactive, int facts) {}
@@ -128,7 +125,6 @@ public final class RuleSet implements Iterable<StyleRule> {
             facts |= DECLARES_CONTAINERS;
         }
         if (value == null) return facts;
-        if (ValueComputer.CssWideKeyword.of(value) == ValueComputer.CssWideKeyword.INHERIT) facts |= USES_INHERIT;
         if ((property.startsWith("counter-") && (ua ? namesOtherThanListItem(value) : !value.isBlank() && !value.trim().equalsIgnoreCase("none")))
                 || value.contains("counter(") || value.contains("counters(")
                 || property.equals(CssProperty.CONTENT) && quoteKeyword(value)) {

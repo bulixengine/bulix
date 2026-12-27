@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.box;
 
+import io.github.bulixengine.core.css.ParentChange;
+
 /**
  * 子の不変チャンク（Engine v3 M2a）。最大 {@link BoxChildren#MAX_CHUNK} 個の {@link BoxNode} を持つ。
  * 子が {@link BoxChildren#CHUNK} 個以下の親では、これがそのまま子の並び（{@link BoxChildren}）になる。
@@ -129,6 +131,17 @@ public final class BoxChunk extends BoxChildren {
         if (hint >= 0 && hint < items.length && items[hint].node == node) return items[hint];
         for (BoxNode b : items) if (b.node == node) return b;
         return null;
+    }
+
+    /** 親の変化 {@code change} で解き直しになる子（{@link #asks(BoxNode, ParentChange)}）を含むか。 */
+    boolean asks(ParentChange change) {
+        for (BoxNode b : items) if (asks(b, change)) return true;
+        return false;
+    }
+
+    /** 要素の子 {@code b} が、親から受け取った継承しない値の変化で解き直しになるか（文字の節は親の継承群だけで決まる。M8-24）。 */
+    static boolean asks(BoxNode b, ParentChange change) {
+        return b.node.nodeType == io.github.bulixengine.core.dom.node.NodeType.ELEMENT && b.style.asks(change);
     }
 
     /** {@code list} の {@code from} から末尾までが、中身と同じ参照で同じ数だけ並んでいるか。 */

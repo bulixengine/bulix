@@ -3,6 +3,7 @@ package io.github.bulixengine.core.box;
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.InvalidationSets;
+import io.github.bulixengine.core.css.ParentChange;
 import io.github.bulixengine.core.css.RuleChanges;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.WritingModes;
@@ -95,7 +96,7 @@ public final class BoxTreeCompiler {
     private final Map<HtmlNode, Integer> self = new IdentityHashMap<>();
     private final Set<HtmlNode> touched = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Set<HtmlNode> parentOfTouched = Collections.newSetFromMap(new IdentityHashMap<>());
-    private boolean positional, usesInherit;
+    private boolean positional;
     /** 子の並びの変化が及ぶ範囲（{@link InvalidationSets#childListReach}。位置を読む規則が無ければ 0）。 */
     private int childListReach;
     private InvalidationSets siblingSets;
@@ -253,7 +254,7 @@ public final class BoxTreeCompiler {
         StyleSource pass = styles;
         pass.beginPass(); // 照合の結果が同じ要素の算出スタイルを、この組み立ての間だけ共有する（M3f-4）
         try {
-            root = compileNode(domRoot, Style.DEFAULT, prevRoot, full, Style.NO_REINHERIT, WritingModes.HORIZONTAL);
+            root = compileNode(domRoot, Style.DEFAULT, prevRoot, full, ParentChange.EVERYTHING, WritingModes.HORIZONTAL);
             if (full) { // 全体を組んだ: 台帳のあふれの境目を文書の節の数に合わせる（M3f-4。全ての節を解き直すので、解いた数が節の数）
                 ChangeLedger target = ledger != null ? ledger : pass.ledger();
                 if (target != null) target.fitDocument(stats.restyled + stats.reinherited);
@@ -298,7 +299,7 @@ public final class BoxTreeCompiler {
                     if (cur.parent() != null) parentOfTouched.add(cur.parent());
                 }
             }
-            root = compileNode(domRoot, Style.DEFAULT, root, false, Style.NO_REINHERIT, WritingModes.HORIZONTAL);
+            root = compileNode(domRoot, Style.DEFAULT, root, false, ParentChange.EVERYTHING, WritingModes.HORIZONTAL);
             return root;
         } finally {
             restyleBelow.clear();
@@ -343,7 +344,6 @@ public final class BoxTreeCompiler {
 
     private void readSheet(StyleSheet sheet) {
         positional = sheet != null && sheet.usesPositionalSelectors();
-        usesInherit = sheet != null && sheet.usesInheritKeyword();
         siblingSets = positional ? sheet.invalidationSets() : null;
         childListReach = positional ? siblingSets.childListReach() : 0;
     }
@@ -352,10 +352,10 @@ public final class BoxTreeCompiler {
      * 節 1 つ。{@code prev} は同じ節の前回の箱（無ければ null）。{@code restyle} は親の継承値が変わった・兄弟の位置が
      * 変わったなど、この節自身を解き直すべきとき。{@code parentStyle} は親のカスケードの算出スタイル（軸を入れ替える前）、
      * {@code flow} は節を置く文脈の符号（{@link BoxNode#context}: 置く流れの書字方向と項目の印）。書字方向は祖先の継承値
-     * {@code writing-mode} で決まるので、変われば祖先か自分の解き直しとして届く。{@code reinherit} は解き直しの理由が親の値の
-     * 変化だけのときに変わった種類（{@link Style#inheritedChange}）で、自分の宣言がそれに依らなければ継承する群だけを作り直す（M5-10）。
+     * {@code writing-mode} で決まるので、変われば祖先か自分の解き直しとして届く。{@code change} は親の値の変化
+     * （それだけが解き直しの理由でなければ {@link ParentChange#EVERYTHING}）で、自分の宣言がそれに依らなければ継承する群だけを作り直す（M5-10）。
      */
-    private BoxNode compileNode(HtmlNode n, Style parentStyle, BoxNode prev, boolean restyle, int reinherit, int flow) {
+    private BoxNode compileNode(HtmlNode n, Style parentStyle, BoxNode prev, boolean restyle, ParentChange change, int flow) {
         if (prev != null && !restyle && !touched.contains(n) && prev.context == flow) return prev; // 1. O(1) 完全スキップ
         int selfKinds = self.getOrDefault(n, 0);
         // 文字の節のスタイルは親だけで決まる（Style.forTextChild）ので、文字の節への STYLE は解き直しの理由にしない
@@ -375,8 +375,8 @@ public final class BoxTreeCompiler {
             if (resolve) stats.restyled++;
         } else if (n.nodeType == NodeType.ELEMENT) {
             // 親の継承する値だけが変わった（M5-10）: 自分の宣言が変わった種類に依らなければ、継承しない群は前回のまま
-            Style re = resolve && prev != null && reinherit != Style.NO_REINHERIT && (selfKinds & SELF_STYLE) == 0
-                    ? styles.reinherit(n, prev.style, parentStyle, reinherit) : null;
+            Style re = resolve && prev != null && change != ParentChange.EVERYTHING && (selfKinds & SELF_STYLE) == 0
+                    ? styles.reinherit(n, prev.style, parentStyle, change) : null;
             if (re != null) stats.reinherited++;
             else if (resolve) stats.restyled++;
             matched = resolve && re == null;
@@ -420,11 +420,8 @@ public final class BoxTreeCompiler {
                     || (resolve && n.is(ElementRole.DETAILS)) || transitionsInherited
                     || (usable && ViewportOverflow.rootChanged(n, style, prev.style)); // body が伝えるかを決め直す（M8-23）
             // 子の解き直しの理由が継承する値の変化だけなら、子は継承し直してよい（--*・details・縦書きの文脈・容器の変化は全部を解く）
-            // inherit キーワードは要素にしか効かない（文字の節のスタイルは親の継承群だけで決まる）
-            boolean elemRestyle = usable && usesInherit && style != cascaded(n, prev);
-            int childReinherit = (kidsRestyle || elemRestyle) && usable && style.custom == prev.style.custom
-                    && !(resolve && n.is(ElementRole.DETAILS))
-                    ? Style.inheritedChange(prev.style, style) : Style.NO_REINHERIT;
+            ParentChange childChange = usable && style.custom == prev.style.custom && !(resolve && n.is(ElementRole.DETAILS))
+                    ? ParentChange.of(prev.style, style) : ParentChange.EVERYTHING;
             boolean element = n.nodeType == NodeType.ELEMENT;
             // コンテナ問い合わせの相手（擬似要素と子孫の祖先の列。M2b-5）。容器の種類・名前が変わったら子孫を全て解き直す
             boolean deepen = element && (unmeasured(n, style, kind) || restyleBelow.contains(n) || (usable && containerChanged(style, prev.style)));
@@ -448,9 +445,9 @@ public final class BoxTreeCompiler {
                 boolean contextMoved = usable && childContext != childContext(prev.orthogonal, prev.kind, prev.context);
                 if (contextMoved) kidsRestyle = true;
                 if (deep > 0) kidsRestyle = true;
-                if (kidsRestyle && (deep > 0 || contextMoved)) childReinherit = Style.NO_REINHERIT;
+                if (kidsRestyle && (deep > 0 || contextMoved)) childChange = ParentChange.EVERYTHING;
                 children = n.is(ElementRole.TEXTAREA) ? PseudoBoxes.value(n, style, usable ? prev.children : BoxChunk.EMPTY)
-                        : compileChildren(n, style, usable ? prev.children : null, kidsRestyle, elemRestyle, childReinherit, selfKinds, childContext);
+                        : compileChildren(n, style, usable ? prev.children : null, kidsRestyle, childChange, selfKinds, childContext);
                 // 番号に依るマーカー: 子の並びが変わった・子に触れた（li の value は箱を変えない）・自分を解き直した（start・reversed）なら
                 // 文書順に数え直す（カウンタを使う文書は Counters）
                 // display: contents の中の項目は箱の親が数える（MarkerBoxes#renumber が中へ辿る。M7-4c）
@@ -635,22 +632,23 @@ public final class BoxTreeCompiler {
     }
 
     /** 子の並び。前回の並びのチャンクのうち、DOM の並びが同じで触れられていないものは参照のまま使う。 */
-    private BoxChildren compileChildren(HtmlNode p, Style pStyle, BoxChildren prevKids, boolean parentChanged, boolean elemRestyle,
-                                        int reinherit, int selfKinds, int flow) {
+    private BoxChildren compileChildren(HtmlNode p, Style pStyle, BoxChildren prevKids, boolean parentChanged, ParentChange change,
+                                        int selfKinds, int flow) {
         List<HtmlNode> dom = p.children();
         int n = dom.size();
         if (prevKids == null) {
             List<BoxNode> fresh = new ArrayList<>(n);
-            for (int i = 0; i < n; i++) fresh.add(compileNode(dom.get(i), pStyle, null, true, Style.NO_REINHERIT, flow));
+            for (int i = 0; i < n; i++) fresh.add(compileNode(dom.get(i), pStyle, null, true, ParentChange.EVERYTHING, flow));
             BoxChildren out = BoxChildren.of(fresh);
             if (out.chunkCount() > 1) stats.rebuiltChunks += out.chunkCount();
             return out;
         }
         boolean childListChanged = (selfKinds & SELF_CHILDREN) != 0, emptiness = (selfKinds & CHILD_EMPTINESS) != 0;
         boolean restyleAll = parentChanged || emptiness; // 子の :empty は親の兄弟（この子の並び）の照合を変える
-        if (emptiness) reinherit = Style.NO_REINHERIT;
+        if (emptiness) change = ParentChange.EVERYTHING;
+        boolean asked = !restyleAll && change.ownChanged(); // 継承しない値だけの変化は、それを受け取った要素にだけ届く（M8-24）
         boolean anyTouched = parentOfTouched.contains(p);
-        if (!restyleAll && !elemRestyle && !childListChanged && !anyTouched) return prevKids;
+        if (!restyleAll && !asked && !childListChanged && !anyTouched) return prevKids;
         // 位置のセレクタ: 子の並びの変わった所から規則が届く子 [lo, hi) を解き直す（M5-13）
         long reach = positional && childListChanged && !emptiness ? SiblingWindow.of(dom, prevKids, siblingSets, returned) : 0;
         int lo = (int) (reach >>> 32), hi = (int) reach;
@@ -664,7 +662,7 @@ public final class BoxTreeCompiler {
         int d = 0;
         for (int k = 0, kc = prevKids.chunkCount(); k < kc; k++) {
             BoxChunk c = prevKids.chunk(k);
-            if (!restyleAll && !elemRestyle && (d + c.size() <= lo || d >= hi) && chunkIntact(c, dom, d, anyTouched)) {
+            if (!restyleAll && (d + c.size() <= lo || d >= hi) && chunkIntact(c, dom, d, anyTouched) && !(asked && c.asks(change))) {
                 flush(pending, out, chunked);
                 out.add(c);
                 if (chunked) stats.reusedChunks++;
@@ -677,8 +675,9 @@ public final class BoxTreeCompiler {
                 HtmlNode ch = dom.get(i);
                 boolean in = i >= lo && i < hi;
                 if (in && subtrees) deep++;
-                pending.add(compileNode(ch, pStyle, previous(c, ch, i - d), restyleAll || in || (elemRestyle && ch.nodeType == NodeType.ELEMENT),
-                        in ? Style.NO_REINHERIT : reinherit, flow));
+                BoxNode was = previous(c, ch, i - d);
+                pending.add(compileNode(ch, pStyle, was, restyleAll || in || (asked && was != null && BoxChunk.asks(was, change)),
+                        in ? ParentChange.EVERYTHING : change, flow));
                 if (in && subtrees) deep--;
             }
             if (c.sameItems(pending, base)) { // 中身が前回と同じ: チャンクも同じ参照
@@ -689,7 +688,7 @@ public final class BoxTreeCompiler {
             }
             d = end;
         }
-        for (int i = d; i < n; i++) pending.add(compileNode(dom.get(i), pStyle, null, true, Style.NO_REINHERIT, flow)); // 末尾に足された子
+        for (int i = d; i < n; i++) pending.add(compileNode(dom.get(i), pStyle, null, true, ParentChange.EVERYTHING, flow)); // 末尾に足された子
         if (emptySubtrees) deep--;
         flush(pending, out, chunked);
         if (out.size() == prevKids.chunkCount()) {

@@ -161,4 +161,27 @@ class ItemCountScalingTest {
             assertNull(FrameOracle.firstDifference(v), "数え直した絵");
         }
     }
+
+    /** 親の継承しない値だけの変化は、それを {@code inherit} で受け取った子だけを解き直す（以前は、要素の子を全て解き直した）。 */
+    @Test
+    void aParentsOwnValueRestylesOnlyTheChildrenThatTookIt() {
+        StringBuilder sb = new StringBuilder("<style>.t{border:1px solid;border-color:inherit} .v{width:var(--none,inherit)} .a{all:inherit}</style><div id=p>");
+        for (int i = 0; i < 1_000; i++) sb.append("<div class=").append(i == 500 ? "t" : i == 501 ? "v" : i == 502 ? "a" : "r").append(">row</div>");
+        try (StandaloneHost v = new StandaloneHost(sb.append("</div>").toString(), W, H, FontResolver.FALLBACK)) {
+            v.clock(new Clock.Manual());
+            var none = new MutationScenario.NoDraw();
+            long t = 10_000;
+            v.frame(t, none, true);
+            v.frame(t += 16, none, true); // 親と、その値を受け取った子（.a は中の文字も新しい値を受け取り得るので上限で見る）
+            Object[][] steps = {{"background:red", 3L}, {"background:red;border-top-color:blue", 4L}, {"background:red;border-top-color:blue;width:300px", 4L}, {"", 6L}};
+            for (Object[] step : steps) {
+                long before = v.ui().restyledNodes();
+                v.document().getElementById("p").setAttribute("style", (String) step[0]);
+                v.frame(t += 16, none, true);
+                long restyled = v.ui().restyledNodes() - before;
+                assertTrue(restyled >= 2 && restyled <= (long) step[1], "{" + step[0] + "} で " + restyled + " 節");
+                assertNull(FrameOracle.firstDifference(v), (String) step[0]);
+            }
+        }
+    }
 }

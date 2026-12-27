@@ -383,6 +383,9 @@ final class ValueComputer {
         String pv = ctx.parent() != null ? ctx.parent().cssProperty(ComputedStyle.CssPropertyId.name(id)) : null;
         if (pv != null) style.put(id, SpecifiedValue.of(id, pv)); // 親の値も算出で書き換え得る（親を名前の表から組んだ値など）
         else putInitial(style, id);
+        if (ComputedStyle.isInheritedId(id)) return;
+        if (style.taken == null) style.taken = new java.util.BitSet(CssPropertyIndex.LOGICAL_FIRST);
+        style.taken.set(id);
     }
 
     private static void putInitial(StyleTable style, int id) {

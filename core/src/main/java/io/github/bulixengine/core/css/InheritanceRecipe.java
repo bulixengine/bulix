@@ -23,8 +23,6 @@ import io.github.bulixengine.core.kernel.style.PackedCssValue;
  */
 final class InheritanceRecipe {
     static final int FONT = 1, COLOR = 2, OTHER = 4, WRITING = 8;
-    /** 継承し直さない（子の解き直しの理由が継承する値の変化だけではない）。 */
-    static final int NONE = -1;
 
     final int deps;
     /** 宣言した継承する値の添字と算出値（宣言の無い値は親から写す）。 */
@@ -35,25 +33,32 @@ final class InheritanceRecipe {
     final boolean declaresFontSize;
     /** 宣言のどれかがビューポート基準か（継承した群の分は群が答える）。 */
     final boolean viewport;
+    /** {@code inherit} などで親から受け取った継承しない値の添字（無ければ null。M8-24）。 */
+    private final java.util.BitSet taken;
 
     private static final int[] NO_IDS = new int[0];
     private static final SpecifiedValue[] NO_VALUES = new SpecifiedValue[0];
 
-    private InheritanceRecipe(int deps, int[] ids, SpecifiedValue[] values, int groupMask, boolean declaresFontSize, boolean viewport) {
+    private InheritanceRecipe(int deps, int[] ids, SpecifiedValue[] values, int groupMask, boolean declaresFontSize, boolean viewport,
+                              java.util.BitSet taken) {
         this.deps = deps;
         this.ids = ids;
         this.values = values;
         this.groupMask = groupMask;
         this.declaresFontSize = declaresFontSize;
         this.viewport = viewport;
+        this.taken = taken;
     }
 
-    /** 親の群が {@code changed}（{@link #changed} の答え）だけ変わったとき、継承し直してよいか。 */
-    boolean allows(int changed) {
-        return changed != NONE && (deps & changed) == 0;
+    /** 親が {@code c} だけ変わったとき、継承し直してよいか。 */
+    boolean allows(ParentChange c) {
+        return c != ParentChange.EVERYTHING && (deps & c.inherited) == 0 && !asks(c);
     }
 
-    /** 親の算出スタイルが {@code before} から {@code after} になったときに変わった種類（継承する 2 群とも同じなら 0）。 */
+    /** 親から受け取った継承しない値が、{@code c} で変わったか。 */
+    boolean asks(ParentChange c) { return c.reaches(taken); }
+
+    /** 親の算出スタイルが {@code before} から {@code after} になったときに、継承する値の変わった種類（2 群とも同じなら 0）。 */
     static int changed(Style before, Style after) {
         int c = 0;
         if (before.inherited != after.inherited && !before.inherited.equals(after.inherited)) {
@@ -61,7 +66,6 @@ final class InheritanceRecipe {
             if (before.inherited.writingMode != after.inherited.writingMode || before.inherited.direction != after.inherited.direction) c |= WRITING;
         }
         if (before.inheritedPaint != after.inheritedPaint && !before.inheritedPaint.equals(after.inheritedPaint)) c |= COLOR | OTHER;
-        if (!before.sameNonInherited(after)) c |= OTHER; // inherit などの全域キーワードは親の継承しない値も読む
         return c;
     }
 
@@ -121,7 +125,7 @@ final class InheritanceRecipe {
                 }
             }
         }
-        if (n == 0 && deps == 0 && !viewport) return EMPTY;
+        if (n == 0 && deps == 0 && !viewport && t.taken == null) return EMPTY;
         int[] ids = n == 0 ? NO_IDS : new int[n];
         SpecifiedValue[] values = n == 0 ? NO_VALUES : new SpecifiedValue[n];
         for (int id = 0, k = 0; id < v.length && k < n; id++) {
@@ -131,7 +135,7 @@ final class InheritanceRecipe {
                 values[k++] = v[id];
             }
         }
-        return new InheritanceRecipe(deps, ids, values, mask, v[CssPropertyIndex.FONT_SIZE] != null, viewport);
+        return new InheritanceRecipe(deps, ids, values, mask, v[CssPropertyIndex.FONT_SIZE] != null, viewport, t.taken);
     }
 
     /** 値の等価（印・宣言した継承値の字句）。前回と同じ値の算出スタイルを使い回してよいかの判定に使う。 */
@@ -139,7 +143,7 @@ final class InheritanceRecipe {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof InheritanceRecipe r) || deps != r.deps || groupMask != r.groupMask || declaresFontSize != r.declaresFontSize
-                || viewport != r.viewport || !java.util.Arrays.equals(ids, r.ids)) return false;
+                || viewport != r.viewport || !java.util.Arrays.equals(ids, r.ids) || !java.util.Objects.equals(taken, r.taken)) return false;
         for (int k = 0; k < values.length; k++) if (!values[k].text.equals(r.values[k].text)) return false;
         return true;
     }
@@ -150,7 +154,7 @@ final class InheritanceRecipe {
     }
 
     /** 宣言の無い・親に依らない要素で共有する手がかり。 */
-    static final InheritanceRecipe EMPTY = new InheritanceRecipe(0, NO_IDS, NO_VALUES, 0, false, false);
+    static final InheritanceRecipe EMPTY = new InheritanceRecipe(0, NO_IDS, NO_VALUES, 0, false, false, null);
 
     /** 継承する 2 群を組むための入力（宣言した値だけを答える。宣言の無い値は群が親から写す）。 */
     StyleReader.Source source(float fontSizePx, float rootFontSizePx) {
