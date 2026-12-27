@@ -376,9 +376,7 @@ public class MulticolTest {
     }
 
     private static void collectFragments(TestBoxes.Box box, float ox, float oy, List<float[]> out) {
-        // 断片の座標は文字の層なら自分、それ以外は原点の箱（isOrigin な祖先）の左上が原点（SceneRun）
-        TestBoxes.Box op = box.layer.runsFromSelf() ? box : box.originParent();
-        float bx = op != null ? op.x() : 0f, by = op != null ? op.y() : 0f;
+        float bx = box.runsX(), by = box.runsY();
         for (var f : box.runs()) {
             if (f.isText() && !f.text().isBlank()) out.add(new float[]{f.x() + bx - ox, f.y() + by - oy});
         }

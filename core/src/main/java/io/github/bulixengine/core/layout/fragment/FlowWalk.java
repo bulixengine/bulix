@@ -45,7 +45,7 @@ final class FlowWalk {
         for (int j = i + 1; j < ch.frags.length; j++) if (fl.y(k, j) < thr) return false;
         for (int q = k + 1; q < fl.chunks.length; q++) {
             FlowChunk c = fl.chunks[q];
-            if (fl.isUniformChunk(q)) {
+            if (fl.isKeyed(q)) {
                 if (c.top <= c.bottom && fl.chunkY[q] + c.top < thr) return false;
             } else {
                 for (int j = 0; j < c.frags.length; j++) if (fl.y(q, j) < thr) return false;

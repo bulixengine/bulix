@@ -63,6 +63,7 @@ final class LatestBoxes {
 
     /** 断片の塊 {@code fc} の子が来た箱の塊（flex・grid の区画は行が塊をまたぐ）のどれかが最新の木で分岐しているか（子のどれかの最新の箱が違う）。 */
     boolean diverged(FlowChunk fc) {
+        for (int i = 0, n = fc.outerCount(); i < n; i++) expand(fc.outer(i)); // display: contents の箱を開かないと、中の塊の分岐が分からない（M8-24）
         for (int i = 0, n = fc.sourceCount(); i < n; i++) if (diverged.contains(fc.source(i))) return true;
         return false;
     }

@@ -31,18 +31,15 @@ final class FloatAvoid {
      */
     static Floats.Space intrude(BoxNode child, ConstraintSpace sp, Floats.Space exc, ChunkBuilder b, LayoutFragment prev,
                                 LayoutSession s) {
-        BoxGeometry cg = new BoxGeometry(child.style, sp.availableWidth, s);
-        float y = b.peekY(Math.max(0, cg.mT), Math.min(0, cg.mT));
-        LayoutFragment f = s.cache().layout(child, sp.withExclusions(exc.translate(0, -y)), prev, s);
-        if (!f.collapseThrough) {
-            float actual = b.peekY(f.topPos, f.topNeg);
-            if (actual != y) { // 子孫の余白が相殺で抜けて上端が見積もりと違った: 正しい上端の座標で整形し直す
-                y = actual;
-                f = s.cache().layout(child, sp.withExclusions(exc.translate(0, -y)), f, s);
-            }
+        float mT = BoxGeometry.marginTop(child.style, sp.availableWidth, s), y = b.edge(Math.max(0, mT), Math.min(0, mT));
+        LayoutFragment f = s.cache().layout(child, sp.withExclusions(exc.at(0, -y)), prev, s);
+        float actual = b.edge(f.topPos, f.topNeg);
+        if (actual != y) { // 子孫の余白が相殺で抜けて上端が見積もりと違った: 正しい上端の座標で整形し直す
+            y = actual;
+            f = s.cache().layout(child, sp.withExclusions(exc.at(0, -y)), f, s);
         }
         b.add(f, 0);
-        return f.floatsOut.isEmpty() ? exc : exc.merge(f.floatsOut.translate(f.marginLeft, y));
+        return exc.then(f.floatsOut, f.marginLeft, y);
     }
 
     /** float と重ならない箱を、残り幅に縮めるか float の下へ下げて {@code b} に足す（位置と幅の規則は Chrome と同じ。M8-16 ⑱）。 */
@@ -50,7 +47,7 @@ final class FloatAvoid {
                       LayoutSession s) {
         float cw = sp.availableWidth;
         BoxGeometry g = new BoxGeometry(child.style, cw, s);
-        float predicted = b.peekY(Math.max(0, g.mT), Math.min(0, g.mT)), y = predicted;
+        float predicted = b.edge(Math.max(0, g.mT), Math.min(0, g.mT)), y = predicted;
         boolean fills = child.replaced() == null && Float.isNaN(BoxSizing.decidedWidth(child, sp, g, s)), rtl = sp.containerRtl();
         boolean shrinks = child.kind == BoxKind.TABLE || OrthogonalFlow.adapts(child, sp.writingMode); // 残り幅に縮小して合わせる
         LayoutFragment f = s.cache().layout(child, sp, prev, s);
@@ -82,7 +79,7 @@ final class FloatAvoid {
             if (next == Float.POSITIVE_INFINITY) break;
             y = next;
         }
-        if (y != predicted) b.placeAt(y, f);
-        b.add(f, x - f.marginLeft);
+        if (y != predicted) b.addAt(f, x - f.marginLeft, y);
+        else b.add(f, x - f.marginLeft);
     }
 }

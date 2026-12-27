@@ -19,7 +19,6 @@ import io.github.bulixengine.core.layout.fragment.PlacedFragment;
 import io.github.bulixengine.core.layout.fragment.WritingModeConverter;
 
 import java.util.ArrayList;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -67,103 +66,8 @@ final class SceneInlineBuilder {
         }
     }
 
-    static void inlineChildren(BoxNode owner, BoxNode latestOwner, Draft parent, Map<BoxNode, Draft> boxes,
-                               float cbw, LayoutSession session) {
-        for (int i = 0, n = owner.flow.size(); i < n; i++) {
-            BoxNode c = owner.flow.get(i), lc = latestOwner.flow.get(i);
-            if (c.kind == BoxKind.NONE || c.outOfFlowPositioned()) continue;
-            if (c.kind.atomicInline()) { // 原子の層は、囲むインラインの箱の子（箱の効果・重ねの文脈が中の原子にも掛かる。M8-16 ㉓）
-                if (parent.box != null) boxes.put(c, parent);
-                continue;
-            }
-            if (c.kind == BoxKind.CONTENTS) {
-                inlineChildren(c, lc, parent, boxes, cbw, session);
-                continue;
-            }
-            Draft d = inlineDraft(c, lc, cbw, session);
-            parent.add(d, 0f, 0f);
-            boxes.put(c, d);
-            if (c.kind != BoxKind.TEXT) inlineChildren(c, lc, d, boxes, cbw, session);
-        }
-    }
-
-    static void collectAncestors(BoxNode owner, BoxNode latestOwner, BoxNode target, Draft ownerDraft,
-                                 Map<BoxNode, Draft> boxes, float cbw, LayoutSession session) {
-        if (!boxes.containsKey(target)) ancestors(owner, latestOwner, target, ownerDraft, boxes, cbw, true, session);
-    }
-
-    static Draft ancestors(BoxNode owner, BoxNode latestOwner, BoxNode target, Draft ownerDraft,
-                           Map<BoxNode, Draft> boxes, float cbw, boolean withTarget, LayoutSession session) {
-        List<BoxNode> path = new ArrayList<>();
-        List<Integer> at = new ArrayList<>();
-        if (!pathTo(owner, target, -1, path, at)) return null;
-        Draft parent = ownerDraft;
-        BoxNode cur = latestOwner;
-        for (int i = 1, end = withTarget ? path.size() : path.size() - 1; i < end; i++) {
-            BoxNode n = path.get(i);
-            cur = cur.flow.get(at.get(i));
-            if (n.kind == BoxKind.CONTENTS) continue;
-            if (n.outOfFlowPositioned()) return null;
-            Draft d = boxes.get(n);
-            if (d == null) {
-                d = inlineDraft(n, cur, cbw, session);
-                if (parent == ownerDraft) inFlowOrder(ownerDraft, d, n, owner, latestOwner);
-                else parent.add(d, 0f, 0f);
-                boxes.put(n, d);
-                if (n.kind == BoxKind.INLINE) hostAtoms(n, d, boxes);
-            }
-            parent = d;
-        }
-        return parent;
-    }
-
-    /** インラインの箱 {@code n}（下書き {@code d}）の直接の子の原子を、{@code d} の子にする（{@link #inlineChildren} と同じ規則）。 */
-    private static void hostAtoms(BoxNode n, Draft d, Map<BoxNode, Draft> boxes) {
-        for (int i = 0, k = n.flow.size(); i < k; i++) {
-            BoxNode c = n.flow.get(i);
-            if (c.kind == BoxKind.CONTENTS) hostAtoms(c, d, boxes);
-            else if (c.kind.atomicInline() && !c.outOfFlowPositioned()) boxes.put(c, d);
-        }
-    }
-
-    /**
-     * 行を持たない（空の）インラインの箱の下書き {@code d} を、箱 {@code owner} の下書きの子の並びに文書の順で差し込む（M9-2C ②。末尾に足すと
-     * 後の兄弟のブロックの層より後になり、置いた流れの外の層が後の兄弟の上に出る）。番号の無い子（行の無名の箱）は飛ばす。
-     */
-    private static void inFlowOrder(Draft ownerDraft, Draft d, BoxNode n, BoxNode owner, BoxNode latestOwner) {
-        Map<Object, Integer> order = SceneNodes.flowOrder(owner, latestOwner);
-        Integer mine = order.get(n);
-        List<Child> kids = ownerDraft.children;
-        int at = kids.size();
-        if (mine != null) {
-            for (int i = 0; i < kids.size(); i++) {
-                Object it = kids.get(i).item();
-                Object box = it instanceof Draft k ? k.box : it instanceof SceneLayer l ? l.box : null;
-                Integer o = box != null ? order.get(box) : null;
-                if (o != null && o > mine) {
-                    at = i;
-                    break;
-                }
-            }
-        }
-        kids.add(at, new Child(d, 0f, 0f));
-    }
-
-    private static boolean pathTo(BoxNode from, BoxNode target, int index, List<BoxNode> path, List<Integer> at) {
-        path.add(from);
-        at.add(index);
-        if (from == target) return true;
-        if (from.kind == BoxKind.INLINE || from.kind == BoxKind.CONTENTS || path.size() == 1) {
-            for (int i = 0, n = from.flow.size(); i < n; i++) {
-                if (pathTo(from.flow.get(i), target, i, path, at)) return true;
-            }
-        }
-        path.remove(path.size() - 1);
-        at.remove(at.size() - 1);
-        return false;
-    }
-
-    private static Draft inlineDraft(BoxNode c, BoxNode lc, float cbw, LayoutSession session) {
+    /** 行の中の箱 {@code c}（最新の箱 {@code lc}）の空の下書き。{@code cbw} は % の辺の基準の幅。 */
+    static Draft inlineDraft(BoxNode c, BoxNode lc, float cbw, LayoutSession session) {
         Draft d = new Draft();
         d.box = lc;
         d.node = SceneNodes.nodeOf(c);
@@ -181,7 +85,7 @@ final class SceneInlineBuilder {
         return d;
     }
 
-    static float[] fitInline(Draft b) {
+    private static float[] fitInline(Draft b) {
         float x0 = Float.POSITIVE_INFINITY, y0 = Float.POSITIVE_INFINITY, x1 = Float.NEGATIVE_INFINITY, y1 = Float.NEGATIVE_INFINITY;
         for (SceneRun f : b.runs) {
             if (!f.isText()) continue;
@@ -212,21 +116,22 @@ final class SceneInlineBuilder {
             b.h = own[3] - own[1];
             return x0 > x1 ? own : new float[]{Math.min(x0, own[0]), Math.min(y0, own[1]), Math.max(x1, own[2]), Math.max(y1, own[3])};
         }
-        b.x = 0f;
-        b.y = 0f;
+        b.x = x0; // 行に出した範囲の無い箱（文字）は断片の範囲。原点のままだと、位置が塊の分かれ方で変わる（M8-24）
+        b.y = y0;
         b.w = x1 - x0;
         b.h = y1 - y0;
         return new float[]{x0, y0, x1, y1};
     }
 
     /**
-     * 箱 {@code owner}（最新の箱）の行 {@code lines}（原点は箱の論理の座標の {@code (ox, oy)}）を描く断片にする。断片・原子の位置は {@code fr} で物理へ
-     * 写す（M8-2）。{@code firstLineOwner} は、並びが箱の最初の行を含み {@code ::first-line} があるなら {@code owner}、それ以外は null。{@code cbw} は
-     * 内容の幅（字下げの % の基準）。
+     * 箱 {@code owner}（最新の箱）の行 {@code lines}（原点は箱の論理の座標の {@code (ox, oy)}）を描く断片にして、並び {@code in} の下書きへ入れる。断片・
+     * 原子の位置は {@code fr} で物理へ写す（M8-2）。{@code firstLineOwner} は、並びが箱の最初の行を含み {@code ::first-line} があるなら {@code owner}、
+     * それ以外は null。{@code cbw} は内容の幅（字下げの % の基準）。
      */
-    static void lines(Draft block, BoxNode owner, LineFragment[] lines, float ox, float oy, Frame fr, Map<BoxNode, Draft> boxes,
+    static void lines(InlineDrafts in, BoxNode owner, LineFragment[] lines, float ox, float oy, Frame fr,
                       PrevLayers prev, BoxNode firstLineOwner, float cbw, SceneEmitter emitter, LayoutSession session,
                       boolean inFlexOrGrid, boolean blocksFloat) {
+        List<Child> block = in.children;
         if (lines == null) return;
         Draft marks = null, unseen = null; // 切った行の末の文字列と、切って見えない原子（M8-16 ㉒）
         if (firstLineOwner != null && lines.length > 0) firstLineBackground(block, firstLineOwner, lines[0], ox, oy, fr, cbw, session);
@@ -235,14 +140,14 @@ final class SceneInlineBuilder {
             boolean first = li == 0 && firstLineOwner != null;
             for (int i = 0; i < l.atoms().length; i++) {
                 PlacedFragment a = l.atoms()[i];
-                if (!l.atomShown(i) && unseen == null) block.add(unseen = part(BoxNode.overflowPart(owner, UNSEEN, null), session), 0f, 0f);
+                if (!l.atomShown(i) && unseen == null) block.add(new Child(unseen = part(BoxNode.overflowPart(owner, UNSEEN, null), session), 0f, 0f));
                 float[] r = fr.rect(ox + l.x() + a.x(), oy + l.y() + a.y(), a.frag().width, a.frag().height);
-                Draft host = l.atomShown(i) ? boxes.getOrDefault(a.frag().box, block) : unseen;
-                host.add(emitter.buildBlock(a.frag(), r[0], r[1], prev, host == block && inFlexOrGrid, host == block && blocksFloat, false,
-                        Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY), r[0], r[1]);
+                List<Child> host = l.atomShown(i) ? in.around(a.frag().box) : unseen.children;
+                host.add(new Child(emitter.buildBlock(a.frag(), r[0], r[1], prev, host == block && inFlexOrGrid, host == block && blocksFloat, false,
+                        Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY), r[0], r[1]));
             }
             for (LineFragment.Span sp : l.spans()) {
-                Draft eb = boxes.get(sp.box());
+                Draft eb = in.of(sp.box());
                 if (eb != null) {
                     float[] r = fr.rect(ox + l.x() + sp.x(), oy + l.y() + sp.y(), sp.width(), sp.height());
                     eb.runs.add(new SceneRun(r[0], r[1], r[2], r[3], null, sp.baseline(), sp.startEdge(), sp.endEdge(), null, fr.wm()));
@@ -252,7 +157,7 @@ final class SceneInlineBuilder {
             for (int i = 0, j; i < ps.length; i = j) {
                 LinePiece p = l.shown(i), q;
                 j = i + 1;
-                Draft tb = p != null ? boxes.get(p.text()) : null;
+                Draft tb = p != null ? in.of(p.text()) : null;
                 if (tb == null) continue;
                 Style st = first ? FirstLine.of(tb.style.typed(), firstLineOwner.style, firstLineOwner.firstLine()) : p.text().style;
                 ComputedStyle fl = first ? new ComputedStyle(st) : null;
@@ -276,7 +181,7 @@ final class SceneInlineBuilder {
             }
             LineCut cut = l.cut();
             if (cut == null || cut.text().isEmpty()) continue;
-            if (marks == null) block.add(marks = part(BoxNode.overflowPart(owner, Style.forTextChild(owner.style), cut.text()), session), 0f, 0f);
+            if (marks == null) block.add(new Child(marks = part(BoxNode.overflowPart(owner, Style.forTextChild(owner.style), cut.text()), session), 0f, 0f));
             float[] r = fr.rect(ox + l.x() + cut.x(), LayoutUnit.snap(oy + l.y() + cut.top()), cut.width(), cut.height());
             marks.runs.add(new SceneRun(r[0], r[1], r[2], r[3], cut.text(), cut.base(), true, true, null, fr.wm()));
         }
@@ -288,11 +193,11 @@ final class SceneInlineBuilder {
     }
 
     /**
-     * {@code owner} の {@code ::first-line} が背景を持てば、最初の行 {@code l} の範囲（{@link InlineFlow#firstLineBox}）のインラインの箱を、下書き {@code block} の
-     * 最初の子に足す（根のインラインの箱の代わり。行の中身より下に、箱の背景と同じ描き方で描く。M8-16 ㉓）。何が壊れていたか: 以前はブロックの層に
+     * {@code owner} の {@code ::first-line} が背景を持てば、最初の行 {@code l} の範囲（{@link InlineFlow#firstLineBox}）のインラインの箱を、子の並び {@code block} の
+     * 頭に足す（根のインラインの箱の代わり。行の中身より下に、箱の背景と同じ描き方で描く。M8-16 ㉓）。何が壊れていたか: 以前はブロックの層に
      * 矩形を持たせて色だけを塗り、{@code background-image} を描かず、浮動体・子のブロックの背景より下に描いていた。
      */
-    private static void firstLineBackground(Draft block, BoxNode owner, LineFragment l, float ox, float oy, Frame fr, float cbw, LayoutSession session) {
+    private static void firstLineBackground(List<Child> block, BoxNode owner, LineFragment l, float ox, float oy, Frame fr, float cbw, LayoutSession session) {
         Style line = owner.firstLine();
         if ((line.backgroundColor() >>> 24) == 0 && ImageLayers.isNone(line.visual.backgroundImage)) return;
         float[] r = InlineFlow.firstLineBox(owner, l, cbw, session);
@@ -300,7 +205,7 @@ final class SceneInlineBuilder {
         Draft d = part(BoxNode.firstLinePart(owner), session);
         float[] p = fr.rect(ox + r[0], oy + r[1], r[2], r[3]);
         d.runs.add(new SceneRun(p[0], p[1], p[2], p[3], null, 0f, true, true, null, fr.wm()));
-        block.children.addFirst(new Child(d, 0f, 0f));
+        block.addFirst(new Child(d, 0f, 0f));
     }
 
     /**
@@ -335,9 +240,8 @@ final class SceneInlineBuilder {
                 runArr, null, p.kind(), p.zIndex(), p.layerFlags(), p.propagatedLayers(), null, emitter);
     }
 
-    static SceneChildren freezeChildren(List<Child> children, Display parentDisplay, int vw, int vh,
-                                        SceneEmitter emitter) {
-        if (children.isEmpty()) return SceneChildren.EMPTY;
+    /** 下書きの並び {@code children}（表示型 {@code parentDisplay} の箱の子）の層。 */
+    static SceneLayer[] freeze(List<Child> children, Display parentDisplay, int vw, int vh, SceneEmitter emitter) {
         Display.Inner inner = parentDisplay != null ? parentDisplay.inner() : null;
         boolean flexGrid = inner == Display.Inner.FLEX || inner == Display.Inner.GRID;
         boolean blocksFloat = inner == Display.Inner.FLEX || inner == Display.Inner.GRID || inner == Display.Inner.TABLE
@@ -349,7 +253,20 @@ final class SceneInlineBuilder {
             arr[i] = c.item instanceof SceneLayer sl ? sl
                     : freezeInline((Draft) c.item, flexGrid, blocksFloat, vw, vh, emitter);
         }
-        return chunkSingleArray(arr);
+        return arr;
+    }
+
+    static SceneChildren freezeChildren(List<Child> children, Display parentDisplay, int vw, int vh,
+                                        SceneEmitter emitter) {
+        return children.isEmpty() ? SceneChildren.EMPTY : chunkSingleArray(freeze(children, parentDisplay, vw, vh, emitter));
+    }
+
+    /** 並び {@code in} の直接の子のインラインの箱と文字の矩形を、中身から決める。 */
+    static void fit(InlineDrafts in) {
+        for (Child c : in.children) {
+            if (c.item instanceof Draft d && !d.placed && (d.text || d.display != null && d.display.outer() == Display.Outer.INLINE
+                    && d.display.inner() == Display.Inner.FLOW)) fitInline(d);
+        }
     }
 
     static SceneChildren chunkSingleArray(SceneLayer[] arr) {
@@ -369,12 +286,6 @@ final class SceneInlineBuilder {
             chunks[g] = SceneChunk.of(null, slice);
         }
         return SceneChildren.of(chunks, cx, cy);
-    }
-
-    static java.util.Set<BoxNode> directChildren(BoxNode owner) {
-        java.util.Set<BoxNode> out = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
-        out.addAll(owner.flow.toList());
-        return out;
     }
 
     private static float[] union(float[] a, float[] b) {

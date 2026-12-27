@@ -45,21 +45,30 @@ public final class InlineFlow {
      */
     record Result(LineFragment[] lines, float height, List<OutOfFlow.Pending> pending, List<LineFloats.Put> floats, Floats.Space space) { }
 
+    /** 1 つの並びの内容: 項目の列と段落の双方向の段（組み直しても区間を替えても同じ。M8-6 ①②）。 */
+    record Content(InlineItems items, InlineBidi bidi) {
+        /** {@code kids} を内容に持つ容器 {@code container} の分。 */
+        static Content of(List<BoxNode> kids, Style container) {
+            InlineItems items = InlineItemsBuilder.build(kids, container.facts.whiteSpace);
+            return new Content(items, InlineBidi.of(items, container));
+        }
+    }
+
     /**
-     * {@code kids} の、インラインの中のブロックで割った内容の区間 {@code segment}（{@link InlineItems}。0 が最初のブロックの前）を、幅
+     * {@code content} の、インラインの中のブロックで割った内容の区間 {@code segment}（{@link InlineItems}。0 が最初のブロックの前）を、幅
      * {@code availW} で float（{@code around}）を避けて行に組む。{@code container} は行の支柱（strut）と揃えの持ち主、{@code firstLine} は
      * {@code ::first-line} のスタイル（無ければ null）、{@code prior} は持ち主の前回の断片（行に置いた原子の候補を引く。無ければ null）、
-     * {@code pctH} は行に置く原子・float の % の高さの基準（容器の確定した内容の高さ。不定なら NaN）、{@code first} は {@code kids} が容器の
+     * {@code pctH} は行に置く原子・float の % の高さの基準（容器の確定した内容の高さ。不定なら NaN）、{@code first} は {@code content} が容器の
      * 最初の行を含むか（字下げが掛かる）、{@code marker} は容器の外側のマーカーの断片（最初の行が高さに収める。無ければ null）。
      */
-    static Result layout(List<BoxNode> kids, Style container, Style firstLine, float availW, LayoutFragment prior, Floats.Around around,
+    static Result layout(Content content, Style container, Style firstLine, float availW, LayoutFragment prior, Floats.Around around,
                          float pctH, int segment, boolean first, LayoutFragment marker, LayoutSession s) {
-        InlineItems items = InlineItemsBuilder.build(kids, container.facts.whiteSpace); // IFC の項目の列（組み直しても同じ。M8-6 ②）
-        InlineBidi bidi = InlineBidi.of(items, container); // 段落の双方向の段（組み直しても同じ。M8-6 ①）
+        InlineItems items = content.items;
+        InlineBidi bidi = content.bidi;
         boolean indents = first && segment == 0;
         Result r = build(container, firstLine, availW, prior, around, 0, pctH, items, segment, indents, marker, bidi, s);
         int n = r.lines.length;
-        if (n < 2 || n > 10 || !balanced(container) || !balanceable(items)) return r; // 原子の中の流れの外の箱は組み直すたびに渡し直す
+        if (n < 2 || n > 10 || !balanced(container) || !balanceable(items, segment)) return r; // 原子の中の流れの外の箱は組み直すたびに渡し直す
         // text-wrap: balance（CSS Text 4 §6.1）: 行数を変えずに、折り返しの判定の幅をできるだけ狭めて組み直す（旧 FlowBuilder.balanceLines。
         // 狭める量は 1px 単位まで二分探索）。行の幅と揃えは元のまま
         float lo = 0, hi = availW;
@@ -89,8 +98,8 @@ public final class InlineFlow {
     }
 
     /** 組み直しても副作用の無い並び（float・流れの外の箱を含まない）か。 */
-    private static boolean balanceable(InlineItems items) {
-        for (int i = 0; i < items.size; i++) {
+    private static boolean balanceable(InlineItems items, int segment) {
+        for (int i = items.segmentStart(segment), end = items.segmentEnd(segment); i < end; i++) {
             byte k = items.kind(i);
             if (k == InlineItems.OOF || k == InlineItems.FLOAT) return false;
         }
@@ -102,8 +111,8 @@ public final class InlineFlow {
      * {@code ctx} は原子（インラインブロックほか）の内容の内在サイズの文脈。
      */
     static MinMaxSizes minMax(List<BoxNode> kids, Style container, boolean firstLine, MinMaxContext ctx, LayoutSession s) {
-        InlineItems items = InlineItemsBuilder.build(kids, container.facts.whiteSpace);
-        return new InlineMeasure(container, ctx, InlineBidi.of(items, container), s).measure(items, firstLine);
+        Content c = Content.of(kids, container);
+        return new InlineMeasure(container, ctx, c.bidi, s).measure(c.items, firstLine);
     }
 
     /** 1 行の高さ（{@code line-height}。{@code normal} は書体の推奨値）。 */

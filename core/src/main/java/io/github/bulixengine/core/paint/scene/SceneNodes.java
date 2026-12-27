@@ -107,18 +107,6 @@ final class SceneNodes {
         }
     }
 
-    /** 断片 {@code f} の子が全て箱の、ブロックだけの流れか（チャンクで組む。インラインの中のブロック・匿名の行の塊が無い）。 */
-    static boolean isPureFlow(BoxNode b, LayoutFragment f) {
-        if (f.flow == null) return true;
-        if (b.flow.hasBlockInInline()) return false;
-        for (FlowChunk fc : f.flow.chunks) {
-            for (LayoutFragment cf : fc.frags) {
-                if (cf.box == null) return false;
-            }
-        }
-        return true;
-    }
-
     /** {@code owner} の流れの外に置いた {@code p} が fieldset の描画される {@code <legend>} か（レイアウトが流れの外に置く。親の値）。 */
     static boolean renderedLegend(BoxNode owner, PlacedFragment p) {
         BoxNode cb = p.frag().box;
@@ -168,9 +156,9 @@ final class SceneNodes {
         return at == null ? -1 : at;
     }
 
-    /** 子の並びの項目 {@code item}（下書き・層）の文書の順の番号（生成した箱・番号の無い項目は -1）。 */
+    /** 子の並びの項目 {@code item}（下書き・層・組んでいないチャンクの箱）の文書の順の番号（生成した箱・番号の無い項目は -1）。 */
     static int rankOf(Object item, Map<Object, Integer> order) {
-        BoxNode box = item instanceof SceneInlineBuilder.Draft d ? d.box : item instanceof SceneLayer l ? l.box : null;
+        BoxNode box = item instanceof SceneInlineBuilder.Draft d ? d.box : item instanceof SceneLayer l ? l.box : (BoxNode) item;
         if (box == null || box.generated()) return -1;
         Integer at = order.get(box);
         if (at == null && item instanceof SceneLayer l && l.frag != null) at = order.get(l.frag.box);

@@ -347,7 +347,7 @@ final class FlexSegment implements FlexStats {
             }
         }
         Input in = new Input(frame, all, run, end, from, to, innerMain, targets, place, at, nth, this, baseAligned, baseFirst);
-        return new FlowChunk(source, null, frags, xs, ys, extent, 0, 0, 0, 0, false, slots,
-                pend == null ? null : pend.toArray(new OutOfFlow.Pending[0]), 0, in, in);
+        return new FlowChunk(source, null, frags, xs, ys, extent, slots,
+                pend == null ? null : pend.toArray(new OutOfFlow.Pending[0]), in, in);
     }
 }

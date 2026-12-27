@@ -250,8 +250,7 @@ public final class FidelityDumper {
         if (px < 0 || py < 0 || px >= VIEWPORT_W || py >= VIEWPORT_H) return false;
         if (!contains(box.x(), box.y(), box.w(), box.h(), px, py)) return false;
         if (!box.runs().isEmpty()) {
-            TestBoxes.Box op = box.originParent();
-            float opX = op != null ? op.x() : 0f, opY = op != null ? op.y() : 0f;
+            float opX = box.runsX(), opY = box.runsY();
             if (box.runs().stream().noneMatch(f -> contains(f.x() + opX, f.y() + opY, f.w(), f.h(), px, py))) {
                 return false;
             }

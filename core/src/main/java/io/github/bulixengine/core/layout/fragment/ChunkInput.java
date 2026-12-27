@@ -12,4 +12,17 @@ interface ChunkInput {
 
     /** 触れた {@code i} 番目の箱の塊。 */
     BoxChunk source(int i);
+
+    /**
+     * 触れた箱の塊を中に持つ {@code display: contents} の箱が並ぶ塊の数（ブロックの流れだけ。M8-24）。{@link #source} の塊が最新の木で変わったかは、
+     * これらを外から順にたどってから分かる。
+     */
+    default int outerCount() {
+        return 0;
+    }
+
+    /** {@code display: contents} の箱が並ぶ、外から {@code i} 番目の塊。 */
+    default BoxChunk outer(int i) {
+        throw new IndexOutOfBoundsException(i);
+    }
 }

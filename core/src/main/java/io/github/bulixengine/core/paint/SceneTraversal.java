@@ -564,9 +564,8 @@ public final class SceneTraversal {
                 // 祖先に依る箱（背景をキャンバスに譲った html / body）は毎フレーム作る
                 scratch.beginLocal(box.x(), box.y());
                 fragIds.set(0);
-                WalkBox op = box.originParent();
                 painter.canvasImages(box.layer == canvasImageHost ? canvasSource : null, canvasArea);
-                painter.drawBox(scratch, box.layer, box.x(), box.y(), op != null ? op.x() : 0f, op != null ? op.y() : 0f,
+                painter.drawBox(scratch, box.layer, box.x(), box.y(), box.originX(), box.originY(),
                         null, null, origin != null, ownNode, box.layer == canvasSource);
                 painter.canvasImages(null, null);
                 composer.composeLocal(scratch, origin, clip, parentId, pref, box, spec, box, painter.anim);

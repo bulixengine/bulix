@@ -284,11 +284,11 @@ public final class SceneEmitter {
             latestBoxes.expandSubtree(b); // 流れの外の断片と道は部分木のどこの箱でも指し得る
             originated = OofRouter.originate(f, display, frame, latestBoxes);
         }
-        // インラインの箱を通る項がある層は行の側で組む（行の無い箱でもインラインの箱の層に置く。M9-2C）
-        boolean pureFlow = !isText && !vertical && f.lines == null && SceneNodes.isPureFlow(b, f) && !OofRouter.throughInline(in, originated, b);
-        // 行・流れでない並びの断片は部分木のどこの箱でも指し得る（LatestBoxes）。流れのチャンクは組むときに 1 段ずつたどる
-        if (!pureFlow) latestBoxes.expandSubtree(b);
-        PrevLayers kidsIdx = sameDisplay && !pureFlow ? PrevLayers.of(before, null, false) : null;
+        // 流れは文字を含んでも塊ごとに組む（M8-24）。行だけの箱と縦書きは子の全てを 1 度に組む
+        boolean chunked = !isText && !vertical && f.lines == null;
+        // 行の中の断片は部分木のどこの箱でも指し得る（LatestBoxes）。流れのチャンクは組むときに 1 段ずつたどる
+        if (!chunked) latestBoxes.expandSubtree(b);
+        PrevLayers kidsIdx = sameDisplay && !chunked ? PrevLayers.of(before, null, false) : null;
         Display.Inner inner = display != null ? display.inner() : null;
         boolean childFlexGrid = inner == Display.Inner.FLEX || inner == Display.Inner.GRID;
         boolean childBlocksFloat = inner == Display.Inner.FLEX || inner == Display.Inner.GRID || inner == Display.Inner.TABLE
@@ -301,10 +301,8 @@ public final class SceneEmitter {
                 scrollWidth = WritingModeConverter.width(wm, ov[0], ov[1]);
                 scrollHeight = WritingModeConverter.height(wm, ov[0], ov[1]);
             }
-            SceneInlineBuilder.Draft d = new SceneInlineBuilder.Draft();
-            Map<BoxNode, SceneInlineBuilder.Draft> boxes = new IdentityHashMap<>();
-            boxes.put(b, d);
-            SceneInlineBuilder.lines(d, lb, f.lines, f.insetLeft, f.insetTop, frame, boxes, kidsIdx, null, // 断片は層自身から（SceneLayer#runsFromSelf）
+            SceneInlineBuilder.Draft text = new SceneInlineBuilder.Draft();
+            SceneInlineBuilder.lines(new InlineDrafts(text, session), lb, f.lines, f.insetLeft, f.insetTop, frame, kidsIdx, null, // 断片は層自身から（SceneLayer#runsFromSelf）
                     0f, this, session, childFlexGrid, childBlocksFloat);
             SceneLayerProps.Computed p = SceneLayerProps.compute(lb, SceneNodes.defOf(b), style, display, pw, ph,
                     bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL,
@@ -314,13 +312,13 @@ public final class SceneEmitter {
             return new SceneLayer(x, y, pw, ph, p.transform(), p.clip(), p.corners(),
                     p.effects(), p.sticky(), DrawOps.EMPTY, SceneChildren.EMPTY, lb, f, node, style, display,
                     bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL, collapsedBorders, tableBorders, scrollWidth, scrollHeight, lineHeight, reach,
-                    d.runs.isEmpty() ? SceneLayer.NO_RUNS : d.runs.toArray(SceneLayer.NO_RUNS),
+                    text.runs.isEmpty() ? SceneLayer.NO_RUNS : text.runs.toArray(SceneLayer.NO_RUNS),
                     null, p.kind(), p.zIndex(), p.layerFlags(), p.propagatedLayers(), null, this);
         }
 
         // 子へ渡す窓（M3d-1）: スクロールコンテナは自分のスクロール量で決め、子を動かして描く層と流れでない並びは窓を外す
-        boolean scroller = windows && pureFlow && SceneWindows.scrolls(lb.style, b);
-        boolean own = scroller || !pureFlow || SceneWindows.movesChildren(lb.style) || lb.def.role() == io.github.bulixengine.core.dom.element.ElementRole.SCENE_PANEL; // 3D の板は 2D の位置に描かない
+        boolean scroller = windows && chunked && SceneWindows.scrolls(lb.style, b);
+        boolean own = scroller || !chunked || SceneWindows.movesChildren(lb.style) || lb.def.role() == io.github.bulixengine.core.dom.element.ElementRole.SCENE_PANEL; // 3D の板は 2D の位置に描かない
         float cTop = Float.NEGATIVE_INFINITY, cBot = Float.POSITIVE_INFINITY;
         if (scroller) {
             float portH = Math.max(0f, f.height - bT - bB), band = SceneWindows.band(portH);
@@ -335,59 +333,33 @@ public final class SceneEmitter {
         float[][] chunkOverflow = null;
         router.enter(in, originated, b);
         int awayFlag = OofRouter.withBase(originated) ? SceneLayer.FLAG_PLACES_OOF_AWAY : 0; // 子の原点を位置の基準にする（M9-2C）
-        if (pureFlow) {
-            Flow flow = buildChunkedFlow(f, sameDisplay ? before : null, childFlexGrid, childBlocksFloat, Float.isNaN(scrollWidth), cTop, cBot);
+        // 内容のインラインの寸法（% の基準。縦書きでは物理の上下の縁を引く）
+        float cbw = vertical ? f.width - bT - pT - pB - bB : f.width - bL - pL - pR - bR;
+        if (chunked) {
+            Flow flow = buildChunkedFlow(f, lb, display, cbw, sameDisplay ? before : null, childFlexGrid, childBlocksFloat, Float.isNaN(scrollWidth), cTop, cBot);
             sceneChildren = flow.children();
             chunkOverflow = flow.overflow();
         } else {
-            SceneInlineBuilder.Draft d = new SceneInlineBuilder.Draft();
-            d.w = pw; d.h = ph;
-            d.bT = bT; d.bR = bR; d.bB = bB; d.bL = bL;
-            d.pT = pT; d.pR = pR; d.pB = pB; d.pL = pL;
+            InlineDrafts kids = new InlineDrafts(b.flow.size(), latestBoxes, cbw, session);
+            if (f.lines != null) kids.all(b, lb);
+            else kids.cover(b.flow);
+            Map<BoxNode, List<OofRoute>> inlineHosted = router.throughInlines(); // 行の中のインラインの箱を通る項（M9-2C）
             float cx = f.insetLeft, cy = f.insetTop;
-            // 内容のインラインの寸法（% の基準。縦書きでは物理の上下の縁を引く）
-            float cbw = vertical ? f.width - bT - pT - pB - bB : f.width - bL - pL - pR - bR;
-            Map<BoxNode, SceneInlineBuilder.Draft> textBoxes = new IdentityHashMap<>(), anon = f.flow != null ? new IdentityHashMap<>() : null;
-            if (f.lines != null) SceneInlineBuilder.inlineChildren(b, lb, d, textBoxes, cbw, session);
-            List<OofRoute> inlineHosted = router.throughInlines(); // 行の中のインラインの箱を通る項（M9-2C）
             if (f.lines != null) {
-                SceneInlineBuilder.lines(d, lb, f.lines, cx, cy, frame, textBoxes, kidsIdx, lb.firstLine() != null ? lb : null,
+                SceneInlineBuilder.lines(kids, lb, f.lines, cx, cy, frame, kidsIdx, lb.firstLine() != null ? lb : null,
                         cbw, this, session, childFlexGrid, childBlocksFloat);
             }
             if (f.flow != null) {
-                java.util.Set<BoxNode> direct = b.flow.hasBlockInInline() ? SceneInlineBuilder.directChildren(b) : null;
                 LayoutFragment first = lb.firstLine() != null ? f.flow.firstLines() : null;
-                f.flow.forEach((child, x1, y1) -> {
-                    if (child.box != null) {
-                        SceneInlineBuilder.Draft parent = direct != null && !direct.contains(child.box)
-                                ? SceneInlineBuilder.ancestors(b, lb, child.box, d, anon, cbw, false, session) : null;
-                        float[] r = frame.rect(cx + x1, cy + y1, child.width, child.height);
-                        (parent != null ? parent : d).add(
-                                buildBlock(child, r[0], r[1], kidsIdx, childFlexGrid, childBlocksFloat, false,
-                                        Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY),
-                                r[0], r[1]);
-                    } else if (child.lines != null) { // 流れの外の子と空白だけの匿名の塊は行を持たない（M3g-11 で見つけた）
-                        for (LineFragment l : child.lines) {
-                            for (LinePiece p : l.pieces()) {
-                                SceneInlineBuilder.collectAncestors(b, lb, p.text(), d, anon, cbw, session);
-                            }
-                            for (LineFragment.Span sp : l.spans()) {
-                                SceneInlineBuilder.collectAncestors(b, lb, sp.box(), d, anon, cbw, session);
-                            }
-                        }
-                        SceneInlineBuilder.lines(d, lb, child.lines, cx + x1, cy + y1, frame, anon, kidsIdx, child == first ? lb : null,
-                                cbw, this, session, childFlexGrid, childBlocksFloat);
-                    }
-                });
-            }
-            for (SceneInlineBuilder.Child c : d.children) {
-                if (c.item() instanceof SceneInlineBuilder.Draft cd && !cd.placed && (cd.text || inlineFlow(cd.display))) {
-                    SceneInlineBuilder.fitInline(cd);
+                for (int k = 0; k < f.flow.chunks.length; k++) {
+                    place(kids, lb, f.flow.chunks[k], cx, cy + f.flow.chunkY[k], frame, first, cbw, kidsIdx, childFlexGrid, childBlocksFloat,
+                            Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY);
                 }
             }
-            oofHosting.intoInlines(inlineHosted, textBoxes, anon, kidsIdx, b, lb, d, cbw, session);
-            BoxNode legend = oofHosting.intoDraft(b, f, frame, d, kidsIdx, childFlexGrid, childBlocksFloat);
-            sceneChildren = SceneInlineBuilder.freezeChildren(d.children, display, vw, vh, this).withLegend(legend);
+            SceneInlineBuilder.fit(kids);
+            oofHosting.intoInlines(inlineHosted, kids, kidsIdx, 0f, 0f);
+            BoxNode legend = oofHosting.intoList(b, f, frame, kids.children, kidsIdx, childFlexGrid, childBlocksFloat);
+            sceneChildren = SceneInlineBuilder.freezeChildren(kids.children, display, vw, vh, this).withLegend(legend);
         }
         router.exit();
         OofRoute[] routes = OofRoute.kept(in);
@@ -416,14 +388,51 @@ public final class SceneEmitter {
     private record Flow(SceneChildren children, float[][] overflow) { }
 
     /**
-     * 純粋な流れの子を組む。チャンクは {@code FlowChunk ==} で前回のものを使い回し（§2.3）、前回の子を引く表は作り直すチャンクの分だけ作る
+     * 流れの塊 {@code fc}（原点 {@code (ox, oy)}・枠 {@code frame}）の子を、並び {@code in} に入れる: 箱の子は層、匿名の行の塊は行に出た箱の下書き。
+     * インラインの中のブロックは囲むインラインの箱の子（CSS 2.1 §9.2.1.1）。{@code first} は箱の最初の行を持つ塊（{@code ::first-line} が無ければ null）。
+     */
+    private void place(InlineDrafts in, BoxNode lb, FlowChunk fc, float ox, float oy, SceneInlineBuilder.Frame frame, LayoutFragment first, float cbw,
+                       PrevLayers kidsIdx, boolean flexGrid, boolean blocksFloat, float wTop, float wBot) {
+        for (int i = 0; i < fc.frags.length; i++) {
+            LayoutFragment c = fc.frags[i];
+            float x = ox + fc.x[i], y = oy + fc.y[i];
+            if (c.box != null) {
+                float[] r = frame.rect(x, y, c.width, c.height);
+                SceneLayer sl = buildBlock(c, r[0], r[1], kidsIdx, flexGrid, blocksFloat, false, wTop - r[1], wBot - r[1]);
+                in.around(c.box).add(new SceneInlineBuilder.Child(sl, r[0], r[1]));
+            } else if (c.lines != null) {
+                in.appear(c.lines);
+                SceneInlineBuilder.lines(in, lb, c.lines, x, y, frame, kidsIdx, c == first ? lb : null, cbw, this, session, flexGrid, blocksFloat);
+            }
+        }
+    }
+
+    /**
+     * 塊 {@code fc} の前回の層を使い回せるか: 鍵のある塊で、子の最新の箱が分岐していない。行は持ち主（最新の箱 {@code lb}。前回の層 {@code before}）の値を
+     * 2 つだけ読む（切った行の末の文字列の書式と {@code ::first-line}）ので、持ち主が替わったら、それを持つ塊は組み直す。
+     */
+    private boolean reusable(FlowChunk fc, SceneLayer before, BoxNode lb, LayoutFragment first) {
+        if (fc.source == null || latestBoxes.diverged(fc)) return false;
+        if (before == null || before.box == lb || !fc.hasInline()) return true;
+        for (LayoutFragment c : fc.frags) {
+            if (c.box != null || c.lines == null) continue;
+            if (c == first || before.box.firstLine() != lb.firstLine()) return false;
+            for (LineFragment l : c.lines) if (l.cut() != null) return false;
+        }
+        return true;
+    }
+
+    /**
+     * 流れの子を塊ごとに組む。チャンクは {@code FlowChunk ==} で前回のものを使い回し（§2.3）、前回の子を引く表は作り直すチャンクの分だけ作る
      * （使い回すチャンクの子は引かれない。M3b-4c-2b-3a）。使い回すチャンクが無ければ子を前回と同じ順に引き、表は外れたときだけ作る
      * （1 つの塊の流れ。{@link PrevLayers}。M3b-4.27b）。{@code before} は親の {@code display} が前回と同じときの前回の層（違えば null）。
      * {@code needOverflow} は親が自分の到達範囲を求めるか（前回の層から写すときは作り直すチャンクの到達範囲を作らない）。
-     * {@code [wTop, wBot]} は子へ渡す窓（親の border-box の座標）で、一様なチャンクのうち断片の範囲が窓と交わらないものは組まない（M3d-1）。
+     * {@code [wTop, wBot]} は子へ渡す窓（親の border-box の座標）で、箱だけの塊のうち断片の範囲が窓と交わらないものは組まない（M3d-1）。
+     * 行を含む塊の層も塊の原点からの座標で持つので、前の行の高さが変わっても、後ろの塊は位置だけを替えて使い回す（M8-24。以前は流れに文字が
+     * 1 つでもあれば、持ち主の全ての子を組み直した）。
      */
-    private Flow buildChunkedFlow(LayoutFragment f, SceneLayer before, boolean childFlexGrid, boolean childBlocksFloat,
-                                  boolean needOverflow, float wTop, float wBot) {
+    private Flow buildChunkedFlow(LayoutFragment f, BoxNode lb, Display display, float cbw, SceneLayer before, boolean childFlexGrid,
+                                  boolean childBlocksFloat, boolean needOverflow, float wTop, float wBot) {
         int fcCount = f.flow != null ? f.flow.chunks.length : 0;
         ArrayList<ChunkEntry> entries = new ArrayList<>(fcCount + (f.oof != null ? f.oof.length : 0));
         float ox = f.insetLeft, oy = f.insetTop;
@@ -435,16 +444,20 @@ public final class SceneEmitter {
         float[][] chunkOverflow = fcCount > 1 ? new float[fcCount][] : null;
         Set<SceneChunk> consumed = null; // 使い回すチャンク（作るのは当たったときだけ）
         boolean rebuild = f.oof != null || router.hosted() != null || prevChunks == null, windowed = !SceneWindows.unbounded(wTop, wBot);
+        LayoutFragment first = lb.firstLine() != null && f.flow != null ? f.flow.firstLines() : null;
+        boolean[] path = null; // 通す列の道の子を含むチャンク（無ければ null）
         for (int k = 0; k < fcCount; k++) {
             FlowChunk fc = f.flow.chunks[k];
-            boolean uniform = f.flow.isUniformChunk(k);
-            boolean canReuseChunk = uniform && !latestBoxes.diverged(fc);
+            if (fc.frags.length == 0 && !fc.hasInline()) continue; // 流れの外の箱だけの塊は層を持たない（置くのは包含ブロック）
+            boolean uniform = f.flow.isKeyed(k);
+            boolean canReuseChunk = reusable(fc, before, lb, first);
             SceneChunk prev = uniform && prevChunks != null ? prevChunks.get(fc) : null; // 一様なチャンクを前から順に 1 度ずつ引く
             SceneChunk same = canReuseChunk ? prev : null;
             // 通す列の道の子を含むか、前に含んだチャンクは使い回さず、窓の外でも組む（M9-2 ①）
-            boolean onPath = (same != null && same.routed) || router.wants(fc);
+            boolean wanted = router.wants(fc), onPath = (same != null && same.routed) || wanted;
+            if (wanted) (path == null ? path = new boolean[fcCount] : path)[k] = true;
             float top = oy + f.flow.chunkY[k];
-            if (!onPath && windowed && uniform && !SceneWindows.intersects(top + fc.top, top + fc.bottom, wTop, wBot)) {
+            if (!onPath && windowed && uniform && !fc.hasInline() && !SceneWindows.intersects(top + fc.top, top + fc.bottom, wTop, wBot)) {
                 SceneChunk u = same != null && same.isUnbuilt() ? same
                         : unbuilt(f, k, canReuseChunk, prev, childFlexGrid, childBlocksFloat, chunkReach, chunkOverflow);
                 if (u != null) { // 窓の外（窓の外でも組む子があれば組む）
@@ -462,12 +475,13 @@ public final class SceneEmitter {
                 rebuild = true;
             }
         }
-        PrevLayers kidsIdx = rebuild ? PrevLayers.of(before, consumed, true) : null;
+        Map<BoxNode, List<OofRoute>> inlineHosted = router.throughInlines(); // 行の中のインラインの箱を通る項（M9-2C）
+        PrevLayers kidsIdx = rebuild || inlineHosted != null ? PrevLayers.of(before, consumed, true) : null;
         if (prevChunks != null) prevChunks.restart();
         for (int k = 0; k < fcCount; k++) {
             FlowChunk fc = f.flow.chunks[k];
-            boolean uniform = f.flow.isUniformChunk(k);
-            boolean canReuseChunk = uniform && !latestBoxes.diverged(fc);
+            if (fc.frags.length == 0 && !fc.hasInline()) continue;
+            boolean uniform = f.flow.isKeyed(k);
             SceneChunk prev = uniform && prevChunks != null ? prevChunks.get(fc) : null; // 1 つ目の繰り返しと同じ順に引き直す
             if (kept[k] != null) {
                 if (!kept[k].isUnbuilt()) {
@@ -480,32 +494,51 @@ public final class SceneEmitter {
             // 組むチャンクの子を 1 段たどる（一様でない・display: contents の子を持つチャンクは子の子の断片も持つので部分木）
             if (uniform) latestBoxes.expand(f.box, fc);
             else latestBoxes.expandSubtree(f.box);
-            int len = fc.frags.length;
-            SceneLayer[] layers = new SceneLayer[len];
+            boolean inline = uniform ? fc.hasInline() : f.box.flow.hasInline(); // 段組みの子は 1 つの塊
             float chunkOx = uniform ? ox : 0f;
             float chunkOy = uniform ? oy + f.flow.chunkY[k] : 0f;
             router.base(chunkOx, chunkOy);
-            for (int i = 0; i < len; i++) {
-                float lx = uniform ? fc.x[i] : ox + fc.x[i];
-                float ly = uniform ? fc.y[i] : oy + f.flow.y(k, i);
-                layers[i] = buildBlock(fc.frags[i], lx, ly, kidsIdx, childFlexGrid, childBlocksFloat, false,
-                        wTop - (chunkOy + ly), wBot - (chunkOy + ly));
+            SceneLayer[] layers;
+            if (inline) {
+                InlineDrafts in = new InlineDrafts(fc.frags.length, latestBoxes, cbw, session);
+                if (uniform) in.cover(fc);
+                else in.cover(f.box.flow);
+                place(in, lb, fc, uniform ? 0f : ox, uniform ? 0f : oy + f.flow.chunkY[k], SceneInlineBuilder.Frame.HORIZONTAL, first, cbw, kidsIdx, childFlexGrid, childBlocksFloat,
+                        wTop - chunkOy, wBot - chunkOy);
+                layers = inlineLayers(in, inlineHosted, display, kidsIdx, chunkOx, chunkOy);
+            } else {
+                layers = new SceneLayer[fc.frags.length];
+                for (int i = 0; i < layers.length; i++) {
+                    float lx = uniform ? fc.x[i] : ox + fc.x[i];
+                    float ly = uniform ? fc.y[i] : oy + f.flow.y(k, i);
+                    layers[i] = buildBlock(fc.frags[i], lx, ly, kidsIdx, childFlexGrid, childBlocksFloat, false,
+                            wTop - (chunkOy + ly), wBot - (chunkOy + ly));
+                }
             }
             // 到達範囲は FlowChunk で決まるので、前回の同じ FlowChunk のチャンクが持っていればその値。無ければ親が求めるときだけ作る
             float[] ov = prev != null ? prev.overflow : null;
             if (ov == null && uniform && chunkReach) ov = ScrollableOverflow.chunk(f, k, overflow, session);
             if (chunkOverflow != null) chunkOverflow[k] = ov;
-            if (!uniform && len > SPLIT_OVER) { // 1 つの塊の流れ（flex・grid・表）: 描く順のまま 32 個ずつに分けて包含矩形を持たせる（M3b-4.26）
+            int len = layers.length;
+            if ((!uniform || inline) && len > SPLIT_OVER) { // 1 つの塊の流れ（flex・grid・表・長い行の連なり）: 描く順のまま 32 個ずつに分けて包含矩形を持たせる（M3b-4.26）
                 for (int s = 0; s < len; s += SPLIT) {
                     SceneLayer[] part = Arrays.copyOfRange(layers, s, Math.min(len, s + SPLIT));
                     entries.add(new ChunkEntry(SceneChunk.of(null, part, null), chunkOx, chunkOy));
                 }
                 continue;
             }
-            SceneChunk built = SceneChunk.of(canReuseChunk ? fc : null, layers, ScrollableOverflow.reusable(ov) ? ov : null);
+            // 通した流れの外の層を行の中の箱に置いた塊は使い回さない（FlowChunk は通した層を知らない）
+            boolean keyed = !(inline && path != null && path[k]) && reusable(fc, before, lb, first);
+            SceneChunk built = SceneChunk.of(keyed ? fc : null, layers, ScrollableOverflow.reusable(ov) ? ov : null);
             entries.add(new ChunkEntry(built, chunkOx, chunkOy));
         }
         router.base(0f, 0f);
+        if (inlineHosted != null && !inlineHosted.isEmpty()) { // 中身が流れの外の箱だけのインラインの箱しか無い（塊の無い流れ）
+            latestBoxes.expandSubtree(f.box);
+            InlineDrafts in = new InlineDrafts(f.box.flow.size(), latestBoxes, cbw, session);
+            in.cover(f.box.flow);
+            entries.add(new ChunkEntry(SceneChunk.of(null, inlineLayers(in, inlineHosted, display, kidsIdx, 0f, 0f)), 0f, 0f));
+        }
         BoxNode legend = oofHosting.intoChunks(f, entries, kidsIdx, childFlexGrid, childBlocksFloat);
         if (entries.isEmpty()) return new Flow(SceneChildren.EMPTY, chunkOverflow);
         int n = entries.size();
@@ -518,6 +551,13 @@ public final class SceneEmitter {
             cy[i] = e.cy;
         }
         return new Flow(SceneChildren.of(chunks, cx, cy).withLegend(legend), chunkOverflow);
+    }
+
+    /** 塊の並び {@code in} の層: 行の中の箱の矩形を決め、その箱が主の流れの外の層を置く（並びの原点は {@code (ox, oy)}）。 */
+    private SceneLayer[] inlineLayers(InlineDrafts in, Map<BoxNode, List<OofRoute>> hosted, Display display, PrevLayers kidsIdx, float ox, float oy) {
+        SceneInlineBuilder.fit(in);
+        oofHosting.intoInlines(hosted, in, kidsIdx, ox, oy);
+        return SceneInlineBuilder.freeze(in.children, display, vw, vh, this);
     }
 
     /**
@@ -542,8 +582,5 @@ public final class SceneEmitter {
                 childFlexGrid, childBlocksFloat);
     }
 
-    private static boolean inlineFlow(Display d) {
-        return d != null && d.outer() == Display.Outer.INLINE && d.inner() == Display.Inner.FLOW;
-    }
 
 }

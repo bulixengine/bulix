@@ -48,11 +48,13 @@ class DocConsistencyTest {
     private static final Path CORE_README = ROOT.resolve("core/README.md");
     private static final Path BENCHMARK = ROOT.resolve("docs/BENCHMARK.html");
     private static final Path ARCHIVED_PLANS = ROOT.resolve("docs/plan/archive");
+    private static final Path REPORTS = ROOT.resolve("docs/report");
 
     /**
      * 検査する文書: リポジトリ直下・docs/ の全体（計画書と ARCHIVE を含む）・追跡している core 配下の README。MOD の文書（mod/ 直下と
      * その下の docs）は MOD の {@code ModDocLinksTest} が同じ規則（{@link DocLinks}）で見る（M6a-2）。
-     * {@code docs/plan/archive/} は過去の計画の原文（当時のパス・消えた型へのリンクをそのまま残す読み物）なので見ない。
+     * {@code docs/plan/archive/} は過去の計画の原文（当時のパス・消えた型へのリンクをそのまま残す読み物）なので見ない。{@code docs/report/} は
+     * 追跡しない置き場（{@code .gitignore}）なので見ない。
      */
     private static List<Path> trackedDocs() throws IOException {
         List<Path> out = new ArrayList<>();
@@ -61,7 +63,7 @@ class DocConsistencyTest {
         }
         try (Stream<Path> s = Files.walk(ROOT.resolve("docs"))) {
             s.filter(p -> p.toString().endsWith(".md") || (p.getParent().equals(ROOT.resolve("docs")) && p.toString().endsWith(".html")))
-                    .filter(p -> !p.startsWith(ARCHIVED_PLANS))
+                    .filter(p -> !p.startsWith(ARCHIVED_PLANS) && !p.startsWith(REPORTS))
                     .sorted().forEach(out::add);
         }
         out.add(CORE_README);

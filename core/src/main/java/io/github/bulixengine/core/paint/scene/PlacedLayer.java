@@ -11,8 +11,10 @@ public final class PlacedLayer {
     public final SceneLayer layer;
     public final float x, y;
     private final PlacedLayer parent;
-    /** この層を置いた枠（親から受けた原点と最も近いポート）。 */
-    private final float originX, originY, portX, portY, portW, portH;
+    /** 層の座標の原点（{@link ScrollTree#childOriginX}。行の中の層の断片と命令の基準）。 */
+    public final float originX, originY;
+    /** この層を置いた枠の最も近いポート。 */
+    private final float portX, portY, portW, portH;
     /** 置く式の出力（1 回のたどりで根から共有する。たどりは 1 つのスレッドで、出力は読んですぐ写す）。 */
     private final float[] out3;
     /** この層を置いた枠の、祖先の基準の層の子の原点（{@link OofBases}。M9-2C）。 */
@@ -43,13 +45,6 @@ public final class PlacedLayer {
         return parent;
     }
 
-    /** 座標の原点の箱（{@link SceneLayer#isOrigin} の最も近い祖先。自分は含めない）。無ければ null。 */
-    public PlacedLayer originParent() {
-        PlacedLayer p = parent;
-        while (p != null && !p.layer.isOrigin()) p = p.parent;
-        return p;
-    }
-
     /** 子の層 {@code c}（この層の子のチャンクの 1 つで、チャンクの位置が {@code (chunkX, chunkY)}）の置き場所。 */
     public PlacedLayer child(SceneLayer c, float chunkX, float chunkY, PropertyTrees props) {
         ScrollTree tree = props.scroll;
@@ -58,7 +53,7 @@ public final class PlacedLayer {
         float pw = ScrollTree.childPortW(layer, portW), ph = ScrollTree.childPortH(layer, portH);
         OofBases kb = OofBases.enter(layer, cox, coy, bases);
         tree.place(layer, x, y, cox, coy, px, py, pw, ph, chunkX, chunkY, c, kb, out3);
-        return new PlacedLayer(c, this, out3[0], out3[1], cox, coy, px, py, pw, ph, out3, kb);
+        return new PlacedLayer(c, this, out3[0], out3[1], cox + chunkX, coy + chunkY, px, py, pw, ph, out3, kb);
     }
 
     @Override

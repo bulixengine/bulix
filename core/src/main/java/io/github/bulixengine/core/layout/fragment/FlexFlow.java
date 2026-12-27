@@ -52,7 +52,7 @@ final class FlexFlow implements FormattingEngine {
             cb.add(new OutOfFlow.Pending(b, insetL, insetT, cw, contentH, fl.row() ? mainF : crossF, fl.row() ? crossF : mainF));
         }
         cb.addFrom(fi.chunks(), fi.chunkY());
-        return cb.finish(cb.height(contentH), new ChunkedFlow(fi.chunks(), fi.chunkY(), 0, false), null, null)
+        return cb.finish(cb.height(contentH), new ChunkedFlow(fi.chunks(), fi.chunkY()), null, null)
                 .baseline(Float.isNaN(fi.baseline()) ? Float.NaN : LayoutUnit.snap(insetT + fi.baseline())).build();
     }
 

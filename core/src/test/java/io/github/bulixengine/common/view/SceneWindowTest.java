@@ -65,6 +65,29 @@ class SceneWindowTest {
         return scene.layerByNodeId(v.ui().findNode("list").nodeId());
     }
 
+    /** 窓の外で組んでいないチャンクより前にある層（外側のマーカー・流れの外の子）は、組んだときと同じく前に並ぶ（M8-24。以前は末尾に回った）。 */
+    @Test
+    void layersBeforeAnUnbuiltChunkStayBeforeIt() {
+        String rows = "<div>行</div>".repeat(80);
+        String html = "<style>body{margin:0} li{position:relative;margin-left:40px} i{position:absolute}</style><ul><li style='height:%dpx'></li>"
+                + "<li id=one><p>段落</p></li><li id=many><i id=a></i>" + rows + "<i id=b></i></li></ul>";
+        for (int gap : new int[]{0, 9000}) {
+            try (StandaloneHost v = new StandaloneHost(html.formatted(gap), W, H, FontResolver.FALLBACK); var none = new MutationScenario.NoDraw()) {
+                v.clock(new io.github.bulixengine.core.kernel.Clock.Manual());
+                v.frame(10_000, none, true);
+                TestBoxes.Box root = TestBoxes.root(v.ui());
+                var one = TestBoxes.find(root, "one").paintChildren();
+                var many = TestBoxes.find(root, "many").paintChildren();
+                assertEquals(gap > 0, unbuilt(TestBoxes.find(root, "one").layer) > 0, "窓の外の塊は組まない");
+                assertTrue(one.get(0).layer.box.markerBox(), "段落の前のマーカー " + gap);
+                assertTrue(many.get(0).layer.box.markerBox(), "行の前のマーカー " + gap);
+                assertEquals("a", many.get(1).key, "行の前の流れの外の子 " + gap);
+                assertEquals("b", many.get(many.size() - 1).key, "行の後の流れの外の子 " + gap);
+                assertEquals(83, many.size());
+            }
+        }
+    }
+
     private static int unbuilt(SceneLayer l) {
         int n = 0;
         for (SceneChunk c : l.children.chunks) if (c.isUnbuilt()) n++;

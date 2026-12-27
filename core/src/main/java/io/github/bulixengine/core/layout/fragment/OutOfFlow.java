@@ -70,6 +70,11 @@ final class OutOfFlow {
             return new Pending(box, x + dx, y + dy, areaW, areaH, alignX, alignY, -1, path.lift(child));
         }
 
+        /** 静的位置を {@code (dx, dy)} ずらし、持ち主の流れの子の {@code next} 番目の前に置いた箱として。 */
+        Pending before(float dx, float dy, int next) {
+            return new Pending(box, x + dx, y + dy, areaW, areaH, alignX, alignY, next, path);
+        }
+
         /** 道の外側に、断片を持ち上げずに通る箱 {@code outer} を足す（表のセルの上の行・行グループ）。 */
         Pending through(BoxNode outer) {
             return new Pending(box, x, y, areaW, areaH, alignX, alignY, next, path.lift(outer));
@@ -77,7 +82,8 @@ final class OutOfFlow {
 
         /** 持ち主の塊の静的位置を持ち主の座標へ移し、次の子の番号に塊の最初の子の通し番号 {@code base} を足す。 */
         Pending inFlow(float dx, float dy, int base) {
-            return new Pending(box, x + dx, y + dy, areaW, areaH, alignX, alignY, next < 0 ? -1 : next + base, path);
+            return dx == 0 && dy == 0 && (next < 0 || base == 0) ? this
+                    : new Pending(box, x + dx, y + dy, areaW, areaH, alignX, alignY, next < 0 ? -1 : next + base, path);
         }
 
         /** 領域の中で、余白の箱の幅 {@code outerW}・高さ {@code outerH} の箱を揃えるずれ {dx, dy}。 */

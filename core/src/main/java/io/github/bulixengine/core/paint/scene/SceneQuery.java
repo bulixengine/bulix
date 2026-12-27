@@ -153,7 +153,7 @@ public final class SceneQuery {
             for (SceneLayer child : c.readLayers(false)) {
                 if (number > 0 && !child.children.unbuiltBelow && !covers(number, child.nodeLo(), child.nodeHi())) continue;
                 tree.place(layer, lx, ly, cox, coy, px, py, pw, ph, cx, cy, child, kb, tmp3);
-                SceneLocation hit = findFirst(child, tmp3[0], tmp3[1], cox, coy, px, py, pw, ph, tmp3[2], kb,
+                SceneLocation hit = findFirst(child, tmp3[0], tmp3[1], cox + cx, coy + cy, px, py, pw, ph, tmp3[2], kb,
                         properties, path, targetId, targetNodeId, number, tmp3, every, trail);
                 if (hit != null) return hit;
             }
@@ -219,7 +219,7 @@ public final class SceneQuery {
             float cx = sc.chunkX[k], cy = sc.chunkY[k];
             for (SceneLayer child : all ? c.readLayers(false) : c.layers) {
                 tree.place(layer, lx, ly, cox, coy, px, py, pw, ph, cx, cy, child, kb, tmp3);
-                walk(child, tmp3[0], tmp3[1], cox, coy, px, py, pw, ph, tmp3[2], kb, properties, visitor, tmp3, all);
+                walk(child, tmp3[0], tmp3[1], cox + cx, coy + cy, px, py, pw, ph, tmp3[2], kb, properties, visitor, tmp3, all);
             }
         }
     }
@@ -252,7 +252,7 @@ public final class SceneQuery {
                     && !near.near(cox + cx + c.minX, coy + cy + c.minY, cox + cx + c.maxX, coy + cy + c.maxY)) continue;
             for (SceneLayer child : c.readLayers(false)) {
                 tree.place(layer, lx, ly, cox, coy, px, py, pw, ph, cx, cy, child, kb, tmp3);
-                out.add(new SceneLocation(child, tmp3[0], tmp3[1], cox, coy, px, py, pw, ph, tmp3[2], kb));
+                out.add(new SceneLocation(child, tmp3[0], tmp3[1], cox + cx, coy + cy, px, py, pw, ph, tmp3[2], kb));
             }
         }
         return out;

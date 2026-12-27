@@ -12,7 +12,9 @@ import io.github.bulixengine.core.layout.fragment.PlacedFragment;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 流れの外の層を描く順の親へ通す（M9-2 ①。計画書 §3.5「M9-2 ① の設計」）。{@link SceneEmitter} の 1 回の組み立ての間だけ使う作業領域で、記憶ではない
@@ -168,14 +170,14 @@ final class OofRouter {
 
     /**
      * 行を持つ今の層の子へ渡す項を、行の中のインラインの箱（原子でない。{@code display: contents} を含む）の段の先へ進める（M9-2C）: インラインの
-     * 箱は座標の原点でないので位置はそのまま。インラインの箱が主の項は子へ渡さず返す（行を組んだ後に、その箱の下書きの子に置く。
+     * 箱は座標の原点でないので位置はそのまま。インラインの箱が主の項は子へ渡さず、主の箱ごとに返す（行を組んだ後に、その箱の下書きの子に置く。
      * {@link OofHosting#intoInlines}）。無ければ null。
      */
-    List<OofRoute> throughInlines() {
+    Map<BoxNode, List<OofRoute>> throughInlines() {
         int d = depth - 1;
         OofRoute[] rs = d >= 0 ? pass[d] : null;
         if (rs == null) return null;
-        List<OofRoute> hosted = null;
+        Map<BoxNode, List<OofRoute>> hosted = null;
         OofRoute[] out = rs; // 書き換えるときだけ写す（受けた列は層の通す列でもある）
         int keep = 0;
         for (int i = 0; i < rs.length; i++) {
@@ -189,13 +191,14 @@ final class OofRouter {
                 slots += out.length;
             }
             if (hostedHere) {
-                if (hosted == null) hosted = new ArrayList<>(2);
-                hosted.add(r.enter(0f, 0f)); // 次の段は主の子（並びの文書の順に使う）
+                if (hosted == null) hosted = new IdentityHashMap<>();
+                hosted.computeIfAbsent(r.host, h -> new ArrayList<>(2)).add(r.enter(0f, 0f)); // 次の段は主の子（並びの文書の順に使う）
                 continue;
             }
             out[keep++] = r;
         }
-        if (out != rs) pass[d] = keep == 0 ? null : keep == out.length ? out : Arrays.copyOf(out, keep);
+        if (out == rs) return null; // 行の中を通る項は無い（{@link #wants} が作った表も使える）
+        pass[d] = keep == 0 ? null : keep == out.length ? out : Arrays.copyOf(out, keep);
         groups[d] = null;
         one[d] = ONE_UNKNOWN;
         return hosted;
@@ -232,36 +235,42 @@ final class OofRouter {
         return false;
     }
 
-    /** 今の層が子へ渡す項のうち、流れのチャンク {@code fc} の子が受けるものがあるか（あればチャンクを使い回さず、窓の外でも組む）。 */
+    /**
+     * 今の層が子へ渡す項のうち、流れのチャンク {@code fc} の子が受けるものがあるか（あればチャンクを使い回さず、窓の外でも組む）。行の中の箱は断片に
+     * 現れないことがあるので（中身が流れの外の箱だけのインラインの箱）、箱の並びで見る。{@link #throughInlines} より前に呼ぶ。
+     */
     boolean wants(FlowChunk fc) {
         int d = depth - 1;
-        OofRoute[] rs = d >= 0 ? pass[d] : null;
-        if (rs == null) return false;
-        if (rs.length > TABLE_OVER && one(d) != ONE_MIXED) {
-            for (LayoutFragment c : fc.frags) {
-                visits++;
-                if (c.box == one[d]) return true;
-            }
+        if (d < 0 || pass[d] == null) return false;
+        for (LayoutFragment c : fc.frags) if (c.box != null && takes(d, c.box)) return true;
+        if (!fc.hasInline()) return false;
+        boolean[] hit = {false};
+        fc.forEachChild(c -> hit[0] = hit[0] || takesAny(d, c));
+        return hit[0];
+    }
+
+    private boolean takesAny(int d, BoxNode c) {
+        if (c.kind != BoxKind.CONTENTS) return takes(d, c);
+        for (int i = 0, n = c.flow.size(); i < n; i++) if (takesAny(d, c.flow.get(i))) return true;
+        return false;
+    }
+
+    /** 層 {@code d} の子へ渡す項のどれかが、子の箱 {@code box} へ入るか。 */
+    private boolean takes(int d, BoxNode box) {
+        OofRoute[] rs = pass[d];
+        if (rs.length <= TABLE_OVER) {
+            visits += rs.length;
+            for (OofRoute r : rs) if (r.next != null && r.next.box == box) return true;
             return false;
         }
-        if (rs.length > TABLE_OVER) {
-            OofRouteTable g = groups(d);
-            boolean hit = false;
-            for (LayoutFragment c : fc.frags) {
-                hit = g.find(c.box) >= 0;
-                visits += g.takeProbes();
-                if (hit) break;
-            }
-            return hit;
+        if (one(d) != ONE_MIXED) {
+            visits++;
+            return one[d] == box;
         }
-        for (OofRoute r : rs) {
-            if (r.next == null) continue;
-            for (LayoutFragment c : fc.frags) {
-                visits++;
-                if (c.box == r.next.box) return true;
-            }
-        }
-        return false;
+        OofRouteTable g = groups(d);
+        boolean hit = g.find(box) >= 0;
+        visits += g.takeProbes();
+        return hit;
     }
 
     /** 層 {@code d} の子へ渡す全ての項が入る同じ子の箱（項が 1 本道でなければ {@link #ONE_MIXED}。調べるのは層ごとに 1 度）。 */
@@ -445,18 +454,6 @@ final class OofRouter {
     private static boolean holdsAbsolute(BoxNode lb) {
         Position pos = lb.style.box.position;
         return (pos != null && pos != Position.STATIC) || lb.style.facts.containsFixed || lb.style.facts.containsAbsolute;
-    }
-
-    /** 箱 {@code b} の層が子へ渡す項（受けた {@code in} と通す {@code originated}）のどれかが、行の中のインラインの箱の段へ進むか。 */
-    static boolean throughInline(OofRoute[] in, OofRoute[] originated, BoxNode b) {
-        if (in != null) for (OofRoute r : in) if (r.host != b && nextInline(r)) return true;
-        if (originated != null) for (OofRoute r : originated) if (r != null && nextInline(r)) return true;
-        return false;
-    }
-
-    private static boolean nextInline(OofRoute r) {
-        r = pastContents(r);
-        return r.next != null && r.next.box.kind == BoxKind.INLINE;
     }
 
     /** 通した項 {@code originated}（{@link #originate}）のどれかが位置の基準を持つか（包含ブロックの層の印 {@link SceneLayer#FLAG_PLACES_OOF_AWAY}）。 */

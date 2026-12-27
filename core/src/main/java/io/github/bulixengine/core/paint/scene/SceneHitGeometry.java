@@ -242,7 +242,7 @@ final class SceneHitGeometry {
                         continue;
                     }
                     s.scroll.place(layer, lx, ly, cox, coy, npx, npy, npw, nph, chx, chy, child, s.bases, s.res3);
-                    SceneHit hit = findLocalCoords(child, s.res3[0], s.res3[1], cox, coy, npx, npy, npw, nph, cpx, cpy, target, number, s);
+                    SceneHit hit = findLocalCoords(child, s.res3[0], s.res3[1], cox + chx, coy + chy, npx, npy, npw, nph, cpx, cpy, target, number, s);
                     if (hit != null) return hit;
                 }
             }

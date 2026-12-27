@@ -77,12 +77,13 @@ final class OofOrder {
 
     /**
      * チャンクの並び {@code entries} へ差し込む: チャンクの先頭の前と末尾は層 1 つのチャンク、チャンクの中はそのチャンクを差し込んだ層を含めて
-     * 1 度だけ作り直す（位置はチャンクの基準から）。組んでいないチャンクは項目を持たない。
+     * 1 度だけ作り直す（位置はチャンクの基準から）。組んでいないチャンクは 1 つの項目で、番号は中の最初の箱の番号（{@link #rankAt}。項目の無い
+     * チャンクと数えると、窓の外の中身より前の層が後ろへ回り、組んだときと並びが変わる。M8-24）。
      */
     void intoChunks(ArrayList<SceneEmitter.ChunkEntry> entries, OofRouter cost) {
         if (n == 0) return;
         int base = 0;
-        for (SceneEmitter.ChunkEntry e : entries) base += e.chunk().layers.length;
+        for (SceneEmitter.ChunkEntry e : entries) base += items(e.chunk());
         walked = entries;
         walksChunks = true;
         walkChunk = walkAt = 0;
@@ -91,7 +92,7 @@ final class OofOrder {
         // 新しいチャンクの数: チャンクの先頭の前と末尾の隙間の層（チャンクの中の隙間の層はそのチャンクに入る）
         int added = 0, s = 0, g = 0;
         for (SceneEmitter.ChunkEntry e : entries) {
-            int len = e.chunk().layers.length;
+            int len = items(e.chunk());
             if (len == 0) continue;
             for (; s < n && gap(s) == g; s++) added++;
             while (s < n && gap(s) < g + len) s++;
@@ -107,11 +108,12 @@ final class OofOrder {
         while (read > 0) {
             SceneEmitter.ChunkEntry e = entries.get(--read);
             SceneLayer[] ls = e.chunk().layers;
-            if (ls.length == 0) {
+            int len = items(e.chunk());
+            if (len == 0) {
                 entries.set(--o, e);
                 continue;
             }
-            g -= ls.length;
+            g -= len;
             int to = s;
             while (s >= 0 && gap(s) > g) s--;
             if (s == to) {
@@ -143,16 +145,25 @@ final class OofOrder {
         return new SceneEmitter.ChunkEntry(SceneChunk.of(null, new SceneLayer[]{layers[k]}), 0f, 0f);
     }
 
+    private static int items(SceneChunk c) {
+        return c.isUnbuilt() ? 1 : c.layers.length;
+    }
+
     /** 元の項目 g の番号（g の昇順に 1 度ずつ、必要な所までだけ読む）。 */
     private int rankAt(int g) {
         if (!walksChunks) return SceneNodes.rankOf(((SceneInlineBuilder.Child) walked.get(g)).item(), order);
-        SceneLayer[] ls = ((SceneEmitter.ChunkEntry) walked.get(walkChunk)).chunk().layers;
-        while (walkAt >= ls.length) {
-            walkChunk++;
+        SceneChunk c = ((SceneEmitter.ChunkEntry) walked.get(walkChunk)).chunk();
+        while (walkAt >= items(c)) {
             walkAt = 0;
-            ls = ((SceneEmitter.ChunkEntry) walked.get(walkChunk)).chunk().layers;
+            c = ((SceneEmitter.ChunkEntry) walked.get(++walkChunk)).chunk();
         }
-        return SceneNodes.rankOf(ls[walkAt++], order);
+        int i = walkAt++;
+        if (!c.isUnbuilt()) return SceneNodes.rankOf(c.layers[i], order);
+        for (BoxNode b : c.latest) {
+            int r = SceneNodes.rankOf(b, order);
+            if (r >= 0) return r;
+        }
+        return -1;
     }
 
     /** 置いた順と隙間を決める（元の項目は {@code base} 個）。 */

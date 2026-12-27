@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 件数の番人（M8-22。計画書 §1.8・決定 DO）: 560px のスクロール容器の中の表・縦の flex・折り返す flex・4 列の grid で、1 件の文字の変更と hover の 1 フレーム（箱の組み立て・
+ * 件数の番人（M8-22・M8-24。計画書 §1.8・決定 DO）: 560px のスクロール容器の中の表・縦の flex・折り返す flex・4 列の grid・行と float の混ざる流れで、1 件の文字の変更と hover の 1 フレーム（箱の組み立て・
  * 整形・シーン）が組み直す箱・シーンの層の数と確保量が、項目の総数に比例しない。1,000 件と 16,000 件で同じ操作を比べる。
  */
 class ItemCountScalingTest {
@@ -32,12 +32,38 @@ class ItemCountScalingTest {
             sb.append("<table id=c cellspacing=0>\n");
             for (int i = 0; i < n; i++) sb.append("  <tr>\n    <td id=i").append(i).append(" class=h>row ").append(i).append("</td>\n    <td>b</td>\n  </tr>\n");
             sb.append("</table>");
+        } else if (FLOWS.contains(kind)) {
+            flow(sb, kind, n);
         } else {
             sb.append("<div id=c class=").append(kind).append(">\n");
             for (int i = 0; i < n; i++) sb.append("  <div id=i").append(i).append(" class=h>row ").append(i).append("</div>\n");
             sb.append("</div>");
         }
         return sb.append("</div></body></html>").toString();
+    }
+
+    /** 流れの全体を 1 つに組んでいた、行・float・{@code display: contents} の混ざるブロックの流れ（M8-24）。 */
+    static final List<String> FLOWS = List.of("text", "float", "inner", "hanging", "contents", "mixed", "links");
+
+    private static void flow(StringBuilder sb, String kind, int n) {
+        sb.append("<style>.f{float:left;width:20px;height:5px} .c{display:contents}</style><div id=c>");
+        switch (kind) {
+            case "text" -> sb.append("先頭の文字");
+            case "float" -> sb.append("<div class=f></div>");
+            case "contents" -> sb.append("<div class=c><p>x</p></div>");
+            default -> { }
+        }
+        for (int i = 0; i < n; i++) {
+            String row = "<div id=i" + i + " class=h>row " + i + "</div>";
+            sb.append(switch (kind) {
+                case "inner" -> i == 3 ? "<div><div class=f></div>x</div>" + row : row; // 子の中の float
+                case "hanging" -> "<div><div class=f style='height:30px'></div></div>" + row; // 全ての行に、外へはみ出す float
+                case "mixed" -> "文字 " + i + row; // 行とブロックが交互
+                case "links" -> "<a>" + row + "</a> "; // ブロックを包むインライン（連なりは 1 つずつ閉じる）
+                default -> row;
+            });
+        }
+        sb.append("</div>");
     }
 
     /** {@code kind} の {@code n} 件の文書で、画面の中の項目 {@code i10} の文字を変える（{@code hover} なら項目の上へ指を動かす）1 フレーム。 */
@@ -102,6 +128,79 @@ class ItemCountScalingTest {
     @Test
     void oneChangeInAGridDoesNotScaleWithTheItemCount() {
         check("grid");
+    }
+
+    /**
+     * 行・float・{@code display: contents} の混ざる流れも、1 件の変更で組み直すのは変わった塊だけ（以前は、流れに文字か float が 1 つあるだけで
+     * 塊の鍵が無くなり、配置もシーンも全ての子を組み直した: 8,000 行で 7.0 ms・3.0 MB。今は 0.6 ms・60 KB）。
+     */
+    @Test
+    void oneChangeInAMixedFlowDoesNotScaleWithTheRowCount() {
+        FLOWS.forEach(ItemCountScalingTest::check);
+    }
+
+    /** 1 つの段落の 1 語の変更は、段落の長さに比例する（{@code n} 語。1 語あたりの確保量）。 */
+    @Test
+    void oneChangeInALongParagraphCostsInProportionToItsLength() {
+        long[] bytes = new long[2];
+        int[] sizes = {4_000, 16_000};
+        for (int k = 0; k < 2; k++) {
+            StringBuilder sb = new StringBuilder("<div id=p>");
+            for (int i = 0; i < sizes[k]; i++) sb.append(i == 50 ? "<b id=w>word</b> " : "word ");
+            bytes[k] = edit(sb.append("</div>").toString(), "w", 5);
+        }
+        System.out.println("長い段落: 4,000 語 " + bytes[0] + " B / 16,000 語 " + bytes[1] + " B");
+        assertTrue(bytes[1] <= bytes[0] * 5 + 64 * 1024, "4 倍の長さで " + bytes[0] + " → " + bytes[1] + " B");
+    }
+
+    /**
+     * ブロックの前後に文字のあるインラインの並び（前の要素の後ろの文字と次の要素の前の文字が同じ行に入るので、塊に分けられない 1 つの連なり）は、
+     * 並びの長さに比例する（以前はブロックごとに連なりの項目の列を頭から作り直し、2 乗だった: 2,000 件で 602 MB）。
+     */
+    @Test
+    void oneChangeInARunOfSplitInlinesCostsInProportionToItsLength() {
+        long[] bytes = new long[2];
+        int[] sizes = {500, 2_000};
+        for (int k = 0; k < 2; k++) {
+            StringBuilder sb = new StringBuilder("<div>");
+            for (int i = 0; i < sizes[k]; i++) sb.append("<span>前<div>").append(i == 10 ? "<b id=w>word</b>" : "row").append("</div>後</span>");
+            bytes[k] = edit(sb.append("</div>").toString(), "w", 3);
+        }
+        System.out.println("割れたインライン: 500 件 " + bytes[0] + " B / 2,000 件 " + bytes[1] + " B");
+        assertTrue(bytes[1] <= bytes[0] * 5 + 64 * 1024, "4 倍の件数で " + bytes[0] + " → " + bytes[1] + " B");
+    }
+
+    /** 深い入れ子の底の文字の変更は、深さに比例する（{@code n} 段。各段に兄弟の文字と float を置く）。 */
+    @Test
+    void oneChangeInADeepNestingCostsInProportionToItsDepth() {
+        long[] bytes = new long[2];
+        int[] depths = {60, 240};
+        for (int k = 0; k < 2; k++) {
+            String open = "<div>a<div style='float:left;width:3px;height:3px'></div>";
+            bytes[k] = edit(open.repeat(depths[k]) + "<b id=w>word</b>" + "</div>".repeat(depths[k]), "w", 5);
+        }
+        System.out.println("入れ子: 60 段 " + bytes[0] + " B / 240 段 " + bytes[1] + " B");
+        assertTrue(bytes[1] <= bytes[0] * 5 + 64 * 1024, "4 倍の深さで " + bytes[0] + " → " + bytes[1] + " B");
+    }
+
+    /** {@code html} の要素 {@code id} の文字を変える 1 フレームの確保量（中央値）。 */
+    private static long edit(String html, String id, int rounds) {
+        var mx = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+        long tid = Thread.currentThread().threadId();
+        try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
+            v.clock(new Clock.Manual());
+            var none = new MutationScenario.NoDraw();
+            v.frame(10_000, none, true);
+            long[] bytes = new long[rounds];
+            for (int i = 0; i < rounds + 3; i++) {
+                v.document().getElementById(id).setTextContent("word" + i % 10);
+                long a0 = mx.getThreadAllocatedBytes(tid);
+                v.frame(10_016 + i * 16L, none, true);
+                if (i >= 3) bytes[i - 3] = mx.getThreadAllocatedBytes(tid) - a0;
+            }
+            java.util.Arrays.sort(bytes);
+            return bytes[rounds / 2];
+        }
     }
 
     /** 割れない {@code n} 字の語の幅の変更 1 回の確保量（中央値。M8-24）。 */

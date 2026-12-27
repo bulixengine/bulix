@@ -70,8 +70,9 @@ public final class ScrollTree {
     // ---- 子の枠（原点と最も近いポート） ----
 
     /**
-     * 層 {@code layer}（位置 {@code lx}）の子が位置を数える原点の x: 原点の層なら自分の位置から今のスクロール量を引いた所、そうでなければ親から受けた
-     * {@code inherited}。
+     * 層 {@code layer}（位置 {@code lx}）の子の並びの原点の x: 原点の層なら自分の位置から今のスクロール量を引いた所、そうでなければ（行の中の層は
+     * 座標の原点でない）自分の座標の原点 {@code inherited}。子の座標の原点は、これに子を含むチャンクの位置を足した所（塊ごとに組んだ行の中の層も、
+     * 塊の位置だけを替えて使い回せる。M8-24）。
      */
     public float childOriginX(SceneLayer layer, float lx, float inherited) {
         return childOrigin(layer, lx, inherited, scrollX(layer));

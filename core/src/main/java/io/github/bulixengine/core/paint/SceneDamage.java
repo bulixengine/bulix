@@ -476,8 +476,7 @@ public final class SceneDamage {
         DrawOps ops = l.ops();
         if ((ops.isEmpty() && l.hasSelf()) || l.backdrop() != null || hasMask(l)) box(box);
         else if (l.wantsScrollbars()) scrollbars(box); // スクロールバーは毎フレーム作るが、描くのは溝の帯の中だけ（M3b-4.29）
-        PlacedLayer op = box.originParent();
-        float ox = op != null ? op.x : 0f, oy = op != null ? op.y : 0f;
+        float ox = box.originX, oy = box.originY;
         DrawOps.Cursor it = cursor.reset(ops); // メタはオブジェクトに戻さず語から読む（M3b-4.29）
         // 錨の記録は描かないので next が飛ばす（M3b-4.30a）。変形・不透明度・位置の変化は層の写し方（{@link LayerFrames#sameFrame}）が子孫ごと足す
         while (it.next()) {

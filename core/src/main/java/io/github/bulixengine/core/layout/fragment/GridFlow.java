@@ -93,7 +93,7 @@ final class GridFlow implements FormattingEngine {
             areas.collect(gc.outOfFlow(), gc.chunks(), gc.chunkY(), cb, Math.max(0, h - g.vdec() - spill));
         }
         float first = gc.baseline(true), last = gc.baseline(false);
-        return cb.finish(h, new ChunkedFlow(gc.chunks(), gc.chunkY(), 0, false), null, areas)
+        return cb.finish(h, new ChunkedFlow(gc.chunks(), gc.chunkY()), null, areas)
                 .baselines(Float.isNaN(first) ? Float.NaN : LayoutUnit.snap(insetT + first),
                         Float.isNaN(last) ? Float.NaN : LayoutUnit.snap(insetT + last), Baselines.OWN_KIND).build();
     }

@@ -274,8 +274,8 @@ public final class LayoutFragment {
      * 流れの外の子を切る {@link OofSplit} が共有する。M6a-7 A3）。寸法は {@code f} と同じで、余白・ベースラインを持たない。
      */
     static LayoutFragment walkerRoot(LayoutFragment f) {
-        ChunkedFlow flow = new ChunkedFlow(new FlowChunk[]{new FlowChunk(null, f.space, new LayoutFragment[]{f}, new float[]{0}, new float[]{0},
-                f.height, 0, 0, 0, 0, false, null, null, 0)}, new float[]{0}, 0, false);
+        ChunkedFlow flow = new ChunkedFlow(new FlowChunk[]{new FlowChunk(f.space, new LayoutFragment[]{f}, new float[]{0}, new float[]{0},
+                f.height, null)}, new float[]{0});
         return of(null, f.space, f.width, f.height).flow(flow).noBaselines().build();
     }
 

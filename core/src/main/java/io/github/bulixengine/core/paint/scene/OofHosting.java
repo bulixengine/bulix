@@ -2,7 +2,6 @@ package io.github.bulixengine.core.paint.scene;
 
 import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.layout.fragment.LayoutFragment;
-import io.github.bulixengine.core.layout.fragment.LayoutSession;
 import io.github.bulixengine.core.layout.fragment.PlacedFragment;
 
 import java.util.ArrayList;
@@ -28,7 +27,7 @@ final class OofHosting {
      * 行を持つ箱 {@code b}（断片 {@code f}・論理の枠 {@code frame}）の下書きの子の並び {@code d} へ、自分が置く層と主として置く層を差し込む。
      * 描画される {@code <legend>} の箱を返す（無ければ null）。
      */
-    BoxNode intoDraft(BoxNode b, LayoutFragment f, SceneInlineBuilder.Frame frame, SceneInlineBuilder.Draft d, PrevLayers kidsIdx,
+    BoxNode intoList(BoxNode b, LayoutFragment f, SceneInlineBuilder.Frame frame, List<SceneInlineBuilder.Child> children, PrevLayers kidsIdx,
                       boolean flexGrid, boolean blocksFloat) {
         OofRoute[] hosted = router.hosted();
         if (f.oof == null && hosted == null) return null;
@@ -46,7 +45,7 @@ final class OofHosting {
             if (r.isPlaced()) continue; // 分割された主の先の断片が置いた
             oofs.add(r.next.box, host(r, kidsIdx, flexGrid, blocksFloat), r.x, r.y);
         }
-        oofs.into(d.children, router);
+        oofs.into(children, router);
         return legend;
     }
 
@@ -77,31 +76,24 @@ final class OofHosting {
     }
 
     /**
-     * 行の中のインラインの箱が主として置く層（{@link OofRouter#inlineHosted}。M9-2C）を、その箱の下書き（{@code drafts} が箱から引く）の子の並びへ
-     * 差し込む。位置は行を持つ箱の座標のまま（インラインの箱は座標の原点でない）。中身が流れの外の箱だけで行の無い箱は、行を持つ箱
-     * {@code owner}（最新の箱 {@code latestOwner}・下書き {@code ownerDraft}）からの道の下書きをここで作る。
+     * 行の中のインラインの箱が主として置く層（{@link OofRouter#throughInlines}。M9-2C）を、その箱の下書き（{@code in}）の子の並びへ差し込み、
+     * {@code hosted} から除く。塊の並び（{@link InlineDrafts#cover}）は塊の中の箱の分だけを置く。位置は並びの座標（親の border-box の {@code (ox, oy)}）
+     * から（インラインの箱は座標の原点でない）。中身が流れの外の箱だけで行の無い箱の下書きは、ここで作る。
      */
-    void intoInlines(List<OofRoute> routes, Map<BoxNode, SceneInlineBuilder.Draft> drafts, Map<BoxNode, SceneInlineBuilder.Draft> more,
-                     PrevLayers kidsIdx, BoxNode owner, BoxNode latestOwner, SceneInlineBuilder.Draft ownerDraft, float cbw, LayoutSession session) {
-        if (routes == null) return;
-        for (int i = 0, n = routes.size(); i < n; i++) {
-            OofRoute first = routes.get(i);
-            if (first == null) continue;
-            BoxNode box = first.host;
-            SceneInlineBuilder.Draft dd = drafts.get(box);
-            if (dd == null && more != null) dd = more.get(box);
-            if (dd == null) dd = SceneInlineBuilder.ancestors(owner, latestOwner, box, ownerDraft, drafts, cbw, true, session);
-            if (dd == null) continue;
-            OofOrder oofs = null;
-            for (int j = i; j < n; j++) {
-                OofRoute r = routes.get(j);
-                if (r == null || r.host != box) continue;
-                routes.set(j, null);
+    void intoInlines(Map<BoxNode, List<OofRoute>> hosted, InlineDrafts in, PrevLayers kidsIdx, float ox, float oy) {
+        if (hosted == null || hosted.isEmpty()) return;
+        for (BoxNode box : in.inlines(hosted.keySet())) {
+            List<OofRoute> routes = hosted.remove(box);
+            SceneInlineBuilder.Draft d = routes != null ? in.of(box) : null;
+            if (d == null) continue;
+            OofOrder oofs = new OofOrder(SceneNodes.flowOrder(box, latest.of(box)), routes.size(), true);
+            for (OofRoute r : routes) {
                 if (r.isPlaced()) continue;
-                if (oofs == null) oofs = new OofOrder(SceneNodes.flowOrder(box, latest.of(box)), n - i, true);
-                oofs.add(r.next != null ? r.next.box : null, host(r, kidsIdx, false, false), r.x, r.y);
+                r.markPlaced();
+                float x = r.x - ox, y = r.y - oy;
+                oofs.add(r.next != null ? r.next.box : null, build(r.placed, x, y, kidsIdx, false, false, r.base), x, y);
             }
-            if (oofs != null) oofs.into(dd.children, router);
+            oofs.into(d.children, router);
         }
     }
 

@@ -169,8 +169,8 @@ public final class ScrollLayering {
                 py[k] = oy[k - 1] + chunkY[k] + l.y;
             }
             boolean origin = l.isOrigin() || k == 0;
-            ox[k] = origin ? px[k] : ox[k - 1];
-            oy[k] = origin ? py[k] : oy[k - 1];
+            ox[k] = origin ? px[k] : ox[k - 1] + chunkX[k];
+            oy[k] = origin ? py[k] : oy[k - 1] + chunkY[k];
         }
         float[] r = new float[4];
         clipOf(path[n - 1], px[n - 1], py[n - 1], r);
@@ -221,7 +221,7 @@ public final class ScrollLayering {
                     seen = true;
                     continue;
                 }
-                if (paints(x, bx + x.x, by + x.y, ox, oy, r, now, unit)) return true;
+                if (paints(x, bx + x.x, by + x.y, bx, by, r, now, unit)) return true;
             }
         }
         return false;
@@ -233,7 +233,7 @@ public final class ScrollLayering {
     }
 
     /**
-     * 流れの箱 {@code x}（位置 {@code lx, ly}。親の子の原点 {@code ox, oy}）とその流れの子孫が、段 {@code phases} で {@code r} に塗るか:
+     * 流れの箱 {@code x}（位置 {@code lx, ly}。座標の原点 {@code ox, oy}）とその流れの子孫が、段 {@code phases} で {@code r} に塗るか:
      * 包含矩形（縁のなめらかさ・字形・影の余白込み）が掛かる箱だけ、自分を描く段が {@code phases} なら自分の命令の塗る範囲（文字・影の無い
      * 命令は矩形そのもの。{@link DrawOps#inkInto}）を、子を描く段が掛かれば子を見る。float と原子的インラインは中身ごと自分の段で描く
      * （{@code unit}）。位置指定・重ねの文脈の箱は位置指定の段で描くので見ない。包含矩形が描く位置を表さない箱と重ねた枠線は塗るとみなす。

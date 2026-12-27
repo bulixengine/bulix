@@ -57,13 +57,30 @@ final class LineOof {
      * {@code bottom}（次の行の頭）。原子の中の箱を差し込む前に呼ぶ。
      */
     void place(float off, float width, float top, float bottom, float availW, boolean rtl) {
-        for (int i = lineStart, n = size(); i < n; i++) {
+        place(size(), off, width, top, bottom, availW, rtl);
+        if (marks != null) marks.clear();
+    }
+
+    /**
+     * 今の行が、中身を置く前に、その行にある float の下へ下がる: 行の頭に直に積んだ箱は、下がる前の中身の無い行（{@link #place} の値はその行のもの）の位置に
+     * 残る。開いているインラインの中の箱と、前から続く float だけを避けて下がる行（{@link LineFloats#here}）の箱は、行と一緒に下がる（Chrome と同じ。M8-24）。
+     */
+    void settle(float off, float width, float top, float availW, boolean rtl) {
+        int end = lineStart;
+        while (end < size() && list.get(end).via() == list.get(end).box()) end++;
+        if (end == lineStart) return;
+        place(end, off, width, top, top, availW, rtl);
+        if (marks != null) marks = marks.get(2 * (end - lineStart), marks.size());
+        lineStart = end;
+    }
+
+    private void place(int end, float off, float width, float top, float bottom, float availW, boolean rtl) {
+        for (int i = lineStart; i < end; i++) {
             OutOfFlow.Pending p = list.get(i);
             int k = 2 * (i - lineStart);
             if (marks != null && marks.get(k)) list.set(i, p.at(rtl ? availW - p.x() : p.x(), p.y() + (marks.get(k + 1) ? bottom : top), rtl));
             else list.set(i, p.at(rtl ? off + width - p.x() : off + p.x(), p.y() + top, rtl));
         }
-        if (marks != null) marks.clear();
     }
 
     /** 行を閉じた（原子の中の箱も差し込み終えた）: 次の箱は次の行。 */

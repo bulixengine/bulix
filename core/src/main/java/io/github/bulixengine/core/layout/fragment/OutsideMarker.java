@@ -40,19 +40,12 @@ final class OutsideMarker {
     }
 
     /**
-     * 項目の最初の行が子のブロックの中にあるとき、マーカー（断片 {@code marker}）が項目の上へはみ出さないよう中身を下げる量: 最初の行を持つ子の
-     * 上端からそのベースラインまでに、マーカーのベースラインより上が収まらない分（Blink の UnpositionedListMarker::AddToBox と同じ）。
+     * 項目の最初の行が子のブロックの中にあるとき、マーカー（断片 {@code marker}）が項目の上へはみ出さないよう、行を持つ子 {@code f} から下を下げる量
+     * （{@code f} が行を持たなければ NaN）: {@code f} の上端からそのベースラインまでに、マーカーのベースラインより上が収まらない分（Blink の UnpositionedListMarker::AddToBox と同じ）。
      */
-    static float push(LayoutFragment marker, FlowChunk[] chunks, boolean central) {
-        if (Float.isNaN(marker.firstBaseline)) return 0;
-        for (FlowChunk c : chunks) {
-            for (LayoutFragment f : c.frags) {
-                if (f.box != null && f.box.style.facts.floating) continue;
-                float b = Baselines.of(f, true, central);
-                if (!Float.isNaN(b)) return LayoutUnit.snap(Math.max(0, marker.firstBaseline - b));
-            }
-        }
-        return 0;
+    static float push(LayoutFragment marker, LayoutFragment f, boolean central) {
+        float b = Baselines.of(f, true, central);
+        return Float.isNaN(b) ? Float.NaN : LayoutUnit.snap(Math.max(0, marker.firstBaseline - b));
     }
 
     /**

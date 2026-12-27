@@ -48,7 +48,7 @@ public final class ScrollableOverflow {
     private static final int F_ANY = 1, F_BLOCK = 2;
 
     /**
-     * 断片 {@code f} の一様なチャンク {@code k}（{@link ChunkedFlow#isUniformChunk}）の子の到達範囲。値はチャンクの原点（親の内容ボックスの
+     * 断片 {@code f} の一様なチャンク {@code k}（{@link ChunkedFlow#isKeyed}）の子の到達範囲。値はチャンクの原点（親の内容ボックスの
      * 左上から {@code chunkY[k]} 下）からで、チャンク（{@link FlowChunk} の {@code ==}）が同じなら同じ値になる（親の値を読まない）。
      * {@code {中身の右端, 下端, 最後の流れのブロックの子の下の余白を除いた下端, 子孫のはみ出しの右端, 下端, 印}}。
      */
@@ -138,7 +138,7 @@ public final class ScrollableOverflow {
             }
             for (int k = 0; k < cs.length; k++) {
                 FlowChunk c = cs[k];
-                if (f.flow.isUniformChunk(k) && (cs.length > 1 || given != null && given.length > k && given[k] != null)) {
+                if (f.flow.isKeyed(k) && (cs.length > 1 || given != null && given.length > k && given[k] != null)) {
                     // 一様なチャンクはチャンクの原点からの値を足す（使い回したチャンクは呼び手が持っていた値。中を下りない）。1 つだけのチャンクは
                     // 使い回す先が無いので、チャンクの値を作らずに子をたどる（M8-22）
                     float[] e = given != null && k < given.length && given[k] != null ? given[k] : chunk(f, k, memo, s);
@@ -151,9 +151,12 @@ public final class ScrollableOverflow {
                     if ((fl & F_ANY) != 0) any = true;
                     continue;
                 }
+                // 塊の値を足すときと同じ順に足す（順番が違うと、文字の幅の端数で、塊の分かれ方によって値の末尾の桁が変わる。M8-24）
+                float r0 = a.extR, b0 = a.extB, r1 = a.descR, b1 = a.descB;
+                a.set(Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY);
                 for (int i = 0; i < c.frags.length; i++) {
                     LayoutFragment ch = c.frags[i];
-                    float x = f.insetLeft + c.x[i], y = f.insetTop + f.flow.y(k, i);
+                    float x = c.x[i], y = c.y[i];
                     if (ch.box == null) { // 混在の流れの匿名の塊: 中の行
                         if (ch.lines != null) lines(ch.lines, x, y, a, memo, s);
                         continue;
@@ -161,6 +164,8 @@ public final class ScrollableOverflow {
                     child(ch, x, y, k == lastK && i == lastI, a, memo, s);
                     any = true;
                 }
+                float ox = f.insetLeft, oy = f.insetTop + f.flow.chunkY[k];
+                a.set(Math.max(r0, ox + a.extR), Math.max(b0, oy + a.extB), Math.max(r1, ox + a.descR), Math.max(b1, oy + a.descB));
             }
         }
         if (f.oof != null) { // 流れの外の断片のうち、絶対配置でないもの（fieldset の legend・外側のマーカー）
@@ -194,10 +199,14 @@ public final class ScrollableOverflow {
         float extR, extB, descR, descB;
 
         Acc(float insetL, float insetT, float w, float h) {
-            extR = insetL;
-            extB = insetT;
-            descR = w;
-            descB = h;
+            set(insetL, insetT, w, h);
+        }
+
+        void set(float extR, float extB, float descR, float descB) {
+            this.extR = extR;
+            this.extB = extB;
+            this.descR = descR;
+            this.descB = descB;
         }
 
         void ext(float r, float b) {

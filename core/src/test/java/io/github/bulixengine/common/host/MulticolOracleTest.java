@@ -263,8 +263,7 @@ class MulticolOracleTest {
     }
 
     private static void collect(TestBoxes.Box box, List<float[]> out) {
-        TestBoxes.Box op = box.layer.runsFromSelf() ? box : box.originParent();
-        float bx = op != null ? op.x() : 0f, by = op != null ? op.y() : 0f;
+        float bx = box.runsX(), by = box.runsY();
         for (var f : box.runs()) {
             if (f.isText() && !f.text().isBlank()) out.add(new float[]{f.x() + bx, f.y() + by, f.w(), f.h()});
         }

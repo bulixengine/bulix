@@ -83,9 +83,8 @@ final class OrthogonalFlow implements FormattingEngine {
         boolean definite = !Float.isNaN(space.fixedWidth) || !Float.isNaN(g.specifiedWidth(node.style, space.availableWidth, s));
         // 縮小して合わせた幅（直交の根の auto の幅は内容のブロックの寸法）の箱は auto 余白で寄せない
         if (definite && node.kind.blockLevel()) ml = BoxSizing.marginLeft(g, space.availableWidth, w, space.containerRtl());
-        FlowChunk fc = new FlowChunk(null, null, new LayoutFragment[]{f}, new float[]{0}, new float[]{0}, h, 0, 0, 0, 0,
-                false, null, null, 0);
-        ChunkedFlow chunks = new ChunkedFlow(new FlowChunk[]{fc}, new float[]{0}, 0, false);
+        FlowChunk fc = new FlowChunk(null, new LayoutFragment[]{f}, new float[]{0}, new float[]{0}, h, null);
+        ChunkedFlow chunks = new ChunkedFlow(new FlowChunk[]{fc}, new float[]{0});
         return s.fragment(node, space, w, h).marginLeft(LayoutUnit.snap(ml)).ownBlockMargins(g).flow(chunks)
                 .pending(escaped(f, own, outer))
                 .baselines(baseline(f, orth, own, outer, h, true), baseline(f, orth, own, outer, h, false), kinds(f, orth, own, outer)).build();

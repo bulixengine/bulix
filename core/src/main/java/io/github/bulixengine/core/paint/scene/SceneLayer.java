@@ -483,7 +483,7 @@ public final class SceneLayer {
     /**
      * 断片（{@link DrawOps} の断片の欄）の座標がこの層自身からか（M3b-5b）。断片から作ったブロックの文字の層（flex・grid の子の文字）だけが真で、
      * 層の位置に依らない値になり、鍵 {@code (断片 ==, 最新の箱 ==)} だけで使い回せる。それ以外の層（インラインの文字・インラインの箱）の断片は
-     * 原点の節（文字を並べたブロック）から数える。
+     * 層の座標の原点（文字を並べたブロックの中の、塊の原点。{@link ScrollTree#childOriginX}）から数える。
      */
     public boolean runsFromSelf() { return (flags & FLAG_TEXT) != 0 && frag != null; }
     public boolean interactive() { return (flags & FLAG_INTERACTIVE) != 0; }

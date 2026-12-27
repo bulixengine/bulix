@@ -73,7 +73,7 @@ class InlineBreakingTest {
         InlineItems items = InlineItemsBuilder.build(p.box.flow.toList(), p.box.style.facts.whiteSpace);
         int from = items.segmentStart(1);
         assertEquals(InlineItems.SPLIT, items.kind(from - 1));
-        int[] open = items.openAt(from);
+        int[] open = items.openIn(1);
         assertEquals(2, open.length, "span と b が開いたまま");
         assertEquals("span", items.box(open[0]).node.tag);
         assertEquals("b", items.box(open[1]).node.tag);

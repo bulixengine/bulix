@@ -1,0 +1,8 @@
+# flow.txt のうち、Chrome と違う形（1 行 1 つの HTML）。同じになったら FlowChromeParityTest が落ちるので消す。
+# 折り返す直前の、行に入りきらない原子の後ろの流れの外の箱: Chrome は次の行の頭、ここでは前の行の末
+<div id=r style='text-indent:20px'><i id=k style='width:190px'></i><span id=a style='position:absolute;width:6px;height:6px'></span><i id=l></i></div>
+# 計画書 §1.2 の 38: 閉じたインラインか縁のあるインラインだけの行にある、元がブロック水準の流れの外の箱。Chrome は次の行の頭、ここでは今の行の頭
+<div id=r><span id=s><div id=b style='height:12px;margin-bottom:7px'></div></span> <div id=a style='position:absolute;width:6px;height:6px'></div><i id=k></i></div>
+<div id=r><span id=s><div id=b style='height:12px;margin-bottom:7px'></div></span> <div id=a style='position:absolute;width:6px;height:6px'></div><div id=f style='float:left;width:16px;height:20px'></div><i id=k></i></div>
+<div id=r><div style='height:9px;margin-bottom:5px'></div><span id=s><div id=b style='height:12px;margin-bottom:7px'></div></span> <div id=a style='position:absolute;width:6px;height:6px'></div><i id=k></i></div>
+<div id=r><div style='height:9px;margin-bottom:5px'></div><span id=s><div id=b style='height:12px;margin-bottom:7px'></div></span> <div id=a style='position:absolute;width:6px;height:6px'></div><div id=f style='float:left;width:16px;height:20px'></div><i id=k></i></div>

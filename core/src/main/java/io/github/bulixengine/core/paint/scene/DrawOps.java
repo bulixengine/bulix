@@ -47,7 +47,7 @@ public final class DrawOps {
     public static final byte ORIGIN_SELF = 2;
     /** {@link Cursor#flags()} の原点の種類の部分。 */
     public static final int ORIGIN_MASK = 0x3;
-    /** 座標の基準が層の原点の節（文字・インラインの断片。スクロールを含まない）。無ければ層自身。 */
+    /** 座標の基準が層の座標の原点（文字・インラインの断片。{@link ScrollTree#childOriginX}）。無ければ層自身。 */
     public static final int BASE_ORIGIN_PARENT = 0x4;
     /** 箱の錨（組み立てで親の錨の ID を入れる）。 */
     public static final int ANCHOR = 0x8;
@@ -158,7 +158,7 @@ public final class DrawOps {
         return entries == 0;
     }
 
-    // ---- 行に置かれた断片（座標は持ち主の原点の箱の左上から） ----
+    // ---- 行に置かれた断片（座標は {@link SceneRun} と同じ） ----
 
     /** 断片の数。 */
     public int runCount() {

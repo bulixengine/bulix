@@ -51,7 +51,7 @@ final class PlacedFlow {
      * 内容ボックス基準の位置のまま流れにする（先頭の余白の相殺の補正は無い）。器で区切ったなら器ごとの塊にし、塊の中の位置は器の上端から。
      */
     ChunkedFlow flow(ConstraintSpace space) {
-        if (segs == 0) return new ChunkedFlow(new FlowChunk[]{chunk(space, 0, n, 0)}, new float[]{0}, 0, false);
+        if (segs == 0) return new ChunkedFlow(new FlowChunk[]{chunk(space, 0, n, 0)}, new float[]{0});
         FlowChunk[] cs = new FlowChunk[segs + 1];
         float[] cy = new float[segs + 1];
         for (int k = 0; k <= segs; k++) {
@@ -59,7 +59,7 @@ final class PlacedFlow {
             cy[k] = k == 0 ? 0 : segTop[k - 1];
             cs[k] = chunk(space, a, b, cy[k]);
         }
-        return new ChunkedFlow(cs, cy, 0, false);
+        return new ChunkedFlow(cs, cy);
     }
 
     private FlowChunk chunk(ConstraintSpace space, int a, int b, float top) {
@@ -69,7 +69,6 @@ final class PlacedFlow {
             ys[i - a] = y[i] - top;
             h = Math.max(h, ys[i - a] + f[i].height);
         }
-        return new FlowChunk(null, space, Arrays.copyOfRange(f, a, b), Arrays.copyOfRange(x, a, b), ys, LayoutUnit.snap(h),
-                0, 0, 0, 0, false, null, null, 0);
+        return new FlowChunk(space, Arrays.copyOfRange(f, a, b), Arrays.copyOfRange(x, a, b), ys, LayoutUnit.snap(h), null);
     }
 }

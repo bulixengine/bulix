@@ -271,14 +271,17 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
 
     /** 自分の子を置く原点（スクロール 0 で組むコンテナならスクロール量を引かない）。 */
     private float childOriginX() {
-        WalkBox o = layer.isOrigin() ? this : originParent();
-        return o != null ? ScrollTree.childOrigin(o.layer, o.x, 0f, o.scrollUsedX()) : 0f;
+        return layer.isOrigin() ? ScrollTree.childOrigin(layer, x, 0f, scrollUsedX()) : originX();
     }
 
     private float childOriginY() {
-        WalkBox o = layer.isOrigin() ? this : originParent();
-        return o != null ? ScrollTree.childOrigin(o.layer, o.y, 0f, o.scrollUsedY()) : 0f;
+        return layer.isOrigin() ? ScrollTree.childOrigin(layer, y, 0f, scrollUsedY()) : originY();
     }
+
+    /** 層の座標の原点（行の中の層の断片と命令の基準。{@link ScrollTree#childOriginX}）。 */
+    float originX() { return parent != null ? parent.childOriginX() + chunkX : 0f; }
+
+    float originY() { return parent != null ? parent.childOriginY() + chunkY : 0f; }
 
     /**
      * 位置の基準を置いた層 {@code placer} の子の原点（{@link OofBases}。M9-2C）: 祖先をたどって探す。基準を持つ層を置くときだけ呼ぶので、走査の箱は
@@ -383,12 +386,6 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     float chunkX() { return chunkX; }
 
     float chunkY() { return chunkY; }
-
-    WalkBox originParent() {
-        WalkBox p = parent;
-        while (p != null && !p.layer.isOrigin()) p = p.parent;
-        return p;
-    }
 
     ComputedStyle style() { return layer.style; }
     float x() { return x; }

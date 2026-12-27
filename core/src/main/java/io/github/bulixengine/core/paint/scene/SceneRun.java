@@ -4,7 +4,7 @@ import io.github.bulixengine.core.css.ComputedStyle;
 
 /**
  * {@link SceneLayer} が持つ、行に置かれた断片 1 つ（文字の片〈行の中で同じ文字の節が続く範囲。M5-4a で語から片にした〉、またはインライン要素の行ごとの箱。M3b-2）。
- * 座標は持ち主の原点の箱（{@code isOrigin} な祖先）の左上が原点。物理の矩形（縦書きの行の片は縦長）で、{@link #writingMode} は片を置いた行の
+ * 座標は層の座標の原点（最も近い原点の箱の、層を含む塊の位置。{@link ScrollTree#childOriginX}）から。物理の矩形（縦書きの行の片は縦長）で、{@link #writingMode} は片を置いた行の
  * 書字方向（{@code WritingModes} の定数。描画が字の向きを決める。M8-2）。不変。
  */
 public final class SceneRun {

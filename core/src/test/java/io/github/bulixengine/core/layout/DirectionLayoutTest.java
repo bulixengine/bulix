@@ -45,8 +45,7 @@ public class DirectionLayoutTest {
     private static float firstTextX(TestBoxes.Box box) {
         for (var f : box.runs()) {
             if (!f.isText() || f.text().isBlank()) continue;
-            TestBoxes.Box o = box.originParent(); // 行の語の位置は原点の箱の左上から
-            return (o != null ? o.x() : 0) + f.x();
+            return box.runsX() + f.x();
         }
         for (TestBoxes.Box c : box.paintChildren()) {
             float x = firstTextX(c);

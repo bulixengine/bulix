@@ -131,7 +131,7 @@ final class NestedRows {
         float contentBottom = j == last ? Float.POSITIVE_INFINITY : bottom - f.insetTop;
         ChunkedFlow flow = null;
         if (f.flow != null && j < f.flow.chunks.length && f.flow.chunks[j].frags.length > 0) {
-            flow = new ChunkedFlow(new FlowChunk[]{f.flow.chunks[j]}, new float[]{0}, 0, false);
+            flow = new ChunkedFlow(new FlowChunk[]{f.flow.chunks[j]}, new float[]{0});
         }
         LineFragment[] lines = null;
         if (f.lines != null) {

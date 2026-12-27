@@ -192,13 +192,13 @@ final class TableBandLayout {
                 }
             }
             if (Float.isNaN(bandBaseline) && !band.collapsedRows[r]) bandBaseline = LayoutUnit.snap(rowY[r] + rowBaseline(from, frags, heights[r], r));
-            FlowChunk fc = new FlowChunk(null, null, frags, cx, cy, heights[r], 0, 0, 0, 0, false, used, null, 0);
+            FlowChunk fc = new FlowChunk(null, frags, cx, cy, heights[r], used);
             rowFrags[r] = s.fragment(band.rows[r], s.space(in.rowW, in.rowW, heights[r], Float.NaN, ConstraintSpace.FORMATTING_ROOT),
-                    in.rowW, heights[r]).flow(new ChunkedFlow(new FlowChunk[]{fc}, new float[]{0}, 0, false)).build();
+                    in.rowW, heights[r]).flow(new ChunkedFlow(new FlowChunk[]{fc}, new float[]{0})).build();
             xs[r] = in.x0;
         }
-        return new FlowChunk(source, null, rowFrags, xs, rowY, bandH, 0, 0, 0, 0, false, null,
-                pend == null ? null : pend.toArray(OutOfFlow.NONE), 0, in, new TableBand.Out(band, naturalHeights, naturalH, bandBaseline, visible));
+        return new FlowChunk(source, null, rowFrags, xs, rowY, bandH, null,
+                pend == null ? null : pend.toArray(OutOfFlow.NONE), in, new TableBand.Out(band, naturalHeights, naturalH, bandBaseline, visible));
     }
 
     /** セル {@code i} の {@code vertical-align}（top / middle / bottom、それ以外は baseline）。 */

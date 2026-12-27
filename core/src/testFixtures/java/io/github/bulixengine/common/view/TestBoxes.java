@@ -41,6 +41,8 @@ public final class TestBoxes {
         public final boolean isAnonymous;
         private final Box parent;
         private final float x, y;
+        /** 層の座標の原点（行の中の層の断片の基準。{@code PlacedLayer#originX} と同じ）。 */
+        private final float originX, originY;
         private final PropertyTrees dynamic;
         private final float stickyDy;
         /** 祖先の基準の層の子の原点（{@code OofBases}。M9-2C）。 */
@@ -54,7 +56,7 @@ public final class TestBoxes {
             return layer.box.kind == io.github.bulixengine.core.box.BoxKind.TEXT ? "#text" : layer.box.anonymousTableBox() ? "div" : "span";
         }
 
-        private Box(SceneLayer layer, Box parent, float x, float y, PropertyTrees dynamic, float stickyDy, OofBases bases) {
+        private Box(SceneLayer layer, Box parent, float x, float y, float originX, float originY, PropertyTrees dynamic, float stickyDy, OofBases bases) {
             this.layer = layer;
             this.node = layer.node;
             this.key = layer.key();
@@ -64,6 +66,8 @@ public final class TestBoxes {
             this.parent = parent;
             this.x = x;
             this.y = y;
+            this.originX = originX;
+            this.originY = originY;
             this.dynamic = dynamic;
             this.stickyDy = stickyDy;
             this.bases = bases;
@@ -72,9 +76,9 @@ public final class TestBoxes {
         /** 子を置く（式は描画・当たり判定・CSSOM の問いと同じ {@link ScrollTree#place}。M3d-3）。 */
         private Box createChild(SceneLayer c, float chunkOx, float chunkOy) {
             ScrollTree tree = dynamic.scroll;
-            Box o = layer.isOrigin() ? this : originParent();
-            float ox = o != null ? tree.childOriginX(o.layer, o.x, 0f) : 0f;
-            float oy = o != null ? tree.childOriginY(o.layer, o.y, 0f) : 0f;
+            boolean origin = layer.isOrigin();
+            float ox = origin ? tree.childOriginX(layer, x, 0f) : originX;
+            float oy = origin ? tree.childOriginY(layer, y, 0f) : originY;
             float portX = 0f, portY = 0f, portW = dynamic.viewportW(), portH = dynamic.viewportH();
             Box port = this;
             while (port != null && !port.isScrollContainer()) port = port.parent;
@@ -87,7 +91,7 @@ public final class TestBoxes {
             float[] out = new float[3];
             OofBases kb = OofBases.enter(layer, ox, oy, bases);
             tree.place(layer, x, y, ox, oy, portX, portY, portW, portH, chunkOx, chunkOy, c, kb, out);
-            return new Box(c, this, out[0], out[1], dynamic, out[2], kb);
+            return new Box(c, this, out[0], out[1], ox + chunkOx, oy + chunkOy, dynamic, out[2], kb);
         }
 
         public HtmlNode node() { return node; }
@@ -98,11 +102,9 @@ public final class TestBoxes {
         public ComputedStyle style() { return layer.style; }
         public ComputedStyle axisStyle() { return layer.style; }
         public Box paintParent() { return parent; }
-        public Box originParent() {
-            Box p = parent;
-            while (p != null && !p.layer.isOrigin()) p = p.parent;
-            return p;
-        }
+        /** 断片（{@link #runs}）の座標の基準: 文字の層は自分の左上、それ以外は層の座標の原点。 */
+        public float runsX() { return layer.runsFromSelf() ? x : originX; }
+        public float runsY() { return layer.runsFromSelf() ? y : originY; }
         public List<Box> paintChildren() {
             if (kids == null) {
                 SceneChildren sc = layer.children;
@@ -180,7 +182,7 @@ public final class TestBoxes {
     public static Box root(SceneLayer rootLayer, PropertyTrees dynamic) {
         if (rootLayer == null) return null;
         PropertyTrees dyn = dynamic != null ? dynamic : PropertyTrees.of(null, rootLayer.w, rootLayer.h);
-        return new Box(rootLayer, null, 0f, 0f, dyn, 0f, null);
+        return new Box(rootLayer, null, 0f, 0f, 0f, 0f, dyn, 0f, null);
     }
 
     public static Box root(FrameRender.Frame frame) {

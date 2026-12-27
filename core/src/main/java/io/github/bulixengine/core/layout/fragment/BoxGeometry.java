@@ -90,6 +90,11 @@ public final class BoxGeometry {
 
     float vdec() { return pT + pB + bT + bB; }
 
+    /** ブロックの始めの余白だけ（{@link #mT} と同じ値。箱を作らない）。 */
+    static float marginTop(Style st, float cbw, LayoutSession s) {
+        return len(st, LogicalBox.margin(st, LogicalBox.TOP, s.writingMode()), cbw, s);
+    }
+
     /** 長さを px へ（宣言なし・auto・基準の無い % は 0）。 */
     static float len(Style st, long v, float base, LayoutSession s) {
         if (!CssLength.isDeclared(v) || CssLength.isKeyword(v)) return 0f;

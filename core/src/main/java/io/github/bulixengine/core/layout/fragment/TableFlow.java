@@ -387,7 +387,7 @@ final class TableFlow implements FormattingEngine {
                 at += fc.height;
             }
             groupY[seg] = segStart;
-            groupFrag[seg] = groupFragment(group, rowW, LayoutUnit.snap(end), new ChunkedFlow(chunks, chunkY, 0, false), s);
+            groupFrag[seg] = groupFragment(group, rowW, LayoutUnit.snap(end), new ChunkedFlow(chunks, chunkY), s);
         }
 
         // 表の直下: キャプション → 行グループ（文書順）の塊、続いて直下の行の帯（描画の順もこの順）
@@ -418,13 +418,12 @@ final class TableFlow implements FormattingEngine {
         int dn = direct.size();
         FlowChunk[] chunks = new FlowChunk[1 + dn];
         float[] chunkY = new float[1 + dn];
-        chunks[0] = new FlowChunk(null, null, top.toArray(new LayoutFragment[0]), xs, ys, LayoutUnit.snap(h - w.vdec()), 0, 0, 0, 0, false,
-                null, null, 0);
+        chunks[0] = new FlowChunk(null, top.toArray(new LayoutFragment[0]), xs, ys, LayoutUnit.snap(h - w.vdec()), null);
         for (int i = 0; i < dn; i++) {
             chunks[1 + i] = direct.get(i);
             chunkY[1 + i] = directY.get(i);
         }
-        return cb.finish(h, new ChunkedFlow(chunks, chunkY, 0, false), null, null).baseline(baseline).build();
+        return cb.finish(h, new ChunkedFlow(chunks, chunkY), null, null).baseline(baseline).build();
     }
 
     private static int segmentOf(TableRows parts, BoxNode group) {

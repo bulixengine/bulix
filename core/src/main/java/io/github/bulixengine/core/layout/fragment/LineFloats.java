@@ -35,6 +35,8 @@ final class LineFloats {
     /** 今の行の左端と使える幅と、それを決めた行の高さ。 */
     float left, width;
     private float bandH;
+    /** 今の行に float があるか（前から続く float は数えない）。 */
+    boolean here;
     /** 置いた float・行の下で置く float（どちらも文書の順。無ければ null）と、置く前に幅を測った float（{@link LineContinuation}）。 */
     private List<Put> put;
     private List<Waiting> waiting;
@@ -43,6 +45,7 @@ final class LineFloats {
     LineFloats(Floats.Around around, Style container, float availW, float strutH, float pctH, LayoutSession s) {
         this.around = around;
         this.space = around.space();
+        this.here = around.here();
         this.availW = availW;
         this.strutH = strutH;
         this.pctH = pctH;
@@ -141,6 +144,7 @@ final class LineFloats {
             return;
         }
         place(z, in, top);
+        here = true;
         band(cursor, bandH);
     }
 
@@ -153,6 +157,7 @@ final class LineFloats {
 
     /** 行を閉じた（次の行の上端が {@code cursor}）: 待っていた float を行の下に置く。 */
     void lineClosed(float cursor) {
+        here = false;
         if (waiting == null) return;
         for (Waiting w : waiting) place(w.sized(), w.in(), around.originY() + cursor);
         waiting = null;

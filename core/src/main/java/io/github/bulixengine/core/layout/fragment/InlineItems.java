@@ -2,6 +2,8 @@ package io.github.bulixengine.core.layout.fragment;
 
 import io.github.bulixengine.core.box.BoxKind;
 import io.github.bulixengine.core.box.BoxNode;
+import io.github.bulixengine.core.css.BoxGeomStyle;
+import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.text.model.WhiteSpace;
 
 import java.util.Arrays;
@@ -19,7 +21,7 @@ import java.util.List;
  * {@link #whiteSpace} は項目の親（インラインの持ち主）の {@code white-space}（原子の前後と {@code <wbr>} の機会を決める）。</p>
  *
  * <p>区間（インラインの中のブロックで割った内容。区間 {@code k} は {@code k} 番目の {@link #SPLIT} の後ろ）は添字の範囲
- * {@code [segmentStart(k), segmentEnd(k))} で、区間の頭で開いているインライン要素は {@link #openAt} の続き。</p>
+ * {@code [segmentStart(k), segmentEnd(k))} で、区間の頭で開いているインライン要素は {@link #openIn} の続き。</p>
  */
 final class InlineItems {
     static final byte TEXT = 0, OPEN = 1, CLOSE = 2, ATOM = 3, BREAK = 4, WBR = 5, OOF = 6, SPLIT = 7, FLOAT = 8;
@@ -39,6 +41,8 @@ final class InlineItems {
     private final WhiteSpace containerWs;
     /** {@link #SPLIT} の添字（文書の順）。 */
     private int[] splits = NO_SPLITS;
+    /** {@link #SPLIT} の所で開いているインライン要素の開始の項目（外側が先。{@link #openIn}）。 */
+    private int[][] opens;
     private int nSplits;
     /** 項目の数。{@link InlineItemsBuilder} が並べ終えた後は変えない（列は不変の値として読む）。 */
     int size;
@@ -65,7 +69,11 @@ final class InlineItems {
         code[n] = kind;
         box[n] = b;
         if (kind == SPLIT) {
-            if (nSplits == splits.length) splits = Arrays.copyOf(splits, Math.max(2, nSplits * 2));
+            if (nSplits == splits.length) {
+                splits = Arrays.copyOf(splits, Math.max(2, nSplits * 2));
+                opens = opens == null ? new int[splits.length][] : Arrays.copyOf(opens, splits.length);
+            }
+            opens[nSplits] = open(nSplits == 0 ? NO_SPLITS : opens[nSplits - 1], segmentStart(nSplits), n);
             splits[nSplits++] = n;
         }
         size = n + 1;
@@ -123,15 +131,23 @@ final class InlineItems {
         return k < nSplits ? splits[k] : size;
     }
 
-    /** 添字 {@code at} の前で開いたまま（{@link #CLOSE} が {@code at} 以後）のインライン要素の開始の項目（外側が先）。 */
-    int[] openAt(int at) {
+    /** 区間 {@code k}（1 以上）の頭で開いたままのインライン要素の開始の項目（外側が先）。 */
+    int[] openIn(int k) {
+        return opens[k - 1];
+    }
+
+    /**
+     * 並べる途中で、まだ閉じていない（{@link #pair} の前の）開始の項目: {@code before}（前の {@link #SPLIT} の所の分）の残りと {@code [from, to)} の分。
+     * 前の区間から続けるので、区間の数を掛けた見直しをしない（M8-24。以前は区間ごとに列の頭から探した）。
+     */
+    private int[] open(int[] before, int from, int to) {
         int n = 0;
-        int[] out = new int[4];
-        for (int i = 0; i < at; i++) {
-            if (kind(i) == OPEN && (code[i] >>> KIND_BITS) - 1 >= at) {
-                if (n == out.length) out = Arrays.copyOf(out, n * 2);
-                out[n++] = i;
-            }
+        int[] out = Arrays.copyOf(before, before.length + 2);
+        for (int o : before) if (code[o] >>> KIND_BITS == 0) out[n++] = o;
+        for (int i = from; i < to; i++) {
+            if (code[i] != OPEN) continue; // 閉じた要素は対の添字を持つ
+            if (n == out.length) out = Arrays.copyOf(out, n * 2);
+            out[n++] = i;
         }
         return Arrays.copyOf(out, n);
     }
@@ -165,6 +181,30 @@ final class InlineItems {
     /** インライン要素（{@code display: contents} を含む）として中へ降りる箱か（文字・原子・ブロック水準の箱・流れの外の箱でないもの）。 */
     static boolean descends(BoxNode k) {
         return k.kind != BoxKind.NONE && k.kind != BoxKind.TEXT && !k.kind.atomicInline() && !k.outOfFlowPositioned() && !k.kind.blockLevel();
+    }
+
+    /**
+     * インライン要素 {@code n} が行を割るブロックで終わり、その後ろに続く分（終了端・畳まれる空白・中身の無いインラインの箱）が次の行に何も足さないか。
+     * 流れの外の箱（同じ連なりの項目）が続かなければ、そこで連なりを閉じても行は変わらない（M8-24: ブロックを包むリンクの並びを塊に分ける。以前は並びの全体が 1 つの連なりで、1 件の編集が全ての
+     * 行とブロックを組み直した）。{@code container} は行の持ち主のスタイル、{@code cw} は % の辺の基準。
+     */
+    static boolean endsWithBlock(BoxNode n, Style container, float cw, LayoutSession s) {
+        if (!descends(n)) return false;
+        for (int i = n.flow.size() - 1; i >= 0; i--) {
+            BoxNode k = n.flow.get(i);
+            if (k.kind == BoxKind.NONE || k.collapsibleWhitespace()) continue;
+            return (splits(k) || endsWithBlock(k, container, cw, s)) && (n.kind == BoxKind.CONTENTS || !adds(n.style, container, cw, s));
+        }
+        return false;
+    }
+
+    /** 中身の無いインラインの箱の続きが行に効くか（行の向きの縁・行の高さと揃え・包含ブロックになる箱の範囲）。 */
+    private static boolean adds(Style st, Style container, float cw, LayoutSession s) {
+        if (st.facts.positioned || st.box.verticalAlign != BoxGeomStyle.DEFAULT.verticalAlign) return true;
+        if (st.facts.lineHeightKind != container.facts.lineHeightKind || st.facts.lineHeightValue != container.facts.lineHeightValue
+                || !st.facts.fontStyle.equals(container.facts.fontStyle) || s.face(st) != s.face(container)) return true;
+        BoxGeometry g = new BoxGeometry(st, cw, s);
+        return g.mL != 0 || g.bL != 0 || g.pL != 0 || g.mR != 0 || g.bR != 0 || g.pR != 0;
     }
 
     /**

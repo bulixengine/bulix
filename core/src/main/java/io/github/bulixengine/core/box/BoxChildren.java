@@ -86,6 +86,12 @@ public abstract sealed class BoxChildren permits BoxChunk, BoxChildren.Chunked {
         return false;
     }
 
+    /** どれかのチャンクに、中身が 2 塊以上の {@code display: contents} の子があるか（O(チャンク数)）。 */
+    public boolean hasLongContents() {
+        for (int c = 0, n = chunkCount(); c < n; c++) if (chunk(c).hasLongContents()) return true;
+        return false;
+    }
+
     /**
      * レイアウトが並べる子を全部、列にする（O(子の数)。インラインの整形・内在サイズ・flex の項目用）。{@code display: contents} の子は
      * その中身（{@link BoxNode#flow}）へ展開する。

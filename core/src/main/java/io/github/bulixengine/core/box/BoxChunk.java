@@ -16,6 +16,8 @@ public final class BoxChunk extends BoxChildren {
     private final BoxNode[] items;
     /** 中身の事実（構築時に 1 回だけ求める不変の導出値）: インライン水準の子・ブロック水準の子があるか。 */
     private final boolean inline, block, floats, contents, ordinals, table;
+    /** {@code display: contents} の子のどれかの中身が 2 塊以上か（中身のそのまた中身も。レイアウトは中身の塊ごとに分けて組む。M8-24）。 */
+    private final boolean longContents;
     /** 項目でないかもしれない子の部分木の中に、この並びの項目と同じ {@code list-item} カウンタで数えるマーカーがあるか（{@link MarkerBoxes#renumber}）。 */
     private final boolean nested;
     /**
@@ -32,7 +34,7 @@ public final class BoxChunk extends BoxChildren {
     /** {@code items} の所有権を受け取る（呼び出し側は以後書き換えない）。 */
     BoxChunk(BoxNode[] items) {
         this.items = items;
-        boolean in = false, bl = false, fl = false, co = false, od = false, ne = false, tb = false, sf = true, ib = false, bi = false, mo = false;
+        boolean in = false, bl = false, fl = false, co = false, od = false, ne = false, tb = false, sf = true, ib = false, bi = false, mo = false, lc = false;
         for (BoxNode b : items) {
             if (b.layout != b) sf = false;
             if ((b.style != null && b.style.facts.declaresMotion) || b.flow.declaresMotion()) mo = true;
@@ -41,6 +43,7 @@ public final class BoxChunk extends BoxChildren {
             if (m != null && m.ordinal() != MarkerBoxes.NO_ORDINAL) od = true;
             if (b.kind == BoxKind.CONTENTS) { // 中身の事実を引き継ぐ（中身のチャンクは構築済み）
                 co = true;
+                lc |= b.flow.chunkCount() > 1 || b.flow.hasLongContents();
                 od |= b.children.hasOrdinalMarkers(); // 中身の項目は親の項目として数える（MarkerBoxes#renumber が中へ辿る）
                 ne |= b.children.hasNestedOrdinals();
                 in |= b.flow.hasInline();
@@ -66,6 +69,7 @@ public final class BoxChunk extends BoxChildren {
         this.block = bl;
         this.floats = fl;
         this.contents = co;
+        this.longContents = lc;
         this.ordinals = od;
         this.nested = ne;
         this.table = tb;
@@ -100,8 +104,10 @@ public final class BoxChunk extends BoxChildren {
     /** 子かその部分木のどれかが補間（{@code animation}・{@code transition}）を宣言しているか。 */
     public boolean declaresMotion() { return motion; }
 
-    /** {@code display: contents} の子を含むか（レイアウトはチャンク単位で使い回さず、展開した列で並べる）。 */
+    /** {@code display: contents} の子を含むか（レイアウトは中身を開いて並べる）。 */
     public boolean hasContents() { return contents; }
+
+    @Override public boolean hasLongContents() { return longContents; }
 
     /** float の子（ブロック水準）を含むか。 */
     public boolean hasFloat() { return floats; }

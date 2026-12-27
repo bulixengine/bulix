@@ -125,7 +125,7 @@ final class InlineLineBuilder implements TextRun.Sink {
     void run() {
         int from = items.segmentStart(segment), to = items.segmentEnd(segment);
         if (segment > 0) {
-            for (int o : items.openAt(from)) openBox(o, true);
+            for (int o : items.openIn(segment)) openBox(o, true);
         }
         for (int i = from; i < to; i++) item(i);
         if (to < items.size) {
@@ -405,6 +405,7 @@ final class InlineLineBuilder implements TextRun.Sink {
             float limit = floats.widthAt(cursor, h) + EPS;
             float next = floats.below(cursor);
             if ((last ? ends(need, limit) : need <= limit) || next == Float.POSITIVE_INFINITY) return;
+            if (floats.here) oof.settle(LayoutUnit.snap(floats.left + align.offset(false, floats.width, x)), x, cursor, availW, LineAlign.rtl(container));
             cursor = next;
             floats.line(cursor);
         }

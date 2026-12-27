@@ -42,7 +42,7 @@ final class PlacedItems {
 
     /** 置いた項目の帯の断片（塊 {@code source}・高さ {@code height}・鍵と要約 {@code in}）。 */
     FlowChunk chunk(io.github.bulixengine.core.box.BoxChunk source, float height, Object in) {
-        return new FlowChunk(source, null, frags, xs, ys, LayoutUnit.snap(height), 0, 0, 0, 0, false, slots,
-                pend == null ? null : pend.toArray(new OutOfFlow.Pending[0]), 0, in, in);
+        return new FlowChunk(source, null, frags, xs, ys, LayoutUnit.snap(height), slots,
+                pend == null ? null : pend.toArray(new OutOfFlow.Pending[0]), in, in);
     }
 }

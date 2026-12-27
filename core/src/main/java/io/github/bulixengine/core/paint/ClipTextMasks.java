@@ -81,8 +81,8 @@ final class ClipTextMasks implements ItemComposer.ClipTextMask {
         for (WalkBox child : box.paintChildren()) {
             if (child.displayNone() || child.layer.isAbsolute() || child.layer.isFixed()) continue;
             if (child.def.role() == io.github.bulixengine.core.dom.element.ElementRole.TEXT) {
-                WalkBox op = child.layer.runsFromSelf() ? child : child.originParent(); // 断片の座標の基準（M3b-5b）
-                out.add(new BoxItemPainter.MaskText(child.layer, op != null ? op.x() : 0f, op != null ? op.y() : 0f));
+                boolean self = child.layer.runsFromSelf(); // 断片の座標の基準（M3b-5b）
+                out.add(new BoxItemPainter.MaskText(child.layer, self ? child.x() : child.originX(), self ? child.y() : child.originY()));
             } else {
                 collect(child, out);
             }

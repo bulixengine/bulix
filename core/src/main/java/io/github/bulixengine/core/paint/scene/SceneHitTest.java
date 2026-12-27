@@ -341,7 +341,7 @@ public final class SceneHitTest {
                 s.scroll.place(container, cx, cy, cox, coy, portX, portY, portW, portH, chx, chy, child, s.bases, s.res3);
                 float lx = s.res3[0], ly = s.res3[1];
                 if (!isVisible(child, lx, ly, s.dyn)) continue;
-                collectZChild(child, ci, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, mask, s);
+                collectZChild(child, ci, lx, ly, cox + chx, coy + chy, portX, portY, portW, portH, cpx, cpy, mask, s);
             }
         }
     }
@@ -470,13 +470,14 @@ public final class SceneHitTest {
                 if (isVisible(child, lx, ly, s.dyn)) {
                     boolean outer = s.inside;
                     s.inside = ci;
+                    float ox = cox + chx, oy = coy + chy; // 子の座標の原点（ScrollTree#childOriginX）
                     try {
                         h = switch (passKind) {
-                            case PASS_BLOCK -> hitBlockChild(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
-                            case PASS_FLOAT -> hitFloatChild(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
-                            case PASS_INLINE -> hitInlineChild(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
-                            case PASS_POS0 -> hitPos0Child(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
-                            default -> hitAfterChild(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
+                            case PASS_BLOCK -> hitBlockChild(child, lx, ly, ox, oy, portX, portY, portW, portH, cpx, cpy, s);
+                            case PASS_FLOAT -> hitFloatChild(child, lx, ly, ox, oy, portX, portY, portW, portH, cpx, cpy, s);
+                            case PASS_INLINE -> hitInlineChild(child, lx, ly, ox, oy, portX, portY, portW, portH, cpx, cpy, s);
+                            case PASS_POS0 -> hitPos0Child(child, lx, ly, ox, oy, portX, portY, portW, portH, cpx, cpy, s);
+                            default -> hitAfterChild(child, lx, ly, ox, oy, portX, portY, portW, portH, cpx, cpy, s);
                         };
                     } finally {
                         s.inside = outer;

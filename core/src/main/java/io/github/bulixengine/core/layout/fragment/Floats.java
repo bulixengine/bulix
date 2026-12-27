@@ -20,90 +20,214 @@ import java.util.Arrays;
 final class Floats {
     private Floats() { }
 
-    /** 置いた float の margin-box の矩形の不変の列（容器の内容ボックス基準）。 */
+    /**
+     * 置いた float の margin-box の矩形の、文書の順の不変の並び（容器の内容ボックス基準）。葉は矩形を詰めた配列、節は 2 つの並びを位置だけずらして
+     * つないだもので、float を足す・子の並びを受け取る・原点を動かすのに矩形を写さない（M8-24。以前は 1 つ足すごとに全部を写し、float を持つ行の
+     * 並びが行の数の二乗で重くなった）。節は上端と下端の最大を持ち、見る所より上で終わった並びは中を見ない: 上から積む流れでは、今の位置に掛かる
+     * 矩形だけをたどる。
+     */
     static final class Space {
-        static final Space EMPTY = new Space(new float[0][]);
-        /** {左なら 0 / 右なら 1, x0, x1, y0, y1}。 */
-        private final float[][] rects;
+        static final Space EMPTY = new Space(new float[0]);
+        /** 矩形 1 つの要素の数: 左なら 0 / 右なら 1, x0, x1, y0, y1。 */
+        private static final int N = 5;
+        /** 葉の矩形（節なら null）。 */
+        private final float[] rects;
+        /** 節: {@code (ldx, ldy)} ずらした {@code left} の後ろに、{@code (rdx, rdy)} ずらした {@code right}。 */
+        private final Space left, right;
+        private final float ldx, ldy, rdx, rdy;
+        /** 上端の最大と、左・右の float の下端の最大（無ければ -∞）。 */
+        private final float top, leftEnd, rightEnd;
 
-        private Space(float[][] rects) {
+        private Space(float[] rects) {
             this.rects = rects;
-        }
-
-        boolean isEmpty() { return rects.length == 0; }
-
-        int size() { return rects.length; }
-
-        /** 原点を {@code (dx, dy)} だけ動かした座標での同じ領域（{@code y1 <= 0} になる、上に抜けた矩形は落とす）。 */
-        Space translate(float dx, float dy) {
-            if (rects.length == 0 || (dx == 0 && dy == 0)) return this;
-            float[][] out = new float[rects.length][];
-            int n = 0;
-            for (float[] f : rects) {
-                if (f[4] + dy <= 0) continue;
-                out[n++] = new float[]{f[0], f[1] + dx, f[2] + dx, f[3] + dy, f[4] + dy};
+            this.left = this.right = null;
+            this.ldx = this.ldy = this.rdx = this.rdy = 0;
+            float t = Float.NEGATIVE_INFINITY, l = t, r = t;
+            for (int i = 0; i < rects.length; i += N) {
+                t = Math.max(t, rects[i + 3]);
+                if (rects[i] == 0) l = Math.max(l, rects[i + 4]);
+                else r = Math.max(r, rects[i + 4]);
             }
-            return n == 0 ? EMPTY : new Space(n == out.length ? out : Arrays.copyOf(out, n));
+            this.top = t;
+            this.leftEnd = l;
+            this.rightEnd = r;
         }
 
-        /** {@code from} 番目以降の矩形（子が足した分）。 */
-        Space suffix(int from) {
-            return from >= rects.length ? EMPTY : from == 0 ? this : new Space(Arrays.copyOfRange(rects, from, rects.length));
+        private Space(Space left, float ldx, float ldy, Space right, float rdx, float rdy) {
+            this.rects = null;
+            this.left = left;
+            this.right = right;
+            this.ldx = ldx;
+            this.ldy = ldy;
+            this.rdx = rdx;
+            this.rdy = rdy;
+            this.top = Math.max(left.top + ldy, right.top + rdy);
+            this.leftEnd = Math.max(left.leftEnd + ldy, right.leftEnd + rdy);
+            this.rightEnd = Math.max(left.rightEnd + ldy, right.rightEnd + rdy);
         }
 
-        /** {@code o} の矩形を後ろに足した領域。 */
-        Space merge(Space o) {
-            if (o.rects.length == 0) return this;
-            if (rects.length == 0) return o;
-            float[][] r = Arrays.copyOf(rects, rects.length + o.rects.length);
-            System.arraycopy(o.rects, 0, r, rects.length, o.rects.length);
-            return new Space(r);
+        boolean isEmpty() { return rects != null && rects.length == 0; }
+
+        /** 左右どちらかの float の下端の最大（無ければ -∞）。 */
+        float end() { return Math.max(leftEnd, rightEnd); }
+
+        float leftEnd() { return leftEnd; }
+
+        float rightEnd() { return rightEnd; }
+
+        /** 原点を動かした同じ並び。 */
+        Space shift(float dx, float dy) {
+            return isEmpty() || (dx == 0 && dy == 0) ? this : new Space(this, dx, dy, EMPTY, 0, 0);
+        }
+
+        /** {@code (dx, dy)} ずらした {@code o} を後ろに足した並び。 */
+        Space then(Space o, float dx, float dy) {
+            return o.isEmpty() ? this : isEmpty() ? o.shift(dx, dy) : new Space(this, 0, 0, o, dx, dy);
+        }
+
+        Space add(boolean right, float x0, float x1, float y0, float y1) {
+            return then(new Space(new float[]{right ? 1 : 0, x0 + 0f, x1 + 0f, y0 + 0f, y1 + 0f}), 0, 0);
+        }
+
+        /** 並び {@code base} に続けて足した分（この並びは {@code base} に {@link #then}・{@link #add} で足したもの）。 */
+        Space since(Space base) {
+            if (this == base) return EMPTY;
+            if (base.isEmpty()) return this;
+            Space out = null;
+            java.util.ArrayDeque<Space> added = new java.util.ArrayDeque<>();
+            for (Space p = this; p != base; p = p.left) added.push(p);
+            for (Space p : added) out = out == null ? p.right.shift(p.rdx, p.rdy) : out.then(p.right, p.rdx, p.rdy);
+            return out;
+        }
+
+        /**
+         * 原点を {@code (dx, dy)} だけ動かし、上に抜けた矩形（下端が 0 以下）を落とした、詰めた並び。子へ渡す制約の鍵になるので、同じ矩形なら
+         * つなぎ方に依らず等しい。
+         */
+        Space at(float dx, float dy) {
+            return packed(dx, dy, 0, false);
+        }
+
+        /** 原点を {@code dy} だけ下げ、{@code from} より上に何も残さない（下端が {@code from} 以下で上端が {@code from} より上の）矩形を落とした、詰めた並び。 */
+        Space from(float dy, float from) {
+            return packed(0, dy, from, true);
+        }
+
+        /** {@link #from} の並びが {@code other}（詰めた並び）と同じか。並びは作らず、作業域 {@code p} に集めて比べる。 */
+        boolean sameFrom(float dy, float from, Space other, Packed p) {
+            p.start(from, true);
+            if (rects == null || rects.length > 0) gather(0, dy, p);
+            float[] o = other.all();
+            if (o.length != p.n) return false;
+            for (int i = 0; i < p.n; i += N) {
+                for (int k = 0; k < N; k++) if (Float.compare(p.a[p.n - N - i + k], o[i + k]) != 0) return false; // 後ろから集めた
+            }
+            return true;
+        }
+
+        private Space packed(float dx, float dy, float above, boolean tops) {
+            if (rects != null && rects.length == 0) return this;
+            Packed p = new Packed();
+            p.start(above, tops);
+            gather(dx, dy, p);
+            if (p.n == 0) return EMPTY;
+            float[] out = new float[p.n];
+            for (int i = 0; i < p.n; i += N) System.arraycopy(p.a, p.n - N - i, out, i, N); // 後ろから集めた
+            return rects != null && Arrays.equals(rects, out) ? this : new Space(out);
+        }
+
+        /** 詰めた並びの作業域（{@code above} より下に掛かる矩形を、後ろから集める）。 */
+        static final class Packed {
+            private static final float[] NONE = {};
+            private float above;
+            private boolean tops;
+            private float[] a = NONE;
+            private int n;
+
+            private void start(float above, boolean tops) {
+                this.above = above;
+                this.tops = tops;
+                n = 0;
+            }
+
+            private boolean takes(float y0, float y1) {
+                return y1 > above || tops && y0 >= above;
+            }
+        }
+
+        private void gather(float ox, float oy, Packed out) {
+            for (Space p = this; out.takes(p.top + oy, p.end() + oy); p = p.left) {
+                if (p.rects != null) {
+                    float[] f = p.rects;
+                    for (int i = f.length - N; i >= 0; i -= N) {
+                        if (!out.takes(f[i + 3] + oy, f[i + 4] + oy)) continue;
+                        if (out.n == out.a.length) out.a = Arrays.copyOf(out.a, Math.max(2 * N, out.n * 2));
+                        out.a[out.n] = f[i];
+                        out.a[out.n + 1] = f[i + 1] + ox + 0f; // -0 を 0 に（値の比較は符号を分ける）
+                        out.a[out.n + 2] = f[i + 2] + ox + 0f;
+                        out.a[out.n + 3] = f[i + 3] + oy + 0f;
+                        out.a[out.n + 4] = f[i + 4] + oy + 0f;
+                        out.n += N;
+                    }
+                    return;
+                }
+                p.right.gather(ox + p.rdx, oy + p.rdy, out);
+                ox += p.ldx;
+                oy += p.ldy;
+            }
         }
 
         /** {@code y} より下で最初に float が終わる位置（無ければ +∞）。 */
         float nextBottom(float y) {
-            float next = Float.POSITIVE_INFINITY;
-            for (float[] f : rects) if (f[4] > y && wide(f)) next = Math.min(next, f[4]);
+            return nextBottom(0, y, Float.POSITIVE_INFINITY);
+        }
+
+        private float nextBottom(float oy, float y, float next) {
+            for (Space p = this; p.end() + oy > y; p = p.left) {
+                if (p.rects != null) {
+                    float[] f = p.rects;
+                    for (int i = 0; i < f.length; i += N) if (f[i + 4] + oy > y && f[i + 2] > f[i + 1]) next = Math.min(next, f[i + 4] + oy);
+                    return next;
+                }
+                next = p.right.nextBottom(oy + p.rdy, y, next);
+                oy += p.ldy;
+            }
             return next;
         }
 
         /** 帯 {@code [y0, y1)} に掛かる float があるか。 */
         boolean intrudes(float y0, float y1) {
-            for (float[] f : rects) if (f[4] > y0 && f[3] < y1 && wide(f)) return true;
-            return false;
-        }
-
-        /** 行と箱が避ける float か（幅の無い float は横を塞がず、{@code clear} と後の float の上端だけに効く。Chrome と同じ。M8-16 ⑱）。 */
-        private static boolean wide(float[] f) {
-            return f[2] > f[1];
-        }
-
-        /** 値等価（制約の鍵 {@link ConstraintSpace} に載る）。 */
-        @Override
-        public boolean equals(Object o) {
-            return this == o || o instanceof Space sp && Arrays.deepEquals(rects, sp.rects);
-        }
-
-        @Override
-        public int hashCode() {
-            return Arrays.deepHashCode(rects);
-        }
-
-        Space add(boolean right, float x0, float x1, float y0, float y1) {
-            float[][] r = Arrays.copyOf(rects, rects.length + 1);
-            r[rects.length] = new float[]{right ? 1 : 0, x0, x1, y0, y1};
-            return new Space(r);
+            float[] lr = {Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY};
+            band(0, 0, y0, y1, lr);
+            return lr[0] != Float.NEGATIVE_INFINITY || lr[1] != Float.POSITIVE_INFINITY;
         }
 
         /** 帯 {@code [y0, y1)} で使える {左端, 右端}（幅 {@code cw} の内容ボックス基準）。 */
         float[] available(float y0, float y1, float cw) {
-            float l = 0, r = cw;
-            for (float[] f : rects) {
-                if (f[4] <= y0 || f[3] >= y1 || !wide(f)) continue;
-                if (f[0] == 0) l = Math.max(l, f[2]);
-                else r = Math.min(r, f[1]);
+            float[] lr = {0, cw};
+            band(0, 0, y0, y1, lr);
+            return lr;
+        }
+
+        /**
+         * 帯 {@code [y0, y1)} に掛かる float で {@code lr}（{左端, 右端}）を狭める。幅の無い float は横を塞がず、{@code clear} と後の float の上端
+         * だけに効く（Chrome と同じ。M8-16 ⑱）。
+         */
+        private void band(float ox, float oy, float y0, float y1, float[] lr) {
+            for (Space p = this; p.end() + oy > y0; p = p.left) {
+                if (p.rects != null) {
+                    float[] f = p.rects;
+                    for (int i = 0; i < f.length; i += N) {
+                        if (f[i + 4] + oy <= y0 || f[i + 3] + oy >= y1 || !(f[i + 2] > f[i + 1])) continue;
+                        if (f[i] == 0) lr[0] = Math.max(lr[0], f[i + 2] + ox);
+                        else lr[1] = Math.min(lr[1], f[i + 1] + ox);
+                    }
+                    return;
+                }
+                p.right.band(ox + p.rdx, oy + p.rdy, y0, y1, lr);
+                ox += p.ldx;
+                oy += p.ldy;
             }
-            return new float[]{l, r};
         }
 
         /**
@@ -112,37 +236,37 @@ final class Floats {
          */
         float clearance(Clear c, boolean rtl) {
             if (c == null || c == Clear.NONE) return Float.NEGATIVE_INFINITY;
-            boolean both = c == Clear.BOTH;
-            boolean wantLeft = c == Clear.LEFT || (c == Clear.INLINE_START && !rtl) || (c == Clear.INLINE_END && rtl);
-            float y = Float.NEGATIVE_INFINITY;
-            for (float[] f : rects) {
-                if (both || (f[0] == 0) == wantLeft) y = Math.max(y, f[4]);
-            }
-            return y;
-        }
-
-        /** 一番下の float の下端（無ければ 0）。 */
-        float bottom() {
-            float y = 0;
-            for (float[] f : rects) y = Math.max(y, f[4]);
-            return y;
+            if (c == Clear.BOTH) return end();
+            return c == Clear.LEFT || (c == Clear.INLINE_START && !rtl) || (c == Clear.INLINE_END && rtl) ? leftEnd : rightEnd;
         }
 
         /** 新しい float の上端の下限（前の float の上端より上には置かない。float が無ければ -∞）。 */
-        float lastTop() {
-            float y = Float.NEGATIVE_INFINITY;
-            for (float[] f : rects) y = Math.max(y, f[3]);
-            return y;
+        float lastTop() { return top; }
+
+        /** 値等価（制約の鍵 {@link ConstraintSpace} と塊の鍵 {@link FlowEntry} に載る）。 */
+        @Override
+        public boolean equals(Object o) {
+            return this == o || o instanceof Space sp && Arrays.equals(all(), sp.all());
+        }
+
+        @Override
+        public int hashCode() {
+            return Arrays.hashCode(all());
+        }
+
+        private float[] all() {
+            return rects != null ? rects : packed(0, 0, Float.NEGATIVE_INFINITY, false).rects;
         }
     }
 
     /**
      * 行の並びが避ける・足す float の入力（{@link LineFloats}）: 除外領域 {@code space}（持ち主の内容ボックス基準）、行の並びの上端 {@code originY}、
-     * 前回の float の断片を引く並び {@code cursor} と断片化の器の切れ目 {@code breaks}（どちらも無ければ null）。
+     * 前回の float の断片を引く並び {@code cursor} と断片化の器の切れ目 {@code breaks}（どちらも無ければ null）、最初の行の頭に float があるか {@code here}
+     * （{@link LineFloats#here}。行より先に置いた分）。
      */
-    record Around(Space space, float originY, BlockFlow.Cursor cursor, Breaks breaks) {
+    record Around(Space space, float originY, PriorFlow cursor, Breaks breaks, boolean here) {
         /** 避ける float も、断片化の器も無い（文字だけのブロックはほとんどこれ）。 */
-        static final Around NONE = new Around(Space.EMPTY, 0, null, null);
+        static final Around NONE = new Around(Space.EMPTY, 0, null, null, false);
 
         /** 前回の float {@code n} の断片（無ければ null）。 */
         LayoutFragment prior(BoxNode n) {
@@ -174,6 +298,14 @@ final class Floats {
      * またぐ）は、器の先頭でなければ次の器の上端へ送る。横の行は送った位置の float を避けて組み直す（行の再開の入力を作らず、箱の組みで行が決まる）。
      */
     record Breaks(float first, float next, float start) {
+        /** 切れ目が無い（塊の鍵で「切れ目を見て、無かった」を表す。{@link FlowEntry#breaks}）。 */
+        static final Breaks NONE = new Breaks(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY);
+
+        /** 座標の原点を {@code dy} だけ下げた同じ切れ目。 */
+        Breaks below(float dy) {
+            return dy == 0 ? this : new Breaks(first - dy, next, start - dy);
+        }
+
         /** 上端 {@code y}・外側の高さ {@code outerH}・最初の分けない中身の下端 {@code piece}（上端から）の float を置く上端。 */
         float push(float y, float outerH, float piece, boolean avoid) {
             float b = first, prev = start;

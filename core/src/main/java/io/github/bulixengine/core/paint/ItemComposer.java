@@ -134,8 +134,7 @@ final class ItemComposer {
      */
     void composeLayer(DrawOps ops, WalkBox box, WalkBox node, ClipRect frameClip, String anchorParentId,
                       SceneTraversal.AnchorSlot anchorParent, LayerSpec spec, BoxAnimation animator) {
-        WalkBox op = box.originParent();
-        begin(box.x(), box.y(), op != null ? op.x() : 0f, op != null ? op.y() : 0f,
+        begin(box.x(), box.y(), box.originX(), box.originY(),
                 Math.round(box.x()), Math.round(box.y()), node, frameClip, anchorParentId, anchorParent, box, spec, box, animator);
         composeAll(cursor.reset(ops));
         end();
@@ -216,8 +215,7 @@ final class ItemComposer {
                        SceneTraversal.AnchorSlot anchorParent, LayerSpec spec, BoxAnimation animator) {
         anchorOnly = true;
         try {
-            WalkBox op = box.originParent();
-            begin(box.x(), box.y(), op != null ? op.x() : 0f, op != null ? op.y() : 0f,
+            begin(box.x(), box.y(), box.originX(), box.originY(),
                     Math.round(box.x()), Math.round(box.y()), node, frameClip, anchorParentId, anchorParent, box, spec, box, animator);
             DrawOps.Cursor c = cursor.reset(ops);
             while (c.nextEntry()) {
