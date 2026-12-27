@@ -1,0 +1,24 @@
+package io.github.bulixengine.core.paint.software;
+
+import io.github.bulixengine.core.paint.gpu.SceneColorCheck;
+import io.github.bulixengine.core.paint.gpu.SceneMaterialCheck;
+import io.github.bulixengine.core.paint.gpu.SceneMaterialCheck.Target;
+import org.junit.jupiter.api.Test;
+
+/** P6g: 色を計算するときの値と光の表を CPU で描く（{@link SceneColorCheck}）。 */
+class SceneColorTest {
+    private final SoftwareRenderBackend cpu = new SoftwareRenderBackend(SceneMaterialCheck.SIZE, SceneMaterialCheck.SIZE);
+    private final Target target = new Target(cpu, cpu::pixmap);
+
+    @Test
+    void bothColorSpacesDrawTheColorOfTheFormula() { SceneColorCheck.run(target, 1); }
+
+    @Test
+    void everyGrayComesOutUnchanged() { SceneColorCheck.everyGrayComesOutUnchanged(target); }
+
+    @Test
+    void switchingTheColorSpaceDrawsLikeAFreshScene() { SceneColorCheck.switching(target); }
+
+    @Test
+    void aChangedLightMapShowsInTheNextFrame() { SceneColorCheck.changingTheLightMap(target); }
+}

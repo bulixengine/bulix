@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.scene3d;
 
 /**
- * sRGB（表示の値）と線形の光の量の変換。3D の照明・合成は線形で計算し、画面へ出すときだけ sRGB にする（シェーダの {@code efLinear}・
- * {@code efSrgb} と同じ式）。
+ * sRGB（表示の値）と線形の光の量の変換（シェーダの {@code efLinear}・{@code efSrgb} と同じ式）。3D の照明・合成をどちらの値で計算するかは
+ * {@link WorkingColor}。
  */
 public final class LinearColor {
     private LinearColor() { }

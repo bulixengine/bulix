@@ -8,6 +8,13 @@ import io.github.bulixengine.platform.gpu.Glsl;
 final class Scene3DShaderSources {
     private Scene3DShaderSources() {}
 
+    /** 表示の値 → 線形の光の量（{@code LinearColor.fromSrgb} と同じ式）。 */
+    private static final String LINEAR = """
+            vec3 efLinear(vec3 c) {
+                return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.040450001), c));
+            }
+            """;
+
     /** 3D のシェーダ（頂点・色・影の深さ）で同じ定数。 */
     private static final String SCENE3D_PARAMS = """
             EF_UBO(0, PassParams) {
@@ -25,11 +32,12 @@ final class Scene3DShaderSources {
                 vec4 uShadow[3];
                 vec4 uShadowInfo;
                 int uSkinBase;
+                int uDisplay;
             };
             """;
 
     /** 3D（モード A）のインスタンス頂点シェーダー。 */
-    public static final String SCENE3D_VERTEX = SCENE3D_PARAMS + """
+    public static final String SCENE3D_VERTEX = SCENE3D_PARAMS + LINEAR + """
             EF_LOC(0) in vec3 aPos;
             EF_LOC(1) in vec3 aNorm;
             EF_LOC(2) in vec2 aUv;
@@ -48,10 +56,9 @@ final class Scene3DShaderSources {
             EF_LOC(5) out vec3 vEmissive;
             EF_LOC(6) out vec3 vLightCutoff;
 
-            // sRGB → 線形（LinearColor.fromSrgb と同じ式）。照明と合成は線形で計算し、sRGB へ戻すのは最後のパス（POST_FRAGMENT）だけ
-            vec3 efLinear(vec3 c) {
-                return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.040450001), c));
-            }
+            // 色を計算の値にする（WorkingColor.channel と同じ式）: 線形の光の量か、uDisplay なら表示の値のまま。この後の補間・照明・重ねはどちらでも
+            // 同じ式で、表示の色へ戻すのは最後のパス（POST_FRAGMENT）だけ
+            vec3 efWork(vec3 c) { return uDisplay != 0 ? c : efLinear(c); }
 
             // 頂点の骨の番号と重み（SkinRange の 16 バイト）で、骨の行列（uInstanceTboF の rows から 3 行ずつ）を混ぜて動かす。
             // SkinRange.move と同じ式。変えるときは両方を直す
@@ -105,7 +112,7 @@ final class Scene3DShaderSources {
                 float cr = float((argb >> 16) & 0xFF) / 255.0;
                 float cg = float((argb >> 8) & 0xFF) / 255.0;
                 float cb = float(argb & 0xFF) / 255.0;
-                vBaseColor = vec4(efLinear(vec3(cr, cg, cb)) * efLinear(aColor.rgb), ca * aColor.a);
+                vBaseColor = vec4(efWork(vec3(cr, cg, cb)) * efWork(aColor.rgb), ca * aColor.a);
 
                 int pbr = t7i.y;
                 float metallic = float(pbr & 0xFF) / 255.0;
@@ -120,8 +127,8 @@ final class Scene3DShaderSources {
                 float eg = float((em >> 8) & 0xFF) / 255.0;
                 float eb = float(em & 0xFF) / 255.0;
                 float eStrength = (float((em >> 24) & 0xFF) / 255.0) * 4.0;
-                vEmissive = efLinear(vec3(er, eg, eb)) * eStrength;
-                if ((t6i.w & 512) != 0) vEmissive *= efLinear(aColor.rgb);
+                vEmissive = efWork(vec3(er, eg, eb)) * eStrength;
+                if ((t6i.w & 512) != 0) vEmissive *= efWork(aColor.rgb);
 
                 gl_Position = uViewProj * worldPos;
             }
@@ -139,8 +146,15 @@ final class Scene3DShaderSources {
 
             EF_TEX2D(1, uBaseTex);
             EF_TEX2D(2, uShadowMap);
+            EF_TEX2D(3, uLightMap);
 
             EF_LOC(0) out vec4 fragColor;
+
+            // 頂点の光（x = 空、y = ブロック）で引く光の表。横がブロックの光、縦が空の光で、0 と 1 は端の画素の中心。Texture3D.sampleLight と同じ式
+            vec3 efLightMap(vec2 light) {
+                vec2 size = vec2(textureSize(uLightMap, 0));
+                return textureLod(uLightMap, (light.yx * (size - 1.0) + 0.5) / size, 0.0).rgb;
+            }
 
             // 1 灯ぶんの Cook-Torrance（GGX 法線分布・Smith 相関の可視性・Schlick のフレネル）。radiance は面に届く光（減衰済み）。
             // 明るさは「白い拡散面に光量 1 を当てると基本色になる」基準（BRDF に π を掛けて戻す）。
@@ -184,7 +198,7 @@ final class Scene3DShaderSources {
                 vec2 uvX = dFdx(vUv), uvY = dFdy(vUv);
                 vec4 baseC = vBaseColor;
                 if ((flags & 4) != 0) {
-                    // ベースカラー画像（非事前乗算。sRGB の形式なので読むと線形になる）を基本色に掛ける。Texture3D.sample と同じ式
+                    // ベースカラー画像（非事前乗算。読むと計算の値になる形式で置いてある）を基本色に掛ける。Texture3D.sample と同じ式
                     vec2 uv = ((flags & 8) != 0) ? fract(vUv) : vUv;
                     // 縮小した段は、fract の継ぎ目で細かさの見積もりが跳ばないよう、繰り返す前の座標の傾きで選ぶ
                     vec4 texel = (flags & 1024) != 0 ? textureGrad(uBaseTex, uv, uvX, uvY) : texture(uBaseTex, uv);
@@ -197,11 +211,11 @@ final class Scene3DShaderSources {
                     discard;
                 }
                 if (blendCode != 2) alpha = 1.0;
-                bool unlit = (flags & 2) != 0;
+                bool unlit = (flags & 2) != 0, mapped = (flags & 2048) != 0;
 
                 vec3 rgb;
                 if (unlit) {
-                    rgb = baseC.rgb + vEmissive;
+                    rgb = (mapped ? baseC.rgb * efLightMap(vLightCutoff.xy) : baseC.rgb) + vEmissive;
                 } else {
                     // Cook-Torrance（GGX 法線分布・Smith 相関の可視性・Schlick のフレネル）。
                     // 明るさは「白い拡散面に光量 1 を当てると基本色になる」基準（BRDF に π を掛けて戻す）。
@@ -239,7 +253,7 @@ final class Scene3DShaderSources {
                     }
                     // 環境光: 拡散は基本色、鏡面は視線に応じたフレネルで簡易に（IBL は無い）
                     vec3 fEnv = f0 + (max(vec3(1.0 - roughness), f0) - f0) * pow(1.0 - ndv, 5.0);
-                    vec3 around = uAmbientColor.xyz * vLightCutoff.x + uBlockLight.xyz * vLightCutoff.y;
+                    vec3 around = mapped ? efLightMap(vLightCutoff.xy) : uAmbientColor.xyz * vLightCutoff.x + uBlockLight.xyz * vLightCutoff.y;
                     vec3 ambient = around * (baseC.rgb * (1.0 - metallic) + fEnv * (1.0 - roughness * 0.5));
                     rgb = ambient + direct + vEmissive;
                 }
@@ -294,6 +308,7 @@ final class Scene3DShaderSources {
                 float uExposure;
                 int uToneMap;
                 vec4 uBackground;
+                int uDisplay;
             };
             """;
     }
@@ -304,11 +319,11 @@ final class Scene3DShaderSources {
     }
 
     /**
-     * 線形の HDR の面から表示の色を作る仕上げのパス。{@code uMode}: 0 = しきい値の取り出し付きで 1/2 へ縮小、1 = 1/2 へ縮小、2 = 2 倍へ拡大して {@code uAux}（同じ大きさの段）を足す、
+     * 計算の値の HDR の面から表示の色を作る仕上げのパス。{@code uMode}: 0 = しきい値の取り出し付きで 1/2 へ縮小、1 = 1/2 へ縮小、2 = 2 倍へ拡大して {@code uAux}（同じ大きさの段）を足す、
      * 3 = 仕上げ（{@code uSrc} の HDR を背景に重ね、{@code uAux} のブルーム × 強さを足し、トーンマップと sRGB 化をする。どの場面も必ず 1 回通る）。タップは {@code DualKawase} の参照実装と同じ
      * （{@code Bloom3D} が同じ式の CPU 実装）。座標は描画先の画素の中心から求め、ソース側のテクスチャの行の向きと自然に揃う。
      */
-    public static final String POST_FRAGMENT = postParams() + """
+    public static final String POST_FRAGMENT = postParams() + LINEAR + """
             EF_TEX2D(1, uSrc);
             EF_TEX2D(2, uAux);
             EF_LOC(0) out vec4 fragColor;
@@ -358,9 +373,14 @@ final class Scene3DShaderSources {
                     float under = 1.0 - scene.a;
                     float a = clamp(scene.a + uBackground.a * under + b.a * uIntensity, 0.0, 1.0);
                     vec3 rgb = scene.rgb + uBackground.rgb * under + b.rgb * uIntensity;
-                    rgb = rgb / max(a, 1e-5) * uExposure;
-                    rgb = uToneMap == 1 ? aces(rgb) : clamp(rgb, 0.0, 1.0);
-                    fragColor = vec4(efSrgb(rgb) * a, a);
+                    rgb = rgb / max(a, 1e-5);
+                    if (uDisplay != 0 && uToneMap == 0 && uExposure == 1.0) {
+                        fragColor = vec4(clamp(rgb, 0.0, 1.0) * a, a);
+                    } else { // 倍率とトーンマップは線形の光の量に掛ける
+                        rgb = (uDisplay != 0 ? efLinear(max(rgb, vec3(0.0))) : rgb) * uExposure;
+                        rgb = uToneMap == 1 ? aces(rgb) : clamp(rgb, 0.0, 1.0);
+                        fragColor = vec4(efSrgb(rgb) * a, a);
+                    }
                 }
             }
             """;

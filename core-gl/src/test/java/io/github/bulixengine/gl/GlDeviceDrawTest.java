@@ -359,7 +359,7 @@ class GlDeviceDrawTest {
             GpuBuffer vb = quad(d, half); // 前の輪で閉じたバッファの番号を使い回す
             GpuFrame f = d.beginFrame();
             GpuPass pass = f.beginPass(color, depth, LoadOp.CLEAR, 0x00000000, 1.0f, null);
-            pass.bind(p, new GpuBindings(new GpuBuffer[] {inst, inst}, new GpuTexture[] {white, white}, scene3dUniforms(0)));
+            pass.bind(p, new GpuBindings(new GpuBuffer[] {inst, inst}, new GpuTexture[] {white, white, white}, scene3dUniforms(0)));
             pass.bindMesh(vb, ib);
             pass.drawIndexedInstanced(6, 0L, 1, 0, 0);
             pass.end();
@@ -385,7 +385,7 @@ class GlDeviceDrawTest {
         try {
             GpuFrame f = d.beginFrame();
             GpuPass pass = f.beginPass(color, depth, LoadOp.CLEAR, 0, 1.0f, null);
-            pass.bind(p, new GpuBindings(new GpuBuffer[] {inst, inst}, new GpuTexture[] {one, one}, scene3dUniforms(0)));
+            pass.bind(p, new GpuBindings(new GpuBuffer[] {inst, inst}, new GpuTexture[] {one, one, one}, scene3dUniforms(0)));
             pass.bindMesh(vb, ib);
             pass.drawIndexedInstanced(6, 0L, 1, 0, 0);
             pass.end();
@@ -422,7 +422,7 @@ class GlDeviceDrawTest {
         GpuPass pass = f.beginPass(color, depth, LoadOp.CLEAR, 0x00000000, 1.0f, null);
         GpuBuffer[] recs = {inst, inst};
         GpuTexture one = d.createTexture(TextureDesc.rgba8(1, 1, false));
-        GpuTexture[] noTex = {one, one}; // 材質の画像と影の面（無印の材質は読まない）
+        GpuTexture[] noTex = {one, one, one}; // 材質の画像と影の面と光の表（無印の材質は読まない）
         pass.bind(p, new GpuBindings(recs, noTex, scene3dUniforms(0)));
         pass.bindMesh(vb, ib);
         pass.drawIndexedInstanced(6, 0L, 1, 0, 0);

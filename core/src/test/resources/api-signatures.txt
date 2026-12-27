@@ -268,6 +268,12 @@ public final class extension.scene3d.Color
     public extension.scene3d.Color(double,double,double)
     public extension.scene3d.Color(int)
     public java.lang.String extension.scene3d.Color.toString()
+public final enum extension.scene3d.ColorSpace
+    enum (LINEAR_SRGB, SRGB)
+    public static final extension.scene3d.ColorSpace extension.scene3d.ColorSpace.LINEAR_SRGB
+    public static final extension.scene3d.ColorSpace extension.scene3d.ColorSpace.SRGB
+    public static extension.scene3d.ColorSpace extension.scene3d.ColorSpace.valueOf(java.lang.String)
+    public static extension.scene3d.ColorSpace[] extension.scene3d.ColorSpace.values()
 public final enum extension.scene3d.DepthFunc
     enum (NEVER, ALWAYS, LESS, LESS_EQUAL, EQUAL, GREATER_EQUAL, GREATER, NOT_EQUAL)
     public static final extension.scene3d.DepthFunc extension.scene3d.DepthFunc.ALWAYS
@@ -358,6 +364,7 @@ public abstract interface extension.scene3d.Material [実装: エンジン]
     public abstract extension.scene3d.Material extension.scene3d.Material.setEmissiveIntensity(double)
     public abstract extension.scene3d.Material extension.scene3d.Material.setEmissiveVertexColors(boolean)
     public abstract extension.scene3d.Material extension.scene3d.Material.setFog(boolean)
+    public abstract extension.scene3d.Material extension.scene3d.Material.setLightMap(extension.scene3d.Texture)
     public abstract extension.scene3d.Material extension.scene3d.Material.setMap(extension.scene3d.Texture)
     public abstract extension.scene3d.Material extension.scene3d.Material.setMapRepeat(boolean)
     public abstract extension.scene3d.Material extension.scene3d.Material.setMetalness(double)
@@ -366,6 +373,7 @@ public abstract interface extension.scene3d.Material [実装: エンジン]
     public abstract extension.scene3d.Material extension.scene3d.Material.setRoughness(double)
     public abstract extension.scene3d.Material extension.scene3d.Material.setTransparent(boolean)
     public abstract extension.scene3d.Material extension.scene3d.Material.setUnlit(boolean)
+    public abstract extension.scene3d.Texture extension.scene3d.Material.getLightMap()
     public abstract extension.scene3d.Texture extension.scene3d.Material.getMap()
     public abstract void extension.scene3d.Material.dispose()
 public final class extension.scene3d.Matrix4
@@ -524,6 +532,7 @@ public abstract interface extension.scene3d.Scene extends extension.scene3d.Scen
     public abstract void extension.scene3d.Scene.setBlockLight(int,double)
     public abstract void extension.scene3d.Scene.setFog(int,double,double)
     public abstract void extension.scene3d.Scene.setFog(int,double,double,extension.scene3d.FogShape)
+    public abstract void extension.scene3d.Scene.setWorkingColorSpace(extension.scene3d.ColorSpace)
 public abstract interface extension.scene3d.Scene3D [実装: エンジン]
     public abstract extension.scene3d.Scene extension.scene3d.Scene3D.createScene()
     public abstract extension.scene3d.Viewport3D extension.scene3d.Scene3D.createViewport()

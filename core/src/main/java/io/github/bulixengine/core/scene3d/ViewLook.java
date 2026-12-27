@@ -4,7 +4,7 @@ package io.github.bulixengine.core.scene3d;
  * 窓 1 つの仕上げの値（多重標本・ブルーム・トーンマップ。不変で、変えるときは値ごと差し替える）。世界の見た目（{@link SceneLook}）と違い、同じ
  * 世界を映す窓ごとに持つ。
  *
- * @param bloomThreshold にじませ始める明るさ（線形の値の最大の成分）
+ * @param bloomThreshold にじませ始める明るさ（計算の値〈{@link WorkingColor}〉の最大の成分）
  * @param bloomSigma     にじみの広がり（画素）
  * @param toneMap        null ならブルームのある窓だけ {@link ToneMap3D#ACES}
  * @param exposure       トーンマップの前に掛ける倍率

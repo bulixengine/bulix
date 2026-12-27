@@ -18,7 +18,7 @@ public final class InstancedBatcher {
     public static final int FLAG_TEXTURED = 1 << 2;
     /** 画像の UV を {@code fract} で繰り返す。 */
     public static final int FLAG_REPEAT = 1 << 3;
-    /** 画像が線形の事前乗算（文書の部分木を貼った板。{@link Texture3D#linearPremultiplied}）。 */
+    /** 画像が計算の値の事前乗算（文書の部分木を貼った板。{@link Texture3D#premultipliedTexel}）。 */
     public static final int FLAG_PREMULTIPLIED = 1 << 4;
 
     /** 主ライトの影を受ける。 */
@@ -31,6 +31,8 @@ public final class InstancedBatcher {
     public static final int FLAG_EMISSIVE_VERTEX_COLORS = 1 << 9;
     /** 画像に縮小した段がある。 */
     public static final int FLAG_MIPMAPS = 1 << 10;
+    /** 頂点の光で {@link MaterialDesc#lightMap} を引く。 */
+    public static final int FLAG_LIGHT_MAP = 1 << 11;
 
     private final PoseSlots poses = new PoseSlots();
     /** 骨の姿勢を置いた最初のスロット（{@link #writePoses}）。 */
@@ -182,7 +184,7 @@ public final class InstancedBatcher {
         return (mat.doubleSided() ? FLAG_DOUBLE_SIDED : 0) | (mat.unlit() ? FLAG_UNLIT : 0) | (mat.mapRepeat() ? FLAG_REPEAT : 0) | (mat.fog() ? 0 : FLAG_NO_FOG)
                 | (map == null ? 0 : FLAG_TEXTURED | (map.panel() != null ? FLAG_PREMULTIPLIED : 0) | (map.levels() > 1 ? FLAG_MIPMAPS : 0))
                 | (blend == BlendOp.ADDITIVE ? FLAG_ADDITIVE : blend == BlendOp.MULTIPLY ? FLAG_MULTIPLY : 0)
-                | (mat.emissiveVertexColors() ? FLAG_EMISSIVE_VERTEX_COLORS : 0);
+                | (mat.emissiveVertexColors() ? FLAG_EMISSIVE_VERTEX_COLORS : 0) | (mat.lightMap() == null ? 0 : FLAG_LIGHT_MAP);
     }
 
     private static int clampByte(float v) {

@@ -9,7 +9,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>頂点の値: {@code position}（3 つずつ。必須）・{@code normal}（3。無ければ面から求める）・{@code uv}（2。無ければ 0。画像の左上が (0, 0)）・
  * {@code color}（3 か 4。材質の色に掛ける sRGB の赤・緑・青と不透明さ。無ければ白）・{@code light}（2。空の光とブロックの光の届く割合。無ければ
  * 1 と 0）。{@code color} と {@code light} は 0〜1 で、256 段に丸める。{@code light} の 1 つ目はその場所に届く主ライトと環境光の割合、2 つ目は
- * {@link Scene#setBlockLight} の光の割合。</p>
+ * {@link Scene#setBlockLight} の光の割合（{@link Material#setLightMap} の表があれば、2 つで表を引く）。</p>
  *
  * <p>骨で動かす形（{@link Scene#createSkinnedMesh}）は {@code skinIndex}（4。動かす骨の、骨組みの中の番号）と {@code skinWeight}（4。その重み。合計が
  * 1 になるようにそろえる）も入れる。</p>

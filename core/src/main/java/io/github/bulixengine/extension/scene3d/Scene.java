@@ -9,7 +9,7 @@ import org.jetbrains.annotations.Nullable;
  * 1 つの 3D の世界（{@link Scene3D#createScene}）。物・形・材質は全てここで作り、この場面だけで使える。どこにどう映すかは窓
  * {@link Viewport3D} が決め、1 つの場面を何枚の窓で映してもよい（映していなくても生きていて、時計も進む）。
  *
- * <p>色は全て sRGB で渡し、照明・霧・合成は線形の光の量で計算する。</p>
+ * <p>色は全て sRGB で渡す。照明・霧・合成は線形の光の量で計算する（{@link #setWorkingColorSpace} で変えられる）。</p>
  *
  * <p>{@link #dispose} を呼ぶか、作ったときの文書を替えるか、ビューを閉じると終わり（{@link #isDisposed}）、足した物も消える。窓を文書から外しても
  * 終わらない。終わった場面は形・画像・動き・リスナーを手放すので、ここで作った物を持ち続けてもメモリに残らず、使うと
@@ -122,6 +122,18 @@ public interface Scene extends SceneNode {
 
     /** 頂点の {@code light} の 2 つ目（{@link BufferGeometry}）が 1 の所に届く光（松明など。初めは白・1）。 */
     void setBlockLight(int rgb, double intensity);
+
+    /**
+     * 色を計算するときの値（初めは {@link ColorSpace#LINEAR_SRGB}）。{@link ColorSpace#SRGB} なら、材質・頂点・画像・光・霧・背景の色を表示の値の
+     * まま使う: 画像の画素の間、頂点の色の間、重ねた色、霧、光の強さの掛け算が、どれも表示の値の計算になる。1 つの不透明な色をそのまま出す所
+     * （{@link Material#setUnlit}）は、どちらでも同じ色になる。{@link Texture#withMipmaps} の縮めた画像は、どちらでも線形の光の量で平均する。
+     *
+     * <p>{@link Viewport3D#setToneMapping} と {@link Viewport3D#setToneMappingExposure} は、どちらでも線形の光の量に掛ける（表示の値で計算した場面では、
+     * 掛ける前に線形へ直す。どちらも初めの値なら直さない）。{@link Viewport3D#setBloom} のしきい値とにじみは、ここで選んだ値で計算する。後から変えると、
+     * 使っている画像を GPU へ送り直す。</p>
+     */
+    @ApiStatus.AvailableSince("2.0")
+    void setWorkingColorSpace(ColorSpace space);
 
     // ---------------------------------------------------------------- 時刻と当たり
 

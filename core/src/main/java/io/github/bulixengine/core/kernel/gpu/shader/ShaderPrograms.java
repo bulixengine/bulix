@@ -61,7 +61,7 @@ public final class ShaderPrograms {
     /** 3D インスタンス描画（{@code Scene3DRenderer} 用）。vec3 は std140 の 16B 整列を明示するため vec4 で受け渡しする。 */
     public static final ShaderProgram SCENE3D = new ShaderProgram("scene3d",
             Scene3DShaderSources.SCENE3D_VERTEX, Scene3DShaderSources.SCENE3D_FRAGMENT, scene3dUniforms(),
-            List.of("uBaseTex", "uShadowMap"), 1, scene3dRecords());
+            List.of("uBaseTex", "uShadowMap", "uLightMap"), 1, scene3dRecords());
 
     /** 主ライトの影の深さ（{@code Scene3DShadow} 用）。頂点と定数は {@link #SCENE3D} と同じ。 */
     public static final ShaderProgram SCENE3D_SHADOW = new ShaderProgram("scene3d_shadow",
@@ -75,7 +75,7 @@ public final class ShaderPrograms {
                     new Uniform("uBlockLight", UniformType.VEC4), new Uniform("uFog", UniformType.VEC4), new Uniform("uFogColor", UniformType.VEC4),
                     new Uniform("uBaseInstance", UniformType.INT), new Uniform("uExtraCount", UniformType.INT),
                     new Uniform("uExtra", UniformType.VEC4_ARRAY, 24), new Uniform("uShadow", UniformType.VEC4_ARRAY, 3),
-                    new Uniform("uShadowInfo", UniformType.VEC4), new Uniform("uSkinBase", UniformType.INT));
+                    new Uniform("uShadowInfo", UniformType.VEC4), new Uniform("uSkinBase", UniformType.INT), new Uniform("uDisplay", UniformType.INT));
     }
 
     /** インスタンスと骨の姿勢（2 つの見え方）と、骨の番号と重みのページ（骨で動かない形では読まない）。 */
@@ -90,7 +90,7 @@ public final class ShaderPrograms {
                     new Uniform("uOffset", UniformType.FLOAT), new Uniform("uThreshold", UniformType.FLOAT),
                     new Uniform("uKnee", UniformType.FLOAT), new Uniform("uIntensity", UniformType.FLOAT),
                     new Uniform("uMode", UniformType.INT), new Uniform("uExposure", UniformType.FLOAT),
-                    new Uniform("uToneMap", UniformType.INT), new Uniform("uBackground", UniformType.VEC4)),
+                    new Uniform("uToneMap", UniformType.INT), new Uniform("uBackground", UniformType.VEC4), new Uniform("uDisplay", UniformType.INT)),
             // サンプラーは binding / ユニット 1 から（0 は定数ブロック。Vulkan では重なると配置が不正になる）
             List.of("uSrc", "uAux"), 1, List.of());
 

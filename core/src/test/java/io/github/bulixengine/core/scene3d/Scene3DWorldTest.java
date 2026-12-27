@@ -68,7 +68,7 @@ class Scene3DWorldTest {
                 if (a.meshId(n) >= 0 || a.part(n) instanceof NodePart.Light) return;
                 if (r.nextBoolean()) {
                     lights.add(n);
-                    w.setPart(n, new NodePart.Light(NodePart.LightKind.values()[r.nextInt(4)], r.nextFloat(), 1f, 1f, 1f, 5f, 10f, 20f));
+                    w.setPart(n, new NodePart.Light(NodePart.LightKind.values()[r.nextInt(4)], r.nextInt(0x1000000), 1f, 5f, 10f, 20f));
                 } else {
                     w.setPart(n, new NodePart.Camera(r.nextBoolean(), 1f, 3f, 0.1f, 50f, 0f, 0f, 0f));
                     v.useCamera(n);

@@ -219,6 +219,7 @@ host.Tooltip | host | M6f-3D | 済み（M6f-3D）: host の title のツール�
 host.EditState | host | M6f-4B | 済み（M6f-4B）: host のテキスト欄の編集の状態（UTF-16 の選択の範囲と向き・変換中の文字列・キャレットの矩形） | ImeCompositionTest
 host.Invalidation | host | M6f-4B | 済み（M6f-4B）: host の外の入力の変化の知らせ | ViewInputTest
 extension.scene3d.Blending | extension | P6f | 済み（P6f）: 材質の色の重ね方（足し算・掛け算） | MaterialApiTest
+extension.scene3d.ColorSpace | extension | P6g | 済み（P6g）: 場面の色を計算するときの値（線形・表示の値） | MaterialApiTest
 extension.scene3d.DepthFunc | extension | P6f | 済み（P6f）: 材質の奥行きの比べ方 | MaterialApiTest
 extension.scene3d.FogShape | extension | P6f | 済み（P6f）: 霧の距離の測り方（球・円筒） | MaterialApiTest
 extension.scene3d.Scene3D | extension | P6a | 済み（P6a）: 公式の 3D 拡張のサービス（世界を作る createScene と、窓を引く・作る viewport(id)・createViewport・mount。拡張を入れたビューだけが持つ。旧 scene(id) は P6 の順 2〜3 で消した） | ViewportApiTest

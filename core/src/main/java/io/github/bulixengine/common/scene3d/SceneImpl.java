@@ -6,7 +6,6 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.kernel.Lease;
 import io.github.bulixengine.core.scene3d.Fog3D;
 import io.github.bulixengine.core.scene3d.GltfBinaryLoader;
-import io.github.bulixengine.core.scene3d.LinearColor;
 import io.github.bulixengine.core.scene3d.NodePart.LightKind;
 import io.github.bulixengine.core.scene3d.NodePart;
 import io.github.bulixengine.core.scene3d.Scene3DArena;
@@ -14,11 +13,13 @@ import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.core.scene3d.Skeleton3D;
 import io.github.bulixengine.core.scene3d.SkinPart;
+import io.github.bulixengine.core.scene3d.WorkingColor;
 import io.github.bulixengine.extension.scene3d.FogShape;
 import io.github.bulixengine.extension.scene3d.AmbientLight;
 import io.github.bulixengine.extension.scene3d.AnimationClip;
 import io.github.bulixengine.extension.scene3d.AnimationMixer;
 import io.github.bulixengine.extension.scene3d.BufferGeometry;
+import io.github.bulixengine.extension.scene3d.ColorSpace;
 import io.github.bulixengine.extension.scene3d.DirectionalLight;
 import io.github.bulixengine.extension.scene3d.Group;
 import io.github.bulixengine.extension.scene3d.KeyframeTrack;
@@ -274,8 +275,15 @@ final class SceneImpl implements Scene {
     @Override
     public void setBlockLight(int rgb, double intensity) {
         Scene3DWorld w = world.get();
-        float k = LightImpl.atLeastZero(intensity, "intensity");
-        w.blockLight(LinearColor.channel(rgb, 16) * k, LinearColor.channel(rgb, 8) * k, LinearColor.channel(rgb, 0) * k);
+        w.blockLight(rgb, LightImpl.atLeastZero(intensity, "intensity"));
+    }
+
+    @Override
+    public void setWorkingColorSpace(ColorSpace space) {
+        world.get().working(switch (space) {
+            case LINEAR_SRGB -> WorkingColor.LINEAR;
+            case SRGB -> WorkingColor.DISPLAY;
+        });
     }
 
     // ---------------------------------------------------------------- 時刻と当たり

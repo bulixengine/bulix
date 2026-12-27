@@ -42,12 +42,12 @@ public final class SceneMaterialCheck {
     /** 描画器と、描いた絵の読み方。 */
     public record Target(RenderBackend backend, Supplier<Pixmap> pixels) { }
 
-    private interface Build { void into(Scene s, Viewport3D v); }
+    interface Build { void into(Scene s, Viewport3D v); }
 
-    private record Want(int x, int y, int rgb) { }
+    record Want(int x, int y, int rgb) { }
 
     /** 名前つきの場面と、いくつかの画素の期待する色（無ければ、描画器どうしの比較だけに使う）。 */
-    private record Case(String name, Build build, Want... wants) { }
+    record Case(String name, Build build, Want... wants) { }
 
     private SceneMaterialCheck() { }
 
@@ -78,12 +78,12 @@ public final class SceneMaterialCheck {
         return t * t * (3 - 2 * t);
     }
 
-    private static Want mid(int rgb) { return new Want(MID, MID, rgb); }
+    static Want mid(int rgb) { return new Want(MID, MID, rgb); }
 
     // ---------------------------------------------------------------- 部品
 
     /** 窓の座標（-1〜1）の四角。{@code shade} があれば、全ての頂点の色（表示の灰色の値 0〜1）。 */
-    private static BufferGeometry quad(Scene s, double x0, double y0, double x1, double y1, double z, float... shade) {
+    static BufferGeometry quad(Scene s, double x0, double y0, double x1, double y1, double z, float... shade) {
         return mapped(s, x0, y0, x1, y1, z, new float[] {0, 1, 1, 1, 1, 0, 0, 0}, shade);
     }
 
@@ -102,9 +102,9 @@ public final class SceneMaterialCheck {
         return g;
     }
 
-    private static Material flat(Scene s, int rgb) { return s.createMaterial().setUnlit(true).setColor(rgb).setDoubleSided(true); }
+    static Material flat(Scene s, int rgb) { return s.createMaterial().setUnlit(true).setColor(rgb).setDoubleSided(true); }
 
-    private static Mesh full(Scene s, double z, Material m) {
+    static Mesh full(Scene s, double z, Material m) {
         Mesh mesh = s.createMesh(quad(s, -1, -1, 1, 1, z), m);
         s.add(mesh);
         return mesh;
@@ -246,7 +246,7 @@ public final class SceneMaterialCheck {
     }
 
     /** {@code n} 画素四方の、{@code a} と {@code b} の市松模様。 */
-    private static int[] checker(int n, int a, int b) {
+    static int[] checker(int n, int a, int b) {
         int[] px = new int[n * n];
         for (int i = 0; i < px.length; i++) px[i] = (i % n + i / n) % 2 == 0 ? a : b;
         return px;
@@ -336,7 +336,7 @@ public final class SceneMaterialCheck {
     }
 
     /** 全ての設定をばらばらに選んだ 160 個（描画器どうしの比較だけに使う）。 */
-    private static void mixture(Scene s, Viewport3D v, int levels) {
+    static void mixture(Scene s, Viewport3D v, int levels) {
         Random r = new Random(11);
         PerspectiveCamera c = s.createPerspectiveCamera(50, 0.1, 50);
         c.setPosition(0.6, 0.8, 3.2);
@@ -373,7 +373,7 @@ public final class SceneMaterialCheck {
 
     // ---------------------------------------------------------------- 描いて比べる
 
-    private static StandaloneHost page(Build build) {
+    static StandaloneHost page(Build build) {
         StandaloneHost host = new StandaloneHost("<body style='margin:0;background:#102030'><viewport-3d id='v' style='display:block;width:" + SIZE + "px;height:" + SIZE
                 + "px'></viewport-3d>", SIZE, SIZE);
         Scene3D api = TestScenes.api(host);
@@ -389,10 +389,12 @@ public final class SceneMaterialCheck {
     }
 
     /** 全ての場面を描き、期待する色（成分の差 {@code tolerance} まで）と比べる。描いた絵を、場面の名前ごとに返す。 */
-    public static Map<String, int[]> run(Target to, int tolerance) {
+    public static Map<String, int[]> run(Target to, int tolerance) { return run(cases(), to, tolerance); }
+
+    static Map<String, int[]> run(List<Case> cases, Target to, int tolerance) {
         Map<String, int[]> shots = new LinkedHashMap<>();
         List<String> wrong = new ArrayList<>();
-        for (Case c : cases()) {
+        for (Case c : cases) {
             try (StandaloneHost host = page(c.build)) {
                 host.frame(1000, to.backend, true);
                 int[] px = to.pixels.get().pixels().clone();

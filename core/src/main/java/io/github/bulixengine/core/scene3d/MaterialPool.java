@@ -80,11 +80,11 @@ public final class MaterialPool {
         changed.run();
     }
 
-    /** 画像 {@code image} を貼っている材質を、その版 {@code next}（null なら画像なし）に替える。 */
+    /** 画像 {@code image} を使っている材質を、その版 {@code next}（null なら画像なし）に替える。 */
     synchronized void showMap(TextureSlot image, Texture3D next) {
         for (int id = 0, n = materials.size(); id < n; id++) {
             MaterialDesc m = materials.get(id);
-            if (m.baseColorMap() != null && m.baseColorMap().slot() == image) replace(id, m.withMap(next));
+            if (m.uses(image)) replace(id, m.showing(image, next));
         }
     }
 

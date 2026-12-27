@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.scene3d;
 
 /**
- * 描画器が読むライトの組: 主ライト（指向性 1 灯）・環境光・追加ライト（ポイント / スポット。{@link #MAX_EXTRA} 灯まで）。色はどれも線形の
- * 光の量（sRGB の色は {@link LinearColor} で直してから入れる）。
+ * 描画器が読むライトの組: 主ライト（指向性 1 灯）・環境光・追加ライト（ポイント / スポット。{@link #MAX_EXTRA} 灯まで）。色はどれも計算の値
+ * （{@link WorkingColor} で直してから入れる）。作りたての既定のライトは線形の光の量で、{@link #work} が計算の値にする。
  */
 public final class LightDesc {
     private float dirX = -0.4f;
@@ -92,6 +92,16 @@ public final class LightDesc {
 
     /** 作りたての既定のライトのままか（ライトを 1 つも書いていない場面。API のライトがあれば、この既定は使わない）。 */
     boolean isDefault() { return defaults; }
+
+    /** 既定のライトの色（線形の光の量）を、計算の値にする。 */
+    void work(WorkingColor in) {
+        lightR = in.ofLinear(lightR);
+        lightG = in.ofLinear(lightG);
+        lightB = in.ofLinear(lightB);
+        ambientR = in.ofLinear(ambientR);
+        ambientG = in.ofLinear(ambientG);
+        ambientB = in.ofLinear(ambientB);
+    }
 
     /**
      * ポイントライトを足す。強さは {@code color × intensity}、{@code range} は光が 0 になる距離（逆二乗減衰に窓をかける）。

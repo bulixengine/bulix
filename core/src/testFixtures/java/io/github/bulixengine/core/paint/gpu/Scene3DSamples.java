@@ -117,7 +117,7 @@ public final class Scene3DSamples {
         w.clearColorArgb(0xFF6090C0);
         v.camera().lookAt(1.5f, 2.6f, 5f, 0, 0, -1, 0, 1, 0);
         v.camera().setPerspective((float) Math.toRadians(55), 1f, 0.1f, 50f);
-        w.fog(0x6090C0, 4f, 10f).blockLight(1f, 0.45f, 0.1f);
+        w.fog(0x6090C0, 4f, 10f).blockLight(0xFFB359, 1f);
         v.toneMap(ToneMap3D.ACES, 1.3f);
         int[] px = new int[16 * 16];
         for (int i = 0; i < px.length; i++) {

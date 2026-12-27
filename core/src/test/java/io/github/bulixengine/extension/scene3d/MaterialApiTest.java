@@ -10,14 +10,14 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
-/** P6f: 材質の設定の口。どの設定も、変えた物だけが変わり、他の設定を消さない。描いた色は {@code SceneMaterialCheck}。 */
+/** P6f・P6g: 材質の設定の口。どの設定も、変えた物だけが変わり、他の設定を消さない。描いた色は {@code SceneMaterialCheck}。 */
 class MaterialApiTest {
     /** 設定 1 つ: 読み方・変え方・初めの値・別の値。 */
     private record Setting<T>(Function<Material, T> get, BiConsumer<Material, T> set, T initial, T other) {
         void change(Material m, boolean on) { set.accept(m, on ? other : initial); }
     }
 
-    private static Map<String, Setting<?>> settings(Texture map) {
+    private static Map<String, Setting<?>> settings(Texture map, Texture lightMap) {
         Map<String, Setting<?>> s = new LinkedHashMap<>();
         s.put("color", new Setting<>(Material::getColor, Material::setColor, 0xFFFFFF, 0x123456));
         s.put("opacity", new Setting<>(Material::getOpacity, Material::setOpacity, 1.0, 0.2));
@@ -36,6 +36,7 @@ class MaterialApiTest {
         s.put("doubleSided", new Setting<>(Material::isDoubleSided, Material::setDoubleSided, false, true));
         s.put("map", new Setting<>(Material::getMap, Material::setMap, null, map));
         s.put("mapRepeat", new Setting<>(Material::isMapRepeat, Material::setMapRepeat, false, true));
+        s.put("lightMap", new Setting<>(Material::getLightMap, Material::setLightMap, null, lightMap));
         s.put("fog", new Setting<>(Material::isFog, Material::setFog, true, false));
         s.put("alphaTest", new Setting<>(Material::getAlphaTest, Material::setAlphaTest, 0.0, 0.5));
         return s;
@@ -45,7 +46,7 @@ class MaterialApiTest {
     void changingOneSettingKeepsAllTheOthers() {
         try (View v = SceneApiTest.view(SceneApiTest.EMPTY)) {
             Scene s = SceneApiTest.scene(v);
-            Map<String, Setting<?>> all = settings(s.createTexture(1, 1, new int[] {-1}));
+            Map<String, Setting<?>> all = settings(s.createTexture(1, 1, new int[] {-1}), s.createTexture(16, 16, new int[256]));
             for (boolean others : new boolean[] {false, true}) {
                 Material m = s.createMaterial();
                 all.values().forEach(x -> x.change(m, others));
@@ -78,6 +79,31 @@ class MaterialApiTest {
             assertThrows(IllegalArgumentException.class, () -> m.setPolygonOffset(Double.NaN, 0));
             assertThrows(IllegalArgumentException.class, () -> m.setPolygonOffset(0, Double.POSITIVE_INFINITY));
             assertEquals(DepthFunc.LESS_EQUAL, m.getDepthFunc());
+        }
+    }
+
+    /** 同じ画像を材質の画像と光の表の両方に使える。別の場面の画像・捨てた画像は断り、前の表を残す。 */
+    @Test
+    void theLightMapTakesOnlyALiveTextureOfTheSameScene() {
+        try (View v = SceneApiTest.view(SceneApiTest.EMPTY)) {
+            Scene s = SceneApiTest.scene(v), other = v.extensions().require(Scene3D.class).createScene();
+            Texture t = s.createTexture(1, 1, new int[] {-1}), gone = s.createTexture(1, 1, new int[] {-1});
+            Material m = s.createMaterial().setMap(t).setLightMap(t);
+            gone.dispose();
+            assertThrows(IllegalArgumentException.class, () -> m.setLightMap(other.createTexture(1, 1, new int[] {-1})));
+            assertThrows(IllegalStateException.class, () -> m.setLightMap(gone));
+            assertSame(t, m.getLightMap());
+            assertNull(m.setMap(null).getMap());
+            assertSame(t, m.getLightMap(), "材質の画像を外しても、光の表は残る");
+            t.dispose();
+            assertNull(m.getLightMap());
+        }
+    }
+
+    @Test
+    void theWorkingColorSpaceIsNotNull() {
+        try (View v = SceneApiTest.view(SceneApiTest.EMPTY)) {
+            assertThrows(NullPointerException.class, () -> SceneApiTest.scene(v).setWorkingColorSpace(null));
         }
     }
 

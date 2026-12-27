@@ -19,23 +19,22 @@
 | 項目 | 2026-12-27 の状態 |
 | --- | --- |
 | 公開版 | プレリリース `2.0.0-rc.11`（`f3d980835`。2026-12-26）。結果は [候補の記録](#candidate-results)。前は `2.0.0-rc.10`（`3df0525e1`） |
-| 開発枝 | `dev`。rc.11 の後に [M6f-12](#m6f-12)・[M9-3B](#m9-3b)・[M8-16](#m8-16)・[M9-7](#m9-7)・[M6f-13](#m6f-13)・[P6f](ENGINE_FEATURE_PLAN.md#p6f) を入れた。画面の側の公開 API は足しただけで、動作では 3D の奥行きの比べ方の既定が変わった。装置の契約 `platform.gpu` は変わったので（[M9-7](#m9-7) の抽象の口 2 つ、[P6f](ENGINE_FEATURE_PLAN.md#p6f) のパイプラインと画像の段）、自分で装置を実装したものは直さないと使えない（公式の 2 つのほかには無い） |
+| 開発枝 | `dev`。rc.11 の後に [M6f-12](#m6f-12)・[M9-3B](#m9-3b)・[M8-16](#m8-16)・[M9-7](#m9-7)・[M6f-13](#m6f-13)・[P6f](ENGINE_FEATURE_PLAN.md#p6f)・[P6g](ENGINE_FEATURE_PLAN.md#p6g) を入れた。画面の側の公開 API は足しただけで、動作では 3D の奥行きの比べ方の既定が変わった。装置の契約 `platform.gpu` は変わったので（[M9-7](#m9-7) の抽象の口 2 つ、[P6f](ENGINE_FEATURE_PLAN.md#p6f) のパイプラインと画像の段）、自分で装置を実装したものは直さないと使えない（公式の 2 つのほかには無い） |
 | 直す不具合 | 1 件（[§1.2](#defects) の 30。変形の縁の細りで、見た目だけ） |
 | 手元の検査（rc.11 の元のコミット） | Windows は全モジュールの試験 6,066 件で、不合格は既知の `GpuBaselineTest` の 1 件だけ（この機械だけの基準の画像。最大差 4。画像は直していない）。Linux は 6,072 件で失敗 0。独立照合・性能・ヒープ（両 OS）・WPT の段の全件（後退 0）・外部利用例・実窓・MOD も合格。内訳は [候補の記録](#candidate-results)。入力は `HostInput` と模擬の窓からで、実機の IME ではない |
-| 手元の検査（[P6f](ENGINE_FEATURE_PLAN.md#p6f) の後） | 全モジュールの試験は Windows 6,273 件で、不合格は既知の `GpuBaselineTest` の 1 件だけ（この機械だけの基準の画像が [M8-16](#m8-16) より前のもの。段の前の版が描いた画とは、GL の画素が全て同じ）。独立照合つきの `:core` 5,700 件は失敗 0。Linux は 6,273 件で失敗 0（飛ばしたもの 82）。`costGate`・`memoryAndLatencyGate`（両 OS）・WPT の段の全件（後退 0・新しい合格 0）・JS の WPT 7 / 7・MOD（`b0e71515` の写し。試験 665 件と、2 つのゲーム内の試験サーバー）も合格。実機の Minecraft では動かしていない |
+| 手元の検査（[P6g](ENGINE_FEATURE_PLAN.md#p6g) の後） | 全モジュールの試験は Windows 6,287 件で、不合格は既知の `GpuBaselineTest` の 1 件だけ（この機械だけの基準の画像が [M8-16](#m8-16) より前のもの。前の版が描いた画とは、GL の画素が全て同じ）。独立照合つきの `:core` 5,706 件は失敗 0。Linux は 6,287 件で失敗 0（飛ばしたもの 82）。`memoryAndLatencyGate`（両 OS）・WPT の段の全件（後退 0・新しい合格 0）・JS の WPT 7 / 7・MOD（`6666a2a1` の写し。試験 670 件と、2 つのゲーム内の試験サーバー）も合格。`costGate` は 1 回目に `machine_ui.html open` の確保だけが上限を 0.1 ポイント超え、2 回目は全て合格。前の版でも基準より 5〜8% 多く、最適化を切った比べでは前と同じなので、基準は変えていない。実機の Minecraft では動かしていない |
 | まだ回していない検査 | 実機の IME（Windows・Wayland）。rc.11 を入れた実機の Minecraft での操作と、その中での `prewarm()` の効き目 |
-| GitHub の CI | `7b91f686a`（[M6f-13](#m6f-13) まで）で、build・windows・devices・gates の 4 つのジョブ全てが合格。[P6f](ENGINE_FEATURE_PLAN.md#p6f) はまだ push していない。夜の `full-tests` は `7e124c638` で、WPT の 12 本が Linux の書体で合わずに落ちた。`platform-linux.txt` を取り直して `7b91f686a` で直した。その後の夜の結果はまだ無い |
+| GitHub の CI | `ce211ba05`（[P6f](ENGINE_FEATURE_PLAN.md#p6f) まで）で、build・windows・devices・gates の 4 つのジョブ全てが合格。[P6g](ENGINE_FEATURE_PLAN.md#p6g) の結果はまだ書いていない。夜の `full-tests` は `7e124c638` で、WPT の 12 本が Linux の書体で合わずに落ちた。`platform-linux.txt` を取り直して `7b91f686a` で直した。その後の夜の結果はまだ無い |
 | WPT | 段 1 は 12,861 / 15,754（81.6%）、段 2 は 1,100 / 2,001（55.0%）。構文と算出値は 6,655 / 10,637（[§4.3](#wpt-gates)） |
 | Chrome との比 | 71 場面のうち、1.15 倍以下は開発機で 34、低性能 PC で 59。超えるのは 32 と 6（[§4.6](#targets)。2026-12-18） |
-| 3D | [P6a〜P6e](ENGINE_FEATURE_PLAN.md#p6) は完了。MOD へは `20122365` で取り込んだ（push 済み。MOD の CI は合格）。MOD の要望から足した [P6f](ENGINE_FEATURE_PLAN.md#p6f) は済み、[P6g](ENGINE_FEATURE_PLAN.md#p6g) が残る |
-| MOD の要望 | 20 件を CPU・GL・Vulkan の検査と試作で確かめ、採否と行き先を決めた（[§1.5](#mod-requests)。2026-12-26）。[M9-7](#m9-7)・[M6f-13](#m6f-13)・[P6f](ENGINE_FEATURE_PLAN.md#p6f) の分は済み。残りは [P6g](ENGINE_FEATURE_PLAN.md#p6g) |
+| 3D | [P6a〜P6g](ENGINE_FEATURE_PLAN.md#p6) は全て完了。MOD へは P6a〜P6e を `20122365` で取り込んだ（push 済み。MOD の CI は合格）。[P6f](ENGINE_FEATURE_PLAN.md#p6f)・[P6g](ENGINE_FEATURE_PLAN.md#p6g) の取り込みは、次の版から |
+| MOD の要望 | 20 件を CPU・GL・Vulkan の検査と試作で確かめ、採否と行き先を決めた（[§1.5](#mod-requests)。2026-12-26）。受けた分は [M9-7](#m9-7)・[M6f-13](#m6f-13)・[P6f](ENGINE_FEATURE_PLAN.md#p6f)・[P6g](ENGINE_FEATURE_PLAN.md#p6g) で全て済んだ |
 | 配布 | GitHub のプレリリースまで。Maven Central への alpha は後回しにし、順番から外した（2026-12-26 の利用者の決定。[M6a](#m6a)）。準備は済み |
 
 **次にやること**　優先順位の表は [§3.1](#roadmap)、手順は [§3.6](#ga)。
 
-1. MOD が待っている要望の段（2026-12-26 の利用者の決定で、レイアウトの WPT より前に置いた）。残りは 3D の [P6g](ENGINE_FEATURE_PLAN.md#p6g)。
-2. [M8-17](#m8-17)（表と、表の中の `display`）から、レイアウトの WPT を進める。
-3. 続けて性能の段（[M8-24](#m8-24) から）へ移る。
+1. [M8-17](#m8-17)（表と、表の中の `display`）から、レイアウトの WPT を進める。
+2. 続けて性能の段（[M8-24](#m8-24) から）へ移る。
 
 **利用者が用意するもの・決めること**
 
@@ -216,7 +215,8 @@
 | [M9-7](#m9-7)（済み） | 同じ画像をビューの間で分け合う | 16 MiB の画像 1 枚を 8 ビューで使うと、ヒープ +149 → +22 MiB、GPU の画像 128 → 16 MiB |
 | [M6f-13](#m6f-13)（済み） | 画像と動画の成否のイベント、`image-rendering`、`canvas` にホストの書体、切り抜いた後の見える範囲、出力のテクスチャを縮めて貼る約束 | 初めの 2 つは標準にあって無いもの。残りは、小さな口か説明を足せば済む |
 | [P6f](ENGINE_FEATURE_PLAN.md#p6f)（済み） | 足し算と掛け算の合成、奥行きの比べ方とずらし、奥行きの書き方、ミップマップ、テクスチャの一部の更新、円筒の霧、絵の色へ別の色を混ぜる、形の違う物をまとめて描く | 初めの 6 つは材質・テクスチャ・霧の設定。色を混ぜるのは、足す光に頂点の色を掛ける設定だけを足す。まとめて描く口は足さず、GL の命令の費用を下げる |
-| [P6g](ENGINE_FEATURE_PLAN.md#p6g) | 表示の値のままの計算、光の表、3D にホストの GPU のテクスチャ | 1 つ目は、世界ごとに選ぶ設定として受ける（2026-12-26 の利用者の決定。既定は線形のまま）。残りの 2 つは条件つき |
+| [P6g](ENGINE_FEATURE_PLAN.md#p6g)（済み） | 表示の値のままの計算、光の表 | 1 つ目は、世界ごとに選ぶ設定（2026-12-26 の利用者の決定。既定は線形のまま）。光の表は、頂点に既にある `light` で引けるので、頂点を大きくせずに入った |
+| 見送り | 3D にホストの GPU のテクスチャ | 寿命の約束（そのフレームを描き終えるまで）が、写しを何枚もの窓とフレームで読む 3D に合わない。ほかの理由と入れる条件は [機能計画の制限の表](ENGINE_FEATURE_PLAN.md#p6-limits) |
 | 足さない | `<img>` と背景が GPU のテクスチャを受ける | 要素の描き手（`ElementRenderer`）が、GL では既に返せる。切り抜き・変形・ぼかしなど 16 通りで、塗られた画素の数が画素を返す形と同じ。36 個の描き直しは 0.74 ms。MOD がこちらへ移った後も要るなら、決め直す |
 | 見送り | 描き手をまとめて呼ぶ | GL の文脈の切り替えは 1 往復 約 73 µs で、36 個でも約 2.6 ms。画像の `src` は、描く前に全て聞かれるので、ホストの側でまとめられる |
 | 見送り | 独自のシェーダと、描画先の直接の制御 | Vulkan のシェーダはビルド時に変換し、配布物に変換器を入れない（決定 CC・CF）。物の輪郭を光らせる使い道は、固定のシェーダの機能として別に検討する |
@@ -440,6 +440,7 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 | <a id="m6f-12"></a>M6f-12 足した口 | `ClipboardEvent`・`InputEvent#getDataTransfer`、`scrollIntoView(boolean)`・`scrollIntoView(ScrollIntoViewOptions)`、`Document#isHidden`・`getVisibilityState`・`visibilitychange` と `View#setVisible`、`BulixEngine#prewarm`。`DataTransfer` は配送の間だけ読み書きできる。見えなくしても、入力と `frame(…, force)` は受ける。下準備の失敗は利用者に届かない |
 | <a id="m6f-13"></a>M6f-13 足した口 | `HTMLImageElement`（`load`・`error` を受け、`complete`・`naturalWidth` などを答える）、`HTMLMediaElement#getError` と `MediaError`、CSS の `image-rendering`、`HostFont#rasterize`（`canvas` に描く画素を論理の側で返す。任意）、`ImageSource#isPending`（ホストが取り寄せている途中の画像を、失敗にせず待たせる。任意）、`FrameSnapshot#visibleBounds`。古い `src` の結果と、終わった文書へは送らない。ホストの画像は、`error` の後に届けば `load` も送る。GL の `TextureHandle` は、ホストがミップマップを作り、読み方を変えてよい（戻さなくてよい。描くたびに作り直す） |
 | P6f 足した口 | `Material` の `setBlending`・`setDepthFunc`・`setDepthWrite`・`setColorWrite`・`setPolygonOffset`・`setEmissiveVertexColors`、`Texture#withMipmaps`・`update`、`TextureAtlas` の縮めた画像と `update`、`Scene#setFog(…, FogShape)`。どれも足しただけだが、奥行きの既定は `LESS_EQUAL` に変わった（前と同じ描き方は `DepthFunc.LESS`）。装置の契約 `platform.gpu` は `PipelineDesc`・`TextureDesc`・`GpuFrame#upload`・`GpuPass#depthBias` が変わった。意味と制限は [機能計画 §3.4](ENGINE_FEATURE_PLAN.md#p6f) |
+| P6g 足した口 | `Scene#setWorkingColorSpace`（`ColorSpace`: `LINEAR_SRGB`・`SRGB`）、`Material#setLightMap`・`getLightMap`。どれも足しただけで、選ばない世界の画素は変わらない。装置の契約は変えていない。意味は [機能計画 §3.4](ENGINE_FEATURE_PLAN.md#p6g) |
 
 足しても互換を壊さないので後の版に回したもの: 複数の指の同時の押下、`loadAsync`、`openWindow` の窓の設定、`NetworkPolicy` を `View` に渡す口、装置の明示の注入、音量、1 枚だけを引き直す `Invalidation#images(String)`。`<img>` と背景がホストのテクスチャを受ける口は足さず、描き手をまとめて呼ぶ口は見送った（[§1.5](#mod-requests)）。F5・F12 と IME の候補の窓は MOD の側の仕事。
 
@@ -471,8 +472,8 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 | 14 | [M9-7](#m9-7) | 描画のスレッドで画像を復号しない。同じ画像をビューの間で分け合い、上限をバイトで持つ（不具合 31・32 も） | **完了**（2026-12-26） |
 | 15 | [M6f-13](#m6f-13) | 画像と動画の成否のイベント、`image-rendering`、`canvas` にホストの書体、見える範囲 | **完了**（2026-12-27） |
 | 16 | [P6f](ENGINE_FEATURE_PLAN.md#p6f) | 3D の合成・奥行き・ミップマップ・テクスチャの更新・霧の設定。GL の命令の費用を下げる | **完了**（2026-12-27） |
-| 17 | [P6g](ENGINE_FEATURE_PLAN.md#p6g) | 3D を表示の値のまま計算する、世界ごとの設定。光の表とホストのテクスチャの採否 | 未着手。**次の段** |
-| 18 | [M8-17](#m8-17) | 表と、表の中の `display`（WPT 367 件） | 未着手。順 18 以降は並行できる |
+| 17 | [P6g](ENGINE_FEATURE_PLAN.md#p6g) | 3D を表示の値のまま計算する、世界ごとの設定。光の表。ホストのテクスチャは見送り | **完了**（2026-12-27） |
+| 18 | [M8-17](#m8-17) | 表と、表の中の `display`（WPT 367 件） | 未着手。**次の段**。順 18 以降は並行できる |
 | 19 | [M8-18](#m8-18) | ブロックの寸法・比率・直交する書字方向（886 件） | 未着手 |
 | 20 | [M8-19](#m8-19) | flex と grid の揃えと最小の大きさ（581 件） | 未着手 |
 | 21 | [M7-8](#m7-8) | CSS の構文・値・カスケード（323 件） | 未着手 |
@@ -1097,6 +1098,7 @@ css-break 137、css-contain 123、css-anchor-position 119、css-multicol 34、cs
 | M6f-13 | MOD の要望の 6 件（[§2.5](#public-api)）。イベントの順は、実機の Chrome 159 で取った 91 の場面（`chrome-media-loads.txt`）と照らし、わざと違える 8 つには理由を書いた。`image-rendering` の画素の取り方も実測の表（`chrome-image-rendering.txt`）と合い、CPU・GL・Vulkan の画素が一致する。途中で、`object-fit: contain` の画像が GPU で 1 行はみ出す、大きく拡げた画像が CPU で右へ縮む（1 × 1 を 784px に拡げると 3px）、`IntersectionObserver` が変形と `clip-path` を見ない、の 3 件を直した。WPT は新しい合格 3（`css-images`）、後退 0。残る制限は [§1.4](#limits) | [付録 5.A](ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md)・`regression-catalog.txt` の `M6f-13` |
 | P6a〜P6e | 3D（`viewport-3d`） | [19](archive/19_engine_3d_plan_p6.md)・[機能計画 §3.4](ENGINE_FEATURE_PLAN.md#p6) |
 | P6f | MOD の要望の、3D の描く設定（合成・奥行き・書き方・ミップマップ・画像の一部の更新・霧の形）を CPU・GL・Vulkan に入れた。奥行きの既定を `LESS_EQUAL` に変えた。GL の 400 命令は 2.68 → 0.55 ms。GL のホストの奥行きのずらしが 3D に効く古い不具合も直した | [機能計画 §3.4](ENGINE_FEATURE_PLAN.md#p6f)・[付録 5.A](ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md)・`regression-catalog.txt` の `P6f` |
+| P6g | 3D の色を表示の値のまま計算する設定と、頂点の光で引く光の表を CPU・GL・Vulkan に入れた。設定を選ばない 15 場面は、3 つの描画器とも前の版と 1 画素も違わない。ホストの GPU のテクスチャは見送った | [機能計画 §3.4](ENGINE_FEATURE_PLAN.md#p6g)・[付録 5.A](ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md) |
 
 <a id="gates"></a>
 

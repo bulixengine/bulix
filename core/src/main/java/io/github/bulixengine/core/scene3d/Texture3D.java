@@ -6,9 +6,8 @@ import java.util.Arrays;
  * 3D 材質のベースカラー画像の 1 つの版。非事前乗算の sRGB の ARGB（行優先・先頭の行が画像の上 = {@code v = 0}）と、縮小した段。変えない:
  * 中身の書き換え（{@link #with}）は、同じ持ち場（{@link #slot}）の新しい版を作る。描画の側は持ち場で GPU のテクスチャを引き、版が違えば
  * 替わった升目だけを送る。
- * サンプリングは GPU と同じで、テクセルを線形の色にしてから補間する（テクセル中心 {@code +0.5}・端は最も外のテクセルへ張り付く）。
- * {@code nearest} なら最も近いテクセルをそのまま引く。縮小した段があれば、画面の画素の幅に合う 2 つの段の間を混ぜる（{@link #sample(float, float,
- * boolean, float, float[])}）。{@code repeat} のときは {@code fract(uv)} を取ってから同じ規則で引く（シェーダーと同じ式）。
+ * サンプリングは GPU と同じで、テクセルを計算の値（{@link WorkingColor}）にしてから補間する（テクセル中心 {@code +0.5}・端は最も外のテクセルへ張り付く）。
+ * {@code nearest} なら最も近いテクセルをそのまま引く。縮小した段があれば、画面の画素の幅に合う 2 つの段の間を混ぜる（{@link #sample}）。{@code repeat} のときは {@code fract(uv)} を取ってから同じ規則で引く（シェーダーと同じ式）。
  */
 public final class Texture3D {
     /** 段ごとの画素（0 が元の大きさ。板なら透明な 1 × 1）。 */
@@ -42,7 +41,7 @@ public final class Texture3D {
     public PanelPart panel() { return panel; }
 
     /**
-     * 描画器が描いた事前乗算の画素 {@code argb} を写さずに読む画像（中身は持ち主が書き換える。1 回の描画の間だけ使う）。線形の事前乗算の色で
+     * 描画器が描いた事前乗算の画素 {@code argb} を写さずに読む画像（中身は持ち主が書き換える。1 回の描画の間だけ使う）。計算の値の事前乗算の色で
      * 補間し、引いた後に不透明さで割る。
      */
     public static Texture3D premultiplied(int width, int height, int[] argb) {
@@ -50,12 +49,12 @@ public final class Texture3D {
     }
 
     /**
-     * 事前乗算（sRGB のまま掛けた）の画素 {@code p} を、GPU の sRGB のテクスチャに置く値へ: 線形の色に不透明さを掛け、sRGB に符号化する（読むと
-     * 線形の事前乗算の色になり、{@link #premultiplied} と同じ式で補間される）。
+     * 事前乗算（表示の値のまま掛けた）の画素 {@code p} を、GPU のテクスチャに置く値へ（読むと計算の値の事前乗算の色になり、{@link #premultiplied}
+     * と同じ式で補間される）: 線形の光の量で計算するなら、線形の色に不透明さを掛けて sRGB に符号化する。表示の値のままなら、そのまま。
      */
-    public static int linearPremultiplied(int p) {
+    public static int premultipliedTexel(int p, WorkingColor in) {
         int a = p >>> 24;
-        if (a == 255 || a == 0) return p;
+        if (a == 255 || a == 0 || in == WorkingColor.DISPLAY) return p;
         int out = a << 24;
         for (int s = 0; s <= 16; s += 8) out |= LinearColor.toSrgb8(premultipliedChannel(p, a, s)) << s;
         return out;
@@ -111,24 +110,27 @@ public final class Texture3D {
     public int argb(int x, int y) { return levels[0].argb(x, y); }
 
     /**
-     * {@code (u, v)} を引き、非事前乗算の線形の RGB と不透明さ（0〜1）を {@code out[0..3]} へ。{@code lod} は画面の画素 1 つが覆う元の画素の幅の
-     * 2 を底とする対数（0 以下なら元の大きさ）で、2 つの段の結果を混ぜる（{@code out} は 8 個。後ろの 4 個は作業用）。
+     * {@code (u, v)} を引き、非事前乗算の {@code in} の値の RGB と不透明さ（0〜1）を {@code out[0..3]} へ。{@code lod} は画面の画素 1 つが覆う元の
+     * 画素の幅の 2 を底とする対数（0 以下なら元の大きさ）で、2 つの段の結果を混ぜる（{@code out} は 8 個。後ろの 4 個は作業用）。
      */
-    public void sample(float u, float v, boolean repeat, float lod, float[] out) {
+    public void sample(float u, float v, boolean repeat, float lod, WorkingColor in, float[] out) {
         float at = Math.min(Math.max(lod, 0f), levels.length - 1);
         int k = (int) at;
         if (at > k) {
-            sample(levels[k + 1], u, v, repeat, out);
+            sample(levels[k + 1], u, v, repeat, in, out);
             System.arraycopy(out, 0, out, 4, 4);
         }
-        sample(levels[k], u, v, repeat, out);
+        sample(levels[k], u, v, repeat, in, out);
         if (at > k) for (int c = 0; c < 4; c++) out[c] += (out[4 + c] - out[c]) * (at - k);
     }
 
-    /** 元の大きさの段を引く。 */
-    public void sample(float u, float v, boolean repeat, float[] out) { sample(levels[0], u, v, repeat, out); }
+    /** この画像を {@link MaterialDesc#lightMap} として、空の光 {@code sky} とブロックの光 {@code block}（0〜1）で引く（元の大きさの段。シェーダの {@code efLightMap} と同じ式）。 */
+    public void sampleLight(float sky, float block, WorkingColor in, float[] out) {
+        int w = width(), h = height();
+        sample(levels[0], (block * (w - 1) + 0.5f) / w, (sky * (h - 1) + 0.5f) / h, false, in, out);
+    }
 
-    private void sample(TexelGrid from, float u, float v, boolean repeat, float[] out) {
+    private void sample(TexelGrid from, float u, float v, boolean repeat, WorkingColor in, float[] out) {
         int width = from.width(), height = from.height();
         if (repeat) {
             u -= (float) Math.floor(u);
@@ -136,7 +138,7 @@ public final class Texture3D {
         }
         if (nearest) {
             int p = from.argb(clamp((int) Math.floor(u * width), width), clamp((int) Math.floor(v * height), height));
-            for (int c = 0; c < 4; c++) out[c] = channel(p, c);
+            for (int c = 0; c < 4; c++) out[c] = channel(p, c, in);
             return;
         }
         float x = u * width - 0.5f, y = v * height - 0.5f;
@@ -145,17 +147,17 @@ public final class Texture3D {
         int xa = clamp(x0, width), xb = clamp(x0 + 1, width), ya = clamp(y0, height), yb = clamp(y0 + 1, height);
         int p00 = from.argb(xa, ya), p10 = from.argb(xb, ya), p01 = from.argb(xa, yb), p11 = from.argb(xb, yb);
         for (int c = 0; c < 4; c++) {
-            float top = channel(p00, c) * (1f - fx) + channel(p10, c) * fx;
-            float bot = channel(p01, c) * (1f - fx) + channel(p11, c) * fx;
+            float top = channel(p00, c, in) * (1f - fx) + channel(p10, c, in) * fx;
+            float bot = channel(p01, c, in) * (1f - fx) + channel(p11, c, in) * fx;
             out[c] = top * (1f - fy) + bot * fy;
         }
         if (premultiplied && out[3] > 0f) for (int c = 0; c < 3; c++) out[c] /= out[3];
     }
 
-    /** 画素 {@code p} の成分（0〜2 = 線形の赤・緑・青、3 = 不透明さ）。 */
-    private float channel(int p, int c) {
+    /** 画素 {@code p} の成分（0〜2 = {@code in} の値の赤・緑・青、3 = 不透明さ）。 */
+    private float channel(int p, int c, WorkingColor in) {
         if (c == 3) return (p >>> 24) / 255f;
-        return premultiplied && p >>> 24 != 255 ? premultipliedChannel(p, p >>> 24, 16 - 8 * c) : LinearColor.channel(p, 16 - 8 * c);
+        return premultiplied && p >>> 24 != 255 && in == WorkingColor.LINEAR ? premultipliedChannel(p, p >>> 24, 16 - 8 * c) : in.channel(p, 16 - 8 * c);
     }
 
     private static int clamp(int i, int n) { return i < 0 ? 0 : Math.min(i, n - 1); }
