@@ -134,14 +134,14 @@ class Scene3DCoreTest {
         assertEquals(1201, plan.instanceCount());
         assertEquals(2, plan.batchCount());
 
-        assertEquals(BlendMode3D.OPAQUE, plan.batchBlend(0));
+        assertEquals(BlendMode3D.OPAQUE, plan.batchLook(0).blendMode());
         assertEquals(0, plan.batchFirst(0));
         assertEquals(1200, plan.batchSize(0));
 
-        assertEquals(BlendMode3D.TRANSPARENT, plan.batchBlend(1));
+        assertEquals(BlendMode3D.TRANSPARENT, plan.batchLook(1).blendMode());
         assertEquals(1200, plan.batchFirst(1));
         assertEquals(1, plan.batchSize(1));
-        assertTrue(plan.batchDoubleSided(1));
+        assertTrue(plan.batchLook(1).doubleSided());
 
         // CPU シャドウ側 PersistentVramBuffer に 128B/インスタンスでパックして中身を検証
         PersistentVramBuffer vram = new PersistentVramBuffer(InstancedBatcher.INSTANCE_STRIDE_BYTES, 1300, (PersistentVramBuffer.Device) null);

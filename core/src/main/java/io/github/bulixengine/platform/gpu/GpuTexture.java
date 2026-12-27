@@ -20,6 +20,11 @@ public interface GpuTexture extends AutoCloseable {
 
     TextureFormat format();
 
+    /** 段の数（{@link TextureDesc#mipLevels}）。 */
+    default int mipLevels() {
+        return 1;
+    }
+
     /** 使う範囲の幅（{@link #use}。既定は物理寸法）。 */
     default int usedWidth() {
         return width();
@@ -54,7 +59,7 @@ public interface GpuTexture extends AutoCloseable {
 
     /** {@link GpuDevice#createImage} の引数を確かめ、中身のバイトを返す（実装の共通の検査）。 */
     static int checkImage(TextureDesc desc, java.nio.ByteBuffer pixels) {
-        if (desc.format() != TextureFormat.RGBA8 && desc.format() != TextureFormat.RGBA8_SRGB || desc.samples() > 1 || desc.renderTarget()) {
+        if (desc.format() != TextureFormat.RGBA8 && desc.format() != TextureFormat.RGBA8_SRGB || desc.samples() > 1 || desc.renderTarget() || desc.mipLevels() > 1) {
             throw new IllegalArgumentException("書き換えない画像にできない: " + desc);
         }
         int bytes = Math.multiplyExact(Math.multiplyExact(desc.width(), desc.height()), 4);
@@ -75,6 +80,19 @@ public interface GpuTexture extends AutoCloseable {
         int uw = t.usedWidth(), uh = t.usedHeight();
         if (x < 0 || y < 0 || w < 0 || h < 0 || x + w > uw || y + h > uh) {
             throw new IllegalArgumentException("領域がテクスチャの外: " + x + "," + y + " " + w + "x" + h + " in " + uw + "x" + uh);
+        }
+    }
+
+    /** 段 {@code level} の領域を確かめる（段 0 は {@link #checkRegion(GpuTexture, int, int, int, int)} と同じ）。 */
+    static void checkRegion(GpuTexture t, int level, int x, int y, int w, int h) {
+        if (level < 0 || level >= t.mipLevels()) throw new IllegalArgumentException("無い段: " + level + " / " + t.mipLevels());
+        if (level == 0) {
+            checkRegion(t, x, y, w, h);
+            return;
+        }
+        int lw = Math.max(1, t.width() >> level), lh = Math.max(1, t.height() >> level);
+        if (x < 0 || y < 0 || w < 0 || h < 0 || x + w > lw || y + h > lh) {
+            throw new IllegalArgumentException("領域が段 " + level + " の外: " + x + "," + y + " " + w + "x" + h + " in " + lw + "x" + lh);
         }
     }
 

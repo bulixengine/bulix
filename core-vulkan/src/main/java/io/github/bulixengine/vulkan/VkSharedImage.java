@@ -31,8 +31,8 @@ final class VkSharedImage {
         this.by = ctx;
         try {
             this.image = VkTexture.image(ctx, stack, names, () -> by, w, h, vkFormat, 1,
-                    VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT);
-            this.view = VkTexture.view(ctx, stack, names, () -> by, image, vkFormat, VK_IMAGE_ASPECT_COLOR_BIT);
+                    VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, 1);
+            this.view = VkTexture.view(ctx, stack, names, () -> by, image, vkFormat, VK_IMAGE_ASPECT_COLOR_BIT, 1);
         } catch (RuntimeException | Error e) {
             names.closeAfter(e);
             throw e;

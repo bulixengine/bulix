@@ -1,4 +1,5 @@
 package io.github.bulixengine.vulkan;
+import io.github.bulixengine.platform.gpu.BlendOp;
 import io.github.bulixengine.platform.gpu.LoadOp;
 import io.github.bulixengine.platform.gpu.TextureDesc;
 
@@ -75,7 +76,7 @@ class VkDeviceContractTest extends GpuDeviceContract {
         try {
             GpuTexture src = vk.createTexture(TextureDesc.rgba8(8, 8, true)), dst = vk.createTexture(TextureDesc.rgba8(8, 8, true));
             clear(vk, src, 0xFF00FF00, null);
-            GpuPipeline p = vk.createPipeline(new PipelineDesc(ShaderPrograms.byId("tex"), true, false));
+            GpuPipeline p = vk.createPipeline(new PipelineDesc(ShaderPrograms.byId("tex"), BlendOp.PREMULTIPLIED));
             ByteBuffer u = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder());
             u.putFloat(0).putFloat(0).putFloat(8).putFloat(8).putFloat(8).putFloat(8).putFloat(1f).flip();
             GpuBindings all = new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, u);

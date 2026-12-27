@@ -291,6 +291,7 @@ main.setCamera(camera);                                    // a camera of that s
 <tr><td><code>&lt;mesh-3d&gt;</code>, <code>&lt;group-3d&gt;</code>, <code>src="model.glb"</code></td><td><code>Scene.createMesh</code>, <code>createGroup</code>, <code>loadGltf</code>, then <code>add</code></td></tr>
 <tr><td><code>&lt;camera-3d&gt;</code>, <code>&lt;light-3d&gt;</code></td><td><code>Scene.createPerspectiveCamera</code>, <code>createDirectionalLight</code> and the other factories</td></tr>
 <tr><td><code>&lt;ui-panel-3d&gt;</code></td><td><code>Scene.createPanel()</code>; put your HTML into <code>Panel3D.getElement()</code></td></tr>
+<tr><td>A surface at exactly the same depth as one already drawn was skipped</td><td>It is drawn on top (<code>DepthFunc.LESS_EQUAL</code>, as in Three.js); <code>Material.setDepthFunc(DepthFunc.LESS)</code> restores the old rule</td></tr>
 </tbody>
 </table>
 <p>A scene no longer ends when its element leaves the document. It lives, and its

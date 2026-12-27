@@ -54,8 +54,8 @@ public final class Scene3DSnapshot {
     }
 
     /** 画像 {@code image} を貼った材質があるか。 */
-    boolean uses(Texture3D image) {
-        for (MaterialDesc m : materials) if (m.baseColorMap() == image) return true;
+    boolean uses(TextureSlot image) {
+        for (MaterialDesc m : materials) if (m.baseColorMap() != null && m.baseColorMap().slot() == image) return true;
         return false;
     }
 
@@ -116,9 +116,9 @@ public final class Scene3DSnapshot {
         return materials[id >= 0 && id < materials.length ? id : 0];
     }
 
-    /** ノード {@code i} が影を落とすか（半透明の物は落とさない）。 */
+    /** ノード {@code i} が影を落とすか（透ける物は落とさない。色を書かない物は落とす）。 */
     public boolean castsShadow(int i) {
-        return (nodes[i >> SHIFT].casts >>> (i & LANE) & 1L) != 0 && material(i).blendMode() != BlendMode3D.TRANSPARENT;
+        return (nodes[i >> SHIFT].casts >>> (i & LANE) & 1L) != 0 && !material(i).blended();
     }
 
     /** ノード {@code i} が影を受けるか。 */

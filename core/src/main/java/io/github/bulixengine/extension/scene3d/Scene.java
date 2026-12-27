@@ -113,6 +113,10 @@ public interface Scene extends SceneNode {
      */
     void setFog(int rgb, double near, double far);
 
+    /** 同上で、距離を {@code shape} で測る（正投影のカメラは、形に依らず奥行きで測る）。 */
+    @ApiStatus.AvailableSince("2.0")
+    void setFog(int rgb, double near, double far, FogShape shape);
+
     /** 霧をやめる。 */
     void clearFog();
 

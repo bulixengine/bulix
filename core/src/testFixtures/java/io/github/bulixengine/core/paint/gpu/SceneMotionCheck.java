@@ -17,6 +17,8 @@ import io.github.bulixengine.core.scene3d.Skeleton3D;
 import io.github.bulixengine.core.scene3d.SkinPart;
 import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 import io.github.bulixengine.core.scene3d.ViewportState;
+import io.github.bulixengine.platform.gpu.BlendOp;
+import io.github.bulixengine.platform.gpu.CompareOp;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 
 /**
@@ -249,8 +251,13 @@ public final class SceneMotionCheck {
         ViewportState v = TestScenes.of(new Scene3DWorld(1));
         Scene3DWorld w = v.world();
         v.camera().lookAt(0, 0, 9f, 0, 0, 0, 0, 1, 0);
-        MaterialDesc ground = w.materials().register(0xFFC0C0C0, 0f, 1f, 0, 0f, null, false, false);
-        for (int i = 0; i < count; i++) add(w, w.geometry().createBox(0.2f, 0.2f, 0.2f + 0.001f * i), ground, i % 9 * 0.3f - 1.2f, i / 9 * 0.3f - 1.2f, 0);
+        MaterialDesc[] looks = new MaterialDesc[5]; // 命令ごとに GL の状態が変わる（P6f）
+        for (int k = 0; k < looks.length; k++) {
+            looks[k] = w.materials().register(0xFFC0C0C0, 0f, 1f, 0, 0f, null, false, false);
+            w.materials().replace(looks[k].materialId(), looks[k].withState(looks[k].state().withOffset(k, -k).withDepthWrite(k != 2)
+                    .withBlending(k == 3 ? BlendOp.ADDITIVE : BlendOp.PREMULTIPLIED).withDepthFunc(k == 4 ? CompareOp.ALWAYS : CompareOp.LESS_EQUAL)));
+        }
+        for (int i = 0; i < count; i++) add(w, w.geometry().createBox(0.2f, 0.2f, 0.2f + 0.001f * i), looks[i % looks.length], i % 9 * 0.3f - 1.2f, i / 9 * 0.3f - 1.2f, 0);
         return v.snapshot();
     }
 

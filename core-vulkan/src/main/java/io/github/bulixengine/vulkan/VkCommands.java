@@ -88,10 +88,10 @@ final class VkCommands {
         }
     }
 
-    /** {@code VkImageSubresourceRange}（mip 0・層 0 の 1 つずつ）を {@code at} に書く。 */
+    /** {@code VkImageSubresourceRange}（全ての段・層 0）を {@code at} に書く。 */
     static void subresourceRange(MemorySegment s, long at, int aspectMask) {
         putInt(s, at + VkImageSubresourceRange.aspectMask, aspectMask);
-        putInt(s, at + VkImageSubresourceRange.levelCount, 1);
+        putInt(s, at + VkImageSubresourceRange.levelCount, VK_REMAINING_MIP_LEVELS);
         putInt(s, at + VkImageSubresourceRange.layerCount, 1);
     }
 

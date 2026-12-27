@@ -834,3 +834,6 @@ M6f-13 | StretchedImageTest#aSinglePixelFillsTheWholeBox,StretchedImageTest#theB
 M6f-13 | VisibleBoundsTest#agreesWithChromeAndWithTheObserver | IntersectionObserver が変形を無視し、包含ブロックでない祖先の overflow も掛け、clip-path は掛けなかった: 変形で画面へ入った要素が見えないまま、切られない絶対配置の要素が隠れたままだった
 M6f-13 | MediaLoadsChromeParityTest#everyRowOfTheTableMatches,ImageLoadEventsTest#anAnswerAfterAnErrorIsALoad | 画像の load・error と動画の error が無く、壊れた画像・無い画像を頁が知れなかった
 M6f-13 | HostFontCanvasTest#textIsMeasuredPlacedAndColoured,HostFontCanvasTest#aFontThatCannotRasterizeIsReportedOnce | ホストの書体の文字を canvas へ描くと、寸法は答えるのに何も描かれず、知らせも無かった
+P6f | GlDeviceDrawTest#theHostsPolygonOffsetDoesNotMoveOurDepth,GlPassStateTest#theStateOfADrawDoesNotDependOnTheDrawsBeforeIt | GL のホストが奥行きのずらし（GL_POLYGON_OFFSET_FILL）を入れたままだと、3D の面の奥行きもずれて場面が消えた: 描くときのずらしを毎回決め、触ったフレームの終わりにホストの値へ戻す
+P6f | SceneMaterialTest#everySettingDrawsTheColorOfItsFormula,GlSceneMaterialTest#everySettingDrawsTheColorOfItsFormula,VkSceneMaterialTest#everySettingDrawsTheColorOfItsFormula | 同じ平面に後から重ねた切り抜き・半透明の面（草の側面・旗の柄）が、奥行きの比べ方が LESS なので描かれなかった: 既定を LESS_EQUAL にした
+P6f | GlPassStateTest#anotherDrawOnlySetsWhatChanged | GL の装置が描く命令ごとに状態を全て設定し直し、400 命令の場面の描画に 2.7 ms かかった: 続く命令では、前の命令から変わったものだけを設定する

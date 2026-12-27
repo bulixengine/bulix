@@ -1,4 +1,6 @@
 package io.github.bulixengine.gl;
+import io.github.bulixengine.platform.gpu.CompareOp;
+import io.github.bulixengine.platform.gpu.BlendOp;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
@@ -111,7 +113,7 @@ class GlDeviceDrawTest {
     void drawsTheSelectedRegionOfTheSourceAtTheSamePosition() {
         GlDevice d = open();
         GpuTexture src = source(d), dst = d.createTexture(TextureDesc.rgba8(8, 8, true));
-        GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), true, false));
+        GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), BlendOp.PREMULTIPLIED));
         GpuFrame f = d.beginFrame();
         GpuPass pass = f.beginPass(dst, LoadOp.CLEAR, 0x00000000, null);
         pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(1, 1, 7, 7, 8, 8, 1f)));
@@ -131,7 +133,7 @@ class GlDeviceDrawTest {
     void opacityScalesThePremultipliedColor() {
         GlDevice d = open();
         GpuTexture src = source(d), dst = d.createTexture(TextureDesc.rgba8(8, 8, true));
-        GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), true, false));
+        GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), BlendOp.PREMULTIPLIED));
         GpuFrame f = d.beginFrame();
         GpuPass pass = f.beginPass(dst, LoadOp.CLEAR, 0x00000000, null);
         pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(0, 0, 8, 8, 8, 8, 0.5f)));
@@ -148,8 +150,8 @@ class GlDeviceDrawTest {
     void premultipliedBlendComposesOverWhatIsThere() {
         GlDevice d = open();
         GpuTexture src = source(d), dst = d.createTexture(TextureDesc.rgba8(8, 8, true));
-        GpuPipeline over = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), true, false));
-        GpuPipeline replace = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), false, false));
+        GpuPipeline over = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), BlendOp.PREMULTIPLIED));
+        GpuPipeline replace = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), BlendOp.NONE));
         GpuFrame f = d.beginFrame();
         GpuPass pass = f.beginPass(dst, LoadOp.CLEAR, 0xFF0000FF, null); // 不透明な青
         pass.bind(over, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(0, 0, 8, 8, 8, 8, 0.5f)));
@@ -180,7 +182,7 @@ class GlDeviceDrawTest {
     void rowsAreStoredTopDownLikeVulkan() {
         GlDevice d = open();
         GpuTexture src = source(d), dst = d.createTexture(TextureDesc.rgba8(8, 8, true));
-        GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), true, false));
+        GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), BlendOp.PREMULTIPLIED));
         GpuFrame f = d.beginFrame();
         GpuPass pass = f.beginPass(dst, LoadOp.CLEAR, 0x00000000, new int[]{0, 0, 8, 4}); // 上の半分だけ
         pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(0, 0, 8, 8, 8, 8, 1f)));
@@ -202,7 +204,7 @@ class GlDeviceDrawTest {
     void drawingRestoresTheHostGlState() {
         GlDevice d = open();
         GpuTexture src = source(d), dst = d.createTexture(TextureDesc.rgba8(8, 8, true));
-        GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), true, true));
+        GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), BlendOp.PREMULTIPLIED, CompareOp.LESS, false, true, CullMode.NONE, VertexLayout.NONE));
         int hostProgram = GL20.glCreateProgram();
         int hv = GL20.glCreateShader(GL20.GL_VERTEX_SHADER), hf = GL20.glCreateShader(GL20.GL_FRAGMENT_SHADER);
         GL20.glShaderSource(hv, "#version 150\nvoid main() { gl_Position = vec4(0.0); }\n");
@@ -252,7 +254,7 @@ class GlDeviceDrawTest {
     void baseInstanceIsRefusedOnGl32() {
         GlDevice d = open();
         GpuTexture src = source(d), dst = d.createTexture(TextureDesc.rgba8(8, 8, true));
-        GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), true, false));
+        GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), BlendOp.PREMULTIPLIED));
         GpuFrame f = d.beginFrame();
         GpuPass pass = f.beginPass(dst, LoadOp.LOAD, 0, null);
         pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(0, 0, 8, 8, 8, 8, 1f)));
@@ -270,7 +272,7 @@ class GlDeviceDrawTest {
         GpuTexture msaa = d.createTexture(new TextureDesc(
                 8, 8, TextureFormat.RGBA8, true, samples, FilterMode.NEAREST));
         GpuTexture resolved = d.createTexture(TextureDesc.rgba8(8, 8, true));
-        GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), true, false));
+        GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), BlendOp.PREMULTIPLIED));
         GpuFrame f = d.beginFrame();
         GpuPass pass = f.beginPass(msaa, LoadOp.CLEAR, 0x00000000, null);
         pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, uniforms(0, 0, 8, 8, 8, 8, 1f)));
@@ -348,7 +350,7 @@ class GlDeviceDrawTest {
         GpuTexture color = d.createTexture(TextureDesc.rgba8(8, 8, true));
         GpuTexture depth = d.createTexture(new TextureDesc(8, 8, TextureFormat.DEPTH24, true, 1, FilterMode.NEAREST));
         GpuTexture white = d.createTexture(TextureDesc.rgba8(1, 1, false));
-        GpuPipeline p = d.createPipeline(new PipelineDesc(ShaderPrograms.byId("scene3d"), false, true, true, CullMode.NONE, VertexLayout.SCENE3D));
+        GpuPipeline p = d.createPipeline(new PipelineDesc(ShaderPrograms.byId("scene3d"), BlendOp.NONE, CompareOp.LESS, true, true, CullMode.NONE, VertexLayout.SCENE3D));
         GpuBuffer ib = quadIndices(d), inst = d.createBuffer(new BufferDesc(128, BufferUsage.RECORD));
         putUnlitInstance(inst.map().duplicate().order(ByteOrder.nativeOrder()), 0, 0xFF00FF00);
         inst.markDirty(0, 128);
@@ -368,6 +370,36 @@ class GlDeviceDrawTest {
         for (AutoCloseable c : new AutoCloseable[] {inst, ib, p, white, depth, color}) assertDoesNotThrow(c::close);
     }
 
+    /** ホストが奥行きのずらしを入れたままでも、3D の描き方に混ざらず、フレームの後は元のまま。 */
+    @Test
+    void theHostsPolygonOffsetDoesNotMoveOurDepth() {
+        GlDevice d = open();
+        GpuTexture color = d.createTexture(TextureDesc.rgba8(8, 8, true)), one = d.createTexture(TextureDesc.rgba8(1, 1, false));
+        GpuTexture depth = d.createTexture(new TextureDesc(8, 8, TextureFormat.DEPTH24, true, 1, FilterMode.NEAREST));
+        GpuPipeline p = d.createPipeline(new PipelineDesc(ShaderPrograms.byId("scene3d"), BlendOp.NONE, CompareOp.LESS, true, true, CullMode.NONE, VertexLayout.SCENE3D));
+        GpuBuffer vb = quad(d, 1), ib = quadIndices(d), inst = d.createBuffer(new BufferDesc(128, BufferUsage.RECORD));
+        putUnlitInstance(inst.map().duplicate().order(ByteOrder.nativeOrder()), 0, 0xFF00FF00);
+        inst.markDirty(0, 128);
+        GL11.glEnable(GL11.GL_POLYGON_OFFSET_FILL);
+        GL11.glPolygonOffset(0f, 1 << 24); // 奥行きの幅の全部: 混ざれば、どの面も消した奥行きより手前でなくなる
+        try {
+            GpuFrame f = d.beginFrame();
+            GpuPass pass = f.beginPass(color, depth, LoadOp.CLEAR, 0, 1.0f, null);
+            pass.bind(p, new GpuBindings(new GpuBuffer[] {inst, inst}, new GpuTexture[] {one, one}, scene3dUniforms(0)));
+            pass.bindMesh(vb, ib);
+            pass.drawIndexedInstanced(6, 0L, 1, 0, 0);
+            pass.end();
+            f.end();
+            assertEquals(0x00FF00FF, px(read(d, color, 8, 8), 8, 4, 4));
+            assertTrue(GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL));
+            assertEquals(1 << 24, GL11.glGetFloat(GL11.GL_POLYGON_OFFSET_UNITS));
+        } finally {
+            GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
+            GL11.glPolygonOffset(0f, 0f);
+        }
+        for (AutoCloseable c : new AutoCloseable[] {inst, ib, vb, p, depth, one, color}) assertDoesNotThrow(c::close);
+    }
+
     @Test
     void depth24OcclusionKeepsCloserMeshFragment() {
         GlDevice d = open();
@@ -375,7 +407,7 @@ class GlDeviceDrawTest {
         GpuTexture depth = d.createTexture(new TextureDesc(
                 8, 8, TextureFormat.DEPTH24, true, 1, FilterMode.NEAREST));
         GpuPipeline p = d.createPipeline(new PipelineDesc(
-                io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("scene3d"), false, true, true, CullMode.NONE, VertexLayout.SCENE3D));
+                io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("scene3d"), BlendOp.NONE, CompareOp.LESS, true, true, CullMode.NONE, VertexLayout.SCENE3D));
 
         GpuBuffer vb = quad(d, 1), ib = quadIndices(d);
 

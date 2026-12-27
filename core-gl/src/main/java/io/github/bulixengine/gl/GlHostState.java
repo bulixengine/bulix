@@ -49,6 +49,8 @@ final class GlHostState {
     private final int[] prevUnitBufTex = new int[UNITS];
     private int touched2dMask;
     private int touchedBufMask;
+    private boolean prevOffset, touchedOffset, knownOffset;
+    private final float[] prevOffsetFactor = new float[1], prevOffsetUnits = new float[1];
     private boolean saved;
     private int known2dMask, knownBufMask;
     /** {@link #restore} の間の、最初の失敗。 */
@@ -62,9 +64,11 @@ final class GlHostState {
     void capture(boolean exclusive) {
         touched2dMask = 0;
         touchedBufMask = 0;
+        touchedOffset = false;
         if (!exclusive || !saved) {
             known2dMask = 0;
             knownBufMask = 0;
+            knownOffset = false;
             saved = false;
             prevReadFbo = gl.glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
             prevDrawFbo = gl.glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
@@ -141,6 +145,18 @@ final class GlHostState {
         touchedBufMask |= bit;
     }
 
+    /** 奥行きのずらしを、このフレームで初めて触る前に覚える（3D を描くフレームだけ）。 */
+    void saveOffset(boolean exclusive) {
+        if (touchedOffset) return;
+        if (!exclusive || !knownOffset) {
+            prevOffset = gl.glIsEnabled(GL_POLYGON_OFFSET_FILL);
+            gl.glGetFloatv(GL_POLYGON_OFFSET_FACTOR, prevOffsetFactor);
+            gl.glGetFloatv(GL_POLYGON_OFFSET_UNITS, prevOffsetUnits);
+            knownOffset = true;
+        }
+        touchedOffset = true;
+    }
+
     /**
      * フレームの終わり: 覚えた状態へ戻して命令を流す。1 つが投げても残りを戻す。{@code cause}（フレームの中の失敗）があれば失敗をそれに添えて
      * 投げず、無ければ戻し終えてから最初の失敗を投げる。
@@ -154,6 +170,10 @@ final class GlHostState {
             if (image) put(UNIT_IMAGE, u);
             if (buffer) put(UNIT_BUFFER, u);
         }
+        if (touchedOffset) {
+            put(OFFSET_ON, 0);
+            put(OFFSET, 0);
+        }
         for (int k = UNIT_BUFFER + 1; k <= LAST; k++) put(k, 0);
         Throwable first = failure;
         failure = null;
@@ -162,8 +182,8 @@ final class GlHostState {
         throw (RuntimeException) first;
     }
 
-    /** {@link #put} の番号: テクスチャのユニットの分（ユニットを選ぶ・2D・バッファ）と、最後。前後は戻す順。 */
-    private static final int UNIT = 9, UNIT_IMAGE = 10, UNIT_BUFFER = 11, LAST = 31;
+    /** {@link #put} の番号: テクスチャのユニットの分（ユニットを選ぶ・2D・バッファ）と、最後。前後は戻す順。奥行きのずらしは触ったときだけ戻す。 */
+    private static final int UNIT = 9, UNIT_IMAGE = 10, UNIT_BUFFER = 11, LAST = 31, OFFSET_ON = 32, OFFSET = 33;
 
     /** 覚えた状態の 1 つ（{@code k} 番目）を戻す。投げたら覚えて続ける。 */
     private void put(int k, int u) {
@@ -200,6 +220,8 @@ final class GlHostState {
                 case 28 -> gl.glFrontFace(prevFrontFace);
                 case 29 -> gl.glClearColor(prevClear[0], prevClear[1], prevClear[2], prevClear[3]);
                 case 30 -> gl.glColorMask(prevMask[0], prevMask[1], prevMask[2], prevMask[3]);
+                case OFFSET_ON -> set(GL_POLYGON_OFFSET_FILL, prevOffset);
+                case OFFSET -> gl.glPolygonOffset(prevOffsetFactor[0], prevOffsetUnits[0]);
                 default -> gl.glFlush();
             }
         } catch (RuntimeException | Error e) {

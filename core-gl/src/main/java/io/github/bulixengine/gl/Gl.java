@@ -35,6 +35,7 @@ public final class Gl {
     public static final int GL_DEPTH_TEST = 0xB71;
     public static final int GL_DEPTH_WRITEMASK = 0xB72;
     public static final int GL_DRAW_FRAMEBUFFER = 0x8CA9;
+    public static final int GL_DST_COLOR = 0x306;
     public static final int GL_DRAW_FRAMEBUFFER_BINDING = 0x8CA6;
     public static final int GL_DYNAMIC_DRAW = 0x88E8;
     public static final int GL_ELEMENT_ARRAY_BUFFER = 0x8893;
@@ -48,8 +49,8 @@ public final class Gl {
     public static final int GL_FRONT_FACE = 0xB46;
     public static final int GL_HALF_FLOAT = 0x140B;
     public static final int GL_INVALID_INDEX = 0xFFFFFFFF;
-    public static final int GL_LESS = 0x201;
     public static final int GL_LINEAR = 0x2601;
+    public static final int GL_LINEAR_MIPMAP_LINEAR = 0x2703;
     public static final int GL_LINK_STATUS = 0x8B82;
     public static final int GL_MAP_COHERENT_BIT = 0x80;
     public static final int GL_MAP_PERSISTENT_BIT = 0x40;
@@ -58,10 +59,16 @@ public final class Gl {
     public static final int GL_MAX_TEXTURE_BUFFER_SIZE = 0x8C2B;
     public static final int GL_MAX_TEXTURE_SIZE = 0xD33;
     public static final int GL_NEAREST = 0x2600;
+    public static final int GL_NEAREST_MIPMAP_LINEAR = 0x2702;
+    /** 奥行きの比べ方の最初の値（続きは {@code CompareOp} の並び）。 */
+    public static final int GL_NEVER = 0x200;
     public static final int GL_ONE = 0x1;
     public static final int GL_ONE_MINUS_SRC_ALPHA = 0x303;
     public static final int GL_PACK_ALIGNMENT = 0xD05;
     public static final int GL_PACK_ROW_LENGTH = 0xD02;
+    public static final int GL_POLYGON_OFFSET_FACTOR = 0x8038;
+    public static final int GL_POLYGON_OFFSET_FILL = 0x8037;
+    public static final int GL_POLYGON_OFFSET_UNITS = 0x2A00;
     public static final int GL_QUERY_RESULT = 0x8866;
     public static final int GL_QUERY_RESULT_AVAILABLE = 0x8867;
     public static final int GL_R16F = 0x822D;
@@ -90,6 +97,7 @@ public final class Gl {
     public static final int GL_TEXTURE_BINDING_BUFFER = 0x8C2C;
     public static final int GL_TEXTURE_BUFFER = 0x8C2A;
     public static final int GL_TEXTURE_MAG_FILTER = 0x2800;
+    public static final int GL_TEXTURE_MAX_LEVEL = 0x813D;
     public static final int GL_TEXTURE_MIN_FILTER = 0x2801;
     public static final int GL_TEXTURE_WRAP_S = 0x2802;
     public static final int GL_TEXTURE_WRAP_T = 0x2803;
@@ -107,6 +115,7 @@ public final class Gl {
     public static final int GL_VERTEX_SHADER = 0x8B31;
     public static final int GL_VIEWPORT = 0xBA2;
     public static final int GL_WAIT_FAILED = 0x911D;
+    public static final int GL_ZERO = 0x0;
     /** {@code glWaitSync} の待ち時間（64 ビットの全ビット 1）。 */
     public static final long GL_TIMEOUT_IGNORED = 0xFFFF_FFFF_FFFF_FFFFL;
 }

@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.paint.gpu;
 
+import io.github.bulixengine.platform.gpu.BlendOp;
 import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
 import io.github.bulixengine.core.scene3d.Bloom3D;
 import io.github.bulixengine.core.scene3d.LinearColor;
@@ -34,7 +35,7 @@ final class Scene3DPost implements AutoCloseable {
 
     Scene3DPost(GpuDevice device) {
         this.device = device;
-        this.pipeline = device.createPipeline(new PipelineDesc(ShaderPrograms.SCENE3D_POST, false, false));
+        this.pipeline = device.createPipeline(new PipelineDesc(ShaderPrograms.SCENE3D_POST, BlendOp.NONE));
     }
 
     /** 1 つの描画先の、仕上げのパスの列（大きさかブルームの段の数が変わったら作り直す）。 */

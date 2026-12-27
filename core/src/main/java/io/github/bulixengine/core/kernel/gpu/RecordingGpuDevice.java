@@ -23,11 +23,12 @@ public final class RecordingGpuDevice implements GpuDevice {
         /** {@code scissor} は鋏の矩形の列（{@code {x, y, 幅, 高さ}} を 1 つ以上。全面なら描画先の大きさの 1 つ）。 */
         record BeginPass(int targetWidth, int targetHeight, LoadOp load, int clearArgb, int[] scissor) implements Command { }
         record Bind(String shaderId, int recordBuffers, int textures) implements Command { }
+        record DepthBias(float factor, float units) implements Command { }
         record BindMesh() implements Command { }
         record Draw(int vertexCount, int instanceCount, int baseInstance) implements Command { }
         record DrawIndexed(int indexCount, long indexOffsetBytes, int instanceCount, int baseVertex, int baseInstance) implements Command { }
         record EndPass() implements Command { }
-        record Upload(int x, int y, int w, int h) implements Command { }
+        record Upload(int level, int x, int y, int w, int h) implements Command { }
         record Copy(int[] region) implements Command { }
         record Readback(int[] region) implements Command { }
         record EndFrame(int frame) implements Command { }
@@ -109,7 +110,7 @@ public final class RecordingGpuDevice implements GpuDevice {
         }
         log.add(new Command.CreateTexture(desc.width(), desc.height(), desc.format(), desc.renderTarget()));
         liveTextures++;
-        return new Texture(desc.width(), desc.height(), desc.format(), 0, desc.samples(), desc.renderTarget(), true);
+        return new Texture(desc.width(), desc.height(), desc.format(), 0, desc.samples(), desc.mipLevels(), desc.renderTarget(), true);
     }
 
     /** 画像を分け合う組を決める（試験: 2 つの装置に同じ鍵を渡す）。 */
@@ -130,7 +131,7 @@ public final class RecordingGpuDevice implements GpuDevice {
         Texture t = (Texture) createTexture(desc);
         pixels.get(pixels.position(), t.contents());
         t.image = true;
-        log.add(new Command.Upload(0, 0, desc.width(), desc.height()));
+        log.add(new Command.Upload(0, 0, 0, desc.width(), desc.height()));
         return t;
     }
 
@@ -147,7 +148,7 @@ public final class RecordingGpuDevice implements GpuDevice {
 
     @Override
     public GpuTexture wrapExternal(long nativeHandle, int width, int height) {
-        return new Texture(width, height, TextureFormat.RGBA8, nativeHandle, 1, false, false);
+        return new Texture(width, height, TextureFormat.RGBA8, nativeHandle, 1, 1, false, false);
     }
 
     @Override
@@ -205,6 +206,7 @@ public final class RecordingGpuDevice implements GpuDevice {
     private final class Texture implements GpuTexture {
         /** 物理寸法の幅（画素の行の長さ）と高さ。 */
         final int pw, ph, samples;
+        private final int levels;
         /** 使う範囲（M9-2H。{@link GpuTexture#use}。上端の原点の側。命令はこの大きさのテクスチャとして扱う）。 */
         int w, h;
         final boolean renderTarget, counted;
@@ -222,17 +224,19 @@ public final class RecordingGpuDevice implements GpuDevice {
             this.ph = this.h = of.ph;
             this.counted = true;
             this.samples = 1;
+            this.levels = 1;
             this.renderTarget = false;
             this.format = of.format;
             this.handle = of.handle;
             this.pixels = of.pixels;
         }
 
-        Texture(int w, int h, TextureFormat format, long handle, int samples, boolean renderTarget, boolean counted) {
+        Texture(int w, int h, TextureFormat format, long handle, int samples, int levels, boolean renderTarget, boolean counted) {
             this.pw = this.w = w;
             this.ph = this.h = h;
             this.counted = counted;
             this.samples = samples;
+            this.levels = levels;
             this.renderTarget = renderTarget;
             this.format = format;
             this.handle = handle;
@@ -259,6 +263,7 @@ public final class RecordingGpuDevice implements GpuDevice {
         @Override public int usedWidth() { return w; }
         @Override public int usedHeight() { return h; }
         @Override public TextureFormat format() { return format; }
+        @Override public int mipLevels() { return levels; }
 
         @Override
         public void use(int w, int h) {
@@ -337,19 +342,19 @@ public final class RecordingGpuDevice implements GpuDevice {
         }
 
         @Override
-        public void upload(GpuTexture dst, int x, int y, int w, int h, ByteBuffer src) {
+        public void upload(GpuTexture dst, int level, int x, int y, int w, int h, ByteBuffer src) {
             live();
             Texture t = ((Texture) dst).writable();
             t.open();
-            GpuTexture.checkRegion(t, x, y, w, h);
+            GpuTexture.checkRegion(t, level, x, y, w, h);
             int bpp = t.format.bytesPerPixel, row = w * bpp;
             if (src.remaining() < row * h) throw new IllegalArgumentException("画素が足りない: " + src.remaining() + " < " + row * h);
             byte[] px = t.contents();
             ByteBuffer s = src.duplicate();
-            for (int yy = 0; yy < h; yy++) {
+            for (int yy = 0; level == 0 && yy < h; yy++) { // 縮小した段は、命令だけを記録する
                 s.get(px, ((y + yy) * t.pw + x) * bpp, row);
             }
-            log.add(new Command.Upload(x, y, w, h));
+            log.add(new Command.Upload(level, x, y, w, h));
         }
 
         @Override
@@ -401,6 +406,12 @@ public final class RecordingGpuDevice implements GpuDevice {
         private final class Pass implements GpuPass {
             private boolean bound;
             private boolean done;
+
+            @Override
+            public void depthBias(float factor, float units) {
+                if (done) throw new IllegalStateException("終えたパス");
+                log.add(new Command.DepthBias(factor, units));
+            }
 
             @Override
             public void bind(GpuPipeline pipeline, GpuBindings bindings) {

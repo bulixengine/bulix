@@ -9,6 +9,7 @@ import static java.lang.foreign.ValueLayout.JAVA_BYTE;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.platform.gpu.BlendOp;
 import io.github.bulixengine.platform.gpu.CullMode;
 import io.github.bulixengine.platform.gpu.LoadOp;
 import io.github.bulixengine.platform.gpu.PipelineDesc;
@@ -39,24 +40,26 @@ final class VkPipelines implements AutoCloseable {
     private static final class PipelineKey {
         PipelineDesc desc;
         int colorFormat, depthFormat, samples;
+        boolean biased;
 
-        PipelineKey set(PipelineDesc desc, int colorFormat, int depthFormat, int samples) {
+        PipelineKey set(PipelineDesc desc, int colorFormat, int depthFormat, int samples, boolean biased) {
             this.desc = desc;
             this.colorFormat = colorFormat;
             this.depthFormat = depthFormat;
             this.samples = samples;
+            this.biased = biased;
             return this;
         }
 
         @Override
         public int hashCode() {
-            return ((desc.hashCode() * 31 + colorFormat) * 31 + depthFormat) * 31 + samples;
+            return (((desc.hashCode() * 31 + colorFormat) * 31 + depthFormat) * 31 + samples) * 31 + (biased ? 1 : 0);
         }
 
         @Override
         public boolean equals(Object obj) {
             return obj instanceof PipelineKey o && colorFormat == o.colorFormat && depthFormat == o.depthFormat && samples == o.samples
-                    && desc.equals(o.desc);
+                    && biased == o.biased && desc.equals(o.desc);
         }
     }
 
@@ -139,7 +142,8 @@ final class VkPipelines implements AutoCloseable {
             putInt(ci, VkSamplerCreateInfo.sType, VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO);
             putInt(ci, VkSamplerCreateInfo.magFilter, vkFilter);
             putInt(ci, VkSamplerCreateInfo.minFilter, vkFilter);
-            putInt(ci, VkSamplerCreateInfo.mipmapMode, VK_SAMPLER_MIPMAP_MODE_NEAREST);
+            putInt(ci, VkSamplerCreateInfo.mipmapMode, VK_SAMPLER_MIPMAP_MODE_LINEAR);
+            putFloat(ci, VkSamplerCreateInfo.maxLod, 1000f); // 画像にある全ての段（1 段の画像では、いつもその段）
             putInt(ci, VkSamplerCreateInfo.addressModeU, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE);
             putInt(ci, VkSamplerCreateInfo.addressModeV, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE);
             putInt(ci, VkSamplerCreateInfo.addressModeW, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE);
@@ -215,8 +219,8 @@ final class VkPipelines implements AutoCloseable {
         putInt(atts, at + VkAttachmentDescription.finalLayout, layout);
     }
 
-    long graphicsPipeline(PipelineDesc desc, ShaderProgram shader, int colorFormat, int depthFormat, int samples) {
-        Long existing = pipelines.get(probePipeline.set(desc, colorFormat, depthFormat, samples));
+    long graphicsPipeline(PipelineDesc desc, ShaderProgram shader, int colorFormat, int depthFormat, int samples, boolean biased) {
+        Long existing = pipelines.get(probePipeline.set(desc, colorFormat, depthFormat, samples, biased));
         if (existing != null) return existing;
 
         ShaderLayout sl = getOrCreateShaderLayout(shader);
@@ -265,6 +269,7 @@ final class VkPipelines implements AutoCloseable {
             putInt(raster, VkPipelineRasterizationStateCreateInfo.cullMode,
                     desc.cullMode() == CullMode.BACK ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE);
             putInt(raster, VkPipelineRasterizationStateCreateInfo.frontFace, VK_FRONT_FACE_COUNTER_CLOCKWISE);
+            putInt(raster, VkPipelineRasterizationStateCreateInfo.depthBiasEnable, biased ? VK_TRUE : VK_FALSE);
 
             MemorySegment msaa = s.calloc(VkPipelineMultisampleStateCreateInfo.SIZEOF);
             putInt(msaa, VkPipelineMultisampleStateCreateInfo.sType, VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO);
@@ -272,19 +277,21 @@ final class VkPipelines implements AutoCloseable {
 
             MemorySegment depth = s.calloc(VkPipelineDepthStencilStateCreateInfo.SIZEOF);
             putInt(depth, VkPipelineDepthStencilStateCreateInfo.sType, VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO);
-            putInt(depth, VkPipelineDepthStencilStateCreateInfo.depthTestEnable, desc.depthTest() && depthFormat != 0 ? VK_TRUE : VK_FALSE);
+            putInt(depth, VkPipelineDepthStencilStateCreateInfo.depthTestEnable, desc.depthCompare() != null && depthFormat != 0 ? VK_TRUE : VK_FALSE);
             putInt(depth, VkPipelineDepthStencilStateCreateInfo.depthWriteEnable, desc.depthWrite() && depthFormat != 0 ? VK_TRUE : VK_FALSE);
-            putInt(depth, VkPipelineDepthStencilStateCreateInfo.depthCompareOp, VK_COMPARE_OP_LESS);
+            putInt(depth, VkPipelineDepthStencilStateCreateInfo.depthCompareOp,
+                    VK_COMPARE_OP_NEVER + (desc.depthCompare() == null ? 0 : desc.depthCompare().ordinal())); // 並びは同じ
 
             MemorySegment blendAtt = s.calloc(VkPipelineColorBlendAttachmentState.SIZEOF);
-            putInt(blendAtt, VkPipelineColorBlendAttachmentState.colorWriteMask,
-                    VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT);
-            putInt(blendAtt, VkPipelineColorBlendAttachmentState.blendEnable, desc.premultipliedBlend() ? VK_TRUE : VK_FALSE);
-            putInt(blendAtt, VkPipelineColorBlendAttachmentState.srcColorBlendFactor, VK_BLEND_FACTOR_ONE);
-            putInt(blendAtt, VkPipelineColorBlendAttachmentState.dstColorBlendFactor, VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA);
+            BlendOp blend = desc.blend();
+            putInt(blendAtt, VkPipelineColorBlendAttachmentState.colorWriteMask, !desc.colorWrite() ? 0
+                    : VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT);
+            putInt(blendAtt, VkPipelineColorBlendAttachmentState.blendEnable, blend != BlendOp.NONE ? VK_TRUE : VK_FALSE);
+            putInt(blendAtt, VkPipelineColorBlendAttachmentState.srcColorBlendFactor, blend == BlendOp.MULTIPLY ? VK_BLEND_FACTOR_DST_COLOR : VK_BLEND_FACTOR_ONE);
+            putInt(blendAtt, VkPipelineColorBlendAttachmentState.dstColorBlendFactor, blend == BlendOp.ADDITIVE ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA);
             putInt(blendAtt, VkPipelineColorBlendAttachmentState.colorBlendOp, VK_BLEND_OP_ADD);
-            putInt(blendAtt, VkPipelineColorBlendAttachmentState.srcAlphaBlendFactor, VK_BLEND_FACTOR_ONE);
-            putInt(blendAtt, VkPipelineColorBlendAttachmentState.dstAlphaBlendFactor, VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA);
+            putInt(blendAtt, VkPipelineColorBlendAttachmentState.srcAlphaBlendFactor, blend == BlendOp.MULTIPLY ? VK_BLEND_FACTOR_ZERO : VK_BLEND_FACTOR_ONE);
+            putInt(blendAtt, VkPipelineColorBlendAttachmentState.dstAlphaBlendFactor, blend == BlendOp.MULTIPLY ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA);
             putInt(blendAtt, VkPipelineColorBlendAttachmentState.alphaBlendOp, VK_BLEND_OP_ADD);
             MemorySegment colorBlend = s.calloc(VkPipelineColorBlendStateCreateInfo.SIZEOF);
             putInt(colorBlend, VkPipelineColorBlendStateCreateInfo.sType, VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO);
@@ -293,8 +300,9 @@ final class VkPipelines implements AutoCloseable {
 
             MemorySegment dynamicState = s.calloc(VkPipelineDynamicStateCreateInfo.SIZEOF);
             putInt(dynamicState, VkPipelineDynamicStateCreateInfo.sType, VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO);
-            putInt(dynamicState, VkPipelineDynamicStateCreateInfo.dynamicStateCount, 2);
-            putPtr(dynamicState, VkPipelineDynamicStateCreateInfo.pDynamicStates, s.ints(VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR));
+            putInt(dynamicState, VkPipelineDynamicStateCreateInfo.dynamicStateCount, biased ? 3 : 2);
+            putPtr(dynamicState, VkPipelineDynamicStateCreateInfo.pDynamicStates,
+                    s.ints(VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR, VK_DYNAMIC_STATE_DEPTH_BIAS));
 
             MemorySegment gp = s.calloc(VkGraphicsPipelineCreateInfo.SIZEOF);
             putInt(gp, VkGraphicsPipelineCreateInfo.sType, VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO);
@@ -312,7 +320,7 @@ final class VkPipelines implements AutoCloseable {
             putLong(gp, VkGraphicsPipelineCreateInfo.renderPass, compatRp);
             long pl = VkNames.create(stack, mine, "vkCreateGraphicsPipelines", p -> vk.vkCreateGraphicsPipelines(ctx.device, 0L, 1, gp.address(), 0L, p),
                     h -> vk.vkDestroyPipeline(ctx.device, h, 0L));
-            pipelines.put(new PipelineKey().set(desc, colorFormat, depthFormat, samples), pl);
+            pipelines.put(new PipelineKey().set(desc, colorFormat, depthFormat, samples, biased), pl);
             return pl;
         }
     }

@@ -263,7 +263,7 @@ public final class VkDevice implements GpuDevice {
         }
         int samples = desc.samples() <= 1 ? 1 : Math.min(desc.samples(), caps.maxSamples());
         if (samples > 1 && !desc.renderTarget()) throw new IllegalArgumentException("MSAA texture must be a renderTarget: " + desc);
-        return new VkTexture(this, nextUid++, desc.width(), desc.height(), desc.format(), samples, desc.renderTarget(), desc.filter());
+        return new VkTexture(this, nextUid++, desc.width(), desc.height(), desc.format(), samples, desc.renderTarget(), desc.filter(), desc.mipLevels());
     }
 
     @Override

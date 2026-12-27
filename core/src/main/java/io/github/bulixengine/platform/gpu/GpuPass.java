@@ -13,6 +13,12 @@ public interface GpuPass {
     /** インデックス付きメッシュ描画用の頂点バッファとインデックスバッファを結ぶ（3D 用）。 */
     default void bindMesh(GpuBuffer vertices, GpuBuffer indices) {}
 
+    /**
+     * この後に {@link #bind} して描く三角形の奥行きを、{@code factor × 奥行きの傾き + units × 見分けられる最小の差} だけずらす（{@code glPolygonOffset} と同じ。
+     * 負なら手前へ）。パスの始まりは 0・0。奥行きを使うパスだけで効く。
+     */
+    void depthBias(float factor, float units);
+
     void drawInstanced(int vertexCount, int instanceCount, int baseInstance);
 
     /** インデックス付きインスタンス描画（3D 用）。 */

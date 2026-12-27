@@ -36,6 +36,8 @@ final class FaultyGl implements InvocationHandler {
     final List<String> misuse = new ArrayList<>();
     /** 投げる呼び出しの番号（1 から。0 なら投げない）と、今までに数えた呼び出し。 */
     int failAt, calls;
+    /** 関数の名前 → 呼んだ回数。 */
+    final Map<String, Integer> counts = new TreeMap<>();
     String failedCall;
     private final boolean persistent;
     private int next = 1000;
@@ -49,7 +51,7 @@ final class FaultyGl implements InvocationHandler {
     FaultyGl(boolean persistent, boolean guest) {
         this.persistent = persistent;
         if (guest) placeHostState();
-        else state.putAll(Map.of("activeTexture", GL_TEXTURE0, "blendFunc", List.of(1, 0, 1, 0), "depthFunc", GL_LESS, "depthMask", true, "clearDepth", 1f,
+        else state.putAll(Map.of("activeTexture", GL_TEXTURE0, "blendFunc", List.of(1, 0, 1, 0), "depthFunc", 0x201, "depthMask", true, "clearDepth", 1f,
                 "cullFace", GL_BACK, "frontFace", GL_CCW, "clearColor", List.of(0f, 0f, 0f, 0f), "colorMask", List.of(true, true, true, true)));
         state.putIfAbsent("viewport", List.of(0, 0, 8, 8));
         state.putIfAbsent("scissor", List.of(0, 0, 8, 8));
@@ -78,11 +80,12 @@ final class FaultyGl implements InvocationHandler {
         state.put("clearDepth", 0.25f);
         state.put("cullFace", 6);
         state.put("frontFace", 7);
+        state.put("polygonOffset", List.of(1.5f, -2f));
         state.put("clearColor", List.of(0.1f, 0.2f, 0.3f, 0.4f));
         state.put("colorMask", List.of(true, false, true, false));
         state.put("viewport", List.of(1, 2, 3, 4));
         state.put("scissor", List.of(5, 6, 7, 8));
-        for (int cap : new int[]{GL_SCISSOR_TEST, GL_BLEND, GL_DEPTH_TEST, GL_CULL_FACE}) state.put("enabled." + cap, cap != GL_BLEND);
+        for (int cap : new int[]{GL_SCISSOR_TEST, GL_BLEND, GL_DEPTH_TEST, GL_CULL_FACE, GL_POLYGON_OFFSET_FILL}) state.put("enabled." + cap, cap != GL_BLEND);
         for (int p : new int[]{GL_UNPACK_ALIGNMENT, GL_PACK_ALIGNMENT}) state.put("pixelStore." + p, 8);
         for (int p : new int[]{GL_UNPACK_ROW_LENGTH, GL_PACK_ROW_LENGTH}) state.put("pixelStore." + p, 9);
     }
@@ -124,6 +127,7 @@ final class FaultyGl implements InvocationHandler {
             case "equals" -> { return proxy == args[0]; }
             default -> { }
         }
+        counts.merge(name, 1, Integer::sum);
         boolean makes = name.startsWith("glGen") || name.startsWith("glCreate") || name.equals("glFenceSync") || name.equals("glMapBufferRange");
         Object[] r = new Object[1];
         step(name + (args == null ? "()" : Arrays.toString(args)), makes, () -> r[0] = run(name, args, m.getReturnType()));
@@ -182,14 +186,20 @@ final class FaultyGl implements InvocationHandler {
             case "glDepthFunc" -> state.put("depthFunc", a[0]);
             case "glCullFace" -> state.put("cullFace", a[0]);
             case "glFrontFace" -> state.put("frontFace", a[0]);
+            case "glPolygonOffset" -> state.put("polygonOffset", List.of(a));
             case "glBlendFuncSeparate" -> state.put("blendFunc", List.of(a));
             case "glGetInteger" -> { return integer((int) a[0]); }
             case "glGetIntegeri" -> { return state.getOrDefault("bufferBase." + GL_UNIFORM_BUFFER + "." + a[1], 0); }
             case "glGetBoolean" -> { return state.get("depthMask"); }
             case "glGetIntegerv" -> copy((int) a[0] == GL_VIEWPORT ? "viewport" : "scissor", a[1]);
             case "glGetFloatv" -> {
-                if ((int) a[0] == GL_DEPTH_CLEAR_VALUE) ((float[]) a[1])[0] = (float) state.get("clearDepth");
-                else copy("clearColor", a[1]);
+                float[] out = (float[]) a[1];
+                switch ((int) a[0]) {
+                    case GL_DEPTH_CLEAR_VALUE -> out[0] = (float) state.get("clearDepth");
+                    case GL_POLYGON_OFFSET_FACTOR -> out[0] = (float) ((List<?>) state.get("polygonOffset")).get(0);
+                    case GL_POLYGON_OFFSET_UNITS -> out[0] = (float) ((List<?>) state.get("polygonOffset")).get(1);
+                    default -> copy("clearColor", out);
+                }
             }
             case "glGetBooleanv" -> copy("colorMask", a[1]);
             default -> { }

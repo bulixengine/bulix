@@ -9,8 +9,10 @@ host.BulixEngine$Target | host | M6f-2 | 済み（M6f-2）: host のビューの
 platform.GpuApi | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の API の種類（旧 api.GpuApi。View.Builder#gpu と装置の実装が使う。core の重複した GpuApiKind を消した） | HostGpuTest
 platform.HostGpu | platform | M6f-7A | 済み（M6f-7A）: platform のホストの装置（旧 api.HostGpu。ホストが渡した装置をエンジンは破棄しない。内部の写し HostDevice を消し、実装の面の求めへそのまま渡す） | HostGpuTest
 platform.OwnedResources | platform | M6a-10 | 済み（M6a-10）: 持ち主が決まった資源を、作った順と逆に 1 度だけ閉じる入れ物（1 つの失敗で残りを止めない。途中で失敗した組み立ての後始末にも使う）。エンジンと、装置・窓の系を実装する側が共通に使う | OwnedResourcesTest
+platform.gpu.BlendOp | platform | P6f | 済み（P6f）: platform の GPU の、描く色を既にある色へ合わせる式 | RecordingGpuDeviceTest
 platform.gpu.BufferDesc | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のバッファの記述（旧 core.kernel.gpu.rhi。描画の命令の層 RHI を装置の契約として出した） | RecordingGpuDeviceTest
 platform.gpu.BufferUsage | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のバッファの用途 | RecordingGpuDeviceTest
+platform.gpu.CompareOp | platform | P6f | 済み（P6f）: platform の GPU の、奥行きの比べ方 | RecordingGpuDeviceTest
 platform.gpu.CullMode | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の面の裏の捨て方 | PlatformContractTest
 platform.gpu.DirtyRanges | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のバッファの書き換えた範囲 | DirtyRangesTest
 platform.gpu.FilterMode | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のテクスチャの引き方 | GpuWorkLayersTest
@@ -216,6 +218,9 @@ host.TextInputHints | host | M6f-3D | 済み（M6f-3D）: host の IME・仮想�
 host.Tooltip | host | M6f-3D | 済み（M6f-3D）: host の title のツールチップ（文字と位置。ViewInput#tooltip。注入した時計で遅延） | GlobalAttributeBehaviorTest
 host.EditState | host | M6f-4B | 済み（M6f-4B）: host のテキスト欄の編集の状態（UTF-16 の選択の範囲と向き・変換中の文字列・キャレットの矩形） | ImeCompositionTest
 host.Invalidation | host | M6f-4B | 済み（M6f-4B）: host の外の入力の変化の知らせ | ViewInputTest
+extension.scene3d.Blending | extension | P6f | 済み（P6f）: 材質の色の重ね方（足し算・掛け算） | MaterialApiTest
+extension.scene3d.DepthFunc | extension | P6f | 済み（P6f）: 材質の奥行きの比べ方 | MaterialApiTest
+extension.scene3d.FogShape | extension | P6f | 済み（P6f）: 霧の距離の測り方（球・円筒） | MaterialApiTest
 extension.scene3d.Scene3D | extension | P6a | 済み（P6a）: 公式の 3D 拡張のサービス（世界を作る createScene と、窓を引く・作る viewport(id)・createViewport・mount。拡張を入れたビューだけが持つ。旧 scene(id) は P6 の順 2〜3 で消した） | ViewportApiTest
 extension.scene3d.Scene | extension | P6a | 済み（P6a）: 1 つの 3D の世界（物・形・材質を作り、背景・霧・時刻を持つ。寿命は dispose まで。カメラ・仕上げ・当たりは Viewport3D へ移した） | SceneApiTest
 extension.scene3d.Viewport3D | extension | P6a | 済み（P6 の順 2〜3）: 世界を映す窓 <viewport-3d>（カメラ・ブルーム・トーンマップ・操作・当たり。同じ世界を何枚でも映す） | ViewportApiTest

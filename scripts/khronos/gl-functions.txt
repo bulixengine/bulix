@@ -22,6 +22,7 @@ glDepthMask
 glDepthFunc
 glCullFace
 glFrontFace
+glPolygonOffset
 glBlendFuncSeparate
 glFlush
 glFinish

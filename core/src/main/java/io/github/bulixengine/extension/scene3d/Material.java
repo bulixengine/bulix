@@ -15,7 +15,7 @@ public interface Material {
 
     Material setColor(Color color);
 
-    /** 不透明さ（0〜1）。{@link #setTransparent} が真のときだけ透ける。 */
+    /** 不透明さ（0〜1）。{@link #setTransparent} が真か、{@link #setBlending} が {@link Blending#NORMAL} でないときだけ効く。 */
     double getOpacity();
 
     Material setOpacity(double opacity);
@@ -24,6 +24,58 @@ public interface Material {
 
     /** 透ける物として描く（不透明な物の後に、奥から順に合成する）。 */
     Material setTransparent(boolean transparent);
+
+    /** 色の重ね方（初めは {@link Blending#NORMAL}）。 */
+    @ApiStatus.AvailableSince("2.0")
+    Blending getBlending();
+
+    /**
+     * 先に描いた物の色への合わせ方。{@link Blending#NORMAL} でない材質は、{@link #setTransparent} に依らず透ける物として描く（不透明な物の後に、
+     * 奥から順に。奥行きは書かない。影は落とさない）。ライトの影響を受けさせないなら {@link #setUnlit}。霧の中では、足す物は暗く、掛ける物は
+     * 薄くなって消える。
+     */
+    @ApiStatus.AvailableSince("2.0")
+    Material setBlending(Blending blending);
+
+    /** 奥行きの比べ方（初めは {@link DepthFunc#LESS_EQUAL}）。 */
+    @ApiStatus.AvailableSince("2.0")
+    DepthFunc getDepthFunc();
+
+    /**
+     * 奥行きの比べ方。同じ奥行きの面が重なると、後に描いた物が見える（描く順は、不透明、{@link #setAlphaTest} の切り抜き、色を書かない物と
+     * 手前でなくても描く物、透ける物。同じ組の中の透けない物の順は決まっていないので、重ねる面は {@link #setPolygonOffset} でずらす）。Three.js の
+     * {@code depthTest = false} は、{@link DepthFunc#ALWAYS} と {@link #setDepthWrite} の偽。
+     */
+    @ApiStatus.AvailableSince("2.0")
+    Material setDepthFunc(DepthFunc func);
+
+    /** 奥行きを書くか（{@link #setDepthWrite} を呼ぶまでは、透ける物として描くときだけ偽）。 */
+    @ApiStatus.AvailableSince("2.0")
+    boolean isDepthWrite();
+
+    /** 描いた画素の奥行きを書き、後に描く物を隠すか。 */
+    @ApiStatus.AvailableSince("2.0")
+    Material setDepthWrite(boolean depthWrite);
+
+    boolean isColorWrite();
+
+    /**
+     * 色を書くか（初めは真）。偽なら奥行きだけを書く（船の中の水面のように、見えない形で後ろの物を隠す。隠せるのは後に描く透ける物で、影は落とす。
+     * {@link #setDepthFunc} の順）。
+     */
+    @ApiStatus.AvailableSince("2.0")
+    Material setColorWrite(boolean colorWrite);
+
+    double getPolygonOffsetFactor();
+
+    double getPolygonOffsetUnits();
+
+    /**
+     * 奥行きを、面の傾きの {@code factor} 倍と、見分けられる最小の差の {@code units} 倍だけずらす（負なら手前へ。0・0 ならずらさない）。同じ面に
+     * 重ねる物（貼り紙・ひび・影）のちらつきを防ぐには -1・-1 ほど。Three.js の {@code polygonOffset} と同じで、有効にする口は無い。
+     */
+    @ApiStatus.AvailableSince("2.0")
+    Material setPolygonOffset(double factor, double units);
 
     double getMetalness();
 
@@ -42,6 +94,13 @@ public interface Material {
 
     /** 光る強さ（0〜4。1 を超えた分は窓の {@link Viewport3D#setBloom} でにじむ）。 */
     Material setEmissiveIntensity(double intensity);
+
+    /** 光る色に、頂点の色も掛けるか（初めは偽 = 頂点の色は基本の色にだけ掛かる）。 */
+    @ApiStatus.AvailableSince("2.0")
+    boolean isEmissiveVertexColors();
+
+    @ApiStatus.AvailableSince("2.0")
+    Material setEmissiveVertexColors(boolean vertexColors);
 
     /** ライトの影響を受けず、色をそのまま出すか。 */
     boolean isUnlit();
@@ -66,7 +125,7 @@ public interface Material {
 
     boolean isFog();
 
-    /** 霧（{@link Scene#setFog}）を掛けるか（初めは真。空・太陽・雲のように、霧より遠くに見せる物では偽にする）。 */
+    /** 霧（{@link Scene#setFog(int, double, double)}）を掛けるか（初めは真。空・太陽・雲のように、霧より遠くに見せる物では偽にする）。 */
     Material setFog(boolean fog);
 
     /** 描く不透明さの下限（0〜1。0 なら使わない）。 */

@@ -83,7 +83,8 @@ RecordingGpuDevice, RecordingGpuDevice.Buffer, RecordingGpuDevice.Texture, Recor
 # ---- OpenGL
 GlPlatform | GlDevice か GlSurface | コンテキスト | 何もしない | GlFailureInjectionTest#everyCallMayFailWhenTheDeviceClosesEverything
 GlDevice | 描画器か GlSurface | 物の逆順 → ホストの結び付けを戻す → 使い終わりの合図（消した名前の使い終わりは GL の実装が待つ） | 作ると投げる | GlFailureInjectionTest#everyCallMayFailWhenTheDeviceClosesEverything, GlFailureInjectionTest#oneFailedDeleteDoesNotKeepTheRest
-GlBuffer, GlTexture, GlProgram, GlFences | GlDevice | 自分の名前 | 何もしない | GlFailureInjectionTest#everyCallMayFailWhenEachThingIsClosedFirst, GlFailureInjectionTest#everyCallMayFailWithPersistentBuffersClosedFirst
+GlBuffer, GlTexture, GlFences | GlDevice | 自分の名前 | 何もしない | GlFailureInjectionTest#everyCallMayFailWhenEachThingIsClosedFirst, GlFailureInjectionTest#everyCallMayFailWithPersistentBuffersClosedFirst
+GlPipeline | GlDevice | 自分の分を数えから外し、最後の 1 つならプログラムの名前 | 何もしない | GlPassStateTest#pipelinesOfOneShaderShareTheProgram, GlFailureInjectionTest#everyCallMayFailWhenEachThingIsClosedFirst
 GlSurface | 窓の描画先 | 装置とその上の物 → 描き終わりの合図 → コンテキスト | 何もしない | GlSurfaceFailureInjectionTest#everyCallOfAWindowSurfaceMayFail, GlSurfaceFailureInjectionTest#everyCallOfASharedSurfaceMayFail
 GlRootDevice | EngineDevices | 隠した窓とコンテキスト | 作ると投げる | GlfwFailureInjectionTest#everyCallOfTheRootMayFail
 GlfwGlPlatform | GlDevice か GlRootDevice | 前のコンテキストへ戻す → 窓 → GLFW の使用を 1 つ返す | 何もしない | GlfwFailureInjectionTest#everyCallOfOwnContextsMayFail, GlfwFailureInjectionTest#everyCallOfASharedContextMayFail

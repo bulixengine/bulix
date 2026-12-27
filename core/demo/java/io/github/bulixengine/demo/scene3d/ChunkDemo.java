@@ -30,7 +30,7 @@ final class ChunkDemo {
     private final int[] index = new int[MAX_FACES * 6];
     /** 面 → ブロック（当たった三角形の番号から引く）。 */
     private final int[] owner = new int[MAX_FACES];
-    private final TextureAtlas atlas = new TextureAtlas(16, 5);
+    private final TextureAtlas atlas = new TextureAtlas(16, 5, 2);
     private final BufferGeometry chunk;
     private int faces;
 

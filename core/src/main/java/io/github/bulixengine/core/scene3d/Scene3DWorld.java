@@ -123,9 +123,11 @@ public final class Scene3DWorld {
     public Scene3DWorld clearColorArgb(int argb) { return look(look.withClearColor(argb)); }
 
     /** 霧: 視点からの距離 {@code near} から {@code far} へ向けて、物の色を {@code rgb} へ寄せる（背景には掛けない）。 */
-    public Scene3DWorld fog(int rgb, float near, float far) { return look(look.withFog(true, rgb & 0xFFFFFF, near, far)); }
+    public Scene3DWorld fog(int rgb, float near, float far) { return fog(rgb, near, far, Fog3D.SPHERE); }
 
-    public Scene3DWorld clearFog() { return look(look.withFog(false, 0, 0f, 1f)); }
+    public Scene3DWorld fog(int rgb, float near, float far, Fog3D shape) { return look(look.withFog(shape, rgb & 0xFFFFFF, near, far)); }
+
+    public Scene3DWorld clearFog() { return look(look.withFog(Fog3D.NONE, 0, 0f, 1f)); }
 
     /** 頂点のブロックの光が 1 の所に届く光（線形）。 */
     public Scene3DWorld blockLight(float r, float g, float b) { return look(look.withBlockLight(r, g, b)); }
@@ -151,13 +153,18 @@ public final class Scene3DWorld {
     }
 
     /** 画像を捨てる。貼っている材質は、画像の無い材質になる。貼っている材質が無くても、描画の側が放せるように次の写しを取らせる。 */
-    public void disposeTexture(Texture3D image) {
+    public void disposeTexture(TextureSlot image) {
         image.dispose();
-        for (int id = 0, n = materials.count(); id < n; id++) {
-            MaterialDesc m = materials.get(id);
-            if (m.baseColorMap() == image) materials.replace(id, m.withMap(null));
-        }
+        materials.showMap(image, null);
         touch();
+    }
+
+    /** 画像の範囲を {@code argb}（詰めた {@code w × h} 個）に書き換える。貼っている材質が無ければ、絵は変わらない。 */
+    public void updateTexture(TextureSlot image, int x, int y, int w, int h, int[] argb) {
+        Texture3D before = image.now(), next = before.with(x, y, w, h, argb);
+        if (next == before) return;
+        image.now(next);
+        materials.showMap(image, next);
     }
 
     // ------------------------------------------------------------------ カメラとライトのノード

@@ -30,7 +30,12 @@ public interface GpuFrame {
     }
 
     /** {@code pixels} は先頭の行（上）から詰めて並べる（行間の余白なし）。位置は {@code buffer.position()} から。 */
-    void upload(GpuTexture dst, int x, int y, int w, int h, ByteBuffer pixels);
+    default void upload(GpuTexture dst, int x, int y, int w, int h, ByteBuffer pixels) {
+        upload(dst, 0, x, y, w, h, pixels);
+    }
+
+    /** 同上。{@code dst} の段 {@code level}（{@link TextureDesc#mipLevels}。0 が元の大きさ）へ書く。領域はその段の画素。 */
+    void upload(GpuTexture dst, int level, int x, int y, int w, int h, ByteBuffer pixels);
 
     /** 同じ位置・同じ大きさの領域を {@code src} から {@code dst} へ写す。 */
     void copy(GpuTexture src, GpuTexture dst, int[] region);

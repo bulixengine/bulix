@@ -147,6 +147,7 @@ public final class FfmGlApi implements GlApi {
     @Override public void glDepthFunc(int func) { f.glDepthFunc(func); }
     @Override public void glCullFace(int mode) { f.glCullFace(mode); }
     @Override public void glFrontFace(int mode) { f.glFrontFace(mode); }
+    @Override public void glPolygonOffset(float factor, float units) { f.glPolygonOffset(factor, units); }
     @Override public void glBlendFuncSeparate(int srcRgb, int dstRgb, int srcAlpha, int dstAlpha) { f.glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha); }
     @Override public void glFlush() { f.glFlush(); }
     @Override public void glFinish() { f.glFinish(); }

@@ -23,7 +23,7 @@ class RecordingGpuDeviceTest extends GpuDeviceContract {
         RecordingGpuDevice d = new RecordingGpuDevice();
         GpuBuffer records = d.createBuffer(new BufferDesc(64L * 4096, BufferUsage.RECORD));
         GpuTexture target = d.createTexture(TextureDesc.rgba8(800, 600, true));
-        GpuPipeline rects = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), true, false));
+        GpuPipeline rects = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), BlendOp.PREMULTIPLIED));
         d.clearLog();
         GpuFrame f = d.beginFrame();
         ByteBuffer w = records.map();
@@ -82,11 +82,31 @@ class RecordingGpuDeviceTest extends GpuDeviceContract {
         assertEquals(256, b.size());
     }
 
+    /** 重ね方と奥行きの設定（P6f）は値で比べられ、奥行きのずらしは命令として記録する。 */
+    @Test
+    void drawSettingsAreValuesAndTheDepthBiasIsACommand() {
+        var shader = io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("scene3d");
+        PipelineDesc glow = new PipelineDesc(shader, BlendOp.ADDITIVE, CompareOp.LESS_EQUAL, false, true, CullMode.BACK, VertexLayout.SCENE3D);
+        assertEquals(glow, new PipelineDesc(shader, BlendOp.ADDITIVE, CompareOp.LESS_EQUAL, false, true, CullMode.BACK, VertexLayout.SCENE3D));
+        assertNotEquals(glow, new PipelineDesc(shader, BlendOp.ADDITIVE, CompareOp.EQUAL, false, true, CullMode.BACK, VertexLayout.SCENE3D));
+        PipelineDesc flat = new PipelineDesc(shader, BlendOp.PREMULTIPLIED);
+        assertNull(flat.depthCompare(), "奥行きを見ない");
+        assertTrue(flat.colorWrite() && !flat.depthWrite());
+        RecordingGpuDevice d = new RecordingGpuDevice();
+        GpuFrame f = d.beginFrame();
+        GpuPass pass = f.beginPass(d.createTexture(TextureDesc.rgba8(8, 8, true)), LoadOp.LOAD, 0, null);
+        pass.depthBias(-1f, -2f);
+        pass.end();
+        assertThrows(IllegalStateException.class, () -> pass.depthBias(0f, 0f), "終えたパス");
+        f.end();
+        assertTrue(d.commands().contains(new RecordingGpuDevice.Command.DepthBias(-1f, -2f)));
+    }
+
     @Test
     void theRectProgramNeedsFiveRecordBuffersAndTwoTextures() {
         RecordingGpuDevice d = new RecordingGpuDevice();
         GpuTexture t = d.createTexture(TextureDesc.rgba8(8, 8, true));
-        GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("rects"), true, false));
+        GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("rects"), BlendOp.PREMULTIPLIED));
         GpuBuffer[] five = new GpuBuffer[5];
         for (int i = 0; i < 5; i++) five[i] = d.createBuffer(new BufferDesc(256, BufferUsage.RECORD));
         ByteBuffer u = ByteBuffer.allocateDirect(16);

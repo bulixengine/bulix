@@ -26,6 +26,8 @@ final class VkPass implements GpuPass {
     private final VkBuffer[] boundBuffersScratch = new VkBuffer[8];
     private boolean bound;
     private boolean done;
+    /** 奥行きのずらし（どちらも 0 なら、ずらさないパイプラインを使う）。 */
+    private float biasFactor, biasUnits;
     /** パスの鋏（M3e-8。矩形が 2 つ以上なら描く命令を矩形ごとに繰り返す）。 */
     private final VkScissor scissor;
 
@@ -36,6 +38,12 @@ final class VkPass implements GpuPass {
         this.colorTarget = colorTarget;
         this.depthTarget = depthTarget;
         this.scissor = scissor;
+    }
+
+    @Override
+    public void depthBias(float factor, float units) {
+        biasFactor = factor;
+        biasUnits = units;
     }
 
     @Override
@@ -76,13 +84,15 @@ final class VkPass implements GpuPass {
         for (int i = 0; i < nb; i++) boundBuffersScratch[i] = (VkBuffer) bindings.records()[i];
 
         VkPipelines pipelines = dev.pipelines();
+        boolean biased = pl.desc.depthCompare() != null && (biasFactor != 0f || biasUnits != 0f);
         long vkPl = pipelines.graphicsPipeline(pl.desc, sh, colorTarget.vkFormat,
-                depthTarget == null ? 0 : depthTarget.vkFormat, colorTarget.samples);
+                depthTarget == null ? 0 : depthTarget.vkFormat, colorTarget.samples, biased);
         long plLayout = pipelines.pipelineLayout(sh);
         long descSet = pipelines.descriptorSet(sh, seg, uboArena.buffer, blockBytes,
                 boundTexturesScratch, boundSamplersScratch, boundBuffersScratch);
 
         vk.vkCmdBindPipeline(frame.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, vkPl);
+        if (biased) vk.vkCmdSetDepthBias(frame.cmd, biasUnits, 0f, biasFactor);
         try (VkStack s = dev.stack().push()) {
             long pSet = s.longAt(descSet);
             if (blockBytes > 0) {
