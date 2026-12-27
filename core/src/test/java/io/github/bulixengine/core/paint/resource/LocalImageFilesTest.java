@@ -3,11 +3,17 @@ package io.github.bulixengine.core.paint.resource;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import io.github.bulixengine.core.net.ClasspathResources;
+import io.github.bulixengine.core.paint.budget.ResourcePool;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -60,12 +66,40 @@ class LocalImageFilesTest {
         }
         ImageProvider.Web web = ImageProvider.web(root);
         try {
-            assertNull(web.load("sub/a.png", 2, 2), "背景で読む（M9-7）");
+            web.load("sub/a.png", 2, 2); // 背景で読み始める。先に読み終えていれば、もう画像を返す（どちらになるかは決まっていない）
             assertTrue(web.fetcher().awaitLocal());
             assertNotNull(web.load("sub/a.png", 2, 2), "web(dir) も同じ規則");
         } finally {
             web.close();
         }
+    }
+
+    /** 読む仕事は実行器へ渡し、聞いたスレッドでは読まない（M9-7）。先に終わっていれば、聞いたその場で画像を返す。 */
+    @Test
+    void webReadsLocalFilesOnTheExecutor() throws IOException {
+        Path root = root();
+        List<Runnable> queue = new ArrayList<>();
+        ImageProvider.Web held = web(root, queue::add);
+        try {
+            assertNull(held.load("sub/a.png", 2, 2), "まだ読んでいない");
+            assertNull(held.load("sub/a.png", 2, 2), "まだ読んでいない");
+            assertEquals(1, queue.size(), "読む仕事は 1 度だけ頼む");
+            queue.getFirst().run();
+            assertEquals(0xFFFF0000, held.load("sub/a.png", 2, 2).pixmap().get(0, 0));
+        } finally {
+            held.close();
+        }
+        ImageProvider.Web finishedFirst = web(root, r -> CompletableFuture.runAsync(r).join());
+        try {
+            assertNotNull(finishedFirst.load("sub/a.png", 2, 2), "聞いている間に別のスレッドが読み終えた");
+        } finally {
+            finishedFirst.close();
+        }
+    }
+
+    private static ImageProvider.Web web(Path root, Executor executor) {
+        ImageStore store = ImageStore.on(executor, ResourcePool.unlimited(), ImageStore.KEEP_BYTES);
+        return new ImageProvider.Web(new ImageFetcher(store, true, ImageFiles.under(root, ClasspathResources.ENGINE_ONLY), null, null), true);
     }
 
     @Test
