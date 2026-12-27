@@ -218,8 +218,8 @@ class Scene3DWorldTest {
             for (int i = 0; i < p.batchSize(b); i++) {
                 int n = p.instance(covered++);
                 assertEquals(p.batchMesh(b), s.meshId(n));
-                assertEquals(p.batchBlend(b), s.material(n).blendMode());
-                assertEquals(p.batchDoubleSided(b), s.material(n).doubleSided());
+                assertEquals(p.batchLook(b).blendMode(), s.material(n).blendMode());
+                assertEquals(p.batchLook(b).doubleSided(), s.material(n).doubleSided());
             }
         }
         assertEquals(p.instanceCount(), covered);

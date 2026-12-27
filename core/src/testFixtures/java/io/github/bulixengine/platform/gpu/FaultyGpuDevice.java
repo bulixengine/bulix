@@ -168,7 +168,7 @@ public final class FaultyGpuDevice implements GpuDevice, GpuSurface {
         }
 
         @Override
-        public void upload(GpuTexture dst, int x, int y, int w, int h, ByteBuffer pixels) {
+        public void upload(GpuTexture dst, int level, int x, int y, int w, int h, ByteBuffer pixels) {
             live();
             Texture t = ((Texture) dst).write();
             faults.step("upload", true, () -> t.filled = true);
@@ -217,6 +217,12 @@ public final class FaultyGpuDevice implements GpuDevice, GpuSurface {
 
             private void use(GpuBuffer b) {
                 if (!faults.alive("Buffer", ((Buffer) b).id)) faults.misuse("閉じたバッファを読んだ: " + ((Buffer) b).id);
+            }
+
+            @Override
+            public void depthBias(float factor, float units) {
+                if (done) throw new IllegalStateException("終えたパス");
+                faults.step("depthBias");
             }
 
             @Override

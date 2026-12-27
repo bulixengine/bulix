@@ -1,8 +1,11 @@
 package io.github.bulixengine.core.scene3d;
 
+import io.github.bulixengine.platform.gpu.BlendOp;
+
 /**
  * 3D マテリアル記述子。{@code baseColorMap} があるときは、基本色（{@code baseColorArgb}）に画像の色を掛ける（glTF の baseColorTexture と同じ）。
- * {@code alphaCutoff} より不透明さの小さい画素は描かない（0 なら全て描く）。{@code fog} が偽なら霧を掛けない。
+ * {@code alphaCutoff} より不透明さの小さい画素は描かない（0 なら全て描く）。{@code fog} が偽なら霧を掛けない。{@code emissiveVertexColors} が真なら、
+ * 光る色にも頂点の色を掛ける。
  */
 public record MaterialDesc(
         int materialId,
@@ -17,14 +20,41 @@ public record MaterialDesc(
         boolean unlit,
         Texture3D baseColorMap,
         boolean mapRepeat,
-        boolean fog) {
+        boolean fog,
+        boolean emissiveVertexColors,
+        DrawState state) {
 
     /** glTF の {@code alphaCutoff} の既定。 */
     public static final float DEFAULT_CUTOFF = 0.5f;
 
+    /** 重ね方の設定が既定の材質。 */
+    public MaterialDesc(int materialId, int baseColorArgb, float metallic, float roughness, int emissiveRgb, float emissiveStrength,
+                        BlendMode3D blendMode, float alphaCutoff, boolean doubleSided, boolean unlit, Texture3D baseColorMap, boolean mapRepeat, boolean fog) {
+        this(materialId, baseColorArgb, metallic, roughness, emissiveRgb, emissiveStrength, blendMode, alphaCutoff, doubleSided, unlit,
+                baseColorMap, mapRepeat, fog, false, DrawState.DEFAULT);
+    }
+
+    /** 透ける物として描くか（不透明な物の後に、奥から順に重ねる）。 */
+    public boolean blended() { return blendMode == BlendMode3D.TRANSPARENT || state.blending() != BlendOp.PREMULTIPLIED; }
+
+    /** 描く色を既にある色へ合わせる式。 */
+    public BlendOp blend() { return blended() ? state.blending() : BlendOp.NONE; }
+
+    public boolean writesDepth() { return state.depthWrite() == null ? !blended() : state.depthWrite(); }
+
+    /**
+     * 描く順の組: 0 = 不透明、1 = 切り抜き、2 = 透けないが、先に描いた物に結果が依る（奥行きだけを書く・手前でなくても描く）、3 = 透ける。
+     */
+    int order() { return blended() ? 3 : state.needsOthersFirst() ? 2 : blendMode == BlendMode3D.MASK ? 1 : 0; }
+
+    /** 1 回の命令で一緒に描けるか（番号・色のように、物ごとに渡す設定は違ってよい）。 */
+    boolean drawsWith(MaterialDesc o) {
+        return blendMode == o.blendMode && doubleSided == o.doubleSided && baseColorMap == o.baseColorMap && state.equals(o.state);
+    }
+
     /** 描く基本色。不透明の材質は {@code baseColorArgb} の不透明さを使わない（glTF の OPAQUE と同じ。設定の値は残る）。 */
     public int drawnColorArgb() {
-        return blendMode == BlendMode3D.OPAQUE ? baseColorArgb | 0xFF000000 : baseColorArgb;
+        return blendMode == BlendMode3D.OPAQUE && !blended() ? baseColorArgb | 0xFF000000 : baseColorArgb;
     }
 
     /** {@link #alphaCutoff} を 8 bit に丸めた値（GPU へ渡す値。ソフトウェアも同じ値で比べる）。 */
@@ -35,14 +65,41 @@ public record MaterialDesc(
         return new MaterialDesc(materialId, baseColorArgb, 0.0f, 0.55f, 0, 0.0f, mode, 0f, false, false, null, false, true);
     }
 
-    /** 画像だけを替えた材質（描画器が板の画像を今の絵に替える）。 */
-    public MaterialDesc withMap(Texture3D map) {
-        return new MaterialDesc(materialId, baseColorArgb, metallic, roughness, emissiveRgb, emissiveStrength, blendMode, alphaCutoff, doubleSided,
-                unlit, map, mapRepeat, fog);
+    // ---------------------------------------------------------------- 一部だけを替えた材質
+
+    MaterialDesc withId(int id) { return with(id, baseColorArgb, metallic, roughness, emissiveRgb, emissiveStrength, emissiveVertexColors); }
+
+    public MaterialDesc withColor(int argb) { return with(materialId, argb, metallic, roughness, emissiveRgb, emissiveStrength, emissiveVertexColors); }
+
+    public MaterialDesc withSurface(float metallic, float roughness) {
+        return with(materialId, baseColorArgb, metallic, roughness, emissiveRgb, emissiveStrength, emissiveVertexColors);
     }
 
-    MaterialDesc withId(int id) {
-        return new MaterialDesc(id, baseColorArgb, metallic, roughness, emissiveRgb, emissiveStrength, blendMode, alphaCutoff, doubleSided,
-                unlit, baseColorMap, mapRepeat, fog);
+    public MaterialDesc withGlow(int rgb, float strength, boolean vertexColors) {
+        return with(materialId, baseColorArgb, metallic, roughness, rgb & 0xFFFFFF, strength, vertexColors);
+    }
+
+    private MaterialDesc with(int id, int argb, float metallic, float roughness, int glow, float strength, boolean vertexColors) {
+        return new MaterialDesc(id, argb, metallic, roughness, glow, strength, blendMode, alphaCutoff, doubleSided, unlit, baseColorMap, mapRepeat, fog,
+                vertexColors, state);
+    }
+
+    public MaterialDesc withMode(BlendMode3D mode, float cutoff) { return with(mode, cutoff, doubleSided, unlit, baseColorMap, mapRepeat, fog, state); }
+
+    public MaterialDesc withDoubleSided(boolean on) { return with(blendMode, alphaCutoff, on, unlit, baseColorMap, mapRepeat, fog, state); }
+
+    public MaterialDesc withUnlit(boolean on) { return with(blendMode, alphaCutoff, doubleSided, on, baseColorMap, mapRepeat, fog, state); }
+
+    public MaterialDesc withMap(Texture3D map) { return with(blendMode, alphaCutoff, doubleSided, unlit, map, mapRepeat, fog, state); }
+
+    public MaterialDesc withMapRepeat(boolean on) { return with(blendMode, alphaCutoff, doubleSided, unlit, baseColorMap, on, fog, state); }
+
+    public MaterialDesc withFog(boolean on) { return with(blendMode, alphaCutoff, doubleSided, unlit, baseColorMap, mapRepeat, on, state); }
+
+    public MaterialDesc withState(DrawState next) { return with(blendMode, alphaCutoff, doubleSided, unlit, baseColorMap, mapRepeat, fog, next); }
+
+    private MaterialDesc with(BlendMode3D mode, float cutoff, boolean doubleSided, boolean unlit, Texture3D map, boolean repeat, boolean fog, DrawState state) {
+        return new MaterialDesc(materialId, baseColorArgb, metallic, roughness, emissiveRgb, emissiveStrength, mode, cutoff, doubleSided, unlit, map, repeat, fog,
+                emissiveVertexColors, state);
     }
 }

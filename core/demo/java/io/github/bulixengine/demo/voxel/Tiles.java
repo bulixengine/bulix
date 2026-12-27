@@ -31,7 +31,7 @@ final class Tiles {
 
     /** 全ての絵を {@link #id} の順に入れた画像。 */
     static TextureAtlas atlas() {
-        TextureAtlas atlas = new TextureAtlas(SIZE, NAMES.size());
+        TextureAtlas atlas = new TextureAtlas(SIZE, NAMES.size(), 2);
         for (String name : NAMES) atlas.add(tile(name));
         return atlas;
     }

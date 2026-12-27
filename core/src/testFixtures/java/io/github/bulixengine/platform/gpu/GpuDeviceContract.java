@@ -521,11 +521,38 @@ public abstract class GpuDeviceContract {
         }
     }
 
+    /** 縮小した段（P6f）: 段ごとに自分の大きさの範囲を受け、元の大きさの段は変わらない。描いた色は {@code SceneMaterialCheck}。 */
+    @Test
+    void smallerLevelsAreWrittenSeparately() {
+        GpuDevice d = open();
+        try {
+            GpuTexture t = d.createTexture(new TextureDesc(13, 6, TextureFormat.RGBA8, false, 1, FilterMode.LINEAR, 4));
+            assertEquals(4, t.mipLevels());
+            assertEquals(1, d.createTexture(TextureDesc.rgba8(4, 4, false)).mipLevels());
+            GpuFrame f = d.beginFrame();
+            f.upload(t, 0, 0, 13, 6, pattern(13, 6, 3));
+            f.upload(t, 1, 0, 0, 6, 3, pattern(6, 3, 100));
+            f.upload(t, 1, 5, 2, 1, 1, pattern(1, 1, 90));
+            f.upload(t, 2, 0, 0, 3, 1, pattern(3, 1, 110));
+            f.upload(t, 3, 0, 0, 1, 1, pattern(1, 1, 120));
+            assertThrows(IllegalArgumentException.class, () -> f.upload(t, 4, 0, 0, 1, 1, pattern(1, 1, 1)), "無い段");
+            assertThrows(IllegalArgumentException.class, () -> f.upload(t, -1, 0, 0, 1, 1, pattern(1, 1, 1)), "無い段");
+            assertThrows(IllegalArgumentException.class, () -> f.upload(t, 1, 0, 0, 7, 3, pattern(7, 3, 1)), "段の外");
+            f.end();
+            assertPattern(d, t, 3, "元の大きさの段");
+            assertThrows(IllegalArgumentException.class, () -> new TextureDesc(13, 6, TextureFormat.RGBA8, false, 1, FilterMode.LINEAR, 5), "1 × 1 より先の段");
+            assertThrows(RuntimeException.class, () -> d.createImage(new TextureDesc(4, 4, TextureFormat.RGBA8, false, 1, FilterMode.LINEAR, 2), pattern(4, 4, 1)),
+                    "分け合う画像は 1 段だけ");
+        } finally {
+            closeDevice(d);
+        }
+    }
+
     @Test
     void pipelinesWithoutAShaderAreRejected() {
         GpuDevice d = open();
         try {
-            assertThrows(IllegalArgumentException.class, () -> d.createPipeline(new PipelineDesc(null, true, false)));
+            assertThrows(IllegalArgumentException.class, () -> d.createPipeline(new PipelineDesc(null, BlendOp.PREMULTIPLIED)));
         } finally {
             closeDevice(d);
         }
@@ -536,7 +563,7 @@ public abstract class GpuDeviceContract {
         GpuDevice d = open();
         try {
             GpuTexture t = d.createTexture(TextureDesc.rgba8(4, 4, true));
-            GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), true, false));
+            GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), BlendOp.PREMULTIPLIED));
             GpuFrame f = d.beginFrame();
             GpuPass pass = f.beginPass(t, LoadOp.LOAD, 0, null);
             assertThrows(IllegalArgumentException.class, () -> pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{t}, ByteBuffer.allocateDirect(8))), "定数が足りない");

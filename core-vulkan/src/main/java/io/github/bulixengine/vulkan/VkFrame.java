@@ -111,12 +111,12 @@ final class VkFrame implements GpuFrame {
     }
 
     @Override
-    public void upload(GpuTexture dst, int x, int y, int w, int h, ByteBuffer pixels) {
+    public void upload(GpuTexture dst, int level, int x, int y, int w, int h, ByteBuffer pixels) {
         live();
         dev.flushPendingInits(cmd);
         VkTexture t = ((VkTexture) dst).writable();
         GpuTexture.checkContent(t, t.samples);
-        GpuTexture.checkRegion(t, x, y, w, h);
+        GpuTexture.checkRegion(t, level, x, y, w, h);
         int bytes = w * h * t.format.bytesPerPixel;
         if (pixels.remaining() < bytes) throw new IllegalArgumentException("画素が足りない: " + pixels.remaining() + " < " + bytes);
         if (w == 0 || h == 0) return;
@@ -130,6 +130,7 @@ final class VkFrame implements GpuFrame {
                 VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_WRITE_BIT);
         try (VkStack s = dev.stack().push()) {
             MemorySegment region = bufferImageCopy(s, srcOff, x, y, w, h);
+            putInt(region, VkBufferImageCopy.imageSubresource + VkImageSubresourceLayers.mipLevel, level);
             vk.vkCmdCopyBufferToImage(cmd, arena.buffer, t.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, region.address());
         }
         cmds.barrier(cmd, t.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,

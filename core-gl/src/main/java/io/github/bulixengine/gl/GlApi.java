@@ -44,6 +44,7 @@ public interface GlApi {
     void glDepthFunc(int func);
     void glCullFace(int mode);
     void glFrontFace(int mode);
+    void glPolygonOffset(float factor, float units);
     void glBlendFuncSeparate(int srcRgb, int dstRgb, int srcAlpha, int dstAlpha);
     void glFlush();
     void glFinish();

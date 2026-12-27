@@ -2,7 +2,7 @@
 // scripts/khronos/vk-bindings.txt の [constants] から作った。手で直さない（VkBindingsTest が生成し直して比べる）。
 package io.github.bulixengine.vulkan;
 
-/** Vulkan の描画器が使う定数 188 個（値は {@code vk.xml} の列挙・印・API の定数・拡張の番号から求めた）。 */
+/** Vulkan の描画器が使う定数 192 個（値は {@code vk.xml} の列挙・印・API の定数・拡張の番号から求めた）。 */
 final class VkConst {
     private VkConst() {}
 
@@ -19,8 +19,10 @@ final class VkConst {
     static final int VK_ATTACHMENT_LOAD_OP_LOAD = 0;
     static final int VK_ATTACHMENT_STORE_OP_DONT_CARE = 1;
     static final int VK_ATTACHMENT_STORE_OP_STORE = 0;
+    static final int VK_BLEND_FACTOR_DST_COLOR = 4;
     static final int VK_BLEND_FACTOR_ONE = 1;
     static final int VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA = 7;
+    static final int VK_BLEND_FACTOR_ZERO = 0;
     static final int VK_BLEND_OP_ADD = 0;
     static final int VK_BUFFER_USAGE_INDEX_BUFFER_BIT = 0x40;
     static final int VK_BUFFER_USAGE_STORAGE_BUFFER_BIT = 0x20;
@@ -37,7 +39,7 @@ final class VkConst {
     static final int VK_COMMAND_BUFFER_LEVEL_PRIMARY = 0;
     static final int VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT = 0x1;
     static final int VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT = 0x2;
-    static final int VK_COMPARE_OP_LESS = 1;
+    static final int VK_COMPARE_OP_NEVER = 0;
     static final int VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR = 0x8;
     static final int VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR = 0x1;
     static final int VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT_KHR = 0x4;
@@ -51,6 +53,7 @@ final class VkConst {
     static final int VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER = 1;
     static final int VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC = 8;
     static final int VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER = 4;
+    static final int VK_DYNAMIC_STATE_DEPTH_BIAS = 3;
     static final int VK_DYNAMIC_STATE_SCISSOR = 1;
     static final int VK_DYNAMIC_STATE_VIEWPORT = 0;
     static final int VK_ERROR_DEVICE_LOST = -4;
@@ -135,8 +138,9 @@ final class VkConst {
     static final int VK_QUERY_TYPE_TIMESTAMP = 2;
     static final int VK_QUEUE_FAMILY_IGNORED = -1;
     static final int VK_QUEUE_GRAPHICS_BIT = 0x1;
+    static final int VK_REMAINING_MIP_LEVELS = -1;
     static final int VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE = 2;
-    static final int VK_SAMPLER_MIPMAP_MODE_NEAREST = 0;
+    static final int VK_SAMPLER_MIPMAP_MODE_LINEAR = 1;
     static final int VK_SAMPLE_COUNT_1_BIT = 0x1;
     static final int VK_SAMPLE_COUNT_2_BIT = 0x2;
     static final int VK_SAMPLE_COUNT_4_BIT = 0x4;

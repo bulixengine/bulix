@@ -1,44 +1,42 @@
 package io.github.bulixengine.core.scene3d;
 
+import java.util.Arrays;
+
 /**
- * 3D 材質のベースカラー画像。非事前乗算の sRGB の ARGB（行優先・先頭の行が画像の上 = {@code v = 0}）。作った後は変えない（同一性で GPU 側の
- * テクスチャを引き当てるので、内容を変えたいときは新しいインスタンスを作る）。
+ * 3D 材質のベースカラー画像の 1 つの版。非事前乗算の sRGB の ARGB（行優先・先頭の行が画像の上 = {@code v = 0}）と、縮小した段。変えない:
+ * 中身の書き換え（{@link #with}）は、同じ持ち場（{@link #slot}）の新しい版を作る。描画の側は持ち場で GPU のテクスチャを引き、版が違えば
+ * 替わった升目だけを送る。
  * サンプリングは GPU と同じで、テクセルを線形の色にしてから補間する（テクセル中心 {@code +0.5}・端は最も外のテクセルへ張り付く）。
- * {@code nearest} なら最も近いテクセルをそのまま引く。{@code repeat} のときは {@code fract(uv)} を取ってから同じ規則で引く（シェーダーと同じ式）。
+ * {@code nearest} なら最も近いテクセルをそのまま引く。縮小した段があれば、画面の画素の幅に合う 2 つの段の間を混ぜる（{@link #sample(float, float,
+ * boolean, float, float[])}）。{@code repeat} のときは {@code fract(uv)} を取ってから同じ規則で引く（シェーダーと同じ式）。
  */
 public final class Texture3D {
-    private final int width, height;
-    private final int[] argb;
+    /** 段ごとの画素（0 が元の大きさ。板なら透明な 1 × 1）。 */
+    private final TexelGrid[] levels;
+    private final TextureSlot slot;
     private final boolean nearest;
     /** 事前乗算の画素か（{@link #premultiplied}）と、画素を描画器が引く板（{@link #ofPanel}。ふつうの画像は null）。 */
     private final boolean premultiplied;
     private final PanelPart panel;
-    /** 捨てたか（{@link #dispose}。論理の側が書き、描画の側が読む）。 */
-    private volatile boolean disposed;
 
     public Texture3D(int width, int height, int[] argb) {
-        this(width, height, checked(width, height, argb).clone(), false, false, null);
+        this(new TexelGrid[] {new TexelGrid(width, height, Arrays.copyOf(checked(width, height, argb), width * height))}, null, false, false, null);
     }
 
-    private Texture3D(int width, int height, int[] argb, boolean nearest, boolean premultiplied, PanelPart panel) {
-        this.width = width;
-        this.height = height;
-        this.argb = argb;
+    /** {@code slot} が null なら、新しい画像（持ち場を作る）。 */
+    private Texture3D(TexelGrid[] levels, TextureSlot slot, boolean nearest, boolean premultiplied, PanelPart panel) {
+        this.levels = levels;
         this.nearest = nearest;
         this.premultiplied = premultiplied;
         this.panel = panel;
+        this.slot = slot == null ? new TextureSlot(this) : slot;
     }
 
     /** 画素を持たず、描画器が文書の部分木 {@code panel} の今の絵を引く画像（{@link PanelNodes}）。 */
-    static Texture3D ofPanel(PanelPart panel) { return new Texture3D(1, 1, null, false, false, panel); }
+    static Texture3D ofPanel(PanelPart panel) { return new Texture3D(new TexelGrid[] {new TexelGrid(1, 1, new int[1])}, null, false, false, panel); }
 
-    /**
-     * もう使わないと知らせる（{@link Scene3DWorld#disposeTexture}）。前に取った写しはまだ読めるので画素は残し、描画の側は、映す写しが使わなく
-     * なったフレームで GPU のテクスチャを放す。
-     */
-    void dispose() { disposed = true; }
-
-    public boolean isDisposed() { return disposed; }
+    /** この画像の持ち場（版が替わっても同じ実体）。 */
+    public TextureSlot slot() { return slot; }
 
     /** 画素を描画器が引く板（ふつうの画像は null）。 */
     public PanelPart panel() { return panel; }
@@ -48,7 +46,7 @@ public final class Texture3D {
      * 補間し、引いた後に不透明さで割る。
      */
     public static Texture3D premultiplied(int width, int height, int[] argb) {
-        return new Texture3D(width, height, checked(width, height, argb), false, true, null);
+        return new Texture3D(new TexelGrid[] {new TexelGrid(width, height, checked(width, height, argb))}, null, false, true, null);
     }
 
     /**
@@ -76,25 +74,68 @@ public final class Texture3D {
         return argb;
     }
 
-    /** 同じ画素を、最も近いテクセルで引く（偽なら補間する）画像。 */
-    public Texture3D nearest(boolean on) { return on == nearest ? this : new Texture3D(width, height, argb, on, premultiplied, panel); }
+    /** 同じ画素を、最も近いテクセルで引く（偽なら補間する）別の画像。 */
+    public Texture3D nearest(boolean on) { return on == nearest ? this : new Texture3D(levels, null, on, premultiplied, panel); }
 
     public boolean isNearest() { return nearest; }
 
-    public int width() { return width; }
-    public int height() { return height; }
+    /** 同じ画素に、縮小した段を {@code smaller} 個（1 × 1 になるまで）付けた別の画像。 */
+    public Texture3D mipmaps(int smaller) {
+        int count = 1 + Math.min(smaller, 31 - Integer.numberOfLeadingZeros(Math.max(width(), height())));
+        if (count == levels.length) return this;
+        TexelGrid[] next = Arrays.copyOf(levels, count);
+        for (int k = levels.length; k < count; k++) next[k] = next[k - 1].half();
+        return new Texture3D(next, null, nearest, premultiplied, panel);
+    }
+
+    /** 段の数（元の大きさも数える）と、段 {@code k} の画素。 */
+    public int levels() { return levels.length; }
+
+    public TexelGrid level(int k) { return levels[k]; }
+
+    /** 範囲を {@code argb}（詰めた {@code w × h} 個）に書き換え、縮小した段も合わせた、同じ画像の次の版（変わらなければ自分）。 */
+    Texture3D with(int x, int y, int w, int h, int[] argb) {
+        TexelGrid first = levels[0].with(x, y, w, h, argb);
+        if (first == levels[0]) return this;
+        TexelGrid[] next = levels.clone();
+        next[0] = first;
+        int[] region = {x, y, w, h};
+        for (int k = 1; k < next.length; k++) next[k] = next[k - 1].halfAfter(levels[k], region);
+        return new Texture3D(next, slot, nearest, premultiplied, panel);
+    }
+
+    public int width() { return levels[0].width(); }
+    public int height() { return levels[0].height(); }
 
     /** 画素（非事前乗算 ARGB）。 */
-    public int argb(int x, int y) { return argb[y * width + x]; }
+    public int argb(int x, int y) { return levels[0].argb(x, y); }
 
-    /** {@code (u, v)} を引き、非事前乗算の線形の RGB と不透明さ（0〜1）を {@code out[0..3]} へ。 */
-    public void sample(float u, float v, boolean repeat, float[] out) {
+    /**
+     * {@code (u, v)} を引き、非事前乗算の線形の RGB と不透明さ（0〜1）を {@code out[0..3]} へ。{@code lod} は画面の画素 1 つが覆う元の画素の幅の
+     * 2 を底とする対数（0 以下なら元の大きさ）で、2 つの段の結果を混ぜる（{@code out} は 8 個。後ろの 4 個は作業用）。
+     */
+    public void sample(float u, float v, boolean repeat, float lod, float[] out) {
+        float at = Math.min(Math.max(lod, 0f), levels.length - 1);
+        int k = (int) at;
+        if (at > k) {
+            sample(levels[k + 1], u, v, repeat, out);
+            System.arraycopy(out, 0, out, 4, 4);
+        }
+        sample(levels[k], u, v, repeat, out);
+        if (at > k) for (int c = 0; c < 4; c++) out[c] += (out[4 + c] - out[c]) * (at - k);
+    }
+
+    /** 元の大きさの段を引く。 */
+    public void sample(float u, float v, boolean repeat, float[] out) { sample(levels[0], u, v, repeat, out); }
+
+    private void sample(TexelGrid from, float u, float v, boolean repeat, float[] out) {
+        int width = from.width(), height = from.height();
         if (repeat) {
             u -= (float) Math.floor(u);
             v -= (float) Math.floor(v);
         }
         if (nearest) {
-            int p = argb[clamp((int) Math.floor(v * height), height) * width + clamp((int) Math.floor(u * width), width)];
+            int p = from.argb(clamp((int) Math.floor(u * width), width), clamp((int) Math.floor(v * height), height));
             for (int c = 0; c < 4; c++) out[c] = channel(p, c);
             return;
         }
@@ -102,7 +143,7 @@ public final class Texture3D {
         int x0 = (int) Math.floor(x), y0 = (int) Math.floor(y);
         float fx = x - x0, fy = y - y0;
         int xa = clamp(x0, width), xb = clamp(x0 + 1, width), ya = clamp(y0, height), yb = clamp(y0 + 1, height);
-        int p00 = argb[ya * width + xa], p10 = argb[ya * width + xb], p01 = argb[yb * width + xa], p11 = argb[yb * width + xb];
+        int p00 = from.argb(xa, ya), p10 = from.argb(xb, ya), p01 = from.argb(xa, yb), p11 = from.argb(xb, yb);
         for (int c = 0; c < 4; c++) {
             float top = channel(p00, c) * (1f - fx) + channel(p10, c) * fx;
             float bot = channel(p01, c) * (1f - fx) + channel(p11, c) * fx;

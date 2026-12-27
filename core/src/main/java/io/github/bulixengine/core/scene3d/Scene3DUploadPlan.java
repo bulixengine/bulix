@@ -4,7 +4,7 @@ import java.util.Arrays;
 
 /**
  * 1 フレーム分のカリング・並べ替え・まとめ描きの結果（描画器が使い回す作業用。数は詰めた配列で持ち、大きさが足りている間は確保しない）。
- * まとめ描き 1 つ = 同じメッシュ・合成・両面・画像のノードの 1 ドロー（1 ドローで読む画像は 1 枚）。
+ * まとめ描き 1 つ = 同じメッシュと描き方（{@link MaterialDesc#drawsWith}）のノードの 1 ドロー（1 ドローで読む画像は 1 枚）。
  */
 public final class Scene3DUploadPlan {
     private static final int STRIDE = 3, MESH = 0, FIRST = 1, COUNT = 2;
@@ -14,7 +14,7 @@ public final class Scene3DUploadPlan {
     private int culledCount;
     private int totalRenderableCount;
     private int[] batches = new int[16 * STRIDE];
-    /** まとめ描きの合成・両面・画像（どれも最初のノードの材質から読む）。 */
+    /** まとめ描きの描き方（最初のノードの材質）。 */
     private MaterialDesc[] looks = new MaterialDesc[16];
     private int batchCount;
 
@@ -64,12 +64,9 @@ public final class Scene3DUploadPlan {
     /** まとめ描き {@code b} のノードの数。 */
     public int batchSize(int b) { return batches[b * STRIDE + COUNT]; }
 
-    public BlendMode3D batchBlend(int b) { return looks[b].blendMode(); }
+    /** まとめ描き {@code b} の描き方（合成・両面・画像・重ね方の設定）を決める材質。 */
+    public MaterialDesc batchLook(int b) { return looks[b]; }
 
-    public boolean batchDoubleSided(int b) { return looks[b].doubleSided(); }
-
-    /** まとめ描き {@code b} のベースカラー画像（無ければ null）。 */
-    public Texture3D batchTexture(int b) { return looks[b].baseColorMap(); }
 
     /** 描く順の {@code i} 番目のノード（写しの番号）。 */
     public int instance(int i) { return sortedNodes[i]; }

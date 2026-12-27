@@ -121,6 +121,7 @@ final class Scene3DShaderSources {
                 float eb = float(em & 0xFF) / 255.0;
                 float eStrength = (float((em >> 24) & 0xFF) / 255.0) * 4.0;
                 vEmissive = efLinear(vec3(er, eg, eb)) * eStrength;
+                if ((t6i.w & 512) != 0) vEmissive *= efLinear(aColor.rgb);
 
                 gl_Position = uViewProj * worldPos;
             }
@@ -180,11 +181,13 @@ final class Scene3DShaderSources {
 
             void main() {
                 int flags = int(vPbrFlags.w + 0.5);
+                vec2 uvX = dFdx(vUv), uvY = dFdy(vUv);
                 vec4 baseC = vBaseColor;
                 if ((flags & 4) != 0) {
                     // ベースカラー画像（非事前乗算。sRGB の形式なので読むと線形になる）を基本色に掛ける。Texture3D.sample と同じ式
                     vec2 uv = ((flags & 8) != 0) ? fract(vUv) : vUv;
-                    vec4 texel = texture(uBaseTex, uv);
+                    // 縮小した段は、fract の継ぎ目で細かさの見積もりが跳ばないよう、繰り返す前の座標の傾きで選ぶ
+                    vec4 texel = (flags & 1024) != 0 ? textureGrad(uBaseTex, uv, uvX, uvY) : texture(uBaseTex, uv);
                     if ((flags & 16) != 0) texel.rgb /= max(texel.a, 0.001); // 文書の部分木を貼った板の絵は事前乗算
                     baseC *= texel;
                 }
@@ -240,12 +243,19 @@ final class Scene3DShaderSources {
                     vec3 ambient = around * (baseC.rgb * (1.0 - metallic) + fEnv * (1.0 - roughness * 0.5));
                     rgb = ambient + direct + vEmissive;
                 }
-                // 霧: 視点からの距離（正投影は奥行き）で霧の色へ寄せる。uFog = (始まり, 1 / 幅, 距離から引く長さ, 有無)
+                // 霧: 視点からの距離（正投影は奥行き）で霧の色へ寄せる。uFog = (始まり, 1 / 幅, 距離から引く長さ, 0 = 無い・1 = 直線の距離・
+                // 2 = 水平の距離と高さの差の大きい方)。足す物は 0、掛ける物は 1 へ寄せる（霧の向こうでは、後ろの色を変えない）
                 if (uFog.w > 0.5 && (flags & 64) == 0) {
-                    float ft = clamp((length(uCameraPos.xyz - vWorldPos) - uFog.z - uFog.x) * uFog.y, 0.0, 1.0);
-                    rgb = mix(rgb, uFogColor.xyz, ft * ft * (3.0 - 2.0 * ft));
+                    vec3 d = uCameraPos.xyz - vWorldPos;
+                    float away = uFog.w > 1.5 ? max(length(d.xz), abs(d.y)) : length(d) - uFog.z;
+                    float ft = clamp((away - uFog.x) * uFog.y, 0.0, 1.0);
+                    rgb = mix(rgb, (flags & 128) != 0 ? vec3(0.0) : (flags & 256) != 0 ? vec3(1.0) : uFogColor.xyz, ft * ft * (3.0 - 2.0 * ft));
                 }
                 fragColor = vec4(min(rgb, vec3(60000.0)) * alpha, alpha); // 半精度で無限大にしない
+                // 足す物は後ろを隠さない。背景が透ける窓（uFogColor.w = 背景の不透明さ）では、光の強さの分だけ不透明にする（窓の後ろの物に重なって見える）
+                if ((flags & 128) != 0) {
+                    fragColor.a = min(max(fragColor.r, max(fragColor.g, fragColor.b)), 1.0) * (1.0 - uFogColor.w);
+                }
             }
             """;
 

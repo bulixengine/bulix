@@ -5,7 +5,6 @@ import static io.github.bulixengine.gl.Gl.*;
 import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.BufferDesc;
 import io.github.bulixengine.platform.gpu.BufferUsage;
-import io.github.bulixengine.platform.gpu.CullMode;
 import io.github.bulixengine.platform.gpu.GpuBindings;
 import io.github.bulixengine.platform.gpu.GpuBuffer;
 import io.github.bulixengine.platform.gpu.GpuCaps;
@@ -38,7 +37,7 @@ import java.nio.ByteOrder;
  *   <li><b>永続 3 面リング</b>: {@link BufferUsage#RECORD} バッファは対応環境では 3 面の永続コヒーレントマップとして確保し、
  *       フレーム間の同期（フェンス）を {@link #beginFrame()} / {@link GpuFrame#end()} へ集約する。</li>
  * </ul>
- * 呼び出しは GL コンテキストが現在のスレッドで行う。バッファは {@link GlBuffer}、テクスチャは {@link GlTexture}、パイプラインは {@link GlProgram}。
+ * 呼び出しは GL コンテキストが現在のスレッドで行う。バッファは {@link GlBuffer}、テクスチャは {@link GlTexture}、パイプラインは {@link GlPipeline}。
  *
  * <p><b>持ち主</b>（M6a-14）: 装置が作った物は全て装置の {@link OwnedResources} にあり、物を閉じればそれだけを、装置を閉じれば残りの全てを、作った逆順に
  * 1 度だけ消す。使い終わりは待たない: GL は使っている命令が終わるまで、消した名前の中身を残す。作る・描く・閉じる途中のどの GL の呼び出しが投げても、
@@ -56,7 +55,8 @@ public final class GlDevice implements GpuDevice {
     private final GlFences fences;
     /** 開いているバッファ（フレームの終わりに、まだ写していない範囲を写す）。 */
     private final java.util.List<GlBuffer> buffers = new java.util.ArrayList<>();
-    private ByteBuffer uboScratch = direct(2048);
+    /** 開いている描く口が使うプログラム（シェーダーと頂点の並びごとに 1 つ）。 */
+    private final java.util.List<GlProgram> programs = new java.util.ArrayList<>();
     private ByteBuffer scratchUpload;
 
     private boolean inFrame;
@@ -176,7 +176,18 @@ public final class GlDevice implements GpuDevice {
     @Override
     public GpuPipeline createPipeline(PipelineDesc desc) {
         live();
-        return new GlProgram(gl, mine, desc);
+        GlProgram program = null;
+        for (GlProgram p : programs) if (p.shader.equals(desc.shader()) && p.layout.equals(desc.vertexLayout())) program = p;
+        if (program == null) programs.add(program = new GlProgram(gl, mine, desc.shader(), desc.vertexLayout()));
+        program.users++;
+        return new GlPipeline(this, desc, program);
+    }
+
+    /** {@code p} を使う描く口が 1 つ閉じた。最後の 1 つなら消す（もう消えていれば何もしない）。 */
+    void closed(GlProgram p) {
+        if (--p.users > 0) return;
+        programs.remove(p);
+        mine.release(p.names);
     }
 
     private int vao() {
@@ -242,7 +253,7 @@ public final class GlDevice implements GpuDevice {
 
     /** テスト用: パイプラインのサンプラーの値を設定した回数（最初の bind で 1 度だけ）。 */
     public int samplerUniformSets(GpuPipeline pipeline) {
-        return ((GlProgram) pipeline).samplerSets;
+        return ((GlPipeline) pipeline).program.samplerSets;
     }
 
     /** テスト・診断用: バッファの GPU 側の内容を読む（最後に書き込んだ面）。 */
@@ -268,6 +279,7 @@ public final class GlDevice implements GpuDevice {
     @Override
     public void close() {
         buffers.clear();
+        programs.clear();
         mine.close();
     }
 
@@ -275,68 +287,36 @@ public final class GlDevice implements GpuDevice {
 
     private final class PassImpl implements GpuPass {
         private final Frame frame;
-        private GlProgram boundPipeline;
+        private final GlPassState set;
         private boolean done;
-        private boolean bound;
         /** パスの鋏（M3e-8。矩形が 2 つ以上なら描く命令を矩形ごとに繰り返す）。 */
         final GlScissor scissor = new GlScissor(gl);
 
         PassImpl(Frame frame) {
             this.frame = frame;
+            this.set = new GlPassState(gl, frame.state);
         }
 
         void reset() {
-            boundPipeline = null;
+            set.reset();
             done = false;
-            bound = false;
         }
+
+        @Override public void depthBias(float factor, float units) { set.depthBias(factor, units); }
 
         @Override
         public void bind(GpuPipeline pipeline, GpuBindings bindings) {
             if (done) throw new IllegalStateException("終えたパス");
-            GlProgram pl = (GlProgram) pipeline;
-            ShaderProgram sh = pl.shader;
+            GlPipeline pl = (GlPipeline) pipeline;
+            ShaderProgram sh = pl.desc.shader();
             if (bindings.textures().length < sh.samplers().size()) throw new IllegalArgumentException("テクスチャが足りない: " + sh.id());
             if (bindings.records().length < sh.recordBuffers()) throw new IllegalArgumentException("記録列のバッファが足りない: " + sh.id());
             int need = sh.uniformBytes();
             if (need > 0 && (bindings.uniforms() == null || bindings.uniforms().remaining() < need)) {
                 throw new IllegalArgumentException("定数が足りない: " + sh.id() + " は " + need + " バイト");
             }
-            gl.glUseProgram(pl.program);
-            if (pl.desc.premultipliedBlend()) {
-                gl.glEnable(GL_BLEND);
-                gl.glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-            } else {
-                gl.glDisable(GL_BLEND);
-            }
-            if (pl.desc.depthTest()) {
-                gl.glEnable(GL_DEPTH_TEST);
-                gl.glDepthFunc(GL_LESS);
-            } else {
-                gl.glDisable(GL_DEPTH_TEST);
-            }
-            gl.glDepthMask(pl.desc.depthWrite());
-            if (pl.desc.cullMode() == CullMode.BACK) {
-                gl.glEnable(GL_CULL_FACE);
-                gl.glFrontFace(GL_CW); // 描画先の行を上から持つ（クリップ空間の y を返す）ので、GL の窓の座標では巻きが逆（M9-2G）
-                gl.glCullFace(GL_BACK);
-            } else {
-                gl.glDisable(GL_CULL_FACE);
-            }
-
-            for (int i = 0; i < sh.samplers().size(); i++) {
-                GlTexture tex = (GlTexture) bindings.textures()[i];
-                int unit = sh.firstTextureUnit() + i;
-                if (frame != null) frame.state.saveUnit2D(unit, exclusiveContext);
-                gl.glActiveTexture(GL_TEXTURE0 + unit);
-                if (tex == null) {
-                    gl.glBindTexture(GL_TEXTURE_2D, 0);
-                } else if (tex.id >= 0) {
-                    gl.glBindTexture(GL_TEXTURE_2D, tex.id);
-                }
-                if (!pl.samplersSet) { gl.glUniform1i(pl.samplerLocs[i], unit); pl.samplerSets++; }
-            }
-
+            set.pipeline(pl, exclusiveContext);
+            for (int i = 0; i < sh.samplers().size(); i++) set.image(sh.firstTextureUnit() + i, (GlTexture) bindings.textures()[i], exclusiveContext);
             int seg = fences.current();
             for (int i = 0; i < bindings.records().length; i++) {
                 if (bindings.records()[i] instanceof GlBuffer buf) {
@@ -345,42 +325,16 @@ public final class GlDevice implements GpuDevice {
             }
             for (int i = 0; i < sh.records().size(); i++) {
                 RecordView v = sh.records().get(i);
-                GlBuffer buf = (GlBuffer) bindings.records()[v.bufferIndex()];
-                if (frame != null) frame.state.saveUnitBuf(v.unit(), exclusiveContext);
-                buf.bindView(v.unit(), v.format(), seg);
+                set.record(v.unit(), (GlBuffer) bindings.records()[v.bufferIndex()], v.format(), seg, exclusiveContext);
             }
-            if (!pl.samplersSet) {
-                for (int i = 0; i < sh.records().size(); i++) {
-                    gl.glUniform1i(pl.recordLocs[i], sh.records().get(i).unit());
-                    pl.samplerSets++;
-                }
-                pl.samplersSet = true;
-            }
-            gl.glActiveTexture(frame != null ? frame.state.activeTexture() : GL_TEXTURE0);
-
-            if (need > 0) {
-                uploadUbo(pl, bindings.uniforms(), need);
-            }
-            boundPipeline = pl;
-            bound = true;
-        }
-
-        private void uploadUbo(GlProgram pl, ByteBuffer src, int activeBytes) {
-            if (pl.ubo == 0 || pl.uboBlockBytes <= 0) return;
-            int cap = pl.uboBlockBytes;
-            if (uboScratch.capacity() < cap) uboScratch = direct(cap);
-            uboScratch.clear().limit(cap);
-            uboScratch.put(0, src, src.position(), activeBytes); // 描く命令ごとに通る: 位置を指して写し、src の複製を作らない
-            for (int i = activeBytes; i < cap; i++) uboScratch.put(i, (byte) 0);
-            gl.glBindBuffer(GL_UNIFORM_BUFFER, pl.ubo);
-            gl.glBufferData(GL_UNIFORM_BUFFER, uboScratch, GL_STREAM_DRAW);
-            gl.glBindBufferBase(GL_UNIFORM_BUFFER, 0, pl.ubo);
+            set.unitsBound();
+            if (need > 0) set.uniforms(bindings.uniforms(), need);
         }
 
         @Override
         public void bindMesh(GpuBuffer vertices, GpuBuffer indices) {
             if (done) throw new IllegalStateException("終えたパス");
-            if (!bound) throw new IllegalStateException("パイプラインを結んでいない");
+            if (set.pipeline() == null) throw new IllegalStateException("パイプラインを結んでいない");
             if (vertices.usage() != BufferUsage.VERTEX || indices.usage() != BufferUsage.INDEX) {
                 throw new IllegalArgumentException("頂点・インデックスバッファの種別が違う");
             }
@@ -391,7 +345,7 @@ public final class GlDevice implements GpuDevice {
             vb.flushSegment(0);
             ib.flushSegment(0);
 
-            VertexLayout layout = boundPipeline.desc.vertexLayout();
+            VertexLayout layout = set.pipeline().desc.vertexLayout();
             int vboId = vb.buffers[0];
             int iboId = ib.buffers[0];
             int mVao = meshVao();
@@ -418,9 +372,9 @@ public final class GlDevice implements GpuDevice {
         @Override
         public void drawInstanced(int vertexCount, int instanceCount, int baseInstance) {
             if (done) throw new IllegalStateException("終えたパス");
-            if (!bound) throw new IllegalStateException("パイプラインを結んでいない");
+            if (set.pipeline() == null) throw new IllegalStateException("パイプラインを結んでいない");
             if (baseInstance != 0) throw new UnsupportedOperationException("baseInstance は GL 3.2 に無い（シェーダーの定数で渡す）");
-            if (frame != null) gl.glBindVertexArray(vao());
+            gl.glBindVertexArray(vao());
             for (int k = 0, n = scissor.repeats(); k < n; k++) {
                 scissor.apply(k);
                 gl.glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, vertexCount, instanceCount);
@@ -430,7 +384,7 @@ public final class GlDevice implements GpuDevice {
         @Override
         public void drawIndexedInstanced(int indexCount, long indexOffsetBytes, int instanceCount, int baseVertex, int baseInstance) {
             if (done) throw new IllegalStateException("終えたパス");
-            if (!bound) throw new IllegalStateException("パイプラインを結んでいない");
+            if (set.pipeline() == null) throw new IllegalStateException("パイプラインを結んでいない");
             if (baseInstance != 0) throw new UnsupportedOperationException("baseInstance は GL 3.2 に無い（シェーダーの定数で渡す）");
             for (int k = 0, n = scissor.repeats(); k < n; k++) {
                 scissor.apply(k);
@@ -446,7 +400,7 @@ public final class GlDevice implements GpuDevice {
         public void end() {
             if (done) throw new IllegalStateException("終えたパス");
             done = true;
-            if (frame != null) frame.passOpen = false;
+            frame.passOpen = false;
         }
     }
 
@@ -507,16 +461,16 @@ public final class GlDevice implements GpuDevice {
         }
 
         @Override
-        public void upload(GpuTexture dst, int x, int y, int w, int h, ByteBuffer pixels) {
+        public void upload(GpuTexture dst, int level, int x, int y, int w, int h, ByteBuffer pixels) {
             live();
             GlTexture t = ((GlTexture) dst).writable();
             GpuTexture.checkContent(t, t.samples);
-            GpuTexture.checkRegion(t, x, y, w, h);
+            GpuTexture.checkRegion(t, level, x, y, w, h);
             int row = w * t.format.bytesPerPixel;
             if (pixels.remaining() < row * h) throw new IllegalArgumentException("画素が足りない: " + pixels.remaining() + " < " + row * h);
             // 行は上から（GL の装置も描画先とテクスチャの行を上から持つ。上下を返すのはウィンドウへ出す所だけ。M9-2G）
             gl.glBindTexture(GL_TEXTURE_2D, t.id);
-            gl.glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, w, h, t.pixelFormat(), GL_UNSIGNED_BYTE, directOf(pixels, row * h));
+            gl.glTexSubImage2D(GL_TEXTURE_2D, level, x, y, w, h, t.pixelFormat(), GL_UNSIGNED_BYTE, directOf(pixels, row * h));
         }
 
         @Override

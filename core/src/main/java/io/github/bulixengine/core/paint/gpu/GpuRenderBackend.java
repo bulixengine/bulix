@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.paint.gpu;
 import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.platform.gpu.BlendOp;
 import io.github.bulixengine.platform.gpu.GpuSurface;
 import io.github.bulixengine.core.paint.model.*;
 import io.github.bulixengine.core.paint.port.*;
@@ -221,10 +222,10 @@ public final class GpuRenderBackend implements RenderBackend {
         this.mainTarget = drawn.own(device.createTexture(TextureDesc.rgba8(width, height, true)));
         this.dummyTex = drawn.own(device.createTexture(TextureDesc.rgba8(1, 1, false)));
         GpuOwnership.once(device, f -> f.upload(dummyTex, 0, 0, 1, 1, ByteBuffer.allocateDirect(4)));
-        this.texBlendPipeline = pipeline(ShaderPrograms.TEX, true);
-        this.texCopyPipeline = pipeline(ShaderPrograms.TEX, false);
-        this.fxBlendPipeline = pipeline(ShaderPrograms.FX, true);
-        this.fxCopyPipeline = pipeline(ShaderPrograms.FX, false);
+        this.texBlendPipeline = pipeline(ShaderPrograms.TEX, BlendOp.PREMULTIPLIED);
+        this.texCopyPipeline = pipeline(ShaderPrograms.TEX, BlendOp.NONE);
+        this.fxBlendPipeline = pipeline(ShaderPrograms.FX, BlendOp.PREMULTIPLIED);
+        this.fxCopyPipeline = pipeline(ShaderPrograms.FX, BlendOp.NONE);
         drawn.own(work::close);
         drawn.own(this::releaseOverlays);
         drawn.own(canvas::abandon);
@@ -233,8 +234,8 @@ public final class GpuRenderBackend implements RenderBackend {
         drawn.own(retained::close);
     }
 
-    private GpuPipeline pipeline(ShaderProgram shader, boolean blend) {
-        return drawn.own(device.createPipeline(new PipelineDesc(shader, blend, false)));
+    private GpuPipeline pipeline(ShaderProgram shader, BlendOp blend) {
+        return drawn.own(device.createPipeline(new PipelineDesc(shader, blend)));
     }
 
     /** 矩形の木（作れない環境なら null。{@link RectStream#open}）。 */

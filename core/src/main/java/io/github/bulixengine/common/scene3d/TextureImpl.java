@@ -3,38 +3,41 @@ package io.github.bulixengine.common.scene3d;
 import io.github.bulixengine.core.kernel.Lease;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.core.scene3d.Texture3D;
+import io.github.bulixengine.core.scene3d.TextureSlot;
 import io.github.bulixengine.extension.scene3d.Texture;
 import io.github.bulixengine.extension.scene3d.TextureFilter;
 
 /** {@link Texture} の実装: 大きさと引き方だけを持ち、画素は場面から借りる（場面が終われば、取っ手が残っていても消える）。 */
 final class TextureImpl implements Texture {
     final Lease<Scene3DWorld> world;
-    private final int width, height;
+    private final int width, height, mipmapLevels;
     private final TextureFilter filter;
-    /** 画素（捨てたら null）。 */
-    private Lease<Texture3D> pixels;
+    /** 画像の持ち場（捨てたら null）。 */
+    private Lease<TextureSlot> slot;
 
-    private TextureImpl(Lease<Scene3DWorld> world, Lease<Texture3D> pixels, int width, int height, TextureFilter filter) {
+    private TextureImpl(Lease<Scene3DWorld> world, Lease<TextureSlot> slot, Texture3D image) {
         this.world = world;
-        this.pixels = pixels;
-        this.width = width;
-        this.height = height;
-        this.filter = filter;
+        this.slot = slot;
+        this.width = image.width();
+        this.height = image.height();
+        this.mipmapLevels = image.levels() - 1;
+        this.filter = image.isNearest() ? TextureFilter.NEAREST : TextureFilter.LINEAR;
     }
 
-    static TextureImpl of(Scene3DWorld world, Texture3D image) {
-        return new TextureImpl(world.ref(), world.lend(image), image.width(), image.height(), image.isNearest() ? TextureFilter.NEAREST : TextureFilter.LINEAR);
+    static TextureImpl of(Scene3DWorld world, Texture3D image) { return new TextureImpl(world.ref(), world.lend(image.slot()), image); }
+
+    /** 持ち場（場面が終わっている・捨てたなら {@link IllegalStateException}）。 */
+    private TextureSlot slot() {
+        TextureSlot live = slot == null ? null : slot.get();
+        if (live == null || live.isDisposed()) throw new IllegalStateException("捨てた画像");
+        return live;
     }
 
-    /** 画素（場面が終わっている・捨てたなら {@link IllegalStateException}）。 */
-    Texture3D image() {
-        Texture3D image = pixels == null ? null : pixels.get();
-        if (image == null || image.isDisposed()) throw new IllegalStateException("捨てた画像");
-        return image;
-    }
+    /** 今の中身。 */
+    Texture3D image() { return slot().now(); }
 
-    /** 画素 {@code image} の取っ手か。 */
-    boolean shows(Texture3D image) { return pixels != null && pixels.orNull() == image; }
+    /** 画像 {@code image}（どの版でもよい）の取っ手か。 */
+    boolean shows(Texture3D image) { return slot != null && slot.orNull() == image.slot(); }
 
     @Override public int getWidth() { return width; }
 
@@ -47,10 +50,28 @@ final class TextureImpl implements Texture {
         return next == filter ? this : of(world.get(), image().nearest(next == TextureFilter.NEAREST));
     }
 
+    @Override public int getMipmapLevels() { return mipmapLevels; }
+
+    @Override
+    public Texture withMipmaps(int levels) {
+        if (levels < 0) throw new IllegalArgumentException("levels: " + levels);
+        Texture3D now = image(), next = now.mipmaps(levels);
+        return next == now ? this : of(world.get(), next);
+    }
+
+    @Override
+    public void update(int x, int y, int width, int height, int[] argb) {
+        TextureSlot live = slot();
+        if (x < 0 || y < 0 || width < 1 || height < 1 || width > this.width - x || height > this.height - y || argb.length != width * height) {
+            throw new IllegalArgumentException("update " + x + "," + y + " " + width + "x" + height + " (" + argb.length + " pixels) of " + this.width + "x" + this.height);
+        }
+        world.get().updateTexture(live, x, y, width, height, argb);
+    }
+
     @Override
     public void dispose() {
-        Texture3D image = pixels == null ? null : pixels.orNull();
-        pixels = null;
-        if (image != null && !image.isDisposed()) world.get().disposeTexture(image);
+        TextureSlot live = slot == null ? null : slot.orNull();
+        slot = null;
+        if (live != null && !live.isDisposed()) world.get().disposeTexture(live);
     }
 }

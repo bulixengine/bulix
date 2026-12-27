@@ -28,6 +28,7 @@ final class VkTexture implements GpuTexture {
     final TextureFormat format;
     final int vkFormat;
     final int samples;
+    private final int levels;
     final boolean renderTarget;
     final FilterMode filter;
     final long image;
@@ -46,7 +47,7 @@ final class VkTexture implements GpuTexture {
     boolean closed;
     private final VkDevice dev;
 
-    VkTexture(VkDevice dev, long uid, int w, int h, TextureFormat format, int samples, boolean renderTarget, FilterMode filter) {
+    VkTexture(VkDevice dev, long uid, int w, int h, TextureFormat format, int samples, boolean renderTarget, FilterMode filter, int levels) {
         VkContext ctx = dev.context();
         this.dev = dev;
         this.uid = uid;
@@ -55,6 +56,7 @@ final class VkTexture implements GpuTexture {
         this.format = format;
         this.vkFormat = VkPipelines.vkFormat(format, ctx.depthFormat);
         this.samples = samples;
+        this.levels = levels;
         this.renderTarget = renderTarget;
         this.filter = filter;
         this.shared = null;
@@ -75,8 +77,8 @@ final class VkTexture implements GpuTexture {
         }
 
         try {
-            this.image = image(ctx, dev.stack(), names, () -> ctx, w, h, vkFormat, samples, usage);
-            this.imageView = view(ctx, dev.stack(), names, () -> ctx, image, vkFormat, aspect);
+            this.image = image(ctx, dev.stack(), names, () -> ctx, w, h, vkFormat, samples, usage, levels);
+            this.imageView = view(ctx, dev.stack(), names, () -> ctx, image, vkFormat, aspect, levels);
         } catch (RuntimeException | Error e) {
             names.closeAfter(e);
             throw e;
@@ -102,6 +104,7 @@ final class VkTexture implements GpuTexture {
         this.format = format;
         this.vkFormat = vkFormat;
         this.samples = 1;
+        this.levels = 1;
         this.renderTarget = false;
         this.filter = filter;
         this.shared = shared;
@@ -113,7 +116,7 @@ final class VkTexture implements GpuTexture {
             this.imageView = shared.view;
             names.own(() -> shared.release(ctx));
         } else {
-            this.imageView = view(ctx, dev.stack(), names, () -> ctx, image, vkFormat, VK_IMAGE_ASPECT_COLOR_BIT);
+            this.imageView = view(ctx, dev.stack(), names, () -> ctx, image, vkFormat, VK_IMAGE_ASPECT_COLOR_BIT, 1);
         }
         dev.made(names); // 配置を移さないので、作ったばかりのテクスチャの列には入れない
     }
@@ -131,7 +134,8 @@ final class VkTexture implements GpuTexture {
     }
 
     /** GPU のメモリつきの {@code VkImage} を作り、{@code names} に持たせる（壊すときは {@code by} の文脈の関数で）。 */
-    static long image(VkContext ctx, VkStack stack, OwnedResources names, Supplier<VkContext> by, int w, int h, int vkFormat, int samples, int usage) {
+    static long image(VkContext ctx, VkStack stack, OwnedResources names, Supplier<VkContext> by, int w, int h, int vkFormat, int samples, int usage,
+                      int levels) {
         VkFunctions vk = ctx.vk;
         try (VkStack s = stack.push()) {
             MemorySegment iCi = s.calloc(VkImageCreateInfo.SIZEOF);
@@ -139,7 +143,7 @@ final class VkTexture implements GpuTexture {
             putInt(iCi, VkImageCreateInfo.imageType, VK_IMAGE_TYPE_2D);
             putInt(iCi, VkImageCreateInfo.format, vkFormat);
             VkCommands.xyz(iCi, VkImageCreateInfo.extent, w, h, 1);
-            putInt(iCi, VkImageCreateInfo.mipLevels, 1);
+            putInt(iCi, VkImageCreateInfo.mipLevels, levels);
             putInt(iCi, VkImageCreateInfo.arrayLayers, 1);
             putInt(iCi, VkImageCreateInfo.samples, VkPipelines.sampleCountFlag(samples));
             putInt(iCi, VkImageCreateInfo.tiling, VK_IMAGE_TILING_OPTIMAL);
@@ -163,8 +167,8 @@ final class VkTexture implements GpuTexture {
         }
     }
 
-    /** {@code image} の全体の見方（{@code VkImageView}）を作り、{@code names} に持たせる。 */
-    static long view(VkContext ctx, VkStack stack, OwnedResources names, Supplier<VkContext> by, long image, int vkFormat, int aspect) {
+    /** {@code image} の先頭の {@code levels} 段の見方（{@code VkImageView}）を作り、{@code names} に持たせる。 */
+    static long view(VkContext ctx, VkStack stack, OwnedResources names, Supplier<VkContext> by, long image, int vkFormat, int aspect, int levels) {
         try (VkStack s = stack.push()) {
             MemorySegment ivCi = s.calloc(VkImageViewCreateInfo.SIZEOF);
             putInt(ivCi, VkImageViewCreateInfo.sType, VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO);
@@ -172,6 +176,7 @@ final class VkTexture implements GpuTexture {
             putInt(ivCi, VkImageViewCreateInfo.viewType, VK_IMAGE_VIEW_TYPE_2D);
             putInt(ivCi, VkImageViewCreateInfo.format, vkFormat);
             VkCommands.subresourceRange(ivCi, VkImageViewCreateInfo.subresourceRange, aspect);
+            putInt(ivCi, VkImageViewCreateInfo.subresourceRange + VkImageSubresourceRange.levelCount, levels);
             return VkNames.create(stack, names, "vkCreateImageView", p -> ctx.vk.vkCreateImageView(ctx.device, ivCi.address(), 0L, p),
                     v -> by.get().vk.vkDestroyImageView(ctx.device, v, 0L));
         }
@@ -226,6 +231,7 @@ final class VkTexture implements GpuTexture {
         uh = h;
     }
     @Override public TextureFormat format() { return format; }
+    @Override public int mipLevels() { return levels; }
 
     @Override
     public void close() {

@@ -20,7 +20,7 @@ final class GlTexture implements GpuTexture {
     private final OwnedResources names = new OwnedResources();
     /** GL のテクスチャ（レンダーバッファなら 0）と、レンダーバッファ（テクスチャなら 0）。 */
     final int id, rboId;
-    final int w, h, samples;
+    final int w, h, samples, levels;
     final TextureFormat format;
     /** 分け合う画像を読む物なら、その画像（書き換えない。M9-7）。 */
     private GlImage image;
@@ -41,6 +41,7 @@ final class GlTexture implements GpuTexture {
         this.h = this.uh = h;
         this.format = TextureFormat.RGBA8;
         this.samples = 1;
+        this.levels = 1;
         device.own(names);
     }
 
@@ -54,6 +55,7 @@ final class GlTexture implements GpuTexture {
         this.h = this.uh = image.h;
         this.format = image.format;
         this.samples = 1;
+        this.levels = 1;
         this.image = image;
         names.own(() -> image.release(gl));
         device.own(names);
@@ -67,10 +69,11 @@ final class GlTexture implements GpuTexture {
         this.h = this.uh = desc.height();
         this.format = desc.format();
         this.samples = samples;
+        this.levels = desc.mipLevels();
         boolean depth = format == TextureFormat.DEPTH24;
         try {
             this.rboId = depth || samples > 1 ? renderbuffer(depth ? GL_DEPTH_COMPONENT24 : internalFormat()) : 0;
-            this.id = rboId == 0 ? texture(desc.filter() == FilterMode.LINEAR ? GL_LINEAR : GL_NEAREST) : 0;
+            this.id = rboId == 0 ? texture(desc.filter() == FilterMode.LINEAR) : 0;
             device.own(names);
         } catch (RuntimeException | Error e) {
             names.closeAfter(e);
@@ -88,14 +91,19 @@ final class GlTexture implements GpuTexture {
         };
     }
 
-    private int texture(int filter) {
+    private int texture(boolean linear) {
         int internal = internalFormat();
         int prev = gl.glGetInteger(GL_TEXTURE_BINDING_2D);
         int tex = GlNames.texture(gl, names);
         try {
             gl.glBindTexture(GL_TEXTURE_2D, tex);
-            gl.glTexImage2D(GL_TEXTURE_2D, 0, internal, w, h, 0, pixelFormat(), format == TextureFormat.RGBA16F ? GL_HALF_FLOAT : GL_UNSIGNED_BYTE, (ByteBuffer) null);
-            gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
+            for (int k = 0; k < levels; k++) {
+                gl.glTexImage2D(GL_TEXTURE_2D, k, internal, Math.max(1, w >> k), Math.max(1, h >> k), 0, pixelFormat(),
+                        format == TextureFormat.RGBA16F ? GL_HALF_FLOAT : GL_UNSIGNED_BYTE, (ByteBuffer) null);
+            }
+            int filter = linear ? GL_LINEAR : GL_NEAREST;
+            if (levels > 1) gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, levels - 1);
+            gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, levels == 1 ? filter : linear ? GL_LINEAR_MIPMAP_LINEAR : GL_NEAREST_MIPMAP_LINEAR);
             gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
             gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
             gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
@@ -191,6 +199,7 @@ final class GlTexture implements GpuTexture {
         uh = h;
     }
     @Override public TextureFormat format() { return format; }
+    @Override public int mipLevels() { return levels; }
 
     @Override
     public void close() {

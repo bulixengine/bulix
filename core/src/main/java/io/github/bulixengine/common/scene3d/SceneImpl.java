@@ -4,6 +4,7 @@ import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.core.dom.element.Scene3DElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.kernel.Lease;
+import io.github.bulixengine.core.scene3d.Fog3D;
 import io.github.bulixengine.core.scene3d.GltfBinaryLoader;
 import io.github.bulixengine.core.scene3d.LinearColor;
 import io.github.bulixengine.core.scene3d.NodePart.LightKind;
@@ -13,6 +14,7 @@ import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.core.scene3d.Skeleton3D;
 import io.github.bulixengine.core.scene3d.SkinPart;
+import io.github.bulixengine.extension.scene3d.FogShape;
 import io.github.bulixengine.extension.scene3d.AmbientLight;
 import io.github.bulixengine.extension.scene3d.AnimationClip;
 import io.github.bulixengine.extension.scene3d.AnimationMixer;
@@ -258,11 +260,13 @@ final class SceneImpl implements Scene {
 
     @Override public void setBackground(int argb) { world.get().clearColorArgb(argb); }
 
+    @Override public void setFog(int rgb, double near, double far) { setFog(rgb, near, far, FogShape.SPHERE); }
+
     @Override
-    public void setFog(int rgb, double near, double far) {
+    public void setFog(int rgb, double near, double far, FogShape shape) {
         Scene3DWorld w = world.get();
         if (!(near >= 0 && far > near)) throw new IllegalArgumentException("fog: " + near + ", " + far);
-        w.fog(rgb, NodeImpl.f(near, "near"), NodeImpl.f(far, "far"));
+        w.fog(rgb, NodeImpl.f(near, "near"), NodeImpl.f(far, "far"), Fog3D.valueOf(shape.name()));
     }
 
     @Override public void clearFog() { world.get().clearFog(); }

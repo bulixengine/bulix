@@ -60,6 +60,40 @@ class Texture3DTest {
     }
 
     @Test
+    void levelsShrinkDownToOnePixelAndAreMixedByTheFootprint() {
+        Texture3D t = new Texture3D(8, 2, new int[] {-1, -1, -1, -1, -1, -1, -1, -1, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000});
+        assertEquals(1, t.levels());
+        assertSame(t, t.mipmaps(0));
+        Texture3D m = t.mipmaps(99);
+        assertEquals(4, m.levels());
+        assertEquals("4x1 2x1 1x1", m.level(1).width() + "x" + m.level(1).height() + " " + m.level(2).width() + "x" + m.level(2).height() + " " + m.level(3).width() + "x" + m.level(3).height());
+        assertNotSame(t.slot(), m.slot(), "別の画像");
+        assertEquals(2, t.mipmaps(1).levels());
+        float[] out = new float[8];
+        float half = LinearColor.channel(0xBC, 0);
+        for (float lod : new float[] {-3f, 0f, 0.25f, 1f, 2.5f, 40f}) { // 上の行の真ん中: 元の段は白、縮めた段は灰色
+            m.sample(0.5f, 0.25f, false, lod, out);
+            float part = Math.clamp(lod, 0f, 1f);
+            assertEquals(1f + (half - 1f) * part, out[0], 1e-5f, "段 " + lod);
+            assertEquals(1f, out[3], 1e-6f);
+            t.sample(0.5f, 0.25f, false, lod, out);
+            assertEquals(1f, out[0], 1e-6f, "縮めた段の無い画像は、いつも元の大きさ");
+        }
+    }
+
+    @Test
+    void anUpdateMakesTheNextVersionOfTheSameImage() {
+        Texture3D t = quad().mipmaps(9), next = t.with(1, 0, 1, 2, new int[] {0xFF000000, 0xFF000000});
+        assertSame(t.slot(), next.slot());
+        assertEquals(0xFF00FF00, t.argb(1, 0));
+        assertEquals(0xFF000000, next.argb(1, 0));
+        assertEquals(0xFFFF0000, next.argb(0, 0));
+        assertNotEquals(t.level(1).argb(0, 0), next.level(1).argb(0, 0), "縮めた段も替わる");
+        assertSame(next, next.with(1, 0, 1, 2, new int[] {0xFF000000, 0xFF000000}));
+        assertNotSame(next.slot(), next.nearest(true).slot(), "引き方を替えた物は別の画像");
+    }
+
+    @Test
     void invalidSizesAreRejectedAndPixelsAreCopied() {
         assertThrows(IllegalArgumentException.class, () -> new Texture3D(0, 1, new int[1]));
         assertThrows(IllegalArgumentException.class, () -> new Texture3D(2, 2, new int[3]));
@@ -87,8 +121,8 @@ class Texture3DTest {
         Scene3DUploadPlan plan = plan(wView, 64, 64);
         Set<Texture3D> seen = new HashSet<>();
         for (int i = 0; i < plan.batchCount(); i++) {
-            assertNotNull(plan.batchTexture(i));
-            seen.add(plan.batchTexture(i));
+            assertNotNull(plan.batchLook(i).baseColorMap());
+            seen.add(plan.batchLook(i).baseColorMap());
         }
         assertEquals(2, seen.size(), "同じ形・同じ材質設定でも、画像が違えば別のドロー");
         assertEquals(2, plan.batchCount());
@@ -106,7 +140,7 @@ class Texture3DTest {
         w.arena().setMaterial(n, w.materials().registerColor(0xFF336699).materialId());
         Scene3DUploadPlan plan = plan(wView, 64, 64);
         assertEquals(1, plan.batchCount());
-        assertNull(plan.batchTexture(0));
+        assertNull(plan.batchLook(0).baseColorMap());
     }
 
     /** 描画の側と同じ手順の計画（論理の側の写しを、描く範囲の縦横比のカメラでまとめる。M4-5b）。 */

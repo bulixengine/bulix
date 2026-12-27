@@ -98,6 +98,7 @@ public final class LwjglGlApi implements GlApi {
     @Override public void glDepthFunc(int func) { GL11.glDepthFunc(func); }
     @Override public void glCullFace(int mode) { GL11.glCullFace(mode); }
     @Override public void glFrontFace(int mode) { GL11.glFrontFace(mode); }
+    @Override public void glPolygonOffset(float factor, float units) { GL11.glPolygonOffset(factor, units); }
     @Override public void glBlendFuncSeparate(int srcRgb, int dstRgb, int srcAlpha, int dstAlpha) { GL14.glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha); }
     @Override public void glFlush() { GL11.glFlush(); }
     @Override public void glFinish() { GL11.glFinish(); }

@@ -1,6 +1,7 @@
 package io.github.bulixengine.vulkan;
 
 import static io.github.bulixengine.vulkan.VkConst.*;
+import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
@@ -105,7 +106,10 @@ final class FaultyVk implements VkProcs {
             for (Method m : VkFunctions.class.getDeclaredMethods()) {
                 if (!m.getName().startsWith("vk")) continue;
                 MemoryLayout[] args = new MemoryLayout[m.getParameterCount()];
-                for (int i = 0; i < args.length; i++) args[i] = m.getParameterTypes()[i] == int.class ? JAVA_INT : JAVA_LONG;
+                for (int i = 0; i < args.length; i++) {
+                    Class<?> type = m.getParameterTypes()[i];
+                    args[i] = type == int.class ? JAVA_INT : type == float.class ? JAVA_FLOAT : JAVA_LONG;
+                }
                 MethodHandle h = call.bindTo(m.getName()).asCollector(Object[].class, args.length)
                         .asType(MethodType.methodType(m.getReturnType(), m.getParameterTypes()));
                 out.put(m.getName(), Linker.nativeLinker().upcallStub(h,

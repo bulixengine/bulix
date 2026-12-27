@@ -6,6 +6,8 @@ import io.github.bulixengine.core.scene3d.InstancedBatcher;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.core.scene3d.Scene3DUploadPlan;
 import io.github.bulixengine.core.scene3d.ShadowCamera;
+import io.github.bulixengine.platform.gpu.BlendOp;
+import io.github.bulixengine.platform.gpu.CompareOp;
 import io.github.bulixengine.platform.gpu.CullMode;
 import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.GpuDevice;
@@ -38,7 +40,8 @@ final class Scene3DShadow implements AutoCloseable {
     private boolean on;
 
     Scene3DShadow(GpuDevice device) {
-        pipeline = mine.own(device.createPipeline(new PipelineDesc(ShaderPrograms.SCENE3D_SHADOW, false, true, true, CullMode.NONE, VertexLayout.SCENE3D)));
+        pipeline = mine.own(device.createPipeline(new PipelineDesc(ShaderPrograms.SCENE3D_SHADOW, BlendOp.NONE, CompareOp.LESS, true, true,
+                CullMode.NONE, VertexLayout.SCENE3D)));
         textures = mine.own(new OwnedTextures(device));
     }
 

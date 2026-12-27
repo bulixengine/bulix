@@ -1,4 +1,5 @@
 package io.github.bulixengine.core.paint.gpu;
+import io.github.bulixengine.platform.gpu.BlendOp;
 import io.github.bulixengine.platform.gpu.PipelineDesc;
 
 import io.github.bulixengine.platform.gpu.GpuBindings;
@@ -23,7 +24,7 @@ public final class RectRenderer implements AutoCloseable {
     private GpuBindings cachedBindings;
 
     public RectRenderer(GpuDevice device) {
-        this.pipeline = device.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.RECTS, true, false));
+        this.pipeline = device.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.RECTS, BlendOp.PREMULTIPLIED));
     }
 
     /** テスト・診断用。 */

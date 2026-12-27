@@ -1,12 +1,13 @@
 package io.github.bulixengine.core.scene3d;
 
 import io.github.bulixengine.core.kernel.gpu.PersistentVramBuffer;
+import io.github.bulixengine.platform.gpu.BlendOp;
 
 import java.util.Arrays;
 
 /**
  * フラスタムカリング、プリミティブソート、128B/インスタンスの TBO パッキング、
- * {@code (meshId, blendMode, doubleSided)} ごとのバッチ化を行う。
+ * 同じメッシュと描き方（{@link MaterialDesc#drawsWith}）ごとのバッチ化を行う。
  */
 public final class InstancedBatcher {
     public static final int INSTANCE_STRIDE_BYTES = 128;
@@ -24,6 +25,12 @@ public final class InstancedBatcher {
     public static final int FLAG_RECEIVES_SHADOW = 1 << 5;
     /** 霧を掛けない。 */
     public static final int FLAG_NO_FOG = 1 << 6;
+    /** 描いた色を足す・掛ける（霧で 0・1 へ寄せる）。 */
+    public static final int FLAG_ADDITIVE = 1 << 7, FLAG_MULTIPLY = 1 << 8;
+    /** 光る色にも頂点の色を掛ける。 */
+    public static final int FLAG_EMISSIVE_VERTEX_COLORS = 1 << 9;
+    /** 画像に縮小した段がある。 */
+    public static final int FLAG_MIPMAPS = 1 << 10;
 
     private final PoseSlots poses = new PoseSlots();
     /** 骨の姿勢を置いた最初のスロット（{@link #writePoses}）。 */
@@ -34,8 +41,7 @@ public final class InstancedBatcher {
 
     /**
      * 写し {@code s} の描きうるノードを、カメラ {@code camera}（描画の側の作業用。描く範囲の縦横比を入れたもの）でカリングし、
-     * 描く順に並べて、まとめ描きに分ける。不透明とマスクは {@code (blendMode, doubleSided, meshId, materialId)} の順（状態の切り替えを減らす）、
-     * 半透明はその後ろに奥から手前の順（合成の結果が順に依る。CPU の描画器と同じ {@link CameraSpec#sortDepth}。同じ奥行きは番号の順）。
+     * 描く順（{@link #orderKey}）に並べて、まとめ描きに分ける。
      * 計画の番号は写しのノードの番号。
      */
     public void preparePlan(Scene3DSnapshot s, CameraSpec camera, Scene3DUploadPlan plan) {
@@ -62,21 +68,14 @@ public final class InstancedBatcher {
                 culled++;
                 continue;
             }
-            MaterialDesc mat = s.material(i);
-            long key = mat.blendMode() == BlendMode3D.TRANSPARENT ? farFirst(camera, s, i) : (((long) mat.blendMode().code() & 0x3L) << 60)
-                    | ((mat.doubleSided() ? 1L : 0L) << 59)
-                    | (((long) s.meshId(i) & 0x7FFFFFFL) << 32)
-                    | ((long) mat.materialId() & 0xFFFFFFFFL);
-            sortKeys[visible] = key;
+            sortKeys[visible] = orderKey(camera, s, i);
             sortNodes[visible] = i;
             visible++;
             float[] pose = s.pose(i);
             if (pose != null) poses.add(pose);
         }
 
-        if (visible > 1) {
-            quicksort(sortKeys, sortNodes, 0, visible - 1);
-        }
+        sort(sortKeys, sortNodes, visible);
 
         int[] dstNodes = plan.sortedNodesArray();
         System.arraycopy(sortNodes, 0, dstNodes, 0, visible);
@@ -91,11 +90,7 @@ public final class InstancedBatcher {
             int j = i + 1;
             while (j < visible) {
                 int node = dstNodes[j];
-                MaterialDesc nextMat = s.material(node);
-                if (s.meshId(node) != meshId || nextMat.blendMode() != look.blendMode() || nextMat.doubleSided() != look.doubleSided()
-                        || nextMat.baseColorMap() != look.baseColorMap()) {
-                    break;
-                }
+                if (s.meshId(node) != meshId || !s.material(node).drawsWith(look)) break;
                 j++;
             }
             plan.addBatch(meshId, i, j - i, look);
@@ -103,11 +98,20 @@ public final class InstancedBatcher {
         }
     }
 
-    /** 半透明のノードの並べ替えの鍵: 不透明より後ろで、奥のものほど小さい（負でない float のビットは大きさの順）。下位は番号。 */
-    private static long farFirst(CameraSpec camera, Scene3DSnapshot s, int i) {
-        int depth = Float.floatToIntBits(s.sortDepth(camera, i));
-        return ((long) BlendMode3D.TRANSPARENT.code() & 0x3L) << 60 | (0x7FFFFFFFL - (depth & 0x7FFFFFFFL)) << 28 | i & 0xFFFFFFFL;
+    /**
+     * ノード {@code i} を描く順の鍵（小さい方が先。CPU の描画器も同じ鍵で並べる。同じ奥行きに重なる面は、後に描いた物が見える）。組
+     * （{@link MaterialDesc#order}）の順で、透けない組の中は（両面・メッシュ・材質）の順（状態の切り替えを減らす）、透ける組は奥のものほど小さい
+     * （負でない float のビットは大きさの順）。下位は番号。
+     */
+    public static long orderKey(CameraSpec camera, Scene3DSnapshot s, int i) {
+        MaterialDesc mat = s.material(i);
+        long group = (long) mat.order() << 60;
+        if (mat.blended()) return group | (0x7FFFFFFFL - (Float.floatToIntBits(s.sortDepth(camera, i)) & 0x7FFFFFFFL)) << 28 | i & 0xFFFFFFFL;
+        return group | (mat.doubleSided() ? 1L : 0L) << 59 | ((long) s.meshId(i) & 0x7FFFFFFL) << 32 | mat.materialId() & 0xFFFFFFFFL;
     }
+
+    /** {@code nodes} の先頭 {@code count} 個を {@code keys}（{@link #orderKey}）の小さい順に並べる（鍵も一緒に並べ替わる）。 */
+    public static void sort(long[] keys, int[] nodes, int count) { if (count > 1) quicksort(keys, nodes, 0, count - 1); }
 
     /** 計画した物の骨の姿勢を置くスロットの数。 */
     public int poseSlots() { return (poses.floats() + SLOT_FLOATS - 1) / SLOT_FLOATS; }
@@ -148,17 +152,14 @@ public final class InstancedBatcher {
             // Texel 6.yza & Texel 7: マテリアル・タグ・パック属性 (28B)
             int entityTag = s.entityTag(id);
             MaterialDesc mat = s.material(id);
-            int instFlags = (mat.doubleSided() ? FLAG_DOUBLE_SIDED : 0) | (mat.unlit() ? FLAG_UNLIT : 0)
-                    | (mat.baseColorMap() != null ? FLAG_TEXTURED : 0) | (mat.mapRepeat() ? FLAG_REPEAT : 0)
-                    | (mat.baseColorMap() != null && mat.baseColorMap().panel() != null ? FLAG_PREMULTIPLIED : 0)
-                    | (s.receivesShadow(id) ? FLAG_RECEIVES_SHADOW : 0) | (mat.fog() ? 0 : FLAG_NO_FOG);
+            int instFlags = flags(mat) | (s.receivesShadow(id) ? FLAG_RECEIVES_SHADOW : 0);
             float[] pose = s.pose(id);
 
             int metalByte = clampByte(mat.metallic() * 255.0f);
             int roughByte = clampByte(mat.roughness() * 255.0f);
             int pbrPacked = (metalByte & 0xFF)
                     | ((roughByte & 0xFF) << 8)
-                    | ((mat.blendMode().code() & 0xFF) << 16)
+                    | ((mat.blended() ? BlendMode3D.TRANSPARENT : mat.blendMode()).code() << 16)
                     | (mat.cutoffByte() << 24);
 
             int emissiveStrengthByte = clampByte((mat.emissiveStrength() / 4.0f) * 255.0f);
@@ -173,6 +174,15 @@ public final class InstancedBatcher {
             instanceBuffer.putInt(slot, 124, pose == null ? 0 : poseSlot * (SLOT_FLOATS / 4) + poses.at(pose) / 4); // 骨の行列の最初の行（0 なら骨で動かない）
         }
         return count;
+    }
+
+    private static int flags(MaterialDesc mat) {
+        Texture3D map = mat.baseColorMap();
+        BlendOp blend = mat.blend();
+        return (mat.doubleSided() ? FLAG_DOUBLE_SIDED : 0) | (mat.unlit() ? FLAG_UNLIT : 0) | (mat.mapRepeat() ? FLAG_REPEAT : 0) | (mat.fog() ? 0 : FLAG_NO_FOG)
+                | (map == null ? 0 : FLAG_TEXTURED | (map.panel() != null ? FLAG_PREMULTIPLIED : 0) | (map.levels() > 1 ? FLAG_MIPMAPS : 0))
+                | (blend == BlendOp.ADDITIVE ? FLAG_ADDITIVE : blend == BlendOp.MULTIPLY ? FLAG_MULTIPLY : 0)
+                | (mat.emissiveVertexColors() ? FLAG_EMISSIVE_VERTEX_COLORS : 0);
     }
 
     private static int clampByte(float v) {

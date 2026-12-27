@@ -4,10 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.bulixengine.platform.gpu.CompareOp;
+import io.github.bulixengine.platform.gpu.BlendOp;
 import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
 import io.github.bulixengine.platform.gpu.BufferDesc;
 import io.github.bulixengine.platform.gpu.BufferUsage;
 import io.github.bulixengine.platform.gpu.CullMode;
+import io.github.bulixengine.platform.gpu.FilterMode;
 import io.github.bulixengine.platform.gpu.GpuBindings;
 import io.github.bulixengine.platform.gpu.GpuBuffer;
 import io.github.bulixengine.platform.gpu.GpuFrame;
@@ -49,10 +52,12 @@ class GlFailureInjectionTest {
         GpuTexture samples = d.createTexture(new TextureDesc(8, 8, TextureFormat.RGBA8, true, 4));
         GpuTexture depth = d.createTexture(new TextureDesc(8, 8, TextureFormat.DEPTH24, true, 1));
         GpuTexture depth2 = d.createTexture(new TextureDesc(8, 8, TextureFormat.DEPTH24, true, 1));
-        GpuPipeline flat = d.createPipeline(new PipelineDesc(ShaderPrograms.byId("tex"), true, false));
-        GpuPipeline lists = d.createPipeline(new PipelineDesc(ShaderPrograms.byId("rects"), true, false));
-        GpuPipeline mesh = d.createPipeline(new PipelineDesc(ShaderPrograms.byId("tex"), false, true, true, CullMode.BACK, VertexLayout.SCENE3D));
-        things.addAll(List.of(records, vertices, indices, color, samples, depth, depth2, flat, lists, mesh));
+        GpuPipeline flat = d.createPipeline(new PipelineDesc(ShaderPrograms.byId("tex"), BlendOp.PREMULTIPLIED));
+        GpuPipeline lists = d.createPipeline(new PipelineDesc(ShaderPrograms.byId("rects"), BlendOp.PREMULTIPLIED));
+        GpuPipeline mesh = d.createPipeline(new PipelineDesc(ShaderPrograms.byId("tex"), BlendOp.NONE, CompareOp.LESS, true, true, CullMode.BACK, VertexLayout.SCENE3D));
+        GpuPipeline glow = d.createPipeline(new PipelineDesc(ShaderPrograms.byId("tex"), BlendOp.ADDITIVE, CompareOp.ALWAYS, false, false, CullMode.NONE, VertexLayout.SCENE3D));
+        GpuTexture small = d.createTexture(new TextureDesc(8, 8, TextureFormat.RGBA8, false, 1, FilterMode.LINEAR, 4)); // 縮小した段つき
+        things.addAll(List.of(records, vertices, indices, color, samples, depth, depth2, flat, lists, mesh, glow, small));
         for (int i = 0; i < 3; i++) {
             records.markDirty(0, 16);
             vertices.markDirty(0, 16);
@@ -67,6 +72,9 @@ class GlFailureInjectionTest {
                     p.bind(mesh, bindings(mesh.desc().shader(), records, samples));
                     p.bindMesh(vertices, indices);
                     p.drawIndexedInstanced(3, 0, 1, 0, 0);
+                    p.depthBias(-1f, -2f);
+                    p.bind(glow, bindings(glow.desc().shader(), records, small));
+                    p.drawIndexedInstanced(3, 0, 1, 0, 0);
                     p.bind(flat, bindings(flat.desc().shader(), records, shared));
                     p.drawInstanced(4, 1, 0);
                     p.bind(flat, bindings(flat.desc().shader(), records, fresh));
@@ -78,6 +86,7 @@ class GlFailureInjectionTest {
                 }
                 f.beginPass(samples, LoadOp.CLEAR, 0, new int[]{0, 0, 4, 4, 4, 4, 4, 4}).end();
                 f.upload(fresh, 0, 0, 2, 2, direct(16));
+                f.upload(small, 3, 0, 0, 1, 1, direct(4));
                 f.copy(color, fresh, new int[]{0, 0, 4, 4});
                 f.readback(fresh, new int[]{0, 0, 2, 2}, direct(16));
             } finally {

@@ -204,6 +204,13 @@ public abstract interface extension.scene3d.AnimationMixer [実装: エンジン
     public abstract void extension.scene3d.AnimationMixer.setTimeScale(double)
     public abstract void extension.scene3d.AnimationMixer.stopAllAction()
     public abstract void extension.scene3d.AnimationMixer.update(double)
+public final enum extension.scene3d.Blending
+    enum (NORMAL, ADDITIVE, MULTIPLY)
+    public static final extension.scene3d.Blending extension.scene3d.Blending.ADDITIVE
+    public static final extension.scene3d.Blending extension.scene3d.Blending.MULTIPLY
+    public static final extension.scene3d.Blending extension.scene3d.Blending.NORMAL
+    public static extension.scene3d.Blending extension.scene3d.Blending.valueOf(java.lang.String)
+    public static extension.scene3d.Blending[] extension.scene3d.Blending.values()
 public final class extension.scene3d.Box3
     public boolean extension.scene3d.Box3.containsPoint(extension.scene3d.Vector3)
     public boolean extension.scene3d.Box3.equals(java.lang.Object)
@@ -261,12 +268,30 @@ public final class extension.scene3d.Color
     public extension.scene3d.Color(double,double,double)
     public extension.scene3d.Color(int)
     public java.lang.String extension.scene3d.Color.toString()
+public final enum extension.scene3d.DepthFunc
+    enum (NEVER, ALWAYS, LESS, LESS_EQUAL, EQUAL, GREATER_EQUAL, GREATER, NOT_EQUAL)
+    public static final extension.scene3d.DepthFunc extension.scene3d.DepthFunc.ALWAYS
+    public static final extension.scene3d.DepthFunc extension.scene3d.DepthFunc.EQUAL
+    public static final extension.scene3d.DepthFunc extension.scene3d.DepthFunc.GREATER
+    public static final extension.scene3d.DepthFunc extension.scene3d.DepthFunc.GREATER_EQUAL
+    public static final extension.scene3d.DepthFunc extension.scene3d.DepthFunc.LESS
+    public static final extension.scene3d.DepthFunc extension.scene3d.DepthFunc.LESS_EQUAL
+    public static final extension.scene3d.DepthFunc extension.scene3d.DepthFunc.NEVER
+    public static final extension.scene3d.DepthFunc extension.scene3d.DepthFunc.NOT_EQUAL
+    public static extension.scene3d.DepthFunc extension.scene3d.DepthFunc.valueOf(java.lang.String)
+    public static extension.scene3d.DepthFunc[] extension.scene3d.DepthFunc.values()
 public abstract interface extension.scene3d.DirectionalLight extends extension.scene3d.Light [実装: エンジン]
     public abstract boolean extension.scene3d.DirectionalLight.isCastShadow()
     public abstract double extension.scene3d.DirectionalLight.getShadowDistance()
     public abstract void extension.scene3d.DirectionalLight.setCastShadow(boolean)
     public abstract void extension.scene3d.DirectionalLight.setDirection(double,double,double)
     public abstract void extension.scene3d.DirectionalLight.setShadowDistance(double)
+public final enum extension.scene3d.FogShape
+    enum (SPHERE, CYLINDER)
+    public static final extension.scene3d.FogShape extension.scene3d.FogShape.CYLINDER
+    public static final extension.scene3d.FogShape extension.scene3d.FogShape.SPHERE
+    public static extension.scene3d.FogShape extension.scene3d.FogShape.valueOf(java.lang.String)
+    public static extension.scene3d.FogShape[] extension.scene3d.FogShape.values()
 public abstract interface extension.scene3d.Group extends extension.scene3d.Object3D [実装: エンジン]
 public final record extension.scene3d.Intersection
     record (extension.scene3d.Object3D object, double distance, double x, double y, double z, int faceIndex, double baryU, double baryV)
@@ -302,7 +327,10 @@ public abstract interface extension.scene3d.Light extends extension.scene3d.Obje
     public abstract void extension.scene3d.Light.setColor(int)
     public abstract void extension.scene3d.Light.setIntensity(double)
 public abstract interface extension.scene3d.Material [実装: エンジン]
+    public abstract boolean extension.scene3d.Material.isColorWrite()
+    public abstract boolean extension.scene3d.Material.isDepthWrite()
     public abstract boolean extension.scene3d.Material.isDoubleSided()
+    public abstract boolean extension.scene3d.Material.isEmissiveVertexColors()
     public abstract boolean extension.scene3d.Material.isFog()
     public abstract boolean extension.scene3d.Material.isMapRepeat()
     public abstract boolean extension.scene3d.Material.isTransparent()
@@ -311,20 +339,30 @@ public abstract interface extension.scene3d.Material [実装: エンジン]
     public abstract double extension.scene3d.Material.getEmissiveIntensity()
     public abstract double extension.scene3d.Material.getMetalness()
     public abstract double extension.scene3d.Material.getOpacity()
+    public abstract double extension.scene3d.Material.getPolygonOffsetFactor()
+    public abstract double extension.scene3d.Material.getPolygonOffsetUnits()
     public abstract double extension.scene3d.Material.getRoughness()
     public abstract int extension.scene3d.Material.getColor()
     public abstract int extension.scene3d.Material.getEmissive()
+    public abstract extension.scene3d.Blending extension.scene3d.Material.getBlending()
+    public abstract extension.scene3d.DepthFunc extension.scene3d.Material.getDepthFunc()
     public abstract extension.scene3d.Material extension.scene3d.Material.setAlphaTest(double)
+    public abstract extension.scene3d.Material extension.scene3d.Material.setBlending(extension.scene3d.Blending)
     public abstract extension.scene3d.Material extension.scene3d.Material.setColor(int)
     public abstract extension.scene3d.Material extension.scene3d.Material.setColor(extension.scene3d.Color)
+    public abstract extension.scene3d.Material extension.scene3d.Material.setColorWrite(boolean)
+    public abstract extension.scene3d.Material extension.scene3d.Material.setDepthFunc(extension.scene3d.DepthFunc)
+    public abstract extension.scene3d.Material extension.scene3d.Material.setDepthWrite(boolean)
     public abstract extension.scene3d.Material extension.scene3d.Material.setDoubleSided(boolean)
     public abstract extension.scene3d.Material extension.scene3d.Material.setEmissive(int)
     public abstract extension.scene3d.Material extension.scene3d.Material.setEmissiveIntensity(double)
+    public abstract extension.scene3d.Material extension.scene3d.Material.setEmissiveVertexColors(boolean)
     public abstract extension.scene3d.Material extension.scene3d.Material.setFog(boolean)
     public abstract extension.scene3d.Material extension.scene3d.Material.setMap(extension.scene3d.Texture)
     public abstract extension.scene3d.Material extension.scene3d.Material.setMapRepeat(boolean)
     public abstract extension.scene3d.Material extension.scene3d.Material.setMetalness(double)
     public abstract extension.scene3d.Material extension.scene3d.Material.setOpacity(double)
+    public abstract extension.scene3d.Material extension.scene3d.Material.setPolygonOffset(double,double)
     public abstract extension.scene3d.Material extension.scene3d.Material.setRoughness(double)
     public abstract extension.scene3d.Material extension.scene3d.Material.setTransparent(boolean)
     public abstract extension.scene3d.Material extension.scene3d.Material.setUnlit(boolean)
@@ -485,6 +523,7 @@ public abstract interface extension.scene3d.Scene extends extension.scene3d.Scen
     public abstract void extension.scene3d.Scene.setBackground(int)
     public abstract void extension.scene3d.Scene.setBlockLight(int,double)
     public abstract void extension.scene3d.Scene.setFog(int,double,double)
+    public abstract void extension.scene3d.Scene.setFog(int,double,double,extension.scene3d.FogShape)
 public abstract interface extension.scene3d.Scene3D [実装: エンジン]
     public abstract extension.scene3d.Scene extension.scene3d.Scene3D.createScene()
     public abstract extension.scene3d.Viewport3D extension.scene3d.Scene3D.createViewport()
@@ -523,10 +562,13 @@ public abstract interface extension.scene3d.SpotLight extends extension.scene3d.
     public abstract void extension.scene3d.SpotLight.setRange(double)
 public abstract interface extension.scene3d.Texture [実装: エンジン]
     public abstract int extension.scene3d.Texture.getHeight()
+    public abstract int extension.scene3d.Texture.getMipmapLevels()
     public abstract int extension.scene3d.Texture.getWidth()
     public abstract extension.scene3d.Texture extension.scene3d.Texture.withFilter(extension.scene3d.TextureFilter)
+    public abstract extension.scene3d.Texture extension.scene3d.Texture.withMipmaps(int)
     public abstract extension.scene3d.TextureFilter extension.scene3d.Texture.getFilter()
     public abstract void extension.scene3d.Texture.dispose()
+    public abstract void extension.scene3d.Texture.update(int,int,int,int,int[])
 public final class extension.scene3d.TextureAtlas
     public float extension.scene3d.TextureAtlas.u(int,double)
     public float extension.scene3d.TextureAtlas.v(int,double)
@@ -534,6 +576,8 @@ public final class extension.scene3d.TextureAtlas
     public int extension.scene3d.TextureAtlas.getCount()
     public extension.scene3d.Texture extension.scene3d.TextureAtlas.createTexture(extension.scene3d.Scene)
     public extension.scene3d.TextureAtlas(int,int)
+    public extension.scene3d.TextureAtlas(int,int,int)
+    public void extension.scene3d.TextureAtlas.update(extension.scene3d.Texture,int,int[])
 public final enum extension.scene3d.TextureFilter
     enum (NEAREST, LINEAR)
     public static final extension.scene3d.TextureFilter extension.scene3d.TextureFilter.LINEAR
@@ -1261,6 +1305,14 @@ public final class platform.OwnedResources implements java.lang.AutoCloseable
     public void platform.OwnedResources.close()
     public void platform.OwnedResources.closeAfter(java.lang.Throwable)
     public void platform.OwnedResources.release(java.lang.AutoCloseable)
+public final enum platform.gpu.BlendOp
+    enum (NONE, PREMULTIPLIED, ADDITIVE, MULTIPLY)
+    public static final platform.gpu.BlendOp platform.gpu.BlendOp.ADDITIVE
+    public static final platform.gpu.BlendOp platform.gpu.BlendOp.MULTIPLY
+    public static final platform.gpu.BlendOp platform.gpu.BlendOp.NONE
+    public static final platform.gpu.BlendOp platform.gpu.BlendOp.PREMULTIPLIED
+    public static platform.gpu.BlendOp platform.gpu.BlendOp.valueOf(java.lang.String)
+    public static platform.gpu.BlendOp[] platform.gpu.BlendOp.values()
 public final record platform.gpu.BufferDesc
     record (long size, platform.gpu.BufferUsage usage)
     public final boolean platform.gpu.BufferDesc.equals(java.lang.Object)
@@ -1279,6 +1331,18 @@ public final enum platform.gpu.BufferUsage
     public static final platform.gpu.BufferUsage platform.gpu.BufferUsage.VERTEX
     public static platform.gpu.BufferUsage platform.gpu.BufferUsage.valueOf(java.lang.String)
     public static platform.gpu.BufferUsage[] platform.gpu.BufferUsage.values()
+public final enum platform.gpu.CompareOp
+    enum (NEVER, LESS, EQUAL, LESS_EQUAL, GREATER, NOT_EQUAL, GREATER_EQUAL, ALWAYS)
+    public static final platform.gpu.CompareOp platform.gpu.CompareOp.ALWAYS
+    public static final platform.gpu.CompareOp platform.gpu.CompareOp.EQUAL
+    public static final platform.gpu.CompareOp platform.gpu.CompareOp.GREATER
+    public static final platform.gpu.CompareOp platform.gpu.CompareOp.GREATER_EQUAL
+    public static final platform.gpu.CompareOp platform.gpu.CompareOp.LESS
+    public static final platform.gpu.CompareOp platform.gpu.CompareOp.LESS_EQUAL
+    public static final platform.gpu.CompareOp platform.gpu.CompareOp.NEVER
+    public static final platform.gpu.CompareOp platform.gpu.CompareOp.NOT_EQUAL
+    public static platform.gpu.CompareOp platform.gpu.CompareOp.valueOf(java.lang.String)
+    public static platform.gpu.CompareOp[] platform.gpu.CompareOp.values()
 public final enum platform.gpu.CullMode
     enum (NONE, BACK)
     public static final platform.gpu.CullMode platform.gpu.CullMode.BACK
@@ -1393,12 +1457,14 @@ public abstract interface platform.gpu.GpuFrame [実装: 装置]
     public abstract void platform.gpu.GpuFrame.copy(platform.gpu.GpuTexture,platform.gpu.GpuTexture,int[])
     public abstract void platform.gpu.GpuFrame.end()
     public abstract void platform.gpu.GpuFrame.readback(platform.gpu.GpuTexture,int[],java.nio.ByteBuffer)
-    public abstract void platform.gpu.GpuFrame.upload(platform.gpu.GpuTexture,int,int,int,int,java.nio.ByteBuffer)
+    public abstract void platform.gpu.GpuFrame.upload(platform.gpu.GpuTexture,int,int,int,int,int,java.nio.ByteBuffer)
     public default platform.gpu.GpuPass platform.gpu.GpuFrame.beginPass(platform.gpu.GpuTexture,platform.gpu.GpuTexture,platform.gpu.LoadOp,int,float,int[])
+    public default void platform.gpu.GpuFrame.upload(platform.gpu.GpuTexture,int,int,int,int,java.nio.ByteBuffer)
     public static final int platform.gpu.GpuFrame.MAX_SCISSOR_RECTS = 16
     public static int platform.gpu.GpuFrame.scissorRects(int[],int,int)
 public abstract interface platform.gpu.GpuPass [実装: 装置]
     public abstract void platform.gpu.GpuPass.bind(platform.gpu.GpuPipeline,platform.gpu.GpuBindings)
+    public abstract void platform.gpu.GpuPass.depthBias(float,float)
     public abstract void platform.gpu.GpuPass.drawInstanced(int,int,int)
     public abstract void platform.gpu.GpuPass.end()
     public default void platform.gpu.GpuPass.bindMesh(platform.gpu.GpuBuffer,platform.gpu.GpuBuffer)
@@ -1429,6 +1495,7 @@ public abstract interface platform.gpu.GpuTexture extends java.lang.AutoCloseabl
     public abstract int platform.gpu.GpuTexture.width()
     public abstract platform.gpu.TextureFormat platform.gpu.GpuTexture.format()
     public abstract void platform.gpu.GpuTexture.close()
+    public default int platform.gpu.GpuTexture.mipLevels()
     public default int platform.gpu.GpuTexture.usedHeight()
     public default int platform.gpu.GpuTexture.usedWidth()
     public default void platform.gpu.GpuTexture.use(int,int)
@@ -1436,6 +1503,7 @@ public abstract interface platform.gpu.GpuTexture extends java.lang.AutoCloseabl
     public static void platform.gpu.GpuTexture.checkContent(platform.gpu.GpuTexture,int)
     public static void platform.gpu.GpuTexture.checkCopyable(platform.gpu.GpuTexture)
     public static void platform.gpu.GpuTexture.checkRegion(platform.gpu.GpuTexture,int,int,int,int)
+    public static void platform.gpu.GpuTexture.checkRegion(platform.gpu.GpuTexture,int,int,int,int,int)
     public static void platform.gpu.GpuTexture.checkUse(platform.gpu.GpuTexture,int,int)
 public final enum platform.gpu.LoadOp
     enum (LOAD, CLEAR)
@@ -1444,16 +1512,17 @@ public final enum platform.gpu.LoadOp
     public static platform.gpu.LoadOp platform.gpu.LoadOp.valueOf(java.lang.String)
     public static platform.gpu.LoadOp[] platform.gpu.LoadOp.values()
 public final record platform.gpu.PipelineDesc
-    record (platform.gpu.ShaderProgram shader, boolean premultipliedBlend, boolean depthTest, boolean depthWrite, platform.gpu.CullMode cullMode, platform.gpu.VertexLayout vertexLayout)
-    public boolean platform.gpu.PipelineDesc.depthTest()
+    record (platform.gpu.ShaderProgram shader, platform.gpu.BlendOp blend, platform.gpu.CompareOp depthCompare, boolean depthWrite, boolean colorWrite, platform.gpu.CullMode cullMode, platform.gpu.VertexLayout vertexLayout)
+    public boolean platform.gpu.PipelineDesc.colorWrite()
     public boolean platform.gpu.PipelineDesc.depthWrite()
-    public boolean platform.gpu.PipelineDesc.premultipliedBlend()
     public final boolean platform.gpu.PipelineDesc.equals(java.lang.Object)
     public final int platform.gpu.PipelineDesc.hashCode()
     public final java.lang.String platform.gpu.PipelineDesc.toString()
+    public platform.gpu.BlendOp platform.gpu.PipelineDesc.blend()
+    public platform.gpu.CompareOp platform.gpu.PipelineDesc.depthCompare()
     public platform.gpu.CullMode platform.gpu.PipelineDesc.cullMode()
-    public platform.gpu.PipelineDesc(platform.gpu.ShaderProgram,boolean,boolean)
-    public platform.gpu.PipelineDesc(platform.gpu.ShaderProgram,boolean,boolean,boolean,platform.gpu.CullMode,platform.gpu.VertexLayout)
+    public platform.gpu.PipelineDesc(platform.gpu.ShaderProgram,platform.gpu.BlendOp)
+    public platform.gpu.PipelineDesc(platform.gpu.ShaderProgram,platform.gpu.BlendOp,platform.gpu.CompareOp,boolean,boolean,platform.gpu.CullMode,platform.gpu.VertexLayout)
     public platform.gpu.ShaderProgram platform.gpu.PipelineDesc.shader()
     public platform.gpu.VertexLayout platform.gpu.PipelineDesc.vertexLayout()
 public final record platform.gpu.RecordView
@@ -1510,18 +1579,21 @@ public static final enum platform.gpu.ShaderProgram$UniformType
     public static platform.gpu.ShaderProgram$UniformType platform.gpu.ShaderProgram$UniformType.valueOf(java.lang.String)
     public static platform.gpu.ShaderProgram$UniformType[] platform.gpu.ShaderProgram$UniformType.values()
 public final record platform.gpu.TextureDesc
-    record (int width, int height, platform.gpu.TextureFormat format, boolean renderTarget, int samples, platform.gpu.FilterMode filter)
+    record (int width, int height, platform.gpu.TextureFormat format, boolean renderTarget, int samples, platform.gpu.FilterMode filter, int mipLevels)
     public boolean platform.gpu.TextureDesc.renderTarget()
     public final boolean platform.gpu.TextureDesc.equals(java.lang.Object)
     public final int platform.gpu.TextureDesc.hashCode()
     public final java.lang.String platform.gpu.TextureDesc.toString()
     public int platform.gpu.TextureDesc.height()
+    public int platform.gpu.TextureDesc.mipLevels()
     public int platform.gpu.TextureDesc.samples()
     public int platform.gpu.TextureDesc.width()
     public platform.gpu.FilterMode platform.gpu.TextureDesc.filter()
     public platform.gpu.TextureDesc(int,int,platform.gpu.TextureFormat,boolean,int)
     public platform.gpu.TextureDesc(int,int,platform.gpu.TextureFormat,boolean,int,platform.gpu.FilterMode)
+    public platform.gpu.TextureDesc(int,int,platform.gpu.TextureFormat,boolean,int,platform.gpu.FilterMode,int)
     public platform.gpu.TextureFormat platform.gpu.TextureDesc.format()
+    public static int platform.gpu.TextureDesc.maxMipLevels(int,int)
     public static platform.gpu.TextureDesc platform.gpu.TextureDesc.r8(int,int)
     public static platform.gpu.TextureDesc platform.gpu.TextureDesc.rgba8(int,int,boolean)
     public static platform.gpu.TextureDesc platform.gpu.TextureDesc.rgba8Linear(int,int,boolean)

@@ -19,12 +19,14 @@ import io.github.bulixengine.platform.gpu.GpuPass;
 import io.github.bulixengine.platform.gpu.GpuPipeline;
 import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
-import io.github.bulixengine.core.scene3d.BlendMode3D;
+import io.github.bulixengine.core.scene3d.Fog3D;
 import io.github.bulixengine.core.scene3d.Bloom3D;
 import io.github.bulixengine.core.scene3d.CameraSpec;
+import io.github.bulixengine.core.scene3d.DrawState;
 import io.github.bulixengine.core.scene3d.InstancedBatcher;
 import io.github.bulixengine.core.scene3d.LightDesc;
 import io.github.bulixengine.core.scene3d.LinearColor;
+import io.github.bulixengine.core.scene3d.MaterialDesc;
 import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.core.scene3d.Scene3DUploadPlan;
 import io.github.bulixengine.core.scene3d.SceneLook;
@@ -60,8 +62,8 @@ public final class Scene3DRenderer implements AutoCloseable {
     private final GpuDevice device;
     /** 自分が開いた全ての物（パイプライン・部品・バッファ・窓の描画先・世界の形）。表は使うために指すだけ。 */
     private final OwnedResources mine = new OwnedResources();
-    /** 4 通り: [blend ? 2 : 0 | doubleSided ? 1 : 0]。 */
-    private final GpuPipeline[] pipelines = new GpuPipeline[4];
+    /** 重ね方の設定（{@link #pipelineIndex}）ごとの描く口。初めて使うときに、パスを開く前に作る（{@link #prepare}）。 */
+    private final GpuPipeline[] pipelines = new GpuPipeline[256];
     private final Scene3DPost post;
     private final SceneImages images;
     private final Scene3DShadow shadow;
@@ -146,15 +148,6 @@ public final class Scene3DRenderer implements AutoCloseable {
     public Scene3DRenderer(GpuDevice device) {
         this.device = device;
         try {
-            for (int blend = 0; blend <= 1; blend++) {
-                for (int dbl = 0; dbl <= 1; dbl++) {
-                    boolean premul = blend == 1;
-                    boolean depthWrite = !premul;
-                    CullMode cull = dbl == 1 ? CullMode.NONE : CullMode.BACK;
-                    pipelines[(blend << 1) | dbl] = mine.own(device.createPipeline(new PipelineDesc(
-                            ShaderPrograms.SCENE3D, premul, true, depthWrite, cull, VertexLayout.SCENE3D)));
-                }
-            }
             post = mine.own(new Scene3DPost(device));
             images = mine.own(new SceneImages(device));
             shadow = mine.own(new Scene3DShadow(device));
@@ -256,11 +249,11 @@ public final class Scene3DRenderer implements AutoCloseable {
             if (shadow.on()) batcher.writeInstances(world, shadow.plan, instanceBuffer, shadowBase);
             instanceBuffer.flush();
             images.ensureWhite(frame);
-            uploadImages(frame, view, panels, plan);
+            prepare(frame, view, panels, plan, false);
             writeUniforms(world, cam);
         }
         if (shadow.on()) {
-            uploadImages(frame, view, panels, shadow.plan);
+            prepare(frame, view, panels, shadow.plan, true);
             GpuPass depth = shadow.begin(frame);
             writeViewProj(shadow.camera());
             draw(depth, view, geometry, shadow.plan, shadowBase, true);
@@ -281,17 +274,30 @@ public final class Scene3DRenderer implements AutoCloseable {
         return target.resolveTex;
     }
 
-    private void uploadImages(GpuFrame frame, ViewportSnapshot view, PanelPixels panels, Scene3DUploadPlan plan) {
+    /** パスを開く前に、計画のまとめ描きが使う画像を上げ、描く口を作る（影は自分の口で描く）。 */
+    private void prepare(GpuFrame frame, ViewportSnapshot view, PanelPixels panels, Scene3DUploadPlan plan, boolean depthOnly) {
         for (int i = 0, n = plan.batchCount(); i < n; i++) {
-            Texture3D image = plan.batchTexture(i);
+            MaterialDesc look = plan.batchLook(i);
+            Texture3D image = look.baseColorMap();
             if (image != null && image.panel() != null) images.ensurePanel(frame, view.id(), image.panel().number(), panels.image(image.panel()));
             else if (image != null) images.ensureImage(frame, image);
+            int at = pipelineIndex(look);
+            if (!depthOnly && pipelines[at] == null) {
+                pipelines[at] = mine.own(device.createPipeline(new PipelineDesc(ShaderPrograms.SCENE3D, look.blend(), look.state().depthFunc(),
+                        look.writesDepth(), look.state().colorWrite(), look.doubleSided() ? CullMode.NONE : CullMode.BACK, VertexLayout.SCENE3D)));
+            }
         }
+    }
+
+    private static int pipelineIndex(MaterialDesc look) {
+        return look.blend().ordinal() << 6 | look.state().depthFunc().ordinal() << 3 | (look.writesDepth() ? 4 : 0) | (look.state().colorWrite() ? 2 : 0)
+                | (look.doubleSided() ? 1 : 0);
     }
 
     /** 計画のまとめ描きを順に描く。{@code depthOnly} なら影の深さだけを書く（数えない）。 */
     private void draw(GpuPass pass, ViewportSnapshot view, Scene3DGeometry geometry, Scene3DUploadPlan plan, int base, boolean depthOnly) {
         GpuBuffer boundVertices = null, boundIndices = null;
+        float factor = 0f, units = 0f; // パスの始まりの奥行きのずらし
         for (int batch = 0, batches = plan.batchCount(); batch < batches; batch++) {
             MeshHandle mesh = geometry.mesh(plan.batchMesh(batch));
             int instances = plan.batchSize(batch);
@@ -302,10 +308,14 @@ public final class Scene3DRenderer implements AutoCloseable {
             uniforms.putInt(SKIN_BASE_OFFSET, skin == null ? 0 : skin.first() - mesh.firstVertex()); // 頂点の番号はページの頭から数える
             bindings.records()[0] = instanceGpuBuffer;
             bindings.records()[1] = skin == null ? instanceGpuBuffer : geometry.buffer(skin.page());
-            bindings.textures()[0] = images.texture(plan.batchTexture(batch), view.id());
+            MaterialDesc look = plan.batchLook(batch);
+            bindings.textures()[0] = images.texture(look.baseColorMap(), view.id());
             bindings.textures()[1] = shadow.on() && !depthOnly ? shadow.map() : images.white();
-            int key = (plan.batchBlend(batch) == BlendMode3D.TRANSPARENT ? 2 : 0) | (plan.batchDoubleSided(batch) ? 1 : 0);
-            pass.bind(depthOnly ? shadow.pipeline() : pipelines[key], bindings);
+            DrawState state = look.state();
+            if (!depthOnly && (state.offsetFactor() != factor || state.offsetUnits() != units)) {
+                pass.depthBias(factor = state.offsetFactor(), units = state.offsetUnits());
+            }
+            pass.bind(depthOnly ? shadow.pipeline() : pipelines[pipelineIndex(look)], bindings);
             GpuBuffer vertices = geometry.buffer(mesh.vertices()), indices = geometry.buffer(mesh.indices());
             if (vertices != boundVertices || indices != boundIndices) {
                 pass.bindMesh(vertices, indices);
@@ -331,9 +341,9 @@ public final class Scene3DRenderer implements AutoCloseable {
         put4(light.lightR() * k, light.lightG() * k, light.lightB() * k, 0f);
         put4(light.ambientR(), light.ambientG(), light.ambientB(), 0f);
         put4(look.blockR(), look.blockG(), look.blockB(), 0f);
-        put4(look.fogNear(), look.fogScale(), cam.viewOffset(), look.fog() ? 1f : 0f);
+        put4(look.fogNear(), look.fogScale(), cam.viewOffset(), (look.fog() == Fog3D.CYLINDER && cam.orthographic() ? Fog3D.SPHERE : look.fog()).ordinal());
         int fog = look.fogRgb();
-        put4(LinearColor.channel(fog, 16), LinearColor.channel(fog, 8), LinearColor.channel(fog, 0), 0f);
+        put4(LinearColor.channel(fog, 16), LinearColor.channel(fog, 8), LinearColor.channel(fog, 0), (look.clearColorArgb() >>> 24) / 255f);
         int extras = light.extraCount();
         uniforms.putInt(0).putInt(extras);
         uniforms.position(EXTRA_OFFSET);

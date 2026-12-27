@@ -32,7 +32,7 @@ public final class Scene3DSnapshots {
     }
 
     /** 画像 {@code image} を貼った材質を持つ世界を、どれかの窓が映しているか。 */
-    public boolean uses(Texture3D image) {
+    public boolean uses(TextureSlot image) {
         for (ViewportSnapshot v : viewports) if (v.world().uses(image)) return true;
         return false;
     }
