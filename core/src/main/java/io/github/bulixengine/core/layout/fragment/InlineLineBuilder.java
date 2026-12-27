@@ -435,32 +435,30 @@ final class InlineLineBuilder implements TextRun.Sink {
      * 書記素クラスタの境目（{@link Graphemes}）で、行に入るだけの頭を置いて行を閉じる（空の行なら少なくとも 1 つ。前に内容があって何も
      * 入らなければ、その内容の後ろで割る）ことを、残りが入るまで繰り返す。残り（行に入るか、1 つの書記素クラスタ）の始まりを返す。
      * {@code tail} は残りと一緒に行に入る幅（閉じる箱の終了端・ハイフン）。入るかは本来の行の幅で測る（{@code text-wrap: balance} の狭めは使わない）。
+     * 境目は語で 1 度だけ求め、測るのは行に入る長さの 2 倍まで（M8-24。以前は行ごとに残りの全体を測り、語の長さの二乗で増えた）。
      */
     private int breakWithin(int start, int end, float tail) {
         String t = run.box().text;
         int core = TextRun.hangStart(run, start, end); // ぶら下がる空白は最後の字と一緒に残り、手前で割らない（M8-16 ⑲）
-        while (start < core) {
+        int[] b = Graphemes.boundaries(t, start, core);
+        for (int from = 0, probe = 15; start < core; ) {
             float gap = hasContent ? pending : 0;
-            float room = floats.width + EPS - x - gap;
-            if (run.advance(start, core) + tail <= room) return start;
-            int[] b = Graphemes.boundaries(t, start, core);
-            int lo = -1, hi = b.length - 2; // 入る最も長い頭（最後の境目は語の全体で、入らないことは確かめた）
-            while (lo < hi) {
-                int m = (lo + hi + 1) >>> 1;
-                if (run.advance(start, b[m]) <= room) lo = m;
-                else hi = m - 1;
+            int lo = TextRun.fitting(run, start, b, from, probe, floats.width + EPS - x - gap, tail);
+            if (lo == b.length - 1) return start;
+            if (lo < from) {
+                if (hasContent) { // 前の内容との間で割る（機会の無い並びも任意の点で割れる）
+                    newLine(true);
+                    continue;
+                }
+                lo = from; // 空の行: 少なくとも 1 つ（入らなくても置く）
             }
-            int cut;
-            if (lo >= 0) cut = b[lo];
-            else if (!hasContent) cut = b[0]; // 空の行: 少なくとも 1 つ（入らなくても置く）
-            else { // 前の内容との間で割る（機会の無い並びも任意の点で割れる）
-                newLine(true);
-                continue;
-            }
+            int cut = b[lo];
             if (cut >= core) return start;
             place(start, cut, run.advance(start, cut), gap);
             newLine(true);
             start = cut;
+            probe = lo - from + 1;
+            from = lo + 1;
         }
         return start;
     }

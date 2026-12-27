@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 件数の番人（M8-22。計画書 §1.8・決定 DO）: 560px のスクロール容器の中の表・縦の flex・折り返す flex・4 列の grid で、1 件の文字の変更と hover の 1 フレーム（箱の組み立て・
@@ -99,5 +100,37 @@ class ItemCountScalingTest {
     @Test
     void oneChangeInAGridDoesNotScaleWithTheItemCount() {
         check("grid");
+    }
+
+    /** 割れない {@code n} 字の語の幅の変更 1 回の確保量（中央値。M8-24）。 */
+    private static long wordBytes(int n) {
+        var mx = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+        long tid = Thread.currentThread().threadId();
+        java.util.Random r = new java.util.Random(1);
+        StringBuilder w = new StringBuilder();
+        for (int i = 0; i < n; i++) w.append((char) ('a' + r.nextInt(26)));
+        try (StandaloneHost v = new StandaloneHost("<style>#w{overflow-wrap:anywhere;width:400px}</style><div id=w>" + w + "</div>", W, H, FontResolver.FALLBACK)) {
+            v.clock(new Clock.Manual());
+            var none = new MutationScenario.NoDraw();
+            long[] bytes = new long[5];
+            for (int i = 0; i < bytes.length + 3; i++) {
+                v.document().getElementById("w").setAttribute("style", "width:" + (400 + i % 2 * 30) + "px");
+                long a0 = mx.getThreadAllocatedBytes(tid);
+                v.frame(10_000 + i * 16L, none, true);
+                if (i >= 3) bytes[i - 3] = mx.getThreadAllocatedBytes(tid) - a0;
+            }
+            java.util.Arrays.sort(bytes);
+            return bytes[bytes.length / 2];
+        }
+    }
+
+    /** 割れない長い語の費用は、長さに比例する（以前は行ごとに残りの全体を測り、長さの二乗で増えた）。 */
+    @Test
+    void anUnbreakableWordCostsInProportionToItsLength() {
+        for (int n : new int[]{5_000, 40_000}) { // 1 字あたり: 今は 22〜40 B、以前は 320 B と 2,550 B
+            long bytes = wordBytes(n);
+            System.out.println("割れない語: " + n + " 字 " + bytes + " B");
+            assertTrue(bytes <= n * 80L, n + " 字で " + bytes + " B");
+        }
     }
 }

@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.layout.fragment;
 
 import io.github.bulixengine.core.text.Graphemes;
+import io.github.bulixengine.core.text.model.FontResolver;
 import io.github.bulixengine.core.text.model.ZeroWidth;
 import org.junit.jupiter.api.Test;
 
@@ -103,6 +104,42 @@ class InlineBreakingTest {
         assertEquals(List.of("abcd", "efgh", "ij"), lines(frag(v, "a")));
         assertEquals(List.of("ab", "abcd", "efgh", "ij"), lines(frag(v, "b")), "前に機会があれば先にそこで割る");
         assertEquals(List.of("abcd", "efgh", "ij"), lines(frag(v, "w")), "word-break: break-word は overflow-wrap: anywhere");
+    }
+
+    /**
+     * 割れない語の各行は、入る最も長い頭（書記素クラスタの境目まで）になる（M8-24）: 長さ・幅・端の余白・字の幅の差・字間を無作為に組み、行の
+     * 中身が幅に入ることと、次のクラスタまで足すと入らないことを確かめる。字の並びは割った後もつながる。
+     */
+    @Test
+    void everyLineOfALongWordTakesAsMuchAsFits() {
+        LayoutSession s = new LayoutSession(FontResolver.FALLBACK);
+        String[] units = {"a", "i", "W", "m", ".", "e\u0301", "n\u0303\u0301", "Q", "l"};
+        for (int seed = 0; seed < 200; seed++) {
+            java.util.Random r = new java.util.Random(seed);
+            StringBuilder w = new StringBuilder();
+            for (int i = 1 + r.nextInt(300); i > 0; i--) w.append(units[r.nextInt(units.length)]);
+            int width = r.nextInt(5) == 0 ? 3 : 20 + r.nextInt(400), pad = r.nextInt(3) * 7;
+            String before = r.nextInt(3) == 0 ? "ab " : "";
+            LayoutFragment p = frag(view("<div id=p style='width:" + width + "px;overflow-wrap:anywhere;letter-spacing:" + r.nextInt(3) + "px'>" + before
+                    + "<span style='padding-right:" + pad + "px'>" + w + "</span></div>"), "p");
+            StringBuilder all = new StringBuilder();
+            LinePiece last = null;
+            for (int k = 0; k < p.lines.length; k++) {
+                for (LinePiece piece : p.lines[k].pieces()) {
+                    if (piece.text().text.length() != w.length()) continue; // 語の前の文字
+                    all.append(piece.string());
+                    last = piece;
+                }
+                if (last == null || k + 1 == p.lines.length) continue;
+                TextRun.Metrics m = TextRun.Metrics.of(last.text(), last.text().style, null, -1, s);
+                int next = Graphemes.next(w.toString(), last.end(), w.length());
+                boolean one = Graphemes.next(w.toString(), last.start(), w.length()) == last.end();
+                String what = "種 " + seed + " の行 " + k + "（幅 " + width + "）";
+                assertTrue(one || last.x() + m.advance(last.start(), last.end()) <= width + 0.1f, what + " がはみ出す");
+                assertTrue(last.x() + m.advance(last.start(), next) + (next == w.length() ? pad : 0) > width - 0.1f, what + " に次の字が入る");
+            }
+            assertEquals(w.toString(), all.toString(), "種 " + seed);
+        }
     }
 
     /** 語の中で割っても、サロゲートの対・結合文字は割らない。 */

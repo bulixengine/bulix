@@ -323,6 +323,26 @@ final class TextRun {
         return core;
     }
 
+    /**
+     * 語の残り（{@code start} から、境目 {@code b} の {@code from} 番目以降。最後の境目は語の終わり）のうち幅 {@code room} に入る最も長い頭の
+     * 境目の番号（1 つも入らなければ {@code from - 1}。語の終わりは {@code tail} も入るときだけ）。{@code probe} 個先から、入らない所まで倍々に
+     * 延ばして探すので、測るのは入る長さの 2 倍まで（M8-24）。
+     */
+    static int fitting(Metrics r, int start, int[] b, int from, int probe, float room, float tail) {
+        int whole = b.length - 1, lo = from - 1, hi = Math.min(from + probe, whole); // b[lo] までは入る
+        while (hi < whole && r.advance(start, b[hi]) <= room) {
+            lo = hi;
+            hi = Math.min(hi + (hi - from + 1), whole);
+        }
+        if (hi == whole && r.advance(start, b[whole]) + tail <= room) return whole;
+        for (hi--; lo < hi; ) {
+            int m = (lo + hi + 1) >>> 1;
+            if (r.advance(start, b[m]) <= room) lo = m;
+            else hi = m - 1;
+        }
+        return lo;
+    }
+
     /** 語 {@code [a, b)}（幅 {@code w}）のうち行末にぶら下がる幅（{@link #hangStart}。行の幅と内在サイズに数えない）。 */
     static float hangOf(Metrics r, int a, int b, float w) {
         int core = hangStart(r, a, b);
