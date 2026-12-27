@@ -54,14 +54,15 @@ public final class Bloom3D {
     }
 
     /**
-     * 線形の HDR（{@code w*h*4} の事前乗算 RGBA）を、背景に重ね、ブルームを足し、トーンマップと sRGB 化をして 8 bit（事前乗算 ARGB）にする。
+     * 計算の値の HDR（{@code w*h*4} の事前乗算 RGBA）を、背景に重ね、ブルームを足し、トーンマップと sRGB 化をして 8 bit（事前乗算 ARGB）にする。
+     * 倍率とトーンマップは線形の光の量に掛ける。表示の値のまま計算した世界では、その前に線形へ直し、どちらも使わなければ値のまま出す。
      */
-    public static void finish(float[] hdr, int w, int h, int background, ViewLook look, int[] outArgb) {
+    public static void finish(float[] hdr, int w, int h, SceneLook world, ViewLook look, int[] outArgb) {
         Level bloom = look.bloom() ? bloom(hdr, w, h, look.bloomThreshold(), look.bloomSigma()) : null;
         boolean aces = look.toneMapInUse() == ToneMap3D.ACES;
-        int bg = background;
-        float k = look.bloomIntensity(), exposure = look.exposure(), bgA = (bg >>> 24) / 255f;
-        float[] under = {LinearColor.channel(bg, 16) * bgA, LinearColor.channel(bg, 8) * bgA, LinearColor.channel(bg, 0) * bgA, bgA};
+        float k = look.bloomIntensity(), exposure = look.exposure(), bgA = (world.clearColorArgb() >>> 24) / 255f;
+        boolean display = world.working() == WorkingColor.DISPLAY, asIs = display && !aces && exposure == 1f;
+        float[] under = {world.clearColor(16) * bgA, world.clearColor(8) * bgA, world.clearColor(0) * bgA, bgA};
         float[] b = new float[4];
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
@@ -72,7 +73,12 @@ public final class Bloom3D {
                 float a = Math.min(1f, Math.max(0f, hdr[i + 3] + under[3] * open + b[3] * k));
                 int argb = Math.round(a * 255f);
                 for (int c = 0; c < 3; c++) {
-                    float v = (hdr[i + c] + under[c] * open + b[c] * k) / Math.max(a, 1e-5f) * exposure;
+                    float v = (hdr[i + c] + under[c] * open + b[c] * k) / Math.max(a, 1e-5f);
+                    if (asIs) {
+                        argb = argb << 8 | Math.round(Math.min(1f, Math.max(0f, v)) * a * 255f);
+                        continue;
+                    }
+                    v = (display ? LinearColor.fromSrgb(Math.max(0f, v)) : v) * exposure;
                     if (aces) v = aces(v);
                     argb = argb << 8 | (a == 1f ? LinearColor.toSrgb8(v) : Math.round(LinearColor.toSrgb(Math.min(1f, Math.max(0f, v))) * a * 255f));
                 }

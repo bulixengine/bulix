@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 import io.github.bulixengine.core.scene3d.ViewportState;
 import io.github.bulixengine.common.host.TestScenes;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -18,9 +19,9 @@ class Texture3DTest {
     }
 
     private static float[] at(Texture3D t, float u, float v, boolean repeat) {
-        float[] out = new float[4];
-        t.sample(u, v, repeat, out);
-        return out;
+        float[] out = new float[8];
+        t.sample(u, v, repeat, 0f, WorkingColor.LINEAR, out);
+        return Arrays.copyOf(out, 4);
     }
 
     @Test
@@ -72,11 +73,11 @@ class Texture3DTest {
         float[] out = new float[8];
         float half = LinearColor.channel(0xBC, 0);
         for (float lod : new float[] {-3f, 0f, 0.25f, 1f, 2.5f, 40f}) { // 上の行の真ん中: 元の段は白、縮めた段は灰色
-            m.sample(0.5f, 0.25f, false, lod, out);
+            m.sample(0.5f, 0.25f, false, lod, WorkingColor.LINEAR, out);
             float part = Math.clamp(lod, 0f, 1f);
             assertEquals(1f + (half - 1f) * part, out[0], 1e-5f, "段 " + lod);
             assertEquals(1f, out[3], 1e-6f);
-            t.sample(0.5f, 0.25f, false, lod, out);
+            t.sample(0.5f, 0.25f, false, lod, WorkingColor.LINEAR, out);
             assertEquals(1f, out[0], 1e-6f, "縮めた段の無い画像は、いつも元の大きさ");
         }
     }

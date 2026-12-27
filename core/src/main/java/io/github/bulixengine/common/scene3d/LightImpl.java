@@ -1,7 +1,6 @@
 package io.github.bulixengine.common.scene3d;
 
 import io.github.bulixengine.core.kernel.Lease;
-import io.github.bulixengine.core.scene3d.LinearColor;
 import io.github.bulixengine.core.scene3d.NodePart.LightKind;
 import io.github.bulixengine.core.scene3d.NodePart;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
@@ -29,8 +28,7 @@ abstract sealed class LightImpl extends NodeImpl implements Light {
     }
 
     static NodePart.Light part(LightKind kind, int rgb, double intensity, double range, double inner, double outer) {
-        return new NodePart.Light(kind, LinearColor.channel(rgb, 16), LinearColor.channel(rgb, 8), LinearColor.channel(rgb, 0),
-                atLeastZero(intensity, "intensity"), atLeastZero(range, "range"), (float) inner, (float) outer);
+        return new NodePart.Light(kind, rgb & 0xFFFFFF, atLeastZero(intensity, "intensity"), atLeastZero(range, "range"), (float) inner, (float) outer);
     }
 
     static float atLeastZero(double v, String what) {
@@ -42,17 +40,9 @@ abstract sealed class LightImpl extends NodeImpl implements Light {
 
     final void set(NodePart.Light l) { world.get().setPart(id(), l); }
 
-    @Override
-    public final int getColor() {
-        NodePart.Light l = part();
-        return LinearColor.toSrgb8(l.r()) << 16 | LinearColor.toSrgb8(l.g()) << 8 | LinearColor.toSrgb8(l.b());
-    }
+    @Override public final int getColor() { return part().rgb(); }
 
-    @Override
-    public final void setColor(int rgb) {
-        NodePart.Light l = part();
-        set(l.withColor(LinearColor.channel(rgb, 16), LinearColor.channel(rgb, 8), LinearColor.channel(rgb, 0)));
-    }
+    @Override public final void setColor(int rgb) { set(part().withColor(rgb & 0xFFFFFF)); }
 
     @Override public final double getIntensity() { return part().intensity(); }
 

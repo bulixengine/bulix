@@ -97,7 +97,7 @@ class Bloom3DTest {
 
     private static int finish(float[] img, int w, int h, int background, ViewLook look) {
         int[] out = new int[w * h];
-        Bloom3D.finish(img, w, h, background, look, out);
+        Bloom3D.finish(img, w, h, SceneLook.DEFAULT.withClearColor(background), look, out);
         return out[0];
     }
 

@@ -3,9 +3,10 @@ package io.github.bulixengine.core.paint.gpu;
 import io.github.bulixengine.platform.gpu.BlendOp;
 import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
 import io.github.bulixengine.core.scene3d.Bloom3D;
-import io.github.bulixengine.core.scene3d.LinearColor;
+import io.github.bulixengine.core.scene3d.SceneLook;
 import io.github.bulixengine.core.scene3d.ViewLook;
 import io.github.bulixengine.core.scene3d.ToneMap3D;
+import io.github.bulixengine.core.scene3d.WorkingColor;
 import io.github.bulixengine.platform.gpu.FilterMode;
 import io.github.bulixengine.platform.gpu.GpuBindings;
 import io.github.bulixengine.platform.gpu.GpuBuffer;
@@ -22,7 +23,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * 3D の仕上げ: 線形の HDR の面を、背景に重ね、ブルームを足し、トーンマップと sRGB 化をして 8 bit の面へ書く（どの場面も同じ 1 つの経路。
+ * 3D の仕上げ: 計算の値の HDR の面を、背景に重ね、ブルームを足し、トーンマップと sRGB 化をして 8 bit の面へ書く（どの場面も同じ 1 つの経路。
  * ブルームの無い場面は最後のパスだけ）。式は {@link Bloom3D} と同じ。
  */
 final class Scene3DPost implements AutoCloseable {
@@ -87,11 +88,10 @@ final class Scene3DPost implements AutoCloseable {
             return new GpuBindings(new GpuBuffer[0], new GpuTexture[] {src, aux}, uniforms);
         }
 
-        void run(GpuFrame frame, int background, ViewLook look, float offset) {
+        void run(GpuFrame frame, SceneLook world, ViewLook look, float offset) {
             int last = owned.length;
             float knee = Math.max(1e-4f, look.bloomThreshold() * Bloom3D.KNEE_RATIO);
-            int bg = background;
-            float a = (bg >>> 24) / 255f;
+            float a = (world.clearColorArgb() >>> 24) / 255f;
             for (int i = 0; i <= last; i++) {
                 GpuTexture to = into[i];
                 int mode = i == last ? FINISH : i == 0 ? PREFILTER : i < levels ? DOWN : UP;
@@ -101,8 +101,9 @@ final class Scene3DPost implements AutoCloseable {
                 uniforms.putFloat(AT[2], offset).putFloat(AT[3], look.bloomThreshold()).putFloat(AT[4], knee);
                 uniforms.putFloat(AT[5], look.bloom() ? look.bloomIntensity() : 0f).putInt(AT[6], mode);
                 uniforms.putFloat(AT[7], look.exposure()).putInt(AT[8], look.toneMapInUse() == ToneMap3D.ACES ? 1 : 0);
-                uniforms.putFloat(AT[9], LinearColor.channel(bg, 16) * a).putFloat(AT[9] + 4, LinearColor.channel(bg, 8) * a)
-                        .putFloat(AT[9] + 8, LinearColor.channel(bg, 0) * a).putFloat(AT[9] + 12, a);
+                uniforms.putFloat(AT[9], world.clearColor(16) * a).putFloat(AT[9] + 4, world.clearColor(8) * a)
+                        .putFloat(AT[9] + 8, world.clearColor(0) * a).putFloat(AT[9] + 12, a);
+                uniforms.putInt(AT[10], world.working() == WorkingColor.DISPLAY ? 1 : 0);
                 GpuPass pass = frame.beginPass(to, LoadOp.CLEAR, 0, null);
                 pass.bind(pipeline, from[i]);
                 pass.drawInstanced(4, 1, 0);

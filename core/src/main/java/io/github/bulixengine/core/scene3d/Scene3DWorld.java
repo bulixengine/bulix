@@ -115,6 +115,7 @@ public final class Scene3DWorld {
 
     private Scene3DWorld look(SceneLook next) {
         if (next.equals(look)) return this;
+        if (next.working() != look.working()) lightPart = null; // ライトの色も計算の値で持つ
         look = next;
         touch();
         return this;
@@ -129,8 +130,11 @@ public final class Scene3DWorld {
 
     public Scene3DWorld clearFog() { return look(look.withFog(Fog3D.NONE, 0, 0f, 1f)); }
 
-    /** 頂点のブロックの光が 1 の所に届く光（線形）。 */
-    public Scene3DWorld blockLight(float r, float g, float b) { return look(look.withBlockLight(r, g, b)); }
+    /** 頂点のブロックの光が 1 の所に届く光。 */
+    public Scene3DWorld blockLight(int rgb, float intensity) { return look(look.withBlockLight(rgb & 0xFFFFFF, intensity)); }
+
+    /** 色を計算するときの値を選ぶ。 */
+    public Scene3DWorld working(WorkingColor next) { return look(look.withWorking(next)); }
 
     /**
      * 板の中の入力の元にした窓の番号（まだ無ければ 0）。1 枚の板を何枚の窓で映しても、フォーカスと入力の状態は文書に 1 つなので、板の中の位置は
@@ -152,7 +156,7 @@ public final class Scene3DWorld {
         materials.dispose(materialId);
     }
 
-    /** 画像を捨てる。貼っている材質は、画像の無い材質になる。貼っている材質が無くても、描画の側が放せるように次の写しを取らせる。 */
+    /** 画像を捨てる。貼っている（{@link MaterialDesc#lightMap} にしている）材質は、画像の無い材質になる。貼っている材質が無くても、描画の側が放せるように次の写しを取らせる。 */
     public void disposeTexture(TextureSlot image) {
         image.dispose();
         materials.showMap(image, null);
@@ -291,7 +295,9 @@ public final class Scene3DWorld {
      * 1 灯だけで、環境光は足し合わせ、ポイントとスポットは {@link LightDesc#MAX_EXTRA} 灯まで（描画器のシェーダの上限）。
      */
     private LightDesc resolveLights() {
+        WorkingColor working = look.working();
         LightDesc out = light.copy();
+        if (light.isDefault()) out.work(working);
         boolean cleared = !light.isDefault(), main = cleared && light.intensity() > 0f;
         int kept = 0;
         for (int i = 0; i < lightCount; i++) {
@@ -308,16 +314,16 @@ public final class Scene3DWorld {
             int m = id * Scene3DArena.MAT_STRIDE;
             var w = arena.worldMat();
             float x = w.get(m + 12), y = w.get(m + 13), z = w.get(m + 14), dx = -w.get(m + 8), dy = -w.get(m + 9), dz = -w.get(m + 10);
+            float r = working.channel(l.rgb(), 16), g = working.channel(l.rgb(), 8), b = working.channel(l.rgb(), 0), k = l.intensity();
             switch (l.kind()) {
-                case AMBIENT -> out.setAmbient(out.ambientR() + l.r() * l.intensity(), out.ambientG() + l.g() * l.intensity(),
-                        out.ambientB() + l.b() * l.intensity());
-                case POINT -> out.addPoint(x, y, z, l.r(), l.g(), l.b(), l.intensity(), l.range());
-                case SPOT -> out.addSpot(x, y, z, dx, dy, dz, l.r(), l.g(), l.b(), l.intensity(), l.range(), l.innerDegrees(), l.outerDegrees());
+                case AMBIENT -> out.setAmbient(out.ambientR() + r * k, out.ambientG() + g * k, out.ambientB() + b * k);
+                case POINT -> out.addPoint(x, y, z, r, g, b, k, l.range());
+                case SPOT -> out.addSpot(x, y, z, dx, dy, dz, r, g, b, k, l.range(), l.innerDegrees(), l.outerDegrees());
                 case DIRECTIONAL -> {
                     if (main) continue;
                     main = true;
                     out.setDirection(dx, dy, dz);
-                    out.setColor(l.r(), l.g(), l.b(), l.intensity());
+                    out.setColor(r, g, b, k);
                     out.setShadow(l.castShadow(), l.shadowDistance());
                 }
             }

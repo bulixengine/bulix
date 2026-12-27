@@ -14,34 +14,34 @@ public sealed interface NodePart permits NodePart.Camera, NodePart.Light, PanelP
                   float targetX, float targetY, float targetZ) implements NodePart {
     }
 
-    /** ライト。{@code (r, g, b)} は線形の色、{@code range} は光が 0 になる距離、{@code innerDegrees}・{@code outerDegrees} は光が弱まり始める・無くなる半角（スポットだけ）。{@code castShadow}・{@code shadowDistance} は影を落とすかと、影を描く視点からの距離（指向性だけ）。 */
-    record Light(LightKind kind, float r, float g, float b, float intensity, float range, float innerDegrees, float outerDegrees,
+    /** ライト。{@code rgb} は表示の色、{@code range} は光が 0 になる距離、{@code innerDegrees}・{@code outerDegrees} は光が弱まり始める・無くなる半角（スポットだけ）。{@code castShadow}・{@code shadowDistance} は影を落とすかと、影を描く視点からの距離（指向性だけ）。 */
+    record Light(LightKind kind, int rgb, float intensity, float range, float innerDegrees, float outerDegrees,
                  boolean castShadow, float shadowDistance) implements NodePart {
         /** 影を描く、視点からの距離の初めの値。 */
         public static final float SHADOW_DISTANCE = 100f;
 
-        public Light(LightKind kind, float r, float g, float b, float intensity, float range, float innerDegrees, float outerDegrees) {
-            this(kind, r, g, b, intensity, range, innerDegrees, outerDegrees, false, SHADOW_DISTANCE);
+        public Light(LightKind kind, int rgb, float intensity, float range, float innerDegrees, float outerDegrees) {
+            this(kind, rgb, intensity, range, innerDegrees, outerDegrees, false, SHADOW_DISTANCE);
         }
 
-        public Light withColor(float red, float green, float blue) {
-            return new Light(kind, red, green, blue, intensity, range, innerDegrees, outerDegrees, castShadow, shadowDistance);
+        public Light withColor(int next) {
+            return new Light(kind, next, intensity, range, innerDegrees, outerDegrees, castShadow, shadowDistance);
         }
 
         public Light withIntensity(float next) {
-            return new Light(kind, r, g, b, next, range, innerDegrees, outerDegrees, castShadow, shadowDistance);
+            return new Light(kind, rgb, next, range, innerDegrees, outerDegrees, castShadow, shadowDistance);
         }
 
         public Light withRange(float next) {
-            return new Light(kind, r, g, b, intensity, next, innerDegrees, outerDegrees, castShadow, shadowDistance);
+            return new Light(kind, rgb, intensity, next, innerDegrees, outerDegrees, castShadow, shadowDistance);
         }
 
         public Light withCone(float inner, float outer) {
-            return new Light(kind, r, g, b, intensity, range, inner, outer, castShadow, shadowDistance);
+            return new Light(kind, rgb, intensity, range, inner, outer, castShadow, shadowDistance);
         }
 
         public Light withShadow(boolean casts, float distance) {
-            return new Light(kind, r, g, b, intensity, range, innerDegrees, outerDegrees, casts, distance);
+            return new Light(kind, rgb, intensity, range, innerDegrees, outerDegrees, casts, distance);
         }
     }
 

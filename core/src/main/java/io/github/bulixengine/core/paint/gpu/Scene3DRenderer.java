@@ -25,7 +25,6 @@ import io.github.bulixengine.core.scene3d.CameraSpec;
 import io.github.bulixengine.core.scene3d.DrawState;
 import io.github.bulixengine.core.scene3d.InstancedBatcher;
 import io.github.bulixengine.core.scene3d.LightDesc;
-import io.github.bulixengine.core.scene3d.LinearColor;
 import io.github.bulixengine.core.scene3d.MaterialDesc;
 import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.core.scene3d.Scene3DUploadPlan;
@@ -37,6 +36,7 @@ import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
 import io.github.bulixengine.core.scene3d.SkinRange;
+import io.github.bulixengine.core.scene3d.WorkingColor;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
@@ -46,7 +46,7 @@ import java.util.Map;
 /**
  * RHI ({@link GpuDevice}) 上で動く 3D インスタンスレンダラ。
  *
- * <p>世界の写しを、窓ごとの線形の HDR（RGBA16F・事前乗算）の面へ描き、{@link Scene3DPost} が背景・ブルーム・トーンマップを掛けて 8 bit の
+ * <p>世界の写しを、窓ごとの計算の値の HDR（{@link WorkingColor}。RGBA16F・事前乗算）の面へ描き、{@link Scene3DPost} が背景・ブルーム・トーンマップを掛けて 8 bit の
  * sRGB の面にする。形は世界ごとに 1 つの {@link Scene3DGeometry} が変わった分だけ送り、同じ世界を映す窓が分け合う。同じ大きさで描き続ける間、
  * 自分では確保しない。</p>
  */
@@ -58,6 +58,7 @@ public final class Scene3DRenderer implements AutoCloseable {
     private static final int BASE_INSTANCE_OFFSET = ShaderPrograms.SCENE3D.std140Offsets()[8];
     private static final int SHADOW_OFFSET = ShaderPrograms.SCENE3D.std140Offsets()[11];
     private static final int SKIN_BASE_OFFSET = ShaderPrograms.SCENE3D.std140Offsets()[13];
+    private static final int DISPLAY_OFFSET = ShaderPrograms.SCENE3D.std140Offsets()[14];
 
     private final GpuDevice device;
     /** 自分が開いた全ての物（パイプライン・部品・バッファ・窓の描画先・世界の形）。表は使うために指すだけ。 */
@@ -71,8 +72,8 @@ public final class Scene3DRenderer implements AutoCloseable {
             .order(ByteOrder.nativeOrder());
 
     private GpuBuffer instanceGpuBuffer;
-    /** 描く命令ごとに書き換えて結ぶ資源の組: インスタンスのバッファと骨の番号のページ・材質の画像と影の面。 */
-    private final GpuBindings bindings = new GpuBindings(new GpuBuffer[2], new GpuTexture[2], uniforms);
+    /** 描く命令ごとに書き換えて結ぶ資源の組: インスタンスのバッファと骨の番号のページ・材質の画像と影の面と光の表。 */
+    private final GpuBindings bindings = new GpuBindings(new GpuBuffer[2], new GpuTexture[3], uniforms);
     /** このフレームで、これまでの窓が使ったスロット数（後の窓は、この続きに書く。{@link #beginFrame} が頭へ戻す）。 */
     private int cursor;
     /** 容量を広げたときに手放した旧バッファ。同じフレームの先の窓の描画がまだ参照するので、次のフレームまで閉じない。 */
@@ -96,7 +97,7 @@ public final class Scene3DRenderer implements AutoCloseable {
     /** 窓 1 枚の描画先（大きさか標本の数が変われば作り直す）。 */
     private static final class ViewTarget implements AutoCloseable {
         private final OwnedResources mine = new OwnedResources();
-        /** 仕上げの後の絵（RGBA8）と、線形の HDR（MSAA なら解決先）。 */
+        /** 仕上げの後の絵（RGBA8）と、計算の値の HDR（MSAA なら解決先）。 */
         final GpuTexture resolveTex, hdrTex;
         final GpuTexture drawColor;
         final GpuTexture drawDepth;
@@ -270,17 +271,19 @@ public final class Scene3DRenderer implements AutoCloseable {
             fullRegion[3] = h;
             frame.copy(target.drawColor, target.hdrTex, fullRegion);
         }
-        target.chain.run(frame, world.look().clearColorArgb(), view.look(), target.bloom == null ? 0f : target.bloom.offset());
+        target.chain.run(frame, world.look(), view.look(), target.bloom == null ? 0f : target.bloom.offset());
         return target.resolveTex;
     }
 
     /** パスを開く前に、計画のまとめ描きが使う画像を上げ、描く口を作る（影は自分の口で描く）。 */
     private void prepare(GpuFrame frame, ViewportSnapshot view, PanelPixels panels, Scene3DUploadPlan plan, boolean depthOnly) {
+        WorkingColor working = view.world().look().working();
         for (int i = 0, n = plan.batchCount(); i < n; i++) {
             MaterialDesc look = plan.batchLook(i);
             Texture3D image = look.baseColorMap();
-            if (image != null && image.panel() != null) images.ensurePanel(frame, view.id(), image.panel().number(), panels.image(image.panel()));
-            else if (image != null) images.ensureImage(frame, image);
+            if (image != null && image.panel() != null) images.ensurePanel(frame, view.id(), image.panel().number(), panels.image(image.panel()), working);
+            else if (image != null) images.ensureImage(frame, image, working);
+            if (!depthOnly && look.lightMap() != null) images.ensureImage(frame, look.lightMap(), working);
             int at = pipelineIndex(look);
             if (!depthOnly && pipelines[at] == null) {
                 pipelines[at] = mine.own(device.createPipeline(new PipelineDesc(ShaderPrograms.SCENE3D, look.blend(), look.state().depthFunc(),
@@ -311,6 +314,7 @@ public final class Scene3DRenderer implements AutoCloseable {
             MaterialDesc look = plan.batchLook(batch);
             bindings.textures()[0] = images.texture(look.baseColorMap(), view.id());
             bindings.textures()[1] = shadow.on() && !depthOnly ? shadow.map() : images.white();
+            bindings.textures()[2] = images.texture(depthOnly ? null : look.lightMap(), view.id());
             DrawState state = look.state();
             if (!depthOnly && (state.offsetFactor() != factor || state.offsetUnits() != units)) {
                 pass.depthBias(factor = state.offsetFactor(), units = state.offsetUnits());
@@ -340,10 +344,9 @@ public final class Scene3DRenderer implements AutoCloseable {
         float k = light.intensity();
         put4(light.lightR() * k, light.lightG() * k, light.lightB() * k, 0f);
         put4(light.ambientR(), light.ambientG(), light.ambientB(), 0f);
-        put4(look.blockR(), look.blockG(), look.blockB(), 0f);
+        put4(look.blockLight(16), look.blockLight(8), look.blockLight(0), 0f);
         put4(look.fogNear(), look.fogScale(), cam.viewOffset(), (look.fog() == Fog3D.CYLINDER && cam.orthographic() ? Fog3D.SPHERE : look.fog()).ordinal());
-        int fog = look.fogRgb();
-        put4(LinearColor.channel(fog, 16), LinearColor.channel(fog, 8), LinearColor.channel(fog, 0), (look.clearColorArgb() >>> 24) / 255f);
+        put4(look.fogColor(16), look.fogColor(8), look.fogColor(0), (look.clearColorArgb() >>> 24) / 255f);
         int extras = light.extraCount();
         uniforms.putInt(0).putInt(extras);
         uniforms.position(EXTRA_OFFSET);
@@ -352,6 +355,7 @@ public final class Scene3DRenderer implements AutoCloseable {
         uniforms.position(SHADOW_OFFSET);
         shadow.writeUniforms(uniforms);
         uniforms.clear();
+        uniforms.putInt(DISPLAY_OFFSET, look.working() == WorkingColor.DISPLAY ? 1 : 0);
     }
 
     private void writeViewProj(CameraSpec cam) {

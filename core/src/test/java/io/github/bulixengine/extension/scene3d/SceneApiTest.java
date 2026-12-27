@@ -778,6 +778,7 @@ class SceneApiTest {
             assertNotEquals(0, v.untilNextFrameMs());
             Mesh m = box(s, 1, 0xFFFFFF);
             List<Runnable> changes = List.of(() -> m.setRotation(0, 0.5, 0), () -> m.setVisible(false), () -> s.setBackground(0xFF0000FF),
+                    () -> s.setWorkingColorSpace(ColorSpace.SRGB),
                     () -> window(v).setBloom(0.8, 0.5, 6), window(v)::clearBloom, () -> m.getMaterial().setColor(0x123456),
                     () -> s.add(s.createAmbientLight(0xFFFFFF, 1)), () -> m.setVisible(true), m::dispose);
             assertEquals(0, v.untilNextFrameMs(), "足したら次のフレームが要る");

@@ -123,6 +123,22 @@ public interface Material {
     /** 画像を uv の 0〜1 の外でも繰り返すか（偽なら端の色が伸びる）。 */
     Material setMapRepeat(boolean repeat);
 
+    /** 頂点の光で引く、明るさの表（無ければ {@code null}）。 */
+    @ApiStatus.AvailableSince("2.0")
+    @Nullable
+    Texture getLightMap();
+
+    /**
+     * 頂点の {@code light}（{@link BufferGeometry}）で {@code table} を引き、その色を周りの光の色にする。横がブロックの光、縦が空の光で、左上の画素が
+     * どちらも 0、右下の画素がどちらも 1（{@code light} の無い形は、空の光 1・ブロックの光 0。間は {@link Texture#getFilter} で決める。16 段の光なら 16 × 16 の画像に、頂点の値を {@code 段 / 15} で
+     * 入れる）。{@link Texture#update} で書き換えれば、時刻や炎の揺れに合わせて全ての物の明るさがすぐ変わる。
+     *
+     * <p>ライトを受ける材質では、環境光と {@link Scene#setBlockLight} の光の代わりになる（主ライトは、今までどおり空の光の割合で届く。点とスポットの光も
+     * そのまま）。{@link #setUnlit} の材質では、基本の色に掛ける。光る色には掛からず、画像の不透明さと縮めた画像は使わない。{@code null} なら外す。</p>
+     */
+    @ApiStatus.AvailableSince("2.0")
+    Material setLightMap(@Nullable Texture table);
+
     boolean isFog();
 
     /** 霧（{@link Scene#setFog(int, double, double)}）を掛けるか（初めは真。空・太陽・雲のように、霧より遠くに見せる物では偽にする）。 */

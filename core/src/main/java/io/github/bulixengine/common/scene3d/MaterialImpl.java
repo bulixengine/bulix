@@ -19,8 +19,8 @@ import io.github.bulixengine.platform.gpu.CompareOp;
 final class MaterialImpl implements Material {
     final Lease<Scene3DWorld> world;
     private final int id;
-    /** 今貼っている画像の取っ手（同じものを返す。glTF の画像は聞かれたときに作る）。 */
-    private TextureImpl map;
+    /** 今貼っている画像と光の表の取っ手（同じものを返す。glTF の画像は聞かれたときに作る）。 */
+    private TextureImpl map, lightMap;
 
     MaterialImpl(Lease<Scene3DWorld> world, int id) {
         this.world = world;
@@ -159,10 +159,25 @@ final class MaterialImpl implements Material {
 
     @Override
     public Material setMap(Texture texture) {
-        if (texture != null && (!(texture instanceof TextureImpl t) || t.world != world)) throw new IllegalArgumentException("別の場面の画像");
-        TextureImpl next = (TextureImpl) texture;
+        TextureImpl next = mine(texture);
         set(now().withMap(next == null ? null : next.image())); // 捨てた画像なら、何も変えずに投げる
         map = next;
+        return this;
+    }
+
+    private TextureImpl mine(Texture texture) {
+        if (texture != null && (!(texture instanceof TextureImpl t) || t.world != world)) throw new IllegalArgumentException("別の場面の画像");
+        return (TextureImpl) texture;
+    }
+
+    @Override
+    public Texture getLightMap() { return now().lightMap() == null ? null : lightMap; } // 光の表は setLightMap だけが入れる
+
+    @Override
+    public Material setLightMap(Texture table) {
+        TextureImpl next = mine(table);
+        set(now().withLightMap(next == null ? null : next.image()));
+        lightMap = next;
         return this;
     }
 
@@ -184,7 +199,7 @@ final class MaterialImpl implements Material {
 
     @Override
     public void dispose() {
-        map = null;
+        map = lightMap = null;
         if (!world.isClosed() && pool().facade(id) == this) world.get().disposeMaterial(id);
     }
 }

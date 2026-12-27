@@ -45,7 +45,7 @@ class GlPassStateTest {
         return device.createPipeline(new PipelineDesc(SCENE, blend, compare, depthWrite, colorWrite, cull, VertexLayout.SCENE3D));
     }
 
-    private GpuBindings with(GpuTexture map) { return new GpuBindings(new GpuBuffer[] {records, records}, new GpuTexture[] {map, map}, uniforms); }
+    private GpuBindings with(GpuTexture map) { return new GpuBindings(new GpuBuffer[] {records, records}, new GpuTexture[] {map, image, image}, uniforms); }
 
     private static void draw(GpuPass p, GpuPipeline look, GpuBindings bindings) {
         p.bind(look, bindings);
@@ -85,7 +85,7 @@ class GlPassStateTest {
 
         now = new TreeMap<>(gl.counts);
         draw(p, glow, with(color));
-        assertEquals(Map.of("glDrawElementsInstanced", 1, "glBindTexture", 2, "glActiveTexture", 3), withoutQueries(since(now)), "画像だけが違う");
+        assertEquals(Map.of("glDrawElementsInstanced", 1, "glBindTexture", 1, "glActiveTexture", 2), withoutQueries(since(now)), "材質の画像だけが違う");
         p.end();
         f.end();
         gl.assertHostState("フレームの後");

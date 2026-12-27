@@ -2,7 +2,7 @@ package io.github.bulixengine.extension.scene3d;
 
 import org.jetbrains.annotations.ApiStatus;
 
-/** 材質の色を、先に描いた物の色へ合わせる式（{@link Material#setBlending}。計算はどれも線形の光の量で行う）。 */
+/** 材質の色を、先に描いた物の色へ合わせる式（{@link Material#setBlending}。計算はどれも {@link Scene#setWorkingColorSpace} の値で行う）。 */
 @ApiStatus.AvailableSince("2.0")
 public enum Blending {
     /** 不透明さの分だけ、後ろの色を隠して重ねる。 */

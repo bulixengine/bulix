@@ -3,20 +3,21 @@ package io.github.bulixengine.core.paint.software;
 import io.github.bulixengine.core.scene3d.Fog3D;
 import io.github.bulixengine.core.scene3d.CameraSpec;
 import io.github.bulixengine.core.scene3d.LightDesc;
-import io.github.bulixengine.core.scene3d.LinearColor;
 import io.github.bulixengine.core.scene3d.MaterialDesc;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.core.scene3d.SceneLook;
+import io.github.bulixengine.core.scene3d.WorkingColor;
 import io.github.bulixengine.platform.gpu.BlendOp;
 
 /**
- * {@link SoftwareScene3DRasterizer} の画素の色。GL / Vulkan 版（{@code Scene3DShaderSources.SCENE3D_FRAGMENT}）と同じ式で、色はどれも線形。
+ * {@link SoftwareScene3DRasterizer} の画素の色。GL / Vulkan 版（{@code Scene3DShaderSources.SCENE3D_FRAGMENT}）と同じ式で、色はどれも計算の値
+ * （{@link WorkingColor}）。
  * 不変で、作業用の配列は呼び手（タイル）が {@link #scratch} で持つ。
  */
 final class Scene3DShader {
     /**
-     * 頂点から補間する値の並び: ワールド位置 3・法線 3・uv 2・基本色（線形の RGB と不透明さ）4・光（空・ブロック）2・頂点の色（線形の RGB。
-     * 光る色に掛ける材質だけが読む）3。
+     * 頂点から補間する値の並び: ワールド位置 3・法線 3・uv 2・基本色（RGB と不透明さ）4・光（空・ブロック）2・頂点の色（RGB。光る色に掛ける
+     * 材質だけが読む）3。
      */
     static final int NORMAL = 3, UV = 6, COLOR = 8, LIGHT = 12, TINT = 14, VALUES = 17;
 
@@ -26,6 +27,7 @@ final class Scene3DShader {
     private final float[] extra;
     private final int extraCount;
     private final SceneLook look;
+    private final WorkingColor working;
     private final float[] fog;
     /** 背景の不透明さ。 */
     private final float backing;
@@ -33,6 +35,7 @@ final class Scene3DShader {
     Scene3DShader(Scene3DSnapshot world, CameraSpec cam) {
         LightDesc l = world.light();
         this.look = world.look();
+        this.working = look.working();
         this.extra = l.extraData().clone();
         this.extraCount = l.extraCount();
         float li = l.intensity();
@@ -40,7 +43,7 @@ final class Scene3DShader {
         this.lg = l.lightG() * li;
         this.lb = l.lightB() * li;
         this.ambient = new float[] {l.ambientR(), l.ambientG(), l.ambientB()};
-        this.block = new float[] {look.blockR(), look.blockG(), look.blockB()};
+        this.block = new float[] {look.blockLight(16), look.blockLight(8), look.blockLight(0)};
         // 光が進む向きの逆（面から光源へ）
         float len = (float) Math.sqrt(l.dirX() * l.dirX() + l.dirY() * l.dirY() + l.dirZ() * l.dirZ());
         this.lx = -l.dirX() / len;
@@ -50,14 +53,14 @@ final class Scene3DShader {
         this.eyeY = cam.viewY();
         this.eyeZ = cam.viewZ();
         this.eyeOffset = cam.viewOffset();
-        this.fog = new float[] {LinearColor.channel(look.fogRgb(), 16), LinearColor.channel(look.fogRgb(), 8), LinearColor.channel(look.fogRgb(), 0)};
+        this.fog = new float[] {look.fogColor(16), look.fogColor(8), look.fogColor(0)};
         this.backing = (look.clearColorArgb() >>> 24) / 255f;
     }
 
     /** 1 つのタイルの作業用の配列。 */
     static final class Scratch {
         final float[] v = new float[VALUES], texel = new float[8], base = new float[3], lit = new float[3];
-        /** 結果: 線形の RGB（不透明さを掛けた値。上限なし）と不透明さ。 */
+        /** 結果: RGB（不透明さを掛けた値。上限なし）と不透明さ。 */
         final float[] out = new float[4];
     }
 
@@ -71,7 +74,7 @@ final class Scene3DShader {
         float alpha = v[COLOR + 3];
         for (int c = 0; c < 3; c++) base[c] = v[COLOR + c];
         if (m.baseColorMap() != null) { // ベースカラー画像を基本色に掛ける（GL 版の uBaseTex と同じ）
-            m.baseColorMap().sample(v[UV], v[UV + 1], m.mapRepeat(), lod, s.texel);
+            m.baseColorMap().sample(v[UV], v[UV + 1], m.mapRepeat(), lod, working, s.texel);
             for (int c = 0; c < 3; c++) base[c] *= s.texel[c];
             alpha *= s.texel[3];
         }
@@ -80,17 +83,19 @@ final class Scene3DShader {
 
         float vx = eyeX - v[0], vy = eyeY - v[1], vz = eyeZ - v[2];
         float distance = (float) Math.sqrt(vx * vx + vy * vy + vz * vz);
+        float[] around = m.lightMap() == null ? null : s.texel; // 頂点の光で引いた、周りの光の色
+        if (around != null) m.lightMap().sampleLight(v[LIGHT], v[LIGHT + 1], working, around);
         if (m.unlit()) {
-            System.arraycopy(base, 0, lit, 0, 3);
+            for (int c = 0; c < 3; c++) lit[c] = around == null ? base[c] : base[c] * around[c];
         } else {
             if (distance > 1e-20f) { vx /= distance; vy /= distance; vz /= distance; }
-            light(v, base, lit, back, m, vx, vy, vz);
+            light(v, base, around, lit, back, m, vx, vy, vz);
         }
         float fogged = m.fog() ? look.fogAt(fogDistance(v, distance)) : 0;
         BlendOp blend = m.blend();
         for (int c = 0; c < 3; c++) {
             // GL 版は強さ/4 を 8 bit にして ×4 で戻す = 強さそのもの
-            float glow = LinearColor.channel(m.emissiveRgb(), 16 - 8 * c) * m.emissiveStrength();
+            float glow = working.channel(m.emissiveRgb(), 16 - 8 * c) * m.emissiveStrength();
             float rgb = lit[c] + (m.emissiveVertexColors() ? glow * v[TINT + c] : glow);
             float far = blend == BlendOp.ADDITIVE ? 0f : blend == BlendOp.MULTIPLY ? 1f : fog[c]; // 足す物は 0、掛ける物は 1 へ寄せる
             s.out[c] = (rgb + (far - rgb) * fogged) * alpha;
@@ -107,8 +112,8 @@ final class Scene3DShader {
         return Math.max((float) Math.sqrt(dx * dx + dz * dz), Math.abs(eyeY - v[1]));
     }
 
-    /** Cook-Torrance（GGX・Smith 相関・Schlick）の直接光と簡易の環境光を {@code lit} へ書く。 */
-    private void light(float[] v, float[] base, float[] lit, boolean back, MaterialDesc m, float vx, float vy, float vz) {
+    /** Cook-Torrance（GGX・Smith 相関・Schlick）の直接光と簡易の環境光（{@code around} が null でなければその色）を {@code lit} へ書く。 */
+    private void light(float[] v, float[] base, float[] around, float[] lit, boolean back, MaterialDesc m, float vx, float vy, float vz) {
         float px = v[0], py = v[1], pz = v[2], nx = v[NORMAL], ny = v[NORMAL + 1], nz = v[NORMAL + 2];
         float nl = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
         if (nl > 1e-20f) { nx /= nl; ny /= nl; nz /= nl; }
@@ -144,7 +149,7 @@ final class Scene3DShader {
         for (int k = 0; k < 3; k++) {
             float fz = 0.04f + (base[k] - 0.04f) * metallic;
             float fEnv = fz + (Math.max(envK, fz) - fz) * fe;
-            lit[k] += (ambient[k] * sky + block[k] * near) * (base[k] * (1f - metallic) + fEnv * (1f - roughness * 0.5f));
+            lit[k] += (around != null ? around[k] : ambient[k] * sky + block[k] * near) * (base[k] * (1f - metallic) + fEnv * (1f - roughness * 0.5f));
         }
     }
 

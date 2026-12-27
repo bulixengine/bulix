@@ -6,6 +6,7 @@ import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
 import io.github.bulixengine.core.scene3d.TexelGrid;
 import io.github.bulixengine.core.scene3d.Texture3D;
 import io.github.bulixengine.core.scene3d.TextureSlot;
+import io.github.bulixengine.core.scene3d.WorkingColor;
 import io.github.bulixengine.platform.gpu.FilterMode;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 import io.github.bulixengine.platform.gpu.GpuFrame;
@@ -21,7 +22,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 3D の材質のベースカラー画像 → GPU テクスチャ（{@link Scene3DRenderer} の部品）。画像は持ち場（{@link TextureSlot}）ごとに 1 枚で、初めて描く
+ * 3D の材質の画像 → GPU テクスチャ（{@link Scene3DRenderer} の部品）。読むと計算の値（{@link WorkingColor}）になる形式で持ち、世界が選ぶ値が替わったら
+ * 作り直す。画像は持ち場（{@link TextureSlot}）ごとに 1 枚で、初めて描く
  * ときに上げ、中身の版が替わったら替わった升目だけを上げる。板の絵（{@link PanelImage}）は窓ごとに解像度が違うので窓と板の組ごとに持ち、変わった範囲を
  * 上げる。
  */
@@ -62,7 +64,7 @@ final class SceneImages implements AutoCloseable {
     private long bytes;
     /** 送る画素を並べる作業用のバッファ。 */
     private ByteBuffer scratch = ByteBuffer.allocateDirect(0);
-    /** 大きさの変わった板のテクスチャ。同じフレームの先の窓の描画がまだ参照するので、次のフレームまで閉じない。 */
+    /** 大きさか形式の変わったテクスチャ。同じフレームの先の窓の描画がまだ参照するので、次のフレームまで閉じない。 */
     private final List<GpuTexture> retired = new ArrayList<>(0);
 
     SceneImages(GpuDevice device) {
@@ -111,14 +113,18 @@ final class SceneImages implements AutoCloseable {
         white = textures.create(TextureDesc.rgba8(1, 1, false), t -> to.upload(t, 0, 0, 1, 1, one));
     }
 
-    /**
-     * 画像がまだ GPU に無ければ全て、前に上げた版と違えば替わった升目を上げる（先頭の行が上・端は張り付き。sRGB の形式なので、読むと線形になってから
-     * 補間される）。
-     */
-    void ensureImage(GpuFrame to, Texture3D img) {
+    /** 読むと {@code in} の値になる（補間もその値でする）形式。中身のバイトは同じ。 */
+    private static TextureFormat format(WorkingColor in) { return in == WorkingColor.DISPLAY ? TextureFormat.RGBA8 : TextureFormat.RGBA8_SRGB; }
+
+    /** 画像がまだ GPU に無い・形式が違うなら全て、前に上げた版と違えば替わった升目を上げる（先頭の行が上・端は張り付き）。 */
+    void ensureImage(GpuFrame to, Texture3D img, WorkingColor in) {
         Entry e = images.get(img.slot());
+        if (e != null && e.texture.format() != format(in)) {
+            retired.add(dropped(images.remove(img.slot())));
+            e = null;
+        }
         if (e == null) {
-            e = new Entry(textures.create(new TextureDesc(img.width(), img.height(), TextureFormat.RGBA8_SRGB, false, 1,
+            e = new Entry(textures.create(new TextureDesc(img.width(), img.height(), format(in), false, 1,
                     img.isNearest() ? FilterMode.NEAREST : FilterMode.LINEAR, img.levels()), t -> {
                 for (int k = 0; k < img.levels(); k++) send(to, t, k, img.level(k), 0, 0, img.level(k).width(), img.level(k).height());
             }));
@@ -166,33 +172,34 @@ final class SceneImages implements AutoCloseable {
     }
 
     /** 窓 {@code viewport} の板 {@code number} の絵が前に上げたものと違えば上げる（続きの番号なら変わった範囲だけ）。 */
-    void ensurePanel(GpuFrame to, long viewport, int number, PanelImage art) {
+    void ensurePanel(GpuFrame to, long viewport, int number, PanelImage art, WorkingColor in) {
         PanelKey key = new PanelKey(viewport, number);
         Entry e = panels.get(key);
         Pixmap pm = art.pixels();
-        boolean same = e != null && e.art == art;
+        boolean fits = e != null && e.texture.width() == pm.width() && e.texture.height() == pm.height() && e.texture.format() == format(in);
+        boolean same = fits && e.art == art;
         if (!same || e.version != art.version()) {
             boolean part = same && e.version == art.version() - 1;
             int x0 = part ? art.x0() : 0, y0 = part ? art.y0() : 0, x1 = part ? art.x1() : pm.width(), y1 = part ? art.y1() : pm.height();
-            if (e == null || e.texture.width() != pm.width() || e.texture.height() != pm.height()) {
-                Entry next = new Entry(textures.create(new TextureDesc(pm.width(), pm.height(), TextureFormat.RGBA8_SRGB, false, 1, FilterMode.LINEAR)));
+            if (!fits) {
+                Entry next = new Entry(textures.create(new TextureDesc(pm.width(), pm.height(), format(in), false, 1, FilterMode.LINEAR)));
                 if (e != null) retired.add(dropped(e));
                 panels.put(key, e = next);
                 bytes += e.bytes();
             }
-            if (x1 > x0 && y1 > y0) to.upload(e.texture, x0, y0, x1 - x0, y1 - y0, encode(pm, x0, y0, x1, y1));
+            if (x1 > x0 && y1 > y0) to.upload(e.texture, x0, y0, x1 - x0, y1 - y0, encode(pm, x0, y0, x1, y1, in));
             e.art = art;
             e.version = art.version();
         }
         e.lastUsedFrame = frame;
     }
 
-    /** 事前乗算の画素の範囲を、sRGB のテクスチャの並びへ。 */
-    private ByteBuffer encode(Pixmap pm, int x0, int y0, int x1, int y1) {
+    /** 事前乗算の画素の範囲を、テクスチャの並びへ。 */
+    private ByteBuffer encode(Pixmap pm, int x0, int y0, int x1, int y1, WorkingColor in) {
         ByteBuffer out = scratch((x1 - x0) * (y1 - y0) * 4);
         int[] px = pm.pixels();
         for (int y = y0; y < y1; y++) {
-            for (int x = x0, i = y * pm.width() + x0; x < x1; x++, i++) out.putInt(Integer.rotateLeft(Texture3D.linearPremultiplied(px[i]), 8));
+            for (int x = x0, i = y * pm.width() + x0; x < x1; x++, i++) out.putInt(Integer.rotateLeft(Texture3D.premultipliedTexel(px[i], in), 8));
         }
         return out.flip();
     }

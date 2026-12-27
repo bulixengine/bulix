@@ -1,0 +1,351 @@
+package io.github.bulixengine.core.paint.gpu;
+
+import static io.github.bulixengine.core.paint.gpu.SceneMaterialCheck.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.common.host.TestScenes;
+import io.github.bulixengine.extension.scene3d.Blending;
+import io.github.bulixengine.extension.scene3d.BufferAttribute;
+import io.github.bulixengine.extension.scene3d.BufferGeometry;
+import io.github.bulixengine.extension.scene3d.ColorSpace;
+import io.github.bulixengine.extension.scene3d.DirectionalLight;
+import io.github.bulixengine.extension.scene3d.Material;
+import io.github.bulixengine.extension.scene3d.Panel3D;
+import io.github.bulixengine.extension.scene3d.PointLight;
+import io.github.bulixengine.extension.scene3d.Scene;
+import io.github.bulixengine.extension.scene3d.Texture;
+import io.github.bulixengine.extension.scene3d.TextureFilter;
+import io.github.bulixengine.extension.scene3d.ToneMapping;
+import io.github.bulixengine.extension.scene3d.Viewport3D;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.function.DoubleBinaryOperator;
+
+/**
+ * P6g: 色を計算するときの値（{@link Scene#setWorkingColorSpace}）と光の表（{@link Material#setLightMap}）を、公開 API で組んだ場面を描いて確かめる
+ * （CPU・GL・Vulkan の試験が同じ場面を使う）。期待する色は、線形の光の量でも表示の値でも、同じ式から求める。
+ */
+public final class SceneColorCheck {
+    private static final int BASE = 0x80A0C0, TOP = 0xC04080, HAZE = 0x8090A0;
+    /** 不透明さは 8 bit で持つ。 */
+    private static final double HALF = 128 / 255.0;
+
+    private SceneColorCheck() { }
+
+    // ---------------------------------------------------------------- 式
+
+    /** 色の成分（0〜255）と計算の値の間の変換。 */
+    private record Space(ColorSpace id) {
+        double in(int v) {
+            double x = v / 255.0;
+            return id == ColorSpace.SRGB ? x : x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+        }
+
+        static double srgb(double v) { return v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; }
+
+        int out(double v) {
+            double x = Math.clamp(v, 0, 1);
+            return (int) Math.round(255 * (id == ColorSpace.SRGB ? x : srgb(x)));
+        }
+
+        /** 2 つの色の成分ごとの計算の値を合わせた、表示の色。 */
+        int mix(int a, int b, DoubleBinaryOperator f) {
+            int rgb = 0;
+            for (int shift = 16; shift >= 0; shift -= 8) rgb = rgb << 8 | out(f.applyAsDouble(in(a >> shift & 255), in(b >> shift & 255)));
+            return rgb;
+        }
+
+        Case scene(String name, Build build, Want... wants) {
+            return new Case(name + " " + id, (s, v) -> {
+                s.setWorkingColorSpace(id);
+                build.into(s, v);
+            }, wants);
+        }
+    }
+
+    // ---------------------------------------------------------------- 場面
+
+    private static List<Case> cases() {
+        List<Case> out = new ArrayList<>();
+        for (ColorSpace id : ColorSpace.values()) {
+            Space c = new Space(id);
+            blending(out, c);
+            shading(out, c);
+            images(out, c);
+            finishing(out, c);
+            lightMaps(out, c);
+            out.add(c.scene("いろいろ混ぜた場面", (s, v) -> mixture(s, v, 0)));
+        }
+        return out;
+    }
+
+    private static void blending(List<Case> out, Space c) {
+        out.add(c.scene("半分の重ね", (s, v) -> {
+            full(s, 0, flat(s, BASE));
+            full(s, 1, flat(s, TOP).setTransparent(true).setOpacity(0.5));
+        }, mid(c.mix(BASE, TOP, (a, b) -> a * (1 - HALF) + b * HALF))));
+        out.add(c.scene("足し算", (s, v) -> {
+            full(s, 0, flat(s, 0x404040));
+            full(s, 1, flat(s, 0x8020C0).setBlending(Blending.ADDITIVE).setOpacity(0.5));
+        }, mid(c.mix(0x404040, 0x8020C0, (a, b) -> a + b * HALF))));
+        out.add(c.scene("掛け算", (s, v) -> {
+            full(s, 0, flat(s, BASE));
+            full(s, 1, flat(s, TOP).setBlending(Blending.MULTIPLY).setOpacity(0.5));
+        }, mid(c.mix(BASE, TOP, (a, b) -> a * (b * HALF + 1 - HALF)))));
+        out.add(c.scene("背景への重ね", (s, v) -> {
+            s.setBackground(0xFF000000 | BASE);
+            full(s, 1, flat(s, TOP).setTransparent(true).setOpacity(0.5));
+        }, mid(c.mix(BASE, TOP, (a, b) -> a * (1 - HALF) + b * HALF))));
+        out.add(c.scene("文書の板の重ね", (s, v) -> {
+            full(s, 0, flat(s, 0x0000FF));
+            Panel3D p = s.createPanel();
+            p.getElement().setInnerHTML("<div style='width:200px;height:200px;background:rgba(255,0,0,0.5)'></div>");
+            p.setPosition(0, 0, 1);
+            s.add(p);
+        }, mid(c.mix(0x0000FF, 0xFF0000, (a, b) -> a * (1 - HALF) + b * HALF))));
+        out.add(c.scene("頂点の色の間", (s, v) -> {
+            BufferGeometry g = quad(s, -1, -1, 1, 1, 0);
+            g.setAttribute("color", new BufferAttribute(new float[] {0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0}, 3));
+            g.update();
+            s.add(s.createMesh(g, flat(s, 0xFFFFFF)));
+        }, across(20, c), across(45, c)));
+        out.add(c.scene("霧", (s, v) -> {
+            s.setFog(HAZE, 0, 10);
+            full(s, 0, flat(s, 0x402010));
+        }, mid(c.mix(0x402010, HAZE, (a, b) -> (a + b) / 2))));
+    }
+
+    /** 黒から白へ横に変わる絵の、画素 {@code x} の色。 */
+    private static Want across(int x, Space c) {
+        int gray = c.out((x + 0.5) / SIZE);
+        return new Want(x, MID, gray * 0x010101);
+    }
+
+    /** 正面から見た粗さ 1 の面: 周りの光は (基本色 + 0.02)、正面の光は (0.96 × 基本色 + 0.01) に掛かる。 */
+    private static void shading(List<Case> out, Space c) {
+        out.add(c.scene("環境光", (s, v) -> {
+            s.add(s.createAmbientLight(TOP, 0.75));
+            full(s, 0, rough(s));
+        }, mid(c.mix(BASE, TOP, (a, l) -> l * 0.75 * (a + 0.02)))));
+        out.add(c.scene("平行な光", (s, v) -> {
+            DirectionalLight sun = s.createDirectionalLight(TOP, 0.75);
+            sun.setDirection(0, 0, -1);
+            s.add(sun);
+            full(s, 0, rough(s));
+        }, mid(c.mix(BASE, TOP, (a, l) -> l * 0.75 * (0.96 * a + 0.01)))));
+        double reach = Math.pow(1 - 0.04 * 0.04, 2) / 4; // 距離 2・範囲 10
+        out.add(c.scene("点の光", (s, v) -> {
+            PointLight lamp = s.createPointLight(TOP, 3, 10);
+            lamp.setPosition(0, 0, 2);
+            s.add(lamp);
+            full(s, 0, rough(s));
+        }, mid(c.mix(BASE, TOP, (a, l) -> l * 3 * reach * (0.96 * a + 0.01)))));
+        out.add(c.scene("ブロックの光", (s, v) -> {
+            s.add(s.createAmbientLight(0xFFFFFF, 1));
+            s.setBlockLight(TOP, 0.75);
+            s.add(s.createMesh(lit(s, -1, -1, 1, 1, 0, 1), rough(s)));
+        }, mid(c.mix(BASE, TOP, (a, l) -> l * 0.75 * (a + 0.02)))));
+        double glow = Math.round(255 / 4.0) / 255.0 * 4; // 強さは 8 bit で持つ
+        out.add(c.scene("光る色", (s, v) -> full(s, 0, flat(s, BASE).setEmissive(0x104060).setEmissiveIntensity(1)),
+                mid(c.mix(BASE, 0x104060, (a, b) -> a + b * glow))));
+        out.add(c.scene("ライトを置かない場面", (s, v) -> full(s, 0, rough(s))));
+    }
+
+    private static Material rough(Scene s) { return s.createMaterial().setColor(BASE).setRoughness(1); }
+
+    private static void images(List<Case> out, Space c) {
+        int[] ramp = {0xFF000000, 0xFFFFFFFF};
+        // 2 画素の絵の、画素の中心（1/4 と 3/4）の間
+        out.add(c.scene("画像の画素の間", (s, v) -> full(s, 0, flat(s, 0xFFFFFF).setMap(s.createTexture(2, 1, ramp))),
+                new Want(4, MID, 0), new Want(60, MID, 0xFFFFFF), new Want(26, MID, c.out(26.5 / 32 - 0.5) * 0x010101), new Want(37, MID, c.out(37.5 / 32 - 0.5) * 0x010101)));
+        out.add(c.scene("画像と色と頂点の色", (s, v) -> s.add(s.createMesh(quad(s, -1, -1, 1, 1, 0, 128 / 255f),
+                flat(s, BASE).setMap(s.createTexture(1, 1, new int[] {0xFF000000 | TOP})))), mid(c.mix(BASE, TOP, (a, b) -> a * b * c.in(128)))));
+        // 縮めた画像の平均は、どちらでも線形の光の量
+        out.add(c.scene("縮小した画像", (s, v) -> s.add(s.createMesh(quad(s, -0.25, -0.25, 0.25, 0.25, 0),
+                flat(s, 0xFFFFFF).setMap(s.createTexture(64, 64, checker(64, -1, 0xFF000000)).withMipmaps(6)))), mid(0xBCBCBC), new Want(26, 37, 0xBCBCBC)));
+    }
+
+    private static void finishing(List<Case> out, Space c) {
+        for (double exposure : new double[] {1, 0.5, 2}) {
+            for (ToneMapping map : ToneMapping.values()) {
+                Space light = new Space(ColorSpace.LINEAR_SRGB); // 倍率とトーンマップは、どちらでも線形の光の量に掛ける
+                out.add(c.scene("仕上げ " + map + " × " + exposure, (s, v) -> {
+                    v.setToneMapping(map);
+                    v.setToneMappingExposure(exposure);
+                    s.setBackground(0xFF000000 | TOP);
+                    s.add(s.createMesh(quad(s, -1, -1, 0, 1, 0), flat(s, BASE)));
+                }, new Want(16, MID, light.mix(BASE, 0, (a, b) -> finished(a * exposure, map))), new Want(48, MID, light.mix(TOP, 0, (a, b) -> finished(a * exposure, map)))));
+            }
+        }
+        out.add(c.scene("ブルーム", (s, v) -> {
+            s.setBackground(0xFF101820);
+            v.setBloom(0.6, 0.8, 6);
+            s.add(s.createMesh(quad(s, -0.4, -0.4, 0.4, 0.4, 0), flat(s, 0xFFC060).setEmissive(0xFFFFFF).setEmissiveIntensity(1)));
+        }));
+        out.add(c.scene("背景の透ける窓", (s, v) -> {
+            s.setBackground(0x80406080);
+            s.add(s.createMesh(quad(s, -1, -1, 0, 1, 0), flat(s, TOP).setTransparent(true).setOpacity(0.5)));
+            s.add(s.createMesh(quad(s, -0.5, -0.5, 0.5, 0.5, 1), flat(s, 0x604020).setBlending(Blending.ADDITIVE)));
+        }));
+    }
+
+    private static double finished(double v, ToneMapping map) {
+        return map == ToneMapping.NONE ? v : v * (2.51 * v + 0.03) / (v * (2.43 * v + 0.59) + 0.14);
+    }
+
+    // ---------------------------------------------------------------- 光の表
+
+    /** 全ての頂点の光が {@code (sky, block)} の四角。 */
+    private static BufferGeometry lit(Scene s, double x0, double y0, double x1, double y1, float sky, float block) {
+        BufferGeometry g = quad(s, x0, y0, x1, y1, 0);
+        g.setAttribute("light", new BufferAttribute(new float[] {sky, block, sky, block, sky, block, sky, block}, 2));
+        g.update();
+        return g;
+    }
+
+    private static int[] table() {
+        int[] px = new int[256];
+        for (int sky = 0; sky < 16; sky++) for (int block = 0; block < 16; block++) px[sky * 16 + block] = 0xFF000000 | sky * 17 << 16 | block * 17 << 8 | (sky ^ block) * 17;
+        return px;
+    }
+
+    private static void lightMaps(List<Case> out, Space c) {
+        List<Want> all = new ArrayList<>();
+        for (int i = 0; i < 256; i++) all.add(new Want(i % 16 * 4 + 1, i / 16 * 4 + 2, table()[i] & 0xFFFFFF));
+        for (TextureFilter filter : TextureFilter.values()) {
+            out.add(c.scene("光の表の全ての段 " + filter, (s, v) -> { // 左から右へブロックの光、上から下へ空の光
+                Material m = flat(s, 0xFFFFFF).setLightMap(s.createTexture(16, 16, table()).withFilter(filter));
+                for (int i = 0; i < 256; i++) {
+                    double x = i % 16 / 8.0 - 1, y = 1 - i / 16 / 8.0;
+                    s.add(s.createMesh(lit(s, x, y - 0.125, x + 0.125, y, i / 16 / 15f, i % 16 / 15f), m));
+                }
+            }, all.toArray(Want[]::new)));
+        }
+        out.add(c.scene("光の表の段の間", (s, v) -> {
+            BufferGeometry g = quad(s, -1, -1, 1, 1, 0);
+            g.setAttribute("light", new BufferAttribute(new float[] {0, 0, 0, 1, 0, 1, 0, 0}, 2));
+            g.update();
+            s.add(s.createMesh(g, flat(s, 0xFFFFFF).setLightMap(s.createTexture(2, 1, new int[] {0xFF000000, 0xFFFFFFFF}))));
+        }, across(20, c), across(45, c)));
+        out.add(c.scene("光の表と基本の色と光る色", (s, v) -> s.add(s.createMesh(lit(s, -1, -1, 1, 1, 1, 0),
+                flat(s, BASE).setLightMap(s.createTexture(1, 2, new int[] {-1, 0x00000000 | TOP})))), mid(c.mix(BASE, TOP, (a, l) -> a * l))));
+        out.add(c.scene("光の表は環境光とブロックの光の代わり", (s, v) -> {
+            s.add(s.createAmbientLight(0x00FF00, 1));
+            s.setBlockLight(0xFF0000, 2);
+            s.add(s.createMesh(lit(s, -1, -1, 1, 1, 0, 1), rough(s).setLightMap(s.createTexture(2, 1, new int[] {-1, 0xFF000000 | TOP}))));
+        }, mid(c.mix(BASE, TOP, (a, l) -> l * (a + 0.02)))));
+        out.add(c.scene("光の表と平行な光", (s, v) -> {
+            DirectionalLight sun = s.createDirectionalLight(0xFFFFFF, 0.5);
+            sun.setDirection(0, 0, -1);
+            s.add(sun);
+            s.add(s.createMesh(lit(s, -1, -1, 1, 1, 128 / 255f, 0), rough(s).setLightMap(s.createTexture(1, 1, new int[] {0xFF000000 | TOP}))));
+        }, mid(c.mix(BASE, TOP, (a, l) -> l * (a + 0.02) + 0.5 * HALF * (0.96 * a + 0.01)))));
+        out.add(c.scene("材質ごとに違う光の表", (s, v) -> { // 同じ形・同じ画像でも、表が違えば別の命令で描く
+            BufferGeometry g = quad(s, -0.5, -1, 0.5, 1, 0);
+            Texture white = s.createTexture(1, 1, new int[] {-1});
+            for (int side = -1; side <= 1; side += 2) {
+                var m = s.createMesh(g, flat(s, 0xFFFFFF).setMap(white).setLightMap(s.createTexture(1, 1, new int[] {0xFF000000 | (side < 0 ? BASE : TOP)})));
+                m.setPosition(side * 0.5, 0, 0);
+                s.add(m);
+            }
+        }, new Want(16, MID, BASE), new Want(48, MID, TOP)));
+    }
+
+    // ---------------------------------------------------------------- 描いて比べる
+
+    /** 全ての場面を描き、式の色と比べる。描いた絵を、場面の名前ごとに返す。 */
+    public static Map<String, int[]> run(Target to, int tolerance) { return SceneMaterialCheck.run(cases(), to, tolerance); }
+
+    /** 全ての灰色が、どちらの値で計算しても 1 段も変わらずに出る（光を受けない材質と、背景）。 */
+    public static void everyGrayComesOutUnchanged(Target to) {
+        int[] gray = new int[256], want = new int[SIZE * SIZE];
+        for (int i = 0; i < 256; i++) gray[i] = 0xFF000000 | i * 0x010101;
+        for (int i = 0; i < want.length; i++) want[i] = gray[i / SIZE / 4 * 16 + i % SIZE / 4];
+        for (ColorSpace id : ColorSpace.values()) {
+            assertArrayEquals(want, shot(to, (s, v) -> {
+                s.setWorkingColorSpace(id);
+                full(s, 0, flat(s, 0xFFFFFF).setMap(s.createTexture(16, 16, gray).withFilter(TextureFilter.NEAREST)));
+            }), id.toString());
+            for (int i = 0; i < 256; i += 15) {
+                int color = gray[i];
+                assertEquals(color, shot(to, (s, v) -> {
+                    s.setWorkingColorSpace(id);
+                    s.setBackground(color);
+                })[MID], id + " の背景");
+            }
+        }
+    }
+
+    private static int[] shot(Target to, Build build) {
+        try (StandaloneHost host = page(build)) {
+            host.frame(1000, to.backend(), true);
+            return to.pixels().get().pixels().clone();
+        }
+    }
+
+    /** 画像・板・光・霧・光の表を全て使う場面で、計算の値を途中で変えた絵が、初めからその値で作った場面の絵と 1 画素も違わない。 */
+    public static void switching(Target to) {
+        Scene[] live = new Scene[1];
+        try (StandaloneHost host = page((s, v) -> everything(live[0] = s, v))) {
+            ColorSpace[] steps = {ColorSpace.LINEAR_SRGB, ColorSpace.SRGB, ColorSpace.SRGB, ColorSpace.LINEAR_SRGB, ColorSpace.SRGB};
+            int[][] seen = new int[steps.length][];
+            for (int k = 0; k < steps.length; k++) {
+                live[0].setWorkingColorSpace(steps[k]);
+                host.frame(1000 + 16 * k, to.backend(), true);
+                seen[k] = to.pixels().get().pixels().clone();
+                ColorSpace id = steps[k];
+                assertArrayEquals(shot(to, (s, v) -> {
+                    s.setWorkingColorSpace(id);
+                    everything(s, v);
+                }), seen[k], k + " 番目 " + id);
+            }
+            assertFalse(Arrays.equals(seen[0], seen[1]));
+        }
+    }
+
+    private static void everything(Scene s, Viewport3D v) {
+        Random r = new Random(3);
+        int[] noise = new int[64 * 64];
+        for (int i = 0; i < noise.length; i++) noise[i] = 0xFF000000 | r.nextInt(0x1000000);
+        s.setBackground(0xFF304050);
+        s.setFog(HAZE, 2, 9);
+        s.setBlockLight(0xFFB060, 0.8);
+        s.add(s.createAmbientLight(0xC0D0FF, 0.5));
+        DirectionalLight sun = s.createDirectionalLight(0xFFF0D0, 0.8);
+        sun.setDirection(-0.3, -0.5, -1);
+        s.add(sun);
+        Texture map = s.createTexture(64, 64, noise).withMipmaps(6);
+        s.add(s.createMesh(lit(s, -0.9, 0, 0, 0.9, 0.6f, 0.4f), rough(s).setMap(map)));
+        s.add(s.createMesh(lit(s, 0, 0, 0.9, 0.9, 0.3f, 0.8f), rough(s).setLightMap(s.createTexture(16, 16, table()))));
+        s.add(s.createMesh(quad(s, -0.9, -0.9, 0.2, 0.2, 1), flat(s, TOP).setTransparent(true).setOpacity(0.4).setMap(map)));
+        Panel3D p = s.createPanel();
+        p.getElement().setInnerHTML("<div style='width:80px;height:60px;background:rgba(20,200,90,0.6);border-radius:12px'></div>");
+        p.setPosition(0.4, -0.4, 1.5);
+        s.add(p);
+    }
+
+    /** 光の表を書き換える・外す・捨てると、次のフレームの絵が変わる。 */
+    public static void changingTheLightMap(Target to) {
+        Texture[] table = new Texture[1];
+        Material[] m = new Material[1];
+        try (StandaloneHost host = page((s, v) -> {
+            table[0] = s.createTexture(2, 2, new int[] {-1, -1, -1, -1});
+            m[0] = flat(s, 0xFFFFFF).setLightMap(table[0]);
+            s.add(s.createMesh(lit(s, -1, -1, 1, 1, 1, 0), m[0]));
+        })) {
+            int[] at = {1000};
+            Runnable[] steps = {() -> { }, () -> table[0].update(0, 1, 1, 1, new int[] {0xFF000000 | TOP}), () -> m[0].setLightMap(null), () -> m[0].setLightMap(table[0]), () -> table[0].dispose()};
+            int[] want = {0xFFFFFF, TOP, 0xFFFFFF, TOP, 0xFFFFFF};
+            for (int k = 0; k < steps.length; k++) {
+                steps[k].run();
+                host.frame(at[0] += 16, to.backend(), false);
+                assertEquals(0xFF000000 | want[k], to.pixels().get().pixels()[MID * SIZE + MID], k + " 番目");
+            }
+            assertNull(m[0].getLightMap(), "捨てた表は外れる");
+        }
+    }
+}

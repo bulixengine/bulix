@@ -48,7 +48,10 @@ public interface Viewport3D {
     /** 1 画素の標本の数（縁を滑らかにする。初めは 1。GPU で描くときだけで、装置の上限に収める）。 */
     void setSampleCount(int samples);
 
-    /** 光のにじみ（ブルーム）。{@code threshold} より明るい所を {@code radius}（画素）にぼかし、{@code intensity} 倍で足す。 */
+    /**
+     * 光のにじみ（ブルーム）。{@code threshold} より明るい所を {@code radius}（画素）にぼかし、{@code intensity} 倍で足す。明るさは
+     * {@link Scene#setWorkingColorSpace} の値で測る。
+     */
     void setBloom(double threshold, double intensity, double radius);
 
     /** 光のにじみをやめる。 */

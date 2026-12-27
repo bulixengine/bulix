@@ -5,7 +5,6 @@ import io.github.bulixengine.core.scene3d.Bloom3D;
 import io.github.bulixengine.core.scene3d.CameraSpec;
 import io.github.bulixengine.core.scene3d.DrawState;
 import io.github.bulixengine.core.scene3d.InstancedBatcher;
-import io.github.bulixengine.core.scene3d.LinearColor;
 import io.github.bulixengine.core.scene3d.MaterialDesc;
 import io.github.bulixengine.core.scene3d.MeshBuffers;
 import io.github.bulixengine.core.scene3d.MeshHandle;
@@ -14,6 +13,7 @@ import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.core.scene3d.SkinRange;
 import io.github.bulixengine.core.scene3d.Texture3D;
 import io.github.bulixengine.core.scene3d.ViewportSnapshot;
+import io.github.bulixengine.core.scene3d.WorkingColor;
 import io.github.bulixengine.platform.gpu.BlendOp;
 import io.github.bulixengine.platform.gpu.CompareOp;
 import java.nio.ByteBuffer;
@@ -45,7 +45,7 @@ public final class SoftwareScene3DRasterizer {
     private static final int PARALLEL_TILES = 6;
 
     /**
-     * 1 枚描く。{@code width}・{@code height} は画素。線形の HDR（float・事前乗算）へ描き、{@link Bloom3D#finish} が背景・ブルーム・トーンマップを
+     * 1 枚描く。{@code width}・{@code height} は画素。計算の値の HDR（float・事前乗算）へ描き、{@link Bloom3D#finish} が背景・ブルーム・トーンマップを
      * 掛けて 8 bit の sRGB にする（GPU 版と同じ 1 つの経路）。ワールドの写しだけを読み、
      * カメラは描く範囲の縦横比を入れた作業用のものを使う（M4-5b。以前はライブのワールドで変形を解き、カメラに縦横比を書き込んでいた）。
      */
@@ -66,7 +66,7 @@ public final class SoftwareScene3DRasterizer {
         }
         float[] hdr = new float[width * height * 4];
         scene.raster(hdr);
-        Bloom3D.finish(hdr, width, height, world.look().clearColorArgb(), view.look(), out.pixels());
+        Bloom3D.finish(hdr, width, height, world.look(), view.look(), out.pixels());
         out.markChanged();
         return out;
     }
@@ -144,7 +144,8 @@ public final class SoftwareScene3DRasterizer {
             boolean mirrored = det3(m) < 0f;
 
             int argb = mat.drawnColorArgb();
-            float[] base = {LinearColor.channel(argb, 16), LinearColor.channel(argb, 8), LinearColor.channel(argb, 0), (argb >>> 24) / 255f};
+            WorkingColor working = world.look().working();
+            float[] base = {working.channel(argb, 16), working.channel(argb, 8), working.channel(argb, 0), (argb >>> 24) / 255f};
             ByteBuffer vb = mesh.vertices().data();
             float[] pose = world.pose(node), blend = new float[SkinRange.POSE_FLOATS], q = new float[6];
             float[] v = new float[3 * V]; // 三角形の頂点（クリップ座標 4 + 補間する値）
@@ -181,7 +182,7 @@ public final class SoftwareScene3DRasterizer {
                     v[a + Scene3DShader.UV] = vb.getFloat(p + 24);
                     v[a + Scene3DShader.UV + 1] = vb.getFloat(p + 28);
                     for (int c = 0; c < 3; c++) {
-                        v[a + Scene3DShader.TINT + c] = LinearColor.channel(vb.get(p + 32 + c), 0);
+                        v[a + Scene3DShader.TINT + c] = working.channel(vb.get(p + 32 + c), 0);
                         v[a + Scene3DShader.COLOR + c] = base[c] * v[a + Scene3DShader.TINT + c];
                     }
                     v[a + Scene3DShader.COLOR + 3] = base[3] * ((vb.get(p + 35) & 0xFF) / 255f);
