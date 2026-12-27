@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.view;
 
+import io.github.bulixengine.common.host.FrameOracle;
 import io.github.bulixengine.common.host.MutationScenario;
 import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.kernel.Clock;
@@ -10,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -131,6 +133,32 @@ class ItemCountScalingTest {
             long bytes = wordBytes(n);
             System.out.println("割れない語: " + n + " 字 " + bytes + " B");
             assertTrue(bytes <= n * 80L, n + " 字で " + bytes + " B");
+        }
+    }
+
+    /** カウンタを使う文書のスクロールは、組んだ窓の外まで動いても要素を解き直さない（以前は 1 回で文書の全ての要素を解き直した）。 */
+    @Test
+    void scrollingADocumentWithCountersRestylesNothing() {
+        StringBuilder sb = new StringBuilder("<style>#s{height:500px;overflow:auto;counter-reset:c} .r{counter-increment:c} .r::before{content:counter(c) '. '}</style><div id=s>");
+        for (int i = 0; i < 1_000; i++) sb.append("<div class=r id=i").append(i).append(">row</div>");
+        try (StandaloneHost v = new StandaloneHost(sb.append("</div>").toString(), W, H, FontResolver.FALLBACK)) {
+            v.clock(new Clock.Manual());
+            var none = new MutationScenario.NoDraw();
+            long t = 10_000;
+            v.frame(t, none, true);
+            for (int top : new int[]{40, 6_000, 9_000, 0}) {
+                long before = v.ui().restyledNodes();
+                v.document().getElementById("s").setScrollTop(top);
+                v.frame(t += 16, none, true);
+                assertEquals(0, v.ui().restyledNodes() - before, "scrollTop=" + top);
+            }
+            assertNull(FrameOracle.firstDifference(v), "先頭へ戻した絵（最初から作る面はスクロール量を写さない）");
+            v.document().getElementById("i3").setAttribute("style", "counter-increment:c 5"); // 中身の変化と重なれば、今までどおり数え直す
+            v.document().getElementById("s").setScrollTop(6_000);
+            v.frame(t += 16, none, true);
+            v.document().getElementById("s").setScrollTop(0);
+            v.frame(t += 16, none, true);
+            assertNull(FrameOracle.firstDifference(v), "数え直した絵");
         }
     }
 }

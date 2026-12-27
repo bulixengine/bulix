@@ -316,15 +316,12 @@ public final class BoxTreeCompiler {
         if (ledger == null) return true;
         if (ledger.frozenOverflow()) return true;
         int n = ledger.frozenSize();
-        // カウンタは文書順の非局所の状態（:has() の持ち主と capitalize の語の続きは、下で台帳の節から届く節を足す。M6f ⑩）。コンテナ問い合わせは
-        // 容器の寸法が変わったときに駆動側が restyleContainers で容器の部分木を解き直す（M2b-5。容器のスタイルの変化は容器の子の解き直しとして届く）
-        if (n > 0 && nonLocal.wholeTree()) return true;
         for (int i = 0; i < n; i++) {
+            if (ledger.frozenIs(i, ChangeKind.SCROLL)) continue; // 箱の木には効かない
             HtmlNode node = ledger.frozenNode(i);
-            if (node == null) {
-                if (ledger.frozenIs(i, ChangeKind.SCROLL)) continue; // 箱の木には効かない
-                return true;
-            }
+            // カウンタは文書順の非局所の状態（:has() の持ち主と capitalize の語の続きは、下で台帳の節から届く節を足す。M6f ⑩）。コンテナ問い合わせは
+            // 容器の寸法が変わったときに駆動側が restyleContainers で容器の部分木を解き直す（M2b-5。容器のスタイルの変化は容器の子の解き直しとして届く）
+            if (node == null || nonLocal.wholeTree()) return true;
             if (ledger.frozenIs(i, ChangeKind.RETURNED)) { // 規則の及ぶ範囲は、親の CHILDREN が新しい子と同じに広げる
                 returned.add(node);
                 markSelf(node, SELF_STYLE);
@@ -332,10 +329,8 @@ public final class BoxTreeCompiler {
             }
             int bit = ledger.frozenIs(i, ChangeKind.CHILDREN) ? SELF_CHILDREN
                     : ledger.frozenIs(i, ChangeKind.TEXT) ? SELF_TEXT
-                    : ledger.frozenIs(i, ChangeKind.SCROLL) ? 0
                     : ledger.frozenIs(i, ChangeKind.ANCHOR) || ledger.frozenIs(i, ChangeKind.MOTION)
                     || ledger.frozenIs(i, ChangeKind.REPLACED) ? SELF_BOX : SELF_STYLE;
-            if (bit == 0) continue;
             if (ledger.frozenIs(i, ChangeKind.STYLE_SUBTREE)) restyleBelow.add(node); // 子孫を全て解き直す（容器の 2 段目と同じ仕組み）
             if (bit == SELF_CHILDREN && (childListReach & InvalidationSets.REACH_PARENT_SIBLINGS) != 0 && node.parent() != null) {
                 self.merge(node.parent(), CHILD_EMPTINESS, (a, b) -> a | b); // 祖父母の子（node の兄弟）を解き直す
