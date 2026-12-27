@@ -854,3 +854,5 @@ M8-24 | ItemCountScalingTest#anUnbreakableWordCostsInProportionToItsLength,Inlin
 M8-24 | ItemCountScalingTest#scrollingADocumentWithCountersRestylesNothing | カウンタを使う文書で、組んだ窓の外までスクロールするたびに全ての要素を解き直した（2,000 行で 6,005 節・15 ms）: スクロールだけの台帳の項目は、全体を解く理由にしない
 M8-24 | ItemCountScalingTest#aParentsOwnValueRestylesOnlyTheChildrenThatTookIt | 親の背景だけの変化で、要素の子を全て解き直した（8,000 子で 8,001 節。UA の表の規則が inherit を使うので、どの文書でも起きた）: 子が親から受け取った継承しない値を継承の手がかりに持ち、その値が変わった子だけを解き直す
 M8-24 | ReinheritOracleTest#reinheritedStylesEqualStylesBuiltFromScratch | all: inherit・all: unset の要素が、親の値だけが変わったときに古い値のまま残った（カスケードが親の値を写し、継承の手がかりに載らない）: 個別の宣言と同じ全域キーワードで置く
+M8-24 | ItemCountScalingTest#resizingRestylesOnlyTheElementsThatUseTheViewportUnit,CustomPropertyResizeTest#everyWayOfUsingAViewportUnitFollowsTheNewSize | :root の --* がビューポートの単位を値に持つだけで、幅の変更のたびに継いだ全ての要素を解き直した（2,000 行で 4,005 節）: 単位は、使った宣言の var() を置き換えた後の値で数える
+M8-24 | CustomPropertyResizeTest#aRegisteredLengthAloneFollowsTheNewSize | @property で登録した --* の vw が、ほかに単位を使う値の無い文書で、ビューの大きさを変えても古い px のまま残った: 登録した値を px へ解いた要素を、単位を使う要素として覚える

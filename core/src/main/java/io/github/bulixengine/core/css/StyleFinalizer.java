@@ -65,10 +65,10 @@ final class StyleFinalizer {
                 if (logical.key(i) >= 0 && v != null) deps |= InheritanceRecipe.depsOf(declared.length + logical.key(i), v);
             }
         }
-        substituteVariables(style, rawStyle, sheet, env, p, typedMetrics);
+        boolean registered = substituteVariables(style, rawStyle, sheet, env, p, typedMetrics);
         Shorthands.expandPending(style, sheet != null ? sheet.declarationMemo : null);
         LogicalProperties.resolve(style, parentStyle); // 向きが決まった後に、論理の宣言を宣言の順のまま物理へ写す（M7-3a）
-        boolean viewport = style.anyValueDependsOnViewport(); // 解く前に見る（font-size などの vw は px に解かれて値から消える）
+        boolean viewport = registered || style.anyValueDependsOnViewport(); // 解く前に見る（font-size などの vw は px に解かれて値から消える）
         String resolvedLang = ownLanguage != null ? ownLanguage : p.inherited.language;
         ValueComputer.compute(style, new ValueComputer.Context(p, parentFontSize, rootFontSize, viewportW, viewportH,
                 container.width(), container.height(), rootLineHeight, container.vertical(), glyphFonts, resolvedLang));
@@ -91,12 +91,15 @@ final class StyleFinalizer {
      *
      * 登録したカスタムプロパティ（{@code @property}）は、解いた値が構文に合うかを確かめて算出値（絶対化した形）にする。
      * 合わなければ算出時に無効で、継承するなら親の算出値、しなければ初期値になる。
+     *
+     * @return 登録したカスタムプロパティの値がビューポート基準か（算出で px になり、値からは分からない。M8-24）
      */
-    private static void substituteVariables(StyleTable style, StyleTable raw,
+    private static boolean substituteVariables(StyleTable style, StyleTable raw,
                                             StyleSheet sheet, Map<String, String> env,
                                             Style parent, Metrics metrics) {
         Function<String, CustomPropertyRegistration> registrations =
                 name -> sheet == null ? null : sheet.registeredProperties.get(name);
+        boolean[] viewport = {false};
         VarResolver vars = new VarResolver(name -> {
             String v = raw.custom(name);
             if (v == null && env != null) v = env.get(name.substring(2));
@@ -105,6 +108,7 @@ final class StyleFinalizer {
         }, (name, resolved) -> {
             CustomPropertyRegistration registration = registrations.apply(name);
             if (registration == null) return resolved;
+            viewport[0] |= ViewportUnits.inValue(resolved);
             String computed = registration.compute(resolved, metrics);
             if (computed != null) return computed;
             // 算出時に無効: 継承するなら親の算出値、そうでなければ初期値
@@ -126,7 +130,7 @@ final class StyleFinalizer {
             style.replace(id, with, style.orderOf(id)); // 書いた順は保つ
         }
         // 添字を持たない宣言: {@code --*}（と未登録の名前）。親から共有したまま書き換えていない表は、親が解き終えた値
-        if (style.extras == null || style.extrasFromParent) return;
+        if (style.extras == null || style.extrasFromParent) return viewport[0];
         for (String key : style.extras.keySet().toArray(new String[0])) {
             String value = style.extras.get(key);
             if (key.startsWith("--")) {
@@ -140,5 +144,6 @@ final class StyleFinalizer {
                 style.putExtra(key, resolved != null ? resolved : "unset");
             }
         }
+        return viewport[0];
     }
 }

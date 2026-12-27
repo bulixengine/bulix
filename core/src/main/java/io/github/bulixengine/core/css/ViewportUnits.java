@@ -36,7 +36,7 @@ public final class ViewportUnits {
         return false;
     }
 
-    /** 宣言の表のどれかの値が {@link #inValue} を満たすか（表が値ごとに解析のときに求めた答えを数えている）。 */
+    /** 宣言の表の、添字を持つ値（{@code --*} は除く）のどれかが {@link #inValue} を満たすか（表が値ごとに解析のときに求めた答えを数えている）。 */
     public static boolean inTable(StyleTable raw) {
         return raw.anyValueDependsOnViewport();
     }

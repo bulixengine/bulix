@@ -241,7 +241,7 @@ public final class Style {
                 if (parent != null && custom.equals(parent.custom)) custom = parent.custom;
             }
         }
-        boolean viewport = usesViewportUnits || inheritedUsesViewport(inh, paint, custom);
+        boolean viewport = usesViewportUnits || inheritedUsesViewport(inh, paint);
         return new Style(inh, paint, box, visual, fg, table, rare, custom, viewport, recipe);
     }
 
@@ -299,7 +299,7 @@ public final class Style {
         if (inh == inherited && paint == inheritedPaint) return this;
         Style onlyPaint = inh == inherited ? withPaint(this, paint, r) : null;
         if (onlyPaint != null) return onlyPaint;
-        boolean viewport = r.viewport || inheritedUsesViewport(inh, paint, custom);
+        boolean viewport = r.viewport || inheritedUsesViewport(inh, paint);
         return new Style(inh, paint, box, visual, flexGrid, table, rare, custom, viewport, r);
     }
 
@@ -330,7 +330,7 @@ public final class Style {
             if (s != null) return s;
         }
         return new Style(parent.inherited, parent.inheritedPaint, BoxGeomStyle.DEFAULT, VisualStyle.DEFAULT, FlexGridStyle.DEFAULT,
-                TableStyle.DEFAULT, RareStyle.DEFAULT, custom, inheritedUsesViewport(parent.inherited, parent.inheritedPaint, custom));
+                TableStyle.DEFAULT, RareStyle.DEFAULT, custom, inheritedUsesViewport(parent.inherited, parent.inheritedPaint));
     }
 
     /** 匿名生成箱用: 親の継承群と {@code --*} を共有し、{@code display} だけを指定値に差し替える。 */
@@ -338,7 +338,7 @@ public final class Style {
         Style p = parent != null ? parent : DEFAULT;
         CustomProperties custom = p.custom != null ? p.custom.onlyCustom() : null;
         return new Style(p.inherited, p.inheritedPaint, anonBox, VisualStyle.DEFAULT, FlexGridStyle.DEFAULT,
-                TableStyle.DEFAULT, RareStyle.DEFAULT, custom, inheritedUsesViewport(p.inherited, p.inheritedPaint, custom));
+                TableStyle.DEFAULT, RareStyle.DEFAULT, custom, inheritedUsesViewport(p.inherited, p.inheritedPaint));
     }
 
     /**
@@ -389,9 +389,9 @@ public final class Style {
                 && CustomProperties.sameNonInherited(custom, o.custom);
     }
 
-    /** 継承プロパティと {@code --*} のどれかがビューポート／コンテナ単位・{@code var()}/{@code env()} を使うか（群が構築時に決めた答え）。 */
-    static boolean inheritedUsesViewport(InheritedStyle inh, InheritedPaintStyle paint, CustomProperties custom) {
-        return inh.usesViewport || paint.usesViewport || (custom != null && custom.usesViewport());
+    /** 継承プロパティのどれかがビューポート／コンテナ単位・{@code var()}/{@code env()} を使うか（群が構築時に決めた答え）。 */
+    static boolean inheritedUsesViewport(InheritedStyle inh, InheritedPaintStyle paint) {
+        return inh.usesViewport || paint.usesViewport;
     }
 
     /** この要素のフォントサイズ（px）。 */

@@ -184,4 +184,25 @@ class ItemCountScalingTest {
             }
         }
     }
+
+    /** ビューポートの単位を値に持つ {@code --*} がルートにあっても、幅の変更で解き直すのはそれを使った要素だけ（以前は継いだ全ての要素）。 */
+    @Test
+    void resizingRestylesOnlyTheElementsThatUseTheViewportUnit() {
+        StringBuilder sb = new StringBuilder("<style>:root{--gap:2vw;--c:#333} #u{padding-left:var(--gap)} .r{color:var(--c)}</style><div id=u>u</div>");
+        for (int i = 0; i < 1_000; i++) sb.append("<div class=r>row</div>");
+        try (StandaloneHost v = new StandaloneHost(sb.toString(), W, H, FontResolver.FALLBACK)) {
+            v.clock(new Clock.Manual());
+            var none = new MutationScenario.NoDraw();
+            long t = 10_000;
+            v.frame(t, none, true);
+            for (int w : new int[]{W - 40, W + 40}) {
+                long before = v.ui().restyledNodes();
+                v.resize(w, H);
+                for (int i = 0; i < 3; i++) v.frame(t += 1_000, none, true);
+                long restyled = v.ui().restyledNodes() - before;
+                assertTrue(restyled >= 1 && restyled <= 5, "幅 " + w + " で " + restyled + " 節");
+                assertNull(FrameOracle.firstDifference(v), "幅 " + w);
+            }
+        }
+    }
 }

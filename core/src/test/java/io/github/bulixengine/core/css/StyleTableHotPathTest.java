@@ -22,8 +22,8 @@ class StyleTableHotPathTest {
     };
 
     private static boolean naive(StyleTable raw) {
-        for (String v : raw.toMap().values()) {
-            if (v != null && ViewportUnits.inValue(v)) return true;
+        for (Map.Entry<String, String> e : raw.toMap().entrySet()) { // --* は使った宣言の側で数える（M8-24）
+            if (!e.getKey().startsWith("--") && ViewportUnits.inValue(e.getValue())) return true;
         }
         return false;
     }
@@ -106,7 +106,7 @@ class StyleTableHotPathTest {
     }
 
     @Test
-    void inheritedExtrasAndComputedValuesKeepViewportFlagExact() {
+    void onlyIndexedValuesCountTowardTheViewportFlag() {
         StyleTable parentSrc = new StyleTable();
         parentSrc.put("--plain", "12px");
         parentSrc.put("--vp", "5vw");
@@ -117,9 +117,9 @@ class StyleTableHotPathTest {
         StyleTable childA = CascadeState.start(parentWithVpCustom.typed(), null);
         assertFalse(childA.isEmpty(), "親の --* を共有して始まる");
         assertNull(childA.get("color"), "継承するロングハンドは表に写さない（群を組むときに親から型付きで写す。M5-8a）");
-        assertTrue(ViewportUnits.inTable(childA), "親の --vp を共有して引き継ぐので true");
-        childA.put("--vp", "8px");
-        assertFalse(ViewportUnits.inTable(childA), "--vp を上書きして消したあとは false");
+        assertFalse(ViewportUnits.inTable(childA), "親の --vp を継いだだけでは数えない");
+        childA.put("--vp", "8vw");
+        assertFalse(ViewportUnits.inTable(childA), "書き換えても、使っていなければ数えない");
         childA.put("margin-left", "2vh");
         assertTrue(ViewportUnits.inTable(childA));
         childA.put("margin-left", "4px");
@@ -142,8 +142,8 @@ class StyleTableHotPathTest {
         StyleTable copied = StyleTable.fromMap(computedNoVp.asMap());
         assertFalse(ViewportUnits.inTable(copied));
         copied.put("--b", "10dvh");
-        assertTrue(ViewportUnits.inTable(copied));
-        copied.remove("--b");
         assertFalse(ViewportUnits.inTable(copied));
+        copied.put("top", "10dvh");
+        assertTrue(ViewportUnits.inTable(copied));
     }
 }

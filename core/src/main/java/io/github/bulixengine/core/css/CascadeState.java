@@ -140,7 +140,7 @@ final class CascadeState {
         CustomProperties custom = parent != null ? parent.custom : null;
         if (custom != null) {
             CustomProperties inherited = custom.hasOnlyCustom() ? custom : custom.onlyCustom();
-            if (inherited != null) result.shareExtrasFrom(inherited.asMap(), (byte) (inherited.usesViewport() ? 1 : 0));
+            if (inherited != null) result.shareExtrasFrom(inherited.asMap());
         }
         applyRegisteredInitialValues(result, sheet);
         return result;

@@ -30,8 +30,6 @@ public final class StyleTable {
      * 継承のたびに表ごと複製されるが、書き換えは稀なので、複製の時点では写さずに共有し、最初の書き込みで初めて写す。
      */
     private boolean extrasShared;
-    /** {@link #extras} のどれかの値がビューポート基準か（1 = はい、0 = いいえ、-1 = 未確定）。 */
-    byte extrasViewport = 0;
     /** {@link #values} のうちビューポート基準の値の数。 */
     private int viewportCount;
     int size;
@@ -85,21 +83,18 @@ public final class StyleTable {
             t.extrasFromParent = extrasFromParent;
             t.extras = extras;
             t.extrasShared = true;
-            t.extrasViewport = extrasViewport;
             extrasShared = true;
         }
         return t;
     }
 
     /**
-     * 空の表へ、親の算出スタイルの {@code --*} の表 {@code source}（変更されない表）を丸ごと共有して取り込む。{@code viewport} は
-     * そのどれかの値がビューポート基準か（1 / 0。分からなければ -1）。
+     * 空の表へ、親の算出スタイルの {@code --*} の表 {@code source}（変更されない表）を丸ごと共有して取り込む。
      */
-    void shareExtrasFrom(Map<String, String> source, byte viewport) {
+    void shareExtrasFrom(Map<String, String> source) {
         extras = source;
         extrasShared = true;
         extrasFromParent = true;
-        extrasViewport = viewport;
         size += source.size();
     }
 
@@ -109,30 +104,17 @@ public final class StyleTable {
         if (extras == null) {
             extras = new LinkedHashMap<>();
             extrasShared = false;
-            extrasViewport = 0;
         } else if (extrasShared) {
             extras = new LinkedHashMap<>(extras);
             extrasShared = false;
         }
     }
 
-    /** どれかの値がビューポート基準か。 */
-    boolean anyValueDependsOnViewport() {
-        if (viewportCount > 0) return true;
-        if (extras == null) return false;
-        byte e = extrasViewport;
-        if (e < 0) {
-            e = 0;
-            for (String value : extras.values()) {
-                if (value != null && ViewportUnits.inValue(value)) {
-                    e = 1;
-                    break;
-                }
-            }
-            extrasViewport = e;
-        }
-        return e == 1;
-    }
+    /**
+     * 添字の宣言のどれかの値がビューポート基準か。{@code --*} の値は数えない: 使った宣言は {@code var()} を置き換えた後の値で数える（M8-24。以前は
+     * 単位を値に持つ {@code --*} を継いだだけの要素も、大きさの変更のたびに解き直した）。
+     */
+    boolean anyValueDependsOnViewport() { return viewportCount > 0; }
 
     // ---- 添字で読み書きする口（エンジンの中） ----
 
@@ -242,21 +224,13 @@ public final class StyleTable {
         ownExtras();
         String old = extras.put(name, value);
         if (old == null) size++;
-        if (ViewportUnits.inValue(value)) {
-            extrasViewport = 1;
-        } else if (extrasViewport == 1 && old != null && ViewportUnits.inValue(old)) {
-            extrasViewport = -1;
-        }
     }
 
     void removeExtra(String name) {
         if (extras == null || !extras.containsKey(name)) return;
         ownExtras();
         String old = extras.remove(name);
-        if (old != null) {
-            size--;
-            if (extrasViewport == 1 && ViewportUnits.inValue(old)) extrasViewport = -1;
-        }
+        if (old != null) size--;
     }
 
     /** {@code --*} と {@code direction} のほかの宣言を全部消す（{@code all}）。 */
@@ -398,7 +372,6 @@ public final class StyleTable {
         extras = null;
         extrasShared = false;
         extrasFromParent = false;
-        extrasViewport = 0;
         size = 0;
         groupMask = 0;
         pendingShorthand = false;

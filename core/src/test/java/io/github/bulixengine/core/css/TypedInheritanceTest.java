@@ -155,7 +155,8 @@ class TypedInheritanceTest {
 
         ComputedStyle custom = resolve("section", "section { --gap: 3vh; }", null);
         ComputedStyle child = resolve("p", "p { width: 5px; }", custom);
-        assertTrue(child.usesViewportUnits(), "継承した --* がビューポートの単位");
+        assertFalse(child.usesViewportUnits(), "--* を継いだだけなら、大きさの変更で解き直さない（M8-24）");
+        assertTrue(resolve("p", "p { width: var(--gap); }", custom).usesViewportUnits(), "使った宣言は、置き換えた後の値で数える");
         assertSame(custom.typed().custom, child.typed().custom, "書き換えない --* は親の表をそのまま共有する");
     }
 
