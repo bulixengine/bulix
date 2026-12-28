@@ -59,21 +59,18 @@ public record FilterOp(Kind kind, float[] matrix, float amount, float dx, float 
         return new FilterOp(Kind.DROP_SHADOW, null, sigma, dx, dy, color);
     }
 
-    /** 長さを px にする文脈（{@code blur()} と {@code drop-shadow()} の長さ）。 */
-    public record Context(float rootW, float rootH, float fontSize, float rootFontSize, int currentColor) {}
-
     /**
-     * 型付きの値（{@link FilterList}。M9-3A）を操作の列にする。{@code none}・読めない値・負のぼかしは空（フィルターなし）。長さは
-     * ビューポートと字の大きさで解く（字句は算出値を組むときに 1 回だけ読んである）。
+     * 型付きの値（{@link FilterList}。M9-3A）を操作の列にする。{@code none}・読めない値・負のぼかしは空（フィルターなし）。
+     * {@code currentColor} は要素の色（{@code drop-shadow()} の {@code currentcolor}）。
      */
-    public static List<FilterOp> resolve(FilterList list, Context ctx) {
+    public static List<FilterOp> resolve(FilterList list, int currentColor) {
         if (list == null || list.size() == 0) return List.of();
         List<FilterOp> out = new ArrayList<>(list.size());
         for (int i = 0; i < list.size(); i++) {
             float a = (float) list.amount(i);
             FilterOp op = switch (list.kind(i)) {
                 case BLUR -> {
-                    float sigma = length(list, i, 0, ctx);
+                    float sigma = length(list, i, 0);
                     yield sigma < 0 ? null : FilterOp.blur(sigma);
                 }
                 case BRIGHTNESS -> FilterOp.color(new float[]{a, 0, 0, 0, 0, a, 0, 0, 0, 0, a, 0});
@@ -92,9 +89,9 @@ public record FilterOp(Kind kind, float[] matrix, float amount, float dx, float 
                 case HUE_ROTATE -> FilterOp.color(hueRotate(list.amount(i)));
                 case DROP_SHADOW -> {
                     // drop-shadow() のぼかしは box-shadow と違い標準偏差そのもの
-                    float blur = list.lengthCount(i) > 2 ? length(list, i, 2, ctx) : 0f;
-                    int color = list.currentColor(i) ? ctx.currentColor() : list.color(i);
-                    yield blur < 0 ? null : FilterOp.dropShadow(length(list, i, 0, ctx), length(list, i, 1, ctx), blur, color);
+                    float blur = list.lengthCount(i) > 2 ? length(list, i, 2) : 0f;
+                    int color = list.currentColor(i) ? currentColor : list.color(i);
+                    yield blur < 0 ? null : FilterOp.dropShadow(length(list, i, 0), length(list, i, 1), blur, color);
                 }
             };
             if (op == null) return List.of();
@@ -103,8 +100,8 @@ public record FilterOp(Kind kind, float[] matrix, float amount, float dx, float 
         return optimize(out);
     }
 
-    private static float length(FilterList list, int i, int k, Context ctx) {
-        return list.length(i, k, ctx.rootW(), ctx.rootH(), ctx.fontSize(), ctx.rootFontSize());
+    private static float length(FilterList list, int i, int k) {
+        return list.length(i, k);
     }
 
     // ---- 行列 ----

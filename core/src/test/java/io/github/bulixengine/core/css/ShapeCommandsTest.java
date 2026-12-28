@@ -79,7 +79,7 @@ class ShapeCommandsTest {
     @Test
     void edgesAreResolvedAgainstTheBoxSize() {
         ClipPath c = ClipPath.parse("shape(from 0 0, line to 100% 0, line to 100% 50%, close)");
-        float[] e = c.shapeEdges(10, 20, 200, 100, 800, 600, 16, 16);
+        float[] e = c.shapeEdges(10, 20, 200, 100);
         assertArrayEquals(new float[]{10, 20, 210, 20, 210, 20, 210, 70, 210, 70, 10, 20}, e, 1e-4f);
     }
 

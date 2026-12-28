@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 public class EngineScrollClipRotationTest {
 
-    private static final Transforms.Context CTX = new Transforms.Context(100, 100, 800, 600, 16, 16);
+    private static final Transforms.Context CTX = new Transforms.Context(100, 100);
 
     private static float rot(String transform) {
         return Transforms.toTrs(Transforms.matrix(TransformList.parse(transform), CTX))[4];

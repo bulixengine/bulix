@@ -71,11 +71,11 @@ final class GridChunks extends ChunkPriors {
         float colGap = subC != null && GridSubgrid.normalGap(fg.columnGap) ? subC.parentGap() : FlexLines.gap(st, fg.columnGap, cw, s);
         float rowGap = subR != null && GridSubgrid.normalGap(fg.rowGap) ? subR.parentGap() : FlexLines.gap(st, fg.rowGap, ch, s);
         GridTracks.Template colT = subC != null ? GridSubgrid.template(fg.gridTemplateColumns, subC)
-                : GridTracks.expand(fg.gridTemplateColumns, cw, colLim, colGap, st, s);
+                : GridTracks.expand(fg.gridTemplateColumns, cw, colLim, colGap);
         GridTracks.Template rowT = subR != null ? GridSubgrid.template(fg.gridTemplateRows, subR)
-                : GridTracks.expand(fg.gridTemplateRows, ch, rowLim, rowGap, st, s);
-        List<GridTracks.Def> autoCols = GridTracks.autoTracks(fg.gridAutoColumns, cw, st, s);
-        List<GridTracks.Def> autoRows = GridTracks.autoTracks(fg.gridAutoRows, ch, st, s);
+                : GridTracks.expand(fg.gridTemplateRows, ch, rowLim, rowGap);
+        List<GridTracks.Def> autoCols = GridTracks.autoTracks(fg.gridAutoColumns, cw);
+        List<GridTracks.Def> autoRows = GridTracks.autoTracks(fg.gridAutoRows, ch);
         GridAreas areas = fg.gridTemplateAreas;
         GridPlacement.addLineNames(areas, colT, rowT);
         int explicitC = Math.max(colT.tracks.size(), areas == null ? 0 : areas.columns());

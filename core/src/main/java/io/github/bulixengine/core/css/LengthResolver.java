@@ -2,17 +2,15 @@ package io.github.bulixengine.core.css;
 
 import io.github.bulixengine.core.kernel.style.CssUnits;
 
-
 import io.github.bulixengine.core.css.CssSyntax.ComponentValue;
 import io.github.bulixengine.core.css.CssSyntax.Token;
-import io.github.bulixengine.core.kernel.LayoutUnit;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
- * 長さの解決と、{@code calc()} などの数式（CSS Values 4 §10）の評価。
+ * 算出後の長さ（px・{@code %}・その 2 つの式）を px に解く。{@code %} の基準（箱の寸法）は使う段で決まるので、解くのはそこ。ほかの単位は、
+ * スタイルの段が {@link LengthUnits} で px にしてあり、ここへは届かない（M9-9A）。
  *
  * 何が壊れていたか: 以前は長さを正規表現（{@code NUMBER_WITH_UNIT}）で読み、数式は文字を 1 つずつ読む
  * 自前の再帰下降だった。{@code round()} / {@code mod()} / 三角関数のような Level 4 の関数は読めず、
@@ -28,186 +26,6 @@ public class LengthResolver {
      */
     static final float LARGEST_LENGTH = 33554428f;
 
-    /** 字形を測れないときの {@code ch} / {@code ex} の em に対する比（CSS Values 4 §6.1.1 の 0.5em）。 */
-    static final float GLYPH_FALLBACK_EM = 0.5f;
-
-    /** ビットマップフォントの大文字の高さ（em 比）。{@code cap} の値。 */
-    static final float CAP_HEIGHT_EM = io.github.bulixengine.core.text.model.BitmapFontFace.DEFAULT_ASCENT
-            / io.github.bulixengine.core.text.model.BitmapFontFace.DEFAULT_UNITS_PER_EM;
-
-    /** {@code line-height: normal} の行の高さ（em 比）。{@code lh} の既定値。 */
-    static final float NORMAL_LINE_HEIGHT_EM = (io.github.bulixengine.core.text.model.BitmapFontFace.DEFAULT_ASCENT
-            + io.github.bulixengine.core.text.model.BitmapFontFace.DEFAULT_DESCENT) / io.github.bulixengine.core.text.model.BitmapFontFace.DEFAULT_UNITS_PER_EM
-            + io.github.bulixengine.core.text.model.BitmapFontFace.DEFAULT_LINE_GAP_RATIO;
-
-    /**
-     * 単位を px に直すときの文脈。
-     *
-     * @param percentBase   {@code %} の基準（px）。NaN なら {@code %} は長さにせず割合として扱う
-     * @param fontSize      要素のフォントサイズ（px）。{@code em} の基準
-     * @param rootFontSize  ルート要素のフォントサイズ（px）。{@code rem} の基準
-     * @param lineHeight    要素の行の高さ（px）。{@code lh} の基準
-     * @param rootLineHeight ルート要素の行の高さ（px）。{@code rlh} の基準
-     * @param containerW    問い合わせコンテナの幅（px）。コンテナが無ければ NaN（{@code cq*} はビューポートに戻る）
-     * @param containerH    問い合わせコンテナの高さ（px）。同上
-     * @param glyphs        {@code ch} / {@code ex} を書体の指標から決める源。無ければ 0.5em
-     * @param vertical      要素の書字方向が縦か（{@code vi}・{@code vb} の軸。M8-4 ①）
-     * @param containerVertical 問い合わせコンテナの書字方向が縦か（{@code cqi}・{@code cqb} の軸。コンテナが無ければ要素の向き）
-     */
-    public record Metrics(float percentBase, float rootW, float rootH, float fontSize, float rootFontSize,
-                          float lineHeight, float rootLineHeight, float containerW, float containerH,
-                          GlyphUnits glyphs, boolean vertical, boolean containerVertical) {
-
-        public Metrics(float percentBase, float rootW, float rootH, float fontSize, float rootFontSize,
-                       float lineHeight, float rootLineHeight, float containerW, float containerH, GlyphUnits glyphs) {
-            this(percentBase, rootW, rootH, fontSize, rootFontSize, lineHeight, rootLineHeight, containerW, containerH, glyphs,
-                    false, false);
-        }
-
-        public Metrics(float percentBase, float rootW, float rootH, float fontSize, float rootFontSize,
-                       float lineHeight, float rootLineHeight, float containerW, float containerH) {
-            this(percentBase, rootW, rootH, fontSize, rootFontSize, lineHeight, rootLineHeight, containerW, containerH, null);
-        }
-
-        /** 行の高さとコンテナを知らない文脈（{@code lh} は {@code normal} の比、{@code cq*} はビューポート）。 */
-        public static Metrics of(float percentBase, float rootW, float rootH, float fontSize, float rootFontSize) {
-            return new Metrics(percentBase, rootW, rootH, fontSize, rootFontSize,
-                    fontSize * NORMAL_LINE_HEIGHT_EM, rootFontSize * NORMAL_LINE_HEIGHT_EM, Float.NaN, Float.NaN);
-        }
-
-        Metrics withPercentBase(float base) {
-            return new Metrics(base, rootW, rootH, fontSize, rootFontSize, lineHeight, rootLineHeight,
-                    containerW, containerH, glyphs, vertical, containerVertical);
-        }
-
-        /** {@code lh} の基準を替えた文脈。 */
-        Metrics withLineHeight(float lh) {
-            return new Metrics(percentBase, rootW, rootH, fontSize, rootFontSize, lh, rootLineHeight,
-                    containerW, containerH, glyphs, vertical, containerVertical);
-        }
-    }
-
-    // ==========================================
-    // 長さの文字列 → px
-    // ==========================================
-
-    /**
-     * 長さの文字列をピクセルに解く。結果は丸めない。
-     *
-     * 何が壊れていたか: 以前は各単位の結果を int に切り捨てていたため、{@code 33.33%} や
-     * {@code 1.5em} が端数を落とし、親子で積み重なるほどずれた（軸 3）。丸めは描画の 1 箇所だけ。
-     */
-    public static float parseDim(String val, float maxPixels, float rootW, float rootH, float elementFontSize, float rootFontSize) {
-        return parseDim(val, Metrics.of(maxPixels, rootW, rootH, elementFontSize, rootFontSize));
-    }
-
-    // 後方互換用（elementFontSize, rootFontSize が不明な場合は 16.0f を仮定）
-    public static float parseDim(String val, float maxPixels, float rootW, float rootH) {
-        return parseDim(val, maxPixels, rootW, rootH, 16.0f, 16.0f);
-    }
-
-    public static float parseDim(String val, Metrics metrics) {
-        if (val == null) return 0;
-        List<ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(val));
-        return parseDim(values, metrics);
-    }
-
-    /** 失敗・{@code auto}・長さでない値は 0（意図的なフォールバック）。 */
-    static float parseDim(List<ComponentValue> values, Metrics metrics) {
-        if (values.size() != 1) return 0;
-        ComponentValue only = values.getFirst();
-        if (only instanceof CssSyntax.Function f) {
-            Quantity q = CssMath.evaluate(f, metrics);
-            return q == null ? 0 : sanitize(q.toLengthPixels());
-        }
-        Token t = CssSyntax.tokenOf(only);
-        if (t == null) return 0;
-        float px = tokenToPixels(t, metrics);
-        return Float.isNaN(px) ? 0 : px;
-    }
-
-    /**
-     * 数値・寸法・割合のトークンを px にする。長さにならないトークンは NaN。単位の無い数は 0 だけが長さ
-     * （CSS Values 4 §6.1。以前は単位の無い数を px とみなしていた。M7-2a で廃止）。
-     */
-    private static float tokenToPixels(Token t, Metrics m) {
-        return switch (t.type()) {
-            case NUMBER -> t.number() == 0 ? 0f : Float.NaN;
-            case PERCENTAGE -> m.percentBase() * (float) t.number() / 100f;
-            case DIMENSION -> toPixels((float) t.number(), t.unit(), m);
-            default -> Float.NaN;
-        };
-    }
-
-    /**
-     * 数値 1 つを単位に従って px に換算する。知らない単位なら NaN。
-     *
-     * 何が壊れていたか: 以前は px / % / vw / vh / em / rem しか知らず、{@code 50vmin} は通常の長さでは 0、
-     * {@code calc()} の中では単位を落として 50px になっていた（{@code vmin} は末尾の判定で {@code in} にも化けうる）。
-     */
-    static float toPixels(float n, String unit, float percentBase, float rootW, float rootH,
-                          float elementFontSize, float rootFontSize) {
-        return toPixels(n, unit, Metrics.of(percentBase, rootW, rootH, elementFontSize, rootFontSize));
-    }
-
-    static float toPixels(float n, String unit, Metrics m) {
-        if (unit.isEmpty()) return n;
-        if ("%".equals(unit)) return m.percentBase() * n / 100f;
-        CssUnits.Unit u = CssUnits.of(unit);
-        if (u == null || u.category != CssUnits.Category.LENGTH) return Float.NaN;
-        return n * lengthUnitInPixels(u, m);
-    }
-
-    /** 長さの単位 1 つぶんの px（単位の名前で引く）。長さの単位でなければ NaN。 */
-    static float lengthUnitInPixels(String unit, Metrics m) {
-        CssUnits.Unit u = CssUnits.of(unit);
-        return u == null || u.category != CssUnits.Category.LENGTH ? Float.NaN : lengthUnitInPixels(u, m);
-    }
-
-    /**
-     * 長さの単位 1 つぶんの px。
-     *
-     * ビューポートは動的なツールバーを持たないので、{@code sv*} / {@code lv*} / {@code dv*} は {@code v*} と同じ。{@code vi}・{@code vb} は
-     * 要素の書字方向、{@code cqi}・{@code cqb} はコンテナの書字方向で幅・高さに決まる（M8-4 ①。以前は横書きに決め打ち）。{@code cq*} は
-     * コンテナの寸法（{@code %} ではなく 1% = 1 単位）で、コンテナが無ければ小ビューポート単位に戻る。{@code ch} / {@code ex} は書体の
-     * 指標（「0」の送り幅・x ハイト。{@link GlyphUnits}）で決める。書体を解決する手段が渡されていない文脈（ヘッドレスの単体テストなど）
-     * だけ 0.5em で近似する。根の字の単位（{@code rex}・{@code rch}・{@code rcap}・{@code ric}）は根の字の大きさの比。
-     */
-    static float lengthUnitInPixels(CssUnits.Unit u, Metrics m) {
-        return switch (u.basis) {
-            case ABSOLUTE -> (float) u.factor;
-            case FONT -> switch (u.metric) {
-                case EM, IC -> m.fontSize();
-                case EX -> m.glyphs() != null ? m.glyphs().ex() : m.fontSize() * GLYPH_FALLBACK_EM;
-                case CH -> m.glyphs() != null ? m.glyphs().ch() : m.fontSize() * GLYPH_FALLBACK_EM;
-                case CAP -> m.fontSize() * CAP_HEIGHT_EM;
-                case LH -> m.lineHeight();
-            };
-            case ROOT_FONT -> switch (u.metric) {
-                case EM, IC -> m.rootFontSize();
-                case EX, CH -> m.rootFontSize() * GLYPH_FALLBACK_EM;
-                case CAP -> m.rootFontSize() * CAP_HEIGHT_EM;
-                case LH -> m.rootLineHeight();
-            };
-            case VIEWPORT -> axisPercent(CssUnits.physical(u.axis, m.vertical()), m.rootW(), m.rootH());
-            case CONTAINER -> axisPercent(CssUnits.physical(u.axis, m.containerVertical()),
-                    orElse(m.containerW(), m.rootW()), orElse(m.containerH(), m.rootH()));
-        };
-    }
-
-    private static float axisPercent(CssUnits.Axis axis, float w, float h) {
-        return switch (axis) {
-            case WIDTH -> w / 100f;
-            case HEIGHT -> h / 100f;
-            case MIN -> Math.min(w, h) / 100f;
-            default -> Math.max(w, h) / 100f;
-        };
-    }
-
-    private static float orElse(float value, float fallback) {
-        return Float.isNaN(value) ? fallback : value;
-    }
-
     /** NaN は 0、無限大は表せる最大の長さに丸める（CSS Values 4 §10.9）。 */
     private static float sanitize(double v) {
         if (Double.isNaN(v)) return 0;
@@ -220,20 +38,13 @@ public class LengthResolver {
     // 1 回だけ分解しておく長さ表現
     // ==========================================
 
-    /** 長さの単位。 */
+    /** 算出後の長さの種類。 */
     public enum Unit {
-        /** px、絶対長さ（pt / in など。分解の時点で px に直す）、または単位の無い 0 */
+        /** px（と単位の無い 0） */
         PIXELS,
         /** % （親の対応する寸法が基準） */
         PERCENT,
-        VW,
-        VH,
-        VMIN,
-        VMAX,
-        /** em（ch / ex / lh / cap は分解の時点で em に直す） */
-        EM,
-        REM,
-        /** auto / 不正値（0 として扱う） */
+        /** auto / 不正値（0 として扱う）。算出で px にしていない単位も表せないので、ここになる */
         NONE,
         /** calc() / clamp() など、解決時に式を評価する必要があるもの */
         EXPRESSION
@@ -252,31 +63,16 @@ public class LengthResolver {
             this(unit, value, raw, null);
         }
 
-        public float resolve(float maxPixels, float rootW, float rootH, float elementFontSize, float rootFontSize) {
+        /** px。{@code percentBase} は {@code %} の基準（px）。結果は丸めない（丸めは配置と描画がする）。 */
+        public float resolve(float percentBase) {
             return switch (unit) {
                 case PIXELS -> value;
-                case PERCENT -> maxPixels * value / 100f;
-                case VW -> rootW * value / 100f;
-                case VH -> rootH * value / 100f;
-                case VMIN -> Math.min(rootW, rootH) * value / 100f;
-                case VMAX -> Math.max(rootW, rootH) * value / 100f;
-                case EM -> LayoutUnit.snap(elementFontSize * value);
-                case REM -> LayoutUnit.snap(rootFontSize * value);
-                case EXPRESSION -> parseDim(List.of(expression),
-                        Metrics.of(maxPixels, rootW, rootH, elementFontSize, rootFontSize));
+                case PERCENT -> percentBase * value / 100f;
+                case EXPRESSION -> {
+                    Quantity q = expression instanceof CssSyntax.Function f ? CssMath.evaluate(f, CssMath.Env.computed(percentBase)) : null;
+                    yield q == null ? 0 : sanitize(q.toLengthPixels());
+                }
                 case NONE -> 0;
-            };
-        }
-
-        /**
-         * 描画だけが使う長さの px（変形・フィルター・切り抜き。M9-3A）: 字の単位をレイアウトの単位へ丸めない（以前の描画の読み直し
-         * {@code parseDim} と同じ値）。
-         */
-        public float paintPx(float maxPixels, float rootW, float rootH, float elementFontSize, float rootFontSize) {
-            return switch (unit) {
-                case EM -> elementFontSize * value;
-                case REM -> rootFontSize * value;
-                default -> resolve(maxPixels, rootW, rootH, elementFontSize, rootFontSize);
             };
         }
     }
@@ -302,36 +98,11 @@ public class LengthResolver {
         return switch (t.type()) {
             case NUMBER -> n == 0 ? new CompiledLength(Unit.PIXELS, 0f, raw) : CompiledLength.ZERO; // 単位の無い数は 0 だけ（M7-2a）
             case PERCENTAGE -> new CompiledLength(Unit.PERCENT, n, raw);
-            case DIMENSION -> compileDimension(n, t.unit().toLowerCase(Locale.ROOT), raw);
+            case DIMENSION -> {
+                float px = (float) LengthUnits.px(t.number(), t.unit(), null); // 基準の要る単位は算出で px になっているはず
+                yield Float.isNaN(px) ? CompiledLength.ZERO : new CompiledLength(Unit.PIXELS, px, raw);
+            }
             default -> CompiledLength.ZERO;
-        };
-    }
-
-    /** 寸法を 1 つの長さに分解する。行とブロックの軸の単位は横書きの軸（算出で要素の向きの vw・vh に直してあるはず）。 */
-    private static CompiledLength compileDimension(float n, String unit, String raw) {
-        CssUnits.Unit u = CssUnits.of(unit);
-        if (u == null || u.category != CssUnits.Category.LENGTH) return CompiledLength.ZERO;
-        return switch (u.basis) {
-            case ABSOLUTE -> new CompiledLength(Unit.PIXELS, (float) (n * u.factor), raw);
-            case FONT -> switch (u.metric) {
-                case EM, IC -> new CompiledLength(Unit.EM, n, raw);
-                case EX, CH -> new CompiledLength(Unit.EM, n * GLYPH_FALLBACK_EM, raw);
-                case CAP -> new CompiledLength(Unit.EM, n * CAP_HEIGHT_EM, raw);
-                case LH -> new CompiledLength(Unit.EM, n * NORMAL_LINE_HEIGHT_EM, raw);
-            };
-            case ROOT_FONT -> switch (u.metric) {
-                case EM, IC -> new CompiledLength(Unit.REM, n, raw);
-                case EX, CH -> new CompiledLength(Unit.REM, n * GLYPH_FALLBACK_EM, raw);
-                case CAP -> new CompiledLength(Unit.REM, n * CAP_HEIGHT_EM, raw);
-                case LH -> new CompiledLength(Unit.REM, n * NORMAL_LINE_HEIGHT_EM, raw);
-            };
-            // cq* はコンテナを知らない文脈ではビューポート単位に戻る（算出値の段で px になっていれば、ここには来ない）
-            case VIEWPORT, CONTAINER -> switch (CssUnits.physical(u.axis, false)) {
-                case WIDTH -> new CompiledLength(Unit.VW, n, raw);
-                case HEIGHT -> new CompiledLength(Unit.VH, n, raw);
-                case MIN -> new CompiledLength(Unit.VMIN, n, raw);
-                default -> new CompiledLength(Unit.VMAX, n, raw);
-            };
         };
     }
 
@@ -365,7 +136,7 @@ public class LengthResolver {
 
     /**
      * スタイルだけで決まる四隅の半径の形（M3f-3。{@link ComputedStyle#paintMemoSelf} に 1 度だけ置く不変の値）。半径が全部
-     * 絶対の長さ（{@code %}・ビューポートの単位を含まない）なら、縮めない半径 {@code unscaled} と、縮めずに収まる箱の大きさの下限
+     * 絶対の長さ（{@code %} を含まない）なら、縮めない半径 {@code unscaled} と、縮めずに収まる箱の大きさの下限
      * {@code needW}・{@code needH} を持ち、読んだ角 {@code corners} は持たない（null）。それ以外は角を持ち、箱の寸法で解く。以前はスタイルに
      * 書き換える 1 枠の記憶を掛け、前に解いた箱の寸法と後から照らしていた。
      */
@@ -378,7 +149,7 @@ public class LengthResolver {
                 if (corners[i] != null && !corners[i].fixed()) fixed = false;
             }
             if (!fixed) return new CornerShape(corners, null, 0f, 0f);
-            float[] r = cornerRadiiXY(corners, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, 0f, 0f, style.fontSizePx(), style.rootFontSizePx());
+            float[] r = cornerRadiiXY(corners, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE);
             // 絶対の長さの半径は縮めない値だけを持つ（読んだ角はスタイルごとに持たない。保持ヒープ。M8-4 ①）
             return new CornerShape(null, r, Math.max(r[0] + r[1], r[3] + r[2]), Math.max(r[4] + r[7], r[5] + r[6]));
         }
@@ -389,22 +160,22 @@ public class LengthResolver {
     }
 
     /**
-     * 半径が全部絶対の長さのとき、縮めない四隅の半径（スタイルごとに 1 つの実体。呼び出し側は書き換えないこと）。{@code %}・ビューポートの
-     * 単位を含むか、角丸が無ければ null。{@link #cornerRadiiXYShared} がこの実体を返したら、箱の寸法で縮めていない。
+     * 半径が全部絶対の長さのとき、縮めない四隅の半径（スタイルごとに 1 つの実体。呼び出し側は書き換えないこと）。{@code %} を
+     * 含むか、角丸が無ければ null。{@link #cornerRadiiXYShared} がこの実体を返したら、箱の寸法で縮めていない。
      */
     public static float[] unscaledCornerRadii(ComputedStyle style) {
         return hasNonZeroCornerRadius(style) ? cornerShape(style).unscaled : null;
     }
 
     /**
-     * 読み取り専用の四隅の楕円半径（呼び出し側は配列を書き換えないこと）。スタイルと箱の寸法・ビューポートだけで決まる純な関数で、
+     * 読み取り専用の四隅の楕円半径（呼び出し側は配列を書き換えないこと）。スタイルと箱の寸法だけで決まる純な関数で、
      * 縮めずに収まる絶対の長さの半径はスタイルごとの 1 つの実体（{@link #unscaledCornerRadii}）を返す。
      */
-    public static float[] cornerRadiiXYShared(ComputedStyle style, float w, float h, float rootW, float rootH) {
+    public static float[] cornerRadiiXYShared(ComputedStyle style, float w, float h) {
         if (!hasNonZeroCornerRadius(style)) return ZERO_RADII_XY;
         CornerShape shape = cornerShape(style);
         float[] r = shape.unscaled;
-        if (r == null) return cornerRadiiXY(shape.corners, w, h, w, h, rootW, rootH, style.fontSizePx(), style.rootFontSizePx());
+        if (r == null) return cornerRadiiXY(shape.corners, w, h, w, h);
         if (w >= shape.needW && h >= shape.needH) return r;
         // 絶対の長さは箱の寸法に依らないので、縮める倍率だけを掛ける（CSS Backgrounds 3 §5.5）
         float f = 1f;
@@ -417,9 +188,9 @@ public class LengthResolver {
         return out;
     }
 
-    public static float[] cornerRadiiXY(ComputedStyle style, float w, float h, float rootW, float rootH) {
+    public static float[] cornerRadiiXY(ComputedStyle style, float w, float h) {
         // スタイルと箱の大きさだけで決まる。呼び出し側が書き換えても壊れないよう、写しを返す
-        return cornerRadiiXYShared(style, w, h, rootW, rootH).clone();
+        return cornerRadiiXYShared(style, w, h).clone();
     }
 
     /**
@@ -441,19 +212,18 @@ public class LengthResolver {
         /**
          * 矩形 {@code w × h} の四隅の楕円の半径 {@code {rx0..rx3, ry0..ry3}}（辺に収まるよう縮める）。割合は基準の箱 {@code baseW × baseH} に対して。
          */
-        float[] resolve(float w, float h, float baseW, float baseH, float rootW, float rootH, float fontSize, float rootFontSize) {
-            return cornerRadiiXY(corners, w, h, baseW, baseH, rootW, rootH, fontSize, rootFontSize);
+        float[] resolve(float w, float h, float baseW, float baseH) {
+            return cornerRadiiXY(corners, w, h, baseW, baseH);
         }
     }
 
-    private static float[] cornerRadiiXY(CornerRadius[] corners, float w, float h, float baseW, float baseH, float rootW, float rootH,
-                                         float fontSize, float rootFontSize) {
+    private static float[] cornerRadiiXY(CornerRadius[] corners, float w, float h, float baseW, float baseH) {
         float[] out = new float[8];
         for (int i = 0; i < 4; i++) {
             CornerRadius c = corners[i];
             if (c == null) continue;
-            float rx = c.x(baseW, rootW, rootH, fontSize, rootFontSize);
-            float ry = c.y(baseH, rootW, rootH, fontSize, rootFontSize);
+            float rx = c.x(baseW);
+            float ry = c.y(baseH);
             if (rx <= 0 || ry <= 0) rx = ry = 0;
             out[i] = rx;
             out[4 + i] = ry;
@@ -486,17 +256,8 @@ public class LengthResolver {
     }
 
     /** 数式の文字列を評価する。式でない、型が合わない、読めないときは null。 */
-    public static Quantity evaluateMath(String text, Metrics metrics) {
-        return CssMath.evaluate(CssMath.parse(text), metrics, Map.of());
-    }
-
-    /**
-     * 名前（{@code r} / {@code h} など）を数として読める数式を評価する。{@code %} は長さにせず割合（{@code PERCENT}）のまま返す。
-     * 色の相対構文の成分に使う。式でない・型が合わないときは null。
-     */
-    static Quantity evaluateMath(CssSyntax.Function function, Map<String, Double> keywords) {
-        Metrics typed = new Metrics(Float.NaN, 0, 0, 16, 16, 0, 0, Float.NaN, Float.NaN);
-        return CssMath.evaluate(CssMath.parse(function), typed, keywords);
+    public static Quantity evaluateMath(String text, CssMath.Env env) {
+        return CssMath.evaluate(CssMath.parse(text), env);
     }
 
     /** 長さの単位か（{@code px}・{@code em}・{@code vw}・{@code cqw}・{@code mm} など）。 */

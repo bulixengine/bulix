@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.core.css.LengthResolver.Metrics;
 import io.github.bulixengine.core.text.model.FontFace;
 import io.github.bulixengine.core.text.model.FontResolver;
 import io.github.bulixengine.core.text.model.FontStyle;
@@ -73,18 +72,18 @@ public class GlyphUnitsTest {
 
     @Test
     void withoutAResolverTheUnitsFallBackToHalfAnEm() {
-        Metrics m = Metrics.of(0, 320, 200, 20, 16);
-        assertEquals(10f, LengthResolver.lengthUnitInPixels("ch", m), 0f);
-        assertEquals(10f, LengthResolver.lengthUnitInPixels("ex", m), 0f);
+        UnitBasis m = UnitBasis.of(320, 200, 20, 16);
+        assertEquals(10f, LengthUnits.px(1, "ch", m), 0f);
+        assertEquals(10f, LengthUnits.px(1, "ex", m), 0f);
     }
 
     @Test
     void unitsComeFromTheFontMetrics() {
         io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withGlyphFontResolver(new RecordingResolver()));
         Map<String, String> style = Map.of("font-family", "Foo");
-        Metrics m = new Metrics(0, 320, 200, 20, 16, 24, 24, Float.NaN, Float.NaN, GlyphUnits.of(style, Map.of(), 20));
-        assertEquals(12f, LengthResolver.lengthUnitInPixels("ch", m), 0.001f); // 20px * 0.6
-        assertEquals(8f, LengthResolver.lengthUnitInPixels("ex", m), 0.001f);  // 20px * 0.4
+        UnitBasis m = new UnitBasis(320, 200, 20, 16, 24, 24, Float.NaN, Float.NaN, GlyphUnits.of(style, Map.of(), 20), false, false);
+        assertEquals(12f, LengthUnits.px(1, "ch", m), 0.001f); // 20px * 0.6
+        assertEquals(8f, LengthUnits.px(1, "ex", m), 0.001f);  // 20px * 0.4
     }
 
     @Test
@@ -93,8 +92,8 @@ public class GlyphUnitsTest {
         io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withGlyphFontResolver(resolver));
         Map<String, String> own = Map.of("font-weight", "bold");
         Map<String, String> parent = Map.of("font-family", "'Inherited Font', serif", "font-style", "italic");
-        Metrics m = new Metrics(0, 320, 200, 20, 16, 24, 24, Float.NaN, Float.NaN, GlyphUnits.of(own, parent, 20));
-        LengthResolver.lengthUnitInPixels("ch", m);
+        UnitBasis m = new UnitBasis(320, 200, 20, 16, 24, 24, Float.NaN, Float.NaN, GlyphUnits.of(own, parent, 20), false, false);
+        LengthUnits.px(1, "ch", m);
         assertEquals(List.of("'Inherited Font', serif"), resolver.families);
         FontStyle used = resolver.styles.getFirst();
         assertEquals(700, used.weight());
@@ -106,12 +105,12 @@ public class GlyphUnitsTest {
     void theFontIsOnlyResolvedWhenAChOrExUnitIsUsed() {
         RecordingResolver resolver = new RecordingResolver();
         io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withGlyphFontResolver(resolver));
-        Metrics m = new Metrics(0, 320, 200, 20, 16, 24, 24, Float.NaN, Float.NaN, GlyphUnits.of(Map.of(), Map.of(), 20));
-        assertEquals(40f, LengthResolver.lengthUnitInPixels("em", m) * 2, 0f);
-        assertEquals(20f, LengthResolver.lengthUnitInPixels("px", m) * 20, 0f);
+        UnitBasis m = new UnitBasis(320, 200, 20, 16, 24, 24, Float.NaN, Float.NaN, GlyphUnits.of(Map.of(), Map.of(), 20), false, false);
+        assertEquals(40f, LengthUnits.px(1, "em", m) * 2, 0f);
+        assertEquals(20f, LengthUnits.px(1, "px", m) * 20, 0f);
         assertTrue(resolver.families.isEmpty(), "em / px では書体を引かない（再スタイルの経路を遅くしない）");
-        LengthResolver.lengthUnitInPixels("ex", m);
-        LengthResolver.lengthUnitInPixels("ex", m);
+        LengthUnits.px(1, "ex", m);
+        LengthUnits.px(1, "ex", m);
         assertEquals(1, resolver.families.size(), "一度引いたら覚える");
     }
 

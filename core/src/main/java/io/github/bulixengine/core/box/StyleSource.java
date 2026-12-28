@@ -126,7 +126,7 @@ public final class StyleSource {
 
     /** 要素の算出スタイル。{@code parent} は親の {@link Style}（根の直下は {@link Style#DEFAULT}）。 */
     public Style element(HtmlNode node, Style parent) {
-        return resolve(node, parent, null, true).style();
+        return resolve(node, parent, null, null, true).style();
     }
 
     /**
@@ -137,8 +137,11 @@ public final class StyleSource {
      * {@code @starting-style} の始まりのスタイルも返す（呼び手が {@link #changed} へ渡す）。{@code rendered} が偽の要素（閉じた
      * {@code details} の {@code summary} 以外の子。箱を作らない）は補間を始めず、走っている補間を捨てる（M9-4 ④。{@code display: none} と同じ。
      * 以前は描かない間に {@code @starting-style} からの遷移を始め、開いたときには終わっていた・別の時計の時刻で始まって止まった）。
+     *
+     * <p>{@code prior} は前回の箱のスタイル（無ければ null）。値の同じ群は前回の実体へ寄せる（{@link Style#shareEqualGroups}）。寄せた後の実体を
+     * {@link #sharing} に置くので、同じ規則の兄弟は寄せた後も 1 つの実体を分け合い、その子の鍵（親の {@code ==}）も当たる（M9-9A）。</p>
      */
-    public Resolved resolve(HtmlNode node, Style parent, Style before, boolean rendered) {
+    public Resolved resolve(HtmlNode node, Style parent, Style before, Style prior, boolean rendered) {
         if (before == null && history != null) before = history.get(node);
         Style p = parent != null ? parent : Style.DEFAULT;
         boolean isRoot = node.parent() != null && node.parent().parent() == null && node.is(io.github.bulixengine.core.dom.element.ElementRole.HTML);
@@ -202,12 +205,16 @@ public final class StyleSource {
             }
         }
         boolean inheritedMoving = anim != null && rendered && anim.afterChangeParent(node) != null;
-        if (shared != null) return new Resolved(shared, start, inheritedMoving); // 共有はルート要素でない
+        if (shared != null) { // 共有はルート要素でない
+            Style settled = shared.shareEqualGroups(prior);
+            if (settled != shared) sharing.put(key, settled); // 値は同じ。前回の実体を分け合う兄弟の続きが、次から同じ実体を受け取る
+            return new Resolved(settled, start, inheritedMoving);
+        }
         if (isRoot) {
             rootFontSize = cs.fontSizePx();
             rootLineHeight = cs.lineHeightPx();
         }
-        Style out = Style.of(cs, p);
+        Style out = Style.of(cs, p).shareEqualGroups(prior);
         if (key != null) sharing.put(key, out);
         return new Resolved(out, start, inheritedMoving);
     }
@@ -245,8 +252,7 @@ public final class StyleSource {
         if (before == null && history != null && pseudo == MotionTable.ELEMENT) before = history.get(node);
         // 初めて箱を作る要素は @starting-style のスタイルから補間を始める（M7-3b）
         if (starting != null && after != null && (before == null || before.facts.displayNone)) before = starting;
-        is.animator().observeChannels(node, pseudo, before, after, sheet != null ? sheet.keyframes : Map.of(), viewportW, viewportH,
-                is.animationTimeMs());
+        is.animator().observeChannels(node, pseudo, before, after, sheet != null ? sheet.keyframes : Map.of(), is.animationTimeMs());
     }
 
     /**

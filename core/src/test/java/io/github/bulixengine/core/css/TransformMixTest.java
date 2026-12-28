@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * 期待値は Chrome の {@code getComputedStyle} の行列と同じ式で求めた値。
  */
 class TransformMixTest {
-    private static final Transforms.Context CTX = new Transforms.Context(200f, 100f, 800f, 600f, 20f, 16f);
+    private static final Transforms.Context CTX = new Transforms.Context(200f, 100f);
     private static final double EPS = 1e-6;
 
     private static double[] r(String transform) {
@@ -42,9 +42,9 @@ class TransformMixTest {
 
     /** {@code translateX} と {@code translate}・{@code scaleY} と {@code scale} は同じ原始の関数。単位の違う長さは px に解いてから補間する。 */
     @Test
-    void derivedFunctionsShareAPrimitiveAndUnitsResolveFirst() {
-        // 10vw = 80px、50% = 箱の幅 200 の半分 = 100px、2em = 40px
-        assertAffine(mix("translateX(10vw)", "translate(50%, 2em)", 0.5), 1, 0, 0, 1, 90, 20);
+    void derivedFunctionsShareAPrimitiveAndPercentagesResolveFirst() {
+        // 50% = 箱の幅 200 の半分 = 100px
+        assertAffine(mix("translateX(80px)", "translate(50%, 40px)", 0.5), 1, 0, 0, 1, 90, 20);
         assertAffine(mix("scaleY(3)", "scale(2)", 0.5), 1.5, 0, 0, 2.5, 0, 0);
     }
 
@@ -103,22 +103,20 @@ class TransformMixTest {
     /** 4 つのプロパティはプロパティごとに補間してから合成の順に掛ける。途中の値を端にしても箱の大きさで解く。 */
     @Test
     void transformValueMixesPerPropertyAndKeepsPercentagesUntilSampled() {
-        TransformValue a = TransformValue.of(TransformList.translate("0px"), null, null, TransformList.parse("rotate(0deg)"), 16f, 16f, 800f, 600f);
-        TransformValue b = TransformValue.of(TransformList.translate("50%"), null, null, TransformList.parse("rotate(180deg)"), 16f, 16f, 800f, 600f);
+        TransformValue a = TransformValue.of(TransformList.translate("0px"), null, null, TransformList.parse("rotate(0deg)"));
+        TransformValue b = TransformValue.of(TransformList.translate("50%"), null, null, TransformList.parse("rotate(180deg)"));
         Transforms.Affine m = TransformValue.mix(a, b, 0.5, 200f, 100f);
         // translate(50px) · rotate(90deg)
         assertAffine(m, 0, 1, -1, 0, 50, 0);
         TransformValue mid = TransformValue.between(a, b, 0.5);
         assertAffine(mid.matrix(400f, 100f), 0, 1, -1, 0, 100, 0);
-        assertTrue(a.sameAs(TransformValue.of(TransformList.translate("0px"), null, null, TransformList.parse("rotate(0deg)"), 32f, 16f, 1f, 1f)),
-                "px だけの列は文脈が違っても同じ値");
-        assertFalse(TransformValue.of(null, null, null, TransformList.parse("translateX(1em)"), 16f, 16f, 0f, 0f)
-                .sameAs(TransformValue.of(null, null, null, TransformList.parse("translateX(1em)"), 32f, 16f, 0f, 0f)), "em は字の大きさで違う");
+        assertTrue(a.sameAs(TransformValue.of(TransformList.translate("0px"), null, null, TransformList.parse("rotate(0deg)"))), "列が同じなら同じ値");
+        assertFalse(a.sameAs(b));
     }
 
-    private static TransformValue v(String translate, String transform, float fontSize) {
+    private static TransformValue v(String translate, String transform) {
         return TransformValue.of(translate != null ? TransformList.translate(translate) : null, null, null,
-                transform != null ? TransformList.parse(transform) : null, fontSize, 16f, 800f, 600f);
+                transform != null ? TransformList.parse(transform) : null);
     }
 
     private static void assertSameTrs(Transforms.Affine expected, PoseScratch got, String what) {
@@ -135,12 +133,12 @@ class TransformMixTest {
     void theScratchPathMatchesTheAllocatingPath() {
         TransformValue[] values = {
                 TransformValue.NONE,
-                v("10px 50%", "rotate(30deg) scale(1.5)", 16f),
-                v("-25%", "rotate(200deg) scale(0.5, 2)", 20f),
-                v(null, "translateX(2em) skew(10deg, 5deg)", 20f),
-                v(null, "scale(2) translateX(40px)", 16f),
-                v(null, "matrix(1, 0.2, 0.3, 1, 5, 6) rotate3d(1, 1, 0, 40deg)", 16f),
-                v(null, "rotate3d(1, 1, 0, 80deg)", 16f),
+                v("10px 50%", "rotate(30deg) scale(1.5)"),
+                v("-25%", "rotate(200deg) scale(0.5, 2)"),
+                v(null, "translateX(40px) skew(10deg, 5deg)"),
+                v(null, "scale(2) translateX(40px)"),
+                v(null, "matrix(1, 0.2, 0.3, 1, 5, 6) rotate3d(1, 1, 0, 40deg)"),
+                v(null, "rotate3d(1, 1, 0, 80deg)"),
                 TransformValue.pose(5f, 6f, 1.2f, 0.8f, 30f, 10f),
         };
         PoseScratch p = new PoseScratch();

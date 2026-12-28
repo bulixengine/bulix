@@ -37,7 +37,7 @@ public class ShaderGradientTest {
     /** 基準の位置 u（停止点の尺度）を返す関数と、同じ停止点・混合器で、全画素を比べる。 */
     private static void compare(String css, Gradient g, BiFunction<Float, Float, Double> position, ResolvedStops stops,
                                 boolean repeating, CssGradient.Interpolation space, int tolerance) {
-        ShaderGradient shader = Gradients.shaderGradient(g, TILE.x(), TILE.y(), TILE.w(), TILE.h(), W, H, FONT, FONT);
+        ShaderGradient shader = Gradients.shaderGradient(g, TILE.x(), TILE.y(), TILE.w(), TILE.h());
         assertNotNull(shader, css + " はシェーダーで描ける");
         int checked = 0;
         for (float y = TILE.y() + 0.37f; y < TILE.y() + TILE.h(); y += 3.1f) {
@@ -75,7 +75,7 @@ public class ShaderGradientTest {
         double rad = Math.toRadians(g.angleFor(TILE.w(), TILE.h()));
         double sin = Math.sin(rad), cos = Math.cos(rad);
         double length = Math.abs(TILE.w() * sin) + Math.abs(TILE.h() * cos);
-        ResolvedStops stops = Gradients.resolveStops(g.stops(), (float) length, 0xFF000000, W, H, FONT, FONT);
+        ResolvedStops stops = Gradients.resolveStops(g.stops(), (float) length, 0xFF000000);
         double cx = TILE.x() + TILE.w() / 2.0, cy = TILE.y() + TILE.h() / 2.0;
         compare(css, g, (x, y) -> ((x - cx) * sin - (y - cy) * cos) / length + 0.5, stops, g.repeating(), g.space(),
                 g.space() == null ? 2 : 24);
@@ -139,10 +139,10 @@ public class ShaderGradientTest {
                 "repeating-radial-gradient(circle at 50% 50%, rgb(255, 0, 0), rgb(0, 255, 0) 15px)")) {
             Gradient parsed = CssGradient.parse(css);
             RadialGradient g = (RadialGradient) parsed;
-            float[] center = Gradients.resolveCenter(g.center(), TILE.x(), TILE.y(), TILE.w(), TILE.h(), W, H, FONT, FONT);
-            float[] radii = Gradients.radialRadii(g, TILE.x(), TILE.y(), TILE.w(), TILE.h(), center[0], center[1], W, H, FONT, FONT);
+            float[] center = Gradients.resolveCenter(g.center(), TILE.x(), TILE.y(), TILE.w(), TILE.h());
+            float[] radii = Gradients.radialRadii(g, TILE.x(), TILE.y(), TILE.w(), TILE.h(), center[0], center[1]);
             float rx = Math.max(radii[0], 1e-3f), ry = Math.max(radii[1], 1e-3f);
-            ResolvedStops stops = Gradients.resolveStops(g.stops(), rx, 0xFF000000, W, H, FONT, FONT);
+            ResolvedStops stops = Gradients.resolveStops(g.stops(), rx, 0xFF000000);
             compare(css, g, (x, y) -> Math.hypot((x - center[0]) / rx, (y - center[1]) / ry), stops, g.repeating(), null, 2);
         }
     }
@@ -155,8 +155,8 @@ public class ShaderGradientTest {
                 "conic-gradient(from 45deg at 30% 60%, rgb(255, 0, 0) 20%, rgb(0, 0, 255) 70%)",
                 "repeating-conic-gradient(rgb(255, 0, 0) 0deg, rgb(0, 255, 0) 30deg)")) {
             ConicGradient g = (ConicGradient) CssGradient.parse(css);
-            float[] center = Gradients.resolveCenter(g.center(), TILE.x(), TILE.y(), TILE.w(), TILE.h(), W, H, FONT, FONT);
-            ResolvedStops stops = Gradients.resolveStops(g.stops(), 1, 0xFF000000, W, H, FONT, FONT);
+            float[] center = Gradients.resolveCenter(g.center(), TILE.x(), TILE.y(), TILE.w(), TILE.h());
+            ResolvedStops stops = Gradients.resolveStops(g.stops(), 1, 0xFF000000);
             double from = g.from();
             compare(css, g, (x, y) -> {
                 double deg = Math.toDegrees(Math.atan2(x - center[0], -(y - center[1])));
@@ -169,7 +169,7 @@ public class ShaderGradientTest {
     @DisplayName("2 色は停止点 2 つの 1 命令で、繰り返さない")
     void twoStopsAreOneOp() {
         ShaderGradient g = Gradients.shaderGradient(
-                (LinearGradient) CssGradient.parse("linear-gradient(to right, red 25%, blue 75%)"), TILE.x(), TILE.y(), TILE.w(), TILE.h(), W, H, FONT, FONT);
+                (LinearGradient) CssGradient.parse("linear-gradient(to right, red 25%, blue 75%)"), TILE.x(), TILE.y(), TILE.w(), TILE.h());
         assertArrayEquals(new float[]{0.25f, 0.75f}, g.positions(), 1e-6f);
         assertArrayEquals(new int[]{0xFFFF0000, 0xFF0000FF}, g.colors());
         assertArrayEquals(new float[]{1f}, g.hints());
@@ -180,20 +180,20 @@ public class ShaderGradientTest {
     @DisplayName("多段の色・同じ位置の停止点・補間空間の刻みは、区間の数によらず 1 命令（停止点の並びに持つ）")
     void manyStopsStayOneOp() {
         ShaderGradient hard = Gradients.shaderGradient((LinearGradient) CssGradient.parse(
-                "linear-gradient(to right, red 30%, lime 30%, blue 60%, yellow)"), TILE.x(), TILE.y(), TILE.w(), TILE.h(), W, H, FONT, FONT);
+                "linear-gradient(to right, red 30%, lime 30%, blue 60%, yellow)"), TILE.x(), TILE.y(), TILE.w(), TILE.h());
         assertEquals(4, hard.stopCount(), "停止点の数そのまま（幅 0 の区間も残す）");
         assertEquals(1, hard.segmentAt(0.3f), "同じ位置の停止点は後ろの区間（色の切り替わり）");
         assertEquals(0, hard.segmentAt(0.29f));
         assertEquals(2, hard.segmentAt(5f), "最後の停止点の先は最後の区間（端の色が伸びる）");
         assertEquals(0, hard.segmentAt(-5f), "最初の停止点の手前は最初の区間");
         ShaderGradient oklab = Gradients.shaderGradient((LinearGradient) CssGradient.parse(
-                "linear-gradient(to right in oklab, red, lime, blue)"), TILE.x(), TILE.y(), TILE.w(), TILE.h(), W, H, FONT, FONT);
+                "linear-gradient(to right in oklab, red, lime, blue)"), TILE.x(), TILE.y(), TILE.w(), TILE.h());
         assertTrue(oklab.stopCount() > 1 + 2 * 8 && oklab.stopCount() <= 1 + 2 * 128, "幅のある区間を 8 から始め、直線からずれる所だけを細かく刻む: " + oklab.stopCount());
         ShaderGradient near = Gradients.shaderGradient((LinearGradient) CssGradient.parse(
-                "linear-gradient(to right in oklab, #808080, #828282)"), TILE.x(), TILE.y(), TILE.w(), TILE.h(), W, H, FONT, FONT);
+                "linear-gradient(to right in oklab, #808080, #828282)"), TILE.x(), TILE.y(), TILE.w(), TILE.h());
         assertEquals(1 + 8, near.stopCount(), "ずれの無い区間は刻みを増やさない");
         ShaderGradient zero = Gradients.shaderGradient((LinearGradient) CssGradient.parse(
-                "repeating-linear-gradient(red 10px, blue 10px)"), TILE.x(), TILE.y(), TILE.w(), TILE.h(), W, H, FONT, FONT);
+                "repeating-linear-gradient(red 10px, blue 10px)"), TILE.x(), TILE.y(), TILE.w(), TILE.h());
         assertArrayEquals(new int[]{0xFF0000FF, 0xFF0000FF}, zero.colors(), "周期が 0 の繰り返しは最後の色の単色");
     }
 
@@ -201,6 +201,6 @@ public class ShaderGradientTest {
     @DisplayName("大きさ 0 のタイルは何も描かない")
     void emptyTile() {
         assertNull(Gradients.shaderGradient((LinearGradient) CssGradient.parse("linear-gradient(red, blue)"),
-                0, 0, 0, 10, W, H, FONT, FONT));
+                0, 0, 0, 10));
     }
 }

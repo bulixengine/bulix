@@ -67,9 +67,9 @@ class TypedKeyframesTest {
         assertSame(a.declarations(), b.declarations());
 
         Style base = Style.ofMap(Map.of());
-        KeyframeTransforms t1 = KeyframeTransforms.of(k, base, 800, 600), t2 = KeyframeTransforms.of(k, base, 400, 300);
+        KeyframeTransforms t1 = KeyframeTransforms.of(k, base), t2 = KeyframeTransforms.of(k, base);
         assertSame(a.transform(KeyframeTransforms.TRANSFORM), t1.value(KeyframeTransforms.TRANSFORM, 0));
-        assertSame(t1.value(KeyframeTransforms.TRANSFORM, 0), t2.value(KeyframeTransforms.TRANSFORM, 0), "ビューポートが違っても列を読み直さない");
+        assertSame(t1.value(KeyframeTransforms.TRANSFORM, 0), t2.value(KeyframeTransforms.TRANSFORM, 0), "要素ごとに列を読み直さない");
         assertTrue(io.github.bulixengine.core.css.TransformList.isNone(t1.value(KeyframeTransforms.TRANSFORM, 2)), "none は変形なし");
     }
 

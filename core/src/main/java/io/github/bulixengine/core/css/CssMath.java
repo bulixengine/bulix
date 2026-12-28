@@ -8,7 +8,6 @@ import io.github.bulixengine.core.css.CssSyntax.Type;
 import io.github.bulixengine.core.kernel.style.CssUnits.Category;
 import io.github.bulixengine.core.kernel.style.CssUnits.Unit;
 import io.github.bulixengine.core.css.LengthResolver.Dimension;
-import io.github.bulixengine.core.css.LengthResolver.Metrics;
 import io.github.bulixengine.core.css.LengthResolver.Quantity;
 
 import java.util.ArrayList;
@@ -394,51 +393,76 @@ public final class CssMath {
     // ==========================================
 
     /**
-     * 木を解く。{@code %} は {@code metrics} の基準が NaN なら割合のまま（{@link Dimension#PERCENT}）、そうでなければ長さ。名前は
-     * {@code keywords}（相対色の成分）から引く。型が合わない・解けない（{@code anchor()}）なら null。0 除算は IEEE の無限大・NaN のまま
-     * 返し、呼び出し側が丸める。
+     * 式を解く文脈。
+     *
+     * @param percentBase {@code %} の基準（px）。NaN なら {@code %} は長さにせず割合のまま（{@link Dimension#PERCENT}）
+     * @param units       長さの単位の基準。null は算出後の式（単位は px だけで、基準の要る単位は解けない）
+     * @param keywords    名前（相対色の {@code r}・{@code h} など）の数
      */
-    public static Quantity evaluate(Node node, Metrics metrics, Map<String, Double> keywords) {
+    public record Env(float percentBase, UnitBasis units, Map<String, Double> keywords) {
+        /** 算出後の式で、{@code %} を割合のまま解く文脈（数・角度・時間の値）。 */
+        public static final Env PERCENT_AS_IS = computed(Float.NaN);
+
+        /** 算出後の式（長さの単位は px だけ）を、{@code %} の基準 {@code percentBase} で解く文脈。 */
+        public static Env computed(float percentBase) {
+            return new Env(percentBase, null, Map.of());
+        }
+
+        /** 算出の前の式を、単位の基準 {@code units} で解く文脈（{@code %} は割合のまま）。 */
+        public static Env of(UnitBasis units) {
+            return new Env(Float.NaN, units, Map.of());
+        }
+
+        /** 解析のときに式の型を確かめる文脈（{@code %} は割合のまま。要素が決まる前なので、単位の基準は仮の初期値）。 */
+        static Env typeCheck(Map<String, Double> keywords) {
+            return new Env(Float.NaN, UnitBasis.initial(0, 0), keywords);
+        }
+    }
+
+    /**
+     * 木を解く。型が合わない・解けない（{@code anchor()}・基準の無い単位）なら null。0 除算は IEEE の無限大・NaN のまま返し、呼び出し側が丸める。
+     */
+    public static Quantity evaluate(Node node, Env env) {
         if (node == null) return null;
         return switch (node) {
             case Num n -> new Quantity(n.value(), Dimension.NUMBER);
-            case Pct p -> Float.isNaN(metrics.percentBase())
+            case Pct p -> Float.isNaN(env.percentBase())
                     ? new Quantity(p.value(), Dimension.PERCENT)
-                    : new Quantity(metrics.percentBase() * p.value() / 100.0, Dimension.LENGTH);
-            case Dim d -> dimension(d, metrics);
+                    : new Quantity(env.percentBase() * p.value() / 100.0, Dimension.LENGTH);
+            case Dim d -> dimension(d, env.units());
             case Ident i -> {
-                Double bound = keywords.get(i.name());
+                Double bound = env.keywords().get(i.name());
                 yield bound != null ? new Quantity(bound, Dimension.NUMBER) : null;
             }
             case Opaque o -> null;
             case Negate n -> {
-                Quantity q = evaluate(n.item(), metrics, keywords);
+                Quantity q = evaluate(n.item(), env);
                 yield q == null ? null : new Quantity(-q.value(), q.dimension());
             }
             case Invert i -> {
-                Quantity q = evaluate(i.item(), metrics, keywords);
+                Quantity q = evaluate(i.item(), env);
                 yield q == null || q.dimension() != Dimension.NUMBER ? null : new Quantity(1 / q.value(), Dimension.NUMBER);
             }
             case Sum s -> {
                 Quantity acc = null;
                 for (Node item : s.items()) {
-                    Quantity q = evaluate(item, metrics, keywords);
+                    Quantity q = evaluate(item, env);
                     if (q == null || acc != null && acc.dimension() != q.dimension()) yield null;
                     acc = acc == null ? q : new Quantity(acc.value() + q.value(), q.dimension());
                 }
                 yield acc;
             }
-            case Product p -> product(p, metrics, keywords);
-            case Call c -> CssMathFunctions.evaluate(c, metrics, keywords);
+            case Product p -> product(p, env);
+            case Call c -> CssMathFunctions.evaluate(c, env);
         };
     }
 
     /** 積: 数を掛ける・割るのは何にでも、同じ次元どうしの商は数（{@code calc(100px / 10px)} = 10）。 */
-    private static Quantity product(Product p, Metrics metrics, Map<String, Double> keywords) {
+    private static Quantity product(Product p, Env env) {
         Quantity acc = null;
         for (Node item : p.items()) {
             boolean divide = item instanceof Invert;
-            Quantity q = evaluate(divide ? ((Invert) item).item() : item, metrics, keywords);
+            Quantity q = evaluate(divide ? ((Invert) item).item() : item, env);
             if (q == null) return null;
             if (acc == null) {
                 if (divide) return null;
@@ -459,22 +483,22 @@ public final class CssMath {
     }
 
     /** 単位つきの数を正準の単位の量へ（長さは px。周波数と {@code fr} は解かない）。 */
-    private static Quantity dimension(Dim d, Metrics metrics) {
+    private static Quantity dimension(Dim d, UnitBasis units) {
         Unit u = d.unit();
         return switch (u.category) {
             case ANGLE -> new Quantity(u.toCanonical(d.value()), Dimension.ANGLE);
             case TIME -> new Quantity(u.toCanonical(d.value()), Dimension.TIME);
             case RESOLUTION -> new Quantity(u.toCanonical(d.value()), Dimension.RESOLUTION);
             case LENGTH -> {
-                float perUnit = LengthResolver.lengthUnitInPixels(u, metrics);
-                yield Float.isNaN(perUnit) ? null : new Quantity(d.value() * perUnit, Dimension.LENGTH);
+                double perUnit = LengthUnits.perUnit(u, units);
+                yield Double.isNaN(perUnit) ? null : new Quantity(d.value() * perUnit, Dimension.LENGTH);
             }
             default -> null;
         };
     }
 
     /** 関数を解く（{@link #parse} と {@link #evaluate} を続けて）。 */
-    public static Quantity evaluate(CssSyntax.Function f, Metrics metrics) {
-        return evaluate(parse(f), metrics, Map.of());
+    public static Quantity evaluate(CssSyntax.Function f, Env env) {
+        return evaluate(parse(f), env);
     }
 }

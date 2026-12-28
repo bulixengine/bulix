@@ -197,7 +197,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         if (central) a = d = (a + d) / 2; // 中央のベースラインは em の箱の真ん中
         float lh = InlineFlow.lineHeight(n.style, face), strut = Baselines.alignBaseline(face, n.style.facts.fontStyle, lh, central);
         ext.align(n.style, lh, strut, owner());
-        Open ob = new Open(n, item, owner(), open.size(), g, ext.align, ext.raise, a, d, lh, strut,
+        Open ob = new Open(n, item, owner(), open.size(), g, s.writingMode(), ext.align, ext.raise, a, d, lh, strut,
                 OutOfFlow.relativeOffset(n.style, availW, pctH, s)); // % の基準は包含ブロック（行の持ち主の内容ボックス）
         ext.rootOf(ob);
         carryGap();

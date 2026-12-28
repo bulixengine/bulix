@@ -5,7 +5,7 @@ import io.github.bulixengine.core.raster.Matrix2D;
 
 import java.util.Locale;
 
-/** {@code svg} 要素の寸法・{@code viewBox}・{@code preserveAspectRatio}（SVG 1.1 §7.8）と長さの単位。 */
+/** {@code svg} 要素の寸法・{@code viewBox}・{@code preserveAspectRatio}（SVG 1.1 §7.8）。 */
 public final class SvgSize {
 
     private SvgSize() {}
@@ -22,7 +22,7 @@ public final class SvgSize {
 
     private static double absolute(String s) {
         if (s == null || s.trim().endsWith("%")) return Double.NaN;
-        double v = length(s, Double.NaN, 0, 16);
+        double v = SvgUnits.length(s, Double.NaN, 0);
         return v >= 0 ? v : Double.NaN;
     }
 
@@ -107,50 +107,5 @@ public final class SvgSize {
         double ay = p.contains("ymin") ? 0 : p.contains("ymax") ? 1 : 0.5;
         return Matrix2D.translate(extraX * ax, extraY * ay).multiply(Matrix2D.scale(s, s))
                 .multiply(Matrix2D.translate(-minX, -minY));
-    }
-
-    /**
-     * SVG の長さを px にする。単位: なし / px / pt / pc / mm / cm / in / em / ex / %（{@code ref} に対する割合）。
-     * 読めなければ {@code def}。
-     */
-    public static double length(String s, double def, double ref, double fontPx) {
-        if (s == null) return def;
-        String t = s.trim().toLowerCase(Locale.ROOT);
-        if (t.isEmpty()) return def;
-        double mul = 1;
-        String num = t;
-        if (t.endsWith("%")) {
-            num = t.substring(0, t.length() - 1);
-            mul = ref / 100.0;
-        } else if (t.endsWith("px")) {
-            num = t.substring(0, t.length() - 2);
-        } else if (t.endsWith("pt")) {
-            num = t.substring(0, t.length() - 2);
-            mul = 4.0 / 3.0;
-        } else if (t.endsWith("pc")) {
-            num = t.substring(0, t.length() - 2);
-            mul = 16;
-        } else if (t.endsWith("mm")) {
-            num = t.substring(0, t.length() - 2);
-            mul = 96 / 25.4;
-        } else if (t.endsWith("cm")) {
-            num = t.substring(0, t.length() - 2);
-            mul = 96 / 2.54;
-        } else if (t.endsWith("in")) {
-            num = t.substring(0, t.length() - 2);
-            mul = 96;
-        } else if (t.endsWith("em")) {
-            num = t.substring(0, t.length() - 2);
-            mul = fontPx;
-        } else if (t.endsWith("ex")) {
-            num = t.substring(0, t.length() - 2);
-            mul = fontPx / 2;
-        }
-        try {
-            double v = Double.parseDouble(num.trim()) * mul;
-            return Double.isFinite(v) ? v : def;
-        } catch (NumberFormatException e) {
-            return def;
-        }
     }
 }

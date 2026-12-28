@@ -22,9 +22,6 @@ import io.github.bulixengine.core.kernel.LayoutUnit;
  * 重ねず、rtl の表でも左右を入れ替えなかった。描く側は各セルが自分の色と線種で半分の幅を描いていた。</p>
  */
 public final class TableBorders {
-    /** 使う枠線の幅（上・右・下・左。表の書字方向の辺で、左右は direction に依らない。px）。値等価。 */
-    public record Edges(float top, float right, float bottom, float left) { }
-
     /** 箱の種類の強さ（§17.6.2.1 の 4）。 */
     private static final int CELL = 5, ROW = 4, ROW_GROUP = 3, COLUMN = 2, COLUMN_GROUP = 1, TABLE = 0;
     /** 方向の辺（ブロックの始め・インラインの終わり・ブロックの終わり・インラインの始め）。 */
@@ -37,12 +34,10 @@ public final class TableBorders {
         return table.kind.tableContainer() && table.style.inherited.borderCollapse == CssKeywords.BorderCollapse.COLLAPSE;
     }
 
-    /** 枠線を重ねる表 {@code table} の使う枠線（描画の一時アダプタが読む。表の格子から求め直す）。 */
-    public static Edges ofTable(BoxNode table, int wm, LayoutSession s) {
-        return collapse(table, TableStructure.of(table), wm, s);
-    }
-
-    /** 格子の各セルに使う枠線を置き（{@link TableStructure.Cell#borders}）、表の使う枠線を返す。 */
+    /**
+     * 格子の各セルに使う枠線の幅を置き（{@link TableStructure.Cell#borders}）、表の使う枠線の幅を返す。表の書字方向の辺で、左右は {@code direction} に
+     * 依らない。
+     */
     static Edges collapse(BoxNode table, TableStructure t, int wm, LayoutSession s) {
         boolean rtl = table.style.facts.rtl;
         int rows = t.rows.size(), cols = t.columnCount;
@@ -77,7 +72,7 @@ public final class TableBorders {
 
     /** 方向の辺の幅から半分の使う枠線（左右は rtl なら始めが右）。 */
     private static Edges edges(float top, float end, float bottom, float start, boolean rtl) {
-        return new Edges(LayoutUnit.snap(top / 2), LayoutUnit.snap((rtl ? start : end) / 2), LayoutUnit.snap(bottom / 2),
+        return Edges.of(LayoutUnit.snap(top / 2), LayoutUnit.snap((rtl ? start : end) / 2), LayoutUnit.snap(bottom / 2),
                 LayoutUnit.snap((rtl ? end : start) / 2));
     }
 

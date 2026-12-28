@@ -12,20 +12,20 @@ import java.util.List;
 
 /**
  * M9-3B ②: {@code box-shadow}・{@code text-shadow} は宣言を読むときに影ごとの長さ・色・{@code inset} の型（{@link ShadowList}）にし、描画は
- * 要素の色・字の大きさ・ビューポートで px に解くだけ。以前は描くたびに算出値をカンマと空白で区切り直し、語ごとに字句へ分けて確かめた。
+ * 要素の色で解くだけ（長さは算出の段で px）。以前は描くたびに算出値をカンマと空白で区切り直し、語ごとに字句へ分けて確かめた。
  */
 class ShadowListTest {
 
     @Test
-    void lengthsAreCompiledOnceAndResolvedWithTheElementMetrics() {
-        ShadowList l = ShadowList.parse("calc(2px + 1em) 1vh 0.5em -2px RGB(255, 0, 0), INSET 0 0 0 1rem CurrentColor, 1px 2px");
-        List<BoxDecorations.Shadow> s = BoxDecorations.shadows(l, 0xFF00FF00, 800, 600, 10, 20);
+    void lengthsAreCompiledOnceAndColorsResolvedPerElement() {
+        ShadowList l = ShadowList.parse("calc(2px + 10px) 6px 5px -2px RGB(255, 0, 0), INSET 0 0 0 20px CurrentColor, 1px 2px");
+        List<BoxDecorations.Shadow> s = BoxDecorations.shadows(l, 0xFF00FF00);
         assertEquals(3, s.size());
-        assertEquals(new BoxDecorations.Shadow(12, 6, 5, -2, 0xFFFF0000, false), s.get(0), "calc() と em・vh は要素の字の大きさ・ビューポート");
-        assertEquals(new BoxDecorations.Shadow(0, 0, 0, 20, 0xFF00FF00, true), s.get(1), "大文字の INSET・CurrentColor と rem");
+        assertEquals(new BoxDecorations.Shadow(12, 6, 5, -2, 0xFFFF0000, false), s.get(0), "calc() は 1 つの長さ");
+        assertEquals(new BoxDecorations.Shadow(0, 0, 0, 20, 0xFF00FF00, true), s.get(1), "大文字の INSET・CurrentColor");
         assertEquals(0xFF00FF00, s.get(2).color(), "色の無い影は要素の色");
         assertEquals(List.of(new BoxDecorations.Shadow(0, 0, 0, 0, 0xFF0000FF, false)),
-                BoxDecorations.shadows(ShadowList.parse("0 0 blue"), 0xFF00FF00, 800, 600, 10, 20), "同じ値でも要素の色ごとに解く");
+                BoxDecorations.shadows(ShadowList.parse("0 0 blue"), 0xFF00FF00), "同じ値でも要素の色ごとに解く");
     }
 
     @Test
@@ -37,6 +37,6 @@ class ShadowListTest {
         assertSame(ShadowList.NONE, ShadowList.parse("none"));
         assertTrue(ShadowList.isNone(null));
         assertFalse(ShadowList.isNone(ShadowList.parse("1px 1px")));
-        assertEquals(0f, BoxDecorations.shadows(ShadowList.parse("1px 1px -3px red"), 0, 800, 600, 16, 16).getFirst().blur(), "ぼかしは 0 以上");
+        assertEquals(0f, BoxDecorations.shadows(ShadowList.parse("1px 1px -3px red"), 0).getFirst().blur(), "ぼかしは 0 以上");
     }
 }

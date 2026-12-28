@@ -32,7 +32,7 @@ final class SvgBounds {
             case "g", "a", "switch", "symbol" -> children(r, el, st, stroke, depth);
             case "svg" -> {
                 SvgSize.Size s = SvgSize.of(el);
-                double x = SvgSize.length(el.getAttribute("x"), 0, r.vpW, 16), y = SvgSize.length(el.getAttribute("y"), 0, r.vpH, 16);
+                double x = SvgUnits.length(el.getAttribute("x"), 0, r.vpW), y = SvgUnits.length(el.getAttribute("y"), 0, r.vpH);
                 double w = Double.isNaN(s.width()) ? r.vpW : s.width(), h = Double.isNaN(s.height()) ? r.vpH : s.height();
                 yield w > 0 && h > 0 ? new double[]{x, y, x + w, y + h} : null;
             }
@@ -40,8 +40,8 @@ final class SvgBounds {
                 HtmlNode target = r.useTarget(el);
                 if (target == null) yield null;
                 double[] b = of(r, target, r.styleFor(target, st), stroke, depth + 1);
-                Matrix2D m = Matrix2D.translate(SvgSize.length(el.getAttribute("x"), 0, r.vpW, 16),
-                        SvgSize.length(el.getAttribute("y"), 0, r.vpH, 16));
+                Matrix2D m = Matrix2D.translate(SvgUnits.length(el.getAttribute("x"), 0, r.vpW),
+                        SvgUnits.length(el.getAttribute("y"), 0, r.vpH));
                 if (!target.tag.equals("symbol")) {
                     Matrix2D t = r.transformOf(target, r.styleFor(target, st));
                     if (t != null) m = m.multiply(t);

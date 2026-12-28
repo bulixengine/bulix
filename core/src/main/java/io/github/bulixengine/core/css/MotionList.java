@@ -72,7 +72,7 @@ public final class MotionList {
         return read(value, values, item -> {
             Token t = CssSyntax.soleToken(item);
             if (t == null || t.type() != Type.IDENT && t.type() != Type.STRING) return null;
-            return t.isIdent("none") ? Name.NONE : new Name(t.value(), CssSyntax.serialize(item));
+            return t.isIdent("none") ? Name.NONE : new Name(t.value(), CssSyntax.serialize(item), null);
         });
     }
 
@@ -116,9 +116,9 @@ public final class MotionList {
         return read(value, values, item -> "paused".equals(CssSyntax.soleIdent(item)));
     }
 
-    /** {@code animation-name} の 1 項目。 */
-    private record Name(String value, String css) {
-        static final Name NONE = new Name(null, "none");
+    /** {@code animation-name} の 1 項目。{@code rule} は要素の基準で px にした {@code @keyframes}（{@link NamedRules}。px にする単位が無ければ null）。 */
+    private record Name(String value, String css, Keyframes rule) {
+        static final Name NONE = new Name(null, "none", null);
     }
 
     /** 値 {@code value}（{@code values} は読んだ値。null なら字句から読む）の項目を {@code item} で読む。null・読めない項目のある値は null。 */
@@ -144,7 +144,7 @@ public final class MotionList {
     /** 数・単位つきの数・数式 1 つの量。字の大きさなどの文脈は時間と数に現れない（{@link Easings} と同じ既定で解く）。 */
     private static LengthResolver.Quantity quantity(List<ComponentValue> item) {
         if (item.size() != 1) return null;
-        if (item.getFirst() instanceof CssSyntax.Function f) return CssMath.evaluate(f, LengthResolver.Metrics.of(0, 0, 0, 16f, 16f));
+        if (item.getFirst() instanceof CssSyntax.Function f) return CssMath.evaluate(f, CssMath.Env.PERCENT_AS_IS);
         Token t = CssSyntax.tokenOf(item.getFirst());
         if (t == null) return null;
         if (t.type() == Type.NUMBER) return new LengthResolver.Quantity(t.number(), LengthResolver.Dimension.NUMBER);
@@ -177,6 +177,21 @@ public final class MotionList {
     /** {@code @keyframes} の名前。{@code none} は null。 */
     static String name(MotionList l, int i) {
         return at(l, i) instanceof Name n ? n.value : null;
+    }
+
+    /** 名前の列に、名前ごとの規則 {@code rules}（付けない名前は null）を付けた列。 */
+    MotionList withRules(Function<String, Keyframes> rules) {
+        Object[] with = items.clone();
+        for (int i = 0; i < with.length; i++) {
+            if (with[i] instanceof Name n && n.value != null) with[i] = new Name(n.value, n.css, rules.apply(n.value));
+        }
+        return new MotionList(text, with);
+    }
+
+    /** 名前の列 {@code names} の名前 {@code name} に付いた、要素の基準で px にした規則（付いていなければ null: 文書の規則がそのまま算出値）。 */
+    static Keyframes rule(MotionList names, String name) {
+        for (Object item : names.items) if (item instanceof Name n && name.equals(n.value)) return n.rule;
+        return null;
     }
 
     /** {@code animation-name} の列が {@code keyframes} のどれかを挙げるか。 */
@@ -222,7 +237,12 @@ public final class MotionList {
 
     @Override
     public boolean equals(Object o) {
-        return this == o || o instanceof MotionList l && text.equals(l.text);
+        if (this == o) return true;
+        if (!(o instanceof MotionList l) || !text.equals(l.text)) return false;
+        for (int i = 0; i < items.length; i++) { // 字句が同じでも、付いた規則の px は要素の基準で違う
+            if (items[i] instanceof Name n && !java.util.Objects.equals(n.rule, ((Name) l.items[i]).rule)) return false;
+        }
+        return true;
     }
 
     @Override

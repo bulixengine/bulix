@@ -52,14 +52,16 @@ public record LineFragment(float x, float y, float width, float height, float ba
      * インライン要素 {@code box} の、この行の分の border-box（CSS 2.2 §10.6.1: 縦は行の高さでなく自分の書体の内容領域に上下の
      * padding と border を足した範囲）。{@code x} は行の左端・{@code y} は行の上端基準。{@code startEdge} / {@code endEdge} は
      * 箱の開始端（左の border・padding）・終了端（右）を持つか（行をまたぐ箱は最初の行だけが開始端、最後の行だけが終了端。
-     * {@code box-decoration-break: slice}）。{@code baseline} は上端から自分のベースラインまで。
+     * {@code box-decoration-break: slice}）。{@code baseline} は上端から自分のベースラインまで。{@code edges} は箱の使った縁（行の書字方向の論理の辺。
+     * 切り口の辺も持つ。どの行でも同じ値）。
      */
-    public record Span(BoxNode box, float x, float y, float width, float height, float baseline, boolean startEdge, boolean endEdge) {
+    public record Span(BoxNode box, float x, float y, float width, float height, float baseline, boolean startEdge, boolean endEdge,
+                       UsedEdges edges) {
         @Override
         public boolean equals(Object o) {
             return o instanceof Span p && p.box == box && Float.compare(p.x, x) == 0 && Float.compare(p.y, y) == 0
                     && Float.compare(p.width, width) == 0 && Float.compare(p.height, height) == 0
-                    && Float.compare(p.baseline, baseline) == 0 && p.startEdge == startEdge && p.endEdge == endEdge;
+                    && Float.compare(p.baseline, baseline) == 0 && p.startEdge == startEdge && p.endEdge == endEdge && p.edges.equals(edges);
         }
 
         @Override

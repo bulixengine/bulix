@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.raster.svg;
 
+import io.github.bulixengine.core.css.UnitBasis;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
 import io.github.bulixengine.core.raster.Matrix2D;
@@ -46,7 +47,7 @@ final class SvgClipPaths {
             if (c.tag.equals("use")) { // 図形を直に指す use（SVG 1.1 §14.3.5）
                 shape = useTarget(c, ids);
                 if (shape == null || hidden(shape, declared)) continue;
-                m = m.multiply(Matrix2D.translate(SvgSize.length(c.getAttribute("x"), 0, vpW, 16), SvgSize.length(c.getAttribute("y"), 0, vpH, 16)));
+                m = m.multiply(Matrix2D.translate(SvgUnits.length(c.getAttribute("x"), 0, vpW), SvgUnits.length(c.getAttribute("y"), 0, vpH)));
                 Matrix2D st = transformOf(shape, declared, ids, vpW, vpH);
                 if (st != null) m = m.multiply(st);
             }
@@ -68,7 +69,8 @@ final class SvgClipPaths {
      * 含めない。制約）、ほかの要素と {@code view-box} は {@code vpW × vpH}。
      */
     private static Matrix2D transformOf(HtmlNode el, Map<HtmlNode, Map<String, String>> declared, Map<String, HtmlNode> ids, double vpW, double vpH) {
-        return SvgTransforms.of(el, name -> css(el, name, declared), kind -> {
+        UnitBasis units = SvgUnits.basis(vpW, vpH, SvgUnits.length(css(el, "font-size", declared), SvgUnits.FONT_SIZE, 0));
+        return SvgTransforms.of(el, name -> SvgUnits.computed(css(el, name, declared), units), kind -> {
             if (kind != SvgTransforms.BoxKind.VIEW) {
                 double[] b = shapeBox(el, declared, ids, vpW, vpH);
                 if (b != null) return b;
@@ -84,8 +86,8 @@ final class SvgClipPaths {
         if (el.tag.equals("use")) {
             shape = useTarget(el, ids);
             if (shape == null) return null;
-            dx = SvgSize.length(el.getAttribute("x"), 0, vpW, 16);
-            dy = SvgSize.length(el.getAttribute("y"), 0, vpH, 16);
+            dx = SvgUnits.length(el.getAttribute("x"), 0, vpW);
+            dy = SvgUnits.length(el.getAttribute("y"), 0, vpH);
         }
         if (!SHAPES.contains(shape.tag)) return null;
         HtmlNode geometry = shape;

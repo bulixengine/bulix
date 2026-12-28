@@ -6,23 +6,13 @@ import org.junit.jupiter.api.Test;
 
 class PackedCssValueTest {
 
-    private static float r(long v, float pct, float em, float rem, float vw, float vh) {
-        return PackedCssValue.resolveLength(v, pct, em, rem, vw, vh);
-    }
-
     @Test
-    void lengthsRoundTripEveryUnit() {
+    void lengthsRoundTripPixelsAndPercentages() {
         long v = PackedCssValue.length(12.5f, PackedCssValue.U_PX);
         assertEquals(PackedCssValue.K_LENGTH, PackedCssValue.kind(v));
         assertEquals(PackedCssValue.U_PX, PackedCssValue.unit(v));
         assertEquals(12.5f, PackedCssValue.floatPayload(v));
-        assertEquals(100f, r(PackedCssValue.length(50, PackedCssValue.U_PERCENT), 200, 16, 16, 0, 0));
-        assertEquals(32f, r(PackedCssValue.length(2, PackedCssValue.U_EM), 0, 16, 10, 0, 0));
-        assertEquals(20f, r(PackedCssValue.length(2, PackedCssValue.U_REM), 0, 16, 10, 0, 0));
-        assertEquals(10f, r(PackedCssValue.length(10, PackedCssValue.U_VW), 0, 0, 0, 100, 0));
-        assertEquals(30f, r(PackedCssValue.length(10, PackedCssValue.U_VH), 0, 0, 0, 0, 300));
-        assertEquals(20f, r(PackedCssValue.length(10, PackedCssValue.U_VMIN), 0, 0, 0, 200, 800));
-        assertEquals(80f, r(PackedCssValue.length(10, PackedCssValue.U_VMAX), 0, 0, 0, 200, 800));
+        assertEquals(100f, PackedCssValue.resolveLength(PackedCssValue.length(50, PackedCssValue.U_PERCENT), 200));
         assertEquals(-4f, PackedCssValue.floatPayload(PackedCssValue.length(-4, PackedCssValue.U_PX)));
     }
 

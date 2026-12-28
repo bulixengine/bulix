@@ -55,7 +55,7 @@ class GridTypedValuesTest {
 
     @Test
     void trackListParsesOnce() {
-        GridTrackList v = GridTrackList.parse("[a] 10px repeat(2, [b] 1fr) minmax(1fr, 20%) fit-content(5em)");
+        GridTrackList v = GridTrackList.parse("[a] 10px repeat(2, [b] 1fr) minmax(1fr, 20%) fit-content(80px)");
         assertNotNull(v);
         assertFalse(v.subgrid());
         assertEquals(5, v.entries().size());
@@ -69,7 +69,7 @@ class GridTypedValuesTest {
         GridTrackList.Track fit = assertInstanceOf(GridTrackList.Track.class, v.entries().get(4));
         assertEquals(GridTrackList.Kind.AUTO, fit.min().kind());
         assertEquals(GridTrackList.Kind.FIT_CONTENT, fit.max().kind());
-        assertEquals("[a] 10px repeat(2, [b] 1fr) minmax(1fr, 20%) fit-content(5em)", v.cssText());
+        assertEquals("[a] 10px repeat(2, [b] 1fr) minmax(1fr, 20%) fit-content(80px)", v.cssText());
 
         GridTrackList sub = GridTrackList.parse("subgrid [a] repeat(auto-fill, [b] [c])");
         assertNotNull(sub);

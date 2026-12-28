@@ -8,7 +8,6 @@ import io.github.bulixengine.core.css.ImageLayers;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.kernel.LayoutUnit;
-import io.github.bulixengine.core.layout.fragment.BoxGeometry;
 import io.github.bulixengine.core.layout.fragment.FirstLine;
 import io.github.bulixengine.core.layout.fragment.InlineFlow;
 import io.github.bulixengine.core.layout.fragment.LayoutSession;
@@ -16,6 +15,7 @@ import io.github.bulixengine.core.layout.fragment.LineCut;
 import io.github.bulixengine.core.layout.fragment.LineFragment;
 import io.github.bulixengine.core.layout.fragment.LinePiece;
 import io.github.bulixengine.core.layout.fragment.PlacedFragment;
+import io.github.bulixengine.core.layout.fragment.UsedEdges;
 import io.github.bulixengine.core.layout.fragment.WritingModeConverter;
 
 import java.util.ArrayList;
@@ -55,9 +55,9 @@ final class SceneInlineBuilder {
         ComputedStyle style;
         Display display;
         boolean anonymous, text, placed, interactive;
-        float x, y, w, h, mT, mR, mB, mL, pT, pR, pB, pL, bT, bR, bB, bL;
-        float[] collapsedBorders;
-        float scrollWidth, scrollHeight, lineHeight;
+        float x, y, w, h, scrollWidth, scrollHeight;
+        /** 使った縁（物理の辺。行に出した箱の分が持つ値。文字と、行に出なかった箱は無し）。 */
+        UsedEdges edges = UsedEdges.NONE;
         final List<SceneRun> runs = new ArrayList<>(0);
         final List<Child> children = new ArrayList<>(0);
 
@@ -66,8 +66,8 @@ final class SceneInlineBuilder {
         }
     }
 
-    /** 行の中の箱 {@code c}（最新の箱 {@code lc}）の空の下書き。{@code cbw} は % の辺の基準の幅。 */
-    static Draft inlineDraft(BoxNode c, BoxNode lc, float cbw, LayoutSession session) {
+    /** 行の中の箱 {@code c}（最新の箱 {@code lc}）の空の下書き。 */
+    static Draft inlineDraft(BoxNode c, BoxNode lc) {
         Draft d = new Draft();
         d.box = lc;
         d.node = SceneNodes.nodeOf(c);
@@ -75,13 +75,6 @@ final class SceneInlineBuilder {
         d.display = SceneNodes.displayOf(c, d.node, d.style).blockified(d.style);
         d.text = c.kind == BoxKind.TEXT;
         d.interactive = !d.text && d.node != null && lc.values.interactive();
-        d.lineHeight = InlineFlow.lineHeight(c.style, session.face(c.style));
-        if (!d.text) {
-            BoxGeometry g = BoxGeometry.physical(c.style, cbw, session); // 描く縁は物理の辺
-            d.mT = g.mT; d.mR = g.mR; d.mB = g.mB; d.mL = g.mL;
-            d.pT = g.pT; d.pR = g.pR; d.pB = g.pB; d.pL = g.pL;
-            d.bT = g.bT; d.bR = g.bR; d.bB = g.bB; d.bL = g.bL;
-        }
         return d;
     }
 
@@ -140,7 +133,7 @@ final class SceneInlineBuilder {
             boolean first = li == 0 && firstLineOwner != null;
             for (int i = 0; i < l.atoms().length; i++) {
                 PlacedFragment a = l.atoms()[i];
-                if (!l.atomShown(i) && unseen == null) block.add(new Child(unseen = part(BoxNode.overflowPart(owner, UNSEEN, null), session), 0f, 0f));
+                if (!l.atomShown(i) && unseen == null) block.add(new Child(unseen = part(BoxNode.overflowPart(owner, UNSEEN, null)), 0f, 0f));
                 float[] r = fr.rect(ox + l.x() + a.x(), oy + l.y() + a.y(), a.frag().width, a.frag().height);
                 List<Child> host = l.atomShown(i) ? in.around(a.frag().box) : unseen.children;
                 host.add(new Child(emitter.buildBlock(a.frag(), r[0], r[1], prev, host == block && inFlexOrGrid, host == block && blocksFloat, false,
@@ -149,6 +142,7 @@ final class SceneInlineBuilder {
             for (LineFragment.Span sp : l.spans()) {
                 Draft eb = in.of(sp.box());
                 if (eb != null) {
+                    eb.edges = WritingModeConverter.physical(fr.wm(), sp.edges());
                     float[] r = fr.rect(ox + l.x() + sp.x(), oy + l.y() + sp.y(), sp.width(), sp.height());
                     eb.runs.add(new SceneRun(r[0], r[1], r[2], r[3], null, sp.baseline(), sp.startEdge(), sp.endEdge(), null, fr.wm()));
                 }
@@ -181,15 +175,15 @@ final class SceneInlineBuilder {
             }
             LineCut cut = l.cut();
             if (cut == null || cut.text().isEmpty()) continue;
-            if (marks == null) block.add(new Child(marks = part(BoxNode.overflowPart(owner, Style.forTextChild(owner.style), cut.text()), session), 0f, 0f));
+            if (marks == null) block.add(new Child(marks = part(BoxNode.overflowPart(owner, Style.forTextChild(owner.style), cut.text())), 0f, 0f));
             float[] r = fr.rect(ox + l.x() + cut.x(), LayoutUnit.snap(oy + l.y() + cut.top()), cut.width(), cut.height());
             marks.runs.add(new SceneRun(r[0], r[1], r[2], r[3], cut.text(), cut.base(), true, true, null, fr.wm()));
         }
     }
 
     /** 描く側が足す箱 {@code part}（{@link BoxNode#overflowPart}・{@link BoxNode#firstLinePart}）の下書き。 */
-    private static Draft part(BoxNode part, LayoutSession session) {
-        return inlineDraft(part, part, 0f, session);
+    private static Draft part(BoxNode part) {
+        return inlineDraft(part, part);
     }
 
     /**
@@ -202,7 +196,7 @@ final class SceneInlineBuilder {
         if ((line.backgroundColor() >>> 24) == 0 && ImageLayers.isNone(line.visual.backgroundImage)) return;
         float[] r = InlineFlow.firstLineBox(owner, l, cbw, session);
         if (r == null) return;
-        Draft d = part(BoxNode.firstLinePart(owner), session);
+        Draft d = part(BoxNode.firstLinePart(owner));
         float[] p = fr.rect(ox + r[0], oy + r[1], r[2], r[3]);
         d.runs.add(new SceneRun(p[0], p[1], p[2], p[3], null, 0f, true, true, null, fr.wm()));
         block.addFirst(new Child(d, 0f, 0f));
@@ -219,29 +213,26 @@ final class SceneInlineBuilder {
                 && q.base() == p.base();
     }
 
-    static SceneLayer freezeInline(Draft d, boolean parentInFlexOrGrid, boolean parentBlocksFloat,
-                                   int vw, int vh, SceneEmitter emitter) {
-        SceneChildren kids = freezeChildren(d.children, d.display, vw, vh, emitter);
+    static SceneLayer freezeInline(Draft d, boolean parentInFlexOrGrid, boolean parentBlocksFloat, SceneEmitter emitter) {
+        SceneChildren kids = freezeChildren(d.children, d.display, emitter);
         Display.Inner inner = d.display != null ? d.display.inner() : null;
         boolean flexGrid = inner == Display.Inner.FLEX || inner == Display.Inner.GRID;
         boolean blocksFloat = inner == Display.Inner.FLEX || inner == Display.Inner.GRID || inner == Display.Inner.TABLE
                 || inner == Display.Inner.TABLE_ROW_GROUP || inner == Display.Inner.TABLE_ROW;
         SceneLayerProps.Computed p = SceneLayerProps.compute(
                 d.box, SceneNodes.defOf(d.box), d.style, d.display, d.w, d.h,
-                d.bT, d.bR, d.bB, d.bL, d.pT, d.pR, d.pB, d.pL, d.mT, d.mR, d.mB, d.mL,
-                d.anonymous, d.interactive,
-                parentInFlexOrGrid, parentBlocksFloat, kids, false, vw, vh);
+                d.edges, d.anonymous, d.interactive,
+                parentInFlexOrGrid, parentBlocksFloat, kids, false);
         SceneRun[] runArr = d.runs.isEmpty() ? SceneLayer.NO_RUNS : d.runs.toArray(SceneLayer.NO_RUNS);
         emitter.countBuilt();
         return new SceneLayer(d.x, d.y, d.w, d.h, p.transform(), p.clip(), p.corners(),
                 p.effects(), p.sticky(), DrawOps.EMPTY, kids, d.box, null, d.node, d.style, d.display,
-                d.bT, d.bR, d.bB, d.bL, d.pT, d.pR, d.pB, d.pL, d.mT, d.mR, d.mB, d.mL,
-                d.collapsedBorders, null, d.scrollWidth, d.scrollHeight, d.lineHeight, null,
+                d.edges, null, d.scrollWidth, d.scrollHeight, null,
                 runArr, null, p.kind(), p.zIndex(), p.layerFlags(), p.propagatedLayers(), null, emitter);
     }
 
     /** 下書きの並び {@code children}（表示型 {@code parentDisplay} の箱の子）の層。 */
-    static SceneLayer[] freeze(List<Child> children, Display parentDisplay, int vw, int vh, SceneEmitter emitter) {
+    static SceneLayer[] freeze(List<Child> children, Display parentDisplay, SceneEmitter emitter) {
         Display.Inner inner = parentDisplay != null ? parentDisplay.inner() : null;
         boolean flexGrid = inner == Display.Inner.FLEX || inner == Display.Inner.GRID;
         boolean blocksFloat = inner == Display.Inner.FLEX || inner == Display.Inner.GRID || inner == Display.Inner.TABLE
@@ -251,14 +242,13 @@ final class SceneInlineBuilder {
         for (int i = 0; i < n; i++) {
             Child c = children.get(i);
             arr[i] = c.item instanceof SceneLayer sl ? sl
-                    : freezeInline((Draft) c.item, flexGrid, blocksFloat, vw, vh, emitter);
+                    : freezeInline((Draft) c.item, flexGrid, blocksFloat, emitter);
         }
         return arr;
     }
 
-    static SceneChildren freezeChildren(List<Child> children, Display parentDisplay, int vw, int vh,
-                                        SceneEmitter emitter) {
-        return children.isEmpty() ? SceneChildren.EMPTY : chunkSingleArray(freeze(children, parentDisplay, vw, vh, emitter));
+    static SceneChildren freezeChildren(List<Child> children, Display parentDisplay, SceneEmitter emitter) {
+        return children.isEmpty() ? SceneChildren.EMPTY : chunkSingleArray(freeze(children, parentDisplay, emitter));
     }
 
     /** 並び {@code in} の直接の子のインラインの箱と文字の矩形を、中身から決める。 */

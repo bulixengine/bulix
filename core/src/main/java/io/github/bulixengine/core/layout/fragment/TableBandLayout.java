@@ -194,7 +194,7 @@ final class TableBandLayout {
             if (Float.isNaN(bandBaseline) && !band.collapsedRows[r]) bandBaseline = LayoutUnit.snap(rowY[r] + rowBaseline(from, frags, heights[r], r));
             FlowChunk fc = new FlowChunk(null, frags, cx, cy, heights[r], used);
             rowFrags[r] = s.fragment(band.rows[r], s.space(in.rowW, in.rowW, heights[r], Float.NaN, ConstraintSpace.FORMATTING_ROOT),
-                    in.rowW, heights[r]).flow(new ChunkedFlow(new FlowChunk[]{fc}, new float[]{0})).build();
+                    in.rowW, heights[r]).edges(UsedEdges.NONE).flow(new ChunkedFlow(new FlowChunk[]{fc}, new float[]{0})).build();
             xs[r] = in.x0;
         }
         return new FlowChunk(source, null, rowFrags, xs, rowY, bandH, null,

@@ -202,11 +202,11 @@ public final class Scene3DWorlds {
         if (r == null || r.node() == null || !(r.node().attachment() instanceof SceneViewport v) || v.view != view) return null;
         Scene3DWorld world = v.state().world();
         SceneLayer l = r.layer();
-        float iw = Math.max(0f, l.w - l.bL - l.bR - l.pL - l.pR); // 描く範囲は内容の箱
-        float ih = Math.max(0f, l.h - l.bT - l.bB - l.pT - l.pB);
+        float iw = Math.max(0f, l.w - l.bL() - l.bR() - l.pL() - l.pR()); // 描く範囲は内容の箱
+        float ih = Math.max(0f, l.h - l.bT() - l.bB() - l.pT() - l.pB());
         if (world == null || iw <= 0f || ih <= 0f) return null;
-        float lx = (float) (r.localX() - l.bL - l.pL);
-        float ly = (float) (r.localY() - l.bT - l.pT);
+        float lx = (float) (r.localX() - l.bL() - l.pL());
+        float ly = (float) (r.localY() - l.bT() - l.pT());
         if (lx < 0f || lx > iw || ly < 0f || ly > ih) return null;
         Raycaster3D.Hit hit = new Raycaster3D.Hit();
         return world.caster().pickScreen(v.state().snapshot(), lx, ly, Math.round(iw), Math.round(ih), hit) ? new Pick(v, hit) : null;

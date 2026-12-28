@@ -3,12 +3,10 @@ package io.github.bulixengine.core.css;
 import io.github.bulixengine.core.css.CssMath.Call;
 import io.github.bulixengine.core.css.CssMath.Node;
 import io.github.bulixengine.core.css.LengthResolver.Dimension;
-import io.github.bulixengine.core.css.LengthResolver.Metrics;
 import io.github.bulixengine.core.css.LengthResolver.Quantity;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 数式の関数の値（{@link CssMath} の木の {@link Call} を解く。CSS Values 4 §10.2〜§10.8。M8-4 ① で {@code LengthResolver} の評価器から
@@ -17,48 +15,48 @@ import java.util.Map;
 final class CssMathFunctions {
     private CssMathFunctions() {}
 
-    static Quantity evaluate(Call c, Metrics metrics, Map<String, Double> keywords) {
+    static Quantity evaluate(Call c, CssMath.Env env) {
         List<Node> args = c.args();
         return switch (c.fn()) {
-            case MIN, MAX -> minMax(c.fn() == CssMath.Fn.MIN, all(args, metrics, keywords));
-            case CLAMP -> clamp(args, metrics, keywords);
-            case ROUND -> round(c.strategy() == null ? "nearest" : c.strategy(), all(args, metrics, keywords));
-            case MOD, REM -> modRem(c.fn() == CssMath.Fn.REM, all(args, metrics, keywords));
-            case SIN, COS, TAN -> trig(c.fn(), one(args, metrics, keywords));
-            case ASIN, ACOS, ATAN -> inverseTrig(c.fn(), one(args, metrics, keywords));
-            case ATAN2 -> atan2(all(args, metrics, keywords));
+            case MIN, MAX -> minMax(c.fn() == CssMath.Fn.MIN, all(args, env));
+            case CLAMP -> clamp(args, env);
+            case ROUND -> round(c.strategy() == null ? "nearest" : c.strategy(), all(args, env));
+            case MOD, REM -> modRem(c.fn() == CssMath.Fn.REM, all(args, env));
+            case SIN, COS, TAN -> trig(c.fn(), one(args, env));
+            case ASIN, ACOS, ATAN -> inverseTrig(c.fn(), one(args, env));
+            case ATAN2 -> atan2(all(args, env));
             case POW -> {
-                List<Quantity> q = all(args, metrics, keywords);
+                List<Quantity> q = all(args, env);
                 yield q == null || !numbers(q) ? null : new Quantity(Math.pow(q.get(0).value(), q.get(1).value()), Dimension.NUMBER);
             }
-            case SQRT -> number(one(args, metrics, keywords), Math::sqrt);
-            case EXP -> number(one(args, metrics, keywords), Math::exp);
-            case HYPOT -> hypot(all(args, metrics, keywords));
+            case SQRT -> number(one(args, env), Math::sqrt);
+            case EXP -> number(one(args, env), Math::exp);
+            case HYPOT -> hypot(all(args, env));
             case LOG -> {
-                List<Quantity> q = all(args, metrics, keywords);
+                List<Quantity> q = all(args, env);
                 if (q == null || !numbers(q)) yield null;
                 double v = q.getFirst().value();
                 yield new Quantity(q.size() == 2 ? Math.log(v) / Math.log(q.get(1).value()) : Math.log(v), Dimension.NUMBER);
             }
             case ABS -> {
-                Quantity q = one(args, metrics, keywords);
+                Quantity q = one(args, env);
                 yield q == null ? null : new Quantity(Math.abs(q.value()), q.dimension());
             }
             case SIGN -> {
-                Quantity q = one(args, metrics, keywords);
+                Quantity q = one(args, env);
                 yield q == null ? null : new Quantity(Math.signum(q.value()), Dimension.NUMBER);
             }
         };
     }
 
-    private static Quantity one(List<Node> args, Metrics metrics, Map<String, Double> keywords) {
-        return CssMath.evaluate(args.getFirst(), metrics, keywords);
+    private static Quantity one(List<Node> args, CssMath.Env env) {
+        return CssMath.evaluate(args.getFirst(), env);
     }
 
-    private static List<Quantity> all(List<Node> args, Metrics metrics, Map<String, Double> keywords) {
+    private static List<Quantity> all(List<Node> args, CssMath.Env env) {
         List<Quantity> out = new ArrayList<>(args.size());
         for (Node a : args) {
-            Quantity q = CssMath.evaluate(a, metrics, keywords);
+            Quantity q = CssMath.evaluate(a, env);
             if (q == null) return null;
             out.add(q);
         }
@@ -90,10 +88,10 @@ final class CssMathFunctions {
     }
 
     /** {@code clamp(MIN, VAL, MAX)} は {@code max(MIN, min(VAL, MAX))}。{@code none}（null）は片側を外す。 */
-    private static Quantity clamp(List<Node> args, Metrics metrics, Map<String, Double> keywords) {
-        Quantity value = CssMath.evaluate(args.get(1), metrics, keywords);
-        Quantity low = args.get(0) == null ? null : CssMath.evaluate(args.get(0), metrics, keywords);
-        Quantity high = args.get(2) == null ? null : CssMath.evaluate(args.get(2), metrics, keywords);
+    private static Quantity clamp(List<Node> args, CssMath.Env env) {
+        Quantity value = CssMath.evaluate(args.get(1), env);
+        Quantity low = args.get(0) == null ? null : CssMath.evaluate(args.get(0), env);
+        Quantity high = args.get(2) == null ? null : CssMath.evaluate(args.get(2), env);
         if (value == null || (low == null && args.get(0) != null) || (high == null && args.get(2) != null)) return null;
         if ((low != null && low.dimension() != value.dimension()) || (high != null && high.dimension() != value.dimension())) {
             return null;

@@ -1,4 +1,6 @@
-package io.github.bulixengine.core.css.model;
+package io.github.bulixengine.core.css;
+
+import io.github.bulixengine.core.css.model.PositionArea;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,13 +23,18 @@ public record PositionTryFallbacks(String text, List<Option> options) {
     /**
      * 1 つの項。
      *
-     * @param rule    {@code @position-try} の名前（無ければ null）
+     * @param name    {@code @position-try} の名前（無ければ null）
      * @param tactics 反転（書いた順）
      * @param area    {@code position-area}（項が {@code <position-area>} か {@code position-area()} のときだけ。それ以外は null）
+     * @param rule    名前の指す規則（長さは要素の基準で px。算出の段が付ける。{@link NamedRules}）。名前が無い・規則が無いなら null
      */
-    public record Option(String rule, List<Tactic> tactics, PositionArea area) {
+    public record Option(String name, List<Tactic> tactics, PositionArea area, PositionTryRule rule) {
         public Option {
             tactics = List.copyOf(tactics);
+        }
+
+        Option(String name, List<Tactic> tactics, PositionArea area) {
+            this(name, tactics, area, null);
         }
     }
 
@@ -38,6 +45,17 @@ public record PositionTryFallbacks(String text, List<Option> options) {
     /** {@code none} か（宣言が無いのと同じ）。 */
     public boolean isNone() {
         return options.isEmpty();
+    }
+
+    /** 名前ごとの規則 {@code rules}（無ければ null）を付けた値。 */
+    PositionTryFallbacks withRules(java.util.function.Function<String, PositionTryRule> rules) {
+        return new PositionTryFallbacks(text, options.stream()
+                .map(o -> o.name() == null ? o : new Option(o.name(), o.tactics(), o.area(), rules.apply(o.name()))).toList());
+    }
+
+    /** {@link #parse(String)} の、読んだ値を受け取る口（項は字句から分ける）。 */
+    static PositionTryFallbacks parse(String value, List<CssSyntax.ComponentValue> values) {
+        return parse(value);
     }
 
     /** 値 {@code value}（文法で確かめた字句）。読めない項は飛ばす。 */

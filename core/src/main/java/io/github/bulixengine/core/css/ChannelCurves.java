@@ -51,16 +51,16 @@ final class ChannelCurves {
     /**
      * 今の曲線 {@code cur}（無ければ null）の、時刻 {@code now} のスタイルの変化（{@code before} → {@code after}）の後の曲線。曲線が替わらなければ
      * {@code cur} そのもの、補間が無くなれば（箱を作らなくなった・遷移もキーフレームも無い）null。{@code keyframes} は文書の
-     * {@code @keyframes}、{@code rootW}・{@code rootH} はビューポート（変形の {@code vw}・{@code vh}）。
+     * {@code @keyframes}。
      */
-    static MotionCurve next(MotionCurve cur, Style before, Style after, Map<String, Keyframes> keyframes, int rootW, int rootH, double now) {
+    static MotionCurve next(MotionCurve cur, Style before, Style after, Map<String, Keyframes> keyframes, double now) {
         if (after == null) return null; // 箱を作らなくなった: 次に現れたら初めてとして始める
         AnimationTiming timing = AnimationTiming.of(after.visual, keyframes::containsKey);
         Object source = timing != null ? keyframes.get(timing.name()) : null;
         if (source == null) timing = null;
         boolean sameAnim = cur != null ? sameAnimation(cur, timing, source) : timing == null;
-        MotionCurve.Values target = valuesOf(after, rootW, rootH);
-        MotionCurve.Values prior = cur != null ? cur.target() : before != null ? valuesOf(before, rootW, rootH) : null;
+        MotionCurve.Values target = valuesOf(after);
+        MotionCurve.Values prior = cur != null ? cur.target() : before != null ? valuesOf(before) : null;
         // チャネルごとに、値が変わったか・変化の後の組が掛かるか。組を読むのは、値の変わったチャネルがあるか遷移が走っているときだけ
         // （再スタイルのたびに作り直すスタイルは組の記憶を持たない）
         int changed = 0;
@@ -115,13 +115,11 @@ final class ChannelCurves {
     }
 
     /**
-     * スタイル {@code s} の補間する算出値。変形は 4 つのプロパティの関数の列と、長さを絶対にする文脈（字の大きさ・ビューポート {@code rootW × rootH}）
-     * のまま持つ（M9-4 ⑤。以前は箱の大きさ 3 通りで解いて平行移動の 1 次式の係数を求め、移動・回転・拡大の数へ潰した）。
+     * スタイル {@code s} の補間する算出値。変形は 4 つのプロパティの関数の列（長さは px か {@code %}）のまま持つ（M9-4 ⑤。以前は箱の大きさ 3 通りで解いて平行移動の 1 次式の係数を求め、移動・回転・拡大の数へ潰した）。
      */
-    static MotionCurve.Values valuesOf(Style s, int rootW, int rootH) {
+    static MotionCurve.Values valuesOf(Style s) {
         VisualStyle v = s.visual;
-        TransformValue t = hasTransform(v) ? TransformValue.of(v.translate, v.rotate, v.scale, v.transform, s.inherited.fontSize,
-                s.inherited.rootFontSizePx, rootW, rootH) : TransformValue.NONE;
+        TransformValue t = hasTransform(v) ? TransformValue.of(v.translate, v.rotate, v.scale, v.transform) : TransformValue.NONE;
         return new MotionCurve.Values(Style.num(v.opacity, 1f), t, s.inheritedPaint.color, s.backgroundColor());
     }
 }

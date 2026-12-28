@@ -19,14 +19,14 @@ class ConstraintSpaceExtrasTest {
 
     @Test
     void extrasCompose() {
-        TableBorders.Edges edges = new TableBorders.Edges(1, 2, 3, 4);
+        Edges edges = new Edges(1, 2, 3, 4);
         BreakToken token = new BreakToken(20, true, false);
         ConstraintSpace s = base().withBorders(edges).withBreakToken(token);
         assertEquals(edges, s.usedBorders());
         assertEquals(token, s.breakToken());
         // 後から別の欄を足しても、前の欄は消えない
         assertEquals(edges, s.withBreakToken(new BreakToken(40, true, true)).usedBorders());
-        assertEquals(token, s.withBorders(new TableBorders.Edges(0, 0, 0, 0)).breakToken());
+        assertEquals(token, s.withBorders(new Edges(0, 0, 0, 0)).breakToken());
     }
 
     @Test
@@ -43,7 +43,7 @@ class ConstraintSpaceExtrasTest {
     void everyExtraIsPartOfTheKey() {
         ConstraintSpace plain = base();
         ConstraintSpace withToken = plain.withBreakToken(new BreakToken(0, false, true));
-        ConstraintSpace withEdges = plain.withBorders(new TableBorders.Edges(1, 1, 1, 1));
+        ConstraintSpace withEdges = plain.withBorders(new Edges(1, 1, 1, 1));
         assertNotEquals(plain, withToken);
         assertNotEquals(plain, withEdges);
         assertNotEquals(withToken, withEdges);

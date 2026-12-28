@@ -77,7 +77,7 @@ final class Multicol {
     static Columns columns(Style st, float cw, LayoutSession s) {
         int count = count(st);
         float width = auto(st.rare.columnWidth) ? 0
-                : Math.max(0, st.px(st.rare.columnWidth, st.rare.exprs, 0, s.viewportW(), s.viewportH()));
+                : Math.max(0, CssLength.resolve(st.rare.columnWidth, st.rare.exprs, 0));
         long g = st.flexGrid.columnGap;
         float gap = auto(g) ? st.fontSizePx() : FlexLines.gap(st, g, cw, s);
         gap = Math.max(0, gap);
@@ -136,7 +136,7 @@ final class Multicol {
         if (CssLength.isKeyword(v, CssLength.KW_THIN)) return 1;
         if (CssLength.isKeyword(v, CssLength.KW_THICK)) return 5;
         if (CssLength.isKeyword(v)) return 0;
-        float w = Math.max(0, st.px(v, st.rare.exprs, 0, s.viewportW(), s.viewportH()));
+        float w = Math.max(0, CssLength.resolve(v, st.rare.exprs, 0));
         return w > 0 && w < 1 ? 1 : (float) Math.floor(w); // 枠線の幅と同じく画素へ寄せる（0 より大きく 1 未満は 1、それ以上は切り捨て）
     }
 

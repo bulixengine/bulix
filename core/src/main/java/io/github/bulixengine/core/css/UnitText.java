@@ -5,7 +5,6 @@ import io.github.bulixengine.core.kernel.style.CssUnits;
 import io.github.bulixengine.core.css.CssSyntax.ComponentValue;
 import io.github.bulixengine.core.css.CssSyntax.Token;
 import io.github.bulixengine.core.css.CssSyntax.Type;
-import io.github.bulixengine.core.css.LengthResolver.Metrics;
 
 import java.util.List;
 import java.util.Locale;
@@ -24,13 +23,16 @@ final class UnitText {
     }
 
     /**
-     * 値の中のフォント相対の長さ（{@code em} / {@code rem} / {@code lh} / {@code rlh} / {@code cap} / {@code ch} / {@code ex}）・
-     * コンテナ単位と絶対長さ（{@code pt} / {@code pc} / {@code in} / {@code cm} / {@code mm} / {@code q}）を px に置き換える。
-     * 置き換えるのは寸法のトークンだけで、文字列・{@code url()}・識別子・16 進の色の中は触らない。
-     * コンテナを知らない文脈の {@code cq*} は、仕様どおり小ビューポート単位（{@code vw} / {@code vh} …）に直す。
+     * 値の中の px のほかの長さの単位（字・行・ビューポート・コンテナ・絶対長さ）を、基準 {@code units} で px に置き換える（換算は
+     * {@link LengthUnits}）。置き換えるのは寸法のトークンだけで、文字列・{@code url()}・識別子・16 進の色の中は触らない。
      */
-    static ParsedValue absolutizeUnits(ParsedValue value, Metrics metrics) {
-        return rewritten(value, CssSyntax.rewrite(value.values(), t -> t.type() == Type.DIMENSION ? replaceUnit(t, metrics) : null));
+    static ParsedValue absolutizeUnits(ParsedValue value, UnitBasis units) {
+        return rewritten(value, absolutizeUnits(value.values(), units));
+    }
+
+    /** {@link #absolutizeUnits(ParsedValue, UnitBasis)} の、読んだ列の版（置き換える寸法が無ければ {@code values} そのもの）。 */
+    static List<ComponentValue> absolutizeUnits(List<ComponentValue> values, UnitBasis units) {
+        return CssSyntax.rewrite(values, t -> t.type() == Type.DIMENSION ? replaceUnit(t, units) : null);
     }
 
     /** 列を {@code values} に書き換えた値（同じ列なら {@code value} そのもの。字句は書き換えたときだけ組む）。 */
@@ -163,12 +165,6 @@ final class UnitText {
                 u -> u.axis == CssUnits.Axis.INLINE || u.axis == CssUnits.Axis.BLOCK);
     }
 
-    /** 値に割合か、ビューポート・コンテナを基準にする単位の寸法があるか（箱の大きさで変わり得る値）。 */
-    static boolean hasPercentOrViewportUnit(String value, List<ComponentValue> values) {
-        return value.indexOf('%') >= 0 || mayContainDimension(value) && anyUnit(CssSyntax.valuesOf(value, values),
-                u -> u.basis == CssUnits.Basis.VIEWPORT || u.basis == CssUnits.Basis.CONTAINER);
-    }
-
     private static boolean anyUnit(List<ComponentValue> values, java.util.function.Predicate<CssUnits.Unit> test) {
         for (ComponentValue v : values) {
             switch (v) {
@@ -226,23 +222,11 @@ final class UnitText {
         return false;
     }
 
-    /**
-     * 換算して置き換える寸法。換算しない単位（px・ビューポート単位・時間・角度など）は null。行とブロックの軸の単位は書字方向で幅・高さの
-     * 単位へ写す（{@code vi}・{@code vb} は要素の、{@code cqi}・{@code cqb} はコンテナの書字方向。M8-4 ①。以前は横書きに決め打ち）。
-     */
-    private static ComponentValue replaceUnit(Token token, Metrics metrics) {
+    /** 寸法 {@code token} を px に換算した寸法。長さでない単位（時間・角度など）と px は null（置き換えない）。 */
+    private static ComponentValue replaceUnit(Token token, UnitBasis units) {
         CssUnits.Unit u = CssUnits.of(token.unit());
         if (!CssUnits.replacedAtComputedTime(u)) return null;
-        CssUnits.Axis viewport = switch (u.basis) {
-            case VIEWPORT -> CssUnits.physical(u.axis, metrics.vertical());
-            case CONTAINER -> {
-                CssUnits.Axis axis = CssUnits.physical(u.axis, metrics.containerVertical());
-                yield containerKnows(axis, metrics) ? null : axis; // コンテナが無い: 小ビューポート単位にする（レイアウトがビューポートで解く）
-            }
-            default -> null;
-        };
-        if (viewport != null) return dimension(numberText(token.number()), CssUnits.viewportUnit(viewport).text, token);
-        String px = px((float) token.number() * LengthResolver.lengthUnitInPixels(u, metrics));
+        String px = px((float) LengthUnits.px(token.number(), u, units));
         return dimension(px.substring(0, px.length() - 2), "px", token);
     }
 
@@ -253,21 +237,6 @@ final class UnitText {
         return new CssSyntax.Preserved(Double.isFinite(n)
                 ? new Token(Type.DIMENSION, "", n, unit, number.indexOf('.') < 0, raw, place.start(), place.end())
                 : new Token(Type.IDENT, raw, 0, "", false, raw, place.start(), place.end()));
-    }
-
-    /** その軸（幅・高さ・小さい方・大きい方）の寸法を、問い合わせコンテナが答えられるか。 */
-    private static boolean containerKnows(CssUnits.Axis axis, Metrics metrics) {
-        boolean width = !Float.isNaN(metrics.containerW());
-        boolean height = !Float.isNaN(metrics.containerH());
-        return switch (axis) {
-            case WIDTH -> width;
-            case HEIGHT -> height;
-            default -> width && height;
-        };
-    }
-
-    private static String numberText(double number) {
-        return number == Math.rint(number) ? Long.toString((long) number) : Double.toString(number);
     }
 
     /** {@code currentcolor} を色の値で置き換える。識別子の一部（{@code mycurrentcolor}）は触らない。 */

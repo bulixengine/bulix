@@ -344,24 +344,25 @@ public class ValueModelTest {
 
     // ---- W10: 単位と数式
 
+    /** 値を要素の基準で px にし（算出の段）、割合の基準 {@code pct} で解く（後の段）。 */
+    private static float dim(String value, float pct, float vw, float vh, float font, float rootFont) {
+        return LengthResolver.compile(LengthUnits.computed(value, UnitBasis.of(vw, vh, font, rootFont))).resolve(pct);
+    }
+
     @Test
     public void testViewportMinMaxFontAndAbsoluteUnits() {
         // ビューポートは 320 × 200
-        assertEquals(100f, LengthResolver.parseDim("50vmin", 0, 320, 200, 16, 16), 0.001f);
-        assertEquals(160f, LengthResolver.parseDim("50vmax", 0, 320, 200, 16, 16), 0.001f);
-        assertEquals(16f, LengthResolver.parseDim("12pt", 0, 320, 200, 16, 16), 0.001f);
-        assertEquals(96f, LengthResolver.parseDim("1in", 0, 320, 200, 16, 16), 0.001f);
-        assertEquals(16f, LengthResolver.parseDim("1pc", 0, 320, 200, 16, 16), 0.001f);
-        assertEquals(37.795f, LengthResolver.parseDim("1cm", 0, 320, 200, 16, 16), 0.01f);
-        assertEquals(20f, LengthResolver.parseDim("2ch", 0, 320, 200, 20, 16), 0.001f);
-        assertEquals(10f, LengthResolver.parseDim("1ex", 0, 320, 200, 20, 16), 0.001f);
+        assertEquals(100f, dim("50vmin", 0, 320, 200, 16, 16), 0.001f);
+        assertEquals(160f, dim("50vmax", 0, 320, 200, 16, 16), 0.001f);
+        assertEquals(16f, dim("12pt", 0, 320, 200, 16, 16), 0.001f);
+        assertEquals(96f, dim("1in", 0, 320, 200, 16, 16), 0.001f);
+        assertEquals(16f, dim("1pc", 0, 320, 200, 16, 16), 0.001f);
+        assertEquals(37.795f, dim("1cm", 0, 320, 200, 16, 16), 0.01f);
+        assertEquals(20f, dim("2ch", 0, 320, 200, 20, 16), 0.001f);
+        assertEquals(10f, dim("1ex", 0, 320, 200, 20, 16), 0.001f);
         // 以前は calc() の中で単位を落とし 50vmin が 50px になっていた
-        assertEquals(110f, LengthResolver.parseDim("calc(50vmin + 10px)", 0, 320, 200, 16, 16), 0.001f);
-        // 1 回だけ分解した長さも同じ値に解く
-        assertEquals(100f, LengthResolver.compile("50vmin").resolve(0, 320, 200, 16, 16), 0.001f);
-        assertEquals(16f, LengthResolver.compile("12pt").resolve(0, 320, 200, 16, 16), 0.001f);
-        assertEquals(20f, LengthResolver.compile("2ch").resolve(0, 320, 200, 20, 16), 0.001f);
-        assertEquals(0f, LengthResolver.compile("10foo").resolve(0, 320, 200, 16, 16), 0.001f);
+        assertEquals(110f, dim("calc(50vmin + 10px)", 0, 320, 200, 16, 16), 0.001f);
+        assertEquals(0f, dim("10foo", 0, 320, 200, 16, 16), 0.001f);
     }
 
     @Test
@@ -376,25 +377,25 @@ public class ValueModelTest {
     @Test
     public void testNestedMathFunctionsInsideCalc() {
         // var() の展開で生じる入れ子。以前は内側の関数を 0 にしていた
-        assertEquals(158f, LengthResolver.parseDim("calc(100% - calc(10px + 2em))", 200, 320, 200, 16, 16), 0.001f);
-        assertEquals(60f, LengthResolver.parseDim("calc(min(100px, 50%) + 10px)", 100, 320, 200, 16, 16), 0.001f);
-        assertEquals(26f, LengthResolver.parseDim("calc(max(10px, 1em) + clamp(5px, 50%, 14px))", 20, 320, 200, 16, 16), 0.001f);
-        assertEquals(8f, LengthResolver.parseDim("calc(2 * (3px + 1px))", 0, 320, 200, 16, 16), 0.001f);
-        assertEquals(40f, LengthResolver.parseDim("min(calc(50% - 10px), 100px)", 100, 320, 200, 16, 16), 0.001f);
-        assertEquals(10f, LengthResolver.parseDim("calc(1e1px)", 0, 320, 200, 16, 16), 0.001f);
-        assertEquals(0f, LengthResolver.parseDim("calc(10px + nonsense)", 0, 320, 200, 16, 16), 0.001f);
+        assertEquals(158f, dim("calc(100% - calc(10px + 2em))", 200, 320, 200, 16, 16), 0.001f);
+        assertEquals(60f, dim("calc(min(100px, 50%) + 10px)", 100, 320, 200, 16, 16), 0.001f);
+        assertEquals(26f, dim("calc(max(10px, 1em) + clamp(5px, 50%, 14px))", 20, 320, 200, 16, 16), 0.001f);
+        assertEquals(8f, dim("calc(2 * (3px + 1px))", 0, 320, 200, 16, 16), 0.001f);
+        assertEquals(40f, dim("min(calc(50% - 10px), 100px)", 100, 320, 200, 16, 16), 0.001f);
+        assertEquals(10f, dim("calc(1e1px)", 0, 320, 200, 16, 16), 0.001f);
+        assertEquals(0f, dim("calc(10px + nonsense)", 0, 320, 200, 16, 16), 0.001f);
     }
 
     @Test
     public void testDivisionByZeroDoesNotLeakInfinityOrNaN() {
         // 以前は Infinity / NaN がそのままレイアウトの座標に入っていた
-        float inf = LengthResolver.parseDim("calc(10px / 0)", 0, 320, 200, 16, 16);
+        float inf = dim("calc(10px / 0)", 0, 320, 200, 16, 16);
         assertTrue(Float.isFinite(inf));
         assertEquals(LengthResolver.LARGEST_LENGTH, inf, 0.001f);
-        assertEquals(-LengthResolver.LARGEST_LENGTH, LengthResolver.parseDim("calc(-10px / 0)", 0, 320, 200, 16, 16), 0.001f);
-        assertEquals(0f, LengthResolver.parseDim("calc(0px / 0)", 0, 320, 200, 16, 16), 0.001f);
+        assertEquals(-LengthResolver.LARGEST_LENGTH, dim("calc(-10px / 0)", 0, 320, 200, 16, 16), 0.001f);
+        assertEquals(0f, dim("calc(0px / 0)", 0, 320, 200, 16, 16), 0.001f);
         // 無限大は min() の比較ではそのまま効く
-        assertEquals(10f, LengthResolver.parseDim("min(10px, 1px / 0)", 0, 320, 200, 16, 16), 0.001f);
+        assertEquals(10f, dim("min(10px, 1px / 0)", 0, 320, 200, 16, 16), 0.001f);
     }
 
     // ---- 補助

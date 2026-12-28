@@ -24,7 +24,7 @@ final class TableColumns {
     static float fixedWidth(Style st, LayoutSession s) {
         long w = LogicalBox.width(st, s.writingMode());
         if (!CssLength.isDefinite(w, st.box.exprs)) return Float.NaN;
-        return st.px(w, st.box.exprs, 0, s.viewportW(), s.viewportH());
+        return st.boxPx(w, 0);
     }
 
     /** {@code width: N%}（N は 0 以上）。% 以外・負・auto は -1。 */
@@ -200,7 +200,7 @@ final class TableColumns {
      * {@code target} は列に配る幅（表の内容の幅 − 列の間隔）。{@code first} は 1 行目を持つ帯（無ければ null）、{@code borders} はその帯の
      * セルの使う枠線（枠線を重ねる表。分離した表は null）。セルの幅の指定は border-box へ直して数える。
      */
-    static float[] fixed(int n, List<BoxNode> columns, TableBand first, TableBorders.Edges[] borders, float target, float hSpacing,
+    static float[] fixed(int n, List<BoxNode> columns, TableBand first, Edges[] borders, float target, float hSpacing,
                          LayoutSession s) {
         float[] widths = new float[n];
         boolean[] known = new boolean[n];

@@ -116,11 +116,10 @@ public class StyleSheet {
     }
 
     /**
-     * 読み直す前のシート {@code before} から見て、組んだ断片が古くなるか（M7-9）: {@code @position-try} と {@code @font-face} は、箱のスタイルに
-     * 載らずにレイアウトが読む。
+     * 読み直す前のシート {@code before} から見て、組んだ断片が古くなるか（M7-9）: {@code @font-face} は、箱のスタイルに載らずにレイアウトが読む。
      */
     public boolean changesLayoutInputs(StyleSheet before) {
-        return !positionTryRules.equals(before.positionTryRules) || !fontFaces.equals(before.fontFaces);
+        return !fontFaces.equals(before.fontFaces);
     }
 
     /** 読み直す前のシート {@code before} と中身の同じ {@code @keyframes} は、前の実体を使う（補間と描画は実体で比べる。M7-9）。 */

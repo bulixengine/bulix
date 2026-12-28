@@ -84,7 +84,7 @@ public record GridLines(String text, List<Line> lines) {
         for (CssSyntax.ComponentValue v : values) {
             if (CssSyntax.isWhitespace(v)) continue;
             if (v instanceof CssSyntax.Function f && CssMath.isMathFunction(f.name())) { // 整数の式は最も近い整数へ丸める（CSS Values 4 §10.9）
-                LengthResolver.Quantity q = LengthResolver.evaluateMath(CssSyntax.serialize(f), LengthResolver.Metrics.of(Float.NaN, 0, 0, 0, 0));
+                LengthResolver.Quantity q = CssMath.evaluate(f, CssMath.Env.PERCENT_AS_IS);
                 if (q == null || q.dimension() != LengthResolver.Dimension.NUMBER || Double.isNaN(q.value())) return null;
                 number = (int) Math.max(-10000, Math.min(10000, Math.round(q.value())));
                 continue;

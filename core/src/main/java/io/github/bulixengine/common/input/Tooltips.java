@@ -124,7 +124,7 @@ final class Tooltips {
         out.rect("__tooltip_border", left, top, w, h, 0xFF767676);
         out.rect("__tooltip_bg", left + 1, top + 1, w - 2, h - 2, 0xFFFFFFFF);
         for (int i = 0; i < lines.length; i++) {
-            out.text("__tooltip_t" + i, left + PAD + 1, top + PAD + i * LINE_PX, w - PAD * 2 - 2, LINE_PX, lines[i], 0xFF000000, FONT_PX, 0f);
+            out.text("__tooltip_t" + i, left + PAD + 1, top + PAD + i * LINE_PX, w - PAD * 2 - 2, LINE_PX, lines[i], 0xFF000000, FONT_PX);
         }
     }
 }

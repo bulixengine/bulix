@@ -285,10 +285,10 @@ class SvgRendererTest {
 
     @Test
     void unitsAreConvertedToPixels() {
-        assertEquals(96, SvgSize.length("1in", 0, 0, 16), 1e-9);
-        assertEquals(32, SvgSize.length("2em", 0, 0, 16), 1e-9);
-        assertEquals(50, SvgSize.length("50%", 0, 100, 16), 1e-9);
-        assertEquals(7, SvgSize.length("bogus", 7, 0, 16), 1e-9);
+        assertEquals(96, SvgUnits.length("1in", 0, 0), 1e-9);
+        assertEquals(32, SvgUnits.length("2em", 0, 0), 1e-9);
+        assertEquals(50, SvgUnits.length("50%", 0, 100), 1e-9);
+        assertEquals(7, SvgUnits.length("bogus", 7, 0), 1e-9);
     }
 
     @Test

@@ -304,12 +304,11 @@ public final class BoxDecorations {
     }
 
     /** 層のタイルの格子。描く範囲 {@code paint} に掛からなければ null。 */
-    public static Grid tiles(BackgroundLayer layer, Rect area, Rect paint, NaturalSize natural, float rootW, float rootH,
-                             float fontSize, float rootFontSize) {
+    public static Grid tiles(BackgroundLayer layer, Rect area, Rect paint, NaturalSize natural) {
         // 配置領域は幅か高さが 0 でもよい（cover や書いた大きさのタイルは余白・枠の下に見える。M9-3B の 5）
         if (paint.w() <= 0 || paint.h() <= 0) return null;
 
-        float[] tile = LayerTileSize.of(layer.size(), area.w(), area.h(), natural, rootW, rootH, fontSize, rootFontSize);
+        float[] tile = LayerTileSize.of(layer.size(), area.w(), area.h(), natural);
         if (!(tile[0] > 0) || !(tile[1] > 0)) return null;
 
         LayerRepeats.Repeat repeat = layer.repeat();
@@ -319,8 +318,8 @@ public final class BoxDecorations {
 
         // % は「領域 − タイル」に対する割合（§3.6）
         LayerPositions.Position pos = layer.position();
-        float tx0 = area.x() + pos.x().resolve(area.w() - tileW, rootW, rootH, fontSize, rootFontSize);
-        float ty0 = area.y() + pos.y().resolve(area.h() - tileH, rootW, rootH, fontSize, rootFontSize);
+        float tx0 = area.x() + pos.x().resolve(area.w() - tileW);
+        float ty0 = area.y() + pos.y().resolve(area.h() - tileH);
         boolean singleCoveringRepeat = repeat == LayerRepeats.BOTH
                 && tx0 <= paint.x() + 1e-4f && tx0 + tileW >= paint.maxX() - 1e-4f
                 && ty0 <= paint.y() + 1e-4f && ty0 + tileH >= paint.maxY() - 1e-4f;
@@ -344,19 +343,18 @@ public final class BoxDecorations {
     public record Shadow(float offsetX, float offsetY, float blur, float spread, int color, boolean inset) {}
 
     /**
-     * 宣言を読んだときに型にした影（{@link ShadowList}。{@code box-shadow}・{@code text-shadow}）を、要素の色 {@code currentColor}・字の大きさ・
-     * ビューポートで px の影のリストに解く（先頭が最前面。M9-3B ②）。影を持たない値は空。
+     * 宣言を読んだときに型にした影（{@link ShadowList}。{@code box-shadow}・{@code text-shadow}）を、要素の色 {@code currentColor} で
+     * 影のリストに解く（先頭が最前面。M9-3B ②）。影を持たない値は空。
      *
      * 何が壊れていたか: 以前は色だけを取り出し、オフセット・ぼかし・広がり・inset を無視して
      * 右下に 1〜3px ずらした矩形を 3 枚固定で描いていた。その後も描くたびに算出値の文字列を区切り直していた（M9-3B ② で型に）。
      */
-    public static List<Shadow> shadows(ShadowList value, int currentColor, float rootW, float rootH,
-                                       float fontSize, float rootFontSize) {
+    public static List<Shadow> shadows(ShadowList value, int currentColor) {
         if (ShadowList.isNone(value)) return List.of();
         List<Shadow> out = new ArrayList<>(value.size());
         float[] l = new float[4];
         for (int i = 0; i < value.size(); i++) {
-            value.lengths(i, rootW, rootH, fontSize, rootFontSize, l);
+            value.lengths(i, l);
             out.add(new Shadow(l[0], l[1], l[2], l[3], value.color(i, currentColor), value.inset(i)));
         }
         return out;

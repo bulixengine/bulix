@@ -17,6 +17,8 @@ public interface LayoutQuery {
      * @param offsetParent 最も近い位置指定の祖先（無ければ null）
      * @param scrolls      {@code overflow} でスクロールコンテナになっている
      * @param clips        中身をクリップする（{@code overflow} が visible 以外）
+     * @param usedEdges    使った縁（余白・枠線・パディング）を持つ。行に出なかったインラインの箱（{@code <br>}・中身がブロックか float だけの
+     *                     インライン）は持たず、縁の値は 0
      * @param collapsedTable {@code border-collapse: collapse} の表。外周の枠線を client に数えず、スクロール範囲は箱の大きさで切らない
      */
     record BoxMetrics(float x, float y, float w, float h,
@@ -24,7 +26,7 @@ public interface LayoutQuery {
                       float pL, float pT, float pR, float pB,
                       float mL, float mT, float mR, float mB,
                       float scrollWidth, float scrollHeight,
-                      boolean borderBoxSizing, boolean scrolls, boolean clips, boolean collapsedTable,
+                      boolean borderBoxSizing, boolean scrolls, boolean clips, boolean usedEdges, boolean collapsedTable,
                       @Nullable HtmlNode offsetParent) {
 
         public float clientWidth() {

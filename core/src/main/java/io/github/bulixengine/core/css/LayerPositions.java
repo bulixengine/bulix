@@ -21,8 +21,8 @@ public final class LayerPositions {
     /** 1 つの軸の位置: 始点（{@code fromEnd} なら終点）から {@code offset} だけずらす。 */
     public record Axis(LengthResolver.CompiledLength offset, boolean fromEnd) {
         /** 余白 {@code free}（配置領域 − 画像。負もある）の中の、始点からのずれ（px）。 */
-        public float resolve(float free, float vw, float vh, float fontPx, float rootFontPx) {
-            float off = offset.paintPx(free, vw, vh, fontPx, rootFontPx);
+        public float resolve(float free) {
+            float off = offset.resolve(free);
             return fromEnd ? free - off : off;
         }
     }

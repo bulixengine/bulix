@@ -154,6 +154,29 @@ final class SpecifiedValue {
         return new SpecifiedValue(id, value.text(), value.values(), true);
     }
 
+    /** 型付きの値だけを {@code typed} に替えた写し（名前で引く規則を付けた値。{@link NamedRules}）。 */
+    SpecifiedValue withTyped(Object typed) {
+        return new SpecifiedValue(this, typed);
+    }
+
+    private SpecifiedValue(SpecifiedValue v, Object typed) {
+        this.text = v.text;
+        this.values = v.values;
+        this.wide = v.wide;
+        this.hasVar = v.hasVar;
+        this.viewport = v.viewport;
+        this.absolutize = v.absolutize;
+        this.currentColor = v.currentColor;
+        this.writingAxis = v.writingAxis;
+        this.length = v.length;
+        this.hasLength = v.hasLength;
+        this.keyword = v.keyword;
+        this.color = v.color;
+        this.hasColor = v.hasColor;
+        this.math = v.math;
+        this.typed = typed;
+    }
+
     /** 添字 {@code id} の初期値（登録表の初期値の字句。展開が書かれなかったロングハンドへ配る値を、宣言ごとに作らない）。無ければ null。 */
     static SpecifiedValue initial(int id) {
         return INITIAL[id];

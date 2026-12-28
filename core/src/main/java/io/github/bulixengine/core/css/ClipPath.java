@@ -223,9 +223,9 @@ public final class ClipPath {
     /**
      * 基準の箱 {@code (x, y, w, h)} の {@code shape()} の辺の列（{@code [ax, ay, bx, by, ...]}。箱の座標）。{@code shape()} でなければ null。
      */
-    public float[] shapeEdges(float x, float y, float w, float h, float rootW, float rootH, float fontSize, float rootFontSize) {
+    public float[] shapeEdges(float x, float y, float w, float h) {
         if (commands == null) return null;
-        float[] e = commands.edges(w, h, rootW, rootH, fontSize, rootFontSize);
+        float[] e = commands.edges(w, h);
         for (int i = 0; i < e.length; i += 2) {
             e[i] += x;
             e[i + 1] += y;
@@ -237,9 +237,9 @@ public final class ClipPath {
      * 基準の箱 {@code (x, y, w, h)} の {@code inset()}・{@code rect()}・{@code xywh()}: {@code {x0, y0, x1, y1, rx0..rx3, ry0..ry3}}
      * （{@code ClipShape} の INSET の並び）。{@code inset()} の上下・左右が交差したら中央で潰し、{@code rect()} の右・下の辺は左・上の辺より手前に来ない。
      */
-    public float[] inset(float x, float y, float w, float h, float rootW, float rootH, float fontSize, float rootFontSize) {
-        float t = px(lengths[0], h, rootW, rootH, fontSize, rootFontSize), r = px(lengths[1], w, rootW, rootH, fontSize, rootFontSize);
-        float b = px(lengths[2], h, rootW, rootH, fontSize, rootFontSize), l = px(lengths[3], w, rootW, rootH, fontSize, rootFontSize);
+    public float[] inset(float x, float y, float w, float h) {
+        float t = px(lengths[0], h), r = px(lengths[1], w);
+        float b = px(lengths[2], h), l = px(lengths[3], w);
         float x0 = x + l, y0 = y + t;
         float x1 = switch (frame) {
             case OFFSETS -> x + w - r;
@@ -259,56 +259,56 @@ public final class ClipPath {
         d[2] = x1;
         d[3] = y1;
         // 半径の % は図形の辺ではなく基準の箱の辺に対して解き、図形の辺に収める（CSS Shapes 1 §3.1。M9-3B の 5）
-        if (round != null) System.arraycopy(round.resolve(x1 - x0, y1 - y0, w, h, rootW, rootH, fontSize, rootFontSize), 0, d, 4, 8);
+        if (round != null) System.arraycopy(round.resolve(x1 - x0, y1 - y0, w, h), 0, d, 4, 8);
         return d;
     }
 
     /** {@code circle()}: {@code {cx, cy, r}}。負の半径は null（切らない）。半径の {@code %} は箱の対角の √((w²+h²)/2) に対して。 */
-    public float[] circle(float x, float y, float w, float h, float rootW, float rootH, float fontSize, float rootFontSize) {
-        float cx = axis(1, 0, w, rootW, rootH, fontSize, rootFontSize), cy = axis(2, 1, h, rootW, rootH, fontSize, rootFontSize);
+    public float[] circle(float x, float y, float w, float h) {
+        float cx = axis(1, 0, w), cy = axis(2, 1, h);
         float r = switch (extents[0]) {
             case CLOSEST -> Math.min(Math.min(cx, w - cx), Math.min(cy, h - cy));
             case FARTHEST -> Math.max(Math.max(cx, w - cx), Math.max(cy, h - cy));
-            default -> px(lengths[0], (float) Math.sqrt((w * w + h * h) / 2.0), rootW, rootH, fontSize, rootFontSize);
+            default -> px(lengths[0], (float) Math.sqrt((w * w + h * h) / 2.0));
         };
         if (r < 0) return null;
         return new float[]{x + cx, y + cy, Math.max(0f, r)};
     }
 
     /** {@code ellipse()}: {@code {cx, cy, rx, ry}}。負の半径は null。 */
-    public float[] ellipse(float x, float y, float w, float h, float rootW, float rootH, float fontSize, float rootFontSize) {
-        float cx = axis(2, 0, w, rootW, rootH, fontSize, rootFontSize), cy = axis(3, 1, h, rootW, rootH, fontSize, rootFontSize);
-        float rx = radius(0, cx, w, rootW, rootH, fontSize, rootFontSize), ry = radius(1, cy, h, rootW, rootH, fontSize, rootFontSize);
+    public float[] ellipse(float x, float y, float w, float h) {
+        float cx = axis(2, 0, w), cy = axis(3, 1, h);
+        float rx = radius(0, cx, w), ry = radius(1, cy, h);
         if (rx < 0 || ry < 0) return null;
         return new float[]{x + cx, y + cy, Math.max(0f, rx), Math.max(0f, ry)};
     }
 
     /** {@code polygon()} の点 {@code {x0, y0, x1, y1, ...}}（箱の座標）。 */
-    public float[] polygon(float x, float y, float w, float h, float rootW, float rootH, float fontSize, float rootFontSize) {
+    public float[] polygon(float x, float y, float w, float h) {
         float[] out = new float[lengths.length];
         for (int i = 0; i + 1 < lengths.length; i += 2) {
-            out[i] = x + px(lengths[i], w, rootW, rootH, fontSize, rootFontSize);
-            out[i + 1] = y + px(lengths[i + 1], h, rootW, rootH, fontSize, rootFontSize);
+            out[i] = x + px(lengths[i], w);
+            out[i + 1] = y + px(lengths[i + 1], h);
         }
         return out;
     }
 
-    private float radius(int i, float center, float extent, float rootW, float rootH, float fontSize, float rootFontSize) {
+    private float radius(int i, float center, float extent) {
         return switch (extents[i]) {
             case CLOSEST -> Math.min(center, extent - center);
             case FARTHEST -> Math.max(center, extent - center);
-            default -> px(lengths[i], extent, rootW, rootH, fontSize, rootFontSize);
+            default -> px(lengths[i], extent);
         };
     }
 
     /** 中心の軸 {@code a}（0 = 横・1 = 縦）の位置（基準の箱の左上から）。 */
-    private float axis(int at, int a, float extent, float rootW, float rootH, float fontSize, float rootFontSize) {
-        float off = px(lengths[at], extent, rootW, rootH, fontSize, rootFontSize);
+    private float axis(int at, int a, float extent) {
+        float off = px(lengths[at], extent);
         return fromEnd[a] ? extent - off : off;
     }
 
-    private static float px(LengthResolver.CompiledLength c, float base, float rootW, float rootH, float fontSize, float rootFontSize) {
-        return c.paintPx(base, rootW, rootH, fontSize, rootFontSize);
+    private static float px(LengthResolver.CompiledLength c, float base) {
+        return c.resolve(base);
     }
 
     /** 算出値の書き方（宣言のまま）。 */

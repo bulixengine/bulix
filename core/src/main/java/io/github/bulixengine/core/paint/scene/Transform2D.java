@@ -42,7 +42,7 @@ public record Transform2D(
      * スタイルから変形を解く。{@code w × h} は境界の箱、{@code left}〜{@code bottom} は枠と余白の幅の和（内容の箱までの距離）。恒等変換（変形が
      * 無く、原点も参照の箱も境界の箱の中心・大きさのまま）なら {@code null}。
      */
-    public static Transform2D parse(Style st, float w, float h, float left, float top, float right, float bottom, int vw, int vh) {
+    public static Transform2D parse(Style st, float w, float h, float left, float top, float right, float bottom) {
         VisualStyle v = st.visual;
         TransformList tr = v.translate, rot = v.rotate, sc = v.scale, tf = v.transform;
         boolean hasCssTransform = !TransformList.isNone(tr) || !TransformList.isNone(rot) || !TransformList.isNone(sc) || !TransformList.isNone(tf);
@@ -58,7 +58,7 @@ public record Transform2D(
 
         float tx = 0f, ty = 0f, sx = 1f, sy = 1f, rotateDeg = 0f, skewDeg = 0f;
         if (hasCssTransform) {
-            Transforms.Context ctx = new Transforms.Context(rw, rh, vw, vh, st.inherited.fontSize, st.inherited.rootFontSizePx);
+            Transforms.Context ctx = new Transforms.Context(rw, rh);
             float[] trs = Transforms.toTrs(Transforms.compose(tr, rot, sc, tf, ctx));
             tx = trs[0];
             ty = trs[1];
@@ -69,7 +69,7 @@ public record Transform2D(
         }
         float ox = 0.5f, oy = 0.5f;
         if (v.transformOrigin != null) {
-            float[] origin = v.transformOrigin.fractions(rw, rh, vw, vh, st.inherited.fontSize, st.inherited.rootFontSizePx);
+            float[] origin = v.transformOrigin.fractions(rw, rh);
             ox = origin[0];
             oy = origin[1];
         }

@@ -150,7 +150,7 @@ class BlurTest {
             Pixmap pm = new Pixmap(W, H);
             for (int y = 3; y < 30; y++) for (int x = 150; x < 190; x++) pm.pixels()[y * W + x] = 0xFF000000;
             double[][] ref = reference(pm, sigma); // 影は黒の形のアルファをぼかしたもの（形の上は元の黒）
-            FilterOp shadow = FilterOp.resolve(FilterList.parse("drop-shadow(0 0 " + sigma + "px #000)"), new FilterOp.Context(W, H, 16, 16, 0xFF000000)).getFirst();
+            FilterOp shadow = FilterOp.resolve(FilterList.parse("drop-shadow(0 0 " + sigma + "px #000)"), 0xFF000000).getFirst();
             LayerFx.filter(pm, new int[]{150, 3, 190, 30}, List.of(shadow), IDENTITY, new FilterScratch());
             for (int y = 0; y < 3; y++) {
                 for (int x = 140; x < 200; x++) {
@@ -231,7 +231,7 @@ class BlurTest {
     void dropShadowIsShiftedBlurredAlphaUnderTheSource() {
         Pixmap pm = new Pixmap(W, H);
         for (int y = 40; y < 80; y++) for (int x = 40; x < 80; x++) pm.pixels()[y * W + x] = 0xFF2080F0;
-        FilterOp shadow = FilterOp.resolve(FilterList.parse("drop-shadow(20px 10px 0 #ff0000)"), new FilterOp.Context(W, H, 16, 16, 0xFF000000)).getFirst();
+        FilterOp shadow = FilterOp.resolve(FilterList.parse("drop-shadow(20px 10px 0 #ff0000)"), 0xFF000000).getFirst();
         int[] r = LayerFx.filter(pm, new int[]{40, 40, 80, 80}, List.of(shadow), IDENTITY, new FilterScratch());
         assertEquals(0xFF2080F0, pm.pixels()[60 * W + 60], "形の上は元の色");
         assertEquals(0xFFFF0000, pm.pixels()[85 * W + 95], "ずらした先は影の色");

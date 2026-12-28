@@ -146,7 +146,7 @@ public final class ImageLayers {
     /** 解像度 {@code v} の dppx（空白など解像度でない値は {@code otherwise}、読めない式は 0）。 */
     private static double resolution(ComponentValue v, double otherwise) {
         if (v instanceof CssSyntax.Function f) {
-            LengthResolver.Quantity q = CssMath.evaluate(f, LengthResolver.Metrics.of(0, 0, 0, 16f, 16f));
+            LengthResolver.Quantity q = CssMath.evaluate(f, CssMath.Env.PERCENT_AS_IS);
             return q != null && q.dimension() == LengthResolver.Dimension.RESOLUTION ? q.value() : 0;
         }
         Token t = CssSyntax.tokenOf(v);

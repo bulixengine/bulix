@@ -45,20 +45,18 @@ public final class BorderImage {
      * @param imgW   画像の幅（画素）
      * @param boxX   枠線ボックスの左上と大きさ（CSS px）
      * @param border 上・右・下・左の枠線の太さ（CSS px）
-     * @param vw     ビューポートの幅・高さ（{@code vw}・{@code vh} の長さ）
      * @return 区画（0〜9 個）。貼る先が空の区画は含めない
      */
     public static List<Cell> cells(ComputedStyle style, int imgW, int imgH, float boxX, float boxY, float boxW, float boxH,
-                                   float[] border, float vw, float vh) {
+                                   float[] border) {
         List<Cell> out = new ArrayList<>(9);
         if (imgW <= 0 || imgH <= 0 || !(boxW > 0) || !(boxH > 0)) return out;
 
         Style st = style.typed();
-        float fontPx = style.fontSizePx(), rootFontPx = style.rootFontSizePx();
         // outset: 枠の画像の領域を枠線ボックスの外へ広げる（数は枠線の太さの倍数。§6.6）
         BorderImageEdges outset = BorderImageEdges.or(st.visual.borderImageOutset, BorderImageEdges.OUTSET);
         float[] o = new float[4];
-        for (int i = 0; i < 4; i++) o[i] = Math.max(0, outset.edge(i).resolve(border[i], 0, 0, vw, vh, fontPx, rootFontPx));
+        for (int i = 0; i < 4; i++) o[i] = Math.max(0, outset.edge(i).resolve(border[i], 0, 0));
         boxX -= o[3];
         boxY -= o[0];
         boxW += o[1] + o[3];
@@ -70,7 +68,7 @@ public final class BorderImage {
         float[] s = new float[4];
         for (int i = 0; i < 4; i++) {
             float size = i % 2 == 0 ? imgH : imgW;
-            s[i] = Math.max(0, Math.min(slice.edge(i).resolve(1f, size, 0, vw, vh, fontPx, rootFontPx), size));
+            s[i] = Math.max(0, Math.min(slice.edge(i).resolve(1f, size, 0), size));
         }
         int stTop = Math.round(s[0]), sr = Math.round(s[1]), sb = Math.round(s[2]), sl = Math.round(s[3]);
         // 向かい合う辺の合計が画像を超えるときは、両方とも画像いっぱいに収める（仕様どおり、中央が空になる）
@@ -82,7 +80,7 @@ public final class BorderImage {
         BorderImageEdges widths = BorderImageEdges.or(st.visual.borderImageWidth, BorderImageEdges.WIDTH);
         float[] bw = new float[4];
         for (int i = 0; i < 4; i++) {
-            bw[i] = Math.max(0, widths.edge(i).resolve(border[i], (i % 2 == 0) ? boxH : boxW, sliceCss[i], vw, vh, fontPx, rootFontPx));
+            bw[i] = Math.max(0, widths.edge(i).resolve(border[i], (i % 2 == 0) ? boxH : boxW, sliceCss[i]));
         }
         // 向かい合う辺の合計が箱を超えるときは、4 辺を同じ比で縮める（CSS Backgrounds 3 §6.2）
         float f = 1f;

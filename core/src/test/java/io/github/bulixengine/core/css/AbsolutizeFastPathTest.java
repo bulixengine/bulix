@@ -48,7 +48,7 @@ class AbsolutizeFastPathTest {
         for (String v : new String[]{"12px", "1.5em", "calc(1px + 2em)", "10vw 5px", "1e3px", "translate(5deg)", "0.5s"}) {
             assertTrue(UnitText.mayContainDimension(v), v);
         }
-        var m = new LengthResolver.Metrics(0, 800, 600, 10f, 16f, 12f, 16f, Float.NaN, Float.NaN);
+        var m = new UnitBasis(800, 600, 10f, 16f, 12f, 16f, Float.NaN, Float.NaN, null, false, false);
         assertEquals("block", UnitText.absolutizeUnits(ParsedValue.parse("block"), m).text());
         assertEquals("20px", UnitText.absolutizeUnits(ParsedValue.parse("2em"), m).text());
     }

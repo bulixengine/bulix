@@ -40,7 +40,7 @@ public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
     public static final int MAX_EDGES = 96;
 
     /** 値を解くための寸法。{@code x, y, w, h} は基準の箱（border-box など）。 */
-    public record Context(float x, float y, float w, float h, float rootW, float rootH, float fontSize, float rootFontSize,
+    public record Context(float x, float y, float w, float h,
                           float borderX, float borderY, float borderW, float borderH,
                           float paddingX, float paddingY, float paddingW, float paddingH,
                           float contentX, float contentY, float contentW, float contentH, float[] margin, ClipShape corners) {
@@ -48,8 +48,8 @@ public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
          * 基準の箱を 3 つ（border / padding / content）と、{@code margin-box} のための余白 {@code margin}（上・右・下・左）、箱だけの値のための
          * 枠の箱の角 {@code corners}（{@code border-radius}。無ければ null）を与える。値の中の geometry-box キーワードで選ぶ。
          */
-        public static Context of(float[] border, float[] padding, float[] content, float[] margin, ClipShape corners, float rootW, float rootH, float fontSize, float rootFontSize) {
-            return new Context(border[0], border[1], border[2], border[3], rootW, rootH, fontSize, rootFontSize,
+        public static Context of(float[] border, float[] padding, float[] content, float[] margin, ClipShape corners) {
+            return new Context(border[0], border[1], border[2], border[3],
                     border[0], border[1], border[2], border[3], padding[0], padding[1], padding[2], padding[3],
                     content[0], content[1], content[2], content[3], margin, corners);
         }
@@ -65,7 +65,7 @@ public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
         }
 
         private Context at(float x, float y, float w, float h) {
-            return new Context(x, y, w, h, rootW, rootH, fontSize, rootFontSize, borderX, borderY, borderW, borderH,
+            return new Context(x, y, w, h, borderX, borderY, borderW, borderH,
                     paddingX, paddingY, paddingW, paddingH, contentX, contentY, contentW, contentH, margin, corners);
         }
 
@@ -101,27 +101,27 @@ public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
     public static ClipShape of(ClipPath value, Context ctx) {
         if (value == null || value.shape() == null) return null;
         Context c = ctx.withBox(value.box());
-        float x = c.x(), y = c.y(), w = c.w(), h = c.h(), vw = c.rootW(), vh = c.rootH(), f = c.fontSize(), rf = c.rootFontSize();
+        float x = c.x(), y = c.y(), w = c.w(), h = c.h();
         return switch (value.shape()) {
             case BOX -> c.edges();
-            case INSET -> new ClipShape(Kind.INSET, value.inset(x, y, w, h, vw, vh, f, rf), false);
+            case INSET -> new ClipShape(Kind.INSET, value.inset(x, y, w, h), false);
             case CIRCLE -> {
-                float[] d = value.circle(x, y, w, h, vw, vh, f, rf);
+                float[] d = value.circle(x, y, w, h);
                 yield d == null ? null : new ClipShape(Kind.CIRCLE, d, false);
             }
             case ELLIPSE -> {
-                float[] d = value.ellipse(x, y, w, h, vw, vh, f, rf);
+                float[] d = value.ellipse(x, y, w, h);
                 yield d == null ? null : new ClipShape(Kind.ELLIPSE, d, false);
             }
             case POLYGON -> {
-                float[] p = value.polygon(x, y, w, h, vw, vh, f, rf);
+                float[] p = value.polygon(x, y, w, h);
                 List<float[]> points = new ArrayList<>(p.length / 2);
                 for (int i = 0; i + 1 < p.length; i += 2) points.add(new float[]{p[i], p[i + 1]});
                 yield new ClipShape(Kind.POLYGON, PathEdges.edges(List.of(points)), value.evenOdd());
             }
             case PATH -> path(value.pathEdges(), value.evenOdd(), x, y);
             case SHAPE -> {
-                float[] e = value.shapeEdges(x, y, w, h, vw, vh, f, rf);
+                float[] e = value.shapeEdges(x, y, w, h);
                 // 辺の無い図形（点だけ・線だけ）は面積 0 で全てを切る
                 yield e == null ? null : e.length == 0 ? new ClipShape(Kind.INSET, new float[12], false) : new ClipShape(Kind.POLYGON, e, value.evenOdd());
             }

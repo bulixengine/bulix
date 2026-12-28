@@ -51,8 +51,8 @@ class SoleIdentTest {
         assertEquals(MaskComposites.SUBTRACT, MaskComposites.op(MaskComposites.parse("Subtract"), 0, 2));
         assertEquals(MaskComposites.ADD, MaskComposites.op(MaskComposites.parse("subtract intersect"), 0, 2), "2 語の合成は既定の add");
 
-        assertArrayEquals(new float[]{0.5f, 0f}, TransformOrigin.parse("TOP").fractions(100, 100, 800, 600, 16, 16), 1e-6f,
+        assertArrayEquals(new float[]{0.5f, 0f}, TransformOrigin.parse("TOP").fractions(100, 100), 1e-6f,
                 "大文字の top も縦の位置");
-        assertArrayEquals(new float[]{0f, 1f}, TransformOrigin.parse("Bottom LEFT").fractions(100, 100, 800, 600, 16, 16), 1e-6f);
+        assertArrayEquals(new float[]{0f, 1f}, TransformOrigin.parse("Bottom LEFT").fractions(100, 100), 1e-6f);
     }
 }

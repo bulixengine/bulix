@@ -18,36 +18,39 @@ import io.github.bulixengine.core.text.model.*;
 
 public class CssParserGoldenTest {
 
+    /** 値を要素の基準で px にし（算出の段）、割合の基準 {@code pct} で解く（後の段）。 */
+    private static float dim(String value, float pct, float vw, float vh, float font, float rootFont) {
+        return LengthResolver.compile(LengthUnits.computed(value, UnitBasis.of(vw, vh, font, rootFont))).resolve(pct);
+    }
+
     @Test
     public void testParseDim() {
         // 各種単位が現状どのようにピクセル値へ変換されているかの固定
-        assertEquals(50, LengthResolver.parseDim("50px", 100, 1920, 1080));
-        assertEquals(50, LengthResolver.parseDim("50%", 100, 1920, 1080));
+        assertEquals(50, dim("50px", 100, 1920, 1080, 16, 16));
+        assertEquals(50, dim("50%", 100, 1920, 1080, 16, 16));
 
         // vh, vw はビューポート基準
-        assertEquals(192, LengthResolver.parseDim("10vw", 100, 1920, 1080));
-        assertEquals(108, LengthResolver.parseDim("10vh", 100, 1920, 1080));
+        assertEquals(192, dim("10vw", 100, 1920, 1080, 16, 16));
+        assertEquals(108, dim("10vh", 100, 1920, 1080, 16, 16));
 
         // 失敗時フォールバック (0)
-        assertEquals(0, LengthResolver.parseDim("invalid", 100, 1920, 1080));
-        assertEquals(0, LengthResolver.parseDim("auto", 100, 1920, 1080));
+        assertEquals(0, dim("invalid", 100, 1920, 1080, 16, 16));
+        assertEquals(0, dim("auto", 100, 1920, 1080, 16, 16));
     }
 
     @Test
     public void testEmIsElementRelativeAndRemIsRootRelative() {
         // フェーズ2: em は要素のフォントサイズ、rem はルートのフォントサイズを基準にする
-        assertEquals(40, LengthResolver.parseDim("2em", 100, 1920, 1080, 20.0f, 16.0f));
-        assertEquals(32, LengthResolver.parseDim("2rem", 100, 1920, 1080, 20.0f, 16.0f));
+        assertEquals(40, dim("2em", 100, 1920, 1080, 20.0f, 16.0f));
+        assertEquals(32, dim("2rem", 100, 1920, 1080, 20.0f, 16.0f));
 
-        // 引数省略時は双方 16px 相当
-        assertEquals(32, LengthResolver.parseDim("2em", 100, 1920, 1080));
     }
 
     @Test
     public void testCalcAndClamp() {
-        assertEquals(60, LengthResolver.parseDim("calc(100% - 40px)", 100, 1920, 1080));
-        assertEquals(50, LengthResolver.parseDim("clamp(10px, 100%, 50px)", 200, 1920, 1080));
-        assertEquals(10, LengthResolver.parseDim("clamp(10px, 100%, 50px)", 5, 1920, 1080));
+        assertEquals(60, dim("calc(100% - 40px)", 100, 1920, 1080, 16, 16));
+        assertEquals(50, dim("clamp(10px, 100%, 50px)", 200, 1920, 1080, 16, 16));
+        assertEquals(10, dim("clamp(10px, 100%, 50px)", 5, 1920, 1080, 16, 16));
     }
 
     @Test
@@ -70,15 +73,15 @@ public class CssParserGoldenTest {
         ComputedStyle s = StyleResolver.finalizeComputedStyle(raw, null, null);
         Style st = s.typed();
 
-        assertEquals(1, st.boxPx(st.box.marginTop, 100, 1920, 1080));
-        assertEquals(2, st.boxPx(st.box.marginRight, 100, 1920, 1080));
-        assertEquals(3, st.boxPx(st.box.marginBottom, 100, 1920, 1080));
-        assertEquals(4, st.boxPx(st.box.marginLeft, 100, 1920, 1080));
+        assertEquals(1, st.boxPx(st.box.marginTop, 100));
+        assertEquals(2, st.boxPx(st.box.marginRight, 100));
+        assertEquals(3, st.boxPx(st.box.marginBottom, 100));
+        assertEquals(4, st.boxPx(st.box.marginLeft, 100));
 
-        assertEquals(5, st.boxPx(st.box.paddingTop, 100, 1920, 1080));
-        assertEquals(5, st.boxPx(st.box.paddingRight, 100, 1920, 1080));
-        assertEquals(5, st.boxPx(st.box.paddingBottom, 100, 1920, 1080));
-        assertEquals(5, st.boxPx(st.box.paddingLeft, 100, 1920, 1080));
+        assertEquals(5, st.boxPx(st.box.paddingTop, 100));
+        assertEquals(5, st.boxPx(st.box.paddingRight, 100));
+        assertEquals(5, st.boxPx(st.box.paddingBottom, 100));
+        assertEquals(5, st.boxPx(st.box.paddingLeft, 100));
     }
 
     @Test
@@ -91,8 +94,8 @@ public class CssParserGoldenTest {
         ComputedStyle s = StyleResolver.finalizeComputedStyle(raw, null, null);
         Style st = s.typed();
 
-        assertEquals(99, st.boxPx(st.box.marginLeft, 100, 1920, 1080));
-        assertEquals(10, st.boxPx(st.box.marginTop, 100, 1920, 1080));
+        assertEquals(99, st.boxPx(st.box.marginLeft, 100));
+        assertEquals(10, st.boxPx(st.box.marginTop, 100));
     }
 
     @Test

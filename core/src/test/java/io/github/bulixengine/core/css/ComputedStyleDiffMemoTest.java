@@ -16,7 +16,7 @@ class ComputedStyleDiffMemoTest {
             {"color", "red", "blue", "#112233"},
             {"background-color", "white", "black", "#eee"},
             {"font-size", "12px", "14px", "20px"},
-            {"margin-top", "0", "4px", "1em"},
+            {"margin-top", "0", "4px", "calc(50% - 5px)"},
             {"display", "block", "inline", "flex"},
             {"opacity", "1", "0.5", "0"},
             {"width", "10px", "50%", "auto"},

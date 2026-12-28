@@ -74,15 +74,14 @@ public record TransformOrigin(String text, LengthResolver.CompiledLength x, Leng
 
     /**
      * 箱の幅 {@code width}・高さ {@code height} に対する割合 {@code {x, y}}。長さは寸法で割り、寸法が 0 なら 0。
-     * {@code vw}・{@code vh} はビューポート、字の大きさは算出で解いた残りの式のため。
      */
-    public float[] fractions(float width, float height, float vw, float vh, float fontPx, float rootFontPx) {
-        return new float[]{fraction(x, width, vw, vh, fontPx, rootFontPx), fraction(y, height, vw, vh, fontPx, rootFontPx)};
+    public float[] fractions(float width, float height) {
+        return new float[]{fraction(x, width), fraction(y, height)};
     }
 
-    private static float fraction(LengthResolver.CompiledLength c, float size, float vw, float vh, float fontPx, float rootFontPx) {
+    private static float fraction(LengthResolver.CompiledLength c, float size) {
         if (c.unit() == LengthResolver.Unit.PERCENT) return c.value() / 100f;
-        return size > 0 ? c.resolve(size, vw, vh, fontPx, rootFontPx) / size : 0f;
+        return size > 0 ? c.resolve(size) / size : 0f;
     }
 
     /** 算出値の書き方（宣言の書き方のまま）。 */

@@ -4,6 +4,7 @@ import io.github.bulixengine.core.css.CssExprs;
 import io.github.bulixengine.core.css.CssLength;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.model.Position;
+import io.github.bulixengine.core.layout.fragment.UsedEdges;
 
 /**
  * {@code position: sticky} の貼り付き制約（M3b-2）。スクロール量に依らない静的な値だけを保持し、
@@ -12,18 +13,15 @@ import io.github.bulixengine.core.css.model.Position;
 public final class StickyConstraint {
     public final long top, right, bottom, left;
     public final CssExprs exprs;
-    public final float fontSize, rootFontSizePx;
     public final float mT, mR, mB, mL;
 
     public StickyConstraint(long top, long right, long bottom, long left, CssExprs exprs,
-                            float fontSize, float rootFontSizePx, float mT, float mR, float mB, float mL) {
+                            float mT, float mR, float mB, float mL) {
         this.top = top;
         this.right = right;
         this.bottom = bottom;
         this.left = left;
         this.exprs = exprs;
-        this.fontSize = fontSize;
-        this.rootFontSizePx = rootFontSizePx;
         this.mT = mT;
         this.mR = mR;
         this.mB = mB;
@@ -31,11 +29,11 @@ public final class StickyConstraint {
     }
 
     /** {@code style} が {@code position: sticky} なら制約を作る。そうでなければ {@code null}。 */
-    public static StickyConstraint of(Style style, float mT, float mR, float mB, float mL) {
+    public static StickyConstraint of(Style style, UsedEdges edges) {
         if (style == null || style.box.position != Position.STICKY) return null;
         return new StickyConstraint(
                 style.box.top, style.box.right, style.box.bottom, style.box.left, style.box.exprs,
-                style.inherited.fontSize, style.inherited.rootFontSizePx, mT, mR, mB, mL);
+                edges.mT(), edges.mR(), edges.mB(), edges.mL());
     }
 
     /** 上の inset だけを持つ単純な sticky か（中身を 1 つの節にまとめたスクロールコンテナの中の sticky。走査の {@code WalkSupport#scrollsAsOneNode}）。 */
@@ -47,8 +45,8 @@ public final class StickyConstraint {
     }
 
     /** 上の inset の解決済み px 値。 */
-    public float topPx(float portH, float vw, float vh) {
-        return CssLength.resolve(top, exprs, portH, fontSize, rootFontSizePx, vw, vh);
+    public float topPx(float portH) {
+        return CssLength.resolve(top, exprs, portH);
     }
 
     /**
@@ -64,21 +62,20 @@ public final class StickyConstraint {
      */
     public float[] offset(float bx, float by, float w, float h,
                           float portX, float portY, float portW, float portH,
-                          float cbLeft, float cbTop, float cbRight, float cbBottom,
-                          float vw, float vh) {
+                          float cbLeft, float cbTop, float cbRight, float cbBottom) {
         float dx = 0f, dy = 0f;
         if (!CssLength.isAutoOrUndeclared(top)) {
-            float limit = portY + CssLength.resolve(top, exprs, portH, fontSize, rootFontSizePx, vw, vh);
+            float limit = portY + CssLength.resolve(top, exprs, portH);
             dy = topDy(by, limit, cbBottom, h, mB);
         } else if (!CssLength.isAutoOrUndeclared(bottom)) {
-            float limit = portY + portH - CssLength.resolve(bottom, exprs, portH, fontSize, rootFontSizePx, vw, vh);
+            float limit = portY + portH - CssLength.resolve(bottom, exprs, portH);
             if (by + h > limit) dy = -Math.max(0f, Math.min(by + h - limit, by - mT - cbTop));
         }
         if (!CssLength.isAutoOrUndeclared(left)) {
-            float limit = portX + CssLength.resolve(left, exprs, portW, fontSize, rootFontSizePx, vw, vh);
+            float limit = portX + CssLength.resolve(left, exprs, portW);
             if (bx < limit) dx = Math.max(0f, Math.min(limit - bx, cbRight - (bx + w + mR)));
         } else if (!CssLength.isAutoOrUndeclared(right)) {
-            float limit = portX + portW - CssLength.resolve(right, exprs, portW, fontSize, rootFontSizePx, vw, vh);
+            float limit = portX + portW - CssLength.resolve(right, exprs, portW);
             if (bx + w > limit) dx = -Math.max(0f, Math.min(bx + w - limit, bx - mL - cbLeft));
         }
         return dx == 0f && dy == 0f ? null : new float[]{dx, dy};

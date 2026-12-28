@@ -24,7 +24,7 @@ class BorderImageEdgesTest {
     private static List<BorderImage.Cell> cells(String style, float w, float h) {
         ComputedStyle s = find(TestBoxes.layout("<html style='font-size:20px'><div id=b style='border:18px solid;"
                 + "border-image-source:url(d.png);border-image-slice:27;" + style + "'></div>", 400, 300), "b").style();
-        return BorderImage.cells(s, 81, 81, 0, 0, w, h, BORDER, 400, 300);
+        return BorderImage.cells(s, 81, 81, 0, 0, w, h, BORDER);
     }
 
     @Test
@@ -36,10 +36,10 @@ class BorderImageEdgesTest {
         assertEquals(BorderImageEdges.Kind.LENGTH, e.edge(3).kind());
         BorderImageEdges two = BorderImageEdges.parse("1 calc(5px + 10%)");
         assertEquals(two.edge(1), two.edge(3), "2 値の右は左にも");
-        assertEquals(15f, two.edge(1).resolve(18, 100, 0, 400, 300, 16, 16), 1e-4f, "calc() は 1 つの値");
+        assertEquals(15f, two.edge(1).resolve(18, 100, 0), 1e-4f, "calc() は 1 つの値");
         BorderImageEdges fill = BorderImageEdges.parse("FILL 27");
         assertTrue(fill.fill(), "fill は前にも書ける（大文字も）");
-        assertEquals(27f, fill.edge(2).resolve(1, 81, 0, 400, 300, 16, 16), 1e-4f);
+        assertEquals(27f, fill.edge(2).resolve(1, 81, 0), 1e-4f);
         assertSame(BorderImageEdges.WIDTH, BorderImageEdges.or(BorderImageEdges.parse("1 bogus"), BorderImageEdges.WIDTH), "読めない値は既定値");
     }
 

@@ -5,6 +5,7 @@ import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.box.BoxRole;
 import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.TabSize;
+import io.github.bulixengine.core.css.CssLength;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.StyleFacts;
 import io.github.bulixengine.core.css.model.PropertyKeywords;
@@ -121,7 +122,7 @@ public final class InlineFlow {
         FontStyle fs = f.fontStyle;
         return switch (f.lineHeightKind) {
             case ComputedStyle.LH_PX -> LayoutUnit.snap(f.lineHeightValue);
-            case ComputedStyle.LH_PERCENT, ComputedStyle.LH_EM, ComputedStyle.LH_NUMBER -> LayoutUnit.snap(f.lineHeightValue * fs.fontSizePx());
+            case ComputedStyle.LH_NUMBER -> LayoutUnit.snap(f.lineHeightValue * fs.fontSizePx());
             default -> LayoutUnit.snap(face.normalLineHeight(fs));
         };
     }
@@ -144,7 +145,7 @@ public final class InlineFlow {
     static float textIndent(Style st, float availW, LayoutSession s) {
         long v = st.inherited.textIndent;
         if (!io.github.bulixengine.core.css.CssLength.isDeclared(v) || io.github.bulixengine.core.css.CssLength.isKeyword(v)) return 0;
-        return LayoutUnit.snap(st.px(v, st.inherited.exprs, Float.isFinite(availW) ? availW : 0, s.viewportW(), s.viewportH()));
+        return LayoutUnit.snap(CssLength.resolve(v, st.inherited.exprs, Float.isFinite(availW) ? availW : 0));
     }
 
     /** {@code from} より後ろで最初の折り返し候補の位置（無ければ {@code to}）。 */
@@ -190,7 +191,7 @@ public final class InlineFlow {
     static float tabWidth(TextRun.Metrics m, Style container, LayoutSession s) {
         TabSize ts = m.style().inherited.tabSize;
         float space = TextRun.spaceWidth(container, s.face(container), s);
-        return ts == null ? 8 * space : ts.px(space, s.viewportW(), s.viewportH(), m.fs().fontSizePx(), m.style().inherited.rootFontSizePx);
+        return ts == null ? 8 * space : ts.px(space);
     }
 
     /**

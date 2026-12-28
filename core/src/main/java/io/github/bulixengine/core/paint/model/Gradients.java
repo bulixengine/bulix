@@ -52,8 +52,7 @@ public final class Gradients {
      * 円錐の角度は読んだときに割合（360° が 1）にしてあるので、円錐は {@code length} を使わない。
      * @param currentColor 素の {@code currentcolor} の停止点の色（要素の {@code color}）
      */
-    public static ResolvedStops resolveStops(List<ColorStop> stops, float length, int currentColor, float rootW, float rootH,
-                                      float fontSize, float rootFontSize) {
+    public static ResolvedStops resolveStops(List<ColorStop> stops, float length, int currentColor) {
         // 停止点の位置は箱の寸法で決まるので呼ぶたびに解く（M3f-3。以前はプロセスで共有する 1 枠の記憶 STOPS_MEMO に覚えていた）。
         // 箱詰めの一覧を使わず、停止点の数で決まる大きさの配列だけを確保する
         int cap = 0;
@@ -67,13 +66,13 @@ public final class Gradients {
         int n = 0;
         for (ColorStop stop : stops) {
             if (stop.hint()) {
-                if (n > 0) hintAfter[n - 1] = stop.fraction(false, length, rootW, rootH, fontSize, rootFontSize);
+                if (n > 0) hintAfter[n - 1] = stop.fraction(false, length);
                 continue;
             }
             sources[n] = stop;
             colorArray[n] = stop.color(currentColor);
             if (stop.has(false)) {
-                positions[n] = stop.fraction(false, length, rootW, rootH, fontSize, rootFontSize);
+                positions[n] = stop.fraction(false, length);
                 given[n] = true;
             }
             n++;
@@ -81,7 +80,7 @@ public final class Gradients {
                 // 1 つの停止点から作った 2 つの間にヒントは入らない（ヒントは元の停止点の後ろ）
                 sources[n] = stop;
                 colorArray[n] = colorArray[n - 1];
-                positions[n] = stop.fraction(true, length, rootW, rootH, fontSize, rootFontSize);
+                positions[n] = stop.fraction(true, length);
                 given[n] = true;
                 n++;
             }
@@ -181,9 +180,8 @@ public final class Gradients {
      * 1 つの多段の記述（{@link ShaderGradient}）にする。帯や格子に刻まないので、継ぎ目も段もない。null は描くものがない（タイルの大きさが 0、
      * 線の長さが 0）。
      */
-    public static ShaderGradient shaderGradient(Gradient g, float x, float y, float w, float h, float rootW, float rootH, float fontSize,
-                                                float rootFontSize) {
-        return shaderGradient(g, x, y, w, h, INITIAL_COLOR, 0f, 0f, rootW, rootH, fontSize, rootFontSize);
+    public static ShaderGradient shaderGradient(Gradient g, float x, float y, float w, float h) {
+        return shaderGradient(g, x, y, w, h, INITIAL_COLOR, 0f, 0f);
     }
 
     /** {@code color} の初期値（{@code currentcolor} の停止点を要素の色なしで解くとき）。 */
@@ -193,8 +191,7 @@ public final class Gradients {
      * 座標オフセット {@code (offX, offY)} を直接反映したシェーダー記述を返す（{@code offset} 再確保を避ける）。{@code currentColor} は素の
      * {@code currentcolor} の停止点の色（要素の {@code color}）。
      */
-    public static ShaderGradient shaderGradient(Gradient g, float x, float y, float w, float h, int currentColor, float offX, float offY,
-                                                float rootW, float rootH, float fontSize, float rootFontSize) {
+    public static ShaderGradient shaderGradient(Gradient g, float x, float y, float w, float h, int currentColor, float offX, float offY) {
         if (w <= 0 || h <= 0) return null;
         Interpolation space = g.space();
         return switch (g) {
@@ -205,22 +202,22 @@ public final class Gradients {
                 if (Math.abs(cos) < 1e-9) cos = 0;
                 double length = Math.abs(w * sin) + Math.abs(h * cos);
                 if (length <= 0) yield null;
-                ResolvedStops stops = resolveStops(g.stops(), (float) length, currentColor, rootW, rootH, fontSize, rootFontSize);
+                ResolvedStops stops = resolveStops(g.stops(), (float) length, currentColor);
                 double cx = x + w / 2.0, cy = y + h / 2.0;
                 float dx = (float) (sin / length), dy = (float) (-cos / length);
                 float off = (float) ((-cx * sin + cy * cos) / length + 0.5);
                 yield build(ShaderGradient.LINEAR, dx, dy, off, 0f, offX, offY, stops, linear.repeating(), space);
             }
             case RadialGradient radial -> {
-                float[] center = resolveCenter(radial.center(), x, y, w, h, rootW, rootH, fontSize, rootFontSize);
-                float[] radii = radialRadii(radial, x, y, w, h, center[0], center[1], rootW, rootH, fontSize, rootFontSize);
+                float[] center = resolveCenter(radial.center(), x, y, w, h);
+                float[] radii = radialRadii(radial, x, y, w, h, center[0], center[1]);
                 float rx = Math.max(radii[0], 1e-3f), ry = Math.max(radii[1], 1e-3f);
-                ResolvedStops stops = resolveStops(g.stops(), rx, currentColor, rootW, rootH, fontSize, rootFontSize);
+                ResolvedStops stops = resolveStops(g.stops(), rx, currentColor);
                 yield build(ShaderGradient.RADIAL, center[0], center[1], 1f / rx, 1f / ry, offX, offY, stops, radial.repeating(), space);
             }
             case ConicGradient conic -> {
-                float[] center = resolveCenter(conic.center(), x, y, w, h, rootW, rootH, fontSize, rootFontSize);
-                ResolvedStops stops = resolveStops(g.stops(), 1, currentColor, rootW, rootH, fontSize, rootFontSize);
+                float[] center = resolveCenter(conic.center(), x, y, w, h);
+                ResolvedStops stops = resolveStops(g.stops(), 1, currentColor);
                 float from = (float) (conic.from() / 360.0);
                 yield build(ShaderGradient.CONIC, center[0], center[1], from, 0f, offX, offY, stops, conic.repeating(), space);
             }
@@ -233,10 +230,9 @@ public final class Gradients {
      * で解き、画素の中心の色を {@link ShaderGradient#position}・{@link ShaderGradient#colorAt}（CPU の描画器と同じ式）で求める。塗るものが
      * 無ければ null。
      */
-    public static Pixmap tile(Gradient g, float tileW, float tileH, int pxW, int pxH, int currentColor, float vw, float vh,
-                              float fontPx, float rootFontPx) {
+    public static Pixmap tile(Gradient g, float tileW, float tileH, int pxW, int pxH, int currentColor) {
         if (g == null || pxW <= 0 || pxH <= 0) return null;
-        ShaderGradient s = shaderGradient(g, 0f, 0f, tileW, tileH, currentColor, 0f, 0f, vw, vh, fontPx, rootFontPx);
+        ShaderGradient s = shaderGradient(g, 0f, 0f, tileW, tileH, currentColor, 0f, 0f);
         if (s == null) return null;
         Pixmap p = new Pixmap(pxW, pxH);
         int[] px = p.pixels();
@@ -345,11 +341,9 @@ public final class Gradients {
     }
 
     /** 終点の半径（横・縦）。円は同じ値（§3.2.3）。 */
-    public static float[] radialRadii(RadialGradient g, float x, float y, float w, float h, float cx, float cy, float rootW,
-                                      float rootH,
-                                       float fontSize, float rootFontSize) {
+    public static float[] radialRadii(RadialGradient g, float x, float y, float w, float h, float cx, float cy) {
         Extent extent = g.extent();
-        if (extent == null) return g.radii(w, h, rootW, rootH, fontSize, rootFontSize);
+        if (extent == null) return g.radii(w, h);
         boolean closest = extent == Extent.CLOSEST_SIDE || extent == Extent.CLOSEST_CORNER;
         float left = cx - x, right = x + w - cx;
         float top = cy - y, bottom = y + h - cy;
@@ -391,9 +385,8 @@ public final class Gradients {
      * {@code at <position>}（放射・円錐の中心）をタイル {@code (x, y, w, h)} の中の座標にする。% はタイルの幅・高さに対する割合、{@code right}・{@code bottom} からの
      * ずれは終わりの辺から測る（{@link LayerPositions.Axis#resolve} に余白としてタイルの大きさを渡す）。
      */
-    public static float[] resolveCenter(LayerPositions.Position center, float x, float y, float w, float h, float rootW, float rootH,
-                                        float fontSize, float rootFontSize) {
-        return new float[]{x + center.x().resolve(w, rootW, rootH, fontSize, rootFontSize),
-                y + center.y().resolve(h, rootW, rootH, fontSize, rootFontSize)};
+    public static float[] resolveCenter(LayerPositions.Position center, float x, float y, float w, float h) {
+        return new float[]{x + center.x().resolve(w),
+                y + center.y().resolve(h)};
     }
 }

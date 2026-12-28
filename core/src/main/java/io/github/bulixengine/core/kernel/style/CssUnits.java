@@ -177,12 +177,6 @@ public final class CssUnits {
         }
     }
 
-    /** 寸法の字句 {@code text}（前後の空白を除いた）の単位。単位が無い・知らない単位は null。 */
-    public static Unit unitOf(String text) {
-        int at = unitStart(text);
-        return at > 0 && at < text.length() ? of(text, at, text.length()) : null;
-    }
-
     /** 単位の名前（大文字小文字を問わない）の単位。知らない単位は null。 */
     public static Unit of(String unit) {
         if (unit == null) return null;
@@ -213,12 +207,6 @@ public final class CssUnits {
         return u != null && u.category == Category.ANGLE ? n * u.factor : null;
     }
 
-    /** 絶対長さ（{@code px}・{@code in}・{@code cm} ほか）の値を px にする。絶対長さの単位でなければ NaN（字・ビューポートに依る長さを含む）。 */
-    public static double absolutePx(double n, String unit) {
-        Unit u = of(unit);
-        return u != null && u.category == Category.LENGTH && u.isAbsolute() ? n * u.factor : Double.NaN;
-    }
-
     /** 角度の値をラジアンにする。角度の単位でなければ NaN。 */
     public static double radians(double n, String unit) {
         Double d = degrees(n, unit);
@@ -238,14 +226,9 @@ public final class CssUnits {
     }
 
 
-    /** 算出の値で px へ置き換える長さの単位か（字・根の字・コンテナ・絶対長さ。px とビューポートの単位はレイアウトが解く）。 */
+    /** 算出の値で px へ置き換える長さの単位か（px のほかの全ての長さの単位。M9-9A: ビューポートの単位も後の段へ渡さない）。 */
     public static boolean replacedAtComputedTime(Unit u) {
-        if (u == null || u.category != Category.LENGTH) return false;
-        return switch (u.basis) {
-            case FONT, ROOT_FONT, CONTAINER -> true;
-            case ABSOLUTE -> u != Unit.PX;
-            case VIEWPORT -> u.axis == Axis.INLINE || u.axis == Axis.BLOCK; // 書字方向で vw・vh へ（M8-4 ①）
-        };
+        return u != null && u.category == Category.LENGTH && u != Unit.PX;
     }
 
     /**
@@ -258,17 +241,6 @@ public final class CssUnits {
             case INLINE -> vertical ? Axis.HEIGHT : Axis.WIDTH;
             case BLOCK -> vertical ? Axis.WIDTH : Axis.HEIGHT;
             default -> axis;
-        };
-    }
-
-    /** ビューポートの単位で、軸 {@code axis}（幅・高さ・小さい方・大きい方）を持つ素の単位（{@code vw}・{@code vh}…）。 */
-    public static Unit viewportUnit(Axis axis) {
-        return switch (axis) {
-            case WIDTH -> Unit.VW;
-            case HEIGHT -> Unit.VH;
-            case MIN -> Unit.VMIN;
-            case MAX -> Unit.VMAX;
-            default -> throw new IllegalArgumentException(axis.name());
         };
     }
 }

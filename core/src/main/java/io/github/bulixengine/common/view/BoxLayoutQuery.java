@@ -131,7 +131,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
                 box.pL(), box.pT(), box.pR(), box.pB(),
                 box.mL(), box.mT(), box.mR(), box.mB(),
                 box.scrollWidth(), box.scrollHeight(),
-                box.style() != null && box.style().facts().borderBox, box.isScrollContainer(), clips(box), box.isCollapsedTable(), offsetParent);
+                box.style() != null && box.style().facts().borderBox, box.isScrollContainer(), clips(box), box.hasUsedEdges(), box.isCollapsedTable(), offsetParent);
     }
 
     /**

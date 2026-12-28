@@ -14,9 +14,9 @@ import io.github.bulixengine.core.paint.scene.SceneLocation;
 public final class ViewportSpace {
     private ViewportSpace() { }
 
-    private static float width(SceneLayer l) { return l.w - l.bL - l.bR - l.pL - l.pR; }
+    private static float width(SceneLayer l) { return l.w - l.bL() - l.bR() - l.pL() - l.pR(); }
 
-    private static float height(SceneLayer l) { return l.h - l.bT - l.bB - l.pT - l.pB; }
+    private static float height(SceneLayer l) { return l.h - l.bT() - l.bB() - l.pT() - l.pB(); }
 
     private static SceneLocation locate(EngineView view, SceneViewport v) {
         SceneLocation at = v.element().hasNodeId() ? view.locate(v.element()) : null;
@@ -35,7 +35,7 @@ public final class ViewportSpace {
         SceneLocation at = f == null ? null : locate(view, v);
         if (at == null) return null;
         SceneLayer l = at.layer();
-        double[] xs = {at.x() + l.bL + l.pL + (nx + 1) / 2 * width(l)}, ys = {at.y() + l.bT + l.pT + (1 - ny) / 2 * height(l)};
+        double[] xs = {at.x() + l.bL() + l.pL() + (nx + 1) / 2 * width(l)}, ys = {at.y() + l.bT() + l.pT() + (1 - ny) / 2 * height(l)};
         for (HtmlNode a = v.element(); a != null; ) {
             BoxLayoutQuery.transform(f, a, xs, ys);
             a = a.is(ElementRole.SCENE_PANEL) ? BoxLayoutQuery.leavePanel(f, a, xs, ys) : a.parent();
@@ -49,6 +49,6 @@ public final class ViewportSpace {
         SceneHit in = at == null ? null : SceneHitTest.localCoords(view.scene(), view.hitTestContext(), v.element(), v.element().nodeId(), x, y);
         if (in == null) return null;
         SceneLayer l = at.layer();
-        return new double[] {2 * (in.localX() - l.bL - l.pL) / width(l) - 1, 1 - 2 * (in.localY() - l.bT - l.pT) / height(l)};
+        return new double[] {2 * (in.localX() - l.bL() - l.pL()) / width(l) - 1, 1 - 2 * (in.localY() - l.bT() - l.pT()) / height(l)};
     }
 }

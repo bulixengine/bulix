@@ -185,16 +185,6 @@ public final class CssKeywords {
 
     /** {@code container-type}。{@code size} は両軸、{@code inline-size} は横軸の containment を伴う。 */
     public enum ContainerType implements Keyword {
-        NORMAL, SIZE, INLINE_SIZE;
-
-        /** 横軸の寸法が内容で決まらない（containment がある）か。 */
-        public boolean containsInlineSize() {
-            return this != NORMAL;
-        }
-
-        /** 縦軸の寸法が内容で決まらないか。 */
-        public boolean containsBlockSize() {
-            return this == SIZE;
-        }
+        NORMAL, SIZE, INLINE_SIZE
     }
 }

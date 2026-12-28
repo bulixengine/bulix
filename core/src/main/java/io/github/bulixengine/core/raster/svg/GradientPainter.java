@@ -15,9 +15,7 @@ public interface GradientPainter {
 
     /**
      * 勾配 {@code g} を、{@code tileW × tileH}（CSS px）のタイルとして {@code pxW × pxH} の画素に塗る（事前乗算）。
-     * {@code currentColor} は素の {@code currentcolor} の停止点の色、{@code vw}・{@code vh}・{@code fontPx}・{@code rootFontPx} は長さの単位の基準。
-     * 塗るものが無ければ null。
+     * {@code currentColor} は素の {@code currentcolor} の停止点の色。塗るものが無ければ null。
      */
-    Pixmap tile(Gradient g, float tileW, float tileH, int pxW, int pxH, int currentColor, float vw, float vh, float fontPx,
-                float rootFontPx);
+    Pixmap tile(Gradient g, float tileW, float tileH, int pxW, int pxH, int currentColor);
 }

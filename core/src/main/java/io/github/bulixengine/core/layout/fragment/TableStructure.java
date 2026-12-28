@@ -21,7 +21,7 @@ final class TableStructure {
         final BoxNode box;
         final int row, col, colSpan, rowSpan;
         /** 枠線を重ねる表なら表が決めた使う枠線（{@link TableBorders}。分離した表は null）。 */
-        TableBorders.Edges borders;
+        Edges borders;
 
         Cell(BoxNode box, int row, int col, int colSpan, int rowSpan) {
             this.box = box;

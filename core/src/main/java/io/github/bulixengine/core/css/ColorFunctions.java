@@ -146,7 +146,7 @@ final class ColorFunctions {
             if (v.size() != 1) return null;
             ComponentValue only = v.getFirst();
             if (only instanceof CssSyntax.Function f) {
-                LengthResolver.Quantity q = LengthResolver.evaluateMath(f, keywords);
+                LengthResolver.Quantity q = CssMath.evaluate(f, CssMath.Env.typeCheck(keywords));
                 return q == null ? null : fromQuantity(q, kind, percentOf);
             }
             Token t = CssSyntax.tokenOf(only);

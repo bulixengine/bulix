@@ -73,8 +73,8 @@ final class SvgPaintServers {
         double bw = bbox == null ? 0 : bbox[2] - bbox[0], bh = bbox == null ? 0 : bbox[3] - bbox[1];
         if ((box || contentBox && vb == null) && !(bw > 0 && bh > 0)) return null;
         double refW = box ? 1 : r.vpW, refH = box ? 1 : r.vpH;
-        double x = SvgRenderer.length(inherited(p, "x"), 0, refW), y = SvgRenderer.length(inherited(p, "y"), 0, refH);
-        double w = SvgRenderer.length(inherited(p, "width"), 0, refW), h = SvgRenderer.length(inherited(p, "height"), 0, refH);
+        double x = SvgUnits.length(inherited(p, "x"), 0, refW), y = SvgUnits.length(inherited(p, "y"), 0, refH);
+        double w = SvgUnits.length(inherited(p, "width"), 0, refW), h = SvgUnits.length(inherited(p, "height"), 0, refH);
         if (box) {
             x = bbox[0] + x * bw;
             y = bbox[1] + y * bh;
@@ -145,14 +145,14 @@ final class SvgPaintServers {
         CanvasGradient grad;
         if (g.tag.equals("lineargradient")) {
             grad = CanvasGradient.linear(
-                    SvgRenderer.length(inherited(g, "x1"), 0, refW), SvgRenderer.length(inherited(g, "y1"), 0, refH),
-                    SvgRenderer.length(inherited(g, "x2"), objectBox ? 1 : refW, refW), SvgRenderer.length(inherited(g, "y2"), 0, refH));
+                    SvgUnits.length(inherited(g, "x1"), 0, refW), SvgUnits.length(inherited(g, "y1"), 0, refH),
+                    SvgUnits.length(inherited(g, "x2"), objectBox ? 1 : refW, refW), SvgUnits.length(inherited(g, "y2"), 0, refH));
         } else {
-            double cx = SvgRenderer.length(inherited(g, "cx"), objectBox ? 0.5 : refW / 2, refW);
-            double cy = SvgRenderer.length(inherited(g, "cy"), objectBox ? 0.5 : refH / 2, refH);
-            double radius = SvgRenderer.length(inherited(g, "r"), objectBox ? 0.5 : Math.min(refW, refH) / 2, Math.min(refW, refH));
-            double fx = inherited(g, "fx") == null ? cx : SvgRenderer.length(inherited(g, "fx"), cx, refW);
-            double fy = inherited(g, "fy") == null ? cy : SvgRenderer.length(inherited(g, "fy"), cy, refH);
+            double cx = SvgUnits.length(inherited(g, "cx"), objectBox ? 0.5 : refW / 2, refW);
+            double cy = SvgUnits.length(inherited(g, "cy"), objectBox ? 0.5 : refH / 2, refH);
+            double radius = SvgUnits.length(inherited(g, "r"), objectBox ? 0.5 : Math.min(refW, refH) / 2, Math.min(refW, refH));
+            double fx = inherited(g, "fx") == null ? cx : SvgUnits.length(inherited(g, "fx"), cx, refW);
+            double fy = inherited(g, "fy") == null ? cy : SvgUnits.length(inherited(g, "fy"), cy, refH);
             grad = CanvasGradient.radial(fx, fy, 0, cx, cy, Math.max(0, radius));
         }
         double last = 0;

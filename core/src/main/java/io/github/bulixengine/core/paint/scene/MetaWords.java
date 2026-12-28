@@ -15,8 +15,8 @@ import io.github.bulixengine.core.paint.model.TextProps;
  * 命令のメタ（生成器の入力 {@link RenderMeta}）と部品の付帯情報（{@link DrawOpsBuilder.Hints}）を {@link DrawOps} の語に詰める・読む
  * （M3b-4c-1c。計画書 §1.6 決定 S。M3b-4.30d で付帯情報のオブジェクト {@code RenderHints} を消し、付帯情報も語に直接書く）。
  *
- * <p>メタは箱ごとに作られ、層の中の命令が共有する。層の列の末尾に、層の中で別のメタを 1 つずつ並べる: 印の語・固定の 5 語（書体の高さ・
- * ベースライン・行の高さ・変形の原点 2 つ）と、有る欄だけの語（クリップ・角丸・円・角丸の枠の参照、親の錨の ID の参照と鍵の 2 語、
+ * <p>メタは箱ごとに作られ、層の中の命令が共有する。層の列の末尾に、層の中で別のメタを 1 つずつ並べる: 印の語・固定の 4 語（書体の高さ・
+ * ベースライン・変形の原点 2 つ）と、有る欄だけの語（クリップ・角丸・円・角丸の枠の参照、親の錨の ID の参照と鍵の 2 語、
  * 影のぼかし・影の形・グラデーション・遷移の遅れ・緩急・プロパティ・せん断・書体・層の指定）。真偽の欄は印の語のビットだけ。
  * 欄の語は印のビットの順に並び、層の指定がいちばん後ろ（{@link #withLayer} が足す）。</p>
  *
@@ -60,9 +60,9 @@ final class MetaWords {
     /** 画像の画素を混ぜない（{@code image-rendering}。M6f-13）。 */
     static final int PIXELATED = 1 << 23;
 
-    /** 印の語と固定の 5 語（M9-3B ② で、誰も読まない項目の数〈{@code data-count}〉の語を消した）。 */
-    static final int FIXED = 6;
-    /** メタ 1 つの語の数の上限（固定 6 語＋参照 4＋親の錨 3＋付帯情報 12〈BLUR〜POSITION〉＋層 1）。 */
+    /** 印の語と固定の 4 語（誰も読まない語は持たない。M9-3B ② で項目の数〈{@code data-count}〉、M9-9A で行の高さを消した）。 */
+    static final int FIXED = 5;
+    /** メタ 1 つの語の数の上限（固定 5 語＋参照 4＋親の錨 3＋付帯情報 12〈BLUR〜POSITION〉＋層 1）。 */
     static final int MAX_WORDS = FIXED + 4 + 3 + 12 + 1;
 
     /**
@@ -75,9 +75,8 @@ final class MetaWords {
         int fl = m.interactiveState() ? INTERACTIVE : 0;
         a[p + 1] = Float.floatToRawIntBits(m.fontHeight());
         a[p + 2] = Float.floatToRawIntBits(m.baseline());
-        a[p + 3] = Float.floatToRawIntBits(m.lineHeight());
-        a[p + 4] = Float.floatToRawIntBits(m.originX());
-        a[p + 5] = Float.floatToRawIntBits(m.originY());
+        a[p + 3] = Float.floatToRawIntBits(m.originX());
+        a[p + 4] = Float.floatToRawIntBits(m.originY());
         p += FIXED;
         if (m.clipRect() != null) { fl |= CLIP; a[p++] = b.ref(m.clipRect()); }
         if (m.borderRadii() != null) { fl |= RADII; a[p++] = b.ref(m.borderRadii()); }
@@ -147,9 +146,8 @@ final class MetaWords {
         o.mf = fl;
         o.fontHeight = Float.intBitsToFloat(a[p + 1]);
         o.baseline = Float.intBitsToFloat(a[p + 2]);
-        o.lineHeight = Float.intBitsToFloat(a[p + 3]);
-        o.originX = Float.intBitsToFloat(a[p + 4]);
-        o.originY = Float.intBitsToFloat(a[p + 5]);
+        o.originX = Float.intBitsToFloat(a[p + 3]);
+        o.originY = Float.intBitsToFloat(a[p + 4]);
         if ((fl & WORD_FIELDS) == 0) return;
         p += FIXED;
         if ((fl & CLIP) != 0) o.metaClip = (ClipRect) r[a[p++]];

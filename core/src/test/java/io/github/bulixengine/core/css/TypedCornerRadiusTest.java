@@ -22,14 +22,13 @@ class TypedCornerRadiusTest {
 
     @Test
     void cornerRadiusReadsBothAxesOnceAndKnowsWhetherItDependsOnTheBox() {
-        CornerRadius two = CornerRadius.parse("10px 2em");
-        assertTrue(two.fixed(), "px と em は箱の寸法に依らない");
-        assertEquals(10f, two.x(500, 800, 600, 16, 20), 0.001f);
-        assertEquals(32f, two.y(500, 800, 600, 16, 20), 0.001f);
-        CornerRadius one = CornerRadius.parse("1rem");
-        assertEquals(20f, one.y(500, 800, 600, 16, 20), 0.001f, "1 語の角は横と縦が同じ");
+        CornerRadius two = CornerRadius.parse("10px 32px");
+        assertTrue(two.fixed(), "px は箱の寸法に依らない");
+        assertEquals(10f, two.x(500), 0.001f);
+        assertEquals(32f, two.y(500), 0.001f);
+        CornerRadius one = CornerRadius.parse("20px");
+        assertEquals(20f, one.y(500), 0.001f, "1 語の角は横と縦が同じ");
         assertFalse(CornerRadius.parse("50%").fixed());
-        assertFalse(CornerRadius.parse("5vw").fixed());
         assertFalse(CornerRadius.parse("calc(10% + 2px)").fixed(), "式の中の % も箱に依る");
         assertTrue(CornerRadius.parse("calc(1px + 2px)").fixed());
         assertEquals(CornerRadius.parse("4px"), CornerRadius.parse("4px"));
@@ -37,12 +36,12 @@ class TypedCornerRadiusTest {
     }
 
     @Test
-    void stylesResolveTypedCornersAgainstTheBoxAndViewport() {
-        ComputedStyle style = resolve("border-top-left-radius", "calc(50% + 5px) 10vh");
+    void stylesResolveTypedCornersAgainstTheBox() {
+        ComputedStyle style = resolve("border-top-left-radius", "calc(50% + 5px) 20px");
         assertNull(LengthResolver.unscaledCornerRadii(style), "% を含む角は箱の寸法で解く");
-        float[] xy = LengthResolver.cornerRadiiXY(style, 100, 60, 320, 200);
+        float[] xy = LengthResolver.cornerRadiiXY(style, 100, 60);
         assertEquals(55f, xy[0], 0.01f, "横の % は箱の幅");
-        assertEquals(20f, xy[4], 0.01f, "vh はビューポートの高さ");
+        assertEquals(20f, xy[4], 0.01f);
         assertEquals(0f, xy[1], 0.01f);
     }
 
@@ -52,8 +51,8 @@ class TypedCornerRadiusTest {
         float[] unscaled = LengthResolver.unscaledCornerRadii(style);
         assertNotNull(unscaled);
         assertArrayEquals(new float[]{8, 16, 8, 16, 4, 4, 4, 4}, unscaled, 0.01f, "em は算出の段で字の大きさの px");
-        assertSame(unscaled, LengthResolver.cornerRadiiXYShared(style, 100, 100, 320, 200), "収まる箱では縮めない実体を共有する");
-        float[] small = LengthResolver.cornerRadiiXY(style, 12, 100, 320, 200);
+        assertSame(unscaled, LengthResolver.cornerRadiiXYShared(style, 100, 100), "収まる箱では縮めない実体を共有する");
+        float[] small = LengthResolver.cornerRadiiXY(style, 12, 100);
         assertEquals(12f / 24f * 8f, small[0], 0.01f, "隣り合う角の和が辺を越えたら全部に同じ倍率");
         assertEquals(12f / 24f * 4f, small[4], 0.01f);
     }

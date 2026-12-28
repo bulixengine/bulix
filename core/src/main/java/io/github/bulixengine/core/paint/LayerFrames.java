@@ -26,8 +26,7 @@ final class LayerFrames {
         // スクロールできる範囲（scrollWidth・scrollHeight）は子孫の写し方を変えない（スクロール量は別に比べる）。変わると描き直すのは
         // スクロールバーだけなので、枠ではなく溝の帯を足す（{@link SceneDamage}。M3b-4.29。以前は中身が伸びるたびにコンテナを丸ごと描き直した）
         if (sizeMatters && (la.w != lb.w || la.h != lb.h
-                || la.bT != lb.bT || la.bR != lb.bR || la.bB != lb.bB || la.bL != lb.bL
-                || la.pT != lb.pT || la.pR != lb.pR || la.pB != lb.pB || la.pL != lb.pL
+                || !la.edges.sameInset(lb.edges)
                 || !sameClip(la.corners, lb.corners))) return false; // 角丸は両方向を切る箱が子を切る形（M9-1 ⑥）
         return la.flags == lb.flags && la.stackingKind == lb.stackingKind && la.zIndex == lb.zIndex
                 && Objects.equals(la.transform, lb.transform) && sameEffects(la.effects, lb.effects) && sameClip(la.clip, lb.clip)
@@ -62,7 +61,7 @@ final class LayerFrames {
     static float[] windowFor(PlacedLayer b, float[] window) {
         SceneLayer l = b.layer;
         if (!l.clipsDescendants()) return window;
-        float x0 = b.x + l.bL - SceneDamage.PAD, y0 = b.y + l.bT - SceneDamage.PAD, x1 = b.x + l.w - l.bR + SceneDamage.PAD, y1 = b.y + l.h - l.bB + SceneDamage.PAD;
+        float x0 = b.x + l.bL() - SceneDamage.PAD, y0 = b.y + l.bT() - SceneDamage.PAD, x1 = b.x + l.w - l.bR() + SceneDamage.PAD, y1 = b.y + l.h - l.bB() + SceneDamage.PAD;
         if (window != null) {
             x0 = Math.max(x0, window[0]);
             y0 = Math.max(y0, window[1]);

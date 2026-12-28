@@ -30,12 +30,12 @@ public record ObjectPosition(float fx, float ox, float fy, float oy) {
      * {@code rootFontPx}・ビューポート {@code vw}×{@code vh} で余白の一次式に解く。1 つの軸は余白 0 と 100 の位置から係数を求める（% と長さの
      * 和の {@code calc()} はちょうど。% を {@code min()}・{@code max()} に入れた式は、余白 0〜100 の間の直線で近似する）。
      */
-    public static ObjectPosition of(LayerPositions value, float vw, float vh, float fontPx, float rootFontPx) {
+    public static ObjectPosition of(LayerPositions value) {
         if (value == null) return CENTER;
         LayerPositions.Position p = LayerPositions.at(value, 0);
-        float ox = p.x().resolve(0, vw, vh, fontPx, rootFontPx), oy = p.y().resolve(0, vw, vh, fontPx, rootFontPx);
-        float fx = (p.x().resolve(100, vw, vh, fontPx, rootFontPx) - ox) / 100f;
-        float fy = (p.y().resolve(100, vw, vh, fontPx, rootFontPx) - oy) / 100f;
+        float ox = p.x().resolve(0), oy = p.y().resolve(0);
+        float fx = (p.x().resolve(100) - ox) / 100f;
+        float fy = (p.y().resolve(100) - oy) / 100f;
         ObjectPosition out = new ObjectPosition(fx, ox, fy, oy);
         return out.equals(CENTER) ? CENTER : out;
     }

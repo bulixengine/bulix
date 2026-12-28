@@ -42,14 +42,14 @@ final class TextRunPainter {
      */
     private void addTextRun(OpList elements, SceneLayer box, io.github.bulixengine.core.css.ComputedStyle effStyle,
                             String id, float x, float y, float w, float h, String text, int color, int bgColor,
-                            ItemProps events, RenderMeta meta, float baseline, float lineH, int transDur, AnimationSpec colorAnim,
+                            ItemProps events, RenderMeta meta, float baseline, int transDur, AnimationSpec colorAnim,
                             List<BoxDecorations.Shadow> shadows, int run, int wm) {
         if (WritingModes.isVertical(wm) && effStyle != null) {
             addVerticalTextRuns(elements, box, effStyle, id, x, y, w, h, text, color, bgColor, events, meta, baseline, transDur,
                     colorAnim, shadows, wm);
             return;
         }
-        emitTextRun(elements, box, effStyle, id, x, y, w, h, text, color, bgColor, events, meta, baseline, lineH, transDur, colorAnim,
+        emitTextRun(elements, box, effStyle, id, x, y, w, h, text, color, bgColor, events, meta, baseline, transDur, colorAnim,
                 shadows, 0f, run);
     }
 
@@ -112,11 +112,11 @@ final class TextRunPainter {
                 TextProps curText = events.text() != null ? events.text() : TextProps.DEFAULT;
                 upEvents.text(curText.withFeatures(io.github.bulixengine.core.text.model.FontFeatures.vertical(curText.features())));
                 emitTextRun(elements, box, effStyle, id, x + (w - hw) / 2f, sy, hw, len, seg, color, bgColor, upEvents, meta,
-                        base, len, transDur, colorAnim, shadows, 0f, -1);
+                        base, transDur, colorAnim, shadows, 0f, -1);
             } else {
                 float cx = x + w / 2f, cy = sy + len / 2f;
                 emitTextRun(elements, box, effStyle, id, cx - len / 2f, cy - w / 2f, len, w, seg, color, bgColor, events, meta,
-                        baseline, w, transDur, colorAnim, shadows, rot, -1);
+                        baseline, transDur, colorAnim, shadows, rot, -1);
             }
             pos += len;
         }
@@ -124,7 +124,7 @@ final class TextRunPainter {
 
     private void emitTextRun(OpList elements, SceneLayer box, io.github.bulixengine.core.css.ComputedStyle effStyle,
                              String id, float x, float y, float w, float h, String text, int color, int bgColor,
-                             ItemProps events, RenderMeta meta, float baseline, float lineH, int transDur, AnimationSpec colorAnim,
+                             ItemProps events, RenderMeta meta, float baseline, int transDur, AnimationSpec colorAnim,
                              List<BoxDecorations.Shadow> shadows, float rot, int run) {
         for (int i = shadows.size() - 1; i >= 0; i--) {
             BoxDecorations.Shadow sh = shadows.get(i);
@@ -141,33 +141,33 @@ final class TextRunPainter {
                 if (ownerId != null) anchorEvents.parentId(ownerId);
                 anchorEvents.pointerEventsNone();
                 addLineElement(elements, ElementType.NODE, x, y, w, h, "", 0, 0, anchorEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0,
-                        AnimationSpec.NONE, meta, baseline, lineH, anchorKey, -1);
+                        AnimationSpec.NONE, meta, baseline, anchorKey, -1);
                 int at = elements.lastEntry();
                 shadowEvents.parentId(anchorId);
                 int shadowPart = owner.fragIds.getAndIncrement();
                 long shadowKey = PaintSupport.partKey(box, PaintParts.text(shadowPart));
                 addLineElement(elements, ElementType.TEXT, x + sh.offsetX(), y + sh.offsetY(), w, h, text,
-                        sh.color(), 0, shadowEvents, 0, 1f, 0, 0, 1f, 1f, rot, 0, AnimationSpec.NONE, meta, baseline, lineH, shadowKey, -1);
+                        sh.color(), 0, shadowEvents, 0, 1f, 0, 0, 1f, 1f, rot, 0, AnimationSpec.NONE, meta, baseline, shadowKey, -1);
                 LayerSpec spec = new LayerSpec(1f, List.of(FilterOp.blur(sh.blur() / 2f)), BlendMode.NORMAL, false);
                 elements.withLayer(at, spec);
             } else {
                 int shadowPart = owner.fragIds.getAndIncrement();
                 long shadowKey = PaintSupport.partKey(box, PaintParts.text(shadowPart));
                 addLineElement(elements, ElementType.TEXT, x + sh.offsetX(), y + sh.offsetY(), w, h, text,
-                        sh.color(), 0, shadowEvents, 0, 1f, 0, 0, 1f, 1f, rot, 0, AnimationSpec.NONE, meta, baseline, lineH, shadowKey, -1);
+                        sh.color(), 0, shadowEvents, 0, 1f, 0, 0, 1f, 1f, rot, 0, AnimationSpec.NONE, meta, baseline, shadowKey, -1);
             }
         }
         int mainPart = owner.fragIds.getAndIncrement();
         long mainKey = PaintSupport.partKey(box, PaintParts.text(mainPart));
         addLineElement(elements, ElementType.TEXT, x, y, w, h, text, color, bgColor, events, 0, 1f, 0, 0, 1f,
-                1f, rot, transDur, colorAnim, meta, baseline, lineH, mainKey, run);
+                1f, rot, transDur, colorAnim, meta, baseline, mainKey, run);
     }
 
     private ItemProps textPropsForStyle(io.github.bulixengine.core.css.ComputedStyle style, ItemProps partsEvents, int resolvedColor) {
         ItemProps props = partsEvents.copy();
         InheritedStyle inh = style.typed().inherited;
         if (inh.fontFamily != null) props.fontFamily(inh.fontFamily);
-        float strokeWidth = io.github.bulixengine.core.css.LineWidth.textStrokePx(style.typed(), owner.rootW, owner.rootH);
+        float strokeWidth = io.github.bulixengine.core.css.LineWidth.textStrokePx(style.typed());
         int strokeColor = 0;
         if (strokeWidth > 0f) {
             strokeColor = style.typed().textStrokeColor(resolvedColor);
@@ -184,7 +184,7 @@ final class TextRunPainter {
         io.github.bulixengine.core.css.ShadowList shadowValue = style.typed().inheritedPaint.textShadow;
         if (io.github.bulixengine.core.css.ShadowList.isNone(shadowValue)) return List.of();
         List<BoxDecorations.Shadow> list = owner.suppressTextShadow() ? List.of()
-                : BoxDecorations.shadows(shadowValue, resolvedColor, owner.rootW, owner.rootH, inh.fontSize, inh.rootFontSizePx)
+                : BoxDecorations.shadows(shadowValue, resolvedColor)
                         .stream().filter(sh -> !sh.inset()).toList();
         if (list.isEmpty() && !owner.suppressTextShadow()) {
             TextProps cur = props.text() != null ? props.text() : TextProps.DEFAULT;
@@ -193,8 +193,8 @@ final class TextRunPainter {
         return list;
     }
 
-    private static RenderMeta textMeta(ClipRect clipRect, float fontHeight, float baseline, float lineHeight, float originX, float originY) {
-        return new RenderMeta(clipRect, null, null, fontHeight, baseline, lineHeight, originX, originY, false, null);
+    private static RenderMeta textMeta(ClipRect clipRect, float fontHeight, float originX, float originY) {
+        return new RenderMeta(clipRect, null, null, fontHeight, originX, originY, false);
     }
 
     /**
@@ -223,17 +223,17 @@ final class TextRunPainter {
                     float flFontH = Math.max(1.0f, flInh.fontSize);
                     ItemProps flEvents = textPropsForStyle(fl, partsEvents, flColor);
                     List<BoxDecorations.Shadow> flShadows = textShadowsForStyle(fl, flColor, flEvents);
-                    RenderMeta flMeta = textMeta(normalizedClip, flFontH, 0f, 0f, ox, oy);
+                    RenderMeta flMeta = textMeta(normalizedClip, flFontH, ox, oy);
                     addTextRun(elements, box, fl, id, rx + opX, ry + opY, rw, rh, runText, flColor, bgColor,
-                            flEvents, flMeta, rb, rh, transDur, AnimationSpec.NONE, flShadows, ri, runs.runWritingMode(ri));
+                            flEvents, flMeta, rb, transDur, AnimationSpec.NONE, flShadows, ri, runs.runWritingMode(ri));
                 } else {
                     if (baseTextEvents == null) {
                         baseTextEvents = textPropsForStyle(box.style, partsEvents, color);
                         baseTextShadows = textShadowsForStyle(box.style, color, baseTextEvents);
-                        baseTextMeta = textMeta(normalizedClip, fontHVal, 0f, 0f, ox, oy);
+                        baseTextMeta = textMeta(normalizedClip, fontHVal, ox, oy);
                     }
                     addTextRun(elements, box, box.style, id, rx + opX, ry + opY, rw, rh, runText, color, bgColor,
-                            baseTextEvents, baseTextMeta, rb, rh, transDur, colorAnim, baseTextShadows, ri, runs.runWritingMode(ri));
+                            baseTextEvents, baseTextMeta, rb, transDur, colorAnim, baseTextShadows, ri, runs.runWritingMode(ri));
                 }
             }
         } finally {

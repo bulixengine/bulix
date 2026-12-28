@@ -147,8 +147,6 @@ public interface PaintItem {
 
     float baseline();
 
-    float lineHeight();
-
     float originX();
 
     float originY();

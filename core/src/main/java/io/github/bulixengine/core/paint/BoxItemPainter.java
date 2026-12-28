@@ -52,16 +52,15 @@ final class BoxItemPainter {
         this.rootW = rootW;
         this.rootH = rootH;
         this.fragIds = fragIds;
-        this.anim = new BoxAnimation(rootW, rootH, keyframes);
+        this.anim = new BoxAnimation(keyframes);
         this.decor = new BoxDecorationPainter(rootW, rootH, fragIds);
         this.controls = new ControlPainter(decor);
     }
 
-    /** ビューポートの大きさ（{@code vw} などの基準）が変わった。 */
+    /** ビューポートの大きさ（{@code ::backdrop} の大きさ・文書の中の {@code <mask>} を描く範囲の上限）が変わった。 */
     void setViewport(int rootW, int rootH) {
         this.rootW = rootW;
         this.rootH = rootH;
-        anim.setViewport(rootW, rootH);
         decor.setViewport(rootW, rootH);
     }
 
@@ -71,9 +70,9 @@ final class BoxItemPainter {
      * 読み取り専用の丸め済み {@link Corners}。縮めない絶対の長さの半径（{@link LengthResolver#unscaledCornerRadii}）ならスタイルごとに
      * 1 度だけ作った値（スタイルだけで決まる。M3f-3）、それ以外は箱の寸法で解いた半径から作る。
      */
-    private static Corners cornersShared(ComputedStyle style, float w, float h, float rootW, float rootH) {
+    private static Corners cornersShared(ComputedStyle style, float w, float h) {
         if (!LengthResolver.hasNonZeroCornerRadius(style)) return Corners.ZERO;
-        float[] r = LengthResolver.cornerRadiiXYShared(style, w, h, rootW, rootH);
+        float[] r = LengthResolver.cornerRadiiXYShared(style, w, h);
         if (r == LengthResolver.unscaledCornerRadii(style)) {
             return style.paintMemoSelf(UNSCALED_CORNERS_KEY, st -> Corners.ofFloatXY(LengthResolver.unscaledCornerRadii(st)));
         }
@@ -99,7 +98,7 @@ final class BoxItemPainter {
         if (ownNode) elements.originSelf();
         decor.bounds.place(box, x, y, 0f, 0f);
         try {
-            Corners radii = sliceCorners(box, cornersShared(box.style, box.w, box.h, rootW, rootH));
+            Corners radii = sliceCorners(box, cornersShared(box.style, box.w, box.h));
             int[] rawRadii;
             if (radii == Corners.ZERO) {
                 rawRadii = Corners.ZERO_RAW;
@@ -176,9 +175,9 @@ final class BoxItemPainter {
 
     boolean suppressTextShadow() { return suppressTextShadow; }
 
-    private static RenderMeta meta(ClipRect clipRect, Corners borderRadii, float fontHeight, float lineHeight,
+    private static RenderMeta meta(ClipRect clipRect, Corners borderRadii, float fontHeight,
                                    float originX, float originY, boolean interactiveState) {
-        return new RenderMeta(clipRect, borderRadii, null, fontHeight, 0f, lineHeight, originX, originY, interactiveState, null);
+        return new RenderMeta(clipRect, borderRadii, null, fontHeight, originX, originY, interactiveState);
     }
 
     /**
@@ -229,7 +228,7 @@ final class BoxItemPainter {
 
     private void drawPlacedBox(OpList elements, SceneLayer box, ClipRect clipRect, String parentId,
                                boolean hasOriginNode, boolean ownNode, boolean canvasBackground) {
-        Corners radii = sliceCorners(box, cornersShared(box.style, box.w, box.h, rootW, rootH));
+        Corners radii = sliceCorners(box, cornersShared(box.style, box.w, box.h));
         // 円しか持たない所（インラインの断片・円判定）には、横と縦の小さい方の円で近似した半径を渡す
         int[] rawRadii;
         if (radii == Corners.ZERO) {
@@ -287,7 +286,7 @@ final class BoxItemPainter {
         boolean useRel = ownNode;
         if (useRel) anchorEvents.relativeOrigin();
         ClipRect normalizedClip = clipRect;
-        RenderMeta anchorMeta = meta(normalizedClip, radii, fontHVal, box.lineHeight, ox, oy, interactive);
+        RenderMeta anchorMeta = meta(normalizedClip, radii, fontHVal, ox, oy, interactive);
         long nodeKey = PaintSupport.partKey(box, PaintKeys.PART_NODE);
         long savedOrigin = elements.saveOrigin();
         elements.originNode(hasOriginNode);
@@ -324,16 +323,15 @@ final class BoxItemPainter {
                 return;
             }
 
-            RenderMeta baseMeta = meta(normalizedClip, radii, fontHVal, box.lineHeight, ox, oy, interactive);
+            RenderMeta baseMeta = meta(normalizedClip, radii, fontHVal, ox, oy, interactive);
 
-            List<BoxDecorations.Shadow> shadows = BoxDecorations.shadows(st.visual.boxShadow, color,
-                    rootW, rootH, st.inherited.fontSize, st.inherited.rootFontSizePx);
+            List<BoxDecorations.Shadow> shadows = BoxDecorations.shadows(st.visual.boxShadow, color);
             decor.drawOuterShadows(elements, box, id, shadows, radii, normalizedClip, fontHVal, ox, oy);
 
             BorderSpec border = decor.parseBorderSpec(box, rawRadii, radii, color);
             RenderMeta innerMeta = border.innerRadii().equals(radii)
                     ? baseMeta
-                    : meta(normalizedClip, border.innerRadii(), fontHVal, box.lineHeight, ox, oy, interactive);
+                    : meta(normalizedClip, border.innerRadii(), fontHVal, ox, oy, interactive);
 
             switch (box.def.part()) { // 見た目の部品は要素の定義が決める（M9-3C。要素の名前を読まない）
                 case MEDIA -> { // 箱の背景・枠は既定の箱と同じ（背景は枠の箱いっぱい。background-image も）、中身は内容の箱

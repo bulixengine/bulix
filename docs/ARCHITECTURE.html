@@ -204,7 +204,7 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 <pre><code>core/
 ├── css/      CSS Syntax 3 のトークンとコンポーネント値（CssSyntax）、規則の積み上げ（CssParser / AtRuleProcessor）、
 │             セレクタ（SelectorParser / SelectorMatcher / InvalidationSets）、カスケード（StyleResolver）、
-│             値（ValueComputer / LengthResolver / ColorParser / CustomPropertyRegistration）、
+│             値（ValueComputer / LengthUnits（単位 → px の換算はここだけ。基準は UnitBasis）/ LengthResolver / ColorParser / CustomPropertyRegistration）、
 │             プロパティの知識（PropertyRegistry / ShorthandExpanders。宣言は core/src/cssgen の PropertySpecs から生成）
 ├── dom/      ライブ DOM（node/）、パーサ（parser/: HtmlParser・MarkdownParser）、
 │             ReactiveDomBinder（状態の値の束縛）、InteractionState、MutationObserverManager、フォーム（ConstraintValidator など）

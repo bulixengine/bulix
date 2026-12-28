@@ -3,6 +3,7 @@ package io.github.bulixengine.core.raster.svg;
 import io.github.bulixengine.core.css.ColorParser;
 import io.github.bulixengine.core.css.MaskShorthand;
 import io.github.bulixengine.core.css.StyleSheet;
+import io.github.bulixengine.core.css.UnitBasis;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
 import io.github.bulixengine.core.raster.canvas.CanvasRenderingContext2D;
@@ -276,7 +277,7 @@ public final class SvgRenderer {
      * （{@code view-box} は今のビューポート、{@code fill-box}・{@code stroke-box} は {@link SvgBounds}）と {@code transform-origin} を掛ける。
      */
     Matrix2D transformOf(HtmlNode el, Style st) {
-        return SvgTransforms.of(el, st::local, kind -> switch (kind) {
+        return SvgTransforms.of(el, name -> SvgUnits.computed(st.local(name), units(st)), kind -> switch (kind) {
             case VIEW -> new double[]{0, 0, vpW, vpH};
             case FILL -> SvgBounds.of(this, el, st, false);
             case STROKE -> SvgBounds.of(this, el, st, true);
@@ -418,21 +419,21 @@ public final class SvgRenderer {
                 default -> "miter";
             });
             ctx.miterLimit(number(st.get("stroke-miterlimit"), 4));
-            double[] dash = dashArray(st.get("stroke-dasharray"));
+            double[] dash = dashArray(st);
             ctx.setLineDash(dash == null ? new double[0] : dash);
-            ctx.lineDashOffset(length(st.get("stroke-dashoffset"), 0, 0));
+            ctx.lineDashOffset(SvgUnits.length(st.get("stroke-dashoffset"), 0, diagonal(), units(st)));
             ctx.stroke(path);
         }
     }
 
-    /** 線の太さ（割合はビューポートの対角の √((w²+h²)/2) に対して）。 */
+    /** 線の太さ。 */
     double strokeWidth(Style st) {
-        return length(st.get("stroke-width"), 1, Math.sqrt((vpW * vpW + vpH * vpH) / 2), st);
+        return SvgUnits.length(st.get("stroke-width"), 1, diagonal(), units(st));
     }
 
     /** 字の大きさ（px）。 */
     double fontSize(Style st) {
-        return length(st.get("font-size"), 16, 0);
+        return SvgUnits.length(st.get("font-size"), SvgUnits.FONT_SIZE, 0);
     }
 
     /** 文字の箱 {@code {x0, y0, x1, y1}} の近似（字の幅は大きさの 0.6 倍。グラデーションと {@link SvgBounds} が使う）。文字が無ければ null。 */
@@ -588,23 +589,33 @@ public final class SvgRenderer {
         return java.util.Arrays.copyOf(out, n);
     }
 
-    private static double length(String s, double def, double ref, Style st) {
-        return SvgSize.length(s, def, ref, st == null ? 16 : length(st.get("font-size"), 16, 0));
+    private static double length(String s, double def, double ref) {
+        return SvgUnits.length(s, def, ref);
     }
 
-    static double length(String s, double def, double ref) {
-        return SvgSize.length(s, def, ref, 16);
+    /** 要素の宣言の長さの基準（字の大きさは要素の値）。 */
+    UnitBasis units(Style st) {
+        return SvgUnits.basis(vpW, vpH, fontSize(st));
     }
 
-    private static double[] dashArray(String s) {
-        if (s == null || s.trim().equalsIgnoreCase("none")) return null;
-        double[] v = numbers(s.replace("px", ""));
-        if (v.length == 0) return null;
+    /** 破線の長さの列。{@code none}・読めない値・負の値・全て 0 は null（実線。SVG 2 §13.5.6）。 */
+    private double[] dashArray(Style st) {
+        String s = st.get("stroke-dasharray");
+        if (s == null || s.isBlank() || s.trim().equalsIgnoreCase("none")) return null;
+        String[] parts = s.trim().split("[\\s,]+");
+        UnitBasis units = units(st);
+        double[] v = new double[parts.length];
         double sum = 0;
-        for (double d : v) {
-            if (d < 0) return null;
-            sum += d;
+        for (int i = 0; i < v.length; i++) {
+            v[i] = SvgUnits.length(parts[i], Double.NaN, diagonal(), units);
+            if (!(v[i] >= 0)) return null;
+            sum += v[i];
         }
         return sum > 0 ? v : null;
+    }
+
+    /** 線の長さの割合の基準（ビューポートの対角の √((w²+h²)/2)。SVG 2 §8.9）。 */
+    private double diagonal() {
+        return Math.sqrt((vpW * vpW + vpH * vpH) / 2);
     }
 }

@@ -77,15 +77,15 @@ public final class OverlayOps {
         return this;
     }
 
-    /** 1 行の文字（書体の大きさ {@code fontHeight}・行の高さ {@code lineHeight}。ベースラインの記録は無く、描画器は字の上端を矩形の上端に置く。M8-8 ⑤）。 */
-    public OverlayOps text(String id, int x, int y, int w, int h, String text, int color, float fontHeight, float lineHeight) {
-        return text(id, x, y, w, h, text, color, fontHeight, lineHeight, null, null);
+    /** 1 行の文字（書体の大きさ {@code fontHeight}。ベースラインの記録は無く、描画器は字の上端を矩形の上端に置く。M8-8 ⑤）。 */
+    public OverlayOps text(String id, int x, int y, int w, int h, String text, int color, float fontHeight) {
+        return text(id, x, y, w, h, text, color, fontHeight, null, null);
     }
 
     /** 1 行の文字（書体のファミリと {@link io.github.bulixengine.core.paint.model.TextProps}〔言語を含む〕を指定する版。M6f-3H）。 */
-    public OverlayOps text(String id, int x, int y, int w, int h, String text, int color, float fontHeight, float lineHeight,
+    public OverlayOps text(String id, int x, int y, int w, int h, String text, int color, float fontHeight,
                            String fontFamily, io.github.bulixengine.core.paint.model.TextProps textProps) {
-        RenderMeta meta = new RenderMeta(null, null, null, fontHeight, 0f, lineHeight, 0f, 0f, false);
+        RenderMeta meta = new RenderMeta(null, null, null, fontHeight, 0f, 0f, false);
         ItemProps props = new ItemProps();
         if (fontFamily != null) props.fontFamily(fontFamily);
         if (textProps != null) props.text(textProps);

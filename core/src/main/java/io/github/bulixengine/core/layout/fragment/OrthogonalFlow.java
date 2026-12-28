@@ -85,7 +85,8 @@ final class OrthogonalFlow implements FormattingEngine {
         if (definite && node.kind.blockLevel()) ml = BoxSizing.marginLeft(g, space.availableWidth, w, space.containerRtl());
         FlowChunk fc = new FlowChunk(null, new LayoutFragment[]{f}, new float[]{0}, new float[]{0}, h, null);
         ChunkedFlow chunks = new ChunkedFlow(new FlowChunk[]{fc}, new float[]{0});
-        return s.fragment(node, space, w, h).marginLeft(LayoutUnit.snap(ml)).ownBlockMargins(g).flow(chunks)
+        ml = LayoutUnit.snap(ml);
+        return s.fragment(node, space, w, h).box(g, ml).edges(g.used(ml, outer).marginOnly()).flow(chunks)
                 .pending(escaped(f, own, outer))
                 .baselines(baseline(f, orth, own, outer, h, true), baseline(f, orth, own, outer, h, false), kinds(f, orth, own, outer)).build();
     }

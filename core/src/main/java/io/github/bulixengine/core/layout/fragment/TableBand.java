@@ -64,7 +64,7 @@ final class TableBand {
     /**
      * 列幅への寄与を求めた要約（内在サイズの 1 層メモから）。{@code borders} は枠線を重ねる表のセルの使う枠線（表示の順。分離した表は null）。
      */
-    TableBand measured(TableBorders.Edges[] borders, LayoutSession s) {
+    TableBand measured(Edges[] borders, LayoutSession s) {
         int n = cells.length;
         float[] cMin = new float[n], cMax = new float[n], kMin = new float[columns], kMax = new float[columns], kPct = new float[columns];
         boolean[] kSpec = new boolean[columns];
@@ -149,7 +149,7 @@ final class TableBand {
      * セル {@code i} の寄与（border-box。内在サイズの 1 層メモから）。枠線を重ねる表では、内容の内在サイズに含まれるスタイルの枠線を使う枠線へ
      * 差し替える。幅の指定（px）があれば最小・最大はそれを下回らない。
      */
-    private void contribute(int i, TableBorders.Edges borders, float[] cellMin, float[] cellMax, LayoutSession s) {
+    private void contribute(int i, Edges borders, float[] cellMin, float[] cellMax, LayoutSession s) {
         BoxNode cell = cells[i];
         BoxGeometry g = new BoxGeometry(cell.style, Float.NaN, s);
         MinMaxSizes mm = s.cache().minMax(cell, MinMaxContext.NONE, s);
@@ -165,7 +165,7 @@ final class TableBand {
     }
 
     /** セルの px の {@code width} を border-box にした値（使う枠線 {@code borders} で。無ければ NaN）。 */
-    static float specifiedOuter(Style cs, TableBorders.Edges borders, LayoutSession s) {
+    static float specifiedOuter(Style cs, Edges borders, LayoutSession s) {
         float spec = TableColumns.fixedWidth(cs, s);
         if (Float.isNaN(spec)) return Float.NaN;
         BoxGeometry g = new BoxGeometry(cs, Float.NaN, s);
@@ -197,12 +197,12 @@ final class TableBand {
         final float hs, vs, x0, rowW, pct;
         final boolean rtl, definite;
         final int wm;
-        final TableBorders.Edges[] borders;
+        final Edges[] borders;
         final float[] heights;
         private final int hash;
 
         Input(float[] colX, float hs, float vs, float x0, float rowW, float pct, boolean rtl, boolean definite, int wm,
-              TableBorders.Edges[] borders, float[] heights) {
+              Edges[] borders, float[] heights) {
             this.colX = colX;
             this.hs = hs;
             this.vs = vs;
@@ -222,7 +222,7 @@ final class TableBand {
         }
 
         /** 帯ごとに違う欄（行の横の位置・使う枠線・配った行の高さ）を替えた値。 */
-        Input with(float x, TableBorders.Edges[] b, float[] h) {
+        Input with(float x, Edges[] b, float[] h) {
             return x == x0 && b == borders && h == heights ? this : new Input(colX, hs, vs, x, rowW, pct, rtl, definite, wm, b, h);
         }
 

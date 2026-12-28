@@ -37,7 +37,8 @@ public final class RuleChanges {
     /** 掛かる規則は同じ。 */
     public static final RuleChanges NONE = new RuleChanges(false, List.of(), List.of(), Set.of());
     /**
-     * 要素を絞れない: {@code @property}（どの要素の {@code var()} にも効く）・{@code @counter-style}・カウンタ（文書順に積む値）を使うシート。
+     * 要素を絞れない: {@code @property}（どの要素の {@code var()} にも効く）・{@code @counter-style}・カウンタ（文書順に積む値）を使うシート・
+     * {@code @position-try}（候補の列が名指す規則の値はスタイルに載る。{@link NamedRules}）。
      */
     private static final RuleChanges WHOLE = new RuleChanges(true, List.of(), List.of(), Set.of());
     /** 部分木の足切り（{@link InvalidationTarget#rejectsSubtree}）に使う規則の数の上限。多ければ特徴の和はほぼ全ての部分木に当たる。 */
@@ -91,7 +92,8 @@ public final class RuleChanges {
     public static RuleChanges between(StyleSheet before, BitSet activeBefore, StyleSheet now, BitSet activeNow) {
         if (before == now && activeBefore.equals(activeNow)) return NONE;
         if (before == null || now == null) return WHOLE;
-        if (!before.registeredProperties.equals(now.registeredProperties) || !before.counterStyles.equals(now.counterStyles)) return WHOLE;
+        if (!before.registeredProperties.equals(now.registeredProperties) || !before.counterStyles.equals(now.counterStyles)
+                || !before.positionTryRules.equals(now.positionTryRules)) return WHOLE;
         List<StyleRule> removed = new ArrayList<>(), added = new ArrayList<>();
         diff(active(before, activeBefore), active(now, activeNow), removed, added);
         Set<String> names = changedKeyframes(before.keyframes, now.keyframes);

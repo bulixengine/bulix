@@ -76,7 +76,7 @@ public final class DrawOps {
     static final int HAS_TRANS = 1 << 12;
     static final int HAS_ANIM = 1 << 13;       // 参照。無ければ AnimationSpec.NONE
     static final int HAS_META = 1 << 14;       // メタの表の番号。無ければ null
-    static final int HAS_LINE = 1 << 15;       // 2 語（ベースライン・行の高さ）。メタの値を上書きする
+    static final int HAS_LINE = 1 << 15;       // 1 語（文字のベースライン）。メタの値を上書きする
     static final int HAS_RUN = 1 << 16;        // 座標 4 語・中身・行の値の代わりに断片の番号 1 語（断片と同じ文字の命令）
     static final int KEY_SHORT = 1 << 17;      // HAS_KEY の鍵を部品の番号の 1 語で持つ（鍵 = 持ち主の節の番号 << 16 | 部品）
 
@@ -369,7 +369,7 @@ public final class DrawOps {
         private String text;
         private int color, bgColor, radius, trans;
         private ItemContent content;
-        private float opacity, tx, ty, sx, sy, rot, baseline, lineHeight;
+        private float opacity, tx, ty, sx, sy, rot, baseline;
         private AnimationSpec anim;
         /** メタの語の列（不変の列は命令と同じ列、組み立て中の列は組み立て器のメタの語）と、組み立て中の列のメタの位置の表（不変の列は null）。 */
         private int[] md;
@@ -476,14 +476,10 @@ public final class DrawOps {
                 int idx = a[p++];
                 metaWord = metaAt != null ? metaAt[idx] : a[metaStart + 1 + idx];
             }
-            if ((m & HAS_LINE) != 0) {
-                baseline = Float.intBitsToFloat(a[p++]);
-                lineHeight = Float.intBitsToFloat(a[p++]);
-            }
+            if ((m & HAS_LINE) != 0) baseline = Float.intBitsToFloat(a[p++]);
             if (run >= 0) {
                 text = (String) r[a[run + 6]];
                 baseline = Float.intBitsToFloat(a[run + 4]);
-                lineHeight = h;
             }
             pos = p;
             return true;
@@ -515,10 +511,9 @@ public final class DrawOps {
         public AnimationSpec animDef() { return anim; }
         /** 命令がメタを持つか（無ければ描く項目のメタの欄は既定値。欄は {@link #load} で写して読む）。 */
         public boolean hasMeta() { return metaWord >= 0; }
-        /** メタのベースライン・行の高さを命令ごとの値で上書きするか。 */
+        /** メタのベースラインを命令ごとの値で上書きするか。 */
         public boolean hasLine() { return (mask & (HAS_LINE | HAS_RUN)) != 0; }
         public float baseline() { return baseline; }
-        public float lineHeight() { return lineHeight; }
 
         /** 余白（{@link DrawOps#inkPad}。影のぼかし・文字の大きさ）を、メタをオブジェクトに戻さずに語から求める。 */
         public float inkPad() {
@@ -529,7 +524,7 @@ public final class DrawOps {
 
         /**
          * 今の命令の欄とメタを描く項目 {@code o} へ写す（M3b-4.29。メタ・ID のオブジェクトを作らない）。矩形・クリップ・持ち主の節の鍵などの毎フレームの
-         * 文脈は組み立てが {@link OpItem#place} で書く。行の値を持つ命令はメタのベースライン・行の高さを上書きする。
+         * 文脈は組み立てが {@link OpItem#place} で書く。行の値を持つ命令はメタのベースラインを上書きする。
          */
         public void load(OpItem o) {
             o.type = TYPES[head & 0xFF];
@@ -551,10 +546,7 @@ public final class DrawOps {
             o.key = key;
             if (metaWord >= 0) MetaWords.load(md, metaWord, r, o);
             else o.clearMeta();
-            if (hasLine() && o.hasMeta) {
-                o.baseline = baseline;
-                o.lineHeight = lineHeight;
-            }
+            if (hasLine() && o.hasMeta) o.baseline = baseline;
         }
 
     }

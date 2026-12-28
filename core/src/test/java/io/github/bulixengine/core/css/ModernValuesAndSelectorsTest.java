@@ -6,7 +6,6 @@ import io.github.bulixengine.core.css.CssGradient.ConicGradient;
 import io.github.bulixengine.core.css.CssGradient.LinearGradient;
 import io.github.bulixengine.core.css.CssGradient.RadialGradient;
 import io.github.bulixengine.core.css.LengthResolver.Dimension;
-import io.github.bulixengine.core.css.LengthResolver.Metrics;
 import io.github.bulixengine.core.css.LengthResolver.Quantity;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -38,7 +37,8 @@ import io.github.bulixengine.core.css.model.BorderStyle;
  */
 public class ModernValuesAndSelectorsTest {
 
-    private static final Metrics METRICS = new Metrics(Float.NaN, 800, 600, 16, 16, 20, 24, Float.NaN, Float.NaN);
+    private static final UnitBasis BASIS = new UnitBasis(800, 600, 16, 16, 20, 24, Float.NaN, Float.NaN, null, false, false);
+    private static final CssMath.Env METRICS = CssMath.Env.of(BASIS);
 
     // ---- セレクタ: 入力の状態
 
@@ -238,21 +238,21 @@ public class ModernValuesAndSelectorsTest {
 
     @Test
     public void testLineHeightViewportAndContainerUnits() {
-        assertEquals(40, LengthResolver.parseDim("2lh", METRICS), 1e-4);
-        assertEquals(48, LengthResolver.parseDim("2rlh", METRICS), 1e-4);
-        assertEquals(60, LengthResolver.parseDim("10svh", METRICS), 1e-4);
-        assertEquals(60, LengthResolver.parseDim("10lvh", METRICS), 1e-4);
-        assertEquals(60, LengthResolver.parseDim("10dvh", METRICS), 1e-4);
-        assertEquals(80, LengthResolver.parseDim("10svw", METRICS), 1e-4);
-        assertEquals(80, LengthResolver.parseDim("10cqw", METRICS), 1e-4);
-        Metrics inContainer = new Metrics(Float.NaN, 800, 600, 16, 16, 20, 24, 200, 100);
-        assertEquals(20, LengthResolver.parseDim("10cqw", inContainer), 1e-4);
-        assertEquals(10, LengthResolver.parseDim("10cqh", inContainer), 1e-4);
-        assertEquals(10, LengthResolver.parseDim("10cqmin", inContainer), 1e-4);
-        assertEquals(20, LengthResolver.parseDim("10cqmax", inContainer), 1e-4);
-        assertTrue(LengthResolver.parseDim("2cap", METRICS) > 0);
-        assertTrue(LengthResolver.parseDim("2ch", METRICS) > 0);
-        assertTrue(LengthResolver.parseDim("2ex", METRICS) > 0);
+        assertEquals(40, LengthUnits.px(2, "lh", BASIS), 1e-4);
+        assertEquals(48, LengthUnits.px(2, "rlh", BASIS), 1e-4);
+        assertEquals(60, LengthUnits.px(10, "svh", BASIS), 1e-4);
+        assertEquals(60, LengthUnits.px(10, "lvh", BASIS), 1e-4);
+        assertEquals(60, LengthUnits.px(10, "dvh", BASIS), 1e-4);
+        assertEquals(80, LengthUnits.px(10, "svw", BASIS), 1e-4);
+        assertEquals(80, LengthUnits.px(10, "cqw", BASIS), 1e-4);
+        UnitBasis inContainer = new UnitBasis(800, 600, 16, 16, 20, 24, 200, 100, null, false, false);
+        assertEquals(20, LengthUnits.px(10, "cqw", inContainer), 1e-4);
+        assertEquals(10, LengthUnits.px(10, "cqh", inContainer), 1e-4);
+        assertEquals(10, LengthUnits.px(10, "cqmin", inContainer), 1e-4);
+        assertEquals(20, LengthUnits.px(10, "cqmax", inContainer), 1e-4);
+        assertTrue(LengthUnits.px(2, "cap", BASIS) > 0);
+        assertTrue(LengthUnits.px(2, "ch", BASIS) > 0);
+        assertTrue(LengthUnits.px(2, "ex", BASIS) > 0);
     }
 
     // ---- グラデーション

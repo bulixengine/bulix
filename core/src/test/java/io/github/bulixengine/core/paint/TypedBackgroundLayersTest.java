@@ -42,8 +42,8 @@ class TypedBackgroundLayersTest {
                 + "background-position:calc(100% - 10px) calc(50% + 5px);background-size:calc(10% + 10px) 10px");
         assertEquals(List.of(new Rect(70, 30, 20, 10)), tiles(l), "x = (100 − 20) − 10、y = (60 − 10) / 2 + 5");
         LayerPositions.Position p = LayerPositions.at(LayerPositions.parse("left calc(5px + 10%) bottom"), 0);
-        assertEquals(15f, p.x().resolve(100, 800, 600, 16, 16), 1e-4f);
-        assertEquals(100f, p.y().resolve(100, 800, 600, 16, 16), 1e-4f);
+        assertEquals(15f, p.x().resolve(100), 1e-4f);
+        assertEquals(100f, p.y().resolve(100), 1e-4f);
     }
 
     @Test
@@ -54,12 +54,12 @@ class TypedBackgroundLayersTest {
         String[] values = {"top", "left", "right", "bottom", "25% 10px", "right 20px bottom 10%", "center top", "center left", "left 10px center"};
         for (int i = 0; i < values.length; i++) {
             LayerPositions.Position p = LayerPositions.at(LayerPositions.parse(values[i]), 0);
-            assertEquals(expect[i][0], p.x().resolve(100, 800, 600, 16, 16), 1e-4f, values[i] + " の横");
-            assertEquals(expect[i][1], p.y().resolve(100, 800, 600, 16, 16), 1e-4f, values[i] + " の縦");
+            assertEquals(expect[i][0], p.x().resolve(100), 1e-4f, values[i] + " の横");
+            assertEquals(expect[i][1], p.y().resolve(100), 1e-4f, values[i] + " の縦");
         }
-        LayerPositions two = LayerPositions.parse("left 2em top, 50%");
+        LayerPositions two = LayerPositions.parse("left 40px top, 50%");
         assertEquals(2, two.size());
-        assertEquals(40f, LayerPositions.at(two, 2).x().resolve(100, 800, 600, 20, 16), 1e-4f, "短いリストは繰り返す・em は要素の字の大きさ");
+        assertEquals(40f, LayerPositions.at(two, 2).x().resolve(100), 1e-4f, "短いリストは繰り返す");
         assertSame(LayerPositions.ORIGIN, LayerPositions.at(null, 3), "宣言の無い箱は 0% 0%");
     }
 
@@ -213,7 +213,7 @@ class TypedBackgroundLayersTest {
     }
 
     private static List<Rect> tiles(BoxDecorations.BackgroundLayer l) {
-        BoxDecorations.Grid g = BoxDecorations.tiles(l, AREA, AREA, null, 400, 300, 16, 16);
+        BoxDecorations.Grid g = BoxDecorations.tiles(l, AREA, AREA, null);
         List<Rect> out = new java.util.ArrayList<>();
         if (g != null) for (int j = 0; j < g.ny(); j++) for (int i = 0; i < g.nx(); i++) out.add(g.tile(i, j));
         return out;

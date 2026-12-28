@@ -50,6 +50,6 @@ final class VerticalAlign {
         if (CssLength.isKeyword(va, CssLength.KW_TEXT_BOTTOM)) return (h - above) - face.descent(font);
         if (CssLength.isKeyword(va)) return 0;
         float lh = InlineFlow.lineHeight(el, s.face(el));
-        return el.px(va, el.box.exprs, lh, s.viewportW(), s.viewportH());
+        return el.boxPx(va, lh);
     }
 }

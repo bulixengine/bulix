@@ -4,7 +4,6 @@ import io.github.bulixengine.core.box.BoxChildren;
 import io.github.bulixengine.core.box.BoxKind;
 import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.layout.fragment.FlowChunk;
-import io.github.bulixengine.core.layout.fragment.LayoutSession;
 import io.github.bulixengine.core.layout.fragment.LineFragment;
 import io.github.bulixengine.core.layout.fragment.LinePiece;
 import io.github.bulixengine.core.paint.scene.SceneInlineBuilder.Child;
@@ -27,9 +26,6 @@ final class InlineDrafts {
     /** 並びの直接の子（文書の順）。 */
     final List<Child> children;
     private final LatestBoxes latest;
-    /** 内容の幅（% の辺の基準）。 */
-    private final float cbw;
-    private final LayoutSession session;
     /** ブロックの文字の箱の行なら、その箱の下書き（全ての片がこの箱のもの）。それ以外は null。 */
     private final Draft text;
     /** 箱の下書き。原子は、囲むインラインの箱の下書き（箱の効果・重ねの文脈が中の原子にも掛かる。M8-16 ㉓）。{@link #text} があれば null。 */
@@ -45,25 +41,21 @@ final class InlineDrafts {
     private int ranked, highest = -1;
 
     /** {@code kids} は並びの直接の子のおよその数。 */
-    InlineDrafts(int kids, LatestBoxes latest, float cbw, LayoutSession session) {
+    InlineDrafts(int kids, LatestBoxes latest) {
         this.size = Math.max(1, kids);
         this.drafts = new IdentityHashMap<>(size);
         this.children = new ArrayList<>(0);
         this.text = null;
         this.latest = latest;
-        this.cbw = cbw;
-        this.session = session;
     }
 
     /** ブロックの文字の箱の行（片は全て、その箱の下書き {@code text} のもの）。 */
-    InlineDrafts(Draft text, LayoutSession session) {
+    InlineDrafts(Draft text) {
         this.size = 0;
         this.drafts = null;
         this.children = text.children;
         this.text = text;
         this.latest = null;
-        this.cbw = 0f;
-        this.session = session;
     }
 
     /** 行だけの箱 {@code owner}（最新の箱 {@code latestOwner}）の子の下書きを、文書の順に全て作る。 */
@@ -81,7 +73,7 @@ final class InlineDrafts {
             } else if (c.kind == BoxKind.CONTENTS) {
                 children(c, lc, parent);
             } else {
-                Draft d = SceneInlineBuilder.inlineDraft(c, lc, cbw, session);
+                Draft d = SceneInlineBuilder.inlineDraft(c, lc);
                 (parent != null ? parent.children : children).add(new Child(d, 0f, 0f));
                 drafts.put(c, d);
                 if (c.kind != BoxKind.TEXT) children(c, lc, d);
@@ -138,7 +130,7 @@ final class InlineDrafts {
         Draft d = drafts.get(box);
         if (d != null || around == null || !around.containsKey(box)) return d;
         BoxNode in = around.get(box);
-        d = SceneInlineBuilder.inlineDraft(box, latest.of(box), cbw, session);
+        d = SceneInlineBuilder.inlineDraft(box, latest.of(box));
         if (in == null) insert(d, order.get(box));
         else of(in).add(d, 0f, 0f);
         drafts.put(box, d);

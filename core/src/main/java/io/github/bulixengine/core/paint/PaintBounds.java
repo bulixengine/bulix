@@ -80,14 +80,14 @@ final class PaintBounds {
     float y(SceneLayer b) { return b == target ? y : py; }
     float w(SceneLayer b) { return b == target ? w : b.w; }
     float h(SceneLayer b) { return b == target ? h : b.h; }
-    float bL(SceneLayer b) { return b == target && zeroEdges ? 0f : b.bL; }
-    float bT(SceneLayer b) { return b == target && zeroEdges ? 0f : b.bT; }
-    float bR(SceneLayer b) { return b == target && zeroEdges ? 0f : b.bR; }
-    float bB(SceneLayer b) { return b == target && zeroEdges ? 0f : b.bB; }
-    float pL(SceneLayer b) { return b == target && zeroEdges ? 0f : b.pL; }
-    float pT(SceneLayer b) { return b == target && zeroEdges ? 0f : b.pT; }
-    float pR(SceneLayer b) { return b == target && zeroEdges ? 0f : b.pR; }
-    float pB(SceneLayer b) { return b == target && zeroEdges ? 0f : b.pB; }
+    float bL(SceneLayer b) { return b == target && zeroEdges ? 0f : b.bL(); }
+    float bT(SceneLayer b) { return b == target && zeroEdges ? 0f : b.bT(); }
+    float bR(SceneLayer b) { return b == target && zeroEdges ? 0f : b.bR(); }
+    float bB(SceneLayer b) { return b == target && zeroEdges ? 0f : b.bB(); }
+    float pL(SceneLayer b) { return b == target && zeroEdges ? 0f : b.pL(); }
+    float pT(SceneLayer b) { return b == target && zeroEdges ? 0f : b.pT(); }
+    float pR(SceneLayer b) { return b == target && zeroEdges ? 0f : b.pR(); }
+    float pB(SceneLayer b) { return b == target && zeroEdges ? 0f : b.pB(); }
 
     BoxDecorations.Rect area(SceneLayer b, io.github.bulixengine.core.css.LayerBoxes.Box which) {
         return BoxDecorations.boxArea(x(b), y(b), w(b), h(b), bL(b), bT(b), bR(b), bB(b), pL(b), pT(b), pR(b), pB(b), which);

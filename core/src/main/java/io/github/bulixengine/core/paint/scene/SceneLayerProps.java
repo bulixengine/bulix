@@ -16,6 +16,7 @@ import io.github.bulixengine.core.css.VisualStyle;
 import io.github.bulixengine.core.css.model.Overflow;
 import io.github.bulixengine.core.css.model.Position;
 import io.github.bulixengine.core.css.model.Visibility;
+import io.github.bulixengine.core.layout.fragment.UsedEdges;
 import io.github.bulixengine.core.paint.model.BlendMode;
 import io.github.bulixengine.core.paint.model.ClipShape;
 import io.github.bulixengine.core.paint.model.CompositeOp;
@@ -43,11 +44,10 @@ final class SceneLayerProps {
     ) { }
 
     static Computed compute(BoxNode lb, ElementDefinition def, ComputedStyle style, Display display,
-                            float w, float h, float bT, float bR, float bB, float bL, float pT, float pR, float pB, float pL,
-                            float mT, float mR, float mB, float mL,
+                            float w, float h, UsedEdges edges,
                             boolean anonymous, boolean interactive,
                             boolean parentInFlexOrGrid, boolean parentBlocksFloat, SceneChildren children,
-                            boolean isRoot, int vw, int vh) {
+                            boolean isRoot) {
         Style st = style.typed();
         VisualStyle v = st.visual;
         boolean isText = def.role() == ElementRole.TEXT || (lb != null && lb.kind == BoxKind.TEXT);
@@ -120,8 +120,8 @@ final class SceneLayerProps {
         if (fixed) flags |= SceneLayer.FLAG_FIXED;
         if (zAuto) flags |= SceneLayer.FLAG_Z_AUTO;
         if (displayNone) flags |= SceneLayer.FLAG_DISPLAY_NONE;
-        Transform2D transform = isText ? null : Transform2D.parse(st, w, h, bL + pL, bT + pT, bR + pR, bB + pB, vw, vh);
-        StickyConstraint sticky = isText ? null : StickyConstraint.of(st, mT, mR, mB, mL);
+        Transform2D transform = isText ? null : Transform2D.parse(st, w, h, edges.bL() + edges.pL(), edges.bT() + edges.pT(), edges.bR() + edges.pR(), edges.bB() + edges.pB());
+        StickyConstraint sticky = isText ? null : StickyConstraint.of(st, edges);
         // 包含矩形が描く位置・塗る範囲を表さない層（M3b-4c-2b-2c で content-visibility: auto〔描くかがビューポートで決まる〕を足した）。当たり判定と描くフレームのカリングはこの層を含むチャンクを飛ばさない。
         // 静的な変形は包含矩形に入れ、補間の宣言は別の印にした（M3b-4.26。動いている間だけ外す。計画書 §1.4 決定 Y）
         if (sticky != null || topLayer || children.hasDynamicBounds || style.isContentVisibilityAuto()) {
@@ -132,23 +132,23 @@ final class SceneLayerProps {
         if ((st.facts.willChange & WillChange.COMPOSITE) != 0 && !isText && kind == StackingKind.STACKING) flags |= SceneLayer.FLAG_OWN_LAYER_HINT;
         if ((flags & SceneLayer.FLAG_OWN_LAYER_HINT) != 0 || children.hintsLayer) flags |= SceneLayer.FLAG_HINTS_LAYER;
 
-        ClipShape corners = isText ? null : cornersOf(style, w, h, vw, vh);
+        ClipShape corners = isText ? null : cornersOf(style, w, h);
         ClipShape clip = null;
         LayerEffects effects = null;
         if (kind == StackingKind.STACKING && !anonymous) {
-            float fontPx = st.inherited.fontSize, rootFontPx = st.inherited.rootFontSizePx;
             int fgColor = st.inheritedPaint.color;
-            List<FilterOp> filters = FilterOp.resolve(v.filter, new FilterOp.Context(vw, vh, fontPx, rootFontPx, fgColor));
+            List<FilterOp> filters = FilterOp.resolve(v.filter, fgColor);
             // 背景を読む子孫の範囲を、will-change の挙げた効果も区切る（Filter Effects 2 §2.1。効果そのものを持つ箱は層なので区切れている）
             boolean isolate = hasBlendDesc || children.backdropBelow && (st.facts.willChange & WillChange.BACKDROP_ROOT) != 0;
             float[] border = {0f, 0f, w, h};
-            float[] padding = {bL, bT, Math.max(0f, w - bL - bR), Math.max(0f, h - bT - bB)};
-            float[] content = {padding[0] + pL, padding[1] + pT, Math.max(0f, padding[2] - pL - pR), Math.max(0f, padding[3] - pT - pB)};
+            float[] padding = {edges.bL(), edges.bT(), Math.max(0f, w - edges.bL() - edges.bR()), Math.max(0f, h - edges.bT() - edges.bB())};
+            float[] content = {padding[0] + edges.pL(), padding[1] + edges.pT(), Math.max(0f, padding[2] - edges.pL() - edges.pR()),
+                    Math.max(0f, padding[3] - edges.pT() - edges.pB())};
             clip = v.clipPath != null && v.clipPath.reference() != null ? ClipShape.ofReference(lb != null ? lb.extras.clip() : null, w, h)
-                    : ClipShape.of(v.clipPath, ClipShape.Context.of(border, padding, content, new float[]{mT, mR, mB, mL}, corners, vw, vh, fontPx, rootFontPx));
+                    : ClipShape.of(v.clipPath, ClipShape.Context.of(border, padding, content, new float[]{edges.mT(), edges.mR(), edges.mB(), edges.mL()}, corners));
             boolean luminance = masked && MaskModes.luminance(v.maskMode);
             List<CompositeOp> composites = masked ? maskComposites(v) : List.of();
-            List<FilterOp> backdropFilters = FilterOp.resolve(v.backdropFilter, new FilterOp.Context(vw, vh, fontPx, rootFontPx, fgColor));
+            List<FilterOp> backdropFilters = FilterOp.resolve(v.backdropFilter, fgColor);
             ClipShape backdropShape = null;
             if (!backdropFilters.isEmpty()) { // 背景のフィルターを貼る形は枠の箱と角丸
                 backdropShape = corners != null ? corners
@@ -164,7 +164,7 @@ final class SceneLayerProps {
         // LIMITATION(制約): clip-path と clip の両方を持つ箱は clip-path だけで切る
         if (clip == null && !anonymous && st.facts.outOfFlowPositioned && !ClipPath.isNone(v.clip)) {
             float[] border = {0f, 0f, w, h};
-            clip = ClipShape.of(v.clip, ClipShape.Context.of(border, border, border, null, null, vw, vh, st.inherited.fontSize, st.inherited.rootFontSizePx));
+            clip = ClipShape.of(v.clip, ClipShape.Context.of(border, border, border, null, null));
             if (clip != null) flags |= SceneLayer.FLAG_CUTS_RECT;
         }
 
@@ -186,8 +186,8 @@ final class SceneLayerProps {
     }
 
     /** 枠の箱 {@code w × h} の角丸（{@link SceneLayer#corners}。角丸が無ければ null）。 */
-    private static ClipShape cornersOf(ComputedStyle style, float w, float h, int vw, int vh) {
-        float[] r = LengthResolver.cornerRadiiXYShared(style, w, h, vw, vh);
+    private static ClipShape cornersOf(ComputedStyle style, float w, float h) {
+        float[] r = LengthResolver.cornerRadiiXYShared(style, w, h);
         boolean any = false;
         for (int i = 0; i < 8 && !any; i++) any = r[i] != 0f;
         if (!any) return null;

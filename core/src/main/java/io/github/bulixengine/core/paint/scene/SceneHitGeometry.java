@@ -26,8 +26,8 @@ final class SceneHitGeometry {
         int bar = 4;
         float curX = s.scroll.scrollX(l), curY = s.scroll.scrollY(l);
         if (l.userScrollsX() && l.scrollWidth > l.w + 2f && l.w > 12f) {
-            float tx = lx + l.bL + 2f, ty = ly + l.h - l.bB - bar - 2f;
-            float tw = l.w - l.bL - l.bR - 4f;
+            float tx = lx + l.bL() + 2f, ty = ly + l.h - l.bB() - bar - 2f;
+            float tw = l.w - l.bL() - l.bR() - 4f;
             float thumbW = Math.round(Math.max(12f, tw * (l.w / l.scrollWidth)));
             float maxX = Math.max(1f, l.scrollWidth - l.w);
             float thumbX = tx + (tw - thumbW) * Math.clamp(curX / maxX, 0f, 1f);
@@ -39,8 +39,8 @@ final class SceneHitGeometry {
             }
         }
         if (l.userScrollsY() && l.scrollHeight > l.h + 2f && l.h > 12f) {
-            float tx = lx + l.w - l.bR - bar - 2f, ty = ly + l.bT + 2f;
-            float th = l.h - l.bT - l.bB - 4f;
+            float tx = lx + l.w - l.bR() - bar - 2f, ty = ly + l.bT() + 2f;
+            float th = l.h - l.bT() - l.bB() - 4f;
             float thumbH = Math.round(Math.max(12f, th * (l.h / l.scrollHeight)));
             float maxY = Math.max(1f, l.scrollHeight - l.h);
             float thumbY = ty + (th - thumbH) * Math.clamp(curY / maxY, 0f, 1f);
@@ -114,7 +114,7 @@ final class SceneHitGeometry {
         if (def.role() == ElementRole.FIELDSET) {
             SceneLayer legend = renderedLegend(l);
             if (legend != null) {
-                float shift = Math.max(0f, (legend.h - l.bT) / 2f);
+                float shift = Math.max(0f, (legend.h - l.bT()) / 2f);
                 hitY = ly + shift;
                 hitH = Math.max(0f, l.h - shift);
             }
@@ -184,8 +184,8 @@ final class SceneHitGeometry {
         ElementRole role = l.def.role();
         if (role == ElementRole.DOCUMENT || role == ElementRole.TEXT) return true; // 描画と同じ（ビューポートの縁は描画先の縁。M8-23）
         if (clippedOut(l, lx, ly, px, py)) return false;
-        if (l.clipsX() && (px < lx + l.bL || px > lx + l.w - l.bR)) return false;
-        if (l.clipsY() && (py < ly + l.bT || py > ly + l.h - l.bB)) return false;
+        if (l.clipsX() && (px < lx + l.bL() || px > lx + l.w - l.bR())) return false;
+        if (l.clipsY() && (py < ly + l.bT() || py > ly + l.h - l.bB())) return false;
         // 両方向を切る箱は内側の角丸の外の子を描かない（描画と同じ式。M9-1 ⑥）
         return !(l.clipsX() && l.clipsY() && InnerCorners.outsideCurve(l, px - lx, py - ly));
     }

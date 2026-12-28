@@ -93,6 +93,18 @@ public final class WritingModeConverter {
         return out;
     }
 
+    /** 論理の辺の組 {@code e} の物理の辺の組（横書きと、全て 0 の組はそのまま）。 */
+    public static Edges physical(int wm, Edges e) {
+        if (wm == 0 || e == Edges.ZERO) return e;
+        float[] p = physicalEdges(wm, e.top(), e.right(), e.bottom(), e.left());
+        return new Edges(p[0], p[1], p[2], p[3]);
+    }
+
+    /** 論理の縁 {@code e} の物理の縁（横書きと、縁の無い箱はそのまま）。 */
+    public static UsedEdges physical(int wm, UsedEdges e) {
+        return e.physical(wm);
+    }
+
     /** 論理の矩形 {@code (x, y, w, h)}（容器の論理の大きさ {@code (inline, block)}）の物理の矩形 {x, y, w, h}。 */
     public static float[] rect(int wm, float x, float y, float w, float h, float inline, float block) {
         return new float[]{x(wm, x, y, w, h, inline, block), y(wm, x, y, w, h, inline, block), width(wm, w, h), height(wm, w, h)};

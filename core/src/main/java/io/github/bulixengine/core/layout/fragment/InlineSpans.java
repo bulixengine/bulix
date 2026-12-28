@@ -20,6 +20,8 @@ final class InlineSpans {
         final Open parent;
         final int depth;
         final BoxGeometry g;
+        /** 使った縁（行ごとの分が分け合う）。 */
+        final UsedEdges edges;
         final byte align;
         final float raise, ascent, descent, lineHeight, strutAsc;
         float start, marginStart;
@@ -37,13 +39,14 @@ final class InlineSpans {
         final float relX, relY;
 
         /** {@code lineHeight}・{@code strutAsc} は自分の line-height の箱の高さと、その上端から行に揃えるベースラインまで。 */
-        Open(BoxNode box, int item, Open parent, int depth, BoxGeometry g, byte align, float raise, float ascent, float descent,
+        Open(BoxNode box, int item, Open parent, int depth, BoxGeometry g, int wm, byte align, float raise, float ascent, float descent,
              float lineHeight, float strutAsc, float[] rel) {
             this.box = box;
             this.item = item;
             this.parent = parent;
             this.depth = depth;
             this.g = g;
+            this.edges = g.used(g.mL, wm);
             this.align = align;
             this.raise = raise;
             this.ascent = ascent;
@@ -108,7 +111,7 @@ final class InlineSpans {
             float h = LayoutUnit.snap(g.bT + g.pT + ob.ascent + ob.descent + g.pB + g.bB);
             float base = LayoutUnit.snap(baseY) - top;
             return new LineFragment.Span(ob.box, l + ob.relX, top + ob.relY, Math.max(0, r - l), h, // 横は文字片と同じく丸めない（行の左端と二重に丸めない）
-                    base, startEdge, endEdge);
+                    base, startEdge, endEdge, ob.edges);
         }
     }
 

@@ -121,7 +121,7 @@ final class FlexLines {
         long fb = cst.flexGrid.flexBasis;
         MinMaxSizes mm = null;
         if (basisDefinite(cst, fb, cw)) {
-            float b = LayoutUnit.snap(cst.gridPx(fb, cw, s.viewportW(), s.viewportH()));
+            float b = LayoutUnit.snap(cst.gridPx(fb, cw));
             it.base = Math.max(ig.hdec(), cst.facts.borderBox ? b : b + ig.hdec());
         } else if (CssLength.isAutoOrUndeclared(fb) && !Float.isNaN(specW)) { // 幅を見るのは flex-basis: auto だけ
             it.base = specW;
@@ -188,9 +188,9 @@ final class FlexLines {
         float content = content0 ? Float.NaN : it.frag.height;
         float specH = ig.specifiedHeight(cst, ch, s);
         // 表の height は表の格子の箱の高さで、項目（表の外枠の箱）はキャプションをその外に足す（M2b-4。CSS Tables 3 §3.10）
-        if (!Float.isNaN(specH) && it.box.kind.tableContainer()) specH += TableFlow.captionExtent(it.frag, s);
+        if (!Float.isNaN(specH) && it.box.kind.tableContainer()) specH += TableFlow.captionExtent(it.frag);
         if (basisDefinite(cst, fb, ch)) {
-            float b = LayoutUnit.snap(cst.gridPx(fb, Float.isFinite(ch) ? ch : 0, s.viewportW(), s.viewportH()));
+            float b = LayoutUnit.snap(cst.gridPx(fb, Float.isFinite(ch) ? ch : 0));
             it.base = Math.max(ig.vdec(), cst.facts.borderBox ? b : b + ig.vdec());
         } else {
             // 高さを見るのは flex-basis: auto だけ（content・基準の無い % は内容から。CSS Flexbox §9.2 3.E）
@@ -477,7 +477,7 @@ final class FlexLines {
     static float gap(Style st, long v, float base, LayoutSession s) {
         if (!CssLength.isDeclared(v) || CssLength.isKeyword(v)) return 0;
         if (CssLength.hasPercent(v, st.flexGrid.exprs) && !Float.isFinite(base)) return 0;
-        return LayoutUnit.snap(st.gridPx(v, Float.isFinite(base) ? base : 0, s.viewportW(), s.viewportH()));
+        return LayoutUnit.snap(st.gridPx(v, Float.isFinite(base) ? base : 0));
     }
 
     static boolean overflowVisible(Style st) {

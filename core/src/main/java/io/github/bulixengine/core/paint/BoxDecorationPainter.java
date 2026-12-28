@@ -97,15 +97,15 @@ public final class BoxDecorationPainter {
     }
 
     /**
-     * 枠線の幅・色・線種。幅はレイアウトが決めた値（{@code box.bT} など）をそのまま使う（軸 1・3）。
+     * 枠線の幅・色・線種。幅はレイアウトが決めた値（{@code box.bT()} など）をそのまま使う（軸 1・3）。
      * 線種が none / hidden の辺は算出値の段で幅 0 になっている。色が無ければ {@code currentcolor}。
      *
      * 何が壊れていたか: 以前は描画が {@code border-<辺>} の文字列から幅と色を読み直しており、
      * 色を書かない {@code border: 1px solid} の枠が透明になり、線種は読まずに常に実線だった。
      */
     BorderSpec parseBorderSpec(SceneLayer box, int[] radii, Corners corners, int textColor) {
-        float bwTop = box.bT, bwRight = box.bR, bwBottom = box.bB, bwLeft = box.bL;
-        boolean hasBorder = box.collapsedBorders == null && (bwTop > 0f || bwRight > 0f || bwBottom > 0f || bwLeft > 0f); // 重ねた枠線は表が描く
+        float bwTop = box.bT(), bwRight = box.bR(), bwBottom = box.bB(), bwLeft = box.bL();
+        boolean hasBorder = !box.collapsesBorders() && (bwTop > 0f || bwRight > 0f || bwBottom > 0f || bwLeft > 0f); // 重ねた枠線は表が描く
         boolean anyRadius = radii[0] > 0 || radii[1] > 0 || radii[2] > 0 || radii[3] > 0;
         Style ax = box.style.typed();
         if (!hasBorder) {
@@ -182,7 +182,7 @@ public final class BoxDecorationPainter {
     }
 
     private static float borderWidth(SceneLayer box, int side) {
-        return switch (side) { case 0 -> box.bT; case 1 -> box.bR; case 2 -> box.bB; default -> box.bL; };
+        return switch (side) { case 0 -> box.bT(); case 1 -> box.bR(); case 2 -> box.bB(); default -> box.bL(); };
     }
 
     /**
@@ -218,7 +218,7 @@ public final class BoxDecorationPainter {
             int[] r = vertical ? new int[]{top ? rawRadii[0] : 0, top ? rawRadii[1] : 0, bottom ? rawRadii[2] : 0, bottom ? rawRadii[3] : 0}
                     : new int[]{startEdge ? rawRadii[0] : 0, endEdge ? rawRadii[1] : 0, endEdge ? rawRadii[2] : 0, startEdge ? rawRadii[3] : 0};
             Corners radii = Corners.fromArray(r);
-            RenderMeta meta = new RenderMeta(clip, radii, null, fontHVal, 0f, box.lineHeight, ox, oy, interactive);
+            RenderMeta meta = new RenderMeta(clip, radii, null, fontHVal, ox, oy, interactive);
             int fragPart = fragIds.getAndIncrement();
             elements.clipText = clipText; // 文字の形で切る断片の背景色（DrawOps#CLIP_TEXT。M9-3B ②）
             addElement(elements, ElementType.RECT, fx, fy, fw, fh,
@@ -226,12 +226,12 @@ public final class BoxDecorationPainter {
             elements.clipText = false;
             drawFragmentImages(elements, box, id, fx, fy, fw, fh, clip, radii, border, passiveBorderEvents, fontHVal, ox, oy);
 
-            float[] widths = vertical ? new float[]{top ? box.bT : 0, box.bR, bottom ? box.bB : 0, box.bL}
-                    : new float[]{box.bT, endEdge ? box.bR : 0, box.bB, startEdge ? box.bL : 0};
+            float[] widths = vertical ? new float[]{top ? box.bT() : 0, box.bR(), bottom ? box.bB() : 0, box.bL()}
+                    : new float[]{box.bT(), endEdge ? box.bR() : 0, box.bB(), startEdge ? box.bL() : 0};
             if (widths[0] <= 0 && widths[1] <= 0 && widths[2] <= 0 && widths[3] <= 0) continue;
             if (r[0] > 0 || r[1] > 0 || r[2] > 0 || r[3] > 0) {
                 RoundedBorderSpec spec = new RoundedBorderSpec(widths[0], widths[1], widths[2], widths[3], colors[0], colors[1], colors[2], colors[3]);
-                RenderMeta ringMeta = new RenderMeta(clip, radii, null, fontHVal, 0f, 0f, ox, oy, false, spec);
+                RenderMeta ringMeta = new RenderMeta(clip, radii, null, fontHVal, 0f, ox, oy, false, spec);
                 int ringPart = fragIds.getAndIncrement();
                 addElement(elements, ElementType.ROUNDED_BORDER, fx, fy, fw, fh,
                         "", 0, 0x00000000, passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, ringMeta,
@@ -273,9 +273,9 @@ public final class BoxDecorationPainter {
         Style st = box.style.typed();
         BorderStyle lineStyle = st.visual.outlineStyle;
         if (lineStyle == BorderStyle.NONE || lineStyle == BorderStyle.HIDDEN) return;
-        float w = st.visPx(st.visual.outlineWidth, box.w, rootW, rootH);
+        float w = st.visPx(st.visual.outlineWidth, box.w);
         if (w <= 0) return;
-        float offset = st.visPx(st.visual.outlineOffset, box.w, rootW, rootH);
+        float offset = st.visPx(st.visual.outlineOffset, box.w);
         int c = st.outlineColor(color);
         if (lineStyle == BorderStyle.AUTO) lineStyle = BorderStyle.SOLID;
 
@@ -497,7 +497,7 @@ public final class BoxDecorationPainter {
     void drawBorderAroundLegend(OpList elements, String id, SceneLayer box, SceneLayer legend, float legendX, float legendY, float rOff,
                                         ItemProps events, BorderSpec b, RenderMeta meta, int transDur) {
         float left = legendX, right = legendX + legend.w;
-        float bottom = Math.max(legendY + legend.h + legend.mB, bounds.y(box) + b.bwTop());
+        float bottom = Math.max(legendY + legend.h + legend.mB(), bounds.y(box) + b.bwTop());
         float bx = bounds.x(box), by = bounds.y(box), bw = bounds.w(box), bh = bounds.h(box);
         float x0 = bx - 1, y0 = by - 1, x1 = bx + bw + 1, y1 = by + bh + 1;
         float[][] regions = {{x0, y0, left, y1}, {right, y0, x1, y1}, {left, bottom, right, y1}};
@@ -511,7 +511,7 @@ public final class BoxDecorationPainter {
                 RoundedBorderSpec spec = new RoundedBorderSpec(widths[0], widths[1], widths[2], widths[3],
                         colors[0], colors[1], colors[2], colors[3], b.dashKind());
                 RenderMeta ringMeta = new RenderMeta(clip, meta.borderRadii(), null,
-                        meta.fontHeight(), 0f, 0f, meta.originX(), meta.originY(), false, spec);
+                        meta.fontHeight(), 0f, meta.originX(), meta.originY(), false, spec);
                 long ringKey = PaintSupport.partKey(box, PaintParts.legendRing(i));
                 addElement(elements, ElementType.ROUNDED_BORDER, bx, by, bw, bh, "", 0, 0x00000000,
                         events, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, ringMeta, ringKey);
@@ -538,7 +538,7 @@ public final class BoxDecorationPainter {
         RoundedBorderSpec spec = new RoundedBorderSpec(b.bwTop(), b.bwRight(), b.bwBottom(), b.bwLeft(),
                 b.bcTop(), b.bcRight(), b.bcBottom(), b.bcLeft(), b.dashKind());
         RenderMeta ringMeta = new RenderMeta(meta.clipRect(), meta.borderRadii(), null,
-                meta.fontHeight(), 0f, 0f, meta.originX(), meta.originY(), false, spec);
+                meta.fontHeight(), 0f, meta.originX(), meta.originY(), false, spec);
         addElement(elements, ElementType.ROUNDED_BORDER, bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box), "", 0, 0x00000000,
                 events, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, ringMeta, borderKey);
     }

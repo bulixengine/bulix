@@ -4,7 +4,7 @@ import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.layout.fragment.OofPath;
 import io.github.bulixengine.core.layout.fragment.PlacedFragment;
 
-import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * 通す列の 1 項（M9-2 ①。計画書 §3.5「M9-2 ① の設計」）: 包含ブロックが置いた流れの外の断片を、包含ブロックとの間の最も内側の重ねの文脈（主）の
@@ -74,7 +74,7 @@ final class OofRoute {
             OofRoute p = a[i], q = b[i];
             if (p.placed.frag() != q.placed.frag() || p.host != q.host || p.next.box != q.next.box
                     || Float.floatToRawIntBits(p.x) != Float.floatToRawIntBits(q.x) || Float.floatToRawIntBits(p.y) != Float.floatToRawIntBits(q.y)
-                    || (p.base == null ? q.base != null : !p.base.same(q.base)) || !Arrays.equals(p.placed.margins(), q.placed.margins())
+                    || (p.base == null ? q.base != null : !p.base.same(q.base)) || !Objects.equals(p.placed.margins(), q.placed.margins())
                     || p.placed.follow() != q.placed.follow()) return false;
         }
         return true;

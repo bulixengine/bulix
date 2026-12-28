@@ -107,7 +107,7 @@ class RenderFrameTest {
     }
 
     private static DrawOps caret(int x, String composing) {
-        return new OverlayOps().rect("o_caret", x, 9, 2, 12, 0xFFFF0000).text("o_comp", 20, 9, 40, 12, composing, 0xFF00FF00, 10f, 12f).build();
+        return new OverlayOps().rect("o_caret", x, 9, 2, 12, 0xFFFF0000).text("o_comp", 20, 9, 40, 12, composing, 0xFF00FF00, 10f).build();
     }
 
     @Test

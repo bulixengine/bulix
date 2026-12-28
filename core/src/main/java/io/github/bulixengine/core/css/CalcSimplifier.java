@@ -8,7 +8,6 @@ import io.github.bulixengine.core.css.LengthResolver.Quantity;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 算出値の数式（{@code calc()}・{@code min()}・{@code clamp()} など）を、計算の木の上で記号のまま簡約して書く（CSS Values 4 §10.10・
@@ -136,7 +135,7 @@ public final class CalcSimplifier {
                 default -> {
                     // 丸め・剰余・三角関数・累乗など: 引数の値が決まれば数で評価する（割合は割合のまま。基準に依る式は簡約しない）
                     if (!absoluteOnly(c)) throw Unsupported.INSTANCE;
-                    Quantity q = CssMath.evaluate(c, PERCENT_AS_IS, Map.of());
+                    Quantity q = CssMath.evaluate(c, CssMath.Env.PERCENT_AS_IS);
                     if (q == null) throw Unsupported.INSTANCE;
                     yield switch (q.dimension()) {
                         case NUMBER -> new Num(q.value(), "");
@@ -150,10 +149,6 @@ public final class CalcSimplifier {
             };
         };
     }
-
-    /** 割合を割合のまま評価する文脈（基準 NaN）。 */
-    private static final LengthResolver.Metrics PERCENT_AS_IS =
-            new LengthResolver.Metrics(Float.NaN, 0, 0, 16, 16, 0, 0, Float.NaN, Float.NaN);
 
     /** {@code clamp()} の {@code none}（null）はそのまま。 */
     private static List<Calc> map(List<CssMath.Node> items) {

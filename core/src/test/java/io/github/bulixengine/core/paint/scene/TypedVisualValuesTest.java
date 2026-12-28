@@ -32,14 +32,14 @@ import java.util.List;
  * 持ち、層を組むたびに読み直し、層の費用は {@code "linear-gradient("} などを大文字・小文字を区別して数えた（{@code LINEAR-GRADIENT(} は単色）。
  */
 class TypedVisualValuesTest {
-    private static final FilterOp.Context FILTER = new FilterOp.Context(800, 600, 16, 16, 0xFF112233);
+    private static final int FILTER = 0xFF112233;
 
     @Test
     void equivalentFilterSpellingsGiveTheSameOperations() {
         String[][] same = {
                 {"blur(2px) sepia(50%) drop-shadow(1px 2px 3px red)", "BLUR(2PX)   Sepia(0.5) DROP-SHADOW(red 1px 2px 3px)"},
                 {"hue-rotate(90deg)", "HUE-ROTATE(0.25turn)"},
-                {"blur(1.5em)", "blur(24px)"},
+                {"blur(calc(20px + 4px))", "blur(24px)"},
                 {"drop-shadow(1px 2px)", "drop-shadow(1px 2px currentcolor)"},
         };
         for (String[] p : same) {
@@ -48,9 +48,7 @@ class TypedVisualValuesTest {
             assertEquals(a, b, p[0] + " と " + p[1]);
         }
         assertEquals(0xFF112233, FilterOp.resolve(FilterList.parse("drop-shadow(1px 2px)"), FILTER).getFirst().color(), "省略した色は要素の色");
-        assertEquals(12.5f, FilterOp.resolve(FilterList.parse("blur(0.5em)"), new FilterOp.Context(800, 600, 25, 16, 0)).getFirst().amount(),
-                1e-6f, "字の単位はレイアウトの単位へ丸めない");
-        assertEquals(8f, FilterOp.resolve(FilterList.parse("blur(1vw)"), FILTER).getFirst().amount(), 1e-6f, "ビューポートの単位は描くときに解く");
+        assertEquals(12.505f, FilterOp.resolve(FilterList.parse("blur(12.505px)"), FILTER).getFirst().amount(), 1e-6f, "レイアウトの単位へ丸めない");
     }
 
     @Test
@@ -95,14 +93,14 @@ class TypedVisualValuesTest {
     @Test
     void transformsResolvePercentagesAgainstTheBoxSize() {
         TransformList t = TransformList.parse("translate(50%, 10%) ROTATE(0.25TURN)");
-        float[] small = Transforms.toTrs(Transforms.compose(null, null, null, t, new Transforms.Context(100, 40, 800, 600, 16, 16)));
-        float[] big = Transforms.toTrs(Transforms.compose(null, null, null, t, new Transforms.Context(200, 80, 800, 600, 16, 16)));
+        float[] small = Transforms.toTrs(Transforms.compose(null, null, null, t, new Transforms.Context(100, 40)));
+        float[] big = Transforms.toTrs(Transforms.compose(null, null, null, t, new Transforms.Context(200, 80)));
         assertEquals(50f, small[0], 1e-4f);
         assertEquals(4f, small[1], 1e-4f);
         assertEquals(100f, big[0], 1e-4f, "同じ値を大きい箱で解く");
         assertEquals(90f, small[4], 1e-3f);
-        Transforms.Context ctx = new Transforms.Context(100, 40, 800, 600, 16, 16);
-        assertEquals(Transforms.compose(null, null, null, TransformList.parse("rotate(90deg) translateX(1em)"), ctx),
+        Transforms.Context ctx = new Transforms.Context(100, 40);
+        assertEquals(Transforms.compose(null, null, null, TransformList.parse("rotate(90deg) translateX(calc(8px * 2))"), ctx),
                 Transforms.compose(null, null, null, TransformList.parse("ROTATE(1.5707963267948966rad)  TRANSLATEX(16px)"), ctx));
         // 個別の変形は translate → rotate → scale → transform の順
         float[] ind = Transforms.toTrs(Transforms.compose(TransformList.translate("10px 25%"), TransformList.rotate("z 30deg"),
@@ -118,8 +116,7 @@ class TypedVisualValuesTest {
 
     @Test
     void clipPathsResolveAgainstTheReferenceBox() {
-        ClipShape.Context ctx = ClipShape.Context.of(new float[]{0, 0, 200, 100}, new float[]{10, 10, 180, 80}, new float[]{20, 20, 160, 60}, new float[4], null,
-                800, 600, 16, 16);
+        ClipShape.Context ctx = ClipShape.Context.of(new float[]{0, 0, 200, 100}, new float[]{10, 10, 180, 80}, new float[]{20, 20, 160, 60}, new float[4], null);
         assertShape(ClipShape.of(ClipPath.parse("inset(10% round 5px)"), ctx), ClipShape.of(ClipPath.parse("INSET(10%   ROUND 5PX)"), ctx));
         assertShape(ClipShape.of(ClipPath.parse("circle(50px at right 10px top 20px)"), ctx),
                 ClipShape.of(ClipPath.parse("Circle(50PX AT Right 10PX Top 20PX)"), ctx));
@@ -152,7 +149,7 @@ class TypedVisualValuesTest {
     void rectanglesAndBoxesResolveToInsets() {
         ClipShape corners = new ClipShape(ClipShape.Kind.INSET, new float[]{0, 0, 200, 100, 30, 5, 0, 0, 30, 5, 0, 0}, false);
         ClipShape.Context ctx = ClipShape.Context.of(new float[]{0, 0, 200, 100}, new float[]{10, 10, 180, 80}, new float[]{20, 20, 160, 60},
-                new float[]{1, 2, 3, 4}, corners, 800, 600, 16, 16);
+                new float[]{1, 2, 3, 4}, corners);
         assertArrayEquals(new float[]{20, 10, 150, 90}, ClipShape.of(ClipPath.parse("rect(10px 150px 90% 10%)"), ctx).bounds(), 1e-4f,
                 "どの値も箱の左上から測る");
         assertArrayEquals(new float[]{0, 0, 200, 100}, ClipShape.of(ClipPath.parse("rect(auto auto auto auto)"), ctx).bounds(), 1e-4f);

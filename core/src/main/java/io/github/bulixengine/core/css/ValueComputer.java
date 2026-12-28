@@ -7,8 +7,6 @@ import io.github.bulixengine.core.kernel.style.PackedCssValue;
 
 import io.github.bulixengine.core.css.CssSyntax.ComponentValue;
 import io.github.bulixengine.core.css.CssSyntax.Token;
-import io.github.bulixengine.core.css.CssSyntax.Type;
-import io.github.bulixengine.core.css.LengthResolver.Metrics;
 
 import java.util.List;
 import java.util.Locale;
@@ -22,9 +20,9 @@ import java.util.Map;
  * <ul>
  *   <li>CSS 全域キーワード（{@code inherit} / {@code initial} / {@code unset}）を親の算出値か初期値に置き換える</li>
  *   <li>{@code font-size} を親のフォントサイズとビューポートで px に解く</li>
- *   <li>それ以外の値の {@code em} / {@code rem} / {@code lh} / {@code rlh} / {@code cap} / コンテナ単位（{@code cqw} など）と
- *       絶対長さを px に解く（{@code %} とビューポート単位は使用値の段で解く）</li>
- *   <li>{@code line-height} の {@code %} を px に解く（単位の無い数値はそのまま継承する）</li>
+ *   <li>それ以外の値の px のほかの長さの単位を、全て px に解く（換算は {@link LengthUnits} だけがする。M9-9A）。残る長さは px・{@code %}・
+ *       その 2 つの式で、{@code %} は基準の箱が決まる段（配置・描画）で解く</li>
+ *   <li>{@code line-height} の {@code %} と数式を px か数に解く（単位の無い数値はそのまま継承する）</li>
  *   <li>色の関数（{@code color-mix()} など）の中の {@code currentcolor} を {@code color} の算出値に置き換える（素の
  *       {@code currentcolor} は語のまま。M7-6）</li>
  * </ul>
@@ -89,7 +87,7 @@ final class ValueComputer {
 
         /** {@code rlh} の基準。ルートの行の高さが分からなければ、ルートの {@code normal}。 */
         float rootLineHeightPx() {
-            return Float.isNaN(rootLineHeight) ? rootFontSize * LengthResolver.NORMAL_LINE_HEIGHT_EM : rootLineHeight;
+            return Float.isNaN(rootLineHeight) ? LengthUnits.normalLineHeight(rootFontSize) : rootLineHeight;
         }
     }
 
@@ -139,29 +137,27 @@ final class ValueComputer {
             putInheritedOrInitial(style, CssPropertyIndex.COLOR, ctx);
         }
 
-        Metrics metrics = null; // 書き換える値があるときだけ組む（ch・ex の書体を引く部品を含む）
+        UnitBasis basis = null; // 書き換える値があるときだけ組む（ch・ex の書体を引く部品を含む）
+        SpecifiedValue lineHeight = v[CssPropertyIndex.LINE_HEIGHT];
+        if (lineHeight != null && (lineHeight.absolutize || lineHeight.text.indexOf('%') >= 0 || lineHeight.text.indexOf('(') >= 0)) {
+            // line-height 自身の lh は親の行の高さ（CSS Values 4 §6.1.1。以前は自分の宣言から解いた高さを使っていた）
+            basis = basis(ctx, ownFontSize, parentLineHeightPx(ctx), GlyphUnits.of(style, ctx.parent(), ownFontSize, ctx.glyphFonts(), ctx.language()),
+                    isVertical(style, ctx));
+            String computed = computedLineHeight(lineHeight, basis);
+            if (computed != null) style.put(CssPropertyIndex.LINE_HEIGHT, SpecifiedValue.computed(CssPropertyIndex.LINE_HEIGHT, computed));
+            basis = basis.withLineHeight(ownLineHeightPx(style, ctx, ownFontSize));
+        }
         String ownColor = style.textById(CssPropertyIndex.COLOR); // currentcolor の置き換えは、color を解く前の値で
 
         // 表は要素が宣言した値だけを持つ（M5-8a）。継承する値は親が算出済みで、群を組むときに型付きのまま写すので、ここでは解かない
         for (int id = 0; id < v.length; id++) {
             SpecifiedValue raw = v[id];
-            if (raw == null || id == CssPropertyIndex.FONT_SIZE) continue;
-            boolean lineHeightPercent = id == CssPropertyIndex.LINE_HEIGHT && raw.text.trim().endsWith("%");
+            if (raw == null || id == CssPropertyIndex.FONT_SIZE || id == CssPropertyIndex.LINE_HEIGHT) continue;
             boolean replaceColor = raw.currentColor && id != CssPropertyIndex.COLOR;
-            if (!lineHeightPercent && !replaceColor && (!raw.absolutize || OPAQUE_BY_ID[id])) continue;
-            if (metrics == null) metrics = unitMetrics(style, ctx, ownFontSize);
-            // line-height 自身の lh は親の行の高さ（CSS Values 4 §6.1.1。以前は自分の宣言から解いた高さを使っていた）
-            Metrics m = id == CssPropertyIndex.LINE_HEIGHT ? metrics.withLineHeight(parentLineHeightPx(ctx)) : metrics;
-            if (lineHeightPercent) {
-                String t = raw.text.trim();
-                Float pct = parseNumber(t.substring(0, t.length() - 1));
-                if (pct != null) {
-                    style.put(id, SpecifiedValue.computed(id, px(ownFontSize * pct / 100f)));
-                    continue;
-                }
-            }
+            if (!replaceColor && (!raw.absolutize || OPAQUE_BY_ID[id])) continue;
+            if (basis == null) basis = ownBasis(style, ctx, ownFontSize);
             ParsedValue from = new ParsedValue(raw.text, CssSyntax.trim(CssSyntax.valuesOf(raw.text, raw.values)));
-            ParsedValue done = finishValue(from, replaceColor, OPAQUE_BY_ID[id], m, ownColor, ctx);
+            ParsedValue done = finishValue(from, replaceColor, OPAQUE_BY_ID[id], basis, ownColor, ctx);
             if (done != from) style.put(id, SpecifiedValue.computed(id, done));
         }
         // 添字を持たない宣言（未登録の名前）。{@code --*} は値を解かない（親から共有したまま書き換えていない表は {@code --*} だけ）
@@ -173,8 +169,8 @@ final class ValueComputer {
                 boolean replaceColor = UnitText.mentionsCurrentColor(value);
                 boolean absolutize = UnitText.hasAbsolutizableUnit(value); // 添字の無い名前は登録表に無いので、長さとして解かない印も無い
                 if (!replaceColor && !absolutize) continue;
-                if (metrics == null) metrics = unitMetrics(style, ctx, ownFontSize);
-                style.putExtra(key, finishValue(ParsedValue.parse(value), replaceColor, !absolutize, metrics, ownColor, ctx).text());
+                if (basis == null) basis = ownBasis(style, ctx, ownFontSize);
+                style.putExtra(key, finishValue(ParsedValue.parse(value), replaceColor, !absolutize, basis, ownColor, ctx).text());
             }
         }
         computeLineWidths(style);
@@ -193,8 +189,8 @@ final class ValueComputer {
      * 1 つの宣言の算出値: 単位の px 化・色の関数の中の {@code currentcolor} の置き換え（書き換えなければ {@code value} そのもの）。素の
      * {@code currentcolor} は語のまま（CSS Color 4 §4.3。継承した子は子の色で解く。M7-6）。
      */
-    private static ParsedValue finishValue(ParsedValue value, boolean replaceColor, boolean opaque, Metrics metrics, String ownColor, Context ctx) {
-        if (!opaque) value = UnitText.absolutizeUnits(value, metrics);
+    private static ParsedValue finishValue(ParsedValue value, boolean replaceColor, boolean opaque, UnitBasis basis, String ownColor, Context ctx) {
+        if (!opaque) value = UnitText.absolutizeUnits(value, basis);
         if (replaceColor) value = UnitText.resolveCurrentColorInColorFunctions(value, () -> currentColor(ownColor, ctx));
         return value;
     }
@@ -220,20 +216,23 @@ final class ValueComputer {
     }
 
 
-    /**
-     * 値の中の単位を px にするときの基準。{@code lh} はこの要素の行の高さ（数値なら font-size 倍、{@code normal} は
-     * ビットマップフォントの行間込みの高さ）、{@code rlh} はルートの {@code normal}。
-     */
-    private static Metrics unitMetrics(StyleTable style, Context ctx, float ownFontSize) {
-        String declared = trimmed(style.textById(CssPropertyIndex.LINE_HEIGHT));
-        float lineHeight = declared == null && ctx.parent() != null
-                ? inheritedLineHeightPx(ctx.parent().inherited, ownFontSize, ctx)
-                : lineHeightPx(declared, ownFontSize, ctx.rootFontSize(), ctx.viewportW(), ctx.viewportH(), parentLineHeightPx(ctx));
-        boolean vertical = isVertical(style, ctx);
+    /** 値の中の単位を px にするときの、要素の基準。{@code style} の {@code line-height} は算出済み（{@link #computedLineHeight}）。 */
+    private static UnitBasis ownBasis(StyleTable style, Context ctx, float ownFontSize) {
+        return basis(ctx, ownFontSize, ownLineHeightPx(style, ctx, ownFontSize),
+                GlyphUnits.of(style, ctx.parent(), ownFontSize, ctx.glyphFonts(), ctx.language()), isVertical(style, ctx));
+    }
+
+    /** 算出を終えた表 {@code style} の要素の基準（要素が名指す規則の中の単位も、この基準で px にする。{@link NamedRules}）。 */
+    static UnitBasis basisOf(StyleTable style, Context ctx) {
+        SpecifiedValue fontSize = style.value(CssPropertyIndex.FONT_SIZE);
+        return ownBasis(style, ctx, fontSize != null ? PackedCssValue.floatPayload(fontSize.length) : ctx.parentFontSize());
+    }
+
+    /** 字の大きさ {@code fontSize}・行の高さ {@code lineHeight} の要素の基準（ビューポート・根・コンテナは {@code ctx}）。 */
+    private static UnitBasis basis(Context ctx, float fontSize, float lineHeight, GlyphUnits glyphs, boolean vertical) {
         boolean hasContainer = !Float.isNaN(ctx.containerW()) || !Float.isNaN(ctx.containerH());
-        return new Metrics(0, ctx.viewportW(), ctx.viewportH(), ownFontSize, ctx.rootFontSize(), lineHeight,
-                ctx.rootLineHeightPx(), ctx.containerW(), ctx.containerH(),
-                GlyphUnits.of(style, ctx.parent(), ownFontSize, ctx.glyphFonts(), ctx.language()), vertical, hasContainer ? ctx.containerVertical() : vertical);
+        return new UnitBasis(ctx.viewportW(), ctx.viewportH(), fontSize, ctx.rootFontSize(), lineHeight, ctx.rootLineHeightPx(),
+                ctx.containerW(), ctx.containerH(), glyphs, vertical, hasContainer ? ctx.containerVertical() : vertical);
     }
 
     /** 要素の書字方向が縦か（宣言が無ければ親から継承した値。{@code vi}・{@code vb} の軸。M8-4 ①）。 */
@@ -243,61 +242,57 @@ final class ValueComputer {
         return ctx.parent() != null && WritingModes.isVertical(WritingModes.flowOf(ctx.parent().inherited.writingMode));
     }
 
-    /**
-     * {@code line-height} の宣言を px にする。数値は {@code font-size} 倍、長さはその長さ、{@code normal}（と読めない値）は
-     * ビットマップフォントの行間込みの高さ。
-     */
-    /**
-     * 宣言の無い要素の {@code line-height}（親の算出値を継承する）を px にする。親の型付きの値を読む: {@code normal}・px・数値は
-     * 文字列に直さずに解き、それ以外の種類（親が絶対化しなかった % / em。通常は算出のときに px になっている）は
-     * {@link #lineHeightPx} の文字列の解き方に合わせる。
-     */
-    private static float inheritedLineHeightPx(InheritedStyle parent, float fontSize, Context ctx) {
-        return switch (parent.lineHeightKind) {
-            case ComputedStyle.LH_NORMAL -> fontSize * LengthResolver.NORMAL_LINE_HEIGHT_EM;
-            case ComputedStyle.LH_PX -> parent.lineHeightValue;
-            case ComputedStyle.LH_NUMBER -> parent.lineHeightValue * fontSize;
-            default -> lineHeightPx(trimmed(ctx.parent().cssProperty(CssProperty.LINE_HEIGHT)), fontSize, ctx.rootFontSize(),
-                    ctx.viewportW(), ctx.viewportH(), fontSize * LengthResolver.NORMAL_LINE_HEIGHT_EM);
-        };
+    /** 要素の行の高さ（px）: 宣言した算出済みの {@code line-height}、宣言が無ければ親から継承した値。 */
+    private static float ownLineHeightPx(StyleTable style, Context ctx, float fontSize) {
+        String declared = style.textById(CssPropertyIndex.LINE_HEIGHT);
+        if (declared != null) return lineHeightPx(StyleReader.lineHeightBits(declared), fontSize);
+        return ctx.parent() != null ? lineHeightPx(ctx.parent().inherited, fontSize) : LengthUnits.normalLineHeight(fontSize);
     }
 
     /** 親の行の高さ（px）。{@code font-size}・{@code line-height} の中の {@code lh} の基準（親が無ければ親の字の {@code normal}）。 */
     private static float parentLineHeightPx(Context ctx) {
         Style p = ctx.parent();
-        return p != null ? inheritedLineHeightPx(p.inherited, ctx.parentFontSize(), ctx)
-                : ctx.parentFontSize() * LengthResolver.NORMAL_LINE_HEIGHT_EM;
+        return p != null ? lineHeightPx(p.inherited, ctx.parentFontSize()) : LengthUnits.normalLineHeight(ctx.parentFontSize());
     }
 
-    /** {@code line-height} の宣言を px にする。{@code lhBase} は宣言の中の {@code lh} の基準（親の行の高さ）。 */
-    static float lineHeightPx(String declared, float fontSize, float rootFontSize, int viewportW, int viewportH, float lhBase) {
-        float lineHeight = fontSize * LengthResolver.NORMAL_LINE_HEIGHT_EM;
-        if (declared == null || declared.equalsIgnoreCase("normal")) return lineHeight;
-        // ASCII の数と単位は字句の木を作らずに読む（M8-4 ①: 以前は宣言ごとの字句をプロセスで共有する表に覚えていた）
-        int unitAt = NumberScan.unitStart(declared);
-        if (unitAt < 0) return lineHeightBySyntax(declared, lineHeight, fontSize, rootFontSize, viewportW, viewportH, lhBase);
-        double number = NumberScan.value(declared, unitAt);
-        if (unitAt == declared.length()) return (float) (number * fontSize);
-        CssUnits.Unit u = CssUnits.of(declared, unitAt, declared.length());
-        if (u == null || u.category != CssUnits.Category.LENGTH) return lineHeight;
-        Metrics m = Metrics.of(0, viewportW, viewportH, fontSize, rootFontSize).withLineHeight(lhBase);
-        float px = (float) number * LengthResolver.lengthUnitInPixels(u, m);
-        return Float.isNaN(px) ? lineHeight : px;
+    /** {@code in} の行の高さを、字の大きさ {@code fontSize} の要素が継いだときの px。 */
+    private static float lineHeightPx(InheritedStyle in, float fontSize) {
+        return lineHeightPx(StyleReader.lineHeightBits(in.lineHeightKind, in.lineHeightValue), fontSize);
     }
 
-    /** {@link #lineHeightPx} の、数と単位だけでない字句（逃がし文字・指数・数式など）を字句解析で読む版。 */
-    private static float lineHeightBySyntax(String declared, float lineHeight, float fontSize, float rootFontSize, int viewportW,
-                                            int viewportH, float lhBase) {
-        List<ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(declared));
-        Token t = CssSyntax.soleToken(values);
-        if (t != null && t.type() == Type.NUMBER) {
-            lineHeight = (float) (t.number() * fontSize);
-        } else if (t != null && t.type() == Type.DIMENSION) {
-            Metrics m = Metrics.of(0, viewportW, viewportH, fontSize, rootFontSize).withLineHeight(lhBase);
-            float px = LengthResolver.toPixels((float) t.number(), t.unit(), m);
-            if (!Float.isNaN(px)) lineHeight = px;
+    /** 読んだ {@code line-height} {@code bits}（{@link StyleReader#lineHeightBits}）の、字の大きさ {@code fontSize} での px。 */
+    static float lineHeightPx(long bits, float fontSize) {
+        float value = Float.intBitsToFloat((int) bits);
+        return switch ((byte) (bits >>> 32)) {
+            case ComputedStyle.LH_NORMAL -> LengthUnits.normalLineHeight(fontSize);
+            case ComputedStyle.LH_PX -> value;
+            default -> value * fontSize;
+        };
+    }
+
+    /**
+     * 宣言した {@code line-height} の算出値: 長さと {@code %}（要素の字の大きさが基準）は px、数になる数式は数（CSS Inline 3 §4.2）。
+     * 書き換えない値（{@code normal}・数）と読めない値は null。{@code basis} の {@code lh} は親の行の高さ。
+     */
+    static String computedLineHeight(SpecifiedValue declared, UnitBasis basis) {
+        List<ComponentValue> values = CssSyntax.trim(CssSyntax.valuesOf(declared.text, declared.values));
+        if (values.size() != 1) return null;
+        if (values.getFirst() instanceof CssSyntax.Function f) {
+            LengthResolver.Quantity q = CssMath.evaluate(f, new CssMath.Env((float) basis.fontSize(), basis, Map.of()));
+            if (q == null || Double.isNaN(q.value())) return null;
+            return switch (q.dimension()) {
+                case LENGTH -> px((float) Math.max(0, q.value())); // 範囲の外の数式の答えは 0 に丸める（CSS Values 4 §10.12）
+                case NUMBER -> StyleProperties.num((float) Math.max(0, q.value()));
+                default -> null;
+            };
         }
-        return lineHeight;
+        Token t = CssSyntax.tokenOf(values.getFirst());
+        float px = t == null ? Float.NaN : switch (t.type()) {
+            case PERCENTAGE -> (float) (basis.fontSize() * t.number() / 100);
+            case DIMENSION -> (float) LengthUnits.px(t.number(), t.unit(), basis);
+            default -> Float.NaN;
+        };
+        return Float.isNaN(px) ? null : px(px);
     }
 
     /** 線種と幅の添字の組: 四辺の枠線・アウトライン・段の区切り線。 */
@@ -402,80 +397,59 @@ final class ValueComputer {
         style.putExtra(key, PropertyRegistry.initialValue(key));
     }
 
-    /**
-     * 型付きの {@code font-size}。px・em・rem・% の値は解析のときに詰めた長さから解き、字句を読み直さない。それ以外（キーワード・式・
-     * ほかの単位）は字句から解く。
-     */
+    /** {@code font-size} の算出値（px）。書字方向で決まる単位（{@code vi}・{@code vb}）は横書きとして読む。 */
     static float resolveFontSize(SpecifiedValue value, Context ctx) {
-        // 詰めた長さは字の単位（lh・ex・ch・cap・ic）を em の倍数で近似している。そのまま写せるのは px・em・rem・% だけ（M8-4 ③。以前は
-        // font-size: 2lh を 2 × 1.15em と読み、親の行の高さを見なかった）
-        if (value.hasLength && PackedCssValue.kind(value.length) == PackedCssValue.K_LENGTH && packsExactly(value)) {
-            float n = PackedCssValue.floatPayload(value.length);
-            float parent = ctx.parentFontSize();
-            float result = switch (PackedCssValue.unit(value.length)) {
-                case PackedCssValue.U_PX -> n;
-                case PackedCssValue.U_EM -> n * parent;
-                case PackedCssValue.U_REM -> n * ctx.rootFontSize();
-                case PackedCssValue.U_PERCENT -> parent * n / 100f;
-                default -> Float.NaN;
-            };
-            if (!Float.isNaN(result)) return result >= 0 ? result : parent;
-        }
-        return resolveFontSize(value.text, value.values, ctx, false);
+        return resolveFontSize(value, ctx, false);
     }
 
     /**
-     * 詰めた長さが値を正確に表すか: em・rem に詰めた値は字の単位（lh・ex・ch・cap・ic）の近似でもあるので、字句が em で終わるとき
-     * だけ（写しを作らずに末尾の文字だけで見る）。px・% と絶対長さ（px へ正確に写る）はそのまま。
+     * {@code font-size} の算出値（px）。{@code %} と字の単位は<b>親の</b>字の大きさ・行の高さが基準（自身の大きさを決めている最中なので）。
+     * 負の大きさと解けない値は宣言ごと無効で、親の値を継承したのと同じになる。{@code vertical} は要素の書字方向が縦か（{@code font-size: 1vi}
+     * の軸。CSS Values 4 §6.1.2）。
      */
-    private static boolean packsExactly(SpecifiedValue value) {
-        int unit = PackedCssValue.unit(value.length);
-        if (unit != PackedCssValue.U_EM && unit != PackedCssValue.U_REM) return true;
-        String t = value.text;
-        int end = t.length();
-        while (end > 0 && Character.isWhitespace(t.charAt(end - 1))) end--;
-        return end >= 2 && (t.charAt(end - 1) | 0x20) == 'm' && (t.charAt(end - 2) | 0x20) == 'e';
-    }
-
-    /** {@code vertical} は要素の書字方向が縦か（{@code font-size: 1vi} の軸。CSS Values 4 §6.1.2）。 */
     static float resolveFontSize(SpecifiedValue value, Context ctx, boolean vertical) {
-        if (!vertical || !value.writingAxis) return resolveFontSize(value, ctx);
-        return resolveFontSize(value.text, value.values, ctx, true);
+        float parent = ctx.parentFontSize();
+        float px;
+        String text = value.text;
+        int unitAt;
+        if (value.hasLength && PackedCssValue.kind(value.length) == PackedCssValue.K_LENGTH) { // px と % は解析のときに詰めてある
+            px = PackedCssValue.resolveLength(value.length, parent);
+        } else if ((unitAt = NumberScan.unitStart(text)) > 0 && unitAt < text.length()) { // 数と単位だけの字句は、木を作らずに読む
+            px = (float) LengthUnits.px(NumberScan.value(text, unitAt), CssUnits.of(text, unitAt, text.length()), parentBasis(ctx, vertical));
+        } else {
+            px = fontSizeBySyntax(value, ctx, vertical);
+        }
+        return px >= 0 ? px : parent; // NaN も親の値
     }
 
-    /** font-size の em / % / smaller / larger は「親の」フォントサイズが基準。 */
-    private static float resolveFontSize(String value, List<ComponentValue> read, Context ctx, boolean vertical) {
-        String v = value.trim().toLowerCase(Locale.ROOT);
+    /** {@code font-size} の中の単位の基準（親の字）。 */
+    private static UnitBasis parentBasis(Context ctx, boolean vertical) {
+        float parent = ctx.parentFontSize();
+        return basis(ctx, parent, parentLineHeightPx(ctx), GlyphUnits.of(null, ctx.parent(), parent, ctx.glyphFonts(), ctx.language()), vertical);
+    }
+
+    /** 数と単位だけでない {@code font-size}（語・数式・指数や逃がし文字のある寸法）の px。読めなければ NaN。 */
+    private static float fontSizeBySyntax(SpecifiedValue value, Context ctx, boolean vertical) {
+        String v = value.text.trim().toLowerCase(Locale.ROOT);
         float parent = ctx.parentFontSize();
         Float absolute = ABSOLUTE_SIZES.get(v);
         if (absolute != null) return absolute;
         if ("smaller".equals(v)) return parent / RELATIVE_SIZE_RATIO;
         if ("larger".equals(v)) return parent * RELATIVE_SIZE_RATIO;
-
-        // font-size の中では、em / lh などの基準は親の字の大きさと行の高さ（自身のサイズを決めている最中なので）
-        boolean hasContainer = !Float.isNaN(ctx.containerW()) || !Float.isNaN(ctx.containerH());
-        Metrics metrics = new Metrics(parent, ctx.viewportW(), ctx.viewportH(), parent, ctx.rootFontSize(),
-                parentLineHeightPx(ctx), ctx.rootLineHeightPx(),
-                ctx.containerW(), ctx.containerH(), GlyphUnits.of(null, ctx.parent(), parent, ctx.glyphFonts(), ctx.language()),
-                vertical, hasContainer ? ctx.containerVertical() : vertical);
-        List<ComponentValue> values = CssSyntax.trim(CssSyntax.valuesOf(value, read));
-        if (values.size() != 1) return parent;
-        float result;
+        List<ComponentValue> values = CssSyntax.trim(CssSyntax.valuesOf(value.text, value.values));
+        if (values.size() != 1) return Float.NaN;
         if (values.getFirst() instanceof CssSyntax.Function f) {
-            LengthResolver.Quantity q = CssMath.evaluate(f, metrics);
-            result = q == null || q.dimension() != LengthResolver.Dimension.LENGTH ? Float.NaN : (float) q.value();
-        } else {
-            Token t = CssSyntax.tokenOf(values.getFirst());
-            result = t == null ? Float.NaN : switch (t.type()) {
-                // 単位の無い数は 0 だけが長さ（CSS Values 4 §6.1。M7-2a で px 扱いを廃止）
-                case NUMBER -> t.number() == 0 ? 0f : Float.NaN;
-                case PERCENTAGE -> parent * (float) t.number() / 100f;
-                case DIMENSION -> LengthResolver.toPixels((float) t.number(), t.unit(), metrics);
-                default -> Float.NaN;
-            };
+            LengthResolver.Quantity q = CssMath.evaluate(f, new CssMath.Env(parent, parentBasis(ctx, vertical), Map.of()));
+            return q == null || q.dimension() != LengthResolver.Dimension.LENGTH ? Float.NaN : (float) q.value();
         }
-        // 負のサイズと解けない値は宣言ごと無効なので、親の値を継承したのと同じになる
-        return !Float.isNaN(result) && result >= 0 ? result : parent;
+        Token t = CssSyntax.tokenOf(values.getFirst());
+        return t == null ? Float.NaN : switch (t.type()) {
+            // 単位の無い数は 0 だけが長さ（CSS Values 4 §6.1。M7-2a で px 扱いを廃止）
+            case NUMBER -> t.number() == 0 ? 0f : Float.NaN;
+            case PERCENTAGE -> (float) (parent * t.number() / 100);
+            case DIMENSION -> (float) LengthUnits.px(t.number(), t.unit(), parentBasis(ctx, vertical));
+            default -> Float.NaN;
+        };
     }
 
     static boolean isRelativeWeight(String text) {
@@ -495,18 +469,6 @@ final class ValueComputer {
         if (parent < 550) return 100;
         if (parent < 750) return 400;
         return 700;
-    }
-
-    private static String trimmed(String s) {
-        return s == null ? null : s.trim();
-    }
-
-    private static Float parseNumber(String s) {
-        try {
-            return Float.parseFloat(s.trim());
-        } catch (NumberFormatException e) {
-            return null;
-        }
     }
 
     /** px の値を算出値の文字列にする。整数なら小数点を付けない（ゴールデンの差分を読みやすくするため）。 */

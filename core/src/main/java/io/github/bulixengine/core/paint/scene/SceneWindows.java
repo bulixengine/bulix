@@ -85,9 +85,9 @@ public final class SceneWindows {
         if (!sc.unbuiltBelow) return false;
         SceneWindow w = sc.window;
         if (w != null && w.scroller && l.node != null) {
-            float portH = Math.max(0f, l.h - l.bT - l.bB), half = band(portH) / 2f;
-            float top = l.bT + scroll.getScrollY(l.node), bottom = top + portH;
-            if (w.top > l.bT && top < w.top + half) return true;
+            float portH = Math.max(0f, l.h - l.bT() - l.bB()), half = band(portH) / 2f;
+            float top = l.bT() + scroll.getScrollY(l.node), bottom = top + portH;
+            if (w.top > l.bT() && top < w.top + half) return true;
             if (w.bottom < l.scrollHeight && bottom > w.bottom - half) return true;
         }
         for (SceneChunk c : sc.chunks) {
@@ -102,13 +102,13 @@ public final class SceneWindows {
     /** 自分のスクロール量で窓を決めた層 {@code l} の、見える範囲が組んだ範囲に収まる縦の量の下限（上に組んでいないチャンクが無ければ下限は無い）。 */
     static float builtFrom(SceneLayer l) {
         SceneWindow w = l.children.window;
-        return w == null || !w.scroller || w.top <= l.bT ? Float.NEGATIVE_INFINITY : w.top - l.bT;
+        return w == null || !w.scroller || w.top <= l.bT() ? Float.NEGATIVE_INFINITY : w.top - l.bT();
     }
 
     /** {@link #builtFrom} の上限（下に組んでいないチャンクが無ければ上限は無い）。 */
     static float builtTo(SceneLayer l) {
         SceneWindow w = l.children.window;
-        return w == null || !w.scroller || w.bottom >= l.scrollHeight ? Float.POSITIVE_INFINITY : w.bottom - (l.h - l.bB);
+        return w == null || !w.scroller || w.bottom >= l.scrollHeight ? Float.POSITIVE_INFINITY : w.bottom - (l.h - l.bB());
     }
 
     /** 層 {@code root} の下の組んでいないチャンクを全部 {@code v} へ渡す（組んだ層だけをたどる。全部を読む読み手が窓の外を足すため）。 */

@@ -183,10 +183,10 @@ public final class ScrollLayering {
 
     /** 層 {@code l}（位置 {@code x, y}）の子の切り取り（枠の内側）を {@link #SLACK} だけ狭めて {@code r} へ書く。 */
     private static void clipOf(SceneLayer l, float x, float y, float[] r) {
-        r[0] = x + l.bL + SLACK;
-        r[1] = y + l.bT + SLACK;
-        r[2] = x + l.w - l.bR - SLACK;
-        r[3] = y + l.h - l.bB - SLACK;
+        r[0] = x + l.bL() + SLACK;
+        r[1] = y + l.bT() + SLACK;
+        r[2] = x + l.w - l.bR() - SLACK;
+        r[3] = y + l.h - l.bB() - SLACK;
     }
 
     /**

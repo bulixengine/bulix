@@ -204,8 +204,6 @@ final class StyleGroupGen {
                         return switch (k) {
                             case ComputedStyle.LH_NORMAL -> "normal";
                             case ComputedStyle.LH_PX -> px(v);
-                            case ComputedStyle.LH_PERCENT -> num(v * 100f) + "%";
-                            case ComputedStyle.LH_EM -> num(v) + "em";
                             default -> num(v);
                         };
                     }
@@ -299,15 +297,6 @@ final class StyleGroupGen {
         if (f.kind == Kind.FONT_SIZE) return read(f);
         String copy = f.kind == Kind.LENGTH ? "CssLength.copy(p." + f.name + ", p.exprs, ex)" : "p." + f.name;
         return "p == null || StyleReader.isDeclared(cs, " + id(f) + ") ? " + read(f) + " : " + copy;
-    }
-
-    /** 継承する群の、ビューポート基準の単位を使い得る値（文字列のまま持つ値と長さ）の判定の項。 */
-    private static String viewportTerm(Field f) {
-        return switch (f.kind) {
-            case TEXT -> "ViewportUnits.inValue(" + f.name + ")";
-            case LENGTH -> "CssLength.usesViewport(" + f.name + ", exprs)";
-            default -> null;
-        };
     }
 
     /** 値 {@code f} の添字（{@code CssPropertyIndex} のコンパイル時の定数。{@code switch} の枝にも使う）。 */
@@ -475,10 +464,6 @@ final class StyleGroupGen {
             s.append("    /** 書体と字間の不変指定（継承群と同一寿命）。 */\n");
             s.append("    public final io.github.bulixengine.core.text.model.FontStyle fontStyleSpec;\n");
         }
-        if (inheritable) {
-            s.append("    /** 値のどれかがビューポート基準の単位・式を使うか（継承した子の {@code usesViewportUnits} の入力。構築時に 1 回だけ決める）。 */\n");
-            s.append("    public final boolean usesViewport;\n");
-        }
         renderConstructor(s, group, fields, hasLength);
         if (!colors.isEmpty()) renderColorAccess(s, colors);
         s.append("    /** 宣言入力から、この群の値を取り出す。 */\n");
@@ -531,19 +516,11 @@ final class StyleGroupGen {
             s.append("        this.language = ownLang != null ? ownLang : p != null ? p.language : null;\n");
         }
         if (hasLength) s.append("        this.exprs = ex.build();\n");
-        if (inheritable) {
-            List<String> vp = new ArrayList<>();
-            for (Field f : fields) {
-                String t = viewportTerm(f);
-                if (t != null) vp.add(t);
-            }
-            s.append("        this.usesViewport = ").append(vp.isEmpty() ? "false" : String.join("\n                || ", vp)).append(";\n");
-        }
         if (group == Group.INHERITED) {
             s.append("""
                             this.fontStyleSpec = new io.github.bulixengine.core.text.model.FontStyle(this.fontSize, this.fontWeight >= 600,
                                     this.fontStyle != io.github.bulixengine.core.css.model.CssKeywords.FontStyle.NORMAL,
-                                    CssLength.resolve(this.letterSpacing, this.exprs, this.fontSize, this.fontSize, this.rootFontSizePx, 0, 0), this.fontWeight,
+                                    CssLength.resolve(this.letterSpacing, this.exprs, this.fontSize), this.fontWeight,
                                     this.fontKerning != io.github.bulixengine.core.css.model.PropertyKeywords.FontKerning.NONE,
                                     io.github.bulixengine.core.text.model.FontStyle.stretchPercent(this.fontStretch),
                                     io.github.bulixengine.core.text.model.FontFeatures.of(this.fontVariant == null ? null : this.fontVariant.parts(),

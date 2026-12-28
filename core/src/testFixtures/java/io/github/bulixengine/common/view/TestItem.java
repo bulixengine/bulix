@@ -34,7 +34,7 @@ public record TestItem(
         int transitionDuration, AnimationSpec animDef, ImageFitMode fitMode, long key,
         // メタ
         boolean hasMeta, ClipRect clipRect, Corners borderRadii, CircleBorderSpec circleBorder, RoundedBorderSpec roundedBorder,
-        float fontHeight, float baseline, float lineHeight, float originX, float originY, boolean interactiveState,
+        float fontHeight, float baseline, float originX, float originY, boolean interactiveState,
         // 付帯情報
         String parentId, long parentKey, float shadowBlur, ShadowShape shadowShape, ShaderGradient shaderGradient,
         String fontFamily, LayerSpec layer, float skew, boolean relativeOrigin,
@@ -62,7 +62,7 @@ public record TestItem(
                 .transition(p.transitionDuration()).anim(p.animDef()).fit(p.fitMode()).key(p.key());
         if (p.hasMeta()) {
             b.meta().clip(composedClip(p)).radii(p.borderRadii()).circle(p.circleBorder()).rounded(p.roundedBorder())
-                    .font(p.fontHeight(), p.baseline(), p.lineHeight()).origin(p.originX(), p.originY())
+                    .font(p.fontHeight(), p.baseline()).origin(p.originX(), p.originY())
                     .interactive(p.interactiveState())
                     .parent(p.parentId(), p.parentKey()).shadow(p.shadowBlur(), shiftedShape(p)).gradient(shiftedGradient(p))
                     .fontFamily(p.fontFamily()).layer(p.layer()).skew(p.skew()).relativeOrigin(p.relativeOrigin())
@@ -127,7 +127,7 @@ public record TestItem(
         b.content = content; b.radius = radius; b.opacity = opacity; b.tx = translateX; b.ty = translateY; b.sx = scaleX; b.sy = scaleY;
         b.rot = rotate; b.transition = transitionDuration; b.anim = animDef; b.fit = fitMode; b.key = key;
         b.hasMeta = hasMeta; b.clip = clipRect; b.radii = borderRadii; b.circle = circleBorder; b.rounded = roundedBorder;
-        b.fontHeight = fontHeight; b.baseline = baseline; b.lineHeight = lineHeight; b.originX = originX; b.originY = originY;
+        b.fontHeight = fontHeight; b.baseline = baseline; b.originX = originX; b.originY = originY;
         b.interactive = interactiveState; b.parentId = parentId; b.parentKey = parentKey; b.shadowBlur = shadowBlur;
         b.shadowShape = shadowShape; b.gradient = shaderGradient; b.fontFamily = fontFamily; b.layer = layer; b.skew = skew;
         b.relativeOrigin = relativeOrigin;
@@ -155,7 +155,7 @@ public record TestItem(
     public String metaString() {
         if (!hasMeta) return "null";
         return "clip=" + clipRect + " radii=" + borderRadii + " circle=" + circleBorder + " rounded=" + roundedBorder
-                + " font=" + fontHeight + "/" + baseline + "/" + lineHeight + " origin=" + originX + "," + originY
+                + " font=" + fontHeight + "/" + baseline + " origin=" + originX + "," + originY
                 + " interactive=" + interactiveState + " parent=" + parentId + "#" + parentKey + " shadow=" + shadowBlur + "/" + shadowShape
                 + " gradient=" + shaderGradient + " family=" + fontFamily + " layer=" + layer + " skew=" + skew
                 + " relative=" + relativeOrigin
@@ -184,7 +184,7 @@ public record TestItem(
         private Corners radii;
         private CircleBorderSpec circle;
         private RoundedBorderSpec rounded;
-        private float fontHeight, baseline, lineHeight, originX = 0.5f, originY = 0.5f, shadowBlur, skew;
+        private float fontHeight, baseline, originX = 0.5f, originY = 0.5f, shadowBlur, skew;
         private ShadowShape shadowShape;
         private ShaderGradient gradient;
         private LayerSpec layer;
@@ -230,9 +230,9 @@ public record TestItem(
         public Builder circle(CircleBorderSpec v) { meta(); circle = v; return this; }
         public Builder rounded(RoundedBorderSpec v) { meta(); rounded = v; return this; }
 
-        public Builder font(float height, float baseline, float lineHeight) {
+        public Builder font(float height, float baseline) {
             meta();
-            this.fontHeight = height; this.baseline = baseline; this.lineHeight = lineHeight;
+            this.fontHeight = height; this.baseline = baseline;
             return this;
         }
 
@@ -265,7 +265,7 @@ public record TestItem(
         public TestItem build() {
             return new TestItem(id, base, type, x, y, w, h, text, color, bg, content, radius, opacity, tx, ty, sx, sy, rot,
                     transition, anim, fit, key,
-                    hasMeta, clip, radii, circle, rounded, fontHeight, baseline, lineHeight, originX, originY, interactive,
+                    hasMeta, clip, radii, circle, rounded, fontHeight, baseline, originX, originY, interactive,
                     parentId, parentKey, shadowBlur, shadowShape, gradient, fontFamily, layer, skew, relativeOrigin,
                     pointerEventsNone, textProps, figure, objectPosition, imageTiling, pixelated);
         }

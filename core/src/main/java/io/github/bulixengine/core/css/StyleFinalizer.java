@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.core.css.LengthResolver.Metrics;
 import io.github.bulixengine.core.css.model.ContainerBox;
 
 import java.util.Map;
@@ -45,17 +44,14 @@ final class StyleFinalizer {
                                 Style parentStyle, float parentFontSize, float rootFontSize, float rootLineHeight,
                                 int viewportW, int viewportH, ContainerBox container,
                                 io.github.bulixengine.core.text.model.FontResolver glyphFonts, String ownLanguage) {
-        float ownFontSize = estimateFontSize(rawStyle, parentFontSize, rootFontSize, viewportW, viewportH);
-        float rootLineHeightPx = Float.isNaN(rootLineHeight)
-                ? rootFontSize * LengthResolver.NORMAL_LINE_HEIGHT_EM : rootLineHeight;
-        Metrics typedMetrics = new Metrics(0, viewportW, viewportH, ownFontSize, rootFontSize,
-                ownFontSize * LengthResolver.NORMAL_LINE_HEIGHT_EM, rootLineHeightPx,
-                container.width(), container.height());
         Style p = parentStyle != null ? parentStyle : Style.DEFAULT;
         int deps = 0; // 継承し直しの印（M5-10）は置き換え・算出の前の宣言から
+        boolean variables = style.extras != null && !style.extrasFromParent; // 自分の --* の宣言か、var() のある値を持つ
         SpecifiedValue[] declared = style.values;
         for (int id = 0; id < declared.length; id++) {
-            if (declared[id] != null) deps |= InheritanceRecipe.depsOf(id, declared[id]);
+            if (declared[id] == null) continue;
+            deps |= InheritanceRecipe.depsOf(id, declared[id]);
+            variables |= declared[id].hasVar;
         }
         LogicalDecls logical = style.logical;
         if (logical != null) {
@@ -63,16 +59,32 @@ final class StyleFinalizer {
             for (int i = 0, n = logical.count(); i < n; i++) { // 値の印は物理の宣言と同じ規則（em・var()・inherit ほか。M8-15）
                 SpecifiedValue v = logical.value(i);
                 if (logical.key(i) >= 0 && v != null) deps |= InheritanceRecipe.depsOf(declared.length + logical.key(i), v);
+                variables |= v != null && v.hasVar;
             }
         }
-        boolean registered = substituteVariables(style, rawStyle, sheet, env, p, typedMetrics);
+        // どちらも無い要素（大半）では、変数を解く部品も、登録した変数の基準も作らない
+        boolean registered = variables && substituteVariables(style, rawStyle, sheet, env, p,
+                registeredBasis(rawStyle, parentFontSize, rootFontSize, rootLineHeight, viewportW, viewportH, container));
         Shorthands.expandPending(style, sheet != null ? sheet.declarationMemo : null);
         LogicalProperties.resolve(style, parentStyle); // 向きが決まった後に、論理の宣言を宣言の順のまま物理へ写す（M7-3a）
         boolean viewport = registered || style.anyValueDependsOnViewport(); // 解く前に見る（font-size などの vw は px に解かれて値から消える）
         String resolvedLang = ownLanguage != null ? ownLanguage : p.inherited.language;
-        ValueComputer.compute(style, new ValueComputer.Context(p, parentFontSize, rootFontSize, viewportW, viewportH,
-                container.width(), container.height(), rootLineHeight, container.vertical(), glyphFonts, resolvedLang));
+        ValueComputer.Context ctx = new ValueComputer.Context(p, parentFontSize, rootFontSize, viewportW, viewportH,
+                container.width(), container.height(), rootLineHeight, container.vertical(), glyphFonts, resolvedLang);
+        ValueComputer.compute(style, ctx);
+        int named = NamedRules.attach(style, sheet, ctx);
+        deps |= NamedRules.deps(named);
+        viewport |= (named & NamedRules.VIEWPORT) != 0;
         return ComputedStyle.ofOwned(style, parentFontSize, rootFontSize, p, viewport, InheritanceRecipe.of(style, deps, viewport), ownLanguage);
+    }
+
+    /** 登録したカスタムプロパティの値の中の単位を px にする基準（要素の値を解く前なので、字の大きさは見積もり）。 */
+    private static UnitBasis registeredBasis(StyleTable raw, float parentFontSize, float rootFontSize, float rootLineHeight,
+                                             int viewportW, int viewportH, ContainerBox container) {
+        float fontSize = estimateFontSize(raw, parentFontSize, rootFontSize, viewportW, viewportH);
+        return new UnitBasis(viewportW, viewportH, fontSize, rootFontSize, LengthUnits.normalLineHeight(fontSize),
+                Float.isNaN(rootLineHeight) ? LengthUnits.normalLineHeight(rootFontSize) : rootLineHeight,
+                container.width(), container.height(), null, false, container.vertical());
     }
 
     /** 登録したカスタムプロパティの絶対化に使う、この要素のフォントサイズ（var() を含むなら親のまま）。 */
@@ -96,7 +108,7 @@ final class StyleFinalizer {
      */
     private static boolean substituteVariables(StyleTable style, StyleTable raw,
                                             StyleSheet sheet, Map<String, String> env,
-                                            Style parent, Metrics metrics) {
+                                            Style parent, UnitBasis basis) {
         Function<String, CustomPropertyRegistration> registrations =
                 name -> sheet == null ? null : sheet.registeredProperties.get(name);
         boolean[] viewport = {false};
@@ -109,7 +121,7 @@ final class StyleFinalizer {
             CustomPropertyRegistration registration = registrations.apply(name);
             if (registration == null) return resolved;
             viewport[0] |= ViewportUnits.inValue(resolved);
-            String computed = registration.compute(resolved, metrics);
+            String computed = registration.compute(resolved, basis);
             if (computed != null) return computed;
             // 算出時に無効: 継承するなら親の算出値、そうでなければ初期値
             String fallback = registration.inherits() && parent != null ? parent.cssProperty(name) : null;

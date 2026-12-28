@@ -6,7 +6,6 @@ import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import org.junit.jupiter.api.Test;
 
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -72,9 +71,9 @@ class UnitsAndMathTest {
     void oneMathReaderTypesAndEvaluatesEveryFunction() {
         CssMath.Node n = CssMath.parse("calc(1px + 2px * 3)");
         assertNotNull(n);
-        LengthResolver.Quantity q = CssMath.evaluate(n, LengthResolver.Metrics.of(0, 400, 300, 16, 16), Map.of());
+        LengthResolver.Quantity q = CssMath.evaluate(n, CssMath.Env.PERCENT_AS_IS);
         assertEquals(7.0, q.value(), 1e-9);
-        assertEquals(90.0, CssMath.evaluate(CssMath.parse("calc(100grad)"), LengthResolver.Metrics.of(0, 400, 300, 16, 16), Map.of()).value(), 1e-9);
+        assertEquals(90.0, CssMath.evaluate(CssMath.parse("calc(100grad)"), CssMath.Env.PERCENT_AS_IS).value(), 1e-9);
         assertNull(CssMath.parse("calc(1px + )"), "壊れた式は木にならない");
         assertNull(CssMath.parse("clamp(1px, 2px)"), "引数の数が合わない");
     }
@@ -137,12 +136,5 @@ class UnitsAndMathTest {
             assertEquals(100.0, width(s, "u"), 0.01, "cqi はコンテナの行の向きの長さ");
             assertEquals(50.0, width(s, "w"), 0.01, "cqw は物理の幅（以前は行の長さの 200px の 50%）");
         }
-    }
-
-    @Test
-    void radiusWithSmallViewportUnitsIsNotTreatedAsFixed() {
-        assertTrue(UnitText.hasPercentOrViewportUnit("10svh", null));
-        assertTrue(UnitText.hasPercentOrViewportUnit("calc(1px + 2cqw)", null));
-        assertFalse(UnitText.hasPercentOrViewportUnit("10px 4em", null));
     }
 }

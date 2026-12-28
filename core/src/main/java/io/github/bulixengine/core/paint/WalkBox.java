@@ -392,10 +392,10 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     float y() { return y; }
     float w() { return layer.w; }
     float h() { return layer.h; }
-    float bT() { return layer.bT; }
-    float bR() { return layer.bR; }
-    float bB() { return layer.bB; }
-    float bL() { return layer.bL; }
+    float bT() { return layer.bT(); }
+    float bR() { return layer.bR(); }
+    float bB() { return layer.bB(); }
+    float bL() { return layer.bL(); }
     float stickyDy() { return stickyDy; }
     boolean isScrollContainer() { return layer.isScrollContainer(); }
     boolean isAbsolute() { return layer.isAbsolute(); }

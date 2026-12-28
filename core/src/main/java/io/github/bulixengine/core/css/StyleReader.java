@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.css;
 
 import io.github.bulixengine.core.css.model.CssKeywords;
+import io.github.bulixengine.core.kernel.style.CssUnits;
 
 /**
  * 生成された型付き群の構築が、算出スタイルから 1 つの宣言を解く読み口。宣言が無い（または {@code cs} が null）ときは
@@ -121,12 +122,8 @@ final class StyleReader {
     /** 数の値が数式（宣言の値を作ったときに読んだ木）なら、割合を割合のまま解いた量。数式でなければ null。 */
     private static LengthResolver.Quantity math(Source cs, int id) {
         SpecifiedValue v = cs != null ? cs.value(id) : null;
-        return v != null && v.math instanceof CssMath.Node n ? CssMath.evaluate(n, PERCENT_AS_IS, java.util.Map.of()) : null;
+        return v != null && v.math instanceof CssMath.Node n ? CssMath.evaluate(n, CssMath.Env.PERCENT_AS_IS) : null;
     }
-
-    /** 割合を割合のまま解く文脈。 */
-    private static final LengthResolver.Metrics PERCENT_AS_IS =
-            new LengthResolver.Metrics(Float.NaN, 0, 0, 16, 16, 0, 0, Float.NaN, Float.NaN);
 
     /** 数の型のプロパティの値の範囲と整数か（宣言の表の文法から 1 回だけ読む）。 */
     private static final class NumberRanges {
@@ -260,7 +257,7 @@ final class StyleReader {
     static int fontWeight(Source cs, int id) {
         String t = raw(cs, id);
         if (t != null && t.indexOf('(') > 0) {
-            LengthResolver.Quantity q = CssMath.evaluate(CssMath.parse(t.trim()), PERCENT_AS_IS, java.util.Map.of());
+            LengthResolver.Quantity q = CssMath.evaluate(CssMath.parse(t.trim()), CssMath.Env.PERCENT_AS_IS);
             if (q != null && q.dimension() == LengthResolver.Dimension.NUMBER && !Double.isNaN(q.value())) {
                 return (int) Math.max(1, Math.min(1000, Math.round(q.value())));
             }
@@ -270,36 +267,31 @@ final class StyleReader {
 
     /** 上位に {@code LH_*}、下位 32 bit に値（{@code ComputedStyle.LH_*} を返す）。 */
     static long lineHeightBits(Source cs, int id) {
-        String v = raw(cs, id);
-        v = v == null ? "" : v.trim();
+        return lineHeightBits(raw(cs, id));
+    }
+
+    /**
+     * {@link #lineHeightBits(Source, int)} の、値の字句 {@code text}（null は宣言なし）の版。算出値なので、長さは px だけ（{@code %} とほかの単位は
+     * {@link ValueComputer#computedLineHeight} が px にしてある）。読めない値は {@code normal}。
+     */
+    static long lineHeightBits(String text) {
+        String v = text == null ? "" : text.trim();
         byte kind = ComputedStyle.LH_NORMAL;
         float value = 0f;
         if (!v.isEmpty() && !v.equalsIgnoreCase("normal")) {
-            try {
-                // 単位は CssUnits の表で引く（M8-8 ④。以前は px・em の写しの表）。算出で px に直っていない字の単位は em だけ
-                io.github.bulixengine.core.kernel.style.CssUnits.Unit u = io.github.bulixengine.core.kernel.style.CssUnits.unitOf(v);
-                int at = io.github.bulixengine.core.kernel.style.CssUnits.unitStart(v);
-                if (v.endsWith("%")) {
-                    value = Float.parseFloat(v.substring(0, v.length() - 1).trim()) / 100f;
-                    kind = ComputedStyle.LH_PERCENT;
-                } else if (u == io.github.bulixengine.core.kernel.style.CssUnits.Unit.EM) {
-                    value = Float.parseFloat(v.substring(0, at).trim());
-                    kind = ComputedStyle.LH_EM;
-                } else if (u != null && u.category == io.github.bulixengine.core.kernel.style.CssUnits.Category.LENGTH && u.isAbsolute()) {
-                    value = (float) u.toCanonical(Float.parseFloat(v.substring(0, at).trim()));
+            int unitAt = NumberScan.unitStart(v);
+            if (unitAt == v.length()) {
+                kind = ComputedStyle.LH_NUMBER;
+                value = (float) NumberScan.value(v, unitAt);
+            } else if (unitAt > 0) {
+                float px = (float) LengthUnits.px(NumberScan.value(v, unitAt), CssUnits.of(v, unitAt, v.length()), null);
+                if (!Float.isNaN(px)) {
                     kind = ComputedStyle.LH_PX;
-                } else if (at == v.length()) {
-                    value = Float.parseFloat(v);
-                    kind = ComputedStyle.LH_NUMBER;
-                } else {
-                    throw new NumberFormatException(v); // 知らない単位・算出で解く単位は normal
+                    value = px;
                 }
-            } catch (NumberFormatException e) {
-                kind = ComputedStyle.LH_NORMAL;
-                value = 0f;
             }
         }
-        return ((long) (kind & 0xFF) << 32) | (Float.floatToRawIntBits(value) & 0xFFFFFFFFL);
+        return lineHeightBits(kind, value);
     }
 
     /** 解いた {@code line-height}（種類と値）を {@link #lineHeightBits(Source, int)} と同じ配置にする（継承の型付きの写し）。 */

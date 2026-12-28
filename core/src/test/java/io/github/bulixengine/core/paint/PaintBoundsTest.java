@@ -41,7 +41,7 @@ class PaintBoundsTest {
         SceneLayer sb = pb.layer, so = po.layer;
 
         float bx0 = pb.x, by0 = pb.y, bw0 = sb.w, bh0 = sb.h;
-        float bpL0 = sb.pL, bbT0 = sb.bT;
+        float bpL0 = sb.pL(), bbT0 = sb.bT();
         assertEquals(4f, bpL0);
         assertEquals(2f, bbT0);
         assertNotEquals(1f, bx0);
@@ -61,9 +61,9 @@ class PaintBoundsTest {
             assertEquals(bx0, bounds.px());
             // 対象外の層の大きさ・余白は層の値のまま
             assertEquals(so.w, bounds.w(so));
-            assertEquals(so.pL, bounds.pL(so));
+            assertEquals(so.pL(), bounds.pL(so));
             // 層自身は書き換わっていない
-            assertEquals(bpL0, sb.pL);
+            assertEquals(bpL0, sb.pL());
 
             assertThrows(IllegalStateException.class, () -> bounds.with(sb, 5f, 25f, 80f, 30f, false, () -> {
                 assertEquals(5f, bounds.x(sb));

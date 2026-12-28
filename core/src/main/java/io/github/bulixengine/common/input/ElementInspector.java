@@ -121,7 +121,7 @@ public final class ElementInspector {
         rect(out, n, px, py, PANEL_W, ph, PANEL_BG);
         for (int i = 0; i < lines.size(); i++) {
             out.text("__inspector_t" + i, Math.round(px) + 6, Math.round(py) + 4 + i * LINE, PANEL_W - 12, LINE,
-                    lines.get(i), i == 0 ? 0xFFF9E2AF : PANEL_TEXT, FONT_PX, 0f);
+                    lines.get(i), i == 0 ? 0xFFF9E2AF : PANEL_TEXT, FONT_PX);
         }
     }
 

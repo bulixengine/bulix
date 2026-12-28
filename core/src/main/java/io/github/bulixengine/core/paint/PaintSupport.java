@@ -81,9 +81,7 @@ final class PaintSupport {
         if ((prevRoot == null) != (curRoot == null)) return false;
         if (curRoot != null && curRoot.effects != null) return false; // 根のグループの中に全面で描く（根の箱だけの描き直しでは足りない）
         if (prevRoot != null && prevRoot != curRoot && !(prevRoot.x == curRoot.x && prevRoot.y == curRoot.y && prevRoot.w == curRoot.w
-                && prevRoot.h == curRoot.h && prevRoot.bT == curRoot.bT && prevRoot.bR == curRoot.bR && prevRoot.bB == curRoot.bB
-                && prevRoot.bL == curRoot.bL && prevRoot.pT == curRoot.pT && prevRoot.pR == curRoot.pR && prevRoot.pB == curRoot.pB
-                && prevRoot.pL == curRoot.pL)) return false;
+                && prevRoot.h == curRoot.h && prevRoot.edges.sameInset(curRoot.edges))) return false;
         var a = prevSource.box != null ? prevSource.box.extras.images() : null;
         var b = curSource.box != null ? curSource.box.extras.images() : null;
         return java.util.Objects.equals(a, b);
@@ -135,7 +133,7 @@ final class PaintSupport {
                             float tx, float ty, float sx, float sy, float rot, int trans, AnimationSpec animDef,
                             RenderMeta meta, long key) {
         add(elements, type, fitMode, x, y, w, h, text, color, bgColor, events, radius, opacity, tx, ty, sx, sy, rot,
-                trans, animDef, meta, key, false, 0f, 0f, -1);
+                trans, animDef, meta, key, false, 0f, -1);
     }
 
     static void addElement(OpList elements, ElementType type,
@@ -147,24 +145,24 @@ final class PaintSupport {
     }
 
     /**
-     * 文字の命令を足す（M3b-4c-1b）。{@code textMeta} は箱で共有する文字のメタ（行の値は 0）で、行ごとのベースライン {@code baseline}・
-     * 行の高さ {@code lineHeight} は命令の語に持つ（組み立てた項目のメタは、行ごとにメタを作っていた以前と同じ値）。{@code run} は命令を
+     * 文字の命令を足す（M3b-4c-1b）。{@code textMeta} は箱で共有する文字のメタ（行の値は 0）で、行ごとのベースライン {@code baseline}
+     * は命令の語に持つ（組み立てた項目のメタは、行ごとにメタを作っていた以前と同じ値）。{@code run} は命令を
      * 作った層の断片の番号（無ければ -1）で、座標・中身・行の値が断片と同じなら命令は断片を指すだけになる。
      */
     static void addLineElement(OpList elements, ElementType type,
                                float x, float y, float w, float h, String text,
                                int color, int bgColor, ItemProps events, int radius, float opacity,
                                float tx, float ty, float sx, float sy, float rot, int trans, AnimationSpec animDef,
-                               RenderMeta textMeta, float baseline, float lineHeight, long key, int run) {
+                               RenderMeta textMeta, float baseline, long key, int run) {
         add(elements, type, ImageFitMode.FILL, x, y, w, h, text, color, bgColor, events, radius, opacity, tx, ty, sx, sy,
-                rot, trans, animDef, textMeta, key, true, baseline, lineHeight, run);
+                rot, trans, animDef, textMeta, key, true, baseline, run);
     }
 
     private static void add(OpList elements, ElementType type, ImageFitMode fitMode,
                             float x, float y, float w, float h, String text,
                             int color, int bgColor, ItemProps events, int radius, float opacity,
                             float tx, float ty, float sx, float sy, float rot, int trans, AnimationSpec animDef,
-                            RenderMeta meta, long key, boolean line, float baseline, float lineHeight, int run) {
+                            RenderMeta meta, long key, boolean line, float baseline, int run) {
         int ox = elements.originX, oy = elements.originY;
         if (ox != 0 || oy != 0) {
             x -= ox;
@@ -180,7 +178,7 @@ final class PaintSupport {
             flags |= DrawOps.INHERIT_TEXT_COLOR_ANIM;
         }
         elements.add(type, flags, fitMode, key, x, y, w, h, text, color, bgColor, events.content(), radius, opacity,
-                tx, ty, sx, sy, rot, trans, animDef, meta, line, baseline, lineHeight, run);
+                tx, ty, sx, sy, rot, trans, animDef, meta, line, baseline, run);
     }
 
     static String resolveLiveInputValue(String nodeId, String attrValue) {
@@ -218,7 +216,7 @@ final class PaintSupport {
         float letterSpacing = 0f;
         if (CssLength.isDeclared(inh.letterSpacing)) {
             // % は自分の font-size が基準（CSS Text 4 §8.1。% のまま継承し、要素ごとに解く）
-            letterSpacing = CssLength.resolve(inh.letterSpacing, inh.exprs, inh.fontSize, inh.fontSize, inh.rootFontSizePx, 0, 0);
+            letterSpacing = CssLength.resolve(inh.letterSpacing, inh.exprs, inh.fontSize);
         }
         float stretch = io.github.bulixengine.core.text.model.FontStyle.stretchPercent(inh.fontStretch);
         return TextProps.font(inh.fontWeight, inh.fontStyle != CssKeywords.FontStyle.NORMAL, letterSpacing, features, stretch, inh.language);

@@ -166,9 +166,9 @@ final class GridFlow implements FormattingEngine {
         GridTrackList tl = fg.gridTemplateRows, al = fg.gridAutoRows;
         if (GridTrackList.blockBaseFree(tl) && GridTrackList.blockBaseFree(al)) return;
         if (tl != null && tl.entries().stream().anyMatch(e -> e instanceof GridTrackList.Repeat r && r.auto() != 0)) return;
-        GridTracks.Template t = GridTracks.expand(tl, innerH, grid.rowGap, st, s);
+        GridTracks.Template t = GridTracks.expand(tl, innerH, grid.rowGap);
         if (t.tracks.size() != grid.rows.tracks.size()) return;
-        grid.rowDefs = new GridTracks.Defs(t.tracks, GridTracks.autoTracks(al, innerH, st, s), grid.rowDefs.size(), grid.leadR);
+        grid.rowDefs = new GridTracks.Defs(t.tracks, GridTracks.autoTracks(al, innerH), grid.rowDefs.size(), grid.leadR);
     }
 
     /** 行の寄与を測った断片から求め、行の寸法を解く（親と共有する行は親の寸法）。 */

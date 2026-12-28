@@ -90,19 +90,19 @@ public final class ScrollTree {
 
     /** 層 {@code layer}（位置 {@code lx}）の子が sticky を貼り付けるポートの左端: スクロールの節ならその内側、そうでなければ親から受けた値。 */
     public static float childPortX(SceneLayer layer, float lx, float inherited) {
-        return layer.isScrollContainer() ? lx + layer.bL : inherited;
+        return layer.isScrollContainer() ? lx + layer.bL() : inherited;
     }
 
     public static float childPortY(SceneLayer layer, float ly, float inherited) {
-        return layer.isScrollContainer() ? ly + layer.bT : inherited;
+        return layer.isScrollContainer() ? ly + layer.bT() : inherited;
     }
 
     public static float childPortW(SceneLayer layer, float inherited) {
-        return layer.isScrollContainer() ? Math.max(0f, layer.w - layer.bL - layer.bR) : inherited;
+        return layer.isScrollContainer() ? Math.max(0f, layer.w - layer.bL() - layer.bR()) : inherited;
     }
 
     public static float childPortH(SceneLayer layer, float inherited) {
-        return layer.isScrollContainer() ? Math.max(0f, layer.h - layer.bT - layer.bB) : inherited;
+        return layer.isScrollContainer() ? Math.max(0f, layer.h - layer.bT() - layer.bB()) : inherited;
     }
 
     // ---- 層を置く ----
@@ -136,8 +136,8 @@ public final class ScrollTree {
         }
         if (child.sticky != null) {
             float[] stick = child.sticky.offset(cx, cy, child.w, child.h, portX, portY, portW, portH,
-                    px + parent.bL + parent.pL, py + parent.bT + parent.pT,
-                    px + parent.w - parent.bR - parent.pR, py + parent.h - parent.bB - parent.pB, viewportW, viewportH);
+                    px + parent.bL() + parent.pL(), py + parent.bT() + parent.pT(),
+                    px + parent.w - parent.bR() - parent.pR(), py + parent.h - parent.bB() - parent.pB());
             if (stick != null) {
                 cx += stick[0];
                 cy += stick[1];

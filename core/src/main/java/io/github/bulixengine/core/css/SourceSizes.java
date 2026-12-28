@@ -34,21 +34,18 @@ public final class SourceSizes {
 
     /** 1 つの大きさ（{@code <length>}。割合は取らない）。負・読めない値は -1。式の結果の負は 0 に丸める。 */
     private static double size(CssSyntax.ComponentValue value, double vw, double vh) {
-        List<CssSyntax.ComponentValue> one = List.of(value);
-        LengthResolver.CompiledLength c = LengthResolver.compile(CssSyntax.serialize(one), one);
-        float font = ComputedStyle.DEFAULT_FONT_SIZE;
-        return switch (c.unit()) {
-            case NONE, PERCENT -> -1;
-            case EXPRESSION -> {
-                LengthResolver.Quantity q = LengthResolver.evaluateMath(c.raw(),
-                        LengthResolver.Metrics.of(Float.NaN, (float) vw, (float) vh, font, font));
-                yield q == null || q.dimension() != LengthResolver.Dimension.LENGTH ? -1 : Math.max(0, q.value());
-            }
-            default -> {
-                float px = c.resolve(0, (float) vw, (float) vh, font, font);
-                yield px >= 0 ? px : -1;
-            }
+        UnitBasis basis = UnitBasis.initial((float) vw, (float) vh);
+        if (value instanceof CssSyntax.Function f) {
+            LengthResolver.Quantity q = CssMath.evaluate(f, CssMath.Env.of(basis));
+            return q == null || q.dimension() != LengthResolver.Dimension.LENGTH ? -1 : Math.max(0, q.value());
+        }
+        CssSyntax.Token t = CssSyntax.tokenOf(value);
+        float px = t == null ? Float.NaN : switch (t.type()) {
+            case NUMBER -> t.number() == 0 ? 0 : Float.NaN; // 単位の無い数は 0 だけ
+            case DIMENSION -> (float) LengthUnits.px(t.number(), t.unit(), basis);
+            default -> Float.NaN;
         };
+        return px >= 0 ? px : -1;
     }
 
     /**

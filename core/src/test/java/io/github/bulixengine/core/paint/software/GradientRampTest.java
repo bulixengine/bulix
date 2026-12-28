@@ -49,7 +49,7 @@ class GradientRampTest {
     }
 
     private static ShaderGradient gradient(String css) {
-        return Gradients.shaderGradient(CssGradient.parse(css), TILE.x(), TILE.y(), TILE.w(), TILE.h(), 800, 600, 16, 16);
+        return Gradients.shaderGradient(CssGradient.parse(css), TILE.x(), TILE.y(), TILE.w(), TILE.h());
     }
 
     private static GradientRamp ramp(ShaderGradient g) {

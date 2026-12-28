@@ -16,11 +16,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 public class FilterAndBlendTest {
 
-    private static final FilterOp.Context CTX = new FilterOp.Context(1600, 900, 16, 16, 0xFF112233);
+    private static final int COLOR = 0xFF112233;
 
     @Test
     public void parsesEveryFunction() {
-        List<FilterOp> ops = FilterOp.resolve(FilterList.parse("blur(4px) opacity(50%) drop-shadow(2px 3px 4px red)"), CTX);
+        List<FilterOp> ops = FilterOp.resolve(FilterList.parse("blur(4px) opacity(50%) drop-shadow(2px 3px 4px red)"), COLOR);
         assertEquals(3, ops.size());
         assertEquals(FilterOp.Kind.BLUR, ops.get(0).kind());
         assertEquals(4f, ops.get(0).amount(), 0.001f);
@@ -36,38 +36,38 @@ public class FilterAndBlendTest {
 
     @Test
     public void dropShadowColorMayComeFirstAndDefaultsToCurrentColor() {
-        FilterOp first = FilterOp.resolve(FilterList.parse("drop-shadow(red 1px 2px)"), CTX).getFirst();
+        FilterOp first = FilterOp.resolve(FilterList.parse("drop-shadow(red 1px 2px)"), COLOR).getFirst();
         assertEquals(0xFFFF0000, first.color());
         assertEquals(1f, first.dx(), 0.001f);
-        FilterOp none = FilterOp.resolve(FilterList.parse("drop-shadow(1px 2px)"), CTX).getFirst();
+        FilterOp none = FilterOp.resolve(FilterList.parse("drop-shadow(1px 2px)"), COLOR).getFirst();
         assertEquals(0xFF112233, none.color());
         assertEquals(0f, none.amount(), 0.001f);
     }
 
     @Test
     public void noneAndInvalidValuesGiveNoFilters() {
-        assertTrue(FilterOp.resolve(FilterList.parse("none"), CTX).isEmpty());
-        assertTrue(FilterOp.resolve(FilterList.parse(""), CTX).isEmpty());
-        assertTrue(FilterOp.resolve(FilterList.parse(null), CTX).isEmpty());
-        assertTrue(FilterOp.resolve(FilterList.parse("blur(2px) wibble(1)"), CTX).isEmpty(), "1 つでも読めない関数があれば値全体が無効");
-        assertTrue(FilterOp.resolve(FilterList.parse("blur(-1px)"), CTX).isEmpty());
-        assertTrue(FilterOp.resolve(FilterList.parse("brightness(-1)"), CTX).isEmpty());
-        assertTrue(FilterOp.resolve(FilterList.parse("hue-rotate(10)"), CTX).isEmpty(), "角度の単位は必須（0 だけ省ける）");
-        assertTrue(FilterOp.resolve(FilterList.parse("url(#f)"), CTX).isEmpty());
+        assertTrue(FilterOp.resolve(FilterList.parse("none"), COLOR).isEmpty());
+        assertTrue(FilterOp.resolve(FilterList.parse(""), COLOR).isEmpty());
+        assertTrue(FilterOp.resolve(FilterList.parse(null), COLOR).isEmpty());
+        assertTrue(FilterOp.resolve(FilterList.parse("blur(2px) wibble(1)"), COLOR).isEmpty(), "1 つでも読めない関数があれば値全体が無効");
+        assertTrue(FilterOp.resolve(FilterList.parse("blur(-1px)"), COLOR).isEmpty());
+        assertTrue(FilterOp.resolve(FilterList.parse("brightness(-1)"), COLOR).isEmpty());
+        assertTrue(FilterOp.resolve(FilterList.parse("hue-rotate(10)"), COLOR).isEmpty(), "角度の単位は必須（0 だけ省ける）");
+        assertTrue(FilterOp.resolve(FilterList.parse("url(#f)"), COLOR).isEmpty());
     }
 
     @Test
     public void adjacentColorFunctionsFoldIntoOneMatrixInOrder() {
         // 先に brightness(0.5)、次に invert(1): C' = 1 - 0.5 C
-        List<FilterOp> ops = FilterOp.resolve(FilterList.parse("brightness(0.5) invert(1)"), CTX);
+        List<FilterOp> ops = FilterOp.resolve(FilterList.parse("brightness(0.5) invert(1)"), COLOR);
         assertEquals(1, ops.size());
         float[] out = applyColor(ops.getFirst().matrix(), new float[]{1f, 0.5f, 0f});
         assertArrayEquals(new float[]{0.5f, 0.75f, 1f}, out, 0.001f);
         // 逆順は C' = 0.5 (1 - C)
-        float[] reversed = applyColor(FilterOp.resolve(FilterList.parse("invert(1) brightness(0.5)"), CTX).getFirst().matrix(), new float[]{1f, 0.5f, 0f});
+        float[] reversed = applyColor(FilterOp.resolve(FilterList.parse("invert(1) brightness(0.5)"), COLOR).getFirst().matrix(), new float[]{1f, 0.5f, 0f});
         assertArrayEquals(new float[]{0f, 0.25f, 0.5f}, reversed, 0.001f);
         // 間に blur があれば畳まない
-        assertEquals(3, FilterOp.resolve(FilterList.parse("brightness(2) blur(1px) invert(1)"), CTX).size());
+        assertEquals(3, FilterOp.resolve(FilterList.parse("brightness(2) blur(1px) invert(1)"), COLOR).size());
     }
 
     @Test
@@ -97,7 +97,7 @@ public class FilterAndBlendTest {
     }
 
     private static float[] m(String filter) {
-        return FilterOp.resolve(FilterList.parse(filter), CTX).getFirst().matrix();
+        return FilterOp.resolve(FilterList.parse(filter), COLOR).getFirst().matrix();
     }
 
     // ---- 混合 ----

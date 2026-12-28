@@ -17,7 +17,7 @@ class ComputedStyleFootprintTest {
         Map<String, String> m = new LinkedHashMap<>();
         m.put("display", "block");
         m.put("width", "120px");
-        m.put("height", "2em");
+        m.put("height", "32px");
         m.put("margin-top", "4px");
         m.put("padding-left", "8px");
         m.put("color", "#336699");
@@ -34,10 +34,10 @@ class ComputedStyleFootprintTest {
     private static float touch(ComputedStyle s) {
         Style st = s.typed();
         float acc = 0;
-        acc += st.boxPx(st.box.width, 500, 800, 600);
-        acc += st.boxPx(st.box.height, 500, 800, 600);
-        acc += st.boxPx(st.box.marginTop, 500, 800, 600);
-        acc += st.boxPx(st.box.paddingLeft, 500, 800, 600);
+        acc += st.boxPx(st.box.width, 500);
+        acc += st.boxPx(st.box.height, 500);
+        acc += st.boxPx(st.box.marginTop, 500);
+        acc += st.boxPx(st.box.paddingLeft, 500);
         acc += st.inheritedPaint.color;
         acc += st.visual.backgroundColor;
         acc += st.visual.opacity;

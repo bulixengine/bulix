@@ -104,8 +104,8 @@ final class SvgShapes {
         p.closePath();
     }
 
-    static double length(String s, double def, double ref) {
-        return SvgSize.length(s, def, ref, 16);
+    private static double length(String s, double def, double ref) {
+        return SvgUnits.length(s, def, ref);
     }
 
     /** 幾何のプロパティ {@code name} の値: CSS の宣言があればそれ、無ければ属性。 */

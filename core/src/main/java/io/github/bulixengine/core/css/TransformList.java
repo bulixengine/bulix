@@ -189,13 +189,13 @@ public final class TransformList {
     }
 
     /** 平行移動 {@code i} の横の px（{@code %} は箱の幅 {@code boxW}）。 */
-    public float x(int i, float boxW, float rootW, float rootH, float fontSize, float rootFontSize) {
-        return fns.get(i).x.paintPx(boxW, rootW, rootH, fontSize, rootFontSize);
+    public float x(int i, float boxW) {
+        return fns.get(i).x.resolve(boxW);
     }
 
     /** 平行移動 {@code i} の縦の px（{@code %} は箱の高さ {@code boxH}）。 */
-    public float y(int i, float boxH, float rootW, float rootH, float fontSize, float rootFontSize) {
-        return fns.get(i).y.paintPx(boxH, rootW, rootH, fontSize, rootFontSize);
+    public float y(int i, float boxH) {
+        return fns.get(i).y.resolve(boxH);
     }
 
     /** 算出値の書き方（宣言のまま）。 */

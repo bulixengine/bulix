@@ -21,10 +21,10 @@ final class LayerTileSize {
     }
 
     /** 大きさの指定 {@code size}・配置領域 {@code areaW × areaH}・固有の大きさ {@code n}（無ければ null。グラデーション）のタイルの {@code [幅, 高さ]}。 */
-    static float[] of(LayerSizes.Size size, float areaW, float areaH, NaturalSize n, float rootW, float rootH, float fontSize, float rootFontSize) {
+    static float[] of(LayerSizes.Size size, float areaW, float areaH, NaturalSize n) {
         return n == null
-                ? size.tile(areaW, areaH, Float.NaN, Float.NaN, Float.NaN, rootW, rootH, fontSize, rootFontSize)
-                : size.tile(areaW, areaH, n.width(), n.height(), n.ratio(), rootW, rootH, fontSize, rootFontSize);
+                ? size.tile(areaW, areaH, Float.NaN, Float.NaN, Float.NaN)
+                : size.tile(areaW, areaH, n.width(), n.height(), n.ratio());
     }
 
     /** {@link LayerSizes#defaultSize} を固有の大きさ {@code n}（無ければ null）で引く。 */

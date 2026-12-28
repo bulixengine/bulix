@@ -61,10 +61,12 @@ final class RestyleTargets {
             BoxNode p = b.pseudoChild(which);
             if (p != null && uses(p.style, units, keyframes)) return true;
         }
-        return false;
+        // 箱を作らず、持ち主の箱がスタイルだけを持つもの（M9-9A。以前は見ず、大きさが変わっても前の px のまま残った）
+        return uses(b.firstLine(), units, keyframes) || uses(b.firstLetter(), units, keyframes) || uses(b.backdrop(), units, keyframes);
     }
 
     private static boolean uses(Style style, boolean units, Set<String> keyframes) {
+        if (style == null) return false;
         if (units && style.facts.usesViewportUnits) return true;
         MotionList names = style.visual.animationName;
         return names != null && !keyframes.isEmpty() && names.namesAny(keyframes);

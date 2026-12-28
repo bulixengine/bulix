@@ -241,11 +241,10 @@ public final class StyleAnimator {
      * 解き直した節 {@code node}（{@code pseudo} は疑似要素の種類。{@code node} は持ち主の要素）のスタイルが {@code before}（初めて・箱を作って
      * いなかったなら null。{@code @starting-style} の始まりを含む）から {@code after}（箱を作らなくなったなら null）へ変わったのを見て、描画の側の
      * チャネル（不透明度・変形・文字色・背景色）の曲線を時刻 {@code now} に始める・替える・止める（M9-4 ⑦。{@link #observe} と同じ始動の時点・
-     * 同じ時刻）。{@code keyframes} は文書の {@code @keyframes}、{@code rootW}・{@code rootH} はビューポート（変形の {@code vw}・{@code vh}）。
+     * 同じ時刻）。{@code keyframes} は文書の {@code @keyframes}。
      * 補間する群が同じ実体の変化と、どちらも補間を宣言しない変化は見ない（費用は解き直した節のうち補間を宣言したものの数に比例する）。
      */
-    public void observeChannels(HtmlNode node, int pseudo, Style before, Style after, Map<String, Keyframes> keyframes, int rootW, int rootH,
-                                double now) {
+    public void observeChannels(HtmlNode node, int pseudo, Style before, Style after, Map<String, Keyframes> keyframes, double now) {
         boolean moved = ChannelCurves.mayChange(before, after);
         if (node == null || !moved && (after == null || after.visual.animationName == null)) return;
         int key = MotionTable.keyOf(node.paintHandle(), pseudo);
@@ -253,7 +252,7 @@ public final class StyleAnimator {
         Channel c = channelOf(node, key);
         MotionCurve cur = c != null ? c.curve() : null;
         if (!moved && ChannelCurves.sameKeyframes(cur, after, keyframes)) return; // スタイルが同じでも、名前の指す @keyframes は替わり得る（M7-9）
-        MotionCurve next = ChannelCurves.next(cur, before, after, keyframes != null ? keyframes : Map.of(), rootW, rootH, now);
+        MotionCurve next = ChannelCurves.next(cur, before, after, keyframes != null ? keyframes : Map.of(), now);
         if (next == cur) return;
         if (next == null) {
             editChannels().remove(key);

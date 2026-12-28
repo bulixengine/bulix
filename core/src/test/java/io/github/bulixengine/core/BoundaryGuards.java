@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  * 下げる）、表に無いファイル（新しいクラス）は 0 でなければならない。{@code -Dratchet.update=true} で表を今の数へ書き直す。
  * <ul>
  *   <li>{@link Guard#PHYSICAL_STYLE}: レイアウトがスタイルの物理の辺・寸法（{@code BoxGeomStyle} の余白・パディング・枠線・寸法・inset）と
- *       物理の事実（{@code StyleFacts} の {@code widthAuto}・{@code marginLeftAuto} ほか）を読む。論理の読み口 {@code LogicalBox} と、
+ *       物理の事実（{@code StyleFacts} の {@code widthAuto}・{@code heightAuto}）を読む。論理の読み口 {@code LogicalBox} と、
  *       許した境界（横書きの速い道 {@code BoxGeometry}・アンカーの入口 {@code AnchorLogical}）の外では読まない</li>
  *   <li>{@link Guard#OVERFLOW_BYPASS}: {@code box.overflowX/Y} を直に読む（paint containment を {@code overflow: clip} へ正規化した
  *       {@code facts.overflowX/Y} を迂回する）。境界の内でも数える</li>
@@ -36,8 +36,8 @@ import java.util.regex.Pattern;
  *   <li>{@link Guard#BASELINE_SHAPE}: 描画・はみ出しの計算・ホストの編集の重ね描き（{@code common}）の中の、ascent と descent を半分にして縦に置く式の形（名前に依らない。§1.5 ⑩）。
  *       ベースラインの規則は {@code Baselines} の 1 か所で、描画は行の片と部品の断片に記録した位置を読む（M8-8 ⑤ で 0）</li>
  *   <li>{@link Guard#PHYSICAL_OUT}: レイアウトが出力を物理の枠へ写す式（{@code WritingModeConverter} の物理の矩形・辺・座標）。物理へは描画の
- *       出口（{@code SceneEmitter}）が写す（決定 DA。§1.5 ⑩: 以前はアンカーのスクロール追従の矩形と切り出した断片の辺の印がレイアウトで写した）。
- *       許した境界は流れの外の箱の余白を出口へ物理の辺で渡す {@code AnchorPlacement} の 1 か所</li>
+ *       出口（{@code SceneEmitter}）が写す（決定 DA。§1.5 ⑩: 以前はアンカーのスクロール追従の矩形と切り出した断片の辺の印がレイアウトで写した。
+ *       M9-9A で、流れの外の箱の余白も論理の辺で渡して 0）</li>
  * </ul>
  *
  * <p>M8-8 ①: 次の番人は名前の綴りでなく、コンパイルしたクラスの定数プールの型の参照で数える（{@link ClassRefs}。局所の名前・別名・
@@ -53,6 +53,10 @@ import java.util.regex.Pattern;
  *   <li>{@link Guard#CSS_HELPER}: 描画とレイアウトが、文字列を受け取る {@code core.css}・{@code core.media} のメソッドを呼ぶ（CSS の値を補助を
  *       通して読み直す。名前の綴りで見る {@link Guard#CSS_STRING_PARSE} は補助の中を数えない）。値の読みでない口（{@link #NOT_VALUE_READS}）は除く。
  *       字句の木 {@code CssSyntax} の口は、文字列を受け取らないものも数える（M9-3B。値は宣言を読むときに 1 度だけ型にする）</li>
+ *   <li>{@link Guard#USED_EDGES}: 描画（{@code core/paint}）とビューの問い合わせ（{@code common/view}）が、箱の縁（余白・枠線・パディングの長さ）と
+ *       行の高さをスタイルから解き直す（M9-9A で 0。縁は断片と行の箱の分が持つ {@code UsedEdges}、行の寸法は行の断片を読む）</li>
+ *   <li>{@link Guard#UNIT_RESOLVE}: スタイルの段（{@code core/css}）の外で、長さの単位を px にする（{@code LengthUnits} の口・{@code UnitBasis} を作る口・
+ *       単位の換算の係数）。算出後の長さは px と割合だけなので、残るのは文書のスタイルの算出を通らない SVG の {@code SvgUnits} の 1 か所</li>
  * </ul>
  */
 final class BoundaryGuards {
@@ -66,17 +70,20 @@ final class BoundaryGuards {
             + "# retokenize: 宣言の前処理・展開・確かめの経路の字句の読み直し（M8-4 ①。残りは字句しか無い入口と、規則を読む CssParser の構文の段）\n"
             + "# M8-8 ① の型と形の番人（数はファイルごと。型の参照の番人は参照する別々のメンバーの数）:\n"
             + "#   unit-table: CssUnits の外の単位の名前の照合（M8-8 ④ で ImageSources・TextStroke・TransformOrigin・補間の一括指定を 0。残りは割合の % の字句・数式の関数名・SVG・canvas・補間の M9）\n"
-            + "#   physical-out: レイアウトが出力を物理の枠へ写す WritingModeConverter の口（M8-8 ⑤。許した境界は AnchorPlacement の余白の 1 か所）\n"
+            + "#   physical-out: レイアウトが出力を物理の枠へ写す WritingModeConverter の口（M8-8 ⑤。M9-9A で AnchorPlacement の余白も 0。行は無い）\n"
             + "#   baseline-shape: 描画の ascent・descent を半分にする式（M8-8 ⑤ で 0。部品の文字・textarea の行は断片に記録した Baselines#controlText を、正立の字の縦の原点は書体を読む。行は無い）\n"
             + "#   dom-read: 描画・レイアウトの DOM の型のメンバーの読み（dom-tag を除く。M8-8 ② で 0。M9-3D で節の同一性の札の例外も外した）\n"
             + "#   dom-tag: 要素の名前と節から引く要素の定義の読み（M9-3C で 0。箱の def を読む）\n"
-            + "#   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（M8-8 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。M9-4 ③ でキーフレーム・緩急を型付きにして 0。行は無い）";
+            + "#   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（M8-8 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。M9-4 ③ でキーフレーム・緩急を型付きにして 0。行は無い）\n"
+            + "#   used-edges: 描画とビューの問い合わせが箱の縁・行の高さをスタイルから解き直す（M9-9A で 0。行は無い）\n"
+            + "#   unit-resolve: スタイルの段の外で長さの単位を px にする口（M9-9A。文書のスタイルの算出を通らない SVG の SvgUnits だけ）\n";
 
     private static final String PHYS = "(?:(?:margin|padding|border)(?:Top|Right|Bottom|Left)(?:Width|Style|Color)?|width|height|minWidth|maxWidth"
             + "|minHeight|maxHeight|top|right|bottom|left)";
     private static final Pattern BOX_PHYS = Pattern.compile("\\.box\\." + PHYS + "\\b(?!\\s*\\()");
-    private static final Pattern FACTS_PHYS = Pattern.compile("\\.facts\\.(?:definiteWidth|definiteHeight|widthAuto|heightAuto|widthPercent"
-            + "|heightPercent|marginLeftAuto|marginRightAuto|autoMargin[TRBL])\\b");
+    private static final Pattern FACTS_PHYS = Pattern.compile("\\.facts\\.(?:widthAuto|heightAuto)\\b");
+    /** スタイルの縁の長さの欄（{@link Guard#USED_EDGES}）。 */
+    private static final Pattern EDGE_LENGTH = Pattern.compile("(?:margin|padding)(?:Top|Right|Bottom|Left)|border(?:Top|Right|Bottom|Left)Width");
     /** 局所の名前に {@code st.box} を受けた式（{@code var b = st.box;}）。その名前の物理の欄も数える。 */
     private static final Pattern BOX_LOCAL = Pattern.compile("(?:var|BoxGeomStyle)\\s+(\\w+)\\s*=\\s*[\\w.()]*\\.box\\s*;");
     private static final Pattern OVERFLOW = Pattern.compile("\\.box\\.overflow[XY]\\b");
@@ -145,10 +152,14 @@ final class BoundaryGuards {
         BASELINE_SHAPE("baseline-shape", List.of("core/paint", "core/layout/fragment/ScrollableOverflow.java", "common"), Set.of()),
         DOM_READ("dom-read", List.of("core/paint", "core/layout"), Set.of()),
         DOM_TAG("dom-tag", List.of("core/paint", "core/layout"), Set.of()),
-        CSS_HELPER("css-helper", List.of("core/paint", "core/layout"), Set.of());
+        CSS_HELPER("css-helper", List.of("core/paint", "core/layout"), Set.of()),
+        USED_EDGES("used-edges", List.of("core/paint", "common/view"), Set.of()),
+        UNIT_RESOLVE("unit-resolve", List.of("api", "common", "core", "extension", "host", "inspect", "internal", "platform", "testing", "ui", "web"),
+                Set.of("core/css/", "core/kernel/style/CssUnits.java"));
 
         final String key;
         final List<String> roots;
+        /** 範囲の外にするファイル（{@code /} で終わる物は、その下の全て）。 */
         final Set<String> allowed;
 
         Guard(String key, List<String> roots, Set<String> allowed) {
@@ -157,9 +168,13 @@ final class BoundaryGuards {
             this.allowed = allowed;
         }
 
+        boolean allows(String file) {
+            return allowed.contains(file) || allowed.stream().anyMatch(a -> a.endsWith("/") && file.startsWith(a));
+        }
+
         /** コンパイルしたクラスの型の参照で数える番人か（{@link #count(ClassRefs.Refs)}）。 */
         boolean byClass() {
-            return this == DOM_READ || this == DOM_TAG || this == CSS_HELPER || this == CSS_STRING_PARSE;
+            return this == DOM_READ || this == DOM_TAG || this == CSS_HELPER || this == CSS_STRING_PARSE || this == USED_EDGES || this == UNIT_RESOLVE;
         }
 
         /** 本文の綴りで数える番人か（{@link #CSS_STRING_PARSE} は両方。{@link #LITERAL_EQUALS} の理由を見る）。 */
@@ -187,11 +202,24 @@ final class BoundaryGuards {
                             || m.owner().startsWith("io/github/bulixengine/core/css/CssSyntax"))
                             && !NOT_VALUE_READS.contains(b);
                     case CSS_STRING_PARSE -> parsesString(m);
+                    case USED_EDGES -> resolvesEdges(m);
+                    case UNIT_RESOLVE -> resolvesUnit(m);
                     default -> false;
                 };
                 if (hit && !out.contains(b)) out.add(b);
             }
             return out;
+        }
+
+        private static boolean resolvesEdges(ClassRefs.Member m) {
+            return m.owner().endsWith("/BoxGeometry") || m.name().startsWith("lineHeight") && (m.owner().startsWith("io/github/bulixengine/core/css/")
+                    || m.owner().startsWith("io/github/bulixengine/core/layout/")) || m.owner().endsWith("/BoxGeomStyle") && EDGE_LENGTH.matcher(m.name()).matches();
+        }
+
+        private static boolean resolvesUnit(ClassRefs.Member m) {
+            return m.owner().equals("io/github/bulixengine/core/css/LengthUnits")
+                    || m.owner().equals("io/github/bulixengine/core/css/UnitBasis") && Set.of("<init>", "of", "initial").contains(m.name())
+                    || m.owner().equals("io/github/bulixengine/core/kernel/style/CssUnits$Unit") && Set.of("factor", "basis", "metric").contains(m.name());
         }
 
         private static boolean tagRead(ClassRefs.Member m) {
@@ -228,7 +256,7 @@ final class BoundaryGuards {
                     }
                     yield n;
                 }
-                case DOM_READ, DOM_TAG, CSS_HELPER -> throw new IllegalStateException(this + " はクラスの参照で数える");
+                case DOM_READ, DOM_TAG, CSS_HELPER, USED_EDGES, UNIT_RESOLVE -> throw new IllegalStateException(this + " はクラスの参照で数える");
             };
         }
     }
@@ -263,7 +291,7 @@ final class BoundaryGuards {
             if (!Files.isDirectory(root) && !Files.isRegularFile(root)) continue;
             for (Path f : Files.isRegularFile(root) ? List.of(root) : RatchetSupport.javaFiles(root)) {
                 String rel = RatchetSupport.rel(main, f);
-                if (g.allowed.contains(rel)) continue;
+                if (g.allows(rel)) continue;
                 int n = g.count(RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), g.keepsStrings()));
                 if (n > 0) out.put(rel, n);
             }
@@ -276,7 +304,7 @@ final class BoundaryGuards {
         Map<String, Integer> out = new TreeMap<>();
         for (String r : g.roots) {
             for (var e : ClassRefs.scan(classes, "io/github/bulixengine/" + r).entrySet()) {
-                if (g.allowed.contains(e.getKey())) continue;
+                if (g.allows(e.getKey())) continue;
                 int n = g.members(e.getValue()).size();
                 if (n > 0) out.put(e.getKey(), n);
             }

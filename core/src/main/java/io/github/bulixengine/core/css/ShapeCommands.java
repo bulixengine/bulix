@@ -73,8 +73,8 @@ final class ShapeCommands {
      * 基準の箱 {@code w × h}（左上が原点）で辺の列（{@code [ax, ay, bx, by, ...]}。輪は最後の点から最初の点へ閉じる）に解く。辺の無い図形は
      * 空の配列。
      */
-    float[] edges(float w, float h, float rootW, float rootH, float fontSize, float rootFontSize) {
-        Resolver r = new Resolver(w, h, rootW, rootH, fontSize, rootFontSize);
+    float[] edges(float w, float h) {
+        Resolver r = new Resolver(w, h);
         List<List<float[]>> loops = new ArrayList<>();
         float[] p0 = r.point(from, 0, 0, 0, 0);
         float cx = p0[0], cy = p0[1], sx = cx, sy = cy;
@@ -164,9 +164,9 @@ final class ShapeCommands {
     }
 
     /** 長さを解く道具（基準の箱とビューポート・字の大きさ）。 */
-    private record Resolver(float w, float h, float rootW, float rootH, float fontSize, float rootFontSize) {
+    private record Resolver(float w, float h) {
         float len(CompiledLength c, float base) {
-            return c.paintPx(base, rootW, rootH, fontSize, rootFontSize);
+            return c.resolve(base);
         }
 
         /** 点 {@code p} を、今の点 {@code (cx, cy)}（{@code START}）と命令の終点 {@code (ex, ey)}（{@code END}）で解く。 */

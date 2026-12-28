@@ -10,12 +10,12 @@ import io.github.bulixengine.core.kernel.LayoutUnit;
 
 /**
  * 箱の縁（余白・枠線・パディング）と寸法の解決（Engine v3 M2a）。{@link Style} の型付きフィールドだけを読む。
- * 計算の途中の値で、断片には残さない（呼び出しごとの局所の値）。
+ * 計算の途中の値（呼び出しごとの局所の値）で、使った縁だけを断片に残す（{@link #used}）。
  *
  * <p>論理の軸（M8-2）: レイアウトの中では、組んでいる流れの書字方向（{@link LayoutSession#writingMode}）の論理の辺で読む（{@link LogicalBox}。
- * {@code mT} はブロックの始め、{@code mL} は行の左の余白。幅はインラインの寸法）。描画が物理の縁を読むときは {@link #physical}。</p>
+ * {@code mT} はブロックの始め、{@code mL} は行の左の余白。幅はインラインの寸法）。</p>
  */
-public final class BoxGeometry {
+final class BoxGeometry {
     public final float mT, mR, mB, mL;
     final boolean autoML, autoMR, autoMT, autoMB;
     public final float pT, pR, pB, pL, bT, bR, bB, bL;
@@ -23,11 +23,6 @@ public final class BoxGeometry {
     /** {@code cbw} は包含ブロックの幅（余白・パディングの % の基準）。 */
     public BoxGeometry(Style st, float cbw, LayoutSession s) {
         this(st, cbw, null, s);
-    }
-
-    /** 物理の辺の縁（描画が読む。書字方向に依らず上は上）。{@code cbw} は包含ブロックのインラインの寸法（% の基準）。 */
-    public static BoxGeometry physical(Style st, float cbw, LayoutSession s) {
-        return new BoxGeometry(st, cbw, null, false, 0, s);
     }
 
     /**
@@ -42,12 +37,12 @@ public final class BoxGeometry {
      * 枠線の幅を {@code used}（null ならスタイル）にし、{@code noPadding} なら padding を 0 にした縁（枠線を重ねる表の外枠: 表が重ねて
      * 決めた枠線の半分を持ち、padding を持たない。CSS 2.2 §17.6.2。M8-1 で表の幅・高さの決め方を他の箱と同じ式へ寄せるため）。
      */
-    BoxGeometry(Style st, float cbw, TableBorders.Edges used, boolean noPadding, LayoutSession s) {
+    BoxGeometry(Style st, float cbw, Edges used, boolean noPadding, LayoutSession s) {
         this(st, cbw, used, noPadding, s.writingMode(), s);
     }
 
     /** 書字方向 {@code wm} の論理の辺で読む（{@link LogicalBox}。0 なら物理の辺のまま）。 */
-    private BoxGeometry(Style st, float cbw, TableBorders.Edges used, boolean noPadding, int wm, LayoutSession s) {
+    private BoxGeometry(Style st, float cbw, Edges used, boolean noPadding, int wm, LayoutSession s) {
         if (wm == 0) {
             BoxGeomStyle b = st.box;
             mT = len(st, b.marginTop, cbw, s);
@@ -86,6 +81,14 @@ public final class BoxGeometry {
         bL = used != null ? used.left() : Math.max(0, len(st, LogicalBox.borderWidth(st, LogicalBox.LEFT, wm), cbw, s));
     }
 
+    /**
+     * 断片に残す縁（論理の辺）。行の左の余白は、整形が決めた値 {@code marginLeft}（auto の余白を配った後）。
+     * LIMITATION(制約): 縦書きの流れでは、配った後の値でなくスタイルの余白（auto は 0）のまま。
+     */
+    UsedEdges used(float marginLeft, int wm) {
+        return UsedEdges.of(mT, mR, mB, io.github.bulixengine.core.css.WritingModes.isVertical(wm) ? mL : marginLeft, bT, bR, bB, bL, pT, pR, pB, pL);
+    }
+
     float hdec() { return pL + pR + bL + bR; }
 
     float vdec() { return pT + pB + bT + bB; }
@@ -99,7 +102,7 @@ public final class BoxGeometry {
     static float len(Style st, long v, float base, LayoutSession s) {
         if (!CssLength.isDeclared(v) || CssLength.isKeyword(v)) return 0f;
         if (CssLength.hasPercent(v, st.box.exprs) && !Float.isFinite(base)) return 0f;
-        return LayoutUnit.snap(st.boxPx(v, Float.isFinite(base) ? base : 0f, s.viewportW(), s.viewportH()));
+        return LayoutUnit.snap(st.boxPx(v, Float.isFinite(base) ? base : 0f));
     }
 
     /** 確定した長さか（auto・内在サイズの語・基準の無い % でない）。 */

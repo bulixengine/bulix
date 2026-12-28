@@ -24,8 +24,6 @@ import org.junit.jupiter.api.Test;
  * 1 つの表 {@code Gradients#PARSE_CACHE} に覚えた）、位置・半径・中心を描くたびに文字列から読み直していた。
  */
 class TypedGradientsTest {
-    private static final float VW = 800, VH = 600;
-
     @Test
     void gradientsAreReadOnceWithTheDeclaration() {
         ImageLayers l = ImageLayers.parse("url(a.png), radial-gradient(circle 10px at right 5px bottom 20%, red, blue), -webkit-linear-gradient(red, blue)");
@@ -34,7 +32,7 @@ class TypedGradientsTest {
         assertSame(r, l.gradientOf(1, 1.0), "層の勾配は読んだ 1 つ");
         assertTrue(r.circle());
         assertNull(r.extent(), "明示した半径");
-        assertEquals(10f, r.radii(100, 60, VW, VH, 16, 16)[1], 1e-4f, "円は縦も同じ半径");
+        assertEquals(10f, r.radii(100, 60)[1], 1e-4f, "円は縦も同じ半径");
         assertEquals(ImageLayers.Kind.LINEAR_GRADIENT, l.kind(2), "古い書き方も勾配の層として数える");
         assertNull(l.gradientOf(2, 1.0), "-webkit- の古い書き方は読まない（以前と同じ）");
 
@@ -49,7 +47,7 @@ class TypedGradientsTest {
         Gradient lower = CssGradient.parse("radial-gradient(circle closest-side at right 10px top 20%, red, blue 40%)");
         Gradient upper = CssGradient.parse("RADIAL-GRADIENT(CIRCLE Closest-Side AT RIGHT 10PX TOP 20%, RED, BLUE 40%)");
         Rect tile = new Rect(0, 0, 100, 60);
-        assertEquals(Gradients.shaderGradient(lower, tile.x(), tile.y(), tile.w(), tile.h(), VW, VH, 16, 16), Gradients.shaderGradient(upper, tile.x(), tile.y(), tile.w(), tile.h(), VW, VH, 16, 16));
+        assertEquals(Gradients.shaderGradient(lower, tile.x(), tile.y(), tile.w(), tile.h()), Gradients.shaderGradient(upper, tile.x(), tile.y(), tile.w(), tile.h()));
         assertNull(CssGradient.parse("radial-gradient(at, red, blue)"), "at の後ろに位置が無ければ無効");
     }
 
@@ -59,30 +57,30 @@ class TypedGradientsTest {
         Rect tile = new Rect(10, 20, 100, 60);
         CssGradient.RadialGradient r = (CssGradient.RadialGradient) CssGradient.parse(
                 "radial-gradient(20% 25% at right 20px top calc(10% + 3px), red, blue)");
-        float[] c = Gradients.resolveCenter(r.center(), tile.x(), tile.y(), tile.w(), tile.h(), VW, VH, 16, 16);
+        float[] c = Gradients.resolveCenter(r.center(), tile.x(), tile.y(), tile.w(), tile.h());
         assertEquals(10 + 80, c[0], 1e-4f, "右から 20px");
         assertEquals(20 + 9, c[1], 1e-4f, "上から 10% + 3px");
-        float[] radii = Gradients.radialRadii(r, tile.x(), tile.y(), tile.w(), tile.h(), c[0], c[1], VW, VH, 16, 16);
+        float[] radii = Gradients.radialRadii(r, tile.x(), tile.y(), tile.w(), tile.h(), c[0], c[1]);
         assertEquals(20f, radii[0], 1e-4f, "横の % は幅に対する");
         assertEquals(15f, radii[1], 1e-4f, "縦の % は高さに対する");
 
         CssGradient.ConicGradient conic = (CssGradient.ConicGradient) CssGradient.parse("conic-gradient(at bottom, red, blue)");
-        float[] bottom = Gradients.resolveCenter(conic.center(), tile.x(), tile.y(), tile.w(), tile.h(), VW, VH, 16, 16);
+        float[] bottom = Gradients.resolveCenter(conic.center(), tile.x(), tile.y(), tile.w(), tile.h());
         assertEquals(60f, bottom[0], 1e-4f);
         assertEquals(80f, bottom[1], 1e-4f);
     }
 
     @Test
     void stopPositionsAreCompiledLengthsAndAngles() {
-        Gradient g = CssGradient.parse("linear-gradient(90deg, red calc(50% - 10px), 2em, blue 0, lime 4rem)");
-        Gradients.ResolvedStops s = Gradients.resolveStops(g.stops(), 100, 0xFF000000, VW, VH, 10, 20);
+        Gradient g = CssGradient.parse("linear-gradient(90deg, red calc(50% - 10px), 20px, blue 0, lime 80px)");
+        Gradients.ResolvedStops s = Gradients.resolveStops(g.stops(), 100, 0xFF000000);
         assertEquals(0.40f, s.positions()[0], 1e-5f, "calc(50% − 10px) は線の長さ 100px で 40px");
         assertEquals(0.40f, s.positions()[1], 1e-5f, "0 は前の停止点へ揃える");
-        assertEquals(0.80f, s.positions()[2], 1e-5f, "4rem は根の字の大きさ");
-        assertEquals(0.40f, s.hints()[0], 1e-5f, "2em（20px）のヒントは区間 [0.4, 0.4] の中へ収める");
+        assertEquals(0.80f, s.positions()[2], 1e-5f, "80px");
+        assertEquals(0.40f, s.hints()[0], 1e-5f, "20px のヒントは区間 [0.4, 0.4] の中へ収める");
 
         Gradient conic = CssGradient.parse("conic-gradient(red calc(45deg + 45deg), blue 0.5turn, lime 75%)");
-        Gradients.ResolvedStops a = Gradients.resolveStops(conic.stops(), 1, 0xFF000000, VW, VH, 16, 16);
+        Gradients.ResolvedStops a = Gradients.resolveStops(conic.stops(), 1, 0xFF000000);
         assertEquals(0.25f, a.positions()[0], 1e-5f, "角度の式は読むときに割合へ");
         assertEquals(0.50f, a.positions()[1], 1e-5f);
         assertEquals(0.75f, a.positions()[2], 1e-5f);

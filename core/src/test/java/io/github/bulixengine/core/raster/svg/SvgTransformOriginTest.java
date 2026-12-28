@@ -167,4 +167,22 @@ class SvgTransformOriginTest {
         clear(p, 125, 45);
         clear(p, 20, 25);
     }
+
+    /**
+     * 単位の付いた長さは倍精度のまま使う（M9-9A。{@code svg-origin-length-pt-001}）: {@code 80pt} の矩形を、同じ長さを数で書いた移動と 90° の回転で
+     * 元の所へ戻すと、回さない矩形と同じ画素になる。換算を {@code float} で丸めると、辺が 5e-6 px ずれて 1 列の画素が変わる。
+     */
+    @Test
+    void unitLengthsKeepDoublePrecision() {
+        assertEquals(320 / 3.0, SvgUnits.length("80pt", 0, 0), 1e-12);
+        assertEquals(2 * 40 / 3.0, SvgUnits.length("2em", 0, 0, SvgUnits.basis(200, 200, 40 / 3.0)), 1e-12); // 字の大きさ 10pt
+        String red = "<rect x='1' y='1' width='104.666666667' height='104.666666667' fill='red'/>";
+        Pixmap turned = draw("<svg width='200' height='200'><defs><linearGradient id='g' x2='0%' y2='100%'><stop offset='50%' stop-color='orange'/>"
+                + "<stop offset='50%' stop-color='fuchsia'/></linearGradient></defs>" + red
+                + "<rect width='80pt' height='80pt' fill='url(#g)' transform='translate(106.666667, 0) rotate(90)' transform-origin='0 0'/></svg>");
+        Pixmap plain = draw("<svg width='200' height='200'><defs><linearGradient id='g'><stop offset='50%' stop-color='fuchsia'/>"
+                + "<stop offset='50%' stop-color='orange'/></linearGradient></defs><rect width='80pt' height='80pt' fill='url(#g)'/></svg>");
+        for (int y = 0; y < 200; y++) for (int x = 0; x < 200; x++)
+            assertEquals(Integer.toHexString(plain.getStraight(x, y)), Integer.toHexString(turned.getStraight(x, y)), "(" + x + ", " + y + ")");
+    }
 }

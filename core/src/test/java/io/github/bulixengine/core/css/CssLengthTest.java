@@ -6,7 +6,8 @@ import org.junit.jupiter.api.Test;
 
 /** {@link CssLength} の px 解決（CSS Values 4 の単位と数式）と、キーワード・式の分類。 */
 class CssLengthTest {
-    private static final float PCT = 240f, FONT = 18f, ROOT = 16f, VW = 800f, VH = 600f;
+    private static final float PCT = 240f;
+    private static final UnitBasis UNITS = UnitBasis.of(800f, 600f, 18f, 16f);
 
     @Test
     void resolvesUnitsAndMathToPixels() {
@@ -23,8 +24,8 @@ class CssLengthTest {
         for (Object[] c : cases) {
             String s = (String) c[0];
             CssExprs.Builder b = new CssExprs.Builder();
-            long v = CssLength.parse(s, b);
-            assertEquals((float) c[1], CssLength.resolve(v, b.build(), PCT, FONT, ROOT, VW, VH), 1e-4f, "'" + s + "'");
+            long v = CssLength.parse(LengthUnits.computed(s, UNITS), b); // px・%・式のほかは、算出の段で px になっている
+            assertEquals((float) c[1], CssLength.resolve(v, b.build(), PCT), 1e-4f, "'" + s + "'");
         }
     }
 

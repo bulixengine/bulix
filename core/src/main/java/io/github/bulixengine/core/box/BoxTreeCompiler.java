@@ -384,7 +384,7 @@ public final class BoxTreeCompiler {
             if (re != null || !resolve) {
                 style = re != null ? re : prev.style;
             } else {
-                StyleSource.Resolved r = styles.resolve(n, parentStyle, shownBefore, !closedDetailsChild);
+                StyleSource.Resolved r = styles.resolve(n, parentStyle, shownBefore, prev != null ? cascaded(n, prev) : null, !closedDetailsChild);
                 style = r.style();
                 starting = r.starting();
                 transitionsInherited = r.transitionsInherited();
@@ -393,7 +393,7 @@ public final class BoxTreeCompiler {
             style = Style.DEFAULT;
             if (resolve) stats.restyled++;
         }
-        if (prev != null) style = style.shareEqualGroups(cascaded(n, prev)); // 2. 継承の打ち切り
+        if (prev != null && !matched) style = style.shareEqualGroups(cascaded(n, prev)); // 2. 継承の打ち切り（引き直した要素は resolve が寄せた）
         // ビューポートへ overflow を伝えた要素の使用値（M8-23）
         if (n.nodeType == NodeType.ELEMENT) style = ViewportOverflow.used(n, style, parentStyle, prev != null ? prev.style : null);
         BoxKind kind = closedDetailsChild ? BoxKind.NONE : BoxKind.of(n, style, (flow & ITEM) != 0);
@@ -464,16 +464,16 @@ public final class BoxTreeCompiler {
                 if (pseudos) after = redoPseudo ? pseudo(BoxNode.Pseudo.AFTER, n, style, usable ? prev : null, item != 0) : prev.pseudoChild(BoxNode.Pseudo.AFTER);
                 if (pseudos && firstLineContainer(kind)) { // ::first-line（値を持つ部品の中身には当てない。値が前回と同じなら前回の参照）
                     firstLine = redoPseudo || !usable ? styles.firstLine(n, style) : prev.firstLine();
-                    if (usable && firstLine != null && firstLine.equals(prev.firstLine())) firstLine = prev.firstLine();
+                    if (usable && firstLine != null) firstLine = firstLine.shareEqualGroups(prev.firstLine());
                 }
                 if (pseudos && firstLineContainer(kind) && styles.usesFirstLetter()) { // ::first-letter（継承元は最初の文字を持つ箱。M8-16）
                     Style from = FirstLetterBoxes.carrierParent(before, children, after, style);
                     firstLetter = from != null ? styles.firstLetter(n, from) : null;
-                    if (usable && firstLetter != null && firstLetter.equals(prev.firstLetter())) firstLetter = prev.firstLetter();
+                    if (usable && firstLetter != null) firstLetter = firstLetter.shareEqualGroups(prev.firstLetter());
                 }
                 if (element && topLayerCapable(n, popover)) { // ::backdrop（描画だけが読む。値が前回と同じなら前回の参照）
                     backdrop = redoPseudo || !usable ? styles.backdrop(n, style) : prev.backdrop();
-                    if (usable && backdrop != null && backdrop.equals(prev.backdrop())) backdrop = prev.backdrop();
+                    if (usable && backdrop != null) backdrop = backdrop.shareEqualGroups(prev.backdrop());
                 }
                 if (counted) counters.release(mark);
             } finally {

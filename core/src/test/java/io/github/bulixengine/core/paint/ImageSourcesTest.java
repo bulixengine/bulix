@@ -147,22 +147,22 @@ class ImageSourcesTest {
     }
 
     /**
-     * M9-3B ②: {@code object-position} の長さは要素の字の大きさ・ビューポートで解き、{@code calc()} は 1 つの値。以前は項目の属性の文字列を置くたびに
+     * M9-3B ②: {@code object-position} の長さは算出の段で px になり、{@code calc()} は 1 つの値。以前は項目の属性の文字列を置くたびに
      * 空白で区切って読み直し、{@code em} は 16px 固定、{@code calc()}・{@code vw} は読めずに中央へ戻った。
      */
     @Test
-    void objectPositionResolvesFontViewportAndCalcLengths() {
-        ObjectPosition em = ObjectPosition.of(LayerPositions.parse("left 2em top 1rem"), 800, 600, 10, 20);
-        assertEquals(new ObjectPosition(0, 20, 0, 20), em, "2em は要素の字の大きさ 10px の 2 倍");
-        ImagePlacement calc = ObjectFit.place(ImageFitMode.NONE, ObjectPosition.of(LayerPositions.parse("calc(50% + 5px) 10vh"), 800, 600, 16, 16),
+    void objectPositionResolvesLengthsAndCalc() {
+        ObjectPosition em = ObjectPosition.of(LayerPositions.parse("left 20px top 20px"));
+        assertEquals(new ObjectPosition(0, 20, 0, 20), em);
+        ImagePlacement calc = ObjectFit.place(ImageFitMode.NONE, ObjectPosition.of(LayerPositions.parse("calc(50% + 5px) 60px")),
                 20, 10, 100, 100);
         assertEquals(45, calc.x(), 1e-4, "(100 − 20) × 50% + 5");
-        assertEquals(60, calc.y(), 1e-4, "10vh = 60px");
-        assertSame(ObjectPosition.CENTER, ObjectPosition.of(LayerPositions.parse("CENTER"), 800, 600, 16, 16), "中央は初期値と同じ値");
-        assertSame(ObjectPosition.CENTER, ObjectPosition.of(null, 800, 600, 16, 16));
+        assertEquals(60, calc.y(), 1e-4);
+        assertSame(ObjectPosition.CENTER, ObjectPosition.of(LayerPositions.parse("CENTER")), "中央は初期値と同じ値");
+        assertSame(ObjectPosition.CENTER, ObjectPosition.of(null));
     }
 
     private static ObjectPosition pos(String value) {
-        return ObjectPosition.of(LayerPositions.parse(value), 800, 600, 16, 16);
+        return ObjectPosition.of(LayerPositions.parse(value));
     }
 }

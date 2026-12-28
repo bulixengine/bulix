@@ -111,7 +111,7 @@ public final class TextFieldOverlay {
         }
         float caretX = Math.min(right, left + pos[st.caret()]);
         if (st.isComposing() && st.compositionText != null && !st.compositionText.isEmpty()) {
-            caretX = composition(out, key, color, bgColor, st, text, st.caret(), caretX, top, glyphH, right, style, face, rh, fontFamily, textProps);
+            caretX = composition(out, key, color, bgColor, st, text, st.caret(), caretX, top, glyphH, right, style, face, fontFamily, textProps);
         }
         if (showCaret) rect(out, key, "_caret", caretX, top, 1f, glyphH, (color >>> 24) == 0 ? 0xFF000000 : (color | 0xFF000000));
     }
@@ -119,7 +119,7 @@ public final class TextFieldOverlay {
     /** IME の未確定文字を、キャレットの位置に重ねて描く項目。未確定文字の中のキャレットの x を返す。 */
     private static float composition(OverlayOps out, String key, int fgColor, int bgColor,
                                      TextEditing.State st, String line, int rel,
-                                     float x0, float top, float glyphH, float right, FontStyle style, OutlineFontFace face, float lineH,
+                                     float x0, float top, float glyphH, float right, FontStyle style, OutlineFontFace face,
                                      String fontFamily, io.github.bulixengine.core.paint.model.TextProps textProps) {
         float[] pre = face.positions(st.compositionText, style);
         float preW = pre.length > 0 ? pre[pre.length - 1] : 0f;
@@ -129,21 +129,21 @@ public final class TextFieldOverlay {
         if (x1 > x0) {
             rect(out, key, "_ime_bg", x0, top, x1 - x0, glyphH, 0x333B82F6);
             rect(out, key, "_ime_ul", x0, top + glyphH - 1f, x1 - x0, 2f, 0xFF3B82F6);
-            text(out, key, "_ime_txt", x0, top, x1 - x0, glyphH, st.compositionText, fgColor, style.fontSizePx(), lineH, fontFamily, textProps);
+            text(out, key, "_ime_txt", x0, top, x1 - x0, glyphH, st.compositionText, fgColor, style.fontSizePx(), fontFamily, textProps);
         }
         if (rel < line.length() && x1 < right) {
-            text(out, key, "_ime_rem", x1, top, right - x1, glyphH, line.substring(rel), fgColor, style.fontSizePx(), lineH, fontFamily, textProps);
+            text(out, key, "_ime_rem", x1, top, right - x1, glyphH, line.substring(rel), fgColor, style.fontSizePx(), fontFamily, textProps);
         }
         int cur = Math.max(0, Math.min(st.compositionText.length(), st.compositionCursor));
         return Math.min(right, x0 + (cur < pre.length ? pre[cur] : preW));
     }
 
     private static void text(OverlayOps out, String key, String part, float x, float y, float w, float h, String text, int fgColor,
-                             float fontPx, float lineH, String fontFamily, io.github.bulixengine.core.paint.model.TextProps textProps) {
+                             float fontPx, String fontFamily, io.github.bulixengine.core.paint.model.TextProps textProps) {
         int left = Math.round(x), top = Math.round(y);
         int color = (fgColor >>> 24) == 0 ? 0xFF000000 : (fgColor | 0xFF000000);
         out.text(key + part, left, top, Math.max(1, Math.round(x + w) - left), Math.max(1, Math.round(y + h) - top), text, color,
-                fontPx, lineH, fontFamily, textProps);
+                fontPx, fontFamily, textProps);
     }
 
     private static void rect(OverlayOps out, String key, String part, float x, float y, float w, float h, int argb) {

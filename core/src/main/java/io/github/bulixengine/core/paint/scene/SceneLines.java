@@ -41,7 +41,7 @@ public final class SceneLines {
         /** 行を並べる内容の箱の、行内方向の大きさ。 */
         public float inlineSize() {
             SceneLayer l = box.layer();
-            return WritingModes.isVertical(l.frag.space.writingMode) ? l.h - l.bT - l.bB - l.pT - l.pB : l.w - l.bL - l.bR - l.pL - l.pR;
+            return WritingModes.isVertical(l.frag.space.writingMode) ? l.h - l.bT() - l.bB() - l.pT() - l.pB() : l.w - l.bL() - l.bR() - l.pL() - l.pR();
         }
 
         /** 文書の座標の矩形 {@code r} が、行を切り取るスクロールの窓に見えているか。{@code from} の子と同じ窓の中なら、隠れていても数える。 */

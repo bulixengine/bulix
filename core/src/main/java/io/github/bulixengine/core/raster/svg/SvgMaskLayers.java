@@ -10,6 +10,7 @@ import io.github.bulixengine.core.css.LayerRepeats;
 import io.github.bulixengine.core.css.LayerSizes;
 import io.github.bulixengine.core.css.MaskComposites;
 import io.github.bulixengine.core.css.MaskModes;
+import io.github.bulixengine.core.css.UnitBasis;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.media.ImageChoice;
 import io.github.bulixengine.core.raster.ExifOrientation;
@@ -68,10 +69,11 @@ final class SvgMaskLayers {
      * 無ければ null（マスクしない）。
      */
     Pixmap coverage(HtmlNode el, SvgRenderer.Style st, SvgRenderer.Style m, double[] ownBox, Matrix2D user, int depth) {
-        ImageLayers layers = ImageLayers.parse(m.local("mask-image"));
+        UnitBasis units = r.units(st);
+        ImageLayers layers = ImageLayers.parse(SvgUnits.computed(m.local("mask-image"), units));
         if (ImageLayers.isNone(layers)) return null;
         int n = layers.size();
-        Values v = new Values(m);
+        Values v = new Values(m, units);
         Pixmap result = null;
         for (int i = n - 1; i >= 0; i--) { // 下の層から重ねる（先頭が一番上の層）
             Layer l = layer(layers, i, v, el, st, ownBox, user, depth);
@@ -90,8 +92,9 @@ final class SvgMaskLayers {
     /** 層の値（区切って読むのは要素ごとに 1 度）。 */
     private record Values(LayerPositions positions, LayerSizes sizes, LayerRepeats repeats, LayerBoxes origins, LayerBoxes clips,
                           MaskModes modes, MaskComposites composites) {
-        Values(SvgRenderer.Style m) {
-            this(LayerPositions.parse(m.local("mask-position")), LayerSizes.parse(m.local("mask-size")), LayerRepeats.parse(m.local("mask-repeat")),
+        Values(SvgRenderer.Style m, UnitBasis units) {
+            this(LayerPositions.parse(SvgUnits.computed(m.local("mask-position"), units)), LayerSizes.parse(SvgUnits.computed(m.local("mask-size"), units)),
+                    LayerRepeats.parse(m.local("mask-repeat")),
                     LayerBoxes.parse(m.local("mask-origin")), LayerBoxes.parse(m.local("mask-clip")), MaskModes.parse(m.local("mask-mode")),
                     MaskComposites.parse(m.local("mask-composite")));
         }
@@ -148,21 +151,20 @@ final class SvgMaskLayers {
             nh = (float) ((swap ? img.pixels().width() : img.pixels().height()) / density);
             nr = nw / nh;
         }
-        float vw = (float) r.vpW, vh = (float) r.vpH, font = (float) r.fontSize(st);
-        float[] t = LayerSizes.at(v.sizes, i).tile(aw, ah, nw, nh, nr, vw, vh, font, 16f);
+        float[] t = LayerSizes.at(v.sizes, i).tile(aw, ah, nw, nh, nr);
         var repeat = LayerRepeats.at(v.repeats, i);
         t = LayerRepeats.fitRound(repeat, LayerSizes.at(v.sizes, i), t, aw, ah, nr > 0);
         float tw = t[0], th = t[1];
         if (!(tw > 0) || !(th > 0)) return null;
         var pos = LayerPositions.at(v.positions, i);
-        float tx = ax + pos.x().resolve(aw - tw, vw, vh, font, 16f), ty = ay + pos.y().resolve(ah - th, vw, vh, font, 16f);
+        float tx = ax + pos.x().resolve(aw - tw), ty = ay + pos.y().resolve(ah - th);
         boolean noClip = LayerBoxes.svgAt(v.clips, i) == null;
         double[] clip = noClip ? canvasBounds(user) : box(v.clips, i, el, st, ownBox);
         if (clip == null) return null;
         float[] gx = LayerRepeats.axis(repeat.x(), ax, aw, (float) clip[0], (float) clip[2], tx, tw);
         float[] gy = LayerRepeats.axis(repeat.y(), ay, ah, (float) clip[1], (float) clip[3], ty, th);
         if (gx == null || gy == null) return null;
-        Pixmap tile = img != null ? tilePixels(img, turned, tw, th, user) : gradientPixels(gradient, st, tw, th, vw, vh, font, user);
+        Pixmap tile = img != null ? tilePixels(img, turned, tw, th, user) : gradientPixels(gradient, st, tw, th, user);
         if (tile == null) return null;
         CanvasRenderingContext2D c = r.newCanvas();
         c.setTransform(user);
@@ -183,13 +185,12 @@ final class SvgMaskLayers {
     }
 
     /** 勾配 {@code gradient} の 1 枚のタイルの画素（{@link GradientPainter}。HTML の箱の層と同じ値の解き方と塗り方）。 */
-    private Pixmap gradientPixels(Gradient gradient, SvgRenderer.Style st, float tw, float th, float vw, float vh, float font,
-                                  Matrix2D user) {
+    private Pixmap gradientPixels(Gradient gradient, SvgRenderer.Style st, float tw, float th, Matrix2D user) {
         double sx = Math.hypot(user.a(), user.b()), sy = Math.hypot(user.c(), user.d());
         int pw = (int) Math.clamp(Math.round(tw * sx), 1, SvgImage.MAX_RASTER), ph = (int) Math.clamp(Math.round(th * sy), 1, SvgImage.MAX_RASTER);
         String color = st.get("color");
         int current = color != null && ColorParser.isColor(color) ? ColorParser.parseColor(color) : 0xFF000000;
-        return r.gradients().tile(gradient, tw, th, pw, ph, current, vw, vh, font, 16f);
+        return r.gradients().tile(gradient, tw, th, pw, ph, current);
     }
 
     /**

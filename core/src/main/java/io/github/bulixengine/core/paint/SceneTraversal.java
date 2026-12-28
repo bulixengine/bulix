@@ -616,7 +616,7 @@ public final class SceneTraversal {
             box.setUnscrolled(true);
             List<WalkBox> stickyBoxes = new ArrayList<>(0);
             // ビューポートは子孫を見る判定も値で済ませた（sticky を持たない。WalkSupport#mayScrollAsOneNode）
-            float[] sticky = root ? NO_STICKY : WalkSupport.scrollsAsOneNode(box, followedScrollers, rootW, rootH, stickyBoxes);
+            float[] sticky = root ? NO_STICKY : WalkSupport.scrollsAsOneNode(box, followedScrollers, stickyBoxes);
             if (sticky == null) {
                 box.setUnscrolled(false);
             } else {

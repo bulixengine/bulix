@@ -1,9 +1,12 @@
 package io.github.bulixengine.core.paint.scene;
 
 import io.github.bulixengine.core.box.BoxNode;
+import io.github.bulixengine.core.layout.fragment.Edges;
 import io.github.bulixengine.core.layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.layout.fragment.PlacedFragment;
 
+import io.github.bulixengine.core.layout.fragment.UsedEdges;
+import io.github.bulixengine.core.layout.fragment.WritingModeConverter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -115,17 +118,15 @@ final class OofHosting {
         boolean tries = (cb != null && cb.style.rare.positionTryFallbacks != null && !cb.style.rare.positionTryFallbacks.isNone()) || p.follow() != null;
         SceneLayer placed = emitter.buildBlock(p.frag(), x, y, tries ? null : kidsIdx, flexGrid, blocksFloat, false,
                 Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY);
-        float[] m = p.margins();
+        Edges m = p.margins();
         AnchorScroll follow = AnchorScroll.of(p.follow(), base); // 論理の追従の入力を物理の枠へ（M8-8 ⑤）
         if (m == null && follow == null) return placed;
-        float nmT = m != null ? m[0] : placed.mT, nmR = m != null ? m[1] : placed.mR;
-        float nmB = m != null ? m[2] : placed.mB, nmL = m != null ? m[3] : placed.mL;
-        StickyConstraint sticky = StickyConstraint.of(placed.style.typed(), nmT, nmR, nmB, nmL);
+        UsedEdges edges = m == null ? placed.edges : placed.edges.withMargin(WritingModeConverter.physical(p.frag().space.writingMode, m));
+        StickyConstraint sticky = StickyConstraint.of(placed.style.typed(), edges);
         return new SceneLayer(placed.x, placed.y, placed.w, placed.h,
                 placed.transform, placed.clip, placed.corners, placed.effects, sticky,
                 placed.ops(), placed.children, placed.box, placed.frag, placed.node, placed.style, placed.display,
-                placed.bT, placed.bR, placed.bB, placed.bL, placed.pT, placed.pR, placed.pB, placed.pL,
-                nmT, nmR, nmB, nmL, placed.collapsedBorders, placed.tableBorders, placed.scrollWidth, placed.scrollHeight, placed.lineHeight, placed.reach,
+                edges, placed.tableBorders, placed.scrollWidth, placed.scrollHeight, placed.reach,
                 null, follow, placed.stackingKind, placed.zIndex,
                 placed.flags, placed.propagatedLayers, placed.routes, null);
     }

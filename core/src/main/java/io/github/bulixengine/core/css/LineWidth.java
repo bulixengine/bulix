@@ -42,15 +42,15 @@ public record LineWidth(String text, LengthResolver.CompiledLength length) {
     }
 
     /** 幅（px）。負・非有限は 0。 */
-    public float px(float vw, float vh, float fontPx, float rootFontPx) {
-        float w = length.resolve(0, vw, vh, fontPx, rootFontPx);
+    public float px() {
+        float w = length.resolve(0);
         return w > 0f && Float.isFinite(w) ? w : 0f;
     }
 
     /** {@code -webkit-text-stroke-width} の幅（px。宣言が無ければ 0）。 */
-    public static float textStrokePx(Style st, float vw, float vh) {
+    public static float textStrokePx(Style st) {
         LineWidth w = st.inheritedPaint.webkitTextStrokeWidth;
-        return w == null ? 0f : w.px(vw, vh, st.inherited.fontSize, st.inherited.rootFontSizePx);
+        return w == null ? 0f : w.px();
     }
 
     /** 算出値の書き方（宣言の書き方のまま）。 */

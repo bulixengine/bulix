@@ -1,13 +1,12 @@
 package io.github.bulixengine.core.layout.fragment;
 
+import io.github.bulixengine.core.css.PositionTryFallbacks;
 import io.github.bulixengine.core.css.PositionTryRule;
 import io.github.bulixengine.core.css.Style;
-import io.github.bulixengine.core.css.model.PositionTryFallbacks;
 import io.github.bulixengine.core.kernel.LayoutUnit;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /**
  * アンカー配置の候補を作る（Engine v3 M2b-5。CSS Anchor Positioning 1 §5）。基本の候補はスタイルから、{@code position-try-fallbacks} の
@@ -35,28 +34,25 @@ final class AnchorTry {
     }
 
     /** {@code position-try-fallbacks} の候補（未定義の {@code @position-try} を名指す項は飛ばす）。 */
-    static List<AnchorSpec> fallbacks(PositionTryFallbacks value, AnchorSpec base, Map<String, PositionTryRule> rules, Style st, float cbW,
-                                      AnchorLogical.Frame f, LayoutSession s) {
+    static List<AnchorSpec> fallbacks(PositionTryFallbacks value, AnchorSpec base, float cbW, AnchorLogical.Frame f) {
         List<AnchorSpec> out = new ArrayList<>(value.options().size());
         for (PositionTryFallbacks.Option o : value.options()) {
-            AnchorSpec spec = option(o, base, rules, st, cbW, f, s);
+            AnchorSpec spec = option(o, base, cbW, f);
             if (spec != null) out.add(spec);
         }
         return out;
     }
 
-    private static AnchorSpec option(PositionTryFallbacks.Option o, AnchorSpec base, Map<String, PositionTryRule> rules, Style st, float cbW,
-                                     AnchorLogical.Frame f, LayoutSession s) {
+    private static AnchorSpec option(PositionTryFallbacks.Option o, AnchorSpec base, float cbW, AnchorLogical.Frame f) {
         if (o.area() != null) { // <position-area> 単体
             AnchorSpec.Builder b = base.edit();
             b.area = AnchorLogical.area(o.area(), f);
             return b.build();
         }
         AnchorSpec spec = base;
-        if (o.rule() != null) {
-            PositionTryRule rule = rules != null ? rules.get(o.rule()) : null;
-            if (rule == null) return null;
-            spec = applyRule(spec, rule, st, cbW, f, s);
+        if (o.name() != null) {
+            if (o.rule() == null) return null;
+            spec = applyRule(spec, o.rule(), cbW, f);
         }
         for (PositionTryFallbacks.Tactic t : o.tactics()) {
             spec = switch (t) {
@@ -69,7 +65,7 @@ final class AnchorTry {
     }
 
     /** {@code @position-try} の規則を当てた候補（論理の名前は要素の向きで物理へ、物理の辺と寸法は包含ブロックの論理の枠へ）。 */
-    private static AnchorSpec applyRule(AnchorSpec spec, PositionTryRule rule, Style st, float cbW, AnchorLogical.Frame f, LayoutSession s) {
+    private static AnchorSpec applyRule(AnchorSpec spec, PositionTryRule rule, float cbW, AnchorLogical.Frame f) {
         AnchorSpec.Builder b = spec.edit();
         for (PositionTryRule.Declaration d : rule.typed()) {
             switch (d.target()) {
@@ -82,8 +78,7 @@ final class AnchorTry {
                     int side = AnchorLogical.ruleSide(d.slot(), f);
                     boolean auto = !(d.value() instanceof PositionTryRule.Length);
                     b.autoMargins[side] = auto;
-                    b.margins[side] = auto ? 0 : LayoutUnit.snap(((PositionTryRule.Length) d.value()).length()
-                            .resolve(cbW, s.viewportW(), s.viewportH(), st.inherited.fontSize, st.inherited.rootFontSizePx));
+                    b.margins[side] = auto ? 0 : LayoutUnit.snap(((PositionTryRule.Length) d.value()).length().resolve(cbW));
                 }
                 case SIZE -> {
                     boolean x = AnchorLogical.ruleHorizontal(d.slot(), f);

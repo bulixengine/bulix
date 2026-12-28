@@ -35,13 +35,13 @@ public record BorderSpacing(String text, LengthResolver.CompiledLength horizonta
     }
 
     /** 横の間隔（px。負は 0）。ビューポートの単位と式はレイアウトで解く。 */
-    public float horizontalPx(float vw, float vh, float fontPx, float rootFontPx) {
-        return Math.max(0f, horizontal.resolve(0, vw, vh, fontPx, rootFontPx));
+    public float horizontalPx() {
+        return Math.max(0f, horizontal.resolve(0));
     }
 
     /** 縦の間隔（px。負は 0）。 */
-    public float verticalPx(float vw, float vh, float fontPx, float rootFontPx) {
-        return Math.max(0f, vertical.resolve(0, vw, vh, fontPx, rootFontPx));
+    public float verticalPx() {
+        return Math.max(0f, vertical.resolve(0));
     }
 
     /** 算出値の書き方（宣言の書き方のまま）。 */

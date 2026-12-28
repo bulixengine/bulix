@@ -2403,6 +2403,7 @@ css/css-flexbox/parsing/flex-valid.html#34
 css/css-flexbox/parsing/flex-valid.html#35
 css/css-flexbox/parsing/flex-valid.html#36
 css/css-flexbox/parsing/flex-valid.html#37
+css/css-flexbox/parsing/flex-valid.html#38
 css/css-flexbox/parsing/flex-valid.html#39
 css/css-flexbox/parsing/flex-valid.html#4
 css/css-flexbox/parsing/flex-valid.html#40
@@ -3583,12 +3584,17 @@ css/css-images/parsing/object-position-valid.html#4
 css/css-images/parsing/object-position-valid.html#7
 css/css-images/parsing/object-position-valid.html#8
 css/css-inline/parsing/line-height-computed.html#0
+css/css-inline/parsing/line-height-computed.html#10
+css/css-inline/parsing/line-height-computed.html#11
+css/css-inline/parsing/line-height-computed.html#13
+css/css-inline/parsing/line-height-computed.html#14
 css/css-inline/parsing/line-height-computed.html#3
 css/css-inline/parsing/line-height-computed.html#4
 css/css-inline/parsing/line-height-computed.html#5
 css/css-inline/parsing/line-height-computed.html#6
 css/css-inline/parsing/line-height-computed.html#7
 css/css-inline/parsing/line-height-computed.html#8
+css/css-inline/parsing/line-height-computed.html#9
 css/css-inline/parsing/line-height-invalid.html#0
 css/css-inline/parsing/line-height-invalid.html#1
 css/css-inline/parsing/line-height-invalid.html#2

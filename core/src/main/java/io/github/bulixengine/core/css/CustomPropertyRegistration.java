@@ -7,7 +7,6 @@ import io.github.bulixengine.core.css.CssSyntax.ComponentValue;
 import io.github.bulixengine.core.css.CssSyntax.Token;
 import io.github.bulixengine.core.css.CssSyntax.Type;
 import io.github.bulixengine.core.css.LengthResolver.Dimension;
-import io.github.bulixengine.core.css.LengthResolver.Metrics;
 import io.github.bulixengine.core.css.LengthResolver.Quantity;
 
 import java.util.ArrayList;
@@ -139,7 +138,7 @@ public final class CustomPropertyRegistration {
         String canonical = initial.trim();
         if (!probe.accepts(canonical) || !isComputationallyIndependent(canonical)) return null;
         return new CustomPropertyRegistration(name, syntaxText.trim(), components, inherits,
-                probe.compute(canonical, Metrics.of(0, 0, 0, 16, 16)));
+                probe.compute(canonical, null));
     }
 
     private static String unquote(String s) {
@@ -327,7 +326,7 @@ public final class CustomPropertyRegistration {
                 return ColorParser.isColor(CssSyntax.serialize(f));
             case LENGTH, NUMBER, INTEGER, PERCENTAGE, LENGTH_PERCENTAGE, ANGLE, TIME, RESOLUTION: {
                 // 数式。% を長さにしない文脈で評価し、結果の次元がデータ型に合うかを見る
-                Quantity q = LengthResolver.evaluateMath(f, Map.of());
+                Quantity q = CssMath.evaluate(f, CssMath.Env.typeCheck(Map.of()));
                 if (q == null) return false;
                 return switch (c.type()) {
                     case LENGTH -> q.dimension() == Dimension.LENGTH;
@@ -360,45 +359,45 @@ public final class CustomPropertyRegistration {
      * 算出値（絶対化した正規の形）。長さは px、角度は度、時間は秒、数式は計算済み。
      * 構文に合わない値は null（呼び出し側が「算出時に無効」として扱う）。普遍構文は値のまま。
      *
-     * @param metrics em / rem などを px にする基準（この要素のフォントサイズなど）
+     * @param units 長さの単位を px にする基準（この要素の字の大きさなど）。null なら、基準の要る単位の無い値だけを受ける
      */
-    public String compute(String value, Metrics metrics) {
+    public String compute(String value, UnitBasis units) {
         if (value == null) return null;
         String trimmed = value.trim();
         if (isUniversal()) return trimmed;
         List<ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(trimmed));
         int alternative = matchingAlternative(values);
         if (alternative < 0) return null;
-        return computeComponent(components.get(alternative), values, metrics);
+        return computeComponent(components.get(alternative), values, units);
     }
 
-    private String computeComponent(Component c, List<ComponentValue> values, Metrics metrics) {
+    private String computeComponent(Component c, List<ComponentValue> values, UnitBasis units) {
         switch (c.multiplier()) {
             case SPACE_LIST: {
                 List<String> parts = new ArrayList<>();
-                for (List<ComponentValue> item : CssSyntax.splitOnWhitespace(values)) parts.add(computeSingle(c, item, metrics));
+                for (List<ComponentValue> item : CssSyntax.splitOnWhitespace(values)) parts.add(computeSingle(c, item, units));
                 return String.join(" ", parts);
             }
             case COMMA_LIST: {
                 List<String> parts = new ArrayList<>();
-                for (List<ComponentValue> item : CssSyntax.split(values, Type.COMMA)) parts.add(computeSingle(c, item, metrics));
+                for (List<ComponentValue> item : CssSyntax.split(values, Type.COMMA)) parts.add(computeSingle(c, item, units));
                 return String.join(", ", parts);
             }
             default:
-                return computeSingle(c, values, metrics);
+                return computeSingle(c, values, units);
         }
     }
 
-    private static String computeSingle(Component c, List<ComponentValue> values, Metrics metrics) {
+    private static String computeSingle(Component c, List<ComponentValue> values, UnitBasis units) {
         if (c.type() == DataType.TRANSFORM_LIST) {
             List<String> parts = new ArrayList<>();
-            for (List<ComponentValue> f : CssSyntax.splitOnWhitespace(values)) parts.add(CssSyntax.serialize(f));
+            for (List<ComponentValue> f : CssSyntax.splitOnWhitespace(values)) parts.add(CssSyntax.serialize(UnitText.absolutizeUnits(f, units)));
             return String.join(" ", parts);
         }
         List<ComponentValue> v = CssSyntax.trim(values);
         ComponentValue only = v.getFirst();
         String text = CssSyntax.serialize(only);
-        Quantity q = quantityOf(only, metrics);
+        Quantity q = quantityOf(only, units);
         return switch (c.type()) {
             case LENGTH, LENGTH_PERCENTAGE -> q != null && q.dimension() == Dimension.LENGTH
                     ? number(q.value()) + "px" : text;
@@ -412,9 +411,9 @@ public final class CustomPropertyRegistration {
     }
 
     /** 値 1 つを量にする（数式は評価し、数・寸法・割合のトークンは直に読む）。読めなければ null。 */
-    private static Quantity quantityOf(ComponentValue v, Metrics metrics) {
+    private static Quantity quantityOf(ComponentValue v, UnitBasis units) {
         if (v instanceof CssSyntax.Function f) {
-            return CssMath.evaluate(f, metrics.withPercentBase(Float.NaN)); // 木に 1 回だけ読む（以前は文字列に戻して読み直した）
+            return CssMath.evaluate(f, CssMath.Env.of(units)); // 木に 1 回だけ読む（以前は文字列に戻して読み直した）
         }
         Token t = CssSyntax.tokenOf(v);
         if (t == null) return null;
@@ -430,7 +429,7 @@ public final class CustomPropertyRegistration {
                     case ANGLE -> new Quantity(u.toCanonical(t.number()), Dimension.ANGLE);
                     case TIME -> new Quantity(u.toCanonical(t.number()), Dimension.TIME);
                     case RESOLUTION -> new Quantity(u.toCanonical(t.number()), Dimension.RESOLUTION);
-                    case LENGTH -> new Quantity(t.number() * LengthResolver.lengthUnitInPixels(u, metrics), Dimension.LENGTH);
+                    case LENGTH -> new Quantity(t.number() * LengthUnits.perUnit(u, units), Dimension.LENGTH);
                     default -> null;
                 };
             }
@@ -512,9 +511,8 @@ public final class CustomPropertyRegistration {
                 List<ComponentValue> va = CssSyntax.trim(a);
                 List<ComponentValue> vb = CssSyntax.trim(b);
                 if (va.size() != 1 || vb.size() != 1) return null;
-                Metrics metrics = Metrics.of(0, 0, 0, 16, 16);
-                Quantity qa = quantityOf(va.getFirst(), metrics);
-                Quantity qb = quantityOf(vb.getFirst(), metrics);
+                Quantity qa = quantityOf(va.getFirst(), null); // 補間するのは算出値（単位は px だけ）
+                Quantity qb = quantityOf(vb.getFirst(), null);
                 if (qa == null || qb == null) return null;
                 if (qa.dimension() != qb.dimension()) {
                     // <length-percentage> で長さと割合が混ざるときは calc() にする
@@ -553,7 +551,6 @@ public final class CustomPropertyRegistration {
         List<List<ComponentValue>> fb = CssSyntax.splitOnWhitespace(b);
         if (fa.size() != fb.size()) return null;
         List<String> out = new ArrayList<>();
-        Metrics metrics = Metrics.of(0, 0, 0, 16, 16);
         for (int i = 0; i < fa.size(); i++) {
             if (!(fa.get(i).getFirst() instanceof CssSyntax.Function x)
                     || !(fb.get(i).getFirst() instanceof CssSyntax.Function y)
@@ -566,8 +563,8 @@ public final class CustomPropertyRegistration {
             List<String> args = new ArrayList<>();
             for (int k = 0; k < xa.size(); k++) {
                 if (xa.get(k).size() != 1 || ya.get(k).size() != 1) return null;
-                Quantity qa = quantityOf(xa.get(k).getFirst(), metrics);
-                Quantity qb = quantityOf(ya.get(k).getFirst(), metrics);
+                Quantity qa = quantityOf(xa.get(k).getFirst(), null);
+                Quantity qb = quantityOf(ya.get(k).getFirst(), null);
                 if (qa == null || qb == null || qa.dimension() != qb.dimension()) return null;
                 double mixed = qa.value() + (qb.value() - qa.value()) * t;
                 args.add(switch (qa.dimension()) {

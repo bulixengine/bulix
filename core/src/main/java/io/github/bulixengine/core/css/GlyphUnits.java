@@ -112,7 +112,7 @@ public final class GlyphUnits {
     float ch() {
         if (Float.isNaN(ch)) {
             float w = face().advance("0", fontStyle());
-            ch = w > 0 ? w : fontSizePx * LengthResolver.GLYPH_FALLBACK_EM;
+            ch = w > 0 ? w : LengthUnits.unmeasuredGlyph(fontSizePx);
         }
         return ch;
     }
@@ -121,7 +121,7 @@ public final class GlyphUnits {
     float ex() {
         if (Float.isNaN(ex)) {
             float h = face().xHeight(fontStyle());
-            ex = h > 0 ? h : fontSizePx * LengthResolver.GLYPH_FALLBACK_EM;
+            ex = h > 0 ? h : LengthUnits.unmeasuredGlyph(fontSizePx);
         }
         return ex;
     }

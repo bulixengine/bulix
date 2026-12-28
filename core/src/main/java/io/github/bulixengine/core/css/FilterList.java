@@ -102,9 +102,9 @@ public final class FilterList {
         return fns.get(i).lengths.length;
     }
 
-    /** 関数 {@code i} の長さ {@code k} の px（ビューポート {@code rootW × rootH}・字の大きさで解く。{@code %} は書けない）。 */
-    public float length(int i, int k, float rootW, float rootH, float fontSize, float rootFontSize) {
-        return fns.get(i).lengths[k].paintPx(0f, rootW, rootH, fontSize, rootFontSize);
+    /** 関数 {@code i} の長さ {@code k} の px（{@code %} は書けない）。 */
+    public float length(int i, int k) {
+        return fns.get(i).lengths[k].resolve(0f);
     }
 
     /** {@code drop-shadow} の色（ARGB）。{@link #currentColor} なら 0。 */

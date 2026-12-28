@@ -40,12 +40,12 @@ class IdBasedComputeTest {
     void relativeUnitsBecomeAbsolutePixels() {
         Map<String, String> c = compute("width", "2em", "height", "10vw", "padding-left", "1.5rem", "margin-top", "calc(1em + 2px)");
         assertEquals("40px", c.get("width"), "em は自分の font-size（宣言が無いので親の 20px）");
-        assertEquals("10vw", c.get("height"), "ビューポート単位は算出値に残す（ビューポートの大きさが変わったら解き直す）");
+        assertEquals("80px", c.get("height"), "ビューポートの単位も算出で px（大きさが変わったら、使った宣言を持つ要素を解き直す。M9-9A）");
         assertEquals("24px", c.get("padding-left"));
         String calc = c.get("margin-top"); // 数式の中の em も絶対化する（字句の簡約は見ない。今は calc(20px + 2px)）
         assertFalse(calc.contains("em"), calc);
         CssExprs.Builder b = new CssExprs.Builder();
-        assertEquals(22f, CssLength.resolve(CssLength.parse(calc, b), b.build(), 0f, 99f, 99f, 800f, 600f), 1e-4f, calc);
+        assertEquals(22f, CssLength.resolve(CssLength.parse(calc, b), b.build(), 0f), 1e-4f, calc);
         Map<String, String> own = compute("font-size", "1.5em", "width", "2em");
         assertEquals("30px", own.get("font-size"), "font-size の em は親の font-size");
         assertEquals("60px", own.get("width"), "他のプロパティの em は自分の font-size");

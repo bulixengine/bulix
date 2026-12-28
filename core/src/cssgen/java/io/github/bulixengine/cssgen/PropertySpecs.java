@@ -387,7 +387,7 @@ final class PropertySpecs {
         layout("anchor-name", "none", LIST).typed("AnchorNames").syntax("none | <dashed-ident>#");
         layout("position-anchor", "auto", STRING).typed("PositionAnchor").syntax("auto | <dashed-ident>");
         layout("position-area", "none", STRING).typed("PositionArea").syntax("none | <position-area>");
-        layout("position-try-fallbacks", "none", LIST).typed("PositionTryFallbacks")
+        layout("position-try-fallbacks", "none", LIST).typed("css.PositionTryFallbacks")
                 .syntax("none | [ [ <dashed-ident> || <try-tactic> ] | <position-area> | position-area( <position-area> ) ]#");
         keyword("position-try-order", "PropertyKeywords.PositionTryOrder", "NORMAL")
                 .syntax("normal | most-width | most-height | most-block-size | most-inline-size");

@@ -8,12 +8,12 @@ import java.util.Locale;
  * 長さ・サイズ指定を 64-bit の {@code long} 1 個で表す値（{@link PackedCssValue} の配置を使う）。オブジェクトも参照も持たない。
  *
  * <ul>
- *   <li>数値＋単位（{@code px % em rem vw vh vmin vmax}）: 値そのものを持つ。</li>
+ *   <li>px と {@code %}: 値そのものを持つ。ほかの単位は算出で px になるので、表せない（M9-9A。{@link LengthUnits}）。</li>
  *   <li>キーワード（{@code auto none normal min-content …}）: 種別 {@code K_KEYWORD}、ペイロードが {@code KW_*}。</li>
  *   <li>{@code calc()} 等の式: 種別 {@code K_CALC}、ペイロードが {@link CssExprs} の添字。</li>
  * </ul>
  *
- * <p>px への解決は旧 {@code LengthResolver.CompiledLength#resolve} と同じ結果（キーワードは 0）。</p>
+ * <p>px への解決に要るのは {@code %} の基準だけ（キーワードは 0）。</p>
  */
 public final class CssLength {
     private CssLength() {}
@@ -39,14 +39,8 @@ public final class CssLength {
         return switch (c.unit()) {
             case PIXELS -> PackedCssValue.length(c.value(), PackedCssValue.U_PX);
             case PERCENT -> PackedCssValue.length(c.value(), PackedCssValue.U_PERCENT);
-            case VW -> PackedCssValue.length(c.value(), PackedCssValue.U_VW);
-            case VH -> PackedCssValue.length(c.value(), PackedCssValue.U_VH);
-            case VMIN -> PackedCssValue.length(c.value(), PackedCssValue.U_VMIN);
-            case VMAX -> PackedCssValue.length(c.value(), PackedCssValue.U_VMAX);
-            case EM -> PackedCssValue.length(c.value(), PackedCssValue.U_EM);
-            case REM -> PackedCssValue.length(c.value(), PackedCssValue.U_REM);
             case EXPRESSION -> expression(c, exprs);
-            default -> PackedCssValue.keyword(keywordAtom(raw));
+            case NONE -> PackedCssValue.keyword(keywordAtom(raw));
         };
     }
 
@@ -83,9 +77,8 @@ public final class CssLength {
         } else if (unitLen == 1 && raw.charAt(p) == '%') {
             unit = PackedCssValue.U_PERCENT;
         } else {
-            // 単位の名前は CssUnits の表で引く（M8-8 ④。以前はここに px・em・vw・vh・rem の写しの表があった）。詰めて持たない単位は式の側へ
-            unit = PackedCssValue.unitCode(CssUnits.of(raw, p, e));
-            if (unit == PackedCssValue.U_NONE) return -1L;
+            if (CssUnits.of(raw, p, e) != CssUnits.Unit.PX) return -1L; // ほかの絶対の長さは、読み直して px にする
+            unit = PackedCssValue.U_PX;
         }
         try {
             float val = Float.parseFloat(raw.substring(s, p));
@@ -171,13 +164,11 @@ public final class CssLength {
 
     public static long px(float value) { return PackedCssValue.length(value, PackedCssValue.U_PX); }
 
-    /**
-     * px への解決（キーワードは 0）。
-     */
-    public static float resolve(long v, CssExprs exprs, float percentBase, float fontPx, float rootFontPx, float vw, float vh) {
+    /** px への解決（キーワードは 0）。{@code exprs} は {@code v} を持つ群の式の表、{@code percentBase} は {@code %} の基準（px）。 */
+    public static float resolve(long v, CssExprs exprs, float percentBase) {
         return switch (PackedCssValue.kind(v)) {
-            case PackedCssValue.K_LENGTH -> PackedCssValue.resolveLength(v, percentBase, fontPx, rootFontPx, vw, vh);
-            case PackedCssValue.K_CALC -> exprs.get(PackedCssValue.payload(v)).resolve(percentBase, vw, vh, fontPx, rootFontPx);
+            case PackedCssValue.K_LENGTH -> PackedCssValue.resolveLength(v, percentBase);
+            case PackedCssValue.K_CALC -> exprs.get(PackedCssValue.payload(v)).resolve(percentBase);
             default -> 0f;
         };
     }
@@ -212,8 +203,7 @@ public final class CssLength {
             case PackedCssValue.K_LENGTH -> {
                 float f = PackedCssValue.floatPayload(v);
                 String num = (f == (long) f) ? Long.toString((long) f) : Float.toString(f);
-                String unit = PackedCssValue.unitText(PackedCssValue.unit(v));
-                yield num + unit;
+                yield num + (isPercent(v) ? "%" : "px");
             }
             default -> null;
         };
@@ -231,14 +221,5 @@ public final class CssLength {
      */
     static long copy(long v, CssExprs from, CssExprs.Builder to) {
         return isCalc(v) ? PackedCssValue.calc(to.add(from.get(PackedCssValue.payload(v)))) : v;
-    }
-
-    /** ビューポート基準の単位または式を含むか（テキスト子の判定用）。 */
-    public static boolean usesViewport(long v, CssExprs ex) {
-        if (isCalc(v)) return ViewportUnits.inValue(ex.raw(v));
-        if (!isLength(v)) return false;
-        int u = PackedCssValue.unit(v);
-        return u == PackedCssValue.U_VW || u == PackedCssValue.U_VH
-                || u == PackedCssValue.U_VMIN || u == PackedCssValue.U_VMAX;
     }
 }

@@ -21,18 +21,9 @@ import java.util.Objects;
 
 /** 箱の {@code transition}・{@code animation} を、描画項目が運ぶ値（{@link AnimationSpec} など）に解く。 */
 final class BoxAnimation {
-    private int rootW;
-    private int rootH;
     private final Map<String, Keyframes> keyframes;
 
-    void setViewport(int rootW, int rootH) {
-        this.rootW = rootW;
-        this.rootH = rootH;
-    }
-
-    BoxAnimation(int rootW, int rootH, Map<String, Keyframes> keyframes) {
-        this.rootW = rootW;
-        this.rootH = rootH;
+    BoxAnimation(Map<String, Keyframes> keyframes) {
         this.keyframes = keyframes;
     }
 
@@ -47,7 +38,7 @@ final class BoxAnimation {
         }
         // 結果はスタイルと（@keyframes・基準の大きさと色）だけで決まるので、スタイルの置き場に覚える。
         // 描画のたびに全箱の animation を字句解析し直していた（表示リスト作りの 3 割）
-        Object memoKey = new AnimKey(keyframes, keyframes.size(), baseW, baseH, rootW, rootH, baseColor, baseBgColor);
+        Object memoKey = new AnimKey(keyframes, keyframes.size(), baseW, baseH, baseColor, baseBgColor);
         return style.paintMemo(memoKey, k -> resolveAnimationDef(style, baseW, baseH, baseColor, baseBgColor));
     }
 
@@ -56,17 +47,13 @@ final class BoxAnimation {
         private final Object keyframes;
         private final int keyframeCount;
         private final float w, h;
-        /** ビューポート（変形のキーフレームの {@code vw}・{@code vh}。M9-4 ⑤）。 */
-        private final int rootW, rootH;
         private final int color, bg;
 
-        AnimKey(Object keyframes, int keyframeCount, float w, float h, int rootW, int rootH, int color, int bg) {
+        AnimKey(Object keyframes, int keyframeCount, float w, float h, int color, int bg) {
             this.keyframes = keyframes;
             this.keyframeCount = keyframeCount;
             this.w = w;
             this.h = h;
-            this.rootW = rootW;
-            this.rootH = rootH;
             this.color = color;
             this.bg = bg;
         }
@@ -74,7 +61,7 @@ final class BoxAnimation {
         @Override
         public boolean equals(Object o) {
             return o instanceof AnimKey k && k.keyframes == keyframes && k.keyframeCount == keyframeCount
-                    && Float.compare(k.w, w) == 0 && Float.compare(k.h, h) == 0 && k.rootW == rootW && k.rootH == rootH
+                    && Float.compare(k.w, w) == 0 && Float.compare(k.h, h) == 0
                     && k.color == color && k.bg == bg;
         }
 
@@ -84,7 +71,6 @@ final class BoxAnimation {
             hash = 31 * hash + keyframeCount;
             hash = 31 * hash + Float.floatToIntBits(w);
             hash = 31 * hash + Float.floatToIntBits(h);
-            hash = 31 * hash + rootW * 65_537 + rootH;
             hash = 31 * hash + color;
             return 31 * hash + bg;
         }
@@ -93,14 +79,14 @@ final class BoxAnimation {
     private AnimationSpec resolveAnimationDef(ComputedStyle style, float baseW, float baseH, int baseColor, int baseBgColor) {
         AnimationTiming timing = AnimationTiming.of(style.typed().visual, keyframes::containsKey);
         if (timing == null) return AnimationSpec.NONE;
-        String name = timing.name();
+        Keyframes rule = timing.rule(style.typed().visual, keyframes);
 
         List<AnimationSpec.Keyframe> frames = new ArrayList<>();
         int animatedChannels = 0, starts = 0, ends = 0; // 宣言したチャネルと、0%・100% に宣言のあるチャネル
 
         // 段の値は規則を読むときに型付きで読んである（KeyframeBlock#of。M9-4 ③）。段が宣言しないチャネルはその段の値を持たない
         // （definedChannels に無い。曲線が区間の端に使わない。M9-3B。以前は不透明度 1・要素の色を値として間に入れた）
-        for (KeyframeBlock block : keyframes.get(name).blocks()) {
+        for (KeyframeBlock block : rule.blocks()) {
             int defined = block.defined();
             if (defined == 0) continue;
             animatedChannels |= defined;
@@ -119,18 +105,18 @@ final class BoxAnimation {
             if (noEnd != 0) frames.add(new AnimationSpec.Keyframe(100f, baseOpacity, baseColor, baseBgColor, noEnd, null));
         }
         AnimationSpec.TransformTrack transforms = (animatedChannels & AnimationSpec.CH_TRANSFORM) != 0
-                ? transformTrack(KeyframeTransforms.of(keyframes.get(name), style.typed(), rootW, rootH), baseW, baseH) : null;
+                ? transformTrack(KeyframeTransforms.of(rule, style.typed()), baseW, baseH) : null;
         return new AnimationSpec(timing.durationMs(), timing.delayMs(), timing.iterationCount(), timing.direction(),
                 timing.fillMode(), timing.easing(), animatedChannels, frames, transforms);
     }
 
     /**
-     * 変形のキーフレームの列 {@code k}（無ければ null）を、大きさ {@code w × h} の箱と列の文脈（要素の字の大きさ・ビューポート）で解いた列
-     * （M9-4 ⑤。以前はビューポートを 0・字の大きさを 16px に固定して移動・回転・拡大の数へ潰した）。
+     * 変形のキーフレームの列 {@code k}（無ければ null）を、大きさ {@code w × h} の箱で解いた列
+     * （M9-4 ⑤。以前は移動・回転・拡大の数へ潰した）。
      */
     private static AnimationSpec.TransformTrack transformTrack(KeyframeTransforms k, float w, float h) {
         if (k == null) return null;
-        Transforms.Context ctx = new Transforms.Context(w, h, k.rootW, k.rootH, k.fontSize, k.rootFontSize);
+        Transforms.Context ctx = new Transforms.Context(w, h);
         float[][] pcts = new float[4][];
         double[][][] values = new double[4][][];
         EasingFunction[][] easings = new EasingFunction[4][];

@@ -52,8 +52,7 @@ class ClipPathRasterTest {
     /** 多角形は頂点を間引かず、辺の数のまま持つ。96 本を越えればラスタで切る印が立つ。 */
     @Test
     void aPolygonKeepsEveryEdge() {
-        ClipShape.Context ctx = ClipShape.Context.of(new float[]{0, 0, 200, 200}, new float[]{0, 0, 200, 200}, new float[]{0, 0, 200, 200}, new float[4], null,
-                800, 600, 16, 16);
+        ClipShape.Context ctx = ClipShape.Context.of(new float[]{0, 0, 200, 200}, new float[]{0, 0, 200, 200}, new float[]{0, 0, 200, 200}, new float[4], null);
         ClipShape shape = ClipShape.of(ClipPath.parse(comb()), ctx);
         assertEquals(TEETH * 4 + 2, shape.data().length / 4, "辺の数");
         assertTrue(shape.rasterized(), "96 本を越える多角形はラスタで切る");

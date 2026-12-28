@@ -71,8 +71,8 @@ final class SvgImageElement {
     }
 
     private static double[] viewport(SvgRenderer r, HtmlNode el, SvgRenderer.Style st, Natural n) {
-        double x = SvgShapes.length(SvgShapes.geo(el, st::local, "x"), 0, r.vpW);
-        double y = SvgShapes.length(SvgShapes.geo(el, st::local, "y"), 0, r.vpH);
+        double x = SvgUnits.length(SvgShapes.geo(el, st::local, "x"), 0, r.vpW);
+        double y = SvgUnits.length(SvgShapes.geo(el, st::local, "y"), 0, r.vpH);
         double w = sizeOrNaN(SvgShapes.geo(el, st::local, "width"), r.vpW);
         double h = sizeOrNaN(SvgShapes.geo(el, st::local, "height"), r.vpH);
         double ratio = n.ratio() > 0 && Double.isFinite(n.ratio()) ? n.ratio() : Double.NaN;
@@ -103,7 +103,7 @@ final class SvgImageElement {
     /** {@code auto}・無い値・読めない値は NaN。 */
     private static double sizeOrNaN(String v, double ref) {
         if (v == null || v.trim().equalsIgnoreCase("auto")) return Double.NaN;
-        return SvgShapes.length(v, Double.NaN, ref);
+        return SvgUnits.length(v, Double.NaN, ref);
     }
 
     /** 要素 {@code el}（宣言 {@code st}・不透明度 {@code opacity}）を {@code r} の今の描き先に描く。 */

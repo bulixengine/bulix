@@ -7,8 +7,8 @@ import java.util.List;
 
 /**
  * {@code @keyframes} の変形の 4 つのプロパティ（{@code translate}・{@code rotate}・{@code scale}・{@code transform}）の、プロパティごとの
- * キーフレームの列（M9-4 ⑤）。値は算出値の関数の列（{@link TransformList}）のまま持ち、長さを絶対にする文脈（要素の字の大きさ・根の字の大きさ・
- * ビューポート）を添える。補間は描画の側が関数ごとに行う（{@code TransformMix}）。
+ * キーフレームの列（M9-4 ⑤）。値は算出値の関数の列（{@link TransformList}。長さは px か {@code %}。{@link NamedRules}）のまま持ち、補間は描画の側が
+ * 関数ごとに行う（{@code TransformMix}）。
  *
  * <p>プロパティごとに、そのプロパティを宣言したキーフレームだけを並べる（CSS Animations 1 §4.2。宣言しないキーフレームは間に入らない）。
  * 0% か 100% に宣言が無ければ、要素自身の値がその端になる。どのキーフレームも宣言しないプロパティは要素自身の値のまま動かない。</p>
@@ -24,25 +24,17 @@ public final class KeyframeTransforms {
     private final TransformList[][] values;
     /** 段の緩急（次の段までの区間に使う。null は要素の緩急）。 */
     private final EasingFunction[][] easings;
-    /** 長さを絶対にする文脈（要素の字の大きさ・根の字の大きさ・ビューポート）。 */
-    public final float fontSize, rootFontSize, rootW, rootH;
 
-    private KeyframeTransforms(float[][] pcts, TransformList[][] values, EasingFunction[][] easings, float fontSize, float rootFontSize,
-                               float rootW, float rootH) {
+    private KeyframeTransforms(float[][] pcts, TransformList[][] values, EasingFunction[][] easings) {
         this.pcts = pcts;
         this.values = values;
         this.easings = easings;
-        this.fontSize = fontSize;
-        this.rootFontSize = rootFontSize;
-        this.rootW = rootW;
-        this.rootH = rootH;
     }
 
     /**
-     * キーフレーム {@code source} を、要素のスタイル {@code base}（暗黙の端の値と字の大きさ）とビューポート {@code rootW × rootH} で読む。
-     * どのキーフレームも変形のプロパティを宣言しなければ null。
+     * キーフレーム {@code source} を、要素のスタイル {@code base}（暗黙の端の値）で読む。どのキーフレームも変形のプロパティを宣言しなければ null。
      */
-    public static KeyframeTransforms of(Keyframes source, Style base, float rootW, float rootH) {
+    public static KeyframeTransforms of(Keyframes source, Style base) {
         if (source == null) return null;
         VisualStyle v = base.visual;
         TransformList[] own = {v.translate, v.rotate, v.scale, v.transform};
@@ -93,7 +85,7 @@ public final class KeyframeTransforms {
             easings[p] = es.toArray(EasingFunction[]::new);
         }
         if (!any) return null;
-        return new KeyframeTransforms(pcts, values, easings, base.inherited.fontSize, base.inherited.rootFontSizePx, rootW, rootH);
+        return new KeyframeTransforms(pcts, values, easings);
     }
 
     /** プロパティ {@code property} のキーフレームの数（宣言が無ければ要素自身の値の 1 つ）。 */

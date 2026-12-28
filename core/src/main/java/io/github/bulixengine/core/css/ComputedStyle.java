@@ -17,7 +17,7 @@ public final class ComputedStyle {
     /** 既定のルートフォントサイズ（px）。 */
     public static final float DEFAULT_FONT_SIZE = 16.0f;
     /** {@code line-height} の種類（{@link StyleFacts#lineHeightKind}）。 */
-    public static final byte LH_NORMAL = 0, LH_PX = 1, LH_PERCENT = 2, LH_EM = 3, LH_NUMBER = 4;
+    public static final byte LH_NORMAL = 0, LH_PX = 1, LH_NUMBER = 2;
     /** {@code contain} の値のビット（{@link #containment()}）。 */
     public static final int CONTAIN_SIZE = 1, CONTAIN_INLINE_SIZE = 2, CONTAIN_LAYOUT = 4, CONTAIN_PAINT = 8, CONTAIN_STYLE = 16;
 
@@ -61,12 +61,17 @@ public final class ComputedStyle {
     public ComputedStyle(Style style) { this.style = Objects.requireNonNull(style); }
     public ComputedStyle(Map<String, String> properties) { this(properties, DEFAULT_FONT_SIZE, DEFAULT_FONT_SIZE); }
     public ComputedStyle(Map<String, String> source, float elementFontSize, float rootFontSize) {
-        this.style = styleFromMap(source, elementFontSize, rootFontSize, null, null);
+        this.style = styleFromMap(source, elementFontSize, rootFontSize);
     }
 
-    /** 要素の言語（{@link InheritedStyle#language}）を引き継いでマップから再構成する版（{@link DerivedStyles} 用）。 */
-    ComputedStyle(Map<String, String> source, float elementFontSize, float rootFontSize, String language) {
-        this.style = styleFromMap(source, elementFontSize, rootFontSize, null, language);
+    /**
+     * 算出値の表 {@code source} から作り直す版（{@link DerivedStyles} 用）。元のスタイル {@code from} の字の大きさの基準・言語と、ビューポートに依る印を
+     * 引き継ぐ（算出値は px なので、印は値からは分からない。M9-9A）。
+     */
+    ComputedStyle(Map<String, String> source, float elementFontSize, ComputedStyle from, boolean usesViewportUnits) {
+        StyleTable table = StyleTable.fromMap(source);
+        this.style = Style.fromSource(source(table, elementFontSize, from.rootFontSizePx(), from.style.inherited.language), table.extras,
+                usesViewportUnits || table.anyValueDependsOnViewport(), null, table.groupMask);
     }
 
     public static ComputedStyle of(Map<String, String> properties, float parentFontSize, float rootFontSize) {
@@ -110,14 +115,13 @@ public final class ComputedStyle {
         };
     }
 
-    private static Style styleFromMap(Map<String, String> source, float elFont, float rootFont, Style parent, String language) {
+    private static Style styleFromMap(Map<String, String> source, float elFont, float rootFont) {
         if ((source == null || source.isEmpty()) && Float.compare(elFont, DEFAULT_FONT_SIZE) == 0
-                && Float.compare(rootFont, DEFAULT_FONT_SIZE) == 0 && parent == null && language == null) {
+                && Float.compare(rootFont, DEFAULT_FONT_SIZE) == 0) {
             return Style.DEFAULT;
         }
         StyleTable table = StyleTable.fromMap(source);
-        return Style.fromSource(source(table, elFont, rootFont, language), table.extras, table.anyValueDependsOnViewport(), parent,
-                table.groupMask);
+        return Style.fromSource(source(table, elFont, rootFont, null), table.extras, table.anyValueDependsOnViewport(), null, table.groupMask);
     }
 
     public Style typed() { return style; }
@@ -129,8 +133,8 @@ public final class ComputedStyle {
         InheritedStyle in = style.inherited;
         return switch (in.lineHeightKind) {
             case LH_PX -> in.lineHeightValue;
-            case LH_PERCENT, LH_EM, LH_NUMBER -> in.lineHeightValue * in.fontSize;
-            default -> in.fontSize * LengthResolver.NORMAL_LINE_HEIGHT_EM;
+            case LH_NUMBER -> in.lineHeightValue * in.fontSize;
+            default -> LengthUnits.normalLineHeight(in.fontSize);
         };
     }
 

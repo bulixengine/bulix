@@ -74,9 +74,8 @@ class StyleTypedParityTest {
                     default -> {
                         if (f.getType() == long.class) {
                             float expected = declared == null ? 0f
-                                    : LengthResolver.compile(declared).resolve(PCT, VW, VH, cs.fontSizePx(), cs.rootFontSizePx());
-                            assertEquals(expected, CssLength.resolve((long) actual, exprs, PCT, cs.fontSizePx(), cs.rootFontSizePx(), VW, VH),
-                                    0f, where);
+                                    : LengthResolver.compile(declared).resolve(PCT);
+                            assertEquals(expected, CssLength.resolve((long) actual, exprs, PCT), 0f, where);
                         } else if (f.getType() == float.class) {
                             assertEquals(Float.floatToIntBits(parseOrNaN(raw)), Float.floatToIntBits((float) actual), where);
                         } else if (f.getType() == int.class) {

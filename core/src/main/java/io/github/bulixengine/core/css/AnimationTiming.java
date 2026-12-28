@@ -41,6 +41,15 @@ public record AnimationTiming(String name, int durationMs, int delayMs, float it
         return null;
     }
 
+    /**
+     * 動かす規則: スタイル {@code v} の名前に付いた、変形の長さを要素の基準で px にした写し（{@link NamedRules}）。付いていなければ文書の規則
+     * {@code document} がそのまま算出値。
+     */
+    public Keyframes rule(VisualStyle v, java.util.Map<String, Keyframes> document) {
+        Keyframes computed = MotionList.rule(v.animationName, name);
+        return computed != null ? computed : document.get(name);
+    }
+
     /** {@code animation-name} が {@code none} でない名前を挙げるか。 */
     public static boolean declares(VisualStyle v) {
         MotionList names = v.animationName;

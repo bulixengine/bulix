@@ -122,7 +122,7 @@ class LayoutPaintGuardTest {
     }
 
     /**
-     * レイアウトは出力を論理の軸のまま出し、物理の枠へは描画の出口が写す（決定 DA。M8-8 ⑤・§1.5 ⑩）。許した境界は流れの外の箱の余白だけ。
+     * レイアウトは出力を論理の軸のまま出し、物理の枠へは描画の出口が写す（決定 DA。M8-8 ⑤・§1.5 ⑩）。流れの外の箱の余白も論理の辺で渡す（M9-9A で 0）。
      */
     @Test
     void layoutLeavesPhysicalMappingToTheExit() throws IOException {
@@ -144,6 +144,18 @@ class LayoutPaintGuardTest {
         assertBoundary(BoundaryGuards.Guard.CSS_HELPER, "描画・レイアウトが文字列を受け取る CSS の補助を新しく呼んでいる（型付きの値を読む）");
     }
 
+    /** 箱の縁と行の高さは整形が 1 度だけ解き、描画と問い合わせは断片の値を読む（M9-9A。以前はシーンが 4 か所で解き直した）。 */
+    @Test
+    void paintReadsUsedEdgesFromFragments() throws IOException {
+        assertBoundary(BoundaryGuards.Guard.USED_EDGES, "描画が箱の縁・行の高さをスタイルから解き直している（断片の UsedEdges を読む）");
+    }
+
+    /** 長さの単位を px にするのはスタイルの段の {@code LengthUnits} だけ（M9-9A。以前は後の段の 36 か所がビューポートの単位を解いた）。 */
+    @Test
+    void unitsAreResolvedOnlyInTheStyleStage() throws IOException {
+        assertBoundary(BoundaryGuards.Guard.UNIT_RESOLVE, "スタイルの段の外で長さの単位を px にしている（算出後の値は px と割合だけ）");
+    }
+
     /** 型の参照の番人は局所の名前・メソッド参照・org.w3c.dom の口を持ち主の型で数え（節の番号と鍵も。M9-3D）、値の読みでない口は数えない。 */
     @Test
     void classGuardsCountMembersByOwnerType() throws IOException {
@@ -154,7 +166,9 @@ class LayoutPaintGuardTest {
         assertEquals(List.of("HtmlNode#parent", "HtmlNode#paintHandle", "HtmlNode#key", "Element#getAttribute"), BoundaryGuards.Guard.DOM_READ.members(refs).stream().sorted(
                 java.util.Comparator.reverseOrder()).toList());
         assertEquals(Set.of("HtmlNode#tag", "HtmlNode#is", "HtmlNode#definition"), Set.copyOf(BoundaryGuards.Guard.DOM_TAG.members(refs)));
-        assertEquals(List.of("LengthResolver#parseDim"), BoundaryGuards.Guard.CSS_HELPER.members(refs));
+        assertEquals(List.of("LengthUnits#px"), BoundaryGuards.Guard.CSS_HELPER.members(refs));
+        assertEquals(Set.of("LengthUnits#px", "UnitBasis#of"), Set.copyOf(BoundaryGuards.Guard.UNIT_RESOLVE.members(refs)));
+        assertEquals(Set.of("BoxGeomStyle#paddingLeft", "StyleFacts#lineHeightValue"), Set.copyOf(BoundaryGuards.Guard.USED_EDGES.members(refs)));
         assertEquals(Set.of("String#trim", "String#startsWith", "String#split", "Float#parseFloat"),
                 Set.copyOf(BoundaryGuards.Guard.CSS_STRING_PARSE.members(refs)), "並びの replaceAll・自分の型の matches・字を探す indexOf は数えない");
     }

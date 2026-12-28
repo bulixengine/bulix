@@ -167,7 +167,7 @@ public final class Easings {
     /** {@code type}（{@code NUMBER} か {@code PERCENTAGE}）の字句か、その型の数式の値。型が違えば NaN。式の結果の NaN は 0（CSS Values 4 §10.12）。 */
     private static double number(ComponentValue v, Type type) {
         if (v instanceof CssSyntax.Function f) {
-            LengthResolver.Quantity q = LengthResolver.evaluateMath(f, Map.of());
+            LengthResolver.Quantity q = CssMath.evaluate(f, CssMath.Env.typeCheck(Map.of()));
             LengthResolver.Dimension wanted = type == Type.PERCENTAGE ? LengthResolver.Dimension.PERCENT : LengthResolver.Dimension.NUMBER;
             if (q == null || q.dimension() != wanted) return Double.NaN;
             return Double.isNaN(q.value()) ? 0d : q.value();

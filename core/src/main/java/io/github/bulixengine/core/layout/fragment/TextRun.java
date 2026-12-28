@@ -2,6 +2,7 @@ package io.github.bulixengine.core.layout.fragment;
 
 import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.css.ComputedStyle;
+import io.github.bulixengine.core.css.CssLength;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.kernel.LayoutUnit;
 import io.github.bulixengine.core.css.TextOrientation;
@@ -140,7 +141,7 @@ final class TextRun {
             long v = st.inherited.wordSpacing;
             if (!io.github.bulixengine.core.css.CssLength.isDeclared(v) || io.github.bulixengine.core.css.CssLength.isKeyword(v)) return 0;
             // % は自分の書体の大きさ（1em）が基準で、% のまま継承する（CSS Text 4 §8.1）
-            return st.px(v, st.inherited.exprs, st.facts.fontStyle.fontSizePx(), s.viewportW(), s.viewportH());
+            return CssLength.resolve(v, st.inherited.exprs, st.facts.fontStyle.fontSizePx());
         }
 
         /**

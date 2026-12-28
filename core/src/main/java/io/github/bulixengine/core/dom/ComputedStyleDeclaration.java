@@ -165,6 +165,8 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
 
     @Nullable
     private String usedValue(String name) {
+        // 行に出なかったインラインの箱は使った縁を持たないので、スタイルの算出値を返す（M9-9A）
+        if (!box.usedEdges() && (name.startsWith("margin-") || name.startsWith("padding-"))) return null;
         float v;
         switch (name) {
             case "width" -> v = box.borderBoxSizing() ? box.w() : box.w() - box.bL() - box.bR() - box.pL() - box.pR();

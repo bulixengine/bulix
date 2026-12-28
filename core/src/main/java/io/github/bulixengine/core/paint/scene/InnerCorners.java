@@ -22,20 +22,20 @@ public final class InnerCorners {
         boolean elliptical = false;
         for (int i = 0; i < 4; i++) elliptical |= Math.round(d[4 + i]) != Math.round(d[8 + i]);
         if (!elliptical) {
-            out[0] = out[4] = Math.min(d[4], d[8]) - Math.max(l.bT, l.bL);
-            out[1] = out[5] = Math.min(d[5], d[9]) - Math.max(l.bT, l.bR);
-            out[2] = out[6] = Math.min(d[6], d[10]) - Math.max(l.bB, l.bR);
-            out[3] = out[7] = Math.min(d[7], d[11]) - Math.max(l.bB, l.bL);
+            out[0] = out[4] = Math.min(d[4], d[8]) - Math.max(l.bT(), l.bL());
+            out[1] = out[5] = Math.min(d[5], d[9]) - Math.max(l.bT(), l.bR());
+            out[2] = out[6] = Math.min(d[6], d[10]) - Math.max(l.bB(), l.bR());
+            out[3] = out[7] = Math.min(d[7], d[11]) - Math.max(l.bB(), l.bL());
             return false;
         }
-        out[0] = Math.max(0f, d[4] - l.bL);
-        out[4] = Math.max(0f, d[8] - l.bT);
-        out[1] = Math.max(0f, d[5] - l.bR);
-        out[5] = Math.max(0f, d[9] - l.bT);
-        out[2] = Math.max(0f, d[6] - l.bR);
-        out[6] = Math.max(0f, d[10] - l.bB);
-        out[3] = Math.max(0f, d[7] - l.bL);
-        out[7] = Math.max(0f, d[11] - l.bB);
+        out[0] = Math.max(0f, d[4] - l.bL());
+        out[4] = Math.max(0f, d[8] - l.bT());
+        out[1] = Math.max(0f, d[5] - l.bR());
+        out[5] = Math.max(0f, d[9] - l.bT());
+        out[2] = Math.max(0f, d[6] - l.bR());
+        out[6] = Math.max(0f, d[10] - l.bB());
+        out[3] = Math.max(0f, d[7] - l.bL());
+        out[7] = Math.max(0f, d[11] - l.bB());
         return true;
     }
 
@@ -47,7 +47,7 @@ public final class InnerCorners {
         if (l.corners == null) return false;
         float[] r = new float[8];
         boolean elliptical = of(l, r);
-        float x0 = l.bL, y0 = l.bT, x1 = l.w - l.bR, y1 = l.h - l.bB;
+        float x0 = l.bL(), y0 = l.bT(), x1 = l.w - l.bR(), y1 = l.h - l.bB();
         float halfW = Math.max(0f, (x1 - x0) / 2f), halfH = Math.max(0f, (y1 - y0) / 2f);
         for (int i = 0; i < 4; i++) {
             float rx = elliptical ? Math.clamp(r[i], 0f, halfW) : Math.clamp(r[i], 0f, Math.min(halfW, halfH));

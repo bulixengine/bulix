@@ -41,8 +41,8 @@ public final class Transforms {
         }
     }
 
-    /** 長さを px にするための文脈。{@code %} の基準は軸ごとに箱の幅・高さ。 */
-    public record Context(float boxW, float boxH, float rootW, float rootH, float fontSize, float rootFontSize) {}
+    /** {@code %} の基準: 変形の参照の箱の幅・高さ（ほかの単位は算出で px になっている。{@link LengthUnits}）。 */
+    public record Context(float boxW, float boxH) {}
 
     /**
      * {@code translate} → {@code rotate} → {@code scale} → {@code transform} の順に合成する（個別プロパティが先、CSS Transforms 2 §6）。
@@ -66,8 +66,8 @@ public final class Transforms {
 
     private static Affine function(TransformList t, int i, Context ctx) {
         return switch (t.op(i)) {
-            case TRANSLATE -> translation(t.x(i, ctx.boxW(), ctx.rootW(), ctx.rootH(), ctx.fontSize(), ctx.rootFontSize()),
-                    t.y(i, ctx.boxH(), ctx.rootW(), ctx.rootH(), ctx.fontSize(), ctx.rootFontSize()));
+            case TRANSLATE -> translation(t.x(i, ctx.boxW()),
+                    t.y(i, ctx.boxH()));
             case SCALE -> scaling(t.number(i, 0), t.number(i, 1));
             case ROTATE -> rotation(t.number(i, 0));
             case ROTATE3D -> rotation3d(t.number(i, 0), t.number(i, 1), t.number(i, 2), t.number(i, 3));

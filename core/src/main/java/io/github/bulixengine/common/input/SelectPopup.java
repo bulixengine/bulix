@@ -174,7 +174,7 @@ public final class SelectPopup {
             if (active) out.rect(base + "_pop_hl" + i, x + 1, top, width - 2, ROW_HEIGHT, HIGHLIGHT);
             else if (selected) out.rect(base + "_pop_cur" + i, x + 1, top, width - 2, ROW_HEIGHT, CURRENT);
             int color = o.disabled() ? 0xFF6C7086 : (active || selected) ? TEXT_ACTIVE : TEXT;
-            out.text(base + "_pop_t" + i, x + 6, top, width - 12, ROW_HEIGHT, o.label(), color, FONT_PX, 0f);
+            out.text(base + "_pop_t" + i, x + 6, top, width - 12, ROW_HEIGHT, o.label(), color, FONT_PX);
         }
     }
 

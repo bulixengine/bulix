@@ -71,14 +71,14 @@ final class WalkSupport {
      * スクロールに伴う貼り付きの式の値（{@link #STICKY_WORDS} 語ずつ。{@link #stickyDyAt}）を返す。まとめられなければ null。子はスクロール 0 で
      * 組んだ位置で見る（走査が先にスクロール 0 で組むと決めてから呼ぶ）。
      */
-    static float[] scrollsAsOneNode(WalkBox box, Set<HtmlNode> followedScrollers, int rootW, int rootH, List<WalkBox> stickies) {
+    static float[] scrollsAsOneNode(WalkBox box, Set<HtmlNode> followedScrollers, List<WalkBox> stickies) {
         if (!mayScrollAsOneNode(box, followedScrollers)) return null;
-        if (hasUnscrollableDescendant(box, box, false, stickies, rootW, rootH)) return null;
+        if (hasUnscrollableDescendant(box, box, false, stickies)) return null;
         if (stickies.isEmpty()) return NO_STICKIES;
         float[] out = new float[stickies.size() * STICKY_WORDS];
         for (int i = 0, n = stickies.size(); i < n; i++) {
             WalkBox s = stickies.get(i);
-            float[] p = boxHasOwnNode(s) ? stickyScrollParams(s, box, rootW, rootH) : null;
+            float[] p = boxHasOwnNode(s) ? stickyScrollParams(s, box) : null;
             if (p == null) return null;
             System.arraycopy(p, 0, out, i * STICKY_WORDS, 6);
             out[i * STICKY_WORDS + 6] = s.stickyDy();
@@ -150,7 +150,7 @@ final class WalkSupport {
         return y || (l.scrollWidth > l.w && (f.overflowX.userScrolls() || box.actualScrollX() != 0f));
     }
 
-    static float[] stickyScrollParams(WalkBox box, WalkBox port, int rootW, int rootH) {
+    static float[] stickyScrollParams(WalkBox box, WalkBox port) {
         WalkBox parent = box.paintParent();
         if (box.layer.sticky == null || parent == null) return null;
         WalkBox near = parent;
@@ -159,15 +159,15 @@ final class WalkSupport {
         if (!box.layer.sticky.isTopOnly()) return null;
         float portY = port.y() + port.bT();
         float portH = Math.max(0f, port.h() - port.bT() - port.bB());
-        float limit = portY + box.layer.sticky.topPx(portH, rootW, rootH);
-        float cbBottom = parent.y() + parent.h() - parent.bB() - parent.layer.pB;
-        return new float[]{limit, cbBottom, box.y() - box.stickyDy(), box.h(), box.layer.mB, parent != port ? 1f : 0f};
+        float limit = portY + box.layer.sticky.topPx(portH);
+        float cbBottom = parent.y() + parent.h() - parent.bB() - parent.layer.pB();
+        return new float[]{limit, cbBottom, box.y() - box.stickyDy(), box.h(), box.layer.mB(), parent != port ? 1f : 0f};
     }
 
     /** 配置された子孫を持つ部分木の印（スタッキングコンテキスト・配置の段）。 */
     private static final int UNSCROLLABLE_HINT = SceneLayer.LAYER_NEG | SceneLayer.LAYER_POS0 | SceneLayer.LAYER_POSZ | SceneLayer.LAYER_HOIST;
 
-    static boolean hasUnscrollableDescendant(WalkBox container, WalkBox box, boolean underSticky, List<WalkBox> stickies, int rootW, int rootH) {
+    static boolean hasUnscrollableDescendant(WalkBox container, WalkBox box, boolean underSticky, List<WalkBox> stickies) {
         for (WalkBox child : box.childrenMarked(UNSCROLLABLE_HINT)) {
             if (child.displayNone()) continue;
             // 配置された子孫・sticky・content-visibility: auto（どちらも包含矩形が動く層の印）を持たない部分木には、まとめられない子孫が無い
@@ -175,9 +175,9 @@ final class WalkSupport {
                     && !child.def.paintsValue()) continue;
             if (child.layer.isFixed() || child.layer.contentVisibilityAuto()) return true;
             if (child.layer.sticky != null) {
-                if (underSticky || stickyScrollParams(child, container, rootW, rootH) == null) return true;
+                if (underSticky || stickyScrollParams(child, container) == null) return true;
                 stickies.add(child);
-                if (hasUnscrollableDescendant(container, child, true, stickies, rootW, rootH)) return true;
+                if (hasUnscrollableDescendant(container, child, true, stickies)) return true;
                 continue;
             }
             if (child.isAbsolute()) {
@@ -189,7 +189,7 @@ final class WalkSupport {
                 }
                 if (!inside) return true;
             }
-            if (hasUnscrollableDescendant(container, child, underSticky, stickies, rootW, rootH)) return true;
+            if (hasUnscrollableDescendant(container, child, underSticky, stickies)) return true;
         }
         return false;
     }
@@ -313,7 +313,7 @@ final class WalkSupport {
         String ownerId = box.key();
         ItemProps events = new ItemProps();
         events.parentId(ownerId, nodeHandle > 0 ? PaintKeys.nodeKeyOf(nodeHandle) : 0L);
-        RenderMeta meta = new RenderMeta(clipRect, null, null, 12.0f, 0f, 0f, 0.5f, 0.5f, false, null);
+        RenderMeta meta = new RenderMeta(clipRect, null, null, 12.0f, 0.5f, 0.5f, false);
         BoxDecorations.Side[] sides = BoxDecorations.Side.values();
         float[] band = new float[4];
         int piece = 0;
@@ -331,7 +331,7 @@ final class WalkSupport {
                 for (BoxDecorations.Segment seg : segs) {
                     int radius = seg.round() ? Math.round(Math.min(seg.w(), seg.h()) / 2f) : 0;
                     RenderMeta m = radius > 0 ? new RenderMeta(clipRect, new io.github.bulixengine.core.paint.model.Corners(radius, radius,
-                            radius, radius), null, 12.0f, 0f, 0f, 0.5f, 0.5f, false, null) : meta;
+                            radius, radius), null, 12.0f, 0.5f, 0.5f, false) : meta;
                     addElement(scratch, ElementType.RECT, seg.x(), seg.y(), seg.w(), seg.h(), "", 0,
                             BoxDecorations.shade(tb.color(k), seg.shade()), events, radius, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, m,
                             PaintParts.keyOf(nodeHandle, ownerId, PaintParts.borderSide(piece & 3, piece >> 2)));
@@ -354,7 +354,7 @@ final class WalkSupport {
         String ownerId = box.key();
         ItemProps sbEvents = new ItemProps();
         sbEvents.parentId(ownerId, nodeHandle > 0 ? PaintKeys.nodeKeyOf(nodeHandle) : 0L);
-        RenderMeta sbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0f, 0f, 0.5f, 0.5f, false, null);
+        RenderMeta sbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0.5f, 0.5f, false);
         int bar = SCROLLBAR_BAR;
         if (verticalTrack(box.layer, box.x(), box.y(), track)) {
             float trackX = track[0], trackY = track[1];
@@ -374,7 +374,7 @@ final class WalkSupport {
                 addMovingNode(scratch, PaintKeys.PART_SCROLLBAR_NODE_V, box, sbMeta, MOVING_NODE_META);
                 thumbEvents = new ItemProps();
                 thumbEvents.parentId(content.thumbVId, PaintParts.keyOf(nodeHandle, ownerId, PaintKeys.PART_SCROLLBAR_NODE_V));
-                thumbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0f, 0f, 0.5f, 0.5f, false, null);
+                thumbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0.5f, 0.5f, false);
             }
             addElement(scratch, ElementType.RECT, trackX, thumbY, bar, thumbH, "", 0, 0x88CCCCCC,
                     thumbEvents, 2, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, thumbMeta,
@@ -398,7 +398,7 @@ final class WalkSupport {
                 addMovingNode(scratch, PaintKeys.PART_SCROLLBAR_NODE_H, box, sbMeta, MOVING_NODE_META);
                 thumbEvents = new ItemProps();
                 thumbEvents.parentId(content.thumbHId, PaintParts.keyOf(nodeHandle, ownerId, PaintKeys.PART_SCROLLBAR_NODE_H));
-                thumbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0f, 0f, 0.5f, 0.5f, false, null);
+                thumbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0.5f, 0.5f, false);
             }
             addElement(scratch, ElementType.RECT, thumbX, trackY, thumbW, bar, "", 0, 0x88CCCCCC,
                     thumbEvents, 2, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, thumbMeta,
@@ -417,19 +417,19 @@ final class WalkSupport {
      */
     static boolean verticalTrack(SceneLayer l, float x, float y, float[] out) {
         if (!(l.userScrollsY() && l.scrollHeight > l.h + 2 && l.h > 12)) return false;
-        out[0] = x + l.w - l.bR - SCROLLBAR_BAR - 2;
-        out[1] = y + l.bT + 2;
+        out[0] = x + l.w - l.bR() - SCROLLBAR_BAR - 2;
+        out[1] = y + l.bT() + 2;
         out[2] = SCROLLBAR_BAR;
-        out[3] = l.h - l.bT - l.bB - 4;
+        out[3] = l.h - l.bT() - l.bB() - 4;
         return true;
     }
 
     /** {@link #verticalTrack} の横（下の辺に沿う溝）。 */
     static boolean horizontalTrack(SceneLayer l, float x, float y, float[] out) {
         if (!(l.userScrollsX() && l.scrollWidth > l.w + 2 && l.w > 12)) return false;
-        out[0] = x + l.bL + 2;
-        out[1] = y + l.h - l.bB - SCROLLBAR_BAR - 2;
-        out[2] = l.w - l.bL - l.bR - 4;
+        out[0] = x + l.bL() + 2;
+        out[1] = y + l.h - l.bB() - SCROLLBAR_BAR - 2;
+        out[2] = l.w - l.bL() - l.bR() - 4;
         out[3] = SCROLLBAR_BAR;
         return true;
     }

@@ -37,7 +37,7 @@ final class TableFlow implements FormattingEngine {
         final List<TableStructure.RowBand> slices;
         final List<TableBand> bands;
         /** 枠線を重ねる表の帯ごとのセルの使う枠線（分離した表は null）。 */
-        final TableBorders.Edges[][] borders;
+        final Edges[][] borders;
         final boolean collapse;
         final float hs, vs;
         final int columnCount;
@@ -54,14 +54,14 @@ final class TableFlow implements FormattingEngine {
             collapse = st.inherited.borderCollapse == CssKeywords.BorderCollapse.COLLAPSE;
             // 分離した表は前回の帯の要約を使い回す（枠線を重ねる表の寄与は隣の帯の行で決まる使う枠線に依る）
             slices = TableStructure.slices(parts, (b, clamp) -> collapse ? null : priorBand(priors, b, clamp, s));
-            TableBorders.Edges e = null;
-            borders = collapse ? new TableBorders.Edges[slices.size()][] : null;
+            Edges e = null;
+            borders = collapse ? new Edges[slices.size()][] : null;
             if (collapse) {
                 TableStructure t = TableStructure.of(parts, slices);
                 e = TableBorders.collapse(node, t, s.writingMode(), s);
                 int k = 0;
                 for (int i = 0; i < slices.size(); i++) {
-                    TableBorders.Edges[] be = new TableBorders.Edges[slices.get(i).band().cells.length];
+                    Edges[] be = new Edges[slices.get(i).band().cells.length];
                     for (int j = 0; j < be.length; j++) be[j] = t.cells.get(k++).borders;
                     borders[i] = be;
                 }
@@ -79,7 +79,7 @@ final class TableFlow implements FormattingEngine {
             for (int c = 0; c < parts.columns.size() && c < cols; c++) {
                 collapsedColumns[c] = parts.columns.get(c).style.inherited.visibility == io.github.bulixengine.core.css.model.Visibility.COLLAPSE;
             }
-            float[] spacing = collapse ? new float[2] : borderSpacing(st, s);
+            float[] spacing = collapse ? new float[2] : borderSpacing(st);
             hs = spacing[0];
             vs = spacing[1];
             edges = new BoxGeometry(st, cbw, e, collapse, s); // 枠線を重ねる表は padding を持たない（CSS 2.2 §17.6.2）
@@ -166,8 +166,7 @@ final class TableFlow implements FormattingEngine {
             LayoutFragment f = cache.layout(cap, s.space(contentW, Float.NaN, Float.NaN, Float.NaN, ConstraintSpace.FORMATTING_ROOT),
                     priors.single(cap), s);
             caps.add(f);
-            BoxGeometry cg = new BoxGeometry(cap.style, contentW, s);
-            float outer = f.height + cg.mT + cg.mB;
+            float outer = outerHeight(f);
             if (bottomCaption(cap)) captionBottom += outer;
             else captionTop += outer;
         }
@@ -395,11 +394,10 @@ final class TableFlow implements FormattingEngine {
         List<float[]> pos = new ArrayList<>();
         float topY = 0, bottomY = captionTop + gridH;
         for (LayoutFragment f : caps) {
-            BoxGeometry cg = new BoxGeometry(f.box.style, contentW, s);
             boolean bottom = bottomCaption(f.box);
-            float cy = (bottom ? bottomY : topY) + cg.mT;
-            if (bottom) bottomY += f.height + cg.mT + cg.mB;
-            else topY += f.height + cg.mT + cg.mB;
+            float cy = (bottom ? bottomY : topY) + f.edges.mT();
+            if (bottom) bottomY += outerHeight(f);
+            else topY += outerHeight(f);
             top.add(f);
             pos.add(new float[]{f.marginLeft, LayoutUnit.snap(cy)});
             if (f.pending != null) for (OutOfFlow.Pending p : f.pending) cb.add(p.lift(insetL + f.marginLeft, insetT + cy, f.box));
@@ -432,22 +430,26 @@ final class TableFlow implements FormattingEngine {
     }
 
     private static LayoutFragment groupFragment(BoxNode group, float rowW, float gh, ChunkedFlow flow, LayoutSession s) {
-        return s.fragment(group, s.space(rowW, rowW, gh, Float.NaN, ConstraintSpace.FORMATTING_ROOT), rowW, gh).flow(flow).build();
+        return s.fragment(group, s.space(rowW, rowW, gh, Float.NaN, ConstraintSpace.FORMATTING_ROOT), rowW, gh).edges(UsedEdges.NONE).flow(flow).build();
     }
 
     /**
      * 表の断片のキャプションの外側の高さの和（余白を含む）。表の {@code height} は表の格子の箱に掛かり、親が外枠の箱の大きさを決めるとき
      * （column flex の基準の大きさ）はこれを足す。親が決めた高さ（{@link ConstraintSpace#fixedHeight}）はキャプションを含む外枠の高さ。
      */
-    static float captionExtent(LayoutFragment table, LayoutSession s) {
+    static float captionExtent(LayoutFragment table) {
         if (table.flow == null || table.box == null || !table.box.kind.tableContainer()) return 0;
         float sum = 0;
         for (LayoutFragment f : table.flow.chunks[0].frags) { // キャプションは最初の塊にだけ並ぶ
             if (f.box == null || f.box.kind != BoxKind.TABLE_CAPTION) continue;
-            BoxGeometry g = new BoxGeometry(f.box.style, f.space.edgeBase(), s); // キャプションは表の内容の幅で整形した
-            sum += f.height + g.mT + g.mB;
+            sum += outerHeight(f);
         }
         return sum;
+    }
+
+    /** キャプションの断片 {@code caption} の、余白を含む高さ。 */
+    private static float outerHeight(LayoutFragment caption) {
+        return caption.height + caption.edges.mT() + caption.edges.mB();
     }
 
     private static boolean bottomCaption(BoxNode cap) {
@@ -455,12 +457,10 @@ final class TableFlow implements FormattingEngine {
     }
 
     /** {@code border-spacing} の横と縦（1 つなら両方）。 */
-    private static float[] borderSpacing(Style st, LayoutSession s) {
+    private static float[] borderSpacing(Style st) {
         BorderSpacing v = st.inherited.borderSpacing;
         if (v == null) return new float[]{0, 0};
-        float fs = st.inherited.fontSize, rfs = st.inherited.rootFontSizePx;
-        float h = v.horizontalPx(s.viewportW(), s.viewportH(), fs, rfs), vert = v.verticalPx(s.viewportW(), s.viewportH(), fs, rfs);
-        return new float[]{Math.max(0, LayoutUnit.snap(h)), Math.max(0, LayoutUnit.snap(vert))};
+        return new float[]{Math.max(0, LayoutUnit.snap(v.horizontalPx())), Math.max(0, LayoutUnit.snap(v.verticalPx()))};
     }
 
     /** 内在サイズ: 列の最小幅の和・最大幅の和（割合の列を収める幅）に列の間隔と縁を足す。キャプションの最小幅を下回らない。 */

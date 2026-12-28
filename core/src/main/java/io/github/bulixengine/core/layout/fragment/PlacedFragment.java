@@ -4,7 +4,7 @@ package io.github.bulixengine.core.layout.fragment;
  * 包含ブロックが置いた流れの外の断片（{@code position: absolute / fixed}）。{@code x}, {@code y} は包含ブロックの断片の
  * border-box 基準の、この断片の border-box の左上。不変。
  *
- * <p>{@code margins} は {@code position-try} の候補が余白を入れ替えたときの使った余白 {上, 右, 下, 左}（{@code flip-block} など。G8）。
+ * <p>{@code margins} は {@code position-try} の候補が余白を入れ替えたときの使った余白（包含ブロックの論理の辺。{@code flip-block} など。G8）。
  * スタイルどおりなら null。{@code follow} はスクロールコンテナの中のアンカーに合わせて置いた箱のスクロールへの追従の入力
  * （{@link AnchorScrollInput}。G8）。それ以外は null。</p>
  *
@@ -12,7 +12,7 @@ package io.github.bulixengine.core.layout.fragment;
  * 原子は null）。描画は流れの外の層を子の並びの文書の順の位置（道の先頭 {@link #via}）へ差し込み（DOM の順を引かない。M8-8 ②）、道の上の
  * 重ねの文脈の層の子に置く（M9-2 ①）。</p>
  */
-public record PlacedFragment(LayoutFragment frag, float x, float y, float[] margins, AnchorScrollInput follow, OofPath path) {
+public record PlacedFragment(LayoutFragment frag, float x, float y, Edges margins, AnchorScrollInput follow, OofPath path) {
     public PlacedFragment(LayoutFragment frag, float x, float y) {
         this(frag, x, y, null, null, null);
     }

@@ -86,15 +86,15 @@ final class OpList {
 
     /**
      * 命令を末尾に足す（{@link PaintSupport#addElement} から。座標は既に今の原点からの値）。{@code line} なら、{@code meta}（箱で共有する
-     * 文字のメタ）のベースライン・行の高さを命令ごとの値で上書きする。{@code run} は命令を作った断片の番号（無ければ -1）。
+     * 文字のメタ）のベースラインを命令ごとの値で上書きする。{@code run} は命令を作った断片の番号（無ければ -1）。
      * 付帯情報は {@link #hints} に書いたもの。
      */
     void add(ElementType type, int flags, ImageFitMode fit, long key,
              float x, float y, float w, float h, String text, int color, int bgColor, ItemContent content,
              int radius, float opacity, float tx, float ty, float sx, float sy, float rot, int trans,
-             AnimationSpec animDef, RenderMeta meta, boolean line, float baseline, float lineHeight, int run) {
+             AnimationSpec animDef, RenderMeta meta, boolean line, float baseline, int run) {
         ops.add(type, flags, fit, key, x, y, w, h, text, color, bgColor, content, radius, opacity,
-                tx, ty, sx, sy, rot, trans, animDef, meta, hints, line, baseline, lineHeight, run);
+                tx, ty, sx, sy, rot, trans, animDef, meta, hints, line, baseline, run);
     }
 
     /** 記録 {@code at}（{@link #lastEntry} の番号）の錨にレイヤーの指定を載せる（ほかのメタ・付帯情報はそのまま）。 */

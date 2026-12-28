@@ -49,7 +49,7 @@ public final class VisibleBounds {
             SceneLayer l = at.layer();
             if (i < last && takesClipOf(path.get(last).layer(), l)) { // 内側の層（last）が受ける切り抜きの出どころ
                 if (root != null && l.node == root) {
-                    cut(at.x() + l.bL, at.y() + l.bT, at.x() + l.w - l.bR, at.y() + l.h - l.bB);
+                    cut(at.x() + l.bL(), at.y() + l.bT(), at.x() + l.w - l.bR(), at.y() + l.h - l.bB());
                     cutting = false; // 外の切り抜きは見ず、座標だけを写す
                 } else if (cutting) {
                     cutChildren(at);
@@ -68,7 +68,7 @@ public final class VisibleBounds {
             SceneLocation window = path.get(last);
             SceneLayer w = window.layer();
             if (cutting) {
-                cut(window.x() + w.bL + w.pL, window.y() + w.bT + w.pT, window.x() + w.w - w.bR - w.pR, window.y() + w.h - w.bB - w.pB);
+                cut(window.x() + w.bL() + w.pL(), window.y() + w.bT() + w.pT(), window.x() + w.w - w.bR() - w.pR(), window.y() + w.h - w.bB() - w.pB());
             }
             i = last + 1;
         }
@@ -91,8 +91,8 @@ public final class VisibleBounds {
         SceneLayer l = at.layer();
         if (l.def.role() == ElementRole.DOCUMENT || l.def.role() == ElementRole.TEXT || !l.clipsX() && !l.clipsY()) return;
         double far = Double.POSITIVE_INFINITY;
-        cut(l.clipsX() ? at.x() + l.bL : -far, l.clipsY() ? at.y() + l.bT : -far,
-                l.clipsX() ? at.x() + l.w - l.bR : far, l.clipsY() ? at.y() + l.h - l.bB : far);
+        cut(l.clipsX() ? at.x() + l.bL() : -far, l.clipsY() ? at.y() + l.bT() : -far,
+                l.clipsX() ? at.x() + l.w - l.bR() : far, l.clipsY() ? at.y() + l.h - l.bB() : far);
     }
 
     /** 板 {@code panel} の中の 4 隅を、板を映す窓の文書の座標へ写し、窓までの道を返す（板が絵に出ていなければ null）。 */

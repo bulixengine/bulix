@@ -96,8 +96,8 @@ public final class ConstraintSpace {
      *       照合させない）。</li>
      * </ul>
      */
-    record Extras(TableBorders.Edges borders, GridSubgrid.Tracks subgrid, Fragmentainer fragmentainer, BreakToken breakToken) {
-        static Extras of(TableBorders.Edges b, GridSubgrid.Tracks t, Fragmentainer f, BreakToken k) {
+    record Extras(Edges borders, GridSubgrid.Tracks subgrid, Fragmentainer fragmentainer, BreakToken breakToken) {
+        static Extras of(Edges b, GridSubgrid.Tracks t, Fragmentainer f, BreakToken k) {
             return b == null && t == null && f == null && k == null ? null : new Extras(b, t, f, k);
         }
     }
@@ -158,7 +158,7 @@ public final class ConstraintSpace {
     }
 
     /** セルの使う枠線だけを差し替えた制約（同じなら自分）。 */
-    ConstraintSpace withBorders(TableBorders.Edges b) {
+    ConstraintSpace withBorders(Edges b) {
         return withExtras(Extras.of(b, subgrid(), fragmentainer(), breakToken()));
     }
 
@@ -196,8 +196,8 @@ public final class ConstraintSpace {
 
     public boolean formattingRoot() { return (flags & FORMATTING_ROOT) != 0; }
 
-    /** 枠線を重ねる表のセルの使う枠線（無ければ null。描画の一時アダプタが読む）。 */
-    public TableBorders.Edges usedBorders() { return extras == null ? null : extras.borders; }
+    /** 枠線を重ねる表のセルの使う枠線の幅（セルの箱の断片の枠線になる。無ければ null）。 */
+    public Edges usedBorders() { return extras == null ? null : extras.borders; }
 
     public boolean contentBlockSize() { return (flags & CONTENT_BLOCK_SIZE) != 0; }
 

@@ -53,20 +53,20 @@ public final class CornerRadius {
 
     private static boolean fixed(CompiledLength l) {
         return switch (l.unit()) {
-            case PIXELS, EM, REM, NONE -> true;
-            case EXPRESSION -> !UnitText.hasPercentOrViewportUnit(l.raw(), List.of(l.expression()));
+            case PIXELS, NONE -> true;
+            case EXPRESSION -> l.raw().indexOf('%') < 0;
             default -> false;
         };
     }
 
     /** 横の半径（px。% は箱の幅 {@code w}）。 */
-    float x(float w, float vw, float vh, float fontPx, float rootFontPx) {
-        return x.paintPx(w, vw, vh, fontPx, rootFontPx);
+    float x(float w) {
+        return x.resolve(w);
     }
 
     /** 縦の半径（px。% は箱の高さ {@code h}）。 */
-    float y(float h, float vw, float vh, float fontPx, float rootFontPx) {
-        return y.paintPx(h, vw, vh, fontPx, rootFontPx);
+    float y(float h) {
+        return y.resolve(h);
     }
 
     /** 半径が箱の寸法とビューポートに依らないか（字の大きさには依ってよい）。 */

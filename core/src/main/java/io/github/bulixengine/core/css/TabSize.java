@@ -33,7 +33,7 @@ public record TabSize(String text, float number, LengthResolver.CompiledLength l
         if (c.unit() == LengthResolver.Unit.NONE || c.value() < 0) return null;
         if (c.unit() == LengthResolver.Unit.EXPRESSION) {
             // 数を返す式（calc(2 * 2)）は数として持つ
-            LengthResolver.Quantity q = LengthResolver.evaluateMath(text, LengthResolver.Metrics.of(Float.NaN, 0, 0, 0, 0));
+            LengthResolver.Quantity q = LengthResolver.evaluateMath(text, CssMath.Env.PERCENT_AS_IS);
             if (q != null && q.dimension() == LengthResolver.Dimension.NUMBER) {
                 return q.value() >= 0 ? new TabSize(text, (float) q.value(), null) : null;
             }
@@ -41,10 +41,10 @@ public record TabSize(String text, float number, LengthResolver.CompiledLength l
         return new TabSize(text, Float.NaN, c);
     }
 
-    /** タブの間隔（px）。{@code space} は空白の幅、{@code vw}・{@code vh} はビューポート、字の大きさは算出で解いた残りの式のため。 */
-    public float px(float space, float vw, float vh, float fontPx, float rootFontPx) {
+    /** タブの間隔（px）。{@code space} は空白の幅。 */
+    public float px(float space) {
         if (length == null) return number * space;
-        return Math.max(0f, length.resolve(0, vw, vh, fontPx, rootFontPx));
+        return Math.max(0f, length.resolve(0));
     }
 
     /** 算出値の書き方（宣言の書き方のまま）。 */

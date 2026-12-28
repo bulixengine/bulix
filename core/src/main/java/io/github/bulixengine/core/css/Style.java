@@ -78,7 +78,7 @@ public final class Style {
 
     /**
      * {@code base} と描画だけの継承群 {@code paint} だけが違う値（M3d-2）。導出値 {@link StyleFacts} は {@link #inheritedPaint} を読まない
-     * ので、ビューポートの印が同じなら {@code base} のものを共有する（作り直さない）。
+     * ので、{@code base} のものを共有する（作り直さない）。
      */
     private Style(Style base, InheritedPaintStyle paint, InheritanceRecipe recipe) {
         this.recipe = recipe;
@@ -92,14 +92,6 @@ public final class Style {
         this.rare = base.rare;
         this.custom = base.custom;
         this.facts = base.facts;
-    }
-
-    /**
-     * {@code base} の描画だけの継承群を {@code paint} に替えた値。群のビューポートの印が同じなら、{@link StyleFacts#usesViewportUnits}
-     * （宣言の印と群の印の和）も同じなので導出値を共有する。印が違えば null（呼び出し側が全部を作る）。
-     */
-    private static Style withPaint(Style base, InheritedPaintStyle paint, InheritanceRecipe recipe) {
-        return paint.usesViewport == base.inheritedPaint.usesViewport ? new Style(base, paint, recipe) : null;
     }
 
     /** {@code base} と値が同じで、{@code overflow} をビューポートへ伝えた要素の値（{@link #viewportX}。M8-23）。 */
@@ -172,7 +164,7 @@ public final class Style {
      * 宣言の無い値を親の群の型付きの値から写す（親の値を文字列に直して子が解き直す経路は無い）。{@code parent} が null なら
      * {@code src} が全ての値を持ち、宣言の無い値は初期値。</p>
      *
-     * @param usesViewportUnits {@code src}・{@code extras} のどれかの値がビューポート基準か（継承した群の分はここで足す）
+     * @param usesViewportUnits {@code src}・{@code extras} のどれかの値がビューポート基準か（算出の前の宣言から見る。算出値は px で、単位が残らない）
      */
     static Style fromSource(StyleReader.Source src, Map<String, String> extras, boolean usesViewportUnits, Style parent, int groupMask) {
         return fromSource(src, extras, usesViewportUnits, parent, groupMask, null);
@@ -241,8 +233,7 @@ public final class Style {
                 if (parent != null && custom.equals(parent.custom)) custom = parent.custom;
             }
         }
-        boolean viewport = usesViewportUnits || inheritedUsesViewport(inh, paint);
-        return new Style(inh, paint, box, visual, fg, table, rare, custom, viewport, recipe);
+        return new Style(inh, paint, box, visual, fg, table, rare, custom, usesViewportUnits, recipe);
     }
 
     /** 親の変化 {@code change} で、親から受け取った継承しない値（{@code inherit} など）が変わったか（手がかりが無ければ真）。 */
@@ -259,7 +250,7 @@ public final class Style {
      * <p>親の群のうち変わらなかった群（{@code change} に印が無い）は作り直さない（M3d-2。Blink の independent inheritance と同じ形）:
      * 群は宣言した値（{@link #recipe}。前回と同じ）と親の同じ群だけから作るので、親の群が前回と同値なら結果も前回と同値。レイアウトに
      * 効く群（書体）は {@link InheritanceRecipe#FONT}、描画だけの群（色）は {@link InheritanceRecipe#COLOR} の印で分かる。描画だけの群が
-     * 変わったときは導出値 {@link StyleFacts} を共有する（{@link #withPaint}）。</p>
+     * 変わったときは導出値 {@link StyleFacts} を共有する。</p>
      */
     public Style reinherit(Style parent, ParentChange change, float rootFontSizePx) {
         return reinherit(parent, change, rootFontSizePx, null);
@@ -297,10 +288,8 @@ public final class Style {
             paint = paint.equals(inheritedPaint) ? inheritedPaint : paint.equals(parent.inheritedPaint) ? parent.inheritedPaint : paint;
         }
         if (inh == inherited && paint == inheritedPaint) return this;
-        Style onlyPaint = inh == inherited ? withPaint(this, paint, r) : null;
-        if (onlyPaint != null) return onlyPaint;
-        boolean viewport = r.viewport || inheritedUsesViewport(inh, paint);
-        return new Style(inh, paint, box, visual, flexGrid, table, rare, custom, viewport, r);
+        if (inh == inherited) return new Style(this, paint, r);
+        return new Style(inh, paint, box, visual, flexGrid, table, rare, custom, r.viewport, r);
     }
 
     /** テキストの節用: 親の継承群と {@code --*} をそのまま共有し、他の 5 群は {@code DEFAULT} を指す。 */
@@ -326,11 +315,10 @@ public final class Style {
         CustomProperties custom = parent.custom != null ? parent.custom.onlyCustom() : null;
         if (prev != null && prev != DEFAULT && prev.inherited == parent.inherited && java.util.Objects.equals(prev.custom, custom)) {
             if (prev.inheritedPaint == parent.inheritedPaint) return prev;
-            Style s = withPaint(prev, parent.inheritedPaint, null);
-            if (s != null) return s;
+            return new Style(prev, parent.inheritedPaint, null);
         }
         return new Style(parent.inherited, parent.inheritedPaint, BoxGeomStyle.DEFAULT, VisualStyle.DEFAULT, FlexGridStyle.DEFAULT,
-                TableStyle.DEFAULT, RareStyle.DEFAULT, custom, inheritedUsesViewport(parent.inherited, parent.inheritedPaint));
+                TableStyle.DEFAULT, RareStyle.DEFAULT, custom, false);
     }
 
     /** 匿名生成箱用: 親の継承群と {@code --*} を共有し、{@code display} だけを指定値に差し替える。 */
@@ -338,22 +326,20 @@ public final class Style {
         Style p = parent != null ? parent : DEFAULT;
         CustomProperties custom = p.custom != null ? p.custom.onlyCustom() : null;
         return new Style(p.inherited, p.inheritedPaint, anonBox, VisualStyle.DEFAULT, FlexGridStyle.DEFAULT,
-                TableStyle.DEFAULT, RareStyle.DEFAULT, custom, inheritedUsesViewport(p.inherited, p.inheritedPaint));
+                TableStyle.DEFAULT, RareStyle.DEFAULT, custom, false);
     }
 
     /**
      * 値が同じ群を {@code prev} のインスタンスへ寄せた {@link Style}（Engine v3 M2a の {@code BoxTreeCompiler} が使う）。
      * 全体が同値なら {@code prev} そのもの。解き直した要素の継承群が前回と同値なら、子は前回と同じ継承群の参照を受け取り、
      * 子孫の作り直しが参照比較（{@code ==}）で打ち切られる。
+     *
+     * <p>算出値が同じでも、宣言が違えば解き直しの手がかり（{@link #recipe} と {@link StyleFacts#usesViewportUnits}）が違うので、手がかりは自分の
+     * ものを持つ: 幅 400 での {@code 50vw} は {@code 200px} と同じ値だが、大きさが変われば解き直す（M9-9A）。</p>
      */
     public Style shareEqualGroups(Style prev) {
         if (prev == null || prev == this) return this;
-        if (equals(prev)) {
-            // 値が同じでも、宣言が違えば継承し直しの手がかり（印）が違う。手がかりも同じときだけ前回そのもの
-            if (java.util.Objects.equals(recipe, prev.recipe)) return prev;
-            return new Style(prev.inherited, prev.inheritedPaint, prev.box, prev.visual, prev.flexGrid, prev.table, prev.rare, prev.custom,
-                    prev.facts.usesViewportUnits, recipe);
-        }
+        if (facts.usesViewportUnits == prev.facts.usesViewportUnits && equals(prev) && java.util.Objects.equals(recipe, prev.recipe)) return prev;
         InheritedStyle inh = inherited.equals(prev.inherited) ? prev.inherited : inherited;
         InheritedPaintStyle ip = inheritedPaint.equals(prev.inheritedPaint) ? prev.inheritedPaint : inheritedPaint;
         BoxGeomStyle b = box.equals(prev.box) ? prev.box : box;
@@ -389,19 +375,9 @@ public final class Style {
                 && CustomProperties.sameNonInherited(custom, o.custom);
     }
 
-    /** 継承プロパティのどれかがビューポート／コンテナ単位・{@code var()}/{@code env()} を使うか（群が構築時に決めた答え）。 */
-    static boolean inheritedUsesViewport(InheritedStyle inh, InheritedPaintStyle paint) {
-        return inh.usesViewport || paint.usesViewport;
-    }
-
     /** この要素のフォントサイズ（px）。 */
     public float fontSizePx() {
         return inherited.fontSize;
-    }
-
-    /** {@code len} を px へ解く。{@code exprs} は {@code len} を持つ群の {@code exprs}。{@code em} はこの要素のフォントサイズ基準。 */
-    public float resolve(long len, CssExprs exprs, float percentBase, float vw, float vh) {
-        return CssLength.resolve(len, exprs, percentBase, inherited.fontSize, inherited.rootFontSizePx, vw, vh);
     }
 
     /** 宣言が無い（null）ときだけ既定値を返す（文字列のまま持つ値の読み手が使う）。 */
@@ -430,24 +406,19 @@ public final class Style {
         return Float.isNaN(value) ? fallback : value;
     }
 
-    /** 任意の群の長さを px へ解く（{@code exprs} は、その長さを持つ群の式表）。 */
-    public float px(long len, CssExprs exprs, float percentBase, float rootW, float rootH) {
-        return CssLength.resolve(len, exprs, percentBase, inherited.fontSize, inherited.rootFontSizePx, rootW, rootH);
-    }
-
     /** {@link BoxGeomStyle} の長さ（余白・パディング・枠線の幅・寸法）を px へ解く。{@code percentBase} は % の基準。 */
-    public float boxPx(long len, float percentBase, float rootW, float rootH) {
-        return CssLength.resolve(len, box.exprs, percentBase, inherited.fontSize, inherited.rootFontSizePx, rootW, rootH);
+    public float boxPx(long len, float percentBase) {
+        return CssLength.resolve(len, box.exprs, percentBase);
     }
 
     /** {@link FlexGridStyle} の長さ（gap・flex-basis）を px へ解く。 */
-    public float gridPx(long len, float percentBase, float rootW, float rootH) {
-        return CssLength.resolve(len, flexGrid.exprs, percentBase, inherited.fontSize, inherited.rootFontSizePx, rootW, rootH);
+    public float gridPx(long len, float percentBase) {
+        return CssLength.resolve(len, flexGrid.exprs, percentBase);
     }
 
     /** {@link VisualStyle} の長さ（輪郭線の幅・オフセット）を px へ解く。 */
-    public float visPx(long len, float percentBase, float rootW, float rootH) {
-        return CssLength.resolve(len, visual.exprs, percentBase, inherited.fontSize, inherited.rootFontSizePx, rootW, rootH);
+    public float visPx(long len, float percentBase) {
+        return CssLength.resolve(len, visual.exprs, percentBase);
     }
 
     /**

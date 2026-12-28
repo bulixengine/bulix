@@ -78,8 +78,24 @@ final class ContainerScope implements StateLookup {
 
     @Override
     public ContainerBox containerOf(HtmlNode node) {
+        Style st = styleOf(node);
+        return st != null ? box(node, st) : null;
+    }
+
+    /** {@inheritDoc} 要素ごとに 1 度たどり、祖先のほとんどはコンテナでないので、寸法の問い合わせに答えられるものだけを組む。 */
+    @Override
+    public ContainerBox nearestSizeContainer(HtmlNode from) {
+        for (HtmlNode cur = from; cur != null; cur = cur.parent()) {
+            Style st = styleOf(cur);
+            if (st != null && st.containerType() != ContainerType.NORMAL) return box(cur, st);
+        }
+        return ContainerBox.NONE_SIZE;
+    }
+
+    /** 今たどっている列にある {@code node} の算出スタイル（無ければ null）。 */
+    private Style styleOf(HtmlNode node) {
         for (int i = nodes.size() - 1; i >= 0; i--) {
-            if (nodes.get(i) == node) return box(node, styles.get(i));
+            if (nodes.get(i) == node) return styles.get(i);
         }
         return null;
     }

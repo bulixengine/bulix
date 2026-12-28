@@ -10,6 +10,7 @@ import io.github.bulixengine.core.css.WritingModes;
 import io.github.bulixengine.core.css.model.TextAlign;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.layout.fragment.FirstLine;
+import io.github.bulixengine.core.layout.fragment.InlineFlow;
 import io.github.bulixengine.core.layout.fragment.LineFragment;
 import io.github.bulixengine.core.layout.fragment.LinePiece;
 import io.github.bulixengine.core.layout.fragment.PlacedFragment;
@@ -136,7 +137,7 @@ final class EditLines {
         SceneLocation loc = view.locate(block);
         if (loc == null || loc.displayNone()) return null;
         float left = loc.x() + loc.bL() + loc.pL(), w = loc.w() - loc.bL() - loc.pL() - loc.bR() - loc.pR(), h = glyphHeight(style);
-        float top = loc.y() + loc.bT() + loc.pT(), tall = loc.h() - loc.bT() - loc.pT() - loc.bB() - loc.pB(), lead = Math.max(0, loc.lineHeightPx() - h) / 2;
+        float top = loc.y() + loc.bT() + loc.pT(), tall = loc.h() - loc.bT() - loc.pT() - loc.bB() - loc.pB(), lead = Math.max(0, strut(loc.style().typed()) - h) / 2;
         TextAlign align = style.inherited.textAlign == null ? TextAlign.START : style.inherited.textAlign;
         float at = switch (align.physical(style.facts.rtl)) {
             case CENTER -> 0.5f;
@@ -641,6 +642,11 @@ final class EditLines {
         FontStyle st = style.facts.fontStyle;
         OutlineFontFace face = face(style);
         return Math.max(1f, face != null ? face.ascent(st) + face.descent(st) : st.fontSizePx() * 1.2f);
+    }
+
+    /** 行の無い空のブロックに、文字が入ったときにできる行の高さ（整形は行を作っていないので、整形と同じ口でここで求める）。 */
+    private float strut(Style style) {
+        return InlineFlow.lineHeight(style, face(style));
     }
 
     private float ascent(Style style) {

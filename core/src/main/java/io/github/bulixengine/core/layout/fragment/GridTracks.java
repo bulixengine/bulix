@@ -1,7 +1,6 @@
 package io.github.bulixengine.core.layout.fragment;
 
 import io.github.bulixengine.core.css.GridTrackList;
-import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.model.CssKeywords.Alignment;
 import io.github.bulixengine.core.kernel.LayoutUnit;
 
@@ -154,40 +153,39 @@ final class GridTracks {
      * 型付きの並び {@code list}（M8-9 ①。宣言が無い・{@code none}・{@code subgrid} なら空）をトラックへ展開する。{@code available} は %
      * と {@code repeat(auto-fill)} の基準（不定なら NaN）。
      */
-    static Template expand(GridTrackList list, float available, float gap, Style st, LayoutSession s) {
-        return expand(list, available, null, gap, st, s);
+    static Template expand(GridTrackList list, float available, float gap) {
+        return expand(list, available, null, gap);
     }
 
     /**
-     * {@link #expand(GridTrackList, float, float, Style, LayoutSession)} に、使える幅が不定のときの {@code repeat(auto-fill)} の基準
+     * {@link #expand(GridTrackList, float, float)} に、使える幅が不定のときの {@code repeat(auto-fill)} の基準
      * {@code limits}（内容ボックスの {最小, 最大}。無ければ null）を足した形。
      */
-    static Template expand(GridTrackList list, float available, float[] limits, float gap, Style st, LayoutSession s) {
+    static Template expand(GridTrackList list, float available, float[] limits, float gap) {
         Template t = new Template();
         if (list == null || list.subgrid()) return t;
-        int autoCount = autoRepeatCount(list.entries(), available, limits, gap, st, s);
-        expandInto(t, list.entries(), available, gap, autoCount, st, s);
+        int autoCount = autoRepeatCount(list.entries(), available, limits, gap);
+        expandInto(t, list.entries(), available, gap, autoCount);
         while (t.lineNames.size() <= t.tracks.size()) t.lineNames.add(new ArrayList<>());
         return t;
     }
 
     /** {@code grid-auto-*} のトラックの並び（宣言が無ければ auto 1 本）。 */
-    static List<Def> autoTracks(GridTrackList list, float available, Style st, LayoutSession s) {
+    static List<Def> autoTracks(GridTrackList list, float available) {
         if (list == null || list.entries().isEmpty()) return List.of(Def.AUTO);
-        return expand(list, available, 0, st, s).tracks;
+        return expand(list, available, 0).tracks;
     }
 
     /** {@code autoCount} は {@code repeat(auto-fill / auto-fit)} の繰り返し数（{@link #autoRepeatCount}）。 */
-    private static void expandInto(Template list, List<GridTrackList.Entry> entries, float available, float gap, int autoCount,
-                                   Style st, LayoutSession s) {
+    private static void expandInto(Template list, List<GridTrackList.Entry> entries, float available, float gap, int autoCount) {
         for (GridTrackList.Entry e : entries) {
             switch (e) {
                 case GridTrackList.Names n -> list.addNames(n.names());
-                case GridTrackList.Track tr -> list.addTrack(new Def(size(tr.min(), available, st, s), size(tr.max(), available, st, s)));
+                case GridTrackList.Track tr -> list.addTrack(new Def(size(tr.min(), available), size(tr.max(), available)));
                 case GridTrackList.Repeat r -> {
                     int count = r.auto() != 0 ? autoCount : r.count();
                     int from = list.tracks.size();
-                    for (int i = 0; i < count; i++) expandInto(list, r.body(), available, gap, autoCount, st, s);
+                    for (int i = 0; i < count; i++) expandInto(list, r.body(), available, gap, autoCount);
                     if (r.auto() == GridTrackList.Repeat.AUTO_FIT) list.autoFit.set(from, list.tracks.size());
                 }
             }
@@ -200,7 +198,7 @@ final class GridTracks {
      * 抑える）、そうでなければ min が確定した長さならそれ、どちらでもなければ 0 として数える。使える幅が不定なら確定した最大
      * {@code limits[1]} を使える幅とし、それも無ければ確定した最小 {@code limits[0]} を満たす最小の数。どれも無ければ 1。
      */
-    private static int autoRepeatCount(List<GridTrackList.Entry> entries, float available, float[] limits, float gap, Style st, LayoutSession s) {
+    private static int autoRepeatCount(List<GridTrackList.Entry> entries, float available, float[] limits, float gap) {
         GridTrackList.Repeat auto = null;
         for (GridTrackList.Entry e : entries) if (e instanceof GridTrackList.Repeat r && r.auto() != 0) auto = r;
         if (auto == null) return 1;
@@ -211,8 +209,8 @@ final class GridTracks {
         }
         if (Float.isNaN(available)) return 1;
         Template one = new Template(), rest = new Template();
-        expandInto(one, auto.body(), available, gap, 1, st, s);
-        expandInto(rest, entries.stream().filter(e -> !(e instanceof GridTrackList.Repeat r && r.auto() != 0)).toList(), available, gap, 1, st, s);
+        expandInto(one, auto.body(), available, gap, 1);
+        expandInto(rest, entries.stream().filter(e -> !(e instanceof GridTrackList.Repeat r && r.auto() != 0)).toList(), available, gap, 1);
         float unit = counted(one.tracks) + gap * one.tracks.size();
         float room = available - counted(rest.tracks) - gap * (rest.tracks.size() - 1);
         if (unit <= 0) return 1;
@@ -229,21 +227,20 @@ final class GridTracks {
     }
 
     /** 片側の寸法を px へ解く。不定の空間の % （式の中も）は auto（CSS Grid 2 §7.2.1）。 */
-    private static Size size(GridTrackList.Size z, float available, Style st, LayoutSession s) {
+    private static Size size(GridTrackList.Size z, float available) {
         boolean indefinite = Float.isNaN(available);
         return switch (z.kind()) {
             case AUTO -> Size.AUTO;
             case MIN_CONTENT -> new Size(Kind.MIN_CONTENT, 0);
             case MAX_CONTENT -> new Size(Kind.MAX_CONTENT, 0);
             case FR -> new Size(Kind.FR, z.fr());
-            case FIT_CONTENT -> z.percent() && indefinite ? new Size(Kind.MAX_CONTENT, 0) : new Size(Kind.FIT_CONTENT, px(z, available, st, s));
-            case LENGTH -> z.percent() && indefinite ? Size.AUTO : new Size(Kind.FIXED, px(z, available, st, s));
+            case FIT_CONTENT -> z.percent() && indefinite ? new Size(Kind.MAX_CONTENT, 0) : new Size(Kind.FIT_CONTENT, px(z, available));
+            case LENGTH -> z.percent() && indefinite ? Size.AUTO : new Size(Kind.FIXED, px(z, available));
         };
     }
 
-    private static float px(GridTrackList.Size z, float available, Style st, LayoutSession s) {
-        return z.length().resolve(Float.isNaN(available) ? 0 : available, s.viewportW(), s.viewportH(), st.facts.fontStyle.fontSizePx(),
-                st.inherited.rootFontSizePx);
+    private static float px(GridTrackList.Size z, float available) {
+        return z.length().resolve(Float.isNaN(available) ? 0 : available);
     }
 
     // ---- 寸法の解決 ----

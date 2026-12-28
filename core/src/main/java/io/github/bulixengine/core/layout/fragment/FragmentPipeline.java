@@ -88,14 +88,12 @@ public final class FragmentPipeline {
      * （文書の根と違ってビューポートの幅に固定しない）。
      */
     public LayoutFragment frameSubtree(HtmlNode root, int viewportW, int viewportH) {
-        if (styles.sheet() != null) layout.session().positionTryRules(styles.sheet().positionTryRules);
         boxRoot = compiled(compiler.compile(root, null));
         return laidOut(layout.layout(boxRoot, viewportW, viewportH, false));
     }
 
     /** 1 フレーム。{@code ledger} は凍結済みの台帳（null なら全体を作り直す）。 */
     public LayoutFragment frame(HtmlNode domRoot, ChangeLedger ledger, int viewportW, int viewportH) {
-        if (styles.sheet() != null) layout.session().positionTryRules(styles.sheet().positionTryRules);
         long t0 = profiler.begin(PipelineStage.BOX_TREE);
         boxRoot = compiled(compiler.compile(domRoot, ledger));
         profiler.end(PipelineStage.BOX_TREE, t0);
@@ -120,12 +118,10 @@ public final class FragmentPipeline {
         if (b != null && b.pseudo == BoxNode.Pseudo.NONE && b.kind != BoxKind.TEXT && b.role != BoxRole.DOCUMENT && !OrthogonalFlow.isOuter(f)) {
             ContainerType t = b.style.containerType();
             if (t != ContainerType.NORMAL) {
-                LayoutSession ls = layout.session();
-                BoxGeometry g = OrthogonalFlow.within(f.space.writingMode, ls, () -> new BoxGeometry(b.style, f.space.edgeBase(), ls));
                 // 断片はコンテナ自身の書字方向の論理の寸法。記録は物理の幅・高さにする（ContainerBox が書字方向で行・ブロックへ写す。M8-4 ①。
                 // 以前は論理の行の長さを幅として記録し、縦書きのコンテナの width・cqw が行の長さを読んだ）
-                float inline = Math.max(0, f.width - g.hdec());
-                float block = t == ContainerType.INLINE_SIZE ? Float.NaN : Math.max(0, f.height - g.vdec());
+                float inline = Math.max(0, f.width - f.edges.hdec());
+                float block = t == ContainerType.INLINE_SIZE ? Float.NaN : Math.max(0, f.height - f.edges.vdec());
                 boolean vertical = io.github.bulixengine.core.css.WritingModes.isVertical(
                         io.github.bulixengine.core.css.WritingModes.flowOf(b.style.inherited.writingMode));
                 if (styles.setContainerSize(b.node, vertical ? block : inline, vertical ? inline : block)) changed.add(b.node);

@@ -155,7 +155,7 @@ public final class SvgReference {
 
     /** {@code objectBoundingBox} なら数と割合（1 に対する）を箱の寸法 {@code ref} に掛け、{@code userSpaceOnUse} なら長さ（割合は {@code ref} に対して）。 */
     private static double unit(String s, double def, double ref, boolean user) {
-        return user ? SvgSize.length(s, def * ref, ref, 16) : SvgSize.length(s, def, 1, 16) * ref;
+        return user ? SvgUnits.length(s, def * ref, ref) : SvgUnits.length(s, def, 1) * ref;
     }
 
     /** {@code mask-mode: match-source} で明るさを使うか（{@code mask-type} が {@code alpha} でなければ明るさ。CSS Masking 1 §7.4）。 */

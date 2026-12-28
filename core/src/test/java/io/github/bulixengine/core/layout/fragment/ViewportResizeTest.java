@@ -95,6 +95,69 @@ class ViewportResizeTest {
         }
     }
 
+    /**
+     * 算出値の px が同じでも、ビューポートに依る宣言に替わったら、次の大きさの変化に付いていく（M9-9A）: {@code 200px} と、幅 400 での
+     * {@code 50vw} は同じ算出値なので、前回のスタイルへ寄せるときに「ビューポートに依る」印まで前回の値に戻すと、箱が古い大きさのまま残る。
+     */
+    @Test
+    void aViewportDeclarationWithTheSamePxValueFollowsTheNextResize() {
+        String html = "<html><head><style>body{margin:0;font:16px sans-serif} .t{width:900px}"
+                + " .box{width:200px} .box.on{width:50vw} .be::before{content:'x';display:block;width:200px} .be.on::before{width:50vw}"
+                + " .li{list-style:decimal inside} .li::marker{font-size:20px} .li.on::marker{font-size:5vw}"
+                + " .fl::first-line{font-size:20px} .fl.on::first-line{font-size:5vw}"
+                + " .fc::first-letter{font-size:20px} .fc.on::first-letter{font-size:5vw}</style></head><body>"
+                + "<div class=t><div class=box>box</div><div class=be>before</div><div class=li style='display:list-item'>marker</div>"
+                + "<div class=fl>line</div><div class=fc>letter</div></div></body></html>";
+        int h = 300;
+        for (String selector : new String[]{"box", "be", "li", "fl", "fc"}) { // 1 つずつ（ほかの要素の解き直しに助けられない）
+            StringBuilder one = new StringBuilder(html.substring(0, html.indexOf("<div class=box>")));
+            String body = html.substring(html.indexOf("<div class=box>"));
+            int at = body.indexOf("<div class=" + selector);
+            one.append(body, at, body.indexOf("</div>", at) + 6).insert(one.indexOf("<div class=" + selector) + 5, "id=x ").append("</div></body></html>");
+            Document doc = DocumentLoader.parseDocument(one.toString(), null, 400, h);
+            InteractionState state = new InteractionState();
+            ((HtmlDocument) doc.root).setInteractionState(state);
+            FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, state, null, 400, h, FontResolver.FALLBACK), new LayoutSession(FontResolver.FALLBACK));
+            state.changeLedger().freeze();
+            p.frame(doc.root, state.changeLedger(), 400, h);
+            ((io.github.bulixengine.core.dom.node.HtmlElement) boxOf(p.boxRoot(), "x").node).setAttribute("class", selector + " on"); // 同じ px のまま、vw の宣言へ
+            state.changeLedger().freeze();
+            p.frame(doc.root, state.changeLedger(), 400, h);
+            for (int w : new int[]{600, 300}) {
+                doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withSize(w, h));
+                p.restyleWith(new StyleSource(doc.sheet, state, null, w, h, FontResolver.FALLBACK));
+                state.changeLedger().freeze();
+                LayoutFragment inc = p.frame(doc.root, state.changeLedger(), w, h);
+                LayoutFragment fresh = new FragmentPipeline(new StyleSource(doc.sheet, state, null, w, h, FontResolver.FALLBACK), new LayoutSession(FontResolver.FALLBACK))
+                        .frame(doc.root, null, w, h);
+                assertEquals(SpikeView.dump(fresh), SpikeView.dump(inc), selector + " w=" + w);
+            }
+        }
+    }
+
+    /**
+     * 同じ規則の兄弟は、大きさが変わって解き直した後も 1 つのスタイルを分け合い、その子も分け合う（M9-9A）: 前回の値へ寄せるときに要素ごとの
+     * 実体を作ると、子の共有の鍵（親のスタイルの {@code ==}）が外れ、{@code vw} を使う行の数だけ算出をやり直す（1,000 行で確保 +73%）。
+     */
+    @Test
+    void rowsWithTheSameRulesKeepSharingOneStyleAcrossAResize() {
+        String html = "<html><head><style>body{margin:0;font:14px sans-serif} .r{width:50vw;padding:1vw} .r span{font-size:2vw}</style></head><body>"
+                + "<div class=r id=a>one <span id=as>x</span></div><div class=r id=b>two <span id=bs>x</span></div></body></html>";
+        int h = 300;
+        Document doc = DocumentLoader.parseDocument(html, null, 400, h);
+        InteractionState state = new InteractionState();
+        ((HtmlDocument) doc.root).setInteractionState(state);
+        FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, state, null, 400, h, FontResolver.FALLBACK), new LayoutSession(FontResolver.FALLBACK));
+        for (int w : new int[]{400, 401, 400, 600}) {
+            doc.sheet.updateMediaEnvironment(doc.sheet.mediaEnvironment().withSize(w, h));
+            p.restyleWith(new StyleSource(doc.sheet, state, null, w, h, FontResolver.FALLBACK));
+            state.changeLedger().freeze();
+            p.frame(doc.root, state.changeLedger(), w, h);
+            assertSame(boxOf(p.boxRoot(), "a").style, boxOf(p.boxRoot(), "b").style, "行 w=" + w);
+            assertSame(boxOf(p.boxRoot(), "as").style, boxOf(p.boxRoot(), "bs").style, "行の中の要素 w=" + w);
+        }
+    }
+
     private static BoxNode boxOf(BoxNode b, String id) {
         if (b.node != null && id.equals(b.node.getAttribute("id"))) return b;
         for (int i = 0; i < b.children.size(); i++) {

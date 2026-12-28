@@ -29,7 +29,7 @@ public final class PanelHits {
         /** 窓 {@code shown} の、層 {@code l} の中の写し方（板を映さない・つぶれていれば null）。 */
         static View of(SceneLayer l, ViewportSnapshot shown) {
             if (shown == null || !shown.panels() || shown.world().panelCount() == 0) return null;
-            float x = l.bL + l.pL, y = l.bT + l.pT, w = l.w - x - l.bR - l.pR, h = l.h - y - l.bB - l.pB;
+            float x = l.bL() + l.pL(), y = l.bT() + l.pT(), w = l.w - x - l.bR() - l.pR(), h = l.h - y - l.bB() - l.pB();
             return w > 0f && h > 0f ? new View(shown, shown.cameraInto(new CameraSpec(), Math.round(w), Math.round(h)), x, y, w, h) : null;
         }
 

@@ -39,7 +39,7 @@ final class LayerImagePainter {
     }
 
     private static RenderMeta layerMeta(ClipRect clip, Corners radii, float fontHVal, float ox, float oy) {
-        return new RenderMeta(clip, radii, null, fontHVal, 0f, 0f, ox, oy, false, null);
+        return new RenderMeta(clip, radii, null, fontHVal, ox, oy, false);
     }
 
     /**
@@ -97,7 +97,6 @@ final class LayerImagePainter {
     private void drawLayers(OpList elements, SceneLayer box, SceneLayer areaBox, BoxDecorations.Rect paintArea, String id,
                             List<BoxDecorations.BackgroundLayer> layers, String idInfix, int frag, ClipRect clip, Corners radii,
                             BorderSpec border, ItemProps events, float fontHVal, float ox, float oy) {
-        int rootW = owner.rootW(), rootH = owner.rootH();
         float devicePixelRatio = owner.devicePixelRatio();
         boolean maskLayers = "_mask".equals(idInfix);
         boolean savedClipText = elements.clipText;
@@ -124,8 +123,7 @@ final class LayerImagePainter {
                 Corners paintRadii = paintArea != null ? null
                         : layer.clip() == LayerBoxes.Box.BORDER_BOX || layer.clip() == LayerBoxes.Box.TEXT ? radii : border.innerRadii();
 
-                BoxDecorations.Grid grid = BoxDecorations.tiles(layer, bounds.area(areaBox, layer.origin()), paint,
-                        intrinsic, rootW, rootH, box.style.fontSizePx(), box.style.rootFontSizePx());
+                BoxDecorations.Grid grid = BoxDecorations.tiles(layer, bounds.area(areaBox, layer.origin()), paint, intrinsic);
                 if (grid == null) continue;
                 float offX = -elements.originX;
                 float offY = -elements.originY;
@@ -180,7 +178,7 @@ final class LayerImagePainter {
                 // グラデーションは全てのタイルを 1 つの多段の命令にする: シェーダーが画素の位置を最初のタイルへ畳み、タイルの間の隙間は塗らない
                 // （Tiling。M9-3B ②）。以前はタイルごとに 1 項目で、1 層 400 タイルより先を描かなかった
                 ShaderGradient shader = Gradients.shaderGradient(gradient, first.x(), first.y(), first.w(), first.h(), currentColor(box),
-                        offX, offY, rootW, rootH, box.style.fontSizePx(), box.style.rootFontSizePx());
+                        offX, offY);
                 if (shader == null) continue;
                 if (tiled) {
                     shader = shader.tiled(new Tiling(first.x() + offX, first.y() + offY, grid.nx() > 1 ? grid.stepX() : 0f,
@@ -222,7 +220,7 @@ final class LayerImagePainter {
         if (raster == null) return;
         scratchImageEvents.copyFrom(events);
         ItemProps itemEvents = scratchImageEvents.content(raster);
-        RenderMeta meta = new RenderMeta(clip, null, null, fontHVal, 0f, 0f, ox, oy, false, null);
+        RenderMeta meta = new RenderMeta(clip, null, null, fontHVal, ox, oy, false);
         addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, bx + seen[0], by + seen[1], seen[2], seen[3], "",
                 0, 0, itemEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, meta, PaintSupport.partKey(box, PaintParts.maskTile(layer, 0)));
     }
@@ -242,7 +240,7 @@ final class LayerImagePainter {
         int[] size = turned(PaintServices.imagePixelSize(url), fromImage);
         if (size == null || size[0] <= 0 || size[1] <= 0) return false;
         List<BorderImage.Cell> cells = BorderImage.cells(box.style, size[0], size[1], bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box),
-                new float[]{bounds.bT(box), bounds.bR(box), bounds.bB(box), bounds.bL(box)}, owner.rootW(), owner.rootH());
+                new float[]{bounds.bT(box), bounds.bR(box), bounds.bB(box), bounds.bL(box)});
         if (cells.isEmpty()) return false;
         RenderMeta meta = new RenderMeta(clip, null, null, fontHVal, ox, oy, false);
         int part = 0;

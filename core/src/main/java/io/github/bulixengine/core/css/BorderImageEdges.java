@@ -30,11 +30,11 @@ public final class BorderImageEdges {
          * @param percentBase % の基準（px）
          * @param auto        {@code auto} の px（width の切り出しの大きさ）
          */
-        public float resolve(float numberUnit, float percentBase, float auto, float vw, float vh, float fontPx, float rootFontPx) {
+        public float resolve(float numberUnit, float percentBase, float auto) {
             return switch (kind) {
                 case NUMBER -> number * numberUnit;
                 case PERCENT -> number / 100f * percentBase;
-                case LENGTH -> length.paintPx(percentBase, vw, vh, fontPx, rootFontPx);
+                case LENGTH -> length.resolve(percentBase);
                 case AUTO -> auto;
             };
         }

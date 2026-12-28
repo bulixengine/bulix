@@ -1,9 +1,8 @@
 package io.github.bulixengine.core.css;
 
 /**
- * 補間の端になる変形の算出値（M9-4 ⑤）: {@code translate}・{@code rotate}・{@code scale}・{@code transform} の 4 つのプロパティの関数の列と、
- * 長さを絶対にする文脈（字の大きさ・根の字の大きさ・ビューポート。{@code em}・{@code rem}・{@code vw} は算出値の時点の値で解く）。
- * {@code %} だけは箱の大きさに対して残し、引くときに読み手が渡す箱の大きさで解く。
+ * 補間の端になる変形の算出値（M9-4 ⑤）: {@code translate}・{@code rotate}・{@code scale}・{@code transform} の 4 つのプロパティの関数の列。
+ * 長さは算出で px になっていて、{@code %} だけは箱の大きさに対して残し、引くときに読み手が渡す箱の大きさで解く。
  *
  * <p>形は 3 つ: 宣言のままの列（{@link #of}）、解いた列（{@link #pose} と、関数ごとに補間できる 2 つの値の途中。平行移動の引数は
  * 「大きさ 0 の箱の値 + 箱の幅・高さへの傾き」で持ち、{@code %} を引くときに解く）、そして関数の並びが合わない 2 つの値の途中（行列の分解は
@@ -18,7 +17,7 @@ package io.github.bulixengine.core.css;
  */
 public final class TransformValue {
     /** 変形の無い値。 */
-    public static final TransformValue NONE = new TransformValue(null, null, null, null, 16f, 16f, 0f, 0f, null, null, null, null, null, 0, 0);
+    public static final TransformValue NONE = new TransformValue(null, null, null, null, null, null, null, null, null, 0, 0);
 
     /** 4 つのプロパティの位置（合成の順。CSS Transforms 2 §6）。 */
     public static final int TRANSLATE = 0, ROTATE = 1, SCALE = 2, TRANSFORM = 3;
@@ -30,7 +29,6 @@ public final class TransformValue {
 
     /** 宣言のままの列（解いた列・途中の値なら null）。 */
     private final TransformList translate, rotate, scale, transform;
-    private final float fontSize, rootFontSize, rootW, rootH;
     /**
      * 解いた列（宣言のままの値・並びの合わない途中の値なら null）: プロパティごとの大きさ 0 の箱で解いた列と、平行移動の関数の引数の箱の幅・高さ
      * への傾き（関数ごとに 1 つ。平行移動でない関数は 0。null は全て 0）。
@@ -41,17 +39,12 @@ public final class TransformValue {
     private final double t;
     private final int depth;
 
-    private TransformValue(TransformList translate, TransformList rotate, TransformList scale, TransformList transform, float fontSize,
-                           float rootFontSize, float rootW, float rootH, double[][] base, double[][] slopeX, double[][] slopeY,
-                           TransformValue from, TransformValue to, double t, int depth) {
+    private TransformValue(TransformList translate, TransformList rotate, TransformList scale, TransformList transform,
+                           double[][] base, double[][] slopeX, double[][] slopeY, TransformValue from, TransformValue to, double t, int depth) {
         this.translate = translate;
         this.rotate = rotate;
         this.scale = scale;
         this.transform = transform;
-        this.fontSize = fontSize;
-        this.rootFontSize = rootFontSize;
-        this.rootW = rootW;
-        this.rootH = rootH;
         this.base = base;
         this.slopeX = slopeX;
         this.slopeY = slopeY;
@@ -62,15 +55,13 @@ public final class TransformValue {
     }
 
     /**
-     * 4 つのプロパティの算出値（どれも null・{@code none} 可）と、長さを絶対にする文脈（字の大きさ {@code fontSize}・根の字の大きさ
-     * {@code rootFontSize}・ビューポート {@code rootW × rootH}）の値。全て無ければ {@link #NONE}。
+     * 4 つのプロパティの算出値（どれも null・{@code none} 可）の値。全て無ければ {@link #NONE}。
      */
-    public static TransformValue of(TransformList translate, TransformList rotate, TransformList scale, TransformList transform,
-                                    float fontSize, float rootFontSize, float rootW, float rootH) {
+    public static TransformValue of(TransformList translate, TransformList rotate, TransformList scale, TransformList transform) {
         if (TransformList.isNone(translate) && TransformList.isNone(rotate) && TransformList.isNone(scale) && TransformList.isNone(transform)) {
             return NONE;
         }
-        return new TransformValue(translate, rotate, scale, transform, fontSize, rootFontSize, rootW, rootH, null, null, null, null, null, 0, 0);
+        return new TransformValue(translate, rotate, scale, transform, null, null, null, null, null, 0, 0);
     }
 
     /** 解いた姿勢（{@code M = T · R · skewX · S}。角度は度）の値（描く項目の値から曲線を作るテストの道具）。 */
@@ -82,7 +73,7 @@ public final class TransformValue {
     }
 
     private static TransformValue resolved(double[][] base, double[][] slopeX, double[][] slopeY) {
-        return new TransformValue(null, null, null, null, 16f, 16f, 0f, 0f, base, slopeX, slopeY, null, null, 0, 0);
+        return new TransformValue(null, null, null, null, base, slopeX, slopeY, null, null, 0, 0);
     }
 
     /**
@@ -109,14 +100,14 @@ public final class TransformValue {
         }
         int depth = Math.max(a.depth, b.depth) + 1;
         if (depth > MAX_DEPTH) return t < 0.5 ? a : b;
-        return new TransformValue(null, null, null, null, 16f, 16f, 0f, 0f, null, null, null, a, b, t, depth);
+        return new TransformValue(null, null, null, null, null, null, null, a, b, t, depth);
     }
 
     /** 大きさ 0 の箱で解いた 4 つの列（並びの合わない途中の値では呼ばない）。 */
     private double[][] base() {
         if (base != null) return base;
         double[][] out = new double[4][];
-        Transforms.Context ctx = new Transforms.Context(0f, 0f, rootW, rootH, fontSize, rootFontSize);
+        Transforms.Context ctx = new Transforms.Context(0f, 0f);
         for (int k = 0; k < 4; k++) out[k] = TransformMix.resolve(list(k), ctx);
         return out;
     }
@@ -137,8 +128,8 @@ public final class TransformValue {
             out[k] = new double[n];
             for (int i = 0; i < n; i++) {
                 if (l.op(i) != TransformList.Op.TRANSLATE) continue;
-                out[k][i] = x ? l.x(i, 1f, rootW, rootH, fontSize, rootFontSize) - l.x(i, 0f, rootW, rootH, fontSize, rootFontSize)
-                        : l.y(i, 1f, rootW, rootH, fontSize, rootFontSize) - l.y(i, 0f, rootW, rootH, fontSize, rootFontSize);
+                out[k][i] = x ? l.x(i, 1f) - l.x(i, 0f)
+                        : l.y(i, 1f) - l.y(i, 0f);
             }
         }
         return out;
@@ -179,7 +170,7 @@ public final class TransformValue {
             }
             return out;
         }
-        Transforms.Context ctx = new Transforms.Context(w, h, rootW, rootH, fontSize, rootFontSize);
+        Transforms.Context ctx = new Transforms.Context(w, h);
         for (int k = 0; k < 4; k++) out[k] = TransformMix.resolve(list(k), ctx);
         return out;
     }
@@ -256,7 +247,7 @@ public final class TransformValue {
      */
     private double[] functionAt(int k, int i, float w, float h, double[] scratch) {
         if (base != null) return base[k];
-        TransformMix.resolveFunction(list(k), i, w, h, rootW, rootH, fontSize, rootFontSize, scratch, 0);
+        TransformMix.resolveFunction(list(k), i, w, h, scratch, 0);
         return scratch;
     }
 

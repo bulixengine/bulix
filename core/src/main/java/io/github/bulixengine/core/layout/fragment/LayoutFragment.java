@@ -23,6 +23,11 @@ public final class LayoutFragment {
     public final float marginLeft;
     /** 外へ出す上・下の余白（正の最大・負の最小）。親と相殺しない箱では自分の余白だけ。 */
     public final float topPos, topNeg, bottomPos, bottomNeg;
+    /**
+     * 使った縁（余白・枠線・パディング。{@link #space} の書字方向の論理の辺）。余白の左は {@link #marginLeft}。枠線を重ねる表とセルは重ねて決めた枠線を、
+     * 切り出した断片は切り口の無い縁を持つ。行・行グループは持たない。書字方向の根の外の断片は余白だけを持つ（ほかは中の断片）。
+     */
+    public final UsedEdges edges;
     /** 内容ボックスの左上（border-box の左上から。パディング＋枠線）。 */
     public final float insetLeft, insetTop;
     /** 高さ 0 で上下の余白が素通しに相殺される箱か。 */
@@ -63,6 +68,8 @@ public final class LayoutFragment {
         topNeg = b.topNeg;
         bottomPos = b.bottomPos;
         bottomNeg = b.bottomNeg;
+        edges = b.edges;
+        assert edges != null : "箱の断片は使った縁を決める: " + box;
         insetLeft = b.insetLeft;
         insetTop = b.insetTop;
         collapseThrough = b.collapseThrough;
@@ -94,6 +101,11 @@ public final class LayoutFragment {
         return new Builder().start(box, space, width, height);
     }
 
+    /** 断片 {@code f} から断片化で切り出す、印 {@code k}・高さ {@code height} の断片を作り始める（切り口の辺の縁を落とす）。中身は呼び手が決める。 */
+    static Builder slice(LayoutFragment f, BreakToken k, float height) {
+        return of(f.box, f.space.withBreakToken(k), f.width, height).marginLeft(f.marginLeft).edges(f.edges.slice(k));
+    }
+
     /** この断片の値から始める（一部だけを替えた断片を作る）。 */
     Builder with(ConstraintSpace s) {
         Builder b = of(box, s, width, height);
@@ -102,6 +114,7 @@ public final class LayoutFragment {
         b.topNeg = topNeg;
         b.bottomPos = bottomPos;
         b.bottomNeg = bottomNeg;
+        b.edges = edges;
         b.insetLeft = insetLeft;
         b.insetTop = insetTop;
         b.collapseThrough = collapseThrough;
@@ -124,6 +137,7 @@ public final class LayoutFragment {
         private ConstraintSpace space;
         private float width, height;
         private float marginLeft, topPos, topNeg, bottomPos, bottomNeg, insetLeft, insetTop;
+        private UsedEdges edges;
         private boolean collapseThrough;
         private ChunkedFlow flow;
         private LineFragment[] lines;
@@ -142,6 +156,7 @@ public final class LayoutFragment {
             this.width = width;
             this.height = height;
             marginLeft = topPos = topNeg = bottomPos = bottomNeg = insetLeft = insetTop = 0;
+            edges = box == null ? UsedEdges.NONE : null;
             collapseThrough = false;
             floatsOut = Floats.Space.EMPTY;
             return baselines(Float.NaN, Float.NaN, Baselines.DERIVE);
@@ -158,9 +173,19 @@ public final class LayoutFragment {
             return this;
         }
 
-        /** 外へ出す上下の余白が、箱自身の余白だけのとき（子の余白と相殺しない）。 */
-        Builder ownBlockMargins(BoxGeometry g) {
-            return topMargin(Math.max(0, g.mT), Math.min(0, g.mT)).bottomMargin(Math.max(0, g.mB), Math.min(0, g.mB));
+        /** 使った縁（{@link LayoutFragment#edges}）。箱の断片は必ず決める。 */
+        Builder edges(UsedEdges v) {
+            edges = v;
+            return this;
+        }
+
+        /**
+         * 縁 {@code g} で整形した箱の値: 行の左の余白 {@code marginLeft}（auto を配った後）・使った縁・外へ出す上下の余白（箱自身の余白だけ。子の余白と
+         * 相殺するなら {@link #topMargin}・{@link #bottomMargin} で決め直す）。
+         */
+        Builder box(BoxGeometry g, float marginLeft) {
+            return marginLeft(marginLeft).edges(g.used(marginLeft, space.writingMode))
+                    .topMargin(Math.max(0, g.mT), Math.min(0, g.mT)).bottomMargin(Math.max(0, g.mB), Math.min(0, g.mB));
         }
 
         /** 外へ出す上の余白（正の最大と負の最小）。 */
@@ -259,6 +284,7 @@ public final class LayoutFragment {
             LayoutFragment f = new LayoutFragment(this);
             box = null;
             space = null;
+            edges = null;
             flow = null;
             lines = null;
             pending = null;

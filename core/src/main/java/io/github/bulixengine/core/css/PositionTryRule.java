@@ -54,19 +54,22 @@ public final class PositionTryRule {
     private final String name;
     private final Map<String, String> declarations;
     private final List<Declaration> typed;
+    private final int units;
 
     public PositionTryRule(String name, Map<String, String> declarations) {
         this.name = name;
-        this.declarations = declarations == null ? Map.of() : Map.copyOf(declarations);
+        // 宣言の順に当てる（後の宣言が勝つ）ので、順を保つ
+        this.declarations = declarations == null ? Map.of() : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(declarations));
         List<Declaration> out = new ArrayList<>(this.declarations.size());
-        // 宣言の順に当てる（後の宣言が勝つ。Map.copyOf は順を保たないので、受け取った表の順で読む）
-        if (declarations != null) {
-            for (Map.Entry<String, String> e : declarations.entrySet()) {
-                Declaration d = declaration(e.getKey(), e.getValue());
-                if (d != null) out.add(d);
-            }
+        int units = 0;
+        for (Map.Entry<String, String> e : this.declarations.entrySet()) {
+            Declaration d = declaration(e.getKey(), e.getValue());
+            if (d == null) continue;
+            out.add(d);
+            units |= NamedRules.unitsOf(e.getValue());
         }
         this.typed = List.copyOf(out);
+        this.units = units;
     }
 
     /** {@code --} で始まる識別子（大文字と小文字を区別する）。 */
@@ -82,6 +85,18 @@ public final class PositionTryRule {
     /** 型にした宣言（宣言の順。揃え〔{@code align-self} など〕は配置に使わないので含めない）。 */
     public List<Declaration> typed() {
         return typed;
+    }
+
+    /** 宣言が持つ、要素の基準で px にする単位の印（{@link NamedRules#UNITS} ほか。0 なら {@link #typed} がそのまま算出値）。 */
+    int units() {
+        return units;
+    }
+
+    /** 長さの単位を基準 {@code basis} で px にした規則（名指した要素の算出の段が作る。{@link NamedRules}）。 */
+    PositionTryRule computed(UnitBasis basis) {
+        Map<String, String> px = new java.util.LinkedHashMap<>(declarations);
+        px.replaceAll((property, text) -> LengthUnits.computed(text, basis));
+        return new PositionTryRule(name, px);
     }
 
     private static Declaration declaration(String prop, String raw) {
@@ -144,7 +159,8 @@ public final class PositionTryRule {
 
     @Override
     public boolean equals(Object o) {
-        return o instanceof PositionTryRule r && r.name.equals(name) && r.declarations.equals(declarations);
+        return this == o || o instanceof PositionTryRule r && r.name.equals(name)
+                && List.copyOf(r.declarations.entrySet()).equals(List.copyOf(declarations.entrySet()));
     }
 
     @Override

@@ -19,7 +19,6 @@ public final class LayoutSession {
     /** 要素の言語が指定されている（非 null）ときの書体表（2 段引きで鍵の文字列を作らない。ビューの寿命に閉じる。M6f-3H）。 */
     private final Map<String, Map<String, FontFace>> langFaces = new HashMap<>();
     private float viewportW, viewportH;
-    private Map<String, io.github.bulixengine.core.css.PositionTryRule> positionTryRules = Map.of();
     /**
      * 今組んでいる流れの書字方向（{@code WritingModes} の定数。M8-2）。箱のスタイルの読み方（{@link BoxGeometry}・{@link LogicalBox}）と、
      * 子へ渡す制約（{@link #space}）の書字方向。書字方向の根の中身を組む間だけ根の書字方向になる（{@link OrthogonalFlow#within}）。
@@ -50,16 +49,6 @@ public final class LayoutSession {
     void viewport(float w, float h) {
         viewportW = w;
         viewportH = h;
-    }
-
-    /** シートの {@code @position-try} の規則（M2b-5。名前 → 規則。シートが変われば箱の木を作り直すので、キャッシュは古くならない）。 */
-    public Map<String, io.github.bulixengine.core.css.PositionTryRule> positionTryRules() {
-        return positionTryRules;
-    }
-
-    /** 駆動側がフレームの始めにシートの規則を渡す。 */
-    public void positionTryRules(Map<String, io.github.bulixengine.core.css.PositionTryRule> rules) {
-        positionTryRules = rules != null ? rules : Map.of();
     }
 
     /** {@code font-family} と言語（{@link io.github.bulixengine.core.css.InheritedStyle#language}）の書体（組ごとに 1 度だけ引く。M6f-3H）。 */

@@ -41,7 +41,8 @@ final class SvgTransforms {
     private SvgTransforms() {}
 
     /**
-     * 要素 {@code el} の変換。{@code css} は CSS の宣言（{@code style} 属性・規則。提示属性を含まない）を名前で引く口、{@code boxes} は参照の箱。
+     * 要素 {@code el} の変換。{@code css} は CSS の宣言（{@code style} 属性・規則。提示属性を含まない。長さの単位は要素の基準で px。
+     * {@link SvgUnits}）を名前で引く口、{@code boxes} は参照の箱。
      * 変換しなければ null。
      */
     static Matrix2D of(HtmlNode el, UnaryOperator<String> css, Boxes boxes) {
@@ -268,7 +269,7 @@ final class SvgTransforms {
         if (at == p.length()) return kind == Arg.NUMBER || v == 0 || !css && kind == Arg.LENGTH ? v : Double.NaN;
         String unit = p.substring(at);
         return switch (kind) {
-            case LENGTH -> CssUnits.absolutePx(v, unit); // 字・ビューポートに依る長さは読まない
+            case LENGTH -> SvgUnits.absolute(v, unit); // CSS の宣言の相対の単位は呼び手が px にしてある。属性の相対の単位は読まない
             case ANGLE -> {
                 Double deg = css ? CssUnits.degrees(v, unit) : null;
                 yield deg == null ? Double.NaN : deg;

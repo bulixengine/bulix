@@ -163,7 +163,7 @@ public final class LayerCost {
                 out[off + SHADOW] += Math.max(area, l.children.size == 0 ? compositeArea(l) : area * 2f);
             }
         }
-        out[off + SOLID] += (l.bT + l.bB) * Math.max(0f, l.w) + (l.bL + l.bR) * Math.max(0f, l.h);
+        out[off + SOLID] += (l.bT() + l.bB()) * Math.max(0f, l.w) + (l.bL() + l.bR()) * Math.max(0f, l.h);
         DrawOps ops = l.ops();
         if (!ops.isEmpty()) {
             out[off + ITEM] += ops.count();

@@ -109,12 +109,12 @@ public final class ShadowList {
      * 影 {@code i} の横・縦のずれ・ぼかし・広がり（px。ぼかしは 0 以上）を {@code out[0..3]} へ書く。% は 0 を基準にする（以前の描画の読みと
      * 同じ）。
      */
-    public void lengths(int i, float vw, float vh, float fontPx, float rootFontPx, float[] out) {
+    public void lengths(int i, float[] out) {
         Shadow s = shadows.get(i);
-        out[0] = s.x.paintPx(0, vw, vh, fontPx, rootFontPx);
-        out[1] = s.y.paintPx(0, vw, vh, fontPx, rootFontPx);
-        out[2] = Math.max(0, s.blur.paintPx(0, vw, vh, fontPx, rootFontPx));
-        out[3] = s.spread.paintPx(0, vw, vh, fontPx, rootFontPx);
+        out[0] = s.x.resolve(0);
+        out[1] = s.y.resolve(0);
+        out[2] = Math.max(0, s.blur.resolve(0));
+        out[3] = s.spread.resolve(0);
     }
 
     /** 影 {@code i} の色（ARGB）。色の無い影と {@code currentcolor} は要素の色 {@code current}。 */

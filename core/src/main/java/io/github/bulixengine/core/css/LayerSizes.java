@@ -35,13 +35,13 @@ public final class LayerSizes {
         }
 
         /** 書いた幅を、配置領域の幅 {@code base}（% の基準）・ビューポート・書体の大きさで解いた px（{@code auto} なら NaN）。 */
-        public float widthPx(float base, float vw, float vh, float fontPx, float rootFontPx) {
-            return width == null ? Float.NaN : width.paintPx(base, vw, vh, fontPx, rootFontPx);
+        public float widthPx(float base) {
+            return width == null ? Float.NaN : width.resolve(base);
         }
 
         /** 書いた高さを解いた px（{@code base} は配置領域の高さ。{@code auto} なら NaN）。 */
-        public float heightPx(float base, float vw, float vh, float fontPx, float rootFontPx) {
-            return height == null ? Float.NaN : height.paintPx(base, vw, vh, fontPx, rootFontPx);
+        public float heightPx(float base) {
+            return height == null ? Float.NaN : height.resolve(base);
         }
 
         /**
@@ -50,7 +50,7 @@ public final class LayerSizes {
          * グラデーションは全て NaN）。HTML の箱の層（{@code LayerTileSize}）と SVG の要素のマスクの層（{@code SvgMaskLayers}）が同じ 1 か所で
          * 決める（M9-3B ②）。
          */
-        public float[] tile(float areaW, float areaH, float natW, float natH, float natRatio, float vw, float vh, float fontPx, float rootFontPx) {
+        public float[] tile(float areaW, float areaH, float natW, float natH, float natRatio) {
             boolean ratio = natRatio > 0;
             if (auto()) return defaultSize(Float.NaN, Float.NaN, natW, natH, natRatio, areaW, areaH);
             if (fit != Fit.LENGTH) {
@@ -63,8 +63,8 @@ public final class LayerSizes {
                 }
                 return new float[]{w, h};
             }
-            float w = hasWidth() ? widthPx(areaW, vw, vh, fontPx, rootFontPx) : Float.NaN;
-            float h = hasHeight() ? heightPx(areaH, vw, vh, fontPx, rootFontPx) : Float.NaN;
+            float w = hasWidth() ? widthPx(areaW) : Float.NaN;
+            float h = hasHeight() ? heightPx(areaH) : Float.NaN;
             return defaultSize(w, h, natW, natH, natRatio, areaW, areaH);
         }
     }

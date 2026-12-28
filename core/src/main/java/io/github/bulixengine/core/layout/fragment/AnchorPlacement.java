@@ -70,7 +70,7 @@ final class AnchorPlacement {
         var fb = st.rare.positionTryFallbacks;
         boolean retries = fb != null && !fb.isNone();
         if (retries) {
-            List<AnchorSpec> cands = AnchorTry.fallbacks(fb, base, s.positionTryRules(), st, cbW, f, s);
+            List<AnchorSpec> cands = AnchorTry.fallbacks(fb, base, cbW, f);
             PositionTryOrder order = st.rare.positionTryOrder;
             if (order == null || order == PositionTryOrder.NORMAL) {
                 if (!win.fits) {
@@ -99,8 +99,7 @@ final class AnchorPlacement {
         float[] m = sp.margins();
         boolean flipped = m[TOP] != g.mT || m[RIGHT] != g.mR || m[BOTTOM] != g.mB || m[LEFT] != g.mL;
         float x = LayoutUnit.snap(win.x), y = LayoutUnit.snap(win.y);
-        // 余白は描画の出口へ物理の辺で渡す
-        return new PlacedFragment(frag, x, y, flipped ? WritingModeConverter.physicalEdges(wm, m[TOP], m[RIGHT], m[BOTTOM], m[LEFT]) : null,
+        return new PlacedFragment(frag, x, y, flipped ? Edges.of(m[TOP], m[RIGHT], m[BOTTOM], m[LEFT]) : null,
                 follow(c, sp, x, y, frag.width, frag.height, retries), p.path());
     }
 
@@ -365,13 +364,13 @@ final class AnchorPlacement {
 
     /** 長さの値の px（{@code ref} は % の基準）。 */
     private static float px(Ctx c, AnchorSpec.Value v, float ref) {
-        if (v instanceof AnchorSpec.StyleLength l) return c.st.boxPx(l.len(), ref, c.s.viewportW(), c.s.viewportH());
+        if (v instanceof AnchorSpec.StyleLength l) return c.st.boxPx(l.len(), ref);
         if (v instanceof AnchorSpec.RuleLength l) return resolve(c, l.len(), ref);
         return 0;
     }
 
     private static float resolve(Ctx c, LengthResolver.CompiledLength len, float ref) {
-        return len.resolve(ref, c.s.viewportW(), c.s.viewportH(), c.st.inherited.fontSize, c.st.inherited.rootFontSizePx);
+        return len.resolve(ref);
     }
 
     private static float toBorderBox(float v, float deco, boolean borderBox) {

@@ -115,8 +115,8 @@ class TypedInheritanceTest {
         ComputedStyle child = resolve("p", "p { font-weight: 700; }", parent); // 継承群を組み直す（式の表を写す）
         assertNotSame(parent.typed().inherited, child.typed().inherited);
         InheritedStyle in = child.typed().inherited;
-        assertEquals(3f, CssLength.resolve(in.letterSpacing, in.exprs, 0, 16, 16, 800, 600), 1e-4f);
-        assertEquals(8f, CssLength.resolve(in.textIndent, in.exprs, 0, 16, 16, 800, 600), 1e-4f);
+        assertEquals(3f, CssLength.resolve(in.letterSpacing, in.exprs, 0), 1e-4f);
+        assertEquals(8f, CssLength.resolve(in.textIndent, in.exprs, 0), 1e-4f);
         assertEquals(3f, in.fontStyleSpec.letterSpacingPx(), 1e-4f, "書体の指定も写した字間で組む");
     }
 
@@ -145,13 +145,15 @@ class TypedInheritanceTest {
     }
 
     @Test
-    void viewportDependenceIsInheritedWithTheValues() {
+    void viewportDependenceStaysWithTheDeclaringElement() {
         ComputedStyle plain = resolve("section", "section { color: red; }", null);
         assertFalse(resolve("p", "p { width: 5px; }", plain).usesViewportUnits());
 
         ComputedStyle spacing = resolve("section", "section { letter-spacing: 2vw; }", null);
         assertTrue(spacing.usesViewportUnits());
-        assertTrue(resolve("p", "p { width: 5px; }", spacing).usesViewportUnits(), "継承した字間がビューポートの単位");
+        ComputedStyle spaced = resolve("p", "p { width: 5px; }", spacing);
+        assertFalse(spaced.usesViewportUnits(), "継いだ字間は px（変わったら、親の変化として継ぎ直す。M9-9A）");
+        assertEquals(16f, spaced.typed().inherited.fontStyleSpec.letterSpacingPx(), 1e-4f);
 
         ComputedStyle custom = resolve("section", "section { --gap: 3vh; }", null);
         ComputedStyle child = resolve("p", "p { width: 5px; }", custom);

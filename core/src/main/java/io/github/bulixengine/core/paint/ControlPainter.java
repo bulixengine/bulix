@@ -43,13 +43,13 @@ final class ControlPainter {
      */
     void drawSceneElement(OpList elements, SceneLayer box, String id, int color, int fallbackRadius, ItemProps partsEvents,
                           BorderSpec border, RenderMeta innerMeta, int transDur, AnimationSpec colorBgAnim) {
-        float innerX = decor.bounds.px() + border.bwLeft() + box.pL;
-        float innerY = decor.bounds.py() + border.bwTop() + box.pT;
-        float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight() - box.pL - box.pR);
-        float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom() - box.pT - box.pB);
-        if ((box.pL != 0 || box.pT != 0 || box.pR != 0 || box.pB != 0) && innerMeta.borderRadii() != null && innerMeta.borderRadii().hasRadius()) {
+        float innerX = decor.bounds.px() + border.bwLeft() + box.pL();
+        float innerY = decor.bounds.py() + border.bwTop() + box.pT();
+        float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight() - box.pL() - box.pR());
+        float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom() - box.pT() - box.pB());
+        if ((box.pL() != 0 || box.pT() != 0 || box.pR() != 0 || box.pB() != 0) && innerMeta.borderRadii() != null && innerMeta.borderRadii().hasRadius()) {
             innerMeta = new RenderMeta(innerMeta.clipRect(), contentRadii(innerMeta.borderRadii(), box), innerMeta.circleBorder(), innerMeta.fontHeight(),
-                    innerMeta.baseline(), innerMeta.lineHeight(), innerMeta.originX(), innerMeta.originY(), innerMeta.interactiveState(), innerMeta.roundedBorder());
+                    innerMeta.baseline(), innerMeta.originX(), innerMeta.originY(), innerMeta.interactiveState(), innerMeta.roundedBorder());
         }
 
         // 3D のビューポートは描画器が Scene3DWorld を引く番号（節の番号）、拡張の描き手を持つ要素は描き手と属性の写し（M6f-5C）。
@@ -88,13 +88,13 @@ final class ControlPainter {
 
         // 置換の中身は内容の箱に置く（padding の内側。CSS Images 3 §5.5 の object-fit・object-position も内容の箱で解く）。以前は枠の内側に
         // 置き、padding のある img は中身が padding の上に広がった（WPT の object-fit-*-png/svg）。角は padding の分だけ小さくする
-        float innerX = decor.bounds.px() + border.bwLeft() + box.pL;
-        float innerY = decor.bounds.py() + border.bwTop() + box.pT;
-        float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight() - box.pL - box.pR);
-        float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom() - box.pT - box.pB);
-        if ((box.pL != 0 || box.pT != 0 || box.pR != 0 || box.pB != 0) && innerMeta.borderRadii() != null && innerMeta.borderRadii().hasRadius()) {
+        float innerX = decor.bounds.px() + border.bwLeft() + box.pL();
+        float innerY = decor.bounds.py() + border.bwTop() + box.pT();
+        float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight() - box.pL() - box.pR());
+        float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom() - box.pT() - box.pB());
+        if ((box.pL() != 0 || box.pT() != 0 || box.pR() != 0 || box.pB() != 0) && innerMeta.borderRadii() != null && innerMeta.borderRadii().hasRadius()) {
             innerMeta = new RenderMeta(innerMeta.clipRect(), contentRadii(innerMeta.borderRadii(), box), innerMeta.circleBorder(), innerMeta.fontHeight(),
-                    innerMeta.baseline(), innerMeta.lineHeight(), innerMeta.originX(), innerMeta.originY(), innerMeta.interactiveState(), innerMeta.roundedBorder());
+                    innerMeta.baseline(), innerMeta.originX(), innerMeta.originY(), innerMeta.interactiveState(), innerMeta.roundedBorder());
         }
 
         // SVG は固有サイズ（viewBox）の縦横比で、描く大きさのビットマップにしてから置く。文書は箱の組み立てがビューの画像の読み方から
@@ -128,8 +128,8 @@ final class ControlPainter {
     /** 枠の内側の角 {@code c} から padding を引いた内容の箱の角（横は左右、縦は上下の padding。CSS Backgrounds 3 §5.2）。 */
     private static Corners contentRadii(Corners c, SceneLayer box) {
         return Corners.ofEllipses(
-                new int[]{Math.round(c.topLeft() - box.pL), Math.round(c.topRight() - box.pR), Math.round(c.bottomRight() - box.pR), Math.round(c.bottomLeft() - box.pL)},
-                new int[]{Math.round(c.topLeftV() - box.pT), Math.round(c.topRightV() - box.pT), Math.round(c.bottomRightV() - box.pB), Math.round(c.bottomLeftV() - box.pB)});
+                new int[]{Math.round(c.topLeft() - box.pL()), Math.round(c.topRight() - box.pR()), Math.round(c.bottomRight() - box.pR()), Math.round(c.bottomLeft() - box.pL())},
+                new int[]{Math.round(c.topLeftV() - box.pT()), Math.round(c.topRightV() - box.pT()), Math.round(c.bottomRightV() - box.pB()), Math.round(c.bottomLeftV() - box.pB())});
     }
 
     /** インライン {@code <svg>}。内容は SVG の木から描く画素にして、画像と同じ経路で置く。 */
@@ -288,15 +288,14 @@ final class ControlPainter {
                                      BorderSpec border, RenderMeta baseMeta, float rOff,
                                      int transDur, AnimationSpec colorBgAnim, List<BoxDecorations.Shadow> shadows) {
         SceneLayer legend = PaintSupport.renderedLegend(box, null);
-        float shift = legend == null ? 0 : Math.max(0, (legend.h - box.bT) / 2);
+        float shift = legend == null ? 0 : Math.max(0, (legend.h - box.bT()) / 2);
         decor.withBounds(box, decor.bounds.px(), decor.bounds.py() + shift, box.w, Math.max(0, box.h - shift), false,
                 () -> decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy,
                         partsEvents, passiveBorderEvents, border, baseMeta, rOff, transDur, colorBgAnim, shadows));
     }
 
-    /** 箱の {@code object-position} を要素の字の大きさとビューポートで解いた置き場所（M9-3B ②）。 */
+    /** 箱の {@code object-position} を解いた置き場所（M9-3B ②）。 */
     private ObjectPosition objectPosition(SceneLayer box) {
-        return ObjectPosition.of(box.style.typed().visual.objectPosition, decor.rootW(), decor.rootH(),
-                box.style.fontSizePx(), box.style.rootFontSizePx());
+        return ObjectPosition.of(box.style.typed().visual.objectPosition);
     }
 }

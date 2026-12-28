@@ -123,23 +123,22 @@ public final class TestBoxes {
         public float y() { return y; }
         public float w() { return layer.w; }
         public float h() { return layer.h; }
-        public float bT() { return layer.bT; }
-        public float bR() { return layer.bR; }
-        public float bB() { return layer.bB; }
-        public float bL() { return layer.bL; }
-        public float pT() { return layer.pT; }
-        public float pR() { return layer.pR; }
-        public float pB() { return layer.pB; }
-        public float pL() { return layer.pL; }
-        public float mT() { return layer.mT; }
-        public float mR() { return layer.mR; }
-        public float mB() { return layer.mB; }
-        public float mL() { return layer.mL; }
+        public float bT() { return layer.bT(); }
+        public float bR() { return layer.bR(); }
+        public float bB() { return layer.bB(); }
+        public float bL() { return layer.bL(); }
+        public float pT() { return layer.pT(); }
+        public float pR() { return layer.pR(); }
+        public float pB() { return layer.pB(); }
+        public float pL() { return layer.pL(); }
+        public float mT() { return layer.mT(); }
+        public float mR() { return layer.mR(); }
+        public float mB() { return layer.mB(); }
+        public float mL() { return layer.mL(); }
         public boolean isScrollContainer() { return layer.isScrollContainer(); }
         public boolean isCollapsedTable() { return layer.isCollapsedTable(); }
         public float scrollWidth() { return layer.scrollWidth; }
         public float scrollHeight() { return layer.scrollHeight; }
-        public float lineHeightPx() { return layer.lineHeight; }
         public boolean isAbsolute() { return layer.isAbsolute(); }
         /** 書字方向の根（座標の写し方が親の内容と違い、自分の書字方向で組んだ箱。M8-2）か。 */
         public boolean isWritingRoot() { return layer.box != null && layer.box.orthogonal != 0; }

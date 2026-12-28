@@ -44,7 +44,7 @@ public final class LayoutMetrics {
         StyleFacts facts = style.facts();
         return switch (facts.lineHeightKind) {
             case ComputedStyle.LH_PX -> LayoutUnit.snap(facts.lineHeightValue);
-            case ComputedStyle.LH_PERCENT, ComputedStyle.LH_EM, ComputedStyle.LH_NUMBER -> LayoutUnit.snap(facts.lineHeightValue * font.fontSizePx());
+            case ComputedStyle.LH_NUMBER -> LayoutUnit.snap(facts.lineHeightValue * font.fontSizePx());
             default -> LayoutUnit.snap(face.normalLineHeight(font));
         };
     }

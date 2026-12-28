@@ -185,7 +185,7 @@ final class OutOfFlow {
     private static float inset(Style st, long v, float base, LayoutSession s) {
         if (!CssLength.isDeclared(v) || CssLength.isAuto(v) || CssLength.isKeyword(v)) return Float.NaN;
         if (CssLength.hasPercent(v, st.box.exprs) && !Float.isFinite(base)) return Float.NaN;
-        return LayoutUnit.snap(st.boxPx(v, Float.isFinite(base) ? base : 0, s.viewportW(), s.viewportH()));
+        return LayoutUnit.snap(st.boxPx(v, Float.isFinite(base) ? base : 0));
     }
 
     /**

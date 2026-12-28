@@ -23,25 +23,24 @@ public final class TransformMix {
     /** 解いた列の関数の種類（欄 0。{@link PoseScratch} も読む）。 */
     static final int TRANSLATE = 0, SCALE = 1, ROTATE = 2, ROTATE3D = 3, SKEW = 4, MATRIX = 5;
 
-    /** 関数の列 {@code t}（null・{@code none} は恒等）を、文脈 {@code ctx}（箱の大きさ・ビューポート・字の大きさ）で解いた列にする。 */
+    /** 関数の列 {@code t}（null・{@code none} は恒等）を、箱の大きさ {@code ctx} で解いた列にする。 */
     public static double[] resolve(TransformList t, Transforms.Context ctx) {
         if (TransformList.isNone(t) || t.size() == 0) return EMPTY;
         double[] out = new double[t.size() * STRIDE];
         for (int i = 0, n = t.size(); i < n; i++) {
-            resolveFunction(t, i, ctx.boxW(), ctx.boxH(), ctx.rootW(), ctx.rootH(), ctx.fontSize(), ctx.rootFontSize(), out, i * STRIDE);
+            resolveFunction(t, i, ctx.boxW(), ctx.boxH(), out, i * STRIDE);
         }
         return out;
     }
 
-    /** 関数の列 {@code t} の {@code i} 番目を、箱の大きさ・ビューポート・字の大きさで解いて {@code out} の位置 {@code o} へ書く（確保しない）。 */
-    static void resolveFunction(TransformList t, int i, float boxW, float boxH, float rootW, float rootH, float fontSize, float rootFontSize,
-                                double[] out, int o) {
+    /** 関数の列 {@code t} の {@code i} 番目を、箱の大きさで解いて {@code out} の位置 {@code o} へ書く（確保しない）。 */
+    static void resolveFunction(TransformList t, int i, float boxW, float boxH, double[] out, int o) {
         java.util.Arrays.fill(out, o, o + STRIDE, 0);
         switch (t.op(i)) {
             case TRANSLATE -> {
                 out[o] = TRANSLATE;
-                out[o + 1] = t.x(i, boxW, rootW, rootH, fontSize, rootFontSize);
-                out[o + 2] = t.y(i, boxH, rootW, rootH, fontSize, rootFontSize);
+                out[o + 1] = t.x(i, boxW);
+                out[o + 2] = t.y(i, boxH);
             }
             case SCALE -> {
                 out[o] = SCALE;

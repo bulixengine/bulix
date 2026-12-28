@@ -13,27 +13,18 @@ public record RenderMeta(
         CircleBorderSpec circleBorder,
         float fontHeight,
         float baseline,
-        float lineHeight,
         float originX,
         float originY,
         boolean interactiveState,
         RoundedBorderSpec roundedBorder
 ) {
 
-    public RenderMeta(ClipRect clipRect, Corners borderRadii, CircleBorderSpec circleBorder,
-                      float fontHeight, float baseline, float lineHeight,
-                      float originX, float originY, boolean interactiveState) {
-        this(clipRect, borderRadii, circleBorder, fontHeight, baseline, lineHeight,
-                originX, originY, interactiveState, null);
-    }
-
     /**
      * 行の情報を持たない要素（テキスト以外）のための短縮形。
      */
     public RenderMeta(ClipRect clipRect, Corners borderRadii, CircleBorderSpec circleBorder,
                       float fontHeight, float originX, float originY, boolean interactiveState) {
-        this(clipRect, borderRadii, circleBorder, fontHeight, 0.0f, 0.0f,
-                originX, originY, interactiveState);
+        this(clipRect, borderRadii, circleBorder, fontHeight, 0.0f, originX, originY, interactiveState, null);
     }
 
     public static final RenderMeta EMPTY = new RenderMeta(null, null, null, 16.0f, 0.5f, 0.5f, false);
@@ -43,8 +34,7 @@ public record RenderMeta(
      */
     public RenderMeta withBaseline(float b) {
         if (Float.isNaN(b) || b == baseline) return this;
-        return new RenderMeta(clipRect, borderRadii, circleBorder, fontHeight, b, lineHeight, originX, originY, interactiveState,
-                roundedBorder);
+        return new RenderMeta(clipRect, borderRadii, circleBorder, fontHeight, b, originX, originY, interactiveState, roundedBorder);
     }
 
     /**

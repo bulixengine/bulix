@@ -105,11 +105,11 @@ class StyleSharingTest {
     }
 
     @Test
-    void resolveUsesTheElementFontSizeAndRoot() {
-        Style s = Style.of(cs(20f, "width", "2em", "margin-left", "10%", "padding-top", "calc(1em + 4px)"), null);
-        assertEquals(40f, s.resolve(s.box.width, s.box.exprs, 100f, 800f, 600f), 0f);
-        assertEquals(10f, s.resolve(s.box.marginLeft, s.box.exprs, 100f, 800f, 600f), 0f);
-        assertEquals(24f, s.resolve(s.box.paddingTop, s.box.exprs, 100f, 800f, 600f), 0f);
+    void lengthsResolveAgainstThePercentBase() {
+        Style s = Style.of(cs(20f, "width", "40px", "margin-left", "10%", "padding-top", "calc(20px + 4px)"), null);
+        assertEquals(40f, s.boxPx(s.box.width, 100f), 0f);
+        assertEquals(10f, s.boxPx(s.box.marginLeft, 100f), 0f);
+        assertEquals(24f, s.boxPx(s.box.paddingTop, 100f), 0f);
     }
 
     @Test

@@ -300,16 +300,16 @@ public final class AtRuleProcessor {
     private static double parseLength(String v) {
         List<CssSyntax.ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(v));
         if (values.size() != 1) return Double.NaN;
-        LengthResolver.Metrics m = LengthResolver.Metrics.of(Float.NaN, Float.NaN, Float.NaN, 16f, 16f);
+        UnitBasis basis = UnitBasis.initial(Float.NaN, Float.NaN);
         if (values.getFirst() instanceof CssSyntax.Function f) {
-            LengthResolver.Quantity q = CssMath.evaluate(f, m);
+            LengthResolver.Quantity q = CssMath.evaluate(f, CssMath.Env.of(basis));
             return q != null && q.dimension() == LengthResolver.Dimension.LENGTH ? q.value() : Double.NaN;
         }
         Token t = CssSyntax.tokenOf(values.getFirst());
         if (t == null) return Double.NaN;
         if (t.type() == CssSyntax.Type.NUMBER) return t.number() == 0 ? 0 : Double.NaN;
         if (t.type() != CssSyntax.Type.DIMENSION) return Double.NaN;
-        return LengthResolver.toPixels((float) t.number(), t.unit(), m);
+        return (float) LengthUnits.px(t.number(), t.unit(), basis);
     }
 
     private static double parseRatio(String v) {

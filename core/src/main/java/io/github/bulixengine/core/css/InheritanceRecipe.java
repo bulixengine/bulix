@@ -31,7 +31,7 @@ final class InheritanceRecipe {
     /** 継承する 2 群のうち宣言のある群（{@link StyleProperties#GROUP_INHERITED} と {@link StyleProperties#GROUP_INHERITED_PAINT}）。 */
     final int groupMask;
     final boolean declaresFontSize;
-    /** 宣言のどれかがビューポート基準か（継承した群の分は群が答える）。 */
+    /** 宣言のどれかがビューポート基準か（継いだ値は、親が解き直されて px が変わったときに継ぎ直すので数えない）。 */
     final boolean viewport;
     /** {@code inherit} などで親から受け取った継承しない値の添字（無ければ null。M8-24）。 */
     private final java.util.BitSet taken;

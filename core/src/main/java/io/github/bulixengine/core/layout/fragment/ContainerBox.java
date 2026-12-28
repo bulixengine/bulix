@@ -132,7 +132,7 @@ final class ContainerBox {
             if (!docRoot()) up = OutOfFlow.withEscaped(sp.up(), placed); // 置いた箱の中の fixed も上へ渡す
         }
         if (lp != null) placed = OutsideMarker.prepend(lp.frag(), placed); // legend は置いた断片として持つ（流れの外と同じく border-box 基準）
-        return s.fragment(node, space, width, h).marginLeft(marginLeft).ownBlockMargins(g).inset(insetLeft(), insetTop())
+        return s.fragment(node, space, width, h).box(g, marginLeft).inset(insetLeft(), insetTop())
                 .flow(flow).lines(lines).placed(placed).pending(up);
     }
 

@@ -11,6 +11,7 @@ import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.layout.fragment.TableBorders;
+import io.github.bulixengine.core.layout.fragment.UsedEdges;
 import io.github.bulixengine.core.paint.model.ClipShape;
 
 /**
@@ -130,14 +131,14 @@ public final class SceneLayer {
     private final String generatedKey;
     public final ComputedStyle style;
     public final Display display;
-    public final float bT, bR, bB, bL, pT, pR, pB, pL, mT, mR, mB, mL;
-    public final float[] collapsedBorders;
+    /** 使った縁（物理の辺）。断片か行の箱の分が持つ値を写すだけで、縁の無い層は {@link UsedEdges#NONE}（M9-9A 手順 3）。 */
+    public final UsedEdges edges;
     /**
      * 枠線を重ねる表の描く形（{@link CollapsedBorders}。M8-9 ④）: 格子の辺ごとに勝った枠線の片。表の層だけが持ち（他は null）、子のブロックの段の
-     * 後に描く。セルと表は自分の枠線を描かない（{@link #collapsedBorders} は整形の縁）。
+     * 後に描く。セルと表は自分の枠線を描かない（{@link #collapsesBorders}）。
      */
     public final CollapsedBorders tableBorders;
-    public final float scrollWidth, scrollHeight, lineHeight;
+    public final float scrollWidth, scrollHeight;
     /**
      * 断片の到達範囲（{@link io.github.bulixengine.core.layout.fragment.ScrollableOverflow#of} の値。断片の軸。求めなかった層は null）。
      * 層を使い回すとき、親が到達範囲を求め直しても使い回した子の中へ下りない（段組の列のように親の断片だけが毎フレーム新しくなる流れ）。
@@ -179,9 +180,7 @@ public final class SceneLayer {
                Transform2D transform, ClipShape clip, ClipShape corners, LayerEffects effects, StickyConstraint sticky,
                DrawOps ops, SceneChildren children, BoxNode box, LayoutFragment frag, HtmlNode node,
                ComputedStyle style, Display display,
-               float bT, float bR, float bB, float bL, float pT, float pR, float pB, float pL,
-               float mT, float mR, float mB, float mL, float[] collapsedBorders, CollapsedBorders tableBorders,
-               float scrollWidth, float scrollHeight, float lineHeight, float[] reach,
+               UsedEdges edges, CollapsedBorders tableBorders, float scrollWidth, float scrollHeight, float[] reach,
                SceneRun[] runs, AnchorScroll follow,
                StackingKind stackingKind, int zIndex, int flags, int propagatedLayers, OofRoute[] routes, SceneEmitter opsFrom) {
         this.nodeId = node != null && box != null ? box.number : 0;
@@ -204,14 +203,10 @@ public final class SceneLayer {
         this.generatedKey = node == null && box != null && box.generated() ? SceneNodes.keyOf(box) : null;
         this.style = style;
         this.display = display;
-        this.bT = bT; this.bR = bR; this.bB = bB; this.bL = bL;
-        this.pT = pT; this.pR = pR; this.pB = pB; this.pL = pL;
-        this.mT = mT; this.mR = mR; this.mB = mB; this.mL = mL;
-        this.collapsedBorders = collapsedBorders;
+        this.edges = edges;
         this.tableBorders = tableBorders;
         this.scrollWidth = scrollWidth;
         this.scrollHeight = scrollHeight;
-        this.lineHeight = lineHeight;
         this.reach = reach;
         this.follow = follow;
         this.stackingKind = stackingKind;
@@ -378,14 +373,10 @@ public final class SceneLayer {
         this.generatedKey = src.generatedKey;
         this.style = src.style;
         this.display = src.display;
-        this.bT = src.bT; this.bR = src.bR; this.bB = src.bB; this.bL = src.bL;
-        this.pT = src.pT; this.pR = src.pR; this.pB = src.pB; this.pL = src.pL;
-        this.mT = src.mT; this.mR = src.mR; this.mB = src.mB; this.mL = src.mL;
-        this.collapsedBorders = src.collapsedBorders;
+        this.edges = src.edges;
         this.tableBorders = src.tableBorders;
         this.scrollWidth = src.scrollWidth;
         this.scrollHeight = src.scrollHeight;
-        this.lineHeight = src.lineHeight;
         this.reach = src.reach;
         this.follow = src.follow;
         this.stackingKind = src.stackingKind;
@@ -457,7 +448,7 @@ public final class SceneLayer {
     /**
      * 段組の列で切り出した断片 {@code f} の、物理の辺 {上, 右, 下, 左} ごとの「残す」印（1 は残す、0 は切り口。{@code box-decoration-break: slice}）。
      * 前の断片から続く（{@code resumed}）なら論理の上の辺、次の断片へ続く（{@code continues}）なら論理の下の辺が切り口で、描画の出口が書字方向に
-     * 従って物理の辺へ写す（M8-8 ⑤: 以前は断片が写した）。切り出した断片でなければ null。切り口の枠線・パディング・余白・角丸を落とすのに読む。
+     * 従って物理の辺へ写す（M8-8 ⑤: 以前は断片が写した）。切り出した断片でなければ null。切り口の角丸を落とすのに読む（縁は断片が落としてある。{@link UsedEdges}）。
      */
     public static float[] sliceKeep(LayoutFragment f) {
         io.github.bulixengine.core.layout.fragment.BreakToken k = f == null || f.space == null ? null : f.space.breakToken();
@@ -547,6 +538,25 @@ public final class SceneLayer {
     }
     public boolean isCollapsedTable() { return (flags & FLAG_COLLAPSED_TABLE) != 0; }
 
+    /** 枠線を重ねる表か、そのセルか（枠線は表の層の {@link #tableBorders} が描く）。 */
+    public boolean collapsesBorders() { return isCollapsedTable() || frag != null && frag.space.usedBorders() != null; }
+
+    /** 使った縁（{@link #edges}）を持つ層か: 箱の断片を持つか、行に出たインラインの箱。{@code <br>} や、中身がブロックか float だけのインラインは持たない。 */
+    public boolean hasUsedEdges() { return frag != null || ops().runCount() > 0; }
+
+    public float bT() { return edges.bT(); }
+    public float bR() { return edges.bR(); }
+    public float bB() { return edges.bB(); }
+    public float bL() { return edges.bL(); }
+    public float pT() { return edges.pT(); }
+    public float pR() { return edges.pR(); }
+    public float pB() { return edges.pB(); }
+    public float pL() { return edges.pL(); }
+    public float mT() { return edges.mT(); }
+    public float mR() { return edges.mR(); }
+    public float mB() { return edges.mB(); }
+    public float mL() { return edges.mL(); }
+
     public DomValues values() {
         return box != null ? box.values : DomValues.NONE;
     }
@@ -566,7 +576,7 @@ public final class SceneLayer {
      * 決める: {@link LayoutFragment#hasNoContent}）。行・行グループの背景もこのセルの中には描かない（{@code TablePartBackground}）。
      */
     public boolean isEmptyCellHidden() {
-        if (display == null || display.inner() != Display.Inner.TABLE_CELL || collapsedBorders != null || frag == null) return false;
+        if (display == null || display.inner() != Display.Inner.TABLE_CELL || frag == null || collapsesBorders()) return false;
         if (style == null || style.typed().inheritedPaint.emptyCells != io.github.bulixengine.core.css.model.PropertyKeywords.EmptyCells.HIDE) return false;
         return frag.hasNoContent();
     }

@@ -56,11 +56,11 @@ public final class CssGradient {
          * 1 つ目（{@code second} なら 2 つ目）の位置を線上の割合にする。% はそのまま、円錐の角度は読んだときに割合にしてあり、長さは線の長さ
          * {@code length} で割る（0 以下なら 0）。
          */
-        public float fraction(boolean second, float length, float vw, float vh, float fontPx, float rootFontPx) {
+        public float fraction(boolean second, float length) {
             CompiledLength p = second ? position2 : position;
             if (p.unit() == LengthResolver.Unit.PERCENT) return p.value() / 100f;
             if (length <= 0) return 0;
-            return p.paintPx(length, vw, vh, fontPx, rootFontPx) / length;
+            return p.resolve(length) / length;
         }
     }
 
@@ -101,9 +101,9 @@ public final class CssGradient {
                                  LayerPositions.Position center, List<ColorStop> stops, boolean repeating,
                                  Interpolation space) implements Gradient {
         /** 明示した半径（横は幅 {@code w}、縦は高さ {@code h} に対する %）の px。円は横だけ。 */
-        public float[] radii(float w, float h, float vw, float vh, float fontPx, float rootFontPx) {
-            float rx = radiusX.paintPx(w, vw, vh, fontPx, rootFontPx);
-            return new float[]{rx, circle ? rx : radiusY.paintPx(h, vw, vh, fontPx, rootFontPx)};
+        public float[] radii(float w, float h) {
+            float rx = radiusX.resolve(w);
+            return new float[]{rx, circle ? rx : radiusY.resolve(h)};
         }
     }
 
@@ -330,7 +330,7 @@ public final class CssGradient {
     /** 1 語の角度（{@code 45deg}・{@code calc(1turn / 8)}・{@code 0}）を度にする。無限の式は 0（どの向きでもよい）。角度でなければ null。 */
     private static Double angleOf(List<ComponentValue> word) {
         if (word.size() == 1 && word.getFirst() instanceof CssSyntax.Function f) {
-            LengthResolver.Quantity q = CssMath.evaluate(f, LengthResolver.Metrics.of(1, 0, 0, 16, 16));
+            LengthResolver.Quantity q = CssMath.evaluate(f, CssMath.Env.PERCENT_AS_IS);
             if (q == null || q.dimension() != LengthResolver.Dimension.ANGLE) return null;
             return Double.isFinite(q.value()) ? q.value() : 0;
         }
@@ -435,7 +435,7 @@ public final class CssGradient {
         Double degrees = angleOf(t);
         if (degrees != null) return percent((float) (degrees / 3.6), text);
         if (v instanceof CssSyntax.Function f) {
-            LengthResolver.Quantity q = CssMath.evaluate(f, LengthResolver.Metrics.of(1, 0, 0, 16, 16));
+            LengthResolver.Quantity q = CssMath.evaluate(f, CssMath.Env.PERCENT_AS_IS);
             if (q != null && q.dimension() == LengthResolver.Dimension.ANGLE) return percent((float) (q.value() / 3.6), text);
             if (q != null && q.dimension() == LengthResolver.Dimension.PERCENT) return percent((float) q.value(), text);
         }

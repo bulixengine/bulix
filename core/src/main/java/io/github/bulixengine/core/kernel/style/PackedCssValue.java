@@ -1,7 +1,5 @@
 package io.github.bulixengine.core.kernel.style;
 
-import io.github.bulixengine.core.kernel.LayoutUnit;
-
 /**
  * CSS の宣言値を 64-bit の {@code long} 1 個で表す（文字列を持ち回らない）。
  *
@@ -21,7 +19,8 @@ public final class PackedCssValue {
     private PackedCssValue() {}
 
     public static final int K_NONE = 0, K_LENGTH = 1, K_NUMBER = 2, K_COLOR = 3, K_KEYWORD = 4, K_CALC = 5;
-    public static final int U_NONE = 0, U_PX = 1, U_PERCENT = 2, U_EM = 3, U_REM = 4, U_VW = 5, U_VH = 6, U_VMIN = 7, U_VMAX = 8;
+    /** 長さの単位。算出後に残るのは px と {@code %} だけ（ほかの単位は {@code css.LengthUnits} が px にする。M9-9A）。 */
+    public static final int U_NONE = 0, U_PX = 1, U_PERCENT = 2;
     public static final int FLAG_IMPORTANT = 1;
 
     /** 値が無い（宣言なし）。{@code long} の 0。 */
@@ -47,34 +46,9 @@ public final class PackedCssValue {
 
     public static float floatPayload(long v) { return Float.intBitsToFloat((int) v); }
 
-    /** 詰めた長さの単位の番号（{@code U_*}）ごとの単位（{@code U_NONE}・{@code U_PERCENT} は null）。名前は {@link CssUnits} の表から引く。 */
-    private static final CssUnits.Unit[] UNITS = {null, CssUnits.Unit.PX, null, CssUnits.Unit.EM, CssUnits.Unit.REM, CssUnits.Unit.VW,
-            CssUnits.Unit.VH, CssUnits.Unit.VMIN, CssUnits.Unit.VMAX};
-
-    /** 単位 {@code u} を詰めて持つ番号（{@code U_PX} ほか）。詰めて持たない単位（式で持つ）は {@code U_NONE}。 */
-    public static int unitCode(CssUnits.Unit u) {
-        for (int i = 1; i < UNITS.length; i++) if (UNITS[i] == u && u != null) return i;
-        return U_NONE;
-    }
-
-    /** 詰めた長さの単位の書き方（{@code px}・{@code %}・{@code em}…）。 */
-    public static String unitText(int code) {
-        if (code == U_PERCENT) return "%";
-        return code > 0 && code < UNITS.length ? UNITS[code].text : CssUnits.Unit.PX.text;
-    }
-
-    /** 長さを px に解く（K_LENGTH / K_NUMBER 用）。{@code vw} / {@code vh} はビューポートの幅・高さ（px）。K_CALC は呼び出し側が解く。 */
-    public static float resolveLength(long v, float percentBase, float fontSize, float rootFontSize, float vw, float vh) {
+    /** 長さ（K_LENGTH）を px に解く。{@code percentBase} は {@code %} の基準（px）。K_CALC は呼び出し側が解く。 */
+    public static float resolveLength(long v, float percentBase) {
         float f = floatPayload(v);
-        return switch (unit(v)) {
-            case U_PERCENT -> f * percentBase / 100f;
-            case U_EM -> LayoutUnit.snap(f * fontSize);
-            case U_REM -> LayoutUnit.snap(f * rootFontSize);
-            case U_VW -> f * vw / 100f;
-            case U_VH -> f * vh / 100f;
-            case U_VMIN -> Math.min(vw, vh) * f / 100f;
-            case U_VMAX -> Math.max(vw, vh) * f / 100f;
-            default -> f;
-        };
+        return unit(v) == U_PERCENT ? f * percentBase / 100f : f;
     }
 }

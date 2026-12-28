@@ -105,7 +105,7 @@ public final class DrawOpsBuilder {
     }
 
     /**
-     * 命令を末尾に足す。{@code line} なら {@code meta} のベースライン・行の高さを {@code baseline}・{@code lineHeight} で上書きする。
+     * 命令を末尾に足す。{@code line} なら {@code meta} のベースラインを {@code baseline} で上書きする。
      * {@code run} は命令を作った断片の番号（無ければ -1）で、座標・中身・行の値が断片と同じなら番号だけを持つ。
      * {@link ElementType#NODE} は節の錨の記録で、描く命令に数えない（M3b-4.30a。{@link DrawOps.Cursor#next} が飛ばす）。
      * 命令は {@code meta} が有るか付帯情報 {@code hints}（null 可。読むだけで変えない）が空でなければメタを持ち、無いメタの欄は
@@ -115,7 +115,7 @@ public final class DrawOpsBuilder {
     public void add(ElementType type, int flags, ImageFitMode fit, long key,
                     float x, float y, float w, float h, String text, int color, int bgColor, ItemContent content,
                     int radius, float opacity, float tx, float ty, float sx, float sy, float rot, int trans,
-                    AnimationSpec animDef, RenderMeta meta, Hints hints, boolean line, float baseline, float lineHeight, int run) {
+                    AnimationSpec animDef, RenderMeta meta, Hints hints, boolean line, float baseline, int run) {
         ensure(40);
         if (entries == starts.length) starts = Arrays.copyOf(starts, entries * 2);
         starts[entries++] = len;
@@ -126,7 +126,7 @@ public final class DrawOpsBuilder {
         int m = 0;
         a[start] = type.ordinal() | ((flags & 0xFF) << 8) | ((fit != null ? fit.ordinal() : 0) << 16);
         boolean hasMeta = meta != null || (hints != null && !hints.isEmpty());
-        boolean fromRun = line && hasMeta && sameAsRun(run, x, y, w, h, text, baseline, lineHeight);
+        boolean fromRun = line && hasMeta && sameAsRun(run, x, y, w, h, text, baseline);
         if (fromRun) {
             m |= DrawOps.HAS_RUN;
             a[p++] = run;
@@ -182,20 +182,19 @@ public final class DrawOpsBuilder {
         if (line && hasMeta && !fromRun) {
             m |= DrawOps.HAS_LINE;
             a[p++] = Float.floatToRawIntBits(baseline);
-            a[p++] = Float.floatToRawIntBits(lineHeight);
         }
         a[start + 1] = m;
         len = p;
     }
 
-    /** 断片 {@code run} と同じ座標・文字・行の値か（行の高さは断片の高さ）。 */
-    private boolean sameAsRun(int run, float x, float y, float w, float h, String text, float baseline, float lineHeight) {
+    /** 断片 {@code run} と同じ座標・文字・ベースラインか。 */
+    private boolean sameAsRun(int run, float x, float y, float w, float h, String text, float baseline) {
         if (run < 0 || run >= runs || text == null) return false;
         int q = run * DrawOps.RUN_WORDS;
         int[] d = data;
         if (d[q] != Float.floatToRawIntBits(x) || d[q + 1] != Float.floatToRawIntBits(y)
                 || d[q + 2] != Float.floatToRawIntBits(w) || d[q + 3] != Float.floatToRawIntBits(h)
-                || d[q + 4] != Float.floatToRawIntBits(baseline) || d[q + 3] != Float.floatToRawIntBits(lineHeight)) {
+                || d[q + 4] != Float.floatToRawIntBits(baseline)) {
             return false;
         }
         int t = d[q + 6];

@@ -94,7 +94,7 @@ final class FlexFlow implements FormattingEngine {
             float cmin = m.min, cmax = m.max;
             long fb = cst.flexGrid.flexBasis;
             if (row && Style.num(cst.flexGrid.flexShrink, 1) <= 0 && FlexLines.basisDefinite(cst, fb, Float.NaN)) {
-                float b = LayoutUnit.snap(cst.gridPx(fb, 0, s.viewportW(), s.viewportH()));
+                float b = LayoutUnit.snap(cst.gridPx(fb, 0));
                 b = Math.max(ig.hdec(), cst.facts.borderBox ? b : b + ig.hdec());
                 cmin = Math.max(cmin, b);
                 cmax = Math.max(cmax, b);
@@ -154,7 +154,7 @@ final class FlexFlow implements FormattingEngine {
             long fb = cst.flexGrid.flexBasis;
             float main;
             if (FlexLines.basisDefinite(cst, fb, limit)) {
-                float b = LayoutUnit.snap(cst.gridPx(fb, limit, s.viewportW(), s.viewportH()));
+                float b = LayoutUnit.snap(cst.gridPx(fb, limit));
                 main = Math.max(ig.vdec(), cst.facts.borderBox ? b : b + ig.vdec());
             } else {
                 main = CssLength.isAutoOrUndeclared(fb) ? ig.specifiedHeight(cst, limit, s) : Float.NaN;

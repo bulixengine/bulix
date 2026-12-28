@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** {@code transform} を宣言順に合成する {@link Transforms}（CSS Transforms 2 §6・§13）。 */
 public class TransformsTest {
-    private static final Context CTX = new Context(200f, 40f, 800f, 600f, 16f, 16f);
+    private static final Context CTX = new Context(200f, 40f);
     private static final float EPS = 0.001f;
 
     /** 4 つのプロパティの字句（どれも null 可）を合成した行列（宣言を読むのは算出値の {@code TransformList}）。 */
@@ -62,9 +62,9 @@ public class TransformsTest {
     }
 
     @Test
-    @DisplayName("em・rem・calc() の長さ")
-    void relativeLengths() {
-        assertTrs(trs("translate(2em, 1rem)"), 32f, 16f, 1f, 1f, 0f);
+    @DisplayName("絶対の単位・calc() の長さ")
+    void lengths() {
+        assertTrs(trs("translate(24pt, 1pc)"), 32f, 16f, 1f, 1f, 0f);
         assertTrs(trs("translateX(calc(10px + 5px))"), 15f, 0f, 1f, 1f, 0f);
     }
 

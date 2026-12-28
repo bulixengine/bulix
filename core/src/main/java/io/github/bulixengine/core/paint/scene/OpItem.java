@@ -56,7 +56,7 @@ public final class OpItem implements PaintItem {
     Corners radii;
     CircleBorderSpec circle;
     RoundedBorderSpec rounded;
-    float fontHeight, baseline, lineHeight, originX = 0.5f, originY = 0.5f;
+    float fontHeight, baseline, originX = 0.5f, originY = 0.5f;
     String parentId;
     long parentKey;
     float shadowBlur, skew;
@@ -98,7 +98,7 @@ public final class OpItem implements PaintItem {
     void clearMeta() {
         hasMeta = false;
         mf = 0;
-        fontHeight = 0f; baseline = 0f; lineHeight = 0f; originX = 0.5f; originY = 0.5f;
+        fontHeight = 0f; baseline = 0f; originX = 0.5f; originY = 0.5f;
     }
 
     /**
@@ -208,7 +208,6 @@ public final class OpItem implements PaintItem {
     @Override public RoundedBorderSpec roundedBorder() { return (mf & MetaWords.ROUNDED) != 0 ? rounded : null; }
     @Override public float fontHeight() { return fontHeight; }
     @Override public float baseline() { return baseline; }
-    @Override public float lineHeight() { return lineHeight; }
     @Override public float originX() { return originX; }
     @Override public float originY() { return originY; }
     @Override public boolean interactiveState() { return (mf & MetaWords.INTERACTIVE) != 0; }

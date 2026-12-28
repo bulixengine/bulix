@@ -53,7 +53,7 @@ final class SvgEffects {
     Layers begin(HtmlNode el, SvgRenderer.Style st, double[] ownBox, String clipValue, SvgRenderer.Style mask, int depth) {
         Matrix2D user = r.ctx.getTransform();
         Pixmap clip = null;
-        ClipPath cp = ClipPath.parse(clipValue);
+        ClipPath cp = ClipPath.parse(SvgUnits.computed(clipValue, r.units(st)));
         if (!ClipPath.isNone(cp)) {
             if (cp.reference() != null) {
                 HtmlNode target = r.ids.get(cp.reference());
@@ -94,7 +94,7 @@ final class SvgEffects {
             Matrix2D own = r.transformOf(cp, cpSt);
             if (own != null) t = t.multiply(own);
             r.paintInto(m, t, true, r.vpW, r.vpH, () -> r.renderChildren(cp, cpSt, depth));
-            ClipPath outer = ClipPath.parse(cpSt.local("clip-path"));
+            ClipPath outer = ClipPath.parse(SvgUnits.computed(cpSt.local("clip-path"), r.units(cpSt)));
             if (!ClipPath.isNone(outer)) {
                 Pixmap o = null;
                 if (outer.reference() != null) {
@@ -121,28 +121,27 @@ final class SvgEffects {
         };
         if (b == null) return null;
         float x = (float) b[0], y = (float) b[1], w = (float) (b[2] - b[0]), h = (float) (b[3] - b[1]);
-        float vw = (float) r.vpW, vh = (float) r.vpH, f = (float) r.fontSize(st), rf = 16f;
         Path2D p = new Path2D();
         switch (v.shape()) {
             case BOX -> p.rect(x, y, w, h);
             case INSET -> {
-                float[] d = v.inset(x, y, w, h, vw, vh, f, rf);
+                float[] d = v.inset(x, y, w, h);
                 insetPath(p, d);
             }
             case CIRCLE -> {
-                float[] d = v.circle(x, y, w, h, vw, vh, f, rf);
+                float[] d = v.circle(x, y, w, h);
                 if (d == null) return null;
                 p.ellipse(d[0], d[1], d[2], d[2], 0, 0, Math.PI * 2, false);
                 p.closePath();
             }
             case ELLIPSE -> {
-                float[] d = v.ellipse(x, y, w, h, vw, vh, f, rf);
+                float[] d = v.ellipse(x, y, w, h);
                 if (d == null) return null;
                 p.ellipse(d[0], d[1], d[2], d[3], 0, 0, Math.PI * 2, false);
                 p.closePath();
             }
             case POLYGON -> {
-                float[] d = v.polygon(x, y, w, h, vw, vh, f, rf);
+                float[] d = v.polygon(x, y, w, h);
                 p.moveTo(d[0], d[1]);
                 for (int i = 2; i + 1 < d.length; i += 2) p.lineTo(d[i], d[i + 1]);
                 p.closePath();
@@ -151,7 +150,7 @@ final class SvgEffects {
                 if (v.pathEdges() == null) return null;
                 edgesPath(p, v.pathEdges(), x, y);
             }
-            case SHAPE -> edgesPath(p, v.shapeEdges(x, y, w, h, vw, vh, f, rf), 0, 0);
+            case SHAPE -> edgesPath(p, v.shapeEdges(x, y, w, h), 0, 0);
         }
         return p;
     }
@@ -225,16 +224,16 @@ final class SvgEffects {
             if ((!userUnits || bboxContent) && (b == null || !(b[2] > b[0]) || !(b[3] > b[1]))) return m.bitmap();
             double x, y, w, h;
             if (userUnits) {
-                x = SvgSize.length(mk.getAttribute("x"), -0.1 * r.vpW, r.vpW, 16);
-                y = SvgSize.length(mk.getAttribute("y"), -0.1 * r.vpH, r.vpH, 16);
-                w = SvgSize.length(mk.getAttribute("width"), 1.2 * r.vpW, r.vpW, 16);
-                h = SvgSize.length(mk.getAttribute("height"), 1.2 * r.vpH, r.vpH, 16);
+                x = SvgUnits.length(mk.getAttribute("x"), -0.1 * r.vpW, r.vpW);
+                y = SvgUnits.length(mk.getAttribute("y"), -0.1 * r.vpH, r.vpH);
+                w = SvgUnits.length(mk.getAttribute("width"), 1.2 * r.vpW, r.vpW);
+                h = SvgUnits.length(mk.getAttribute("height"), 1.2 * r.vpH, r.vpH);
             } else {
                 double bw = b[2] - b[0], bh = b[3] - b[1];
-                x = b[0] + SvgSize.length(mk.getAttribute("x"), -0.1, 1, 16) * bw;
-                y = b[1] + SvgSize.length(mk.getAttribute("y"), -0.1, 1, 16) * bh;
-                w = SvgSize.length(mk.getAttribute("width"), 1.2, 1, 16) * bw;
-                h = SvgSize.length(mk.getAttribute("height"), 1.2, 1, 16) * bh;
+                x = b[0] + SvgUnits.length(mk.getAttribute("x"), -0.1, 1) * bw;
+                y = b[1] + SvgUnits.length(mk.getAttribute("y"), -0.1, 1) * bh;
+                w = SvgUnits.length(mk.getAttribute("width"), 1.2, 1) * bw;
+                h = SvgUnits.length(mk.getAttribute("height"), 1.2, 1) * bh;
             }
             if (!(w > 0) || !(h > 0)) return m.bitmap(); // 領域が空なら何も通さない
             m.setTransform(user);
