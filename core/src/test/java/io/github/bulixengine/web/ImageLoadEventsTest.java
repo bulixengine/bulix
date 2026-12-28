@@ -206,6 +206,23 @@ class ImageLoadEventsTest {
         }
     }
 
+    /** 頼んだ時にはもう分かっている結果も、作業スレッドの論理では、フレームを進めずに届く（不具合 56。背景の読み手が、要素が待ち始める前に読み終えた形）。 */
+    @Test
+    @Timeout(30)
+    void aWorkerViewHearsAResultKnownBeforeItWaits() throws InterruptedException {
+        CountDownLatch first = new CountDownLatch(1), second = new CountDownLatch(1);
+        try (View v = BulixEngine.html("<p>x").size(100, 100).workerThread().build()) {
+            for (CountDownLatch done : List.of(first, second)) {
+                v.post(w -> {
+                    HTMLImageElement pre = (HTMLImageElement) w.getDocument().createElement("img");
+                    pre.addEventListener("load", e -> done.countDown());
+                    pre.setSrc(data(7, 7));
+                }).join();
+                assertTrue(done.await(5, TimeUnit.SECONDS), done == first ? "1 枚目が届かない" : "寸法の分かっている 2 枚目が届かない");
+            }
+        }
+    }
+
     /** 読み終えた頁は止まる（画像の知らせが、次のフレームを求め続けない）。 */
     @Test
     void aPageWhoseImagesAreLoadedIsStill() {

@@ -164,8 +164,8 @@ public final class SceneLayer {
 
     /** 座標だけを替えた浅い複製を返す（同じ位置なら {@code this} を返す。部分木・まとまりの性質・控えは共有）。 */
     public SceneLayer withPosition(float nx, float ny) {
-        if (Float.floatToRawIntBits(x) == Float.floatToRawIntBits(nx)
-                && Float.floatToRawIntBits(y) == Float.floatToRawIntBits(ny)) {
+        if (Float.compare(x, nx) == 0
+                && Float.compare(y, ny) == 0) {
             return this;
         }
         return new SceneLayer(this, nx, ny, group, source, flags);

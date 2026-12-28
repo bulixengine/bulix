@@ -25,6 +25,6 @@ public record LineCut(String text, float x, float top, float width, float height
 
     @Override
     public int hashCode() {
-        return text.hashCode() * 31 + Float.floatToIntBits(x);
+        return text.hashCode() * 31 + Float.hashCode(x);
     }
 }

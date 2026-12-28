@@ -20,7 +20,7 @@ import java.util.List;
  * {@code align-content} の配り・サブグリッドへ渡す寸法を含む。以前の 1 つの流れと同じ）。</p>
  */
 final class GridBand {
-    /** 帯を組む容器の値（値等価。帯の全てで 1 つ）。 */
+    /** 帯を組む容器の値（帯の全てで 1 つ。値を比べるのは {@link #of} だけで、鍵の中では {@code ==} で比べる）。 */
     record Frame(float[] colSizes, float[] colOff, float cw, float ch, float colGap, float rowGap, Alignment justifyItems, Alignment alignItems,
                  boolean rtl, int wm, Style style) {
         /** 前回の値 {@code prior}（無ければ null）と同じならそれを使う（容器のスタイルは同じ物か）。 */
@@ -33,27 +33,15 @@ final class GridBand {
             }
             return new Frame(colSizes, colOff, cw, ch, colGap, rowGap, fg.justifyItems, fg.alignItems, st.facts.rtl, s.writingMode(), st);
         }
-
-        @Override
-        public boolean equals(Object o) {
-            return o == this;
-        }
-
-        @Override
-        public int hashCode() {
-            return System.identityHashCode(this);
-        }
     }
 
     /**
-     * 帯の断片の鍵と要約: 容器の値・帯が触れる塊の列の寄与（{@code ==}。配置と要約を持つ）と始まり・終わりの項目・帯の行の番号と行の定義・
+     * 帯の断片の鍵と要約: 容器の値・帯が触れる塊の列の寄与の並び（{@link RunInput}。寄与は配置と要約を持つ）・帯の行の番号と行の定義・
      * 帯の内側の高さ（全体で解く 1 つの帯だけ。それ以外は NaN）。要約は行の寸法・高さ・最初と最後のベースライン（帯の上端から）。
      */
-    static final class Input implements ChunkInput {
+    static final class Input extends RunInput<GridCols> {
         final Frame frame;
-        private final GridCols first;
-        private final GridCols[] rest;
-        final int from, to, r0, r1;
+        final int r0, r1;
         final GridTracks.Defs rows;
         final float inner;
         // 要約
@@ -63,11 +51,8 @@ final class GridBand {
 
         Input(Frame frame, GridCols[] all, int run, int end, int from, int to, int r0, int r1, GridTracks.Defs rows, float inner,
               float[] rowSizes, float height, float contentH0, float baseFirst, float baseLast) {
+            super(all, run, end, from, to);
             this.frame = frame;
-            this.first = run < all.length ? all[run] : null;
-            this.rest = end > run && end < all.length ? Arrays.copyOfRange(all, run + 1, end + 1) : null;
-            this.from = from;
-            this.to = to;
             this.r0 = r0;
             this.r1 = r1;
             this.rows = rows;
@@ -79,16 +64,6 @@ final class GridBand {
             this.baseLast = baseLast;
         }
 
-        @Override public int runCount() {
-            return first == null ? 0 : rest == null ? 1 : 1 + rest.length;
-        }
-
-        @Override public BoxChunk source(int i) { return run(i).placed.run.source; }
-
-        GridCols run(int i) {
-            return i == 0 ? first : rest[i - 1];
-        }
-
         /** 帯の鍵が今の値と同じか。 */
         boolean same(Frame frame, GridCols[] all, int run, int end, int from, int to, int r0, int r1, GridTracks.Defs rows, float inner) {
             return Float.compare(this.inner, inner) == 0 && sameButInner(frame, all, run, end, from, to, r0, r1, rows);
@@ -96,13 +71,7 @@ final class GridBand {
 
         /** 帯の鍵が内側の高さのほかは今の値と同じか（全体で解く帯は、前回の内容の高さから決めた内側の高さを比べる）。 */
         boolean sameButInner(Frame frame, GridCols[] all, int run, int end, int from, int to, int r0, int r1, GridTracks.Defs rows) {
-            int count = Math.min(end, all.length - 1) - run + 1;
-            if (this.frame != frame || this.from != from || this.to != to || this.r0 != r0 || this.r1 != r1 || runCount() != Math.max(0, count)
-                    || !this.rows.samePattern(rows)) {
-                return false;
-            }
-            for (int i = run; i < run + count; i++) if (run(i - run) != all[i]) return false;
-            return true;
+            return this.frame == frame && this.r0 == r0 && this.r1 == r1 && sameRuns(all, run, end, from, to) && this.rows.samePattern(rows);
         }
     }
 
@@ -138,7 +107,7 @@ final class GridBand {
      * 暗黙のトラックの数・サブグリッドの軸）。
      */
     static GridBand measure(GridFlow.Grid base, Frame frame, GridCols[] all, int run, int end, int from, int to, int r0, int r1,
-                            GridTracks.Defs rows, ChunkPriors priors, LayoutSession s) {
+                            GridTracks.Defs rows, ChunkPriors<?, ?> priors, LayoutSession s) {
         List<GridItem> items = new ArrayList<>();
         for (int k = run; k <= end && k < all.length; k++) {
             GridPlaced p = all[k].placed;

@@ -165,14 +165,14 @@ final class FlowChunks {
 
     /** 組み終えた範囲 {@code k} の {@link FlowEntry} が {@code e} と同じ値か: 入る状態が同じで、塊がその中から読んだものも同じ。 */
     private boolean entered(FlowEntry e, int k) {
-        return e.reach() == b.reach() && (e.container() != null) == lines && (e.behind() != null) == asked && (e.breaks() != null) == floated
-                && (e.passed() == null ? Float.NEGATIVE_INFINITY : e.passed().limit()) == b.limit() && enters(e, k);
+        return Float.compare(e.reach(), b.reach()) == 0 && (e.container() != null) == lines && (e.behind() != null) == asked && (e.breaks() != null) == floated
+                && Float.compare(e.passed() == null ? Float.NEGATIVE_INFINITY : e.passed().limit(), b.limit()) == 0 && enters(e, k);
     }
 
     /** 範囲 {@code k} の塊に入る今の状態が {@code e} と同じか（{@link FlowEntry} を作らずに比べる）。 */
     private boolean enters(FlowEntry e, int k) {
-        return e.started() == begun && e.cleared() == cleared && (begun || e.collapseTop() == collapseTop) && e.pos() == pos && e.neg() == neg && e.marker() == marker
-                && (marker == null || e.central() == central)
+        return e.started() == begun && e.cleared() == cleared && (begun || e.collapseTop() == collapseTop) && Float.compare(e.pos(), pos) == 0
+                && Float.compare(e.neg(), neg) == 0 && e.marker() == marker && (marker == null || e.central() == central)
                 && (e.container() == null || e.container() == node.style && e.first() == first && (!first || e.firstLine() == node.firstLine()))
                 && (e.behind() == null || e.behind() == behind) && (e.passed() == null || e.passed().same(placed, insetT, y + insetT)) && spans.same(k, e.span())
                 && (e.breaks() == null || e.breaks().equals(frame == null ? Floats.Breaks.NONE : frame.below(y)))

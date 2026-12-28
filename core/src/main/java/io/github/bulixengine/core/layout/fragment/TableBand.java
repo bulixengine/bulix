@@ -218,13 +218,13 @@ final class TableBand {
 
         /** 帯ごとに違う欄（行の横の位置・使う枠線・配った行の高さ）を替えた値。 */
         Input with(float x, Edges[] b, float[] h) {
-            return x == x0 && b == borders && h == heights ? this : new Input(colX, hs, vs, x, rowW, pct, rtl, definite, wm, b, h);
+            return Float.compare(x, x0) == 0 && b == borders && h == heights ? this : new Input(colX, hs, vs, x, rowW, pct, rtl, definite, wm, b, h);
         }
 
         /** 余った高さを配らない値として同じか（帯ごとに違う欄の高さを除く）。 */
         boolean sameBase(Input o) {
-            return o != null && hs == o.hs && vs == o.vs && x0 == o.x0 && rowW == o.rowW && Float.compare(pct, o.pct) == 0 && rtl == o.rtl
-                    && definite == o.definite && wm == o.wm && Arrays.equals(colX, o.colX) && Arrays.equals(borders, o.borders);
+            return o != null && Float.compare(hs, o.hs) == 0 && Float.compare(vs, o.vs) == 0 && Float.compare(x0, o.x0) == 0
+                    && Float.compare(rowW, o.rowW) == 0 && Float.compare(pct, o.pct) == 0 && rtl == o.rtl && definite == o.definite && wm == o.wm && Arrays.equals(colX, o.colX) && Arrays.equals(borders, o.borders);
         }
 
         @Override

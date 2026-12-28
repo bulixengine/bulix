@@ -58,7 +58,7 @@ public record BoxExtras(ReplacedInput replaced, BoxNode marker, int ordinal, int
         if (prev != null && prev.replaced == replaced && prev.marker == marker && prev.ordinal == ordinal && prev.span == span
                 && prev.popover == popover && prev.firstLine == firstLine && prev.firstLetter == firstLetter && prev.backdrop == backdrop && prev.topLayer == topLayer
                 && prev.anchorScroll == anchorScroll && prev.images == images && prev.clip == clip
-                && prev.lineBasis == lineBasis) {
+                && Float.compare(prev.lineBasis, lineBasis) == 0) {
             return prev;
         }
         if (replaced == null && marker == null && ordinal == MarkerBoxes.NO_ORDINAL && span == 0 && popover == null && firstLine == null && firstLetter == null

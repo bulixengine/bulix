@@ -41,7 +41,8 @@ record FlowEntry(boolean started, boolean cleared, boolean collapseTop, float po
         }
 
         boolean same(Floats.Space before, float insetT, float d) {
-            return left == Math.min(before.leftEnd() + insetT, limit) && right == Math.min(before.rightEnd() + insetT, limit) && depth == Math.min(d, limit);
+            return Float.compare(left, Math.min(before.leftEnd() + insetT, limit)) == 0 && Float.compare(right, Math.min(before.rightEnd() + insetT, limit)) == 0
+                    && Float.compare(depth, Math.min(d, limit)) == 0;
         }
     }
 

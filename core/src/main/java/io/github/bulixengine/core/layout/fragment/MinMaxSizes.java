@@ -23,7 +23,7 @@ public final class MinMaxSizes {
 
     @Override
     public int hashCode() {
-        return Float.floatToIntBits(min) * 31 + Float.floatToIntBits(max);
+        return Float.hashCode(min) * 31 + Float.hashCode(max);
     }
 
     @Override

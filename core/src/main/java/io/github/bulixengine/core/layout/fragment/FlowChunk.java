@@ -10,7 +10,7 @@ import io.github.bulixengine.core.box.BoxNode;
  * （{@link FlowEntry}）、{@link #facts} は出るときの状態（{@link FlowExit}）で、位置は塊に入る所（前の塊の最後の箱の下端。流れの箱が始まる前なら親の
  * 内容ボックスの上端）からの相対値。前に 1 件足しても、入る状態が同じ後ろの塊は同じ参照のまま使える（M8-24）。</p>
  *
- * <p>flex・grid の区画と表の行の帯（M8-22）は {@code (source ==, input 値等価) → FlowChunk} で使い回す。{@link #input} は塊の外で決まる全体の結果
+ * <p>flex・grid の区画と表の行の帯（M8-22）は {@code (source ==, input) → FlowChunk} で使い回す（鍵の比べ方は鍵の型が 1 つ持つ。M9-9D）。{@link #input} は塊の外で決まる全体の結果
  * （列の位置・間隔・% の基準など。整形の種類ごとの不変の値）、{@link #facts} は箱の塊だけから決まる要約（列の寄与・格子の位置。次のフレームが同じ
  * 塊の要約を引き直さずに使う）。{@link #slots} は 2 パス測定で子を測った全ての断片（子ごとに最大 {@link LayoutCache#SLOTS} 個。無ければ null）。</p>
  */
@@ -29,7 +29,7 @@ public final class FlowChunk {
      * スクロールの窓の外の塊を組まないかを、中を下りずに決める（M3d-1。塗る範囲〔影・変形〕は含まないので、シーンは先読みの帯の分だけ広く組む）。
      */
     public final float top, bottom;
-    /** 塊の外で決まる入力（値等価。{@link FlowEntry}・{@code TableBand.Input} など。無ければ null）。 */
+    /** 塊の外で決まる入力（塊の鍵。{@link FlowEntry}・{@link RunInput}・{@code TableBand.Input}。無ければ null）。 */
     final Object input;
     /** 塊の要約（{@link FlowExit}・{@code TableBand.Out} など。無ければ null）。 */
     final Object facts;

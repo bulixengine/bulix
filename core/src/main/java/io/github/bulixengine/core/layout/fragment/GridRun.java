@@ -19,7 +19,10 @@ final class GridRun {
     /** 並べ替えた順の区切り（{@code order} を使う容器）。 */
     static final int ORDERED_RUN = 32;
 
-    /** 線の指定を解く容器の文脈（値等価）: 列・行の線の名前と明示的なトラックの数・legend・書字方向。 */
+    /**
+     * 線の指定を解く容器の文脈: 列・行の線の名前と明示的なトラックの数・legend・書字方向（容器の中で 1 つ。値を比べるのは {@link #of} だけで、
+     * 要約とは {@code ==} で比べる）。
+     */
     record Context(List<List<String>> colNames, List<List<String>> rowNames, int explicitC, int explicitR, BoxNode legend, int wm) {
         /** 容器の文脈。前回の値 {@code prior}（無ければ null）と同じならそれを使う。 */
         static Context of(GridTracks.Template cols, GridTracks.Template rows, int explicitC, int explicitR, BoxNode legend, int wm, Context prior) {
@@ -30,17 +33,6 @@ final class GridRun {
             // 線の名前の表は 1 回の整形の作業域だが、名前を足すのは文脈を作る前（テンプレートの展開・領域の名前・サブグリッドの名前）だけで、
             // 後で書き換えないので写さずに持つ
             return new Context(cols.lineNames, rows.lineNames, explicitC, explicitR, legend, wm);
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            return o instanceof Context c && explicitC == c.explicitC && explicitR == c.explicitR && legend == c.legend && wm == c.wm
-                    && colNames.equals(c.colNames) && rowNames.equals(c.rowNames);
-        }
-
-        @Override
-        public int hashCode() {
-            return 31 * (31 * explicitC + explicitR) + wm;
         }
     }
 
@@ -109,7 +101,7 @@ final class GridRun {
 
     /** 同じ塊・同じ文脈で前回の要約をそのまま使えるか。 */
     boolean reusableFor(BoxChunk c, Context ctx) {
-        return source == c && this.ctx.equals(ctx);
+        return source == c && this.ctx == ctx;
     }
 
     /** 塊 {@code c} の流れの項目・流れの外の子を集め、線の指定を解く（{@code cols}・{@code rows} は線の名前を持つトラックの並び）。 */

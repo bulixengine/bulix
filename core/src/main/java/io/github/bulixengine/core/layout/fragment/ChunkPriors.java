@@ -20,18 +20,20 @@ import java.util.Map;
  * <p>小さな容器（塊が 1 つ）を組み直すたびに物を増やさないよう、塊が 1 つなら配列を作らない。前回の区画がどれも 1 つの要約から始まるなら
  * 要約の並びの表も作らない。</p>
  */
-abstract class ChunkPriors {
+abstract class ChunkPriors<R extends RunInput.Run, K extends RunInput<R>> {
     /** 突き合わせで先を読む数。 */
     private static final int LOOKAHEAD = 4;
     private static final FlowChunk[] NO_SEGS = {};
 
+    /** この組み方の塊の鍵の型。 */
+    private final Class<K> keys;
     final BoxNode node;
     final int nc;
 
     /** 前回の容器の断片の塊。 */
     final FlowChunk[] prevSegs;
     /** 前回の要約（並びの順。塊の無い要約〈並べ替えた容器〉は持たない）と、その要約から始まる区画の位置（無ければ -1）。どちらも null なら要約 i は区画 i のもの。 */
-    private Object[] prevRuns;
+    private RunInput.Run[] prevRuns;
     private int[] prevSegOf;
     private int prevCount;
     /** 項目の候補を引く範囲と、たどる位置・外れたときの表（{@link #range}）。 */
@@ -43,7 +45,8 @@ abstract class ChunkPriors {
     private int[] priorRun;
     private int priorRun0;
 
-    ChunkPriors(BoxNode node, LayoutFragment prior) {
+    ChunkPriors(Class<K> keys, BoxNode node, LayoutFragment prior) {
+        this.keys = keys;
         this.node = node;
         this.nc = node.flow.chunkCount();
         this.prevSegs = prior == null || prior.flow == null ? NO_SEGS : prior.flow.chunks;
@@ -52,14 +55,15 @@ abstract class ChunkPriors {
         align();
     }
 
-    /** 前回の塊の鍵 {@code input} が触れた要約の数（この組み方の鍵でなければ -1）。 */
-    abstract int runCount(Object input);
+    /** 塊 {@code c}（無ければ null）の鍵（この組み方の塊でなければ null）。 */
+    final K key(FlowChunk c) {
+        return c != null && keys.isInstance(c.input) ? keys.cast(c.input) : null;
+    }
 
-    /** 前回の塊の鍵 {@code input} が触れた {@code q} 番目の要約。 */
-    abstract Object run(Object input, int q);
-
-    /** 要約 {@code run} の箱の塊（並べ替えた要約は null）。 */
-    abstract BoxChunk source(Object run);
+    /** 前回の最初の塊の鍵（無ければ null。容器の値が同じなら作り直さずに使う）。 */
+    final K prevKey() {
+        return prevSegs.length > 0 ? key(prevSegs[0]) : null;
+    }
 
     /**
      * 前回の要約の並び。区画 i が 1 つの要約だけに触れ、その塊から始まるなら（折り返さない容器。行が塊をまたがないとき）、要約 i は
@@ -69,22 +73,24 @@ abstract class ChunkPriors {
         FlowChunk[] segs = prevSegs;
         boolean direct = true;
         for (int i = 0; i < segs.length && direct; i++) {
-            direct = runCount(segs[i].input) == 1 && source(run(segs[i].input, 0)) == segs[i].source;
+            K in = key(segs[i]);
+            direct = in != null && in.runCount() == 1 && in.source(0) == segs[i].source;
         }
         if (direct) {
             prevCount = segs.length;
             return;
         }
         int n = 0;
-        for (FlowChunk c : segs) n += Math.max(0, runCount(c.input));
-        prevRuns = new Object[n];
+        for (FlowChunk c : segs) n += key(c) == null ? 0 : key(c).runCount();
+        prevRuns = new RunInput.Run[n];
         prevSegOf = new int[n];
         int at = 0;
         for (int i = 0; i < segs.length; i++) {
-            for (int q = 0, m = runCount(segs[i].input); q < m; q++) {
-                Object r = run(segs[i].input, q);
-                if (source(r) == null) continue;
-                boolean starts = q == 0 && segs[i].source == source(r);
+            K in = key(segs[i]);
+            for (int q = 0, m = in == null ? 0 : in.runCount(); q < m; q++) {
+                R r = in.run(q);
+                if (r.source() == null) continue;
+                boolean starts = q == 0 && segs[i].source == r.source();
                 if (at > 0 && prevRuns[at - 1] == r) { // 行が塊をまたぐと前の区画も同じ要約を持つ
                     if (starts) prevSegOf[at - 1] = i;
                     continue;
@@ -102,8 +108,9 @@ abstract class ChunkPriors {
     }
 
     /** 前回の要約の位置 {@code i} の要約。 */
-    final Object prevRun(int i) {
-        return prevRuns != null ? prevRuns[i] : run(prevSegs[i].input, 0);
+    @SuppressWarnings("unchecked") // prevRuns に入れるのは R だけ
+    final R prevRun(int i) {
+        return prevRuns != null ? (R) prevRuns[i] : key(prevSegs[i]).run(0);
     }
 
     /** 前回の要約の位置 {@code i} の要約から始まる前回の区画の位置（無ければ -1）。 */
@@ -146,14 +153,14 @@ abstract class ChunkPriors {
             setPriorRun(k, -1); // 新しい塊（差し込み・置き換え）か、遠くへ動いた塊
             if (k + 1 < nc && m < prevCount && ahead(node.flow.chunk(k + 1), m) < 0 && ahead(node.flow.chunk(k + 1), m + LOOKAHEAD) < 0) {
                 index = new IdentityHashMap<>(prevCount); // 次の塊も近くに無い: 並びを追えないので表で引く
-                for (int i = 0; i < prevCount; i++) index.put(source(prevRun(i)), i);
+                for (int i = 0; i < prevCount; i++) index.put(prevRun(i).source(), i);
             }
         }
     }
 
     /** 前回の要約の {@code m} から先読みの数の内で、塊 {@code c} の要約の位置（無ければ -1）。 */
     private int ahead(BoxChunk c, int m) {
-        for (int i = Math.max(0, m), end = Math.min(prevCount, m + LOOKAHEAD + 1); i < end; i++) if (source(prevRun(i)) == c) return i;
+        for (int i = Math.max(0, m), end = Math.min(prevCount, m + LOOKAHEAD + 1); i < end; i++) if (prevRun(i).source() == c) return i;
         return -1;
     }
 
@@ -161,7 +168,7 @@ abstract class ChunkPriors {
      * 塊 {@code k} の項目の候補を引く範囲: 同じ塊の前回の区画と前後、無ければ前後の当たった区画の間（{@code k < 0} は全て）。続く塊は同じ範囲を
      * 引くので、範囲が同じなら候補のたどる位置を続ける。
      */
-    final ChunkPriors range(int k) {
+    final ChunkPriors<R, K> range(int k) {
         if (k < 0 || k >= nc) return range(0, prevSegs.length - 1);
         if (priorAt(k) >= 0) return range(priorAt(k) - 1, priorAt(k) + 1);
         int p = k - 1, q = k + 1;
@@ -174,7 +181,7 @@ abstract class ChunkPriors {
      * 項目の候補を引く範囲を前回の区画 {@code from}〜{@code to}（両端を含む。範囲の外は切り詰める）にする。項目は前回と同じ順に引かれるので、
      * 範囲の区画の断片を順にたどって当て、外れたときだけ範囲の表を 1 度作って引く（小さな容器で毎回表を作らない）。
      */
-    final ChunkPriors range(int from, int to) {
+    final ChunkPriors<R, K> range(int from, int to) {
         from = Math.max(0, from);
         to = Math.min(to, prevSegs.length - 1);
         if (from != lo || to != hi) {

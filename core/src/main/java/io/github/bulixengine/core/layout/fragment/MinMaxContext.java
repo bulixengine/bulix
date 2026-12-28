@@ -88,13 +88,13 @@ public final class MinMaxContext {
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        return o instanceof MinMaxContext c && Float.floatToIntBits(availableBlockSize) == Float.floatToIntBits(c.availableBlockSize)
-                && Float.floatToIntBits(blockSize) == Float.floatToIntBits(c.blockSize) && writingMode == c.writingMode;
+        return o instanceof MinMaxContext c && Float.compare(availableBlockSize, c.availableBlockSize) == 0
+                && Float.compare(blockSize, c.blockSize) == 0 && writingMode == c.writingMode;
     }
 
     @Override
     public int hashCode() {
-        return (Float.floatToIntBits(availableBlockSize) * 31 + Float.floatToIntBits(blockSize)) * 31 + writingMode;
+        return (Float.hashCode(availableBlockSize) * 31 + Float.hashCode(blockSize)) * 31 + writingMode;
     }
 
     @Override

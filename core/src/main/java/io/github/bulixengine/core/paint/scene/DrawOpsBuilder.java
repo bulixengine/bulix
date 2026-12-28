@@ -475,16 +475,16 @@ public final class DrawOpsBuilder {
         }
 
         /**
-         * {@code o}（null なら空）と同じ語になるか（文字列は値、影の形・グラデーションは参照の表と同じく同一性、float はビットで比べる。
+         * {@code o}（null なら空）と同じ語になるか（文字列は値、影の形・グラデーションは参照の表と同じく同一性、float は {@code Float.compare} で比べる。
          * 空どうしは同じ）。
          */
         boolean sameAs(Hints o) {
             boolean e = isEmpty();
             if (o == null || o.isEmpty() || e) return e && (o == null || o.isEmpty());
             return parentKey == o.parentKey && java.util.Objects.equals(parentId, o.parentId)
-                    && Float.floatToRawIntBits(shadowBlur) == Float.floatToRawIntBits(o.shadowBlur) && shadowShape == o.shadowShape
+                    && Float.compare(shadowBlur, o.shadowBlur) == 0 && shadowShape == o.shadowShape
                     && shaderGradient == o.shaderGradient && pointerEventsNone == o.pointerEventsNone
-                    && Float.floatToRawIntBits(skew) == Float.floatToRawIntBits(o.skew) && relativeOrigin == o.relativeOrigin
+                    && Float.compare(skew, o.skew) == 0 && relativeOrigin == o.relativeOrigin
                     && java.util.Objects.equals(fontFamily, o.fontFamily) && java.util.Objects.equals(text, o.text) && figure == o.figure
                     && java.util.Objects.equals(imageTiling, o.imageTiling) && java.util.Objects.equals(objectPosition, o.objectPosition)
                     && pixelated == o.pixelated;

@@ -69,8 +69,8 @@ final class BoxAnimation {
         public int hashCode() {
             int hash = System.identityHashCode(keyframes);
             hash = 31 * hash + keyframeCount;
-            hash = 31 * hash + Float.floatToIntBits(w);
-            hash = 31 * hash + Float.floatToIntBits(h);
+            hash = 31 * hash + Float.hashCode(w);
+            hash = 31 * hash + Float.hashCode(h);
             hash = 31 * hash + color;
             return 31 * hash + bg;
         }

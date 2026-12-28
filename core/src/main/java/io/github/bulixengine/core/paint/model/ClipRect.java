@@ -49,13 +49,7 @@ public record ClipRect(
 
     /** {@code parent}（null 可）の連鎖末尾に 1 要素を足した不変リストを作る。 */
     public static java.util.List<ClipChainPart> appendChain(ClipRect parent, float[] rect, long owner) {
-        return appendChain(parent, rect, owner, 0, 0);
-    }
-
-    /** {@code parent}（null 可）の連鎖末尾に、所有者の原点付きの 1 要素を足した不変リストを作る。 */
-    public static java.util.List<ClipChainPart> appendChain(ClipRect parent, float[] rect, long owner,
-                                                            int ownerOriginX, int ownerOriginY) {
-        ClipChainPart part = new ClipChainPart(rect, owner, ownerOriginX, ownerOriginY);
+        ClipChainPart part = new ClipChainPart(rect, owner);
         if (parent == null || parent.chain.isEmpty()) return java.util.List.of(part);
         int n = parent.chain.size();
         if (n == 1) return java.util.List.of(parent.chain.get(0), part);

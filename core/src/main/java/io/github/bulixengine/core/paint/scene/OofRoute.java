@@ -73,7 +73,7 @@ final class OofRoute {
         for (int i = 0; i < a.length; i++) {
             OofRoute p = a[i], q = b[i];
             if (p.placed.frag() != q.placed.frag() || p.host != q.host || p.next.box != q.next.box
-                    || Float.floatToRawIntBits(p.x) != Float.floatToRawIntBits(q.x) || Float.floatToRawIntBits(p.y) != Float.floatToRawIntBits(q.y)
+                    || Float.compare(p.x, q.x) != 0 || Float.compare(p.y, q.y) != 0
                     || (p.base == null ? q.base != null : !p.base.same(q.base)) || !Objects.equals(p.placed.margins(), q.placed.margins())
                     || p.placed.follow() != q.placed.follow()) return false;
         }

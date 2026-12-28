@@ -9,7 +9,6 @@ import io.github.bulixengine.core.css.model.CssKeywords.Alignment;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * flex の項目の要約（M8-22）: 箱の塊 1 つの流れの項目の、行に分ける前に決まる値（CSS Flexbox §9.2 の flex base size・仮の主軸の大きさ・
@@ -18,11 +17,11 @@ import java.util.Objects;
  *
  * <p>{@code order} で並べ替える容器では、並べ替えた順の 32 項目ずつを {@code source} の無い要約にする（使い回さない）。</p>
  */
-final class FlexRun {
+final class FlexRun implements RunInput.Run {
     /** 並べ替えた順の区切り（{@code order} を使う容器）。 */
     static final int ORDERED_RUN = 32;
 
-    /** 項目の値を決める容器の文脈（値等価）。 */
+    /** 項目の値を決める容器の文脈（容器の中で 1 つ。値を比べるのは {@link #of} だけで、要約とは {@code ==} で比べる）。 */
     record Context(float cw, float ch, boolean row, boolean wrap, Alignment alignItems, BoxNode legend, int wm) {
         /** 容器の文脈。前回の値 {@code prior}（無ければ null）と同じならそれを使う。 */
         static Context of(FlexLines fl, Alignment alignItems, BoxNode legend, LayoutSession s, Context prior) {
@@ -31,17 +30,6 @@ final class FlexRun {
                 return prior;
             }
             return new Context(fl.cw(), fl.ch(), fl.row(), fl.wrap(), alignItems, legend, s.writingMode());
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            return o instanceof Context c && Float.compare(cw, c.cw) == 0 && Float.compare(ch, c.ch) == 0 && row == c.row && wrap == c.wrap
-                    && alignItems == c.alignItems && legend == c.legend && wm == c.wm;
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(cw, ch, row, wrap, alignItems, System.identityHashCode(legend), wm);
         }
     }
 
@@ -89,6 +77,11 @@ final class FlexRun {
         shrinkAbove = above;
     }
 
+    @Override
+    public BoxChunk source() {
+        return source;
+    }
+
     int size() {
         return items.length;
     }
@@ -110,14 +103,14 @@ final class FlexRun {
 
     /** 同じ塊・同じ文脈の要約か。 */
     boolean reusableFor(BoxChunk c, Context ctx) {
-        return source == c && this.ctx.equals(ctx);
+        return source == c && this.ctx == ctx;
     }
 
     /**
      * 塊 {@code c} の流れの項目・流れの外の子を集め、項目の値を決める（{@code priors} は項目の前回の候補）。値を決めた項目は作業域 {@code work} の塊 {@code at} に
      * 置く（同じ整形の区画が作り直さずに使う。要約には持たせない）。
      */
-    static FlexRun build(BoxChunk c, Context ctx, FlexLines fl, ChunkPriors priors, FlexChunks work, int at) {
+    static FlexRun build(BoxChunk c, Context ctx, FlexLines fl, ChunkPriors<?, ?> priors, FlexChunks work, int at) {
         List<BoxNode> all = c.hasContents() ? c.toList() : null; // display: contents の子は中身へ展開する
         int size = all != null ? all.size() : c.size(), n = 0, no = 0;
         for (int i = 0; i < size; i++) { // 数えてから詰める（小さな容器ごとに伸びる並びを作らない）
@@ -149,7 +142,7 @@ final class FlexRun {
         return FlexLines.isCollapsed(k) ? SKIP : ITEM; // 潰した項目は主軸の場所も gap も取らない（§4.4。交差軸の支えは省略）
     }
 
-    private static FlexRun measure(BoxChunk c, Context ctx, BoxNode[] kids, BoxNode[] oof, boolean ordered, FlexLines fl, ChunkPriors priors,
+    private static FlexRun measure(BoxChunk c, Context ctx, BoxNode[] kids, BoxNode[] oof, boolean ordered, FlexLines fl, ChunkPriors<?, ?> priors,
                                    FlexItem[] made) {
         int n = kids.length;
         boolean column = !ctx.row();

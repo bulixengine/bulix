@@ -226,6 +226,6 @@ final class PaintSupport {
                 : new float[]{x0 - ox, y0 - oy, x1 - ox, y1 - oy, rx0, rx1, rx2, rx3};
         return BoxDecorations.intersectClipRect(
                 parent, x0, y0, x1, y1, rx0, rx1, rx2, rx3, ry0, ry1, ry2, ry3,
-                ell, owner, ClipRect.appendChain(parent, chainOwn, owner, ox, oy));
+                ell, owner, ClipRect.appendChain(parent, chainOwn, owner));
     }
 }

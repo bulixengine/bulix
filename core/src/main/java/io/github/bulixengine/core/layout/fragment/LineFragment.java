@@ -66,7 +66,7 @@ public record LineFragment(float x, float y, float width, float height, float ba
 
         @Override
         public int hashCode() {
-            return System.identityHashCode(box) * 31 + Float.floatToIntBits(x);
+            return System.identityHashCode(box) * 31 + Float.hashCode(x);
         }
     }
 

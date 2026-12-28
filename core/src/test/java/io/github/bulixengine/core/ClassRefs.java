@@ -88,6 +88,29 @@ public final class ClassRefs {
         return out;
     }
 
+    /** {@code pkgDir}（{@link #scan} と同じ形。下のパッケージも含む）の本体の型の全て（入れ子の型も。初期化はしない）。 */
+    public static List<Class<?>> types(String pkgDir) throws IOException {
+        Path root = mainClasses();
+        if (!Files.isRegularFile(root)) return types(root, pkgDir);
+        try (FileSystem jar = FileSystems.newFileSystem(root)) {
+            return types(jar.getPath("/"), pkgDir);
+        }
+    }
+
+    private static List<Class<?>> types(Path root, String pkgDir) throws IOException {
+        List<Class<?>> out = new ArrayList<>();
+        try (Stream<Path> s = Files.walk(root.resolve(pkgDir))) {
+            for (Path p : (Iterable<Path>) s.sorted()::iterator) {
+                String rel = root.relativize(p).toString().replace('\\', '/');
+                if (!rel.endsWith(".class") || rel.endsWith("-info.class")) continue;
+                out.add(Class.forName(rel.substring(0, rel.length() - ".class".length()).replace('/', '.'), false, ClassRefs.class.getClassLoader()));
+            }
+        } catch (ClassNotFoundException e) {
+            throw new IOException(e);
+        }
+        return out;
+    }
+
     /** 1 つのクラスファイルの定数プールを読む。 */
     public static Refs read(InputStream raw) throws IOException {
         DataInputStream in = new DataInputStream(raw);

@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.layout.fragment;
 
+import io.github.bulixengine.core.box.BoxChunk;
 import io.github.bulixengine.core.box.BoxNode;
 
 import java.util.ArrayList;
@@ -12,20 +13,19 @@ import java.util.List;
  * しか読まない）、複数の列にまたがる項目と列を共有するサブグリッドは項目のまま持つ。容器の列の寸法は全ての塊の畳んだ値の最大から解く
  * （{@link #fold}。項目の数に比例しない）。不変で、帯の断片の鍵（{@link GridBand.Input}）が持ち、同じ配置・同じ文脈（{@link Key}）なら使い回す。
  */
-final class GridCols {
+final class GridCols implements RunInput.Run {
     /**
-     * 寄与を決める文脈（値等価）: 項目の寄与の文脈（容器の高さ）と、領域の高さを見積もる行の定義（全ての行の max が確定した長さのときの間隔。
-     * §11.1 の 1）。
+     * 寄与を決める文脈: 項目の寄与の文脈（容器の高さ）と、領域の高さを見積もる行の定義（全ての行の max が確定した長さのときの間隔。
+     * §11.1 の 1）。容器の中で 1 つで、値を比べるのは {@link #of} だけ（塊の寄与とは {@code ==} で比べる）。
      */
     record Key(MinMaxContext ctx, GridTracks.Defs rows, float rowGap, boolean allFixed) {
-        @Override
-        public boolean equals(Object o) {
-            return o instanceof Key k && java.util.Objects.equals(ctx, k.ctx) && rows.same(k.rows) && Float.compare(rowGap, k.rowGap) == 0 && allFixed == k.allFixed;
-        }
-
-        @Override
-        public int hashCode() {
-            return java.util.Objects.hashCode(ctx) * 31 + Float.hashCode(rowGap);
+        /** この値。前回の値 {@code prior}（無ければ null）と同じならそれを使う。 */
+        static Key of(MinMaxContext ctx, GridTracks.Defs rows, float rowGap, boolean allFixed, Key prior) {
+            if (prior != null && java.util.Objects.equals(prior.ctx, ctx) && prior.rows.same(rows) && Float.compare(prior.rowGap, rowGap) == 0
+                    && prior.allFixed == allFixed) {
+                return prior;
+            }
+            return new Key(ctx, rows, rowGap, allFixed);
         }
     }
 
@@ -44,6 +44,11 @@ final class GridCols {
         this.key = key;
         this.agg = agg;
         this.items = items;
+    }
+
+    @Override
+    public BoxChunk source() {
+        return placed.run.source;
     }
 
     /** 塊の配置 {@code p} の項目の列の寄与を求めて畳む（{@code rowArea} は項目の領域の高さの見積もり）。 */

@@ -23,7 +23,7 @@ import java.util.function.DoubleUnaryOperator;
  * サブグリッドと直交する項目が無い・内容の高さが高さの上限と下限で挟まれない）。それ以外は帯を 1 つにして全ての行を 1 度に解く
  * （全体に効く値で、以前の 1 つの流れと同じ）。</p>
  */
-final class GridChunks extends ChunkPriors {
+final class GridChunks extends ChunkPriors<GridCols, GridBand.Input> {
     private static final int BAND = 5;
 
     private final LayoutSession s;
@@ -55,7 +55,7 @@ final class GridChunks extends ChunkPriors {
      */
     GridChunks(BoxNode node, LayoutFragment prior, float cw, float ch, float pctH, GridSubgrid.Tracks sub, MinMaxContext colCtx, boolean oof,
                LayoutSession s) {
-        super(node, prior);
+        super(GridBand.Input.class, node, prior);
         this.s = s;
         this.st = node.style;
         this.sub = sub;
@@ -82,16 +82,16 @@ final class GridChunks extends ChunkPriors {
         int explicitR = Math.max(rowT.tracks.size(), areas == null ? 0 : areas.rows());
 
         // 要約: 同じ塊・同じ文脈なら前回のもの
-        GridBand.Input prevIn = prevInput();
+        GridBand.Input prevIn = prevKey();
         GridRun.Context ctx = GridRun.Context.of(colT, rowT, explicitC, explicitR, FieldsetLegend.of(node), s.writingMode(),
-                prevCount() > 0 ? ((GridCols) prevRun(0)).placed.run.ctx : null);
+                prevCount() > 0 ? prevRun(0).placed.run.ctx : null);
         GridRun[] rs = new GridRun[nc];
         boolean ordered = false, colDef = false, rowDef = false;
         int leadC = 0, leadR = 0, defColEnd = 0, defRowEnd = 0, autoColSpan = 0, autoRowSpan = 0;
         for (int k = 0; k < nc; k++) {
             BoxChunk c = node.flow.chunk(k);
             int i = priorRun(k);
-            GridRun pr = i >= 0 ? ((GridCols) prevRun(i)).placed.run : null;
+            GridRun pr = i >= 0 ? prevRun(i).placed.run : null;
             GridRun r = pr != null && pr.reusableFor(c, ctx) ? pr : GridRun.build(c, ctx, colT, rowT);
             rs[k] = r;
             ordered |= r.ordered;
@@ -134,7 +134,7 @@ final class GridChunks extends ChunkPriors {
             GridPlaced.Key key = GridPlaced.first(leadC, leadR, Math.max(1, fixedCount), columnFlow);
             for (int k = 0; k < nc; k++) {
                 int i = priorRun(k);
-                GridPlaced pp = i >= 0 ? ((GridCols) prevRun(i)).placed : null;
+                GridPlaced pp = i >= 0 ? prevRun(i).placed : null;
                 placed[k] = pp != null && pp.run == rs[k] && key.equals(pp.key) ? pp : GridPlaced.place(rs[k], key);
                 key = placed[k].next();
             }
@@ -174,40 +174,19 @@ final class GridChunks extends ChunkPriors {
         boolean allFixed = rowDefs.all(GridTracks.Kind.FIXED, true);
         float effGap = allFixed ? GridTracks.distributedGap(rowDefs, rowGap, colCtx != null ? colCtx.availableBlockSize : Float.NaN, fg.alignContent,
                 fg.alignContentOverflow == OverflowPosition.SAFE) : rowGap;
-        GridCols.Key ck = new GridCols.Key(contribute ? colCtx : null, rowDefs, effGap, allFixed);
-        if (prevIn != null && prevIn.runCount() > 0 && ck.equals(prevIn.run(0).key)) ck = prevIn.run(0).key;
+        GridCols.Key ck = GridCols.Key.of(contribute ? colCtx : null, rowDefs, effGap, allFixed, prevIn != null && prevIn.runCount() > 0 ? prevIn.run(0).key : null);
         GridCols.RowArea area = null;
         cols = new GridCols[placed.length];
         for (int k = 0; k < placed.length; k++) {
             int i = keyed ? priorRun(k) : -1;
-            GridCols pc = i >= 0 ? (GridCols) prevRun(i) : null;
-            if (pc != null && pc.placed == placed[k] && pc.key.equals(ck)) {
+            GridCols pc = i >= 0 ? prevRun(i) : null;
+            if (pc != null && pc.placed == placed[k] && pc.key == ck) {
                 cols[k] = pc;
                 continue;
             }
             if (area == null) area = new GridCols.RowArea(rowDefs, effGap);
             cols[k] = GridCols.build(placed[k], ck, area, s);
         }
-    }
-
-    @Override
-    int runCount(Object input) {
-        return input instanceof GridBand.Input in ? in.runCount() : -1;
-    }
-
-    @Override
-    Object run(Object input, int q) {
-        return ((GridBand.Input) input).run(q);
-    }
-
-    @Override
-    BoxChunk source(Object run) {
-        return ((GridCols) run).placed.run.source;
-    }
-
-    /** 前回の最初の帯の鍵（無ければ null）。 */
-    private GridBand.Input prevInput() {
-        return prevSegs.length > 0 && prevSegs[0].input instanceof GridBand.Input in ? in : null;
     }
 
     /** 流れの外の子（文書の順）。 */
@@ -260,7 +239,7 @@ final class GridChunks extends ChunkPriors {
         grid.colSizes = colSizes;
         this.colOff = colOff;
         FlexGridStyle fg = st.flexGrid;
-        GridBand.Input prevIn = prevInput();
+        GridBand.Input prevIn = prevKey();
         GridBand.Frame frame = GridBand.Frame.of(colSizes, colOff, cw, ch, grid.colGap, grid.rowGap, st, s, prevIn != null ? prevIn.frame : null);
         GridTracks.Defs rowDefs = (GridTracks.Defs) grid.rowDefs;
         boolean bands = keyed && !columnFlow && Float.isNaN(ch) && !anySub && !anyOrth && !rowDefs.any(GridTracks.Kind.FR)
@@ -275,8 +254,8 @@ final class GridChunks extends ChunkPriors {
                 chunkY[j] = sum;
                 int m = priorAt(bandRun(j));
                 FlowChunk pc = m >= 0 ? prevSegs[m] : null;
-                if (pc != null && pc.input instanceof GridBand.Input pin
-                        && pin.same(frame, cols, bandRun(j), bandEnd(j), bandFrom(j), bandTo(j), bandRow(j), bandRowEnd(j), rowDefs, Float.NaN)) {
+                GridBand.Input pin = key(pc);
+                if (pin != null && pin.same(frame, cols, bandRun(j), bandEnd(j), bandFrom(j), bandTo(j), bandRow(j), bandRowEnd(j), rowDefs, Float.NaN)) {
                     chunks[j] = pc;
                     sum += pin.height + grid.rowGap;
                     continue;
@@ -308,7 +287,8 @@ final class GridChunks extends ChunkPriors {
         int to = last >= 0 ? runs[last].size() : 0;
         FlowChunk pc = prevSegs.length == 1 ? prevSegs[0] : null;
         BoxChunk source = keyed && cols.length > 0 ? runs[0].source : null;
-        if (pc != null && pc.source == source && pc.input instanceof GridBand.Input pin && pin.sameButInner(frame, cols, 0, last, 0, to, 0, rowDefs.size(), rowDefs)
+        GridBand.Input pin = key(pc);
+        if (pin != null && pc.source == source && pin.sameButInner(frame, cols, 0, last, 0, to, 0, rowDefs.size(), rowDefs)
                 && Float.compare((float) inner.applyAsDouble(pin.contentH0), pin.inner) == 0 && sub == null && !anySub) {
             chunks[0] = pc;
             contentH = pin.contentH0;
@@ -397,7 +377,7 @@ final class GridChunks extends ChunkPriors {
         int at = 0;
         float end = 0;
         for (int j = 0; j < chunks.length; j++) {
-            GridBand.Input in = (GridBand.Input) chunks[j].input;
+            GridBand.Input in = key(chunks[j]);
             float p = chunkY[j];
             for (float sz : in.rowSizes) {
                 sizes[at] = sz;
@@ -414,7 +394,7 @@ final class GridChunks extends ChunkPriors {
     float baseline(boolean first) {
         for (int q = 0; q < chunks.length; q++) {
             int j = first ? q : chunks.length - 1 - q;
-            GridBand.Input in = (GridBand.Input) chunks[j].input;
+            GridBand.Input in = key(chunks[j]);
             float b = first ? in.baseFirst : in.baseLast;
             if (!Float.isNaN(b)) return chunkY[j] + b;
         }

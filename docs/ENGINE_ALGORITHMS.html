@@ -108,7 +108,8 @@ $$</p>
 <p>本エンジンが使う鍵は 2 種類だけである（計画書 §2.3 の表）。</p>
 <ul>
 <li><strong>参照同一性 <code>==</code></strong>（<code>BoxNode</code>・<code>BoxChunk</code>・<code>Style</code>・<code>LayoutFragment</code>・<code>FlowChunk</code>）: 不変オブジェクトなので、同じ参照は自明に同じ値。照合は $O(1)$。</li>
-<li><strong>値等価</strong>（<code>ConstraintSpace</code>）: 呼び出しのたびに作る値なので、<code>==</code> の高速路つきの <code>equals</code>（float 4 つ・フラグ・float の除外領域・付加の入力）。</li>
+<li><strong>値等価</strong>（<code>ConstraintSpace</code>）: 呼び出しのたびに作る値なので、<code>==</code> の高速路つきの <code>equals</code>（数 6 つ・フラグ・書字方向・float の除外領域・付加の入力）。</li>
+<li><strong>前回の物を返す</strong>（flex・grid の容器の値。<code>FlexRun.Context</code>・<code>GridRun.Context</code> ほか）: 作る関数 <code>of(…, prior)</code> だけが欄を比べ、同じなら前回の物そのものを返す。塊の鍵の中では <code>==</code> で比べる。欄を並べる所は型ごとに 1 つ。</li>
 </ul>
 <p>これ以外の「使い回せるか」の判定（フラグ・純粋性の述語・後追いの照合・読み取り台帳）は持たない。健全性は「段が純粋である」
 という 1 つの性質に帰着し、番人はその性質（読んではいけないものを読んでいないか）だけを見ればよい。</p>

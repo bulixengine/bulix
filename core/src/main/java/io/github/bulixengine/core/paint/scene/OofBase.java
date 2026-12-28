@@ -12,7 +12,7 @@ import io.github.bulixengine.core.box.BoxNode;
  */
 record OofBase(BoxNode placer, float x, float y) {
     boolean same(OofBase o) {
-        return o != null && o.placer == placer && Float.floatToRawIntBits(o.x) == Float.floatToRawIntBits(x)
-                && Float.floatToRawIntBits(o.y) == Float.floatToRawIntBits(y);
+        return o != null && o.placer == placer && Float.compare(o.x, x) == 0
+                && Float.compare(o.y, y) == 0;
     }
 }

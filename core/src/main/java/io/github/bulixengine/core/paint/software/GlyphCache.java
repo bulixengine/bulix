@@ -152,7 +152,7 @@ final class GlyphCache {
         public int hashCode() {
             int h = face.hashCode();
             h = 31 * h + codePoint;
-            h = 31 * h + Float.floatToIntBits(pixelSize);
+            h = 31 * h + Float.hashCode(pixelSize);
             h = 31 * h + (bold ? 1 : 0) + (italic ? 2 : 0) + (light ? 4 : 0);
             return 31 * h + subpixel;
         }

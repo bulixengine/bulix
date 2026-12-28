@@ -169,8 +169,9 @@ public record ShaderGradient(int kind, float g0, float g1, float g2, float g3, f
 
     @Override
     public boolean equals(Object o) {
-        return o instanceof ShaderGradient g && kind == g.kind && g0 == g.g0 && g1 == g.g1 && g2 == g.g2 && g3 == g.g3
-                && repeatOrigin == g.repeatOrigin && repeatPeriod == g.repeatPeriod && tiling.equals(g.tiling)
+        return o instanceof ShaderGradient g && kind == g.kind && Float.compare(g0, g.g0) == 0 && Float.compare(g1, g.g1) == 0
+                && Float.compare(g2, g.g2) == 0 && Float.compare(g3, g.g3) == 0 && Float.compare(repeatOrigin, g.repeatOrigin) == 0
+                && Float.compare(repeatPeriod, g.repeatPeriod) == 0 && tiling.equals(g.tiling)
                 && Arrays.equals(positions, g.positions) && Arrays.equals(hints, g.hints) && Arrays.equals(colors, g.colors);
     }
 

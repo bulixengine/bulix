@@ -370,7 +370,7 @@ final class StyleGroupGen {
 
     private static String eq(Field f) {
         return switch (f.kind) {
-            case NUMBER, FONT_SIZE, LINE_HEIGHT -> "Float.floatToIntBits(" + f.name + ") == Float.floatToIntBits(o." + f.name + ")";
+            case NUMBER, FONT_SIZE, LINE_HEIGHT -> "Float.compare(" + f.name + ", o." + f.name + ") == 0";
             case TEXT, VALUE -> "java.util.Objects.equals(" + f.name + ", o." + f.name + ")";
             default -> f.name + " == o." + f.name;
         };
@@ -379,7 +379,7 @@ final class StyleGroupGen {
     private static String hash(Field f) {
         return switch (f.kind) {
             case LENGTH, INTEGER -> "Long.hashCode(" + f.name + ")";
-            case NUMBER, FONT_SIZE, LINE_HEIGHT -> "Float.floatToIntBits(" + f.name + ")";
+            case NUMBER, FONT_SIZE, LINE_HEIGHT -> "Float.hashCode(" + f.name + ")";
             case COLOR, FONT_WEIGHT -> f.name;
             case ENUM -> "(" + f.name + " == null ? 0 : " + f.name + ".ordinal() + 1)";
             case TEXT, VALUE -> "java.util.Objects.hashCode(" + f.name + ")";
@@ -399,9 +399,9 @@ final class StyleGroupGen {
         }
         return switch (f.kind) {
             case LENGTH -> "!CssLength.same(" + a + "." + f.name + ", " + a + ".exprs, " + b + "." + f.name + ", " + b + ".exprs)";
-            case NUMBER, FONT_SIZE -> "Float.floatToIntBits(" + a + "." + f.name + ") != Float.floatToIntBits(" + b + "." + f.name + ")";
-            case LINE_HEIGHT -> a + ".lineHeightKind != " + b + ".lineHeightKind || Float.floatToIntBits(" + a
-                    + ".lineHeightValue) != Float.floatToIntBits(" + b + ".lineHeightValue)";
+            case NUMBER, FONT_SIZE -> "Float.compare(" + a + "." + f.name + ", " + b + "." + f.name + ") != 0";
+            case LINE_HEIGHT -> a + ".lineHeightKind != " + b + ".lineHeightKind || Float.compare(" + a
+                    + ".lineHeightValue, " + b + ".lineHeightValue) != 0";
             case FONT_WEIGHT -> a + ".fontWeight != " + b + ".fontWeight";
             case INTEGER -> a + "." + f.name + " != " + b + "." + f.name;
             case ENUM -> safeAlignment(f)
@@ -571,8 +571,8 @@ final class StyleGroupGen {
             terms.add("keywordColors == o.keywordColors");
         }
         if (group == Group.INHERITED) {
-            terms.add("Float.floatToIntBits(rootFontSizePx) == Float.floatToIntBits(o.rootFontSizePx)");
-            terms.add("Float.floatToIntBits(rootLineHeightPx) == Float.floatToIntBits(o.rootLineHeightPx)");
+            terms.add("Float.compare(rootFontSizePx, o.rootFontSizePx) == 0");
+            terms.add("Float.compare(rootLineHeightPx, o.rootLineHeightPx) == 0");
             terms.add("java.util.Objects.equals(language, o.language)");
         }
         s.append(String.join("\n                && ", terms)).append(";\n    }\n\n");
@@ -585,8 +585,8 @@ final class StyleGroupGen {
             if (safeAlignment(f)) s.append("        h = h * 31 + ").append(f.name).append("Overflow.ordinal();\n");
         }
         if (group == Group.INHERITED) {
-            s.append("        h = h * 31 + Float.floatToIntBits(rootFontSizePx);\n");
-            s.append("        h = h * 31 + Float.floatToIntBits(rootLineHeightPx);\n");
+            s.append("        h = h * 31 + Float.hashCode(rootFontSizePx);\n");
+            s.append("        h = h * 31 + Float.hashCode(rootLineHeightPx);\n");
             s.append("        h = h * 31 + java.util.Objects.hashCode(language);\n");
         }
         if (!colorFields(fields).isEmpty()) {

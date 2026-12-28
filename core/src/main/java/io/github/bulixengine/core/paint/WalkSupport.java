@@ -78,7 +78,7 @@ final class WalkSupport {
             if (p == null) return null;
             System.arraycopy(p, 0, out, i * STICKY_WORDS, 6);
             out[i * STICKY_WORDS + 6] = s.stickyDy();
-            if (Float.floatToIntBits(stickyDyAt(out, i, 0f)) != Float.floatToIntBits(s.stickyDy())) return null;
+            if (Float.compare(stickyDyAt(out, i, 0f), s.stickyDy()) != 0) return null;
         }
         return out;
     }
@@ -227,7 +227,7 @@ final class WalkSupport {
                 ? new float[]{minX - ox, minY - oy, maxX - ox, maxY - oy, rx0, rx1, rx2, rx3, ry0, ry1, ry2, ry3}
                 : new float[]{minX - ox, minY - oy, maxX - ox, maxY - oy, rx0, rx1, rx2, rx3};
         return BoxDecorations.intersectClipRect(outer, minX, minY, maxX, maxY, rx0, rx1, rx2, rx3, ry0, ry1, ry2, ry3,
-                elliptical, 0L, ClipRect.appendChain(outer, chainOwn, PaintSupport.partKey(box.paintHandle(), box.key(), PaintKeys.PART_NODE), ox, oy));
+                elliptical, 0L, ClipRect.appendChain(outer, chainOwn, PaintSupport.partKey(box.paintHandle(), box.key(), PaintKeys.PART_NODE)));
     }
 
     static LayerSpec layerSpecFor(WalkBox box) {

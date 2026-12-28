@@ -535,6 +535,7 @@ public final class StandaloneHost implements AutoCloseable {
      */
     private void afterDrain() {
         publishAnswers();
+        loads.afterDrain();
         wake();
     }
 

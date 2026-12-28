@@ -178,14 +178,14 @@ public final class Style {
         String ownLang = src.language();
         boolean sameLang = parent != null ? ownLang == null || ownLang.equals(parent.inherited.language) : ownLang == null;
         if ((groupMask & StyleProperties.GROUP_INHERITED) == 0 && parent != null && sameLang
-                && Float.floatToIntBits(elFont) == Float.floatToIntBits(parent.inherited.fontSize)
-                && Float.floatToIntBits(rFont) == Float.floatToIntBits(parent.inherited.rootFontSizePx)
-                && Float.floatToIntBits(rLine) == Float.floatToIntBits(parent.inherited.rootLineHeightPx)) {
+                && Float.compare(elFont, parent.inherited.fontSize) == 0
+                && Float.compare(rFont, parent.inherited.rootFontSizePx) == 0
+                && Float.compare(rLine, parent.inherited.rootLineHeightPx) == 0) {
             inh = parent.inherited;
         } else if ((groupMask & StyleProperties.GROUP_INHERITED) == 0 && parent == null && sameLang
-                && Float.floatToIntBits(elFont) == Float.floatToIntBits(ComputedStyle.DEFAULT_FONT_SIZE)
-                && Float.floatToIntBits(rFont) == Float.floatToIntBits(ComputedStyle.DEFAULT_FONT_SIZE)
-                && Float.floatToIntBits(rLine) == Float.floatToIntBits(InheritedStyle.DEFAULT.rootLineHeightPx)) {
+                && Float.compare(elFont, ComputedStyle.DEFAULT_FONT_SIZE) == 0
+                && Float.compare(rFont, ComputedStyle.DEFAULT_FONT_SIZE) == 0
+                && Float.compare(rLine, InheritedStyle.DEFAULT.rootLineHeightPx) == 0) {
             inh = InheritedStyle.DEFAULT;
         } else {
             inh = InheritedStyle.of(src, parent != null ? parent.inherited : null);

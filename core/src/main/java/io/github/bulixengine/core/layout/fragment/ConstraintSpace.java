@@ -143,7 +143,7 @@ public final class ConstraintSpace {
      */
     ConstraintSpace withAvailableWidth(float w) {
         float edge = edgeBase();
-        if (w == availableWidth) return this;
+        if (Float.compare(w, availableWidth) == 0) return this;
         return new ConstraintSpace(w, fixedWidth, fixedHeight, percentHeightBase, availableBlockSize, flags, writingMode, w == edge ? Float.NaN : edge, exclusions, extras);
     }
 
@@ -211,8 +211,8 @@ public final class ConstraintSpace {
 
     /** ブロックの寸法の 2 つの入力（{@link #percentHeightBase}・{@link #availableBlockSize}）が {@code pct}・{@code avail} か（NaN どうしは同じ）。 */
     boolean blockBasesAre(float pct, float avail) {
-        return Float.floatToIntBits(percentHeightBase) == Float.floatToIntBits(pct)
-                && Float.floatToIntBits(availableBlockSize) == Float.floatToIntBits(avail);
+        return Float.compare(percentHeightBase, pct) == 0
+                && Float.compare(availableBlockSize, avail) == 0;
     }
 
     /** 親が整形の後で手を加えた断片の制約か（{@link #ADJUSTED}）。 */
@@ -229,24 +229,24 @@ public final class ConstraintSpace {
         if (this == o) return true;
         if (!(o instanceof ConstraintSpace s)) return false;
         return flags == s.flags && writingMode == s.writingMode
-                && Float.floatToIntBits(availableWidth) == Float.floatToIntBits(s.availableWidth)
-                && Float.floatToIntBits(fixedWidth) == Float.floatToIntBits(s.fixedWidth)
-                && Float.floatToIntBits(fixedHeight) == Float.floatToIntBits(s.fixedHeight)
-                && Float.floatToIntBits(percentHeightBase) == Float.floatToIntBits(s.percentHeightBase)
-                && Float.floatToIntBits(availableBlockSize) == Float.floatToIntBits(s.availableBlockSize)
-                && Float.floatToIntBits(edgeBasis) == Float.floatToIntBits(s.edgeBasis)
+                && Float.compare(availableWidth, s.availableWidth) == 0
+                && Float.compare(fixedWidth, s.fixedWidth) == 0
+                && Float.compare(fixedHeight, s.fixedHeight) == 0
+                && Float.compare(percentHeightBase, s.percentHeightBase) == 0
+                && Float.compare(availableBlockSize, s.availableBlockSize) == 0
+                && Float.compare(edgeBasis, s.edgeBasis) == 0
                 && (exclusions == s.exclusions || exclusions.equals(s.exclusions))
                 && java.util.Objects.equals(extras, s.extras);
     }
 
     @Override
     public int hashCode() {
-        int h = Float.floatToIntBits(availableWidth);
-        h = h * 31 + Float.floatToIntBits(fixedWidth);
-        h = h * 31 + Float.floatToIntBits(fixedHeight);
-        h = h * 31 + Float.floatToIntBits(percentHeightBase);
-        h = h * 31 + Float.floatToIntBits(availableBlockSize);
-        h = h * 31 + Float.floatToIntBits(edgeBasis);
+        int h = Float.hashCode(availableWidth);
+        h = h * 31 + Float.hashCode(fixedWidth);
+        h = h * 31 + Float.hashCode(fixedHeight);
+        h = h * 31 + Float.hashCode(percentHeightBase);
+        h = h * 31 + Float.hashCode(availableBlockSize);
+        h = h * 31 + Float.hashCode(edgeBasis);
         return (((h * 31 + flags) * 31 + writingMode) * 31 + exclusions.hashCode()) * 31 + java.util.Objects.hashCode(extras);
     }
 

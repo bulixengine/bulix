@@ -370,9 +370,9 @@ public final class RectStream implements AutoCloseable {
         float[] key = clipKeys;
         float f0 = (float) v.a(), f1 = (float) v.b(), f2 = (float) v.c(), f3 = (float) v.d(), f4 = (float) v.e(), f5 = (float) v.f();
         int h = 17;
-        h = h * 31 + Float.floatToIntBits(f0); h = h * 31 + Float.floatToIntBits(f1); h = h * 31 + Float.floatToIntBits(f2);
-        h = h * 31 + Float.floatToIntBits(f3); h = h * 31 + Float.floatToIntBits(f4); h = h * 31 + Float.floatToIntBits(f5);
-        h = h * 31 + Float.floatToIntBits(c.x0()) + 7 * Float.floatToIntBits(c.y0()) + 13 * Float.floatToIntBits(c.x1()) + 29 * Float.floatToIntBits(c.y1());
+        h = h * 31 + Float.hashCode(f0); h = h * 31 + Float.hashCode(f1); h = h * 31 + Float.hashCode(f2);
+        h = h * 31 + Float.hashCode(f3); h = h * 31 + Float.hashCode(f4); h = h * 31 + Float.hashCode(f5);
+        h = h * 31 + Float.hashCode(c.x0()) + 7 * Float.hashCode(c.y0()) + 13 * Float.hashCode(c.x1()) + 29 * Float.hashCode(c.y1());
         h ^= h >>> 15;
         int mask = clipTable.length - 1;
         int i = h & mask;

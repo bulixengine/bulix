@@ -284,7 +284,7 @@ public final class BoxNode {
         BoxExtras e = extras, be = b.extras;
         Style fl = e.firstLine(), bfl = be.firstLine(), fx = e.firstLetter(), bfx = be.firstLetter();
         if (node != b.node || kind != b.kind || pseudo != b.pseudo || role != b.role || def != b.def || children != kidsL || e.marker() != mL || e.ordinal() != be.ordinal()
-                || context != b.context || orthogonal != b.orthogonal || e.lineBasis() != be.lineBasis() || e.span() != be.span() || !java.util.Objects.equals(text, b.text)
+                || context != b.context || orthogonal != b.orthogonal || Float.compare(e.lineBasis(), be.lineBasis()) != 0 || e.span() != be.span() || !java.util.Objects.equals(text, b.text)
                 || !java.util.Objects.equals(e.replaced(), be.replaced()) || !java.util.Objects.equals(e.popover(), be.popover())
                 || !java.util.Objects.equals(e.anchorScroll(), be.anchorScroll())
                 || pseudoChild(Pseudo.BEFORE) != bL || pseudoChild(Pseudo.AFTER) != aL

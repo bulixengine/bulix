@@ -299,7 +299,7 @@ final class ColumnFlow {
      * 使う（収まって終わった試しは列の数の上限に依らない。釣り合わせは高さの決まっていない列で試す）。
      */
     private Pass kept(BreakTokens token, float h, int maxCols) {
-        Pass p = fit != null && fitToken == token && fitH == h && !fx.definite ? fit : pass(token, h, h, maxCols);
+        Pass p = fit != null && fitToken == token && Float.compare(fitH, h) == 0 && !fx.definite ? fit : pass(token, h, h, maxCols);
         if (fit != null && spare == null) spare = fit;
         fit = null;
         return p;

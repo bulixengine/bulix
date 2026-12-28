@@ -21,7 +21,7 @@ import java.util.List;
  *
  * <p>小さな容器（塊が 1 つ）を組み直すたびに物を増やさないよう、作業域は 1 つの物に持ち、塊・区画が 1 つなら配列を作らない。</p>
  */
-final class FlexChunks extends ChunkPriors {
+final class FlexChunks extends ChunkPriors<FlexRun, FlexSegment.Input> {
     /** 区画の表の 1 区画の欄の数（{@link #seg}）。 */
     private static final int SEG = 4;
 
@@ -50,23 +50,8 @@ final class FlexChunks extends ChunkPriors {
     private float contentH, baseline = Float.NaN;
 
     private FlexChunks(BoxNode node, FlexLines fl, LayoutFragment prior) {
-        super(node, prior);
+        super(FlexSegment.Input.class, node, prior);
         this.fl = fl;
-    }
-
-    @Override
-    int runCount(Object input) {
-        return input instanceof FlexSegment.Input in ? in.runCount() : -1;
-    }
-
-    @Override
-    Object run(Object input, int q) {
-        return ((FlexSegment.Input) input).run(q);
-    }
-
-    @Override
-    BoxChunk source(Object run) {
-        return ((FlexRun) run).source;
     }
 
     FlowChunk[] chunks() { return chunks; }
@@ -89,11 +74,6 @@ final class FlexChunks extends ChunkPriors {
     }
 
     // ---- 前回の区画 ----
-
-    /** 前回の最初の区画の鍵（無ければ null。容器の値・置く値が同じなら作り直さずに使う）。 */
-    private FlexSegment.Input prevInput() {
-        return prevSegs.length > 0 && prevSegs[0].input instanceof FlexSegment.Input in ? in : null;
-    }
 
     /** 塊 {@code k} の項目の候補を引く範囲にした作業域（{@link #range}）。 */
     private FlexChunks at(int k) {
@@ -148,13 +128,13 @@ final class FlexChunks extends ChunkPriors {
     // ---- 手順 ----
 
     private void run(BoxNode legend, float minCH, float maxCH, LayoutSession s) {
-        FlexRun.Context ctx = FlexRun.Context.of(fl, node.style.flexGrid.alignItems, legend, s, prevCount() > 0 ? ((FlexRun) prevRun(0)).ctx : null);
+        FlexRun.Context ctx = FlexRun.Context.of(fl, node.style.flexGrid.alignItems, legend, s, prevCount() > 0 ? prevRun(0).ctx : null);
         FlexRun[] runs = new FlexRun[nc];
         boolean ordered = false;
         for (int k = 0; k < nc; k++) {
             BoxChunk c = node.flow.chunk(k);
             int i = priorRun(k);
-            FlexRun r = i >= 0 && ((FlexRun) prevRun(i)).reusableFor(c, ctx) ? (FlexRun) prevRun(i) : FlexRun.build(c, ctx, fl, range(k), this, k);
+            FlexRun r = i >= 0 && prevRun(i).reusableFor(c, ctx) ? prevRun(i) : FlexRun.build(c, ctx, fl, range(k), this, k);
             runs[k] = r;
             ordered |= r.ordered;
         }
@@ -221,7 +201,7 @@ final class FlexChunks extends ChunkPriors {
         float[][] targets = fl.wrap() ? null : targets(longest, innerMain);
 
         // 測る段: 測る段の入力が前回の区画と同じなら前回の要約、違えば測る（前回の区画は chunks に置いておき、置く段で使い回すか比べる）
-        FlexSegment.Input prevIn = prevInput();
+        FlexSegment.Input prevIn = prevKey();
         FlexSegment.Frame frame = FlexSegment.Frame.of(fl, prevIn != null ? prevIn.frame : null);
         if (ns > 1) work = new FlexSegment[ns];
         chunks = new FlowChunk[ns];
@@ -232,7 +212,8 @@ final class FlexChunks extends ChunkPriors {
             float[] tj = targets == null ? null : targets[j];
             int m = keyed ? priorAt(segRun(j)) : -1; // 並べ替えない容器の要約の並びは箱の塊の並び
             FlowChunk pc = m >= 0 ? prevSegs[m] : null;
-            if (pc != null && pc.input instanceof FlexSegment.Input pin && pin.sameBase(frame, runs, segRun(j), segEnd(j), segFrom(j), segTo(j), keyMain, tj)) {
+            FlexSegment.Input pin = key(pc);
+            if (pin != null && pin.sameBase(frame, runs, segRun(j), segEnd(j), segFrom(j), segTo(j), keyMain, tj)) {
                 chunks[j] = pc;
             } else {
                 setWork(j, FlexSegment.measure(fl, runs, segRun(j), segEnd(j), segFrom(j), segTo(j), keyMain, tj, at(keyed ? segRun(j) : -1)));
@@ -292,10 +273,10 @@ final class FlexChunks extends ChunkPriors {
         }
         if (ns > 0) { // 最初の行のベースライン（折り返さない容器の行は全ての区画にまたがる）
             for (int j = 0; j < (fl.wrap() ? 1 : ns) && Float.isNaN(baseline); j++) {
-                FlexSegment.Input o = (FlexSegment.Input) chunks[j].input;
+                FlexSegment.Input o = key(chunks[j]);
                 if (!Float.isNaN(o.baseAligned)) baseline = chunkY[j] + o.baseAligned;
             }
-            if (Float.isNaN(baseline)) baseline = chunkY[0] + ((FlexSegment.Input) chunks[0].input).baseFirst;
+            if (Float.isNaN(baseline)) baseline = chunkY[0] + key(chunks[0]).baseFirst;
         }
         contentH = row ? innerCross : innerMain;
     }
@@ -303,7 +284,7 @@ final class FlexChunks extends ChunkPriors {
     /** 区画 {@code j} の測る段の要約（測った区画はその値、使い回す区画は前回の値）。 */
     private FlexStats stats(int j) {
         FlexSegment w = work(j);
-        return w != null ? w : (FlexSegment.Input) chunks[j].input;
+        return w != null ? w : key(chunks[j]);
     }
 
     private FlexSegment work(int j) {
@@ -321,7 +302,7 @@ final class FlexChunks extends ChunkPriors {
         BoxChunk source = keyed ? runs[segRun(j)].source : null;
         FlowChunk pc = chunks[j];
         FlexSegment w = work(j);
-        if (w == null && pc.source == source && ((FlexSegment.Input) pc.input).samePlace(place, at, nth)) {
+        if (w == null && pc.source == source && key(pc).samePlace(place, at, nth)) {
             s.cache().chunkHit();
             return;
         }

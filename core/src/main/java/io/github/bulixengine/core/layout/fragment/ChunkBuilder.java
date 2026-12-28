@@ -277,8 +277,8 @@ final class ChunkBuilder {
 
     /** float のほかが {@code e} と同じか。 */
     private boolean leaves(FlowExit e, boolean blank, FlowEntry.Behind behind) {
-        return e.started() == started && e.cleared() == cleared && e.pos() == pos && e.neg() == neg && e.leadPos() == leadPos && e.leadNeg() == leadNeg
-                && e.unmarked() == (marker != null) && e.blank() == blank && e.behind() == behind;
+        return e.started() == started && e.cleared() == cleared && Float.compare(e.pos(), pos) == 0 && Float.compare(e.neg(), neg) == 0
+                && Float.compare(e.leadPos(), leadPos) == 0 && Float.compare(e.leadNeg(), leadNeg) == 0 && e.unmarked() == (marker != null) && e.blank() == blank && e.behind() == behind;
     }
 
     FlowChunk build(BoxChunk source, ConstraintSpace space, FlowEntry in, FlowExit out) {

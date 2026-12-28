@@ -9,11 +9,10 @@ import io.github.bulixengine.core.kernel.LayoutUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * flex の行の区画 1 つ（M8-22）: 箱の塊から始まる行（折り返さない容器は塊の全ての項目。1 つの行の一部）の項目を測り、置いて
- * {@link FlowChunk} にする。区画の断片は {@code (source = 塊 ==, input = Input 値等価)} で使い回す。
+ * {@link FlowChunk} にする。区画の断片は {@code (source = 塊 ==, input = Input)} で使い回す。
  *
  * <p>位置: 縦に積む向き（column の主軸、折り返す row の交差軸）は区画の中の位置で持ち、区画の位置は流れの {@link ChunkedFlow#chunkY} で
  * 足す（前の項目が伸びても区画を組み直さない）。横の位置は内容ボックスの位置（{@link Input#at} が鍵に入る）。</p>
@@ -24,7 +23,7 @@ import java.util.Objects;
  */
 final class FlexSegment implements FlexStats {
     /**
-     * 容器の値（値等価）: 区画の手順が読む容器のスタイルのうち、要約の文脈（{@link FlexRun.Context}。内容ボックスの大きさ・向き・折り返し・
+     * 容器の値（容器の中で 1 つ。値を比べるのは {@link #of} だけで、鍵の中では {@code ==} で比べる）: 区画の手順が読む容器のスタイルのうち、要約の文脈（{@link FlexRun.Context}。内容ボックスの大きさ・向き・折り返し・
      * 書字方向。鍵は要約を {@code ==} で比べるので文脈も同じ）に無いもの。容器の大きさを持たないので、2 パスで測る容器の前回の値が別のパスの
      * 断片でも同じ値になり、作り直さない。
      */
@@ -43,7 +42,7 @@ final class FlexSegment implements FlexStats {
     }
 
     /**
-     * 区画を置く値のうち容器全体で 1 つのもの（値等価。容器ごとに 1 つ作る）: 折り返さない容器は行の交差軸の大きさとベースライン・主軸の余り
+     * 区画を置く値のうち容器全体で 1 つのもの（値を比べるのは {@link #of} だけで、鍵の中では {@code ==} で比べる）: 折り返さない容器は行の交差軸の大きさとベースライン・主軸の余り
      * （{@code autoMargins} なら auto 余白へ、でなければ項目の間へ配る）、折り返す容器は内容の交差軸の大きさ（column の wrap-reverse の基準）・行へ足す
      * 余り・行の間の余り。
      */
@@ -71,19 +70,15 @@ final class FlexSegment implements FlexStats {
     }
 
     /**
-     * 区画の鍵（{@link FlowChunk#input}。値等価）と要約（{@link FlowChunk#facts}。同じ物。鍵の比べ合いに入らない欄）。鍵は区画の全体の結果。項目は触れた要約
-     * （1 つなら {@code first}、複数なら {@code rest} の全て。要約は {@code ==} で比べる）の最初の {@code from} から最後の {@code to} の前まで。
-     * 容器の要約の並びは持たない（使い回す区画が古い並びと古い箱を残さない）。
+     * 区画の鍵（{@link FlowChunk#input}）と要約（{@link FlowChunk#facts}。同じ物。鍵の比べ合いに入らない欄）。鍵は触れた要約の並び（{@link RunInput}）と、
+     * 区画の全体の結果。
      * 測る段の入力は容器・項目・主軸の大きさ（区画が読むときだけ）・柔軟な長さを解いた主軸の大きさ（解く余りが無ければ null）、置く段の入力は
      * 容器で 1 つの {@link Place}・区画の横の位置 {@code at}（折り返さない row は主軸の始まり、折り返す column は交差軸の始まり。他は 0）・区画の最初の物の
      * 番号 {@code nth}（余りの取り分が番号で違うときだけ。{@link Place#uneven}。他は 0 なので、前に物が増えても区画を使い回せる）。
      * 前回の鍵との比べ合いは値を渡して行い（{@link #sameBase}・{@link #samePlace}）、鍵は組み直す区画の分だけ作る（確保を塊の数に比例させない）。
      */
-    static final class Input implements FlexStats, ChunkInput {
+    static final class Input extends RunInput<FlexRun> implements FlexStats {
         final Frame frame;
-        private final FlexRun first;
-        private final FlexRun[] rest;
-        final int from, to;
         final float innerMain;
         final float[] targets;
         final Place place;
@@ -97,11 +92,8 @@ final class FlexSegment implements FlexStats {
 
         Input(Frame frame, FlexRun[] all, int run, int end, int from, int to, float innerMain, float[] targets, Place place, float at, int nth,
               FlexStats stats, float baseAligned, float baseFirst) {
+            super(all, run, end, from, to);
             this.frame = frame;
-            this.first = all[run];
-            this.rest = run == end ? null : Arrays.copyOfRange(all, run, end + 1);
-            this.from = from;
-            this.to = to;
             this.innerMain = innerMain;
             this.targets = targets;
             this.place = place;
@@ -132,44 +124,15 @@ final class FlexSegment implements FlexStats {
 
         @Override public int count() { return count; }
 
-        @Override public BoxChunk source(int i) { return run(i).source; }
-
-        /** 区画が触れる要約の数と、その {@code i} 番目。 */
-        @Override public int runCount() {
-            return rest == null ? 1 : rest.length;
-        }
-
-        FlexRun run(int i) {
-            return rest == null ? first : rest[i];
-        }
-
-
         /** 測る段の入力が、区画 {@code all[run]} の {@code from} から {@code all[end]} の {@code to} の前までと同じか。 */
         boolean sameBase(Frame frame, FlexRun[] all, int run, int end, int from, int to, float innerMain, float[] targets) {
-            if (this.from != from || this.to != to || runCount() != end - run + 1 || Float.compare(this.innerMain, innerMain) != 0) return false;
-            for (int i = 0, n = runCount(); i < n; i++) if (run(i) != all[run + i]) return false;
-            return this.frame.equals(frame) && Arrays.equals(this.targets, targets);
+            return this.frame == frame && Float.compare(this.innerMain, innerMain) == 0 && sameRuns(all, run, end, from, to)
+                    && Arrays.equals(this.targets, targets);
         }
 
         /** 置く段の入力が同じか。 */
         boolean samePlace(Place place, float at, int nth) {
-            return Float.compare(this.at, at) == 0 && this.nth == nth && Objects.equals(this.place, place);
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (!(o instanceof Input i) || i.runCount() != runCount()) return false;
-            for (int k = 0, n = runCount(); k < n; k++) if (i.run(k) != run(k)) return false;
-            return i.from == from && i.to == to && Float.compare(i.innerMain, innerMain) == 0 && i.frame.equals(frame)
-                    && Arrays.equals(i.targets, targets) && i.samePlace(place, at, nth);
-        }
-
-        @Override
-        public int hashCode() {
-            int h = (frame.hashCode() * 31 + from) * 31 + to;
-            h = h * 31 + Float.floatToIntBits(innerMain);
-            for (int i = 0, n = runCount(); i < n; i++) h = h * 31 + System.identityHashCode(run(i));
-            return (h * 31 + Arrays.hashCode(targets)) * 31 + Objects.hashCode(place) + Float.floatToIntBits(at) + nth;
+            return this.place == place && Float.compare(this.at, at) == 0 && this.nth == nth;
         }
     }
 

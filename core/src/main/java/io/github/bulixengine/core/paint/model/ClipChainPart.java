@@ -10,26 +10,10 @@ package io.github.bulixengine.core.paint.model;
 public final class ClipChainPart {
     private final float[] rect;
     private final long owner;
-    private final int ownerOriginX;
-    private final int ownerOriginY;
 
     public ClipChainPart(float[] rect, long owner) {
-        this(rect, owner, 0, 0);
-    }
-
-    public ClipChainPart(float[] rect, long owner, int ownerOriginX, int ownerOriginY) {
         this.rect = rect.clone();
         this.owner = owner;
-        this.ownerOriginX = ownerOriginX;
-        this.ownerOriginY = ownerOriginY;
-    }
-
-    public int ownerOriginX() {
-        return ownerOriginX;
-    }
-
-    public int ownerOriginY() {
-        return ownerOriginY;
     }
 
     public float[] rect() {

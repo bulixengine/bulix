@@ -70,7 +70,7 @@ public final class SceneWindows {
         if (!c.unbuiltBelow) return true;
         if (refresh) return false;
         SceneWindow w = c.window;
-        return w == null || w.own || (w.top == wTop && w.bottom == wBot);
+        return w == null || w.own || (Float.compare(w.top, wTop) == 0 && Float.compare(w.bottom, wBot) == 0);
     }
 
     /**
