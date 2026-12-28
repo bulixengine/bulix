@@ -14,6 +14,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -303,6 +304,42 @@ assertTrue(feed.readFrame(argb), file + ": 移動が終われば目当てのフ�
         play(feed, clock, 60);
         assertTrue(feed.isEnded());
         assertEquals(feed.durationMicros(), feed.positionMicros(), "終わりに着いた位置は長さ（頭へ戻って進み続けない）");
+        feed.close();
+    }
+
+    /**
+     * 復号のスレッドが「進むことが無い」と決めている回りの途中に頼まれた位置の移動を、待たずに行う。以前は頼みを済んだことにして待ちに入り、最大
+     * 20 ms 気付かなかった（{@link DemuxFeed#awaitIdle} も移動の前に戻るので、続きの試験がまれに落ちた）。頼む瞬間は、復号のスレッドが時計を読む所で作る。
+     */
+    @Test
+    void aSeekAskedWhileTheDecoderDecidesToWaitIsNotLost() throws Exception {
+        Clock.Manual manual = new Clock.Manual();
+        Thread reader = Thread.currentThread();
+        AtomicReference<Runnable> onDecoderRead = new AtomicReference<>();
+        DemuxFeed feed = open("vp9_opus.webm", new Clock() {
+            @Override
+            public long nanos() {
+                Runnable r = Thread.currentThread() == reader ? null : onDecoderRead.getAndSet(null);
+                if (r != null) r.run();
+                return manual.nanos();
+            }
+
+            @Override
+            public long millis() {
+                return manual.millis();
+            }
+        }, pts -> true);
+        play(feed, manual, 6);
+        feed.awaitIdle();
+        int[] argb = new int[160 * 90];
+        feed.readFrame(argb);
+        feed.awaitIdle(); // 今の時刻のフレームは見せ終わり、輪は満ちて、次のフレームが空きを待っている
+        onDecoderRead.set(() -> feed.seek(0));
+        assertFalse(feed.readFrame(argb), "見せる物は無い（復号のスレッドを 1 回り起こすだけ）");
+        while (onDecoderRead.get() != null) Thread.onSpinWait();
+        feed.awaitIdle();
+        assertTrue(feed.readFrame(argb), "移動は済んでいて、目当てのフレームがある");
+        assertEquals(0, (argb[0] & 0xFF) / 8);
         feed.close();
     }
 

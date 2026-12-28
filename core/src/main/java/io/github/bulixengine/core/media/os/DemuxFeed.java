@@ -58,7 +58,7 @@ final class DemuxFeed implements VideoFeed {
     private YuvToArgb.Matrix yuvMatrix;
     private boolean yuvFullRange;
     private boolean eof, videoDrained, audioDrained, videoPending;
-    private long offsetMicros, endMicros;
+    private long offsetMicros, endMicros, asked; // asked は、今の回りを始めたときの demand
     /** 位置の移動の後、これより前に終わるフレームは捨てる。 */
     private long floorMicros = Long.MIN_VALUE;
     /** 映像の包みの長さ（復号のスレッドが書き、見せる側が読む）。 */
@@ -174,6 +174,7 @@ final class DemuxFeed implements VideoFeed {
             // 進まなかった: 見せる側か音を読む側が空きを作るまで待つ（非同期の復号器〈GStreamer〉の出力も、時間を区切って見に行く）
             synchronized (lock) {
                 if (closed) break;
+                if (demand != asked) continue; // 回りの途中に頼まれた（知らせは待つ前に鳴り終えている）: 待たずにもう 1 回りする
                 idle = true;
                 idleAt = demand;
                 lock.notifyAll();
@@ -211,6 +212,7 @@ final class DemuxFeed implements VideoFeed {
     private int step() throws IOException {
         synchronized (lock) {
             if (closed) return CLOSED;
+            asked = demand;
         }
         if (seekIfAsked()) return PROGRESS;
         boolean progress = stepVideo() | stepAudio() | stepDemux();
