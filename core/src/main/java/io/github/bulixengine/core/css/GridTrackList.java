@@ -109,9 +109,11 @@ public record GridTrackList(String text, boolean subgrid, List<Entry> entries) {
         List<List<CssSyntax.ComponentValue>> args = CssSyntax.split(f.args(), CssSyntax.Type.COMMA);
         if (args.size() != 2 || args.get(0).size() != 1) return null;
         CssSyntax.Token c = CssSyntax.tokenOf(args.get(0).getFirst());
-        if (c == null) return null;
+        Long math = NumericValues.integerMath(args.get(0).getFirst());
+        if (c == null && math == null) return null;
         int count = 0, auto = 0;
-        if (c.isIdent("auto-fill")) auto = Repeat.AUTO_FILL;
+        if (math != null) count = (int) Math.clamp(math, 1, 10000);
+        else if (c.isIdent("auto-fill")) auto = Repeat.AUTO_FILL;
         else if (!subgrid && c.isIdent("auto-fit")) auto = Repeat.AUTO_FIT;
         else if (c.type() == CssSyntax.Type.NUMBER && c.flag() && c.number() >= 1) count = (int) Math.min(10000, c.number());
         else return null;

@@ -41,6 +41,10 @@ import java.util.regex.Pattern;
  *   <li>{@link Guard#PHYSICAL_OUT}: レイアウトが出力を物理の枠へ写す式（{@code WritingModeConverter} の物理の矩形・辺・座標）。物理へは描画の
  *       出口（{@code SceneEmitter}）が写す（決定 DA。§1.5 ⑩: 以前はアンカーのスクロール追従の矩形と切り出した断片の辺の印がレイアウトで写した。
  *       M9-9A で、流れの外の箱の余白も論理の辺で渡して 0）</li>
+ *   <li>{@link Guard#VIEW_SIZE}: 箱の組み立て（{@code core/box}）とレイアウトが、ビューの大きさを持ち主から読む式（M9-9B）。使い回しの鍵は
+ *       {@code ==} の箱と {@code ConstraintSpace}・{@code MinMaxContext} なので、鍵に無いビューの大きさを読む値は古いまま残る（不具合 40・42）。
+ *       大きさは根の {@code ConstraintSpace} と箱の入力（{@code BoxExtras.lineBasis}・置換要素の候補）に入れ、変化は {@code RestyleTargets} が
+ *       知らせる。許すのは大きさを持つ {@code StyleSource} と、知らせる {@code RestyleTargets} だけ</li>
  * </ul>
  *
  * <p>M8-8 ①: 次の番人は名前の綴りでなく、コンパイルしたクラスの定数プールの型の参照で数える（{@link ClassRefs}。局所の名前・別名・
@@ -75,6 +79,7 @@ final class BoundaryGuards {
             + "# M8-8 ① の型と形の番人（数はファイルごと。型の参照の番人は参照する別々のメンバーの数）:\n"
             + "#   unit-table: CssUnits の外の単位の名前の照合（M8-8 ④ で ImageSources・TextStroke・TransformOrigin・補間の一括指定を 0。残りは割合の % の字句・数式の関数名・SVG・canvas・補間の M9）\n"
             + "#   physical-out: レイアウトが出力を物理の枠へ写す WritingModeConverter の口（M8-8 ⑤。M9-9A で AnchorPlacement の余白も 0。行は無い）\n"
+            + "#   view-size: 箱の組み立てとレイアウトがビューの大きさを読む口（M9-9B。レイアウトは 0: 大きさは記憶の鍵 ConstraintSpace・MinMaxContext と箱の入力だけを通る。残る 3 つは箱の入力の値か canvas の字へ写す所で、使い回すかの判断に使わない）\n"
             + "#   baseline-shape: 描画の ascent・descent を半分にする式（M8-8 ⑤ で 0。部品の文字・textarea の行は断片に記録した Baselines#controlText を、正立の字の縦の原点は書体を読む。行は無い）\n"
             + "#   dom-read: 描画・レイアウトの DOM の型のメンバーの読み（dom-tag を除く。M8-8 ② で 0。M9-3D で節の同一性の札の例外も外した）\n"
             + "#   dom-tag: 要素の名前と節から引く要素の定義の読み（M9-3C で 0。箱の def を読む）\n"
@@ -129,6 +134,8 @@ final class BoundaryGuards {
      */
     /** レイアウトから物理の枠へ写す {@code WritingModeConverter} の口（論理への写し {@code logicalX/Y}・{@code between} は数えない）。 */
     private static final Pattern PHYSICAL_MAP = Pattern.compile("\\bWritingModeConverter\\.(?:rect|physicalEdges|x|y|width|height)\\(");
+    /** 持ち主を通したビューの大きさの読み（{@code s.viewportW}・{@code styles.viewportH()}・{@code this.viewportW = …}・{@code vp.rootW()}）。 */
+    private static final Pattern VIEW_EXTENT = Pattern.compile("(?:\\.|::)\\s*(?:get)?(?:(?i:viewport|view|icb)(?:W|H|Width|Height)|root[WH]|v[wh])\\b");
     private static final Pattern ASCENT_SOURCE = Pattern.compile("(\\w+)\\s*=\\s*[\\w.()]*\\.ascent\\("),
             DESCENT_SOURCE = Pattern.compile("(\\w+)\\s*=\\s*[\\w.()]*\\.descent\\("),
             HALF = Pattern.compile("/\\s*2(?:\\.0)?[fd]?\\b|\\*\\s*0?\\.5[fd]?\\b|>>\\s*1\\b");
@@ -161,6 +168,7 @@ final class BoundaryGuards {
         UNIT_TABLE("unit-table", List.of("core", "common", "api"), Set.of("core/kernel/style/CssUnits.java")),
         VALUE_WORDS("value-words", List.of("core", "common", "api"), Set.of("core/css/FontValues.java", "core/css/LineWidth.java")),
         PHYSICAL_OUT("physical-out", List.of("core/layout"), Set.of("core/layout/fragment/WritingModeConverter.java")),
+        VIEW_SIZE("view-size", List.of("core/layout", "core/box"), Set.of("core/box/StyleSource.java", "core/box/RestyleTargets.java")),
         BASELINE_SHAPE("baseline-shape", List.of("core/paint", "core/layout/fragment/ScrollableOverflow.java", "common"), Set.of()),
         DOM_READ("dom-read", List.of("core/paint", "core/layout"), Set.of()),
         DOM_TAG("dom-tag", List.of("core/paint", "core/layout"), Set.of()),
@@ -261,6 +269,7 @@ final class BoundaryGuards {
                 case UNIT_TABLE -> hits(UNIT_MATCH, code);
                 case VALUE_WORDS -> hits(WORD_MATCH, code);
                 case PHYSICAL_OUT -> hits(PHYSICAL_MAP, code);
+                case VIEW_SIZE -> hits(VIEW_EXTENT, code);
                 case BASELINE_SHAPE -> {
                     Pattern asc = metric(ASCENT_SOURCE, "ascent", code), desc = metric(DESCENT_SOURCE, "descent", code);
                     int n = 0;

@@ -283,12 +283,17 @@ class SvgRendererTest {
         assertEquals(150, none.height());
     }
 
+    /** 初期値を継ぐ要素（字 16px）の値。 */
+    private static SvgStyle initial() {
+        return SvgStyle.root(io.github.bulixengine.core.css.SvgContext.image(200, 200, 16, null), java.util.Map.of(), null, 0xFF000000);
+    }
+
     @Test
     void unitsAreConvertedToPixels() {
-        assertEquals(96, SvgUnits.length("1in", 0, 0), 1e-9);
-        assertEquals(32, SvgUnits.length("2em", 0, 0), 1e-9);
-        assertEquals(50, SvgUnits.length("50%", 0, 100), 1e-9);
-        assertEquals(7, SvgUnits.length("bogus", 7, 0), 1e-9);
+        assertEquals(96, initial().length("1in", 0, 0), 1e-9);
+        assertEquals(32, initial().length("2em", 0, 0), 1e-9);
+        assertEquals(50, initial().length("50%", 0, 100), 1e-9);
+        assertEquals(7, initial().length("bogus", 7, 0), 1e-9);
     }
 
     @Test

@@ -332,6 +332,8 @@ final class ShapeCommands {
                     Token t = CssSyntax.tokenOf(w.get(++i));
                     Double deg = t == null ? null : t.type() == Type.DIMENSION ? CssUnits.degrees(t.number(), t.unit())
                             : t.type() == Type.NUMBER && t.number() == 0 ? Double.valueOf(0) : null;
+                    double math = t == null ? NumericValues.radians(w.get(i)) : Double.NaN;
+                    if (!Double.isNaN(math)) deg = Math.toDegrees(math);
                     if (deg == null) return null;
                     rotate = deg.floatValue();
                 }

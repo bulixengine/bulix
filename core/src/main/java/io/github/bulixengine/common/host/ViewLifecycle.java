@@ -36,8 +36,8 @@ final class ViewLifecycle {
     }
 
     final List<ViewLifecycleListener> listeners = new CopyOnWriteArrayList<>();
-    /** 閉じ始めた（以後は仕事・入力・フレームを受けない。ビューと入力の口が共有する）。 */
-    final AtomicBoolean closed = new AtomicBoolean();
+    /** 閉じ始めた（以後は仕事・入力・フレームを受けない。ビュー・入力の口・論理の側〔{@link StandaloneHost#closing}〕が共有する 1 つの印）。 */
+    private final AtomicBoolean closed;
     /** 終了の要求・待ち・解放を 1 本ずつ通す錠。 */
     private final ReentrantLock lock = new ReentrantLock();
     /** 論理の側が文書を外し終えたら完了する結果（{@link #lock} の中で読み書きする。閉じ始める前は null）。 */
@@ -48,6 +48,10 @@ final class ViewLifecycle {
     private volatile boolean released;
     /** 論理の側の通知が投げた失敗（論理の側だけが読み書きする。全ての購読へ出した後、その仕事の終わりか終了で投げる）。 */
     private RuntimeException notifyFailure;
+
+    ViewLifecycle(AtomicBoolean closed) {
+        this.closed = closed;
+    }
 
     boolean released() {
         return released;

@@ -65,7 +65,7 @@ class TextNodeStyleEquivalenceTest {
                         io.github.bulixengine.core.css.StyleResolver.resolveDeclarations(
                                 b.node, parentStyle.typed(), doc.sheet, state),
                         doc.sheet, Map.of(), parentStyle.typed(), parentStyle.fontSizePx(),
-                        parentStyle.typed().inherited.rootFontSizePx, root.style().lineHeightPx(), W, H,
+                        parentStyle.typed().inherited.rootFontSizePx, parentStyle.typed().inherited.rootLineHeightPx, W, H,
                         io.github.bulixengine.core.css.model.ContainerBox.NONE_SIZE);
                 assertSame(parentStyle.typed().inherited, b.style().typed().inherited, "継承群の参照共有: " + p + " #" + i);
                 if (!b.style().typed().equals(full.typed())) {

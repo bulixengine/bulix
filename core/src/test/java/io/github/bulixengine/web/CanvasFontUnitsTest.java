@@ -1,5 +1,8 @@
 package io.github.bulixengine.web;
 
+import io.github.bulixengine.core.css.FontShorthand;
+import io.github.bulixengine.core.css.LengthUnits;
+import io.github.bulixengine.core.css.model.ContainerBox;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import org.junit.jupiter.api.Test;
@@ -119,6 +122,14 @@ class CanvasFontUnitsTest {
                     () -> check(c, "700 20px sans-serif", "bolder 20px sans-serif"));
             return null;
         });
+    }
+
+    /** 根の要素の無い文書でも、{@code rem}・{@code rlh} は初期値で読む（M9-9B で NaN の代わりの値を無くしたので、初期値は {@code FontShorthand.Source} が渡す）。 */
+    @Test
+    void rootUnitsUseTheInitialValuesWithoutARoot() {
+        FontShorthand.Source none = FontShorthand.Source.of(null, null, 0, 0, ContainerBox.NONE_SIZE, null);
+        assertEquals(32, FontShorthand.parse("2rem serif", () -> none).sizePx(), 1e-3);
+        assertEquals(2 * LengthUnits.normalLineHeight(16), FontShorthand.parse("2rlh serif", () -> none).sizePx(), 1e-3);
     }
 
     /** 読めない指定は無視して、前の書体を保つ。 */

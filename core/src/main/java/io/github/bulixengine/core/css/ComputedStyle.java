@@ -70,7 +70,7 @@ public final class ComputedStyle {
      */
     ComputedStyle(Map<String, String> source, float elementFontSize, ComputedStyle from, boolean usesViewportUnits) {
         StyleTable table = StyleTable.fromMap(source);
-        this.style = Style.fromSource(source(table, elementFontSize, from.rootFontSizePx(), from.style.inherited.language), table.extras,
+        this.style = Style.fromSource(source(table, elementFontSize, from.rootFontSizePx(), from.rootLineHeightPx(), from.style.inherited.language), table.extras,
                 usesViewportUnits || table.anyValueDependsOnViewport(), null, table.groupMask);
     }
 
@@ -84,33 +84,33 @@ public final class ComputedStyle {
         return new ComputedStyle(properties, own, rootFontSize);
     }
 
-    static ComputedStyle ofOwned(StyleTable owned, float parentFontSize, float rootFontSize, Style parent, boolean readViewport) {
-        return ofOwned(owned, parentFontSize, rootFontSize, parent, readViewport, null);
+    /** 算出を終えた表 {@code owned} を、継承元 {@code parent} の下の派生のスタイルにする（マーカーなど。字と根の基準は継承元のもの）。 */
+    static ComputedStyle derived(StyleTable owned, Style parent) {
+        InheritedStyle in = parent.inherited;
+        return ofOwned(owned, in.fontSize, in.rootFontSizePx, in.rootLineHeightPx, parent, false, null, null);
     }
 
-    /** {@code recipe} は継承し直しの手がかり（要素のカスケードから作るときだけ。M5-10）。 */
-    static ComputedStyle ofOwned(StyleTable owned, float parentFontSize, float rootFontSize, Style parent, boolean readViewport,
-                                 InheritanceRecipe recipe) {
-        return ofOwned(owned, parentFontSize, rootFontSize, parent, readViewport, recipe, null);
-    }
-
-    /** {@link #ofOwned(StyleTable, float, float, Style, boolean, InheritanceRecipe)} に要素自身の言語を渡す版（M6f-3H）。 */
-    static ComputedStyle ofOwned(StyleTable owned, float parentFontSize, float rootFontSize, Style parent, boolean readViewport,
+    /**
+     * 算出を終えた表 {@code owned} のスタイル。{@code recipe} は継承し直しの手がかり（要素のカスケードから作るときだけ。M5-10）、
+     * {@code ownLanguage} は要素自身の言語（M6f-3H）。
+     */
+    static ComputedStyle ofOwned(StyleTable owned, float parentFontSize, float rootFontSize, float rootLineHeight, Style parent, boolean readViewport,
                                  InheritanceRecipe recipe, String ownLanguage) {
         float own = parentFontSize;
         SpecifiedValue fontSize = owned.value(CssPropertyIndex.FONT_SIZE);
         if (fontSize != null) {
             own = ValueComputer.resolveFontSize(fontSize, new ValueComputer.Context(Style.DEFAULT, parentFontSize, rootFontSize, 0, 0));
         }
-        return new ComputedStyle(Style.fromSource(source(owned, own, rootFontSize, ownLanguage), owned.extras,
+        return new ComputedStyle(Style.fromSource(source(owned, own, rootFontSize, rootLineHeight, ownLanguage), owned.extras,
                 readViewport || owned.anyValueDependsOnViewport(), parent, owned.groupMask, recipe));
     }
 
-    private static StyleReader.Source source(StyleTable table, float elFont, float rootFont, String ownLanguage) {
+    private static StyleReader.Source source(StyleTable table, float elFont, float rootFont, float rootLine, String ownLanguage) {
         return new StyleReader.Source() {
             @Override public SpecifiedValue value(int id) { return table.value(id); }
             @Override public float fontSizePx() { return elFont; }
             @Override public float rootFontSizePx() { return rootFont; }
+            @Override public float rootLineHeightPx() { return rootLine; }
             @Override public String language() { return ownLanguage; }
         };
     }
@@ -121,13 +121,14 @@ public final class ComputedStyle {
             return Style.DEFAULT;
         }
         StyleTable table = StyleTable.fromMap(source);
-        return Style.fromSource(source(table, elFont, rootFont, null), table.extras, table.anyValueDependsOnViewport(), null, table.groupMask);
+        return Style.fromSource(source(table, elFont, rootFont, LengthUnits.normalLineHeight(rootFont), null), table.extras, table.anyValueDependsOnViewport(), null, table.groupMask);
     }
 
     public Style typed() { return style; }
     public StyleFacts facts() { return style.facts; }
     public float fontSizePx() { return style.inherited.fontSize; }
     public float rootFontSizePx() { return style.inherited.rootFontSizePx; }
+    public float rootLineHeightPx() { return style.inherited.rootLineHeightPx; }
 
     public float lineHeightPx() {
         InheritedStyle in = style.inherited;

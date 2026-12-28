@@ -47,8 +47,9 @@ public final class MotionValue {
                 yield new MotionValue(COLOR, s, ok, 0, "", ok ? (int) argb : 0);
             }
             case NUMBER, INTEGER -> {
-                Double v = parseNumber(s);
-                yield new MotionValue(declared.type() == PropertyRegistry.ValueType.INTEGER ? INTEGER : NUMBER, s, v != null, v != null ? v : 0, "", 0);
+                double v = NumericValues.ratio(s);
+                boolean ok = !Double.isNaN(v);
+                yield new MotionValue(declared.type() == PropertyRegistry.ValueType.INTEGER ? INTEGER : NUMBER, s, ok, ok ? v : 0, "", 0);
             }
             case LENGTH, LENGTH_PERCENTAGE -> length(property, s);
             case LIST, OTHER -> new MotionValue(COMPOUND, s, false, 0, "", 0);
@@ -161,14 +162,6 @@ public final class MotionValue {
     private static boolean isMathFunction(String value) {
         String v = value.toLowerCase(Locale.ROOT);
         return v.startsWith("calc(") || v.startsWith("min(") || v.startsWith("max(") || v.startsWith("clamp(");
-    }
-
-    private static Double parseNumber(String s) {
-        try {
-            return Double.parseDouble(s);
-        } catch (NumberFormatException e) {
-            return null;
-        }
     }
 
     /** 小数 4 桁まで、末尾の 0 を落とした文字列（指数表記にしない）。 */

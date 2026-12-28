@@ -16,6 +16,7 @@ import io.github.bulixengine.core.css.model.PropertyKeywords;
 import io.github.bulixengine.core.raster.ExifOrientation;
 import io.github.bulixengine.core.raster.svg.SvgImage;
 import io.github.bulixengine.core.raster.svg.SvgSize;
+import io.github.bulixengine.core.raster.svg.SvgSnapshot;
 
 import java.util.List;
 
@@ -132,10 +133,10 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
     /**
      * 置換要素なら写しを作る（{@code button} は中身を持つので作らない）。そうでなければ null。{@code dppx} は候補を選ぶ DPR。{@code images} は画像の固有の画素数
      * {@code [w, h]} と SVG の文書を答える口（ビューの画像の読み方とホストの解決。M3f-8・M9-3B。null なら {@code data:} の SVG だけ）で、{@code img} の大きさに
-     * 候補の密度で割って使う。
+     * 候補の密度で割って使う。{@code inline} は文書の中の {@code <svg>} の写し（ほかの要素は null）。
      */
     static ReplacedInput of(HtmlNode n, float viewportW, float viewportH, float dppx,
-                            ViewImages images) {
+                            ViewImages images, SvgSnapshot inline) {
         if (n.nodeType != NodeType.ELEMENT) return null;
         ElementDefinition def = n.definition();
         ReplacedContent kind = def.replaced();
@@ -162,10 +163,10 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
         } else if (kind == ReplacedContent.SVG) {
             // 文書の中の svg: 画像としての SVG と同じ固有の寸法と比。欠けた分は持たない（以前は viewBox の数か 300 x 150 で埋め、viewBox だけの
             // svg が包含ブロックの幅に広がらなかった）
-            SvgSize.Size d = SvgSize.of(n);
+            SvgSize.Size d = inline.size(); // 描くときと同じ写しの大きさ（単位は要素の字とビューで解く。M9-9B）
             w = Double.isNaN(d.width()) ? Float.NaN : (float) Math.round(d.width());
             h = Double.isNaN(d.height()) ? Float.NaN : (float) Math.round(d.height());
-            ratio = (float) SvgSize.naturalRatio(n);
+            ratio = (float) inline.naturalRatio();
         } else if (kind == ReplacedContent.IMAGE) {
             // 画像の候補を選ぶ唯一の所（寸法・描画・透過の当たり判定がこの値を読む。M9-3B ②）
             ImageChoice sel = SourceSizes.forImg(n.getAttribute("src"), n.getAttribute("srcset"), n.getAttribute("sizes"), viewportW, viewportH, dppx);

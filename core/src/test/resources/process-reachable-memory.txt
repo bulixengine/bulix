@@ -46,6 +46,9 @@ core.media.MediaPlayback#paused | READ_ONLY | data: の画像の SVG の文書�
 core.media.MediaPlayback#positionMicros | READ_ONLY | data: の画像の SVG の文書の要素の再生の状態の欄（SvgImage#DATA_CACHE。M6f-7H-2）。画像の文書は箱を組まず再生の操作も受けないので、要素の再生の状態（NodeRare#media）を作らない
 core.media.MediaPlayback#speed | READ_ONLY | data: の画像の SVG の文書の要素の再生の状態の欄（SvgImage#DATA_CACHE。M6f-7H-2）。画像の文書は箱を組まず再生の操作も受けないので、要素の再生の状態（NodeRare#media）を作らない
 core.raster.Pixmap#derived | MEMO | ラスタライズした SVG（RasterImageStore#ENTRIES）の画素から作った縮小・切り出し。元の画素と一緒に消える（M9-7。前はプロセスに 1 つの表 CropImages#CACHE）
+core.css.SvgContext#env | READ_ONLY | data: の画像の SVG（SvgImage#DATA_CACHE）は文書の値を受け取らず、写しの SvgContext は null（SvgSnapshot#ofImage）。描くときに作る値の env は空の不変の表（SvgContext#image の Map.of()）。inline の SVG の写しはビューの箱が持つ（M9-9B）
+core.css.CustomProperties#map | READ_ONLY | 上の SvgContext が持つ算出スタイルの --*。data: の画像の写しは null で持たず、表は作った後に書き換えない（M9-9B）
+core.css.StyleTable#extras | READ_ONLY | 上の算出スタイルの補間の表（MotionList が持つ、名指す規則の解き終えた値）から届く。data: の画像の写しは null で持たない（M9-9B）
 core.raster.svg.SvgSnapshot#declared | READ_ONLY | data: の画像の SVG の要素ごとの規則の宣言（SvgImage#DATA_CACHE の画像が解析のときに 1 度だけ求める。描くときは読むだけ）
 core.raster.svg.SvgSnapshot#images | READ_ONLY | data: の画像の SVG の写し（SvgImage#DATA_CACHE）は文書の外の画像を引かず、空の不変の表（SvgSnapshot#ofImage の Map.of()）。inline の SVG の写しだけが箱の組み立てで 1 度だけ埋める
 core.text.font.ColorGlyphs#colorBitmapCache | RESOURCE | 開いた書体の色の字の画素（字の番号と大きさが鍵。4,096 件で空にする）

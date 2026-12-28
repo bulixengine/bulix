@@ -43,12 +43,26 @@ final class ValueComputer {
      * @param rootFontSize   ルート要素のフォントサイズ（px、{@code rem} の基準）
      * @param containerW     最も近い問い合わせコンテナの幅（px）。コンテナが無い・測っていなければ NaN
      * @param containerH     同じく高さ
-     * @param rootLineHeight ルート要素の行の高さ（px、{@code rlh} の基準）。分からなければ NaN（{@code normal} の高さ）
+     * @param rootLineHeight ルート要素の行の高さ（px、{@code rlh} の基準）
      * @param glyphFonts     {@code ch}・{@code ex} を測るビューの書体の解決（M8-6 ②。null ならホストが入れた解決か 0.5em。{@link GlyphUnits}）
+     * @param root           ルート要素か。{@code rootFontSize}・{@code rootLineHeight} は初期値で、{@code font-size}（と {@code line-height} の
+     *                       {@code rlh}）だけがこれを基準にし、ほかのプロパティは要素自身の算出値を基準にする（CSS Values 4 §6.1.1。M9-9B・不具合 46）
      */
     record Context(Style parent, float parentFontSize, float rootFontSize,
                    int viewportW, int viewportH, float containerW, float containerH, float rootLineHeight,
-                   boolean containerVertical, FontResolver glyphFonts, String language) {
+                   boolean containerVertical, FontResolver glyphFonts, String language, boolean root) {
+
+        Context(Style parent, float parentFontSize, float rootFontSize, int viewportW, int viewportH, float containerW, float containerH,
+                float rootLineHeight, boolean containerVertical, FontResolver glyphFonts, String language) {
+            this(parent, parentFontSize, rootFontSize, viewportW, viewportH, containerW, containerH, rootLineHeight, containerVertical, glyphFonts, language,
+                    false);
+        }
+
+        /** {@code rem}・{@code rlh} の基準を、ルート要素の算出値 {@code fontSize}・{@code lineHeight} に替えた文脈。 */
+        Context withRoot(float fontSize, float lineHeight) {
+            return new Context(parent, parentFontSize, fontSize, viewportW, viewportH, containerW, containerH, lineHeight, containerVertical, glyphFonts,
+                    language);
+        }
 
         Context(Style parent, float parentFontSize, float rootFontSize, int viewportW, int viewportH, float containerW, float containerH,
                 float rootLineHeight, boolean containerVertical, FontResolver glyphFonts) {
@@ -71,24 +85,19 @@ final class ValueComputer {
             this(Style.ofMap(parent), parentFontSize, rootFontSize, viewportW, viewportH, containerW, containerH, rootLineHeight);
         }
 
-        /** コンテナとルートの行の高さを知らない文脈。 */
+        /** コンテナの無い、ルートの行の高さが {@code normal} の文脈。 */
         Context(Map<String, String> parent, float parentFontSize, float rootFontSize, int viewportW, int viewportH) {
-            this(Style.ofMap(parent), parentFontSize, rootFontSize, viewportW, viewportH, Float.NaN, Float.NaN, Float.NaN);
+            this(Style.ofMap(parent), parentFontSize, rootFontSize, viewportW, viewportH);
         }
 
         Context(Style parent, float parentFontSize, float rootFontSize, int viewportW, int viewportH) {
-            this(parent, parentFontSize, rootFontSize, viewportW, viewportH, Float.NaN, Float.NaN, Float.NaN);
+            this(parent, parentFontSize, rootFontSize, viewportW, viewportH, Float.NaN, Float.NaN, LengthUnits.normalLineHeight(rootFontSize));
         }
 
-        /** ルートの行の高さを知らない文脈。 */
+        /** ルートの行の高さが {@code normal} の文脈。 */
         Context(Map<String, String> parent, float parentFontSize, float rootFontSize, int viewportW, int viewportH,
                 float containerW, float containerH) {
-            this(Style.ofMap(parent), parentFontSize, rootFontSize, viewportW, viewportH, containerW, containerH, Float.NaN);
-        }
-
-        /** {@code rlh} の基準。ルートの行の高さが分からなければ、ルートの {@code normal}。 */
-        float rootLineHeightPx() {
-            return Float.isNaN(rootLineHeight) ? LengthUnits.normalLineHeight(rootFontSize) : rootLineHeight;
+            this(Style.ofMap(parent), parentFontSize, rootFontSize, viewportW, viewportH, containerW, containerH, LengthUnits.normalLineHeight(rootFontSize));
         }
     }
 
@@ -130,6 +139,8 @@ final class ValueComputer {
             putInheritedOrInitial(style, CssPropertyIndex.COLOR, ctx);
         }
 
+        boolean root = ctx.root();
+        if (root) ctx = ctx.withRoot(ownFontSize, ctx.rootLineHeight()); // line-height の rem は算出した字の大きさ
         UnitBasis basis = null; // 書き換える値があるときだけ組む（ch・ex の書体を引く部品を含む）
         SpecifiedValue lineHeight = v[CssPropertyIndex.LINE_HEIGHT];
         if (lineHeight != null && (lineHeight.absolutize || lineHeight.text.indexOf('%') >= 0 || lineHeight.text.indexOf('(') >= 0)) {
@@ -139,6 +150,10 @@ final class ValueComputer {
             String computed = computedLineHeight(lineHeight, basis);
             if (computed != null) style.put(CssPropertyIndex.LINE_HEIGHT, SpecifiedValue.computed(CssPropertyIndex.LINE_HEIGHT, computed));
             basis = basis.withLineHeight(ownLineHeightPx(style, ctx, ownFontSize));
+        }
+        if (root) {
+            ctx = ctx.withRoot(ownFontSize, ownLineHeightPx(style, ctx, ownFontSize));
+            basis = null;
         }
         String ownColor = style.textById(CssPropertyIndex.COLOR); // currentcolor の置き換えは、color を解く前の値で
 
@@ -176,6 +191,11 @@ final class ValueComputer {
     private static String currentColor(String color, Context ctx) {
         if (color == null && ctx.parent() != null) color = ctx.parent().cssProperty(CssProperty.COLOR);
         return color != null ? color : ComputedStyle.initialOf(CssPropertyIndex.COLOR);
+    }
+
+    /** 算出を終えた表 {@code style} の要素の色の字句（null なら継いだ色。{@link NamedRules}）。 */
+    static String colorText(StyleTable style, Context ctx) {
+        return currentColor(style != null ? style.textById(CssPropertyIndex.COLOR) : null, ctx);
     }
 
     /**
@@ -217,14 +237,15 @@ final class ValueComputer {
 
     /** 算出を終えた表 {@code style} の要素の基準（要素が名指す規則の中の単位も、この基準で px にする。{@link NamedRules}）。 */
     static UnitBasis basisOf(StyleTable style, Context ctx) {
-        SpecifiedValue fontSize = style.value(CssPropertyIndex.FONT_SIZE);
-        return ownBasis(style, ctx, fontSize != null ? PackedCssValue.floatPayload(fontSize.length) : ctx.parentFontSize());
+        SpecifiedValue declared = style.value(CssPropertyIndex.FONT_SIZE);
+        float fontSize = declared != null ? PackedCssValue.floatPayload(declared.length) : ctx.parentFontSize();
+        return ownBasis(style, ctx.root() ? ctx.withRoot(fontSize, ownLineHeightPx(style, ctx, fontSize)) : ctx, fontSize);
     }
 
     /** 字の大きさ {@code fontSize}・行の高さ {@code lineHeight} の要素の基準（ビューポート・根・コンテナは {@code ctx}）。 */
     private static UnitBasis basis(Context ctx, float fontSize, float lineHeight, GlyphUnits glyphs, boolean vertical) {
         boolean hasContainer = !Float.isNaN(ctx.containerW()) || !Float.isNaN(ctx.containerH());
-        return new UnitBasis(ctx.viewportW(), ctx.viewportH(), fontSize, ctx.rootFontSize(), lineHeight, ctx.rootLineHeightPx(),
+        return new UnitBasis(ctx.viewportW(), ctx.viewportH(), fontSize, ctx.rootFontSize(), lineHeight, ctx.rootLineHeight(),
                 ctx.containerW(), ctx.containerH(), glyphs, vertical, hasContainer ? ctx.containerVertical() : vertical);
     }
 

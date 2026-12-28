@@ -116,7 +116,7 @@ public final class MotionList {
         return read(value, values, item -> "paused".equals(CssSyntax.soleIdent(item)));
     }
 
-    /** {@code animation-name} の 1 項目。{@code rule} は要素の基準で px にした {@code @keyframes}（{@link NamedRules}。px にする単位が無ければ null）。 */
+    /** {@code animation-name} の 1 項目。{@code rule} は要素の値で解いた {@code @keyframes}（{@link NamedRules}。解くものが無ければ null）。 */
     private record Name(String value, String css, Keyframes rule) {
         static final Name NONE = new Name(null, "none", null);
     }
@@ -188,7 +188,7 @@ public final class MotionList {
         return new MotionList(text, with);
     }
 
-    /** 名前の列 {@code names} の名前 {@code name} に付いた、要素の基準で px にした規則（付いていなければ null: 文書の規則がそのまま算出値）。 */
+    /** 名前の列 {@code names} の名前 {@code name} に付いた、要素の値で解いた規則（付いていなければ null: 文書の規則がそのまま算出値）。 */
     static Keyframes rule(MotionList names, String name) {
         for (Object item : names.items) if (item instanceof Name n && name.equals(n.value)) return n.rule;
         return null;
@@ -239,7 +239,7 @@ public final class MotionList {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof MotionList l) || !text.equals(l.text)) return false;
-        for (int i = 0; i < items.length; i++) { // 字句が同じでも、付いた規則の px は要素の基準で違う
+        for (int i = 0; i < items.length; i++) { // 字句が同じでも、付いた規則の値は要素ごとに違う
             if (items[i] instanceof Name n && !java.util.Objects.equals(n.rule, ((Name) l.items[i]).rule)) return false;
         }
         return true;

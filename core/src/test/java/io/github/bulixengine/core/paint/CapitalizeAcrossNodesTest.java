@@ -1,0 +1,42 @@
+package io.github.bulixengine.core.paint;
+
+import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.core.dom.node.HtmlElement;
+import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.text.model.FontResolver;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+/**
+ * {@code text-transform: capitalize} の語の頭は、前の節の文字で決まる（M9-9B・不具合 47）: {@code capitalize} をどこに書いても（規則・{@code style}
+ * 属性・{@code var()}）、前の文字が変われば後ろの字も最初から組んだ頁と同じになる。
+ */
+class CapitalizeAcrossNodesTest {
+    @Test
+    void theLetterFollowsTheTextBeforeIt() {
+        for (String[] c : new String[][]{{".c{text-transform:capitalize}", ""}, {"", "text-transform:capitalize"}, {".c{text-transform:var(--t)}", "--t:capitalize"},
+                {".c{text-transform:var(--t)}p{--t:capitalize}", ""}}) {
+            for (String[] text : new String[][]{{"foo", "foo "}, {"foo ", "foo"}}) {
+                int[] after = pixels(c, text[1], null);
+                assertFalse(java.util.Arrays.equals(pixels(c, text[0], null), after), "見本の変化が見えない");
+                assertArrayEquals(after, pixels(c, text[0], text[1]), c[0] + " / " + c[1] + " " + text[0] + "→" + text[1]);
+            }
+        }
+    }
+
+    private static int[] pixels(String[] css, String text, String change) {
+        String page = "<html><head><style>" + css[0] + "</style></head><body><p><span id=a>" + text + "</span><span class=c style='" + css[1] + "'>bar</span></p></body></html>";
+        try (SoftwareRenderBackend sw = new SoftwareRenderBackend(200, 60, 1f); StandaloneHost host = new StandaloneHost(page, 200, 60, FontResolver.FALLBACK)) {
+            host.frame(1000, sw, true);
+            if (change != null) {
+                ((HtmlElement) host.root().ownerDocumentField().getElementById("a")).setTextContent(change);
+                host.frame(1016, sw, true);
+            }
+            int[] out = new int[200 * 60];
+            for (int i = 0; i < out.length; i++) out[i] = sw.pixmap().get(i % 200, i / 200);
+            return out;
+        }
+    }
+}

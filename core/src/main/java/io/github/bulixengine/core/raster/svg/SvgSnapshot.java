@@ -3,6 +3,7 @@ package io.github.bulixengine.core.raster.svg;
 import io.github.bulixengine.core.css.ImageLayers;
 import io.github.bulixengine.core.css.MaskShorthand;
 import io.github.bulixengine.core.css.StyleSheet;
+import io.github.bulixengine.core.css.SvgContext;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
 import io.github.bulixengine.core.net.ResourceUrls;
@@ -17,12 +18,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
- * 描く SVG の不変の写し（M8-8 ②・決定 F）: 木・要素ごとの規則の提示属性の宣言・内容の署名。描画はこの値を読むだけで、生きた DOM の木と
- * 文書のスタイルシートを読まない。
+ * 描く SVG の不変の写し（M8-8 ②・決定 F）: 木・要素ごとの宣言（規則と {@code style} 属性）・文書から受け取る値・内容の署名。描画はこの値を
+ * 読むだけで、生きた DOM の木と文書のスタイルシートを読まない。
  *
  * <p>文書の中の {@code <svg>}（inline）は、箱の木を作るときに {@link #copyOf} が部分木を切り離して写し、規則は生きた木の祖先まで照らして
  * 写しの節に付ける（以前は描画が箱の DOM の節から部分木を辿り、描くたびに文書の {@code authorSheet} で照らし直して署名を取っていた。
@@ -35,6 +38,9 @@ import java.util.function.Function;
  * <p>部分木の外の要素を指す参照（隠した別の {@code <svg>} の {@code <mask>}・勾配・{@code <symbol>} など）は、引いた要素も写して描き手の id の表に
  * 足す（{@link SvgOutsideRefs}。M9-3B ②）。引いた要素の内容は署名に入り、引いた id（{@link #outsideIds}）は箱の組み立てが参照の表へ載せて、
  * 引いた要素が変われば {@code <svg>} を写し直させる。</p>
+ *
+ * <p>文書から受け取る値（{@link SvgContext}。継ぐ字・単位の基準・カスタムプロパティ）は、木が使うものだけを署名に入れる（M9-9B）。使う値が
+ * 変われば別の写しになり、使わない値が変わっても前回の写しと画素のまま。</p>
  */
 public final class SvgSnapshot {
     /**
@@ -50,9 +56,17 @@ public final class SvgSnapshot {
         }
     }
 
+    /** 幾何のプロパティでも提示属性でもなく、長さも参照も持てない属性（単位を探さない。長い字句を持つ）。 */
+    private static final Set<String> NO_LENGTHS = Set.of("d", "points", "id", "class", "style", "href", "xlink:href", "viewbox");
+
     private final HtmlNode root;
     private final Map<HtmlNode, Map<String, String>> declared;
+    /** 文書から受け取る値。画像としての SVG は null（描くときに自分の大きさから決める。{@link #rootStyle}）。 */
+    private final SvgContext context;
+    /** 木が文書の値のどれかを使うか・ビューポートの大きさを使うか（使う値が変われば写し直す）。 */
+    private final boolean usesDocument, usesViewport;
     private final long signature;
+    private final SvgSize.Size size;
     /** 写しの木のマスクの層と {@code <image>} が引く文書の外の画像（URL ごと。引けなかった URL は載せない）。 */
     private final Map<String, Image> images;
     /** 写しの木のマスクの層か {@code <image>} が文書の外の画像を引くか（画像が届いたら写し直す要素。{@link #referencesImages}）。 */
@@ -65,34 +79,41 @@ public final class SvgSnapshot {
     /** 画像としての SVG の文書か（根の背景を描き手が塗る。文書の中の {@code <svg>} の背景は箱が塗る）。 */
     final boolean document;
 
-    private SvgSnapshot(HtmlNode root, Map<HtmlNode, Map<String, String>> declared, long signature, Map<String, Image> images, boolean external,
-                        List<HtmlNode> outside, String[] outsideIds, boolean document) {
+    private SvgSnapshot(HtmlNode root, Map<HtmlNode, Map<String, String>> declared, SvgContext context, SvgContext.Uses uses, long signature,
+                        Map<String, Image> images, boolean external, List<HtmlNode> outside, String[] outsideIds, boolean document) {
         this.root = root;
         this.declared = declared;
+        this.context = context;
+        this.usesDocument = uses.any();
+        this.usesViewport = uses.viewport();
         this.signature = signature;
         this.images = images;
         this.external = external;
         this.outside = outside;
         this.outsideIds = outsideIds;
         this.document = document;
-    }
-
-    /** 文書の外の画像を引かない写し（{@link #copyOf(HtmlNode, StyleSheet, Function, SvgSnapshot)} の {@code images} が null）。 */
-    public static SvgSnapshot copyOf(HtmlNode live, StyleSheet sheet, SvgSnapshot prev) {
-        return copyOf(live, sheet, null, prev);
+        this.size = SvgSize.of(root, rootStyle(Double.NaN, Double.NaN, 0, null).child(root));
     }
 
     /**
-     * 文書の中の {@code svg} 要素 {@code live} の写し。{@code sheet} は文書の作者のスタイルシート（無ければ null）。{@code images} はマスクの層と
-     * {@code <image>} の文書の外の画像を引く口（箱の組み立てのビューの画像の読み方。null なら引かず、その層は透明な黒・{@code <image>} は描かない）。内容と規則の宣言と引いた画像の署名が
-     * {@code prev} と同じなら {@code prev} を返す。
+     * 文書の中の {@code svg} 要素（か参照される {@code <clipPath>}・{@code <mask>}）{@code live} の写し。{@code sheet} は文書の作者の
+     * スタイルシート（無ければ null）。{@code context} は {@code live} の算出値（木が文書の値を使うときだけ聞く）。{@code images} はマスクの層と
+     * {@code <image>} の文書の外の画像を引く口（箱の組み立てのビューの画像の読み方。null なら引かず、その層は透明な黒・{@code <image>} は描かない）。内容と宣言と
+     * 使う文書の値と引いた画像の署名が {@code prev} と同じなら {@code prev} を返す。
      */
-    public static SvgSnapshot copyOf(HtmlNode live, StyleSheet sheet, Function<String, Image> images, SvgSnapshot prev) {
+    public static SvgSnapshot copyOf(HtmlNode live, StyleSheet sheet, Supplier<SvgContext> context, Function<String, Image> images, SvgSnapshot prev) {
         Map<HtmlNode, Map<String, String>> liveDeclared = new IdentityHashMap<>(SvgCascade.of(live, sheet));
         SvgOutsideRefs.Result outside = SvgOutsideRefs.of(live, liveDeclared, sheet);
         long signature = signatureOf(live, liveDeclared);
         for (HtmlNode t : outside.targets()) signature = signature * 0x100000001b3L + signatureOf(t, liveDeclared);
         for (String id : outside.ids()) signature = signature * 0x100000001b3L + id.hashCode();
+        SvgContext.Uses uses = new SvgContext.Uses();
+        collectUses(live, liveDeclared, uses, 0);
+        for (HtmlNode t : outside.targets()) collectUses(t, liveDeclared, uses, 0);
+        SvgContext from = uses.any() ? context.get() : UNUSED;
+        long[] mixed = {signature};
+        mix(mixed, from.used(uses));
+        signature = mixed[0];
         TreeSet<String> urls = new TreeSet<>();
         collectImageUrls(live, liveDeclared, urls, 0);
         for (HtmlNode t : outside.targets()) collectImageUrls(t, liveDeclared, urls, 0);
@@ -118,14 +139,58 @@ public final class SvgSnapshot {
             if (!liveDeclared.isEmpty()) remap(t, c, liveDeclared, declared);
             copies.add(c);
         }
-        return new SvgSnapshot(copy, declared.isEmpty() ? Map.of() : Collections.unmodifiableMap(declared), signature, found, !urls.isEmpty(),
+        return new SvgSnapshot(copy, declared.isEmpty() ? Map.of() : Collections.unmodifiableMap(declared), from, uses, signature, found, !urls.isEmpty(),
                 List.copyOf(copies), outside.ids().toArray(String[]::new), false);
     }
 
     /** 画像の SVG の木 {@code root}（文書に属さない。写さない）と、その SVG 自身の {@code <style>} の規則。画像の文書は外の資源を引かない。 */
     static SvgSnapshot ofImage(HtmlNode root, StyleSheet sheet) {
         Map<HtmlNode, Map<String, String>> declared = SvgCascade.of(root, sheet);
-        return new SvgSnapshot(root, declared, signatureOf(root, declared), Map.of(), false, List.of(), new String[0], true);
+        return new SvgSnapshot(root, declared, null, new SvgContext.Uses(), signatureOf(root, declared), Map.of(), false, List.of(), new String[0], true);
+    }
+
+    /** 木が文書の値を使わないときの値（誰も読まない）。 */
+    private static final SvgContext UNUSED = SvgContext.image(Double.NaN, Double.NaN, SvgStyle.INITIAL_FONT_SIZE, null);
+
+    /** 木 {@code n} の属性と宣言が使う文書の値を {@code out} に集める。 */
+    private static void collectUses(HtmlNode n, Map<HtmlNode, Map<String, String>> declared, SvgContext.Uses out, int depth) {
+        if (depth > 128 || n.nodeType != NodeType.ELEMENT) return;
+        if (n.tag.equals("text")) out.text();
+        for (int i = 0, c = n.attributeCount(); i < c; i++) if (!NO_LENGTHS.contains(n.attributeName(i))) out.value(n.attributeValue(i));
+        for (String v : declared.getOrDefault(n, Map.of()).values()) out.value(v);
+        for (HtmlNode c : n.children()) collectUses(c, declared, out, depth + 1);
+    }
+
+    /** 木の根が継ぐ値。{@code w × h} は画像の具体的な大きさ（CSS px。画像としての SVG のビューポート）、{@code fonts} は画像の字を測る書体。 */
+    SvgStyle rootStyle(double w, double h, int currentColor, FontResolver fonts) {
+        if (!document) return SvgStyle.root(context, declared, root, currentColor);
+        double rootFont = closed(Double.NaN, Double.NaN, SvgStyle.INITIAL_FONT_SIZE, currentColor, fonts).child(root).fontSize();
+        return closed(w, h, rootFont, currentColor, fonts);
+    }
+
+    /** 自分だけで 1 つの文書になる SVG（画像としての SVG）の根が継ぐ値。 */
+    private SvgStyle closed(double w, double h, double rootFontSize, int currentColor, FontResolver fonts) {
+        return SvgStyle.root(SvgContext.image(w, h, rootFontSize, fonts), declared, null, currentColor);
+    }
+
+    /** 根の {@code svg} の {@code width}・{@code height} 属性の大きさ（置換要素の固有の寸法と、描く座標系の両方がこの値を読む）。 */
+    public SvgSize.Size size() {
+        return size;
+    }
+
+    /** 置換要素としての固有の比（{@link SvgSize#naturalRatio}）。 */
+    public double naturalRatio() {
+        return SvgSize.naturalRatio(root, size);
+    }
+
+    /** 木が文書の値（継ぐ字・単位の基準・カスタムプロパティ）を使うか。 */
+    public boolean usesDocument() {
+        return usesDocument;
+    }
+
+    /** 木がビューポートの大きさを使うか（大きさが変わったら箱の組み立てが写し直す）。 */
+    public boolean usesViewport() {
+        return usesViewport;
     }
 
     /**
@@ -187,26 +252,15 @@ public final class SvgSnapshot {
         }
         addLayerUrls(n.getAttribute("mask"), true, out);
         addLayerUrls(n.getAttribute("mask-image"), false, out);
-        Map<String, String> rules = declared.get(n);
-        if (rules != null) {
-            addLayerUrls(rules.get("mask"), true, out);
-            addLayerUrls(rules.get("mask-image"), false, out);
-        }
-        String style = n.getAttribute("style");
-        if (style != null && style.toLowerCase(Locale.ROOT).contains("mask")) {
-            for (String decl : style.split(";")) {
-                int colon = decl.indexOf(':');
-                if (colon <= 0) continue;
-                String k = decl.substring(0, colon).trim().toLowerCase(Locale.ROOT);
-                if (k.equals("mask") || k.equals("mask-image")) addLayerUrls(decl.substring(colon + 1), k.equals("mask"), out);
-            }
-        }
+        Map<String, String> rules = declared.getOrDefault(n, Map.of());
+        addLayerUrls(rules.get("mask"), true, out);
+        addLayerUrls(rules.get("mask-image"), false, out);
         for (HtmlNode c : n.children()) collectImageUrls(c, declared, out, depth + 1);
     }
 
     private static void addLayerUrls(String value, boolean shorthand, TreeSet<String> out) {
         if (value == null || !value.toLowerCase(Locale.ROOT).contains("url(")) return;
-        String images = shorthand ? MaskShorthand.longhands(value.replace("!important", "")).get("mask-image") : value.replace("!important", "");
+        String images = shorthand ? MaskShorthand.longhands(value).get("mask-image") : value;
         ImageLayers layers = ImageLayers.parse(images);
         if (layers == null) return;
         List<String> urls = new ArrayList<>(2);

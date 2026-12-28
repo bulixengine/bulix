@@ -8,30 +8,3 @@ blind|self|contain-intrinsic-size|px # 値を読む所がまだ無い
 blind|self|perspective()|px # 3D の関数は 2D へ正射影して描く（Transforms の制約）ので、奥行きの距離は絵に出ない
 blind|self|perspective|px # 同上。重ねの文脈を作ることだけに効く
 blind|self|text-decoration color|px # 飾りの線は文字色で描く
-
-# 不具合 40 の残り（M9-9B が直す）
-change|*|*|根の行 # rlh が、根の行の高さの変化を追わない（根の字の大きさの変化だけを見て解き直す）
-change|keyframes|border-color|文字色 # @keyframes の currentcolor を、要素の色の変化で解き直さない
-change|keyframes|box-shadow color|文字色 # @keyframes の currentcolor を、要素の色の変化で解き直さない
-change|keyframes|column-rule-color|文字色 # @keyframes の currentcolor を、要素の色の変化で解き直さない
-change|keyframes|drop-shadow color|文字色 # @keyframes の currentcolor を、要素の色の変化で解き直さない
-change|keyframes|outline-color|文字色 # @keyframes の currentcolor を、要素の色の変化で解き直さない
-change|keyframes|text-shadow color|文字色 # @keyframes の currentcolor を、要素の色の変化で解き直さない
-unit|keyframes|background-color|currentcolor # @keyframes の currentcolor を、要素の色で解かない
-unit|keyframes|color|currentcolor # @keyframes の currentcolor を、要素の色で解かない
-unit|keyframes|*|var() # @keyframes の中の var() は解かない（既知の制約）
-unit|self|svg circle r|* # SVG の中の基準は SVG の中だけで閉じ（SvgUnits の制約）、文書の字の大きさ・ビューポートと違う。属性の calc() は読まない
-unit|self|svg clip-path|* # SVG の中の基準は SVG の中だけで閉じ（SvgUnits の制約）、文書の字の大きさ・ビューポートと違う。属性の calc() は読まない
-unit|self|svg clipPath|* # SVG の中の基準は SVG の中だけで閉じ（SvgUnits の制約）、文書の字の大きさ・ビューポートと違う。属性の calc() は読まない
-unit|self|svg font-size|* # SVG の中の基準は SVG の中だけで閉じ（SvgUnits の制約）、文書の字の大きさ・ビューポートと違う。属性の calc() は読まない
-unit|self|svg mask|* # SVG の中の基準は SVG の中だけで閉じ（SvgUnits の制約）、文書の字の大きさ・ビューポートと違う。属性の calc() は読まない
-unit|self|svg rect width|* # SVG の中の基準は SVG の中だけで閉じ（SvgUnits の制約）、文書の字の大きさ・ビューポートと違う。属性の calc() は読まない
-unit|self|svg rect x|* # SVG の中の基準は SVG の中だけで閉じ（SvgUnits の制約）、文書の字の大きさ・ビューポートと違う。属性の calc() は読まない
-unit|self|svg stroke-dasharray|* # SVG の中の基準は SVG の中だけで閉じ（SvgUnits の制約）、文書の字の大きさ・ビューポートと違う。属性の calc() は読まない
-unit|self|svg stroke-width|* # SVG の中の基準は SVG の中だけで閉じ（SvgUnits の制約）、文書の字の大きさ・ビューポートと違う。属性の calc() は読まない
-unit|self|svg transform|* # SVG の中の基準は SVG の中だけで閉じ（SvgUnits の制約）、文書の字の大きさ・ビューポートと違う。属性の calc() は読まない
-unit|self|svg use x|* # SVG の中の基準は SVG の中だけで閉じ（SvgUnits の制約）、文書の字の大きさ・ビューポートと違う。属性の calc() は読まない
-
-# 不具合 39（M9-9B が直す）
-change|before|all|向き (NullPointerException) # 使い回しの判定が、断片の無い箱で落ちる（WalkSupport#mayScrollAsOneNode）
-change|marker|all|親の字 (NullPointerException) # 同上

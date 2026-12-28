@@ -5,7 +5,6 @@ import io.github.bulixengine.core.raster.Path2D;
 
 import java.util.Locale;
 import java.util.Set;
-import java.util.function.Function;
 
 /**
  * SVG の基本図形（{@code rect}・{@code circle}・{@code ellipse}・{@code line}・{@code polyline}・{@code polygon}・{@code path}）を
@@ -18,26 +17,26 @@ import java.util.function.Function;
  */
 final class SvgShapes {
 
-    /** CSS で書ける幾何のプロパティ（{@link SvgRenderer#CSS_ONLY} に入れて規則と {@code style} 属性から読む）。 */
+    /** CSS で書ける幾何のプロパティ（{@link SvgStyle#declarable}。規則と {@code style} 属性から読む）。 */
     static final Set<String> GEOMETRY = Set.of("x", "y", "width", "height", "cx", "cy", "r", "rx", "ry", "d");
 
     private SvgShapes() {}
 
     /**
-     * 図形 {@code el} のパス。{@code css} は要素の CSS の宣言を引く口（幾何のプロパティ。null なら属性だけ）。図形でない・描かない大きさ（幅か
-     * 半径が 0 以下・点が足りない）なら null。
+     * 図形 {@code el}（値 {@code st}）のパス。長さの割合は {@code w × h} に対して。図形でない・描かない大きさ（幅か半径が 0 以下・点が
+     * 足りない）なら null。
      */
-    static Path2D path(HtmlNode el, Function<String, String> css, double w, double h) {
+    static Path2D path(HtmlNode el, SvgStyle st, double w, double h) {
         Path2D p = new Path2D();
         double diag = Math.sqrt((w * w + h * h) / 2);
         switch (el.tag) {
             case "rect" -> {
-                double x = length(geo(el, css, "x"), 0, w), y = length(geo(el, css, "y"), 0, h);
-                double rw = length(zeroIfAuto(geo(el, css, "width")), 0, w), rh = length(zeroIfAuto(geo(el, css, "height")), 0, h);
+                double x = st.length(st.geometry(el, "x"), 0, w), y = st.length(st.geometry(el, "y"), 0, h);
+                double rw = st.length(zeroIfAuto(st.geometry(el, "width")), 0, w), rh = st.length(zeroIfAuto(st.geometry(el, "height")), 0, h);
                 if (!(rw > 0) || !(rh > 0)) return null;
-                String rxs = nullIfAuto(geo(el, css, "rx")), rys = nullIfAuto(geo(el, css, "ry"));
-                double rx = rxs == null ? Double.NaN : length(rxs, 0, w);
-                double ry = rys == null ? Double.NaN : length(rys, 0, h);
+                String rxs = nullIfAuto(st.geometry(el, "rx")), rys = nullIfAuto(st.geometry(el, "ry"));
+                double rx = rxs == null ? Double.NaN : st.length(rxs, 0, w);
+                double ry = rys == null ? Double.NaN : st.length(rys, 0, h);
                 if (Double.isNaN(rx) && Double.isNaN(ry)) {
                     p.rect(x, y, rw, rh);
                 } else {
@@ -49,21 +48,21 @@ final class SvgShapes {
                 }
             }
             case "circle" -> {
-                double r = length(geo(el, css, "r"), 0, diag);
+                double r = st.length(st.geometry(el, "r"), 0, diag);
                 if (!(r > 0)) return null;
-                p.ellipse(length(geo(el, css, "cx"), 0, w), length(geo(el, css, "cy"), 0, h), r, r, 0, 0, Math.PI * 2, false);
+                p.ellipse(st.length(st.geometry(el, "cx"), 0, w), st.length(st.geometry(el, "cy"), 0, h), r, r, 0, 0, Math.PI * 2, false);
                 p.closePath();
             }
             case "ellipse" -> {
-                String rxs = nullIfAuto(geo(el, css, "rx")), rys = nullIfAuto(geo(el, css, "ry"));
-                double rx = length(rxs != null ? rxs : rys, 0, w), ry = length(rys != null ? rys : rxs, 0, h);
+                String rxs = nullIfAuto(st.geometry(el, "rx")), rys = nullIfAuto(st.geometry(el, "ry"));
+                double rx = st.length(rxs != null ? rxs : rys, 0, w), ry = st.length(rys != null ? rys : rxs, 0, h);
                 if (!(rx > 0) || !(ry > 0)) return null;
-                p.ellipse(length(geo(el, css, "cx"), 0, w), length(geo(el, css, "cy"), 0, h), rx, ry, 0, 0, Math.PI * 2, false);
+                p.ellipse(st.length(st.geometry(el, "cx"), 0, w), st.length(st.geometry(el, "cy"), 0, h), rx, ry, 0, 0, Math.PI * 2, false);
                 p.closePath();
             }
             case "line" -> {
-                p.moveTo(length(el.getAttribute("x1"), 0, w), length(el.getAttribute("y1"), 0, h));
-                p.lineTo(length(el.getAttribute("x2"), 0, w), length(el.getAttribute("y2"), 0, h));
+                p.moveTo(st.length(el.getAttribute("x1"), 0, w), st.length(el.getAttribute("y1"), 0, h));
+                p.lineTo(st.length(el.getAttribute("x2"), 0, w), st.length(el.getAttribute("y2"), 0, h));
             }
             case "polyline", "polygon" -> {
                 double[] pts = SvgRenderer.numbers(el.getAttribute("points"));
@@ -73,7 +72,7 @@ final class SvgShapes {
                 if (el.tag.equals("polygon")) p.closePath();
             }
             case "path" -> {
-                String d = pathData(geo(el, css, "d"));
+                String d = pathData(st.geometry(el, "d"));
                 if (d == null) return null;
                 return Path2D.fromSvg(d);
             }
@@ -102,16 +101,6 @@ final class SvgShapes {
         p.lineTo(x, y + ry);
         p.cubicTo(x, y + ry - ky, x + rx - kx, y, x + rx, y);
         p.closePath();
-    }
-
-    private static double length(String s, double def, double ref) {
-        return SvgUnits.length(s, def, ref);
-    }
-
-    /** 幾何のプロパティ {@code name} の値: CSS の宣言があればそれ、無ければ属性。 */
-    static String geo(HtmlNode el, Function<String, String> css, String name) {
-        String v = css != null ? css.apply(name) : null;
-        return v != null ? v : el.getAttribute(name);
     }
 
     private static String zeroIfAuto(String v) {

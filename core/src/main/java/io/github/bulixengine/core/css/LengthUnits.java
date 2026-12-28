@@ -3,6 +3,9 @@ package io.github.bulixengine.core.css;
 import io.github.bulixengine.core.kernel.style.CssUnits;
 import io.github.bulixengine.core.text.model.BitmapFontFace;
 
+import java.util.List;
+import java.util.Map;
+
 /**
  * 長さの単位（CSS Values 4 §6）を px に換算する、ただ 1 つの所（M9-9A）。単位の名前と性質の表は {@link CssUnits}、換算の基準は
  * {@link UnitBasis} が持つ。
@@ -50,6 +53,17 @@ public final class LengthUnits {
      */
     public static double px(double n, CssUnits.Unit unit, UnitBasis basis) {
         return unit == null || unit.category != CssUnits.Category.LENGTH ? Double.NaN : n * perUnit(unit, basis);
+    }
+
+    /**
+     * 数式（{@code calc()}・{@code max()} ほか）の字句 {@code text} の値: 長さは px、単位の無い数はその数。{@code %} は {@code percentBase} に対して。
+     * 数式でない・型の合わない式・基準の分からない単位は NaN。
+     */
+    public static double math(String text, double percentBase, UnitBasis basis) {
+        List<CssSyntax.ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(text));
+        if (values.size() != 1 || !(values.getFirst() instanceof CssSyntax.Function f)) return Double.NaN;
+        LengthResolver.Quantity q = CssMath.evaluate(f, new CssMath.Env((float) percentBase, basis, Map.of()));
+        return q == null || q.dimension() != LengthResolver.Dimension.LENGTH && q.dimension() != LengthResolver.Dimension.NUMBER ? Double.NaN : q.value();
     }
 
     /**

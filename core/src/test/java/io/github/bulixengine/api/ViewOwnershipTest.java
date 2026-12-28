@@ -318,6 +318,39 @@ class ViewOwnershipTest {
     }
 
     /**
+     * 閉じた印が立った直後（{@code onClosed} の知らせの間。文書を外す仕事を入れる前）に論理のスレッドが動き出しても、積んであった頼みのフレームは
+     * 何も動かさない（不具合 52。印が 2 つあり、論理の側の印は後から立った）。
+     */
+    @Test
+    void aQueuedFrameThatStartsWhileTheViewIsClosingDoesNothing() {
+        AtomicInteger after = new AtomicInteger();
+        View v = BulixEngine.html(PAGE).size(100, 50).manualTime().workerThread().build();
+        v.frame(0, true);
+        v.post(w -> {
+            v.window().setTimeout(after::incrementAndGet, 10);
+            v.window().requestAnimationFrame(t -> after.incrementAndGet());
+        }).join();
+        java.util.concurrent.CountDownLatch hold = new java.util.concurrent.CountDownLatch(1);
+        v.post(w -> {
+            try {
+                hold.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        v.frame(16, true);
+        CompletableFuture<Void> last = v.post(w -> { }); // 頼みのフレームの後ろの仕事: 済めば、フレームも済んでいる
+        v.addLifecycleListener(new ViewLifecycleListener() {
+            @Override public void onClosed() {
+                hold.countDown();
+                assertThrows(CancellationException.class, last::join, "閉じた後に残った仕事は取り消す");
+            }
+        });
+        v.close();
+        assertEquals(0, after.get(), "閉じた後に、タイマーか rAF が動いた");
+    }
+
+    /**
      * 複数のビューのうち 1 面の論理の側の仕事の中から、自分・親のエンジンを閉じると断り、親と子の状態を何も変えない（M6f-7H-1。前はエンジンが
      * 先に閉じた印を立てて装置を止め、断られた子が一覧に残り、外から呼び直しても何もしなかった）。別のビューは閉じてよい。外から呼び直すと
      * 全てを閉じる。呼び手方式とワーカー方式の両方。

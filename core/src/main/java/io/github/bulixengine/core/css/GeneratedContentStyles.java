@@ -79,10 +79,9 @@ public final class GeneratedContentStyles {
         if (collapse == PropertyKeywords.WhiteSpaceCollapse.PRESERVE || collapse == PropertyKeywords.WhiteSpaceCollapse.BREAK_SPACES) {
             return Style.forTextChild(field, prev);
         }
-        ComputedStyle of = new ComputedStyle(field);
         StyleTable tbl = CascadeState.start(field, null);
         tbl.putText(CssPropertyIndex.WHITE_SPACE_COLLAPSE, "preserve");
-        return Style.forTextChild(ComputedStyle.ofOwned(tbl, of.fontSizePx(), of.rootFontSizePx(), field, false).typed());
+        return Style.forTextChild(ComputedStyle.derived(tbl, field).typed());
     }
 
     /** {@code list-style-image} の画像とマーカーの後ろの中身の間（px。書体の大きさに依らない。Chrome 159 の実測）。 */
@@ -93,7 +92,6 @@ public final class GeneratedContentStyles {
      * {@code gradient} はグラデーションの値（置換要素でないので、一辺 {@code size} の箱の背景にする。{@code url()} の画像なら null）。
      */
     public static Style markerImage(Style marker, ImageLayers gradient, float size) {
-        ComputedStyle of = new ComputedStyle(marker);
         StyleTable tbl = CascadeState.start(marker, null);
         tbl.put(LogicalProperties.physicalName("margin-inline-end", marker), MARKER_IMAGE_GAP);
         if (gradient != null) {
@@ -102,7 +100,7 @@ public final class GeneratedContentStyles {
             tbl.putText(CssPropertyIndex.WIDTH, size + "px");
             tbl.putText(CssPropertyIndex.HEIGHT, size + "px");
         }
-        return ComputedStyle.ofOwned(tbl, of.fontSizePx(), of.rootFontSizePx(), marker, false).typed();
+        return ComputedStyle.derived(tbl, marker).typed();
     }
 
     /**

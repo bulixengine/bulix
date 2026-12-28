@@ -32,7 +32,6 @@ public final class FragmentLayout {
      * {@code width} が auto なら使える幅いっぱい）。文書の根はビューポートの幅に固定する。
      */
     LayoutFragment layout(BoxNode boxRoot, int viewportW, int viewportH, boolean fixedRootWidth) {
-        session.viewport(viewportW, viewportH);
         session.cache().beginFrame();
         int prevWm = session.enterWritingMode(0); // 初期包含ブロックは横書き（根の要素の書字方向が違えば根が書字方向の根になる）
         try {

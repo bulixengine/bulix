@@ -36,6 +36,27 @@ final class VarResolver {
     }
 
     /**
+     * 表 {@code table} のカスタムプロパティ → 埋め込み側の環境変数 {@code env}（null なら無い。{@code --name} を {@code name} で引く）の順に引く解き手。
+     * {@code env()} は埋め込み側の環境変数 → UA の既定。
+     */
+    static VarResolver of(StyleTable table, java.util.Map<String, String> env, java.util.function.BiFunction<String, String, String> finisher) {
+        return of(table::custom, env, finisher);
+    }
+
+    /** {@link #of(StyleTable, java.util.Map, java.util.function.BiFunction)} の、カスタムプロパティを {@code custom} で引く版。 */
+    static VarResolver of(Function<String, String> custom, java.util.Map<String, String> env, java.util.function.BiFunction<String, String, String> finisher) {
+        return new VarResolver(name -> {
+            String v = custom.apply(name);
+            if (v == null && env != null) v = env.get(name.substring(2));
+            // 空のカスタムプロパティ（--x:;）は空の値で、未定義ではない（フォールバックは効かない。CSS Variables 1 §2）
+            return v == null ? null : v.isBlank() ? "" : v;
+        }, finisher, name -> {
+            String v = env != null ? env.get(name) : null;
+            return v != null ? v : uaEnvironment(name);
+        });
+    }
+
+    /**
      * UA が定める環境変数（CSS Environment Variables 1 §3）。窓に切り欠きも画面上の鍵盤も無いので、安全域と鍵盤の寸法は 0。
      * ほかの名前は未定義（null）で、{@code env()} のフォールバックが効く。
      */
@@ -115,6 +136,18 @@ final class VarResolver {
             return finisher.apply(name, substituted);
         } finally {
             resolving.remove(name);
+        }
+    }
+
+    /** 値 {@code value} の {@code var()}・{@code env()} が名指す変数の名前を {@code out} へ集める（フォールバックの中の参照を含む）。 */
+    static void names(String value, Set<String> out) {
+        for (String function : new String[]{"var", "env"}) {
+            for (int at = Substitutions.indexOf(value, function, 0); at >= 0; at = Substitutions.indexOf(value, function, at + 3)) {
+                int open = at + 3, close = matchingParen(value, open);
+                String args = value.substring(open + 1, close < 0 ? value.length() : close);
+                int comma = topLevelComma(args);
+                out.add((comma >= 0 ? args.substring(0, comma) : args).trim());
+            }
         }
     }
 

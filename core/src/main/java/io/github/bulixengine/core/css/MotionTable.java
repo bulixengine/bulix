@@ -98,8 +98,8 @@ public final class MotionTable {
     }
 
     /**
-     * キーフレームの 1 段の値（割合 {@code pct}）。{@code value} は段を読んだときに型付きにした値で、{@code currentcolor} を含む段は要素の色で
-     * 解くので null（標本のときに字句 {@code text} を要素の色で読む）。
+     * キーフレームの 1 段の値（割合 {@code pct}）。{@code value} は字句 {@code text} を段を読んだときに型付きにした値（{@code currentcolor} と
+     * {@code var()} は要素の算出の段が解いてある。{@link NamedRules}）。
      */
     public record Stop(float pct, String text, MotionValue value, EasingFunction easing) {}
 
@@ -547,17 +547,12 @@ public final class MotionTable {
             else next = stop;
         }
         String base = target != null ? valueOf(target, property) : PropertyRegistry.initialValue(property);
+        if (target != null && (previous == null || next == null)) base = withCurrentColor(base, target); // 段の値は要素の色で解いてある
         String from = previous != null ? previous.text : base;
         String to = next != null ? next.text : base;
-        MotionValue a = previous != null ? previous.value : null;
-        MotionValue b = next != null ? next.value : null;
-        if (target != null) { // 型付きにした段は currentcolor を含まない（含む段と要素の値だけを要素の色で読む）
-            if (a == null) from = withCurrentColor(from, target);
-            if (b == null) to = withCurrentColor(to, target);
-        }
         if (from == null || to == null) return null;
-        if (a == null) a = MotionValue.of(property, from);
-        if (b == null) b = MotionValue.of(property, to);
+        MotionValue a = previous != null ? previous.value : MotionValue.of(property, from);
+        MotionValue b = next != null ? next.value : MotionValue.of(property, to);
         if (target != null && CompoundInterpolator.carriesColor(property) && !MotionValue.interpolable(property, a, b)) {
             String color = StyleProperties.currentColorText(target.typed());
             from = CompoundInterpolator.withColor(property, from, color);

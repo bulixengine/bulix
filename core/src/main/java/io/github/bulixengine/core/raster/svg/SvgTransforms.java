@@ -1,5 +1,8 @@
 package io.github.bulixengine.core.raster.svg;
 
+import io.github.bulixengine.core.css.CssMath;
+import io.github.bulixengine.core.css.CssParser;
+import io.github.bulixengine.core.css.LengthResolver;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.kernel.style.CssUnits;
 import io.github.bulixengine.core.raster.Matrix2D;
@@ -36,7 +39,16 @@ final class SvgTransforms {
     }
 
     /** 引数の種類。 */
-    private enum Arg { NUMBER, LENGTH, ANGLE }
+    private enum Arg {
+        NUMBER(LengthResolver.Dimension.NUMBER), LENGTH(LengthResolver.Dimension.LENGTH), ANGLE(LengthResolver.Dimension.ANGLE);
+
+        /** 数式の答えの次元。 */
+        final LengthResolver.Dimension dimension;
+
+        Arg(LengthResolver.Dimension dimension) {
+            this.dimension = dimension;
+        }
+    }
 
     private SvgTransforms() {}
 
@@ -137,7 +149,7 @@ final class SvgTransforms {
     private static String[] tokens(String v) {
         if (blank(v)) return null;
         String t = v.trim().toLowerCase(Locale.ROOT);
-        return t.equals("none") ? null : t.split("\\s+");
+        return t.equals("none") ? null : SvgUnits.split(t, false).toArray(String[]::new);
     }
 
     // ------------------------------------------------------------------ transform-origin
@@ -148,7 +160,7 @@ final class SvgTransforms {
      */
     static double[] origin(String v, boolean css, double w, double h) {
         if (blank(v)) return null;
-        String[] p = v.trim().toLowerCase(Locale.ROOT).split("\\s+");
+        String[] p = SvgUnits.split(v.toLowerCase(Locale.ROOT), false).toArray(String[]::new);
         if (p.length > 3) return null;
         if (p.length == 3 && (isKeyword(p[2]) || Double.isNaN(value(p[2], Arg.LENGTH, css, Double.NaN)))) return null;
         String a = p[0], b = p.length > 1 ? p[1] : "center";
@@ -198,7 +210,7 @@ final class SvgTransforms {
             String name = s.substring(nameStart, i).toLowerCase(Locale.ROOT);
             while (i < n && Character.isWhitespace(s.charAt(i))) i++;
             if (i >= n || s.charAt(i) != '(') return null;
-            int close = s.indexOf(')', i);
+            int close = closing(s, i);
             if (close < 0) return null;
             String[] raw = split(s.substring(i + 1, close), css);
             i = close + 1;
@@ -210,12 +222,21 @@ final class SvgTransforms {
         return any ? m : null;
     }
 
-    /** 引数を区切る（CSS はカンマ、SVG は空白かカンマ）。空の引数は null。 */
+    /** 位置 {@code open} の {@code (} を閉じる {@code )} の位置。無ければ -1。 */
+    private static int closing(String s, int open) {
+        for (int i = open, depth = 0; i < s.length(); i++) {
+            if (s.charAt(i) == '(') depth++;
+            else if (s.charAt(i) == ')' && --depth == 0) return i;
+        }
+        return -1;
+    }
+
+    /** 引数を区切る（CSS は数式の外のカンマ、SVG は空白かカンマ）。空の引数は null。 */
     private static String[] split(String args, boolean css) {
         String t = args.trim();
         if (t.isEmpty()) return new String[0];
         if (t.charAt(t.length() - 1) == ',') return null; // split は末尾の空の引数を捨てる（rotate(90,) は誤り）
-        String[] parts = t.split(css ? "\\s*,\\s*" : "[\\s,]+");
+        String[] parts = css ? CssParser.CssTokenizer.splitTopLevel(t, ',').stream().map(String::trim).toArray(String[]::new) : t.split("[\\s,]+");
         for (String p : parts) if (p.isEmpty()) return null;
         return parts;
     }
@@ -257,9 +278,14 @@ final class SvgTransforms {
 
     /**
      * 値 1 つ（長さは px、角度は度に揃える。単位は {@link CssUnits} で読む）。{@code css} でなければ単位の無い数だけ（長さの提示属性は px の数も
-     * 読む）。CSS の長さと角度は単位が要る（0 は省ける）。長さの割合は {@code ref} に対して（NaN なら割合を読まない）。読めなければ NaN。
+     * 読む）。CSS の長さと角度は単位が要る（0 は省ける）。長さの割合は {@code ref} に対して（NaN なら割合を読まない）。CSS は数式も読む
+     * （M9-9B）。読めなければ NaN。
      */
     private static double value(String p, Arg kind, boolean css, double ref) {
+        if (css && p.endsWith(")")) {
+            LengthResolver.Quantity q = LengthResolver.evaluateMath(p, CssMath.Env.computed((float) ref));
+            return q != null && q.dimension() == kind.dimension ? q.value() : Double.NaN;
+        }
         double percent = CssUnits.percent(p);
         if (!Double.isNaN(percent)) return kind == Arg.LENGTH ? percent / 100 * ref : Double.NaN; // 割合を読まない所は ref が NaN
         int at = CssUnits.unitStart(p);

@@ -28,7 +28,7 @@ final class KeyframeRuns {
     static KeyframeRun next(KeyframeRun current, MotionCurve curve, ComputedStyle target, Map<String, Keyframes> keyframes, double now) {
         AnimationTiming timing = AnimationTiming.of(target.typed().visual, keyframes::containsKey);
         if (timing == null) return null;
-        Keyframes source = keyframes.get(timing.name());
+        Keyframes source = timing.rule(target.typed().visual, keyframes); // 要素の値で解いた規則（描画の側と同じ 1 か所）
         double start = now, pausedAt = MotionCurve.RUNNING;
         if (current != null && current.timing().name().equals(timing.name())) {
             start = current.startMs();
@@ -46,8 +46,10 @@ final class KeyframeRuns {
             start += now - pausedAt;
             pausedAt = MotionCurve.RUNNING;
         }
-        boolean sameSteps = current != null && current.source() == source;
+        // 要素の値で解いた写しは算出のたびに作るので、中身で比べる（文書の規則は同じ実体）
+        boolean sameSteps = current != null && current.source().equals(source);
         if (sameSteps && timing.equals(current.timing()) && start == current.startMs() && pausedAt == current.pausedAt()) return current;
+        if (sameSteps) source = current.source();
         Map<String, List<Stop>> stops = sameSteps ? current.stops() : stopsOf(source);
         return stops.isEmpty() ? null : KeyframeRun.of(timing, start, pausedAt, stops, source);
     }
@@ -65,8 +67,7 @@ final class KeyframeRuns {
                     // 文字色の段は currentcolor を解くためだけに持つ（値は出さない。M9-4 ④）
                     if (!StyleAnimator.isGenericAnimatable(property) && !DISCRETE_KEYFRAME_PROPERTIES.contains(property) && !property.equals(CssProperty.COLOR)) continue;
                     String text = longhand.getValue().trim();
-                    MotionValue typed = UnitText.containsIgnoreCase(text, "currentcolor") ? null : MotionValue.of(property, text);
-                    stops.computeIfAbsent(property, k -> new ArrayList<>()).add(new Stop(block.percent(), text, typed, block.easing()));
+                    stops.computeIfAbsent(property, k -> new ArrayList<>()).add(new Stop(block.percent(), text, MotionValue.of(property, text), block.easing()));
                 }
             }
         }

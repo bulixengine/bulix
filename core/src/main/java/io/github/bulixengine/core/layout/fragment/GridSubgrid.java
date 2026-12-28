@@ -76,14 +76,17 @@ final class GridSubgrid {
         if (b.kind != BoxKind.GRID && b.kind != BoxKind.INLINE_GRID) return false;
         // layout / paint containment は独立した整形コンテキストを作り、サブグリッドにならない（CSS Containment 2 §3.2・§3.3）
         if ((b.style.facts.containment & (ComputedStyle.CONTAIN_LAYOUT | ComputedStyle.CONTAIN_PAINT)) != 0) return false;
-        boolean own = map(wm, ownFlow(b), columns)[0];
+        boolean own = map(wm, ownFlow(b, wm), columns)[0];
         GridTrackList v = own ? b.style.flexGrid.gridTemplateColumns : b.style.flexGrid.gridTemplateRows;
         return v != null && v.subgrid();
     }
 
-    /** 箱の書字方向（{@code WritingModes} の定数）。 */
-    static int ownFlow(BoxNode b) {
-        return WritingModes.flowOf(b.style.inherited.writingMode);
+    /**
+     * 書字方向 {@code wm} の流れに置かれた箱 {@code b} の中身を組む書字方向（{@code WritingModes} の定数）: 書字方向の根なら自分の、それ以外（根に
+     * ならない疑似要素を含む）は置かれた流れの書字方向。
+     */
+    static int ownFlow(BoxNode b, int wm) {
+        return b.orthogonal != 0 ? OrthogonalFlow.ownFlow(b) : wm;
     }
 
     /**
@@ -120,7 +123,7 @@ final class GridSubgrid {
     static Tracks tracks(GridItem it, GridFlow.Grid grid, int wm) {
         Axis c = it.colSub ? axis(grid.cols, it.colStart, it.colSpan, grid.leadC, grid.colGap, grid.colSizes) : null;
         Axis r = it.rowSub ? axis(grid.rows, it.rowStart, it.rowSpan, grid.leadR, grid.rowGap, grid.rowSizes) : null;
-        int own = ownFlow(it.box);
+        int own = ownFlow(it.box, wm);
         boolean[] mc = map(wm, own, true), mr = map(wm, own, false);
         if (c != null && mc[1]) c = c.reversed();
         if (r != null && mr[1]) r = r.reversed();
@@ -235,7 +238,7 @@ final class GridSubgrid {
      * （{@link GridFlow#contributions}）。
      */
     static void addProxies(GridItem sg, GridFlow.Grid parent, boolean columns, List<GridItem> out, LayoutSession s) {
-        int wm = s.writingMode(), own = ownFlow(sg.box);
+        int wm = s.writingMode(), own = ownFlow(sg.box, wm);
         boolean[] m = map(wm, own, columns);
         boolean inner = m[0], reversed = m[1];
         boolean sameFlow = WritingModes.coordinates(wm) == WritingModes.coordinates(own);
@@ -244,7 +247,7 @@ final class GridSubgrid {
             GridFlow.Grid g = GridFlow.build(sg.box, Float.NaN, Float.NaN, Float.NaN, s, t);
             if (!inner) {
                 for (GridItem ii : g.items) {
-                    ii.frag = sameFlow ? (sg.frag == null ? null : childFragment(sg.frag, ii.box)) : measure(ii, own, s);
+                    ii.frag = sameFlow ? (sg.frag == null ? null : childFragment(sg.frag, ii.box)) : measure(ii, sg.box.lineBasis(), s);
                     if (ii.frag == null) return null; // 測った断片と配置が合わない・まだ測っていない: 寄与を足さない
                 }
             }
@@ -279,10 +282,9 @@ final class GridSubgrid {
 
     /**
      * 書字方向の違うサブグリッドの子のブロックの寸法を測る断片: 列（自分のインラインの軸）の寸法は親の行でまだ決まっていないので、
-     * 初期包含ブロックの大きさへ縮小して合わせて測る（CSS Writing Modes 4 §7.3 と同じ規則）。
+     * 初期包含ブロックの大きさ {@code avail}（サブグリッドの {@link BoxNode#lineBasis}）へ縮小して合わせて測る（CSS Writing Modes 4 §7.3 と同じ規則）。
      */
-    private static LayoutFragment measure(GridItem ii, int own, LayoutSession s) {
-        float avail = WritingModes.isVertical(own) ? s.viewportH() : s.viewportW();
+    private static LayoutFragment measure(GridItem ii, float avail, LayoutSession s) {
         BoxGeometry g = new BoxGeometry(ii.box.style, avail, s);
         float w = BoxSizing.itemWidth(ii.box, g, avail, Math.max(0, avail - g.mL - g.mR), false, Float.NaN, s);
         return s.cache().layout(ii.box, s.space(avail, w, Float.NaN, Float.NaN, ConstraintSpace.FORMATTING_ROOT), (LayoutFragment) null, s);

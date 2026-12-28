@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.raster.svg;
 
 import io.github.bulixengine.core.css.StyleSheet;
+import io.github.bulixengine.core.css.SvgContext;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
 import io.github.bulixengine.core.raster.Matrix2D;
@@ -12,6 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * 文書の要素の {@code clip-path: url(#id)}・{@code mask-image: url(#id)} が指す文書の中の {@code <clipPath>}・{@code <mask>} の不変の写し
@@ -40,10 +42,11 @@ public final class SvgReference {
 
     /**
      * 要素 {@code target} の写し。{@code <clipPath>}・{@code <mask>} でなければ（null を含む）null。{@code sheet} は文書の作者のスタイルシート、
-     * {@code images} は中の要素のマスクの層の文書の外の画像を引く口（{@link SvgSnapshot#copyOf}。null なら引かない）。内容と規則と引いた画像が
-     * {@code prev} と同じなら {@code prev}。
+     * {@code context} は {@code target} の算出値（木が文書の値を使うときだけ聞く。{@link SvgSnapshot#usesDocument}）、{@code images} は中の要素のマスクの層の文書の外の画像を引く口（{@link SvgSnapshot#copyOf}。null なら引かない）。内容と規則と
+     * 使う文書の値と引いた画像が {@code prev} と同じなら {@code prev}。
      */
-    public static SvgReference of(HtmlNode target, StyleSheet sheet, Function<String, SvgSnapshot.Image> images, SvgReference prev) {
+    public static SvgReference of(HtmlNode target, StyleSheet sheet, Supplier<SvgContext> context, Function<String, SvgSnapshot.Image> images,
+                                  SvgReference prev) {
         if (target == null || target.nodeType != NodeType.ELEMENT) return null;
         Kind kind = switch (target.tag) {
             case "clippath" -> Kind.CLIP_PATH;
@@ -51,7 +54,7 @@ public final class SvgReference {
             default -> null;
         };
         if (kind == null) return null;
-        SvgSnapshot s = SvgSnapshot.copyOf(target, sheet, images, prev != null && prev.kind == kind ? prev.snapshot : null);
+        SvgSnapshot s = SvgSnapshot.copyOf(target, sheet, context, images, prev != null && prev.kind == kind ? prev.snapshot : null);
         return prev != null && prev.kind == kind && prev.snapshot == s ? prev : new SvgReference(kind, s);
     }
 
@@ -68,6 +71,11 @@ public final class SvgReference {
     /** 中の要素のマスクの層が文書の外の画像を引くか（画像が届いたら参照の表が写し直す。{@link SvgSnapshot#referencesImages}）。 */
     public boolean referencesImages() {
         return snapshot.referencesImages();
+    }
+
+    /** 中身が文書の値（継ぐ字・単位の基準・カスタムプロパティ）を使うか（値が変われば参照の表が写し直す。{@link SvgSnapshot#usesDocument}）。 */
+    public boolean usesDocument() {
+        return snapshot.usesDocument();
     }
 
     /** 部分木の外を指した id（{@link SvgSnapshot#outsideIds}。参照の表が引いた要素の変化を見る）。 */
@@ -90,9 +98,9 @@ public final class SvgReference {
     public ClipGeometry clip(float w, float h) {
         if (kind != Kind.CLIP_PATH) return null;
         HtmlNode cp = snapshot.root();
-        boolean bbox = "objectboundingbox".equals(SvgClipPaths.prop(cp, "clippathunits", Map.of()));
+        boolean bbox = "objectboundingbox".equals(SvgClipPaths.lower(cp.getAttribute("clippathunits")));
         Matrix2D toBox = bbox ? Matrix2D.scale(w, h) : Matrix2D.IDENTITY;
-        List<SvgClipPaths.Child> kids = SvgClipPaths.children(cp, snapshot.declared(), ids(cp), bbox ? 1 : w, bbox ? 1 : h);
+        List<SvgClipPaths.Child> kids = SvgClipPaths.children(cp, own(0), ids(cp), bbox ? 1 : w, bbox ? 1 : h);
         float[][] parts = new float[kids.size()][];
         int total = 0;
         for (int i = 0; i < parts.length; i++) {
@@ -147,20 +155,26 @@ public final class SvgReference {
     public float[] maskRegion(float w, float h) {
         if (kind != Kind.MASK) return null;
         HtmlNode m = snapshot.root();
-        boolean user = "userspaceonuse".equals(SvgClipPaths.prop(m, "maskunits", Map.of()));
-        double x = unit(m.getAttribute("x"), -0.1, w, user), y = unit(m.getAttribute("y"), -0.1, h, user);
-        double rw = unit(m.getAttribute("width"), 1.2, w, user), rh = unit(m.getAttribute("height"), 1.2, h, user);
+        boolean user = "userspaceonuse".equals(SvgClipPaths.lower(m.getAttribute("maskunits")));
+        SvgStyle st = own(0);
+        double x = unit(st, m.getAttribute("x"), -0.1, w, user), y = unit(st, m.getAttribute("y"), -0.1, h, user);
+        double rw = unit(st, m.getAttribute("width"), 1.2, w, user), rh = unit(st, m.getAttribute("height"), 1.2, h, user);
         return rw > 0 && rh > 0 ? new float[]{(float) x, (float) y, (float) rw, (float) rh} : null;
     }
 
     /** {@code objectBoundingBox} なら数と割合（1 に対する）を箱の寸法 {@code ref} に掛け、{@code userSpaceOnUse} なら長さ（割合は {@code ref} に対して）。 */
-    private static double unit(String s, double def, double ref, boolean user) {
-        return user ? SvgUnits.length(s, def * ref, ref) : SvgUnits.length(s, def, 1) * ref;
+    private static double unit(SvgStyle st, String s, double def, double ref, boolean user) {
+        return user ? st.length(s, def * ref, ref) : st.length(s, def, 1) * ref;
+    }
+
+    /** 写した要素自身の値（{@code color} は文字色。非乗算 ARGB）。 */
+    private SvgStyle own(int color) {
+        return snapshot.rootStyle(Double.NaN, Double.NaN, color, null).child(snapshot.root());
     }
 
     /** {@code mask-mode: match-source} で明るさを使うか（{@code mask-type} が {@code alpha} でなければ明るさ。CSS Masking 1 §7.4）。 */
     public boolean luminanceType() {
-        return kind == Kind.MASK && !"alpha".equals(SvgClipPaths.prop(snapshot.root(), "mask-type", snapshot.declared()));
+        return kind == Kind.MASK && !"alpha".equals(SvgClipPaths.lower(own(0).local("mask-type")));
     }
 
     /**
@@ -172,7 +186,7 @@ public final class SvgReference {
                              GradientPainter gradients) {
         if (kind != Kind.MASK) return null;
         HtmlNode m = snapshot.root();
-        boolean bbox = "objectboundingbox".equals(SvgClipPaths.prop(m, "maskcontentunits", Map.of()));
+        boolean bbox = "objectboundingbox".equals(SvgClipPaths.lower(m.getAttribute("maskcontentunits")));
         Matrix2D toPixels = Matrix2D.scale(pxW / region[2], pxH / region[3]).multiply(Matrix2D.translate(-region[0], -region[1]));
         if (bbox) toPixels = toPixels.multiply(Matrix2D.scale(w, h));
         Pixmap p = SvgRenderer.renderContent(m, pxW, pxH, toPixels, bbox ? 1 : w, bbox ? 1 : h, currentColor, fonts, gradients, snapshot);

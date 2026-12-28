@@ -397,9 +397,10 @@ final class ColorFunctions {
             List<List<ComponentValue>> parts = CssSyntax.splitOnWhitespace(args.get(i + 1));
             List<ComponentValue> colorPart = null;
             for (List<ComponentValue> part : parts) {
-                if (part.size() == 1 && CssSyntax.isToken(part.getFirst(), Type.PERCENTAGE)) {
+                double percent = part.size() == 1 ? NumericValues.percent(part.getFirst()) : Double.NaN;
+                if (!Double.isNaN(percent)) {
                     if (!Double.isNaN(percents[i])) return null;
-                    percents[i] = CssSyntax.tokenOf(part.getFirst()).number();
+                    percents[i] = NumericValues.isMath(part.getFirst()) ? Math.clamp(percent, 0, 100) : percent;
                 } else if (colorPart == null) {
                     colorPart = part;
                 } else {

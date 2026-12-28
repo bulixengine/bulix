@@ -49,11 +49,6 @@ public class StyleSheet {
         return rules.interactiveRules();
     }
 
-    /** {@code container-type} / {@code container-name} / {@code container} を宣言する規則があるか。あれば、レイアウト後にコンテナの寸法を測る。 */
-    public boolean declaresContainers() {
-        return rules.declaresContainers();
-    }
-
     /** {@code :has()} を使う規則があるか。あれば、子孫・後続の兄弟の変化で祖先も再スタイルする。 */
     public boolean usesHasSelectors() {
         return rules.usesHasSelectors();
@@ -67,11 +62,6 @@ public class StyleSheet {
     /** {@code @starting-style} の中の規則があるか。あれば、前のスタイルの無い要素の遷移の始まりを解き直す（M7-3b）。 */
     public boolean usesStartingStyle() {
         return rules.usesStartingStyle();
-    }
-
-    /** {@code @container} の中の規則があるか。あれば、コンテナの寸法が変わると再スタイルが要る。 */
-    public boolean usesContainerQueries() {
-        return rules.usesContainerQueries();
     }
 
     /**

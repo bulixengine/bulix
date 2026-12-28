@@ -10,7 +10,6 @@ import io.github.bulixengine.core.css.LayerRepeats;
 import io.github.bulixengine.core.css.LayerSizes;
 import io.github.bulixengine.core.css.MaskComposites;
 import io.github.bulixengine.core.css.MaskModes;
-import io.github.bulixengine.core.css.UnitBasis;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.media.ImageChoice;
 import io.github.bulixengine.core.raster.ExifOrientation;
@@ -68,12 +67,11 @@ final class SvgMaskLayers {
      * 要素 {@code el}（宣言 {@code st}。利用者空間は {@code user}）のマスクの宣言 {@code m} の覆い。層が無い・全ての層が {@code none}・数える層が
      * 無ければ null（マスクしない）。
      */
-    Pixmap coverage(HtmlNode el, SvgRenderer.Style st, SvgRenderer.Style m, double[] ownBox, Matrix2D user, int depth) {
-        UnitBasis units = r.units(st);
-        ImageLayers layers = ImageLayers.parse(SvgUnits.computed(m.local("mask-image"), units));
+    Pixmap coverage(HtmlNode el, SvgStyle st, SvgStyle m, double[] ownBox, Matrix2D user, int depth) {
+        ImageLayers layers = ImageLayers.parse(st.computed(m.local("mask-image")));
         if (ImageLayers.isNone(layers)) return null;
         int n = layers.size();
-        Values v = new Values(m, units);
+        Values v = new Values(m, st);
         Pixmap result = null;
         for (int i = n - 1; i >= 0; i--) { // 下の層から重ねる（先頭が一番上の層）
             Layer l = layer(layers, i, v, el, st, ownBox, user, depth);
@@ -92,8 +90,8 @@ final class SvgMaskLayers {
     /** 層の値（区切って読むのは要素ごとに 1 度）。 */
     private record Values(LayerPositions positions, LayerSizes sizes, LayerRepeats repeats, LayerBoxes origins, LayerBoxes clips,
                           MaskModes modes, MaskComposites composites) {
-        Values(SvgRenderer.Style m, UnitBasis units) {
-            this(LayerPositions.parse(SvgUnits.computed(m.local("mask-position"), units)), LayerSizes.parse(SvgUnits.computed(m.local("mask-size"), units)),
+        Values(SvgStyle m, SvgStyle st) {
+            this(LayerPositions.parse(st.computed(m.local("mask-position"))), LayerSizes.parse(st.computed(m.local("mask-size"))),
                     LayerRepeats.parse(m.local("mask-repeat")),
                     LayerBoxes.parse(m.local("mask-origin")), LayerBoxes.parse(m.local("mask-clip")), MaskModes.parse(m.local("mask-mode")),
                     MaskComposites.parse(m.local("mask-composite")));
@@ -101,7 +99,7 @@ final class SvgMaskLayers {
     }
 
     /** 層 {@code i} の覆い。 */
-    private Layer layer(ImageLayers layers, int i, Values v, HtmlNode el, SvgRenderer.Style st, double[] ownBox, Matrix2D user, int depth) {
+    private Layer layer(ImageLayers layers, int i, Values v, HtmlNode el, SvgStyle st, double[] ownBox, Matrix2D user, int depth) {
         if (layers.none(i)) return Layer.TRANSPARENT;
         Gradient gradient = layers.gradientOf(i, 1.0);
         if (gradient != null) {
@@ -131,7 +129,7 @@ final class SvgMaskLayers {
      * 勾配は固有の大きさを持たない（既定のタイルは配置領域。CSS Images 3 §5.3）。
      */
     private Pixmap tiles(SvgSnapshot.Image img, String url, Gradient gradient, int i, double density, Values v, HtmlNode el,
-                         SvgRenderer.Style st, double[] ownBox, Matrix2D user) {
+                         SvgStyle st, double[] ownBox, Matrix2D user) {
         double[] area = box(v.origins, i, el, st, ownBox);
         if (area == null) return null;
         float ax = (float) area[0], ay = (float) area[1], aw = (float) (area[2] - area[0]), ah = (float) (area[3] - area[1]);
@@ -185,7 +183,7 @@ final class SvgMaskLayers {
     }
 
     /** 勾配 {@code gradient} の 1 枚のタイルの画素（{@link GradientPainter}。HTML の箱の層と同じ値の解き方と塗り方）。 */
-    private Pixmap gradientPixels(Gradient gradient, SvgRenderer.Style st, float tw, float th, Matrix2D user) {
+    private Pixmap gradientPixels(Gradient gradient, SvgStyle st, float tw, float th, Matrix2D user) {
         double sx = Math.hypot(user.a(), user.b()), sy = Math.hypot(user.c(), user.d());
         int pw = (int) Math.clamp(Math.round(tw * sx), 1, SvgImage.MAX_RASTER), ph = (int) Math.clamp(Math.round(th * sy), 1, SvgImage.MAX_RASTER);
         String color = st.get("color");
@@ -197,7 +195,7 @@ final class SvgMaskLayers {
      * 箱の値 {@code boxes} の層 {@code i} の箱（{@link LayerBoxes#svgAt}。{@code no-clip} は {@code stroke-box}）の {@code [x0, y0, x1, y1]}
      * （利用者空間）。{@code ownBox} は根の {@code svg} の CSS の箱。
      */
-    private double[] box(LayerBoxes boxes, int i, HtmlNode el, SvgRenderer.Style st, double[] ownBox) {
+    private double[] box(LayerBoxes boxes, int i, HtmlNode el, SvgStyle st, double[] ownBox) {
         var kind = LayerBoxes.svgAt(boxes, i);
         if (kind == null) return ownBox != null ? ownBox : SvgBounds.of(r, el, st, true);
         return switch (kind) {

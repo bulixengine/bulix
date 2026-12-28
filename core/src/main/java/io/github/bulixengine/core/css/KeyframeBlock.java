@@ -28,10 +28,11 @@ import java.util.Objects;
  * @param transforms     変形の 4 つのプロパティ（{@link KeyframeTransforms#TRANSLATE} ほかの位置）の関数の列（null は {@code none}・宣言なし）。
  *                       共有の配列で、書き換えない
  * @param transformsDeclared 宣言した変形のプロパティ（ビット {@code 1 << 位置}）
- * @param units          変形の宣言が持つ、要素の基準で px にする単位の印（{@link NamedRules#UNITS} ほか。0 なら {@code transforms} がそのまま算出値）
+ * @param marks          名指した要素の値で解くものの印（{@link NamedRules#UNITS} ほか。0 ならこの段がそのまま算出値）。変形の長さの単位と、全ての宣言の
+ *                       {@code var()}・{@code currentcolor}。変形のほかの長さは、論理の側が重ねて算出し直すので数えない
  */
 public record KeyframeBlock(float percent, EasingFunction easing, Map<String, String> declarations, int declared, int defined, float opacity, int color,
-                            int bgColor, TransformList[] transforms, int transformsDeclared, int units) {
+                            int bgColor, TransformList[] transforms, int transformsDeclared, int marks) {
 
     private static final String[] TRANSFORM_NAMES = {CssProperty.TRANSLATE, CssProperty.ROTATE, CssProperty.SCALE, CssProperty.TRANSFORM};
 
@@ -40,13 +41,16 @@ public record KeyframeBlock(float percent, EasingFunction easing, Map<String, St
      * チャネルの値をここで 1 度だけ読む。
      */
     public static KeyframeBlock of(float percent, EasingFunction easing, Map<String, String> declarations) {
-        int declared = 0;
-        for (String property : declarations.keySet()) declared |= PropertyRegistry.motionChannel(property);
+        int declared = 0, marks = 0;
+        for (Map.Entry<String, String> d : declarations.entrySet()) {
+            declared |= PropertyRegistry.motionChannel(d.getKey());
+            marks |= NamedRules.referencesOf(d.getValue());
+        }
         int defined = 0;
         float opacity = 1f;
         int color = 0, bgColor = 0;
         TransformList[] transforms = new TransformList[4];
-        int transformsDeclared = 0, units = 0;
+        int transformsDeclared = 0;
         if ((declared & AnimationSpec.CH_TRANSFORM) != 0) {
             defined |= AnimationSpec.CH_TRANSFORM;
             for (int p = 0; p < 4; p++) {
@@ -54,7 +58,7 @@ public record KeyframeBlock(float percent, EasingFunction easing, Map<String, St
                 if (text == null) continue;
                 transforms[p] = parseTransform(p, text.trim());
                 transformsDeclared |= 1 << p;
-                units |= NamedRules.unitsOf(text);
+                marks |= NamedRules.unitsOf(text);
             }
         }
         if ((declared & AnimationSpec.CH_OPACITY) != 0) {
@@ -76,20 +80,22 @@ public record KeyframeBlock(float percent, EasingFunction easing, Map<String, St
             bgColor = ColorParser.parseColor(bgDecl);
             defined |= AnimationSpec.CH_BG_COLOR;
         }
-        return new KeyframeBlock(percent, easing, declarations, declared, defined, opacity, color, bgColor, transforms, transformsDeclared, units);
+        return new KeyframeBlock(percent, easing, declarations, declared, defined, opacity, color, bgColor, transforms, transformsDeclared, marks);
     }
 
     /** 同じ宣言の段を進行度 {@code pct} に置いた写し（{@code 0%, 50% { … }} の複数のセレクタ。値は読み直さない）。 */
     public KeyframeBlock at(float pct) {
-        return new KeyframeBlock(pct, easing, declarations, declared, defined, opacity, color, bgColor, transforms, transformsDeclared, units);
+        return new KeyframeBlock(pct, easing, declarations, declared, defined, opacity, color, bgColor, transforms, transformsDeclared, marks);
     }
 
-    /** 変形の長さの単位を基準 {@code basis} で px にした段（単位が無ければこの段）。ほかの宣言は論理の側が重ねて算出し直すので、字句のまま。 */
-    KeyframeBlock computed(UnitBasis basis) {
-        if (units == 0) return this;
-        Map<String, String> px = new java.util.LinkedHashMap<>(declarations);
-        for (String property : TRANSFORM_NAMES) px.computeIfPresent(property, (k, text) -> LengthUnits.computed(text, basis));
-        return of(percent, easing, java.util.Collections.unmodifiableMap(px));
+    /** 名指した要素 {@code element} の値で解いた段（解くものが無ければこの段）。変形のほかの長さは論理の側が重ねて算出し直すので、字句のまま。 */
+    KeyframeBlock computed(NamedRules element) {
+        if (marks == 0) return this;
+        Map<String, String> out = new java.util.LinkedHashMap<>(declarations);
+        out.replaceAll((property, text) -> element.value(property, text, (PropertyRegistry.motionChannel(property) & AnimationSpec.CH_TRANSFORM) != 0));
+        String timing = out.remove(CssProperty.ANIMATION_TIMING_FUNCTION); // var() を含むので、規則を読むときに緩急にできなかった
+        MotionList steps = timing != null ? MotionList.easings(timing) : null;
+        return of(percent, steps != null ? MotionList.easing(steps, 0) : easing, java.util.Collections.unmodifiableMap(out));
     }
 
     /**
@@ -129,7 +135,7 @@ public record KeyframeBlock(float percent, EasingFunction easing, Map<String, St
     /** キーフレームの {@code opacity}（数か割合。0〜1 に収める）。読めなければ NaN。 */
     static float opacityOf(String value) {
         if (value == null) return Float.NaN;
-        float v = (float) io.github.bulixengine.core.kernel.style.CssUnits.ratio(value);
+        float v = (float) NumericValues.ratio(value);
         return Float.isNaN(v) ? v : Math.clamp(v, 0f, 1f);
     }
 }

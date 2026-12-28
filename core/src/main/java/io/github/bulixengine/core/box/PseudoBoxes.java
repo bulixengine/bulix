@@ -49,57 +49,56 @@ final class PseudoBoxes {
     }
 
     /**
-     * 疑似要素 1 つの箱（作らないなら null）。{@code prev} は前回の同じ種類の箱、{@code counters} はカウンタを使う文書でだけ非 null
-     * （疑似要素自身のカウンタの宣言を当ててから {@code content} を評価する）。{@code viewportMoved} はビューポートの大きさが前回から
-     * 変わったか（ビューポートの単位を使う疑似要素は前回の箱・レイアウトの入力の箱を使い回さない。{@code BoxTreeCompiler} と同じ）。
+     * 疑似要素 1 つの箱（作らないなら null）。{@code prev} は前回の同じ種類の箱、{@code counters} は文書順の番号と引用符の深さ
+     * （疑似要素自身のカウンタの宣言を当ててから {@code content} を評価する）。{@code flow} は箱を置く流れの書字方向（{@link BoxNode#context}）、
      * {@code item} は持ち主の箱が flex・grid のコンテナか（疑似要素は項目になり、外側の表示型がブロックになる。M7-4c）。{@code resolved} は
      * {@link StyleSource#pseudo} で解いた疑似要素のスタイル（箱を作らないなら null。始まりのスタイルは呼び手が補間の記録へ渡す。M9-4 ④）。
      * {@code images} は画像の固有の大きさの読み方（置換要素と同じ。{@link ReplacedInput#of}）。
      */
     static BoxNode build(BoxNode.Pseudo which, HtmlNode owner, StyleSource.Resolved resolved, BoxNode prev, StyleSource styles, Counters counters,
-                         CounterStyles counterStyles, boolean viewportMoved, boolean item, ViewImages images) {
+                         CounterStyles counterStyles, int flow, boolean item, ViewImages images) {
         if (resolved == null) return null;
         Style st = resolved.style();
-        if (counters != null) counters.apply(null, st, MarkerBoxes.listItem(st));
+        counters.apply(null, st, MarkerBoxes.listItem(st));
         BoxNode marker = MarkerBoxes.listItem(st) ? MarkerBoxes.build(owner, which.markerOf(), st, prev != null ? prev.marker() : null, styles, counters,
-                counterStyles, counters != null ? counters.value(Counters.LIST_ITEM) : 1, images) : null; // 引用符の深さも、中身より先に数える
+                counterStyles, counters.ask().value(Counters.LIST_ITEM), flow, images) : null; // 引用符の深さも、中身より先に数える
         Quotes quotes = new Quotes(owner, which, st, counters, styles.scope());
         Content content = evaluate(st.rare.content, owner, st, quotes, counters, counterStyles);
         quotes.store();
         if (prev != null) st = st.shareEqualGroups(prev.style);
         BoxKind kind = BoxKind.of(owner, st, item);
         if (kind == BoxKind.NONE || kind == BoxKind.TEXT) return null;
-        boolean freshLayout = viewportMoved && st.facts.usesViewportUnits;
         BoxChildren pk = prev != null && prev.sameIdentity(owner) ? prev.children : BoxChunk.EMPTY;
-        BoxNode[] kids = children(owner, which, st, content, pk, styles, images);
+        BoxNode[] kids = children(owner, which, st, content, pk, flow, styles, images);
         LayerImages layers = LayerImages.of(st, null, null, images, null, prev != null ? prev.extras.images() : null); // 背景の画像の大きさ（要素と同じ）
-        if (!freshLayout && same(kids, pk) && prev.style == st && prev.kind == kind && prev.marker() == marker && prev.extras.images() == layers) return prev;
+        if (same(kids, pk) && prev.style == st && prev.kind == kind && prev.context == flow && prev.marker() == marker
+                && prev.extras.images() == layers) return prev;
         return new BoxNode(owner, st, kind, null, new BoxChunk(kids), which, null, null, BoxExtras.images(layers).withMarker(marker),
-                prev != null && !freshLayout ? prev.layout : null);
+                flow, prev != null ? prev.layout : null);
     }
 
     /**
      * 生成内容 {@code content} の子の箱（文字の節と画像の箱。描く画像の無い値は、空でもつないだ文字の節を 1 つ持つ）。{@code st} は生成内容の箱
-     * （疑似要素・マーカー）のスタイル、{@code pk} は前回の子（同じ位置の箱を使い回す）。読めない画像は描かない（大きさを持たない。
+     * （疑似要素・マーカー）のスタイル、{@code pk} は前回の子（同じ位置の箱を使い回す）、{@code flow} は置かれた流れの書字方向。読めない画像は描かない（大きさを持たない。
      * CSS 2.2 §12.2・WPT CSS2/generated-content/before-after-images-001）。
      */
-    static BoxNode[] children(HtmlNode owner, BoxNode.Pseudo which, Style st, Content content, BoxChildren pk, StyleSource styles,
+    static BoxNode[] children(HtmlNode owner, BoxNode.Pseudo which, Style st, Content content, BoxChildren pk, int flow, StyleSource styles,
                               ViewImages images) {
         Style ts = styles.text(st);
         if (pk.size() > 0) ts = ts.shareEqualGroups(pk.get(0).style);
         String[] texts = content.texts(), urls = content.images();
         int n = 0;
         for (String u : urls) if (!broken(u, images)) n++;
-        if (n == 0) return new BoxNode[]{text(owner, which, ts, content.text(), pk.size() > 0 ? pk.get(0) : null)}; // 描く画像が無い
+        if (n == 0) return new BoxNode[]{text(owner, which, ts, content.text(), flow, pk.size() > 0 ? pk.get(0) : null)}; // 描く画像が無い
         for (String t : texts) if (!t.isEmpty()) n++;
         BoxNode[] kids = new BoxNode[n];
         for (int i = 0, k = 0; i < texts.length; i++) {
             if (!texts[i].isEmpty()) {
-                kids[k] = text(owner, which, ts, texts[i], k < pk.size() ? pk.get(k) : null);
+                kids[k] = text(owner, which, ts, texts[i], flow, k < pk.size() ? pk.get(k) : null);
                 k++;
             }
             if (i < urls.length && !broken(urls[i], images)) {
-                kids[k] = image(owner, which, ts, new ImageChoice(urls[i], 1), i, 0, k < pk.size() ? pk.get(k) : null, styles, images);
+                kids[k] = image(owner, which, ts, new ImageChoice(urls[i], 1), i, 0, flow, k < pk.size() ? pk.get(k) : null, styles, images);
                 k++;
             }
         }
@@ -110,9 +109,9 @@ final class PseudoBoxes {
      * {@code <textarea>} の子の箱: 見えている値（{@link TextControls#shown}）の文字 1 つ（M8-16 ⑳）。文書の文字と同じ流れに組むので、折り返し・タブ・揃え・
      * 右から左の字・スクロールの範囲が {@code white-space} ほかの規則のとおりに決まる（以前は描画が改行だけで行を分け、行に組まなかった）。空の値と改行で
      * 終わる値には、キャレットの立つ最後の行が要るので、改行を 1 つ足す（Chrome の {@code TextControlElement::AddPlaceholderBreakElementIfNecessary}）。
-     * {@code prev} は前回の子（変わらなければそのまま返す）。
+     * {@code prev} は前回の子（変わらなければそのまま返す）、{@code flow} は置かれた流れの書字方向。
      */
-    static BoxChildren value(HtmlNode field, Style st, BoxChildren prev) {
+    static BoxChildren value(HtmlNode field, Style st, BoxChildren prev, int flow) {
         BoxNode p = prev.size() == 1 && prev.get(0).pseudo == BoxNode.Pseudo.VALUE ? prev.get(0) : null;
         Style ts = io.github.bulixengine.core.css.GeneratedContentStyles.valueText(st, p != null ? p.style : null);
         if (p != null) ts = ts.shareEqualGroups(p.style);
@@ -120,10 +119,10 @@ final class PseudoBoxes {
         if (raw.isEmpty() || raw.endsWith("\n") || raw.endsWith("\r")) raw += raw.endsWith("\r") ? "\n\n" : "\n";
         String text = TextContent.of(raw, ts);
         boolean same = p != null && raw.equals(p.values.text()), sameText = p != null && text.equals(p.text);
-        if (same && sameText && ts == p.style && p.sameIdentity(field)) return prev;
+        if (same && sameText && ts == p.style && p.context == flow && p.sameIdentity(field)) return prev;
         DomValues values = same ? p.values : new DomValues(Map.of(), raw, false, null, ControlNumbers.NONE, 0, null);
         return new BoxChunk(new BoxNode[]{new BoxNode(field, ts, BoxKind.TEXT, sameText ? p.text : text, BoxChunk.EMPTY, BoxNode.Pseudo.VALUE, null, null,
-                BoxExtras.NONE, p != null ? p.layout : null, values)});
+                BoxExtras.NONE, flow, p != null ? p.layout : null, values)});
     }
 
     /** 子の箱が前回の子 {@code pk} と同じ参照の並びか。 */
@@ -142,15 +141,15 @@ final class PseudoBoxes {
     }
 
     /** 文字の節の箱（前回の同じ位置の文字の箱 {@code p} と文字・スタイルが同じなら {@code p}）。 */
-    private static BoxNode text(HtmlNode owner, BoxNode.Pseudo which, Style ts, String raw, BoxNode p) {
+    private static BoxNode text(HtmlNode owner, BoxNode.Pseudo which, Style ts, String raw, int flow, BoxNode p) {
         BoxNode prevText = p != null && p.kind == BoxKind.TEXT ? p : null;
         String text = TextContent.of(raw, ts);
         if (prevText != null && prevText.text != null && prevText.text.equals(text)) {
-            if (prevText.style == ts) return prevText;
+            if (prevText.style == ts && prevText.context == flow) return prevText;
             text = prevText.text;
         }
         return new BoxNode(owner, ts, BoxKind.TEXT, text, BoxChunk.EMPTY, which, null, null, BoxExtras.NONE,
-                prevText != null ? prevText.layout : null);
+                flow, prevText != null ? prevText.layout : null);
     }
 
     /**
@@ -158,28 +157,28 @@ final class PseudoBoxes {
      * CSS Generated Content 3 §1.1）。{@code size} が正なら、固有の大きさの欠けた分をその大きさの正方形で補い、候補の解像度で割る（画像のマーカー。
      * 0 は置換要素の既定）。前回の同じ位置の画像の箱 {@code p} と URL・入力・スタイルが同じなら {@code p}。
      */
-    static BoxNode image(HtmlNode owner, BoxNode.Pseudo which, Style ts, ImageChoice image, int index, float size, BoxNode p, StyleSource styles,
+    static BoxNode image(HtmlNode owner, BoxNode.Pseudo which, Style ts, ImageChoice image, int index, float size, int flow, BoxNode p, StyleSource styles,
                          ViewImages images) {
         String url = image.url();
         BoxNode prevImg = p != null && p.replaced() != null ? p : null;
         HtmlNode img = prevImg != null && url.equals(prevImg.node.getAttribute("src")) ? prevImg.node
                 : imageNode(owner, "img", url, "_" + which.keyName + "_img" + index);
-        ReplacedInput r = ReplacedInput.of(img, styles.viewportW(), styles.viewportH(), styles.devicePixelRatio(), images);
+        ReplacedInput r = ReplacedInput.of(img, styles.viewportW(), styles.viewportH(), styles.devicePixelRatio(), images, null);
         if (size > 0) r = r.within(size, image.density());
         if (prevImg != null && prevImg.node == img && Objects.equals(r, prevImg.replaced())) r = prevImg.replaced();
-        if (prevImg != null && prevImg.node == img && prevImg.replaced() == r && prevImg.style == ts) return prevImg;
+        if (prevImg != null && prevImg.node == img && prevImg.replaced() == r && prevImg.style == ts && prevImg.context == flow) return prevImg;
         BoxExtras re = prevImg != null && prevImg.replaced() == r ? prevImg.extras : BoxExtras.replaced(r);
         return new BoxNode(img, ts, BoxKind.INLINE_BLOCK, null, BoxChunk.EMPTY, BoxNode.Pseudo.NONE, null, null, re,
-                prevImg != null ? prevImg.layout : null, DomValues.of(img, null, true, images, prevImg != null ? prevImg.values : null));
+                flow, prevImg != null ? prevImg.layout : null, DomValues.of(img, null, true, images, null, prevImg != null ? prevImg.values : null));
     }
 
     /** 背景だけを描く中身の無い箱（グラデーションのマーカー。スタイル {@code st} が大きさと背景を持つ）。前回の箱 {@code p} とスタイルが同じなら {@code p}。 */
-    static BoxNode painted(HtmlNode owner, BoxNode.Pseudo which, Style st, BoxNode p) {
+    static BoxNode painted(HtmlNode owner, BoxNode.Pseudo which, Style st, int flow, BoxNode p) {
         BoxNode same = p != null && p.replaced() == null && p.kind == BoxKind.INLINE_BLOCK ? p : null;
-        if (same != null && same.style == st) return same;
+        if (same != null && same.style == st && same.context == flow) return same;
         HtmlNode box = same != null ? same.node : imageNode(owner, "span", null, "_" + which.keyName + "_box");
         return new BoxNode(box, st, BoxKind.INLINE_BLOCK, null, BoxChunk.EMPTY, BoxNode.Pseudo.NONE, null, null, BoxExtras.NONE,
-                same != null ? same.layout : null, DomValues.of(box, null, true, null, same != null ? same.values : null));
+                flow, same != null ? same.layout : null, DomValues.of(box, null, true, null, null, same != null ? same.values : null));
     }
 
     /**
@@ -248,13 +247,13 @@ final class PseudoBoxes {
         return switch (f.name().toLowerCase(Locale.ROOT)) {
             case "attr" -> owner != null && name != null ? owner.getAttributeOr(name, "") : "";
             case "counter" -> name == null ? ""
-                    : cs.representation(counters != null ? counters.value(name) : 0, parts.size() > 1 ? CssSyntax.serialize(parts.get(1)) : "decimal");
+                    : cs.representation(counters.ask().value(name), parts.size() > 1 ? CssSyntax.serialize(parts.get(1)) : "decimal");
             case "counters" -> {
                 Token sep = parts.size() > 1 ? CssSyntax.soleToken(parts.get(1)) : null;
                 if (name == null || sep == null || sep.type() != Type.STRING) yield "";
                 String style = parts.size() > 2 ? CssSyntax.serialize(parts.get(2)) : "decimal";
                 List<String> formatted = new ArrayList<>();
-                if (counters != null) for (int v : counters.values(name)) formatted.add(cs.representation(v, style));
+                for (int v : counters.ask().values(name)) formatted.add(cs.representation(v, style));
                 if (formatted.isEmpty()) formatted.add(cs.representation(0, style));
                 yield String.join(sep.value(), formatted);
             }

@@ -4,6 +4,7 @@ import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.model.Overflow;
 import io.github.bulixengine.core.css.model.Position;
+import io.github.bulixengine.core.kernel.LayoutUnit;
 
 import java.util.Map;
 
@@ -186,7 +187,10 @@ public final class ScrollableOverflow {
             float startT = edge(st, LogicalBox.padding(st, LogicalBox.TOP, wm), cbw, s) + edge(st, LogicalBox.borderWidth(st, LogicalBox.TOP, wm), cbw, s);
             return new float[]{Math.max(w, startL + endR), Math.max(h, startT + endB), w, h};
         }
-        return new float[]{Math.max(Math.max(w, a.extR + endR), a.descR), Math.max(Math.max(h, a.extB + endB), a.descB), a.descR, a.descB};
+        // 箱と行の位置は LayoutUnit の格子に載るが、行の幅は載らない。終わりの側へ寄せた行（rtl・text-align: right）の端は箱より格子の半分まで
+        // 外へ出るので、比べる前に同じ格子へ載せる（M9-9B。以前は、あふれていない rtl の箱がスクロールできると答えた）
+        return new float[]{Math.max(w, LayoutUnit.snap(Math.max(a.extR + endR, a.descR))), Math.max(h, LayoutUnit.snap(Math.max(a.extB + endB, a.descB))),
+                a.descR, a.descB};
     }
 
     /** padding・border の 1 辺の幅（{@link BoxGeometry} の構築と同じ式: 負は 0）。 */

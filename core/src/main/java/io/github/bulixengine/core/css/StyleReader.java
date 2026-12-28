@@ -20,6 +20,11 @@ final class StyleReader {
         float fontSizePx();
         float rootFontSizePx();
 
+        /** ルートの行の高さ（{@code rlh} の基準）。群の値を直に組む入力は、ルートの字の {@code normal}。 */
+        default float rootLineHeightPx() {
+            return LengthUnits.normalLineHeight(rootFontSizePx());
+        }
+
         /** 要素自身が宣言した言語（{@link ElementLanguage#own}。未指定は null、空文字は不明の明示）。 */
         default String language() {
             return null;

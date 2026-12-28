@@ -546,8 +546,11 @@ public final class CssParser {
                     if (!ofStep && property.startsWith("animation")) continue;
                     ParsedValue value = ParsedValue.of(d.value());
                     if (!CompiledDeclarations.accepts(property, value)) continue;
-                    if (ofStep) { // 段から次の段までの緩急（CSS Animations 1 §4.3。列なら最初の値）
-                        easing = Easings.of(CssSyntax.split(value.values(), Type.COMMA).getFirst());
+                    if (ofStep) { // 段から次の段までの緩急（CSS Animations 1 §4.3。列なら最初の値）。var() は名指した要素が解く（NamedRules）
+                        declarations.remove(property);
+                        easing = null;
+                        if (Substitutions.resolvable(value.text())) declarations.put(property, value.text());
+                        else easing = Easings.of(CssSyntax.split(value.values(), Type.COMMA).getFirst());
                         continue;
                     }
                     declarations.remove(d.name());
@@ -655,7 +658,7 @@ public final class CssParser {
          * {@code place-self} を専用の写しで分け、値は確かめなかった）。論理の inset・margin・寸法は名前のまま持ち、当てるときに要素の向きで
          * 物理へ写す（{@code AnchorTry}。M7-3a）。
          */
-        private static void putPositionTryDecl(String prop, ParsedValue val, Map<String, String> out) {
+        static void putPositionTryDecl(String prop, ParsedValue val, Map<String, String> out) {
             if (!positionTryProperty(prop) || !CompiledDeclarations.accepts(prop, val)) return;
             PropertyRegistry.Property p = PropertyRegistry.get(prop);
             if (p == null) return;
@@ -664,6 +667,10 @@ public final class CssParser {
                 return;
             }
             if (p.expander() == null) return;
+            if (Substitutions.resolvable(val.text())) { // 名指した要素が var() を解いてから分ける（PositionTryRule#computed）
+                out.put(prop, val.text());
+                return;
+            }
             for (Map.Entry<String, ParsedValue> e : p.expander().apply(val).entrySet()) {
                 if (positionTryProperty(e.getKey()) && e.getValue() != null) out.put(e.getKey(), e.getValue().text());
             }

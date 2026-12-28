@@ -174,16 +174,18 @@ public final class Style {
     static Style fromSource(StyleReader.Source src, Map<String, String> extras, boolean usesViewportUnits, Style parent, int groupMask,
                             InheritanceRecipe recipe) {
         InheritedStyle inh;
-        float elFont = src.fontSizePx(), rFont = src.rootFontSizePx();
+        float elFont = src.fontSizePx(), rFont = src.rootFontSizePx(), rLine = src.rootLineHeightPx();
         String ownLang = src.language();
         boolean sameLang = parent != null ? ownLang == null || ownLang.equals(parent.inherited.language) : ownLang == null;
         if ((groupMask & StyleProperties.GROUP_INHERITED) == 0 && parent != null && sameLang
                 && Float.floatToIntBits(elFont) == Float.floatToIntBits(parent.inherited.fontSize)
-                && Float.floatToIntBits(rFont) == Float.floatToIntBits(parent.inherited.rootFontSizePx)) {
+                && Float.floatToIntBits(rFont) == Float.floatToIntBits(parent.inherited.rootFontSizePx)
+                && Float.floatToIntBits(rLine) == Float.floatToIntBits(parent.inherited.rootLineHeightPx)) {
             inh = parent.inherited;
         } else if ((groupMask & StyleProperties.GROUP_INHERITED) == 0 && parent == null && sameLang
                 && Float.floatToIntBits(elFont) == Float.floatToIntBits(ComputedStyle.DEFAULT_FONT_SIZE)
-                && Float.floatToIntBits(rFont) == Float.floatToIntBits(ComputedStyle.DEFAULT_FONT_SIZE)) {
+                && Float.floatToIntBits(rFont) == Float.floatToIntBits(ComputedStyle.DEFAULT_FONT_SIZE)
+                && Float.floatToIntBits(rLine) == Float.floatToIntBits(InheritedStyle.DEFAULT.rootLineHeightPx)) {
             inh = InheritedStyle.DEFAULT;
         } else {
             inh = InheritedStyle.of(src, parent != null ? parent.inherited : null);
@@ -251,28 +253,28 @@ public final class Style {
      * 群は宣言した値（{@link #recipe}。前回と同じ）と親の同じ群だけから作るので、親の群が前回と同値なら結果も前回と同値。レイアウトに
      * 効く群（書体）は {@link InheritanceRecipe#FONT}、描画だけの群（色）は {@link InheritanceRecipe#COLOR} の印で分かる。描画だけの群が
      * 変わったときは導出値 {@link StyleFacts} を共有する。</p>
+     *
+     * <p>ルートの行の高さ {@code rootLineHeightPx} が前回と違うときは、{@code rlh} を書いた要素（ほかの相対の長さと同じ {@link InheritanceRecipe#FONT}
+     * の印）が全部を解き直し、書いていない要素は新しい値を子孫へ継ぐだけ（M9-9B）。{@code ownLanguage} は要素自身の言語（{@link ElementLanguage#own}。
+     * 無ければ null。M6f-3H）。</p>
      */
-    public Style reinherit(Style parent, ParentChange change, float rootFontSizePx) {
-        return reinherit(parent, change, rootFontSizePx, null);
-    }
-
-    /** {@link #reinherit(Style, ParentChange, float)} に要素自身の言語（{@link ElementLanguage#own}。無ければ null）を渡す版（M6f-3H）。 */
-    public Style reinherit(Style parent, ParentChange change, float rootFontSizePx, String ownLanguage) {
+    public Style reinherit(Style parent, ParentChange change, float rootFontSizePx, float rootLineHeightPx, String ownLanguage) {
         InheritanceRecipe r = recipe;
         if (propagatesOverflow()) { // 伝える前の値から継ぎ直す（伝えるかは、箱の木が親の今の値で決め直す）
             return new Style(inherited, inheritedPaint, box, visual, flexGrid, table, rare, custom, facts.usesViewportUnits, r)
-                    .reinherit(parent, change, rootFontSizePx, ownLanguage);
+                    .reinherit(parent, change, rootFontSizePx, rootLineHeightPx, ownLanguage);
         }
         if (r == null || parent == null || !r.allows(change) || Float.compare(inherited.rootFontSizePx, rootFontSizePx) != 0) return null;
         float font = r.declaresFontSize ? inherited.fontSize : parent.inherited.fontSize;
-        StyleReader.Source src = r.source(font, rootFontSizePx, ownLanguage);
+        StyleReader.Source src = r.source(font, rootFontSizePx, rootLineHeightPx, ownLanguage);
         boolean sameLang = ownLanguage == null || ownLanguage.equals(parent.inherited.language);
         InheritedStyle inh;
         if ((change.inherited & InheritanceRecipe.FONT) == 0) {
             inh = inherited;
         } else if ((r.groupMask & StyleProperties.GROUP_INHERITED) == 0 && sameLang
                 && Float.compare(font, parent.inherited.fontSize) == 0
-                && Float.compare(rootFontSizePx, parent.inherited.rootFontSizePx) == 0) {
+                && Float.compare(rootFontSizePx, parent.inherited.rootFontSizePx) == 0
+                && Float.compare(rootLineHeightPx, parent.inherited.rootLineHeightPx) == 0) {
             inh = parent.inherited;
         } else {
             inh = InheritedStyle.of(src, parent.inherited);

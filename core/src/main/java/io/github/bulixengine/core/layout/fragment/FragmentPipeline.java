@@ -100,7 +100,7 @@ public final class FragmentPipeline {
         long t1 = profiler.begin(PipelineStage.LAYOUT);
         LayoutFragment f = laidOut(layout.layout(boxRoot, viewportW, viewportH));
         profiler.end(PipelineStage.LAYOUT, t1);
-        if (!styles.usesContainers()) return f;
+        if (!compiler.containers()) return f;
         for (int pass = 0; pass < MAX_CONTAINER_PASSES; pass++) {
             List<HtmlNode> changed = new ArrayList<>();
             measure(f, changed);

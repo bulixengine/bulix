@@ -74,7 +74,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     private final UiStateStore store;
     private final ViewState state;
     /** 寿命の購読と終了の手順（M6f-7H-1）。 */
-    private final ViewLifecycle life = new ViewLifecycle();
+    private final ViewLifecycle life;
     /** 渡された時刻の扱いと、{@code manualTime()} のビューの時計（{@link #frame} の時刻へ進める）。 */
     private final ViewClock time;
     /**
@@ -83,7 +83,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
      */
     private final boolean windowed;
     /** 閉じ始めた（{@link #close} の要求。以後は仕事・入力・フレームを受けない）。 */
-    private final AtomicBoolean closed = life.closed;
+    private final AtomicBoolean closed;
     /** 描画の側の仕事（描く・大きさを替える・出力を開く）と解放を重ねない錠（M6f-7H-1。描く間に描画器・画像・音の出口を閉じない）。 */
     private final Object renderLock = new Object();
     /** このビューのハンドルとフレームの写しの印（M6f-4。ハンドルが指すのはこの印で、ビューそのものは指さない）。 */
@@ -112,6 +112,8 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         this.context = r.context;
         this.extensions = r.extensions.view();
         this.view = r.host;
+        this.closed = view.closing;
+        this.life = new ViewLifecycle(closed);
         this.loop = view.loop();
         // 最初の文書は時計・スクリプトの口・Window の口を結んでから入れる（スクリプトは解析の途中で Window のタイマーを使う。M6f-3C）
         this.time = new ViewClock(s.manualTime() ? new Clock.Manual() : null); // 時刻 0 から。読み込み中に積んだタイマーも 0 からの待ちになる

@@ -459,6 +459,8 @@ final class StyleGroupGen {
         if (inherited) {
             s.append("    /** 文書のルートのフォントサイズ（px）。{@code rem} の基準で、ルートから子孫へ受け継がれる。 */\n");
             s.append("    public final float rootFontSizePx;\n");
+            s.append("    /** 文書のルートの行の高さ（px）。{@code rlh} の基準で、ルートから子孫へ受け継がれる（M9-9B）。 */\n");
+            s.append("    public final float rootLineHeightPx;\n");
             s.append("    /** 要素の言語（{@code lang} / {@code xml:lang}。不明の明示は {@code \"\"}、未指定は null）。CSS のプロパティではない内部の値（M6f-3H）。 */\n");
             s.append("    public final String language;\n");
             s.append("    /** 書体と字間の不変指定（継承群と同一寿命）。 */\n");
@@ -512,6 +514,7 @@ final class StyleGroupGen {
         }
         if (group == Group.INHERITED) {
             s.append("        this.rootFontSizePx = cs != null ? cs.rootFontSizePx() : ComputedStyle.DEFAULT_FONT_SIZE;\n");
+            s.append("        this.rootLineHeightPx = cs != null ? cs.rootLineHeightPx() : LengthUnits.normalLineHeight(ComputedStyle.DEFAULT_FONT_SIZE);\n");
             s.append("        String ownLang = cs != null ? cs.language() : null;\n");
             s.append("        this.language = ownLang != null ? ownLang : p != null ? p.language : null;\n");
         }
@@ -569,6 +572,7 @@ final class StyleGroupGen {
         }
         if (group == Group.INHERITED) {
             terms.add("Float.floatToIntBits(rootFontSizePx) == Float.floatToIntBits(o.rootFontSizePx)");
+            terms.add("Float.floatToIntBits(rootLineHeightPx) == Float.floatToIntBits(o.rootLineHeightPx)");
             terms.add("java.util.Objects.equals(language, o.language)");
         }
         s.append(String.join("\n                && ", terms)).append(";\n    }\n\n");
@@ -582,6 +586,7 @@ final class StyleGroupGen {
         }
         if (group == Group.INHERITED) {
             s.append("        h = h * 31 + Float.floatToIntBits(rootFontSizePx);\n");
+            s.append("        h = h * 31 + Float.floatToIntBits(rootLineHeightPx);\n");
             s.append("        h = h * 31 + java.util.Objects.hashCode(language);\n");
         }
         if (!colorFields(fields).isEmpty()) {

@@ -3,7 +3,6 @@ package io.github.bulixengine.core.css;
 import io.github.bulixengine.core.css.CssSyntax.ComponentValue;
 import io.github.bulixengine.core.css.CssSyntax.Token;
 import io.github.bulixengine.core.css.CssSyntax.Type;
-import io.github.bulixengine.core.kernel.style.CssUnits;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -176,12 +175,9 @@ public final class FilterList {
     private static Fn amount(Kind kind, List<ComponentValue> args, boolean clamp01) {
         double v = 1;
         if (!args.isEmpty()) {
-            Token t = CssSyntax.tokenOf(args.get(0));
-            if (t == null) return null;
-            if (t.type() == Type.NUMBER) v = t.number();
-            else if (t.type() == Type.PERCENTAGE) v = t.number() / 100.0;
-            else return null;
-            if (v < 0) return null;
+            v = NumericValues.ratio(args.get(0));
+            if (NumericValues.isMath(args.get(0))) v = Math.max(v, 0);
+            if (!(v >= 0)) return null;
             if (clamp01) v = Math.min(v, 1);
         }
         return new Fn(kind, (float) v, NO_LENGTHS, 0, false);
@@ -223,9 +219,7 @@ public final class FilterList {
     /** 角度（ラジアン）。単位なしの 0 は 0。読めなければ NaN。 */
     private static double angle(ComponentValue cv) {
         Token t = CssSyntax.tokenOf(cv);
-        if (t == null) return Double.NaN;
-        if (t.type() == Type.NUMBER) return t.number() == 0 ? 0 : Double.NaN;
-        if (t.type() != Type.DIMENSION) return Double.NaN;
-        return CssUnits.radians(t.number(), t.unit());
+        if (t != null && t.type() == Type.NUMBER) return t.number() == 0 ? 0 : Double.NaN;
+        return NumericValues.radians(cv);
     }
 }

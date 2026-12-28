@@ -74,6 +74,19 @@ public final class GlyphUnits {
         return of(StyleTable.fromMap(style), Style.ofMap(parent), fontSizePx);
     }
 
+    /**
+     * 算出を終えた書体の指定（{@code family}・{@code style}）の {@code ch}・{@code ex} の源（{@link SvgContext}）。書体を解決する手段が無ければ null。
+     */
+    static GlyphUnits of(String family, FontStyle style, FontResolver viewFonts, String language) {
+        FontResolver installed = source.get().glyphFontResolver();
+        FontResolver r = installed != null ? installed : viewFonts;
+        if (r == null) return null;
+        GlyphUnits out = new GlyphUnits(null, null, style.fontSizePx(), r, language);
+        out.fontFamily = family;
+        out.style = style;
+        return out;
+    }
+
     /** 書体の指定を読む。要素ごとに作るので、{@code ch} / {@code ex} が使われるまで読まない。 */
     private FontStyle fontStyle() {
         if (style == null) {

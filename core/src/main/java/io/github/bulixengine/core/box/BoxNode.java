@@ -88,7 +88,9 @@ public final class BoxNode {
     public final Style style;
     /**
      * この箱をコンパイルした文脈の符号: 下位 4 ビットは箱を置く流れ（親の内容）の書字方向（{@code WritingModes} の定数）、
-     * {@link BoxTreeCompiler#ITEM} は flex・grid の項目の印。
+     * {@link BoxTreeCompiler#ITEM} は flex・grid の項目の印。生成した箱（疑似要素・マーカーとその中身）も書字方向を持つ（M9-9B。以前は 0 で、
+     * 持ち主が自分の {@code writing-mode} を宣言していると、置かれた流れが変わっても前の軸で測った内在サイズが残った）。表の匿名の箱だけは 0 で、
+     * 包んだ子の箱が持つ。
      */
     final short context;
     /**
@@ -153,22 +155,22 @@ public final class BoxNode {
     private final BoxNode original;
 
     public BoxNode(HtmlNode node, Style style, BoxKind kind, String text, BoxChildren children) {
-        this(node, style, kind, text, children, Pseudo.NONE, null, null, BoxExtras.NONE, (BoxNode) null);
+        this(node, style, kind, text, children, Pseudo.NONE, null, null, BoxExtras.NONE, 0, null);
     }
 
     /**
      * {@code before} / {@code after} は疑似要素の箱、{@code extras} は希少な入力（{@link #extras}）。{@code prevLayout} は同じ箱の前回の
-     * レイアウトの入力の箱（{@link #layout}。無ければ null）。
+     * レイアウトの入力の箱（{@link #layout}。無ければ null）、{@code context} は箱を置く流れの書字方向（{@link #context}）。
      */
     BoxNode(HtmlNode node, Style style, BoxKind kind, String text, BoxChildren children, Pseudo pseudo, BoxNode before, BoxNode after,
-            BoxExtras extras, BoxNode prevLayout) {
-        this(node, style, kind, text, children, pseudo, before, after, extras, prevLayout, DomValues.NONE);
+            BoxExtras extras, int context, BoxNode prevLayout) {
+        this(node, style, kind, text, children, pseudo, before, after, extras, context, prevLayout, DomValues.NONE);
     }
 
     /** {@code values} は描画が読む DOM の値の写し（{@link #values}。DOM に無い使い捨ての節の箱で、その節の属性を描画へ渡すとき）。 */
     BoxNode(HtmlNode node, Style style, BoxKind kind, String text, BoxChildren children, Pseudo pseudo, BoxNode before, BoxNode after,
-            BoxExtras extras, BoxNode prevLayout, DomValues values) {
-        this(node, style, kind, text, children, pseudo, before, after, extras, null, 0, 0, values, false, prevLayout);
+            BoxExtras extras, int context, BoxNode prevLayout, DomValues values) {
+        this(node, style, kind, text, children, pseudo, before, after, extras, null, context, 0, values, false, prevLayout);
     }
 
     /** 子を包む匿名の箱（表の匿名の箱）。{@code prevFlow} は同じ箱の前回の {@link #flow}（無ければ null）。 */
@@ -243,13 +245,18 @@ public final class BoxNode {
      */
     public static BoxNode overflowPart(BoxNode owner, Style style, String text) {
         return new BoxNode(owner.node, style, text != null ? BoxKind.TEXT : BoxKind.INLINE, text, BoxChunk.EMPTY, Pseudo.ELLIPSIS, null, null,
-                BoxExtras.NONE, null);
+                BoxExtras.NONE, owner.flowInside(), null);
     }
 
     /** ブロックコンテナ {@code owner} の {@code ::first-line} の背景を描く箱（{@link #overflowPart} と同じく描く側が足す。画像の写しは持ち主のもの。M8-16 ㉓）。 */
     public static BoxNode firstLinePart(BoxNode owner) {
         return new BoxNode(owner.node, owner.firstLine(), BoxKind.INLINE, null, BoxChunk.EMPTY, Pseudo.FIRST_LINE, null, null,
-                BoxExtras.images(owner.extras.images()), null);
+                BoxExtras.images(owner.extras.images()), owner.flowInside(), null);
+    }
+
+    /** 子を置く流れの書字方向（書字方向の根なら自分の、それ以外は置かれた流れの）。 */
+    int flowInside() {
+        return (orthogonal != 0 ? orthogonal : context) & 0x0F;
     }
 
     /** 写しなら元の箱、それ以外は自分（{@link #original}）。 */
@@ -277,7 +284,7 @@ public final class BoxNode {
         BoxExtras e = extras, be = b.extras;
         Style fl = e.firstLine(), bfl = be.firstLine(), fx = e.firstLetter(), bfx = be.firstLetter();
         if (node != b.node || kind != b.kind || pseudo != b.pseudo || role != b.role || def != b.def || children != kidsL || e.marker() != mL || e.ordinal() != be.ordinal()
-                || context != b.context || orthogonal != b.orthogonal || e.span() != be.span() || !java.util.Objects.equals(text, b.text)
+                || context != b.context || orthogonal != b.orthogonal || e.lineBasis() != be.lineBasis() || e.span() != be.span() || !java.util.Objects.equals(text, b.text)
                 || !java.util.Objects.equals(e.replaced(), be.replaced()) || !java.util.Objects.equals(e.popover(), be.popover())
                 || !java.util.Objects.equals(e.anchorScroll(), be.anchorScroll())
                 || pseudoChild(Pseudo.BEFORE) != bL || pseudoChild(Pseudo.AFTER) != aL
@@ -472,6 +479,9 @@ public final class BoxNode {
 
     /** 流れの外の箱のアンカーの覚えたスクロール量（{@link RememberedScroll}。全て 0・アンカーを使わない箱は null。G8）。レイアウトの入力。 */
     public RememberedScroll anchorScroll() { return extras.anchorScroll(); }
+
+    /** 書字方向の根の行の軸の、初期包含ブロックの寸法（{@link BoxExtras#lineBasis}。根でなければ 0）。 */
+    public float lineBasis() { return extras.lineBasis(); }
 
     /**
      * 中身が無い・空白だけで畳まれる文字の節か（ブロックの流れでは箱を作らない）。{@code pre-line} の改行は畳まれず強制改行になるので、改行を

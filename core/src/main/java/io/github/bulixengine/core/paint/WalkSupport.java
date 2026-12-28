@@ -126,11 +126,12 @@ final class WalkSupport {
 
     /**
      * 中身を 1 つの節にまとめる候補か（子孫を見ない前提の条件だけ。実際にスクロールするコンテナだけ。{@link #scrollsNow}）。節の鍵の無い箱は
-     * まとめない（中身の節の鍵の無い錨はビューポートの中身。{@link ScrollLayering#contentKey}）。ビューポート（文書の根の箱。M8-23 ④）は中身を
+     * まとめない（中身の節の鍵の無い錨はビューポートの中身。{@link ScrollLayering#contentKey}）。DOM の節の無い箱（疑似要素）は、スクロール量を
+     * 持てないので候補にしない（M9-9B・不具合 39）。ビューポート（文書の根の箱。M8-23 ④）は中身を
      * 層にできるときだけ（{@link ScrollLayering#eligible}。値で決まり、子孫を見る判定も含む: {@link SceneTraversal} は子孫をたどらない）。
      */
     static boolean mayScrollAsOneNode(WalkBox box, Set<HtmlNode> followedScrollers) {
-        if (box.layer.anonymous() || box.w() <= 0 || box.h() <= 0 || !box.isScrollContainer()) return false;
+        if (box.node == null || box.layer.anonymous() || box.w() <= 0 || box.h() <= 0 || !box.isScrollContainer()) return false;
         if (!scrollsNow(box) || followedScrollers.contains(box.node) || box.layer.passesOof()) return false;
         if (box.def.role() == ElementRole.DOCUMENT) return ScrollLayering.eligible(box.layer); // html・body は他の箱と同じ
         return box.motionKey() != 0;

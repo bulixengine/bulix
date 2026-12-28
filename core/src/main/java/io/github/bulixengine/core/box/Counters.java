@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.box;
 
+import io.github.bulixengine.core.css.CssSyntax;
+import io.github.bulixengine.core.css.NumericValues;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
@@ -25,7 +27,8 @@ import java.util.Set;
  * {@code display: contents} の要素は呼び手が当てず、範囲も閉じない（子は親の子の並びの兄弟として数える）。M8-16 ⑧。</p>
  *
  * <p>1 回のコンパイルの間だけ使う作業域（コンパイラの実例に閉じる）。カウンタを使う文書は全体を作り直すので、
- * 途中の部分木を飛ばして値が狂うことは無い。</p>
+ * 途中の部分木を飛ばして値が狂うことは無い。カウンタを使わない文書では積み上げず（{@link #counting}）、生成内容が番号か引用符の深さを読んだことだけを
+ * 覚える（{@link #asked}）。読まれたら、コンパイラが数えて組み直す（不具合 49。以前は 0 を番号の代わりにした）。</p>
  */
 final class Counters {
     /** リスト項目が暗黙に数えるカウンタ（CSS Lists 3）。 */
@@ -45,8 +48,12 @@ final class Counters {
 
     /** 引用符の入れ子の深さ（文書順に積み上がる。カウンタの範囲とは別で、子を抜けても戻さない）。 */
     int quoteDepth;
+    private boolean counting, asked;
 
-    void clear() {
+    /** 1 回の組み立てを始める。{@code counting} は文書順に積み上げるか（全体を組むときだけ）。 */
+    void begin(boolean counting) {
+        this.counting = counting;
+        asked = false;
         quoteDepth = 0;
         names.clear();
         values.clear();
@@ -87,6 +94,18 @@ final class Counters {
         siblingsFrom = outerSiblingsFrom[--depth];
     }
 
+    /** この組み立てで文書順に積み上げているか（いなければ値は使えない）。 */
+    boolean counting() { return counting; }
+
+    /** 生成内容が、番号か引用符の深さを読んだか（積み上げていなければ、読んだ値は正しくない）。 */
+    boolean asked() { return asked; }
+
+    /** 生成内容が、文書順に積み上がる値を読む（{@link #asked}）。 */
+    Counters ask() {
+        asked = true;
+        return this;
+    }
+
     int value(String name) {
         int i = names.lastIndexOf(name);
         return i < 0 ? 0 : values.get(i);
@@ -100,7 +119,7 @@ final class Counters {
 
     /** 要素 {@code node}（疑似要素なら null。持ち主の属性は読まない）の宣言を当てる。{@code listItem} は {@code display: list-item} か。 */
     void apply(HtmlNode node, Style st, boolean listItem) {
-        if (node != null && node.nodeType == NodeType.TEXT) return;
+        if (!counting || node != null && node.nodeType == NodeType.TEXT) return;
         String rs = st.rare.counterReset, inc = st.rare.counterIncrement, set = st.rare.counterSet;
         Integer value = listItem && node != null && node.hasAttribute("value") ? parseInt(node.getAttribute("value")) : null;
         if (none(rs) && none(inc) && none(set)) {
@@ -196,7 +215,7 @@ final class Counters {
         Map<String, Integer> out = new LinkedHashMap<>();
         if (none(value)) return out;
         String pending = null;
-        for (String token : value.trim().split("\\s+")) {
+        for (String token : tokens(value)) {
             Integer n = parseInt(token);
             if (n != null && pending != null) {
                 put(out, pending, n, sum);
@@ -208,6 +227,15 @@ final class Counters {
         }
         if (pending != null) put(out, pending, dflt, sum);
         return out;
+    }
+
+    /** 空白で分けた字句。整数の数式（{@code calc(1 + 2)}）は解いた整数の字句にする（不具合 50。以前は式の中の空白で割り、名前と読んだ）。 */
+    private static String[] tokens(String value) {
+        if (value.indexOf('(') < 0) return value.trim().split("\\s+");
+        return CssSyntax.splitOnWhitespace(CssSyntax.parseComponentValues(value.trim())).stream().map(part -> {
+            Long n = part.size() == 1 ? NumericValues.integerMath(part.getFirst()) : null;
+            return n != null ? Long.toString(n) : CssSyntax.serialize(part);
+        }).toArray(String[]::new);
     }
 
     private static void put(Map<String, Integer> out, String name, int value, boolean sum) {

@@ -23,26 +23,25 @@ final class FlexRun {
     static final int ORDERED_RUN = 32;
 
     /** 項目の値を決める容器の文脈（値等価）。 */
-    record Context(float cw, float ch, boolean row, boolean wrap, Alignment alignItems, BoxNode legend, int wm, float vw, float vh) {
+    record Context(float cw, float ch, boolean row, boolean wrap, Alignment alignItems, BoxNode legend, int wm) {
         /** 容器の文脈。前回の値 {@code prior}（無ければ null）と同じならそれを使う。 */
         static Context of(FlexLines fl, Alignment alignItems, BoxNode legend, LayoutSession s, Context prior) {
             if (prior != null && Float.compare(prior.cw, fl.cw()) == 0 && Float.compare(prior.ch, fl.ch()) == 0 && prior.row == fl.row()
-                    && prior.wrap == fl.wrap() && prior.alignItems == alignItems && prior.legend == legend && prior.wm == s.writingMode()
-                    && Float.compare(prior.vw, s.viewportW()) == 0 && Float.compare(prior.vh, s.viewportH()) == 0) {
+                    && prior.wrap == fl.wrap() && prior.alignItems == alignItems && prior.legend == legend && prior.wm == s.writingMode()) {
                 return prior;
             }
-            return new Context(fl.cw(), fl.ch(), fl.row(), fl.wrap(), alignItems, legend, s.writingMode(), s.viewportW(), s.viewportH());
+            return new Context(fl.cw(), fl.ch(), fl.row(), fl.wrap(), alignItems, legend, s.writingMode());
         }
 
         @Override
         public boolean equals(Object o) {
             return o instanceof Context c && Float.compare(cw, c.cw) == 0 && Float.compare(ch, c.ch) == 0 && row == c.row && wrap == c.wrap
-                    && alignItems == c.alignItems && legend == c.legend && wm == c.wm && Float.compare(vw, c.vw) == 0 && Float.compare(vh, c.vh) == 0;
+                    && alignItems == c.alignItems && legend == c.legend && wm == c.wm;
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(cw, ch, row, wrap, alignItems, System.identityHashCode(legend), wm, vw, vh);
+            return Objects.hash(cw, ch, row, wrap, alignItems, System.identityHashCode(legend), wm);
         }
     }
 

@@ -28,18 +28,12 @@ class RuleSetTest {
         RuleSet none = rules("p { color: red } .a { width: 10px }");
         assertFalse(none.usesHasSelectors());
         assertFalse(none.usesPositionalSelectors());
-        assertFalse(none.usesContainerQueries());
-        assertFalse(none.declaresContainers());
         assertFalse(none.usesCounters());
-        assertFalse(none.usesCapitalize());
         assertEquals(0, none.interactiveRules().length);
 
         assertTrue(rules(".a:has(.b) { color: red }").usesHasSelectors());
         assertTrue(rules("li + li { color: red }").usesPositionalSelectors());
         assertTrue(rules("li:nth-child(2) { color: red }").usesPositionalSelectors());
-        assertTrue(rules("@container (min-width: 10px) { .a { color: red } }").usesContainerQueries());
-        assertTrue(rules(".c { container-type: inline-size }").declaresContainers());
-        assertTrue(rules(".c { container: x / size }").declaresContainers());
         assertTrue(rules("h2 { counter-increment: section }").usesCounters());
         assertTrue(rules("p::before { content: counter(x) }").usesCounters());
         assertFalse(CssParser.parse("ol { counter-reset: list-item } summary { counter-increment: list-item 0 }", 800, CascadeOrigin.USER_AGENT)
@@ -48,7 +42,6 @@ class RuleSetTest {
         assertTrue(rules("ol { counter-reset: list-item 3 }").usesCounters());
         assertTrue(rules("li { counter-increment: list-item 0 }").usesCounters());
         assertFalse(rules("li { counter-increment: none }").usesCounters());
-        assertTrue(rules("p { text-transform: Capitalize }").usesCapitalize());
         assertEquals(2, rules(".a:hover { color: red } .b:focus-visible { color: red } .c { color: red }").interactiveRules().length);
     }
 

@@ -94,7 +94,7 @@ final class OrthogonalFlow implements FormattingEngine {
     /**
      * 根の制約（根の書字方向）。直交なら: 使えるインラインの寸法は親の使えるブロックの寸法（{@link ConstraintSpace#availableBlockSize}。
      * 包含ブロックの確定したブロックの寸法か、グリッドが行を決める前の見積もり）、無ければ
-     * 初期包含ブロックの根のインラインの軸の大きさ（CSS Writing Modes 4 §7.3）。親が決めた高さは根の幅（行の長さ）、親が決めた幅は根の
+     * 初期包含ブロックの根のインラインの軸の大きさ（{@link BoxNode#lineBasis}。CSS Writing Modes 4 §7.3）。親が決めた高さは根の幅（行の長さ）、親が決めた幅は根の
      * ブロックの寸法、ブロックの寸法の % の基準は親の使える幅、根自身の % の余白・パディングの基準は {@code edge}。親が行の長さを
      * 決めなければ使えるインラインの寸法へ縮小して合わせる。根自身の行の長さの %（親の軸の {@code height} など）も使える寸法で解く
      * （包含ブロックが不定なら初期包含ブロック。CSS Writing Modes 4 §7.3.1。親の % の高さの基準は読まない）。平行なら親の寸法をそのまま。
@@ -104,7 +104,7 @@ final class OrthogonalFlow implements FormattingEngine {
         int flags = ConstraintSpace.FORMATTING_ROOT | (p.flags & ConstraintSpace.CONTENT_BLOCK_SIZE);
         if (!orth) return new ConstraintSpace(p.availableWidth, p.fixedWidth, p.fixedHeight, p.percentHeightBase, flags, own).withSubgrid(p.subgrid());
         float pct = p.availableBlockSize;
-        float avail = !Float.isNaN(pct) && pct > 0 ? pct : WritingModes.isVertical(own) ? s.viewportH() : s.viewportW();
+        float avail = !Float.isNaN(pct) && pct > 0 ? pct : node.lineBasis();
         float fixed = p.fixedHeight;
         // auto の行の長さは使える寸法へ縮小して合わせる（fit-content。CSS Writing Modes 4 §7.3）。ルート要素は初期包含ブロックを
         // 埋め（文書の主な書字方向は根が決める）、aspect-ratio の箱は根の整形が確定した寸法から比で決める

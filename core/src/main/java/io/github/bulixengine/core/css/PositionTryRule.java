@@ -54,22 +54,23 @@ public final class PositionTryRule {
     private final String name;
     private final Map<String, String> declarations;
     private final List<Declaration> typed;
-    private final int units;
+    private final int marks;
 
     public PositionTryRule(String name, Map<String, String> declarations) {
         this.name = name;
         // 宣言の順に当てる（後の宣言が勝つ）ので、順を保つ
         this.declarations = declarations == null ? Map.of() : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(declarations));
         List<Declaration> out = new ArrayList<>(this.declarations.size());
-        int units = 0;
+        int marks = 0;
         for (Map.Entry<String, String> e : this.declarations.entrySet()) {
+            marks |= NamedRules.referencesOf(e.getValue()) & NamedRules.VARIABLE; // 色を取る宣言は無い
             Declaration d = declaration(e.getKey(), e.getValue());
             if (d == null) continue;
             out.add(d);
-            units |= NamedRules.unitsOf(e.getValue());
+            marks |= NamedRules.unitsOf(e.getValue());
         }
         this.typed = List.copyOf(out);
-        this.units = units;
+        this.marks = marks;
     }
 
     /** {@code --} で始まる識別子（大文字と小文字を区別する）。 */
@@ -87,16 +88,18 @@ public final class PositionTryRule {
         return typed;
     }
 
-    /** 宣言が持つ、要素の基準で px にする単位の印（{@link NamedRules#UNITS} ほか。0 なら {@link #typed} がそのまま算出値）。 */
-    int units() {
-        return units;
+    /** 宣言が持つ、名指した要素の値で解くものの印（{@link NamedRules#UNITS} ほか。0 なら {@link #typed} がそのまま算出値）。 */
+    int marks() {
+        return marks;
     }
 
-    /** 長さの単位を基準 {@code basis} で px にした規則（名指した要素の算出の段が作る。{@link NamedRules}）。 */
-    PositionTryRule computed(UnitBasis basis) {
-        Map<String, String> px = new java.util.LinkedHashMap<>(declarations);
-        px.replaceAll((property, text) -> LengthUnits.computed(text, basis));
-        return new PositionTryRule(name, px);
+    /** 名指した要素 {@code element} の値で解いた規則（要素の算出の段が作る。{@link NamedRules}）。 */
+    PositionTryRule computed(NamedRules element) {
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        // var() のショートハンドは、置き換えて初めて分けられる（解けない値は unset で、辺の値にならず捨てられる）
+        declarations.forEach((property, text) -> CssParser.CssRuleParser.putPositionTryDecl(property,
+                ParsedValue.parse(element.value(property, text, true)), out));
+        return new PositionTryRule(name, out);
     }
 
     private static Declaration declaration(String prop, String raw) {

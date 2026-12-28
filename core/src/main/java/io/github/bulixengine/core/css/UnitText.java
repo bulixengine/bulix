@@ -159,6 +159,14 @@ final class UnitText {
         return CssUnits.replacedAtComputedTime(CssUnits.of(unit));
     }
 
+    /** 値 {@code value} の中の単位を順に {@code each} へ渡す。 */
+    static void eachUnit(String value, java.util.function.Consumer<CssUnits.Unit> each) {
+        anyUnit(CssSyntax.parseComponentValues(value), u -> {
+            each.accept(u);
+            return false;
+        });
+    }
+
     /** 値に書字方向で軸の決まる単位（{@code vi}・{@code vb}・{@code cqi}・{@code cqb} と小・大・動的の形）の寸法があるか。 */
     static boolean hasWritingAxisUnit(String value, List<ComponentValue> values) {
         return mayEndAUnitWithIOrB(value) && anyUnit(CssSyntax.valuesOf(value, values),

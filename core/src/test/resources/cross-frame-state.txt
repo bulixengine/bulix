@@ -36,8 +36,11 @@ core/dom/node/NodeIds#readings,committed,waitingId,waitingBorn,waitingLeft,waiti
 # ---- 箱の木とレイアウト ----
 core/box/CanvasContext2D#last,lastMod | CARRY | <canvas> の確定した画素の写しと、写したときの描いた回数（M6f-7G-2） | 描いた回数が同じなら同じ写しを返す（描けば数が進み新しく写す。大きさの属性が変われば作り直す） | CanvasSnapshotTest#unchangedCanvasesAreNotCopiedAgain, CanvasContractTest#drawingAppearsInTheNextFrameWithoutAHostAndOnlyThen
 core/box/StyleSource#sharing,inPass | NONE | 1 回の箱の木の組み立ての間だけ持つ、照合の結果が同じ要素の算出スタイルの共有（M3f-4。組み立ての終わりに捨てる） | - | -
+core/box/BoxTreeCompiler#containers | CARRY | 箱の木に問い合わせコンテナがあり得るか（M9-9B。不具合 41） | レイアウトの後にコンテナの寸法を測るかだけを決める（要素を解いたときに算出値で立て、全体を組むときに倒す） | ContainerInStyleAttributeTest#aContainerThatAppearsLaterIsTheBasis
 core/box/ContainerScope#siblingHas | NONE | 1 回の箱の木の組み立ての間だけ持つ、単純な :has(~ X) の X に一致する最後の子の位置（同じ親・同じ相対セレクタにつき 1 度だけ後ろから調べる。M7-7。組み立ての終わりに捨てる） | - | -
 core/css/model/SiblingHasScan#last,visits | NONE | 1 回の箱の木の組み立ての作業域の中身（X に一致する最後の子の位置と、試験が読む訪問の数。作業域ごと組み立ての終わりに捨てる。M7-7） | - | -
+core/box/NonLocalReach#capitalize | CARRY | 箱の木に text-transform: capitalize の要素があり得るか（M9-9B。不具合 47） | 変わった文字の後ろの、語の続きを読む文字の節を挙げるかだけを決める（要素を解いたときに算出値で立て、全体を組むときに倒す） | CapitalizeAcrossNodesTest#theLetterFollowsTheTextBeforeIt
+core/box/NonLocalReach#counted | CARRY | 生成内容が番号か引用符の深さを読んだか（M9-9B。不具合 49） | 文書順に数えて全体を組むかだけを決める（全体を組むたびに、組んだ結果から決め直す） | CounterDeclarationPlaceTest#countersDoNotDependOnWhereTheyAreDeclared
 core/box/NonLocalReach#walkedAll | NONE | 1 回の台帳の読みの間だけ、限りの無い先行する兄弟（:has(~ X)）として挙げた節（そこで歩きを止める。M7-7。読みの終わりに clear） | - | -
 core/box/BoxTreeCompiler#root,compiledWith | CARRY | 前の箱の木と、それを組んだスタイルの源（::first-letter で分けた箱は、前回の流れの同じ位置の箱を元の箱・スタイル・文字が同じなら使う。M8-16） | 凍らせた変更台帳の触れた節だけを組み直す。スタイルの源の規則が違えば全部 | FrameOracleTest#healthyEngineMatchesTheFreshSurface, FrameOracleTest#layoutsFuzzHasNoDifferenceFromTheFreshSurface, MutationSeedRegressionTest#everyRecordedSeedMatchesTheFullRelayout, FirstLetterTest#incrementalChangesMatchAFreshBuild
 core/layout/fragment/LayoutFragment#lastBaseline | NONE | 不変の出力（CSS Box Alignment 3 §9.1 の最後のベースライン。前のフレームの値ではない。M8-6 ④） | - | -

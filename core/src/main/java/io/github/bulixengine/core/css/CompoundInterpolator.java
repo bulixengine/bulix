@@ -314,17 +314,18 @@ final class CompoundInterpolator {
     }
 
     private static Double plainNumber(String s) {
-        double v = CssUnits.ratio(s);
+        double v = NumericValues.ratio(s);
         return Double.isNaN(v) ? null : v;
     }
 
     /** 角度を度にする（単位の表は {@link CssUnits}。以前は語尾で読み、{@code grad} を {@code rad} と取り違えて捨てていた）。 */
     private static Double degrees(String s) {
-        List<CssSyntax.ComponentValue> v = CssSyntax.trim(CssSyntax.parseComponentValues(s));
-        CssSyntax.Token t = CssSyntax.soleToken(v);
-        if (t == null) return null;
-        if (t.type() == CssSyntax.Type.NUMBER) return t.number() == 0 ? 0.0 : null;
-        return t.type() == CssSyntax.Type.DIMENSION ? CssUnits.degrees(t.number(), t.unit()) : null;
+        CssSyntax.ComponentValue v = NumericValues.sole(s);
+        CssSyntax.Token t = v != null ? CssSyntax.tokenOf(v) : null;
+        if (t != null && t.type() == CssSyntax.Type.NUMBER) return t.number() == 0 ? 0.0 : null;
+        if (t != null) return t.type() == CssSyntax.Type.DIMENSION ? CssUnits.degrees(t.number(), t.unit()) : null;
+        double r = v != null ? NumericValues.radians(v) : Double.NaN;
+        return Double.isNaN(r) ? null : Math.toDegrees(r);
     }
 
     private static String filters(String from, String to, double t) {

@@ -72,7 +72,7 @@ final class GridRun {
         this.sub = sub;
         this.ordered = ordered;
         boolean o = false;
-        for (BoxNode k : items) o |= OrthogonalFlow.readsAvailableBlockSize(k, ctx == null ? 0 : ctx.wm());
+        for (BoxNode k : items) o |= OrthogonalFlow.readsAvailableBlockSize(k, ctx.wm());
         this.orth = o;
         boolean cd = false, rd = false;
         int lc = 0, lr = 0, ce = 0, re = 0, cs = 0, rs = 0;
@@ -179,7 +179,7 @@ final class GridRun {
                 Style.integer(runs[b[0]].items[b[1]].style.flexGrid.order, 0))); // 安定な並べ替え
         int parts = Math.max(1, (n + ORDERED_RUN - 1) / ORDERED_RUN);
         GridRun[] outRuns = new GridRun[parts];
-        Context ctx = runs.length > 0 ? runs[0].ctx : null;
+        Context ctx = runs[0].ctx; // 並べ替えるのは、order を持つ項目があるときだけ
         for (int p = 0; p < parts; p++) {
             int from = p * ORDERED_RUN, m = Math.min(n, from + ORDERED_RUN) - from;
             BoxNode[] items = new BoxNode[m];

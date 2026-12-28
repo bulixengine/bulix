@@ -38,7 +38,7 @@ final class SvgPaintServers {
     }
 
     /** {@code fill}・{@code stroke} の値の塗り。{@code null} は塗らない。{@code bbox} は塗る形の外接の矩形（線の太さを含まない。無ければ null）。 */
-    Paint of(String value, SvgRenderer.Style st, double[] bbox, double opacity) {
+    Paint of(String value, SvgStyle st, double[] bbox, double opacity) {
         if (value == null) return null;
         String v = value.trim();
         if (v.isEmpty() || v.equalsIgnoreCase("none")) return null;
@@ -74,8 +74,9 @@ final class SvgPaintServers {
         double bw = bbox == null ? 0 : bbox[2] - bbox[0], bh = bbox == null ? 0 : bbox[3] - bbox[1];
         if ((box || contentBox && vb == null) && !(bw > 0 && bh > 0)) return null;
         double refW = box ? 1 : r.vpW, refH = box ? 1 : r.vpH;
-        double x = SvgUnits.length(inherited(p, "x"), 0, refW), y = SvgUnits.length(inherited(p, "y"), 0, refH);
-        double w = SvgUnits.length(inherited(p, "width"), 0, refW), h = SvgUnits.length(inherited(p, "height"), 0, refH);
+        SvgStyle own = r.root.child(p);
+        double x = own.length(inherited(p, "x"), 0, refW), y = own.length(inherited(p, "y"), 0, refH);
+        double w = own.length(inherited(p, "width"), 0, refW), h = own.length(inherited(p, "height"), 0, refH);
         if (box) {
             x = bbox[0] + x * bw;
             y = bbox[1] + y * bh;
@@ -93,7 +94,7 @@ final class SvgPaintServers {
             else if (contentBox) toPixels = toPixels.multiply(Matrix2D.scale(bw, bh));
             CanvasRenderingContext2D tile = new CanvasRenderingContext2D(pw, ph);
             if (r.fonts() != null) tile.fonts(r.fonts());
-            SvgRenderer.Style st = r.styleFor(content, r.root);
+            SvgStyle st = r.root.child(content);
             r.paintInto(tile, toPixels, false, vb != null ? vb[2] : contentBox ? 1 : r.vpW, vb != null ? vb[3] : contentBox ? 1 : r.vpH,
                     () -> r.renderChildren(content, st, active.size()));
             Pixmap bits = tile.bitmap();
@@ -144,16 +145,17 @@ final class SvgPaintServers {
         double bh = bbox == null ? 1 : bbox[3] - bbox[1];
         double refW = objectBox ? 1 : r.vpW, refH = objectBox ? 1 : r.vpH;
         CanvasGradient grad;
+        SvgStyle own = r.root.child(g);
         if (g.tag.equals("lineargradient")) {
             grad = CanvasGradient.linear(
-                    SvgUnits.length(inherited(g, "x1"), 0, refW), SvgUnits.length(inherited(g, "y1"), 0, refH),
-                    SvgUnits.length(inherited(g, "x2"), objectBox ? 1 : refW, refW), SvgUnits.length(inherited(g, "y2"), 0, refH));
+                    own.length(inherited(g, "x1"), 0, refW), own.length(inherited(g, "y1"), 0, refH),
+                    own.length(inherited(g, "x2"), objectBox ? 1 : refW, refW), own.length(inherited(g, "y2"), 0, refH));
         } else {
-            double cx = SvgUnits.length(inherited(g, "cx"), objectBox ? 0.5 : refW / 2, refW);
-            double cy = SvgUnits.length(inherited(g, "cy"), objectBox ? 0.5 : refH / 2, refH);
-            double radius = SvgUnits.length(inherited(g, "r"), objectBox ? 0.5 : Math.min(refW, refH) / 2, Math.min(refW, refH));
-            double fx = inherited(g, "fx") == null ? cx : SvgUnits.length(inherited(g, "fx"), cx, refW);
-            double fy = inherited(g, "fy") == null ? cy : SvgUnits.length(inherited(g, "fy"), cy, refH);
+            double cx = own.length(inherited(g, "cx"), objectBox ? 0.5 : refW / 2, refW);
+            double cy = own.length(inherited(g, "cy"), objectBox ? 0.5 : refH / 2, refH);
+            double radius = own.length(inherited(g, "r"), objectBox ? 0.5 : Math.min(refW, refH) / 2, Math.min(refW, refH));
+            double fx = inherited(g, "fx") == null ? cx : own.length(inherited(g, "fx"), cx, refW);
+            double fy = inherited(g, "fy") == null ? cy : own.length(inherited(g, "fy"), cy, refH);
             grad = CanvasGradient.radial(fx, fy, 0, cx, cy, Math.max(0, radius));
         }
         double last = 0;
@@ -183,7 +185,7 @@ final class SvgPaintServers {
     }
 
     private int stopColor(HtmlNode stop) {
-        SvgRenderer.Style st = r.styleFor(stop, new SvgRenderer.Style());
+        SvgStyle st = r.root.child(stop);
         String c = st.local("stop-color");
         if (c == null) return 0xFF000000;
         if (c.equalsIgnoreCase("currentcolor")) c = st.get("color") == null ? "black" : st.get("color");
@@ -191,7 +193,7 @@ final class SvgPaintServers {
     }
 
     private double stopOpacity(HtmlNode stop) {
-        return SvgUnits.alpha(r.styleFor(stop, new SvgRenderer.Style()).local("stop-opacity"));
+        return SvgUnits.alpha(r.root.child(stop).local("stop-opacity"));
     }
 
     /** {@code href} をたどって stop を持つ最初のグラデーションの stop を返す。 */

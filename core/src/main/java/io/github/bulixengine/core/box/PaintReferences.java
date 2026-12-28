@@ -3,7 +3,6 @@ package io.github.bulixengine.core.box;
 import io.github.bulixengine.core.css.ClipPath;
 import io.github.bulixengine.core.css.ImageLayers;
 import io.github.bulixengine.core.css.Style;
-import io.github.bulixengine.core.css.StyleSheet;
 import io.github.bulixengine.core.dom.node.ChangeKind;
 import io.github.bulixengine.core.dom.node.ChangeLedger;
 import io.github.bulixengine.core.dom.node.HtmlNode;
@@ -53,20 +52,20 @@ final class PaintReferences {
     private final Map<String, Entry> byId = new HashMap<>();
     private final Map<HtmlNode, String[]> byReferrer = new IdentityHashMap<>();
     private HtmlNode root;
-    private StyleSheet sheet;
+    private StyleSource styles;
     private ViewImages views;
     private Function<String, SvgSnapshot.Image> images;
     /** 引く要素がこの数を超えたら、文書から外れた要素を掃いて次の閾を倍にする（外れた要素を覚え続けない。費用は均して 1 件あたり定数）。 */
     private int sweepAt = 64;
 
     /**
-     * 組み立ての始め: 根と文書のスタイルシートとビューの画像の読み方。全体を組む（{@code full}）・シートか画像の読み方が替わったなら写しを全て
+     * 組み立ての始め: 根とスタイルの解き方とビューの画像の読み方。全体を組む（{@code full}）・シートか画像の読み方が替わったなら写しを全て
      * 引き直す（内容が同じなら写しは前回の参照。{@link SvgReference#of}）。
      */
-    void begin(HtmlNode root, StyleSheet sheet, ViewImages views, boolean full) {
+    void begin(HtmlNode root, StyleSource styles, ViewImages views, boolean full) {
         this.root = root;
-        if (full || sheet != this.sheet || views != this.views) for (Entry e : byId.values()) e.resolved = false;
-        this.sheet = sheet;
+        if (full || this.styles == null || styles.sheet() != this.styles.sheet() || views != this.views) for (Entry e : byId.values()) e.resolved = false;
+        this.styles = styles;
         if (views != this.views || images == null) {
             this.views = views;
             this.images = src -> ViewImages.externalImage(views, src);
@@ -96,7 +95,7 @@ final class PaintReferences {
         Entry e = entry(id);
         if (!e.resolved) {
             e.target = root != null ? root.getElementById(id) : null;
-            e.ref = SvgReference.of(e.target, sheet, images, e.ref);
+            e.ref = SvgReference.of(e.target, styles.sheet(), () -> styles.svgContext(e.target), images, e.ref);
             e.outsideIds = e.ref != null ? e.ref.outsideIds() : NO_IDS;
             e.outside = new HtmlNode[e.outsideIds.length];
             for (int i = 0; i < e.outside.length; i++) e.outside[i] = root != null ? root.getElementById(e.outsideIds[i]) : null;
@@ -145,10 +144,34 @@ final class PaintReferences {
         }
         for (Entry e : moved) {
             e.resolved = false;
-            for (HtmlNode r : List.copyOf(e.referrers)) {
-                if (under(r, root)) mark.accept(r);
-                else forget(r);
-            }
+            markReferrers(root, e, mark);
+        }
+    }
+
+    /**
+     * 文書の値（継ぐ字・ビューポート・コンテナ・カスタムプロパティ）を使う写しを、今の値で写し直し、変わったものを引く要素を {@code mark} へ渡す
+     * （M9-9B）。写しの値は参照先の祖先のスタイルで決まり、参照先は箱を作らないので、変化が箱の組み立てから届かない。費用は、そうした参照の数と
+     * 深さに比例する（使わない写しは聞かない）。
+     */
+    void follow(HtmlNode root, Consumer<HtmlNode> mark) {
+        List<Entry> moved = null;
+        for (Map.Entry<String, Entry> m : byId.entrySet()) {
+            Entry e = m.getValue();
+            if (!e.resolved || e.ref == null || !e.ref.usesDocument()) continue;
+            SvgReference before = e.ref;
+            e.resolved = false;
+            if (resolve(m.getKey()) == before) continue;
+            if (moved == null) moved = new ArrayList<>();
+            moved.add(e);
+        }
+        if (moved != null) for (Entry e : moved) markReferrers(root, e, mark);
+    }
+
+    /** 参照を引く要素を {@code mark} へ渡す（文書から外れた要素は忘れる）。 */
+    private void markReferrers(HtmlNode root, Entry e, Consumer<HtmlNode> mark) {
+        for (HtmlNode r : List.copyOf(e.referrers)) {
+            if (under(r, root)) mark.accept(r);
+            else forget(r);
         }
     }
 

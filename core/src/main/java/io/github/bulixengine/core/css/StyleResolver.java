@@ -365,7 +365,7 @@ public class StyleResolver {
                                                       Map<String, String> env, Style parentStyle,
                                                       float parentFontSize, float rootFontSize, int viewportW, int viewportH) {
         return finalizeComputedStyle(StyleTable.fromMap(rawStyle), sheet, env, parentStyle, parentFontSize, rootFontSize,
-                Float.NaN, viewportW, viewportH, ContainerBox.NONE_SIZE);
+                LengthUnits.normalLineHeight(rootFontSize), viewportW, viewportH, ContainerBox.NONE_SIZE);
     }
     public static ComputedStyle finalizeComputedStyle(Map<String, String> rawStyle, StyleSheet sheet,
                                                       Map<String, String> env, Map<String, String> parentStyle,
@@ -377,14 +377,14 @@ public class StyleResolver {
                                                       Map<String, String> env, Map<String, String> parentStyle,
                                                       float parentFontSize, float rootFontSize, int viewportW, int viewportH, ContainerBox container) {
         return finalizeComputedStyle(StyleTable.fromMap(rawStyle), sheet, env, Style.ofMap(parentStyle), parentFontSize, rootFontSize,
-                Float.NaN, viewportW, viewportH, container);
+                LengthUnits.normalLineHeight(rootFontSize), viewportW, viewportH, container);
     }
 
     /**
      * カスケードの結果から算出スタイルを確定する（表は写してから書き換える）。順序は CSS と同じで、{@code var()} の置換 →
      * 置き換えを待つショートハンドの展開 → 算出値（CSS 全域キーワード・{@code font-size}・{@code em} / {@code rem}・{@code currentcolor}）。
      *
-     * @param rootLineHeight ルート要素の行の高さ（px）。分からなければ NaN（ルートの {@code normal} の高さ）
+     * @param rootLineHeight ルート要素の行の高さ（px）。{@code rlh} の基準
      */
     public static ComputedStyle finalizeComputedStyle(StyleTable rawStyle, StyleSheet sheet,
                                                       Map<String, String> env, Style parentStyle,
@@ -424,9 +424,21 @@ public class StyleResolver {
                                                            ContainerBox container,
                                                            io.github.bulixengine.core.text.model.FontResolver glyphFonts,
                                                            String ownLanguage) {
+        return finalizeComputedStyleOwned(rawStyle, sheet, env, parentStyle, parentFontSize, rootFontSize, rootLineHeight,
+                viewportW, viewportH, container, glyphFonts, ownLanguage, false);
+    }
+
+    /** {@code root} はルート要素か（{@code rem}・{@code rlh} の基準を自分で決める。{@link ValueComputer.Context#root}）。 */
+    public static ComputedStyle finalizeComputedStyleOwned(StyleTable rawStyle, StyleSheet sheet,
+                                                           Map<String, String> env, Style parentStyle,
+                                                           float parentFontSize, float rootFontSize, float rootLineHeight,
+                                                           int viewportW, int viewportH,
+                                                           ContainerBox container,
+                                                           io.github.bulixengine.core.text.model.FontResolver glyphFonts,
+                                                           String ownLanguage, boolean root) {
         // --* を持つ表は写す（置き換えの参照先 rawStyle を、置き換えながら書き換えない）
         StyleTable style = rawStyle.extras == null ? rawStyle : rawStyle.copy();
         return StyleFinalizer.finish(style, rawStyle, sheet, env, parentStyle, parentFontSize, rootFontSize,
-                rootLineHeight, viewportW, viewportH, container, glyphFonts, ownLanguage);
+                rootLineHeight, viewportW, viewportH, container, glyphFonts, ownLanguage, root);
     }
 }

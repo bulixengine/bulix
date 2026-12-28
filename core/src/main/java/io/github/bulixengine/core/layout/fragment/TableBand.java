@@ -20,11 +20,9 @@ import java.util.List;
  * 比例しない）。枠線を重ねる表の寄与はセルの使う枠線（隣の帯の行で決まる）に依るので使い回さない。</p>
  */
 final class TableBand {
-    /** 鍵: 帯の箱の塊（使い回さない帯は null）と、区切りの終わりで {@code rowspan} を切ったか。寄与はビューポート・書字方向で測った。 */
+    /** 鍵: 帯の箱の塊（使い回さない帯は null。行の箱が、置かれた流れの書字方向を持つ）と、区切りの終わりで {@code rowspan} を切ったか。 */
     final BoxChunk source;
     final boolean clamped;
-    private final float vw, vh;
-    private final int wm;
     final BoxNode[] rows;
     /** セルの箱と、格子の位置（4 個ずつ: 行〈帯の中〉・列・列の数・行の数）。表示の順（行の順、行の中は文書の順）。 */
     final BoxNode[] cells;
@@ -40,7 +38,7 @@ final class TableBand {
     final boolean[] colSpecified;
 
     private TableBand(BoxChunk source, boolean clamped, BoxNode[] rows, BoxNode[] cells, int[] at, int columns, int reach,
-                      boolean[] collapsedRows, float vw, float vh, int wm, float[] cellMin, float[] cellMax, float[] colMin, float[] colMax,
+                      boolean[] collapsedRows, float[] cellMin, float[] cellMax, float[] colMin, float[] colMax,
                       float[] colPercent, boolean[] colSpecified) {
         this.source = source;
         this.clamped = clamped;
@@ -50,9 +48,6 @@ final class TableBand {
         this.columns = columns;
         this.reach = reach;
         this.collapsedRows = collapsedRows;
-        this.vw = vw;
-        this.vh = vh;
-        this.wm = wm;
         this.cellMin = cellMin;
         this.cellMax = cellMax;
         this.colMin = colMin;
@@ -79,7 +74,7 @@ final class TableBand {
             float p = TableColumns.percentWidth(cells[i].style, s);
             if (p >= 0) kPct[c] = Math.max(kPct[c], p);
         }
-        return new TableBand(source, clamped, rows, cells, at, columns, reach, collapsedRows, s.viewportW(), s.viewportH(), s.writingMode(),
+        return new TableBand(source, clamped, rows, cells, at, columns, reach, collapsedRows,
                 cMin, cMax, kMin, kMax, kPct, kSpec);
     }
 
@@ -96,9 +91,9 @@ final class TableBand {
         return reach > rows.length;
     }
 
-    /** 前回の帯の要約がこの帯にそのまま使えるか（同じ塊・切り方・ビューポート・書字方向）。 */
-    boolean reusableFor(BoxChunk c, boolean clamp, LayoutSession s) {
-        return source != null && source == c && cellMin != null && clamped == clamp && vw == s.viewportW() && vh == s.viewportH() && wm == s.writingMode();
+    /** 前回の帯の要約がこの帯にそのまま使えるか（同じ塊・切り方）。 */
+    boolean reusableFor(BoxChunk c, boolean clamp) {
+        return source != null && source == c && cellMin != null && clamped == clamp;
     }
 
     /**
@@ -141,7 +136,7 @@ final class TableBand {
         }
         boolean[] collapsed = new boolean[nr];
         for (int r = 0; r < nr; r++) collapsed[r] = rows.get(r).style.inherited.visibility == Visibility.COLLAPSE;
-        return new TableBand(source, clamp, rows.toArray(new BoxNode[0]), cells, at, cols, Math.max(reach, nr), collapsed, Float.NaN, Float.NaN, 0,
+        return new TableBand(source, clamp, rows.toArray(new BoxNode[0]), cells, at, cols, Math.max(reach, nr), collapsed,
                 null, null, null, null, null, null);
     }
 

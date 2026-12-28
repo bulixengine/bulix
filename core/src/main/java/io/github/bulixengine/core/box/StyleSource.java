@@ -11,6 +11,7 @@ import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.StyleResolver;
 import io.github.bulixengine.core.css.StyleAnimator;
 import io.github.bulixengine.core.css.StyleSheet;
+import io.github.bulixengine.core.css.SvgContext;
 import io.github.bulixengine.core.css.TransitionStarts;
 import io.github.bulixengine.core.css.model.ContainerBox;
 import io.github.bulixengine.core.css.model.StateLookup;
@@ -38,7 +39,7 @@ public final class StyleSource {
     /** 構築した時に掛かっていた規則（{@code @media} の有効・無効。規則の並びの位置の集合で、値で比べる）。 */
     private final java.util.BitSet activeRules;
     private float rootFontSize = ComputedStyle.DEFAULT_FONT_SIZE;
-    private float rootLineHeight = Float.NaN;
+    private float rootLineHeight = Style.DEFAULT.inherited.rootLineHeightPx;
     /** 全体を作り直すフレームだけ持つ、作り直す前の要素の算出スタイル（トランジションの始まりの入力。{@link #history}）。 */
     private Map<HtmlNode, Style> history;
     /**
@@ -144,9 +145,9 @@ public final class StyleSource {
     public Resolved resolve(HtmlNode node, Style parent, Style before, Style prior, boolean rendered) {
         if (before == null && history != null) before = history.get(node);
         Style p = parent != null ? parent : Style.DEFAULT;
-        boolean isRoot = node.parent() != null && node.parent().parent() == null && node.is(io.github.bulixengine.core.dom.element.ElementRole.HTML);
+        boolean isRoot = isRoot(node);
         float rootFont = isRoot ? ComputedStyle.DEFAULT_FONT_SIZE : rootFontSize;
-        float rootLh = isRoot ? Float.NaN : rootLineHeight;
+        float rootLh = isRoot ? Style.DEFAULT.inherited.rootLineHeightPx : rootLineHeight;
         MatchedRules matched = StyleResolver.matchElement(node, sheet, scope);
         ContainerBox container = scope.nearestSizeContainer(node.parent()); // cqw などの単位の基準
         String ownLang = io.github.bulixengine.core.css.ElementLanguage.own(node);
@@ -158,8 +159,7 @@ public final class StyleSource {
         ComputedStyle cs = null;
         if (shared == null) {
             io.github.bulixengine.core.css.StyleTable raw = StyleResolver.cascadeElement(matched, node, p, sheet);
-            cs = StyleResolver.finalizeComputedStyleOwned(raw, sheet, env, p, p.inherited.fontSize,
-                    rootFont, rootLh, viewportW, viewportH, container, glyphFonts, ownLang);
+            cs = computed(raw, p, isRoot, rootFont, rootLh, container, ownLang);
         }
         // 前のスタイルが無い（初めて・display: none だった）要素は、@starting-style の規則を加えて解いたスタイルを遷移の始まりにする
         // （CSS Transitions 2 §3.2。M7-3b）。規則が無い・当たらない要素は解き直さない
@@ -177,8 +177,7 @@ public final class StyleSource {
             // 遷移で動かしている間に遷移を宣言した子だけ、親の目標のスタイルのもとで解き直す（動いている量に比例。決定 Y）
             Style parentAfter = TransitionStarts.declares(target.typed().visual) ? anim.afterChangeParent(node.parent()) : null;
             if (parentAfter != null) {
-                target = StyleResolver.finalizeComputedStyleOwned(StyleResolver.cascadeElement(matched, node, parentAfter, sheet), sheet, env,
-                        parentAfter, parentAfter.inherited.fontSize, rootFont, rootLh, viewportW, viewportH, container, glyphFonts, ownLang);
+                target = computed(StyleResolver.cascadeElement(matched, node, parentAfter, sheet), parentAfter, isRoot, rootFont, rootLh, container, ownLang);
             }
             anim.observe(node, before == null ? null : new ComputedStyle(before), target, sheet.keyframes, now);
             Map<String, String> values = anim.sample(node, now);
@@ -198,8 +197,7 @@ public final class StyleSource {
                 if (animated == null) animated = StyleResolver.cascadeElement(matched, node, p, sheet);
                 derived.forEach(animated::put);
                 values.forEach(animated::put);
-                cs = StyleResolver.finalizeComputedStyleOwned(animated, sheet, env, p, p.inherited.fontSize,
-                        rootFont, rootLh, viewportW, viewportH, container, glyphFonts, ownLang);
+                cs = computed(animated, p, isRoot, rootFont, rootLh, container, ownLang);
                 shared = null;
                 key = null;
             }
@@ -219,6 +217,13 @@ public final class StyleSource {
         return new Resolved(out, start, inheritedMoving);
     }
 
+    /** カスケードの結果 {@code table}（所有権を渡す）の算出スタイル。{@code rootFont}・{@code rootLh} は {@code rem}・{@code rlh} の基準（ルート要素なら初期値）。 */
+    private ComputedStyle computed(io.github.bulixengine.core.css.StyleTable table, Style parent, boolean isRoot, float rootFont, float rootLh,
+                                   ContainerBox container, String ownLang) {
+        return StyleResolver.finalizeComputedStyleOwned(table, sheet, env, parent, parent.inherited.fontSize, rootFont, rootLh, viewportW, viewportH,
+                container, glyphFonts, ownLang, isRoot);
+    }
+
     /**
      * {@code @starting-style} の規則を加えた照合で解いた要素のスタイル（遷移の始まり）。当たる {@code @starting-style} の規則が無ければ null。
      * 照合の結果 {@code matched}（普段の規則）と同じなら当たっていない。
@@ -227,8 +232,7 @@ public final class StyleSource {
         MatchedRules withStarting = StyleResolver.matchStartingStyle(node, sheet, scope);
         if (withStarting.equals(matched)) return null;
         io.github.bulixengine.core.css.StyleTable raw = StyleResolver.cascadeElement(withStarting, node, parent, sheet);
-        ComputedStyle cs = StyleResolver.finalizeComputedStyleOwned(raw, sheet, env, parent, parent.inherited.fontSize,
-                rootFont, rootLh, viewportW, viewportH, container, glyphFonts, ownLang);
+        ComputedStyle cs = computed(raw, parent, isRoot(node), rootFont, rootLh, container, ownLang);
         return cs.facts().displayNone ? null : Style.of(cs, parent);
     }
 
@@ -261,7 +265,7 @@ public final class StyleSource {
      */
     public Style reinherit(HtmlNode node, Style prev, Style parent, ParentChange change) {
         if (prev == null || node.parent() == null || node.parent().parent() == null) return null;
-        Style re = prev.reinherit(parent, change, rootFontSize, io.github.bulixengine.core.css.ElementLanguage.own(node));
+        Style re = prev.reinherit(parent, change, rootFontSize, rootLineHeight, io.github.bulixengine.core.css.ElementLanguage.own(node));
         return re == null || !(lookup instanceof InteractionState) ? re : reinheritMoving(node, prev, re);
     }
 
@@ -424,9 +428,41 @@ public final class StyleSource {
         return scope;
     }
 
-    /** シートがコンテナ（{@code container-type}・{@code container-name}）か {@code @container} を使うか。 */
-    public boolean usesContainers() {
-        return sheet != null && (sheet.declaresContainers() || sheet.usesContainerQueries());
+    /** 文書のルート要素（{@code rem}・{@code rlh} の基準を決める {@code html}）か。 */
+    private static boolean isRoot(HtmlNode node) {
+        return node.parent() != null && node.parent().parent() == null && node.is(io.github.bulixengine.core.dom.element.ElementRole.HTML);
+    }
+
+    /** 箱の組み立ての途中の {@code <svg>} 要素 {@code node}（算出値 {@code style}）の木が、文書から受け取る値（M9-9B）。 */
+    SvgContext svgContext(HtmlNode node, Style style) {
+        return SvgContext.of(style, viewportW, viewportH, scope.nearestSizeContainer(node.parent()), env, glyphFonts);
+    }
+
+    /**
+     * 参照される {@code <clipPath>}・{@code <mask>} の要素 {@code node} の木が、文書から受け取る値（M9-9B）。箱を作らない要素（SVG の中・
+     * {@code display: none} の中）なので、根から順に祖先を解く。
+     *
+     * <p>LIMITATION(制約): 祖先の遷移・アニメーションの途中の値ではなく、動き終えた後の値。SVG の中の祖先の提示属性は読まない。</p>
+     */
+    SvgContext svgContext(HtmlNode node) {
+        java.util.ArrayDeque<HtmlNode> path = new java.util.ArrayDeque<>();
+        for (HtmlNode cur = node; cur.parent() != null; cur = cur.parent()) path.push(cur);
+        ContainerScope above = new ContainerScope(lookup);
+        Style p = Style.DEFAULT;
+        ContainerBox container = ContainerBox.NONE_SIZE;
+        float rootFont = p.inherited.rootFontSizePx, rootLh = p.inherited.rootLineHeightPx;
+        for (HtmlNode n : path) {
+            container = above.nearestSizeContainer(n.parent());
+            ComputedStyle cs = computed(StyleResolver.cascadeElement(StyleResolver.matchElement(n, sheet, above), n, p, sheet), p, isRoot(n), rootFont, rootLh,
+                    container, io.github.bulixengine.core.css.ElementLanguage.own(n));
+            if (isRoot(n)) {
+                rootFont = cs.fontSizePx();
+                rootLh = cs.lineHeightPx();
+            }
+            p = Style.of(cs, p);
+            above.push(n, p);
+        }
+        return SvgContext.of(p, viewportW, viewportH, container, env, glyphFonts);
     }
 
     /**

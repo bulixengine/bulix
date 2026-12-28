@@ -174,8 +174,11 @@ public final class StandaloneHost implements AutoCloseable {
     /** 直近の読み込みか、その後のフレームの反映にかかった時間（ミリ秒。フレームでは文字列を組まない）。 */
     private volatile long lastWorkMs;
     private volatile boolean lastWorkWasLoad = true;
-    /** {@link #close} を呼んだ（論理の側の頼みのフレームと入力を捨てる）。 */
-    private volatile boolean closing;
+    /**
+     * 閉じ始めた（論理の側の頼みのフレームと入力を捨てる）。公開のビュー（{@link EngineSurface}）と 1 つの印を使う: 別々に持つと、ビューの印が立ってから
+     * {@link #beginClose} がここの印を立てるまでの間に動いた頼みのフレームが、閉じた後にタイマーと {@code requestAnimationFrame} を呼んだ（不具合 52）。
+     */
+    final AtomicBoolean closing = new AtomicBoolean();
     /** 文書を外し終えたら完了する結果（{@link #beginClose}。閉じ始める前は null）。 */
     private CompletableFuture<Void> closed;
 
@@ -223,7 +226,7 @@ public final class StandaloneHost implements AutoCloseable {
         this.fonts = fonts;
         this.loop = loop;
         this.ui = new EngineView("standalone", new Hooks());
-        this.loads = new LoadNotices(ui, loop, () -> closing);
+        this.loads = new LoadNotices(ui, loop, closing::get);
         ui.logicLoop(loop); // CSSOM の問いは論理のスレッドの上なら組んでから、ほかなら確定したフレームから答える（M8-21）
         this.page = new HostedDocument(ui, device);
         loop.afterDrain(this::afterDrain);
@@ -486,7 +489,7 @@ public final class StandaloneHost implements AutoCloseable {
      * 何も無ければ {@link Double#POSITIVE_INFINITY}（入力か {@link #onWake} の知らせが来るまで眠ってよい）。
      */
     public double untilWakeMs() {
-        if (closing) return Double.POSITIVE_INFINITY;
+        if (closing.get()) return Double.POSITIVE_INFINITY;
         if (loop.pendingWork() > 0) return 0;
         Wake w = loop.read(this::currentWake, () -> wake);
         return !w.hidden() && drawing.needsFrame(ui.committedFrame()) ? 0 : w.untilMs();
@@ -501,7 +504,7 @@ public final class StandaloneHost implements AutoCloseable {
      */
     void setVisible(boolean visible) {
         loop.post(() -> {
-            if (closing) return;
+            if (closing.get()) return;
             if (visible && !ui.visible()) page.redraw = true; // 止めていた間の変化と、終わった補間の最後の値を、次のフレームで確定する
             ui.setVisible(visible);
         });
@@ -594,7 +597,7 @@ public final class StandaloneHost implements AutoCloseable {
         if (n != DrawSide.Notice.NONE) drawing.redrawn();
         return loads.settle(n == DrawSide.Notice.ARRIVED, () -> {
             page.redraw = true;
-            if (framed && !closing && ui.visible()) commit(lastNow, lastNow, false);
+            if (framed && !closing.get() && ui.visible()) commit(lastNow, lastNow, false);
         }) || n != DrawSide.Notice.NONE;
     }
 
@@ -624,7 +627,7 @@ public final class StandaloneHost implements AutoCloseable {
     /** 論理の側の 1 フレーム: {@code requestAnimationFrame} / タイマー → 補間 → 必要な分の再スタイル・再レイアウト・シーン → 確定。 */
     private void tick() {
         tickQueued.set(false);
-        if (closing) return; // 閉じた後はタイマー・rAF・観測者・補間を動かさない（M6f-2）
+        if (closing.get()) return; // 閉じた後はタイマー・rAF・観測者・補間を動かさない（M6f-2）
         double nowMs = tickAt;
         beforeTick.accept(nowMs);
         boolean force = tickForced;
@@ -688,7 +691,7 @@ public final class StandaloneHost implements AutoCloseable {
      */
     void dispatch(Consumer<InputRouter> action, java.util.function.IntConsumer done) {
         loop.post(() -> {
-            if (closing) {
+            if (closing.get()) {
                 done.accept(0);
                 return;
             }
@@ -792,7 +795,7 @@ public final class StandaloneHost implements AutoCloseable {
      * 下にスクロールする箱があるかで答える。
      */
     public boolean scroll(double notchesX, double notchesY) {
-        return loop.answer(() -> !closing && page.router.scroll(notchesX, notchesY), () -> {
+        return loop.answer(() -> !closing.get() && page.router.scroll(notchesX, notchesY), () -> {
             RenderFrame f = ui.drawnFrame();
             return f != null && f.scene() != null
                     && !SceneHitTest.scrollContainersAt(f.scene().scene(), frameHitContext(f), page.router.pointerX(), page.router.pointerY()).isEmpty();
@@ -810,7 +813,7 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 文字の入力（Unicode のコードポイント）。フォーカス中のテキスト欄に入ったか（まだ答えが無ければ、確定したフレームでテキスト欄にフォーカスがあるか）。 */
     public boolean charTyped(int codePoint) {
-        return loop.answer(() -> !closing && page.router.charTyped(codePoint), () -> page.facts.caret() != null);
+        return loop.answer(() -> !closing.get() && page.router.charTyped(codePoint), () -> page.facts.caret() != null);
     }
 
     public void compositionStart() {
@@ -827,11 +830,11 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 窓からの外部ドラッグ入出力（M6f-3G）。 */
     public DropEffect dragEnter(double x, double y, int mods, DragData data) {
-        return loop.answer(() -> !closing ? page.router.dragEnter(x, y, mods, data) : DropEffect.NONE, () -> DropEffect.NONE);
+        return loop.answer(() -> !closing.get() ? page.router.dragEnter(x, y, mods, data) : DropEffect.NONE, () -> DropEffect.NONE);
     }
 
     public DropEffect dragOver(double x, double y, int mods, DragData data) {
-        return loop.answer(() -> !closing ? page.router.dragOver(x, y, mods, data) : DropEffect.NONE, () -> DropEffect.NONE);
+        return loop.answer(() -> !closing.get() ? page.router.dragOver(x, y, mods, data) : DropEffect.NONE, () -> DropEffect.NONE);
     }
 
     public void dragLeave() {
@@ -839,7 +842,7 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     public DropEffect dragDrop(double x, double y, int mods, DragData data) {
-        return loop.answer(() -> !closing ? page.router.dragDrop(x, y, mods, data) : DropEffect.NONE, () -> DropEffect.NONE);
+        return loop.answer(() -> !closing.get() ? page.router.dragDrop(x, y, mods, data) : DropEffect.NONE, () -> DropEffect.NONE);
     }
 
     public void completeExternalDrag(DropEffect effect) {
@@ -883,7 +886,7 @@ public final class StandaloneHost implements AutoCloseable {
     /** 入力を論理のスレッドへ入れる（閉じた後に動く入力は捨てる。M6f-2）。 */
     private void input(Runnable task) {
         loop.post(() -> {
-            if (!closing) task.run();
+            if (!closing.get()) task.run();
         });
     }
 
@@ -915,7 +918,7 @@ public final class StandaloneHost implements AutoCloseable {
         if (closed != null) return closed;
         CompletableFuture<Void> done = new CompletableFuture<>();
         closed = done;
-        closing = true;
+        closing.set(true);
         waker = () -> { };
         drawing.unhookImages();
         try {

@@ -94,14 +94,14 @@ class SvgStyleCascadeTest {
     @Test
     void signatureChangesWhenTheSheetChangesTheResult() {
         HtmlNode svg = find(HtmlParser.parse("<div class='dark'><svg width='20' height='20'>" + RECT + "/></svg></div>"), "svg");
-        long none = SvgSnapshot.copyOf(svg, null, null).signature();
-        long a = SvgSnapshot.copyOf(svg, CssParser.parse(".c{fill:#f00}", 800), null).signature();
-        long b = SvgSnapshot.copyOf(svg, CssParser.parse(".c{fill:#00f}", 800), null).signature();
+        long none = SvgSnapshot.copyOf(svg, null, () -> io.github.bulixengine.core.css.SvgContext.image(200, 200, 16, null), null, null).signature();
+        long a = SvgSnapshot.copyOf(svg, CssParser.parse(".c{fill:#f00}", 800), () -> io.github.bulixengine.core.css.SvgContext.image(200, 200, 16, null), null, null).signature();
+        long b = SvgSnapshot.copyOf(svg, CssParser.parse(".c{fill:#00f}", 800), () -> io.github.bulixengine.core.css.SvgContext.image(200, 200, 16, null), null, null).signature();
         assertNotEquals(none, a);
         assertNotEquals(a, b);
-        assertEquals(a, SvgSnapshot.copyOf(svg, CssParser.parse(".c{fill:#f00}", 800), null).signature(), "同じ規則なら同じ署名");
+        assertEquals(a, SvgSnapshot.copyOf(svg, CssParser.parse(".c{fill:#f00}", 800), () -> io.github.bulixengine.core.css.SvgContext.image(200, 200, 16, null), null, null).signature(), "同じ規則なら同じ署名");
         // 規則が当たらない要素なら署名は変わらない（無関係な規則でキャッシュを無効にしない）
-        assertEquals(none, SvgSnapshot.copyOf(svg, CssParser.parse(".other{fill:#00f}", 800), null).signature());
+        assertEquals(none, SvgSnapshot.copyOf(svg, CssParser.parse(".other{fill:#00f}", 800), () -> io.github.bulixengine.core.css.SvgContext.image(200, 200, 16, null), null, null).signature());
     }
 
     private static HtmlNode find(HtmlNode n, String tag) {

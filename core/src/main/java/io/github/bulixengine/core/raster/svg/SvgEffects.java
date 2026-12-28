@@ -50,10 +50,10 @@ final class SvgEffects {
      * 短縮形を開いたロングハンド。null ならマスクしない）を当てる。基本図形はその場で {@code r.ctx} を切る。参照の覆いがあれば返し（要素を層に
      * 描いて {@link #apply} で掛ける）、無ければ null。{@code ownBox} は参照の箱の上書き（根の {@code svg} の CSS の箱）。null なら {@link SvgBounds}。
      */
-    Layers begin(HtmlNode el, SvgRenderer.Style st, double[] ownBox, String clipValue, SvgRenderer.Style mask, int depth) {
+    Layers begin(HtmlNode el, SvgStyle st, double[] ownBox, String clipValue, SvgStyle mask, int depth) {
         Matrix2D user = r.ctx.getTransform();
         Pixmap clip = null;
-        ClipPath cp = ClipPath.parse(SvgUnits.computed(clipValue, r.units(st)));
+        ClipPath cp = ClipPath.parse(st.computed(clipValue));
         if (!ClipPath.isNone(cp)) {
             if (cp.reference() != null) {
                 HtmlNode target = r.ids.get(cp.reference());
@@ -79,11 +79,11 @@ final class SvgEffects {
      * {@code <clipPath>} の覆い（参照する要素の利用者空間 {@code user}）。子を白で塗り、{@code <clipPath>} 自身の {@code clip-path} を重ねる。
      * 参照が輪を閉じるなら null（切らない）。
      */
-    private Pixmap clipCoverage(HtmlNode cp, HtmlNode el, SvgRenderer.Style st, double[] ownBox, Matrix2D user, int depth) {
+    private Pixmap clipCoverage(HtmlNode cp, HtmlNode el, SvgStyle st, double[] ownBox, Matrix2D user, int depth) {
         if (!active.add(cp)) return null;
         try {
             CanvasRenderingContext2D m = r.newCanvas();
-            SvgRenderer.Style cpSt = r.styleFor(cp, SvgRenderer.rootStyle(0xFF000000));
+            SvgStyle cpSt = r.root.root(0xFF000000).child(cp);
             Matrix2D t = user;
             boolean bbox = "objectboundingbox".equals(lower(cp.getAttribute("clippathunits")));
             if (bbox) {
@@ -94,7 +94,7 @@ final class SvgEffects {
             Matrix2D own = r.transformOf(cp, cpSt);
             if (own != null) t = t.multiply(own);
             r.paintInto(m, t, true, r.vpW, r.vpH, () -> r.renderChildren(cp, cpSt, depth));
-            ClipPath outer = ClipPath.parse(SvgUnits.computed(cpSt.local("clip-path"), r.units(cpSt)));
+            ClipPath outer = ClipPath.parse(cpSt.computed(cpSt.local("clip-path")));
             if (!ClipPath.isNone(outer)) {
                 Pixmap o = null;
                 if (outer.reference() != null) {
@@ -113,7 +113,7 @@ final class SvgEffects {
     }
 
     /** 基本図形を参照の箱で解いたパス（要素の利用者空間）。箱が無い・解けない値（負の半径・読めないパス）は null。 */
-    private Path2D shapePath(ClipPath v, HtmlNode el, SvgRenderer.Style st, double[] ownBox) {
+    private Path2D shapePath(ClipPath v, HtmlNode el, SvgStyle st, double[] ownBox) {
         double[] b = switch (v.box()) {
             case VIEW -> new double[]{0, 0, r.vpW, r.vpH};
             case FILL, CONTENT, PADDING -> ownBox != null ? ownBox : SvgBounds.of(r, el, st, false);
@@ -213,27 +213,27 @@ final class SvgEffects {
      * {@code <mask>} 1 つの覆い（領域の外は 0）。読み方は {@code modes} の層 {@code layer}（{@code match-source} は {@code <mask>} の
      * {@code mask-type}。CSS Masking 1 §7.3）。参照が輪を閉じるなら null。
      */
-    Pixmap mask(HtmlNode mk, HtmlNode el, SvgRenderer.Style st, double[] ownBox, Matrix2D user, int depth, MaskModes modes, int layer) {
+    Pixmap mask(HtmlNode mk, HtmlNode el, SvgStyle st, double[] ownBox, Matrix2D user, int depth, MaskModes modes, int layer) {
         if (!active.add(mk)) return null;
         try {
             CanvasRenderingContext2D m = r.newCanvas();
-            SvgRenderer.Style mSt = r.styleFor(mk, SvgRenderer.rootStyle(0xFF000000));
+            SvgStyle mSt = r.root.root(0xFF000000).child(mk);
             boolean userUnits = "userspaceonuse".equals(lower(mk.getAttribute("maskunits")));
             boolean bboxContent = "objectboundingbox".equals(lower(mk.getAttribute("maskcontentunits")));
             double[] b = !userUnits || bboxContent ? (ownBox != null ? ownBox : SvgBounds.of(r, el, st, false)) : null;
             if ((!userUnits || bboxContent) && (b == null || !(b[2] > b[0]) || !(b[3] > b[1]))) return m.bitmap();
             double x, y, w, h;
             if (userUnits) {
-                x = SvgUnits.length(mk.getAttribute("x"), -0.1 * r.vpW, r.vpW);
-                y = SvgUnits.length(mk.getAttribute("y"), -0.1 * r.vpH, r.vpH);
-                w = SvgUnits.length(mk.getAttribute("width"), 1.2 * r.vpW, r.vpW);
-                h = SvgUnits.length(mk.getAttribute("height"), 1.2 * r.vpH, r.vpH);
+                x = mSt.length(mk.getAttribute("x"), -0.1 * r.vpW, r.vpW);
+                y = mSt.length(mk.getAttribute("y"), -0.1 * r.vpH, r.vpH);
+                w = mSt.length(mk.getAttribute("width"), 1.2 * r.vpW, r.vpW);
+                h = mSt.length(mk.getAttribute("height"), 1.2 * r.vpH, r.vpH);
             } else {
                 double bw = b[2] - b[0], bh = b[3] - b[1];
-                x = b[0] + SvgUnits.length(mk.getAttribute("x"), -0.1, 1) * bw;
-                y = b[1] + SvgUnits.length(mk.getAttribute("y"), -0.1, 1) * bh;
-                w = SvgUnits.length(mk.getAttribute("width"), 1.2, 1) * bw;
-                h = SvgUnits.length(mk.getAttribute("height"), 1.2, 1) * bh;
+                x = b[0] + mSt.length(mk.getAttribute("x"), -0.1, 1) * bw;
+                y = b[1] + mSt.length(mk.getAttribute("y"), -0.1, 1) * bh;
+                w = mSt.length(mk.getAttribute("width"), 1.2, 1) * bw;
+                h = mSt.length(mk.getAttribute("height"), 1.2, 1) * bh;
             }
             if (!(w > 0) || !(h > 0)) return m.bitmap(); // 領域が空なら何も通さない
             m.setTransform(user);

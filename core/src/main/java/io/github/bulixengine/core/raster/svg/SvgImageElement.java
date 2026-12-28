@@ -57,24 +57,24 @@ final class SvgImageElement {
     }
 
     /** ラスタの画像の向きを直すか（{@link SvgSnapshot.Image#turned}）。 */
-    private static boolean oriented(SvgSnapshot.Image img, String url, SvgRenderer.Style st) {
+    private static boolean oriented(SvgSnapshot.Image img, String url, SvgStyle st) {
         return img != null && img.turned(url, st.get("image-orientation"));
     }
 
     /**
      * 要素のビューポート {@code {x0, y0, x1, y1}}（利用者空間。{@link SvgBounds} の {@code fill-box}・{@code stroke-box}）。幅か高さが 0 以下なら null。
      */
-    static double[] box(SvgRenderer r, HtmlNode el, SvgRenderer.Style st, Function<String, SvgSnapshot.Image> images) {
+    static double[] box(SvgRenderer r, HtmlNode el, SvgStyle st, Function<String, SvgSnapshot.Image> images) {
         String url = href(el);
         SvgSnapshot.Image img = url == null || url.startsWith("#") ? null : images.apply(url);
         return viewport(r, el, st, natural(img, oriented(img, url, st)));
     }
 
-    private static double[] viewport(SvgRenderer r, HtmlNode el, SvgRenderer.Style st, Natural n) {
-        double x = SvgUnits.length(SvgShapes.geo(el, st::local, "x"), 0, r.vpW);
-        double y = SvgUnits.length(SvgShapes.geo(el, st::local, "y"), 0, r.vpH);
-        double w = sizeOrNaN(SvgShapes.geo(el, st::local, "width"), r.vpW);
-        double h = sizeOrNaN(SvgShapes.geo(el, st::local, "height"), r.vpH);
+    private static double[] viewport(SvgRenderer r, HtmlNode el, SvgStyle st, Natural n) {
+        double x = st.length(st.geometry(el, "x"), 0, r.vpW);
+        double y = st.length(st.geometry(el, "y"), 0, r.vpH);
+        double w = sizeOrNaN(st, st.geometry(el, "width"), r.vpW);
+        double h = sizeOrNaN(st, st.geometry(el, "height"), r.vpH);
         double ratio = n.ratio() > 0 && Double.isFinite(n.ratio()) ? n.ratio() : Double.NaN;
         if (Double.isNaN(w) && Double.isNaN(h)) {
             double[] d = defaultSize(n.w(), n.h(), ratio);
@@ -101,13 +101,13 @@ final class SvgImageElement {
     }
 
     /** {@code auto}・無い値・読めない値は NaN。 */
-    private static double sizeOrNaN(String v, double ref) {
+    private static double sizeOrNaN(SvgStyle st, String v, double ref) {
         if (v == null || v.trim().equalsIgnoreCase("auto")) return Double.NaN;
-        return SvgUnits.length(v, Double.NaN, ref);
+        return st.length(v, Double.NaN, ref);
     }
 
     /** 要素 {@code el}（宣言 {@code st}・不透明度 {@code opacity}）を {@code r} の今の描き先に描く。 */
-    static void draw(SvgRenderer r, HtmlNode el, SvgRenderer.Style st, double opacity) {
+    static void draw(SvgRenderer r, HtmlNode el, SvgStyle st, double opacity) {
         if (r.clipMode || "hidden".equals(st.get("visibility")) || "collapse".equals(st.get("visibility"))) return; // <clipPath> の中身に image は無い
         String url = href(el);
         if (url == null || url.startsWith("#")) return;

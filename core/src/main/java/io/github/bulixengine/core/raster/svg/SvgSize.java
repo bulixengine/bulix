@@ -17,13 +17,14 @@ public final class SvgSize {
      */
     public record Size(double width, double height) {}
 
-    public static Size of(HtmlNode svg) {
-        return new Size(absolute(svg.getAttribute("width")), absolute(svg.getAttribute("height")));
+    /** 要素 {@code svg}（値 {@code st}。単位の基準）の大きさ。 */
+    static Size of(HtmlNode svg, SvgStyle st) {
+        return new Size(absolute(svg.getAttribute("width"), st), absolute(svg.getAttribute("height"), st));
     }
 
-    private static double absolute(String s) {
+    private static double absolute(String s, SvgStyle st) {
         if (s == null || CssUnits.isPercentage(s)) return Double.NaN;
-        double v = SvgUnits.length(s, Double.NaN, 0);
+        double v = st.length(s, Double.NaN, Double.NaN);
         return v >= 0 ? v : Double.NaN;
     }
 
@@ -46,12 +47,11 @@ public final class SvgSize {
 
     /**
      * 画像としての固有寸法。{@code width} / {@code height} が揃えばそれ、片方だけなら {@code viewBox} の比で補い、
-     * 無ければ {@code viewBox} の大きさ。どれも無ければ幅・高さとも NaN。
+     * 無ければ {@code viewBox} の大きさ。どれも無ければ幅・高さとも NaN。{@code s} は {@link #of} の答え。
      *
      * @return {@code [width, height]}（決められない方は NaN）
      */
-    public static double[] intrinsic(HtmlNode svg) {
-        Size s = of(svg);
+    static double[] intrinsic(HtmlNode svg, Size s) {
         double[] vb = viewBox(svg);
         double w = s.width(), h = s.height();
         if (Double.isNaN(w) && Double.isNaN(h)) {
@@ -68,16 +68,15 @@ public final class SvgSize {
      * 置換要素としての固有の比（SVG 2 §8.2・CSS Images 3 §4.1）: 絶対の長さの {@code width} と {@code height} が揃えばその比、でなければ
      * {@code viewBox} の比。どちらも無ければ NaN。固有の幅・高さは {@link #of}（無い値は NaN）。
      */
-    public static double naturalRatio(HtmlNode svg) {
-        Size d = of(svg);
+    static double naturalRatio(HtmlNode svg, Size d) {
         if (d.width() > 0 && d.height() > 0) return d.width() / d.height();
         double[] vb = viewBox(svg);
         return vb != null ? vb[2] / vb[3] : Double.NaN;
     }
 
     /** 縦横比（無ければ NaN）。 */
-    public static double aspectRatio(HtmlNode svg) {
-        double[] d = intrinsic(svg);
+    static double aspectRatio(HtmlNode svg, Size s) {
+        double[] d = intrinsic(svg, s);
         if (!Double.isNaN(d[0]) && !Double.isNaN(d[1]) && d[1] > 0) return d[0] / d[1];
         double[] vb = viewBox(svg);
         return vb != null ? vb[2] / vb[3] : Double.NaN;

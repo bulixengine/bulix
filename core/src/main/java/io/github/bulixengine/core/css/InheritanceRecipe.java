@@ -154,13 +154,8 @@ final class InheritanceRecipe {
     /** 宣言の無い・親に依らない要素で共有する手がかり。 */
     static final InheritanceRecipe EMPTY = new InheritanceRecipe(0, NO_IDS, NO_VALUES, 0, false, false, null);
 
-    /** 継承する 2 群を組むための入力（宣言した値だけを答える。宣言の無い値は群が親から写す）。 */
-    StyleReader.Source source(float fontSizePx, float rootFontSizePx) {
-        return source(fontSizePx, rootFontSizePx, null);
-    }
-
-    /** {@link #source(float, float)} に要素自身の言語（{@link ElementLanguage#own}）を渡す版（M6f-3H）。 */
-    StyleReader.Source source(float fontSizePx, float rootFontSizePx, String ownLanguage) {
+    /** 継承する 2 群を組むための入力（宣言した値だけを答える。宣言の無い値は群が親から写す）。{@code ownLanguage} は要素自身の言語（{@link ElementLanguage#own}）。 */
+    StyleReader.Source source(float fontSizePx, float rootFontSizePx, float rootLineHeightPx, String ownLanguage) {
         return new StyleReader.Source() {
             @Override public SpecifiedValue value(int id) {
                 for (int k = 0; k < ids.length; k++) if (ids[k] == id) return values[k];
@@ -168,6 +163,7 @@ final class InheritanceRecipe {
             }
             @Override public float fontSizePx() { return fontSizePx; }
             @Override public float rootFontSizePx() { return rootFontSizePx; }
+            @Override public float rootLineHeightPx() { return rootLineHeightPx; }
             @Override public String language() { return ownLanguage; }
         };
     }

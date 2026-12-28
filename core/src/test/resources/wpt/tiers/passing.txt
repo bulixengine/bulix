@@ -11744,6 +11744,7 @@ css/css-transforms/rotate/svg-rotate-angle-90-016.html
 css/css-transforms/rotate/svg-rotate-angle-90-021.html
 css/css-transforms/rotateY.html
 css/css-transforms/rotated-clip-under-opacity.html
+css/css-transforms/scale-animation-with-var-001.html
 css/css-transforms/scale-optional-second-001.html
 css/css-transforms/scale-transform-filtered-text.html
 css/css-transforms/scale-transform-overlap.html
@@ -12209,6 +12210,7 @@ css/css-values/calc-ch-ex-lang.html
 css/css-values/calc-height-block-1.html
 css/css-values/calc-height-table-1.html
 css/css-values/calc-in-calc.html
+css/css-values/calc-in-counter-001.xhtml
 css/css-values/calc-in-max.html
 css/css-values/calc-in-media-queries-001.html
 css/css-values/calc-in-media-queries-002.html
@@ -12365,6 +12367,7 @@ css/css-variables/variable-reference-36.html
 css/css-variables/variable-reference-37.html
 css/css-variables/variable-reference-38.html
 css/css-variables/variable-reference-40.html
+css/css-variables/variable-reference-visited.html
 css/css-variables/variable-supports-01.html
 css/css-variables/variable-supports-02.html
 css/css-variables/variable-supports-03.html

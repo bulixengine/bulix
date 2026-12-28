@@ -53,7 +53,7 @@ final class TableFlow implements FormattingEngine {
             parts = TableRows.of(node);
             collapse = st.inherited.borderCollapse == CssKeywords.BorderCollapse.COLLAPSE;
             // 分離した表は前回の帯の要約を使い回す（枠線を重ねる表の寄与は隣の帯の行で決まる使う枠線に依る）
-            slices = TableStructure.slices(parts, (b, clamp) -> collapse ? null : priorBand(priors, b, clamp, s));
+            slices = TableStructure.slices(parts, (b, clamp) -> collapse ? null : priorBand(priors, b, clamp));
             Edges e = null;
             borders = collapse ? new Edges[slices.size()][] : null;
             if (collapse) {
@@ -99,11 +99,11 @@ final class TableFlow implements FormattingEngine {
     }
 
     /** 帯 {@code b} の前回の要約（同じ塊・切り方で寄与を求めたもの。無ければ null）。 */
-    private static TableBand priorBand(TablePriors priors, TableRows.Band b, boolean clamp, LayoutSession s) {
+    private static TableBand priorBand(TablePriors priors, TableRows.Band b, boolean clamp) {
         if (!b.reusable()) return null;
         int i = priors.find(b.chunk());
         if (i < 0 || !(priors.band(i).facts instanceof TableBand.Out o)) return null;
-        return o.band().reusableFor(b.chunk(), clamp, s) ? o.band() : null;
+        return o.band().reusableFor(b.chunk(), clamp) ? o.band() : null;
     }
 
     @Override

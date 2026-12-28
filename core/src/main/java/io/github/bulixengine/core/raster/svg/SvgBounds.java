@@ -19,11 +19,11 @@ final class SvgBounds {
     private SvgBounds() {}
 
     /** 要素 {@code el}（宣言の値 {@code st}）の箱 {@code {x0, y0, x1, y1}}。形が無ければ null。 */
-    static double[] of(SvgRenderer r, HtmlNode el, SvgRenderer.Style st, boolean stroke) {
+    static double[] of(SvgRenderer r, HtmlNode el, SvgStyle st, boolean stroke) {
         return of(r, el, st, stroke, 0);
     }
 
-    private static double[] of(SvgRenderer r, HtmlNode el, SvgRenderer.Style st, boolean stroke, int depth) {
+    private static double[] of(SvgRenderer r, HtmlNode el, SvgStyle st, boolean stroke, int depth) {
         if (depth > MAX_DEPTH) return null;
         return switch (el.tag) {
             case "rect", "circle", "ellipse", "line", "polyline", "polygon", "path" -> shape(r, el, st, stroke);
@@ -31,19 +31,19 @@ final class SvgBounds {
             case "image" -> SvgImageElement.box(r, el, st, r.images);
             case "g", "a", "switch", "symbol" -> children(r, el, st, stroke, depth);
             case "svg" -> {
-                SvgSize.Size s = SvgSize.of(el);
-                double x = SvgUnits.length(el.getAttribute("x"), 0, r.vpW), y = SvgUnits.length(el.getAttribute("y"), 0, r.vpH);
+                SvgSize.Size s = SvgSize.of(el, st);
+                double x = st.length(el.getAttribute("x"), 0, r.vpW), y = st.length(el.getAttribute("y"), 0, r.vpH);
                 double w = Double.isNaN(s.width()) ? r.vpW : s.width(), h = Double.isNaN(s.height()) ? r.vpH : s.height();
                 yield w > 0 && h > 0 ? new double[]{x, y, x + w, y + h} : null;
             }
             case "use" -> {
                 HtmlNode target = r.useTarget(el);
                 if (target == null) yield null;
-                double[] b = of(r, target, r.styleFor(target, st), stroke, depth + 1);
-                Matrix2D m = Matrix2D.translate(SvgUnits.length(el.getAttribute("x"), 0, r.vpW),
-                        SvgUnits.length(el.getAttribute("y"), 0, r.vpH));
+                double[] b = of(r, target, st.child(target), stroke, depth + 1);
+                Matrix2D m = Matrix2D.translate(st.length(el.getAttribute("x"), 0, r.vpW),
+                        st.length(el.getAttribute("y"), 0, r.vpH));
                 if (!target.tag.equals("symbol")) {
-                    Matrix2D t = r.transformOf(target, r.styleFor(target, st));
+                    Matrix2D t = r.transformOf(target, st.child(target));
                     if (t != null) m = m.multiply(t);
                 }
                 yield b == null ? null : transform(b, m);
@@ -52,8 +52,8 @@ final class SvgBounds {
         };
     }
 
-    private static double[] shape(SvgRenderer r, HtmlNode el, SvgRenderer.Style st, boolean stroke) {
-        Path2D p = SvgShapes.path(el, st::local, r.vpW, r.vpH);
+    private static double[] shape(SvgRenderer r, HtmlNode el, SvgStyle st, boolean stroke) {
+        Path2D p = SvgShapes.path(el, st, r.vpW, r.vpH);
         double[] b = p == null ? null : p.bounds(Matrix2D.IDENTITY);
         if (b == null || !stroke) return b;
         String paint = st.get("stroke");
@@ -63,11 +63,11 @@ final class SvgBounds {
     }
 
     /** 描く子の箱の和（{@code display: none} と描かない要素は除く）。 */
-    private static double[] children(SvgRenderer r, HtmlNode el, SvgRenderer.Style st, boolean stroke, int depth) {
+    private static double[] children(SvgRenderer r, HtmlNode el, SvgStyle st, boolean stroke, int depth) {
         double[] out = null;
         for (HtmlNode c : el.children()) {
             if (c.nodeType != NodeType.ELEMENT || SvgRenderer.NON_RENDERED.contains(c.tag)) continue;
-            SvgRenderer.Style cs = r.styleFor(c, st);
+            SvgStyle cs = st.child(c);
             if ("none".equals(cs.local("display"))) continue;
             double[] b = of(r, c, cs, stroke, depth + 1);
             if (b == null) continue;

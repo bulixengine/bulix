@@ -39,9 +39,14 @@ public final class SvgImage {
         HtmlNode tree = HtmlParser.parse(stripProlog(text));
         HtmlNode svg = findSvg(tree);
         if (svg == null) return null;
-        double[] d = SvgSize.intrinsic(svg);
+        StringBuilder css = new StringBuilder();
+        collectStyles(svg, css, 0);
+        io.github.bulixengine.core.css.StyleSheet sheet = css.length() > 0 ? io.github.bulixengine.core.css.CssParser.parse(css.toString(), 800) : null;
+        SvgSnapshot snapshot = SvgSnapshot.ofImage(svg, sheet);
+        SvgSize.Size declared = snapshot.size();
+        double[] d = SvgSize.intrinsic(svg, declared);
         double w = d[0], h = d[1];
-        double ratio = SvgSize.aspectRatio(svg);
+        double ratio = SvgSize.aspectRatio(svg, declared);
         // 寸法が無い SVG は 300×150（比があれば幅 300 で比に合わせる）
         if (Double.isNaN(w) && Double.isNaN(h)) {
             w = 300;
@@ -52,14 +57,11 @@ public final class SvgImage {
             h = Double.isNaN(ratio) ? 150 : w / ratio;
         }
         SvgImage image = new SvgImage(svg, w, h);
-        SvgSize.Size declared = SvgSize.of(svg);
         image.naturalWidth = declared.width();
         image.naturalHeight = declared.height();
-        image.naturalRatio = SvgSize.naturalRatio(svg); // 幅と高さが揃えばその比、でなければ viewBox の比（SVG 2 §8.2 の固有の比）
-        StringBuilder css = new StringBuilder();
-        collectStyles(svg, css, 0);
-        if (css.length() > 0) image.sheet = io.github.bulixengine.core.css.CssParser.parse(css.toString(), 800);
-        image.snapshot = SvgSnapshot.ofImage(svg, image.sheet);
+        image.naturalRatio = snapshot.naturalRatio(); // 幅と高さが揃えばその比、でなければ viewBox の比（SVG 2 §8.2 の固有の比）
+        image.sheet = sheet;
+        image.snapshot = snapshot;
         return image;
     }
 
@@ -187,7 +189,7 @@ public final class SvgImage {
      * キャンバスを塗る（CSS Backgrounds 3 §2.11.1。M8-16 ㉓。以前は読まず、{@code <svg style="background: red">} の画像が透明だった。WPT css-pseudo の
      * marker-content-012・css-lists の list-style-image-gradients）。
      */
-    static void paintCanvas(io.github.bulixengine.core.raster.canvas.CanvasRenderingContext2D ctx, SvgRenderer.Style root, int w, int h) {
+    static void paintCanvas(io.github.bulixengine.core.raster.canvas.CanvasRenderingContext2D ctx, SvgStyle root, int w, int h) {
         for (String name : new String[]{"background", "background-color"}) {
             String v = root.local(name);
             if (v == null || !io.github.bulixengine.core.css.ColorParser.isColor(v)) continue;

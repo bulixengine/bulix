@@ -48,10 +48,10 @@ final class MarkerBoxes {
      * リスト項目（{@code which} が {@link BoxNode.Pseudo#MARKER} なら要素 {@code owner}、それ以外は {@code owner} の {@code ::before} / {@code ::after}。M8-16 ㉑）の
      * マーカーの箱（作らないなら null）。{@code ownerStyle} は項目の箱のスタイル。{@code ordinal} は番号（カウンタを使う文書では {@code Counters} の値、
      * それ以外は仮の値で、親が {@link #renumber} で直す）。{@code prev} は前回のマーカー（同じなら前回の参照を返す）。{@code images} は
-     * 画像の読み方（{@code list-style-image} が読めない画像かを引く）。
+     * 画像の読み方（{@code list-style-image} が読めない画像かを引く）、{@code flow} は箱を置く流れの書字方向（{@link BoxNode#context}）。
      */
     static BoxNode build(HtmlNode owner, BoxNode.Pseudo which, Style ownerStyle, BoxNode prev, StyleSource styles, Counters counters, CounterStyles cs,
-                         int ordinal, ViewImages images) {
+                         int ordinal, int flow, ViewImages images) {
         ComputedStyle declared = styles.markerDeclared(owner, which, ownerStyle);
         String content = declared != null ? declared.typed().rare.content : null;
         String c = content == null ? "" : content.trim();
@@ -62,19 +62,19 @@ final class MarkerBoxes {
             Style st = new ComputedStyle(ownerStyle).derivedMarker(declared).typed();
             if (prev != null) st = st.shareEqualGroups(prev.style);
             BoxKind kind = BoxKind.of(owner, st, false);
-            return kind == BoxKind.NONE || kind == BoxKind.TEXT ? null : makeImage(owner, which, st, kind, image, prev, styles, images);
+            return kind == BoxKind.NONE || kind == BoxKind.TEXT ? null : makeImage(owner, which, st, kind, image, prev, flow, styles, images);
         }
-        if (!byType) return fromContent(owner, which, ownerStyle, declared, content, prev, styles, counters, cs, images);
+        if (!byType) return fromContent(owner, which, ownerStyle, declared, content, prev, flow, styles, counters, cs, images);
         String type = Style.or(ownerStyle.inherited.listStyleType, "disc");
         String raw = cs.marker(type, ordinal);
         if (raw == null || raw.isEmpty()) return null;
         // 番号に依るか（1 と 2 で表現が変わる型）。カウンタを使う文書は全体を作り直すので数え直さない
-        int ord = counters == null && !Objects.equals(cs.marker(type, 1), cs.marker(type, 2)) ? ordinal : NO_ORDINAL;
+        int ord = !counters.counting() && !Objects.equals(cs.marker(type, 1), cs.marker(type, 2)) ? ordinal : NO_ORDINAL;
         Style st = new ComputedStyle(ownerStyle).derivedMarker(declared).typed();
         if (prev != null) st = st.shareEqualGroups(prev.style);
         BoxKind kind = BoxKind.of(owner, st, false);
         if (kind == BoxKind.NONE || kind == BoxKind.TEXT) return null;
-        return make(owner, which, st, kind, raw, ord, prev, styles);
+        return make(owner, which, st, kind, raw, ord, prev, flow, styles);
     }
 
     /**
@@ -156,7 +156,7 @@ final class MarkerBoxes {
                 BoxNode m = b.marker();
                 if (m != null && m.ordinal() != NO_ORDINAL && m.ordinal() != last) {
                     String raw = cs.marker(Style.or(b.style.inherited.listStyleType, "disc"), last);
-                    nb = b.withMarker(make(m.node, m.pseudo, m.style, m.kind, raw == null ? "" : raw, last, m, styles));
+                    nb = b.withMarker(make(m.node, m.pseudo, m.style, m.kind, raw == null ? "" : raw, last, m, m.context, styles));
                     rebuilt[0] += 3;
                 }
             }
@@ -206,15 +206,17 @@ final class MarkerBoxes {
      * 大きさの置換要素で、欠けた分は既定の大きさ {@code size}（{@link StyleSource#markerImageSize}）で補う。グラデーションと単色は固有の大きさを
      * 持たないので、既定の大きさの箱の背景として描く。
      */
-    private static BoxNode makeImage(HtmlNode owner, BoxNode.Pseudo which, Style st, BoxKind kind, ImageLayers image, BoxNode prev, StyleSource styles, ViewImages images) {
+    private static BoxNode makeImage(HtmlNode owner, BoxNode.Pseudo which, Style st, BoxKind kind, ImageLayers image, BoxNode prev, int flow, StyleSource styles, ViewImages images) {
         ImageChoice url = image.image(0, styles.devicePixelRatio());
         float size = styles.markerImageSize(st);
         BoxNode p = prev != null && prev.sameIdentity(owner) && prev.children.size() == 1 ? prev.children.get(0) : null;
         Style is = GeneratedContentStyles.markerImage(st, url == null ? image : null, size);
         if (p != null) is = is.shareEqualGroups(p.style);
-        BoxNode ib = url != null ? PseudoBoxes.image(owner, which, is, url, 0, size, p, styles, images) : PseudoBoxes.painted(owner, which, is, p);
-        if (ib == p && prev.style == st && prev.kind == kind) return prev;
-        return new BoxNode(owner, st, kind, null, new BoxChunk(new BoxNode[]{ib}), which, null, null, BoxExtras.NONE, prev != null ? prev.layout : null);
+        BoxNode ib = url != null ? PseudoBoxes.image(owner, which, is, url, 0, size, flow, p, styles, images)
+                : PseudoBoxes.painted(owner, which, is, flow, p);
+        if (ib == p && prev.style == st && prev.kind == kind && prev.context == flow) return prev;
+        return new BoxNode(owner, st, kind, null, new BoxChunk(new BoxNode[]{ib}), which, null, null, BoxExtras.NONE, flow,
+                prev != null ? prev.layout : null);
     }
 
     /**
@@ -222,19 +224,19 @@ final class MarkerBoxes {
      * {@code ::before} より前（M8-16 ⑪。以前は持ち主の {@code quotes} を読み、深さを書き戻さなかった）。記号の道（{@link #build}）と
      * 分けるのは、項目ごとに通る記号の道を小さく保つため（大きくするとインライン化が外れ、包みの確保が出た。{@code costGate}）。
      */
-    private static BoxNode fromContent(HtmlNode owner, BoxNode.Pseudo which, Style ownerStyle, ComputedStyle declared, String content, BoxNode prev, StyleSource styles,
+    private static BoxNode fromContent(HtmlNode owner, BoxNode.Pseudo which, Style ownerStyle, ComputedStyle declared, String content, BoxNode prev, int flow, StyleSource styles,
                                        Counters counters, CounterStyles cs, ViewImages images) {
         Style st = new ComputedStyle(ownerStyle).derivedMarker(declared).typed();
         Quotes quotes = new Quotes(owner, which, st, counters, styles.scope());
         PseudoBoxes.Content cn = PseudoBoxes.evaluate(content, owner, st, quotes, counters, cs);
         quotes.store();
-        if (drawsImage(cn, images)) return makeContent(owner, which, st, cn, prev, styles, images);
+        if (drawsImage(cn, images)) return makeContent(owner, which, st, cn, prev, flow, styles, images);
         String raw = cn.text();
         if (raw.isEmpty()) return null;
         if (prev != null) st = st.shareEqualGroups(prev.style);
         BoxKind kind = BoxKind.of(owner, st, false);
         if (kind == BoxKind.NONE || kind == BoxKind.TEXT) return null;
-        return make(owner, which, st, kind, raw, NO_ORDINAL, prev, styles);
+        return make(owner, which, st, kind, raw, NO_ORDINAL, prev, flow, styles);
     }
 
     /** {@code content} が描く画像を含むか（読めない画像は描かない）。 */
@@ -247,16 +249,16 @@ final class MarkerBoxes {
      * 画像を含む {@code content} のマーカー（文字と {@code url()} の画像の箱の並び。疑似要素と同じ部品〔{@link PseudoBoxes#children}〕。
      * M8-16 ⑪。以前は画像を捨て、css-pseudo/marker-content-012 の画像のマーカーが幅を持たなかった）。番号に依らない。
      */
-    private static BoxNode makeContent(HtmlNode owner, BoxNode.Pseudo which, Style st, PseudoBoxes.Content cn, BoxNode prev, StyleSource styles, ViewImages images) {
+    private static BoxNode makeContent(HtmlNode owner, BoxNode.Pseudo which, Style st, PseudoBoxes.Content cn, BoxNode prev, int flow, StyleSource styles, ViewImages images) {
         if (prev != null) st = st.shareEqualGroups(prev.style);
         BoxKind kind = BoxKind.of(owner, st, false);
         if (kind == BoxKind.NONE || kind == BoxKind.TEXT) return null;
         BoxChildren pk = prev != null && prev.sameIdentity(owner) ? prev.children : BoxChunk.EMPTY;
-        BoxNode[] kids = PseudoBoxes.children(owner, which, st, cn, pk, styles, images);
+        BoxNode[] kids = PseudoBoxes.children(owner, which, st, cn, pk, flow, styles, images);
         boolean sameOrd = prev != null && prev.ordinal() == NO_ORDINAL;
-        if (sameOrd && PseudoBoxes.same(kids, pk) && prev.style == st && prev.kind == kind) return prev;
+        if (sameOrd && PseudoBoxes.same(kids, pk) && prev.style == st && prev.kind == kind && prev.context == flow) return prev;
         return new BoxNode(owner, st, kind, null, new BoxChunk(kids), which, null, null,
-                sameOrd ? prev.extras : BoxExtras.ordinal(NO_ORDINAL), prev != null ? prev.layout : null);
+                sameOrd ? prev.extras : BoxExtras.ordinal(NO_ORDINAL), flow, prev != null ? prev.layout : null);
     }
 
     /**
@@ -270,20 +272,20 @@ final class MarkerBoxes {
         return value.gradientOf(0, styles.devicePixelRatio()) != null ? value : null;
     }
 
-    private static BoxNode make(HtmlNode owner, BoxNode.Pseudo which, Style st, BoxKind kind, String raw, int ord, BoxNode prev, StyleSource styles) {
+    private static BoxNode make(HtmlNode owner, BoxNode.Pseudo which, Style st, BoxKind kind, String raw, int ord, BoxNode prev, int flow, StyleSource styles) {
         BoxNode prevText = prev != null && prev.children.size() == 1 ? prev.children.get(0) : null;
         Style ts = styles.text(st);
         if (prevText != null) ts = ts.shareEqualGroups(prevText.style);
         String text = TextContent.of(raw, ts);
         if (prevText != null && prevText.text != null && prevText.text.equals(text)) text = prevText.text;
         if (prev != null && prev.style == st && prev.kind == kind && prev.ordinal() == ord && prevText != null && prevText.style == ts
-                && prevText.text == text && prev.sameIdentity(owner)) {
+                && prevText.text == text && prev.context == flow && prev.sameIdentity(owner)) {
             return prev;
         }
         BoxNode tb = new BoxNode(owner, ts, BoxKind.TEXT, text, BoxChunk.EMPTY, which, null, null, BoxExtras.NONE,
-                prevText != null ? prevText.layout : null);
+                flow, prevText != null ? prevText.layout : null);
         BoxExtras ex = prev != null && prev.ordinal() == ord ? prev.extras : BoxExtras.ordinal(ord);
         return new BoxNode(owner, st, kind, null, new BoxChunk(new BoxNode[]{tb}), which, null, null, ex,
-                prev != null ? prev.layout : null);
+                flow, prev != null ? prev.layout : null);
     }
 }

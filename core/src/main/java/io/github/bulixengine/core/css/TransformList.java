@@ -3,7 +3,6 @@ package io.github.bulixengine.core.css;
 import io.github.bulixengine.core.css.CssSyntax.ComponentValue;
 import io.github.bulixengine.core.css.CssSyntax.Token;
 import io.github.bulixengine.core.css.CssSyntax.Type;
-import io.github.bulixengine.core.kernel.style.CssUnits;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -292,24 +291,16 @@ public final class TransformList {
     }
 
     private static double number(List<ComponentValue> arg, double fallback) {
-        if (arg.size() != 1) return fallback;
-        Token t = CssSyntax.tokenOf(arg.getFirst());
-        if (t == null) return fallback;
-        return switch (t.type()) {
-            case NUMBER -> t.number();
-            case PERCENTAGE -> t.number() / 100.0;
-            default -> fallback;
-        };
+        double v = arg.size() == 1 ? NumericValues.ratio(arg.getFirst()) : Double.NaN;
+        return Double.isNaN(v) ? fallback : v;
     }
 
     /** 角度をラジアンにする。単位なしの数は度として読む（これまでの文書が度のつもりで書いている）。知らない単位は 0。 */
     private static double angle(List<ComponentValue> arg) {
         if (arg.size() != 1) return 0;
         Token t = CssSyntax.tokenOf(arg.getFirst());
-        if (t == null) return 0;
-        if (t.type() == Type.NUMBER) return Math.toRadians(t.number());
-        if (t.type() != Type.DIMENSION) return 0;
-        double r = CssUnits.radians(t.number(), t.unit());
+        if (t != null && t.type() == Type.NUMBER) return Math.toRadians(t.number());
+        double r = NumericValues.radians(arg.getFirst());
         return Double.isNaN(r) ? 0 : r;
     }
 }

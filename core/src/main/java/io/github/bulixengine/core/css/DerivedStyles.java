@@ -55,7 +55,7 @@ final class DerivedStyles {
         tbl.putText(CssPropertyIndex.TEXT_ALIGN, "start");
         tbl.putText(CssPropertyIndex.TEXT_ALIGN_LAST, "auto");
         tbl.putText(CssPropertyIndex.TEXT_INDENT, "0");
-        return ComputedStyle.ofOwned(tbl, parent.fontSizePx(), parent.rootFontSizePx(), parent.typed(), false);
+        return ComputedStyle.derived(tbl, parent.typed());
     }
 
     /**

@@ -1,9 +1,6 @@
 package io.github.bulixengine.core.raster.svg;
 
-import io.github.bulixengine.core.css.ColorParser;
-import io.github.bulixengine.core.css.MaskShorthand;
 import io.github.bulixengine.core.css.StyleSheet;
-import io.github.bulixengine.core.css.UnitBasis;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
 import io.github.bulixengine.core.raster.Matrix2D;
@@ -15,7 +12,7 @@ import io.github.bulixengine.core.raster.canvas.CanvasRenderingContext2D;
 import io.github.bulixengine.core.text.model.FontResolver;
 
 import java.util.HashMap;
-import java.util.Locale;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -53,33 +50,12 @@ public final class SvgRenderer {
     static final Set<String> NON_RENDERED = Set.of("defs", "lineargradient", "radialgradient", "clippath", "mask",
             "pattern", "marker", "symbol", "style", "title", "desc", "metadata", "filter", "script");
 
-    /** 継承する提示属性。 */
-    private static final Set<String> INHERITED = Set.of("fill", "fill-opacity", "fill-rule", "stroke", "stroke-width",
-            "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-dasharray",
-            "stroke-dashoffset", "color", "font-size", "font-family", "font-weight", "font-style", "text-anchor",
-            "visibility", "clip-rule", "image-orientation");
-    static final Set<String> PRESENTATION = Set.of("fill", "fill-opacity", "fill-rule", "stroke", "stroke-width",
-            "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-dasharray",
-            "stroke-dashoffset", "color", "font-size", "font-family", "font-weight", "font-style", "text-anchor",
-            "visibility", "clip-rule", "opacity", "display", "stop-color", "stop-opacity", "clip-path", "mask", "mask-image",
-            "mask-type", "transform", "transform-origin");
-    /**
-     * CSS だけの宣言（提示属性を持たない。規則と {@code style} 属性から読む）。{@code rotate} は {@code <text>} の属性と同じ名前なので、属性を
-     * 変換として読まない。
-     */
-    static final Set<String> CSS_ONLY = Set.of("transform-box", "translate", "rotate", "scale", "mask-position", "mask-size", "mask-repeat",
-            "mask-origin", "mask-clip", "mask-mode", "mask-composite", "image-orientation", "background", "background-color");
-    /** 変換の属性は SVG の字句で別に読む（{@link SvgTransforms}。CSS の値が読めなければ属性へ戻る）。 */
-    private static final Set<String> TRANSFORM_ATTRIBUTES = Set.of("transform", "transform-origin");
-
     CanvasRenderingContext2D ctx;
     private FontResolver fonts;
     /** CSS の勾配の層を塗る口（{@link GradientPainter}。描き手を呼ぶ paint が渡す。null なら塗れない）。 */
     private GradientPainter gradients;
     /** マスクの層の文書の外の画像（写しが箱の組み立てで引いたもの。{@link SvgSnapshot#image}。引けなかった URL は null）。 */
     Function<String, SvgSnapshot.Image> images = url -> null;
-    /** 要素ごとの規則の提示属性の宣言（{@link SvgCascade#of}。節の同一性で引く）。無ければ空。 */
-    private Map<HtmlNode, Map<String, String>> declared = Map.of();
     final Map<String, HtmlNode> ids = new HashMap<>();
     private int nodeBudget = MAX_NODES;
     double vpW;
@@ -88,8 +64,8 @@ public final class SvgRenderer {
     boolean clipMode;
     private final SvgEffects effects = new SvgEffects(this);
     private final SvgPaintServers paints = new SvgPaintServers(this);
-    /** 根の継ぐ値（{@link #rootStyle}。参照先の要素〔{@code <pattern>}〕の中身が継ぐ）。 */
-    Style root;
+    /** 根の継ぐ値（{@link SvgStyle#root}。参照先の要素〔{@code <pattern>}・勾配〕の中身が継ぐ）。 */
+    SvgStyle root;
 
     private SvgRenderer(CanvasRenderingContext2D ctx) {
         this.ctx = ctx;
@@ -111,10 +87,6 @@ public final class SvgRenderer {
     }
 
     /**
-     * @param declared 要素ごとの規則の提示属性の宣言（{@link SvgCascade#of} が木の節について求めた表。写した木なら写しの節を鍵にした表。
-     *                 描くときに規則を照らさないので、写した木は生きた文書の祖先を読まない。M8-8 ②）
-     */
-    /**
      * {@code viewportW × viewportH} は画像の具体的な大きさ（CSS px。CSS Images 3 §5.3）。{@code viewBox} が無く {@code width} と {@code height} の絶対の
      * 長さが揃わない文書は、これをビューポートにする（割合の長さは具体的な大きさに対して解く。M9-3B の 5。以前は片方だけの長さをビューポートにして
      * 絵を引き伸ばした）。NaN なら足りない方を 300×150 で補う。
@@ -127,8 +99,7 @@ public final class SvgRenderer {
         int h = Math.max(1, Math.min(Pixmap.MAX_DIMENSION, pxH));
         SvgRenderer r = start(svg, w, h, fonts, gradients, snap);
         CanvasRenderingContext2D ctx = r.ctx;
-        Style root = r.root = rootStyle(currentColor);
-        SvgSize.Size size = SvgSize.of(svg);
+        SvgSize.Size size = snap.size();
         double[] vb = SvgSize.viewBox(svg);
         boolean fluid = vb == null && size.width() != 0 && size.height() != 0 && (Double.isNaN(size.width()) || Double.isNaN(size.height()));
         double docW = !Double.isNaN(size.width()) && !(fluid && viewportW > 0) ? size.width() : viewportW > 0 ? viewportW : 300;
@@ -139,12 +110,13 @@ public final class SvgRenderer {
         r.vpH = vbH;
         Matrix2D fit = SvgSize.viewBoxTransform(vb, vbW, vbH, w, h, svg.getAttribute("preserveaspectratio"));
         if (SvgSize.viewBoxDisablesRendering(svg) || !(docW > 0) || !(docH > 0)) return ctx.bitmap(); // 幅か高さが 0 は描かない
-        Style st = r.styleFor(svg, root);
+        r.root = snap.rootStyle(docW, docH, currentColor, fonts);
+        SvgStyle st = r.root.child(svg);
         if (snap.document) SvgImage.paintCanvas(ctx, st, w, h);
         // 根の clip-path・mask は CSS の箱（CSS px。viewBox の前）の座標。属性だけを読む（style と規則の値は文書の箱が切る）
         ctx.setTransform(Matrix2D.scale(w / docW, h / docH));
-        SvgEffects.Layers fx = r.effects.begin(svg, st, new double[]{0, 0, docW, docH}, r.rootAttribute(svg, "clip-path"),
-                Style.masked(r.rootAttribute(svg, "mask")), 0);
+        SvgEffects.Layers fx = r.effects.begin(svg, st, new double[]{0, 0, docW, docH}, rootAttribute(svg, "clip-path", snap),
+                st.masked(rootAttribute(svg, "mask", snap)), 0);
         if (fx != null) r.ctx = r.newCanvas();
         r.ctx.setTransform(fit);
         if (vb != null && !SvgSize.isSlice(svg.getAttribute("preserveaspectratio"))) {
@@ -160,11 +132,9 @@ public final class SvgRenderer {
         return ctx.bitmap();
     }
 
-    /** 根の {@code svg} の提示属性 {@code name}。{@code style} 属性か規則が同じプロパティを宣言していれば null（文書の箱が扱う）。 */
-    private String rootAttribute(HtmlNode svg, String name) {
-        Map<String, String> rules = declared.get(svg);
-        String style = svg.getAttribute("style");
-        if (rules != null && rules.containsKey(name) || style != null && style.toLowerCase(Locale.ROOT).contains(name)) return null;
+    /** 根の {@code svg} の提示属性 {@code name}。{@code style} 属性か規則が同じプロパティ（ロングハンドを含む）を宣言していれば null（文書の箱が扱う）。 */
+    private static String rootAttribute(HtmlNode svg, String name, SvgSnapshot snap) {
+        for (String k : snap.declared().getOrDefault(svg, Map.of()).keySet()) if (k.startsWith(name)) return null;
         return svg.getAttribute(name);
     }
 
@@ -179,8 +149,8 @@ public final class SvgRenderer {
         r.vpW = vpW;
         r.vpH = vpH;
         r.ctx.setTransform(toPixels);
-        r.root = rootStyle(currentColor);
-        r.renderChildren(container, r.styleFor(container, r.root), 0);
+        r.root = snap.rootStyle(vpW, vpH, currentColor, fonts);
+        r.renderChildren(container, r.root.child(container), 0);
         return r.ctx.bitmap();
     }
 
@@ -190,20 +160,10 @@ public final class SvgRenderer {
         SvgRenderer r = new SvgRenderer(ctx);
         r.fonts = fonts;
         r.gradients = gradients;
-        r.declared = snap.declared();
         r.images = snap::image;
         r.collectIds(root, 0);
         for (HtmlNode t : snap.outside()) r.collectIds(t, 0); // 部分木の外から引いた要素（部分木の id が先）
         return r;
-    }
-
-    /** 根の継ぐ値（{@code currentColor}・既定の塗りと線）。 */
-    static Style rootStyle(int currentColor) {
-        Style root = new Style();
-        root.set("color", ColorParser.format(currentColor));
-        root.set("fill", "black");
-        root.set("stroke", "none");
-        return root;
     }
 
     // ------------------------------------------------------------------ 木
@@ -217,13 +177,13 @@ public final class SvgRenderer {
         }
     }
 
-    void renderChildren(HtmlNode parent, Style style, int depth) {
+    void renderChildren(HtmlNode parent, SvgStyle style, int depth) {
         for (HtmlNode c : parent.children()) {
             if (c.nodeType == NodeType.ELEMENT) renderElement(c, style, depth + 1);
         }
     }
 
-    private void renderElement(HtmlNode el, Style parent, int depth) {
+    private void renderElement(HtmlNode el, SvgStyle parent, int depth) {
         if (depth > MAX_DEPTH || --nodeBudget < 0) return;
         String tag = el.tag;
         if (NON_RENDERED.contains(tag)) return;
@@ -231,7 +191,7 @@ public final class SvgRenderer {
         boolean isContainer = switch (tag) { case "g", "a", "svg", "switch" -> true; default -> false; }; // SVG の容器（HTML の要素の定義ではない）
         if (!isShape && !isContainer && !tag.equals("use") && !tag.equals("text") && !tag.equals("image")) return;
         if (clipMode && isContainer) return; // <clipPath> の中身は図形・文字・use だけ（CSS Masking 1 §6.1）
-        Style st = styleFor(el, parent);
+        SvgStyle st = parent.child(el);
         if ("none".equals(st.local("display"))) return;
 
         double opacity = clipMode ? 1 : SvgUnits.alpha(st.local("opacity"));
@@ -277,17 +237,12 @@ public final class SvgRenderer {
      * 要素の変換（{@link SvgTransforms#of}）: {@code style} 属性・規則の CSS の値と属性の字句を分けて読み、{@code transform-box} の参照の箱
      * （{@code view-box} は今のビューポート、{@code fill-box}・{@code stroke-box} は {@link SvgBounds}）と {@code transform-origin} を掛ける。
      */
-    Matrix2D transformOf(HtmlNode el, Style st) {
-        return SvgTransforms.of(el, name -> SvgUnits.computed(st.local(name), units(st)), kind -> switch (kind) {
+    Matrix2D transformOf(HtmlNode el, SvgStyle st) {
+        return SvgTransforms.of(el, name -> st.computed(st.local(name)), kind -> switch (kind) {
             case VIEW -> new double[]{0, 0, vpW, vpH};
             case FILL -> SvgBounds.of(this, el, st, false);
             case STROKE -> SvgBounds.of(this, el, st, true);
         });
-    }
-
-    /** 規則と {@code style} 属性から読む宣言か（提示属性と CSS だけの宣言）。 */
-    static boolean declarable(String k) {
-        return PRESENTATION.contains(k) || CSS_ONLY.contains(k) || SvgShapes.GEOMETRY.contains(k);
     }
 
     /** 字の書体の解決（null なら描き先の既定）。 */
@@ -329,11 +284,11 @@ public final class SvgRenderer {
         }
     }
 
-    private void renderNestedSvg(HtmlNode el, Style st, int depth) {
+    private void renderNestedSvg(HtmlNode el, SvgStyle st, int depth) {
         if (SvgSize.viewBoxDisablesRendering(el)) return; // 幅か高さが 0 の viewBox は描かない（SVG 1.1 §7.7）
-        double x = length(el.getAttribute("x"), 0, vpW);
-        double y = length(el.getAttribute("y"), 0, vpH);
-        SvgSize.Size size = SvgSize.of(el);
+        double x = st.length(el.getAttribute("x"), 0, vpW);
+        double y = st.length(el.getAttribute("y"), 0, vpH);
+        SvgSize.Size size = SvgSize.of(el, st);
         double w = Double.isNaN(size.width()) ? vpW : size.width();
         double h = Double.isNaN(size.height()) ? vpH : size.height();
         if (!(w > 0) || !(h > 0)) return; // 幅か高さが 0 の svg は描かない（SVG 1.1 §7.7）
@@ -355,14 +310,14 @@ public final class SvgRenderer {
         vpH = ph;
     }
 
-    private void renderUse(HtmlNode el, Style st, int depth) {
+    private void renderUse(HtmlNode el, SvgStyle st, int depth) {
         HtmlNode target = useTarget(el);
         if (target == null) return;
-        double x = length(el.getAttribute("x"), 0, vpW);
-        double y = length(el.getAttribute("y"), 0, vpH);
+        double x = st.length(el.getAttribute("x"), 0, vpW);
+        double y = st.length(el.getAttribute("y"), 0, vpH);
         ctx.translate(x, y);
         if (target.tag.equals("symbol")) {
-            if (!clipMode) renderChildren(target, styleFor(target, st), depth); // <clipPath> の use は図形・文字を直に指すものだけ
+            if (!clipMode) renderChildren(target, st.child(target), depth); // <clipPath> の use は図形・文字を直に指すものだけ
         } else {
             renderElement(target, st, depth + 1);
         }
@@ -383,15 +338,15 @@ public final class SvgRenderer {
 
     // ------------------------------------------------------------------ 図形
 
-    private void renderShape(HtmlNode el, Style st, double opacity) {
-        Path2D path = SvgShapes.path(el, st::local, vpW, vpH);
+    private void renderShape(HtmlNode el, SvgStyle st, double opacity) {
+        Path2D path = SvgShapes.path(el, st, vpW, vpH);
         if (path == null || path.isEmpty()) return;
         if (!"hidden".equals(st.get("visibility")) && !"collapse".equals(st.get("visibility"))) {
             drawPath(path, st, opacity);
         }
     }
 
-    private void drawPath(Path2D path, Style st, double elementOpacity) {
+    private void drawPath(Path2D path, SvgStyle st, double elementOpacity) {
         if (clipMode) { // <clipPath> の覆い: 形を clip-rule で白に塗る（塗り・線の指定は使わない）
             ctx.fillStyle(Paint.solid(0xFFFFFFFF));
             ctx.fill(path, "evenodd".equals(st.get("clip-rule")));
@@ -422,38 +377,32 @@ public final class SvgRenderer {
             ctx.miterLimit(number(st.get("stroke-miterlimit"), 4));
             double[] dash = dashArray(st);
             ctx.setLineDash(dash == null ? new double[0] : dash);
-            ctx.lineDashOffset(SvgUnits.length(st.get("stroke-dashoffset"), 0, diagonal(), units(st)));
+            ctx.lineDashOffset(st.length(st.get("stroke-dashoffset"), 0, diagonal()));
             ctx.stroke(path);
         }
     }
 
     /** 線の太さ。 */
-    double strokeWidth(Style st) {
-        return SvgUnits.length(st.get("stroke-width"), 1, diagonal(), units(st));
-    }
-
-    /** 字の大きさ（px。{@link #styleFor} が px にしてある）。 */
-    double fontSize(Style st) {
-        return SvgUnits.length(st.get("font-size"), SvgUnits.FONT_SIZE, 0);
+    double strokeWidth(SvgStyle st) {
+        return st.length(st.get("stroke-width"), 1, diagonal());
     }
 
     /** 文字の箱 {@code {x0, y0, x1, y1}} の近似（字の幅は大きさの 0.6 倍。グラデーションと {@link SvgBounds} が使う）。文字が無ければ null。 */
-    double[] textBounds(HtmlNode el, Style st) {
+    double[] textBounds(HtmlNode el, SvgStyle st) {
         String content = collapseSpaces(el.getTextContent());
         if (content.isEmpty()) return null;
-        double x = firstLength(el.getAttribute("x"), 0, vpW), y = firstLength(el.getAttribute("y"), 0, vpH), size = fontSize(st);
+        double x = firstLength(el, st, "x", vpW), y = firstLength(el, st, "y", vpH), size = st.fontSize();
         return new double[]{x, y - size, x + size * content.length() * 0.6, y};
     }
 
-    private void renderText(HtmlNode el, Style st, double opacity) {
+    private void renderText(HtmlNode el, SvgStyle st, double opacity) {
         String content = collapseSpaces(el.getTextContent());
         if (content.isEmpty() || "hidden".equals(st.get("visibility"))) return;
-        double x = firstLength(el.getAttribute("x"), 0, vpW), y = firstLength(el.getAttribute("y"), 0, vpH);
-        double size = fontSize(st);
+        double x = firstLength(el, st, "x", vpW), y = firstLength(el, st, "y", vpH);
+        double size = st.fontSize();
         if (!(size > 0)) return;
-        String style = st.get("font-style");
         String family = st.get("font-family");
-        ctx.font(CanvasFont.of((float) size, SvgUnits.fontWeight(st.get("font-weight"), null), style != null && (style.startsWith("italic") || style.startsWith("oblique")),
+        ctx.font(CanvasFont.of((float) size, st.fontWeight(), st.italic(),
                 family == null || family.isEmpty() ? "sans-serif" : family));
         ctx.textAlign(switch (String.valueOf(st.get("text-anchor"))) {
             case "middle" -> "center";
@@ -473,91 +422,12 @@ public final class SvgRenderer {
         return s == null ? "" : s.trim().replaceAll("\\s+", " ");
     }
 
-    private static double firstLength(String list, double def, double ref) {
-        if (list == null) return def;
-        String[] parts = list.trim().split("[\\s,]+");
-        return parts.length == 0 ? def : length(parts[0], def, ref);
-    }
-
-    // ------------------------------------------------------------------ スタイル
-
-    /** 要素の宣言値（提示属性 + style 属性）と、継承する値。 */
-    static final class Style {
-        private final Map<String, String> own = new HashMap<>();
-        private final Map<String, String> inheritedValues = new HashMap<>();
-
-        void set(String k, String v) {
-            own.put(k, v);
-        }
-
-        /**
-         * 宣言を 1 つ当てる（後から当てたものが勝つ）。{@code mask} の短縮形は文書の宣言と同じ展開器で 8 つのロングハンドに開き（{@link MaskShorthand}。
-         * 書かなかった項目は初期値に戻る）、読めなければ当てない（M9-3B ②）。
-         */
-        void put(String k, String v) {
-            if (!k.equals("mask")) {
-                own.put(k, v);
-                return;
-            }
-            own.putAll(MaskShorthand.longhands(v));
-        }
-
-        /** {@code mask} の短縮形の値 {@code mask}（根の {@code svg} の提示属性）だけを当てた宣言。null なら null。 */
-        static Style masked(String mask) {
-            if (mask == null) return null;
-            Style s = new Style();
-            s.put("mask", mask);
-            return s;
-        }
-
-        String local(String k) {
-            return own.get(k);
-        }
-
-        String get(String k) {
-            String v = own.get(k);
-            return v != null ? v : inheritedValues.get(k);
-        }
-    }
-
-    Style styleFor(HtmlNode el, Style parent) {
-        Style s = new Style();
-        for (String k : INHERITED) {
-            String v = parent.get(k);
-            if (v != null) s.inheritedValues.put(k, v);
-        }
-        String maskAttr = el.getAttribute("mask"); // 短縮形はロングハンドより先（提示属性の間の順は無い）
-        if (maskAttr != null) s.put("mask", maskAttr.trim());
-        for (String k : PRESENTATION) {
-            if (k.equals("mask")) continue;
-            String v = TRANSFORM_ATTRIBUTES.contains(k) ? null : el.getAttribute(k); // 変換の属性は SVG の字句（transformOf）
-            if (v != null) s.put(k, v.trim());
-        }
-        Map<String, String> fromRules = declared.get(el);
-        if (fromRules != null) for (Map.Entry<String, String> e : fromRules.entrySet()) s.put(e.getKey(), e.getValue());
-        String style = el.getAttribute("style");
-        if (style != null) {
-            for (String decl : style.split(";")) {
-                int colon = decl.indexOf(':');
-                if (colon <= 0) continue;
-                String k = decl.substring(0, colon).trim().toLowerCase(Locale.ROOT);
-                String v = decl.substring(colon + 1).trim().replace("!important", "").trim();
-                if (declarable(k) && !v.isEmpty()) s.put(k, v);
-            }
-        }
-        // currentColor は color の確定後に引く（color 自体が currentColor / inherit のときは親のまま）
-        String color = s.own.get("color");
-        if (color != null && (color.equalsIgnoreCase("currentcolor") || color.equalsIgnoreCase("inherit"))) s.own.remove("color");
-        for (Map.Entry<String, String> e : s.own.entrySet()) {
-            if (e.getValue().equalsIgnoreCase("inherit") && !e.getKey().equals("color")) {
-                String pv = parent.get(e.getKey());
-                if (pv != null) e.setValue(pv);
-            }
-        }
-        // 字の大きさと太さは、親の値を基準に 1 度だけ数にする（子は数を継ぐ。em・bolder を子が掛け直さない）
-        s.own.computeIfPresent("font-size", (k, v) -> SvgUnits.fontSize(v, units(parent)) + "px");
-        s.own.computeIfPresent("font-weight", (k, v) -> Integer.toString(SvgUnits.fontWeight(v, parent.get("font-weight"))));
-        return s;
+    /** {@code <text>} の位置の属性 {@code name}（長さの並び）の最初の値。無い・読めないなら 0。 */
+    private static double firstLength(HtmlNode el, SvgStyle st, String name, double ref) {
+        String list = el.getAttribute(name);
+        if (list == null) return 0;
+        List<String> parts = SvgUnits.split(list, true);
+        return parts.isEmpty() ? 0 : st.length(parts.getFirst(), 0, ref);
     }
 
     // ------------------------------------------------------------------ 数値・変換
@@ -588,25 +458,15 @@ public final class SvgRenderer {
         return java.util.Arrays.copyOf(out, n);
     }
 
-    private static double length(String s, double def, double ref) {
-        return SvgUnits.length(s, def, ref);
-    }
-
-    /** 要素の宣言の長さの基準（字の大きさは要素の値）。 */
-    UnitBasis units(Style st) {
-        return SvgUnits.basis(vpW, vpH, fontSize(st));
-    }
-
     /** 破線の長さの列。{@code none}・読めない値・負の値・全て 0 は null（実線。SVG 2 §13.5.6）。 */
-    private double[] dashArray(Style st) {
+    private double[] dashArray(SvgStyle st) {
         String s = st.get("stroke-dasharray");
         if (s == null || s.isBlank() || s.trim().equalsIgnoreCase("none")) return null;
-        String[] parts = s.trim().split("[\\s,]+");
-        UnitBasis units = units(st);
-        double[] v = new double[parts.length];
+        List<String> parts = SvgUnits.split(s, true);
+        double[] v = new double[parts.size()];
         double sum = 0;
         for (int i = 0; i < v.length; i++) {
-            v[i] = SvgUnits.length(parts[i], Double.NaN, diagonal(), units);
+            v[i] = st.length(parts.get(i), Double.NaN, diagonal());
             if (!(v[i] >= 0)) return null;
             sum += v[i];
         }

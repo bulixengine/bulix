@@ -22,18 +22,16 @@ import java.util.List;
 final class GridBand {
     /** 帯を組む容器の値（値等価。帯の全てで 1 つ）。 */
     record Frame(float[] colSizes, float[] colOff, float cw, float ch, float colGap, float rowGap, Alignment justifyItems, Alignment alignItems,
-                 boolean rtl, int wm, float vw, float vh, Style style) {
+                 boolean rtl, int wm, Style style) {
         /** 前回の値 {@code prior}（無ければ null）と同じならそれを使う（容器のスタイルは同じ物か）。 */
         static Frame of(float[] colSizes, float[] colOff, float cw, float ch, float colGap, float rowGap, Style st, LayoutSession s, Frame prior) {
             FlexGridStyle fg = st.flexGrid;
             if (prior != null && Arrays.equals(prior.colSizes, colSizes) && Arrays.equals(prior.colOff, colOff) && Float.compare(prior.cw, cw) == 0
                     && Float.compare(prior.ch, ch) == 0 && Float.compare(prior.colGap, colGap) == 0 && Float.compare(prior.rowGap, rowGap) == 0
-                    && prior.style == st && prior.wm == s.writingMode() && Float.compare(prior.vw, s.viewportW()) == 0
-                    && Float.compare(prior.vh, s.viewportH()) == 0) {
+                    && prior.style == st && prior.wm == s.writingMode()) {
                 return prior;
             }
-            return new Frame(colSizes, colOff, cw, ch, colGap, rowGap, fg.justifyItems, fg.alignItems, st.facts.rtl, s.writingMode(),
-                    s.viewportW(), s.viewportH(), st);
+            return new Frame(colSizes, colOff, cw, ch, colGap, rowGap, fg.justifyItems, fg.alignItems, st.facts.rtl, s.writingMode(), st);
         }
 
         @Override

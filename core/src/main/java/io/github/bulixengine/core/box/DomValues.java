@@ -2,6 +2,7 @@ package io.github.bulixengine.core.box;
 
 import io.github.bulixengine.core.css.StyleResolver;
 import io.github.bulixengine.core.css.StyleSheet;
+import io.github.bulixengine.core.css.SvgContext;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
 import io.github.bulixengine.core.dom.node.SelectOptions;
@@ -77,13 +78,13 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
      * 決まるので、引き直したときだけ照合し直し、それ以外は前回の値。親の継承する値だけが変わって継承し直した要素は規則を引き直さない。
      * M3d-2）。値が {@code prev} と同じなら {@code prev} を返す（確保しない）。{@code images} はビューの画像の読み方（inline の SVG の要素の
      * マスクの層と {@code <image>} が引く文書の外の画像。{@link ViewImages#externalImage}。null なら {@code data:} の SVG だけ）。{@code sheet} は文書の
-     * 規則（inline の SVG の部分木にも当てる）。
+     * 規則（inline の SVG の部分木にも当てる）、{@code svgContext} は {@code <svg>} の木が文書から受け取る値（木が使うときだけ聞く。M9-9B）。
      */
-    static DomValues of(HtmlNode n, StyleSheet sheet, boolean matched, ViewImages images, DomValues prev) {
+    static DomValues of(HtmlNode n, StyleSheet sheet, boolean matched, ViewImages images, java.util.function.Supplier<SvgContext> svgContext, DomValues prev) {
         if (n.nodeType != NodeType.ELEMENT) return NONE;
         boolean interactive = matched || prev == null ? sheet != null && StyleResolver.hasInteractiveRules(n, sheet) : prev.interactive;
         String text = n.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT) ? SelectOptions.shownLabel(n) : null;
-        SvgSnapshot svg = n.is(io.github.bulixengine.core.dom.element.ElementRole.SVG) ? SvgSnapshot.copyOf(n, sheet,
+        SvgSnapshot svg = n.is(io.github.bulixengine.core.dom.element.ElementRole.SVG) ? SvgSnapshot.copyOf(n, sheet, svgContext,
                 src -> ViewImages.externalImage(images, src), prev != null ? prev.svg : null) : null;
         // 再生の状態は要素が src ごとに持つ実体（無ければここで作る。論理の側の箱の組み立て。M6f-7H-2）
         MediaPlayback media = n.definition().mediaPlayer() && n instanceof io.github.bulixengine.core.dom.node.HtmlElement el ? el.mediaPlayback() : null;

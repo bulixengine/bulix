@@ -42,7 +42,7 @@ public record AnimationTiming(String name, int durationMs, int delayMs, float it
     }
 
     /**
-     * 動かす規則: スタイル {@code v} の名前に付いた、変形の長さを要素の基準で px にした写し（{@link NamedRules}）。付いていなければ文書の規則
+     * 動かす規則: スタイル {@code v} の名前に付いた、要素の値で解いた写し（{@link NamedRules}）。付いていなければ文書の規則
      * {@code document} がそのまま算出値。
      */
     public Keyframes rule(VisualStyle v, java.util.Map<String, Keyframes> document) {

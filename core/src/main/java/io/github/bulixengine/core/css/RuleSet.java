@@ -55,17 +55,11 @@ public final class RuleSet implements Iterable<StyleRule> {
     /** :hover / :active / :focus* を含む規則だけ（要素ごとの照合は全規則でなくこの部分集合を見る）。 */
     StyleRule[] interactiveRules() { return derived().interactive; }
 
-    /** {@code container-type} / {@code container-name} / {@code container} を宣言する規則があるか。 */
-    public boolean declaresContainers() { return (derived().facts & DECLARES_CONTAINERS) != 0; }
-
     /** {@code :has()} を使う規則があるか。 */
     public boolean usesHasSelectors() { return (derived().facts & USES_HAS) != 0; }
 
     /** 兄弟の並び・位置（{@code + ~ :nth-* :empty}）を読む規則があるか。 */
     public boolean usesPositionalSelectors() { return (derived().facts & POSITIONAL) != 0; }
-
-    /** {@code @container} の中の規則があるか。 */
-    public boolean usesContainerQueries() { return (derived().facts & USES_CQ) != 0; }
 
     /**
      * CSS のカウンタを使うか（作者の {@code counter-*} の宣言・UA の {@code counter-*} の宣言が list-item 以外の名前を持つ・値に
@@ -82,11 +76,7 @@ public final class RuleSet implements Iterable<StyleRule> {
     /** {@code @starting-style} の中の規則があるか（前のスタイルの無い要素の遷移の始まりを解き直す。M7-3b）。 */
     public boolean usesStartingStyle() { return (derived().facts & USES_STARTING) != 0; }
 
-    /** {@code text-transform: capitalize} を使うか（語の続きが前の節の文字に依る非局所の依存）。 */
-    public boolean usesCapitalize() { return (derived().facts & USES_CAPITALIZE) != 0; }
-
-    private static final int DECLARES_CONTAINERS = 1, USES_HAS = 1 << 1, POSITIONAL = 1 << 2,
-            USES_CQ = 1 << 3, USES_COUNTERS = 1 << 4, USES_CAPITALIZE = 1 << 5, USES_STARTING = 1 << 6;
+    private static final int USES_HAS = 1, POSITIONAL = 1 << 1, USES_COUNTERS = 1 << 2, USES_STARTING = 1 << 3;
 
     /** 規則から決まる派生の全部（不変）。 */
     private record Derived(RuleIndex index, InvalidationSets invalidation, StyleRule[] interactive, int facts) {}
@@ -104,7 +94,6 @@ public final class RuleSet implements Iterable<StyleRule> {
             Selector selector = rule.parsedSelector();
             if (selector.usesHas()) facts |= USES_HAS;
             if (selector.readsSiblingPosition()) facts |= POSITIONAL;
-            if (!rule.containerQueries.isEmpty()) facts |= USES_CQ;
             if (rule.startingStyle) facts |= USES_STARTING;
             boolean ua = rule.specificity != null && rule.specificity.origin() == StyleSheet.CascadeOrigin.USER_AGENT;
             for (var e : rule.properties.entrySet()) facts |= declarationFacts(e.getKey(), e.getValue(), ua);
@@ -121,16 +110,12 @@ public final class RuleSet implements Iterable<StyleRule> {
 
     private static int declarationFacts(String property, String value, boolean ua) {
         int facts = 0;
-        if (property.equals(CssProperty.CONTAINER_TYPE) || property.equals(CssProperty.CONTAINER_NAME) || property.equals("container")) {
-            facts |= DECLARES_CONTAINERS;
-        }
         if (value == null) return facts;
         if ((property.startsWith("counter-") && (ua ? namesOtherThanListItem(value) : !value.isBlank() && !value.trim().equalsIgnoreCase("none")))
                 || value.contains("counter(") || value.contains("counters(")
                 || property.equals(CssProperty.CONTENT) && quoteKeyword(value)) {
             facts |= USES_COUNTERS;
         }
-        if (property.equals("text-transform") && value.toLowerCase(Locale.ROOT).contains("capitalize")) facts |= USES_CAPITALIZE;
         return facts;
     }
 

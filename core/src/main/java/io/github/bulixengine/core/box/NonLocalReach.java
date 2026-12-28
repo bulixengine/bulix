@@ -3,7 +3,9 @@ package io.github.bulixengine.core.box;
 import io.github.bulixengine.core.css.Directionality;
 import io.github.bulixengine.core.css.InvalidationSets;
 import io.github.bulixengine.core.css.RuleSet;
+import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.StyleSheet;
+import io.github.bulixengine.core.css.model.CssKeywords;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
 
@@ -32,7 +34,11 @@ import java.util.function.Consumer;
  * 値の一部で、集合を作り直したときだけ変わる（M3f-2。以前は規則の版を覚えて比べていた）。
  */
 final class NonLocalReach {
-    private boolean counters, capitalize;
+    private boolean counters;
+    /** 前に全体を組んだとき、生成内容が番号か引用符の深さを読んだか（{@link Counters#asked}。規則の字句に現れない {@code var()} の分）。 */
+    private boolean counted;
+    /** 前回の箱の木に、{@code capitalize} の要素（算出値）があり得るか（{@link #sees}）。 */
+    private boolean capitalize;
     private int has, siblingReach;
     /** 祖先をたどり終えた節（1 回の台帳の読みの間。同じ祖先の列を台帳の件数だけたどらない）。 */
     private final Set<HtmlNode> climbed = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -46,16 +52,30 @@ final class NonLocalReach {
     void read(StyleSheet s) {
         RuleSet rules = s != null ? s.rules() : RuleSet.EMPTY;
         counters = rules.usesCounters();
-        capitalize = rules.usesCapitalize();
         has = rules.usesHasSelectors() ? rules.invalidationSets().hasReach() : 0;
         siblingReach = has != 0 ? rules.invalidationSets().hasSiblingReach() : 0;
     }
 
-    boolean counters() { return counters; }
+    /** 全体を組み始める: 要素の算出値から決める事実を忘れる。 */
+    void begin() {
+        capitalize = false;
+    }
+
+    /**
+     * 箱の木を組む間に、要素の算出スタイルを見る。{@code capitalize} を使うかは宣言の在りかでなく算出値で決める: シートの字句だけを探すと、
+     * {@code style} 属性と {@code var()} の {@code capitalize} を見落とし、前の文字が変わっても古い字が残った（不具合 47。M9-9B）。
+     */
+    void sees(Style style) {
+        capitalize |= style.inherited.textTransform == CssKeywords.TextTransform.CAPITALIZE;
+    }
+
+    void counted(boolean asked) { counted = asked; }
+
+    boolean counters() { return counters || counted; }
 
     /** 台帳の 1 件が、箱の木の全体の解き直しを要する（カウンタ・主語でない {@code :has()} の持ち主）。 */
     boolean wholeTree() {
-        return counters || (has & InvalidationSets.HAS_ELSEWHERE) != 0;
+        return counters() || (has & InvalidationSets.HAS_ELSEWHERE) != 0;
     }
 
     void clear() {

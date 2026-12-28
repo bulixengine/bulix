@@ -162,6 +162,24 @@ class LayoutPaintGuardTest {
         assertBoundary(BoundaryGuards.Guard.UNIT_RESOLVE, "スタイルの段の外で長さの単位を px にしている（算出後の値は px と割合だけ）");
     }
 
+    /** ビューの大きさは使い回しの鍵（{@code ConstraintSpace}・{@code MinMaxContext}）か箱の入力に入れてから使う（M9-9B。不具合 40・42）。 */
+    @Test
+    void theViewSizeReachesLayoutOnlyThroughKeys() throws IOException {
+        assertBoundary(BoundaryGuards.Guard.VIEW_SIZE, "鍵の型を通さずにビューの大きさを読んでいる（ConstraintSpace か箱の入力に入れ、変化は RestyleTargets で知らせる）");
+    }
+
+    /** ビューの大きさの番人は、M9-9B で消した形（使い回しを切る例外の条件・レイアウトの作業域の欄）を数え、引数と鍵の値は数えない。 */
+    @Test
+    void viewSizeGuardCatchesReadersOutsideTheKeys() throws IOException {
+        String compiler = "class J { boolean moved(StyleSource now) { return now.viewportW() != compiledWith.viewportW() || now.viewportH() != compiledWith.viewportH(); } }";
+        String session = "class K { int viewportW; void begin(int viewportW) { this.viewportW = viewportW; }\n"
+                + " float key(ConstraintSpace s) { return s.availableInline + s.percentBlock; /* s.viewportW */ } }";
+        String frame = "class L { boolean same(Frame a, Frame b) { return a.vw == b.vw && a.width() == b.width(); } }";
+        RatchetSupport.withTempSources(Map.of("core/box/J.java", compiler, "core/layout/fragment/K.java", session, "core/layout/fragment/L.java", frame,
+                "core/box/StyleSource.java", compiler), dir -> assertEquals(Map.of("core/box/J.java", 4, "core/layout/fragment/K.java", 1, "core/layout/fragment/L.java", 2),
+                BoundaryGuards.measure(BoundaryGuards.Guard.VIEW_SIZE, dir)));
+    }
+
     /** 型の参照の番人は局所の名前・メソッド参照・org.w3c.dom の口を持ち主の型で数え（節の番号と鍵も。M9-3D）、値の読みでない口は数えない。 */
     @Test
     void classGuardsCountMembersByOwnerType() throws IOException {

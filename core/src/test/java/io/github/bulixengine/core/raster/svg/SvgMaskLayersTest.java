@@ -37,7 +37,7 @@ class SvgMaskLayersTest {
         HtmlNode svg = byId(HtmlParser.parse(html), "t");
         assertNotNull(svg, "id='t' の svg が無い");
         StyleSheet sheet = css == null ? null : CssParser.parse(css, 800);
-        return SvgSnapshot.copyOf(svg, sheet, images, null);
+        return SvgSnapshot.copyOf(svg, sheet, () -> io.github.bulixengine.core.css.SvgContext.image(200, 200, 16, null), images, null);
     }
 
     private static HtmlNode byId(HtmlNode n, String id) {
@@ -173,7 +173,7 @@ class SvgMaskLayersTest {
         String css = "rect{mask-image:url(a.svg),url(a.svg)}";
         SvgSnapshot waiting = snapshot(html, css, url -> null);
         assertTrue(waiting.referencesImages());
-        SvgSnapshot arrived = SvgSnapshot.copyOf(byId(HtmlParser.parse(html), "t"), CssParser.parse(css, 800), IMAGES, waiting);
+        SvgSnapshot arrived = SvgSnapshot.copyOf(byId(HtmlParser.parse(html), "t"), CssParser.parse(css, 800), () -> io.github.bulixengine.core.css.SvgContext.image(200, 200, 16, null), IMAGES, waiting);
         assertNotSame(waiting, arrived);
         assertNotEquals(waiting.signature(), arrived.signature());
         clear(waiting.render(200, 200, 0xFF000000, null, null), 25, 25);

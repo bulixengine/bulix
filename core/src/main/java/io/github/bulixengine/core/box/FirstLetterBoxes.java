@@ -139,7 +139,7 @@ final class FirstLetterBoxes {
         BoxNode tb = new BoxNode(source, ts, BoxNode.Pseudo.FIRST_LETTER, shown, BoxChunk.EMPTY);
         BoxKind kind = letter.facts.floating ? BoxKind.BLOCK : BoxKind.INLINE;
         return new BoxNode(owner, letter, kind, null, new BoxChunk(new BoxNode[]{tb}), BoxNode.Pseudo.FIRST_LETTER, null, null,
-                BoxExtras.images(images), (BoxNode) null);
+                BoxExtras.images(images), source.context & 0x0F, null);
     }
 
     /** 最初の文字の後ろの残り {@code text}（元の文字の箱 {@code source} の写し）。 */

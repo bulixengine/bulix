@@ -8,8 +8,8 @@ import java.util.List;
  */
 public record Keyframes(String name, List<KeyframeBlock> blocks) {
 
-    /** 変形の長さの単位を基準 {@code basis} で px にした規則（名指した要素の算出の段が作る。{@link NamedRules}）。 */
-    Keyframes computed(UnitBasis basis) {
-        return new Keyframes(name, blocks.stream().map(b -> b.computed(basis)).toList());
+    /** 名指した要素 {@code element} の値で解いた規則（要素の算出の段が作る。{@link NamedRules}）。 */
+    Keyframes computed(NamedRules element) {
+        return new Keyframes(name, blocks.stream().map(b -> b.computed(element)).toList());
     }
 }

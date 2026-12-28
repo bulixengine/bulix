@@ -9,7 +9,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 1 ビューのレイアウトの実行文脈（Engine v3 M2a）。書体の解決器・ビューポート・{@link LayoutCache} を持つ。
+ * 1 ビューのレイアウトの実行文脈（Engine v3 M2a）。書体の解決器と {@link LayoutCache} を持つ。ビューポートの大きさは持たない（M9-9B: ここから
+ * 読むと記憶の鍵に残らない。根の制約 {@link FragmentLayout} か、箱の入力 {@link BoxNode#lineBasis} から読む）。
  * 状態はすべてこの実例に閉じ、プロセス共有の表・エポック・{@code ThreadLocal} は持たない。
  */
 public final class LayoutSession {
@@ -18,7 +19,6 @@ public final class LayoutSession {
     private final Map<String, FontFace> faces = new HashMap<>();
     /** 要素の言語が指定されている（非 null）ときの書体表（2 段引きで鍵の文字列を作らない。ビューの寿命に閉じる。M6f-3H）。 */
     private final Map<String, Map<String, FontFace>> langFaces = new HashMap<>();
-    private float viewportW, viewportH;
     /**
      * 今組んでいる流れの書字方向（{@code WritingModes} の定数。M8-2）。箱のスタイルの読み方（{@link BoxGeometry}・{@link LogicalBox}）と、
      * 子へ渡す制約（{@link #space}）の書字方向。書字方向の根の中身を組む間だけ根の書字方向になる（{@link OrthogonalFlow#within}）。
@@ -40,15 +40,6 @@ public final class LayoutSession {
      */
     LayoutFragment.Builder fragment(BoxNode box, ConstraintSpace space, float width, float height) {
         return fragment.start(box, space, width, height);
-    }
-
-    public float viewportW() { return viewportW; }
-
-    public float viewportH() { return viewportH; }
-
-    void viewport(float w, float h) {
-        viewportW = w;
-        viewportH = h;
     }
 
     /** {@code font-family} と言語（{@link io.github.bulixengine.core.css.InheritedStyle#language}）の書体（組ごとに 1 度だけ引く。M6f-3H）。 */

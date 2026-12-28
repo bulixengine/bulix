@@ -46,7 +46,7 @@ final class GridBaselines {
 
     /** 直交する項目か（ベースラインは枠線の箱から合成する。CSS Box Alignment 3 §9.1）。 */
     private static boolean orthogonal(GridItem it, LayoutSession s) {
-        return WritingModes.isVertical(GridSubgrid.ownFlow(it.box)) != WritingModes.isVertical(s.writingMode());
+        return WritingModes.isVertical(WritingModes.flowOf(it.box.style.inherited.writingMode)) != WritingModes.isVertical(s.writingMode());
     }
 
     /**

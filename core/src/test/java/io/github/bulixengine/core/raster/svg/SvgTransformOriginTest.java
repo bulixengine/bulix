@@ -174,8 +174,8 @@ class SvgTransformOriginTest {
      */
     @Test
     void unitLengthsKeepDoublePrecision() {
-        assertEquals(320 / 3.0, SvgUnits.length("80pt", 0, 0), 1e-12);
-        assertEquals(2 * 40 / 3.0, SvgUnits.length("2em", 0, 0, SvgUnits.basis(200, 200, 40 / 3.0)), 1e-12); // 字の大きさ 10pt
+        assertEquals(320 / 3.0, SvgStyle.root(io.github.bulixengine.core.css.SvgContext.image(200, 200, 16, null), java.util.Map.of(), null, 0).length("80pt", 0, 0), 1e-12);
+        assertEquals(2 * 40 / 3.0, SvgUnits.length("2em", 0, 0, () -> io.github.bulixengine.core.css.UnitBasis.of(200, 200, 40 / 3.0, 16)), 1e-12); // 字の大きさ 10pt
         String red = "<rect x='1' y='1' width='104.666666667' height='104.666666667' fill='red'/>";
         Pixmap turned = draw("<svg width='200' height='200'><defs><linearGradient id='g' x2='0%' y2='100%'><stop offset='50%' stop-color='orange'/>"
                 + "<stop offset='50%' stop-color='fuchsia'/></linearGradient></defs>" + red

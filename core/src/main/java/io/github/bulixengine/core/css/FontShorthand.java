@@ -39,7 +39,7 @@ public record FontShorthand(String cssText, float sizePx, int weight, boolean it
                                 @Nullable FontResolver fonts) {
             float size = element != null ? element.inherited.fontSize : DEFAULT_SIZE;
             float rootSize = root != null ? root.inherited.fontSize : ComputedStyle.DEFAULT_FONT_SIZE;
-            float rootLine = root != null ? ValueComputer.lineHeightPx(root.inherited, rootSize) : Float.NaN;
+            float rootLine = root != null ? ValueComputer.lineHeightPx(root.inherited, rootSize) : LengthUnits.normalLineHeight(rootSize);
             ValueComputer.Context ctx = new ValueComputer.Context(element, size, rootSize, viewportW, viewportH, container.width(), container.height(),
                     rootLine, container.vertical(), fonts, element != null ? element.inherited.language : null);
             boolean vertical = element != null && WritingModes.isVertical(WritingModes.flowOf(element.inherited.writingMode));
