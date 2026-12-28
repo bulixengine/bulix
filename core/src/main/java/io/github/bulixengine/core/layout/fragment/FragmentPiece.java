@@ -30,11 +30,11 @@ final class FragmentPiece {
             for (int i = 0; i < kids.n; i++) kids.y[i] = LayoutUnit.snap(kids.y[i] - o - inset);
             flow = kids.flow(f.space);
         }
-        return LayoutFragment.slice(f, new BreakToken(o - origin, resumed, !ends), LayoutUnit.snap(h)).inset(f.insetLeft, inset).flow(flow).lines(ls).placed(oof).build();
+        return LayoutFragment.slice(f, new BreakToken(resumed, !ends), LayoutUnit.snap(h)).inset(f.insetLeft, inset).flow(flow).lines(ls).placed(oof).build();
     }
 
-    /** 高さで切る分けない箱 {@code c}（全体の上端が列の座標 {@code origin}）の、列の座標 {@code [t0, b)} の断片。 */
-    static LayoutFragment leaf(LayoutFragment c, float origin, float t0, float b, boolean resumed, boolean carries, PlacedFragment[] oof) {
-        return LayoutFragment.slice(c, new BreakToken(t0 - origin, resumed, carries), LayoutUnit.snap(Math.max(0, b - t0))).inset(c.insetLeft, 0).placed(oof).build();
+    /** 高さで切る分けない箱 {@code c} の、列の座標 {@code [t0, b)} の断片。 */
+    static LayoutFragment leaf(LayoutFragment c, float t0, float b, boolean resumed, boolean carries, PlacedFragment[] oof) {
+        return LayoutFragment.slice(c, new BreakToken(resumed, carries), LayoutUnit.snap(Math.max(0, b - t0))).inset(c.insetLeft, 0).placed(oof).build();
     }
 }

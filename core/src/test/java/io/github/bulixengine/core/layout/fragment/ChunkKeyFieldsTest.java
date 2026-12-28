@@ -45,15 +45,12 @@ class ChunkKeyFieldsTest {
             FlexRun.class, Set.of("items", "oof", "ordered", "v", "pass1", "sumOuter", "growable", "shrinkable", "shrinkAbove"),
             GridRun.class, Set.of("items", "oof", "spec", "sub", "ordered", "orth", "colDefinite", "rowDefinite", "leadC", "leadR", "defColEnd",
                     "defRowEnd", "autoColSpan", "autoRowSpan"),
-            GridPlaced.class, Set.of("pos", "endLane", "endPos", "endCarry", "nextKey", "maxColEnd", "maxRowEnd"),
+            GridPlaced.class, Set.of("pos", "nextKey", "maxColEnd", "maxRowEnd"),
             GridCols.class, Set.of("agg", "items"));
 
     /** 替えても使い回してよい欄（{@code 型#欄} か、塊の鍵の中の道）と、その理由。 */
     private static final Map<String, String> UNREAD = Map.of(
-            "input.rows.count", "帯が読むのは帯の行の定義だけで、行の数は r1 が持つ（samePattern）",
-            "GridBand.Frame#justifyItems", "比べる欄 style から引ける（M9-9E で欄ごと除く）",
-            "GridBand.Frame#alignItems", "比べる欄 style から引ける（M9-9E で欄ごと除く）",
-            "GridBand.Frame#rtl", "比べる欄 style から引ける（M9-9E で欄ごと除く）");
+            "input.rows.count", "帯が読むのは帯の行の定義だけで、行の数は r1 が持つ（samePattern）");
 
     /**
      * 塊が読んだときだけ比べる型（{@link FlowChunks#enters}。例えば {@code clear} を持つ箱が無い塊は、終わった float を比べない）。替えると断られる場面が
@@ -146,9 +143,12 @@ class ChunkKeyFieldsTest {
         for (Class<?> t : keyTypes()) {
             assertTrue(met.contains(t), "鍵の型 " + Slot.name(t) + " に当たる文書が無い");
             for (Field f : fields(t)) {
-                String name = Slot.name(t) + "#" + f.getName();
-                if (OUTPUTS.getOrDefault(t, Set.of()).contains(f.getName()) || UNREAD.containsKey(name)) continue;
-                if (!refused.containsKey(name)) never.add(name + (kept.containsKey(name) ? "（替えても使い回された）" : "（替える場面が無い）"));
+                if (OUTPUTS.getOrDefault(t, Set.of()).contains(f.getName())) continue;
+                Map<String, Integer> bits = PackedFlags.of(t, f.getName());
+                for (String field : bits.isEmpty() ? Set.of(f.getName()) : bits.keySet()) {
+                    String name = Slot.name(t) + "#" + field;
+                    if (!refused.containsKey(name)) never.add(name + (kept.containsKey(name) ? "（替えても使い回された）" : "（替える場面が無い）"));
+                }
             }
         }
         assertAll(() -> assertEquals("", String.join("\n", never), "替えると断られる場面が 1 つも無い欄"),
@@ -212,18 +212,27 @@ class ChunkKeyFieldsTest {
             at.set().accept(all);
             return;
         }
-        for (Object other : others(held, at.type(), v, root)) {
-            at.set().accept(other);
-            boolean again;
-            try {
-                again = reused.get();
-            } finally {
-                at.set().accept(held);
-            }
-            (again ? kept : refused).merge(at.name(), 1, Integer::sum);
-            if (again && !READ_ONLY_WHEN_USED.contains(at.owner()) && !UNREAD.containsKey(at.name()) && !UNREAD.containsKey(at.path())) {
-                wrong.add(at.name() + " " + where + at.path() + ": " + text(held) + " → " + text(other));
-            }
+        Map<String, Integer> bits = PackedFlags.of(at.owner(), at.field());
+        for (String flag : bits.keySet()) { // 詰めた印は 1 つずつ替える
+            int mask = bits.get(flag), now = (Integer) held, other = Integer.bitCount(mask) == 1 ? now ^ mask : now & ~mask | ((now & mask) == mask ? 0 : (now & mask) + Integer.lowestOneBit(mask));
+            tryOther(new Slot(at.owner(), flag, at.path() + "." + flag, at.type(), at.get(), at.set()), held, other, reused, where);
+        }
+        if (!bits.isEmpty()) return;
+        for (Object other : others(held, at.type(), v, root)) tryOther(at, held, other, reused, where);
+    }
+
+    /** 置き場 {@code at} の値 {@code held} を {@code other} に替えて組み直し、使い回されたかを数えて元へ戻す。 */
+    private void tryOther(Slot at, Object held, Object other, Supplier<Boolean> reused, String where) {
+        at.set().accept(other);
+        boolean again;
+        try {
+            again = reused.get();
+        } finally {
+            at.set().accept(held);
+        }
+        (again ? kept : refused).merge(at.name(), 1, Integer::sum);
+        if (again && !READ_ONLY_WHEN_USED.contains(at.owner()) && !UNREAD.containsKey(at.name()) && !UNREAD.containsKey(at.path())) {
+            wrong.add(at.name() + " " + where + at.path() + ": " + text(held) + " → " + text(other));
         }
     }
 
@@ -293,7 +302,6 @@ class ChunkKeyFieldsTest {
         if (type == Edges.class) return new Edges(1, 2, 3, 4);
         if (type == MinMaxContext.class) return MinMaxContext.of(7);
         if (type == FlowEntry.Passed.class) return new FlowEntry.Passed(1e6f, 1, 2, 3);
-        if (type == FlowEntry.Behind.class) return FlowEntry.Behind.FLOAT;
         if (type == Floats.Breaks.class) return new Floats.Breaks(1, 2, 3);
         if (type == FlowSpans.Span.class) return new FlowSpans.Span(new BoxChunk[]{v.boxRoot.flow.chunk(0)}, new int[]{0}, new int[]{1}, new BoxChunk[0], null);
         if (type == ConstraintSpace.Extras.class) return new ConstraintSpace.Extras(null, null, new Fragmentainer(1, 2, false), null);

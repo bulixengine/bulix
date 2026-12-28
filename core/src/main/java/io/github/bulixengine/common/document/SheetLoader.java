@@ -112,7 +112,22 @@ public final class SheetLoader {
 
     private static final int SHEET_TEMPLATE_MAX = 16;
 
-    private record SheetKey(String userAgent, String user, String author, int rootW, int rootH) {}
+    /**
+     * 雛形の鍵。UA の層は jar に同梱した 1 つの文字列（{@link CssResources}）でプロセスの間変わらないので入れない（M9-9E）。大きさは、解析が
+     * {@code @media} の有効・無効を決めるので要る。比べ方を手で書くのは、最初の頁で必ず呼ばれるから（record の自動の物は、初めて呼ぶと JVM が
+     * クラスを作り、起動が遅くなる）。
+     */
+    private record SheetKey(String user, String author, int rootW, int rootH) {
+        @Override
+        public boolean equals(Object o) {
+            return this == o || o instanceof SheetKey k && rootW == k.rootW && rootH == k.rootH && user.equals(k.user) && author.equals(k.author);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * (31 * (31 * user.hashCode() + author.hashCode()) + rootW) + rootH;
+        }
+    }
 
     private static final java.util.LinkedHashMap<SheetKey, StyleSheet> SHEET_TEMPLATES =
             new java.util.LinkedHashMap<>(32, 0.75f, true) {
@@ -137,11 +152,10 @@ public final class SheetLoader {
     /** {@code userCss} は文脈の語彙の利用者の層の後ろに重ねる利用者の層の CSS（無ければ null）。 */
     public static StyleSheet buildStyleSheet(String userCss, String authorCss, int rootW, int rootH) {
         userCss = userCss(userCss);
-        String ua = userAgentCss();
-        if (uncacheableCss(ua) || uncacheableCss(userCss) || uncacheableCss(authorCss)) {
+        if (uncacheableCss(userAgentCss()) || uncacheableCss(userCss) || uncacheableCss(authorCss)) {
             return parseStyleSheet(userCss, authorCss, rootW, rootH);
         }
-        SheetKey key = new SheetKey(ua, userCss == null ? "" : userCss, authorCss == null ? "" : authorCss, rootW, rootH);
+        SheetKey key = new SheetKey(userCss == null ? "" : userCss, authorCss == null ? "" : authorCss, rootW, rootH);
         StyleSheet template;
         synchronized (SHEET_TEMPLATES) {
             template = SHEET_TEMPLATES.get(key);

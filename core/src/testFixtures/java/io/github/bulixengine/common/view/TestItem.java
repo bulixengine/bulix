@@ -16,7 +16,6 @@ import io.github.bulixengine.core.paint.model.ShaderGradient;
 import io.github.bulixengine.core.paint.model.ShadowShape;
 import io.github.bulixengine.core.paint.model.ItemFigure;
 import io.github.bulixengine.core.paint.model.TextProps;
-import io.github.bulixengine.core.paint.scene.OpItem;
 
 import io.github.bulixengine.core.paint.model.ItemContent;
 
@@ -34,11 +33,10 @@ public record TestItem(
         int transitionDuration, AnimationSpec animDef, ImageFitMode fitMode, long key,
         // メタ
         boolean hasMeta, ClipRect clipRect, Corners borderRadii, CircleBorderSpec circleBorder, RoundedBorderSpec roundedBorder,
-        float fontHeight, float baseline, float originX, float originY, boolean interactiveState,
+        float fontHeight, float baseline, float originX, float originY,
         // 付帯情報
         String parentId, long parentKey, float shadowBlur, ShadowShape shadowShape, ShaderGradient shaderGradient,
         String fontFamily, LayerSpec layer, float skew, boolean relativeOrigin,
-        boolean pointerEventsNone,
         TextProps textProps, ItemFigure figure, io.github.bulixengine.core.paint.model.ObjectPosition objectPosition,
         io.github.bulixengine.core.paint.model.Tiling imageTiling, boolean pixelated
 ) implements PaintItem {
@@ -63,10 +61,9 @@ public record TestItem(
         if (p.hasMeta()) {
             b.meta().clip(composedClip(p)).radii(p.borderRadii()).circle(p.circleBorder()).rounded(p.roundedBorder())
                     .font(p.fontHeight(), p.baseline()).origin(p.originX(), p.originY())
-                    .interactive(p.interactiveState())
                     .parent(p.parentId(), p.parentKey()).shadow(p.shadowBlur(), shiftedShape(p)).gradient(shiftedGradient(p))
                     .fontFamily(p.fontFamily()).layer(p.layer()).skew(p.skew()).relativeOrigin(p.relativeOrigin())
-                    .pointerEventsNone(p instanceof OpItem o && o.pointerEventsNone()).textProps(p.textProps())
+                    .textProps(p.textProps())
                     .figure(p.figure()).objectPosition(p.objectPosition()).imageTiling(shiftedTiling(p)).pixelated(p.pixelated());
         }
         return b.build();
@@ -128,10 +125,10 @@ public record TestItem(
         b.rot = rotate; b.transition = transitionDuration; b.anim = animDef; b.fit = fitMode; b.key = key;
         b.hasMeta = hasMeta; b.clip = clipRect; b.radii = borderRadii; b.circle = circleBorder; b.rounded = roundedBorder;
         b.fontHeight = fontHeight; b.baseline = baseline; b.originX = originX; b.originY = originY;
-        b.interactive = interactiveState; b.parentId = parentId; b.parentKey = parentKey; b.shadowBlur = shadowBlur;
+        b.parentId = parentId; b.parentKey = parentKey; b.shadowBlur = shadowBlur;
         b.shadowShape = shadowShape; b.gradient = shaderGradient; b.fontFamily = fontFamily; b.layer = layer; b.skew = skew;
         b.relativeOrigin = relativeOrigin;
-        b.pointerEventsNone = pointerEventsNone; b.textProps = textProps; b.figure = figure;
+        b.textProps = textProps; b.figure = figure;
         return b;
     }
 
@@ -156,10 +153,10 @@ public record TestItem(
         if (!hasMeta) return "null";
         return "clip=" + clipRect + " radii=" + borderRadii + " circle=" + circleBorder + " rounded=" + roundedBorder
                 + " font=" + fontHeight + "/" + baseline + " origin=" + originX + "," + originY
-                + " interactive=" + interactiveState + " parent=" + parentId + "#" + parentKey + " shadow=" + shadowBlur + "/" + shadowShape
+                + " parent=" + parentId + "#" + parentKey + " shadow=" + shadowBlur + "/" + shadowShape
                 + " gradient=" + shaderGradient + " family=" + fontFamily + " layer=" + layer + " skew=" + skew
                 + " relative=" + relativeOrigin
-                + " pe-none=" + pointerEventsNone + " text=" + textProps + " figure=" + figure;
+                + " text=" + textProps + " figure=" + figure;
     }
 
     @Override
@@ -179,7 +176,7 @@ public record TestItem(
         private AnimationSpec anim = AnimationSpec.NONE;
         private ImageFitMode fit = ImageFitMode.FILL;
         private long key, parentKey;
-        private boolean hasMeta, interactive, relativeOrigin, pointerEventsNone;
+        private boolean hasMeta, relativeOrigin;
         private ClipRect clip;
         private Corners radii;
         private CircleBorderSpec circle;
@@ -237,7 +234,6 @@ public record TestItem(
         }
 
         public Builder origin(float ox, float oy) { meta(); originX = ox; originY = oy; return this; }
-        public Builder interactive(boolean v) { meta(); interactive = v; return this; }
         public Builder parent(String id, long key) { meta(); parentId = id; parentKey = key; return this; }
         public Builder shadow(float blur, ShadowShape shape) { meta(); shadowBlur = blur; shadowShape = shape; return this; }
         public Builder gradient(ShaderGradient v) { meta(); gradient = v; return this; }
@@ -245,8 +241,6 @@ public record TestItem(
         public Builder layer(LayerSpec v) { meta(); layer = v; return this; }
         public Builder skew(float v) { meta(); skew = v; return this; }
         public Builder relativeOrigin(boolean v) { meta(); relativeOrigin = v; return this; }
-
-        public Builder pointerEventsNone(boolean v) { meta(); pointerEventsNone = v; return this; }
 
         /** 文字の型付きの指定（メタの有無に関わらず持てる。無ければ null）。 */
         public Builder textProps(TextProps v) { meta(); textProps = v; return this; }
@@ -265,9 +259,9 @@ public record TestItem(
         public TestItem build() {
             return new TestItem(id, base, type, x, y, w, h, text, color, bg, content, radius, opacity, tx, ty, sx, sy, rot,
                     transition, anim, fit, key,
-                    hasMeta, clip, radii, circle, rounded, fontHeight, baseline, originX, originY, interactive,
+                    hasMeta, clip, radii, circle, rounded, fontHeight, baseline, originX, originY,
                     parentId, parentKey, shadowBlur, shadowShape, gradient, fontFamily, layer, skew, relativeOrigin,
-                    pointerEventsNone, textProps, figure, objectPosition, imageTiling, pixelated);
+                    textProps, figure, objectPosition, imageTiling, pixelated);
         }
     }
 }

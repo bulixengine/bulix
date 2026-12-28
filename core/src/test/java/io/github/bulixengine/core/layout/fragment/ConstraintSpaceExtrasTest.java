@@ -20,18 +20,18 @@ class ConstraintSpaceExtrasTest {
     @Test
     void extrasCompose() {
         Edges edges = new Edges(1, 2, 3, 4);
-        BreakToken token = new BreakToken(20, true, false);
+        BreakToken token = new BreakToken(true, false);
         ConstraintSpace s = base().withBorders(edges).withBreakToken(token);
         assertEquals(edges, s.usedBorders());
         assertEquals(token, s.breakToken());
         // 後から別の欄を足しても、前の欄は消えない
-        assertEquals(edges, s.withBreakToken(new BreakToken(40, true, true)).usedBorders());
+        assertEquals(edges, s.withBreakToken(new BreakToken(true, true)).usedBorders());
         assertEquals(token, s.withBorders(new Edges(0, 0, 0, 0)).breakToken());
     }
 
     @Test
     void clearingTheLastExtraDropsTheBundle() {
-        ConstraintSpace s = base().withBreakToken(new BreakToken(5, false, true));
+        ConstraintSpace s = base().withBreakToken(new BreakToken(false, true));
         ConstraintSpace cleared = s.withBreakToken(null);
         assertNull(cleared.breakToken());
         assertNull(cleared.extras); // 全て無ければ束ごと無い（値等価で素の制約と同じ鍵）
@@ -42,24 +42,24 @@ class ConstraintSpaceExtrasTest {
     @Test
     void everyExtraIsPartOfTheKey() {
         ConstraintSpace plain = base();
-        ConstraintSpace withToken = plain.withBreakToken(new BreakToken(0, false, true));
+        ConstraintSpace withToken = plain.withBreakToken(new BreakToken(false, true));
         ConstraintSpace withEdges = plain.withBorders(new Edges(1, 1, 1, 1));
         assertNotEquals(plain, withToken);
         assertNotEquals(plain, withEdges);
         assertNotEquals(withToken, withEdges);
-        assertNotEquals(withToken, plain.withBreakToken(new BreakToken(0, true, false)));
-        assertEquals(withToken, plain.withBreakToken(new BreakToken(0, false, true)));
+        assertNotEquals(withToken, plain.withBreakToken(new BreakToken(true, false)));
+        assertEquals(withToken, plain.withBreakToken(new BreakToken(false, true)));
     }
 
     @Test
     void sameExtrasReturnTheSameInstance() {
-        ConstraintSpace s = base().withBreakToken(new BreakToken(7, false, true));
-        assertSame(s, s.withBreakToken(new BreakToken(7, false, true)));
+        ConstraintSpace s = base().withBreakToken(new BreakToken(false, true));
+        assertSame(s, s.withBreakToken(new BreakToken(false, true)));
     }
 
     @Test
     void otherDerivationsCarryTheExtras() {
-        BreakToken token = new BreakToken(7, true, true);
+        BreakToken token = new BreakToken(true, true);
         ConstraintSpace s = base().withBreakToken(token);
         assertEquals(token, s.withAvailableWidth(50).breakToken());
         assertEquals(token, s.withExclusions(Floats.Space.EMPTY).breakToken());
@@ -68,8 +68,8 @@ class ConstraintSpaceExtrasTest {
 
     @Test
     void breakTokenTellsSlicesFromWholes() {
-        assertTrue(new BreakToken(0, true, false).isSlice());
-        assertTrue(new BreakToken(0, false, true).isSlice());
-        assertTrue(!new BreakToken(0, false, false).isSlice());
+        assertTrue(new BreakToken(true, false).isSlice());
+        assertTrue(new BreakToken(false, true).isSlice());
+        assertTrue(!new BreakToken(false, false).isSlice());
     }
 }

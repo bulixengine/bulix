@@ -47,7 +47,6 @@ final class GridChunks extends ChunkPriors<GridCols, GridBand.Input> {
     private float[] chunkY;
     private float contentH, innerH;
     private GridBand one;
-    private float[] colOff;
 
     /**
      * 項目を集めて置き、列の寄与を求める。{@code cw} / {@code ch} は % と {@code auto-fill} の基準（不定なら NaN）、{@code colCtx} は列の寄与の
@@ -83,7 +82,7 @@ final class GridChunks extends ChunkPriors<GridCols, GridBand.Input> {
 
         // 要約: 同じ塊・同じ文脈なら前回のもの
         GridBand.Input prevIn = prevKey();
-        GridRun.Context ctx = GridRun.Context.of(colT, rowT, explicitC, explicitR, FieldsetLegend.of(node), s.writingMode(),
+        GridRun.Context ctx = GridRun.Context.of(colT, rowT, explicitC, explicitR, FieldsetLegend.of(node),
                 prevCount() > 0 ? prevRun(0).placed.run.ctx : null);
         GridRun[] rs = new GridRun[nc];
         boolean ordered = false, colDef = false, rowDef = false;
@@ -92,7 +91,7 @@ final class GridChunks extends ChunkPriors<GridCols, GridBand.Input> {
             BoxChunk c = node.flow.chunk(k);
             int i = priorRun(k);
             GridRun pr = i >= 0 ? prevRun(i).placed.run : null;
-            GridRun r = pr != null && pr.reusableFor(c, ctx) ? pr : GridRun.build(c, ctx, colT, rowT);
+            GridRun r = pr != null && pr.reusableFor(c, ctx) ? pr : GridRun.build(c, ctx, colT, rowT, s.writingMode());
             rs[k] = r;
             ordered |= r.ordered;
             if (r.colDefinite) {
@@ -131,7 +130,7 @@ final class GridChunks extends ChunkPriors<GridCols, GridBand.Input> {
         GridPlaced[] placed;
         if (keyed) {
             placed = new GridPlaced[nc];
-            GridPlaced.Key key = GridPlaced.first(leadC, leadR, Math.max(1, fixedCount), columnFlow);
+            GridPlaced.Key key = GridPlaced.first(columnFlow ? leadR : leadC, Math.max(1, fixedCount), columnFlow);
             for (int k = 0; k < nc; k++) {
                 int i = priorRun(k);
                 GridPlaced pp = i >= 0 ? prevRun(i).placed : null;
@@ -174,7 +173,7 @@ final class GridChunks extends ChunkPriors<GridCols, GridBand.Input> {
         boolean allFixed = rowDefs.all(GridTracks.Kind.FIXED, true);
         float effGap = allFixed ? GridTracks.distributedGap(rowDefs, rowGap, colCtx != null ? colCtx.availableBlockSize : Float.NaN, fg.alignContent,
                 fg.alignContentOverflow == OverflowPosition.SAFE) : rowGap;
-        GridCols.Key ck = GridCols.Key.of(contribute ? colCtx : null, rowDefs, effGap, allFixed, prevIn != null && prevIn.runCount() > 0 ? prevIn.run(0).key : null);
+        GridCols.Key ck = GridCols.Key.of(contribute ? colCtx : null, rowDefs, effGap, prevIn != null && prevIn.runCount() > 0 ? prevIn.run(0).key : null);
         GridCols.RowArea area = null;
         cols = new GridCols[placed.length];
         for (int k = 0; k < placed.length; k++) {
@@ -237,10 +236,10 @@ final class GridChunks extends ChunkPriors<GridCols, GridBand.Input> {
      */
     void layout(float[] colSizes, float[] colOff, DoubleUnaryOperator inner, float edgeT, float subEdges) {
         grid.colSizes = colSizes;
-        this.colOff = colOff;
+        grid.colOff = colOff;
         FlexGridStyle fg = st.flexGrid;
         GridBand.Input prevIn = prevKey();
-        GridBand.Frame frame = GridBand.Frame.of(colSizes, colOff, cw, ch, grid.colGap, grid.rowGap, st, s, prevIn != null ? prevIn.frame : null);
+        GridBand.Frame frame = GridBand.Frame.of(colSizes, cw, ch, st, prevIn != null ? prevIn.frame : null);
         GridTracks.Defs rowDefs = (GridTracks.Defs) grid.rowDefs;
         boolean bands = keyed && !columnFlow && Float.isNaN(ch) && !anySub && !anyOrth && !rowDefs.any(GridTracks.Kind.FR)
                 && GridTrackList.blockBaseFree(fg.gridTemplateRows) && GridTrackList.blockBaseFree(fg.gridAutoRows);
@@ -255,7 +254,7 @@ final class GridChunks extends ChunkPriors<GridCols, GridBand.Input> {
                 int m = priorAt(bandRun(j));
                 FlowChunk pc = m >= 0 ? prevSegs[m] : null;
                 GridBand.Input pin = key(pc);
-                if (pin != null && pin.same(frame, cols, bandRun(j), bandEnd(j), bandFrom(j), bandTo(j), bandRow(j), bandRowEnd(j), rowDefs, Float.NaN)) {
+                if (pin != null && pin.same(frame, cols, bandRun(j), bandEnd(j), bandFrom(j), bandTo(j), bandRowEnd(j), rowDefs, Float.NaN)) {
                     chunks[j] = pc;
                     sum += pin.height + grid.rowGap;
                     continue;
@@ -288,7 +287,7 @@ final class GridChunks extends ChunkPriors<GridCols, GridBand.Input> {
         FlowChunk pc = prevSegs.length == 1 ? prevSegs[0] : null;
         BoxChunk source = keyed && cols.length > 0 ? runs[0].source : null;
         GridBand.Input pin = key(pc);
-        if (pin != null && pc.source == source && pin.sameButInner(frame, cols, 0, last, 0, to, 0, rowDefs.size(), rowDefs)
+        if (pin != null && pc.source == source && pin.sameButInner(frame, cols, 0, last, 0, to, rowDefs.size(), rowDefs)
                 && Float.compare((float) inner.applyAsDouble(pin.contentH0), pin.inner) == 0 && sub == null && !anySub) {
             chunks[0] = pc;
             contentH = pin.contentH0;
@@ -403,6 +402,4 @@ final class GridChunks extends ChunkPriors<GridCols, GridBand.Input> {
 
     /** 全体で解いた内側の高さ（帯に分けた容器は内容の高さ）。 */
     float innerH() { return innerH; }
-
-    float[] colOff() { return colOff; }
 }

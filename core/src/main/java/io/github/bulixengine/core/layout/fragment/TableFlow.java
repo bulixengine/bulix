@@ -177,7 +177,7 @@ final class TableFlow implements FormattingEngine {
         float specH = bs.auto() ? bs.ratio() : bs.fixed();
         float rowW = Math.max(0, contentW - 2 * w.hs);
         TableBand.Input base = new TableBand.Input(colX, w.hs, w.vs, 0, rowW, space.percentHeightBase, st.facts.rtl,
-                !Float.isNaN(specH) || !Float.isNaN(space.fixedHeight), s.writingMode(), null, null);
+                !Float.isNaN(specH) || !Float.isNaN(space.fixedHeight), null, null);
         Bands bands = new Bands(w, base, priors, s);
         int visible = bands.visible();
         float gridH = visible > 0 ? w.vs + bands.height() : 0; // 潰れた行は高さも前後の border-spacing も持たない

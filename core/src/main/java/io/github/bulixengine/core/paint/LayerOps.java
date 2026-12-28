@@ -63,7 +63,7 @@ public final class LayerOps implements SceneEmitter.OpsSource {
     @Override
     public AnimationSpec textColorAnimation(BoxPaint box) {
         // 箱の命令を作るとき（BoxItemPainter#drawPlacedBox）と同じ値で引き、読んだ結果を使う（読むのは文字色だけなので、大きさと背景色は効かない）
-        return painter.anim.parseAnimationDef(box.style, Transform2D.refW(box), Transform2D.refH(box), box.style.typed().inheritedPaint.color,
+        return painter.anim.parseAnimationDef(box.style, Transform2D.refW(box), Transform2D.refH(box),
                 box.style.typed().backgroundColor()).withChannels(AnimationSpec.CH_COLOR);
     }
 }

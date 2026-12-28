@@ -39,7 +39,7 @@ final class LayerImagePainter {
     }
 
     private static RenderMeta layerMeta(ClipRect clip, Corners radii, float fontHVal, float ox, float oy) {
-        return new RenderMeta(clip, radii, null, fontHVal, ox, oy, false);
+        return new RenderMeta(clip, radii, null, fontHVal, ox, oy);
     }
 
     /**
@@ -220,7 +220,7 @@ final class LayerImagePainter {
         if (raster == null) return;
         scratchImageEvents.copyFrom(events);
         ItemProps itemEvents = scratchImageEvents.content(raster);
-        RenderMeta meta = new RenderMeta(clip, null, null, fontHVal, ox, oy, false);
+        RenderMeta meta = new RenderMeta(clip, null, null, fontHVal, ox, oy);
         addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, bx + seen[0], by + seen[1], seen[2], seen[3], "",
                 0, 0, itemEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, meta, PaintSupport.partKey(box, PaintParts.maskTile(layer, 0)));
     }
@@ -242,7 +242,7 @@ final class LayerImagePainter {
         List<BorderImage.Cell> cells = BorderImage.cells(box.style, size[0], size[1], bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box),
                 new float[]{bounds.bT(box), bounds.bR(box), bounds.bB(box), bounds.bL(box)});
         if (cells.isEmpty()) return false;
-        RenderMeta meta = new RenderMeta(clip, null, null, fontHVal, ox, oy, false);
+        RenderMeta meta = new RenderMeta(clip, null, null, fontHVal, ox, oy);
         int part = 0;
         for (BorderImage.Cell c : cells) {
             long biKey = PaintSupport.partKey(box, PaintParts.borderImage(part++));

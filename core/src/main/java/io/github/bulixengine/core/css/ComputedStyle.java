@@ -231,24 +231,6 @@ public final class ComputedStyle {
 
     // ---- 派生スタイル（匿名箱・テキスト・::marker・縦書き軸・::first-line・position-try） ----
 
-    private static final Object KEY_ANON_BLOCK = new Object(), KEY_ANON_INLINE = new Object(),
-            KEY_ANON_INLINE_BLOCK = new Object(), KEY_TEXT_CHILD = new Object();
-    private record DerivedAnonKey(String display) {}
-    private static final class AnonHolder {
-        static final BoxGeomStyle BLOCK = boxWithDisplay("block"), INLINE = boxWithDisplay("inline"),
-                INLINE_BLOCK = boxWithDisplay("inline-block");
-        static BoxGeomStyle boxWithDisplay(String d) {
-            return BoxGeomStyle.of(new StyleReader.Source() {
-                private final SpecifiedValue value = SpecifiedValue.of(CssPropertyIndex.DISPLAY, d);
-                @Override public SpecifiedValue value(int id) { return id == CssPropertyIndex.DISPLAY ? value : null; }
-                @Override public float fontSizePx() { return DEFAULT_FONT_SIZE; }
-                @Override public float rootFontSizePx() { return DEFAULT_FONT_SIZE; }
-            });
-        }
-    }
-
-    public record TextChild(ComputedStyle style, boolean viewportDependent) {}
-
     public ComputedStyle derivedMarker(ComputedStyle declaredMarker) {
         return declaredMarker == null
                 ? paintMemoSelf(DerivedStyles.KEY_MARKER_OWNER, DerivedStyles::markerFromOwner)

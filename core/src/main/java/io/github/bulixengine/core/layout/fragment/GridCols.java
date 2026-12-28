@@ -17,15 +17,17 @@ final class GridCols implements RunInput.Run {
     /**
      * 寄与を決める文脈: 項目の寄与の文脈（容器の高さ）と、領域の高さを見積もる行の定義（全ての行の max が確定した長さのときの間隔。
      * §11.1 の 1）。容器の中で 1 つで、値を比べるのは {@link #of} だけ（塊の寄与とは {@code ==} で比べる）。
+     *
+     * <p>間隔は {@code align-content} で配った後の値で、容器のスタイルからは決まらないので持つ。全ての行の max が確定した長さかは {@code rows} から
+     * 決まるので持たない（M9-9E）。</p>
      */
-    record Key(MinMaxContext ctx, GridTracks.Defs rows, float rowGap, boolean allFixed) {
+    record Key(MinMaxContext ctx, GridTracks.Defs rows, float rowGap) {
         /** この値。前回の値 {@code prior}（無ければ null）と同じならそれを使う。 */
-        static Key of(MinMaxContext ctx, GridTracks.Defs rows, float rowGap, boolean allFixed, Key prior) {
-            if (prior != null && java.util.Objects.equals(prior.ctx, ctx) && prior.rows.same(rows) && Float.compare(prior.rowGap, rowGap) == 0
-                    && prior.allFixed == allFixed) {
+        static Key of(MinMaxContext ctx, GridTracks.Defs rows, float rowGap, Key prior) {
+            if (prior != null && java.util.Objects.equals(prior.ctx, ctx) && prior.rows.same(rows) && Float.compare(prior.rowGap, rowGap) == 0) {
                 return prior;
             }
-            return new Key(ctx, rows, rowGap, allFixed);
+            return new Key(ctx, rows, rowGap);
         }
     }
 

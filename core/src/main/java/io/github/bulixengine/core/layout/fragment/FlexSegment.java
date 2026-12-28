@@ -24,20 +24,25 @@ import java.util.List;
 final class FlexSegment implements FlexStats {
     /**
      * 容器の値（容器の中で 1 つ。値を比べるのは {@link #of} だけで、鍵の中では {@code ==} で比べる）: 区画の手順が読む容器のスタイルのうち、要約の文脈（{@link FlexRun.Context}。内容ボックスの大きさ・向き・折り返し・
-     * 書字方向。鍵は要約を {@code ==} で比べるので文脈も同じ）に無いもの。容器の大きさを持たないので、2 パスで測る容器の前回の値が別のパスの
+     * 揃えの既定。鍵は要約を {@code ==} で比べるので文脈も同じ）に無いもの。容器の大きさを持たないので、2 パスで測る容器の前回の値が別のパスの
      * 断片でも同じ値になり、作り直さない。
+     *
+     * <p>{@code central} は項目を揃えるベースラインが行の中央か（縦書きの {@code text-orientation}。容器のスタイルが決め、項目は別の値を持てる。M9-9E。
+     * 以前は無く、{@code text-orientation} だけが変わると、前のベースラインで置いた区画が残った）。</p>
+     *
+     * <p>将来の鍵（M8-19）: 容器のベースラインの選び方（{@code align-items: last baseline} ほか）を足すなら、ここか揃えの既定に入れる。</p>
      */
-    record Frame(boolean reverse, boolean wrapReverse, boolean rtl, float mainGap, float crossGap, Alignment justify,
+    record Frame(boolean reverse, boolean wrapReverse, boolean rtl, boolean central, float mainGap, float crossGap, Alignment justify,
                  OverflowPosition justifyOverflow) {
         /** 容器の値。前回の値 {@code prior}（無ければ null）と同じならそれを使う。 */
         static Frame of(FlexLines fl, Frame prior) {
             FlexGridStyle fg = fl.style().flexGrid;
             if (prior != null && prior.reverse == fl.reverse() && prior.wrapReverse == fl.wrapReverse() && prior.rtl == fl.rtl()
-                    && Float.compare(prior.mainGap, fl.mainGap()) == 0 && Float.compare(prior.crossGap, fl.crossGap()) == 0
+                    && prior.central == fl.central() && Float.compare(prior.mainGap, fl.mainGap()) == 0 && Float.compare(prior.crossGap, fl.crossGap()) == 0
                     && prior.justify == fg.justifyContent && prior.justifyOverflow == fg.justifyContentOverflow) {
                 return prior;
             }
-            return new Frame(fl.reverse(), fl.wrapReverse(), fl.rtl(), fl.mainGap(), fl.crossGap(), fg.justifyContent, fg.justifyContentOverflow);
+            return new Frame(fl.reverse(), fl.wrapReverse(), fl.rtl(), fl.central(), fl.mainGap(), fl.crossGap(), fg.justifyContent, fg.justifyContentOverflow);
         }
     }
 

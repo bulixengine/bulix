@@ -82,7 +82,7 @@ final class NativeControls {
         int radius = radio ? Math.round(size / 2) : Math.min(NATIVE_CHECKBOX_RADIUS, Math.round(size / 2));
         Corners corners = Corners.all(radius);
         RenderMeta meta = new RenderMeta(baseMeta.clipRect(), corners, null,
-                baseMeta.fontHeight(), baseMeta.originX(), baseMeta.originY(), false);
+                baseMeta.fontHeight(), baseMeta.originX(), baseMeta.originY());
 
         boolean filled = !radio && (checked || mixed);
         // 暗い配色ではチェックの印と、ラジオの輪と点の間が #3b3b3b になる（未確定の横棒は白のまま、未選択の部品は変わらない）
@@ -100,7 +100,7 @@ final class NativeControls {
         int ring = radio ? strong : stateColor;
         RoundedBorderSpec spec = new RoundedBorderSpec(1f, 1f, 1f, 1f, ring, ring, ring, ring);
         RenderMeta ringMeta = new RenderMeta(baseMeta.clipRect(), corners, null,
-                baseMeta.fontHeight(), 0f, baseMeta.originX(), baseMeta.originY(), false, spec);
+                baseMeta.fontHeight(), 0f, baseMeta.originX(), baseMeta.originY(), spec);
         long roundKey = PaintSupport.partKey(box, PaintKeys.PART_BORDER);
         addElement(elements, ElementType.ROUNDED_BORDER, x, y, size, size, "", 0, 0x00000000,
                 passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, ringMeta, roundKey);
@@ -150,7 +150,7 @@ final class NativeControls {
         float ratio = fraction(box);
         ItemFigure figure = rangeShapes(ratio, box.w >= RANGE_THUMB_SIZE, track, fill, edge);
         RenderMeta meta = new RenderMeta(baseMeta.clipRect(), null, null, baseMeta.fontHeight(),
-                baseMeta.originX(), baseMeta.originY(), false);
+                baseMeta.originX(), baseMeta.originY());
         long rangeKey = PaintSupport.partKey(box, PaintKeys.PART_INPUT);
         // 背景は塗らないので、背景色の補間は載せない（項目の色だけが状態の色へ動く）
         addElement(elements, ElementType.RECT, bounds.px(), bounds.py(), box.w, box.h, "", strong, 0x00000000,

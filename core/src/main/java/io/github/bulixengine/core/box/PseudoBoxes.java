@@ -50,7 +50,7 @@ final class PseudoBoxes {
 
     /**
      * 疑似要素 1 つの箱（作らないなら null）。{@code prev} は前回の同じ種類の箱、{@code counters} は文書順の番号と引用符の深さ
-     * （疑似要素自身のカウンタの宣言を当ててから {@code content} を評価する）。{@code flow} は箱を置く流れの書字方向（{@link BoxNode#context}）、
+     * （疑似要素自身のカウンタの宣言を当ててから {@code content} を評価する）。{@code flow} は箱を置く流れの書字方向と縦書きの祖先の印（{@link BoxNode#context}）、
      * {@code item} は持ち主の箱が flex・grid のコンテナか（疑似要素は項目になり、外側の表示型がブロックになる。M7-4c）。{@code resolved} は
      * {@link StyleSource#pseudo} で解いた疑似要素のスタイル（箱を作らないなら null。始まりのスタイルは呼び手が補間の記録へ渡す。M9-4 ④）。
      * {@code images} は画像の固有の大きさの読み方（置換要素と同じ。{@link ReplacedInput#of}）。
@@ -60,21 +60,23 @@ final class PseudoBoxes {
         if (resolved == null) return null;
         Style st = resolved.style();
         counters.apply(null, st, MarkerBoxes.listItem(st));
+        BoxKind kind = BoxKind.of(owner, st, item);
+        int orth = BoxTreeCompiler.writingRoot(st, kind, flow), inside = BoxTreeCompiler.childFlow(orth, flow); // 書字方向の根（要素と同じ規則）
         BoxNode marker = MarkerBoxes.listItem(st) ? MarkerBoxes.build(owner, which.markerOf(), st, prev != null ? prev.marker() : null, styles, counters,
-                counterStyles, counters.ask().value(Counters.LIST_ITEM), flow, images) : null; // 引用符の深さも、中身より先に数える
+                counterStyles, counters.ask().value(Counters.LIST_ITEM), inside, images) : null; // 引用符の深さも、中身より先に数える
         Quotes quotes = new Quotes(owner, which, st, counters, styles.scope());
         Content content = evaluate(st.rare.content, owner, st, quotes, counters, counterStyles);
         quotes.store();
         if (prev != null) st = st.shareEqualGroups(prev.style);
-        BoxKind kind = BoxKind.of(owner, st, item);
         if (kind == BoxKind.NONE || kind == BoxKind.TEXT) return null;
         BoxChildren pk = prev != null && prev.sameIdentity(owner) ? prev.children : BoxChunk.EMPTY;
-        BoxNode[] kids = children(owner, which, st, content, pk, flow, styles, images);
+        BoxNode[] kids = children(owner, which, st, content, pk, inside, styles, images);
         LayerImages layers = LayerImages.of(st, null, null, images, null, prev != null ? prev.extras.images() : null); // 背景の画像の大きさ（要素と同じ）
-        if (same(kids, pk) && prev.style == st && prev.kind == kind && prev.context == flow && prev.marker() == marker
-                && prev.extras.images() == layers) return prev;
-        return new BoxNode(owner, st, kind, null, new BoxChunk(kids), which, null, null, BoxExtras.images(layers).withMarker(marker),
-                flow, prev != null ? prev.layout : null);
+        BoxExtras extras = BoxExtras.of(null, marker, MarkerBoxes.NO_ORDINAL, 0, null, null, null, null, 0, null, layers, null,
+                BoxTreeCompiler.lineBasis(orth, styles), prev != null ? prev.extras : null);
+        if (same(kids, pk) && prev.style == st && prev.kind == kind && prev.context == flow && prev.orthogonal == orth && prev.extras == extras) return prev;
+        return new BoxNode(owner, st, kind, null, new BoxChunk(kids), which, null, null, extras, null, flow, orth, DomValues.NONE, false,
+                prev != null ? prev.layout : null);
     }
 
     /**

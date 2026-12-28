@@ -291,7 +291,7 @@ public final class ImageFetcher {
         if (stale(e, argb)) {
             start(e, argb, store.executor(), false, () -> {
                 if (SharedImage.shows(e.content, argb, width, height)) e.loaded = argb; // 新しい配列でも画素は同じ: 写し直さず、描き直しも頼まない
-                else hold(e, argb, SharedImage.key(argb, width, height), c -> c.premultiply(argb, width, height), null, e.size);
+                else hold(e, argb, SharedImage.key(argb, width), c -> c.premultiply(argb, width, height), null, e.size);
             });
         }
         SharedImage.Decoded d = e.decoded();

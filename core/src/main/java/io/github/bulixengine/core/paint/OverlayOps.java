@@ -85,7 +85,7 @@ public final class OverlayOps {
     /** 1 行の文字（書体のファミリと {@link io.github.bulixengine.core.paint.model.TextProps}〔言語を含む〕を指定する版。M6f-3H）。 */
     public OverlayOps text(String id, int x, int y, int w, int h, String text, int color, float fontHeight,
                            String fontFamily, io.github.bulixengine.core.paint.model.TextProps textProps) {
-        RenderMeta meta = new RenderMeta(null, null, null, fontHeight, 0f, 0f, false);
+        RenderMeta meta = new RenderMeta(null, null, null, fontHeight, 0f, 0f);
         ItemProps props = new ItemProps();
         if (fontFamily != null) props.fontFamily(fontFamily);
         if (textProps != null) props.text(textProps);

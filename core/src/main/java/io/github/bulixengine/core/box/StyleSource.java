@@ -59,7 +59,12 @@ public final class StyleSource {
      */
     public record Resolved(Style style, Style starting, boolean transitionsInherited) {}
 
-    /** 共有の鍵（{@link #sharing}）。 */
+    /**
+     * 共有の鍵（{@link #sharing}）。1 回の組み立ての間だけの記憶なので、その間に変わらない入力は入れない。
+     *
+     * <p>将来の鍵（M9-5 の算出値の共有）: フレームをまたいで持つなら、環境（{@link #env}）・ビューポートの大きさ・字を測る書体の解決も入れる。根の字の大きさと
+     * 根の行の高さは、親のスタイルの継承の群が持つので要らない。</p>
+     */
     private record SharedStyleKey(Style parent, MatchedRules matched, ContainerBox container, String language) {
         @Override
         public boolean equals(Object o) {

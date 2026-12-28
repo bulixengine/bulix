@@ -375,7 +375,6 @@ public final class DrawOpsBuilder {
         private float shadowBlur;
         private ShadowShape shadowShape;
         private ShaderGradient shaderGradient;
-        private boolean pointerEventsNone;
         private float skew;
         private boolean relativeOrigin;
         private String fontFamily;
@@ -392,7 +391,6 @@ public final class DrawOpsBuilder {
             shadowBlur = 0f;
             shadowShape = null;
             shaderGradient = null;
-            pointerEventsNone = false;
             skew = 0f;
             relativeOrigin = false;
             fontFamily = null;
@@ -410,8 +408,6 @@ public final class DrawOpsBuilder {
         public Hints shadow(float blur, ShadowShape shape) { shadowBlur = blur; shadowShape = shape; return this; }
         /** シェーダーで描く多段のグラデーション（無ければ null）。 */
         public Hints shaderGradient(ShaderGradient v) { shaderGradient = v; return this; }
-        /** 算出値の {@code pointer-events: none}。 */
-        public Hints pointerEventsNone(boolean v) { pointerEventsNone = v; return this; }
         /** 錨の静的な skewX（度）。 */
         public Hints skew(float degrees) { skew = degrees; return this; }
         /** 節の錨が自分の位置に原点を移す座標空間を作るか（親相対）。 */
@@ -442,7 +438,6 @@ public final class DrawOpsBuilder {
         float shadowBlur() { return shadowBlur; }
         ShadowShape shadowShape() { return shadowShape; }
         ShaderGradient shaderGradient() { return shaderGradient; }
-        boolean pointerEventsNone() { return pointerEventsNone; }
         float skew() { return skew; }
         boolean relativeOrigin() { return relativeOrigin; }
         String fontFamily() { return fontFamily; }
@@ -463,7 +458,6 @@ public final class DrawOpsBuilder {
             shadowBlur = o.shadowBlur;
             shadowShape = o.shadowShape;
             shaderGradient = o.shaderGradient;
-            pointerEventsNone = o.pointerEventsNone;
             skew = o.skew;
             relativeOrigin = o.relativeOrigin;
             fontFamily = o.fontFamily;
@@ -483,7 +477,7 @@ public final class DrawOpsBuilder {
             if (o == null || o.isEmpty() || e) return e && (o == null || o.isEmpty());
             return parentKey == o.parentKey && java.util.Objects.equals(parentId, o.parentId)
                     && Float.compare(shadowBlur, o.shadowBlur) == 0 && shadowShape == o.shadowShape
-                    && shaderGradient == o.shaderGradient && pointerEventsNone == o.pointerEventsNone
+                    && shaderGradient == o.shaderGradient
                     && Float.compare(skew, o.skew) == 0 && relativeOrigin == o.relativeOrigin
                     && java.util.Objects.equals(fontFamily, o.fontFamily) && java.util.Objects.equals(text, o.text) && figure == o.figure
                     && java.util.Objects.equals(imageTiling, o.imageTiling) && java.util.Objects.equals(objectPosition, o.objectPosition)
@@ -496,7 +490,7 @@ public final class DrawOpsBuilder {
 
         public boolean isEmpty() {
             return parentId == null && parentKey == 0L && shadowBlur == 0f && shadowShape == null && shaderGradient == null
-                    && !pointerEventsNone && skew == 0f
+                    && skew == 0f
                     && !relativeOrigin && fontFamily == null && text == null && figure == null && imageTiling == null
                     && objectPosition == null && !pixelated;
         }

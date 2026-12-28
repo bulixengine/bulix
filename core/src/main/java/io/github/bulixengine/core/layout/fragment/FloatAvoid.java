@@ -33,7 +33,7 @@ final class FloatAvoid {
                                 LayoutSession s) {
         float mT = BoxGeometry.marginTop(child.style, sp.availableWidth, s), y = b.edge(Math.max(0, mT), Math.min(0, mT));
         LayoutFragment f = s.cache().layout(child, sp.withExclusions(exc.at(0, -y)), prev, s);
-        float actual = b.edge(f.topPos, f.topNeg);
+        float actual = b.edge(f.topPos(), f.topNeg());
         if (actual != y) { // 子孫の余白が相殺で抜けて上端が見積もりと違った: 正しい上端の座標で整形し直す
             y = actual;
             f = s.cache().layout(child, sp.withExclusions(exc.at(0, -y)), f, s);

@@ -46,8 +46,8 @@ final class GridFlow implements FormattingEngine {
         int leadC, leadR;
         /** 明示的なグリッドの列・行の数（{@code auto-fit} で潰す前。負の線の番号の基準）。 */
         int explicitC, explicitR;
-        /** 決まったトラックの寸法（サブグリッドの項目へ渡す。決まる前は null）。 */
-        float[] colSizes, rowSizes;
+        /** 決まったトラックの寸法（サブグリッドの項目へ渡す。決まる前は null）と、列の位置（内容ボックスから）。 */
+        float[] colSizes, rowSizes, colOff;
 
         Grid(List<GridItem> items, GridTracks.Template cols, GridTracks.Template rows, List<GridTracks.Def> colDefs,
              List<GridTracks.Def> rowDefs, float colGap, float rowGap) {

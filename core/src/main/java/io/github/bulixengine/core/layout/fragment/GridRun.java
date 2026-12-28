@@ -20,19 +20,23 @@ final class GridRun {
     static final int ORDERED_RUN = 32;
 
     /**
-     * 線の指定を解く容器の文脈: 列・行の線の名前と明示的なトラックの数・legend・書字方向（容器の中で 1 つ。値を比べるのは {@link #of} だけで、
+     * 線の指定を解く容器の文脈: 列・行の線の名前と明示的なトラックの数・legend（容器の中で 1 つ。値を比べるのは {@link #of} だけで、
      * 要約とは {@code ==} で比べる）。
+     *
+     * <p>トラックの数は線の名前の数からは決まらない（{@code grid-template-areas} の名前の無い末尾の列）。{@code legend} は別の塊の子が変わっても
+     * 替わる（{@code <fieldset>} の最初の legend）ので、塊からは決まらない。書字方向は入れない（M9-9E）: 項目の箱が置かれた流れの書字方向を持ち
+     * （{@code BoxNode} の文脈の符号。親の書字方向が変われば箱が替わる）、要約は箱の塊を {@code ==} で比べる。</p>
      */
-    record Context(List<List<String>> colNames, List<List<String>> rowNames, int explicitC, int explicitR, BoxNode legend, int wm) {
+    record Context(List<List<String>> colNames, List<List<String>> rowNames, int explicitC, int explicitR, BoxNode legend) {
         /** 容器の文脈。前回の値 {@code prior}（無ければ null）と同じならそれを使う。 */
-        static Context of(GridTracks.Template cols, GridTracks.Template rows, int explicitC, int explicitR, BoxNode legend, int wm, Context prior) {
-            if (prior != null && prior.explicitC == explicitC && prior.explicitR == explicitR && prior.legend == legend && prior.wm == wm
+        static Context of(GridTracks.Template cols, GridTracks.Template rows, int explicitC, int explicitR, BoxNode legend, Context prior) {
+            if (prior != null && prior.explicitC == explicitC && prior.explicitR == explicitR && prior.legend == legend
                     && prior.colNames.equals(cols.lineNames) && prior.rowNames.equals(rows.lineNames)) {
                 return prior;
             }
             // 線の名前の表は 1 回の整形の作業域だが、名前を足すのは文脈を作る前（テンプレートの展開・領域の名前・サブグリッドの名前）だけで、
             // 後で書き換えないので写さずに持つ
-            return new Context(cols.lineNames, rows.lineNames, explicitC, explicitR, legend, wm);
+            return new Context(cols.lineNames, rows.lineNames, explicitC, explicitR, legend);
         }
     }
 
@@ -55,7 +59,7 @@ final class GridRun {
     /** 明示的なグリッドの前を指す数（前に足す暗黙のトラック）と、確定した始点の終わりの最大・自動の項目のまたぐ数の最大。 */
     final int leadC, leadR, defColEnd, defRowEnd, autoColSpan, autoRowSpan;
 
-    private GridRun(BoxChunk source, Context ctx, BoxNode[] items, BoxNode[] oof, int[] spec, byte[] sub, boolean ordered) {
+    private GridRun(BoxChunk source, Context ctx, BoxNode[] items, BoxNode[] oof, int[] spec, byte[] sub, boolean ordered, boolean orth) {
         this.source = source;
         this.ctx = ctx;
         this.items = items;
@@ -63,9 +67,7 @@ final class GridRun {
         this.spec = spec;
         this.sub = sub;
         this.ordered = ordered;
-        boolean o = false;
-        for (BoxNode k : items) o |= OrthogonalFlow.readsAvailableBlockSize(k, ctx.wm());
-        this.orth = o;
+        this.orth = orth;
         boolean cd = false, rd = false;
         int lc = 0, lr = 0, ce = 0, re = 0, cs = 0, rs = 0;
         for (int i = 0; i < items.length; i++) {
@@ -104,8 +106,11 @@ final class GridRun {
         return source == c && this.ctx == ctx;
     }
 
-    /** 塊 {@code c} の流れの項目・流れの外の子を集め、線の指定を解く（{@code cols}・{@code rows} は線の名前を持つトラックの並び）。 */
-    static GridRun build(BoxChunk c, Context ctx, GridTracks.Template cols, GridTracks.Template rows) {
+    /**
+     * 塊 {@code c} の流れの項目・流れの外の子を集め、線の指定を解く（{@code cols}・{@code rows} は線の名前を持つトラックの並び、{@code wm} は
+     * 容器の流れの書字方向）。
+     */
+    static GridRun build(BoxChunk c, Context ctx, GridTracks.Template cols, GridTracks.Template rows, int wm) {
         List<BoxNode> all = c.hasContents() ? c.toList() : null; // display: contents の子は中身へ展開する
         int size = all != null ? all.size() : c.size(), n = 0, no = 0;
         for (int i = 0; i < size; i++) { // 数えてから詰める
@@ -116,13 +121,14 @@ final class GridRun {
         BoxNode[] items = new BoxNode[n], out = no > 0 ? new BoxNode[no] : null;
         int[] spec = new int[4 * n];
         byte[] sub = null;
-        boolean ordered = false;
+        boolean ordered = false, orth = false;
         for (int i = 0, a = 0, b = 0; i < size; i++) {
             BoxNode k = all != null ? all.get(i) : c.get(i);
             int kind = kind(k, ctx);
             if (kind == OUT) out[b++] = k;
             if (kind != ITEM) continue;
             ordered |= Style.integer(k.style.flexGrid.order, 0) != 0;
+            orth |= OrthogonalFlow.readsAvailableBlockSize(k, wm);
             GridPlacement.Placement p = GridPlacement.Placement.of(k.style);
             int[] cc = GridPlacement.resolveAxis(p.colStart(), p.colEnd(), cols, ctx.explicitC());
             int[] rr = GridPlacement.resolveAxis(p.rowStart(), p.rowEnd(), rows, ctx.explicitR());
@@ -130,14 +136,14 @@ final class GridRun {
             spec[4 * a + COL_SPAN] = cc[1];
             spec[4 * a + ROW] = rr[0];
             spec[4 * a + ROW_SPAN] = rr[1];
-            int sb = (GridSubgrid.subgridded(k, true, ctx.wm()) ? 1 : 0) | (GridSubgrid.subgridded(k, false, ctx.wm()) ? 2 : 0);
+            int sb = (GridSubgrid.subgridded(k, true, wm) ? 1 : 0) | (GridSubgrid.subgridded(k, false, wm) ? 2 : 0);
             if (sb != 0) {
                 if (sub == null) sub = new byte[n];
                 sub[a] = (byte) sb;
             }
             items[a++] = k;
         }
-        return new GridRun(c, ctx, items, out, spec, sub, ordered);
+        return new GridRun(c, ctx, items, out, spec, sub, ordered, orth);
     }
 
     private static final int SKIP = 0, ITEM = 1, OUT = 2;
@@ -177,8 +183,10 @@ final class GridRun {
             BoxNode[] items = new BoxNode[m];
             int[] spec = new int[4 * m];
             byte[] sub = null;
+            boolean orth = false;
             for (int i = 0; i < m; i++) {
                 GridRun src = runs[at[from + i][0]];
+                orth |= src.orth;
                 int j = at[from + i][1];
                 items[i] = src.items[j];
                 System.arraycopy(src.spec, 4 * j, spec, 4 * i, 4);
@@ -187,7 +195,7 @@ final class GridRun {
                     sub[i] = src.sub[j];
                 }
             }
-            outRuns[p] = new GridRun(null, ctx, items, p == 0 && !oof.isEmpty() ? oof.toArray(new BoxNode[0]) : null, spec, sub, true);
+            outRuns[p] = new GridRun(null, ctx, items, p == 0 && !oof.isEmpty() ? oof.toArray(new BoxNode[0]) : null, spec, sub, true, orth);
         }
         return outRuns;
     }

@@ -10,7 +10,8 @@ import io.github.bulixengine.core.box.BoxNode;
  * （{@code box == 子 && space.equals(制約)} なら使い回せる）。</p>
  *
  * <p>余白の相殺: 親と相殺できる上下の余白は、正の最大と負の最小の組（margin strut）として外へ出す。
- * 親はこれを兄弟の間・自分の上下と組み合わせる（{@link BlockFlow}）。</p>
+ * 親はこれを兄弟の間・自分の上下と組み合わせる（{@link BlockFlow}）。子の余白と相殺して変わった箱だけが {@link Struts} を持ち、ほかは使った縁
+ * （{@link #edges}）の自分の余白から答える（M9-9E。実文書 9 本の 2,217 個は、全てが自分の余白のままだった）。</p>
  */
 public final class LayoutFragment {
     /** 元の箱（匿名のインラインの塊は null）。 */
@@ -21,8 +22,8 @@ public final class LayoutFragment {
     public final float width, height;
     /** ブロックの流れでの左の余白（auto の中央寄せを解いた後）。 */
     public final float marginLeft;
-    /** 外へ出す上・下の余白（正の最大・負の最小）。親と相殺しない箱では自分の余白だけ。 */
-    public final float topPos, topNeg, bottomPos, bottomNeg;
+    /** 外へ出す上・下の余白のうち、自分の余白（{@link #edges}）と違うもの。同じなら null。 */
+    private final Struts struts;
     /**
      * 使った縁（余白・枠線・パディング。{@link #space} の書字方向の論理の辺）。余白の左は {@link #marginLeft}。枠線を重ねる表とセルは重ねて決めた枠線を、
      * 切り出した断片は切り口の無い縁を持つ。行・行グループは持たない。書字方向の根の外の断片は余白だけを持つ（ほかは中の断片）。
@@ -64,12 +65,10 @@ public final class LayoutFragment {
         width = b.width;
         height = b.height;
         marginLeft = b.marginLeft;
-        topPos = b.topPos;
-        topNeg = b.topNeg;
-        bottomPos = b.bottomPos;
-        bottomNeg = b.bottomNeg;
         edges = b.edges;
         assert edges != null : "箱の断片は使った縁を決める: " + box;
+        struts = b.topPos == Math.max(0, edges.mT()) && b.topNeg == Math.min(0, edges.mT()) && b.bottomPos == Math.max(0, edges.mB())
+                && b.bottomNeg == Math.min(0, edges.mB()) ? null : new Struts(b.topPos, b.topNeg, b.bottomPos, b.bottomNeg);
         insetLeft = b.insetLeft;
         insetTop = b.insetTop;
         collapseThrough = b.collapseThrough;
@@ -93,6 +92,29 @@ public final class LayoutFragment {
         }
     }
 
+    /** 子の余白と相殺した後の、外へ出す上・下の余白（正の最大と負の最小）。 */
+    private record Struts(float topPos, float topNeg, float bottomPos, float bottomNeg) {}
+
+    /** 外へ出す上の余白の、正の最大。親と相殺しない箱では自分の余白だけ（下の 3 つも同じ）。 */
+    float topPos() {
+        return struts != null ? struts.topPos : Math.max(0, edges.mT());
+    }
+
+    /** 外へ出す上の余白の、負の最小。 */
+    float topNeg() {
+        return struts != null ? struts.topNeg : Math.min(0, edges.mT());
+    }
+
+    /** 外へ出す下の余白の、正の最大。 */
+    float bottomPos() {
+        return struts != null ? struts.bottomPos : Math.max(0, edges.mB());
+    }
+
+    /** 外へ出す下の余白の、負の最小。 */
+    float bottomNeg() {
+        return struts != null ? struts.bottomNeg : Math.min(0, edges.mB());
+    }
+
     /**
      * 箱 {@code box}（匿名の塊は null）を制約 {@code space} で組んだ、大きさ {@code width} × {@code height} の断片を作り始める。箱を整形する
      * 道は、作業域を使い回す {@link LayoutSession#fragment} で始める（ここは段組の切り出しなど、数の少ない所の口）。
@@ -110,10 +132,7 @@ public final class LayoutFragment {
     Builder with(ConstraintSpace s) {
         Builder b = of(box, s, width, height);
         b.marginLeft = marginLeft;
-        b.topPos = topPos;
-        b.topNeg = topNeg;
-        b.bottomPos = bottomPos;
-        b.bottomNeg = bottomNeg;
+        b.topMargin(topPos(), topNeg()).bottomMargin(bottomPos(), bottomNeg());
         b.edges = edges;
         b.insetLeft = insetLeft;
         b.insetTop = insetTop;

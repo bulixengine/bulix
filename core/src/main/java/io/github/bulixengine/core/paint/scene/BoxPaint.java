@@ -85,7 +85,6 @@ public final class BoxPaint {
     public float textBaseline() { return source.textBaseline(); }
     public boolean collapsesBorders() { return source.collapsesBorders(); }
     public boolean isEmptyCellHidden() { return source.isEmptyCellHidden(); }
-    public boolean interactive() { return (flags & SceneLayer.FLAG_INTERACTIVE) != 0; }
     /** 自分の節（錨）を出す（{@link SceneLayer#FLAG_HAS_NODE}）。 */
     public boolean hasNode() { return (flags & SceneLayer.FLAG_HAS_NODE) != 0; }
     /** 断片の座標がこの箱自身からか（{@link SceneLayer#runsFromSelf}）。 */

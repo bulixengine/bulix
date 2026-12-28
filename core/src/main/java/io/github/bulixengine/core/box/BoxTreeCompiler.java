@@ -464,7 +464,7 @@ public final class BoxTreeCompiler {
                 // 子が flex・grid の項目か（疑似要素も項目。M7-4c）
                 int item = itemOf(kind, flow);
                 if (pseudos && MarkerBoxes.listItem(style)) marker = redoPseudo ? marker(n, style, usable ? prev.marker() : null, inside) : prev.marker();
-                if (pseudos) before = redoPseudo ? pseudo(BoxNode.Pseudo.BEFORE, n, style, usable ? prev : null, inside, item != 0) : prev.pseudoChild(BoxNode.Pseudo.BEFORE);
+                if (pseudos) before = redoPseudo ? pseudo(BoxNode.Pseudo.BEFORE, n, style, usable ? prev : null, childContext & ~ITEM, item != 0) : prev.pseudoChild(BoxNode.Pseudo.BEFORE);
                 if (contextMoved) kidsRestyle = true;
                 if (deep > 0) kidsRestyle = true;
                 if (kidsRestyle && (deep > 0 || contextMoved)) childChange = ParentChange.EVERYTHING;
@@ -483,7 +483,7 @@ public final class BoxTreeCompiler {
                         stats.rebuiltBoxes += rebuilt[0];
                     }
                 }
-                if (pseudos) after = redoPseudo ? pseudo(BoxNode.Pseudo.AFTER, n, style, usable ? prev : null, inside, item != 0) : prev.pseudoChild(BoxNode.Pseudo.AFTER);
+                if (pseudos) after = redoPseudo ? pseudo(BoxNode.Pseudo.AFTER, n, style, usable ? prev : null, childContext & ~ITEM, item != 0) : prev.pseudoChild(BoxNode.Pseudo.AFTER);
                 if (pseudos && firstLineContainer(kind)) { // ::first-line（値を持つ部品の中身には当てない。値が前回と同じなら前回の参照）
                     firstLine = redoPseudo || !usable ? styles.firstLine(n, style) : prev.firstLine();
                     if (usable && firstLine != null) firstLine = firstLine.shareEqualGroups(prev.firstLine());
@@ -548,8 +548,8 @@ public final class BoxTreeCompiler {
 
     /**
      * 書字方向 {@code context} の流れ（文脈の符号の下位 4 ビット）に置かれた要素の書字方向の根の符号（{@link BoxNode#orthogonal}。根でなければ 0）。
-     * 根は座標の写し方（{@link WritingModes#coordinates}）が流れと違うブロックコンテナ・flex・grid・表の箱（CSS Writing Modes 4 §3.1。置換要素と
-     * 疑似要素は根にならない）。絶対・固定位置の箱は包含ブロックが親の流れの外（書字方向の違う祖先）にあり得るので、縦書きが関わる
+     * 根は書字方向が流れと違うブロックコンテナ・flex・grid・表の箱（CSS Writing Modes 4 §3.1。置換要素は根にならない）。
+     * 座標の写し方が同じ {@code vertical-rl} と {@code sideways-rl} も分ける（字の向きが違う。M9-9E。以前は根にせず、親の向きで字を組んだ）。絶対・固定位置の箱は包含ブロックが親の流れの外（書字方向の違う祖先）にあり得るので、縦書きが関わる
      * なら（自分が縦書きか、縦書きの流れの祖先がある {@link #VERTICAL_ABOVE}）流れと同じ写し方でも根の候補にする（組むときの書字方向と
      * 比べて受け持つかを決めるのは {@code OrthogonalFlow#adapts}）。M8-5 ③: 以前は自分が縦書きの箱だけで、縦書きの包含ブロックの中に
      * 横書きの親を挟んで置いた横書きの絶対位置の箱は根にならず、縦書きの軸で組まれていた（作り直しでも誤り）。
@@ -557,8 +557,14 @@ public final class BoxTreeCompiler {
     private static int writingRoot(HtmlNode n, Style style, BoxKind kind, int context) {
         if (n.nodeType != NodeType.ELEMENT || n.isPseudoNode() || !rootCandidate(kind)) return 0;
         if (n.definition().atomic()) return 0; // 置換要素・部品は根にならない
+        return writingRoot(style, kind, context);
+    }
+
+    /** {@link #writingRoot(HtmlNode, Style, BoxKind, int)} の、中身を持つ箱の規則（疑似要素も同じ。M9-9E。以前は疑似要素に {@code writing-mode} が効かなかった）。 */
+    static int writingRoot(Style style, BoxKind kind, int context) {
+        if (!rootCandidate(kind)) return 0;
         int own = WritingModes.flowOf(style.inherited.writingMode), flow = context & 0x0F;
-        if (WritingModes.coordinates(own) != WritingModes.coordinates(flow)) return BoxNode.WRITING_ROOT | own;
+        if (own != flow) return BoxNode.WRITING_ROOT | own;
         var pos = style.box.position;
         boolean positioned = pos == io.github.bulixengine.core.css.model.Position.ABSOLUTE
                 || pos == io.github.bulixengine.core.css.model.Position.FIXED;
@@ -591,7 +597,7 @@ public final class BoxTreeCompiler {
     }
 
     /** 根の符号 {@code orth}・文脈 {@code context} の箱の子を置く流れの書字方向（根は自分の書字方向、他は置かれた流れのまま）。 */
-    private static int childFlow(int orth, int context) {
+    static int childFlow(int orth, int context) {
         return orth != 0 ? orth & 0x0F : context & 0x0F;
     }
 
@@ -623,7 +629,7 @@ public final class BoxTreeCompiler {
         return b;
     }
 
-    /** 疑似要素 {@code which} の箱。{@code flow} は箱を置く流れの書字方向、{@code item} は持ち主の箱が flex・grid のコンテナ（疑似要素が項目）か（M7-4c）。 */
+    /** 疑似要素 {@code which} の箱。{@code flow} は箱を置く流れの書字方向と縦書きの祖先の印（{@link #childContext}）、{@code item} は持ち主の箱が flex・grid のコンテナ（疑似要素が項目）か（M7-4c）。 */
     private BoxNode pseudo(BoxNode.Pseudo which, HtmlNode owner, Style style, BoxNode prevOwner, int flow, boolean item) {
         BoxNode prev = prevOwner != null ? prevOwner.pseudoChild(which) : null;
         StyleSource.Resolved resolved = styles.pseudo(owner, style, which == BoxNode.Pseudo.AFTER, prev != null ? prev.style : null);

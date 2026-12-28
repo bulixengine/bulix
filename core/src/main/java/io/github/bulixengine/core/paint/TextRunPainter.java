@@ -128,7 +128,6 @@ final class TextRunPainter {
             BoxDecorations.Shadow sh = shadows.get(i);
             if ((sh.color() >>> 24) == 0) continue;
             ItemProps shadowEvents = events.copy();
-            shadowEvents.pointerEventsNone();
             boolean blurred = sh.blur() > 0f;
             if (blurred) {
                 int anchorPart = owner.fragIds.getAndIncrement();
@@ -137,7 +136,6 @@ final class TextRunPainter {
                 ItemProps anchorEvents = new ItemProps();
                 String ownerId = events.parentId();
                 if (ownerId != null) anchorEvents.parentId(ownerId);
-                anchorEvents.pointerEventsNone();
                 addLineElement(elements, ElementType.NODE, x, y, w, h, "", 0, 0, anchorEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0,
                         AnimationSpec.NONE, meta, baseline, anchorKey, -1);
                 int at = elements.lastEntry();
@@ -192,7 +190,7 @@ final class TextRunPainter {
     }
 
     private static RenderMeta textMeta(ClipRect clipRect, float fontHeight, float originX, float originY) {
-        return new RenderMeta(clipRect, null, null, fontHeight, originX, originY, false);
+        return new RenderMeta(clipRect, null, null, fontHeight, originX, originY);
     }
 
     /**

@@ -10,7 +10,6 @@ import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.LengthResolver;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.model.AnimationSpec;
-import io.github.bulixengine.core.css.model.CssKeywords;
 import io.github.bulixengine.core.css.Keyframes;
 import io.github.bulixengine.core.paint.BoxDecorationPainter.BorderSpec;
 import io.github.bulixengine.core.paint.model.ClipRect;
@@ -132,7 +131,6 @@ final class BoxItemPainter {
         else elements.originNode(hasOriginNode);
         elements.clipText = true;
         ItemProps textEvents = ItemProps.parent(box.key());
-        textEvents.pointerEventsNone();
         // マスクは不透明度だけを読むが、描画器は字の色の明るさで縁の被覆率を補正する（GlyphBitmap#withTextContrast）。見える色（背景色。
         // 無ければ黒）の不透明な色で描き、同じ色の字を直に描いたときと同じ縁にする（白で描くと明るい字の補正で縁が濃くなった）
         int bg = box.style.typed().backgroundColor();
@@ -177,8 +175,8 @@ final class BoxItemPainter {
     boolean suppressTextShadow() { return suppressTextShadow; }
 
     private static RenderMeta meta(ClipRect clipRect, Corners borderRadii, float fontHeight,
-                                   float originX, float originY, boolean interactiveState) {
-        return new RenderMeta(clipRect, borderRadii, null, fontHeight, originX, originY, interactiveState);
+                                   float originX, float originY) {
+        return new RenderMeta(clipRect, borderRadii, null, fontHeight, originX, originY);
     }
 
     /**
@@ -268,12 +266,11 @@ final class BoxItemPainter {
             oy = tr.originY();
         }
 
-        AnimationSpec animDef = anim.parseAnimationDef(box.style, Transform2D.refW(box), Transform2D.refH(box), color, bgColor);
+        AnimationSpec animDef = anim.parseAnimationDef(box.style, Transform2D.refW(box), Transform2D.refH(box), bgColor);
         AnimationSpec colorBgAnim = animDef.isEmpty() ? AnimationSpec.NONE : animDef.withChannels(AnimationSpec.CH_COLOR | AnimationSpec.CH_BG_COLOR);
         int transDur = transitionMs(box.style);
         elements.backgroundMoves = (animDef.animatedChannels() & AnimationSpec.CH_BG_COLOR) != 0
                 || transDur > 0 && TransitionStarts.startingFor(TransitionStarts.of(st), AnimationSpec.CH_BG_COLOR, null, st) != null;
-        boolean interactive = box.interactive();
 
         ItemProps anchorEvents = scratchAnchorProps.reset();
         if (parentId != null) anchorEvents.parentId(parentId);
@@ -283,13 +280,10 @@ final class BoxItemPainter {
         // 以前は 16 倍した「倍率」を渡し、描画側が 12 で割るという二重の換算だった。
         float fontHVal = Math.max(1.0f, st.inherited.fontSize);
 
-        boolean pointerEventsNone = st.inheritedPaint.pointerEvents == CssKeywords.PointerEvents.NONE;
-        if (pointerEventsNone) anchorEvents.pointerEventsNone();
-
         boolean useRel = ownNode;
         if (useRel) anchorEvents.relativeOrigin();
         ClipRect normalizedClip = clipRect;
-        RenderMeta anchorMeta = meta(normalizedClip, radii, fontHVal, ox, oy, interactive);
+        RenderMeta anchorMeta = meta(normalizedClip, radii, fontHVal, ox, oy);
         long nodeKey = PaintSupport.partKey(box, PaintKeys.PART_NODE);
         long savedOrigin = elements.saveOrigin();
         elements.originNode(hasOriginNode);
@@ -304,7 +298,6 @@ final class BoxItemPainter {
             if (useRel) elements.originSelf();
 
             ItemProps partsEvents = ItemProps.populateForParts(scratchPartsProps, box, id);
-            if (pointerEventsNone) partsEvents.pointerEventsNone();
             if (box.def.role() == ElementRole.TEXT) {
                 // 祖先の文字色のアニメーションは祖先を読むので、組み立てで解く（M3b-4a）
                 AnimationSpec own = animDef.withChannels(AnimationSpec.CH_COLOR);
@@ -314,19 +307,14 @@ final class BoxItemPainter {
                 return;
             }
             ItemProps passiveBorderEvents = ItemProps.populateForPassiveBorder(scratchPassiveProps, id, nodeKey);
-            // 何が壊れていたか: 以前は pointer-events を部品に載せていなかったので、ヒットテストの
-            // pointer-events: none の判定は常に偽だった
-            if (pointerEventsNone) {
-                passiveBorderEvents.pointerEventsNone();
-            }
 
             if (box.runs.runCount() > 0 && box.def.fragmented() && !PaintSupport.atomicInline(box)) {
-                decor.drawInlineFragments(elements, box, id, color, bgColor, rawRadii, normalizedClip, fontHVal, ox, oy, interactive,
+                decor.drawInlineFragments(elements, box, id, color, bgColor, rawRadii, normalizedClip, fontHVal, ox, oy,
                         partsEvents, passiveBorderEvents, transDur, colorBgAnim);
                 return;
             }
 
-            RenderMeta baseMeta = meta(normalizedClip, radii, fontHVal, ox, oy, interactive);
+            RenderMeta baseMeta = meta(normalizedClip, radii, fontHVal, ox, oy);
 
             List<BoxDecorations.Shadow> shadows = BoxDecorations.shadows(st.visual.boxShadow, color);
             decor.drawOuterShadows(elements, box, id, shadows, radii, normalizedClip, fontHVal, ox, oy);
@@ -334,7 +322,7 @@ final class BoxItemPainter {
             BorderSpec border = decor.parseBorderSpec(box, rawRadii, radii, color);
             RenderMeta innerMeta = border.innerRadii().equals(radii)
                     ? baseMeta
-                    : meta(normalizedClip, border.innerRadii(), fontHVal, ox, oy, interactive);
+                    : meta(normalizedClip, border.innerRadii(), fontHVal, ox, oy);
 
             switch (box.def.part()) { // 見た目の部品は要素の定義が決める（M9-3C。要素の名前を読まない）
                 case MEDIA -> { // 箱の背景・枠は既定の箱と同じ（背景は枠の箱いっぱい。background-image も）、中身は内容の箱

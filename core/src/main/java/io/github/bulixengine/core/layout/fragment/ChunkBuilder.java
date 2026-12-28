@@ -64,7 +64,7 @@ final class ChunkBuilder {
 
     /** 流れの箱を次の位置に置く（{@code dx} は外の float を避けて右へ寄せる分）。 */
     void add(LayoutFragment f, float dx) {
-        float y = hypothetical(f.topPos, f.topNeg);
+        float y = hypothetical(f.topPos(), f.topNeg());
         // clearance（CSS 2.2 §9.5.2）: clear が無いときの上端が float の下端に届かないので、border の上端を float の下端に置く。親の上へ余白が抜ける間は、
         // 上端がちょうど float の下端でも止まる（余白は float の下端を越えて抜けられない。Chrome と同じ）
         boolean stops = clearY > y || clearY == y && !started && collapseTop;
@@ -82,12 +82,12 @@ final class ChunkBuilder {
                     leadNeg = neg;
                 }
                 started = true;
-                cursor = y - f.topPos - f.topNeg;
+                cursor = y - f.topPos() - f.topNeg();
                 pos = neg = 0;
             }
             clearY = NONE;
-            pos = Math.max(pos, Math.max(f.topPos, f.bottomPos));
-            neg = Math.min(neg, Math.min(f.topNeg, f.bottomNeg));
+            pos = Math.max(pos, Math.max(f.topPos(), f.bottomPos()));
+            neg = Math.min(neg, Math.min(f.topNeg(), f.bottomNeg()));
             if (past && inInline) { // 止まったインラインの中のブロックの余白は、行の箱の中に残る
                 cursor += pos + neg;
                 pos = neg = 0;
@@ -98,8 +98,8 @@ final class ChunkBuilder {
         }
         clearY = NONE;
         if (!started) {
-            leadPos = Math.max(pos, f.topPos);
-            leadNeg = Math.min(neg, f.topNeg);
+            leadPos = Math.max(pos, f.topPos());
+            leadNeg = Math.min(neg, f.topNeg());
         }
         body(f, dx, y);
     }
@@ -111,7 +111,7 @@ final class ChunkBuilder {
      */
     private boolean passes(LayoutFragment f) {
         if (clearY == NONE || inInline || !started && collapseTop) return false;
-        float strut = Math.max(pos, f.topPos) + Math.min(neg, f.topNeg);
+        float strut = Math.max(pos, f.topPos()) + Math.min(neg, f.topNeg());
         limit = Math.max(limit, strut + 1 + Math.max(0, -clearOwn));
         return clearY + depth > strut;
     }
@@ -137,8 +137,8 @@ final class ChunkBuilder {
             }
         }
         cursor = y + f.height;
-        pos = f.bottomPos;
-        neg = f.bottomNeg;
+        pos = f.bottomPos();
+        neg = f.bottomNeg();
         place(f, dx, y);
     }
 

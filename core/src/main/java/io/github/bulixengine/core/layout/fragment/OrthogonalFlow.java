@@ -9,7 +9,7 @@ import io.github.bulixengine.core.kernel.LayoutUnit;
 import java.util.function.Supplier;
 
 /**
- * 書字方向の根（M8-2。CSS Writing Modes 4 §3.1・§7。旧 M2b-5 の包む箱と回転の {@code transform} の代わり）: 座標の写し方が親の内容と違う箱
+ * 書字方向の根（M8-2。CSS Writing Modes 4 §3.1・§7。旧 M2b-5 の包む箱と回転の {@code transform} の代わり）: 書字方向が親の内容と違う箱
  * （{@link BoxNode#orthogonal}。横書きの中の縦書き・縦書きの中の横書き・{@code vertical-rl} の中の {@code vertical-lr} など）の、親の流れと
  * 自分の流れの受け渡し。
  *
@@ -23,7 +23,7 @@ import java.util.function.Supplier;
  *   <li>直交（横書きと縦書き）: 根の行の長さは親が決めたブロックの寸法・指定・包含ブロックの確定したブロックの寸法（親が渡す使える
  *       ブロックの寸法 {@link ConstraintSpace#availableBlockSize}）
  *       ・初期包含ブロックの順（根の整形が自分の幅として決める）。親の軸の幅は {@code F} のブロックの寸法、高さは行の長さ。</li>
- *   <li>平行（縦書きどうしで写し方が違う）: インラインの軸は同じなので、親の制約の寸法をそのまま渡す。</li>
+ *   <li>平行（縦書きどうし）: インラインの軸は同じなので、親の制約の寸法をそのまま渡す。</li>
  * </ul>
  */
 final class OrthogonalFlow implements FormattingEngine {
@@ -31,10 +31,9 @@ final class OrthogonalFlow implements FormattingEngine {
 
     private OrthogonalFlow() { }
 
-    /** 書字方向 {@code wm} の流れに置かれた箱 {@code n} をこの口が受け持つか（書字方向の根で、写し方が {@code wm} と違う）。 */
+    /** 書字方向 {@code wm} の流れに置かれた箱 {@code n} をこの口が受け持つか（書字方向の根で、自分の書字方向が {@code wm} と違う）。 */
     static boolean adapts(BoxNode n, int wm) {
-        return n.orthogonal != 0 && n.kind != BoxKind.NONE
-                && WritingModes.coordinates(wm) != WritingModes.coordinates(ownFlow(n));
+        return n.orthogonal != 0 && n.kind != BoxKind.NONE && wm != ownFlow(n);
     }
 
     /**
@@ -76,7 +75,7 @@ final class OrthogonalFlow implements FormattingEngine {
         boolean orth = WritingModes.orthogonal(outer, own);
         BoxGeometry g = new BoxGeometry(node.style, space.availableWidth, s); // 親の軸の余白
         ConstraintSpace in = innerSpace(node, space, orth, own, space.edgeBase(), s);
-        LayoutFragment pf = prior != null && isOuter(prior) && prior.box == node ? inner(prior) : null;
+        LayoutFragment pf = prior != null && isOuter(prior) ? inner(prior) : null;
         LayoutFragment f = within(own, s, () -> s.cache().layout(node, in, pf, s));
         float w = orth ? f.height : f.width, h = orth ? f.width : f.height;
         float ml = g.mL;

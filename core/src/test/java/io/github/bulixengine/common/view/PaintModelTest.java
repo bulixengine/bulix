@@ -326,19 +326,6 @@ public class PaintModelTest {
     }
 
     @Test
-    public void testPointerEventsNoneIsCarriedOnEveryPart() {
-        Rendered r = render("<div id=\"a\" style=\"pointer-events: none; height: 20px; background-color: rgb(255, 0, 0); border: 1px solid;\">text</div>");
-        List<TestItem> parts = r.elements.stream().filter(e -> "a".equals(e.baseId()) || e.id().startsWith("a_")).toList();
-        assertTrue(parts.size() > 2);
-        for (TestItem e : parts) {
-            assertTrue(e.pointerEventsNone(), "pointer-events が載っていない: " + e.id());
-        }
-        // 子のテキストノードは継承した値を持つ
-        assertTrue(r.elements.stream().filter(e -> e.type() == ElementType.TEXT)
-                .allMatch(e -> e.pointerEventsNone()));
-    }
-
-    @Test
     public void testBoxShadowReadsOffsetSpreadBlurAndInset() {
         List<BoxDecorations.Shadow> shadows = BoxDecorations.shadows(io.github.bulixengine.core.css.ShadowList.parse(
                 "2px 3px 4px 1px rgba(0, 0, 0, 0.5), inset 0 0 0 2px rgb(255, 0, 0), 1px 1px"), 0xFF00FF00);

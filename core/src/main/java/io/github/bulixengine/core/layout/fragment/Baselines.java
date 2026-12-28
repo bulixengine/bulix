@@ -151,7 +151,7 @@ final class Baselines {
                 float b = first ? ch.firstBaseline : ch.lastBaseline;
                 // 最後の組では、ブロック水準のスクロールコンテナの子は中身の行に依らず下の margin の縁（inline-block 自身がスクロールコンテナの
                 // ときと同じ規則を子へ。直交する子は従来どおり飛ぶ。Blink・Gecko と同じ。M8-16 ⑮。WPT CSS2/linebox の baseline-block-with-overflow-001）
-                if (!first && scrollerEdge(box, ch)) b = ch.height + ch.bottomPos - ch.bottomNeg;
+                if (!first && scrollerEdge(box, ch)) b = ch.height + ch.bottomPos() - ch.bottomNeg();
                 if (!Float.isNaN(b)) {
                     return pack(insetTop + flow.y(k, i) + b, ch.box == null ? central : (ch.baselineKinds & bit) != 0);
                 }

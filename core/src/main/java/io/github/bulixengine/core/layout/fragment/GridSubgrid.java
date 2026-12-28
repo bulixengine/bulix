@@ -241,7 +241,7 @@ final class GridSubgrid {
         int wm = s.writingMode(), own = ownFlow(sg.box, wm);
         boolean[] m = map(wm, own, columns);
         boolean inner = m[0], reversed = m[1];
-        boolean sameFlow = WritingModes.coordinates(wm) == WritingModes.coordinates(own);
+        boolean sameFlow = wm == own;
         Tracks t = tracks(sg, parent, wm);
         List<GridItem> items = OrthogonalFlow.within(own, s, () -> {
             GridFlow.Grid g = GridFlow.build(sg.box, Float.NaN, Float.NaN, Float.NaN, s, t);

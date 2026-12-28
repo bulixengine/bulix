@@ -62,4 +62,16 @@ record FreeSpace(float free, float start, int parts, int endIndex, boolean fromE
     private float spread(int k) {
         return parts == 0 ? 0 : LayoutUnit.share(free, parts, k);
     }
+
+    /** 最初のフレームで呼ばれるので手で書く（record の自動の比較は、初めて呼ぶと JVM が比べるためのクラスを作り、起動が遅くなる）。 */
+    @Override
+    public boolean equals(Object o) {
+        return this == o || o instanceof FreeSpace f && Float.compare(free, f.free) == 0 && Float.compare(start, f.start) == 0 && parts == f.parts
+                && endIndex == f.endIndex && fromEnd == f.fromEnd;
+    }
+
+    @Override
+    public int hashCode() {
+        return 31 * (31 * (31 * (31 * Float.hashCode(free) + Float.hashCode(start)) + parts) + endIndex) + Boolean.hashCode(fromEnd);
+    }
 }

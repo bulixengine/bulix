@@ -25,7 +25,6 @@ final class ItemProps {
         private ShadowShape shadowShape;
         private ShaderGradient shaderGradient;
         private boolean shaderGradientLocal;
-        private boolean pointerEventsNone;
         private float skew;
         private boolean relativeOrigin;
         private String fontFamily;
@@ -45,7 +44,6 @@ final class ItemProps {
             this.shadowShape = null;
             this.shaderGradient = null;
             this.shaderGradientLocal = false;
-            this.pointerEventsNone = false;
             this.skew = 0f;
             this.relativeOrigin = false;
             this.fontFamily = null;
@@ -77,7 +75,6 @@ final class ItemProps {
             this.shadowShape = src.shadowShape;
             this.shaderGradient = src.shaderGradient;
             this.shaderGradientLocal = src.shaderGradientLocal;
-            this.pointerEventsNone = src.pointerEventsNone;
             this.skew = src.skew;
             this.relativeOrigin = src.relativeOrigin;
             this.fontFamily = src.fontFamily;
@@ -109,7 +106,6 @@ final class ItemProps {
         void writeHints(DrawOpsBuilder.Hints h) {
             long key = parentKey == 0L && parentId != null && !parentId.isEmpty() ? PaintKeys.keyOf(parentId) : parentKey;
             h.clear().parent(parentId, key).shadow(shadowBlur, shadowShape).shaderGradient(shaderGradient)
-                    .pointerEventsNone(pointerEventsNone)
                     .skew(skew).relativeOrigin(relativeOrigin).fontFamily(fontFamily).text(text).figure(figure).imageTiling(imageTiling)
                     .objectPosition(objectPosition).pixelated(pixelated);
         }
@@ -204,13 +200,6 @@ final class ItemProps {
 
         boolean isShaderGradientLocal() {
             return shaderGradientLocal;
-        }
-
-        ItemProps pointerEventsNone() {
-            if (!this.pointerEventsNone) {
-                this.pointerEventsNone = true;
-            }
-            return this;
         }
 
         ItemProps relativeOrigin() {

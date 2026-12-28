@@ -94,8 +94,8 @@ public final class BoxNode {
      */
     final short context;
     /**
-     * 書字方向の根の符号（M8-2）: 根でなければ 0、根なら {@link #WRITING_ROOT} と自分の書字方向（{@code WritingModes} の定数）。根は座標の
-     * 写し方が親の内容と違うブロックコンテナ・flex・grid・表の箱で（置換要素は根にならない）、自分の書字方向で組まれる
+     * 書字方向の根の符号（M8-2）: 根でなければ 0、根なら {@link #WRITING_ROOT} と自分の書字方向（{@code WritingModes} の定数）。根は書字方向が
+     * 親の内容と違うブロックコンテナ・flex・grid・表の箱で（疑似要素も。置換要素は根にならない）、自分の書字方向で組まれる
      * （{@code OrthogonalFlow}）。
      */
     public final byte orthogonal;

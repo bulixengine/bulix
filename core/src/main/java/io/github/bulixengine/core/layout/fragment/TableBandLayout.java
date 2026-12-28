@@ -100,7 +100,7 @@ final class TableBandLayout {
         above = new float[rows];
         for (int r = 0; r < rows; r++) {
             Style rs = band.rows[r].style;
-            long h = LogicalBox.height(rs, in.wm);
+            long h = LogicalBox.height(rs, s.writingMode());
             if (!band.collapsedRows[r] && BoxGeometry.definite(rs, h, in.pct)) heights[r] = BoxGeometry.len(rs, h, in.pct, s);
         }
         for (int i = 0; i < band.cells.length; i++) {
@@ -147,7 +147,7 @@ final class TableBandLayout {
             boolean definite = in.definite;
             for (int rr = r; !definite && rr < r + band.rowSpan(i); rr++) {
                 Style rs = band.rows[rr].style;
-                definite = BoxGeometry.definite(rs, LogicalBox.height(rs, in.wm), in.pct);
+                definite = BoxGeometry.definite(rs, LogicalBox.height(rs, s.writingMode()), in.pct);
             }
             float ch = cellHeight(i, heights);
             if (!(definite && ch != specified[i]) && (natural[i].oof == null || ch == measured[i])) continue;

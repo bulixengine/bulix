@@ -178,9 +178,6 @@ public class DisplayListGoldenTest {
                     sb.append(']');
                 }
             }
-            if (e.pointerEventsNone()) {
-                sb.append(" pointer-events=none");
-            }
             if (e.layer() != null) {
                 LayerSpec layer = e.layer();
                 sb.append(String.format(Locale.ROOT, " layer=[opacity=%.2f,filters=%d,blend=%s%s]", layer.opacity(),

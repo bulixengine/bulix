@@ -60,7 +60,7 @@ final class FlowChunks {
     private boolean ended;
     /** この塊が流れの中のブロックも行も置いていないか・連なりを組んだか・float を置いたか。 */
     private boolean blank, lines, floated;
-    /** この塊の最後の中身（まだ無ければ null）と、塊の前の中身を見たか（{@link FlowEntry#behind}）。 */
+    /** この塊の最後の中身（まだ無ければ null）と、塊の前の中身を見たか（{@link FlowEntry#BEHIND}）。 */
     private Behind seen;
     private boolean asked;
     /** 今の連なりの最初の行の中身の前の中身。 */
@@ -156,25 +156,30 @@ final class FlowChunks {
         flush();
         FlowEntry in = pc != null && pc.input instanceof FlowEntry e && entered(e, k) ? e // 前回か前の塊と同じ値なら、その物を共有する
                 : previous != null && previous.input instanceof FlowEntry e && entered(e, k) ? e
-                : new FlowEntry(begun, cleared, !begun && collapseTop, pos, neg, b.reach(), placed.from(-y, b.reach()), lines ? node.style : null, lines && first,
-                lines && first ? node.firstLine() : null, asked ? behind : null,
-                b.limit() == Float.NEGATIVE_INFINITY ? null : FlowEntry.Passed.of(b.limit(), placed, insetT, y + insetT), marker, marker != null && central,
+                : new FlowEntry(state() & FlowEntry.read(lines, marker != null, asked), pos, neg, b.reach(), placed.from(-y, b.reach()), lines ? node.style : null,
+                lines && first ? node.firstLine() : null,
+                b.limit() == Float.NEGATIVE_INFINITY ? null : FlowEntry.Passed.of(b.limit(), placed, insetT, y + insetT), marker,
                 !floated ? null : br == null ? Floats.Breaks.NONE : br, spans.span(k));
         return b.build(spans.source(k), pct, in, b.exit(blank, seen, exc.since(before), pc, previous));
     }
 
     /** 組み終えた範囲 {@code k} の {@link FlowEntry} が {@code e} と同じ値か: 入る状態が同じで、塊がその中から読んだものも同じ。 */
     private boolean entered(FlowEntry e, int k) {
-        return Float.compare(e.reach(), b.reach()) == 0 && (e.container() != null) == lines && (e.behind() != null) == asked && (e.breaks() != null) == floated
+        return Float.compare(e.reach(), b.reach()) == 0 && (e.container() != null) == lines && e.asked() == asked && (e.breaks() != null) == floated
                 && Float.compare(e.passed() == null ? Float.NEGATIVE_INFINITY : e.passed().limit(), b.limit()) == 0 && enters(e, k);
+    }
+
+    /** 今の状態の印（{@link FlowEntry#state} の、読まない分を落とす前）。 */
+    private int state() {
+        return (begun ? FlowEntry.STARTED : collapseTop ? FlowEntry.COLLAPSE_TOP : 0) | (cleared ? FlowEntry.CLEARED : 0) | (first ? FlowEntry.FIRST : 0)
+                | (central ? FlowEntry.CENTRAL : 0) | behind.bits();
     }
 
     /** 範囲 {@code k} の塊に入る今の状態が {@code e} と同じか（{@link FlowEntry} を作らずに比べる）。 */
     private boolean enters(FlowEntry e, int k) {
-        return e.started() == begun && e.cleared() == cleared && (begun || e.collapseTop() == collapseTop) && Float.compare(e.pos(), pos) == 0
-                && Float.compare(e.neg(), neg) == 0 && e.marker() == marker && (marker == null || e.central() == central)
-                && (e.container() == null || e.container() == node.style && e.first() == first && (!first || e.firstLine() == node.firstLine()))
-                && (e.behind() == null || e.behind() == behind) && (e.passed() == null || e.passed().same(placed, insetT, y + insetT)) && spans.same(k, e.span())
+        return ((e.state() ^ state()) & FlowEntry.read(e.container() != null, marker != null, e.asked())) == 0 && Float.compare(e.pos(), pos) == 0
+                && Float.compare(e.neg(), neg) == 0 && e.marker() == marker
+                && (e.container() == null || e.container() == node.style && (!first || e.firstLine() == node.firstLine())) && (e.passed() == null || e.passed().same(placed, insetT, y + insetT)) && spans.same(k, e.span())
                 && (e.breaks() == null || e.breaks().equals(frame == null ? Floats.Breaks.NONE : frame.below(y)))
                 && (placed.isEmpty() ? e.floats().isEmpty() : placed.sameFrom(-y, e.reach(), e.floats(), entering == null ? entering = new Floats.Space.Packed() : entering));
     }

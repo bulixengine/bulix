@@ -45,7 +45,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class CssPropertyContractTest {
     private static final Path EXCEPTIONS = Path.of("core/src/test/resources/property-contract-exceptions.txt");
-    private static final Path PARSING = Path.of("core/src/test/resources/wpt/parsing");
     /** 1 つのプロパティで試す値の数の上限（文書 1 つの要素の数）。 */
     private static final int MAX_VALUES = 24;
 
@@ -54,7 +53,7 @@ class CssPropertyContractTest {
 
     @Test
     void everyPropertyKeepsTheStyleContract() throws IOException {
-        Map<String, Set<String>> values = acceptedValues();
+        Map<String, Set<String>> values = PropertySamples.accepted();
         Set<String> typed = new HashSet<>();
         for (Class<?> g : GROUPS) for (int id : StyleGroupCoverageTest.fieldIds(g).values()) typed.add(ComputedStyle.CssPropertyId.name(id));
         TreeSet<String> violations = new TreeSet<>();
@@ -174,42 +173,5 @@ class CssPropertyContractTest {
 
     private static String escape(String s) {
         return s.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;");
-    }
-
-    /** プロパティごとの、WPT の構文と算出値の合格の件の値（受理されると分かっている値）。 */
-    private static Map<String, Set<String>> acceptedValues() throws IOException {
-        Set<String> passing = new HashSet<>();
-        for (String line : Files.readAllLines(PARSING.resolve("parsing-passing.txt"), StandardCharsets.UTF_8)) {
-            if (!line.isBlank() && !line.startsWith("#")) passing.add(line.trim());
-        }
-        Map<String, Integer> ordinal = new HashMap<>();
-        Map<String, Set<String>> out = new HashMap<>();
-        for (String line : Files.readAllLines(PARSING.resolve("cases.tsv"), StandardCharsets.UTF_8)) {
-            if (line.isEmpty() || line.startsWith("#")) continue;
-            String[] f = line.split("\t", -1);
-            String file = unescape(f[1]);
-            String id = file + "#" + (ordinal.merge(file, 1, Integer::sum) - 1);
-            String kind = f[2];
-            if (!(kind.equals("valid") || kind.equals("computed")) || !passing.contains(id)) continue;
-            String prop = unescape(f[3]), value = unescape(f[4]);
-            if (PropertyRegistry.get(prop) == null || value.contains("\n")) continue;
-            out.computeIfAbsent(prop, k -> new LinkedHashSet<>()).add(value);
-        }
-        return out;
-    }
-
-    private static String unescape(String s) {
-        if (s.indexOf('\\') < 0) return s;
-        StringBuilder sb = new StringBuilder(s.length());
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == '\\' && i + 1 < s.length()) {
-                char e = s.charAt(++i);
-                sb.append(e == 't' ? '\t' : e == 'n' ? '\n' : e);
-            } else {
-                sb.append(c);
-            }
-        }
-        return sb.toString();
     }
 }

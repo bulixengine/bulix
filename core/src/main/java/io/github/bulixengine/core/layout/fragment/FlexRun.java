@@ -21,15 +21,21 @@ final class FlexRun implements RunInput.Run {
     /** 並べ替えた順の区切り（{@code order} を使う容器）。 */
     static final int ORDERED_RUN = 32;
 
-    /** 項目の値を決める容器の文脈（容器の中で 1 つ。値を比べるのは {@link #of} だけで、要約とは {@code ==} で比べる）。 */
-    record Context(float cw, float ch, boolean row, boolean wrap, Alignment alignItems, BoxNode legend, int wm) {
+    /**
+     * 項目の値を決める容器の文脈（容器の中で 1 つ。値を比べるのは {@link #of} だけで、要約とは {@code ==} で比べる）: 内容ボックスの大きさ・主軸の向き・
+     * 折り返すか（1 行の容器だけが、行の大きさを決める前に項目を伸ばせる）・揃えの既定（同じ理由）・legend。
+     *
+     * <p>{@code legend} は別の塊の子が変わっても替わる（{@code <fieldset>} の最初の legend）ので、塊からは決まらない。書字方向は入れない（M9-9E）: 項目の
+     * 箱が置かれた流れの書字方向を持ち（{@code BoxNode} の文脈の符号。親の書字方向が変われば箱が替わる）、要約は箱の塊を {@code ==} で比べる。</p>
+     */
+    record Context(float cw, float ch, boolean row, boolean wrap, Alignment alignItems, BoxNode legend) {
         /** 容器の文脈。前回の値 {@code prior}（無ければ null）と同じならそれを使う。 */
-        static Context of(FlexLines fl, Alignment alignItems, BoxNode legend, LayoutSession s, Context prior) {
+        static Context of(FlexLines fl, Alignment alignItems, BoxNode legend, Context prior) {
             if (prior != null && Float.compare(prior.cw, fl.cw()) == 0 && Float.compare(prior.ch, fl.ch()) == 0 && prior.row == fl.row()
-                    && prior.wrap == fl.wrap() && prior.alignItems == alignItems && prior.legend == legend && prior.wm == s.writingMode()) {
+                    && prior.wrap == fl.wrap() && prior.alignItems == alignItems && prior.legend == legend) {
                 return prior;
             }
-            return new Context(fl.cw(), fl.ch(), fl.row(), fl.wrap(), alignItems, legend, s.writingMode());
+            return new Context(fl.cw(), fl.ch(), fl.row(), fl.wrap(), alignItems, legend);
         }
     }
 

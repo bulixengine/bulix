@@ -486,6 +486,7 @@ GraalJS は `dev` の試験だけで使い、配布物に入れない。
 8. **Java の API は 4 つの部品の組み合わせで足す**（[§1.3](#api-style)）　標準の部品は公開 API だけで作る。
 9. **依存は配布物に入れない**　JavaScript のエンジン・Node・Chrome・JavaFX・Python・Jazzer・見本の動画を使う検証は、全てを持つ枝 `dev` に置く。
 10. **HTML と CSS に機能のための独自の印を足さない**　3D も、映す窓 `<viewport-3d>` だけを登録する。
+11. **機能を足したら、必ず鍵を見直す**　本書の全ての段で、[本編の §2.3 の手順](ENGINE_REARCHITECTURE_PLAN.md#key-review) を実装の後に行う。鍵か前提が変わったら、全件の取り直しと、鍵の扱いの変更を検討する。
 
 <a id="references"></a>
 

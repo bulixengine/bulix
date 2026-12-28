@@ -208,6 +208,26 @@ class SceneHitTestTest {
         assertEquals("under", hitKey(SceneHitTest.hitTest(c.scene, ctx, 75, 75)));
     }
 
+    /**
+     * 箱の部品（枠線・背景・文字・影・placeholder・マスク）は、どれも箱と同じ答えになる: {@code pointer-events: none} の箱はどの部品の上でも下の要素に
+     * 当たり、placeholder とマスクの部品の上は持ち主に当たる。当たり判定は層だけを読む（以前は描画の命令の 1 つずつにも印を載せた。M9-9E）。
+     */
+    @Test
+    void everyPartAnswersAsItsBox() {
+        Compiled c = new Compiled(
+                "<button id='under' style='position:absolute;left:0;top:0;width:200px;height:60px'></button>"
+                        + "<div id='pe' style='position:absolute;left:10px;top:10px;width:100px;height:30px;pointer-events:none;border:5px solid;background:#f00;"
+                        + "text-shadow:0 2px 2px #000'>text <b>child</b></div>"
+                        + "<input id='in' placeholder='hello world' style='position:absolute;left:0;top:80px;width:120px;height:24px'>"
+                        + "<div id='m' style='position:absolute;left:0;top:120px;width:120px;height:40px;background:#0f0;mask-image:linear-gradient(#000,transparent)'></div>", W, H);
+        SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H));
+        for (int[] p : new int[][]{{12, 25}, {60, 12}, {100, 40}, {20, 22}, {50, 22}}) { // 左の枠線・上の枠線・背景・文字・子の文字
+            assertEquals("under", hitKey(SceneHitTest.hitTest(c.scene, ctx, p[0], p[1])), "(" + p[0] + ", " + p[1] + ")");
+        }
+        assertEquals("in", hitKey(SceneHitTest.hitTest(c.scene, ctx, 20, 92)));
+        assertEquals("m", hitKey(SceneHitTest.hitTest(c.scene, ctx, 60, 155)));
+    }
+
     @Test
     void scrollbarsAndScrollbarWidthNone() {
         Compiled c = new Compiled(

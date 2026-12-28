@@ -87,7 +87,7 @@ class PaintDomValuesTest {
         List<TestItem> fresh = TestItems.of(scene, PropertyTrees.of(ui.scrollState().offsets(), w, h), doc.sheet.keyframes);
         List<TestItem> inc = TestItems.of(sv.ui());
         for (int i = 0; i < Math.min(inc.size(), fresh.size()); i++) {
-            if (!inc.get(i).equals(fresh.get(i)) || inc.get(i).interactiveState() != fresh.get(i).interactiveState()) {
+            if (!inc.get(i).equals(fresh.get(i))) {
                 throw new AssertionError(what + " #" + i + "\n  ゼロから: " + fresh.get(i) + "\n  増分:     " + inc.get(i));
             }
         }

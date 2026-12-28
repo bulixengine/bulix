@@ -31,7 +31,7 @@
 030: [test_input] NODE rect=[427,27,255,25] color=#FFF8FAFC bg=#FF0F172A radii=[6,6,6,6]
 031: [test_input_b_round] ROUNDED_BORDER rect=[427,27,255,25] radii=[6,6,6,6] roundedBorder=[w=1.0,1.0,1.0,1.0,c=#FF475569,#FF475569,#FF475569,#FF475569]
 032: [test_input_input] RECT rect=[428,28,253,23] color=#FFF8FAFC bg=#FF0F172A r=6 radii=[5,5,5,5] block=FIELD
-033: [test_input_ph] TEXT rect=[432,28,253,23] color=#FFAAAAAA text="Search headphones, keyboards, laptops..." radii=[5,5,5,5] pointer-events=none
+033: [test_input_ph] TEXT rect=[432,28,253,23] color=#FFAAAAAA text="Search headphones, keyboards, laptops..." radii=[5,5,5,5]
 034: [~56] NODE rect=[688,28,83,24] color=#FFFFFFFF bg=#FF3B82F6 radii=[6,6,6,6]
 035: [~56_bg] RECT rect=[688,28,83,24] color=#FFFFFFFF bg=#FF3B82F6 r=6 radii=[6,6,6,6]
 036: [~56_b_round] ROUNDED_BORDER rect=[688,28,83,24] radii=[6,6,6,6] roundedBorder=[w=1.0,1.0,1.0,1.0,c=#FF60A5FA,#FF60A5FA,#FF60A5FA,#FF60A5FA]
@@ -57,7 +57,7 @@
 056: [~77] NODE rect=[12,110,190,478] color=#FFF8FAFC bg=#FF1E293B radii=[8,8,8,8]
 057: [~77_bg] RECT rect=[12,110,190,478] color=#FFF8FAFC bg=#FF1E293B r=8 radii=[8,8,8,8]
 058: [~77_b_round] ROUNDED_BORDER rect=[12,110,190,478] radii=[8,8,8,8] roundedBorder=[w=1.0,1.0,1.0,1.0,c=#FF334155,#FF334155,#FF334155,#FF334155]
-059: [~77_scrollc] NODE rect=[12,110,190,478] clip=[13.0,111.2,201.0,587.0] pointer-events=none
+059: [~77_scrollc] NODE rect=[12,110,190,478] clip=[13.0,111.2,201.0,587.0]
 060: [~79] NODE rect=[25,123,164,25] color=#FF38BDF8 clip=[13.0,111.2,201.0,587.0]
 061: [~79_b_bottom] RECT rect=[25,147,164,1] bg=#FF334155 clip=[13.0,111.2,201.0,587.0]
 062: [~t80] NODE rect=[25,123,150,18] color=#FF38BDF8 clip=[13.0,111.2,201.0,587.0]
@@ -159,13 +159,13 @@
 158: [~t175_txt_0] TEXT rect=[55,564,77,19] color=#FFF8FAFC text="In Stock" clip=[13.0,111.2,201.0,587.0]
 159: [~t175_txt_1] TEXT rect=[55,583,91,18] color=#FFF8FAFC text="Items Only" clip=[13.0,111.2,201.0,587.0]
 160: [~77_sb_vt] RECT rect=[195,113,4,472] bg=#33000000 r=2 radii=[2,2,2,2]
-161: [~77_scrollv] NODE rect=[12,110,190,478] pointer-events=none
+161: [~77_scrollv] NODE rect=[12,110,190,478]
 162: [~77_sb_v] RECT rect=[195,113,4,440] bg=#88CCCCCC r=2 radii=[2,2,2,2]
 163: [~181] NODE rect=[214,110,342,478] color=#FFF8FAFC
 164: [~183] NODE rect=[214,110,342,478] color=#FFF8FAFC bg=#FF1E293B radii=[8,8,8,8]
 165: [~183_bg] RECT rect=[214,110,342,478] color=#FFF8FAFC bg=#FF1E293B r=8 radii=[8,8,8,8]
 166: [~183_b_round] ROUNDED_BORDER rect=[214,110,342,478] radii=[8,8,8,8] roundedBorder=[w=1.0,1.0,1.0,1.0,c=#FF334155,#FF334155,#FF334155,#FF334155]
-167: [~183_scrollc] NODE rect=[214,110,342,478] clip=[215.0,111.2,555.0,587.0] pointer-events=none
+167: [~183_scrollc] NODE rect=[214,110,342,478] clip=[215.0,111.2,555.0,587.0]
 168: [~185] NODE rect=[227,123,316,42] color=#FFF8FAFC clip=[215.0,111.2,555.0,587.0]
 169: [~185_b_bottom] RECT rect=[227,164,316,1] bg=#FF334155 clip=[215.0,111.2,555.0,587.0]
 170: [~187] NODE rect=[227,123,179,35] color=#FF38BDF8 clip=[215.0,111.2,555.0,587.0]
@@ -356,13 +356,13 @@
 355: [~t349] NODE rect=[418,595,97,12] color=#FFFFFFFF clip=[215.0,111.2,555.0,587.0]
 356: [~t349_txt_0] TEXT rect=[418,595,97,12] color=#FFFFFFFF text="Add to Cart" clip=[215.0,111.2,555.0,587.0]
 357: [~183_sb_vt] RECT rect=[549,113,4,472] bg=#33000000 r=2 radii=[2,2,2,2]
-358: [~183_scrollv] NODE rect=[214,110,342,478] pointer-events=none
+358: [~183_scrollv] NODE rect=[214,110,342,478]
 359: [~183_sb_v] RECT rect=[549,113,4,428] bg=#88CCCCCC r=2 radii=[2,2,2,2]
 360: [~355] NODE rect=[568,110,220,478] color=#FFF8FAFC
 361: [~357] NODE rect=[568,110,220,478] color=#FFF8FAFC bg=#FF1E293B radii=[8,8,8,8]
 362: [~357_bg] RECT rect=[568,110,220,478] color=#FFF8FAFC bg=#FF1E293B r=8 radii=[8,8,8,8]
 363: [~357_b_round] ROUNDED_BORDER rect=[568,110,220,478] radii=[8,8,8,8] roundedBorder=[w=1.0,1.0,1.0,1.0,c=#FF334155,#FF334155,#FF334155,#FF334155]
-364: [~357_scrollc] NODE rect=[568,110,220,478] clip=[569.0,111.2,787.0,587.0] pointer-events=none
+364: [~357_scrollc] NODE rect=[568,110,220,478] clip=[569.0,111.2,787.0,587.0]
 365: [~359] NODE rect=[581,123,194,42] color=#FF38BDF8 clip=[569.0,111.2,787.0,587.0]
 366: [~359_b_bottom] RECT rect=[581,164,194,1] bg=#FF334155 clip=[569.0,111.2,787.0,587.0]
 367: [~t360] NODE rect=[581,123,167,35] color=#FF38BDF8 clip=[569.0,111.2,787.0,587.0]
@@ -421,7 +421,7 @@
 420: [~412] NODE rect=[581,374,119,25] color=#FFF8FAFC bg=#FF0F172A clip=[569.0,111.2,787.0,587.0] radii=[6,6,6,6]
 421: [~412_b_round] ROUNDED_BORDER rect=[581,374,119,25] clip=[569.0,111.2,787.0,587.0] radii=[6,6,6,6] roundedBorder=[w=1.0,1.0,1.0,1.0,c=#FF475569,#FF475569,#FF475569,#FF475569]
 422: [~412_input] RECT rect=[582,375,117,23] color=#FFF8FAFC bg=#FF0F172A r=6 clip=[569.0,111.2,787.0,587.0] radii=[5,5,5,5] block=FIELD
-423: [~412_ph] TEXT rect=[586,375,117,23] color=#FFAAAAAA text="Promo code (ENDER20)" clip=[569.0,111.2,787.0,587.0] radii=[5,5,5,5] pointer-events=none
+423: [~412_ph] TEXT rect=[586,375,117,23] color=#FFAAAAAA text="Promo code (ENDER20)" clip=[569.0,111.2,787.0,587.0] radii=[5,5,5,5]
 424: [~414] NODE rect=[706,374,69,25] color=#FFF8FAFC bg=#FF334155 clip=[569.0,111.2,787.0,587.0] radii=[6,6,6,6]
 425: [~414_bg] RECT rect=[706,374,69,25] color=#FFF8FAFC bg=#FF334155 r=6 clip=[569.0,111.2,787.0,587.0] radii=[6,6,6,6]
 426: [~414_b_round] ROUNDED_BORDER rect=[706,374,69,25] clip=[569.0,111.2,787.0,587.0] radii=[6,6,6,6] roundedBorder=[w=1.0,1.0,1.0,1.0,c=#FF475569,#FF475569,#FF475569,#FF475569]
@@ -480,5 +480,5 @@
 479: [~t466_txt_0] TEXT rect=[607,672,143,13] color=#FF64748B text="✓ 30-Day Money-Back" clip=[569.0,111.2,787.0,587.0]
 480: [~t466_txt_1] TEXT rect=[644,685,68,14] color=#FF64748B text="Guarantee" clip=[569.0,111.2,787.0,587.0]
 481: [~357_sb_vt] RECT rect=[781,113,4,472] bg=#33000000 r=2 radii=[2,2,2,2]
-482: [~357_scrollv] NODE rect=[568,110,220,478] pointer-events=none
+482: [~357_scrollv] NODE rect=[568,110,220,478]
 483: [~357_sb_v] RECT rect=[781,113,4,375] bg=#88CCCCCC r=2 radii=[2,2,2,2]

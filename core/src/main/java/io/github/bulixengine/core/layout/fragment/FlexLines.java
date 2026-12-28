@@ -28,7 +28,7 @@ import java.util.List;
  */
 final class FlexLines {
     private final Style st;
-    private final boolean row, reverse, wrap, wrapReverse, rtl;
+    private final boolean row, reverse, wrap, wrapReverse, rtl, central;
     /** 内容ボックスの幅・高さ（高さは不定なら NaN）と、高さが不定のときに内容の高さを挟む min / max。 */
     private final float cw, ch, minCH, maxCH;
     private final float mainGap, crossGap;
@@ -45,6 +45,7 @@ final class FlexLines {
         this.wrap = fg.flexWrap == FlexWrap.WRAP || fg.flexWrap == FlexWrap.WRAP_REVERSE;
         this.wrapReverse = fg.flexWrap == FlexWrap.WRAP_REVERSE;
         this.rtl = st.facts.rtl;
+        this.central = Baselines.central(st, s.writingMode());
         this.cw = cw;
         this.ch = ch;
         this.minCH = minCH;
@@ -65,6 +66,9 @@ final class FlexLines {
     boolean wrapReverse() { return wrapReverse; }
 
     boolean rtl() { return rtl; }
+
+    /** 項目を揃えるベースラインが行の中央か（縦書きの容器の {@code text-orientation}）。 */
+    boolean central() { return central; }
 
     float cw() { return cw; }
 
@@ -281,7 +285,7 @@ final class FlexLines {
         for (FlexItem it : line) {
             float outer = it.outerCross(row);
             if (row && it.align == Alignment.BASELINE && !it.autoCross()) {
-                float b = it.mCS + Baselines.item(it.frag, Baselines.central(st, s.writingMode()));
+                float b = it.mCS + Baselines.item(it.frag, central);
                 it.baseline = b;
                 above = Math.max(above, b);
                 below = Math.max(below, outer - b);
@@ -427,7 +431,7 @@ final class FlexLines {
     /** 項目の最初のベースライン（内容ボックスの上端から。容器のベースライン §8.5 の候補）。 */
     float itemBaseline(FlexItem it) {
         float y = row ? it.crossPos : it.mainPos;
-        return y + Baselines.item(it.frag, Baselines.central(st, s.writingMode()));
+        return y + Baselines.item(it.frag, central);
     }
 
     /** {@code direction: rtl} ではインライン軸の始点が右。左から組んだ位置を内容ボックスの中で左右に裏返す（x のみ）。 */

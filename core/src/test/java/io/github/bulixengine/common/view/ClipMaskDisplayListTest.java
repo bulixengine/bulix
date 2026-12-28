@@ -68,7 +68,6 @@ public class ClipMaskDisplayListTest {
         assertTrue(r.elements.indexOf(maskItems.getFirst()) > content, "マスクの項目は中身の後ろ");
         for (TestItem item : maskItems) {
             assertTrue(item.id().startsWith("m_mask"), "マスクの項目の id: " + item.id());
-            assertTrue(item.pointerEventsNone(), "マスクの項目がクリックを受ける: " + item.id());
             assertNotNull(item.shaderGradient(), "グラデーションのマスクはシェーダーで描く");
         }
     }

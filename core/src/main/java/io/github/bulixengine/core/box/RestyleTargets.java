@@ -56,13 +56,23 @@ final class RestyleTargets {
             }
             SvgSnapshot svg = units && b.values != null ? b.values.svg() : null;
             if (svg != null && svg.usesViewport()) boxOnly.accept(b.node);
-            if (b.orthogonal != 0 && b.lineBasis() != BoxTreeCompiler.lineBasis(b.orthogonal, now)) boxOnly.accept(b.node);
+            if (basisMoved(b, now)) boxOnly.accept(b.node);
             BoxChildren kids = b.children;
             for (int c = 0, cn = kids.chunkCount(); c < cn; c++) {
                 BoxChunk ch = kids.chunk(c);
                 for (int i = 0, n = ch.size(); i < n; i++) stack.push(ch.get(i));
             }
         }
+    }
+
+    /** 要素か、その疑似要素の箱が書字方向の根で、行の長さの基準（{@link BoxExtras#lineBasis}）が替わったか。 */
+    private static boolean basisMoved(BoxNode b, StyleSource now) {
+        if (b.orthogonal != 0 && b.lineBasis() != BoxTreeCompiler.lineBasis(b.orthogonal, now)) return true;
+        for (BoxNode.Pseudo which : PSEUDOS) {
+            BoxNode p = b.pseudoChild(which);
+            if (p != null && p.orthogonal != 0 && p.lineBasis() != BoxTreeCompiler.lineBasis(p.orthogonal, now)) return true;
+        }
+        return false;
     }
 
     /** 要素か、その疑似要素の箱（{@link BoxNode#flow} にあり {@code children} には無い。持ち主を解き直すと作り直される）が使うか。 */

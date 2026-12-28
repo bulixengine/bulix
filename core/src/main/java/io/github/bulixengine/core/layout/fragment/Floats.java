@@ -25,6 +25,8 @@ final class Floats {
      * つないだもので、float を足す・子の並びを受け取る・原点を動かすのに矩形を写さない（M8-24。以前は 1 つ足すごとに全部を写し、float を持つ行の
      * 並びが行の数の二乗で重くなった）。節は上端と下端の最大を持ち、見る所より上で終わった並びは中を見ない: 上から積む流れでは、今の位置に掛かる
      * 矩形だけをたどる。
+     *
+     * <p>将来の鍵（機能計画 P5h の {@code shape-outside}）: 行が避ける形は margin-box の矩形では決まらないので、値の等しさ（{@link #equals}）に形を足す。</p>
      */
     static final class Space {
         static final Space EMPTY = new Space(new float[0]);

@@ -53,8 +53,7 @@ final class MetaWords {
     private static final int WORD_FIELDS = (LAYER << 1) - 1;
 
     // ---- 語を持たない真偽の欄 ----
-    static final int INTERACTIVE = 1 << 20;
-    static final int POINTER_NONE = 1 << 21;
+    // 1 << 20・21 は空き（以前の操作できる箱かと pointer-events。描画は読まず、当たり判定は層から答える。M9-9E）
     /** 節の錨が自分の位置に原点を移す（{@code relativeOrigin}）。 */
     static final int RELATIVE_ORIGIN = 1 << 22;
     /** 画像の画素を混ぜない（{@code image-rendering}。M6f-13）。 */
@@ -72,7 +71,7 @@ final class MetaWords {
     static int write(RenderMeta m, DrawOpsBuilder.Hints h, DrawOpsBuilder b, int[] a, int p) {
         if (m == null) m = RenderMeta.EMPTY;
         int start = p;
-        int fl = m.interactiveState() ? INTERACTIVE : 0;
+        int fl = 0;
         a[p + 1] = Float.floatToRawIntBits(m.fontHeight());
         a[p + 2] = Float.floatToRawIntBits(m.baseline());
         a[p + 3] = Float.floatToRawIntBits(m.originX());
@@ -99,7 +98,6 @@ final class MetaWords {
             if (h.figure() != null) { fl |= FIGURE; a[p++] = b.ref(h.figure()); }
             if (h.imageTiling() != null) { fl |= TILING; a[p++] = b.ref(h.imageTiling()); }
             if (h.objectPosition() != null) { fl |= POSITION; a[p++] = b.ref(h.objectPosition()); }
-            if (h.pointerEventsNone()) fl |= POINTER_NONE;
             if (h.relativeOrigin()) fl |= RELATIVE_ORIGIN;
             if (h.pixelated()) fl |= PIXELATED;
         }

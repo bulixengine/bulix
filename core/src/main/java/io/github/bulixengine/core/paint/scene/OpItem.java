@@ -210,7 +210,6 @@ public final class OpItem implements PaintItem {
     @Override public float baseline() { return baseline; }
     @Override public float originX() { return originX; }
     @Override public float originY() { return originY; }
-    @Override public boolean interactiveState() { return (mf & MetaWords.INTERACTIVE) != 0; }
 
     @Override
     public String parentId() {
@@ -255,14 +254,6 @@ public final class OpItem implements PaintItem {
     @Override public float skew() { return (mf & MetaWords.SKEW) != 0 ? skew : 0f; }
     @Override public boolean relativeOrigin() { return (mf & MetaWords.RELATIVE_ORIGIN) != 0; }
     @Override public boolean pixelated() { return (mf & MetaWords.PIXELATED) != 0; }
-
-    /**
-     * 算出値の {@code pointer-events: none} を付帯情報に持つか（描画は読まない。当たり判定はシーンから答える。テストの道具が部品に載ったことを
-     * 確かめるためだけに読む）。
-     */
-    public boolean pointerEventsNone() {
-        return (mf & MetaWords.POINTER_NONE) != 0;
-    }
 
     @Override
     public String toString() {

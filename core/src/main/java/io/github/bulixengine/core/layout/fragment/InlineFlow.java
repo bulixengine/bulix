@@ -46,7 +46,13 @@ public final class InlineFlow {
      */
     record Result(LineFragment[] lines, float height, List<OutOfFlow.Pending> pending, List<LineFloats.Put> floats, Floats.Space space) { }
 
-    /** 1 つの並びの内容: 項目の列と段落の双方向の段（組み直しても区間を替えても同じ。M8-6 ①②）。 */
+    /**
+     * 1 つの並びの内容: 項目の列と段落の双方向の段（組み直しても区間を替えても同じ。M8-6 ①②）。整形のたびに作り、フレームをまたいで持たない。
+     *
+     * <p>将来の鍵（M9-5 の行の前処理の保持）: 語の切り出し・語の幅・改行の分類・書体の選びを持ち越すなら、箱ではなく（文字を編集すると行の箱は必ず替わる）、
+     * 文字の節の文字と、測り方を決める書式（書体・字間と語間・{@code white-space}・改行の規則・言語・書字方向と {@code text-orientation}）を鍵にし、語が
+     * 節の境をまたぐ所は隣の文字と書式も入れる。使える幅は、行を割る段だけの入力なので入れない。</p>
+     */
     record Content(InlineItems items, InlineBidi bidi) {
         /** {@code kids} を内容に持つ容器 {@code container} の分。 */
         static Content of(List<BoxNode> kids, Style container) {

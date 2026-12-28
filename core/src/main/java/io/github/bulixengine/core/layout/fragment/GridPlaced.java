@@ -14,12 +14,17 @@ import java.util.List;
  * それ以外の容器は全ての塊を 1 つの占有表で置き直す（鍵を持たない。{@link #placeAll}）。</p>
  */
 final class GridPlaced {
-    /** 塊の始めの自動配置の状態と、配置を決める容器の値（値等価）。 */
-    record Key(int lane, int pos, int[] carry, int leadC, int leadR, int fixed, boolean columnFlow) {
+    /**
+     * 塊の始めの自動配置の状態（カーソルの lane と位置・はみ出し）と、配置を決める容器の値（値等価）。{@code lead} は伸ばさない方の軸の、明示的なグリッドの
+     * 前に足した暗黙のトラックの数、{@code fixed} はその軸のトラックの数。伸ばす方の軸の数は持たない（M9-9E。鍵のある容器にはその軸の明示の位置が
+     * 無く、前に足すトラックも無い）。
+     *
+     * <p>将来の鍵: 伸ばす方の軸の明示の位置を持つ容器にも鍵を持たせるなら、その軸の数と、先に置いた項目の占有を足す。</p>
+     */
+    record Key(int lane, int pos, int[] carry, int lead, int fixed, boolean columnFlow) {
         @Override
         public boolean equals(Object o) {
-            return o instanceof Key k && lane == k.lane && pos == k.pos && leadC == k.leadC && leadR == k.leadR && fixed == k.fixed
-                    && columnFlow == k.columnFlow && Arrays.equals(carry, k.carry);
+            return o instanceof Key k && lane == k.lane && pos == k.pos && lead == k.lead && fixed == k.fixed && columnFlow == k.columnFlow && Arrays.equals(carry, k.carry);
         }
 
         @Override
@@ -33,23 +38,18 @@ final class GridPlaced {
     final GridRun run;
     /** 項目の位置（4 欄。{@link GridRun#COL}〜{@link GridRun#ROW_SPAN}）。 */
     final int[] pos;
-    /** 配置の鍵（全てを置き直す容器は null）と、終わりのカーソル・はみ出し（次の塊の鍵）。 */
+    /** 配置の鍵（全てを置き直す容器は null）。 */
     final Key key;
-    final int endLane, endPos;
-    final int[] endCarry;
-    /** 次の塊の鍵（鍵を持つ配置だけ。使い回す配置は前回と同じ物を渡す）。 */
+    /** 次の塊の鍵（この塊の終わりのカーソルとはみ出し。鍵を持つ配置だけ。使い回す配置は前回と同じ物を渡す）。 */
     private final Key nextKey;
     /** 項目の列・行の終わりの線の最大（トラックの数）。 */
     final int maxColEnd, maxRowEnd;
 
-    private GridPlaced(GridRun run, int[] pos, Key key, int endLane, int endPos, int[] endCarry) {
+    private GridPlaced(GridRun run, int[] pos, Key key, Key nextKey) {
         this.run = run;
         this.pos = pos;
         this.key = key;
-        this.endLane = endLane;
-        this.endPos = endPos;
-        this.endCarry = endCarry;
-        this.nextKey = key == null ? null : new Key(endLane, endPos, endCarry, key.leadC, key.leadR, key.fixed, key.columnFlow);
+        this.nextKey = nextKey;
         int c = 0, r = 0;
         for (int i = 0; i < run.size(); i++) {
             c = Math.max(c, pos[4 * i + GridRun.COL] + pos[4 * i + GridRun.COL_SPAN]);
@@ -81,8 +81,9 @@ final class GridPlaced {
         int n = run.size();
         int[] pos = new int[4 * n];
         int[] cursor = {key.lane(), key.pos()};
+        int leadC = cf ? 0 : key.lead(), leadR = cf ? key.lead() : 0;
         for (int i = 0; i < n; i++) {
-            shift(run, i, pos, key.leadC(), key.leadR());
+            shift(run, i, pos, leadC, leadR);
             auto(pos, i, occ, cursor, cf, false, key.fixed());
         }
         // 次の塊が見るのはカーソルの lane の位置より先と、後ろの lane（§8.5 の 4 の疎な配置）。そこに掛かる矩形だけを渡す
@@ -94,7 +95,7 @@ final class GridPlaced {
             int p = cf ? pos[4 * i + GridRun.ROW] : pos[4 * i + GridRun.COL], sp = cf ? pos[4 * i + GridRun.ROW_SPAN] : pos[4 * i + GridRun.COL_SPAN];
             m = keep(out, m, lane, ls, p, sp, endLane, endPos);
         }
-        return new GridPlaced(run, pos, key, endLane, endPos, m == 0 ? NO_CARRY : Arrays.copyOf(out, m));
+        return new GridPlaced(run, pos, key, new Key(endLane, endPos, m == 0 ? NO_CARRY : Arrays.copyOf(out, m), key.lead(), key.fixed(), cf));
     }
 
     /** 矩形（lane・lane の数・位置・位置の数）が終わりのカーソルの先に掛かれば {@code out} の {@code m} に足す。 */
@@ -110,8 +111,8 @@ final class GridPlaced {
     }
 
     /** 全ての塊の始めの鍵（カーソルは暗黙のグリッドの先頭）。 */
-    static Key first(int leadC, int leadR, int fixed, boolean columnFlow) {
-        return new Key(0, 0, NO_CARRY, leadC, leadR, fixed, columnFlow);
+    static Key first(int lead, int fixed, boolean columnFlow) {
+        return new Key(0, 0, NO_CARRY, lead, fixed, columnFlow);
     }
 
     /**
@@ -164,7 +165,7 @@ final class GridPlaced {
                 if (p[4 * i + GridRun.COL] != GridPlacement.AUTO && p[4 * i + GridRun.ROW] != GridPlacement.AUTO) continue;
                 auto(p, i, occ, cursor, columnFlow, dense, fixed);
             }
-            out[k] = new GridPlaced(runs[k], p, null, cursor[0], cursor[1], NO_CARRY);
+            out[k] = new GridPlaced(runs[k], p, null, null);
         }
         return out;
     }

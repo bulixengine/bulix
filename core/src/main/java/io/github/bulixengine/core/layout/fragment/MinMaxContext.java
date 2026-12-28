@@ -27,8 +27,9 @@ public final class MinMaxContext {
     /** 親が決めた箱の確定したブロック寸法（border-box。無ければ NaN）。 */
     public final float blockSize;
     /**
-     * 問い合わせた流れの書字方向（M8-2）。書字方向の根だけが記憶の鍵に持つ（同じ根を親の軸で測った寄与と、根の中で自分の軸で測った
-     * 内在サイズ〔{@code width: min-content} など〕を取り違えない）。他の箱では 0。
+     * 問い合わせた流れの書字方向（M8-2）。記憶の鍵に持つのは、箱が自分で持つ書字方向（{@code BoxNode} の文脈の符号）から決まらない箱だけ: 書字方向の根
+     * （同じ根を親の軸で測った寄与と、根の中で自分の軸で測った内在サイズ〔{@code width: min-content} など〕を取り違えない）と、流れの外の箱（包含ブロックの
+     * 書字方向で組む。M9-9E。以前は持たず、包含ブロックの書字方向だけが変わると、位置指定の置換要素に前の軸の幅が残った）。他の箱では 0。
      */
     final int writingMode;
 
@@ -57,13 +58,16 @@ public final class MinMaxContext {
      *   <li>直交フローの根は全ての欄（使えるブロック寸法が行の長さ、確定したブロック寸法が行の長さの上書き）。</li>
      *   <li>ブロックの寸法に % を持つ箱は使えるブロック寸法だけ: % の基準で、置換要素は比で寄与が決まり、他の箱は自分の確定した高さとして
      *       子へ渡す（{@link #forChildren}。部分木の直交フローの根の行の長さになる）。部分木に読む箱が無ければ値は同じで、記憶が外れるだけ。</li>
+     *   <li>流れの外の箱（根でないもの。置換要素）は書字方向（{@link #writingMode}）も。</li>
      *   <li>他の箱は文脈を捨てる（{@link #NONE}）。子へ渡す文脈は自分の固定の高さだけで決まり（{@link #forChildren}）、入ってきた文脈を読まない。</li>
      * </ul>
      */
     MinMaxContext forBox(BoxNode box, int wm) {
         if (box.orthogonal != 0) return wm == writingMode ? this : new MinMaxContext(availableBlockSize, blockSize, wm);
-        if (this == NONE) return NONE;
-        return percentBlockSize(box, wm) ? of(availableBlockSize) : NONE;
+        int flow = box.outOfFlowPositioned() ? wm : 0;
+        if (flow == 0 && this == NONE) return NONE;
+        float base = percentBlockSize(box, wm) ? availableBlockSize : Float.NaN;
+        return flow == 0 ? of(base) : new MinMaxContext(base, Float.NaN, flow);
     }
 
     /** ブロックの寸法（{@code height}・{@code min/max-height}）に % を持つ箱か: % は使えるブロック寸法が基準（CSS Sizing 3 §5.2.1）。 */

@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 画像の中身 1 つ（M9-7。計画書 §2.3）: 描ける形の画素を 1 つだけ持ち、同じ中身を使うビューが分け合う。持ち主は {@link ImageStore}。
  *
- * <p>鍵は、ファイルの中身なら長さと SHA-256 と復号器、ホストの復号済みの画素なら配列の参照と大きさ（{@code SurfaceImage} の約束: 中身を変えたら
+ * <p>鍵は、ファイルの中身なら長さと SHA-256 と復号器、ホストの復号済みの画素なら配列の参照と幅（{@code SurfaceImage} の約束: 中身を変えたら
  * 新しい配列で渡す）。{@code src} は鍵にしない（同じ中身を別の名前で引いても 1 つ、同じ名前の中身が変われば別の物）。画素を手放しても、この実体は
  * 使うビューがある間は残り、復号し直した画素の名前（{@link Pixmap#content}）も同じなので、GPU へは送り直さない。</p>
  */
@@ -41,10 +41,19 @@ final class SharedImage implements ImageContent {
         Decoded run(SharedImage of) throws IOException;
     }
 
+    /**
+     * ファイルの中身の鍵: SHA-256 の 4 語と、要約値だけに頼らないための実際の長さ、復号器。
+     *
+     * <p>将来の鍵（機能計画 P1d ④）: 表示の大きさへ縮めながら復号するなら、同じ中身でも画素が違うので、復号した大きさを足す（中身 {@link ImageContent} で引く GPU の
+     * テクスチャにも同じ区別が要る）。</p>
+     */
     private record FileKey(long a, long b, long c, long d, int length, ImageDecoder decoder) {}
 
-    /** 配列は参照の同一性で比べる（record の等しさ）。 */
-    private record PixelsKey(int[] argb, int width, int height) {}
+    /**
+     * ホストの画素の鍵。配列は参照の同一性で比べる（record の等しさ）。高さは、配列の長さが必ず幅 × 高さなので（{@code SurfaceImage} が照合する）
+     * 持たない（M9-9E）。
+     */
+    private record PixelsKey(int[] argb, int width) {}
 
     final Object key;
     /** 使っているもの（{@link ImageStore} の同期の中で書く）。 */
@@ -90,9 +99,9 @@ final class SharedImage implements ImageContent {
         }
     }
 
-    /** ホストの復号済みの画素の鍵。 */
-    static Object key(int[] argb, int width, int height) {
-        return new PixelsKey(argb, width, height);
+    /** ホストの復号済みの画素（幅 {@code width}）の鍵。 */
+    static Object key(int[] argb, int width) {
+        return new PixelsKey(argb, width);
     }
 
     /**

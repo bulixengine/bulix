@@ -45,7 +45,7 @@ final class FlowSpans {
     private int pieces, count;
     /** {@code skip} のある切れ端（無ければ -1）。どの子が流れに入らないかは塊の外の事実なので、範囲の一部として鍵に入れる。 */
     private int skipAt = -1;
-    /** 分けている所の前の中身（{@link FlowEntry#behind}）。 */
+    /** 分けている所の前の中身（{@link FlowEntry#BEHIND}）。 */
     private Behind behind;
 
     /**

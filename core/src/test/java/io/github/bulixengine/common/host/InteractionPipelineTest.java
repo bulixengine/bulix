@@ -136,22 +136,6 @@ public class InteractionPipelineTest {
     }
 
     @Test
-    @DisplayName("placeholder 要素はクリックを透過するため pointer-events: none であること（LinuxDesktopHtmlTest から移設）")
-    void testPlaceholderHasPointerEventsNone() {
-        String html = "<input id=\"test-input\" placeholder=\"hello\">";
-        Document doc = DocumentLoader.parseDocument(html, "", 854, 480);
-        List<TestItem> items = TestItems.of(FrameRender.document(
-                doc, 854, 480, Map.of(), new ScrollState(),
-                SystemFonts.system().withLocale(Locale.getDefault()), new InteractionState()));
-        TestItem phItem = items.stream()
-                .filter(i -> i.id().equals("test-input_ph"))
-                .findFirst()
-                .orElse(null);
-        assertNotNull(phItem, "test-input の placeholder 要素が存在すること");
-        assertTrue(phItem.pointerEventsNone(), "placeholder はクリックを透過するため pointer-events: none であること");
-    }
-
-    @Test
     @DisplayName("子孫が自分で color を指定していれば、祖先の color アニメーションは届かない（AnimationTestSiteParityTest から移設）")
     void testExplicitColorBlocksInheritedAnimation() {
         String src = "<style>@keyframes kf{0%{color:#ff0000}100%{color:#0000ff}}"

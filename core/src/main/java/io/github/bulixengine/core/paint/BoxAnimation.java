@@ -31,52 +31,50 @@ final class BoxAnimation {
      * CSS の {@code animation} ショートハンド・各ロングハンドと {@code @keyframes} を
      * {@link AnimationSpec} に解決する。{@code baseW × baseH} は変形の参照の箱（割合の移動の基準。{@code transform-box}）。
      */
-    AnimationSpec parseAnimationDef(ComputedStyle style, float baseW, float baseH, int baseColor, int baseBgColor) {
+    AnimationSpec parseAnimationDef(ComputedStyle style, float baseW, float baseH, int baseBgColor) {
         VisualStyle r = style.typed().visual;
         if (!AnimationTiming.declares(r)) {
             return AnimationSpec.NONE;
         }
         // 結果はスタイルと（@keyframes・基準の大きさと色）だけで決まるので、スタイルの置き場に覚える。
         // 描画のたびに全箱の animation を字句解析し直していた（表示リスト作りの 3 割）
-        Object memoKey = new AnimKey(keyframes, keyframes.size(), baseW, baseH, baseColor, baseBgColor);
-        return style.paintMemo(memoKey, k -> resolveAnimationDef(style, baseW, baseH, baseColor, baseBgColor));
+        Object memoKey = new AnimKey(keyframes, baseW, baseH, baseBgColor);
+        return style.paintMemo(memoKey, k -> resolveAnimationDef(style, baseW, baseH, baseBgColor));
     }
 
-    /** {@link #parseAnimationDef} のメモのキー。{@code @keyframes} の表は同一性で比べる（中身の比較は重い）。 */
+    /**
+     * {@link #parseAnimationDef} のメモのキー（メモはスタイルごと）。{@code @keyframes} の表は同一性で比べる（中身の比較は重い。表はシートを読み終えてから
+     * 書き換わらないので、数は要らない）。文字色はスタイルから決まるので持たず、背景色は、キャンバスに譲った要素だけがスタイルと違う（透明）ので持つ（M9-9E）。
+     */
     private static final class AnimKey {
         private final Object keyframes;
-        private final int keyframeCount;
         private final float w, h;
-        private final int color, bg;
+        private final int bg;
 
-        AnimKey(Object keyframes, int keyframeCount, float w, float h, int color, int bg) {
+        AnimKey(Object keyframes, float w, float h, int bg) {
             this.keyframes = keyframes;
-            this.keyframeCount = keyframeCount;
             this.w = w;
             this.h = h;
-            this.color = color;
             this.bg = bg;
         }
 
         @Override
         public boolean equals(Object o) {
-            return o instanceof AnimKey k && k.keyframes == keyframes && k.keyframeCount == keyframeCount
+            return o instanceof AnimKey k && k.keyframes == keyframes
                     && Float.compare(k.w, w) == 0 && Float.compare(k.h, h) == 0
-                    && k.color == color && k.bg == bg;
+                    && k.bg == bg;
         }
 
         @Override
         public int hashCode() {
             int hash = System.identityHashCode(keyframes);
-            hash = 31 * hash + keyframeCount;
             hash = 31 * hash + Float.hashCode(w);
             hash = 31 * hash + Float.hashCode(h);
-            hash = 31 * hash + color;
             return 31 * hash + bg;
         }
     }
 
-    private AnimationSpec resolveAnimationDef(ComputedStyle style, float baseW, float baseH, int baseColor, int baseBgColor) {
+    private AnimationSpec resolveAnimationDef(ComputedStyle style, float baseW, float baseH, int baseBgColor) {
         AnimationTiming timing = AnimationTiming.of(style.typed().visual, keyframes::containsKey);
         if (timing == null) return AnimationSpec.NONE;
         Keyframes rule = timing.rule(style.typed().visual, keyframes);
@@ -101,6 +99,7 @@ final class BoxAnimation {
         int noStart = animatedChannels & ~starts, noEnd = animatedChannels & ~ends;
         if ((noStart | noEnd) != 0) {
             float baseOpacity = Style.num(style.typed().visual.opacity, 1f);
+            int baseColor = style.typed().inheritedPaint.color;
             if (noStart != 0) frames.add(new AnimationSpec.Keyframe(0f, baseOpacity, baseColor, baseBgColor, noStart, null));
             if (noEnd != 0) frames.add(new AnimationSpec.Keyframe(100f, baseOpacity, baseColor, baseBgColor, noEnd, null));
         }

@@ -128,7 +128,7 @@ final class FlexChunks extends ChunkPriors<FlexRun, FlexSegment.Input> {
     // ---- 手順 ----
 
     private void run(BoxNode legend, float minCH, float maxCH, LayoutSession s) {
-        FlexRun.Context ctx = FlexRun.Context.of(fl, node.style.flexGrid.alignItems, legend, s, prevCount() > 0 ? prevRun(0).ctx : null);
+        FlexRun.Context ctx = FlexRun.Context.of(fl, node.style.flexGrid.alignItems, legend, prevCount() > 0 ? prevRun(0).ctx : null);
         FlexRun[] runs = new FlexRun[nc];
         boolean ordered = false;
         for (int k = 0; k < nc; k++) {

@@ -151,8 +151,6 @@ public interface PaintItem {
 
     float originY();
 
-    boolean interactiveState();
-
     // ---- 付帯情報（生成器の DrawOpsBuilder.Hints の欄） ----
 
     /** 変形・不透明度を引き継ぐ親の錨の ID（無ければ null）。 */

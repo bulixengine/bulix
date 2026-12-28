@@ -142,7 +142,7 @@ final class NestedRows {
             if (!ls.isEmpty()) lines = ls.toArray(new LineFragment[0]);
         }
         float[] rules = rules(f.columnRules(), top, j == last ? Float.POSITIVE_INFINITY : bottom);
-        BreakToken token = new BreakToken(top, j > 0, j < last);
+        BreakToken token = new BreakToken(j > 0, j < last);
         // 流れの外の子・外側の ::marker は上端の入る行が持つ
         PlacedFragment[] oof = OofSplit.placedIn(f.oof, 0, j == 0 ? Float.NEGATIVE_INFINITY : top, j == last ? Float.POSITIVE_INFINITY : bottom, top);
         // 制約は器を受けて組んだ形の制約に印を足す（Extras の器と印を両方持つ）

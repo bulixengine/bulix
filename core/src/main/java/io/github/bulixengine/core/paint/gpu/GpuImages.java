@@ -25,6 +25,10 @@ public final class GpuImages implements AutoCloseable {
     /** 今は描いていないテクスチャを持っておくバイトの上限（予算が小さければその残り）。 */
     public static final long KEEP_BYTES = 256L << 20;
 
+    /**
+     * 装置の組と中身。M9-8 でホストの文脈の中で直に描くようになっても、文脈や呼ぶスレッドは足さない: テクスチャは組の中で分け合え、分け合えない物（VAO・FBO）は
+     * 装置が持つ。変わるのは組の物で、今の GL の組はホストの窓の番号（{@code GlfwGlPlatform}）なので、ホストの渡す口に替わる。
+     */
     private record Key(Object group, ImageContent content) {}
 
     /** GPU の画像 1 枚と、それを読む物（描画器ごとに 1 つ）。 */

@@ -52,7 +52,6 @@ class DrawOpsTest {
         assertEquals(m.baseline(), item.baseline(), what + "baseline");
         assertEquals(m.originX(), item.originX(), what + "originX");
         assertEquals(m.originY(), item.originY(), what + "originY");
-        assertEquals(m.interactiveState(), item.interactiveState(), what + "interactive");
         assertEquals(h.parentId(), item.parentId(), what + "parentId");
         assertEquals(h.parentKey(), item.parentKey(), what + "parentKey");
         assertEquals(h.fontFamily(), item.fontFamily(), what + "fontFamily");
@@ -63,7 +62,6 @@ class DrawOpsTest {
         assertEquals(Float.floatToRawIntBits(h.shadowBlur()), Float.floatToRawIntBits(item.shadowBlur()), what + "shadowBlur");
         assertSame(h.shadowShape(), item.shadowShape(), what + "shadowShape");
         assertSame(h.shaderGradient(), item.shaderGradient(), what + "gradient");
-        assertEquals(h.pointerEventsNone(), item.pointerEventsNone(), what + "pointerEventsNone");
     }
 
     /** 今の命令を語から写した項目（組み立ての文脈を足さない。命令のクリップのまま）。 */
@@ -79,7 +77,7 @@ class DrawOpsTest {
         return item;
     }
 
-    private static final RenderMeta META = new RenderMeta(null, null, null, 13f, 2f, 3f, false);
+    private static final RenderMeta META = new RenderMeta(null, null, null, 13f, 2f, 3f);
     /** 付帯情報も参照も持たないメタ 1 つの表: 個数 1・位置 1・固定の 6 語。 */
     private static final int META_TABLE = 1 + 1 + 5;
 
@@ -323,7 +321,7 @@ class DrawOpsTest {
                 .shadow(2.5f + seed, new ShadowShape(false, 1f, 2f, 3f, 4f, 0f, 0f, 0f, 0f))
                 .shaderGradient(new ShaderGradient(ShaderGradient.LINEAR, 1f, 0f, 0f, 0f, 0f, 0f,
                         new float[]{0f, 1f}, new float[]{1f}, new int[]{0xFF000000, 0xFFFFFFFF}))
-                .pointerEventsNone(true).skew(-7f).relativeOrigin(true).fontFamily("Mono")
+                .skew(-7f).relativeOrigin(true).fontFamily("Mono")
                 .text(new io.github.bulixengine.core.paint.model.TextProps(300 + seed, true, 1.5f + seed, "kern=0", 87.5f,
                         3, true, 2f, 0xFF112233, io.github.bulixengine.core.paint.model.TextBlock.FIELD))
                 .figure(io.github.bulixengine.core.paint.model.ItemFigure.builder()
@@ -368,10 +366,10 @@ class DrawOpsTest {
         DrawOpsBuilder.Hints negZero = new DrawOpsBuilder.Hints().parent(base, 0L).shadow(-0.0f, null);
         DrawOpsBuilder.Hints keyOnly = new DrawOpsBuilder.Hints().parent(null, 0x99L); // ID の無い親の錨の鍵だけ
         RenderMeta[] metas = {
-                new RenderMeta(clip, radii, null, 14f, 11f, 0.25f, 0.75f, true, null),
-                new RenderMeta(null, null, null, 12f, 0.5f, 0.5f, false),
+                new RenderMeta(clip, radii, null, 14f, 11f, 0.25f, 0.75f, null),
+                new RenderMeta(null, null, null, 12f, 0.5f, 0.5f),
                 null,
-                new RenderMeta(null, null, null, -0.0f, 0.5f, 0.5f, false),
+                new RenderMeta(null, null, null, -0.0f, 0.5f, 0.5f),
                 RenderMeta.EMPTY,
                 null
         };
@@ -414,7 +412,7 @@ class DrawOpsTest {
             DrawOpsBuilder.Hints copy = new DrawOpsBuilder.Hints().parent(new String("x"), 3L);
             add(b, ElementType.RECT, 0L, i, "", 0, null, false, 0f, -1);
             b.add(ElementType.RECT, 0, ImageFitMode.FILL, 0L, i, 0f, 1f, 1f, "", 0, 0, null, 0, 1f, 0f, 0f, 1f, 1f, 0f, 0,
-                    AnimationSpec.NONE, new RenderMeta(null, null, null, 13f, 2f, 3f, false), i % 2 == 0 ? h : copy,
+                    AnimationSpec.NONE, new RenderMeta(null, null, null, 13f, 2f, 3f), i % 2 == 0 ? h : copy,
                     false, 0f, -1);
         }
         // 空の付帯情報（-0 だけを含む）とメタ無しの命令はメタを持たない

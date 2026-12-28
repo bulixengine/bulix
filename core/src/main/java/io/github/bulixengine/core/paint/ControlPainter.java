@@ -48,7 +48,7 @@ final class ControlPainter {
         float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom() - box.pT() - box.pB());
         if ((box.pL() != 0 || box.pT() != 0 || box.pR() != 0 || box.pB() != 0) && innerMeta.borderRadii() != null && innerMeta.borderRadii().hasRadius()) {
             innerMeta = new RenderMeta(innerMeta.clipRect(), contentRadii(innerMeta.borderRadii(), box), innerMeta.circleBorder(), innerMeta.fontHeight(),
-                    innerMeta.baseline(), innerMeta.originX(), innerMeta.originY(), innerMeta.interactiveState(), innerMeta.roundedBorder());
+                    innerMeta.baseline(), innerMeta.originX(), innerMeta.originY(), innerMeta.roundedBorder());
         }
 
         // 3D のビューポートは描画器が Scene3DWorld を引く番号（節の番号）、拡張の描き手を持つ要素は描き手と属性の写し（M6f-5C）。
@@ -93,7 +93,7 @@ final class ControlPainter {
         float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom() - box.pT() - box.pB());
         if ((box.pL() != 0 || box.pT() != 0 || box.pR() != 0 || box.pB() != 0) && innerMeta.borderRadii() != null && innerMeta.borderRadii().hasRadius()) {
             innerMeta = new RenderMeta(innerMeta.clipRect(), contentRadii(innerMeta.borderRadii(), box), innerMeta.circleBorder(), innerMeta.fontHeight(),
-                    innerMeta.baseline(), innerMeta.originX(), innerMeta.originY(), innerMeta.interactiveState(), innerMeta.roundedBorder());
+                    innerMeta.baseline(), innerMeta.originX(), innerMeta.originY(), innerMeta.roundedBorder());
         }
 
         // SVG は固有サイズ（viewBox）の縦横比で、描く大きさのビットマップにしてから置く。文書は箱の組み立てがビューの画像の読み方から
@@ -230,7 +230,6 @@ final class ControlPainter {
                     // 入力欄の内容領域をそのまま渡す。縦の位置は値と同じく記録したベースライン（innerMeta）
                     float phX = decor.bounds.px() + border.bwLeft() + 4;
                     ItemProps phEvents = passiveBorderEvents.copy();
-                    phEvents.pointerEventsNone();
                     String phLang = box.style.typed().inherited.language;
                     if (phLang != null || mark != null) {
                         phEvents.text(TextProps.font(400, false, 0f, null, io.github.bulixengine.core.text.model.FontStyle.NORMAL_STRETCH, phLang).withOverflow(mark));

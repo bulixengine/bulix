@@ -161,11 +161,11 @@ final class ColumnFlow {
             ConstraintSpace wide = s.childSpace(span.box, cw, Float.NaN, Float.NaN, pct, flags | ConstraintSpace.FORMATTING_ROOT); // % の高さは段組の容器が基準
             if (spans == null) spans = PriorChildren.flow(prior, s);
             LayoutFragment full = s.cache().layout(span.box, wide, PriorChildren.take(spans, span.box), s);
-            sp = Math.max(sp, full.topPos);
-            sn = Math.min(sn, full.topNeg);
+            sp = Math.max(sp, full.topPos());
+            sn = Math.min(sn, full.topNeg());
             float y = spanner(sp + sn, full, full.marginLeft);
-            sp = full.bottomPos;
-            sn = full.bottomNeg;
+            sp = full.bottomPos();
+            sn = full.bottomNeg();
             marks.addWindow(ny, 0, y, -1);
             start = ny + span.height;
             token = next;

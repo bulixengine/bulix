@@ -39,8 +39,8 @@ class UsedEdgesTest {
     @Test
     void aCutSideHasNoEdges() {
         UsedEdges e = E;
-        assertSame(e, e.slice(new BreakToken(0, false, false)), "切り出していない断片はそのまま");
-        UsedEdges first = e.slice(new BreakToken(0, false, true)), middle = e.slice(new BreakToken(10, true, true)), last = e.slice(new BreakToken(20, true, false));
+        assertSame(e, e.slice(new BreakToken(false, false)), "切り出していない断片はそのまま");
+        UsedEdges first = e.slice(new BreakToken(false, true)), middle = e.slice(new BreakToken(true, true)), last = e.slice(new BreakToken(true, false));
         assertEquals(new UsedEdges(1, 2, 0, 4, 5, 6, 0, 8, 9, 10, 0, 12), first, "次へ続く辺は切り口");
         assertEquals(new UsedEdges(0, 2, 0, 4, 0, 6, 0, 8, 0, 10, 0, 12), middle);
         assertEquals(new UsedEdges(0, 2, 3, 4, 0, 6, 7, 8, 0, 10, 11, 12), last, "前から続く辺は切り口");

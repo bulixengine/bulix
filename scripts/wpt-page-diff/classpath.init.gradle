@@ -1,0 +1,12 @@
+// WptPageDiff が使う: 試験の実行時のクラスパス（1 行 1 要素）を、-PpageDiff.out のファイルへ書く。どの版の木でも、その版のビルドを変えずに引ける。
+allprojects {
+    afterEvaluate { p ->
+        if (p.path != ':core') return
+        p.tasks.register('pageDiffClasspath') {
+            def cp = p.sourceSets.test.output + p.sourceSets.test.runtimeClasspath
+            dependsOn cp
+            outputs.upToDateWhen { false }
+            doLast { new File(p.property('pageDiff.out').toString()).setText(cp.files.findAll { it.exists() }*.absolutePath.unique().join('\n') + '\n', 'UTF-8') }
+        }
+    }
+}

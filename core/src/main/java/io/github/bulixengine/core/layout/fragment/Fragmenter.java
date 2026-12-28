@@ -543,7 +543,7 @@ final class Fragmenter {
     }
 
     /** 箱の全体を持つ断片の印（列をまたぐ流れの外の子孫を外して組み直した。切り口は無い）。 */
-    private static final BreakToken WHOLE = new BreakToken(0, false, false);
+    private static final BreakToken WHOLE = new BreakToken(false, false);
 
     /** 分けない箱 {@code c}（中身の無い箱は高さで切る。前の列から続くのは高さで切った箱だけ）。 */
     private LayoutFragment mono(LayoutFragment c, float top, BlockBreakToken t) {
@@ -577,7 +577,7 @@ final class Fragmenter {
         if (carries) out.put(c, BlockBreakToken.column(b - origin, (resumed ? t.used() : 0) + (b - t0), 0));
         PlacedFragment[] oof = placed ? OofSplit.placedIn(oofs, isolated == 0, c, origin, resumed ? t0 : Float.NEGATIVE_INFINITY,
                 carries ? b : Float.POSITIVE_INFINITY, t0, boxX, column, extent) : null;
-        return FragmentPiece.leaf(c, origin, t0, b, resumed, carries, oof);
+        return FragmentPiece.leaf(c, t0, b, resumed, carries, oof);
     }
 
     /**
