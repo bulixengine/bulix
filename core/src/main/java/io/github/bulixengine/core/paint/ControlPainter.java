@@ -175,7 +175,7 @@ final class ControlPainter {
                                    BorderSpec border, RenderMeta baseMeta, RenderMeta innerMeta, float rOff,
                                    int transDur, AnimationSpec colorBgAnim) {
         String label = box.values().text(); // 箱の木が写した今の値の選択肢の文字（M8-8 ②）
-        String displayLabel = (label != null ? label : box.values().attrs().getOrDefault("value", "")) + " \u25be";
+        String displayLabel = (label != null ? label : box.values().attrs().getOrDefault("value", "")).concat(" \u25be");
         float innerX = decor.bounds.px() + border.bwLeft(), innerY = decor.bounds.py() + border.bwTop();
         float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight()), innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
         float tb = box.textBaseline(); // 文字のベースラインはレイアウトが記録した値（M8-8 ⑤）

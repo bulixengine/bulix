@@ -22,6 +22,7 @@ final class RegistryGen {
 
     static void generate(List<PropertySpec> specs, Map<String, String> out) {
         table(specs, out);
+        out.put("ShorthandTable", shorthands(specs));
         out.put("PropertyRelations", relations(specs));
         out.put("CssProperty", names(specs));
         out.put("CssPropertyIndex", indices(specs));
@@ -77,7 +78,7 @@ final class RegistryGen {
         s.append("import io.github.bulixengine.core.css.PropertyRegistry.Property;\n");
         s.append("import io.github.bulixengine.core.css.PropertyRegistry.ValueType;\n");
         s.append("import io.github.bulixengine.core.css.model.*;\n\n");
-        s.append("import java.util.List;\nimport java.util.Map;\n\n");
+        s.append("import java.util.List;\n\n");
         s.append("/** 登録表 {@link PropertyTable} の部品 ").append(k).append("（登録の順の ").append(from).append(" 番から）。 */\n");
         s.append("final class PropertyTablePart").append(k).append(" {\n    private PropertyTablePart").append(k).append("() {}\n\n");
         s.append("    static void addTo(List<Property> p) {\n");
@@ -91,7 +92,7 @@ final class RegistryGen {
              .append(sp.inherited).append(", ValueType.").append(sp.type).append(", ").append(sp.animatable)
              .append(", Invalidation.").append(sp.invalidation).append(",\n                ")
              .append(sp.longhands.isEmpty() ? "List.of()" : "List.of(" + String.join(", ", sp.longhands.stream().map(RegistryGen::literal).toList()) + ")")
-             .append(", ").append(sp.expander == null ? "null" : sp.expander)
+             .append(", ").append(sp.expander == null ? "null" : "new ShorthandTable(CssPropertyIndex." + constant(sp.name) + ")")
              .append(", ").append(sp.engineEnum == null ? "null" : sp.engineEnum + ".class")
              .append(", ").append(sp.opaque)
              .append(", ").append(sp.validator == null ? "null" : sp.validator)
@@ -101,6 +102,32 @@ final class RegistryGen {
         }
         s.append("    }\n}\n");
         return s.toString();
+    }
+
+    /**
+     * ショートハンドの展開器 {@code ShorthandTable}: 宣言の表の {@code expander} の式を、添字で選ぶ 1 つの {@code switch} に並べる。登録表に式を
+     * そのまま書くと、登録表を読むだけでショートハンドの数だけラムダのクラスを作り、起動が遅くなる。
+     */
+    private static String shorthands(List<PropertySpec> specs) {
+        StringBuilder s = new StringBuilder(header());
+        s.append("import java.util.Map;\nimport java.util.function.Function;\n\n");
+        s.append("/** ショートハンド {@code id}（{@link CssPropertyIndex}）の値をロングハンドの値へ分ける。宣言の出所は {@code core/src/cssgen} の {@code PropertySpecs}。 */\n");
+        s.append("record ShorthandTable(int id) implements Function<ParsedValue, Map<String, ParsedValue>> {\n");
+        s.append("    @Override\n    public Map<String, ParsedValue> apply(ParsedValue v) {\n        return switch (id) {\n");
+        for (PropertySpec sp : specs) {
+            if (sp.expander == null) continue;
+            s.append("            case CssPropertyIndex.").append(constant(sp.name)).append(" -> ").append(call(sp.expander)).append(";\n");
+        }
+        s.append("            default -> throw new IllegalStateException(\"展開器の無いプロパティ: \" + id);\n        };\n    }\n}\n");
+        return s.toString();
+    }
+
+    /** 展開器の式（{@code 型::メソッド} か {@code v -> 式}）を、引数 {@code v} で呼ぶ式にする。 */
+    private static String call(String expander) {
+        if (expander.startsWith("v -> ")) return expander.substring(5);
+        int ref = expander.indexOf("::");
+        if (ref < 0) throw new IllegalArgumentException("展開器は 型::メソッド か v -> 式 で書く: " + expander);
+        return expander.substring(0, ref) + "." + expander.substring(ref + 2) + "(v)";
     }
 
     /**

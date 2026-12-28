@@ -9,7 +9,7 @@
 # 使い方:
 #   WSL / Linux:  bash scripts/ci-linux.sh                    build test・Wayland・JS WPT
 #                 EFL_CI_GATES=1 bash scripts/ci-linux.sh     さらに costGate と保持ヒープ（push の CI の範囲）
-#                 EFL_CI_FULL=1 bash scripts/ci-linux.sh      さらに costGate と保持ヒープ・交互 A/B・遅延の全件
+#                 EFL_CI_FULL=1 bash scripts/ci-linux.sh      さらに costGate と startupGate・保持ヒープ・交互 A/B・遅延の全件
 #   Windows:      powershell -File scripts/ci-linux.ps1 [-CiGates | -Full]
 #
 # CI との揃え方:
@@ -123,10 +123,11 @@ run_step "${headless[@]}" :core:wptJsSmoke
 
 # 計測は直列。push の CI でも測る保持ヒープに加え、-Full では遅延も全件測る。
 if [ "${EFL_CI_FULL:-0}" = 1 ]; then
-  run_step "${headless[@]}" :core:costGate
+  run_step "${headless[@]}" :core:costGate -Pcostgate.readonly
+  run_step "${headless[@]}" :core:startupGate
   run_step "${headless[@]}" :core:memoryAndLatencyGate
 elif [ "${EFL_CI_GATES:-0}" = 1 ]; then
-  run_step "${headless[@]}" :core:costGate
+  run_step "${headless[@]}" :core:costGate -Pcostgate.readonly
   run_step "${headless[@]}" :core:memoryAndLatencyGate -Pgate.only=heap
 else
   echo "[ci-linux] 性能検査は省略（-CiGates または -Full で実行）"

@@ -1,0 +1,8 @@
+# :core:startupGate の基準（StartupGateMain）。base は比べる公開版と、その bulix-core の JAR の SHA-256。
+# 行は 文書・測る項目・上限の比（今 ÷ 基準）。first は JVM の起動から初回フレームまで、frames は続く 200 フレームの合計。
+# 上限は、入れた時（2026-12-28）の実測 first 1.01〜1.02・frames 1.02〜1.06 に、比の中央値の揺れを足して決めた。緩めず、速くなったら下げる。基準の版は、今の版が基準より速い時だけ進める。
+base 2.0.0-rc.10 5b8e6e526e496a359437c4a86cff890f3595890cde4466a16d48b689dfff9400
+showcase first 1.05
+showcase frames 1.15
+large-list-2000 first 1.05
+large-list-2000 frames 1.15

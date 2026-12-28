@@ -62,11 +62,18 @@ public final class InvalidationSets {
     private boolean subjectChain = true;
     /** 入力の値や検証の状態（{@code :valid}・{@code :placeholder-shown} など）が及ぶ範囲。 */
     private InvalidationScope formState = InvalidationScope.NONE;
-    /** 組み立ての間だけ: 特徴 1 つの的を 1 つに揃える（同じ class の的を規則ごとに作らない）。 */
-    private Map<String, InvalidationTarget> targets = new HashMap<>();
-    private final InvalidationTarget.Interner interner = (kind, name) -> targets.computeIfAbsent(kind + name, k -> InvalidationTarget.single(kind, name));
+    /** 組み立ての間だけ: 特徴 1 つの的を 1 つに揃える（同じ class の的を規則ごとに作らない）。名前から、種類（{@code #}・{@code .}・{@code [}・タグ）ごとの的。 */
+    private Map<String, InvalidationTarget[]> targets = new HashMap<>();
+    private final InvalidationTarget.Interner interner = this::target;
 
     private InvalidationSets() {}
+
+    private InvalidationTarget target(char kind, String name) {
+        InvalidationTarget[] byKind = targets.computeIfAbsent(name, k -> new InvalidationTarget[4]);
+        int i = kind == '#' ? 0 : kind == '.' ? 1 : kind == '[' ? 2 : 3;
+        if (byKind[i] == null) byKind[i] = InvalidationTarget.single(kind, name);
+        return byKind[i];
+    }
 
     /** 規則の並びから無効化セットを作る。 */
     public static InvalidationSets build(List<StyleRule> rules) {

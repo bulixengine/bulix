@@ -90,7 +90,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
 
     /** 中身を 1 つの節にまとめたスクロールコンテナの中身の節の ID（{@link #key()} に {@code _scrollc}。M9-3D: 以前は節が覚えた文字列を読んだ）。 */
     String scrollContentKey() {
-        return key() + SceneWalker.SCROLL_CONTENT_SUFFIX;
+        return key().concat(SceneWalker.SCROLL_CONTENT_SUFFIX);
     }
 
     private WalkBox(SceneLayer layer, WalkBox parent, float x, float y, PropertyTrees dynamic, float stickyDy, float[] cullBase,

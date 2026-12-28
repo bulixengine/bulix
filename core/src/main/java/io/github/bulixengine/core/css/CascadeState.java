@@ -277,8 +277,11 @@ final class CascadeState {
         }
     }
 
-    private static final String[] SIDES = {"top", "right", "bottom", "left"};
-    private static final String[] CORNERS = {"top-left", "top-right", "bottom-right", "bottom-left"};
+    private static final String[] BORDER_WIDTHS = {CssProperty.BORDER_TOP_WIDTH, CssProperty.BORDER_RIGHT_WIDTH, CssProperty.BORDER_BOTTOM_WIDTH, CssProperty.BORDER_LEFT_WIDTH};
+    private static final String[] BORDER_COLORS = {CssProperty.BORDER_TOP_COLOR, CssProperty.BORDER_RIGHT_COLOR, CssProperty.BORDER_BOTTOM_COLOR, CssProperty.BORDER_LEFT_COLOR};
+    private static final String[] PADDINGS = {CssProperty.PADDING_TOP, CssProperty.PADDING_RIGHT, CssProperty.PADDING_BOTTOM, CssProperty.PADDING_LEFT};
+    private static final String[] RADII = {CssProperty.BORDER_TOP_LEFT_RADIUS, CssProperty.BORDER_TOP_RIGHT_RADIUS, CssProperty.BORDER_BOTTOM_RIGHT_RADIUS,
+            CssProperty.BORDER_BOTTOM_LEFT_RADIUS};
     /** OS の部品で描く select・textarea の角の半径（Chrome〈Windows〉の部品の丸み）。 */
     private static final String NATIVE_RADIUS = "2px";
 
@@ -301,7 +304,7 @@ final class CascadeState {
         if (v.equals("none") || v.equals("base-select")) return;
         if (v.equals("menulist-button") && node.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT)
                 && io.github.bulixengine.core.dom.node.SelectOptions.isDropDown(node)) return;
-        for (String corner : CORNERS) result.put("border-" + corner + "-radius", NATIVE_RADIUS);
+        for (String radius : RADII) result.put(radius, NATIVE_RADIUS);
     }
 
     /**
@@ -322,14 +325,13 @@ final class CascadeState {
         if (!toggle && !StyleResolver.isNativeRange(node, result.get(CssProperty.APPEARANCE))) return;
         // UA の宣言は解析のときにロングハンドへ展開してあるので、辺ごとの色をそのまま読む
         for (int i = 0; i < 4; i++) {
-            String side = SIDES[i];
             if (toggle) {
-                result.put("border-" + side + "-width", "0px");
-                result.put("padding-" + side, "0px");
-                result.put("border-" + CORNERS[i] + "-radius", "0px");
+                result.put(BORDER_WIDTHS[i], "0px");
+                result.put(PADDINGS[i], "0px");
+                result.put(RADII[i], "0px");
             }
-            String uaColor = uaValues.get("border-" + side + "-color");
-            if (uaColor != null) result.put("border-" + side + "-color", uaColor);
+            String uaColor = uaValues.get(BORDER_COLORS[i]);
+            if (uaColor != null) result.put(BORDER_COLORS[i], uaColor);
         }
     }
 }

@@ -118,11 +118,11 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      # 新しい JVM・ワーカー 1 本・内蔵書体・描画なしで、1 フレームの確保量と経路の回数（完全一致）を基準値と比べる（memo* カウンタ判定は M0 で撤去）。
-      # 確保量の許容は手元が ±5%、ここは ±12%（2 コアの機械では JIT の進み方で実行ごとに ±8% ほど揺れた。近道を 1 つ切ると +100% 以上）。
-      # 赤になったら: 意図した変化なら ./gradlew :core:costGate -Pcostgate.update で基準値を更新してコミットする
+      # 新しい JVM・ワーカー 1 本・内蔵書体で、1 フレームの確保量・経路の回数（完全一致）と、起動で読み込むクラスの数を基準値と比べる。
+      # JIT を C1 に固定して測るので、確保量は機械・OS・混み具合で変わらない。許容は手元と同じ +1%（減るのは合格）。
+      # 赤になったら: 増えた分を削る。測る場面を足した・変えたときだけ ./gradlew :core:costGate -Pcostgate.update で基準値を取り直す
       - name: Cost gate (allocation and fast-path counters)
-        run: ./gradlew :core:costGate -Pcostgate.tolerance=0.12 --stacktrace
+        run: ./gradlew :core:costGate -Pcostgate.readonly --stacktrace
 
       # M0 で新設したメモリ保持量（MB）の回帰ゲート。交互 A/B 遅延（ms）の比は共有ランナーでは同じコミットでも
       # 合否が入れ替わる（4 コアで 0.56〜0.81 倍・0.91〜1.16 倍と揺れた）ので、ここではヒープだけを見る。

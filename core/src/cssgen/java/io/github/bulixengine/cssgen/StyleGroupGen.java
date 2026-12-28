@@ -361,7 +361,7 @@ final class StyleGroupGen {
             case COLOR -> "StyleReader.color(cs, " + id + ")";
             case ENUM -> "StyleReader.keyword(cs, " + id + ", " + f.enumType + ".class)";
             case TEXT -> "StyleReader.text(cs, " + id + ")";
-            case VALUE -> "StyleReader.typed(cs, " + id + ", " + f.enumType + "::" + f.parser + ")";
+            case VALUE -> "StyleReader.typed(cs, " + id + ")";
             case FONT_SIZE -> "cs != null ? cs.fontSizePx() : ComputedStyle.DEFAULT_FONT_SIZE";
             case FONT_WEIGHT -> "StyleReader.fontWeight(cs, " + id + ")";
             case LINE_HEIGHT -> "StyleReader.lineHeightValue(cs, " + id + ")";

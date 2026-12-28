@@ -121,7 +121,7 @@ final class ReplacedFlow implements FormattingEngine {
             FontFace face = s.face(n.style);
             FontStyle fs = n.style.facts.fontStyle;
             float max = face.advance(" ▾", fs);
-            for (String label : r.labels()) max = Math.max(max, face.advance(label + " ▾", fs));
+            for (String label : r.labels()) max = Math.max(max, face.advance(label.concat(" ▾"), fs));
             return max;
         }
         if (r.kind() == ReplacedContent.CHECK) return LayoutMetrics.FALLBACK_REPLACED_SIZE;

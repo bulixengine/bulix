@@ -44,6 +44,8 @@ public final class BoxNode {
 
         /** 生成した箱の層の鍵に入れる名前（小文字。鍵を作るたびに名前を変換しない）。 */
         public final String keyName = name().toLowerCase(java.util.Locale.ROOT);
+        /** 持ち主の鍵の後ろに付ける文字列（箱と、その中の文字の箱）。 */
+        public final String keySuffix = "_" + keyName, textKeySuffix = keySuffix + "_txt";
 
         /** この種類の箱（要素なら {@link #NONE}）が {@code list-item} のときの、マーカーの種類。 */
         Pseudo markerOf() {
@@ -327,7 +329,7 @@ public final class BoxNode {
      */
     public String key() {
         if (node == null) return "";
-        return (identity & TEXT_NODE) != 0 ? HtmlNode.DERIVED_TEXT_KEY_PREFIX + number : copied;
+        return (identity & TEXT_NODE) != 0 ? HtmlNode.DERIVED_TEXT_KEY_PREFIX.concat(Integer.toString(number)) : copied;
     }
 
     /**

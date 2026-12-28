@@ -217,7 +217,7 @@ final class CompoundInterpolator {
         // 短いほうは、相手と同じ向きの「影なし」（色は相手の色で不透明度 0）で埋める
         while (a.size() < b.size()) a.add(zero(b.get(a.size())));
         while (b.size() < a.size()) b.add(zero(a.get(b.size())));
-        List<String> out = new ArrayList<>();
+        StringBuilder out = new StringBuilder();
         for (int i = 0; i < a.size(); i++) {
             Shadow p = a.get(i), q = b.get(i);
             if (p.inset != q.inset) return null;
@@ -227,9 +227,13 @@ final class CompoundInterpolator {
             if (p.color == null && q.color == null) c = null;
             else if (p.color == null || q.color == null) return null; // 省略した色（currentcolor）は呼び手が要素の色で書いてから渡す（withColor）
             else if ((c = color(p.color, q.color, t)) == null) return null;
-            out.add((p.inset ? "inset " : "") + x + " " + y + " " + blur + (spread ? " " + sp : "") + (c == null ? "" : " " + c));
+            if (i > 0) out.append(", ");
+            if (p.inset) out.append("inset ");
+            out.append(x).append(' ').append(y).append(' ').append(blur);
+            if (spread) out.append(' ').append(sp);
+            if (c != null) out.append(' ').append(c);
         }
-        return String.join(", ", out);
+        return out.toString();
     }
 
     /**

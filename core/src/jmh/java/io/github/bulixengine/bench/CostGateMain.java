@@ -1,5 +1,7 @@
 package io.github.bulixengine.bench;
 
+import io.github.bulixengine.core.CostBaseline;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -18,26 +20,29 @@ import java.util.concurrent.Future;
 /**
  * 時間に依らない量（1 フレームのヒープ確保と、経路の回数）で退行を判定する回帰ゲート（ENGINE_REARCHITECTURE_PLAN M0）。
  *
- * <p>時間は同じマシンでも ±10〜15% 揺れ、CI の機械ではさらに揺れるので合否に使えない。確保量と経路の回数は、
- * 新しい JVM・ワーカー 1 本・内蔵の簡易書体・描画なし（{@code null} バックエンド。{@code cpu} の行だけソフトウェア描画）で測れば実行ごとにほぼ同じ値になる。
- * シナリオごとに {@link FineProfileMain} を別の JVM で走らせ、その {@code COST} 行を基準値ファイルと比べる:
- * 経路の回数は完全一致、確保量は ±{@code costgate.tolerance}（既定 5%。小さい値には {@value #ALLOC_SLACK_BYTES} B の余裕）。</p>
+ * <p>時間は同じマシンでも ±10〜15% 揺れるので合否に使えない。シナリオごとに {@link FineProfileMain} を別の JVM で走らせ、
+ * その {@code COST} 行を基準値ファイルと比べる（ワーカー 1 本・内蔵の簡易書体・描画なし。{@code cpu} の行だけソフトウェア描画）。
+ * 比べ方は {@link CostBaseline}: 経路の回数は完全一致、確保量（と {@code cold} の行の読み込んだクラスの数）は {@code costgate.tolerance}（既定 1%）を超えて増えたら赤、
+ * 減ったら緑のまま基準値を下げる。</p>
+ *
+ * <p>子の JVM は C1 だけで動かす（{@code -XX:TieredStopAtLevel=1}）。C2 は脱出解析で一時オブジェクトの確保を消すが、どこまで消えるかが
+ * コンパイルの時期で変わり、同じコードの確保量が最大 9% 揺れて、何もしていない変更が落ちていた。C1 は確保を消さないので、測るのは
+ * ソースのとおりの確保量で、実行ごと・並べる本数ごとの差は 0.1% に収まる。温まる前の確保量にも近い。暖機は {@value #WARMUP} フレーム
+ * だけで、開いた直後の 1 回きりの仕事を除くために置く（最適化を待つためではない）。C2 が消し損ねたことによる増加は、ここには出ない。
+ * 調べるときは {@code -Pcostgate.jvmArgs=-XX:TieredStopAtLevel=4} を足す。</p>
  *
  * <pre>
- * ./gradlew :core:costGate                        判定（赤なら終了コード 1）
- * ./gradlew :core:costGate -Pcostgate.update      基準値を書き換える（git diff を目で確認してからコミット）
- * ./gradlew :core:costGate -Pcostgate.jvmArgs="-Dprofile.disable=..."   子 JVM へ引数を足す（ゲートが効くことの確認用）
+ * ./gradlew :core:costGate                        判定（赤なら終了コード 1）。全行が緑で、減った行があれば基準値を下げる
+ * ./gradlew :core:costGate -Pcostgate.readonly    判定だけ（CI。基準値は書き換えず、減った行を出す）
+ * ./gradlew :core:costGate -Pcostgate.update      許容を外れた行と新しい行の基準値を取り直す（git diff を目で確認してからコミット）
+ * ./gradlew :core:costGate -Pcostgate.jvmArgs="-Dprofile.disable=..."   子 JVM へ引数を足す（ゲートが効くことの確認用。基準値は書き換えない）
  * </pre>
- * 確保量が減った場合も赤にする（基準値を更新して、良くなった値を固定するため）。
  */
 public final class CostGateMain {
     private CostGateMain() { }
 
     static final Path BASELINE = Path.of("core/src/bench-crossengine/costgate-baseline.txt");
-    static final long ALLOC_SLACK_BYTES = 256;
-    /** 基準値の行ごとの allocBytes の許容（%）。Windows と Linux で JIT の違いから確保量が揺れる行にだけ付ける（経路の回数は完全一致のまま）。 */
-    static final String ALLOC_TOL_KEY = "allocTol";
-    private static final int FRAMES = 600;
+    private static final int WARMUP = 60, FRAMES = 120;
 
     /** 文書・シナリオ［・バックエンド］。バックエンドの既定は null（パイプラインだけ）。cpu 行は名前に {@code " cpu"} が付く。 */
     private static final String[][] RUNS = {
@@ -66,6 +71,8 @@ public final class CostGateMain {
             // 開く（解析 + 初回フレーム。B13 の確保量）
             {"voidwave.html", "open"}, {"surface_test.html", "open"}, {"animation_test.html", "open"}, {"media_test.html", "open"},
             {"hud_test.html", "open"}, {"item_block_test.html", "open"}, {"machine_ui.html", "open"}, {"guidebook", "open"},
+            // 起動: 新しい JVM で最初に開いて 1 フレーム組むまで（暖機なし。確保量と、読み込んだクラスの数）。起動の時間は startupGate が測る
+            {"showcase", "cold"}, {"voidwave.html", "cold"}, {"large-list", "cold"},
             // ソフトウェア描画（損傷範囲・タイルのラスタ）。voidwave は常時アニメーションで毎フレーム全面（B10 の残り②）なので、時間の掛かる 3 行のうち 1 行だけ
             {"voidwave.html", "hover", "cpu"},
             {"surface_test.html", "hover", "cpu"}, {"surface_test.html", "scroll", "cpu"}, {"surface_test.html", "text", "cpu"},
@@ -76,16 +83,14 @@ public final class CostGateMain {
 
     public static void main(String[] args) throws Exception {
         boolean update = Boolean.getBoolean("costgate.update");
-        double tolerance = Double.parseDouble(System.getProperty("costgate.tolerance", "0.05"));
+        double tolerance = Double.parseDouble(System.getProperty("costgate.tolerance", "0.01"));
         String extra = System.getProperty("costgate.jvmArgs", "").trim();
         // -Pcostgate.only=voidwave: 名前にこの文字列を含むシナリオだけ回す（手元の確認用。基準値の書き換えとは併用できない）
         String only = System.getProperty("costgate.only", "").trim();
         if (update && !only.isEmpty()) throw new IllegalArgumentException("costgate.only と costgate.update は併用できない（基準値の行が欠ける）");
 
-        // 子 JVM を同時に何本走らせるか（-Pcostgate.parallel=N。既定 1 = 直列）。途中の確認用: 24 コアで 4 本にすると 205 → 78 秒。
-        // 経路の回数は直列と全行一致するが、確保量は小さい行で最大 -20% ずれる（同時に走る JVM で JIT の進みが変わる。§6-116）。
-        // 合否（push 前・CI）は直列で取る
-        int parallel = Math.max(1, Integer.getInteger("costgate.parallel", 1));
+        // 子 JVM を同時に何本走らせるか（-Pcostgate.parallel=N）。確保量は JIT の進み方に依らないので、並べても値は変わらない
+        int parallel = Math.max(1, Integer.getInteger("costgate.parallel", Math.min(6, Runtime.getRuntime().availableProcessors() / 2)));
         Map<String, Future<Map<String, Long>>> pending = new LinkedHashMap<>();
         long started = System.nanoTime();
         ExecutorService pool = Executors.newFixedThreadPool(parallel);
@@ -96,7 +101,7 @@ public final class CostGateMain {
             pending.put(key, pool.submit(() -> {
                 long t0 = System.nanoTime();
                 Map<String, Long> m = measure(run[0], run[1], backend, extra);
-                System.out.printf("measured %s (%.1f s) %s%n", key, (System.nanoTime() - t0) / 1e9, format(m));
+                System.out.printf("measured %s (%.1f s) %s%n", key, (System.nanoTime() - t0) / 1e9, CostBaseline.format(m));
                 return m;
             }));
         }
@@ -115,55 +120,30 @@ public final class CostGateMain {
         }
         System.out.printf("COSTGATE %d scenarios in %.0f s (parallel %d)%n", measured.size(), (System.nanoTime() - started) / 1e9, parallel);
 
+        String text = Files.exists(BASELINE) ? Files.readString(BASELINE, StandardCharsets.UTF_8) : "";
+        CostBaseline baseline = CostBaseline.parse(text);
         if (update) {
-            Map<String, Map<String, Long>> old = readBaseline();
             StringBuilder sb = new StringBuilder();
             sb.append("# CostGateMain の基準値。./gradlew :core:costGate -Pcostgate.update で書き換える（差分を目で確認してからコミット）。\n");
-            sb.append("# 条件: 新しい JVM・ワーカー 1 本・FontResolver.FALLBACK・null バックエンド（cpu の行だけソフトウェア描画）・ウォームアップ 600 + 計測 ").append(FRAMES).append(" フレーム。\n");
-            sb.append("# allocBytes は ±5%（+").append(ALLOC_SLACK_BYTES).append(" B の余裕）、ほかの項目は完全一致で比べる。\n");
-            sb.append("# ").append(ALLOC_TOL_KEY).append("=N の行は allocBytes を ±N% で比べる（JIT で確保量が揺れる行。経路の回数は同じ。C2 がどの呼び出しをインライン化して")
-                    .append("脱出解析で消すかがコンパイルの時期と OS・JDK で変わる。-XX:-DoEscapeAnalysis で回すと揺れが消えるので、原因の切り分けに使う。")
-                    .append("計画書の M3d-9）。更新しても保つ。\n");
-            for (var e : measured.entrySet()) {
-                sb.append(e.getKey()).append(" | ").append(format(e.getValue()));
-                Long tol = old.getOrDefault(e.getKey(), Map.of()).get(ALLOC_TOL_KEY);
-                if (tol != null) sb.append(' ').append(ALLOC_TOL_KEY).append('=').append(tol);
-                sb.append('\n');
-            }
+            sb.append("# 条件: 新しい JVM・C1 だけ・ワーカー 1 本・FontResolver.FALLBACK・null バックエンド（cpu の行だけソフトウェア描画）・ウォームアップ ")
+                    .append(WARMUP).append(" + 計測 ").append(FRAMES).append(" フレーム。\n");
+            sb.append("# allocBytes と classes は 1% を超えて増えたら赤、同じだけ減ったら costGate がその行を下げる。ほかの項目は完全一致で比べる。cold の行は新しい JVM の最初の 1 回。\n");
+            measured.forEach((key, m) -> sb.append(key).append(" | ").append(CostBaseline.format(baseline.updated(key, m, tolerance))).append('\n'));
             Files.writeString(BASELINE, sb.toString(), StandardCharsets.UTF_8);
             System.out.println("COSTGATE baseline updated: " + BASELINE + " (" + measured.size() + " scenarios)");
             return;
         }
 
-        Map<String, Map<String, Long>> baseline = readBaseline();
-        List<String> failures = new ArrayList<>();
-        for (var e : measured.entrySet()) {
-            Map<String, Long> base = baseline.get(e.getKey());
-            if (base == null) {
-                failures.add(e.getKey() + ": 基準値が無い（-Pcostgate.update で足す）");
-                continue;
-            }
-            for (var m : e.getValue().entrySet()) {
-                Long want = base.get(m.getKey());
-                if (want == null) continue; // 後から足した項目は、基準値を更新するまで比べない
-                long got = m.getValue();
-                if (m.getKey().equals("allocBytes")) {
-                    Long rowTol = base.get(ALLOC_TOL_KEY);
-                    // 行ごとの許容は既定より広いときだけ効く（CI は既定を広げて渡す。build.yml の -Pcostgate.tolerance）
-                    double pct = rowTol != null ? Math.max(rowTol / 100.0, tolerance) : tolerance;
-                    double slack = Math.max(want * pct, ALLOC_SLACK_BYTES);
-                    if (Math.abs(got - want) > slack) {
-                        failures.add(String.format("%s: allocBytes %d → %d（%+.1f%%、許容 ±%.0f B）", e.getKey(), want, got,
-                                want == 0 ? 0.0 : 100.0 * (got - want) / want, slack));
-                    }
-                } else if (got != want) {
-                    failures.add(e.getKey() + ": " + m.getKey() + " " + want + " → " + got);
-                }
-            }
-        }
-        if (only.isEmpty()) for (String key : baseline.keySet()) if (!measured.containsKey(key)) failures.add(key + ": 基準値にあるが測っていない");
+        CostBaseline.Verdict verdict = baseline.judge(measured, tolerance, only.isEmpty());
+        List<String> failures = verdict.failures();
         if (failures.isEmpty()) {
             System.out.println("COSTGATE OK (" + measured.size() + " scenarios)");
+            if (verdict.lowered().isEmpty()) return;
+            // 引数を足した実行の値は、既定の条件の基準値にしない
+            boolean write = !Boolean.getBoolean("costgate.readonly") && extra.isEmpty();
+            if (write) Files.writeString(BASELINE, CostBaseline.lower(text, verdict.lowered()), StandardCharsets.UTF_8);
+            System.out.println(write ? "量が減ったので基準値を下げた（" + BASELINE + "。変更と一緒にコミットする）:" : "量が基準値より少ない行（基準値は書き換えていない）:");
+            verdict.lowered().forEach((key, less) -> System.out.println("  " + key + ": " + CostBaseline.format(less)));
             return;
         }
         System.out.println("COSTGATE FAILED (" + failures.size() + ")");
@@ -174,7 +154,7 @@ public final class CostGateMain {
             for (String f : failures) ann.append(f.replace("%", "%25").replace("\r", "").replace("\n", " ")).append("%0A");
             System.out.println(ann);
         }
-        System.out.println("意図した変化なら ./gradlew :core:costGate -Pcostgate.update で基準値を更新する。");
+        System.out.println("増えた分を削る。測る場面を足した・変えたときだけ ./gradlew :core:costGate -Pcostgate.update で、外れた行の基準値を取り直す。");
         System.exit(1);
     }
 
@@ -186,6 +166,8 @@ public final class CostGateMain {
         cmd.add("-Dstdout.encoding=UTF-8");
         cmd.add("-Dbulix.threads=1");
         cmd.add("-Xmx1g");
+        cmd.add("-XX:TieredStopAtLevel=1");
+        cmd.add("-Dprofile.warmup=" + WARMUP);
         if (!extraJvmArgs.isEmpty()) cmd.addAll(List.of(extraJvmArgs.split("\\s+")));
         cmd.add("-cp");
         cmd.add(System.getProperty("java.class.path"));
@@ -204,36 +186,6 @@ public final class CostGateMain {
         if (exit != 0 || cost == null) {
             throw new IllegalStateException("計測に失敗: " + doc + " " + scenario + " (exit " + exit + ")\n" + tail);
         }
-        return parse(cost);
-    }
-
-    private static Map<String, Long> parse(String fields) {
-        Map<String, Long> out = new LinkedHashMap<>();
-        for (String f : fields.trim().split("\\s+")) {
-            int eq = f.indexOf('=');
-            if (eq > 0) out.put(f.substring(0, eq), Long.parseLong(f.substring(eq + 1)));
-        }
-        return out;
-    }
-
-    private static String format(Map<String, Long> m) {
-        StringBuilder sb = new StringBuilder();
-        for (var e : m.entrySet()) {
-            if (sb.length() > 0) sb.append(' ');
-            sb.append(e.getKey()).append('=').append(e.getValue());
-        }
-        return sb.toString();
-    }
-
-    private static Map<String, Map<String, Long>> readBaseline() throws IOException {
-        Map<String, Map<String, Long>> out = new LinkedHashMap<>();
-        if (!Files.exists(BASELINE)) return out;
-        for (String line : Files.readAllLines(BASELINE, StandardCharsets.UTF_8)) {
-            if (line.isBlank() || line.startsWith("#")) continue;
-            int bar = line.indexOf('|');
-            if (bar < 0) continue;
-            out.put(line.substring(0, bar).trim(), parse(line.substring(bar + 1)));
-        }
-        return out;
+        return CostBaseline.fields(cost);
     }
 }

@@ -235,7 +235,8 @@ final class ItemComposer {
 
     private void setSelf(WalkBox box, LayerSpec spec) {
         self = box;
-        selfKey = box != null && !box.key().isEmpty() ? box.key() : null;
+        String key = box != null ? box.key() : ""; // 文字の節の鍵は呼ぶたびに文字列を作る
+        selfKey = key.isEmpty() ? null : key;
         selfMotion = box != null ? box.motionKey() : 0;
         selfSpec = spec;
     }

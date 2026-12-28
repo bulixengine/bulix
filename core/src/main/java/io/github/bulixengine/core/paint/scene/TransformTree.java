@@ -155,9 +155,10 @@ public final class TransformTree {
     /** 層 {@code layer} が動いて（補間の途中・利用者の平行移動）いれば、姿勢 {@code {tx, ty, sx, sy, rotateDeg, skewDeg}} を {@code out6} へ書いて真。 */
     private boolean moving(SceneLayer layer, float[] out6, PoseScratch ps) {
         if (this == STATIC) return false;
+        MotionCurve c = motion.isEmpty() ? null : motion.curve(MotionFrame.keyOf(layer)); // 節の曲線
+        if (c == null && offsets.isEmpty()) return false;
         String key = layer.key();
         if (key.isEmpty()) return false;
-        MotionCurve c = motion.isEmpty() ? null : motion.curve(MotionFrame.keyOf(layer)); // 節の曲線
         float udx = offsets.dx(key), udy = offsets.dy(key);
         if (c == null && udx == 0f && udy == 0f) return false;
         Transform2D tr = layer.transform;

@@ -8,7 +8,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.Function;
 
 /**
  * 論理プロパティ（CSS Logical 1）を第一級のプロパティとして扱う（M7-3a・計画書 §1.3 決定 CS）。
@@ -56,24 +55,22 @@ public final class LogicalProperties {
     // ---- 論理のショートハンドの展開器（宣言の表が名前を渡す）
 
     /** {@code margin-inline: <始め> <終わり>?}（1 値なら両方）。 */
-    static Function<ParsedValue, Map<String, ParsedValue>> pair(String start, String end) {
-        return value -> ShorthandExpanders.twoValues(value, start, end);
+    static Map<String, ParsedValue> pair(String start, String end, ParsedValue value) {
+        return ShorthandExpanders.twoValues(value, start, end);
     }
 
     /** {@code border-inline-start: <width> || <style> || <color>}（{@code prefix} は {@code border-inline-start}）。 */
-    static Function<ParsedValue, Map<String, ParsedValue>> borderSide(String prefix) {
-        return ShorthandExpanders.borderSide(prefix.substring("border-".length()));
+    static Map<String, ParsedValue> borderSide(String prefix, ParsedValue value) {
+        return ShorthandExpanders.borderSide(prefix.substring("border-".length()), value);
     }
 
     /** {@code border-inline} は始めと終わりの辺のショートハンドへ同じ値を配る（辺のショートハンドがさらに分ける）。 */
-    static Function<ParsedValue, Map<String, ParsedValue>> both(String start, String end) {
-        return value -> {
-            if (ShorthandExpanders.borderSide("top").apply(value).isEmpty()) return Map.of();
-            Map<String, ParsedValue> out = new LinkedHashMap<>();
-            out.put(start, value);
-            out.put(end, value);
-            return out;
-        };
+    static Map<String, ParsedValue> both(String start, String end, ParsedValue value) {
+        if (ShorthandExpanders.borderSide("top", value).isEmpty()) return Map.of();
+        Map<String, ParsedValue> out = new LinkedHashMap<>();
+        out.put(start, value);
+        out.put(end, value);
+        return out;
     }
 
     // ---- 写す

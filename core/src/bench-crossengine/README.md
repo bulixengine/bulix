@@ -14,7 +14,8 @@ Node・Chrome・JavaFX・Playwright が要るので、この場所は配布用�
 | `summarize-fine.js` | `FineProfileMain` の `RESULT` 行を溜めたログ（`fine.log`）を表にする |
 | `rss.js` + `RssProbeMain` | プロセスのメモリ（決定 BG の ④）。文書ごとに `:core`（`RssProbeMain`: GL・実書体で 120 フレーム描いて GC した後の JVM）と Chrome（同じ文書を開いて JS の GC の後の、ブラウザのプロセスと子孫の全部）を交互に、OS の性能の値（`Win32_PerfFormattedData_PerfProc_Process`）で読む。working set・固有の working set（共有の DLL を数え直さない。比はこれで見る）・固有のコミットを出す。`run-matrix.sh` の `rss` 段から回す |
 | `run-matrix.sh` + `summarize-matrix.js` | ワーカー数（`threads`）・簡易書体と実書体の差（`font`）・実文書（`real`）・Chrome との交互の比較（`pair`。表は `pair.md`）・プロセスのメモリ（`rss`）をまとめて回し、反復の中央値を Markdown の表にする。Gradle を介さず、クラスパスの写しから直接 JVM を立てる（計測中に別のビルドが走っても影響を受けない） |
-| `costgate-baseline.txt` | 回帰ゲート `./gradlew :core:costGate` の基準値（1 フレームの確保量と近道の経路の回数。時間は見ない） |
+| `costgate-baseline.txt` | 回帰ゲート `./gradlew :core:costGate` の基準値（1 フレームの確保量・近道の経路の回数・起動で読み込むクラスの数。時間は見ない） |
+| `startup-baseline.txt` | 起動の検査 `./gradlew :core:startupGate` が比べる公開版と、上限の比 |
 | `px27/` | 動きを含む見た目の回帰テストの比較: Chrome の時間の扱い 4 方式の決定性（CDP）と、Playwright の `toHaveScreenshot` 3 つの書き方を、`:core` の `manualTime()`・`UiDiff` と同じ頁・同じ入力の列で比べる（手順と結果は `px27/README.md`） |
 
 `:core` 側は `./gradlew :core:jmh -Pjmh.args="-f 1 -wi 3 -i 5 -prof gc"` と

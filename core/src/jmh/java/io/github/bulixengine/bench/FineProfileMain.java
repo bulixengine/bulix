@@ -28,7 +28,7 @@ import java.util.List;
  *     -Pprofile.args="&lt;scenario&gt; &lt;doc&gt; &lt;frames&gt; &lt;null|cpu|gl&gt;" [-Pprofile.jfr=out.jfr]
  * </pre>
  * シナリオ: idle / hover / scroll / text / style（1 要素の style 属性）/ inherited（body の継承プロパティ）/ inheriteduniq（同。毎フレーム新しい値）/
- * child（子の挿入と削除）/ relayout（全体の再レイアウト要求）/ resize / open（文書を開く: 解析 + 初回フレーム）。
+ * child（子の挿入と削除）/ relayout（全体の再レイアウト要求）/ resize / open（文書を開く: 解析 + 初回フレーム）/ cold（open の、JVM で最初の 1 回だけ）。
  * バックエンド: {@code null} は描画しない（パイプラインだけ）、{@code cpu} は CPU ラスタまで含める、
  * {@code gl} は GL の GPU バックエンド（Vulkan は Java 25 の {@code :core-vulkan} にあり、この Java 21 の計測からは外した。M6c ⑤）。
  * 内訳の口（M3d-10。どれも判定には使わない）: {@code -Dprofile.size=1152x768@2}（ビューの大きさと倍率。MOD の面）・
@@ -107,13 +107,17 @@ public final class FineProfileMain {
         int frames = args.length > 2 ? Integer.parseInt(args[2]) : 2000;
         String backendName = args.length > 3 ? args[3] : "null";
         boolean cpu = backendName.equals("cpu");
-        int warmup = scenario.equals("open") ? 300 : 600;
+        int warmup = Integer.getInteger("profile.warmup", scenario.equals("open") ? 300 : 600);
         String html = Workloads.html(doc);
         if (FONT != null) {
             html = Workloads.withFont(html, FONT);
             System.out.println("FONT " + FONT + " face=" + FONTS.resolve(FONT).getClass().getSimpleName());
         }
         System.out.println("THREADS workers=" + io.github.bulixengine.core.layout.LayoutTaskPool.workerCount());
+        if (scenario.equals("cold")) {
+            cold(html);
+            return;
+        }
         if ((scenario.equals("hover") || scenario.equals("scrollhover")) && Workloads.isList(doc)) html = html.replace("</style>", " li:hover { background: #eef; }</style>");
 
         try (RenderBackend raw = switch (backendName) {
@@ -192,7 +196,7 @@ public final class FineProfileMain {
                 long a0 = mx.getThreadAllocatedBytes(tid);
                 long t0 = System.nanoTime();
                 if (i >= 0) sampling.set(true);
-                boolean drew = step(scenario, view, backend, t, now, i, html);
+                boolean drew = step(scenario, view, backend, t, now, i, i + warmup, html);
                 sampling.set(false);
                 long t1 = System.nanoTime();
                 if (i >= 0) {
@@ -278,6 +282,20 @@ public final class FineProfileMain {
         }
     }
 
+    /** この JVM で最初に文書を開いて 1 フレーム組むまでの、確保量と読み込んだクラスの数（{@link CostGateMain} の {@code cold} の行）。 */
+    private static void cold(String html) {
+        com.sun.management.ThreadMXBean mx = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+        java.lang.management.ClassLoadingMXBean loading = java.lang.management.ManagementFactory.getClassLoadingMXBean();
+        long tid = Thread.currentThread().getId();
+        long classes = loading.getTotalLoadedClassCount(), bytes = mx.getThreadAllocatedBytes(tid);
+        StandaloneHost view = newView(html);
+        boolean drew = view.frame(1000, new NullBackend(), true);
+        bytes = mx.getThreadAllocatedBytes(tid) - bytes;
+        classes = loading.getTotalLoadedClassCount() - classes;
+        System.out.println("COST allocBytes=" + bytes + " classes=" + classes + " drawn=" + (drew ? 1 : 0)
+                + " elements=" + countElements(view.root()) + " items=" + TestItems.of(view.ui()).size());
+    }
+
     private static int countElements(HtmlNode n) {
         int c = n instanceof HtmlElement ? 1 : 0;
         for (HtmlNode ch : n.children()) c += countElements(ch);
@@ -291,7 +309,7 @@ public final class FineProfileMain {
     }
 
     /** 1 フレームぶんの変化を起こして、1 フレーム進める。描いたら true。 */
-    private static boolean step(String scenario, StandaloneHost[] view, RenderBackend backend, Target t, long[] now, int i,
+    private static boolean step(String scenario, StandaloneHost[] view, RenderBackend backend, Target t, long[] now, int i, int done,
                                 String html) {
         StandaloneHost v = view[0];
         switch (scenario) {
@@ -301,12 +319,12 @@ public final class FineProfileMain {
             }
             case "scrollhover" -> {
                 // スクロールを 1 度起こして保持層を作らせたあと、画面外の項目の :hover を往復する（記録フレームの走査コスト）
-                if (i == -600) v.mouseMove(t.scrollPoint[0], t.scrollPoint[1]);
-                if (i == -599 || i == -598) v.scroll(0, -1); // 負が下方向（先頭では上へは動かない）
-                if (i >= -597) v.ui().edits().hover(t.hoverNodes[i & 1]);
+                if (done == 0) v.mouseMove(t.scrollPoint[0], t.scrollPoint[1]);
+                if (done == 1 || done == 2) v.scroll(0, -1); // 負が下方向（先頭では上へは動かない）
+                if (done >= 3) v.ui().edits().hover(t.hoverNodes[i & 1]);
             }
             case "scroll" -> {
-                if (i == -600) v.mouseMove(t.scrollPoint[0], t.scrollPoint[1]);
+                if (done == 0) v.mouseMove(t.scrollPoint[0], t.scrollPoint[1]);
                 v.scroll(0, (i & 1) == 0 ? 1 : -1);
             }
             case "textbtn" -> t.buttonText.setData((i & 1) == 0 ? "Buy now A" : "Buy now B");

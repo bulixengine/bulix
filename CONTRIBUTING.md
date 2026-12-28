@@ -21,7 +21,8 @@ Minecraft に依存しない UI エンジン（`:core`・`:core-gl`・`:core-lwj
 ./gradlew :core:test --tests '*ArchitectureHealthTest' --tests '*GuardTest'   # 構造の番人（行数と、依存の向き・状態・描画とレイアウトの境界・消した型）
 ./gradlew :core-gl:test            # GL の描画器の試験（GoldenFrameTest・GpuBaselineTest ほか。GPU の無い Linux では scripts/x11-headless.sh を前に付ける。無いと自分で中断する）
 ./gradlew :core-desktop:test --tests '*JpmsDescriptorTest'    # 5 成果物の明示の JPMS（記述子・export・requires・サービス・モジュールパスでの描画）
-./gradlew :core:costGate           # 確保量と描画経路の回数の回帰ゲート（直列）
+./gradlew :core:costGate           # 確保量・描画経路の回数・起動で読み込むクラスの数の回帰ゲート（約 30 秒）
+./gradlew :core:startupGate        # 起動から初回フレームまでと最初の 200 フレームを、公開済みの版と比べる（1〜3 分）
 ./gradlew :core:memoryAndLatencyGate   # 保持ヒープ（MB）と交互 A/B の遅延（ms）の回帰ゲート（直列）
 
 # ビルド・配布
@@ -237,13 +238,17 @@ core/src/testFixtures/resources/    :core 系のテストが読む実文書（do
   | :-- | :-- | :-- |
   | 1 つのクラス・パッケージを直している間 | `./gradlew :core:test --tests '*FooTest'`（timing のメソッドも同じ絞り込みで後に続く） | 数十秒 |
   | 作業の区切り | `./gradlew :core:quickTest`（`@Tag("slow")`・`@Tag("timing")` を外す。すぐ全件を回すときは省ける） | 数分 |
-  | 項目の完了（計画書の運用ルール 6） | `./gradlew :core:test :core-gl:test`・`./gradlew :core:costGate`・`./gradlew :core:memoryAndLatencyGate` | 全件で数分、性能計測で約 10〜13 分 |
+  | 項目の完了（計画書の運用ルール 6） | `./gradlew :core:test :core-gl:test`・`./gradlew :core:costGate`・`./gradlew :core:startupGate`・`./gradlew :core:memoryAndLatencyGate` | 全件で数分、性能計測で約 10 分 |
   | push の前（運用ルール 6） | `powershell -File scripts/ci-linux.ps1`（性能検査の選び方は上の表） | 前回の結果を再利用できる範囲による |
 
   - テストのクラスは JVM 4 本へ振り分けて並列に流す（1 つの JVM の中は直列。static な状態を書き換えるテストがあるので、JUnit のスレッド並列は使わない）。本数は `-Ptest.forks=N`、`-Ptest.forks=1` で従来と同じ直列。
   - **`@Tag("slow")`**: 1 メソッドで 20 秒を超えるもの（種を多数回すファズ型など）に付ける。`quickTest` からは外れるが、`test` では流れる。
   - **`@Tag("timing")`**: 実時間で合否を決めるもの。並列の JVM と同時に流すと揺れるので、`test` の後に `timingTest` が 1 本の JVM で流す。CI は `-Ptest.excludeTags=timing` で外す（`TimingTagPolicyTest` が見張る）。
-  - `costGate` の途中確認は `-Pcostgate.only=voidwave`（名前で絞る）か `-Pcostgate.parallel=4`（約 80 秒）。並列では経路の回数は一致するが確保量が最大 20% ずれるので、合否は既定の直列で取る。
+  - **`costGate`** は JIT を C1 に固定して測るので、確保量は並列の数・ほかの負荷・OS に依らない（同じコードの差は 0.3% 以内）。1% を超えて増えたら不合格。
+    減ったときは合格で、全体が合格した回に基準値の行も下がる（`git diff` に出るので一緒にコミットする。`-Pcostgate.readonly` なら書き換えない）。
+    途中の確認は `-Pcostgate.only=voidwave`（名前で絞る）。
+  - **`startupGate`** は暖機をせず、公開済みの版の JAR と今の JAR を 1 組ずつ交互に起動して比だけを見る。上限を超えても、遅いと言い切れないほど揺れた回は
+    `UNSURE` と出して落とさない。機械を空けて測り直す。基準の版と上限は `core/src/bench-crossengine/startup-baseline.txt`。
 - **エンジンは利用者（MOD）のファイルを読まない。** 試験・道具・ビルド・CI は公開した成果物の利用者を参照しない（`ModIsolationTest`）。
   実文書などの資料は `core/src/testFixtures/resources` に置いてクラスパスで読む。
 - **管理指標の上限は下げる方向にだけ動かす。** M1〜M8 は
@@ -306,8 +311,8 @@ core/src/testFixtures/resources/    :core 系のテストが読む実文書（do
   **台帳に無い失敗は回帰、台帳にあるのに通ったものは古い台帳**として落とす。
   manifest にだけ残ったケース、台帳にだけ残ったキーも `WptManifestTest` が落とす。
 - **性能は全件テストの実時間で判定しない。**
-  エンジンの性能は、絶対の上限と増分 / 全再計算の比を見る `./gradlew :core:memoryAndLatencyGate`、確保量の `:core:costGate`
-  （どちらも直列）、時間の主張の交互 A/B（`powershell -File scripts/ab-gate.ps1`）で判定する（CLAUDE.md・計画書 §5）。
+  エンジンの性能は、絶対の上限と増分 / 全再計算の比を見る `./gradlew :core:memoryAndLatencyGate`、確保量の `:core:costGate`、
+  起動の `:core:startupGate`、時間の主張の交互 A/B（`powershell -File scripts/ab-gate.ps1`）で判定する（CLAUDE.md・計画書 §5）。
   ラスタの実測 `RasterBenchmarkTest` は `-Dbenchmark.enforce=true` のときだけ閾値で落とす。
 - **UA の既定値は `ua.css` が唯一の出所。** ブラウザプレビューは
   `ua.css` と組み込みテーマをそのまま同梱して読む。

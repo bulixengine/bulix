@@ -94,7 +94,7 @@ class ShorthandGrammarConsistencyTest {
         assertEquals("normal", font.get("line-height"));
         assertEquals("math", ExpandText.apply(ShorthandExpanders::font, "math serif").get("font-size"));
         assertEquals("calc(16px / 2)", ExpandText.apply(ShorthandExpanders::font, "12px/calc(16px / 2) serif").get("line-height"));
-        assertEquals("round(5px,1px)", ExpandText.apply(ShorthandExpanders.borderSide("top"), "round(5px,1px) solid red").get("border-top-width"));
+        assertEquals("round(5px,1px)", ExpandText.apply(v -> ShorthandExpanders.borderSide("top", v), "round(5px,1px) solid red").get("border-top-width"));
         assertEquals("none", ExpandText.apply(ShorthandExpanders::border, "1px solid red").get("border-image"), "border は border-image を戻す");
         Map<String, String> bg = ExpandText.apply(ShorthandExpanders::background, "image-set(url(a.png) 1x)");
         assertEquals("image-set(url(a.png) 1x)", bg.get("background-image"));

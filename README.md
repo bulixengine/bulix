@@ -333,6 +333,7 @@ The `main` branch builds and publishes the artifacts and runs the viewers; the t
 ./gradlew :core:quickTest                                   # fast :core check (~2 min, skips slow & timing tags)
 ./gradlew :core:test                                        # full Minecraft-free :core suite
 ./gradlew :core:costGate                                    # allocation & fast-path regression gate
+./gradlew :core:startupGate                                 # start-up time against a published release
 ./gradlew :core:verifyPublishedPoms                         # publish engine modules to ./build/repo & check the JARs and POMs
 ./gradlew :core:verifyPublishedModules                      # the same, then run a standalone consumer build against ./build/repo
 ./gradlew :core:runViewer --args="page.html 1280 800"       # standalone viewer in a GLFW window (Java 21)

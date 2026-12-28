@@ -400,9 +400,10 @@ tasks.register('heapBreakdown', JavaExec) {
     ['heap.doc', 'heap.scenario', 'heap.detail'].each { k -> if (project.hasProperty(k)) systemProperty k, project.property(k).toString() }
 }
 
-// A1: 時間に依らない量（1 フレームの確保量・近道の経路の回数）の回帰ゲート。シナリオごとに新しい JVM を立てるので check には
-// 繋がず、CI（build.yml）と手元から明示的に回す。
-//   ./gradlew :core:costGate                       判定
+// A1: 時間に依らない量（1 フレームの確保量・近道の経路の回数・起動で読み込むクラスの数）の回帰ゲート。シナリオごとに新しい JVM を
+// 立てるので check には繋がず、CI（build.yml）と手元から明示的に回す。
+//   ./gradlew :core:costGate                       判定（減った行は基準値も下げる）
+//   ./gradlew :core:costGate -Pcostgate.readonly   判定だけ（CI）
 //   ./gradlew :core:costGate -Pcostgate.update     基準値（core/src/bench-crossengine/costgate-baseline.txt）を書き換える
 tasks.register('costGate', JavaExec) {
     group = 'verification'
@@ -411,10 +412,53 @@ tasks.register('costGate', JavaExec) {
     mainClass = 'io.github.bulixengine.bench.CostGateMain'
     workingDir = rootProject.projectDir
     if (project.hasProperty('costgate.update')) systemProperty 'costgate.update', 'true'
+    if (project.hasProperty('costgate.readonly')) systemProperty 'costgate.readonly', 'true'
     if (project.hasProperty('costgate.tolerance')) systemProperty 'costgate.tolerance', project.property('costgate.tolerance').toString()
     if (project.hasProperty('costgate.jvmArgs')) systemProperty 'costgate.jvmArgs', project.property('costgate.jvmArgs').toString()
     if (project.hasProperty('costgate.only')) systemProperty 'costgate.only', project.property('costgate.only').toString()
     if (project.hasProperty('costgate.parallel')) systemProperty 'costgate.parallel', project.property('costgate.parallel').toString()
+}
+
+// 起動の検査: JVM の起動から初回フレームまでと、続く 200 フレームの合計を、公開済みの基準の版と交互に測って比べる（StartupGateMain）。
+// 時間を見るので GitHub の CI では回さず、開発機と scripts/ci-linux の -Full で回す。基準の版は startup-baseline.txt の base の行。
+//   ./gradlew :core:startupGate [-Pstartup.base=2.0.0-rc.12]
+configurations {
+    startupBase {
+        canBeConsumed = false
+        canBeResolved = true
+        transitive = false
+    }
+}
+def startupBaseVersion = (project.findProperty('startup.base') ?: file('src/bench-crossengine/startup-baseline.txt').readLines('UTF-8').find { it.startsWith('base ') }.split(' ')[1]).toString()
+repositories {
+    exclusiveContent {
+        forRepository {
+            ivy {
+                name = 'bulixReleases' // 公開物（GitHub の Release）の JAR をそのまま引く。群の名前はここだけのもの（このプロジェクト自身の座標と混ざらない）
+                url = 'https://github.com/bulixengine/bulix/releases/download'
+                patternLayout { artifact 'v[revision]/[artifact]-[revision].[ext]' }
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeGroup 'bulix-releases' }
+    }
+}
+dependencies {
+    startupBase "bulix-releases:bulix-core:${startupBaseVersion}@jar"
+}
+tasks.register('startupGate', JavaExec) {
+    group = 'verification'
+    description = '起動から初回フレームまでと最初の 200 フレームを、公開済みの基準の版と比べる（StartupGateMain）'
+    classpath = sourceSets.jmh.output + sourceSets.jmh.runtimeClasspath
+    mainClass = 'io.github.bulixengine.bench.StartupGateMain'
+    workingDir = rootProject.projectDir
+    def baseJar = configurations.startupBase, nowJar = tasks.named('jar').flatMap { it.archiveFile }
+    def probe = sourceSets.jmh.output.classesDirs, libs = configurations.runtimeClasspath
+    inputs.files(baseJar, nowJar)
+    jvmArgumentProviders.add({
+        ["-Dstartup.baseVersion=${startupBaseVersion}", "-Dstartup.baseJar=${baseJar.singleFile}", "-Dstartup.nowJar=${nowJar.get().asFile}",
+         "-Dstartup.probe=${probe.asPath}", "-Dstartup.libs=${libs.asPath}"].collect { it.toString() }
+    } as CommandLineArgumentProvider)
 }
 
 // T3: 差分ファズ。乱数の変更列で増分 = 全面を毎手比べ、ずれた種を core/build/fuzz/new-seeds.txt へ書く（夜間。種は日付から）。

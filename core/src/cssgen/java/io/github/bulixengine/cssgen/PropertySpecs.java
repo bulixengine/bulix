@@ -123,7 +123,7 @@ final class PropertySpecs {
             keyword("border-" + side + "-style", "BorderStyle", "NONE").apiKeywords("BorderStyle", alternatives(LINE_STYLE))
                     .syntax("<line-style>");
             paint("border-" + side + "-color", "currentcolor", COLOR).animatable().syntax("<color>");
-            shorthand("border-" + side, "ShorthandExpanders.borderSide(\"" + side + "\")",
+            shorthand("border-" + side, "v -> ShorthandExpanders.borderSide(\"" + side + "\", v)",
                     "border-" + side + "-width", "border-" + side + "-style", "border-" + side + "-color")
                     .apiFn(BORDER_TRIO, BORDER_TRIO_VALUE).apiFn("None v", "v").syntax(BORDER_LINE);
         }
@@ -554,7 +554,7 @@ final class PropertySpecs {
         for (String axis : AXES) {
             for (String end : ENDS) {
                 String p = "border-" + axis + "-" + end;
-                shorthand(p, "LogicalProperties.borderSide(\"" + p + "\")", p + "-width", p + "-style", p + "-color")
+                shorthand(p, "v -> LogicalProperties.borderSide(\"" + p + "\", v)", p + "-width", p + "-style", p + "-color")
                         .apiFn(BORDER_TRIO, BORDER_TRIO_VALUE).apiFn("None v", "v").syntax(BORDER_LINE);
             }
             for (String part : List.of("width", "style", "color")) {
@@ -568,7 +568,7 @@ final class PropertySpecs {
                         .apiFn(type + " start, " + type + " end", "CssValues.join(start, end)");
             }
             String p = "border-" + axis;
-            shorthand(p, "LogicalProperties.both(\"" + p + "-start\", \"" + p + "-end\")", p + "-start", p + "-end")
+            shorthand(p, "v -> LogicalProperties.both(\"" + p + "-start\", \"" + p + "-end\", v)", p + "-start", p + "-end")
                     .apiFn(BORDER_TRIO, BORDER_TRIO_VALUE).apiFn("None v", "v").syntax(BORDER_LINE);
         }
     }
@@ -578,7 +578,7 @@ final class PropertySpecs {
     }
 
     private static String pair(String start, String end) {
-        return "LogicalProperties.pair(\"" + start + "\", \"" + end + "\")";
+        return "v -> LogicalProperties.pair(\"" + start + "\", \"" + end + "\", v)";
     }
 
     /**

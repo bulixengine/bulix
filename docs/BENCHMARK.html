@@ -1782,9 +1782,9 @@ showcase の開く＋最初のフレームは <code>631 ms</code> → 下準備�
 </ul>
 <hr />
 <h2 id="section-2">回帰の判定（内部カウンタを使わずヒープ・確保量・交互 A/B で見る）</h2>
-<p>時間は機械と負荷で揺れるため、<code>:core</code> の回帰は以下の 2 つの独立ゲートで判定する（どちらも毎回の CI で回る）。</p>
+<p>時間は機械と負荷で揺れるため、<code>:core</code> の回帰は以下の 3 つの独立ゲートで判定する（1 と、2 の保持ヒープは毎回の CI で回る。時間を見る残りは開発機で回す）。</p>
 <ol>
-<li><strong><code>./gradlew :core:costGate</code></strong>: 新しい JVM・ワーカー 1 本・内蔵の簡易書体・描画なし（<code>cpu</code> の行のみソフトウェア描画）で代表シナリオを測り、基準値（<code>core/src/bench-crossengine/costgate-baseline.txt</code>）と 1 フレームの確保量（±5%）と描画経路の回数（完全一致）を比べる（旧 <code>memo*</code> / <code>memoCeil</code> 判定は Phase M0 で撤去）。
+<li><strong><code>./gradlew :core:costGate</code></strong>: 新しい JVM・ワーカー 1 本・内蔵の簡易書体・描画なし（<code>cpu</code> の行のみソフトウェア描画）で代表シナリオを測り、基準値（<code>core/src/bench-crossengine/costgate-baseline.txt</code>）と 1 フレームの確保量（+1% まで。減るのは合格）と描画経路の回数（完全一致）を比べる（旧 <code>memo*</code> / <code>memoCeil</code> 判定は Phase M0 で撤去）。JIT を C1 に固定するので、確保量は機械・OS・混み具合で変わらない。<code>cold</code> の行は、新しい JVM で最初に開くときの確保量と、読み込んだクラスの数。
 <ul>
 <li>近道を 1 つ無効にすると赤になる（M2c より前の記録。これらの近道と切り替えの表は M2c〜M3b-4.31 で消した）: <code>-Pcostgate.jvmArgs=-Denderframe.ui.nochildpatch=true</code> で <code>child</code> の確保量が +141%・+178%、<code>-Denderframe.layout.notentative=true</code> で showcase の <code>text</code> が +1,753%、<code>-Denderframe.css.noshare=true</code> で <code>style</code> が +46%。</li>
 <li><strong>見ていないもの</strong>: 描画バックエンドの中（GPU の差分再生・ソフトウェアの損傷範囲）。そこは画素の一致テスト（<code>GlDamageParityTest</code> ほか）が番をする。</li>
@@ -1796,6 +1796,7 @@ showcase の開く＋最初のフレームは <code>631 ms</code> → 下準備�
 <li><strong>単体検査</strong>: <code>./gradlew :core:test --tests '*ArchitectureHealthTest' --tests '*GuardTest' --tests '*PackageCycleRatchetTest'</code> がクラス行数上限（新規 ≤ 600 行、1,000 行超クラスの増加禁止）・mutable static 上限・SCC・<code>:core</code> 純度と、プロセス共有の切り替えの表 <code>Shortcut</code>/<code>EngineFlags</code>（M0 で凍結し、M3b-4.31 で型ごと消した）が戻らないことを監視する。</li>
 </ul>
 </li>
+<li><strong><code>./gradlew :core:startupGate</code></strong>: 新しい JVM の起動から初回フレームまで（<code>first</code>）と、続く 200 フレームの合計（<code>frames</code>）を、暖機なし・既定のワーカー数・OS の書体・ソフトウェア描画で測る。絶対値でなく、公開済みの版の JAR と今の JAR を 1 組ずつ交互に起動した比の中央値で判定する（基準の版と上限は <code>core/src/bench-crossengine/startup-baseline.txt</code>）。</li>
 </ol>
 <hr />
 <h2 id="section-3">サーバー状態とパケット帯域（H0 → H1）</h2>

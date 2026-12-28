@@ -10,7 +10,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
@@ -230,8 +229,8 @@ final class ShorthandExpanders {
     }
 
     /** {@code border-<辺>: <width> || <style> || <color>}。 */
-    static Function<ParsedValue, Map<String, ParsedValue>> borderSide(String side) {
-        return value -> borderParts(value, "border-" + side);
+    static Map<String, ParsedValue> borderSide(String side, ParsedValue value) {
+        return borderParts(value, "border-" + side);
     }
 
     static Map<String, ParsedValue> outline(ParsedValue value) {

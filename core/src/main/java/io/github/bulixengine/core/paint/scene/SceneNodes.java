@@ -32,7 +32,7 @@ final class SceneNodes {
     /** 生成した箱 {@code b} の層の鍵（持ち主の鍵と種類。表の匿名の箱は {@link #anonymousKey}）。 */
     static String keyOf(BoxNode b) {
         if (b.anonymousTableBox()) return anonymousKey(b);
-        return b.key() + "_" + b.pseudo.keyName + (b.kind == BoxKind.TEXT ? "_txt" : "");
+        return b.key().concat(b.kind == BoxKind.TEXT ? b.pseudo.textKeySuffix : b.pseudo.keySuffix);
     }
 
     /** 層の要素の定義（箱が作るときに引いた {@code BoxNode#def}。箱の無い層は性質を持たない定義）。 */
@@ -57,7 +57,7 @@ final class SceneNodes {
         BoxNode first = b;
         while (first.anonymousTableBox() && first.children.size() > 0) first = first.children.get(0);
         String child = first.anonymousTableBox() ? "" : first.generated()
-                ? first.key() + "_" + first.pseudo.keyName : first.key();
+                ? first.key().concat(first.pseudo.keySuffix) : first.key();
         return b.key() + "_anon_" + b.kind.keyName + "_" + child;
     }
 

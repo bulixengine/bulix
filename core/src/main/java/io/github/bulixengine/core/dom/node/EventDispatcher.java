@@ -96,7 +96,7 @@ public class EventDispatcher {
 
             // インライン on* 属性の実行
             if (goesOn && target instanceof HtmlNode t && !isImmediateStopped(event) && inline && t.attrs != null && !t.attrs.isEmpty()) {
-                attrName = "on" + eventType.toLowerCase(Locale.ROOT);
+                attrName = "on".concat(eventType.toLowerCase(Locale.ROOT));
                 String action = t.attrs.get(attrName);
                 if (action != null && !action.isEmpty()) {
                     actions = EventScope.InlineActions.add(null, t, action);
@@ -116,7 +116,7 @@ public class EventDispatcher {
                 if (at instanceof HtmlNode node) {
                     // インライン on* 属性の実行
                     if (!isImmediateStopped(event) && inline && node.attrs != null && !node.attrs.isEmpty()) {
-                        if (attrName == null) attrName = "on" + eventType.toLowerCase(Locale.ROOT);
+                        if (attrName == null) attrName = "on".concat(eventType.toLowerCase(Locale.ROOT));
                         String action = node.attrs.get(attrName);
                         if (action != null && !action.isEmpty()) {
                             actions = EventScope.InlineActions.add(actions, node, action);

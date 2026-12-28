@@ -9,14 +9,15 @@ final class NodeText {
     static String textContent(HtmlNode n) {
         if (n.nodeType == NodeType.TEXT || n.nodeType == NodeType.COMMENT) return n.text;
         if (n.nodeType == NodeType.ROOT) return null;
-        StringBuilder sb = new StringBuilder();
+        String only = null; // 文字を持つ子が 1 つなら、その文字列をそのまま返す（{@code <style>} の中身を写し直さない）
+        StringBuilder sb = null;
         for (HtmlNode child : n.children) {
-            if (child.nodeType != NodeType.COMMENT) {
-                String cText = child.getTextContent();
-                if (cText != null) sb.append(cText);
-            }
+            String text = child.nodeType != NodeType.COMMENT ? child.getTextContent() : null;
+            if (text == null) continue;
+            if (only == null) only = text;
+            else (sb != null ? sb : (sb = new StringBuilder(only))).append(text);
         }
-        return sb.toString();
+        return sb != null ? sb.toString() : only != null ? only : "";
     }
 
     static void setTextContent(HtmlNode n, String textContent) {
