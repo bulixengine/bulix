@@ -129,13 +129,7 @@ public record KeyframeBlock(float percent, EasingFunction easing, Map<String, St
     /** キーフレームの {@code opacity}（数か割合。0〜1 に収める）。読めなければ NaN。 */
     static float opacityOf(String value) {
         if (value == null) return Float.NaN;
-        String t = value.trim();
-        double pct = io.github.bulixengine.core.kernel.style.CssUnits.percent(t); // 割合の字句は単位の表の 1 か所で読む
-        if (!Double.isNaN(pct)) return Math.clamp((float) pct / 100f, 0f, 1f);
-        try {
-            return Math.clamp(Float.parseFloat(t), 0f, 1f);
-        } catch (NumberFormatException e) {
-            return Float.NaN;
-        }
+        float v = (float) io.github.bulixengine.core.kernel.style.CssUnits.ratio(value);
+        return Float.isNaN(v) ? v : Math.clamp(v, 0f, 1f);
     }
 }

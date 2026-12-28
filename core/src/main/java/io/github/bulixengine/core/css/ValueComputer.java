@@ -1,9 +1,10 @@
 package io.github.bulixengine.core.css;
 
-import io.github.bulixengine.core.text.model.FontResolver;
 import io.github.bulixengine.core.kernel.style.CssUnits;
 import io.github.bulixengine.core.kernel.style.KeywordMatch;
 import io.github.bulixengine.core.kernel.style.PackedCssValue;
+import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.text.model.FontStyle;
 
 import io.github.bulixengine.core.css.CssSyntax.ComponentValue;
 import io.github.bulixengine.core.css.CssSyntax.Token;
@@ -91,13 +92,6 @@ final class ValueComputer {
         }
     }
 
-    /** 絶対サイズのキーワード（CSS Fonts の medium = 16px からの比率表）。 */
-    private static final Map<String, Float> ABSOLUTE_SIZES = Map.of(
-            "xx-small", 9f, "x-small", 10f, "small", 13f, "medium", 16f,
-            "large", 18f, "x-large", 24f, "xx-large", 32f, "xxx-large", 48f);
-    /** {@code smaller} / {@code larger} の比率。 */
-    private static final float RELATIVE_SIZE_RATIO = 1.2f;
-
     private ValueComputer() {}
 
     /** 添字ごとの、長さとして解かない（文字列・名前・URL を持つ）プロパティか（宣言の表の {@code opaque}。M7-1）。 */
@@ -126,9 +120,8 @@ final class ValueComputer {
         }
 
         SpecifiedValue weight = v[CssPropertyIndex.FONT_WEIGHT];
-        if (weight != null && isRelativeWeight(weight.text)) {
-            int parentWeight = ctx.parent() != null ? ctx.parent().inherited.fontWeight : 400;
-            int w = relativeWeight(parentWeight, KeywordMatch.is(weight.text, "bolder"));
+        if (weight != null && FontValues.isRelativeWeight(weight.text)) {
+            int w = FontValues.weight(weight.text, ctx.parent() != null ? ctx.parent().inherited.fontWeight : FontStyle.NORMAL_WEIGHT);
             style.put(CssPropertyIndex.FONT_WEIGHT, SpecifiedValue.computed(CssPropertyIndex.FONT_WEIGHT, Integer.toString(w)));
         }
 
@@ -256,7 +249,7 @@ final class ValueComputer {
     }
 
     /** {@code in} の行の高さを、字の大きさ {@code fontSize} の要素が継いだときの px。 */
-    private static float lineHeightPx(InheritedStyle in, float fontSize) {
+    static float lineHeightPx(InheritedStyle in, float fontSize) {
         return lineHeightPx(StyleReader.lineHeightBits(in.lineHeightKind, in.lineHeightValue), fontSize);
     }
 
@@ -306,8 +299,8 @@ final class ValueComputer {
 
     /**
      * {@code border-*-width} / {@code outline-width} の算出値。線種が {@code none} / {@code hidden} なら 0、
-     * 線種があって幅が書かれていなければ初期値の {@code medium}（3px）。枠線の幅のキーワードは
-     * CSS Backgrounds 3 §3.3 の UA の推奨値（thin 1px / medium 3px / thick 5px）。
+     * 線種があって幅が書かれていなければ初期値の {@code medium}（3px）。枠線の幅のキーワードの px は
+     * {@link LineWidth#keywordPx}。
      *
      * 何が壊れていたか: 以前は幅を線種と無関係に読んでいたため、{@code border-width: 2px} だけの箱に
      * 線種なしの枠が付き（ブラウザでは 0）、{@code border-style: solid} だけの箱には枠が付かなかった
@@ -324,22 +317,24 @@ final class ValueComputer {
                 continue;
             }
             if (width == null) {
-                style.put(widthId, LINE_WIDTH_MEDIUM);
+                style.put(widthId, LINE_WIDTHS.get(LineWidth.MEDIUM));
                 continue;
             }
             String t = width.text;
             if (t.isBlank()) continue;
-            if (KeywordMatch.is(t, "thin")) style.put(widthId, LINE_WIDTH_THIN);
-            else if (KeywordMatch.is(t, "medium")) style.put(widthId, LINE_WIDTH_MEDIUM);
-            else if (KeywordMatch.is(t, "thick")) style.put(widthId, LINE_WIDTH_THICK);
+            int word = LineWidth.keyword(t);
+            if (word != LineWidth.NONE) style.put(widthId, LINE_WIDTHS.get(word));
         }
     }
 
     /** 線の幅のキーワードの算出値（どの線の幅も同じ長さの種類なので、1 つの不変の値を全ての添字で共有する）。 */
-    private static final SpecifiedValue LINE_WIDTH_ZERO = SpecifiedValue.computed(CssPropertyIndex.BORDER_TOP_WIDTH, "0"),
-            LINE_WIDTH_THIN = SpecifiedValue.computed(CssPropertyIndex.BORDER_TOP_WIDTH, "1px"),
-            LINE_WIDTH_MEDIUM = SpecifiedValue.computed(CssPropertyIndex.BORDER_TOP_WIDTH, "3px"),
-            LINE_WIDTH_THICK = SpecifiedValue.computed(CssPropertyIndex.BORDER_TOP_WIDTH, "5px");
+    private static final SpecifiedValue LINE_WIDTH_ZERO = SpecifiedValue.computed(CssPropertyIndex.BORDER_TOP_WIDTH, "0");
+    /** 語の番号（{@link LineWidth#keyword}）の順。 */
+    private static final List<SpecifiedValue> LINE_WIDTHS = List.of(lineWidth(LineWidth.THIN), lineWidth(LineWidth.MEDIUM), lineWidth(LineWidth.THICK));
+
+    private static SpecifiedValue lineWidth(int keyword) {
+        return SpecifiedValue.computed(CssPropertyIndex.BORDER_TOP_WIDTH, px(LineWidth.keywordPx(keyword)));
+    }
 
     private static void resolveCssWideKeywords(StyleTable style, Context ctx) {
         SpecifiedValue[] v = style.values;
@@ -417,58 +412,15 @@ final class ValueComputer {
         } else if ((unitAt = NumberScan.unitStart(text)) > 0 && unitAt < text.length()) { // 数と単位だけの字句は、木を作らずに読む
             px = (float) LengthUnits.px(NumberScan.value(text, unitAt), CssUnits.of(text, unitAt, text.length()), parentBasis(ctx, vertical));
         } else {
-            px = fontSizeBySyntax(value, ctx, vertical);
+            px = (float) FontValues.sizePx(text, value.values, parent, () -> parentBasis(ctx, vertical));
         }
         return px >= 0 ? px : parent; // NaN も親の値
     }
 
     /** {@code font-size} の中の単位の基準（親の字）。 */
-    private static UnitBasis parentBasis(Context ctx, boolean vertical) {
+    static UnitBasis parentBasis(Context ctx, boolean vertical) {
         float parent = ctx.parentFontSize();
         return basis(ctx, parent, parentLineHeightPx(ctx), GlyphUnits.of(null, ctx.parent(), parent, ctx.glyphFonts(), ctx.language()), vertical);
-    }
-
-    /** 数と単位だけでない {@code font-size}（語・数式・指数や逃がし文字のある寸法）の px。読めなければ NaN。 */
-    private static float fontSizeBySyntax(SpecifiedValue value, Context ctx, boolean vertical) {
-        String v = value.text.trim().toLowerCase(Locale.ROOT);
-        float parent = ctx.parentFontSize();
-        Float absolute = ABSOLUTE_SIZES.get(v);
-        if (absolute != null) return absolute;
-        if ("smaller".equals(v)) return parent / RELATIVE_SIZE_RATIO;
-        if ("larger".equals(v)) return parent * RELATIVE_SIZE_RATIO;
-        List<ComponentValue> values = CssSyntax.trim(CssSyntax.valuesOf(value.text, value.values));
-        if (values.size() != 1) return Float.NaN;
-        if (values.getFirst() instanceof CssSyntax.Function f) {
-            LengthResolver.Quantity q = CssMath.evaluate(f, new CssMath.Env(parent, parentBasis(ctx, vertical), Map.of()));
-            return q == null || q.dimension() != LengthResolver.Dimension.LENGTH ? Float.NaN : (float) q.value();
-        }
-        Token t = CssSyntax.tokenOf(values.getFirst());
-        return t == null ? Float.NaN : switch (t.type()) {
-            // 単位の無い数は 0 だけが長さ（CSS Values 4 §6.1。M7-2a で px 扱いを廃止）
-            case NUMBER -> t.number() == 0 ? 0f : Float.NaN;
-            case PERCENTAGE -> (float) (parent * t.number() / 100);
-            case DIMENSION -> (float) LengthUnits.px(t.number(), t.unit(), parentBasis(ctx, vertical));
-            default -> Float.NaN;
-        };
-    }
-
-    static boolean isRelativeWeight(String text) {
-        return KeywordMatch.is(text, "bolder") || KeywordMatch.is(text, "lighter");
-    }
-
-    /**
-     * {@code bolder}・{@code lighter} の算出値: 親の太さから決まる数（CSS Fonts 4 §2.2 の表。M8-4 ③。以前は親に依らず 700・100 だった）。
-     */
-    static int relativeWeight(int parent, boolean bolder) {
-        if (bolder) {
-            if (parent < 350) return 400;
-            if (parent < 550) return 700;
-            return Math.max(parent, 900);
-        }
-        if (parent < 100) return parent;
-        if (parent < 550) return 100;
-        if (parent < 750) return 400;
-        return 700;
     }
 
     /** px の値を算出値の文字列にする。整数なら小数点を付けない（ゴールデンの差分を読みやすくするため）。 */

@@ -69,7 +69,7 @@ final class SvgClipPaths {
      * 含めない。制約）、ほかの要素と {@code view-box} は {@code vpW × vpH}。
      */
     private static Matrix2D transformOf(HtmlNode el, Map<HtmlNode, Map<String, String>> declared, Map<String, HtmlNode> ids, double vpW, double vpH) {
-        UnitBasis units = SvgUnits.basis(vpW, vpH, SvgUnits.length(css(el, "font-size", declared), SvgUnits.FONT_SIZE, 0));
+        UnitBasis units = SvgUnits.basis(vpW, vpH, SvgUnits.fontSize(css(el, "font-size", declared), SvgUnits.INITIAL));
         return SvgTransforms.of(el, name -> SvgUnits.computed(css(el, name, declared), units), kind -> {
             if (kind != SvgTransforms.BoxKind.VIEW) {
                 double[] b = shapeBox(el, declared, ids, vpW, vpH);

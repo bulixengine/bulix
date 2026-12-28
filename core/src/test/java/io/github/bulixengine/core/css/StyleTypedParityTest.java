@@ -61,7 +61,7 @@ class StyleTypedParityTest {
                 String where = type.getSimpleName() + "." + fieldName + " (" + prop + ": " + raw + ")";
                 switch (fieldName) {
                     case "fontSize" -> assertEquals(cs.fontSizePx(), (float) actual, 0f, where);
-                    case "fontWeight" -> assertEquals(declared != null ? cs.facts().fontWeight : ValueKeywords.numericFontWeight("normal"),
+                    case "fontWeight" -> assertEquals(declared != null ? cs.facts().fontWeight : FontValues.weight("normal", 400),
                             (int) actual, where);
                     case "lineHeightValue" -> {
                         if (declared != null) {

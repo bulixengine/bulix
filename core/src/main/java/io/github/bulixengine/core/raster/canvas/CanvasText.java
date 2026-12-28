@@ -5,9 +5,7 @@ import io.github.bulixengine.core.text.font.*;
 import io.github.bulixengine.core.text.model.FontFace;
 import io.github.bulixengine.core.text.model.FontStyle;
 
-import java.util.Locale;
-
-/** {@link CanvasRenderingContext2D} の文字（{@code font} の解釈・{@code measureText}・{@code fillText}・{@code strokeText}）。本体から分けた（M5-9）。 */
+/** {@link CanvasRenderingContext2D} の文字（{@code measureText}・{@code fillText}・{@code strokeText}）。本体から分けた（M5-9）。 */
 final class CanvasText {
     private final CanvasRenderingContext2D ctx;
     private final CanvasHostText hostTexts;
@@ -17,73 +15,10 @@ final class CanvasText {
         this.hostTexts = new CanvasHostText(ctx);
     }
 
-    record ParsedFont(float sizePx, int weight, boolean italic, String family) {}
-
-    static ParsedFont parseFont(String css) {
-        String s = css.trim();
-        if (s.isEmpty()) return null;
-        String[] tokens = s.split("\\s+");
-        int weight = 400;
-        boolean italic = false;
-        int i = 0;
-        for (; i < tokens.length; i++) {
-            String t = tokens[i].toLowerCase(Locale.ROOT);
-            if (t.equals("normal") || t.equals("small-caps")) continue;
-            if (t.equals("italic") || t.equals("oblique")) {
-                italic = true;
-                continue;
-            }
-            if (t.equals("bold")) {
-                weight = 700;
-                continue;
-            }
-            if (t.equals("bolder")) {
-                weight = 700;
-                continue;
-            }
-            if (t.equals("lighter")) {
-                weight = 300;
-                continue;
-            }
-            if (t.matches("[1-9]00")) {
-                weight = Integer.parseInt(t);
-                continue;
-            }
-            break;
-        }
-        if (i >= tokens.length - 1) return null;
-        String size = tokens[i].toLowerCase(Locale.ROOT);
-        int slash = size.indexOf('/');
-        if (slash >= 0) size = size.substring(0, slash);
-        float px;
-        try {
-            if (size.endsWith("px")) px = Float.parseFloat(size.substring(0, size.length() - 2));
-            else if (size.endsWith("pt")) px = Float.parseFloat(size.substring(0, size.length() - 2)) * 4f / 3f;
-            else if (size.endsWith("rem")) px = Float.parseFloat(size.substring(0, size.length() - 3)) * 16f;
-            else if (size.endsWith("em")) px = Float.parseFloat(size.substring(0, size.length() - 2)) * 16f;
-            else if (size.endsWith("%")) px = Float.parseFloat(size.substring(0, size.length() - 1)) * 0.16f;
-            else return null;
-        } catch (NumberFormatException e) {
-            return null;
-        }
-        if (!(px > 0) || !Float.isFinite(px)) return null;
-        StringBuilder fam = new StringBuilder();
-        for (int k = i + 1; k < tokens.length; k++) {
-            if (fam.length() > 0) fam.append(' ');
-            fam.append(tokens[k]);
-        }
-        return new ParsedFont(px, weight, italic, fam.toString());
-    }
-
-    ParsedFont currentFont() {
-        ParsedFont f = parseFont(ctx.state.font);
-        return f != null ? f : new ParsedFont(10, 400, false, "sans-serif");
-    }
-
     TextMetrics measure(String text) {
-        ParsedFont f = currentFont();
+        CanvasFont f = ctx.state.font;
         FontFace face = ctx.fonts.resolve(f.family());
-        FontStyle style = new FontStyle(f.sizePx(), f.weight() >= 600, f.italic(), 0, f.weight(), true);
+        FontStyle style = f.style(f.sizePx());
         double width = text == null || text.isEmpty() ? 0 : face.advance(text, style);
         double dx = alignOffset(width);
         double asc = face.ascent(style), desc = face.descent(style);
@@ -158,14 +93,14 @@ final class CanvasText {
 
     void drawText(String text, double x, double y, double maxWidth, Paint paint, boolean strokeOutline) {
         if (text == null || text.isEmpty() || !CanvasRenderingContext2D.finite(x, y) || maxWidth <= 0) return;
-        ParsedFont f = currentFont();
+        CanvasFont f = ctx.state.font;
         FontFace face = ctx.fonts.resolve(f.family());
         if (!(face instanceof OutlineFontFace) && !(face instanceof HostCanvasFace)) return;
         Matrix2D m = ctx.state.transform;
         double scale = m.meanScale();
         if (!(scale > 0) || !Double.isFinite(scale)) return;
         float px = f.sizePx();
-        FontStyle userStyle = new FontStyle(px, f.weight() >= 600, f.italic(), 0, f.weight(), true);
+        FontStyle userStyle = f.style(px);
         double width = face.advance(text, userStyle);
         if (Double.isFinite(maxWidth) && width > maxWidth) {
             px = (float) (px * maxWidth / width);
@@ -178,14 +113,14 @@ final class CanvasText {
         double oy = y + baselineShift;
         boolean plainScale = m.b() == 0 && m.c() == 0 && m.a() > 0 && Math.abs(m.a() - m.d()) <= 1e-9 * Math.max(1, m.a());
         if (!(face instanceof OutlineFontFace outline)) {
-            FontStyle style = new FontStyle(px, f.weight() >= 600, f.italic(), 0, f.weight(), true);
+            FontStyle style = f.style(px);
             hostTexts.draw((HostCanvasFace) face, text, style, ox, oy, width, face.ascent(style), face.descent(style), paint, m, scale, plainScale);
             return;
         }
         int fgArgb = paint instanceof Paint.Solid s ? s.argb() : 0xFF000000;
         if (strokeOutline || !plainScale) {
             // 回転・せん断・反転・非一様な拡大、または縁取り: 輪郭をパスとして変換して塗る / 縁取る
-            FontStyle style = new FontStyle(px, f.weight() >= 600, f.italic(), 0, f.weight(), true);
+            FontStyle style = f.style(px);
             float[] positions = outline.positions(text, style);
             if (strokeOutline) {
                 Path2D outlinePath = textOutline(outline, text, positions, ox, oy, px, style);
@@ -198,7 +133,7 @@ final class CanvasText {
         double devX = m.applyX(ox, oy);
         double devY = m.applyY(ox, oy);
         float devPx = (float) (px * scale);
-        FontStyle devStyle = new FontStyle(devPx, f.weight() >= 600, f.italic(), 0, f.weight(), true);
+        FontStyle devStyle = f.style(devPx);
         float[] positions = outline.positions(text, devStyle);
         for (int i = 0; i < text.length(); ) {
             int cp = text.codePointAt(i);

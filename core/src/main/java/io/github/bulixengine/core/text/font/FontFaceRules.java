@@ -23,8 +23,8 @@ public final class FontFaceRules {
      * パースした {@code @font-face} 1 件。{@code src} は最初の {@code url()} の中身（無ければ生の値）、{@code sources} は読める形
      * （{@code format()} が無いか woff・woff2・truetype・opentype）の {@code url()} を並びの順に（最初に読めたものを使う。CSS Fonts 4 §4.3）。
      */
-    public record FaceDecl(String family, String src, int weight, boolean italic, float size, float oversample, List<String> sources,
-                           float stretch, UnicodeRange unicodeRange, String features) {}
+    public record FaceDecl(String family, String src, int weight, boolean italic, List<String> sources, float stretch, UnicodeRange unicodeRange,
+                           String features) {}
 
     /** 書体の出所の名前（{@code ns:path/font.ttf} など）→ バイト列。無ければ null。 */
     @FunctionalInterface
@@ -122,24 +122,12 @@ public final class FontFaceRules {
         };
     }
 
-    /** {@code font-weight} 記述子（{@code bold} / 数値 / 範囲 {@code 100 900}）を下限の数値にする。 */
-    public static int parseFontWeightDescriptor(String value) {
-        String v = value.trim().toLowerCase(Locale.ROOT);
-        if (v.startsWith("bold")) return 700;
-        if (v.startsWith("normal")) return 400;
-        Matcher m = Pattern.compile("^\\d+").matcher(v);
-        return m.find() ? Integer.parseInt(m.group()) : 400;
-    }
-
     /** 1 つの {@code @font-face} の本体（波括弧の中）を解く。family か src が無ければ null。 */
     public static FaceDecl parseFontFaceBlock(String block) {
         String family = null;
         String srcUrl = null;
         int weight = 400;
         boolean italic = false;
-        float size = 11.0f;
-        float oversample = 4.0f;
-
         List<String> sources = List.of();
         float stretch = FontStyle.NORMAL_STRETCH;
         UnicodeRange range = null;
@@ -156,7 +144,7 @@ public final class FontFaceRules {
                     srcUrl = um.find() ? um.group(1).trim() : cleanFamilyName(val);
                     sources = parseSources(val);
                 }
-                case "font-weight" -> weight = parseFontWeightDescriptor(val);
+                case "font-weight" -> weight = FontStyle.weight(val);
                 case "font-stretch", "font-width" -> stretch = FontStyle.stretchPercent(val);
                 case "unicode-range" -> range = UnicodeRange.parse(val);
                 case "font-feature-settings" -> features = io.github.bulixengine.core.text.model.FontFeatures.of(null, null, val, false);
@@ -164,17 +152,11 @@ public final class FontFaceRules {
                     String v = val.toLowerCase(Locale.ROOT);
                     italic = v.startsWith("italic") || v.startsWith("oblique");
                 }
-                case "font-size", "size" -> {
-                    try { size = Float.parseFloat(val.replace("px", "").trim()); } catch (Exception ignored) {}
-                }
-                case "oversample" -> {
-                    try { oversample = Float.parseFloat(val.trim()); } catch (Exception ignored) {}
-                }
                 default -> { }
             }
         }
         if (family == null || family.isEmpty() || srcUrl == null || srcUrl.isEmpty()) return null;
-        return new FaceDecl(family, srcUrl, weight, italic, size, oversample, sources, stretch, range, features);
+        return new FaceDecl(family, srcUrl, weight, italic, sources, stretch, range, features);
     }
 
     /** 読める書体の形（{@code format()} の名前）。 */

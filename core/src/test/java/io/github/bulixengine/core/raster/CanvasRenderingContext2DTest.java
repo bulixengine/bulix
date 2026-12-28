@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.raster;
 
+import io.github.bulixengine.core.raster.canvas.CanvasFont;
 import io.github.bulixengine.core.raster.canvas.CanvasRenderingContext2D;
 
 import org.junit.jupiter.api.Test;
@@ -42,7 +43,7 @@ class CanvasRenderingContext2DTest {
         assertEquals(10, c.miterLimit());
         assertEquals(1, c.globalAlpha());
         assertEquals("source-over", c.globalCompositeOperation());
-        assertEquals("10px sans-serif", c.font());
+        assertEquals("10px sans-serif", c.font().cssText());
         assertTrue(c.imageSmoothingEnabled());
         assertArrayEquals(new double[0], c.getLineDash());
     }
@@ -515,15 +516,14 @@ class CanvasRenderingContext2DTest {
     @Test
     void measureTextUsesFontFaceMetrics() {
         CanvasRenderingContext2D c = new CanvasRenderingContext2D(10, 10);
-        c.font("20px serif");
+        c.font(CanvasFont.of(20, 400, false, "serif"));
         TextMetrics m = c.measureText("iii");
         assertTrue(m.width() > 0);
         c.textAlign("center");
         TextMetrics centered = c.measureText("iii");
         assertEquals(m.width(), centered.width(), 1e-9);
         assertEquals(m.width() / 2, centered.actualBoundingBoxLeft(), 1e-9);
-        c.font("garbage");
-        assertEquals("20px serif", c.font());
+        assertEquals("20px serif", c.font().cssText());
         assertEquals(0, c.measureText("").width());
     }
 

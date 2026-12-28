@@ -56,16 +56,10 @@ public final class MotionValue {
         };
     }
 
-    /** 長さ（数と単位。枠の幅のキーワードは px）。読めなければ型付きでない長さ（{@code calc()} ほかは補間のときに字句で混ぜる）。 */
+    /** 長さ（数と単位。線の幅の語は px。{@link LineWidth#keywordPx}）。読めなければ型付きでない長さ（{@code calc()} ほかは補間のときに字句で混ぜる）。 */
     private static MotionValue length(String property, String s) {
-        if (property != null && property.startsWith("border-") && property.endsWith("-width")) {
-            switch (s.toLowerCase(Locale.ROOT)) {
-                case "thin" -> { return new MotionValue(LENGTH, s, true, 1, "px", 0); }
-                case "medium" -> { return new MotionValue(LENGTH, s, true, 3, "px", 0); }
-                case "thick" -> { return new MotionValue(LENGTH, s, true, 5, "px", 0); }
-                default -> { }
-            }
-        }
+        float line = property.endsWith("-width") ? LineWidth.keywordPx(LineWidth.keyword(s)) : Float.NaN;
+        if (!Float.isNaN(line)) s = UnitText.px(line);
         int end = numberEnd(s);
         if (end < 0) return new MotionValue(LENGTH, s, false, 0, "", 0);
         double v;
@@ -155,7 +149,7 @@ public final class MotionValue {
         return "calc((" + a.lengthZero() + ") * " + format(1 - t) + " + (" + b.lengthZero() + ") * " + format(t) + ")";
     }
 
-    /** {@code calc()} の中に置ける長さか（単純な長さ〈枠の幅のキーワードは除く〉か数式の関数）。補間で単位が合わないときだけ読む。 */
+    /** {@code calc()} の中に置ける長さか（単純な長さか数式の関数）。補間で単位が合わないときだけ読む。 */
     private boolean calcOperand() {
         return numberEnd(text) >= 0 || isMathFunction(text);
     }

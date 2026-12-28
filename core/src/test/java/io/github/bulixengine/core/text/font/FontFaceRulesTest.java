@@ -21,15 +21,15 @@ class FontFaceRulesTest {
 
     @Test @DisplayName("font-weight 記述子")
     void weight() {
-        assertEquals(700, FontFaceRules.parseFontWeightDescriptor("bold"));
-        assertEquals(400, FontFaceRules.parseFontWeightDescriptor("normal"));
-        assertEquals(100, FontFaceRules.parseFontWeightDescriptor("100 900"));
-        assertEquals(400, FontFaceRules.parseFontWeightDescriptor("weird"));
+        assertEquals(700, io.github.bulixengine.core.text.model.FontStyle.weight("bold"));
+        assertEquals(400, io.github.bulixengine.core.text.model.FontStyle.weight("normal"));
+        assertEquals(100, io.github.bulixengine.core.text.model.FontStyle.weight("100 900"));
+        assertEquals(400, io.github.bulixengine.core.text.model.FontStyle.weight("weird"));
     }
 
     @Test @DisplayName("@font-face を解いて取り除き、sink へ渡す。src の無いものは捨てる")
     void extract() {
-        String css = "a{color:red} @font-face { font-family: 'My Font'; src: url(\"mod:fonts/my.woff2\"); font-weight: bold; font-style: italic; size: 12px }"
+        String css = "a{color:red} @font-face { font-family: 'My Font'; src: url(\"mod:fonts/my.woff2\"); font-weight: bold; font-style: italic }"
                 + " @font-face { font-family: Broken } b{x:y}";
         List<FontFaceRules.FaceDecl> got = new ArrayList<>();
         String rest = FontFaceRules.extractAndRegister(css, got::add);
@@ -40,8 +40,6 @@ class FontFaceRulesTest {
         assertEquals("mod:fonts/my.woff2", d.src());
         assertEquals(700, d.weight());
         assertTrue(d.italic());
-        assertEquals(12f, d.size());
-        assertEquals(4f, d.oversample());
         assertEquals("a{}", FontFaceRules.extractAndRegister("a{}", null));
     }
 

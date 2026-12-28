@@ -3,6 +3,7 @@ package io.github.bulixengine.core.raster.svg;
 import io.github.bulixengine.core.css.ColorParser;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
+import io.github.bulixengine.core.kernel.style.CssUnits;
 import io.github.bulixengine.core.raster.CanvasGradient;
 import io.github.bulixengine.core.raster.CanvasPattern;
 import io.github.bulixengine.core.raster.Matrix2D;
@@ -41,7 +42,7 @@ final class SvgPaintServers {
         if (value == null) return null;
         String v = value.trim();
         if (v.isEmpty() || v.equalsIgnoreCase("none")) return null;
-        double alpha = SvgRenderer.clamp01(opacity);
+        double alpha = SvgUnits.clamp01(opacity);
         if (v.regionMatches(true, 0, "url(", 0, 4)) {
             int close = v.indexOf(')');
             if (close < 0) return null;
@@ -177,9 +178,8 @@ final class SvgPaintServers {
 
     private static double offset(String s) {
         if (s == null) return 0;
-        String t = s.trim();
-        if (t.endsWith("%")) return SvgRenderer.number(t.substring(0, t.length() - 1), 0) / 100;
-        return SvgRenderer.number(t, 0);
+        double v = CssUnits.ratio(s);
+        return Double.isNaN(v) ? 0 : v;
     }
 
     private int stopColor(HtmlNode stop) {
@@ -191,7 +191,7 @@ final class SvgPaintServers {
     }
 
     private double stopOpacity(HtmlNode stop) {
-        return SvgRenderer.clamp01(SvgRenderer.number(r.styleFor(stop, new SvgRenderer.Style()).local("stop-opacity"), 1));
+        return SvgUnits.alpha(r.styleFor(stop, new SvgRenderer.Style()).local("stop-opacity"));
     }
 
     /** {@code href} をたどって stop を持つ最初のグラデーションの stop を返す。 */
@@ -227,7 +227,7 @@ final class SvgPaintServers {
     }
 
     private static int withAlpha(int argb, double alpha) {
-        int a = (int) Math.round(((argb >>> 24) & 0xFF) * SvgRenderer.clamp01(alpha));
+        int a = (int) Math.round(((argb >>> 24) & 0xFF) * SvgUnits.clamp01(alpha));
         return (a << 24) | (argb & 0x00FFFFFF);
     }
 }

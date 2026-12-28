@@ -123,7 +123,7 @@ final class SvgImageElement {
         ctx.save();
         try {
             ctx.clip(new Path2D().rect(x, y, w, h), false);
-            ctx.globalAlpha(SvgRenderer.clamp01(opacity));
+            ctx.globalAlpha(SvgUnits.clamp01(opacity));
             if (img.svg() != null) {
                 drawSvg(r, img.svg(), n, x, y, w, h, par);
                 return;

@@ -398,16 +398,16 @@ public final class CustomPropertyRegistration {
         ComponentValue only = v.getFirst();
         String text = CssSyntax.serialize(only);
         Quantity q = quantityOf(only, units);
-        return switch (c.type()) {
-            case LENGTH, LENGTH_PERCENTAGE -> q != null && q.dimension() == Dimension.LENGTH
-                    ? number(q.value()) + "px" : text;
-            case NUMBER, INTEGER -> q != null && q.dimension() == Dimension.NUMBER ? number(q.value()) : text;
-            case ANGLE -> q != null && q.dimension() == Dimension.ANGLE ? number(q.value()) + "deg" : text;
-            case TIME -> q != null && q.dimension() == Dimension.TIME ? number(q.value()) + "s" : text;
-            case RESOLUTION -> q != null && q.dimension() == Dimension.RESOLUTION ? number(q.value()) + "dppx" : text;
-            case PERCENTAGE -> q != null && q.dimension() == Dimension.PERCENT ? number(q.value()) + "%" : text;
-            default -> text;
+        Dimension wanted = switch (c.type()) {
+            case LENGTH, LENGTH_PERCENTAGE -> Dimension.LENGTH;
+            case NUMBER, INTEGER -> Dimension.NUMBER;
+            case ANGLE -> Dimension.ANGLE;
+            case TIME -> Dimension.TIME;
+            case RESOLUTION -> Dimension.RESOLUTION;
+            case PERCENTAGE -> Dimension.PERCENT;
+            default -> null;
         };
+        return q != null && q.dimension() == wanted ? number(q.value()) + wanted.unit : text;
     }
 
     /** 値 1 つを量にする（数式は評価し、数・寸法・割合のトークンは直に読む）。読めなければ null。 */
@@ -520,14 +520,7 @@ public final class CustomPropertyRegistration {
                 }
                 double mixed = qa.value() + (qb.value() - qa.value()) * t;
                 if (c.type() == DataType.INTEGER) mixed = Math.rint(mixed);
-                return switch (qa.dimension()) {
-                    case LENGTH -> number(mixed) + "px";
-                    case ANGLE -> number(mixed) + "deg";
-                    case TIME -> number(mixed) + "s";
-                    case RESOLUTION -> number(mixed) + "dppx";
-                    case PERCENT -> number(mixed) + "%";
-                    default -> number(mixed);
-                };
+                return number(mixed) + qa.dimension().unit;
             }
             default:
                 return null;
@@ -567,12 +560,7 @@ public final class CustomPropertyRegistration {
                 Quantity qb = quantityOf(ya.get(k).getFirst(), null);
                 if (qa == null || qb == null || qa.dimension() != qb.dimension()) return null;
                 double mixed = qa.value() + (qb.value() - qa.value()) * t;
-                args.add(switch (qa.dimension()) {
-                    case LENGTH -> number(mixed) + "px";
-                    case ANGLE -> number(mixed) + "deg";
-                    case PERCENT -> number(mixed) + "%";
-                    default -> number(mixed);
-                });
+                args.add(number(mixed) + qa.dimension().unit);
             }
             out.add(x.name().toLowerCase(Locale.ROOT) + "(" + String.join(", ", args) + ")");
         }

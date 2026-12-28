@@ -33,10 +33,6 @@ public final class LayoutMetrics {
         return style.typed().inherited.fontWeight >= 600;
     }
 
-    public static int numericWeight(ComputedStyle style) {
-        return style.facts().fontWeight;
-    }
-
     /**
      * 1 行が占める高さ（px）。
      */

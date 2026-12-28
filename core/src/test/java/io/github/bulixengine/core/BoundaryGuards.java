@@ -31,8 +31,11 @@ import java.util.regex.Pattern;
  *   <li>{@link Guard#DECLARATION_RETOKENIZE}: 宣言の前処理・展開・確かめの経路（M8-4 ①）が字句を読み直す式（{@code CssSyntax} の字句解析・
  *       {@code ParsedValue.parse}・宣言の値の書き戻し {@code valueText()}）。値は解析で読んだ {@code ParsedValue} のまま通す。残るのは
  *       字句しか無い入口（ホストが直に書いた表・{@code var()} を置き換えた値・{@code @supports} と CSSOM）だけ</li>
- *   <li>{@link Guard#UNIT_TABLE}: 単位の名前の照合（{@code endsWith("rem")}・{@code case "px"} ほか）。単位の表は {@code CssUnits} の 1 か所で
- *       （決定 DB）、写しの表は {@code em}・{@code rem} を決め打ちにしたり単位を欠いたりする（計画書 §1.5 ⑦）</li>
+ *   <li>{@link Guard#UNIT_TABLE}: 単位の名前の照合（{@code endsWith("rem")}・{@code case "px"}・{@code replace("px", "")} ほか）と、換算の係数の
+ *       手書き（{@code * 16f}・{@code * 4f / 3f}・{@code 2.54} ほか）。単位の表は {@code CssUnits} の 1 か所で（決定 DB）、写しの表は {@code em}・
+ *       {@code rem} を決め打ちにしたり単位を欠いたりする（計画書 §1.5 ⑦）</li>
+ *   <li>{@link Guard#VALUE_WORDS}: 数に換算する語（字の大きさ {@code larger} ほか・字の太さ {@code bolder} ほか・線の幅 {@code thick} ほか）の照合。
+ *       換算の表は {@code FontValues} と {@code LineWidth} の 1 か所ずつ（M9-9A の続き。以前は線の幅が 4 か所、相対の太さが 4 か所にあった）</li>
  *   <li>{@link Guard#BASELINE_SHAPE}: 描画・はみ出しの計算・ホストの編集の重ね描き（{@code common}）の中の、ascent と descent を半分にして縦に置く式の形（名前に依らない。§1.5 ⑩）。
  *       ベースラインの規則は {@code Baselines} の 1 か所で、描画は行の片と部品の断片に記録した位置を読む（M8-8 ⑤ で 0）</li>
  *   <li>{@link Guard#PHYSICAL_OUT}: レイアウトが出力を物理の枠へ写す式（{@code WritingModeConverter} の物理の矩形・辺・座標）。物理へは描画の
@@ -56,7 +59,8 @@ import java.util.regex.Pattern;
  *   <li>{@link Guard#USED_EDGES}: 描画（{@code core/paint}）とビューの問い合わせ（{@code common/view}）が、箱の縁（余白・枠線・パディングの長さ）と
  *       行の高さをスタイルから解き直す（M9-9A で 0。縁は断片と行の箱の分が持つ {@code UsedEdges}、行の寸法は行の断片を読む）</li>
  *   <li>{@link Guard#UNIT_RESOLVE}: スタイルの段（{@code core/css}）の外で、長さの単位を px にする（{@code LengthUnits} の口・{@code UnitBasis} を作る口・
- *       単位の換算の係数）。算出後の長さは px と割合だけなので、残るのは文書のスタイルの算出を通らない SVG の {@code SvgUnits} の 1 か所</li>
+ *       単位の換算の係数）。算出後の長さは px と割合だけなので、残るのは文書のスタイルの算出を通らない SVG の {@code SvgUnits} の 1 か所。
+ *       {@code font-size} の換算 {@code FontValues#sizePx} も、中で単位を解くので数える</li>
  * </ul>
  */
 final class BoundaryGuards {
@@ -109,9 +113,16 @@ final class BoundaryGuards {
 
     private static final String UNIT = "(?:px|em|rem|vw|vh|vmin|vmax|pt|pc|cm|mm|in|q|deg|rad|grad|turn|s|ms|ch|ex|lh|rlh|cqw|cqh|cqi|cqb|dpi|dppx"
             + "|dpcm|x|%)";
-    /** 単位の名前の照合（文字列を残した本文で数える）。 */
-    private static final Pattern UNIT_MATCH = Pattern.compile("(?:endsWith|equals|equalsIgnoreCase|regionMatches)\\(\"" + UNIT + "\"\\)"
-            + "|case\\s+\"" + UNIT + "\"(?:\\s*,\\s*\"" + UNIT + "\")*\\s*(?:->|:)");
+    /** 単位の名前の照合と、換算の係数の手書き（文字列を残した本文で数える。{@code * 16f) / 16f} は 1/16 への丸めで、単位でない）。 */
+    private static final Pattern UNIT_MATCH = Pattern.compile("(?:endsWith|equals|equalsIgnoreCase|contains|containsIgnoreCase|indexOf|lastIndexOf"
+            + "|replace|replaceAll|replaceFirst|split)\\(\"" + UNIT + "\"\\s*[,)]|(?:regionMatches|\\bis)\\([^()]*\"" + UNIT + "\""
+            + "|case\\s+\"" + UNIT + "\"(?:\\s*,\\s*\"" + UNIT + "\")*\\s*(?:->|:)"
+            + "|\\*\\s*(?:16(?:\\.0)?[fd]|16\\.0|0?\\.16[fd]?)\\b(?!\\)\\s*/)|\\*\\s*4(?:\\.0)?[fd]?\\s*/\\s*3(?:\\.0)?[fd]?\\b"
+            + "|\\b(?:2\\.54|25\\.4)[fd]?\\b|\\b96(?:\\.0)?[fd]?\\s*/\\s*72");
+    private static final String WORD = "(?:xx-small|x-small|x-large|xx-large|xxx-large|smaller|larger|bolder|lighter|thin|thick)";
+    /** 数に換算する語の照合（文字列を残した本文で数える）。 */
+    private static final Pattern WORD_MATCH = Pattern.compile("(?:startsWith|equals|equalsIgnoreCase|contains|containsKey|regionMatches|\\bis)\\([^()]*\""
+            + WORD + "\"|case\\s+(?:\"[^\"]*\"\\s*,\\s*)*\"" + WORD + "\"|\"" + WORD + "\"\\s*,\\s*[0-9]");
     /**
      * 書体の ascent と descent（{@code .ascent(}・{@code .descent(} の呼び出しと、それを受けた局所の名前。局所の名前は何でもよい）を同じ行で
      * 使い、半分にする式（{@code (h + ascent - descent) / 2} の形）。
@@ -148,6 +159,7 @@ final class BoundaryGuards {
         CSS_STRING_PARSE("css-parse", List.of("core/layout", "core/paint"), Set.of()),
         DECLARATION_RETOKENIZE("retokenize", DECLARATION_PATH, Set.of()),
         UNIT_TABLE("unit-table", List.of("core", "common", "api"), Set.of("core/kernel/style/CssUnits.java")),
+        VALUE_WORDS("value-words", List.of("core", "common", "api"), Set.of("core/css/FontValues.java", "core/css/LineWidth.java")),
         PHYSICAL_OUT("physical-out", List.of("core/layout"), Set.of("core/layout/fragment/WritingModeConverter.java")),
         BASELINE_SHAPE("baseline-shape", List.of("core/paint", "core/layout/fragment/ScrollableOverflow.java", "common"), Set.of()),
         DOM_READ("dom-read", List.of("core/paint", "core/layout"), Set.of()),
@@ -184,7 +196,7 @@ final class BoundaryGuards {
 
         /** 文字列の中身を残した本文で数える番人か。 */
         boolean keepsStrings() {
-            return this == UNIT_TABLE;
+            return this == UNIT_TABLE || this == VALUE_WORDS;
         }
 
         /** 1 つのソースのファイルのクラスが参照する、番人の数える別々のメンバー。 */
@@ -217,7 +229,7 @@ final class BoundaryGuards {
         }
 
         private static boolean resolvesUnit(ClassRefs.Member m) {
-            return m.owner().equals("io/github/bulixengine/core/css/LengthUnits")
+            return m.owner().equals("io/github/bulixengine/core/css/LengthUnits") || m.brief().equals("FontValues#sizePx")
                     || m.owner().equals("io/github/bulixengine/core/css/UnitBasis") && Set.of("<init>", "of", "initial").contains(m.name())
                     || m.owner().equals("io/github/bulixengine/core/kernel/style/CssUnits$Unit") && Set.of("factor", "basis", "metric").contains(m.name());
         }
@@ -247,6 +259,7 @@ final class BoundaryGuards {
                 case CSS_STRING_PARSE -> hits(LITERAL_EQUALS, code);
                 case DECLARATION_RETOKENIZE -> hits(RETOKENIZE, code);
                 case UNIT_TABLE -> hits(UNIT_MATCH, code);
+                case VALUE_WORDS -> hits(WORD_MATCH, code);
                 case PHYSICAL_OUT -> hits(PHYSICAL_MAP, code);
                 case BASELINE_SHAPE -> {
                     Pattern asc = metric(ASCENT_SOURCE, "ascent", code), desc = metric(DESCENT_SOURCE, "descent", code);

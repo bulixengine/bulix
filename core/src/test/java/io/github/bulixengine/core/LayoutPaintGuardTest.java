@@ -150,6 +150,12 @@ class LayoutPaintGuardTest {
         assertBoundary(BoundaryGuards.Guard.USED_EDGES, "描画が箱の縁・行の高さをスタイルから解き直している（断片の UsedEdges を読む）");
     }
 
+    /** 数に換算する語の表は {@code FontValues}（字の大きさ・太さ）と {@code LineWidth}（線の幅）の 1 か所ずつ（M9-9A の続き）。 */
+    @Test
+    void valueWordsAreConvertedInOnePlace() throws IOException {
+        assertBoundary(BoundaryGuards.Guard.VALUE_WORDS, "FontValues・LineWidth の外で、数に換算する語を照らしている");
+    }
+
     /** 長さの単位を px にするのはスタイルの段の {@code LengthUnits} だけ（M9-9A。以前は後の段の 36 か所がビューポートの単位を解いた）。 */
     @Test
     void unitsAreResolvedOnlyInTheStyleStage() throws IOException {
@@ -181,6 +187,20 @@ class LayoutPaintGuardTest {
         }
         assertEquals(List.of(), BoundaryGuards.check(g, BoundaryGuards.measure(g, main), BoundaryGuards.ceilings(g)),
                 message + "（表 " + BoundaryGuards.TABLE + "。M8-3）");
+    }
+
+    /** 単位と語の番人は、照合の形に依らず手書きの換算を数える（{@code <canvas>} と {@code @font-face} が持っていた形）。 */
+    @Test
+    void unitGuardsCatchHandWrittenConversions() throws IOException {
+        String byHand = "class H { float f(String v) { float n = Float.parseFloat(v.replace(\"px\", \"\")); if (v.regionMatches(true, 2, \"em\", 0, 2)) return n * 16f;\n"
+                + " return v.length() > 3 ? n * 4f / 3f : n * 96 / 72; }\n int g(int i, float x) { return i * 16 + Math.round(x * 16f) / 16f; } }";
+        String words = "class I { float f(String v) { if (v.equals(\"larger\")) return 1; return switch (v) { case \"thin\" -> 1; case \"bold\", \"bolder\" -> 3; default -> 0; }; }\n"
+                + " Object m = Map.of(\"xx-small\", 9f); String g() { return \"thick\"; } }";
+        RatchetSupport.withTempSources(Map.of("core/raster/H.java", byHand, "core/text/I.java", words, "core/css/FontValues.java", words), dir -> {
+            assertEquals(Map.of("core/raster/H.java", 5), BoundaryGuards.measure(BoundaryGuards.Guard.UNIT_TABLE, dir),
+                    "照合の形と係数の手書きを数え、配列の添字・1/16 への丸めは数えない");
+            assertEquals(Map.of("core/text/I.java", 4), BoundaryGuards.measure(BoundaryGuards.Guard.VALUE_WORDS, dir), "語の照合と表を数え、出力の綴りは数えない");
+        });
     }
 
     /** 境界の番人は、合成のソースの新しい読み手を数え、許した境界と注釈は数えない（番人が空振りしていないことの確認）。 */

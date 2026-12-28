@@ -2,6 +2,7 @@ package io.github.bulixengine.core.layout.fragment;
 
 import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.css.CssLength;
+import io.github.bulixengine.core.css.LineWidth;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.model.BorderStyle;
 import io.github.bulixengine.core.css.model.PropertyKeywords;
@@ -132,9 +133,7 @@ final class Multicol {
         BorderStyle bs = st.rare.columnRuleStyle;
         if (bs == null || bs == BorderStyle.NONE || bs == BorderStyle.HIDDEN) return 0;
         long v = st.rare.columnRuleWidth;
-        if (!CssLength.isDeclared(v) || CssLength.isKeyword(v, CssLength.KW_MEDIUM)) return 3;
-        if (CssLength.isKeyword(v, CssLength.KW_THIN)) return 1;
-        if (CssLength.isKeyword(v, CssLength.KW_THICK)) return 5;
+        if (!CssLength.isDeclared(v)) return LineWidth.MEDIUM_PX; // 線の種類だけが @keyframes で付いた（語は算出で px にしてある）
         if (CssLength.isKeyword(v)) return 0;
         float w = Math.max(0, CssLength.resolve(v, st.rare.exprs, 0));
         return w > 0 && w < 1 ? 1 : (float) Math.floor(w); // 枠線の幅と同じく画素へ寄せる（0 より大きく 1 未満は 1、それ以上は切り捨て）

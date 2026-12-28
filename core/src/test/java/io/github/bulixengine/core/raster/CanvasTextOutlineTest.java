@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.raster;
 
+import io.github.bulixengine.core.raster.canvas.CanvasFont;
 import io.github.bulixengine.core.raster.canvas.CanvasRenderingContext2D;
 
 import io.github.bulixengine.core.text.font.LoadedFace;
@@ -32,7 +33,7 @@ public class CanvasTextOutlineTest {
         Assumptions.assumeTrue(face instanceof OutlineFontFace, "輪郭の書体が無い環境");
         CanvasRenderingContext2D c = new CanvasRenderingContext2D(w, h);
         c.fonts(system);
-        c.font("40px sans-serif");
+        c.font(CanvasFont.of(40, 400, false, "sans-serif"));
         return c;
     }
 
@@ -115,10 +116,10 @@ public class CanvasTextOutlineTest {
     @Test
     public void strokeTextOutlinesTheGlyphInsteadOfFillingIt() {
         CanvasRenderingContext2D filled = ctx(160, 140);
-        filled.font("bold 120px sans-serif");
+        filled.font(CanvasFont.of(120, 700, false, "sans-serif"));
         filled.fillText("I", 40, 120);
         CanvasRenderingContext2D stroked = ctx(160, 140);
-        stroked.font("bold 120px sans-serif");
+        stroked.font(CanvasFont.of(120, 700, false, "sans-serif"));
         stroked.lineWidth(2);
         stroked.strokeText("I", 40, 120);
         int[] box = ink(filled);
@@ -133,8 +134,8 @@ public class CanvasTextOutlineTest {
     @Test
     public void strokeTextHonoursLineWidth() {
         CanvasRenderingContext2D thin = ctx(160, 140), thick = ctx(160, 140);
-        thin.font("bold 100px sans-serif");
-        thick.font("bold 100px sans-serif");
+        thin.font(CanvasFont.of(100, 700, false, "sans-serif"));
+        thick.font(CanvasFont.of(100, 700, false, "sans-serif"));
         thin.lineWidth(1);
         thick.lineWidth(6);
         thin.strokeText("O", 30, 110);
@@ -145,7 +146,7 @@ public class CanvasTextOutlineTest {
     @Test
     public void measureTextReportsInkBounds() {
         CanvasRenderingContext2D c = ctx(10, 10);
-        c.font("100px sans-serif");
+        c.font(CanvasFont.of(100, 400, false, "sans-serif"));
         TextMetrics h = c.measureText("H");
         TextMetrics g = c.measureText("g");
         assertTrue(h.actualBoundingBoxAscent() > 50 && h.actualBoundingBoxAscent() < h.fontBoundingBoxAscent() + 1,
@@ -166,7 +167,7 @@ public class CanvasTextOutlineTest {
     @Test
     public void inkBoundsMatchWhatIsDrawn() {
         CanvasRenderingContext2D c = ctx(200, 160);
-        c.font("80px sans-serif");
+        c.font(CanvasFont.of(80, 400, false, "sans-serif"));
         TextMetrics m = c.measureText("Hx");
         c.fillText("Hx", 30, 100);
         int[] box = ink(c);
@@ -271,14 +272,14 @@ public class CanvasTextOutlineTest {
 
         CanvasRenderingContext2D flat = new CanvasRenderingContext2D(120, 100);
         flat.fonts(system);
-        flat.font("64px '" + emojiFamily + "'");
+        flat.font(CanvasFont.of(64, 400, false, "'" + emojiFamily + "'"));
         flat.fillStyle("#000000");
         flat.fillText("\uD83D\uDE00", 10, 75);
         assertTrue(chromaticPixels(flat) > 100, "黒 fillStyle でもカラー絵文字が彩色される");
 
         CanvasRenderingContext2D rotated = new CanvasRenderingContext2D(120, 100);
         rotated.fonts(system);
-        rotated.font("56px '" + emojiFamily + "'");
+        rotated.font(CanvasFont.of(56, 400, false, "'" + emojiFamily + "'"));
         rotated.fillStyle("#000000");
         rotated.translate(60, 50);
         rotated.rotate(0.4);
@@ -293,7 +294,7 @@ public class CanvasTextOutlineTest {
         try {
             CanvasRenderingContext2D c = new CanvasRenderingContext2D(120, 100);
             c.fonts(SystemFonts.system());
-            c.font("60px test-canvas-colrv0");
+            c.font(CanvasFont.of(60, 400, false, "test-canvas-colrv0"));
             c.fillStyle("#e02020");
             c.fillText("\uD83D\uDE00", 10, 75);
 

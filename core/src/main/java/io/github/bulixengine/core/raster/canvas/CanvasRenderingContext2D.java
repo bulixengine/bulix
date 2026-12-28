@@ -243,11 +243,11 @@ public final class CanvasRenderingContext2D {
         return state.smoothing;
     }
 
-    public void font(String css) {
-        if (css != null && texts.parseFont(css) != null) state.font = css;
+    public void font(CanvasFont font) {
+        state.font = font;
     }
 
-    public String font() {
+    public CanvasFont font() {
         return state.font;
     }
 

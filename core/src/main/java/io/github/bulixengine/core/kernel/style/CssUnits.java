@@ -177,6 +177,32 @@ public final class CssUnits {
         }
     }
 
+    /** 割合の字句か（前後の空白を除いた末尾が {@code %}。数が読めるかは見ない）。 */
+    public static boolean isPercentage(String text) {
+        int n = text.length();
+        while (n > 0 && text.charAt(n - 1) <= ' ') n--;
+        return n > 0 && text.charAt(n - 1) == '%';
+    }
+
+    /**
+     * 数か割合の字句 {@code text}（{@code 0.4}・{@code 40%}。前後の空白は問わない）の数。割合は 100 分の 1（{@code opacity}・{@code scale}・
+     * グラデーションの {@code offset} ほか）。読めない・有限でなければ NaN。
+     */
+    public static double ratio(String text) {
+        String t = text.trim();
+        int n = t.length();
+        if (n == 0) return Double.NaN;
+        char last = t.charAt(n - 1);
+        if (last == '%') return percent(t) / 100;
+        if (!(last >= '0' && last <= '9' || last == '.') || t.indexOf('x') >= 0 || t.indexOf('X') >= 0) return Double.NaN; // Java だけの数の字句（1d・0x1p3）
+        try {
+            double v = Double.parseDouble(t);
+            return Double.isFinite(v) ? v : Double.NaN;
+        } catch (NumberFormatException e) {
+            return Double.NaN;
+        }
+    }
+
     /** 単位の名前（大文字小文字を問わない）の単位。知らない単位は null。 */
     public static Unit of(String unit) {
         if (unit == null) return null;
@@ -199,6 +225,18 @@ public final class CssUnits {
     public static boolean isLength(String unit) {
         Unit u = of(unit);
         return u != null && u.category == Category.LENGTH;
+    }
+
+    /** 基本型の正準の単位（{@link Unit#toCanonical} の答えの単位。px・deg・s・Hz・dppx・fr）。 */
+    public static Unit canonical(Category category) {
+        return switch (category) {
+            case LENGTH -> Unit.PX;
+            case ANGLE -> Unit.DEG;
+            case TIME -> Unit.S;
+            case FREQUENCY -> Unit.HZ;
+            case RESOLUTION -> Unit.DPPX;
+            case FLEX -> Unit.FR;
+        };
     }
 
     /** 角度の値を度にする。角度の単位でなければ null。 */

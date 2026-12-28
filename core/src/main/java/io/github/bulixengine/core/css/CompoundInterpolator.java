@@ -310,12 +310,8 @@ final class CompoundInterpolator {
     }
 
     private static Double plainNumber(String s) {
-        try {
-            String v = s.trim();
-            return v.endsWith("%") ? Double.parseDouble(v.substring(0, v.length() - 1)) / 100 : Double.parseDouble(v);
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        double v = CssUnits.ratio(s);
+        return Double.isNaN(v) ? null : v;
     }
 
     /** 角度を度にする（単位の表は {@link CssUnits}。以前は語尾で読み、{@code grad} を {@code rad} と取り違えて捨てていた）。 */

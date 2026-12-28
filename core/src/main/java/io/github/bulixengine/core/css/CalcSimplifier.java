@@ -93,13 +93,15 @@ public final class CalcSimplifier {
         return out;
     }
 
+    private static final String PERCENT = LengthResolver.Dimension.PERCENT.unit;
+
     /** 1 つの数式の簡約した字句。相対の単位・知らない名前・型の合わない式・無限大や NaN を含むなら null（書いたまま残す）。 */
     private static String simplify(CssSyntax.Function f, String property, Boolean[] nonNegative) {
         try {
             Calc root = simplify(function(f));
             if (root instanceof Num n) {
                 double v = n.value();
-                if ((n.unit().equals("px") || n.unit().equals("%")) && v < 0 && nonNegative(property, nonNegative)) v = 0;
+                if ((n.unit().equals(LengthResolver.Dimension.LENGTH.unit) || n.unit().equals(PERCENT)) && v < 0 && nonNegative(property, nonNegative)) v = 0;
                 return finite(v) + n.unit();
             }
             checkTypes(root);
@@ -122,7 +124,7 @@ public final class CalcSimplifier {
     private static Calc of(CssMath.Node node) {
         return switch (node) {
             case CssMath.Num n -> new Num(n.value(), "");
-            case CssMath.Pct p -> new Num(p.value(), "%");
+            case CssMath.Pct p -> new Num(p.value(), PERCENT);
             case CssMath.Dim d -> dimension(d);
             case CssMath.Ident i -> throw Unsupported.INSTANCE;
             case CssMath.Opaque o -> throw Unsupported.INSTANCE;
@@ -137,14 +139,7 @@ public final class CalcSimplifier {
                     if (!absoluteOnly(c)) throw Unsupported.INSTANCE;
                     Quantity q = CssMath.evaluate(c, CssMath.Env.PERCENT_AS_IS);
                     if (q == null) throw Unsupported.INSTANCE;
-                    yield switch (q.dimension()) {
-                        case NUMBER -> new Num(q.value(), "");
-                        case PERCENT -> new Num(q.value(), "%");
-                        case LENGTH -> new Num(q.value(), "px");
-                        case ANGLE -> new Num(q.value(), "deg");
-                        case TIME -> new Num(q.value(), "s");
-                        case RESOLUTION -> new Num(q.value(), "dppx");
-                    };
+                    yield new Num(q.value(), q.dimension().unit);
                 }
             };
         };
@@ -178,14 +173,7 @@ public final class CalcSimplifier {
     }
 
     private static String canonicalUnit(CssUnits.Unit u) {
-        if (!u.isAbsolute()) return null;
-        return switch (u.category) {
-            case LENGTH -> "px";
-            case ANGLE -> "deg";
-            case TIME -> "s";
-            case RESOLUTION -> "dppx";
-            default -> null;
-        };
+        return u.isAbsolute() && u.category != CssUnits.Category.FREQUENCY && u.category != CssUnits.Category.FLEX ? CssUnits.canonical(u.category).text : null;
     }
 
     // ==========================================
@@ -406,7 +394,7 @@ public final class CalcSimplifier {
 
     private static int rank(Calc c) {
         if (!(c instanceof Num n)) return 3;
-        return n.unit().isEmpty() ? 0 : n.unit().equals("%") ? 1 : 2;
+        return n.unit().isEmpty() ? 0 : n.unit().equals(PERCENT) ? 1 : 2;
     }
 
     private static boolean nonNegative(String property, Boolean[] memo) {

@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.css;
 
 import io.github.bulixengine.core.css.ValueComputer.CssWideKeyword;
+import io.github.bulixengine.core.kernel.style.CssUnits;
 import io.github.bulixengine.core.kernel.style.PackedCssValue;
 
 /**
@@ -90,8 +91,8 @@ final class InheritanceRecipe {
         if (v.writingAxis) d |= OTHER; // vi・vb・cqi・cqb は継承した書字方向で軸が決まる（M8-4 ①）
         if (v.currentColor) d |= COLOR;
         if (id == CssPropertyIndex.FONT_SIZE && w == null && !absoluteFontSize(v)) d |= FONT;
-        if (id == CssPropertyIndex.LINE_HEIGHT && v.text.trim().endsWith("%")) d |= FONT;
-        if (id == CssPropertyIndex.FONT_WEIGHT && ValueComputer.isRelativeWeight(v.text)) d |= OTHER; // 親の太さに依る（M8-4 ③）
+        if (id == CssPropertyIndex.LINE_HEIGHT && CssUnits.isPercentage(v.text)) d |= FONT;
+        if (id == CssPropertyIndex.FONT_WEIGHT && FontValues.isRelativeWeight(v.text)) d |= OTHER; // 親の太さに依る（M8-4 ③）
         if (id == CssPropertyIndex.TEXT_ALIGN && containsWord(v.text, "match-parent")) d |= OTHER;
         return d;
     }
@@ -99,10 +100,7 @@ final class InheritanceRecipe {
     /** 親の大きさに依らない {@code font-size}（px の長さと絶対の大きさのキーワード）。 */
     private static boolean absoluteFontSize(SpecifiedValue v) {
         if (v.hasLength && PackedCssValue.kind(v.length) == PackedCssValue.K_LENGTH) return PackedCssValue.unit(v.length) == PackedCssValue.U_PX;
-        return switch (v.text.trim().toLowerCase(java.util.Locale.ROOT)) {
-            case "xx-small", "x-small", "small", "medium", "large", "x-large", "xx-large", "xxx-large" -> true;
-            default -> false;
-        };
+        return FontValues.isAbsoluteSize(v.text);
     }
 
     private static boolean containsWord(String text, String word) {

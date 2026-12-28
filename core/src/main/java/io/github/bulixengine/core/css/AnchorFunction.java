@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.css;
 
+import io.github.bulixengine.core.kernel.style.CssUnits;
+
 import java.util.Locale;
 
 /**
@@ -53,12 +55,8 @@ public sealed interface AnchorFunction permits AnchorFunction.Edge, AnchorFuncti
         if (arg == null) return null;
         Side side = side(arg);
         if (side != null) return new Edge(name, side, 0, fallback);
-        if (!arg.endsWith("%")) return null;
-        try {
-            return new Edge(name, Side.PERCENT, Float.parseFloat(arg.substring(0, arg.length() - 1)), fallback);
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        float percent = (float) CssUnits.percent(arg);
+        return Float.isNaN(percent) ? null : new Edge(name, Side.PERCENT, percent, fallback);
     }
 
     private static int topLevelComma(String s) {

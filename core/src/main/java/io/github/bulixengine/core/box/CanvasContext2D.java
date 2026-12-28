@@ -1,14 +1,21 @@
 package io.github.bulixengine.core.box;
 
+import io.github.bulixengine.core.css.ComputedStyle;
+import io.github.bulixengine.core.css.FontShorthand;
+import io.github.bulixengine.core.css.Style;
+import io.github.bulixengine.core.css.model.ContainerBox;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.dom.node.CanvasBacking;
 import io.github.bulixengine.core.dom.node.CanvasElement;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
+import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.LayoutQuery;
 import io.github.bulixengine.core.paint.model.CanvasContent;
 import io.github.bulixengine.core.paint.model.CanvasPixels;
 import io.github.bulixengine.core.raster.ColorSyntax;
 import io.github.bulixengine.core.raster.Paint;
 import io.github.bulixengine.core.raster.Path2D;
+import io.github.bulixengine.core.raster.canvas.CanvasFont;
 import io.github.bulixengine.core.raster.canvas.CanvasPathsAndShadows;
 import io.github.bulixengine.core.raster.canvas.CanvasRenderingContext2D;
 import io.github.bulixengine.core.text.font.SystemFonts;
@@ -17,6 +24,7 @@ import io.github.bulixengine.web.CanvasGradient;
 import io.github.bulixengine.web.DOMException;
 import io.github.bulixengine.web.HTMLCanvasElement;
 import io.github.bulixengine.web.TextMetrics;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -336,9 +344,38 @@ public final class CanvasContext2D implements io.github.bulixengine.web.CanvasRe
 
     @Override public void setLineDashOffset(double offset) { ctx().lineDashOffset(offset); }
 
-    @Override public String getFont() { return ctx().font(); }
+    @Override public String getFont() { return ctx().font().cssText(); }
 
-    @Override public void setFont(String font) { ctx().font(font); }
+    @Override
+    public void setFont(String font) {
+        FontShorthand f = FontShorthand.parse(font, this::fontSource);
+        if (f != null) ctx().font(new CanvasFont(f.cssText(), f.sizePx(), f.weight(), f.italic(), f.family()));
+    }
+
+    /** {@code font} の相対の値（{@code em}・{@code vw}・{@code bolder} ほか）の基準: 未反映の変更を反映した後の、要素の算出値（HTML §4.12.5.1.4）。 */
+    private FontShorthand.Source fontSource() {
+        HtmlDocument doc = element.getOwnerDocument() instanceof HtmlDocument d ? d : null;
+        if (doc == null || !(doc.interactionState() instanceof InteractionState state)) {
+            return FontShorthand.Source.of(null, null, 0, 0, ContainerBox.NONE_SIZE, null);
+        }
+        LayoutQuery layout = doc.layoutQuery();
+        if (layout != null) layout.metrics(element); // getComputedStyle と同じく、問いが未反映の変更を反映する
+        List<HtmlNode> ancestors = new ArrayList<>();
+        for (HtmlNode n = element.parent(); n != null; n = n.parent()) ancestors.addFirst(n);
+        ContainerScope scope = new ContainerScope(state);
+        for (HtmlNode n : ancestors) {
+            Style st = styleOf(state, n);
+            if (st != null) scope.push(n, st);
+        }
+        return FontShorthand.Source.of(styleOf(state, element), doc.getDocumentElement() instanceof HtmlNode root ? styleOf(state, root) : null,
+                layout != null ? layout.viewportWidth() : 0, layout != null ? layout.viewportHeight() : 0, scope.nearestSizeContainer(element.parent()),
+                state.canvasFonts());
+    }
+
+    private static @Nullable Style styleOf(InteractionState state, HtmlNode node) {
+        ComputedStyle computed = state.computedStyleOf(node);
+        return computed != null ? computed.typed() : null;
+    }
 
     @Override public String getTextAlign() { return ctx().textAlign(); }
 

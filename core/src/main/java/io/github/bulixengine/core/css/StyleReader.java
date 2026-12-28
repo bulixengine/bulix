@@ -2,6 +2,7 @@ package io.github.bulixengine.core.css;
 
 import io.github.bulixengine.core.css.model.CssKeywords;
 import io.github.bulixengine.core.kernel.style.CssUnits;
+import io.github.bulixengine.core.text.model.FontStyle;
 
 /**
  * 生成された型付き群の構築が、算出スタイルから 1 つの宣言を解く読み口。宣言が無い（または {@code cs} が null）ときは
@@ -56,11 +57,8 @@ final class StyleReader {
         char c = s.charAt(0);
         float v;
         if ((c >= '0' && c <= '9') || c == '-' || c == '+' || c == '.') {
-            try {
-                v = s.endsWith("%") ? Float.parseFloat(s.substring(0, s.length() - 1).trim()) / 100f : Float.parseFloat(s);
-            } catch (NumberFormatException e) {
-                return Float.NaN;
-            }
+            v = (float) CssUnits.ratio(s);
+            if (Float.isNaN(v)) return Float.NaN;
         } else {
             LengthResolver.Quantity q = math(cs, id);
             if (q == null) return Float.NaN;
@@ -253,16 +251,9 @@ final class StyleReader {
         return cs != null && cs.value(id) != null;
     }
 
-    /** {@code font-weight}（{@code bolder}・{@code lighter} は算出で親の太さから数にしてある。数式は解いて [1, 1000] へ丸める）。 */
+    /** {@code font-weight}（{@code bolder}・{@code lighter} は算出で親の太さから数にしてある）。 */
     static int fontWeight(Source cs, int id) {
-        String t = raw(cs, id);
-        if (t != null && t.indexOf('(') > 0) {
-            LengthResolver.Quantity q = CssMath.evaluate(CssMath.parse(t.trim()), CssMath.Env.PERCENT_AS_IS);
-            if (q != null && q.dimension() == LengthResolver.Dimension.NUMBER && !Double.isNaN(q.value())) {
-                return (int) Math.max(1, Math.min(1000, Math.round(q.value())));
-            }
-        }
-        return ValueKeywords.numericFontWeight(t == null ? "normal" : t);
+        return FontValues.weight(raw(cs, id), FontStyle.NORMAL_WEIGHT);
     }
 
     /** 上位に {@code LH_*}、下位 32 bit に値（{@code ComputedStyle.LH_*} を返す）。 */

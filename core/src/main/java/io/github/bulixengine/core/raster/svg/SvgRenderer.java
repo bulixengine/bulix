@@ -6,11 +6,12 @@ import io.github.bulixengine.core.css.StyleSheet;
 import io.github.bulixengine.core.css.UnitBasis;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
-import io.github.bulixengine.core.raster.canvas.CanvasRenderingContext2D;
 import io.github.bulixengine.core.raster.Matrix2D;
-import io.github.bulixengine.core.raster.Path2D;
 import io.github.bulixengine.core.raster.Paint;
+import io.github.bulixengine.core.raster.Path2D;
 import io.github.bulixengine.core.raster.Pixmap;
+import io.github.bulixengine.core.raster.canvas.CanvasFont;
+import io.github.bulixengine.core.raster.canvas.CanvasRenderingContext2D;
 import io.github.bulixengine.core.text.model.FontResolver;
 
 import java.util.HashMap;
@@ -233,7 +234,7 @@ public final class SvgRenderer {
         Style st = styleFor(el, parent);
         if ("none".equals(st.local("display"))) return;
 
-        double opacity = clipMode ? 1 : clamp01(number(st.local("opacity"), 1));
+        double opacity = clipMode ? 1 : SvgUnits.alpha(st.local("opacity"));
         boolean opacityGroup = opacity < 0.999 && (isContainer || tag.equals("use"));
         ctx.save();
         CanvasRenderingContext2D parentCtx = null;
@@ -397,8 +398,8 @@ public final class SvgRenderer {
             return;
         }
         double[] bbox = path.bounds(Matrix2D.IDENTITY);
-        Paint fill = paints.of(st.get("fill"), st, bbox, number(st.get("fill-opacity"), 1) * elementOpacity);
-        Paint stroke = paints.of(st.get("stroke"), st, bbox, number(st.get("stroke-opacity"), 1) * elementOpacity);
+        Paint fill = paints.of(st.get("fill"), st, bbox, SvgUnits.alpha(st.get("fill-opacity")) * elementOpacity);
+        Paint stroke = paints.of(st.get("stroke"), st, bbox, SvgUnits.alpha(st.get("stroke-opacity")) * elementOpacity);
         boolean evenOdd = "evenodd".equals(st.get("fill-rule"));
         if (fill != null) {
             ctx.fillStyle(fill);
@@ -431,7 +432,7 @@ public final class SvgRenderer {
         return SvgUnits.length(st.get("stroke-width"), 1, diagonal(), units(st));
     }
 
-    /** 字の大きさ（px）。 */
+    /** 字の大きさ（px。{@link #styleFor} が px にしてある）。 */
     double fontSize(Style st) {
         return SvgUnits.length(st.get("font-size"), SvgUnits.FONT_SIZE, 0);
     }
@@ -449,12 +450,11 @@ public final class SvgRenderer {
         if (content.isEmpty() || "hidden".equals(st.get("visibility"))) return;
         double x = firstLength(el.getAttribute("x"), 0, vpW), y = firstLength(el.getAttribute("y"), 0, vpH);
         double size = fontSize(st);
-        String weight = st.get("font-weight");
+        if (!(size > 0)) return;
         String style = st.get("font-style");
         String family = st.get("font-family");
-        ctx.font((style != null && style.startsWith("italic") ? "italic " : "")
-                + (weight != null && !weight.isEmpty() ? weight + " " : "")
-                + size + "px " + (family == null || family.isEmpty() ? "sans-serif" : family));
+        ctx.font(CanvasFont.of((float) size, SvgUnits.fontWeight(st.get("font-weight"), null), style != null && (style.startsWith("italic") || style.startsWith("oblique")),
+                family == null || family.isEmpty() ? "sans-serif" : family));
         ctx.textAlign(switch (String.valueOf(st.get("text-anchor"))) {
             case "middle" -> "center";
             case "end" -> "right";
@@ -462,7 +462,7 @@ public final class SvgRenderer {
         });
         ctx.textBaseline("alphabetic");
         Paint fill = clipMode ? Paint.solid(0xFFFFFFFF)
-                : paints.of(st.get("fill"), st, textBounds(el, st), number(st.get("fill-opacity"), 1) * opacity);
+                : paints.of(st.get("fill"), st, textBounds(el, st), SvgUnits.alpha(st.get("fill-opacity")) * opacity);
         if (fill != null) {
             ctx.fillStyle(fill);
             ctx.fillText(content, x, y);
@@ -554,14 +554,13 @@ public final class SvgRenderer {
                 if (pv != null) e.setValue(pv);
             }
         }
+        // 字の大きさと太さは、親の値を基準に 1 度だけ数にする（子は数を継ぐ。em・bolder を子が掛け直さない）
+        s.own.computeIfPresent("font-size", (k, v) -> SvgUnits.fontSize(v, units(parent)) + "px");
+        s.own.computeIfPresent("font-weight", (k, v) -> Integer.toString(SvgUnits.fontWeight(v, parent.get("font-weight"))));
         return s;
     }
 
     // ------------------------------------------------------------------ 数値・変換
-
-    static double clamp01(double v) {
-        return Double.isNaN(v) ? 1 : Math.max(0, Math.min(1, v));
-    }
 
     static double number(String s, double def) {
         if (s == null) return def;

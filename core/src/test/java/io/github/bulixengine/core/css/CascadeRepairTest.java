@@ -108,12 +108,12 @@ class CascadeRepairTest {
 
     @Test
     void bolderAndLighterAreRelativeToTheParent() {
-        assertEquals(700, ValueComputer.relativeWeight(400, true));
-        assertEquals(900, ValueComputer.relativeWeight(700, true));
-        assertEquals(400, ValueComputer.relativeWeight(100, true));
-        assertEquals(700, ValueComputer.relativeWeight(900, false));
-        assertEquals(400, ValueComputer.relativeWeight(600, false));
-        assertEquals(100, ValueComputer.relativeWeight(400, false));
+        assertEquals(700, FontValues.relativeWeight(400, true));
+        assertEquals(900, FontValues.relativeWeight(700, true));
+        assertEquals(400, FontValues.relativeWeight(100, true));
+        assertEquals(700, FontValues.relativeWeight(900, false));
+        assertEquals(400, FontValues.relativeWeight(600, false));
+        assertEquals(100, FontValues.relativeWeight(400, false));
         try (View s = open("#p{font-weight:900}#q{font-weight:100}#c,#d{font-weight:lighter}#e{font-weight:bolder}",
                 "<div id=p><span id=c>x</span></div><div id=q><span id=d>x</span><span id=e>x</span></div>")) {
             assertEquals("700", computed(s, "c", "font-weight"), "900 の子の lighter は 700（以前は 100）");

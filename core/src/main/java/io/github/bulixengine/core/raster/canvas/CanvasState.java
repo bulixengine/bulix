@@ -22,7 +22,7 @@ final class CanvasState implements Cloneable {
     double shadowOffsetX = 0;
     double shadowOffsetY = 0;
     boolean smoothing = true;
-    String font = "10px sans-serif";
+    CanvasFont font = CanvasFont.DEFAULT;
     String textAlign = "start";
     String textBaseline = "alphabetic";
     String direction = "ltr";

@@ -80,7 +80,7 @@ public final class GlyphUnits {
             fontFamily = inherited(declared, parent, "font-family");
             String fontStyleValue = inherited(declared, parent, "font-style");
             boolean italic = fontStyleValue != null && !fontStyleValue.trim().equalsIgnoreCase("normal");
-            int w = numericWeight(inherited(declared, parent, "font-weight"));
+            int w = FontValues.weight(inherited(declared, parent, "font-weight"), FontStyle.NORMAL_WEIGHT);
             style = new FontStyle(fontSizePx, w >= 600, italic, 0f, w, true, FontStyle.stretchPercent(inherited(declared, parent, "font-stretch")));
         }
         return style;
@@ -89,18 +89,6 @@ public final class GlyphUnits {
     private static String inherited(StyleTable style, Style parent, String property) {
         String v = style != null ? style.get(property) : null;
         return v != null ? v : parent != null ? parent.cssProperty(property) : null;
-    }
-
-    private static int numericWeight(String value) {
-        if (value == null) return FontStyle.NORMAL_WEIGHT;
-        String v = value.trim().toLowerCase(Locale.ROOT);
-        if (v.isEmpty()) return FontStyle.NORMAL_WEIGHT;
-        if (Character.isDigit(v.charAt(0))) {
-            int n = 0;
-            for (int i = 0; i < v.length() && Character.isDigit(v.charAt(i)); i++) n = n * 10 + (v.charAt(i) - '0');
-            return Math.clamp(n, 1, 1000);
-        }
-        return v.startsWith("bold") ? FontStyle.BOLD_WEIGHT : FontStyle.NORMAL_WEIGHT;
     }
 
     private FontFace face() {

@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.raster.svg;
 
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.kernel.style.CssUnits;
 import io.github.bulixengine.core.raster.Matrix2D;
 
 import java.util.Locale;
@@ -21,7 +22,7 @@ public final class SvgSize {
     }
 
     private static double absolute(String s) {
-        if (s == null || s.trim().endsWith("%")) return Double.NaN;
+        if (s == null || CssUnits.isPercentage(s)) return Double.NaN;
         double v = SvgUnits.length(s, Double.NaN, 0);
         return v >= 0 ? v : Double.NaN;
     }
@@ -84,7 +85,7 @@ public final class SvgSize {
 
     private static boolean hasPercent(HtmlNode svg) {
         String w = svg.getAttribute("width"), h = svg.getAttribute("height");
-        return (w != null && w.trim().endsWith("%")) || (h != null && h.trim().endsWith("%"));
+        return w != null && CssUnits.isPercentage(w) || h != null && CssUnits.isPercentage(h);
     }
 
     public static boolean isSlice(String preserveAspectRatio) {

@@ -130,8 +130,7 @@ final class SvgTransforms {
     }
 
     private static double factor(String p) {
-        double percent = CssUnits.percent(p);
-        return Double.isNaN(percent) ? number(p) : percent / 100;
+        return CssUnits.ratio(p);
     }
 
     /** 空白で区切った小文字の字句。{@code none}・空・null は null。 */

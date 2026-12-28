@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.text.model;
 
+import io.github.bulixengine.core.kernel.style.CssUnits;
+
 /**
  * 1 回の測定を決める書体の指定。
  *
@@ -47,6 +49,21 @@ public record FontStyle(float fontSizePx, boolean bold, boolean italic, float le
     }
 
     /**
+     * {@code font-weight} の語（{@code normal}・{@code bold}）と数（1〜1000 へ丸める）の太さ。{@code @font-face} の記述子の範囲（{@code 100 900}）は
+     * 下限。空・読めない値は 400。親の太さに依る語（{@code bolder}・{@code lighter}）は {@code core.css.FontValues} が先に数にする。
+     */
+    public static int weight(String value) {
+        int i = 0, end = value.length();
+        while (i < end && value.charAt(i) <= ' ') i++;
+        if (value.regionMatches(true, i, "bold", 0, 4)) return BOLD_WEIGHT;
+        int start = i, n = 0;
+        while (i < end && value.charAt(i) >= '0' && value.charAt(i) <= '9') {
+            n = Math.min(n * 10 + value.charAt(i++) - '0', 10_000); // 長い数字の並びで溢れない
+        }
+        return i == start ? NORMAL_WEIGHT : Math.clamp(n, 1, 1000);
+    }
+
+    /**
      * {@code font-stretch}（{@code font-width}）の値を百分率に（CSS Fonts 4 §2.3 の語の表。解けない値は 100）。
      * {@code @font-face} の記述子の範囲（{@code 75% 125%}）は最初の値。
      */
@@ -65,15 +82,8 @@ public record FontStyle(float fontSizePx, boolean bold, boolean italic, float le
             case "extra-expanded" -> 150f;
             case "ultra-expanded" -> 200f;
             default -> {
-                if (v.endsWith("%")) {
-                    try {
-                        float f = Float.parseFloat(v.substring(0, v.length() - 1));
-                        yield f >= 0 && Float.isFinite(f) ? f : NORMAL_STRETCH;
-                    } catch (NumberFormatException e) {
-                        yield NORMAL_STRETCH;
-                    }
-                }
-                yield NORMAL_STRETCH;
+                float f = (float) CssUnits.percent(v);
+                yield f >= 0 && Float.isFinite(f) ? f : NORMAL_STRETCH;
             }
         };
     }

@@ -242,7 +242,21 @@ public class LengthResolver {
     // ==========================================
 
     /** 量の次元。{@code PERCENT} は割合のまま扱う文脈（{@code %} を長さにしない）でだけ現れる。 */
-    public enum Dimension { NUMBER, LENGTH, PERCENT, ANGLE, TIME, RESOLUTION }
+    public enum Dimension {
+        NUMBER(""), LENGTH(CssUnits.Category.LENGTH), PERCENT("%"), ANGLE(CssUnits.Category.ANGLE), TIME(CssUnits.Category.TIME),
+        RESOLUTION(CssUnits.Category.RESOLUTION);
+
+        /** 値（{@link Quantity}）を書き出すときの単位（{@code px}・{@code %}・{@code deg}・{@code s}・{@code dppx}。数は空）。 */
+        final String unit;
+
+        Dimension(String unit) {
+            this.unit = unit;
+        }
+
+        Dimension(CssUnits.Category category) {
+            this(CssUnits.canonical(category).text);
+        }
+    }
 
     /**
      * 数式の値。{@code value} の単位は、長さが px、角度が度、時間が秒、解像度が dppx、数と割合はそのまま。

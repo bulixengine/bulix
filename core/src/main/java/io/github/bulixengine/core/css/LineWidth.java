@@ -1,11 +1,13 @@
 package io.github.bulixengine.core.css;
 
+import io.github.bulixengine.core.kernel.style.KeywordMatch;
+
 import java.util.List;
-import java.util.Locale;
 
 /**
  * {@code <line-width>} の算出値（CSS Backgrounds 3 §3.2: {@code <length [0,∞]> | thin | medium | thick}。{@code thin}・{@code medium}・
- * {@code thick} は 1px・3px・5px）。{@code -webkit-text-stroke-width} が持つ（M8-8 ④）。
+ * {@code thick} は 1px・3px・5px）。{@code -webkit-text-stroke-width} が持つ（M8-8 ④）。語の px の表（{@link #keywordPx}）は、枠・輪郭・段の線の算出（{@link ValueComputer}）と補間
+ * （{@link MotionValue}）も読む。
  *
  * <p>何が壊れていたか: 以前は文字列のまま持ち、描画が字を描くたびに {@code TextStroke} が {@code rem}・{@code em}・{@code px} だけの写しの
  * 単位の表で読み直していた（§1.5 ⑦）。{@code vw}・{@code calc()}・{@code pt} の幅は 0 になった。字句はスタイルを組むときに 1 回だけ、
@@ -15,6 +17,27 @@ import java.util.Locale;
  * @param length 長さ（キーワードは px の長さ）
  */
 public record LineWidth(String text, LengthResolver.CompiledLength length) {
+
+    /** 線の幅の語（{@link #keyword}。{@link #NONE} は語でない）。 */
+    static final int NONE = -1, THIN = 0, MEDIUM = 1, THICK = 2;
+
+    /** 線の幅の語 {@code word} の番号（前後の空白・大文字小文字は問わない）。語でなければ {@link #NONE}。 */
+    static int keyword(String word) {
+        return KeywordMatch.is(word, "medium") ? MEDIUM : KeywordMatch.is(word, "thin") ? THIN : KeywordMatch.is(word, "thick") ? THICK : NONE;
+    }
+
+    /** 語の番号 {@code keyword} の px（CSS Backgrounds 3 §3.3 の推奨値）。{@link #NONE} は NaN。どの線の幅もこの 1 つの表で読む。 */
+    static float keywordPx(int keyword) {
+        return switch (keyword) {
+            case THIN -> 1f;
+            case MEDIUM -> MEDIUM_PX;
+            case THICK -> 5f;
+            default -> Float.NaN;
+        };
+    }
+
+    /** 線の幅の初期値 {@code medium} の px。 */
+    public static final float MEDIUM_PX = 3f;
 
     /** 字句を読む。読めない値は null（初期値の 0）。 */
     public static LineWidth parse(String value) {
@@ -29,12 +52,7 @@ public record LineWidth(String text, LengthResolver.CompiledLength length) {
         String text = value.trim();
         CssSyntax.Token t = CssSyntax.tokenOf(values.getFirst());
         if (t != null && t.type() == CssSyntax.Type.IDENT) {
-            float px = switch (t.value().toLowerCase(Locale.ROOT)) {
-                case "thin" -> 1f;
-                case "medium" -> 3f;
-                case "thick" -> 5f;
-                default -> Float.NaN;
-            };
+            float px = keywordPx(keyword(t.value()));
             return Float.isNaN(px) ? null : new LineWidth(text, new LengthResolver.CompiledLength(LengthResolver.Unit.PIXELS, px, text));
         }
         LengthResolver.CompiledLength c = LengthResolver.compile(text, values);

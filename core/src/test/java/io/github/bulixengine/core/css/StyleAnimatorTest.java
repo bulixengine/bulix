@@ -44,6 +44,10 @@ public class StyleAnimatorTest {
         assertEquals("12.5%", ValueInterpolator.interpolate("width", "0", "25%", 0.5));
         assertEquals("5px", ValueInterpolator.interpolate("margin-left", "0", "10px", 0.5));
         assertEquals("2px", ValueInterpolator.interpolate("border-top-width", "thin", "3px", 0.5));
+        for (String width : new String[]{"outline-width", "column-rule-width"}) { // 線の幅の語はどの線でも同じ px（LineWidth。以前は border-* だけが読んだ）
+            assertEquals("3px", ValueInterpolator.interpolate(width, "thin", "thick", 0.5), width);
+        }
+        assertEquals("calc((1px) * 0.5 + (1em) * 0.5)", ValueInterpolator.interpolate("border-top-width", "thin", "1em", 0.5), "語と、単位の違う長さも混ぜる");
         assertEquals("calc((10px) * 0.5 + (50%) * 0.5)", ValueInterpolator.interpolate("width", "10px", "50%", 0.5));
         assertEquals("0.25", ValueInterpolator.interpolate("flex-grow", "0", "1", 0.25));
         assertEquals("#808080", ValueInterpolator.interpolate("border-top-color", "#000000", "#ffffff", 0.5));
