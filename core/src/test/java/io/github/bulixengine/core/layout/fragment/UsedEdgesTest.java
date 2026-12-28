@@ -31,7 +31,7 @@ class UsedEdgesTest {
         List<TestBoxes.Box> all = new ArrayList<>();
         collect(TestBoxes.layout("<div><p style='margin:0'>a<b>b</b></p><div style='padding:3px'>c</div></div>", 400, 300), all);
         for (TestBoxes.Box b : all) {
-            if (b.bT() + b.bL() + b.pT() + b.pL() + b.mT() + b.mL() == 0) assertSame(UsedEdges.NONE, b.layer.edges, b.tag + " の縁は分け合う値");
+            if (b.bT() + b.bL() + b.pT() + b.pL() + b.mT() + b.mL() == 0) assertSame(UsedEdges.NONE, b.layer.edges(), b.tag + " の縁は分け合う値");
         }
         assertTrue(all.stream().anyMatch(b -> b.pL() == 3f), "縁を持つ箱も見ている");
     }
@@ -58,7 +58,7 @@ class UsedEdgesTest {
         collect(TestBoxes.layout("<body>" + page, 400, 300), all);
         int frags = 0, vertical = 0, cells = 0, slices = 0, spans = 0;
         for (TestBoxes.Box b : all) {
-            LayoutFragment f = b.layer.frag;
+            LayoutFragment f = b.layer.source().frag;
             if (f == null) {
                 if ("span".equals(b.tag)) {
                     spans++;
@@ -70,7 +70,7 @@ class UsedEdgesTest {
             frags++;
             LayoutFragment own = WritingModeConverter.content(f);
             int wm = f.space.writingMode;
-            if (own == f) assertEquals(WritingModeConverter.physical(wm, f.edges), b.layer.edges, b.tag);
+            if (own == f) assertEquals(WritingModeConverter.physical(wm, f.edges), b.layer.edges(), b.tag);
             if (WritingModes.isVertical(wm)) vertical++;
             if (f.space.usedBorders() != null) {
                 cells++;
@@ -89,7 +89,7 @@ class UsedEdgesTest {
         collect(TestBoxes.layout("<p>a<br style='border:2px solid;padding:3px'>b<span style='padding:3px'>c</span></p>", 400, 300), all);
         TestBoxes.Box br = all.stream().filter(b -> "br".equals(b.tag)).findFirst().orElseThrow();
         assertFalse(br.layer.hasUsedEdges());
-        assertSame(UsedEdges.NONE, br.layer.edges);
+        assertSame(UsedEdges.NONE, br.layer.edges());
         assertTrue(all.stream().filter(b -> "span".equals(b.tag)).findFirst().orElseThrow().layer.hasUsedEdges());
     }
 

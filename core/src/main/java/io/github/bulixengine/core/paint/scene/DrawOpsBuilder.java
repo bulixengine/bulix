@@ -491,6 +491,9 @@ public final class DrawOpsBuilder {
         }
 
         /** 全ての欄が既定値か（float は値で比べ、-0 も既定値とみなす。空の付帯情報は語を持たない）。 */
+        /** 項目の箱に描く物（部品の図形かグラデーション）を持つか。 */
+        public boolean paints() { return figure != null || shaderGradient != null; }
+
         public boolean isEmpty() {
             return parentId == null && parentKey == 0L && shadowBlur == 0f && shadowShape == null && shaderGradient == null
                     && !pointerEventsNone && skew == 0f

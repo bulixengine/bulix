@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.paint;
 
+import io.github.bulixengine.core.paint.model.LayerSpec;
 import io.github.bulixengine.core.paint.SceneWalker.Resolved;
 import io.github.bulixengine.core.paint.model.PaintItem;
 import io.github.bulixengine.core.css.MotionCurve;
@@ -118,10 +119,24 @@ final class MotionDamage implements SceneTraversal.Visitor {
      */
     @Override
     public void anchor(WalkAnchor a) {
+        backdrop(a);
         int i = poses.retainedIndex(a);
         if (i < 0 || damage.full() || !poses.layers().nested(i)) return;
         float[] b = poses.nestedBounds(a, i, scratch);
         damage.add(b[0], b[1], b[2], b[3]);
+    }
+
+    /** 動く箱の {@code backdrop-filter} が背景を貼る形の範囲を足す（中に描く項目が無くても貼る。M9-9C）。 */
+    private void backdrop(WalkAnchor a) {
+        LayerSpec spec = SceneWalker.backdropOf(a);
+        if (spec == null || exclude != null && exclude.test(a.item)) return;
+        int s = poses.surfaceOf(a);
+        SceneDamage.Rects to = s < 0 ? damage : layers.of(s);
+        if (to.full() || cause(NO_CAUSE, a) == NO_CAUSE) return;
+        Resolved r = poses.anchor(a);
+        if (r == null || r.opacity() <= 0.005f) return;
+        float[] b = OutsideSceneRecord.backdropBounds(spec, r, s < 0 ? poses.frame() : Matrix2D.IDENTITY, scratch);
+        to.add(b[0], b[1], b[2], b[3]);
     }
 
     @Override

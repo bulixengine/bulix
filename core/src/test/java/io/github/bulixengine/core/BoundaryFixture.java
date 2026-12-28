@@ -46,6 +46,11 @@ final class BoundaryFixture {
         return List.of(basis.fontSize(), padding, line, st.box.position);  // 縁でない欄・基準の値を読む口（数えない）
     }
 
+    /** 描画が層の控えからスタイルを読み返す見本（{@code layer-source}・{@code layer-style}）。 */
+    static Style layerStyle(io.github.bulixengine.core.paint.scene.SceneLayer l) {
+        return l.nodeId() > 0 ? l.source().box.style : null;               // 層が解いて持つ値は数えない
+    }
+
     interface OutOfFlowLike {
         boolean matches(String s);
     }

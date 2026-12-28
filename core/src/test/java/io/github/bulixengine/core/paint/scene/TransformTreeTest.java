@@ -79,7 +79,7 @@ class TransformTreeTest {
         PropertyTrees moving = PropertyTrees.of(null, W, H,
                 TransformTree.of(c.scene, TestMotion.poses(Map.of(inner, new float[]{5f, 6f, 2f, 3f, 0f, 0f})), null, 0L));
         assertTrue(moving.transform.local(inner, pose));
-        assertArrayEquals(new float[]{5f, 6f, 2f, 3f, 0f, 0f, inner.transform.originX(), inner.transform.originY()}, pose, 1e-6f);
+        assertArrayEquals(new float[]{5f, 6f, 2f, 3f, 0f, 0f, inner.transform().originX(), inner.transform().originY()}, pose, 1e-6f);
     }
 
     /**

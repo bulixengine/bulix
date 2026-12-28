@@ -37,12 +37,12 @@ public record SceneHit(
      * M8-8 ②: 以前はシーンが作った仮の節）。
      */
     public HtmlNode node() {
-        return layer != null ? layer.element() : null;
+        return layer != null ? layer.source().element() : null;
     }
 
     /** 文書内の DOM 要素の数値 ID（生成節・疑似要素は 0）。 */
     public int nodeId() {
-        return layer != null ? layer.nodeId : 0;
+        return layer != null ? layer.nodeId() : 0;
     }
 
     /** 持ち主のノードキー（無ければ空文字列）。 */

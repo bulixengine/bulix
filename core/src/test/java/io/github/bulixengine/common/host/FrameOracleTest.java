@@ -231,10 +231,10 @@ class FrameOracleTest {
                 if (d != null) return at + d;
                 java.util.Map<Integer, Object> owners = new java.util.HashMap<>();
                 for (var l : v.ui().scene().nodeLayers()) {
-                    if (l.node == null || !l.node.hasNodeId()) continue;
-                    if (l.nodeId != l.node.nodeId()) return at + l.node.key() + " の層の番号 " + l.nodeId + " ≠ 節の番号 " + l.node.nodeId();
-                    Object other = owners.put(l.nodeId, l.node);
-                    if (other != null && other != l.node) return at + "番号 " + l.nodeId + " を 2 つの節が持つ";
+                    if (l.node() == null || !l.node().hasNodeId()) continue;
+                    if (l.nodeId() != l.node().nodeId()) return at + l.node().key() + " の層の番号 " + l.nodeId() + " ≠ 節の番号 " + l.node().nodeId();
+                    Object other = owners.put(l.nodeId(), l.node());
+                    if (other != null && other != l.node()) return at + "番号 " + l.nodeId() + " を 2 つの節が持つ";
                 }
             }
             return null;

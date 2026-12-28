@@ -464,7 +464,7 @@ public final class StandaloneHost implements AutoCloseable {
      * ので、ボタンの中の文字や子の箱もボタン。窓の系が OS の当たり判定（{@code WM_NCHITTEST}）の中で同期で聞くので、確定したフレームから答える。
      */
     public WindowEvents.Region regionAt(double x, double y) {
-        return AppRegions.regionAt(ui.drawnFrame(), l -> windowControls.isMaximizeButton(l.node), x, y);
+        return AppRegions.regionAt(ui.drawnFrame(), l -> windowControls.isMaximizeButton(l.node()), x, y);
     }
 
     /** 確定したフレームの当たり判定の文脈（描画のスレッドの答え。inert と画像の透過は論理の側でだけ見る）。 */

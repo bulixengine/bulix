@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.paint;
 
+import io.github.bulixengine.core.paint.scene.BoxPaint;
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
 import io.github.bulixengine.core.paint.scene.DrawOps;
 import io.github.bulixengine.core.paint.scene.SceneChildren;
-import io.github.bulixengine.core.paint.scene.SceneChunk;
 import io.github.bulixengine.core.box.Display;
 import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.core.css.ComputedStyle;
@@ -30,87 +30,42 @@ final class PaintSupport {
      *
      * LIMITATION(制約): 表の行・列の {@code collapse} も hidden と同じで、場所を詰めない。README の "Not supported" に対応。
      */
-    static boolean isInvisible(SceneLayer box) {
+    static boolean isInvisible(BoxPaint box) {
         return box.style.typed().inherited.visibility != Visibility.VISIBLE;
     }
 
     /** 中身ごと 1 つの単位として描くインラインレベルの箱（inline-block / inline-flex など。インラインの流れでないもの）。 */
-    static boolean atomicInline(SceneLayer box) {
+    static boolean atomicInline(BoxPaint box) {
         Display d = box.display;
-        return d != null && d.isInlineLevel() && d.inner() != Display.Inner.FLOW;
+        return d.isInlineLevel() && d.inner() != Display.Inner.FLOW;
     }
 
     /**
      * 自分の錨（節）を出す箱か: 節を出す箱（{@link SceneLayer#hasNode}。自分を描く箱と、大きさ 0 でも子孫へ効果・変形を渡す箱）のうち、根・文字の節でないもの。子の座標の原点と親の錨はこの箱になる
      * （錨を出さない箱は、親の錨と座標の原点を素通しにする）。
      */
-    static boolean hasOwnNode(SceneLayer b) {
-        return b != null && b.hasNode() && (b.box != null || b.node != null)
-                && b.def.role() != ElementRole.DOCUMENT && b.def.role() != ElementRole.TEXT;
+    static boolean hasOwnNode(SceneLayer l) {
+        return l.hasNode() && makesNode(l.def().role());
+    }
+
+    /** {@link #hasOwnNode(SceneLayer)} と同じ答えを、層を作る前の入力から。 */
+    static boolean hasOwnNode(BoxPaint b) {
+        return b.hasNode() && makesNode(b.def.role());
+    }
+
+    private static boolean makesNode(ElementRole role) {
+        return role != ElementRole.DOCUMENT && role != ElementRole.TEXT;
     }
 
     /**
-     * 背景をキャンバスに譲る要素（背景を持つ html、無ければ背景を持つ body。CSS Backgrounds 3 §2.11.2）。根 {@code root} の層から探す。無ければ
-     * null。背景を持つかは算出値で決め（{@code html} の {@code background: transparent} は持たない。以前は宣言の有無で決め、body の背景が
-     * 伝わらなかった。M9-3B の 5）、html か body に {@code contain} があれば body からは譲らない（CSS Contain 2 §3）。
-     */
-    static SceneLayer canvasBackgroundSource(SceneLayer root) {
-        SceneLayer html = childWithRole(root, ElementRole.HTML);
-        if (html != null && hasBackground(html)) return html;
-        SceneLayer body = childWithRole(html != null ? html : root, ElementRole.BODY);
-        if (body == null || !hasBackground(body) || body.style.typed().facts.containment != 0) return null;
-        return html != null && html.style.typed().facts.containment != 0 ? null : body;
-    }
-
-    /** 根の要素（文書の根 {@code root} の子の html。無ければ null）。キャンバスの背景の画像の大きさと位置の基準（CSS Backgrounds 3 §2.11.1）。 */
-    static SceneLayer rootElement(SceneLayer root) {
-        return childWithRole(root, ElementRole.HTML);
-    }
-
-    /** キャンバスに描く背景の画像の層があるか（{@link #canvasBackgroundSource} の要素の {@code background-image}）。 */
-    static boolean hasCanvasImages(SceneLayer source) {
-        return source != null && !io.github.bulixengine.core.css.ImageLayers.isNone(source.style.typed().visual.backgroundImage);
-    }
-
-    /**
-     * 前と今のフレームでキャンバスの背景の画像が同じ所に同じに描かれるか: 基準の根の要素の箱（位置・大きさ・枠・余白）と、背景を譲った要素の
-     * 画像の固有の大きさ（取得が済んだ画像）が同じ（M9-3B ②。画像はキャンバスの全面に敷くので、根の箱だけを描き直しても足りない）。
-     */
-    static boolean sameCanvasImages(SceneLayer prevRoot, SceneLayer curRoot, SceneLayer prevSource, SceneLayer curSource) {
-        if (!hasCanvasImages(curSource)) return true;
-        if ((prevRoot == null) != (curRoot == null)) return false;
-        if (curRoot != null && curRoot.effects != null) return false; // 根のグループの中に全面で描く（根の箱だけの描き直しでは足りない）
-        if (prevRoot != null && prevRoot != curRoot && !(prevRoot.x == curRoot.x && prevRoot.y == curRoot.y && prevRoot.w == curRoot.w
-                && prevRoot.h == curRoot.h && prevRoot.edges.sameInset(curRoot.edges))) return false;
-        var a = prevSource.box != null ? prevSource.box.extras.images() : null;
-        var b = curSource.box != null ? curSource.box.extras.images() : null;
-        return java.util.Objects.equals(a, b);
-    }
-
-    private static SceneLayer childWithRole(SceneLayer parent, ElementRole role) {
-        for (SceneChunk c : parent.children.chunks) {
-            for (SceneLayer child : c.layers) {
-                if (child.def.role() == role) return child;
-            }
-        }
-        return null;
-    }
-
-    private static boolean hasBackground(SceneLayer box) {
-        io.github.bulixengine.core.css.VisualStyle v = box.style.typed().visual;
-        return (box.style.typed().backgroundColor() >>> 24) != 0 || !io.github.bulixengine.core.css.ImageLayers.isNone(v.backgroundImage);
-    }
-
-    /**
-     * 描画される {@code <legend>}（fieldset の子の層。{@code display: none} なら null）と、fieldset の左上からの位置
+     * 描画される {@code <legend>}（fieldset の子の並び {@code sc} の層。{@code display: none} なら null）と、fieldset の左上からの位置
      * （{@code out = {x, y}}。fieldset は原点の箱なので、子の座標はチャンクの位置と子の位置の和）。
      */
-    static SceneLayer renderedLegend(SceneLayer fieldset, float[] out) {
-        SceneChildren sc = fieldset.children;
+    static SceneLayer renderedLegend(SceneChildren sc, float[] out) {
         for (int k = 0; k < sc.chunks.length; k++) {
             for (SceneLayer c : sc.chunks[k].layers) {
                 if (!sc.isRenderedLegend(c)) continue;
-                if (c.display != null && c.display.isNone()) return null;
+                if (c.displayNone()) return null;
                 if (out != null) {
                     out[0] = sc.chunkX[k] + c.x;
                     out[1] = sc.chunkY[k] + c.y;
@@ -172,6 +127,8 @@ final class PaintSupport {
         io.github.bulixengine.core.paint.scene.DrawOpsBuilder.Hints hints = elements.hints;
         events.writeHints(hints);
         if (ox != 0 || oy != 0) hints.shift(-ox, -oy, !events.isShaderGradientLocal());
+        if (type == ElementType.RECT && drawsNothing(text, bgColor, events, hints)
+                && !(elements.backgroundMoves && (trans > 0 || !animDef.isEmpty()))) return;
         int flags = elements.flags();
         if (animDef == OpList.TEXT_COLOR_ANIM_FROM_ANCESTORS) {
             animDef = AnimationSpec.NONE;
@@ -179,6 +136,15 @@ final class PaintSupport {
         }
         elements.add(type, flags, fitMode, key, x, y, w, h, text, color, bgColor, events.content(), radius, opacity,
                 tx, ty, sx, sy, rot, trans, animDef, meta, line, baseline, run);
+    }
+
+    /**
+     * 何も描かない四角か（M9-9C: 透明で、文字も画像も勾配も図形も持たない）。命令にしない。以前は背景の無い箱も {@code _bg} の命令を持ち、
+     * {@code backdrop-filter} の土台と、動く箱・消えた箱の範囲を兼ねていた（今はそれぞれ、箱の錨〔{@code SceneWalker}〕と {@link SceneDamage} が受け持つ）。
+     * 背景色が動く箱（{@link OpList#backgroundMoves}）の四角は、今の色が透明でも途中の色を描くので残す。
+     */
+    private static boolean drawsNothing(String text, int bgColor, ItemProps events, io.github.bulixengine.core.paint.scene.DrawOpsBuilder.Hints h) {
+        return bgColor >>> 24 == 0 && (text == null || text.isEmpty()) && events.content() == null && !h.paints();
     }
 
     static String resolveLiveInputValue(String nodeId, String attrValue) {
@@ -190,11 +156,14 @@ final class PaintSupport {
     }
 
     /** 箱 {@code box} の節の部品 {@code part} の項目の鍵（文書の外の木の節は ID を綴った文字列の鍵。M3b-4.30e）。節も鍵も無ければ 0。 */
-    static long partKey(SceneLayer box, int part) {
-        if (box == null) return 0L;
+    static long partKey(BoxPaint box, int part) {
         int handle = box.paintHandle();
+        return handle > 0 ? PaintKeys.keyOf(handle, part) : partKey(0, box.key(), part);
+    }
+
+    /** 節の番号 {@code handle}・鍵 {@code key} の部品 {@code part} の項目の鍵。番号が無ければ（文書の外の木の節・生成した箱）鍵の文字列から。 */
+    static long partKey(int handle, String key, int part) {
         if (handle > 0) return PaintKeys.keyOf(handle, part);
-        String key = box.key(); // 文書の外の木の節・生成した箱（疑似要素・マーカー）は鍵の文字列から
         return key.isEmpty() ? 0L : PaintParts.keyOf(0, key, part);
     }
 

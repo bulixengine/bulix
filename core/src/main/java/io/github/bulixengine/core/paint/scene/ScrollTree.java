@@ -60,11 +60,11 @@ public final class ScrollTree {
 
     /** 層 {@code scroller} の節のスクロール量（節でない層・節の無い層は 0）。 */
     public float scrollX(SceneLayer scroller) {
-        return scroller != null && scroller.node != null ? offsets.getScrollX(scroller.node) : 0f;
+        return scroller != null && scroller.node() != null ? offsets.getScrollX(scroller.node()) : 0f;
     }
 
     public float scrollY(SceneLayer scroller) {
-        return scroller != null && scroller.node != null ? offsets.getScrollY(scroller.node) : 0f;
+        return scroller != null && scroller.node() != null ? offsets.getScrollY(scroller.node()) : 0f;
     }
 
     // ---- 子の枠（原点と最も近いポート） ----
@@ -118,24 +118,24 @@ public final class ScrollTree {
     public void place(SceneLayer parent, float px, float py, float originX, float originY,
                       float portX, float portY, float portW, float portH,
                       float chunkX, float chunkY, SceneLayer child, OofBases bases, float[] out3) {
-        boolean pinned = child.isFixed() && parent.stackingKind == StackingKind.ROOT; // 原点は親の位置（引いたスクロール量を戻す）
+        boolean pinned = child.isFixed() && parent.stackingKind() == StackingKind.ROOT; // 原点は親の位置（引いたスクロール量を戻す）
         float cx = (pinned ? px : originX) + chunkX + child.x;
         float cy = (pinned ? py : originY) + chunkY + child.y;
         float sdy = 0f;
-        OofBase base = child.follow != null ? child.follow.base() : null;
+        OofBase base = child.follow() != null ? child.follow().base() : null;
         OofBases at = base != null ? OofBases.find(bases, base) : null;
         if (at != null) {
             boolean viewport = child.isFixed() && base.placer().role == io.github.bulixengine.core.box.BoxRole.DOCUMENT;
             cx = (viewport ? 0f : at.ox()) + base.x();
             cy = (viewport ? 0f : at.oy()) + base.y();
         }
-        if (child.follow != null) {
-            float[] d = SceneAnchorFollow.shift(child.follow, offsets);
+        if (child.follow() != null) {
+            float[] d = SceneAnchorFollow.shift(child.follow(), offsets);
             cx += d[0];
             cy += d[1];
         }
-        if (child.sticky != null) {
-            float[] stick = child.sticky.offset(cx, cy, child.w, child.h, portX, portY, portW, portH,
+        if (child.sticky() != null) {
+            float[] stick = child.sticky().offset(cx, cy, child.w, child.h, portX, portY, portW, portH,
                     px + parent.bL() + parent.pL(), py + parent.bT() + parent.pT(),
                     px + parent.w - parent.bR() - parent.pR(), py + parent.h - parent.bB() - parent.pB());
             if (stick != null) {

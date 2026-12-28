@@ -170,7 +170,7 @@ final class ViewFrameSnapshot implements FrameSnapshot {
         List<HitResult> out = new ArrayList<>(2);
         for (SceneHit h : SceneHitTest.scrollContainersAt(scene(), hits, x, y)) {
             SceneLayer l = h.layer();
-            NodeHandle owner = l.def.role() == ElementRole.DOCUMENT ? viewportElement() : ownerOf(l);
+            NodeHandle owner = l.def().role() == ElementRole.DOCUMENT ? viewportElement() : ownerOf(l);
             if (owner != null) out.add(new HitResult(owner, h.localX(), h.localY(), interaction(h)));
         }
         return List.copyOf(out);
@@ -194,7 +194,7 @@ final class ViewFrameSnapshot implements FrameSnapshot {
 
     /** 層が要素を描くか（文字・使い捨ての節・匿名の箱・文書の根でなく、番号を持つ）。 */
     private static boolean elementLayer(SceneLayer l) {
-        return !l.anonymous() && l.node != null && !l.isText() && !l.virtualNode() && l.nodeId > 0 && l.def.role() != ElementRole.DOCUMENT;
+        return !l.anonymous() && !l.isText() && !l.source().virtualNode() && l.nodeId() > 0 && l.def().role() != ElementRole.DOCUMENT;
     }
 
     /**
@@ -202,14 +202,15 @@ final class ViewFrameSnapshot implements FrameSnapshot {
      * 持ち主の要素と番号、文字の節・使い捨ての節の層はシーンの道を遡った最も近い要素の層（文字の層は持ち主の要素の層の子に置かれる）。
      */
     private NodeHandle ownerOf(SceneLayer l) {
-        if (elementLayer(l)) return handle(l.node, l.nodeId);
-        if (l.node == null) {
-            return l.box != null && l.box.node != null && l.box.number > 0 ? handle(l.box.node, l.box.number) : null;
+        if (elementLayer(l)) return handle(l.node(), l.nodeId());
+        if (l.node() == null) {
+            int owner = l.source().elementNumber();
+            return owner > 0 ? handle(l.source().element(), owner) : null;
         }
-        List<SceneLocation> path = SceneQuery.pathTo(scene(), trees(), l.nodeId, l.node);
+        List<SceneLocation> path = SceneQuery.pathTo(scene(), trees(), l.nodeId(), l.node());
         for (int i = path.size() - 2; i >= 0; i--) {
             SceneLayer a = path.get(i).layer();
-            if (elementLayer(a)) return handle(a.node, a.nodeId);
+            if (elementLayer(a)) return handle(a.node(), a.nodeId());
         }
         return null;
     }
@@ -223,8 +224,8 @@ final class ViewFrameSnapshot implements FrameSnapshot {
         SceneLayer l = h.layer();
         HitResult.Interaction k = kindOf(l);
         if (k != null) return k;
-        HtmlNode node = l.node != null ? l.node : l.box != null ? l.box.node : null;
-        int number = l.node != null ? l.nodeId : l.box != null ? l.box.number : 0;
+        HtmlNode node = l.source().element();
+        int number = l.source().elementNumber();
         if (node == null || number <= 0) return HitResult.Interaction.NONE;
         List<SceneLocation> path = SceneQuery.pathTo(scene(), trees(), number, node);
         for (int i = path.size() - 1; i >= 0; i--) {
@@ -240,10 +241,10 @@ final class ViewFrameSnapshot implements FrameSnapshot {
 
     /** 要素の層の種類の対話（押せる・編集できる。ほかは null）。 */
     private static HitResult.Interaction kindOf(SceneLayer l) {
-        if (!elementLayer(l) || l.def == null) return null;
-        if (l.def.textEntry() || isContentEditableOn(l)) return HitResult.Interaction.EDIT;
-        ElementRole r = l.def.role();
-        if (l.def.formControl() || r == ElementRole.LINK || r == ElementRole.BUTTON || r == ElementRole.SELECT || r == ElementRole.SUMMARY
+        if (!elementLayer(l)) return null;
+        if (l.def().textEntry() || isContentEditableOn(l)) return HitResult.Interaction.EDIT;
+        ElementRole r = l.def().role();
+        if (l.def().formControl() || r == ElementRole.LINK || r == ElementRole.BUTTON || r == ElementRole.SELECT || r == ElementRole.SUMMARY
                 || r == ElementRole.LABEL) {
             return HitResult.Interaction.ACTIVATE;
         }
@@ -266,7 +267,7 @@ final class ViewFrameSnapshot implements FrameSnapshot {
     private NodeHandle viewportElement() {
         for (SceneChunk c : scene().root.children.chunks) {
             for (SceneLayer l : c.readLayers(false)) {
-                if (l.def.role() == ElementRole.HTML && elementLayer(l)) return handle(l.node, l.nodeId);
+                if (l.def().role() == ElementRole.HTML && elementLayer(l)) return handle(l.node(), l.nodeId());
             }
         }
         return null;

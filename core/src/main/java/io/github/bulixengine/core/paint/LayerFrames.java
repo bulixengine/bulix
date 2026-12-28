@@ -26,17 +26,17 @@ final class LayerFrames {
         // スクロールできる範囲（scrollWidth・scrollHeight）は子孫の写し方を変えない（スクロール量は別に比べる）。変わると描き直すのは
         // スクロールバーだけなので、枠ではなく溝の帯を足す（{@link SceneDamage}。M3b-4.29。以前は中身が伸びるたびにコンテナを丸ごと描き直した）
         if (sizeMatters && (la.w != lb.w || la.h != lb.h
-                || !la.edges.sameInset(lb.edges)
-                || !sameClip(la.corners, lb.corners))) return false; // 角丸は両方向を切る箱が子を切る形（M9-1 ⑥）
-        return la.flags == lb.flags && la.stackingKind == lb.stackingKind && la.zIndex == lb.zIndex
-                && Objects.equals(la.transform, lb.transform) && sameEffects(la.effects, lb.effects) && sameClip(la.clip, lb.clip)
-                && Objects.equals(la.sticky, lb.sticky) && Objects.equals(la.follow, lb.follow);
+                || !la.edges().sameInset(lb.edges())
+                || !sameClip(la.corners(), lb.corners()))) return false; // 角丸は両方向を切る箱が子を切る形（M9-1 ⑥）
+        return la.flags == lb.flags && la.stackingKind() == lb.stackingKind() && la.zIndex() == lb.zIndex()
+                && Objects.equals(la.transform(), lb.transform()) && sameEffects(la.effects(), lb.effects()) && sameClip(la.clip(), lb.clip())
+                && Objects.equals(la.sticky(), lb.sticky()) && Objects.equals(la.follow(), lb.follow());
     }
 
     /** 大きさ・枠・余白で子孫を切る・写す箱か。 */
     static boolean framesChildren(SceneLayer l) {
-        return l.clipsX() || l.clipsY() || l.isScrollContainer() || l.transform != null || l.effects != null || l.clip != null
-                || l.sticky != null || l.isCollapsedTable();
+        return l.clipsX() || l.clipsY() || l.isScrollContainer() || l.transform() != null || l.effects() != null || l.clip() != null
+                || l.sticky() != null || l.isCollapsedTable();
     }
 
     static boolean sameEffects(LayerEffects x, LayerEffects y) {
@@ -74,7 +74,7 @@ final class LayerFrames {
     /** 子 {@code c} の下へ渡す窓（変形・フィルター・補間・sticky・アンカー追従の下は、組む座標が塗る位置を表さないので窓を外す。走査器と同じ規則）。 */
     static float[] windowOfChild(SceneLayer c, float[] window) {
         if (window == null) return null;
-        if (c.transform != null || (c.effects != null && !c.effects.filters().isEmpty()) || c.animates() || c.sticky != null || c.follow != null) {
+        if (c.transform() != null || (c.effects() != null && !c.effects().filters().isEmpty()) || c.animates() || c.sticky() != null || c.follow() != null) {
             return null;
         }
         return window;

@@ -9,8 +9,7 @@ import io.github.bulixengine.core.kernel.LayoutUnit;
 import java.util.Map;
 
 /**
- * 断片の到達範囲（Engine v3 M2b-1。旧 {@code ScrollExtentCalc.updateScrollExtent} の移植）。断片木から求める純粋な関数で、結果は
- * {@code {scrollWidth, scrollHeight, 子孫のはみ出しの右端, 下端}}（どれも自分の border-box の左上が基準）。
+ * 断片の到達範囲（Engine v3 M2b-1。旧 {@code ScrollExtentCalc.updateScrollExtent} の移植）。断片木から求める純粋な関数で、結果は {@link Reach}。
  *
  * <ul>
  *   <li>中身の到達範囲: 流れの子と行の原子・インライン要素の箱の margin-box の右端と下端、文字片の右端と下端（ベースライン ＋ descent
@@ -25,8 +24,23 @@ import java.util.Map;
 public final class ScrollableOverflow {
     private ScrollableOverflow() { }
 
-    /** {@code f} の {@code {scrollWidth, scrollHeight, 子孫のはみ出しの右端, 下端}}。 */
-    public static float[] of(LayoutFragment f, Map<LayoutFragment, float[]> memo, LayoutSession s) {
+    /**
+     * 断片の到達範囲（断片の軸。どれも自分の border-box の左上が基準）。前のフレームの値を持つ物（シーンの層の控え）は、写しを作らずに自分で答える
+     * （M9-9C: 以前は 4 つの数の配列で、使い回した子のたびに作った）。
+     */
+    public interface Reach {
+        /** スクロールできる幅と高さ。 */
+        float scrollW();
+        float scrollH();
+        /** 子孫のはみ出しの右端と下端。 */
+        float right();
+        float bottom();
+    }
+
+    private record Extent(float scrollW, float scrollH, float right, float bottom) implements Reach { }
+
+    /** {@code f} の到達範囲。 */
+    public static Reach of(LayoutFragment f, Map<LayoutFragment, Reach> memo, LayoutSession s) {
         return of(f, memo, s, null);
     }
 
@@ -35,8 +49,8 @@ public final class ScrollableOverflow {
      * 呼び手が作ったか、使い回したチャンクが持っていた値。null の要素・配列はその場で求める）。8,000 子の流れでも、使い回したチャンクの
      * 中は下りない（M3b-4c-2b-3a）。
      */
-    public static float[] of(LayoutFragment f, Map<LayoutFragment, float[]> memo, LayoutSession s, float[][] chunks) {
-        float[] r = memo.get(f);
+    public static Reach of(LayoutFragment f, Map<LayoutFragment, Reach> memo, LayoutSession s, float[][] chunks) {
+        Reach r = memo.get(f);
         if (r != null) return r;
         r = compute(f, memo, s, chunks);
         memo.put(f, r);
@@ -53,7 +67,7 @@ public final class ScrollableOverflow {
      * 左上から {@code chunkY[k]} 下）からで、チャンク（{@link FlowChunk} の {@code ==}）が同じなら同じ値になる（親の値を読まない）。
      * {@code {中身の右端, 下端, 最後の流れのブロックの子の下の余白を除いた下端, 子孫のはみ出しの右端, 下端, 印}}。
      */
-    public static float[] chunk(LayoutFragment f, int k, Map<LayoutFragment, float[]> memo, LayoutSession s) {
+    public static float[] chunk(LayoutFragment f, int k, Map<LayoutFragment, Reach> memo, LayoutSession s) {
         FlowChunk c = f.flow.chunks[k];
         Acc a = new Acc(Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY);
         float extBLast = Float.NEGATIVE_INFINITY;
@@ -101,9 +115,9 @@ public final class ScrollableOverflow {
         return chunk != null;
     }
 
-    private static float[] compute(LayoutFragment f, Map<LayoutFragment, float[]> memo, LayoutSession s, float[][] given) {
+    private static Reach compute(LayoutFragment f, Map<LayoutFragment, Reach> memo, LayoutSession s, float[][] given) {
         float w = f.width, h = f.height;
-        if (f.box == null) return new float[]{w, h, w, h};
+        if (f.box == null) return new Extent(w, h, w, h);
         if (OrthogonalFlow.isOuter(f)) return outer(f, memo, s);
         Style st = f.box.style;
         // 縁は要る辺だけを読む（BoxGeometry を作らない。M3d-9: 作ると C2 がインライン化して脱出解析で消すかどうかが実行ごとに揺れ、
@@ -181,16 +195,16 @@ public final class ScrollableOverflow {
         boolean visible = st.facts.overflowVisible();
         // 枠線を重ねる表（クリップしない）: ブラウザはセルの端まで測る（外周の枠線の半分と padding を足さず、箱の大きさで下駄を履かせない。
         // 旧 ScrollExtentCalc の isCollapsedTable と同じ。G9）
-        if (visible && TableBorders.collapses(f.box)) return new float[]{a.extR, a.extB, a.descR, a.descB};
+        if (visible && TableBorders.collapses(f.box)) return new Extent(a.extR, a.extB, a.descR, a.descB);
         if (!any) {
             float startL = edge(st, LogicalBox.padding(st, LogicalBox.LEFT, wm), cbw, s) + edge(st, LogicalBox.borderWidth(st, LogicalBox.LEFT, wm), cbw, s);
             float startT = edge(st, LogicalBox.padding(st, LogicalBox.TOP, wm), cbw, s) + edge(st, LogicalBox.borderWidth(st, LogicalBox.TOP, wm), cbw, s);
-            return new float[]{Math.max(w, startL + endR), Math.max(h, startT + endB), w, h};
+            return new Extent(Math.max(w, startL + endR), Math.max(h, startT + endB), w, h);
         }
         // 箱と行の位置は LayoutUnit の格子に載るが、行の幅は載らない。終わりの側へ寄せた行（rtl・text-align: right）の端は箱より格子の半分まで
         // 外へ出るので、比べる前に同じ格子へ載せる（M9-9B。以前は、あふれていない rtl の箱がスクロールできると答えた）
-        return new float[]{Math.max(w, LayoutUnit.snap(Math.max(a.extR + endR, a.descR))), Math.max(h, LayoutUnit.snap(Math.max(a.extB + endB, a.descB))),
-                a.descR, a.descB};
+        return new Extent(Math.max(w, LayoutUnit.snap(Math.max(a.extR + endR, a.descR))), Math.max(h, LayoutUnit.snap(Math.max(a.extB + endB, a.descB))),
+                a.descR, a.descB);
     }
 
     /** padding・border の 1 辺の幅（{@link BoxGeometry} の構築と同じ式: 負は 0）。 */
@@ -225,7 +239,7 @@ public final class ScrollableOverflow {
     }
 
     /** 箱の子 {@code c}（border-box の左上が {@code (x, y)}）。{@code last} は余白が突き抜ける最後の流れの子（下の余白を含めない）。 */
-    private static void child(LayoutFragment c, float x, float y, boolean last, Acc a, Map<LayoutFragment, float[]> memo, LayoutSession s) {
+    private static void child(LayoutFragment c, float x, float y, boolean last, Acc a, Map<LayoutFragment, Reach> memo, LayoutSession s) {
         Style cs = c.box.style;
         float cbw = c.space.edgeBase();
         int wm = c.space.writingMode; // 子を置いた流れ（親）の書字方向
@@ -234,8 +248,8 @@ public final class ScrollableOverflow {
         a.desc(x + c.width, y + c.height);
         boolean clips = !cs.facts.overflowVisible();
         if (!clips) {
-            float[] r = of(c, memo, s);
-            a.desc(x + r[2], y + r[3]);
+            Reach r = of(c, memo, s);
+            a.desc(x + r.right(), y + r.bottom());
         }
     }
 
@@ -243,21 +257,21 @@ public final class ScrollableOverflow {
      * 書字方向の根の外の断片 {@code f}（M8-2。親の軸）: 中の断片の到達範囲（根の軸）を、同じ物理の矩形を親の軸で見た矩形へ写す。ブロックの
      * 向きが逆（{@code vertical-rl} の根の左へのはみ出しなど）で原点より前へ出る分は、スクロールで届かないので数えない。
      */
-    private static float[] outer(LayoutFragment f, Map<LayoutFragment, float[]> memo, LayoutSession s) {
+    private static Reach outer(LayoutFragment f, Map<LayoutFragment, Reach> memo, LayoutSession s) {
         LayoutFragment in = OrthogonalFlow.inner(f);
-        float[] r = of(in, memo, s);
+        Reach r = of(in, memo, s);
         int own = in.space.writingMode, out = f.space.writingMode;
-        float[] scroll = WritingModeConverter.between(own, out, 0, 0, r[0], r[1], in.width, in.height);
-        float[] desc = WritingModeConverter.between(own, out, 0, 0, r[2], r[3], in.width, in.height);
-        return new float[]{Math.max(f.width, scroll[0] + scroll[2]), Math.max(f.height, scroll[1] + scroll[3]),
-                Math.max(f.width, desc[0] + desc[2]), Math.max(f.height, desc[1] + desc[3])};
+        float[] scroll = WritingModeConverter.between(own, out, 0, 0, r.scrollW(), r.scrollH(), in.width, in.height);
+        float[] desc = WritingModeConverter.between(own, out, 0, 0, r.right(), r.bottom(), in.width, in.height);
+        return new Extent(Math.max(f.width, scroll[0] + scroll[2]), Math.max(f.height, scroll[1] + scroll[3]),
+                Math.max(f.width, desc[0] + desc[2]), Math.max(f.height, desc[1] + desc[3]));
     }
 
     /**
      * 行の文字片・インライン要素の箱・原子（行の原点が {@code (ox, oy)}）。文字片の縦はレイアウトが記録した並びの位置を読む（M8-6 ④。
      * ベースラインの式を写さず、書体も引かない）。並びの下は行の高さか、字を描くベースラインに書体の descent を足した位置の下の方。
      */
-    private static void lines(LineFragment[] lines, float ox, float oy, Acc a, Map<LayoutFragment, float[]> memo, LayoutSession s) {
+    private static void lines(LineFragment[] lines, float ox, float oy, Acc a, Map<LayoutFragment, Reach> memo, LayoutSession s) {
         for (LineFragment l : lines) {
             float lx = ox + l.x(), ly = oy + l.y();
             // 行末にぶら下がる空白は溢れに数えない（CSS Text 3 §4.1.3。スクロールバーを作らない。M8-16 ⑬）: 行の幅はぶら下がる分を除いた

@@ -28,7 +28,7 @@ public final class PanelSpace {
         BoxLayoutQuery.Frame f = view.queryFrame();
         ViewportSnapshot shown = f == null || !node.hasNodeId() ? null : f.worlds().viewportOf(node.nodeId());
         SceneLayer l = shown == null ? null : f.scene().layerByNodeId((int) shown.id());
-        return l == null ? null : l.element();
+        return l == null ? null : l.source().element();
     }
 
     /** 画面の点 {@code (x, y)} の、要素 {@code node} のある面の文書の座標。板が絵に出ていなければ null。 */

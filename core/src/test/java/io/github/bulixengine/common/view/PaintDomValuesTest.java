@@ -3,11 +3,7 @@ package io.github.bulixengine.common.view;
 import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.common.host.TestItems;
 import io.github.bulixengine.common.document.Document;
-import io.github.bulixengine.core.box.StyleSource;
 import io.github.bulixengine.core.dom.node.HtmlElement;
-import io.github.bulixengine.core.layout.fragment.FragmentPipeline;
-import io.github.bulixengine.core.layout.fragment.LayoutFragment;
-import io.github.bulixengine.core.layout.fragment.LayoutSession;
 import io.github.bulixengine.core.paint.scene.DisplayScene;
 import io.github.bulixengine.core.paint.scene.PropertyTrees;
 import io.github.bulixengine.core.paint.scene.SceneEmitter;
@@ -87,10 +83,7 @@ class PaintDomValuesTest {
         EngineView ui = sv.ui();
         int w = ui.rootW(), h = ui.rootH();
         Document doc = ui.document();
-        LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
-        FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, ui.interactionState(), ui.env(), w, h, FontResolver.FALLBACK), session);
-        LayoutFragment f = p.frame(doc.root, null, w, h);
-        DisplayScene scene = new SceneEmitter(session).emit(f, p.boxRoot(), w, h, null);
+        DisplayScene scene = V3Fresh.scene(ui);
         List<TestItem> fresh = TestItems.of(scene, PropertyTrees.of(ui.scrollState().offsets(), w, h), doc.sheet.keyframes);
         List<TestItem> inc = TestItems.of(sv.ui());
         for (int i = 0; i < Math.min(inc.size(), fresh.size()); i++) {

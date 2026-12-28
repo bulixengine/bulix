@@ -124,7 +124,7 @@ class ScrollTreeTest {
                 if (!visibleThroughPorts(c, query, id, px, py)) continue;
                 SceneHit hit = SceneHitTest.hitTest(c.scene, SceneHitTest.Context.of(props), px, py);
                 assertNotNull(hit, what + " #" + id + " の当たり判定");
-                assertTrue(isSelfOrDescendant(hit.layer().node, c.el(id)), what + " #" + id + " の当たり判定 → " + hit.layer());
+                assertTrue(isSelfOrDescendant(hit.layer().node(), c.el(id)), what + " #" + id + " の当たり判定 → " + hit.layer());
                 hits++;
             }
             if (query.get(c.el("st2")).stickyDy() > 0f) stuck++;
@@ -161,7 +161,7 @@ class ScrollTreeTest {
         List<PlacedLayer> todo = new ArrayList<>(List.of(PlacedLayer.root(scene.root, props)));
         while (!todo.isEmpty()) {
             PlacedLayer p = todo.removeLast();
-            if (p.layer.node != null && !p.layer.anonymous()) out.putIfAbsent(p.layer.node, new float[]{p.x, p.y});
+            if (p.layer.node() != null && !p.layer.anonymous()) out.putIfAbsent(p.layer.node(), new float[]{p.x, p.y});
             SceneChildren sc = p.layer.children;
             for (int k = 0; k < sc.chunks.length; k++) {
                 for (SceneLayer l : sc.chunks[k].layers) todo.add(p.child(l, sc.chunkX[k], sc.chunkY[k], props));

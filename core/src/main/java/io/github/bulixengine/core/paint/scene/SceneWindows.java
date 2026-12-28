@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.paint.scene;
 
+import io.github.bulixengine.core.css.StyleFacts;
 import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.TransformList;
@@ -45,7 +46,7 @@ public final class SceneWindows {
         VisualStyle v = st.visual;
         if (!TransformList.isNone(v.translate) || !TransformList.isNone(v.rotate) || !TransformList.isNone(v.scale)
                 || !TransformList.isNone(v.transform)) return true;
-        if (SceneLayerProps.hasAnimationOrTransition(v)) return true;
+        if (StyleFacts.declaresMotion(v)) return true;
         Position p = st.box.position;
         return p == Position.STICKY || p == Position.FIXED;
     }
@@ -84,11 +85,11 @@ public final class SceneWindows {
         SceneChildren sc = l.children;
         if (!sc.unbuiltBelow) return false;
         SceneWindow w = sc.window;
-        if (w != null && w.scroller && l.node != null) {
+        if (w != null && w.scroller && l.node() != null) {
             float portH = Math.max(0f, l.h - l.bT() - l.bB()), half = band(portH) / 2f;
-            float top = l.bT() + scroll.getScrollY(l.node), bottom = top + portH;
+            float top = l.bT() + scroll.getScrollY(l.node()), bottom = top + portH;
             if (w.top > l.bT() && top < w.top + half) return true;
-            if (w.bottom < l.scrollHeight && bottom > w.bottom - half) return true;
+            if (w.bottom < l.scrollHeight() && bottom > w.bottom - half) return true;
         }
         for (SceneChunk c : sc.chunks) {
             if (!c.unbuiltBelow || c.isUnbuilt()) continue;
@@ -108,7 +109,7 @@ public final class SceneWindows {
     /** {@link #builtFrom} の上限（下に組んでいないチャンクが無ければ上限は無い）。 */
     static float builtTo(SceneLayer l) {
         SceneWindow w = l.children.window;
-        return w == null || !w.scroller || w.bottom >= l.scrollHeight ? Float.POSITIVE_INFINITY : w.bottom - (l.h - l.bB());
+        return w == null || !w.scroller || w.bottom >= l.scrollHeight() ? Float.POSITIVE_INFINITY : w.bottom - (l.h - l.bB());
     }
 
     /** 層 {@code root} の下の組んでいないチャンクを全部 {@code v} へ渡す（組んだ層だけをたどる。全部を読む読み手が窓の外を足すため）。 */

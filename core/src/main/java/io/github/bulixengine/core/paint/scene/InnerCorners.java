@@ -14,11 +14,11 @@ public final class InnerCorners {
      * 縦にも同じ値を書く。楕円の角は軸ごとに枠を引く。
      */
     public static boolean of(SceneLayer l, float[] out) {
-        if (l.corners == null) {
+        if (l.corners() == null) {
             java.util.Arrays.fill(out, 0, 8, 0f);
             return false;
         }
-        float[] d = l.corners.data(); // [0, 0, w, h, rx×4, ry×4]
+        float[] d = l.corners().data(); // [0, 0, w, h, rx×4, ry×4]
         boolean elliptical = false;
         for (int i = 0; i < 4; i++) elliptical |= Math.round(d[4 + i]) != Math.round(d[8 + i]);
         if (!elliptical) {
@@ -44,7 +44,7 @@ public final class InnerCorners {
      * 同じく箱の半分へ丸め、片方の軸が 0 の角は角を落とさない。
      */
     public static boolean outsideCurve(SceneLayer l, double x, double y) {
-        if (l.corners == null) return false;
+        if (l.corners() == null) return false;
         float[] r = new float[8];
         boolean elliptical = of(l, r);
         float x0 = l.bL(), y0 = l.bT(), x1 = l.w - l.bR(), y1 = l.h - l.bB();

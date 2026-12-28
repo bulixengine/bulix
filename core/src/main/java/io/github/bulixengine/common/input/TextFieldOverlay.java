@@ -4,7 +4,6 @@ import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.scene.DrawOps;
 import io.github.bulixengine.core.paint.scene.SceneLocation;
-import io.github.bulixengine.core.paint.scene.SceneQuery;
 import io.github.bulixengine.core.text.font.OutlineFontFace;
 import io.github.bulixengine.core.text.font.SystemFonts;
 import io.github.bulixengine.core.text.model.FontFace;
@@ -31,7 +30,7 @@ public final class TextFieldOverlay {
 
     /** シーン上のテキスト欄を描く書体。輪郭の書体が無ければ null。 */
     public static OutlineFontFace face(FontResolver fonts, SceneLocation loc) {
-        var inh = loc != null && loc.style() != null ? loc.style().typed().inherited : null;
+        var inh = loc != null && loc.style() != null ? loc.style().inherited : null;
         String family = inh != null ? inh.fontFamily : null;
         String lang = inh != null ? inh.language : null;
         return face(fonts, family, lang);
@@ -50,7 +49,7 @@ public final class TextFieldOverlay {
         if (loc == null || loc.style() == null) {
             return new FontStyle(12f, false, false, 0f, 400, true);
         }
-        return loc.style().typed().facts.fontStyle;
+        return loc.style().facts.fontStyle;
     }
 
     /**
@@ -93,7 +92,7 @@ public final class TextFieldOverlay {
         float rx = loc.x() + loc.bL(), ry = loc.y() + loc.bT();
         float rw = Math.max(0f, loc.w() - loc.bL() - loc.bR());
         float rh = Math.max(0f, loc.h() - loc.bT() - loc.bB());
-        Style css = loc.style() != null ? loc.style().typed() : null;
+        Style css = loc.style() != null ? loc.style() : null;
         int color = css != null ? css.inheritedPaint.color : 0xFF000000;
         int bgColor = css != null ? css.backgroundColor() : 0;
         String fontFamily = css != null ? css.inherited.fontFamily : null;

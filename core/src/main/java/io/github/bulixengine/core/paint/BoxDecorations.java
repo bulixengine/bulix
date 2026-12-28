@@ -2,7 +2,6 @@ package io.github.bulixengine.core.paint;
 
 import io.github.bulixengine.core.box.NaturalSize;
 import io.github.bulixengine.core.css.ComputedStyle;
-import io.github.bulixengine.core.css.CssGradient;
 import io.github.bulixengine.core.css.Gradient;
 import io.github.bulixengine.core.css.ImageLayers;
 import io.github.bulixengine.core.css.LayerBoxes;
@@ -10,7 +9,6 @@ import io.github.bulixengine.core.css.LayerBoxes.Box;
 import io.github.bulixengine.core.css.LayerPositions;
 import io.github.bulixengine.core.css.LayerRepeats;
 import io.github.bulixengine.core.css.LayerSizes;
-import io.github.bulixengine.core.css.LengthResolver;
 import io.github.bulixengine.core.css.model.BorderStyle;
 import io.github.bulixengine.core.css.ShadowList;
 import io.github.bulixengine.core.css.VisualStyle;
@@ -269,11 +267,6 @@ public final class BoxDecorations {
     /** マスクは文字の形で切らない（{@code text} は枠の箱）。 */
     private static Box maskBox(Box b) {
         return b == Box.TEXT ? Box.BORDER_BOX : b;
-    }
-
-    /** {@code background-clip: text}（{@code -webkit-} 付きも）のレイヤーがあるか。背景を文字の形で切る（箱の中身を文字のアルファでマスクする）。 */
-    public static boolean clipsText(ComputedStyle style) {
-        return LayerBoxes.anyText(style.typed().visual.backgroundClip);
     }
 
     /** 背景色が塗られる領域を決める箱（最後のレイヤーの {@code background-clip}）。 */

@@ -798,14 +798,18 @@ $$</p>
 <h2 id="section-6">5. L4: シーンとラスタ</h2>
 <p><code>core/paint</code>。L4a は断片から不変の木 <code>DisplayScene</code> を作り、L4b は <code>DisplayScene</code> と動的な値から画素を作る。</p>
 <h3>5.1 <code>DisplayScene</code> のデータモデル</h3>
-<p><strong><code>SceneLayer</code></strong>（1 つの箱の描画の記述。不変）:</p>
+<p>箱 1 つの描画の記述は不変で、3 つに分けて持つ。</p>
 <ul>
-<li><code>nodeId</code>（DOM の節の整数の番号。生成した箱は 0）</li>
-<li><strong>親相対</strong>の位置と寸法（スクロール 0・sticky で貼り付く前）</li>
-<li>変形・切り抜き・効果（不透明度・フィルター・マスク・混合）・sticky の制約。<strong>どれも静的な値だけ</strong></li>
-<li>自分の描画の中身 <code>DrawOps</code>（§5.3）と子の並び <code>SceneChildren</code></li>
-<li>部分木の包含矩形・重なりの段のビット集合 <code>propagatedLayers</code>・素性のフラグ</li>
+<li><strong>絵 <code>SceneLayer</code></strong>: <strong>親相対</strong>の位置と寸法（スクロール 0・sticky で貼り付く前）、自分の描画の中身
+<code>DrawOps</code>（§5.3）、子の並び <code>SceneChildren</code>、部分木の包含矩形、重なりの段のビット集合 <code>propagatedLayers</code>、
+素性のフラグ</li>
+<li><strong>まとまりの性質 <code>LayerGroup</code></strong>: 変形・切り抜き・角丸・効果（不透明度・フィルター・マスク・混合）・重なりの順・
+sticky の制約。<strong>どれも静的な値だけ</strong>。どれも持たない層は、空の 1 個を分け合う</li>
+<li><strong>控え <code>LayerSource</code></strong>: 作った箱と断片への参照、要素への戻り道、到達範囲、流れの外の層を通した列。引くのはシーンの
+組み立て・当たり判定・入力だけで、描画は引かない</li>
 </ul>
+<p>位置だけを替えた複製は、絵だけを写し、残る 2 つは共有する。描画が要る値は層を作るとき（<code>LayerMaker</code>）に解き終えているので、
+描画はスタイルへ戻らない。</p>
 <p><strong><code>SceneChildren</code> / <code>SceneChunk</code></strong>: 子の層のチャンク列。チャンクは中の層の包含矩形・到達範囲と、親へ汲み上げる事実
 （動的な境界を持つ子孫があるか・<code>backdrop-filter</code> があるか・sticky の子孫）を構築時に 1 回だけ求めて持つ。</p>
 <p><strong>親相対の座標の意味</strong>: 層の中身は層自身からの座標なので、<strong>平行移動に対して不変</strong>である。前の兄弟が伸びて位置がずれただけの
@@ -828,7 +832,8 @@ L2〜L4a を通らず、L4b が中身の節を平行移動するだけになる�
 <li>純粋な流れの親では、<code>FlowChunk</code> ごとに前回のチャンクを同一性で引く。当たったチャンクは中へ下りない。前回の子を引く表は
 <strong>作り直すチャンクの子だけ</strong>で作る（8,000 子でも 32〜64 件）。チャンクの到達範囲はチャンクが持つ値を読むので、使い回した
 チャンクの中をたどらずに親のスクロール範囲が求まる。</li>
-<li>新しく作った層だけ、描画命令を作る（<code>LayerOps</code>）。命令は層の値の一部で、層とともに記憶される（別の鍵を持たない）。</li>
+<li>新しく作った層だけ、描画命令を作る（<code>LayerOps</code>。入力は箱の値 <code>BoxPaint</code>）。何も描かない四角は命令にしない。命令は層の値の一部で、
+層とともに記憶される（別の鍵を持たない）。</li>
 </ol>
 <p><strong>時間</strong>: $O\big(\sum_{p \in \mathrm{path}} (c + C_p/c) + \Lambda_{\text{new}} \cdot \bar o\big)$（$\bar o$ は層 1 つの命令を作る費用）。
 8,000 子への 1 件の挿入で実測 0.33 ms（計画書 §4.1）。</p>

@@ -1,5 +1,8 @@
 package io.github.bulixengine.core.paint.scene;
 
+import io.github.bulixengine.core.css.StyleFacts;
+import io.github.bulixengine.core.css.LayerBoxes;
+import io.github.bulixengine.core.css.model.CssKeywords;
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.dom.element.ElementDefinition;
 import io.github.bulixengine.core.box.BoxKind;
@@ -61,7 +64,6 @@ final class SceneLayerProps {
         // Top Layer の所属と順は対話状態が決め、最新の箱が写す（M9-2A・決定 DE。以前は fixed と最大の z-index から推定した）。Top Layer の層の
         // 順の数は表示順の番号で、z-index は効かない
         boolean topLayer = lb != null && lb.topLayer() != 0;
-        boolean zAuto = !Style.hasInteger(v.zIndex);
         int zIndex = topLayer ? lb.topLayer() : Style.integer(v.zIndex, 0);
 
         boolean floating = !absolute && !isText && st.facts.floating && !parentBlocksFloat;
@@ -112,14 +114,18 @@ final class SceneLayerProps {
         if (clipsY) flags |= SceneLayer.FLAG_CLIPS_Y;
         if (topLayer) flags |= SceneLayer.FLAG_TOP_LAYER;
         if (style.isContentVisibilityAuto()) flags |= SceneLayer.FLAG_CONTENT_VISIBILITY_AUTO;
-        if (hasBlendDesc) flags |= SceneLayer.FLAG_BLEND_DESCENDANT;
         if (propagatesBlend) flags |= SceneLayer.FLAG_PROPAGATES_BLEND;
         if (wantsScrollbars) flags |= SceneLayer.FLAG_WANTS_SCROLLBARS;
         if (isOrigin) flags |= SceneLayer.FLAG_IS_ORIGIN;
         if (absolute) flags |= SceneLayer.FLAG_ABSOLUTE;
         if (fixed) flags |= SceneLayer.FLAG_FIXED;
-        if (zAuto) flags |= SceneLayer.FLAG_Z_AUTO;
         if (displayNone) flags |= SceneLayer.FLAG_DISPLAY_NONE;
+        if (st.facts.containsFixed) flags |= SceneLayer.FLAG_CONTAINS_FIXED;
+        if (st.facts.containsFixed || st.facts.containsAbsolute || pos != Position.STATIC) flags |= SceneLayer.FLAG_CONTAINS_ABSOLUTE;
+        if (st.facts.overflowX.userScrolls()) flags |= SceneLayer.FLAG_USER_SCROLLS_X;
+        if (st.facts.overflowY.userScrolls()) flags |= SceneLayer.FLAG_USER_SCROLLS_Y;
+        if (st.box.scrollbarWidth == CssKeywords.ScrollbarWidth.NONE) flags |= SceneLayer.FLAG_NO_SCROLLBARS;
+        if (LayerBoxes.anyText(v.backgroundClip)) flags |= SceneLayer.FLAG_CLIPS_TEXT;
         Transform2D transform = isText ? null : Transform2D.parse(st, w, h, edges.bL() + edges.pL(), edges.bT() + edges.pT(), edges.bR() + edges.pR(), edges.bB() + edges.pB());
         StickyConstraint sticky = isText ? null : StickyConstraint.of(st, edges);
         // 包含矩形が描く位置・塗る範囲を表さない層（M3b-4c-2b-2c で content-visibility: auto〔描くかがビューポートで決まる〕を足した）。当たり判定と描くフレームのカリングはこの層を含むチャンクを飛ばさない。
@@ -127,7 +133,8 @@ final class SceneLayerProps {
         if (sticky != null || topLayer || children.hasDynamicBounds || style.isContentVisibilityAuto()) {
             flags |= SceneLayer.FLAG_DYNAMIC_BOUNDS;
         }
-        if (hasAnimationOrTransition(v) || children.declaresMotion) flags |= SceneLayer.FLAG_DECLARES_MOTION;
+        if (StyleFacts.declaresMotion(v)) flags |= SceneLayer.FLAG_ANIMATES | SceneLayer.FLAG_DECLARES_MOTION;
+        if (children.declaresMotion) flags |= SceneLayer.FLAG_DECLARES_MOTION;
         // will-change: transform・opacity の系（M3g-11）: 補間が無くても層割りの候補。重ねの文脈の層だけ（文字・匿名の層は持たない）
         if ((st.facts.willChange & WillChange.COMPOSITE) != 0 && !isText && kind == StackingKind.STACKING) flags |= SceneLayer.FLAG_OWN_LAYER_HINT;
         if ((flags & SceneLayer.FLAG_OWN_LAYER_HINT) != 0 || children.hintsLayer) flags |= SceneLayer.FLAG_HINTS_LAYER;
@@ -244,10 +251,5 @@ final class SceneLayerProps {
         VisualStyle v = style.typed().visual;
         // 描いて使える層（URL・勾配・1 倍の密度で選べる image-set()）は算出値を組むときに分けてある（M9-3A）
         return v.maskImage != null && v.maskImage.paints();
-    }
-
-    /** アニメーションか遷移を持つか（描く位置・形を補間が動かし得る）。 */
-    public static boolean hasAnimationOrTransition(VisualStyle v) {
-        return io.github.bulixengine.core.css.StyleFacts.declaresMotion(v);
     }
 }

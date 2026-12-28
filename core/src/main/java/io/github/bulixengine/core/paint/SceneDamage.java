@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.paint;
 
+import io.github.bulixengine.core.paint.scene.CanvasBackground;
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.layout.model.ScrollOffsets;
 import io.github.bulixengine.core.paint.model.PaintItem;
-import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.paint.scene.DisplayScene;
 import io.github.bulixengine.core.paint.scene.DrawOps;
 import io.github.bulixengine.core.paint.scene.LayerEffects;
@@ -178,15 +178,11 @@ public final class SceneDamage {
             scrolled.markPaths(prevScene);
             scrolled.markPaths(scene);
         }
-        SceneLayer prevCanvas = isRoot(prevScene.root) ? PaintSupport.canvasBackgroundSource(prevScene.root) : null;
-        SceneLayer curCanvas = isRoot(scene.root) ? PaintSupport.canvasBackgroundSource(scene.root) : null;
-        if ((prevCanvas == null) != (curCanvas == null) || (prevCanvas != null && (prevCanvas.style.typed().visual != curCanvas.style.typed().visual
-                || prevCanvas.style.typed().backgroundColor() != curCanvas.style.typed().backgroundColor()))) { // 塗る色は currentcolor を解いた値（M9-1 ⑥）
+        if (!CanvasBackground.sameColor(prevScene.canvas, scene.canvas)) { // 塗る色は currentcolor を解いた値（M9-1 ⑥）
             out.setFull("canvas-background");
             return;
         }
-        if (curCanvas != null && !PaintSupport.sameCanvasImages(PaintSupport.rootElement(prevScene.root), PaintSupport.rootElement(scene.root),
-                prevCanvas, curCanvas)) { // キャンバスの全面に敷く画像の基準の箱・画像が変わった（M9-3B ②）
+        if (!CanvasBackground.sameImages(prevScene.canvas, scene.canvas)) { // キャンバスの全面に敷く画像の基準の箱・画像が変わった（M9-3B ②）
             out.setFull("canvas-background-images");
             return;
         }
@@ -201,11 +197,7 @@ public final class SceneDamage {
     }
 
     /** 3D の板（P6c）か: 2D には描かないので、中の違いは画面を汚さない（板を根にしたシーンの比較では、根は祖先を持たない）。 */
-    private boolean inPanel(SceneLayer l) { return chain.n > 0 && l.def.role() == ElementRole.SCENE_PANEL; }
-
-    private static boolean isRoot(SceneLayer l) {
-        return l.def.role() == ElementRole.DOCUMENT;
-    }
+    private boolean inPanel(SceneLayer l) { return chain.n > 0 && l.def().role() == ElementRole.SCENE_PANEL; }
 
     // ---- 対にしてたどる ----
 
@@ -228,9 +220,9 @@ public final class SceneDamage {
         int mark = chain.n;
         try {
             push(b);
-            boolean scrolledHere = lb.isScrollContainer() && scrolled.scrolled(lb.node);
+            boolean scrolledHere = lb.isScrollContainer() && scrolled.scrolled(lb.node());
             if (scrolledHere) {
-                if ((lb.propagatedLayers & SceneLayer.LAYER_HOIST) != 0) { out.setFull("hoisted-in-scroller"); return; }
+                if ((lb.propagatedLayers() & SceneLayer.LAYER_HOIST) != 0) { out.setFull("hoisted-in-scroller"); return; }
                 if (!la.clipsDescendants() || !lb.clipsDescendants()) { // 片方の軸だけ切る・通した流れの外の層: 中身が枠の外へはみ出す
                     subtree(a, dynA, window);
                     subtree(b, dynB, window);
@@ -248,7 +240,7 @@ public final class SceneDamage {
             if (la != lb && ownDiffers(la, lb)) {
                 own(a, window);
                 own(b, window);
-            } else if (la != lb && (la.scrollWidth != lb.scrollWidth || la.scrollHeight != lb.scrollHeight)) {
+            } else if (la != lb && (la.scrollWidth() != lb.scrollWidth() || la.scrollHeight() != lb.scrollHeight())) {
                 scrollbars(a); // スクロールできる範囲だけが変わった: つまみの大きさと位置が変わる（溝の帯）
                 scrollbars(b);
             }
@@ -306,8 +298,8 @@ public final class SceneDamage {
                 int i = next(ac, aBase, aSeen, used, lastMatched, l);
                 if (i < 0 && ix == null) ix = Index.of(ac, aBase, aSeen);
                 if (i < 0) i = take(ix.byLayer, l, used);
-                if (i < 0 && l.frag != null && l.frag.box != null) i = take(ix.byBox, l.frag.box, used);
-                if (i < 0 && l.node != null && !l.anonymous()) i = take(ix.byNode, l.node, used);
+                if (i < 0 && l.layoutBox() != null) i = take(ix.byBox, l.layoutBox(), used);
+                if (i < 0 && l.node() != null && !l.anonymous()) i = take(ix.byNode, l.node(), used);
                 if (i < 0) {
                     subtree(nb, dynB, window);
                     continue;
@@ -335,7 +327,7 @@ public final class SceneDamage {
      */
     private boolean outside(PlacedLayer p, SceneChildren sc, int k, PropertyTrees dyn, float[] window) {
         // 根の子のチャンクは数が少なく、ビューポートに留まる fixed の層（スクロールを引かない位置）を含みうるので窓で切らない（M8-23 ④）
-        if (!p.layer.isOrigin() || p.layer.stackingKind == StackingKind.ROOT) return false;
+        if (!p.layer.isOrigin() || p.layer.stackingKind() == StackingKind.ROOT) return false;
         SceneChunk c = sc.chunks[k];
         if (c.layers.length == 0 || c.hasDynamicBounds || c.anchoredBelow || (c.stickyDescendants != null && c.stickyDescendants.length > 0) || scrolled.onPathIn(c)) return false;
         float bx = p.x, by = p.y;
@@ -414,8 +406,8 @@ public final class SceneDamage {
                 int i = aBase[ak];
                 for (SceneLayer l : ac.chunks[ak].layers) {
                     x.byLayer.putIfAbsent(l, i);
-                    if (l.frag != null && l.frag.box != null) x.byBox.putIfAbsent(l.frag.box, i);
-                    if (l.node != null && !l.anonymous()) x.byNode.putIfAbsent(l.node, i);
+                    if (l.layoutBox() != null) x.byBox.putIfAbsent(l.layoutBox(), i);
+                    if (l.node() != null && !l.anonymous()) x.byNode.putIfAbsent(l.node(), i);
                     i++;
                 }
             }
@@ -435,8 +427,8 @@ public final class SceneDamage {
         if (aSeen != null && !aSeen[k]) return -1;
         SceneLayer al = ac.chunks[k].layers[g - aBase[k]];
         if (al == l) return g;
-        if (l.frag != null && l.frag.box != null && al.frag != null && al.frag.box == l.frag.box) return g;
-        return l.node != null && !l.anonymous() && al.node == l.node && !al.anonymous() ? g : -1; // 箱を作り直した節（編集した段落・その祖先）
+        if (l.layoutBox() != null && al.layoutBox() == l.layoutBox()) return g;
+        return l.node() != null && !l.anonymous() && al.node() == l.node() && !al.anonymous() ? g : -1; // 箱を作り直した節（編集した段落・その祖先）
     }
 
     private static int take(IdentityHashMap<Object, Integer> index, Object key, boolean[] used) {
@@ -445,26 +437,24 @@ public final class SceneDamage {
     }
 
     /**
-     * 作り直した層の自分の描画が変わりうるか。描画命令（層の局所の座標・中身）で比べる。命令を持たない（毎フレーム作る）層は、
-     * 描画が読む入力（スタイル・属性の写し・文字の断片）で比べる。キャンバスへ譲った背景（html / body）は {@link #compute} が先に比べる。
+     * 作り直した層の自分の描画が変わりうるか。描画命令（層の局所の座標・中身。マスクも）と、層が解いて持つ値（{@code ::backdrop}）で比べる。
+     * 層の印（スクロールバーを描くか・背景を文字で切るか）は {@link LayerFrames#sameFrame} が、キャンバスへ譲った背景（html / body）は {@link #compute} が先に比べる。
      */
     private static boolean ownDiffers(SceneLayer la, SceneLayer lb) {
         if (!la.ops().sameAs(lb.ops())) return true;
-        if (la.backdrop() != lb.backdrop()) return true; // ::backdrop だけが変わる（値が同じなら箱の木が前の参照を使う。M9-1 ⑥）
-        if (la.ops().isEmpty() && la.hasSelf()) {
-            return la.style.typed() != lb.style.typed() || la.values() != lb.values(); // 断片は上の命令の列と一緒に比べた
-        }
-        return la.style.typed() != lb.style.typed() && (la.wantsScrollbars() || la.backdrop() != null || hasMask(la));
+        if (!java.util.Objects.equals(la.backdrop(), lb.backdrop())) return true; // ::backdrop だけが変わる
+        DrawOps ma = la.maskOps(), mb = lb.maskOps();
+        return ma != mb && (ma == null || mb == null || !ma.sameAs(mb));
     }
 
     private static boolean hasMask(SceneLayer l) {
-        return l.effects != null && l.effects.masked();
+        return l.effects() != null && l.effects().masked();
     }
 
     // ---- 範囲を足す ----
 
     /**
-     * 箱の自分の描画の範囲: 描画命令と文字の断片の矩形。毎フレーム作る描画（命令を持たない層・スクロールバー・マスク・{@code ::backdrop}）は
+     * 箱の自分の描画の範囲: 描画命令と文字の断片の矩形。命令の外の描画（スクロールバー・マスク・{@code ::backdrop}）は
      * 枠（border-box）。背景のフィルターは読む範囲（{@link #read}。{@code window} は箱の位置に掛かる祖先の窓。null 可）。
      */
     private void own(PlacedLayer box, float[] window) {
@@ -472,9 +462,9 @@ public final class SceneDamage {
         SceneLayer l = box.layer;
         if (l.displayNone()) return;
         if (l.isTopLayer() && l.backdrop() != null) { out.setFull("backdrop-pseudo"); return; } // ::backdrop はビューポート全体を覆う
-        if (l.effects != null && l.effects.hasBackdrop()) read(box, window);
+        if (l.effects() != null && l.effects().hasBackdrop()) read(box, window);
         DrawOps ops = l.ops();
-        if ((ops.isEmpty() && l.hasSelf()) || l.backdrop() != null || hasMask(l)) box(box);
+        if (l.backdrop() != null || hasMask(l)) box(box);
         else if (l.wantsScrollbars()) scrollbars(box); // スクロールバーは毎フレーム作るが、描くのは溝の帯の中だけ（M3b-4.29）
         float ox = box.originX, oy = box.originY;
         DrawOps.Cursor it = cursor.reset(ops); // メタはオブジェクトに戻さず語から読む（M3b-4.29）
@@ -524,6 +514,7 @@ public final class SceneDamage {
             own(box, window);
             SceneLayer l = box.layer;
             if (l.clipsDescendants()) { // 両方向を切る箱の子孫は枠の中（背景を読む効果の読む範囲だけは枠の外へ出る。M9-2I）
+                box(box);
                 reads(box, dyn, LayerFrames.windowFor(box, window));
                 return;
             }
@@ -562,7 +553,7 @@ public final class SceneDamage {
                     int mark = chain.n;
                     try {
                         push(child);
-                        if (l.effects != null && l.effects.hasBackdrop()) read(child, w);
+                        if (l.effects() != null && l.effects().hasBackdrop()) read(child, w);
                         reads(child, dyn, LayerFrames.windowFor(child, w));
                     } finally {
                         chain.n = mark;
@@ -589,7 +580,7 @@ public final class SceneDamage {
             y1 = Math.min(y1, window[3]);
             if (x1 <= x0 || y1 <= y0) return;
         }
-        float r = LayerEffects.backdropReachOf(l.effects.backdropFilters());
+        float r = LayerEffects.backdropReachOf(l.effects().backdropFilters());
         add(x0 - r, y0 - r, x1 + r, y1 + r, LayerEffects.BACKDROP_READ_PAD);
     }
 

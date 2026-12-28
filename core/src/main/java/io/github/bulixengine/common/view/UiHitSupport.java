@@ -27,7 +27,7 @@ final class UiHitSupport {
 
     UiHitSupport(InteractionState interactionState) {
         this.interactionState = interactionState;
-        this.inertAccept = layer -> layer.element() == null || !interactionState.isInert(layer.element()); // 生成した箱は持ち主の要素で見る
+        this.inertAccept = layer -> layer.source().element() == null || !interactionState.isInert(layer.source().element()); // 生成した箱は持ち主の要素で見る
     }
 
     /**

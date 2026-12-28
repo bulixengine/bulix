@@ -4,14 +4,9 @@ import io.github.bulixengine.common.host.MutationScenario;
 import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.common.host.TestItems;
 import io.github.bulixengine.common.document.Document;
-import io.github.bulixengine.core.box.StyleSource;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.layout.fragment.FragmentPipeline;
-import io.github.bulixengine.core.layout.fragment.LayoutFragment;
-import io.github.bulixengine.core.layout.fragment.LayoutSession;
 import io.github.bulixengine.core.paint.scene.DisplayScene;
 import io.github.bulixengine.core.paint.scene.PropertyTrees;
-import io.github.bulixengine.core.paint.scene.SceneEmitter;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
@@ -134,11 +129,7 @@ class AnchorScrollFollowTest {
     private static void assertSamePixels(String what, StandaloneHost sv, SoftwareRenderBackend live) {
         EngineView ui = sv.ui();
         Document doc = ui.document();
-        LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
-        FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, ui.interactionState(), ui.env(), W, H, FontResolver.FALLBACK), session);
-        p.compiler().remembered(ui.v3().remembered());
-        LayoutFragment f = p.frame(doc.root, null, W, H);
-        DisplayScene scene = new SceneEmitter(session).emit(f, p.boxRoot(), W, H, null);
+        DisplayScene scene = V3Fresh.scene(ui);
         SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f);
         b.render(TestItems.frame(scene, PropertyTrees.of(ui.scrollState().offsets(), W, H), doc.sheet.keyframes, 0));
         Pixmap a = live.pixmap(), z = b.pixmap();

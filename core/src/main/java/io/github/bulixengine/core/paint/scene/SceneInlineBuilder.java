@@ -55,7 +55,7 @@ final class SceneInlineBuilder {
         ComputedStyle style;
         Display display;
         boolean anonymous, text, placed, interactive;
-        float x, y, w, h, scrollWidth, scrollHeight;
+        float x, y, w, h;
         /** 使った縁（物理の辺。行に出した箱の分が持つ値。文字と、行に出なかった箱は無し）。 */
         UsedEdges edges = UsedEdges.NONE;
         final List<SceneRun> runs = new ArrayList<>(0);
@@ -72,7 +72,7 @@ final class SceneInlineBuilder {
         d.box = lc;
         d.node = SceneNodes.nodeOf(c);
         d.style = new ComputedStyle(lc.style);
-        d.display = SceneNodes.displayOf(c, d.node, d.style).blockified(d.style);
+        d.display = SceneNodes.displayOf(lc);
         d.text = c.kind == BoxKind.TEXT;
         d.interactive = !d.text && d.node != null && lc.values.interactive();
         return d;
@@ -88,7 +88,7 @@ final class SceneInlineBuilder {
         float[] blocks = null;
         for (Child c : b.children) {
             if (c.item instanceof SceneLayer sl) { // 中の原子は箱の矩形に入らない（行に出した箱の分だけ。CSS 2.2 §10.6.1）
-                if (!sl.box.kind.atomicInline()) blocks = union(blocks, new float[]{c.x, c.y, c.x + sl.w, c.y + sl.h});
+                if (!sl.source().box.kind.atomicInline()) blocks = union(blocks, new float[]{c.x, c.y, c.x + sl.w, c.y + sl.h});
                 continue;
             }
             if (!(c.item instanceof Draft cd)) continue;
@@ -225,10 +225,7 @@ final class SceneInlineBuilder {
                 parentInFlexOrGrid, parentBlocksFloat, kids, false);
         SceneRun[] runArr = d.runs.isEmpty() ? SceneLayer.NO_RUNS : d.runs.toArray(SceneLayer.NO_RUNS);
         emitter.countBuilt();
-        return new SceneLayer(d.x, d.y, d.w, d.h, p.transform(), p.clip(), p.corners(),
-                p.effects(), p.sticky(), DrawOps.EMPTY, kids, d.box, null, d.node, d.style, d.display,
-                d.edges, null, d.scrollWidth, d.scrollHeight, null,
-                runArr, null, p.kind(), p.zIndex(), p.layerFlags(), p.propagatedLayers(), null, emitter);
+        return emitter.layers().make(d.x, d.y, d.w, d.h, LayerSource.ofInline(d.box, d.edges), d.style, d.display, p, 0, kids, null, runArr);
     }
 
     /** 下書きの並び {@code children}（表示型 {@code parentDisplay} の箱の子）の層。 */

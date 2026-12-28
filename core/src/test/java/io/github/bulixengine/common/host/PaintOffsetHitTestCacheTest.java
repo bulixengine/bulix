@@ -73,7 +73,7 @@ class PaintOffsetHitTestCacheTest {
                 boolean inert = is.hasActiveModal() || (ui.document().root instanceof io.github.bulixengine.core.dom.node.HtmlDocument d
                         && d.hasInertAttributes());
                 var fresh = io.github.bulixengine.core.paint.scene.SceneHitTest.Context.of(ui.propertyTrees(),
-                        inert ? l -> l.node == null || !is.isInert(l.node) : null, ui.paintOffsets().isEmpty());
+                        inert ? l -> l.node() == null || !is.isInert(l.node()) : null, ui.paintOffsets().isEmpty());
                 for (int x = 5; x < 240; x += 15) {
                     for (int y = 5; y < 200; y += 15) {
                         var want = io.github.bulixengine.core.paint.scene.SceneHitTest.hitTest(ui.scene(), fresh, x, y);

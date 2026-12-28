@@ -43,12 +43,19 @@ class RealDocumentFramesTest {
      * 試験のクラスパスの SPI の宣言が全ての試験に黙って効いていた。ゴールデンはその語彙で取ったもの）。
      */
     private static Map<String, String[]> runAll() throws IOException {
+        return runAll(f -> { });
+    }
+
+    private static Map<String, String[]> runAll(java.util.function.Consumer<RealDocumentScript.Frame> each) throws IOException {
         Map<String, String[]> out = new LinkedHashMap<>();
         java.io.IOException[] failed = new java.io.IOException[1];
         io.github.bulixengine.core.layout.McTestHostElements.run(() -> {
             for (String doc : DOCS) {
                 try (SoftwareRenderBackend sw = new SoftwareRenderBackend(W, H, 1f)) {
-                    RealDocumentScript.script(doc, sw, false, true, f -> out.put(f.name(), new String[]{f.itemsKey(), f.pixelsKey()}));
+                    RealDocumentScript.script(doc, sw, false, true, f -> {
+                        each.accept(f);
+                        out.put(f.name(), new String[]{f.itemsKey(), f.pixelsKey()});
+                    });
                 } catch (java.io.IOException e) {
                     failed[0] = e;
                     return;
@@ -57,6 +64,14 @@ class RealDocumentFramesTest {
         });
         if (failed[0] != null) throw failed[0];
         return out;
+    }
+
+    /** 透明で、文字も画像も影も枠も図形も持たない四角か（背景色が動きうる四角は途中の色を描くので除く）。値の欄だけで見る（命令を作る側の判定を呼ばない）。 */
+    private static boolean paintsNothing(TestItem it) {
+        return it.type() == io.github.bulixengine.core.paint.model.ElementType.RECT && it.bgColor() >>> 24 == 0
+                && (it.text() == null || it.text().isEmpty()) && it.content() == null && it.shaderGradient() == null && it.figure() == null
+                && it.circleBorder() == null && it.roundedBorder() == null && it.shadowBlur() == 0f && it.shadowShape() == null
+                && it.transitionDuration() == 0 && it.animDef().isEmpty();
     }
 
     private static String osKey() {
@@ -86,7 +101,11 @@ class RealDocumentFramesTest {
 
     @Test
     void framesMatchGolden() throws IOException {
-        Map<String, String[]> now = runAll();
+        List<String> blank = new ArrayList<>();
+        Map<String, String[]> now = runAll(f -> {
+            for (TestItem it : f.items()) if (paintsNothing(it)) blank.add(f.name() + " " + it.id());
+        });
+        assertEquals(List.of(), blank, "何も描かない四角の命令がある（背景の無い箱は命令を持たない。M9-9C）");
         Map<String, String> items = new LinkedHashMap<>(), pixels = new LinkedHashMap<>();
         now.forEach((k, v) -> { items.put(k, v[0]); pixels.put(k, v[1]); });
         String pixelsFile = "golden/realdocs-pixels-" + osKey() + ".txt";

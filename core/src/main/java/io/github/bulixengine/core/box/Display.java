@@ -1,10 +1,13 @@
 package io.github.bulixengine.core.box;
 
-import io.github.bulixengine.core.css.ComputedStyle;
+import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.model.CssDisplay;
 import io.github.bulixengine.core.css.model.Position;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
+
+import java.util.ArrayList;
+import java.util.List;
 
 
 /**
@@ -21,25 +24,44 @@ public record Display(Outer outer, Inner inner, boolean listItem) {
         TABLE_ROW_GROUP, TABLE_ROW, TABLE_CELL, TABLE_CAPTION, TABLE_COLUMN, NONE
     }
 
-    public static final Display BLOCK = new Display(Outer.BLOCK, Inner.FLOW, false);
+    private static final int INNERS = Inner.values().length;
+    /** 全ての組み合わせの値（表示型は箱から聞くたびに引くので、作り直さない。M9-9C）。並びは外側・内側・{@code list-item}。 */
+    private static final List<Display> VALUES = values();
+
+    public static final Display BLOCK = of(Outer.BLOCK, Inner.FLOW, false);
 
     /** 子孫の流れの箱の包含ブロックを作るか（ブロックの箱か、内側が流れでないインラインの箱。CSS 2 §10.1。{@code Inspector}。M6f-4C）。 */
     public boolean containsBlocks() {
         return outer == Outer.BLOCK || outer == Outer.INLINE && inner != Inner.FLOW;
     }
-    public static final Display INLINE = new Display(Outer.INLINE, Inner.FLOW, false);
-    public static final Display HIDDEN = new Display(Outer.NONE, Inner.NONE, false);
-    public static final Display CONTENTS = new Display(Outer.CONTENTS, Inner.NONE, false);
+    public static final Display INLINE = of(Outer.INLINE, Inner.FLOW, false);
+    public static final Display HIDDEN = of(Outer.NONE, Inner.NONE, false);
+    public static final Display CONTENTS = of(Outer.CONTENTS, Inner.NONE, false);
+
+    private static List<Display> values() {
+        List<Display> all = new ArrayList<>();
+        for (Outer o : Outer.values()) {
+            for (Inner i : Inner.values()) {
+                all.add(new Display(o, i, false));
+                all.add(new Display(o, i, true));
+            }
+        }
+        return List.copyOf(all);
+    }
+
+    private static Display of(Outer outer, Inner inner, boolean listItem) {
+        return VALUES.get((outer.ordinal() * INNERS + inner.ordinal()) * 2 + (listItem ? 1 : 0));
+    }
 
     /**
      * 箱の display。テキストは常にインライン。宣言が無ければ初期値の inline（要素ごとの既定は {@code ua.css} とホストの {@code styleSheet}。
      * M9-3C: 以前は名前の表から推測し、表に無い要素をブロックにしていた〔レイアウトの {@link BoxKind} は inline〕）。内側を持たない値
      * （ruby・math ほか）は外側の表示型だけを見る（{@link BoxKind} と同じ）。
      */
-    public static Display of(HtmlNode node, ComputedStyle style) {
+    public static Display of(HtmlNode node, Style style) {
         if (node.nodeType == NodeType.TEXT) return INLINE;
         if (node.nodeType == NodeType.ROOT || node.nodeType == NodeType.DOCUMENT_FRAGMENT) return BLOCK; // 文書の根（BoxKind と同じ）
-        CssDisplay d = style.typed().box.display;
+        CssDisplay d = style.box.display;
         Display parsed = from(d);
         if (parsed != null) return parsed;
         return d == null || d.outer() == io.github.bulixengine.core.css.model.DisplayOutside.INLINE ? INLINE : BLOCK;
@@ -69,18 +91,18 @@ public record Display(Outer outer, Inner inner, boolean listItem) {
         };
         if (inner == null) return null;
         Outer outer = d.inner().internal() || d.outer() == io.github.bulixengine.core.css.model.DisplayOutside.BLOCK ? Outer.BLOCK : Outer.INLINE;
-        return new Display(outer, inner, d.listItem());
+        return of(outer, inner, d.listItem());
     }
 
     /**
      * float と絶対配置はブロックレベルになる（CSS 2.2 §9.7 / CSS Display 3 の blockification）。
      * {@code inline-block} は {@code block flow-root} に、{@code inline-flex} は {@code flex} になる。
      */
-    public Display blockified(ComputedStyle style) {
+    public Display blockified(Style style) {
         if (outer != Outer.INLINE) return this;
-        Position position = style.typed().box.position;
-        boolean outOfFlow = position == Position.ABSOLUTE || position == Position.FIXED || style.facts().floating;
-        return outOfFlow ? new Display(Outer.BLOCK, inner, listItem) : this;
+        Position position = style.box.position;
+        boolean outOfFlow = position == Position.ABSOLUTE || position == Position.FIXED || style.facts.floating;
+        return outOfFlow ? of(Outer.BLOCK, inner, listItem) : this;
     }
 
     public boolean isNone() { return outer == Outer.NONE; }

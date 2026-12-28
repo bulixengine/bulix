@@ -27,7 +27,7 @@ public final class TestMotion {
      * 遅延を {@link #ACTIVE_MS} にする（遅延の間は始点のまま）。
      */
     public static MotionCurve constant(SceneLayer layer, float[] pose6) {
-        Transform2D tr = layer.transform;
+        Transform2D tr = layer.transform();
         MotionCurve.Values target = tr == null ? values(0f, 0f, 1f, 1f, 0f, 0f) : values(tr.tx(), tr.ty(), tr.sx(), tr.sy(), tr.rotate(), tr.skew());
         MotionCurve.Values start = values(pose6[0], pose6[1], pose6[2], pose6[3], pose6[4], pose6[5]);
         return MotionCurve.of(start, target, 0L, 1, (int) ACTIVE_MS - 1, MotionCurve.ALL_CHANNELS,
@@ -42,7 +42,7 @@ public final class TestMotion {
         MotionCurve[] curves = new MotionCurve[n];
         int i = 0;
         for (var e : poses.entrySet()) {
-            keys[i] = MotionFrame.keyOf(e.getKey());
+            keys[i] = e.getKey().motionKey();
             curves[i] = constant(e.getKey(), e.getValue());
             order[i] = i;
             i++;

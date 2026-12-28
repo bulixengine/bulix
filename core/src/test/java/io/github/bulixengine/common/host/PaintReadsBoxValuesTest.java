@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 import java.util.function.Consumer;
@@ -74,7 +73,7 @@ class PaintReadsBoxValuesTest {
     /** svg の層の最新の箱が持つ写し。 */
     private static Object svgBox(StandaloneHost v) {
         var at = v.ui().locate(byId(v, "g"));
-        return at == null ? null : at.layer().box.values.svg();
+        return at == null ? null : at.layer().source().box.values.svg();
     }
 
     private static HtmlNode byId(StandaloneHost v, String id) {

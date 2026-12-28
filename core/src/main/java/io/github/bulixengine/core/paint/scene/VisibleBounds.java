@@ -48,7 +48,7 @@ public final class VisibleBounds {
             SceneLocation at = path.get(i);
             SceneLayer l = at.layer();
             if (i < last && takesClipOf(path.get(last).layer(), l)) { // 内側の層（last）が受ける切り抜きの出どころ
-                if (root != null && l.node == root) {
+                if (root != null && l.node() == root) {
                     cut(at.x() + l.bL(), at.y() + l.bT(), at.x() + l.w - l.bR(), at.y() + l.h - l.bB());
                     cutting = false; // 外の切り抜きは見ず、座標だけを写す
                 } else if (cutting) {
@@ -56,13 +56,13 @@ public final class VisibleBounds {
                 }
                 last = i;
             }
-            if (cutting && l.clip != null) {
-                float[] c = l.clip.bounds();
+            if (cutting && l.clip() != null) {
+                float[] c = l.clip().bounds();
                 cut(at.x() + c[0], at.y() + c[1], at.x() + c[2], at.y() + c[3]);
             }
             if (trees.transform.local(l, pose)) TransformTree.forward(xs, ys, at.x(), at.y(), l.w, l.h, pose);
-            if (l.def.role() != ElementRole.SCENE_PANEL) continue;
-            path = leavePanel(scene, trees, worlds, l.nodeId);
+            if (l.def().role() != ElementRole.SCENE_PANEL) continue;
+            path = leavePanel(scene, trees, worlds, l.nodeId());
             if (path == null) return null;
             last = path.size() - 1; // 窓の層から、その文書の中の道を続ける
             SceneLocation window = path.get(last);
@@ -89,7 +89,7 @@ public final class VisibleBounds {
     /** 祖先 {@code at} の子の切り抜き（枠の内側の辺。{@code SceneHitGeometry#withinChildClip} と同じ辺で、角の丸みは見ない）。 */
     private void cutChildren(SceneLocation at) {
         SceneLayer l = at.layer();
-        if (l.def.role() == ElementRole.DOCUMENT || l.def.role() == ElementRole.TEXT || !l.clipsX() && !l.clipsY()) return;
+        if (l.def().role() == ElementRole.DOCUMENT || l.def().role() == ElementRole.TEXT || !l.clipsX() && !l.clipsY()) return;
         double far = Double.POSITIVE_INFINITY;
         cut(l.clipsX() ? at.x() + l.bL() : -far, l.clipsY() ? at.y() + l.bT() : -far,
                 l.clipsX() ? at.x() + l.w - l.bR() : far, l.clipsY() ? at.y() + l.h - l.bB() : far);

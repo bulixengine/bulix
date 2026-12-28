@@ -65,10 +65,10 @@ class ReattachNumbersTest {
     private static void checkNumbers(View v, String at) {
         Map<Integer, HtmlNode> owners = new HashMap<>();
         for (SceneLayer l : ((EngineSurface) v).view().ui().scene().nodeLayers()) {
-            if (l.node == null || !l.node.hasNodeId()) continue;
-            assertEquals(l.node.nodeId(), l.nodeId, at + ": 層の番号は節の今の番号 " + l.node.key());
-            HtmlNode other = owners.put(l.nodeId, l.node);
-            assertTrue(other == null || other == l.node, at + ": 番号 " + l.nodeId + " を 2 つの節が持つ");
+            if (l.node() == null || !l.node().hasNodeId()) continue;
+            assertEquals(l.node().nodeId(), l.nodeId(), at + ": 層の番号は節の今の番号 " + l.node().key());
+            HtmlNode other = owners.put(l.nodeId(), l.node());
+            assertTrue(other == null || other == l.node(), at + ": 番号 " + l.nodeId() + " を 2 つの節が持つ");
         }
     }
 

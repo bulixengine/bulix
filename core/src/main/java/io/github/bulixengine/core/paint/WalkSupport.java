@@ -1,8 +1,6 @@
 package io.github.bulixengine.core.paint;
 
 import io.github.bulixengine.core.dom.element.ElementRole;
-import io.github.bulixengine.core.css.ComputedStyle;
-import io.github.bulixengine.core.css.StyleFacts;
 import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.model.ClipRect;
@@ -14,12 +12,10 @@ import io.github.bulixengine.core.paint.model.FilterOp;
 import io.github.bulixengine.core.paint.model.LayerSpec;
 import io.github.bulixengine.core.paint.model.RenderMeta;
 import io.github.bulixengine.core.paint.scene.ClipScope;
-import io.github.bulixengine.core.paint.scene.DrawOps;
 import io.github.bulixengine.core.paint.scene.InnerCorners;
 import io.github.bulixengine.core.paint.scene.LayerEffects;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
 import io.github.bulixengine.core.paint.scene.ScrollLayering;
-import io.github.bulixengine.core.paint.scene.StackingKind;
 import io.github.bulixengine.core.paint.scene.StickyConstraint;
 
 import java.util.List;
@@ -145,22 +141,20 @@ final class WalkSupport {
      */
     static boolean scrollsNow(WalkBox box) {
         SceneLayer l = box.layer;
-        if (l.style == null) return false;
-        StyleFacts f = l.style.facts();
-        boolean y = l.scrollHeight > l.h && (f.overflowY.userScrolls() || box.actualScrollY() != 0f);
-        return y || (l.scrollWidth > l.w && (f.overflowX.userScrolls() || box.actualScrollX() != 0f));
+        boolean y = l.scrollHeight() > l.h && ((l.flags & SceneLayer.FLAG_USER_SCROLLS_Y) != 0 || box.actualScrollY() != 0f);
+        return y || (l.scrollWidth() > l.w && ((l.flags & SceneLayer.FLAG_USER_SCROLLS_X) != 0 || box.actualScrollX() != 0f));
     }
 
     static float[] stickyScrollParams(WalkBox box, WalkBox port) {
         WalkBox parent = box.paintParent();
-        if (box.layer.sticky == null || parent == null) return null;
+        if (box.layer.sticky() == null || parent == null) return null;
         WalkBox near = parent;
         while (near != null && !near.isScrollContainer()) near = near.paintParent();
         if (near != port) return null;
-        if (!box.layer.sticky.isTopOnly()) return null;
+        if (!box.layer.sticky().isTopOnly()) return null;
         float portY = port.y() + port.bT();
         float portH = Math.max(0f, port.h() - port.bT() - port.bB());
-        float limit = portY + box.layer.sticky.topPx(portH);
+        float limit = portY + box.layer.sticky().topPx(portH);
         float cbBottom = parent.y() + parent.h() - parent.bB() - parent.layer.pB();
         return new float[]{limit, cbBottom, box.y() - box.stickyDy(), box.h(), box.layer.mB(), parent != port ? 1f : 0f};
     }
@@ -172,10 +166,10 @@ final class WalkSupport {
         for (WalkBox child : box.childrenMarked(UNSCROLLABLE_HINT)) {
             if (child.displayNone()) continue;
             // 配置された子孫・sticky・content-visibility: auto（どちらも包含矩形が動く層の印）を持たない部分木には、まとめられない子孫が無い
-            if ((child.layer.propagatedLayers & UNSCROLLABLE_HINT) == 0 && !child.layer.hasDynamicBounds()
+            if ((child.layer.propagatedLayers() & UNSCROLLABLE_HINT) == 0 && !child.layer.hasDynamicBounds()
                     && !child.def.paintsValue()) continue;
             if (child.layer.isFixed() || child.layer.contentVisibilityAuto()) return true;
-            if (child.layer.sticky != null) {
+            if (child.layer.sticky() != null) {
                 if (underSticky || stickyScrollParams(child, container) == null) return true;
                 stickies.add(child);
                 if (hasUnscrollableDescendant(container, child, true, stickies)) return true;
@@ -207,7 +201,7 @@ final class WalkSupport {
         float maxY = clipY ? box.y() + box.h() - box.bB() : UNCLIPPED;
         float rx0 = 0f, rx1 = 0f, rx2 = 0f, rx3 = 0f, ry0 = 0f, ry1 = 0f, ry2 = 0f, ry3 = 0f;
         boolean elliptical = false;
-        if (clipX && clipY && box.layer.corners != null) { // 内側の角丸はシーンが読んだ角丸から（当たり判定と同じ式。M9-1 ⑥）
+        if (clipX && clipY && box.layer.corners() != null) { // 内側の角丸はシーンが読んだ角丸から（当たり判定と同じ式。M9-1 ⑥）
             float[] r = new float[8];
             elliptical = InnerCorners.of(box.layer, r);
             rx0 = r[0];
@@ -233,18 +227,18 @@ final class WalkSupport {
                 ? new float[]{minX - ox, minY - oy, maxX - ox, maxY - oy, rx0, rx1, rx2, rx3, ry0, ry1, ry2, ry3}
                 : new float[]{minX - ox, minY - oy, maxX - ox, maxY - oy, rx0, rx1, rx2, rx3};
         return BoxDecorations.intersectClipRect(outer, minX, minY, maxX, maxY, rx0, rx1, rx2, rx3, ry0, ry1, ry2, ry3,
-                elliptical, 0L, ClipRect.appendChain(outer, chainOwn, PaintSupport.partKey(box.layer, PaintKeys.PART_NODE), ox, oy));
+                elliptical, 0L, ClipRect.appendChain(outer, chainOwn, PaintSupport.partKey(box.paintHandle(), box.key(), PaintKeys.PART_NODE), ox, oy));
     }
 
     static LayerSpec layerSpecFor(WalkBox box) {
-        LayerEffects fx = box.layer.effects;
+        LayerEffects fx = box.layer.effects();
         if (fx == null) return null;
         boolean rel = boxHasOwnNode(box);
         float lx = rel ? box.x() - Math.round(box.x()) : box.x();
         float ly = rel ? box.y() - Math.round(box.y()) : box.y();
         // 切り抜きの図形と背景のフィルターの形は、シーンが箱の左上を原点に 1 度だけ読んだもの（SceneLayerProps）を描く位置へずらす（M9-1 ④。
         // 以前は毎フレーム clip-path の値の文字列を読み直した）
-        ClipShape clip = box.layer.clip != null && !box.layer.cutsRect() ? translated(box.layer.clip, lx, ly) : null;
+        ClipShape clip = box.layer.clip() != null && !box.layer.cutsRect() ? translated(box.layer.clip(), lx, ly) : null;
         List<FilterOp> backdrop = fx.backdropFilters();
         ClipShape backdropShape = !backdrop.isEmpty() && fx.backdropShape() != null ? translated(fx.backdropShape(), lx, ly) : null;
         return new LayerSpec(fx.opacity(), fx.filters(), fx.blendMode(), fx.isolate(), clip,
@@ -305,7 +299,7 @@ final class WalkSupport {
      * 片の鍵は表の節の枠線の片の番号（通し番号。領域を越えると折り返す）。出したら true。
      */
     static boolean tableBorderOps(OpList scratch, WalkBox box, ClipRect clipRect, io.github.bulixengine.core.paint.scene.ScrollTree near) {
-        io.github.bulixengine.core.paint.scene.CollapsedBorders tb = box.layer.tableBorders;
+        io.github.bulixengine.core.paint.scene.CollapsedBorders tb = box.layer.tableBorders();
         if (tb == null) return false;
         scratch.beginFinal();
         if (boxHasOwnNode(box)) scratch.setOrigin(Math.round(box.x()), Math.round(box.y()));
@@ -345,10 +339,10 @@ final class WalkSupport {
     }
 
     static boolean scrollbarOps(OpList scratch, WalkBox box, ClipRect clipRect, SceneTraversal.Content content) {
-        if (box.style().typed().box.scrollbarWidth == io.github.bulixengine.core.css.model.CssKeywords.ScrollbarWidth.NONE) return false;
+        if (box.layer.hidesScrollbars()) return false;
         scratch.beginFinal();
         if (boxHasOwnNode(box)) scratch.setOrigin(Math.round(box.x()), Math.round(box.y()));
-        float scrollW = box.layer.scrollWidth, scrollH = box.layer.scrollHeight;
+        float scrollW = box.layer.scrollWidth(), scrollH = box.layer.scrollHeight();
         float curX = box.scrollUsedX(), curY = box.scrollUsedY();
         float[] track = new float[4];
         int nodeHandle = box.paintHandle();
@@ -417,7 +411,7 @@ final class WalkSupport {
      * M3b-4.29）が同じ規則で求める。
      */
     static boolean verticalTrack(SceneLayer l, float x, float y, float[] out) {
-        if (!(l.userScrollsY() && l.scrollHeight > l.h + 2 && l.h > 12)) return false;
+        if (!(l.userScrollsY() && l.scrollHeight() > l.h + 2 && l.h > 12)) return false;
         out[0] = x + l.w - l.bR() - SCROLLBAR_BAR - 2;
         out[1] = y + l.bT() + 2;
         out[2] = SCROLLBAR_BAR;
@@ -427,7 +421,7 @@ final class WalkSupport {
 
     /** {@link #verticalTrack} の横（下の辺に沿う溝）。 */
     static boolean horizontalTrack(SceneLayer l, float x, float y, float[] out) {
-        if (!(l.userScrollsX() && l.scrollWidth > l.w + 2 && l.w > 12)) return false;
+        if (!(l.userScrollsX() && l.scrollWidth() > l.w + 2 && l.w > 12)) return false;
         out[0] = x + l.bL() + 2;
         out[1] = y + l.h - l.bB() - SCROLLBAR_BAR - 2;
         out[2] = l.w - l.bL() - l.bR() - 4;
@@ -442,7 +436,7 @@ final class WalkSupport {
     static ClipRect clipForChild(WalkBox child, ClipRect flowClip) {
         ClipRect given = inheritedClip(child, flowClip);
         if (!child.layer.cutsRect()) return given;
-        float[] d = child.layer.clip.data(); // 箱の左上からの辺（ClipPath#parseClip）
+        float[] d = child.layer.clip().data(); // 箱の左上からの辺（ClipPath#parseClip）
         float x = child.x(), y = child.y();
         return narrowed(child, given, true, true, x + d[0], y + d[1], x + d[2], y + d[3], 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, false);
     }

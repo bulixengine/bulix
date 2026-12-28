@@ -199,9 +199,7 @@ public class PaintModelTest {
     public void testBackgroundClipPaddingBoxKeepsColorOffTheBorder() {
         Rendered r = render("<div id=\"a\" style=\"width: 20px; height: 20px; border: 5px solid rgba(0, 0, 0, 0.5); background-color: rgb(255, 0, 0); background-clip: padding-box;\"></div>");
         TestBoxes.Box a = find(r.root, "a");
-        TestItem bg = element(r, "a_bg");
-        assertNotNull(bg, "ヒットテストの受け口の _bg が消えている");
-        assertEquals(0, bg.bgColor());
+        assertNull(element(r, "a_bg"), "内側だけに塗る色のほかに、何も塗らない四角を出さない（M9-9C）");
         TestItem color = element(r, "a_bgl1_0");
         assertNotNull(color);
         assertEquals(RED, color.bgColor());

@@ -1,7 +1,6 @@
 package io.github.bulixengine.common.host;
 
 import io.github.bulixengine.core.box.DomValues;
-import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.paint.scene.SceneHit;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
 import io.github.bulixengine.platform.window.CursorShape;
@@ -22,11 +21,10 @@ final class Cursors {
     static CursorShape at(SceneHit hit) {
         if (hit == null || hit.layer() == null) return CursorShape.DEFAULT;
         SceneLayer layer = hit.layer();
-        Style st = layer.style != null ? layer.style.typed() : null;
-        CursorShape declared = st != null ? parse(st.inheritedPaint.cursor) : null;
+        CursorShape declared = parse(layer.source().cursor());
         if (declared != null) return declared;
         if (hit.run() != null && hit.text() != null && !hit.text().isBlank()) {
-            return st != null && st.visual.userSelect == io.github.bulixengine.core.css.model.PropertyKeywords.UserSelect.NONE ? CursorShape.DEFAULT : CursorShape.TEXT;
+            return layer.source().selectable() ? CursorShape.TEXT : CursorShape.DEFAULT;
         }
         return editable(layer) ? CursorShape.TEXT : CursorShape.DEFAULT;
     }
@@ -99,6 +97,6 @@ final class Cursors {
             if (lower.isEmpty() || lower.equals("true") || lower.equals("plaintext-only")) return true;
             if (lower.equals("false")) return false;
         }
-        return layer.node != null && layer.def.textEntry();
+        return layer.node() != null && layer.def().textEntry();
     }
 }

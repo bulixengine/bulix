@@ -85,7 +85,7 @@ public final class SceneChildren {
 
     /** 子の層 {@code c} が描画される {@code <legend>} か。 */
     public boolean isRenderedLegend(SceneLayer c) {
-        return legend != null && c.box == legend;
+        return legend != null && c.source().box == legend;
     }
 
     public static SceneChildren of(SceneChunk[] chunks, float[] chunkX, float[] chunkY) {

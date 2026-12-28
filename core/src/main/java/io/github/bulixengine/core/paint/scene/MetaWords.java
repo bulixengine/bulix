@@ -176,6 +176,15 @@ final class MetaWords {
         return Float.intBitsToFloat(a[p + 1]);
     }
 
+    /** {@code a[p..]} に書いた付帯情報のグラデーション（無ければ null。参照の表は {@code r}）。 */
+    static ShaderGradient gradient(int[] a, int p, Object[] r) {
+        int fl = a[p];
+        return (fl & GRADIENT) != 0 ? (ShaderGradient) r[a[at(fl, p, GRADIENT)]] : null;
+    }
+
+    /** {@code a[p..]} に書いた付帯情報が影の形を持つか。 */
+    static boolean hasShadow(int[] a, int p) { return (a[p] & SHAPE) != 0; }
+
     /** {@code a[p..]} に書いた付帯情報の影のぼかし（無ければ 0）。 */
     static float shadowBlur(int[] a, int p) {
         int fl = a[p];

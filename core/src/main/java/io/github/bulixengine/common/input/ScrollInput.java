@@ -97,7 +97,7 @@ public final class ScrollInput {
             SceneHit h = hits.get(i);
             HtmlNode scrollNode = h.node();
             if (!view.inputState().events.shows(scrollNode) || view.interactionState().isInert(scrollNode)) continue; // 描いた後に文書から出た箱もある
-            float limitX = Math.max(0, h.layer().scrollWidth - h.width()), limitY = Math.max(0, h.layer().scrollHeight - h.height());
+            float limitX = Math.max(0, h.layer().scrollWidth() - h.width()), limitY = Math.max(0, h.layer().scrollHeight() - h.height());
             if (limitX <= 0 && limitY <= 0) continue;
             if (mover.move(h.layer(), scrollNode, limitX, limitY)) return true;
         }

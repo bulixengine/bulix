@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.view;
 
+import io.github.bulixengine.core.paint.LayerOps;
 import io.github.bulixengine.common.document.Document;
 import io.github.bulixengine.common.host.TestItems;
 import io.github.bulixengine.core.box.StyleSource;
@@ -21,12 +22,19 @@ public final class V3Fresh {
     private V3Fresh() { }
 
     public static List<TestItem> displayList(EngineView ui) {
+        return TestItems.of(scene(ui), PropertyTrees.of(ui.scrollState().offsets(), ui.rootW(), ui.rootH()), ui.document().sheet.keyframes);
+    }
+
+    /** ビューの今の状態からゼロから組んだシーン（層の描画命令も作る。M9-9C: 命令の無い層は何も描かない）。 */
+    public static DisplayScene scene(EngineView ui) {
         int w = ui.rootW(), h = ui.rootH();
         Document doc = ui.document();
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
         FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, ui.interactionState(), ui.env(), w, h, FontResolver.FALLBACK), session);
+        p.compiler().remembered(ui.v3().remembered());
         LayoutFragment f = p.frame(doc.root, null, w, h);
-        DisplayScene scene = new SceneEmitter(session).emit(f, p.boxRoot(), w, h, null);
-        return TestItems.of(scene, PropertyTrees.of(ui.scrollState().offsets(), w, h), doc.sheet.keyframes);
+        SceneEmitter emitter = new SceneEmitter(session);
+        emitter.opsSource(new LayerOps(w, h, doc.sheet.keyframes));
+        return emitter.emit(f, p.boxRoot(), w, h, null);
     }
 }

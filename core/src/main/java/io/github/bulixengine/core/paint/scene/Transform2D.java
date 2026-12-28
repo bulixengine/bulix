@@ -30,12 +30,22 @@ public record Transform2D(
 ) {
     /** 層 {@code l} の変形の参照の箱の幅（{@link #refW}。変形の無い層は境界の箱の幅）。 */
     public static float refW(SceneLayer l) {
-        return l.transform != null ? l.transform.refW : l.w;
+        return l.transform() != null ? l.transform().refW : l.w;
     }
 
     /** 層 {@code l} の変形の参照の箱の高さ（{@link #refH}）。 */
     public static float refH(SceneLayer l) {
-        return l.transform != null ? l.transform.refH : l.h;
+        return l.transform() != null ? l.transform().refH : l.h;
+    }
+
+    /** 命令を作る箱 {@code b} の変形の参照の箱の幅（{@link #refW(SceneLayer)} と同じ値）。 */
+    public static float refW(BoxPaint b) {
+        return b.transform != null ? b.transform.refW : b.w;
+    }
+
+    /** 命令を作る箱 {@code b} の変形の参照の箱の高さ。 */
+    public static float refH(BoxPaint b) {
+        return b.transform != null ? b.transform.refH : b.h;
     }
 
     /**

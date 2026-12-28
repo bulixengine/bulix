@@ -167,7 +167,7 @@ public final class FrameOracle {
 
     /** 枠線・パディング・余白の幅と、切り抜き（{@code clip-path} の形・{@code overflow} の切る軸）。 */
     private static String edges(Box b) {
-        var clip = b.layer.clip;
+        var clip = b.layer.clip();
         return " border " + b.bT() + "," + b.bR() + "," + b.bB() + "," + b.bL() + " padding " + b.pT() + "," + b.pR() + "," + b.pB() + "," + b.pL()
                 + " margin " + b.mT() + "," + b.mR() + "," + b.mB() + "," + b.mL()
                 + " clips " + (b.layer.clipsX() ? "x" : "") + (b.layer.clipsY() ? "y" : "")

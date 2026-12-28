@@ -22,6 +22,8 @@ public final class DisplayScene {
      * ホイール・キー・スクロールの API ではスクロールする（ブラウザのスクロールバーを隠す起動の設定と同じ）。
      */
     public final boolean viewportScrollbars;
+    /** キャンバスの背景（文書の根のシーンでないか、背景が無ければ null）。 */
+    public final CanvasBackground canvas;
 
     public DisplayScene(SceneLayer root) {
         this(root, true);
@@ -30,6 +32,7 @@ public final class DisplayScene {
     public DisplayScene(SceneLayer root, boolean viewportScrollbars) {
         this.root = Objects.requireNonNull(root, "root");
         this.viewportScrollbars = viewportScrollbars;
+        this.canvas = CanvasBackground.of(root);
     }
 
     /** 節 {@code nodeId} の最初の層（描く順。無ければ null。DOM 要素のみ。生成節・疑似要素は除く）。 */
@@ -43,9 +46,9 @@ public final class DisplayScene {
      */
     public SceneLayer scrollerOf(int number, io.github.bulixengine.core.dom.node.HtmlNode node) {
         if (node == null) return null;
-        if (root.node == node) return root;
+        if (root.node() == node) return root;
         SceneLayer l = number > 0 ? layerByNodeId(number) : null;
-        return l != null && l.node == node ? l : null;
+        return l != null && l.node() == node ? l : null;
     }
 
     /** 節 {@code nodeId} の層の全部（描く順。無ければ空）。 */

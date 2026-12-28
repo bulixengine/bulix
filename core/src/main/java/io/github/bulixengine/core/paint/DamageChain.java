@@ -19,9 +19,9 @@ final class DamageChain {
     /** 箱の変形とフィルターの広がりを積む（自分の描画と子孫に掛かる）。 */
     void push(PlacedLayer box) {
         SceneLayer l = box.layer;
-        if (l.transform != null) pushTransform(box, l.transform);
-        if (l.effects != null && !l.effects.filters().isEmpty()) {
-            float outset = l.effects.filterReach();
+        if (l.transform() != null) pushTransform(box, l.transform());
+        if (l.effects() != null && !l.effects().filters().isEmpty()) {
+            float outset = l.effects().filterReach();
             if (outset > 0f) pushOutset(outset);
         }
     }

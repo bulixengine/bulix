@@ -11,7 +11,6 @@ import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.common.view.ScrollState;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -236,7 +235,7 @@ class SceneHitTestTest {
                         + "<div id='inertOverlay' style='position:absolute;left:10px;top:10px;width:80px;height:40px;background:#fff'></div>",
                 W, H);
         SceneHitTest.Context ctx = SceneHitTest.Context.of(PropertyTrees.of(null, W, H),
-                l -> l.node == null || !"inertOverlay".equals(l.node.key()), true);
+                l -> l.node() == null || !"inertOverlay".equals(l.node().key()), true);
         assertEquals("under", hitKey(SceneHitTest.hitTest(c.scene, ctx, 40, 25)));
     }
 

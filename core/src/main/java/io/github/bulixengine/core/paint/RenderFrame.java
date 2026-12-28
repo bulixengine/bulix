@@ -71,7 +71,7 @@ public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource sc
      * 重ねの文脈が混ぜる子孫を持つときに群になるのと同じ規則。M9-1 ②）。
      */
     public boolean isolatesRoot() {
-        return scene != null && (scene.scene().root.flags & io.github.bulixengine.core.paint.scene.SceneLayer.FLAG_BLEND_DESCENDANT) != 0;
+        return scene != null && scene.scene().root.children.propagatesBlend;
     }
 
     /**

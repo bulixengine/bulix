@@ -6,7 +6,7 @@ import io.github.bulixengine.core.paint.model.ImageFitMode;
 import io.github.bulixengine.core.paint.model.LayerSpec;
 import io.github.bulixengine.core.paint.model.RenderMeta;
 import io.github.bulixengine.core.paint.scene.DrawOps;
-import io.github.bulixengine.core.paint.scene.SceneLayer;
+import io.github.bulixengine.core.paint.scene.BoxPaint;
 import io.github.bulixengine.core.paint.scene.DrawOpsBuilder;
 
 import java.util.List;
@@ -52,9 +52,6 @@ final class OpList {
     int originX, originY;
     /** 局所のときの、いま積む命令の原点の種類。 */
     byte originKind = DrawOps.ORIGIN_ABSOLUTE;
-    /** 命令を作っている層とその断片（{@link #beginDeferred} のときだけ。{@link #runsOf}）。 */
-    private SceneLayer building;
-    private DrawOps buildingRuns;
 
     OpList() {
     }
@@ -75,8 +72,6 @@ final class OpList {
 
     void clear() {
         ops.clear();
-        building = null;
-        buildingRuns = null;
     }
 
     /** 積んだ命令を不変の列にする。 */
@@ -105,8 +100,6 @@ final class OpList {
     /** 左上 {@code (x, y)} に置いた箱の描画を、その層の整数の原点からの局所座標で集め始める。 */
     void beginLocal(float x, float y) {
         ops.clear();
-        building = null;
-        buildingRuns = null;
         local = true;
         originX = Math.round(x);
         originY = Math.round(y);
@@ -114,30 +107,22 @@ final class OpList {
         base = 0;
         deferred = false;
         clipText = false;
+        backgroundMoves = false;
     }
 
     /**
-     * 位置 0 に置いた層 {@code layer}（作っている途中）の描画を、祖先を組み立てまで残して集め始める。層の断片 {@code runs} を写し、文字の命令は
-     * 断片を指せる。生成器は層の断片を {@link #runsOf} から読む（作っている層の {@code ops()} はまだ無い。M3b-4c-1c）。
+     * 位置 0 に置いた箱の描画を、祖先を組み立てまで残して集め始める。箱の断片 {@code runs}（{@link BoxPaint#runs}）を写し、文字の命令は断片を
+     * 指せる（M3b-4c-1c）。
      */
-    void beginDeferred(SceneLayer layer, DrawOps runs) {
+    void beginDeferred(DrawOps runs) {
         beginLocal(0f, 0f);
         ops.beginRuns(runs);
         deferred = true;
-        building = layer;
-        buildingRuns = runs;
-    }
-
-    /** 箱 {@code box} の行の断片（命令を作っている層ならその断片、ほかは層の中身）。 */
-    DrawOps runsOf(SceneLayer box) {
-        return box == building ? buildingRuns : box.ops();
     }
 
     /** 原点からの座標で集め始める（原点は 0、{@link #setOrigin} で変える）。 */
     void beginFinal() {
         ops.clear();
-        building = null;
-        buildingRuns = null;
         local = false;
         originX = 0;
         originY = 0;
@@ -145,6 +130,7 @@ final class OpList {
         base = 0;
         deferred = false;
         clipText = false;
+        backgroundMoves = false;
     }
 
     /** 原点からの座標のときの整数の原点。 */
@@ -196,4 +182,9 @@ final class OpList {
 
     /** 以後の命令に {@link DrawOps#CLIP_TEXT} の印を付けるか（生成器が {@code background-clip: text} の背景・マスクの文字を積む間だけ立てる）。 */
     boolean clipText;
+    /**
+     * いま描いている箱の背景色が動きうるか（キーフレームか、背景色の遷移の宣言。{@link BoxItemPainter#drawBox}）: 今が透明でも四角を命令にする
+     * （{@link PaintSupport#addElement}）。
+     */
+    boolean backgroundMoves;
 }

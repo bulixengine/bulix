@@ -19,7 +19,6 @@ import io.github.bulixengine.core.paint.scene.SceneRun;
 import io.github.bulixengine.core.text.model.FontResolver;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -51,17 +50,16 @@ public final class TestBoxes {
 
         /** 試験が読む層の要素の名前（節の名前。生成した箱は文字なら {@code #text}、表の匿名の箱は {@code div}、ほかは {@code span}。M9-3C で層から名前を外した）。 */
         private static String tagOf(SceneLayer layer) {
-            if (layer.node != null) return layer.node.tag;
-            if (layer.box == null) return "";
-            return layer.box.kind == io.github.bulixengine.core.box.BoxKind.TEXT ? "#text" : layer.box.anonymousTableBox() ? "div" : "span";
+            if (layer.node() != null) return layer.node().tag;
+            return layer.source().box.kind == io.github.bulixengine.core.box.BoxKind.TEXT ? "#text" : layer.source().box.anonymousTableBox() ? "div" : "span";
         }
 
         private Box(SceneLayer layer, Box parent, float x, float y, float originX, float originY, PropertyTrees dynamic, float stickyDy, OofBases bases) {
             this.layer = layer;
-            this.node = layer.node;
+            this.node = layer.node();
             this.key = layer.key();
             this.tag = tagOf(layer);
-            this.generated = layer.node == null ? layer.box != null && layer.box.generated() : layer.node.isPseudoNode();
+            this.generated = layer.node() == null ? layer.source().box.generated() : layer.node().isPseudoNode();
             this.isAnonymous = layer.anonymous();
             this.parent = parent;
             this.x = x;
@@ -96,11 +94,11 @@ public final class TestBoxes {
 
         public HtmlNode node() { return node; }
         /** 層の文字（文字の節の中身。生成した文字の箱は箱の文字）。 */
-        public String text() { return node != null ? node.text() : layer.box != null ? layer.box.text : null; }
+        public String text() { return node != null ? node.text() : layer.source().box.text; }
         public boolean anonymous() { return isAnonymous; }
-        public Display display() { return layer.display; }
-        public ComputedStyle style() { return layer.style; }
-        public ComputedStyle axisStyle() { return layer.style; }
+        public Display display() { return layer.source().display(); }
+        public ComputedStyle style() { return new ComputedStyle(layer.source().style()); }
+        public ComputedStyle axisStyle() { return style(); }
         public Box paintParent() { return parent; }
         /** 断片（{@link #runs}）の座標の基準: 文字の層は自分の左上、それ以外は層の座標の原点。 */
         public float runsX() { return layer.runsFromSelf() ? x : originX; }
@@ -137,14 +135,14 @@ public final class TestBoxes {
         public float mL() { return layer.mL(); }
         public boolean isScrollContainer() { return layer.isScrollContainer(); }
         public boolean isCollapsedTable() { return layer.isCollapsedTable(); }
-        public float scrollWidth() { return layer.scrollWidth; }
-        public float scrollHeight() { return layer.scrollHeight; }
+        public float scrollWidth() { return layer.scrollWidth(); }
+        public float scrollHeight() { return layer.scrollHeight(); }
         public boolean isAbsolute() { return layer.isAbsolute(); }
         /** 書字方向の根（座標の写し方が親の内容と違い、自分の書字方向で組んだ箱。M8-2）か。 */
-        public boolean isWritingRoot() { return layer.box != null && layer.box.orthogonal != 0; }
-        public boolean displayNone() { return layer.display != null && layer.display.isNone(); }
+        public boolean isWritingRoot() { return layer.source().box.orthogonal != 0; }
+        public boolean displayNone() { return layer.displayNone(); }
         public int displayTraits() {
-            Display d = layer.display;
+            Display d = layer.source().display();
             if (d == null) return 0;
             Display.Inner inner = d.inner();
             return (inner == Display.Inner.TABLE_CELL ? 1 : 0) | (d.isNone() ? 2 : 0)
@@ -154,7 +152,7 @@ public final class TestBoxes {
         public float stickyDy() { return stickyDy; }
         /** 段組の列の間の線（絶対位置の矩形 {x, y, w, h}。無ければ null）。 */
         public float[][] columnRules() {
-            float[] r = layer.columnRules();
+            float[] r = layer.source().columnRules();
             if (r == null) return null;
             float[][] out = new float[r.length / 4][];
             for (int i = 0; i < out.length; i++) out[i] = new float[]{x + r[i * 4], y + r[i * 4 + 1], r[i * 4 + 2], r[i * 4 + 3]};

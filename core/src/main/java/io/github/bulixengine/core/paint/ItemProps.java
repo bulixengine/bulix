@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.core.paint.scene.SceneLayer;
+import io.github.bulixengine.core.paint.scene.BoxPaint;
 import io.github.bulixengine.core.paint.model.PaintKeys;
 import io.github.bulixengine.core.paint.scene.DrawOpsBuilder;
 
@@ -227,7 +227,7 @@ final class ItemProps {
             return this;
         }
 
-    static ItemProps populateForParts(ItemProps partsEvents, SceneLayer box, String id) {
+    static ItemProps populateForParts(ItemProps partsEvents, BoxPaint box, String id) {
         partsEvents.reset();
         long nodeKey = box.paintHandle() > 0 ? PaintKeys.nodeKeyOf(box.paintHandle()) : 0L; // 生成した箱は節を持たない（鍵は文字列から）
         partsEvents.parentId(id, nodeKey);

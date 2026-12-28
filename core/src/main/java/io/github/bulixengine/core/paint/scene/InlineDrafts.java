@@ -166,7 +166,7 @@ final class InlineDrafts {
     }
 
     private int rank(Child c) {
-        Integer at = order.get(c.item() instanceof Draft k ? k.box : ((SceneLayer) c.item()).box);
+        Integer at = order.get(c.item() instanceof Draft k ? k.box : ((SceneLayer) c.item()).source().box);
         return at != null ? at : -1;
     }
 }

@@ -126,7 +126,8 @@ public final class V3HeapBreakdownMain {
         set(v3, "scene", null);
         Object emitter = get(v3, "emitter");
         // 前回のシーンと、窓の外の組んでいない分の覚え（M3d-1）・前回の箱と断片の索引（どれもシーンの層を引ける）
-        for (String f : new String[]{"prevScene", "unbuiltSource", "opsSource", "overflow"}) release(emitter, f);
+        for (String f : new String[]{"prevScene", "unbuiltSource", "overflow"}) release(emitter, f);
+        release(get(emitter, "layers"), "source"); // 描画命令を作る口（層を作る LayerMaker が持つ）
         Object latestBoxes = field(emitter.getClass(), "latestBoxes").get(emitter); // 構築の間だけの作業領域（M3d-2）
         for (String f : new String[]{"latest", "diverged", "pending", "walked"}) release(latestBoxes, f);
         prev = record(stages, "描画シーン（DisplayScene / SceneLayer / SceneChunk）", prev);

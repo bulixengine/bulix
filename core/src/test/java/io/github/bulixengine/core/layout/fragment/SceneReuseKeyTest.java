@@ -152,14 +152,14 @@ class SceneReuseKeyTest {
     }
 
     private static void collectAnonymousIds(SceneLayer l, List<String> out) {
-        if (l.box != null && l.box.anonymousTableBox()) out.add(l.key());
+        if (l.source().box != null && l.source().box.anonymousTableBox()) out.add(l.key());
         for (SceneChunk c : l.children.chunks) for (SceneLayer k : c.layers) collectAnonymousIds(k, out);
     }
 
     /** 最初の子が節 {@code id} の匿名の箱の層のうち、いちばん外のもの。 */
     private static SceneLayer anonymousWrapping(SceneLayer l, String id) {
-        if (l.box != null && l.box.anonymousTableBox()) {
-            io.github.bulixengine.core.box.BoxNode first = l.box;
+        if (l.source().box != null && l.source().box.anonymousTableBox()) {
+            io.github.bulixengine.core.box.BoxNode first = l.source().box;
             while (first.anonymousTableBox() && first.children.size() > 0) first = first.children.get(0);
             if (id.equals(first.node.getId())) return l;
         }
@@ -215,15 +215,15 @@ class SceneReuseKeyTest {
 
     /** 層の値のうち親の文脈で決まりうるもの（重なりの種類・印・伝える描画層・効果・legend）と位置・寸法。 */
     private static void walk(SceneLayer l, int depth, Consumer<String> out) {
-        out.accept("  ".repeat(depth) + (l.node != null ? l.node.key() : "?") + " kind=" + l.stackingKind + " z=" + l.zIndex
-                + " flags=" + Integer.toHexString(l.flags) + " layers=" + Integer.toHexString(l.propagatedLayers)
-                + " fx=" + (l.effects != null) + " clip=" + (l.clip != null) + " @" + l.x + "," + l.y + " " + l.w + "x" + l.h
+        out.accept("  ".repeat(depth) + (l.node() != null ? l.node().key() : "?") + " kind=" + l.stackingKind() + " z=" + l.zIndex()
+                + " flags=" + Integer.toHexString(l.flags) + " layers=" + Integer.toHexString(l.propagatedLayers())
+                + " fx=" + (l.effects() != null) + " clip=" + (l.clip() != null) + " @" + l.x + "," + l.y + " " + l.w + "x" + l.h
                 + " legend=" + (l.children.legend != null ? l.children.legend.node.key() : "-") + " ops=" + l.ops().count());
         for (SceneChunk c : l.children.chunks) for (SceneLayer k : c.layers) walk(k, depth + 1, out);
     }
 
     private static SceneLayer find(SceneLayer l, String id) {
-        if (l.node != null && id.equals(l.node.getId())) return l;
+        if (l.node() != null && id.equals(l.node().getId())) return l;
         for (SceneChunk c : l.children.chunks) {
             for (SceneLayer k : c.layers) {
                 SceneLayer hit = find(k, id);

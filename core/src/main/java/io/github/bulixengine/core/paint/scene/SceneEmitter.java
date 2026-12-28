@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.paint.scene;
 
+import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.core.box.BoxKind;
 import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.box.Display;
@@ -10,7 +11,6 @@ import io.github.bulixengine.core.layout.fragment.FlowChunk;
 import io.github.bulixengine.core.layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.layout.fragment.LayoutSession;
 import io.github.bulixengine.core.layout.fragment.LineFragment;
-import io.github.bulixengine.core.layout.fragment.LinePiece;
 import io.github.bulixengine.core.layout.fragment.WritingModeConverter;
 import io.github.bulixengine.core.layout.fragment.ScrollableOverflow;
 import io.github.bulixengine.core.layout.fragment.TableBorderPaint;
@@ -48,14 +48,19 @@ public final class SceneEmitter {
      * 層の描画命令（{@link SceneLayer#ops}）を作る口（M3b-4a）。描画のパッケージが実装し、{@code V3Frame} が渡す
      * （scene のパッケージは描画のパッケージに依存しない）。層を新しく作ったときだけ呼ぶので、命令は層とともに記憶される。
      */
-    @FunctionalInterface
     public interface OpsSource {
-        /** 層 {@code layer}（作っている途中。{@link SceneLayer#ops()} は読まない）の命令を、層の断片 {@code runs} を写して作る。 */
-        DrawOps ops(SceneLayer layer, DrawOps runs, int viewportW, int viewportH);
+        /** 箱 {@code box} の命令を、行に置かれた断片 {@code runs} を写して作る。 */
+        DrawOps ops(BoxPaint box, int viewportW, int viewportH);
+
+        /** 箱 {@code box} の {@code mask-image} の命令（箱からの座標。描くものが無ければ空）。 */
+        DrawOps mask(BoxPaint box);
+
+        /** 箱 {@code box} が宣言した、文字色を動かすキーフレーム（無ければ {@link AnimationSpec#NONE}）。子孫の文字が継ぐ。 */
+        AnimationSpec textColorAnimation(BoxPaint box);
     }
 
     private final LayoutSession session;
-    private OpsSource opsSource;
+    private final LayerMaker layers = new LayerMaker();
     private DisplayScene prevScene;
     private boolean viewportScrollbars = true;
     private int prevVw = -1, prevVh = -1;
@@ -67,7 +72,7 @@ public final class SceneEmitter {
     /** 流れの外の層を描く順の親へ通す作業領域（M9-2 ①）。 */
     private final OofRouter router = new OofRouter();
     private final OofHosting oofHosting = new OofHosting(this, router, latestBoxes);
-    private final Map<LayoutFragment, float[]> overflow = new IdentityHashMap<>();
+    private final Map<LayoutFragment, ScrollableOverflow.Reach> overflow = new IdentityHashMap<>();
     private int vw, vh;
     private ScrollPositions scroll = ScrollOffsets.EMPTY;
     /** 窓を掛けるか（読み手のために組んでいないチャンクを組むときは掛けない）・窓が帯の半分より動いたフレームか（{@link SceneWindows#stale}）。 */
@@ -84,7 +89,7 @@ public final class SceneEmitter {
 
     /** 層の描画命令を作る口を渡す。前回のシーン（命令の無い層）は捨てる。 */
     public void opsSource(OpsSource source) {
-        this.opsSource = source;
+        layers.source(source);
         invalidate();
     }
 
@@ -99,24 +104,8 @@ public final class SceneEmitter {
         prevVw = prevVh = -1;
     }
 
-    /** 層の包含矩形に命令の塗る範囲を足す作業用の読み手と矩形（M3b-4c-2b-2c。層を作るたびに作らない。このエミッタの作る層だけが使う）。 */
-    private final DrawOps.Cursor inkCursor = new DrawOps.Cursor();
-    private final float[] inkBounds = new float[4];
-
-    DrawOps.Cursor inkCursor() { return inkCursor; }
-
-    float[] inkBounds() { return inkBounds; }
-
-    /** 作っている層 {@code layer} の描画の中身（自分を描かない層・命令の口が無ければ断片だけの {@code runs}）。{@link SceneLayer} のコンストラクタが呼ぶ。 */
-    DrawOps opsFor(SceneLayer layer, DrawOps runs) {
-        if (opsSource == null || !layer.hasNode()) return runs; // 節を出す箱は錨の命令を持つ（自分を描かない節の箱も。M9-2G）
-        // 文書の根の箱（ビューポート）は自分を描かない: 走査はキャンバスを描く（M8-23 でビューポートの大きさの箱になり、作るだけの命令が毎回の組み直しで掛かった）
-        if (layer.def.role() == io.github.bulixengine.core.dom.element.ElementRole.DOCUMENT) return runs;
-        DrawOps out = opsSource.ops(layer, runs, vw, vh);
-        if (out == null) return runs;
-        if (out.runCount() != runs.runCount()) throw new IllegalStateException("命令は層の断片を写して作る");
-        return out;
-    }
+    /** 層を作る口（行の箱の下書きを層にする {@link SceneInlineBuilder} も使う）。 */
+    LayerMaker layers() { return layers; }
 
     public int builtLayers() { return builtLayers; }
     public int reusedLayers() { return reusedLayers; }
@@ -141,8 +130,7 @@ public final class SceneEmitter {
      */
     public DisplayScene emit(LayoutFragment rootFrag, BoxNode latestRoot, int viewportW, int viewportH, ScrollPositions scroll) {
         builtLayers = reusedLayers = reusedChunks = 0;
-        this.vw = viewportW;
-        this.vh = viewportH;
+        layers.viewport(this.vw = viewportW, this.vh = viewportH);
         this.scroll = scroll != null ? scroll : ScrollOffsets.EMPTY;
         router.begin();
         try {
@@ -172,8 +160,7 @@ public final class SceneEmitter {
      */
     SceneLayer[] materialize(SceneChunk c, int viewportW, int viewportH) {
         FlowChunk fc = c.input;
-        this.vw = viewportW;
-        this.vh = viewportH;
+        layers.viewport(this.vw = viewportW, this.vh = viewportH);
         this.windows = false;
         router.begin();
         try {
@@ -192,8 +179,8 @@ public final class SceneEmitter {
     }
 
     private UnbuiltSource unbuiltSource() {
-        if (unbuiltSource == null || !unbuiltSource.same(opsSource, vw, vh)) {
-            unbuiltSource = new UnbuiltSource(session, opsSource, vw, vh);
+        if (unbuiltSource == null || !unbuiltSource.same(layers.source(), vw, vh)) {
+            unbuiltSource = new UnbuiltSource(session, layers.source(), vw, vh);
         }
         return unbuiltSource;
     }
@@ -214,16 +201,17 @@ public final class SceneEmitter {
         BoxNode lb = latestBoxes.of(b);
         OofRoute[] in = router.receive(b, x, y); // 道の上の層が受ける通す列（M9-2 ①。鍵の一部）
         SceneLayer old = prev != null ? prev.byFrag(f) : null;
-        if (old != null && old.box == lb && SceneWindows.reusable(old, wTop, wBot, refresh) && OofRoute.same(old.routes, in)) {
+        LayerSource was = old != null ? old.source() : null;
+        if (was != null && was.box == lb && SceneWindows.reusable(old, wTop, wBot, refresh) && OofRoute.same(was.routes, in)) {
             OofRoute.markAll(in);
             reusedLayers++;
-            if (old.reach != null && old.frag == f) overflow.putIfAbsent(f, old.reach); // 親が到達範囲を求め直しても、この層の中へ下りない
+            overflow.putIfAbsent(f, was); // 親が到達範囲を求め直しても、この層の中へ下りない
             return old.withPosition(x, y);
         }
         SceneLayer before = old != null ? old : prev == null ? null : prev.byBox(b);
         HtmlNode node = SceneNodes.nodeOf(b);
         ComputedStyle style = new ComputedStyle(lb.style);
-        Display display = SceneNodes.displayOf(b, node, style).blockified(style);
+        Display display = SceneNodes.displayOf(lb);
         boolean anonymous = b.anonymousTableBox();
         // 出力の境界（M8-2）: 断片は自分の書字方向の論理の軸（幅はインラインの寸法）。層は物理の大きさと縁で作り、子・行の位置を写す
         int wm = f.space.writingMode;
@@ -234,15 +222,14 @@ public final class SceneEmitter {
         boolean isText = b.kind == BoxKind.TEXT;
 
         // 縁は整形が使った値を断片から写す（スタイルから解き直さない。M9-9A 手順 3）
-        UsedEdges edges = old != null ? old.edges : WritingModeConverter.physical(wm, f.edges);
-        float scrollWidth = old != null ? old.scrollWidth : Float.NaN; // NaN は、子を組んでから求める（使い回したチャンクの到達範囲を読む）
-        float scrollHeight = old != null ? old.scrollHeight : Float.NaN;
+        UsedEdges edges = was != null ? was.edges : WritingModeConverter.physical(wm, f.edges);
+        ScrollableOverflow.Reach reach = was; // 到達範囲は断片だけで決まる。null は、子を組んでから求める（使い回したチャンクの到達範囲を読む）
 
         // 枠線を重ねる表の描く形は最新の箱のスタイルで作り直す（描く値だけが変わったセルは整形し直さない。M8-9 ④）
         CollapsedBorders tableBorders = TableBorders.collapses(b) ? CollapsedBorders.of(TableBorderPaint.of(f, lb, session), wm, f.width, f.height)
                 : null;
 
-        boolean sameDisplay = before != null && java.util.Objects.equals(before.display, display);
+        boolean sameDisplay = before != null && before.source().display().equals(display);
         // 縦書きの流れはチャンクの座標（論理）を写さずに子ごとに物理の位置へ置く
         OofRoute[] originated = null; // 道の上の層へ通す自分の流れの外の断片（M9-2 ①）
         if (f.oof != null && !isText) {
@@ -254,18 +241,13 @@ public final class SceneEmitter {
         // 行の中の断片は部分木のどこの箱でも指し得る（LatestBoxes）。流れのチャンクは組むときに 1 段ずつたどる
         if (!chunked) latestBoxes.expandSubtree(b);
         PrevLayers kidsIdx = sameDisplay && !chunked ? PrevLayers.of(before, null, false) : null;
-        Display.Inner inner = display != null ? display.inner() : null;
+        Display.Inner inner = display.inner();
         boolean childFlexGrid = inner == Display.Inner.FLEX || inner == Display.Inner.GRID;
         boolean childBlocksFloat = inner == Display.Inner.FLEX || inner == Display.Inner.GRID || inner == Display.Inner.TABLE
                 || inner == Display.Inner.TABLE_ROW_GROUP || inner == Display.Inner.TABLE_ROW;
 
-        float[] reach = null;
         if (isText) {
-            if (Float.isNaN(scrollWidth)) {
-                float[] ov = reach = ScrollableOverflow.of(f, overflow, session);
-                scrollWidth = WritingModeConverter.width(wm, ov[0], ov[1]);
-                scrollHeight = WritingModeConverter.height(wm, ov[0], ov[1]);
-            }
+            if (reach == null) reach = ScrollableOverflow.of(f, overflow, session);
             SceneInlineBuilder.Draft text = new SceneInlineBuilder.Draft();
             SceneInlineBuilder.lines(new InlineDrafts(text), lb, f.lines, f.insetLeft, f.insetTop, frame, kidsIdx, null, // 断片は層自身から（SceneLayer#runsFromSelf）
                     0f, this, session, childFlexGrid, childBlocksFloat);
@@ -273,11 +255,8 @@ public final class SceneEmitter {
                     edges, anonymous, interactive, parentInFlexOrGrid, parentBlocksFloat,
                     SceneChildren.EMPTY, isRoot);
             builtLayers++;
-            return new SceneLayer(x, y, pw, ph, p.transform(), p.clip(), p.corners(),
-                    p.effects(), p.sticky(), DrawOps.EMPTY, SceneChildren.EMPTY, lb, f, node, style, display,
-                    edges, tableBorders, scrollWidth, scrollHeight, reach,
-                    text.runs.isEmpty() ? SceneLayer.NO_RUNS : text.runs.toArray(SceneLayer.NO_RUNS),
-                    null, p.kind(), p.zIndex(), p.layerFlags(), p.propagatedLayers(), null, this);
+            return layers.make(x, y, pw, ph, LayerSource.ofFragment(lb, f, edges, reach, null), style, display, p, 0, SceneChildren.EMPTY, tableBorders,
+                    text.runs.toArray(SceneLayer.NO_RUNS));
         }
 
         // 子へ渡す窓（M3d-1）: スクロールコンテナは自分のスクロール量で決め、子を動かして描く層と流れでない並びは窓を外す
@@ -299,7 +278,7 @@ public final class SceneEmitter {
         int awayFlag = OofRouter.withBase(originated) ? SceneLayer.FLAG_PLACES_OOF_AWAY : 0; // 子の原点を位置の基準にする（M9-2C）
         float cbw = f.width - f.edges.hdec(); // 内容の行の長さ（字下げの % の基準）
         if (chunked) {
-            Flow flow = buildChunkedFlow(f, lb, display, cbw, sameDisplay ? before : null, childFlexGrid, childBlocksFloat, Float.isNaN(scrollWidth), cTop, cBot);
+            Flow flow = buildChunkedFlow(f, lb, display, cbw, sameDisplay ? before : null, childFlexGrid, childBlocksFloat, reach == null, cTop, cBot);
             sceneChildren = flow.children();
             chunkOverflow = flow.overflow();
         } else {
@@ -327,20 +306,14 @@ public final class SceneEmitter {
         router.exit();
         OofRoute[] routes = OofRoute.kept(in);
 
-        if (Float.isNaN(scrollWidth)) {
-            float[] ov = reach = ScrollableOverflow.of(f, overflow, session, chunkOverflow);
-            scrollWidth = WritingModeConverter.width(wm, ov[0], ov[1]);
-            scrollHeight = WritingModeConverter.height(wm, ov[0], ov[1]);
-        }
+        if (reach == null) reach = ScrollableOverflow.of(f, overflow, session, chunkOverflow);
         if (sceneChildren.unbuiltBelow) sceneChildren = sceneChildren.withWindow(new SceneWindow(cTop, cBot, own, scroller));
         SceneLayerProps.Computed p = SceneLayerProps.compute(lb, SceneNodes.defOf(b), style, display, pw, ph,
                 edges, anonymous, interactive, parentInFlexOrGrid, parentBlocksFloat,
                 sceneChildren, isRoot);
         builtLayers++;
-        return new SceneLayer(x, y, pw, ph, p.transform(), p.clip(), p.corners(),
-                p.effects(), p.sticky(), DrawOps.EMPTY, sceneChildren, lb, f, node, style, display,
-                edges, tableBorders, scrollWidth, scrollHeight, reach,
-                SceneLayer.NO_RUNS, null, p.kind(), p.zIndex(), p.layerFlags() | awayFlag, p.propagatedLayers(), routes, this);
+        return layers.make(x, y, pw, ph, LayerSource.ofFragment(lb, f, edges, reach, routes), style, display, p, awayFlag, sceneChildren, tableBorders,
+                SceneLayer.NO_RUNS);
     }
 
     /** 子の並びのチャンクと、その位置（{@link OofOrder} が流れの外の層を差し込む）。 */
@@ -375,10 +348,10 @@ public final class SceneEmitter {
      */
     private boolean reusable(FlowChunk fc, SceneLayer before, BoxNode lb, LayoutFragment first) {
         if (fc.source == null || latestBoxes.diverged(fc)) return false;
-        if (before == null || before.box == lb || !fc.hasInline()) return true;
+        if (before == null || before.source().box == lb || !fc.hasInline()) return true;
         for (LayoutFragment c : fc.frags) {
             if (c.box != null || c.lines == null) continue;
-            if (c == first || before.box.firstLine() != lb.firstLine()) return false;
+            if (c == first || before.source().box.firstLine() != lb.firstLine()) return false;
             for (LineFragment l : c.lines) if (l.cut() != null) return false;
         }
         return true;

@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.paint.scene;
 
+import io.github.bulixengine.core.paint.model.ShaderGradient;
 import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.core.paint.model.ElementType;
@@ -514,6 +515,11 @@ public final class DrawOps {
         /** メタのベースラインを命令ごとの値で上書きするか。 */
         public boolean hasLine() { return (mask & (HAS_LINE | HAS_RUN)) != 0; }
         public float baseline() { return baseline; }
+
+        /** 箱の影か（影の形を持つ命令）。 */
+        public boolean isShadow() { return metaWord >= 0 && MetaWords.hasShadow(md, metaWord); }
+        /** グラデーション（無ければ null）。 */
+        public ShaderGradient gradient() { return metaWord >= 0 ? MetaWords.gradient(md, metaWord, r) : null; }
 
         /** 余白（{@link DrawOps#inkPad}。影のぼかし・文字の大きさ）を、メタをオブジェクトに戻さずに語から求める。 */
         public float inkPad() {

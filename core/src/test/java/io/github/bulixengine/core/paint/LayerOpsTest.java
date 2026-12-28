@@ -29,7 +29,6 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <ul>
  *   <li>命令は層の位置に依らない（位置だけ違う同じ箱から同じ命令ができる）。</li>
- *   <li>記憶した命令を組み立てた表示項目は、毎フレーム生成器を走らせた表示項目と、メタ・クリップの連鎖まで一致する。</li>
  *   <li>祖先の文字色のアニメーションは命令に入れず、組み立てで祖先から解く。</li>
  * </ul>
  * 作り直さなかった層が命令をそのまま持つことは {@code SceneEmitterIncrementalTest#hoverKeepsTheOpsOfUntouchedLayers}。
@@ -39,13 +38,13 @@ class LayerOpsTest {
 
     private record Built(Document doc, DisplayScene scene) { }
 
-    private static Built build(String html, boolean withOps) {
+    private static Built build(String html) {
         Document doc = DocumentLoader.parseDocument("<style>body{margin:0}</style>" + html, "", W, H);
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
         FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H, FontResolver.FALLBACK), session);
         LayoutFragment f = p.frame(doc.root, null, W, H);
         SceneEmitter emitter = new SceneEmitter(session);
-        if (withOps) emitter.opsSource(new LayerOps(W, H, doc.sheet.keyframes));
+        emitter.opsSource(new LayerOps(W, H, doc.sheet.keyframes));
         return new Built(doc, emitter.emit(f, p.boxRoot(), W, H, null));
     }
 
@@ -84,35 +83,17 @@ class LayerOpsTest {
         String box = "position:absolute;width:40px;height:20px;background:#f00;border:2px solid #00f;border-radius:4px;"
                 + "box-shadow:2px 3px 4px #000;outline:1px dashed #0f0;overflow:hidden";
         Built b = build("<div id='a' style='" + box + ";left:10.25px;top:5.5px'><i style='background:#0a0'>x</i></div>"
-                + "<div id='b' style='" + box + ";left:123.75px;top:77.3px'><i style='background:#0a0'>x</i></div>", true);
+                + "<div id='b' style='" + box + ";left:123.75px;top:77.3px'><i style='background:#0a0'>x</i></div>");
         DrawOps a = layer(b, "a").ops(), c = layer(b, "b").ops();
         assertTrue(a.count() > 3, "背景・枠線・影・輪郭の命令がある");
         assertEquals(shape(a), shape(c), "位置だけ違う同じ箱は同じ命令になる（命令は層の位置に依らない）");
     }
 
     @Test
-    void composedLayerOpsMatchPerFrameEmission() {
-        String html = "<div style='padding:6.5px;border:1px solid #333;border-radius:6px;overflow:hidden;width:300.5px'>"
-                + "<p style='margin:3.25px'>Hello <span style='background:#fe0;border:1px solid #c00;border-radius:3px'>inline"
-                + " box that wraps across lines</span> and <b style='text-shadow:1px 1px 2px #000'>shadowed</b> text.</p>"
-                + "<div style='margin-left:7.75px;width:120px;height:30px;background:#09f;box-shadow:inset 2px 2px 3px #000,4px 4px 0 #f00;"
-                + "border-radius:8px 4px'></div>"
-                + "<fieldset style='width:150px'><legend>Legend</legend><input value='abc'> <input type='checkbox' checked></fieldset>"
-                + "<div style='position:relative;left:2.5px;top:1.5px;outline:2px solid #0f0;outline-offset:2px'>rel</div>"
-                + "</div>";
-        List<TestItem> memo = items(build(html, true));
-        List<TestItem> perFrame = items(build(html, false));
-        assertEquals(perFrame.size(), memo.size());
-        for (int i = 0; i < memo.size(); i++) {
-            assertEquals(perFrame.get(i), memo.get(i), "項目 " + i + " (" + memo.get(i).id() + ") がメタ・クリップの連鎖まで一致する");
-        }
-    }
-
-    @Test
     void textColorAnimationIsResolvedFromAncestorsWhenComposing() {
         String html = "<style>@keyframes flash{0%{color:#f00}100%{color:#00f}}</style>"
                 + "<span id='s' style='animation:flash 1s infinite'>blink</span>";
-        Built memoScene = build(html, true);
+        Built memoScene = build(html);
         boolean flagged = false;
         for (SceneLayer l : allLayers(memoScene.scene.root, new ArrayList<>())) {
             DrawOps.Cursor o = new DrawOps.Cursor().reset(l.ops());
@@ -122,22 +103,20 @@ class LayerOpsTest {
         }
         assertTrue(flagged, "文字の命令は祖先の文字色のアニメーションを持たず、印だけを持つ");
         List<TestItem> memo = items(memoScene);
-        List<TestItem> perFrame = items(build(html, false));
         TestItem text = memo.stream().filter(i -> "blink".equals(i.text())).findFirst().orElseThrow();
         assertFalse(text.animDef().isEmpty(), "組み立てで祖先の文字色のアニメーションが入る");
-        assertEquals(perFrame, memo);
     }
 
     /**
      * 層の命令は詰めた列で、命令ごとのオブジェクトを持たない（M3b-4c-1b）: 文字の命令は層の断片を番号で指し、箱の文字のメタは 1 つを共有し、
-     * 参照の表に描画 ID の文字列は無い。組み立てた項目は毎フレーム生成器を走らせた項目と一致する。
+     * 参照の表に描画 ID の文字列は無い。
      */
     @Test
     void textOpsPointAtTheLayerRunsAndShareOneMetaPerBox() {
         StringBuilder words = new StringBuilder();
         for (int i = 0; i < 120; i++) words.append("w").append(i % 7).append(' ');
         String html = "<p id='p' style='width:200px;margin:0'>" + words + "</p>";
-        Built b = build(html, true);
+        Built b = build(html);
         SceneLayer text = null;
         for (SceneLayer l : allLayers(b.scene.root, new ArrayList<>())) {
             if (l.ops().runCount() >= 10) text = l; // 文字の命令は行の片ごと（M5-4a）: 幅 200px に 120 語で 10 行以上
@@ -161,7 +140,6 @@ class LayerOpsTest {
         // 文字の命令は 頭 2・断片の番号 1・鍵 1（部品の番号）・色 1・属性 1・メタ 1・接尾辞と番号 2 の 9 語（座標・中身・行の値は断片の語、
         // 持ち主は層の持ち主。M3b-4c-1c）。残りは錨の命令とメタの表（メタ 2 つ。1 つ 7 語と参照の語）
         assertTrue(ops.words() - runWords <= textOps * 9 + 48, "断片を指す文字の命令は 9 語以下: " + (ops.words() - runWords) + " / " + textOps);
-        assertEquals(items(build(html, false)), items(b));
     }
 
     private static List<SceneLayer> allLayers(SceneLayer l, List<SceneLayer> out) {

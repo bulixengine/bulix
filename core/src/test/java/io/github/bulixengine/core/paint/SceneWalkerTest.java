@@ -2,7 +2,6 @@ package io.github.bulixengine.core.paint;
 
 import io.github.bulixengine.common.host.TestItems;
 import io.github.bulixengine.common.host.SceneWalkAccess;
-import io.github.bulixengine.common.view.SoftwareRendering;
 import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.model.PaintKeys;
@@ -186,7 +185,7 @@ public class SceneWalkerTest {
             assertTrue(r.covers(25f, 20f), "補間の項目の範囲が入っていない");
             assertTrue(!r.covers(215f, 70f), "動かない項目まで描き直す");
 
-            v.root().getNodeById("a").setAttribute("style", "animation:m 1s linear infinite");
+            v.root().getNodeById("a").setAttribute("style", "background:#f00;animation:m 1s linear infinite"); // 何も描かない箱は動いても描き直さない（M9-9C）
             v.frame(1100L, backend, true);
             SceneWalkAccess.damage(v, scene, walker, 1100L, new Recorder());
             SceneDamage.Rects moved = SceneWalkAccess.damage(v, scene, walker, 1150L, new Recorder());

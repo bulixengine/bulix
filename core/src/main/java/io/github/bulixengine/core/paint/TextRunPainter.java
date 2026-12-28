@@ -1,16 +1,14 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.core.paint.scene.SceneLayer;
+import io.github.bulixengine.core.paint.scene.BoxPaint;
 import io.github.bulixengine.core.paint.scene.SceneRun;
 import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.InheritedStyle;
-import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.TextOrientation;
 import io.github.bulixengine.core.css.WritingModes;
 import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.core.paint.model.BlendMode;
 import io.github.bulixengine.core.paint.model.ClipRect;
-import io.github.bulixengine.core.paint.model.PaintKeys;
 import io.github.bulixengine.core.paint.model.PaintParts;
 import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.paint.model.FilterOp;
@@ -40,7 +38,7 @@ final class TextRunPainter {
      * 影はクリックを受けず、色のアニメーション・トランジションも受けない。{@code wm} は断片を置いた行の書字方向で、縦書きなら
      * {@link #addVerticalTextRuns} が字を縦に並べる（M8-2）。
      */
-    private void addTextRun(OpList elements, SceneLayer box, io.github.bulixengine.core.css.ComputedStyle effStyle,
+    private void addTextRun(OpList elements, BoxPaint box, io.github.bulixengine.core.css.ComputedStyle effStyle,
                             String id, float x, float y, float w, float h, String text, int color, int bgColor,
                             ItemProps events, RenderMeta meta, float baseline, int transDur, AnimationSpec colorAnim,
                             List<BoxDecorations.Shadow> shadows, int run, int wm) {
@@ -60,7 +58,7 @@ final class TextRunPainter {
      * 右、{@code sideways-lr} は左）から。正立させる字は回さず、行の太さの中央に置いて字の箱を縦の送りの中央に寄せる。字は行の左
      * （上。{@code sideways-lr} は下）から並べ、各片の送りは書体で測って矩形の長さに合うよう等倍して配る。
      */
-    private void addVerticalTextRuns(OpList elements, SceneLayer box, io.github.bulixengine.core.css.ComputedStyle effStyle,
+    private void addVerticalTextRuns(OpList elements, BoxPaint box, io.github.bulixengine.core.css.ComputedStyle effStyle,
                                      String id, float x, float y, float w, float h, String text,
                                      int color, int bgColor, ItemProps events, RenderMeta meta, float baseline,
                                      int transDur, AnimationSpec colorAnim, List<BoxDecorations.Shadow> shadows, int wm) {
@@ -122,7 +120,7 @@ final class TextRunPainter {
         }
     }
 
-    private void emitTextRun(OpList elements, SceneLayer box, io.github.bulixengine.core.css.ComputedStyle effStyle,
+    private void emitTextRun(OpList elements, BoxPaint box, io.github.bulixengine.core.css.ComputedStyle effStyle,
                              String id, float x, float y, float w, float h, String text, int color, int bgColor,
                              ItemProps events, RenderMeta meta, float baseline, int transDur, AnimationSpec colorAnim,
                              List<BoxDecorations.Shadow> shadows, float rot, int run) {
@@ -201,10 +199,10 @@ final class TextRunPainter {
      * 文字の箱 {@code box} の断片（{@link SceneRun}）を文字の項目にする。断片の座標は原点の節からなので、原点の節の左上 {@code (opX, opY)} を
      * 足す（層の記憶は 0。M3b-4a からその命令に {@link io.github.bulixengine.core.paint.scene.DrawOps#BASE_ORIGIN_PARENT} の印を付ける）。
      */
-    void drawTextNodeElement(OpList elements, SceneLayer box, float opX, float opY, String id, int color, int bgColor,
+    void drawTextNodeElement(OpList elements, BoxPaint box, float opX, float opY, String id, int color, int bgColor,
                              ClipRect normalizedClip, float fontHVal, float ox, float oy, ItemProps partsEvents,
                              int transDur, AnimationSpec colorAnim) {
-        io.github.bulixengine.core.paint.scene.DrawOps runs = elements.runsOf(box);
+        io.github.bulixengine.core.paint.scene.DrawOps runs = box.runs;
         if (runs.runCount() == 0) return;
         ItemProps baseTextEvents = null;
         List<BoxDecorations.Shadow> baseTextShadows = null;

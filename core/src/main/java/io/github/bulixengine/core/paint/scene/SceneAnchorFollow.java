@@ -57,7 +57,7 @@ public final class SceneAnchorFollow {
     }
 
     private static boolean anchoredIn(SceneLayer layer) {
-        if (layer.follow != null && layer.follow.anchored()) return true;
+        if (layer.follow() != null && layer.follow().anchored()) return true;
         for (SceneChunk c : layer.children.chunks) {
             if (!c.anchoredBelow) continue;
             for (SceneLayer child : c.layers) if (child.anchoredBelow() && anchoredIn(child)) return true;
@@ -73,7 +73,7 @@ public final class SceneAnchorFollow {
 
     private static void collectLayer(SceneLayer layer, List<SceneLayer> out, boolean anchoredOnly) {
         if (!layer.anchoredBelow()) return;
-        if (layer.follow != null && (!anchoredOnly || layer.follow.anchored())) out.add(layer);
+        if (layer.follow() != null && (!anchoredOnly || layer.follow().anchored())) out.add(layer);
         for (SceneChunk c : layer.children.chunks) {
             if (!c.anchoredBelow) continue;
             for (SceneLayer child : c.layers) collectLayer(child, out, anchoredOnly);
@@ -90,7 +90,7 @@ public final class SceneAnchorFollow {
         collectLayer(scene.root, nodes, false);
         Set<HtmlNode> out = Collections.newSetFromMap(new IdentityHashMap<>());
         for (SceneLayer n : nodes) {
-            if (n.follow.x() || n.follow.y()) Collections.addAll(out, n.follow.followed());
+            if (n.follow().x() || n.follow().y()) Collections.addAll(out, n.follow().followed());
         }
         return out;
     }

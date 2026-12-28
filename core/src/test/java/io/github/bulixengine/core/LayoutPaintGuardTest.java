@@ -180,6 +180,21 @@ class LayoutPaintGuardTest {
                 BoundaryGuards.measure(BoundaryGuards.Guard.VIEW_SIZE, dir)));
     }
 
+    /**
+     * 描画は層の控え（箱・断片・スタイルへの参照）を引かない（M9-9C・原則 12）: 層が解いて持つ値だけを読む。以前は描画と入力の 16 の型が
+     * {@code SceneLayer.style} を読み返し、層が前の段への参照と写しを持ち続けていた。
+     */
+    @Test
+    void paintingDoesNotReadLayerSources() throws IOException {
+        assertBoundary(BoundaryGuards.Guard.LAYER_SOURCE, "描画が層の控えを引いている（値は SceneLayerProps が解いて層か LayerGroup に持たせる）");
+    }
+
+    /** 当たり判定と入力への答えは、控えからスタイルを引いて値の意味を解かない（M9-9C。{@code LayerSource} が解いた答えを読む）。 */
+    @Test
+    void inputReadsAnswersInsteadOfStyles() throws IOException {
+        assertBoundary(BoundaryGuards.Guard.LAYER_STYLE, "当たり判定・入力が控えの箱・スタイルを引いている（LayerSource に答えの口を足す）");
+    }
+
     /** 型の参照の番人は局所の名前・メソッド参照・org.w3c.dom の口を持ち主の型で数え（節の番号と鍵も。M9-3D）、値の読みでない口は数えない。 */
     @Test
     void classGuardsCountMembersByOwnerType() throws IOException {
@@ -193,6 +208,8 @@ class LayoutPaintGuardTest {
         assertEquals(List.of("LengthUnits#px"), BoundaryGuards.Guard.CSS_HELPER.members(refs));
         assertEquals(Set.of("LengthUnits#px", "UnitBasis#of"), Set.copyOf(BoundaryGuards.Guard.UNIT_RESOLVE.members(refs)));
         assertEquals(Set.of("BoxGeomStyle#paddingLeft", "StyleFacts#lineHeightValue"), Set.copyOf(BoundaryGuards.Guard.USED_EDGES.members(refs)));
+        assertEquals(List.of("SceneLayer#source", "LayerSource#box"), BoundaryGuards.Guard.LAYER_SOURCE.members(refs));
+        assertEquals(List.of("LayerSource#box"), BoundaryGuards.Guard.LAYER_STYLE.members(refs));
         assertEquals(Set.of("String#trim", "String#startsWith", "String#split", "Float#parseFloat"),
                 Set.copyOf(BoundaryGuards.Guard.CSS_STRING_PARSE.members(refs)), "並びの replaceAll・自分の型の matches・字を探す indexOf は数えない");
     }

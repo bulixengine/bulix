@@ -77,7 +77,7 @@ final class EditOverlay implements SceneLines.Visitor {
 
     @Override
     public boolean enter(SceneLocation at) {
-        BoxNode b = at.layer().box;
+        BoxNode b = at.layer().source().box;
         if (b == null || at.anonymous()) return true;
         if (EditLines.generated(b)) return false;
         if (b.node == lines.text.host() || !EditBlock.isAtom(b)) return true;

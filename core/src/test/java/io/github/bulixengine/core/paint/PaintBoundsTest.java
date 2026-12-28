@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.paint;
 
+import io.github.bulixengine.core.paint.scene.BoxPaint;
 import io.github.bulixengine.common.document.DocumentLoader;
 import io.github.bulixengine.common.view.FrameRender;
 import io.github.bulixengine.common.host.TestItems;
@@ -38,7 +39,7 @@ class PaintBoundsTest {
         PlacedLayer pb = find(top, "b", scene), po = find(top, "o", scene);
         assertNotNull(pb);
         assertNotNull(po);
-        SceneLayer sb = pb.layer, so = po.layer;
+        BoxPaint sb = BoxPaint.of(pb.layer), so = BoxPaint.of(po.layer);
 
         float bx0 = pb.x, by0 = pb.y, bw0 = sb.w, bh0 = sb.h;
         float bpL0 = sb.pL(), bbT0 = sb.bT();
@@ -119,7 +120,7 @@ class PaintBoundsTest {
     }
 
     private static PlacedLayer find(PlacedLayer p, String id, io.github.bulixengine.core.paint.scene.DisplayScene scene) {
-        if (p.layer.node != null && id.equals(p.layer.node.getId())) return p;
+        if (p.layer.node() != null && id.equals(p.layer.node().getId())) return p;
         var dyn = io.github.bulixengine.core.paint.scene.PropertyTrees.of(null, scene.root.w, scene.root.h);
         var sc = p.layer.children;
         for (int k = 0; k < sc.chunks.length; k++) {

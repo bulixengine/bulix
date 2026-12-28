@@ -54,11 +54,6 @@ public final class MotionFrame {
         return StackingMotion.keyOf(b);
     }
 
-    /** シーンの層 {@code l} の鍵（{@link #keyOf(BoxNode)}。箱を持たない層は 0）。 */
-    public static int keyOf(SceneLayer l) {
-        return l != null && l.box != null ? keyOf(l.box) : 0;
-    }
-
     /** 鍵 {@code key} の（疑似要素なら持ち主の）節の番号。 */
     public static int handleOf(int key) {
         return StackingMotion.handleOf(key);

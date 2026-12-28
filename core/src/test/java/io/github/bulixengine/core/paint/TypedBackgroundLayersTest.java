@@ -102,8 +102,8 @@ class TypedBackgroundLayersTest {
                 + "<div id=m style='mask-image:linear-gradient(red, blue);mask-mode:LUMINANCE, alpha;mask-clip:content-box'></div>"
                 + "<div id=n></div>", 200, 100);
         ComputedStyle t = find(root, "t").style(), m = find(root, "m").style(), n = find(root, "n").style();
-        assertTrue(BoxDecorations.clipsText(t));
-        assertFalse(BoxDecorations.clipsText(n));
+        assertTrue(find(root, "t").layer.clipsBackgroundToText());
+        assertFalse(find(root, "n").layer.clipsBackgroundToText());
         assertEquals(LayerBoxes.Box.TEXT, BoxDecorations.colorClip(t), "背景色は最後の層の箱");
         assertEquals(LayerBoxes.Box.BORDER_BOX, BoxDecorations.colorClip(n));
         VisualStyle v = m.typed().visual;

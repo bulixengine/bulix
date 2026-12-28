@@ -58,12 +58,12 @@ class LayerizationTest {
 
     private static List<String> ids(StandaloneHost v, Layerization l) {
         List<String> out = new ArrayList<>();
-        for (int i = 0; i < l.size(); i++) out.add(l.layer(i).node.getAttribute("id"));
+        for (int i = 0; i < l.size(); i++) out.add(l.layer(i).node().getAttribute("id"));
         return out;
     }
 
     private static int indexOf(StandaloneHost v, Layerization l, String id) {
-        for (int i = 0; i < l.size(); i++) if (id.equals(l.layer(i).node.getAttribute("id"))) return i;
+        for (int i = 0; i < l.size(); i++) if (id.equals(l.layer(i).node().getAttribute("id"))) return i;
         return -1;
     }
 

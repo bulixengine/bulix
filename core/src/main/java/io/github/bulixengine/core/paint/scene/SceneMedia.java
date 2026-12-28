@@ -33,7 +33,7 @@ public final class SceneMedia {
 
     private static void read(SceneLayer layer, DrawOps.Cursor c, List<SceneVideo> out) {
         DrawOps ops = layer.ops();
-        if (layer.node == null || ops == null || ops.count() == 0 || !(layer.def.mediaPlayer() || layer.def.role() == ElementRole.IMG)) return;
+        if (layer.node() == null || ops == null || ops.count() == 0 || !(layer.def().mediaPlayer() || layer.def().role() == ElementRole.IMG)) return;
         c.reset(ops);
         while (c.next()) {
             if (c.type() != ElementType.VIDEO || c.text() == null) continue;

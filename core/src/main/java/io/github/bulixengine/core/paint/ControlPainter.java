@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.paint;
 
+import io.github.bulixengine.core.paint.scene.SceneLayer;
 import io.github.bulixengine.core.dom.element.ControlKind;
 import io.github.bulixengine.core.dom.element.ElementRole;
-import io.github.bulixengine.core.paint.scene.SceneLayer;
+import io.github.bulixengine.core.paint.scene.BoxPaint;
 import io.github.bulixengine.core.css.TextOverflow;
 import io.github.bulixengine.core.css.model.AnimationSpec;
-import io.github.bulixengine.core.dom.element.CustomElementPainter;
 import io.github.bulixengine.core.raster.svg.SvgSnapshot;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.model.AnimationSpec;
@@ -19,7 +19,6 @@ import io.github.bulixengine.core.paint.model.TextBlock;
 import io.github.bulixengine.core.paint.model.TextProps;
 
 import java.util.List;
-import java.util.Locale;
 import io.github.bulixengine.core.raster.svg.SvgImage;
 import io.github.bulixengine.core.paint.model.*;
 import static io.github.bulixengine.core.paint.PaintSupport.addElement;
@@ -41,7 +40,7 @@ final class ControlPainter {
      * 場面（3D のビューポート・ホストと拡張の置換要素）の中身。箱の背景・枠は呼び手が既定の箱と同じ形で先に描き（画像と同じ）、中身の項目は
      * 内容の箱（padding の内側）に背景色を持たずに置く（M6f-5C。以前は枠と背景をここで描き、背景と中身が padding の上まで広がった）。
      */
-    void drawSceneElement(OpList elements, SceneLayer box, String id, int color, int fallbackRadius, ItemProps partsEvents,
+    void drawSceneElement(OpList elements, BoxPaint box, String id, int color, int fallbackRadius, ItemProps partsEvents,
                           BorderSpec border, RenderMeta innerMeta, int transDur, AnimationSpec colorBgAnim) {
         float innerX = decor.bounds.px() + border.bwLeft() + box.pL();
         float innerY = decor.bounds.py() + border.bwTop() + box.pT();
@@ -57,8 +56,8 @@ final class ControlPainter {
         // 描き手は要素が持つ物の参照（箱の写し。目印の core.dom.element.HostDrawer）で、描く口（SceneDrawer）を描画の層へ渡す
         io.github.bulixengine.core.box.ReplacedInput replaced = box.replaced();
         var drawer = replaced != null && replaced.drawer() instanceof io.github.bulixengine.core.paint.model.SceneDrawer d ? d : null;
-        ItemProps sceneEvents = partsEvents.copy().content(box.def.role() == ElementRole.SCENE ? new WorldContent(box.nodeId)
-                : drawer != null ? new io.github.bulixengine.core.paint.model.DrawnSceneContent(box.nodeId, box.authorId(), box.values().attrs(), drawer)
+        ItemProps sceneEvents = partsEvents.copy().content(box.def.role() == ElementRole.SCENE ? new WorldContent(box.nodeId())
+                : drawer != null ? new io.github.bulixengine.core.paint.model.DrawnSceneContent(box.nodeId(), box.authorId(), box.values().attrs(), drawer)
                 : null);
         long sceneKey = PaintSupport.partKey(box, PaintKeys.PART_SCENE);
         addElement(elements, ElementType.SCENE, innerX, innerY, innerW, innerH, id, color, 0, sceneEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, sceneKey);
@@ -68,7 +67,7 @@ final class ControlPainter {
      * 画像・動画の中身（箱の背景・枠は呼び手が既定の箱と同じ形で先に描く。{@code BoxDecorationPainter#drawDefaultBlockElement}）。中身の項目は
      * 背景色を持たない: 以前は箱の背景色を中身の項目に載せ、背景が枠の内側だけに塗られ、{@code background-image} は描かれなかった。
      */
-    void drawMediaElement(OpList elements, SceneLayer box, int color, int fallbackRadius, ItemProps partsEvents, BorderSpec border,
+    void drawMediaElement(OpList elements, BoxPaint box, int color, int fallbackRadius, ItemProps partsEvents, BorderSpec border,
                           RenderMeta innerMeta, int transDur, AnimationSpec colorBgAnim) {
         Style st = box.style.typed();
         // 中身の出どころは箱の組み立てが 1 度だけ選んだ値（img の srcset の候補・ホストの解決。寸法と透過の当たり判定も同じ値。M9-3B ②）。
@@ -126,14 +125,14 @@ final class ControlPainter {
     }
 
     /** 枠の内側の角 {@code c} から padding を引いた内容の箱の角（横は左右、縦は上下の padding。CSS Backgrounds 3 §5.2）。 */
-    private static Corners contentRadii(Corners c, SceneLayer box) {
+    private static Corners contentRadii(Corners c, BoxPaint box) {
         return Corners.ofEllipses(
                 new int[]{Math.round(c.topLeft() - box.pL()), Math.round(c.topRight() - box.pR()), Math.round(c.bottomRight() - box.pR()), Math.round(c.bottomLeft() - box.pL())},
                 new int[]{Math.round(c.topLeftV() - box.pT()), Math.round(c.topRightV() - box.pT()), Math.round(c.bottomRightV() - box.pB()), Math.round(c.bottomLeftV() - box.pB())});
     }
 
     /** インライン {@code <svg>}。内容は SVG の木から描く画素にして、画像と同じ経路で置く。 */
-    void drawSvgElement(OpList elements, SceneLayer box, String id, int color, int bgColor, int fallbackRadius,
+    void drawSvgElement(OpList elements, BoxPaint box, String id, int color, int bgColor, int fallbackRadius,
                         ItemProps partsEvents, ItemProps passiveBorderEvents,
                         BorderSpec border, RenderMeta baseMeta, RenderMeta innerMeta, float rOff,
                         int transDur, AnimationSpec colorBgAnim) {
@@ -149,7 +148,7 @@ final class ControlPainter {
                 raster == null ? partsEvents : partsEvents.copy().content(raster), fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, svgKey);
     }
 
-    void drawCanvasElement(OpList elements, SceneLayer box, String id, int color, int bgColor, int fallbackRadius,
+    void drawCanvasElement(OpList elements, BoxPaint box, String id, int color, int bgColor, int fallbackRadius,
                                    ItemProps partsEvents, ItemProps passiveBorderEvents,
                                    BorderSpec border, RenderMeta baseMeta, RenderMeta innerMeta, float rOff,
                                    int transDur, AnimationSpec colorBgAnim) {
@@ -170,7 +169,7 @@ final class ControlPainter {
         addElement(elements, ElementType.CANVAS, fitMode, innerX, innerY, innerW, innerH, id, color, bgColor, canvasEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, canvasKey);
     }
 
-    void drawSelectElement(OpList elements, SceneLayer box, String id, int color, int bgColor, int fallbackRadius,
+    void drawSelectElement(OpList elements, BoxPaint box, String id, int color, int bgColor, int fallbackRadius,
                                    ItemProps partsEvents, ItemProps passiveBorderEvents,
                                    BorderSpec border, RenderMeta baseMeta, RenderMeta innerMeta, float rOff,
                                    int transDur, AnimationSpec colorBgAnim) {
@@ -196,7 +195,7 @@ final class ControlPainter {
     /** {@code ::placeholder} に色の規則が無いときの文字色。 */
     static final int DEFAULT_PLACEHOLDER_COLOR = 0xFFAAAAAA;
 
-    void drawInputElement(OpList elements, SceneLayer box, String id, int color, int bgColor, int fallbackRadius, float fontHVal,
+    void drawInputElement(OpList elements, BoxPaint box, String id, int color, int bgColor, int fallbackRadius, float fontHVal,
                                   ItemProps partsEvents, ItemProps passiveBorderEvents,
                                   BorderSpec border, RenderMeta baseMeta, RenderMeta innerMeta, float rOff,
                                   int transDur, AnimationSpec colorBgAnim) {
@@ -247,7 +246,7 @@ final class ControlPainter {
     }
 
     /** 1 行の入力欄: 背景の矩形と欄の文字（{@link TextBlock#FIELD}）の 1 項目と、枠。 */
-    void drawBorderedControl(OpList elements, String id, SceneLayer box,
+    void drawBorderedControl(OpList elements, String id, BoxPaint box,
                                      float innerX, float innerY, float innerW, float innerH, String text, int color, int bgColor, int fallbackRadius,
                                      ItemProps fieldEvents, ItemProps passiveBorderEvents,
                                      BorderSpec border, RenderMeta baseMeta, RenderMeta innerMeta, float rOff,
@@ -263,7 +262,7 @@ final class ControlPainter {
     }
 
     /** {@code accent-color}（部品の強調色。{@link NativeControls} が読む）。auto（UA の既定）なら null。 */
-    static Integer accentColor(SceneLayer box, int textColor) {
+    static Integer accentColor(BoxPaint box, int textColor) {
         Style st = box.style.typed();
         return st.hasAccentColor() ? st.accentColor(textColor) : null;
     }
@@ -282,12 +281,12 @@ final class ControlPainter {
      * 下げた矩形で描くために、描く間だけ箱の y と高さを差し替える（背景・画像・内側の影・枠線の描き方は
      * どれも箱の矩形を読むので、普通の箱と同じ道を通す）。
      */
-    void drawFieldsetElement(OpList elements, SceneLayer box, String id, int color, int bgColor, int fallbackRadius,
+    void drawFieldsetElement(OpList elements, BoxPaint box, String id, int color, int bgColor, int fallbackRadius,
                                      Corners radii, ClipRect normalizedClip, float fontHVal, float ox, float oy,
                                      ItemProps partsEvents, ItemProps passiveBorderEvents,
                                      BorderSpec border, RenderMeta baseMeta, float rOff,
                                      int transDur, AnimationSpec colorBgAnim, List<BoxDecorations.Shadow> shadows) {
-        SceneLayer legend = PaintSupport.renderedLegend(box, null);
+        SceneLayer legend = PaintSupport.renderedLegend(box.children, null);
         float shift = legend == null ? 0 : Math.max(0, (legend.h - box.bT()) / 2);
         decor.withBounds(box, decor.bounds.px(), decor.bounds.py() + shift, box.w, Math.max(0, box.h - shift), false,
                 () -> decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy,
@@ -295,7 +294,7 @@ final class ControlPainter {
     }
 
     /** 箱の {@code object-position} を解いた置き場所（M9-3B ②）。 */
-    private ObjectPosition objectPosition(SceneLayer box) {
+    private ObjectPosition objectPosition(BoxPaint box) {
         return ObjectPosition.of(box.style.typed().visual.objectPosition);
     }
 }

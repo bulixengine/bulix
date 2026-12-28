@@ -71,7 +71,7 @@ class ScenePanelLayoutTest {
         assertTrue(TestItems.of(v).stream().noneMatch(i -> i.id().equals("a") || i.id().startsWith("k")), "2D の項目に出ない");
         assertEquals("s", v.hitTest(210, 110).baseId());
         assertNull(v.hitTest(300, 250), "窓の外では板に当たらない");
-        assertEquals(480f, v.scene().root.scrollHeight, "文書のスクロールできる範囲も広げない");
+        assertEquals(480f, v.scene().root.scrollHeight(), "文書のスクロールできる範囲も広げない");
     }
 
     /** 長い文書の下の窓でも、文書を送っても、板の中身は全て組まれ、位置も変わらない（2D の位置の窓で間引かない）。 */

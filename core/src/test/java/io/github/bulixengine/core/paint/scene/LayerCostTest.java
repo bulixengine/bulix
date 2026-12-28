@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.core.css.ImageLayers;
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
@@ -51,7 +50,7 @@ class LayerCostTest {
         float[] under = new float[LayerCost.INPUTS];
         float area = LayerCost.still(new LayerCost.Meter(), b.scene(), moving(all), under);
         assertEquals(CPU.of(LayerCost.SOLID), CPU.density(under, area), "動く層を除けば何も無い面");
-        for (int i = 0; i < all.size(); i++) assertEquals(has(kept, all.layer(i).node.getAttribute("id")), all.worth(CPU, i), "値打ちのある層だけを残す");
+        for (int i = 0; i < all.size(); i++) assertEquals(has(kept, all.layer(i).node().getAttribute("id")), all.worth(CPU, i), "値打ちのある層だけを残す");
         // 保つ層だけの層割りは、その中で全部が値打ちを持ち、同じ実体を返す（決め直さない）。同じ重みなら同じ実体
         assertSame(kept, kept.promoted(CPU));
         assertSame(kept, all.promoted(CPU));
@@ -73,11 +72,35 @@ class LayerCostTest {
     void theDecisionDependsOnlyOnTheScene() {
         Layerization a = layers(MOVERS).promoted(CPU), b = layers(MOVERS).promoted(CPU);
         assertEquals(a.size(), b.size());
-        for (int i = 0; i < a.size(); i++) assertEquals(a.layer(i).node.getAttribute("id"), b.layer(i).node.getAttribute("id"));
-        assertEquals(CPU.of(LayerCost.SOLID), LayerCost.background(null, 0xFF000000, CPU));
-        assertEquals(0f, LayerCost.background(ImageLayers.parse("none"), 0, CPU));
-        assertEquals(CPU.of(LayerCost.LINEAR) + CPU.of(LayerCost.CONIC),
-                LayerCost.background(ImageLayers.parse("linear-gradient(red,blue), conic-gradient(red,blue)"), 0xFF000000, CPU), 1e-6f);
+        for (int i = 0; i < a.size(); i++) assertEquals(a.layer(i).node().getAttribute("id"), b.layer(i).node().getAttribute("id"));
+    }
+
+    /**
+     * 見積もりの入力は、層の描画命令から種類ごとに読む（M9-9C。以前は層の持つスタイルの宣言から読んだ）: 塗らない背景は数えず、重ねた背景は種類ごとに
+     * 足し、影は外へぼかした分も数える。
+     */
+    @Test
+    void theInputsComeFromTheDrawOps() {
+        float area = 100f * 40f;
+        assertEquals(area, input("background:#36c")[LayerCost.SOLID], 1f);
+        assertEquals(0f, input("background:none")[LayerCost.SOLID], 1f, "何も塗らない箱");
+        float[] mixed = input("background:LINEAR-GRADIENT(red,blue),repeating-radial-gradient(red,blue 5px),radial-gradient(red,blue),conic-gradient(red,blue) #000");
+        assertEquals(area, mixed[LayerCost.LINEAR], 1f, "大文字の勾配も線形");
+        assertEquals(2 * area, mixed[LayerCost.RADIAL], 1f, "複数の層は種類ごとに足す");
+        assertEquals(area, mixed[LayerCost.CONIC], 1f);
+        assertEquals(area, mixed[LayerCost.SOLID], 1f, "勾配の下の背景色");
+        assertEquals(0f, mixed[LayerCost.SHADOW]);
+        assertTrue(input("background:#36c;box-shadow:0 0 10px #000")[LayerCost.SHADOW] > area, "影はぼかしの余白も描く");
+        assertEquals(2f * (100f + 40f) * 2f, input("border:2px solid #000;border-radius:6px;box-sizing:border-box")[LayerCost.SOLID], 1f, "枠は枠の領域だけ");
+    }
+
+    private static float[] input(String style) {
+        try (StandaloneHost v = host("<style>body{margin:0}</style><div id=a style='width:100px;height:40px;" + style + "'></div>")) {
+            float[] in = new float[LayerCost.INPUTS];
+            SceneLayer a = v.ui().scene().nodeLayers().stream().filter(l -> "a".equals(l.source().authorId())).findFirst().orElseThrow();
+            LayerCost.subtree(new LayerCost.Meter(), a, in, 0);
+            return in;
+        }
     }
 
     /**
@@ -112,7 +135,7 @@ class LayerCostTest {
 
     private static String ids(Layerization l) {
         StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < l.size(); i++) sb.append(l.layer(i).node.getAttribute("id")).append(' ');
+        for (int i = 0; i < l.size(); i++) sb.append(l.layer(i).node().getAttribute("id")).append(' ');
         return sb.toString();
     }
 
@@ -143,19 +166,19 @@ class LayerCostTest {
             SceneLayer x = l.layer(i);
             float[] in = new float[LayerCost.INPUTS];
             LayerCost.subtree(new LayerCost.Meter(), x, in, 0);
-            sb.append(x.node.getAttribute("id")).append(" raster=").append(CPU.cost(in, 0))
+            sb.append(x.node().getAttribute("id")).append(" raster=").append(CPU.cost(in, 0))
                     .append(" composite=").append(CPU.composite(LayerCost.compositeArea(x))).append("; ");
         }
         return sb.toString();
     }
 
     private static int divisor(Layerization l, String id, double k) {
-        for (int i = 0; i < l.size(); i++) if (id.equals(l.layer(i).node.getAttribute("id"))) return Layerization.blurDivisor(l.layer(i), k);
+        for (int i = 0; i < l.size(); i++) if (id.equals(l.layer(i).node().getAttribute("id"))) return Layerization.blurDivisor(l.layer(i), k);
         throw new AssertionError("層が無い: " + id);
     }
 
     private static boolean has(Layerization l, String id) {
-        for (int i = 0; i < l.size(); i++) if (id.equals(l.layer(i).node.getAttribute("id"))) return true;
+        for (int i = 0; i < l.size(); i++) if (id.equals(l.layer(i).node().getAttribute("id"))) return true;
         return false;
     }
 

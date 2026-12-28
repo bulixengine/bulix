@@ -101,10 +101,9 @@ public final class LayerDamage {
      */
     static boolean sameContent(SceneLayer a, SceneLayer b) {
         if (a == b) return true;
-        if (a.x != b.x || a.y != b.y || a.w != b.w || a.h != b.h || a.clip != null || b.clip != null || a.style == null || b.style == null) return false;
-        if (!sameChunks(a.children, b.children) || !sameEffects(a.effects, b.effects)) return false;
-        if (!LayerFrames.sameClip(a.corners, b.corners)) return false; // 子を切る内側の角丸（自分を描かない層でも中身が変わる。M9-1 ⑥）
-        if (a.ops().isEmpty() && a.hasSelf()) return false; // 命令を持たない（毎フレーム作る）層は比べない
+        if (a.x != b.x || a.y != b.y || a.w != b.w || a.h != b.h || a.clip() != null || b.clip() != null) return false;
+        if (!sameChunks(a.children, b.children) || !sameEffects(a.effects(), b.effects())) return false;
+        if (!LayerFrames.sameClip(a.corners(), b.corners())) return false; // 子を切る内側の角丸（自分を描かない層でも中身が変わる。M9-1 ⑥）
         return a.ops().samePaintIgnoringPose(b.ops()) && a.values() == b.values();
     }
 

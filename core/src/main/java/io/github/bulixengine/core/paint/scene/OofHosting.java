@@ -41,7 +41,7 @@ final class OofHosting {
             PlacedFragment p = f.oof[i];
             float[] r = frame.rect(p.x(), p.y(), p.frag().width, p.frag().height);
             SceneLayer placed = build(p, r[0], r[1], kidsIdx, flexGrid, blocksFloat, null);
-            if (SceneNodes.renderedLegend(b, p)) legend = placed.box;
+            if (SceneNodes.renderedLegend(b, p)) legend = placed.source().box;
             oofs.add(p.via(), placed, r[0], r[1]);
         }
         for (OofRoute r : hosted != null ? hosted : OofRoute.NONE) { // 包含ブロックが通した流れの外の層（M9-2 ①）
@@ -66,7 +66,7 @@ final class OofHosting {
             if (router.routedAway(i)) continue; // 道の上の層が置いた
             PlacedFragment p = f.oof[i];
             SceneLayer placed = build(p, p.x(), p.y(), kidsIdx, flexGrid, blocksFloat, null);
-            if (SceneNodes.renderedLegend(f.box, p)) legend = placed.box;
+            if (SceneNodes.renderedLegend(f.box, p)) legend = placed.source().box;
             oofs.add(p.via(), placed, placed.x, placed.y);
         }
         for (OofRoute r : hosted != null ? hosted : OofRoute.NONE) { // 包含ブロックが通した流れの外の層（M9-2 ①）
@@ -121,13 +121,7 @@ final class OofHosting {
         Edges m = p.margins();
         AnchorScroll follow = AnchorScroll.of(p.follow(), base); // 論理の追従の入力を物理の枠へ（M8-8 ⑤）
         if (m == null && follow == null) return placed;
-        UsedEdges edges = m == null ? placed.edges : placed.edges.withMargin(WritingModeConverter.physical(p.frag().space.writingMode, m));
-        StickyConstraint sticky = StickyConstraint.of(placed.style.typed(), edges);
-        return new SceneLayer(placed.x, placed.y, placed.w, placed.h,
-                placed.transform, placed.clip, placed.corners, placed.effects, sticky,
-                placed.ops(), placed.children, placed.box, placed.frag, placed.node, placed.style, placed.display,
-                edges, placed.tableBorders, placed.scrollWidth, placed.scrollHeight, placed.reach,
-                null, follow, placed.stackingKind, placed.zIndex,
-                placed.flags, placed.propagatedLayers, placed.routes, null);
+        UsedEdges edges = m == null ? placed.edges() : placed.edges().withMargin(WritingModeConverter.physical(p.frag().space.writingMode, m));
+        return placed.hosted(edges, StickyConstraint.of(placed.source().box.style, edges), follow);
     }
 }

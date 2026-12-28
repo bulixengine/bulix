@@ -2,6 +2,7 @@
 # 鍵 | 分類 | 理由。鍵は io/github/bulixengine/ からの相対パス#欄。型で安全な欄（volatile・Atomic・Concurrent* ほか）も載せる。
 # 分類: IMMUTABLE_TABLE / PURE_MEMO / PROCESS_RESOURCE / HOST_CONFIG / CONTEXT_SEAM / THREAD_SCOPE / LOCKED / DIAGNOSTIC / PENDING（要対処。0 でなければならない）。
 # ビュー（UiView）や描画器・文脈に閉じるべき状態は載せずに直す（M4-2 で補間の状態・診断の数・タイマーの番号・描画器の切り替えを直した）。M6 の「グローバルな可変の static 0」はこの表の分類で判定する
+core/box/Display.java#VALUES | IMMUTABLE_TABLE | 表示型の全ての組み合わせの値（M9-9C。箱に聞くたびに作り直さない）。静的初期化で作った不変の一覧（List.copyOf）
 core/box/Quotes.java#BY_LANGUAGE | IMMUTABLE_TABLE | 言語ごとの quotes: auto の引用符（M8-16）。静的初期化で作った不変の表
 core/css/ColorParser.java#NAMED_COLORS | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
 core/css/ComputedStyle.java#INITIALS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
@@ -96,3 +97,4 @@ core/paint/gpu/Scene3DPost.java#AT | IMMUTABLE_TABLE | uniform の欄の位置�
 core/scene3d/LinearColor.java#DECODE | IMMUTABLE_TABLE | sRGB と線形の換算の表（静的初期化で埋めた後は読むだけ）
 core/scene3d/LinearColor.java#EDGE | IMMUTABLE_TABLE | sRGB と線形の換算の表（静的初期化で埋めた後は読むだけ）
 core/scene3d/LinearColor.java#GUESS | IMMUTABLE_TABLE | sRGB と線形の換算の表（静的初期化で埋めた後は読むだけ）
+core/paint/scene/SceneLayer.java#KINDS | IMMUTABLE_TABLE | 層に 1 バイトで持つ重なりの種類から列挙へ戻す表（M9-9C）。静的初期化で作った後は読むだけ

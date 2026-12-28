@@ -68,6 +68,27 @@ class BackgroundClipTextTest {
         assertTrue(count(clip, GREEN) > 100, "字が描かれる");
     }
 
+    /** 色と画像の両方を文字の形で切る箱は、2 つを 1 枚の層に重ねてから 1 度だけ切る（別々に切ると字の縁が濃くなる。M9-9C）。 */
+    @Test
+    void aColorAndAnImageAreCutOnce() {
+        int[] both = render("<div style='font-size:40px;background:linear-gradient(green,green) green;" + CLIP + "'>Clip text</div>");
+        int[] ref = render("<div style='font-size:40px;color:green'>Clip text</div>");
+        assertEquals(0, differing(both, ref), "字の縁を 2 度塗った");
+    }
+
+    /** 背景色が動く間も、動く色は文字の形にだけ現れる。 */
+    @Test
+    void aMovingColorStaysInsideTheText() {
+        String html = "<style>html{background:#fff}html,body{margin:0}@keyframes k{from{background-color:#00f}to{background-color:#008000}}</style>"
+                + "<div style='width:200px;height:100px;font-size:40px;background-color:#008000;animation:k 4s linear;" + CLIP + "'>Clip text</div>";
+        try (StandaloneHost view = new StandaloneHost(html, W, H, FontResolver.FALLBACK); SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
+            view.frame(1000, cpu, true);
+            view.frame(3000, cpu, true);
+            assertEquals(WHITE, cpu.pixmap().pixels()[90 * W + 190], "文字の無い所に動く色が出た");
+            assertTrue(count(cpu.pixmap().pixels(), GREEN) == 0, "色が動いていない");
+        }
+    }
+
     /**
      * インラインの箱も、ずらして変形した祖先の下で同じ位置・同じ画素に描く（背景とマスクの文字が同じ親の錨・原点）。背景の領域は断片の枠の箱で、
      * そこからはみ出す字の部分は塗らない（枠の箱と字の形の交わり）ので、上下の padding で字を収める。

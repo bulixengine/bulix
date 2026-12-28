@@ -41,7 +41,7 @@ public final class SceneLines {
         /** 行を並べる内容の箱の、行内方向の大きさ。 */
         public float inlineSize() {
             SceneLayer l = box.layer();
-            return WritingModes.isVertical(l.frag.space.writingMode) ? l.h - l.bT() - l.bB() - l.pT() - l.pB() : l.w - l.bL() - l.bR() - l.pL() - l.pR();
+            return WritingModes.isVertical(l.source().frag.space.writingMode) ? l.h - l.bT() - l.bB() - l.pT() - l.pB() : l.w - l.bL() - l.bR() - l.pL() - l.pR();
         }
 
         /** 文書の座標の矩形 {@code r} が、行を切り取るスクロールの窓に見えているか。{@code from} の子と同じ窓の中なら、隠れていても数える。 */
@@ -63,7 +63,7 @@ public final class SceneLines {
 
         /** 行 {@code line} の左上から {@code (dx, dy)}（論理の軸）にある大きさ {@code (w, h)} の矩形 {x, y, w, h}（文書の座標）。 */
         public float[] rect(LineFragment line, float dx, float dy, float w, float h) {
-            LayoutFragment f = box.layer().frag;
+            LayoutFragment f = box.layer().source().frag;
             float[] r = WritingModeConverter.rect(f.space.writingMode, x + line.x() + dx, LayoutUnit.snap(y + line.y() + dy), w, h, f.width, f.height);
             r[0] += originX;
             r[1] += originY;
@@ -72,7 +72,7 @@ public final class SceneLines {
 
         /** 文書の座標の点の、行 {@code line} の左端からの行内方向の位置（{@link #rect} の逆）。 */
         public float inline(LineFragment line, float px, float py) {
-            LayoutFragment f = box.layer().frag;
+            LayoutFragment f = box.layer().source().frag;
             return WritingModeConverter.logicalX(f.space.writingMode, px - originX, py - originY, 0, 0, f.width, f.height) - x - line.x();
         }
     }
@@ -87,14 +87,14 @@ public final class SceneLines {
     /** 層 {@code box} 自身が持つ行の並び（文書の順。行を持たなければ空）。 */
     public static List<Block> of(SceneLocation box, PropertyTrees trees) {
         SceneLayer layer = box.layer();
-        LayoutFragment f = layer.frag;
+        LayoutFragment f = layer.source().frag;
         if (f == null || f.lines == null && f.flow == null) return List.of();
         float ox = layer.isText() ? box.x() : trees.scroll.childOriginX(layer, box.x(), box.originX());
         float oy = layer.isText() ? box.y() : trees.scroll.childOriginY(layer, box.y(), box.originY());
         List<Block> out = new ArrayList<>(1);
-        if (f.lines != null) out.add(new Block(box, f.lines, layer.box.firstLine() != null, f.insetLeft, f.insetTop, ox, oy));
+        if (f.lines != null) out.add(new Block(box, f.lines, layer.source().box.firstLine() != null, f.insetLeft, f.insetTop, ox, oy));
         if (f.flow != null) {
-            LayoutFragment first = layer.box.firstLine() != null ? f.flow.firstLines() : null;
+            LayoutFragment first = layer.source().box.firstLine() != null ? f.flow.firstLines() : null;
             f.flow.forEach((child, x, y) -> {
                 if (child.box == null && child.lines != null && child.lines.length > 0) {
                     out.add(new Block(box, child.lines, child == first, f.insetLeft + x, f.insetTop + y, ox, oy));

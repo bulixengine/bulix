@@ -96,10 +96,10 @@ class ManyChildrenTest {
             e.scrollIntoView();
             v.frame(1032, be, true);
             v.frame(1048, be, true);
-            var layers = v.ui().scene().nodeLayers().stream().filter(l -> l.node == e).toList();
+            var layers = v.ui().scene().nodeLayers().stream().filter(l -> l.node() == e).toList();
             if (layers.isEmpty()) return where + "スクロールしても層が無い";
             for (var l : layers) {
-                String color = l.style.typed().cssomProperty("background-color");
+                String color = l.source().style().cssomProperty("background-color");
                 if (!"rgb(255, 0, 0)".equals(color)) return where + "スクロールした後の色が " + color;
             }
             return null;

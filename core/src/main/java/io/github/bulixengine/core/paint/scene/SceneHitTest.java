@@ -176,7 +176,7 @@ public final class SceneHitTest {
     private static SceneHit hitRoot(DisplayScene scene, double px, double py, HitScratch s) {
         SceneLayer root = scene.root;
         s.ask(scene, px, py);
-        if (root.def.role() == io.github.bulixengine.core.dom.element.ElementRole.SCENE_PANEL) { // 3D の板の中（P6c。描く側と同じく重ねの文脈）
+        if (root.def().role() == io.github.bulixengine.core.dom.element.ElementRole.SCENE_PANEL) { // 3D の板の中（P6c。描く側と同じく重ねの文脈）
             return hitStacking(root, 0f, 0f, 0f, 0f, 0f, 0f, s.dyn.viewportW(), s.dyn.viewportH(), px, py, s);
         }
         toLayerSpace(root, 0f, 0f, px, py, s);
@@ -335,7 +335,7 @@ public final class SceneHitTest {
             if ((chunk.propagatedLayers & mask) == 0) continue;
             float chx = sc.chunkX[k], chy = sc.chunkY[k];
             for (SceneLayer child : chunk.layers) {
-                if ((child.propagatedLayers & mask) == 0) continue;
+                if ((child.propagatedLayers() & mask) == 0) continue;
                 boolean ci = s.insideOf(child);
                 if (!hoistOnly && !ci && !child.passesOof() && child != s.barsSlot) continue; // 受ける切り抜きの外（中を通る層も無い）
                 s.scroll.place(container, cx, cy, cox, coy, portX, portY, portW, portH, chx, chy, child, s.bases, s.res3);
@@ -351,9 +351,9 @@ public final class SceneHitTest {
                                       float portX, float portY, float portW, float portH,
                                       double cpx, double cpy, int mask, HitScratch s) {
         boolean hoistOnly = mask == SceneLayer.LAYER_HOIST;
-        if (child.stackingKind == StackingKind.STACKING) {
+        if (child.stackingKind() == StackingKind.STACKING) {
             boolean topLayer = child.isTopLayer();
-            int z = child.zIndex;
+            int z = child.zIndex();
             boolean matches = topLayer ? (mask & SceneLayer.LAYER_HOIST) != 0
                     : z < 0 ? (mask & SceneLayer.LAYER_NEG) != 0
                     : z > 0 && (mask & SceneLayer.LAYER_POSZ) != 0;
@@ -411,7 +411,7 @@ public final class SceneHitTest {
         if (n == 0 || (sc.propagatedLayers & mask) == 0) return null;
         boolean cull = s.ctx.allowCull && container.isOrigin() && !s.noCull;
         // 根の子は数が少なく、ビューポートに留まる fixed の層（スクロールを引かない位置。ScrollTree#place）を含みうるので、並びを 1 つずつ見る（M8-23 ④）
-        boolean root = container.stackingKind == StackingKind.ROOT;
+        boolean root = container.stackingKind() == StackingKind.ROOT;
         double relX = cpx - cox, relY = cpy - coy;
         if (!cull || root || !sc.monotonicY || s.moving.contains(container)) { // 曲線を持つ節を含む並びは全部のチャンクを見る（M3b-4.26・M3d-7）
             for (int k = n - 1; k >= 0; k--) {
@@ -460,7 +460,7 @@ public final class SceneHitTest {
         SceneLayer[] ls = c.layers;
         for (int i = ls.length - 1; i >= 0; i--) {
             SceneLayer child = ls[i];
-            if ((child.propagatedLayers & mask) == 0) continue;
+            if ((child.propagatedLayers() & mask) == 0) continue;
             SceneHit h = null;
             boolean ci = s.insideOf(child);
             boolean pinned = ViewportContent.pinned(container, container, child); // 根の子の留まる層はスクロールを引かない位置にある
@@ -538,7 +538,7 @@ public final class SceneHitTest {
     private static SceneHit hitBlockChild(SceneLayer child, float lx, float ly, float cox, float coy,
                                           float portX, float portY, float portW, float portH,
                                           double cpx, double cpy, HitScratch s) {
-        StackingKind k = child.stackingKind;
+        StackingKind k = child.stackingKind();
         if (k == StackingKind.BLOCK) {
             toLayerSpace(child, lx, ly, cpx, cpy, s);
             double lpx = s.ptX, lpy = s.ptY;
@@ -569,7 +569,7 @@ public final class SceneHitTest {
     private static SceneHit hitFloatChild(SceneLayer child, float lx, float ly, float cox, float coy,
                                           float portX, float portY, float portW, float portH,
                                           double cpx, double cpy, HitScratch s) {
-        StackingKind k = child.stackingKind;
+        StackingKind k = child.stackingKind();
         if (k == StackingKind.FLOAT) {
             return hitPlain(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
         }
@@ -593,7 +593,7 @@ public final class SceneHitTest {
     private static SceneHit hitInlineChild(SceneLayer child, float lx, float ly, float cox, float coy,
                                            float portX, float portY, float portW, float portH,
                                            double cpx, double cpy, HitScratch s) {
-        StackingKind k = child.stackingKind;
+        StackingKind k = child.stackingKind();
         if (k == StackingKind.ATOMIC) {
             return hitPlain(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
         }
@@ -627,9 +627,9 @@ public final class SceneHitTest {
     private static SceneHit hitPos0Child(SceneLayer child, float lx, float ly, float cox, float coy,
                                          float portX, float portY, float portW, float portH,
                                          double cpx, double cpy, HitScratch s) {
-        StackingKind k = child.stackingKind;
+        StackingKind k = child.stackingKind();
         if (k == StackingKind.STACKING) {
-            if (!child.isTopLayer() && child.zIndex == 0) {
+            if (!child.isTopLayer() && child.zIndex() == 0) {
                 return hitStacking(child, lx, ly, cox, coy, portX, portY, portW, portH, cpx, cpy, s);
             }
             return null;
@@ -681,7 +681,7 @@ public final class SceneHitTest {
     private static SceneHit hitAfterChild(SceneLayer child, float lx, float ly, float cox, float coy,
                                           float portX, float portY, float portW, float portH,
                                           double cpx, double cpy, HitScratch s) {
-        StackingKind k = child.stackingKind;
+        StackingKind k = child.stackingKind();
         if ((k == StackingKind.BLOCK || k == StackingKind.INLINE) && !paintsValue(child)) {
             toLayerSpace(child, lx, ly, cpx, cpy, s);
             double lpx = s.ptX, lpy = s.ptY;

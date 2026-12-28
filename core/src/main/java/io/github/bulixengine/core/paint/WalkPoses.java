@@ -277,7 +277,7 @@ final class WalkPoses {
         double fx = Math.floor(x0 * k), fy = Math.floor(y0 * k);
         int fullW = (int) Math.ceil(x1 * k - fx) + 2 * PAD, fullH = (int) Math.ceil(y1 * k - fy) + 2 * PAD;
         Matrix2D p0 = new Matrix2D(k, 0.0, 0.0, k, PAD - fx, PAD - fy);
-        double reach = l.effects != null ? l.effects.filterReach() * k : 0.0;
+        double reach = l.effects() != null ? l.effects().filterReach() * k : 0.0;
         int[] win = window(p0, device.pose(), fullW, fullH, reach, a.window);
         a.window = win;
         a.innerW = win[2] - win[0];

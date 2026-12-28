@@ -176,8 +176,8 @@ final class SpikeView {
         LayoutFragment[] hit = {null};
         root.flow.forEach((c, x, y) -> scroller(c, id, hit));
         if (hit[0] == null) return null;
-        float[] r = ScrollableOverflow.of(hit[0], new java.util.IdentityHashMap<>(), layout.session());
-        return new float[]{r[0], r[1]};
+        ScrollableOverflow.Reach r = ScrollableOverflow.of(hit[0], new java.util.IdentityHashMap<>(), layout.session());
+        return new float[]{r.scrollW(), r.scrollH()};
     }
 
     private static void scroller(LayoutFragment f, String id, LayoutFragment[] hit) {

@@ -1,7 +1,6 @@
 package io.github.bulixengine.core.paint.scene;
 
-import io.github.bulixengine.core.css.ImageLayers;
-import io.github.bulixengine.core.css.VisualStyle;
+import io.github.bulixengine.core.paint.model.ShaderGradient;
 import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.paint.model.FilterOp;
 
@@ -153,61 +152,39 @@ public final class LayerCost {
         return raster > PROMOTE * composite;
     }
 
-    /** 層自身の箱の背景・枠・影と、命令の文字・画像と、層のフィルターと、自分の描く項目の数。 */
+    /**
+     * 層自身の描画命令（背景・グラデーション・影・枠・文字・画像）と、層のフィルターと、自分の描く項目の数。命令の矩形は影のぼかしの余白を含む。
+     * 以前はスタイルの宣言から背景・影・枠を見積もり（部品の図形・表の行の背景のように命令と違う形になる）、画像の背景を命令と二重に数えた。
+     */
     private static void self(SceneLayer l, DrawOps.Cursor cur, float[] out, int off) {
-        float area = Math.max(0f, l.w) * Math.max(0f, l.h);
-        if (l.style != null) {
-            VisualStyle v = l.style.typed().visual;
-            background(v.backgroundImage, l.style.typed().backgroundColor(), area, out, off);
-            if (!io.github.bulixengine.core.css.ShadowList.isNone(v.boxShadow)) { // 影はぼかしの余白（包含矩形）の全部に描く
-                out[off + SHADOW] += Math.max(area, l.children.size == 0 ? compositeArea(l) : area * 2f);
-            }
-        }
-        out[off + SOLID] += (l.bT() + l.bB()) * Math.max(0f, l.w) + (l.bL() + l.bR()) * Math.max(0f, l.h);
         DrawOps ops = l.ops();
-        if (!ops.isEmpty()) {
-            out[off + ITEM] += ops.count();
-            cur.reset(ops);
-            while (cur.next()) {
-                ElementType t = cur.type();
-                float a = Math.max(0f, cur.w()) * Math.max(0f, cur.h());
-                if (t == ElementType.IMAGE || t == ElementType.VIDEO || t == ElementType.CANVAS || t == ElementType.SCENE) out[off + IMAGE] += a;
-                else if (cur.hasLine() || (cur.text() != null && !cur.text().isEmpty())) out[off + TEXT] += a;
-            }
-        }
-        if (l.effects != null) {
-            for (FilterOp f : l.effects.filters()) {
+        out[off + ITEM] += ops.count();
+        cur.reset(ops);
+        while (cur.next()) out[off + kindOf(cur)] += area(l, cur);
+        if (l.effects() != null) {
+            float area = Math.max(0f, l.w) * Math.max(0f, l.h);
+            for (FilterOp f : l.effects().filters()) {
                 out[off + (f.kind() == FilterOp.Kind.BLUR || f.kind() == FilterOp.Kind.DROP_SHADOW ? FILTER_BLUR : FILTER_COLOR)] += area;
             }
         }
     }
 
-    /**
-     * 背景の面積 {@code area} を種類ごとの入力へ足す（層の画像の種類ごと。無ければ単色か透明）。種類は算出値を組むときに字句の木から分けてある
-     * （M9-3A。以前は書き方の部分文字列を大文字・小文字を区別して数え、{@code LINEAR-GRADIENT(}・{@code image-set()} を単色と見積もった）。
-     */
-    static void background(ImageLayers image, int color, float area, float[] out, int off) {
-        boolean any = false;
-        for (int i = 0, n = image != null ? image.size() : 0; i < n; i++) {
-            int kind = switch (image.kind(i)) {
-                case NONE -> -1;
-                case CONIC_GRADIENT -> CONIC;
-                case RADIAL_GRADIENT -> RADIAL;
-                case LINEAR_GRADIENT -> LINEAR;
-                case COLOR -> SOLID;
-                case URL, IMAGE_SET, OTHER -> IMAGE;
-            };
-            if (kind < 0) continue;
-            out[off + kind] += area;
-            any = true;
+    private static float area(SceneLayer l, DrawOps.Cursor cur) {
+        ElementType t = cur.type();
+        if (t == ElementType.ROUNDED_BORDER || t == ElementType.CIRCLE_BORDER) { // 枠の領域だけを塗る
+            return (l.bT() + l.bB()) * Math.max(0f, l.w) + (l.bL() + l.bR()) * Math.max(0f, l.h);
         }
-        if (!any && (color >>> 24) != 0) out[off + SOLID] += area;
+        return Math.max(0f, cur.w()) * Math.max(0f, cur.h());
     }
 
-    /** 背景の 1 画素の描く費用（重み {@code w}。{@link #background(ImageLayers, int, float, float[], int)} の 1 画素）。 */
-    static float background(ImageLayers image, int color, Weights w) {
-        float[] in = new float[INPUTS];
-        background(image, color, 1f, in, 0);
-        return w.cost(in, 0);
+    /** 命令 {@code cur} の入力の種類。 */
+    static int kindOf(DrawOps.Cursor cur) {
+        ElementType t = cur.type();
+        if (t == ElementType.IMAGE || t == ElementType.VIDEO || t == ElementType.CANVAS || t == ElementType.SCENE) return IMAGE;
+        if (cur.hasLine() || !cur.text().isEmpty()) return TEXT;
+        if (cur.isShadow()) return SHADOW;
+        ShaderGradient g = cur.gradient();
+        if (g == null) return SOLID;
+        return g.kind() == ShaderGradient.CONIC ? CONIC : g.kind() == ShaderGradient.RADIAL ? RADIAL : LINEAR;
     }
 }

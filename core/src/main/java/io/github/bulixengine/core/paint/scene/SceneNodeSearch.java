@@ -42,7 +42,7 @@ public final class SceneNodeSearch {
     }
 
     private static SceneLayer firstIn(SceneLayer l, int id) {
-        if (l.nodeId == id) return l;
+        if (l.nodeId() == id) return l;
         for (SceneChunk c : l.children.chunks) {
             if (!covers(id, c.nodeLo, c.nodeHi)) continue;
             for (SceneLayer k : c.layers) {
@@ -60,7 +60,7 @@ public final class SceneNodeSearch {
     }
 
     private static void allIn(SceneLayer l, int id, List<SceneLayer> out) {
-        if (l.nodeId == id) out.add(l);
+        if (l.nodeId() == id) out.add(l);
         for (SceneChunk c : l.children.chunks) {
             if (!covers(id, c.nodeLo, c.nodeHi)) continue;
             for (SceneLayer k : c.layers) {
@@ -72,7 +72,7 @@ public final class SceneNodeSearch {
     /** 根 {@code root} の下で、節の番号を持つ層の全部を描く順に {@code v} へ渡す（文書全体をたどる。全部を読む読み手だけが使う）。 */
     static void forEachNodeLayer(SceneLayer root, Consumer<SceneLayer> v) {
         if (root.nodeLo() > root.nodeHi()) return;
-        if (root.nodeId > 0) v.accept(root);
+        if (root.nodeId() > 0) v.accept(root);
         for (SceneChunk c : root.children.chunks) {
             if (c.nodeLo > c.nodeHi) continue;
             for (SceneLayer k : c.layers) forEachNodeLayer(k, v);
@@ -128,7 +128,7 @@ public final class SceneNodeSearch {
             }
             layers[depth] = l;
             in[depth] = chunk;
-            if (l.nodeId == id && (!scrollOnly || l.isScrollContainer())) {
+            if (l.nodeId() == id && (!scrollOnly || l.isScrollContainer())) {
                 if (match != null) match.match(layers, in, depth);
                 else up(depth);
             }
@@ -160,8 +160,8 @@ public final class SceneNodeSearch {
     }
 
     private static void presentIn(SceneLayer l, int[] ids, int from, int to, boolean[] present) {
-        if (l.nodeId > 0) {
-            int i = Arrays.binarySearch(ids, from, to, l.nodeId);
+        if (l.nodeId() > 0) {
+            int i = Arrays.binarySearch(ids, from, to, l.nodeId());
             if (i >= 0) present[i] = true;
         }
         for (SceneChunk c : l.children.chunks) {

@@ -1,6 +1,6 @@
 package io.github.bulixengine.common.view;
 
-import io.github.bulixengine.core.css.ComputedStyle;
+import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.WritingModes;
 import io.github.bulixengine.web.ScrollIntoViewOptions;
 
@@ -12,8 +12,8 @@ public enum IntoView {
     START, CENTER, END, NEAREST;
 
     /** 要素のスタイル {@code style} と指定 {@code o} の、横（{@code horizontal}）か縦の軸の揃え方。 */
-    static IntoView of(ScrollIntoViewOptions o, ComputedStyle style, boolean horizontal) {
-        int flow = WritingModes.flowOf(style);
+    static IntoView of(ScrollIntoViewOptions o, Style style, boolean horizontal) {
+        int flow = style == null ? 0 : WritingModes.flowOf(style.inherited.writingMode);
         boolean block = horizontal == WritingModes.isVertical(flow);
         IntoView at = switch (block ? o.getBlock() : o.getInline()) {
             case "start" -> START;
@@ -21,7 +21,7 @@ public enum IntoView {
             case "end" -> END;
             default -> NEAREST;
         };
-        boolean rtl = style != null && style.typed().facts.rtl;
+        boolean rtl = style != null && style.facts.rtl;
         boolean reversed = block ? WritingModes.blockFromRight(flow) : rtl != WritingModes.lineLeftAtBottom(flow);
         return !reversed ? at : at == START ? END : at == END ? START : at;
     }

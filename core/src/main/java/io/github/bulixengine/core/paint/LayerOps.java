@@ -1,9 +1,11 @@
 package io.github.bulixengine.core.paint;
 
+import io.github.bulixengine.core.paint.scene.Transform2D;
+import io.github.bulixengine.core.css.model.AnimationSpec;
+import io.github.bulixengine.core.paint.scene.BoxPaint;
 import io.github.bulixengine.core.css.Keyframes;
 import io.github.bulixengine.core.paint.scene.DrawOps;
 import io.github.bulixengine.core.paint.scene.SceneEmitter;
-import io.github.bulixengine.core.paint.scene.SceneLayer;
 
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -13,7 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * <p>層を位置 0（原点の節も 0）に置いて項目の生成器を走らせ、祖先（原点の節・親の錨・祖先の文字色のアニメーション・箱のクリップ）は
  * 組み立て（{@link ItemComposer#composeLayer}）まで残す。命令の座標は層自身か原点の節からの float で、層の位置に依らない。
- * 読むのは層の値だけ（M3b-4c-1a。一時アダプタの箱を作らない）。</p>
+ * 読むのは箱の入力 {@link BoxPaint} だけ（M9-9C。以前は作りかけの層を読んだ）。</p>
  */
 public final class LayerOps implements SceneEmitter.OpsSource {
     private final AtomicInteger fragIds = new AtomicInteger();
@@ -33,17 +35,35 @@ public final class LayerOps implements SceneEmitter.OpsSource {
     }
 
     @Override
-    public DrawOps ops(SceneLayer layer, DrawOps runs, int vw, int vh) {
+    public DrawOps ops(BoxPaint box, int vw, int vh) {
         if (vw != viewportW || vh != viewportH) {
             viewportW = vw;
             viewportH = vh;
             painter.setViewport(vw, vh);
         }
-        ops.beginDeferred(layer, runs);
+        ops.beginDeferred(box.runs);
         fragIds.set(0);
-        painter.drawBox(ops, layer, 0f, 0f, 0f, 0f, null, null, false, PaintSupport.hasOwnNode(layer), false);
+        painter.drawBox(ops, box, 0f, 0f, 0f, 0f, null, null, false, PaintSupport.hasOwnNode(box), false);
         DrawOps out = ops.freeze();
         ops.clear();
         return out;
+    }
+
+    /** マスクも箱と同じく位置 0 で作る（読むのは箱の値と画像だけ）。走査は箱の錨の子として、箱の今の位置に置く。 */
+    @Override
+    public DrawOps mask(BoxPaint box) {
+        ops.beginDeferred(DrawOps.EMPTY);
+        fragIds.set(0);
+        painter.drawMask(ops, box, 0f, 0f, PaintSupport.hasOwnNode(box));
+        DrawOps out = ops.freeze();
+        ops.clear();
+        return out;
+    }
+
+    @Override
+    public AnimationSpec textColorAnimation(BoxPaint box) {
+        // 箱の命令を作るとき（BoxItemPainter#drawPlacedBox）と同じ値で引き、読んだ結果を使う（読むのは文字色だけなので、大きさと背景色は効かない）
+        return painter.anim.parseAnimationDef(box.style, Transform2D.refW(box), Transform2D.refH(box), box.style.typed().inheritedPaint.color,
+                box.style.typed().backgroundColor()).withChannels(AnimationSpec.CH_COLOR);
     }
 }

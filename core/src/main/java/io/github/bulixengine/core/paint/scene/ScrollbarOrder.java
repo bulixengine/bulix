@@ -14,7 +14,7 @@ public final class ScrollbarOrder {
 
     /** 層 {@code s} のスクロールバーより上に描く最初の子（無ければ null: スクロールバーは全ての子の後）。 */
     public static SceneLayer firstEscaper(SceneLayer s) {
-        if (!s.wantsScrollbars() || !s.passesOof() || s.stackingKind != StackingKind.STACKING) return null;
+        if (!s.wantsScrollbars() || !s.passesOof() || s.stackingKind() != StackingKind.STACKING) return null;
         SceneLayer e = firstZ(s, SceneLayer.LAYER_NEG);
         if (e != null) return e;
         SceneChildren sc = s.children;
@@ -22,7 +22,7 @@ public final class ScrollbarOrder {
             SceneChunk c = sc.chunks[k];
             if ((c.propagatedLayers & SceneLayer.LAYER_POS0) == 0) continue;
             for (SceneLayer child : c.layers) {
-                if ((child.propagatedLayers & SceneLayer.LAYER_POS0) != 0 && escapes(child)) return child;
+                if ((child.propagatedLayers() & SceneLayer.LAYER_POS0) != 0 && escapes(child)) return child;
             }
         }
         return firstZ(s, SceneLayer.LAYER_POSZ);
@@ -30,7 +30,7 @@ public final class ScrollbarOrder {
 
     /** 包含ブロックが外にある流れの外の子か（位置の基準を持つ層。{@link AnchorScroll#basePlacer}）。 */
     private static boolean escapes(SceneLayer c) {
-        return c.follow != null && c.follow.basePlacer() != null && !c.displayNone() && !c.contentVisibilityAuto();
+        return c.follow() != null && c.follow().basePlacer() != null && !c.displayNone() && !c.contentVisibilityAuto();
     }
 
     /** {@code s} の z の段 {@code mask} の項目のうち、並べた順で最初の逃げる子。 */
@@ -46,9 +46,9 @@ public final class ScrollbarOrder {
             SceneChunk chunk = sc.chunks[k];
             if ((chunk.propagatedLayers & mask) == 0) continue;
             for (SceneLayer child : chunk.layers) {
-                if ((child.propagatedLayers & mask) == 0 || child.displayNone() || child.contentVisibilityAuto()) continue;
-                if (child.stackingKind == StackingKind.STACKING) {
-                    boolean matches = !child.isTopLayer() && (mask == SceneLayer.LAYER_NEG ? child.zIndex < 0 : child.zIndex > 0);
+                if ((child.propagatedLayers() & mask) == 0 || child.displayNone() || child.contentVisibilityAuto()) continue;
+                if (child.stackingKind() == StackingKind.STACKING) {
+                    boolean matches = !child.isTopLayer() && (mask == SceneLayer.LAYER_NEG ? child.zIndex() < 0 : child.zIndex() > 0);
                     if (matches && escapes(child) && (best[0] == null || SceneLayer.compareStackOrder(child, best[0]) < 0)) best[0] = child;
                 } else {
                     collectZ(child, mask, best); // 値の部品（入力欄）の中に流れの外の子は無い

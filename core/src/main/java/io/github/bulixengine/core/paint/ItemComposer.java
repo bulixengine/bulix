@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.core.css.TransitionStarts;
 import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.core.paint.model.ClipRect;
 import io.github.bulixengine.core.paint.model.LayerSpec;
@@ -46,7 +45,6 @@ final class ItemComposer {
     private ClipRect frameClip;
     private String anchorParentId;
     private WalkBox textBox;
-    private BoxAnimation textAnimator;
     private AnimationSpec textAnim;
     /** {@link #textAnim} を持つ祖先の補間の鍵（開始時刻はその節の曲線が持つ）。 */
     private int textAnimKey;
@@ -116,9 +114,9 @@ final class ItemComposer {
      * {@code textBox} は祖先の文字色のアニメーションを解く文字の箱（無ければ null）。
      */
     void composeLocal(OpList ops, WalkBox node, ClipRect frameClip, String anchorParentId, SceneTraversal.AnchorSlot anchorParent,
-                      WalkBox self, LayerSpec spec, WalkBox textBox, BoxAnimation animator) {
+                      WalkBox self, LayerSpec spec, WalkBox textBox) {
         begin(ops.originX, ops.originY, ops.originX, ops.originY, ops.originX, ops.originY, node, frameClip, anchorParentId,
-                anchorParent, self, spec, textBox, animator);
+                anchorParent, self, spec, textBox);
         composeAll(cursor.reset(ops.ops));
         end();
     }
@@ -133,9 +131,9 @@ final class ItemComposer {
      * @param spec           箱の錨に載せる層の指定（無ければ null）
      */
     void composeLayer(DrawOps ops, WalkBox box, WalkBox node, ClipRect frameClip, String anchorParentId,
-                      SceneTraversal.AnchorSlot anchorParent, LayerSpec spec, BoxAnimation animator) {
+                      SceneTraversal.AnchorSlot anchorParent, LayerSpec spec) {
         begin(box.x(), box.y(), box.originX(), box.originY(),
-                Math.round(box.x()), Math.round(box.y()), node, frameClip, anchorParentId, anchorParent, box, spec, box, animator);
+                Math.round(box.x()), Math.round(box.y()), node, frameClip, anchorParentId, anchorParent, box, spec, box);
         composeAll(cursor.reset(ops));
         end();
     }
@@ -198,7 +196,7 @@ final class ItemComposer {
         mask = true;
         forcedParent = parent;
         try {
-            begin(ops.originX, ops.originY, ops.originX, ops.originY, ops.originX, ops.originY, node, null, null, null, self, null, null, null);
+            begin(ops.originX, ops.originY, ops.originX, ops.originY, ops.originX, ops.originY, node, null, null, null, self, null, null);
             composeAll(cursor.reset(ops.ops));
             end();
         } finally {
@@ -212,11 +210,11 @@ final class ItemComposer {
      * 箱 {@code box} の錨だけを、描く前に組む（祖先の錨より先に描く {@code ::backdrop} の親。描くときは同じ錨を使う）。命令に錨が無ければ何もしない。
      */
     void composeAnchor(DrawOps ops, WalkBox box, WalkBox node, ClipRect frameClip, String anchorParentId,
-                       SceneTraversal.AnchorSlot anchorParent, LayerSpec spec, BoxAnimation animator) {
+                       SceneTraversal.AnchorSlot anchorParent, LayerSpec spec) {
         anchorOnly = true;
         try {
             begin(box.x(), box.y(), box.originX(), box.originY(),
-                    Math.round(box.x()), Math.round(box.y()), node, frameClip, anchorParentId, anchorParent, box, spec, box, animator);
+                    Math.round(box.x()), Math.round(box.y()), node, frameClip, anchorParentId, anchorParent, box, spec, box);
             DrawOps.Cursor c = cursor.reset(ops);
             while (c.nextEntry()) {
                 if (!c.isAnchor() || (c.flags() & DrawOps.ANCHOR) == 0) continue;
@@ -338,7 +336,7 @@ final class ItemComposer {
 
     private void begin(float layerX, float layerY, float originX, float originY, int selfX, int selfY, WalkBox node,
                        ClipRect frameClip, String anchorParentId, SceneTraversal.AnchorSlot anchorParent, WalkBox self,
-                       LayerSpec spec, WalkBox textBox, BoxAnimation textAnimator) {
+                       LayerSpec spec, WalkBox textBox) {
         clearNodes();
         this.anchorParent = anchorParent;
         setSelf(self, spec);
@@ -353,7 +351,6 @@ final class ItemComposer {
         this.frameClip = frameClip;
         this.anchorParentId = anchorParentId;
         this.textBox = textBox;
-        this.textAnimator = textAnimator;
         this.textAnim = null;
     }
 
@@ -361,7 +358,6 @@ final class ItemComposer {
         frameClip = null;
         anchorParentId = null;
         textBox = null;
-        textAnimator = null;
         textAnim = null;
         setSelf(null, null);
         anchorParent = null;
@@ -385,7 +381,7 @@ final class ItemComposer {
         if (!anchorOnly && (flags & DrawOps.INHERIT_TEXT_COLOR_ANIM) != 0 && textBox != null) {
             if (textAnim == null) {
                 textAnimKey = 0;
-                textAnim = ancestorTextColorAnimation(textBox, textAnimator, k -> textAnimKey = k);
+                textAnim = ancestorTextColorAnimation(textBox, k -> textAnimKey = k);
             }
             it.overrideAnimation(textAnim, textAnimKey);
         }
@@ -399,36 +395,15 @@ final class ItemComposer {
      * 文字色の遷移は要素の自分の文字にも届かず、画素は始めから目標の色だった）。途中の要素が自分の色を持っていれば、そこから先には届かない。
      * 返すのは祖先の文字色のキーフレーム（遷移だけなら空）で、{@code owner} へその祖先の補間の鍵を渡す。
      */
-    static AnimationSpec ancestorTextColorAnimation(WalkBox text, BoxAnimation animator) {
-        return ancestorTextColorAnimation(text, animator, null);
-    }
-
-    /** {@code owner} へ、アニメーションを持つ祖先の補間の鍵を渡す版（開始時刻はその祖先の曲線が持つ）。 */
-    static AnimationSpec ancestorTextColorAnimation(WalkBox text, BoxAnimation animator, java.util.function.IntConsumer owner) {
-        int inherited = text.style().typed().inheritedPaint.color;
-        for (WalkBox a = text.paintParent(); a != null && a.style() != null; a = a.paintParent()) {
-            io.github.bulixengine.core.css.Style as = a.style().typed();
-            if (as.inheritedPaint.color != inherited) break;
-            AnimationSpec anim = io.github.bulixengine.core.css.AnimationTiming.declares(as.visual)
-                    ? animator.parseAnimationDef(a.style(), a.w(), a.h(), as.inheritedPaint.color, 0).withChannels(AnimationSpec.CH_COLOR)
-                    : AnimationSpec.NONE;
-            if (!anim.isEmpty() || transitionsColor(a.style())) {
-                if (owner != null) owner.accept(a.motionKey());
-                return anim;
-            }
-            WalkBox p = a.paintParent();
-            if (p != null && p.style() != null && a.style().typed().inheritedPaint.color != p.style().typed().inheritedPaint.color) break;
+    static AnimationSpec ancestorTextColorAnimation(WalkBox text, java.util.function.IntConsumer owner) {
+        int inherited = text.layer.textColor;
+        for (WalkBox a = text.paintParent(); a != null && a.layer.textColor == inherited; a = a.paintParent()) {
+            AnimationSpec anim = a.layer.textColorAnimation();
+            if (anim == null && !a.layer.transitionsTextColor()) continue;
+            owner.accept(a.motionKey());
+            return anim != null ? anim : AnimationSpec.NONE;
         }
         return AnimationSpec.NONE;
-    }
-
-    /** 文字色の遷移の組の照合を、スタイル（不変の群）ごとに 1 度だけする置き場の鍵。 */
-    private static final Object COLOR_TRANSITION = new Object();
-
-    /** スタイル {@code style} が {@code color} の変化で遷移を始めるか（{@link TransitionStarts}。描画の側の始動判定と同じ 1 か所）。 */
-    private static boolean transitionsColor(io.github.bulixengine.core.css.ComputedStyle style) {
-        if (!TransitionStarts.declares(style.typed().visual)) return false;
-        return style.paintMemoSelf(COLOR_TRANSITION, s -> TransitionStarts.startingFor(TransitionStarts.of(s.typed()), AnimationSpec.CH_COLOR, null, s.typed()) != null);
     }
 
     /**

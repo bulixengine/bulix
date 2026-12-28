@@ -70,7 +70,7 @@ final class ScrollChanges {
                 SceneLayer now = layerOf(scene, number, node), was = layerOf(prevScene, number, node);
                 boolean container = (now != null && now.isScrollContainer()) || (was != null && was.isScrollContainer());
                 if (!container) continue;
-                ElementRole role = (now != null ? now : was).def.role();
+                ElementRole role = (now != null ? now : was).def().role();
                 // ビューポート（文書の根の箱）は中身を層にできれば内側の箱と同じ、できなければ全面（M8-23 ④）。html・body は伝えた後の
                 // 使用値で他の箱と同じ（伝えなかった body のスクロールは要素のスクロール）
                 if (role == ElementRole.DOCUMENT) {

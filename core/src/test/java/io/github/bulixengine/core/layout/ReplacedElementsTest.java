@@ -75,12 +75,12 @@ class ReplacedElementsTest {
         reg("x-gauge", ReplacedKind.IMAGE_LIKE);
         var node = io.github.bulixengine.core.dom.node.HtmlNode.create("x-gauge");
         var style = new io.github.bulixengine.core.css.ComputedStyle(java.util.Map.of());
-        assertEquals(Display.INLINE, Display.of(node, style));
+        assertEquals(Display.INLINE, Display.of(node, style.typed()));
         assertEquals(io.github.bulixengine.core.box.BoxKind.INLINE_BLOCK, io.github.bulixengine.core.box.BoxKind.of(node, style.typed(), false),
                 "登録したホストの要素はインライン水準の原子");
         io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withReplacedElements(null));
         // 登録の無い要素も display の初期値の inline（M9-3C: 以前は描画の Display が名前の表に無い要素をブロックにし、レイアウトの BoxKind と食い違っていた）
-        assertEquals(Display.INLINE, Display.of(node, style));
+        assertEquals(Display.INLINE, Display.of(node, style.typed()));
         assertEquals(io.github.bulixengine.core.box.BoxKind.INLINE, io.github.bulixengine.core.box.BoxKind.of(node, style.typed(), false));
     }
 

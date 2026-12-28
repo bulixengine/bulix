@@ -131,13 +131,13 @@ class SceneNodeSearchTest {
             order.add(l);
             parent.put(l, p);
             in.put(l, c);
-            maxId = Math.max(maxId, l.nodeId);
+            maxId = Math.max(maxId, l.nodeId());
             for (SceneChunk k : l.children.chunks) for (SceneLayer x : k.layers) visit(x, l, k);
         }
 
         List<SceneLayer> layersOf(int id) {
             List<SceneLayer> out = new ArrayList<>();
-            if (id > 0) for (SceneLayer l : order) if (l.nodeId == id) out.add(l);
+            if (id > 0) for (SceneLayer l : order) if (l.nodeId() == id) out.add(l);
             return out;
         }
     }
@@ -181,14 +181,14 @@ class SceneNodeSearchTest {
         for (int i = 0; i < ids.length; i++) exp[i] = !full.layersOf(ids[i]).isEmpty();
         assertArrayEquals(exp, got, "まとめて問う有無");
         List<SceneLayer> nodeLayers = new ArrayList<>();
-        for (SceneLayer l : full.order) if (l.nodeId > 0) nodeLayers.add(l);
+        for (SceneLayer l : full.order) if (l.nodeId() > 0) nodeLayers.add(l);
         assertEquals(nodeLayers, scene.nodeLayers(), "節の番号を持つ層の全部");
         assertEquals(untilByWalking(scene, 1000L), SceneAnimations.until(scene, 1000L), "補間を描き続ける時刻");
     }
 
     /** 層・チャンク・子の並びの番号の範囲が、部分木の番号の最小・最大（無ければ空）。 */
     private static int[] checkRanges(SceneLayer l) {
-        int lo = l.nodeId > 0 ? l.nodeId : Integer.MAX_VALUE, hi = Math.max(0, l.nodeId);
+        int lo = l.nodeId() > 0 ? l.nodeId() : Integer.MAX_VALUE, hi = Math.max(0, l.nodeId());
         int clo = Integer.MAX_VALUE, chi = 0;
         for (SceneChunk c : l.children.chunks) {
             int klo = Integer.MAX_VALUE, khi = 0;

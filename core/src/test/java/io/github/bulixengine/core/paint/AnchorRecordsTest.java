@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.bulixengine.common.view.SoftwareRendering;
 import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.paint.model.ElementType;
-import io.github.bulixengine.core.paint.model.PaintItem;
 import io.github.bulixengine.core.paint.scene.DrawOps;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
@@ -55,8 +54,8 @@ class AnchorRecordsTest {
                 for (c.reset(ops); c.nextEntry(); ) {
                     if (!c.isAnchor()) continue;
                     seenAnchors++;
-                    if (l.node != null && io.github.bulixengine.core.paint.model.PaintParts.idOf(l.node.key(), c.key()) != null
-                            && io.github.bulixengine.core.paint.model.PaintParts.idOf(l.node.key(), c.key()).contains("_tsh")) shadowAnchors++;
+                    if (l.node() != null && io.github.bulixengine.core.paint.model.PaintParts.idOf(l.node().key(), c.key()) != null
+                            && io.github.bulixengine.core.paint.model.PaintParts.idOf(l.node().key(), c.key()).contains("_tsh")) shadowAnchors++;
                 }
                 assertEquals(ops.count(), seen, "描く命令の数に錨を数えない");
                 assertEquals(ops.anchorCount(), seenAnchors);

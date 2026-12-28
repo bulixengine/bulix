@@ -78,19 +78,6 @@ class TypedVisualValuesTest {
     }
 
     @Test
-    void backgroundCostCountsEveryLayerByKind() {
-        assertEquals(LayerCost.Weights.CPU.of(LayerCost.LINEAR), LayerCost.background(ImageLayers.parse("LINEAR-GRADIENT(red, blue)"), 0, LayerCost.Weights.CPU), "大文字の勾配も線形の重み");
-        assertEquals(LayerCost.background(ImageLayers.parse("linear-gradient(red, blue)"), 0, LayerCost.Weights.CPU),
-                LayerCost.background(ImageLayers.parse("Linear-Gradient(RED, BLUE)"), 0, LayerCost.Weights.CPU));
-        assertEquals(LayerCost.Weights.CPU.of(LayerCost.IMAGE), LayerCost.background(ImageLayers.parse("image-set(\"a.png\" 1x)"), 0, LayerCost.Weights.CPU), "image-set() は画像の重み");
-        assertEquals(LayerCost.background(ImageLayers.parse("url(a.png)"), 0, LayerCost.Weights.CPU), LayerCost.background(ImageLayers.parse("URL( 'a.png' )"), 0, LayerCost.Weights.CPU));
-        assertEquals(2 * LayerCost.Weights.CPU.of(LayerCost.RADIAL) + LayerCost.Weights.CPU.of(LayerCost.IMAGE),
-                LayerCost.background(ImageLayers.parse("radial-gradient(red, blue), url(a.png), repeating-radial-gradient(red, blue 5px)"), 0, LayerCost.Weights.CPU),
-                1e-6f, "複数の層は種類ごとに足す");
-        assertEquals(LayerCost.Weights.CPU.of(LayerCost.SOLID), LayerCost.background(ImageLayers.parse("none"), 0xFF000000, LayerCost.Weights.CPU), "画像の無い不透明な背景は単色");
-    }
-
-    @Test
     void transformsResolvePercentagesAgainstTheBoxSize() {
         TransformList t = TransformList.parse("translate(50%, 10%) ROTATE(0.25TURN)");
         float[] small = Transforms.toTrs(Transforms.compose(null, null, null, t, new Transforms.Context(100, 40)));
@@ -170,18 +157,18 @@ class TypedVisualValuesTest {
                 + "<div id=f style='filter:url(#x)'></div><div id=c style='clip-path:url(#c)'></div><div id=m style='mask-image:none, NONE'></div>"
                 + "<div id=t style='transform:none;translate:none'></div><div id=g style='filter:Blur(2PX);clip-path:Inset(10PX)'></div>", 400, 300);
         assertTrue(find(root, "f").style().typed().facts.stackingByStyle);
-        assertNull(find(root, "f").layer.effects, "読めないフィルターは効果を持たない");
+        assertNull(find(root, "f").layer.effects(), "読めないフィルターは効果を持たない");
         assertTrue(find(root, "c").style().typed().facts.stackingByStyle);
-        assertNull(find(root, "c").layer.clip);
+        assertNull(find(root, "c").layer.clip());
         assertFalse(find(root, "m").style().typed().facts.stackingByStyle, "none だけのマスクは重ねの文脈を作らない");
         assertFalse(find(root, "t").style().typed().facts.stackingByStyle);
-        assertNull(find(root, "t").layer.transform);
+        assertNull(find(root, "t").layer.transform());
         TestBoxes.Box g = find(root, "g");
         VisualStyle v = g.style().typed().visual;
         assertEquals("Blur(2PX)", v.filter.cssText());
         assertEquals("Blur(2PX)", g.style().get("filter"), "算出値の書き方は変わらない");
-        assertEquals(List.of(FilterOp.blur(2f)), g.layer.effects.filters());
-        assertArrayEquals(new float[]{10, 10, 90, 40}, g.layer.clip.bounds(), 1e-4f);
+        assertEquals(List.of(FilterOp.blur(2f)), g.layer.effects().filters());
+        assertArrayEquals(new float[]{10, 10, 90, 40}, g.layer.clip().bounds(), 1e-4f);
     }
 
     /** 大文字・小文字だけが違う文書は同じ画素に描く（合成の入力が同じ）。 */

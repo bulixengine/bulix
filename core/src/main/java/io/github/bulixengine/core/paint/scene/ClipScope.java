@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.paint.scene;
 
-import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.model.Position;
 
 /**
@@ -37,10 +36,7 @@ public final class ClipScope {
      * {@code StyleFacts#containsFixed}、絶対配置はそれに位置指定と {@code will-change} の分を足す）。
      */
     public static boolean containsOof(SceneLayer a, boolean fixed) {
-        Style st = a.style != null ? a.style.typed() : null;
-        if (st == null) return false;
-        if (st.facts.containsFixed) return true;
-        return !fixed && (st.facts.containsAbsolute || a.stackingKind == StackingKind.POSITIONED || st.box.position != Position.STATIC);
+        return (a.flags & (fixed ? SceneLayer.FLAG_CONTAINS_FIXED : SceneLayer.FLAG_CONTAINS_ABSOLUTE)) != 0;
     }
 
     /**

@@ -141,8 +141,8 @@ final class ViewInspector implements Inspector {
     }
 
     private static LayerReport layer(SceneLayer l, DOMRect transformed) {
-        return new LayerReport(LayerReport.Stacking.valueOf(l.stackingKind.name()), l.zIndex, l.transform != null, transformed,
-                l.clipsDescendants(), l.clip != null);
+        return new LayerReport(LayerReport.Stacking.valueOf(l.stackingKind().name()), l.zIndex(), l.transform() != null, transformed,
+                l.clipsDescendants(), l.clip() != null);
     }
 
     /**
@@ -160,7 +160,7 @@ final class ViewInspector implements Inspector {
             boolean holds = switch (pos) {
                 case FIXED -> st.facts.containsFixed;
                 case ABSOLUTE -> st.box.position != Position.STATIC || st.facts.containsFixed || st.facts.containsAbsolute;
-                default -> Display.of(a, cs).containsBlocks();
+                default -> Display.of(a, cs.typed()).containsBlocks();
             };
             if (holds) return a;
         }

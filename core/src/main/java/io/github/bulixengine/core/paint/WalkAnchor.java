@@ -38,6 +38,8 @@ public final class WalkAnchor {
      * 箱の無い錨は真）。不透明度のグループを層にするかをこれで決める（M9-1）。
      */
     boolean many = true;
+    /** 層の指定の {@code backdrop-filter} を貼る箱か（見えない箱は貼らない。{@link SceneWalker#backdropOf}。箱の錨は箱が書く）。 */
+    boolean pastesBackdrop;
     /**
      * 変形の参照の箱の大きさ（{@code transform-box}。補間の途中の割合の移動を解く。箱の錨は箱が書く。{@link
      * io.github.bulixengine.core.paint.scene.Transform2D#refW}）。箱の無い錨は変形を補間しない（0）。
@@ -91,6 +93,7 @@ public final class WalkAnchor {
         curveLooked = false;
         seq = -1;
         many = true;
+        pastesBackdrop = false;
         refW = refH = 0f;
         resolving = false;
         motion = 0;

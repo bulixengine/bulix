@@ -40,8 +40,8 @@ public final class ViewportContent {
      */
     public static boolean pinned(SceneLayer root, SceneLayer parent, SceneLayer l) {
         if (!l.isFixed()) return false;
-        if (parent == root) return root.stackingKind == StackingKind.ROOT;
-        OofBase b = l.follow != null ? l.follow.base() : null;
+        if (parent == root) return root.stackingKind() == StackingKind.ROOT;
+        OofBase b = l.follow() != null ? l.follow().base() : null;
         return b != null && b.placer().role == io.github.bulixengine.core.box.BoxRole.DOCUMENT;
     }
 
@@ -62,20 +62,20 @@ public final class ViewportContent {
             for (SceneChunk c : l.children.chunks) {
                 if (c.isUnbuilt() || ((c.propagatedLayers & PATH) == 0 && !c.hasDynamicBounds)) continue;
                 for (SceneLayer x : c.layers) {
-                    if (x.displayNone() || ((x.propagatedLayers & PATH) == 0 && !x.hasDynamicBounds())) continue;
-                    if (x.sticky != null || x.contentVisibilityAuto() || (x.follow != null && x.follow.anchored())) return false;
+                    if (x.displayNone() || ((x.propagatedLayers() & PATH) == 0 && !x.hasDynamicBounds())) continue;
+                    if (x.sticky() != null || x.contentVisibilityAuto() || (x.follow() != null && x.follow().anchored())) return false;
                     if (pinned(root, l, x)) {
-                        if (stacked || x.stackingKind != StackingKind.STACKING || x.zIndex < 0) return false;
-                        int[] key = {x.zIndex == 0 ? POS0 : POSZ, x.zIndex, order++};
+                        if (stacked || x.stackingKind() != StackingKind.STACKING || x.zIndex() < 0) return false;
+                        int[] key = {x.zIndex() == 0 ? POS0 : POSZ, x.zIndex(), order++};
                         if (first == null || less(key, first)) first = key;
                         pinned++;
                         continue; // 部分木ごと中身の外
                     }
-                    boolean stacking = x.stackingKind == StackingKind.STACKING;
+                    boolean stacking = x.stackingKind() == StackingKind.STACKING;
                     if (!stacked) {
-                        if (stacking && x.zIndex >= 0 && !x.isTopLayer()) last(x.zIndex == 0 ? POS0 : POSZ, x.zIndex);
-                        else if (x.stackingKind == StackingKind.POSITIONED) last(POS0, 0);
-                        if (!stacking && (x.propagatedLayers & SceneLayer.LAYER_AFTER) != 0 && x.wantsScrollbars()) after = true;
+                        if (stacking && x.zIndex() >= 0 && !x.isTopLayer()) last(x.zIndex() == 0 ? POS0 : POSZ, x.zIndex());
+                        else if (x.stackingKind() == StackingKind.POSITIONED) last(POS0, 0);
+                        if (!stacking && (x.propagatedLayers() & SceneLayer.LAYER_AFTER) != 0 && x.wantsScrollbars()) after = true;
                     }
                     if (!walk(root, x, stacked || stacking)) return false;
                 }

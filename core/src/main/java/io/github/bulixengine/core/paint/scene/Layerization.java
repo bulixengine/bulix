@@ -1,10 +1,6 @@
 package io.github.bulixengine.core.paint.scene;
 
 import io.github.bulixengine.core.css.MotionCurve;
-import io.github.bulixengine.core.css.ClipPath;
-import io.github.bulixengine.core.css.FilterList;
-import io.github.bulixengine.core.css.Style;
-import io.github.bulixengine.core.css.VisualStyle;
 import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.core.paint.model.BlendMode;
 import io.github.bulixengine.core.paint.model.FilterOp;
@@ -175,7 +171,7 @@ public final class Layerization {
             MotionCurve curve = motion.curveAt(i);
             int match = -1, count = 0;
             for (int m = moving.matchesFrom(i), to = moving.matchesTo(i); m < to; m++) { // 節の層（描く順）
-                if (MotionFrame.keyOf(moving.matchLayer(m)) != key) continue; // 持ち主の節の層と疑似要素の層を分ける
+                if (moving.matchLayer(m).motionKey() != key) continue; // 持ち主の節の層と疑似要素の層を分ける
                 match = m;
                 count++;
             }
@@ -202,8 +198,8 @@ public final class Layerization {
                 if (!c.hintsLayer) continue;
                 for (SceneLayer l : c.layers) {
                     if (!l.hintsLayer()) continue;
-                    if (l.ownLayerHint() && MotionFrame.keyOf(l) != 0) {
-                        int key = MotionFrame.keyOf(l);
+                    if (l.ownLayerHint() && l.motionKey() != 0) {
+                        int key = l.motionKey();
                         if (once.putIfAbsent(key, l) != null) split.add(key);
                     }
                     if (l.children.hintsLayer) todo.add(l.children);
@@ -239,7 +235,7 @@ public final class Layerization {
         MotionFrame m = motion != null ? motion : MotionFrame.NONE;
         moving.requireBuiltFor(scene.root, m);
         List<Candidate> all = m.isEmpty() && !scene.root.children.hintsLayer ? new ArrayList<>() : candidates(scene, m, moving);
-        for (SceneLayer c : containers) all.add(new Candidate(ScrollLayering.contentKey(MotionFrame.keyOf(c)), c, null, null, true, -1));
+        for (SceneLayer c : containers) all.add(new Candidate(ScrollLayering.contentKey(c.motionKey()), c, null, null, true, -1));
         return build(scene, m, moving, now, all);
     }
 
@@ -290,7 +286,7 @@ public final class Layerization {
             for (int k = path.length - (c.scroll ? 1 : 2); k >= 0; k--) {
                 SceneLayer a = path[k];
                 // 動く祖先（不透明度を動かしうる）は層を包めない。根の混ぜる子孫は下で見る（根は画面そのもの）
-                if (kept.containsKey(a) || movers.containsKey(a) || a.def.role() == io.github.bulixengine.core.dom.element.ElementRole.SCENE_PANEL) { // 3D の板の中は板の画素へ描く（P6c）
+                if (kept.containsKey(a) || movers.containsKey(a) || a.def().role() == io.github.bulixengine.core.dom.element.ElementRole.SCENE_PANEL) { // 3D の板の中は板の画素へ描く（P6c）
                     clean = false;
                     break;
                 }
@@ -442,7 +438,7 @@ public final class Layerization {
      * 最後がぼかしでなければ（ぼかしの後に {@code contrast} などで縁を立てる）縮めない。値だけで決まる。
      */
     public static int blurDivisor(SceneLayer l, double k) {
-        LayerEffects e = l.effects;
+        LayerEffects e = l.effects();
         if (e == null || e.filters().isEmpty()) return 1;
         FilterOp last = e.filters().getLast();
         if (last.kind() != FilterOp.Kind.BLUR) return 1;
@@ -456,7 +452,7 @@ public final class Layerization {
     /** 層を画素にする拡大率: 変形を動かす曲線なら補間の最大、動かさなければ静的な変形の拡大率（無ければ 1）。 */
     private static float scaleOf(Candidate c) {
         if (c.scroll) return 1f;
-        Transform2D t = c.layer.transform;
+        Transform2D t = c.layer.transform();
         float still = t != null ? Math.max(Math.abs(t.sx()), Math.abs(t.sy())) : 1f;
         boolean moves = c.curve != null && (c.curve.channels(c.spec) & AnimationSpec.CH_TRANSFORM) != 0;
         float s = moves ? c.curve.maxScale(c.spec) : still;
@@ -468,16 +464,10 @@ public final class Layerization {
      * 続く）・包含矩形が描く位置を表す（sticky・アンカー追従が無い）・包含矩形が {@link #MAX_SIDE} に収まる。
      */
     private static boolean retainable(SceneLayer l) {
-        LayerEffects e = l.effects;
+        LayerEffects e = l.effects();
         // 自分か子孫が背景を読む層は保たない（層の画素の中では、層の外の下の絵を読めない。M3g-9）
-        if (l.clip != null || l.backdropBelow() || (e != null && (e.hasBackdrop() || e.masked()))) return false;
-        if (l.style != null) {
-            VisualStyle v = l.style.typed().visual;
-            if (!FilterList.isNone(v.backdropFilter) || !ClipPath.isNone(v.clipPath) || SceneLayerProps.styleHasMask(l.style)) {
-                return false;
-            }
-        }
-        if ((l.children.propagatedLayers & SceneLayer.LAYER_HOIST) != 0 || l.children.hasDynamicBounds || l.sticky != null || l.follow != null) {
+        if (l.clip() != null || l.backdropBelow() || (e != null && (e.hasBackdrop() || e.masked()))) return false;
+        if ((l.children.propagatedLayers & SceneLayer.LAYER_HOIST) != 0 || l.children.hasDynamicBounds || l.sticky() != null || l.follow() != null) {
             return false;
         }
         return l.boundsMaxX - l.boundsMinX <= MAX_SIDE && l.boundsMaxY - l.boundsMinY <= MAX_SIDE;
@@ -485,19 +475,13 @@ public final class Layerization {
 
     /**
      * 層がグループの効果（保つ層を包めないもの）を持つか。混ぜる子孫を囲う文脈（{@code isolate}）も含む（根は除く: {@code isolates} が偽。根の
-     * 混ぜる子孫は {@link #rootBlendsAreKept}）。自分で塗らない層は {@link SceneLayer#effects} を持たないので、算出スタイルから読む
-     * （{@link SceneLayerProps} がスタッキングを決めるのと同じ値）。
+     * 混ぜる子孫は {@link #rootBlendsAreKept}）。
      */
     private static boolean groupEffects(SceneLayer l, boolean isolates) {
-        if (l.clip != null && !l.cutsRect()) return true; // 古い clip の矩形は層を作らない（祖先の overflow と同じ）
-        LayerEffects e = l.effects;
-        if (e != null && (e.opacity() < 1f || !e.filters().isEmpty() || e.blendMode() != BlendMode.NORMAL
-                || e.masked() || e.hasBackdrop() || (isolates && e.isolate()))) return true;
-        if (l.style == null) return false;
-        VisualStyle v = l.style.typed().visual;
-        return Style.num(v.opacity, 1f) < 1f || !FilterList.isNone(v.filter) || !ClipPath.isNone(v.clipPath)
-                || !FilterList.isNone(v.backdropFilter) || BlendMode.of(v.mixBlendMode) != BlendMode.NORMAL
-                || SceneLayerProps.styleHasMask(l.style);
+        if (l.clip() != null && !l.cutsRect()) return true; // 古い clip の矩形は層を作らない（祖先の overflow と同じ）
+        LayerEffects e = l.effects();
+        return e != null && (e.opacity() < 1f || !e.filters().isEmpty() || e.blendMode() != BlendMode.NORMAL
+                || e.masked() || e.hasBackdrop() || (isolates && e.isolate()));
     }
 
     /**
@@ -521,8 +505,7 @@ public final class Layerization {
     }
 
     private static BlendMode blendOf(SceneLayer l) {
-        if (l.effects != null) return l.effects.blendMode();
-        return l.style != null ? BlendMode.of(l.style.typed().visual.mixBlendMode) : BlendMode.NORMAL;
+        return l.effects() != null ? l.effects().blendMode() : BlendMode.NORMAL;
     }
 
     /** 形（画素の置き場の鍵）。 */

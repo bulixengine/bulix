@@ -79,8 +79,8 @@ class SceneWindowTest {
                 var one = TestBoxes.find(root, "one").paintChildren();
                 var many = TestBoxes.find(root, "many").paintChildren();
                 assertEquals(gap > 0, unbuilt(TestBoxes.find(root, "one").layer) > 0, "窓の外の塊は組まない");
-                assertTrue(one.get(0).layer.box.markerBox(), "段落の前のマーカー " + gap);
-                assertTrue(many.get(0).layer.box.markerBox(), "行の前のマーカー " + gap);
+                assertTrue(one.get(0).layer.source().box.markerBox(), "段落の前のマーカー " + gap);
+                assertTrue(many.get(0).layer.source().box.markerBox(), "行の前のマーカー " + gap);
                 assertEquals("a", many.get(1).key, "行の前の流れの外の子 " + gap);
                 assertEquals("b", many.get(many.size() - 1).key, "行の後の流れの外の子 " + gap);
                 assertEquals(83, many.size());

@@ -47,7 +47,7 @@ public final class ScrollLayering {
             if (!out.contains(l)) out.add(l);
         }
         if (out == null) return List.of();
-        out.sort((a, b) -> Integer.compare(MotionFrame.keyOf(a), MotionFrame.keyOf(b)));
+        out.sort((a, b) -> Integer.compare(a.motionKey(), b.motionKey()));
         return out;
     }
 
@@ -57,11 +57,11 @@ public final class ScrollLayering {
      * 出る箱・包含ブロックが外にある流れの外の箱）と、層の中で下の絵を読む子孫（背景のフィルター・混ぜる要素）を持たない。
      */
     public static boolean eligible(SceneLayer c) {
-        if (c == null || !c.isScrollContainer() || c.anonymous() || c.w <= 0f || c.h <= 0f || c.follow != null) return false;
+        if (c == null || !c.isScrollContainer() || c.anonymous() || c.w <= 0f || c.h <= 0f || c.follow() != null) return false;
         if (!c.clipsDescendants() || c.passesOof()) return false;
         // ビューポートは留まる層と中身を分けて見る（M8-23 ④。html・body は伝えた後の使用値で他の箱と同じ）
-        if (c.def.role() == ElementRole.DOCUMENT) return ViewportContent.eligible(c);
-        if (MotionFrame.keyOf(c) == 0) return false;
+        if (c.def().role() == ElementRole.DOCUMENT) return ViewportContent.eligible(c);
+        if (c.motionKey() == 0) return false;
         SceneChildren k = c.children;
         if ((k.propagatedLayers & SceneLayer.LAYER_HOIST) != 0 || k.hasDynamicBounds || k.backdropBelow || k.propagatesBlend) return false;
         return together(c) || flowKids(c);
@@ -77,7 +77,7 @@ public final class ScrollLayering {
     public static boolean together(SceneLayer c) {
         int kids = c.children.propagatedLayers;
         final int scMask = SceneLayer.LAYER_NEG | SceneLayer.LAYER_POS0 | SceneLayer.LAYER_POSZ | SceneLayer.LAYER_HOIST;
-        return switch (c.stackingKind) {
+        return switch (c.stackingKind()) {
             case STACKING -> (kids & SceneLayer.LAYER_HOIST) == 0;
             case POSITIONED, FLOAT, ATOMIC -> (kids & scMask) == 0;
             case BLOCK -> (kids & ~SceneLayer.LAYER_BLOCK) == 0;
@@ -96,7 +96,7 @@ public final class ScrollLayering {
      */
     public static boolean flowKids(SceneLayer c) {
         int kids = c.children.propagatedLayers;
-        return c.stackingKind == StackingKind.BLOCK && c.tableBorders == null && c.clipsDescendants()
+        return c.stackingKind() == StackingKind.BLOCK && c.tableBorders() == null && c.clipsDescendants()
                 && (kids & ~(FLOW | SceneLayer.LAYER_POS0)) == 0 && (kids & (SceneLayer.LAYER_FLOAT | SceneLayer.LAYER_INLINE | SceneLayer.LAYER_POS0)) != 0;
     }
 
@@ -108,7 +108,7 @@ public final class ScrollLayering {
         List<SceneLayer> out = null;
         for (int i = 0, n = scrolled.size(); i < n; i++) {
             SceneLayer l = scrolled.get(i);
-            boolean ok = l.def.role() == ElementRole.DOCUMENT || together(l) || flowsAsOne(root, l); // ビューポートは描く順を ViewportContent が見た
+            boolean ok = l.def().role() == ElementRole.DOCUMENT || together(l) || flowsAsOne(root, l); // ビューポートは描く順を ViewportContent が見た
             if (ok && out != null) out.add(l);
             if (!ok && out == null) out = new ArrayList<>(scrolled.subList(0, i));
         }
@@ -133,7 +133,7 @@ public final class ScrollLayering {
                 }
             }
             out[0] = flowsAsOne(layers, cx, cy, n);
-        }).walk(root, c.nodeId);
+        }).walk(root, c.nodeId());
         return out[0];
     }
 
@@ -149,15 +149,15 @@ public final class ScrollLayering {
     public static boolean flowsAsOne(SceneLayer[] path, float[] chunkX, float[] chunkY, int n) {
         if (n < 2 || !flowKids(path[n - 1])) return false;
         int s = n - 2; // 流れの段をまとめて描く箱
-        while (s >= 0 && path[s].stackingKind == StackingKind.BLOCK) {
-            if (path[s].tableBorders != null) return false; // 重ねた枠線は子のブロックの段の後に描く
+        while (s >= 0 && path[s].stackingKind() == StackingKind.BLOCK) {
+            if (path[s].tableBorders() != null) return false; // 重ねた枠線は子のブロックの段の後に描く
             s--;
         }
-        if (s < 0 || path[s].stackingKind == StackingKind.INLINE) return false;
+        if (s < 0 || path[s].stackingKind() == StackingKind.INLINE) return false;
         // 位置指定の段の子孫は、流れの段をまとめて描く箱が重ねの文脈か位置指定なら、その箱の流れの段の後に続けて描く（float と原子的インラインの
         // 中では、さらに外の重ねの文脈の段へ出る）
         boolean pos = (path[n - 1].children.propagatedLayers & SceneLayer.LAYER_POS0) != 0;
-        StackingKind sk = path[s].stackingKind;
+        StackingKind sk = path[s].stackingKind();
         if (pos && s > 0 && sk != StackingKind.STACKING && sk != StackingKind.POSITIONED) return false;
         int before = pos ? BEFORE | SceneLayer.LAYER_POS0 : BEFORE, after = pos ? AFTER | SceneLayer.LAYER_INLINE : AFTER;
         // 根からの位置と子の原点（WalkBox と同じ式。スクロール 0・sticky と追従は無し: 道の途中はブロックで、上のずれは両方に掛かる）
@@ -239,12 +239,12 @@ public final class ScrollLayering {
      * （{@code unit}）。位置指定・重ねの文脈の箱は位置指定の段で描くので見ない。包含矩形が描く位置を表さない箱と重ねた枠線は塗るとみなす。
      */
     private static boolean paints(SceneLayer x, float lx, float ly, float ox, float oy, float[] r, int phases, int unit) {
-        StackingKind k = x.stackingKind;
+        StackingKind k = x.stackingKind();
         if (x.displayNone()) return false;
         boolean pos0 = (phases & SceneLayer.LAYER_POS0) != 0;
         if (k == StackingKind.POSITIONED || k == StackingKind.STACKING) {
             // z-index の無い位置指定の段で描く箱は、子孫ごとその段で描く（部分木の包含矩形で見る）。z-index のある箱は中身の段の外
-            if (!pos0 || (k == StackingKind.STACKING && (x.zIndex != 0 || x.isTopLayer()))) return false;
+            if (!pos0 || (k == StackingKind.STACKING && (x.zIndex() != 0 || x.isTopLayer()))) return false;
             return x.hasDynamicBounds() || x.passesOof() || hits(lx + x.boundsMinX, ly + x.boundsMinY, lx + x.boundsMaxX, ly + x.boundsMaxY, r);
         }
         if (pos0 && x.passesOof()) return true; // 包含ブロックが外にある位置指定の子孫は自分の切り取り・包含矩形の外へ描きうる
@@ -253,7 +253,7 @@ public final class ScrollLayering {
         int sub = unit != 0 ? unit : k == StackingKind.FLOAT || k == StackingKind.ATOMIC ? own : 0;
         if (x.hasDynamicBounds()) return true;
         if (!hits(lx + x.boundsMinX, ly + x.boundsMinY, lx + x.boundsMaxX, ly + x.boundsMaxY, r)) return false;
-        if (x.tableBorders != null) return true;
+        if (x.tableBorders() != null) return true;
         if ((own & phases) != 0) {
             float[] b = {Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
             x.ops().inkInto(null, b, x.runsFromSelf() ? 0f : -x.x, x.runsFromSelf() ? 0f : -x.y, 0f);

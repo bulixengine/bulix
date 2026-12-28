@@ -2,15 +2,10 @@ package io.github.bulixengine.common.input;
 
 import io.github.bulixengine.common.view.PanelSpace;
 import io.github.bulixengine.common.view.EngineView;
-import io.github.bulixengine.core.css.ComputedStyle;
-import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
-import io.github.bulixengine.core.paint.model.ElementType;
-import io.github.bulixengine.core.paint.model.ImageFitMode;
 import io.github.bulixengine.core.paint.scene.SceneHit;
 import io.github.bulixengine.core.paint.scene.SceneLocation;
-import io.github.bulixengine.core.paint.scene.SceneQuery;
 import io.github.bulixengine.core.paint.scene.DrawOps;
 import io.github.bulixengine.core.paint.OverlayOps;
 
@@ -53,9 +48,8 @@ public final class ElementInspector {
         SceneLocation box = ui.locate(node);
         if (box == null || box.displayNone()) return null;
         Map<String, String> shown = new LinkedHashMap<>();
-        ComputedStyle computed = box.style();
-        if (computed != null) {
-            io.github.bulixengine.core.css.Style st = computed.typed();
+        io.github.bulixengine.core.css.Style st = box.style();
+        if (st != null) {
             for (String p : SHOWN) {
                 String v = st.cssProperty(p);
                 if (v != null && !v.isBlank() && !v.equals("auto") && !v.equals("normal") && !v.equals("none")

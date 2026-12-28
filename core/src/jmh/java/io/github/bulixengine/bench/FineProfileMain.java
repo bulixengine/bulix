@@ -381,7 +381,6 @@ public final class FineProfileMain {
     private static final class Target {
         HtmlText textTarget, buttonText;
         HtmlNode styleTarget, bodyTarget, parent, anchor, added;
-        double[][] hover = {{10, 10}, {20, 20}};
         double[] scrollPoint = {50, 50};
         io.github.bulixengine.core.dom.node.HtmlNode[] hoverNodes = {null, null};
 
@@ -421,14 +420,6 @@ public final class FineProfileMain {
                     if (btns.size() >= 2) t.hoverNodes = new io.github.bulixengine.core.dom.node.HtmlNode[]{btns.get(0), btns.get(1)};
                 }
             }
-            // ホバーの往復: :hover の規則が掛かる（interactiveState の）要素を 2 つ探して、その中心を行き来する
-            int found = 0;
-            for (TestItem it : TestItems.of(v.ui())) {
-                if (it.hasMeta() && it.interactiveState() && it.width() > 4 && it.height() > 4 && found < 2) {
-                    t.hover[found++] = new double[]{it.x() + it.width() / 2.0, it.y() + it.height() / 2.0};
-                }
-            }
-            if (found < 2) t.hover = new double[][]{{40, 40}, {300, 300}};
             return t;
         }
 

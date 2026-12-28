@@ -7,7 +7,6 @@ import io.github.bulixengine.platform.window.KeyCodes;
 import io.github.bulixengine.web.KeyboardEvent;
 import io.github.bulixengine.web.MouseEvent;
 import io.github.bulixengine.web.Event;
-import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.CoreUIEvent;
@@ -18,7 +17,6 @@ import io.github.bulixengine.core.dom.node.StandardDefaultActions;
 import io.github.bulixengine.core.paint.scene.SceneHit;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
 
-import java.util.function.IntFunction;
 
 /**
  * 1 セッション分の入力処理。ホスト（GUI 画面・ワールド内ブロック・アイテム・HUD）は
@@ -476,8 +474,8 @@ public class UiInput {
 
     private static boolean isRangeNode(HtmlNode node, SceneLayer layer) {
         if ((node != null && node.definition().control() == io.github.bulixengine.core.dom.element.ControlKind.RANGE)) return true;
-        return layer != null && layer.node != null
-                && layer.node.is(io.github.bulixengine.core.dom.element.ElementRole.INPUT)
+        return layer != null && layer.node() != null
+                && layer.node().is(io.github.bulixengine.core.dom.element.ElementRole.INPUT)
                 && "range".equalsIgnoreCase(layer.values().attr("type", "").trim());
     }
 

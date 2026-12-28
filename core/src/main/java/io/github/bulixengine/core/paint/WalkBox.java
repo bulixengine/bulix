@@ -1,7 +1,6 @@
 package io.github.bulixengine.core.paint;
 
 import io.github.bulixengine.core.dom.element.ElementDefinition;
-import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.model.ClipRect;
 import io.github.bulixengine.core.paint.model.LayerSpec;
@@ -63,9 +62,8 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     SceneTraversal.Ctx childCtx;
     /** 中身を 1 つの節にまとめたときの中身（無ければ null）。 */
     SceneTraversal.Content content;
-    /** 層の指定（効果・マスク）と、マスクの命令（{@link SceneTraversal#layerOf}。まだ求めていなければ {@link #specDone} が偽）。 */
+    /** 層の指定（効果・マスク。{@link SceneTraversal#layerOf}。まだ求めていなければ {@link #specDone} が偽）。 */
     LayerSpec spec;
-    OpList maskOps;
     boolean specDone;
     /** マスクを持つのに、どの層も描かない（読めない画像・{@code <mask>} でない参照。何も通さないので箱と子孫を描かない。M9-3B ②）。 */
     boolean maskedOut;
@@ -73,9 +71,9 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     private WalkAnchor anchor;
     private boolean anchorEarly;
 
-    /** 層の補間の鍵（{@link io.github.bulixengine.core.paint.scene.MotionFrame#keyOf(SceneLayer)}）。 */
+    /** 層の補間の鍵（{@link SceneLayer#motionKey}）。 */
     int motionKey() {
-        return io.github.bulixengine.core.paint.scene.MotionFrame.keyOf(layer);
+        return layer.motionKey();
     }
 
     /** 層の鍵（{@link SceneLayer#key()}。生成した箱は持ち主の鍵と種類から決めた ID）。 */
@@ -96,8 +94,8 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     private WalkBox(SceneLayer layer, WalkBox parent, float x, float y, PropertyTrees dynamic, float stickyDy, float[] cullBase,
                     WalkMotion motion, float[] out3) {
         this.layer = layer;
-        this.node = layer.node;
-        this.def = layer.def;
+        this.node = layer.node();
+        this.def = layer.def();
         this.parent = parent;
         this.x = x;
         this.y = y;
@@ -128,6 +126,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     void setAnchor(WalkAnchor a, boolean early) {
         this.anchor = a;
         a.many = layer.paintsMany();
+        a.pastesBackdrop = layer.hasSelf();
         a.refW = Transform2D.refW(layer);
         a.refH = Transform2D.refH(layer);
         this.anchorEarly = early;
@@ -219,8 +218,8 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     /** 子 {@code c} が親から受ける範囲（変形・フィルター・補間・sticky・アンカー追従の下は、組む座標が描く位置を表さないのでカリングしない）。 */
     private float[] cullFor(SceneLayer c, float[] mine) {
         if (mine == null) return null;
-        if (c.transform != null || (c.effects != null && !c.effects.filters().isEmpty()) || c.animates()
-                || c.sticky != null || c.follow != null) return null;
+        if (c.transform() != null || (c.effects() != null && !c.effects().filters().isEmpty()) || c.animates()
+                || c.sticky() != null || c.follow() != null) return null;
         return mine;
     }
 
@@ -254,7 +253,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     private WalkBox placeChild(SceneLayer c, float chunkOx, float chunkOy, float[] mine) {
         float ox = childOriginX(), oy = childOriginY();
         float portX = 0f, portY = 0f, portW = dynamic.viewportW(), portH = dynamic.viewportH();
-        if (c.sticky != null) {
+        if (c.sticky() != null) {
             WalkBox port = this;
             while (port != null && !port.isScrollContainer()) port = port.parent;
             if (port != null) {
@@ -264,7 +263,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
                 portH = ScrollTree.childPortH(port.layer, portH);
             }
         }
-        OofBases kb = c.follow != null && c.follow.basePlacer() != null ? baseFor(c.follow.basePlacer()) : null;
+        OofBases kb = c.follow() != null && c.follow().basePlacer() != null ? baseFor(c.follow().basePlacer()) : null;
         dynamic.scroll.place(layer, x, y, ox, oy, portX, portY, portW, portH, chunkOx, chunkOy, c, kb, out3);
         return new WalkBox(c, this, out3[0], out3[1], dynamic, out3[2], cullFor(c, mine), motion, out3);
     }
@@ -289,7 +288,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
      */
     private OofBases baseFor(io.github.bulixengine.core.box.BoxNode placer) {
         for (WalkBox a = this; a != null; a = a.parent) {
-            if (a.layer.placesOofAway() && a.layer.frag != null && a.layer.frag.box == placer) {
+            if (a.layer.placesOofAway() && a.layer.layoutBox() == placer) {
                 return OofBases.enter(a.layer, a.childOriginX(), a.childOriginY(), null);
             }
         }
@@ -314,7 +313,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
             SceneChildren sc = layer.children;
             // ビューポートに置いた fixed の子は、根の段の範囲で、スクロールを引かない位置で見る（M8-23 ④。根の子のチャンクは数が少ないので
             // チャンクの単位では飛ばさない）
-            boolean pins = layer.stackingKind == StackingKind.ROOT;
+            boolean pins = layer.stackingKind() == StackingKind.ROOT;
             List<WalkBox> out = new ArrayList<>(r == null ? sc.size : Math.min(sc.size, 64));
             for (int k = 0; k < sc.chunks.length; k++) {
                 SceneChunk c = sc.chunks[k];
@@ -331,7 +330,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
                     boolean pinned = pins && ViewportContent.pinned(layer, layer, l);
                     float[] lr = pinned ? (layer.isOrigin() ? stageCull : null) : r;
                     float lx = pinned ? x : bx, ly = pinned ? y : by;
-                    if (lr != null && !l.hasDynamicBounds() && l.follow == null && !motion.moving(l)
+                    if (lr != null && !l.hasDynamicBounds() && l.follow() == null && !motion.moving(l)
                             && outside(lr, lx + cx + l.x + l.boundsMinX, ly + cy + l.y + l.boundsMinY,
                             lx + cx + l.x + l.boundsMaxX, ly + cy + l.y + l.boundsMaxY)) {
                         continue;
@@ -363,7 +362,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
             for (int i = 0; i < ls.length; i++) {
                 SceneLayer l = ls[i];
                 boolean painted = j < p.size() && p.get(j).layer == l;
-                if ((l.propagatedLayers & mask) == 0 && !l.hasDynamicBounds() && !l.def.paintsValue()) {
+                if ((l.propagatedLayers() & mask) == 0 && !l.hasDynamicBounds() && !l.def().paintsValue()) {
                     if (painted) j++;
                     continue;
                 }
@@ -387,7 +386,6 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
 
     float chunkY() { return chunkY; }
 
-    ComputedStyle style() { return layer.style; }
     float x() { return x; }
     float y() { return y; }
     float w() { return layer.w; }
@@ -402,7 +400,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     PropertyTrees properties() { return dynamic; }
 
     /** 表示しない箱か（{@code display: none}）。 */
-    boolean displayNone() { return layer.display != null && layer.display.isNone(); }
+    boolean displayNone() { return layer.displayNone(); }
 
     /** 子のクリップ（子の文脈を作っていなければ null）。 */
     ClipRect childClip() { return childCtx != null ? childCtx.clip() : null; }

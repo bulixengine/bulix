@@ -55,7 +55,7 @@ public final class LayerPaths {
         if (layer == root) return new Path(new SceneLayer[]{root}, new SceneChunk[1]); // ビューポートの中身の層のコンテナ（M8-23 ④）
         List<SceneLayer> up = new ArrayList<>();
         List<SceneChunk> in = new ArrayList<>();
-        SceneNodeSearch.forEachToRoot(root, layer.nodeId, false, null, (l, c) -> {
+        SceneNodeSearch.forEachToRoot(root, layer.nodeId(), false, null, (l, c) -> {
             up.add(l);
             in.add(c);
         });

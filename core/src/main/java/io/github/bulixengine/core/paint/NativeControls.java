@@ -14,7 +14,7 @@ import io.github.bulixengine.core.paint.model.ItemFigure.Len;
 import io.github.bulixengine.core.paint.model.PaintKeys;
 import io.github.bulixengine.core.paint.model.RenderMeta;
 import io.github.bulixengine.core.paint.model.RoundedBorderSpec;
-import io.github.bulixengine.core.paint.scene.SceneLayer;
+import io.github.bulixengine.core.paint.scene.BoxPaint;
 
 /**
  * UA が描く部品の関数（チェックボックス・ラジオボタン・レンジ・ゲージ。M9-3C ②・決定 DM）。どれも原始的な命令だけを出す: 背景の矩形に、
@@ -66,7 +66,7 @@ final class NativeControls {
      * {@code accent-color} があれば選択時の強調色はその色。その色が白と見分けにくい（コントラスト比 3 未満）なら、
      * Chrome と同じく選択時だけ暗い配色にする（チェックの印・ラジオの輪と点の間が #3b3b3b）。
      */
-    static void drawToggle(OpList elements, PaintBounds bounds, SceneLayer box, boolean radio, int color,
+    static void drawToggle(OpList elements, PaintBounds bounds, BoxPaint box, boolean radio, int color,
                            ItemProps partsEvents, ItemProps passiveBorderEvents,
                            BorderSpec border, RenderMeta baseMeta, int transDur, AnimationSpec colorBgAnim) {
         boolean mixed = !radio && box.values().attrs().containsKey("indeterminate");
@@ -134,12 +134,12 @@ final class NativeControls {
      * {@code track} が偽ならつまみだけ（appearance: none）。背景は描かない（項目の背景は透明）。
      */
     /** 箱の組み立てが属性を HTML の数の規則で解いた値の位置（0〜1。M9-3B ②）。写していない箱（数の部品でない）は 0。 */
-    private static float fraction(SceneLayer box) {
+    private static float fraction(BoxPaint box) {
         float f = box.values().fraction();
         return Float.isNaN(f) ? 0f : f;
     }
 
-    static void drawRange(OpList elements, PaintBounds bounds, SceneLayer box, int color, boolean track,
+    static void drawRange(OpList elements, PaintBounds bounds, BoxPaint box, int color, boolean track,
                           ItemProps partsEvents, BorderSpec border, RenderMeta baseMeta,
                           int transDur, AnimationSpec colorBgAnim) {
         Integer accent = ControlPainter.accentColor(box, color);
@@ -181,7 +181,7 @@ final class NativeControls {
      * 数値の表示部品（{@code progress}・{@code meter}）。背景と枠は箱のもの、値の幅（値の割合 × 幅）を文字色で塗る。左の角は箱の角の丸み、
      * 右の角は値が 98% を超えたときだけ丸める。値の幅が 0.5px 以下なら塗らない。
      */
-    static void drawGauge(OpList elements, PaintBounds bounds, SceneLayer box, int color, int bgColor, int fallbackRadius,
+    static void drawGauge(OpList elements, PaintBounds bounds, BoxPaint box, int color, int bgColor, int fallbackRadius,
                           ItemProps partsEvents, RenderMeta baseMeta, int transDur, AnimationSpec colorBgAnim) {
         float ratio = fraction(box);
         ItemProps events = partsEvents;
@@ -251,12 +251,12 @@ final class NativeControls {
     }
 
     /** {@code appearance: none} のレンジ。 */
-    static boolean isPlainRange(SceneLayer box) {
-        return box.def.control() == ControlKind.RANGE && !StyleResolver.isNativeRange(box.node, box.style.typed());
+    static boolean isPlainRange(BoxPaint box) {
+        return box.def.control() == ControlKind.RANGE && !StyleResolver.isNativeRange(box.node(), box.style.typed());
     }
 
     /** {@code appearance: none} のチェックボックス・ラジオボタン。 */
-    static boolean isPlainToggle(SceneLayer box) {
-        return box.def.checkable() && !StyleResolver.isNativeToggle(box.node, box.style.typed());
+    static boolean isPlainToggle(BoxPaint box) {
+        return box.def.checkable() && !StyleResolver.isNativeToggle(box.node(), box.style.typed());
     }
 }

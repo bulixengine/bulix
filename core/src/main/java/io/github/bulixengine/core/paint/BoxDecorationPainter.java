@@ -1,15 +1,12 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
+import io.github.bulixengine.core.dom.element.ElementRole;
+import io.github.bulixengine.core.paint.scene.BoxPaint;
 import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.core.css.BoxGeomStyle;
 import io.github.bulixengine.core.css.LayerBoxes;
 import io.github.bulixengine.core.css.Style;
-import io.github.bulixengine.core.paint.model.ClipRect;
-import io.github.bulixengine.core.paint.model.Corners;
-import io.github.bulixengine.core.paint.model.ElementType;
-import io.github.bulixengine.core.paint.model.PaintKeys;
 
 import java.util.List;
 import io.github.bulixengine.core.paint.model.*;
@@ -39,10 +36,10 @@ public final class BoxDecorationPainter {
     /** 背景をキャンバスに譲った箱を描く間は真（背景の画像の層は走査がキャンバスに描くので、自分の箱には描かない。M9-3B ②）。 */
     boolean canvasOwner;
     /** 背景を譲った要素とキャンバスの全面（次に描く根の要素が自分の背景の代わりにキャンバスの画像を描く。{@link BoxItemPainter#canvasImages}）。 */
-    SceneLayer canvasImageSource;
+    BoxPaint canvasImageSource;
     BoxDecorations.Rect canvasArea;
 
-    void withBounds(SceneLayer box, float x, float y, float w, float h, boolean zeroEdges, Runnable action) {
+    void withBounds(BoxPaint box, float x, float y, float w, float h, boolean zeroEdges, Runnable action) {
         bounds.with(box, x, y, w, h, zeroEdges, action);
     }
 
@@ -103,7 +100,7 @@ public final class BoxDecorationPainter {
      * 何が壊れていたか: 以前は描画が {@code border-<辺>} の文字列から幅と色を読み直しており、
      * 色を書かない {@code border: 1px solid} の枠が透明になり、線種は読まずに常に実線だった。
      */
-    BorderSpec parseBorderSpec(SceneLayer box, int[] radii, Corners corners, int textColor) {
+    BorderSpec parseBorderSpec(BoxPaint box, int[] radii, Corners corners, int textColor) {
         float bwTop = box.bT(), bwRight = box.bR(), bwBottom = box.bB(), bwLeft = box.bL();
         boolean hasBorder = !box.collapsesBorders() && (bwTop > 0f || bwRight > 0f || bwBottom > 0f || bwLeft > 0f); // 重ねた枠線は表が描く
         boolean anyRadius = radii[0] > 0 || radii[1] > 0 || radii[2] > 0 || radii[3] > 0;
@@ -170,7 +167,7 @@ public final class BoxDecorationPainter {
      * 太さのある隣り合う 2 辺の色が違うか、半透明。辺ごとの帯は角で重なるので、色が違えば片方が角の全体を塗り、半透明なら角が濃くなった
      * （M9-3B の 5）。同じ不透明な色の枠は帯のまま（角の絵が同じで、1 辺ずつの矩形が速い）。
      */
-    private static boolean mitred(SceneLayer box, BorderStyle[] styles, int[] colors) {
+    private static boolean mitred(BoxPaint box, BorderStyle[] styles, int[] colors) {
         boolean mitred = false;
         for (int i = 0; i < 4; i++) {
             int j = (i + 1) & 3;
@@ -181,7 +178,7 @@ public final class BoxDecorationPainter {
         return mitred;
     }
 
-    private static float borderWidth(SceneLayer box, int side) {
+    private static float borderWidth(BoxPaint box, int side) {
         return switch (side) { case 0 -> box.bT(); case 1 -> box.bR(); case 2 -> box.bB(); default -> box.bL(); };
     }
 
@@ -193,7 +190,7 @@ public final class BoxDecorationPainter {
      * 何が壊れていたか: 以前は断片に背景色だけを塗って返していたので、{@code <code>} や {@code <kbd>} の枠線と
      * 角丸が描かれなかった。断片も語ごとにあり、背景が語の数だけ重なっていた。
      */
-    void drawInlineFragments(OpList elements, SceneLayer box, String id, int color, int bgColor, int[] rawRadii,
+    void drawInlineFragments(OpList elements, BoxPaint box, String id, int color, int bgColor, int[] rawRadii,
                                      ClipRect clip, float fontHVal, float ox, float oy, boolean interactive,
                                      ItemProps partsEvents, ItemProps passiveBorderEvents,
                                      int transDur, AnimationSpec colorBgAnim) {
@@ -205,7 +202,7 @@ public final class BoxDecorationPainter {
         long savedBase = elements.saveOrigin();
         elements.baseOriginParent(); // 断片は原点の節の座標（M3b-4a）
         try {
-        io.github.bulixengine.core.paint.scene.DrawOps runs = elements.runsOf(box);
+        io.github.bulixengine.core.paint.scene.DrawOps runs = box.runs;
         for (int ri = 0, rn = runs.runCount(); ri < rn; ri++) {
             if (runs.runIsText(ri)) continue;
             float fx = runs.runX(ri) + opX, fy = runs.runY(ri) + opY, fw = runs.runW(ri), fh = runs.runH(ri);
@@ -251,7 +248,7 @@ public final class BoxDecorationPainter {
      * 背景のレイヤーを並べる（{@code box-decoration-break: clone} 相当。断片ごとに最初から並べ直す）。
      * 何が壊れていたか: インラインの箱は背景色の矩形と枠線しか出さず、{@code background-image} と {@code background-clip: text} が効かなかった。
      */
-    private void drawFragmentImages(OpList elements, SceneLayer box, String id, float fx, float fy, float fw, float fh,
+    private void drawFragmentImages(OpList elements, BoxPaint box, String id, float fx, float fy, float fw, float fh,
                                     ClipRect clip, Corners radii, BorderSpec border, ItemProps events, float fontHVal, float ox, float oy) {
         List<BoxDecorations.BackgroundLayer> layers = BoxDecorations.layers(box.style, devicePixelRatio);
         boolean any = false;
@@ -268,7 +265,7 @@ public final class BoxDecorationPainter {
      * LIMITATION(制約): 輪郭線は角丸に沿わず、インラインボックスでは行ごとの断片に描かない。
      * README の "Not supported" に対応。
      */
-    void drawOutline(OpList elements, SceneLayer box, String id, int color,
+    void drawOutline(OpList elements, BoxPaint box, String id, int color,
                              ItemProps events, RenderMeta meta, int transDur) {
         Style st = box.style.typed();
         BorderStyle lineStyle = st.visual.outlineStyle;
@@ -286,8 +283,8 @@ public final class BoxDecorationPainter {
                 new int[]{c, c, c, c}, 0, events, meta, transDur, false, box);
     }
 
-    /** 段組の列の間の線（{@code column-rule}。M3c）。矩形はレイアウトが列の間の中央に置き（{@link SceneLayer#columnRules}）、色だけをここで読む。 */
-    void drawColumnRules(OpList elements, SceneLayer box, String id, int color, ItemProps events, RenderMeta meta, int transDur) {
+    /** 段組の列の間の線（{@code column-rule}。M3c）。矩形はレイアウトが列の間の中央に置き（{@link BoxPaint#columnRules}）、色だけをここで読む。 */
+    void drawColumnRules(OpList elements, BoxPaint box, String id, int color, ItemProps events, RenderMeta meta, int transDur) {
         float[] r = box.columnRules();
         if (r == null) return;
         Style st = box.style.typed();
@@ -304,7 +301,7 @@ public final class BoxDecorationPainter {
      * 影の形は箱をオフセットだけずらして広がりだけ膨らませた角丸矩形。ぼかしの有無によらず 1 枚の板で、箱そのもの（枠線ボックス）を
      * 穴として抜く（§7.1.1: 外側の影は枠線ボックスの外だけに描く）。部品の id は {@code <id>_shadow_<番号>}。
      */
-    void drawOuterShadows(OpList elements, SceneLayer box, String id, List<BoxDecorations.Shadow> shadows,
+    void drawOuterShadows(OpList elements, BoxPaint box, String id, List<BoxDecorations.Shadow> shadows,
                                   Corners radii, ClipRect clip, float fontHVal, float ox, float oy) {
         if (shadows.isEmpty()) return;
         ItemProps events = ItemProps.parent(id);
@@ -339,7 +336,7 @@ public final class BoxDecorationPainter {
      * パディングボックスのうち穴の外を、穴の辺からの距離で減衰するガウス近似の 1 枚で塗る。パディングボックスの角丸で切る。
      * ぼかしが 0 でも同じ経路で、辺は 0.5px だけにじませてアンチエイリアスにする。
      */
-    void drawInsetShadows(OpList elements, SceneLayer box, String id, List<BoxDecorations.Shadow> shadows,
+    void drawInsetShadows(OpList elements, BoxPaint box, String id, List<BoxDecorations.Shadow> shadows,
                                   BorderSpec border, ClipRect clip, float fontHVal, float ox, float oy) {
         boolean hasInset = false;
         for (int i = 0, sn = shadows.size(); i < sn; i++) {
@@ -389,7 +386,7 @@ public final class BoxDecorationPainter {
         }
     }
 
-    void drawDefaultBlockElement(OpList elements, SceneLayer box, String id, int color, int bgColor, int fallbackRadius,
+    void drawDefaultBlockElement(OpList elements, BoxPaint box, String id, int color, int bgColor, int fallbackRadius,
                                          Corners radii, ClipRect normalizedClip, float fontHVal, float ox, float oy,
                                          ItemProps partsEvents, ItemProps passiveBorderEvents,
                                          BorderSpec border, RenderMeta baseMeta, float rOff,
@@ -407,24 +404,22 @@ public final class BoxDecorationPainter {
             addElement(elements, ElementType.CIRCLE_BORDER, bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box), bData, 0, 0, passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE,
                     new RenderMeta(normalizedClip, radii, cbSpec, fontHVal, ox, oy, false), cbKey);
         } else {
-            // background-clip が border-box でなければ、色は箱の内側だけに塗る。_bg はヒットテストと
-            // 状態の受け口なので箱いっぱいのまま残し、色だけを切った矩形に移す
+            // 背景色の四角は 1 つ: background-clip が border-box でなければ、箱の内側の矩形に塗る（動く色も同じ矩形。M9-9C: 以前は動く色を枠の箱の全面に描いた）
             LayerBoxes.Box colorClip = BoxDecorations.colorClip(box.style);
-            int bgFill = bgColor;
-            if (bgColor != 0x00000000 && colorClip != LayerBoxes.Box.BORDER_BOX) {
-                bgFill = 0x00000000;
+            if (colorClip == LayerBoxes.Box.BORDER_BOX) {
+                // 角丸の箱でも背景は枠線ボックスいっぱい（枠線の下まで）に塗り、枠線をその上に重ねる（付録 E）
+                addElement(elements, ElementType.RECT, bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box), "", color, bgColor, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, bgKey);
+            } else {
                 BoxDecorations.Rect area = bounds.area(box, colorClip);
                 Corners areaRadii = colorClip == LayerBoxes.Box.PADDING_BOX ? border.innerRadii() : null;
                 int bglCount = BoxDecorations.layersView(box.style, 1.0).size();
                 long bglKey = PaintSupport.partKey(box, PaintParts.backgroundTile(bglCount, 0));
                 elements.clipText = colorClip == LayerBoxes.Box.TEXT; // 文字の形で切る色（DrawOps#CLIP_TEXT。M9-3B ②）
                 addElement(elements, ElementType.RECT,
-                        area.x(), area.y(), area.w(), area.h(), "", 0, bgColor, passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, transDur, AnimationSpec.NONE,
+                        area.x(), area.y(), area.w(), area.h(), "", 0, bgColor, passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim,
                         new RenderMeta(normalizedClip, areaRadii, null, fontHVal, ox, oy, false), bglKey);
                 elements.clipText = false;
             }
-            // 角丸の箱でも背景は枠線ボックスいっぱい（枠線の下まで）に塗り、枠線をその上に重ねる（付録 E）
-            addElement(elements, ElementType.RECT, bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box), "", color, bgFill, partsEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, baseMeta, bgKey);
             drawBackgroundImages(elements, box, id, normalizedClip, radii, border, passiveBorderEvents, fontHVal, ox, oy);
             drawInsetShadows(elements, box, id, shadows, border, normalizedClip, fontHVal, ox, oy);
             // border-image（9-slice）が描ければ、枠線の通常の描画に代わる（枠線の太さは配置にそのまま効く）
@@ -448,7 +443,7 @@ public final class BoxDecorationPainter {
      * LIMITATION(制約): {@code background-attachment} は常に scroll、インラインボックスの断片には画像を描かない。
      * README の "Not supported" に対応。
      */
-    void drawBackgroundImages(OpList elements, SceneLayer box, String id, ClipRect clip, Corners radii,
+    void drawBackgroundImages(OpList elements, BoxPaint box, String id, ClipRect clip, Corners radii,
                                       BorderSpec border, ItemProps events, float fontHVal, float ox, float oy) {
         if (canvasImageSource != null && box == bounds.placed()) {
             layerImages.drawCanvasLayers(elements, canvasImageSource, box, canvasArea, events); // 根の錨の子（根のグループの中）
@@ -469,7 +464,7 @@ public final class BoxDecorationPainter {
      * LIMITATION(制約): {@code mask-border} は読まない。{@code mask-type} は文書の中の {@code <mask>} の参照の層だけが読む
      * （{@link LayerImagePainter}。M9-3B ②）。
      */
-    void drawMaskLayers(OpList elements, SceneLayer box, String id, ClipRect clip, Corners radii,
+    void drawMaskLayers(OpList elements, BoxPaint box, String id, ClipRect clip, Corners radii,
                                 BorderSpec border, float fontHVal, float ox, float oy) {
         ItemProps events = ItemProps.parent(id);
         events.pointerEventsNone();
@@ -477,10 +472,10 @@ public final class BoxDecorationPainter {
     }
 
     /** 角丸なら枠の領域だけを塗る 1 部品、そうでなければ辺ごとの帯。 */
-    void drawBorder(OpList elements, String id, SceneLayer box, float rOff, ItemProps events,
+    void drawBorder(OpList elements, String id, BoxPaint box, float rOff, ItemProps events,
                             BorderSpec border, RenderMeta meta, int transDur) {
         float[] at = scratchLegendAt;
-        SceneLayer legend = box.def.role() == ElementRole.FIELDSET ? PaintSupport.renderedLegend(box, at) : null;
+        SceneLayer legend = box.def.role() == ElementRole.FIELDSET ? PaintSupport.renderedLegend(box.children, at) : null;
         if (legend != null && border.hasBorder()) {
             drawBorderAroundLegend(elements, id, box, legend, bounds.px() + at[0], bounds.py() + at[1], rOff, events, border, meta, transDur);
             return;
@@ -494,7 +489,7 @@ public final class BoxDecorationPainter {
      * legend の下マージンの端と枠線の下端の低い方まで（HTML §15.3.13）。描画は矩形の切り抜きを持たないので、
      * 空ける矩形の左・右・下の 3 つのクリップで同じ枠線を描く（クリップは重ならないので半透明の色も二重にならない）。
      */
-    void drawBorderAroundLegend(OpList elements, String id, SceneLayer box, SceneLayer legend, float legendX, float legendY, float rOff,
+    void drawBorderAroundLegend(OpList elements, String id, BoxPaint box, SceneLayer legend, float legendX, float legendY, float rOff,
                                         ItemProps events, BorderSpec b, RenderMeta meta, int transDur) {
         float left = legendX, right = legendX + legend.w;
         float bottom = Math.max(legendY + legend.h + legend.mB(), bounds.y(box) + b.bwTop());
@@ -532,7 +527,7 @@ public final class BoxDecorationPainter {
      * 背景が透明な角丸の箱（{@code background: transparent; border: 1px solid; border-radius: 4px}）は
      * 中身ごと枠の色で塗りつぶされ、半透明の背景は枠の色と混ざっていた。
      */
-    void drawRoundedBorder(OpList elements, String id, SceneLayer box, ItemProps events,
+    void drawRoundedBorder(OpList elements, String id, BoxPaint box, ItemProps events,
                                    BorderSpec b, RenderMeta meta, int transDur) {
         long borderKey = PaintSupport.partKey(box, PaintKeys.PART_BORDER);
         RoundedBorderSpec spec = new RoundedBorderSpec(b.bwTop(), b.bwRight(), b.bwBottom(), b.bwLeft(),
@@ -543,7 +538,7 @@ public final class BoxDecorationPainter {
                 events, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, ringMeta, borderKey);
     }
 
-    void drawStraightBorders(OpList elements, String id, SceneLayer box, float rOff, ItemProps partsEvents, BorderSpec b, RenderMeta meta, int transDur) {
+    void drawStraightBorders(OpList elements, String id, BoxPaint box, float rOff, ItemProps partsEvents, BorderSpec b, RenderMeta meta, int transDur) {
         float[] widths = {b.bwTop(), b.bwRight(), b.bwBottom(), b.bwLeft()};
         int[] colors = {b.bcTop(), b.bcRight(), b.bcBottom(), b.bcLeft()};
         drawLines(elements, id, "_b_", bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box), widths, b.styles(), colors, rOff, partsEvents, meta, transDur, false, box);
@@ -559,7 +554,7 @@ public final class BoxDecorationPainter {
     /** {@code numbered} なら片の id をすべて番号付きにする（1 つの箱が複数の矩形に線を描くインラインの断片）。 */
     void drawLines(OpList elements, String id, String prefix, float x, float y, float w, float h,
                            float[] widths, BorderStyle[] styles, int[] colors, float rOff,
-                           ItemProps events, RenderMeta meta, int transDur, boolean numbered, SceneLayer box) {
+                           ItemProps events, RenderMeta meta, int transDur, boolean numbered, BoxPaint box) {
         float[][] bands = {
                 {x + rOff, y, w - rOff * 2, widths[0]},
                 {x + w - widths[1], y + rOff, widths[1], h - rOff * 2},

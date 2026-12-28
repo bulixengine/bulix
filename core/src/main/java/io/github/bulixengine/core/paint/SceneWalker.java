@@ -1,12 +1,11 @@
 package io.github.bulixengine.core.paint;
 
+import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.paint.scene.OpItem;
 import io.github.bulixengine.core.css.Keyframes;
 import io.github.bulixengine.core.paint.model.PaintItem;
 import io.github.bulixengine.core.paint.model.ClipRect;
-import io.github.bulixengine.core.paint.model.CompositeOp;
 import io.github.bulixengine.core.paint.model.LayerSpec;
-import io.github.bulixengine.core.paint.model.PaintParts;
 import io.github.bulixengine.core.paint.scene.DisplayScene;
 import io.github.bulixengine.core.paint.scene.DrawOps;
 import io.github.bulixengine.core.paint.scene.LayerPaths;
@@ -74,6 +73,8 @@ public final class SceneWalker {
     private final ItemComposer overlayComposer = new ItemComposer();
     /** 動く項目の今の範囲を描く前に求める受け手（M3e-7。{@link #addMotionDamage}）。 */
     private final MotionDamage motionDamage = new MotionDamage(poses);
+    /** マスクと {@code background-clip: text} の層の鎖の作り手。 */
+    private final MaskGroups masks = new MaskGroups();
 
     // ---- 1 フレームの間だけ使う ----
     private Painter painter;
@@ -193,10 +194,7 @@ public final class SceneWalker {
             Arrays.fill(forced, 0, Math.min(forced.length, poses.seqCount()), false);
             layeredScratch.clear();
             nestedOpen = -1;
-            clipText = null; // 錨は次の走査で使い回すので、文字の形で切る層の親の錨を残さない
-            clipTextParent = null;
-            clipTextChain = clipTextMaskChain = null;
-            clipTextSeq = 0;
+            masks.reset(); // 錨は次の走査で使い回すので、文字の形で切る層の親の錨を残さない
             layerDamage.release();
             this.painter = null;
             this.exclude = null;
@@ -333,6 +331,29 @@ public final class SceneWalker {
                 outside.add(OutsideSceneRecord.NONE, false, c.until(), -1, true, b[0], b[1], b[2], b[3]);
             }
             if (i >= 0 && !announced[i]) announce(i, a);
+            LayerSpec backdrop = backdropOf(a);
+            if (backdrop != null) openBackdrop(a, backdrop);
+        }
+
+        /**
+         * 背景のフィルターを持つ箱の錨: 貼る形の範囲を記録し、箱のグループを開く。描画側はグループを開くときに背景を写すので、中に描く項目が
+         * 無くても（描き直す範囲に無くても）背景が貼られる（M9-9C。以前は背景の無い箱も透明な四角の項目を持ち、それがグループを開いた）。
+         */
+        private void openBackdrop(WalkAnchor a, LayerSpec spec) {
+            Resolved r = exclude != null && exclude.test(a.item) ? null : poses.anchor(a);
+            if (r == null) return;
+            int s = poses.surfaceOf(a);
+            double cause = motionDamage.cause(MotionDamage.NO_CAUSE, a);
+            if (cause != MotionDamage.NO_CAUSE) {
+                float[] b = OutsideSceneRecord.backdropBounds(spec, r, s < 0 ? poses.frame() : Matrix2D.IDENTITY, boundsScratch);
+                outside.add(OutsideSceneRecord.NONE, false, cause, s, true, b[0], b[1], b[2], b[3]);
+            }
+            if (s < 0) backdrops.note(r.groups(), poses.frame());
+            if (r.opacity() <= 0.005f || s >= 0 && s < still.length && still[s]) return;
+            masks.closeClipText();
+            enter(s);
+            layered(r.groups());
+            painter.syncLayers(layeredScratch, itemAt(a.item, r, a.values, a.parent));
         }
 
         @Override
@@ -348,11 +369,11 @@ public final class SceneWalker {
             if (s >= 0 && s < still.length && still[s]) return; // 中身を描かない保つ層（記録は前の範囲のために残す。M3g-10）
             List<Group> chain;
             if ((el.flags() & DrawOps.CLIP_TEXT) != 0) {
-                chain = clipTextChain(r, parent, mask);
+                chain = masks.clipTextChain(r, parent, mask);
                 if (chain == null) return;
             } else {
-                clipText = null;
-                chain = r.groups().isEmpty() ? List.of() : mask ? maskChain(parent, r.groups(), el.key()) : r.groups();
+                masks.closeClipText();
+                chain = r.groups().isEmpty() ? List.of() : mask ? MaskGroups.maskChain(poses, parent, r.groups(), el.key()) : r.groups();
             }
             drawChained(el, r, av, parent, chain);
         }
@@ -450,18 +471,29 @@ public final class SceneWalker {
     }
 
     private void drawChained(PaintItem el, Resolved r, AnimatedValues av, WalkAnchor parent, List<Group> chain) {
-        int s = poses.surfaceOf(parent);
-        if (nestedOpen >= 0 && s != nestedOpen) leaveNested();
-        if (s != curTarget) { // 項目の属する保つ層が変わった（M3g-2）
-            if (s != nestedOpen) painter.syncLayers(List.of(), null); // グループの内側の層へ入るときは祖先のグループを開いたままにする
-            painter.target(s);
-            curTarget = s;
-        }
+        enter(poses.surfaceOf(parent));
         if (chain.isEmpty()) {
             painter.syncLayers(List.of(), null);
             painter.drawItem(el, itemAt(el, r, av, parent), 1f);
             return;
         }
+        float flat = layered(chain);
+        LayerContext.Item at = itemAt(el, r, av, parent);
+        painter.syncLayers(layeredScratch, at);
+        painter.drawItem(el, at, flat);
+    }
+
+    /** 描く先を保つ層 {@code s}（根の段は -1）に替える。 */
+    private void enter(int s) {
+        if (nestedOpen >= 0 && s != nestedOpen) leaveNested();
+        if (s == curTarget) return;
+        if (s != nestedOpen) painter.syncLayers(List.of(), null); // グループの内側の層へ入るときは祖先のグループを開いたままにする
+        painter.target(s);
+        curTarget = s;
+    }
+
+    /** グループの鎖 {@code chain} のうち層にするものを {@link #layeredScratch} に並べ、層にしない分の不透明度の積を返す。 */
+    private float layered(List<Group> chain) {
         List<Group> layered = layeredScratch;
         layered.clear();
         float flat = 1f;
@@ -472,71 +504,13 @@ public final class SceneWalker {
             if (!counted(g) || g.many() || forced(g)) layered.add(g);
             else flat *= g.opacity();
         }
-        LayerContext.Item at = itemAt(el, r, av, parent);
-        painter.syncLayers(layered, at);
-        painter.drawItem(el, at, flat);
+        return flat;
     }
 
-    /** 開いている {@code background-clip: text} の層（背景の並び 1 つ分）・その親の錨・層とマスクの鎖・マスクの文字を描き始めたか（M9-3B ②）。 */
-    private Group clipText;
-    private WalkAnchor clipTextParent;
-    private List<Group> clipTextChain, clipTextMaskChain;
-    private boolean clipTextInMask;
-    private int clipTextSeq;
-
-    /**
-     * {@code background-clip: text} の項目（{@link DrawOps#CLIP_TEXT}）の鎖（M9-3B ②）: 背景の項目は祖先のグループの鎖の後ろに文字の形で切る層を
-     * 足し（続けて並ぶ背景は同じ層、マスクの文字の後の背景は次の層）、マスクの文字はその層のマスクの層に描く。組み立てが背景の並びの直後に
-     * 同じ親の錨で文字を差し込む（{@code ItemComposer#composeAll}）。切る層が無い（背景を描かなかった）文字は描かない（null）。
-     */
-    private List<Group> clipTextChain(Resolved r, WalkAnchor parent, boolean mask) {
-        if (mask) {
-            if (clipText == null || parent != clipTextParent) return null;
-            clipTextInMask = true;
-            return clipTextMaskChain;
-        }
-        if (clipText == null || clipTextInMask || parent != clipTextParent) {
-            clipTextSeq += 2;
-            Matrix2D pose = r.pose();
-            double[] map = {pose.a(), pose.b(), pose.c(), pose.d()};
-            List<Group> base = r.groups();
-            clipText = new Group(0, -1, clipTextSeq, 1f, LayerSpec.CLIP_TEXT, map, false, pose, null, true);
-            clipTextParent = parent;
-            clipTextInMask = false;
-            clipTextChain = new ArrayList<>(base.size() + 1);
-            clipTextChain.addAll(base);
-            clipTextChain.add(clipText);
-            clipTextMaskChain = new ArrayList<>(base.size() + 2);
-            clipTextMaskChain.addAll(clipTextChain);
-            clipTextMaskChain.add(new Group(0, -1, clipTextSeq + 1, 1f, null, map, true, pose, null, true));
-        }
-        return clipTextChain;
-    }
-
-    /**
-     * マスク画像を描く項目の鎖: 祖先のグループの鎖の、マスクを持つ箱（項目の親の錨 {@code owner}）のグループの後ろにマスクの層を挟む（M3b-4.19）。
-     * 層の中身は錨の子孫なので、ほかの項目の鎖は親子の鎖のまま。{@code mask-composite} が {@code add} でないマスクの層（鍵 {@code key} の
-     * 項目の層）は、マスクの層の中の層にまとめ、閉じるときに層の全体を演算で下の層の結果へ重ねる（M9-3B ②。層は下から順に描く）。
-     */
-    private List<Group> maskChain(WalkAnchor owner, List<Group> base, long key) {
-        if (owner == null) return base;
-        int seq = poses.seqOf(owner);
-        for (int gi = 0, gn = base.size(); gi < gn; gi++) {
-            Group g = base.get(gi);
-            if (g.anchor() != seq || g.spec() == null || !g.spec().masked()) continue;
-            List<Group> out = new ArrayList<>(gn + 1);
-            out.addAll(base.subList(0, gi + 1));
-            out.add(new Group(g.box(), g.anchor(), 1, 1f, null, g.map(), true, g.pose(), null, true));
-            List<CompositeOp> ops = g.spec().maskComposites();
-            int layer = ops.isEmpty() ? -1 : PaintParts.maskLayerOf(key);
-            CompositeOp op = layer >= 0 && layer < ops.size() ? ops.get(layer) : CompositeOp.ADD;
-            if (op != CompositeOp.ADD) {
-                out.add(new Group(g.box(), g.anchor(), 2 + layer, 1f, LayerSpec.maskLayer(op), g.map(), false, g.pose(), null, true));
-            }
-            out.addAll(base.subList(gi + 1, gn));
-            return out;
-        }
-        return base;
+    /** 錨 {@code a} が背景を貼る箱（{@code backdrop-filter} を持ち、見える箱）なら、その層の指定（違えば null）。 */
+    static LayerSpec backdropOf(WalkAnchor a) {
+        LayerSpec s = a.item.type() == ElementType.NODE ? a.item.layer() : null;
+        return s != null && s.hasBackdrop() && a.pastesBackdrop ? s : null;
     }
 
     // ---- 描画側へ渡す層の文脈（描画側は走査の位置で問わない） ----
@@ -569,6 +543,4 @@ public final class SceneWalker {
         itemView.parent = parent;
         return itemView;
     }
-
-
 }

@@ -25,7 +25,6 @@ import io.github.bulixengine.web.Text;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -351,10 +350,10 @@ class ChangePathMatrixTest {
     private static void numbers(Page p, String at, List<String> bad) {
         Map<Integer, Object> owners = new java.util.HashMap<>();
         for (var l : ViewInternals.engine(p.v).scene().nodeLayers()) {
-            if (l.node == null || !l.node.hasNodeId()) continue;
-            if (l.nodeId != l.node.nodeId()) bad.add(at + "層の番号 " + l.nodeId + " ≠ 節の番号 " + l.node.nodeId());
-            Object other = owners.put(l.nodeId, l.node);
-            if (other != null && other != l.node) bad.add(at + "番号 " + l.nodeId + " を 2 つの節が持つ");
+            if (l.node() == null || !l.node().hasNodeId()) continue;
+            if (l.nodeId() != l.node().nodeId()) bad.add(at + "層の番号 " + l.nodeId() + " ≠ 節の番号 " + l.node().nodeId());
+            Object other = owners.put(l.nodeId(), l.node());
+            if (other != null && other != l.node()) bad.add(at + "番号 " + l.nodeId() + " を 2 つの節が持つ");
         }
     }
 

@@ -13,6 +13,8 @@
 #   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（M8-8 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。M9-4 ③ でキーフレーム・緩急を型付きにして 0。行は無い）
 #   used-edges: 描画とビューの問い合わせが箱の縁・行の高さをスタイルから解き直す（M9-9A で 0。行は無い）
 #   unit-resolve: スタイルの段の外で長さの単位を px にする口（M9-9A。文書のスタイルの算出を通らない SVG の SvgUnits だけ。M9-9A の続きで FontValues#sizePx も数える）
+#   layer-source: 描画が層の控え LayerSource を引く（M9-9C。background-clip: text のマスクの文字の入力を作り直す BoxPaint#of の 1 か所だけ）
+#   layer-style: 当たり判定・入力への答えが控えの箱・断片・スタイルを引く（M9-9C で 0。行は無い）
 css-parse/core/paint/model/PaintParts.java | 2
 retokenize/core/css/CompiledDeclarations.java | 3
 retokenize/core/css/CssParser.java | 2
@@ -26,3 +28,4 @@ value-words/core/css/CssLength.java | 2
 view-size/core/box/BoxTreeCompiler.java | 4
 view-size/core/box/CanvasContext2D.java | 2
 view-size/core/box/PseudoBoxes.java | 2
+layer-source/core/paint/ClipTextMasks.java | 1

@@ -46,7 +46,7 @@ final class PrevLayers {
     /** 根の層 {@code root} だけを引く口（{@link SceneEmitter#emit}）。 */
     static PrevLayers ofRoot(SceneLayer root) {
         // 断片を持つ根は 1 つの層なので、表を作らずに直接比べる（M6g-1。組み直すフレームごとに表を作っていた）
-        if (root.frag != null) return new PrevLayers(null, null, null, false, root);
+        if (root.source().frag != null) return new PrevLayers(null, null, null, false, root);
         Map<Object, SceneLayer> m = new IdentityHashMap<>();
         index(root, m);
         return new PrevLayers(null, null, m, false);
@@ -57,11 +57,11 @@ final class PrevLayers {
      * 別の断片なら（レイアウトし直した子）進めずに null を返して {@link #byBox} に渡し、どちらでもなければ表へ移る。
      */
     SceneLayer byFrag(LayoutFragment f) {
-        if (single != null) return single.frag == f ? single : null;
+        if (single != null) return single.source().frag == f ? single : null;
         if (ordered) {
             SceneLayer c = current();
             if (c != null) {
-                if (c.frag == f) {
+                if (c.source().frag == f) {
                     advance();
                     return c;
                 }
@@ -72,7 +72,7 @@ final class PrevLayers {
     }
 
     private static boolean sameChild(SceneLayer c, BoxNode b) {
-        BoxNode cb = c.frag.box;
+        BoxNode cb = c.source().frag.box;
         return cb == b || (cb != null && !b.generated() && !cb.generated() && cb.node == b.node);
     }
 
@@ -83,7 +83,7 @@ final class PrevLayers {
     SceneLayer byBox(BoxNode b) {
         if (single != null) {
             // 表の引き方（箱 ==、生成節でなければ節 ==）を 1 つの層で行う
-            BoxNode sb = single.frag.box;
+            BoxNode sb = single.source().frag.box;
             return sb == null ? null : sb == b || (!b.generated() && !sb.generated() && sb.node == b.node) ? single : null;
         }
         if (ordered) {
@@ -107,7 +107,7 @@ final class PrevLayers {
             at = 0;
         }
         SceneLayer c = chunk < cs.length ? cs[chunk].layers[at] : null;
-        if (c == null || c.frag == null) {
+        if (c == null || c.source().frag == null) {
             ordered = false;
             return null;
         }
@@ -131,9 +131,9 @@ final class PrevLayers {
     }
 
     private static void index(SceneLayer l, Map<Object, SceneLayer> out) {
-        if (l.frag != null) {
-            out.put(l.frag, l);
-            BoxNode b = l.frag.box;
+        if (l.source().frag != null) {
+            out.put(l.source().frag, l);
+            BoxNode b = l.source().frag.box;
             if (b != null) {
                 out.putIfAbsent(b, l);
                 if (!b.generated()) out.putIfAbsent(b.node, l);

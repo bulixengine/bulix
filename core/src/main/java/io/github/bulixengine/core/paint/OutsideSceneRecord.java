@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.paint;
 
+import io.github.bulixengine.core.paint.SceneWalker.Resolved;
 import io.github.bulixengine.core.paint.SceneWalker.Group;
 import io.github.bulixengine.core.paint.model.LayerSpec;
 import io.github.bulixengine.core.paint.model.PaintItem;
@@ -165,6 +166,12 @@ final class OutsideSceneRecord {
      */
     static float[] bounds(PaintItem el, Matrix2D pose, Matrix2D frame, List<Group> groups, float[] out) {
         return spread(bounds(el, pose, frame, out), frame, groups);
+    }
+
+    /** 背景のフィルターを持つ錨（指定 {@code spec}・姿勢 {@code r}）が背景を貼る形の範囲（{@link #bounds} と同じ規則。M9-9C）。 */
+    static float[] backdropBounds(LayerSpec spec, Resolved r, Matrix2D frame, float[] out) {
+        float[] b = spec.backdropShape().bounds();
+        return spread(rect(b[0], b[1], b[2], b[3], r.pose(), frame, out), frame, r.groups());
     }
 
     /** 外接矩形 {@code out} を、グループの鎖 {@code groups} のフィルターが画素を広げる幅だけ広げる（{@link #bounds} の後半。M3g-8）。 */

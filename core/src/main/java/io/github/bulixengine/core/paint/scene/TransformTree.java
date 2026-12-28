@@ -137,7 +137,7 @@ public final class TransformTree {
 
     /** {@link #local(SceneLayer, float[])} の、変形を掛け合わせる作業域 {@code ps}（null は要るときに作る）を呼び手が持ち回す形（当たり判定）。 */
     public boolean local(SceneLayer l, float[] out, PoseScratch ps) {
-        Transform2D tr = l.transform;
+        Transform2D tr = l.transform();
         if (!moving(l, out, ps)) {
             if (tr == null) return false;
             out[0] = tr.tx();
@@ -155,13 +155,13 @@ public final class TransformTree {
     /** 層 {@code layer} が動いて（補間の途中・利用者の平行移動）いれば、姿勢 {@code {tx, ty, sx, sy, rotateDeg, skewDeg}} を {@code out6} へ書いて真。 */
     private boolean moving(SceneLayer layer, float[] out6, PoseScratch ps) {
         if (this == STATIC) return false;
-        MotionCurve c = motion.isEmpty() ? null : motion.curve(MotionFrame.keyOf(layer)); // 節の曲線
+        MotionCurve c = motion.isEmpty() ? null : motion.curve(layer.motionKey()); // 節の曲線
         if (c == null && offsets.isEmpty()) return false;
         String key = layer.key();
         if (key.isEmpty()) return false;
         float udx = offsets.dx(key), udy = offsets.dy(key);
         if (c == null && udx == 0f && udy == 0f) return false;
-        Transform2D tr = layer.transform;
+        Transform2D tr = layer.transform();
         if (c != null) { // 静的な姿勢に遷移の残りを足し、節の錨のキーフレーム（箱の大きさで解いた値）を重ねる
             c.pose(timeMs, tr != null ? tr.tx() : 0f, tr != null ? tr.ty() : 0f, tr != null ? tr.sx() : 1f, tr != null ? tr.sy() : 1f,
                     tr != null ? tr.rotate() : 0f, tr != null ? tr.skew() : 0f, Transform2D.refW(layer), Transform2D.refH(layer),

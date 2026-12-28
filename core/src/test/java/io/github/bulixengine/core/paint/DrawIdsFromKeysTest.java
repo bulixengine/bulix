@@ -37,8 +37,8 @@ class DrawIdsFromKeysTest {
                 var scene = v.ui().renderFrame(null, null, 0L).scene().scene();
                 DrawOps.Cursor c = new DrawOps.Cursor();
                 for (SceneLayer l : scene.nodeLayers()) {
-                    if (l.node == null) continue;
-                    String owner = l.node.key();
+                    if (l.node() == null) continue;
+                    String owner = l.node().key();
                     DrawOps ops = l.ops();
                     Set<String> ids = new HashSet<>(), drawn = new HashSet<>();
                     for (c.reset(ops); c.nextEntry(); ) {

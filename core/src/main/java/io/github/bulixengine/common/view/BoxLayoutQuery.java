@@ -1,7 +1,6 @@
 package io.github.bulixengine.common.view;
 
 import io.github.bulixengine.core.css.model.AnimationSpec;
-import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.ScrollIntoViewOptions;
 import io.github.bulixengine.core.css.AtRuleProcessor;
 import io.github.bulixengine.core.css.StyleSheet;
@@ -61,7 +60,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
         // ビューポートはルート要素の scroll-behavior（CSSOM View §13。M8-23）
         SceneLocation box = locatedOf(f, node instanceof io.github.bulixengine.core.dom.node.HtmlDocument d
                 && d.getDocumentElement() instanceof HtmlNode root ? root : node);
-        return box != null && box.style() != null && box.style().typed().visual.scrollBehavior == io.github.bulixengine.core.css.model.PropertyKeywords.ScrollBehavior.SMOOTH;
+        return box != null && box.style() != null && box.style().visual.scrollBehavior == io.github.bulixengine.core.css.model.PropertyKeywords.ScrollBehavior.SMOOTH;
     }
 
     /**
@@ -104,7 +103,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
     }
 
     private static boolean positioned(SceneLocation box) {
-        io.github.bulixengine.core.css.model.Position p = box.style() != null ? box.style().typed().box.position : null;
+        io.github.bulixengine.core.css.model.Position p = box.style() != null ? box.style().box.position : null;
         return p != null && p != io.github.bulixengine.core.css.model.Position.STATIC;
     }
 
@@ -131,7 +130,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
                 box.pL(), box.pT(), box.pR(), box.pB(),
                 box.mL(), box.mT(), box.mR(), box.mB(),
                 box.scrollWidth(), box.scrollHeight(),
-                box.style() != null && box.style().facts().borderBox, box.isScrollContainer(), clips(box), box.hasUsedEdges(), box.isCollapsedTable(), offsetParent);
+                box.style() != null && box.style().facts.borderBox, box.isScrollContainer(), clips(box), box.hasUsedEdges(), box.isCollapsedTable(), offsetParent);
     }
 
     /**
@@ -184,17 +183,17 @@ public final class BoxLayoutQuery implements LayoutQuery {
         if (own != null && (own.channels() & AnimationSpec.CH_COLOR) != 0) return own;
         SceneLocation box = locatedOf(f, node);
         if (box == null || box.style() == null) return own;
-        int color = box.style().typed().inheritedPaint.color;
+        int color = box.style().inheritedPaint.color;
         for (HtmlNode a = node.parent(); a != null; a = a.parent()) {
             SceneLocation at = locatedOf(f, a);
-            if (at == null || at.style() == null || at.style().typed().inheritedPaint.color != color) break;
+            if (at == null || at.style() == null || at.style().inheritedPaint.color != color) break;
             Moving m = ownMoving(f, a, tree);
             if (m != null && (m.channels() & AnimationSpec.CH_COLOR) != 0) {
                 return own != null ? new Moving(own.channels() | AnimationSpec.CH_COLOR, own.opacity(), own.tx(), own.ty(), own.sx(), own.sy(),
                         own.rotateDeg(), own.skewDeg(), m.color(), own.bgColor())
                         : new Moving(AnimationSpec.CH_COLOR, 1f, 0f, 0f, 1f, 1f, 0f, 0f, m.color(), 0);
             }
-            if (io.github.bulixengine.core.css.TransitionStarts.declares(at.style().typed().visual)) break;
+            if (io.github.bulixengine.core.css.TransitionStarts.declares(at.style().visual)) break;
         }
         return own;
     }
@@ -206,13 +205,13 @@ public final class BoxLayoutQuery implements LayoutQuery {
                 tree.motion().curve(io.github.bulixengine.core.paint.scene.MotionFrame.keyOf(node.paintHandle(), 0));
         if (c == null) return null;
         SceneLocation box = locatedOf(f, node);
-        if (box == null || box.displayNone() || box.style() == null || box.layer().node != node) return null;
+        if (box == null || box.displayNone() || box.style() == null || box.layer().node() != node) return null;
         SceneLayer layer = box.layer();
         AnimationSpec spec = c.animation() != null ? layer.anchorAnimation() : null;
         int channels = c.channelsAt(tree.timeMs(), spec);
         if (channels == 0) return null;
-        io.github.bulixengine.core.css.Style st = box.style().typed();
-        var tr = layer.transform;
+        io.github.bulixengine.core.css.Style st = box.style();
+        var tr = layer.transform();
         Moving[] out = new Moving[1];
         c.sample(tree.timeMs(), io.github.bulixengine.core.css.Style.num(st.visual.opacity, 1f),
                 tr != null ? tr.tx() : 0f, tr != null ? tr.ty() : 0f, tr != null ? tr.sx() : 1f, tr != null ? tr.sy() : 1f,
@@ -223,7 +222,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
     }
 
     private static boolean clips(SceneLocation box) {
-        return box.style() != null && (box.style().overflowX().clips() || box.style().overflowY().clips());
+        return box.style() != null && (box.style().facts.overflowX.clips() || box.style().facts.overflowY.clips());
     }
 
     @Override
@@ -348,7 +347,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
     static HtmlNode leavePanel(Frame f, HtmlNode panel, double[] xs, double[] ys) {
         ViewportSnapshot shown = panel.hasNodeId() ? f.worlds().viewportOf(panel.nodeId()) : null;
         SceneLayer layer = shown == null ? null : f.scene().layerByNodeId((int) shown.id());
-        HtmlNode viewport = layer == null ? null : layer.element();
+        HtmlNode viewport = layer == null ? null : layer.source().element();
         SceneLocation at = viewport == null ? null : locate(f.scene(), f.trees(), viewport);
         if (at == null) return null;
         double[] p = new double[2];

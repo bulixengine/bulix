@@ -31,8 +31,8 @@ class GeneratedLayerValuesTest {
             assertNotNull(hit);
             assertSame(byId(v, "a"), hit.node(), "疑似要素に当たれば持ち主の要素");
             assertEquals("a_before", hit.baseId());
-            assertNull(hit.layer().node, "生成した箱の層は DOM の節を持たない");
-            assertSame(io.github.bulixengine.core.dom.element.StandardElements.GENERIC, hit.layer().def, "生成した箱の層は汎用の定義");
+            assertNull(hit.layer().node(), "生成した箱の層は DOM の節を持たない");
+            assertSame(io.github.bulixengine.core.dom.element.StandardElements.GENERIC, hit.layer().def(), "生成した箱の層は汎用の定義");
             assertSame(byId(v, "a"), v.ui().target(hit), "対話状態の持ち主は当たりから引ける");
         }
     }

@@ -18,7 +18,7 @@ import java.util.Map;
 
 /**
  * 流れの外の層を描く順の親へ通す（M9-2 ①。計画書 §3.5「M9-2 ① の設計」）。{@link SceneEmitter} の 1 回の組み立ての間だけ使う作業領域で、記憶ではない
- * （層が持つ通す列 {@link SceneLayer#routes} が記憶の鍵の一部）。
+ * （層の控えが持つ通す列 {@link LayerSource#routes} が記憶の鍵の一部）。
  *
  * <p>包含ブロック C が流れの外の断片を置くとき、道（{@link OofPath}）の上に C を作らない重ねの文脈（不透明度・{@code clip-path}・マスク・混合・
  * {@code isolation}・z-index のある flex と grid の項目）があれば、最も内側のもの（主）の層の子に置く（{@link #originate}）。項は道に沿って子へ渡り
@@ -325,7 +325,6 @@ final class OofRouter {
                 for (OofPath e = path; e.inner != null; e = e.inner) {
                     if (e.box.kind == BoxKind.CONTENTS) continue; // 層を作らない（子は親の層の子）
                     int fl = flags(e, parentFlexGrid, latest);
-                    if ((fl & DEAD) != 0) break;
                     // 間の層が動く（スクロールコンテナの子・sticky の箱とその子孫）なら、位置は包含ブロックの子の原点から（M9-2C）
                     moves |= (fl & MOVES) != 0;
                     if (hosts(fl, inScroller)) {
@@ -353,8 +352,8 @@ final class OofRouter {
         return out;
     }
 
-    private static final int STACKS = 1, SCROLLS = 2, MOVES = 4, LATER = 8, OOF_ABS = 16, OOF_FIXED = 32, CB_ABS = 64, CB_FIXED = 128, DEAD = 256,
-            FLEX_GRID = 512;
+    private static final int STACKS = 1, SCROLLS = 2, MOVES = 4, LATER = 8, OOF_ABS = 16, OOF_FIXED = 32, CB_ABS = 64, CB_FIXED = 128,
+            FLEX_GRID = 256;
 
     /** 段の箱が主になるか（{@code inScroller}: 外側のスクロールコンテナの中で、その後に重ねの文脈が無い）。 */
     private static boolean hosts(int fl, boolean inScroller) {
@@ -365,9 +364,7 @@ final class OofRouter {
     private static int flags(OofPath e, boolean parentFlexGrid, LatestBoxes latest) {
         BoxNode lb = latest.of(e.box);
         ComputedStyle st = new ComputedStyle(lb.style);
-        Display d = SceneNodes.displayOf(e.box, SceneNodes.nodeOf(e.box), st);
-        d = d != null ? d.blockified(st) : null;
-        if (d == null) return DEAD;
+        Display d = SceneNodes.displayOf(lb);
         Position pos = lb.style.box.position;
         boolean scroller = lb.style.facts.scrollContainer && SceneNodes.nodeOf(e.box) != null;
         int fl = 0;
@@ -406,13 +403,12 @@ final class OofRouter {
         for (OofPath e = path; e.inner != null; e = e.inner) if (e.box.kind != BoxKind.CONTENTS) n++;
         OofPath[] lv = new OofPath[n];
         int[] fl = new int[n], eff = new int[n];
-        boolean parentFlexGrid = flexOrGrid(display), dead = false;
+        boolean parentFlexGrid = flexOrGrid(display);
         n = 0;
         for (OofPath e = path; e.inner != null; e = e.inner) {
             if (e.box.kind == BoxKind.CONTENTS) continue;
             lv[n] = e;
-            fl[n] = dead ? DEAD : flags(e, parentFlexGrid, latest);
-            dead |= (fl[n] & DEAD) != 0;
+            fl[n] = flags(e, parentFlexGrid, latest);
             parentFlexGrid = (fl[n] & FLEX_GRID) != 0;
             n++;
         }
@@ -443,7 +439,6 @@ final class OofRouter {
         boolean inScroller = false;
         for (int t = from; t <= to; t++) {
             int f = fl[eff[t]];
-            if ((f & DEAD) != 0) break;
             if (hosts(f, inScroller)) host = t;
             inScroller = (inScroller && (f & STACKS) == 0) || (f & SCROLLS) != 0;
         }

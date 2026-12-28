@@ -4,7 +4,6 @@ import io.github.bulixengine.common.view.InvalidationLevel;
 import io.github.bulixengine.core.TestDocuments;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.common.view.TestBoxes;
 import io.github.bulixengine.common.view.TestItem;
@@ -72,7 +71,7 @@ public final class RealDocumentScript {
             Recorder rec = new Recorder(v, backend, full, keepPixels, sink, doc);
             rec.frame("open", t[0]);
 
-            // ホバー: :hover の規則が掛かる項目（interactiveState）の中心へ、実際の入力の経路でマウスを動かす
+            // ホバー: :hover の規則が掛かる箱の中心へ、実際の入力の経路でマウスを動かす
             List<double[]> targets = hoverTargets(v);
             for (int i = 0; i < targets.size(); i++) {
                 v.mouseMove(targets.get(i)[0], targets.get(i)[1]);
@@ -174,42 +173,43 @@ public final class RealDocumentScript {
 
     /**
      * ホバーする点（最大 3 つ）。先に {@code button}・{@code a}・class に {@code btn} を含む要素（FineProfileMain と
-     * 同じ選び方）、足りなければ :hover の規則が掛かる部品の大きさの項目。中心のヒットテストがその要素に当たるものだけ。
+     * 同じ選び方）、足りなければ :hover の規則が掛かる部品の大きさの箱。中心のヒットテストがその要素に当たるものだけ。
+     * 箱から選ぶ（M9-9C。以前は表示項目から選び、何も描かない四角が無くなると、背景の無い要素のホバーが手順から抜けた）。
      */
     private static List<double[]> hoverTargets(StandaloneHost v) {
         List<double[]> out = new ArrayList<>();
         java.util.Set<String> seen = new java.util.HashSet<>();
-        List<TestItem> items = TestItems.of(v.ui());
+        List<TestBoxes.Box> boxes = new ArrayList<>();
+        TestBoxes.Box root = TestBoxes.root(v.ui());
+        if (root != null) collectBoxes(root, boxes);
         List<String> preferred = new ArrayList<>();
         collectHoverables(v.root(), preferred);
         for (String key : preferred) {
-            if (out.size() >= 3) break;
-            for (TestItem it0 : items) {
-                if (!key.equals(it0.baseId()) || it0.type() == io.github.bulixengine.core.paint.model.ElementType.NODE
-                        || it0.width() <= 4 || it0.height() <= 4) continue;
-                TestItem it = TestItems.absolute(items, it0);
-                double cx = it.x() + it.width() / 2.0, cy = it.y() + it.height() / 2.0;
-                if (cx < 0 || cy < 0 || cx >= W || cy >= H) break;
-                var hit = v.ui().hitTest(cx, cy);
-                if (hit != null && within(hit.node(), key) && seen.add(key)) out.add(new double[]{cx, cy});
+            for (TestBoxes.Box b : boxes) {
+                if (!key.equals(b.key)) continue;
+                addTarget(v, b, seen, out);
                 break;
             }
         }
-        for (TestItem it0 : items) {
-            if (out.size() >= 3) break;
-            if (!it0.hasMeta() || !it0.interactiveState() || it0.width() <= 4 || it0.height() <= 4) continue;
+        for (TestBoxes.Box b : boxes) {
             // :hover の規則を持つ祖先（html・body・大きな入れ物）ではなく、部品の大きさのものを選ぶ
-            if (it0.type() == io.github.bulixengine.core.paint.model.ElementType.NODE || (long) it0.width() * it0.height() * 8 > (long) W * H) continue;
-            TestItem it = TestItems.absolute(items, it0); // 項目の座標は親相対
-            double cx = it.x() + it.width() / 2.0, cy = it.y() + it.height() / 2.0;
-            if (cx < 0 || cy < 0 || cx >= W || cy >= H) continue;
-            var hit = v.ui().hitTest(cx, cy);
-            // 中心がその要素自身（か、その中の文字）に当たるものだけ（上に別の要素が重なっていない）
-            if (hit == null || !within(hit.node(), it0.baseId())) continue;
-            if (!seen.add(it0.baseId())) continue;
-            out.add(new double[]{cx, cy});
+            if (b.layer.interactive() && (long) b.w() * (long) b.h() * 8 <= (long) W * H) addTarget(v, b, seen, out);
         }
         return out;
+    }
+
+    /** 箱の中心がその要素自身（か、その中の文字）に当たるなら足す（上に別の要素が重なっているものは足さない）。 */
+    private static void addTarget(StandaloneHost v, TestBoxes.Box b, java.util.Set<String> seen, List<double[]> out) {
+        if (out.size() >= 3 || b.w() <= 4 || b.h() <= 4) return;
+        double cx = b.x() + b.w() / 2.0, cy = b.y() + b.h() / 2.0;
+        if (cx < 0 || cy < 0 || cx >= W || cy >= H) return;
+        var hit = v.ui().hitTest(cx, cy);
+        if (hit != null && within(hit.node(), b.key) && seen.add(b.key)) out.add(new double[]{cx, cy});
+    }
+
+    private static void collectBoxes(TestBoxes.Box b, List<TestBoxes.Box> out) {
+        out.add(b);
+        for (TestBoxes.Box c : b.paintChildren()) collectBoxes(c, out);
     }
 
     private static void collectHoverables(HtmlNode n, List<String> out) {

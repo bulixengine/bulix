@@ -3,13 +3,8 @@ package io.github.bulixengine.core.paint.scene;
 import io.github.bulixengine.core.dom.element.ElementDefinition;
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.box.DomValues;
-import io.github.bulixengine.core.css.CustomProperties;
-import io.github.bulixengine.core.css.Style;
-import io.github.bulixengine.core.css.model.CssKeywords;
-import io.github.bulixengine.core.css.model.Visibility;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
-import java.util.Map;
 
 /**
  * {@link SceneHitTest} の幾何・要素別当たり判定（ホイールの的の選び方を含む）・局所座標変換（M3b-3）。
@@ -19,17 +14,15 @@ final class SceneHitGeometry {
 
     static SceneHit hitScrollbars(SceneLayer l, float lx, float ly, double px, double py, HitScratch s) {
         if (s.scrollMode) return null; // ホイールの的は箱自身（スクロールバーは箱の中）
-        Style st = l.style != null ? l.style.typed() : null;
-        if (st == null || st.box.scrollbarWidth == CssKeywords.ScrollbarWidth.NONE) return null;
-        if (st.inheritedPaint.pointerEvents == CssKeywords.PointerEvents.NONE) return null;
+        if (l.hidesScrollbars() || l.source().ignoresPointer()) return null;
         if (s.ctx.accept() != null && !s.ctx.accept().test(l)) return null;
         int bar = 4;
         float curX = s.scroll.scrollX(l), curY = s.scroll.scrollY(l);
-        if (l.userScrollsX() && l.scrollWidth > l.w + 2f && l.w > 12f) {
+        if (l.userScrollsX() && l.scrollWidth() > l.w + 2f && l.w > 12f) {
             float tx = lx + l.bL() + 2f, ty = ly + l.h - l.bB() - bar - 2f;
             float tw = l.w - l.bL() - l.bR() - 4f;
-            float thumbW = Math.round(Math.max(12f, tw * (l.w / l.scrollWidth)));
-            float maxX = Math.max(1f, l.scrollWidth - l.w);
+            float thumbW = Math.round(Math.max(12f, tw * (l.w / l.scrollWidth())));
+            float maxX = Math.max(1f, l.scrollWidth() - l.w);
             float thumbX = tx + (tw - thumbW) * Math.clamp(curX / maxX, 0f, 1f);
             if (px >= thumbX && px <= thumbX + thumbW && py >= ty && py <= ty + bar) {
                 return new SceneHit(l, px - thumbX, py - ty, "_sb_h", thumbX, ty, null);
@@ -38,11 +31,11 @@ final class SceneHitGeometry {
                 return new SceneHit(l, px - tx, py - ty, "_sb_ht", tx, ty, null);
             }
         }
-        if (l.userScrollsY() && l.scrollHeight > l.h + 2f && l.h > 12f) {
+        if (l.userScrollsY() && l.scrollHeight() > l.h + 2f && l.h > 12f) {
             float tx = lx + l.w - l.bR() - bar - 2f, ty = ly + l.bT() + 2f;
             float th = l.h - l.bT() - l.bB() - 4f;
-            float thumbH = Math.round(Math.max(12f, th * (l.h / l.scrollHeight)));
-            float maxY = Math.max(1f, l.scrollHeight - l.h);
+            float thumbH = Math.round(Math.max(12f, th * (l.h / l.scrollHeight())));
+            float maxY = Math.max(1f, l.scrollHeight() - l.h);
             float thumbY = ty + (th - thumbH) * Math.clamp(curY / maxY, 0f, 1f);
             if (px >= tx && px <= tx + bar && py >= thumbY && py <= thumbY + thumbH) {
                 return new SceneHit(l, px - tx, py - thumbY, "_sb_v", tx, thumbY, null);
@@ -60,7 +53,7 @@ final class SceneHitGeometry {
      */
     static SceneHit hitSelf(SceneLayer l, float lx, float ly, float originX, float originY,
                             double px, double py, HitScratch s) {
-        if (l.def.role() == ElementRole.SCENE) { // 3D の板の中が先（P6c）
+        if (l.def().role() == ElementRole.SCENE) { // 3D の板の中が先（P6c）
             SceneHit in = PanelHits.through(l, lx, ly, px, py, s);
             if (in != null) return in;
         }
@@ -68,15 +61,10 @@ final class SceneHitGeometry {
             addScrollTarget(l, lx, ly, px, py, s);
             return null;
         }
-        if (l.anonymous() || (l.box == null && l.node == null)) return null;
-        ElementDefinition def = l.def;
+        if (l.anonymous()) return null;
+        ElementDefinition def = l.def();
         if (def.role() == ElementRole.DOCUMENT) return null;
-        Style st = l.style != null ? l.style.typed() : null;
-        if (st != null && (st.inheritedPaint.pointerEvents == CssKeywords.PointerEvents.NONE
-                || st.inherited.visibility != Visibility.VISIBLE)) {
-            return null;
-        }
-        if (l.isEmptyCellHidden()) return null;
+        if (!l.source().takesPointer() || l.source().isEmptyCellHidden()) return null;
         if (l.isText()) {
             DrawOps runs = l.ops();
             if (l.runsFromSelf()) { // 断片は層自身から（M3b-5b）
@@ -95,8 +83,8 @@ final class SceneHitGeometry {
             }
             return null;
         }
-        if (l.ops().runCount() > 0 && def.fragmented() && l.stackingKind != StackingKind.ATOMIC) {
-            if (!isInteractiveOrOpaque(l, st)) return null;
+        if (l.ops().runCount() > 0 && def.fragmented() && l.stackingKind() != StackingKind.ATOMIC) {
+            if (!isInteractiveOrOpaque(l)) return null;
             DrawOps runs = l.ops();
             for (int i = runs.runCount() - 1; i >= 0; i--) {
                 if (runs.runIsText(i)) continue;
@@ -122,8 +110,8 @@ final class SceneHitGeometry {
         double localX = px - lx, localY = py - hitY;
         if (localX < 0 || localX > l.w || localY < 0 || localY > hitH) return null;
         // 角丸の角の外は当たらない（CSS Backgrounds 3 §5.3。描く形と同じ。M9-1 ⑥）
-        if (l.corners != null && l.corners.signedDistance((float) (px - lx), (float) (py - ly)) > 0f) return null;
-        if (!isInteractiveOrOpaque(l, st)) return null;
+        if (l.corners() != null && l.corners().signedDistance((float) (px - lx), (float) (py - ly)) > 0f) return null;
+        if (!isInteractiveOrOpaque(l)) return null;
         if (s.ctx.accept() != null && !s.ctx.accept().test(l)) return null;
         return new SceneHit(l, localX, localY, null, lx, hitY, null);
     }
@@ -134,8 +122,7 @@ final class SceneHitGeometry {
      */
     private static void addScrollTarget(SceneLayer l, float lx, float ly, double px, double py, HitScratch s) {
         if (!l.wantsScrollbars() || l.anonymous()) return;
-        Style st = l.style != null ? l.style.typed() : null;
-        if (st != null && (st.inheritedPaint.pointerEvents == CssKeywords.PointerEvents.NONE || st.inherited.visibility != Visibility.VISIBLE)) return;
+        if (!l.source().takesPointer()) return;
         double localX = px - lx, localY = py - ly;
         if (localX >= 0 && localX <= l.w && localY >= 0 && localY <= l.h) s.addScrollHit(new SceneHit(l, localX, localY, null, lx, ly, null));
     }
@@ -145,43 +132,32 @@ final class SceneHitGeometry {
         for (int k = 0; k < sc.chunks.length; k++) {
             for (SceneLayer c : sc.chunks[k].layers) {
                 if (sc.isRenderedLegend(c)) {
-                    return c.display != null && c.display.isNone() ? null : c;
+                    return c.displayNone() ? null : c;
                 }
             }
         }
         return null;
     }
 
-    private static boolean isInteractiveOrOpaque(SceneLayer l, Style st) {
-        if (l.def.hitTarget()) return true;
+    private static boolean isInteractiveOrOpaque(SceneLayer l) {
+        if (l.def().hitTarget()) return true;
         DomValues values = l.values();
-        if (l.def.forwardsClick() && values.has("for")) return true;
+        if (l.def().forwardsClick() && values.has("for")) return true;
         if (values.has("title") || values.has("draggable") || values.hasEventHandlers()) return true;
-        if (l.interactive()) return true;
-        if (st != null) {
-            if ((st.backgroundColor() & 0xFF000000) != 0) return true;
-            CustomProperties custom = st.custom;
-            if (custom != null) {
-                for (Map.Entry<String, String> e : custom.asMap().entrySet()) {
-                    String k = e.getKey();
-                    if (k != null && k.regionMatches(true, 0, "on", 0, 2)) return true;
-                }
-            }
-        }
-        return false;
+        return l.interactive() || l.source().styleMakesTarget();
     }
 
     static boolean isVisible(SceneLayer l, float lx, float ly, PropertyTrees dyn) {
-        if (l.displayNone() || l.def.role() == ElementRole.OPTION) return false;
+        if (l.displayNone() || l.def().role() == ElementRole.OPTION) return false;
         return !l.contentVisibilityAuto() || dyn.scroll.nearViewport(lx, ly, l.w, l.h);
     }
 
     static boolean paintsValue(SceneLayer l) {
-        return l.def.paintsValue();
+        return l.def().paintsValue();
     }
 
     static boolean withinChildClip(SceneLayer l, float lx, float ly, double px, double py) {
-        ElementRole role = l.def.role();
+        ElementRole role = l.def().role();
         if (role == ElementRole.DOCUMENT || role == ElementRole.TEXT) return true; // 描画と同じ（ビューポートの縁は描画先の縁。M8-23）
         if (clippedOut(l, lx, ly, px, py)) return false;
         if (l.clipsX() && (px < lx + l.bL() || px > lx + l.w - l.bR())) return false;
@@ -192,7 +168,7 @@ final class SceneHitGeometry {
 
     /** 層 {@code l}（位置 {@code (lx, ly)}）の {@code clip-path}・古い {@code clip} の外の点か（自分にも子孫にも当たらない。CSS Masking 1 §5.1。M9-1 ⑥）。 */
     static boolean clippedOut(SceneLayer l, float lx, float ly, double px, double py) {
-        return l.clip != null && l.clip.signedDistance((float) (px - lx), (float) (py - ly)) > 0f;
+        return l.clip() != null && l.clip().signedDistance((float) (px - lx), (float) (py - ly)) > 0f;
     }
 
     /** 点 {@code (px, py)} を層 {@code l}（位置 {@code (lx, ly)}）の今の姿勢の逆で戻す（姿勢は変形の木 {@link TransformTree#local} の 1 つ。M3d-4）。 */
@@ -217,7 +193,7 @@ final class SceneHitGeometry {
                                     double px, double py, HtmlNode target, int number, HitScratch s) {
         toLayerSpace(layer, lx, ly, px, py, s);
         double cpx = s.ptX, cpy = s.ptY;
-        if (!layer.anonymous() && layer.node == target) {
+        if (!layer.anonymous() && layer.node() == target) {
             return new SceneHit(layer, cpx - lx, cpy - ly, null, lx, ly, null);
         }
         SceneChildren sc = layer.children;
@@ -236,7 +212,7 @@ final class SceneHitGeometry {
                 if (number > 0 && !c.unbuiltBelow && !(number >= c.nodeLo && number <= c.nodeHi)) continue; // 番号を含まない部分木へ下りない
                 for (SceneLayer child : c.layers) {
                     if (number > 0 && !child.children.unbuiltBelow && !(number >= child.nodeLo() && number <= child.nodeHi())) continue;
-                    if (child.def.role() == ElementRole.SCENE_PANEL) { // 点を板の面へ写す（P6c）
+                    if (child.def().role() == ElementRole.SCENE_PANEL) { // 点を板の面へ写す（P6c）
                         SceneHit in = PanelHits.localCoords(child, target, number, s);
                         if (in != null) return in;
                         continue;

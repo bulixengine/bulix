@@ -1,6 +1,6 @@
-empty/blink_on	46f94ddd 11
-empty/blink_off	46f94ddd 11
-text/caret_mid	cc31348e 13
-text/after_enter	95a49758 17
-text/ime_preedit	dfb4cdd3 17
-selection/across_nodes	40bc2b50 19
+empty/blink_on	72f2f10 8
+empty/blink_off	72f2f10 8
+text/caret_mid	cd99246a 10
+text/after_enter	15bd29c7 13
+text/ime_preedit	665dfacb 13
+selection/across_nodes	135e779 14

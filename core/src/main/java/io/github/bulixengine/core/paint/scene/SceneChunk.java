@@ -55,7 +55,7 @@ public final class SceneChunk {
     final byte items;
     /** 自分が組んでいないチャンクか、中の層の部分木に組んでいないチャンクがあるか（M3d-1。窓を持つ層をたどる問いの足切り）。 */
     public final boolean unbuiltBelow;
-    /** 中の層が通す列を受けたか（{@link SceneLayer#routes}。M9-2 ①）。親はこのチャンクを使い回さず組み直す（項が替われば層が持つ列も替わる）。 */
+    /** 中の層が通す列を受けたか（{@link LayerSource#routes}。M9-2 ①）。親はこのチャンクを使い回さず組み直す（項が替われば層が持つ列も替わる）。 */
     final boolean routed;
     /** 組んでいないチャンクの入力の断片の並び（組んだチャンクは null。鍵 {@link #source} は箱が分岐していれば null だが、こちらは常に持つ）。 */
     public final FlowChunk input;
@@ -153,7 +153,7 @@ public final class SceneChunk {
             minY = Math.min(minY, l.y + l.boundsMinY);
             maxX = Math.max(maxX, l.x + l.boundsMaxX);
             maxY = Math.max(maxY, l.y + l.boundsMaxY);
-            prop |= l.propagatedLayers;
+            prop |= l.propagatedLayers();
             anch |= l.anchoredBelow();
             blend |= l.propagatesBlend();
             dyn |= l.hasDynamicBounds();
@@ -161,10 +161,10 @@ public final class SceneChunk {
             hints |= l.hintsLayer();
             backdrop |= l.backdropBelow();
             unbuilt |= l.children.unbuiltBelow;
-            routed |= l.routes != null;
+            routed |= l.source().routes != null;
             if (l.nodeLo() < lo) lo = l.nodeLo();
             if (l.nodeHi() > hi) hi = l.nodeHi();
-            if (l.declaresMotion() && l.motionMs > motionMs) motionMs = l.motionMs;
+            if (l.declaresMotion() && l.motionMs() > motionMs) motionMs = l.motionMs();
             if (items < 2) items += l.items;
             SceneLayer[] st = l.bubbledStickies();
             if (st.length > 0) {

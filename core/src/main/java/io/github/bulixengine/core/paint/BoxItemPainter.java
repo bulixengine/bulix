@@ -1,7 +1,10 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.core.dom.element.ElementRole;
+import io.github.bulixengine.core.css.TransitionStarts;
+import io.github.bulixengine.core.paint.scene.LayerGroup;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
+import io.github.bulixengine.core.dom.element.ElementRole;
+import io.github.bulixengine.core.paint.scene.BoxPaint;
 import io.github.bulixengine.core.paint.scene.Transform2D;
 import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.LengthResolver;
@@ -14,7 +17,6 @@ import io.github.bulixengine.core.paint.model.ClipRect;
 import io.github.bulixengine.core.paint.model.Corners;
 import io.github.bulixengine.core.paint.model.PaintKeys;
 import io.github.bulixengine.core.paint.model.ElementType;
-import io.github.bulixengine.core.paint.model.LayerSpec;
 import io.github.bulixengine.core.paint.model.RenderMeta;
 
 import java.util.List;
@@ -29,7 +31,7 @@ import static io.github.bulixengine.core.paint.PaintSupport.isInvisible;
 
 /**
  * 箱 1 つ自身の描画項目（節の錨・背景・枠線・影・部品・文字の行）を作る（M2c ②。旧 {@code DisplayListBuilder} の箱ごとの描画を
- * 取り出したもの）。読むのは {@link SceneLayer}（描画用の木の見え方）だけで、描く順・クリップ・記憶は呼び出し側（{@code TreePainter}）が
+ * 取り出したもの）。読むのは {@link BoxPaint}（描画用の木の見え方）だけで、描く順・クリップ・記憶は呼び出し側（{@code TreePainter}）が
  * 決める。
  *
  * <p>部品の ID の通し番号 {@link #fragIds} は呼び出し側が箱ごとに 0 にする（他の箱の増減に左右されない）。</p>
@@ -80,20 +82,20 @@ final class BoxItemPainter {
     }
 
     /** 段組の列で切り出した断片は、切り口に接する角を直角にする（{@code box-decoration-break: slice}。M8-7）。 */
-    private static Corners sliceCorners(SceneLayer box, Corners c) {
-        if (c == Corners.ZERO || box.frag == null) return c;
-        Corners k = c.keeping(SceneLayer.sliceKeep(box.frag));
+    private static Corners sliceCorners(BoxPaint box, Corners c) {
+        if (c == Corners.ZERO) return c;
+        Corners k = c.keeping(box.sliceKeep());
         return k.equals(Corners.ZERO) ? Corners.ZERO : k;
     }
 
     /** マスクの文字に描く子孫の文字の層と、その原点の節の左上（{@link #drawClipTextMask}。走査の側が描く順に集める）。 */
-    record MaskText(SceneLayer layer, float originX, float originY) { }
+    record MaskText(BoxPaint box, float originX, float originY) { }
 
     /**
      * 箱の {@code mask-image} のレイヤーを項目にして足す（背景画像と同じ手順。クリップは箱の外へは出さない）。{@code ownNode} は箱の項目が
      * 自分の節を原点にする（親相対）か。
      */
-    void drawMask(OpList elements, SceneLayer box, float x, float y, boolean ownNode) {
+    void drawMask(OpList elements, BoxPaint box, float x, float y, boolean ownNode) {
         long savedOrigin = elements.saveOrigin();
         if (ownNode) elements.originSelf();
         decor.bounds.place(box, x, y, 0f, 0f);
@@ -124,7 +126,7 @@ final class BoxItemPainter {
      * {@link io.github.bulixengine.core.paint.scene.DrawOps#CLIP_TEXT} の印を付ける。座標は {@code ownNode} なら箱の節から、でなければ
      * 原点の節（{@code hasOriginNode}。無ければ絶対）からで、背景の項目と同じ親の錨で描く。文字の影は出さない。
      */
-    void drawClipTextMask(OpList elements, SceneLayer box, boolean ownNode, boolean hasOriginNode, List<MaskText> texts) {
+    void drawClipTextMask(OpList elements, BoxPaint box, boolean ownNode, boolean hasOriginNode, List<MaskText> texts) {
         long savedOrigin = elements.saveOrigin();
         if (ownNode) elements.originSelf();
         else elements.originNode(hasOriginNode);
@@ -138,8 +140,8 @@ final class BoxItemPainter {
         suppressTextShadow = true;
         try {
             for (MaskText t : texts) {
-                float fontH = Math.max(1f, t.layer().style.fontSizePx());
-                text.drawTextNodeElement(elements, t.layer(), t.originX(), t.originY(), box.key(), maskColor, 0, null, fontH,
+                float fontH = Math.max(1f, t.box().style.fontSizePx());
+                text.drawTextNodeElement(elements, t.box(), t.originX(), t.originY(), box.key(), maskColor, 0, null, fontH,
                         0.5f, 0.5f, textEvents, 0, AnimationSpec.NONE);
             }
         } finally {
@@ -153,18 +155,17 @@ final class BoxItemPainter {
      * {@code ::backdrop}（旧 {@code PaintOrder.drawBackdrop} の移植）: 背景色の矩形をビューポート全面に置く（固定配置の箱と同じく
      * スクロールしない。クリップは掛けない）。色か不透明度が 0 なら何も出さない。
      */
-    void drawBackdrop(OpList elements, SceneLayer box, io.github.bulixengine.core.css.Style bd, boolean ownNode) {
-        int color = bd.backgroundColor();
-        float opacity = io.github.bulixengine.core.css.Style.num(bd.visual.opacity, 1.0f);
-        if ((color >>> 24) == 0 || opacity <= 0f) return;
+    void drawBackdrop(OpList elements, SceneLayer layer, boolean ownNode) {
+        LayerGroup.Backdrop bd = layer.backdrop();
+        if (!bd.paints()) return;
         long savedOrigin = elements.saveOrigin();
         if (ownNode) elements.originSelf();
         try {
-            String key = box.key();
-            int handle = box.paintHandle();
+            String key = layer.key();
+            int handle = layer.paintHandle();
             ItemProps props = new ItemProps().parentId(key, handle > 0 ? PaintKeys.nodeKeyOf(handle) : 0L);
-            PaintSupport.addElement(elements, ElementType.RECT, 0, 0, rootW, rootH, "", 0, color, props, 0,
-                    opacity, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, null, PaintSupport.partKey(box, io.github.bulixengine.core.paint.model.PaintParts.BACKDROP));
+            PaintSupport.addElement(elements, ElementType.RECT, 0, 0, rootW, rootH, "", 0, bd.color(), props, 0,
+                    bd.opacity(), 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, null, PaintSupport.partKey(handle, key, io.github.bulixengine.core.paint.model.PaintParts.BACKDROP));
         } finally {
             elements.restoreOrigin(savedOrigin);
         }
@@ -192,7 +193,7 @@ final class BoxItemPainter {
      * @param ownNode          箱の項目が自分の節を原点にする（親相対で、自分の節を持つ）か
      * @param canvasBackground 背景をキャンバスに譲った要素（html か body）か（自分の箱には背景色を描かない）
      */
-    void drawBox(OpList elements, SceneLayer box, float x, float y, float originX, float originY,
+    void drawBox(OpList elements, BoxPaint box, float x, float y, float originX, float originY,
                  ClipRect clipRect, String parentId, boolean hasOriginNode, boolean ownNode, boolean canvasBackground) {
         decor.bounds.place(box, x, y, originX, originY);
         decor.canvasOwner = canvasBackground;
@@ -212,12 +213,12 @@ final class BoxItemPainter {
      * 次に描く箱を、キャンバスの背景の画像を自分の背景として描く根の要素にする（{@code source} は背景を譲った要素。null で戻す）。根の要素が合成の
      * 効果を持つときだけ（根のグループの中に描く。M9-3B ②）。
      */
-    void canvasImages(SceneLayer source, BoxDecorations.Rect canvas) {
+    void canvasImages(BoxPaint source, BoxDecorations.Rect canvas) {
         decor.canvasImageSource = source;
         decor.canvasArea = canvas;
     }
 
-    void drawCanvasImages(OpList elements, SceneLayer source, SceneLayer root, float rootX, float rootY, BoxDecorations.Rect canvas) {
+    void drawCanvasImages(OpList elements, BoxPaint source, BoxPaint root, float rootX, float rootY, BoxDecorations.Rect canvas) {
         decor.bounds.place(root, rootX, rootY, 0f, 0f);
         try {
             decor.layerImages.drawCanvasLayers(elements, source, root, canvas, null);
@@ -226,7 +227,7 @@ final class BoxItemPainter {
         }
     }
 
-    private void drawPlacedBox(OpList elements, SceneLayer box, ClipRect clipRect, String parentId,
+    private void drawPlacedBox(OpList elements, BoxPaint box, ClipRect clipRect, String parentId,
                                boolean hasOriginNode, boolean ownNode, boolean canvasBackground) {
         Corners radii = sliceCorners(box, cornersShared(box.style, box.w, box.h));
         // 円しか持たない所（インラインの断片・円判定）には、横と縦の小さい方の円で近似した半径を渡す
@@ -270,6 +271,8 @@ final class BoxItemPainter {
         AnimationSpec animDef = anim.parseAnimationDef(box.style, Transform2D.refW(box), Transform2D.refH(box), color, bgColor);
         AnimationSpec colorBgAnim = animDef.isEmpty() ? AnimationSpec.NONE : animDef.withChannels(AnimationSpec.CH_COLOR | AnimationSpec.CH_BG_COLOR);
         int transDur = transitionMs(box.style);
+        elements.backgroundMoves = (animDef.animatedChannels() & AnimationSpec.CH_BG_COLOR) != 0
+                || transDur > 0 && TransitionStarts.startingFor(TransitionStarts.of(st), AnimationSpec.CH_BG_COLOR, null, st) != null;
         boolean interactive = box.interactive();
 
         ItemProps anchorEvents = scratchAnchorProps.reset();
@@ -303,7 +306,7 @@ final class BoxItemPainter {
             ItemProps partsEvents = ItemProps.populateForParts(scratchPartsProps, box, id);
             if (pointerEventsNone) partsEvents.pointerEventsNone();
             if (box.def.role() == ElementRole.TEXT) {
-                // 祖先の文字色のアニメーションは祖先を読むので、組み立てで解く（M3b-4a。4c-1a から毎フレーム作る箱も同じ）
+                // 祖先の文字色のアニメーションは祖先を読むので、組み立てで解く（M3b-4a）
                 AnimationSpec own = animDef.withChannels(AnimationSpec.CH_COLOR);
                 AnimationSpec textAnim = own.isEmpty() ? OpList.TEXT_COLOR_ANIM_FROM_ANCESTORS : own;
                 text.drawTextNodeElement(elements, box, decor.bounds.runsOriginX(), decor.bounds.runsOriginY(), id, color, bgColor, normalizedClip,
@@ -317,7 +320,7 @@ final class BoxItemPainter {
                 passiveBorderEvents.pointerEventsNone();
             }
 
-            if (elements.runsOf(box).runCount() > 0 && box.def.fragmented() && !PaintSupport.atomicInline(box)) {
+            if (box.runs.runCount() > 0 && box.def.fragmented() && !PaintSupport.atomicInline(box)) {
                 decor.drawInlineFragments(elements, box, id, color, bgColor, rawRadii, normalizedClip, fontHVal, ox, oy, interactive,
                         partsEvents, passiveBorderEvents, transDur, colorBgAnim);
                 return;

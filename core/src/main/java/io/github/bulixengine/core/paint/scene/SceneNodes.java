@@ -6,12 +6,9 @@ import io.github.bulixengine.core.dom.element.ElementDefinition;
 import io.github.bulixengine.core.box.BoxKind;
 import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.box.Display;
-import io.github.bulixengine.core.css.ComputedStyle;
-import io.github.bulixengine.core.css.WritingModes;
 import io.github.bulixengine.core.css.model.Position;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.layout.fragment.FlowChunk;
-import io.github.bulixengine.core.layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.layout.fragment.PlacedFragment;
 
 import java.util.IdentityHashMap;
@@ -40,12 +37,16 @@ final class SceneNodes {
         return b != null ? b.def : StandardElements.GENERIC;
     }
 
-    /** 箱 {@code b}（節 {@code node}。生成した箱は null）の表示型。生成した箱は文字ならインライン、値が無ければ表の匿名の箱はブロック・ほかはインライン。 */
-    static Display displayOf(BoxNode b, HtmlNode node, ComputedStyle style) {
-        if (node != null) return Display.of(node, style);
-        if (b.kind == BoxKind.TEXT) return Display.INLINE;
-        Display parsed = Display.from(style.typed().box.display);
-        return parsed != null ? parsed : b.anonymousTableBox() ? Display.BLOCK : Display.INLINE;
+    /** 箱 {@code b} の表示型。生成した箱は文字ならインライン、値が無ければ表の匿名の箱はブロック・ほかはインライン。 */
+    static Display displayOf(BoxNode b) {
+        Display d;
+        if (!b.generated()) d = Display.of(b.node, b.style);
+        else if (b.kind == BoxKind.TEXT) d = Display.INLINE;
+        else {
+            Display parsed = Display.from(b.style.box.display);
+            d = parsed != null ? parsed : b.anonymousTableBox() ? Display.BLOCK : Display.INLINE;
+        }
+        return d.blockified(b.style);
     }
 
     /**
@@ -150,18 +151,19 @@ final class SceneNodes {
      * {@link PlacedFragment#via}、通した主では道の段 {@link OofRoute#next}。生成した箱の層・番号の無い子は -1）。差し込みは {@link OofOrder}。
      */
     static int orderOf(BoxNode via, SceneLayer placed, Map<Object, Integer> order) {
-        if (placed.box != null && placed.box.markerBox()) return FRONT;
-        if (placed.box == null || placed.box.generated()) return -1;
+        BoxNode box = placed.source().box;
+        if (box.markerBox()) return FRONT;
+        if (box.generated()) return -1;
         Integer at = order.get(via);
         return at == null ? -1 : at;
     }
 
     /** 子の並びの項目 {@code item}（下書き・層・組んでいないチャンクの箱）の文書の順の番号（生成した箱・番号の無い項目は -1）。 */
     static int rankOf(Object item, Map<Object, Integer> order) {
-        BoxNode box = item instanceof SceneInlineBuilder.Draft d ? d.box : item instanceof SceneLayer l ? l.box : (BoxNode) item;
+        BoxNode box = item instanceof SceneInlineBuilder.Draft d ? d.box : item instanceof SceneLayer l ? l.source().box : (BoxNode) item;
         if (box == null || box.generated()) return -1;
         Integer at = order.get(box);
-        if (at == null && item instanceof SceneLayer l && l.frag != null) at = order.get(l.frag.box);
+        if (at == null && item instanceof SceneLayer l && l.source().frag != null) at = order.get(l.source().frag.box);
         return at == null ? -1 : at;
     }
 

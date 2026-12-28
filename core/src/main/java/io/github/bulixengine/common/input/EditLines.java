@@ -58,7 +58,7 @@ final class EditLines {
         }
 
         boolean rtl() {
-            return block.box.layer().box.style.facts.rtl;
+            return block.box.layer().source().box.style.facts.rtl;
         }
 
         /** 行に載った中身の矩形（文書の座標）。 */
@@ -129,7 +129,7 @@ final class EditLines {
         if (r == null) return it == null ? null : emptyBlock(it.kind() == EditParagraph.EMPTY ? it.node() : p.block().box.node, p.block().box.style);
         BoxNode box = view.boxOf(it.node());
         Style style = firstLine(r, box != null ? box.style : p.block().box.style);
-        boolean central = WritingModes.usesUpright(WritingModes.flowOf(r.block().box.layer().box.style.inherited.writingMode), style); // 縦書きの行は真ん中で揃える
+        boolean central = WritingModes.usesUpright(WritingModes.flowOf(r.block().box.layer().source().box.style.inherited.writingMode), style); // 縦書きの行は真ん中で揃える
         return drawn(r, r.rtl() ? 0 : r.line().width(), r.line().baseline() - (central ? glyphHeight(style) / 2 : ascent(style)), glyphHeight(style));
     }
 
@@ -137,7 +137,7 @@ final class EditLines {
         SceneLocation loc = view.locate(block);
         if (loc == null || loc.displayNone()) return null;
         float left = loc.x() + loc.bL() + loc.pL(), w = loc.w() - loc.bL() - loc.pL() - loc.bR() - loc.pR(), h = glyphHeight(style);
-        float top = loc.y() + loc.bT() + loc.pT(), tall = loc.h() - loc.bT() - loc.pT() - loc.bB() - loc.pB(), lead = Math.max(0, strut(loc.style().typed()) - h) / 2;
+        float top = loc.y() + loc.bT() + loc.pT(), tall = loc.h() - loc.bT() - loc.pT() - loc.bB() - loc.pB(), lead = Math.max(0, strut(loc.style()) - h) / 2;
         TextAlign align = style.inherited.textAlign == null ? TextAlign.START : style.inherited.textAlign;
         float at = switch (align.physical(style.facts.rtl)) {
             case CENTER -> 0.5f;
@@ -634,7 +634,7 @@ final class EditLines {
     }
 
     private static Style firstLine(Row r, Style style) {
-        BoxNode owner = r.block().box.layer().box;
+        BoxNode owner = r.block().box.layer().source().box;
         return r.index() == 0 && r.block().firstLine ? FirstLine.of(style, owner.style, owner.firstLine()) : style;
     }
 

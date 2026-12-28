@@ -45,7 +45,7 @@ class SceneEmitterIncrementalTest {
         assertTrue(emitter.builtLayers() < 40, "作り直した節 " + emitter.builtLayers() + " / " + total);
         assertTrue(emitter.reusedLayers() > 0 || emitter.reusedChunks() > 0);
         SceneLayer li = find(s1.root, v.byId("item-50"));
-        assertEquals(0xFFCC0000, li.style.typed().inheritedPaint.color, "最新の木の色");
+        assertEquals(0xFFCC0000, li.source().style().inheritedPaint.color, "最新の木の色");
         assertSame(find(s0.root, v.byId("item-120")), find(s1.root, v.byId("item-120")), "触れていない項目は前回の節");
         assertSameDump(v, s1);
     }
@@ -239,7 +239,7 @@ class SceneEmitterIncrementalTest {
             }
             if (before != null) {
                 SceneLayer after = find(scene.root, other);
-                if (after != null && after.frag == before.frag && after.box == before.box) { // 鍵 (断片 ==, 最新の箱 ==) が同じ子は使い回す
+                if (after != null && after.source().frag == before.source().frag && after.source().box == before.source().box) { // 鍵 (断片 ==, 最新の箱 ==) が同じ子は使い回す
                     assertSame(before.ops(), after.ops(), "描画だけの変化: 触れていない子は前回の層（" + op + "）");
                     assertSame(before.children, after.children, "描画だけの変化: 触れていない子の部分木も前回のまま（" + op + "）");
                     kept++;
@@ -454,7 +454,7 @@ class SceneEmitterIncrementalTest {
     }
 
     private static SceneLayer find(SceneLayer n, HtmlNode node) {
-        if (n.node == node) return n;
+        if (n.node() == node) return n;
         for (SceneChunk ch : n.children.chunks) {
             for (SceneLayer l : ch.layers) {
                 SceneLayer r = find(l, node);

@@ -203,9 +203,9 @@ public final class V3Frame {
         Map<HtmlNode, RememberedScroll> keep = new java.util.IdentityHashMap<>();
         ChangeLedger recalc = null;
         for (SceneLayer n : nodes) {
-            HtmlNode el = n.node;
+            HtmlNode el = n.node();
             if (el == null || el.isPseudoNode()) continue;
-            AnchorScroll a = n.follow;
+            AnchorScroll a = n.follow();
             RememberedScroll known = remembered.get(el);
             RememberedScroll now = SceneAnchorFollow.snapshot(a, scroll);
             boolean point = known == null ? !now.zero() : SceneAnchorFollow.needsRecalculation(a, scroll);

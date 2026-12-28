@@ -65,6 +65,11 @@ import java.util.regex.Pattern;
  *   <li>{@link Guard#UNIT_RESOLVE}: スタイルの段（{@code core/css}）の外で、長さの単位を px にする（{@code LengthUnits} の口・{@code UnitBasis} を作る口・
  *       単位の換算の係数）。算出後の長さは px と割合だけなので、残るのは文書のスタイルの算出を通らない SVG の {@code SvgUnits} の 1 か所。
  *       {@code font-size} の換算 {@code FontValues#sizePx} も、中で単位を解くので数える</li>
+ *   <li>{@link Guard#LAYER_SOURCE}: 描画（{@code core/paint}）が、層の控え {@code LayerSource}（箱・断片・スタイルへの参照）を引く（M9-9C で 0。描画は
+ *       層が解いて持つ値だけを読む）。シーンの組み立て・当たり判定・問い合わせのファイル（{@link #READS_LAYER_SOURCES}）は除く。{@code background-clip: text}
+ *       のマスクの文字だけは、文字の層の命令の入力を作り直す（{@code BoxPaint#of}。上限 1）</li>
+ *   <li>{@link Guard#LAYER_STYLE}: 当たり判定と、入力への答え（{@code common/host}）が、控えから箱・断片・スタイルを引いて値の意味を解く（M9-9C で 0。
+ *       {@code LayerSource} が解いた答え〔{@code #takesPointer}・{@code #cursor} ほか〕を読む）</li>
  * </ul>
  */
 final class BoundaryGuards {
@@ -85,7 +90,9 @@ final class BoundaryGuards {
             + "#   dom-tag: 要素の名前と節から引く要素の定義の読み（M9-3C で 0。箱の def を読む）\n"
             + "#   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（M8-8 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。M9-4 ③ でキーフレーム・緩急を型付きにして 0。行は無い）\n"
             + "#   used-edges: 描画とビューの問い合わせが箱の縁・行の高さをスタイルから解き直す（M9-9A で 0。行は無い）\n"
-            + "#   unit-resolve: スタイルの段の外で長さの単位を px にする口（M9-9A。文書のスタイルの算出を通らない SVG の SvgUnits だけ）\n";
+            + "#   unit-resolve: スタイルの段の外で長さの単位を px にする口（M9-9A。文書のスタイルの算出を通らない SVG の SvgUnits だけ）\n"
+            + "#   layer-source: 描画が層の控え LayerSource を引く（M9-9C。background-clip: text のマスクの文字の入力を作り直す BoxPaint#of の 1 か所だけ）\n"
+            + "#   layer-style: 当たり判定・入力への答えが控えの箱・断片・スタイルを引く（M9-9C で 0。行は無い）\n";
 
     private static final String PHYS = "(?:(?:margin|padding|border)(?:Top|Right|Bottom|Left)(?:Width|Style|Color)?|width|height|minWidth|maxWidth"
             + "|minHeight|maxHeight|top|right|bottom|left)";
@@ -157,6 +164,18 @@ final class BoundaryGuards {
             "core/css/AlignShorthands.java", "core/css/LogicalProperties.java", "core/css/DeclarationMemo.java", "core/css/CssParser.java",
             "core/css/InlineDeclarations.java", "core/css/PresentationalHints.java");
 
+    private static final String LAYER_SOURCES = "io/github/bulixengine/core/paint/scene/LayerSource";
+
+    /** 層の控えを引いてよい {@code core/paint} のファイル（{@link Guard#LAYER_SOURCE} の外）: シーンの組み立てと命令の作り手・当たり判定・問い合わせ。 */
+    private static final Set<String> READS_LAYER_SOURCES = Set.of(
+            "core/paint/TablePartBackground.java", "core/paint/scene/BoxPaint.java", "core/paint/scene/CanvasBackground.java",
+            "core/paint/scene/InlineDrafts.java", "core/paint/scene/LayerMaker.java", "core/paint/scene/LayerSource.java",
+            "core/paint/scene/OofHosting.java", "core/paint/scene/PrevLayers.java", "core/paint/scene/SceneChildren.java",
+            "core/paint/scene/SceneChunk.java", "core/paint/scene/SceneEmitter.java", "core/paint/scene/SceneInlineBuilder.java",
+            "core/paint/scene/SceneLayer.java", "core/paint/scene/SceneNodes.java",
+            "core/paint/scene/PanelHits.java", "core/paint/scene/SceneHit.java", "core/paint/scene/SceneHitGeometry.java",
+            "core/paint/scene/SceneLines.java", "core/paint/scene/SceneLocation.java", "core/paint/scene/SceneQuery.java");
+
     enum Guard {
         PHYSICAL_STYLE("physical", List.of("core/layout"), Set.of("core/layout/fragment/LogicalBox.java",
                 "core/layout/fragment/BoxGeometry.java", "core/layout/fragment/AnchorLogical.java")),
@@ -175,7 +194,10 @@ final class BoundaryGuards {
         CSS_HELPER("css-helper", List.of("core/paint", "core/layout"), Set.of()),
         USED_EDGES("used-edges", List.of("core/paint", "common/view"), Set.of()),
         UNIT_RESOLVE("unit-resolve", List.of("api", "common", "core", "extension", "host", "inspect", "internal", "platform", "testing", "ui", "web"),
-                Set.of("core/css/", "core/kernel/style/CssUnits.java"));
+                Set.of("core/css/", "core/kernel/style/CssUnits.java")),
+        LAYER_SOURCE("layer-source", List.of("core/paint"), READS_LAYER_SOURCES),
+        LAYER_STYLE("layer-style", List.of("core/paint/scene/PanelHits.java", "core/paint/scene/SceneHit.java", "core/paint/scene/SceneHitGeometry.java",
+                "core/paint/scene/SceneHitTest.java", "common/host"), Set.of());
 
         final String key;
         final List<String> roots;
@@ -194,7 +216,8 @@ final class BoundaryGuards {
 
         /** コンパイルしたクラスの型の参照で数える番人か（{@link #count(ClassRefs.Refs)}）。 */
         boolean byClass() {
-            return this == DOM_READ || this == DOM_TAG || this == CSS_HELPER || this == CSS_STRING_PARSE || this == USED_EDGES || this == UNIT_RESOLVE;
+            return this == DOM_READ || this == DOM_TAG || this == CSS_HELPER || this == CSS_STRING_PARSE || this == USED_EDGES || this == UNIT_RESOLVE
+                    || this == LAYER_SOURCE || this == LAYER_STYLE;
         }
 
         /** 本文の綴りで数える番人か（{@link #CSS_STRING_PARSE} は両方。{@link #LITERAL_EQUALS} の理由を見る）。 */
@@ -224,6 +247,8 @@ final class BoundaryGuards {
                     case CSS_STRING_PARSE -> parsesString(m);
                     case USED_EDGES -> resolvesEdges(m);
                     case UNIT_RESOLVE -> resolvesUnit(m);
+                    case LAYER_SOURCE -> m.owner().equals(LAYER_SOURCES) || b.equals("SceneLayer#source") || b.equals("BoxPaint#of");
+                    case LAYER_STYLE -> b.equals("LayerSource#style") || b.equals("LayerSource#box") || b.equals("LayerSource#frag");
                     default -> false;
                 };
                 if (hit && !out.contains(b)) out.add(b);
@@ -278,7 +303,7 @@ final class BoundaryGuards {
                     }
                     yield n;
                 }
-                case DOM_READ, DOM_TAG, CSS_HELPER, USED_EDGES, UNIT_RESOLVE -> throw new IllegalStateException(this + " はクラスの参照で数える");
+                case DOM_READ, DOM_TAG, CSS_HELPER, USED_EDGES, UNIT_RESOLVE, LAYER_SOURCE, LAYER_STYLE -> throw new IllegalStateException(this + " はクラスの参照で数える");
             };
         }
     }

@@ -83,7 +83,7 @@ public final class SceneQuery {
         float fx0 = box.x(), fy0 = box.y(), fx1 = box.x() + box.w(), fy1 = box.y() + box.h();
         if (box.layer().columnSlice()) {
             List<HtmlNode> nodes = new ArrayList<>(path.size());
-            for (int i = path.size() - 1; i >= 0; i--) if (path.get(i).layer().node != null) nodes.add(path.get(i).layer().node);
+            for (int i = path.size() - 1; i >= 0; i--) if (path.get(i).layer().node() != null) nodes.add(path.get(i).layer().node());
             for (SceneLocation f : locateAll(scene, dyn, nodes.toArray(HtmlNode[]::new), box.nodeId())) {
                 fx0 = Math.min(fx0, f.x());
                 fy0 = Math.min(fy0, f.y());
@@ -125,15 +125,15 @@ public final class SceneQuery {
                                      float[] tmp3, List<SceneLocation> every, Trail trail) {
         HtmlNode targetNode = path != null ? path[0] : null;
         if (!layer.anonymous()) {
-            if (targetNode != null && layer.node == targetNode && !layer.virtualNode()) {
+            if (targetNode != null && layer.node() == targetNode && !layer.source().virtualNode()) {
                 SceneLocation hit = new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, portX, portY, portW, portH, stickyDy, bases);
                 if (every == null) return hit;
                 every.add(hit); // 1 対多（段組の列ごとの断片。M3c）: 全部を集める
             }
-            if (targetNodeId > 0 && layer.nodeId == targetNodeId && (trail == null || trail.node() == null || trail.node() == layer.node)) {
+            if (targetNodeId > 0 && layer.nodeId() == targetNodeId && (trail == null || trail.node() == null || trail.node() == layer.node())) {
                 return new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, portX, portY, portW, portH, stickyDy, bases);
             }
-            if (targetId != null && layer.node != null && !layer.virtualNode() && targetId.equals(layer.key())) {
+            if (targetId != null && layer.node() != null && !layer.source().virtualNode() && targetId.equals(layer.key())) {
                 return new SceneLocation(layer, lx, ly, parentOriginX, parentOriginY, portX, portY, portW, portH, stickyDy, bases);
             }
         }
@@ -176,8 +176,8 @@ public final class SceneQuery {
         if (scene == null) return out;
         PropertyTrees dyn = PropertyTrees.orStatic(scene, properties);
         walk(scene.root, 0f, 0f, 0f, 0f, 0f, 0f, dyn.viewportW(), dyn.viewportH(), 0f, null, dyn, loc -> {
-            if (loc.layer().node != null && !loc.layer().virtualNode()) {
-                out.putIfAbsent(loc.layer().node, loc);
+            if (loc.layer().node() != null && !loc.layer().source().virtualNode()) {
+                out.putIfAbsent(loc.layer().node(), loc);
             }
         }, new float[3], true);
         return out;
@@ -262,7 +262,7 @@ public final class SceneQuery {
     public static SceneLocation renderedLegend(SceneLocation fieldset, PropertyTrees properties) {
         for (SceneLocation c : children(fieldset, properties)) {
             if (fieldset.layer().children.isRenderedLegend(c.layer())) {
-                return c.layer().display != null && c.layer().display.isNone() ? null : c;
+                return c.displayNone() ? null : c;
             }
         }
         return null;

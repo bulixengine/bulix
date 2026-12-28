@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.paint.scene;
 
+import io.github.bulixengine.common.view.V3Fresh;
 import io.github.bulixengine.common.document.DocumentLoader;
 import io.github.bulixengine.common.document.Document;
 import io.github.bulixengine.common.host.StandaloneHost;
@@ -73,15 +74,15 @@ class DisplaySceneTest {
         SceneLayer lb = scene.layerByNodeId(b.nodeId());
         assertNotNull(la);
         assertNotNull(lb);
-        assertSame(a, la.node);
-        assertSame(b, lb.node);
-        assertEquals(a.nodeId(), la.nodeId);
+        assertSame(a, la.node());
+        assertSame(b, lb.node());
+        assertEquals(a.nodeId(), la.nodeId());
         // 疑似要素の節は nodeId == 0 で索引に入らない
         int pseudoCount = 0;
         for (SceneChunk c : la.children.chunks) {
             for (SceneLayer child : c.layers) {
-                if (child.node == null && child.box != null && child.box.generated()) { // 生成した箱の層は節を持たない（M8-8 ②）
-                    assertEquals(0, child.nodeId);
+                if (child.node() == null && child.source().box != null && child.source().box.generated()) { // 生成した箱の層は節を持たない（M8-8 ②）
+                    assertEquals(0, child.nodeId());
                     pseudoCount++;
                 }
             }
@@ -91,7 +92,7 @@ class DisplaySceneTest {
         assertEquals(java.util.List.of(la), scene.layersByNodeId(a.nodeId()));
         assertEquals(java.util.List.of(), scene.layersByNodeId(0), "番号 0（疑似要素）は索引に入らない");
         assertTrue(scene.nodeLayers().indexOf(la) < scene.nodeLayers().indexOf(lb), "描く順");
-        assertTrue(scene.nodeLayers().stream().allMatch(l -> l.nodeId > 0));
+        assertTrue(scene.nodeLayers().stream().allMatch(l -> l.nodeId() > 0));
     }
 
     @Test
@@ -130,15 +131,15 @@ class DisplaySceneTest {
         SceneLayer sc = findById(scene.root, "sc");
         assertNotNull(sc);
         assertTrue(sc.isScrollContainer());
-        assertEquals(1, sc.stickyDescendants.length, "スクロールコンテナが子孫の sticky を回収");
-        assertEquals("st", sc.stickyDescendants[0].node.getId());
+        assertEquals(1, sc.stickyDescendants().length, "スクロールコンテナが子孫の sticky を回収");
+        assertEquals("st", sc.stickyDescendants()[0].node().getId());
         // wrap 自体はスクロールコンテナでないので stickyDescendants は空
         SceneLayer wrap = findById(scene.root, "wrap");
-        assertEquals(0, wrap.stickyDescendants.length);
+        assertEquals(0, wrap.stickyDescendants().length);
 
         // チャンクカリングで先頭チャンクを外した y=2000 でも stickyDescendants から sticky 要素を取り出せる
         ScrollState scroll = new ScrollState();
-        scroll.setScroll(sc.node, 0f, 2000f);
+        scroll.setScroll(sc.node(), 0f, 2000f);
         SceneLocation stickyLoc = SceneQuery.locateById(scene, PropertyTrees.of(scroll.offsets(), W, H), "st");
         assertNotNull(stickyLoc);
         assertEquals(0f, stickyLoc.y(), 0.01f, "スクロール量 2000 でもビューポート上端に張り付く");
@@ -170,10 +171,10 @@ class DisplaySceneTest {
             // 伝播ビットの確認
             DisplayScene scene = compile(html, W, H);
             SceneLayer sc = findById(scene.root, "sc");
-            assertTrue((sc.propagatedLayers & SceneLayer.LAYER_NEG) != 0, "非スタッキングの親から NEG が伝播");
-            assertTrue((sc.propagatedLayers & SceneLayer.LAYER_POSZ) != 0, "POSZ が伝播");
+            assertTrue((sc.propagatedLayers() & SceneLayer.LAYER_NEG) != 0, "非スタッキングの親から NEG が伝播");
+            assertTrue((sc.propagatedLayers() & SceneLayer.LAYER_POSZ) != 0, "POSZ が伝播");
             SceneLayer dlg = findById(sv.ui().scene().root, "dlg");
-            assertTrue((dlg.propagatedLayers & SceneLayer.LAYER_HOIST) != 0, "Top Layer は HOIST で伝播");
+            assertTrue((dlg.propagatedLayers() & SceneLayer.LAYER_HOIST) != 0, "Top Layer は HOIST で伝播");
         }
     }
 
@@ -231,11 +232,7 @@ class DisplaySceneTest {
 
             // 同じ DisplayScene に異なる PropertyTrees を渡すだけでスクロール結果が変わる
             Document doc = sv.ui().document();
-            LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
-            StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H, FontResolver.FALLBACK);
-            var boxRoot = new BoxTreeCompiler(src).compile(doc.root, null);
-            LayoutFragment frag = new FragmentLayout(session).layout(boxRoot.layout, W, H);
-            DisplayScene scene = new SceneEmitter(session).emit(frag, boxRoot, W, H, null);
+            DisplayScene scene = V3Fresh.scene(sv.ui());
 
             ScrollState s1 = new ScrollState();
             s1.setScroll(doc.root.getElementById("sc"), 0f, 30f);
@@ -272,11 +269,11 @@ class DisplaySceneTest {
         SceneLayer b1 = findById(s1.root, "b");
         assertEquals(50f, b1.y, 0.01f);
         assertSame(b0.children, b1.children, "前の兄弟が伸びて動いただけの節は子配列をそのまま共有する");
-        assertNull(b0.transform);
+        assertNull(b0.transform());
     }
 
     private static SceneLayer findById(SceneLayer layer, String id) {
-        if (layer.node != null && id.equals(layer.node.getId())) return layer;
+        if (layer.node() != null && id.equals(layer.node().getId())) return layer;
         for (SceneChunk c : layer.children.chunks) {
             for (SceneLayer child : c.layers) {
                 SceneLayer hit = findById(child, id);

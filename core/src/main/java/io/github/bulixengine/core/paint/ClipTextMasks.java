@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.paint;
 
+import io.github.bulixengine.core.paint.scene.BoxPaint;
 import io.github.bulixengine.core.paint.model.PaintParts;
 
 import java.util.ArrayList;
@@ -70,7 +71,7 @@ final class ClipTextMasks implements ItemComposer.ClipTextMask {
         int saved = fragIds.get();
         fragIds.set(PaintParts.MASK_TEXT_BASE);
         try {
-            painter.drawClipTextMask(ops, box.layer, WalkSupport.boxHasOwnNode(box), origin != null, texts);
+            painter.drawClipTextMask(ops, BoxPaint.of(box.layer), WalkSupport.boxHasOwnNode(box), origin != null, texts);
         } finally {
             fragIds.set(saved);
         }
@@ -82,7 +83,7 @@ final class ClipTextMasks implements ItemComposer.ClipTextMask {
             if (child.displayNone() || child.layer.isAbsolute() || child.layer.isFixed()) continue;
             if (child.def.role() == io.github.bulixengine.core.dom.element.ElementRole.TEXT) {
                 boolean self = child.layer.runsFromSelf(); // 断片の座標の基準（M3b-5b）
-                out.add(new BoxItemPainter.MaskText(child.layer, self ? child.x() : child.originX(), self ? child.y() : child.originY()));
+                out.add(new BoxItemPainter.MaskText(BoxPaint.of(child.layer), self ? child.x() : child.originX(), self ? child.y() : child.originY()));
             } else {
                 collect(child, out);
             }

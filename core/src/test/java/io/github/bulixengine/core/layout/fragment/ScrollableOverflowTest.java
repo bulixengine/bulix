@@ -19,7 +19,8 @@ class ScrollableOverflowTest {
         SpikeView v = new SpikeView("<html><body style='margin:0'>" + body + "</body></html>", 800, 600);
         LayoutFragment f = InlineTextTest.frag(v.frame(), id);
         assertNotNull(f, id);
-        return ScrollableOverflow.of(f, new IdentityHashMap<>(), v.layout.session());
+        ScrollableOverflow.Reach r = ScrollableOverflow.of(f, new IdentityHashMap<>(), v.layout.session());
+        return new float[]{r.scrollW(), r.scrollH(), r.right(), r.bottom()};
     }
 
     /** 行末にぶら下がる {@code pre-wrap} の空白はスクロールの幅を広げない（CSS Text 3 §4.1.3。M8-16 ⑬。以前は横のスクロールバーができた）。 */

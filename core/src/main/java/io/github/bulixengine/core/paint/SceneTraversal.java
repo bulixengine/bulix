@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.paint;
 
+import io.github.bulixengine.core.paint.scene.CanvasBackground;
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.paint.scene.OpItem;
 import io.github.bulixengine.core.css.model.AnimationSpec;
@@ -11,7 +12,6 @@ import io.github.bulixengine.core.paint.model.ElementType;
 import io.github.bulixengine.core.paint.model.LayerSpec;
 import io.github.bulixengine.core.paint.model.RenderMeta;
 import io.github.bulixengine.core.paint.scene.DisplayScene;
-import io.github.bulixengine.core.paint.scene.DrawOps;
 import io.github.bulixengine.core.paint.scene.PropertyTrees;
 import io.github.bulixengine.core.paint.scene.SceneAnchorFollow;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
@@ -128,7 +128,6 @@ public final class SceneTraversal {
         }
     }
 
-    private static final int DEFAULT_CANVAS_COLOR = 0x00000000;
     private static final float[] NO_STICKY = new float[0];
     private static final ItemProps EMPTY_PROPS = new ItemProps();
     private static final int KIDS_ROOT = 0, KIDS_STACKING = 1, KIDS_PLAIN = 2, KIDS_BLOCKS = 3;
@@ -149,13 +148,9 @@ public final class SceneTraversal {
 
     // ---- 1 回の走査の間だけ使う ----
     private PropertyTrees dynamic;
-    /** 背景をキャンバスに譲る要素の層（シーンから引く。描く範囲で飛ばした子の箱からは引かない。M3e-7）。 */
-    private SceneLayer canvasSource;
-    /**
-     * 合成の効果（フィルター・不透明度など）を持つ根の要素の層（無ければ null）: キャンバスの背景の画像を根のグループの中、根の要素の自分の背景として描く
-     * （Compositing 1 §3.3 の根のグループ。M9-3B ②）。範囲は {@link #canvasArea}。
-     */
-    private SceneLayer canvasImageHost;
+    /** シーンが解いたキャンバスの背景（無ければ null。背景を譲った要素と、画像を自分の背景として描く根の要素の箱は {@link #drawCanvasBox}）。 */
+    private CanvasBackground canvas;
+    /** キャンバスの背景の画像を敷く範囲（画像が無ければ null）。 */
     private BoxDecorations.Rect canvasArea;
     private Set<HtmlNode> followedScrollers = Set.of();
     private final List<Content> contents = new ArrayList<>();
@@ -223,21 +218,15 @@ public final class SceneTraversal {
         this.contents.clear();
         this.stickyMoves.clear();
         this.followedScrollers = SceneAnchorFollow.followedScrollers(scene);
-        this.canvasSource = null;
-        this.canvasImageHost = null;
+        this.canvas = null;
         this.out = v;
         this.composer.beginWalk();
         this.composer.out = v;
         WalkBox top = WalkBox.root(scene.root, this.dynamic, cull, motion, readUnbuilt);
         try {
             if (top.def.role() == ElementRole.DOCUMENT) {
-                SceneLayer source = PaintSupport.canvasBackgroundSource(top.layer);
-                int canvasBg = DEFAULT_CANVAS_COLOR;
-                if (source != null) {
-                    canvasBg = source.style.typed().backgroundColor();
-                    canvasSource = source;
-                }
-                drawCanvas(top, source, canvasBg);
+                canvas = scene.canvas;
+                if (canvas != null) drawCanvas(top);
                 Ctx cc = enterChildren(top, null, null, null);
                 if (top.content != null) { // ビューポートの中身の節（キャンバスの上。M8-23 ④）
                     viewport = top;
@@ -261,8 +250,7 @@ public final class SceneTraversal {
             this.out = null;
             this.composer.out = null;
             this.composer.release();
-            this.canvasSource = null;
-            this.canvasImageHost = null;
+            this.canvas = null;
             this.canvasArea = null;
             this.followedScrollers = Set.of();
             this.stickyMoves.clear();
@@ -299,11 +287,11 @@ public final class SceneTraversal {
         }
         int k = box.layer.children.propagatedLayers;
         if (mode == KIDS_BLOCKS) {
-            if ((k & SceneLayer.LAYER_BLOCK) != 0 || box.layer.tableBorders != null) emitBlocksPass(box, cc); // 重ねた枠線は表が描く
+            if ((k & SceneLayer.LAYER_BLOCK) != 0 || box.layer.tableBorders() != null) emitBlocksPass(box, cc); // 重ねた枠線は表が描く
             return;
         }
         if (mode == KIDS_STACKING && (k & SceneLayer.LAYER_NEG) != 0) emitZPass(box, cc, SceneLayer.LAYER_NEG);
-        if ((k & SceneLayer.LAYER_BLOCK) != 0 || box.layer.tableBorders != null) emitBlocksPass(box, cc); // 重ねた枠線は表が描く
+        if ((k & SceneLayer.LAYER_BLOCK) != 0 || box.layer.tableBorders() != null) emitBlocksPass(box, cc); // 重ねた枠線は表が描く
         if ((k & SceneLayer.LAYER_FLOAT) != 0) emitFloatsPass(box, cc);
         if ((k & SceneLayer.LAYER_INLINE) != 0) emitInlinesPass(box, cc);
         if (mode == KIDS_STACKING || mode == KIDS_FLOW) {
@@ -333,10 +321,10 @@ public final class SceneTraversal {
             barsClip = outerClip;
             barsBefore = outerBefore;
         }
-        if (spec != null && box.maskOps != null) { // マスクの項目は箱の錨の子で、層の中身ではなくマスク用の描画先に描く
+        if (spec != null && spec.masked()) { // マスクの項目は箱の錨の子で、層の中身ではなくマスク用の描画先に描く
             composer.mask = true;
             try {
-                composer.composeLocal(box.maskOps, null, null, null, null, box, null, null, null);
+                composer.composeLayer(box.layer.maskOps(), box, null, null, null, null, null);
             } finally {
                 composer.mask = false;
             }
@@ -344,8 +332,8 @@ public final class SceneTraversal {
     }
 
     /**
-     * 箱 {@code box} の層の指定（効果・マスク。1 度だけ求める）: マスクを持つなら、子を描く前にマスクの命令を作る（以前は子を描いてから錨の項目へ
-     * 載せ直していた。錨を組む前に決まるので、錨の項目は最初から指定を持つ）。描く命令が無ければ、どの層も透明な黒（読めない・読み込み中の画像、
+     * 箱 {@code box} の層の指定（効果・マスク。1 度だけ求める）。マスクの命令は層が持つ（{@link SceneLayer#maskOps}。M9-9C: 以前は走査のたびに
+     * スタイルから作った）。描く命令が無ければ、どの層も透明な黒（読めない・読み込み中の画像、
      * {@code <mask>} でない参照。CSS Masking 1 §7.1）なので、箱と子孫を描かない（{@link WalkBox#maskedOut}。以前はマスクを外して素のまま描いた。
      * M9-3B ②）。
      */
@@ -354,12 +342,8 @@ public final class SceneTraversal {
         box.specDone = true;
         LayerSpec spec = WalkSupport.layerSpecFor(box);
         if (spec != null && spec.wantsMask()) {
-            OpList m = new OpList();
-            m.beginLocal(box.x(), box.y());
-            painter.drawMask(m, box.layer, box.x(), box.y(), WalkSupport.boxHasOwnNode(box));
-            spec = spec.withMask(!m.isEmpty());
-            box.maskOps = m.isEmpty() ? null : m;
-            box.maskedOut = m.isEmpty();
+            box.maskedOut = box.layer.maskOps() == null;
+            spec = spec.withMask(!box.maskedOut);
         }
         box.spec = spec;
         return spec;
@@ -395,21 +379,21 @@ public final class SceneTraversal {
         WalkBox box = e.box;
         if (box.anchor() == null && box.layer.hasNode() && !box.layer.ops().isEmpty()) {
             composer.composeAnchor(box.layer.ops(), box, WalkSupport.originNodeBox(e.parentRef), e.clip, e.parentId,
-                    e.parentRef, layerOf(box), painter.anim);
+                    e.parentRef, layerOf(box));
         }
         scratch.beginLocal(box.x(), box.y());
-        painter.drawBackdrop(scratch, box.layer, box.layer.backdrop(), WalkSupport.boxHasOwnNode(box));
-        composer.composeLocal(scratch, null, null, null, null, box, null, null, null);
+        painter.drawBackdrop(scratch, box.layer, WalkSupport.boxHasOwnNode(box));
+        composer.composeLocal(scratch, null, null, null, null, box, null, null);
     }
 
     private void collectZPass(WalkBox container, ClipRect clip, String parentId, AnchorSlot pref, int mask, List<ZEntry> outEntries) {
         for (WalkBox child : container.paintChildren()) {
-            int prop = child.layer.propagatedLayers;
+            int prop = child.layer.propagatedLayers();
             if ((prop & mask) == 0 || !isVisible(child)) continue;
             ClipRect cClip = WalkSupport.clipForChild(child, clip);
-            if (child.layer.stackingKind == StackingKind.STACKING) {
+            if (child.layer.stackingKind() == StackingKind.STACKING) {
                 boolean topLayer = child.layer.isTopLayer();
-                int z = child.layer.zIndex;
+                int z = child.layer.zIndex();
                 boolean matches = topLayer ? (mask & SceneLayer.LAYER_HOIST) != 0
                         : z < 0 ? (mask & SceneLayer.LAYER_NEG) != 0
                         : z > 0 && (mask & SceneLayer.LAYER_POSZ) != 0;
@@ -429,9 +413,9 @@ public final class SceneTraversal {
 
     private void emitBlocksPass(WalkBox container, Ctx ctx) {
         for (WalkBox child : container.paintChildren()) {
-            if ((child.layer.propagatedLayers & SceneLayer.LAYER_BLOCK) == 0 || !isVisible(child)) continue;
+            if ((child.layer.propagatedLayers() & SceneLayer.LAYER_BLOCK) == 0 || !isVisible(child)) continue;
             ClipRect cClip = WalkSupport.clipForChild(child, ctx.clip());
-            StackingKind k = child.layer.stackingKind;
+            StackingKind k = child.layer.stackingKind();
             if (k == StackingKind.BLOCK) {
                 boolean paintsValue = child.def.paintsValue();
                 Ctx cc = paintsValue ? null : enterChildren(child, cClip, ctx.parentId(), ctx.parentRef());
@@ -447,9 +431,9 @@ public final class SceneTraversal {
 
     private void emitFloatsPass(WalkBox container, Ctx ctx) {
         for (WalkBox child : container.paintChildren()) {
-            if ((child.layer.propagatedLayers & SceneLayer.LAYER_FLOAT) == 0 || !isVisible(child)) continue;
+            if ((child.layer.propagatedLayers() & SceneLayer.LAYER_FLOAT) == 0 || !isVisible(child)) continue;
             ClipRect cClip = WalkSupport.clipForChild(child, ctx.clip());
-            StackingKind k = child.layer.stackingKind;
+            StackingKind k = child.layer.stackingKind();
             if (k == StackingKind.FLOAT) {
                 emitPlain(child, cClip, ctx.parentId(), ctx.parentRef());
             } else if ((k == StackingKind.BLOCK || k == StackingKind.INLINE) && !child.def.paintsValue() && !WalkSupport.flowsAsOne(child)) {
@@ -460,9 +444,9 @@ public final class SceneTraversal {
 
     private void emitInlinesPass(WalkBox container, Ctx ctx) {
         for (WalkBox child : container.paintChildren()) {
-            if ((child.layer.propagatedLayers & SceneLayer.LAYER_INLINE) == 0 || !isVisible(child)) continue;
+            if ((child.layer.propagatedLayers() & SceneLayer.LAYER_INLINE) == 0 || !isVisible(child)) continue;
             ClipRect cClip = WalkSupport.clipForChild(child, ctx.clip());
-            StackingKind k = child.layer.stackingKind;
+            StackingKind k = child.layer.stackingKind();
             if (k == StackingKind.ATOMIC) {
                 emitPlain(child, cClip, ctx.parentId(), ctx.parentRef());
             } else if (k == StackingKind.INLINE) {
@@ -478,13 +462,13 @@ public final class SceneTraversal {
 
     private void emitPos0Pass(WalkBox container, Ctx ctx) {
         for (WalkBox child : container.paintChildren()) {
-            if ((child.layer.propagatedLayers & SceneLayer.LAYER_POS0) == 0 || !isVisible(child)) continue;
+            if ((child.layer.propagatedLayers() & SceneLayer.LAYER_POS0) == 0 || !isVisible(child)) continue;
             ClipRect cClip = WalkSupport.clipForChild(child, ctx.clip());
-            StackingKind k = child.layer.stackingKind;
+            StackingKind k = child.layer.stackingKind();
             barsBeforeEscaper(container, child);
             if (k == StackingKind.STACKING) {
                 boolean pin = outsideContent(container, child);
-                if (!child.layer.isTopLayer() && child.layer.zIndex == 0) emitStacking(child, cClip, pin ? null : ctx.parentId(), pin ? null : ctx.parentRef());
+                if (!child.layer.isTopLayer() && child.layer.zIndex() == 0) emitStacking(child, cClip, pin ? null : ctx.parentId(), pin ? null : ctx.parentRef());
             } else if (k == StackingKind.POSITIONED) {
                 emitPlain(child, cClip, ctx.parentId(), ctx.parentRef());
                 if (!child.def.paintsValue() && (child.layer.children.propagatedLayers & SceneLayer.LAYER_POS0) != 0) {
@@ -498,9 +482,9 @@ public final class SceneTraversal {
 
     private void emitAfterPass(WalkBox container, Ctx ctx) {
         for (WalkBox child : container.paintChildren()) {
-            if ((child.layer.propagatedLayers & SceneLayer.LAYER_AFTER) == 0 || !isVisible(child)) continue;
+            if ((child.layer.propagatedLayers() & SceneLayer.LAYER_AFTER) == 0 || !isVisible(child)) continue;
             ClipRect cClip = WalkSupport.clipForChild(child, ctx.clip());
-            StackingKind k = child.layer.stackingKind;
+            StackingKind k = child.layer.stackingKind();
             if ((k == StackingKind.BLOCK || k == StackingKind.INLINE) && !child.def.paintsValue()) {
                 Ctx cc = enterChildren(child, cClip, ctx.parentId(), ctx.parentRef());
                 if ((child.layer.children.propagatedLayers & SceneLayer.LAYER_AFTER) != 0) emitAfterPass(child, cc);
@@ -511,39 +495,33 @@ public final class SceneTraversal {
 
     private boolean isVisible(WalkBox box) {
         SceneLayer l = box.layer;
-        if (l.displayNone() || l.def.role() == ElementRole.OPTION) return false;
+        if (l.displayNone() || l.def().role() == ElementRole.OPTION) return false;
         return !l.contentVisibilityAuto() || dynamic.scroll.nearViewport(box.x(), box.y(), box.w(), box.h());
     }
 
     /**
      * キャンバスの背景: 色（背景を譲った要素の色。無ければ既定）と、背景の画像の層（CSS Backgrounds 3 §2.11.1。根の要素の箱を基準に、キャンバスの
      * うち見えている所〔ビューポート〕だけに敷く。文書の長さに比例させない。文書のスクロールは全面を描き直す。M9-3B ②）。根の要素が合成の効果を
-     * 持つなら、画像は根のグループの中に根の要素が描く（{@link #canvasImageHost}）。何も描かなければ確保しない。
+     * 持つなら、画像は根のグループの中に根の要素が描く（{@link CanvasBackground#insideRootGroup}）。
      */
-    private void drawCanvas(WalkBox top, SceneLayer source, int canvasBg) {
+    private void drawCanvas(WalkBox top) {
+        SceneLayer source = canvas.source;
         float canvasW = Math.max(top.w(), rootW), canvasH = Math.max(top.h(), rootH);
-        boolean images = PaintSupport.hasCanvasImages(source);
-        if (canvasBg == 0x00000000 && !images) return;
         OpList bg = new OpList();
         bg.beginFinal();
-        if (canvasBg != 0x00000000) {
-            long key = source != null && source.paintHandle() > 0
+        if (canvas.color != 0x00000000) {
+            long key = source.paintHandle() > 0
                     ? PaintKeys.keyOf(source.paintHandle(), io.github.bulixengine.core.paint.model.PaintParts.CANVAS_BG)
                     : PaintKeys.keyOf(io.github.bulixengine.core.paint.model.PaintParts.CANVAS_BG_ID);
-            PaintSupport.addElement(bg, ElementType.RECT, top.x(), top.y(), canvasW, canvasH, "", 0, canvasBg, EMPTY_PROPS,
+            PaintSupport.addElement(bg, ElementType.RECT, top.x(), top.y(), canvasW, canvasH, "", 0, canvas.color, EMPTY_PROPS,
                     0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, RenderMeta.EMPTY, key);
         }
-        if (images) {
-            SceneLayer html = PaintSupport.rootElement(top.layer);
+        if (canvas.images) {
             float cx0 = Math.max(top.x(), 0f), cy0 = Math.max(top.y(), 0f);
             canvasArea = new BoxDecorations.Rect(cx0, cy0, Math.max(0f, Math.min(top.x() + canvasW, rootW) - cx0),
                     Math.max(0f, Math.min(top.y() + canvasH, rootH) - cy0));
-            if (html != null && html.effects != null) {
-                canvasImageHost = html;
-            } else {
-                WalkBox rootElement = top.placedChild(html != null ? html : source);
-                if (rootElement != null) painter.drawCanvasImages(bg, source, rootElement.layer, rootElement.x(), rootElement.y(), canvasArea);
-            }
+            WalkBox root = canvas.insideRootGroup() ? null : top.placedChild(canvas.root != null ? canvas.root : source);
+            if (root != null) painter.drawCanvasImages(bg, canvas.sourceBox(), canvas.rootBox(), root.x(), root.y(), canvasArea);
         }
         if (bg.size() > 0) composer.composeFinal(bg, null);
     }
@@ -551,24 +529,13 @@ public final class SceneTraversal {
     // ---- 箱自身・子の文脈 ----
 
     private void drawOwn(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref, LayerSpec spec) {
-        boolean ownNode = WalkSupport.boxHasOwnNode(box);
         WalkBox origin = WalkSupport.originNodeBox(pref);
-        DrawOps ops = box.layer.ops();
         // background-clip: text の背景は、組み立てが背景の項目の並びの直後にマスクの文字を差し込む（M9-3B ②）
-        if (BoxDecorations.clipsText(box.style())) composer.clipText = clipTextMasks.begin(box, origin, out);
+        if (box.layer.clipsBackgroundToText()) composer.clipText = clipTextMasks.begin(box, origin, out);
         try {
-            if (!ops.isEmpty() && box.layer != canvasSource && box.layer != canvasImageHost) {
-                // 層に記憶した命令に、今の位置・クリップ・親の錨・祖先の文字色を足す
-                composer.composeLayer(ops, box, origin, clip, parentId, pref, spec, painter.anim);
-            } else {
-                // 祖先に依る箱（背景をキャンバスに譲った html / body）は毎フレーム作る
-                scratch.beginLocal(box.x(), box.y());
-                fragIds.set(0);
-                painter.canvasImages(box.layer == canvasImageHost ? canvasSource : null, canvasArea);
-                painter.drawBox(scratch, box.layer, box.x(), box.y(), box.originX(), box.originY(),
-                        null, null, origin != null, ownNode, box.layer == canvasSource);
-                painter.canvasImages(null, null);
-                composer.composeLocal(scratch, origin, clip, parentId, pref, box, spec, box, painter.anim);
+            // 層に記憶した命令に、今の位置・クリップ・親の錨・祖先の文字色を足す
+            if (canvas == null || !drawCanvasBox(box, origin, clip, parentId, pref, spec)) {
+                composer.composeLayer(box.layer.ops(), box, origin, clip, parentId, pref, spec);
             }
         } finally {
             if (composer.clipText != null) {
@@ -577,6 +544,23 @@ public final class SceneTraversal {
             }
         }
         if (box.content != null) contentNode(box);
+    }
+
+    /**
+     * 背景をキャンバスに譲った要素（自分の箱に背景を描かない）と、キャンバスの画像を根のグループの中に描く根の要素の箱: 命令がキャンバスの大きさと
+     * 譲る先に依るので、層の命令でなく走査のたびに作る。そのどちらでもない箱は偽で、何も描かない。
+     */
+    private boolean drawCanvasBox(WalkBox box, WalkBox origin, ClipRect clip, String parentId, AnchorSlot pref, LayerSpec spec) {
+        boolean source = box.layer == canvas.source, host = canvas.insideRootGroup() && box.layer == canvas.root;
+        if (!source && !host) return false;
+        scratch.beginLocal(box.x(), box.y());
+        fragIds.set(0);
+        painter.canvasImages(host ? canvas.sourceBox() : null, canvasArea);
+        painter.drawBox(scratch, source ? canvas.sourceBox() : canvas.rootBox(), box.x(), box.y(), box.originX(), box.originY(),
+                null, null, origin != null, WalkSupport.boxHasOwnNode(box), source);
+        painter.canvasImages(null, null);
+        composer.composeLocal(scratch, origin, clip, parentId, pref, box, spec, box);
+        return true;
     }
 
     /** 中身の節: 中身はスクロール 0 で組んだので、今のスクロール量だけ戻す。 */
@@ -639,7 +623,7 @@ public final class SceneTraversal {
      */
     private Ctx inlineAware(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref, boolean blocksToo) {
         Ctx own = enterChildren(box, clip, parentId, pref);
-        return (box.layer.stackingKind == StackingKind.INLINE ? own.parentRef() != pref : blocksToo && own.parentRef() == box)
+        return (box.layer.stackingKind() == StackingKind.INLINE ? own.parentRef() != pref : blocksToo && own.parentRef() == box)
                 ? new Ctx(own.clip(), parentId, pref) : own;
     }
 

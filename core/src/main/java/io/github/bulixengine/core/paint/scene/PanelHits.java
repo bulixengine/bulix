@@ -44,7 +44,7 @@ public final class PanelHits {
      * {@code s} へ足して null。
      */
     static SceneHit through(SceneLayer l, float lx, float ly, double px, double py, HitScratch s) {
-        View v = View.of(l, s.ctx.worlds().get(l.nodeId));
+        View v = View.of(l, s.ctx.worlds().get(l.nodeId()));
         if (v == null) return null;
         double cx = px - lx - v.x, cy = py - ly - v.y;
         if (cx < 0 || cy < 0 || cx >= v.w || cy >= v.h) return null;
@@ -69,8 +69,8 @@ public final class PanelHits {
             SceneHit hit = SceneHitTest.hitTest(inner, ctx, u.x, u.y);
             if (hit == null) continue;
             if (Raycaster3D.blocked(world, ray, u.t)) return null;
-            if (!s.scrollMode) return hit.through(l.nodeId);
-            for (SceneHit h : SceneHitTest.scrollContainersAt(inner, ctx, u.x, u.y)) s.addScrollHit(h.through(l.nodeId));
+            if (!s.scrollMode) return hit.through(l.nodeId());
+            for (SceneHit h : SceneHitTest.scrollContainersAt(inner, ctx, u.x, u.y)) s.addScrollHit(h.through(l.nodeId()));
             return null;
         }
         return null;
@@ -88,13 +88,13 @@ public final class PanelHits {
      */
     static SceneHit localCoords(SceneLayer panel, HtmlNode target, int number, HitScratch s) {
         if (SceneNodeSearch.first(panel, number) == null) return null; // 番号の範囲だけが重なる板へ下りない（窓そのものを問うときに巡らない）
-        ViewportSnapshot shown = s.ctx.worlds().viewportOf(panel.nodeId);
+        ViewportSnapshot shown = s.ctx.worlds().viewportOf(panel.nodeId());
         SceneLayer l = shown == null ? null : SceneNodeSearch.first(s.scene.root, (int) shown.id());
         View v = l == null ? null : View.of(l, shown);
         if (v == null) return null;
-        SceneHit in = SceneHitTest.localCoords(s.scene, s.ctx, l.element(), l.nodeId, s.askedX, s.askedY); // 窓そのものの変形・スクロールを戻す
+        SceneHit in = SceneHitTest.localCoords(s.scene, s.ctx, l.source().element(), l.nodeId(), s.askedX, s.askedY); // 窓そのものの変形・スクロールを戻す
         double[] at = new double[2];
-        if (in == null || !v.projection(shown.nodeOfPanel(panel.nodeId)).toPanel(in.localX() - v.x, in.localY() - v.y, at)) return null;
+        if (in == null || !v.projection(shown.nodeOfPanel(panel.nodeId())).toPanel(in.localX() - v.x, in.localY() - v.y, at)) return null;
         SceneHit hit = SceneHitTest.localCoords(new DisplayScene(panel, false), inside(panel, s), target, number, at[0], at[1]);
         return hit == null ? null : hit.through(shown.id());
     }

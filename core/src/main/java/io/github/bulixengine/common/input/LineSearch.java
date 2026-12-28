@@ -56,7 +56,7 @@ final class LineSearch implements SceneLines.Visitor {
 
     /** 箱 {@code box} の行の書字方向（座標の写し方が同じものは同じ値）。 */
     private static int flow(SceneLocation box) {
-        return WritingModes.coordinates(WritingModes.flowOf(box.layer().box.style.inherited.writingMode));
+        return WritingModes.coordinates(WritingModes.flowOf(box.layer().source().box.style.inherited.writingMode));
     }
 
     // ---- 当たり ----
@@ -127,14 +127,14 @@ final class LineSearch implements SceneLines.Visitor {
 
             @Override
             public boolean enter(SceneLocation at) {
-                BoxNode b = at.layer().box;
+                BoxNode b = at.layer().source().box;
                 if (at == root || b == null || at.anonymous()) return true;
                 if (EditLines.generated(b) || EditBlock.isAtom(b)) return false;
                 if ((EditBlock.isBlock(b) || b.kind.atomicInline()) && near(at.x(), at.y(), at.x() + at.w(), at.y() + at.h())
                         && near(at.portX(), at.portY(), at.portX() + at.portW(), at.portY() + at.portH())) {
                     int n = path.size();
                     while (!DomSelectionNav.isInside(path.get(n - 1).node(), at.node())) n--;
-                    if (n < path.size() && layer(b) < layer(path.get(n).layer().box)) return false;
+                    if (n < path.size() && layer(b) < layer(path.get(n).layer().source().box)) return false;
                     path.subList(n, path.size()).clear();
                     path.add(at);
                 }
@@ -218,7 +218,7 @@ final class LineSearch implements SceneLines.Visitor {
             if (outer == null || flow(outer) != flow) return null;
             n = outer.node();
             if (DomSelectionNav.isInside(n, next.row() != null ? next.row().node() : lines.text.place(next.at()).line().item(0).node())) {
-                BoxKind k = outer.layer().box.kind;
+                BoxKind k = outer.layer().source().box.kind;
                 return k == BoxKind.BLOCK || k == BoxKind.INLINE_BLOCK || k == BoxKind.TABLE_CELL ? next : null;
             }
         }
@@ -275,7 +275,7 @@ final class LineSearch implements SceneLines.Visitor {
 
     @Override
     public boolean enter(SceneLocation at) {
-        BoxNode b = at.layer().box;
+        BoxNode b = at.layer().source().box;
         if (b == null || at.anonymous()) return true;
         if (EditLines.generated(b)) return false;
         boolean root = at.layer() == box.layer();
@@ -286,7 +286,7 @@ final class LineSearch implements SceneLines.Visitor {
             if (DomSelectionNav.isInside(b.node, p.line().item(p.at()).node())) add(new Found(null, p.offset(), rect(at), rect(at), at));
             return false;
         }
-        if (EditBlock.isBlock(b) && (atom || at.layer().children.size == 0 && (at.layer().frag == null || at.layer().frag.lines == null))) {
+        if (EditBlock.isBlock(b) && (atom || at.layer().children.size == 0 && (at.layer().source().frag == null || at.layer().source().frag.lines == null))) {
             Place p = lines.text.place(atom ? DomSelectionNav.beforeNode(b.node) : new DomSelectionNav.DomPoint(b.node, 0));
             EditParagraph.Item it = p.line().item(p.at());
             if (it != null && it.node() == b.node && (p.line().solid ? !p.line().island : it.kind() == EditParagraph.EMPTY)) add(found(null, p.offset(), at));

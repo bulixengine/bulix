@@ -147,8 +147,8 @@ class BaselineSetTest {
         SpikeView v = view("<style>#s::first-line{font-size:60px}</style>"
                 + "<div id=s style='overflow:hidden;width:300px;font:10px/10px monospace'>x</div>");
         LayoutFragment s = frag(v.frame(), "s");
-        float[] r = ScrollableOverflow.of(s, new IdentityHashMap<>(), v.layout.session());
-        assertTrue(r[1] - s.height > 5, String.format(Locale.ROOT, "到達範囲 %.2f・箱の高さ %.2f", r[1], s.height));
+        ScrollableOverflow.Reach r = ScrollableOverflow.of(s, new IdentityHashMap<>(), v.layout.session());
+        assertTrue(r.scrollH() - s.height > 5, String.format(Locale.ROOT, "到達範囲 %.2f・箱の高さ %.2f", r.scrollH(), s.height));
     }
 
     private static void pieces(LayoutFragment f, List<String> out) {

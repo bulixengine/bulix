@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.paint;
 
-import io.github.bulixengine.core.paint.scene.SceneLayer;
+import io.github.bulixengine.core.paint.scene.BoxPaint;
 import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.core.css.LayerBoxes;
 import io.github.bulixengine.core.box.LayerImages;
@@ -47,7 +47,7 @@ final class LayerImagePainter {
      * 届いたときに箱を作り直して写す（{@code EngineView#imagesArrived}。M6f-7G で global の解決を引く道を消した）。分からなければ null
      * （配置領域の大きさで描く）。
      */
-    private static NaturalSize imageSize(SceneLayer box, String url) {
+    private static NaturalSize imageSize(BoxPaint box, String url) {
         LayerImages sizes = images(box);
         return sizes != null ? sizes.of(url, ReplacedInput.fromImage(box.style.typed(), url)) : null;
     }
@@ -61,16 +61,16 @@ final class LayerImagePainter {
         return new int[]{px[1], px[0]};
     }
 
-    private static LayerImages images(SceneLayer box) {
-        return box.box != null ? box.box.extras.images() : null;
+    private static LayerImages images(BoxPaint box) {
+        return box.box.extras.images();
     }
 
     /** {@code currentColor} になる色（要素の {@code color}）。 */
-    private static int currentColor(SceneLayer box) {
+    private static int currentColor(BoxPaint box) {
         return box.style.typed().inheritedPaint.color;
     }
 
-    void drawImageLayers(OpList elements, SceneLayer box, String id, List<BoxDecorations.BackgroundLayer> layers,
+    void drawImageLayers(OpList elements, BoxPaint box, String id, List<BoxDecorations.BackgroundLayer> layers,
                                  String idInfix, int frag, ClipRect clip, Corners radii, BorderSpec border, ItemProps events,
                          float fontHVal, float ox, float oy) {
         drawLayers(elements, box, box, null, id, layers, idInfix, frag, clip, radii, border, events, fontHVal, ox, oy);
@@ -82,7 +82,7 @@ final class LayerImagePainter {
      * 項目の鍵は {@code source} の背景の層のもの（{@code source} の箱は自分の背景の画像を描かない。{@code BoxDecorationPainter#canvasOwner}）。
      * {@code events} は項目の付帯情報（親の錨。null なら何も持たず、キャンバスの色と同じく根の下に置く）。
      */
-    void drawCanvasLayers(OpList elements, SceneLayer source, SceneLayer root, BoxDecorations.Rect canvas, ItemProps events) {
+    void drawCanvasLayers(OpList elements, BoxPaint source, BoxPaint root, BoxDecorations.Rect canvas, ItemProps events) {
         drawLayers(elements, source, root, canvas, source.key(), BoxDecorations.layersView(source.style, owner.devicePixelRatio()), "_bgl", -1,
                 null, null, null, events != null ? events : canvasEvents, Math.max(1f, source.style.fontSizePx()), 0.5f, 0.5f);
     }
@@ -94,7 +94,7 @@ final class LayerImagePainter {
      * @param areaBox   大きさと位置の基準の箱（{@code background-origin} の箱を取る。ふつうは {@code box}）
      * @param paintArea 描く範囲（null なら {@code box} の {@code background-clip} の箱）
      */
-    private void drawLayers(OpList elements, SceneLayer box, SceneLayer areaBox, BoxDecorations.Rect paintArea, String id,
+    private void drawLayers(OpList elements, BoxPaint box, BoxPaint areaBox, BoxDecorations.Rect paintArea, String id,
                             List<BoxDecorations.BackgroundLayer> layers, String idInfix, int frag, ClipRect clip, Corners radii,
                             BorderSpec border, ItemProps events, float fontHVal, float ox, float oy) {
         float devicePixelRatio = owner.devicePixelRatio();
@@ -202,7 +202,7 @@ final class LayerImagePainter {
      * 不透明度に焼いた白の画素なので、描画先の明るさの切り方に依らず同じ値になる。領域がビューポートより遠くまで広いときは、枠の箱をビュー
      * ポートの分だけ広げた範囲で切る（画素数を抑える）。
      */
-    private void drawMaskReference(OpList elements, SceneLayer box, String url, int layer, ClipRect clip, ItemProps events,
+    private void drawMaskReference(OpList elements, BoxPaint box, String url, int layer, ClipRect clip, ItemProps events,
                                    float fontHVal, float ox, float oy) {
         LayerImages known = images(box);
         SvgReference ref = known != null ? known.reference(url) : null;
@@ -231,7 +231,7 @@ final class LayerImagePainter {
      * 項目は {@code crop:} の src で元の画像の一部を指すので、どのバックエンドも画像の項目としてそのまま描ける。
      * {@code border-radius} は枠画像を切らない（仕様どおり）。
      */
-    boolean drawBorderImage(OpList elements, SceneLayer box, String id, ClipRect clip, ItemProps events,
+    boolean drawBorderImage(OpList elements, BoxPaint box, String id, ClipRect clip, ItemProps events,
                                     float fontHVal, float ox, float oy) {
         String url = BorderImage.sourceUrl(box.style);
         if (url == null || url.isEmpty() || SvgImage.looksLikeSvg(url)) return false;

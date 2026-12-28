@@ -81,8 +81,8 @@ final class ShowcaseBench {
             while (cursor.next()) {
                 String t = cursor.text();
                 if (t == null || !t.contains(needle)) continue;
-                var loc = v.ui().locate(layer.node);
-                System.out.println(layer.node.key() + " " + cursor.type() + " x=" + (loc != null ? loc.x() : Float.NaN)
+                var loc = v.ui().locate(layer.node());
+                System.out.println(layer.node().key() + " " + cursor.type() + " x=" + (loc != null ? loc.x() : Float.NaN)
                         + " y=" + (loc != null ? loc.y() : Float.NaN) + " w=" + cursor.w() + " '" + t + "'");
             }
         }

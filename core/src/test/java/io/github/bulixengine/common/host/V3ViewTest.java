@@ -1,27 +1,20 @@
 package io.github.bulixengine.common.host;
 
+import io.github.bulixengine.common.view.V3Fresh;
 import io.github.bulixengine.common.document.Document;
 import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.common.view.InvalidationLevel;
 import io.github.bulixengine.core.dom.node.NodeBuild;
-import io.github.bulixengine.core.box.StyleSource;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.layout.fragment.FragmentPipeline;
-import io.github.bulixengine.core.layout.fragment.LayoutFragment;
-import io.github.bulixengine.core.layout.fragment.LayoutSession;
-import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.paint.scene.DisplayScene;
 import io.github.bulixengine.core.paint.scene.PropertyTrees;
-import io.github.bulixengine.core.paint.scene.SceneEmitter;
 import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -312,10 +305,7 @@ class V3ViewTest {
         EngineView ui = sv.ui();
         int w = ui.rootW(), h = ui.rootH();
         Document doc = ui.document();
-        LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
-        FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, ui.interactionState(), ui.env(), w, h, FontResolver.FALLBACK), session);
-        LayoutFragment f = p.frame(doc.root, null, w, h);
-        DisplayScene scene = new SceneEmitter(session).emit(f, p.boxRoot(), w, h, null);
+        DisplayScene scene = V3Fresh.scene(ui);
         SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f);
         b.render(TestItems.frame(scene, PropertyTrees.of(ui.scrollState().offsets(), w, h), doc.sheet.keyframes, 0));
         Pixmap a = live.pixmap(), z = b.pixmap();
