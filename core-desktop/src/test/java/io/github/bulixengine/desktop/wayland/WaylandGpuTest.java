@@ -1,7 +1,12 @@
 package io.github.bulixengine.desktop.wayland;
 import io.github.bulixengine.common.host.TestWindowRenderer;
 
+import io.github.bulixengine.host.BulixEngine;
+import io.github.bulixengine.host.View;
+import io.github.bulixengine.platform.gpu.HostGpu;
+import io.github.bulixengine.platform.window.PlatformWindow;
 import io.github.bulixengine.platform.window.PresentTarget;
+import io.github.bulixengine.platform.window.WindowEvents;
 import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.common.host.WindowApp;
 import io.github.bulixengine.platform.window.WindowSpec;
@@ -90,6 +95,54 @@ class WaylandGpuTest {
         for (int i = 0; i < vk.length; i++) worst = Math.max(worst, maxDiff(vk[i], gl[i]));
         if (worst > 1) bad.add("VULKAN と GPU（GL）の最大差 " + worst); // G3 の 3 者一致（Vulkan と GL は 1 以内）
         assertEquals(List.of(), bad);
+    }
+
+    /**
+     * GLFW も LWJGL も使わずに作ったコンテキスト（EGL）をホストの物として渡しても、同じ口で同じ画素を描く（M9-8。{@code HostGpu.openGl}。Windows の
+     * WGL は {@code Win32GlTest}）。コンテキストは切り替わらず、LWJGL の能力もスレッドに残らない。
+     */
+    @Test
+    void anEglContextOfTheHostIsBorrowedAsItIs() {
+        compositor();
+        int w = 160, h = 100;
+        WaylandWindowSystem system = new WaylandWindowSystem();
+        try {
+            int[] own;
+            try (PlatformWindow win = system.open(spec(WindowSpec.Render.GPU).decorated(false), new WindowEvents() {});
+                 TestWindowRenderer r = TestWindowRenderer.open(win.target(), w, h, 1f)) {
+                StandaloneHost page = new StandaloneHost(BOXES, w, h);
+                try {
+                    page.frame(10_000L, r.backend(), true);
+                    own = r.backend().pixmap().pixels().clone();
+                } finally {
+                    page.close();
+                }
+            }
+            assertEquals(0xFFFF0000, own[10 * w + 10]);
+            try (PlatformWindow win = system.open(spec(WindowSpec.Render.GPU).decorated(false), new WindowEvents() {})) {
+                WaylandHandles handles = system.connection().handles();
+                ((WaylandGpuTarget) win.target()).egl().enter();
+                long context = handles.currentContext();
+                assertNotEquals(0L, context);
+                try (View v = BulixEngine.html(BOXES).size(w, h).manualTime().target(BulixEngine.Target.GPU).hostDevice(HostGpu.openGl(Runnable::run)).build()) {
+                    for (int i = 0; i < 3; i++) {
+                        v.frame(16 * i, true);
+                        assertArrayEquals(own, v.pixels(), "EGL のホスト " + i);
+                        assertEquals(context, handles.currentContext(), "ホストのコンテキストのまま");
+                        assertNull(lwjglCapabilities(), "LWJGL の能力は番の間だけ");
+                    }
+                    org.lwjgl.opengl.GL.createCapabilities();
+                    assertTrue(org.lwjgl.opengl.GL11C.glIsTexture((int) v.texture().orElseThrow().handle()), "ホストのコンテキストの中の名前");
+                    assertEquals(0, org.lwjgl.opengl.GL11C.glGetError());
+                    org.lwjgl.opengl.GL.setCapabilities(null);
+                }
+                assertEquals(context, handles.currentContext());
+                assertNull(lwjglCapabilities());
+            }
+            system.connection().checkError();
+        } finally {
+            system.close();
+        }
     }
 
     @Test
@@ -182,6 +235,14 @@ class WaylandGpuTest {
     }
 
     // ------------------------------------------------------------------ 補助
+
+    private static Object lwjglCapabilities() {
+        try {
+            return org.lwjgl.opengl.GL.getCapabilities();
+        } catch (IllegalStateException none) {
+            return null;
+        }
+    }
 
     private static void captureNext(WaylandGpuTarget target) {
         if (target.vulkan() != null) target.vulkan().swapchain().captureNextPresent();

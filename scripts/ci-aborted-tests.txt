@@ -12,6 +12,7 @@ linux | core-desktop | 60 | 0
 #
 # windows = GitHub の Windows Server（GL は 1.1 だけ、Vulkan の装置なし）。GPU の試験は linux の行が受け持つ
 #   core の 14 件: OpenGL 3.2 のコンテキストか GL の装置が要る試験
-#   core-desktop の 18 件: Wayland のコンポジタが要る 5（コンポジタだけのクラスは Linux でしか回さない）・WGL の GL 3.2 が要る 8・Vulkan の窓の描画先が要る 5
+#   core-desktop の 19 件: Wayland のコンポジタが要る 5（コンポジタだけのクラスは Linux でしか回さない）・WGL の GL 3.2 が要る 9・Vulkan の窓の描画先が要る 5
+#     WGL の 9 件目は、GLFW を使わないホストの試験（M9-8）。同じ確認を、linux の core-desktop が EGL で走らせる（WaylandGpuTest）
 windows | core | 4900 | 14
-windows | core-desktop | 68 | 18
+windows | core-desktop | 68 | 19
