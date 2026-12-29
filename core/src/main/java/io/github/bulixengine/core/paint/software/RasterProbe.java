@@ -15,7 +15,7 @@ final class RasterProbe {
     /** 層を閉じるときの処理（{@link CpuRaster#closeCpuLayer} の順）。 */
     enum Layer { FILTER, CLIP, BACKDROP, MASK, COMPOSITE }
 
-    /** 受け手: 受け付けた画素の命令（{@link TileQueue#submit}）と、層の処理 1 回とその範囲（device px の {@code {x0, y0, x1, y1}}）。 */
+    /** 受け手: 受け付けた画素の命令（{@link StripQueue#submit}）と、層の処理 1 回とその範囲（device px の {@code {x0, y0, x1, y1}}）。 */
     interface Sink {
         void op(Op op);
         void layer(Layer kind, int[] region);

@@ -945,17 +945,23 @@ $$</p>
 </blockquote>
 <p><strong>時間</strong>: $O(V + M)$ ＋ ラスタ。8,000 行の連続スクロールの 1 フレームは実測 1.41 ms（CPU の描画器で描くまで。計画書 §4。2026-11-29）。</p>
 <h4>CPU: <code>SoftwareRenderBackend</code></h4>
-<p>走査は画素を書く命令 <code>Op</code>（矩形の塗り・グラデーション・字形…）を記録し、<code>TileQueue</code> が 64×64 画素のタイルごとに実行する。</p>
+<p>走査は画素を書く命令 <code>Op</code>（矩形の塗り・グラデーション・字形…）を記録し、<code>StripQueue</code> が横幅いっぱいの帯（16 行）ごとに実行する。</p>
 <ul>
-<li><strong>タイルへの振り分け</strong>は 2 回の走査による計数ソート（CSR 形式）である。1 回目で各タイルにかかる命令を数えて前置和を取り、
-2 回目で命令の番号を命令の順に入れる。命令 $q$ 個・タイル $\theta = \lceil W/64\rceil\lceil H/64\rceil$ 個・命令がかかるタイルの延べ数 $\Sigma$ に対し</li>
+<li><strong>帯への振り分け</strong>は 2 回の走査による計数ソート（CSR 形式）である。1 回目で各帯にかかる命令を数えて前置和を取り、
+2 回目で命令の番号を命令の順に入れる。命令 $q$ 個・帯 $\theta = \lceil H/16\rceil$ 本・命令がかかる帯の延べ数 $\Sigma$ に対し</li>
 </ul>
 <p>$$
 \mathrm{time} = O(q + \theta + \Sigma), \qquad \mathrm{space} = O(\theta + \Sigma)\ \text{の}\ \texttt{int}.
 $$</p>
 <ul>
-<li>タイルは互いに素な画素の集合なので、<strong>タイルどうしを並列に実行してもデータ競合が無い</strong>。タイルの中は命令の順を保つので、
-結果は直列の実行と同じ（決定的）である。命令が 1 個・面積が小さい・ワーカーが 1 つのときは直列に実行する。</li>
+<li>帯は互いに素な画素の集合なので、<strong>帯どうしを並列に実行してもデータ競合が無い</strong>。帯の中は命令の順を保つので、
+結果は直列の実行と同じ（決定的）である。帯は先着で取る（初めに割り振ると、1 本が遅れたときに全員が待つ）。命令が 1 個・面積が小さい・ワーカーが 1 つのときは直列に実行する。</li>
+<li><strong>行を横に切らない</strong>（M9-11）。以前は 64×64 のタイルで切り、行ごとに 1 度で済む支度を切れ端の数だけ繰り返していた。1 行は、
+被覆率が 1 と分かる区間（<code>Ring#row</code>・<code>Ring#coreRow</code>、切り抜きは <code>Ring#clipRow</code>）・行の中で値が一定の区間（<code>Ring#flat</code>）・
+残りの画素に分け、残りだけを 1 画素ずつ評価する。左右の縁だけの行は、縦に値が変わらないので（<code>Ring#band</code>）、帯に 1 度だけ評価して写す。</li>
+<li><strong>グラデーションの行</strong>（<code>GradientRamp#paintRow</code>）: 線形と放射の位置は、行の中で単調か、中心で 1 度折り返すだけ。同じ表を引く範囲を二分探索で切り
+（範囲 $k$ 個に $O(k \log W)$）、範囲ごとに「位置 → 表の番号と重み → 混ぜる」の短い繰り返しに分ける。分けた繰り返しは JIT が複数の画素を同時に計算する形にする。
+敷き詰めの折り返しは列ごとに 1 度だけ求め、継ぎ目から半画素の内の列と行は 1 画素ずつ両側の色を混ぜる。</li>
 <li><strong>描き直す範囲</strong>（<code>DamageRegion</code>）は、タイル 1 つ = 1 ビットのビット列（1920×1080 で $30 \times 17 = 510$ ビット）。
 汚れたタイルだけを消して塗り直す。ラスタの費用は $O(\lvert D\rvert \cdot \omega)$（$\lvert D\rvert$ は描き直す画素、$\omega$ は重なりの深さ）。</li>
 <li><strong>層の効果</strong>（<code>LayerFx</code>）: ぼかしは標本の間隔 $\max(1, \sigma/12)$・片側 $\min(40, \lceil 3\sigma/\text{間隔}\rceil)$ 点の正規分布の重みで、

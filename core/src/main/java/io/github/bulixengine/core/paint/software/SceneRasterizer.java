@@ -49,15 +49,15 @@ public final class SceneRasterizer {
     /**
      * 切り分け・比較の基準用の切り替え（描画器を作るときに決める。絵は同じでなければならない。M3b-4.31 でプロセス共有の切り替えの表から
      * 描画器ごとの設定へ移した）: クリップの外の項目を塗りの経路へ渡さない・同じフレームで組んだクリップを分け合う・行ごとの近道の塗り・
-     * 64×64 のタイルへ溜めて実行する。
+     * 溜めて横幅いっぱいの帯ごとに実行する。
      */
-    public record Switches(boolean cullOffscreen, boolean shareClips, boolean fastSolid, boolean tiled) {
+    public record Switches(boolean cullOffscreen, boolean shareClips, boolean fastSolid, boolean strips) {
         public static final Switches DEFAULT = new Switches(true, true, true, true);
 
-        public Switches withCullOffscreen(boolean on) { return new Switches(on, shareClips, fastSolid, tiled); }
-        public Switches withShareClips(boolean on) { return new Switches(cullOffscreen, on, fastSolid, tiled); }
-        public Switches withFastSolid(boolean on) { return new Switches(cullOffscreen, shareClips, on, tiled); }
-        public Switches withTiled(boolean on) { return new Switches(cullOffscreen, shareClips, fastSolid, on); }
+        public Switches withCullOffscreen(boolean on) { return new Switches(on, shareClips, fastSolid, strips); }
+        public Switches withShareClips(boolean on) { return new Switches(cullOffscreen, on, fastSolid, strips); }
+        public Switches withFastSolid(boolean on) { return new Switches(cullOffscreen, shareClips, on, strips); }
+        public Switches withStrips(boolean on) { return new Switches(cullOffscreen, shareClips, fastSolid, on); }
     }
 
     private final TextRaster textRaster = new TextRaster(this);
@@ -142,7 +142,7 @@ public final class SceneRasterizer {
         this.cullOffscreen = switches.cullOffscreen();
         this.fastSolid = switches.fastSolid();
         this.clips = new ItemClips(raster, frame, switches.shareClips());
-        this.queue = new TileQueue(pool::release, switches.tiled(), raster.probe);
+        this.queue = new StripQueue(pool::release, switches.strips(), raster.probe);
         this.retained = new RetainedLayers(this, layers);
     }
 
@@ -602,10 +602,10 @@ public final class SceneRasterizer {
         else { rx[i] = x; ry[i] = y; }
     }
 
-    // ------------------------------------------------------------------ 画素を書く命令とタイル実行
+    // ------------------------------------------------------------------ 画素を書く命令と帯の実行
 
     final OpPool pool = new OpPool();
-    final TileQueue queue;
+    final StripQueue queue;
 
     /**
      * 局所の矩形 {@code (bx0,by0)-(bx1,by1)} を姿勢 {@code pose} で写した範囲の画素ごとに {@code shader} を呼び、
@@ -619,7 +619,7 @@ public final class SceneRasterizer {
     /**
      * 同上。形の値 {@code ring}（{@link Ring}）から導く区間は、距離の計算なしに行ごとの塗り（または省略）で済ませる（結果は画素ごとの評価と
      * 同じ）。縁・角・継ぎ目・クリップの被覆率が 1 と言えない画素だけをシェーダーで評価する。
-     * {@code ring} がある（呼び出し側がシェーダーを純粋と保証する）塗りは、溜めてタイルで実行する。
+     * {@code ring} がある（呼び出し側がシェーダーを純粋と保証する）塗りは、溜めて帯ごとに実行する。
      */
     void paint(Matrix2D pose, float bx0, float by0, float bx1, float by1, Clip clip, float opacity, Shader shader, Ring ring) {
         if (opacity <= 0f || !(bx1 > bx0) || !(by1 > by0)) return;

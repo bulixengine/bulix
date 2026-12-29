@@ -295,6 +295,12 @@ class RemovedTypesGuardTest {
      */
     static final List<String> M8_24_DELETED_FLOW_TYPES = List.of("StackedChunks", "isPureFlow");
 
+    /**
+     * M9-11 で消した、CPU の塗りの 64×64 のタイル: 行を横に切るので、行ごとに 1 度で済む支度を切れ端の数だけ繰り返していた。横幅いっぱいの帯
+     * {@code StripQueue} が受け持つ。
+     */
+    static final List<String> M9_11_DELETED_TILE_TYPES = List.of("TileQueue");
+
     /** P6a で消した 3D の型（公開の API は物の取っ手 {@code extension.scene3d.Scene}・{@code Object3D}、束は {@code InstancedBatcher} の 1 つ）。 */
     static final List<String> P6A_DELETED_SCENE3D_TYPES = List.of("Scene3DController", "Scene3DControllerImpl", "Hit3DResult", "DrawBatch3D");
 
@@ -324,6 +330,7 @@ class RemovedTypesGuardTest {
             Map.entry("要素の名前の判定（M9-3C・決定 DM。要素定義の登録表 ElementRegistry と StandardElements へ）", M9_3C_DELETED_ELEMENT_TYPES),
             Map.entry("画像の透過の当たり判定 data-hit-alpha（M9-3B ②・決定 CH。独自の属性を撤去）", M9_3B_DELETED_HIT_ALPHA_TYPES),
             Map.entry("値の文字列の引き直し（M9-3B。宣言を読むときの型付きの値へ）", M9_3B_DELETED_RETOKENIZE_TYPES),
+            Map.entry("CPU の塗りの 64×64 のタイル（M9-11。横幅いっぱいの帯 StripQueue へ）", M9_11_DELETED_TILE_TYPES),
             Map.entry("画像の持ち方ごとの表（M9-7。エンジンの ImageStore と GpuImages へ）", M9_7_DELETED_IMAGE_TYPES),
             Map.entry("補間の 2 本目の持ち手（M9-4 ⑦。書き手 StyleAnimator と表 MotionTable の 1 つへ）", M9_4_DELETED_MOTION_TYPES),
             Map.entry("GL・Vulkan の描画器の包みと装置・窓・動画の内部の写し（M6f-7A。装置の契約 platform へ。描画器はエンジンが面の上に作る）", M6F_7A_DELETED_TYPES),

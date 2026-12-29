@@ -1,6 +1,10 @@
 package io.github.bulixengine.core.paint.software;
 
+import io.github.bulixengine.core.paint.emit.Clip;
+import io.github.bulixengine.core.paint.emit.ClipPart;
 import io.github.bulixengine.core.paint.emit.SoftShapes;
+import io.github.bulixengine.core.raster.Matrix2D;
+import java.util.List;
 
 /**
  * 形の値（M3e-3）: 外の角丸矩形から内の角丸矩形（穴）を抜いた輪と、輪の塗り（単色、または枠線の辺ごとの色）。シェーダーが描くのと同じ形から
@@ -15,13 +19,13 @@ import io.github.bulixengine.core.paint.emit.SoftShapes;
  * {@code e × (長い半径 / 短い半径) + e} 広げた矩形で囲う（近似の距離が {@code e} を下回る所は、外接矩形から {@code e ×} 半径の比の内に収まる。
  * {@code CpuRasterPartsTest#ellipticalReachStaysWithinTheRatioBound} が守る）。</p>
  *
- * <p>作った後は変えない（タイルを塗る複数のスレッドが同じ値を読む）。行ごとの作業表は {@link Scratch}。</p>
+ * <p>作った後は変えない（帯を塗る複数のスレッドが同じ値を読む）。行ごとの作業表は {@link Scratch}。</p>
  */
 final class Ring {
-    /** 近道の領域は無いが、シェーダーが純粋なので溜めてタイルで実行してよい、という印。 */
+    /** 近道の領域は無いが、シェーダーが純粋なので溜めて帯で実行してよい、という印。 */
     static final Ring PURE = new Ring();
     /** 1 行の区間の数の上限（穴を飛ばす 1 つと、穴の左右の 2 片 × 辺 4 つ）。 */
-    static final int MAX_ROW = 9;
+    static final int MAX_ROW = 11;
     /** 斜めの姿勢の局所の矩形の数の上限（穴の十字 2 つと、外の十字 2 つから穴の範囲を抜いた帯 4 つずつ）。 */
     static final int MAX_RECTS = 10;
 
@@ -146,6 +150,70 @@ final class Ring {
         return piece(ly, l, r, s, n);
     }
 
+    /** 外の形の、行 {@code ly} で被覆率が 1 の区間。無ければ false。 */
+    boolean coreRow(double ly, double[] out) { return core(ox0, oy0, ox1, oy1, orx, ory, outerRound, ly, out); }
+
+    /**
+     * 距離の {@code float} の丸めが余白 {@code e} より十分に小さい大きさか。箱が桁違いに大きいと（高さ 2^31 など）、行ごとに丸めが違い、行や列で
+     * 一定にならない。
+     */
+    private boolean steady() {
+        float m = Math.max(Math.max(Math.abs(ox0), Math.abs(ox1)), Math.max(Math.abs(oy0), Math.abs(oy1)));
+        if (hole) m = Math.max(m, Math.max(Math.max(Math.abs(hx0), Math.abs(hx1)), Math.max(Math.abs(hy0), Math.abs(hy1))));
+        return m * 0x1p-20f < e;
+    }
+
+    /** 縁の近くの行か（行の中の大半で、縁からの距離が行だけで決まる）。 */
+    private static boolean near(double ly, float y0, float y1, float e) {
+        return ly > y0 - e && ly < y0 + e || ly > y1 - e && ly < y1 + e;
+    }
+
+    /**
+     * 上下の縁の行で、値が x に依らない区間（角の列と辺の継ぎ目を避けた直線の部分）。左右の半分ごとに 1 点を評価して埋めてよい（角の半径が左右で
+     * 違うと距離の丸めが違うので、中心 {@link #middle} で分ける）。無ければ false。
+     */
+    boolean flat(double ly, double[] out) {
+        if (!solid() || !steady()) return false;
+        if (!near(ly, oy0, oy1, e) && !(hole && near(ly, hy0, hy1, e))) return false;
+        double l = ox0 + Math.max(orx[0], orx[3]) + 3 * e, r = ox1 - Math.max(orx[1], orx[2]) - 3 * e;
+        if (hole) {
+            l = Math.max(l, hx0 + Math.max(hrx[0], hrx[3]) + 3 * e);
+            r = Math.min(r, hx1 - Math.max(hrx[1], hrx[2]) - 3 * e);
+        }
+        if (colors != null) {
+            float wt = widths[0], wr = widths[1], wb = widths[2], wl = widths[3];
+            double inf = Double.POSITIVE_INFINITY, vt = wt > 0f ? (ly - oy0) / wt : inf, vb = wb > 0f ? (oy1 - ly) / wb : inf;
+            int side = vt <= vb ? 0 : 2, o = side ^ 2;
+            double vs = Math.min(vt, vb), vo = Math.max(vt, vb);
+            if (vs == inf || vo != inf && vo - vs < gap(side, o)) return false;
+            if (wl > 0f) l = Math.max(l, ox0 + wl * (vs + gap(side, 3)) + e);
+            if (wr > 0f) r = Math.min(r, ox1 - wr * (vs + gap(side, 1)) - e);
+        }
+        out[0] = l; out[1] = r;
+        return r > l;
+    }
+
+    /** {@link #flat} を分ける横の中心（{@link SoftShapes#sdRoundRect} の角の選び方と同じ式。穴の中心は外と違うことがある）。 */
+    float middle() { return (ox0 + ox1) * 0.5f; }
+
+    float holeMiddle() { return hole ? (hx0 + hx1) * 0.5f : middle(); }
+
+    /**
+     * 値が行に依らない行（左右の縁の直線の部分。角の行を避ける）か: 上の半分なら 1、下の半分なら 2、違えば 0。単色の塗りだけ（辺ごとの色は
+     * 継ぎ目が行で動く）。同じ番号の行は、どの列も同じ値になる。
+     */
+    int band(float ly) {
+        if (!solid() || colors != null || !steady()) return 0;
+        double t = oy0 + Math.max(ory[0], ory[1]) + 3 * e, b = oy1 - Math.max(ory[2], ory[3]) - 3 * e;
+        if (hole) {
+            t = Math.max(t, hy0 + Math.max(hry[0], hry[1]) + 3 * e + holeReach);
+            b = Math.min(b, hy1 - Math.max(hry[2], hry[3]) - 3 * e - holeReach);
+        }
+        if (ly < t || ly > b) return 0;
+        boolean low = ly > (oy0 + oy1) * 0.5f, holeLow = hole ? ly > (hy0 + hy1) * 0.5f : low;
+        return low == holeLow ? low ? 2 : 1 : 0;
+    }
+
     /** 塗る区間 {@code [a, b]} を書く（辺ごとの色なら辺で分ける）。 */
     private int piece(double ly, double a, double b, Scratch s, int n) {
         if (!(b > a)) return n;
@@ -197,6 +265,34 @@ final class Ring {
      * 半径だけ縮めた十字（縦の直線部分の行では左右の縁まで、それ以外は横に縮めた幅）で求める。
      */
     private boolean core(float x0, float y0, float x1, float y1, float[] rx, float[] ry, boolean round, double ly, double[] out) {
+        return core(x0, y0, x1, y1, rx, ry, round, e, ly, out);
+    }
+
+    /**
+     * 切り抜き {@code clip} の、高さ {@code dy} の行で被覆率が 1 の区間を {@code s.clipLo, s.clipHi} に書く。軸平行の部品は形の値と同じ式で行ごとに
+     * 解く（角丸の角の行でも、角の列だけを除いた幅になる。以前は切り抜きの全体で 1 つの矩形だった）。斜めの部品があり、内側の矩形の外の行なら空。
+     */
+    static void clipRow(Clip clip, double dy, Scratch s) {
+        double lo = Double.NEGATIVE_INFINITY, hi = Double.POSITIVE_INFINITY;
+        if (dy >= clip.iy0() && dy <= clip.iy1()) { s.clipLo = clip.ix0(); s.clipHi = clip.ix1(); return; }
+        List<ClipPart> parts = clip.parts();
+        for (int i = 0, n = parts.size(); i < n; i++) {
+            ClipPart p = parts.get(i);
+            Matrix2D m = p.inv();
+            float x0 = p.x0(), y0 = p.y0(), x1 = p.x1(), y1 = p.y1();
+            if (m.b() != 0.0 || m.c() != 0.0 || !core(x0, y0, x1, y1, p.rx(), p.ry(), round(x0, y0, x1, y1, p.rx(), p.ry()),
+                    margin(p.scale()), m.d() * dy + m.f(), s.tmp)) {
+                s.clipLo = 1; s.clipHi = 0;
+                return;
+            }
+            double a = (s.tmp[0] - m.e()) / m.a(), b = (s.tmp[1] - m.e()) / m.a();
+            lo = Math.max(lo, Math.min(a, b) + 1e-3);
+            hi = Math.min(hi, Math.max(a, b) - 1e-3);
+        }
+        s.clipLo = lo; s.clipHi = hi;
+    }
+
+    private static boolean core(float x0, float y0, float x1, float y1, float[] rx, float[] ry, boolean round, float e, double ly, double[] out) {
         if (ly < y0 + e || ly > y1 - e) return false;
         if (!round) {
             float mrx = SoftShapes.maxOf(rx), mry = SoftShapes.maxOf(ry);

@@ -3,7 +3,7 @@ package io.github.bulixengine.core.kernel.gpu;
 import java.util.Arrays;
 
 /**
- * <b>テスト専用の基準実装</b>（§9.5.21 で本番コードから移した。本流は {@code SoftwareRenderBackend} + {@code TileQueue}）。
+ * <b>テスト専用の基準実装</b>（§9.5.21 で本番コードから移した。本流は {@code SoftwareRenderBackend} + {@code StripQueue}）。
  * GL 経路（{@code GlRectRenderer}）の画素を CPU で突き合わせる照合基準。
  *
  * <p>64×64 画素のタイル単位で塗る、CPU のソフトウェア合成器（角丸矩形の塗り）。

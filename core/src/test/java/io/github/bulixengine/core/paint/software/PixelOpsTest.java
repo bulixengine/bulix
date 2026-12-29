@@ -47,6 +47,32 @@ class PixelOpsTest {
         }
     }
 
+    /**
+     * M9-11: 半端な位置・拡縮・左右で違う角の箱の塗りが、1 画素ずつ評価したのと同じ画素になる。縁の行は中心の左右で別の角の式になり、距離の末尾の
+     * 桁の違いが色の 1 段になるのは 500 通りに 1 つほどなので、数を通す（1 点で行の全体を埋めると落ちる）。
+     */
+    @Test
+    void fractionalBoxesWithUnequalCornersMatchThePixelByPixelReference() {
+        Random r = new Random(911);
+        int w = 330, h = 40;
+        Scratch s = new Scratch();
+        for (int round = 0; round < 4000; round++) {
+            float scale = new float[]{1f, 1.25f, 2f}[round % 3], ty = -Math.round(400 * scale);
+            float x0 = r.nextFloat() * 9, y0 = 400 + r.nextFloat() * 5, x1 = x0 + 60 + r.nextFloat() * 90, y1 = y0 + 6 + r.nextFloat() * 8;
+            float[] q = {r.nextInt(3) == 0 ? 0 : r.nextFloat() * 5, r.nextFloat() * 5, r.nextFloat() * 5, r.nextFloat() * 5};
+            int c = 0xFF000000 | r.nextInt(0x1000000);
+            Shader shader = (lx, ly) -> SoftShapes.scalePremul(c, SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, x0, y0, x1, y1, q, q), scale));
+            PixelOps.PaintOp op = new PixelOps.PaintOp();
+            op.px = new int[w * h]; op.w = w; op.x1 = w; op.y1 = h;
+            op.pose = new Matrix2D(scale, 0, 0, scale, 0, ty); op.inv = op.pose.invert(); op.clip = openClip(); op.opacity = 1f; op.shader = shader;
+            int[] want = new int[w * h];
+            for (int y = 0; y < h; y++) PixelOps.paintPixels(want, w, y, y + 0.5, 0, w, op.inv, op.clip, false, 1f, shader);
+            op.regions(Ring.fill(x0, y0, x1, y1, q, q, scale, c), 1f, true);
+            op.run(0, 0, w, h, s);
+            assertArrayEquals(want, op.px, "round " + round);
+        }
+    }
+
     @Test
     void spanColorMatchesThePerPixelPath() {
         assertEquals(0, PixelOps.spanColor(0, 1f), "透明は塗らない");
@@ -74,7 +100,7 @@ class PixelOpsTest {
         assertSame(p, pool.acquirePaint(), "解放した命令は次の取得で再利用する");
         assertEquals(0, pool.free());
 
-        PixelOps.GradientOp g = pool.acquireGradient();
+        GradientOp g = pool.acquireGradient();
         g.px = new int[4]; g.clip = openClip(); g.inv = Matrix2D.IDENTITY; g.rx = new float[4]; g.ry = new float[4];
         pool.release(g);
         assertNull(g.clip); assertNull(g.inv); assertNull(g.rx); assertNull(g.ry); assertNull(g.px);

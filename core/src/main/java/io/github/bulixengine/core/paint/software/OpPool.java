@@ -8,7 +8,7 @@ import java.util.ArrayDeque;
  */
 final class OpPool {
     private final ArrayDeque<PixelOps.PaintOp> freePaint = new ArrayDeque<>();
-    private final ArrayDeque<PixelOps.GradientOp> freeGradient = new ArrayDeque<>();
+    private final ArrayDeque<GradientOp> freeGradient = new ArrayDeque<>();
     private final ArrayDeque<PixelOps.GlyphOp> freeGlyph = new ArrayDeque<>();
     private final ArrayDeque<ImageOp> freeImage = new ArrayDeque<>();
 
@@ -17,9 +17,9 @@ final class OpPool {
         return o != null ? o : new PixelOps.PaintOp();
     }
 
-    PixelOps.GradientOp acquireGradient() {
-        PixelOps.GradientOp o = freeGradient.pollLast();
-        return o != null ? o : new PixelOps.GradientOp();
+    GradientOp acquireGradient() {
+        GradientOp o = freeGradient.pollLast();
+        return o != null ? o : new GradientOp();
     }
 
     PixelOps.GlyphOp acquireGlyph() {
@@ -38,8 +38,8 @@ final class OpPool {
         if (op instanceof PixelOps.PaintOp p) {
             p.clip = null; p.shader = null; p.ring = null; p.pose = null; p.inv = null;
             freePaint.addLast(p);
-        } else if (op instanceof PixelOps.GradientOp g) {
-            g.clip = null; g.inv = null; g.rx = null; g.ry = null;
+        } else if (op instanceof GradientOp g) {
+            g.clip = null; g.pose = null; g.inv = null; g.ring = null; g.rx = null; g.ry = null;
             g.gradient = null;
             freeGradient.addLast(g);
         } else if (op instanceof PixelOps.GlyphOp g) {

@@ -201,6 +201,90 @@ class CpuRasterPartsTest {
         assertTrue(spans > 50_000, "spans=" + spans);
     }
 
+    /**
+     * M9-11: 上下の縁の行の「行の中で一定の区間」（{@link Ring#flat}）では、中心の左右それぞれで、シェーダーがどの点でも同じ値を返す
+     * （描く側は半分ごとに 1 点だけを評価して埋める）。
+     */
+    @Test
+    void flatSpansAreConstantOnEachHalf() {
+        Random rnd = new Random(36);
+        double[] out = new double[2];
+        int spans = 0;
+        for (int i = 0; i < 1500; i++) {
+            float scale = new float[]{1f, 2.3f, 0.6f}[i % 3];
+            RingCase rc = ringCase(rnd, scale);
+            double m0 = Math.min(rc.ring.middle(), rc.ring.holeMiddle()), m1 = Math.max(rc.ring.middle(), rc.ring.holeMiddle());
+            for (double ly = 0; ly < 160; ly += 0.17) {
+                if (!rc.ring.flat(ly, out)) continue;
+                spans++;
+                for (double[] half : new double[][]{{out[0], Math.min(out[1], m0 - 1e-3)}, {Math.max(out[0], m1 + 1e-3), out[1]}}) {
+                    if (half[1] <= half[0]) continue;
+                    int want = rc.shader.shade((float) half[0], (float) ly);
+                    for (double f : new double[]{0.13, 0.5, 0.81, 1}) {
+                        double lx = half[0] + (half[1] - half[0]) * f;
+                        assertEquals(Integer.toHexString(want), Integer.toHexString(rc.shader.shade((float) lx, (float) ly)),
+                                rc.what + " " + i + " ly=" + ly + " lx=" + lx);
+                    }
+                }
+            }
+        }
+        assertTrue(spans > 10_000, "spans=" + spans);
+    }
+
+    /** M9-11: 同じ番号の行（{@link Ring#band}）は、どの列でもシェーダーが同じ値を返す（描く側は 1 行だけを評価して写す）。 */
+    @Test
+    void bandRowsAreTheSameInEveryColumn() {
+        Random rnd = new Random(37);
+        int rows = 0;
+        for (int i = 0; i < 1500; i++) {
+            RingCase rc = ringCase(rnd, new float[]{1f, 2.3f, 0.6f}[i % 3]);
+            double[] first = {Double.NaN, Double.NaN, Double.NaN};
+            for (double ly = 0.5; ly < 160; ly += 1) {
+                int k = rc.ring.band((float) ly);
+                if (k == 0) continue;
+                rows++;
+                if (Double.isNaN(first[k])) { first[k] = ly; continue; }
+                for (float lx = 0.5f; lx < 170; lx += 1.7f) {
+                    assertEquals(Integer.toHexString(rc.shader.shade(lx, (float) first[k])), Integer.toHexString(rc.shader.shade(lx, (float) ly)),
+                            rc.what + " " + i + " ly=" + first[k] + " / " + ly + " lx=" + lx);
+                }
+            }
+        }
+        assertTrue(rows > 10_000, "rows=" + rows);
+    }
+
+    /** M9-11: 切り抜きの行の内側（{@link Ring#clipRow}）では被覆率が 1。角丸の角の行でも、角の列だけを除いた幅になる（空ではない）。 */
+    @Test
+    void clipRowsLieInsideTheClip() {
+        Random rnd = new Random(38);
+        Scratch s = new Scratch();
+        int corner = 0;
+        for (int i = 0; i < 400; i++) {
+            float x0 = rnd.nextInt(40), y0 = rnd.nextInt(40), x1 = x0 + 40 + rnd.nextInt(100), y1 = y0 + 40 + rnd.nextInt(100), r = rnd.nextInt(20);
+            Clip c = rnd.nextBoolean() ? clipOf(part(x0, y0, x1, y1, r)) : clipOf(part(x0, y0, x1, y1, r), part(x0 + 5, y0 - 9, x1 + 9, y1 - 5, 12));
+            for (double dy = 0.5; dy < 180; dy += 1) {
+                Ring.clipRow(c, dy, s);
+                if (s.clipLo > s.clipHi) continue;
+                if (dy < c.iy0() || dy > c.iy1()) corner++;
+                for (double f : new double[]{0, 0.3, 1}) {
+                    assertEquals(1f, c.coverage(s.clipLo + (s.clipHi - s.clipLo) * f, dy), i + " dy=" + dy + " [" + s.clipLo + ", " + s.clipHi + "]");
+                }
+            }
+        }
+        assertTrue(corner > 2_000, "角の高さの行 " + corner);
+    }
+
+    /** M9-11: 桁違いに大きい箱は距離の丸めが行ごとに違うので、1 行・1 点で済ませない（高さ 2^31 の箱の WPT の頁で 1 段ずれた）。 */
+    @Test
+    void hugeBoxesAreEvaluatedPixelByPixel() {
+        float[] r = {4, 4, 4, 4};
+        double[] out = new double[2];
+        Ring small = Ring.fill(0, 0, 300, 200, r, r, 1f, -1), huge = Ring.fill(0, 0, 300, 0x1p31f, r, r, 1f, -1);
+        assertTrue(small.flat(0.4, out) && small.band(50) != 0);
+        assertFalse(huge.flat(0.4, out));
+        assertEquals(0, huge.band(50));
+    }
+
     /** M3e-3: 斜めの姿勢の局所の矩形も、中の全ての点でシェーダーがその色（飛ばす矩形は 0）を返す。 */
     @Test
     void ringRectsOnlyPromiseWhatTheShaderPaints() {
@@ -250,8 +334,8 @@ class CpuRasterPartsTest {
     @Test
     void scratchSizedForEveryRegionAndMaxOf() {
         Scratch s = new Scratch();
-        assertEquals(Math.max(Ring.MAX_ROW, Ring.MAX_RECTS) + 2, s.a.length,
-                "形の値の区間（軸平行は行ごと、斜めは局所の矩形）と、描く範囲の外の左右 2 つを飛ばす区間（PixelOps.MAX_SPANS）");
+        assertEquals(Math.max(Ring.MAX_ROW, Ring.MAX_RECTS) + 4, s.a.length,
+                "形の値の区間（軸平行は行ごと、斜めは局所の矩形）、行の中で一定の区間 2 つ、描く範囲の外の左右 2 つ（PixelOps.MAX_SPANS）");
         assertEquals(2, s.span.length);
         assertEquals(Ring.MAX_ROW, s.lo.length);
         assertEquals(2, s.tmp.length);

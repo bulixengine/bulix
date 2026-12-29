@@ -162,9 +162,6 @@ final class ItemRaster {
                                 Resolved res, Clip clip, float opacity) {
         float scale = (float) res.pose().meanScale();
         float m = 1f / Math.max(scale, 0.01f);
-        // 角の丸みと縁の半画素から十分に内側なら被覆率は 1（距離の計算を省ける。形の値の内側の矩形）
-        float[] core = Ring.fill(x0, y0, x1, y1, rx, ry, scale, 0).coreBox();
-        float ix0 = core[0], iy0 = core[1], ix1 = core[2], iy1 = core[3];
         Matrix2D pose = res.pose();
         if (opacity <= 0f) return;
         Matrix2D inv = pose.invert();
@@ -175,37 +172,25 @@ final class ItemRaster {
         int w = backend.raster.targetWidth();
         boolean clipped = !clip.parts().isEmpty();
         final int rx0 = r[0], rx1 = r[2], ry0 = r[1];
-        // 軸平行の姿勢では局所の x は列だけ、y は行だけで決まる（逆変換を画素ごとにしない）。被覆率 1 の内側の列の範囲 [spLo, spHi) と、
-        // 内側の行（行ごとに判定）を作り、その中は被覆率・クリップの計算を省く。範囲の外と姿勢が斜めのときは従来の画素ごとの経路。
-        PixelOps.GradientOp op = backend.pool.acquireGradient();
-        op.hasCol = false;
-        op.spLo = op.spHi = 0;
+        GradientOp op = backend.pool.acquireGradient();
         op.px = px; op.w = w;
         op.x0 = r[0]; op.y0 = r[1]; op.x1 = r[2]; op.y1 = r[3];
-        op.inv = inv; op.clip = clip; op.clipped = clipped; op.opacity = opacity; op.gradient = g; op.gdx = gdx; op.gdy = gdy;
+        op.pose = pose; op.inv = inv; op.clip = clip; op.clipped = clipped; op.opacity = opacity; op.gradient = g; op.gdx = gdx; op.gdy = gdy;
         op.sx0 = x0; op.sy0 = y0; op.sx1 = x1; op.sy1 = y1; op.rx = backend.freezeRadii(rx); op.ry = backend.freezeRadii(ry); op.scale = scale;
-        op.fIx0 = ix0; op.fIx1 = ix1; op.fIy0 = iy0; op.fIy1 = iy1;
+        op.ring = Ring.fill(x0, y0, x1, y1, op.rx, op.ry, scale, 1);
+        float[] core = op.ring.coreBox(); // 角の丸みと縁の半画素から十分に内側なら被覆率は 1（距離の計算を省ける）
+        op.coreX0 = core[0]; op.coreY0 = core[1]; op.coreX1 = core[2]; op.coreY1 = core[3];
         op.axis = backend.fastSolid && pose.b() == 0.0 && pose.c() == 0.0;
         op.bounded = !(pose.b() == 0.0 && pose.c() == 0.0); // 描く範囲（M3e-2。PixelOps.PaintOp#bounded と同じ）
         if (op.bounded) PixelOps.boundQuad(pose, x0 - m, y0 - m, x1 + m, y1 + m, op.bound);
-        int lo = 0, hi = 0;
-        if (op.axis) {
+        if (op.axis) { // 局所の x は列だけ、y は行だけで決まる
             float[] lxs = op.lxs != null && op.lxs.length >= rx1 - rx0 ? op.lxs : new float[rx1 - rx0];
             float[] lys = op.lys != null && op.lys.length >= r[3] - ry0 ? op.lys : new float[r[3] - ry0];
             for (int x = rx0; x < rx1; x++) lxs[x - rx0] = (float) inv.applyX(x + 0.5, ry0 + 0.5);
             for (int y = ry0; y < r[3]; y++) lys[y - ry0] = (float) inv.applyY(rx0 + 0.5, y + 0.5);
-            int n = 0;
-            lo = Integer.MAX_VALUE; hi = Integer.MIN_VALUE;
-            for (int x = rx0; x < rx1; x++) {
-                float lx = lxs[x - rx0];
-                double dx = x + 0.5;
-                if (lx >= ix0 && lx <= ix1 && (!clipped || (dx >= clip.ix0() && dx <= clip.ix1()))) { lo = Math.min(lo, x); hi = Math.max(hi, x + 1); n++; }
-            }
-            if (n == 0 || hi - lo != n) { lo = hi = 0; } // 空、または連続でない（想定外）: 範囲の近道を使わない
-            op.lxs = lxs; op.lys = lys; // 列の中で色が一定の線形の勾配の列ごとの色は、束ね終えてから求める（GradientOp#seal）
+            op.lxs = lxs; op.lys = lys;
         }
-        op.spLo = lo; op.spHi = hi;
-        backend.queue.submit(op, true); // 行は互いに独立（書き込む画素も別）。タイルごとに並列で塗る
+        backend.queue.submit(op, true); // 行は互いに独立（書き込む画素も別）。帯ごとに並列で塗る
     }
 
     /**
@@ -455,7 +440,7 @@ final class ItemRaster {
         op.axis = pose.b() == 0.0 && pose.c() == 0.0;
         op.bounded = !op.axis; // 描く範囲（M3e-2。PixelOps.PaintOp#bounded と同じ）
         if (op.bounded) PixelOps.boundQuad(pose, bx0, by0, bx1, by1, op.bound);
-        backend.queue.submit(op, true); // 画素は互いに独立で、元の画像は読むだけ。タイルごとに並列で貼る
+        backend.queue.submit(op, true); // 画素は互いに独立で、元の画像は読むだけ。帯ごとに並列で貼る
     }
 
     /**

@@ -7,7 +7,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * M3b-4.31: CPU の描画器の比較の基準用の切り替え（画面外の項目の省略・同じフレームのクリップの共有・行ごとの近道の塗り・タイル）は
+ * M3b-4.31: CPU の描画器の比較の基準用の切り替え（画面外の項目の省略・同じフレームのクリップの共有・行ごとの近道の塗り・帯）は
  * 描画器を作るときに決める設定（{@link SceneRasterizer.Switches}）で、プロセス共有の表（以前の {@code Shortcut}）は無い。
  * 既定の描画器と全部を切った描画器を同じ JVM で交互に描いても、互いの切り替えは混ざらず、どのフレームも画素は同じ。
  */
@@ -62,9 +62,9 @@ class BackendSwitchesPerBackendTest {
     @Test
     void defaultConstructorUsesTheDefaultSwitches() {
         SceneRasterizer.Switches d = SceneRasterizer.Switches.DEFAULT;
-        assertTrue(d.cullOffscreen() && d.shareClips() && d.fastSolid() && d.tiled(), "既定は全部入");
-        SceneRasterizer.Switches s = d.withCullOffscreen(false).withShareClips(false).withFastSolid(false).withTiled(false);
+        assertTrue(d.cullOffscreen() && d.shareClips() && d.fastSolid() && d.strips(), "既定は全部入");
+        SceneRasterizer.Switches s = d.withCullOffscreen(false).withShareClips(false).withFastSolid(false).withStrips(false);
         assertEquals(new SceneRasterizer.Switches(false, false, false, false), s);
-        assertEquals(d, s.withCullOffscreen(true).withShareClips(true).withFastSolid(true).withTiled(true));
+        assertEquals(d, s.withCullOffscreen(true).withShareClips(true).withFastSolid(true).withStrips(true));
     }
 }

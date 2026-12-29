@@ -11,9 +11,12 @@ package io.github.bulixengine.core.paint.software;
 final class PaintTally implements RasterProbe.Sink {
     /** 描くときの単位。画素の数は書き込む範囲の面積（device px）。 */
     enum Unit {
-        /** 塗りの命令のうち、被覆が 1 と分かっていて行ごとに色を埋める画素（距離を測らない）。 */
+        /** 塗りの命令のうち、色が分かっていて行ごとに埋める画素（被覆が 1 の内側と、上下の縁の行の直線の部分。画素ごとに距離を測らない）。 */
         FILL_ROW,
-        /** 塗りの命令のうち、画素ごとに形・色の関数を評価する画素（縁・角・影・切り抜きの境）。 */
+        /**
+         * 塗りの命令のうち、形・色の関数を評価する画素（左右の縁・角・影・切り抜きの境）。左右の縁の直線の部分は、描くときは帯（16 行）に 1 度だけ評価して
+         * 写すが（{@link Ring#band}）、帯の切れ目に依らない数にするため、ここでは全ての行を数える。
+         */
         FILL_SHADED,
         /** 塗り・グラデーションの命令の範囲のうち、何も書かないと分かっていて飛ばす画素（影の穴・斜めの姿勢の描く範囲の外など）。 */
         FILL_SKIPPED,
@@ -93,7 +96,7 @@ final class PaintTally implements RasterProbe.Sink {
             pixels[Unit.FILL_SHADED.ordinal()] += area - row - skip;
             pixels[Unit.FILL_ROW.ordinal()] += row;
             pixels[Unit.FILL_SKIPPED.ordinal()] += skip;
-        } else if (op instanceof PixelOps.GradientOp g) {
+        } else if (op instanceof GradientOp g) {
             long in = area;
             if (g.bounded) {
                 in = 0;

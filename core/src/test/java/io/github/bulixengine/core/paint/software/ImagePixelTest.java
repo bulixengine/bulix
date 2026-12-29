@@ -87,8 +87,8 @@ class ImagePixelTest {
     }
 
     @Test
-    void shortcutsAndTilesDoNotChangeThePicture() {
-        SceneRasterizer.Switches plain = SceneRasterizer.Switches.DEFAULT.withFastSolid(false).withTiled(false);
+    void shortcutsAndStripsDoNotChangeThePicture() {
+        SceneRasterizer.Switches plain = SceneRasterizer.Switches.DEFAULT.withFastSolid(false).withStrips(false);
         for (String transform : new String[]{"none", "rotate(10deg)", "rotate(90deg)", "scaleX(-1)", "rotate(-33deg) scale(1.3, .8)"}) {
             for (float dpr : new float[]{1f, 1.25f, 2f}) {
                 int[] fast = render(html(transform), dpr, SceneRasterizer.Switches.DEFAULT);

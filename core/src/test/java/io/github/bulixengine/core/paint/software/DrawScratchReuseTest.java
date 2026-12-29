@@ -41,11 +41,11 @@ class DrawScratchReuseTest {
             if (i % 3 == 0) sb.append("<span style='color:#c02'>x</span>");
         }
         String html = sb.append("</p>").toString();
-        int[] immediate = pixels(html, SceneRasterizer.Switches.DEFAULT.withTiled(false));
-        int[] tiled = pixels(html, SceneRasterizer.Switches.DEFAULT);
-        assertArrayEquals(immediate, tiled, "溜めた字の命令が参照する色の表が、実行する前に書き換わった");
+        int[] immediate = pixels(html, SceneRasterizer.Switches.DEFAULT.withStrips(false));
+        int[] strips = pixels(html, SceneRasterizer.Switches.DEFAULT);
+        assertArrayEquals(immediate, strips, "溜めた字の命令が参照する色の表が、実行する前に書き換わった");
         int inked = 0;
-        for (int p : tiled) if (p != 0xFFFFFFFF) inked++;
+        for (int p : strips) if (p != 0xFFFFFFFF) inked++;
         assertTrue(inked > 500, "前提: 文字を描いた: " + inked);
     }
 

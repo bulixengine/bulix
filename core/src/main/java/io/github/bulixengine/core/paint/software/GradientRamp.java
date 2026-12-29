@@ -19,8 +19,11 @@ import java.util.Arrays;
  * <p>以前は区間（2 色）ごとの命令を束ね直し、区間の重なる縁の幅を区間ごとに重ねて塗っていた（シェーダーの区間ごとの描画と同じ式に合わせる
  * ため）。命令が 1 つになり、重なる幅も無くなった。</p>
  *
- * <p>命令の置き場（{@link PixelOps.GradientOp}）が 1 つ持ち、記録の後・実行の前に呼び出しスレッドで 1 度作る（{@link #build}）。作った後は
- * 読むだけなので、タイルを並列に描くスレッドで分け合う。表の配列は使い回す。不透明の 2 色の区間の表は整数の固定小数で足す（{@link #fillTable}。
+ * <p><b>行</b>: 軸平行の姿勢の線形と放射は、1 行をまとめて塗る（{@link #paintRow}。M9-11）。位置は行の中で単調なので、同じ表を引く範囲を二分探索で
+ * 切り、範囲ごとに「位置 → 升と重み → 混ぜる」の短い繰り返しに分ける。分けた繰り返しは C2 が SIMD にし、1 画素ずつの式とビットで一致する。</p>
+ *
+ * <p>命令（{@link GradientOp}）が 1 つ持ち、記録の後・実行の前に呼び出しスレッドで 1 度作る（{@link #build}）。作った後は
+ * 読むだけなので、帯を並列に描くスレッドで分け合う。表の配列は使い回す。不透明の 2 色の区間の表は整数の固定小数で足す（{@link #fillTable}。
  * {@link ShaderGradient#colorAtT} とビットで一致する）。</p>
  */
 final class GradientRamp {
@@ -31,6 +34,8 @@ final class GradientRamp {
     static final int SEG = 1 << SEG_BITS;
     /** 升の端の余白（升の幅に対する割合）。{@code u} から升の番号を求める丸めで隣の升に入る画素が、停止点の向こうの区間の表を引かない。 */
     private static final float MARGIN = 0.01f;
+    /** 工程を分けて塗る最小の幅（画素）。短い範囲は 1 画素ずつの方が速い。 */
+    private static final int RUN_MIN = 8;
 
     private ShaderGradient g;
     private int kind;
@@ -47,6 +52,9 @@ final class GradientRamp {
     private int[] tableAt = new int[4];
     /** 区間の表（{@code t = j / SEG} の色。事前乗算）を {@code tableAt[k] + j} に持つ。 */
     private int[] table = new int[4 * (SEG + 1)];
+    /** 升のまとまり（続く升が同じ区間の表を引く範囲）の番号と、まとまりの区間（−1 は 1 画素ずつ {@link #colorAt}）。 */
+    private final int[] group = new int[CELLS], groupSeg = new int[CELLS];
+    private boolean opaque;
 
     /** 勾配 {@code gradient}（座標を {@code (dx, dy)} ずらして読む）の表を作る（局所の 1 単位を 1 画素とする）。 */
     void build(ShaderGradient gradient, float dx, float dy) {
@@ -77,15 +85,19 @@ final class GradientRamp {
         constHi = exactColor(hi + pad);
         if (tableAt.length < n - 1) tableAt = new int[Math.max(n - 1, tableAt.length * 2)];
         Arrays.fill(tableAt, 0, n - 1, -1);
-        int used = 0;
+        int used = 0, groups = 0;
+        opaque = true;
+        for (int c : g.colors()) opaque &= (c >>> 24) == 255;
         float[] hints = g.hints();
         for (int i = 0; i < CELLS; i++) {
             float ua = lo + (i - MARGIN) * step, ub = lo + (i + 1 + MARGIN) * step;
             int k = g.segmentAt(ua);
             if (k != g.segmentAt(ub) || hints[k] != 1f || !(pos[k + 1] > pos[k])) {
                 only[i] = -1; // 停止点が掛かる・ヒントで曲がる・幅 0（区間の式を解く）
+                groups = group(i, -1, groups);
                 continue;
             }
+            groups = group(i, ua >= pos[k] && ub <= pos[k + 1] ? k : -1, groups);
             only[i] = k;
             if (tableAt[k] < 0) {
                 if (table.length < (used + 1) * (SEG + 1)) table = Arrays.copyOf(table, Math.max((used + 1) * (SEG + 1), table.length * 2));
@@ -190,6 +202,103 @@ final class GradientRamp {
         int c0 = table[base + j], c1 = table[base + j + 1];
         if (c0 == c1) return c0;
         return SoftShapes.mix256(c0, c1, (int) ((t - j) * 256f));
+    }
+
+    /** 升 {@code i} を、区間 {@code seg} のまとまりに入れる（前の升と同じ区間なら同じまとまり）。まとまりの数を返す。 */
+    private int group(int i, int seg, int n) {
+        if (i > 0 && groupSeg[group[i - 1]] == seg) { group[i] = group[i - 1]; return n; }
+        groupSeg[n] = seg;
+        group[i] = n;
+        return n + 1;
+    }
+
+    /** 行の核を使えるか（軸平行の姿勢の、繰り返しの無い線形・放射）。 */
+    boolean rowable() { return (kind == ShaderGradient.LINEAR || kind == ShaderGradient.RADIAL) && !(period > 0); }
+
+    Tiling tiling() { return tiling; }
+
+    float scale() { return scale; }
+
+    boolean linear() { return kind == ShaderGradient.LINEAR; }
+
+    /** 畳んだ横の位置 {@code x} の、行に依らない項（{@link #position} の式の途中まで）。 */
+    float columnTerm(float x) { return kind == ShaderGradient.LINEAR ? x * a0 : (x - a0) * a2; }
+
+    /** 畳んだ縦の位置 {@code y} の、列に依らない項。 */
+    private float rowTerm(float y) {
+        if (kind == ShaderGradient.LINEAR) return y * a1;
+        float dy = (y - a1) * b0;
+        return dy * dy;
+    }
+
+    /** 列の項と行の項から求めた位置 {@code u}（{@link #position} とビットで同じ）。 */
+    private float at(float col, float row) {
+        return kind == ShaderGradient.LINEAR ? col + row + a2 : (float) Math.sqrt(col * col + row);
+    }
+
+    /** 位置 {@code u} の升のまとまり。範囲の前（と NaN）は −1、後ろは {@link #CELLS}。 */
+    private int rangeOf(float u) {
+        float f = (u - lo) * inv;
+        return !(f >= 0f) ? -1 : f >= CELLS ? CELLS : group[(int) f];
+    }
+
+    /**
+     * 行の {@code [a, b)}（列の項 {@code cols[x − x0]} が単調な列）を塗る（被覆率 1）。同じ表を引く範囲ごとにまとめ、範囲の前後は端の色で埋め、
+     * 停止点が掛かる升と短い範囲は 1 画素ずつ塗る。画素は {@link #colorAtPoint} と {@link #paintColor} を 1 画素ずつ呼ぶのとビットで一致する。
+     */
+    void paintRow(float[] cols, int x0, float y, int[] px, int base, int a, int b, float opacity, Scratch s) {
+        float row = rowTerm(y);
+        int i = a;
+        while (i < b) {
+            int r = rangeOf(at(cols[i - x0], row)), e = b;
+            if (rangeOf(at(cols[b - 1 - x0], row)) != r) {
+                int in = i, out = b - 1; // in は同じ範囲、out は違う範囲
+                while (out - in > 1) {
+                    int m = (in + out) >>> 1;
+                    if (rangeOf(at(cols[m - x0], row)) == r) in = m; else out = m;
+                }
+                e = out;
+            }
+            int seg = r >= 0 && r < CELLS ? groupSeg[r] : -1;
+            if (r == CELLS || r == -1 && at(cols[i - x0], row) < lo) {
+                int c = PixelOps.spanColor(r < 0 ? constLo : constHi, opacity);
+                if ((c >>> 24) == 255) Arrays.fill(px, base + i, base + e, c);
+                else if (c != 0) for (int x = i; x < e; x++) px[base + x] = SoftShapes.over(c, px[base + x]);
+            } else if (seg < 0 || e - i < RUN_MIN) {
+                for (int x = i; x < e; x++) px[base + x] = paintColor(colorAt(at(cols[x - x0], row)), px[base + x], 1f, opacity);
+            } else {
+                run(cols, i - x0, row, e - i, seg, s);
+                if (opaque && opacity >= 1f) store(s.rowJ, s.rowW, table, tableAt[seg], px, base + i, e - i);
+                else blend(s.rowJ, s.rowW, table, tableAt[seg], px, base + i, e - i, opacity >= 1f ? 256 : Math.round(opacity * 256f));
+            }
+            i = e;
+        }
+    }
+
+    /** 位置 → 表の升 {@code s.rowJ} と重み {@code s.rowW}（{@link #fromTable} と同じ式。工程ごとの繰り返しは C2 が SIMD にする）。 */
+    private void run(float[] cols, int at, float row, int n, int seg, Scratch s) {
+        s.row(n);
+        float[] t = s.rowT;
+        int[] j = s.rowJ, w = s.rowW;
+        float p = g.positions()[seg], d = g.positions()[seg + 1] - p, c = a2;
+        if (kind == ShaderGradient.LINEAR) for (int x = 0; x < n; x++) t[x] = (cols[at + x] + row + c - p) / d * SEG;
+        else for (int x = 0; x < n; x++) t[x] = ((float) Math.sqrt(cols[at + x] * cols[at + x] + row) - p) / d * SEG;
+        for (int x = 0; x < n; x++) j[x] = (int) t[x];
+        for (int x = 0; x < n; x++) w[x] = (int) ((t[x] - j[x]) * 256f);
+    }
+
+    /** 不透明の区間: 表の隣り合う 2 色を混ぜて書く。 */
+    private static void store(int[] j, int[] w, int[] table, int at, int[] px, int o, int n) {
+        for (int x = 0; x < n; x++) px[o + x] = SoftShapes.mix256(table[at + j[x]], table[at + j[x] + 1], w[x]);
+    }
+
+    /** 透明のある区間か不透明度 {@code f / 256}: 混ぜた色を重ねる。 */
+    private static void blend(int[] j, int[] w, int[] table, int at, int[] px, int o, int n, int f) {
+        for (int x = 0; x < n; x++) {
+            int c = SoftShapes.mix256(table[at + j[x]], table[at + j[x] + 1], w[x]);
+            if (f < 256) c = SoftShapes.scale256(c, f);
+            px[o + x] = SoftShapes.over(c, px[o + x]);
+        }
     }
 
     /** 位置 {@code u} の色に被覆率 {@code cov} と強さ {@code k}（不透明度 × クリップの被覆率）を掛けて {@code dst} に重ねた画素。 */

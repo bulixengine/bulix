@@ -54,7 +54,7 @@ final class CpuRaster {
     private final FilterScratch fx;
     private final DirtyRect dirty = new DirtyRect();
     private final ArrayList<Layer> layers = new ArrayList<>();
-    /** 診断の口（命令は {@link TileQueue}、層の処理はここから渡す）。 */
+    /** 診断の口（命令は {@link StripQueue}、層の処理はここから渡す）。 */
     final RasterProbe probe = new RasterProbe();
     /** 根の描画先。CPU が実際に画素を塗るまで確保しない。 */
     private Pixmap root;

@@ -24,7 +24,7 @@ import io.github.bulixengine.core.raster.Matrix2D;
  * <p><b>敷き詰め</b>（{@link #tiling}。背景・マスクの層と枠画像の辺。M9-3B ②）は、局所の位置を最初のタイルへ畳んでから標本を取る（{@link TileFold}。
  * シェーダーの op 7 と同じ式）。継ぎ目・隙間の境から半画素の内は両側の標本（隙間は透明）を被覆率で混ぜる。軸平行なら畳み方も列と行ごとに 1 度だけ
  * 求める。</p>
- * <p>画素は互いに独立で、元の画像は読むだけなのでタイルごとに並列に描く。</p>
+ * <p>画素は互いに独立で、元の画像は読むだけなので帯ごとに並列に描く。</p>
  */
 final class ImageOp extends Op {
     private static final double ONE = 65536.0;

@@ -409,11 +409,11 @@ class PaintPipelineGuardTest {
             "CpuRasterParts", List.of("record ClipPart(", "record Clip(", "class Ring ", "interface Shader ", "class Scratch ", "float maxOf("),
             "GlyphCache", List.of("GLYPH_CACHE_LIMIT", "static float strokeCoverage(", "static float sampleRaw(", "static float sampleCoverage(",
                     "static float quantize(", "static boolean isLight("),
-            "PixelOps", List.of("class PaintOp", "class GradientOp", "class GlyphOp", "static void paintPixels(", "static void paintGradientPixels(",
-                    "int ringRow(", "static int spanColor(", "ArrayDeque<"),
+            "PixelOps", List.of("class PaintOp", "class GlyphOp", "static void paintPixels(", "int ringRow(", "static int spanColor(", "ArrayDeque<"),
             "CpuRaster", List.of("new Pixmap(", "new PixmapPool(", "new DirtyRect(", "class Layer", "LayerFx.", "blendPixel(", "ArrayList<Layer>",
                     "private Pixmap target", "private Pixmap rootPixmap", "dirtyX0", "dirtyY1", "layerPool.pollFirst", "layerPool.addFirst"),
-            "TileQueue", List.of("flushPending", "parallel()", "abstract static class Op"));
+            "GradientOp", List.of("class GradientOp", "void axisRow(", "void columns("),
+            "StripQueue", List.of("flushPending", "parallel()", "abstract static class Op"));
 
     @Test
     void sceneRasterizerKeepsItsExtractedPartsOut() throws IOException {

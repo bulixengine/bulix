@@ -35,12 +35,12 @@ class SoftwarePaintCostTest {
                 new io.github.bulixengine.core.dom.InteractionState()).renderFrame(); // シーンのフレーム（M3b-4.30b で列だけのフレームを消した）
     }
 
-    private static SceneRasterizer.Switches switches(boolean fast, boolean tiled) {
-        return SceneRasterizer.Switches.DEFAULT.withFastSolid(fast).withTiled(tiled);
+    private static SceneRasterizer.Switches switches(boolean fast, boolean strips) {
+        return SceneRasterizer.Switches.DEFAULT.withFastSolid(fast).withStrips(strips);
     }
 
-    private static int[] render(io.github.bulixengine.core.paint.RenderFrame items, int w, int h, boolean fast, boolean tiled) {
-        SoftwareRenderBackend cpu = new SoftwareRenderBackend(w, h, 1f, switches(fast, tiled));
+    private static int[] render(io.github.bulixengine.core.paint.RenderFrame items, int w, int h, boolean fast, boolean strips) {
+        SoftwareRenderBackend cpu = new SoftwareRenderBackend(w, h, 1f, switches(fast, strips));
         try {
             cpu.render(items.at(1000));
             return cpu.pixmap().pixels().clone();
@@ -49,14 +49,14 @@ class SoftwarePaintCostTest {
         }
     }
 
-    /** 基準（近道なし・タイルなし）と、近道／タイルの 3 つの組み合わせで画素が完全に一致する。 */
+    /** 基準（近道なし・帯なし）と、近道／帯の 3 つの組み合わせで画素が完全に一致する。 */
     private static void assertSame(String what, io.github.bulixengine.core.paint.RenderFrame items, int w, int h) {
         int[] base = render(items, w, h, false, false);
         boolean[][] modes = {{true, false}, {false, true}, {true, true}};
         for (boolean[] m : modes) {
             int[] a = render(items, w, h, m[0], m[1]);
             for (int i = 0; i < a.length; i++) {
-                if (a[i] != base[i]) fail(what + " [近道=" + m[0] + " タイル=" + m[1] + "]: 画素 (" + (i % w) + "," + (i / w) + ") 基準=" + Integer.toHexString(base[i]) + " 実際=" + Integer.toHexString(a[i]));
+                if (a[i] != base[i]) fail(what + " [近道=" + m[0] + " 帯=" + m[1] + "]: 画素 (" + (i % w) + "," + (i / w) + ") 基準=" + Integer.toHexString(base[i]) + " 実際=" + Integer.toHexString(a[i]));
             }
         }
     }
@@ -402,9 +402,9 @@ class SoftwarePaintCostTest {
         return String.format("rgba(%d,%d,%d,%.2f)", rnd.nextInt(256), rnd.nextInt(256), rnd.nextInt(256), 0.3 + rnd.nextInt(70) / 100.0);
     }
 
-    /** 並列に実行しても毎回同じ画素になる（タイルの中で命令の順が守られ、タイル同士は独立）。 */
+    /** 並列に実行しても毎回同じ画素になる（帯の中で命令の順が守られ、帯同士は独立）。 */
     @Test
-    void tiledRenderIsDeterministic() throws Exception {
+    void parallelRenderIsDeterministic() throws Exception {
         String html = Files.readString(FIXTURES.resolve("showcase.html"), StandardCharsets.UTF_8).replace(CRLF, LF);
         io.github.bulixengine.core.paint.RenderFrame items = items(html, 800, 600);
         int[] first = render(items, 800, 600, true, true);
@@ -412,18 +412,18 @@ class SoftwarePaintCostTest {
     }
 
     @Test
-    void shortcutAndTilesAreFasterOnTheShowcase() throws Exception {
+    void shortcutAndStripsAreFasterOnTheShowcase() throws Exception {
         String html = Files.readString(FIXTURES.resolve("showcase.html"), StandardCharsets.UTF_8).replace("\r\n", "\n");
         io.github.bulixengine.core.paint.RenderFrame items = items(html, 800, 600);
         double none = frameMs(items, false, false), fast = frameMs(items, true, false), both = frameMs(items, true, true);
-        System.out.printf("SOFTWARE_PAINT showcase none=%.2f ms  shortcut=%.2f ms  shortcut+tiles=%.2f ms%n", none, fast, both);
+        System.out.printf("SOFTWARE_PAINT showcase none=%.2f ms  shortcut=%.2f ms  shortcut+strips=%.2f ms%n", none, fast, both);
         assertTrue(fast < none, "近道ありのほうが速い");
-        assertTrue(both < fast, "タイルの並列実行のほうが速い: " + both + " vs " + fast);
+        assertTrue(both < fast, "帯の並列実行のほうが速い: " + both + " vs " + fast);
     }
 
-    private static double frameMs(io.github.bulixengine.core.paint.RenderFrame items, boolean fast, boolean tiled) {
+    private static double frameMs(io.github.bulixengine.core.paint.RenderFrame items, boolean fast, boolean strips) {
         // 毎フレーム全面を描く（同じシーンのフレームを差分で描くと描き直す範囲が空になり、何も描かない）
-        SoftwareRenderBackend cpu = new SoftwareRenderBackend(800, 600, 1f, switches(fast, tiled)).partialRepaint(false);
+        SoftwareRenderBackend cpu = new SoftwareRenderBackend(800, 600, 1f, switches(fast, strips)).partialRepaint(false);
         try {
             long now = 1000;
             for (int i = 0; i < 150; i++) cpu.render(items.at(now += 16));

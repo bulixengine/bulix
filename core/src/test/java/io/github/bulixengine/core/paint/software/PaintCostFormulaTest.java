@@ -44,17 +44,34 @@ class PaintCostFormulaTest {
         return out;
     }
 
-    /** 背景（単色・円の角の半径 r）: 1 命令。縁の 2px の帯は画素ごとに評価し、内側は行ごとに埋める。 */
-    static Map<Unit, Long> fill(int w, int h, int r) {
-        long row = (long) pos(w - 2) * pos(h - 2) - cornerLoss(r);
-        return m(Unit.FILL_ROW, row, Unit.FILL_SHADED, (long) (w + 2) * (h + 2) - row);
+    /**
+     * 上下の縁の 1 行のうち、値が一定なので 2 点だけ評価して埋める画素（M9-11）: 幅 w から両端の角（半径 r）と 2 画素ずつを除き、中心の上の
+     * 画素（w が奇数なら 3、偶数なら 4）も除く。除く前が 6 画素に満たなければ 0。
+     */
+    static long flat(int w, int r) {
+        int n = w - 2 * (r + 2);
+        return n < 6 ? 0 : n - (w % 2 == 0 ? 4 : 3);
     }
 
-    /** 実線の枠線（4 辺とも幅 b）・輪郭線: 4 命令（上下は外形の幅、左右は外形の高さ）。幅 3px 以上の辺は内側を行ごとに埋める。 */
+    /** 背景（単色・円の角の半径 r）: 1 命令。内側は行ごとに埋める。縁の 2px の帯のうち、上下の直線の部分は埋め（箱の外の行は飛ばす）、残りを画素ごとに評価する。 */
+    static Map<Unit, Long> fill(int w, int h, int r) {
+        long row = (long) pos(w - 2) * pos(h - 2) - cornerLoss(r) + Math.min(h, 2) * flat(w, r), skip = 2 * flat(w, r);
+        return m(Unit.FILL_ROW, row, Unit.FILL_SKIPPED, skip, Unit.FILL_SHADED, (long) (w + 2) * (h + 2) - row - skip);
+    }
+
+    /** 輪の縁の行（{@link #flat} の幅 n）: 外の縁の上下 2 行ずつと穴の縁の上下 2 行ずつ。輪の側の行は埋め、外と穴の側の行は飛ばす（幅 1px の輪では輪の側が 1 行）。 */
+    static long ringFlatRows(int b) { return 2L * Math.min(b, 2); }
+
+    static void add(Map<Unit, Long> to, Map<Unit, Long> from) { from.forEach((u, v) -> to.merge(u, v, Long::sum)); }
+
+    /** 実線の枠線（4 辺とも幅 b）・輪郭線: 4 命令（上下は外形の幅、左右は外形の高さ）。どれも角の無い塗り {@link #fill}。 */
     static Map<Unit, Long> border(int w, int h, int b) {
-        long W = w + 2L * b, H = h + 2L * b, area = 2 * (W + 2) * (b + 2) + 2 * (b + 2) * (H + 2);
-        long row = 2L * pos(b - 2) * (pos((int) W - 2) + pos((int) H - 2));
-        return m(Unit.FILL_ROW, row, Unit.FILL_SHADED, area - row);
+        Map<Unit, Long> out = new EnumMap<>(Unit.class);
+        for (int i = 0; i < 2; i++) {
+            add(out, fill(w + 2 * b, b, 0));
+            add(out, fill(b, h + 2 * b, 0));
+        }
+        return out;
     }
 
     /**
@@ -62,8 +79,9 @@ class PaintCostFormulaTest {
      */
     static Map<Unit, Long> ring(int w, int h, int b, int r) {
         long area = (long) (w + 2 * b + 2) * (h + 2 * b + 2);
-        long row = ringRows(w, h, b, r);
-        long skip = (long) pos(w - 2) * pos(h - 2) - cornerLoss(pos(r - b));
+        long flat = flat(w + 2 * b, r);
+        long row = ringRows(w, h, b, r) + ringFlatRows(b) * flat;
+        long skip = (long) pos(w - 2) * pos(h - 2) - cornerLoss(pos(r - b)) + 4 * flat;
         return m(Unit.FILL_ROW, row, Unit.FILL_SKIPPED, skip, Unit.FILL_SHADED, area - row - skip);
     }
 
@@ -122,12 +140,12 @@ class PaintCostFormulaTest {
 
     /**
      * 広がりだけの影（sp）＋背景: 影は箱を sp 広げた矩形から箱を抜いた輪の 1 命令。箱の内側は飛ばし、輪の上下の帯（外形の幅）と
-     * 左右の帯（箱の高さ＋2）の内側を行ごとに埋め、影の縁と箱の縁の帯だけを評価する。
+     * 左右の帯（箱の高さ＋2）の内側と、縁の行の直線の部分を埋め、影の縁と箱の縁の残りだけを評価する。
      */
     static Map<Unit, Long> spread(int w, int h, int sp) {
         Map<Unit, Long> out = fill(w, h, 0);
         long W = w + 2L * sp, H = h + 2L * sp, area = (W + 2) * (H + 2);
-        long row = 2L * pos(sp - 2) * (W + h), skip = (long) pos(w - 2) * pos(h - 2);
+        long flat = flat(w, 0), row = 2L * pos(sp - 2) * (W + h) + ringFlatRows(sp) * flat, skip = (long) pos(w - 2) * pos(h - 2) + 4 * flat;
         out.merge(Unit.FILL_ROW, row, Long::sum);
         out.merge(Unit.FILL_SKIPPED, skip, Long::sum);
         out.merge(Unit.FILL_SHADED, area - row - skip, Long::sum);

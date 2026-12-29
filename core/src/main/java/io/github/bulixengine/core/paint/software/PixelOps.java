@@ -4,17 +4,26 @@ import io.github.bulixengine.core.paint.emit.SoftShapes;
 
 import io.github.bulixengine.core.paint.emit.Clip;
 
-import io.github.bulixengine.core.paint.model.ShaderGradient;
 import io.github.bulixengine.core.raster.Matrix2D;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.text.font.GlyphBitmap;
+import java.util.Arrays;
 
-/** 画素を書く命令（形の塗り・グラデーション・字形）の本体と、行ごとの画素塗りの部品。{@link SoftwareRenderBackend} は記録だけを行い、画素の書き込みはここ。 */
+/**
+ * 画素を書く命令（形の塗り・字形）の本体と、行ごとの画素塗りの部品。{@link SoftwareRenderBackend} は記録だけを行い、画素の書き込みはここ
+ * （グラデーションは {@link GradientOp}、画像は {@link ImageOp}）。
+ *
+ * <p>形の塗りは、値が変わらない所を 1 度だけ計算する（M9-11）: 上下の縁の行の直線の部分は半分ごとに 1 点（{@link Ring#flat}）、左右の縁だけの行は
+ * 帯に 1 行（{@link Ring#band}）。どちらも、画素ごとに計算したのとビットで一致する。</p>
+ */
 final class PixelOps {
     private PixelOps() {}
 
-    /** 1 行の区間の数の上限（形の値の区間〔軸平行は行ごと、斜めは局所の矩形を写した四角形〕と、描く範囲の外の左右 2 つ）。 */
-    static final int MAX_SPANS = Math.max(Ring.MAX_ROW, Ring.MAX_RECTS) + 2;
+    /** 行の中で一定の区間（{@link Ring#flat}）を 1 点で済ませる最小の幅と、中心の上に 1 画素ずつ残す列の数の上限（画素）。 */
+    private static final int FLAT_MIN = 6, FLAT_MIDDLE_MAX = 12;
+
+    /** 1 行の区間の数の上限（形の値の区間〔軸平行は行ごと、斜めは局所の矩形を写した四角形〕、行の中で一定の区間 2 つ、描く範囲の外の左右 2 つ）。 */
+    static final int MAX_SPANS = Math.max(Ring.MAX_ROW, Ring.MAX_RECTS) + 4;
 
     /** 描く範囲の四角形と行の帯の比較に足す余裕（device px）。範囲を広げる向きにだけ足す（飛ばす画素を減らす向き）。 */
     private static final double TOUCH_EPS = 1e-4;
@@ -84,8 +93,27 @@ final class PixelOps {
         @Override
         void run(int ax0, int ay0, int ax1, int ay1, Scratch s) {
             boolean any = spanned();
+            int band = 0, bandSpans = 0, bandEdges = 0; // 控えてある行の番号（Ring.band。0 は無し）と、その区間・縁の画素の数
             for (int y = ay0; y < ay1; y++) {
                 double dy = y + 0.5;
+                if (rowRing && !bounded) {
+                    if (clipped) Ring.clipRow(clip, dy, s);
+                    boolean inside = !clipped || ax0 + 0.5 >= s.clipLo && ax1 - 0.5 <= s.clipHi;
+                    int k = inside ? ring.band((float) inv.applyY(ax0 + 0.5, dy)) : 0;
+                    if (k != 0) {
+                        if (k != band) {
+                            bandSpans = rowSpans(y, dy, ax0, ax1, s);
+                            bandEdges = edges(dy, ax0, ax1, bandSpans, s);
+                            band = bandEdges < 0 ? 0 : k;
+                        }
+                        if (band != 0) {
+                            replay(y * w, ax0, ax1, bandSpans, bandEdges, s);
+                            continue;
+                        }
+                    } else {
+                        band = 0;
+                    }
+                }
                 if (!any) {
                     paintPixels(px, w, y, dy, ax0, ax1, inv, clip, clipped, opacity, shader);
                     continue;
@@ -98,15 +126,42 @@ final class PixelOps {
                     if (b <= a) continue;
                     if (a > cur) paintPixels(px, w, y, dy, cur, a, inv, clip, clipped, opacity, shader);
                     int c = s.c[i];
-                    if (c != 0) {
-                        if ((c >>> 24) == 255) java.util.Arrays.fill(px, base + a, base + b, c);
-                        else for (int x = a; x < b; x++) px[base + x] = SoftShapes.over(c, px[base + x]);
-                    }
+                    fill(px, base + a, base + b, c);
                     cur = b;
                 }
                 if (cur < ax1) paintPixels(px, w, y, dy, cur, ax1, inv, clip, clipped, opacity, shader);
             }
         }
+
+        /** 区間の外の画素（縁）の列と色を {@link Scratch#edgeX}・{@link Scratch#edgeC} に控え、数を返す。収まらなければ −1。 */
+        private int edges(double dy, int ax0, int ax1, int ns, Scratch s) {
+            int n = 0, cur = ax0;
+            for (int i = 0; i <= ns; i++) {
+                int a = i < ns ? Math.max(s.a[i], cur) : ax1, b = i < ns ? Math.min(s.b[i], ax1) : ax1;
+                if (i < ns && b <= a) continue;
+                if (n + a - cur > s.edgeX.length) return -1;
+                for (int x = cur; x < a; x++) {
+                    int c = shader.shade((float) inv.applyX(x + 0.5, dy), (float) inv.applyY(x + 0.5, dy));
+                    if (opacity < 1f) c = SoftShapes.scalePremul(c, opacity);
+                    if (c != 0) { s.edgeX[n] = x; s.edgeC[n++] = c; }
+                }
+                cur = b;
+            }
+            return n;
+        }
+
+        /** 控えた行（区間 {@code ns} と縁の画素 {@code ne}）を、{@code base} から始まる行へ塗る。 */
+        private void replay(int base, int ax0, int ax1, int ns, int ne, Scratch s) {
+            int cur = ax0;
+            for (int i = 0; i < ns; i++) {
+                int a = Math.max(s.a[i], cur), b = Math.min(s.b[i], ax1), c = s.c[i];
+                if (b <= a) continue;
+                cur = b;
+                fill(px, base + a, base + b, c);
+            }
+            for (int i = 0; i < ne; i++) px[base + s.edgeX[i]] = SoftShapes.over(s.edgeC[i], px[base + s.edgeX[i]]);
+        }
+
         /** 行 y の「塗りだけ／飛ばす」区間 [s.a, s.b) と色 s.c（0 は飛ばす）を開始位置の昇順で書き、数を返す（外は画素ごとに評価。診断も同じ区間で数える）。 */
         int rowSpans(int y, double dy, int ax0, int ax1, Scratch s) {
             int ns = 0;
@@ -150,16 +205,40 @@ final class PixelOps {
                 int c = s.rc[i];
                 double p = pose.applyX(s.lo[i], 0), q = pose.applyX(s.hi[i], 0);
                 double lo = Math.min(p, q) + 1e-3, hi = Math.max(p, q) - 1e-3;
-                if (clipped && c != 0) {
-                    if (dy < clip.iy0() || dy > clip.iy1()) continue;
-                    lo = Math.max(lo, clip.ix0()); hi = Math.min(hi, clip.ix1());
-                }
+                if (clipped && c != 0) { lo = Math.max(lo, s.clipLo); hi = Math.min(hi, s.clipHi); }
                 if (hi < lo) continue;
                 int a = Math.max(x0, (int) Math.ceil(lo - 0.5)), b = Math.min(x1, (int) Math.floor(hi - 0.5) + 1);
                 if (b <= a) continue;
                 s.a[ns] = a; s.b[ns] = b; s.c[ns] = scaled(c, opacity); ns++;
             }
-            return ns;
+            return flat(dy, x0, x1, s, ns);
+        }
+
+        /**
+         * 値が行の中で一定の区間（{@link Ring#flat}）を、半分ごとに 1 点だけ評価した色の区間にする。中心の上の数画素は、どちらの半分の角で距離を
+         * 測るかが丸めで変わるので、区間にせず 1 画素ずつ評価させる。
+         */
+        private int flat(double dy, int x0, int x1, Scratch s, int ns) {
+            double ly = inv.applyY(x0 + 0.5, dy);
+            if (!ring.flat(ly, s.tmp)) return ns;
+            double p = pose.applyX(s.tmp[0], 0), q = pose.applyX(s.tmp[1], 0), lo = Math.min(p, q), hi = Math.max(p, q);
+            if (clipped) { lo = Math.max(lo, s.clipLo); hi = Math.min(hi, s.clipHi); }
+            if (hi < lo) return ns;
+            int a = Math.max(x0, (int) Math.ceil(lo - 0.5)), b = Math.min(x1, (int) Math.floor(hi - 0.5) + 1);
+            if (b - a < FLAT_MIN) return ns;
+            double m0 = pose.applyX(ring.middle(), 0), m1 = pose.applyX(ring.holeMiddle(), 0);
+            int c0 = Math.max(a, Math.min(b, (int) Math.floor(Math.min(m0, m1) - 0.5) - 1));
+            int c1 = Math.max(a, Math.min(b, (int) Math.ceil(Math.max(m0, m1) - 0.5) + 2));
+            if (c1 - c0 > FLAT_MIDDLE_MAX) return ns;
+            ns = constant(a, c0, dy, s, ns);
+            return constant(c1, b, dy, s, ns);
+        }
+
+        private int constant(int a, int b, double dy, Scratch s, int ns) {
+            if (b <= a) return ns;
+            int c = shader.shade((float) inv.applyX(a + 0.5, dy), (float) inv.applyY(a + 0.5, dy));
+            s.a[ns] = a; s.b[ns] = b; s.c[ns] = scaled(c, opacity);
+            return ns + 1;
         }
 
         private void quad(float x0, float y0, float x1, float y1, int color, float opacity) {
@@ -203,6 +282,13 @@ final class PixelOps {
         }
     }
 
+    /** 画素の並び {@code [from, to)} に 1 色を重ねる（0 は塗らない）。 */
+    static void fill(int[] px, int from, int to, int c) {
+        if (c == 0) return;
+        if ((c >>> 24) == 255) Arrays.fill(px, from, to, c);
+        else for (int i = from; i < to; i++) px[i] = SoftShapes.over(c, px[i]);
+    }
+
     static void paintPixels(int[] px, int w, int y, double dy, int xa, int xb, Matrix2D inv, Clip clip, boolean clipped,
                                     float opacity, Shader shader) {
         for (int x = xa; x < xb; x++) {
@@ -220,107 +306,10 @@ final class PixelOps {
         }
     }
 
-    /**
-     * グラデーションで形を塗る命令（多段の勾配 1 つ。M9-3B ②）。実行の前に表 {@link GradientRamp} を作り（M3g-4 ③）、画素ごとに位置を
-     * 1 度だけ求めて表を引く。
-     */
-    static final class GradientOp extends Op {
-        Matrix2D inv;
-        Clip clip;
-        boolean clipped, axis;
-        float opacity, sx0, sy0, sx1, sy1, scale, fIx0, fIx1, fIy0, fIy1;
-        /** 多段の勾配（1 つの命令。M9-3B ②）と、座標に足すずれ（描く項目の基準のずれ。M3b-4.30f）。 */
-        ShaderGradient gradient;
-        float gdx, gdy;
-        float[] rx, ry, lxs, lys;
-        int spLo, spHi;
-        int[] colFinal;
-        boolean hasCol;
-        /** 斜めの姿勢で描く範囲（{@link PaintOp#bounded} と同じ。M3e-2）。外接矩形のうち四角形に触れない画素は評価しない。 */
-        boolean bounded;
-        final double[] bound = new double[8];
-        final GradientRamp ramp = new GradientRamp();
-
-        /** 表を作り、列の中で色が一定なら列ごとの位置と色を先に求める（実行の前に呼び出しスレッドで 1 度）。 */
-        @Override
-        void seal() {
-            ramp.build(gradient, gdx, gdy, scale);
-            hasCol = false;
-            if (axis && spHi > spLo && ramp.constantAlongColumns()) {
-                if (colFinal == null || colFinal.length < spHi - spLo) colFinal = new int[spHi - spLo];
-                hasCol = true;
-                for (int x = spLo; x < spHi; x++) {
-                    colFinal[x - spLo] = spanColor(ramp.colorAtPoint(lxs[x - x0], lys[0]), opacity);
-                }
-            }
-        }
-
-        @Override
-        void run(int ax0, int ay0, int ax1, int ay1, Scratch s) {
-            GradientRamp shader = ramp; // 作った後は読むだけ（タイルのスレッドで分け合う）
-            boolean rowConst = axis && shader.constantAlongRows();
-            int a = Math.max(ax0, Math.min(ax1, spLo)), b = Math.max(ax0, Math.min(ax1, spHi)); // 内側の列の範囲をタイルに収める
-            for (int y = ay0; y < ay1; y++) {
-                double dy = y + 0.5;
-                if (axis && spHi > spLo) {
-                    float lyRow = lys[y - y0];
-                    if (lyRow >= fIy0 && lyRow <= fIy1 && (!clipped || (dy >= clip.iy0() && dy <= clip.iy1()))) {
-                        int base = y * w;
-                        paintGradientPixels(px, w, y, dy, ax0, a, inv, clip, clipped, opacity, shader, sx0, sy0, sx1, sy1, rx, ry, scale, fIx0, fIx1, fIy0, fIy1);
-                        if (hasCol) {
-                            for (int x = a; x < b; x++) {
-                                int c = colFinal[x - spLo];
-                                if (c != 0) px[base + x] = SoftShapes.over(c, px[base + x]);
-                            }
-                        } else if (rowConst) {
-                            if (b > a) {
-                                int c = spanColor(shader.colorAtPoint(lxs[a - x0], lyRow), opacity);
-                                if (c != 0) {
-                                    if ((c >>> 24) == 255) java.util.Arrays.fill(px, base + a, base + b, c);
-                                    else for (int x = a; x < b; x++) px[base + x] = SoftShapes.over(c, px[base + x]);
-                                }
-                            }
-                        } else {
-                            for (int x = a; x < b; x++) px[base + x] = shader.paintColor(shader.colorAtPoint(lxs[x - x0], lyRow), px[base + x], 1f, opacity);
-                        }
-                        paintGradientPixels(px, w, y, dy, b, ax1, inv, clip, clipped, opacity, shader, sx0, sy0, sx1, sy1, rx, ry, scale, fIx0, fIx1, fIy0, fIy1);
-                        continue;
-                    }
-                }
-                int xa = ax0, xb = ax1;
-                if (bounded) {
-                    if (!touchSpan(bound, y, ax0, ax1, s.span)) continue;
-                    xa = s.span[0]; xb = s.span[1];
-                }
-                paintGradientPixels(px, w, y, dy, xa, xb, inv, clip, clipped, opacity, shader, sx0, sy0, sx1, sy1, rx, ry, scale, fIx0, fIx1, fIy0, fIy1);
-            }
-        }
-    }
-
     /** 被覆率 1・クリップ 1 の画素の最終の色（事前乗算の {@code premul} に不透明度を掛けたもの）。0 は塗らない。画素ごとの経路と同じ式。 */
     static int spanColor(int premul, float opacity) {
         if (premul == 0) return 0;
         return opacity < 1f ? SoftShapes.scalePremul(premul, opacity) : premul;
-    }
-
-    static void paintGradientPixels(int[] px, int w, int y, double dy, int xa, int xb, Matrix2D inv, Clip clip, boolean clipped,
-                                            float opacity, GradientRamp shader,
-                                            float x0, float y0, float x1, float y1, float[] rx, float[] ry, float scale,
-                                            float ix0, float ix1, float iy0, float iy1) {
-        for (int x = xa; x < xb; x++) {
-            double dx = x + 0.5;
-            float lx = (float) inv.applyX(dx, dy), ly = (float) inv.applyY(dx, dy);
-            float cov = lx >= ix0 && lx <= ix1 && ly >= iy0 && ly <= iy1 ? 1f
-                    : SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, x0, y0, x1, y1, rx, ry), scale);
-            if (cov <= 0f) continue;
-            float k = opacity;
-            if (clipped) {
-                k *= clip.coverage(dx, dy);
-                if (k <= 0f) continue;
-            }
-            int i = y * w + x;
-            px[i] = shader.paintColor(shader.colorAtPoint(lx, ly), px[i], cov, k);
-        }
     }
 
     /** 字形を画素の格子に貼る命令。 */
@@ -336,9 +325,19 @@ final class PixelOps {
         void run(int ax0, int ay0, int ax1, int ay1, Scratch s) {
             for (int y = ay0; y < ay1; y++) {
                 double dy = y + 0.5;
-                int row = y - by, base = y * w;
+                int row = (y - by) * g.width() - bx, base = y * w;
+                // 行の全体が切り抜きの内側で不透明なら、表の色を重ねるだけ
+                if (opacity >= 1f && (!clipped || dy >= clip.iy0() && dy <= clip.iy1() && ax0 + 0.5 >= clip.ix0() && ax1 - 0.5 <= clip.ix1())) {
+                    byte[] cv = g.coverage();
+                    int[] l = lut, o = px;
+                    for (int x = ax0; x < ax1; x++) {
+                        int v = cv[row + x];
+                        if (v != 0) o[base + x] = SoftShapes.over(l[v & 0xFF], o[base + x]);
+                    }
+                    continue;
+                }
                 for (int x = ax0; x < ax1; x++) {
-                    int cov = g.coverageAt(x - bx, row);
+                    int cov = g.coverage()[row + x] & 0xFF;
                     if (cov == 0) continue;
                     int c = lut[cov];
                     if (c == 0) continue;
@@ -353,5 +352,4 @@ final class PixelOps {
             }
         }
     }
-
 }

@@ -5,7 +5,7 @@
 
 Bulix (`:core`) is an independent, lightweight HTML/CSS UI rendering engine written in pure Java 21, built for the per-frame budgets of in-process UIs (game HUDs, tool panels).
 
-It combines off-heap columns on direct `ByteBuffer` + `VarHandle` (standard JDK 21 only: no preview APIs, no JVM flags, no `java.lang.foreign`), Bloom-filter selector rejection, retained incremental patching, an instanced SDF GPU shader behind a thin API-neutral device layer (RHI), and a 64×64 tile-parallel CPU software rasterizer. It has **zero dependencies on Minecraft or game frameworks** and can be embedded into desktop apps, game engines, tools, or run headlessly for automated image generation.
+It combines off-heap columns on direct `ByteBuffer` + `VarHandle` (standard JDK 21 only: no preview APIs, no JVM flags, no `java.lang.foreign`), Bloom-filter selector rejection, retained incremental patching, an instanced SDF GPU shader behind a thin API-neutral device layer (RHI), and a strip-parallel CPU software rasterizer that shades whole rows at a time. It has **zero dependencies on Minecraft or game frameworks** and can be embedded into desktop apps, game engines, tools, or run headlessly for automated image generation.
 
 ---
 
@@ -18,9 +18,9 @@ It combines off-heap columns on direct `ByteBuffer` + `VarHandle` (standard JDK 
   - One scroll step on a 2,000-row list: `0.214 ms`
   - Opening the showcase page in a warm JVM: `3.63 ms`
   - Document-wide `font-size` change across 2,000 rows that each have a different design: `28.92 ms` (measured 2026-12-15)
-  - Compared with headless Chrome 159 on the same documents and inputs (CPU time per frame across all threads, re-measured 2026-12-29), `:core` uses less CPU for list resizing, table edits, and document-wide `font-size` changes, and more for small changes such as hover while the JIT compiler is still warming up. After a long warm-up only one of the re-measured scenes stays above 1.15×: resizing the showcase page with the CPU renderer. See [BENCHMARK.html](../docs/BENCHMARK.html)
+  - Compared with headless Chrome 159 on the same documents and inputs (CPU time per frame across all threads, re-measured 2026-12-30), the result depends on the warm-up. After 8,000 frames (about 2 minutes at 60 Hz) all 65 comparable scenes are at or below 1.15×. After about one second (600 frames) 25 of them are above it, mostly hover, text, and style changes, because the JIT compiler is still working. See [BENCHMARK.html](../docs/BENCHMARK.html)
 - **Three interchangeable backends with pixel parity**:
-  - **CPU** (in `:core`): 64×64 multithreaded tile rasterizer. No GPU and no window needed; works in headless, CI, and server environments.
+  - **CPU** (in `:core`): multithreaded rasterizer that paints row by row in full-width strips. No GPU and no window needed; works in headless, CI, and server environments.
   - **OpenGL 3.2+ Core** (`:core-gl`) and **Vulkan 1.1** (`:core-vulkan`): an SDF shader batches rounded rectangles, borders, shadows, gradients, and glyphs into instanced draws. Shapes the GPU path refuses fall back to a CPU layer.
   - `:core` itself has no compile or runtime dependency on OpenGL, GLFW, Vulkan, or LWJGL, and no native library (fonts are read and rasterized by a pure-Java sfnt reader). GPU backends and window systems (`:core-desktop`'s Win32 window, `:core-lwjgl`'s GLFW window) are discovered through `ServiceLoader`.
 - **A subset of web standards** (this is not a browser; see [COVERAGE.html](../docs/COVERAGE.html) for supported elements and properties and known divergences):
