@@ -14,8 +14,10 @@ import io.github.bulixengine.core.dom.node.FormRules;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.scene.SceneLocation;
 import io.github.bulixengine.core.paint.scene.SceneQuery;
+import io.github.bulixengine.web.Node;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -111,7 +113,7 @@ public final class UiFocus {
 
     /** {@code current} から {@code step}（+1 / -1）だけ {@code Tab} 順に進んだ要素。先頭・末尾は反対側へ回る。無ければ null。 */
     public static HtmlNode next(EngineView ui, HtmlNode current, int step) {
-        List<Candidate> order = tabOrder(ui);
+        List<Candidate> order = oneStopPerRadioGroup(tabOrder(ui), current, step);
         if (order.isEmpty()) return null;
         int at = -1;
         for (int i = 0; i < order.size(); i++) {
@@ -120,8 +122,36 @@ public final class UiFocus {
                 break;
             }
         }
+        for (int i = step > 0 ? 0 : order.size() - 1; at < 0 && current != null && i >= 0 && i < order.size(); i += step) {
+            Candidate c = order.get(i); // 巡る順に入らない要素（tabindex が負）からは、文書順で次の要素へ（M6f-14）
+            if (c.tabIndex() == 0 && (current.compareDocumentPosition(c.node())
+                    & (step > 0 ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING)) != 0) return c.node();
+        }
         int next = at < 0 ? (step > 0 ? 0 : order.size() - 1) : Math.floorMod(at + step, order.size());
         return order.get(next).node();
+    }
+
+    /**
+     * ラジオボタンの組は {@code Tab} で 1 度だけ止まる（M6f-14）: 選ばれているボタンに、どれも選ばれていなければ、入る側の端のボタンに。今の要素の組には
+     * 止まらない（選ばれているボタンへは移る）。{@code current} は、位置を知るために残す。
+     */
+    private static List<Candidate> oneStopPerRadioGroup(List<Candidate> order, HtmlNode current, int step) {
+        Map<FormRules.RadioGroup, HtmlNode> stops = new HashMap<>();
+        for (Candidate c : step > 0 ? order : order.reversed()) {
+            FormRules.RadioGroup group = FormRules.groupOf(c.node());
+            if (group == null) continue;
+            if (c.node().hasAttribute("checked")) stops.put(group, c.node());
+            else stops.putIfAbsent(group, c.node());
+        }
+        if (stops.isEmpty()) return order;
+        FormRules.RadioGroup in = current == null ? null : FormRules.groupOf(current);
+        if (in != null && stops.containsKey(in) && !stops.get(in).hasAttribute("checked")) stops.put(in, current);
+        List<Candidate> out = new ArrayList<>(order.size());
+        for (Candidate c : order) {
+            FormRules.RadioGroup group = FormRules.groupOf(c.node());
+            if (group == null || c.node() == current || stops.get(group) == c.node()) out.add(c);
+        }
+        return out;
     }
 
     /**

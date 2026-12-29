@@ -3,6 +3,7 @@ package io.github.bulixengine.core.paint;
 import static io.github.bulixengine.core.paint.PaintSupport.addElement;
 
 import io.github.bulixengine.core.css.StyleResolver;
+import io.github.bulixengine.core.css.WritingModes;
 import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.core.dom.element.ControlKind;
 import io.github.bulixengine.core.paint.BoxDecorationPainter.BorderSpec;
@@ -148,7 +149,9 @@ final class NativeControls {
         int fill = dark ? RANGE_TRACK_DARK : RANGE_TRACK_LIGHT;
         int edge = dark ? RANGE_TRACK_BORDER_DARK : RANGE_TRACK_BORDER_LIGHT;
         float ratio = fraction(box);
-        ItemFigure figure = rangeShapes(ratio, box.w >= RANGE_THUMB_SIZE, track, fill, edge);
+        int flow = WritingModes.flowOf(box.style);
+        boolean vertical = WritingModes.isVertical(flow), fromEnd = WritingModes.inlineFromEnd(flow, box.style.typed().facts.rtl);
+        ItemFigure figure = rangeShapes(ratio, vertical, fromEnd, (vertical ? box.h : box.w) >= RANGE_THUMB_SIZE, track, fill, edge);
         RenderMeta meta = new RenderMeta(baseMeta.clipRect(), null, null, baseMeta.fontHeight(),
                 baseMeta.originX(), baseMeta.originY());
         long rangeKey = PaintSupport.partKey(box, PaintKeys.PART_INPUT);
@@ -158,23 +161,35 @@ final class NativeControls {
     }
 
     /**
-     * レンジの図形（色は項目の色が強調色）。{@code travels} は箱がつまみより広いか（狭ければつまみは左端から半径の所で動かない）。
-     * {@code track} が偽なら溝を描かない。
+     * レンジの図形（色は項目の色が強調色）。{@code vertical} なら縦に動く。{@code fromEnd} なら最小の側が右（縦なら下）。{@code travels} は、動く向きの
+     * 長さがつまみより広いか（狭ければ、つまみは最小の側の端から半径の所で動かない）。{@code track} が偽なら溝を描かない。
      */
-    static ItemFigure rangeShapes(float ratio, boolean travels, boolean track, int fill, int edge) {
+    static ItemFigure rangeShapes(float ratio, boolean vertical, boolean fromEnd, boolean travels, boolean track, int fill, int edge) {
         float half = RANGE_TRACK_HEIGHT / 2, thumb = RANGE_THUMB_SIZE / 2;
-        Len top = new Len(-half, 0f, 0.5f), bottom = new Len(half, 0f, 0.5f);
-        // つまみの中心: 左端 + 半径 + 値の割合 × (幅 − 直径)
-        Len center = travels ? new Len(thumb - RANGE_THUMB_SIZE * ratio, ratio, 0f) : Len.px(thumb);
+        // つまみの中心: 左（上）端 + 半径 + 左（上）からの割合 × (長さ − 直径)
+        float at = travels ? (fromEnd ? 1 - ratio : ratio) : fromEnd ? 1 : 0, center = thumb - RANGE_THUMB_SIZE * at;
         ItemFigure.Builder b = ItemFigure.builder();
         if (track) {
-            b.pill(Len.ZERO, top, Len.ofW(1f), bottom, Ink.literal(ItemFigure.over(edge, fill)));
-            b.pill(Len.px(1f), top.plus(1f), new Len(-1f, 1f, 0f), bottom.plus(-1f), Ink.literal(fill));
-            b.rect(Len.ZERO, top, center, bottom, ItemFigure.PILL, Len.UNBOUNDED, ItemFigure.LEFT_CORNERS, Ink.ITEM_COLOR_OPAQUE.under(edge));
-            b.rect(Len.px(1f), top.plus(1f), center, bottom.plus(-1f), ItemFigure.PILL, Len.UNBOUNDED, ItemFigure.LEFT_CORNERS, Ink.ITEM_COLOR_OPAQUE);
+            int start = vertical ? ItemFigure.TOP_LEFT | ItemFigure.TOP_RIGHT : ItemFigure.LEFT_CORNERS;
+            int corners = fromEnd ? ItemFigure.ALL_CORNERS ^ start : start;
+            for (int inset = 0; inset < 2; inset++) { // 外側が枠、1px 内側が中
+                bar(b, vertical, inset, 0f, -inset, 1f, half - inset, ItemFigure.ALL_CORNERS, Ink.literal(inset == 0 ? ItemFigure.over(edge, fill) : fill));
+            }
+            for (int inset = 0; inset < 2; inset++) {
+                Ink ink = inset == 0 ? Ink.ITEM_COLOR_OPAQUE.under(edge) : Ink.ITEM_COLOR_OPAQUE;
+                if (fromEnd) bar(b, vertical, center, at, -inset, 1f, half - inset, corners, ink);
+                else bar(b, vertical, inset, 0f, center, at, half - inset, corners, ink);
+            }
         }
-        b.pill(center.plus(-thumb), new Len(-thumb, 0f, 0.5f), center.plus(thumb), new Len(thumb, 0f, 0.5f), Ink.ITEM_COLOR);
+        bar(b, vertical, center - thumb, at, center + thumb, at, thumb, ItemFigure.ALL_CORNERS, Ink.ITEM_COLOR);
         return b.build();
+    }
+
+    /** 動く向きに {@code from}（px と長さの割合）から {@code to} まで、太さが中央から両側へ {@code half} の、端の丸い棒。 */
+    private static void bar(ItemFigure.Builder b, boolean vertical, float from, float fromPart, float to, float toPart, float half, int corners, Ink ink) {
+        Len near = new Len(-half, vertical ? 0.5f : 0f, vertical ? 0f : 0.5f), far = new Len(half, near.fw(), near.fh());
+        Len start = vertical ? new Len(from, 0f, fromPart) : new Len(from, fromPart, 0f), end = vertical ? new Len(to, 0f, toPart) : new Len(to, toPart, 0f);
+        b.rect(vertical ? near : start, vertical ? start : near, vertical ? far : end, vertical ? end : far, ItemFigure.PILL, Len.UNBOUNDED, corners, ink);
     }
 
     /**

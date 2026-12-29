@@ -15,8 +15,6 @@ public final class InputSessionState {
     public HtmlNode dragging;
     /** スクロールバーの部品をつかんでいる間の接尾辞。つかんでいなければ空。 */
     public String draggingScrollbarPart = "";
-    /** つまんでいる {@code <input type=range>} の位置（0〜1。つまんでいなければ負）。 */
-    public float lastRatio = -1.0f;
     /** ドラッグの間に最後に送ったポインタの位置（ビューポートの座標。{@code dragend} の {@code clientX} / {@code clientY}）。 */
     public double lastSentX = -1, lastSentY = -1;
     public double lastEventTime = Double.NEGATIVE_INFINITY;
@@ -60,10 +58,7 @@ public final class InputSessionState {
     /** 部分木 {@code subtree} が文書から外れた: 中の節への押下・つかんでいる操作と、クリックの数えは続かない。 */
     void removed(HtmlNode subtree) {
         if (subtree.contains(lastClickNode)) lastClickNode = null;
-        if (dragging != null && subtree.contains(dragging)) {
-            dragging = null;
-            lastRatio = -1.0f;
-        }
+        if (dragging != null && subtree.contains(dragging)) dragging = null;
         if (pressedHit != null && subtree.contains(pressedHit.node())) pressedHit = null;
         if (subtree.contains(pressed)) pressed = null;
     }

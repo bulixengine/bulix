@@ -903,3 +903,8 @@ M9-5 | CollapsedBorderReuseTest#aBorderColorChangeRepaintsTheEdges,CollapsedBord
 M9-5 | SceneDamageTest#aRowBelowTheFoldRepaintsTheTrackOnlyWhenTheThumbMoves | スクロール量が範囲を超えている間（不具合 35）、つまみを溝の外へ描き、その画素が描き直す範囲にも入らず残った: 描く側だけが、つまみの動きを溝の長さで止めていなかった（不具合 64）
 M9-5 | CssomAfterChangeTest#theSelectedTextDoesNotBuildOffscreenLayers | 広い範囲を選んでコピーするか変換を始めると、段落の数に比例して止まった（2,000 段落で 0.4〜0.9 秒）: getComputedStyle が、display を読むだけでも使用値の寸法を求め、画面の外の層まで組んだ
 M9-5 | CollapsedBorderReuseTest#aTableWithoutCellsPaintsOnlyDeclaredColumns | 枠線を重ねる、セルの無い表で、幅を宣言した列（table-layout: fixed なら全ての列）の枠線も描かなかった: 列の線の位置を、セルの断片からだけ引いていた
+M6f-14 | GrayImageBrightnessTest#eightAndSixteenBitGrayKeepTheirLevels,GrayImageBrightnessTest#aGrayJpegKeepsItsLevel | 8・16 bit の白黒の PNG・JPEG が元より明るく出た（61 → 134）: JDK の getRGB が、白黒の色空間を線形とみなして sRGB へ直していた
+M6f-14 | ControlKeysChromeParityTest#keysMatchChrome,ControlKeysChromeParityTest#tabStopsMatchChrome,ControlInputTest#arrowsSkipRadiosInsideHiddenAncestors | 矢印キーが、つまみとラジオボタンの値を変えずに近くの部品へ移り、数の欄では何もしなかった: 部品の値を動かすキーの処理が無く、隣へ移る処理まで届いていた。Tab はラジオボタンの組の全てに止まった
+M6f-14 | ControlKeysChromeParityTest#readingAndWritingValuesMatchChrome,ControlKeysChromeParityTest#draggingMatchesChrome,ControlInputTest#theLastValueOfAFastDragIsTold | つまみのドラッグが step を無視して整数に丸め、value の無いつまみの値が空だった: 値を丸める規則が、描く側・入力・検査の 3 か所に別々にあった（NumberRange の 1 つに）
+M6f-14 | ControlKeysChromeParityTest#validityMatchesChrome | step の無い数の欄で、小数が正しい値とされた。step の起点に value 属性を使わなかった: 検査が既定の step 1 と起点の規則を持っていなかった
+M6f-14 | RangeAppearanceTest#aSliderFollowsItsWritingDirection,ControlValueFractionTest#aRightToLeftRangeGrowsLeftwards,ControlKeysChromeParityTest#draggingMatchesChrome | 縦書きのつまみが横長のまま、右から左の文章のつまみが左端を最小にして描かれ、ドラッグもその向きだった: 描く側と入力が、書く向きを見ていなかった

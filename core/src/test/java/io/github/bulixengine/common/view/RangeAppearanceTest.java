@@ -94,12 +94,34 @@ public class RangeAppearanceTest {
         assertEquals(0xFF0075FF, thumb.color(), "つまみは部品のまま");
     }
 
+    /** つまみは書く向きに沿って動く（Chrome と同じ。M6f-14）。以前は、縦書きでも横長のまま、右から左の文章でも左端が最小だった。 */
+    @Test
+    void aSliderFollowsItsWritingDirection() {
+        assertThumb("direction: rtl", 129, 16, 129 - 36.25f);
+        assertThumb("writing-mode: vertical-lr", 16, 129, 36.25f);
+        assertThumb("writing-mode: vertical-rl; direction: rtl", 16, 129, 129 - 36.25f);
+        assertThumb("writing-mode: sideways-lr", 16, 129, 129 - 36.25f);
+        assertThumb("writing-mode: sideways-lr; direction: rtl", 16, 129, 36.25f);
+    }
+
+    /** 値 25 のつまみ: 箱の大きさ、つまみの中心（動く向きの、左か上から）、値の側の帯が最小の端から中心まで届くこと。 */
+    private static void assertThumb(String style, int width, int height, float centre) {
+        TestItem slider = part(render("<input id=\"s\" type=\"range\" value=\"25\" style=\"margin: 0; " + style + "\">"), "s_input");
+        assertEquals(width, slider.width(), style);
+        assertEquals(height, slider.height(), style);
+        ItemFigure f = slider.figure();
+        int axis = height > width ? 1 : 0, length = Math.max(width, height);
+        assertEquals(centre, (f.len(4, axis, width, height) + f.len(4, axis + 2, width, height)) / 2f, 0.51f, style + ": つまみの中心");
+        boolean fromEnd = centre > length / 2f;
+        assertEquals(fromEnd ? length : 0f, f.len(2, fromEnd ? axis + 2 : axis, width, height), 1e-3f, style + ": 値の帯の始まり");
+    }
+
     /** 押した所につまみの中心が来る（つまみの中心は両端から 8px の間を動く）。 */
     @Test
     void pointerPositionMapsToTheThumbCentre() {
-        assertEquals(0f, io.github.bulixengine.common.input.UiInput.rangeRatio(8, 129), 1e-6);
-        assertEquals(0f, io.github.bulixengine.common.input.UiInput.rangeRatio(2, 129), 1e-6);
-        assertEquals(1f, io.github.bulixengine.common.input.UiInput.rangeRatio(121, 129), 1e-6);
-        assertEquals(0.5f, io.github.bulixengine.common.input.UiInput.rangeRatio(64.5, 129), 1e-6);
+        assertEquals(0f, io.github.bulixengine.common.input.ControlInput.rangeRatio(8, 129), 1e-6);
+        assertEquals(0f, io.github.bulixengine.common.input.ControlInput.rangeRatio(2, 129), 1e-6);
+        assertEquals(1f, io.github.bulixengine.common.input.ControlInput.rangeRatio(121, 129), 1e-6);
+        assertEquals(0.5f, io.github.bulixengine.common.input.ControlInput.rangeRatio(64.5, 129), 1e-6);
     }
 }

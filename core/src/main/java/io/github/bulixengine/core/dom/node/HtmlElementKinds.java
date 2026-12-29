@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.dom.node;
 
+import io.github.bulixengine.core.dom.element.ControlKind;
 import io.github.bulixengine.web.FormData;
 import io.github.bulixengine.web.HTMLAudioElement;
 import io.github.bulixengine.web.HTMLButtonElement;
@@ -161,6 +162,9 @@ final class HtmlElementKinds {
         }
 
         @Override public void setType(String type) { setAttribute("type", type == null ? "" : type); }
+
+        /** つまみは、いつも範囲の中の刻みの値を答える（HTML の value sanitization algorithm。{@link NumberRange}）。 */
+        @Override public String getValue() { return definition().control() == ControlKind.RANGE ? NumberRange.of(this).text() : super.getValue(); }
 
         @Override public boolean isChecked() { return hasAttribute("checked"); }
 

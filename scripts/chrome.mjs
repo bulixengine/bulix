@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const KEYS = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Home: 36, End: 35, Enter: 13, Backspace: 8, Delete: 46, Tab: 9 };
+const KEYS = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Home: 36, End: 35, PageUp: 33, PageDown: 34, Enter: 13, Backspace: 8, Delete: 46, Tab: 9 };
 
 /** {@code path} の Chrome で頁を {@code pages} 枚開き、それぞれで {@code work(tab)} を並べて動かす。終われば（失敗しても）Chrome と一時の置き場を片付ける。 */
 export async function chromePages(path, pages, work) {

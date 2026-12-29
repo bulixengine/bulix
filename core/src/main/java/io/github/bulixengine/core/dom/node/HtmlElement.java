@@ -331,6 +331,10 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
         return defaultValue;
     }
 
+    /** 操作が書き換える前の {@code value} 属性（無ければ null）。{@link #initialValue} と違い、記録はしない。 */
+    @Nullable
+    final String declaredValue() { return defaultValueInitialized ? defaultValue : attrs.get("value"); }
+
     public boolean isDefaultChecked() {
         if (defaultChecked == null) {
             defaultChecked = attrs.containsKey("checked");

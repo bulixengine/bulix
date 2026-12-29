@@ -615,6 +615,7 @@ public final class InputRouter {
             if (scrolled) redraw = true;
             return scrolled;
         }
+        if (input.controls().key(focused, key, mods, n -> input.dispatchClick(n, 0, 0, 0, null, linkSink))) return redraw = true;
         boolean enter = key == KeyCodes.ENTER || key == KeyCodes.KP_ENTER;
         if (TextEditController.isEditableTarget(focused)) {
             editKey(focused, key, mods, enter, ev);

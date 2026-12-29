@@ -88,11 +88,11 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
                 src -> ViewImages.externalImage(images, src), prev != null ? prev.svg : null) : null;
         // 再生の状態は要素が src ごとに持つ実体（無ければここで作る。論理の側の箱の組み立て。M6f-7H-2）
         MediaPlayback media = n.definition().mediaPlayer() && n instanceof io.github.bulixengine.core.dom.node.HtmlElement el ? el.mediaPlayback() : null;
+        float fraction = ControlNumbers.fraction(n, n.definition()); // range は、書き換える前の value（刻みの始まり）でも決まる
         if (prev != null && prev.interactive == interactive && Objects.equals(prev.text, text) && prev.svg == svg && prev.media == media
-                && sameAttrs(prev.attrs, n)) {
-            return prev; // 値の位置は属性だけで決まる（属性が同じなら同じ）
+                && Float.compare(prev.fraction, fraction) == 0 && sameAttrs(prev.attrs, n)) {
+            return prev;
         }
-        float fraction = ControlNumbers.fraction(n, n.definition());
         int color = n.definition().control() == io.github.bulixengine.core.dom.element.ControlKind.COLOR ? ControlNumbers.color(n) : 0;
         int count = n.attributeCount(), kept = 0;
         for (int i = 0; i < count; i++) if (!skipped(n.attributeName(i))) kept++;

@@ -107,9 +107,9 @@ class UiInputTest {
 
     @Test
     void rangeRatioAndKeyNames() {
-        assertEquals(0f, UiInput.rangeRatio(8, 129), 1e-6);
-        assertEquals(1f, UiInput.rangeRatio(121, 129), 1e-6);
-        assertEquals(0.5f, UiInput.rangeRatio(64.5, 129), 1e-6);
+        assertEquals(0f, ControlInput.rangeRatio(8, 129), 1e-6);
+        assertEquals(1f, ControlInput.rangeRatio(121, 129), 1e-6);
+        assertEquals(0.5f, ControlInput.rangeRatio(64.5, 129), 1e-6);
         assertEquals("Enter", Keys.domKey(GLFW.GLFW_KEY_ENTER, code -> null));
         assertEquals("ArrowLeft", Keys.domCode(GLFW.GLFW_KEY_LEFT));
         assertEquals("deleteWordBackward",

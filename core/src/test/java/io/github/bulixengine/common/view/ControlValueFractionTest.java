@@ -57,18 +57,27 @@ public class ControlValueFractionTest {
 
     @Test
     void rangeValuesFollowTheHtmlNumberRules() {
-        assertEquals(0.4f, thumb("value=' 40px'"), 1e-4f, "前の空白と数の後ろの余りは読み飛ばす（以前は読めずに中央）");
+        assertEquals(0.5f, thumb("value=' 40px'"), 1e-4f, "前の空白や後ろの余りのある値は妥当な数でないので、既定（中央。Chrome の実測。M6f-14）");
         assertEquals(0.25f, thumb("value='.25e2'"), 1e-4f, "小数点から始まる数と指数");
         assertEquals(0.5f, thumb("value='abc'"), 1e-4f, "読めない値は既定（中央）");
         assertEquals(1f, thumb("value=150"), 1e-4f, "範囲の外は端へ");
         assertEquals(0f, thumb("min=10 max=5 value=7"), 1e-4f, "max が min より小さければ max は min（範囲が空なら左端）");
     }
 
+    /** 右から左の文章では、右端が最小（Chrome と同じ。M6f-14。以前は、左端が最小のままだった）。 */
+    @Test
+    void aRightToLeftRangeGrowsLeftwards() {
+        assertEquals(0.75f, thumb("dir=rtl value=25"), 1e-4f);
+        assertEquals(0f, thumb("dir=rtl value=100"), 1e-4f);
+        assertEquals(1f, thumb("dir=rtl value=0"), 1e-4f);
+    }
+
     @Test
     void rangeValuesSnapToTheStep() {
-        assertEquals(0.3f, thumb("step=10 value=33"), 1e-4f, "刻み 10 の最も近い値 30");
-        assertEquals(0.4f, thumb("step=10 value=35"), 1e-4f, "等しく近ければ大きい方");
+        assertEquals(0.3f, thumb("min=0 step=10 value=33"), 1e-4f, "刻み 10 の最も近い値 30");
+        assertEquals(0.4f, thumb("min=0 step=10 value=35"), 1e-4f, "等しく近ければ大きい方");
         assertEquals(0.33f, thumb("step=any value=33"), 1e-4f, "any は丸めない");
+        assertEquals(0.33f, thumb("step=10 value=33"), 1e-4f, "min が無ければ、刻みは value 属性から数える（Chrome の実測。M6f-14）");
         assertEquals(0.8f, thumb("step=40 min=0 max=100 value=95"), 1e-4f, "刻みの値が max を超えるなら下の刻み（80）");
         assertEquals(0.6f, thumb("step=2 min=1 max=11 value=6"), 1e-4f, "刻みの基点は min（1・3・5… の間の 6 は等しく近いので 7）");
     }

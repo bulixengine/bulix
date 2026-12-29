@@ -72,6 +72,11 @@ public final class WritingModes {
         return flow == SIDEWAYS_LR;
     }
 
+    /** インラインの始めが、物理の右（横書き）か下（縦書き）か。値の幅を持つ部品（つまみ）の最小の側もここ。 */
+    public static boolean inlineFromEnd(int flow, boolean rtl) {
+        return rtl != lineLeftAtBottom(flow);
+    }
+
     public static TextOrientation orientationOf(ComputedStyle style) {
         return orientationOf(style == null ? null : style.typed().inherited.textOrientation);
     }

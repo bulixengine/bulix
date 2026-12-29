@@ -15,7 +15,6 @@ import io.github.bulixengine.core.dom.node.EventScope;
 import io.github.bulixengine.core.dom.node.FormRules;
 import io.github.bulixengine.core.dom.node.StandardDefaultActions;
 import io.github.bulixengine.core.paint.scene.SceneHit;
-import io.github.bulixengine.core.paint.scene.SceneLayer;
 
 
 /**
@@ -31,7 +30,6 @@ public class UiInput {
 
     private static final long DOUBLE_CLICK_INTERVAL_MS = 500;
     private static final long MOVE_EVENT_INTERVAL_MS = 50;
-    private static final long DRAG_EVENT_INTERVAL_MS = 40;
 
     private final EngineView session;
     /** 入力の部品（M4-3。スタンドアロンと MOD が同じ部品を使う）: テキスト欄の編集・{@code <select>} の一覧・フォーカスとポインタの捕捉。 */
@@ -41,6 +39,7 @@ public class UiInput {
     private final InputFocus focus;
     private final ScrollInput scrolling;
     private final ClipboardInput clipboard;
+    private final ControlInput controls;
 
     /** クリックの配送中だけ有効な、GUI 側のアクション受け皿。 */
     private ClickSink activeClickSink = ClickSink.NONE;
@@ -63,6 +62,7 @@ public class UiInput {
         this.textEdit = new TextEditController(session, fields, n -> focus.focus(n, false));
         this.clipboard = new ClipboardInput(session, textEdit, focus, device.clipboard());
         this.select = new SelectController(session, fields);
+        this.controls = new ControlInput(session, fields, focus);
     }
 
     /** 欄の値の確定と反映（{@code beforeinput}・{@code input}・{@code change}）。 */
@@ -72,19 +72,11 @@ public class UiInput {
     public InputFocus focus() { return focus; }
     public ScrollInput scrolling() { return scrolling; }
     ClipboardInput clipboard() { return clipboard; }
+    ControlInput controls() { return controls; }
 
     /** このビューの入力の装置。 */
     public InputDevice device() {
         return device;
-    }
-
-    /** {@code <input type=range>} のつまみの幅（CSS px）。 */
-    public static final float RANGE_THUMB_SIZE = 16f;
-
-    /** 押した位置（要素内の x）を 0〜1 の割合に直す。両端のつまみの半径の分を除いた幅で割る。 */
-    public static float rangeRatio(double localX, float width) {
-        float travel = Math.max(1f, width - RANGE_THUMB_SIZE);
-        return Math.clamp((float) ((localX - RANGE_THUMB_SIZE / 2) / travel), 0f, 1f);
     }
 
     /** ホスト固有の入力ポリシー。ワールド内は {@link #NONE}。 */
@@ -259,22 +251,11 @@ public class UiInput {
             return true;
         }
         SceneHit dragHit = session.localCoords(state.dragging, pixelX, pixelY);
-        double now = session.clock().now();
-
         if (dragHit != null) {
             state.lastSentX = pixelX;
             state.lastSentY = pixelY;
 
-            if (isRangeNode(dragHit.node(), dragHit.layer())) {
-                float ratio = rangeRatio(dragHit.localX(), dragHit.width());
-                if (Math.abs(state.lastRatio - ratio) > 0.002f) {
-                    boolean send = now - state.lastEventTime > DRAG_EVENT_INTERVAL_MS;
-                    enterRange(dragHit, ratio, send);
-                    if (send) state.lastEventTime = now;
-                }
-            } else if (now - state.lastEventTime > DRAG_EVENT_INTERVAL_MS) {
-                state.lastEventTime = now;
-            }
+            controls.drag(state.dragging, dragHit);
         }
         return true;
     }
@@ -451,52 +432,16 @@ public class UiInput {
 
     private void startRangeDrag(SceneHit hit, double pixelX, double pixelY) {
         InputSessionState state = state();
-        HtmlNode slider = isRangeNode(hit.node(), hit.layer()) ? state.pressed() : null;
-        if (slider == null || FormRules.isDisabled(slider)) return;
-
-        state.dragging = slider;
-        state.draggingScrollbarPart = "";
+        if (!controls.press(state.pressed(), hit)) return;
         state.lastSentX = pixelX;
         state.lastSentY = pixelY;
-        enterRange(hit, rangeRatio(hit.localX(), hit.width()), true);
-    }
-
-    /** つまみを {@code ratio}（0〜1）の位置へ動かした値を欄へ書く（{@code send} なら {@code input} も送る）。 */
-    private void enterRange(SceneHit hit, float ratio, boolean send) {
-        InputSessionState state = state();
-        state.lastRatio = ratio;
-        HtmlNode slider = state.dragging;
-        if (slider == null || FormRules.isDisabled(slider)) return;
-        float min = rangeBound(hit, "min", 0), max = rangeBound(hit, "max", 100);
-        fields.write(slider, String.valueOf(Math.round(min + (max - min) * ratio)));
-        if (send) events().tell(slider, new CoreUIEvent("input", true, false, 0));
-    }
-
-    private static boolean isRangeNode(HtmlNode node, SceneLayer layer) {
-        if ((node != null && node.definition().control() == io.github.bulixengine.core.dom.element.ControlKind.RANGE)) return true;
-        return layer != null && layer.node() != null
-                && layer.node().is(io.github.bulixengine.core.dom.element.ElementRole.INPUT)
-                && "range".equalsIgnoreCase(layer.values().attr("type", "").trim());
-    }
-
-    private static float rangeBound(SceneHit hit, String name, float otherwise) {
-        String v = hit.layer() != null ? hit.layer().values().attr(name, "") : "";
-        if (v.isEmpty() && hit.node() != null) v = hit.node().getAttributeOr(name, "");
-        try {
-            return v.isEmpty() ? otherwise : Float.parseFloat(v);
-        } catch (NumberFormatException e) {
-            return otherwise;
-        }
     }
 
     private void finishDrag() {
         InputSessionState state = state();
-        HtmlNode slider = state.lastRatio >= 0 ? state.dragging : null;
+        HtmlNode slider = state.dragging;
         state.dragging = null;
-        state.lastRatio = -1.0f;
-        if (slider != null && events().tell(slider, new CoreUIEvent("input", true, false, 0))) { // 値は動かすたびに書いてある
-            events().tell(slider, new CoreUIEvent("change", true, false, 0));
-        }
+        controls.release(slider);
     }
 
     public static String editingInputType(int keyCode, int modifiers, boolean multiLine) {

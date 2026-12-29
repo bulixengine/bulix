@@ -170,7 +170,7 @@ common/view/EngineView#lastLayoutCostNanos,lastLayoutFinishedNanos | NONE | 計�
 common/view/InvalidationLevel | NONE | - | 列挙（次のフレームを予約する強さ）。欄を持たない | -
 common/input/InputFocus#lastX,lastY,lastTurns | NONE | 入力（ポインタの位置と、そのときまでに捕捉が替わった回数） | - | -
 common/input/InputRouter#seenEdit,seenField | CARRY | 前に描き直しを頼んだときのキャレットの版と、フォーカスのある文字の欄（P6c） | 今の版・欄と違えば描き直しを頼む（中身は使い回さない） | CaretFramesTest#theCaretBlinksAndLeavesWithTheFocus
-common/view/InputSessionState#lastClickNode,lastClickTime,lastEventTime,lastRatio,lastSentX,lastSentY | NONE | 入力の途中経過（ダブルクリック・ドラッグの判定） | - | -
+common/view/InputSessionState#lastClickNode,lastClickTime,lastEventTime,lastSentX,lastSentY | NONE | 入力の途中経過（ダブルクリック・ドラッグの判定） | - | -
 common/view/SmoothScrolls#lastMs | NONE | なめらかなスクロールの時刻の歩み（動きの状態そのもの） | - | -
 common/input/TextEditController#lastClickAt,lastClickField,lastClickX,lastClickY | NONE | 入力（ダブルクリックの判定） | - | -
 common/input/EditReader#text | CARRY | 編集の根か textarea の平文（段落とブロックの木。M6a-9・M8-16 ⑳） | 箱（BoxNode）の実体（==）が同じ段落とブロックだけをそのまま使う。フォーカスが離れたら捨てる | EditTextTest#everyPositionHasItsBoundaryPoint, EditTextTest#keepsEverythingButTheChangedParagraph

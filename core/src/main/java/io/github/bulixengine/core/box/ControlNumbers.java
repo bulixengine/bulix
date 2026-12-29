@@ -4,10 +4,11 @@ import io.github.bulixengine.core.dom.element.ControlKind;
 import io.github.bulixengine.core.dom.element.ElementDefinition;
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.NumberRange;
 
 /**
  * 数を値に持つ部品（{@code input type=range}・{@code progress}・{@code meter}）の値の位置（M9-3B ②）。箱を作るときに属性を HTML の規則で
- * 1 度だけ数へ解き、描画は写した割合（{@link DomValues#fraction}）だけを読む。
+ * 1 度だけ数へ解き、描画は写した割合（{@link DomValues#fraction}）だけを読む。range の値の規則は {@link NumberRange}。
  *
  * <p>何が壊れていたか: 以前は描画が描くたびに属性の文字を {@code Float.parseFloat} で読み直し、HTML の数の規則（前の空白・後ろの余りを許す）と
  * 違って {@code "40px"} を読めずに既定の値にした。値の無い range は {@code min}・{@code max} に依らず 50 を置き（{@code max=10} なら右端。
@@ -43,41 +44,10 @@ final class ControlNumbers {
      * 位置。値を持たない progress（不定の進み具合）は 0。数の部品でなければ {@link #NONE}。
      */
     static float fraction(HtmlNode n, ElementDefinition def) {
-        if (def.control() == ControlKind.RANGE) return range(n);
+        if (def.control() == ControlKind.RANGE) return (float) NumberRange.of(n).fraction();
         if (def.role() == ElementRole.PROGRESS) return progress(n);
         if (def.role() == ElementRole.METER) return meter(n);
         return NONE;
-    }
-
-    /**
-     * range（HTML §4.10.5.1.13）: 既定の最小 0・最大 100（最大が最小より小さければ最小）。値が無い・読めなければ範囲の中央、範囲の外は端へ、
-     * {@code step}（既定 1。{@code any} は丸めない）の刻みの最も近い値へ丸める（等しく近ければ大きい方。HTML §4.10.5.3.8）。刻みの値が範囲に
-     * 無ければ丸めない。刻みの基点は最小（Chrome の {@code RangeInputType} と同じ。HTML の step base は {@code min} が無ければ {@code value}
-     * 属性を基点にするが、Chrome は range では最小を使う）。
-     */
-    static float range(HtmlNode n) {
-        double min = numberOr(n.getAttribute("min"), 0), max = numberOr(n.getAttribute("max"), 100);
-        if (max < min) max = min;
-        double value = number(n.getAttribute("value"));
-        if (Double.isNaN(value)) value = min + (max - min) / 2;
-        value = Math.clamp(value, min, max);
-        String stepAttr = n.getAttribute("step");
-        if (stepAttr == null || !stepAttr.strip().equalsIgnoreCase("any")) {
-            double step = number(stepAttr);
-            if (!(step > 0)) step = 1;
-            value = snap(value, min, step, min, max);
-        }
-        return max > min ? (float) ((value - min) / (max - min)) : 0f;
-    }
-
-    /** {@code value} を {@code base + k * step} のうち {@code [min, max]} に入る最も近い値へ（等しければ大きい方。入る値が無ければそのまま）。 */
-    static double snap(double value, double base, double step, double min, double max) {
-        double k = Math.floor((value - base) / step);
-        double lo = base + k * step, hi = lo + step;
-        double best = value - lo < hi - value ? lo : hi;
-        if (best > max) best = lo;
-        if (best < min) best = hi;
-        return best < min || best > max ? value : best;
     }
 
     /**

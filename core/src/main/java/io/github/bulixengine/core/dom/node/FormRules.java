@@ -250,6 +250,24 @@ public final class FormRules {
                 && formOf(c) == owner);
     }
 
+    /** 矢印で回る相手（木の順。自分も含む）: 組の仲間。名前の無いボタンは、組を作らないが、互いの間を回れる（Chrome と同じ）。 */
+    public static List<HtmlElement> radioNeighbours(HtmlElement radio) {
+        String name = radio.getAttributeOr("name", "");
+        HtmlElement owner = formOf(radio);
+        return controlsIn(TreeOps.root(radio), c -> c.definition().control() == ControlKind.RADIO && name.equals(c.getAttributeOr("name", "")) && formOf(c) == owner);
+    }
+
+    /** ラジオボタンの組を指す値（持ち主と名前。同じ木の中で比べる）。 */
+    public record RadioGroup(@Nullable HtmlElement owner, String name) {}
+
+    /** {@code node} の属す組（ラジオボタンでないか、名前が無ければ null）。 */
+    @Nullable
+    public static RadioGroup groupOf(HtmlNode node) {
+        if (node.definition().control() != ControlKind.RADIO) return null;
+        String name = node.getAttributeOr("name", "");
+        return name.isEmpty() ? null : new RadioGroup(formOf(node), name);
+    }
+
     /** {@code radio} を選ぶ前に、同じ組のほかのボタンの選択を外す。外したボタンを返す。 */
     static List<HtmlElement> uncheckOthers(HtmlElement radio) {
         List<HtmlElement> unchecked = new ArrayList<>();

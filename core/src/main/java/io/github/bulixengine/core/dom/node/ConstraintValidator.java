@@ -127,36 +127,13 @@ public final class ConstraintValidator {
                 typeMismatch = !val.matches("^#[0-9a-fA-F]{6}$");
             }
 
-            // 数値系属性 (number, range 等)
-            if (isNumericInput(lowerType)) {
-                Double num = parseDouble(val);
-                if (num == null) {
-                    badInput = true;
-                } else {
-                    String minStr = element.getAttribute("min");
-                    Double min = parseDouble(minStr);
-                    if (min != null && num < min) {
-                        rangeUnderflow = true;
-                    }
-
-                    String maxStr = element.getAttribute("max");
-                    Double max = parseDouble(maxStr);
-                    if (max != null && num > max) {
-                        rangeOverflow = true;
-                    }
-
-                    String stepStr = element.getAttribute("step");
-                    if (stepStr != null && !"any".equalsIgnoreCase(stepStr.trim())) {
-                        Double step = parseDouble(stepStr);
-                        if (step != null && step > 0) {
-                            double base = min != null ? min : 0.0;
-                            double diff = Math.abs((num - base) / step);
-                            if (Math.abs(diff - Math.round(diff)) > 1e-7) {
-                                stepMismatch = true;
-                            }
-                        }
-                    }
-                }
+            // 数の欄（つまみの値は、いつも範囲の中の刻みの値なので、外れない）
+            if ("number".equals(lowerType)) {
+                NumberRange range = NumberRange.of(element);
+                badInput = range.isBad();
+                rangeUnderflow = range.isUnderflow();
+                rangeOverflow = range.isOverflow();
+                stepMismatch = range.isStepMismatch();
             }
 
             // pattern 属性
@@ -210,6 +187,7 @@ public final class ConstraintValidator {
     /** 部品の今の値（検証・送信が使う。{@code select} は選ばれている最初の選択肢の値）。 */
     public static String getControlValue(HtmlElement element) {
         if (element instanceof HTMLSelectElement) return SelectOptions.valueOf(element);
+        if (element.definition().control() == io.github.bulixengine.core.dom.element.ControlKind.RANGE) return NumberRange.of(element).text();
         String tag = element.getTagName().toLowerCase(Locale.ROOT);
         if (ElementRegistry.of(tag, null).role() == io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA) {
             String val = element.getAttribute("value");
@@ -219,10 +197,6 @@ public final class ConstraintValidator {
         return val != null ? val : "";
     }
 
-    private static boolean isNumericInput(String type) {
-        return "number".equals(type) || "range".equals(type);
-    }
-
     private static boolean supportsPattern(String tag, String type) {
         if (ElementRegistry.of(tag, null).role() == io.github.bulixengine.core.dom.element.ElementRole.TEXTAREA) return true;
         if (ElementRegistry.of(tag, null).role() != io.github.bulixengine.core.dom.element.ElementRole.INPUT) return false;
@@ -230,15 +204,6 @@ public final class ConstraintValidator {
             case "text", "search", "url", "tel", "email", "password" -> true;
             default -> false;
         };
-    }
-
-    private static Double parseDouble(String str) {
-        if (str == null || str.trim().isEmpty()) return null;
-        try {
-            return Double.parseDouble(str.trim());
-        } catch (NumberFormatException e) {
-            return null;
-        }
     }
 
     private static int parseInt(String str, int fallback) {

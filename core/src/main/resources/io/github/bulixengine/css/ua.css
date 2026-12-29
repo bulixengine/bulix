@@ -189,7 +189,7 @@ input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate { border-co
 input[type="checkbox"]:checked:hover, input[type="checkbox"]:indeterminate:hover { border-color: #005cc8; }
 input[type="checkbox"]:checked:active, input[type="checkbox"]:indeterminate:active { border-color: #3793ff; }
 /* レンジは部品の溝とつまみで描く（作者の背景・枠線は描かないが、大きさには効く）。border-color はつまみと値の側の強調色 */
-input[type="range"] { width: 129px; height: 16px; margin: 2px; padding: 0; border: none; border-color: #0075ff; }
+input[type="range"] { inline-size: 129px; block-size: 16px; margin: 2px; padding: 0; border: none; border-color: #0075ff; }
 input[type="range"]:hover { border-color: #005cc8; }
 input[type="range"]:active { border-color: #3793ff; }
 input[type="color"] { width: 50px; height: 27px; padding: 1px 2px; background-color: #efefef; }
