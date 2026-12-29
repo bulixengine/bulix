@@ -1,7 +1,6 @@
 package io.github.bulixengine.api;
 
 import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.HostGpu;
 
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.TextureHandle;
@@ -102,11 +101,6 @@ class GpuModulesTest {
             assertEquals(80, t.width());
             assertEquals(60, t.height());
         }
-    }
-
-    @Test
-    void hostDeviceRejectsNullWindow() {
-        assertThrows(IllegalArgumentException.class, () -> BulixEngine.html(PAGE).hostDevice(HostGpu.openGl(0)));
     }
 
     private static View buildOrSkip(View.Builder b) {

@@ -55,7 +55,7 @@ Bulix is designed specifically for **in-process, frame-budgeted UIs** (144 Hz ov
   - **Off-heap columnar arena & Bloom selector filtering:** Node flags and properties are packed for cache locality, and selector matching skips non-matching subtrees early.
   - **Retained incremental patching:** `:hover`, text edits, child slice insertions/removals, and scroll offsets update only affected layout/display-list slices rather than rebuilding the whole page.
 - **Three interchangeable backends with pixel parity.** Run headlessly on CPU (no GPU or window server required in CI/servers), draw via OpenGL 3.2+ Core (`:core-gl`), or draw via Vulkan 1.1 (`:core-vulkan`). Both GPU backends share the same single-source SDF shader pipeline and fall back seamlessly to CPU rasterization for rare shapes.
-- **Host GPU & custom element interop.** Share an existing OpenGL or Vulkan device/context (`HostGpu`) without breaking host ownership, and register custom elements, element behaviors and host services with explicit per-view extensions (`extension.Extension`).
+- **Host GPU & custom element interop.** Draw inside the host's own OpenGL context or Vulkan queue, or on a device built on the host's own renderer (`HostGpu`): no second context, no context switch, one owner of the GPU per view. Register custom elements, element behaviors and host services with explicit per-view extensions (`extension.Extension`).
 
 ---
 
@@ -204,11 +204,11 @@ BulixEngine.html(html)
     .sink((int[] pixels, int width, int height) -> { /* upload to host texture/image; images decode in the background and appear in a later frame */ })
     .build();
 
-// Or GPU offscreen / shared host device (requires :core-gl or :core-vulkan)
+// Or GPU offscreen / inside the host's GPU context (requires :core-gl or :core-vulkan)
 try (View gpuSurface = BulixEngine.html(html)
         .size(800, 600)
         .target(BulixEngine.Target.GPU)
-        .gpu(GpuApi.AUTO) // GL, VULKAN, or AUTO; or .hostDevice(HostGpu.openGl(...) / HostGpu.vulkan(...))
+        .gpu(GpuApi.AUTO) // GL, VULKAN, or AUTO; or draw in the host's own context: .hostDevice(HostGpu.openGl(turn))
         .build()) {
     gpuSurface.frame(0, true);
     gpuSurface.texture().ifPresent(tex -> { /* native texture handle without pixel readback */ });

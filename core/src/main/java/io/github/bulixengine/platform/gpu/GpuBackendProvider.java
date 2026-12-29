@@ -1,7 +1,6 @@
 package io.github.bulixengine.platform.gpu;
 
 import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.HostGpu;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -15,7 +14,7 @@ public interface GpuBackendProvider {
     /** 実装の識別名（{@code "gl"}・{@code "vulkan"}）。 */
     String id();
 
-    /** この実装の API（{@link GpuApi#GL} か {@link GpuApi#VULKAN}。{@link GpuApi#AUTO} は返さない）。 */
+    /** この実装の API（{@link GpuApi#GL} か {@link GpuApi#VULKAN}。{@link GpuApi#AUTO}・{@link GpuApi#HOST} は返さない）。 */
     GpuApi api();
 
     /**
@@ -26,6 +25,14 @@ public interface GpuBackendProvider {
 
     /** 副作用なしの安い確認（必要なクラスやローダがあるか）。作れるかどうかは {@link #openContext}・{@link #openSurface} が決める。 */
     boolean available();
+
+    /**
+     * 同じ確認を、ホストの場所を借りて描く面（{@link SurfaceRequest#host}）について行う。文脈や窓を作る道具だけが無い所でも真を返してよい
+     * （{@link #available} は自前の文脈を作れるか）。
+     */
+    default boolean availableOnHost() {
+        return available();
+    }
 
     /**
      * エンジンが持つ文脈を開く（{@link SurfaceRequest#shared} に渡して面を作る。作れなければ例外で、{@link GpuApi#AUTO} は次の実装へ
@@ -41,7 +48,8 @@ public interface GpuBackendProvider {
      *
      * @param pixelWidth  描画先の画素の幅（CSS px × 倍率を丸めたもの）
      * @param pixelHeight 描画先の画素の高さ
-     * @param host        ホストが持つ GPU の装置。{@code null} なら {@code shared} か自前
+     * @param host        ホストが持つ GPU。面はその場所を借り、文脈・装置・窓を作らない。作る・使う・閉じるのは全てホストの番
+     *                    （{@link HostGpu#turn}）の中で、番の頼み方はエンジンが持つ（面は番を頼まない）。{@code null} なら {@code shared} か自前
      * @param shared      エンジンが持つ文脈（{@link #openContext} で開いたもの。面は壊さない）。{@code null} なら自前で作る（試験・計測）
      */
     record SurfaceRequest(int pixelWidth, int pixelHeight, HostGpu host, GpuContext shared) {

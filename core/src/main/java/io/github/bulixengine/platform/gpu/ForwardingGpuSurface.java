@@ -30,8 +30,6 @@ public abstract class ForwardingGpuSurface implements GpuSurface {
     @Override public void onGpuTime(LongConsumer nanos) { delegate.onGpuTime(nanos); }
     @Override public void beginTiming() { delegate.beginTiming(); }
     @Override public void endTiming() { delegate.endTiming(); }
-    @Override public void publishFrame() { delegate.publishFrame(); }
-    @Override public void waitForRender() { delegate.waitForRender(); }
     @Override public void waitForHost(long fence) { delegate.waitForHost(fence); }
     @Override public void finish() { delegate.finish(); }
     @Override public void present(GpuTexture colorTarget, int width, int height) { delegate.present(colorTarget, width, height); }

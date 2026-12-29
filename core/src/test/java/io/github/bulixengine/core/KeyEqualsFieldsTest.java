@@ -95,16 +95,17 @@ class KeyEqualsFieldsTest {
     }
 
     /** 小数を整数の語へ詰める所。ここだけがビットを読む。 */
-    private static final Map<String, String> PACKERS = new TreeMap<>(Map.of(
-            "core/css/StyleReader.java", "行の高さの詰めた語",
-            "core/kernel/gpu/PersistentVramBuffer.java", "GPU へ写す語（写した語と同じなら書かない）",
-            "core/kernel/style/PackedCssValue.java", "CSS の値の詰めた語",
-            "core/layout/fragment/Baselines.java", "ベースラインと種類を詰めた語",
-            "core/paint/scene/DrawOps.java", "描画の命令の列",
-            "core/paint/scene/DrawOpsBuilder.java", "描画の命令の列",
-            "core/paint/scene/MetaWords.java", "描画の命令の付帯情報の列",
-            "core/scene3d/InstancedBatcher.java", "並べ替えの鍵に詰めた奥行き",
-            "core/text/font/ColorGlyphs.java", "字の大きさを詰めた鍵"));
+    private static final Map<String, String> PACKERS = new TreeMap<>(Map.ofEntries(
+            Map.entry("core/css/StyleReader.java", "行の高さの詰めた語"),
+            Map.entry("core/kernel/gpu/PersistentVramBuffer.java", "GPU へ写す語（写した語と同じなら書かない）"),
+            Map.entry("core/kernel/style/PackedCssValue.java", "CSS の値の詰めた語"),
+            Map.entry("core/layout/fragment/Baselines.java", "ベースラインと種類を詰めた語"),
+            Map.entry("core/paint/scene/DrawOps.java", "描画の命令の列"),
+            Map.entry("core/paint/scene/DrawOpsBuilder.java", "描画の命令の列"),
+            Map.entry("core/paint/scene/MetaWords.java", "描画の命令の付帯情報の列"),
+            Map.entry("core/paint/gpu/LentFrame.java", "溜めた命令の数（同じビットで読み戻す）"),
+            Map.entry("core/scene3d/InstancedBatcher.java", "並べ替えの鍵に詰めた奥行き"),
+            Map.entry("core/text/font/ColorGlyphs.java", "字の大きさを詰めた鍵")));
 
     /**
      * 小数の鍵の比べ方は {@code Float.compare(a, b) == 0}（record の自動の {@code equals} と同じ）1 つだけで、ビットの比較を混ぜない（ハッシュは

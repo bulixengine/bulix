@@ -2,7 +2,7 @@
 # 形式: 型（io.github.bulixengine. を除いた名前。入れ子は $）| 実装する者（利用者・装置）| 何のために実装するか
 # ここに無い、実装・継承できる公開の型には @ApiStatus.NonExtendable を付ける（エンジンだけが実装する口。抽象メソッドを足してよい）。
 # ここにある型へ抽象メソッドを足す・戻り値や引数を変えるのは外の実装を壊す: 既定の実装を持つメソッドで足すか、主版を上げる。
-# 装置は platform の契約（窓・GPU・動画の復号・音の出口・OS の呼び出し）の実装者。公式の装置のモジュールはエンジンと同じ版で出す。
+# 装置は platform の契約（窓・GPU・動画の復号・音の出口・OS の呼び出し）の実装者（自分の描画エンジンの上の装置を HostGpu.device で渡すホストを含む）。公式の装置のモジュールはエンジンと同じ版で出す。
 extension.BehaviorFactory | 利用者 | 属性の振る舞いを要素ごとに作る（拡張の登録）
 extension.ElementBehavior | 利用者 | 独自の振る舞い（接続・切断・属性の変化を受ける）
 extension.ElementRenderer | 利用者 | 独自要素の中身を描く
@@ -20,11 +20,12 @@ host.NetworkPolicy | 利用者 | 外部の取得を許すかを決める
 host.PixelSink | 利用者 | 描いた画素を受け取る
 host.ScriptHost | 利用者 | 文書のスクリプトを動かす実行系
 host.ViewLifecycleListener | 利用者 | ビューと文書の寿命の通知を受ける
+platform.gpu.HostTurn | 利用者 | 組み込むホストが、GPU を使ってよい所で仕事を動かす
 platform.gpu.ForwardingGpuSurface | 装置 | 面を包んで一部の操作を差し替える
 platform.gpu.GpuBackendProvider | 装置 | GPU の装置の実装を ServiceLoader で出す
 platform.gpu.GpuBuffer | 装置 | GPU の装置の実装
 platform.gpu.GpuContext | 装置 | GPU の装置の実装
-platform.gpu.GpuDevice | 装置 | GPU の装置の実装
+platform.gpu.GpuDevice | 装置 | GPU の装置の実装（ホストが自分の描画エンジンの上に作ってもよい）
 platform.gpu.GpuFrame | 装置 | GPU の装置の実装
 platform.gpu.GpuPass | 装置 | GPU の装置の実装
 platform.gpu.GpuPipeline | 装置 | GPU の装置の実装

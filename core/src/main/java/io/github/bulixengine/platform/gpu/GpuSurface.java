@@ -13,7 +13,10 @@ public interface GpuSurface extends AutoCloseable {
     /** この面の装置。 */
     GpuDevice device();
 
-    /** 面の文脈を今のスレッドで使えるようにする（入れ子にしてよい。{@link #exit} と対）。 */
+    /**
+     * 面の文脈を今のスレッドで使えるようにする（入れ子にしてよい。{@link #exit} と対）。ホストの場所を借りる面（{@link GpuBackendProvider.SurfaceRequest#host}）は、
+     * ホストの番（{@link HostTurn}）の中だけで呼ばれ、文脈を作らず・切り替えない。
+     */
     default void enter() {}
 
     /** {@link #enter} の対（外側の {@code exit} で前の文脈へ戻す）。 */
@@ -33,12 +36,6 @@ public interface GpuSurface extends AutoCloseable {
 
     /** 1 フレームの描画の命令の後に呼ぶ。 */
     default void endTiming() {}
-
-    /** 描き終えたフレームをホストが読めるようにする（ホストと共有する面ならフェンスを置く）。 */
-    default void publishFrame() {}
-
-    /** {@link #publishFrame} で置いたフェンスまでホスト側で待つ。 */
-    default void waitForRender() {}
 
     /** ホストのコンテキストが置いたフェンス（GL なら {@code GLsync}）を、このコンテキストの以後の命令に待たせる。対応しない実装は何もしない。 */
     default void waitForHost(long fence) {}

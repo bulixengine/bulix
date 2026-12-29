@@ -1,5 +1,6 @@
 package io.github.bulixengine.lwjgl;
 
+import io.github.bulixengine.platform.gpu.HostTurn;
 import io.github.bulixengine.gl.GlSurface;
 import io.github.bulixengine.platform.OwnedResources;
 import org.lwjgl.opengl.GLCapabilities;
@@ -7,7 +8,7 @@ import org.lwjgl.opengl.GLCapabilities;
 /**
  * LWJGL（GLFW + OpenGL 3.2 core）で GL の面 {@link GlSurface}（装置の契約 {@code GpuSurface} の実装）を作る工場（計画書 §3.8 M6c ③・
  * M6d。M6f-7A で描画器を作らず面だけを作る形にした。描画器はエンジンが面の上に組む）。窓なしの面（見えない窓のコンテキスト）・窓に出す面・
- * ホストの GLFW の窓とコンテキストを共有する面の 3 つ。
+ * エンジンの根の窓とコンテキストを共有する面・ホストのコンテキストを借りる面の 4 つ。
  */
 public final class LwjglGl {
     private LwjglGl() {}
@@ -17,10 +18,14 @@ public final class LwjglGl {
         return surface(widthPx, heightPx, 1f, false, "Bulix", 0L, false);
     }
 
-    /** ホストの GLFW の窓 {@code hostWindow} とコンテキストを共有する、窓なしの面（ホストの窓とコンテキストは壊さない）。 */
-    public static GlSurface sharedWith(long hostWindow, int widthPx, int heightPx) {
-        if (hostWindow == 0L) throw new IllegalArgumentException("hostWindow is null");
-        return surface(widthPx, heightPx, 1f, false, "Bulix", hostWindow, false);
+    /** エンジンの根の装置 {@code root} とコンテキストを共有する、窓なしの面。 */
+    static GlSurface sharedWith(GlRootDevice root, int widthPx, int heightPx) {
+        return surface(widthPx, heightPx, 1f, false, "Bulix", root.window(), false);
+    }
+
+    /** 番 {@code turn} の中で現在のホストのコンテキストを、そのまま借りて描く面（番の中で呼ぶ。窓もコンテキストも作らない。M9-8）。 */
+    public static GlSurface borrowed(HostTurn turn) {
+        return new GlSurface(new HostContext(turn));
     }
 
     /**

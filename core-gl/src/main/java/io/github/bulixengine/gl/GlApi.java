@@ -3,7 +3,7 @@ package io.github.bulixengine.gl;
 import java.nio.ByteBuffer;
 
 /**
- * GL の描画器が呼ぶ OpenGL（3.2 core と、あれば 3.3・4.4 の拡張）の関数の口（計画書 §3.8 M6c ③）。{@code :core-gl} は LWJGL にも
+ * GL の描画器が呼ぶ OpenGL（3.2 core と、あればそれより新しい版の関数）の関数の口（計画書 §3.8 M6c ③）。{@code :core-gl} は LWJGL にも
  * FFM にも依らず、この口だけを呼ぶ。実装は 1 つの GL のコンテキストに付き、そのコンテキストが現在のスレッドでだけ呼ぶ
  * （LWJGL 版は LWJGL のモジュール、FFM 版はデスクトップのモジュール）。
  *
@@ -33,19 +33,39 @@ public interface GlApi {
     boolean glGetBoolean(int pname);
     /** {@code out} の長さだけ読む。 */
     void glGetBooleanv(int pname, boolean[] out);
+    /** 番号つきの 64 ビットの値（{@code glGetInteger64i_v}）。 */
+    long glGetInteger64i(int target, int index);
+    /** 番号つきの切り替え（混ぜ方は描画先の番号。鋏は GL 4.1 から視野の番号）。 */
+    void glEnablei(int cap, int index);
+    void glDisablei(int cap, int index);
     void glPixelStorei(int pname, int param);
     void glViewport(int x, int y, int width, int height);
     void glScissor(int x, int y, int width, int height);
+    /** GL 4.1。 */
+    void glViewportIndexedf(int index, float x, float y, float width, float height);
+    /** GL 4.1。 */
+    void glScissorIndexed(int index, int x, int y, int width, int height);
+    void glDepthRange(double near, double far);
+    /** GL 4.1。 */
+    void glDepthRangeIndexed(int index, double near, double far);
+    /** GL 4.5 か {@code GL_ARB_clip_control}（実装が版で選ぶ）。 */
+    void glClipControl(int origin, int depth);
+    void glPolygonMode(int face, int mode);
     void glClearColor(float r, float g, float b, float a);
     void glClearDepth(double depth);
     void glClear(int mask);
-    void glColorMask(boolean r, boolean g, boolean b, boolean a);
+    void glColorMaski(int buffer, boolean r, boolean g, boolean b, boolean a);
     void glDepthMask(boolean flag);
     void glDepthFunc(int func);
     void glCullFace(int mode);
     void glFrontFace(int mode);
     void glPolygonOffset(float factor, float units);
     void glBlendFuncSeparate(int srcRgb, int dstRgb, int srcAlpha, int dstAlpha);
+    /** GL 4.0。 */
+    void glBlendFuncSeparatei(int buffer, int srcRgb, int dstRgb, int srcAlpha, int dstAlpha);
+    void glBlendEquationSeparate(int rgb, int alpha);
+    /** GL 4.0。 */
+    void glBlendEquationSeparatei(int buffer, int rgb, int alpha);
     void glFlush();
     void glFinish();
 
@@ -55,6 +75,8 @@ public interface GlApi {
     int glGenTextures();
     void glDeleteTextures(int texture);
     void glBindTexture(int target, int texture);
+    /** GL 3.3 か {@code GL_ARB_sampler_objects}（実装が版で選ぶ）。 */
+    void glBindSampler(int unit, int sampler);
     void glTexParameteri(int target, int pname, int param);
     /** {@code pixels} は null（中身を決めない）か直接のバッファ。 */
     void glTexImage2D(int target, int level, int internalFormat, int width, int height, int border, int format, int type, ByteBuffer pixels);
@@ -83,6 +105,7 @@ public interface GlApi {
     void glDeleteBuffers(int buffer);
     void glBindBuffer(int target, int buffer);
     void glBindBufferBase(int target, int index, int buffer);
+    void glBindBufferRange(int target, int index, int buffer, long offset, long size);
     void glBufferData(int target, ByteBuffer data, int usage);
 
     /** 中身を決めずに {@code size} バイトを確保する。 */
@@ -138,8 +161,9 @@ public interface GlApi {
     void glDeleteSync(long sync);
     int glGenQueries();
     void glDeleteQueries(int query);
-    void glBeginQuery(int target, int query);
-    void glEndQuery(int target);
+    int glGetQueryi(int target, int pname);
+    /** GL 3.3 か {@code GL_ARB_timer_query}（実装が版で選ぶ）。 */
+    void glQueryCounter(int query, int target);
     int glGetQueryObjecti(int query, int pname);
     /** GL 3.3 か {@code GL_ARB_timer_query}（実装が版で選ぶ）。 */
     long glGetQueryObjecti64(int query, int pname);

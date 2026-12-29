@@ -26,8 +26,8 @@ public final class GpuImages implements AutoCloseable {
     public static final long KEEP_BYTES = 256L << 20;
 
     /**
-     * 装置の組と中身。M9-8 でホストの文脈の中で直に描くようになっても、文脈や呼ぶスレッドは足さない: テクスチャは組の中で分け合え、分け合えない物（VAO・FBO）は
-     * 装置が持つ。変わるのは組の物で、今の GL の組はホストの窓の番号（{@code GlfwGlPlatform}）なので、ホストの渡す口に替わる。
+     * 装置の組と中身。文脈や呼ぶスレッドは足さない（M9-8）: テクスチャは組の中で分け合え、分け合えない物（VAO・FBO）は装置が持つ。ホストの場所を借りる
+     * ビューの組は、GL ならホストの渡した口（{@code HostTurn}。1 つの口は 1 つの文脈を指す）、Vulkan なら装置とキュー、ホストの渡した装置ならその答える組。
      */
     private record Key(Object group, ImageContent content) {}
 

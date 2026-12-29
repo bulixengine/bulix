@@ -20,21 +20,27 @@ import org.junit.jupiter.api.Test;
 
 /**
  * GPU の描画器を作る・描く・大きさを変える・閉じる間の、装置と面の全ての呼び出しを 1 つずつ失敗させる（M6a-14。偽物は {@link FaultyGpuDevice}）。
- * どの位置で失敗しても、次のフレームは描け、閉じれば描画器の部品が作った物は残らず、どれも 1 度だけ消え、面も 1 度だけ閉じる。
+ * 自前の面と、ホストの場所を借りる面（M9-8）の両方で回す。どの位置で失敗しても、次のフレームは描け、閉じれば描画器の部品が作った物は残らず、どれも 1 度だけ消え、面も 1 度だけ閉じる。
  */
 class GpuRendererFailureInjectionTest {
     private static final int W = 160, H = 120;
 
     private abstract static class Drawing extends Faults.Scene {
         final FaultyGpuDevice device = new FaultyGpuDevice(faults);
+        /** ホストの場所を借りる面（命令を溜めて、番の中で流す。M9-8）を通すか。 */
+        final boolean lent;
         StandaloneHost host;
         GpuRenderBackend backend;
         double now = 1000;
         boolean closing;
 
+        Drawing(boolean lent) {
+            this.lent = lent;
+        }
+
         void open(String html) {
             host = new StandaloneHost(html, W, H, FontResolver.FALLBACK);
-            backend = new GpuRenderBackend(device, W, H, 1f);
+            backend = new GpuRenderBackend(lent ? GpuBackends.lent(Runnable::run, () -> device) : device, W, H, 1f);
         }
 
         void frame() {
@@ -71,6 +77,8 @@ class GpuRendererFailureInjectionTest {
 
     /** 図形・字形・画像・CPU の画素の重ね・効果の層・読み戻し・大きさの変更。 */
     private static final class Flat extends Drawing {
+        Flat(boolean lent) { super(lent); }
+
         @Override
         protected void live() {
             open("<body style='margin:0;background:#fff;font-size:10px'>text"
@@ -93,7 +101,7 @@ class GpuRendererFailureInjectionTest {
             backend.resize(W + 20, H, 1f);
             host.resize(W + 20, H);
             frame();
-            backend.present();
+            if (!lent) backend.present(); // 借りる面には表示する窓が無い
             backend.rectTrees(false).rectTrees(true);
             frame();
             close();
@@ -102,6 +110,8 @@ class GpuRendererFailureInjectionTest {
 
     /** 保つ層を作り、動かし、大きさを変え、捨てる。 */
     private static final class Layers extends Drawing {
+        Layers(boolean lent) { super(lent); }
+
         @Override
         protected void live() {
             open("<body style='margin:0;background:#fff'>"
@@ -124,6 +134,8 @@ class GpuRendererFailureInjectionTest {
 
     /** 3D の窓: 画像つきの材質・影・ブルーム・MSAA、大きさの変更、窓を外す。 */
     private static final class Scenes extends Drawing {
+        Scenes(boolean lent) { super(lent); }
+
         @Override
         protected void live() {
             open("<body style='margin:0'><viewport-3d id=a style='display:block;width:48px;height:32px'></viewport-3d>"
@@ -151,9 +163,15 @@ class GpuRendererFailureInjectionTest {
         }
     }
 
-    @Test void everyCallOfFlatDrawingMayFail() { Faults.failEveryCall(Flat::new); }
+    @Test void everyCallOfFlatDrawingMayFail() { Faults.failEveryCall(() -> new Flat(false)); }
 
-    @Test void everyCallOfRetainedLayersMayFail() { Faults.failEveryCall(Layers::new); }
+    @Test void everyCallOfRetainedLayersMayFail() { Faults.failEveryCall(() -> new Layers(false)); }
 
-    @Test void everyCallOfScenesMayFail() { Faults.failEveryCall(Scenes::new); }
+    @Test void everyCallOfScenesMayFail() { Faults.failEveryCall(() -> new Scenes(false)); }
+
+    @Test void everyCallOfFlatDrawingOnTheHostMayFail() { Faults.failEveryCall(() -> new Flat(true)); }
+
+    @Test void everyCallOfRetainedLayersOnTheHostMayFail() { Faults.failEveryCall(() -> new Layers(true)); }
+
+    @Test void everyCallOfScenesOnTheHostMayFail() { Faults.failEveryCall(() -> new Scenes(true)); }
 }

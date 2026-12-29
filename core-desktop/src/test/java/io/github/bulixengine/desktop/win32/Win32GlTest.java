@@ -1,4 +1,7 @@
 package io.github.bulixengine.desktop.win32;
+import io.github.bulixengine.platform.gpu.HostGpu;
+import io.github.bulixengine.host.View;
+import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.common.host.TestWindowRenderer;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
@@ -128,6 +131,46 @@ class Win32GlTest {
         int[] ffm = drawWithWgl(BOXES, 200, 120);
         assertEquals(0xFFFF0000, ffm[10 * 200 + 10], "赤い箱が描ける");
         assertSamePixels(lwjgl, ffm, 200, "小さな頁");
+    }
+
+    /**
+     * GLFW も LWJGL も使わずに作ったコンテキスト（WGL）をホストの物として渡しても、同じ口で同じ画素を描く（M9-8。{@code HostGpu.openGl}）。コンテキストは
+     * 切り替わらず、LWJGL の能力もスレッドに残らない。
+     */
+    @Test
+    void aWglContextOfTheHostIsBorrowedAsItIs() {
+        int[] own = drawWithLwjgl(BOXES, 200, 120);
+        Win32WindowSystem system = new Win32WindowSystem();
+        try (Win32Window win = system.open(spec(16, 16).render(WindowSpec.Render.GPU), new WindowEvents() {})) {
+            WglPlatform host = ((Win32GlTarget) win.target()).platform();
+            host.enter();
+            long context = win.handles().currentContext();
+            assertNotEquals(0L, context);
+            try (View v = BulixEngine.html(BOXES).size(200, 120).manualTime().target(BulixEngine.Target.GPU).hostDevice(HostGpu.openGl(Runnable::run)).build()) {
+                for (int i = 0; i < 3; i++) {
+                    v.frame(16 * i, true);
+                    assertSamePixels(own, v.pixels(), 200, "WGL のホスト " + i);
+                    assertEquals(context, win.handles().currentContext(), "ホストのコンテキストのまま");
+                    assertNull(lwjglCapabilities(), "LWJGL の能力は番の間だけ");
+                }
+                org.lwjgl.opengl.GL.createCapabilities();
+                assertTrue(org.lwjgl.opengl.GL11C.glIsTexture((int) v.texture().orElseThrow().handle()), "ホストのコンテキストの中の名前");
+                assertEquals(0, org.lwjgl.opengl.GL11C.glGetError());
+                org.lwjgl.opengl.GL.setCapabilities(null);
+            }
+            assertEquals(context, win.handles().currentContext());
+            assertNull(lwjglCapabilities());
+        } finally {
+            system.close();
+        }
+    }
+
+    private static Object lwjglCapabilities() {
+        try {
+            return org.lwjgl.opengl.GL.getCapabilities();
+        } catch (IllegalStateException none) {
+            return null;
+        }
     }
 
     @Test

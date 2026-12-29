@@ -20,6 +20,7 @@ final class GlPassState {
 
     private final GlApi gl;
     private final GlHostState host;
+    private final GlSlotZero zero;
     private GlPipeline pipeline;
     private GlProgram program;
     /** 定数を GL のバッファへ入れ、結んであるプログラム。 */
@@ -34,8 +35,9 @@ final class GlPassState {
     /** テクスチャのユニットを、呼び出し元のユニットから動かしたか。 */
     private boolean moved;
 
-    GlPassState(GlApi gl, GlHostState host) {
+    GlPassState(GlApi gl, GlSlotZero zero, GlHostState host) {
         this.gl = gl;
+        this.zero = zero;
         this.host = host;
     }
 
@@ -58,7 +60,7 @@ final class GlPassState {
     }
 
     /** プログラムと、混ぜ方・奥行き・色の書き込み・裏の面の設定。 */
-    void pipeline(GlPipeline next, boolean exclusive) {
+    void pipeline(GlPipeline next) {
         PipelineDesc was = pipeline == null ? null : pipeline.desc, d = next.desc;
         pipeline = null; // 途中で失敗したら、次は全て設定し直す
         if (program != next.program) {
@@ -70,23 +72,23 @@ final class GlPassState {
             if (was == null || was.blend() != d.blend()) blend(d.blend());
             if (was == null || was.depthCompare() != d.depthCompare()) depth(d.depthCompare());
             if (was == null || was.depthWrite() != d.depthWrite()) gl.glDepthMask(d.depthWrite());
-            if (was == null || was.colorWrite() != d.colorWrite()) gl.glColorMask(d.colorWrite(), d.colorWrite(), d.colorWrite(), d.colorWrite());
+            if (was == null || was.colorWrite() != d.colorWrite()) zero.colorMask(d.colorWrite(), d.colorWrite(), d.colorWrite(), d.colorWrite());
             if (was == null || was.cullMode() != d.cullMode()) cull(d.cullMode());
         }
-        if (d.depthCompare() != null && (factor != wantedFactor || units != wantedUnits)) offset(exclusive);
+        if (d.depthCompare() != null && (factor != wantedFactor || units != wantedUnits)) offset();
         pipeline = next;
     }
 
     private void blend(BlendOp mode) {
         if (mode == BlendOp.NONE) {
-            gl.glDisable(GL_BLEND);
+            zero.blend(false);
             return;
         }
-        gl.glEnable(GL_BLEND);
+        zero.blend(true);
         switch (mode) {
-            case ADDITIVE -> gl.glBlendFuncSeparate(GL_ONE, GL_ONE, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-            case MULTIPLY -> gl.glBlendFuncSeparate(GL_DST_COLOR, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
-            default -> gl.glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+            case ADDITIVE -> zero.blendFunc(GL_ONE, GL_ONE, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+            case MULTIPLY -> zero.blendFunc(GL_DST_COLOR, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
+            default -> zero.blendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
         }
     }
 
@@ -109,8 +111,8 @@ final class GlPassState {
         }
     }
 
-    private void offset(boolean exclusive) {
-        host.saveOffset(exclusive);
+    private void offset() {
+        host.saveOffset();
         if (wantedFactor == 0f && wantedUnits == 0f) {
             gl.glDisable(GL_POLYGON_OFFSET_FILL);
         } else {
@@ -121,9 +123,9 @@ final class GlPassState {
         units = wantedUnits;
     }
 
-    void image(int unit, GlTexture image, boolean exclusive) {
+    void image(int unit, GlTexture image) {
         if ((knownImages & 1 << unit) != 0 && images[unit] == image) return;
-        host.saveUnit2D(unit, exclusive);
+        host.saveUnit2D(unit);
         gl.glActiveTexture(GL_TEXTURE0 + unit);
         moved = true;
         gl.glBindTexture(GL_TEXTURE_2D, image == null ? 0 : image.id);
@@ -131,9 +133,9 @@ final class GlPassState {
         knownImages |= 1 << unit;
     }
 
-    void record(int unit, GlBuffer buffer, ViewFormat format, int seg, boolean exclusive) {
+    void record(int unit, GlBuffer buffer, ViewFormat format, int seg) {
         if (records[unit] == buffer && formats[unit] == format) return;
-        host.saveUnitBuf(unit, exclusive);
+        host.saveUnitBuf(unit);
         moved = true;
         buffer.bindView(unit, format, seg);
         records[unit] = buffer;

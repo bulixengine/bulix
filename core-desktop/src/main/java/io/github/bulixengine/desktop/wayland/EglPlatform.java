@@ -100,11 +100,6 @@ final class EglPlatform implements GlPlatform {
     }
 
     @Override
-    public boolean hostManaged() {
-        return false;
-    }
-
-    @Override
     public void enter() {
         if (handles.currentContext() != context) makeCurrent();
     }

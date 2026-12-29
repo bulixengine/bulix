@@ -144,6 +144,7 @@ class PortabilityRatchetTest {
     private static final Set<String> GL_PACKAGE_IMPORTERS = Set.of(
             "core-lwjgl/src/main/java/io/github/bulixengine/lwjgl/GlfwGlPlatform.java",
             "core-lwjgl/src/main/java/io/github/bulixengine/lwjgl/GlfwWindow.java",
+            "core-lwjgl/src/main/java/io/github/bulixengine/lwjgl/HostContext.java", // M9-8: ホストのコンテキストを借りる口（GLFW を使わない）
             "core-lwjgl/src/main/java/io/github/bulixengine/lwjgl/LwjglGl.java",
             "core-lwjgl/src/main/java/io/github/bulixengine/lwjgl/LwjglGlApi.java",
             // M6c ③: FFM 版の GL の口（生成した呼び出しの部品の上）と、Win32 の窓の DC に作る WGL のコンテキストと GPU の描画先

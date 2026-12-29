@@ -33,7 +33,7 @@ public interface GpuDevice extends AutoCloseable {
 
     /**
      * 同じ組の装置が {@link #createImage} で作った（か、これで分け合った）、まだ閉じていない画像 {@code image} を、この装置で読むための物を返す
-     * （写さない。フレームの間に、パスの外で呼ぶ）。GPU の画像は、最後の 1 つを閉じ、それぞれの装置が読み終えた後に壊れる。
+     * （写さない。パスの外で呼ぶ。フレームの間でも外でもよい）。GPU の画像は、最後の 1 つを閉じ、それぞれの装置が読み終えた後に壊れる。
      */
     GpuTexture shareImage(GpuTexture image);
 

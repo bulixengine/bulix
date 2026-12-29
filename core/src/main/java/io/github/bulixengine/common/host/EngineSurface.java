@@ -513,15 +513,10 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     }
 
     private boolean paintOutput(RenderBackend b, DrawTarget target, RenderFrame f, ExcludedNodes exclude, double at) {
-        synchronized (renderLock) {
-            if (closed.get()) return false; // 待つ間に閉じた（出力の描画器はもう閉じた）
-            return in(() -> {
-                b.reclaim();
-                if (view.drawFrame(b, target, f, exclude, at, false) == null) return false;
-                open.waitForHostRead(b);
-                return true;
-            });
-        }
+        return life.draw(renderLock, this::close, () -> in(() -> {
+            b.reclaim();
+            return view.drawFrame(b, target, f, exclude, at, false) != null;
+        }));
     }
 
     /** 追加の出力の画素（引いた画像が揃うのを待つ。{@link #pixels} と同じ）。 */
@@ -558,20 +553,15 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
 
     /** ビューの描画器へ描き、描いたフレームの写しを公開する。描いたか。 */
     private boolean paint(RenderFrame f, double nowMs, boolean force, ExcludedNodes exclude) {
-        synchronized (renderLock) { // 描く間は閉じる側が描画器・画像・音の出口を閉じない（M6f-7H-1）
-            if (closed.get()) return false;
-            ViewResources r = open;
-            RenderBackend backend = r.backend();
-            return in(() -> {
-                backend.reclaim(); // 予算の求めがあれば、描く前に返す（描かないフレームでも。M9-2J）
-                if (f == null && !force && view.hidden()) return false; // 見えないビューは、フレームを指されたときだけ描く（M6f-12）
-                var p = view.drawFrame(backend, f, exclude, nowMs, force);
-                if (p == null) return false;
-                if (p.frame().number() > 0) frameReader.drawn(ViewFrameSnapshot.drawn(handles, p)); // 地の色だけのフレームは写さない（まだ確定していない）
-                r.waitForHostRead(backend);
-                return true;
-            });
-        }
+        return life.draw(renderLock, this::close, () -> in(() -> {
+            RenderBackend backend = open.backend();
+            backend.reclaim(); // 予算の求めがあれば、描く前に返す（描かないフレームでも。M9-2J）
+            if (f == null && !force && view.hidden()) return false; // 見えないビューは、フレームを指されたときだけ描く（M6f-12）
+            var p = view.drawFrame(backend, f, exclude, nowMs, force);
+            if (p == null) return false;
+            if (p.frame().number() > 0) frameReader.drawn(ViewFrameSnapshot.drawn(handles, p)); // 地の色だけのフレームは写さない（まだ確定していない）
+            return true;
+        }));
     }
 
     @Override

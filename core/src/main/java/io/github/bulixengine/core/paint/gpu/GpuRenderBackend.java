@@ -398,7 +398,6 @@ public final class GpuRenderBackend implements RenderBackend {
                     abandonFrame(e);
                     throw e;
                 }
-                host.publishFrame();
                 paintedClear = Integer.toUnsignedLong(clearPremul);
                 res.report();
             } finally {
@@ -550,7 +549,7 @@ public final class GpuRenderBackend implements RenderBackend {
         long key = ((long) sw << 32) | sh;
         if (!overlayTex.containsKey(key) && overlayTex.size() >= MAX_OVERLAYS) releaseOverlays(); // 保つ層の大きさが変わり続けても溜めない
         GpuTexture tex = overlayTex.computeIfAbsent(key, k -> overlays.create(TextureDesc.rgba8(sw, sh, false)));
-        ByteBuffer buf = ensureScratchRgba(bw * bh * 4);
+        ByteBuffer buf = uploadRgba(bw * bh * 4);
         IntBuffer ib = buf.asIntBuffer();
         int[] px = src.pixels();
         for (int y = 0; y < bh; y++) {
@@ -699,7 +698,13 @@ public final class GpuRenderBackend implements RenderBackend {
         }
     }
 
-    ByteBuffer ensureScratchRgba(int bytes) {
+    /** 送る画素 {@code bytes} バイトを書く場所。ホストの場所を借りる装置なら、命令を流すまで残る置き場を直に借りる（M9-8。写さない）。 */
+    ByteBuffer uploadRgba(int bytes) {
+        ByteBuffer staged = device instanceof LentDevice lent ? lent.staging(bytes) : null;
+        return staged != null ? staged : ensureScratchRgba(bytes);
+    }
+
+    private ByteBuffer ensureScratchRgba(int bytes) {
         if (scratchRgbaBuf == null || scratchRgbaBuf.capacity() < bytes) {
             scratchRgbaBuf = ByteBuffer.allocateDirect(Math.max(bytes, 4096)).order(ByteOrder.BIG_ENDIAN);
         }
@@ -773,7 +778,6 @@ public final class GpuRenderBackend implements RenderBackend {
     }
 
     public void finish() { host.finish(); }
-    public void waitForRender() { host.waitForRender(); }
     public void present() { host.present(mainTarget, width, height); }
     /** 描いている面（GPU の時間の問い合わせ・ホストのフェンスの待ち・窓の手番は面へ直に。M6f-7A）。 */
     public GpuSurface surface() { return host; }

@@ -9,7 +9,7 @@ import io.github.bulixengine.host.ScriptHost;
 import io.github.bulixengine.host.ViewFont;
 import io.github.bulixengine.host.ViewLifecycleListener;
 import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.HostGpu;
+import io.github.bulixengine.platform.gpu.HostGpu;
 import io.github.bulixengine.platform.media.AudioOutput;
 import java.nio.file.Path;
 import java.util.List;

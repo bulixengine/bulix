@@ -48,6 +48,7 @@ public final class GlDevice implements GpuDevice {
     public static final int DEFAULT_RING = 3;
 
     private final GlApi gl;
+    private final GlSlotZero zero;
     private final GpuCaps caps;
     private final int ringSize;
     /** この装置が作った物（GL の名前の持ち主）。 */
@@ -76,12 +77,15 @@ public final class GlDevice implements GpuDevice {
     public GlDevice(GlApi gl, boolean allowPersistent, int ringSize) {
         if (ringSize < 1) throw new IllegalArgumentException("ringSize: " + ringSize);
         this.gl = gl;
+        this.zero = new GlSlotZero(gl);
         this.ringSize = ringSize;
         boolean persistent = allowPersistent && supportsPersistentMapping(gl);
         boolean msaa = gl.version(3, 0) || gl.extension("GL_EXT_framebuffer_multisample");
         int maxSamples = msaa ? Math.max(1, gl.glGetInteger(GL_MAX_SAMPLES)) : 1;
         boolean gl43 = gl.version(4, 3);
-        this.caps = new GpuCaps(persistent, gl43, gl43, gl.version(3, 3) || gl.extension("GL_ARB_timer_query"),
+        // 時刻の桁が 0 のドライバ（macOS）では、時刻を尋ねても測れない
+        boolean timer = (gl.version(3, 3) || gl.extension("GL_ARB_timer_query")) && gl.glGetQueryi(GL_TIMESTAMP, GL_QUERY_COUNTER_BITS) > 0;
+        this.caps = new GpuCaps(persistent, gl43, gl43, timer,
                 gl.glGetInteger(GL_MAX_TEXTURE_SIZE), msaa && maxSamples > 1, maxSamples, false);
         this.fences = mine.own(new GlFences(gl));
         mine.own(this::leaveFrame);
@@ -290,11 +294,11 @@ public final class GlDevice implements GpuDevice {
         private final GlPassState set;
         private boolean done;
         /** パスの鋏（M3e-8。矩形が 2 つ以上なら描く命令を矩形ごとに繰り返す）。 */
-        final GlScissor scissor = new GlScissor(gl);
+        final GlScissor scissor = new GlScissor(gl, zero);
 
         PassImpl(Frame frame) {
             this.frame = frame;
-            this.set = new GlPassState(gl, frame.state);
+            this.set = new GlPassState(gl, zero, frame.state);
         }
 
         void reset() {
@@ -315,8 +319,8 @@ public final class GlDevice implements GpuDevice {
             if (need > 0 && (bindings.uniforms() == null || bindings.uniforms().remaining() < need)) {
                 throw new IllegalArgumentException("定数が足りない: " + sh.id() + " は " + need + " バイト");
             }
-            set.pipeline(pl, exclusiveContext);
-            for (int i = 0; i < sh.samplers().size(); i++) set.image(sh.firstTextureUnit() + i, (GlTexture) bindings.textures()[i], exclusiveContext);
+            set.pipeline(pl);
+            for (int i = 0; i < sh.samplers().size(); i++) set.image(sh.firstTextureUnit() + i, (GlTexture) bindings.textures()[i]);
             int seg = fences.current();
             for (int i = 0; i < bindings.records().length; i++) {
                 if (bindings.records()[i] instanceof GlBuffer buf) {
@@ -325,7 +329,7 @@ public final class GlDevice implements GpuDevice {
             }
             for (int i = 0; i < sh.records().size(); i++) {
                 RecordView v = sh.records().get(i);
-                set.record(v.unit(), (GlBuffer) bindings.records()[v.bufferIndex()], v.format(), seg, exclusiveContext);
+                set.record(v.unit(), (GlBuffer) bindings.records()[v.bufferIndex()], v.format(), seg);
             }
             set.unitsBound();
             if (need > 0) set.uniforms(bindings.uniforms(), need);
@@ -419,7 +423,7 @@ public final class GlDevice implements GpuDevice {
     // ------------------------------------------------------------------ フレーム
 
     private final class Frame implements GpuFrame {
-        final GlHostState state = new GlHostState(gl);
+        final GlHostState state = new GlHostState(gl, zero);
         private final PassImpl reusablePass = new PassImpl(this);
         boolean passOpen;
         boolean ended;
@@ -452,7 +456,7 @@ public final class GlDevice implements GpuDevice {
             GlScissor s = reusablePass.scissor;
             s.set(scissor, t.uw, t.uh); // 使う範囲の大きさの描画先として（M9-2H。範囲は先頭の行の側）
             gl.glBindFramebuffer(GL_FRAMEBUFFER, t.fbo(dt));
-            gl.glViewport(0, 0, t.uw, t.uh);
+            zero.viewport(0, 0, t.uw, t.uh);
             if (load == LoadOp.CLEAR) s.clear(clearArgb, dt != null, clearDepth);
             s.open();
             passOpen = true;
@@ -483,8 +487,8 @@ public final class GlDevice implements GpuDevice {
             GpuTexture.checkRegion(d, region[0], region[1], region[2], region[3]);
             gl.glBindFramebuffer(GL_READ_FRAMEBUFFER, s.fbo(null));
             gl.glBindFramebuffer(GL_DRAW_FRAMEBUFFER, d.fbo(null));
-            gl.glDisable(GL_SCISSOR_TEST);
-            gl.glColorMask(true, true, true, true);
+            zero.scissorTest(false);
+            zero.colorMask(true, true, true, true);
             int y0 = region[1], y1 = region[1] + region[3];
             gl.glBlitFramebuffer(region[0], y0, region[0] + region[2], y1, region[0], y0, region[0] + region[2], y1,
                     GL_COLOR_BUFFER_BIT, GL_NEAREST);

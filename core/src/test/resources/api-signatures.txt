@@ -1020,7 +1020,8 @@ public final record host.TextureHandle
     public host.TextureKind host.TextureHandle.kind()
     public long host.TextureHandle.handle()
 public final enum host.TextureKind
-    enum (OPENGL_TEXTURE, VULKAN_IMAGE)
+    enum (OPENGL_TEXTURE, VULKAN_IMAGE, HOST_TEXTURE)
+    public static final host.TextureKind host.TextureKind.HOST_TEXTURE
     public static final host.TextureKind host.TextureKind.OPENGL_TEXTURE
     public static final host.TextureKind host.TextureKind.VULKAN_IMAGE
     public static host.TextureKind host.TextureKind.valueOf(java.lang.String)
@@ -1082,7 +1083,7 @@ public static final class host.View$Builder
     public host.View$Builder host.View$Builder.font(java.lang.String,byte[])
     public host.View$Builder host.View$Builder.font(java.lang.String,java.nio.file.Path)
     public host.View$Builder host.View$Builder.gpu(platform.GpuApi)
-    public host.View$Builder host.View$Builder.hostDevice(platform.HostGpu)
+    public host.View$Builder host.View$Builder.hostDevice(platform.gpu.HostGpu)
     public host.View$Builder host.View$Builder.html(java.lang.String)
     public host.View$Builder host.View$Builder.i18n(java.util.function.Function<java.lang.String, java.lang.String>)
     public host.View$Builder host.View$Builder.images(extension.ImageSource)
@@ -1276,36 +1277,13 @@ public final record inspect.StageTime [試験中]
     public java.lang.String inspect.StageTime.stage()
     public long inspect.StageTime.count()
 public final enum platform.GpuApi
-    enum (AUTO, GL, VULKAN)
+    enum (AUTO, GL, VULKAN, HOST)
     public static final platform.GpuApi platform.GpuApi.AUTO
     public static final platform.GpuApi platform.GpuApi.GL
+    public static final platform.GpuApi platform.GpuApi.HOST
     public static final platform.GpuApi platform.GpuApi.VULKAN
     public static platform.GpuApi platform.GpuApi.valueOf(java.lang.String)
     public static platform.GpuApi[] platform.GpuApi.values()
-public abstract interface platform.HostGpu sealed permits platform.HostGpu$OpenGl, platform.HostGpu$Vulkan
-    public abstract platform.GpuApi platform.HostGpu.api()
-    public static platform.HostGpu platform.HostGpu.openGl(long)
-    public static platform.HostGpu platform.HostGpu.vulkan(long,long,long,int,long)
-public static final record platform.HostGpu$OpenGl implements platform.HostGpu
-    record (long window)
-    public final boolean platform.HostGpu$OpenGl.equals(java.lang.Object)
-    public final int platform.HostGpu$OpenGl.hashCode()
-    public final java.lang.String platform.HostGpu$OpenGl.toString()
-    public platform.GpuApi platform.HostGpu$OpenGl.api()
-    public platform.HostGpu$OpenGl(long)
-    public long platform.HostGpu$OpenGl.window()
-public static final record platform.HostGpu$Vulkan implements platform.HostGpu
-    record (long instance, long physicalDevice, long device, int queueFamily, long queue)
-    public final boolean platform.HostGpu$Vulkan.equals(java.lang.Object)
-    public final int platform.HostGpu$Vulkan.hashCode()
-    public final java.lang.String platform.HostGpu$Vulkan.toString()
-    public int platform.HostGpu$Vulkan.queueFamily()
-    public platform.GpuApi platform.HostGpu$Vulkan.api()
-    public platform.HostGpu$Vulkan(long,long,long,int,long)
-    public long platform.HostGpu$Vulkan.device()
-    public long platform.HostGpu$Vulkan.instance()
-    public long platform.HostGpu$Vulkan.physicalDevice()
-    public long platform.HostGpu$Vulkan.queue()
 public final class platform.OwnedResources implements java.lang.AutoCloseable
     public <T extends java.lang.AutoCloseable> T platform.OwnedResources.own(T)
     public boolean platform.OwnedResources.isClosed()
@@ -1388,9 +1366,7 @@ public abstract class platform.gpu.ForwardingGpuSurface implements platform.gpu.
     public void platform.gpu.ForwardingGpuSurface.onGpuTime(java.util.function.LongConsumer)
     public void platform.gpu.ForwardingGpuSurface.pollEvents()
     public void platform.gpu.ForwardingGpuSurface.present(platform.gpu.GpuTexture,int,int)
-    public void platform.gpu.ForwardingGpuSurface.publishFrame()
     public void platform.gpu.ForwardingGpuSurface.waitForHost(long)
-    public void platform.gpu.ForwardingGpuSurface.waitForRender()
 public final class platform.gpu.Glsl
     public static java.lang.String platform.gpu.Glsl.gl150(java.lang.String)
     public static java.lang.String platform.gpu.Glsl.vk450(java.lang.String)
@@ -1401,16 +1377,17 @@ public abstract interface platform.gpu.GpuBackendProvider [実装: 装置]
     public abstract platform.gpu.GpuContext platform.gpu.GpuBackendProvider.openContext()
     public abstract platform.gpu.GpuSurface platform.gpu.GpuBackendProvider.openSurface(platform.gpu.GpuBackendProvider$SurfaceRequest)
     public abstract java.lang.String platform.gpu.GpuBackendProvider.id()
+    public default boolean platform.gpu.GpuBackendProvider.availableOnHost()
 public static final record platform.gpu.GpuBackendProvider$SurfaceRequest
-    record (int pixelWidth, int pixelHeight, platform.HostGpu host, platform.gpu.GpuContext shared)
+    record (int pixelWidth, int pixelHeight, platform.gpu.HostGpu host, platform.gpu.GpuContext shared)
     public final boolean platform.gpu.GpuBackendProvider$SurfaceRequest.equals(java.lang.Object)
     public final int platform.gpu.GpuBackendProvider$SurfaceRequest.hashCode()
     public final java.lang.String platform.gpu.GpuBackendProvider$SurfaceRequest.toString()
     public int platform.gpu.GpuBackendProvider$SurfaceRequest.pixelHeight()
     public int platform.gpu.GpuBackendProvider$SurfaceRequest.pixelWidth()
-    public platform.HostGpu platform.gpu.GpuBackendProvider$SurfaceRequest.host()
-    public platform.gpu.GpuBackendProvider$SurfaceRequest(int,int,platform.HostGpu,platform.gpu.GpuContext)
+    public platform.gpu.GpuBackendProvider$SurfaceRequest(int,int,platform.gpu.HostGpu,platform.gpu.GpuContext)
     public platform.gpu.GpuContext platform.gpu.GpuBackendProvider$SurfaceRequest.shared()
+    public platform.gpu.HostGpu platform.gpu.GpuBackendProvider$SurfaceRequest.host()
 public final record platform.gpu.GpuBindings
     record (platform.gpu.GpuBuffer[] records, platform.gpu.GpuTexture[] textures, java.nio.ByteBuffer uniforms)
     public final boolean platform.gpu.GpuBindings.equals(java.lang.Object)
@@ -1496,9 +1473,7 @@ public abstract interface platform.gpu.GpuSurface extends java.lang.AutoCloseabl
     public default void platform.gpu.GpuSurface.onGpuTime(java.util.function.LongConsumer)
     public default void platform.gpu.GpuSurface.pollEvents()
     public default void platform.gpu.GpuSurface.present(platform.gpu.GpuTexture,int,int)
-    public default void platform.gpu.GpuSurface.publishFrame()
     public default void platform.gpu.GpuSurface.waitForHost(long)
-    public default void platform.gpu.GpuSurface.waitForRender()
 public abstract interface platform.gpu.GpuTexture extends java.lang.AutoCloseable [実装: 装置]
     public abstract int platform.gpu.GpuTexture.height()
     public abstract int platform.gpu.GpuTexture.width()
@@ -1514,6 +1489,44 @@ public abstract interface platform.gpu.GpuTexture extends java.lang.AutoCloseabl
     public static void platform.gpu.GpuTexture.checkRegion(platform.gpu.GpuTexture,int,int,int,int)
     public static void platform.gpu.GpuTexture.checkRegion(platform.gpu.GpuTexture,int,int,int,int,int)
     public static void platform.gpu.GpuTexture.checkUse(platform.gpu.GpuTexture,int,int)
+public abstract interface platform.gpu.HostGpu sealed permits platform.gpu.HostGpu$Device, platform.gpu.HostGpu$OpenGl, platform.gpu.HostGpu$Vulkan
+    public abstract platform.GpuApi platform.gpu.HostGpu.api()
+    public abstract platform.gpu.HostTurn platform.gpu.HostGpu.turn()
+    public static platform.gpu.HostGpu platform.gpu.HostGpu.device(platform.gpu.GpuDevice,platform.gpu.HostTurn)
+    public static platform.gpu.HostGpu platform.gpu.HostGpu.openGl(platform.gpu.HostTurn)
+    public static platform.gpu.HostGpu platform.gpu.HostGpu.vulkan(long,long,long,int,long,platform.gpu.HostTurn)
+public static final record platform.gpu.HostGpu$Device implements platform.gpu.HostGpu
+    record (platform.gpu.GpuDevice device, platform.gpu.HostTurn turn)
+    public final boolean platform.gpu.HostGpu$Device.equals(java.lang.Object)
+    public final int platform.gpu.HostGpu$Device.hashCode()
+    public final java.lang.String platform.gpu.HostGpu$Device.toString()
+    public platform.GpuApi platform.gpu.HostGpu$Device.api()
+    public platform.gpu.GpuDevice platform.gpu.HostGpu$Device.device()
+    public platform.gpu.HostGpu$Device(platform.gpu.GpuDevice,platform.gpu.HostTurn)
+    public platform.gpu.HostTurn platform.gpu.HostGpu$Device.turn()
+public static final record platform.gpu.HostGpu$OpenGl implements platform.gpu.HostGpu
+    record (platform.gpu.HostTurn turn)
+    public final boolean platform.gpu.HostGpu$OpenGl.equals(java.lang.Object)
+    public final int platform.gpu.HostGpu$OpenGl.hashCode()
+    public final java.lang.String platform.gpu.HostGpu$OpenGl.toString()
+    public platform.GpuApi platform.gpu.HostGpu$OpenGl.api()
+    public platform.gpu.HostGpu$OpenGl(platform.gpu.HostTurn)
+    public platform.gpu.HostTurn platform.gpu.HostGpu$OpenGl.turn()
+public static final record platform.gpu.HostGpu$Vulkan implements platform.gpu.HostGpu
+    record (long instance, long physicalDevice, long device, int queueFamily, long queue, platform.gpu.HostTurn turn)
+    public final boolean platform.gpu.HostGpu$Vulkan.equals(java.lang.Object)
+    public final int platform.gpu.HostGpu$Vulkan.hashCode()
+    public final java.lang.String platform.gpu.HostGpu$Vulkan.toString()
+    public int platform.gpu.HostGpu$Vulkan.queueFamily()
+    public platform.GpuApi platform.gpu.HostGpu$Vulkan.api()
+    public platform.gpu.HostGpu$Vulkan(long,long,long,int,long,platform.gpu.HostTurn)
+    public platform.gpu.HostTurn platform.gpu.HostGpu$Vulkan.turn()
+    public long platform.gpu.HostGpu$Vulkan.device()
+    public long platform.gpu.HostGpu$Vulkan.instance()
+    public long platform.gpu.HostGpu$Vulkan.physicalDevice()
+    public long platform.gpu.HostGpu$Vulkan.queue()
+public abstract interface platform.gpu.HostTurn [実装: 利用者]
+    public abstract void platform.gpu.HostTurn.run(java.lang.Runnable)
 public final enum platform.gpu.LoadOp
     enum (LOAD, CLEAR)
     public static final platform.gpu.LoadOp platform.gpu.LoadOp.CLEAR

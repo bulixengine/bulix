@@ -5,6 +5,8 @@ import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.ARBBufferStorage;
+import org.lwjgl.opengl.ARBClipControl;
+import org.lwjgl.opengl.ARBSamplerObjects;
 import org.lwjgl.opengl.ARBTimerQuery;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
@@ -16,12 +18,15 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL31;
 import org.lwjgl.opengl.GL32;
 import org.lwjgl.opengl.GL33;
+import org.lwjgl.opengl.GL40;
+import org.lwjgl.opengl.GL41;
 import org.lwjgl.opengl.GL44;
+import org.lwjgl.opengl.GL45;
 import org.lwjgl.opengl.GLCapabilities;
 
 /**
  * GL の口 {@link GlApi} の LWJGL 版（計画書 §3.8 M6c ③）。1 つのコンテキストの能力（{@link GLCapabilities}）に付き、関数は LWJGL の
- * スレッドの現在の能力で呼ぶ（そのコンテキストを現在にするのは {@link GlfwGlPlatform}・MOD のホスト）。
+ * スレッドの現在の能力で呼ぶ（そのコンテキストを現在にするのは {@link GlfwGlPlatform} か、番を渡すホスト）。
  */
 public final class LwjglGlApi implements GlApi {
     private final GLCapabilities caps;
@@ -65,6 +70,8 @@ public final class LwjglGlApi implements GlApi {
     public boolean extension(String name) {
         return switch (name) {
             case "GL_ARB_buffer_storage" -> caps.GL_ARB_buffer_storage;
+            case "GL_ARB_clip_control" -> caps.GL_ARB_clip_control;
+            case "GL_ARB_sampler_objects" -> caps.GL_ARB_sampler_objects;
             case "GL_ARB_timer_query" -> caps.GL_ARB_timer_query;
             case "GL_EXT_framebuffer_multisample" -> caps.GL_EXT_framebuffer_multisample;
             default -> throw new IllegalArgumentException("この口が問い合わせない拡張: " + name);
@@ -87,19 +94,37 @@ public final class LwjglGlApi implements GlApi {
         for (int i = 0; i < out.length; i++) out[i] = booleans.get(i) != 0;
     }
 
+    @Override public long glGetInteger64i(int target, int index) { return GL32.glGetInteger64i(target, index); }
+    @Override public void glEnablei(int cap, int index) { GL30.glEnablei(cap, index); }
+    @Override public void glDisablei(int cap, int index) { GL30.glDisablei(cap, index); }
     @Override public void glPixelStorei(int pname, int param) { GL11.glPixelStorei(pname, param); }
     @Override public void glViewport(int x, int y, int width, int height) { GL11.glViewport(x, y, width, height); }
     @Override public void glScissor(int x, int y, int width, int height) { GL11.glScissor(x, y, width, height); }
+    @Override public void glViewportIndexedf(int index, float x, float y, float width, float height) { GL41.glViewportIndexedf(index, x, y, width, height); }
+    @Override public void glScissorIndexed(int index, int x, int y, int width, int height) { GL41.glScissorIndexed(index, x, y, width, height); }
+    @Override public void glDepthRange(double near, double far) { GL11.glDepthRange(near, far); }
+    @Override public void glDepthRangeIndexed(int index, double near, double far) { GL41.glDepthRangeIndexed(index, near, far); }
+
+    @Override
+    public void glClipControl(int origin, int depth) {
+        if (caps.OpenGL45) GL45.glClipControl(origin, depth);
+        else ARBClipControl.glClipControl(origin, depth);
+    }
+
+    @Override public void glPolygonMode(int face, int mode) { GL11.glPolygonMode(face, mode); }
     @Override public void glClearColor(float r, float g, float b, float a) { GL11.glClearColor(r, g, b, a); }
     @Override public void glClearDepth(double depth) { GL11.glClearDepth(depth); }
     @Override public void glClear(int mask) { GL11.glClear(mask); }
-    @Override public void glColorMask(boolean r, boolean g, boolean b, boolean a) { GL11.glColorMask(r, g, b, a); }
+    @Override public void glColorMaski(int buffer, boolean r, boolean g, boolean b, boolean a) { GL30.glColorMaski(buffer, r, g, b, a); }
     @Override public void glDepthMask(boolean flag) { GL11.glDepthMask(flag); }
     @Override public void glDepthFunc(int func) { GL11.glDepthFunc(func); }
     @Override public void glCullFace(int mode) { GL11.glCullFace(mode); }
     @Override public void glFrontFace(int mode) { GL11.glFrontFace(mode); }
     @Override public void glPolygonOffset(float factor, float units) { GL11.glPolygonOffset(factor, units); }
     @Override public void glBlendFuncSeparate(int srcRgb, int dstRgb, int srcAlpha, int dstAlpha) { GL14.glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha); }
+    @Override public void glBlendFuncSeparatei(int buffer, int srcRgb, int dstRgb, int srcAlpha, int dstAlpha) { GL40.glBlendFuncSeparatei(buffer, srcRgb, dstRgb, srcAlpha, dstAlpha); }
+    @Override public void glBlendEquationSeparate(int rgb, int alpha) { GL20.glBlendEquationSeparate(rgb, alpha); }
+    @Override public void glBlendEquationSeparatei(int buffer, int rgb, int alpha) { GL40.glBlendEquationSeparatei(buffer, rgb, alpha); }
     @Override public void glFlush() { GL11.glFlush(); }
     @Override public void glFinish() { GL11.glFinish(); }
 
@@ -107,6 +132,13 @@ public final class LwjglGlApi implements GlApi {
     @Override public int glGenTextures() { return GL11.glGenTextures(); }
     @Override public void glDeleteTextures(int texture) { GL11.glDeleteTextures(texture); }
     @Override public void glBindTexture(int target, int texture) { GL11.glBindTexture(target, texture); }
+
+    @Override
+    public void glBindSampler(int unit, int sampler) {
+        if (caps.OpenGL33) GL33.glBindSampler(unit, sampler);
+        else ARBSamplerObjects.glBindSampler(unit, sampler);
+    }
+
     @Override public void glTexParameteri(int target, int pname, int param) { GL11.glTexParameteri(target, pname, param); }
 
     @Override
@@ -161,6 +193,7 @@ public final class LwjglGlApi implements GlApi {
     @Override public void glDeleteBuffers(int buffer) { GL15.glDeleteBuffers(buffer); }
     @Override public void glBindBuffer(int target, int buffer) { GL15.glBindBuffer(target, buffer); }
     @Override public void glBindBufferBase(int target, int index, int buffer) { GL30.glBindBufferBase(target, index, buffer); }
+    @Override public void glBindBufferRange(int target, int index, int buffer, long offset, long size) { GL30.glBindBufferRange(target, index, buffer, offset, size); }
     @Override public void glBufferData(int target, ByteBuffer data, int usage) { GL15.glBufferData(target, data, usage); }
     @Override public void glBufferData(int target, long size, int usage) { GL15.glBufferData(target, size, usage); }
     @Override public void glBufferSubData(int target, long offset, ByteBuffer data) { GL15.glBufferSubData(target, offset, data); }
@@ -229,8 +262,14 @@ public final class LwjglGlApi implements GlApi {
     @Override public void glDeleteSync(long sync) { GL32.glDeleteSync(sync); }
     @Override public int glGenQueries() { return GL15.glGenQueries(); }
     @Override public void glDeleteQueries(int query) { GL15.glDeleteQueries(query); }
-    @Override public void glBeginQuery(int target, int query) { GL15.glBeginQuery(target, query); }
-    @Override public void glEndQuery(int target) { GL15.glEndQuery(target); }
+    @Override public int glGetQueryi(int target, int pname) { return GL15.glGetQueryi(target, pname); }
+
+    @Override
+    public void glQueryCounter(int query, int target) {
+        if (caps.OpenGL33) GL33.glQueryCounter(query, target);
+        else ARBTimerQuery.glQueryCounter(query, target);
+    }
+
     @Override public int glGetQueryObjecti(int query, int pname) { return GL15.glGetQueryObjecti(query, pname); }
 
     @Override

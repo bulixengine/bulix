@@ -30,7 +30,7 @@ import org.jetbrains.annotations.ApiStatus;
  *
  * <p>{@link #close} は開いているビューを先に閉じてから作業スレッドを止める。どのスレッドから呼んでもよく（ビューの論理の側の仕事の中を除く）、
  * 閉じ終えた後の 2 度目からは何もしない。
- * エンジンを閉じた後は {@link #createView} できない。ホストが渡した GPU の装置（{@link io.github.bulixengine.platform.HostGpu}）は閉じない。</p>
+ * エンジンを閉じた後は {@link #createView} できない。ホストが渡した GPU の装置（{@link io.github.bulixengine.platform.gpu.HostGpu}）は閉じない。</p>
  */
 @ApiStatus.AvailableSince("2.0")
 public final class BulixEngine implements AutoCloseable {

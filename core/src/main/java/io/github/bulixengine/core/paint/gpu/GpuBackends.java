@@ -1,7 +1,8 @@
 package io.github.bulixengine.core.paint.gpu;
 
 import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.HostGpu;
+import io.github.bulixengine.platform.gpu.HostGpu;
+import io.github.bulixengine.platform.gpu.HostTurn;
 import io.github.bulixengine.platform.gpu.GpuBackendProvider;
 import io.github.bulixengine.platform.gpu.GpuContext;
 import io.github.bulixengine.platform.gpu.GpuSurface;
@@ -10,6 +11,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.ServiceLoader;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * クラスパスにある装置の実装（{@link GpuBackendProvider}）から面を開き、その上にエンジンの描画器 {@link GpuRenderBackend} を載せる
@@ -44,12 +47,21 @@ public final class GpuBackends {
 
     /** {@code api}（{@code null} か {@link GpuApi#AUTO} は優先度順）の使える最初の実装。無ければ {@link IllegalStateException}。 */
     public static GpuBackendProvider providerFor(GpuApi api) {
+        return first(api, GpuBackendProvider::available);
+    }
+
+    /** ホストの場所（{@code api} の文脈・装置）を借りて描ける最初の実装。無ければ {@link IllegalStateException}。 */
+    public static GpuBackendProvider providerOnHost(GpuApi api) {
+        return first(api, GpuBackendProvider::availableOnHost);
+    }
+
+    private static GpuBackendProvider first(GpuApi api, Predicate<GpuBackendProvider> usable) {
         GpuApi want = api == GpuApi.AUTO ? null : api;
         boolean any = false;
         for (GpuBackendProvider p : providers()) {
             if (want != null && p.api() != want) continue;
             any = true;
-            if (p.available()) return p;
+            if (usable.test(p)) return p;
         }
         throw missing(want, any);
     }
@@ -84,11 +96,22 @@ public final class GpuBackends {
         return new GpuRenderBackend(surface, cssW, cssH, devicePixelRatio);
     }
 
-    /** 実装 {@code provider} の面（{@code host}・{@code shared} は {@link GpuBackendProvider.SurfaceRequest} と同じ）に描画器を載せる。 */
+    /** 実装 {@code provider} の面（{@code host}・{@code shared} は {@link GpuBackendProvider.SurfaceRequest} と同じ）に描画器を載せる。{@code host} は GL か Vulkan。 */
     public static GpuRenderBackend open(GpuBackendProvider provider, int cssW, int cssH, float devicePixelRatio, HostGpu host, GpuContext shared) {
         if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
         var request = new GpuBackendProvider.SurfaceRequest(px(cssW, devicePixelRatio), px(cssH, devicePixelRatio), host, shared);
-        return renderer(provider.openSurface(request), cssW, cssH, devicePixelRatio);
+        // ホストの場所を借りる面は、作るところからホストの番の中（M9-8）
+        return renderer(host == null ? provider.openSurface(request) : lent(host.turn(), () -> provider.openSurface(request)), cssW, cssH, devicePixelRatio);
+    }
+
+    /** ホストが渡した装置 {@code host} の上の描画器（GL・Vulkan の実装を使わない。装置はホストが閉じる）。 */
+    public static GpuRenderBackend open(HostGpu.Device host, int cssW, int cssH, float devicePixelRatio) {
+        return renderer(lent(host.turn(), () -> host::device), cssW, cssH, devicePixelRatio);
+    }
+
+    /** {@code opener} が作る面を、ホストの番 {@code turn} の中だけで使う面にする（{@code opener} も番の中で呼ぶ。M9-8）。 */
+    public static GpuSurface lent(HostTurn turn, Supplier<? extends GpuSurface> opener) {
+        return LentSurface.open(turn, opener);
     }
 
     /** {@code api} の実装で、自前の文脈の窓の無い描画器を作る（試験・計測・PNG の書き出し）。 */

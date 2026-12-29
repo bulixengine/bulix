@@ -53,8 +53,6 @@ class PlatformContractTest {
         f.onGpuTime(ns -> {});
         f.beginTiming();
         f.endTiming();
-        f.publishFrame();
-        f.waitForRender();
         f.waitForHost(7L);
         f.finish();
         f.present(null, 1, 1);

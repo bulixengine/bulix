@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.HostGpu;
+import io.github.bulixengine.platform.gpu.HostGpu;
 import io.github.bulixengine.host.TextureHandle;
 import io.github.bulixengine.host.TextureKind;
 import io.github.bulixengine.host.View;
@@ -32,7 +32,7 @@ class VkHostDeviceTest {
     }
 
     private static HostGpu hostGpu(VkContext c) {
-        return HostGpu.vulkan(c.instanceHandle(), c.physicalDeviceHandle(), c.deviceHandle(), c.queueFamily(), c.queueHandle());
+        return HostGpu.vulkan(c.instanceHandle(), c.physicalDeviceHandle(), c.deviceHandle(), c.queueFamily(), c.queueHandle(), Runnable::run);
     }
 
     private static int[] capture(View.Builder b, int[] size) {

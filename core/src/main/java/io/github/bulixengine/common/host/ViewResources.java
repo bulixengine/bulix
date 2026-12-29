@@ -16,8 +16,7 @@ import io.github.bulixengine.host.TextureHandle;
 import io.github.bulixengine.host.TextureKind;
 import io.github.bulixengine.internal.ViewSpec;
 import io.github.bulixengine.common.view.LogicLoop;
-import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.HostGpu;
+import io.github.bulixengine.platform.gpu.HostGpu;
 import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.GpuBackendProvider;
 import org.jetbrains.annotations.Nullable;
@@ -58,8 +57,8 @@ final class ViewResources implements ViewOutputs.Backends {
     private final GpuBackendProvider[] gpuProvider = new GpuBackendProvider[1];
     /** 描画器の資源を数える予算（M9-2J。エンジンの予算）。大きさを変えて作り直した描画器も同じ予算で数える。 */
     private final ResourcePool budget;
-    /** ホストの GL の文脈と共有して描くか（描き終えたら、ホストの文脈が結果を読めるよう GPU の側で待たせる。M6f-7B）。 */
-    private final boolean onHostGl;
+    /** ホストの GPU で描くなら、その渡し方。 */
+    @Nullable private final HostGpu hostGpu;
     private volatile RenderBackend backend;
 
     /**
@@ -101,7 +100,7 @@ final class ViewResources implements ViewOutputs.Backends {
         this.context = context;
         this.sink = s.sink();
         this.budget = engine.pool();
-        this.onHostGl = s.hostGpu() instanceof HostGpu.OpenGl;
+        this.hostGpu = s.hostGpu();
         FontResolver fonts = HostFonts.over(ViewSetup.fonts(s, webFonts), extensions.fonts(), errors); // 拡張の字形をホストが描く書体（M6f-7F）
         // ビューの DPR はビューが持ち（M6a-6。@media (resolution)・srcset）、描画器の大きさもビューの値から決める
         this.host = new StandaloneHost(null, s.width(), s.height(), s.devicePixelRatio(), fonts,
@@ -157,16 +156,14 @@ final class ViewResources implements ViewOutputs.Backends {
     /** 描画器 {@code b} の色のテクスチャ（{@code width × height} 画素。GPU でなければ空。ビューと追加の出力の 1 つの経路）。 */
     @Override
     public Optional<TextureHandle> texture(RenderBackend b, int width, int height) {
-        GpuBackendProvider p = gpuProvider[0];
-        if (p == null) return Optional.empty();
-        TextureKind kind = p.api() == GpuApi.GL ? TextureKind.OPENGL_TEXTURE : TextureKind.VULKAN_IMAGE;
-        return Optional.of(new TextureHandle(kind, ((GpuRenderBackend) b).colorTexture(), width, height));
-    }
-
-    /** ホストの GL の文脈と共有するなら、戻った後にホストの文脈が色のテクスチャを読めるよう GPU の側で描き終えるのを待たせる（M6f-7B）。 */
-    void waitForHostRead(RenderBackend b) {
-        // CPU は止めない。Vulkan はホストと同じキューに出すので、ホストが後から出す命令は順に読む
-        if (onHostGl && b instanceof GpuRenderBackend g) g.waitForRender();
+        if (!(b instanceof GpuRenderBackend gpu)) return Optional.empty();
+        TextureKind kind = switch (hostGpu != null ? hostGpu.api() : gpuProvider[0].api()) {
+            case GL -> TextureKind.OPENGL_TEXTURE;
+            case VULKAN -> TextureKind.VULKAN_IMAGE;
+            case HOST -> TextureKind.HOST_TEXTURE;
+            case AUTO -> throw new IllegalStateException("描く API が決まっていない");
+        };
+        return Optional.of(new TextureHandle(kind, gpu.colorTexture(), width, height));
     }
 
     /** 描画の側が使う物を閉じる（ビューの描画の錠の中で。音の出口を 2 本のスレッドから同時に呼ばない）。 */

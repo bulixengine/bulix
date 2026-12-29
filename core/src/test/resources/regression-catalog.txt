@@ -897,3 +897,5 @@ M9-9E | ContainerStyleSweepTest#aChangeOfTheContainerReachesEveryChunk,WritingMo
 M9-9E | WritingModeRootReuseTest#sidewaysTextInsideVerticalTextKeepsItsOrientation | vertical-rl の中の sideways-rl の箱の字が正立した（逆は寝た）: 書字方向の根かを、書字方向でなく座標の写し方の違いで決めていた（不具合 58）
 M9-9E | WritingModeRootReuseTest#aPositionedReplacedBoxIsMeasuredInTheFlowOfItsContainingBlock | 包含ブロックの書字方向だけが変わると、位置指定の置換要素（canvas・img）に前の軸で測った幅が残った: 内在サイズの鍵が、流れの外の箱の測る軸を持たなかった（不具合 59）
 M9-9E | WritingModeRootReuseTest#aGeneratedBoxHasItsOwnWritingMode,WritingModeRootReuseTest#aPositionedGeneratedBoxIsMeasuredInTheFlowOfItsContainingBlock | 疑似要素に宣言した writing-mode が効かず、位置指定の疑似要素には前の軸で測った幅が残った: 疑似要素を書字方向の根にしていなかった（不具合 60）
+M9-8 | HostDeviceViewTest#aPainterMayCloseItsView | 描く途中で呼ばれた描き手が自分のビューを閉じると、描いている描画器の描画先を先に解放し、GPU の描画が例外で終わった（自前の装置でも同じ）: 描いているスレッドからの close が、描き終わりを待たずに解放していた（不具合 61）
+M9-8 | HostStateTest#aCoreContextInAnyStateGivesTheSamePixels,HostStateTest#aCompatibilityContextInAnyStateGivesTheSamePixels,GlHostTurnTest#everyGlCallIsInsideTheTurnAndLeavesTheHostState | ホストの GL の文脈で直に描くと、ホストの残した画素を送る位置・サンプラー・混ぜ方の式・ステンシルなどで絵が変わり、番号つきの状態が元へ戻らない: 専用の文脈でだけ使う前提の状態の表だった（不具合 62）

@@ -13,24 +13,26 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * GL の面（窓の面と、ホストと共有する面）を作る・使う・閉じる間の全ての GL と窓の口の呼び出しを 1 つずつ失敗させる（M6a-14）。どの位置で失敗しても、
+ * GL の面（窓の面・根のコンテキストと共有する面・ホストのコンテキストを借りる面）を作る・使う・閉じる間の全ての GL と窓の口の呼び出しを 1 つずつ失敗させる（M6a-14）。どの位置で失敗しても、
  * 残る物 0・コンテキストの状態の差 0・コンテキストを閉じた回数 1 で、ホストのコンテキストが現在に戻る。
  */
 class GlSurfaceFailureInjectionTest {
     /** 窓の口の偽物: 今のコンテキストと閉じた回数を数え、呼び出しを {@link FaultyGl} と同じ番号で失敗させる。 */
     private static final class Platform implements GlPlatform {
         final FaultyGl gl;
-        final boolean shared;
+        /** 窓が無く、出るときに前のコンテキストへ戻るか。ホストのコンテキストを借りているか（それも窓は無い）。 */
+        final boolean shared, borrowed;
         boolean current = true;
         int closes, swaps;
 
-        Platform(FaultyGl gl, boolean shared) {
+        Platform(FaultyGl gl, boolean shared, boolean borrowed) {
             this.gl = gl;
             this.shared = shared;
+            this.borrowed = borrowed;
         }
 
         @Override public GlApi gl() { return gl.api; }
-        @Override public boolean hostManaged() { return shared; }
+        @Override public boolean borrowed() { return borrowed; }
         @Override public void enter() { gl.step("enter", true, () -> current = true); } // 投げたら切り替わっていない
         @Override public void exit() { gl.step("exit", false, () -> current = !shared); }
         @Override public void framebufferSize(int[] out) { gl.step("framebufferSize", false, () -> out[0] = out[1] = 8); }
@@ -65,12 +67,10 @@ class GlSurfaceFailureInjectionTest {
                     f.end();
                 }
                 s.endTiming();
-                s.publishFrame();
             } finally {
                 s.exit();
             }
             s.waitForHost(5);
-            s.waitForRender();
             if (!platform.shared) s.present(color, 8, 8);
         }
         s.finish();
@@ -78,12 +78,14 @@ class GlSurfaceFailureInjectionTest {
         s.close();
     }
 
-    @Test void everyCallOfAWindowSurfaceMayFail() { failEveryCall(false); }
+    @Test void everyCallOfAWindowSurfaceMayFail() { failEveryCall(false, false); }
 
-    @Test void everyCallOfASharedSurfaceMayFail() { failEveryCall(true); }
+    @Test void everyCallOfASharedSurfaceMayFail() { failEveryCall(true, false); }
 
-    private void failEveryCall(boolean shared) {
-        Platform whole = new Platform(new FaultyGl(true, false), shared);
+    @Test void everyCallOnTheHostContextMayFail() { failEveryCall(true, true); }
+
+    private void failEveryCall(boolean shared, boolean borrowed) {
+        Platform whole = new Platform(new FaultyGl(true, borrowed), shared, borrowed);
         life(whole);
         check(whole, "失敗なし");
         assertEquals(shared ? 0 : 3, whole.swaps);
@@ -91,7 +93,7 @@ class GlSurfaceFailureInjectionTest {
 
         List<String> wrong = new ArrayList<>();
         for (int at = 1; at <= whole.gl.calls; at++) {
-            Platform p = new Platform(new FaultyGl(true, false), shared);
+            Platform p = new Platform(new FaultyGl(true, borrowed), shared, borrowed);
             p.gl.failAt = at;
             surface = null;
             closing = false;
@@ -120,7 +122,6 @@ class GlSurfaceFailureInjectionTest {
     private static void check(Platform p, String when) {
         p.gl.assertNothingLeft(when);
         assertEquals(1, p.closes, when + ": コンテキストを閉じた回数");
-        p.gl.state.remove("vertexArray"); // 面の頂点の配列は、消すまで結んだまま
         p.gl.assertHostState(when);
     }
 }

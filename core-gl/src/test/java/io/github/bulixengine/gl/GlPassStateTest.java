@@ -81,7 +81,7 @@ class GlPassStateTest {
 
         now = new TreeMap<>(gl.counts);
         draw(p, glow, with(image));
-        assertEquals(Map.of("glDrawElementsInstanced", 1, "glEnable", 1, "glBlendFuncSeparate", 1, "glDepthMask", 1), since(now), "重ね方だけが違う");
+        assertEquals(Map.of("glDrawElementsInstanced", 1, "glEnablei", 1, "glBlendFuncSeparatei", 1, "glDepthMask", 1), since(now), "重ね方だけが違う");
 
         now = new TreeMap<>(gl.counts);
         draw(p, glow, with(color));

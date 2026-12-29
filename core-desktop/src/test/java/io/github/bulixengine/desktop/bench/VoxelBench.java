@@ -8,7 +8,7 @@ import io.github.bulixengine.host.OfficialExtensions;
 import io.github.bulixengine.host.ResourceUsage;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.HostGpu;
+import io.github.bulixengine.platform.gpu.HostGpu;
 import java.lang.management.BufferPoolMXBean;
 import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
@@ -99,7 +99,7 @@ public final class VoxelBench {
         });
         View.Builder b = BulixEngine.html(Files.readString(Path.of("core/demo/resources/voxel/voxel.html"))).size(w, h).manualTime().workerThread()
                 .target(BulixEngine.Target.GPU).gpu(api).extension(OfficialExtensions.scene3d());
-        if (window != 0) b.hostDevice(HostGpu.openGl(window));
+        if (window != 0) b.hostDevice(HostGpu.openGl(Runnable::run)); // 計測のスレッドは、ホストの窓のコンテキストを現在にしたまま
         long me = Thread.currentThread().threadId();
         try (View v = b.build()) {
             VoxelGame[] game = new VoxelGame[1];

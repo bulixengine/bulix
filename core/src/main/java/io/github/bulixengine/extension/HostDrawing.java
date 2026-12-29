@@ -19,22 +19,22 @@ public sealed interface HostDrawing permits HostDrawing.Pixels, HostDrawing.Text
     /**
      * ホストが持つ GPU のテクスチャ。GPU の描画器だけが貼り、CPU の描画器では何も描かない。
      * <ul>
-     *   <li><b>GL</b>: テクスチャの名前（ビューの文脈と物を分け合う文脈のもの）。名前になりえない値は、描くフレームが
+     *   <li><b>GL</b>: テクスチャの名前（{@code HostGpu} で渡したホストの文脈か、それと物を分け合う文脈のもの）。名前になりえない値は、描くフレームが
      *       {@link IllegalArgumentException} を投げる。</li>
      *   <li><b>Vulkan</b>: ビューと同じ {@code VkDevice} の {@code VkImage}（{@code VK_FORMAT_R8G8B8A8_UNORM}・
      *       {@code VK_IMAGE_USAGE_SAMPLED_BIT}・1 枚・1 段・標本 1）。{@code VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL} の配置で渡す
      *       （エンジンは配置を変えない）。持ち手が正しいかは確かめられない。</li>
      * </ul>
-     * 同じエンジンの、同じ API の別のビューの {@code View#texture()} の持ち手も、そのまま渡せる。テクスチャは GPU がこのフレームを描き終えるまで
-     * 貸したままにし、上書き・解放しない（Vulkan なら、{@code View#render}・{@code frame} から戻った後に同じキューへ出したフェンスが済むまで）。
+     * 同じエンジンの、同じ API の別のビューの {@code View#texture()} の持ち手も、そのまま渡せる。エンジンは描き手を全て呼び終えてからまとめて読むので、
+     * 同じフレームのほかの要素のために同じテクスチャを上書きせず、要素ごとに分ける。GPU がこのフレームを描き終えるまで貸したままにし、上書き・解放しない（Vulkan なら、{@code View#render}・{@code frame} から戻った後に同じキューへ出したフェンスが済むまで）。
      */
     static HostDrawing texture(long handle, int width, int height) {
         return new Texture(handle, width, height, 0L, false);
     }
 
     /**
-     * {@link #texture(long, int, int)} と同じく、ホストが自分の描画の文脈でこのフレームに描いたテクスチャを貼る。エンジンはテクスチャを
-     * 読む前に GPU の側で同期 {@code fence}（GL は {@code glFenceSync} の {@code GLsync}）を待つ（CPU は止めない）。同期はホストが持ち、
+     * {@link #texture(long, int, int)} と同じく、ホストが<b>別の文脈</b>（物を分け合うもの）でこのフレームに描いたテクスチャを貼る。
+     * {@code HostGpu} で渡した文脈の中で描いたなら、命令は出した順に動くので同期は要らない（0）。エンジンはテクスチャを読む前に GPU の側で同期 {@code fence}（GL は {@code glFenceSync} の {@code GLsync}）を待つ（CPU は止めない）。同期はホストが持ち、
      * このフレームの {@code View#render}・{@code frame} から戻った後に消してよい（エンジンは次のフレームでは待たない）。Vulkan はホストと同じ
      * キューに出すので同期は要らない（0）。
      */

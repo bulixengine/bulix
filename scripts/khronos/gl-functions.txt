@@ -6,24 +6,36 @@ glGetStringi
 # 状態
 glEnable
 glDisable
+glEnablei
+glDisablei
 glIsEnabled
 glGetIntegerv
 glGetIntegeri_v
+glGetInteger64i_v
 glGetFloatv
 glGetBooleanv
 glPixelStorei
 glViewport
 glScissor
+glViewportIndexedf
+glScissorIndexed
+glDepthRange
+glDepthRangeIndexed
+glClipControl
+glPolygonMode
 glClearColor
 glClearDepth
 glClear
-glColorMask
+glColorMaski
 glDepthMask
 glDepthFunc
 glCullFace
 glFrontFace
 glPolygonOffset
 glBlendFuncSeparate
+glBlendFuncSeparatei
+glBlendEquationSeparate
+glBlendEquationSeparatei
 glFlush
 glFinish
 # テクスチャ
@@ -31,6 +43,7 @@ glActiveTexture
 glGenTextures
 glDeleteTextures
 glBindTexture
+glBindSampler
 glTexParameteri
 glTexImage2D
 glTexSubImage2D
@@ -54,6 +67,7 @@ glGenBuffers
 glDeleteBuffers
 glBindBuffer
 glBindBufferBase
+glBindBufferRange
 glBufferData
 glBufferSubData
 glGetBufferSubData
@@ -96,7 +110,7 @@ glWaitSync
 glDeleteSync
 glGenQueries
 glDeleteQueries
-glBeginQuery
-glEndQuery
+glGetQueryiv
+glQueryCounter
 glGetQueryObjectiv
 glGetQueryObjecti64v

@@ -1,14 +1,14 @@
 package io.github.bulixengine.vulkan;
 
 import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.HostGpu;
+import io.github.bulixengine.platform.gpu.HostGpu;
 import io.github.bulixengine.platform.gpu.GpuBackendProvider;
 import io.github.bulixengine.platform.gpu.GpuContext;
 import io.github.bulixengine.platform.gpu.GpuSurface;
 
 /**
  * Vulkan 1.3（FFM）の {@link GpuBackendProvider}（{@code META-INF/services} に登録）。エンジンの文脈は窓なしの {@link VkContext} で、
- * 面はそれを共有するか、ホストの装置を借りるか、自前の文脈を持つ（M6f-4C・M6f-7A: 面だけを作り、描画器はエンジンが組む）。
+ * 面はそれを共有するか、ホストの装置を番の中だけ借りるか（M9-8）、自前の文脈を持つ（M6f-4C・M6f-7A: 面だけを作り、描画器はエンジンが組む）。
  */
 public final class VkBackendProvider implements GpuBackendProvider {
     @Override public String id() { return "vulkan"; }

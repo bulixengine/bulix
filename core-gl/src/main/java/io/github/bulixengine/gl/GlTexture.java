@@ -94,8 +94,10 @@ final class GlTexture implements GpuTexture {
     private int texture(boolean linear) {
         int internal = internalFormat();
         int prev = gl.glGetInteger(GL_TEXTURE_BINDING_2D);
+        int source = gl.glGetInteger(GL_PIXEL_UNPACK_BUFFER_BINDING); // 中身なしで作るのに、ホストが結んだバッファの中身を読ませない（M9-8）
         int tex = GlNames.texture(gl, names);
         try {
+            if (source != 0) gl.glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
             gl.glBindTexture(GL_TEXTURE_2D, tex);
             for (int k = 0; k < levels; k++) {
                 gl.glTexImage2D(GL_TEXTURE_2D, k, internal, Math.max(1, w >> k), Math.max(1, h >> k), 0, pixelFormat(),
@@ -108,7 +110,10 @@ final class GlTexture implements GpuTexture {
             gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
             gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         } finally {
-            gl.glBindTexture(GL_TEXTURE_2D, prev);
+            OwnedResources undo = new OwnedResources();
+            undo.own(() -> gl.glBindTexture(GL_TEXTURE_2D, prev));
+            if (source != 0) undo.own(() -> gl.glBindBuffer(GL_PIXEL_UNPACK_BUFFER, source));
+            undo.close();
         }
         return tex;
     }

@@ -168,7 +168,7 @@ final class GpuCanvasImages {
     private ByteBuffer rgba(Pixmap pm) {
         int[] src = pm.pixels();
         int bytes = pm.width() * pm.height() * 4;
-        ByteBuffer buf = gpu.ensureScratchRgba(bytes);
+        ByteBuffer buf = gpu.uploadRgba(bytes);
         IntBuffer ib = buf.asIntBuffer();
         for (int p : src) ib.put(Integer.rotateLeft(p, 8));
         return buf.limit(bytes).position(0);

@@ -54,7 +54,7 @@ class PackageCycleRatchetTest {
             "InspectableView.java");
 
     /** 橋が名指してよい公開の面。 */
-    static final Set<String> BRIDGE_SEES = Set.of("host", "inspect", "web", "extension", "platform", "platform.media");
+    static final Set<String> BRIDGE_SEES = Set.of("host", "inspect", "web", "extension", "platform", "platform.gpu", "platform.media");
 
     /** パッケージの依存グラフ（パッケージ → 参照先のパッケージ。本体にあるパッケージだけ。橋から出る辺を除く）。 */
     static Map<String, Set<String>> graph() throws IOException {

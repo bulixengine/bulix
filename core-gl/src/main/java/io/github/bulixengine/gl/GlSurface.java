@@ -9,18 +9,18 @@ import io.github.bulixengine.platform.gpu.GpuSurface;
 
 /**
  * GL のコンテキスト（{@link GlPlatform}）の上の {@link GpuSurface}: {@link GlDevice} の所有・コンテキストの切り替え・
- * 表示（blit + swap）・ホストとの共有のフェンス・GPU の時間の問い合わせだけを担う。描く命令の組み立ては
+ * 表示（blit + swap）・GPU の時間の問い合わせだけを担う。描く命令の組み立ては
  * エンジンの描画器が持つ（M6f-7A: 描画器はエンジンが面の上に組む）。GL は口 {@link GlApi} だけで呼ぶ（計画書 §3.8 M6c ③）。
  *
  * <p>受け取ったコンテキストの持ち主になる（作る途中で失敗したときも消す）。GL の物は {@link #drawn} が持ち、コンテキストを現在にして逆順に消して
  * から、コンテキストを消す。どれかが投げても残りを消す（M6a-14）。</p>
  */
 public final class GlSurface implements GpuSurface {
+    /** 測っている途中のフレームの数（1 つにつき、始まりと終わりの 2 つの時刻の問い合わせ）。 */
     private static final int GPU_QUERY_RING = 4;
 
     private final GlPlatform platform;
     private final GlApi gl;
-    private final boolean hostManaged;
     /** コンテキストと、その中の物（{@link #drawn} を消す手順）。 */
     private final OwnedResources mine = new OwnedResources();
     /** このコンテキストの GL の物（コンテキストを現在にして消す）。 */
@@ -34,7 +34,6 @@ public final class GlSurface implements GpuSurface {
     private int gpuQueryNext;
     private boolean gpuQueryOpen;
     private volatile double lastGpuMs = -1;
-    private long renderFence;
 
     /** GPU の実行時間を知らせる先（ビューの段の計測器。M6f-4C・M6f-7A）。 */
     private volatile java.util.function.LongConsumer gpuTime = ns -> { };
@@ -51,15 +50,10 @@ public final class GlSurface implements GpuSurface {
         mine.own(this::closeDrawn);
         try {
             this.gl = platform.gl();
-            this.hostManaged = platform.hostManaged();
             try {
-                if (hostManaged) drawn.own(gl::glFinish); // 最後に、消した命令をホストの側から見えるようにする
-                drawn.own(this::dropRenderFence);
-                gl.glBindVertexArray(GlNames.vertexArray(gl, drawn));
                 this.device = drawn.own(new GlDevice(gl));
                 this.device.shareGroup(platform.shareGroup());
-                this.device.setExclusiveContext(true); // 自前のコンテキスト（ホストの文脈とは別。ホスト共有時も enter/exit で切り替える）
-                if (hostManaged) gl.glFinish();
+                this.device.setExclusiveContext(!platform.borrowed());
             } finally {
                 exit();
             }
@@ -77,12 +71,6 @@ public final class GlSurface implements GpuSurface {
         } finally {
             exit();
         }
-    }
-
-    private void dropRenderFence() {
-        long fence = renderFence;
-        renderFence = 0;
-        if (fence != 0) gl.glDeleteSync(fence);
     }
 
     @Override
@@ -104,13 +92,13 @@ public final class GlSurface implements GpuSurface {
 
     @Override
     public boolean enableGpuTiming() {
-        if (mine.isClosed() || !(gl.version(3, 3) || gl.extension("GL_ARB_timer_query"))) return false;
+        if (mine.isClosed() || !device.caps().timestampQuery()) return false;
         if (gpuQueries != null) return true;
         enter();
         OwnedResources made = new OwnedResources();
         try {
-            int[] queries = new int[GPU_QUERY_RING];
-            for (int i = 0; i < GPU_QUERY_RING; i++) queries[i] = GlNames.query(gl, made);
+            int[] queries = new int[2 * GPU_QUERY_RING];
+            for (int i = 0; i < queries.length; i++) queries[i] = GlNames.query(gl, made);
             drawn.own(made);
             gpuQueries = queries; // 全て作れてから使う
         } catch (RuntimeException | Error e) {
@@ -127,11 +115,22 @@ public final class GlSurface implements GpuSurface {
         return lastGpuMs;
     }
 
+    /** 終わった測りを読む。ホストが問い合わせの結果の行き先（{@code GL_QUERY_BUFFER}）を結んでいれば、読む間だけ外す。 */
     private void gpuCollect() {
+        int sink = gl.version(4, 4) ? gl.glGetInteger(GL_QUERY_BUFFER_BINDING) : 0;
+        try {
+            if (sink != 0) gl.glBindBuffer(GL_QUERY_BUFFER, 0);
+            readTimes();
+        } finally {
+            if (sink != 0) gl.glBindBuffer(GL_QUERY_BUFFER, sink);
+        }
+    }
+
+    private void readTimes() {
         for (int i = 0; i < GPU_QUERY_RING; i++) {
             if (!gpuQueryPending[i]) continue;
-            if (gl.glGetQueryObjecti(gpuQueries[i], GL_QUERY_RESULT_AVAILABLE) == GL_FALSE) continue;
-            long ns = gl.glGetQueryObjecti64(gpuQueries[i], GL_QUERY_RESULT);
+            if (gl.glGetQueryObjecti(gpuQueries[2 * i + 1], GL_QUERY_RESULT_AVAILABLE) == GL_FALSE) continue;
+            long ns = gl.glGetQueryObjecti64(gpuQueries[2 * i + 1], GL_QUERY_RESULT) - gl.glGetQueryObjecti64(gpuQueries[2 * i], GL_QUERY_RESULT);
             gpuQueryPending[i] = false;
             lastGpuMs = ns / 1e6;
             gpuTime.accept(ns);
@@ -144,39 +143,21 @@ public final class GlSurface implements GpuSurface {
         gpuCollect();
         if (gpuQueryPending[gpuQueryNext]) return;
         gpuQueryOpen = true;
-        gl.glBeginQuery(GL_TIME_ELAPSED, gpuQueries[gpuQueryNext]);
+        gl.glQueryCounter(gpuQueries[2 * gpuQueryNext], GL_TIMESTAMP); // 始まりと終わりの時刻: ホストが自分の区間（GL_TIME_ELAPSED）を測っている中でも置ける
     }
 
     @Override
     public void endTiming() {
         if (!gpuQueryOpen) return;
         gpuQueryOpen = false;
-        gl.glEndQuery(GL_TIME_ELAPSED);
+        gl.glQueryCounter(gpuQueries[2 * gpuQueryNext + 1], GL_TIMESTAMP);
         gpuQueryPending[gpuQueryNext] = true;
         gpuQueryNext = (gpuQueryNext + 1) % GPU_QUERY_RING;
     }
 
     @Override
-    public void publishFrame() {
-        if (!hostManaged) return;
-        dropRenderFence();
-        if (!gl.version(3, 2)) {
-            gl.glFinish();
-            return;
-        }
-        renderFence = gl.glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-        gl.glFlush();
-    }
-
-    @Override
-    public void waitForRender() {
-        if (mine.isClosed() || renderFence == 0) return;
-        gl.glWaitSync(renderFence, 0, GL_TIMEOUT_IGNORED);
-    }
-
-    @Override
     public void waitForHost(long fence) {
-        if (mine.isClosed() || fence == 0L || !gl.version(3, 2)) return;
+        if (mine.isClosed() || fence == 0L) return;
         enter();
         try {
             gl.glWaitSync(fence, 0, GL_TIMEOUT_IGNORED);
@@ -198,10 +179,9 @@ public final class GlSurface implements GpuSurface {
 
     @Override
     public void present(GpuTexture colorTarget, int width, int height) {
-        if (hostManaged) throw new IllegalStateException("共有コンテキストには表示するウィンドウが無い");
         enter();
         try {
-            platform.framebufferSize(framebufferSize);
+            platform.framebufferSize(framebufferSize); // 表示する窓が無ければ、ここで投げる
             if (blitFbo == 0) blitFbo = GlNames.framebuffer(gl, drawn);
             int texId = (int) device.nativeHandle(colorTarget);
             // 自前の窓のコンテキストなので、フレームの外の状態はいつも同じ（窓の描画先・鋏なし・混ぜない）: 問い合わせずに使い、そこへ戻す

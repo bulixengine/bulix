@@ -12,11 +12,13 @@ import io.github.bulixengine.platform.gpu.GpuFrame;
  */
 final class GlScissor {
     private final GlApi gl;
+    private final GlSlotZero zero;
     private final int[] rects = new int[4 * GpuFrame.MAX_SCISSOR_RECTS];
     private int count;
 
-    GlScissor(GlApi gl) {
+    GlScissor(GlApi gl, GlSlotZero zero) {
         this.gl = gl;
+        this.zero = zero;
     }
 
     /** 描画先 {@code w}×{@code h} へのパスの鋏 {@code scissor}（null = 全面）を確かめて持つ（{@link GpuFrame#scissorRects}）。 */
@@ -35,8 +37,8 @@ final class GlScissor {
 
     /** 鋏の矩形ごとに色（{@code depth} なら深度も）を消す。{@code clearArgb} は事前乗算の ARGB。 */
     void clear(int clearArgb, boolean depth, float clearDepth) {
-        gl.glEnable(GL_SCISSOR_TEST);
-        gl.glColorMask(true, true, true, true);
+        zero.scissorTest(true);
+        zero.colorMask(true, true, true, true);
         gl.glClearColor(((clearArgb >> 16) & 0xFF) / 255f, ((clearArgb >> 8) & 0xFF) / 255f,
                 (clearArgb & 0xFF) / 255f, ((clearArgb >>> 24) & 0xFF) / 255f);
         if (depth) {
@@ -54,7 +56,7 @@ final class GlScissor {
 
     /** パスを開くときの鋏（最初の矩形）。 */
     void open() {
-        gl.glEnable(GL_SCISSOR_TEST);
+        zero.scissorTest(true);
         scissor(0);
     }
 
@@ -65,6 +67,6 @@ final class GlScissor {
 
     private void scissor(int k) {
         int o = 4 * k;
-        gl.glScissor(rects[o], rects[o + 1], rects[o + 2], rects[o + 3]); // 描画先の行は上から（M9-2G）
+        zero.scissor(rects[o], rects[o + 1], rects[o + 2], rects[o + 3]); // 描画先の行は上から（M9-2G）
     }
 }

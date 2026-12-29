@@ -1,4 +1,6 @@
 package io.github.bulixengine.gl;
+import io.github.bulixengine.platform.gpu.HostGpu;
+import io.github.bulixengine.platform.gpu.HostTurn;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
@@ -17,16 +19,20 @@ import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GLCapabilities;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * ホスト（Minecraft など）のコンテキストと共有する {@link GpuRenderBackend#sharedWith} の契約を確かめる。
+ * ホスト（Minecraft など）のコンテキストの中で描くビュー（M9-8。{@link HostGpu#openGl}）を、実物の GL で確かめる。
  * ホストは「GLFW を自分で初期化し、自分のコンテキストを現在にしている」アプリを模した別の GL バックエンドで代用する。
  */
-class SharedContextBackendTest {
+class HostContextTest {
 
+    /** この試験のスレッドは、いつもホストの描画スレッド。 */
+    private static final HostTurn TURN = Runnable::run;
     private static GpuRenderBackend host;
     private static String unavailable;
 
@@ -60,8 +66,8 @@ class SharedContextBackendTest {
     }
 
     /**
-     * 公開の {@code View} をホストの GL の文脈の上に作ると、{@code render} から戻った時点でホストの文脈が色のテクスチャを読める（エンジンが
-     * GPU の側で描き終えるのを待たせる。ホストは待ちの口を呼ばない。M6f-7B の GPU の同期の契約）。
+     * 公開の {@code View} をホストの GL の文脈の上に作ると、{@code render} から戻った時点でホストの文脈が色のテクスチャを読める（同じ文脈の命令は
+     * 出した順に動くので、待つ口は要らない）。
      */
     @Test
     void aPublicViewOnTheHostContextIsReadableAsSoonAsRenderReturns() {
@@ -69,7 +75,7 @@ class SharedContextBackendTest {
         GLCapabilities hostCaps = makeHostCurrent();
         try (io.github.bulixengine.host.View v = io.github.bulixengine.host.BulixEngine.html(HTML).size(8, 16).manualTime()
                 .target(io.github.bulixengine.host.BulixEngine.Target.GPU)
-                .hostDevice(io.github.bulixengine.platform.HostGpu.openGl(host.surface().windowHandle())).build()) {
+                .hostDevice(HostGpu.openGl(TURN)).build()) {
             v.stepLogic(0);
             assertTrue(v.render(v.frames().committed().orElseThrow(), 0));
             assertEquals(host.surface().windowHandle(), GLFW.glfwGetCurrentContext(), "描画後もホストのコンテキストが現在");
@@ -138,7 +144,7 @@ class SharedContextBackendTest {
 
     private static io.github.bulixengine.host.View hostView(String html) {
         return io.github.bulixengine.host.BulixEngine.html(html).size(64, 64).manualTime().target(io.github.bulixengine.host.BulixEngine.Target.GPU)
-                .hostDevice(io.github.bulixengine.platform.HostGpu.openGl(host.surface().windowHandle())).build();
+                .hostDevice(HostGpu.openGl(TURN)).build();
     }
 
     private static int[] level(io.github.bulixengine.host.View v, int level) {
@@ -165,8 +171,7 @@ class SharedContextBackendTest {
             assertEquals(8, shared.textureWidth());
             assertEquals(16, shared.textureHeight());
 
-            // ホストのコンテキストから共有テクスチャを直接読む（GL の向き＝下端が先頭）
-            shared.waitForRender();
+            // ホストのコンテキストからテクスチャを直接読む（GL の向き＝下端が先頭）
             int[] raw = new int[8 * 16];
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, (int) shared.colorTexture());
             GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, raw);
@@ -214,7 +219,7 @@ class SharedContextBackendTest {
         GpuRenderBackend b = onHost(8, 8, 1f);
         try {
             SoftwareRendering.renderHtml(HTML, 8, 8, 10_000L, b);
-            // ホスト側のバインドは、共有バックエンドの影響を受けない（コンテキストごとに状態が別）
+            // ホスト側のバインドは、同じコンテキストで描いても元のまま
             assertEquals(hostFbo, GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING));
             assertEquals(hostTex, GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D));
         } finally {
@@ -227,15 +232,13 @@ class SharedContextBackendTest {
     }
 
     @Test
-    void waitForRenderIsSafeAndPixelsAreCompleteWithoutGlFinish() {
+    void pixelsAreCompleteInEveryFrameWithoutWaiting() {
         requireGl();
         makeHostCurrent();
         GpuRenderBackend b = onHost(8, 16, 1f);
         try {
-            b.waitForRender(); // 未描画でも無害
-            for (int i = 0; i < 20; i++) { // 毎フレームのフェンス入れ替えでリークや不整合が出ない
+            for (int i = 0; i < 20; i++) {
                 SoftwareRendering.renderHtml(HTML, 8, 16, 10_000L, b);
-                b.waitForRender();
                 int[] raw = new int[8 * 16];
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, (int) b.colorTexture());
                 GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, raw);
@@ -246,12 +249,23 @@ class SharedContextBackendTest {
         } finally {
             b.close();
         }
-        b.waitForRender(); // close 後も無害
     }
 
-    /** ホストの GL の窓と文脈を共有する描画器（{@code View.Builder#hostDevice} と同じ経路。ホストの装置は壊さない）。 */
+    /** ホストの GL の文脈の中で描く描画器（{@code View.Builder#hostDevice} と同じ経路。ホストの装置は壊さない）。 */
     private static GpuRenderBackend onHost(int cssW, int cssH, float dpr) {
-        io.github.bulixengine.platform.HostGpu h = io.github.bulixengine.platform.HostGpu.openGl(host.surface().windowHandle());
-        return GpuBackends.open(GpuBackends.providerFor(h.api()), cssW, cssH, dpr, h, null);
+        HostGpu h = HostGpu.openGl(TURN);
+        return GpuBackends.open(GpuBackends.providerOnHost(h.api()), cssW, cssH, dpr, h, null);
+    }
+
+    /** ホストの文脈を借りる口は GLFW に触らない（文脈を作った道具を問わない）。コンパイルしたクラスに GLFW の名前が無いことで見る。 */
+    @Test
+    void theBorrowedContextNeverTouchesGlfw() throws java.io.IOException {
+        for (String name : new String[]{"HostContext", "LwjglGlApi"}) {
+            try (java.io.InputStream in = io.github.bulixengine.lwjgl.LwjglGl.class.getResourceAsStream(name + ".class")) {
+                assertNotNull(in, name);
+                String bytes = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.ISO_8859_1);
+                assertFalse(bytes.contains("lwjgl/glfw") || bytes.contains("Glfw"), name + " が GLFW に触る");
+            }
+        }
     }
 }

@@ -10,5 +10,7 @@ public enum GpuApi {
     /** OpenGL 3.2 Core（{@code core-gl}）。 */
     GL,
     /** Vulkan 1.1（{@code core-vulkan}）。 */
-    VULKAN
+    VULKAN,
+    /** ホストが渡した装置（{@link HostGpu#device}）。{@code hostDevice} に添えるときだけ選べる。 */
+    HOST
 }

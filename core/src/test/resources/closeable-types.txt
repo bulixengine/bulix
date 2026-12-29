@@ -78,6 +78,7 @@ Scene3DRenderer, Scene3DRenderer.ViewTarget, Scene3DGeometry, Scene3DShadow, Sce
 # ---- GPU の装置（契約と、契約の記録用の実装）
 GpuDevice, GpuContext, GpuBuffer, GpuTexture, GpuPipeline | EngineDevices（GpuContext）・描画器（GpuDevice と、その上の物） | 装置の上の物 → 装置 → 文脈 | 作ると投げる | GlFailureInjectionTest#everyCallMayFailWhenTheDeviceClosesEverything, VkFailureInjectionTest#everyCallMayFailWhenTheDeviceClosesEverything
 GpuSurface, ForwardingGpuSurface | 窓の描画先（描画器が先に閉じてもよい） | 窓の面の上の物 → 面 | 何もしない | GlSurfaceFailureInjectionTest#everyCallOfAWindowSurfaceMayFail, VkFailureInjectionTest#everyCallOfAWindowMayFail
+LentSurface, LentDevice, LentDevice.Buffer, LentDevice.Texture, LentDevice.Pipeline | 組み込みのビューの描画器（包んだ装置と面を持つ。ホストの渡した装置なら、閉じるのは作った物だけ） | 物 → 包んだ面（消す仕事はホストの番へ渡し、終わりを待たない。断られたら GPU を呼ばない） | 何もしない | HostTurnTest#everyGpuCallIsInsideTheTurn, GpuRendererFailureInjectionTest#everyCallOfFlatDrawingOnTheHostMayFail, HostDeviceViewTest#aViewClosesFromAnotherThreadWithoutWaitingForTheTurn
 RecordingGpuDevice, RecordingGpuDevice.Buffer, RecordingGpuDevice.Texture, RecordingGpuDevice.Pipeline | 描画器を GPU なしで見る試験 | 残りの物を数える | 閉じた物を使うと投げる | GpuWorkLayersTest#aDeviceThatStopsCreatingTexturesLeavesNoLeakOrDoubleClose
 #
 # ---- OpenGL
@@ -85,7 +86,8 @@ GlPlatform | GlDevice か GlSurface | コンテキスト | 何もしない | GlF
 GlDevice | 描画器か GlSurface | 物の逆順 → ホストの結び付けを戻す → 使い終わりの合図（消した名前の使い終わりは GL の実装が待つ） | 作ると投げる | GlFailureInjectionTest#everyCallMayFailWhenTheDeviceClosesEverything, GlFailureInjectionTest#oneFailedDeleteDoesNotKeepTheRest
 GlBuffer, GlTexture, GlFences | GlDevice | 自分の名前 | 何もしない | GlFailureInjectionTest#everyCallMayFailWhenEachThingIsClosedFirst, GlFailureInjectionTest#everyCallMayFailWithPersistentBuffersClosedFirst
 GlPipeline | GlDevice | 自分の分を数えから外し、最後の 1 つならプログラムの名前 | 何もしない | GlPassStateTest#pipelinesOfOneShaderShareTheProgram, GlFailureInjectionTest#everyCallMayFailWhenEachThingIsClosedFirst
-GlSurface | 窓の描画先 | 装置とその上の物 → 描き終わりの合図 → コンテキスト | 何もしない | GlSurfaceFailureInjectionTest#everyCallOfAWindowSurfaceMayFail, GlSurfaceFailureInjectionTest#everyCallOfASharedSurfaceMayFail
+GlSurface | 窓の描画先か LentSurface | 装置とその上の物 → コンテキスト（借りたものは消さない） | 何もしない | GlSurfaceFailureInjectionTest#everyCallOfAWindowSurfaceMayFail, GlSurfaceFailureInjectionTest#everyCallOfASharedSurfaceMayFail
+HostContext | GlSurface | 閉じる物は無い（コンテキストはホストの物） | 何もしない | HostContextTest#closingTheSharedBackendDoesNotTerminateGlfwOrBreakTheHost, HostStateTest#aHostWithoutLwjglCapabilitiesIsServed
 GlRootDevice | EngineDevices | 隠した窓とコンテキスト | 作ると投げる | GlfwFailureInjectionTest#everyCallOfTheRootMayFail
 GlfwGlPlatform | GlDevice か GlRootDevice | 前のコンテキストへ戻す → 窓 → GLFW の使用を 1 つ返す | 何もしない | GlfwFailureInjectionTest#everyCallOfOwnContextsMayFail, GlfwFailureInjectionTest#everyCallOfASharedContextMayFail
 #

@@ -31,7 +31,7 @@ final class GlRootDevice implements GpuContext {
         }
     }
 
-    /** 共有の根の窓（描画器が {@link LwjglGl#sharedWith} へ渡す）。 */
+    /** 共有の根の窓（描画器が {@link LwjglGl#sharedWith} で共有する）。 */
     long window() {
         return root.windowHandle();
     }

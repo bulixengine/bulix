@@ -4,7 +4,7 @@ import io.github.bulixengine.common.view.EngineView;
 import io.github.bulixengine.common.document.SheetLoader;
 import io.github.bulixengine.internal.ViewSpec;
 import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.HostGpu;
+import io.github.bulixengine.platform.gpu.HostGpu;
 import io.github.bulixengine.extension.ImageSource;
 import io.github.bulixengine.extension.EncodedImage;
 import io.github.bulixengine.extension.HostImage;
@@ -171,8 +171,9 @@ final class ViewSetup {
     }
 
     /**
-     * 描画先の作り方。GPU なら、ホストの装置があればその上に、無ければエンジンの装置（{@code engine.devices()}。ビューの間で分け合う。M6f-4C）
-     * の上に作る。作った実装を {@code gpuProvider[0]} に覚え、作り直すときも同じ実装を使う。
+     * 描画先の作り方。GPU なら、GPU へ命令する者（{@link HostGpu} の表）を 1 つ選ぶ: ホストが渡した装置、ホストの場所を借りる GL・Vulkan の実装、
+     * 何も渡されなければエンジンの装置（{@code engine.devices()}。ビューの間で分け合う。M6f-4C）。ホストの場所で描けないときに自前の装置へは逃げない。
+     * 使った実装を {@code gpuProvider[0]} に覚え、作り直すときも同じ実装を使う。
      */
     static BackendFactory backends(ViewSpec s, FontResolver fonts, ImageProvider images, GpuBackendProvider[] gpuProvider,
                                    EngineResources engine) {
@@ -184,20 +185,18 @@ final class ViewSetup {
                 GpuApi api = s.gpuApi() == GpuApi.AUTO ? null : s.gpuApi();
                 if (host != null) {
                     // ホストのデバイスは API が決まっている。AUTO ならそれに合わせ、食い違う指定は黙って別 API へ逃がさず断る
-                    if (api == null) api = host.api();
-                    else if (api != host.api()) {
+                    if (api != null && api != host.api()) {
                         throw new IllegalStateException("hostDevice(" + host.api() + ") と gpu(" + api + ") が食い違っている");
                     }
-                }
-                final GpuApi chosen = api;
-                if (host != null) {
+                    if (host instanceof HostGpu.Device d) yield (cw, ch, r) -> gpu(GpuBackends.open(d, cw, ch, r), fonts, images, engine.textures());
                     yield (cw, ch, r) -> {
-                        if (gpuProvider[0] == null) gpuProvider[0] = GpuBackends.providerFor(host.api());
+                        if (gpuProvider[0] == null) gpuProvider[0] = GpuBackends.providerOnHost(host.api());
                         return gpu(GpuBackends.open(gpuProvider[0], cw, ch, r, host, null), fonts, images, engine.textures());
                     };
                 }
+                if (api == GpuApi.HOST) throw new IllegalStateException("gpu(HOST) は hostDevice(HostGpu.device(...)) と一緒に使う");
                 yield (cw, ch, r) -> {
-                    GpuBackends.Opened d = engine.devices().device(chosen); // 最初の GPU のビューが開き、後のビューは同じ装置を使う
+                    GpuBackends.Opened d = engine.devices().device(api); // 最初の GPU のビューが開き、後のビューは同じ装置を使う
                     gpuProvider[0] = d.provider();
                     return gpu(GpuBackends.open(d.provider(), cw, ch, r, null, d.context()), fonts, images, engine.textures());
                 };

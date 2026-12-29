@@ -88,11 +88,6 @@ public final class VkSurfaceHost implements GpuSurface {
     }
 
     @Override
-    public void waitForRender() {
-        device.waitIdle();
-    }
-
-    @Override
     public void finish() {
         device.waitIdle();
     }

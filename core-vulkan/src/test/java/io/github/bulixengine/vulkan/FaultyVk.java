@@ -139,6 +139,7 @@ final class FaultyVk implements VkProcs {
     private static final Set<String> VOID = Set.of("vkUpdateDescriptorSets", "vkUnmapMemory", "vkFreeMemory");
 
     private Integer on(String name, Object[] a) {
+        faults.watch.accept(name);
         boolean result = !name.startsWith("vkCmd") && !name.startsWith("vkDestroy") && !VOID.contains(name)
                 && !name.endsWith("Requirements") && !name.endsWith("Properties") && !name.equals("vkGetDeviceQueue") || name.startsWith("vkEnumerate");
         if (result && faults.fails(name)) {

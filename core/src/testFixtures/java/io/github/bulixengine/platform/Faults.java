@@ -23,6 +23,8 @@ public final class Faults {
 
     /** 投げる呼び出しの番号（1 から。0 なら投げない）と、今までに数えた呼び出し。 */
     public int failAt, calls;
+    /** 呼び出しのたびに名前を受け取る見張り（番の外の呼び出しを数える）。 */
+    public java.util.function.Consumer<String> watch = c -> { };
     /** 投げた呼び出し（まだ投げていなければ null）。 */
     public String failed;
     /** 作った物 → 消した回数。 */
@@ -32,6 +34,7 @@ public final class Faults {
 
     /** 結果の番号で失敗を知らせる口（Vulkan・OS の関数）の呼び出し 1 つ: 番が来たら真（呼ばれた側は、何もせずに失敗の番号を返す）。 */
     public boolean fails(String call) {
+        watch.accept(call);
         boolean fails = ++calls == failAt;
         if (fails) failed = call;
         return fails;

@@ -4,7 +4,7 @@ import io.github.bulixengine.extension.ImageSource;
 import io.github.bulixengine.internal.EnginePlatform;
 import io.github.bulixengine.internal.ViewSpec;
 import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.HostGpu;
+import io.github.bulixengine.platform.gpu.HostGpu;
 import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.web.Window;
 import java.io.IOException;
@@ -292,7 +292,8 @@ public interface View extends AutoCloseable {
      * 書体・論理のスレッドの解放 → 戻る。戻った後に通知は来ない。描画の側の仕事（{@link #frame}・{@link #render}）と通知
      * （{@link ViewLifecycleListener#onFrame}）が動いていれば、それが終わってから解放する。</p>
      *
-     * <p>{@link ViewLifecycleListener#onFrame}・{@link ViewLifecycleListener#onResized} の中から閉じてもよい（残りの購読へは届かない）。
+     * <p>{@link ViewLifecycleListener#onFrame}・{@link ViewLifecycleListener#onResized} の中から閉じてもよい（残りの購読へは届かない）。描く途中で
+     * 呼ばれるホストのコード（要素の描き手・{@code HostFont#draw}・画像の出所）の中から閉じてもよく、解放はそのフレームを描き終えてから行う。
      * そのとき別のスレッドがもう閉じている最中なら、待たずに戻る（解放は閉じる側が続ける）。</p>
      *
      * <p>論理の側の仕事が終わるのを待つ時間に上限は無い。待つ間にこのスレッドが割り込まれたら、資源を解放せずに
@@ -380,9 +381,10 @@ public interface View extends AutoCloseable {
         }
 
         /**
-         * ホストが持つ GPU デバイス（GL のウィンドウ／Vulkan のデバイスとキュー）の上に描く。結果は {@link View#texture()}
-         * でコピーなしに受け取れる。{@link BulixEngine.Target#GPU} で使い、{@link #gpu} が {@link GpuApi#AUTO} なら {@code host.api()} の実装が
-         * 選ばれる。{@link #gpu} がホストの API と食い違えば {@link #build} が {@link IllegalStateException} にする。ホストの装置はエンジンが閉じない。
+         * ホストが持つ GPU（GL の文脈・Vulkan の装置とキュー・ホストの描画エンジンの上の装置。{@link HostGpu}）で描く。結果は
+         * {@link View#texture()} でコピーなしに受け取れる。{@link BulixEngine.Target#GPU} で使い、{@link #gpu} が {@link GpuApi#AUTO} なら
+         * {@code host.api()} の実装が選ばれる。{@link #gpu} がホストの API と食い違えば {@link #build} が {@link IllegalStateException} にする。
+         * {@link #build} もホストの描画スレッドから呼ぶ。ホストの文脈・装置はエンジンが閉じない。
          */
         public Builder hostDevice(HostGpu host) {
             this.hostGpu = java.util.Objects.requireNonNull(host, "host");

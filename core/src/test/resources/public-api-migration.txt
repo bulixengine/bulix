@@ -7,7 +7,8 @@
 host.BulixEngine | host | M6f-2 | 済み（M6f-2）: host の BulixEngine。builder() の作業スレッド・総予算・動画の復号の口をエンジンが持ち、createView() でビューを作る。html(html).build() はビューを閉じると専用のエンジンも閉じる。GPU のビューはエンジンが持つ 1 つの装置を分け合い、エンジンは子のビューを閉じた後に装置を壊す（M6f-4C） | ViewOwnershipTest
 host.BulixEngine$Target | host | M6f-2 | 済み（M6f-2）: host のビューの描画先（SOFTWARE・GPU）。別名 GPU_OFFSCREEN は消し、GPU の API は View.Builder#gpu（platform の GpuApi）で選ぶ | GpuModulesTest
 platform.GpuApi | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の API の種類（旧 api.GpuApi。View.Builder#gpu と装置の実装が使う。core の重複した GpuApiKind を消した） | HostGpuTest
-platform.HostGpu | platform | M6f-7A | 済み（M6f-7A）: platform のホストの装置（旧 api.HostGpu。ホストが渡した装置をエンジンは破棄しない。内部の写し HostDevice を消し、実装の面の求めへそのまま渡す） | HostGpuTest
+platform.gpu.HostGpu | platform | M9-8 | 済み（M9-8 で platform から platform.gpu へ。ホストの番 HostTurn を持ち、ホストの作った装置も渡せる）: platform のホストの装置（旧 api.HostGpu。ホストが渡した装置をエンジンは破棄しない。内部の写し HostDevice を消し、実装の面の求めへそのまま渡す） | HostGpuTest
+platform.gpu.HostTurn | platform | M9-8 | 済み（M9-8）: ホストが GPU を使わせる番（HostGpu の全ての形が持つ） | HostGpuTest
 platform.OwnedResources | platform | M6a-10 | 済み（M6a-10）: 持ち主が決まった資源を、作った順と逆に 1 度だけ閉じる入れ物（1 つの失敗で残りを止めない。途中で失敗した組み立ての後始末にも使う）。エンジンと、装置・窓の系を実装する側が共通に使う | OwnedResourcesTest
 platform.gpu.BlendOp | platform | P6f | 済み（P6f）: platform の GPU の、描く色を既にある色へ合わせる式 | RecordingGpuDeviceTest
 platform.gpu.BufferDesc | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のバッファの記述（旧 core.kernel.gpu.rhi。描画の命令の層 RHI を装置の契約として出した） | RecordingGpuDeviceTest

@@ -136,19 +136,36 @@ public final class FfmGlApi implements GlApi {
         });
     }
 
+    @Override
+    public long glGetInteger64i(int target, int index) {
+        f.glGetInteger64i_v(target, index, scratch.address());
+        return scratch.get(JAVA_LONG, 0);
+    }
+
+    @Override public void glEnablei(int cap, int index) { f.glEnablei(cap, index); }
+    @Override public void glDisablei(int cap, int index) { f.glDisablei(cap, index); }
     @Override public void glPixelStorei(int pname, int param) { f.glPixelStorei(pname, param); }
     @Override public void glViewport(int x, int y, int width, int height) { f.glViewport(x, y, width, height); }
     @Override public void glScissor(int x, int y, int width, int height) { f.glScissor(x, y, width, height); }
+    @Override public void glViewportIndexedf(int index, float x, float y, float width, float height) { f.glViewportIndexedf(index, x, y, width, height); }
+    @Override public void glScissorIndexed(int index, int x, int y, int width, int height) { f.glScissorIndexed(index, x, y, width, height); }
+    @Override public void glDepthRange(double near, double far) { f.glDepthRange(near, far); }
+    @Override public void glDepthRangeIndexed(int index, double near, double far) { f.glDepthRangeIndexed(index, near, far); }
+    @Override public void glClipControl(int origin, int depth) { f.glClipControl(origin, depth); }
+    @Override public void glPolygonMode(int face, int mode) { f.glPolygonMode(face, mode); }
     @Override public void glClearColor(float r, float g, float b, float a) { f.glClearColor(r, g, b, a); }
     @Override public void glClearDepth(double depth) { f.glClearDepth(depth); }
     @Override public void glClear(int mask) { f.glClear(mask); }
-    @Override public void glColorMask(boolean r, boolean g, boolean b, boolean a) { f.glColorMask(bool(r), bool(g), bool(b), bool(a)); }
+    @Override public void glColorMaski(int buffer, boolean r, boolean g, boolean b, boolean a) { f.glColorMaski(buffer, bool(r), bool(g), bool(b), bool(a)); }
     @Override public void glDepthMask(boolean flag) { f.glDepthMask(bool(flag)); }
     @Override public void glDepthFunc(int func) { f.glDepthFunc(func); }
     @Override public void glCullFace(int mode) { f.glCullFace(mode); }
     @Override public void glFrontFace(int mode) { f.glFrontFace(mode); }
     @Override public void glPolygonOffset(float factor, float units) { f.glPolygonOffset(factor, units); }
     @Override public void glBlendFuncSeparate(int srcRgb, int dstRgb, int srcAlpha, int dstAlpha) { f.glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha); }
+    @Override public void glBlendFuncSeparatei(int buffer, int srcRgb, int dstRgb, int srcAlpha, int dstAlpha) { f.glBlendFuncSeparatei(buffer, srcRgb, dstRgb, srcAlpha, dstAlpha); }
+    @Override public void glBlendEquationSeparate(int rgb, int alpha) { f.glBlendEquationSeparate(rgb, alpha); }
+    @Override public void glBlendEquationSeparatei(int buffer, int rgb, int alpha) { f.glBlendEquationSeparatei(buffer, rgb, alpha); }
     @Override public void glFlush() { f.glFlush(); }
     @Override public void glFinish() { f.glFinish(); }
 
@@ -179,6 +196,7 @@ public final class FfmGlApi implements GlApi {
     @Override public int glGenTextures() { return genOne(f::glGenTextures); }
     @Override public void glDeleteTextures(int texture) { deleteOne(f::glDeleteTextures, texture); }
     @Override public void glBindTexture(int target, int texture) { f.glBindTexture(target, texture); }
+    @Override public void glBindSampler(int unit, int sampler) { f.glBindSampler(unit, sampler); }
     @Override public void glTexParameteri(int target, int pname, int param) { f.glTexParameteri(target, pname, param); }
 
     @Override
@@ -233,6 +251,7 @@ public final class FfmGlApi implements GlApi {
     @Override public void glDeleteBuffers(int buffer) { deleteOne(f::glDeleteBuffers, buffer); }
     @Override public void glBindBuffer(int target, int buffer) { f.glBindBuffer(target, buffer); }
     @Override public void glBindBufferBase(int target, int index, int buffer) { f.glBindBufferBase(target, index, buffer); }
+    @Override public void glBindBufferRange(int target, int index, int buffer, long offset, long size) { f.glBindBufferRange(target, index, buffer, offset, size); }
     @Override public void glBufferData(int target, ByteBuffer data, int usage) { f.glBufferData(target, size(data), address(data), usage); }
     @Override public void glBufferData(int target, long size, int usage) { f.glBufferData(target, size, 0L, usage); }
     @Override public void glBufferSubData(int target, long offset, ByteBuffer data) { f.glBufferSubData(target, offset, size(data), address(data)); }
@@ -375,8 +394,14 @@ public final class FfmGlApi implements GlApi {
     @Override public void glDeleteSync(long sync) { f.glDeleteSync(sync); }
     @Override public int glGenQueries() { return genOne(f::glGenQueries); }
     @Override public void glDeleteQueries(int query) { deleteOne(f::glDeleteQueries, query); }
-    @Override public void glBeginQuery(int target, int query) { f.glBeginQuery(target, query); }
-    @Override public void glEndQuery(int target) { f.glEndQuery(target); }
+    @Override public void glQueryCounter(int query, int target) { f.glQueryCounter(query, target); }
+
+    @Override
+    public int glGetQueryi(int target, int pname) {
+        f.glGetQueryiv(target, pname, scratch.address());
+        return scratch.get(JAVA_INT, 0);
+    }
+
 
     @Override
     public int glGetQueryObjecti(int query, int pname) {
