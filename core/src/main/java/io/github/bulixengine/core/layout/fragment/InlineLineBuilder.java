@@ -34,6 +34,8 @@ final class InlineLineBuilder implements TextRun.Sink {
     private final LineFloats floats;
     /** 前回の行の原子を引く表（前回の断片に行が無ければ null）。 */
     private final InlineSpans.PriorAtoms priorAtoms;
+    /** 同じ箱の並びを前にも組んだか（文字の測定を覚える。{@link #keep}）。 */
+    private final boolean again;
     private final List<LineFragment> lines = new ArrayList<>();
     /** 流れの外の箱の静的位置（{@link LineOof}。M8-15）。 */
     private final LineOof oof = new LineOof();
@@ -93,7 +95,7 @@ final class InlineLineBuilder implements TextRun.Sink {
      * @param marker 容器の外側のマーカーの断片（容器の最初の行が高さに収める。無ければ null）
      * @param bidi 段落の双方向の段（{@link InlineBidi#of}。並べ替えの要らない内容は null）
      */
-    InlineLineBuilder(Style container, Style firstLine, float availW, LayoutFragment prior, Floats.Around around, float shrink,
+    InlineLineBuilder(Style container, Style firstLine, float availW, LayoutFragment prior, boolean again, Floats.Around around, float shrink,
                       float pctH, InlineItems items, int segment, boolean indents, LayoutFragment marker, InlineBidi bidi, LayoutSession s) {
         this.items = items;
         this.seam = new LineBoundary(items);
@@ -106,6 +108,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         this.availW = availW;
         this.s = s;
         this.priorAtoms = prior == null || prior.lines == null ? null : new InlineSpans.PriorAtoms(prior.lines);
+        this.again = again;
         this.container = container;
         this.pc = new LinePieces(container.facts.overflowMark != null);
         this.ext = new LineExtent(container, firstLine, s);
@@ -328,6 +331,12 @@ final class InlineLineBuilder implements TextRun.Sink {
     @Override
     public boolean triesWhole() {
         return true;
+    }
+
+    /** 同じ箱を 2 度目に組むときだけ覚える（{@link TextWords}）。 */
+    @Override
+    public TextWords keep(TextRun.Metrics r, int from, int to, float whole) {
+        return !again ? null : s.cache().keepWords(r.box(), r.measure(from, to, whole, s));
     }
 
     @Override

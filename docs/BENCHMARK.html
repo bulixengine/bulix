@@ -42,6 +42,847 @@ Chrome 158（headless・GPU）。両方に <code>* { font-family: Arial !importa
 <li><strong>比較の範囲</strong>: Chrome の値はこのエンジンが扱う範囲（JavaScript なし・単一文書）での 1 フレームの CPU 時間で、「同じ文書の同じ変更にかかる時間」の比。
 エンジン全体の優劣ではない。比は記録で、合否には使わない（計画書 §1.5 決定 N。合否は <code>memoryAndLatencyGate</code> の上限と比）。</li>
 </ul>
+<h3>Chrome との比較（全 71 場面・2026-12-29・M9-5 の後）</h3>
+<p><code>run-matrix.sh pair</code>（<code>PAIR_CPU=all</code>）で全 71 場面を 3 組ずつ、42 分 3 秒。<code>23f1b8989</code> に M9-5 の変更を足した版。機械・書体・区間の定義は下の M6g-1 の節と同じで、
+Chrome は 159.0.8154.113（12-18 は .107）。表示の照合は 71 場面すべてが「同じ」。比は組ごとの「:core / Chrome」の中央値。
+cpu の比が 1.15 倍以下 <strong>33</strong>（1 未満 30）・超える <strong>33</strong>・未判定 1・開く 4（下の箇条書き）。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th style="text-align:left" scope="col">場面</th>
+<th style="text-align:right" scope="col">cpu 2026-12-18</th>
+<th style="text-align:right" scope="col">cpu 今（組の最小〜最大）</th>
+<th style="text-align:right" scope="col">styleLayout 今</th>
+<th style="text-align:right" scope="col">draw 今</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">animation_test 静止（アニメーション）（CPU）</td>
+<td style="text-align:right">1.83</td>
+<td style="text-align:right">1.86（1.15〜1.98）</td>
+<td style="text-align:right">0.00</td>
+<td style="text-align:right">1.08</td>
+</tr>
+<tr>
+<td style="text-align:left">animation_test 静止（アニメーション）（GL）</td>
+<td style="text-align:right">1.41</td>
+<td style="text-align:right">1.81（1.60〜2.10）</td>
+<td style="text-align:right">0.00</td>
+<td style="text-align:right">3.37</td>
+</tr>
+<tr>
+<td style="text-align:left">flex-2000 行の挿入と削除（CPU）</td>
+<td style="text-align:right">0.83</td>
+<td style="text-align:right">1.38（1.23〜1.64）</td>
+<td style="text-align:right">0.15</td>
+<td style="text-align:right">1.95</td>
+</tr>
+<tr>
+<td style="text-align:left">flex-2000 行の挿入と削除（GL）</td>
+<td style="text-align:right">0.69</td>
+<td style="text-align:right">1.15（1.11〜1.31）</td>
+<td style="text-align:right">0.18</td>
+<td style="text-align:right">2.42</td>
+</tr>
+<tr>
+<td style="text-align:left">flex-2000 hover（CPU）</td>
+<td style="text-align:right">1.92</td>
+<td style="text-align:right">1.82（1.46〜1.89）</td>
+<td style="text-align:right">1.67</td>
+<td style="text-align:right">1.58</td>
+</tr>
+<tr>
+<td style="text-align:left">flex-2000 hover（GL）</td>
+<td style="text-align:right">1.76</td>
+<td style="text-align:right">1.49（0.94〜1.65）</td>
+<td style="text-align:right">1.97</td>
+<td style="text-align:right">1.75</td>
+</tr>
+<tr>
+<td style="text-align:left">flex-2000 問い合わせ（CPU）</td>
+<td style="text-align:right">2.23</td>
+<td style="text-align:right">2.52（2.25〜2.57）</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">0.80</td>
+</tr>
+<tr>
+<td style="text-align:left">flex-2000 問い合わせ（GL）</td>
+<td style="text-align:right">0.77</td>
+<td style="text-align:right">1.19（0.84〜1.54）</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">1.62</td>
+</tr>
+<tr>
+<td style="text-align:left">flex-2000 スクロール（CPU）</td>
+<td style="text-align:right">2.08</td>
+<td style="text-align:right">1.64（0.84〜2.47）</td>
+<td style="text-align:right">0.00</td>
+<td style="text-align:right">0.75</td>
+</tr>
+<tr>
+<td style="text-align:left">flex-2000 スクロール（GL）</td>
+<td style="text-align:right">0.98</td>
+<td style="text-align:right">0.81（0.72〜0.86）</td>
+<td style="text-align:right">0.00</td>
+<td style="text-align:right">1.33</td>
+</tr>
+<tr>
+<td style="text-align:left">flex-2000 文字（CPU）</td>
+<td style="text-align:right">1.68</td>
+<td style="text-align:right">0.95（0.94〜0.97）</td>
+<td style="text-align:right">0.12</td>
+<td style="text-align:right">1.27</td>
+</tr>
+<tr>
+<td style="text-align:left">flex-2000 文字（GL）</td>
+<td style="text-align:right">1.61</td>
+<td style="text-align:right">0.99（0.88〜1.03）</td>
+<td style="text-align:right">0.16</td>
+<td style="text-align:right">1.78</td>
+</tr>
+<tr>
+<td style="text-align:left">grid-2000 行の挿入と削除（CPU）</td>
+<td style="text-align:right">0.64</td>
+<td style="text-align:right">0.80（0.78〜0.85）</td>
+<td style="text-align:right">0.75</td>
+<td style="text-align:right">2.16</td>
+</tr>
+<tr>
+<td style="text-align:left">grid-2000 行の挿入と削除（GL）</td>
+<td style="text-align:right">0.43</td>
+<td style="text-align:right">0.63（0.59〜0.66）</td>
+<td style="text-align:right">0.84</td>
+<td style="text-align:right">3.83</td>
+</tr>
+<tr>
+<td style="text-align:left">grid-2000 hover（CPU）</td>
+<td style="text-align:right">2.69</td>
+<td style="text-align:right">1.84（1.53〜1.96）</td>
+<td style="text-align:right">2.20</td>
+<td style="text-align:right">1.98</td>
+</tr>
+<tr>
+<td style="text-align:left">grid-2000 hover（GL）</td>
+<td style="text-align:right">1.44</td>
+<td style="text-align:right">1.34（1.33〜1.56）</td>
+<td style="text-align:right">2.15</td>
+<td style="text-align:right">1.77</td>
+</tr>
+<tr>
+<td style="text-align:left">grid-2000 問い合わせ（CPU）</td>
+<td style="text-align:right">1.56</td>
+<td style="text-align:right">1.56（1.42〜1.63）</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">0.91</td>
+</tr>
+<tr>
+<td style="text-align:left">grid-2000 問い合わせ（GL）</td>
+<td style="text-align:right">0.76</td>
+<td style="text-align:right">1.24（1.15〜1.50）</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">2.23</td>
+</tr>
+<tr>
+<td style="text-align:left">grid-2000 スクロール（CPU）</td>
+<td style="text-align:right">1.32</td>
+<td style="text-align:right">1.56（1.39〜1.73）</td>
+<td style="text-align:right">0.00</td>
+<td style="text-align:right">0.97</td>
+</tr>
+<tr>
+<td style="text-align:left">grid-2000 スクロール（GL）</td>
+<td style="text-align:right">0.62</td>
+<td style="text-align:right">1.02（0.62〜1.36）</td>
+<td style="text-align:right">0.00</td>
+<td style="text-align:right">2.01</td>
+</tr>
+<tr>
+<td style="text-align:left">grid-2000 文字（CPU）</td>
+<td style="text-align:right">0.90</td>
+<td style="text-align:right">0.74（0.70〜0.77）</td>
+<td style="text-align:right">0.11</td>
+<td style="text-align:right">1.84</td>
+</tr>
+<tr>
+<td style="text-align:left">grid-2000 文字（GL）</td>
+<td style="text-align:right">0.98</td>
+<td style="text-align:right">1.26（1.11〜1.30）</td>
+<td style="text-align:right">0.13</td>
+<td style="text-align:right">1.84</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 行の挿入と削除（CPU）</td>
+<td style="text-align:right">2.59</td>
+<td style="text-align:right">0.78（0.70〜0.87）</td>
+<td style="text-align:right">0.22</td>
+<td style="text-align:right">—</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 行の挿入と削除（GL）</td>
+<td style="text-align:right">1.13</td>
+<td style="text-align:right">1.24（1.01〜1.57）</td>
+<td style="text-align:right">0.31</td>
+<td style="text-align:right">0.62</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 全体の font-size（CPU）</td>
+<td style="text-align:right">0.40</td>
+<td style="text-align:right">0.51（0.50〜0.54）</td>
+<td style="text-align:right">0.56</td>
+<td style="text-align:right">1.18</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 全体の font-size（GL）</td>
+<td style="text-align:right">0.39</td>
+<td style="text-align:right">0.52（0.49〜0.54）</td>
+<td style="text-align:right">0.54</td>
+<td style="text-align:right">2.18</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 hover（CPU）</td>
+<td style="text-align:right">1.83</td>
+<td style="text-align:right">1.52（1.51〜2.14）</td>
+<td style="text-align:right">1.83</td>
+<td style="text-align:right">1.24</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 hover（GL）</td>
+<td style="text-align:right">1.33</td>
+<td style="text-align:right">1.68（1.57〜2.19）</td>
+<td style="text-align:right">2.35</td>
+<td style="text-align:right">1.73</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 幅の変更（CPU）</td>
+<td style="text-align:right">0.39</td>
+<td style="text-align:right">0.48（0.48〜0.51）</td>
+<td style="text-align:right">0.55</td>
+<td style="text-align:right">0.76</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 幅の変更（GL）</td>
+<td style="text-align:right">0.33</td>
+<td style="text-align:right">0.51（0.47〜0.57）</td>
+<td style="text-align:right">0.58</td>
+<td style="text-align:right">1.42</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 スクロール（CPU）</td>
+<td style="text-align:right">1.51</td>
+<td style="text-align:right">1.82（1.19〜1.98）</td>
+<td style="text-align:right">0.00</td>
+<td style="text-align:right">0.79</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 スクロール（GL）</td>
+<td style="text-align:right">0.66</td>
+<td style="text-align:right">1.05（0.86〜1.22）</td>
+<td style="text-align:right">0.00</td>
+<td style="text-align:right">1.54</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 文字（CPU）</td>
+<td style="text-align:right">0.51</td>
+<td style="text-align:right">0.63（0.58〜0.82）</td>
+<td style="text-align:right">0.12</td>
+<td style="text-align:right">—</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 文字（GL）</td>
+<td style="text-align:right">0.83</td>
+<td style="text-align:right">1.17（0.99〜1.25）</td>
+<td style="text-align:right">0.18</td>
+<td style="text-align:right">0.51</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 ホイール（CPU）</td>
+<td style="text-align:right">1.46</td>
+<td style="text-align:right">0.93（0.61〜2.05）</td>
+<td style="text-align:right">2.88</td>
+<td style="text-align:right">1.60</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 ホイール（GL）</td>
+<td style="text-align:right">1.13</td>
+<td style="text-align:right">1.59（0.94〜1.62）</td>
+<td style="text-align:right">3.97</td>
+<td style="text-align:right">5.33</td>
+</tr>
+<tr>
+<td style="text-align:left">showcase hover（CPU）</td>
+<td style="text-align:right">2.21</td>
+<td style="text-align:right">1.82（1.69〜2.12）</td>
+<td style="text-align:right">21.63</td>
+<td style="text-align:right">1.86</td>
+</tr>
+<tr>
+<td style="text-align:left">showcase hover（CPU・DPR 2）</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">2.46（1.85〜2.66）</td>
+<td style="text-align:right">20.39</td>
+<td style="text-align:right">2.41</td>
+</tr>
+<tr>
+<td style="text-align:left">showcase hover（GL）</td>
+<td style="text-align:right">1.00</td>
+<td style="text-align:right">1.46（1.42〜1.67）</td>
+<td style="text-align:right">27.64</td>
+<td style="text-align:right">1.96</td>
+</tr>
+<tr>
+<td style="text-align:left">showcase 幅の変更（CPU）</td>
+<td style="text-align:right">2.11</td>
+<td style="text-align:right">1.91（1.88〜2.15）</td>
+<td style="text-align:right">0.63</td>
+<td style="text-align:right">3.31</td>
+</tr>
+<tr>
+<td style="text-align:left">showcase 幅の変更（GL）</td>
+<td style="text-align:right">2.23</td>
+<td style="text-align:right">2.43（2.13〜2.56）</td>
+<td style="text-align:right">0.94</td>
+<td style="text-align:right">4.22</td>
+</tr>
+<tr>
+<td style="text-align:left">showcase style（CPU）</td>
+<td style="text-align:right">3.77</td>
+<td style="text-align:right">3.27（3.11〜3.31）</td>
+<td style="text-align:right">0.93</td>
+<td style="text-align:right">2.86</td>
+</tr>
+<tr>
+<td style="text-align:left">showcase style（GL）</td>
+<td style="text-align:right">1.68</td>
+<td style="text-align:right">2.02（1.96〜2.55）</td>
+<td style="text-align:right">1.14</td>
+<td style="text-align:right">1.91</td>
+</tr>
+<tr>
+<td style="text-align:left">showcase 文字（CPU）</td>
+<td style="text-align:right">4.00</td>
+<td style="text-align:right">3.33（2.87〜3.73）</td>
+<td style="text-align:right">1.09</td>
+<td style="text-align:right">3.01</td>
+</tr>
+<tr>
+<td style="text-align:left">showcase 文字（GL）</td>
+<td style="text-align:right">1.31</td>
+<td style="text-align:right">1.76（1.52〜2.09）</td>
+<td style="text-align:right">1.22</td>
+<td style="text-align:right">1.57</td>
+</tr>
+<tr>
+<td style="text-align:left">table-2000 行の挿入と削除（CPU）</td>
+<td style="text-align:right">0.96</td>
+<td style="text-align:right">0.46（0.45〜0.46）</td>
+<td style="text-align:right">0.09</td>
+<td style="text-align:right">1.20</td>
+</tr>
+<tr>
+<td style="text-align:left">table-2000 行の挿入と削除（GL）</td>
+<td style="text-align:right">1.10</td>
+<td style="text-align:right">0.54（0.47〜0.56）</td>
+<td style="text-align:right">0.10</td>
+<td style="text-align:right">3.45</td>
+</tr>
+<tr>
+<td style="text-align:left">table-2000 hover（CPU）</td>
+<td style="text-align:right">1.41</td>
+<td style="text-align:right">1.27（1.11〜1.36）</td>
+<td style="text-align:right">1.05</td>
+<td style="text-align:right">2.35</td>
+</tr>
+<tr>
+<td style="text-align:left">table-2000 hover（GL）</td>
+<td style="text-align:right">未判定</td>
+<td style="text-align:right">未判定</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
+</tr>
+<tr>
+<td style="text-align:left">table-2000 問い合わせ（CPU）</td>
+<td style="text-align:right">0.47</td>
+<td style="text-align:right">0.64（0.49〜0.70）</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">0.96</td>
+</tr>
+<tr>
+<td style="text-align:left">table-2000 問い合わせ（GL）</td>
+<td style="text-align:right">0.72</td>
+<td style="text-align:right">0.91（0.77〜0.99）</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">2.25</td>
+</tr>
+<tr>
+<td style="text-align:left">table-2000 スクロール（CPU）</td>
+<td style="text-align:right">0.63</td>
+<td style="text-align:right">0.58（0.56〜0.67）</td>
+<td style="text-align:right">0.00</td>
+<td style="text-align:right">1.00</td>
+</tr>
+<tr>
+<td style="text-align:left">table-2000 スクロール（GL）</td>
+<td style="text-align:right">0.53</td>
+<td style="text-align:right">0.68（0.60〜0.78）</td>
+<td style="text-align:right">0.00</td>
+<td style="text-align:right">2.33</td>
+</tr>
+<tr>
+<td style="text-align:left">table-2000 文字（CPU）</td>
+<td style="text-align:right">1.95</td>
+<td style="text-align:right">0.71（0.55〜0.81）</td>
+<td style="text-align:right">0.08</td>
+<td style="text-align:right">2.17</td>
+</tr>
+<tr>
+<td style="text-align:left">table-2000 文字（GL）</td>
+<td style="text-align:right">1.83</td>
+<td style="text-align:right">0.85（0.66〜0.91）</td>
+<td style="text-align:right">0.09</td>
+<td style="text-align:right">2.39</td>
+</tr>
+<tr>
+<td style="text-align:left">varied-list-2000 行の挿入と削除（CPU）</td>
+<td style="text-align:right">1.28</td>
+<td style="text-align:right">0.47（0.45〜0.50）</td>
+<td style="text-align:right">0.14</td>
+<td style="text-align:right">—</td>
+</tr>
+<tr>
+<td style="text-align:left">varied-list-2000 行の挿入と削除（GL）</td>
+<td style="text-align:right">0.80</td>
+<td style="text-align:right">0.76（0.67〜0.78）</td>
+<td style="text-align:right">0.17</td>
+<td style="text-align:right">0.55</td>
+</tr>
+<tr>
+<td style="text-align:left">varied-list-2000 全体の font-size（CPU）</td>
+<td style="text-align:right">0.79</td>
+<td style="text-align:right">0.85（0.81〜0.86）</td>
+<td style="text-align:right">1.15</td>
+<td style="text-align:right">2.27</td>
+</tr>
+<tr>
+<td style="text-align:left">varied-list-2000 全体の font-size（GL）</td>
+<td style="text-align:right">0.77</td>
+<td style="text-align:right">0.83（0.80〜0.83）</td>
+<td style="text-align:right">1.14</td>
+<td style="text-align:right">4.23</td>
+</tr>
+<tr>
+<td style="text-align:left">varied-list-2000 継承する色（CPU）</td>
+<td style="text-align:right">0.68</td>
+<td style="text-align:right">0.88（0.86〜1.03）</td>
+<td style="text-align:right">1.06</td>
+<td style="text-align:right">1.72</td>
+</tr>
+<tr>
+<td style="text-align:left">varied-list-2000 継承する色（GL）</td>
+<td style="text-align:right">0.62</td>
+<td style="text-align:right">0.92（0.91〜0.96）</td>
+<td style="text-align:right">1.18</td>
+<td style="text-align:right">2.24</td>
+</tr>
+<tr>
+<td style="text-align:left">varied-list-2000 幅の変更（CPU）</td>
+<td style="text-align:right">1.04</td>
+<td style="text-align:right">0.41（0.41〜0.44）</td>
+<td style="text-align:right">0.64</td>
+<td style="text-align:right">1.28</td>
+</tr>
+<tr>
+<td style="text-align:left">varied-list-2000 幅の変更（GL）</td>
+<td style="text-align:right">1.05</td>
+<td style="text-align:right">0.42（0.40〜0.44）</td>
+<td style="text-align:right">0.63</td>
+<td style="text-align:right">2.17</td>
+</tr>
+<tr>
+<td style="text-align:left">varied-list-2000 スクロール（CPU）</td>
+<td style="text-align:right">1.29</td>
+<td style="text-align:right">1.53（0.91〜1.60）</td>
+<td style="text-align:right">0.00</td>
+<td style="text-align:right">0.78</td>
+</tr>
+<tr>
+<td style="text-align:left">varied-list-2000 スクロール（GL）</td>
+<td style="text-align:right">0.74</td>
+<td style="text-align:right">0.88（0.80〜1.12）</td>
+<td style="text-align:right">0.00</td>
+<td style="text-align:right">1.51</td>
+</tr>
+<tr>
+<td style="text-align:left">varied-list-2000 ホイール（CPU）</td>
+<td style="text-align:right">1.83</td>
+<td style="text-align:right">1.46（1.29〜1.56）</td>
+<td style="text-align:right">70.13</td>
+<td style="text-align:right">3.48</td>
+</tr>
+<tr>
+<td style="text-align:left">varied-list-2000 ホイール（GL）</td>
+<td style="text-align:right">1.61</td>
+<td style="text-align:right">1.37（1.33〜1.60）</td>
+<td style="text-align:right">96.77</td>
+<td style="text-align:right">8.00</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>暖機を 8,000 フレームに延ばした値</strong>　上の表の本エンジンは、600 フレーム（詰めて回すので約 1 秒）回した後の 300 フレームを測る。小さな場面では、その間も JIT のコンパイラのスレッドが動いていて、
+<code>cpu</code>（全スレッドの合計）に 1 フレーム 1〜4 ms 乗る。1.15 倍を超えた 33 場面と未判定の 1 場面を、<code>-Dpair.warmup=8000</code> で本エンジンだけ 3 回ずつ測り直した。
+Chrome の値は同じ日の上の計測のもので、組にはしていない。8,000 フレームは、60 Hz で約 2 分 13 秒の操作に当たる。34 場面のうち <strong>33</strong> 場面が 1.15 倍以下。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th style="text-align:left" scope="col">場面（cpu は ms / フレーム、全スレッドの合計）</th>
+<th style="text-align:right" scope="col">Chrome</th>
+<th style="text-align:right" scope="col">本エンジン 600 フレーム後</th>
+<th style="text-align:right" scope="col">8,000 フレーム後</th>
+<th style="text-align:right" scope="col">比 600 後</th>
+<th style="text-align:right" scope="col">比 8,000 後（最小〜最大）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">showcase 幅の変更（CPU）</td>
+<td style="text-align:right">3.99</td>
+<td style="text-align:right">7.50</td>
+<td style="text-align:right">7.81</td>
+<td style="text-align:right">1.91</td>
+<td style="text-align:right">1.96（1.66〜1.97）</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 スクロール（CPU）</td>
+<td style="text-align:right">1.62</td>
+<td style="text-align:right">2.81</td>
+<td style="text-align:right">1.77</td>
+<td style="text-align:right">1.82</td>
+<td style="text-align:right">1.09（0.55〜1.12）</td>
+</tr>
+<tr>
+<td style="text-align:left">animation_test 静止（アニメーション）（CPU）</td>
+<td style="text-align:right">2.11</td>
+<td style="text-align:right">3.91</td>
+<td style="text-align:right">2.03</td>
+<td style="text-align:right">1.86</td>
+<td style="text-align:right">0.96（0.52〜0.99）</td>
+</tr>
+<tr>
+<td style="text-align:left">showcase style（CPU）</td>
+<td style="text-align:right">1.21</td>
+<td style="text-align:right">3.91</td>
+<td style="text-align:right">0.99</td>
+<td style="text-align:right">3.27</td>
+<td style="text-align:right">0.82（0.22〜1.16）</td>
+</tr>
+<tr>
+<td style="text-align:left">flex-2000 問い合わせ（CPU）</td>
+<td style="text-align:right">1.82</td>
+<td style="text-align:right">4.69</td>
+<td style="text-align:right">1.41</td>
+<td style="text-align:right">2.52</td>
+<td style="text-align:right">0.77（0.57〜1.11）</td>
+</tr>
+<tr>
+<td style="text-align:left">grid-2000 問い合わせ（CPU）</td>
+<td style="text-align:right">2.37</td>
+<td style="text-align:right">3.85</td>
+<td style="text-align:right">1.72</td>
+<td style="text-align:right">1.56</td>
+<td style="text-align:right">0.73（0.53〜0.79）</td>
+</tr>
+<tr>
+<td style="text-align:left">varied-list-2000 ホイール（GL）</td>
+<td style="text-align:right">1.17</td>
+<td style="text-align:right">1.61</td>
+<td style="text-align:right">0.83</td>
+<td style="text-align:right">1.37</td>
+<td style="text-align:right">0.71（0.53〜0.71）</td>
+</tr>
+<tr>
+<td style="text-align:left">showcase hover（GL）</td>
+<td style="text-align:right">2.20</td>
+<td style="text-align:right">3.18</td>
+<td style="text-align:right">1.46</td>
+<td style="text-align:right">1.46</td>
+<td style="text-align:right">0.66（0.66〜0.66）</td>
+</tr>
+<tr>
+<td style="text-align:left">varied-list-2000 スクロール（CPU）</td>
+<td style="text-align:right">2.07</td>
+<td style="text-align:right">2.97</td>
+<td style="text-align:right">1.30</td>
+<td style="text-align:right">1.53</td>
+<td style="text-align:right">0.63（0.43〜0.71）</td>
+</tr>
+<tr>
+<td style="text-align:left">showcase 幅の変更（GL）</td>
+<td style="text-align:right">2.57</td>
+<td style="text-align:right">6.09</td>
+<td style="text-align:right">1.56</td>
+<td style="text-align:right">2.43</td>
+<td style="text-align:right">0.61（0.57〜0.71）</td>
+</tr>
+<tr>
+<td style="text-align:left">flex-2000 hover（CPU）</td>
+<td style="text-align:right">1.82</td>
+<td style="text-align:right">3.28</td>
+<td style="text-align:right">1.09</td>
+<td style="text-align:right">1.82</td>
+<td style="text-align:right">0.60（0.52〜0.74）</td>
+</tr>
+<tr>
+<td style="text-align:left">flex-2000 スクロール（CPU）</td>
+<td style="text-align:right">1.78</td>
+<td style="text-align:right">2.92</td>
+<td style="text-align:right">0.99</td>
+<td style="text-align:right">1.64</td>
+<td style="text-align:right">0.56（0.53〜1.26）</td>
+</tr>
+<tr>
+<td style="text-align:left">showcase hover（CPU）</td>
+<td style="text-align:right">2.63</td>
+<td style="text-align:right">4.95</td>
+<td style="text-align:right">1.46</td>
+<td style="text-align:right">1.82</td>
+<td style="text-align:right">0.56（0.48〜0.65）</td>
+</tr>
+<tr>
+<td style="text-align:left">showcase 文字（CPU）</td>
+<td style="text-align:right">1.43</td>
+<td style="text-align:right">4.48</td>
+<td style="text-align:right">0.78</td>
+<td style="text-align:right">3.33</td>
+<td style="text-align:right">0.55（0.40〜0.69）</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 hover（GL）</td>
+<td style="text-align:right">1.83</td>
+<td style="text-align:right">3.07</td>
+<td style="text-align:right">0.99</td>
+<td style="text-align:right">1.68</td>
+<td style="text-align:right">0.54（0.43〜0.68）</td>
+</tr>
+<tr>
+<td style="text-align:left">grid-2000 問い合わせ（GL）</td>
+<td style="text-align:right">1.45</td>
+<td style="text-align:right">1.82</td>
+<td style="text-align:right">0.78</td>
+<td style="text-align:right">1.24</td>
+<td style="text-align:right">0.54（0.36〜0.86）</td>
+</tr>
+<tr>
+<td style="text-align:left">showcase 文字（GL）</td>
+<td style="text-align:right">1.57</td>
+<td style="text-align:right">2.76</td>
+<td style="text-align:right">0.83</td>
+<td style="text-align:right">1.76</td>
+<td style="text-align:right">0.53（0.36〜0.56）</td>
+</tr>
+<tr>
+<td style="text-align:left">grid-2000 hover（CPU）</td>
+<td style="text-align:right">1.92</td>
+<td style="text-align:right">3.65</td>
+<td style="text-align:right">0.99</td>
+<td style="text-align:right">1.84</td>
+<td style="text-align:right">0.52（0.49〜0.52）</td>
+</tr>
+<tr>
+<td style="text-align:left">grid-2000 スクロール（CPU）</td>
+<td style="text-align:right">2.29</td>
+<td style="text-align:right">3.70</td>
+<td style="text-align:right">1.04</td>
+<td style="text-align:right">1.56</td>
+<td style="text-align:right">0.45（0.36〜0.54）</td>
+</tr>
+<tr>
+<td style="text-align:left">grid-2000 hover（GL）</td>
+<td style="text-align:right">2.03</td>
+<td style="text-align:right">2.71</td>
+<td style="text-align:right">0.89</td>
+<td style="text-align:right">1.34</td>
+<td style="text-align:right">0.44（0.39〜0.51）</td>
+</tr>
+<tr>
+<td style="text-align:left">flex-2000 hover（GL）</td>
+<td style="text-align:right">1.83</td>
+<td style="text-align:right">2.71</td>
+<td style="text-align:right">0.78</td>
+<td style="text-align:right">1.49</td>
+<td style="text-align:right">0.43（0.40〜0.48）</td>
+</tr>
+<tr>
+<td style="text-align:left">showcase hover（CPU・DPR 2）</td>
+<td style="text-align:right">2.59</td>
+<td style="text-align:right">6.41</td>
+<td style="text-align:right">1.09</td>
+<td style="text-align:right">2.46</td>
+<td style="text-align:right">0.42（0.32〜0.77）</td>
+</tr>
+<tr>
+<td style="text-align:left">flex-2000 問い合わせ（GL）</td>
+<td style="text-align:right">1.31</td>
+<td style="text-align:right">1.56</td>
+<td style="text-align:right">0.52</td>
+<td style="text-align:right">1.19</td>
+<td style="text-align:right">0.40（0.32〜0.60）</td>
+</tr>
+<tr>
+<td style="text-align:left">varied-list-2000 ホイール（CPU）</td>
+<td style="text-align:right">1.64</td>
+<td style="text-align:right">2.40</td>
+<td style="text-align:right">0.62</td>
+<td style="text-align:right">1.46</td>
+<td style="text-align:right">0.38（0.25〜0.54）</td>
+</tr>
+<tr>
+<td style="text-align:left">table-2000 hover（GL）</td>
+<td style="text-align:right">2.65</td>
+<td style="text-align:right">3.80</td>
+<td style="text-align:right">0.94</td>
+<td style="text-align:right">未判定</td>
+<td style="text-align:right">0.35（0.28〜0.53）</td>
+</tr>
+<tr>
+<td style="text-align:left">animation_test 静止（アニメーション）（GL）</td>
+<td style="text-align:right">2.30</td>
+<td style="text-align:right">4.17</td>
+<td style="text-align:right">0.73</td>
+<td style="text-align:right">1.81</td>
+<td style="text-align:right">0.32（0.29〜0.36）</td>
+</tr>
+<tr>
+<td style="text-align:left">showcase style（GL）</td>
+<td style="text-align:right">1.52</td>
+<td style="text-align:right">3.12</td>
+<td style="text-align:right">0.47</td>
+<td style="text-align:right">2.02</td>
+<td style="text-align:right">0.31（0.21〜0.38）</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 文字（GL）</td>
+<td style="text-align:right">1.29</td>
+<td style="text-align:right">1.46</td>
+<td style="text-align:right">0.36</td>
+<td style="text-align:right">1.17</td>
+<td style="text-align:right">0.28（0.20〜0.44）</td>
+</tr>
+<tr>
+<td style="text-align:left">flex-2000 行の挿入と削除（CPU）</td>
+<td style="text-align:right">3.80</td>
+<td style="text-align:right">5.26</td>
+<td style="text-align:right">1.04</td>
+<td style="text-align:right">1.38</td>
+<td style="text-align:right">0.27（0.23〜0.29）</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 行の挿入と削除（GL）</td>
+<td style="text-align:right">2.17</td>
+<td style="text-align:right">2.45</td>
+<td style="text-align:right">0.57</td>
+<td style="text-align:right">1.24</td>
+<td style="text-align:right">0.26（0.24〜0.29）</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 hover（CPU）</td>
+<td style="text-align:right">1.78</td>
+<td style="text-align:right">2.92</td>
+<td style="text-align:right">0.47</td>
+<td style="text-align:right">1.52</td>
+<td style="text-align:right">0.26（0.18〜0.26）</td>
+</tr>
+<tr>
+<td style="text-align:left">table-2000 hover（CPU）</td>
+<td style="text-align:right">3.53</td>
+<td style="text-align:right">4.48</td>
+<td style="text-align:right">0.83</td>
+<td style="text-align:right">1.27</td>
+<td style="text-align:right">0.24（0.21〜0.30）</td>
+</tr>
+<tr>
+<td style="text-align:left">grid-2000 文字（GL）</td>
+<td style="text-align:right">3.42</td>
+<td style="text-align:right">4.32</td>
+<td style="text-align:right">0.73</td>
+<td style="text-align:right">1.26</td>
+<td style="text-align:right">0.21（0.17〜0.24）</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 ホイール（GL）</td>
+<td style="text-align:right">0.88</td>
+<td style="text-align:right">1.35</td>
+<td style="text-align:right">0.10</td>
+<td style="text-align:right">1.59</td>
+<td style="text-align:right">0.12（0.12〜0.18）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>M9-5 の前と今</strong>（開発機。始める前の <code>23f1b8989</code> と交互）</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th style="text-align:left" scope="col">場面（GL。交互に 3 回の中央値）</th>
+<th style="text-align:right" scope="col">描く命令を出し終えるまで 前 → 今</th>
+<th style="text-align:right" scope="col">確保 前 → 今</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">table-2000 hover</td>
+<td style="text-align:right">3.10 → 0.86 ms</td>
+<td style="text-align:right">4.3 → 0.27 MB</td>
+</tr>
+<tr>
+<td style="text-align:left">table-2000 文字</td>
+<td style="text-align:right">4.31 → 1.06 ms</td>
+<td style="text-align:right">6.5 → 0.4 MB</td>
+</tr>
+<tr>
+<td style="text-align:left">table-2000 行の挿入と削除</td>
+<td style="text-align:right">4.72 → 1.37 ms</td>
+<td style="text-align:right">6.6 → 0.5 MB</td>
+</tr>
+<tr>
+<td style="text-align:left">varied-list-2000 幅の変更</td>
+<td style="text-align:right">20.5 → <code>8.5 ms</code></td>
+<td style="text-align:right">8.06 → 6.75 MB</td>
+</tr>
+<tr>
+<td style="text-align:left">large-list-2000 行の挿入と削除</td>
+<td style="text-align:right">0.59 → 0.42 ms</td>
+<td style="text-align:right">—</td>
+</tr>
+<tr>
+<td style="text-align:left">varied-list-2000 行の挿入と削除</td>
+<td style="text-align:right">0.78 → 0.53 ms</td>
+<td style="text-align:right">—</td>
+</tr>
+<tr>
+<td style="text-align:left">varied-list-2000 全体の font-size</td>
+<td style="text-align:right">34.5 → 34.6 ms（変わらない）</td>
+<td style="text-align:right">—</td>
+</tr>
+<tr>
+<td style="text-align:left">varied-list-2000 継承する色</td>
+<td style="text-align:right">5.14 → 5.16 ms（変わらない）</td>
+<td style="text-align:right">—</td>
+</tr>
+<tr>
+<td style="text-align:left">2,000 段落の選択の文字列（1 回目 / 温まった後）</td>
+<td style="text-align:right">555 → 30 / 387 → 5 ms</td>
+<td style="text-align:right">—</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>暖機の後も残る場面</strong>: showcase の幅の変更（CPU 描画）。幅が変わると画面の全体を塗り直す。1 スレッドで 1 フレーム 5.2 ms（うち塗り 4.2 ms）、既定の 6 本までの並列では実時間が 1.7 ms に縮む代わりに合計が 6.3〜8.1 ms になる。
+塗りの内訳はグラデーション 43%・角丸の枠線 18%・文字 6%。どれも 1 画素ずつの計算で、Chrome の CPU 描画は数画素をまとめて計算する。同じ場面の GL は暖機の後に 1 倍を切る。</li>
+<li><strong>12-18 の版との交互の比較</strong>（8,000 フレーム後・GL・3 回の中央値。描く命令を出し終えるまで）: flex-2000 の行の挿入と削除は 0.94 → 0.19 ms。12-18 より比が上がって見えたのは、暖機の途中の値だけだった。
+large-list-2000 の幅の変更は 1.80 → 2.25 ms に増えた（M9-5 を始める前の版で既に 2.15 ms）。増えた分は、行の高さを書体ごとに求める計算（約 0.2 ms）と縁を解く計算（約 0.1 ms）などに散らばる。</li>
+<li><strong>table-2000 hover（GL）</strong>は未判定。Chrome が 300 回の hover のうち 296〜297 回しか次のフレームに反映せず、3 組とも外した（12-18・12-28 と同じ）。</li>
+<li><strong>開く</strong>: 温まった JVM で showcase 0.95（GL）/ 0.78（CPU）、voidwave 0.95 / 0.91。プロセスで最初の 1 回は、GL で 1.16 / 0.81、CPU 描画で 14.3 / 15.7（<code>614 ms</code> 対 <code>43 ms</code>、<code>951 ms</code> 対 <code>61 ms</code>。JVM の起動の後の最初の 1 回で、クラスの読み込みとコンパイルを含む）。</li>
+<li><strong>計測の間の負荷</strong>: 1 組目の始めの約 5 分だけ、ファイルの検索が同じ機械で動いていた。3 組の中央値なので大きくは効かないが、差の小さい場面を改善や悪化と読まない。</li>
+</ul>
 <h3>Chrome との比較（主な 16 場面と起動・2026-12-28・<code>af30c5c09</code>）</h3>
 <p><code>run-matrix.sh pair</code> を主な 16 場面に絞って 3 組ずつ、9 分 34 秒。機械・書体・区間の定義は下の M6g-1 の節と同じで、断りの無い場面は GL、Chrome は 159.0.8154.113。
 表示の照合は 16 場面すべてが「同じ」。比は組ごとの「:core / Chrome」の中央値。cpu の比が 1.15 倍以下 <strong>5</strong>・超える <strong>8</strong>・未判定 2・開く 1。</p>

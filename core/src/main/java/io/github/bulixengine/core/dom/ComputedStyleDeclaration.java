@@ -8,6 +8,7 @@ import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.core.css.PropertyRegistry;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.TransformList;
+import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.LayoutQuery;
 import org.jetbrains.annotations.Nullable;
 
@@ -40,14 +41,15 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
     @Nullable
     private final Style style;
     @Nullable
-    private final LayoutQuery.BoxMetrics box;
+    private final HtmlNode node;
+    /** 使用値の寸法と補間の途中の値の問い先（要るプロパティを読むまで聞かない）。 */
     @Nullable
-    private final LayoutQuery.Moving moving;
+    private final LayoutQuery query;
 
-    ComputedStyleDeclaration(@Nullable ComputedStyle style, @Nullable LayoutQuery.BoxMetrics box, @Nullable LayoutQuery.Moving moving) {
+    ComputedStyleDeclaration(@Nullable ComputedStyle style, @Nullable HtmlNode node, @Nullable LayoutQuery query) {
         this.style = style != null ? style.typed() : null;
-        this.box = box;
-        this.moving = style != null ? moving : null;
+        this.node = node;
+        this.query = query;
     }
 
     @Override
@@ -99,12 +101,12 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
             String shorthand = io.github.bulixengine.core.css.ComputedShorthands.value(name, this::getPropertyValue);
             if (shorthand != null) return shorthand;
         }
-        if (box != null) {
+        if (query != null) {
             String used = usedValue(name);
             if (used != null) return used;
         }
         if (style == null) return "";
-        if (moving != null) {
+        if (query != null) {
             String m = movingValue(name);
             if (m != null) return m;
         }
@@ -123,6 +125,9 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
     /** 補間の途中の値（効いているチャネルのプロパティだけ。ほかは null）。 */
     @Nullable
     private String movingValue(String name) {
+        if (!name.equals("opacity") && !name.equals("color") && !name.equals("background-color") && !name.equals("transform")) return null;
+        LayoutQuery.Moving moving = query.moving(node);
+        if (moving == null) return null;
         int ch = moving.channels();
         switch (name) {
             case "opacity" -> {
@@ -138,7 +143,7 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
                 // 姿勢は transform と個別の変形（translate・rotate・scale）を合わせた値: 個別の変形があるときは分けられないので止まった値のまま
                 if ((ch & AnimationSpec.CH_TRANSFORM) == 0 || !TransformList.isNone(style.visual.translate)
                         || !TransformList.isNone(style.visual.rotate) || !TransformList.isNone(style.visual.scale)) return null;
-                return matrix();
+                return matrix(moving);
             }
             default -> {
                 return null;
@@ -147,7 +152,7 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
     }
 
     /** 姿勢（拡大 → 傾斜 → 回転 → 平行移動。{@code TransformTree#forward} と同じ順）の {@code matrix(a, b, c, d, e, f)}。 */
-    private String matrix() {
+    private static String matrix(LayoutQuery.Moving moving) {
         double rad = Math.toRadians(moving.rotateDeg()), cos = Math.cos(rad), sin = Math.sin(rad), tan = Math.tan(Math.toRadians(moving.skewDeg()));
         double sx = moving.sx(), sy = moving.sy();
         double[] m = {cos * sx, sin * sx, cos * tan * sy - sin * sy, sin * tan * sy + cos * sy, moving.tx(), moving.ty()};
@@ -165,6 +170,9 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
 
     @Nullable
     private String usedValue(String name) {
+        if (!name.equals("width") && !name.equals("height") && !name.startsWith("margin-") && !name.startsWith("padding-")) return null;
+        LayoutQuery.BoxMetrics box = query.metrics(node);
+        if (box == null) return null;
         // 行に出なかったインラインの箱は使った縁を持たないので、スタイルの算出値を返す（M9-9A）
         if (!box.usedEdges() && (name.startsWith("margin-") || name.startsWith("padding-"))) return null;
         float v;

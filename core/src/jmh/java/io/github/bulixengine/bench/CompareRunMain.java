@@ -25,7 +25,8 @@ import java.util.List;
  * CompareRunMain list                               場面の名前を 1 行ずつ
  * CompareRunMain audit [&lt;out.md&gt;]                   計画書 §4.2・§4.5 の監査の負荷（本エンジンだけ。{@link AuditLoads}）を計画書の大きさで回す
  * </pre>
- * 1 回の試行は新しい JVM で行う（プロセスで最初に開く回をコールドとして記録するため）。
+ * {@code core} は {@code -Dpair.warmup=N} で暖機のフレーム数を替えられる（{@link BenchScenario#warmedUp}。既定は場面の値。{@code run-matrix.sh} へは
+ * {@code CORE_JVM} で渡す）。1 回の試行は新しい JVM で行う（プロセスで最初に開く回をコールドとして記録するため）。
  */
 public final class CompareRunMain {
     private CompareRunMain() { }
@@ -42,7 +43,7 @@ public final class CompareRunMain {
         switch (args.length > 0 ? args[0] : "") {
             case "export" -> BenchScenarios.exportJson(Path.of(args[1]), catalog);
             case "list" -> catalog.forEach(s -> System.out.println(s.id()));
-            case "core" -> runCore(BenchScenarios.byId(args[1]), Integer.parseInt(args[2]), Integer.parseInt(args[3]));
+            case "core" -> runCore(warmed(BenchScenarios.byId(args[1])), Integer.parseInt(args[2]), Integer.parseInt(args[3]));
             case "check" -> runCheck(BenchScenarios.byId(args[1]), args.length > 2 ? Path.of(args[2]) : null);
             case "summary" -> {
                 List<TrialRecord> records = new ArrayList<>();
@@ -69,6 +70,11 @@ public final class CompareRunMain {
                 System.exit(2);
             }
         }
+    }
+
+    private static BenchScenario warmed(BenchScenario s) {
+        Integer frames = Integer.getInteger("pair.warmup");
+        return frames == null ? s : s.warmedUp(frames);
     }
 
     private static void runCore(BenchScenario s, int rep, int order) {

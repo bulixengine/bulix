@@ -63,6 +63,14 @@ final class TextRun {
         default Metrics metrics(Metrics scanned) {
             return scanned;
         }
+
+        /**
+         * 1 行に収まらない節 {@code r}（{@link Metrics#steady}）の区間 {@code [from, to)}（1 行に並べた幅 {@code whole}）の測定を作って覚える。
+         * 覚えないなら null（語ごとに測る）。
+         */
+        default TextWords keep(Metrics r, int from, int to, float whole) {
+            return null;
+        }
     }
 
     /**
@@ -71,11 +79,12 @@ final class TextRun {
      * {@code ascent}・{@code descent} は文字の並び（高さは {@code line-height}）の上端・下端から行に揃える主なベースラインまで、{@code glyphBase} は
      * 上端から字を描くベースライン（アルファベット）まで、{@code glyphDescent} は字を描くベースラインから書体の内容領域の下端まで
      * （{@link Baselines}。行の片に記録して描画とはみ出しの計算が読む）。{@code bidi} は段落の双方向の段（無ければ null）で、右から左の段の
-     * 範囲は描く順の文字列（逆順・対の括弧を反転）で測る（描画が描く字の並びと同じ詰めの幅。M8-6 ①）。
+     * 範囲は描く順の文字列（逆順・対の括弧を反転）で測る（描画が描く字の並びと同じ詰めの幅。M8-6 ①）。{@code words} は前に組んだときの測定
+     * （{@link LayoutCache#words}。無いか使えなければ null）。
      */
     record Metrics(BoxNode box, Style style, FontFace face, FontStyle fs, WhiteSpace ws, WordBreak wb, float spaceW,
                   float ascent, float descent, float glyphBase, float glyphDescent, float wordSpacing, String measured,
-                  TextOrientation upright, InlineBidi bidi, int para) {
+                  TextOrientation upright, InlineBidi bidi, int para, TextWords words) {
         /**
          * 節 {@code box} を、スタイル {@code st}（{@code ::first-line} を掛けたものなど）で測る書式。{@code para} は節の段落での位置
          * （{@link InlineBidi#offset}。段が無ければ -1）。
@@ -92,19 +101,36 @@ final class TextRun {
             TextOrientation up = WritingModes.usesUpright(s.writingMode(), st)
                     ? WritingModes.orientationOf(st.inherited.textOrientation) : null;
             float below = lh - ra, glyphBase = Baselines.runBaseline(face, fs, lh);
-            if (st.facts.lineHeightKind == ComputedStyle.LH_NORMAL && up == null && !Baselines.central(st, s.writingMode())) {
-                // normal の行の高さは代替書体を含む使った書体の全てを覆う（CSS Inline 3 §5.2。Chrome と同じ。M8-6 ③）
-                float[] used = face.usedFontExtents(measured, fs);
-                if (used != null) {
-                    float grow = Math.max(0, LayoutUnit.snap(used[0]) - ra);
-                    ra += grow;
-                    glyphBase += grow;
-                    below = Math.max(below, LayoutUnit.snap(used[1]));
-                }
+            TextWords kept = st == box.style ? s.cache().words(box) : null;
+            float[] used = kept != null ? kept.extents : extents(st, face, measured, up, s);
+            if (used != null) {
+                float grow = Math.max(0, LayoutUnit.snap(used[0]) - ra);
+                ra += grow;
+                glyphBase += grow;
+                below = Math.max(below, LayoutUnit.snap(used[1]));
             }
             return new Metrics(box, st, face, fs, st.facts.whiteSpace, st.facts.wordBreak, face.advance(" ", fs) + wsp, ra, below,
                     glyphBase, face.descent(fs), wsp,
-                    measured, up, bidi, para);
+                    measured, up, bidi, para, bidi == null ? kept : null);
+        }
+
+        /**
+         * {@code line-height: normal} の節の、代替書体を含む使った書体の全ての、ベースラインより上と下の範囲（{@code normal} の行の高さはこれを覆う。
+         * CSS Inline 3 §5.2。Chrome と同じ。M8-6 ③）。{@code normal} でないか縦書きなら null。
+         */
+        private static float[] extents(Style st, FontFace face, String measured, TextOrientation up, LayoutSession s) {
+            return st.facts.lineHeightKind == ComputedStyle.LH_NORMAL && up == null && !Baselines.central(st, s.writingMode())
+                    ? face.usedFontExtents(measured, st.facts.fontStyle) : null;
+        }
+
+        /** 語の割り方と幅が節の箱だけで決まるか: 空白と改行を畳んで折り返し、双方向の段も {@code ::first-line} のスタイルも掛からない。 */
+        boolean steady() {
+            return bidi == null && style == box.style && ws.collapses() && ws.wraps() && !ws.preservesNewlines();
+        }
+
+        /** 区間 {@code [from, to)} の測定（{@link #steady} の節だけ）。 */
+        TextWords measure(int from, int to, float whole, LayoutSession s) {
+            return TextWords.of(this, from, to, whole, extents(style, face, measured, upright, s));
         }
 
         /** 字 {@code [start, end)} の後ろでハイフンを描いて割れるか（{@code hyphens} が許し、{@code &shy;} で終わる。M8-6 ②）。 */
@@ -245,17 +271,17 @@ final class TextRun {
             } else {
                 // word-spacing があれば語ごとに置く（一時アダプタが片を語ごとに割って書体の幅で並べ直すので、片を語に揃える）
                 Metrics m0 = k.metrics(r);
-                float whole = k.triesWhole() && m0.wordSpacing == 0 ? m0.advance(from, to) : Float.NaN;
+                TextWords kept = m0.words;
+                float whole = !k.triesWhole() || m0.wordSpacing != 0 ? Float.NaN : kept != null ? kept.whole : m0.advance(from, to);
                 if (!Float.isNaN(whole) && k.fits(whole)) {
                     k.word(from, to, whole, hangOf(m0, from, to, whole), true); // 1 行に収まる: 語ごとに測らない
                 } else {
-                    for (int w = from; w < to; ) {
-                        int brk = r.nextBreak(w, to);
-                        int core = brk;
-                        while (core > w && t.charAt(core - 1) == ' ') core--;
+                    if (kept == null && r.steady()) kept = k.keep(r, from, to, whole);
+                    for (int w = from, i = 0; w < to; i++) {
+                        int brk = kept != null ? kept.breakAt(i) : r.nextBreak(w, to), core = trimmed(t, w, brk);
                         if (core > w) {
                             Metrics m = k.metrics(r);
-                            float ww = m.advance(w, core);
+                            float ww = kept != null ? kept.width(i) : m.advance(w, core);
                             k.word(w, core, ww, hangOf(m, w, core, ww), w == from);
                         }
                         if (core < brk) k.space(k.metrics(r).spaceW, true, core);
@@ -265,6 +291,13 @@ final class TextRun {
             }
         }
         if (trailing) k.space(k.metrics(r).spaceW, r.ws.wraps(), to);
+    }
+
+    /** 語 {@code [from, to)} の、後ろの畳まれる空白を除いた終わり。 */
+    static int trimmed(String t, int from, int to) {
+        int core = to;
+        while (core > from && t.charAt(core - 1) == ' ') core--;
+        return core;
     }
 
     private static void preserved(Metrics r, int a, int b, Sink k) {

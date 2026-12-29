@@ -2,147 +2,145 @@ package io.github.bulixengine.core.layout.fragment;
 
 import io.github.bulixengine.core.box.BoxKind;
 import io.github.bulixengine.core.box.BoxNode;
-import io.github.bulixengine.core.css.Style;
-import io.github.bulixengine.core.css.model.BorderStyle;
-import io.github.bulixengine.core.css.model.Visibility;
 
 import java.util.Arrays;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
- * 枠線を重ねる表の描く形（M8-9 ④。CSS 2.2 §17.6.2）: 格子の辺ごとに勝った枠線（{@link TableBorders#resolve}）を、辺の線の中心に沿った
- * 全幅の片として持つ。表の層が子のブロックの段（セルの背景）の後、行の中身の前に描く（セルと表は自分の枠線を描かない）。
+ * 枠線を重ねる表の描く形（M8-9 ④。CSS 2.2 §17.6.2）: 行の帯ごとに勝った枠線（{@link TableBorderBand}）と、格子の線の位置（表の内容ボックスの
+ * 論理の座標）。不変。表の層が子のブロックの段（セルの背景）の後、行の中身の前に描く（セルと表は自分の枠線を描かない）。
  *
- * <p>片は表の書字方向の論理の矩形（表の border-box から）と、勝った枠線を持つ箱のスタイル・辺（{@link LogicalBox} の辺。direction を解いた後）で
- * 持つ。物理の枠への写しと色は描画の出口（{@code SceneEmitter}）が行う（決定 DA）。位置は整形した表の断片（行・セルの断片の位置）から、
- * スタイル（勝ち・線種）は最新の箱から読む（描く値だけが変わった箱は整形し直さない。表の層は子孫の箱が替わると作り直す）。片は詰めた配列で
- * 持ち、行ごとの帯（{@link #bandStart}）で見える行だけを描ける。</p>
+ * <p>整形（{@link TableFlow}）が作って表の断片の最初の塊の要約に残し、描く側は、描く値だけが変わった帯の辺を最新の箱で選び直す
+ * （{@link #of}）。帯の行の位置は帯の断片の配列をそのまま指すので、作る費用は帯の数と列の数で、行の数に比例しない（M9-5。以前は描く側が
+ * 全ての行とセルの位置を集め直していた）。物理の枠への写しと色は描画の出口（{@code CollapsedBorders}）が行う（決定 DA）。</p>
  *
- * <p>LIMITATION(制約): 位置の分かる行・セルの断片の無い線（どのセルも始まらない列の線）は隣の線から等分で補う。辺の交わる角は横の片を縦の
- * 辺の半分まで伸ばして埋め、角の勝ちは比べない（後から描く横の片が上に乗る）。</p>
+ * <p>LIMITATION(制約): 段組で切った表では、位置の分かる行・セルの断片の無い線を隣の線から等分で補う。辺の交わる角は横の片を縦の辺の半分まで
+ * 伸ばして埋め、角の勝ちは比べない（後から描く横の片が上に乗る）。</p>
  */
 public final class TableBorderPaint {
-    /** 片 k の論理の矩形 {x, y, w, h}（表の border-box から）。 */
-    private final float[] rects;
-    /** 片の線種（{@link BorderStyle} の序数。inset / outset は ridge / groove に読み替え済み）と、勝った枠線を持つ箱の辺（{@link LogicalBox} の辺）。 */
-    private final byte[] styles, sides;
-    /** 勝った枠線を持つ箱のスタイル（色を読む）。 */
-    private final Style[] owners;
-    /** 帯 b（行 b の上の横の辺と行 b の縦の辺）の片は {@code bandStart[b]}〜{@code bandStart[b + 1]}。 */
-    private final int[] bandStart;
+    /** 行のある帯（表示の順）。1 つ以上。 */
+    final TableBorderBand[] bands;
+    /** 列の線（インラインの軸。rtl なら列の始めは右）。 */
+    private final float[] colLine;
+    /** 帯の上の端（末尾は最後の帯の下の端）と、帯の上の端からの行の上の端。 */
+    private final float[] top;
+    private final float[][] rowY;
 
-    private TableBorderPaint(float[] rects, byte[] styles, byte[] sides, Style[] owners, int[] bandStart) {
-        this.rects = rects;
-        this.styles = styles;
-        this.sides = sides;
-        this.owners = owners;
-        this.bandStart = bandStart;
-    }
-
-    public int size() { return styles.length; }
-
-    public int bandCount() { return bandStart.length - 1; }
-
-    public int bandStart(int b) { return bandStart[b]; }
-
-    /** 片 k の論理の矩形の値 {@code i}（0 = x・1 = y・2 = w・3 = h）。 */
-    public float rect(int k, int i) { return rects[k * 4 + i]; }
-
-    public BorderStyle style(int k) { return BorderStyle.values()[styles[k]]; }
-
-    /** 片 k の勝った枠線を持つ箱のスタイル。 */
-    public Style owner(int k) { return owners[k]; }
-
-    /** 片 k の勝った枠線の辺（0 = 上・1 = 右・2 = 下・3 = 左。表の書字方向の論理の辺で、左右は direction を解いた後）。 */
-    public int side(int k) { return sides[k]; }
-
-    /** 表の断片 {@code f}（整形した側）と最新の表の箱 {@code latest} の描く形。辺が無ければ null。 */
-    public static TableBorderPaint of(LayoutFragment f, BoxNode latest, LayoutSession s) {
-        TableStructure laid = TableStructure.of(f.box), cur = TableStructure.of(latest);
-        if (!sameShape(laid, cur)) cur = laid;
-        int rows = laid.rows.size(), cols = laid.columnCount;
-        if (rows == 0 || cols == 0 || f.flow == null) return null;
-        int wm = f.space.writingMode;
-        boolean rtl = latest.style.facts.rtl;
-        TableBorders.Grid g = TableBorders.resolve(latest, cur, wm, s);
-        float[] rowLine = new float[rows + 1], colLine = new float[cols + 1];
-        if (!lines(f, laid, rtl, rowLine, colLine)) return null;
-        Builder out = new Builder(rows);
-        for (int r = 0; r <= rows; r++) {
-            out.band(r);
-            for (int c = 0; c < cols; c++) { // 横の辺: 交わる縦の辺の太い方の半分まで両端を伸ばす
-                int e = g.h(r, c);
-                if (g.hS[e] == null || g.hW[e] <= 0) continue;
-                float a = colLine[c], b = colLine[c + 1];
-                float lo = Math.min(a, b) - joint(g, r, Math.min(a, b) == a ? c : c + 1) / 2;
-                float hi = Math.max(a, b) + joint(g, r, Math.max(a, b) == b ? c + 1 : c) / 2;
-                out.add(lo, rowLine[r] - g.hW[e] / 2, hi - lo, g.hW[e], g.hS[e], g.hOwner[e], g.hSide[e], rtl);
-            }
-            if (r == rows) break;
-            for (int c = 0; c <= cols; c++) { // 縦の辺
-                int e = g.v(r, c);
-                if (g.vS[e] == null || g.vW[e] <= 0) continue;
-                out.add(colLine[c] - g.vW[e] / 2, rowLine[r], g.vW[e], rowLine[r + 1] - rowLine[r], g.vS[e], g.vOwner[e], g.vSide[e], rtl);
-            }
-        }
-        return out.build();
-    }
-
-    /** 線 {@code (r, c)} で交わる縦の辺の太い方の幅。 */
-    private static float joint(TableBorders.Grid g, int r, int c) {
-        float w = 0;
-        if (r > 0) w = Math.max(w, g.vW[g.v(r - 1, c)]);
-        if (r < g.rows) w = Math.max(w, g.vW[g.v(r, c)]);
-        return w;
-    }
-
-    private static boolean sameShape(TableStructure a, TableStructure b) {
-        if (a.rows.size() != b.rows.size() || a.columnCount != b.columnCount || a.cells.size() != b.cells.size()) return false;
-        for (int i = 0; i < a.cells.size(); i++) {
-            TableStructure.Cell x = a.cells.get(i), y = b.cells.get(i);
-            if (x.row != y.row || x.col != y.col || x.rowSpan != y.rowSpan || x.colSpan != y.colSpan) return false;
-        }
-        return true;
+    private TableBorderPaint(TableBorderBand[] bands, float[] colLine, float[] top, float[][] rowY) {
+        this.bands = bands;
+        this.colLine = colLine;
+        this.top = top;
+        this.rowY = rowY;
     }
 
     /**
-     * 行の線（ブロックの軸）と列の線（インラインの軸。rtl なら列の始めは右）の位置を断片から読む（表の border-box の論理の座標）。
-     * 読めなければ false。
+     * 整形した表の描く形。{@code chunks}・{@code y} は表示の順の帯の断片と上の端（行の無い帯を含む）、{@code in} は帯の全体の結果。行の無い表は null。
      */
-    private static boolean lines(LayoutFragment f, TableStructure t, boolean rtl, float[] rowLine, float[] colLine) {
-        Map<BoxNode, float[]> at = new IdentityHashMap<>();
-        f.flow.forEach((child, x, y) -> place(child, f.insetLeft + x, f.insetTop + y, at));
-        int rows = t.rows.size(), cols = t.columnCount;
-        Arrays.fill(rowLine, Float.NaN);
-        Arrays.fill(colLine, Float.NaN);
-        for (int r = 0; r < rows; r++) {
-            float[] p = at.get(t.rows.get(r));
-            if (p == null) continue;
-            rowLine[r] = p[1];
-            rowLine[r + 1] = p[1] + p[3];
+    static TableBorderPaint laid(TableBorderBand[] bands, FlowChunk[] chunks, float[] y, TableBand.Input in) {
+        int n = bands.length;
+        if (n == 0) return null;
+        float[] colLine = new float[bands[0].cols() + 1], top = new float[n + 1];
+        for (int c = 0; c < colLine.length; c++) colLine[c] = in.rtl ? in.rowW - in.colX[c] : in.colX[c];
+        float[][] rowY = new float[n][];
+        for (int i = 0, k = 0; i < chunks.length; i++) {
+            if (chunks[i].frags.length == 0) continue;
+            rowY[k] = chunks[i].y;
+            top[k++] = y[i];
+            top[k] = y[i] + chunks[i].height;
         }
-        for (TableStructure.Cell c : t.cells) {
-            float[] p = at.get(c.box);
-            if (p == null) continue;
-            int end = Math.min(cols, c.col + c.colSpan);
-            colLine[c.col] = rtl ? p[0] + p[2] : p[0];
-            if (Float.isNaN(colLine[end])) colLine[end] = rtl ? p[0] : p[0] + p[2];
-        }
-        return fill(rowLine) && fill(colLine);
+        return new TableBorderPaint(bands, colLine, top, rowY);
     }
 
-    /** 行グループ・行・セルの断片の位置 {x, y, 幅, 高さ} を集める（セルの位置は相対位置のずれを含む）。 */
+    /**
+     * 表の断片 {@code f}（整形した側）と最新の表の箱 {@code latest} の描く形。辺が無ければ null。{@code prior} は前の描く形（無ければ null）で、
+     * 最新の箱の帯の辺を引く。
+     */
+    public static TableBorderPaint of(LayoutFragment f, BoxNode latest, TableBorderPaint prior) {
+        if (f.flow == null) return null;
+        TableBorderPaint laid = f.flow.chunks[0].facts instanceof TableBorderPaint p ? p : cut(f, prior);
+        if (laid == null || latest == f.box) return laid;
+        TableBorderBand[] bands = bands(latest, f.space.writingMode, prior != null ? prior.bands : laid.bands);
+        if (bands.length != laid.bands.length || bands[0].cols() != laid.bands[0].cols()) return laid; // 整形した側と形が違う
+        for (int i = 0; i < bands.length; i++) if (bands[i].rows() != laid.bands[i].rows()) return laid;
+        return new TableBorderPaint(bands, laid.colLine, laid.top, laid.rowY);
+    }
+
+    private static TableBorderBand[] bands(BoxNode table, int wm, TableBorderBand[] prior) {
+        TableRows parts = TableRows.of(table);
+        List<TableStructure.RowBand> slices = TableStructure.slices(parts, new TableBorders.Finder(prior)::placed);
+        return TableBorders.bands(table, parts, slices, wm, prior);
+    }
+
+    public int bandCount() { return bands.length; }
+
+    public TableBorderBand band(int b) { return bands[b]; }
+
+    /** 列の線 {@code c} の位置。 */
+    public float column(int c) { return colLine[c]; }
+
+    /** 帯 {@code b} の行の線 {@code r} の位置（行の数なら次の帯の上の端）。 */
+    public float row(int b, int r) { return r < rowY[b].length ? top[b] + rowY[b][r] : top[b + 1]; }
+
+    /** 列の線の位置が {@code o} と同じか。 */
+    public boolean sameColumns(TableBorderPaint o) { return colLine == o.colLine || Arrays.equals(colLine, o.colLine); }
+
+    /** 帯 {@code b} の行の線の位置が {@code o} と同じか。 */
+    public boolean sameRows(int b, TableBorderPaint o) {
+        return top[b] == o.top[b] && top[b + 1] == o.top[b + 1] && (rowY[b] == o.rowY[b] || Arrays.equals(rowY[b], o.rowY[b]));
+    }
+
+    /** 段組で切った表（帯の要約を持たない断片）の描く形: 線の位置を、この断片にある行とセルの断片から読む。読めなければ null。 */
+    private static TableBorderPaint cut(LayoutFragment f, TableBorderPaint prior) {
+        TableBorderBand[] bands = bands(f.box, f.space.writingMode, prior != null ? prior.bands : TableBorders.NONE);
+        if (bands.length == 0) return null;
+        Map<BoxNode, float[]> at = new IdentityHashMap<>();
+        f.flow.forEach((child, x, y) -> place(child, x, y, at));
+        boolean rtl = bands[0].frame.rtl();
+        int n = bands.length, rows = 0, cols = bands[0].cols();
+        for (TableBorderBand b : bands) rows += b.rows();
+        float[] rowLine = new float[rows + 1], colLine = new float[cols + 1];
+        Arrays.fill(rowLine, Float.NaN);
+        Arrays.fill(colLine, Float.NaN);
+        int line = 0;
+        for (TableBorderBand b : bands) {
+            for (BoxNode row : b.band.rows) {
+                float[] p = at.get(row);
+                if (p != null) {
+                    rowLine[line] = p[1];
+                    rowLine[line + 1] = p[1] + p[3];
+                }
+                line++;
+            }
+            for (int i = 0; i < b.band.cells.length; i++) {
+                float[] p = at.get(b.band.cells[i]);
+                if (p == null) continue;
+                int end = Math.min(cols, b.band.col(i) + b.band.colSpan(i));
+                colLine[b.band.col(i)] = rtl ? p[0] + p[2] : p[0];
+                if (Float.isNaN(colLine[end])) colLine[end] = rtl ? p[0] : p[0] + p[2];
+            }
+        }
+        if (!fill(rowLine) || !fill(colLine)) return null;
+        float[] top = new float[n + 1];
+        float[][] rowY = new float[n][];
+        line = 0;
+        for (int i = 0; i < n; i++) {
+            top[i] = rowLine[line];
+            rowY[i] = new float[bands[i].rows()];
+            for (int r = 0; r < rowY[i].length; r++) rowY[i][r] = rowLine[line++] - top[i];
+        }
+        top[n] = rowLine[rows];
+        return new TableBorderPaint(bands, colLine, top, rowY);
+    }
+
+    /** 行グループ・行・セルの断片の位置 {x, y, 幅, 高さ} を集める。 */
     private static void place(LayoutFragment f, float x, float y, Map<BoxNode, float[]> at) {
         if (f.box == null) return;
         BoxKind k = f.box.kind;
-        if (k == BoxKind.TABLE_CELL) {
-            at.put(f.box, new float[]{x, y, f.width, f.height});
-            return;
-        }
-        if (k != BoxKind.TABLE_ROW && k != BoxKind.TABLE_ROW_GROUP) return;
+        if (k != BoxKind.TABLE_CELL && k != BoxKind.TABLE_ROW && k != BoxKind.TABLE_ROW_GROUP) return;
         at.put(f.box, new float[]{x, y, f.width, f.height});
-        if (f.flow != null) f.flow.forEach((child, cx, cy) -> place(child, x + cx, y + cy, at));
+        if (k != BoxKind.TABLE_CELL && f.flow != null) f.flow.forEach((child, cx, cy) -> place(child, x + cx, y + cy, at));
     }
 
     /** 読めなかった線を前後の線から等分で補う。1 本も読めなければ false。 */
@@ -157,49 +155,5 @@ public final class TableBorderPaint {
         if (known < 0) return false;
         for (int j = known + 1; j < line.length; j++) line[j] = line[known];
         return true;
-    }
-
-    /** 片を詰める作業域。 */
-    private static final class Builder {
-        private float[] rects = new float[64];
-        private byte[] styles = new byte[16], sides = new byte[16];
-        private Style[] owners = new Style[16];
-        private final int[] bandStart;
-        private int n;
-
-        Builder(int rows) {
-            this.bandStart = new int[rows + 2];
-        }
-
-        void band(int b) {
-            bandStart[b] = n;
-        }
-
-        /** 論理の矩形の片（線種 {@code bs}、色は {@code owner} の方向の辺 {@code side}）。 */
-        void add(float x, float y, float w, float h, BorderStyle bs, Style owner, int side, boolean rtl) {
-            if (owner.inherited.visibility != Visibility.VISIBLE) return; // 見えない箱の枠線は描かない（幅は持つ）
-            if (n * 4 + 4 > rects.length) rects = Arrays.copyOf(rects, rects.length * 2);
-            if (n + 1 > styles.length) {
-                styles = Arrays.copyOf(styles, styles.length * 2);
-                sides = Arrays.copyOf(sides, sides.length * 2);
-                owners = Arrays.copyOf(owners, owners.length * 2);
-            }
-            rects[n * 4] = x;
-            rects[n * 4 + 1] = y;
-            rects[n * 4 + 2] = w;
-            rects[n * 4 + 3] = h;
-            BorderStyle drawn = bs == BorderStyle.INSET ? BorderStyle.RIDGE : bs == BorderStyle.OUTSET ? BorderStyle.GROOVE : bs; // §17.6.2
-            styles[n] = (byte) drawn.ordinal();
-            sides[n] = (byte) TableBorders.logical(side, rtl);
-            owners[n] = owner;
-            n++;
-        }
-
-        TableBorderPaint build() {
-            bandStart[bandStart.length - 1] = n;
-            if (n == 0) return null;
-            return new TableBorderPaint(Arrays.copyOf(rects, n * 4), Arrays.copyOf(styles, n), Arrays.copyOf(sides, n), Arrays.copyOf(owners, n),
-                    bandStart);
-        }
     }
 }

@@ -899,3 +899,7 @@ M9-9E | WritingModeRootReuseTest#aPositionedReplacedBoxIsMeasuredInTheFlowOfItsC
 M9-9E | WritingModeRootReuseTest#aGeneratedBoxHasItsOwnWritingMode,WritingModeRootReuseTest#aPositionedGeneratedBoxIsMeasuredInTheFlowOfItsContainingBlock | 疑似要素に宣言した writing-mode が効かず、位置指定の疑似要素には前の軸で測った幅が残った: 疑似要素を書字方向の根にしていなかった（不具合 60）
 M9-8 | HostDeviceViewTest#aPainterMayCloseItsView | 描く途中で呼ばれた描き手が自分のビューを閉じると、描いている描画器の描画先を先に解放し、GPU の描画が例外で終わった（自前の装置でも同じ）: 描いているスレッドからの close が、描き終わりを待たずに解放していた（不具合 61）
 M9-8 | HostStateTest#aCoreContextInAnyStateGivesTheSamePixels,HostStateTest#aCompatibilityContextInAnyStateGivesTheSamePixels,GlHostTurnTest#everyGlCallIsInsideTheTurnAndLeavesTheHostState | ホストの GL の文脈で直に描くと、ホストの残した画素を送る位置・サンプラー・混ぜ方の式・ステンシルなどで絵が変わり、番号つきの状態が元へ戻らない: 専用の文脈でだけ使う前提の状態の表だった（不具合 62）
+M9-5 | CollapsedBorderReuseTest#aBorderColorChangeRepaintsTheEdges,CollapsedBorderReuseTest#randomChangesMatchAFreshTable | 枠線を重ねる表で、枠線の色・太さ・hidden だけを変えると、辺に前の画素が残った（セルの背景の範囲だけを描き直した）: 重ねた枠線の変化が、描き直す範囲に入っていなかった（不具合 63）
+M9-5 | SceneDamageTest#aRowBelowTheFoldRepaintsTheTrackOnlyWhenTheThumbMoves | スクロール量が範囲を超えている間（不具合 35）、つまみを溝の外へ描き、その画素が描き直す範囲にも入らず残った: 描く側だけが、つまみの動きを溝の長さで止めていなかった（不具合 64）
+M9-5 | CssomAfterChangeTest#theSelectedTextDoesNotBuildOffscreenLayers | 広い範囲を選んでコピーするか変換を始めると、段落の数に比例して止まった（2,000 段落で 0.4〜0.9 秒）: getComputedStyle が、display を読むだけでも使用値の寸法を求め、画面の外の層まで組んだ
+M9-5 | CollapsedBorderReuseTest#aTableWithoutCellsPaintsOnlyDeclaredColumns | 枠線を重ねる、セルの無い表で、幅を宣言した列（table-layout: fixed なら全ての列）の枠線も描かなかった: 列の線の位置を、セルの断片からだけ引いていた

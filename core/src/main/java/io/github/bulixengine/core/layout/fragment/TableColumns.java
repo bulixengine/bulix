@@ -36,6 +36,16 @@ final class TableColumns {
     }
 
     /**
+     * 重ねた枠線を描く列があるか（自動レイアウト）: セルが 1 つも無い表の、幅を宣言しない（か 0 の）列は無いものとして数える（Chrome の実測。M9-5）。
+     * {@code max} と {@code percent} は {@link #contributions} と {@link #percents} の結果。
+     */
+    static boolean any(List<TableBand> bands, float[] max, float[] percent) {
+        for (TableBand b : bands) if (b.cells.length > 0) return true;
+        for (int c = 0; c < max.length; c++) if (max[c] > 0 || percent[c] > 0) return true;
+        return false;
+    }
+
+    /**
      * 自動レイアウトの列ごとの最小・最大の幅: 列要素の幅、帯ごとの 1 列のセルの最大（{@link TableBand#colMin}・{@link TableBand#colMax}）、
      * 複数列のセルの足りない分（帯の表示の順に）。帯の数と列の数に比例し、行の数に比例しない（M8-22）。
      */

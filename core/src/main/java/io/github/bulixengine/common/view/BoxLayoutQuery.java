@@ -107,6 +107,11 @@ public final class BoxLayoutQuery implements LayoutQuery {
         return p != null && p != io.github.bulixengine.core.css.model.Position.STATIC;
     }
 
+    @Override
+    public void settle() {
+        frames.get();
+    }
+
     @Nullable
     @Override
     public BoxMetrics metrics(HtmlNode node) {

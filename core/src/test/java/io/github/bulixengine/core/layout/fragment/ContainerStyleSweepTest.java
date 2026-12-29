@@ -31,6 +31,9 @@ class ContainerStyleSweepTest {
     /** 子の継承を切る。文字の大きさを項目ごとに変えて、ベースラインの揃えが位置に出るようにする。 */
     private static final String ISOLATE = "#c > *, #c > * *{all:initial} #c > *{display:block;font:12px monospace} #c > .b{font-size:20px} #c > .s{font-size:9px}";
 
+    /** どの幅でも折り返す文字。 */
+    private static final String WRAPPED = "the quick brown fox jumps over the lazy dog, and co&shy;op&shy;er&shy;ates with \u65E5\u672C\u8A9E\u306E\u6587 until dusk";
+
     private record Page(String name, String html) { }
 
     /** 縦書きの入れ物の子は、同じ書字方向を自分で宣言する（継承を切ったままだと横書きへ戻り、直交する流れになって入れ物のベースラインに加わらない）。 */
@@ -55,6 +58,7 @@ class ContainerStyleSweepTest {
             out.add(page("flow" + at, "", base, items));
             out.add(page("flow/floats" + at, "#c > .s{float:left;width:20px;height:70px}", base, items));
             out.add(page("flow/lines" + at, "", base, "text one <i>two</i> three <b>four</b> five " + items));
+            out.add(page("flow/wrapped" + at, "", base, "<div>" + WRAPPED + "</div><div class=b>" + WRAPPED + "</div>" + WRAPPED)); // 語の測定（M9-5）
             out.add(page("flow/marker" + at, "", base + "display:list-item;margin-left:40px;", items));
             out.add(page("flex" + at, "", base + "display:flex;align-items:baseline;", items));
             out.add(page("flex/wrap" + at, "", base + "display:flex;flex-wrap:wrap;align-items:baseline;height:300px;", items));
@@ -63,6 +67,9 @@ class ContainerStyleSweepTest {
             out.add(page("grid/whole" + at, "", base + "display:grid;grid-template-columns:1fr 1fr;height:300px;", items));
             out.add(page("table" + at, "#c > *{display:table-row} #c .d{display:table-cell;font:12px monospace;vertical-align:baseline} #c .e{font-size:20px}",
                     base + "display:table;", "<div><div class=d>a</div><div class='d e'>b</div></div><div><div class=d>c c</div><div class=d>d</div></div>"));
+            out.add(page("table/collapse" + at, "#c > *{display:table-row} #c .d{display:table-cell;font:12px monospace;border:3px solid} #c > .k{border:5px dashed}", // 帯の辺（M9-5）
+                    base + "display:table;border-collapse:collapse;border:4px double;",
+                    "<div><div class=d>a</div><div class=d>b b</div></div><div class=k><div class=d>c c</div><div class=d>d</div></div>"));
             out.add(page("table/anonymous" + at, "", base + "display:table;", items)); // 行とセルを補う
             out.add(page("columns" + at, "", base + "columns:2;height:100px;", items));
             out.add(page("flow/generated" + at, "#c::before{content:'ab cd';display:block;width:30px} #c::after{content:'ef gh';position:absolute}", base, items));

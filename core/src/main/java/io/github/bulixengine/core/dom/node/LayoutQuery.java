@@ -57,6 +57,9 @@ public interface LayoutQuery {
         }
     }
 
+    /** まだ組んでいない変更（DOM・スタイル・対話状態）を組む。算出スタイルを読む前に呼ぶ（ほかの問いは自分で組む）。 */
+    default void settle() { }
+
     /** レイアウトされていない（{@code display: none}・未接続・まだ描かれていない）なら null。 */
     @Nullable
     BoxMetrics metrics(HtmlNode node);

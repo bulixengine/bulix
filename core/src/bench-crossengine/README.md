@@ -64,6 +64,8 @@ Node・Chrome・JavaFX・Playwright が要るので、この場所は配布用�
   （その場面は「未判定」）。
 - **場面**（M6g-1）: 大きな表・grid・flex（`table-N`・`grid-N`・`flex-N`）の 1 件の変更・hover・行の挿入と削除・スクロールと、
   `setScrollTop` と `getBoundingClientRect`（`query`。区間 `query` に両側の問いの時間を記録する）を足した。一覧は `CompareRunMain list`。
+- **暖機の長さ**（M9-5）: 既定の 600 フレームは詰めて回すと約 1 秒で、小さな場面ではまだ JIT がコンパイルしている。`cpu` は全スレッドの合計なので、
+  コンパイラのスレッドの時間が 1 フレームに 1〜4 ms 乗る。落ち着いた後の値は `CORE_JVM="-Dpair.warmup=8000"` で測り、既定の値と並べて書く。
 - **CPU 描画の写し**: `PAIR_CPU=all` で GL の全場面に CPU 描画の写し（`…/cpu`。Chrome は `--disable-gpu`）を足す。低性能 PC の
   計測（`scripts/lowend-measure.ps1`。手順は [低性能 PC での計測の手順](../../../docs/LOW_END_PC_MEASUREMENT.html)）が使う。
 
@@ -72,6 +74,7 @@ Node・Chrome・JavaFX・Playwright が要るので、この場所は配布用�
 REPS=3 core/src/bench-crossengine/run-matrix.sh build/bench-pair pair          # build/bench-pair/pair.md（照合のあとに時間）
 PAIR_SCENARIOS="large-list-2000/scroll/gl showcase/hover/gl" REPS=3 core/src/bench-crossengine/run-matrix.sh build/bench-pair pair
 PAIR_CPU=all REPS=3 core/src/bench-crossengine/run-matrix.sh build/bench-pair pair   # GL の全場面に CPU 描画の写しを足す
+CORE_JVM="-Dpair.warmup=8000" REPS=3 core/src/bench-crossengine/run-matrix.sh build/bench-warm pair   # :core の暖機を 600 → 8,000 フレームに延ばす
 java -cp "$(tr '\n' ';' < core/build/profile-classpath.txt)" io.github.bulixengine.bench.CompareRunMain check showcase/hover/gl build/png  # 照合の走りを 1 場面
 java -cp "$(tr '\n' ';' < core/build/profile-classpath.txt)" io.github.bulixengine.bench.CompareRunMain audit build/audit.md
 ```

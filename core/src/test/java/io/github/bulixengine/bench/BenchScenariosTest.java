@@ -235,6 +235,15 @@ class BenchScenariosTest {
     }
 
     @Test
+    void longerWarmupKeepsTheInputCycle() {
+        BenchScenario wheel = BenchScenarios.byId("large-list-2000/wheel/gl"), text = BenchScenarios.byId("showcase/text/gl"), open = BenchScenarios.byId("showcase/open/gl");
+        assertEquals(8028, wheel.warmedUp(8000).coreWarmup(), "周期 36 フレームの倍数へ切り上げる");
+        assertEquals(8000, text.warmedUp(8000).coreWarmup());
+        assertEquals(text.chromeWarmup(), text.warmedUp(8000).chromeWarmup(), "Chrome の側は変えない");
+        assertEquals(open, open.warmedUp(8000), "開く場面はフレームで数えない");
+    }
+
+    @Test
     void wheelScenariosKeepWarmupsOutOfTheFinalPosition() {
         BenchScenario w = BenchScenarios.byId("large-list-2000/wheel/gl");
         assertEquals(0, (w.coreWarmup() - w.chromeWarmup()) % (BenchScenario.WHEEL_EVERY * w.values().size()));

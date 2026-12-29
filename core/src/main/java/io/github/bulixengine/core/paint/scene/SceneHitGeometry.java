@@ -16,33 +16,15 @@ final class SceneHitGeometry {
         if (s.scrollMode) return null; // ホイールの的は箱自身（スクロールバーは箱の中）
         if (l.hidesScrollbars() || l.source().ignoresPointer()) return null;
         if (s.ctx.accept() != null && !s.ctx.accept().test(l)) return null;
-        int bar = 4;
-        float curX = s.scroll.scrollX(l), curY = s.scroll.scrollY(l);
-        if (l.userScrollsX() && l.scrollWidth() > l.w + 2f && l.w > 12f) {
-            float tx = lx + l.bL() + 2f, ty = ly + l.h - l.bB() - bar - 2f;
-            float tw = l.w - l.bL() - l.bR() - 4f;
-            float thumbW = Math.round(Math.max(12f, tw * (l.w / l.scrollWidth())));
-            float maxX = Math.max(1f, l.scrollWidth() - l.w);
-            float thumbX = tx + (tw - thumbW) * Math.clamp(curX / maxX, 0f, 1f);
-            if (px >= thumbX && px <= thumbX + thumbW && py >= ty && py <= ty + bar) {
-                return new SceneHit(l, px - thumbX, py - ty, "_sb_h", thumbX, ty, null);
-            }
-            if (px >= tx && px <= tx + tw && py >= ty && py <= ty + bar) {
-                return new SceneHit(l, px - tx, py - ty, "_sb_ht", tx, ty, null);
-            }
+        ScrollBar h = ScrollBar.acrossHorizontal(l, ly, py) ? ScrollBar.horizontal(l, lx, ly, s.scroll.scrollX(l)) : null;
+        if (h != null) {
+            if (px >= h.thumb() && px <= h.thumb() + h.size()) return new SceneHit(l, px - h.thumb(), py - h.y(), "_sb_h", h.thumb(), h.y(), null);
+            if (px >= h.x() && px <= h.x() + h.w()) return new SceneHit(l, px - h.x(), py - h.y(), "_sb_ht", h.x(), h.y(), null);
         }
-        if (l.userScrollsY() && l.scrollHeight() > l.h + 2f && l.h > 12f) {
-            float tx = lx + l.w - l.bR() - bar - 2f, ty = ly + l.bT() + 2f;
-            float th = l.h - l.bT() - l.bB() - 4f;
-            float thumbH = Math.round(Math.max(12f, th * (l.h / l.scrollHeight())));
-            float maxY = Math.max(1f, l.scrollHeight() - l.h);
-            float thumbY = ty + (th - thumbH) * Math.clamp(curY / maxY, 0f, 1f);
-            if (px >= tx && px <= tx + bar && py >= thumbY && py <= thumbY + thumbH) {
-                return new SceneHit(l, px - tx, py - thumbY, "_sb_v", tx, thumbY, null);
-            }
-            if (px >= tx && px <= tx + bar && py >= ty && py <= ty + th) {
-                return new SceneHit(l, px - tx, py - ty, "_sb_vt", tx, ty, null);
-            }
+        ScrollBar v = ScrollBar.acrossVertical(l, lx, px) ? ScrollBar.vertical(l, lx, ly, s.scroll.scrollY(l)) : null;
+        if (v != null) {
+            if (py >= v.thumb() && py <= v.thumb() + v.size()) return new SceneHit(l, px - v.x(), py - v.thumb(), "_sb_v", v.x(), v.thumb(), null);
+            if (py >= v.y() && py <= v.y() + v.h()) return new SceneHit(l, px - v.x(), py - v.y(), "_sb_vt", v.x(), v.y(), null);
         }
         return null;
     }

@@ -78,6 +78,8 @@ public final class SceneTraversal {
         WalkAnchor anchor;
         String thumbVId, thumbHId;
         float kx, ky, fx0, fy0;
+        /** つまみが動ける長さ（溝の長さ - つまみの長さ）。範囲を超えたスクロール量でも、つまみは溝の外へ出ない。 */
+        float travelX, travelY;
         /** 今のスクロール量での移動: 中身の節と、縦・横のつまみの節（{@link #move}）。 */
         float dx, dy, thumbDy, thumbDx;
 
@@ -643,8 +645,8 @@ public final class SceneTraversal {
             if (!WalkSupport.scrollbarOps(scratch, box, clip, content)) return;
             if (content != null) { // つまみは組んだときと同じ整数の位置へ（小数のまま動かすと角の縁の画素が組み直しと違う）
                 float dx = box.actualScrollX(), dy = box.actualScrollY();
-                content.thumbDy = Math.round(content.fy0 + content.ky * dy);
-                content.thumbDx = Math.round(content.fx0 + content.kx * dx);
+                content.thumbDy = Math.round(content.fy0 + Math.clamp(content.ky * dy, 0f, content.travelY));
+                content.thumbDx = Math.round(content.fx0 + Math.clamp(content.kx * dx, 0f, content.travelX));
             }
             composer.composeFinal(scratch, box);
         } finally {

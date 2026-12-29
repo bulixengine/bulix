@@ -170,6 +170,16 @@ public record BenchScenario(String id, String doc, Input input, Backend backend,
         return new BenchScenario(id, doc, input, backend, width, height, dpr, frames, coreWarmup, chromeWarmup, targets, probe, values, extraCss, check);
     }
 
+    /**
+     * 本エンジンの暖機を {@code warmup} フレームにした写し（JIT のコンパイルが落ち着いた後の値を見る。M9-5）。ホイールは入力の周期の倍数に切り上げ、
+     * 開く場面はフレームで数えないので変えない。
+     */
+    public BenchScenario warmedUp(int warmup) {
+        if (input == Input.OPEN) return this;
+        int period = input == Input.WHEEL ? WHEEL_EVERY * values.size() : 1;
+        return withFrames(frames, (warmup + period - 1) / period * period, chromeWarmup);
+    }
+
     /** {@code n} 回の入力の後にページから見えるビューポートの幅（幅を変える場面は最後の入力の幅）。 */
     public int viewWidthAfter(int n) {
         return input == Input.RESIZE && n > 0 ? width - ((n - 1) & 1) : width;

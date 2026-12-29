@@ -60,6 +60,8 @@ final class FlowChunks {
     private boolean ended;
     /** この塊が流れの中のブロックも行も置いていないか・連なりを組んだか・float を置いたか。 */
     private boolean blank, lines, floated;
+    /** 今の塊は、前回と同じ箱の並びを組み直しているか（{@link TextRun.Sink#keep}）。 */
+    private boolean again;
     /** この塊の最後の中身（まだ無ければ null）と、塊の前の中身を見たか（{@link FlowEntry#BEHIND}）。 */
     private Behind seen;
     private boolean asked;
@@ -143,6 +145,7 @@ final class FlowChunks {
             return pc;
         }
         s.cache().chunkComputed();
+        again = pc != null && pc.source != null && pc.source == spans.source(k);
         before = placed.shift(0, -y);
         b = new ChunkBuilder(spans.size(k), begun, cleared, collapseTop, pos, neg, marker, central, y + insetT, s);
         exc = before;
@@ -358,7 +361,7 @@ final class FlowChunks {
         // ::first-line は箱の最初の行だけ（前に流れの中のブロックが無い連なり。ChunkedFlow#firstLines）
         // LIMITATION: 最初の行が子のブロックの中にあるときは掛けない（CSS Pseudo 4 §2.2.2。子の断片の記憶の鍵に外のスタイルが要る）
         boolean top = first && blank;
-        InlineFlow.Result r = InlineFlow.layout(content, node.style, top && k == 0 ? node.firstLine() : null, base.availableWidth, null,
+        InlineFlow.Result r = InlineFlow.layout(content, node.style, top && k == 0 ? node.firstLine() : null, base.availableWidth, null, again,
                 new Floats.Around(exc, at, prior, br, k == 0 && head == Behind.FLOAT), pct.percentHeightBase, k, top || indent, marker, s);
         OutOfFlow.Pending[] out = r.pending().isEmpty() ? null : r.pending().toArray(OutOfFlow.NONE);
         if (r.lines().length > 0) b.add(s.fragment(null, base, base.availableWidth, r.height()).lines(r.lines()).pending(out).build(), 0);

@@ -376,4 +376,33 @@ class CssomAfterChangeTest {
             return (mx.getThreadAllocatedBytes(tid) - start) / rounds;
         }
     }
+
+    /**
+     * 選んだ範囲の文字列（コピーと変換の始まり）は、画面の外の段落の層を組まない（M9-5。以前は {@code display} を読むだけで寸法を求め、2,000 段落で
+     * 0.45〜0.9 秒掛かった）。初めて読むときの確保を、段落 1 つあたりで見る。寸法と補間の途中の値は、読めば今までどおり答える。
+     */
+    @Test
+    void theSelectedTextDoesNotBuildOffscreenLayers() {
+        int rows = 2_000;
+        StringBuilder html = new StringBuilder("<html><head><style>p{margin:4px 0;padding:0 3px}</style></head><body><div id='box'>"), want = new StringBuilder();
+        for (int i = 0; i < rows; i++) {
+            html.append("<p id='p").append(i).append("'>row <b>").append(i).append("</b> text</p>");
+            want.append(i == 0 ? "" : "\n\n").append("row ").append(i).append(" text");
+        }
+        var mx = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+        long tid = Thread.currentThread().getId();
+        try (Page p = new Page(html.append("</div></body></html>").toString())) {
+            var doc = p.el("box").getOwnerDocument();
+            doc.getSelection().selectAllChildren(p.el("box"));
+            p.draw();
+            long start = mx.getThreadAllocatedBytes(tid);
+            assertEquals(want.toString(), doc.getSelection().toString());
+            long perRow = (mx.getThreadAllocatedBytes(tid) - start) / rows;
+            assertTrue(perRow < 4_096, "段落 1 つの確保 " + perRow + " B");
+            var far = doc.getDefaultView().getComputedStyle(p.el("p1900"));
+            assertEquals("3px", far.getPropertyValue("padding-left"));
+            p.el("box").setAttribute("style", "width:200px");
+            assertEquals("194px", far.getPropertyValue("width"), "変更の直後の使用値");
+        }
+    }
 }

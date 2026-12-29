@@ -24,12 +24,14 @@ final class TablePriors {
     private final Map<BoxChunk, Integer> bySource = new IdentityHashMap<>();
     private final Map<BoxNode, LayoutFragment> singles = new IdentityHashMap<>();
     private final Map<HtmlNode, LayoutFragment> singlesByNode = new IdentityHashMap<>();
+    private TableBorderBand[] borders = TableBorders.NONE;
 
     /** 前回の断片 {@code prior} から引く。前回は表でなかった（{@code display} が替わった）なら、塊の並びの意味が違うので何も引かない。 */
     static TablePriors of(LayoutFragment prior) {
         TablePriors p = new TablePriors(); // 空の表は確保が小さいので共有しない（プロセス共有の可変の値を持たない）
         if (prior == null || prior.flow == null || !prior.box.kind.tableContainer()) return p;
         FlowChunk[] top = prior.flow.chunks;
+        if (top[0].facts instanceof TableBorderPaint b) p.borders = b.bands;
         for (LayoutFragment f : top[0].frags) {
             if (f.box == null) continue;
             if (f.box.kind == io.github.bulixengine.core.box.BoxKind.TABLE_ROW_GROUP) {
@@ -52,6 +54,11 @@ final class TablePriors {
     int find(BoxChunk source) {
         Integer i = source != null ? bySource.get(source) : null;
         return i != null ? i : -1;
+    }
+
+    /** 枠線を重ねる表の、前回の帯ごとの辺（無ければ空）。 */
+    TableBorderBand[] borders() {
+        return borders;
     }
 
     FlowChunk band(int i) {

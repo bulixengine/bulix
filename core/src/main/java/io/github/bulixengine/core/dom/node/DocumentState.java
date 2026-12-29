@@ -66,13 +66,11 @@ public interface DocumentState {
     /** 属性に依らずに欄 {@code field} の検証の状態（{@code :valid}・{@code :invalid}）が変わった。 */
     void invalidateValidity(HtmlNode field);
 
-    /** {@code getComputedStyle} の結果（レイアウトの寸法 {@code box} は無くてよい）。 */
-    CSSStyleDeclaration computedStyle(HtmlNode node, LayoutQuery.BoxMetrics box);
-
-    /** {@link #computedStyle} に、補間の途中の値 {@code moving}（無ければ null）を重ねる形。 */
-    default CSSStyleDeclaration computedStyle(HtmlNode node, LayoutQuery.BoxMetrics box, LayoutQuery.Moving moving) {
-        return computedStyle(node, box);
-    }
+    /**
+     * {@code getComputedStyle} の結果。{@code query} は使用値の寸法と補間の途中の値の問い先（ビューに付いていない文書は null）で、それが要るプロパティを
+     * 読んだときだけ聞く（M9-5。以前は {@code display} を読むだけでも寸法を求め、画面の外の層まで組んだ）。
+     */
+    CSSStyleDeclaration computedStyle(HtmlNode node, LayoutQuery query);
 
     /** 文書の時刻（ms。イベントの {@code timeStamp}）。ビューに付いた文書はビューの時計（注入した時計ならその時刻）を返す。 */
     default double nowMs() {

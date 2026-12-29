@@ -15,6 +15,7 @@ import io.github.bulixengine.core.paint.scene.ClipScope;
 import io.github.bulixengine.core.paint.scene.InnerCorners;
 import io.github.bulixengine.core.paint.scene.LayerEffects;
 import io.github.bulixengine.core.paint.scene.SceneLayer;
+import io.github.bulixengine.core.paint.scene.ScrollBar;
 import io.github.bulixengine.core.paint.scene.ScrollLayering;
 import io.github.bulixengine.core.paint.scene.StickyConstraint;
 
@@ -290,10 +291,6 @@ final class WalkSupport {
     }
 
     /**
-     * スクロールバー（溝とつまみ）の命令を {@code scratch} へ集める（原点からの座標）。中身を 1 つの節にまとめたコンテナ（{@code content} が非 null）の
-     * つまみは、つまみの節の下に置き、今のスクロール量での移動を中身に書く（{@link SceneTraversal.Content#thumbMove}）。描くものが無ければ偽。
-     */
-    /**
      * 枠線を重ねる表の辺の片（{@link SceneLayer#tableBorders}。M8-9 ④）を {@code scratch} へ出す。{@code near} のビューポートの近くの帯だけを描く。
      * 片の鍵は表の節の枠線の片の番号（通し番号。領域を越えると折り返す）。出したら true。
      */
@@ -309,122 +306,79 @@ final class WalkSupport {
         events.parentId(ownerId, nodeHandle > 0 ? PaintKeys.nodeKeyOf(nodeHandle) : 0L);
         RenderMeta meta = new RenderMeta(clipRect, null, null, 12.0f, 0.5f, 0.5f);
         BoxDecorations.Side[] sides = BoxDecorations.Side.values();
-        float[] band = new float[4];
-        int piece = 0;
-        boolean any = false;
+        int[] piece = {0};
         for (int b = 0, nb = tb.bandCount(); b < nb; b++) {
-            int from = tb.bandStart(b), to = tb.bandStart(b + 1);
-            if (from == to) continue;
-            for (int i = 0; i < 4; i++) band[i] = tb.band(b, i);
-            band[0] += ox;
-            band[1] += oy;
-            if (!near.nearViewport(band[0], band[1], band[2], band[3])) continue;
-            for (int k = from; k < to; k++) {
-                List<BoxDecorations.Segment> segs = BoxDecorations.sideSegments(tb.style(k), sides[tb.side(k)],
-                        ox + tb.rect(k, 0), oy + tb.rect(k, 1), tb.rect(k, 2), tb.rect(k, 3), 0, 0);
-                for (BoxDecorations.Segment seg : segs) {
+            if (tb.bound(b, 2) <= 0 || !near.nearViewport(ox + tb.bound(b, 0), oy + tb.bound(b, 1), tb.bound(b, 2), tb.bound(b, 3))) continue;
+            tb.forEachPiece(b, (x, y, w, h, style, color, side) -> {
+                for (BoxDecorations.Segment seg : BoxDecorations.sideSegments(style, sides[side], ox + x, oy + y, w, h, 0, 0)) {
                     int radius = seg.round() ? Math.round(Math.min(seg.w(), seg.h()) / 2f) : 0;
                     RenderMeta m = radius > 0 ? new RenderMeta(clipRect, new io.github.bulixengine.core.paint.model.Corners(radius, radius,
                             radius, radius), null, 12.0f, 0.5f, 0.5f) : meta;
                     addElement(scratch, ElementType.RECT, seg.x(), seg.y(), seg.w(), seg.h(), "", 0,
-                            BoxDecorations.shade(tb.color(k), seg.shade()), events, radius, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, m,
-                            PaintParts.keyOf(nodeHandle, ownerId, PaintParts.borderSide(piece & 3, piece >> 2)));
-                    piece++;
-                    any = true;
+                            BoxDecorations.shade(color, seg.shade()), events, radius, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, m,
+                            PaintParts.keyOf(nodeHandle, ownerId, PaintParts.borderSide(piece[0] & 3, piece[0] >> 2)));
+                    piece[0]++;
                 }
-            }
+            });
         }
-        return any;
+        return piece[0] > 0;
     }
 
+    /**
+     * スクロールバー（溝とつまみ）の命令を {@code scratch} へ集める（原点からの座標）。中身を 1 つの節にまとめたコンテナ（{@code content} が非 null）の
+     * つまみは、つまみの節の下に置き、今のスクロール量での移動を中身に書く（{@link SceneTraversal.Content#thumbMove}）。描くものが無ければ偽。
+     */
     static boolean scrollbarOps(OpList scratch, WalkBox box, ClipRect clipRect, SceneTraversal.Content content) {
         if (box.layer.hidesScrollbars()) return false;
         scratch.beginFinal();
         if (boxHasOwnNode(box)) scratch.setOrigin(Math.round(box.x()), Math.round(box.y()));
-        float scrollW = box.layer.scrollWidth(), scrollH = box.layer.scrollHeight();
-        float curX = box.scrollUsedX(), curY = box.scrollUsedY();
-        float[] track = new float[4];
         int nodeHandle = box.paintHandle();
         String ownerId = box.key();
         ItemProps sbEvents = new ItemProps();
         sbEvents.parentId(ownerId, nodeHandle > 0 ? PaintKeys.nodeKeyOf(nodeHandle) : 0L);
         RenderMeta sbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0.5f, 0.5f);
-        int bar = SCROLLBAR_BAR;
-        if (verticalTrack(box.layer, box.x(), box.y(), track)) {
-            float trackX = track[0], trackY = track[1];
-            float trackH = track[3];
-            float thumbH = Math.round(Math.max(12, trackH * (box.h() / scrollH)));
-            float maxScrollY = Math.max(1f, scrollH - box.h());
-            float thumbY = trackY + (trackH - thumbH) * Math.clamp(curY / maxScrollY, 0f, 1f);
-            addElement(scratch, ElementType.RECT, trackX, trackY, bar, trackH, "", 0, 0x33000000,
+        ScrollBar v = ScrollBar.vertical(box.layer, box.x(), box.y(), box.scrollUsedY());
+        if (v != null) {
+            addElement(scratch, ElementType.RECT, v.x(), v.y(), v.w(), v.h(), "", 0, 0x33000000,
                     sbEvents, 2, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, sbMeta,
                     PaintParts.keyOf(nodeHandle, ownerId, PaintKeys.PART_SCROLLBAR_TRACK_V));
             ItemProps thumbEvents = sbEvents;
             RenderMeta thumbMeta = sbMeta;
             if (content != null) {
                 content.thumbVId = PaintParts.idOf(ownerId, PaintKeys.PART_SCROLLBAR_NODE_V);
-                content.ky = (trackH - thumbH) / maxScrollY;
-                content.fy0 = thumbY - Math.round(thumbY);
+                content.ky = v.perScroll();
+                content.travelY = Math.max(0f, v.h() - v.size());
+                content.fy0 = v.thumb() - Math.round(v.thumb());
                 addMovingNode(scratch, PaintKeys.PART_SCROLLBAR_NODE_V, box, sbMeta, MOVING_NODE_META);
                 thumbEvents = new ItemProps();
                 thumbEvents.parentId(content.thumbVId, PaintParts.keyOf(nodeHandle, ownerId, PaintKeys.PART_SCROLLBAR_NODE_V));
                 thumbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0.5f, 0.5f);
             }
-            addElement(scratch, ElementType.RECT, trackX, thumbY, bar, thumbH, "", 0, 0x88CCCCCC,
+            addElement(scratch, ElementType.RECT, v.x(), v.thumb(), v.w(), v.size(), "", 0, 0x88CCCCCC,
                     thumbEvents, 2, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, thumbMeta,
                     PaintParts.keyOf(nodeHandle, ownerId, PaintKeys.PART_SCROLLBAR_V));
         }
-        if (horizontalTrack(box.layer, box.x(), box.y(), track)) {
-            float trackX = track[0], trackY = track[1];
-            float trackW = track[2];
-            float thumbW = Math.round(Math.max(12, trackW * (box.w() / scrollW)));
-            float maxScrollX = Math.max(1f, scrollW - box.w());
-            float thumbX = trackX + (trackW - thumbW) * Math.clamp(curX / maxScrollX, 0f, 1f);
-            addElement(scratch, ElementType.RECT, trackX, trackY, trackW, bar, "", 0, 0x33000000,
+        ScrollBar h = ScrollBar.horizontal(box.layer, box.x(), box.y(), box.scrollUsedX());
+        if (h != null) {
+            addElement(scratch, ElementType.RECT, h.x(), h.y(), h.w(), h.h(), "", 0, 0x33000000,
                     sbEvents, 2, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, sbMeta,
                     PaintParts.keyOf(nodeHandle, ownerId, PaintKeys.PART_SCROLLBAR_TRACK_H));
             ItemProps thumbEvents = sbEvents;
             RenderMeta thumbMeta = sbMeta;
             if (content != null) {
                 content.thumbHId = PaintParts.idOf(ownerId, PaintKeys.PART_SCROLLBAR_NODE_H);
-                content.kx = (trackW - thumbW) / maxScrollX;
-                content.fx0 = thumbX - Math.round(thumbX);
+                content.kx = h.perScroll();
+                content.travelX = Math.max(0f, h.w() - h.size());
+                content.fx0 = h.thumb() - Math.round(h.thumb());
                 addMovingNode(scratch, PaintKeys.PART_SCROLLBAR_NODE_H, box, sbMeta, MOVING_NODE_META);
                 thumbEvents = new ItemProps();
                 thumbEvents.parentId(content.thumbHId, PaintParts.keyOf(nodeHandle, ownerId, PaintKeys.PART_SCROLLBAR_NODE_H));
                 thumbMeta = new RenderMeta(clipRect, SCROLLBAR_CORNERS, null, 12.0f, 0.5f, 0.5f);
             }
-            addElement(scratch, ElementType.RECT, thumbX, trackY, thumbW, bar, "", 0, 0x88CCCCCC,
+            addElement(scratch, ElementType.RECT, h.thumb(), h.y(), h.size(), h.h(), "", 0, 0x88CCCCCC,
                     thumbEvents, 2, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, thumbMeta,
                     PaintParts.keyOf(nodeHandle, ownerId, PaintKeys.PART_SCROLLBAR_H));
         }
-        return true;
-    }
-
-    /** スクロールバーの太さ（CSS px）。 */
-    static final int SCROLLBAR_BAR = 4;
-
-    /**
-     * 層 {@code l}（左上 {@code (x, y)}）の縦のスクロールバーの溝（つまみはこの中を動く）を {@code out}（x・y・幅・高さ）に入れる。縦に
-     * スクロールする範囲が無いか、利用者が縦にスクロールできなければ偽（描かない）。描く側（{@link #scrollbarOps}）と描き直す範囲（{@link SceneDamage}。
-     * M3b-4.29）が同じ規則で求める。
-     */
-    static boolean verticalTrack(SceneLayer l, float x, float y, float[] out) {
-        if (!(l.userScrollsY() && l.scrollHeight() > l.h + 2 && l.h > 12)) return false;
-        out[0] = x + l.w - l.bR() - SCROLLBAR_BAR - 2;
-        out[1] = y + l.bT() + 2;
-        out[2] = SCROLLBAR_BAR;
-        out[3] = l.h - l.bT() - l.bB() - 4;
-        return true;
-    }
-
-    /** {@link #verticalTrack} の横（下の辺に沿う溝）。 */
-    static boolean horizontalTrack(SceneLayer l, float x, float y, float[] out) {
-        if (!(l.userScrollsX() && l.scrollWidth() > l.w + 2 && l.w > 12)) return false;
-        out[0] = x + l.bL() + 2;
-        out[1] = y + l.h - l.bB() - SCROLLBAR_BAR - 2;
-        out[2] = l.w - l.bL() - l.bR() - 4;
-        out[3] = SCROLLBAR_BAR;
         return true;
     }
 

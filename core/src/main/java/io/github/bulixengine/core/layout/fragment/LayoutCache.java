@@ -20,6 +20,7 @@ import java.util.WeakHashMap;
  *   <li><b>内在サイズ</b>: {@code (BoxNode ==, MinMaxContext 値等価) → MinMaxSizes}。値が鍵を参照しないので、箱を弱参照の鍵にした表で持つ
  *       （{@link BoxNode} は {@code equals} を定義しないので同一性で引ける）。文脈は箱に効く欄だけに粗くしてから引き（{@link MinMaxContext#forBox}）、
  *       1 つの箱に {@link #MIN_MAX_CONTEXTS} 個まで（直交フローの根を含む箱が文脈なしと文脈ありで測られても互いを追い出さない。M8-1）。</li>
+ *   <li><b>語の測定</b>: {@code (文字の BoxNode ==) → TextWords}。内在サイズと同じ弱参照の表で、行の幅が変わって組み直す節だけが持つ（M9-5）。</li>
  * </ul>
  */
 public final class LayoutCache {
@@ -42,6 +43,7 @@ public final class LayoutCache {
     }
 
     private final Map<BoxNode, MinMaxEntry> minMax = new WeakHashMap<>();
+    private final Map<BoxNode, TextWords> words = new WeakHashMap<>();
     private final Stats stats = new Stats();
     private Map<BoxNode, int[]> perBox;
 
@@ -132,6 +134,18 @@ public final class LayoutCache {
         minMax.put(box, e == null ? new MinMaxEntry(key, m, null) : e.push(key, m));
         return m;
     }
+
+    /** 文字の箱 {@code box} の語の測定（無ければ null）。 */
+    TextWords words(BoxNode box) { return words.isEmpty() ? null : words.get(box); }
+
+    /** 語の測定を覚えて返す。 */
+    TextWords keepWords(BoxNode box, TextWords w) {
+        words.put(box, w);
+        return w;
+    }
+
+    /** 語の測定を持つ節の数（テスト用）。 */
+    int keptWords() { return words.size(); }
 
     void chunkHit() { stats.chunkHits++; }
 

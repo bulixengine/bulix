@@ -13,7 +13,6 @@ import io.github.bulixengine.core.layout.fragment.LayoutSession;
 import io.github.bulixengine.core.layout.fragment.LineFragment;
 import io.github.bulixengine.core.layout.fragment.WritingModeConverter;
 import io.github.bulixengine.core.layout.fragment.ScrollableOverflow;
-import io.github.bulixengine.core.layout.fragment.TableBorderPaint;
 import io.github.bulixengine.core.layout.fragment.TableBorders;
 import io.github.bulixengine.core.layout.fragment.UsedEdges;
 import io.github.bulixengine.core.layout.model.ScrollOffsets;
@@ -225,9 +224,8 @@ public final class SceneEmitter {
         UsedEdges edges = was != null ? was.edges : WritingModeConverter.physical(wm, f.edges);
         ScrollableOverflow.Reach reach = was; // 到達範囲は断片だけで決まる。null は、子を組んでから求める（使い回したチャンクの到達範囲を読む）
 
-        // 枠線を重ねる表の描く形は最新の箱のスタイルで作り直す（描く値だけが変わったセルは整形し直さない。M8-9 ④）
-        CollapsedBorders tableBorders = TableBorders.collapses(b) ? CollapsedBorders.of(TableBorderPaint.of(f, lb, session), wm, f.width, f.height)
-                : null;
+        // 枠線を重ねる表の描く形は最新の箱から作る（描く値だけが変わったセルは整形し直さない。M8-9 ④）。変わらない帯は前の形の物
+        CollapsedBorders tableBorders = TableBorders.collapses(b) ? CollapsedBorders.of(f, lb, before != null ? before.tableBorders() : null) : null;
 
         boolean sameDisplay = before != null && before.source().display().equals(display);
         // 縦書きの流れはチャンクの座標（論理）を写さずに子ごとに物理の位置へ置く

@@ -4,6 +4,7 @@ import io.github.bulixengine.core.paint.scene.CanvasBackground;
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.layout.model.ScrollOffsets;
 import io.github.bulixengine.core.paint.model.PaintItem;
+import io.github.bulixengine.core.paint.scene.CollapsedBorders;
 import io.github.bulixengine.core.paint.scene.DisplayScene;
 import io.github.bulixengine.core.paint.scene.DrawOps;
 import io.github.bulixengine.core.paint.scene.LayerEffects;
@@ -121,6 +122,10 @@ public final class SceneDamage {
     private final Rects result = new Rects();
     /** 範囲を足す先（ふだんは {@link #result}。スクロールの中身を比べる間はコンテナの入れ物。{@link #content}）。 */
     private Rects out = result;
+    /** 命令の外の描画の範囲の受け口（{@link ExtraDamage}）。 */
+    private final CollapsedBorders.RectVisitor adder = this::add;
+    /** 縁のなめらかな帯の分を広げて足す（スクロールバー）。 */
+    private final CollapsedBorders.RectVisitor padded = (x0, y0, x1, y1) -> add(x0 - PAD, y0 - PAD, x1 + PAD, y1 + PAD);
     private final ScrollChanges scrolled = new ScrollChanges();
     private final DamageChain chain = new DamageChain();
     /** 層の命令を読むカーソル（使い回す）。 */
@@ -241,9 +246,9 @@ public final class SceneDamage {
                 own(a, window);
                 own(b, window);
             } else if (la != lb && (la.scrollWidth() != lb.scrollWidth() || la.scrollHeight() != lb.scrollHeight())) {
-                scrollbars(a); // スクロールできる範囲だけが変わった: つまみの大きさと位置が変わる（溝の帯）
-                scrollbars(b);
+                ExtraDamage.scrollRange(a, b, dynB.scroll.scrollX(lb), dynB.scroll.scrollY(lb), padded);
             }
+            ExtraDamage.tableBorders(b, la.tableBorders(), lb.tableBorders(), adder);
             if (la.children != lb.children || scrolled.onPath(lb)) {
                 float[] inner = LayerFrames.windowFor(b, window);
                 Rects c = (dynB.scroll.scrollX(lb) != 0f || dynB.scroll.scrollY(lb) != 0f) && ScrollLayering.eligible(lb)
@@ -465,7 +470,8 @@ public final class SceneDamage {
         if (l.effects() != null && l.effects().hasBackdrop()) read(box, window);
         DrawOps ops = l.ops();
         if (l.backdrop() != null || hasMask(l)) box(box);
-        else if (l.wantsScrollbars()) scrollbars(box); // スクロールバーは毎フレーム作るが、描くのは溝の帯の中だけ（M3b-4.29）
+        else ExtraDamage.scrollbars(box, padded); // スクロールバーは毎フレーム作るが、描くのは溝の帯の中だけ（M3b-4.29）
+        ExtraDamage.tableBorders(box, null, l.tableBorders(), adder);
         float ox = box.originX, oy = box.originY;
         DrawOps.Cursor it = cursor.reset(ops); // メタはオブジェクトに戻さず語から読む（M3b-4.29）
         // 錨の記録は描かないので next が飛ばす（M3b-4.30a）。変形・不透明度・位置の変化は層の写し方（{@link LayerFrames#sameFrame}）が子孫ごと足す
@@ -481,17 +487,6 @@ public final class SceneDamage {
             add(ox + rx - pad, oy + ry - pad, ox + rx + rw + pad, oy + ry + rh + pad);
         }
     }
-
-    /** 箱のスクロールバーの溝の帯（つまみは溝の中を動く。{@link WalkSupport#verticalTrack}）。スクロールバーを持たない箱は何も足さない。 */
-    private void scrollbars(PlacedLayer box) {
-        SceneLayer l = box.layer;
-        if (!l.wantsScrollbars()) return;
-        float[] t = trackScratch;
-        if (WalkSupport.verticalTrack(l, box.x, box.y, t)) add(t[0] - PAD, t[1] - PAD, t[0] + t[2] + PAD, t[1] + t[3] + PAD);
-        if (WalkSupport.horizontalTrack(l, box.x, box.y, t)) add(t[0] - PAD, t[1] - PAD, t[0] + t[2] + PAD, t[1] + t[3] + PAD);
-    }
-
-    private final float[] trackScratch = new float[4];
 
     /** 箱の枠（border-box。マスク・{@code ::backdrop} は枠の中）。 */
     private void box(PlacedLayer box) {

@@ -18,7 +18,7 @@ It combines off-heap columns on direct `ByteBuffer` + `VarHandle` (standard JDK 
   - One scroll step on a 2,000-row list: `0.214 ms`
   - Opening the showcase page in a warm JVM: `3.63 ms`
   - Document-wide `font-size` change across 2,000 rows that each have a different design: `28.92 ms` (measured 2026-12-15)
-  - Compared with headless Chrome 158 on the same documents and inputs (CPU time per frame across all threads, Phase M6g-0, 2026-12-13), `:core` uses less CPU for inherited style changes, list resizing and document-wide `font-size` changes (re-measured 2026-12-15), about the same for list hover, scrolling and row insertion, and more for wheel scrolling and hover on the showcase page. See [BENCHMARK.html](../docs/BENCHMARK.html)
+  - Compared with headless Chrome 159 on the same documents and inputs (CPU time per frame across all threads, re-measured 2026-12-29), `:core` uses less CPU for list resizing, table edits, and document-wide `font-size` changes, and more for small changes such as hover while the JIT compiler is still warming up. After a long warm-up only one of the re-measured scenes stays above 1.15×: resizing the showcase page with the CPU renderer. See [BENCHMARK.html](../docs/BENCHMARK.html)
 - **Three interchangeable backends with pixel parity**:
   - **CPU** (in `:core`): 64×64 multithreaded tile rasterizer. No GPU and no window needed; works in headless, CI, and server environments.
   - **OpenGL 3.2+ Core** (`:core-gl`) and **Vulkan 1.1** (`:core-vulkan`): an SDF shader batches rounded rectangles, borders, shadows, gradients, and glyphs into instanced draws. Shapes the GPU path refuses fall back to a CPU layer.

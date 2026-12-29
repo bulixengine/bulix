@@ -303,6 +303,46 @@ class SceneDamageTest {
         assertTrue(area < 0.05, "見えない所で中身が伸びただけで範囲が広い（溝の帯に絞れていない）: " + area);
     }
 
+    /**
+     * 長い一覧の見えない所の 1 行の増減は、つまみの長さも位置も変えないので、描き直す画素が無い（M9-5。以前は溝の帯を毎回描き直した）。スクロールした
+     * 位置・短い一覧ではつまみが動くので、変わった画素を範囲に入れる（縦横どちらの溝も）。
+     */
+    @Test
+    void aRowBelowTheFoldRepaintsTheTrackOnlyWhenTheThumbMoves() {
+        int w = 400, h = 300, still = 0, moved = 0;
+        for (int rows : new int[]{8, 9, 30, 400}) for (float scroll : new float[]{0f, 37f, 1000f, 1e6f}) for (boolean row : new boolean[]{false, true}) {
+            StringBuilder html = new StringBuilder("<style>body{margin:0} #s{overflow:auto;width:300px;height:240px} .r{" + (row ? "width:40px;height:20px;flex:none" : "height:30px")
+                    + ";background:#c33}</style><div id=s" + (row ? " style='display:flex'" : "") + ">");
+            for (int i = 0; i < rows; i++) html.append("<div class=r></div>");
+            try (SoftwareRenderBackend backend = new SoftwareRenderBackend(w, h); StandaloneHost v = new StandaloneHost(html + "</div>", w, h, FontResolver.FALLBACK)) {
+                SceneWalker walker = new SceneWalker();
+                SceneDamage damage = new SceneDamage();
+                var s = v.root().getElementById("s");
+                v.frame(1000L, backend, true);
+                v.ui().scrollState().setScroll(s, row ? scroll : 0f, row ? 0f : scroll);
+                for (long t = 3000L; t <= 4000L; t += 500L) {
+                    v.frame(t, backend, true);
+                    SceneWalkAccess.damage(v, damage, walker, t, NOOP);
+                }
+                int[] before = backend.pixmap().pixels().clone();
+                var add = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
+                add.setAttribute("class", "r");
+                s.appendChild(add);
+                v.frame(5000L, backend, true);
+                SceneDamage.Rects r = SceneWalkAccess.damage(v, damage, walker, 5000L, NOOP);
+                int[] after = backend.pixmap().pixels();
+                StringBuilder where = new StringBuilder();
+                assertEquals(0, uncovered(before, after, w, h, r, where), rows + " 行・スクロール " + scroll + "・横 " + row + ": 範囲の外で画素が変わった" + where);
+                if (rows == 400 && scroll == 0f) {
+                    assertTrue(r.isEmpty(), "つまみが動かないのに範囲がある: " + coverage(r, w, h));
+                    still++;
+                } else if (!java.util.Arrays.equals(before, after)) moved++;
+            }
+        }
+        assertEquals(2, still);
+        assertTrue(moved > 8, "前提: つまみの動く場面がある: " + moved);
+    }
+
     /** 両方向を切るコンテナの中の 64 行（30px ずつ。32 行ずつのチャンク）。{@code inner} は行の親の箱の属性（null なら行はコンテナの子）。 */
     private static String clippedRows(String outer, String inner) {
         StringBuilder html = new StringBuilder("<style>body{margin:0}.r{height:30px}</style><div id=s style='width:300px;height:200px;" + outer + "'>"

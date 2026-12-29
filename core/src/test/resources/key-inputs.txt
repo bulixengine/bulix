@@ -170,6 +170,28 @@ core.layout.fragment.GridBand.Input = 8 | grid の行の帯
 -baseFirst | 結果
 -baseLast | 結果
 
+core.layout.fragment.TableBorderBand.Key = 4 | 枠線を重ねる表の、帯の辺（箱の塊 ==・rowspan を切るかと合わせて。M9-5）
+#frame | 表の全体で 1 つの値（下の Frame）
+#group | 帯の行グループの枠線。塊の行からは引けない
+#above | 上の帯の最後の行。帯の上の端の辺を競う
+#below | 下の帯の最初の行。帯の下の端の辺を競う
+
+core.layout.fragment.TableBorderBand.Neighbor = 3 | 隣の帯の端の行
+#row | 端の行と、そのセル（下の Row）
+#group | 隣の行グループの枠線
+#other | 違う行グループか。2 つのグループは同じスタイルの実体を共有しうるので、group からは決まらない
+
+core.layout.fragment.TableBorderBand.Row = 2 | 帯の端の 1 行
+#row | 行の枠線
+#cells | 列ごとに、行を覆うセルの枠線
+
+core.layout.fragment.TableBorderBand.Frame = 5 | 表の全体で 1 つの値（of(…, prior) だけが比べる）
+#table | 表の枠線と direction
+#columns | 列ごとの列の枠線。列の数もこの長さ
+#columnGroups | 列ごとの列グループの枠線
+#groupAt | 列グループの境。隣の 2 つは同じスタイルの実体を共有しうる
+#wm | 組む軸。物理の枠線を論理の辺へ写す
+
 core.layout.fragment.TableBand.Input = 10 | 表の行の帯（箱の塊 == と合わせて）
 #colX | 列の線の位置
 #hs | 列の間隔

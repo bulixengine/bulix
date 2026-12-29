@@ -112,8 +112,8 @@ bash ../EnderFrameLib/scripts/check.sh --engine "$PWD/build/repo" 2.0.0   # Ende
 
 現在 README に記録されている主な制約（コード側の `LIMITATION` と対応させること）:
 JavaScript 非対応と `MutationObserver` の通知時点、HTML のツリー構築の未対応部分（SVG / MathML の名前空間）、
-Markdown のネストリスト非対応、表の未対応部分（`border-collapse` の `border-style` の優先順位・行 / 列の枠線・
-潰れた列の `border-spacing`）、float の横の行幅は行の上端で決める・書字方向は非対応、段組みの未対応部分（枠線・
+Markdown のネストリスト非対応、表の未対応部分（潰れた列の `border-spacing`・
+段組で切った、枠線を重ねる表の線の位置の補い）、float の横の行幅は行の上端で決める・書字方向は非対応、段組みの未対応部分（枠線・
 余白・背景を持つブロックと行を持たない箱を分けない・`break-*` / `orphans` / `widows`・rtl の列順・段組内の float）、
 ボックスツリーの未対応部分（インライン中のブロックで分割しない・flex / grid 内のテキストを匿名アイテムで包まない）、
 flex / grid の簡略化した部分（先頭 baseline だけ・列方向の自動最小高さ・トラックの寸法・baseline 揃えなど）、

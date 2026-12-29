@@ -26,12 +26,7 @@ public interface StyledDocumentState extends DocumentState, StateLookup {
     }
 
     @Override
-    default CSSStyleDeclaration computedStyle(HtmlNode node, LayoutQuery.BoxMetrics box) {
-        return computedStyle(node, box, null);
-    }
-
-    @Override
-    default CSSStyleDeclaration computedStyle(HtmlNode node, LayoutQuery.BoxMetrics box, LayoutQuery.Moving moving) {
-        return new ComputedStyleDeclaration(node != null ? computedStyleOf(node) : null, box, moving);
+    default CSSStyleDeclaration computedStyle(HtmlNode node, LayoutQuery query) {
+        return new ComputedStyleDeclaration(node != null ? computedStyleOf(node) : null, node, node != null ? query : null);
     }
 }

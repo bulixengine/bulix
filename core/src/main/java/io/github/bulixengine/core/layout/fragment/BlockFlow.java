@@ -76,7 +76,7 @@ final class BlockFlow implements FormattingEngine {
         LayoutFragment outside = text ? null : OutsideMarker.layout(node, cw, prior, s);
         // 流れの外の子はインラインの内容の項目（行の中の静的位置。M8-15）: 流れの中のブロックと float が無ければ行だけの流れ
         if (legend == null && (text || (kids.hasInline() && !kids.hasInFlowBlock() && !kids.hasFloat() && !kids.hasBlockInInline()))) {
-            InlineFlow.Result r = InlineFlow.layout(InlineFlow.Content.of(text ? List.of(node) : kids.toList(), st), st, text ? null : node.firstLine(), flowW, prior,
+            InlineFlow.Result r = InlineFlow.layout(InlineFlow.Content.of(text ? List.of(node) : kids.toList(), st), st, text ? null : node.firstLine(), flowW, prior, prior != null && prior.box == node,
                     inherited.isEmpty() ? Floats.Around.NONE : new Floats.Around(inherited, 0, null, null, false), childPct, 0, true, outside, s);
             lines = r.lines().length > 0 ? r.lines() : null;
             a = new FlowStack(r.height());

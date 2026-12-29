@@ -294,7 +294,8 @@ public class HtmlDocument extends HtmlNode implements Document {
     public CSSStyleDeclaration computedStyle(Element element) {
         HtmlNode node = element instanceof HtmlNode n ? n : null;
         LayoutQuery q = node != null ? owner.layoutQuery() : null;
-        return interactionState.computedStyle(node, q != null ? q.metrics(node) : null, q != null ? q.moving(node) : null);
+        if (q != null) q.settle(); // 読む前に、まだ組んでいない変更を組む
+        return interactionState.computedStyle(node, q);
     }
 
     @Nullable

@@ -1,88 +1,191 @@
 package io.github.bulixengine.core.paint.scene;
 
+import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.model.BorderStyle;
+import io.github.bulixengine.core.css.model.Visibility;
+import io.github.bulixengine.core.layout.fragment.LayoutFragment;
+import io.github.bulixengine.core.layout.fragment.TableBorderBand;
 import io.github.bulixengine.core.layout.fragment.TableBorderPaint;
 import io.github.bulixengine.core.layout.fragment.WritingModeConverter;
 
+import java.util.Arrays;
+
 /**
- * 枠線を重ねる表の描く片（M8-9 ④）: レイアウトの論理の片（{@link TableBorderPaint}）を表の層の物理の枠へ写し、勝った枠線を持つ箱の今の
- * スタイルから色を読んだもの。表の層が持ち（{@link SceneLayer#tableBorders}）、子のブロックの段の後に描く（{@code WalkSupport#tableBorderOps}）。
- * 詰めた配列（決定 O・P）で持ち、行の帯ごとの包む矩形で見える帯だけを描く。
+ * 枠線を重ねる表の描く形（M8-9 ④）: レイアウトの行の帯と線の位置（{@link TableBorderPaint}）に、勝った枠線を持つ箱の今のスタイルから読んだ色と
+ * 線種を合わせたもの。不変。表の層が持ち（{@link SceneLayer#tableBorders}）、子のブロックの段の後に描く（{@code WalkSupport#tableBorderOps}）。
+ *
+ * <p>色と線種は帯ごとに詰めた配列（決定 O・P）で、前の形と同じ帯（{@link TableBorderBand} が同じ実体）の分は使い回す（M9-5）。片（辺の線の
+ * 中心に沿った全幅の矩形）は描く帯の分だけを描くときに作り、物理の枠へ写す。描き直す範囲は、見た目の違う帯だけ（{@link #forEachChange}）。</p>
  */
 public final class CollapsedBorders {
-    /** 片 k の物理の矩形 {x, y, w, h}（表の border-box から）。 */
-    private final float[] rects;
-    private final int[] colors;
-    /** 片の線種（{@link BorderStyle} の序数）と、色を出した辺の物理の辺（0 = 上・1 = 右・2 = 下・3 = 左。濃淡の向き）。 */
-    private final byte[] styles, sides;
-    private final int[] bandStart;
-    /** 帯 b を包む物理の矩形 {x, y, w, h}。 */
-    private final float[] bands;
-
-    private CollapsedBorders(float[] rects, int[] colors, byte[] styles, byte[] sides, int[] bandStart, float[] bands) {
-        this.rects = rects;
-        this.colors = colors;
-        this.styles = styles;
-        this.sides = sides;
-        this.bandStart = bandStart;
-        this.bands = bands;
+    /** 帯の辺ごとの色と線種（{@link BorderStyle} の序数 + 1。描かない辺は 0）。番号は {@link TableBorderBand#h}・{@link TableBorderBand#v}。 */
+    private record Look(TableBorderBand band, int[] colors, byte[] styles) {
+        /** 同じ画素を描くか（位置を除く）。 */
+        boolean same(Look o) {
+            return this == o || band.sameEdges(o.band) && Arrays.equals(styles, o.styles) && Arrays.equals(colors, o.colors);
+        }
     }
 
-    /** 論理の片 {@code p}（表の書字方向 {@code wm}、論理の大きさ {@code inline} × {@code block}）を写す。片が無ければ null。 */
-    static CollapsedBorders of(TableBorderPaint p, int wm, float inline, float block) {
+    /** 片の受け手: 物理の矩形（表の border-box から）・線種・色・濃淡の向き（0 = 上・1 = 右・2 = 下・3 = 左）。 */
+    public interface PieceVisitor {
+        void piece(float x, float y, float w, float h, BorderStyle style, int color, int side);
+    }
+
+    /** 矩形の受け手（表の border-box からの {@code (x0, y0)}〜{@code (x1, y1)}）。 */
+    public interface RectVisitor {
+        void rect(float x0, float y0, float x1, float y1);
+    }
+
+    private final TableBorderPaint paint;
+    private final Look[] looks;
+    /** 帯 b を包む物理の矩形 {x, y, w, h}（描く辺の無い帯は幅 0）。 */
+    private final float[] bounds;
+    /** 表の書字方向と論理の大きさ、内容ボックスの原点。 */
+    private final int wm;
+    private final float inline, block, insetLeft, insetTop;
+
+    private CollapsedBorders(TableBorderPaint paint, Look[] looks, LayoutFragment f) {
+        this.paint = paint;
+        this.looks = looks;
+        this.wm = f.space.writingMode;
+        this.inline = f.width;
+        this.block = f.height;
+        this.insetLeft = f.insetLeft;
+        this.insetTop = f.insetTop;
+        this.bounds = new float[looks.length * 4];
+        for (int b = 0; b < looks.length; b++) bound(b);
+    }
+
+    /** 表の断片 {@code f} と最新の表の箱 {@code latest} の描く形（辺が無ければ null）。{@code prior} は同じ表の前の形（無ければ null）。 */
+    static CollapsedBorders of(LayoutFragment f, BoxNode latest, CollapsedBorders prior) {
+        TableBorderPaint p = TableBorderPaint.of(f, latest, prior != null ? prior.paint : null);
         if (p == null) return null;
-        int n = p.size(), nb = p.bandCount();
-        float[] rects = new float[n * 4], bands = new float[nb * 4];
-        int[] colors = new int[n], bandStart = new int[nb + 1];
-        byte[] styles = new byte[n], sides = new byte[n];
-        for (int k = 0; k < n; k++) {
-            float[] r = WritingModeConverter.rect(wm, p.rect(k, 0), p.rect(k, 1), p.rect(k, 2), p.rect(k, 3), inline, block);
-            System.arraycopy(r, 0, rects, k * 4, 4);
-            int side = physicalSide(wm, p.side(k));
-            Style owner = p.owner(k);
-            colors[k] = owner.borderColor(side, owner.inheritedPaint.color);
-            styles[k] = (byte) p.style(k).ordinal();
-            sides[k] = (byte) side;
-        }
-        for (int b = 0; b <= nb; b++) bandStart[b] = p.bandStart(b);
-        for (int b = 0; b < nb; b++) {
-            float x0 = Float.POSITIVE_INFINITY, y0 = Float.POSITIVE_INFINITY, x1 = Float.NEGATIVE_INFINITY, y1 = Float.NEGATIVE_INFINITY;
-            for (int k = bandStart[b]; k < bandStart[b + 1]; k++) {
-                x0 = Math.min(x0, rects[k * 4]);
-                y0 = Math.min(y0, rects[k * 4 + 1]);
-                x1 = Math.max(x1, rects[k * 4] + rects[k * 4 + 2]);
-                y1 = Math.max(y1, rects[k * 4 + 1] + rects[k * 4 + 3]);
+        int[] sides = physicalSides(f.space.writingMode);
+        Look[] looks = new Look[p.bandCount()];
+        int next = 0; // 帯はほぼ前と同じ順に並ぶ
+        for (int b = 0; b < looks.length; b++) {
+            TableBorderBand band = p.band(b);
+            Look was = null;
+            for (int k = 0, n = prior == null ? 0 : prior.looks.length; k < n && was == null; k++) {
+                int i = (next + k) % n;
+                if (prior.looks[i].band != band) continue;
+                was = prior.looks[i];
+                next = i + 1;
             }
-            if (x0 > x1) continue;
-            bands[b * 4] = x0;
-            bands[b * 4 + 1] = y0;
-            bands[b * 4 + 2] = x1 - x0;
-            bands[b * 4 + 3] = y1 - y0;
+            looks[b] = was != null && prior.wm == f.space.writingMode ? was : look(band, sides);
         }
-        return new CollapsedBorders(rects, colors, styles, sides, bandStart, bands);
+        return new CollapsedBorders(p, looks, f);
     }
 
-    /** 論理の辺 {@code side} の物理の辺（{@link WritingModeConverter#physicalEdges} と同じ写し）。 */
-    private static int physicalSide(int wm, int side) {
-        float[] e = WritingModeConverter.physicalEdges(wm, side == 0 ? 1 : 0, side == 1 ? 1 : 0, side == 2 ? 1 : 0, side == 3 ? 1 : 0);
-        for (int i = 0; i < 4; i++) if (e[i] == 1) return i;
-        return side;
+    private static Look look(TableBorderBand band, int[] sides) {
+        int n = band.edges();
+        int[] colors = new int[n];
+        byte[] styles = new byte[n];
+        for (int e = 0; e < n; e++) {
+            BorderStyle bs = band.style(e);
+            if (bs == null || band.width(e) <= 0) continue;
+            Style owner = band.owner(e);
+            if (owner.inherited.visibility != Visibility.VISIBLE) continue; // 見えない箱の枠線は描かない（幅は持つ）
+            BorderStyle drawn = bs == BorderStyle.INSET ? BorderStyle.RIDGE : bs == BorderStyle.OUTSET ? BorderStyle.GROOVE : bs; // §17.6.2
+            styles[e] = (byte) (drawn.ordinal() + 1);
+            colors[e] = owner.borderColor(sides[band.side(e)], owner.inheritedPaint.color);
+        }
+        return new Look(band, colors, styles);
     }
 
-    public int bandCount() { return bandStart.length - 1; }
+    /** 論理の辺ごとの物理の辺（{@link WritingModeConverter#physicalEdges} と同じ写し）。 */
+    private static int[] physicalSides(int wm) {
+        float[] at = WritingModeConverter.physicalEdges(wm, 1, 2, 3, 4);
+        int[] out = new int[4];
+        for (int i = 0; i < 4; i++) out[(int) at[i] - 1] = i;
+        return out;
+    }
 
-    public int bandStart(int b) { return bandStart[b]; }
+    public int bandCount() { return looks.length; }
 
     /** 帯 b を包む矩形の値 {@code i}（0 = x・1 = y・2 = w・3 = h）。 */
-    public float band(int b, int i) { return bands[b * 4 + i]; }
+    public float bound(int b, int i) { return bounds[b * 4 + i]; }
 
-    /** 片 k の矩形の値 {@code i}（0 = x・1 = y・2 = w・3 = h）。 */
-    public float rect(int k, int i) { return rects[k * 4 + i]; }
+    /** 帯 {@code b} の片を描く順に訪ねる（行ごとに上の横の辺、その行の縦の辺。最後の帯は下の端の横の辺まで）。 */
+    public void forEachPiece(int b, PieceVisitor v) {
+        TableBorderBand g = looks[b].band;
+        int[] sides = physicalSides(wm);
+        int rows = g.rows(), cols = g.cols(), end = b == looks.length - 1 ? rows : rows - 1;
+        for (int r = 0; r <= end; r++) {
+            float y = paint.row(b, r);
+            for (int c = 0; c < cols; c++) { // 横の辺: 交わる縦の辺の太い方の半分まで両端を伸ばす
+                int e = g.h(r, c);
+                if (looks[b].styles[e] == 0) continue;
+                boolean ltr = paint.column(c) <= paint.column(c + 1);
+                float lo = paint.column(ltr ? c : c + 1) - joint(b, r, ltr ? c : c + 1) / 2;
+                float hi = paint.column(ltr ? c + 1 : c) + joint(b, r, ltr ? c + 1 : c) / 2;
+                piece(v, b, e, sides, lo, y - g.width(e) / 2, hi - lo, g.width(e));
+            }
+            if (r == rows) break;
+            for (int c = 0; c <= cols; c++) { // 縦の辺
+                int e = g.v(r, c);
+                if (looks[b].styles[e] != 0) piece(v, b, e, sides, paint.column(c) - g.width(e) / 2, y, g.width(e), paint.row(b, r + 1) - y);
+            }
+        }
+    }
 
-    public int color(int k) { return colors[k]; }
+    private void piece(PieceVisitor v, int b, int e, int[] sides, float x, float y, float w, float h) {
+        float[] p = WritingModeConverter.rect(wm, insetLeft + x, insetTop + y, w, h, inline, block);
+        v.piece(p[0], p[1], p[2], p[3], BorderStyle.values()[looks[b].styles[e] - 1], looks[b].colors[e], sides[looks[b].band.side(e)]);
+    }
 
-    public BorderStyle style(int k) { return BorderStyle.values()[styles[k]]; }
+    /** 帯 {@code b} の行の線 {@code r} と列の線 {@code c} で交わる縦の辺の太い方の幅。 */
+    private float joint(int b, int r, int c) {
+        TableBorderBand g = looks[b].band;
+        float w = r < g.rows() ? g.width(g.v(r, c)) : 0;
+        if (r > 0) return Math.max(w, g.width(g.v(r - 1, c)));
+        if (b == 0) return w;
+        TableBorderBand up = looks[b - 1].band;
+        return Math.max(w, up.width(up.v(up.rows() - 1, c)));
+    }
 
-    public int side(int k) { return sides[k]; }
+    /** 帯 {@code b} を包む矩形: 線の範囲を、帯の辺の太さの最大の半分だけ広げたもの（辺の片は線の中心から半分ずつ出る）。 */
+    private void bound(int b) {
+        TableBorderBand g = looks[b].band;
+        float pad = 0;
+        for (int e = 0, n = g.edges(); e < n; e++) pad = Math.max(pad, g.width(e));
+        if (b > 0) for (int c = 0; c <= g.cols(); c++) pad = Math.max(pad, joint(b, 0, c));
+        if (pad == 0) return;
+        float x0 = Float.POSITIVE_INFINITY, x1 = Float.NEGATIVE_INFINITY;
+        for (int c = 0; c <= g.cols(); c++) {
+            x0 = Math.min(x0, paint.column(c));
+            x1 = Math.max(x1, paint.column(c));
+        }
+        float y0 = paint.row(b, 0), y1 = paint.row(b, g.rows());
+        float[] p = WritingModeConverter.rect(wm, insetLeft + x0 - pad / 2, insetTop + y0 - pad / 2, x1 - x0 + pad, y1 - y0 + pad, inline, block);
+        System.arraycopy(p, 0, bounds, b * 4, 4);
+    }
+
+    /**
+     * 前の形 {@code a} と今の形 {@code b}（どちらも null 可。層の位置と大きさは同じ）で見た目の違う帯の矩形を訪ねる。帯の並びか列の線が
+     * 違えば両方の全体。
+     */
+    public static void forEachChange(CollapsedBorders a, CollapsedBorders b, RectVisitor v) {
+        if (a == b) return;
+        if (a == null || b == null || a.looks.length != b.looks.length || a.insetLeft != b.insetLeft || a.insetTop != b.insetTop || a.wm != b.wm
+                || !a.paint.sameColumns(b.paint)) {
+            if (a != null) for (int i = 0; i < a.looks.length; i++) a.rect(i, v);
+            if (b != null) for (int i = 0; i < b.looks.length; i++) b.rect(i, v);
+            return;
+        }
+        boolean above = false; // 上の帯が違えば、交わる縦の辺が替わるので上の端の横の辺も違いうる
+        for (int i = 0; i < b.looks.length; i++) {
+            boolean differs = !a.looks[i].same(b.looks[i]) || !a.paint.sameRows(i, b.paint);
+            if (differs || above) {
+                a.rect(i, v);
+                b.rect(i, v);
+            }
+            above = differs;
+        }
+    }
+
+    private void rect(int b, RectVisitor v) {
+        if (bounds[b * 4 + 2] > 0) v.rect(bounds[b * 4], bounds[b * 4 + 1], bounds[b * 4] + bounds[b * 4 + 2], bounds[b * 4 + 1] + bounds[b * 4 + 3]);
+    }
 }

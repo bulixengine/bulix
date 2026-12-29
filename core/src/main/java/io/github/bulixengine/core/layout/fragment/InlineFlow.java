@@ -49,9 +49,8 @@ public final class InlineFlow {
     /**
      * 1 つの並びの内容: 項目の列と段落の双方向の段（組み直しても区間を替えても同じ。M8-6 ①②）。整形のたびに作り、フレームをまたいで持たない。
      *
-     * <p>将来の鍵（M9-5 の行の前処理の保持）: 語の切り出し・語の幅・改行の分類・書体の選びを持ち越すなら、箱ではなく（文字を編集すると行の箱は必ず替わる）、
-     * 文字の節の文字と、測り方を決める書式（書体・字間と語間・{@code white-space}・改行の規則・言語・書字方向と {@code text-orientation}）を鍵にし、語が
-     * 節の境をまたぐ所は隣の文字と書式も入れる。使える幅は、行を割る段だけの入力なので入れない。</p>
+     * <p>行の幅に依らない測定（語の割り方と幅）は、文字の節の箱ごとに {@link TextWords} が持ち越す（M9-5）。行の箱を鍵にしないのは、1 つの節の文字を編集すると
+     * 行の箱は必ず替わるため。</p>
      */
     record Content(InlineItems items, InlineBidi bidi) {
         /** {@code kids} を内容に持つ容器 {@code container} の分。 */
@@ -65,15 +64,16 @@ public final class InlineFlow {
      * {@code content} の、インラインの中のブロックで割った内容の区間 {@code segment}（{@link InlineItems}。0 が最初のブロックの前）を、幅
      * {@code availW} で float（{@code around}）を避けて行に組む。{@code container} は行の支柱（strut）と揃えの持ち主、{@code firstLine} は
      * {@code ::first-line} のスタイル（無ければ null）、{@code prior} は持ち主の前回の断片（行に置いた原子の候補を引く。無ければ null）、
+     * {@code again} は前回も同じ箱の並びを組んだか（{@link TextRun.Sink#keep}）、
      * {@code pctH} は行に置く原子・float の % の高さの基準（容器の確定した内容の高さ。不定なら NaN）、{@code first} は {@code content} が容器の
      * 最初の行を含むか（字下げが掛かる）、{@code marker} は容器の外側のマーカーの断片（最初の行が高さに収める。無ければ null）。
      */
-    static Result layout(Content content, Style container, Style firstLine, float availW, LayoutFragment prior, Floats.Around around,
+    static Result layout(Content content, Style container, Style firstLine, float availW, LayoutFragment prior, boolean again, Floats.Around around,
                          float pctH, int segment, boolean first, LayoutFragment marker, LayoutSession s) {
         InlineItems items = content.items;
         InlineBidi bidi = content.bidi;
         boolean indents = first && segment == 0;
-        Result r = build(container, firstLine, availW, prior, around, 0, pctH, items, segment, indents, marker, bidi, s);
+        Result r = build(container, firstLine, availW, prior, again, around, 0, pctH, items, segment, indents, marker, bidi, s);
         int n = r.lines.length;
         if (n < 2 || n > 10 || !balanced(container) || !balanceable(items, segment)) return r; // 原子の中の流れの外の箱は組み直すたびに渡し直す
         // text-wrap: balance（CSS Text 4 §6.1）: 行数を変えずに、折り返しの判定の幅をできるだけ狭めて組み直す（旧 FlowBuilder.balanceLines。
@@ -81,7 +81,7 @@ public final class InlineFlow {
         float lo = 0, hi = availW;
         for (int iter = 0; iter < 12 && hi - lo > 1f; iter++) {
             float mid = (lo + hi) / 2;
-            Result t = build(container, firstLine, availW, prior, around, mid, pctH, items, segment, indents, marker, bidi, s);
+            Result t = build(container, firstLine, availW, prior, true, around, mid, pctH, items, segment, indents, marker, bidi, s);
             if (t.lines.length == n) {
                 lo = mid;
                 r = t;
@@ -92,9 +92,9 @@ public final class InlineFlow {
         return r;
     }
 
-    private static Result build(Style container, Style firstLine, float availW, LayoutFragment prior, Floats.Around around, float shrink,
+    private static Result build(Style container, Style firstLine, float availW, LayoutFragment prior, boolean again, Floats.Around around, float shrink,
                                 float pctH, InlineItems items, int segment, boolean indents, LayoutFragment marker, InlineBidi bidi, LayoutSession s) {
-        InlineLineBuilder b = new InlineLineBuilder(container, firstLine, availW, prior, around, shrink, pctH, items, segment, indents, marker, bidi, s);
+        InlineLineBuilder b = new InlineLineBuilder(container, firstLine, availW, prior, again, around, shrink, pctH, items, segment, indents, marker, bidi, s);
         b.run();
         return b.finish();
     }

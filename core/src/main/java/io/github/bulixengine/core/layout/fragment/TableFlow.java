@@ -19,8 +19,8 @@ import java.util.List;
  * {@code (箱の塊 ==, 全体の結果 TableBand.Input 値等価)} で、全体の結果は帯の外で決まる値（列の線の位置・間隔・% の基準・表の高さが確定したか、
  * 枠線を重ねる表のセルの使う枠線、余った高さを配った行の高さ）だけ。列幅は帯の要約（前回の帯の断片が持つ）の足し合わせだけで決めるので、
  * 1 件の文字の変更は変わった帯のセルだけを整形し、他の帯の断片を同じ参照のまま置く（位置だけがずれる帯は帯の位置 {@code chunkY} だけが替わる）。
- * 列の幅が変わる・余った高さを配るなど、全体の結果が変わる変更は全ての帯を組み直す。枠線を重ねる表は帯の要約（寄与がセルの使う枠線に依る）と
- * 使う枠線を毎回全体から求める（帯の断片は鍵が同じなら使い回す）。</p>
+ * 列の幅が変わる・余った高さを配るなど、全体の結果が変わる変更は全ての帯を組み直す。枠線を重ねる表の辺も帯ごとに使い回し
+ * （{@link TableBorders#bands}。表の断片の最初の塊の要約に残す）、帯の要約はセルの使う枠線も同じときだけ使い回す（M9-5）。</p>
  *
  * <p>行グループと行は自分では整形されず、表が大きさと子の位置を決めた断片になる。表の高さの指定は行の部分の下限で、キャプションは
  * その外に足す（CSS 2.2 §17.4）。表の幅は列の最小幅の和より狭くならない（§17.5.2）。表の断片の子は、最初の塊がキャプションと行グループ
@@ -36,7 +36,8 @@ final class TableFlow implements FormattingEngine {
         final TableRows parts;
         final List<TableStructure.RowBand> slices;
         final List<TableBand> bands;
-        /** 枠線を重ねる表の帯ごとのセルの使う枠線（分離した表は null）。 */
+        /** 枠線を重ねる表の、行のある帯ごとの辺（表の断片に残す）と、帯ごとのセルの使う枠線（分離した表はどちらも null）。 */
+        final TableBorderBand[] edgeBands;
         final Edges[][] borders;
         final boolean collapse;
         final float hs, vs;
@@ -52,24 +53,22 @@ final class TableFlow implements FormattingEngine {
             Style st = node.style;
             parts = TableRows.of(node);
             collapse = st.inherited.borderCollapse == CssKeywords.BorderCollapse.COLLAPSE;
-            // 分離した表は前回の帯の要約を使い回す（枠線を重ねる表の寄与は隣の帯の行で決まる使う枠線に依る）
-            slices = TableStructure.slices(parts, (b, clamp) -> collapse ? null : priorBand(priors, b, clamp));
             Edges e = null;
-            borders = collapse ? new Edges[slices.size()][] : null;
-            if (collapse) {
-                TableStructure t = TableStructure.of(parts, slices);
-                e = TableBorders.collapse(node, t, s.writingMode(), s);
-                int k = 0;
-                for (int i = 0; i < slices.size(); i++) {
-                    Edges[] be = new Edges[slices.get(i).band().cells.length];
-                    for (int j = 0; j < be.length; j++) be[j] = t.cells.get(k++).borders;
-                    borders[i] = be;
-                }
+            if (collapse) { // 寄与は隣の帯の行で決まる使う枠線に依るので、格子の位置だけを先に使い回し、寄与は使う枠線と照らして使い回す
+                slices = TableStructure.slices(parts, new TableBorders.Finder(priors.borders())::placed);
+                edgeBands = TableBorders.bands(node, parts, slices, s.writingMode(), priors.borders());
+                borders = TableBorders.cellEdges(slices, edgeBands);
+                e = TableBorders.edges(node, edgeBands, s.writingMode());
+            } else { // 分離した表は前回の帯の要約を使い回す
+                slices = TableStructure.slices(parts, (b, clamp) -> b.reusable() ? priorBand(priors, b.chunk(), clamp, null) : null);
+                edgeBands = null;
+                borders = null;
             }
             bands = new ArrayList<>(slices.size());
             int cols = parts.columns.size();
             for (int i = 0; i < slices.size(); i++) {
-                TableBand b = slices.get(i).band();
+                TableBand b = slices.get(i).band(), was = collapse ? priorBand(priors, b.source, b.clamped, borders[i]) : null;
+                if (was != null) b = was;
                 if (b.cellMin == null) b = b.measured(collapse ? borders[i] : null, s);
                 bands.add(b);
                 cols = Math.max(cols, b.columns);
@@ -98,12 +97,11 @@ final class TableFlow implements FormattingEngine {
         }
     }
 
-    /** 帯 {@code b} の前回の要約（同じ塊・切り方で寄与を求めたもの。無ければ null）。 */
-    private static TableBand priorBand(TablePriors priors, TableRows.Band b, boolean clamp) {
-        if (!b.reusable()) return null;
-        int i = priors.find(b.chunk());
-        if (i < 0 || !(priors.band(i).facts instanceof TableBand.Out o)) return null;
-        return o.band().reusableFor(b.chunk(), clamp) ? o.band() : null;
+    /** 塊 {@code source} の帯の前回の要約（同じ塊・切り方・セルの使う枠線 {@code borders}〔分離した表は null〕で寄与を求めたもの。無ければ null）。 */
+    private static TableBand priorBand(TablePriors priors, BoxChunk source, boolean clamp, Edges[] borders) {
+        int i = priors.find(source);
+        if (i < 0 || !(priors.band(i).facts instanceof TableBand.Out o) || !(priors.band(i).input instanceof TableBand.Input in)) return null;
+        return o.band().reusableFor(source, clamp) && java.util.Arrays.equals(in.borders, borders) ? o.band() : null;
     }
 
     @Override
@@ -194,7 +192,8 @@ final class TableFlow implements FormattingEngine {
             bands.distribute(0);
         }
         ContainerBox cb = new ContainerBox(node, space, w.edges, W, LayoutUnit.snap(ml), bs, null, prior, s);
-        return assemble(cb, w, h, contentW, rowW, bands.out, caps, captionTop, gridH, s);
+        boolean edges = w.collapse && (fixedLayout || TableColumns.any(w.bands, max, percent));
+        return assemble(cb, w, h, base, bands.out, caps, captionTop, gridH, edges, s);
     }
 
     /** 帯の断片の組み立て（前回の帯の断片を鍵で引き、外れた帯だけ整形する）。 */
@@ -335,8 +334,8 @@ final class TableFlow implements FormattingEngine {
     }
 
     /** 行グループ・直下の行の帯・キャプションの断片を組み、表の断片にする。 */
-    private static LayoutFragment assemble(ContainerBox cb, Work w, float h, float contentW, float rowW, FlowChunk[] bands,
-                                           List<LayoutFragment> caps, float captionTop, float gridH, LayoutSession s) {
+    private static LayoutFragment assemble(ContainerBox cb, Work w, float h, TableBand.Input base, FlowChunk[] bands,
+                                           List<LayoutFragment> caps, float captionTop, float gridH, boolean edges, LayoutSession s) {
         float insetL = cb.insetLeft(), insetT = cb.insetTop();
         int segs = w.parts.segments.size();
         LayoutFragment[] groupFrag = new LayoutFragment[segs];
@@ -346,12 +345,14 @@ final class TableFlow implements FormattingEngine {
         float baseline = Float.NaN;
         float y = captionTop + w.vs;
         int si = 0;
+        float[] bandY = new float[bands.length]; // 帯の上の端（内容ボックスから）
         for (int seg = 0; seg < segs; seg++) {
             BoxNode group = w.parts.segments.get(seg).group();
             int first = si;
             float segStart = y;
             while (si < bands.length && w.slices.get(si).segment() == seg) {
                 FlowChunk fc = bands[si];
+                bandY[si] = y;
                 TableBand.Out o = (TableBand.Out) fc.facts;
                 if (Float.isNaN(baseline) && o.visible() > 0) baseline = LayoutUnit.snap(insetT + y + o.baseline());
                 if (fc.pending != null) {
@@ -371,7 +372,7 @@ final class TableFlow implements FormattingEngine {
             int k = si - first;
             if (k == 0) { // 行の無い行グループ
                 groupY[seg] = captionTop;
-                groupFrag[seg] = groupFragment(group, rowW, 0, null, s);
+                groupFrag[seg] = groupFragment(group, base.rowW, 0, null, s);
                 continue;
             }
             FlowChunk[] chunks = new FlowChunk[k];
@@ -386,7 +387,7 @@ final class TableFlow implements FormattingEngine {
                 at += fc.height;
             }
             groupY[seg] = segStart;
-            groupFrag[seg] = groupFragment(group, rowW, LayoutUnit.snap(end), new ChunkedFlow(chunks, chunkY), s);
+            groupFrag[seg] = groupFragment(group, base.rowW, LayoutUnit.snap(end), new ChunkedFlow(chunks, chunkY), s);
         }
 
         // 表の直下: キャプション → 行グループ（文書順）の塊、続いて直下の行の帯（描画の順もこの順）
@@ -416,7 +417,8 @@ final class TableFlow implements FormattingEngine {
         int dn = direct.size();
         FlowChunk[] chunks = new FlowChunk[1 + dn];
         float[] chunkY = new float[1 + dn];
-        chunks[0] = new FlowChunk(null, top.toArray(new LayoutFragment[0]), xs, ys, LayoutUnit.snap(h - w.vdec()), null);
+        chunks[0] = new FlowChunk(null, null, top.toArray(new LayoutFragment[0]), xs, ys, LayoutUnit.snap(h - w.vdec()), null, null, null,
+                edges ? TableBorderPaint.laid(w.edgeBands, bands, bandY, base) : null);
         for (int i = 0; i < dn; i++) {
             chunks[1 + i] = direct.get(i);
             chunkY[1 + i] = directY.get(i);
