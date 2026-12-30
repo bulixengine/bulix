@@ -139,11 +139,14 @@ class PlatformContractTest {
     void vertexLayoutsDescribeTheirAttributes() {
         VertexAttr pos = VertexLayout.SCENE3D.attrs()[0];
         assertEquals(new VertexAttr(0, "aPos", 3, 0), pos);
-        assertEquals(40, VertexLayout.SCENE3D.strideBytes());
+        assertEquals(32, VertexLayout.SCENE3D.strideBytes());
         assertEquals(VertexFormat.FLOAT32, pos.format());
-        assertEquals(new VertexAttr(3, "aColor", 4, 32, VertexFormat.UNORM8), VertexLayout.SCENE3D.attrs()[3]);
-        assertEquals(List.of(4, 1), Arrays.stream(VertexFormat.values()).map(f -> f.bytesPerComponent).toList());
-        assertThrows(IllegalArgumentException.class, () -> new VertexAttr(0, "a", 3, 0, VertexFormat.UNORM8), "4 バイトの境界に揃わない");
+        assertEquals(new VertexAttr(3, "aColor", 4, 24, VertexFormat.UNORM8), VertexLayout.SCENE3D.attrs()[3]);
+        assertEquals(new VertexAttr(1, "aNorm", 2, 12, VertexFormat.UNORM16), VertexLayout.SCENE3D.attrs()[1]);
+        assertEquals(List.of(4, 1, 2), Arrays.stream(VertexFormat.values()).map(f -> f.bytesPerComponent).toList());
+        for (VertexFormat f : List.of(VertexFormat.UNORM8, VertexFormat.UNORM16)) for (int n : new int[] {1, 3}) {
+            assertThrows(IllegalArgumentException.class, () -> new VertexAttr(0, "a", n, 0, f), f + " の成分の数は 2 か 4");
+        }
         assertThrows(IllegalArgumentException.class, () -> new TextureDesc(1, 1, TextureFormat.RGBA8_SRGB, true, 1, FilterMode.LINEAR), "描画先にできない");
         assertEquals(0, VertexLayout.NONE.attrs().length);
     }

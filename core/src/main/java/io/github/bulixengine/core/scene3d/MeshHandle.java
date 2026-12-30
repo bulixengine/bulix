@@ -19,6 +19,8 @@ public record MeshHandle(
         float maxY,
         float maxZ,
         SkinRange skin) {
+    /** 頂点の中のバイト位置（始めは位置。{@code VertexLayout.SCENE3D} と同じ。法線は {@link PackedNormal}）。 */
+    public static final int NORMAL_AT = 12, UV_AT = 16, COLOR_AT = 24, LIGHT_AT = 28;
 
     static MeshHandle empty(int meshId) { return new MeshHandle(meshId, null, 0, 0, null, 0, 0, 0f, 0f, 0f, 0f, 0f, 0f, null); }
 

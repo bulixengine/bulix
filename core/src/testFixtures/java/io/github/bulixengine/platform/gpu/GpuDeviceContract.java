@@ -701,6 +701,60 @@ public abstract class GpuDeviceContract {
         }
     }
 
+    /** 頂点の色は、成分の形（浮動小数点・1 バイト・2 バイト）によらず、同じ値として読まれる（M9-13E）。 */
+    @Test
+    void everyVertexFormatIsReadAsTheSameValues() {
+        GpuDevice d = open();
+        try {
+            ShaderProgram shader = ShaderPrograms.byId("scene3d_plain"); // 頂点の色をそのまま描く
+            GpuTexture to = d.createTexture(TextureDesc.rgba8(4, 4, true)), depth = d.createTexture(new TextureDesc(4, 4, TextureFormat.DEPTH24, true, 1, FilterMode.NEAREST));
+            GpuTexture white = d.createTexture(TextureDesc.rgba8(1, 1, false));
+            GpuBuffer one = d.createBuffer(new BufferDesc(128, BufferUsage.RECORD)), ib = d.createBuffer(new BufferDesc(24, BufferUsage.INDEX));
+            ByteBuffer row = one.map().duplicate().order(ByteOrder.nativeOrder()), order = ib.map().duplicate().order(ByteOrder.nativeOrder());
+            for (int i = 0; i < 4; i++) row.putFloat(i * 20, 1f);
+            row.putInt(112, -1); // 基本色は白
+            for (int k : new int[] {0, 1, 2, 1, 3, 2}) order.putInt(k);
+            one.markDirty(0, 128);
+            ib.markDirty(0, 24);
+            ByteBuffer u = ByteBuffer.allocateDirect(shader.uniformBytes()).order(ByteOrder.nativeOrder());
+            for (int i = 0; i < 4; i++) u.putFloat(i * 20, 1f);
+            u.putInt(shader.std140Offsets()[4], 1); // uDisplay: 色を表示の値のまま計算する
+            for (VertexFormat format : VertexFormat.values()) {
+                VertexLayout layout = new VertexLayout(20 + 4 * format.bytesPerComponent, new VertexAttr(0, "aPos", 3, 0), new VertexAttr(2, "aUv", 2, 12), new VertexAttr(3, "aColor", 4, 20, format));
+                GpuPipeline p = d.createPipeline(new PipelineDesc(shader, BlendOp.NONE, CompareOp.LESS, true, true, CullMode.NONE, layout));
+                GpuBuffer vb = d.createBuffer(new BufferDesc(4 * layout.strideBytes(), BufferUsage.VERTEX));
+                ByteBuffer v = vb.map().duplicate().order(ByteOrder.nativeOrder());
+                for (int k = 0; k < 4; k++) {
+                    v.putFloat(k % 2 == 0 ? -1 : 1).putFloat(k < 2 ? -1 : 1).putFloat(0).putFloat(0).putFloat(0);
+                    for (int value : new int[] {51, 102, 204, 255}) {
+                        switch (format) {
+                            case FLOAT32 -> v.putFloat(value / 255f);
+                            case UNORM8 -> v.put((byte) value);
+                            case UNORM16 -> v.putShort((short) (value * 257));
+                        }
+                    }
+                }
+                vb.markDirty(0, 4 * layout.strideBytes());
+                GpuFrame f = d.beginFrame();
+                GpuPass pass = f.beginPass(to, depth, LoadOp.CLEAR, 0, 1f, null);
+                pass.bind(p, new GpuBindings(new GpuBuffer[] {one, one}, new GpuTexture[] {white}, u));
+                pass.bindMesh(vb, ib);
+                pass.drawIndexedInstanced(6, 0L, 1, 0, 0);
+                pass.end();
+                f.end();
+                ByteBuffer want = ByteBuffer.allocate(64);
+                while (want.hasRemaining()) want.putInt(0x3366CCFF);
+                if (draws()) assertArrayEquals(want.array(), readAll(d, to, new int[] {0, 0, 4, 4}), format.name());
+                p.close();
+                vb.close();
+            }
+            for (GpuBuffer b : new GpuBuffer[] {one, ib}) b.close();
+            for (GpuTexture t : new GpuTexture[] {to, depth, white}) t.close();
+        } finally {
+            closeDevice(d);
+        }
+    }
+
     @Test
     void pipelinesWithoutAShaderAreRejected() {
         GpuDevice d = open();

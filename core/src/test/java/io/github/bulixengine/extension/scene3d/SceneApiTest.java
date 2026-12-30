@@ -448,6 +448,11 @@ class SceneApiTest {
             assertEquals(24, box.getAttribute("position").getCount());
             assertEquals(36, box.getIndex().length);
             assertEquals(1, box.getAttribute("color").getArray()[0]);
+            BufferGeometry ball = s.createSphereGeometry(2, 12, 16);
+            float[] up = box.getAttribute("normal").getArray(), from = ball.getAttribute("position").getArray(), out = ball.getAttribute("normal").getArray();
+            for (int i = 0; i < up.length; i += 3) assertEquals(1f, Math.abs(up[i]) + Math.abs(up[i + 1]) + Math.abs(up[i + 2]), "箱の法線は軸に沿う");
+            assertEquals(from.length, out.length);
+            for (int i = 0; i < from.length; i++) assertEquals(from[i] / 2, out[i], 1e-4, "球の法線は中心から外へ");
         }
     }
 

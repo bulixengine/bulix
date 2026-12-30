@@ -41,7 +41,7 @@ public final class Scene3DPrograms {
                         new RecordView("uInstanceTboI", 0, ViewFormat.RGBA_INT32, 9)));
                 if (skin != 0) records.add(new RecordView("uSkin", 1, ViewFormat.RGBA_INT32, 10));
                 out.add(new ShaderProgram("scene3d_" + kind.name().toLowerCase(java.util.Locale.ROOT) + (skin == 0 ? "" : "_skin"),
-                        defines + (lit ? "EF_LOC(1) in vec3 aNorm;\n" : "") + (around ? "EF_LOC(4) in vec2 aLight;\n" : "") + Scene3DShaderSources.SCENE3D_VERTEX,
+                        defines + (lit ? "EF_LOC(1) in vec2 aNorm;\n" : "") + (around ? "EF_LOC(4) in vec2 aLight;\n" : "") + Scene3DShaderSources.SCENE3D_VERTEX,
                         defines + (kind == Scene3DKind.DEPTH ? Scene3DShaderSources.SCENE3D_DEPTH_FRAGMENT : Scene3DShaderSources.SCENE3D_FRAGMENT), List.copyOf(uniforms),
                         List.of("uBaseTex", "uLightMap", "uShadowMap").subList(0, lit ? 3 : around ? 2 : 1), 1, List.copyOf(records)));
             }

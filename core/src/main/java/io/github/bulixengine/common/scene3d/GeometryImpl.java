@@ -4,6 +4,7 @@ import io.github.bulixengine.core.kernel.Lease;
 import io.github.bulixengine.core.scene3d.GeometryPool;
 import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.core.scene3d.MeshSource;
+import io.github.bulixengine.core.scene3d.PackedNormal;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.core.scene3d.SkinRange;
 import io.github.bulixengine.extension.scene3d.BufferAttribute;
@@ -19,7 +20,7 @@ final class GeometryImpl implements BufferGeometry {
     private static final String[] NAMES = {"position", "normal", "uv", "color", "light", "skinIndex", "skinWeight"};
     private static final int[] SIZES = {3, 3, 2, 4, 2, 4, 4};
     /** 世界の頂点の中のバイト位置。 */
-    private static final int[] OFFSETS = {0, 12, 24, 32, 36};
+    private static final int[] OFFSETS = {0, MeshHandle.NORMAL_AT, MeshHandle.UV_AT, MeshHandle.COLOR_AT, MeshHandle.LIGHT_AT};
 
     /** 取り込む前の、利用者の配列（写さない）。 */
     private static final class Draft {
@@ -93,7 +94,8 @@ final class GeometryImpl implements BufferGeometry {
         for (int v = 0; v < mesh.vertexCount(); v++) {
             ByteBuffer from = mesh.vertices().data();
             int at = mesh.vertexAt(v) + OFFSETS[s];
-            for (int k = 0; k < size; k++) out[v * size + k] = s >= COLOR ? (from.get(at + k) & 0xFF) / 255f : from.getFloat(at + k * Float.BYTES);
+            if (s == NORMAL) PackedNormal.read(from, at, out, v * size);
+            else for (int k = 0; k < size; k++) out[v * size + k] = s >= COLOR ? (from.get(at + k) & 0xFF) / 255f : from.getFloat(at + k * Float.BYTES);
         }
         return new BufferAttribute(out, size);
     }

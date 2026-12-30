@@ -253,6 +253,7 @@ final class VkProgram {
 
     private static int vertexAttrFormat(VertexAttr attr) {
         if (attr.format() == VertexFormat.UNORM8) return attr.components() == 2 ? VK_FORMAT_R8G8_UNORM : VK_FORMAT_R8G8B8A8_UNORM;
+        if (attr.format() == VertexFormat.UNORM16) return attr.components() == 2 ? VK_FORMAT_R16G16_UNORM : VK_FORMAT_R16G16B16A16_UNORM;
         return switch (attr.components()) {
             case 1 -> VK_FORMAT_R32_SFLOAT;
             case 2 -> VK_FORMAT_R32G32_SFLOAT;

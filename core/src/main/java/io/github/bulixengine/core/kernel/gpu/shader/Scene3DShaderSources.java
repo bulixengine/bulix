@@ -91,6 +91,18 @@ final class Scene3DShaderSources {
             // 同じ式で、表示の色へ戻すのは最後のパス（POST_FRAGMENT）だけ
             vec3 efWork(vec3 c) { return uDisplay != 0 ? c : efLinear(c); }
 
+            #ifdef EF_LIT
+            // 八面体に写して 16 ビット 2 つに詰めた向き（長さは 1 とは限らない）。PackedNormal.read と同じ式。変えるときは両方を直す
+            vec3 efNormal(vec2 two) {
+                vec2 e = (floor(two * 65535.0 + 0.5) - 32767.0) / 32767.0;
+                vec3 n = vec3(e, 1.0 - abs(e.x) - abs(e.y));
+                float fold = max(-n.z, 0.0);
+                n.x += n.x >= 0.0 ? -fold : fold;
+                n.y += n.y >= 0.0 ? -fold : fold;
+                return n;
+            }
+            #endif
+
             #ifdef EF_SKIN
             EF_TBO_I(10, uSkin);
 
@@ -123,7 +135,7 @@ final class Scene3DShaderSources {
 
                 vec3 pos = aPos;
             #ifdef EF_LIT
-                vec3 norm = aNorm;
+                vec3 norm = efNormal(aNorm);
             #else
                 vec3 norm = vec3(0.0); // 使わない
             #endif

@@ -337,14 +337,14 @@ class GeometryPoolTest {
         GeometryPool pool = new GeometryPool();
         MeshHandle h = pool.register(new MeshSource(new float[9], new float[9], null, new float[] {0, 0.5f, 1, 2, -1, 0, 1, 1, 1}, 3,
                 new float[] {0.2f, 0.4f, 1, 0, 0, 1}, null, 3, 3));
-        int at = h.vertexAt(0) + GeometryPool.COLOR_AT;
+        int at = h.vertexAt(0) + MeshHandle.COLOR_AT;
         int[] got = new int[6];
         for (int i = 0; i < 6; i++) got[i] = h.vertices().data().get(at + i) & 0xFF;
         assertArrayEquals(new int[] {0, 128, 255, 255, 51, 102}, got);
-        assertEquals(255, h.vertices().data().get(h.vertexAt(1) + GeometryPool.COLOR_AT) & 0xFF, "範囲の外は端へ");
+        assertEquals(255, h.vertices().data().get(h.vertexAt(1) + MeshHandle.COLOR_AT) & 0xFF, "範囲の外は端へ");
         MeshHandle plain = pool.createCube(1);
-        assertEquals(-1, plain.vertices().data().getInt(plain.vertexAt(5) + GeometryPool.COLOR_AT), "既定は白");
-        assertEquals(0xFF, plain.vertices().data().get(plain.vertexAt(5) + GeometryPool.LIGHT_AT) & 0xFF, "既定は空の光だけ");
-        assertEquals(0, plain.vertices().data().get(plain.vertexAt(5) + GeometryPool.LIGHT_AT + 1));
+        assertEquals(-1, plain.vertices().data().getInt(plain.vertexAt(5) + MeshHandle.COLOR_AT), "既定は白");
+        assertEquals(0xFF, plain.vertices().data().get(plain.vertexAt(5) + MeshHandle.LIGHT_AT) & 0xFF, "既定は空の光だけ");
+        assertEquals(0, plain.vertices().data().get(plain.vertexAt(5) + MeshHandle.LIGHT_AT + 1));
     }
 }

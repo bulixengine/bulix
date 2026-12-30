@@ -8,6 +8,7 @@ import io.github.bulixengine.core.scene3d.InstancedBatcher;
 import io.github.bulixengine.core.scene3d.MaterialDesc;
 import io.github.bulixengine.core.scene3d.MeshBuffers;
 import io.github.bulixengine.core.scene3d.MeshHandle;
+import io.github.bulixengine.core.scene3d.PackedNormal;
 import io.github.bulixengine.core.paint.port.PanelPixels;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.core.scene3d.SkinRange;
@@ -153,9 +154,10 @@ public final class SoftwareScene3DRasterizer {
                 for (int k = 0; k < 3; k++) {
                     int at = mesh.index(t * 3 + k), p = mesh.vertexAt(at);
                     float x = vb.getFloat(p), y = vb.getFloat(p + 4), z = vb.getFloat(p + 8);
-                    float nx = vb.getFloat(p + 12), ny = vb.getFloat(p + 16), nz = vb.getFloat(p + 20);
+                    PackedNormal.read(vb, p + MeshHandle.NORMAL_AT, q, 3);
+                    float nx = q[3], ny = q[4], nz = q[5];
                     if (pose != null) {
-                        q[0] = x; q[1] = y; q[2] = z; q[3] = nx; q[4] = ny; q[5] = nz;
+                        q[0] = x; q[1] = y; q[2] = z;
                         mesh.skin().move(at, pose, blend, q);
                         x = q[0]; y = q[1]; z = q[2]; nx = q[3]; ny = q[4]; nz = q[5];
                     }
@@ -179,15 +181,15 @@ public final class SoftwareScene3DRasterizer {
                     v[o + 8] = ty;
                     v[o + 9] = tz;
                     int a = o + 4;
-                    v[a + Scene3DShader.UV] = vb.getFloat(p + 24);
-                    v[a + Scene3DShader.UV + 1] = vb.getFloat(p + 28);
+                    v[a + Scene3DShader.UV] = vb.getFloat(p + MeshHandle.UV_AT);
+                    v[a + Scene3DShader.UV + 1] = vb.getFloat(p + MeshHandle.UV_AT + 4);
                     for (int c = 0; c < 3; c++) {
-                        v[a + Scene3DShader.TINT + c] = working.channel(vb.get(p + 32 + c), 0);
+                        v[a + Scene3DShader.TINT + c] = working.channel(vb.get(p + MeshHandle.COLOR_AT + c), 0);
                         v[a + Scene3DShader.COLOR + c] = base[c] * v[a + Scene3DShader.TINT + c];
                     }
-                    v[a + Scene3DShader.COLOR + 3] = base[3] * ((vb.get(p + 35) & 0xFF) / 255f);
-                    v[a + Scene3DShader.LIGHT] = (vb.get(p + 36) & 0xFF) / 255f;
-                    v[a + Scene3DShader.LIGHT + 1] = (vb.get(p + 37) & 0xFF) / 255f;
+                    v[a + Scene3DShader.COLOR + 3] = base[3] * ((vb.get(p + MeshHandle.COLOR_AT + 3) & 0xFF) / 255f);
+                    v[a + Scene3DShader.LIGHT] = (vb.get(p + MeshHandle.LIGHT_AT) & 0xFF) / 255f;
+                    v[a + Scene3DShader.LIGHT + 1] = (vb.get(p + MeshHandle.LIGHT_AT + 1) & 0xFF) / 255f;
                 }
                 emit(v, matIdx, mat.doubleSided(), mirrored);
             }

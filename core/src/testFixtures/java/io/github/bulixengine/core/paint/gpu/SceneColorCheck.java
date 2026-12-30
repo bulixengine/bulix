@@ -161,6 +161,44 @@ public final class SceneColorCheck {
             full(s, 0, rough(s).setRoughness(HALF));
         }, mid(c.mix(BASE, TOP, (a, l) -> l * 0.75 * (a + 0.04 * (1 - HALF * 0.5))))));
         out.add(c.scene("ライトを置かない場面", (s, v) -> full(s, 0, rough(s))));
+        out.add(facing(c, "いろいろな向きの面", -0.4, 0.5, 0.6));
+        out.add(facing(c, "いろいろな向きの面を裏から照らす", 0.5, -0.6, -0.4));
+    }
+
+    /**
+     * 64 枚の小さな四角に、別々の向き（軸に沿う 6 つと、全ての方角の 58。長さは 1 でない）の法線を付け、{@code l} の方から照らす（M9-13E: 頂点の法線は、
+     * 向きだけを詰めて持つ）。色は、四角の真ん中での照明の式（粗さ 1・金属でない）から求める。
+     */
+    private static Case facing(Space c, String name, double lx, double ly, double lz) {
+        int side = 8, cell = SIZE / side;
+        Random r = new Random(64);
+        float[][] normals = new float[side * side][3];
+        Want[] wants = new Want[normals.length];
+        double len = Math.sqrt(lx * lx + ly * ly + lz * lz);
+        for (int i = 0; i < normals.length; i++) {
+            double[] n = {r.nextGaussian(), r.nextGaussian(), r.nextGaussian()};
+            if (i < 6) for (int k = 0; k < 3; k++) n[k] = k != i / 2 ? 0 : i % 2 == 0 ? 1 : -1;
+            double size = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]), scale = 0.1 + r.nextDouble() * 5;
+            for (int k = 0; k < 3; k++) normals[i][k] = (float) ((n[k] /= size) * scale);
+            int px = i % side * cell + cell / 2, py = i / side * cell + cell / 2;
+            double ndl = Math.max((n[0] * lx + n[1] * ly + n[2] * lz) / len, 0), ndv = Math.max(n[2], 1e-4), vdh = Math.sqrt((1 + lz / len) / 2); // 平行投影の目は、どこでも +z にある
+            double fresnel = 0.04 + 0.96 * Math.pow(1 - vdh, 5), shine = ndl > 0 ? 0.5 / (ndl + ndv) * fresnel : 0;
+            wants[i] = new Want(px, py, c.mix(BASE, TOP, (a, light) -> ((1 - fresnel) * a + shine) * light * ndl));
+        }
+        return c.scene(name, (s, v) -> {
+            DirectionalLight sun = s.createDirectionalLight(TOP, 1);
+            sun.setDirection(-lx, -ly, -lz);
+            s.add(sun);
+            Material m = rough(s);
+            for (int i = 0; i < normals.length; i++) {
+                double x = i % side * 2.0 / side - 1, y = 1 - i / side * 2.0 / side;
+                BufferGeometry g = quad(s, x, y - 2.0 / side, x + 2.0 / side, y, 0);
+                float[] four = new float[12];
+                for (int k = 0; k < 12; k++) four[k] = normals[i][k % 3];
+                g.setAttribute("normal", new BufferAttribute(four, 3)).update();
+                s.add(s.createMesh(g, m));
+            }
+        }, wants);
     }
 
     private static Material rough(Scene s) { return s.createMaterial().setColor(BASE).setRoughness(1); }

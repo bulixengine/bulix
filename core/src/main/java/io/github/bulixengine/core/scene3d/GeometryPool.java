@@ -12,10 +12,9 @@ import java.util.function.IntFunction;
  * （置き場のメモリが無いほか）、表・番号・区間はどれも前のまま（M6a-10）。
  */
 public final class GeometryPool {
-    /** 頂点 1 つ: 位置 3・法線 3・uv 2（float）、色 4・光 2（0〜255 の 1 バイト）、空き 2。 */
-    public static final int VERTEX_STRIDE_BYTES = 40;
+    /** 頂点 1 つ: 位置 3（float）・法線（{@link PackedNormal} の 4 バイト）・uv 2（float）、色 4・光 2（0〜255 の 1 バイト）、空き 2。 */
+    public static final int VERTEX_STRIDE_BYTES = 32;
     public static final int INDEX_STRIDE_BYTES = 4;
-    static final int NORMAL_AT = 12, UV_AT = 24, COLOR_AT = 32, LIGHT_AT = 36;
 
     /** 1 枚目のページと、それより大きくしないページの大きさ（頂点の数。添字は 2 倍）。大きな形は自分の大きさのページを持つ。 */
     private static final int FIRST_PAGE = 4096, FULL_PAGE = 32768;
@@ -250,6 +249,8 @@ public final class GeometryPool {
         float[] p = s.position(), uv = s.uv(), color = s.color(), light = s.light();
         int channels = s.colorSize();
         float x0 = Float.POSITIVE_INFINITY, y0 = x0, z0 = x0, x1 = Float.NEGATIVE_INFINITY, y1 = x1, z1 = x1;
+        float nx = 0f, ny = 0f, nz = 0f;
+        int packed = PackedNormal.pack(nx, ny, nz);
         ByteBuffer out = vp.data();
         for (int i = 0, o = firstVertex * VERTEX_STRIDE_BYTES, k = 0; i < n; i++, o += VERTEX_STRIDE_BYTES, k += 3) {
             float x = p[k], y = p[k + 1], z = p[k + 2];
@@ -260,16 +261,18 @@ public final class GeometryPool {
             y1 = Math.max(y1, y);
             z1 = Math.max(z1, z);
             out.putFloat(o, x).putFloat(o + 4, y).putFloat(o + 8, z);
-            out.putFloat(o + NORMAL_AT, normal[k]).putFloat(o + NORMAL_AT + 4, normal[k + 1]).putFloat(o + NORMAL_AT + 8, normal[k + 2]);
-            out.putFloat(o + UV_AT, uv == null ? 0f : uv[i * 2]).putFloat(o + UV_AT + 4, uv == null ? 0f : uv[i * 2 + 1]);
+            float a = normal[k], b = normal[k + 1], c = normal[k + 2];
+            if (a != nx || b != ny || c != nz) packed = PackedNormal.pack(nx = a, ny = b, nz = c); // 面の頂点は、同じ向きが続く
+            PackedNormal.write(packed, out, o + MeshHandle.NORMAL_AT);
+            out.putFloat(o + MeshHandle.UV_AT, uv == null ? 0f : uv[i * 2]).putFloat(o + MeshHandle.UV_AT + 4, uv == null ? 0f : uv[i * 2 + 1]);
             if (color == null) {
-                out.putInt(o + COLOR_AT, -1);
+                out.putInt(o + MeshHandle.COLOR_AT, -1);
             } else {
-                int c = i * channels;
-                out.put(o + COLOR_AT, unit(color[c])).put(o + COLOR_AT + 1, unit(color[c + 1])).put(o + COLOR_AT + 2, unit(color[c + 2]));
-                out.put(o + COLOR_AT + 3, channels == 4 ? unit(color[c + 3]) : (byte) 255);
+                int at = i * channels;
+                out.put(o + MeshHandle.COLOR_AT, unit(color[at])).put(o + MeshHandle.COLOR_AT + 1, unit(color[at + 1])).put(o + MeshHandle.COLOR_AT + 2, unit(color[at + 2]));
+                out.put(o + MeshHandle.COLOR_AT + 3, channels == 4 ? unit(color[at + 3]) : (byte) 255);
             }
-            out.put(o + LIGHT_AT, light == null ? (byte) 255 : unit(light[i * 2])).put(o + LIGHT_AT + 1, light == null ? 0 : unit(light[i * 2 + 1]));
+            out.put(o + MeshHandle.LIGHT_AT, light == null ? (byte) 255 : unit(light[i * 2])).put(o + MeshHandle.LIGHT_AT + 1, light == null ? 0 : unit(light[i * 2 + 1]));
         }
         ByteBuffer to = ip.data();
         for (int i = 0, o = firstIndex * INDEX_STRIDE_BYTES; i < m; i++, o += INDEX_STRIDE_BYTES) to.putInt(o, s.at(i));
@@ -313,7 +316,7 @@ public final class GeometryPool {
         return new SkinRange(page, first, joints, boxes);
     }
 
-    private static byte unit(float v) { return (byte) Math.round(Math.min(1f, Math.max(0f, v)) * 255f); }
+    private static byte unit(float v) { return (byte) (int) (Math.min(1f, Math.max(0f, v)) * 255f + 0.5); }
 
     // ------------------------------------------------------------------ 作り付けの形
 

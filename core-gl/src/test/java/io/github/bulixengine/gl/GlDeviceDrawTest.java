@@ -319,7 +319,7 @@ class GlDeviceDrawTest {
         float[][] corners = {{-half, -half}, {half, -half}, {half, half}, {-half, half}};
         for (float[] c : corners) {
             vbData.putFloat(c[0]).putFloat(c[1]).putFloat(0f);
-            vbData.putFloat(0f).putFloat(0f).putFloat(1f);
+            vbData.putShort((short) 32767).putShort((short) 32767); // 法線は (0, 0, 1)
             vbData.putFloat(0f).putFloat(0f);
             vbData.putInt(-1).putInt(0); // 色は白、光は無し（照らさない材質）
         }

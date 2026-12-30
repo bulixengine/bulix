@@ -6,7 +6,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 三角形の形。{@link Scene#createBufferGeometry} で作った空の形へ頂点の値を入れるか、箱・球・板の口で作る。
  *
- * <p>頂点の値: {@code position}（3 つずつ。必須）・{@code normal}（3。無ければ面から求める）・{@code uv}（2。無ければ 0。画像の左上が (0, 0)）・
+ * <p>頂点の値: {@code position}（3 つずつ。必須）・{@code normal}（3。向きだけを使い、長さは問わない。無ければ面から求める）・{@code uv}（2。無ければ 0。画像の左上が (0, 0)）・
  * {@code color}（3 か 4。材質の色に掛ける sRGB の赤・緑・青と不透明さ。無ければ白）・{@code light}（2。空の光とブロックの光の届く割合。無ければ
  * 1 と 0）。{@code color} と {@code light} は 0〜1 で、256 段に丸める。{@code light} の 1 つ目はその場所に届く主ライトと環境光の割合、2 つ目は
  * {@link Scene#setBlockLight} の光の割合（{@link Material#setLightMap} の表があれば、2 つで表を引く）。</p>
@@ -26,7 +26,10 @@ public interface BufferGeometry {
     /** 頂点の値の配列を決める（取り込むのは {@link #update}）。{@code null} なら外す。 */
     BufferGeometry setAttribute(String name, @Nullable BufferAttribute attribute);
 
-    /** 頂点の値（入れていなければ {@code null}。箱・球・板・glTF の形では、今の値の写し）。 */
+    /**
+     * 頂点の値（入れていなければ {@code null}）。箱・球・板・glTF の形では、今の値の写し。その法線は長さ 1 にそろい、軸に沿わない向きは丸めてある
+     * （ずれは 0.004 度まで）。
+     */
     @Nullable
     BufferAttribute getAttribute(String name);
 

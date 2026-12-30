@@ -347,7 +347,7 @@ $$</p>
 <li><strong><code>BoxTree3D</code></strong>: <code>Raycaster3D</code> がレイで候補を絞る、ワールドの境界箱の二分の木。作るのは中央値で分けて $O(n_3 \log n_3)$。
 物が動いただけなら木の形を保ち、写しの実体の替わった塊（64 ノード）だけを読んで、動いた箱から祖先へ箱を直す: 動いた物が $m$ 個なら $O(m \log n_3)$、多ければ全部の節を
 後ろから 1 回なめて $O(n_3)$。節の箱の表面積の和が作ったときの 2 倍を超えたら作り直す。</li>
-<li><strong><code>GeometryPool</code></strong>: 頂点と添字を direct buffer のページに置く。形の書き換えは空いた区間へ書いて表 <code>MeshBuffers</code> の
+<li><strong><code>GeometryPool</code></strong>: 頂点（1 つ 32 バイト）と添字を direct buffer のページに置く。法線は向きだけを八面体に写し、4 バイトに詰める（<code>PackedNormal</code>）。形の書き換えは空いた区間へ書いて表 <code>MeshBuffers</code> の
 1 項を取り替えるだけで、時間は形の頂点数に比例し、確保は頂点数に依らない。古い区間は、それを含む表を描画の側が読み終えてから空きへ返す。
 ページのメモリは GPU のバッファの CPU 側を兼ねる（<code>GpuDevice#createBuffer(desc, memory)</code>。写しを別に持たず、変わった形の範囲だけを送る）。</li>
 <li><strong><code>PanelProjection</code></strong>: 3D の中の HTML の板（<code>Panel3D</code>）の点と画面の点の対応を、カメラとノードの行列から作る 3×3 の射影（ホモグラフィ）と

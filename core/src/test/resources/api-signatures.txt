@@ -1644,9 +1644,10 @@ public final record platform.gpu.VertexAttr
     public platform.gpu.VertexFormat platform.gpu.VertexAttr.format()
     public java.lang.String platform.gpu.VertexAttr.name()
 public final enum platform.gpu.VertexFormat
-    enum (FLOAT32, UNORM8)
+    enum (FLOAT32, UNORM8, UNORM16)
     public final int platform.gpu.VertexFormat.bytesPerComponent
     public static final platform.gpu.VertexFormat platform.gpu.VertexFormat.FLOAT32
+    public static final platform.gpu.VertexFormat platform.gpu.VertexFormat.UNORM16
     public static final platform.gpu.VertexFormat platform.gpu.VertexFormat.UNORM8
     public static platform.gpu.VertexFormat platform.gpu.VertexFormat.valueOf(java.lang.String)
     public static platform.gpu.VertexFormat[] platform.gpu.VertexFormat.values()

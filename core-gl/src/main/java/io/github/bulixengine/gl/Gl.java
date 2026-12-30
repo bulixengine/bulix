@@ -160,6 +160,7 @@ public final class Gl {
     public static final int GL_UNPACK_SWAP_BYTES = 0xCF0;
     public static final int GL_UNSIGNED_BYTE = 0x1401;
     public static final int GL_UNSIGNED_INT = 0x1405;
+    public static final int GL_UNSIGNED_SHORT = 0x1403;
     public static final int GL_VERTEX_ARRAY_BINDING = 0x85B5;
     public static final int GL_VERTEX_SHADER = 0x8B31;
     public static final int GL_VIEWPORT = 0xBA2;

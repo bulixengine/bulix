@@ -11,13 +11,13 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.AvailableSince("2.0")
 public record VertexLayout(int strideBytes, VertexAttr... attrs) {
     public static final VertexLayout NONE = new VertexLayout(0);
-    /** 3D の頂点: 位置・法線・uv と、色（sRGB）・光（空・ブロック）。 */
-    public static final VertexLayout SCENE3D = new VertexLayout(40,
+    /** 3D の頂点: 位置・法線（向きを 2 つの座標に詰めたもの）・uv と、色（sRGB）・光（空・ブロック）。 */
+    public static final VertexLayout SCENE3D = new VertexLayout(32,
             new VertexAttr(0, "aPos", 3, 0),
-            new VertexAttr(1, "aNorm", 3, 12),
-            new VertexAttr(2, "aUv", 2, 24),
-            new VertexAttr(3, "aColor", 4, 32, VertexFormat.UNORM8),
-            new VertexAttr(4, "aLight", 2, 36, VertexFormat.UNORM8));
+            new VertexAttr(1, "aNorm", 2, 12, VertexFormat.UNORM16),
+            new VertexAttr(2, "aUv", 2, 16),
+            new VertexAttr(3, "aColor", 4, 24, VertexFormat.UNORM8),
+            new VertexAttr(4, "aLight", 2, 28, VertexFormat.UNORM8));
 
     public VertexLayout {
         if (strideBytes < 0) throw new IllegalArgumentException("strideBytes must not be negative: " + strideBytes);

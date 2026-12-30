@@ -2,7 +2,7 @@
 // scripts/khronos/vk-bindings.txt の [constants] から作った。手で直さない（VkBindingsTest が生成し直して比べる）。
 package io.github.bulixengine.vulkan;
 
-/** Vulkan の描画器が使う定数 192 個（値は {@code vk.xml} の列挙・印・API の定数・拡張の番号から求めた）。 */
+/** Vulkan の描画器が使う定数 194 個（値は {@code vk.xml} の列挙・印・API の定数・拡張の番号から求めた）。 */
 final class VkConst {
     private VkConst() {}
 
@@ -73,6 +73,8 @@ final class VkConst {
     static final int VK_FORMAT_D32_SFLOAT_S8_UINT = 130;
     static final int VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT = 0x200;
     static final int VK_FORMAT_R16G16B16A16_SFLOAT = 97;
+    static final int VK_FORMAT_R16G16B16A16_UNORM = 91;
+    static final int VK_FORMAT_R16G16_UNORM = 77;
     static final int VK_FORMAT_R16_SFLOAT = 76;
     static final int VK_FORMAT_R32G32B32A32_SFLOAT = 109;
     static final int VK_FORMAT_R32G32B32A32_SINT = 108;

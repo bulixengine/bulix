@@ -403,8 +403,12 @@ public final class GlDevice implements GpuDevice {
                 }
                 for (VertexAttr attr : meshVaoAttrs) {
                     gl.glEnableVertexAttribArray(attr.location());
-                    boolean bytes = attr.format() == VertexFormat.UNORM8;
-                    gl.glVertexAttribPointer(attr.location(), attr.components(), bytes ? GL_UNSIGNED_BYTE : GL_FLOAT, bytes,
+                    int type = switch (attr.format()) {
+                        case FLOAT32 -> GL_FLOAT;
+                        case UNORM8 -> GL_UNSIGNED_BYTE;
+                        case UNORM16 -> GL_UNSIGNED_SHORT;
+                    };
+                    gl.glVertexAttribPointer(attr.location(), attr.components(), type, attr.format() != VertexFormat.FLOAT32,
                             layout.strideBytes(), attr.offsetBytes());
                 }
                 meshVaoVbo = vboId;

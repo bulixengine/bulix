@@ -102,9 +102,7 @@ class GltfBinaryLoaderTest {
         // 法線が無いので面の法線（+Z）が作られる
         for (int v = 0; v < 3; v++) {
             int o = v * GeometryPool.VERTEX_STRIDE_BYTES;
-            assertEquals(0f, vb.getFloat(o + 12), 1e-6);
-            assertEquals(0f, vb.getFloat(o + 16), 1e-6);
-            assertEquals(1f, vb.getFloat(o + 20), 1e-6);
+            assertArrayEquals(new float[] {0, 0, 1}, normal(vb, o));
         }
         assertEquals(meshes(w) - 1, w.arena().meshId(r.rootNodes()[0]));
     }
@@ -136,10 +134,17 @@ class GltfBinaryLoaderTest {
         ByteBuffer vb = w.geometry().meshOrNull(0).vertices().data();
         int s = GeometryPool.VERTEX_STRIDE_BYTES;
         assertEquals(1f, vb.getFloat(s), 0);                  // 頂点 1 の x
-        assertEquals(1f, vb.getFloat(s + 6 * 4), 1e-6);        // 頂点 1 の u
-        assertEquals(0f, vb.getFloat(s + 7 * 4), 1e-6);
-        assertEquals(1f, vb.getFloat(2 * s + 7 * 4), 1e-6);    // 頂点 2 の v
-        assertEquals(1f, vb.getFloat(s + 5 * 4), 1e-6);        // 法線 z
+        assertEquals(1f, vb.getFloat(s + MeshHandle.UV_AT), 1e-6);        // 頂点 1 の u
+        assertEquals(0f, vb.getFloat(s + MeshHandle.UV_AT + 4), 1e-6);
+        assertEquals(1f, vb.getFloat(2 * s + MeshHandle.UV_AT + 4), 1e-6);    // 頂点 2 の v
+        assertArrayEquals(new float[] {0, 0, 1}, normal(vb, s));
+    }
+
+    /** {@code at} から始まる頂点の法線。 */
+    private static float[] normal(ByteBuffer vertices, int at) {
+        float[] out = new float[3];
+        PackedNormal.read(vertices, at + MeshHandle.NORMAL_AT, out, 0);
+        return out;
     }
 
     @Test
@@ -294,7 +299,7 @@ class GltfBinaryLoaderTest {
         GltfBinaryLoader.Result r = GltfBinaryLoader.load(glb(json, bin), w);
         ByteBuffer vb = w.geometry().meshOrNull(0).vertices().data();
         int[] first = new int[4];
-        for (int k = 0; k < 4; k++) first[k] = vb.get(32 + k) & 0xFF;
+        for (int k = 0; k < 4; k++) first[k] = vb.get(MeshHandle.COLOR_AT + k) & 0xFF;
         assertArrayEquals(new int[] {255, 188, 0, 64}, first, "線形 128/255 → sRGB 188。不透明さはそのまま");
         MaterialDesc m = w.materials().get(r.materialIds()[0]);
         assertEquals(BlendMode3D.MASK, m.blendMode());
