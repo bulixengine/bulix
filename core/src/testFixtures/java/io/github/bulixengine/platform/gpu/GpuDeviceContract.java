@@ -54,6 +54,47 @@ public abstract class GpuDeviceContract {
         to.close();
     }
 
+    /** 描く命令は、それぞれの定数を読む（M9-13B）: 1 フレームの命令が多くても、GPU が読み終える前に次のフレームが書いても、混ざらない。 */
+    @Test
+    void everyDrawReadsItsOwnConstants() {
+        GpuDevice d = open();
+        try {
+            assertEveryDrawReadsItsOwnConstants(d);
+        } finally {
+            closeDevice(d);
+        }
+    }
+
+    /** 1 画素ずつ、不透明度だけが違う命令で埋める。6 フレームを続けて送り、最後にまとめて読む。 */
+    protected final void assertEveryDrawReadsItsOwnConstants(GpuDevice d) {
+        int w = 40, h = 20;
+        GpuTexture white = d.createTexture(TextureDesc.rgba8(w, h, true));
+        clear(d, white, 0xFFFFFFFF, null);
+        GpuPipeline p = d.createPipeline(new PipelineDesc(ShaderPrograms.TEX, BlendOp.NONE));
+        ByteBuffer u = ByteBuffer.allocateDirect(ShaderPrograms.TEX.uniformBytes()).order(ByteOrder.nativeOrder());
+        GpuBindings all = new GpuBindings(new GpuBuffer[0], new GpuTexture[]{white}, u);
+        GpuTexture[] to = new GpuTexture[6];
+        for (int k = 0; k < to.length; k++) {
+            to[k] = d.createTexture(TextureDesc.rgba8(w, h, true));
+            GpuFrame f = d.beginFrame();
+            GpuPass pass = f.beginPass(to[k], LoadOp.CLEAR, 0, null);
+            for (int i = 0; i < w * h; i++) {
+                int x = i % w, y = i / w;
+                u.putFloat(0, x).putFloat(4, y).putFloat(8, x + 1).putFloat(12, y + 1).putFloat(16, w).putFloat(20, h).putFloat(24, level(i, k) / 255f);
+                pass.bind(p, all);
+                pass.drawInstanced(4, 1, 0);
+            }
+            pass.end();
+            f.end();
+        }
+        for (int k = 0; draws() && k < to.length; k++) {
+            byte[] out = readAll(d, to[k], new int[]{0, 0, w, h});
+            for (int i = 0; i < w * h; i++) assertEquals(level(i, k) * 0x01010101, px(out, w, i % w, i / w), k + " 枚目の " + i + " 番目の命令");
+        }
+    }
+
+    private static int level(int draw, int frame) { return (draw * 7 + frame * 31) & 0xFF; }
+
     /** 描く口（M9-12）: シェーダーの組み立てを同じ組の別の装置と分け合え、重ね方は違ってよく、作った側が閉じても残る。 */
     @Test
     void aPipelineSharesItsShaderWithAnotherDeviceOfTheGroupAndOutlivesItsMaker() {

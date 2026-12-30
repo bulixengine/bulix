@@ -86,6 +86,15 @@ class GlDeviceContractTest extends GpuDeviceContract {
         assertEquals(7, back.getInt(60));
     }
 
+    /** 永続マップの無いドライバでも、命令ごとの定数は混ざらない（M9-13B）。 */
+    @Test
+    void everyDrawReadsItsOwnConstantsWithoutPersistentMaps() {
+        open().close();
+        try (GlDevice d = new GlDevice(LwjglGlApi.current(), false, 3)) {
+            assertEveryDrawReadsItsOwnConstants(d);
+        }
+    }
+
     /** ホストの GL 状態を、フレームの前後で変えない（ホストのコンテキストへ相乗りしても壊さない）。 */
     @Test
     void glStateIsRestoredAtTheEndOfTheFrame() {

@@ -91,7 +91,7 @@ public final class GlDevice implements GpuDevice {
                 gl.glGetInteger(GL_MAX_TEXTURE_SIZE), msaa && maxSamples > 1, maxSamples, false);
         String driver = gl.glGetString(GL_RENDERER);
         this.finishesFirst = driver != null && driver.contains("llvmpipe");
-        this.fences = mine.own(new GlFences(gl));
+        this.fences = mine.own(new GlFences(gl, ringSize));
         mine.own(this::leaveFrame);
     }
 
@@ -125,7 +125,6 @@ public final class GlDevice implements GpuDevice {
         GlBuffer b = new GlBuffer(this, gl, desc, memory, ring ? ringSize : 0);
         mine.own(b.names);
         buffers.add(b);
-        if (b.persistent) fences.activate(ringSize);
         return b;
     }
 
@@ -217,7 +216,7 @@ public final class GlDevice implements GpuDevice {
     }
 
     private GlProgram using(GlSharedProgram shared) {
-        GlProgram p = new GlProgram(gl, mine, shared);
+        GlProgram p = new GlProgram(gl, mine, fences, shared);
         programs.add(p);
         return p;
     }

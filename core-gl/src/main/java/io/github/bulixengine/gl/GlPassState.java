@@ -23,7 +23,7 @@ final class GlPassState {
     private final GlSlotZero zero;
     private GlPipeline pipeline;
     private GlProgram program;
-    /** 定数を GL のバッファへ入れ、結んであるプログラム。 */
+    /** 定数の塊を結んであるプログラム。 */
     private GlProgram filled;
     private final GlTexture[] images = new GlTexture[UNITS];
     /** {@link #images} が分かっているユニット（null の画像を結んだことと区別する）。 */
@@ -147,30 +147,11 @@ final class GlPassState {
         moved = false;
     }
 
-    /**
-     * 今のプログラムの定数 {@code src}（位置から {@code bytes} バイト）を GL のバッファへ入れる。このパスでもう入れたプログラムなら、前の中身と違う範囲だけを
-     * 送る。描く命令ごとに通るので、何も確保しない（{@code src} の複製も作らず、位置を指して読む）。
-     */
+    /** 今のプログラムの定数 {@code src}（位置から {@code bytes} バイト）を結ぶ。このパスでもう結んだプログラムなら、前と違う範囲だけを送る。 */
     void uniforms(ByteBuffer src, int bytes) {
-        GlProgram p = program;
-        ByteBuffer last = p.uniforms;
-        if (p.ubo == 0) return;
-        int at = src.position(), from = 0, to = bytes;
-        boolean again = filled == p;
-        if (again && src.order() == last.order()) {
-            while (from < to && last.getInt(from) == src.getInt(at + from)) from += Integer.BYTES;
-            if (from == to) return;
-            while (last.getInt(to - Integer.BYTES) == src.getInt(at + to - Integer.BYTES)) to -= Integer.BYTES;
-        }
+        boolean bound = filled == program;
         filled = null; // 途中で失敗したら、次は全て送る
-        last.put(from, src, at + from, to - from);
-        if (again) {
-            gl.glBufferSubData(GL_UNIFORM_BUFFER, from, last.limit(to).position(from));
-            last.clear();
-        } else {
-            gl.glBindBufferBase(GL_UNIFORM_BUFFER, 0, p.ubo); // GL_UNIFORM_BUFFER にも結ぶ
-            gl.glBufferData(GL_UNIFORM_BUFFER, last, GL_STREAM_DRAW);
-        }
-        filled = p;
+        program.constants.write(src, bytes, bound);
+        filled = program;
     }
 }
