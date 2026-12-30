@@ -50,6 +50,10 @@ if [ -z "$NUMBER" ]; then
   kill "$XVFB_PID" 2>/dev/null; rm -rf "$RUNTIME"; exit 1
 fi
 
+# Vulkan は lavapipe だけを読ませる。絞らないと、インスタンスを作るたびに機械にある全てのドライバを読み込む。Ubuntu 26.04 の gfxstream は読むたびに
+# スレッドの鍵を 1 つ残し、1 つの JVM が 1,000 回ほどで鍵（上限 1,024）を使い切って、GLFW を初期化できなくなる
+export VK_DRIVER_FILES="${VK_DRIVER_FILES:-$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -1)}"
+
 echo "[x11-headless] DISPLAY=$HOST:$NUMBER で: $*"
 env -u WAYLAND_DISPLAY -u XDG_RUNTIME_DIR DISPLAY="$HOST:$NUMBER" LIBGL_ALWAYS_SOFTWARE=1 "$@"
 status=$?

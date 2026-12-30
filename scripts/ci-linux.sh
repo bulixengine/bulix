@@ -102,7 +102,6 @@ run_step() {
 
 # WSLg の既定のソケットに GLFW が繋がらないように XDG_RUNTIME_DIR も外す。Wayland の試験だけ専用の Weston を使う。
 headless=(env -u DISPLAY -u WAYLAND_DISPLAY -u XDG_RUNTIME_DIR ./gradlew --stacktrace --console=plain)
-export VK_DRIVER_FILES="${VK_DRIVER_FILES:-$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -1)}"
 # Vulkan の検証レイヤ（CI は apt で入れる）。無いと検証エラー 0 の試験が中断するので、sudo なしで .deb を取って展開する
 layers=()
 if ! ls /usr/share/vulkan/explicit_layer.d/*khronos_validation*.json >/dev/null 2>&1; then

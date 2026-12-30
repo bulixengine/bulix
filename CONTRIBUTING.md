@@ -207,6 +207,7 @@ CI は 2 本ある。GPU は無いので、GL と Vulkan は Mesa（llvmpipe・l
 | 書体の幅・種類に依るテスト（OS の書体が内蔵書体と同じ見た目になる、文字の位置が環境で違うなど） | テストは書体・OS に依存した値を断定しない（座標は文字を避ける、環境ごとに違う差を比較しない）。`scripts/ci-linux.ps1` で Linux の結果を先に見る |
 | OS ごとに通る・通らないが違う合格一覧（WPT の reftest） | 常時回す WPT のスモークの組（`WptSmokeTest`。M8-3）は、テストと依存するファイルを `core/src/test/resources/wpt/smoke` に複製し、木の書体（Ahem・CSSTest）だけで描くので、どの OS でも同じ判定になり、Linux の CI でも強制する。段の全件（`:core:wptTiers`）は OS の書体を使うので Windows で更新し、Linux で合わない分は夜間の検査の `platform-linux.txt` に明示する |
 | GPU の試験が、装置が無いために中断したまま緑になる（GL の 228 件中 216 件が毎回そうなっていた） | `scripts/ci-linux.sh` と CI は Mesa・Xvfb・Weston で GPU の試験を動かし、`scripts/CiAbortedTests.java` が走った数の下限と中断の上限（`scripts/ci-aborted-tests.txt`）を見る。落ちたら上限を上げず、画面とドライバーを直す |
+| Vulkan の試験の終わりのほうで、GLFW を初期化できずに落ちる（`POSIX: Failed to create context TLS`）。CI の Ubuntu 26.04 では、インスタンスを作るたびに全てのドライバを読み、gfxstream のドライバがスレッドの鍵を残して、上限の 1,024 個を使い切っていた | `scripts/x11-headless.sh`・`scripts/wayland-headless.sh` が、読むドライバを lavapipe に絞る（`VK_DRIVER_FILES`）。CI と `ci-linux.sh` は同じ台本を通る |
 
 - **Linux で検証する**には `powershell -File scripts/ci-linux.ps1` を使う。WSL の Ubuntu で `rsync` と `flock` を使い、JDK 21 はスクリプトが、JDK 25 は Gradle が取得する。大きな変更・モジュールや依存の追加・テストの追加の前後に回す。下のいずれかを 1 回選べばよい。
 

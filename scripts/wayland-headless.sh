@@ -53,6 +53,9 @@ if [ ! -S "$RUNTIME/$SOCKET" ]; then
 fi
 sleep 0.5 # 殻のクライアントが繋がるまで
 
+# Vulkan は lavapipe だけを読ませる（訳は scripts/x11-headless.sh）
+export VK_DRIVER_FILES="${VK_DRIVER_FILES:-$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -1)}"
+
 echo "[wayland-headless] WAYLAND_DISPLAY=$SOCKET で: $*"
 env -u DISPLAY WAYLAND_DISPLAY="$SOCKET" XDG_RUNTIME_DIR="$RUNTIME" "$@"
 status=$?
