@@ -98,7 +98,7 @@ public final class RuleChanges {
         diff(active(before, activeBefore), active(now, activeNow), removed, added);
         Set<String> names = changedKeyframes(before.keyframes, now.keyframes);
         if (removed.isEmpty() && added.isEmpty() && names.isEmpty()) return NONE;
-        if (before.rules().usesCounters() || now.rules().usesCounters()) return WHOLE;
+        if (before.rules().usesCounters() != now.rules().usesCounters()) return WHOLE; // 番号の数え方（文書順か、兄弟の並びか）が替わる
         return new RuleChanges(false, removed, added, names);
     }
 

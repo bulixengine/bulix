@@ -6,6 +6,8 @@ import io.github.bulixengine.core.css.RuleSet;
 import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.StyleSheet;
 import io.github.bulixengine.core.css.model.CssKeywords;
+import io.github.bulixengine.core.dom.node.ChangeKind;
+import io.github.bulixengine.core.dom.node.ChangeLedger;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
 
@@ -30,13 +32,18 @@ import java.util.function.Consumer;
  * </ul>
  * {@code dir=auto} と {@code bdi} の向き（{@link Directionality}）は中身の最初の強い文字で決まるので、中身が変わった節から最も近いその要素を
  * 解き直す（向きを固定する {@code dir} が間にあれば届かない。祖先を 1 回たどるだけ）。
- * カウンタは文書順に値を積むので、呼び出し側が全体を解き直す（前回の箱の参照は保つ）。規則の事実は規則の集合（{@link RuleSet}）の
+ * カウンタの番号は要素のスタイルに効かないので、届く節は無い: 番号を動かし得る変更（{@link #renumbers}）があれば、呼び出し側が組み終えた木の上で
+ * 数え直す（{@link CounterPass}。M8-25。以前は全体を解き直した）。規則の事実は規則の集合（{@link RuleSet}）の
  * 値の一部で、集合を作り直したときだけ変わる（M3f-2。以前は規則の版を覚えて比べていた）。
  */
 final class NonLocalReach {
     private boolean counters;
     /** 前に全体を組んだとき、生成内容が番号か引用符の深さを読んだか（{@link Counters#asked}。規則の字句に現れない {@code var()} の分）。 */
     private boolean counted;
+    /** 前に全体を組んだとき、番号を読んで箱を作らなかった生成内容があったか（{@link Counters#hidden}。箱の木の上では数え直せない）。 */
+    private boolean hidden;
+    /** 読んでいる台帳に、番号を動かし得る変更があるか（{@link #numbers}）。 */
+    private boolean renumbers;
     /** 前回の箱の木に、{@code capitalize} の要素（算出値）があり得るか（{@link #sees}）。 */
     private boolean capitalize;
     private int has, siblingReach;
@@ -54,7 +61,16 @@ final class NonLocalReach {
         counters = rules.usesCounters();
         has = rules.usesHasSelectors() ? rules.invalidationSets().hasReach() : 0;
         siblingReach = has != 0 ? rules.invalidationSets().hasSiblingReach() : 0;
+        renumbers = false;
     }
+
+    /** 台帳の {@code i} 件目が、解き直した要素の前後を比べても分からない形で番号を動かし得るか: 子の出入りと、番号を決める属性。 */
+    void numbers(ChangeLedger ledger, int i) {
+        renumbers |= ledger.frozenIs(i, ChangeKind.CHILDREN) || ledger.frozenIs(i, ChangeKind.RETURNED)
+                || ledger.frozenIs(i, ChangeKind.ATTR) && Counters.numbering(ledger.frozenDetail(i));
+    }
+
+    boolean renumbers() { return renumbers; }
 
     /** 全体を組み始める: 要素の算出値から決める事実を忘れる。 */
     void begin() {
@@ -69,13 +85,17 @@ final class NonLocalReach {
         capitalize |= style.inherited.textTransform == CssKeywords.TextTransform.CAPITALIZE;
     }
 
-    void counted(boolean asked) { counted = asked; }
+    /** 全体を組み終えた（カウンタを使わないと思って組んだ文書なら、変わった所だけでも）: 組んだ結果から決める事実を覚える。 */
+    void counted(Counters counters) {
+        counted = counters.asked();
+        hidden = counters.hidden();
+    }
 
     boolean counters() { return counters || counted; }
 
-    /** 台帳の 1 件が、箱の木の全体の解き直しを要する（カウンタ・主語でない {@code :has()} の持ち主）。 */
+    /** 台帳の 1 件が、箱の木の全体の解き直しを要する（主語でない {@code :has()} の持ち主・箱を作らない生成内容が番号を読む）。 */
     boolean wholeTree() {
-        return counters() || (has & InvalidationSets.HAS_ELSEWHERE) != 0;
+        return hidden || (has & InvalidationSets.HAS_ELSEWHERE) != 0;
     }
 
     void clear() {

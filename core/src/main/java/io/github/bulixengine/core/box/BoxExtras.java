@@ -27,26 +27,32 @@ import io.github.bulixengine.core.raster.svg.SvgReference;
  *                     {@code <clipPath>} でなければ null。M9-3B ②）
  * @param lineBasis    書字方向の根（{@link BoxNode#orthogonal}）の行の軸の、初期包含ブロックの寸法。親のブロックの寸法が決まらないとき、レイアウトが
  *                     行の長さに使う（CSS Writing Modes 4 §7.3）。親の制約に現れない値なので、箱の入力として持つ（M9-9B。根でなければ 0）
+ * @param reads        生成内容の箱なら、読んだ番号と引用符の深さ（{@link CounterReads}。箱の木の組み立てだけが読む。無ければ null。M8-25）
  */
 public record BoxExtras(ReplacedInput replaced, BoxNode marker, int ordinal, int span, PopoverLink popover, Style firstLine,
                         Style firstLetter, Style backdrop, int topLayer, RememberedScroll anchorScroll, LayerImages images, SvgReference clip,
-                        float lineBasis) {
+                        float lineBasis, CounterReads reads) {
     /** どの希少な入力も持たない箱（全ての箱が共有する）。 */
-    public static final BoxExtras NONE = new BoxExtras(null, null, MarkerBoxes.NO_ORDINAL, 0, null, null, null, null, 0, null, null, null, 0);
+    public static final BoxExtras NONE = new BoxExtras(null, null, MarkerBoxes.NO_ORDINAL, 0, null, null, null, null, 0, null, null, null, 0, null);
 
-    /** マーカーの箱の番号だけを持つ値（{@link MarkerBoxes}）。番号に依らないなら {@link #NONE}。 */
-    static BoxExtras ordinal(int ordinal) {
-        return ordinal == MarkerBoxes.NO_ORDINAL ? NONE : new BoxExtras(null, null, ordinal, 0, null, null, null, null, 0, null, null, null, 0);
+    /**
+     * マーカーの箱の番号と、{@code content} が読んだ値を持つ値（{@link MarkerBoxes}）。どちらも前回の値 {@code prev} と同じなら {@code prev}、どちらも
+     * 無ければ {@link #NONE}。
+     */
+    static BoxExtras marker(int ordinal, CounterReads reads, BoxExtras prev) {
+        if (prev != null && prev.ordinal == ordinal && prev.reads == reads) return prev;
+        return ordinal == MarkerBoxes.NO_ORDINAL && reads == null ? NONE
+                : new BoxExtras(null, null, ordinal, 0, null, null, null, null, 0, null, null, null, 0, reads);
     }
 
     /** 置換要素の入力だけを持つ値（画像のマーカーの使い捨ての {@code img}。{@link MarkerBoxes}）。 */
     static BoxExtras replaced(ReplacedInput replaced) {
-        return replaced == null ? NONE : new BoxExtras(replaced, null, MarkerBoxes.NO_ORDINAL, 0, null, null, null, null, 0, null, null, null, 0);
+        return replaced == null ? NONE : new BoxExtras(replaced, null, MarkerBoxes.NO_ORDINAL, 0, null, null, null, null, 0, null, null, null, 0, null);
     }
 
     /** 背景の層の画像の写しだけを持つ値（{@code ::first-letter} の箱と、描く側が足す {@code ::first-line} の背景の箱。無ければ {@link #NONE}）。 */
     static BoxExtras images(LayerImages images) {
-        return images == null ? NONE : new BoxExtras(null, null, MarkerBoxes.NO_ORDINAL, 0, null, null, null, null, 0, null, images, null, 0);
+        return images == null ? NONE : new BoxExtras(null, null, MarkerBoxes.NO_ORDINAL, 0, null, null, null, null, 0, null, images, null, 0, null);
     }
 
     /**
@@ -54,24 +60,30 @@ public record BoxExtras(ReplacedInput replaced, BoxNode marker, int ordinal, int
      */
     static BoxExtras of(ReplacedInput replaced, BoxNode marker, int ordinal, int span, PopoverLink popover, Style firstLine, Style firstLetter,
                         Style backdrop,
-                        int topLayer, RememberedScroll anchorScroll, LayerImages images, SvgReference clip, float lineBasis, BoxExtras prev) {
+                        int topLayer, RememberedScroll anchorScroll, LayerImages images, SvgReference clip, float lineBasis, CounterReads reads,
+                        BoxExtras prev) {
         if (prev != null && prev.replaced == replaced && prev.marker == marker && prev.ordinal == ordinal && prev.span == span
                 && prev.popover == popover && prev.firstLine == firstLine && prev.firstLetter == firstLetter && prev.backdrop == backdrop && prev.topLayer == topLayer
                 && prev.anchorScroll == anchorScroll && prev.images == images && prev.clip == clip
-                && Float.compare(prev.lineBasis, lineBasis) == 0) {
+                && Float.compare(prev.lineBasis, lineBasis) == 0 && prev.reads == reads) {
             return prev;
         }
         if (replaced == null && marker == null && ordinal == MarkerBoxes.NO_ORDINAL && span == 0 && popover == null && firstLine == null && firstLetter == null
                 && backdrop == null && topLayer == 0 && anchorScroll == null && images == null && clip == null
-                && lineBasis == 0) {
+                && lineBasis == 0 && reads == null) {
             return NONE;
         }
-        return new BoxExtras(replaced, marker, ordinal, span, popover, firstLine, firstLetter, backdrop, topLayer, anchorScroll, images, clip, lineBasis);
+        return new BoxExtras(replaced, marker, ordinal, span, popover, firstLine, firstLetter, backdrop, topLayer, anchorScroll, images, clip, lineBasis, reads);
     }
 
     /** マーカーの箱だけを替えた値（同じなら自分。レイアウトの入力の箱・番号の数え直しが使う）。 */
     BoxExtras withMarker(BoxNode m) {
         return m == marker ? this : of(replaced, m, ordinal, span, popover, firstLine, firstLetter, backdrop, topLayer, anchorScroll, images, clip,
-                lineBasis, null);
+                lineBasis, reads, null);
+    }
+
+    /** 読んだ番号だけを替えた値（{@link CounterPass}）。 */
+    BoxExtras withReads(CounterReads r) {
+        return of(replaced, marker, ordinal, span, popover, firstLine, firstLetter, backdrop, topLayer, anchorScroll, images, clip, lineBasis, r, null);
     }
 }

@@ -99,7 +99,7 @@ public final class BoxTreeCompiler {
     private int deep;
     /** 文書から外れて戻った部分木の根（{@link ChangeKind#RETURNED}）。前回の箱を使わず、初めて入った節として組む（M6a-11）。 */
     private final Set<HtmlNode> returned = Collections.newSetFromMap(new IdentityHashMap<>());
-    /** 文書順の番号と引用符の深さ（カウンタを使う文書でだけ積み上げる。使う文書は常に全ての節を解き直す）。 */
+    /** 文書順の番号と引用符の深さ（カウンタを使う文書の全体を組むときと、組み終えた木の上で数え直すときに積み上げる。M8-25）。 */
     private final Counters counters = new Counters();
     private io.github.bulixengine.core.css.CounterStyles counterStyles = io.github.bulixengine.core.css.CounterStyles.builtins();
     /** 非局所の依存（{@code :has()}・{@code capitalize}・カウンタ）の規則の事実と、台帳の節から届く節（M6f ⑩）。 */
@@ -236,8 +236,7 @@ public final class BoxTreeCompiler {
         java.util.List<HtmlNode> swapped = java.util.List.of(); // 解き方の差し替えで解き直す要素（M7-9）
         if (!full && styles != compiledWith) {
             RuleChanges rules = styles.changesFrom(compiledWith);
-            // カウンタは文書順に値を積み直すので、解き直すなら全ての節を解き直す（restyleContainers と同じ）
-            full = rules.whole() || nonLocal.counters();
+            full = rules.whole();
             if (!full) {
                 swapped = RestyleTargets.of(domRoot, root, compiledWith, styles, rules, node -> markSelf(node, SELF_BOX));
                 swapped.forEach(markStyle);
@@ -255,7 +254,7 @@ public final class BoxTreeCompiler {
             containers = false;
             nonLocal.begin();
         }
-        counters.begin(full && nonLocal.counters());
+        counters.begin(nonLocal.counters(), full);
         if (sheet != null) counterStyles = io.github.bulixengine.core.css.CounterStyles.of(sheet.counterStyles);
         if (full && prevRoot != null) { // 前回の箱を渡して全ての節を解き直す（値の変わらない箱は前回の参照のまま）
             wholePass = true;
@@ -283,10 +282,22 @@ public final class BoxTreeCompiler {
         return counted(domRoot);
     }
 
-    /** 組んだ箱の木。数えずに組んだ箱が、文書順の番号か引用符の深さを読んでいたら、数えて組み直す（次からは始めから数える。不具合 49）。 */
+    /**
+     * 組んだ箱の木。前回の番号のまま組んだ木（{@link Counters#following}）は、番号が動き得る変更があれば文書順に数え直す（{@link CounterPass}）。
+     * カウンタを使わないと思って組んだ箱が、文書順の番号か引用符の深さを読んでいたら、数えて組み直す（次からは始めから数える。不具合 49）。
+     */
     private BoxNode counted(HtmlNode domRoot) {
-        nonLocal.counted(counters.asked());
-        return counters.asked() && !counters.counting() ? compile(domRoot, null) : root;
+        if (!counters.following()) {
+            nonLocal.counted(counters);
+            return counters.asked() && !counters.counting() ? compile(domRoot, null) : root;
+        }
+        if (counters.hidden()) return compile(domRoot, null);
+        if (!nonLocal.renumbers() && !counters.moved()) return root;
+        counters.begin(true, true);
+        CounterPass pass = new CounterPass(counters, styles, counterStyles, images);
+        root = pass.over(root);
+        stats.rebuiltBoxes += pass.rebuilt;
+        return pass.whole ? compile(domRoot, null) : root;
     }
 
     private void markSelf(HtmlNode node, int bit) {
@@ -298,15 +309,15 @@ public final class BoxTreeCompiler {
 
     /**
      * コンテナ問い合わせの 2 段目（M2b-5）: レイアウトの後で寸法が変わった容器 {@code containers} の子孫を全て解き直す（容器の寸法を読む
-     * {@code @container} と {@code cqw} などの単位）。カウンタを使う文書は文書順の値を積み直すので全ての節を解き直す。
+     * {@code @container} と {@code cqw} などの単位）。
      */
     public BoxNode restyleContainers(HtmlNode domRoot, java.util.Collection<HtmlNode> containers) {
         StyleSheet sheet = styles.sheet();
         nonLocal.read(sheet);
-        if (root == null || root.node != domRoot || nonLocal.counters()) return compile(domRoot, null);
+        if (root == null || root.node != domRoot) return compile(domRoot, null);
         stats.reset();
         readSheet(sheet);
-        counters.begin(false);
+        counters.begin(nonLocal.counters(), false);
         references.begin(domRoot, styles, images, false);
         references.follow(domRoot, node -> markSelf(node, SELF_BOX)); // 参照先がコンテナの単位を使う
         try {
@@ -338,9 +349,10 @@ public final class BoxTreeCompiler {
         for (int i = 0; i < n; i++) {
             if (ledger.frozenIs(i, ChangeKind.SCROLL)) continue; // 箱の木には効かない
             HtmlNode node = ledger.frozenNode(i);
-            // カウンタは文書順の非局所の状態（:has() の持ち主と capitalize の語の続きは、下で台帳の節から届く節を足す。M6f ⑩）。コンテナ問い合わせは
+            // :has() の持ち主と capitalize の語の続きは、下で台帳の節から届く節を足す（M6f ⑩）。カウンタの番号は組み終えてから数え直す（M8-25）。コンテナ問い合わせは
             // 容器の寸法が変わったときに駆動側が restyleContainers で容器の部分木を解き直す（M2b-5。容器のスタイルの変化は容器の子の解き直しとして届く）
             if (node == null || nonLocal.wholeTree()) return true;
+            nonLocal.numbers(ledger, i);
             if (ledger.frozenIs(i, ChangeKind.RETURNED)) { // 規則の及ぶ範囲は、親の CHILDREN が新しい子と同じに広げる
                 returned.add(node);
                 markSelf(node, SELF_STYLE);
@@ -454,7 +466,7 @@ public final class BoxTreeCompiler {
                 boolean counted = counters.counting() && kind != BoxKind.CONTENTS;
                 if (counted && element) counters.apply(n, style, MarkerBoxes.listItem(style));
                 int mark = counted ? counters.mark((style.facts.containment & ComputedStyle.CONTAIN_STYLE) != 0) : 0;
-                // 疑似要素: 持ち主を解き直したとき（とカウンタを使う文書）だけ作り直し、それ以外は前回の箱のまま
+                // 疑似要素: 持ち主を解き直したとき（と番号を積み上げるとき）だけ作り直し、それ以外は前回の箱のまま
                 boolean pseudos = element && PseudoBoxes.capable(n);
                 // 寸法が変わった容器の疑似要素も解き直す（疑似要素にとっては持ち主が容器。M2b-5）
                 // 子を置く流れの書字方向・項目の印・縦書きの祖先が変わった（親の表示型など、継承値に現れない変化）なら子と疑似要素を解き直す
@@ -474,7 +486,7 @@ public final class BoxTreeCompiler {
                 // 文書順に数え直す（カウンタを使う文書は Counters）
                 // display: contents の中の項目は箱の親が数える（MarkerBoxes#renumber が中へ辿る。M7-4c）
                 // 項目の部分木の中の項目も、間に一覧（counter-reset）が無ければ同じ番号の続き（M8-16 ㉑）。そこへ触れても子の並びは変わらないことがある
-                if (!counters.counting() && kind != BoxKind.CONTENTS) {
+                if (!counters.counted() && kind != BoxKind.CONTENTS) {
                     boolean nested = children.hasNestedOrdinals();
                     if (nested && (children.hasOrdinalMarkers() || MarkerBoxes.ownsNumbers(style)) || children.hasOrdinalMarkers()
                             && (!usable || children != prev.children || resolve || parentOfTouched.contains(n))) {
@@ -503,6 +515,7 @@ public final class BoxTreeCompiler {
                 if (element) styles.scope().pop();
             }
         }
+        if (counters.following() && n.nodeType == NodeType.ELEMENT && !CounterPass.steady(prev, kind, style, marker, before, after)) counters.move();
         // 描画が読む DOM の値（M3b-1・決定 F。値が前回と同じなら前回の参照。属性だけの変化も最新の箱の変化として描画へ届く）
         DomValues values = kind == BoxKind.NONE ? DomValues.NONE
                 : DomValues.of(n, styles.sheet(), matched, images, svgContext(n, style), prev != null ? prev.values : null);
@@ -527,7 +540,7 @@ public final class BoxTreeCompiler {
         // 書字方向の根（M8-2）: 座標の写し方が置かれた流れと違う箱は自分の書字方向で組む（スタイルは物理のまま。レイアウトが論理の軸で読む）
         int orth = kind == BoxKind.NONE ? 0 : writingRoot(n, style, kind, flow);
         BoxExtras extras = BoxExtras.of(replaced, marker, MarkerBoxes.NO_ORDINAL, TableBoxes.spanOf(n, kind, BoxNode.Pseudo.NONE), popover,
-                firstLine, firstLetter, backdrop, topLayer, anchorScroll, layerImages, clipRef, lineBasis(orth, styles), prev != null ? prev.extras : null);
+                firstLine, firstLetter, backdrop, topLayer, anchorScroll, layerImages, clipRef, lineBasis(orth, styles), null, prev != null ? prev.extras : null);
         // 走っている補間の重ねの文脈（M3g-7。集合が変わった節は台帳の MOTION で届く）
         boolean motionStacking = kind != BoxKind.NONE && n.nodeType == NodeType.ELEMENT
                 && stackingMotion.has(n, io.github.bulixengine.core.css.MotionTable.ELEMENT);
@@ -618,13 +631,11 @@ public final class BoxTreeCompiler {
     }
 
     /**
-     * リスト項目のマーカー。番号はカウンタを使う文書なら {@code Counters} の値、それ以外は前回の番号（無ければ 1）を仮に使い、親が
-     * {@link MarkerBoxes#renumber} で直す。
+     * リスト項目のマーカー。番号は文書順に積み上げた値か、積み上げていなければ前回の番号（無ければ 1。{@link Counters#item}）で、親
+     * （{@link MarkerBoxes#renumber}）か、カウンタを使う文書なら {@link CounterPass} が直す。
      */
     private BoxNode marker(HtmlNode owner, Style style, BoxNode prev, int flow) {
-        int ordinal = counters.counting() ? counters.value(Counters.LIST_ITEM)
-                : prev != null && prev.ordinal() != MarkerBoxes.NO_ORDINAL ? prev.ordinal() : 1;
-        BoxNode b = MarkerBoxes.build(owner, BoxNode.Pseudo.MARKER, style, prev, styles, counters, counterStyles, ordinal, flow, images);
+        BoxNode b = MarkerBoxes.build(owner, BoxNode.Pseudo.MARKER, style, prev, styles, counters, counterStyles, counters.item(prev), flow, images);
         if (b != null && b != prev) stats.rebuiltBoxes += 2;
         return b;
     }

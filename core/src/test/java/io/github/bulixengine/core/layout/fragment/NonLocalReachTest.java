@@ -20,10 +20,10 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M6f ⑩（計画書 §1.13 決定 BK・§1.4 の 17）: シートに {@code :has()}・{@code text-transform: capitalize}・CSS カウンタがあっても、1 要素の
- * 変化で前回の箱の木を捨てない。{@code :has()} の持ち主と {@code capitalize} の語の続きは台帳の節から届く節だけを解き直し、カウンタと主語で
+ * M6f ⑩（計画書 §1.13 決定 BK・§1.4 の 17）: シートに {@code :has()}・{@code text-transform: capitalize} があっても、1 要素の
+ * 変化で前回の箱の木を捨てない。{@code :has()} の持ち主と {@code capitalize} の語の続きは台帳の節から届く節だけを解き直し、主語で
  * ない {@code :has()} は全ての節を解き直しても値の変わらない箱・チャンクを前回の参照のまま保つ（下流の {@code LayoutCache} が {@code ==} で
- * 当たる）。どの手も、同じ DOM をゼロから作った結果と全ての断片で一致する。
+ * 当たる）。CSS カウンタは {@link CounterRecountTest}。どの手も、同じ DOM をゼロから作った結果と全ての断片で一致する。
  */
 class NonLocalReachTest {
     private static final int ROWS = 2_000;
@@ -71,31 +71,28 @@ class NonLocalReachTest {
     }
 
     @Test
-    void countersAndNonSubjectHasRestyleEverythingButKeepTheUnchangedBoxes() {
-        String counters = "ul { counter-reset: n } li { counter-increment: n } li::before { content: counter(n) '. ' }";
-        String elsewhere = "ul:has(b.never) li { color: red }";
-        for (String css : List.of(counters, elsewhere)) {
-            SpikeView v = view(SpikeView.largeList(ROWS), css);
-            HtmlNode ul = v.byId("list");
-            BoxChildren before = list(v).children;
-            BoxNode first = box(v, v.byId("item-1"));
-            HtmlElement added = HtmlElement.create("li");
-            added.updateTextContent("appended");
-            ul.appendChild(added);
-            LayoutFragment inc = v.frame();
-            BoxTreeCompiler.Stats st = v.compiler.stats();
-            assertTrue(st.full(), css + ": 全ての節を解き直す " + st);
-            assertSame(first, box(v, v.byId("item-1")), css + ": 値の変わらない箱は前回の参照");
-            assertTrue(shared(before, list(v).children) >= before.chunkCount() - 1, css + ": 末尾のほかのチャンクは前回の参照");
-            assertTrue(v.cacheStats().chunkHits >= before.chunkCount() - 2, css + ": レイアウトのキャッシュが当たる " + v.cacheStats());
-            assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc), css);
-            // 全ての節を解き直す世代でも、文字の節は文字列を読み直す（台帳の節を絞らないので、文字の変化の印に頼れない）
-            ((HtmlText) v.byId("item-5").children().get(0)).setData("rewritten text of the fifth row");
-            inc = v.frame();
-            assertTrue(v.compiler.stats().full(), css);
-            assertEquals("rewritten text of the fifth row", box(v, v.byId("item-5").children().get(0)).text, css);
-            assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc), css);
-        }
+    void nonSubjectHasRestylesEverythingButKeepsTheUnchangedBoxes() {
+        String css = "ul:has(b.never) li { color: red }";
+        SpikeView v = view(SpikeView.largeList(ROWS), css);
+        HtmlNode ul = v.byId("list");
+        BoxChildren before = list(v).children;
+        BoxNode first = box(v, v.byId("item-1"));
+        HtmlElement added = HtmlElement.create("li");
+        added.updateTextContent("appended");
+        ul.appendChild(added);
+        LayoutFragment inc = v.frame();
+        BoxTreeCompiler.Stats st = v.compiler.stats();
+        assertTrue(st.full(), css + ": 全ての節を解き直す " + st);
+        assertSame(first, box(v, v.byId("item-1")), css + ": 値の変わらない箱は前回の参照");
+        assertTrue(shared(before, list(v).children) >= before.chunkCount() - 1, css + ": 末尾のほかのチャンクは前回の参照");
+        assertTrue(v.cacheStats().chunkHits >= before.chunkCount() - 2, css + ": レイアウトのキャッシュが当たる " + v.cacheStats());
+        assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc), css);
+        // 全ての節を解き直す世代でも、文字の節は文字列を読み直す（台帳の節を絞らないので、文字の変化の印に頼れない）
+        ((HtmlText) v.byId("item-5").children().get(0)).setData("rewritten text of the fifth row");
+        inc = v.frame();
+        assertTrue(v.compiler.stats().full(), css);
+        assertEquals("rewritten text of the fifth row", box(v, v.byId("item-5").children().get(0)).text, css);
+        assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc), css);
     }
 
     // ---- 補助 ----

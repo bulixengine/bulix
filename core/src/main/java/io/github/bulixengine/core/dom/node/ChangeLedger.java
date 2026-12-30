@@ -120,6 +120,9 @@ public final class ChangeLedger {
     /** 凍結した世代の {@code i} 番目が、この種別か。 */
     public synchronized boolean frozenIs(int i, ChangeKind kind) { return fKinds[i] == kind.ordinal(); }
 
+    /** 凍結した世代の {@code i} 番目の詳細（{@link ChangeKind#ATTR} の属性名。無ければ null）。 */
+    public synchronized String frozenDetail(int i) { return fDetails[i]; }
+
     /**
      * 凍結の前の追記があるか（次のフレームに仕事があるか。あふれも含む）。ホストが描き直すかを決める唯一の DOM の問い（M3f-1。
      * 以前は節の汚れの印を数えていた）。

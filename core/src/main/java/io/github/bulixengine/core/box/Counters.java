@@ -26,9 +26,10 @@ import java.util.Set;
  * {@code counter-set} は最後の 1 つだけを当てる（§4.1〜§4.3）。値は int の範囲に収め、増やすと範囲を超える増減は当てない（Blink と同じ）。
  * {@code display: contents} の要素は呼び手が当てず、範囲も閉じない（子は親の子の並びの兄弟として数える）。M8-16 ⑧。</p>
  *
- * <p>1 回のコンパイルの間だけ使う作業域（コンパイラの実例に閉じる）。カウンタを使う文書は全体を作り直すので、
- * 途中の部分木を飛ばして値が狂うことは無い。カウンタを使わない文書では積み上げず（{@link #counting}）、生成内容が番号か引用符の深さを読んだことだけを
- * 覚える（{@link #asked}）。読まれたら、コンパイラが数えて組み直す（不具合 49。以前は 0 を番号の代わりにした）。</p>
+ * <p>1 回のコンパイルの間だけ使う作業域（コンパイラの実例に閉じる）。カウンタを使う文書（{@link #counted}）は、全体を組むときに文書順に積み上げる
+ * （{@link #counting}）。変わった所だけを組むときは部分木を飛ばすので積み上げず、生成内容は前回に読んだ番号のまま組む（{@link #following}。番号を
+ * 動かし得る変化は {@link #moved} に覚え、組み終えた木の上で {@link CounterPass} が積み上げて直す。M8-25）。カウンタを使わない文書では、生成内容が
+ * 番号か引用符の深さを読んだことだけを覚える（{@link #asked}）。読まれたら、コンパイラが数えて組み直す（不具合 49。以前は 0 を番号の代わりにした）。</p>
  */
 final class Counters {
     /** リスト項目が暗黙に数えるカウンタ（CSS Lists 3）。 */
@@ -47,13 +48,19 @@ final class Counters {
     private final List<int[]> outerContained = new ArrayList<>();
 
     /** 引用符の入れ子の深さ（文書順に積み上がる。カウンタの範囲とは別で、子を抜けても戻さない）。 */
-    int quoteDepth;
-    private boolean counting, asked;
+    private int quoteDepth;
+    private boolean counting, following, asked, moved, hidden;
+    /** 評価している生成内容 1 つの、前回に読んだ値と、今読んだ値（{@link #enter} から {@link #leave} まで）。 */
+    private CounterReads before;
+    private String content;
+    private final List<CounterReads.Read> read = new ArrayList<>();
+    private int depthIn, depthOut;
 
-    /** 1 回の組み立てを始める。{@code counting} は文書順に積み上げるか（全体を組むときだけ）。 */
-    void begin(boolean counting) {
-        this.counting = counting;
-        asked = false;
+    /** 1 回の組み立てを始める。{@code counted} はカウンタを使う文書か、{@code whole} は全体を文書順に辿るか（辿るときだけ積み上げる）。 */
+    void begin(boolean counted, boolean whole) {
+        counting = counted && whole;
+        following = counted && !whole;
+        asked = moved = hidden = false;
         quoteDepth = 0;
         names.clear();
         values.clear();
@@ -97,6 +104,22 @@ final class Counters {
     /** この組み立てで文書順に積み上げているか（いなければ値は使えない）。 */
     boolean counting() { return counting; }
 
+    /** 前回に読んだ番号のまま組んでいるか（カウンタを使う文書の、変わった所だけの組み立て）。 */
+    boolean following() { return following; }
+
+    /** カウンタを使う文書か（番号は兄弟の並びでなく、文書順に数える）。 */
+    boolean counted() { return counting || following; }
+
+    /** 番号が動いたかもしれない（{@link #following} の間に、前回の値の無い番号を読んだ・後ろの番号に効く宣言が変わった）。 */
+    boolean moved() { return moved; }
+
+    void move() { moved = true; }
+
+    /** 番号か引用符の深さを読んで、箱を作らなかった生成内容（中身の空のマーカー）があるか。箱の木の上では数え直せない。 */
+    boolean hidden() { return hidden; }
+
+    void hide() { hidden = true; }
+
     /** 生成内容が、番号か引用符の深さを読んだか（積み上げていなければ、読んだ値は正しくない）。 */
     boolean asked() { return asked; }
 
@@ -111,10 +134,75 @@ final class Counters {
         return i < 0 ? 0 : values.get(i);
     }
 
-    List<Integer> values(String name) {
-        List<Integer> out = new ArrayList<>();
-        for (int i = 0; i < names.size(); i++) if (names.get(i).equals(name)) out.add(values.get(i));
+    /** 項目の番号: 積み上げた値。積み上げていなければ前回のマーカー {@code prev} の番号（無ければ 1）で、後で数え直す。 */
+    int item(BoxNode prev) {
+        return counting ? value(LIST_ITEM) : prev != null && prev.ordinal() != MarkerBoxes.NO_ORDINAL ? prev.ordinal() : 1;
+    }
+
+    /** 生成内容 1 つ（値は {@code content}）の評価に入る。{@code prev} は同じ生成内容が前回に読んだ値（無ければ null）。 */
+    void enter(String content, CounterReads prev) {
+        this.content = content;
+        before = prev;
+        read.clear();
+        depthIn = depthOut = CounterReads.NO_DEPTH;
+    }
+
+    /** 生成内容 1 つの評価を終える: 読んだ値（前回と同じなら前回の参照。何も読まない・カウンタを使わない文書なら null）。 */
+    CounterReads leave() {
+        if (!counted() || read.isEmpty() && depthIn == CounterReads.NO_DEPTH) return null;
+        CounterReads now = new CounterReads(content, read.isEmpty() ? CounterReads.NONE : read.toArray(CounterReads.NONE), depthIn, depthOut);
+        return CounterReads.same(before, now) ? before : now;
+    }
+
+    /** 生成内容が読むカウンタ {@code name} の値: 最も内側の 1 つ（無ければ 0）か、{@code all} なら外側からの全て（無ければ空）。 */
+    int[] read(String name, boolean all) {
+        asked = true;
+        if (!counted()) return all ? new int[0] : new int[1];
+        for (CounterReads.Read r : read) if (r.all() == all && r.name().equals(name)) return r.values();
+        int[] now = counting ? current(name, all) : before != null ? before.values(name, all) : null;
+        if (now == null) {
+            moved = true;
+            now = all ? new int[0] : new int[1];
+        }
+        read.add(new CounterReads.Read(name, all, now));
+        return now;
+    }
+
+    private int[] current(String name, boolean all) {
+        if (!all) return new int[]{value(name)};
+        int n = 0;
+        for (String s : names) if (s.equals(name)) n++;
+        int[] out = new int[n];
+        for (int i = 0, k = 0; k < n; i++) if (names.get(i).equals(name)) out[k++] = values.get(i);
         return out;
+    }
+
+    /** 生成内容が引用符の深さを読む（カウンタを使う文書だけ）。 */
+    int enterQuotes() {
+        if (following && (before == null || before.depth() == CounterReads.NO_DEPTH)) moved = true;
+        depthIn = counting ? quoteDepth : moved ? 0 : before.depth();
+        return depthIn;
+    }
+
+    /** 生成内容を出たときの引用符の深さ（文書順の次の生成内容が読む）。 */
+    void leaveQuotes(int depth) {
+        depthOut = depth;
+        if (counting) quoteDepth = depth;
+    }
+
+    /** 生成内容が前回に読んだ値 {@code r} が今も同じなら、評価せずに通り過ぎる（引用符の深さだけを進める）。違えば false。 */
+    boolean pass(CounterReads r) {
+        if (r.depth() != CounterReads.NO_DEPTH && r.depth() != quoteDepth) return false;
+        for (CounterReads.Read n : r.numbers()) {
+            if (n.all() ? !Arrays.equals(n.values(), current(n.name(), true)) : n.values()[0] != value(n.name())) return false;
+        }
+        if (r.depth() != CounterReads.NO_DEPTH) quoteDepth = r.depthAfter();
+        return true;
+    }
+
+    /** 属性 {@code name} が番号を決めるか（{@code li} の {@code value}・{@code ol} の {@code start} と {@code reversed}。{@link #apply} が読む）。 */
+    static boolean numbering(String name) {
+        return "value".equalsIgnoreCase(name) || "start".equalsIgnoreCase(name) || "reversed".equalsIgnoreCase(name);
     }
 
     /** 要素 {@code node}（疑似要素なら null。持ち主の属性は読まない）の宣言を当てる。{@code listItem} は {@code display: list-item} か。 */

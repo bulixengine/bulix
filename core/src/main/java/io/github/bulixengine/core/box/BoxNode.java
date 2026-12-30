@@ -418,6 +418,12 @@ public final class BoxNode {
                 extras.withMarker(m), flow, context, orthogonal, values, motionStacking, layout);
     }
 
+    /** 生成内容と子の並びを差し替えた箱（{@link CounterPass} が番号を数え直すとき）。 */
+    BoxNode withGenerated(BoxNode marker, BoxNode before, BoxChildren kids, BoxNode after) {
+        return new BoxNode(node, style, kind, text, kids, pseudo, before, after, extras.withMarker(marker), flow,
+                context, orthogonal, values, motionStacking, layout);
+    }
+
     /** 子の並びだけを差し替えた箱（{@code display: contents} の中の項目の番号を親が直すとき。{@link MarkerBoxes#renumber}）。 */
     BoxNode withChildren(BoxChildren kids) {
         return new BoxNode(node, style, kind, text, kids, pseudo, pseudoChild(Pseudo.BEFORE), pseudoChild(Pseudo.AFTER), extras, flow,

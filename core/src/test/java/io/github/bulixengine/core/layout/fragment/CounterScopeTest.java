@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -180,7 +181,7 @@ class CounterScopeTest {
         inserted.setAttribute("style", "counter-reset:n 1");
         v.byId("z").parent().insertBefore(inserted, v.byId("z"));
         List<String> inc = SpikeView.dump(v.frame());
-        assertTrue(v.compiler.stats().full(), "カウンタを使う文書は全体を作り直す");
+        assertFalse(v.compiler.stats().full(), "番号は組み終えてから数え直す");
         assertEquals("2", before(v, "z"), "挿入した x の counter-reset が前の兄弟の n を置き換える");
         ((HtmlElement) v.byId("box")).setAttribute("class", "");
         inc = SpikeView.dump(v.frame());

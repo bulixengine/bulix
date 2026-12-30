@@ -66,7 +66,8 @@ class RuleChangesTest {
     void atRulesThatReachEveryElementAreWhole() {
         assertTrue(between("", "@property --x{syntax:'<length>';inherits:true;initial-value:1px}").whole());
         assertTrue(between("", "@counter-style q{system:cyclic;symbols:'a'}").whole());
-        assertTrue(between("p{counter-increment:n}", "p{counter-increment:n} #a{top:0}").whole());
+        assertTrue(between("", "p{counter-increment:n}").whole(), "番号の数え方が替わる");
+        assertTrue(!between("p{counter-increment:n}", "p{counter-increment:n} #a{top:0}").whole());
         RuleChanges frames = between("@keyframes a{to{top:0}} @keyframes b{to{top:0}}", "@keyframes b{to{top:1px}} @keyframes c{to{top:0}}");
         assertEquals(Set.of("a", "b", "c"), frames.keyframes());
         assertTrue(!frames.whole());

@@ -23,7 +23,7 @@ import java.util.Objects;
  * <p><b>番号は兄弟の順に依る非局所の値</b>なので、{@link BoxNode#ordinal} に組んだ番号を持ち、親の子の並びを組み直したときに
  * {@link #renumber} が文書順に数え直して、違う番号の項目だけマーカーを作り直す（暗黙の {@code list-item} カウンタ。{@code <ol start>}・
  * {@code reversed}・{@code <li value>}）。番号に依らないマーカー（{@code disc} など・{@code content} の指定）は {@link #NO_ORDINAL}。
- * CSS のカウンタを使う文書は全体を作り直し、番号は {@code Counters} が数える。</p>
+ * CSS のカウンタを使う文書の番号は、{@code Counters} が文書順に数え、{@link CounterPass} が直す。</p>
  */
 final class MarkerBoxes {
     /** 番号に依らないマーカー（数え直さない）。 */
@@ -46,8 +46,8 @@ final class MarkerBoxes {
 
     /**
      * リスト項目（{@code which} が {@link BoxNode.Pseudo#MARKER} なら要素 {@code owner}、それ以外は {@code owner} の {@code ::before} / {@code ::after}。M8-16 ㉑）の
-     * マーカーの箱（作らないなら null）。{@code ownerStyle} は項目の箱のスタイル。{@code ordinal} は番号（カウンタを使う文書では {@code Counters} の値、
-     * それ以外は仮の値で、親が {@link #renumber} で直す）。{@code prev} は前回のマーカー（同じなら前回の参照を返す）。{@code images} は
+     * マーカーの箱（作らないなら null）。{@code ownerStyle} は項目の箱のスタイル。{@code ordinal} は番号（{@link Counters#item}。積み上げた
+     * 値でなければ仮の値で、親の {@link #renumber} か {@link CounterPass} が直す）。{@code prev} は前回のマーカー（同じなら前回の参照を返す）。{@code images} は
      * 画像の読み方（{@code list-style-image} が読めない画像かを引く）、{@code flow} は箱を置く流れの書字方向（{@link BoxNode#context}）。
      */
     static BoxNode build(HtmlNode owner, BoxNode.Pseudo which, Style ownerStyle, BoxNode prev, StyleSource styles, Counters counters, CounterStyles cs,
@@ -68,13 +68,19 @@ final class MarkerBoxes {
         String type = Style.or(ownerStyle.inherited.listStyleType, "disc");
         String raw = cs.marker(type, ordinal);
         if (raw == null || raw.isEmpty()) return null;
-        // 番号に依るか（1 と 2 で表現が変わる型）。カウンタを使う文書は全体を作り直すので数え直さない
-        int ord = !counters.counting() && !Objects.equals(cs.marker(type, 1), cs.marker(type, 2)) ? ordinal : NO_ORDINAL;
+        // 番号に依るか（1 と 2 で表現が変わる型）
+        int ord = !Objects.equals(cs.marker(type, 1), cs.marker(type, 2)) ? ordinal : NO_ORDINAL;
         Style st = new ComputedStyle(ownerStyle).derivedMarker(declared).typed();
         if (prev != null) st = st.shareEqualGroups(prev.style);
         BoxKind kind = BoxKind.of(owner, st, false);
         if (kind == BoxKind.NONE || kind == BoxKind.TEXT) return null;
-        return make(owner, which, st, kind, raw, ord, prev, flow, styles);
+        return make(owner, which, st, kind, raw, ord, null, prev, flow, styles);
+    }
+
+    /** 番号に依るマーカー {@code m}（項目のスタイルは {@code owner}）を、番号 {@code ordinal} で作り直した箱。 */
+    static BoxNode numbered(BoxNode m, Style owner, int ordinal, StyleSource styles, CounterStyles cs) {
+        String raw = cs.marker(Style.or(owner.inherited.listStyleType, "disc"), ordinal);
+        return make(m.node, m.pseudo, m.style, m.kind, raw == null ? "" : raw, ordinal, null, m, m.context, styles);
     }
 
     /**
@@ -155,8 +161,7 @@ final class MarkerBoxes {
                 open = true;
                 BoxNode m = b.marker();
                 if (m != null && m.ordinal() != NO_ORDINAL && m.ordinal() != last) {
-                    String raw = cs.marker(Style.or(b.style.inherited.listStyleType, "disc"), last);
-                    nb = b.withMarker(make(m.node, m.pseudo, m.style, m.kind, raw == null ? "" : raw, last, m, m.context, styles));
+                    nb = b.withMarker(MarkerBoxes.numbered(m, b.style, last, styles, cs));
                     rebuilt[0] += 3;
                 }
             }
@@ -227,16 +232,18 @@ final class MarkerBoxes {
     private static BoxNode fromContent(HtmlNode owner, BoxNode.Pseudo which, Style ownerStyle, ComputedStyle declared, String content, BoxNode prev, int flow, StyleSource styles,
                                        Counters counters, CounterStyles cs, ViewImages images) {
         Style st = new ComputedStyle(ownerStyle).derivedMarker(declared).typed();
-        Quotes quotes = new Quotes(owner, which, st, counters, styles.scope());
-        PseudoBoxes.Content cn = PseudoBoxes.evaluate(content, owner, st, quotes, counters, cs);
-        quotes.store();
-        if (drawsImage(cn, images)) return makeContent(owner, which, st, cn, prev, flow, styles, images);
+        PseudoBoxes.Content cn = PseudoBoxes.evaluate(owner, which, content, st, prev, styles, counters, cs);
+        CounterReads reads = counters.leave();
+        if (drawsImage(cn, images)) return makeContent(owner, which, st, cn, reads, prev, flow, styles, images);
         String raw = cn.text();
-        if (raw.isEmpty()) return null;
+        if (raw.isEmpty()) {
+            if (reads != null) counters.hide();
+            return null;
+        }
         if (prev != null) st = st.shareEqualGroups(prev.style);
         BoxKind kind = BoxKind.of(owner, st, false);
         if (kind == BoxKind.NONE || kind == BoxKind.TEXT) return null;
-        return make(owner, which, st, kind, raw, NO_ORDINAL, prev, flow, styles);
+        return make(owner, which, st, kind, raw, NO_ORDINAL, reads, prev, flow, styles);
     }
 
     /** {@code content} が描く画像を含むか（読めない画像は描かない）。 */
@@ -249,16 +256,16 @@ final class MarkerBoxes {
      * 画像を含む {@code content} のマーカー（文字と {@code url()} の画像の箱の並び。疑似要素と同じ部品〔{@link PseudoBoxes#children}〕。
      * M8-16 ⑪。以前は画像を捨て、css-pseudo/marker-content-012 の画像のマーカーが幅を持たなかった）。番号に依らない。
      */
-    private static BoxNode makeContent(HtmlNode owner, BoxNode.Pseudo which, Style st, PseudoBoxes.Content cn, BoxNode prev, int flow, StyleSource styles, ViewImages images) {
+    private static BoxNode makeContent(HtmlNode owner, BoxNode.Pseudo which, Style st, PseudoBoxes.Content cn, CounterReads reads, BoxNode prev, int flow, StyleSource styles, ViewImages images) {
         if (prev != null) st = st.shareEqualGroups(prev.style);
         BoxKind kind = BoxKind.of(owner, st, false);
         if (kind == BoxKind.NONE || kind == BoxKind.TEXT) return null;
         BoxChildren pk = prev != null && prev.sameIdentity(owner) ? prev.children : BoxChunk.EMPTY;
         BoxNode[] kids = PseudoBoxes.children(owner, which, st, cn, pk, flow, styles, images);
-        boolean sameOrd = prev != null && prev.ordinal() == NO_ORDINAL;
-        if (sameOrd && PseudoBoxes.same(kids, pk) && prev.style == st && prev.kind == kind && prev.context == flow) return prev;
+        BoxExtras ex = BoxExtras.marker(NO_ORDINAL, reads, prev != null ? prev.extras : null);
+        if (prev != null && ex == prev.extras && PseudoBoxes.same(kids, pk) && prev.style == st && prev.kind == kind && prev.context == flow) return prev;
         return new BoxNode(owner, st, kind, null, new BoxChunk(kids), which, null, null,
-                sameOrd ? prev.extras : BoxExtras.ordinal(NO_ORDINAL), flow, prev != null ? prev.layout : null);
+                ex, flow, prev != null ? prev.layout : null);
     }
 
     /**
@@ -272,19 +279,20 @@ final class MarkerBoxes {
         return value.gradientOf(0, styles.devicePixelRatio()) != null ? value : null;
     }
 
-    private static BoxNode make(HtmlNode owner, BoxNode.Pseudo which, Style st, BoxKind kind, String raw, int ord, BoxNode prev, int flow, StyleSource styles) {
+    private static BoxNode make(HtmlNode owner, BoxNode.Pseudo which, Style st, BoxKind kind, String raw, int ord, CounterReads reads, BoxNode prev, int flow,
+                                StyleSource styles) {
         BoxNode prevText = prev != null && prev.children.size() == 1 ? prev.children.get(0) : null;
         Style ts = styles.text(st);
         if (prevText != null) ts = ts.shareEqualGroups(prevText.style);
         String text = TextContent.of(raw, ts);
         if (prevText != null && prevText.text != null && prevText.text.equals(text)) text = prevText.text;
-        if (prev != null && prev.style == st && prev.kind == kind && prev.ordinal() == ord && prevText != null && prevText.style == ts
+        BoxExtras ex = BoxExtras.marker(ord, reads, prev != null ? prev.extras : null);
+        if (prev != null && prev.style == st && prev.kind == kind && prev.extras == ex && prevText != null && prevText.style == ts
                 && prevText.text == text && prev.context == flow && prev.sameIdentity(owner)) {
             return prev;
         }
         BoxNode tb = new BoxNode(owner, ts, BoxKind.TEXT, text, BoxChunk.EMPTY, which, null, null, BoxExtras.NONE,
                 flow, prevText != null ? prevText.layout : null);
-        BoxExtras ex = prev != null && prev.ordinal() == ord ? prev.extras : BoxExtras.ordinal(ord);
         return new BoxNode(owner, st, kind, null, new BoxChunk(new BoxNode[]{tb}), which, null, null, ex,
                 flow, prev != null ? prev.layout : null);
     }

@@ -252,7 +252,7 @@ class ItemCountScalingTest {
                 assertEquals(0, v.ui().restyledNodes() - before, "scrollTop=" + top);
             }
             assertNull(FrameOracle.firstDifference(v), "先頭へ戻した絵（最初から作る面はスクロール量を写さない）");
-            v.document().getElementById("i3").setAttribute("style", "counter-increment:c 5"); // 中身の変化と重なれば、今までどおり数え直す
+            v.document().getElementById("i3").setAttribute("style", "counter-increment:c 5"); // 番号を動かす変化と重なれば、数え直す
             v.document().getElementById("s").setScrollTop(6_000);
             v.frame(t += 16, none, true);
             v.document().getElementById("s").setScrollTop(0);

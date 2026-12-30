@@ -119,7 +119,7 @@ class PseudoElementTest {
     }
 
     @Test
-    void countersFollowDocumentOrderAndRebuildFully() {
+    void countersFollowDocumentOrder() {
         SpikeView v = view("body{counter-reset:sec} h2{counter-increment:sec} h2::before{content:counter(sec) '. '}"
                 + " ol{counter-reset:item} li{display:block;counter-increment:item} li::before{content:counters(item, '.') ' '}",
                 "<h2 id=h1>A</h2><h2 id=h2>B</h2><ol><li id=l1>x<ol><li id=l11>y</li></ol></li><li id=l2>z</li></ol>");
@@ -129,12 +129,12 @@ class PseudoElementTest {
         assertEquals("1 ", text(box(v, "l1").pseudoChild(BoxNode.Pseudo.BEFORE)));
         assertEquals("1.1 ", text(box(v, "l11").pseudoChild(BoxNode.Pseudo.BEFORE)));
         assertEquals("2 ", text(box(v, "l2").pseudoChild(BoxNode.Pseudo.BEFORE)));
-        // 先頭に h2 を足すと後ろの番号が全部ずれる（非局所）: カウンタを使う文書は全体を作り直す
+        // 先頭に h2 を足すと後ろの番号が全部ずれる（非局所）: 組み終えた木の上で数え直し、要素は解き直さない（M8-25。以前は全体を作り直した）
         HtmlElement h = HtmlElement.create("h2");
         h.updateTextContent("new");
         v.byId("h1").parent().insertBefore(h, v.byId("h1"));
         List<String> inc = SpikeView.dump(v.frame());
-        assertTrue(v.compiler.stats().full());
+        assertFalse(v.compiler.stats().full());
         assertEquals("3. ", text(box(v, "h2").pseudoChild(BoxNode.Pseudo.BEFORE)));
         assertEquals(SpikeView.dump(v.scratch()), inc);
     }

@@ -63,20 +63,32 @@ final class PseudoBoxes {
         BoxKind kind = BoxKind.of(owner, st, item);
         int orth = BoxTreeCompiler.writingRoot(st, kind, flow), inside = BoxTreeCompiler.childFlow(orth, flow); // 書字方向の根（要素と同じ規則）
         BoxNode marker = MarkerBoxes.listItem(st) ? MarkerBoxes.build(owner, which.markerOf(), st, prev != null ? prev.marker() : null, styles, counters,
-                counterStyles, counters.ask().value(Counters.LIST_ITEM), inside, images) : null; // 引用符の深さも、中身より先に数える
-        Quotes quotes = new Quotes(owner, which, st, counters, styles.scope());
-        Content content = evaluate(st.rare.content, owner, st, quotes, counters, counterStyles);
-        quotes.store();
+                counterStyles, counters.ask().item(prev != null ? prev.marker() : null), inside, images) : null; // 引用符の深さも、中身より先に数える
+        Content content = evaluate(owner, which, st.rare.content, st, prev, styles, counters, counterStyles);
+        CounterReads reads = counters.leave();
         if (prev != null) st = st.shareEqualGroups(prev.style);
         if (kind == BoxKind.NONE || kind == BoxKind.TEXT) return null;
         BoxChildren pk = prev != null && prev.sameIdentity(owner) ? prev.children : BoxChunk.EMPTY;
         BoxNode[] kids = children(owner, which, st, content, pk, inside, styles, images);
         LayerImages layers = LayerImages.of(st, null, null, images, null, prev != null ? prev.extras.images() : null); // 背景の画像の大きさ（要素と同じ）
         BoxExtras extras = BoxExtras.of(null, marker, MarkerBoxes.NO_ORDINAL, 0, null, null, null, null, 0, null, layers, null,
-                BoxTreeCompiler.lineBasis(orth, styles), prev != null ? prev.extras : null);
+                BoxTreeCompiler.lineBasis(orth, styles), reads, prev != null ? prev.extras : null);
         if (same(kids, pk) && prev.style == st && prev.kind == kind && prev.context == flow && prev.orthogonal == orth && prev.extras == extras) return prev;
         return new BoxNode(owner, st, kind, null, new BoxChunk(kids), which, null, null, extras, null, flow, orth, DomValues.NONE, false,
                 prev != null ? prev.layout : null);
+    }
+
+    /**
+     * 番号か引用符の深さの替わった生成内容の箱 {@code p}（疑似要素か、{@code content} のあるマーカー）を、同じスタイルのまま今の値で作り直す
+     * （{@link CounterPass}。M8-25）。中身の空になったマーカーは箱を作らないので null。
+     */
+    static BoxNode regenerate(BoxNode p, StyleSource styles, Counters counters, CounterStyles cs, ViewImages images) {
+        Content content = evaluate(p.node, p.pseudo, p.extras.reads().content(), p.style, p, styles, counters, cs);
+        CounterReads reads = counters.leave();
+        if (p.markerBox() && content.images().length == 0 && content.text().isEmpty()) return null;
+        BoxNode[] kids = children(p.node, p.pseudo, p.style, content, p.children, p.flowInside(), styles, images);
+        return new BoxNode(p.node, p.style, p.kind, null, same(kids, p.children) ? p.children : new BoxChunk(kids), p.pseudo, null, null,
+                p.extras.withReads(reads), null, p.context, p.orthogonal, DomValues.NONE, p.motionStacking, p.layout);
     }
 
     /**
@@ -197,13 +209,25 @@ final class PseudoBoxes {
     }
 
     /**
+     * 生成内容 {@code which}（持ち主 {@code owner}、箱のスタイル {@code st}、前回の箱 {@code prev}〔無ければ null〕）の {@code content} を評価する。
+     * 読んだ番号と引用符の深さは、続けて呼び手が {@link Counters#leave} で受け取る。
+     */
+    static Content evaluate(HtmlNode owner, BoxNode.Pseudo which, String content, Style st, BoxNode prev, StyleSource styles, Counters counters, CounterStyles cs) {
+        counters.enter(content, prev != null ? prev.extras.reads() : null);
+        Quotes quotes = new Quotes(owner, which, st, counters, styles.scope());
+        Content out = evaluate(content, owner, st, quotes, counters, cs);
+        quotes.store();
+        return out;
+    }
+
+    /**
      * {@code content} の値（文字列・{@code attr()}・{@code counter()}・{@code counters()}・{@code url()}・引用符の語の並び）を評価する。
      * {@code st} は生成内容の箱のスタイル（{@code quotes}）、{@code quotes} は引用符の入れ子の深さと言語（評価で深さが増減する）。
      * 値は字句の読み手（{@link CssSyntax}）のトークンで読む: 文字列のエスケープ（{@code \A}・{@code \627 } の 16 進と行継続。CSS Syntax 3
      * §4.3.5・§4.3.7）は字句の読み手が解く（以前は値を 1 字ずつ手で切り出し、{@code \} の次の 1 字をそのまま出していた）。
      * {@code /} の後ろの代替テキスト（CSS Generated Content 3 §1.1）は描かない。
      */
-    static Content evaluate(String content, HtmlNode owner, Style st, Quotes quotes, Counters counters, CounterStyles cs) {
+    private static Content evaluate(String content, HtmlNode owner, Style st, Quotes quotes, Counters counters, CounterStyles cs) {
         if (content == null) return new Content(new String[]{""}, new String[0]);
         StringBuilder out = new StringBuilder();
         List<String> texts = new ArrayList<>(1), images = new ArrayList<>(0);
@@ -249,13 +273,13 @@ final class PseudoBoxes {
         return switch (f.name().toLowerCase(Locale.ROOT)) {
             case "attr" -> owner != null && name != null ? owner.getAttributeOr(name, "") : "";
             case "counter" -> name == null ? ""
-                    : cs.representation(counters.ask().value(name), parts.size() > 1 ? CssSyntax.serialize(parts.get(1)) : "decimal");
+                    : cs.representation(counters.read(name, false)[0], parts.size() > 1 ? CssSyntax.serialize(parts.get(1)) : "decimal");
             case "counters" -> {
                 Token sep = parts.size() > 1 ? CssSyntax.soleToken(parts.get(1)) : null;
                 if (name == null || sep == null || sep.type() != Type.STRING) yield "";
                 String style = parts.size() > 2 ? CssSyntax.serialize(parts.get(2)) : "decimal";
                 List<String> formatted = new ArrayList<>();
-                for (int v : counters.ask().values(name)) formatted.add(cs.representation(v, style));
+                for (int v : counters.read(name, true)) formatted.add(cs.representation(v, style));
                 if (formatted.isEmpty()) formatted.add(cs.representation(0, style));
                 yield String.join(sep.value(), formatted);
             }
