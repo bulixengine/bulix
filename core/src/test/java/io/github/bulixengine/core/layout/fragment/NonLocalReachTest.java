@@ -3,14 +3,21 @@ package io.github.bulixengine.core.layout.fragment;
 import io.github.bulixengine.core.box.BoxChildren;
 import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.box.BoxTreeCompiler;
+import io.github.bulixengine.core.box.StyleSource;
+import io.github.bulixengine.core.css.Style;
+import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.HtmlText;
+import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -95,7 +102,131 @@ class NonLocalReachTest {
         assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc), css);
     }
 
+    /** 持ち主を絞れない {@code :has()} があっても、中の選択子が読まない変化では、変わった要素だけを解き直す。 */
+    @Test
+    void nonSubjectHasIsUntouchedByChangesItDoesNotRead() {
+        SpikeView v = view(SpikeView.largeList(ROWS), "body:has(#toc.on, :checked) li { color: red } li:hover { padding-left: 5px } ul:has(:is(.a .b)) { margin: 3px }");
+        v.state.bindStyleSheet(v.doc.sheet);
+        HtmlElement li = (HtmlElement) v.byId("item-1000");
+        for (Runnable change : List.<Runnable>of(() -> v.state.setHoveredNode(li), () -> v.state.setHoveredNode(v.byId("item-3")),
+                () -> li.setAttribute("class", "k"), () -> li.setAttribute("style", "padding-left:9px"))) {
+            change.run();
+            LayoutFragment inc = v.frame();
+            BoxTreeCompiler.Stats st = v.compiler.stats();
+            assertFalse(st.full(), "全体を作り直さない " + st);
+            assertTrue(st.restyled() <= 12, "変わった要素だけを解き直す " + st);
+            assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc));
+        }
+        for (String[] change : new String[][]{{"id", "toc"}, {"class", "on"}, {"class", "a"}}) {
+            li.setAttribute(change[0], change[1]);
+            LayoutFragment inc = v.frame();
+            assertTrue(v.compiler.stats().full(), change[1] + ": 中の選択子が読む");
+            assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc), change[1]);
+        }
+    }
+
+    /** 持ち主を絞れない {@code :has()} の中の、部品の状態を読む選択子: ラジオボタン・値・値から決まる向き・検証・開閉・URL のフラグメント。 */
+    @Test
+    void nonSubjectHasFollowsTheStateOfControls() {
+        String body = "<form id=f><input id=r1 type=radio name=g checked><input id=r2 type=radio name=g>"
+                + "<input id=t dir=auto placeholder=p><textarea id=ta dir=auto></textarea><fieldset id=fs><input id=in></fieldset></form><details id=d><summary>s</summary>x</details><p id=p>y</p>";
+        record Case(String inner, String id, String name, String value) { }
+        List<String> stale = new ArrayList<>();
+        for (Case c : List.of(new Case("#r2:checked", "r2", "checked", ""), new Case("#t:dir(rtl)", "t", "value", "\u05d0"), new Case("#ta:dir(rtl)", "ta", "value", "\u05d0"),
+                new Case("#t:not(:placeholder-shown)", "t", "value", "v"), new Case("#t:invalid", "t", "required", ""), new Case("form:invalid", "t", "required", ""),
+                new Case("#in:disabled", "fs", "disabled", ""), new Case("#in:read-only", "in", "readonly", ""), new Case("[open]", "d", "open", ""), new Case("#d:open", "d", "open", ""),
+                new Case(":lang(fr)", "f", "lang", "fr"), new Case("#in:dir(rtl)", "f", "dir", "rtl"), new Case(":target", "p", "id", "goal"))) {
+            SpikeView v = new SpikeView("<html><head><style>body:has(" + c.inner + ") p { color: rgb(1,2,3) }</style></head><body id=root>" + body + "</body></html>", 640, 480);
+            v.state.bindStyleSheet(v.doc.sheet);
+            if (c.inner.equals(":target")) ((HtmlDocument) v.byId("p").getOwnerDocument()).setTargetFragment("goal");
+            if (styleOfTheParagraphStays(v, c.id, c.name, c.value)) stale.add(c.toString());
+        }
+        assertEquals(List.of(), stale, "一致が変わったのに、離れた要素のスタイルが変わらない");
+    }
+
+    /** 値から向きの決まる欄（{@code dir=auto}）の値を変えると、その向きを読む規則の及ぶ兄弟も解き直す。 */
+    @Test
+    void theDirectionOfAFieldFollowsItsValue() {
+        SpikeView v = new SpikeView("<html><head><style>input:dir(rtl) + p { color: rgb(1,2,3) }</style></head><body><input id=t dir=auto><p id=p>y</p></body></html>", 640, 480);
+        v.state.bindStyleSheet(v.doc.sheet);
+        assertFalse(styleOfTheParagraphStays(v, "t", "value", "\u05d0"));
+    }
+
+    /** 持ち主を絞れない {@code :has()} の、でたらめな変更の列。1 手ごとに、要素の算出スタイルを最初から組んだ結果と比べる。 */
+    @Test
+    void randomEditsUnderNonSubjectHasMatchAFreshBuild() {
+        String css = ".x:has(.on) .y{color:red} .x:has(> .on:hover) + .y{padding-left:3px} :is(.x:has(.k)) .y{margin-left:5px} .x:not(:has(.on)) > .y{top:1px}"
+                + " .x:has(:is(.k .on)) .y{left:2px} .x:has(+ .on) .y{right:4px} .x:has(~ .k) > *{bottom:5px} div:has(:checked) .y{width:50px}"
+                + " .x:has([title=t]) .y{height:9px} .x:has(:empty) .y{min-width:2px} :nth-child(1 of :has(.on)) .y{max-width:90px} .x:has(:focus-within) .y{opacity:.5}"
+                + " .x:has(:disabled) .y{z-index:3} form:has(:invalid) .y{order:2} .x:has(:nth-child(2).k) .y{min-height:7px} *:hover{background:#eee}"
+                + " body:has(.on.k) i{letter-spacing:1px} .x:has(:lang(fr)) .y{word-spacing:2px} .x:has(.on, .y:hover) b{text-indent:4px}";
+        String[] classes = {"", "x", "y", "on", "k", "x on", "y on", "x y", "on k", "x k"};
+        for (int seed = 0; seed < 60; seed++) {
+            Random r = new Random(seed);
+            SpikeView v = new SpikeView("<html><head><style>" + css + "</style></head><body id=root><div id=a1 class=x><p id=a2 class=y>a<b id=a3>b</b></p><p id=a4><i id=a5>c</i></p></div>"
+                    + "<form id=a6 class=x><input id=a7 type=checkbox><input id=a8 required><div id=a9 class='x y'><b id=a10 class=y>d</b></div></form><p id=a11 class=y>e</p></body></html>", 640, 480);
+            v.state.bindStyleSheet(v.doc.sheet);
+            v.frame();
+            StringBuilder log = new StringBuilder("seed " + seed);
+            for (int k = 0; k < 40; k++) {
+                List<HtmlElement> all = new ArrayList<>();
+                elements(v.byId("root"), all);
+                HtmlElement t = all.get(r.nextInt(all.size())), to = all.get(r.nextInt(all.size()));
+                int op = r.nextInt(10);
+                switch (op) {
+                    case 0, 1, 2 -> t.setAttribute("class", classes[r.nextInt(classes.length)]);
+                    case 3 -> v.state.setHoveredNode(t);
+                    case 4 -> v.state.setFocusedNode(t, false);
+                    case 5 -> {
+                        String name = new String[]{"title", "lang", "disabled", "checked", "required"}[r.nextInt(5)];
+                        if (r.nextBoolean()) t.setAttribute(name, name.equals("lang") ? "fr" : "t");
+                        else t.removeAttribute(name);
+                    }
+                    case 6 -> {
+                        HtmlElement add = HtmlElement.create(r.nextBoolean() ? "p" : "b");
+                        add.setAttribute("id", "n" + k);
+                        add.setAttribute("class", classes[r.nextInt(classes.length)]);
+                        t.appendChild(add);
+                    }
+                    case 7 -> {
+                        if (t.getAttribute("id").startsWith("n")) t.parent().removeChild(t);
+                    }
+                    case 8 -> {
+                        if (!t.contains(to)) to.appendChild(t);
+                    }
+                    default -> {
+                        if (!t.children().isEmpty() && t.children().get(0) instanceof HtmlText text) text.setData(r.nextBoolean() ? "" : "t" + k);
+                    }
+                }
+                log.append(" | ").append(op).append(" #").append(t.getAttribute("id")).append(" class=").append(t.getAttribute("class")).append(" → #").append(to.getAttribute("id"));
+                v.frame();
+                FragmentPipeline fresh = new FragmentPipeline(new StyleSource(v.doc.sheet, v.state, null, v.vw, v.vh, FontResolver.FALLBACK), new LayoutSession(FontResolver.FALLBACK));
+                fresh.frame(v.doc.root, null, v.vw, v.vh);
+                Map<HtmlNode, Style> now = BoxTreeCompiler.elementStyles(v.boxRoot);
+                BoxTreeCompiler.elementStyles(fresh.boxRoot()).forEach((n, st) ->
+                        assertEquals(st.toCssMap(), now.get(n).toCssMap(), "#" + n.getAttribute("id") + " " + log));
+            }
+        }
+    }
+
     // ---- 補助 ----
+
+    /** {@code id} の属性を変えた後も、{@code #p} の算出スタイルが前のままか。 */
+    private static boolean styleOfTheParagraphStays(SpikeView v, String id, String name, String value) {
+        HtmlNode p = v.byId("p");
+        v.frame();
+        Map<String, String> before = BoxTreeCompiler.elementStyles(v.boxRoot).get(p).toCssMap();
+        ((HtmlElement) v.byId(id)).setAttribute(name, value);
+        v.frame();
+        return before.equals(BoxTreeCompiler.elementStyles(v.boxRoot).get(p).toCssMap());
+    }
+
+    private static void elements(HtmlNode n, List<HtmlElement> out) {
+        for (HtmlNode c : n.children()) {
+            if (c instanceof HtmlElement e) out.add(e);
+            elements(c, out);
+        }
+    }
 
     private static SpikeView view(String html, String css) {
         SpikeView v = new SpikeView(html.replace("</style>", " " + css + "</style>"), 800, 600);

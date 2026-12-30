@@ -351,7 +351,7 @@ public final class BoxTreeCompiler {
             HtmlNode node = ledger.frozenNode(i);
             // :has() の持ち主と capitalize の語の続きは、下で台帳の節から届く節を足す（M6f ⑩）。カウンタの番号は組み終えてから数え直す（M8-25）。コンテナ問い合わせは
             // 容器の寸法が変わったときに駆動側が restyleContainers で容器の部分木を解き直す（M2b-5。容器のスタイルの変化は容器の子の解き直しとして届く）
-            if (node == null || nonLocal.wholeTree()) return true;
+            if (node == null || nonLocal.wholeTree(ledger, i)) return true;
             nonLocal.numbers(ledger, i);
             if (ledger.frozenIs(i, ChangeKind.RETURNED)) { // 規則の及ぶ範囲は、親の CHILDREN が新しい子と同じに広げる
                 returned.add(node);

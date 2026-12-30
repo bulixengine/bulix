@@ -53,7 +53,8 @@ public final class InvalidationSets {
     private int hasReach;
     /**
      * {@code :has()} の持ち主がいる所: 祖先・祖先とその先行する兄弟・絞れない（主語でない複合セレクタ・{@code of S} の中・{@code :has()} の中で
-     * 結合子を持つ {@code :is()} などが持ち主の外の要素を読む〔{@code .a:has(:is(.x .b))} の {@code .x} は持ち主の祖先でもよい〕）。
+     * 結合子を持つ {@code :is()} などが持ち主の外の要素を読む〔{@code .a:has(:is(.x .b))} の {@code .x} は持ち主の祖先でもよい〕。中の選択子の読む
+     * class・属性・状態が変わったら、文書全体の範囲が台帳に載る）。
      */
     public static final int HAS_ANCESTORS = 1, HAS_SIBLINGS = 2, HAS_ELSEWHERE = 4;
     /** {@link #HAS_SIBLINGS} の持ち主が、変わった要素（とその祖先）から前へ数えて何個目の兄弟までにいるか（{@code ~} を含めば {@link #UNBOUNDED}）。 */
@@ -216,7 +217,10 @@ public final class InvalidationSets {
             add(byAttribute, "lang", sub);
             add(byAttribute, "xml:lang", sub);
         }
-        if (!token.directions.isEmpty()) add(byAttribute, "dir", scope.withSubtree());
+        if (!token.directions.isEmpty()) {
+            add(byAttribute, "dir", scope.withSubtree());
+            add(byAttribute, "value", scope); // dir=auto の欄の向きは値で決まる（Directionality。M7-11）
+        }
         if (token.has(Condition.LINK)) add(byAttribute, "href", scope);
         if (token.has(Condition.REQUIRED) || token.has(Condition.OPTIONAL)) add(byAttribute, "required", scope);
 
@@ -235,10 +239,12 @@ public final class InvalidationSets {
             for (List<RelativeSelector> group : token.hasSelectors) {
                 for (RelativeSelector relative : group) {
                     // :has() の中の :has() の持ち主は外の持ち主の子孫・兄弟の側にいるので、外の持ち主の範囲に収まる
-                    if (!viaHas) addHasOwner(relative, owner);
+                    boolean near = owner && !nestsCombinators(relative.selector());
+                    if (!viaHas) addHasOwner(relative, near);
                     // :has() の中の変化は、持ち主（このセレクタの複合セレクタ）の側から見ると祖先・先行する兄弟に及ぶ。
-                    // 持ち主が主語でなければ、そこから先の関係を正確には追えないので文書全体にする
-                    InvalidationScope inner = isSubject ? InvalidationScope.owners(siblingSteps(relative)) : InvalidationScope.WHOLE;
+                    // 持ち主が主語でない・中の選択子が持ち主の外を読むなら、そこから先の関係を正確には追えないので文書全体にする。箱の木は、
+                    // この範囲に現れない変化（子の出入りと文字）でだけ全体を解き直す（NonLocalReach#wholeTree。M7-11）
+                    InvalidationScope inner = near ? InvalidationScope.owners(siblingSteps(relative)) : InvalidationScope.WHOLE;
                     addSelector(relative.selector(), inner, true, UNBOUNDED); // 持ち主は箱の木が hasReach から解き直す
                 }
             }
@@ -252,8 +258,8 @@ public final class InvalidationSets {
      * {@code of S} が結合子を持つなら絞れない。先頭が {@code +}・{@code ~} なら兄弟で、{@code +} の連なりの数だけ前（{@code ~} があれば限り無し。
      * {@code :has()} の中の {@code :has()} は仕様で無効なので、パーサが規則ごと捨てる）。
      */
-    private void addHasOwner(RelativeSelector relative, boolean owner) {
-        if (!owner || nestsCombinators(relative.selector())) {
+    private void addHasOwner(RelativeSelector relative, boolean near) {
+        if (!near) {
             hasReach |= HAS_ELSEWHERE;
             return;
         }

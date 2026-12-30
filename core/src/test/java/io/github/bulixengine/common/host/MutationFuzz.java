@@ -120,7 +120,7 @@ public final class MutationFuzz {
     public static final String[] NONLOCAL_CLASSES = {"card", "card on", "card row", "card row on", "on", "v", "t", "", "card t", "card row t"};
     public static final String[] NONLOCAL_STYLES = {"", "padding:6px", "display:none", "font-size:16px", "text-transform:uppercase", "width:120px"};
 
-    /** カウンタと主語でない {@code :has()}（箱の木は、番号を組み終えてから数え直し、{@code :has()} のために全ての節を解き直す。M8-25）。 */
+    /** カウンタと主語でない {@code :has()}（箱の木は、番号を組み終えてから数え直し、{@code :has()} の一致を変え得る変化だけで全ての節を解き直す。M8-25・M7-11）。 */
     public static final String COUNTED = """
             <style>
               body { margin: 0; font-size: 13px }
