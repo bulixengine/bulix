@@ -104,6 +104,20 @@ class HostContextTest {
         }
     }
 
+    /** 同じ文脈のビューが、シェーダーと作業用の層を分け合っても、絵は 1 枚だけで描いたものと同じ（M9-12）。 */
+    @Test
+    void viewsOfOneContextDrawTheSamePicturesAsAlone() {
+        requireGl();
+        makeHostCurrent();
+        io.github.bulixengine.common.host.SharedPlaceCheck.check(() -> {
+            Thread render = Thread.currentThread();
+            return HostGpu.openGl(work -> {
+                assertSame(render, Thread.currentThread());
+                work.run();
+            });
+        });
+    }
+
     /**
      * 縮めて貼るホストの使い方（{@code TextureHandle} の説明。M6f-13）: ホストが面のテクスチャにミップマップを作り、読み方を変えたまま戻さなくても、
      * 続く描画（一部だけの描き直し・面の画素を読む {@code backdrop-filter}）の画素は変わらない。

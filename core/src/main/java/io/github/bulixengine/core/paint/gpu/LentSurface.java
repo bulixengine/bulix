@@ -49,6 +49,11 @@ final class LentSurface implements GpuSurface {
         this.device = made[0];
     }
 
+    /** 作業用の層を分け合ってよい場所（番と装置の組）: これが等しい面の命令は 1 本の列に並び、装置どうしでテクスチャを分け合える。 */
+    private record LayerPlace(HostTurn turn, Object group) {}
+
+    Object layerPlace() { return new LayerPlace(place.turn(), device.shareGroup()); }
+
     private void within(Runnable work) {
         real.enter();
         try {
@@ -88,6 +93,9 @@ final class LentSurface implements GpuSurface {
         if (depth > 0) gone.own(close::run);
         else place.later(() -> closeWithin(close::run));
     }
+
+    /** {@code close} を、この面で描いている途中でも、溜めた命令を待たずに番へ渡す（ほかの描画器が使う。溜めた命令が使わない物だけ）。 */
+    void releaseNow(Runnable close) { place.later(() -> closeWithin(close::run)); }
 
     /** 番の中で {@code all} を閉じる。ホストの文脈へ入れなければ 1 つも閉じずに残し、次の番（遅くとも {@link #close}）に閉じる。 */
     private void closeWithin(AutoCloseable all) {

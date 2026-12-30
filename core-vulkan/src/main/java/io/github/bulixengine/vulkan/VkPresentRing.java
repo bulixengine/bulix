@@ -91,7 +91,7 @@ final class VkPresentRing {
         VkContext.vkCheck(vk.vkResetCommandPool(ctx.device, s.pool, 0), "vkResetCommandPool");
         long cmd = s.cmd, image = to.image();
         commands.begin(cmd);
-        commands.barrier(cmd, src.image, VK_IMAGE_ASPECT_COLOR_BIT, src.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+        commands.barrier(cmd, src.image, VK_IMAGE_ASPECT_COLOR_BIT, src.layout(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                 VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
                 VK_ACCESS_MEMORY_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_TRANSFER_READ_BIT);
         // 前の段は、受け取った合図を待つ段（TRANSFER）と同じにする: 違うと、合図より先に配置を移しうる
@@ -125,7 +125,7 @@ final class VkPresentRing {
                 VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, 0);
         commands.endAndSubmit(cmd, s.fence, s.acquired, VK_PIPELINE_STAGE_TRANSFER_BIT, to.rendered());
         s.pending = device.submitted();
-        src.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL; // 出せたときだけ移る
+        src.layout(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL); // 出せたときだけ移る
         next = (next + 1) % SLOTS;
     }
 

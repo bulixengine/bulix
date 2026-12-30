@@ -20,6 +20,8 @@ final class HostPlace {
         this.turn = turn;
     }
 
+    HostTurn turn() { return turn; }
+
     /**
      * {@code body} をホストの番の中で、このスレッドで動かし、終えてから戻る（番の中から呼べばそのまま動かす）。
      *

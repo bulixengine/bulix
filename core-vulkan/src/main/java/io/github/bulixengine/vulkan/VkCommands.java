@@ -123,6 +123,13 @@ final class VkCommands {
         }
     }
 
+    /** {@code fence} の仕事が終わっているか（待たない。確かめられなければ偽）。 */
+    boolean done(long fence) {
+        try (VkStack s = stack.push()) {
+            return vk.vkWaitForFences(device, 1, s.longs(fence).address(), VK_TRUE, 0L) == VK_SUCCESS;
+        }
+    }
+
     /** {@code VkImageSubresourceRange}（全ての段・層 0）を {@code at} に書く。 */
     static void subresourceRange(MemorySegment s, long at, int aspectMask) {
         putInt(s, at + VkImageSubresourceRange.aspectMask, aspectMask);

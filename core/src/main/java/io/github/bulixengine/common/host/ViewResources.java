@@ -53,13 +53,13 @@ final class ViewResources implements ViewOutputs.Backends {
     final ViewOutputs outputs;
     @Nullable final PixelSink sink;
     private final ViewSetup.BackendFactory factory;
-    /** GPU 描画のときだけ。最初に作れた実装（リサイズで作り直すときも同じものを使う）。 */
+    /** GPU 描画のときだけ。最初に作れた実装（追加の出力も同じものを使う）。 */
     private final GpuBackendProvider[] gpuProvider = new GpuBackendProvider[1];
-    /** 描画器の資源を数える予算（M9-2J。エンジンの予算）。大きさを変えて作り直した描画器も同じ予算で数える。 */
+    /** 描画器の資源を数える予算（M9-2J。エンジンの予算）。 */
     private final ResourcePool budget;
     /** ホストの GPU で描くなら、その渡し方。 */
     @Nullable private final HostGpu hostGpu;
-    private volatile RenderBackend backend;
+    private final RenderBackend backend;
 
     /**
      * ビューの物を開く。途中で失敗すれば、開いた物を全て閉じて投げる。
@@ -146,17 +146,10 @@ final class ViewResources implements ViewOutputs.Backends {
         }
     }
 
-    /** ビューの描画器を替え、前のものを返す（{@link #closeBackend} で閉じる）。 */
-    RenderBackend replaceBackend(RenderBackend next) {
-        RenderBackend old = backend;
-        backend = next;
-        return old;
-    }
-
-    /** 描画器 {@code b} の色のテクスチャ（{@code width × height} 画素。GPU でなければ空。ビューと追加の出力の 1 つの経路）。 */
+    /** 描画器 {@code b} の色のテクスチャ（{@code width × height} 画素。GPU でないか、描いた絵が無ければ空。ビューと追加の出力の 1 つの経路）。 */
     @Override
     public Optional<TextureHandle> texture(RenderBackend b, int width, int height) {
-        if (!(b instanceof GpuRenderBackend gpu)) return Optional.empty();
+        if (!(b instanceof GpuRenderBackend gpu) || !gpu.holdsPicture()) return Optional.empty();
         TextureKind kind = switch (hostGpu != null ? hostGpu.api() : gpuProvider[0].api()) {
             case GL -> TextureKind.OPENGL_TEXTURE;
             case VULKAN -> TextureKind.VULKAN_IMAGE;

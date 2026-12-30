@@ -42,18 +42,26 @@ public interface RenderBackend extends AutoCloseable {
     /** 1 CSS px が何画素か。 */
     float devicePixelRatio();
 
+    /**
+     * 描画先を {@code cssW × cssH} CSS px・倍率 {@code devicePixelRatio} にする（描画器はそのまま使い続け、次の描画は全面。大きさの変更の経路はこれ
+     * だけ。M9-12）。設定・字形の記憶・資源の勘定は引き継ぐ。描くスレッドで、フレームの外で呼ぶ。失敗すれば、今の大きさのまま投げる。
+     */
+    default void resize(int cssW, int cssH, float devicePixelRatio) {
+        throw new UnsupportedOperationException("大きさを変えられない描画器: " + getClass().getName());
+    }
+
     /** PNG として書き出す（親のフォルダは作る。AWT を使わない {@link PngEncoder}）。 */
     default void writePng(Path file) throws IOException {
         PngEncoder.write(file, pixmap());
     }
 
-    /**
-     * この描画器の資源の勘定（M9-2J。{@code ResourcePool} に開いたもの。作ったときは上限の無い自分だけの予算）。数えない描画器は null。
-     */
     /** GPU の実行時間（タイマーの問い合わせ）を記録する計測器（ビューのもの。既定は何もしない。M6f-4C）。 */
     default void profiler(io.github.bulixengine.core.diag.StageProfiler profiler) {
     }
 
+    /**
+     * この描画器の資源の勘定（M9-2J。{@code ResourcePool} に開いたもの。作ったときは上限の無い自分だけの予算）。数えない描画器は null。
+     */
     default io.github.bulixengine.core.paint.budget.ResourceAccount account() {
         return null;
     }
@@ -64,9 +72,15 @@ public interface RenderBackend extends AutoCloseable {
 
     /**
      * 予算が返すよう求めていれば（{@code account().pending()}）、描かずに空きの作業用の層・保つ層を返す。描くスレッドで、フレームの外で呼ぶ
-     * （描くフレームは {@link #render} の初めにも行う）。求めが無ければ何もしない。
+     * （描くフレームは {@link #render} の初めにも行う）。求めが無ければ何もしない。{@code shown} が偽（今は見せていないビュー）なら、描画先の画素と
+     * ほかの描くための物も返す（{@link #holdsPicture} は偽になり、次に描くフレームは全面。M9-12）。
      */
-    default void reclaim() {
+    default void reclaim(boolean shown) {
+    }
+
+    /** 最後に描いた絵が描画先に残っているか（まだ描いていない・大きさを変えた・{@link #reclaim} で返したなら偽。同じフレームでも描き直す）。 */
+    default boolean holdsPicture() {
+        return true;
     }
 
     /** 次の準備で全面を描き直す（ホストが書体の中身を差し替えたなど、描画器の外の事情で絵が変わったとき。M6f-7B）。既定は何もしない。 */

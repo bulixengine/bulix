@@ -1,4 +1,5 @@
 package io.github.bulixengine.gl;
+import io.github.bulixengine.core.paint.gpu.GpuPipelines;
 import io.github.bulixengine.core.scene3d.ViewportState;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
@@ -35,7 +36,7 @@ class Scene3DBloomTest {
     @Test
     void bloomPassCountFollowsTheDualKawasePlan() {
         RecordingGpuDevice dev = new RecordingGpuDevice();
-        try (Scene3DRenderer r = new Scene3DRenderer(dev)) {
+        try (Scene3DRenderer r = new Scene3DRenderer(GpuPipelines.alone(dev))) {
             ViewportState w = Scene3DSamples.glowingSphere(true);
             int size = 96;
             int p = Bloom3D.plan(w.look().bloomSigma(), size, size).levels();
@@ -59,7 +60,7 @@ class Scene3DBloomTest {
     @Test
     void withoutBloomOnlyTheFinishingPassFollows() {
         RecordingGpuDevice dev = new RecordingGpuDevice();
-        try (Scene3DRenderer r = new Scene3DRenderer(dev)) {
+        try (Scene3DRenderer r = new Scene3DRenderer(GpuPipelines.alone(dev))) {
             int before = dev.commandCount();
             r.render(Scene3DSamples.glowingSphere(false).snapshot(), 96, 96);
             List<Command> log = dev.commands().subList(before, dev.commandCount());
@@ -73,7 +74,7 @@ class Scene3DBloomTest {
     @Test
     void togglingBloomRebuildsTheTargetsAndSteadyFramesAllocateNothing() {
         RecordingGpuDevice dev = new RecordingGpuDevice();
-        try (Scene3DRenderer r = new Scene3DRenderer(dev)) {
+        try (Scene3DRenderer r = new Scene3DRenderer(GpuPipelines.alone(dev))) {
             ViewportState w = Scene3DSamples.glowingSphere(true);
             r.render(w.snapshot(), 96, 96);
             int textures = (int) count(dev.commands(), Command.CreateTexture.class);

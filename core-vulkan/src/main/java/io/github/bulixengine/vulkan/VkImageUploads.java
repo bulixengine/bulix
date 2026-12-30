@@ -37,7 +37,7 @@ final class VkImageUploads {
     /** 面 {@code seg} のフレームの間に、{@code desc} の画像を作って {@code bytes} バイトの中身を送る。 */
     VkSharedImage send(int seg, TextureDesc desc, ByteBuffer pixels, int bytes) {
         VkCommands commands = dev.commands();
-        VkSharedImage made = new VkSharedImage(dev.context(), dev.stack(), desc);
+        VkSharedImage made = VkSharedImage.image(dev.context(), dev.stack(), desc);
         try {
             int at = dev.allocUploadSlice(seg, bytes);
             VkMappedBuffer from = dev.uploadArena(seg);

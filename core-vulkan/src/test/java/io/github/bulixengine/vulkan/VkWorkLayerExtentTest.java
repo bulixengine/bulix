@@ -1,7 +1,6 @@
 package io.github.bulixengine.vulkan;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 
-import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.paint.gpu.WorkLayerExtentCheck;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -10,14 +9,11 @@ import org.junit.jupiter.api.Test;
 class VkWorkLayerExtentTest {
     private static final WorkLayerExtentCheck.Maker VK = new WorkLayerExtentCheck.Maker() {
         @Override
-        public RenderBackend make(int grain, long budget) {
+        public GpuRenderBackend make(int grain, long budget) {
             requireGpu();
             return VkTestBackends.backend(WorkLayerExtentCheck.W, WorkLayerExtentCheck.H, 1f).clearColor(WorkLayerExtentCheck.WHITE)
                     .workLayerGrain(grain).workLayerBudget(budget);
         }
-
-        @Override
-        public long[] stats(RenderBackend backend) { return ((GpuRenderBackend) backend).workLayerStats(); }
     };
 
     private static void requireGpu() {
@@ -39,4 +35,7 @@ class VkWorkLayerExtentTest {
 
     @Test
     void aRefusedGroupFallsBackToTheCpuWithTheSamePicture() { WorkLayerExtentCheck.aRefusedGroupFallsBackToTheCpu(VK); }
+
+    @Test
+    void theBudgetNeverChangesThePicture() { WorkLayerExtentCheck.theBudgetNeverChangesThePicture(VK); }
 }

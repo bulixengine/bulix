@@ -7,32 +7,23 @@ import io.github.bulixengine.core.paint.port.*;
 import io.github.bulixengine.platform.gpu.LoadOp;
 import io.github.bulixengine.platform.gpu.PipelineDesc;
 import io.github.bulixengine.platform.gpu.TextureDesc;
-import io.github.bulixengine.platform.gpu.GpuBindings;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 import io.github.bulixengine.platform.gpu.GpuFrame;
 import io.github.bulixengine.platform.gpu.GpuPass;
 import io.github.bulixengine.platform.gpu.GpuPipeline;
 import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
-import io.github.bulixengine.platform.gpu.ShaderProgram;
 import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.paint.PreparedFrame;
 import io.github.bulixengine.core.paint.RenderFrame;
 import io.github.bulixengine.core.paint.resource.PaintResources;
 import io.github.bulixengine.core.paint.software.SceneRasterizer;
-import io.github.bulixengine.core.raster.Matrix2D;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.scene3d.ViewportSnapshot;
-import io.github.bulixengine.core.text.font.GlyphBitmap;
 import io.github.bulixengine.core.text.model.FontResolver;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.nio.IntBuffer;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * RHI ({@link GpuDevice}) 上だけで動く API 非依存の GPU 描画バックエンド。
@@ -57,6 +48,9 @@ public final class GpuRenderBackend implements RenderBackend {
     private final OwnedResources drawn = new OwnedResources();
     final GpuSurface host;
     final GpuDevice device;
+    /** 装置で開く描く口（部品は借りる）と、ほかの描画器と分け合う物の置き場（M9-12）。 */
+    final GpuPipelines pipelines;
+    final GpuShared shared;
     /** フィルタの効果の段（{@link GpuEffects}）。 */
     final GpuEffects fx = new GpuEffects(this);
     /** 重ならない兄弟の不透明度の層を 1 枚にまとめる（M9-1 ⑦）。 */
@@ -84,23 +78,16 @@ public final class GpuRenderBackend implements RenderBackend {
     SceneRasterizer cpu;
     RectStream rects;
 
-    private GpuPipeline texBlendPipeline;
-    private GpuPipeline texCopyPipeline;
     GpuPipeline fxBlendPipeline;
     GpuPipeline fxCopyPipeline;
 
+    /** 主の描画先（初めて描くときに作る。まだ描いていない・大きさを変えた・見せていない間に返したなら null。M9-12）。 */
     private GpuTexture mainTarget;
-    /** CPU が描いた画素を重ねるテクスチャ（描く先の大きさごとに 1 枚。保つ層の中身は層の大きさ）。 */
-    final HashMap<Long, GpuTexture> overlayTex = new HashMap<>();
-    private final OwnedTextures overlays;
-    /** 大きさごとの CPU の画素のテクスチャの数の上限（越えたら全て捨てて作り直す）。 */
-    private static final int MAX_OVERLAYS = 4;
+    /** 主の描画先に、描き終えた絵がある（途中で終わった初めのフレームの後は偽）。 */
+    private boolean painted;
+    /** CPU が描いた画素を重ね、描く先を読み戻す部品。 */
+    final GpuPixels pixels;
     GpuTexture dummyTex;
-
-    private final GpuTexture[] texSampler = new GpuTexture[1];
-    private final ByteBuffer texUniforms = ByteBuffer.allocateDirect(ShaderPrograms.TEX.uniformBytes())
-            .order(ByteOrder.nativeOrder());
-    private ByteBuffer scratchRgbaBuf;
 
     private Pixmap readback;
     private Pixmap snapshotPm;
@@ -178,23 +165,31 @@ public final class GpuRenderBackend implements RenderBackend {
     }
 
 
-    /** 面 {@code host} の持ち主になる: {@link #close} も、組み立ての途中の失敗も、作った物と面を閉じる。 */
+    /** ほかの描画器と何も分け合わない描画器。 */
     public GpuRenderBackend(GpuSurface host, int cssW, int cssH, float devicePixelRatio) {
+        this(host, cssW, cssH, devicePixelRatio, GpuShared.alone());
+    }
+
+    /** 面 {@code host} の持ち主になる: {@link #close} も、組み立ての途中の失敗も、作った物と面を閉じる。{@code shared} はエンジンの描画器が分け合う。 */
+    public GpuRenderBackend(GpuSurface host, int cssW, int cssH, float devicePixelRatio, GpuShared shared) {
         this.host = mine.own(host);
+        this.shared = shared;
         mine.own(res::close);
         mine.own(this::closeDrawn);
         try {
             if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
             this.device = host.device();
-            this.work = new GpuWorkLayers(device, this::clearLayer);
-            this.overlays = new OwnedTextures(device);
+            this.pipelines = new GpuPipelines(device, shared.programs());
+            // 作業用の層は、命令が 1 本の列に並ぶホストの場所でだけ分け合う（M9-12）
+            this.work = host instanceof LentSurface lent ? new GpuWorkLayers(shared.layers(), device, lent.layerPlace(), this::clearLayer)
+                    : new GpuWorkLayers(GpuLayerPool.alone(), device, device, this::clearLayer);
+            this.pixels = new GpuPixels(this);
             this.canvas = new GpuCanvas(this);
             this.retained = new GpuRetainedLayers(this);
             this.dpr = devicePixelRatio;
             this.width = this.viewW = Math.max(1, Math.round(cssW * devicePixelRatio));
             this.height = this.viewH = Math.max(1, Math.round(cssH * devicePixelRatio));
-            this.cpu = newRasterizer(cssW, cssH);
-            this.readback = new Pixmap(width, height);
+            this.cpu = new SceneRasterizer(cssW, cssH, dpr, resources, SceneRasterizer.Switches.DEFAULT, retained); // 補間の状態はフレームのシーンが持つビューの表
             inside(this::initResources);
         } catch (RuntimeException | Error e) {
             closed = true;
@@ -213,34 +208,24 @@ public final class GpuRenderBackend implements RenderBackend {
         }
     }
 
-    /** 走査と図形への分解の部品（補間の状態はフレームのシーンが持つビューの表。文字・画像の供給元は自分のものを共有する）。 */
-    private SceneRasterizer newRasterizer(int cssW, int cssH) {
-        return new SceneRasterizer(cssW, cssH, dpr, resources, SceneRasterizer.Switches.DEFAULT, retained, cpu); // 字形の記憶は引き継ぐ
-    }
-
     private void initResources() {
-        this.mainTarget = drawn.own(device.createTexture(TextureDesc.rgba8(width, height, true)));
+        drawn.own(pipelines);
         this.dummyTex = drawn.own(device.createTexture(TextureDesc.rgba8(1, 1, false)));
         GpuOwnership.once(device, f -> f.upload(dummyTex, 0, 0, 1, 1, ByteBuffer.allocateDirect(4)));
-        this.texBlendPipeline = pipeline(ShaderPrograms.TEX, BlendOp.PREMULTIPLIED);
-        this.texCopyPipeline = pipeline(ShaderPrograms.TEX, BlendOp.NONE);
-        this.fxBlendPipeline = pipeline(ShaderPrograms.FX, BlendOp.PREMULTIPLIED);
-        this.fxCopyPipeline = pipeline(ShaderPrograms.FX, BlendOp.NONE);
-        drawn.own(work::close);
-        drawn.own(this::releaseOverlays);
+        pixels.init();
+        this.fxBlendPipeline = pipelines.of(new PipelineDesc(ShaderPrograms.FX, BlendOp.PREMULTIPLIED));
+        this.fxCopyPipeline = pipelines.of(new PipelineDesc(ShaderPrograms.FX, BlendOp.NONE));
+        drawn.own(work::releaseAll);
+        drawn.own(pixels::releaseAll);
         drawn.own(canvas::abandon);
         canvas.init();
         this.rects = openRects();
         drawn.own(retained::close);
     }
 
-    private GpuPipeline pipeline(ShaderProgram shader, BlendOp blend) {
-        return drawn.own(device.createPipeline(new PipelineDesc(shader, blend)));
-    }
-
     /** 矩形の木（作れない環境なら null。{@link RectStream#open}）。 */
     private RectStream openRects() {
-        RectStream opened = RectStream.open(device);
+        RectStream opened = RectStream.open(pipelines);
         return opened == null ? null : drawn.own(opened);
     }
 
@@ -265,8 +250,10 @@ public final class GpuRenderBackend implements RenderBackend {
 
     // ------------------------------------------------------------------ 公開・構成メソッド
 
+    /** 主の描画先（まだ描いていなければ null）。 */
     public GpuTexture colorTarget() { return mainTarget; }
     public long colorTexture() { return device.nativeHandle(mainTarget); }
+    @Override public boolean holdsPicture() { return painted; }
     public int textureWidth() { return width; }
     public int textureHeight() { return height; }
 
@@ -286,7 +273,7 @@ public final class GpuRenderBackend implements RenderBackend {
 
     public Scene3DRenderer scene3dRenderer() { return canvas.scene3dRenderer(); }
     /** 層の深さの上限・矩形の木に載せる図形の種類を変える（比較の基準・切り分け用。最初のフレームの前に呼ぶ。絵は既定と同じでなければならない）。 */
-    public GpuRenderBackend maxLayerDepth(int depth) { this.maxLayerDepth = Math.max(2, depth); return this; }
+    public GpuRenderBackend maxLayerDepth(int depth) { this.maxLayerDepth = Math.max(1, depth); return this; }
     public GpuRenderBackend rectOps(int mask) { this.rectOps = mask & RectStream.ALL_OPS; return this; }
     /** 3D の場面を GPU で描き、事前乗算 ARGB の画素へ読み戻す（照合・書き出し用）。 */
     public Pixmap renderScene3DPixmap(ViewportSnapshot view, int fboW, int fboH) { return canvas.renderScene3DPixmap(view, fboW, fboH); }
@@ -297,8 +284,6 @@ public final class GpuRenderBackend implements RenderBackend {
         PreparedFrame c = cpu.prepare(f);
         return lastPrepared = new PreparedFrame(f, null, closed || c.needsRepaint() || paintedClear != Integer.toUnsignedLong(clearPremul), c);
     }
-    /** 画像のテクスチャを {@code all} で分け合う（エンジンのビューの描画器。M9-7）。既定は自分だけで持つ。 */
-    public GpuRenderBackend shareImages(GpuImages all) { inside(() -> canvas.images.share(all)); return this; }
     /** 次の準備で描き直しを要るにする（書体の登録など、描画器の外の事情で絵が変わるとホストが知ったとき）。 */
     @Override public void invalidate() { paintedClear = -1L; }
     public long gpuShapeCount() { return rects != null ? rects.accepted() - canvas.gpuGlyphs - canvas.gpuImages : 0; }
@@ -328,51 +313,57 @@ public final class GpuRenderBackend implements RenderBackend {
     public long fullFrames() { return cpu.fullFrames(); }
     /** 作業用の層の数と、物理寸法の RGBA8 換算のバイト（使用中と空き。M6g-0 の監査・M9-2H）。 */
     public long[] workLayers() { long[] st = work.stats(); return new long[]{st[0], st[1]}; }
-    /** 作業用の層の会計と数（{@link GpuWorkLayers#stats} の並び。M9-2H の試験）。 */
+    /** 作業用の層の会計と数（{@link GpuLayerPool#stats} の並び。M9-2H の試験）。 */
     public long[] workLayerStats() { return work.stats(); }
-    /** 作業用の層の予算のバイトの上限（既定 {@link GpuWorkLayers#DEFAULT_BUDGET}。面の予算が狭ければ毎フレームその空きまで。M9-2J）。 */
+    /** 作業用の層の予算のバイトの上限（既定 {@link GpuLayerPool#DEFAULT_BUDGET}。面の予算が狭ければ毎フレームその空きまで。M9-2J）。 */
     public GpuRenderBackend workLayerBudget(long bytes) { res.workCeiling(bytes); return this; }
     /** 作業用の層の物理寸法の刻み（既定 {@link GpuWorkLayers#DEFAULT_GRAIN}。1 は使う範囲どおりに確保する。比較の基準・刻みの実測用）。 */
     public GpuRenderBackend workLayerGrain(int px) { work.grain(px); return this; }
     public int atlasSize() { return canvas.atlasSize(); }
     public boolean cpuPixelsAllocated() { return cpu.isRootAllocated(); }
-    public boolean overlayTextureAllocated() { return !overlayTex.isEmpty(); }
+    public boolean overlayTextureAllocated() { return pixels.allocated(); }
 
-    /**
-     * 描画先を {@code cssW × cssH} CSS px・倍率 {@code devicePixelRatio} にする（倍率は窓が別の DPI の画面へ移ったときに変わる。計画書 §3.8
-     * M6c ①）。正でない大きさ・倍率は無視する。
-     */
+    /** 正でない大きさ・倍率は無視する。 */
+    @Override
     public void resize(int cssW, int cssH, float devicePixelRatio) {
         if (closed || cssW <= 0 || cssH <= 0 || !(devicePixelRatio > 0f)) return;
         int nextW = Math.max(1, Math.round(cssW * devicePixelRatio)), nextH = Math.max(1, Math.round(cssH * devicePixelRatio));
         if (nextW == width && nextH == height && devicePixelRatio == dpr) return;
         inside(() -> {
-            retained.abandon();
-            work.releaseAll();
-            releaseOverlays();
-            GpuTexture old = mainTarget;
-            mainTarget = drawn.own(device.createTexture(TextureDesc.rgba8(nextW, nextH, true))); // 作れなければ、今の大きさのまま
             this.dpr = devicePixelRatio;
             this.width = this.viewW = nextW;
             this.height = this.viewH = nextH;
-            this.cpu = newRasterizer(cssW, cssH);
-            this.paintedClear = -1L;
-            this.readback = new Pixmap(width, height);
-            this.snapshotPm = null;
-            drawn.release(old);
+            releaseScreen(cpu.resized(cssW, cssH, dpr));
             res.report();
         });
     }
 
-    private void releaseOverlays() {
-        overlayTex.clear();
-        overlays.releaseAll();
+    /** 画面の大きさの物（描画先・作業用の層・保つ層・CPU の画素）を全て手放し、走査の部品を {@code next} に替える（次に描くフレームが作る）。 */
+    private void releaseScreen(SceneRasterizer next) {
+        cpu = next;
+        paintedClear = -1L;
+        painted = readbackValid = false;
+        readback = snapshotPm = null;
+        GpuTexture old = mainTarget;
+        mainTarget = null;
+        OwnedResources gone = new OwnedResources();
+        gone.own(() -> drawn.release(old));
+        gone.own(pixels::releaseAll);
+        gone.own(work::releaseAll);
+        gone.own(retained::abandon);
+        gone.close();
+    }
+
+    /** 見せていないビュー: シェーダーのほかは、GPU と CPU の画素を何も持たない。 */
+    void releaseAll() {
+        releaseScreen(cpu.emptied());
+        canvas.abandon();
     }
 
     @Override public io.github.bulixengine.core.paint.budget.ResourceAccount account() { return res.account; }
     @Override public void account(io.github.bulixengine.core.paint.budget.ResourceAccount a) { res.account(a); }
     /** 予算の求めがあれば描かずに返す（M9-2J。描くスレッドで、フレームの外）。 */
-    @Override public void reclaim() { if (!closed && res.account.pending()) inside(res::reclaim); }
+    @Override public void reclaim(boolean shown) { if (!closed && res.account.pending()) inside(() -> res.reclaim(shown)); }
     void dropRetained() { cpu.dropRetained(); }
     long retainedScratchBytes() { return cpu.retainedScratchBytes(); }
 
@@ -399,6 +390,7 @@ public final class GpuRenderBackend implements RenderBackend {
                     throw e;
                 }
                 paintedClear = Integer.toUnsignedLong(clearPremul);
+                painted = true;
                 res.report();
             } finally {
                 host.endTiming();
@@ -409,8 +401,9 @@ public final class GpuRenderBackend implements RenderBackend {
     }
 
     private void drawFrame(PreparedFrame c) {
+        if (mainTarget == null) mainTarget = drawn.own(device.createTexture(TextureDesc.rgba8(width, height, true)));
         cpu.clearDirty();
-        res.reclaim();
+        res.reclaim(true);
         syncView();
         res.beginFrame();
         work.beginFrame();
@@ -425,6 +418,7 @@ public final class GpuRenderBackend implements RenderBackend {
         flushAll(); batch.settle(); fx.underlay(clearPremul);
         endPass();
         endFrame();
+        res.endFrame();
     }
 
     private void endFrame() {
@@ -501,7 +495,7 @@ public final class GpuRenderBackend implements RenderBackend {
         if (b == null) return;
         overlayFlushes++;
         canvas.drain();
-        drawPixels(cpu.overlayPixmap(), b, false);
+        pixels.draw(cpu.overlayPixmap(), b, false);
         cpu.clearDirty();
     }
 
@@ -514,62 +508,19 @@ public final class GpuRenderBackend implements RenderBackend {
         Pixmap pm = snapshotPm;
         int rw = x1 - x0, rh = y1 - y0;
         if (rw <= 0 || rh <= 0) return pm;
-        ByteBuffer buf = ensureScratchRgba(rw * rh * 4);
         if (activeFrame != null) {
             flushAll();
             batch.yieldTo();
             if (!layerStack.isEmpty()) ensureCleared(layerStack.get(layerStack.size() - 1));
             endPass();
-            activeFrame.readback(currentTarget(), new int[]{x0, y0, rw, rh}, buf);
-        } else {
-            inside(() -> GpuOwnership.once(device, f -> f.readback(currentTarget(), new int[]{x0, y0, rw, rh}, buf)));
         }
-        buf.flip();
-        IntBuffer ib = buf.asIntBuffer();
-        int[] dst = pm.pixels();
-        for (int y = 0; y < rh; y++) {
-            int rowOff = (y0 + y) * viewW + x0;
-            for (int x = 0; x < rw; x++) {
-                dst[rowOff + x] = Integer.rotateRight(ib.get(), 8);
-            }
-        }
+        pixels.read(activeFrame, currentTarget(), x0, y0, rw, rh, pm); // 置き場は溜めた画素を吐いた後に取る（吐くのも同じ置き場。不具合 70）
         return pm;
     }
 
     void overwriteTarget(Pixmap pixmap, int[] region) {
         flushAll();
-        drawPixels(pixmap, region, true);
-    }
-
-    /** 画素 {@code src}（今の描く先と同じ大きさ）の範囲 {@code b} を今の描く先へ重ねる（{@code overwrite} なら置き換える）。 */
-    private void drawPixels(Pixmap src, int[] b, boolean overwrite) {
-        touchBounds(b[0], b[1], b[2], b[3]);
-        int bw = b[2] - b[0], bh = b[3] - b[1], sw = src.width(), sh = src.height();
-        endPass();
-        long key = ((long) sw << 32) | sh;
-        if (!overlayTex.containsKey(key) && overlayTex.size() >= MAX_OVERLAYS) releaseOverlays(); // 保つ層の大きさが変わり続けても溜めない
-        GpuTexture tex = overlayTex.computeIfAbsent(key, k -> overlays.create(TextureDesc.rgba8(sw, sh, false)));
-        ByteBuffer buf = uploadRgba(bw * bh * 4);
-        IntBuffer ib = buf.asIntBuffer();
-        int[] px = src.pixels();
-        for (int y = 0; y < bh; y++) {
-            int rowOff = (b[1] + y) * sw + b[0];
-            for (int x = 0; x < bw; x++) {
-                ib.put(Integer.rotateLeft(px[rowOff + x], 8));
-            }
-        }
-        buf.limit(bw * bh * 4).position(0);
-        activeFrame.upload(tex, b[0], b[1], bw, bh, buf);
-        GpuPass pass = ensurePass();
-        texUniforms.clear();
-        texUniforms.putFloat(b[0]).putFloat(b[1]).putFloat(b[2]).putFloat(b[3]);
-        texUniforms.putFloat(viewW).putFloat(viewH);
-        texUniforms.putFloat(1f);
-        texUniforms.flip();
-        texSampler[0] = tex;
-        pass.bind(overwrite ? texCopyPipeline : texBlendPipeline,
-                new GpuBindings(NO_BUFFERS, texSampler, texUniforms));
-        pass.drawInstanced(4, 1, 0);
+        pixels.draw(pixmap, region, true);
     }
 
     // ------------------------------------------------------------------ グループの層
@@ -582,7 +533,7 @@ public final class GpuRenderBackend implements RenderBackend {
         p.end();
     }
 
-    private void touchBounds(float x0, float y0, float x1, float y1) {
+    void touchBounds(float x0, float y0, float x1, float y1) {
         if (layerStack.isEmpty()) return;
         Entry top = layerStack.get(layerStack.size() - 1);
         if (top.batched) batch.reserve(top, x0, y0, x1, y1); // 前の兄弟と交われば層を移す（M9-1 ⑦）
@@ -601,7 +552,7 @@ public final class GpuRenderBackend implements RenderBackend {
 
     /**
      * 今の描く先と同じ大きさ（使う範囲）の作業用の層（グループ・マスク・フィルターの途中・背景の写し・まとめた兄弟）を借りる（置き場
-     * {@link GpuWorkLayers}。物理寸法は刻みで切り上げる）。デバイスが作れなければ null。使い終えたら {@link #releaseLayer}。
+     * {@link GpuLayerPool}。物理寸法は刻みで切り上げる）。デバイスが作れなければ null。使い終えたら {@link #releaseLayer}。
      */
     GpuTexture acquireLayer() {
         return work.acquire(viewW, viewH, width, height);
@@ -634,8 +585,6 @@ public final class GpuRenderBackend implements RenderBackend {
         if (layerStack.size() >= maxLayerDepth - 1) return false;
         if (GpuLayerBatch.simple(filters, masked, blend, extras) && batch.join(opacity, map)) return true;
         batch.yieldTo();
-        // 閉じるときに効果が借りる層まで含めて予算に収まるか（足りなければ CPU の層で描く。途中で足りなくなって効果を落とさない。M9-2H）
-        if (!work.affords(viewW, viewH, width, height, GpuEffects.layersFor(filters, masked, blend, extras))) return false;
         flushAll();
         endPass();
         GpuTexture l = acquireLayer();
@@ -698,20 +647,6 @@ public final class GpuRenderBackend implements RenderBackend {
         }
     }
 
-    /** 送る画素 {@code bytes} バイトを書く場所。ホストの場所を借りる装置なら、命令を流すまで残る置き場を直に借りる（M9-8。写さない）。 */
-    ByteBuffer uploadRgba(int bytes) {
-        ByteBuffer staged = device instanceof LentDevice lent ? lent.staging(bytes) : null;
-        return staged != null ? staged : ensureScratchRgba(bytes);
-    }
-
-    private ByteBuffer ensureScratchRgba(int bytes) {
-        if (scratchRgbaBuf == null || scratchRgbaBuf.capacity() < bytes) {
-            scratchRgbaBuf = ByteBuffer.allocateDirect(Math.max(bytes, 4096)).order(ByteOrder.BIG_ENDIAN);
-        }
-        scratchRgbaBuf.clear();
-        return scratchRgbaBuf;
-    }
-
     // ------------------------------------------------------------------ 描画器が開く描く先（保つ層の段と層）
 
     GpuCanvas canvas() { return canvas; }
@@ -767,18 +702,15 @@ public final class GpuRenderBackend implements RenderBackend {
     public Pixmap pixmap() {
         if (closed) throw new IllegalStateException("closed");
         if (readbackValid) return readback;
-        ByteBuffer buf = ensureScratchRgba(width * height * 4);
-        inside(() -> GpuOwnership.once(device, f -> f.readback(mainTarget, new int[]{0, 0, width, height}, buf)));
-        buf.flip();
-        IntBuffer ib = buf.asIntBuffer();
-        int[] dst = readback.pixels();
-        for (int i = 0; i < dst.length; i++) dst[i] = Integer.rotateRight(ib.get(), 8);
+        if (readback == null) readback = new Pixmap(width, height);
+        if (!painted) return readback; // まだ何も描いていない: 透明
+        pixels.read(null, mainTarget, 0, 0, width, height, readback);
         readbackValid = true;
         return readback;
     }
 
     public void finish() { host.finish(); }
-    public void present() { host.present(mainTarget, width, height); }
+    public void present() { if (painted) host.present(mainTarget, width, height); }
     /** 描いている面（GPU の時間の問い合わせ・ホストのフェンスの待ち・窓の手番は面へ直に。M6f-7A）。 */
     public GpuSurface surface() { return host; }
     /** GPU の時間はビューの計測器へ（M6f-7A: 面はエンジンの計測器を知らず、{@link GpuSurface#onGpuTime} で渡す）。 */
@@ -793,6 +725,19 @@ public final class GpuRenderBackend implements RenderBackend {
     private void closeDrawn() {
         rects = null;
         mainTarget = null;
-        if (drawn.size() > 0) inside(drawn::close);
+        if (drawn.size() == 0) return;
+        try {
+            host.enter();
+        } catch (RuntimeException | Error e) { // もう入れない文脈の物は、文脈と一緒に消える: ほかの描画器に使わせない
+            pipelines.forget();
+            canvas.images.forget();
+            work.forget();
+            throw e;
+        }
+        try {
+            drawn.close();
+        } finally {
+            host.exit();
+        }
     }
 }

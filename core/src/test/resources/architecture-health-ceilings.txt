@@ -4,4 +4,3 @@
 # 600 行を超えるクラスは既定の猶予対象としてここへ載せ、増やさない。50 行を超えて減ったら下げ、600 行以下になったら外す（旧 FileSizeRatchetTest の規則）。
 # ここに無い新規・刷新クラスはすべて 600 行以下でなければならない（M6 で全クラス 600 行以下へ統一）。
 core/src/main/java/io/github/bulixengine/core/net/SafeHttpClient.java | 698
-core/src/main/java/io/github/bulixengine/core/paint/gpu/GpuRenderBackend.java | 628

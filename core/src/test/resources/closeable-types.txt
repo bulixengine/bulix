@@ -68,12 +68,14 @@ RenderBackend, GpuRenderBackend, GpuResources | ViewResources・WindowRenderer |
 SoftwareRenderBackend | ViewResources・WindowRenderer | 勘定（画素はヒープ） | 勘定に入らない | ResourcePoolTest#closingAnAccountLeavesNothingBehind
 ProfilingRenderBackend | 測る道具 | 元の描画器 | 元の描画器と同じ | ResourcePoolTest#closingAnAccountLeavesNothingBehind
 ResourceAccount | 描画器 | 使用量を 0 にして予算から外す | 数えない | ResourcePoolTest#closingAnAccountLeavesNothingBehind
-RectRenderer, RectStream, GpuRecordStore | GpuRenderBackend | バッファと描き方の設定 | 呼ばれない | GpuRendererFailureInjectionTest#everyCallOfFlatDrawingMayFail
+RectStream, GpuRecordStore | GpuRenderBackend | バッファ | 呼ばれない | GpuRendererFailureInjectionTest#everyCallOfFlatDrawingMayFail
 OwnedTextures | 層・画像・3D の部品 | 作ったテクスチャの逆順 | 作ると投げる | GpuRendererFailureInjectionTest#everyCallOfRetainedLayersMayFail, GpuRetainedLayersRecordingTest#shiftingLayersOfDifferentSizesKeepsNoTextures
-GpuWorkLayers, GpuRetainedLayers | GpuRenderBackend | 層のテクスチャ | 呼ばれない | GpuWorkLayersTest#resizeAndCloseReleaseEveryLayerOnce, GpuRendererFailureInjectionTest#everyCallOfRetainedLayersMayFail
+GpuRetainedLayers | GpuRenderBackend | 層のテクスチャ | 呼ばれない | GpuWorkLayersTest#resizeAndCloseReleaseEveryLayerOnce, GpuRendererFailureInjectionTest#everyCallOfRetainedLayersMayFail
 GpuImages | EngineRuntime（エンジンの外の描画器は自分で持つ） | 描画器が開いた物は先に閉じてある → 勘定 | 数えない | SharedTexturesTest#viewsOnOneGpuSendAnImageOnceAndHoldItOnce, GpuRendererFailureInjectionTest#everyCallOfFlatDrawingMayFail
+GpuPipelines | GpuRenderBackend | 自分の描く口（同じシェーダーを使うほかの描画器の分は残り、最後の 1 つでシェーダーが壊れる） | 呼ばれない | SharedProgramsTest#renderersOnOneGpuBuildEachShaderOnce, SharedLayersTest#everyCallOfTwoRenderersMayFail
+GpuShared, GpuLayerPool | EngineRuntime（エンジンの外の描画器は自分で持つ） | 描画器が開いた物は先に閉じてある → 勘定 | 数えない | SharedLayersTest#pagesOfOneSizeUseTheLayersOfOnePage, SharedLayersTest#everyCallOfTwoRenderersMayFail
 SceneImages | GpuRenderBackend | 画像のテクスチャ | 呼ばれない | GpuRendererFailureInjectionTest#everyCallOfFlatDrawingMayFail
-Scene3DRenderer, Scene3DRenderer.ViewTarget, Scene3DGeometry, Scene3DShadow, Scene3DPost, Scene3DPost.Chain | GpuRenderBackend（ViewTarget は 3D の領域 1 つ、Chain は後処理の大きさ 1 つ） | 作った逆順（領域の描画先と形状 → 影 → 画像 → 後処理 → 描き方の設定） | 呼ばれない | GpuRendererFailureInjectionTest#everyCallOfScenesMayFail, Scene3DRendererFramesTest#theResourcesOfRemovedScenesAreGivenBack
+Scene3DRenderer, Scene3DRenderer.ViewTarget, Scene3DGeometry, Scene3DShadow, Scene3DPost.Chain | GpuRenderBackend（ViewTarget は 3D の領域 1 つ、Chain は後処理の大きさ 1 つ） | 作った逆順（領域の描画先と形状 → 影 → 画像 → 後処理） | 呼ばれない | GpuRendererFailureInjectionTest#everyCallOfScenesMayFail, Scene3DRendererFramesTest#theResourcesOfRemovedScenesAreGivenBack
 #
 # ---- GPU の装置（契約と、契約の記録用の実装）
 GpuDevice, GpuContext, GpuBuffer, GpuTexture, GpuPipeline | EngineDevices（GpuContext）・描画器（GpuDevice と、その上の物） | 装置の上の物 → 装置 → 文脈 | 作ると投げる | GlFailureInjectionTest#everyCallMayFailWhenTheDeviceClosesEverything, VkFailureInjectionTest#everyCallMayFailWhenTheDeviceClosesEverything

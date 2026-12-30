@@ -4,7 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 描画器 1 つか、ビューの間で分け合う画像（{@link ResourcePool#openShared}。M9-7）の資源の勘定（M9-2J）: 分類ごとの今のバイトを予算（{@link ResourcePool}）へ知らせ、置き場が使ってよい量を聞き、予算が求めたら
+ * 描画器 1 つか、ビューの間で分け合う画像（{@link ResourcePool#openShared}。M9-7）・作業用の層（{@link ResourcePool#openNeeded}。M9-12）の資源の勘定（M9-2J）: 分類ごとの今のバイトを予算（{@link ResourcePool}）へ知らせ、置き場が使ってよい量を聞き、予算が求めたら
  * 返す。書くのは持ち主の描画器（描くスレッド）だけで、読むのは予算の同期の中。
  *
  * <p><b>分類</b>: CPU は画面の画素（{@link #CPU_SCREEN}）と保つ層のタイル・作業用の画素（{@link #CPU_RETAINED}。再生成できる）・復号した画像（{@link #CPU_IMAGES}。M9-7）。GPU は
@@ -31,6 +31,10 @@ public final class ResourceAccount {
     private final String name;
     /** ビューの描画器の勘定か（偽ならビューの間で分け合う資源の勘定。ビューの数に数えない）。 */
     final boolean view;
+    /** ほかの勘定が削られたら、取り分まで返すか。 */
+    final boolean yields;
+    /** この勘定の持ち主も返せる、分け合う資源の勘定（{@link #alsoReturns}。無ければ null）。 */
+    private ResourceAccount shared;
     // 予算の同期の中で読み書きする
     final long[] held = new long[CATEGORIES];
     final long[] own = new long[2], peak = new long[2];
@@ -41,16 +45,24 @@ public final class ResourceAccount {
     private final boolean[] starvedNow = new boolean[2];
     private volatile Runnable waker = () -> { };
 
-    ResourceAccount(ResourcePool pool, String name, boolean view) {
+    ResourceAccount(ResourcePool pool, String name, boolean view, boolean yields) {
         this.pool = pool;
         this.name = name;
         this.view = view;
+        this.yields = yields;
         this.seenTrims = pool.trims();
     }
 
     /** 上限の無い自分だけの予算の勘定（予算を渡されない描画器の既定）。 */
     public static ResourceAccount detached() {
         return ResourcePool.unlimited().open("view");
+    }
+
+    /** 分け合う資源の勘定 {@code shared}（同じ予算）が超えたときも、この勘定の持ち主に返すよう求める（作業用の層。M9-12）。 */
+    public void alsoReturns(ResourceAccount shared) {
+        synchronized (pool) {
+            this.shared = shared == this || shared.pool != pool ? null : shared;
+        }
     }
 
     public ResourcePool pool() { return pool; }
@@ -95,7 +107,9 @@ public final class ResourceAccount {
 
     /** 返す求めがあるか（どのスレッドからも。読むだけ。{@code needsFrame} が見る）。 */
     public boolean pending() {
-        return pool.pending(this);
+        synchronized (pool) {
+            return pool.pending(this) || !closed && shared != null && pool.over(shared);
+        }
     }
 
     /**
@@ -110,8 +124,7 @@ public final class ResourceAccount {
                 seenTrims = trims;
                 if (view || reclaimable() > 0) return TRIM; // ビューの描画器は、分け合う画像も手放す（M9-7。自分の勘定には無い）
             }
-            for (int kind = 0; kind < 2; kind++) if (own[kind] > pool.allowance(this, kind) && reclaimable(kind) > 0) return OVER;
-            return NONE;
+            return pool.over(this) || shared != null && pool.over(shared) ? OVER : NONE;
         }
     }
 

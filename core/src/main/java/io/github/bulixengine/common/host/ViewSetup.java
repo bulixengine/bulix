@@ -36,7 +36,7 @@ import java.util.List;
 final class ViewSetup {
     private ViewSetup() {}
 
-    /** 描画器の作り方（大きさを変えるたびに作り直す）。 */
+    /** 描画器の作り方（ビューと追加の出力に 1 つずつ。大きさの変更は {@link RenderBackend#resize}）。 */
     interface BackendFactory {
         RenderBackend create(int widthCss, int heightCss, float devicePixelRatio);
     }
@@ -173,7 +173,7 @@ final class ViewSetup {
     /**
      * 描画先の作り方。GPU なら、GPU へ命令する者（{@link HostGpu} の表）を 1 つ選ぶ: ホストが渡した装置、ホストの場所を借りる GL・Vulkan の実装、
      * 何も渡されなければエンジンの装置（{@code engine.devices()}。ビューの間で分け合う。M6f-4C）。ホストの場所で描けないときに自前の装置へは逃げない。
-     * 使った実装を {@code gpuProvider[0]} に覚え、作り直すときも同じ実装を使う。
+     * 使った実装を {@code gpuProvider[0]} に覚え、追加の出力も同じ実装を使う。
      */
     static BackendFactory backends(ViewSpec s, FontResolver fonts, ImageProvider images, GpuBackendProvider[] gpuProvider,
                                    EngineResources engine) {
@@ -188,27 +188,25 @@ final class ViewSetup {
                     if (api != null && api != host.api()) {
                         throw new IllegalStateException("hostDevice(" + host.api() + ") と gpu(" + api + ") が食い違っている");
                     }
-                    if (host instanceof HostGpu.Device d) yield (cw, ch, r) -> gpu(GpuBackends.open(d, cw, ch, r), fonts, images, engine.textures());
+                    if (host instanceof HostGpu.Device d) yield (cw, ch, r) -> gpu(GpuBackends.open(d, cw, ch, r, engine.gpu()), fonts, images);
                     yield (cw, ch, r) -> {
                         if (gpuProvider[0] == null) gpuProvider[0] = GpuBackends.providerOnHost(host.api());
-                        return gpu(GpuBackends.open(gpuProvider[0], cw, ch, r, host, null), fonts, images, engine.textures());
+                        return gpu(GpuBackends.open(gpuProvider[0], cw, ch, r, host, null, engine.gpu()), fonts, images);
                     };
                 }
                 if (api == GpuApi.HOST) throw new IllegalStateException("gpu(HOST) は hostDevice(HostGpu.device(...)) と一緒に使う");
                 yield (cw, ch, r) -> {
                     GpuBackends.Opened d = engine.devices().device(api); // 最初の GPU のビューが開き、後のビューは同じ装置を使う
                     gpuProvider[0] = d.provider();
-                    return gpu(GpuBackends.open(d.provider(), cw, ch, r, null, d.context()), fonts, images, engine.textures());
+                    return gpu(GpuBackends.open(d.provider(), cw, ch, r, null, d.context(), engine.gpu()), fonts, images);
                 };
             }
         };
     }
 
-    /** 装置の実装の面に載せたエンジンの描画器へ、ビューの書体と画像の読み方・エンジンで分け合うテクスチャの置き場を渡す。 */
-    private static RenderBackend gpu(io.github.bulixengine.core.paint.gpu.GpuRenderBackend b, FontResolver fonts, ImageProvider images,
-                                     io.github.bulixengine.core.paint.gpu.GpuImages textures) {
+    /** 装置の実装の面に載せたエンジンの描画器へ、ビューの書体と画像の読み方を渡す。 */
+    private static RenderBackend gpu(io.github.bulixengine.core.paint.gpu.GpuRenderBackend b, FontResolver fonts, ImageProvider images) {
         b.fonts(fonts);
-        b.shareImages(textures);
         b.resources().images(images);
         return b;
     }

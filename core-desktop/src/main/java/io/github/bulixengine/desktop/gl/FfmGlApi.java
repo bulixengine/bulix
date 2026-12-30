@@ -51,7 +51,7 @@ public final class FfmGlApi implements GlApi {
 
     /** {@code GL_VENDOR}・{@code GL_RENDERER}・{@code GL_VERSION} を 1 行にしたもの（記録用）。 */
     public String describe() {
-        return cString(f.glGetString(0x1F00)) + " / " + cString(f.glGetString(0x1F01)) + " / " + cString(f.glGetString(0x1F02));
+        return glGetString(0x1F00) + " / " + glGetString(0x1F01) + " / " + glGetString(0x1F02);
     }
 
     private static String cString(long address) {
@@ -97,6 +97,7 @@ public final class FfmGlApi implements GlApi {
         return extensions.contains(name);
     }
 
+    @Override public String glGetString(int name) { return cString(f.glGetString(name)); }
     @Override public void glEnable(int cap) { f.glEnable(cap); }
     @Override public void glDisable(int cap) { f.glDisable(cap); }
     @Override public boolean glIsEnabled(int cap) { return f.glIsEnabled(cap) != 0; }

@@ -3,7 +3,6 @@ import io.github.bulixengine.platform.gpu.BlendOp;
 import io.github.bulixengine.platform.gpu.PipelineDesc;
 
 import io.github.bulixengine.platform.gpu.GpuBindings;
-import io.github.bulixengine.platform.gpu.GpuDevice;
 import io.github.bulixengine.platform.gpu.GpuPass;
 import io.github.bulixengine.platform.gpu.GpuPipeline;
 import io.github.bulixengine.platform.gpu.GpuTexture;
@@ -15,7 +14,7 @@ import java.nio.ByteOrder;
  * {@link GpuRecordStore} のプリミティブ列を RHI パイプライン {@code "rects"}（{@link ShaderPrograms#RECTS}）で
  * 1 回のインスタンス描画として吐く API 非依存レンダラ。
  */
-public final class RectRenderer implements AutoCloseable {
+public final class RectRenderer {
     private final GpuPipeline pipeline;
     private final GpuTexture[] textures = new GpuTexture[1 + ShaderPrograms.RECT_IMAGES];
     private final ByteBuffer uniforms = ByteBuffer.allocateDirect(ShaderPrograms.RECTS.uniformBytes())
@@ -23,8 +22,8 @@ public final class RectRenderer implements AutoCloseable {
     private Object cachedBindingsArray;
     private GpuBindings cachedBindings;
 
-    public RectRenderer(GpuDevice device) {
-        this.pipeline = device.createPipeline(new PipelineDesc(ShaderPrograms.RECTS, BlendOp.PREMULTIPLIED));
+    public RectRenderer(GpuPipelines open) {
+        this.pipeline = open.of(new PipelineDesc(ShaderPrograms.RECTS, BlendOp.PREMULTIPLIED));
     }
 
     /** テスト・診断用。 */
@@ -51,10 +50,5 @@ public final class RectRenderer implements AutoCloseable {
         }
         pass.bind(pipeline, cachedBindings);
         pass.drawInstanced(4, count, 0);
-    }
-
-    @Override
-    public void close() {
-        pipeline.close();
     }
 }

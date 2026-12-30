@@ -20,14 +20,14 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-2H: GPU の作業用の層の置き場（{@link GpuWorkLayers}）。寸法ごとの再利用・予算・回収と、閉じ忘れ・二重に閉じるのが無いことを、RHI の記録の
+ * M9-2H: GPU の作業用の層の置き場（{@link GpuLayerPool}）。寸法ごとの再利用・予算・回収と、閉じ忘れ・二重に閉じるのが無いことを、RHI の記録の
  * デバイス（GL 不要）で見る。画素は {@code GlWorkLayerExtentTest}・{@code VkWorkLayerExtentTest}。
  *
- * <p>{@link GpuWorkLayers#stats} の並び: 0 生きている層の数・1 そのバイト・2 使用中・3 完了待ちの数・4 そのバイト・5 作った数・6 閉じた数・
- * 7 予算で断った数・8 予算を超えて渡した数・9 返し忘れを戻した数・10 作れなかった数。</p>
+ * <p>{@link GpuLayerPool#stats} の並び: 0 生きている層の数・1 そのバイト・2 使用中・3 完了待ちの数・4 そのバイト・5 作った数・6 閉じた数・
+ * 7 予算を超えて渡した数・8 返し忘れを戻した数・9 作れなかった数。</p>
  */
 class GpuWorkLayersTest {
-    private static final int LIVE = 0, BYTES = 1, IN_USE = 2, RETIRING = 3, RETIRING_BYTES = 4, CREATED = 5, REFUSED = 7, RECLAIMED = 9, FAILED = 10;
+    private static final int LIVE = 0, BYTES = 1, IN_USE = 2, RETIRING = 3, RETIRING_BYTES = 4, CREATED = 5, OVER = 7, RECLAIMED = 8, FAILED = 9;
 
     /** §4.5 の負荷: 高さ 110px の {@code filter:blur(3px)} を {@code will-change:transform} の層に置き、幅を変える。 */
     /**
@@ -68,7 +68,7 @@ class GpuWorkLayersTest {
 
     /**
      * 完了条件: 幅を 120〜151px へ 1px ずつ広げても、物理寸法の刻みで同じ層を使い回す（修正前は 32 フレームで 96 枚・8,897,280 バイト）。往復を
-     * 3 回繰り返しても数とバイトは 1 回目を超えず、止めた後は規定のフレーム（{@link GpuWorkLayers#IDLE_FRAMES} と GPU の完了待ち）で今の寸法の
+     * 3 回繰り返しても数とバイトは 1 回目を超えず、止めた後は規定のフレーム（{@link GpuLayerPool#IDLE_ROUNDS} と GPU の完了待ち）で今の寸法の
      * 層の 3 枚以下になる（止めた後の保つ層は中身を描き直さないので、作業用の層は使わずに全て閉じる）。どのフレームでも返し忘れ（使用中のまま
      * 次のフレーム）は無い。
      */
@@ -91,7 +91,7 @@ class GpuWorkLayersTest {
                     assertTrue(s[LIVE] <= maxLive && s[BYTES] <= maxBytes, "往復で増え続けない: " + s[LIVE] + " 枚 " + s[BYTES] + " B");
                 }
             }
-            List<long[]> rest = sweep(be, h, hold(151, GpuWorkLayers.IDLE_FRAMES + rec.framesInFlight() + 2), t);
+            List<long[]> rest = sweep(be, h, hold(151, GpuLayerPool.IDLE_ROUNDS + rec.framesInFlight() + 2), t);
             long[] last = rest.get(rest.size() - 1);
             assertTrue(last[LIVE] <= 3, "止めた後は今の寸法の 3 枚（グループ・ぼかしの 2 段）以下: " + last[LIVE]);
             assertEquals(0, last[RETIRING], "完了待ちも会計から外れる");
@@ -128,36 +128,47 @@ class GpuWorkLayersTest {
     }
 
     /**
-     * 予算が足りなければグループを開く前に断り（CPU の層で描く）、断った後も生きている層は予算を超えない。予算を戻すと GPU の層に戻る。
-     * 効果を開いた後の途中で足りなくなることは無い（予算を超えて渡した数 0）。
+     * 予算が 1 フレームに要る分より小さくても、全ての層を渡して GPU で描く（CPU の画素は 0。以前はグループを断って CPU の層で描き、20 倍遅かった。計画書
+     * §1.2 の 68）。超えた分を数え、描き終えたら予算まで返す。予算を戻すと、作り直さずに使い回す。
      */
     @Test
-    void aShortBudgetRefusesTheGroupBeforeItOpens() {
-        RecordingGpuDevice rec = new RecordingGpuDevice();
-        long[] t = {1000};
+    void aShortBudgetStillLendsEveryLayerAndTakesThemBackAfterTheFrame() {
         String html = "<html><body style='margin:0;background:#fff'>"
                 + "<div id=f style='margin:20px;width:200px;height:120px;background:#36c;filter:blur(4px) drop-shadow(3px 3px 2px #000);"
                 + "clip-path:circle(50%)'></div><div style='width:100px;height:60px;background:#c63;mix-blend-mode:multiply'></div></body></html>";
         long layer = 4L * 400 * 300;
-        try (GpuRenderBackend be = new GpuRenderBackend(() -> rec, 400, 300, 1f).workLayerBudget(3 * layer);
-             StandaloneHost h = new StandaloneHost(html, 400, 300, FontResolver.FALLBACK)) {
-            for (int f = 0; f < 4; f++) {
+        for (long budget : new long[]{0, layer, 3 * layer}) {
+            RecordingGpuDevice rec = new RecordingGpuDevice();
+            long[] t = {1000};
+            try (GpuRenderBackend be = new GpuRenderBackend(() -> rec, 400, 300, 1f).workLayerBudget(budget);
+                 StandaloneHost h = new StandaloneHost(html, 400, 300, FontResolver.FALLBACK)) {
+                for (int f = 0; f < 4; f++) {
+                    repaint(h, f);
+                    h.frame(t[0] += 16, be, true);
+                    long[] s = be.workLayerStats();
+                    assertTrue(s[OVER] > 0, "要る分は予算を超えて渡した");
+                    assertTrue(s[BYTES] <= budget, "描き終えたら予算まで返す: " + s[BYTES] + " > " + budget);
+                    assertEquals(0, s[FAILED]);
+                }
+                assertEquals(0, be.cpuOverlayFlushCount(), "CPU では描かない");
+                be.workLayerBudget(GpuLayerPool.DEFAULT_BUDGET);
+                repaint(h, 4);
                 h.frame(t[0] += 16, be, true);
-                long[] s = be.workLayerStats();
-                assertTrue(s[BYTES] + s[RETIRING_BYTES] <= 3 * layer, "予算の中: " + s[BYTES] + " + " + s[RETIRING_BYTES]);
+                long[] back = be.workLayerStats();
+                assertTrue(back[LIVE] >= 5, "予算の中なら持ち続ける");
+                repaint(h, 5);
+                h.frame(t[0] += 16, be, true);
+                assertEquals(back[OVER], be.workLayerStats()[OVER], "予算を戻せば超えない");
+                assertEquals(back[CREATED], be.workLayerStats()[CREATED], "使い回す");
             }
-            long[] s = be.workLayerStats();
-            assertTrue(s[REFUSED] > 0, "多くの層の要る効果は断った");
-            assertEquals(0, s[8], "開いた効果の途中で予算を超えない");
-            be.workLayerBudget(GpuWorkLayers.DEFAULT_BUDGET);
-            long refused = s[REFUSED];
-            Element f = h.document().getElementById("f");
-            f.setAttribute("style", f.getAttribute("style").replace("#36c", "#3c6")); // 効果の中身を描き直す
-            h.frame(t[0] += 16, be, true);
-            assertEquals(refused, be.workLayerStats()[REFUSED], "予算を戻せば断らない");
-            assertTrue(be.workLayerStats()[LIVE] >= 5, "GPU の層で描く");
+            assertEquals(0, rec.liveTextures(), "閉じれば作ったテクスチャは残らない");
         }
-        assertEquals(0, rec.liveTextures(), "閉じれば作ったテクスチャは残らない");
+    }
+
+    /** 効果の中身を描き直させる。 */
+    private static void repaint(StandaloneHost h, int f) {
+        Element e = h.document().getElementById("f");
+        e.setAttribute("style", e.getAttribute("style").replaceAll("background:#\\w+", "background:#" + (f % 2 == 0 ? "3c6" : "36c")));
     }
 
     /**
@@ -217,7 +228,7 @@ class GpuWorkLayersTest {
     void theStoreReusesByPhysicalSizeAndRejectsDoubleReturns() {
         RecordingGpuDevice rec = new RecordingGpuDevice();
         List<GpuTexture> cleared = new ArrayList<>();
-        GpuWorkLayers w = new GpuWorkLayers(rec, cleared::add);
+        GpuWorkLayers w = new GpuWorkLayers(GpuLayerPool.alone(), rec, "place", cleared::add);
         w.beginFrame();
         GpuTexture a = w.acquire(120, 110, 400, 300);
         assertEquals(128, a.width(), "刻みへ切り上げた物理寸法");
@@ -234,11 +245,12 @@ class GpuWorkLayersTest {
         w.release(b);
         assertThrows(IllegalStateException.class, () -> w.release(b), "二重に返した");
         assertThrows(IllegalStateException.class, () -> w.release(rec.createTexture(TextureDesc.rgba8(4, 4, true))), "置き場の外の層");
+        w.endFrame();
+        assertEquals(1, w.stats()[RECLAIMED], "返し忘れた主の大きさの層はフレームの終わりに戻す（数える）");
         w.beginFrame();
-        assertEquals(1, w.stats()[RECLAIMED], "返し忘れた主の大きさの層はフレームの初めに戻す（数える）");
-        for (int i = 0; i < GpuWorkLayers.IDLE_FRAMES; i++) w.beginFrame();
+        for (int i = 0; i < GpuLayerPool.IDLE_ROUNDS; i++) w.beginFrame();
         assertEquals(0, w.stats()[LIVE], "使わない空きの層は閉じる");
-        w.close();
+        w.releaseAll();
     }
 
     /** 作業用の層の形（双一次で読める描画先）のテクスチャを {@code failAfter} 枚目から作れなくなるデバイス（ほかは記録のデバイスへ渡す）。 */
@@ -263,7 +275,7 @@ class GpuWorkLayersTest {
         }
 
         @Override public GpuTexture createImage(TextureDesc desc, java.nio.ByteBuffer pixels) { return inner.createImage(desc, pixels); }
-        @Override public GpuTexture shareImage(GpuTexture image) { return inner.shareImage(image); }
+        @Override public GpuTexture shareTexture(GpuTexture texture) { return inner.shareTexture(texture); }
         @Override public GpuTexture wrapExternal(long nativeHandle, int width, int height) { return inner.wrapExternal(nativeHandle, width, height); }
         @Override public GpuPipeline createPipeline(PipelineDesc desc) { return inner.createPipeline(desc); }
         @Override public GpuFrame beginFrame() { return inner.beginFrame(); }

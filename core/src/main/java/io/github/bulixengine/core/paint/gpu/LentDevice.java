@@ -54,7 +54,20 @@ final class LentDevice implements GpuDevice {
 
     /** 物 {@code thing} を閉じる: 開いているフレームの命令が使うかもしれないので、それまでに溜めた命令の後に。 */
     private void release(AutoCloseable thing) {
-        Runnable close = () -> {
+        Runnable close = closing(thing);
+        if (!frame.recordClose(close)) surface.release(close);
+    }
+
+    /** 溜めた命令が使わないテクスチャ {@code t} を、その装置のビューが描いている途中でも、ほかのビューから閉じる（M9-12）。 */
+    static void closeNow(GpuTexture t) {
+        Texture mine = (Texture) t;
+        if (mine.closed) return;
+        mine.closed = true;
+        mine.device().surface.releaseNow(closing(mine.real));
+    }
+
+    private static Runnable closing(AutoCloseable thing) {
+        return () -> {
             try {
                 thing.close();
             } catch (RuntimeException e) {
@@ -63,7 +76,6 @@ final class LentDevice implements GpuDevice {
                 throw new IllegalStateException(e);
             }
         };
-        if (!frame.recordClose(close)) surface.release(close);
     }
 
     boolean recordWait(long fence) { return frame.recordWait(fence); }
@@ -101,7 +113,7 @@ final class LentDevice implements GpuDevice {
         return t;
     }
 
-    /** 中身はフレームの命令より先に送る（書き換えないので順は変わらない）。別の装置が先に読むなら、その時に送る（{@link #shareImage}）。 */
+    /** 中身はフレームの命令より先に送る（書き換えないので順は変わらない）。別の装置が先に読むなら、その時に送る（{@link #shareTexture}）。 */
     @Override
     public GpuTexture createImage(TextureDesc desc, ByteBuffer pixels) {
         int bytes = GpuTexture.checkImage(desc, pixels);
@@ -112,11 +124,11 @@ final class LentDevice implements GpuDevice {
     }
 
     @Override
-    public GpuTexture shareImage(GpuTexture image) {
-        Texture of = (Texture) image;
+    public GpuTexture shareTexture(GpuTexture texture) {
+        Texture of = (Texture) texture;
         if (of.real == null) of.device().frame.sendImages(); // 別のビューが、描いている途中（まだ流していない）に作った画像
         Texture t = new Texture(of.w, of.h, of.format, 1, 1);
-        t.real = make(() -> real.shareImage(real(of)));
+        t.real = make(() -> real.shareTexture(real(of)));
         return t;
     }
 
@@ -129,6 +141,8 @@ final class LentDevice implements GpuDevice {
     }
 
     @Override public GpuPipeline createPipeline(PipelineDesc desc) { return new Pipeline(desc, make(() -> real.createPipeline(desc))); }
+
+    @Override public GpuPipeline sharePipeline(PipelineDesc desc, GpuPipeline of) { return new Pipeline(desc, make(() -> real.sharePipeline(desc, real(of)))); }
 
     @Override public GpuFrame beginFrame() { return frame.open(); }
 

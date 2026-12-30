@@ -14,6 +14,9 @@ class RecordingGpuDeviceTest extends GpuDeviceContract {
     }
 
     @Override
+    protected boolean draws() { return false; }
+
+    @Override
     protected GpuDevice peer(GpuDevice d) {
         return new RecordingGpuDevice().shareGroup(d.shareGroup());
     }

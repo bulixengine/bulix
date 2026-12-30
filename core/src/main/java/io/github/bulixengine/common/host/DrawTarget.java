@@ -45,7 +45,7 @@ final class DrawTarget {
                 && (time == at || !motion.activeAt(f, at) && !motion.activeAt(f, time));
     }
 
-    /** 描画器を作り直した: まだ何も描いていない（次の描画は同じフレームでも全面）。 */
+    /** 描画器の大きさを変えた: まだ何も描いていない（次の描画は同じフレームでも全面）。 */
     void reset() {
         frame = null;
         at = 0;

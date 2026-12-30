@@ -1431,11 +1431,12 @@ public abstract interface platform.gpu.GpuDevice extends java.lang.AutoCloseable
     public abstract platform.gpu.GpuPipeline platform.gpu.GpuDevice.createPipeline(platform.gpu.PipelineDesc)
     public abstract platform.gpu.GpuTexture platform.gpu.GpuDevice.createImage(platform.gpu.TextureDesc,java.nio.ByteBuffer)
     public abstract platform.gpu.GpuTexture platform.gpu.GpuDevice.createTexture(platform.gpu.TextureDesc)
-    public abstract platform.gpu.GpuTexture platform.gpu.GpuDevice.shareImage(platform.gpu.GpuTexture)
+    public abstract platform.gpu.GpuTexture platform.gpu.GpuDevice.shareTexture(platform.gpu.GpuTexture)
     public abstract platform.gpu.GpuTexture platform.gpu.GpuDevice.wrapExternal(long,int,int)
     public abstract long platform.gpu.GpuDevice.nativeHandle(platform.gpu.GpuTexture)
     public abstract void platform.gpu.GpuDevice.close()
     public default int platform.gpu.GpuDevice.framesInFlight()
+    public default platform.gpu.GpuPipeline platform.gpu.GpuDevice.sharePipeline(platform.gpu.PipelineDesc,platform.gpu.GpuPipeline)
     public default java.lang.Object platform.gpu.GpuDevice.shareGroup()
     public default long platform.gpu.GpuDevice.maxBufferBytes()
 public abstract interface platform.gpu.GpuFrame [実装: 装置]
@@ -1458,6 +1459,7 @@ public abstract interface platform.gpu.GpuPass [実装: 装置]
 public abstract interface platform.gpu.GpuPipeline extends java.lang.AutoCloseable [実装: 装置]
     public abstract platform.gpu.PipelineDesc platform.gpu.GpuPipeline.desc()
     public abstract void platform.gpu.GpuPipeline.close()
+    public static void platform.gpu.GpuPipeline.checkSharable(platform.gpu.PipelineDesc,platform.gpu.GpuPipeline)
 public abstract interface platform.gpu.GpuSurface extends java.lang.AutoCloseable [実装: 装置]
     public abstract platform.gpu.GpuDevice platform.gpu.GpuSurface.device()
     public default boolean platform.gpu.GpuSurface.enableGpuTiming()

@@ -164,8 +164,8 @@ class ResourceBudgetTest {
 
             pool.limits(ResourcePool.UNLIMITED, 2 * fixedA);
             assertTrue(a.account().pending() && b.account().pending());
-            a.reclaim();
-            b.reclaim();
+            a.reclaim(true);
+            b.reclaim(true);
             assertFalse(a.account().pending() || b.account().pending(), "返した後は求めが消える: " + pool.usage());
             assertEquals(0, pool.usage().categories().get("gpu.work") + pool.usage().categories().get("gpu.retained"), pool.usage().toString());
             assertTrue(pool.usage().gpuBytes() <= pool.gpuLimit());
@@ -173,8 +173,8 @@ class ResourceBudgetTest {
             for (int f = 0; f < 3; f++) { // 縮めたまま描く: 効果は CPU の層で、保つ層は拒む
                 ha.frame(t[0] += 16, a, true);
                 hb.frame(t[0] += 16, b, true);
-                a.reclaim();
-                b.reclaim();
+                a.reclaim(true);
+                b.reclaim(true);
                 assertTrue(pool.usage().gpuBytes() <= pool.gpuLimit(), "描いて返した後の合計: " + pool.usage());
             }
 

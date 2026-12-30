@@ -57,7 +57,7 @@ class HostTurnTest {
                 images[i] = mine.own(a.device().createImage(TextureDesc.rgba8Linear(2, 2, false), java.nio.ByteBuffer.allocateDirect(16)));
             }
             try {
-                mine.own(b.device().shareImage(images[1]));
+                mine.own(b.device().shareTexture(images[1]));
             } catch (Faults.Injected failed) {
                 // 中のビューの描画だけが失敗した。外のビューは描き続ける
             }

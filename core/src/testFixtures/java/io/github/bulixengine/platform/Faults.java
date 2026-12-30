@@ -90,9 +90,9 @@ public final class Faults {
         else made.merge(thing, 1, Integer::sum);
     }
 
-    /** 残っている物を全て消した（それを持つ文脈ごと消えた。呼び出しは数えない）。 */
-    public void allGone() {
-        made.replaceAll((thing, deletes) -> Math.max(1, deletes));
+    /** {@code things}（{@code 種類:番号}）のうち残っている物を消した（それを持つ文脈ごと消えた。呼び出しは数えない）。 */
+    public void gone(List<String> things) {
+        for (String thing : things) made.merge(thing, 0, (deletes, zero) -> Math.max(1, deletes));
     }
 
     /** 作って、まだ消していない物か。 */

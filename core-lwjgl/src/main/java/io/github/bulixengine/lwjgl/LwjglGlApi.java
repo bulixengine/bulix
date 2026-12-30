@@ -78,6 +78,7 @@ public final class LwjglGlApi implements GlApi {
         };
     }
 
+    @Override public String glGetString(int name) { return GL11.glGetString(name); }
     @Override public void glEnable(int cap) { GL11.glEnable(cap); }
     @Override public void glDisable(int cap) { GL11.glDisable(cap); }
     @Override public boolean glIsEnabled(int cap) { return GL11.glIsEnabled(cap); }

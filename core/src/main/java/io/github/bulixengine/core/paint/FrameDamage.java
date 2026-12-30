@@ -26,6 +26,8 @@ public final class FrameDamage {
     /** 差分描画を切り替える（描画器ごと。切ると毎フレーム全面。比較の基準・切り分け用。絵は同じでなければならない）。 */
     public void partialRepaint(boolean on) { partial = on; }
 
+    public boolean partialRepaint() { return partial; }
+
     /**
      * フレーム {@code frame} の描き直す範囲を求め、比べる相手をこのフレームへ進める。シーンが無ければ null（全面）で、比べる相手を捨てる。
      */

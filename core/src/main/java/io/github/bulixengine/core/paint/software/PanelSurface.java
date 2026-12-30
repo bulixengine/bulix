@@ -33,7 +33,7 @@ final class PanelSurface {
         this.number = panel.number();
         this.width = panel.width();
         this.height = panel.height();
-        this.raster = new SceneRasterizer(width, height, density, resources, SceneRasterizer.Switches.DEFAULT, null, prior);
+        this.raster = prior != null ? prior.resized(width, height, density) : new SceneRasterizer(width, height, density, resources, SceneRasterizer.Switches.DEFAULT);
         raster.retained.enabled = false; // 板の中は層を保たない（範囲だけを描き直す）
     }
 

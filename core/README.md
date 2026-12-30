@@ -163,7 +163,7 @@ try (BulixEngine engine = BulixEngine.builder()
 }
 ```
 
-Reclaiming happens on each view's own render thread at its next `frame(...)`; a view that has nothing to draw reports `untilNextFrameMs() == 0` until it has given its share back. The picture does not depend on the budget: a view short of memory redraws without retaining layers or draws effects on the CPU. `view.load(html)` ends the old document's timers, animation frames, listeners and `@font-face` rules and gives the view a new `Window`; the view's settings and `state()` are kept. DOM access (`window()`, `document()`, timers) belongs to the logic side and device access (`frame`, `pixels`, `texture`, `resize`) to the render side; calling either from the wrong side throws `IllegalStateException`.
+Reclaiming happens on each view's own render thread at its next `frame(...)`; a view that has nothing to draw reports `untilNextFrameMs() == 0` until it has given its share back. The picture does not depend on the budget: a view short of memory redraws without retaining layers, and the work layers one frame needs (blur and other effects) are used even above the limit and given back when the frame ends. A hidden view (`setVisible(false)`) gives back everything it draws with, its render target included, and draws the same picture again when it is shown. `view.load(html)` ends the old document's timers, animation frames, listeners and `@font-face` rules and gives the view a new `Window`; the view's settings and `state()` are kept. DOM access (`window()`, `document()`, timers) belongs to the logic side and device access (`frame`, `pixels`, `texture`, `resize`) to the render side; calling either from the wrong side throws `IllegalStateException`.
 
 ### Resources in Your Own JAR
 

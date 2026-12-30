@@ -251,6 +251,10 @@ core.paint.gpu.GpuImages.Key = 2 | 書き換えない画像のテクスチャ
 #group | 物を分け合う装置の組
 #content | 画像の中身（==）
 
+core.paint.gpu.GpuPrograms.Key = 2 | 組み立てたシェーダー
+#group | 物を分け合う装置の組
+#shader | シェーダー（原文と、バッファ・画像の数）。頂点の並びはこれで決まる
+
 core.paint.gpu.SceneImages.PanelKey = 2 | 3D の板の絵
 #viewport | 3D の窓
 #number | 板の節の番号

@@ -17,6 +17,8 @@ class VkHostTurnTest {
         final long instance = vk.host("Instance"), device = vk.host("Device");
         private boolean opened;
 
+        Fake(boolean quick) { vk.quick = quick; }
+
         @Override
         public GpuSurface open() {
             opened = true;
@@ -39,6 +41,12 @@ class VkHostTurnTest {
 
     @Test
     void everyVulkanCallIsInsideTheTurn() {
-        HostTurnContract.check(Fake::new);
+        HostTurnContract.check(() -> new Fake(false));
+    }
+
+    /** GPU が先に終えていれば、使い終えた物をその場で壊す。 */
+    @Test
+    void theSameOnAFastGpu() {
+        HostTurnContract.check(() -> new Fake(true));
     }
 }

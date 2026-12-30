@@ -60,6 +60,8 @@ public final class GlDevice implements GpuDevice {
     private final java.util.List<GlProgram> programs = new java.util.ArrayList<>();
     private ByteBuffer scratchUpload;
 
+    /** 描いた物を写す・読み戻す前に、描き終えるのを待つか（{@link #beforeReading}）。 */
+    private final boolean finishesFirst;
     private boolean inFrame;
     private int vao;
     private int meshVao;
@@ -87,6 +89,8 @@ public final class GlDevice implements GpuDevice {
         boolean timer = (gl.version(3, 3) || gl.extension("GL_ARB_timer_query")) && gl.glGetQueryi(GL_TIMESTAMP, GL_QUERY_COUNTER_BITS) > 0;
         this.caps = new GpuCaps(persistent, gl43, gl43, timer,
                 gl.glGetInteger(GL_MAX_TEXTURE_SIZE), msaa && maxSamples > 1, maxSamples, false);
+        String driver = gl.glGetString(GL_RENDERER);
+        this.finishesFirst = driver != null && driver.contains("llvmpipe");
         this.fences = mine.own(new GlFences(gl));
         mine.own(this::leaveFrame);
     }
@@ -101,6 +105,15 @@ public final class GlDevice implements GpuDevice {
     }
 
     @Override public GpuCaps caps() { return caps; }
+
+    /**
+     * 描いた物を写す・読み戻す命令の直前に呼ぶ。Mesa のソフトウェア描画 llvmpipe（25.2.8 で確かめた。開発版では直っている）は、終わっていない描画が
+     * 読んでいるテクスチャを「読むだけ」と取り違え、その後に描いた分を待たずに古い中身を写す（不具合 71）。そのドライバでだけ、描き終えるまで待つ
+     * （写す物が描き終わるのは、正しいドライバも待つ）。
+     */
+    void beforeReading() {
+        if (finishesFirst) gl.glFinish();
+    }
 
     @Override public GpuBuffer createBuffer(BufferDesc desc) { return newBuffer(desc, null); }
 
@@ -156,16 +169,16 @@ public final class GlDevice implements GpuDevice {
     }
 
     @Override
-    public GpuTexture shareImage(GpuTexture image) {
+    public GpuTexture shareTexture(GpuTexture texture) {
         live();
-        GlImage of = ((GlTexture) image).image();
+        GlImage of = ((GlTexture) texture).sharable();
         of.share(gl);
         return new GlTexture(gl, mine, of);
     }
 
     private Object shareGroup = this;
 
-    /** 物（テクスチャ）を分け合う文脈の組の鍵（{@link GlPlatform#shareGroup}）。 */
+    /** 物（テクスチャとプログラム）を分け合う文脈の組の鍵（{@link GlPlatform#shareGroup}）。 */
     void shareGroup(Object group) { shareGroup = group; }
 
     @Override public Object shareGroup() { return shareGroup; }
@@ -180,9 +193,36 @@ public final class GlDevice implements GpuDevice {
     @Override
     public GpuPipeline createPipeline(PipelineDesc desc) {
         live();
-        GlProgram program = null;
-        for (GlProgram p : programs) if (p.shader.equals(desc.shader()) && p.layout.equals(desc.vertexLayout())) program = p;
-        if (program == null) programs.add(program = new GlProgram(gl, mine, desc.shader(), desc.vertexLayout()));
+        GlProgram program = programOf(desc);
+        return pipeline(desc, program != null ? program : using(new GlSharedProgram(gl, desc.shader(), desc.vertexLayout())));
+    }
+
+    @Override
+    public GpuPipeline sharePipeline(PipelineDesc desc, GpuPipeline of) {
+        live();
+        GpuPipeline.checkSharable(desc, of);
+        GlProgram program = programOf(desc);
+        if (program == null) {
+            GlSharedProgram shared = ((GlPipeline) of).program.shared;
+            shared.share(gl);
+            program = using(shared);
+        }
+        return pipeline(desc, program);
+    }
+
+    /** この装置の描く口が今使っている、{@code desc} のプログラム（無ければ null）。 */
+    private GlProgram programOf(PipelineDesc desc) {
+        for (GlProgram p : programs) if (p.shared.shader.equals(desc.shader()) && p.shared.layout.equals(desc.vertexLayout())) return p;
+        return null;
+    }
+
+    private GlProgram using(GlSharedProgram shared) {
+        GlProgram p = new GlProgram(gl, mine, shared);
+        programs.add(p);
+        return p;
+    }
+
+    private GpuPipeline pipeline(PipelineDesc desc, GlProgram program) {
         program.users++;
         return new GlPipeline(this, desc, program);
     }
@@ -255,9 +295,9 @@ public final class GlDevice implements GpuDevice {
     int fenceWaits() { return fences.waits(); }
     int fencesPlaced() { return fences.placed(); }
 
-    /** テスト用: パイプラインのサンプラーの値を設定した回数（最初の bind で 1 度だけ）。 */
+    /** テスト用: パイプラインのプログラムへ入れたサンプラーの値の数（組み立てるときに 1 度だけ）。 */
     public int samplerUniformSets(GpuPipeline pipeline) {
-        return ((GlPipeline) pipeline).program.samplerSets;
+        return ((GlPipeline) pipeline).program.shared.samplers;
     }
 
     /** テスト・診断用: バッファの GPU 側の内容を読む（最後に書き込んだ面）。 */
@@ -490,6 +530,7 @@ public final class GlDevice implements GpuDevice {
             zero.scissorTest(false);
             zero.colorMask(true, true, true, true);
             int y0 = region[1], y1 = region[1] + region[3];
+            beforeReading();
             gl.glBlitFramebuffer(region[0], y0, region[0] + region[2], y1, region[0], y0, region[0] + region[2], y1,
                     GL_COLOR_BUFFER_BIT, GL_NEAREST);
         }
@@ -504,6 +545,7 @@ public final class GlDevice implements GpuDevice {
             if (dst.remaining() < row * region[3]) throw new IllegalArgumentException("出力が足りない");
             ByteBuffer tmp = direct(row * region[3]);
             gl.glBindFramebuffer(GL_READ_FRAMEBUFFER, s.fbo(null));
+            beforeReading();
             gl.glReadPixels(region[0], region[1], region[2], region[3], s.pixelFormat(), GL_UNSIGNED_BYTE, tmp);
             dst.put(tmp);
         }

@@ -119,7 +119,7 @@ public final class ResourceSoak {
             gpuHost.scroll(0, (frames / 60) % 2 == 0 ? -1 : 1);
         }
         long t0 = System.nanoTime();
-        gpu.reclaim(); // 描くフレームの外の回収（ホストの {@code frame} と同じ）
+        gpu.reclaim(true); // 描くフレームの外の回収（ホストの {@code frame} と同じ）
         gpuHost.frame(now, gpu, false);
         record(System.nanoTime() - t0);
         frames++;
@@ -134,8 +134,8 @@ public final class ResourceSoak {
      * 分ごとの状態はそろったまま。返した後に求めが残れば（起こし続ける）偽。
      */
     private boolean settle() {
-        for (View s : cpu) ((EngineSurface) s).backend().reclaim();
-        gpu.reclaim();
+        for (View s : cpu) ((EngineSurface) s).backend().reclaim(true);
+        gpu.reclaim(true);
         boolean any = gpu.account().pending();
         for (View s : cpu) any |= ((EngineSurface) s).backend().account().pending();
         return !any;

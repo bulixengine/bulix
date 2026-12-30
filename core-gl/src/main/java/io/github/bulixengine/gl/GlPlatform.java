@@ -17,7 +17,7 @@ public interface GlPlatform extends AutoCloseable {
         return false;
     }
 
-    /** 物（テクスチャ）を分け合うコンテキストの組の鍵（{@code equals} で比べる。既定は、どことも分け合わない）。 */
+    /** 物（テクスチャとプログラム）を分け合うコンテキストの組の鍵（{@code equals} で比べる。既定は、どことも分け合わない）。 */
     default Object shareGroup() {
         return this;
     }

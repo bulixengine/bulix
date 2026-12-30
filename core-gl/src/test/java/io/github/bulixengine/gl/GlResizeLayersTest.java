@@ -26,6 +26,31 @@ class GlResizeLayersTest {
                 + "</body></html>";
     }
 
+    /** 大きさを変えた描画器の絵は、初めからその大きさの描画器と 1 画素も違わない（CPU の層へ落ちる深さでも）。 */
+    @Test
+    void aResizedRendererPaintsLikeANewOne() {
+        for (int depth : new int[]{GpuRenderBackend.DEFAULT_MAX_LAYER_DEPTH, 2}) {
+            GpuRenderBackend g;
+            try {
+                g = GpuBackends.gl(100, 80, 1f);
+            } catch (Throwable t) {
+                Assumptions.abort("OpenGL を使えない: " + t);
+                return;
+            }
+            try (g) {
+                g.maxLayerDepth(depth).clearColor(0xFF224466);
+                for (int[] size : new int[][]{{300, 240}, {90, 260}, {300, 240}, {64, 48}}) {
+                    g.resize(size[0], size[1], 1f);
+                    SoftwareRendering.renderHtml(page(size[0], size[1]), size[0], size[1], T0, g);
+                    try (GpuRenderBackend fresh = GpuBackends.gl(size[0], size[1], 1f).maxLayerDepth(depth).clearColor(0xFF224466)) {
+                        SoftwareRendering.renderHtml(page(size[0], size[1]), size[0], size[1], T0, fresh);
+                        assertArrayEquals(fresh.pixmap().pixels(), g.pixmap().pixels(), size[0] + "x" + size[1] + " 深さ " + depth);
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     void groupsCoverTheWholeSurfaceAfterGrowing() {
         GpuRenderBackend g;

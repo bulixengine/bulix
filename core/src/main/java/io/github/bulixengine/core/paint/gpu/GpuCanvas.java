@@ -103,7 +103,7 @@ final class GpuCanvas implements GpuSink {
     }
 
     private Scene3DRenderer scenes() {
-        if (scene3dRenderer == null) scene3dRenderer = new Scene3DRenderer(gpu.device);
+        if (scene3dRenderer == null) scene3dRenderer = new Scene3DRenderer(gpu.pipelines);
         return scene3dRenderer;
     }
 

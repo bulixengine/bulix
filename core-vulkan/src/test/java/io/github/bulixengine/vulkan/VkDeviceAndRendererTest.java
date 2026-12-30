@@ -1,4 +1,5 @@
 package io.github.bulixengine.vulkan;
+import io.github.bulixengine.core.paint.gpu.GpuPipelines;
 import io.github.bulixengine.core.scene3d.ViewportState;
 import io.github.bulixengine.common.host.TestScenes;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
@@ -102,9 +103,10 @@ class VkDeviceAndRendererTest {
     void rectRendererRoundedRectsAndMutationsMatchCpu() {
         VkDevice dev = openVk();
         try (GpuRecordStore st = new GpuRecordStore(dev, 256, 16, 256, 256);
-             RectRenderer rr = new RectRenderer(dev);
+             GpuPipelines pipelines = GpuPipelines.alone(dev);
              GpuTexture target = dev.createTexture(TextureDesc.rgba8(W, H, true));
              GpuTexture dummy = dev.createTexture(TextureDesc.rgba8(1, 1, false))) {
+            RectRenderer rr = new RectRenderer(pipelines);
             GpuSceneSync sync = new GpuSceneSync(st.records);
             Random r = new Random(42);
             List<TestItem> items = new ArrayList<>();
@@ -170,7 +172,7 @@ class VkDeviceAndRendererTest {
 
         int size = 160;
         int[] vkPixels;
-        try (Scene3DRenderer vk3d = new Scene3DRenderer(vkDev)) {
+        try (Scene3DRenderer vk3d = new Scene3DRenderer(GpuPipelines.alone(vkDev))) {
             GpuTexture tex = vk3d.render(view.snapshot(), size, size);
             assertNotNull(tex);
             assertEquals(3, vk3d.lastInstanceCount());

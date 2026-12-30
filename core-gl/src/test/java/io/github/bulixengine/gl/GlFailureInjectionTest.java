@@ -64,7 +64,7 @@ class GlFailureInjectionTest {
             GpuTexture fresh = d.createTexture(TextureDesc.rgba8(8, 8, true));
             GpuFrame f = d.beginFrame();
             try {
-                GpuTexture image = d.createImage(TextureDesc.rgba8Linear(4, 4, false), direct(64)), shared = d.shareImage(image); // 分け合う画像（M9-7）
+                GpuTexture image = d.createImage(TextureDesc.rgba8Linear(4, 4, false), direct(64)), shared = d.shareTexture(image); // 分け合う画像（M9-7）
                 things.add(shared);
                 image.close(); // 作った側が先に閉じる
                 GpuPass p = f.beginPass(color, i == 1 ? depth2 : depth, LoadOp.CLEAR, 0xFF112233, 1f, null);
@@ -158,6 +158,82 @@ class GlFailureInjectionTest {
             }
         }
         assertEquals(0, wrong.size(), () -> wrong.size() + " 箇所: " + String.join("\n", wrong.subList(0, Math.min(12, wrong.size()))));
+    }
+
+    /** 文脈を分け合う 2 つの装置（M9-12）: 1 つ目の描く口と画像を 2 つ目も使い、1 つ目が先に閉じても 2 つ目は描ける。 */
+    private static final class Pair {
+        GlDevice first, second;
+
+        void life(GlApi gl) {
+            first = new GlDevice(gl, false, 2);
+            second = new GlDevice(gl, false, 2);
+            GpuPipeline made = first.createPipeline(new PipelineDesc(ShaderPrograms.TEX, BlendOp.PREMULTIPLIED));
+            GpuFrame f = first.beginFrame();
+            GpuTexture image;
+            try {
+                image = first.createImage(TextureDesc.rgba8Linear(4, 4, false), direct(64));
+            } finally {
+                f.end();
+            }
+            GpuPipeline shared = second.sharePipeline(new PipelineDesc(ShaderPrograms.TEX, BlendOp.NONE), made);
+            GpuTexture read = second.shareTexture(image);
+            draw(first, made, image);
+            draw(second, shared, read);
+            first.close();
+            draw(second, shared, read);
+            shared.close();
+            second.close();
+        }
+
+        private static void draw(GlDevice d, GpuPipeline p, GpuTexture image) {
+            GpuTexture to = d.createTexture(TextureDesc.rgba8(8, 8, true));
+            GpuFrame f = d.beginFrame();
+            try {
+                GpuPass pass = f.beginPass(to, LoadOp.CLEAR, 0, null);
+                try {
+                    pass.bind(p, bindings(ShaderPrograms.TEX, null, image));
+                    pass.drawInstanced(4, 1, 0);
+                } finally {
+                    pass.end();
+                }
+            } finally {
+                f.end();
+            }
+            to.close();
+        }
+
+        void close() {
+            for (int i = 0; i < 2; i++) {
+                if (first != null) first.close();
+                if (second != null) second.close();
+            }
+        }
+    }
+
+    @Test
+    void everyCallMayFailWhileTwoDevicesShareAShader() {
+        FaultyGl whole = new FaultyGl(false, true);
+        new Pair().life(whole.api);
+        whole.assertNothingLeft("失敗なし");
+        whole.assertHostState("失敗なし");
+        List<String> wrong = new ArrayList<>();
+        for (int at = 1; at <= whole.calls; at++) {
+            FaultyGl gl = new FaultyGl(false, true);
+            gl.failAt = at;
+            Pair pair = new Pair();
+            int n = at;
+            FaultyGl.Injected injected = assertThrows(FaultyGl.Injected.class, () -> pair.life(gl.api), () -> n + " 番目の失敗が届かない");
+            String when = at + " 番目の失敗 " + injected.getMessage();
+            try {
+                gl.assertHostState(when);
+                pair.close();
+                gl.assertNothingLeft(when);
+                gl.assertHostState(when + "（閉じた後）");
+            } catch (AssertionError | RuntimeException e) {
+                wrong.add(when + " → " + String.valueOf(e.getMessage()).replace('\n', ' '));
+            }
+        }
+        assertEquals(0, wrong.size(), () -> whole.calls + " 箇所のうち " + wrong.size() + " 箇所: " + String.join("\n", wrong.subList(0, Math.min(12, wrong.size()))));
     }
 
     /** 点検の再現（計画書 §1.2 の 12）: 閉じる途中で 1 つ失敗しても残りを消し、もう 1 度閉じても消し直さない。 */

@@ -9,6 +9,7 @@ import io.github.bulixengine.core.net.ClasspathResources;
 import io.github.bulixengine.core.paint.budget.ResourcePool;
 import io.github.bulixengine.core.paint.gpu.GpuImages;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.paint.gpu.GpuShared;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
 import io.github.bulixengine.core.paint.resource.ImageStore;
 import io.github.bulixengine.core.paint.software.OverrideImages;
@@ -52,6 +53,7 @@ class SharedTexturesTest {
         final Object group = new Object();
         final ImageStore store = ImageStore.direct();
         final GpuImages textures;
+        final GpuShared shared;
         final List<RecordingGpuDevice> devices = new ArrayList<>();
         final List<GpuRenderBackend> backends = new ArrayList<>();
         final List<StandaloneHost> hosts = new ArrayList<>();
@@ -60,6 +62,7 @@ class SharedTexturesTest {
 
         Bench(long keep) {
             textures = GpuImages.of(ResourcePool.unlimited(), keep);
+            shared = GpuShared.of(textures, ResourcePool.unlimited());
         }
 
         StandaloneHost open(String html, Function<String, OverrideImages.Raw> images) {
@@ -70,7 +73,7 @@ class SharedTexturesTest {
             ImageProvider.Web web = ImageProvider.view(store, false, false, null, ClasspathResources.ENGINE_ONLY);
             ImageProvider p = new OverrideImages(web, images);
             RecordingGpuDevice rec = new RecordingGpuDevice().shareGroup(group);
-            GpuRenderBackend b = new GpuRenderBackend(() -> rec, W, H, 1f).shareImages(textures);
+            GpuRenderBackend b = new GpuRenderBackend(() -> rec, W, H, 1f, shared);
             b.resources().images(p);
             StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK).images(p);
             v.clock(new Clock.Manual());
@@ -99,7 +102,7 @@ class SharedTexturesTest {
         public void close() {
             while (!hosts.isEmpty()) close(hosts.size() - 1);
             assertEquals(0, textures.bytes());
-            textures.close();
+            shared.close();
             store.close();
         }
     }

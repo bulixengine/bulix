@@ -26,7 +26,7 @@ import java.nio.ByteOrder;
  * 3D の仕上げ: 計算の値の HDR の面を、背景に重ね、ブルームを足し、トーンマップと sRGB 化をして 8 bit の面へ書く（どの場面も同じ 1 つの経路。
  * ブルームの無い場面は最後のパスだけ）。式は {@link Bloom3D} と同じ。
  */
-final class Scene3DPost implements AutoCloseable {
+final class Scene3DPost {
     private static final int[] AT = ShaderPrograms.SCENE3D_POST.std140Offsets();
     private static final int PREFILTER = 0, DOWN = 1, UP = 2, FINISH = 3;
 
@@ -34,9 +34,9 @@ final class Scene3DPost implements AutoCloseable {
     private final GpuPipeline pipeline;
     private final ByteBuffer uniforms = ByteBuffer.allocateDirect(ShaderPrograms.SCENE3D_POST.uniformBytes()).order(ByteOrder.nativeOrder());
 
-    Scene3DPost(GpuDevice device) {
-        this.device = device;
-        this.pipeline = device.createPipeline(new PipelineDesc(ShaderPrograms.SCENE3D_POST, BlendOp.NONE));
+    Scene3DPost(GpuPipelines open) {
+        this.device = open.device;
+        this.pipeline = open.of(new PipelineDesc(ShaderPrograms.SCENE3D_POST, BlendOp.NONE));
     }
 
     /** 1 つの描画先の、仕上げのパスの列（大きさかブルームの段の数が変わったら作り直す）。 */
@@ -122,7 +122,4 @@ final class Scene3DPost implements AutoCloseable {
             textures.close();
         }
     }
-
-    @Override
-    public void close() { pipeline.close(); }
 }

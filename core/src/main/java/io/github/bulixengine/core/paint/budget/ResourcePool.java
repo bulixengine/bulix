@@ -50,12 +50,20 @@ public final class ResourcePool {
 
     /** 描画器 1 つの勘定を開く（{@code name} は診断用）。閉じるまで数える。 */
     public synchronized ResourceAccount open(String name) {
-        return open(new ResourceAccount(this, name, true));
+        return open(new ResourceAccount(this, name, true, true));
     }
 
     /** ビューの間で分け合う資源（復号した画像と、その GPU のテクスチャ。M9-7）の勘定を開く。合計には数え、ビューの数には数えない。 */
     public synchronized ResourceAccount openShared(String name) {
-        return open(new ResourceAccount(this, name, false));
+        return open(new ResourceAccount(this, name, false, true));
+    }
+
+    /**
+     * 同上で、1 フレームに要る分しか持たない資源（分け合う作業用の層。M9-12）の勘定: ほかの勘定が削られても、取り分まで返させない（次のフレームに
+     * また要る）。使ってよい量は {@code 上限 − ほかの勘定の使用量} のまま。
+     */
+    public synchronized ResourceAccount openNeeded(String name) {
+        return open(new ResourceAccount(this, name, false, false));
     }
 
     private ResourceAccount open(ResourceAccount a) {
@@ -120,7 +128,7 @@ public final class ResourcePool {
         long others = total[kind] - a.own[kind];
         long l = limit[kind];
         long allow = l == UNLIMITED ? UNLIMITED : l - others;
-        if (l != UNLIMITED && accounts.size() > 1 && otherStarving(a, kind)) allow = Math.min(allow, l / Math.max(1, sharers(kind)));
+        if (l != UNLIMITED && a.yields && accounts.size() > 1 && otherStarving(a, kind)) allow = Math.min(allow, l / Math.max(1, sharers(kind)));
         return Math.max(0L, allow);
     }
 
@@ -162,7 +170,11 @@ public final class ResourcePool {
      */
     synchronized boolean pending(ResourceAccount a) {
         if (a.closed) return false;
-        if (a.seenTrims != trims && (a.view || a.reclaimable() > 0)) return true;
+        return a.seenTrims != trims && (a.view || a.reclaimable() > 0) || over(a);
+    }
+
+    /** 勘定 {@code a} が、再生成できる資源を持ったまま、使ってよい量を超えているか。 */
+    synchronized boolean over(ResourceAccount a) {
         for (int kind = 0; kind < 2; kind++) if (a.own[kind] > allowance(a, kind) && a.reclaimable(kind) > 0) return true;
         return false;
     }

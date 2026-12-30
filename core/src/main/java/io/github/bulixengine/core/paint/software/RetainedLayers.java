@@ -131,6 +131,15 @@ final class RetainedLayers {
         this.store = store != null ? store : new CpuLayerStore(this);
     }
 
+    /** 保ち方の設定を {@code from} と同じにする（大きさを変えた部品。保っていた画素は引き継がない）。 */
+    void settings(RetainedLayers from) {
+        enabled = from.enabled;
+        windows = from.windows;
+        byCost = from.byCost;
+        weights = from.weights;
+        if (store instanceof CpuLayerStore cpu && from.store instanceof CpuLayerStore was) cpu.squash(was.squash());
+    }
+
     /** 今保っている層の鍵の列（試験。スクロールの中身の層の鍵は負。保っていなければ空）。 */
     int[] heldKeys() { return shape == null ? new int[0] : shape.keys().clone(); }
 

@@ -63,17 +63,17 @@ final class VkFrame implements GpuFrame {
         VkScissor sc = new VkScissor(vk, dev.stack(), scissor, t.uw, t.uh); // 使う範囲の大きさの描画先として（M9-2H。範囲は上端の原点の側）
         boolean fullTargetClear = load == LoadOp.CLEAR && sc.coversAll(t.uw, t.uh);
 
-        cmds.barrier(cmd, t.image, VK_IMAGE_ASPECT_COLOR_BIT, t.layout, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+        cmds.barrier(cmd, t.image, VK_IMAGE_ASPECT_COLOR_BIT, t.layout(), VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                 VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
                 VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
                 VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
                 VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
-        t.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-        if (dt != null && dt.layout != VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL) {
-            cmds.barrier(cmd, dt.image, VkCommands.depthAspectMask(dt.vkFormat), dt.layout, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+        t.layout(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+        if (dt != null && dt.layout() != VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL) {
+            cmds.barrier(cmd, dt.image, VkCommands.depthAspectMask(dt.vkFormat), dt.layout(), VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
                     VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
                     0, VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT);
-            dt.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+            dt.layout(VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
         }
 
         LoadOp rpLoad = fullTargetClear ? LoadOp.CLEAR : LoadOp.LOAD;
@@ -125,7 +125,7 @@ final class VkFrame implements GpuFrame {
         VkMappedBuffer arena = dev.uploadArena(seg);
         arena.map.put(srcOff, pixels, pixels.position(), bytes);
 
-        cmds.barrier(cmd, t.image, VK_IMAGE_ASPECT_COLOR_BIT, t.layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+        cmds.barrier(cmd, t.image, VK_IMAGE_ASPECT_COLOR_BIT, t.layout(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                 VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
                 VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_WRITE_BIT);
         try (VkStack s = dev.stack().push()) {
@@ -136,7 +136,7 @@ final class VkFrame implements GpuFrame {
         cmds.barrier(cmd, t.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                 VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
                 VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_TRANSFER_READ_BIT);
-        t.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        t.layout(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     }
 
     @Override
@@ -150,10 +150,10 @@ final class VkFrame implements GpuFrame {
         GpuTexture.checkRegion(d, region[0], region[1], region[2], region[3]);
         if (region[2] == 0 || region[3] == 0) return;
 
-        cmds.barrier(cmd, s.image, VK_IMAGE_ASPECT_COLOR_BIT, s.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+        cmds.barrier(cmd, s.image, VK_IMAGE_ASPECT_COLOR_BIT, s.layout(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                 VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
                 VK_ACCESS_MEMORY_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_TRANSFER_READ_BIT);
-        cmds.barrier(cmd, d.image, VK_IMAGE_ASPECT_COLOR_BIT, d.layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+        cmds.barrier(cmd, d.image, VK_IMAGE_ASPECT_COLOR_BIT, d.layout(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                 VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
                 VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_WRITE_BIT);
         try (VkStack st = dev.stack().push()) {
@@ -174,16 +174,16 @@ final class VkFrame implements GpuFrame {
             cmds.barrier(cmd, s.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                     VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
                     VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
-            s.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+            s.layout(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
         } else {
             cmds.barrier(cmd, s.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                     VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_SHADER_READ_BIT);
-            s.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+            s.layout(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         }
         cmds.barrier(cmd, d.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                 VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
                 VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_TRANSFER_READ_BIT);
-        d.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        d.layout(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     }
 
     @Override
@@ -198,7 +198,7 @@ final class VkFrame implements GpuFrame {
         if (bytes == 0) return;
 
         VkMappedBuffer rb = dev.ensureReadbackCapacity(bytes);
-        cmds.barrier(cmd, s.image, VK_IMAGE_ASPECT_COLOR_BIT, s.layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+        cmds.barrier(cmd, s.image, VK_IMAGE_ASPECT_COLOR_BIT, s.layout(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                 VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
                 VK_ACCESS_MEMORY_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_TRANSFER_READ_BIT);
         try (VkStack st = dev.stack().push()) {
@@ -207,7 +207,7 @@ final class VkFrame implements GpuFrame {
         }
         cmds.barrier(cmd, s.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                 VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_SHADER_READ_BIT);
-        s.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        s.layout(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 
         // ここまでのコマンドを提出して完了を待ち、同フレームで後続命令を続けられるよう再開する
         recording = false;

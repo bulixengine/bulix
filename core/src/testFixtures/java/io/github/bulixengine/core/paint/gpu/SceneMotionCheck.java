@@ -225,7 +225,7 @@ public final class SceneMotionCheck {
         var mx = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
         long thread = Thread.currentThread().threadId();
         long[] cold = {Long.MAX_VALUE, Long.MAX_VALUE}, warm = new long[2];
-        try (Scene3DRenderer renderer = new Scene3DRenderer(dev)) {
+        try (Scene3DRenderer renderer = new Scene3DRenderer(GpuPipelines.alone(dev))) {
             ViewportSnapshot[] worlds = {chunks(2), chunks(82)};
             for (int k = 0; k < 2; k++) {
                 for (int i = 0; i < 20; i++) { // 最小の値: クラスの読み込みなど 1 度きりの確保を除く

@@ -77,7 +77,8 @@ public final class SceneRasterizer {
     final GlyphCache glyphCache;
     final ItemClips clips;
     final SceneWalker walker;
-    private final boolean cullOffscreen;
+    private final Switches switches;
+    private final int cssW, cssH;
     final boolean fastSolid;
     private int clearColor;
 
@@ -123,23 +124,36 @@ public final class SceneRasterizer {
      * 範囲の簿記は置き場に依らず同じ（{@link RetainedLayers}）。
      */
     public SceneRasterizer(int cssW, int cssH, float dpr, PaintResources resources, Switches switches, LayerStore layers) {
-        this(cssW, cssH, dpr, resources, switches, layers, null);
+        this(cssW, cssH, dpr, resources, switches, layers, new GlyphCache());
     }
 
     /**
-     * 同上。描画器が大きさを変えて作り直すときは前の部品 {@code prior} の字形の記憶を引き継ぐ（字形を作り直さず、字形の画像の同一性で引く
-     * GPU の字形のアトラスに同じ字形を積み増さない。M9-2J の長時間試験で見つけた。{@code GpuAtlasResizeTest}）。
+     * 大きさだけを変えた部品（{@code RenderBackend#resize}）: 描き方の設定と塗りの色、字形の記憶を引き継ぐ（字形を作り直さず、字形の画像の同一性で引く
+     * GPU の字形のアトラスに同じ字形を積み増さない。M9-2J の長時間試験で見つけた。{@code GpuAtlasResizeTest}）。CPU の保つ層の置き場は新しくする。
      */
-    public SceneRasterizer(int cssW, int cssH, float dpr, PaintResources resources, Switches switches, LayerStore layers, SceneRasterizer prior) {
+    public SceneRasterizer resized(int cssW, int cssH, float dpr) {
+        SceneRasterizer next = new SceneRasterizer(cssW, cssH, dpr, resources, switches, retained.store instanceof CpuLayerStore ? null : retained.store, glyphCache);
+        next.clearColor = clearColor;
+        next.frameDamage.partialRepaint(frameDamage.partialRepaint());
+        next.retained.settings(retained);
+        return next;
+    }
+
+    /** 同じ大きさで、画素を何も持たない部品（見せていないビューが返す）。 */
+    public SceneRasterizer emptied() { return resized(cssW, cssH, dpr); }
+
+    private SceneRasterizer(int cssW, int cssH, float dpr, PaintResources resources, Switches switches, LayerStore layers, GlyphCache glyphs) {
         if (!(dpr > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
-        this.glyphCache = prior != null ? prior.glyphCache : new GlyphCache();
+        this.glyphCache = glyphs;
+        this.switches = switches;
+        this.cssW = cssW;
+        this.cssH = cssH;
         this.resources = java.util.Objects.requireNonNull(resources, "resources");
         this.worlds = new SceneWorlds(resources);
         this.walker = new SceneWalker();
         this.dpr = dpr;
         this.frame = Matrix2D.scale(dpr, dpr);
         this.screen = this.raster = new CpuRaster(Math.max(1, Math.round(cssW * dpr)), Math.max(1, Math.round(cssH * dpr)));
-        this.cullOffscreen = switches.cullOffscreen();
         this.fastSolid = switches.fastSolid();
         this.clips = new ItemClips(raster, frame, switches.shareClips());
         this.queue = new StripQueue(pool::release, switches.strips(), raster.probe);
@@ -498,7 +512,7 @@ public final class SceneRasterizer {
         AnimatedValues anim = item.anim();
         Clip clip = clips.build(el, anim);
         if (clip.empty()) return;
-        if (cullOffscreen && outsideClip(el, res.pose(), clip)) {
+        if (switches.cullOffscreen() && outsideClip(el, res.pose(), clip)) {
             culledItems++;
             return;
         }

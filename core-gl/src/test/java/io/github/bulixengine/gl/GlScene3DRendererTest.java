@@ -1,5 +1,6 @@
 package io.github.bulixengine.gl;
 
+import io.github.bulixengine.core.paint.gpu.GpuPipelines;
 import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 import io.github.bulixengine.core.scene3d.ViewportState;
 import io.github.bulixengine.common.host.TestScenes;
@@ -88,8 +89,8 @@ class GlScene3DRendererTest {
 
         try (GlDevice persistentDev = new GlDevice(LwjglGlApi.current(), true, 3);
              GlDevice subDataDev = new GlDevice(LwjglGlApi.current(), false, 1);
-             Scene3DRenderer persistentRenderer = new Scene3DRenderer(persistentDev);
-             Scene3DRenderer subDataRenderer = new Scene3DRenderer(subDataDev)) {
+             Scene3DRenderer persistentRenderer = new Scene3DRenderer(GpuPipelines.alone(persistentDev));
+             Scene3DRenderer subDataRenderer = new Scene3DRenderer(GpuPipelines.alone(subDataDev))) {
             GpuTexture tex1 = persistentRenderer.render(view.snapshot(), 256, 256);
             assertNotNull(tex1);
             assertTrue(persistentDev.nativeHandle(tex1) > 0);
@@ -121,7 +122,7 @@ class GlScene3DRendererTest {
         var mx = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
         long thread = Thread.currentThread().threadId();
         long[] cold = {Long.MAX_VALUE, Long.MAX_VALUE}, warm = new long[2];
-        try (GlDevice dev = new GlDevice(LwjglGlApi.current(), true, 3); Scene3DRenderer renderer = new Scene3DRenderer(dev)) {
+        try (GlDevice dev = new GlDevice(LwjglGlApi.current(), true, 3); Scene3DRenderer renderer = new Scene3DRenderer(GpuPipelines.alone(dev))) {
             ViewportSnapshot[] worlds = {Scene3DSamples.parity().snapshot(), SceneMotionCheck.shadows(true, 2f, 6, true).snapshot()};
             for (int k = 0; k < 2; k++) {
                 for (int i = 0; i < 20; i++) { // 最小の値: クラスの読み込みなど 1 度きりの確保を除く
@@ -187,7 +188,7 @@ class GlScene3DRendererTest {
         world.arena().setMaterial(frontCenter, greenBottom.materialId());
 
         try (GlDevice dev = new GlDevice(LwjglGlApi.current());
-             Scene3DRenderer renderer = new Scene3DRenderer(dev)) {
+             Scene3DRenderer renderer = new Scene3DRenderer(GpuPipelines.alone(dev))) {
             GpuTexture tex = renderer.render(view.snapshot(), 128, 128);
             assertEquals(1, renderer.fboReallocations());
 

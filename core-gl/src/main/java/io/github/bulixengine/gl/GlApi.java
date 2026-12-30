@@ -19,6 +19,9 @@ public interface GlApi {
     /** 拡張 {@code name}（例 {@code GL_ARB_buffer_storage}）があるか。 */
     boolean extension(String name);
 
+    /** ドライバの名乗り（{@code GL_RENDERER} など。無ければ null か空）。 */
+    String glGetString(int name);
+
     // ---- 状態
 
     void glEnable(int cap);

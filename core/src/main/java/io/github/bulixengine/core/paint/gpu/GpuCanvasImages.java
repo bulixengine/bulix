@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.paint.gpu;
 
-import io.github.bulixengine.core.paint.budget.ResourcePool;
 import io.github.bulixengine.core.raster.ImageContent;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.platform.OwnedResources;
@@ -51,9 +50,8 @@ final class GpuCanvasImages {
     private final GpuRenderBackend gpu;
     /** この描画器だけのテクスチャの持ち主。 */
     private final OwnedTextures own;
-    /** 名前のある中身の置き場。エンジンのビューは {@link #share} で分け合う。窓と、エンジンの無い描画器は自分だけで持つ（{@link #alone}）。 */
-    private GpuImages shared = GpuImages.of(ResourcePool.unlimited());
-    private boolean alone = true;
+    /** 名前のある中身の置き場（{@link GpuShared#images}）。 */
+    private final GpuImages shared;
     private final Map<Object, Entry> images = new HashMap<>();
     private long ownBytes;
     private long frame;
@@ -61,18 +59,11 @@ final class GpuCanvasImages {
     GpuCanvasImages(GpuRenderBackend gpu) {
         this.gpu = gpu;
         this.own = new OwnedTextures(gpu.device);
-    }
-
-    /** 分け合う置き場を決める（開いているテクスチャは先に閉じる。面の文脈の中で呼ぶ）。 */
-    void share(GpuImages all) {
-        if (all == shared) return;
-        releaseAll();
-        shared = all;
-        alone = false;
+        this.shared = gpu.shared.images();
     }
 
     /** この描画器だけのテクスチャのバイト（分け合う分は置き場が 1 度だけ数える）。 */
-    long ownBytes() { return ownBytes + (alone ? shared.bytes() : 0L); }
+    long ownBytes() { return ownBytes + (gpu.shared.own() ? shared.bytes() : 0L); }
 
     /** フレームの頭: もう要らないテクスチャを手放す。 */
     void beginFrame() {
@@ -94,7 +85,7 @@ final class GpuCanvasImages {
      */
     private boolean idle(Entry e) {
         ImageContent c = e.content();
-        if (c == null) return frame - e.lastUse > GpuWorkLayers.IDLE_FRAMES;
+        if (c == null) return frame - e.lastUse > GpuLayerPool.IDLE_ROUNDS;
         return !c.shown() || c.isPart() && frame - e.lastUse > OWN_IDLE_FRAMES;
     }
 
@@ -124,6 +115,12 @@ final class GpuCanvasImages {
         }
         ownBytes -= e.bytes();
         own.release(e.texture);
+    }
+
+    /** 分け合う中身を、閉じずに手放す（{@link GpuImages#forget}）。 */
+    void forget() {
+        for (Entry e : images.values()) if (e.content() != null) shared.forget(gpu.device, e.content(), e.texture);
+        images.clear();
     }
 
     /** 全て手放す（フレームを描き終えられなかった・閉じる）。1 つの失敗で残りを止めない。 */
@@ -168,7 +165,7 @@ final class GpuCanvasImages {
     private ByteBuffer rgba(Pixmap pm) {
         int[] src = pm.pixels();
         int bytes = pm.width() * pm.height() * 4;
-        ByteBuffer buf = gpu.uploadRgba(bytes);
+        ByteBuffer buf = gpu.pixels.upload(bytes);
         IntBuffer ib = buf.asIntBuffer();
         for (int p : src) ib.put(Integer.rotateLeft(p, 8));
         return buf.limit(bytes).position(0);

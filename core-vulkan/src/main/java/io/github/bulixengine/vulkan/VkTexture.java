@@ -18,7 +18,8 @@ import java.util.function.Supplier;
 
 /**
  * {@link VkDevice} のテクスチャ（{@code VkImage}・メモリ・ビューと、描画先にしたときのフレームバッファ）。計画書 §3.8 M6c ⑤ で
- * {@link VkDevice} の内側の型から分けた。配置（{@link #layout}）はデバイスがコマンドを書くたびに追う。
+ * {@link VkDevice} の内側の型から分けた。画像の実体と今の配置は {@link VkSharedImage} が
+ * 持ち、ほかの装置と分け合うことがある（M9-12）。
  */
 final class VkTexture implements GpuTexture {
     private final OwnedResources names = new OwnedResources();
@@ -33,11 +34,10 @@ final class VkTexture implements GpuTexture {
     final FilterMode filter;
     final long image;
     final long imageView;
-    int layout = VK_IMAGE_LAYOUT_UNDEFINED;
-    /** 分け合う画像を読む物なら、その画像（M9-7）。 */
+    /** 画像の実体（ホストの画像なら null）。 */
     private final VkSharedImage shared;
-    /** 読むだけの物か（分け合う画像とホストの画像。配置は {@code SHADER_READ_ONLY_OPTIMAL} のまま）。 */
-    private final boolean fixed;
+    /** 配置を最後に移した記録の番号（{@link VkDevice#recording}。まだなら -1）。 */
+    private long movedIn = -1L;
     /** 使う範囲（M9-2H。{@link GpuTexture#use}。上端の原点の側に置く）。 */
     int uw, uh;
     private long fboNoDepth;
@@ -47,70 +47,30 @@ final class VkTexture implements GpuTexture {
     boolean closed;
     private final VkDevice dev;
 
-    VkTexture(VkDevice dev, long uid, int w, int h, TextureFormat format, int samples, boolean renderTarget, FilterMode filter, int levels) {
-        VkContext ctx = dev.context();
-        this.dev = dev;
-        this.uid = uid;
-        this.w = this.uw = w;
-        this.h = this.uh = h;
-        this.format = format;
-        this.vkFormat = VkPipelines.vkFormat(format, ctx.depthFormat);
-        this.samples = samples;
-        this.levels = levels;
-        this.renderTarget = renderTarget;
-        this.filter = filter;
-        this.shared = null;
-        this.fixed = false;
-
-        int usage;
-        int aspect;
-        if (format == TextureFormat.DEPTH24) {
-            usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
-            aspect = VK_IMAGE_ASPECT_DEPTH_BIT;
-        } else if (samples > 1) {
-            usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
-            aspect = VK_IMAGE_ASPECT_COLOR_BIT;
-        } else {
-            usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-            if (renderTarget) usage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
-            aspect = VK_IMAGE_ASPECT_COLOR_BIT;
-        }
-
-        try {
-            this.image = image(ctx, dev.stack(), names, () -> ctx, w, h, vkFormat, samples, usage, levels);
-            this.imageView = view(ctx, dev.stack(), names, () -> ctx, image, vkFormat, aspect, levels);
-        } catch (RuntimeException | Error e) {
-            names.closeAfter(e);
-            throw e;
-        }
-        dev.made(this, names);
-    }
-
-    /** 分け合う画像 {@code of} を読む物（閉じると、GPU が読み終えた後に使い終えたと知らせる。M9-7）。 */
+    /** 実体 {@code of} を使う物（閉じると、GPU が使い終えた後に、使い終えたと知らせる。M9-7）。 */
     VkTexture(VkDevice dev, long uid, VkSharedImage of) {
-        this(dev, uid, of.w, of.h, of.format, of.vkFormat, of.filter, of, of.image);
+        this(dev, uid, of.w, of.h, of.format, of.vkFormat, of.samples, of.levels, of.renderTarget, of.filter, of, of.image);
     }
 
     /** ホストの {@code VkImage}（{@link io.github.bulixengine.platform.gpu.GpuDevice#wrapExternal} の約束）を読む物。壊すのは自分の見方だけ。 */
     VkTexture(VkDevice dev, long uid, long image, int w, int h) {
-        this(dev, uid, w, h, TextureFormat.RGBA8, VkPipelines.vkFormat(TextureFormat.RGBA8, 0), FilterMode.LINEAR, null, image);
+        this(dev, uid, w, h, TextureFormat.RGBA8, VkPipelines.vkFormat(TextureFormat.RGBA8, 0), 1, 1, false, FilterMode.LINEAR, null, image);
     }
 
-    private VkTexture(VkDevice dev, long uid, int w, int h, TextureFormat format, int vkFormat, FilterMode filter, VkSharedImage shared, long image) {
+    private VkTexture(VkDevice dev, long uid, int w, int h, TextureFormat format, int vkFormat, int samples, int levels, boolean renderTarget,
+                      FilterMode filter, VkSharedImage shared, long image) {
         this.dev = dev;
         this.uid = uid;
         this.w = this.uw = w;
         this.h = this.uh = h;
         this.format = format;
         this.vkFormat = vkFormat;
-        this.samples = 1;
-        this.levels = 1;
-        this.renderTarget = false;
+        this.samples = samples;
+        this.levels = levels;
+        this.renderTarget = renderTarget;
         this.filter = filter;
         this.shared = shared;
-        this.fixed = true;
         this.image = image;
-        this.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
         VkContext ctx = dev.context();
         if (shared != null) {
             this.imageView = shared.view;
@@ -118,18 +78,34 @@ final class VkTexture implements GpuTexture {
         } else {
             this.imageView = view(ctx, dev.stack(), names, () -> ctx, image, vkFormat, VK_IMAGE_ASPECT_COLOR_BIT, 1);
         }
-        dev.made(names); // 配置を移さないので、作ったばかりのテクスチャの列には入れない
+        if (fixed()) dev.made(names); // 配置を移さないので、作ったばかりのテクスチャの列には入れない
+        else dev.made(this, names);
     }
+
+    /** 読むだけの物か（画像とホストの物。配置は {@code SHADER_READ_ONLY_OPTIMAL} のまま）。 */
+    private boolean fixed() { return shared == null || shared.fixed; }
+
+    int layout() { return fixed() ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : shared.layout; }
+
+    /** 記録中の命令が、配置を {@code layout} へ移した。 */
+    void layout(int layout) {
+        if (fixed()) return;
+        shared.layout = layout;
+        movedIn = dev.recording();
+    }
+
+    /** 配置を記録 {@code recording} の中で移したか。 */
+    boolean movedIn(long recording) { return movedIn == recording; }
 
     /** 描画先・送り先にするテクスチャか確かめる（画像とホストの物は読むだけ）。 */
     VkTexture writable() {
-        if (fixed) throw new IllegalArgumentException("書き換えない画像・ホストのテクスチャへは描けない");
+        if (fixed()) throw new IllegalArgumentException("書き換えない画像・ホストのテクスチャへは描けない");
         return this;
     }
 
-    /** 分け合う画像（{@link VkDevice#createImage}。そうでなければ投げる）。 */
-    VkSharedImage shared() {
-        if (shared == null) throw new IllegalArgumentException("createImage で作った画像でない");
+    /** ほかの装置と分け合う実体（{@link VkDevice#shareTexture}。分け合えない物なら投げる）。 */
+    VkSharedImage sharable() {
+        if (shared == null || !shared.sharable()) throw new IllegalArgumentException("分け合えないテクスチャ（createImage の画像か、1 サンプルの色の描画先だけ）");
         return shared;
     }
 

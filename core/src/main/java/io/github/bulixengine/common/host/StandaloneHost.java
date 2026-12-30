@@ -757,12 +757,12 @@ public final class StandaloneHost implements AutoCloseable {
         return drawing.document();
     }
 
-    /** ビューの描画器を作り直した（描画の側）: 前に描いたものを忘れ、同じフレームでも次の描画で全面を描く。 */
+    /** ビューの描画器の大きさを変えた（描画の側）: 前に描いたものを忘れ、同じフレームでも次の描画で全面を描く。 */
     void targetReplaced() {
         drawing.targetReplaced();
     }
 
-    /** 追加の出力が増えた・減った・作り直された（描画の側）。 */
+    /** 追加の出力が増えた・減った・大きさが変わった（描画の側）。 */
     void targetsChanged() {
         drawing.targetsChanged();
     }

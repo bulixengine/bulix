@@ -132,7 +132,7 @@ final class DrawSide {
     }
 
     /**
-     * フレーム {@code f}（読めるよう確保済み）を {@code target}（null ならビューの描画器）へ描く。前に描いたものと同じ見た目で、{@code force} でも
+     * フレーム {@code f}（読めるよう確保済み）を {@code target}（null ならビューの描画器）へ描く。前に描いたものと同じ見た目が描画先に残っていて、{@code force} でも
      * 外の事情の描き直しでもなければ描かずに null。
      */
     @Nullable
@@ -144,7 +144,7 @@ final class DrawSide {
         double at = Math.max(nowMs, f.nowMs());
         if (f != to.frame) see(f);
         HostMedia.pump(images.web); // 画面の外の動画も音を流す（描く拍ごと。描き直さない拍も。7H-7D）
-        if (!force && !again && to.shows(f, at, exclude, motion)) {
+        if (!force && !again && backend.holdsPicture() && to.shows(f, at, exclude, motion)) {
             drawn.note(to, ui.committedFrame());
             return null;
         }
@@ -171,13 +171,13 @@ final class DrawSide {
         if (motion.see(f)) HostMedia.retain(images.web, f);
     }
 
-    /** ビューの描画器を作り直した: 前に描いたものを忘れ、同じフレームでも次の描画で全面を描く。 */
+    /** ビューの描画器の大きさを変えた: 前に描いたものを忘れ、同じフレームでも次の描画で全面を描く。 */
     void targetReplaced() {
         main.reset();
         drawn.forget();
     }
 
-    /** 描画先が増えた・減った・作り直された。 */
+    /** 描画先が増えた・減った・大きさが変わった。 */
     void targetsChanged() {
         drawn.forget();
     }

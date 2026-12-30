@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 
 /**
  * 書き換えない画像の GPU のテクスチャの置き場（M9-7。計画書 §2.3・§2.4）。エンジンが 1 つ持ち、同じ装置の組（{@link GpuDevice#shareGroup}）の上の
- * 描画器は、同じ中身（{@link ImageContent}）を 1 度だけ送って 1 枚だけ持つ。描画器はそれぞれ、自分の装置で読む物（{@link GpuDevice#shareImage}）を
+ * 描画器は、同じ中身（{@link ImageContent}）を 1 度だけ送って 1 枚だけ持つ。描画器はそれぞれ、自分の装置で読む物（{@link GpuDevice#shareTexture}）を
  * 開いて閉じる。GPU の画像が壊れるのは、最後の描画器が閉じて、それぞれの装置が読み終えた後。
  *
  * <p>何枚を持つかは数でなくバイトで決める: 今描いていない分は、合計が上限（{@link #KEEP_BYTES} と予算の残りの小さいほう）を超えたら描画器が古い順に
@@ -59,7 +59,7 @@ public final class GpuImages implements AutoCloseable {
         Key key = new Key(device.shareGroup(), content);
         Shared s = images.get(key);
         if (s != null) {
-            GpuTexture t = device.shareImage(s.open().get(0));
+            GpuTexture t = device.shareTexture(s.open().get(0));
             s.open().add(t);
             return t;
         }
@@ -75,13 +75,18 @@ public final class GpuImages implements AutoCloseable {
 
     /** {@link #open} で開いたテクスチャを閉じる。 */
     synchronized void close(GpuDevice device, ImageContent content, GpuTexture texture) {
+        forget(device, content, texture);
+        texture.close();
+    }
+
+    /** 閉じずに一覧から外す（装置の文脈へもう入れない: 物は文脈と一緒に消えるので、ほかの描画器はこれを読んで開かない）。 */
+    synchronized void forget(GpuDevice device, ImageContent content, GpuTexture texture) {
         Key key = new Key(device.shareGroup(), content);
         Shared s = images.get(key);
         if (s != null && s.open().remove(texture) && s.open().isEmpty()) {
             images.remove(key);
             hold(-s.bytes());
         }
-        texture.close();
     }
 
     private void hold(long more) {

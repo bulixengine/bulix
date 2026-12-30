@@ -13,6 +13,9 @@ import java.nio.ByteOrder;
  */
 public final class FaultyGpuDevice implements GpuDevice, GpuSurface {
     private final Faults faults;
+    private final Object group;
+    /** この装置が作った物（面の文脈ごと消えたら、これだけが無くなる）。 */
+    private final java.util.List<String> made = new java.util.ArrayList<>();
     private final GpuCaps caps = new GpuCaps(true, false, false, false, 16384, true, 4);
     private boolean inFrame;
     private int entered;
@@ -22,7 +25,19 @@ public final class FaultyGpuDevice implements GpuDevice, GpuSurface {
     public int surfaceCloses;
 
     public FaultyGpuDevice(Faults faults) {
+        this(faults, new Object());
+    }
+
+    /** 組 {@code group} の装置（同じ組の装置は、テクスチャとシェーダーを分け合える）。 */
+    public FaultyGpuDevice(Faults faults, Object group) {
         this.faults = faults;
+        this.group = group;
+    }
+
+    private int make(String kind) {
+        int id = faults.make(kind);
+        made.add(kind + ":" + id);
+        return id;
     }
 
     /** フレームが閉じ、面の文脈から出ていることを確かめる。 */
@@ -47,7 +62,7 @@ public final class FaultyGpuDevice implements GpuDevice, GpuSurface {
     /** 面と装置を閉じる（どちらも同じ物なので、面として閉じた回数だけを数える）。 */
     @Override
     public void close() {
-        if (lost) faults.allGone();
+        if (lost) faults.gone(made);
         faults.step("面を閉じる", false, () -> surfaceCloses++);
     }
 
@@ -55,20 +70,28 @@ public final class FaultyGpuDevice implements GpuDevice, GpuSurface {
 
     @Override public GpuCaps caps() { return caps; }
     @Override public int framesInFlight() { return 1; }
+    @Override public Object shareGroup() { return group; }
     @Override public long nativeHandle(GpuTexture texture) { return ((Texture) texture).id; }
     @Override public GpuBuffer createBuffer(BufferDesc desc) { return createBuffer(desc, ByteBuffer.allocateDirect((int) desc.size()).order(ByteOrder.nativeOrder())); }
-    @Override public GpuBuffer createBuffer(BufferDesc desc, ByteBuffer memory) { return new Buffer(faults.make("Buffer"), desc, memory); }
-    @Override public GpuTexture createTexture(TextureDesc desc) { return new Texture(faults.make("Texture"), desc.width(), desc.height(), desc.format(), desc.samples(), true); }
-    @Override public GpuTexture shareImage(GpuTexture image) {
-        Texture of = ((Texture) image).read();
-        return new Texture(faults.make("Texture"), of.pw, of.ph, of.format, 1, false);
+    @Override public GpuBuffer createBuffer(BufferDesc desc, ByteBuffer memory) { return new Buffer(make("Buffer"), desc, memory); }
+    @Override public GpuTexture createTexture(TextureDesc desc) { return new Texture(make("Texture"), desc.width(), desc.height(), desc.format(), desc.samples(), true); }
+    @Override public GpuTexture shareTexture(GpuTexture texture) {
+        Texture of = ((Texture) texture).write();
+        Texture t = new Texture(make("Texture"), of.pw, of.ph, of.format, 1, false);
+        t.filled = of.filled;
+        return t;
     }
     @Override public GpuTexture createImage(TextureDesc desc, ByteBuffer pixels) {
         if (!inFrame) faults.misuse("フレームの外で画像を作った");
-        return new Texture(faults.make("Texture"), desc.width(), desc.height(), desc.format(), 1, false);
+        return new Texture(make("Texture"), desc.width(), desc.height(), desc.format(), 1, false);
     }
-    @Override public GpuTexture wrapExternal(long handle, int w, int h) { return new Texture(faults.make("Texture"), w, h, TextureFormat.RGBA8, 1, false); }
-    @Override public GpuPipeline createPipeline(PipelineDesc desc) { return new Pipeline(faults.make("Pipeline"), desc); }
+    @Override public GpuTexture wrapExternal(long handle, int w, int h) { return new Texture(make("Texture"), w, h, TextureFormat.RGBA8, 1, false); }
+    @Override public GpuPipeline createPipeline(PipelineDesc desc) { return new Pipeline(make("Pipeline"), desc); }
+    @Override public GpuPipeline sharePipeline(PipelineDesc desc, GpuPipeline of) {
+        GpuPipeline.checkSharable(desc, of);
+        if (!faults.alive("Pipeline", ((Pipeline) of).id)) faults.misuse("閉じた描く口を分け合った: " + desc.shader().id());
+        return createPipeline(desc);
+    }
 
     @Override
     public GpuFrame beginFrame() {
@@ -111,8 +134,8 @@ public final class FaultyGpuDevice implements GpuDevice, GpuSurface {
         final int id, pw, ph, samples;
         final TextureFormat format;
         int w, h;
-        /** 中身が決まっているか（消した・書いた・ホストの物）。 */
-        boolean filled;
+        /** 中身が決まっているか（消した・書いた・ホストの物。分け合う物どうしで 1 つ）。 */
+        boolean[] filled;
 
         Texture(int id, int w, int h, TextureFormat format, int samples, boolean blank) {
             this.id = id;
@@ -120,7 +143,7 @@ public final class FaultyGpuDevice implements GpuDevice, GpuSurface {
             this.ph = this.h = h;
             this.format = format;
             this.samples = samples;
-            this.filled = !blank;
+            this.filled = new boolean[] {!blank};
         }
 
         Texture write() {
@@ -130,7 +153,7 @@ public final class FaultyGpuDevice implements GpuDevice, GpuSurface {
 
         Texture read() {
             if (!faults.alive("Texture", id)) faults.misuse("閉じたテクスチャを読んだ: " + id);
-            if (!filled && format != TextureFormat.R8) faults.misuse("書いていないテクスチャを読んだ: " + id + " " + format + " " + pw + "x" + ph);
+            if (!filled[0] && format != TextureFormat.R8) faults.misuse("書いていないテクスチャを読んだ: " + id + " " + format + " " + pw + "x" + ph);
             return this;
         }
 
@@ -162,7 +185,7 @@ public final class FaultyGpuDevice implements GpuDevice, GpuSurface {
             Texture t = ((Texture) color).write();
             if (depth != null) ((Texture) depth).write();
             faults.step("beginPass", true, () -> passOpen = true);
-            if (load == LoadOp.CLEAR) t.filled = true;
+            if (load == LoadOp.CLEAR) t.filled[0] = true;
             else t.read();
             return new Pass();
         }
@@ -171,14 +194,14 @@ public final class FaultyGpuDevice implements GpuDevice, GpuSurface {
         public void upload(GpuTexture dst, int level, int x, int y, int w, int h, ByteBuffer pixels) {
             live();
             Texture t = ((Texture) dst).write();
-            faults.step("upload", true, () -> t.filled = true);
+            faults.step("upload", true, () -> t.filled[0] = true);
         }
 
         @Override
         public void copy(GpuTexture src, GpuTexture dst, int[] region) {
             live();
             Texture s = ((Texture) src).read(), t = ((Texture) dst).write();
-            faults.step("copy", true, () -> t.filled = s.filled);
+            faults.step("copy", true, () -> t.filled[0] = s.filled[0]);
         }
 
         @Override

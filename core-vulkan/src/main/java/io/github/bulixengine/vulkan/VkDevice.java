@@ -17,7 +17,6 @@ import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.platform.gpu.PipelineDesc;
 import io.github.bulixengine.platform.gpu.TextureDesc;
 import io.github.bulixengine.platform.gpu.TextureFormat;
-import io.github.bulixengine.platform.gpu.ShaderProgram;
 import io.github.bulixengine.vulkan.VkStructs.*;
 import java.lang.foreign.MemorySegment;
 import java.nio.ByteBuffer;
@@ -253,7 +252,7 @@ public final class VkDevice implements GpuDevice {
         }
         int samples = desc.samples() <= 1 ? 1 : Math.min(desc.samples(), caps.maxSamples());
         if (samples > 1 && !desc.renderTarget()) throw new IllegalArgumentException("MSAA texture must be a renderTarget: " + desc);
-        return new VkTexture(this, nextUid++, desc.width(), desc.height(), desc.format(), samples, desc.renderTarget(), desc.filter(), desc.mipLevels());
+        return new VkTexture(this, nextUid++, new VkSharedImage(ctx, stack, desc, samples, false));
     }
 
     @Override
@@ -275,14 +274,14 @@ public final class VkDevice implements GpuDevice {
     }
 
     @Override
-    public GpuTexture shareImage(GpuTexture image) {
+    public GpuTexture shareTexture(GpuTexture texture) {
         if (closed) throw new IllegalStateException("closed");
-        VkSharedImage of = ((VkTexture) image).shared();
+        VkSharedImage of = ((VkTexture) texture).sharable();
         of.share();
         return new VkTexture(this, nextUid++, of);
     }
 
-    /** 同じ {@code VkDevice} とキューの上の装置の組（1 つのキューなので、先に出した中身を後の提出が読める）。 */
+    /** 同じ {@code VkDevice} とキューの上の装置の組（1 つのキューなので、先に出した中身を後の提出が読める。プログラムも分け合う）。 */
     private record ShareGroup(long device, long queue) {}
 
     @Override
@@ -293,7 +292,14 @@ public final class VkDevice implements GpuDevice {
     @Override
     public GpuPipeline createPipeline(PipelineDesc desc) {
         if (closed) throw new IllegalStateException("closed");
-        return new PipelineImpl(desc, desc.shader());
+        return new PipelineImpl(desc, pipelines.program(desc.shader(), desc.vertexLayout()));
+    }
+
+    @Override
+    public GpuPipeline sharePipeline(PipelineDesc desc, GpuPipeline of) {
+        if (closed) throw new IllegalStateException("closed");
+        GpuPipeline.checkSharable(desc, of);
+        return new PipelineImpl(desc, pipelines.share(((PipelineImpl) of).program));
     }
 
     @Override
@@ -343,12 +349,15 @@ public final class VkDevice implements GpuDevice {
         }
     }
 
-    /** 記録が実行されなかった: 画像の配置も中身も分からないので、次に使うときに中身を捨てて使える配置へ移す。 */
+    /** 今の記録の番号（出すたびに変わる）。 */
+    long recording() { return submitSeq; }
+
+    /** 記録が実行されなかった: その中で移した画像の配置も中身も分からないので、次に使うときに中身を捨てて使える配置へ移す。 */
     private void forgetRecorded(int seg) {
         timestampWritten[seg] = false;
-        pendingInits.clear();
         for (VkTexture t : allTextures) {
-            t.layout = VK_IMAGE_LAYOUT_UNDEFINED;
+            if (!t.movedIn(recording())) continue;
+            t.layout(VK_IMAGE_LAYOUT_UNDEFINED);
             pendingInits.add(t);
         }
     }
@@ -396,22 +405,22 @@ public final class VkDevice implements GpuDevice {
     void flushPendingInits(long cmd) {
         while (!pendingInits.isEmpty()) {
             VkTexture t = pendingInits.poll();
-            if (t.closed || t.layout != VK_IMAGE_LAYOUT_UNDEFINED) continue;
+            if (t.closed || t.layout() != VK_IMAGE_LAYOUT_UNDEFINED) continue;
             if (t.format == TextureFormat.DEPTH24) {
                 commands.barrier(cmd, t.image, VkCommands.depthAspectMask(t.vkFormat),
                         VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
                         VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
                         0, VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT);
-                t.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+                t.layout(VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
             } else if (t.samples > 1) {
                 commands.barrier(cmd, t.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                         VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
                         0, VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
-                t.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+                t.layout(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
             } else {
                 commands.barrier(cmd, t.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                         VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, VK_ACCESS_SHADER_READ_BIT);
-                t.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+                t.layout(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
             }
         }
     }
@@ -436,8 +445,14 @@ public final class VkDevice implements GpuDevice {
 
     /** GPU が使い終えた後に {@code release} を呼ぶ（今すぐ壊せるなら今）。壊す物は、それまで持ち主の一覧に残しておく。 */
     void retire(Runnable release) {
+        if (!inFrame) poll();
         if (completedSeq >= submitSeq && !inFrame) release.run();
         else retired.add(new Retired(inFrame ? submitSeq + 1 : submitSeq, release)); // 記録中のフレームも使うので、その提出の完了まで待つ
+    }
+
+    /** GPU がもう終えた提出を、待たずに数える（このビューが次に描くのを待たずに壊せる。ほかのビューが閉じた作業用の層など。M9-12）。 */
+    private void poll() {
+        for (int seg = 0; seg < ringSize; seg++) if (fenceSubmitted[seg] && commands.done(fences[seg])) awaitSegment(seg);
     }
 
     /** 使い終わった物を壊す（先に全て一覧から外す。1 つの失敗で残りを止めない）。 */
@@ -516,14 +531,14 @@ public final class VkDevice implements GpuDevice {
         return readbackStaging;
     }
 
-    /** パイプラインの記述と、それが使うシェーダー（実体は {@link VkPipelines} がデバイス破棄まで保持して共有する）。 */
+    /** パイプラインの記述と、それが使うプログラム（{@link VkPipelines} が、装置を閉じるまで使い続ける）。 */
     static final class PipelineImpl implements GpuPipeline {
         final PipelineDesc desc;
-        final ShaderProgram shader;
+        final VkProgram program;
 
-        PipelineImpl(PipelineDesc desc, ShaderProgram shader) {
+        PipelineImpl(PipelineDesc desc, VkProgram program) {
             this.desc = desc;
-            this.shader = shader;
+            this.program = program;
         }
 
         @Override public PipelineDesc desc() { return desc; }

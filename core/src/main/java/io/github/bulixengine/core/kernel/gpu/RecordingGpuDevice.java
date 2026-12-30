@@ -19,6 +19,7 @@ public final class RecordingGpuDevice implements GpuDevice {
         record CreateBuffer(long size, BufferUsage usage) implements Command { }
         record CreateTexture(int width, int height, TextureFormat format, boolean renderTarget) implements Command { }
         record CreatePipeline(String shaderId) implements Command { }
+        record SharePipeline(String shaderId) implements Command { }
         record BeginFrame(int frame) implements Command { }
         /** {@code scissor} は鋏の矩形の列（{@code {x, y, 幅, 高さ}} を 1 つ以上。全面なら描画先の大きさの 1 つ）。 */
         record BeginPass(int targetWidth, int targetHeight, LoadOp load, int clearArgb, int[] scissor) implements Command { }
@@ -113,7 +114,7 @@ public final class RecordingGpuDevice implements GpuDevice {
         return new Texture(desc.width(), desc.height(), desc.format(), 0, desc.samples(), desc.mipLevels(), desc.renderTarget(), true);
     }
 
-    /** 画像を分け合う組を決める（試験: 2 つの装置に同じ鍵を渡す）。 */
+    /** 物を分け合う組を決める（試験: 2 つの装置に同じ鍵を渡す）。 */
     public RecordingGpuDevice shareGroup(Object group) {
         this.group = group;
         return this;
@@ -136,13 +137,13 @@ public final class RecordingGpuDevice implements GpuDevice {
     }
 
     @Override
-    public GpuTexture shareImage(GpuTexture image) {
-        Texture of = (Texture) image;
+    public GpuTexture shareTexture(GpuTexture texture) {
+        Texture of = (Texture) texture;
         of.open();
-        if (!of.image) throw new IllegalArgumentException("createImage で作った画像でない");
+        if (!of.image && (!of.renderTarget || of.samples > 1 || of.format == TextureFormat.DEPTH24)) throw new IllegalArgumentException("分け合えないテクスチャ");
         liveTextures++;
         Texture t = new Texture(of);
-        t.image = true;
+        t.image = of.image;
         return t;
     }
 
@@ -154,6 +155,13 @@ public final class RecordingGpuDevice implements GpuDevice {
     @Override
     public GpuPipeline createPipeline(PipelineDesc desc) {
         log.add(new Command.CreatePipeline(desc.shader().id()));
+        return new Pipeline(desc);
+    }
+
+    @Override
+    public GpuPipeline sharePipeline(PipelineDesc desc, GpuPipeline of) {
+        GpuPipeline.checkSharable(desc, of);
+        log.add(new Command.SharePipeline(desc.shader().id()));
         return new Pipeline(desc);
     }
 
@@ -218,14 +226,14 @@ public final class RecordingGpuDevice implements GpuDevice {
         /** 書き換えない画像（{@link #createImage}）。 */
         boolean image;
 
-        /** 画像 {@code of} と同じ中身を見る物。 */
+        /** 画像か描画先 {@code of} と同じ中身を見る物。 */
         Texture(Texture of) {
             this.pw = this.w = of.pw;
             this.ph = this.h = of.ph;
             this.counted = true;
             this.samples = 1;
             this.levels = 1;
-            this.renderTarget = false;
+            this.renderTarget = of.renderTarget;
             this.format = of.format;
             this.handle = of.handle;
             this.pixels = of.pixels;

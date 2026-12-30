@@ -199,7 +199,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         var a = b.account();
         if (a == null) return;
         a.onPending(wake);
-        b.reclaim();
+        b.reclaim(!view.hidden());
     }
 
     /** ビューのフレームを描いて窓へ出す。描いたか。 */

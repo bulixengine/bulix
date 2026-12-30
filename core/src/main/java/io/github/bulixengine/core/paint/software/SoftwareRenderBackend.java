@@ -23,11 +23,11 @@ import java.util.List;
  * 前のフレームとのシーンの違いと走査器が決めた範囲だけを 64×64 タイルで塗り直す（{@link #partialRepaint}）。スレッドセーフではない。
  *
  * <p>画面の画素と保つ層の画素を面の予算の勘定（{@link #account}。M9-2J）へ知らせ、保つ層は予算の空きまでにする。予算が返すよう求めれば
- * 描く前（描かないフレームは {@link #reclaim}）に保つ層を捨てる（画面の絵はそのままで、次に保つフレームは全面）。
+ * 描く前（描かないフレームは {@link #reclaim}）に保つ層を捨てる（画面の絵はそのままで、次に保つフレームは全面。見せていないビューは画面の画素も）。
  */
 public final class SoftwareRenderBackend implements RenderBackend {
-    final SceneRasterizer raster;
-    final SceneWalker walker;
+    SceneRasterizer raster;
+    SceneWalker walker;
     private ResourceAccount account;
     private long seenCreated;
 
@@ -69,14 +69,26 @@ public final class SoftwareRenderBackend implements RenderBackend {
         report();
     }
 
-    /** 予算の求めがあれば、描かずに保つ層を捨てる（M9-2J。CPU の再生成できる資源は保つ層だけ）。 */
+    /** 予算の求めがあれば、描かずに保つ層を捨てる（M9-2J）。見せていないビューは画面の画素も捨てる（M9-12）。 */
     @Override
-    public void reclaim() {
+    public void reclaim(boolean shown) {
         if (account.takeReclaim() == ResourceAccount.NONE) return;
-        long before = raster.retained.heldBytes();
-        raster.dropRetained();
+        long before = raster.retained.heldBytes() + screenBytes();
+        if (shown) raster.dropRetained();
+        else replace(raster.emptied());
         measure();
-        account.count(0, Math.max(0L, before - raster.retained.heldBytes()));
+        account.count(0, Math.max(0L, before - raster.retained.heldBytes() - screenBytes()));
+    }
+
+    @Override public boolean holdsPicture() { return raster.isRootAllocated(); }
+
+    private long screenBytes() { return raster.isRootAllocated() ? 4L * raster.screen.width() * raster.screen.height() : 0L; }
+
+    private void replace(SceneRasterizer next) {
+        raster = next;
+        walker = next.walker;
+        next.retained.cpu().account = account;
+        seenCreated = 0;
     }
 
     /** 描いた後: 今のバイトを書き、このフレームに予算に削られた印を予算へ出す。 */
@@ -88,7 +100,7 @@ public final class SoftwareRenderBackend implements RenderBackend {
     /** 今のバイトと新しく確保した回数を勘定へ書く（返した後にも。削られた印はフレームの終わりにだけ出す）。 */
     private void measure() {
         long fixed = raster.retained.cpu().fixedBytes(); // 合成の作業用のタイルは捨てても残る
-        account.hold(ResourceAccount.CPU_SCREEN, (raster.isRootAllocated() ? 4L * raster.screen.width() * raster.screen.height() : 0L) + fixed + raster.worlds.heldBytes());
+        account.hold(ResourceAccount.CPU_SCREEN, screenBytes() + fixed + raster.worlds.heldBytes());
         account.hold(ResourceAccount.CPU_RETAINED, raster.retained.heldBytes() - fixed);
         long created = raster.retained.cpu().created;
         account.count(created - seenCreated, 0);
@@ -138,6 +150,12 @@ public final class SoftwareRenderBackend implements RenderBackend {
 
     @Override public float devicePixelRatio() { return raster.dpr; }
 
+    @Override
+    public void resize(int cssW, int cssH, float devicePixelRatio) {
+        replace(raster.resized(cssW, cssH, devicePixelRatio));
+        report();
+    }
+
     /** 描く前の準備（シーンの違いと走査器のシーンの外の変化）。 */
     @Override public PreparedFrame prepare(RenderFrame f) { return raster.prepare(f); }
 
@@ -146,7 +164,7 @@ public final class SoftwareRenderBackend implements RenderBackend {
     /** 描画先を塗り直し、準備したフレームを描く（{@link SceneRasterizer#paint}）。 */
     @Override
     public void render(PreparedFrame p) {
-        reclaim();
+        reclaim(true);
         raster.paint(p);
         report();
     }

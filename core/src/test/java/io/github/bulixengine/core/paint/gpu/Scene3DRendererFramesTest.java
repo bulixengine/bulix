@@ -64,7 +64,7 @@ class Scene3DRendererFramesTest {
     @Test
     void aDeviceThatReusesItsFrameDoesNotGrowTheInstanceBuffer() {
         ViewportState w = TestScenes.of(boxes(1, 200));
-        try (Scene3DRenderer r = new Scene3DRenderer(reusingOneFrame(new RecordingGpuDevice()))) {
+        try (Scene3DRenderer r = new Scene3DRenderer(GpuPipelines.alone(reusingOneFrame(new RecordingGpuDevice())))) {
             r.render(w.snapshot(), 64, 64);
             int capacity = r.instanceBuffer().capacity();
             for (int i = 0; i < 100; i++) r.render(w.snapshot(), 64, 64);

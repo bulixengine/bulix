@@ -59,7 +59,11 @@ public final class ProfilingRenderBackend implements RenderBackend {
 
     @Override public void account(io.github.bulixengine.core.paint.budget.ResourceAccount account) { delegate.account(account); }
 
-    @Override public void reclaim() { delegate.reclaim(); }
+    @Override public void reclaim(boolean shown) { delegate.reclaim(shown); }
+
+    @Override public boolean holdsPicture() { return delegate.holdsPicture(); }
+
+    @Override public void resize(int cssW, int cssH, float devicePixelRatio) { delegate.resize(cssW, cssH, devicePixelRatio); }
 
     @Override
     public void close() {

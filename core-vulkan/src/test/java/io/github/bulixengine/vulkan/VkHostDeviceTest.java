@@ -101,6 +101,25 @@ class VkHostDeviceTest {
         }
     }
 
+    /** 同じ装置のビューが、シェーダーと作業用の層を分け合っても、絵は 1 枚だけで描いたものと同じ（M9-12）。検証レイヤも何も言わない。 */
+    @Test
+    void viewsOfOneHostDrawTheSamePicturesAsAlone() {
+        VkContext c = openHost();
+        try {
+            io.github.bulixengine.common.host.SharedPlaceCheck.check(() -> {
+                Object place = new Object();
+                return HostGpu.vulkan(c.instanceHandle(), c.physicalDeviceHandle(), c.deviceHandle(), c.queueFamily(), c.queueHandle(), work -> {
+                    synchronized (place) {
+                        work.run();
+                    }
+                });
+            });
+            assertEquals(0, c.validationErrorCount(), "検証レイヤ: " + c.validationMessages());
+        } finally {
+            c.close();
+        }
+    }
+
     @Test
     void twoSurfacesShareOneHostDevice() {
         VkContext host = openHost();

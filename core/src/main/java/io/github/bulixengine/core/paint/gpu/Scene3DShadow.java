@@ -39,10 +39,10 @@ final class Scene3DShadow implements AutoCloseable {
     private int idle;
     private boolean on;
 
-    Scene3DShadow(GpuDevice device) {
-        pipeline = mine.own(device.createPipeline(new PipelineDesc(ShaderPrograms.SCENE3D_SHADOW, BlendOp.NONE, CompareOp.LESS, true, true,
-                CullMode.NONE, VertexLayout.SCENE3D)));
-        textures = mine.own(new OwnedTextures(device));
+    Scene3DShadow(GpuPipelines open) {
+        pipeline = open.of(new PipelineDesc(ShaderPrograms.SCENE3D_SHADOW, BlendOp.NONE, CompareOp.LESS, true, true,
+                CullMode.NONE, VertexLayout.SCENE3D));
+        textures = mine.own(new OwnedTextures(open.device));
     }
 
     void nextFrame() {

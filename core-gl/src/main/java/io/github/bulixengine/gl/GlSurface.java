@@ -188,6 +188,7 @@ public final class GlSurface implements GpuSurface {
             try {
                 gl.glBindFramebuffer(GL_READ_FRAMEBUFFER, blitFbo);
                 gl.glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texId, 0);
+                device.beforeReading();
                 // RHI の描画先は行を上から持ち、ウィンドウ（既定の描画先）は下から: 上下を返すのはここだけ（M9-2G）
                 gl.glBlitFramebuffer(0, 0, width, height, 0, framebufferSize[1], framebufferSize[0], 0, GL_COLOR_BUFFER_BIT, GL_NEAREST);
             } finally {

@@ -77,7 +77,8 @@ public interface View extends AutoCloseable {
 
     /**
      * 直近のフレームの結果を GPU のテクスチャのまま返す（コピーなし）。GPU 描画（{@link BulixEngine.Target#GPU}）の面だけ。
-     * ソフトウェア描画の面は空。
+     * ソフトウェア描画の面は空。GPU の面も、描いた絵が無い間は空: まだ {@link #frame}・{@link #render} で描いていない（描画先は初めて描くときに作る）、
+     * {@link #resize} の後にまだ描いていない、見えない間に低メモリの知らせで描画先を返した（{@link #setVisible}）。
      */
     default java.util.Optional<TextureHandle> texture() {
         return java.util.Optional.empty();
@@ -90,8 +91,8 @@ public interface View extends AutoCloseable {
     int height();
 
     /**
-     * 大きさを変える（次の {@link #frame} で再レイアウトされる）。描画先は作り直すので、組み直す前に {@link #render} を呼べば、前に確定した
-     * フレームを新しい描画先へ描く。
+     * 大きさを変える（次の {@link #frame} で再レイアウトされる）。描画先は次に描くときに作り直すので（それまで {@link #texture} は空）、組み直す前に
+     * {@link #render} を呼べば、前に確定したフレームを新しい描画先へ描く。
      */
     void resize(int width, int height);
 
@@ -222,6 +223,9 @@ public interface View extends AutoCloseable {
      *   <li>タイマーは 1 秒に 1 度まで（期限から 1 秒以内）に間引く。{@link #post} の仕事と入力は、そのまま動く。</li>
      *   <li>{@link #untilNextFrameMs} は次のタイマーまでの時間（無ければ無限）になり、{@link #frame} は {@code force} でなければ描かない。
      *       {@link #render} はフレームを指すので、見えなくても描く。音を続けるなら {@link #stepMedia} を呼ぶ。</li>
+     *   <li>低メモリの知らせ（{@link ResourceBudget#trim}）か予算の超過の後の {@link #frame} で、描画先を含む画素の資源を全て返す（それまでは、すぐ見せられるよう
+     *       持っておく）。{@link #texture} は空になり、渡したハンドルは無効になる。頁の状態はそのままで、次に描くか {@link #pixels} を呼ぶと、作り直して
+     *       同じ絵を描く。メモリのために頁を閉じなくてよい。</li>
      * </ul>
      * 窓に出したビュー（{@link Builder#openWindow}）には、窓の最小化と復帰を窓が知らせる。
      */
@@ -245,7 +249,7 @@ public interface View extends AutoCloseable {
 
     /**
      * この面の画素の資源の使用量（計画書 M9-2J。描画先・保つ層・作業用の層・アトラスなど。予算を共有していてもこの面の分だけ。
-     * ビューの間で分け合う画像は、エンジンの {@link ResourceBudget#usage} にだけ入る）。
+     * ビューの間で分け合う画像と、ホストの場所で描くビューの作業用の層は、エンジンの {@link ResourceBudget#usage} にだけ入る）。
      * 予算はエンジンの {@link BulixEngine#budget}。
      */
     ResourceUsage resourceUsage();

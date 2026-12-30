@@ -50,7 +50,7 @@ final class VkPass implements GpuPass {
     public void bind(GpuPipeline pipeline, GpuBindings bindings) {
         if (done) throw new IllegalStateException("終えたパス");
         VkDevice.PipelineImpl pl = (VkDevice.PipelineImpl) pipeline;
-        ShaderProgram sh = pl.shader;
+        ShaderProgram sh = pl.program.shader;
         if (bindings.textures().length < sh.samplers().size()) throw new IllegalArgumentException("テクスチャが足りない: " + sh.id());
         if (bindings.records().length < sh.recordBuffers()) throw new IllegalArgumentException("記録列のバッファが足りない: " + sh.id());
         int activeUbo = sh.uniformBytes();
@@ -85,10 +85,10 @@ final class VkPass implements GpuPass {
 
         VkPipelines pipelines = dev.pipelines();
         boolean biased = pl.desc.depthCompare() != null && (biasFactor != 0f || biasUnits != 0f);
-        long vkPl = pipelines.graphicsPipeline(pl.desc, sh, colorTarget.vkFormat,
+        long vkPl = pipelines.graphicsPipeline(pl.program, pl.desc, colorTarget.vkFormat,
                 depthTarget == null ? 0 : depthTarget.vkFormat, colorTarget.samples, biased);
-        long plLayout = pipelines.pipelineLayout(sh);
-        long descSet = pipelines.descriptorSet(sh, seg, uboArena.buffer, blockBytes,
+        long plLayout = pl.program.pipelineLayout;
+        long descSet = pipelines.descriptorSet(pl.program, seg, uboArena.buffer, blockBytes,
                 boundTexturesScratch, boundSamplersScratch, boundBuffersScratch);
 
         vk.vkCmdBindPipeline(frame.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, vkPl);
@@ -154,6 +154,6 @@ final class VkPass implements GpuPass {
                 VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                 VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
                 VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_TRANSFER_READ_BIT);
-        colorTarget.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        colorTarget.layout(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     }
 }

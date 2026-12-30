@@ -2,7 +2,6 @@ package io.github.bulixengine.gl;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
-import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.paint.gpu.WorkLayerExtentCheck;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -11,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GlWorkLayerExtentTest {
     private static final WorkLayerExtentCheck.Maker GL = new WorkLayerExtentCheck.Maker() {
         @Override
-        public RenderBackend make(int grain, long budget) {
+        public GpuRenderBackend make(int grain, long budget) {
             GpuRenderBackend g;
             try {
                 g = GpuBackends.gl(WorkLayerExtentCheck.W, WorkLayerExtentCheck.H, 1f);
@@ -21,9 +20,6 @@ class GlWorkLayerExtentTest {
             }
             return g.clearColor(WorkLayerExtentCheck.WHITE).workLayerGrain(grain).workLayerBudget(budget);
         }
-
-        @Override
-        public long[] stats(RenderBackend backend) { return ((GpuRenderBackend) backend).workLayerStats(); }
     };
 
     @Test
@@ -37,4 +33,7 @@ class GlWorkLayerExtentTest {
 
     @Test
     void aRefusedGroupFallsBackToTheCpuWithTheSamePicture() { WorkLayerExtentCheck.aRefusedGroupFallsBackToTheCpu(GL); }
+
+    @Test
+    void theBudgetNeverChangesThePicture() { WorkLayerExtentCheck.theBudgetNeverChangesThePicture(GL); }
 }

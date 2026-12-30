@@ -1,4 +1,5 @@
 package io.github.bulixengine.gl;
+import io.github.bulixengine.core.paint.gpu.GpuPipelines;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.paint.gpu.GpuBackends;
 
@@ -63,6 +64,7 @@ class GlRectRendererTest {
     private static final class GpuEnv implements AutoCloseable {
         final GlDevice dev;
         final GpuRecordStore st;
+        final GpuPipelines pipelines;
         final RectRenderer rr;
         final GpuTexture target;
         final GpuTexture dummy;
@@ -71,7 +73,8 @@ class GlRectRendererTest {
             if (persistent) Assumptions.assumeTrue(GlDevice.supportsPersistentMapping(LwjglGlApi.current()), "永続マップ非対応");
             this.dev = new GlDevice(LwjglGlApi.current(), persistent, 3);
             this.st = new GpuRecordStore(dev, 256, 16, 256, 256);
-            this.rr = new RectRenderer(dev);
+            this.pipelines = GpuPipelines.alone(dev);
+            this.rr = new RectRenderer(pipelines);
             this.target = dev.createTexture(TextureDesc.rgba8(W, H, true));
             this.dummy = dev.createTexture(TextureDesc.rgba8(1, 1, false));
         }
@@ -80,7 +83,7 @@ class GlRectRendererTest {
         public void close() {
             dummy.close();
             target.close();
-            rr.close();
+            pipelines.close();
             st.close();
         }
     }

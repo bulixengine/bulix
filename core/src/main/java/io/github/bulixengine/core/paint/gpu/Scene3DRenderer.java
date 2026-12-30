@@ -61,9 +61,11 @@ public final class Scene3DRenderer implements AutoCloseable {
     private static final int DISPLAY_OFFSET = ShaderPrograms.SCENE3D.std140Offsets()[14];
 
     private final GpuDevice device;
-    /** 自分が開いた全ての物（パイプライン・部品・バッファ・窓の描画先・世界の形）。表は使うために指すだけ。 */
+    /** 描く口の借り元（描画器が持つ）。 */
+    private final GpuPipelines open;
+    /** 自分が開いた全ての物（部品・バッファ・窓の描画先・世界の形）。表は使うために指すだけ。 */
     private final OwnedResources mine = new OwnedResources();
-    /** 重ね方の設定（{@link #pipelineIndex}）ごとの描く口。初めて使うときに、パスを開く前に作る（{@link #prepare}）。 */
+    /** 重ね方の設定（{@link #pipelineIndex}）ごとの描く口（借りる）。初めて使うときに、パスを開く前に開く（{@link #prepare}）。 */
     private final GpuPipeline[] pipelines = new GpuPipeline[256];
     private final Scene3DPost post;
     private final SceneImages images;
@@ -146,12 +148,13 @@ public final class Scene3DRenderer implements AutoCloseable {
         }
     }
 
-    public Scene3DRenderer(GpuDevice device) {
-        this.device = device;
+    public Scene3DRenderer(GpuPipelines open) {
+        this.device = open.device;
+        this.open = open;
         try {
-            post = mine.own(new Scene3DPost(device));
+            post = new Scene3DPost(open);
             images = mine.own(new SceneImages(device));
-            shadow = mine.own(new Scene3DShadow(device));
+            shadow = mine.own(new Scene3DShadow(open));
             allocateInstanceBuffer(INITIAL_INSTANCE_CAPACITY);
         } catch (RuntimeException | Error e) {
             mine.closeAfter(e);
@@ -286,8 +289,8 @@ public final class Scene3DRenderer implements AutoCloseable {
             if (!depthOnly && look.lightMap() != null) images.ensureImage(frame, look.lightMap(), working);
             int at = pipelineIndex(look);
             if (!depthOnly && pipelines[at] == null) {
-                pipelines[at] = mine.own(device.createPipeline(new PipelineDesc(ShaderPrograms.SCENE3D, look.blend(), look.state().depthFunc(),
-                        look.writesDepth(), look.state().colorWrite(), look.doubleSided() ? CullMode.NONE : CullMode.BACK, VertexLayout.SCENE3D)));
+                pipelines[at] = open.of(new PipelineDesc(ShaderPrograms.SCENE3D, look.blend(), look.state().depthFunc(),
+                        look.writesDepth(), look.state().colorWrite(), look.doubleSided() ? CullMode.NONE : CullMode.BACK, VertexLayout.SCENE3D));
             }
         }
     }

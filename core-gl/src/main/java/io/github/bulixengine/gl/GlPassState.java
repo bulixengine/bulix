@@ -64,9 +64,8 @@ final class GlPassState {
         PipelineDesc was = pipeline == null ? null : pipeline.desc, d = next.desc;
         pipeline = null; // 途中で失敗したら、次は全て設定し直す
         if (program != next.program) {
-            gl.glUseProgram(next.program.program);
+            gl.glUseProgram(next.program.shared.id);
             program = next.program;
-            program.setSamplers(gl);
         }
         if (was != d) {
             if (was == null || was.blend() != d.blend()) blend(d.blend());

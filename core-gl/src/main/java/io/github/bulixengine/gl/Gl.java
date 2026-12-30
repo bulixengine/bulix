@@ -74,6 +74,7 @@ public final class Gl {
     public static final int GL_MAP_PERSISTENT_BIT = 0x40;
     public static final int GL_MAP_WRITE_BIT = 0x2;
     public static final int GL_MAX_SAMPLES = 0x8D57;
+    public static final int GL_RENDERER = 0x1F01;
     public static final int GL_MAX_TEXTURE_BUFFER_SIZE = 0x8C2B;
     public static final int GL_MAX_TEXTURE_SIZE = 0xD33;
     public static final int GL_MULTISAMPLE = 0x809D;

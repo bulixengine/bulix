@@ -406,15 +406,11 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
             if (closed.get() || width == w && height == h && devicePixelRatio == view.devicePixelRatio()) return;
             run(() -> {
                 ViewResources r = open;
-                RenderBackend old = r.replaceBackend(r.createBackend(width, height, devicePixelRatio));
-                try {
-                    view.targetReplaced(); // 新しい描画先にはまだ何も描いていない（M6f-10）
-                    w = width;
-                    h = height;
-                    view.resize(width, height, devicePixelRatio);
-                } finally {
-                    r.closeBackend(old);
-                }
+                r.backend().resize(width, height, devicePixelRatio); // 変えられなければ、今の大きさのまま投げる
+                view.targetReplaced(); // 新しい描画先にはまだ何も描いていない（M6f-10）
+                w = width;
+                h = height;
+                view.resize(width, height, devicePixelRatio);
                 r.outputs.resize(width, height);
             });
         }
@@ -455,7 +451,9 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         double at = last.at;
         ExcludedNodes without = last.exclude;
         boolean latest = f == view.latestFrame();
-        settle(() -> paint(latest ? null : f, at, true, without)); // 見えないビューでも、求められた絵は揃える
+        Runnable again = () -> paint(latest ? null : f, at, true, without);
+        if (!backend().holdsPicture()) again.run(); // 見えない間に描画先を返した（M9-12）
+        settle(again); // 見えないビューでも、求められた絵は揃える
     }
 
     @Override
@@ -514,7 +512,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
 
     private boolean paintOutput(RenderBackend b, DrawTarget target, RenderFrame f, ExcludedNodes exclude, double at) {
         return life.draw(renderLock, this::close, () -> in(() -> {
-            b.reclaim();
+            b.reclaim(true);
             return view.drawFrame(b, target, f, exclude, at, false) != null;
         }));
     }
@@ -555,8 +553,9 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     private boolean paint(RenderFrame f, double nowMs, boolean force, ExcludedNodes exclude) {
         return life.draw(renderLock, this::close, () -> in(() -> {
             RenderBackend backend = open.backend();
-            backend.reclaim(); // 予算の求めがあれば、描く前に返す（描かないフレームでも。M9-2J）
-            if (f == null && !force && view.hidden()) return false; // 見えないビューは、フレームを指されたときだけ描く（M6f-12）
+            boolean rests = f == null && !force && view.hidden(); // 見えないビューは、フレームを指されたときだけ描く（M6f-12）
+            backend.reclaim(!rests); // 予算の求めがあれば、描く前に返す（描かないフレームでも。M9-2J）
+            if (rests) return false;
             var p = view.drawFrame(backend, f, exclude, nowMs, force);
             if (p == null) return false;
             if (p.frame().number() > 0) frameReader.drawn(ViewFrameSnapshot.drawn(handles, p)); // 地の色だけのフレームは写さない（まだ確定していない）

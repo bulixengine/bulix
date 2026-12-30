@@ -3,11 +3,9 @@ package io.github.bulixengine.gl;
 import static io.github.bulixengine.gl.Gl.*;
 
 import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.FilterMode;
 import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.platform.gpu.TextureDesc;
 import io.github.bulixengine.platform.gpu.TextureFormat;
-import java.nio.ByteBuffer;
 
 /**
  * {@link GlDevice} のテクスチャと描画先（計画書 §3.8 M6c ③ で {@link GlDevice} から分けた）: GL のテクスチャか、MSAA・深度の
@@ -22,8 +20,8 @@ final class GlTexture implements GpuTexture {
     final int id, rboId;
     final int w, h, samples, levels;
     final TextureFormat format;
-    /** 分け合う画像を読む物なら、その画像（書き換えない。M9-7）。 */
-    private GlImage image;
+    /** GL のテクスチャの実体（ほかの装置と分け合うことがある。M9-7・M9-12）。レンダーバッファとホストのテクスチャなら null。 */
+    private final GlImage image;
     /** 使う範囲（M9-2H。{@link GpuTexture#use}。下端の原点の側に置く: GL の行 0 から {@code uh} 行）。 */
     int uw, uh;
     private int fbo;
@@ -42,10 +40,11 @@ final class GlTexture implements GpuTexture {
         this.format = TextureFormat.RGBA8;
         this.samples = 1;
         this.levels = 1;
+        this.image = null;
         device.own(names);
     }
 
-    /** 分け合う画像 {@code image} を読む物（閉じると使い終えたと知らせる）。 */
+    /** 実体 {@code image} を使う物（閉じると使い終えたと知らせる）。 */
     GlTexture(GlApi gl, OwnedResources device, GlImage image) {
         this.gl = gl;
         this.device = device;
@@ -55,7 +54,7 @@ final class GlTexture implements GpuTexture {
         this.h = this.uh = image.h;
         this.format = image.format;
         this.samples = 1;
-        this.levels = 1;
+        this.levels = image.levels;
         this.image = image;
         names.own(() -> image.release(gl));
         device.own(names);
@@ -72,50 +71,15 @@ final class GlTexture implements GpuTexture {
         this.levels = desc.mipLevels();
         boolean depth = format == TextureFormat.DEPTH24;
         try {
-            this.rboId = depth || samples > 1 ? renderbuffer(depth ? GL_DEPTH_COMPONENT24 : internalFormat()) : 0;
-            this.id = rboId == 0 ? texture(desc.filter() == FilterMode.LINEAR) : 0;
+            this.rboId = depth || samples > 1 ? renderbuffer(depth ? GL_DEPTH_COMPONENT24 : GlImage.internalFormat(format)) : 0;
+            this.image = rboId == 0 ? GlImage.create(gl, desc) : null;
+            this.id = image == null ? 0 : image.id;
+            if (image != null) names.own(() -> image.release(gl));
             device.own(names);
         } catch (RuntimeException | Error e) {
             names.closeAfter(e);
             throw e;
         }
-    }
-
-    private int internalFormat() {
-        return switch (format) {
-            case RGBA8 -> GL_RGBA8;
-            case RGBA8_SRGB -> GL_SRGB8_ALPHA8;
-            case R8 -> GL_R8;
-            case RGBA16F -> GL_RGBA16F;
-            default -> throw new UnsupportedOperationException(format.name());
-        };
-    }
-
-    private int texture(boolean linear) {
-        int internal = internalFormat();
-        int prev = gl.glGetInteger(GL_TEXTURE_BINDING_2D);
-        int source = gl.glGetInteger(GL_PIXEL_UNPACK_BUFFER_BINDING); // 中身なしで作るのに、ホストが結んだバッファの中身を読ませない（M9-8）
-        int tex = GlNames.texture(gl, names);
-        try {
-            if (source != 0) gl.glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
-            gl.glBindTexture(GL_TEXTURE_2D, tex);
-            for (int k = 0; k < levels; k++) {
-                gl.glTexImage2D(GL_TEXTURE_2D, k, internal, Math.max(1, w >> k), Math.max(1, h >> k), 0, pixelFormat(),
-                        format == TextureFormat.RGBA16F ? GL_HALF_FLOAT : GL_UNSIGNED_BYTE, (ByteBuffer) null);
-            }
-            int filter = linear ? GL_LINEAR : GL_NEAREST;
-            if (levels > 1) gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, levels - 1);
-            gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, levels == 1 ? filter : linear ? GL_LINEAR_MIPMAP_LINEAR : GL_NEAREST_MIPMAP_LINEAR);
-            gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
-            gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-            gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        } finally {
-            OwnedResources undo = new OwnedResources();
-            undo.own(() -> gl.glBindTexture(GL_TEXTURE_2D, prev));
-            if (source != 0) undo.own(() -> gl.glBindBuffer(GL_PIXEL_UNPACK_BUFFER, source));
-            undo.close();
-        }
-        return tex;
     }
 
     private int renderbuffer(int internal) {
@@ -175,21 +139,21 @@ final class GlTexture implements GpuTexture {
         }
     }
 
-    /** 描画先・送り先にするテクスチャか確かめる（分け合う画像は読むだけ）。 */
+    /** 描画先・送り先にするテクスチャか確かめる（画像は読むだけ）。 */
     GlTexture writable() {
-        if (image != null) throw new IllegalArgumentException("書き換えない画像へは描けない");
+        if (image != null && image.fixed) throw new IllegalArgumentException("書き換えない画像へは描けない");
         return this;
     }
 
-    /** 分け合う画像（{@link GlDevice#createImage}。そうでなければ投げる）。 */
-    GlImage image() {
-        if (image == null) throw new IllegalArgumentException("createImage で作った画像でない");
+    /** ほかの装置と分け合う実体（{@link GlDevice#shareTexture}。分け合えない物なら投げる）。 */
+    GlImage sharable() {
+        if (image == null || !image.sharable) throw new IllegalArgumentException("分け合えないテクスチャ（createImage の画像か、1 サンプルの色の描画先だけ）");
         return image;
     }
 
     /** 内容の画素の形（{@code R8} は赤、他は RGBA）。 */
     int pixelFormat() {
-        return format == TextureFormat.R8 ? GL_RED : GL_RGBA;
+        return GlImage.pixelFormat(format);
     }
 
     @Override public int width() { return w; }

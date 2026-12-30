@@ -383,6 +383,8 @@ final class CpuLayerStore implements LayerStore {
     /** 段のタイルを下の段へ併合するか（既定は真。比較の基準を作る切り替え {@code SoftwareRenderBackend#squashSegments}）。 */
     void squash(boolean on) { segments.squash = on; }
 
+    boolean squash() { return segments.squash; }
+
     /** 段の画素（試験）。 */
     RetainedSegments segments() { return segments; }
 

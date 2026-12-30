@@ -5,30 +5,27 @@ import static io.github.bulixengine.vulkan.VkStack.putFloat;
 import static io.github.bulixengine.vulkan.VkStack.putInt;
 import static io.github.bulixengine.vulkan.VkStack.putLong;
 import static io.github.bulixengine.vulkan.VkStack.putPtr;
-import static java.lang.foreign.ValueLayout.JAVA_BYTE;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.BlendOp;
-import io.github.bulixengine.platform.gpu.CullMode;
 import io.github.bulixengine.platform.gpu.LoadOp;
 import io.github.bulixengine.platform.gpu.PipelineDesc;
 import io.github.bulixengine.platform.gpu.TextureFormat;
-import io.github.bulixengine.platform.gpu.VertexAttr;
-import io.github.bulixengine.platform.gpu.VertexFormat;
 import io.github.bulixengine.platform.gpu.VertexLayout;
 import io.github.bulixengine.platform.gpu.RecordView;
 import io.github.bulixengine.platform.gpu.ShaderProgram;
 import io.github.bulixengine.platform.gpu.ViewFormat;
 import io.github.bulixengine.vulkan.VkStructs.*;
-import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * {@link VkDevice} 向けの SPIR-V モジュール・ディスクリプタセットレイアウト/プール・レンダーパス・グラフィックスパイプライン管理。
+ * {@link VkDevice} が描くのに使う物: プログラム（{@link VkProgram}。同じ組の装置で分け合う。M9-12）と、装置ごとのレンダーパス・記述子・サンプラー。
  * 構造体は {@link VkStack} に置く（計画書 §3.8 M6c ⑤ で LWJGL から FFM へ移した）。
  */
 final class VkPipelines implements AutoCloseable {
@@ -37,35 +34,6 @@ final class VkPipelines implements AutoCloseable {
     static final int MAX_TEXTURES = 9;
 
     record RenderPassKey(int colorFormat, int depthFormat, int samples, LoadOp loadOp) {}
-
-    /** パイプラインの鍵。描く命令ごとに引くので、引くときは 1 つ（{@link #probePipeline}）を使い回し、足すときだけ写す。 */
-    private static final class PipelineKey {
-        PipelineDesc desc;
-        int colorFormat, depthFormat, samples;
-        boolean biased;
-
-        PipelineKey set(PipelineDesc desc, int colorFormat, int depthFormat, int samples, boolean biased) {
-            this.desc = desc;
-            this.colorFormat = colorFormat;
-            this.depthFormat = depthFormat;
-            this.samples = samples;
-            this.biased = biased;
-            return this;
-        }
-
-        @Override
-        public int hashCode() {
-            return (((desc.hashCode() * 31 + colorFormat) * 31 + depthFormat) * 31 + samples) * 31 + (biased ? 1 : 0);
-        }
-
-        @Override
-        public boolean equals(Object obj) {
-            return obj instanceof PipelineKey o && colorFormat == o.colorFormat && depthFormat == o.depthFormat && samples == o.samples
-                    && biased == o.biased && desc.equals(o.desc);
-        }
-    }
-
-    private record ShaderLayout(long setLayout, long pipelineLayout, long vertModule, long fragModule) {}
 
     private static final class DescKey {
         String shaderId;
@@ -117,14 +85,13 @@ final class VkPipelines implements AutoCloseable {
     private final VkStack stack;
     private final Consumer<Runnable> retire;
     private final OwnedResources mine = new OwnedResources();
-    private final Map<String, ShaderLayout> shaderLayouts = new HashMap<>();
+    /** この装置の描く口が使うプログラム（装置を閉じるまで使い続ける: 出した命令が読む）。 */
+    private final List<VkProgram> programs = new ArrayList<>();
     private final Map<RenderPassKey, Long> renderPasses = new HashMap<>();
-    private final Map<PipelineKey, Long> pipelines = new HashMap<>();
     /** 使っている記述子の池（使い終わりを待つ古い組は {@link #mine} だけが持つ）。 */
     private OwnedResources descriptorPools = mine.own(new OwnedResources());
     private final Map<DescKey, Long> descriptorSets = new HashMap<>();
     private final DescKey probeKey = new DescKey();
-    private final PipelineKey probePipeline = new PipelineKey();
     private final long[] scratchTexIds = new long[MAX_TEXTURES];
     private final long[] scratchBufIds = new long[8];
 
@@ -153,10 +120,6 @@ final class VkPipelines implements AutoCloseable {
             return VkNames.create(stack, mine, "vkCreateSampler", p -> vk.vkCreateSampler(ctx.device, ci.address(), 0L, p),
                     h -> vk.vkDestroySampler(ctx.device, h, 0L));
         }
-    }
-
-    long pipelineLayout(ShaderProgram shader) {
-        return getOrCreateShaderLayout(shader).pipelineLayout();
     }
 
     long renderPass(int colorFormat, int depthFormat, int samples, LoadOp loadOp) {
@@ -221,121 +184,42 @@ final class VkPipelines implements AutoCloseable {
         putInt(atts, at + VkAttachmentDescription.finalLayout, layout);
     }
 
-    long graphicsPipeline(PipelineDesc desc, ShaderProgram shader, int colorFormat, int depthFormat, int samples, boolean biased) {
-        Long existing = pipelines.get(probePipeline.set(desc, colorFormat, depthFormat, samples, biased));
-        if (existing != null) return existing;
-
-        ShaderLayout sl = getOrCreateShaderLayout(shader);
-        long compatRp = renderPass(colorFormat, depthFormat, samples, LoadOp.LOAD);
-        try (VkStack s = stack.push()) {
-            MemorySegment main = s.utf8("main");
-            MemorySegment stages = s.calloc(VkPipelineShaderStageCreateInfo.SIZEOF, 2);
-            stage(stages, 0, VK_SHADER_STAGE_VERTEX_BIT, sl.vertModule(), main);
-            stage(stages, VkPipelineShaderStageCreateInfo.SIZEOF, VK_SHADER_STAGE_FRAGMENT_BIT, sl.fragModule(), main);
-
-            VertexLayout vl = desc.vertexLayout();
-            VertexAttr[] attrs = vl.attrs();
-            MemorySegment vertexInput = s.calloc(VkPipelineVertexInputStateCreateInfo.SIZEOF);
-            putInt(vertexInput, VkPipelineVertexInputStateCreateInfo.sType, VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO);
-            if (attrs.length > 0) {
-                MemorySegment binding = s.calloc(VkVertexInputBindingDescription.SIZEOF);
-                putInt(binding, VkVertexInputBindingDescription.stride, vl.strideBytes());
-                putInt(binding, VkVertexInputBindingDescription.inputRate, VK_VERTEX_INPUT_RATE_VERTEX);
-                MemorySegment attrDescs = s.calloc(VkVertexInputAttributeDescription.SIZEOF, attrs.length);
-                for (int i = 0; i < attrs.length; i++) {
-                    long at = i * VkVertexInputAttributeDescription.SIZEOF;
-                    putInt(attrDescs, at + VkVertexInputAttributeDescription.location, attrs[i].location());
-                    putInt(attrDescs, at + VkVertexInputAttributeDescription.format, vertexAttrFormat(attrs[i]));
-                    putInt(attrDescs, at + VkVertexInputAttributeDescription.offset, attrs[i].offsetBytes());
-                }
-                putInt(vertexInput, VkPipelineVertexInputStateCreateInfo.vertexBindingDescriptionCount, 1);
-                putPtr(vertexInput, VkPipelineVertexInputStateCreateInfo.pVertexBindingDescriptions, binding);
-                putInt(vertexInput, VkPipelineVertexInputStateCreateInfo.vertexAttributeDescriptionCount, attrs.length);
-                putPtr(vertexInput, VkPipelineVertexInputStateCreateInfo.pVertexAttributeDescriptions, attrDescs);
-            }
-
-            MemorySegment inputAsm = s.calloc(VkPipelineInputAssemblyStateCreateInfo.SIZEOF);
-            putInt(inputAsm, VkPipelineInputAssemblyStateCreateInfo.sType, VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO);
-            putInt(inputAsm, VkPipelineInputAssemblyStateCreateInfo.topology,
-                    attrs.length == 0 ? VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP : VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST);
-
-            MemorySegment viewportState = s.calloc(VkPipelineViewportStateCreateInfo.SIZEOF);
-            putInt(viewportState, VkPipelineViewportStateCreateInfo.sType, VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO);
-            putInt(viewportState, VkPipelineViewportStateCreateInfo.viewportCount, 1);
-            putInt(viewportState, VkPipelineViewportStateCreateInfo.scissorCount, 1);
-
-            MemorySegment raster = s.calloc(VkPipelineRasterizationStateCreateInfo.SIZEOF);
-            putInt(raster, VkPipelineRasterizationStateCreateInfo.sType, VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO);
-            putInt(raster, VkPipelineRasterizationStateCreateInfo.polygonMode, VK_POLYGON_MODE_FILL);
-            putFloat(raster, VkPipelineRasterizationStateCreateInfo.lineWidth, 1.0f);
-            putInt(raster, VkPipelineRasterizationStateCreateInfo.cullMode,
-                    desc.cullMode() == CullMode.BACK ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE);
-            putInt(raster, VkPipelineRasterizationStateCreateInfo.frontFace, VK_FRONT_FACE_COUNTER_CLOCKWISE);
-            putInt(raster, VkPipelineRasterizationStateCreateInfo.depthBiasEnable, biased ? VK_TRUE : VK_FALSE);
-
-            MemorySegment msaa = s.calloc(VkPipelineMultisampleStateCreateInfo.SIZEOF);
-            putInt(msaa, VkPipelineMultisampleStateCreateInfo.sType, VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO);
-            putInt(msaa, VkPipelineMultisampleStateCreateInfo.rasterizationSamples, sampleCountFlag(samples));
-
-            MemorySegment depth = s.calloc(VkPipelineDepthStencilStateCreateInfo.SIZEOF);
-            putInt(depth, VkPipelineDepthStencilStateCreateInfo.sType, VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO);
-            putInt(depth, VkPipelineDepthStencilStateCreateInfo.depthTestEnable, desc.depthCompare() != null && depthFormat != 0 ? VK_TRUE : VK_FALSE);
-            putInt(depth, VkPipelineDepthStencilStateCreateInfo.depthWriteEnable, desc.depthWrite() && depthFormat != 0 ? VK_TRUE : VK_FALSE);
-            putInt(depth, VkPipelineDepthStencilStateCreateInfo.depthCompareOp,
-                    VK_COMPARE_OP_NEVER + (desc.depthCompare() == null ? 0 : desc.depthCompare().ordinal())); // 並びは同じ
-
-            MemorySegment blendAtt = s.calloc(VkPipelineColorBlendAttachmentState.SIZEOF);
-            BlendOp blend = desc.blend();
-            putInt(blendAtt, VkPipelineColorBlendAttachmentState.colorWriteMask, !desc.colorWrite() ? 0
-                    : VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT);
-            putInt(blendAtt, VkPipelineColorBlendAttachmentState.blendEnable, blend != BlendOp.NONE ? VK_TRUE : VK_FALSE);
-            putInt(blendAtt, VkPipelineColorBlendAttachmentState.srcColorBlendFactor, blend == BlendOp.MULTIPLY ? VK_BLEND_FACTOR_DST_COLOR : VK_BLEND_FACTOR_ONE);
-            putInt(blendAtt, VkPipelineColorBlendAttachmentState.dstColorBlendFactor, blend == BlendOp.ADDITIVE ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA);
-            putInt(blendAtt, VkPipelineColorBlendAttachmentState.colorBlendOp, VK_BLEND_OP_ADD);
-            putInt(blendAtt, VkPipelineColorBlendAttachmentState.srcAlphaBlendFactor, blend == BlendOp.MULTIPLY ? VK_BLEND_FACTOR_ZERO : VK_BLEND_FACTOR_ONE);
-            putInt(blendAtt, VkPipelineColorBlendAttachmentState.dstAlphaBlendFactor, blend == BlendOp.MULTIPLY ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA);
-            putInt(blendAtt, VkPipelineColorBlendAttachmentState.alphaBlendOp, VK_BLEND_OP_ADD);
-            MemorySegment colorBlend = s.calloc(VkPipelineColorBlendStateCreateInfo.SIZEOF);
-            putInt(colorBlend, VkPipelineColorBlendStateCreateInfo.sType, VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO);
-            putInt(colorBlend, VkPipelineColorBlendStateCreateInfo.attachmentCount, 1);
-            putPtr(colorBlend, VkPipelineColorBlendStateCreateInfo.pAttachments, blendAtt);
-
-            MemorySegment dynamicState = s.calloc(VkPipelineDynamicStateCreateInfo.SIZEOF);
-            putInt(dynamicState, VkPipelineDynamicStateCreateInfo.sType, VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO);
-            putInt(dynamicState, VkPipelineDynamicStateCreateInfo.dynamicStateCount, biased ? 3 : 2);
-            putPtr(dynamicState, VkPipelineDynamicStateCreateInfo.pDynamicStates,
-                    s.ints(VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR, VK_DYNAMIC_STATE_DEPTH_BIAS));
-
-            MemorySegment gp = s.calloc(VkGraphicsPipelineCreateInfo.SIZEOF);
-            putInt(gp, VkGraphicsPipelineCreateInfo.sType, VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO);
-            putInt(gp, VkGraphicsPipelineCreateInfo.stageCount, 2);
-            putPtr(gp, VkGraphicsPipelineCreateInfo.pStages, stages);
-            putPtr(gp, VkGraphicsPipelineCreateInfo.pVertexInputState, vertexInput);
-            putPtr(gp, VkGraphicsPipelineCreateInfo.pInputAssemblyState, inputAsm);
-            putPtr(gp, VkGraphicsPipelineCreateInfo.pViewportState, viewportState);
-            putPtr(gp, VkGraphicsPipelineCreateInfo.pRasterizationState, raster);
-            putPtr(gp, VkGraphicsPipelineCreateInfo.pMultisampleState, msaa);
-            putPtr(gp, VkGraphicsPipelineCreateInfo.pDepthStencilState, depth);
-            putPtr(gp, VkGraphicsPipelineCreateInfo.pColorBlendState, colorBlend);
-            putPtr(gp, VkGraphicsPipelineCreateInfo.pDynamicState, dynamicState);
-            putLong(gp, VkGraphicsPipelineCreateInfo.layout, sl.pipelineLayout());
-            putLong(gp, VkGraphicsPipelineCreateInfo.renderPass, compatRp);
-            long pl = VkNames.create(stack, mine, "vkCreateGraphicsPipelines", p -> vk.vkCreateGraphicsPipelines(ctx.device, 0L, 1, gp.address(), 0L, p),
-                    h -> vk.vkDestroyPipeline(ctx.device, h, 0L));
-            pipelines.put(new PipelineKey().set(desc, colorFormat, depthFormat, samples, biased), pl);
-            return pl;
-        }
+    /** この装置が使っている、{@code shader} と頂点の並び {@code layout} のプログラム（無ければ null）。 */
+    @Nullable
+    private VkProgram programOf(ShaderProgram shader, VertexLayout layout) {
+        for (VkProgram p : programs) if (p.shader.equals(shader) && p.layout.equals(layout)) return p;
+        return null;
     }
 
-    private static void stage(MemorySegment stages, long at, int stage, long module, MemorySegment name) {
-        putInt(stages, at + VkPipelineShaderStageCreateInfo.sType, VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO);
-        putInt(stages, at + VkPipelineShaderStageCreateInfo.stage, stage);
-        putLong(stages, at + VkPipelineShaderStageCreateInfo.module, module);
-        putPtr(stages, at + VkPipelineShaderStageCreateInfo.pName, name);
+    /** {@code shader} と頂点の並び {@code layout} のプログラム（この装置が使っていなければ組み立てる）。 */
+    VkProgram program(ShaderProgram shader, VertexLayout layout) {
+        VkProgram p = programOf(shader, layout);
+        return p != null ? p : using(new VkProgram(ctx, stack, shader, layout));
     }
 
-    long descriptorSet(ShaderProgram shader, int seg, long uboBuffer, int uboBlockBytes,
+    /** 同じ組の別の装置が使っている {@code of} を、この装置でも使う。 */
+    VkProgram share(VkProgram of) {
+        VkProgram p = programOf(of.shader, of.layout);
+        if (p != null) return p;
+        of.share();
+        return using(of);
+    }
+
+    private VkProgram using(VkProgram p) {
+        mine.own(() -> p.release(ctx));
+        programs.add(p);
+        return p;
+    }
+
+    /** {@code desc} の描き方で、これらの形式の描画先へ描くパイプライン（最初に使うときに組み立てる。同じ組の装置で分け合う）。 */
+    long graphicsPipeline(VkProgram program, PipelineDesc desc, int colorFormat, int depthFormat, int samples, boolean biased) {
+        long found = program.pipeline(desc, colorFormat, depthFormat, samples, biased);
+        return found != 0L ? found : program.build(ctx, stack, desc, colorFormat, depthFormat, samples, biased, renderPass(colorFormat, depthFormat, samples, LoadOp.LOAD));
+    }
+
+    long descriptorSet(VkProgram program, int seg, long uboBuffer, int uboBlockBytes,
                        VkTexture[] textures, long[] samps, VkBuffer[] records) {
+        ShaderProgram shader = program.shader;
         int nt = shader.samplers().size();
         int nb = shader.recordBuffers();
         for (int i = 0; i < nt; i++) scratchTexIds[i] = textures[i].uid;
@@ -346,8 +230,7 @@ final class VkPipelines implements AutoCloseable {
 
         if (descriptorSets.size() >= MAX_CACHED_SETS) invalidateCache();
 
-        ShaderLayout sl = getOrCreateShaderLayout(shader);
-        long set = allocateSet(sl.setLayout());
+        long set = allocateSet(program.setLayout);
         try (VkStack s = stack.push()) {
             boolean hasUbo = uboBlockBytes > 0;
             int writeCount = (hasUbo ? 1 : 0) + nt + shader.records().size();
@@ -440,70 +323,6 @@ final class VkPipelines implements AutoCloseable {
         putInt(sizes, i * VkDescriptorPoolSize.SIZEOF + VkDescriptorPoolSize.descriptorCount, count);
     }
 
-    private ShaderLayout getOrCreateShaderLayout(ShaderProgram shader) {
-        ShaderLayout sl = shaderLayouts.get(shader.id());
-        if (sl != null) return sl;
-        OwnedResources parts = mine.own(new OwnedResources()); // 4 つそろわなければ残さない
-        try (VkStack s = stack.push()) {
-            boolean hasUbo = shader.uniformBlockBytes() > 0;
-            int nt = shader.samplers().size();
-            int nBindings = (hasUbo ? 1 : 0) + nt + shader.records().size();
-            MemorySegment bindings = s.calloc(VkDescriptorSetLayoutBinding.SIZEOF, nBindings);
-            int bi = 0;
-            int both = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
-            if (hasUbo) layoutBinding(bindings, bi++, 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, both);
-            for (int i = 0; i < nt; i++) {
-                layoutBinding(bindings, bi++, shader.firstTextureUnit() + i, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT);
-            }
-            for (RecordView rv : shader.records()) layoutBinding(bindings, bi++, rv.unit(), VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER, both);
-
-            MemorySegment dslCi = s.calloc(VkDescriptorSetLayoutCreateInfo.SIZEOF);
-            putInt(dslCi, VkDescriptorSetLayoutCreateInfo.sType, VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO);
-            putInt(dslCi, VkDescriptorSetLayoutCreateInfo.bindingCount, nBindings);
-            putPtr(dslCi, VkDescriptorSetLayoutCreateInfo.pBindings, bindings);
-            long dsl = VkNames.create(stack, parts, "vkCreateDescriptorSetLayout", p -> vk.vkCreateDescriptorSetLayout(ctx.device, dslCi.address(), 0L, p),
-                    h -> vk.vkDestroyDescriptorSetLayout(ctx.device, h, 0L));
-
-            MemorySegment plCi = s.calloc(VkPipelineLayoutCreateInfo.SIZEOF);
-            putInt(plCi, VkPipelineLayoutCreateInfo.sType, VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO);
-            putInt(plCi, VkPipelineLayoutCreateInfo.setLayoutCount, 1);
-            putPtr(plCi, VkPipelineLayoutCreateInfo.pSetLayouts, s.longs(dsl));
-            long pl = VkNames.create(stack, parts, "vkCreatePipelineLayout", p -> vk.vkCreatePipelineLayout(ctx.device, plCi.address(), 0L, p),
-                    h -> vk.vkDestroyPipelineLayout(ctx.device, h, 0L));
-
-            sl = new ShaderLayout(dsl, pl, loadShaderModule(parts, shader, "vert"), loadShaderModule(parts, shader, "frag"));
-            shaderLayouts.put(shader.id(), sl);
-            return sl;
-        } catch (RuntimeException | Error e) {
-            OwnedResources undo = new OwnedResources();
-            undo.own(() -> mine.release(parts));
-            undo.closeAfter(e);
-            throw e;
-        }
-    }
-
-    private static void layoutBinding(MemorySegment bindings, int i, int binding, int type, int stages) {
-        long at = i * VkDescriptorSetLayoutBinding.SIZEOF;
-        putInt(bindings, at + VkDescriptorSetLayoutBinding.binding, binding);
-        putInt(bindings, at + VkDescriptorSetLayoutBinding.descriptorType, type);
-        putInt(bindings, at + VkDescriptorSetLayoutBinding.descriptorCount, 1);
-        putInt(bindings, at + VkDescriptorSetLayoutBinding.stageFlags, stages);
-    }
-
-    private long loadShaderModule(OwnedResources owner, ShaderProgram shader, String stage) {
-        byte[] bytes = shader.spirv(stage);
-        try (Arena a = Arena.ofConfined(); VkStack s = stack.push()) {
-            MemorySegment code = a.allocate(bytes.length, 4);
-            MemorySegment.copy(bytes, 0, code, JAVA_BYTE, 0, bytes.length);
-            MemorySegment ci = s.calloc(VkShaderModuleCreateInfo.SIZEOF);
-            putInt(ci, VkShaderModuleCreateInfo.sType, VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO);
-            putLong(ci, VkShaderModuleCreateInfo.codeSize, bytes.length);
-            putPtr(ci, VkShaderModuleCreateInfo.pCode, code);
-            return VkNames.create(stack, owner, "vkCreateShaderModule", p -> vk.vkCreateShaderModule(ctx.device, ci.address(), 0L, p),
-                    h -> vk.vkDestroyShaderModule(ctx.device, h, 0L));
-        }
-    }
-
     static int vkFormat(TextureFormat fmt, int depthFormat) {
         return switch (fmt) {
             case RGBA8 -> VK_FORMAT_R8G8B8A8_UNORM;
@@ -530,17 +349,6 @@ final class VkPipelines implements AutoCloseable {
         if (samples <= 4) return VK_SAMPLE_COUNT_4_BIT;
         if (samples <= 8) return VK_SAMPLE_COUNT_8_BIT;
         return VK_SAMPLE_COUNT_1_BIT;
-    }
-
-    private static int vertexAttrFormat(VertexAttr attr) {
-        if (attr.format() == VertexFormat.UNORM8) return attr.components() == 2 ? VK_FORMAT_R8G8_UNORM : VK_FORMAT_R8G8B8A8_UNORM;
-        return switch (attr.components()) {
-            case 1 -> VK_FORMAT_R32_SFLOAT;
-            case 2 -> VK_FORMAT_R32G32_SFLOAT;
-            case 3 -> VK_FORMAT_R32G32B32_SFLOAT;
-            case 4 -> VK_FORMAT_R32G32B32A32_SFLOAT;
-            default -> throw new IllegalArgumentException("components: " + attr.components());
-        };
     }
 
     @Override

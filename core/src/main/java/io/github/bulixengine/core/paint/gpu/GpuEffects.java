@@ -89,30 +89,6 @@ final class GpuEffects {
 
     private static final int[] OFFSCREEN = new int[0];
 
-    /**
-     * グループ 1 つを閉じるまでに同時に借りる作業用の層の数の上限（グループの層・マスク・効果の段の途中・切り抜き・背景の写し。M9-2H）。
-     * {@code GpuRenderBackend#beginGroup} が開く前に予算を確かめるのに使う。ぼかしは縮小の 4 枚、影はそれに 1 枚を足して数える。
-     */
-    static int layersFor(List<FilterOp> filters, boolean masked, BlendMode blend, GroupExtras x) {
-        int n = 1 + (masked ? 1 : 0) + stageLayers(filters);
-        if (blend != null && blend != BlendMode.NORMAL) n++; // 背景の写し
-        if (x != null) {
-            if (x.clip() != null || x.ancestors() != null) n += 2; // 覆い率の層と切り抜いた出力
-            if (x.backdropShape() != null && x.backdrop() != null && !x.backdrop().isEmpty()) n += 3 + stageLayers(x.backdrop()); // 写し・塗りの上・覆い率
-        }
-        return n;
-    }
-
-    private static int stageLayers(List<FilterOp> ops) {
-        int n = 0;
-        if (ops != null) for (FilterOp op : ops) n += switch (op.kind()) {
-            case BLUR -> 4;
-            case DROP_SHADOW -> 5;
-            default -> 1;
-        };
-        return n;
-    }
-
     private final float[] noRadii = new float[4];
     /** 覆い率の層を描く先の印（{@link GpuRenderBackend#pushSurface}）。 */
     private final Object coverageKey = new Object();
@@ -614,7 +590,7 @@ final class GpuEffects {
 
     /** 今の効果の状態を uniform の列へ詰め、読むテクスチャを置く。 */
     private void putUniforms(GpuTexture src, GpuTexture aux, GpuTexture backdrop) {
-        if (autoUv && src != null) { // 引く層は同じ使う範囲なので物理寸法も同じ（GpuWorkLayers#physical）。座標の定数は 1 組
+        if (autoUv && src != null) { // 引く層は同じ使う範囲なので物理寸法も同じ（GpuWorkLayers#side）。座標の定数は 1 組
             if ((aux != null && (aux.width() != src.width() || aux.height() != src.height()))
                     || (backdrop != null && (backdrop.width() != src.width() || backdrop.height() != src.height()))) {
                 throw new IllegalStateException("1 つの効果が読む層の物理寸法が違う");

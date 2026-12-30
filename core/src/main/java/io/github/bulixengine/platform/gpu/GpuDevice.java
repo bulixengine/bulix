@@ -32,12 +32,18 @@ public interface GpuDevice extends AutoCloseable {
     GpuTexture createImage(TextureDesc desc, java.nio.ByteBuffer pixels);
 
     /**
-     * 同じ組の装置が {@link #createImage} で作った（か、これで分け合った）、まだ閉じていない画像 {@code image} を、この装置で読むための物を返す
-     * （写さない。パスの外で呼ぶ。フレームの間でも外でもよい）。GPU の画像は、最後の 1 つを閉じ、それぞれの装置が読み終えた後に壊れる。
+     * 同じ組の装置が作った（か、これで分け合った）、まだ閉じていないテクスチャ {@code texture} を、この装置で使うための物を返す（写さない。パスの外で
+     * 呼ぶ。フレームの間でも外でもよい）。GPU の実体は、最後の 1 つを閉じ、それぞれの装置が使い終えた後に壊れる。分け合えるのは次の 2 つ:
+     *
+     * <ul>
+     *   <li>{@link #createImage} の画像。中身は変わらないので、どの装置からいつ読んでもよい。</li>
+     *   <li>{@link #createTexture} の色の描画先（1 画素 1 サンプル）。中身は 1 つで、使う範囲（{@link GpuTexture#use}）は物ごと。命令が 1 本の列に
+     *       並ぶ（同じ文脈・同じキューで、フレームを終えた順に動く）装置の間だけで使い、後のフレームは前のフレームが描いたものを見る（M9-12）。</li>
+     * </ul>
      */
-    GpuTexture shareImage(GpuTexture image);
+    GpuTexture shareTexture(GpuTexture texture);
 
-    /** 画像を分け合える装置の組の鍵（{@code equals} で比べる）。鍵の等しい装置の間で {@link #shareImage} が使える。既定は自分だけ。 */
+    /** 物を分け合える装置の組の鍵（{@code equals} で比べる）。鍵の等しい装置の間で {@link #shareTexture} と {@link #sharePipeline} が使える。既定は自分だけ。 */
     default Object shareGroup() {
         return this;
     }
@@ -49,6 +55,15 @@ public interface GpuDevice extends AutoCloseable {
     GpuTexture wrapExternal(long nativeHandle, int width, int height);
 
     GpuPipeline createPipeline(PipelineDesc desc);
+
+    /**
+     * 同じ組の装置が作った（か、これで分け合った）、まだ閉じていない描く口 {@code of} と、シェーダーの組み立てを分け合って {@code desc} の描く口を作る
+     * （M9-12。シェーダーと頂点の並びは {@code of} と同じで、重ね方などは違ってよい）。組み立てた物は、最後の 1 つを閉じ、それぞれの装置が使い終えた後に
+     * 壊れる。既定は、分け合わずに自分で組み立てる。
+     */
+    default GpuPipeline sharePipeline(PipelineDesc desc, GpuPipeline of) {
+        return createPipeline(desc);
+    }
 
     /** リングの面を進める。フェンス待ちはここだけ。 */
     GpuFrame beginFrame();

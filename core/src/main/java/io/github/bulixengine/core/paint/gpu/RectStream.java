@@ -55,9 +55,9 @@ public final class RectStream implements AutoCloseable {
     static final int DEFAULT_CAPACITY = 16384;
 
     /** 既定の容量で開く。作れない環境（拡張・メモリが無い）なら null を返し、図形は全て CPU の画素へ描く。ホストの文脈の中で呼ぶ。 */
-    static RectStream open(GpuDevice device) {
+    static RectStream open(GpuPipelines pipelines) {
         try {
-            RectStream rects = new RectStream(device, DEFAULT_CAPACITY);
+            RectStream rects = new RectStream(pipelines, DEFAULT_CAPACITY);
             org.slf4j.LoggerFactory.getLogger(RectStream.class).info(
                     "GPU プリミティブ経路を使う（永続マップ={}, 容量={}）", rects.isPersistent(), rects.capacity());
             return rects;
@@ -66,7 +66,8 @@ public final class RectStream implements AutoCloseable {
         }
     }
 
-    public RectStream(GpuDevice device, int requestedCapacity) {
+    public RectStream(GpuPipelines pipelines, int requestedCapacity) {
+        GpuDevice device = pipelines.device;
         // 1 プリミティブ = 128 バイト（R16F で 64 テクセル）。maxBufferBytes は R16F 基準の上限バイト数。
         int maxPrimitives = (int) Math.min(Integer.MAX_VALUE, Math.max(16L, device.maxBufferBytes() / 128L));
         this.capacity = Math.max(16, Math.min(requestedCapacity, maxPrimitives));
@@ -77,7 +78,7 @@ public final class RectStream implements AutoCloseable {
         this.clipTable = new int[Integer.highestOneBit(clipCapacity * 2 - 1) << 1];
         try {
             this.store = mine.own(new GpuRecordStore(device, capacity, clipCapacity, capacity, capacity));
-            this.renderer = mine.own(new RectRenderer(device));
+            this.renderer = new RectRenderer(pipelines);
             this.trees = store.records;
             for (int k = 0; k < clipCapacity; k++) trees.clips.allocate();
             for (int k = 0; k < capacity; k++) {

@@ -39,7 +39,7 @@ final class ViewOutputs {
     }
 
     private final Backends backends;
-    /** 出力を開いた・閉じた・作り直した（起床の判定。M6f-11）。 */
+    /** 出力を開いた・閉じた・大きさを変えた（起床の判定。M6f-11）。 */
     private final Runnable changed;
     private final List<Output> outputs = new CopyOnWriteArrayList<>();
 
@@ -51,14 +51,15 @@ final class ViewOutputs {
     /** 出力を開く（{@code draw} はその出力へ描く口）。 */
     ViewOutput open(float devicePixelRatio, int width, int height, Draw draw) {
         if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
-        Output o = new Output(devicePixelRatio, open(width, height, devicePixelRatio, draw));
+        Output o = new Output(devicePixelRatio, fresh(draw, backends.createBackend(width, height, devicePixelRatio), width, height, devicePixelRatio));
         outputs.add(o);
         changed.run();
         return o;
     }
 
-    private Open open(int width, int height, float dpr, Draw draw) {
-        return new Open(this, draw, backends.createBackend(width, height, dpr), new DrawTarget(), pixels(width, dpr), pixels(height, dpr));
+    /** 大きさ {@code width × height} の描画器 {@code b}（まだ何も描いていない）で描く出力の中身。 */
+    private Open fresh(Draw draw, RenderBackend b, int width, int height, float dpr) {
+        return new Open(this, draw, b, new DrawTarget(), pixels(width, dpr), pixels(height, dpr));
     }
 
     /** CSS px の長さ {@code css} の、細かさ {@code dpr} の描画先での画素の数。 */
@@ -66,7 +67,7 @@ final class ViewOutputs {
         return Math.max(1, Math.round(css * dpr));
     }
 
-    /** ビューの大きさが変わった: 出力の描画器を同じ細かさで作り直す（次の描画は全面）。 */
+    /** ビューの大きさが変わった: 出力の描画器も、同じ細かさのまま変える（次の描画は全面）。 */
     void resize(int width, int height) {
         for (Output o : outputs) o.resize(width, height);
         if (!outputs.isEmpty()) changed.run();
@@ -128,12 +129,12 @@ final class ViewOutputs {
         @Override public int pixelHeight() { return open().height(); }
         @Override public boolean isClosed() { return open == null; }
 
-        /** 描画器を作り直す（閉じた出力は作り直さない。閉じるのとは重ならない）。 */
+        /** 描画器の大きさを変える（閉じた出力は変えない。閉じるのとは重ならない）。 */
         synchronized void resize(int width, int height) {
-            Open old = open;
-            if (old == null) return;
-            open = old.all().open(width, height, dpr, old.draw());
-            old.all().backends.closeBackend(old.backend());
+            Open o = open;
+            if (o == null) return;
+            o.backend().resize(width, height, dpr);
+            open = o.all().fresh(o.draw(), o.backend(), width, height, dpr);
         }
 
         @Override

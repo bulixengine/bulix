@@ -96,6 +96,21 @@ final class FaultyVk implements VkProcs {
     /** 出して、終わったと CPU がまだ知らない仕事の数。 */
     int unfinished() { return pending.size(); }
 
+    /** GPU が速く、待たない問い合わせの前に、出した仕事を終えている。 */
+    boolean quick;
+
+    /** 同じ装置の上の、2 つ目の文脈の関数の引き元（閉じるのは引き元ごと）。 */
+    VkProcs another() {
+        int own = faults.made("loader");
+        return new VkProcs() {
+            @Override public VkFunctions functions(long instance, long device) { return FaultyVk.this.functions(instance, device); }
+            @Override public void close() { faults.delete("loader", own); }
+        };
+    }
+
+    /** 種類 {@code kind} の、まだ消していない物の数。 */
+    int live(String kind) { return (int) kinds.entrySet().stream().filter(e -> kind.equals(e.getValue()) && alive(e.getKey())).count(); }
+
     /** ホストが先に作った物（呼び出しは数えない）。 */
     long host(String kind) { return made(kind); }
 
@@ -398,7 +413,11 @@ final class FaultyVk implements VkProcs {
                 if (pending.stream().anyMatch(w -> w.fence == f)) faults.misuse("出した仕事のフェンスを戻した");
                 signaled.remove(f);
             }
-            case "vkWaitForFences" -> await(i64((long) a[2], 0));
+            case "vkWaitForFences" -> {
+                long fence = i64((long) a[2], 0);
+                if ((long) a[4] == 0L && !quick && pending.stream().anyMatch(w -> w.fence == fence)) return 2; // VK_TIMEOUT: 待たない問い合わせ
+                await(fence);
+            }
             case "vkDeviceWaitIdle" -> {
                 while (!pending.isEmpty()) finish(pending.removeFirst());
             }

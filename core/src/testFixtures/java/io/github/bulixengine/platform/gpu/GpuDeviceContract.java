@@ -2,7 +2,9 @@ package io.github.bulixengine.platform.gpu;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -13,8 +15,11 @@ public abstract class GpuDeviceContract {
     /** 検査する実装を作る（使えなければ assumption で中断）。 */
     protected abstract GpuDevice open();
 
-    /** {@code d} と画像を分け合えるもう 1 つの装置（試験が {@code d} より先に閉じる）。 */
+    /** {@code d} と物を分け合えるもう 1 つの装置（試験が {@code d} より先に閉じる）。 */
     protected abstract GpuDevice peer(GpuDevice d);
+
+    /** 図形の命令で画素が変わる装置か（記録だけの装置は偽）。 */
+    protected boolean draws() { return true; }
 
     protected void closeDevice(GpuDevice d) {
         d.close();
@@ -33,6 +38,65 @@ public abstract class GpuDeviceContract {
         assertArrayEquals(want, readAll(d, t, new int[]{0, 0, t.width(), t.height()}), what);
     }
 
+    /** {@code p}（{@code tex} のシェーダー）で {@code src} を新しい描画先へ描き、模様 {@code seed} が出ることを確かめる。 */
+    private void assertDraws(GpuDevice d, GpuPipeline p, GpuTexture src, int seed, String what) {
+        int w = src.width(), h = src.height();
+        GpuTexture to = d.createTexture(TextureDesc.rgba8(w, h, true));
+        GpuFrame f = d.beginFrame();
+        GpuPass pass = f.beginPass(to, LoadOp.CLEAR, 0, null);
+        ByteBuffer u = ByteBuffer.allocateDirect(p.desc().shader().uniformBytes()).order(ByteOrder.nativeOrder());
+        u.putFloat(0).putFloat(0).putFloat(w).putFloat(h).putFloat(w).putFloat(h).putFloat(1f).flip();
+        pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{src}, u));
+        pass.drawInstanced(4, 1, 0);
+        pass.end();
+        f.end();
+        if (draws()) assertPattern(d, to, seed, what);
+        to.close();
+    }
+
+    /** 描く口（M9-12）: シェーダーの組み立てを同じ組の別の装置と分け合え、重ね方は違ってよく、作った側が閉じても残る。 */
+    @Test
+    void aPipelineSharesItsShaderWithAnotherDeviceOfTheGroupAndOutlivesItsMaker() {
+        GpuDevice d = open();
+        try {
+            GpuDevice other = peer(d);
+            try {
+                PipelineDesc over = new PipelineDesc(ShaderPrograms.TEX, BlendOp.PREMULTIPLIED), copy = new PipelineDesc(ShaderPrograms.TEX, BlendOp.NONE);
+                GpuFrame f = d.beginFrame();
+                GpuTexture here = d.createImage(TextureDesc.rgba8(13, 7, false), pattern(13, 7, 40));
+                f.end();
+                f = other.beginFrame();
+                GpuTexture there = other.createImage(TextureDesc.rgba8(13, 7, false), pattern(13, 7, 90));
+                f.end();
+                GpuPipeline first = d.createPipeline(over);
+                f = d.beginFrame(); // 分け合うのは、作った側のフレームの間でもよい
+                GpuPipeline shared = other.sharePipeline(copy, first);
+                f.end();
+                assertEquals(copy, shared.desc());
+                assertDraws(other, shared, there, 90, "作った側が 1 度も描いていないうちに描ける");
+                assertDraws(d, first, here, 40, "作った側");
+                GpuPipeline same = other.sharePipeline(over, shared); // 同じ装置の中でも
+                assertDraws(other, same, there, 90, "同じ装置の別の重ね方");
+                first.close();
+                for (int i = 0; i < 5; i++) d.beginFrame().end(); // 作った側の後始末が全て済む
+                shared.close();
+                assertDraws(other, same, there, 90, "作った側が閉じても残る");
+                GpuPipeline back = d.sharePipeline(copy, same);
+                same.close();
+                for (int i = 0; i < 5; i++) other.beginFrame().end();
+                assertDraws(d, back, here, 40, "分け合った物からも分け合える");
+                assertThrows(IllegalArgumentException.class, () -> d.sharePipeline(new PipelineDesc(ShaderPrograms.FX, BlendOp.NONE), back), "シェーダーが違う");
+                back.close();
+                here.close();
+                there.close();
+            } finally {
+                other.close();
+            }
+        } finally {
+            closeDevice(d);
+        }
+    }
+
     /** 画像（M9-7）: 作ったフレームの間から読め、同じ組の別の装置で分け合え、作った側が閉じても残る。 */
     @Test
     void anImageIsSharedWithAnotherDeviceOfTheGroupAndOutlivesItsMaker() {
@@ -47,7 +111,7 @@ public abstract class GpuDeviceContract {
                 ByteBuffer now = ByteBuffer.allocateDirect(13 * 7 * 4);
                 f.readback(first, new int[]{0, 0, 13, 7}, now);
                 GpuFrame g = other.beginFrame(); // 作った側のフレームがまだ開いている間に、分け合って読む
-                GpuTexture shared = other.shareImage(first);
+                GpuTexture shared = other.shareTexture(first);
                 assertEquals(13, shared.width());
                 assertEquals(7, shared.height());
                 g.end();
@@ -59,7 +123,7 @@ public abstract class GpuDeviceContract {
                 for (int i = 0; i < 5; i++) d.beginFrame().end(); // 作った側の後始末が全て済む
                 assertPattern(other, shared, 40, "作った側が閉じても残る");
                 f = d.beginFrame();
-                GpuTexture back = d.shareImage(shared);
+                GpuTexture back = d.shareTexture(shared);
                 f.end();
                 shared.close();
                 for (int i = 0; i < 5; i++) other.beginFrame().end();
@@ -86,10 +150,58 @@ public abstract class GpuDeviceContract {
             assertThrows(RuntimeException.class, () -> f.copy(src, image, new int[]{0, 0, 4, 4}));
             assertThrows(IllegalArgumentException.class, () -> d.createImage(TextureDesc.rgba8Linear(4, 4, true), pattern(4, 4, 1)), "描画先");
             assertThrows(IllegalArgumentException.class, () -> d.createImage(TextureDesc.rgba8Linear(4, 4, false), pattern(3, 4, 1)), "足りない画素");
-            assertThrows(RuntimeException.class, () -> d.shareImage(src), "createImage で作っていない");
+            GpuTexture plain = d.createTexture(TextureDesc.rgba8Linear(4, 4, false));
+            assertThrows(RuntimeException.class, () -> d.shareTexture(plain), "画像でも描画先でもない");
             f.end();
             assertPattern(d, image, 7, "中身は変わらない");
             image.close();
+        } finally {
+            closeDevice(d);
+        }
+    }
+
+    /**
+     * 描画先（M9-12。作業用の層）: 命令が 1 本の列に並ぶ装置どうしで、1 つの中身を交互に描いて読む。使う範囲は物ごとで、最後の 1 つを閉じるまで残る。
+     */
+    @Test
+    void aTargetIsSharedWithAnotherDeviceOfTheGroupAndOutlivesItsMaker() {
+        GpuDevice d = open();
+        try {
+            GpuDevice other = peer(d);
+            try {
+                int[] all = {0, 0, 16, 16};
+                GpuTexture mine = d.createTexture(TextureDesc.rgba8Linear(16, 16, true));
+                GpuTexture theirs = other.shareTexture(mine); // まだ 1 度も描いていないうちに
+                assertEquals(16, theirs.width());
+                assertEquals(TextureFormat.RGBA8, theirs.format());
+                clear(d, mine, 0xFF112233, null);
+                assertEquals(0x112233FF, px(readAll(other, theirs, all), 16, 5, 9), "作った側が描いたもの");
+                clear(other, theirs, 0xFF445566, null);
+                assertEquals(0x445566FF, px(readAll(d, mine, all), 16, 5, 9), "分け合った側が描いたもの");
+                theirs.use(8, 4);
+                assertEquals(16, mine.usedWidth(), "使う範囲は物ごと");
+                clear(other, theirs, 0xFF778899, null);
+                byte[] now = readAll(d, mine, all);
+                int small = 0;
+                for (int i = 0; i < 256; i++) if (px(now, 16, i & 15, i >> 4) == 0x778899FF) small++;
+                assertEquals(32, small, "使う範囲だけを描いた");
+                mine.close();
+                for (int i = 0; i < 5; i++) d.beginFrame().end(); // 作った側の後始末が全て済む
+                theirs.use(16, 16);
+                clear(other, theirs, 0xFF010203, null);
+                GpuTexture back = d.shareTexture(theirs);
+                theirs.close();
+                for (int i = 0; i < 5; i++) other.beginFrame().end();
+                assertEquals(0x010203FF, px(readAll(d, back, all), 16, 15, 15), "作った側が閉じても残り、分け合った物からも分け合える");
+                clear(d, back, 0xFF0A0B0C, null);
+                assertEquals(0x0A0B0CFF, px(readAll(d, back, all), 16, 0, 0), "描き続けられる");
+                back.close();
+                GpuTexture deep = d.createTexture(new TextureDesc(16, 16, TextureFormat.DEPTH24, true, 1));
+                assertThrows(RuntimeException.class, () -> other.shareTexture(deep), "色の描画先だけ");
+                deep.close();
+            } finally {
+                other.close();
+            }
         } finally {
             closeDevice(d);
         }

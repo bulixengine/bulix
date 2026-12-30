@@ -40,6 +40,8 @@ final class FaultyGl implements InvocationHandler {
     /** 関数の名前 → 呼んだ回数。 */
     final Map<String, Integer> counts = new TreeMap<>();
     String failedCall;
+    /** ドライバの名乗り（{@code GL_RENDERER}）。 */
+    String renderer = "";
     /** 呼び出しのたびに名前を受け取る見張り（番の外の呼び出しを数える）。 */
     java.util.function.Consumer<String> watch = c -> { };
     private final boolean persistent, guest;
@@ -236,6 +238,7 @@ final class FaultyGl implements InvocationHandler {
             }
             case "glGetInteger64i" -> { return ((List<?>) state.get("uniformRange")).get((int) a[0] == GL_UNIFORM_BUFFER_START ? 0 : 1); }
             case "glGetQueryi" -> { return 64; }
+            case "glGetString" -> { return renderer; }
             case "glBindSampler" -> state.put("sampler." + a[0], a[1]);
             case "glEnablei", "glDisablei" -> state.put("enabled." + a[0] + ((int) a[1] == 0 ? "" : "." + a[1]), name.equals("glEnablei"));
             case "glViewportIndexedf" -> state.put("viewport", tail(a));

@@ -96,17 +96,25 @@ public final class GpuBackends {
         return new GpuRenderBackend(surface, cssW, cssH, devicePixelRatio);
     }
 
-    /** 実装 {@code provider} の面（{@code host}・{@code shared} は {@link GpuBackendProvider.SurfaceRequest} と同じ）に描画器を載せる。{@code host} は GL か Vulkan。 */
-    public static GpuRenderBackend open(GpuBackendProvider provider, int cssW, int cssH, float devicePixelRatio, HostGpu host, GpuContext shared) {
+    /** 実装 {@code provider} の面に、ほかと何も分け合わない描画器を載せる（引数は {@link #open(GpuBackendProvider, int, int, float, HostGpu, GpuContext, GpuShared)}）。 */
+    public static GpuRenderBackend open(GpuBackendProvider provider, int cssW, int cssH, float devicePixelRatio, HostGpu host, GpuContext context) {
+        return open(provider, cssW, cssH, devicePixelRatio, host, context, GpuShared.alone());
+    }
+
+    /**
+     * 実装 {@code provider} の面（{@code host}・{@code context} は {@link GpuBackendProvider.SurfaceRequest} と同じ。{@code host} は GL か Vulkan）に、
+     * {@code shared} を分け合う描画器を載せる。
+     */
+    public static GpuRenderBackend open(GpuBackendProvider provider, int cssW, int cssH, float devicePixelRatio, HostGpu host, GpuContext context, GpuShared shared) {
         if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
-        var request = new GpuBackendProvider.SurfaceRequest(px(cssW, devicePixelRatio), px(cssH, devicePixelRatio), host, shared);
+        var request = new GpuBackendProvider.SurfaceRequest(px(cssW, devicePixelRatio), px(cssH, devicePixelRatio), host, context);
         // ホストの場所を借りる面は、作るところからホストの番の中（M9-8）
-        return renderer(host == null ? provider.openSurface(request) : lent(host.turn(), () -> provider.openSurface(request)), cssW, cssH, devicePixelRatio);
+        return new GpuRenderBackend(host == null ? provider.openSurface(request) : lent(host.turn(), () -> provider.openSurface(request)), cssW, cssH, devicePixelRatio, shared);
     }
 
     /** ホストが渡した装置 {@code host} の上の描画器（GL・Vulkan の実装を使わない。装置はホストが閉じる）。 */
-    public static GpuRenderBackend open(HostGpu.Device host, int cssW, int cssH, float devicePixelRatio) {
-        return renderer(lent(host.turn(), () -> host::device), cssW, cssH, devicePixelRatio);
+    public static GpuRenderBackend open(HostGpu.Device host, int cssW, int cssH, float devicePixelRatio, GpuShared shared) {
+        return new GpuRenderBackend(lent(host.turn(), () -> host::device), cssW, cssH, devicePixelRatio, shared);
     }
 
     /** {@code opener} が作る面を、ホストの番 {@code turn} の中だけで使う面にする（{@code opener} も番の中で呼ぶ。M9-8）。 */

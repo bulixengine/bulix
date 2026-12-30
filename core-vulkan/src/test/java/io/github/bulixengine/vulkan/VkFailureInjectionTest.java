@@ -132,7 +132,7 @@ class VkFailureInjectionTest {
                 GpuTexture fresh = d.createTexture(TextureDesc.rgba8(8, 8, true));
                 GpuFrame f = d.beginFrame();
                 try {
-                    GpuTexture image = d.createImage(TextureDesc.rgba8Linear(4, 4, false), direct(64)), shared = d.shareImage(image); // 分け合う画像（M9-7）
+                    GpuTexture image = d.createImage(TextureDesc.rgba8Linear(4, 4, false), direct(64)), shared = d.shareTexture(image); // 分け合う画像（M9-7）
                     things.add(shared);
                     image.close(); // 作った側が先に閉じる
                     f.upload(fresh, 0, 0, 2, 2, direct(16));
@@ -195,6 +195,72 @@ class VkFailureInjectionTest {
         @Override
         protected void after(String when) {
             super.after(when);
+            vk.hostCloses(hostDevice);
+            vk.hostCloses(instance);
+        }
+    }
+
+    /**
+     * 1 つの {@code VkDevice} の上の 2 つの装置（M9-12）: 1 つ目の描く口と画像を 2 つ目も使い、1 つ目が（自分の文脈ごと）先に閉じても 2 つ目は描ける。
+     */
+    private static final class Pair extends Vulkan {
+        private final long instance = vk.host("Instance"), hostDevice = vk.host("Device");
+        private VkDevice first, second;
+
+        private VkDevice open(VkProcs procs) {
+            return new VkDevice(new VkContext(procs, instance, FaultyVk.PHYSICAL, hostDevice, 0, FaultyVk.QUEUE), true, 2);
+        }
+
+        @Override
+        void use() {
+            first = open(vk);
+            second = open(vk.another());
+            GpuPipeline made = first.createPipeline(new PipelineDesc(ShaderPrograms.TEX, BlendOp.PREMULTIPLIED));
+            GpuFrame f = first.beginFrame();
+            GpuTexture image;
+            try {
+                image = first.createImage(TextureDesc.rgba8Linear(4, 4, false), direct(64));
+            } finally {
+                f.end();
+            }
+            GpuPipeline shared = second.sharePipeline(new PipelineDesc(ShaderPrograms.TEX, BlendOp.PREMULTIPLIED), made);
+            GpuPipeline other = second.sharePipeline(new PipelineDesc(ShaderPrograms.TEX, BlendOp.NONE), made);
+            GpuTexture read = second.shareTexture(image);
+            paint(first, made, image);
+            int built = vk.live("Pipeline");
+            paint(second, shared, read); // 1 つ目が組み立てたパイプラインを使う
+            assertEquals(built, vk.live("Pipeline"), "同じ描き方のパイプラインを 2 度組み立てない");
+            paint(second, other, read);
+            first.close();
+            paint(second, shared, read);
+            shared.close();
+            other.close();
+            second.close();
+        }
+
+        private static void paint(VkDevice d, GpuPipeline p, GpuTexture image) {
+            try (GpuTexture to = d.createTexture(TextureDesc.rgba8(8, 8, true))) {
+                GpuFrame f = d.beginFrame();
+                try {
+                    GpuPass pass = f.beginPass(to, LoadOp.CLEAR, 0, null);
+                    try {
+                        pass.bind(p, bindings(ShaderPrograms.TEX, null, image));
+                        pass.drawInstanced(4, 1, 0);
+                    } finally {
+                        pass.end();
+                    }
+                } finally {
+                    f.end();
+                }
+            }
+        }
+
+        @Override
+        protected void after(String when) {
+            for (int i = 0; i < 2; i++) {
+                if (first != null) first.close();
+                if (second != null) second.close();
+            }
             vk.hostCloses(hostDevice);
             vk.hostCloses(instance);
         }
@@ -286,6 +352,8 @@ class VkFailureInjectionTest {
     @Test void everyCallMayFailWhenEachThingIsClosedFirst() { Faults.failEveryCall(() -> new Things(true)); }
 
     @Test void everyCallOnABorrowedDeviceMayFail() { Faults.failEveryCall(Borrowed::new); }
+
+    @Test void everyCallMayFailWhileTwoDevicesShareAShader() { Faults.failEveryCall(Pair::new); }
 
     @Test void everyCallOfAWindowMayFail() { Faults.failEveryCall(() -> new Window(false)); }
 

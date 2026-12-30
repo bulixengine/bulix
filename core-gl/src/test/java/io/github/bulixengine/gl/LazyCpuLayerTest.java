@@ -71,6 +71,32 @@ class LazyCpuLayerTest {
         }
     }
 
+    /** 計画書 §1.2 の 70: CPU の層が背景を読み戻すとき、まだ重ねていない CPU の画素があると、同じ置き場を取り合って「出力が足りない」で落ちた。 */
+    @Test
+    void aCpuLayerReadsTheTargetWhilePixelsAreWaitingToBeUploaded() {
+        String body = "<div style='opacity:.9;width:60px;height:50px'><div style='opacity:.8;width:50px;height:40px;background:#0af4'>"
+                + "<div style='backdrop-filter:invert(1);width:30px;height:20px'></div></div></div>";
+        SoftwareRenderBackend ref = SoftwareRendering.renderHtml(HEAD + body + "</body></html>", 64, 64, 1f, 10_000L);
+        for (int depth : new int[]{2, 3, 4}) {
+            GpuRenderBackend b;
+            try {
+                b = GpuBackends.gl(64, 64, 1f).maxLayerDepth(depth).rectTrees(false);
+            } catch (Throwable t) {
+                Assumptions.abort("OpenGL を使えない: " + t);
+                return;
+            }
+            try (b) {
+                SoftwareRendering.renderHtml(HEAD + body + "</body></html>", 64, 64, 10_000L, b);
+                int worst = 0;
+                for (int i = 0; i < 64 * 64; i++) {
+                    int p = b.pixmap().pixels()[i], q = ref.pixmap().pixels()[i];
+                    for (int sh = 0; sh < 32; sh += 8) worst = Math.max(worst, Math.abs(((p >>> sh) & 0xFF) - ((q >>> sh) & 0xFF)));
+                }
+                assertTrue(worst <= 3, "深さ " + depth + ": CPU 版と画素が違う: 最大差 " + worst);
+            }
+        }
+    }
+
     @Test
     void softwareBackendAllocatesItsRootOnFirstUse() {
         SoftwareRenderBackend sw = new SoftwareRenderBackend(32, 16, 2f);
