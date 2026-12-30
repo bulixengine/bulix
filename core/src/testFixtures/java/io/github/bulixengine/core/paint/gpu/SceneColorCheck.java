@@ -152,6 +152,14 @@ public final class SceneColorCheck {
         double glow = Math.round(255 / 4.0) / 255.0 * 4; // 強さは 8 bit で持つ
         out.add(c.scene("光る色", (s, v) -> full(s, 0, flat(s, BASE).setEmissive(0x104060).setEmissiveIntensity(1)),
                 mid(c.mix(BASE, 0x104060, (a, b) -> a + b * glow))));
+        out.add(c.scene("環境光と光る色と金属", (s, v) -> { // 金属らしさは 8 bit で持つ
+            s.add(s.createAmbientLight(0xFFFFFF, 0.5));
+            full(s, 0, rough(s).setMetalness(HALF).setEmissive(0x104060).setEmissiveIntensity(1));
+        }, mid(c.mix(BASE, 0x104060, (a, b) -> 0.5 * (a * (1 - HALF) + (0.04 * (1 - HALF) + a * HALF) * 0.5) + b * glow))));
+        out.add(c.scene("粗さ 1 でない面の環境光", (s, v) -> { // 正面では、照り返しは面の向きの分を含まない
+            s.add(s.createAmbientLight(TOP, 0.75));
+            full(s, 0, rough(s).setRoughness(HALF));
+        }, mid(c.mix(BASE, TOP, (a, l) -> l * 0.75 * (a + 0.04 * (1 - HALF * 0.5))))));
         out.add(c.scene("ライトを置かない場面", (s, v) -> full(s, 0, rough(s))));
     }
 
@@ -326,6 +334,100 @@ public final class SceneColorCheck {
         p.getElement().setInnerHTML("<div style='width:80px;height:60px;background:rgba(20,200,90,0.6);border-radius:12px'></div>");
         p.setPosition(0.4, -0.4, 1.5);
         s.add(p);
+    }
+
+    /**
+     * 照明を受けるいろいろな材質 40 個（透ける物も混ぜる）と、環境光・ブロックの光。直射の光は、呼び手が足す（M9-13D: 直射の光があるかで、描くシェーダーが
+     * 替わる）。
+     */
+    private static Material[] shaded(Scene s, Viewport3D v) {
+        Random r = new Random(5);
+        s.setBackground(0xFF304050);
+        s.setFog(HAZE, 3, 9);
+        s.setBlockLight(0xFFB060, 0.8);
+        s.add(s.createAmbientLight(0xC0D0FF, 0.7));
+        Texture map = s.createTexture(16, 16, table()).withFilter(TextureFilter.NEAREST), dark = s.createTexture(16, 16, table());
+        Material[] all = new Material[40];
+        for (int i = 0; i < all.length; i++) {
+            Material m = all[i] = s.createMaterial().setColor(r.nextInt(0x1000000)).setMetalness(r.nextInt(3) / 2.0).setRoughness(i % 4 == 3 ? 0.4 : 1).setUnlit(i % 9 == 8)
+                    .setDoubleSided(true);
+            if (i % 2 == 0) m.setMap(map);
+            if (i % 5 == 0) m.setLightMap(dark);
+            if (i % 4 == 1) m.setEmissive(r.nextInt(0x1000000)).setEmissiveIntensity(0.5).setEmissiveVertexColors(i % 8 == 1);
+            if (i % 3 == 2) m.setTransparent(true).setOpacity(0.6);
+            BufferGeometry g = quad(s, -0.4, -0.4, 0.4, 0.4, 0);
+            float[] color = new float[12], light = new float[8];
+            for (int k = 0; k < 12; k++) color[k] = 0.4f + 0.6f * r.nextFloat();
+            for (int k = 0; k < 8; k++) light[k] = r.nextFloat();
+            g.setAttribute("color", new BufferAttribute(color, 3)).setAttribute("light", new BufferAttribute(light, 2));
+            g.update();
+            var mesh = s.createMesh(g, m);
+            mesh.setPosition(r.nextDouble() * 1.6 - 0.8, r.nextDouble() * 1.6 - 0.8, i * 0.05);
+            mesh.setRotation(r.nextDouble() - 0.5, r.nextDouble() - 0.5, r.nextDouble() * 6);
+            s.add(mesh);
+        }
+        return all;
+    }
+
+    /** どこにも届かない光を足しても、絵は丸めの 1 段しか変わらない: 直射の光の無い世界の軽いシェーダーと、ある世界のシェーダーが、同じ式で描く。 */
+    public static void aLightThatReachesNothingChangesNothing(Target to) {
+        for (ColorSpace id : ColorSpace.values()) {
+            int[][] seen = new int[3][];
+            for (int k = 0; k < 3; k++) {
+                int lamps = k;
+                seen[k] = shot(to, (s, v) -> {
+                    s.setWorkingColorSpace(id);
+                    shaded(s, v);
+                    if (lamps == 0) return;
+                    PointLight lamp = s.createPointLight(0xFFFFFF, lamps == 1 ? 5 : 0, 1); // 範囲の外の光か、強さ 0 の光
+                    lamp.setPosition(0, 0, lamps == 1 ? 50 : 1);
+                    s.add(lamp);
+                });
+            }
+            agree(Map.of(id + " 範囲の外の光", seen[0]), Map.of(id + " 範囲の外の光", seen[1]), 1, 0);
+            assertArrayEquals(seen[0], seen[2], id + " 強さ 0 の光");
+        }
+    }
+
+    /** 光を点ける・消す・隠すのと、粗さ・光る色・透け方を変えるのを続けた絵が、毎フレーム、初めからその設定で作った場面の絵と 1 画素も違わない。 */
+    public static void switchingLightsDrawsLikeAFreshScene(Target to) {
+        record Step(double sun, boolean lamp, double rough, int glow, boolean clear) {
+            void on(DirectionalLight light, PointLight bulb, Material[] m) {
+                light.setIntensity(sun);
+                bulb.setVisible(lamp);
+                for (int i = 0; i < m.length; i += 7) m[i].setRoughness(rough).setEmissive(glow).setEmissiveIntensity(1).setTransparent(clear);
+            }
+        }
+        Step[] steps = {new Step(0, false, 1, 0, false), new Step(0.8, false, 1, 0, false), new Step(0, false, 1, 0, false), new Step(0, true, 1, 0, true), new Step(0, false, 0.4, 0, true),
+                new Step(0, false, 1, 0x203010, true), new Step(0.5, true, 0.4, 0x203010, false), new Step(0, false, 1, 0, false)};
+        DirectionalLight[] sun = new DirectionalLight[1];
+        PointLight[] lamp = new PointLight[1];
+        Material[][] all = new Material[1][];
+        Build scene = (s, v) -> {
+            all[0] = shaded(s, v);
+            s.add(sun[0] = s.createDirectionalLight(0xFFF0D0, 0));
+            sun[0].setDirection(-0.3, -0.5, -1);
+            s.add(lamp[0] = s.createPointLight(0xFF8040, 4, 6));
+            lamp[0].setPosition(0, 0, 3);
+        };
+        try (StandaloneHost host = page(scene)) {
+            DirectionalLight light = sun[0];
+            PointLight bulb = lamp[0];
+            Material[] m = all[0];
+            int[][] seen = new int[steps.length][];
+            for (int k = 0; k < steps.length; k++) {
+                Step step = steps[k];
+                step.on(light, bulb, m);
+                host.frame(1000 + 16 * k, to.backend(), true);
+                seen[k] = to.pixels().get().pixels().clone();
+                assertArrayEquals(shot(to, (s, v) -> {
+                    scene.into(s, v);
+                    step.on(sun[0], lamp[0], all[0]);
+                }), seen[k], k + " 番目 " + step);
+            }
+            for (int k = 1; k < steps.length; k++) assertFalse(Arrays.equals(seen[k - 1], seen[k]), k + " 番目は、前と違う絵のはず");
+            assertArrayEquals(seen[0], seen[steps.length - 1]);
+        }
     }
 
     /** 光の表を書き換える・外す・捨てると、次のフレームの絵が変わる。 */

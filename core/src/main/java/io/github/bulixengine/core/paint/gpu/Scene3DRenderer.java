@@ -51,7 +51,7 @@ public final class Scene3DRenderer implements AutoCloseable {
     private static final int INITIAL_INSTANCE_CAPACITY = 256;
     /** 定数の塊の中の位置（{@link Scene3DPrograms}）。 */
     private static final int CAMERA = Scene3DPrograms.offset("uCameraPos"), DISPLAY = Scene3DPrograms.offset("uDisplay"), FLAGS = Scene3DPrograms.offset("uFlags"),
-            CUTOFF = Scene3DPrograms.offset("uCutoff"), SKIN_BASE = Scene3DPrograms.offset("uSkinBase"), LIGHTING = Scene3DPrograms.offset("uLightDir"),
+            CUTOFF = Scene3DPrograms.offset("uCutoff"), SKIN_BASE = Scene3DPrograms.offset("uSkinBase"), LIGHTING = Scene3DPrograms.offset("uAmbientColor"),
             SHADOW = Scene3DPrograms.offset("uShadow"), EXTRA = Scene3DPrograms.offset("uExtra"), EXTRA_COUNT = Scene3DPrograms.offset("uExtraCount");
 
     private final GpuDevice device;
@@ -234,7 +234,7 @@ public final class Scene3DRenderer implements AutoCloseable {
         ViewTarget target = target(view.id(), w, h, view.look());
         Scene3DGeometry geometry = geometries.computeIfAbsent(world.worldId(), id -> mine.own(new Scene3DGeometry(device)));
         geometry.sync(world.geometry());
-        geometry.ready(world.materials(), pipelines);
+        geometry.ready(world, pipelines);
 
         lastDrawCalls = lastInstanceCount = 0;
         if (plan.instanceCount() > 0 || shadow.on()) {
@@ -279,11 +279,13 @@ public final class Scene3DRenderer implements AutoCloseable {
             else if (image != null) images.ensureImage(frame, image, working);
             if (!depthOnly && look.lightMap() != null) images.ensureImage(frame, look.lightMap(), working);
             MeshHandle mesh = geometry.mesh(plan.batchMesh(i));
-            if (mesh != null) pipeline(look, mesh.skin() != null, depthOnly);
+            if (mesh != null) pipeline(view.world(), look, mesh.skin() != null, depthOnly);
         }
     }
 
-    private GpuPipeline pipeline(MaterialDesc look, boolean skin, boolean depthOnly) { return depthOnly ? pipelines.depth(skin) : pipelines.of(look, skin); }
+    private GpuPipeline pipeline(Scene3DSnapshot world, MaterialDesc look, boolean skin, boolean depthOnly) {
+        return depthOnly ? pipelines.depth(skin) : pipelines.of(look, world.kind(look), skin);
+    }
 
     /** 計画のまとめ描きを順に描く。{@code depthOnly} なら影の深さだけを書く（数えない）。結び直すのは、材質か骨の番号が前の命令と違うときだけ。 */
     private void draw(GpuPass pass, ViewportSnapshot view, Scene3DGeometry geometry, Scene3DUploadPlan plan, int base, boolean depthOnly) {
@@ -310,7 +312,7 @@ public final class Scene3DRenderer implements AutoCloseable {
                 if (!depthOnly && (state.offsetFactor() != factor || state.offsetUnits() != units)) {
                     pass.depthBias(factor = state.offsetFactor(), units = state.offsetUnits());
                 }
-                pass.bind(pipeline(look, skin != null, depthOnly), bindings);
+                pass.bind(pipeline(view.world(), look, skin != null, depthOnly), bindings);
                 bound = look;
                 boundSkin = skin;
             }
@@ -337,11 +339,11 @@ public final class Scene3DRenderer implements AutoCloseable {
         put4(look.fogNear(), look.fogScale(), cam.viewOffset(), (look.fog() == Fog3D.CYLINDER && cam.orthographic() ? Fog3D.SPHERE : look.fog()).ordinal());
         put4(look.fogColor(16), look.fogColor(8), look.fogColor(0), (look.clearColorArgb() >>> 24) / 255f);
         uniforms.position(LIGHTING);
-        put4(light.dirX(), light.dirY(), light.dirZ(), 0f);
-        float k = light.intensity();
-        put4(light.lightR() * k, light.lightG() * k, light.lightB() * k, 0f);
         put4(light.ambientR(), light.ambientG(), light.ambientB(), 0f);
         put4(look.blockLight(16), look.blockLight(8), look.blockLight(0), 0f);
+        put4(light.dirX(), light.dirY(), light.dirZ(), light.sunny() ? 1f : 0f);
+        float k = light.intensity();
+        put4(light.lightR() * k, light.lightG() * k, light.lightB() * k, 0f);
         uniforms.position(SHADOW);
         shadow.writeUniforms(uniforms);
         uniforms.position(EXTRA);

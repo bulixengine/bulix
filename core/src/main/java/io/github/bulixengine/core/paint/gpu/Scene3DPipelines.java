@@ -3,6 +3,7 @@ package io.github.bulixengine.core.paint.gpu;
 import io.github.bulixengine.core.kernel.gpu.shader.Scene3DKind;
 import io.github.bulixengine.core.kernel.gpu.shader.Scene3DPrograms;
 import io.github.bulixengine.core.scene3d.MaterialDesc;
+import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.platform.gpu.BlendOp;
 import io.github.bulixengine.platform.gpu.CompareOp;
 import io.github.bulixengine.platform.gpu.CullMode;
@@ -12,11 +13,11 @@ import io.github.bulixengine.platform.gpu.VertexLayout;
 
 /**
  * 3D の物を描く口（{@link Scene3DRenderer} の部品。M9-13C）: シェーダーの種類（{@link Scene3DPrograms}）と重ね方の設定の組ごとに 1 つを、初めに要るときに
- * 借りて、番号で引く。組み立ては重いので、物が見えた時でなく、材質が世界に入った時に済ませる（{@link #ready}）。
+ * 借りて、番号で引く。組み立ては重いので、物が見えた時やライトを点けた時でなく、材質やライトが世界に入った時に済ませる（{@link #ready}）。
  */
 final class Scene3DPipelines {
-    /** {@link #index} が使うビット（重ね方 2・奥行きの比べ方 3・奥行きと色の書き込み・両面・骨・種類 2）。 */
-    private static final int BITS = 11;
+    /** {@link #index} が使うビット（重ね方 2・奥行きの比べ方 3・奥行きと色の書き込み・両面・骨・種類 3）。 */
+    private static final int BITS = 12;
 
     private final GpuPipelines open;
     private final GpuPipeline[] looks = new GpuPipeline[1 << BITS], depth = new GpuPipeline[2];
@@ -25,20 +26,26 @@ final class Scene3DPipelines {
         this.open = open;
     }
 
-    /** 材質 {@code materials} の全ての口を開く（パスの外で呼ぶ。{@code skinned} なら、骨で動く形のものも）。 */
-    void ready(MaterialDesc[] materials, boolean skinned) {
+    /** 世界 {@code world} の全ての材質の口を、直射の光のある・無いのうち、なりうる方の全てで開く（パスの外で呼ぶ。{@code skinned} なら、骨で動く形のものも）。 */
+    void ready(Scene3DSnapshot world, boolean skinned) {
+        MaterialDesc[] materials = world.materials();
         for (int i = 1; i < materials.length; i++) { // 0 番は、材質を付けていない物の既定。使う物があれば、描く前に開く
-            of(materials[i], false);
-            if (skinned) of(materials[i], true);
+            if (world.mayBe(false)) ready(materials[i], world.kind(materials[i], false), skinned);
+            if (world.mayBe(true)) ready(materials[i], world.kind(materials[i], true), skinned);
         }
     }
 
-    /** 材質 {@code look} の形（{@code skin} なら骨で動く）を描く口。 */
-    GpuPipeline of(MaterialDesc look, boolean skin) {
-        int at = index(look, skin);
+    private void ready(MaterialDesc look, Scene3DKind kind, boolean skinned) {
+        of(look, kind, false);
+        if (skinned) of(look, kind, true);
+    }
+
+    /** 材質 {@code look} の形（{@code skin} なら骨で動く）を、種類 {@code kind} のシェーダーで描く口。 */
+    GpuPipeline of(MaterialDesc look, Scene3DKind kind, boolean skin) {
+        int at = index(look, kind, skin);
         GpuPipeline p = looks[at];
         if (p == null) {
-            looks[at] = p = open.of(new PipelineDesc(Scene3DPrograms.of(look.kind(), skin), look.blend(), look.state().depthFunc(),
+            looks[at] = p = open.of(new PipelineDesc(Scene3DPrograms.of(kind, skin), look.blend(), look.state().depthFunc(),
                     look.writesDepth(), look.state().colorWrite(), look.doubleSided() ? CullMode.NONE : CullMode.BACK, VertexLayout.SCENE3D));
         }
         return p;
@@ -53,8 +60,8 @@ final class Scene3DPipelines {
         return depth[at];
     }
 
-    private static int index(MaterialDesc look, boolean skin) {
-        return look.blend().ordinal() << 9 | look.state().depthFunc().ordinal() << 6 | (look.writesDepth() ? 32 : 0) | (look.state().colorWrite() ? 16 : 0)
-                | (look.doubleSided() ? 8 : 0) | (skin ? 4 : 0) | look.kind().ordinal();
+    private static int index(MaterialDesc look, Scene3DKind kind, boolean skin) {
+        return look.blend().ordinal() << 10 | look.state().depthFunc().ordinal() << 7 | (look.writesDepth() ? 64 : 0) | (look.state().colorWrite() ? 32 : 0)
+                | (look.doubleSided() ? 16 : 0) | (skin ? 8 : 0) | kind.ordinal();
     }
 }

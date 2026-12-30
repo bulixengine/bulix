@@ -85,8 +85,38 @@ class Scene3DRendererFramesTest {
             r.render(view.snapshot(), 64, 64);
             assertEquals(5, r.lastInstanceCount());
             assertEquals(built, pipelines(device).size());
-            assertTrue(pipelines(device).containsAll(java.util.List.of("scene3d_lit", "scene3d_unlit", "scene3d_plain")), pipelines(device).toString());
+            assertTrue(pipelines(device).containsAll(java.util.List.of("scene3d_lit", "scene3d_glow", "scene3d_plain")), pipelines(device).toString());
             assertFalse(pipelines(device).toString().contains("_skin"), "骨で動く形が無ければ、その分は組み立てない");
+        }
+    }
+
+    /**
+     * 直射の光で変わるシェーダーは、ライトが世界に入ったフレームで両方とも組み立て、点けたり消したりしたフレームでは組み立てない（M9-13D）。環境光だけの世界では、
+     * 直射の光のシェーダーを組み立てない。
+     */
+    @Test
+    void shadersAreBuiltWhenALightEntersTheWorldNotWhenItIsSwitched() {
+        RecordingGpuDevice rec = new RecordingGpuDevice();
+        try (GpuRenderBackend backend = new GpuRenderBackend(() -> rec, 200, 200, 1f);
+             StandaloneHost view = new StandaloneHost("<body style='margin:0'><viewport-3d id='a' style='width:64px;height:64px'></viewport-3d></body>", 200, 200, FontResolver.FALLBACK)) {
+            Scene scene = TestScenes.api(view).createScene();
+            TestScenes.api(view).viewport("a").orElseThrow().setScene(scene);
+            scene.add(scene.createAmbientLight(0xFFFFFF, 1));
+            scene.add(scene.createMesh(scene.createBoxGeometry(1, 1, 1), scene.createMaterial().setRoughness(1)));
+            view.frame(1000, backend, true);
+            assertTrue(pipelines(rec).contains("scene3d_matte") && !pipelines(rec).contains("scene3d_lit"), pipelines(rec).toString());
+            var lamp = scene.createPointLight(0xFFFFFF, 1, 5);
+            lamp.setVisible(false);
+            scene.add(lamp);
+            view.frame(1016, backend, true);
+            assertTrue(pipelines(rec).contains("scene3d_lit"), "ライトが入ったフレームで、まだ点いていなくても組み立てる");
+            int built = pipelines(rec).size();
+            Runnable[] steps = {() -> lamp.setVisible(true), () -> lamp.setIntensity(0), () -> lamp.setIntensity(3), () -> scene.remove(lamp)};
+            for (int k = 0; k < steps.length; k++) {
+                steps[k].run();
+                view.frame(1032 + 16 * k, backend, true);
+                assertEquals(built, pipelines(rec).size(), k + " 番目");
+            }
         }
     }
 

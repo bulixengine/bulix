@@ -4,6 +4,7 @@ import io.github.bulixengine.core.scene3d.ViewportState;
 import io.github.bulixengine.common.host.TestScenes;
 import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 import io.github.bulixengine.core.kernel.gpu.PersistentVramBuffer;
+import io.github.bulixengine.core.kernel.gpu.shader.Scene3DKind;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -181,7 +182,84 @@ class Scene3DCoreTest {
         new InstancedBatcher().preparePlan(snap.world(), snap.cameraInto(new CameraSpec(), 800, 800), plan);
         assertEquals(60, plan.batchCount());
         int changes = 0;
-        for (int b = 1; b < 60; b++) if (plan.batchLook(b).kind() != plan.batchLook(b - 1).kind()) changes++;
+        for (int b = 1; b < 60; b++) if (snap.world().kind(plan.batchLook(b)) != snap.world().kind(plan.batchLook(b - 1))) changes++;
         assertEquals(2, changes);
+    }
+
+    /** 形が 1 つと、材質 {@code looks} を順に使う {@code count} 個（奥から手前へ）の計画。{@code sun} は主ライトの強さ（環境光はいつもある）。 */
+    private static Scene3DUploadPlan row(Scene3DWorld world, int count, float sun, boolean oneShape, MaterialDesc... looks) {
+        ViewportState view = TestScenes.of(world);
+        view.camera().lookAt(0, 0, 100, 0, 0, 0, 0, 1, 0);
+        view.camera().setPerspective((float) Math.toRadians(60.0), 1.0f, 0.5f, 200.0f);
+        world.light().setAmbient(1, 1, 1);
+        world.light().setColor(1, 1, 1, sun);
+        int cube = world.geometry().createCube(1).meshId();
+        for (int i = 0; i < count; i++) {
+            int n = world.arena().allocateNode();
+            world.arena().setPosition(n, 0, 0, i);
+            world.arena().setMesh(n, oneShape ? cube : world.geometry().createCube(1 + i * 0.01f).meshId());
+            world.arena().setMaterial(n, looks[i % looks.length].materialId());
+        }
+        ViewportSnapshot snap = view.snapshot();
+        Scene3DUploadPlan plan = new Scene3DUploadPlan();
+        new InstancedBatcher().preparePlan(snap.world(), snap.cameraInto(new CameraSpec(), 800, 800), plan);
+        assertEquals(count, plan.instanceCount());
+        return plan;
+    }
+
+    private static int shaderChanges(Scene3DWorld world, Scene3DUploadPlan plan) {
+        int changes = 0;
+        for (int b = 1; b < plan.batchCount(); b++) if (world.snapshot().kind(plan.batchLook(b)) != world.snapshot().kind(plan.batchLook(b - 1))) changes++;
+        return changes;
+    }
+
+    /** 直射の光が無いとき、軽いシェーダーで描けるのは、面の向きに色が依らない材質だけ（M9-13D）。 */
+    @Test
+    void theShaderOfAMaterialDependsOnTheLightsOfTheWorld() {
+        for (BlendMode3D mode : new BlendMode3D[] {BlendMode3D.OPAQUE, BlendMode3D.MASK, BlendMode3D.TRANSPARENT}) {
+            Scene3DWorld world = new Scene3DWorld(42L);
+            MaterialDesc matte = world.materials().register(-1, 1, 1, 0, 0, mode, false, false), glowing = world.materials().register(-1, 0, 1, 0x112233, 1, mode, false, false),
+                    unlit = world.materials().register(-1, 0, 0.5f, 0, 0, mode, false, true), lamp = world.materials().register(-1, 0, 0.5f, 0x112233, 1, mode, false, true);
+            assertEquals(Scene3DKind.LIT, world.snapshot().kind(matte), "ライトを置かない世界は、既定のライトで照らす");
+            world.light().setColor(1, 1, 1, 0);
+            boolean glass = mode == BlendMode3D.TRANSPARENT; // 透ける物は、最も重い物にそろえる
+            assertEquals(glass ? Scene3DKind.GLOW : Scene3DKind.MATTE, world.snapshot().kind(matte));
+            assertEquals(Scene3DKind.GLOW, world.snapshot().kind(glowing));
+            assertEquals(Scene3DKind.PLAIN, world.snapshot().kind(unlit));
+            assertEquals(Scene3DKind.GLOW, world.snapshot().kind(lamp));
+            MaterialDesc shiny = world.materials().register(-1, 0, 0.99f, 0, 0, mode, false, false), nearly = world.materials().register(-1, 0, 0.999f, 0, 0, mode, false, false);
+            world.light().setAmbient(1, 1, 1);
+            assertEquals(Scene3DKind.LIT, world.snapshot().kind(shiny), "照り返しが見る向きで変わる");
+            assertEquals(glass ? Scene3DKind.LIT : Scene3DKind.MATTE, world.snapshot().kind(nearly), "8 bit では粗さ 1");
+            assertEquals(glass ? Scene3DKind.LIT : Scene3DKind.MATTE, world.snapshot().kind(matte));
+            world.light().addPoint(0, 0, 0, 0, 0, 0, 5, 5);
+            assertEquals(glass ? Scene3DKind.LIT : Scene3DKind.MATTE, world.snapshot().kind(matte), "黒い光は無いのと同じ");
+            world.light().addPoint(0, 0, 0, 0, 0.1f, 0, 5, 5);
+            for (MaterialDesc m : new MaterialDesc[] {matte, glowing, shiny}) assertEquals(Scene3DKind.LIT, world.snapshot().kind(m));
+            assertEquals(Scene3DKind.PLAIN, world.snapshot().kind(unlit));
+        }
+    }
+
+    /** 透ける物は奥から描くので、粗さや光る色の違う物が 1 つおきに並んでも、照明を受ける物どうしではシェーダーを切り替えない（切り替えは 1 回 4 µs 以上かかる）。 */
+    @Test
+    void seeThroughThingsUnderLightDoNotSwitchShadersOneByOne() {
+        for (float sun : new float[] {0, 1}) {
+            Scene3DWorld world = new Scene3DWorld(42L);
+            MaterialDesc[] looks = {world.materials().register(0x80FFFFFF, 1, 1, 0, 0, BlendMode3D.TRANSPARENT, false, false),
+                    world.materials().register(0x80FFFFFF, 0, 0.5f, 0, 0, BlendMode3D.TRANSPARENT, false, false),
+                    world.materials().register(0x80FFFFFF, 0, 1, 0x112233, 1, BlendMode3D.TRANSPARENT, false, false)};
+            assertEquals(0, shaderChanges(world, row(world, 60, sun, false, looks)), "主ライト " + sun);
+        }
+    }
+
+    /** 粗さだけが違う同じ形の物は、直射の光があれば 1 回、無くてもシェーダーごとの 2 回の命令で描ける。 */
+    @Test
+    void thingsThatDifferOnlyInRoughnessAreStillDrawnTogether() {
+        for (float sun : new float[] {0, 1}) {
+            Scene3DWorld world = new Scene3DWorld(42L);
+            MaterialDesc[] looks = {world.materials().register(-1, 1, 1, 0, 0, BlendMode3D.OPAQUE, false, false), world.materials().register(-1, 0, 0.5f, 0, 0, BlendMode3D.OPAQUE, false, false),
+                    world.materials().register(-1, 0, 1, 0, 0, BlendMode3D.OPAQUE, false, false)};
+            assertEquals(sun == 0 ? 2 : 1, row(world, 60, sun, true, looks).batchCount(), "主ライト " + sun);
+        }
     }
 }

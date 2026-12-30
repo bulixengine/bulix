@@ -50,27 +50,31 @@ public record MaterialDesc(
      */
     int order() { return blended() ? 3 : state.needsOthersFirst() ? 2 : blendMode == BlendMode3D.MASK ? 1 : 0; }
 
-    /** 1 回の命令で一緒に描けるか（番号・色・表面・光る色のように、物ごとに渡す設定は違ってよい）。 */
+    /** 1 回の命令で一緒に描けるか（番号・色・表面・光る色のように、物ごとに渡す設定は違ってよい）。シェーダーの種類は {@link Scene3DSnapshot#kind} で比べる。 */
     boolean drawsWith(MaterialDesc o) {
-        return o == this || blendMode == o.blendMode && doubleSided == o.doubleSided && kind() == o.kind() && baseColorMap == o.baseColorMap && lightMap == o.lightMap
+        return o == this || blendMode == o.blendMode && doubleSided == o.doubleSided && baseColorMap == o.baseColorMap && lightMap == o.lightMap
                 && cutoffByte() == o.cutoffByte() && flags() == o.flags() && state.equals(o.state);
     }
 
-    /** 描くシェーダーの種類。 */
-    public Scene3DKind kind() {
-        if (!unlit) return Scene3DKind.LIT;
-        return lightMap != null || emissiveRgb != 0 && emissiveStrength > 0f ? Scene3DKind.UNLIT : Scene3DKind.PLAIN;
+    /**
+     * 直射の光（{@link LightDesc#direct}）のある・無い世界で、この材質を描くのに足りる最も軽いシェーダーの種類。照明を受けても、直射の光が無く、粗さが 1
+     * （GPU へ渡す 8 bit の値で）なら、色は面の向きに依らない。
+     */
+    Scene3DKind kind(boolean direct) {
+        if (!unlit && (direct || Math.round(roughness * 255f) < 255)) return Scene3DKind.LIT;
+        if (emissiveRgb != 0 && emissiveStrength > 0f) return Scene3DKind.GLOW;
+        return unlit && lightMap == null ? Scene3DKind.PLAIN : Scene3DKind.MATTE;
     }
 
     /**
      * 1 回の命令で同じ、画素の計算の設定の印（{@code Scene3DShaderSources} の同じ名前の定数）: 画像を掛ける・UV を繰り返す・画像が事前乗算（文書の部分木を貼った板。
-     * {@link Texture3D#premultipliedTexel}）・縮小した段がある・透ける・霧を掛けない・描いた色を足す・掛ける・光る色にも頂点の色を掛ける・光の表を引く。
+     * {@link Texture3D#premultipliedTexel}）・縮小した段がある・透ける・霧を掛けない・描いた色を足す・掛ける・光る色にも頂点の色を掛ける・光の表を引く・照明を受ける。
      */
     public int flags() {
         Texture3D map = baseColorMap;
         BlendOp blend = blend();
         return (map == null ? 0 : 1 | (mapRepeat ? 2 : 0) | (map.panel() != null ? 4 : 0) | (map.levels() > 1 ? 8 : 0)) | (blended() ? 16 : 0) | (fog ? 0 : 32)
-                | (blend == BlendOp.ADDITIVE ? 64 : blend == BlendOp.MULTIPLY ? 128 : 0) | (emissiveVertexColors ? 256 : 0) | (lightMap == null ? 0 : 512);
+                | (blend == BlendOp.ADDITIVE ? 64 : blend == BlendOp.MULTIPLY ? 128 : 0) | (emissiveVertexColors ? 256 : 0) | (lightMap == null ? 0 : 512) | (unlit ? 0 : 1024);
     }
 
     /** 画像 {@code image}（どの版でも）を使うか。 */

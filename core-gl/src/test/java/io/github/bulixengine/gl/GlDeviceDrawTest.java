@@ -291,7 +291,7 @@ class GlDeviceDrawTest {
         p.close();
     }
 
-    private static final ShaderProgram UNLIT = ShaderPrograms.byId("scene3d_unlit");
+    private static final ShaderProgram UNLIT = ShaderPrograms.byId("scene3d_plain");
 
     private static void putUnlitInstance(ByteBuffer buf, float z, int argb) {
         buf.putFloat(1).putFloat(0).putFloat(0).putFloat(0);

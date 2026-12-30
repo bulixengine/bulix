@@ -16,8 +16,8 @@ final class Scene3DShaderSources {
             """;
 
     /**
-     * 3D のシェーダーで同じ定数。前から、どの種類も使うもの・描く命令ごとの設定・照明を受ける種類（{@code EF_LIT}）だけが使うもの（{@link Scene3DPrograms} が、
-     * 種類ごとに要る所までを塊にする）。{@code uFlags} は {@code MaterialDesc#flags} の印。
+     * 3D のシェーダーで同じ定数。前から、どの種類も使うもの・描く命令ごとの設定・頂点の光を使う種類（{@code EF_PLAIN} の後ろ）のもの・面の向きを使う種類
+     * （{@code EF_LIT}）だけのもの（{@link Scene3DPrograms} が、種類ごとに要る所までを塊にする）。{@code uFlags} は {@code MaterialDesc#flags} の印。
      */
     private static final String SCENE3D_PARAMS = """
             EF_UBO(0, PassParams) {
@@ -29,11 +29,13 @@ final class Scene3DShaderSources {
                 int uFlags;
                 float uCutoff;
                 int uSkinBase;
-            #ifdef EF_LIT
-                vec4 uLightDir;
-                vec4 uLightColor;
+            #if !defined(EF_DEPTH) && !defined(EF_PLAIN)
                 vec4 uAmbientColor;
                 vec4 uBlockLight;
+            #endif
+            #ifdef EF_LIT
+                vec4 uLightDir; // w は、主ライトが光を出しているか
+                vec4 uLightColor;
                 vec4 uShadow[3];
                 vec4 uShadowInfo;
                 vec4 uExtra[24];
@@ -42,7 +44,7 @@ final class Scene3DShaderSources {
             };
 
             const int TEXTURED = 1, REPEAT = 2, PREMULTIPLIED = 4, MIPMAPS = 8, BLENDED = 16, NO_FOG = 32, ADDITIVE = 64, MULTIPLY = 128,
-                    EMISSIVE_VERTEX_COLORS = 256, LIGHT_MAP = 512;
+                    EMISSIVE_VERTEX_COLORS = 256, LIGHT_MAP = 512, SHADED = 1024;
             """;
 
     /** 頂点から画素へ渡す値（{@code way} は out か in）。その種類が使うものだけを、1 本に 4 成分まで詰めて渡す。 */
@@ -57,12 +59,11 @@ final class Scene3DShaderSources {
             EF_LOC(2) EF_WAY vec2 vUvBlock;
             #else
             EF_LOC(1) EF_WAY vec4 vPosSky;      // ワールドの位置と、空の光の届く割合
-            #if defined(EF_LIT)
             EF_LOC(2) EF_WAY vec4 vUvBlock;     // uv と、ブロックの光の届く割合、金属らしさ
+            #if defined(EF_LIT)
             EF_LOC(3) EF_WAY vec4 vGlow;        // 光る色と、粗さ
             EF_LOC(4) EF_WAY vec4 vNormShadow;  // 法線と、影を受けるか
-            #else
-            EF_LOC(2) EF_WAY vec3 vUvBlock;
+            #elif defined(EF_GLOW)
             EF_LOC(3) EF_WAY vec3 vGlow;
             #endif
             #endif
@@ -71,7 +72,7 @@ final class Scene3DShaderSources {
     }
 
     /**
-     * 3D のインスタンスの頂点シェーダー（1 つの源から、{@link Scene3DPrograms} が {@code EF_DEPTH}・{@code EF_PLAIN}・{@code EF_LIT}・{@code EF_SKIN} の有無で作り分ける。
+     * 3D のインスタンスの頂点シェーダー（1 つの源から、{@link Scene3DPrograms} が、種類（{@code EF_}＋{@link Scene3DKind}）と {@code EF_SKIN} の有無で作り分ける。
      * 入力の {@code aNorm} と {@code aLight} は、使う種類だけに前から足す）。位置は、どの種類でも 1 ビットも違わない（{@code invariant}）: 別の種類の材質で同じ形を重ねて、同じ奥行きの所だけを描ける。
      */
     public static final String SCENE3D_VERTEX = SCENE3D_PARAMS + LINEAR + """
@@ -144,13 +145,15 @@ final class Scene3DShaderSources {
             #ifndef EF_PLAIN
                 vPosSky.w = aLight.x;
                 vUvBlock.z = aLight.y;
+                vUvBlock.w = float(look.y & 0xFF) / 255.0;
+            #endif
+            #if defined(EF_GLOW) || defined(EF_LIT)
                 vec3 glow = vec3(float((look.z >> 16) & 0xFF) / 255.0, float((look.z >> 8) & 0xFF) / 255.0, float(look.z & 0xFF) / 255.0);
                 glow = efWork(glow) * ((float((look.z >> 24) & 0xFF) / 255.0) * 4.0);
                 if ((uFlags & EMISSIVE_VERTEX_COLORS) != 0) glow *= tint;
                 vGlow.rgb = glow;
             #endif
             #ifdef EF_LIT
-                vUvBlock.w = float(look.y & 0xFF) / 255.0;
                 vGlow.w = float((look.y >> 8) & 0xFF) / 255.0;
                 vec4 t4 = EF_REC_V4(uInstanceTboF, row + 4), t5 = EF_REC_V4(uInstanceTboF, row + 5), t6 = EF_REC_V4(uInstanceTboF, row + 6);
                 mat3 normalMat = mat3(t4.xyz, vec3(t4.w, t5.xy), vec3(t5.zw, t6.x));
@@ -160,7 +163,7 @@ final class Scene3DShaderSources {
             }
             """;
 
-    /** 3D の画素のシェーダー（{@code EF_PLAIN}・{@code EF_LIT} の有無で作り分ける）。 */
+    /** 3D の画素のシェーダー（種類 {@code EF_}＋{@link Scene3DKind} ごとに作り分ける）。 */
     public static final String SCENE3D_FRAGMENT = SCENE3D_PARAMS + link("in") + """
             EF_TEX2D(1, uBaseTex);
 
@@ -230,55 +233,66 @@ final class Scene3DShaderSources {
                 float alpha = baseC.a;
                 if (alpha < uCutoff) discard;
                 if ((uFlags & BLENDED) == 0) alpha = 1.0;
+                vec3 rgb = baseC.rgb;
             #ifndef EF_PLAIN
                 vec2 light = vec2(vPosSky.w, vUvBlock.z); // 頂点の光: x = 空の光の届く割合、y = ブロックの光の届く割合
-                bool mapped = (uFlags & LIGHT_MAP) != 0;
-            #endif
-
-            #if defined(EF_PLAIN)
-                vec3 rgb = baseC.rgb;
-            #elif defined(EF_LIT)
-                // Cook-Torrance（GGX 法線分布・Smith 相関の可視性・Schlick のフレネル）。
-                // 明るさは「白い拡散面に光量 1 を当てると基本色になる」基準（BRDF に π を掛けて戻す）。
-                // ソフトウェア版（Scene3DShader）と同じ式。変えるときは両方を直す。
-                vec3 N = normalize(vNormShadow.xyz);
-                if (!gl_FrontFacing) N = -N;
-                vec3 V = normalize(uCameraPos.xyz - vPosSky.xyz);
-                float ndv = max(dot(N, V), 1e-4);
-                float metallic = vUvBlock.w;
-                float roughness = clamp(vGlow.w, 0.05, 1.0);
-                float a2 = roughness * roughness * roughness * roughness;
-                vec3 f0 = mix(vec3(0.04), baseC.rgb, metallic);
-
-                // 主ライトと環境光は、空の光の届く割合だけ届く
-                vec3 sun = normalize(-uLightDir.xyz);
-                float reach = light.x, facing = dot(N, sun);
-                if (uShadowInfo.x > 0.5 && vNormShadow.w > 0.5 && facing > 0.0) reach *= efShadow(N, facing);
-                vec3 direct = efDirect(N, V, sun, uLightColor.xyz * reach, baseC.rgb, metallic, a2, f0, ndv);
-                // 追加ライト（ポイント / スポット）: 逆二乗減衰に範囲の窓、スポットは縁を smoothstep
-                for (int i = 0; i < uExtraCount; i++) {
-                    vec4 la = uExtra[i * 3];
-                    vec4 lb = uExtra[i * 3 + 1];
-                    vec4 lc = uExtra[i * 3 + 2];
-                    vec3 toL = la.xyz - vPosSky.xyz;
-                    float d2 = dot(toL, toL);
-                    vec3 L = toL / max(sqrt(d2), 1e-4);
-                    float q = d2 / (la.w * la.w);
-                    float win = clamp(1.0 - q * q, 0.0, 1.0);
-                    float att = win * win / max(d2, 0.01);
-                    if (lc.w > -1.5) {
-                        float t = clamp((dot(-L, lc.xyz) - lc.w) / (lb.w - lc.w), 0.0, 1.0);
-                        att *= t * t * (3.0 - 2.0 * t);
-                    }
-                    direct += efDirect(N, V, L, lb.xyz * att, baseC.rgb, metallic, a2, f0, ndv);
-                }
-                // 環境光: 拡散は基本色、鏡面は視線に応じたフレネルで簡易に（IBL は無い）
-                vec3 fEnv = f0 + (max(vec3(1.0 - roughness), f0) - f0) * pow(1.0 - ndv, 5.0);
-                vec3 around = mapped ? efLightMap(light) : uAmbientColor.xyz * light.x + uBlockLight.xyz * light.y;
-                vec3 ambient = around * (baseC.rgb * (1.0 - metallic) + fEnv * (1.0 - roughness * 0.5));
-                vec3 rgb = ambient + direct + vGlow.rgb;
+            #ifdef EF_LIT
+                const bool shaded = true;
+                vec3 direct = vec3(0.0);
             #else
-                vec3 rgb = (mapped ? baseC.rgb * efLightMap(light) : baseC.rgb) + vGlow;
+                bool shaded = (uFlags & SHADED) != 0; // 照明を受ける材質か（受けない材質は、光の表と光る色だけ）
+            #endif
+                if (shaded) {
+                    // Cook-Torrance（GGX 法線分布・Smith 相関の可視性・Schlick のフレネル）。
+                    // 明るさは「白い拡散面に光量 1 を当てると基本色になる」基準（BRDF に π を掛けて戻す）。
+                    // ソフトウェア版（Scene3DShader）と同じ式。変えるときは両方を直す。
+                    float metallic = vUvBlock.w;
+                    vec3 f0 = mix(vec3(0.04), baseC.rgb, metallic);
+            #ifdef EF_LIT
+                    vec3 N = normalize(vNormShadow.xyz);
+                    if (!gl_FrontFacing) N = -N;
+                    vec3 V = normalize(uCameraPos.xyz - vPosSky.xyz);
+                    float ndv = max(dot(N, V), 1e-4);
+                    float roughness = clamp(vGlow.w, 0.05, 1.0);
+                    float a2 = roughness * roughness * roughness * roughness;
+                    if (uLightDir.w > 0.5) { // 主ライトと環境光は、空の光の届く割合だけ届く
+                        vec3 sun = normalize(-uLightDir.xyz);
+                        float reach = light.x, facing = dot(N, sun);
+                        if (uShadowInfo.x > 0.5 && vNormShadow.w > 0.5 && facing > 0.0) reach *= efShadow(N, facing);
+                        direct = efDirect(N, V, sun, uLightColor.xyz * reach, baseC.rgb, metallic, a2, f0, ndv);
+                    }
+                    // 追加ライト（ポイント / スポット）: 逆二乗減衰に範囲の窓、スポットは縁を smoothstep
+                    for (int i = 0; i < uExtraCount; i++) {
+                        vec4 la = uExtra[i * 3];
+                        vec4 lb = uExtra[i * 3 + 1];
+                        vec4 lc = uExtra[i * 3 + 2];
+                        vec3 toL = la.xyz - vPosSky.xyz;
+                        float d2 = dot(toL, toL);
+                        vec3 L = toL / max(sqrt(d2), 1e-4);
+                        float q = d2 / (la.w * la.w);
+                        float win = clamp(1.0 - q * q, 0.0, 1.0);
+                        float att = win * win / max(d2, 0.01);
+                        if (lc.w > -1.5) {
+                            float t = clamp((dot(-L, lc.xyz) - lc.w) / (lb.w - lc.w), 0.0, 1.0);
+                            att *= t * t * (3.0 - 2.0 * t);
+                        }
+                        direct += efDirect(N, V, L, lb.xyz * att, baseC.rgb, metallic, a2, f0, ndv);
+                    }
+                    // 環境光: 拡散は基本色、鏡面は視線に応じたフレネルで簡易に（IBL は無い）
+                    vec3 fEnv = f0 + (max(vec3(1.0 - roughness), f0) - f0) * pow(1.0 - ndv, 5.0);
+            #else
+                    float roughness = 1.0; // 粗さが 1 なら、下の環境光の鏡面は見る向きに依らない（MaterialDesc.kind）
+                    vec3 fEnv = f0;
+            #endif
+                    rgb = baseC.rgb * (1.0 - metallic) + fEnv * (1.0 - roughness * 0.5);
+                }
+                // 周りの光は、影を調べ終えてから求める（先に求めて持ち続けると、影のある場面が約 2% 遅くなる）
+                rgb *= (uFlags & LIGHT_MAP) != 0 ? efLightMap(light) : shaded ? uAmbientColor.xyz * light.x + uBlockLight.xyz * light.y : vec3(1.0);
+            #if defined(EF_LIT)
+                rgb = rgb + direct + vGlow.rgb;
+            #elif defined(EF_GLOW)
+                rgb += vGlow;
+            #endif
             #endif
                 // 霧: 視点からの距離（正投影は奥行き）で霧の色へ寄せる。uFog = (始まり, 1 / 幅, 距離から引く長さ, 0 = 無い・1 = 直線の距離・
                 // 2 = 水平の距離と高さの差の大きい方)。足す物は 0、掛ける物は 1 へ寄せる（霧の向こうでは、後ろの色を変えない）

@@ -56,4 +56,20 @@ class VkSceneColorTest {
             return null;
         });
     }
+
+    @Test
+    void aLightThatReachesNothingChangesNothing() {
+        with(true, t -> {
+            SceneColorCheck.aLightThatReachesNothingChangesNothing(t);
+            return null;
+        });
+    }
+
+    @Test
+    void switchingLightsDrawsLikeAFreshScene() {
+        with(true, t -> {
+            SceneColorCheck.switchingLightsDrawsLikeAFreshScene(t);
+            return null;
+        });
+    }
 }

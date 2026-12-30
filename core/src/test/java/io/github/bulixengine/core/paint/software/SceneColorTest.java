@@ -21,4 +21,10 @@ class SceneColorTest {
 
     @Test
     void aChangedLightMapShowsInTheNextFrame() { SceneColorCheck.changingTheLightMap(target); }
+
+    @Test
+    void aLightThatReachesNothingChangesNothing() { SceneColorCheck.aLightThatReachesNothingChangesNothing(target); }
+
+    @Test
+    void switchingLightsDrawsLikeAFreshScene() { SceneColorCheck.switchingLightsDrawsLikeAFreshScene(target); }
 }

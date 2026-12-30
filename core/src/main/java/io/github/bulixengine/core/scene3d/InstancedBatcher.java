@@ -6,7 +6,7 @@ import java.util.Arrays;
 
 /**
  * フラスタムカリング、プリミティブソート、128B/インスタンスの TBO パッキング、
- * 同じメッシュと描き方（{@link MaterialDesc#drawsWith}）ごとのバッチ化を行う。
+ * 同じメッシュと描き方（{@link Scene3DSnapshot#kind}・{@link MaterialDesc#drawsWith}）ごとのバッチ化を行う。
  */
 public final class InstancedBatcher {
     public static final int INSTANCE_STRIDE_BYTES = 128;
@@ -69,7 +69,8 @@ public final class InstancedBatcher {
             int j = i + 1;
             while (j < visible) {
                 int node = dstNodes[j];
-                if (s.meshId(node) != meshId || !s.material(node).drawsWith(look)) break;
+                MaterialDesc next = s.material(node);
+                if (s.meshId(node) != meshId || !next.drawsWith(look) || s.kind(next) != s.kind(look)) break;
                 j++;
             }
             plan.addBatch(meshId, i, j - i, look);
@@ -86,8 +87,8 @@ public final class InstancedBatcher {
         MaterialDesc mat = s.material(i);
         long group = (long) mat.order() << 61;
         if (mat.blended()) return group | (0x7FFFFFFFL - (Float.floatToIntBits(s.sortDepth(camera, i)) & 0x7FFFFFFFL)) << 28 | i & 0xFFFFFFFL;
-        int state = mat.kind().ordinal() << 2 | (s.pose(i) != null ? 2 : 0) | (mat.doubleSided() ? 1 : 0);
-        return group | (long) state << 57 | (s.meshId(i) & 0x7FFFFFFL) << 30 | mat.materialId() & 0x3FFFFFFFL;
+        int state = s.kind(mat).ordinal() << 2 | (s.pose(i) != null ? 2 : 0) | (mat.doubleSided() ? 1 : 0);
+        return group | (long) state << 56 | (s.meshId(i) & 0x7FFFFFFL) << 29 | mat.materialId() & 0x1FFFFFFFL;
     }
 
     /** {@code nodes} の先頭 {@code count} 個を {@code keys}（{@link #orderKey}）の小さい順に並べる（鍵も一緒に並べ替わる）。 */

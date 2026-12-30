@@ -41,4 +41,10 @@ class GlSceneColorTest {
 
     @Test
     void aChangedLightMapShowsInTheNextFrame() { with(SceneColorCheck::changingTheLightMap); }
+
+    @Test
+    void aLightThatReachesNothingChangesNothing() { with(SceneColorCheck::aLightThatReachesNothingChangesNothing); }
+
+    @Test
+    void switchingLightsDrawsLikeAFreshScene() { with(SceneColorCheck::switchingLightsDrawsLikeAFreshScene); }
 }

@@ -305,7 +305,9 @@ public final class Scene3DWorld {
             if (!arena.isAlive(id) || arena.generation(id) != lightGenerations[i]) continue;
             lightNodes[kept] = id;
             lightGenerations[kept++] = lightGenerations[i];
-            if (!arena.isShown(id) || !(arena.part(id) instanceof NodePart.Light l)) continue;
+            if (!(arena.part(id) instanceof NodePart.Light l)) continue;
+            if (l.kind() != NodePart.LightKind.AMBIENT) out.switchable = true;
+            if (!arena.isShown(id)) continue;
             if (!cleared) {
                 out.setColor(0f, 0f, 0f, 0f);
                 out.setAmbient(0f, 0f, 0f);

@@ -4,7 +4,7 @@ import java.util.Arrays;
 
 /**
  * 1 フレーム分のカリング・並べ替え・まとめ描きの結果（描画器が使い回す作業用。数は詰めた配列で持ち、大きさが足りている間は確保しない）。
- * まとめ描き 1 つ = 同じメッシュと描き方（{@link MaterialDesc#drawsWith}）のノードの 1 ドロー（1 ドローで読む画像は 1 枚）。
+ * まとめ描き 1 つ = 同じメッシュと描き方（{@link Scene3DSnapshot#kind}・{@link MaterialDesc#drawsWith}）のノードの 1 ドロー（1 ドローで読む画像は 1 枚）。
  */
 public final class Scene3DUploadPlan {
     private static final int STRIDE = 3, MESH = 0, FIRST = 1, COUNT = 2;

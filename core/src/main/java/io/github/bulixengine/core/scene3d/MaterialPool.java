@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.scene3d;
 
+import io.github.bulixengine.core.kernel.gpu.shader.Scene3DKind;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -18,6 +19,8 @@ public final class MaterialPool {
     private Object[] facades = new Object[16];
     /** 番号順の材質の表の、今の不変の写し（登録・差し替えのたびに捨てる）。 */
     private MaterialDesc[] table;
+    /** 表と一緒に求める、透ける物を描く種類（{@link #glass}）。 */
+    private Scene3DKind glass;
     /** 差し替えの知らせ先（{@link Scene3DWorld}）。 */
     private final Runnable changed;
 
@@ -107,8 +110,21 @@ public final class MaterialPool {
 
     /** 番号順の材質の表（変わっていなければ同じ実体。書き換えない）。 */
     synchronized MaterialDesc[] table() {
-        if (table == null) table = materials.toArray(new MaterialDesc[0]);
+        if (table == null) {
+            table = materials.toArray(new MaterialDesc[0]);
+            glass = Scene3DKind.MATTE;
+            for (MaterialDesc m : table) if (m.blended() && !m.unlit() && m.kind(false).compareTo(glass) > 0) glass = m.kind(false);
+        }
         return table;
+    }
+
+    /**
+     * 直射の光の無い世界で、照明を受けて透ける材質の全てを描くシェーダーの種類: どれか 1 つでも要るなら、重い方。透ける物は奥から描くので、種類の順には
+     * 並べられず、材質ごとに分けると、1 つおきに切り替わりうる。
+     */
+    synchronized Scene3DKind glass() {
+        table();
+        return glass;
     }
 
     /** 番号の数（捨てて空いた番号も数える）。 */

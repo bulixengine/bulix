@@ -26,7 +26,7 @@ public final class ShadowCamera {
     /** 写し {@code s} を {@code view} から見るときの影のカメラを決める。影が要らない（ライトが影を落とさない・落とす物が無い）なら偽。 */
     public boolean fit(Scene3DSnapshot s, CameraSpec view) {
         LightDesc light = s.light();
-        if (!light.castShadow() || light.intensity() <= 0f) return false;
+        if (!light.castShadow() || !light.sunny()) return false;
         for (int k = 0; k < 3; k++) {
             box[k] = Float.POSITIVE_INFINITY;
             box[k + 3] = Float.NEGATIVE_INFINITY;

@@ -28,6 +28,9 @@ public final class LightDesc {
     private final float[] extra = new float[MAX_EXTRA * VEC4_PER_EXTRA * 4];
     private int extraCount;
 
+    /** 世界に直射のライトがあり、点けたり消したりできるか（{@link Scene3DWorld} が、写すときに書く）。 */
+    boolean switchable;
+
     /** 既定のライトのまま（どこもライトを書いていない）。 */
     private boolean defaults = true;
     /** 変更の知らせ先（{@link Scene3DWorld}）。 */
@@ -139,6 +142,18 @@ public final class LightDesc {
     }
 
     public int extraCount() { return extraCount; }
+
+    /** 主ライトが光を出しているか。 */
+    public boolean sunny() { return intensity > 0f && (lightR != 0f || lightG != 0f || lightB != 0f); }
+
+    /** 直射の光（面の向きで当たり方の変わる、主ライト・ポイント・スポット）が 1 つでもあるか。 */
+    boolean direct() {
+        if (sunny()) return true;
+        for (int o = 0, end = extraCount * VEC4_PER_EXTRA * 4; o < end; o += VEC4_PER_EXTRA * 4) {
+            if (extra[o + 4] != 0f || extra[o + 5] != 0f || extra[o + 6] != 0f) return true;
+        }
+        return false;
+    }
 
     /** 同じ値の別の実体（論理の側の写し {@link Scene3DSnapshot} が持つ。変更は誰にも知らせない）。 */
     public LightDesc copy() {

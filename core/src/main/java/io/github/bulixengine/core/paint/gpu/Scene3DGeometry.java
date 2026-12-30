@@ -4,6 +4,7 @@ import io.github.bulixengine.core.scene3d.GeometryPage;
 import io.github.bulixengine.core.scene3d.MaterialDesc;
 import io.github.bulixengine.core.scene3d.MeshBuffers;
 import io.github.bulixengine.core.scene3d.MeshHandle;
+import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.platform.gpu.BufferDesc;
 import io.github.bulixengine.platform.gpu.BufferUsage;
 import io.github.bulixengine.platform.gpu.GpuBuffer;
@@ -23,9 +24,9 @@ final class Scene3DGeometry implements AutoCloseable {
     private final Map<GeometryPage, GpuBuffer> buffers = new IdentityHashMap<>();
     /** 送ってある表。 */
     private MeshBuffers uploaded;
-    /** 描く口を用意してある材質の表と、骨で動く形の分もそうか（{@link Scene3DPipelines#ready}）。 */
+    /** 描く口を用意してある材質の表と、骨で動く形・直射の光の無い世界・ある世界の分もそうか（{@link Scene3DPipelines#ready}）。 */
     private MaterialDesc[] ready;
-    private boolean skinReady;
+    private boolean skinReady, shadeReady, lightReady;
     /** 骨で動く形を送ったことがあるか。 */
     private boolean skinned;
 
@@ -48,12 +49,14 @@ final class Scene3DGeometry implements AutoCloseable {
         uploaded = now;
     }
 
-    /** 材質の表 {@code materials} の描く口を開く（前と同じ表なら、開いてある）。 */
-    void ready(MaterialDesc[] materials, Scene3DPipelines pipelines) {
-        if (materials == ready && skinReady == skinned) return;
-        pipelines.ready(materials, skinned);
-        ready = materials;
+    /** 世界 {@code world} の材質の描く口を開く（前と同じ表で、ライトの有無も同じなら、開いてある）。 */
+    void ready(Scene3DSnapshot world, Scene3DPipelines pipelines) {
+        if (world.materials() == ready && skinReady == skinned && shadeReady == world.mayBe(false) && lightReady == world.mayBe(true)) return;
+        pipelines.ready(world, skinned);
+        ready = world.materials();
         skinReady = skinned;
+        shadeReady = world.mayBe(false);
+        lightReady = world.mayBe(true);
     }
 
     private void copy(GeometryPage page, int first, int count) {

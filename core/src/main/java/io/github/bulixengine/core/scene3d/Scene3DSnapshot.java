@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.scene3d;
 
 import io.github.bulixengine.core.kernel.gpu.PersistentVramBuffer;
+import io.github.bulixengine.core.kernel.gpu.shader.Scene3DKind;
 
 /**
  * 1 つの 3D ワールドのある時点の不変の写し（論理と描画の境界で描画の側へ渡す値。{@link Scene3DWorld#snapshot()}）。論理の側が変形を解き、
@@ -24,6 +25,8 @@ public final class Scene3DSnapshot {
     private final LightDesc light;
     private final MeshBuffers geometry;
     private final MaterialDesc[] materials;
+    private final Scene3DKind glass;
+    private final boolean direct;
     private final NodeChunk[] nodes;
     private final int count;
     private final int[] panels;
@@ -35,6 +38,8 @@ public final class Scene3DSnapshot {
         this.light = light;
         this.geometry = w.geometry().buffers();
         this.materials = w.materials().table();
+        this.glass = w.materials().glass();
+        this.direct = light.direct();
         this.nodes = nodes;
         int n = 0;
         for (NodeChunk c : nodes) n += Long.bitCount(c.drawable);
@@ -72,6 +77,22 @@ public final class Scene3DSnapshot {
 
     /** 番号順の材質の表（読むだけ。書き換えない。材質が 1 つも変わっていない写しどうしは同じ実体）。 */
     public MaterialDesc[] materials() { return materials; }
+
+    /** 材質 {@code look} を、この世界の光で描くシェーダーの種類。 */
+    public Scene3DKind kind(MaterialDesc look) { return kind(look, direct); }
+
+    /**
+     * 材質 {@code look} を、直射の光のある（{@code direct}）・無いこの世界で描くシェーダーの種類。並べ替えられない透ける物は、照明を受ける物どうし
+     * （{@link MaterialPool#glass}）と、受けないが光の表か光る色を使う物どうしで、1 種類にそろえる。
+     */
+    public Scene3DKind kind(MaterialDesc look, boolean direct) {
+        Scene3DKind own = look.kind(direct);
+        if (!look.blended() || own == Scene3DKind.PLAIN || own == Scene3DKind.LIT) return own;
+        return look.unlit() ? Scene3DKind.GLOW : glass;
+    }
+
+    /** この世界が、直射の光のある（{@code direct}）・無い世界になりうるか: 今そうか、直射のライトを点けたり消したりできる（環境光を隠して既定のライトへ戻る場合は数えない）。 */
+    public boolean mayBe(boolean direct) { return direct == this.direct || light.switchable; }
 
     /** 写したライト（読むだけ。書き換えない）。 */
     public LightDesc light() { return light; }
