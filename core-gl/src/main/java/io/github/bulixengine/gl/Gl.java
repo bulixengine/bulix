@@ -33,6 +33,7 @@ public final class Gl {
     public static final int GL_COLOR_CLEAR_VALUE = 0xC22;
     public static final int GL_COLOR_WRITEMASK = 0xC23;
     public static final int GL_COMPILE_STATUS = 0x8B81;
+    public static final int GL_CURRENT_VERTEX_ATTRIB = 0x8626;
     public static final int GL_CULL_FACE = 0xB44;
     public static final int GL_CULL_FACE_MODE = 0xB45;
     public static final int GL_CURRENT_PROGRAM = 0x8B8D;

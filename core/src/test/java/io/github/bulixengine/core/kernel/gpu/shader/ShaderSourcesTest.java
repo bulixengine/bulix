@@ -37,9 +37,20 @@ class ShaderSourcesTest {
         assertEquals(10, n, "ANIMATION・矩形 2・テクスチャ 2・合成・3D 2・3D の影 1・3D の仕上げ 1");
     }
 
+    /** 3D のシェーダーは、どの種類でも同じ名前の定数が同じ位置にあり、描画器は 1 つの塊を書けばよい（M9-13C）。 */
+    @Test
+    void everyKindOf3dShaderReadsTheSameConstants() {
+        assertEquals(Scene3DKind.values().length * 2, Scene3DPrograms.all().size());
+        for (var program : Scene3DPrograms.all()) {
+            int[] at = program.std140Offsets();
+            for (int i = 0; i < at.length; i++) assertEquals(Scene3DPrograms.offset(program.uniforms().get(i).name()), at[i], program.id() + " " + program.uniforms().get(i).name());
+            assertTrue(program.uniformBytes() <= Scene3DPrograms.uniformBytes(), program.id());
+        }
+    }
+
     @Test
     void everyEntryPointIsDeclaredOnce() throws Exception {
-        for (String name : new String[]{"RECT_VERTEX", "RECT_FRAGMENT", "TEX_VERT", "TEX_FRAG", "FX_FRAG", "SCENE3D_VERTEX", "SCENE3D_FRAGMENT", "SCENE3D_SHADOW_FRAGMENT", "POST_FRAGMENT"}) {
+        for (String name : new String[]{"RECT_VERTEX", "RECT_FRAGMENT", "TEX_VERT", "TEX_FRAG", "FX_FRAG", "SCENE3D_VERTEX", "SCENE3D_FRAGMENT", "SCENE3D_DEPTH_FRAGMENT", "POST_FRAGMENT"}) {
             String src = null;
             for (Class<?> c : SOURCES) {
                 try {

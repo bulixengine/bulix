@@ -48,7 +48,7 @@ class Scene3DBloomTest {
             // 描画 1 + 縮小 p + 拡大 (p-1) + 仕上げ 1
             assertEquals(1 + p + (p - 1) + 1, count(log, Command.BeginPass.class));
             assertEquals(2 * p, binds(log, "scene3d_post"), "縮小 p・拡大 p-1・仕上げ 1");
-            assertEquals(1, binds(log, "scene3d"));
+            assertEquals(1, binds(log, "scene3d_lit"));
             // 全画面の帯を 1 回ずつ（頂点 4）
             assertEquals(2 * p, log.stream().filter(c -> c instanceof Command.Draw d && d.vertexCount() == 4).count());
             // HDR の面 + 縮小 p + 拡大 p-1 が RGBA16F
@@ -65,7 +65,7 @@ class Scene3DBloomTest {
             r.render(Scene3DSamples.glowingSphere(false).snapshot(), 96, 96);
             List<Command> log = dev.commands().subList(before, dev.commandCount());
             assertEquals(2, count(log, Command.BeginPass.class));
-            assertEquals(1, binds(log, "scene3d"));
+            assertEquals(1, binds(log, "scene3d_lit"));
             assertEquals(1, binds(log, "scene3d_post"), "背景・トーンマップ・sRGB 化は、どの場面も同じ 1 つのパス");
             assertEquals(1, log.stream().filter(c -> c instanceof Command.CreateTexture t && t.format() == TextureFormat.RGBA16F).count());
         }

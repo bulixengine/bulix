@@ -149,6 +149,12 @@ public final class SceneMaterialCheck {
             s.add(turned(s.createMesh(g, flat(s, GREEN).setAlphaTest(0.5))));
         }, new Want(MID, MID, GREEN), new Want(20, 25, GREEN), new Want(43, 37, GREEN)));
 
+        overlays(out);
+        out.add(new Case("照明を受ける両面の材質だけの場面", (s, v) -> {
+            tilted(s, v);
+            s.add(s.createDirectionalLight(0xFFFFFF, 1));
+            s.add(s.createMesh(s.createSphereGeometry(1, 24, 16), s.createMaterial().setColor(0xC0C0C0).setDoubleSided(true)));
+        }));
         out.add(new Case("透ける物の奥行き 書かない", (s, v) -> frontThenBack(s, false), mid(GREEN)));
         out.add(new Case("透ける物の奥行き 書く", (s, v) -> frontThenBack(s, true), mid(RED)));
         out.add(new Case("不透明の物が奥行きを書かない", (s, v) -> {
@@ -180,6 +186,33 @@ public final class SceneMaterialCheck {
         out.add(new Case("いろいろ混ぜた場面", (s, v) -> mixture(s, v, 0)));
         out.add(new Case(SHRUNK, (s, v) -> mixture(s, v, 5)));
         return out;
+    }
+
+    /**
+     * 別のシェーダーで描く種類（色だけ・光の表を引く・照明を受ける。M9-13C）の材質で、斜めの球の同じ面を重ねる。位置が 1 ビットでも違えば、奥行きが同じ所だけを
+     * 描く 2 枚目に穴が空く。
+     */
+    private static void overlays(List<Case> out) {
+        List<Want> disc = new ArrayList<>();
+        for (int y = 0; y < SIZE; y++) for (int x = 0; x < SIZE; x++) if (Math.hypot(x + 0.5 - MID, y + 0.5 - MID) < 0.8 * MID) disc.add(new Want(x, y, GREEN));
+        String[] kinds = {"色だけ", "光の表", "照明"};
+        for (int below = 0; below < 3; below++) {
+            for (int above = 0; above < 2; above++) {
+                if (below == above) continue;
+                int b = below, a = above;
+                out.add(new Case("別の種類の重ね " + kinds[b] + " → " + kinds[a], (s, v) -> {
+                    tilted(s, v);
+                    s.add(s.createDirectionalLight(0xFFFFFF, 1));
+                    BufferGeometry ball = s.createSphereGeometry(1, 40, 24);
+                    for (int layer = 0; layer < 2; layer++) {
+                        int kind = layer == 0 ? b : a;
+                        Material m = s.createMaterial().setColor(layer == 0 ? RED : GREEN).setUnlit(kind < 2);
+                        if (kind == 1) m.setLightMap(s.createTexture(1, 1, new int[] {0xFFFFFFFF}));
+                        s.add(turned(s.createMesh(ball, layer == 0 ? m : m.setDepthFunc(DepthFunc.EQUAL))));
+                    }
+                }, disc.toArray(Want[]::new)));
+            }
+        }
     }
 
     /** {@code (a + b) × (1 - k) + c × k} の表示の色。 */

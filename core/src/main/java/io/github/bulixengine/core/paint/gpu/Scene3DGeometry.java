@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.paint.gpu;
 
 import io.github.bulixengine.core.scene3d.GeometryPage;
+import io.github.bulixengine.core.scene3d.MaterialDesc;
 import io.github.bulixengine.core.scene3d.MeshBuffers;
 import io.github.bulixengine.core.scene3d.MeshHandle;
 import io.github.bulixengine.platform.gpu.BufferDesc;
@@ -22,6 +23,11 @@ final class Scene3DGeometry implements AutoCloseable {
     private final Map<GeometryPage, GpuBuffer> buffers = new IdentityHashMap<>();
     /** 送ってある表。 */
     private MeshBuffers uploaded;
+    /** 描く口を用意してある材質の表と、骨で動く形の分もそうか（{@link Scene3DPipelines#ready}）。 */
+    private MaterialDesc[] ready;
+    private boolean skinReady;
+    /** 骨で動く形を送ったことがあるか。 */
+    private boolean skinned;
 
     Scene3DGeometry(GpuDevice device) {
         this.device = device;
@@ -34,10 +40,20 @@ final class Scene3DGeometry implements AutoCloseable {
             MeshHandle h = now.mesh(id);
             copy(h.vertices(), h.firstVertex(), h.vertexCount());
             copy(h.indices(), h.firstIndex(), h.indexCount());
-            if (h.skin() != null) copy(h.skin().page(), h.skin().first(), h.vertexCount());
+            if (h.skin() == null) continue;
+            copy(h.skin().page(), h.skin().first(), h.vertexCount());
+            skinned = true;
         }
         GpuOwnership.releaseIf(buffers.entrySet(), e -> !now.uses(e.getKey()), Map.Entry::getValue, mine::release);
         uploaded = now;
+    }
+
+    /** 材質の表 {@code materials} の描く口を開く（前と同じ表なら、開いてある）。 */
+    void ready(MaterialDesc[] materials, Scene3DPipelines pipelines) {
+        if (materials == ready && skinReady == skinned) return;
+        pipelines.ready(materials, skinned);
+        ready = materials;
+        skinReady = skinned;
     }
 
     private void copy(GeometryPage page, int first, int count) {

@@ -110,7 +110,7 @@ class GpuRenderBackendRecordingTest {
                     .toList();
             assertTrue(boundShaders.contains("rects"), "rects シェーダが使われる: " + boundShaders);
             assertTrue(boundShaders.contains("fx"), "blur/blend/clip-path で fx シェーダが使われる: " + boundShaders);
-            assertTrue(boundShaders.contains("scene3d"), "viewport-3d で scene3d シェーダが使われる: " + boundShaders);
+            assertTrue(boundShaders.contains("scene3d_lit"), "viewport-3d で 3D のシェーダが使われる: " + boundShaders);
             assertTrue(rec.count(RecordingGpuDevice.Command.BeginPass.class) > 1, "複数パスで合成される");
             assertEquals(1, rec.count(RecordingGpuDevice.Command.BindMesh.class), "3D メッシュがバインドされる");
             assertTrue(rec.count(RecordingGpuDevice.Command.DrawIndexed.class) >= 1, "インデックス付き描画が行われる");

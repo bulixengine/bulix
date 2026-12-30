@@ -80,6 +80,8 @@ glDeleteVertexArrays
 glBindVertexArray
 glEnableVertexAttribArray
 glVertexAttribPointer
+glVertexAttribI4i
+glGetVertexAttribIiv
 # シェーダー
 glCreateShader
 glShaderSource

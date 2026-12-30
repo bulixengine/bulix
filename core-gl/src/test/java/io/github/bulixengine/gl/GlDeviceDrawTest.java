@@ -26,6 +26,7 @@ import io.github.bulixengine.platform.gpu.GpuPass;
 import io.github.bulixengine.platform.gpu.GpuPipeline;
 import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
+import io.github.bulixengine.platform.gpu.ShaderProgram;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import org.junit.jupiter.api.AfterAll;
@@ -251,7 +252,7 @@ class GlDeviceDrawTest {
     }
 
     @Test
-    void baseInstanceIsRefusedOnGl32() {
+    void baseInstanceIsRefusedByAShaderThatDoesNotReadIt() {
         GlDevice d = open();
         GpuTexture src = source(d), dst = d.createTexture(TextureDesc.rgba8(8, 8, true));
         GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), BlendOp.PREMULTIPLIED));
@@ -290,6 +291,8 @@ class GlDeviceDrawTest {
         p.close();
     }
 
+    private static final ShaderProgram UNLIT = ShaderPrograms.byId("scene3d_unlit");
+
     private static void putUnlitInstance(ByteBuffer buf, float z, int argb) {
         buf.putFloat(1).putFloat(0).putFloat(0).putFloat(0);
         buf.putFloat(0).putFloat(1).putFloat(0).putFloat(0);
@@ -297,25 +300,14 @@ class GlDeviceDrawTest {
         buf.putFloat(0).putFloat(0).putFloat(z).putFloat(1);
         buf.putFloat(1).putFloat(0).putFloat(0).putFloat(0);
         buf.putFloat(0).putFloat(1).putFloat(0).putFloat(0);
-        buf.putFloat(0).putFloat(0).putFloat(1).putInt(2); // t6f.x=1, t6i.w=unlit(2)
+        buf.putFloat(0).putFloat(0).putFloat(1).putInt(0);
         buf.putInt(argb).putInt(0).putInt(0).putInt(0);
     }
 
-    private static ByteBuffer scene3dUniforms(int baseInstance) {
-        ByteBuffer u = ByteBuffer.allocateDirect(ShaderPrograms.SCENE3D.uniformBytes()).order(ByteOrder.nativeOrder());
-        u.putFloat(1).putFloat(0).putFloat(0).putFloat(0);
-        u.putFloat(0).putFloat(1).putFloat(0).putFloat(0);
-        u.putFloat(0).putFloat(0).putFloat(1).putFloat(0);
-        u.putFloat(0).putFloat(0).putFloat(0).putFloat(1);
-        u.putFloat(0).putFloat(0).putFloat(-5).putFloat(0);
-        u.putFloat(0).putFloat(0).putFloat(1).putFloat(0);
-        u.putFloat(0).putFloat(0).putFloat(0).putFloat(0);
-        u.putFloat(1).putFloat(1).putFloat(1).putFloat(0);
-        u.position(ShaderPrograms.SCENE3D.std140Offsets()[8]);
-        u.putInt(baseInstance);
-        u.putInt(0); // uExtraCount（追加ライト無し）
-        u.position(ShaderPrograms.SCENE3D.uniformBytes()); // uExtra[24]・影・骨は 0 のまま
-        u.flip();
+    /** 照明を受けない材質の定数: 視点の変換は無し、画像・霧・切り抜きも無し。 */
+    private static ByteBuffer scene3dUniforms() {
+        ByteBuffer u = ByteBuffer.allocateDirect(UNLIT.uniformBytes()).order(ByteOrder.nativeOrder());
+        for (int i = 0; i < 4; i++) u.putFloat(i * 20, 1f);
         return u;
     }
 
@@ -350,7 +342,7 @@ class GlDeviceDrawTest {
         GpuTexture color = d.createTexture(TextureDesc.rgba8(8, 8, true));
         GpuTexture depth = d.createTexture(new TextureDesc(8, 8, TextureFormat.DEPTH24, true, 1, FilterMode.NEAREST));
         GpuTexture white = d.createTexture(TextureDesc.rgba8(1, 1, false));
-        GpuPipeline p = d.createPipeline(new PipelineDesc(ShaderPrograms.byId("scene3d"), BlendOp.NONE, CompareOp.LESS, true, true, CullMode.NONE, VertexLayout.SCENE3D));
+        GpuPipeline p = d.createPipeline(new PipelineDesc(UNLIT, BlendOp.NONE, CompareOp.LESS, true, true, CullMode.NONE, VertexLayout.SCENE3D));
         GpuBuffer ib = quadIndices(d), inst = d.createBuffer(new BufferDesc(128, BufferUsage.RECORD));
         putUnlitInstance(inst.map().duplicate().order(ByteOrder.nativeOrder()), 0, 0xFF00FF00);
         inst.markDirty(0, 128);
@@ -359,7 +351,7 @@ class GlDeviceDrawTest {
             GpuBuffer vb = quad(d, half); // 前の輪で閉じたバッファの番号を使い回す
             GpuFrame f = d.beginFrame();
             GpuPass pass = f.beginPass(color, depth, LoadOp.CLEAR, 0x00000000, 1.0f, null);
-            pass.bind(p, new GpuBindings(new GpuBuffer[] {inst, inst}, new GpuTexture[] {white, white, white}, scene3dUniforms(0)));
+            pass.bind(p, new GpuBindings(new GpuBuffer[] {inst, inst}, new GpuTexture[] {white, white, white}, scene3dUniforms()));
             pass.bindMesh(vb, ib);
             pass.drawIndexedInstanced(6, 0L, 1, 0, 0);
             pass.end();
@@ -376,7 +368,7 @@ class GlDeviceDrawTest {
         GlDevice d = open();
         GpuTexture color = d.createTexture(TextureDesc.rgba8(8, 8, true)), one = d.createTexture(TextureDesc.rgba8(1, 1, false));
         GpuTexture depth = d.createTexture(new TextureDesc(8, 8, TextureFormat.DEPTH24, true, 1, FilterMode.NEAREST));
-        GpuPipeline p = d.createPipeline(new PipelineDesc(ShaderPrograms.byId("scene3d"), BlendOp.NONE, CompareOp.LESS, true, true, CullMode.NONE, VertexLayout.SCENE3D));
+        GpuPipeline p = d.createPipeline(new PipelineDesc(UNLIT, BlendOp.NONE, CompareOp.LESS, true, true, CullMode.NONE, VertexLayout.SCENE3D));
         GpuBuffer vb = quad(d, 1), ib = quadIndices(d), inst = d.createBuffer(new BufferDesc(128, BufferUsage.RECORD));
         putUnlitInstance(inst.map().duplicate().order(ByteOrder.nativeOrder()), 0, 0xFF00FF00);
         inst.markDirty(0, 128);
@@ -385,7 +377,7 @@ class GlDeviceDrawTest {
         try {
             GpuFrame f = d.beginFrame();
             GpuPass pass = f.beginPass(color, depth, LoadOp.CLEAR, 0, 1.0f, null);
-            pass.bind(p, new GpuBindings(new GpuBuffer[] {inst, inst}, new GpuTexture[] {one, one, one}, scene3dUniforms(0)));
+            pass.bind(p, new GpuBindings(new GpuBuffer[] {inst, inst}, new GpuTexture[] {one, one, one}, scene3dUniforms()));
             pass.bindMesh(vb, ib);
             pass.drawIndexedInstanced(6, 0L, 1, 0, 0);
             pass.end();
@@ -407,7 +399,7 @@ class GlDeviceDrawTest {
         GpuTexture depth = d.createTexture(new TextureDesc(
                 8, 8, TextureFormat.DEPTH24, true, 1, FilterMode.NEAREST));
         GpuPipeline p = d.createPipeline(new PipelineDesc(
-                io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("scene3d"), BlendOp.NONE, CompareOp.LESS, true, true, CullMode.NONE, VertexLayout.SCENE3D));
+                UNLIT, BlendOp.NONE, CompareOp.LESS, true, true, CullMode.NONE, VertexLayout.SCENE3D));
 
         GpuBuffer vb = quad(d, 1), ib = quadIndices(d);
 
@@ -423,11 +415,10 @@ class GlDeviceDrawTest {
         GpuBuffer[] recs = {inst, inst};
         GpuTexture one = d.createTexture(TextureDesc.rgba8(1, 1, false));
         GpuTexture[] noTex = {one, one, one}; // 材質の画像と影の面と光の表（無印の材質は読まない）
-        pass.bind(p, new GpuBindings(recs, noTex, scene3dUniforms(0)));
+        pass.bind(p, new GpuBindings(recs, noTex, scene3dUniforms()));
         pass.bindMesh(vb, ib);
         pass.drawIndexedInstanced(6, 0L, 1, 0, 0);
-        pass.bind(p, new GpuBindings(recs, noTex, scene3dUniforms(1)));
-        pass.drawIndexedInstanced(6, 0L, 1, 0, 0);
+        pass.drawIndexedInstanced(6, 0L, 1, 0, 1); // 2 つ目の記録
         pass.end();
         f.end();
 

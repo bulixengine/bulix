@@ -62,6 +62,7 @@ final class FaultyGl implements InvocationHandler {
         if (guest) placeHostState();
         else state.putAll(Map.of("activeTexture", GL_TEXTURE0, "blendFunc", List.of(1, 0, 1, 0), "depthFunc", 0x201, "depthMask", true, "clearDepth", 1f,
                 "cullFace", GL_BACK, "frontFace", GL_CCW, "clearColor", List.of(0f, 0f, 0f, 0f), "colorMask", List.of(true, true, true, true)));
+        state.putIfAbsent("attribute." + GlSharedProgram.BASE_INSTANCE, List.of(0, 0, 0, Float.floatToRawIntBits(1f)));
         state.putIfAbsent("viewport", List.of(0f, 0f, 8f, 8f));
         state.putIfAbsent("scissor", List.of(0, 0, 8, 8));
         host = new TreeMap<>(state);
@@ -90,6 +91,7 @@ final class FaultyGl implements InvocationHandler {
         state.put("cullFace", 6);
         state.put("frontFace", 7);
         state.put("polygonOffset", List.of(1.5f, -2f));
+        state.put("attribute." + GlSharedProgram.BASE_INSTANCE, List.of(7, 8, 9, 10));
         state.put("clearColor", List.of(0.1f, 0.2f, 0.3f, 0.4f));
         state.put("colorMask", List.of(true, false, true, false));
         for (int[] s : NEUTRAL) state.put("enabled." + s[0], s[1] == 0);
@@ -277,6 +279,8 @@ final class FaultyGl implements InvocationHandler {
             case "glCullFace" -> state.put("cullFace", a[0]);
             case "glFrontFace" -> state.put("frontFace", a[0]);
             case "glPolygonOffset" -> state.put("polygonOffset", List.of(a));
+            case "glVertexAttribI4i" -> state.put("attribute." + a[0], tail(a));
+            case "glGetVertexAttribIiv" -> copy("attribute." + a[0], a[2]);
             case "glBlendFuncSeparate" -> all("blendFunc", List.of(a), persistent);
             case "glGetInteger" -> { return integer((int) a[0]); }
             case "glGetIntegeri" -> { return state.getOrDefault("bufferBase." + GL_UNIFORM_BUFFER + "." + a[1], 0); }

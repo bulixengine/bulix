@@ -8,6 +8,7 @@ import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.kernel.gpu.RecordingGpuDevice;
 import io.github.bulixengine.core.paint.budget.ResourceAccount;
 import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.scene3d.BlendMode3D;
 import io.github.bulixengine.core.scene3d.Scene3DWorld;
 import io.github.bulixengine.extension.scene3d.BufferGeometry;
 import io.github.bulixengine.extension.scene3d.Material;
@@ -59,6 +60,39 @@ class Scene3DRendererFramesTest {
             w.arena().setPosition(n, i % 10 * 0.1f, i / 10 * 0.1f, 0);
         }
         return w;
+    }
+
+    /** シェーダーは、材質が世界に入ったフレームで組み立て、その材質の物が見え始めたフレームでは組み立てない（M9-13C。組み立ては数 ms かかる）。 */
+    @Test
+    void shadersAreBuiltWhenAMaterialEntersTheWorldNotWhenItIsSeen() {
+        Scene3DWorld world = boxes(1, 1);
+        ViewportState view = TestScenes.of(world);
+        view.camera().lookAt(0, 0, 10, 0, 0, 0, 0, 1, 0);
+        int[] away = new int[4];
+        for (int i = 0; i < 4; i++) {
+            away[i] = world.arena().allocateNode();
+            world.arena().setMesh(away[i], world.geometry().createCube(1).meshId());
+            world.arena().setPosition(away[i], 0, 0, 500); // カメラの後ろ
+            world.arena().setMaterial(away[i], world.materials().register(0xFF808080, 0, 1, i == 1 ? 0x102030 : 0, 1, i == 2 ? BlendMode3D.TRANSPARENT : BlendMode3D.OPAQUE,
+                    i == 3, i > 0).materialId());
+        }
+        RecordingGpuDevice device = new RecordingGpuDevice();
+        try (Scene3DRenderer r = new Scene3DRenderer(GpuPipelines.alone(device))) {
+            r.render(view.snapshot(), 64, 64);
+            assertEquals(1, r.lastInstanceCount());
+            int built = pipelines(device).size();
+            for (int n : away) world.arena().setPosition(n, 0, 0, 0);
+            r.render(view.snapshot(), 64, 64);
+            assertEquals(5, r.lastInstanceCount());
+            assertEquals(built, pipelines(device).size());
+            assertTrue(pipelines(device).containsAll(java.util.List.of("scene3d_lit", "scene3d_unlit", "scene3d_plain")), pipelines(device).toString());
+            assertFalse(pipelines(device).toString().contains("_skin"), "骨で動く形が無ければ、その分は組み立てない");
+        }
+    }
+
+    private static java.util.List<String> pipelines(RecordingGpuDevice device) {
+        return device.commands().stream().filter(RecordingGpuDevice.Command.CreatePipeline.class::isInstance)
+                .map(c -> ((RecordingGpuDevice.Command.CreatePipeline) c).shaderId()).toList();
     }
 
     @Test

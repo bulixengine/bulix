@@ -59,6 +59,8 @@ final class GlHostState {
     private int touchedBufMask;
     private boolean prevOffset, touchedOffset, knownOffset;
     private final float[] prevOffsetFactor = new float[1], prevOffsetUnits = new float[1];
+    private final int[] prevBase = new int[4];
+    private boolean touchedBase, knownBase;
     private boolean saved;
     private int known2dMask, knownBufMask;
     /** {@link #restore} の間の、最初の失敗。 */
@@ -76,10 +78,12 @@ final class GlHostState {
         touched2dMask = 0;
         touchedBufMask = 0;
         touchedOffset = false;
+        touchedBase = false;
         if (!exclusive || !saved) {
             known2dMask = 0;
             knownBufMask = 0;
             knownOffset = false;
+            knownBase = false;
             saved = false;
             prevReadFbo = gl.glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
             prevDrawFbo = gl.glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
@@ -176,6 +180,16 @@ final class GlHostState {
         touchedOffset = true;
     }
 
+    /** {@code baseInstance} を渡す頂点の入力の値を、このフレームで初めて触る前に覚える（{@link GlSharedProgram#BASE_INSTANCE}）。 */
+    void saveBaseInstance() {
+        if (touchedBase) return;
+        if (!exclusive || !knownBase) {
+            gl.glGetVertexAttribIiv(GlSharedProgram.BASE_INSTANCE, GL_CURRENT_VERTEX_ATTRIB, prevBase); // 小数で置いた値も、ビットのまま戻る
+            knownBase = true;
+        }
+        touchedBase = true;
+    }
+
     /**
      * フレームの終わり: 覚えた状態へ戻す（自前のコンテキストなら、分け合うコンテキストから見えるように命令も流す）。1 つが投げても残りを戻す。
      * {@code cause}（フレームの中の失敗）があれば失敗をそれに添えて投げず、無ければ戻し終えてから最初の失敗を投げる。
@@ -194,6 +208,7 @@ final class GlHostState {
             put(OFFSET_ON, 0);
             put(OFFSET, 0);
         }
+        if (touchedBase) put(BASE, 0);
         for (int k = UNIT_BUFFER + 1; k <= LAST; k++) put(k, 0);
         if (exclusive) put(FLUSH, 0);
         else for (int k = 0; k < guest.size(); k++) put(GUEST, k);
@@ -205,7 +220,7 @@ final class GlHostState {
     }
 
     /** {@link #put} の番号: テクスチャのユニットの分（ユニットを選ぶ・2D・サンプラー・バッファ）と、最後。前後は戻す順。後ろの番号は要るときだけ。 */
-    private static final int UNIT = 9, UNIT_IMAGE = 10, UNIT_SAMPLER = 11, UNIT_BUFFER = 12, LAST = 30, OFFSET_ON = 31, OFFSET = 32, FLUSH = 33, GUEST = 34;
+    private static final int UNIT = 9, UNIT_IMAGE = 10, UNIT_SAMPLER = 11, UNIT_BUFFER = 12, LAST = 30, OFFSET_ON = 31, OFFSET = 32, BASE = 33, FLUSH = 34, GUEST = 35;
 
     /** 覚えた状態の 1 つ（{@code k} 番目）を戻す。投げたら覚えて続ける。 */
     private void put(int k, int u) {
@@ -244,6 +259,7 @@ final class GlHostState {
                 case LAST -> zero.colorMask(prevMask[0], prevMask[1], prevMask[2], prevMask[3]);
                 case OFFSET_ON -> set(GL_POLYGON_OFFSET_FILL, prevOffset);
                 case OFFSET -> gl.glPolygonOffset(prevOffsetFactor[0], prevOffsetUnits[0]);
+                case BASE -> gl.glVertexAttribI4i(GlSharedProgram.BASE_INSTANCE, prevBase[0], prevBase[1], prevBase[2], prevBase[3]);
                 case FLUSH -> gl.glFlush();
                 default -> guest.put(u);
             }

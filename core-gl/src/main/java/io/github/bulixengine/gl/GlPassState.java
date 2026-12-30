@@ -23,8 +23,9 @@ final class GlPassState {
     private final GlSlotZero zero;
     private GlPipeline pipeline;
     private GlProgram program;
-    /** 定数の塊を結んであるプログラム。 */
+    /** 定数の塊を結んであるプログラムと、開いたパスの数。 */
     private GlProgram filled;
+    private long pass;
     private final GlTexture[] images = new GlTexture[UNITS];
     /** {@link #images} が分かっているユニット（null の画像を結んだことと区別する）。 */
     private int knownImages;
@@ -32,6 +33,8 @@ final class GlPassState {
     private final ViewFormat[] formats = new ViewFormat[UNITS];
     /** 求められた奥行きのずらしと、設定したずらし（設定していなければ NaN）。 */
     private float wantedFactor, wantedUnits, factor, units;
+    /** 設定した {@code baseInstance}（設定していなければ -1）。 */
+    private int base;
     /** テクスチャのユニットを、呼び出し元のユニットから動かしたか。 */
     private boolean moved;
 
@@ -43,6 +46,7 @@ final class GlPassState {
 
     /** パスを開いた: 全て忘れる。 */
     void reset() {
+        pass++;
         pipeline = null;
         program = filled = null;
         Arrays.fill(images, null);
@@ -50,6 +54,7 @@ final class GlPassState {
         knownImages = 0;
         wantedFactor = wantedUnits = 0f;
         factor = units = Float.NaN;
+        base = -1;
     }
 
     GlPipeline pipeline() { return pipeline; }
@@ -101,9 +106,10 @@ final class GlPassState {
     }
 
     private void cull(CullMode mode) {
+        // 描画先の行を上から持つ（クリップ空間の y を返す）ので、GL の窓の座標では巻きが逆（M9-2G）。裏の面も描くときも、シェーダーが gl_FrontFacing で法線を選ぶ
+        gl.glFrontFace(GL_CW);
         if (mode == CullMode.BACK) {
             gl.glEnable(GL_CULL_FACE);
-            gl.glFrontFace(GL_CW); // 描画先の行を上から持つ（クリップ空間の y を返す）ので、GL の窓の座標では巻きが逆（M9-2G）
             gl.glCullFace(GL_BACK);
         } else {
             gl.glDisable(GL_CULL_FACE);
@@ -120,6 +126,18 @@ final class GlPassState {
         }
         factor = wantedFactor;
         units = wantedUnits;
+    }
+
+    /** 次に描く命令の {@code baseInstance}。 */
+    void baseInstance(int first) {
+        if (!program.shared.readsBaseInstance) {
+            if (first != 0) throw new UnsupportedOperationException("baseInstance を読まないシェーダー: " + program.shared.shader.id());
+            return;
+        }
+        if (base == first) return;
+        host.saveBaseInstance();
+        gl.glVertexAttribI4i(GlSharedProgram.BASE_INSTANCE, first, 0, 0, 1);
+        base = first;
     }
 
     void image(int unit, GlTexture image) {
@@ -147,11 +165,11 @@ final class GlPassState {
         moved = false;
     }
 
-    /** 今のプログラムの定数 {@code src}（位置から {@code bytes} バイト）を結ぶ。このパスでもう結んだプログラムなら、前と違う範囲だけを送る。 */
+    /** 今のプログラムの定数 {@code src}（位置から {@code bytes} バイト）を結ぶ。このパスでもう書いたプログラムなら、前と違う範囲だけを送る。 */
     void uniforms(ByteBuffer src, int bytes) {
         boolean bound = filled == program;
-        filled = null; // 途中で失敗したら、次は全て送る
-        program.constants.write(src, bytes, bound);
+        filled = null; // 途中で失敗したら、次は結び直す
+        program.constants.write(src, bytes, pass, bound);
         filled = program;
     }
 }

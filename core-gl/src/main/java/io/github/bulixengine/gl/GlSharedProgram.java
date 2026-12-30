@@ -14,9 +14,17 @@ import io.github.bulixengine.platform.gpu.VertexLayout;
  * 1 つが、自分の文脈で消す（作った装置は先に閉じていてよい）。数の読み書きはどのスレッドからでもよい。
  */
 final class GlSharedProgram {
+    /**
+     * 描く命令の {@code baseInstance} を渡す頂点の入力 {@code efBaseInstance}（{@link Glsl}）の場所。配列を使わない入力の値は文脈の状態で、プログラムには残らない
+     * （プログラムの定数で渡すと、プログラムを分け合うほかの文脈が見る）。どの GL にもある 16 個の最後で、頂点の並びは使わない。
+     */
+    static final int BASE_INSTANCE = 15;
+
     final ShaderProgram shader;
     final VertexLayout layout;
     final int id;
+    /** {@code baseInstance} を読むか。 */
+    final boolean readsBaseInstance;
     /** 入れたサンプラーの値の数（試験）。 */
     final int samplers;
     /** 組み立て終えた印。ほかの文脈は、最初に使う前に GPU の側で待つ。 */
@@ -27,6 +35,7 @@ final class GlSharedProgram {
     GlSharedProgram(GlApi gl, ShaderProgram shader, VertexLayout layout) {
         this.shader = shader;
         this.layout = layout;
+        this.readsBaseInstance = shader.vertexBody().contains("EF_INSTANCE_INPUT");
         OwnedResources made = new OwnedResources();
         try {
             OwnedResources shaders = made.own(new OwnedResources()); // リンクしたら要らない
@@ -36,6 +45,7 @@ final class GlSharedProgram {
             gl.glAttachShader(p, vs);
             gl.glAttachShader(p, fs);
             for (VertexAttr attr : layout.attrs()) gl.glBindAttribLocation(p, attr.location(), attr.name());
+            if (readsBaseInstance) gl.glBindAttribLocation(p, BASE_INSTANCE, "efBaseInstance");
             gl.glLinkProgram(p);
             made.release(shaders);
             if (gl.glGetProgrami(p, GL_LINK_STATUS) == 0) {

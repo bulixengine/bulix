@@ -33,6 +33,8 @@ core/css/ValueComputer.java#OPAQUE_BY_ID | IMMUTABLE_TABLE | 静的初期化で�
 core/dom/node/FormRules.java#TAGS | IMMUTABLE_TABLE | 部品・選択肢・form・fieldset の名前の Bloom（M6a-13）。要素の定義の表から静的初期化で作った後は読むだけ
 core/dom/node/HtmlNode.java#NO_ATTRS | IMMUTABLE_TABLE | 不変の空の表（Collections.emptyMap）。テキスト・コメントの節が共有し、書くときは節ごとに作り直す
 core/dom/node/HtmlNode.java#NO_CHILDREN | IMMUTABLE_TABLE | 不変の空の並び（Collections.emptyList）。テキスト・コメントの節が共有する
+core/kernel/gpu/shader/Scene3DPrograms.java#ALL | IMMUTABLE_TABLE | 3D の物を描くシェーダーの種類ごとの源（M9-13C）。静的初期化で作った不変の表
+core/kernel/gpu/shader/ShaderPrograms.java#ALL | IMMUTABLE_TABLE | 全てのシェーダーの宣言（M9-13C）。静的初期化で作った不変の表
 core/paint/model/BlendMode.java#BY_KEYWORD | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ（mix-blend-mode の列挙の序数 → 合成の種類）
 core/paint/port/GpuCoverage.java#KINDS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/paint/gpu/RectStream.java#ZERO4 | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）

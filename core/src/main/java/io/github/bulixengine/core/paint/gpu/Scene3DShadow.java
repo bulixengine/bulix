@@ -1,26 +1,19 @@
 package io.github.bulixengine.core.paint.gpu;
 
-import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
 import io.github.bulixengine.core.scene3d.CameraSpec;
 import io.github.bulixengine.core.scene3d.InstancedBatcher;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.core.scene3d.Scene3DUploadPlan;
 import io.github.bulixengine.core.scene3d.ShadowCamera;
-import io.github.bulixengine.platform.gpu.BlendOp;
-import io.github.bulixengine.platform.gpu.CompareOp;
-import io.github.bulixengine.platform.gpu.CullMode;
 import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 import io.github.bulixengine.platform.gpu.GpuFrame;
 import io.github.bulixengine.platform.gpu.GpuPass;
-import io.github.bulixengine.platform.gpu.GpuPipeline;
 import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.platform.gpu.LoadOp;
-import io.github.bulixengine.platform.gpu.PipelineDesc;
 import io.github.bulixengine.platform.gpu.TextureDesc;
 import io.github.bulixengine.platform.gpu.TextureFormat;
 import io.github.bulixengine.platform.gpu.FilterMode;
-import io.github.bulixengine.platform.gpu.VertexLayout;
 import java.nio.ByteBuffer;
 
 /**
@@ -31,18 +24,14 @@ import java.nio.ByteBuffer;
 final class Scene3DShadow implements AutoCloseable {
     private final OwnedResources mine = new OwnedResources();
     private final OwnedTextures textures;
-    /** 裏の面も描く（開いた形の内側に入った光も、その形で止まる）。 */
-    private final GpuPipeline pipeline;
     private final ShadowCamera fit = new ShadowCamera();
     final Scene3DUploadPlan plan = new Scene3DUploadPlan();
     private GpuTexture map, depth;
     private int idle;
     private boolean on;
 
-    Scene3DShadow(GpuPipelines open) {
-        pipeline = open.of(new PipelineDesc(ShaderPrograms.SCENE3D_SHADOW, BlendOp.NONE, CompareOp.LESS, true, true,
-                CullMode.NONE, VertexLayout.SCENE3D));
-        textures = mine.own(new OwnedTextures(open.device));
+    Scene3DShadow(GpuDevice device) {
+        textures = mine.own(new OwnedTextures(device));
     }
 
     void nextFrame() {
@@ -64,8 +53,6 @@ final class Scene3DShadow implements AutoCloseable {
     CameraSpec camera() { return fit.camera(); }
 
     GpuTexture map() { return map; }
-
-    GpuPipeline pipeline() { return pipeline; }
 
     GpuPass begin(GpuFrame frame) {
         if (map == null) {

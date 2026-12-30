@@ -416,7 +416,7 @@ public final class GlDevice implements GpuDevice {
         public void drawInstanced(int vertexCount, int instanceCount, int baseInstance) {
             if (done) throw new IllegalStateException("終えたパス");
             if (set.pipeline() == null) throw new IllegalStateException("パイプラインを結んでいない");
-            if (baseInstance != 0) throw new UnsupportedOperationException("baseInstance は GL 3.2 に無い（シェーダーの定数で渡す）");
+            set.baseInstance(baseInstance);
             gl.glBindVertexArray(vao());
             for (int k = 0, n = scissor.repeats(); k < n; k++) {
                 scissor.apply(k);
@@ -428,7 +428,7 @@ public final class GlDevice implements GpuDevice {
         public void drawIndexedInstanced(int indexCount, long indexOffsetBytes, int instanceCount, int baseVertex, int baseInstance) {
             if (done) throw new IllegalStateException("終えたパス");
             if (set.pipeline() == null) throw new IllegalStateException("パイプラインを結んでいない");
-            if (baseInstance != 0) throw new UnsupportedOperationException("baseInstance は GL 3.2 に無い（シェーダーの定数で渡す）");
+            set.baseInstance(baseInstance);
             for (int k = 0, n = scissor.repeats(); k < n; k++) {
                 scissor.apply(k);
                 if (baseVertex == 0) {

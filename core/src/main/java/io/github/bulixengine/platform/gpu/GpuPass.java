@@ -19,9 +19,13 @@ public interface GpuPass {
      */
     void depthBias(float factor, float units);
 
+    /**
+     * {@code instanceCount} 個を描く。{@code baseInstance} は最初のインスタンスの番号で、シェーダーが {@link Glsl} の {@code EF_DRAW_INSTANCE} で読む
+     * （読まないシェーダーに 0 以外を渡すと、GL の装置は {@link UnsupportedOperationException}）。
+     */
     void drawInstanced(int vertexCount, int instanceCount, int baseInstance);
 
-    /** インデックス付きインスタンス描画（3D 用）。 */
+    /** インデックス付きインスタンス描画（3D 用）。{@code baseInstance} は {@link #drawInstanced} と同じ。 */
     default void drawIndexedInstanced(int indexCount, long indexOffsetBytes, int instanceCount, int baseVertex, int baseInstance) {
         drawInstanced(indexCount, instanceCount, baseInstance);
     }

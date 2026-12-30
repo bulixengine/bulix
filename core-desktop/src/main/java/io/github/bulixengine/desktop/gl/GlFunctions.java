@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * GL の描画器が使う OpenGL の関数 105 個の FFM の呼び出しの部品（計画書 §3.8 M6c ③）。関数の形は Khronos の
+ * GL の描画器が使う OpenGL の関数 107 個の FFM の呼び出しの部品（計画書 §3.8 M6c ③）。関数の形は Khronos の
  * {@code gl.xml} のまま（整数は {@code int}、{@code GLboolean} は {@code byte}、64 ビットの整数・{@code GLsync}・ポインタは {@code long}）。
  * 1 つの GL のコンテキストの関数の番地を持ち、そのコンテキストが現在のスレッドからだけ呼ぶ。配列・文字列・バッファを渡す形は
  * {@link FfmGlApi} が持つ。
@@ -38,12 +38,12 @@ public final class GlFunctions {
             "glFramebufferTexture2D", "glFramebufferRenderbuffer", "glCheckFramebufferStatus", "glBlitFramebuffer", "glGenBuffers", "glDeleteBuffers",
             "glBindBuffer", "glBindBufferBase", "glBindBufferRange", "glBufferData", "glBufferSubData", "glGetBufferSubData",
             "glBufferStorage", "glMapBufferRange", "glUnmapBuffer", "glGenVertexArrays", "glDeleteVertexArrays", "glBindVertexArray",
-            "glEnableVertexAttribArray", "glVertexAttribPointer", "glCreateShader", "glShaderSource", "glCompileShader", "glGetShaderiv",
-            "glGetShaderInfoLog", "glDeleteShader", "glCreateProgram", "glAttachShader", "glBindAttribLocation", "glLinkProgram",
-            "glGetProgramiv", "glGetProgramInfoLog", "glDeleteProgram", "glUseProgram", "glGetUniformLocation", "glUniform1i",
-            "glGetUniformBlockIndex", "glUniformBlockBinding", "glDrawArraysInstanced", "glDrawElementsInstanced", "glDrawElementsInstancedBaseVertex", "glFenceSync",
-            "glClientWaitSync", "glWaitSync", "glDeleteSync", "glGenQueries", "glDeleteQueries", "glGetQueryiv",
-            "glQueryCounter", "glGetQueryObjectiv", "glGetQueryObjecti64v");
+            "glEnableVertexAttribArray", "glVertexAttribPointer", "glVertexAttribI4i", "glGetVertexAttribIiv", "glCreateShader", "glShaderSource",
+            "glCompileShader", "glGetShaderiv", "glGetShaderInfoLog", "glDeleteShader", "glCreateProgram", "glAttachShader",
+            "glBindAttribLocation", "glLinkProgram", "glGetProgramiv", "glGetProgramInfoLog", "glDeleteProgram", "glUseProgram",
+            "glGetUniformLocation", "glUniform1i", "glGetUniformBlockIndex", "glUniformBlockBinding", "glDrawArraysInstanced", "glDrawElementsInstanced",
+            "glDrawElementsInstancedBaseVertex", "glFenceSync", "glClientWaitSync", "glWaitSync", "glDeleteSync", "glGenQueries",
+            "glDeleteQueries", "glGetQueryiv", "glQueryCounter", "glGetQueryObjectiv", "glGetQueryObjecti64v");
 
     private static final MethodHandle MH_glGetString = LINKER.downcallHandle(FunctionDescriptor.of(JAVA_LONG, JAVA_INT));
     private static final MethodHandle MH_glGetStringi = LINKER.downcallHandle(FunctionDescriptor.of(JAVA_LONG, JAVA_INT, JAVA_INT));
@@ -119,6 +119,8 @@ public final class GlFunctions {
     private static final MethodHandle MH_glBindVertexArray = LINKER.downcallHandle(FunctionDescriptor.ofVoid(JAVA_INT));
     private static final MethodHandle MH_glEnableVertexAttribArray = LINKER.downcallHandle(FunctionDescriptor.ofVoid(JAVA_INT));
     private static final MethodHandle MH_glVertexAttribPointer = LINKER.downcallHandle(FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_BYTE, JAVA_INT, JAVA_LONG));
+    private static final MethodHandle MH_glVertexAttribI4i = LINKER.downcallHandle(FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT));
+    private static final MethodHandle MH_glGetVertexAttribIiv = LINKER.downcallHandle(FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_LONG));
     private static final MethodHandle MH_glCreateShader = LINKER.downcallHandle(FunctionDescriptor.of(JAVA_INT, JAVA_INT));
     private static final MethodHandle MH_glShaderSource = LINKER.downcallHandle(FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_LONG, JAVA_LONG));
     private static final MethodHandle MH_glCompileShader = LINKER.downcallHandle(FunctionDescriptor.ofVoid(JAVA_INT));
@@ -151,7 +153,7 @@ public final class GlFunctions {
     private static final MethodHandle MH_glGetQueryObjectiv = LINKER.downcallHandle(FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_LONG));
     private static final MethodHandle MH_glGetQueryObjecti64v = LINKER.downcallHandle(FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, JAVA_LONG));
 
-    private final MemorySegment[] fn = new MemorySegment[105];
+    private final MemorySegment[] fn = new MemorySegment[107];
 
     /** 関数の番地を {@code resolve}（名前 → 番地。無ければ {@code null} か番地 0）で引く。 */
     public GlFunctions(Function<String, MemorySegment> resolve) {
@@ -555,158 +557,168 @@ public final class GlFunctions {
         try { MH_glVertexAttribPointer.invokeExact(need(73), index, size, type, normalized, stride, pointer); } catch (Throwable t) { throw rethrow(t); }
     }
 
+    /** {@code void glVertexAttribI4i(GLuint index, GLint x, GLint y, GLint z, GLint w)}（GL 3.0）。 */
+    public void glVertexAttribI4i(int index, int x, int y, int z, int w) {
+        try { MH_glVertexAttribI4i.invokeExact(need(74), index, x, y, z, w); } catch (Throwable t) { throw rethrow(t); }
+    }
+
+    /** {@code void glGetVertexAttribIiv(GLuint index, GLenum pname, GLint* params)}（GL 3.0）。 */
+    public void glGetVertexAttribIiv(int index, int pname, long params) {
+        try { MH_glGetVertexAttribIiv.invokeExact(need(75), index, pname, params); } catch (Throwable t) { throw rethrow(t); }
+    }
+
     /** {@code GLuint glCreateShader(GLenum type)}（GL 2.0）。 */
     public int glCreateShader(int type) {
-        try { return (int) MH_glCreateShader.invokeExact(need(74), type); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_glCreateShader.invokeExact(need(76), type); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glShaderSource(GLuint shader, GLsizei count, const GLchar*const* string, const GLint* length)}（GL 2.0）。 */
     public void glShaderSource(int shader, int count, long string, long length) {
-        try { MH_glShaderSource.invokeExact(need(75), shader, count, string, length); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glShaderSource.invokeExact(need(77), shader, count, string, length); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glCompileShader(GLuint shader)}（GL 2.0）。 */
     public void glCompileShader(int shader) {
-        try { MH_glCompileShader.invokeExact(need(76), shader); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glCompileShader.invokeExact(need(78), shader); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glGetShaderiv(GLuint shader, GLenum pname, GLint* params)}（GL 2.0）。 */
     public void glGetShaderiv(int shader, int pname, long params) {
-        try { MH_glGetShaderiv.invokeExact(need(77), shader, pname, params); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glGetShaderiv.invokeExact(need(79), shader, pname, params); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glGetShaderInfoLog(GLuint shader, GLsizei bufSize, GLsizei* length, GLchar* infoLog)}（GL 2.0）。 */
     public void glGetShaderInfoLog(int shader, int bufSize, long length, long infoLog) {
-        try { MH_glGetShaderInfoLog.invokeExact(need(78), shader, bufSize, length, infoLog); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glGetShaderInfoLog.invokeExact(need(80), shader, bufSize, length, infoLog); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glDeleteShader(GLuint shader)}（GL 2.0）。 */
     public void glDeleteShader(int shader) {
-        try { MH_glDeleteShader.invokeExact(need(79), shader); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glDeleteShader.invokeExact(need(81), shader); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code GLuint glCreateProgram()}（GL 2.0）。 */
     public int glCreateProgram() {
-        try { return (int) MH_glCreateProgram.invokeExact(need(80)); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_glCreateProgram.invokeExact(need(82)); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glAttachShader(GLuint program, GLuint shader)}（GL 2.0）。 */
     public void glAttachShader(int program, int shader) {
-        try { MH_glAttachShader.invokeExact(need(81), program, shader); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glAttachShader.invokeExact(need(83), program, shader); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glBindAttribLocation(GLuint program, GLuint index, const GLchar* name)}（GL 2.0）。 */
     public void glBindAttribLocation(int program, int index, long name) {
-        try { MH_glBindAttribLocation.invokeExact(need(82), program, index, name); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glBindAttribLocation.invokeExact(need(84), program, index, name); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glLinkProgram(GLuint program)}（GL 2.0）。 */
     public void glLinkProgram(int program) {
-        try { MH_glLinkProgram.invokeExact(need(83), program); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glLinkProgram.invokeExact(need(85), program); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glGetProgramiv(GLuint program, GLenum pname, GLint* params)}（GL 2.0）。 */
     public void glGetProgramiv(int program, int pname, long params) {
-        try { MH_glGetProgramiv.invokeExact(need(84), program, pname, params); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glGetProgramiv.invokeExact(need(86), program, pname, params); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glGetProgramInfoLog(GLuint program, GLsizei bufSize, GLsizei* length, GLchar* infoLog)}（GL 2.0）。 */
     public void glGetProgramInfoLog(int program, int bufSize, long length, long infoLog) {
-        try { MH_glGetProgramInfoLog.invokeExact(need(85), program, bufSize, length, infoLog); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glGetProgramInfoLog.invokeExact(need(87), program, bufSize, length, infoLog); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glDeleteProgram(GLuint program)}（GL 2.0）。 */
     public void glDeleteProgram(int program) {
-        try { MH_glDeleteProgram.invokeExact(need(86), program); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glDeleteProgram.invokeExact(need(88), program); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glUseProgram(GLuint program)}（GL 2.0）。 */
     public void glUseProgram(int program) {
-        try { MH_glUseProgram.invokeExact(need(87), program); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glUseProgram.invokeExact(need(89), program); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code GLint glGetUniformLocation(GLuint program, const GLchar* name)}（GL 2.0）。 */
     public int glGetUniformLocation(int program, long name) {
-        try { return (int) MH_glGetUniformLocation.invokeExact(need(88), program, name); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_glGetUniformLocation.invokeExact(need(90), program, name); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glUniform1i(GLint location, GLint v0)}（GL 2.0）。 */
     public void glUniform1i(int location, int v0) {
-        try { MH_glUniform1i.invokeExact(need(89), location, v0); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glUniform1i.invokeExact(need(91), location, v0); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code GLuint glGetUniformBlockIndex(GLuint program, const GLchar* uniformBlockName)}（GL 3.1）。 */
     public int glGetUniformBlockIndex(int program, long uniformBlockName) {
-        try { return (int) MH_glGetUniformBlockIndex.invokeExact(need(90), program, uniformBlockName); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_glGetUniformBlockIndex.invokeExact(need(92), program, uniformBlockName); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glUniformBlockBinding(GLuint program, GLuint uniformBlockIndex, GLuint uniformBlockBinding)}（GL 3.1）。 */
     public void glUniformBlockBinding(int program, int uniformBlockIndex, int uniformBlockBinding) {
-        try { MH_glUniformBlockBinding.invokeExact(need(91), program, uniformBlockIndex, uniformBlockBinding); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glUniformBlockBinding.invokeExact(need(93), program, uniformBlockIndex, uniformBlockBinding); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glDrawArraysInstanced(GLenum mode, GLint first, GLsizei count, GLsizei instancecount)}（GL 3.1）。 */
     public void glDrawArraysInstanced(int mode, int first, int count, int instancecount) {
-        try { MH_glDrawArraysInstanced.invokeExact(need(92), mode, first, count, instancecount); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glDrawArraysInstanced.invokeExact(need(94), mode, first, count, instancecount); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glDrawElementsInstanced(GLenum mode, GLsizei count, GLenum type, const void* indices, GLsizei instancecount)}（GL 3.1）。 */
     public void glDrawElementsInstanced(int mode, int count, int type, long indices, int instancecount) {
-        try { MH_glDrawElementsInstanced.invokeExact(need(93), mode, count, type, indices, instancecount); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glDrawElementsInstanced.invokeExact(need(95), mode, count, type, indices, instancecount); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glDrawElementsInstancedBaseVertex(GLenum mode, GLsizei count, GLenum type, const void* indices, GLsizei instancecount, GLint basevertex)}（GL 3.2）。 */
     public void glDrawElementsInstancedBaseVertex(int mode, int count, int type, long indices, int instancecount, int basevertex) {
-        try { MH_glDrawElementsInstancedBaseVertex.invokeExact(need(94), mode, count, type, indices, instancecount, basevertex); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glDrawElementsInstancedBaseVertex.invokeExact(need(96), mode, count, type, indices, instancecount, basevertex); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code GLsync glFenceSync(GLenum condition, GLbitfield flags)}（GL 3.2）。 */
     public long glFenceSync(int condition, int flags) {
-        try { return (long) MH_glFenceSync.invokeExact(need(95), condition, flags); } catch (Throwable t) { throw rethrow(t); }
+        try { return (long) MH_glFenceSync.invokeExact(need(97), condition, flags); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code GLenum glClientWaitSync(GLsync sync, GLbitfield flags, GLuint64 timeout)}（GL 3.2）。 */
     public int glClientWaitSync(long sync, int flags, long timeout) {
-        try { return (int) MH_glClientWaitSync.invokeExact(need(96), sync, flags, timeout); } catch (Throwable t) { throw rethrow(t); }
+        try { return (int) MH_glClientWaitSync.invokeExact(need(98), sync, flags, timeout); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glWaitSync(GLsync sync, GLbitfield flags, GLuint64 timeout)}（GL 3.2）。 */
     public void glWaitSync(long sync, int flags, long timeout) {
-        try { MH_glWaitSync.invokeExact(need(97), sync, flags, timeout); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glWaitSync.invokeExact(need(99), sync, flags, timeout); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glDeleteSync(GLsync sync)}（GL 3.2）。 */
     public void glDeleteSync(long sync) {
-        try { MH_glDeleteSync.invokeExact(need(98), sync); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glDeleteSync.invokeExact(need(100), sync); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glGenQueries(GLsizei n, GLuint* ids)}（GL 1.5）。 */
     public void glGenQueries(int n, long ids) {
-        try { MH_glGenQueries.invokeExact(need(99), n, ids); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glGenQueries.invokeExact(need(101), n, ids); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glDeleteQueries(GLsizei n, const GLuint* ids)}（GL 1.5）。 */
     public void glDeleteQueries(int n, long ids) {
-        try { MH_glDeleteQueries.invokeExact(need(100), n, ids); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glDeleteQueries.invokeExact(need(102), n, ids); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glGetQueryiv(GLenum target, GLenum pname, GLint* params)}（GL 1.5）。 */
     public void glGetQueryiv(int target, int pname, long params) {
-        try { MH_glGetQueryiv.invokeExact(need(101), target, pname, params); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glGetQueryiv.invokeExact(need(103), target, pname, params); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glQueryCounter(GLuint id, GLenum target)}（GL 3.3）。 */
     public void glQueryCounter(int id, int target) {
-        try { MH_glQueryCounter.invokeExact(need(102), id, target); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glQueryCounter.invokeExact(need(104), id, target); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glGetQueryObjectiv(GLuint id, GLenum pname, GLint* params)}（GL 1.5）。 */
     public void glGetQueryObjectiv(int id, int pname, long params) {
-        try { MH_glGetQueryObjectiv.invokeExact(need(103), id, pname, params); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glGetQueryObjectiv.invokeExact(need(105), id, pname, params); } catch (Throwable t) { throw rethrow(t); }
     }
 
     /** {@code void glGetQueryObjecti64v(GLuint id, GLenum pname, GLint64* params)}（GL 3.3）。 */
     public void glGetQueryObjecti64v(int id, int pname, long params) {
-        try { MH_glGetQueryObjecti64v.invokeExact(need(104), id, pname, params); } catch (Throwable t) { throw rethrow(t); }
+        try { MH_glGetQueryObjecti64v.invokeExact(need(106), id, pname, params); } catch (Throwable t) { throw rethrow(t); }
     }
 }

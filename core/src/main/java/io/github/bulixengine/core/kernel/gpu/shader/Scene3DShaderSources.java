@@ -15,50 +15,83 @@ final class Scene3DShaderSources {
             }
             """;
 
-    /** 3D のシェーダ（頂点・色・影の深さ）で同じ定数。 */
+    /**
+     * 3D のシェーダーで同じ定数。前から、どの種類も使うもの・描く命令ごとの設定・照明を受ける種類（{@code EF_LIT}）だけが使うもの（{@link Scene3DPrograms} が、
+     * 種類ごとに要る所までを塊にする）。{@code uFlags} は {@code MaterialDesc#flags} の印。
+     */
     private static final String SCENE3D_PARAMS = """
             EF_UBO(0, PassParams) {
                 mat4 uViewProj;
                 vec4 uCameraPos;
+                vec4 uFog;
+                vec4 uFogColor;
+                int uDisplay;
+                int uFlags;
+                float uCutoff;
+                int uSkinBase;
+            #ifdef EF_LIT
                 vec4 uLightDir;
                 vec4 uLightColor;
                 vec4 uAmbientColor;
                 vec4 uBlockLight;
-                vec4 uFog;
-                vec4 uFogColor;
-                int uBaseInstance;
-                int uExtraCount;
-                vec4 uExtra[24];
                 vec4 uShadow[3];
                 vec4 uShadowInfo;
-                int uSkinBase;
-                int uDisplay;
+                vec4 uExtra[24];
+                int uExtraCount;
+            #endif
             };
+
+            const int TEXTURED = 1, REPEAT = 2, PREMULTIPLIED = 4, MIPMAPS = 8, BLENDED = 16, NO_FOG = 32, ADDITIVE = 64, MULTIPLY = 128,
+                    EMISSIVE_VERTEX_COLORS = 256, LIGHT_MAP = 512;
             """;
 
-    /** 3D（モード A）のインスタンス頂点シェーダー。 */
+    /** 頂点から画素へ渡す値（{@code way} は out か in）。その種類が使うものだけを、1 本に 4 成分まで詰めて渡す。 */
+    private static String link(String way) {
+        return """
+            #ifdef EF_DEPTH
+            EF_LOC(0) EF_WAY vec3 vUvAlpha;
+            #else
+            EF_LOC(0) EF_WAY vec4 vBaseColor;
+            #if defined(EF_PLAIN)
+            EF_LOC(1) EF_WAY vec3 vPosSky;
+            EF_LOC(2) EF_WAY vec2 vUvBlock;
+            #else
+            EF_LOC(1) EF_WAY vec4 vPosSky;      // ワールドの位置と、空の光の届く割合
+            #if defined(EF_LIT)
+            EF_LOC(2) EF_WAY vec4 vUvBlock;     // uv と、ブロックの光の届く割合、金属らしさ
+            EF_LOC(3) EF_WAY vec4 vGlow;        // 光る色と、粗さ
+            EF_LOC(4) EF_WAY vec4 vNormShadow;  // 法線と、影を受けるか
+            #else
+            EF_LOC(2) EF_WAY vec3 vUvBlock;
+            EF_LOC(3) EF_WAY vec3 vGlow;
+            #endif
+            #endif
+            #endif
+            """.replace("EF_WAY", way);
+    }
+
+    /**
+     * 3D のインスタンスの頂点シェーダー（1 つの源から、{@link Scene3DPrograms} が {@code EF_DEPTH}・{@code EF_PLAIN}・{@code EF_LIT}・{@code EF_SKIN} の有無で作り分ける。
+     * 入力の {@code aNorm} と {@code aLight} は、使う種類だけに前から足す）。位置は、どの種類でも 1 ビットも違わない（{@code invariant}）: 別の種類の材質で同じ形を重ねて、同じ奥行きの所だけを描ける。
+     */
     public static final String SCENE3D_VERTEX = SCENE3D_PARAMS + LINEAR + """
             EF_LOC(0) in vec3 aPos;
-            EF_LOC(1) in vec3 aNorm;
             EF_LOC(2) in vec2 aUv;
             EF_LOC(3) in vec4 aColor;
-            EF_LOC(4) in vec2 aLight;
+            EF_INSTANCE_INPUT;
 
             EF_TBO_F(8, uInstanceTboF);
             EF_TBO_I(9, uInstanceTboI);
-            EF_TBO_I(10, uSkin);
 
-            EF_LOC(0) out vec3 vWorldPos;
-            EF_LOC(1) out vec3 vWorldNorm;
-            EF_LOC(2) out vec2 vUv;
-            EF_LOC(3) out vec4 vBaseColor;
-            EF_LOC(4) out vec4 vPbrFlags;
-            EF_LOC(5) out vec3 vEmissive;
-            EF_LOC(6) out vec3 vLightCutoff;
+            """ + link("out") + """
+            invariant gl_Position;
 
             // 色を計算の値にする（WorkingColor.channel と同じ式）: 線形の光の量か、uDisplay なら表示の値のまま。この後の補間・照明・重ねはどちらでも
             // 同じ式で、表示の色へ戻すのは最後のパス（POST_FRAGMENT）だけ
             vec3 efWork(vec3 c) { return uDisplay != 0 ? c : efLinear(c); }
+
+            #ifdef EF_SKIN
+            EF_TBO_I(10, uSkin);
 
             // 頂点の骨の番号と重み（SkinRange の 16 バイト）で、骨の行列（uInstanceTboF の rows から 3 行ずつ）を混ぜて動かす。
             // SkinRange.move と同じ式。変えるときは両方を直す
@@ -79,82 +112,72 @@ final class Scene3DShaderSources {
                 vec3 c0 = cross(r1.xyz, r2.xyz), c1 = cross(r2.xyz, r0.xyz), c2 = cross(r0.xyz, r1.xyz);
                 norm = vec3(dot(c0, norm), dot(c1, norm), dot(c2, norm)) * (dot(r0.xyz, c0) < 0.0 ? -1.0 : 1.0);
             }
+            #endif
 
             void main() {
-                int baseTexel = (EF_INSTANCE_ID + uBaseInstance) * 8;
-                vec4 c0 = EF_REC_V4(uInstanceTboF, baseTexel + 0);
-                vec4 c1 = EF_REC_V4(uInstanceTboF, baseTexel + 1);
-                vec4 c2 = EF_REC_V4(uInstanceTboF, baseTexel + 2);
-                vec4 c3 = EF_REC_V4(uInstanceTboF, baseTexel + 3);
-                mat4 model = mat4(c0, c1, c2, c3);
+                int row = EF_DRAW_INSTANCE * 8;
+                mat4 model = mat4(EF_REC_V4(uInstanceTboF, row), EF_REC_V4(uInstanceTboF, row + 1), EF_REC_V4(uInstanceTboF, row + 2),
+                    EF_REC_V4(uInstanceTboF, row + 3));
+                ivec4 look = EF_REC_I4(uInstanceTboI, row + 7); // 基本色・表面・光る色・骨の行列の最初の行（InstancedBatcher.writeInstances）
 
-                vec4 t4 = EF_REC_V4(uInstanceTboF, baseTexel + 4);
-                vec4 t5 = EF_REC_V4(uInstanceTboF, baseTexel + 5);
-                vec4 t6f = EF_REC_V4(uInstanceTboF, baseTexel + 6);
-                mat3 normalMat = mat3(
-                    t4.x, t4.y, t4.z,
-                    t4.w, t5.x, t5.y,
-                    t5.z, t5.w, t6f.x
-                );
-
-                ivec4 t6i = EF_REC_I4(uInstanceTboI, baseTexel + 6);
-                ivec4 t7i = EF_REC_I4(uInstanceTboI, baseTexel + 7);
-
-                vec3 pos = aPos, norm = aNorm;
-                if (t7i.w > 0) efSkin(t7i.w, pos, norm);
+                vec3 pos = aPos;
+            #ifdef EF_LIT
+                vec3 norm = aNorm;
+            #else
+                vec3 norm = vec3(0.0); // 使わない
+            #endif
+            #ifdef EF_SKIN
+                if (look.w > 0) efSkin(look.w, pos, norm);
+            #endif
                 vec4 worldPos = model * vec4(pos, 1.0);
-                vWorldPos = worldPos.xyz;
-                vWorldNorm = normalize(normalMat * norm);
-                vUv = aUv;
-
-                int argb = t7i.x;
-                float ca = float((argb >> 24) & 0xFF) / 255.0;
-                float cr = float((argb >> 16) & 0xFF) / 255.0;
-                float cg = float((argb >> 8) & 0xFF) / 255.0;
-                float cb = float(argb & 0xFF) / 255.0;
-                vBaseColor = vec4(efWork(vec3(cr, cg, cb)) * efWork(aColor.rgb), ca * aColor.a);
-
-                int pbr = t7i.y;
-                float metallic = float(pbr & 0xFF) / 255.0;
-                float roughness = float((pbr >> 8) & 0xFF) / 255.0;
-                float blendCode = float((pbr >> 16) & 0xFF);
-                float flags = float(t6i.w);
-                vLightCutoff = vec3(aLight, (float((pbr >> 24) & 0xFF) - 0.5) / 255.0); // 段の中間で比べ、丸めの差で揺れない
-                vPbrFlags = vec4(metallic, roughness, blendCode, flags);
-
-                int em = t7i.z;
-                float er = float((em >> 16) & 0xFF) / 255.0;
-                float eg = float((em >> 8) & 0xFF) / 255.0;
-                float eb = float(em & 0xFF) / 255.0;
-                float eStrength = (float((em >> 24) & 0xFF) / 255.0) * 4.0;
-                vEmissive = efWork(vec3(er, eg, eb)) * eStrength;
-                if ((t6i.w & 512) != 0) vEmissive *= efWork(aColor.rgb);
-
                 gl_Position = uViewProj * worldPos;
+
+                float alpha = float((look.x >> 24) & 0xFF) / 255.0 * aColor.a;
+            #ifdef EF_DEPTH
+                vUvAlpha = vec3(aUv, alpha);
+            #else
+                vec3 tint = efWork(aColor.rgb);
+                vec3 base = vec3(float((look.x >> 16) & 0xFF) / 255.0, float((look.x >> 8) & 0xFF) / 255.0, float(look.x & 0xFF) / 255.0);
+                vBaseColor = vec4(efWork(base) * tint, alpha);
+                vPosSky.xyz = worldPos.xyz;
+                vUvBlock.xy = aUv;
+            #ifndef EF_PLAIN
+                vPosSky.w = aLight.x;
+                vUvBlock.z = aLight.y;
+                vec3 glow = vec3(float((look.z >> 16) & 0xFF) / 255.0, float((look.z >> 8) & 0xFF) / 255.0, float(look.z & 0xFF) / 255.0);
+                glow = efWork(glow) * ((float((look.z >> 24) & 0xFF) / 255.0) * 4.0);
+                if ((uFlags & EMISSIVE_VERTEX_COLORS) != 0) glow *= tint;
+                vGlow.rgb = glow;
+            #endif
+            #ifdef EF_LIT
+                vUvBlock.w = float(look.y & 0xFF) / 255.0;
+                vGlow.w = float((look.y >> 8) & 0xFF) / 255.0;
+                vec4 t4 = EF_REC_V4(uInstanceTboF, row + 4), t5 = EF_REC_V4(uInstanceTboF, row + 5), t6 = EF_REC_V4(uInstanceTboF, row + 6);
+                mat3 normalMat = mat3(t4.xyz, vec3(t4.w, t5.xy), vec3(t5.zw, t6.x));
+                vNormShadow = vec4(normalize(normalMat * norm), float((look.y >> 16) & 1));
+            #endif
+            #endif
             }
             """;
 
-    /** 3D（モード A）のフラグメントシェーダー。 */
-    public static final String SCENE3D_FRAGMENT = SCENE3D_PARAMS + """
-            EF_LOC(0) in vec3 vWorldPos;
-            EF_LOC(1) in vec3 vWorldNorm;
-            EF_LOC(2) in vec2 vUv;
-            EF_LOC(3) in vec4 vBaseColor;
-            EF_LOC(4) in vec4 vPbrFlags;
-            EF_LOC(5) in vec3 vEmissive;
-            EF_LOC(6) in vec3 vLightCutoff;
-
+    /** 3D の画素のシェーダー（{@code EF_PLAIN}・{@code EF_LIT} の有無で作り分ける）。 */
+    public static final String SCENE3D_FRAGMENT = SCENE3D_PARAMS + link("in") + """
             EF_TEX2D(1, uBaseTex);
-            EF_TEX2D(2, uShadowMap);
-            EF_TEX2D(3, uLightMap);
 
             EF_LOC(0) out vec4 fragColor;
+
+            #ifndef EF_PLAIN
+            EF_TEX2D(2, uLightMap);
 
             // 頂点の光（x = 空、y = ブロック）で引く光の表。横がブロックの光、縦が空の光で、0 と 1 は端の画素の中心。Texture3D.sampleLight と同じ式
             vec3 efLightMap(vec2 light) {
                 vec2 size = vec2(textureSize(uLightMap, 0));
                 return textureLod(uLightMap, (light.yx * (size - 1.0) + 0.5) / size, 0.0).rgb;
             }
+            #endif
+
+            #ifdef EF_LIT
+            EF_TEX2D(3, uShadowMap);
 
             // 1 灯ぶんの Cook-Torrance（GGX 法線分布・Smith 相関の可視性・Schlick のフレネル）。radiance は面に届く光（減衰済み）。
             // 明るさは「白い拡散面に光量 1 を当てると基本色になる」基準（BRDF に π を掛けて戻す）。
@@ -176,7 +199,7 @@ final class Scene3DShaderSources {
             // 主ライトの光が届く割合: 影の面（光から見た深さ）を 4×4 画素の重み付きで比べる。面の升目の粗さで自分に影が落ちないよう、光に対する
             // 傾きに応じて法線の向きへずらした点で引く
             float efShadow(vec3 N, float ndl) {
-                vec4 p = vec4(vWorldPos + N * (uShadowInfo.y * 2.5 * sqrt(max(1.0 - ndl * ndl, 0.0))), 1.0);
+                vec4 p = vec4(vPosSky.xyz + N * (uShadowInfo.y * 2.5 * sqrt(max(1.0 - ndl * ndl, 0.0))), 1.0);
                 vec2 at = vec2(dot(uShadow[0], p), dot(uShadow[1], p)) * uShadowInfo.z - 0.5;
                 float z = min(dot(uShadow[2], p) - uShadowInfo.w, 0.99999);
                 vec2 cell = floor(at), f = at - cell;
@@ -192,103 +215,97 @@ final class Scene3DShaderSources {
                 }
                 return lit / 9.0;
             }
+            #endif
 
             void main() {
-                int flags = int(vPbrFlags.w + 0.5);
-                vec2 uvX = dFdx(vUv), uvY = dFdy(vUv);
                 vec4 baseC = vBaseColor;
-                if ((flags & 4) != 0) {
+                if ((uFlags & TEXTURED) != 0) {
                     // ベースカラー画像（非事前乗算。読むと計算の値になる形式で置いてある）を基本色に掛ける。Texture3D.sample と同じ式
-                    vec2 uv = ((flags & 8) != 0) ? fract(vUv) : vUv;
+                    vec2 uv = (uFlags & REPEAT) != 0 ? fract(vUvBlock.xy) : vUvBlock.xy;
                     // 縮小した段は、fract の継ぎ目で細かさの見積もりが跳ばないよう、繰り返す前の座標の傾きで選ぶ
-                    vec4 texel = (flags & 1024) != 0 ? textureGrad(uBaseTex, uv, uvX, uvY) : texture(uBaseTex, uv);
-                    if ((flags & 16) != 0) texel.rgb /= max(texel.a, 0.001); // 文書の部分木を貼った板の絵は事前乗算
+                    vec4 texel = (uFlags & MIPMAPS) != 0 ? textureGrad(uBaseTex, uv, dFdx(vUvBlock.xy), dFdy(vUvBlock.xy)) : texture(uBaseTex, uv);
+                    if ((uFlags & PREMULTIPLIED) != 0) texel.rgb /= max(texel.a, 0.001); // 文書の部分木を貼った板の絵は事前乗算
                     baseC *= texel;
                 }
                 float alpha = baseC.a;
-                int blendCode = int(vPbrFlags.z + 0.5);
-                if (alpha < vLightCutoff.z) {
-                    discard;
-                }
-                if (blendCode != 2) alpha = 1.0;
-                bool unlit = (flags & 2) != 0, mapped = (flags & 2048) != 0;
+                if (alpha < uCutoff) discard;
+                if ((uFlags & BLENDED) == 0) alpha = 1.0;
+            #ifndef EF_PLAIN
+                vec2 light = vec2(vPosSky.w, vUvBlock.z); // 頂点の光: x = 空の光の届く割合、y = ブロックの光の届く割合
+                bool mapped = (uFlags & LIGHT_MAP) != 0;
+            #endif
 
-                vec3 rgb;
-                if (unlit) {
-                    rgb = (mapped ? baseC.rgb * efLightMap(vLightCutoff.xy) : baseC.rgb) + vEmissive;
-                } else {
-                    // Cook-Torrance（GGX 法線分布・Smith 相関の可視性・Schlick のフレネル）。
-                    // 明るさは「白い拡散面に光量 1 を当てると基本色になる」基準（BRDF に π を掛けて戻す）。
-                    // ソフトウェア版（Scene3DShader）と同じ式。変えるときは両方を直す。
-                    vec3 N = normalize(vWorldNorm);
-                    if (!gl_FrontFacing) N = -N;
-                    vec3 V = normalize(uCameraPos.xyz - vWorldPos);
-                    float ndv = max(dot(N, V), 1e-4);
-                    float metallic = vPbrFlags.x;
-                    float roughness = clamp(vPbrFlags.y, 0.05, 1.0);
-                    float a2 = roughness * roughness * roughness * roughness;
-                    vec3 f0 = mix(vec3(0.04), baseC.rgb, metallic);
+            #if defined(EF_PLAIN)
+                vec3 rgb = baseC.rgb;
+            #elif defined(EF_LIT)
+                // Cook-Torrance（GGX 法線分布・Smith 相関の可視性・Schlick のフレネル）。
+                // 明るさは「白い拡散面に光量 1 を当てると基本色になる」基準（BRDF に π を掛けて戻す）。
+                // ソフトウェア版（Scene3DShader）と同じ式。変えるときは両方を直す。
+                vec3 N = normalize(vNormShadow.xyz);
+                if (!gl_FrontFacing) N = -N;
+                vec3 V = normalize(uCameraPos.xyz - vPosSky.xyz);
+                float ndv = max(dot(N, V), 1e-4);
+                float metallic = vUvBlock.w;
+                float roughness = clamp(vGlow.w, 0.05, 1.0);
+                float a2 = roughness * roughness * roughness * roughness;
+                vec3 f0 = mix(vec3(0.04), baseC.rgb, metallic);
 
-                    // 頂点の光: x = 空の光（主ライトと環境光）の届く割合、y = ブロックの光の届く割合
-                    vec3 sun = normalize(-uLightDir.xyz);
-                    float reach = vLightCutoff.x, facing = dot(N, sun);
-                    if (uShadowInfo.x > 0.5 && (flags & 32) != 0 && facing > 0.0) reach *= efShadow(N, facing);
-                    vec3 direct = efDirect(N, V, sun, uLightColor.xyz * reach, baseC.rgb, metallic, a2, f0, ndv);
-                    // 追加ライト（ポイント / スポット）: 逆二乗減衰に範囲の窓、スポットは縁を smoothstep
-                    for (int i = 0; i < uExtraCount; i++) {
-                        vec4 la = uExtra[i * 3];
-                        vec4 lb = uExtra[i * 3 + 1];
-                        vec4 lc = uExtra[i * 3 + 2];
-                        vec3 toL = la.xyz - vWorldPos;
-                        float d2 = dot(toL, toL);
-                        vec3 L = toL / max(sqrt(d2), 1e-4);
-                        float q = d2 / (la.w * la.w);
-                        float win = clamp(1.0 - q * q, 0.0, 1.0);
-                        float att = win * win / max(d2, 0.01);
-                        if (lc.w > -1.5) {
-                            float t = clamp((dot(-L, lc.xyz) - lc.w) / (lb.w - lc.w), 0.0, 1.0);
-                            att *= t * t * (3.0 - 2.0 * t);
-                        }
-                        direct += efDirect(N, V, L, lb.xyz * att, baseC.rgb, metallic, a2, f0, ndv);
+                // 主ライトと環境光は、空の光の届く割合だけ届く
+                vec3 sun = normalize(-uLightDir.xyz);
+                float reach = light.x, facing = dot(N, sun);
+                if (uShadowInfo.x > 0.5 && vNormShadow.w > 0.5 && facing > 0.0) reach *= efShadow(N, facing);
+                vec3 direct = efDirect(N, V, sun, uLightColor.xyz * reach, baseC.rgb, metallic, a2, f0, ndv);
+                // 追加ライト（ポイント / スポット）: 逆二乗減衰に範囲の窓、スポットは縁を smoothstep
+                for (int i = 0; i < uExtraCount; i++) {
+                    vec4 la = uExtra[i * 3];
+                    vec4 lb = uExtra[i * 3 + 1];
+                    vec4 lc = uExtra[i * 3 + 2];
+                    vec3 toL = la.xyz - vPosSky.xyz;
+                    float d2 = dot(toL, toL);
+                    vec3 L = toL / max(sqrt(d2), 1e-4);
+                    float q = d2 / (la.w * la.w);
+                    float win = clamp(1.0 - q * q, 0.0, 1.0);
+                    float att = win * win / max(d2, 0.01);
+                    if (lc.w > -1.5) {
+                        float t = clamp((dot(-L, lc.xyz) - lc.w) / (lb.w - lc.w), 0.0, 1.0);
+                        att *= t * t * (3.0 - 2.0 * t);
                     }
-                    // 環境光: 拡散は基本色、鏡面は視線に応じたフレネルで簡易に（IBL は無い）
-                    vec3 fEnv = f0 + (max(vec3(1.0 - roughness), f0) - f0) * pow(1.0 - ndv, 5.0);
-                    vec3 around = mapped ? efLightMap(vLightCutoff.xy) : uAmbientColor.xyz * vLightCutoff.x + uBlockLight.xyz * vLightCutoff.y;
-                    vec3 ambient = around * (baseC.rgb * (1.0 - metallic) + fEnv * (1.0 - roughness * 0.5));
-                    rgb = ambient + direct + vEmissive;
+                    direct += efDirect(N, V, L, lb.xyz * att, baseC.rgb, metallic, a2, f0, ndv);
                 }
+                // 環境光: 拡散は基本色、鏡面は視線に応じたフレネルで簡易に（IBL は無い）
+                vec3 fEnv = f0 + (max(vec3(1.0 - roughness), f0) - f0) * pow(1.0 - ndv, 5.0);
+                vec3 around = mapped ? efLightMap(light) : uAmbientColor.xyz * light.x + uBlockLight.xyz * light.y;
+                vec3 ambient = around * (baseC.rgb * (1.0 - metallic) + fEnv * (1.0 - roughness * 0.5));
+                vec3 rgb = ambient + direct + vGlow.rgb;
+            #else
+                vec3 rgb = (mapped ? baseC.rgb * efLightMap(light) : baseC.rgb) + vGlow;
+            #endif
                 // 霧: 視点からの距離（正投影は奥行き）で霧の色へ寄せる。uFog = (始まり, 1 / 幅, 距離から引く長さ, 0 = 無い・1 = 直線の距離・
                 // 2 = 水平の距離と高さの差の大きい方)。足す物は 0、掛ける物は 1 へ寄せる（霧の向こうでは、後ろの色を変えない）
-                if (uFog.w > 0.5 && (flags & 64) == 0) {
-                    vec3 d = uCameraPos.xyz - vWorldPos;
+                if (uFog.w > 0.5 && (uFlags & NO_FOG) == 0) {
+                    vec3 d = uCameraPos.xyz - vPosSky.xyz;
                     float away = uFog.w > 1.5 ? max(length(d.xz), abs(d.y)) : length(d) - uFog.z;
                     float ft = clamp((away - uFog.x) * uFog.y, 0.0, 1.0);
-                    rgb = mix(rgb, (flags & 128) != 0 ? vec3(0.0) : (flags & 256) != 0 ? vec3(1.0) : uFogColor.xyz, ft * ft * (3.0 - 2.0 * ft));
+                    rgb = mix(rgb, (uFlags & ADDITIVE) != 0 ? vec3(0.0) : (uFlags & MULTIPLY) != 0 ? vec3(1.0) : uFogColor.xyz, ft * ft * (3.0 - 2.0 * ft));
                 }
                 fragColor = vec4(min(rgb, vec3(60000.0)) * alpha, alpha); // 半精度で無限大にしない
                 // 足す物は後ろを隠さない。背景が透ける窓（uFogColor.w = 背景の不透明さ）では、光の強さの分だけ不透明にする（窓の後ろの物に重なって見える）
-                if ((flags & 128) != 0) {
+                if ((uFlags & ADDITIVE) != 0) {
                     fragColor.a = min(max(fragColor.r, max(fragColor.g, fragColor.b)), 1.0) * (1.0 - uFogColor.w);
                 }
             }
             """;
 
-    /** 影の深さを書くフラグメントシェーダー（頂点は {@link #SCENE3D_VERTEX}）。深さを 3 成分へ 8 ビットずつ詰める。切り抜いた画素は書かない。 */
-    public static final String SCENE3D_SHADOW_FRAGMENT = SCENE3D_PARAMS + """
-            EF_LOC(2) in vec2 vUv;
-            EF_LOC(3) in vec4 vBaseColor;
-            EF_LOC(4) in vec4 vPbrFlags;
-            EF_LOC(6) in vec3 vLightCutoff;
-
+    /** 影の深さを書く画素のシェーダー（{@code EF_DEPTH}）。深さを 3 成分へ 8 ビットずつ詰める。切り抜いた画素は書かない。 */
+    public static final String SCENE3D_DEPTH_FRAGMENT = SCENE3D_PARAMS + link("in") + """
             EF_TEX2D(1, uBaseTex);
 
             EF_LOC(0) out vec4 fragColor;
 
             void main() {
-                int flags = int(vPbrFlags.w + 0.5);
-                float alpha = vBaseColor.a;
-                if ((flags & 4) != 0) alpha *= texture(uBaseTex, (flags & 8) != 0 ? fract(vUv) : vUv).a;
-                if (alpha < vLightCutoff.z) discard;
+                float alpha = vUvAlpha.z;
+                if ((uFlags & TEXTURED) != 0) alpha *= texture(uBaseTex, (uFlags & REPEAT) != 0 ? fract(vUvAlpha.xy) : vUvAlpha.xy).a;
+                if (alpha < uCutoff) discard;
                 vec3 d = fract(min(gl_FragCoord.z, 0.999999) * vec3(1.0, 255.0, 65025.0));
                 fragColor = vec4(d.x - d.y / 255.0, d.y - d.z / 255.0, d.z, 1.0);
             }

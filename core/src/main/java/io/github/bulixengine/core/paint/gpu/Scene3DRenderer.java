@@ -1,13 +1,10 @@
 package io.github.bulixengine.core.paint.gpu;
 import io.github.bulixengine.platform.gpu.BufferDesc;
 import io.github.bulixengine.platform.gpu.BufferUsage;
-import io.github.bulixengine.platform.gpu.CullMode;
 import io.github.bulixengine.platform.gpu.FilterMode;
 import io.github.bulixengine.platform.gpu.LoadOp;
-import io.github.bulixengine.platform.gpu.PipelineDesc;
 import io.github.bulixengine.platform.gpu.TextureDesc;
 import io.github.bulixengine.platform.gpu.TextureFormat;
-import io.github.bulixengine.platform.gpu.VertexLayout;
 
 import io.github.bulixengine.core.kernel.gpu.PersistentVramBuffer;
 import io.github.bulixengine.platform.OwnedResources;
@@ -18,7 +15,7 @@ import io.github.bulixengine.platform.gpu.GpuFrame;
 import io.github.bulixengine.platform.gpu.GpuPass;
 import io.github.bulixengine.platform.gpu.GpuPipeline;
 import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
+import io.github.bulixengine.core.kernel.gpu.shader.Scene3DPrograms;
 import io.github.bulixengine.core.scene3d.Fog3D;
 import io.github.bulixengine.core.scene3d.Bloom3D;
 import io.github.bulixengine.core.scene3d.CameraSpec;
@@ -52,29 +49,22 @@ import java.util.Map;
  */
 public final class Scene3DRenderer implements AutoCloseable {
     private static final int INITIAL_INSTANCE_CAPACITY = 256;
-    /** 追加ライト配列（{@code uExtra}）の uniform ブロック内の位置（std140）。 */
-    private static final int EXTRA_OFFSET = ShaderPrograms.SCENE3D.std140Offsets()[10];
-    /** インスタンスの始まり（{@code uBaseInstance}）の位置。 */
-    private static final int BASE_INSTANCE_OFFSET = ShaderPrograms.SCENE3D.std140Offsets()[8];
-    private static final int SHADOW_OFFSET = ShaderPrograms.SCENE3D.std140Offsets()[11];
-    private static final int SKIN_BASE_OFFSET = ShaderPrograms.SCENE3D.std140Offsets()[13];
-    private static final int DISPLAY_OFFSET = ShaderPrograms.SCENE3D.std140Offsets()[14];
+    /** 定数の塊の中の位置（{@link Scene3DPrograms}）。 */
+    private static final int CAMERA = Scene3DPrograms.offset("uCameraPos"), DISPLAY = Scene3DPrograms.offset("uDisplay"), FLAGS = Scene3DPrograms.offset("uFlags"),
+            CUTOFF = Scene3DPrograms.offset("uCutoff"), SKIN_BASE = Scene3DPrograms.offset("uSkinBase"), LIGHTING = Scene3DPrograms.offset("uLightDir"),
+            SHADOW = Scene3DPrograms.offset("uShadow"), EXTRA = Scene3DPrograms.offset("uExtra"), EXTRA_COUNT = Scene3DPrograms.offset("uExtraCount");
 
     private final GpuDevice device;
-    /** 描く口の借り元（描画器が持つ）。 */
-    private final GpuPipelines open;
     /** 自分が開いた全ての物（部品・バッファ・窓の描画先・世界の形）。表は使うために指すだけ。 */
     private final OwnedResources mine = new OwnedResources();
-    /** 重ね方の設定（{@link #pipelineIndex}）ごとの描く口（借りる）。初めて使うときに、パスを開く前に開く（{@link #prepare}）。 */
-    private final GpuPipeline[] pipelines = new GpuPipeline[256];
+    private final Scene3DPipelines pipelines;
     private final Scene3DPost post;
     private final SceneImages images;
     private final Scene3DShadow shadow;
-    private final ByteBuffer uniforms = ByteBuffer.allocateDirect(ShaderPrograms.SCENE3D.uniformBytes())
-            .order(ByteOrder.nativeOrder());
+    private final ByteBuffer uniforms = ByteBuffer.allocateDirect(Scene3DPrograms.uniformBytes()).order(ByteOrder.nativeOrder());
 
     private GpuBuffer instanceGpuBuffer;
-    /** 描く命令ごとに書き換えて結ぶ資源の組: インスタンスのバッファと骨の番号のページ・材質の画像と影の面と光の表。 */
+    /** 書き換えて結ぶ資源の組: インスタンスのバッファと骨の番号のページ・材質の画像と光の表と影の面。 */
     private final GpuBindings bindings = new GpuBindings(new GpuBuffer[2], new GpuTexture[3], uniforms);
     /** このフレームで、これまでの窓が使ったスロット数（後の窓は、この続きに書く。{@link #beginFrame} が頭へ戻す）。 */
     private int cursor;
@@ -150,11 +140,11 @@ public final class Scene3DRenderer implements AutoCloseable {
 
     public Scene3DRenderer(GpuPipelines open) {
         this.device = open.device;
-        this.open = open;
+        this.pipelines = new Scene3DPipelines(open);
         try {
             post = new Scene3DPost(open);
             images = mine.own(new SceneImages(device));
-            shadow = mine.own(new Scene3DShadow(open));
+            shadow = mine.own(new Scene3DShadow(device));
             allocateInstanceBuffer(INITIAL_INSTANCE_CAPACITY);
         } catch (RuntimeException | Error e) {
             mine.closeAfter(e);
@@ -244,6 +234,7 @@ public final class Scene3DRenderer implements AutoCloseable {
         ViewTarget target = target(view.id(), w, h, view.look());
         Scene3DGeometry geometry = geometries.computeIfAbsent(world.worldId(), id -> mine.own(new Scene3DGeometry(device)));
         geometry.sync(world.geometry());
+        geometry.ready(world.materials(), pipelines);
 
         lastDrawCalls = lastInstanceCount = 0;
         if (plan.instanceCount() > 0 || shadow.on()) {
@@ -253,11 +244,11 @@ public final class Scene3DRenderer implements AutoCloseable {
             if (shadow.on()) batcher.writeInstances(world, shadow.plan, instanceBuffer, shadowBase);
             instanceBuffer.flush();
             images.ensureWhite(frame);
-            prepare(frame, view, panels, plan, false);
+            prepare(frame, view, panels, geometry, plan, false);
             writeUniforms(world, cam);
         }
         if (shadow.on()) {
-            prepare(frame, view, panels, shadow.plan, true);
+            prepare(frame, view, panels, geometry, shadow.plan, true);
             GpuPass depth = shadow.begin(frame);
             writeViewProj(shadow.camera());
             draw(depth, view, geometry, shadow.plan, shadowBase, true);
@@ -278,8 +269,8 @@ public final class Scene3DRenderer implements AutoCloseable {
         return target.resolveTex;
     }
 
-    /** パスを開く前に、計画のまとめ描きが使う画像を上げ、描く口を作る（影は自分の口で描く）。 */
-    private void prepare(GpuFrame frame, ViewportSnapshot view, PanelPixels panels, Scene3DUploadPlan plan, boolean depthOnly) {
+    /** パスを開く前に、計画のまとめ描きが使う画像を上げ、描く口を開く（{@link Scene3DGeometry#ready} で開いていないもの）。 */
+    private void prepare(GpuFrame frame, ViewportSnapshot view, PanelPixels panels, Scene3DGeometry geometry, Scene3DUploadPlan plan, boolean depthOnly) {
         WorkingColor working = view.world().look().working();
         for (int i = 0, n = plan.batchCount(); i < n; i++) {
             MaterialDesc look = plan.batchLook(i);
@@ -287,22 +278,18 @@ public final class Scene3DRenderer implements AutoCloseable {
             if (image != null && image.panel() != null) images.ensurePanel(frame, view.id(), image.panel().number(), panels.image(image.panel()), working);
             else if (image != null) images.ensureImage(frame, image, working);
             if (!depthOnly && look.lightMap() != null) images.ensureImage(frame, look.lightMap(), working);
-            int at = pipelineIndex(look);
-            if (!depthOnly && pipelines[at] == null) {
-                pipelines[at] = open.of(new PipelineDesc(ShaderPrograms.SCENE3D, look.blend(), look.state().depthFunc(),
-                        look.writesDepth(), look.state().colorWrite(), look.doubleSided() ? CullMode.NONE : CullMode.BACK, VertexLayout.SCENE3D));
-            }
+            MeshHandle mesh = geometry.mesh(plan.batchMesh(i));
+            if (mesh != null) pipeline(look, mesh.skin() != null, depthOnly);
         }
     }
 
-    private static int pipelineIndex(MaterialDesc look) {
-        return look.blend().ordinal() << 6 | look.state().depthFunc().ordinal() << 3 | (look.writesDepth() ? 4 : 0) | (look.state().colorWrite() ? 2 : 0)
-                | (look.doubleSided() ? 1 : 0);
-    }
+    private GpuPipeline pipeline(MaterialDesc look, boolean skin, boolean depthOnly) { return depthOnly ? pipelines.depth(skin) : pipelines.of(look, skin); }
 
-    /** 計画のまとめ描きを順に描く。{@code depthOnly} なら影の深さだけを書く（数えない）。 */
+    /** 計画のまとめ描きを順に描く。{@code depthOnly} なら影の深さだけを書く（数えない）。結び直すのは、材質か骨の番号が前の命令と違うときだけ。 */
     private void draw(GpuPass pass, ViewportSnapshot view, Scene3DGeometry geometry, Scene3DUploadPlan plan, int base, boolean depthOnly) {
         GpuBuffer boundVertices = null, boundIndices = null;
+        MaterialDesc bound = null;
+        SkinRange boundSkin = null;
         float factor = 0f, units = 0f; // パスの始まりの奥行きのずらし
         for (int batch = 0, batches = plan.batchCount(); batch < batches; batch++) {
             MeshHandle mesh = geometry.mesh(plan.batchMesh(batch));
@@ -310,55 +297,59 @@ public final class Scene3DRenderer implements AutoCloseable {
             if (mesh == null || instances <= 0) continue;
 
             SkinRange skin = mesh.skin();
-            uniforms.putInt(BASE_INSTANCE_OFFSET, base + plan.batchFirst(batch));
-            uniforms.putInt(SKIN_BASE_OFFSET, skin == null ? 0 : skin.first() - mesh.firstVertex()); // 頂点の番号はページの頭から数える
-            bindings.records()[0] = instanceGpuBuffer;
-            bindings.records()[1] = skin == null ? instanceGpuBuffer : geometry.buffer(skin.page());
             MaterialDesc look = plan.batchLook(batch);
-            bindings.textures()[0] = images.texture(look.baseColorMap(), view.id());
-            bindings.textures()[1] = shadow.on() && !depthOnly ? shadow.map() : images.white();
-            bindings.textures()[2] = images.texture(depthOnly ? null : look.lightMap(), view.id());
-            DrawState state = look.state();
-            if (!depthOnly && (state.offsetFactor() != factor || state.offsetUnits() != units)) {
-                pass.depthBias(factor = state.offsetFactor(), units = state.offsetUnits());
+            if (look != bound || skin != boundSkin) {
+                uniforms.putInt(FLAGS, look.flags()).putFloat(CUTOFF, (look.cutoffByte() - 0.5f) / 255f); // 段の中間で比べ、丸めの差で揺れない
+                uniforms.putInt(SKIN_BASE, skin == null ? 0 : skin.first() - mesh.firstVertex()); // 頂点の番号はページの頭から数える
+                bindings.records()[0] = instanceGpuBuffer;
+                bindings.records()[1] = skin == null ? instanceGpuBuffer : geometry.buffer(skin.page());
+                bindings.textures()[0] = images.texture(look.baseColorMap(), view.id());
+                bindings.textures()[1] = images.texture(depthOnly ? null : look.lightMap(), view.id());
+                bindings.textures()[2] = shadow.on() && !depthOnly ? shadow.map() : images.white();
+                DrawState state = look.state();
+                if (!depthOnly && (state.offsetFactor() != factor || state.offsetUnits() != units)) {
+                    pass.depthBias(factor = state.offsetFactor(), units = state.offsetUnits());
+                }
+                pass.bind(pipeline(look, skin != null, depthOnly), bindings);
+                bound = look;
+                boundSkin = skin;
             }
-            pass.bind(depthOnly ? shadow.pipeline() : pipelines[pipelineIndex(look)], bindings);
             GpuBuffer vertices = geometry.buffer(mesh.vertices()), indices = geometry.buffer(mesh.indices());
             if (vertices != boundVertices || indices != boundIndices) {
                 pass.bindMesh(vertices, indices);
                 boundVertices = vertices;
                 boundIndices = indices;
             }
-            pass.drawIndexedInstanced(mesh.indexCount(), (long) mesh.firstIndex() * mesh.indices().stride(), instances, mesh.firstVertex(), 0);
+            pass.drawIndexedInstanced(mesh.indexCount(), (long) mesh.firstIndex() * mesh.indices().stride(), instances, mesh.firstVertex(), base + plan.batchFirst(batch));
             if (depthOnly) continue;
             lastDrawCalls++;
             lastInstanceCount += instances;
         }
     }
 
-    /** 1 枚の窓の全てのまとめ描きに共通の定数（インスタンスの始まりは、まとめ描きごとに書く）。 */
+    /** 1 枚の窓の全てのまとめ描きに共通の定数（材質の設定は、結ぶたびに書く）。 */
     private void writeUniforms(Scene3DSnapshot world, CameraSpec cam) {
         SceneLook look = world.look();
         LightDesc light = world.light();
         writeViewProj(cam);
-        uniforms.position(4 * 16);
+        uniforms.position(CAMERA);
         put4(cam.viewX(), cam.viewY(), cam.viewZ(), 0f);
+        put4(look.fogNear(), look.fogScale(), cam.viewOffset(), (look.fog() == Fog3D.CYLINDER && cam.orthographic() ? Fog3D.SPHERE : look.fog()).ordinal());
+        put4(look.fogColor(16), look.fogColor(8), look.fogColor(0), (look.clearColorArgb() >>> 24) / 255f);
+        uniforms.position(LIGHTING);
         put4(light.dirX(), light.dirY(), light.dirZ(), 0f);
         float k = light.intensity();
         put4(light.lightR() * k, light.lightG() * k, light.lightB() * k, 0f);
         put4(light.ambientR(), light.ambientG(), light.ambientB(), 0f);
         put4(look.blockLight(16), look.blockLight(8), look.blockLight(0), 0f);
-        put4(look.fogNear(), look.fogScale(), cam.viewOffset(), (look.fog() == Fog3D.CYLINDER && cam.orthographic() ? Fog3D.SPHERE : look.fog()).ordinal());
-        put4(look.fogColor(16), look.fogColor(8), look.fogColor(0), (look.clearColorArgb() >>> 24) / 255f);
+        uniforms.position(SHADOW);
+        shadow.writeUniforms(uniforms);
+        uniforms.position(EXTRA);
         int extras = light.extraCount();
-        uniforms.putInt(0).putInt(extras);
-        uniforms.position(EXTRA_OFFSET);
         float[] extraData = light.extraData();
         for (int i = 0, n = extras * LightDesc.VEC4_PER_EXTRA * 4; i < n; i++) uniforms.putFloat(extraData[i]);
-        uniforms.position(SHADOW_OFFSET);
-        shadow.writeUniforms(uniforms);
         uniforms.clear();
-        uniforms.putInt(DISPLAY_OFFSET, look.working() == WorkingColor.DISPLAY ? 1 : 0);
+        uniforms.putInt(EXTRA_COUNT, extras).putInt(DISPLAY, look.working() == WorkingColor.DISPLAY ? 1 : 0);
     }
 
     private void writeViewProj(CameraSpec cam) {

@@ -1,7 +1,6 @@
 package io.github.bulixengine.core.scene3d;
 
 import io.github.bulixengine.core.kernel.gpu.PersistentVramBuffer;
-import io.github.bulixengine.platform.gpu.BlendOp;
 
 import java.util.Arrays;
 
@@ -12,28 +11,6 @@ import java.util.Arrays;
 public final class InstancedBatcher {
     public static final int INSTANCE_STRIDE_BYTES = 128;
     private static final int SLOT_FLOATS = INSTANCE_STRIDE_BYTES / Float.BYTES;
-    public static final int FLAG_DOUBLE_SIDED = 1 << 0;
-    public static final int FLAG_UNLIT = 1 << 1;
-    /** ベースカラー画像を掛ける。 */
-    public static final int FLAG_TEXTURED = 1 << 2;
-    /** 画像の UV を {@code fract} で繰り返す。 */
-    public static final int FLAG_REPEAT = 1 << 3;
-    /** 画像が計算の値の事前乗算（文書の部分木を貼った板。{@link Texture3D#premultipliedTexel}）。 */
-    public static final int FLAG_PREMULTIPLIED = 1 << 4;
-
-    /** 主ライトの影を受ける。 */
-    public static final int FLAG_RECEIVES_SHADOW = 1 << 5;
-    /** 霧を掛けない。 */
-    public static final int FLAG_NO_FOG = 1 << 6;
-    /** 描いた色を足す・掛ける（霧で 0・1 へ寄せる）。 */
-    public static final int FLAG_ADDITIVE = 1 << 7, FLAG_MULTIPLY = 1 << 8;
-    /** 光る色にも頂点の色を掛ける。 */
-    public static final int FLAG_EMISSIVE_VERTEX_COLORS = 1 << 9;
-    /** 画像に縮小した段がある。 */
-    public static final int FLAG_MIPMAPS = 1 << 10;
-    /** 頂点の光で {@link MaterialDesc#lightMap} を引く。 */
-    public static final int FLAG_LIGHT_MAP = 1 << 11;
-
     private final PoseSlots poses = new PoseSlots();
     /** 骨の姿勢を置いた最初のスロット（{@link #writePoses}）。 */
     private int poseSlot;
@@ -102,14 +79,15 @@ public final class InstancedBatcher {
 
     /**
      * ノード {@code i} を描く順の鍵（小さい方が先。CPU の描画器も同じ鍵で並べる。同じ奥行きに重なる面は、後に描いた物が見える）。組
-     * （{@link MaterialDesc#order}）の順で、透けない組の中は（両面・メッシュ・材質）の順（状態の切り替えを減らす）、透ける組は奥のものほど小さい
+     * （{@link MaterialDesc#order}）の順で、透けない組の中は（シェーダー・両面・メッシュ・材質）の順（状態の切り替えを減らす。シェーダーの切り替えが最も高い）、透ける組は奥のものほど小さい
      * （負でない float のビットは大きさの順）。下位は番号。
      */
     public static long orderKey(CameraSpec camera, Scene3DSnapshot s, int i) {
         MaterialDesc mat = s.material(i);
-        long group = (long) mat.order() << 60;
+        long group = (long) mat.order() << 61;
         if (mat.blended()) return group | (0x7FFFFFFFL - (Float.floatToIntBits(s.sortDepth(camera, i)) & 0x7FFFFFFFL)) << 28 | i & 0xFFFFFFFL;
-        return group | (mat.doubleSided() ? 1L : 0L) << 59 | ((long) s.meshId(i) & 0x7FFFFFFL) << 32 | mat.materialId() & 0xFFFFFFFFL;
+        int state = mat.kind().ordinal() << 2 | (s.pose(i) != null ? 2 : 0) | (mat.doubleSided() ? 1 : 0);
+        return group | (long) state << 57 | (s.meshId(i) & 0x7FFFFFFL) << 30 | mat.materialId() & 0x3FFFFFFFL;
     }
 
     /** {@code nodes} の先頭 {@code count} 個を {@code keys}（{@link #orderKey}）の小さい順に並べる（鍵も一緒に並べ替わる）。 */
@@ -151,40 +129,15 @@ public final class InstancedBatcher {
 
             s.writePlacement(id, instanceBuffer, slot, normal); // Texel 0..6.x: ワールドの行列（64B）と法線の行列（36B）
 
-            // Texel 6.yza & Texel 7: マテリアル・タグ・パック属性 (28B)
-            int entityTag = s.entityTag(id);
+            // Texel 7: 物ごとに違ってよい材質の値（1 回の命令で同じ値は、描画器が定数で渡す）。Texel 6 の残りは使わない
             MaterialDesc mat = s.material(id);
-            int instFlags = flags(mat) | (s.receivesShadow(id) ? FLAG_RECEIVES_SHADOW : 0);
             float[] pose = s.pose(id);
-
-            int metalByte = clampByte(mat.metallic() * 255.0f);
-            int roughByte = clampByte(mat.roughness() * 255.0f);
-            int pbrPacked = (metalByte & 0xFF)
-                    | ((roughByte & 0xFF) << 8)
-                    | ((mat.blended() ? BlendMode3D.TRANSPARENT : mat.blendMode()).code() << 16)
-                    | (mat.cutoffByte() << 24);
-
-            int emissiveStrengthByte = clampByte((mat.emissiveStrength() / 4.0f) * 255.0f);
-            int emissivePacked = (mat.emissiveRgb() & 0x00FFFFFF) | ((emissiveStrengthByte & 0xFF) << 24);
-
-            instanceBuffer.putInt(slot, 100, mat.materialId());
-            instanceBuffer.putInt(slot, 104, entityTag);
-            instanceBuffer.putInt(slot, 108, instFlags);
             instanceBuffer.putInt(slot, 112, mat.drawnColorArgb());
-            instanceBuffer.putInt(slot, 116, pbrPacked);
-            instanceBuffer.putInt(slot, 120, emissivePacked);
+            instanceBuffer.putInt(slot, 116, clampByte(mat.metallic() * 255.0f) | clampByte(mat.roughness() * 255.0f) << 8 | (s.receivesShadow(id) ? 1 << 16 : 0));
+            instanceBuffer.putInt(slot, 120, mat.emissiveRgb() & 0x00FFFFFF | clampByte((mat.emissiveStrength() / 4.0f) * 255.0f) << 24);
             instanceBuffer.putInt(slot, 124, pose == null ? 0 : poseSlot * (SLOT_FLOATS / 4) + poses.at(pose) / 4); // 骨の行列の最初の行（0 なら骨で動かない）
         }
         return count;
-    }
-
-    private static int flags(MaterialDesc mat) {
-        Texture3D map = mat.baseColorMap();
-        BlendOp blend = mat.blend();
-        return (mat.doubleSided() ? FLAG_DOUBLE_SIDED : 0) | (mat.unlit() ? FLAG_UNLIT : 0) | (mat.mapRepeat() ? FLAG_REPEAT : 0) | (mat.fog() ? 0 : FLAG_NO_FOG)
-                | (map == null ? 0 : FLAG_TEXTURED | (map.panel() != null ? FLAG_PREMULTIPLIED : 0) | (map.levels() > 1 ? FLAG_MIPMAPS : 0))
-                | (blend == BlendOp.ADDITIVE ? FLAG_ADDITIVE : blend == BlendOp.MULTIPLY ? FLAG_MULTIPLY : 0)
-                | (mat.emissiveVertexColors() ? FLAG_EMISSIVE_VERTEX_COLORS : 0) | (mat.lightMap() == null ? 0 : FLAG_LIGHT_MAP);
     }
 
     private static int clampByte(float v) {

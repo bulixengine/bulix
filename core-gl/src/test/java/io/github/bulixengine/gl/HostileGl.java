@@ -146,6 +146,7 @@ final class HostileGl implements AutoCloseable {
         glBindFramebuffer(GL_FRAMEBUFFER, fbo);
         glBindRenderbuffer(GL_RENDERBUFFER, rbo);
         glUseProgram(program);
+        glVertexAttribI4i(GlSharedProgram.BASE_INSTANCE, 7, 8, 9, 10);
         int n = 2;
         for (int p : new int[]{GL_UNPACK_ROW_LENGTH, GL_UNPACK_SKIP_ROWS, GL_UNPACK_SKIP_PIXELS, GL_PACK_ROW_LENGTH, GL_PACK_SKIP_ROWS, GL_PACK_SKIP_PIXELS}) glPixelStorei(p, n++);
         for (int p : new int[]{GL_UNPACK_ALIGNMENT, GL_PACK_ALIGNMENT}) glPixelStorei(p, 8);
@@ -193,6 +194,9 @@ final class HostileGl implements AutoCloseable {
             }
         }
         out.put("定数のバッファ", glGetIntegeri(GL_UNIFORM_BUFFER_BINDING, 0) + " " + glGetInteger64i(GL_UNIFORM_BUFFER_START, 0) + " " + glGetInteger64i(GL_UNIFORM_BUFFER_SIZE, 0));
+        int[] attribute = new int[4];
+        glGetVertexAttribIiv(GlSharedProgram.BASE_INSTANCE, GL_CURRENT_VERTEX_ATTRIB, attribute);
+        out.put("頂点の入力の値", Arrays.toString(attribute));
         int active = glGetInteger(GL_ACTIVE_TEXTURE);
         for (int u = 0; u < UNITS; u++) {
             glActiveTexture(GL_TEXTURE0 + u);

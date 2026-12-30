@@ -8,6 +8,9 @@ import org.jetbrains.annotations.ApiStatus;
  * ここで吸収し、エンジンのシェーダ（{@code ShaderSources}） の本体は GL 3.2（GLSL 150）と Vulkan（GLSL 450 → SPIR-V）で単一ソースにする。座標の向きは
  * どの API も同じ（M9-2G）: クリップ空間の y = −1 が描画先とテクスチャの先頭の行で、{@code gl_FragCoord.y} は先頭の行から数える
  * （GL も描画先の行を上から持ち、上下を返すのはウィンドウへ出す所だけ。{@code GlSurface#present}）。
+ *
+ * <p>描く命令の {@code baseInstance}（{@link GpuPass}）を使う頂点シェーダーは、入力として {@code EF_INSTANCE_INPUT;} を宣言し、
+ * {@code baseInstance} から数えたインスタンスの番号を {@code EF_DRAW_INSTANCE} で読む（GL 3.2 の {@code gl_InstanceID} はいつも 0 から数えるため）。</p>
  */
 @ApiStatus.AvailableSince("2.0")
 public final class Glsl {
@@ -17,6 +20,8 @@ public final class Glsl {
             #version 150
             #define EF_VERTEX_ID gl_VertexID
             #define EF_INSTANCE_ID gl_InstanceID
+            #define EF_INSTANCE_INPUT in int efBaseInstance
+            #define EF_DRAW_INSTANCE (gl_InstanceID + efBaseInstance)
             #define EF_UBO(efBind, efName) layout(std140) uniform efName
             #define EF_TEX2D(efBind, efName) uniform sampler2D efName
             #define EF_TBO_F(efBind, efName) uniform samplerBuffer efName
@@ -32,6 +37,8 @@ public final class Glsl {
             #version 450
             #define EF_VERTEX_ID gl_VertexIndex
             #define EF_INSTANCE_ID gl_InstanceIndex
+            #define EF_INSTANCE_INPUT const int efBaseInstance = 0
+            #define EF_DRAW_INSTANCE gl_InstanceIndex
             #define EF_UBO(efBind, efName) layout(set = 0, binding = efBind, std140) uniform efName
             #define EF_TEX2D(efBind, efName) layout(set = 0, binding = efBind) uniform sampler2D efName
             #define EF_TBO_F(efBind, efName) layout(set = 0, binding = efBind) uniform samplerBuffer efName

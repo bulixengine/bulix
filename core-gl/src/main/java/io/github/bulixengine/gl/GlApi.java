@@ -129,6 +129,10 @@ public interface GlApi {
     void glEnableVertexAttribArray(int index);
     void glVertexAttribPointer(int index, int size, int type, boolean normalized, int stride, long offset);
 
+    /** 配列を使わない頂点の入力 {@code index} の、整数の値。 */
+    void glVertexAttribI4i(int index, int x, int y, int z, int w);
+    void glGetVertexAttribIiv(int index, int pname, int[] out);
+
     // ---- シェーダー
 
     int glCreateShader(int type);

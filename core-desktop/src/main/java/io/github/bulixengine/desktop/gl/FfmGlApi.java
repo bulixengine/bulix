@@ -280,6 +280,13 @@ public final class FfmGlApi implements GlApi {
         f.glVertexAttribPointer(index, size, type, bool(normalized), stride, offset);
     }
 
+    @Override public void glVertexAttribI4i(int index, int x, int y, int z, int w) { f.glVertexAttribI4i(index, x, y, z, w); }
+
+    @Override
+    public void glGetVertexAttribIiv(int index, int pname, int[] out) {
+        getv(4L * Math.max(16, out.length), m -> f.glGetVertexAttribIiv(index, pname, m.address()), m -> MemorySegment.copy(m, JAVA_INT, 0, out, 0, out.length));
+    }
+
     @Override public int glCreateShader(int type) { return f.glCreateShader(type); }
 
     @Override

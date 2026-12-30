@@ -70,6 +70,9 @@ public final class Scene3DSnapshot {
     /** 世界の見た目（背景・霧・ブロックの光）。 */
     public SceneLook look() { return look; }
 
+    /** 番号順の材質の表（読むだけ。書き換えない。材質が 1 つも変わっていない写しどうしは同じ実体）。 */
+    public MaterialDesc[] materials() { return materials; }
+
     /** 写したライト（読むだけ。書き換えない）。 */
     public LightDesc light() { return light; }
 

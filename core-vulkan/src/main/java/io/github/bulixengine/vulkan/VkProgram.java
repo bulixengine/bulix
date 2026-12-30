@@ -20,6 +20,7 @@ import io.github.bulixengine.vulkan.VkStructs.*;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Arrays;
+import java.util.regex.Pattern;
 
 /**
  * シェーダーと頂点の並びの組 1 つの、モジュール・記述子の並び・パイプライン（M9-12 で {@link VkPipelines} から分けた）。同じ {@code VkDevice} の上の
@@ -144,7 +145,8 @@ final class VkProgram {
             stage(stages, 0, VK_SHADER_STAGE_VERTEX_BIT, vertModule, main);
             stage(stages, VkPipelineShaderStageCreateInfo.SIZEOF, VK_SHADER_STAGE_FRAGMENT_BIT, fragModule, main);
 
-            VertexAttr[] attrs = layout.attrs();
+            // シェーダーが宣言した入力だけを渡す
+            VertexAttr[] attrs = Arrays.stream(layout.attrs()).filter(a -> Pattern.compile("\\bin \\w+ " + a.name() + ";").matcher(shader.vertexBody()).find()).toArray(VertexAttr[]::new);
             MemorySegment vertexInput = s.calloc(VkPipelineVertexInputStateCreateInfo.SIZEOF);
             putInt(vertexInput, VkPipelineVertexInputStateCreateInfo.sType, VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO);
             if (attrs.length > 0) {

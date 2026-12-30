@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
  * 場面の描画が 2.4 ms かかった。試験は GL の偽物（{@link FaultyGl}）で、呼び出しの数と、命令を出した時の状態を見る。
  */
 class GlPassStateTest {
-    private static final ShaderProgram SCENE = ShaderPrograms.byId("scene3d");
+    private static final ShaderProgram SCENE = ShaderPrograms.byId("scene3d_lit");
 
     private final FaultyGl gl = new FaultyGl(true, true);
     private final GlDevice device = new GlDevice(gl.api, true, 2);
@@ -80,12 +80,47 @@ class GlPassStateTest {
         assertEquals(Map.of("glDrawElementsInstanced", 1, "glBufferSubData", 1), since(now), "定数だけが違う");
 
         now = new TreeMap<>(gl.counts);
+        p.drawIndexedInstanced(3, 0, 1, 0, 5);
+        p.drawIndexedInstanced(3, 0, 1, 0, 5);
+        assertEquals(Map.of("glDrawElementsInstanced", 2, "glVertexAttribI4i", 1), withoutQueries(since(now)), "実体の番号だけが違う");
+        p.drawIndexedInstanced(3, 0, 1, 0, 0);
+
+        now = new TreeMap<>(gl.counts);
         draw(p, glow, with(image));
         assertEquals(Map.of("glDrawElementsInstanced", 1, "glEnablei", 1, "glBlendFuncSeparatei", 1, "glDepthMask", 1), since(now), "重ね方だけが違う");
 
         now = new TreeMap<>(gl.counts);
         draw(p, glow, with(color));
         assertEquals(Map.of("glDrawElementsInstanced", 1, "glBindTexture", 1, "glActiveTexture", 2), withoutQueries(since(now)), "材質の画像だけが違う");
+        p.end();
+        f.end();
+        gl.assertHostState("フレームの後");
+        device.close();
+        gl.assertNothingLeft("閉じた後");
+    }
+
+    /** パスの中で 2 つのシェーダーを行き来しても、定数を送り直さず、バッファも増やさない（M9-13C）。 */
+    @Test
+    void goingBackToAShaderKeepsItsConstants() {
+        GpuPipeline lit = pipeline(BlendOp.NONE, CompareOp.LESS, true, true, CullMode.BACK);
+        GpuPipeline plain = device.createPipeline(new PipelineDesc(ShaderPrograms.byId("scene3d_plain"), BlendOp.NONE, CompareOp.LESS, true, true, CullMode.BACK, VertexLayout.SCENE3D));
+        GpuBindings one = new GpuBindings(new GpuBuffer[] {records, records}, new GpuTexture[] {image}, uniforms);
+        GpuFrame f = device.beginFrame();
+        GpuPass p = f.beginPass(color, depth, LoadOp.CLEAR, 0, 1f, null);
+        p.bind(lit, with(image));
+        p.bindMesh(vertices, indices);
+        draw(p, lit, with(image));
+        draw(p, plain, one);
+        var now = new TreeMap<>(gl.counts);
+        for (int i = 0; i < 50; i++) {
+            draw(p, lit, with(image));
+            draw(p, plain, one);
+        }
+        assertEquals(Map.of("glDrawElementsInstanced", 100, "glUseProgram", 100, "glBindBufferBase", 100), since(now));
+        now = new TreeMap<>(gl.counts);
+        uniforms.putInt(0, 7);
+        draw(p, lit, with(image));
+        assertEquals(1, since(now).get("glBufferSubData"), "変わった定数だけは送る");
         p.end();
         f.end();
         gl.assertHostState("フレームの後");
@@ -143,6 +178,7 @@ class GlPassStateTest {
         if (tested) out.put("write", gl.state.get("depthMask"));
         if (Boolean.TRUE.equals(out.get("" + Gl.GL_POLYGON_OFFSET_FILL))) out.put("offset", gl.state.get("polygonOffset"));
         out.put("color", gl.state.get("colorMask"));
+        out.put("front", gl.state.get("frontFace")); // 裏の面も描くときも、シェーダーが読む
         out.put("program", gl.state.get("program"));
         return out;
     }

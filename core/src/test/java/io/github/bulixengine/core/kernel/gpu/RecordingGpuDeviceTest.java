@@ -88,7 +88,7 @@ class RecordingGpuDeviceTest extends GpuDeviceContract {
     /** 重ね方と奥行きの設定（P6f）は値で比べられ、奥行きのずらしは命令として記録する。 */
     @Test
     void drawSettingsAreValuesAndTheDepthBiasIsACommand() {
-        var shader = io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("scene3d");
+        var shader = io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("scene3d_lit");
         PipelineDesc glow = new PipelineDesc(shader, BlendOp.ADDITIVE, CompareOp.LESS_EQUAL, false, true, CullMode.BACK, VertexLayout.SCENE3D);
         assertEquals(glow, new PipelineDesc(shader, BlendOp.ADDITIVE, CompareOp.LESS_EQUAL, false, true, CullMode.BACK, VertexLayout.SCENE3D));
         assertNotEquals(glow, new PipelineDesc(shader, BlendOp.ADDITIVE, CompareOp.EQUAL, false, true, CullMode.BACK, VertexLayout.SCENE3D));

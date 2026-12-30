@@ -223,6 +223,9 @@ public final class LwjglGlApi implements GlApi {
         GL20.glVertexAttribPointer(index, size, type, normalized, stride, offset);
     }
 
+    @Override public void glVertexAttribI4i(int index, int x, int y, int z, int w) { GL30.glVertexAttribI4i(index, x, y, z, w); }
+    @Override public void glGetVertexAttribIiv(int index, int pname, int[] out) { GL30.glGetVertexAttribIiv(index, pname, out); }
+
     @Override public int glCreateShader(int type) { return GL20.glCreateShader(type); }
     @Override public void glShaderSource(int shader, String source) { GL20.glShaderSource(shader, source); }
     @Override public void glCompileShader(int shader) { GL20.glCompileShader(shader); }

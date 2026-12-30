@@ -104,7 +104,6 @@ class Scene3DCoreTest {
         world.arena().setScale(first, 2.0f, 1.0f, 0.5f);
         world.arena().setMesh(first, cube.meshId());
         world.arena().setMaterial(first, matFirst.materialId());
-        world.arena().setEntityTag(first, 777);
 
         for (int i = 1; i < 1200; i++) {
             int n = world.arena().allocateNode();
@@ -155,13 +154,34 @@ class Scene3DCoreTest {
         assertEquals(0.5f, vram.getFloat(0, 64), 1e-5f);
         assertEquals(1.0f, vram.getFloat(0, 80), 1e-5f);
         assertEquals(2.0f, vram.getFloat(0, 96), 1e-5f);
-        assertEquals(matFirst.materialId(), vram.getInt(0, 100));
-        assertEquals(777, vram.getInt(0, 104));
         assertEquals(0xFF336699, vram.getInt(0, 112));
-        assertEquals(0, vram.getInt(0, 124));
+        assertEquals(128 | 64 << 8 | 1 << 16, vram.getInt(0, 116), "金属らしさ・粗さ・影を受ける");
+        assertEquals(0x80112233, vram.getInt(0, 120), "光る色と、4 分の 1 の強さ");
+        assertEquals(0, vram.getInt(0, 124), "骨は無い");
+        assertEquals(0x80FF0000, vram.getInt(1200, 112), "最後のスロットは透ける物");
+    }
 
-        // 最後のスロット（trans ノード）の UNLIT | DOUBLE_SIDED フラグを確認
-        assertEquals(matTransparent.materialId(), vram.getInt(1200, 100));
-        assertEquals(InstancedBatcher.FLAG_DOUBLE_SIDED | InstancedBatcher.FLAG_UNLIT | InstancedBatcher.FLAG_RECEIVES_SHADOW, vram.getInt(1200, 108));
+    /** 透けない物は、同じシェーダーの物を続けて描く（M9-13C。シェーダーの切り替えは、描く命令の費用の数倍かかる）。 */
+    @Test
+    void opaqueThingsOfOneShaderAreDrawnTogether() {
+        Scene3DWorld world = new Scene3DWorld(42L);
+        ViewportState view = TestScenes.of(world);
+        view.camera().lookAt(0, 0, 10, 0, 0, 0, 0, 1, 0);
+        view.camera().setPerspective((float) Math.toRadians(60.0), 1.0f, 0.5f, 100.0f);
+        MaterialDesc[] looks = {world.materials().register(0xFF4477AA, 0.2f, 0.5f, 0, 0, BlendMode3D.OPAQUE, false, false),
+                world.materials().register(0xFF4477AA, 0.2f, 0.5f, 0, 0, BlendMode3D.OPAQUE, false, true),
+                world.materials().register(0xFF4477AA, 0.2f, 0.5f, 0x112233, 1, BlendMode3D.OPAQUE, false, true)};
+        for (int i = 0; i < 60; i++) { // 形は全て別: まとめては描けない
+            int n = world.arena().allocateNode();
+            world.arena().setMesh(n, world.geometry().createCube(1 + i * 0.01f).meshId());
+            world.arena().setMaterial(n, looks[i % 3].materialId());
+        }
+        ViewportSnapshot snap = view.snapshot();
+        Scene3DUploadPlan plan = new Scene3DUploadPlan();
+        new InstancedBatcher().preparePlan(snap.world(), snap.cameraInto(new CameraSpec(), 800, 800), plan);
+        assertEquals(60, plan.batchCount());
+        int changes = 0;
+        for (int b = 1; b < 60; b++) if (plan.batchLook(b).kind() != plan.batchLook(b - 1).kind()) changes++;
+        assertEquals(2, changes);
     }
 }
