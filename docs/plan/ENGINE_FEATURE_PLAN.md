@@ -186,6 +186,7 @@ Windows の Win32、Linux の Wayland、GL と Vulkan の FFM、動画と音は�
 - **口の形**　`View` から、今の頁の木の不変の写しを取る。節は、役割・名前・説明・値・状態（選んだ・開いた・無効・必須・誤り・見出しの段など）・画面の中の位置・子・要素の持ち手を持つ。変わったことの知らせ、フォーカス中の節、`aria-live` の知らせも出す。ホストが呼べる操作は、今ある入力の口（フォーカス・押す・値を書く・見える所まで寄せる）へつなぐ。
 - **規則**　名前と説明は ARIA の Accessible Name and Description Computation、役割は ARIA in HTML と HTML Accessibility API Mappings のとおり。独自の属性は足さない。
 - **費用**　誰も木を取らない頁では 0。変わった所だけを作り直すかは、大きい頁で木を作る時間を測ってから決める。先に控えを足さない。
+- **パスワードの欄**　値を答えない形は、[M6f-17](ENGINE_REARCHITECTURE_PLAN.md#m6f-17) で決めたものに合わせる。
 - **進める順**　(1) 口の形を、MOD の写しと小さな見本で使ってみて決める。(2) 役割と状態。(3) 名前と説明。(4) 知らせと操作。(5) MOD の写しで `SpokenElement` を消す。
 - **試験**　Chrome の木（DevTools の `Accessibility.getFullAXTree`）と、役割・名前・説明・値・状態を突き合わせる。WPT の `accname`・`html-aam`・`wai-aria` のうち、役割と名前を尋ねる試験を回せるか調べ、回せれば一覧に入れる。
 - **完了条件**　突き合わせの頁で、Chrome と違う節が 0（残すなら理由を書く）。木を取らない頁の、1 フレームの時間と確保が、前の版と同じ。MOD の写しで `SpokenElement` を消し、MOD の試験が通る。
