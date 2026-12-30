@@ -21,6 +21,17 @@ public final class ShaderPrograms {
                     new Uniform("uOpacity", UniformType.FLOAT)),
             List.of("uTex"), 1, List.of()); // サンプラーは GLSL と同じ binding 1 から（0 は定数ブロック）
 
+    /**
+     * 画像 1 枚を貼るだけ（M9-13F）: 描く範囲の全ての画素で被覆率が 1 になる画像（{@code RectStream#pushCover}）を、{@link #RECTS} の代わりに貼る。
+     * {@code uQuad} は描く四角形（局所の左上と大きさ）、{@code uPose} は姿勢（a, d, e, f。回さない）、{@code uPlace} は画像の左上と局所 1 単位あたりの
+     * 画素、{@code uShape} は形の矩形（局所の四隅）、{@code uSize} は画像の大きさ。読む位置は {@link #RECTS} と同じ式で求めるので、画像と描く先の大きさが違ってもよい。
+     */
+    public static final ShaderProgram COPY = new ShaderProgram("copy", LayerShaderSources.COPY_VERT, LayerShaderSources.COPY_FRAG,
+            List.of(new Uniform("uQuad", UniformType.VEC4), new Uniform("uPose", UniformType.VEC4), new Uniform("uPlace", UniformType.VEC4),
+                    new Uniform("uShape", UniformType.VEC4),
+                    new Uniform("uView", UniformType.VEC2), new Uniform("uSize", UniformType.VEC2)),
+            List.of("uTex"), 1, List.of());
+
     /** {@link #RECTS} の 1 回の描く命令が貼れる画像の数（断片シェーダーの読む物は、GL と Vulkan が保証する 16 個に収まる）。 */
     public static final int RECT_IMAGES = 8;
 
@@ -72,7 +83,7 @@ public final class ShaderPrograms {
             // サンプラーは binding / ユニット 1 から（0 は定数ブロック。Vulkan では重なると配置が不正になる）
             List.of("uSrc", "uAux"), 1, List.of());
 
-    private static final List<ShaderProgram> ALL = java.util.stream.Stream.concat(java.util.stream.Stream.of(TEX, RECTS, FX, SCENE3D_POST),
+    private static final List<ShaderProgram> ALL = java.util.stream.Stream.concat(java.util.stream.Stream.of(TEX, COPY, RECTS, FX, SCENE3D_POST),
             Scene3DPrograms.all().stream()).toList();
 
     /** 全シェーダープログラム（コンパイル・検証・一覧用。3D の物を描くものは {@link Scene3DPrograms}）。 */

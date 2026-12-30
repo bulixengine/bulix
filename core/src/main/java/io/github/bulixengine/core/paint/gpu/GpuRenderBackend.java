@@ -71,7 +71,7 @@ public final class GpuRenderBackend implements RenderBackend {
     int viewW, viewH;
     private float dpr;
     private final PaintResources resources = new PaintResources();
-    /** 層の深さの上限と、矩形の木（{@link RectStream}）に載せる図形の種類（ビット 0〜11）。描画器ごとの設定（M4-2。以前はプロセス共有の {@code static volatile}）。 */
+    /** 層の深さの上限と、矩形の木（{@link RectStream}）に載せる図形の種類（{@link RectStream#ALL_OPS}）。描画器ごとの設定（M4-2。以前はプロセス共有の {@code static volatile}）。 */
     private int maxLayerDepth = DEFAULT_MAX_LAYER_DEPTH;
     int rectOps = RectStream.ALL_OPS;
     /** 走査と図形への分解・画布が受け取らなかった図形の CPU の画素（M3b-4.28。CPU の描画器ではなく、この描画器が回す部品）。 */
@@ -298,6 +298,9 @@ public final class GpuRenderBackend implements RenderBackend {
     public long gpuGlyphCount() { return canvas.gpuGlyphs; }
     public long gpuImageCount() { return canvas.gpuImages; }
     public long drawCallCount() { return rects != null ? rects.drawCalls() : 0; }
+    /** 貼るだけの命令で描いた画像の数と、不透明な画像に全て隠れるので描かなかった図形の数（M9-13F。試験と計測）。 */
+    public long copyCount() { return rects != null ? rects.copies() : 0; }
+    public long hiddenShapeCount() { return rects != null ? rects.hidden() : 0; }
     public long cpuOverlayFlushCount() { return overlayFlushes; }
     public long readbackCount() { return readbacks; }
     /** 層割りの保つ層をテクスチャで保つか（M3g-10。既定は保つ。切ると毎フレーム描き直す範囲を描く。比較の基準）。 */

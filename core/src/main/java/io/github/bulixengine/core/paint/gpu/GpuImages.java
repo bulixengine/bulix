@@ -32,7 +32,13 @@ public final class GpuImages implements AutoCloseable {
     private record Key(Object group, ImageContent content) {}
 
     /** GPU の画像 1 枚と、それを読む物（描画器ごとに 1 つ）。 */
-    private record Shared(long bytes, List<GpuTexture> open) {}
+    private record Shared(long bytes, boolean opaque, List<GpuTexture> open) {}
+
+    /** GPU へ送る画素（RGBA8 の並び）と、全ての画素が不透明か。 */
+    record Pixels(ByteBuffer rgba, boolean opaque) {}
+
+    /** 開いたテクスチャと、全ての画素が不透明か（隠れる図形を描かずに済むかを、描く側が決める。M9-13F）。 */
+    record Opened(GpuTexture texture, boolean opaque) {}
 
     private final ResourceAccount account;
     private final long keep;
@@ -55,22 +61,23 @@ public final class GpuImages implements AutoCloseable {
     }
 
     /** 中身 {@code content} を {@code device} で読むテクスチャを開く（まだ GPU に無ければ {@code pixels} を送る。フレームの間に、パスの外で）。 */
-    synchronized GpuTexture open(GpuDevice device, ImageContent content, TextureDesc desc, Supplier<ByteBuffer> pixels) {
+    synchronized Opened open(GpuDevice device, ImageContent content, TextureDesc desc, Supplier<Pixels> pixels) {
         Key key = new Key(device.shareGroup(), content);
         Shared s = images.get(key);
         if (s != null) {
             GpuTexture t = device.shareTexture(s.open().get(0));
             s.open().add(t);
-            return t;
+            return new Opened(t, s.opaque());
         }
-        GpuTexture t = device.createImage(desc, pixels.get());
+        Pixels sent = pixels.get();
+        GpuTexture t = device.createImage(desc, sent.rgba());
         uploads++;
-        s = new Shared(4L * desc.width() * desc.height(), new ArrayList<>(1));
+        s = new Shared(4L * desc.width() * desc.height(), sent.opaque(), new ArrayList<>(1));
         s.open().add(t);
         images.put(key, s);
         hold(s.bytes());
         account.count(1, 0);
-        return t;
+        return new Opened(t, s.opaque());
     }
 
     /** {@link #open} で開いたテクスチャを閉じる。 */

@@ -128,7 +128,7 @@ class PortabilityRatchetTest {
      */
     private static final Map<String, Integer> GLSL_SOURCES = Map.of(
             "core/kernel/gpu/shader/ShaderSources.java", 2,
-            "core/kernel/gpu/shader/LayerShaderSources.java", 3,
+            "core/kernel/gpu/shader/LayerShaderSources.java", 5, // 貼るだけの 2 本は M9-13F
             "core/kernel/gpu/shader/Scene3DShaderSources.java", 4);
 
     /** 版の行（GLSL の {@code #version N}）を書いてよいファイル（行頭または文字列の先頭。Javadoc の言及は数えない）。 */

@@ -1,0 +1,27 @@
+package io.github.bulixengine.vulkan;
+
+import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.paint.gpu.ImageCoverCheck;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Test;
+
+/** M9-13F を Vulkan で（手順は {@link ImageCoverCheck}）。 */
+class VkImageCoverTest {
+    private static GpuRenderBackend open(int w, int h, float dpr) {
+        try {
+            return VkTestBackends.backend(w, h, dpr);
+        } catch (Throwable t) {
+            Assumptions.abort("Vulkan を使えない: " + t);
+            return null;
+        }
+    }
+
+    @Test
+    void everyPageLooksTheSame() { ImageCoverCheck.everyPageLooksTheSame(VkImageCoverTest::open); }
+
+    @Test
+    void aPageThatEndsInsideAPixelIsLeftAlone() { ImageCoverCheck.aPageThatEndsInsideAPixelIsLeftAlone(VkImageCoverTest::open); }
+
+    @Test
+    void everyFrameLooksTheSame() { ImageCoverCheck.everyFrameLooksTheSame(VkImageCoverTest::open); }
+}

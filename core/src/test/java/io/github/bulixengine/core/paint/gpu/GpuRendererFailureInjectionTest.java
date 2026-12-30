@@ -82,11 +82,12 @@ class GpuRendererFailureInjectionTest {
         @Override
         protected void live() {
             open("<body style='margin:0;background:#fff;font-size:10px'>text"
-                    + "<img src='dyn:a' style='display:block;width:8px;height:8px'><img src='dyn:b' style='display:block;width:8px;height:8px'>"
+                    + "<img id=a src='dyn:a' style='display:block;width:8px;height:8px'><img id=b src='dyn:b' style='display:block;width:8px;height:8px'>"
                     + "<div style='width:40px;height:20px;background:#369;filter:blur(3px)'></div>"
                     + "<div style='width:40px;height:20px;background:#c34;mix-blend-mode:multiply'></div>"
                     + "<div style='width:20px;height:20px;background:#2a5;opacity:.5;clip-path:circle(8px at 10px 10px)'></div></body>");
             Pixmap a = new Pixmap(4, 4), b = new Pixmap(4, 4);
+            java.util.Arrays.fill(b.pixels(), -1);
             backend.resources().images(new ImageProvider() {
                 @Override public Image load(String src, int w, int h) { return null; }
                 @Override public Image load(PaintItem item, int w, int h) { return new Image("dyn:a".equals(item.text()) ? a : b, 4, 4); }
@@ -104,6 +105,15 @@ class GpuRendererFailureInjectionTest {
             if (!lent) backend.present(); // 借りる面には表示する窓が無い
             backend.rectTrees(false).rectTrees(true);
             frame();
+            for (String id : new String[]{"a", "b"}) { // 描く範囲を全て覆う画像（貼るだけの命令。始めは透ける画像、次は不透明な画像。M9-13F）
+                style(id, "position", "absolute");
+                style(id, "inset", "0");
+                style(id, "width", "100vw");
+                style(id, "height", "100vh");
+                backend.invalidate();
+                frame();
+            }
+            assertTrue(faults.failed != null || backend.copyCount() >= 2, "貼るだけの命令を使っていない");
             close();
         }
     }

@@ -92,11 +92,13 @@ core/paint/RenderFrame.java#withOffsets | SETUP | 走査器の試験が平行移
 core/paint/RenderFrame.java#withOverlays | HOST | MOD が呼ぶ口（M6a-2 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは M6f。MOD の側は mod-internal-imports.txt）
 core/paint/SceneTraversal.java#stickyCount | PROBE | テストが観測する診断・数・中身
 core/paint/SceneTraversal.java#stickyId | PROBE | テストが観測する診断・数・中身
+core/paint/gpu/GpuRenderBackend.java#copyCount | PROBE | テストが観測する診断・数・中身（貼るだけの命令で描いた画像の数。M9-13F）
 core/paint/gpu/GpuRenderBackend.java#cpuOverlayFlushCount | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
 core/paint/gpu/GpuRenderBackend.java#drawCallCount | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
 core/paint/gpu/GpuRenderBackend.java#gpuGlyphCount | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
 core/paint/gpu/GpuRenderBackend.java#gpuImageCount | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
 core/paint/gpu/GpuRenderBackend.java#gpuShapeCount | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
+core/paint/gpu/GpuRenderBackend.java#hiddenShapeCount | PROBE | テストが観測する診断・数・中身（不透明な画像に隠れるので描かなかった図形の数。M9-13F）
 core/paint/gpu/GpuRenderBackend.java#overlayTextureAllocated | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
 core/paint/gpu/GpuRenderBackend.java#readbackCount | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）
 core/paint/gpu/GpuRenderBackend.java#rectTreeChangedWrites | PROBE | テストが観測する診断・数・中身（M6f-7A まで GL・Vulkan の描画器の包みが本番の側から写していた。包みを消し、試験が描画器を直に見る）

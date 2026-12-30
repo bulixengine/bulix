@@ -126,6 +126,23 @@ class SharedTexturesTest {
         }
     }
 
+    /** 画素を送らずに開いたビューも、画像が不透明かを知る: 透ける画像の下の図形を描き、不透明な画像の下は描かない（M9-13F）。 */
+    @Test
+    void aViewThatOpensASharedImageKnowsWhetherItIsOpaque() {
+        for (int alpha : new int[]{0xFF, 0x80}) {
+            try (Bench b = new Bench(GpuImages.KEEP_BYTES)) {
+                OverrideImages.Raw image = raw(16, alpha << 24 | 0x102030);
+                for (int v = 0; v < 2; v++) b.open("<body style='margin:0;height:160px;background:#fff'><img src='i0' style='display:block;width:200px;height:160px'>", src -> image);
+                b.frames(1);
+                assertEquals(1, b.textures.uploads());
+                for (GpuRenderBackend g : b.backends) {
+                    assertEquals(1, g.copyCount());
+                    assertEquals(alpha == 0xFF ? 1 : 0, g.hiddenShapeCount(), "不透明度 " + alpha);
+                }
+            }
+        }
+    }
+
     @Test
     void devicesThatCannotShareKeepTheirOwn() {
         try (Bench b = new Bench(GpuImages.KEEP_BYTES)) {

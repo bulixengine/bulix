@@ -14,18 +14,23 @@ import java.util.Arrays;
 
 /**
  * バックエンドが受け取る角丸矩形・枠線・影・グラデーション・字形・画像を、{@link GpuRecordStore} の
- * プリミティブとして RHI 経由で GPU へ流す API 非依存ストリーム。
+ * プリミティブとして RHI 経由で GPU へ流す API 非依存ストリーム。溜めた図形のうち、後から来た不透明な画像に全て隠れるものは描かず、描く範囲を全て
+ * 覆う画像は貼るだけの命令で描く（{@link #pushCover}。M9-13F）。
  */
 public final class RectStream implements AutoCloseable {
     private static final float GRID_EPS = 1e-3f;
     private static final int CLIP_CAP = 1024, KEY = 20;
     private static final float[] ZERO4 = new float[4];
 
-    public static final int ALL_OPS = 0xFFF; // 載せる図形の種類の既定（ビット 0〜11 の全部）。切り分けは描画器ごとの {@link GpuRenderBackend#rectOps(int)}
+    /** 載せる図形の種類の既定（ビット 0〜11 の全部と {@link #COVERS}）。切り分けは描画器ごとの {@link GpuRenderBackend#rectOps(int)}。 */
+    public static final int ALL_OPS = 0x1FFF;
+    /** 隠れる図形を描かず、描く範囲を全て覆う画像を貼るだけにする（{@link #pushCover}）。切ると、どの図形もいつものシェーダーで描く（絵は同じ。比較の基準）。 */
+    public static final int COVERS = 0x1000;
 
     private final OwnedResources mine = new OwnedResources();
     private final GpuRecordStore store;
     private final RectRenderer renderer;
+    private final CopyRenderer copier;
     private final GpuRecords trees;
     private final int capacity, usableCapacity, deadSlot, clipCapacity;
 
@@ -37,11 +42,17 @@ public final class RectStream implements AutoCloseable {
     private int slots;
     private int count;
     private int runStart;
+    /** 描く順の図形のスロット（{@link #drain} が描く分だけを表へ書く。隠れて抜いた図形の跡を、毎フレーム書き直さない）。 */
+    private int[] queue = new int[256];
+    /** 溜めた図形の途中（{@code queue} のこの番号の図形の前）で描く、貼るだけの画像（無ければ -1）。 */
+    private int copyAt = -1;
+    private final PixelCover cover = new PixelCover();
     /** 溜めている図形が貼る画像（{@link #drain} が 1 回で描けるのは {@link ShaderPrograms#RECT_IMAGES} 枚まで）。 */
     private final GpuTexture[] images = new GpuTexture[ShaderPrograms.RECT_IMAGES];
     private int imageCount;
     private long accepted;
     private long drawCalls;
+    private long copies, hidden;
 
     public final long[] rejects = new long[4];
     public long clipRejects;
@@ -79,6 +90,7 @@ public final class RectStream implements AutoCloseable {
         try {
             this.store = mine.own(new GpuRecordStore(device, capacity, clipCapacity, capacity, capacity));
             this.renderer = new RectRenderer(pipelines);
+            this.copier = new CopyRenderer(pipelines);
             this.trees = store.records;
             for (int k = 0; k < clipCapacity; k++) trees.clips.allocate();
             for (int k = 0; k < capacity; k++) {
@@ -96,17 +108,20 @@ public final class RectStream implements AutoCloseable {
 
     public boolean isPersistent() { return store.isPersistent(); }
     public int capacity() { return capacity; }
-    public int pending() { return count - runStart; }
+    public int pending() { return count - runStart + (copyAt < 0 ? 0 : 1); }
     public long accepted() { return accepted; }
     public long drawCalls() { return drawCalls; }
+    /** 貼るだけの命令で描いた画像の数（{@link #pushCover}）。 */
+    long copies() { return copies; }
+    /** 不透明な画像に全て隠れるので描かなかった図形の数（{@link #pushCover}）。 */
+    long hidden() { return hidden; }
     public int frameCount() { return count; }
     public GpuRecordStore store() { return store; }
 
     public void begin() {
         slots = 0;
         count = 0;
-        runStart = 0;
-        imageCount = 0;
+        skipPending();
         clipCount = 0;
         lastClips = null;
         Arrays.fill(clipTable, -1);
@@ -228,11 +243,49 @@ public final class RectStream implements AutoCloseable {
     /** 画像 {@code tex} の図形を、溜めている図形と一緒に描けるか（描けなければ、積む前に {@link #drain} する）。 */
     public boolean hasRoomFor(GpuTexture tex) { return imageCount < images.length || imageSlot(tex) < imageCount; }
 
+    /** 溜めている図形が画像 {@code tex} を貼るか（中身を書き換える前に描く）。 */
+    boolean uses(GpuTexture tex) { return imageSlot(tex) < imageCount || copyAt >= 0 && copier.holds(tex); }
+
     /** 溜めている図形の中の {@code tex} の番号（まだ無ければ次の番号）。 */
     private int imageSlot(GpuTexture tex) {
         int i = 0;
         while (i < imageCount && images[i] != tex) i++;
         return i;
+    }
+
+    /**
+     * 画像（引数は {@link #pushImage} と同じ。受け取れることは先に確かめる）を積む前に、覆う画素を見る（M9-13F）。画像が不透明（{@code opaque}）なら、
+     * 欠けずに塗る画素の中に全て隠れる図形を、溜めた列の後ろから抜く（隠れない図形で止まるので、抜く数と画像の数にしか比例しない）。描く範囲（鋏
+     * {@code scissor}。null は全面 {@code viewW × viewH}）を全て塗る画像は、貼るだけの命令にして積み終える（1 回の {@link #drain} に 1 枚。続く画像は
+     * いつもの図形で積む）。
+     *
+     * @return 積み終えたか（偽なら呼び手が {@link #pushImage} で積む）
+     */
+    boolean pushCover(GpuTexture tex, boolean opaque, int[] scissor, int viewW, int viewH, Matrix2D pose, float bx0, float by0, float bx1, float by1,
+                      float px0, float py0, float sx, float sy, float x0, float y0, float x1, float y1, float[] rx, float[] ry, int imgW, int imgH,
+                      int taps, float stepX, float stepY, Tiling tiling, GpuClip[] clips, float opacity) {
+        if (opacity < 1f || !cover.of(pose, bx0, by0, bx1, by1, px0, py0, sx, sy, x0, y0, x1, y1, rx, ry, imgW, imgH, stepX, stepY, tiling, clips)) return false;
+        boolean spans = cover.spans(scissor, viewW, viewH);
+        if (opaque) dropHidden(spans, viewW, viewH);
+        if (!spans || taps != 1 || copyAt >= 0) return false;
+        copyAt = count;
+        copier.hold(tex, opaque, pose, bx0, by0, bx1, by1, px0, py0, sx, sy, x0, y0, x1, y1, imgW, imgH);
+        slots += 2; // いつもの図形で積むフレーム（描く範囲が違う）と、後ろの図形のスロットを変えない
+        accepted++;
+        return true;
+    }
+
+    /** 溜めた図形を後ろから、{@link #cover} に隠れる分だけ抜く（{@code all} なら全て隠れる）。 */
+    private void dropHidden(boolean all, int viewW, int viewH) {
+        int before = pending();
+        if (all) {
+            count = runStart;
+            copyAt = -1;
+        } else {
+            while (count > Math.max(runStart, copyAt) && cover.hides(trees, queue[count - 1], viewW, viewH)) count--; // 貼るだけの画像は描く範囲の全てを塗るので隠れない
+        }
+        if (pending() == 0) imageCount = 0;
+        hidden += before - pending();
     }
 
     public void pushImage(GpuTexture tex, Matrix2D pose, float bx0, float by0, float bx1, float by1, float px0, float py0, float sx, float sy,
@@ -283,7 +336,8 @@ public final class RectStream implements AutoCloseable {
         trees.setPrimitive(k, opcode, k, clips == null ? 0 : clips.length, ef, x0, y0, x1 - x0, y1 - y0, argb, 0);
         trees.setPrimitiveMargin(k, margin);
         writeClips(k, clips);
-        trees.order.putInt(count++, 0, k);
+        if (count == queue.length) queue = Arrays.copyOf(queue, count * 2);
+        queue[count++] = k;
         accepted++;
         return k;
     }
@@ -411,19 +465,36 @@ public final class RectStream implements AutoCloseable {
     public void skipPending() {
         runStart = count;
         imageCount = 0;
+        copyAt = -1;
     }
 
     private static boolean same(float[] key, int o, float[] r) {
         return key[o] == r[0] && key[o + 1] == r[1] && key[o + 2] == r[2] && key[o + 3] == r[3];
     }
 
-    /** 溜めた矩形を開いている {@link GpuPass} へ 1 回のインスタンス描画で吐く（使わない画像の番号には {@code none} を結ぶ）。 */
+    /**
+     * 溜めた図形を開いている {@link GpuPass} へ 1 回のインスタンス描画で吐く（使わない画像の番号には {@code none} を結ぶ）。貼るだけの画像があれば、その前と
+     * 後ろに分ける。
+     */
     public void drain(GpuPass pass, GpuTexture atlasTex, GpuTexture none, int viewW, int viewH) {
-        int n = count - runStart;
-        if (n <= 0) return;
+        if (pending() == 0) return;
+        for (int i = runStart; i < count; i++) trees.order.putInt(i, 0, queue[i]);
         store.flush();
-        renderer.draw(pass, store, atlasTex, images, imageCount, none, runStart, n, viewW, viewH);
+        int from = runStart;
+        if (copyAt >= 0) {
+            draw(pass, atlasTex, none, from, copyAt, viewW, viewH);
+            copier.draw(pass, viewW, viewH);
+            copies++;
+            drawCalls++;
+            from = copyAt;
+        }
+        draw(pass, atlasTex, none, from, count, viewW, viewH);
         skipPending();
+    }
+
+    private void draw(GpuPass pass, GpuTexture atlasTex, GpuTexture none, int from, int to, int viewW, int viewH) {
+        if (to <= from) return;
+        renderer.draw(pass, store, atlasTex, images, imageCount, none, from, to - from, viewW, viewH);
         drawCalls++;
     }
 

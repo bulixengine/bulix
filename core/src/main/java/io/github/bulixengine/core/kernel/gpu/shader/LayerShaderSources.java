@@ -77,6 +77,48 @@ final class LayerShaderSources {
             }
             """;
 
+    private static final String COPY_PARAMS = """
+            EF_UBO(0, PassParams) {
+                vec4 uQuad;
+                vec4 uPose;
+                vec4 uPlace;
+                vec4 uShape;
+                vec2 uView;
+                vec2 uSize;
+            };
+            """;
+
+    /** 画像 1 枚を貼るだけの頂点シェーダー（{@code COPY}。四隅の位置と拡大率の式は {@link ShaderSources#RECT_VERTEX} と同じ）。 */
+    public static final String COPY_VERT = COPY_PARAMS + """
+            EF_LOC(0) out vec2 vLocal;
+            EF_LOC(1) flat out float vScale;
+            void main() {
+                vec2 corner = vec2(float(EF_VERTEX_ID & 1), float(EF_VERTEX_ID >> 1));
+                vLocal = uQuad.xy + corner * uQuad.zw;
+                mat3 m = mat3(uPose.x, 0.0, 0.0, 0.0, uPose.y, 0.0, uPose.zw, 1.0);
+                vScale = sqrt(abs(m[0].x * m[1].y - m[0].y * m[1].x));
+                vec2 ndc = (m * vec3(vLocal, 1.0)).xy / uView * 2.0 - 1.0;
+                gl_Position = vec4(ndc.x, ndc.y, 0.0, 1.0);
+            }
+            """;
+
+    /**
+     * 画像 1 枚を貼るだけのフラグメントシェーダー。読む位置と縁の被覆率の式は {@link ShaderSources#RECT_FRAGMENT} の {@code imgAt}・{@code sdRR}・{@code cover}
+     * と同じ（変えるときは両方を直す）。被覆率はどの画素でも 1 だが、倍率が端数の頁の縁では計算の丸めで 0.9999 台になり、掛けないと縁の画素が 1 段違う。
+     */
+    public static final String COPY_FRAG = COPY_PARAMS + """
+            EF_TEX2D(1, uTex);
+            EF_LOC(0) in vec2 vLocal;
+            EF_LOC(1) flat in float vScale;
+            EF_LOC(0) out vec4 fragColor;
+            void main() {
+                vec2 uv = (vLocal - uPlace.xy) * uPlace.zw;
+                vec2 d = abs(vLocal - (uShape.xy + uShape.zw) * 0.5) - (uShape.zw - uShape.xy) * 0.5;
+                float sd = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
+                fragColor = texture(uTex, uv / uSize) * clamp(0.5 - sd * vScale, 0.0, 1.0);
+            }
+            """;
+
     /** 層の合成（色の行列・ぼかし・影・マスク・不透明度）のフラグメントシェーダー。 */
     public static final String FX_FRAG = """
             EF_UBO(0, PassParams) {

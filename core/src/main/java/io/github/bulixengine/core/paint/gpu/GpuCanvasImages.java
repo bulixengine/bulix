@@ -28,17 +28,20 @@ final class GpuCanvasImages {
     static final int OWN_IDLE_FRAMES = 120;
 
     /** 画素 1 つ分（鍵は中身の名前か、名前の無い画素の面そのもの）。 */
-    private static final class Entry {
+    static final class Entry {
         final Object key;
         final GpuTexture texture;
         /** 送った画素の版（{@link Pixmap#version}）。 */
         int version;
+        /** 送った画素の全てが不透明か。 */
+        boolean opaque;
         long lastUse;
 
-        Entry(Object key, GpuTexture texture, int version) {
+        Entry(Object key, GpuTexture texture, int version, boolean opaque) {
             this.key = key;
             this.texture = texture;
             this.version = version;
+            this.opaque = opaque;
         }
 
         long bytes() { return 4L * texture.width() * texture.height(); }
@@ -55,6 +58,8 @@ final class GpuCanvasImages {
     private final Map<Object, Entry> images = new HashMap<>();
     private long ownBytes;
     private long frame;
+    /** 最後に並べた画素（{@link #rgba}）の全てが不透明か。 */
+    private boolean opaque;
 
     GpuCanvasImages(GpuRenderBackend gpu) {
         this.gpu = gpu;
@@ -133,41 +138,52 @@ final class GpuCanvasImages {
         gone.close();
     }
 
-    /** 画素 {@code image} のテクスチャ（まだ無い・書き換わったなら送る。溜めた図形は先に吐く）。 */
-    GpuTexture texture(Pixmap image) {
+    /** 画素 {@code image} のテクスチャと、不透明か（まだ無い・書き換わったなら送る。前の画素を貼る図形が溜まっていれば、先に吐く）。次に呼ぶまで有効。 */
+    Entry of(Pixmap image) {
         ImageContent content = image.content();
         Entry e = images.get(content != null ? content : image);
         if (e == null) {
             gpu.endPass();
             TextureDesc desc = TextureDesc.rgba8Linear(image.width(), image.height(), false);
             if (content != null) {
-                e = new Entry(content, shared.open(gpu.device, content, desc, () -> rgba(image)), 0);
+                GpuImages.Opened opened = shared.open(gpu.device, content, desc, () -> {
+                    ByteBuffer rgba = rgba(image);
+                    return new GpuImages.Pixels(rgba, opaque);
+                });
+                e = new Entry(content, opened.texture(), 0, opened.opaque());
             } else {
-                e = new Entry(image, own.create(desc, t -> upload(t, image)), image.version());
+                GpuTexture made = own.create(desc, t -> upload(t, image));
+                e = new Entry(image, made, image.version(), opaque);
                 ownBytes += e.bytes();
             }
             images.put(e.key, e);
         } else if (e.version != image.version()) {
-            gpu.flushAll();
+            if (gpu.rects.uses(e.texture)) gpu.flushAll(); // 溜めた図形が前の画素を貼る
             gpu.endPass();
             upload(e.texture, image);
             e.version = image.version();
+            e.opaque = opaque;
         }
         e.lastUse = frame;
-        return e.texture;
+        return e;
     }
 
     private void upload(GpuTexture to, Pixmap pm) {
         gpu.activeFrame.upload(to, 0, 0, pm.width(), pm.height(), rgba(pm));
     }
 
-    /** 事前乗算の ARGB の画素を RGBA8 の並びへ（描画器の作業用のバッファを使い回す）。 */
+    /** 事前乗算の ARGB の画素を RGBA8 の並びへ（描画器の作業用のバッファを使い回す）。通りがけに、全て不透明かを {@link #opaque} に残す。 */
     private ByteBuffer rgba(Pixmap pm) {
         int[] src = pm.pixels();
         int bytes = pm.width() * pm.height() * 4;
         ByteBuffer buf = gpu.pixels.upload(bytes);
         IntBuffer ib = buf.asIntBuffer();
-        for (int p : src) ib.put(Integer.rotateLeft(p, 8));
+        int all = -1;
+        for (int p : src) {
+            all &= p;
+            ib.put(Integer.rotateLeft(p, 8));
+        }
+        opaque = all >>> 24 == 0xFF;
         return buf.limit(bytes).position(0);
     }
 }

@@ -34,7 +34,7 @@ class ShaderSourcesTest {
             assertTrue(vk.startsWith("#version 450\n"), f.getName());
             assertEquals(1, vk.split("#version", -1).length - 1, f.getName() + ": VK 版の行は前置きの 1 つだけ");
         }
-        assertEquals(10, n, "ANIMATION・矩形 2・テクスチャ 2・合成・3D 2・3D の影 1・3D の仕上げ 1");
+        assertEquals(12, n, "ANIMATION・矩形 2・テクスチャ 2・貼るだけ 2・合成・3D 2・3D の影 1・3D の仕上げ 1");
     }
 
     /** 3D のシェーダーは、どの種類でも同じ名前の定数が同じ位置にあり、描画器は 1 つの塊を書けばよい（M9-13C）。 */

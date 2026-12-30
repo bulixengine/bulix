@@ -111,6 +111,9 @@ public final class GpuRecords {
         transforms.putFloat(slot, 20, f);
     }
 
+    /** スロットの姿勢の行列の要素（{@link #setTransformMatrix} の {@code a}〜{@code f} の順）。 */
+    public float transform(int slot, int element) { return transforms.getFloat(slot, 4 * element); }
+
     // ---- Clip ---------------------------------------------------------------------------------
 
     /** クリップを 1 つ書く。{@code inv*} はデバイス画素 → 持ち主の空間、{@code scale} は持ち主の 1 単位が何画素か。 */
@@ -179,6 +182,13 @@ public final class GpuRecords {
         primitives.putFloat(s, P_RECT + 12, h);
         primitives.putInt(s, P_COLOR, fillArgb);
         primitives.putInt(s, P_COLOR + 4, borderArgb);
+    }
+
+    /** 図形の形の矩形（局所）の辺（0〜3 = 左・上・右・下）。画像は続きのスロットの形の矩形、ほかは図形の矩形（縁の余白を足す前）。 */
+    public float shape(int s, int edge) {
+        if (primitives.getInt(s, P_OPCODE) == OP_IMAGE) return primitives.getFloat(s + 1, 4 * edge);
+        float from = primitives.getFloat(s, P_RECT + 4 * (edge & 1));
+        return edge < 2 ? from : from + primitives.getFloat(s, P_RECT + 4 * edge);
     }
 
     /** 楕円の角（左上・右上・右下・左下）。 */
