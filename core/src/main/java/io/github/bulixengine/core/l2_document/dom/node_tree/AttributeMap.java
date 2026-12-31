@@ -13,6 +13,7 @@ import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 要素ごとの属性数を 0〜数個想定で抑える線形ペア配列マップ。
@@ -40,6 +41,19 @@ public final class AttributeMap extends AbstractMap<String, String> {
     private String rawGet(Object key) {
         int idx = indexOfKey(key);
         return idx >= 0 ? pairs[(idx << 1) + 1] : null;
+    }
+
+    /** 種類 {@code type} の事象の {@code on*} 属性の値（無ければ null）。事象を配るたびに祖先の数だけ問われるので、名前の文字列は作らずに比べる。 */
+    @Nullable
+    String inlineAction(String type) {
+        for (int i = 0; i < count; i++) if (isHandlerName(pairs[i << 1], type)) return pairs[(i << 1) + 1];
+        return null;
+    }
+
+    private static boolean isHandlerName(String name, String type) {
+        if (name.length() != type.length() + 2 || !name.startsWith("on")) return false;
+        for (int i = 0; i < type.length(); i++) if (name.charAt(i + 2) != Character.toLowerCase(type.charAt(i))) return false;
+        return true;
     }
 
     private String rawPut(String key, String value) {

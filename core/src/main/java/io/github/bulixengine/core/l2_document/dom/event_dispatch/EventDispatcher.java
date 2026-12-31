@@ -11,7 +11,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -57,7 +56,6 @@ public class EventDispatcher {
             coreEvent.setComposedPathOwned(targets);
         }
 
-        String attribute = inline ? "on".concat(event.getType().toLowerCase(Locale.ROOT)) : null;
         List<InlineAction> actions = List.of();
         int pathSize = composedPath.size();
 
@@ -78,7 +76,7 @@ public class EventDispatcher {
             invokeListeners(target, event, true, host);
             if (!isStopped(event)) { // capture のリスナーが止めたら、的のほかのリスナーと on* 属性へも進まない
                 invokeListeners(target, event, false, host);
-                if (!isImmediateStopped(event)) actions = withInline(actions, target, attribute);
+                if (!isImmediateStopped(event)) actions = withInline(actions, target, event, inline);
             }
         }
 
@@ -89,16 +87,16 @@ public class EventDispatcher {
                 ListenerTarget at = composedPath.get(i);
                 setCurrentTarget(event, at);
                 invokeListeners(at, event, false, host);
-                if (!isImmediateStopped(event)) actions = withInline(actions, at, attribute);
+                if (!isImmediateStopped(event)) actions = withInline(actions, at, event, inline);
                 if (isStopped(event)) break;
             }
         }
         return actions;
     }
 
-    /** {@code at} の {@code on*} 属性 {@code attribute} の動作を足した並び（無ければ {@code actions} のまま）。 */
-    private static List<InlineAction> withInline(List<InlineAction> actions, ListenerTarget at, @Nullable String attribute) {
-        String action = attribute == null ? null : at.inlineAction(attribute);
+    /** {@code at} の {@code on*} 属性に書いた、{@code event} の動作を足した並び（無ければ {@code actions} のまま）。 */
+    private static List<InlineAction> withInline(List<InlineAction> actions, ListenerTarget at, Event event, boolean inline) {
+        String action = inline ? at.inlineAction(event.getType()) : null;
         if (action == null || action.isEmpty()) return actions;
         List<InlineAction> all = actions.isEmpty() ? new ArrayList<>(2) : actions;
         all.add(new InlineAction(at, action));

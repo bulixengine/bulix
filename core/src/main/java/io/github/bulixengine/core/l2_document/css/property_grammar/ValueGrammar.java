@@ -164,27 +164,25 @@ public final class ValueGrammar {
     // ==========================================
 
     /**
-     * 文法の中の長さと割合の型（{@code <length>}・{@code <length-percentage>}・{@code <percentage>}。生成規則とプロパティの参照を
-     * たどる）が 1 つ以上あり、どれも下限が 0 以上か。算出値の数式の負の結果を 0 に丸めてよいプロパティ（{@link CalcSimplifier}）。
-     */
-    /**
      * 文法の最上位の選択肢（プロパティと生成規則の参照はたどらない）にある数の型（{@code <number>}・{@code <integer>}）。無ければ null。
      * 算出の値を範囲へ丸め、整数へ丸める（{@code StyleReader#number}。CSS Values 4 §10.12）。
      */
     public static TypeRef numberType(Node root) {
-        return switch (root) {
-            case TypeRef t when !t.property() && (t.name().equals("number") || t.name().equals("integer")) -> t;
-            case OneOf o -> {
-                for (Node item : o.items()) {
-                    TypeRef t = numberType(item);
-                    if (t != null) yield t;
-                }
-                yield null;
+        // 起動の道で最初に通る。型ごとの switch は、JDK が分岐の部品を実行時に組み立てる
+        if (root instanceof TypeRef t && !t.property() && (t.name().equals("number") || t.name().equals("integer"))) return t;
+        if (root instanceof OneOf o) {
+            for (Node item : o.items()) {
+                TypeRef t = numberType(item);
+                if (t != null) return t;
             }
-            default -> null;
-        };
+        }
+        return null;
     }
 
+    /**
+     * 文法の中の長さと割合の型（{@code <length>}・{@code <length-percentage>}・{@code <percentage>}。生成規則とプロパティの参照を
+     * たどる）が 1 つ以上あり、どれも下限が 0 以上か。算出値の数式の負の結果を 0 に丸めてよいプロパティ（{@link CalcSimplifier}）。
+     */
     static boolean lengthsNonNegative(Node root) {
         int[] found = {0};
         return nonNegative(root, new java.util.HashSet<>(), found) && found[0] > 0;

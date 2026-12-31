@@ -35,7 +35,8 @@ public final class UiTimers {
         }
     }
 
-    public static final class TimerTask {
+    /** 予約 1 つ。並びは期限の早い順で、同じ期限は登録の順（番号は登録の順に増える）。 */
+    public static final class TimerTask implements Comparable<TimerTask> {
         public final int id;
         public final String sessionId;
         public final Runnable runnable;
@@ -52,11 +53,13 @@ public final class UiTimers {
             this.recurring = recurring;
             this.nextExecutionTime = dueMs;
         }
-    }
 
-    /** 期限の早い順、同じ期限は登録の順（番号は登録の順に増える）。 */
-    private static final java.util.Comparator<TimerTask> DUE_ORDER =
-            java.util.Comparator.<TimerTask>comparingDouble(t -> t.nextExecutionTime).thenComparingInt(t -> t.id);
+        @Override
+        public int compareTo(TimerTask o) {
+            int byTime = Double.compare(nextExecutionTime, o.nextExecutionTime);
+            return byTime != 0 ? byTime : Integer.compare(id, o.id);
+        }
+    }
 
     private final String sessionId;
     /** タイマーの時計（ミリ秒）。持ち主のビューの時計を読む。 */
@@ -227,7 +230,7 @@ public final class UiTimers {
         for (TimerTask task : timers.values()) if (now >= task.nextExecutionTime) due.add(task);
         if (due.isEmpty()) return;
         lastRunMs = now;
-        if (due.size() > 1) due.sort(DUE_ORDER);
+        if (due.size() > 1) due.sort(null);
         for (TimerTask task : due) {
             if (timers.get(task.id) != task) continue; // 先に動いたタイマーが消した
             if (!task.recurring) {

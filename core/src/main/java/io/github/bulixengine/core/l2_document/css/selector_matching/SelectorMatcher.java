@@ -18,7 +18,7 @@ import io.github.bulixengine.core.l2_document.dom.node_tree.SelectorIndex;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.function.BiPredicate;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * パース済みセレクタと DOM ノードの照合。
@@ -48,8 +48,7 @@ public final class SelectorMatcher {
     public static boolean matches(Selector selector, HtmlNode node, StateLookup stateLookup) {
         StateLookup lookup = stateLookup != null ? stateLookup : STATIC_ATTRIBUTES;
         if (selector.compounds().isEmpty()) return false;
-        return matchesChain(selector, selector.compounds().size() - 1, node,
-                (t, n) -> matchesCompound(t, n, lookup), null);
+        return matchesChain(selector, selector.compounds().size() - 1, node, lookup, null);
     }
 
     /**
@@ -61,7 +60,7 @@ public final class SelectorMatcher {
      */
     public static boolean matchesPrefixIgnoringState(Selector selector, int index, HtmlNode node) {
         if (index < 0 || index >= selector.compounds().size()) return false;
-        return matchesChain(selector, index, node, SelectorMatcher::matchesCompoundIgnoringState, null);
+        return matchesChain(selector, index, node, null, null);
     }
 
     /** 状態の条件を満たせるものとみなした複合セレクタの照合。状態を含む {@code :not()} はどちらにもなり得るので通す。 */
@@ -115,10 +114,9 @@ public final class SelectorMatcher {
      */
     private static final int MATCHED = 0, NOT_HERE = 1, NO_SIBLING = 2, NO_ANCESTOR = 3;
 
-    /** {@code index} 番目の複合セレクタを {@code node} に当て、左へ結合子をたどって先頭まで一致するか。 */
-    private static boolean matchesChain(Selector selector, int index, HtmlNode node,
-                                        BiPredicate<SelectorToken, HtmlNode> compoundTest, Anchor anchor) {
-        return node != null && walk(selector, index, node, compoundTest, anchor) == MATCHED;
+    /** {@code index} 番目の複合セレクタを {@code node} に当て、左へ結合子をたどって先頭まで一致するか（{@code states} は {@link #test}）。 */
+    private static boolean matchesChain(Selector selector, int index, HtmlNode node, @Nullable StateLookup states, Anchor anchor) {
+        return node != null && walk(selector, index, node, states, anchor) == MATCHED;
     }
 
     /**
@@ -126,33 +124,38 @@ public final class SelectorMatcher {
      * 戻る（BX-370）: 上の候補の祖先は今の候補の祖先に全て含まれるので、残りを試し直しても当たらない。段ごとに祖先を 1 度だけ上るので、費用は深さと結合子の
      * 数の和。以前は全ての組み合わせを試し、5 段の子孫結合子が深さ 40 で 8.9 ms かかった。
      */
-    private static int walk(Selector selector, int index, HtmlNode node, BiPredicate<SelectorToken, HtmlNode> compoundTest, Anchor anchor) {
-        if (!compoundTest.test(selector.compounds().get(index), node)) return NOT_HERE;
+    private static int walk(Selector selector, int index, HtmlNode node, @Nullable StateLookup states, Anchor anchor) {
+        if (!test(selector.compounds().get(index), node, states)) return NOT_HERE;
         if (index == 0) return anchor == null || anchor.accepts(node) ? MATCHED : NOT_HERE;
         switch (selector.combinators().charAt(index - 1)) {
             case '>': {
                 HtmlNode p = parentElement(node);
-                return p == null ? NO_ANCESTOR : walk(selector, index - 1, p, compoundTest, anchor);
+                return p == null ? NO_ANCESTOR : walk(selector, index - 1, p, states, anchor);
             }
             case '+': {
                 HtmlNode s = previousElementSibling(node);
-                return s == null ? NO_SIBLING : walk(selector, index - 1, s, compoundTest, anchor);
+                return s == null ? NO_SIBLING : walk(selector, index - 1, s, states, anchor);
             }
             case '~': {
                 for (HtmlNode s = previousElementSibling(node); s != null; s = previousElementSibling(s)) {
-                    int found = walk(selector, index - 1, s, compoundTest, anchor);
+                    int found = walk(selector, index - 1, s, states, anchor);
                     if (found != NOT_HERE) return found;
                 }
                 return NO_SIBLING;
             }
             default: { // ' ' 子孫結合子
                 for (HtmlNode p = parentElement(node); p != null; p = parentElement(p)) {
-                    int found = walk(selector, index - 1, p, compoundTest, anchor);
+                    int found = walk(selector, index - 1, p, states, anchor);
                     if (found == MATCHED || found == NO_ANCESTOR) return found;
                 }
                 return NO_ANCESTOR;
             }
         }
+    }
+
+    /** 複合セレクタ 1 つの照合。{@code states} が null なら、状態の条件は満たせるものとみなす（{@link #matchesPrefixIgnoringState}）。 */
+    private static boolean test(SelectorToken token, HtmlNode node, @Nullable StateLookup states) {
+        return states == null ? matchesCompoundIgnoringState(token, node) : matchesCompound(token, node, states);
     }
 
     /** 親の要素（文書・断片は要素でないので null。以前は {@code * > html} や {@code :not(.a) .b} が文書の節にも当たった）。 */
@@ -298,19 +301,18 @@ public final class SelectorMatcher {
         String inner = selector.combinators();
         boolean siblingsOnly = onlySiblingCombinators(inner);
         Anchor boundary = new Anchor(anchor, lead);
-        BiPredicate<SelectorToken, HtmlNode> test = (t, n) -> matchesCompound(t, n, lookup);
         if ((lead == '+' || lead == '~') && siblingsOnly) {
             if (lead == '+' && inner.indexOf('~') < 0) {
                 HtmlNode c = anchor;
                 for (int i = 0; i <= last && c != null; i++) c = nextElementSibling(c);
                 if (c == null) return false;
                 if (scan != null) scan.visit();
-                return matchesChain(selector, last, c, test, boundary);
+                return matchesChain(selector, last, c, lookup, boundary);
             }
-            if (lead == '~' && last == 0) return laterSiblingMatches(relative, anchor, test, scan);
+            if (lead == '~' && last == 0) return laterSiblingMatches(relative, anchor, lookup, scan);
             for (HtmlNode c = nextElementSibling(anchor); c != null; c = nextElementSibling(c)) {
                 if (scan != null) scan.visit();
-                if (matchesChain(selector, last, c, test, boundary)) return true;
+                if (matchesChain(selector, last, c, lookup, boundary)) return true;
             }
             return false;
         }
@@ -318,18 +320,18 @@ public final class SelectorMatcher {
             for (HtmlNode child : anchor.children()) {
                 if (!isCountableElement(child)) continue;
                 if (scan != null) scan.visit();
-                if (matchesChain(selector, last, child, test, boundary)) return true;
+                if (matchesChain(selector, last, child, lookup, boundary)) return true;
             }
             return false;
         }
         if (lead == '+' || lead == '~') {
             for (HtmlNode c = nextElementSibling(anchor); c != null; c = nextElementSibling(c)) {
-                if (subtreeMatches(c, selector, last, test, boundary, scan)) return true;
+                if (subtreeMatches(c, selector, last, lookup, boundary, scan)) return true;
             }
             return false;
         }
         for (HtmlNode child : anchor.children()) {
-            if (isCountableElement(child) && subtreeMatches(child, selector, last, test, boundary, scan)) return true;
+            if (isCountableElement(child) && subtreeMatches(child, selector, last, lookup, boundary, scan)) return true;
         }
         return false;
     }
@@ -338,13 +340,13 @@ public final class SelectorMatcher {
      * 単純な {@code :has(~ X)}: {@code anchor} より後ろの兄弟に X があるか。作業域があれば、X に一致する最後の子の位置を同じ親・同じ相対セレクタ
      * につき後ろから 1 度だけ調べ、持ち主の位置と比べる（現在の要素自身は含めない）。無ければ前から調べて一致した所で打ち切る。
      */
-    private static boolean laterSiblingMatches(RelativeSelector relative, HtmlNode anchor, BiPredicate<SelectorToken, HtmlNode> test,
+    private static boolean laterSiblingMatches(RelativeSelector relative, HtmlNode anchor, StateLookup lookup,
                                                SiblingHasScan scan) {
         HtmlNode parent = anchor.parent();
         if (parent == null) return false;
         SelectorToken subject = relative.selector().compounds().get(0);
         if (scan == null) {
-            for (HtmlNode c = nextElementSibling(anchor); c != null; c = nextElementSibling(c)) if (test.test(subject, c)) return true;
+            for (HtmlNode c = nextElementSibling(anchor); c != null; c = nextElementSibling(c)) if (test(subject, c, lookup)) return true;
             return false;
         }
         int at = scan.lastMatch(relative, parent);
@@ -355,7 +357,7 @@ public final class SelectorMatcher {
                 HtmlNode c = kids.get(i);
                 if (!isCountableElement(c)) continue;
                 scan.visit();
-                if (test.test(subject, c)) {
+                if (test(subject, c, lookup)) {
                     at = i;
                     break;
                 }
@@ -366,12 +368,12 @@ public final class SelectorMatcher {
     }
 
     /** {@code root} とその子孫のどれかが相対セレクタの主語として一致するか（一致した所で打ち切る）。 */
-    private static boolean subtreeMatches(HtmlNode root, Selector selector, int last, BiPredicate<SelectorToken, HtmlNode> test,
+    private static boolean subtreeMatches(HtmlNode root, Selector selector, int last, StateLookup lookup,
                                           Anchor boundary, SiblingHasScan scan) {
         if (scan != null) scan.visit();
-        if (matchesChain(selector, last, root, test, boundary)) return true;
+        if (matchesChain(selector, last, root, lookup, boundary)) return true;
         for (HtmlNode child : root.children()) {
-            if (isCountableElement(child) && subtreeMatches(child, selector, last, test, boundary, scan)) return true;
+            if (isCountableElement(child) && subtreeMatches(child, selector, last, lookup, boundary, scan)) return true;
         }
         return false;
     }

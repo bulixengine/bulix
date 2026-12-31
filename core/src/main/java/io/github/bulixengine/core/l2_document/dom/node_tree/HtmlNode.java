@@ -467,7 +467,7 @@ public class HtmlNode implements Node, ListenerTarget {
 
     @Nullable @Override public ListenerTarget eventParent(Event event) { return parent; }
 
-    @Nullable @Override public String inlineAction(String attribute) { return attrs.get(attribute); }
+    @Nullable @Override public String inlineAction(String type) { return attrs instanceof AttributeMap a ? a.inlineAction(type) : null; }
 
     @Override public List<EventListenerEntry> getEventListenersSnapshot() { return rare == null || rare.listeners == null ? List.of() : rare.listeners.snapshot(); }
 

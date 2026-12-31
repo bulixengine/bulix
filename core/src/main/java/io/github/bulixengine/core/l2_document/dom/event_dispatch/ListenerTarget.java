@@ -20,7 +20,7 @@ public interface ListenerTarget extends EventTarget {
     @Nullable
     default ListenerTarget eventParent(Event event) { return null; }
 
-    /** {@code on*} 属性 {@code attribute} に書いた動作（無ければ null）。 */
+    /** 種類 {@code type} の事象の {@code on*} 属性に書いた動作（無ければ null）。 */
     @Nullable
-    default String inlineAction(String attribute) { return null; }
+    default String inlineAction(String type) { return null; }
 }
