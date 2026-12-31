@@ -141,7 +141,7 @@ def files_matching(pattern, *packages, exclude=None):
     return sorted(p for p, t in sources(*packages).items() if rx.search(t) and not (exclude and re.search(exclude, p)))
 
 
-GENERATED = r'core/l2_document/css/(BoxGeomStyle|FlexGridStyle|InheritedPaintStyle|InheritedStyle|RareStyle|StyleDiff|StyleProperties|TableStyle|VisualStyle)\.java$'
+GENERATED = r'core/l2_document/css/computed_style/(BoxGeomStyle|FlexGridStyle|InheritedPaintStyle|InheritedStyle|RareStyle|StyleDiff|StyleProperties|TableStyle|VisualStyle)\.java$'
 
 
 def case_literals(path):

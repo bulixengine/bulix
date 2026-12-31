@@ -1,4 +1,4 @@
-import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet.CascadeOrigin;
+import io.github.bulixengine.core.l2_document.css.selector_matching.CascadeOrigin;
 import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry;
 import io.github.bulixengine.core.l2_document.css.selector_matching.Selector;
 import io.github.bulixengine.core.l2_document.css.selector_matching.SelectorParser;

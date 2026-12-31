@@ -14,7 +14,7 @@ import java.util.List;
  *
  * <p>論理の側（ビュー・レイアウト・入力）が書いて読む。描画の側へは {@link #offsets()} の不変の写しだけを渡す（BX-248A。論理と描画の境界）。
  * 写しは量が変わったときだけ作り直す。写しは節の番号（{@code HtmlNode#paintHandle}）も写しを作るときに写す（BX-323D・決定 DN: 描画の側は
- * 節の番号を読まずにシーンの層を引く）。論理の側の状態なので {@code core.l5_host} に置く（BX-323D で {@code core.l3_layout.scroll_and_viewport} から移した。描画と
+ * 節の番号を読まずにシーンの層を引く）。論理の側の状態なので {@code core.l5_host} に置く（BX-323D で {@code core.layout.model} から移した。描画と
  * レイアウトの境界の番人は {@code core.l3_layout} の DOM の読みを数える）。</p>
  */
 public class ScrollState implements ScrollPositions {

@@ -369,7 +369,7 @@ $$</p>
 <li><strong><code>InstancedBatcher</code></strong>: フラスタムカリング $O(n_3)$ → (メッシュ, 混合, 両面) ごとのバッチ化 → 1 インスタンス 128 B に詰める。</li>
 </ul>
 <h3>2.5 RHI と GPU 側のデータ構造</h3>
-<p><code>core/l1_base/primitives/gpu_buffers/rhi/GpuDevice</code> は OpenGL・Vulkan の型を出さない描画 API 中立の口で、粒度は「パス」と「バッチ」である
+<p><code>platform/gpu/GpuDevice</code> は OpenGL・Vulkan の型を出さない描画 API 中立の口で、粒度は「パス」と「バッチ」である
 （図形ごとの口が無い）。実装は <code>:core-gl</code>・<code>:core-vulkan</code> と、GL 無しで呼び出しを記録する <code>RecordingGpuDevice</code>。</p>
 <ul>
 <li><strong><code>GpuRecords</code></strong>: GPU が読む平坦な記録の表（Transform 32 B・Clip 64 B・Effect 16 B・Primitive 128 B の固定長レコードと描画順）。

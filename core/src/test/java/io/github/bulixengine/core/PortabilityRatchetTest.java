@@ -135,9 +135,9 @@ class PortabilityRatchetTest {
     private static final Set<String> GLSL_VERSION_FILES = Set.of("platform/gpu/Glsl.java"); // BX-365A: 前置きは装置の契約（GL の実装が本体に付ける）
 
     /**
-     * GL のパッケージ（{@code io.github.bulixengine.gl}。BX-365A で {@code core.l4_paint.gl} から移した）の外から、その型を参照しているファイル
+     * GL のパッケージ（{@code io.github.bulixengine.gl}。BX-365A で {@code core.paint.gl} から移した）の外から、その型を参照しているファイル
      * （エンジンのモジュールの main。{@code :core-gl} 自身は除く）。{@code :core} は BX-128 の {@code ServiceLoader}（{@code GpuBackendProvider}）で
-     * 見つけるので 1 つも持たない。残るのは、GL の口と面を作る LWJGL の実装（{@code :core-lwjgl}。BX-365A で {@code core.l4_paint.gl.lwjgl} と
+     * 見つけるので 1 つも持たない。残るのは、GL の口と面を作る LWJGL の実装（{@code :core-lwjgl}。BX-365A で {@code core.paint.gl.lwjgl} と
      * {@code common.glfw} を {@code lwjgl} へ移したので、パッケージの外になった）と FFM の GL の口。MOD の側（{@code MinecraftHostSurface}
      * だけ）は MOD の {@code ModHealthRatchetTest} が見る（BX-339）。
      */

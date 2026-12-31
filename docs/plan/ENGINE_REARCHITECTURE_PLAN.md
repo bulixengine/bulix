@@ -59,10 +59,11 @@ rc.13 は、MOD の最初の beta に載せる版になる（2026-12-30 の利�
 
 [BX-405](#bx-405)（3D の速さ）は、2026-12-31 に締めた。Surface で線を全て満たした。目標の 1.1 倍には届いていない（[結果](#bx-405-surface5)）。
 
-1. [BX-419C](#bx-419c)。DOM の節の型を、フォルダーに分けられる形にする。[BX-419A・BX-419B](#bx-419)（層のフォルダーと、根と葉のフォルダー）は 2027-01-01 に済んだ。ほかに大きな変更が動いていない今のうちに行う（2027-01-01 の利用者の決定）。
-2. [BX-407A〜BX-407C](#bx-407)。単体のアプリの起動を速くする（起動用の保存ファイルを入れた配布の形、窓とエンジンの同時の用意、GPU を待たずに出す窓）。
-3. [BX-406](#bx-406)。`2.0.0-rc.13` の候補を Surface でも測り、発行して MOD へ渡す。
-4. [BX-350](#bx-350)（表と、表の中の `display`）から WPT の段へ戻る。
+1. [BX-407A〜BX-407C](#bx-407)。単体のアプリの起動を速くする（起動用の保存ファイルを入れた配布の形、窓とエンジンの同時の用意、GPU を待たずに出す窓）。
+2. [BX-406](#bx-406)。`2.0.0-rc.13` の候補を Surface でも測り、発行して MOD へ渡す。
+3. [BX-350](#bx-350)（表と、表の中の `display`）から WPT の段へ戻る。
+
+ソースのフォルダーの整理（[BX-419](#bx-419)）は、2027-01-01 に済んだ。公開 API のパッケージと試験のフォルダーは、20 型を超えたまま残っている。
 
 MOD への取り込み（[BX-398](#bx-398) の残り）は、rc.13 の後に行う。
 
@@ -474,7 +475,7 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 | --- | --- |
 | モジュール | `:core`・`:core-gl`・`:core-lwjgl` は Java 21、`:core-desktop`・`:core-vulkan` は Java 25。パッケージは `io.github.bulixengine`。モジュールをまたぐ同じパッケージは 0。起動引数は `bulix.*` で、エンジンの本体は読まない |
 | MOD | 単独のビルド。`bulix-{core,gl,lwjgl}` を `bulix_version` で引き、配布 JAR の `META-INF/jarjar/` に JAR ごと内包する。`bulix-lwjgl` の LWJGL は `requires static` で、LWJGL の無い専用サーバーでは「使えない」と答える |
-| 内部の境界 | `core.*` は実装。`core` の下は層のフォルダー `l1_base`・`l2_document`・`l3_layout`・`l4_paint`・`l5_host` だけで、下の層は上の層を参照しない（[BX-419](#bx-419)）。`l5_host` の中は `context` ← `document` ← `view` ← `scene3d` ← `input` ← `accessibility` ← `host` の一方向。公開の型が内部を呼ぶのは、export しない橋 `internal` を通る、台帳に書いた組だけ |
+| 内部の境界 | `core.*` は実装。`core` の下は層のフォルダー `l1_base`・`l2_document`・`l3_layout`・`l4_paint`・`l5_host` だけで、下の層は上の層を参照しない（[BX-419](#bx-419)）。`l5_host` の中は `engine_context` ← `document_loading` ← `live_view` ← `host_media`・`scene3d_api`・`user_input` ← `accessibility`・`frame_handoff` ← `view_surface` ← `native_window` の一方向。公開の型が内部を呼ぶのは、export しない橋 `internal` を通る、台帳に書いた組だけ |
 | 利用者のコードの例外 | リスナー・タイマー・観測者・スクリプト・拡張・状態・作業スレッドの例外は、ビューに 1 つの `UserErrors` へ 1 度ずつ届く。受け手は `View.Builder#onError`、無ければログ |
 
 **ビューとフレーム**
