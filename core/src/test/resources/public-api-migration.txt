@@ -313,3 +313,8 @@ inspect.StageTime | inspect | BX-362C | 済み（BX-362C）: inspect の段の�
 inspect.FrameWork | inspect | BX-362C | 済み（BX-362C）: inspect の確定したフレームの数と組み直した量 | InspectorTest
 host.MediaResource | host | BX-404 | 済み（BX-404）: host のホストの中の動画と音（JAR・資源パック）を開く口。流れか、位置を指して読む口（OfficialDecoders#osVideo に渡す） | OfficialDecodersContractTest
 host.Subscription | host | BX-374 | 済み（BX-374）: host の購読 1 つ（ViewState#watch・#bind の戻り値。閉じると外れる） | ApiShapeContractTest
+host.ViewAccessibility | host | BX-222A | 済み（BX-222A）: host の view.accessibility()（読み上げの木を取る・変わったことを受け取る・利用者の代わりに操作する。論理の側） | ViewAccessibilityTest
+host.AccessibilityTree | host | BX-222A | 済み（BX-222A）: host の頁 1 つの読み上げの木（変わらない値。今読むべき節と、要素からの引き方） | ViewAccessibilityTest
+host.AccessibilityNode | host | BX-222A | 済み（BX-222A）: host の木の節（役割・名前・説明・値・状態。位置は FrameSnapshot#bounds に聞く） | AccessibilityChromeParityTest
+host.AccessibilityRole | host | BX-222A | 済み（BX-222A）: host の節の役割（WAI-ARIA の役割と、役割の無い文字・動画など） | AccessibilityChromeParityTest
+host.AccessibilityUpdate | host | BX-222A | 済み（BX-222A）: host の木が変わった知らせ（新しい木と、aria-live の読む文） | ViewAccessibilityTest

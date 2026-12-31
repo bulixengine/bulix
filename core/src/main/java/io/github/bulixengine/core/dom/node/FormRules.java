@@ -81,7 +81,7 @@ public final class FormRules {
      * 戻らない。無ければ、ラベルを付けられる最初の子孫。
      */
     @Nullable
-    static HtmlElement labeledControl(HtmlNode label) {
+    public static HtmlElement labeledControl(HtmlNode label) {
         String id = label.getAttribute("for");
         if (id == null) return firstLabelable(label);
         return !id.isEmpty() && TreeOps.root(label).getElementById(id) instanceof HtmlElement el && isLabelable(el) ? el : null;

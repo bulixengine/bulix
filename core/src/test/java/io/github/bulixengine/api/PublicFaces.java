@@ -59,14 +59,14 @@ public final class PublicFaces {
 
     /** 台帳の「段」の欄に書ける値（公開範囲を固めた BX-359 の後で移す段）。 */
     static final Set<String> STAGES = Set.of("BX-360", "BX-361A", "BX-361C", "BX-362A", "BX-362B", "BX-362C", "BX-363A", "BX-363B", "BX-363C",
-            "BX-364A", "BX-364B", "BX-361D", "BX-361E", "BX-361F", "BX-361G", "BX-365A", "BX-365B", "BX-365D", "BX-365E", "BX-365F", "BX-366A", "BX-366B", "BX-366C", "BX-366D", "BX-373", "BX-374", "BX-376", "BX-397", "BX-213A", "BX-213I", "BX-213J", "BX-213K", "BX-213M", "BX-213N", "BX-382", "BX-398", "BX-404");
+            "BX-364A", "BX-364B", "BX-361D", "BX-361E", "BX-361F", "BX-361G", "BX-365A", "BX-365B", "BX-365D", "BX-365E", "BX-365F", "BX-366A", "BX-366B", "BX-366C", "BX-366D", "BX-373", "BX-374", "BX-376", "BX-397", "BX-213A", "BX-213I", "BX-213J", "BX-213K", "BX-213M", "BX-213N", "BX-382", "BX-398", "BX-404", "BX-222A");
 
     /**
      * 済んだ段。この段の行は型を面のパッケージへ移し終え（鍵が {@code 面.} で始まる）、移行先は「済み」で始める。済んでいない仕事は後の段の行にする
      * （段を済ませたのに旧い場所の型や残りの仕事を黙って残さない）。
      */
     static final Set<String> DONE_STAGES = Set.of("BX-360", "BX-361A", "BX-361C", "BX-362A", "BX-362B", "BX-362C", "BX-363A", "BX-363B", "BX-363C",
-            "BX-364A", "BX-364B", "BX-361D", "BX-361E", "BX-361F", "BX-361G", "BX-365A", "BX-365B", "BX-365D", "BX-365E", "BX-365F", "BX-366A", "BX-366B", "BX-366C", "BX-366D", "BX-373", "BX-374", "BX-376", "BX-397", "BX-213A", "BX-213I", "BX-213J", "BX-213K", "BX-213M", "BX-213N", "BX-382", "BX-398", "BX-404");
+            "BX-364A", "BX-364B", "BX-361D", "BX-361E", "BX-361F", "BX-361G", "BX-365A", "BX-365B", "BX-365D", "BX-365E", "BX-365F", "BX-366A", "BX-366B", "BX-366C", "BX-366D", "BX-373", "BX-374", "BX-376", "BX-397", "BX-213A", "BX-213I", "BX-213J", "BX-213K", "BX-213M", "BX-213N", "BX-382", "BX-398", "BX-404", "BX-222A");
 
     /** 道（{@code io/github/bulixengine/host/View.java} の形。区切りは {@code /}）が公開のパッケージの下か（構造の番人が公開の面を外す）。 */
     public static boolean isPublicPath(String path) {

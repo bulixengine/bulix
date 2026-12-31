@@ -164,6 +164,8 @@ public final class StandaloneHost implements AutoCloseable {
     /** 頼まれた次のフレームの時刻と、強制か（{@link #requestFrame}。まとめて 1 回組む）。 */
     private volatile double tickAt;
     private java.util.function.DoubleConsumer beforeTick = t -> { };
+    /** フレームの後に呼ぶ者（読み上げの木の受け手がある間だけ。無ければ null。論理の側だけ。BX-222A）。 */
+    private FrameFollower follower;
     private volatile boolean tickForced;
     private final AtomicBoolean tickQueued = new AtomicBoolean();
     private final Runnable tickTask = this::tick;
@@ -562,6 +564,7 @@ public final class StandaloneHost implements AutoCloseable {
                 || ui.builtAhead());
         Wake was = wake;
         double due = ui.timers().nextDueMs(hidden ? HIDDEN_TIMER_GAP_MS : 0);
+        if (follower != null && !hidden) due = Math.min(due, follower.dueMs());
         Clock c = ui.clock();
         return was.now() == now && was.dueMs() == due && was.clock() == c && was.hidden() == hidden ? was : new Wake(now, due, c, hidden);
     }
@@ -621,9 +624,10 @@ public final class StandaloneHost implements AutoCloseable {
     void awaitFrame() { loop.awaitCaller(); }
 
     /** フレームを組む直前に、論理の側で組む時刻を渡す口（手動の時計のビューが時計を進める。BX-374）。 */
-    void beforeTick(java.util.function.DoubleConsumer hook) {
-        beforeTick = hook;
-    }
+    void beforeTick(java.util.function.DoubleConsumer hook) { beforeTick = hook; }
+
+    /** フレームを組むたびに {@code next} を呼ぶ（null ならやめる。論理の側。BX-222A）。 */
+    void follow(FrameFollower next) { follower = next; }
 
     /** 論理の側の 1 フレーム: {@code requestAnimationFrame} / タイマー → 補間 → 必要な分の再スタイル・再レイアウト・シーン → 確定。 */
     private void tick() {
@@ -654,6 +658,7 @@ public final class StandaloneHost implements AutoCloseable {
     /** 溜まった変化を組み、見た目が変わっていればフレームを確定する（{@code prevNow} は前のフレームの時刻）。論理の側。 */
     private void commit(double nowMs, double prevNow, boolean force) {
         build(nowMs, prevNow, force);
+        if (follower != null) follower.framed();
         ui.tellUnusedImages();
     }
 

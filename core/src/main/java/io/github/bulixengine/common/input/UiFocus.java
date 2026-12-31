@@ -46,8 +46,12 @@ public final class UiFocus {
 
     /** クリックでフォーカスできるか（{@code tabindex} が負でもクリックならできる）。 */
     public static boolean isMouseFocusable(HtmlNode node) {
-        if (node == null || node.hasAttribute("hidden") || FormRules.isDisabled(node) || isInert(node)) return false;
-        return explicitTabIndex(node) != null || isNaturallyFocusable(node);
+        return node != null && acceptsFocus(node) && !isInert(node);
+    }
+
+    /** フォーカスを受ける種類の要素で、今使えるか（描いているか・不活性かは見ない。頁の全体を 1 度に見る所が、祖先を辿り直さずに聞く。BX-222A）。 */
+    public static boolean acceptsFocus(HtmlNode node) {
+        return !node.hasAttribute("hidden") && !FormRules.isDisabled(node) && (explicitTabIndex(node) != null || isNaturallyFocusable(node));
     }
 
     /** クリックされた節から祖先を辿り、最初にフォーカスできる要素（無効な部品は飛ばす）。無ければ null（フォーカスを外す）。 */

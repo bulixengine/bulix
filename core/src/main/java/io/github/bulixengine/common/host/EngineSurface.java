@@ -186,6 +186,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         io.github.bulixengine.web.Document doc = attached;
         if (doc == null) return; // 最初の文書の前・同じ文書を 2 度は外さない
         attached = null;
+        if (accessibility != null) accessibility.detached(closed.get());
         life.notifyLogic(l -> l.onDocumentDetached(doc)); // 1 つが投げても後続へ。失敗は外し終えた後に投げる（BX-367A）
     }
 
@@ -229,6 +230,25 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
             }
         }
         return i;
+    }
+
+    /** 読み上げの口（作るのは最初に求めたとき。BX-222A）。 */
+    private volatile AccessibilityPort accessibility;
+
+    @Override
+    public io.github.bulixengine.host.ViewAccessibility accessibility() {
+        AccessibilityPort a = accessibility;
+        if (a == null) {
+            synchronized (this) {
+                ViewResources r = open;
+                if (accessibility == null) {
+                    accessibility = new AccessibilityPort(view, input, this::requireLogic, task -> offer(() -> view.post(task)), this::handleOf,
+                            r != null ? r.errors : io.github.bulixengine.core.dom.node.UserErrors.LOG);
+                }
+                a = accessibility;
+            }
+        }
+        return a;
     }
 
     /** このビューが使うエンジンの資源（試験が装置の共有を見る）。 */

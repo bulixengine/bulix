@@ -261,6 +261,13 @@ public interface View extends AutoCloseable {
     /** リアクティブな状態。 */
     ViewState state();
 
+    /**
+     * 読み上げの口（計画書 BX-222A）: 頁の役割・名前・状態の木と、変わったことの知らせ、利用者の代わりの操作。OS のスクリーンリーダーへは渡さない（ホストが、
+     * 自分の読み上げの仕組みへ渡す）。使わなければ何も払わない。
+     */
+    @ApiStatus.AvailableSince("2.0")
+    ViewAccessibility accessibility();
+
     /** 生存期間の通知を購読する。 */
     void addLifecycleListener(ViewLifecycleListener listener);
 

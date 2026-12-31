@@ -45,6 +45,14 @@ public final class NumberRange {
         return new NumberRange(input);
     }
 
+    /** 範囲の小さい側の端（無ければ null）。 */
+    @Nullable
+    public BigDecimal min() { return min; }
+
+    /** 範囲の大きい側の端（無ければ null）。 */
+    @Nullable
+    public BigDecimal max() { return max; }
+
     // ------------------------------------------------------------------
     // つまみ
     // ------------------------------------------------------------------
@@ -75,6 +83,13 @@ public final class NumberRange {
     private BigDecimal value() {
         BigDecimal v = current();
         return snap(v != null ? v : min.add(max.subtract(min).divide(BigDecimal.TWO)));
+    }
+
+    /** 数の文字 {@code s} に最も近い、つまみの取れる値（数でなければ null）。 */
+    @Nullable
+    public String nearest(String s) {
+        BigDecimal v = HtmlNumbers.parse(s.strip());
+        return v == null ? null : HtmlNumbers.text(snap(v));
     }
 
     /** 範囲の中の、最も近い刻みの値（刻みの値が範囲に無ければ、範囲へ収めただけの値）。 */

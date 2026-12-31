@@ -358,7 +358,7 @@ public final class V3Frame {
     }
 
     /** 直近のフレームの箱の木の根（まだ組んでいなければ null）。 */
-    io.github.bulixengine.core.box.BoxNode boxRoot() {
+    public io.github.bulixengine.core.box.BoxNode boxRoot() {
         return pipeline != null ? pipeline.boxRoot() : null;
     }
 

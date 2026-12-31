@@ -651,6 +651,154 @@ public final record extension.scene3d.ViewportStats
     public int extension.scene3d.ViewportStats.drawn()
     public extension.scene3d.ViewportStats(int,int,int,long)
     public long extension.scene3d.ViewportStats.triangles()
+public abstract interface host.AccessibilityNode [実装: エンジン]
+    public abstract boolean host.AccessibilityNode.busy()
+    public abstract boolean host.AccessibilityNode.disabled()
+    public abstract boolean host.AccessibilityNode.focusable()
+    public abstract boolean host.AccessibilityNode.focused()
+    public abstract boolean host.AccessibilityNode.invalid()
+    public abstract boolean host.AccessibilityNode.modal()
+    public abstract boolean host.AccessibilityNode.multiline()
+    public abstract boolean host.AccessibilityNode.multiselectable()
+    public abstract boolean host.AccessibilityNode.password()
+    public abstract boolean host.AccessibilityNode.readOnly()
+    public abstract boolean host.AccessibilityNode.required()
+    public abstract host.AccessibilityRole host.AccessibilityNode.role()
+    public abstract host.ElementHandle host.AccessibilityNode.element()
+    public abstract java.lang.String host.AccessibilityNode.description()
+    public abstract java.lang.String host.AccessibilityNode.name()
+    public abstract java.lang.String host.AccessibilityNode.roleDescription()
+    public abstract java.util.List<host.AccessibilityNode> host.AccessibilityNode.children()
+    public abstract java.util.Optional<host.AccessibilityNode$Live> host.AccessibilityNode.live()
+    public abstract java.util.Optional<host.AccessibilityNode$Toggle> host.AccessibilityNode.checked()
+    public abstract java.util.Optional<host.AccessibilityNode$Toggle> host.AccessibilityNode.pressed()
+    public abstract java.util.Optional<host.AccessibilityRole> host.AccessibilityNode.popup()
+    public abstract java.util.Optional<java.lang.Boolean> host.AccessibilityNode.expanded()
+    public abstract java.util.Optional<java.lang.Boolean> host.AccessibilityNode.selected()
+    public abstract java.util.Optional<java.lang.String> host.AccessibilityNode.value()
+    public abstract java.util.OptionalDouble host.AccessibilityNode.valueMax()
+    public abstract java.util.OptionalDouble host.AccessibilityNode.valueMin()
+    public abstract java.util.OptionalDouble host.AccessibilityNode.valueNow()
+    public abstract java.util.OptionalInt host.AccessibilityNode.level()
+public static final enum host.AccessibilityNode$Live
+    enum (POLITE, ASSERTIVE)
+    public static final host.AccessibilityNode$Live host.AccessibilityNode$Live.ASSERTIVE
+    public static final host.AccessibilityNode$Live host.AccessibilityNode$Live.POLITE
+    public static host.AccessibilityNode$Live host.AccessibilityNode$Live.valueOf(java.lang.String)
+    public static host.AccessibilityNode$Live[] host.AccessibilityNode$Live.values()
+public static final enum host.AccessibilityNode$Toggle
+    enum (OFF, ON, MIXED)
+    public static final host.AccessibilityNode$Toggle host.AccessibilityNode$Toggle.MIXED
+    public static final host.AccessibilityNode$Toggle host.AccessibilityNode$Toggle.OFF
+    public static final host.AccessibilityNode$Toggle host.AccessibilityNode$Toggle.ON
+    public static host.AccessibilityNode$Toggle host.AccessibilityNode$Toggle.valueOf(java.lang.String)
+    public static host.AccessibilityNode$Toggle[] host.AccessibilityNode$Toggle.values()
+public final enum host.AccessibilityRole
+    enum (ALERT, ALERTDIALOG, APPLICATION, ARTICLE, BANNER, BLOCKQUOTE, BUTTON, CAPTION, CELL, CHECKBOX, CODE, COLUMNHEADER, COMBOBOX, COMMENT, COMPLEMENTARY, CONTENTINFO, DEFINITION, DELETION, DIALOG, DOCUMENT, EMPHASIS, FEED, FIGURE, FORM, GENERIC, GRID, GRIDCELL, GROUP, HEADING, IMAGE, INSERTION, LINK, LIST, LISTBOX, LISTITEM, LOG, MAIN, MARK, MARQUEE, MATH, MENU, MENUBAR, MENUITEM, MENUITEMCHECKBOX, MENUITEMRADIO, METER, NAVIGATION, NOTE, OPTION, PARAGRAPH, PROGRESSBAR, RADIO, RADIOGROUP, REGION, ROW, ROWGROUP, ROWHEADER, SCROLLBAR, SEARCH, SEARCHBOX, SECTIONFOOTER, SECTIONHEADER, SEPARATOR, SLIDER, SPINBUTTON, STATUS, STRONG, SUBSCRIPT, SUGGESTION, SUPERSCRIPT, SWITCH, TAB, TABLE, TABLIST, TABPANEL, TERM, TEXTBOX, TIME, TIMER, TOOLBAR, TOOLTIP, TREE, TREEGRID, TREEITEM, TEXT, CANVAS, VIDEO, AUDIO, COLOR_WELL)
+    public java.lang.String host.AccessibilityRole.ariaName()
+    public static final host.AccessibilityRole host.AccessibilityRole.ALERT
+    public static final host.AccessibilityRole host.AccessibilityRole.ALERTDIALOG
+    public static final host.AccessibilityRole host.AccessibilityRole.APPLICATION
+    public static final host.AccessibilityRole host.AccessibilityRole.ARTICLE
+    public static final host.AccessibilityRole host.AccessibilityRole.AUDIO
+    public static final host.AccessibilityRole host.AccessibilityRole.BANNER
+    public static final host.AccessibilityRole host.AccessibilityRole.BLOCKQUOTE
+    public static final host.AccessibilityRole host.AccessibilityRole.BUTTON
+    public static final host.AccessibilityRole host.AccessibilityRole.CANVAS
+    public static final host.AccessibilityRole host.AccessibilityRole.CAPTION
+    public static final host.AccessibilityRole host.AccessibilityRole.CELL
+    public static final host.AccessibilityRole host.AccessibilityRole.CHECKBOX
+    public static final host.AccessibilityRole host.AccessibilityRole.CODE
+    public static final host.AccessibilityRole host.AccessibilityRole.COLOR_WELL
+    public static final host.AccessibilityRole host.AccessibilityRole.COLUMNHEADER
+    public static final host.AccessibilityRole host.AccessibilityRole.COMBOBOX
+    public static final host.AccessibilityRole host.AccessibilityRole.COMMENT
+    public static final host.AccessibilityRole host.AccessibilityRole.COMPLEMENTARY
+    public static final host.AccessibilityRole host.AccessibilityRole.CONTENTINFO
+    public static final host.AccessibilityRole host.AccessibilityRole.DEFINITION
+    public static final host.AccessibilityRole host.AccessibilityRole.DELETION
+    public static final host.AccessibilityRole host.AccessibilityRole.DIALOG
+    public static final host.AccessibilityRole host.AccessibilityRole.DOCUMENT
+    public static final host.AccessibilityRole host.AccessibilityRole.EMPHASIS
+    public static final host.AccessibilityRole host.AccessibilityRole.FEED
+    public static final host.AccessibilityRole host.AccessibilityRole.FIGURE
+    public static final host.AccessibilityRole host.AccessibilityRole.FORM
+    public static final host.AccessibilityRole host.AccessibilityRole.GENERIC
+    public static final host.AccessibilityRole host.AccessibilityRole.GRID
+    public static final host.AccessibilityRole host.AccessibilityRole.GRIDCELL
+    public static final host.AccessibilityRole host.AccessibilityRole.GROUP
+    public static final host.AccessibilityRole host.AccessibilityRole.HEADING
+    public static final host.AccessibilityRole host.AccessibilityRole.IMAGE
+    public static final host.AccessibilityRole host.AccessibilityRole.INSERTION
+    public static final host.AccessibilityRole host.AccessibilityRole.LINK
+    public static final host.AccessibilityRole host.AccessibilityRole.LIST
+    public static final host.AccessibilityRole host.AccessibilityRole.LISTBOX
+    public static final host.AccessibilityRole host.AccessibilityRole.LISTITEM
+    public static final host.AccessibilityRole host.AccessibilityRole.LOG
+    public static final host.AccessibilityRole host.AccessibilityRole.MAIN
+    public static final host.AccessibilityRole host.AccessibilityRole.MARK
+    public static final host.AccessibilityRole host.AccessibilityRole.MARQUEE
+    public static final host.AccessibilityRole host.AccessibilityRole.MATH
+    public static final host.AccessibilityRole host.AccessibilityRole.MENU
+    public static final host.AccessibilityRole host.AccessibilityRole.MENUBAR
+    public static final host.AccessibilityRole host.AccessibilityRole.MENUITEM
+    public static final host.AccessibilityRole host.AccessibilityRole.MENUITEMCHECKBOX
+    public static final host.AccessibilityRole host.AccessibilityRole.MENUITEMRADIO
+    public static final host.AccessibilityRole host.AccessibilityRole.METER
+    public static final host.AccessibilityRole host.AccessibilityRole.NAVIGATION
+    public static final host.AccessibilityRole host.AccessibilityRole.NOTE
+    public static final host.AccessibilityRole host.AccessibilityRole.OPTION
+    public static final host.AccessibilityRole host.AccessibilityRole.PARAGRAPH
+    public static final host.AccessibilityRole host.AccessibilityRole.PROGRESSBAR
+    public static final host.AccessibilityRole host.AccessibilityRole.RADIO
+    public static final host.AccessibilityRole host.AccessibilityRole.RADIOGROUP
+    public static final host.AccessibilityRole host.AccessibilityRole.REGION
+    public static final host.AccessibilityRole host.AccessibilityRole.ROW
+    public static final host.AccessibilityRole host.AccessibilityRole.ROWGROUP
+    public static final host.AccessibilityRole host.AccessibilityRole.ROWHEADER
+    public static final host.AccessibilityRole host.AccessibilityRole.SCROLLBAR
+    public static final host.AccessibilityRole host.AccessibilityRole.SEARCH
+    public static final host.AccessibilityRole host.AccessibilityRole.SEARCHBOX
+    public static final host.AccessibilityRole host.AccessibilityRole.SECTIONFOOTER
+    public static final host.AccessibilityRole host.AccessibilityRole.SECTIONHEADER
+    public static final host.AccessibilityRole host.AccessibilityRole.SEPARATOR
+    public static final host.AccessibilityRole host.AccessibilityRole.SLIDER
+    public static final host.AccessibilityRole host.AccessibilityRole.SPINBUTTON
+    public static final host.AccessibilityRole host.AccessibilityRole.STATUS
+    public static final host.AccessibilityRole host.AccessibilityRole.STRONG
+    public static final host.AccessibilityRole host.AccessibilityRole.SUBSCRIPT
+    public static final host.AccessibilityRole host.AccessibilityRole.SUGGESTION
+    public static final host.AccessibilityRole host.AccessibilityRole.SUPERSCRIPT
+    public static final host.AccessibilityRole host.AccessibilityRole.SWITCH
+    public static final host.AccessibilityRole host.AccessibilityRole.TAB
+    public static final host.AccessibilityRole host.AccessibilityRole.TABLE
+    public static final host.AccessibilityRole host.AccessibilityRole.TABLIST
+    public static final host.AccessibilityRole host.AccessibilityRole.TABPANEL
+    public static final host.AccessibilityRole host.AccessibilityRole.TERM
+    public static final host.AccessibilityRole host.AccessibilityRole.TEXT
+    public static final host.AccessibilityRole host.AccessibilityRole.TEXTBOX
+    public static final host.AccessibilityRole host.AccessibilityRole.TIME
+    public static final host.AccessibilityRole host.AccessibilityRole.TIMER
+    public static final host.AccessibilityRole host.AccessibilityRole.TOOLBAR
+    public static final host.AccessibilityRole host.AccessibilityRole.TOOLTIP
+    public static final host.AccessibilityRole host.AccessibilityRole.TREE
+    public static final host.AccessibilityRole host.AccessibilityRole.TREEGRID
+    public static final host.AccessibilityRole host.AccessibilityRole.TREEITEM
+    public static final host.AccessibilityRole host.AccessibilityRole.VIDEO
+    public static host.AccessibilityRole host.AccessibilityRole.valueOf(java.lang.String)
+    public static host.AccessibilityRole[] host.AccessibilityRole.values()
+public abstract interface host.AccessibilityTree [実装: エンジン]
+    public abstract host.AccessibilityNode host.AccessibilityTree.root()
+    public abstract java.util.Optional<host.AccessibilityNode> host.AccessibilityTree.focused()
+    public abstract java.util.Optional<host.AccessibilityNode> host.AccessibilityTree.node(host.ElementHandle)
+    public abstract long host.AccessibilityTree.documentGeneration()
+public abstract interface host.AccessibilityUpdate [実装: エンジン]
+    public abstract host.AccessibilityTree host.AccessibilityUpdate.tree()
+    public abstract java.util.List<host.AccessibilityUpdate$Announcement> host.AccessibilityUpdate.announcements()
+public abstract static interface host.AccessibilityUpdate$Announcement [実装: エンジン]
+    public abstract host.AccessibilityNode$Live host.AccessibilityUpdate$Announcement.live()
+    public abstract host.ElementHandle host.AccessibilityUpdate$Announcement.element()
+    public abstract java.lang.String host.AccessibilityUpdate$Announcement.text()
 public final class host.BulixEngine implements java.lang.AutoCloseable
     public boolean host.BulixEngine.isClosed()
     public int host.BulixEngine.workerThreads()
@@ -1057,6 +1205,7 @@ public abstract interface host.View extends java.lang.AutoCloseable [実装: エ
     public abstract host.BulixEngine host.View.engine()
     public abstract host.Invalidation host.View.invalidate()
     public abstract host.ResourceUsage host.View.resourceUsage()
+    public abstract host.ViewAccessibility host.View.accessibility()
     public abstract host.ViewElements host.View.elements()
     public abstract host.ViewExtensions host.View.extensions()
     public abstract host.ViewFrames host.View.frames()
@@ -1113,6 +1262,13 @@ public static final class host.View$Builder
     public host.View$Builder host.View$Builder.workerThread()
     public void host.View$Builder.openWindow()
     public void host.View$Builder.openWindow(java.util.function.Consumer<? super host.View>)
+public abstract interface host.ViewAccessibility [実装: エンジン]
+    public abstract boolean host.ViewAccessibility.focus(host.ElementHandle)
+    public abstract boolean host.ViewAccessibility.press(host.ElementHandle)
+    public abstract boolean host.ViewAccessibility.scrollIntoView(host.ElementHandle)
+    public abstract boolean host.ViewAccessibility.setValue(host.ElementHandle,java.lang.String)
+    public abstract host.AccessibilityTree host.ViewAccessibility.tree()
+    public abstract host.Subscription host.ViewAccessibility.onUpdate(java.util.function.Consumer<? super host.AccessibilityUpdate>)
 public abstract interface host.ViewElements [実装: エンジン]
     public abstract host.ElementHandle host.ViewElements.handle(web.Element)
     public abstract java.util.Optional<web.Element> host.ViewElements.resolve(host.ElementHandle)

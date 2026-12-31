@@ -1,0 +1,87 @@
+# 満たさない WPT の期待（AccessibilityWptTest が読む）: 頁・試験の名前・種類・期待・エンジンの答え・理由（タブ区切り）
+accname/name/comp_content_visibility.tentative.html	HTML heading element under content-visibility auto condition	名前	SPEC_AMBIGUOUS_LOG_VALUE	test heading	期待の値がまだ決まっていない
+accname/name/comp_content_visibility.tentative.html	HTML button element under content-visibility auto condition	名前	SPEC_AMBIGUOUS_LOG_VALUE	test button	期待の値がまだ決まっていない
+accname/name/comp_content_visibility.tentative.html	HTML link element under content-visibility auto condition	名前	SPEC_AMBIGUOUS_LOG_VALUE	test link	期待の値がまだ決まっていない
+accname/name/comp_name_from_content.html	button with alt counter on ::before	名前	5051 label	label	content の「/」の後ろの counter() は読まない（番号は、描く文字にだけ付ける）
+accname/name/comp_name_from_content.html	heading with alt counter on ::before	名前	5051 label	label	content の「/」の後ろの counter() は読まない（番号は、描く文字にだけ付ける）
+accname/name/comp_name_from_content.html	link with alt counter on ::before	名前	5051 label	label	content の「/」の後ろの counter() は読まない（番号は、描く文字にだけ付ける）
+accname/name/comp_name_from_content.html	button with multiple alt counters and counter increments	名前	11 alpha 13 beta 14 gamma	alpha beta gamma	content の「/」の後ろの counter() は読まない（番号は、描く文字にだけ付ける）
+accname/name/comp_name_from_content.html	heading with multiple alt counters and counter increments	名前	11 alpha 13 beta 14 gamma	alpha beta gamma	content の「/」の後ろの counter() は読まない（番号は、描く文字にだけ付ける）
+accname/name/comp_name_from_content.html	link with multiple alt counters and counter increments	名前	11 alpha 13 beta 14 gamma	alpha beta gamma	content の「/」の後ろの counter() は読まない（番号は、描く文字にだけ付ける）
+accname/name/comp_name_from_content_alt_counter_invalidation.html	button with alt counter on ::before	名前	228 label	label	content の「/」の後ろの counter() は読まない（番号は、描く文字にだけ付ける）
+accname/name/comp_name_from_content_alt_counter_invalidation.html	heading with alt counter on ::before	名前	228 label	label	content の「/」の後ろの counter() は読まない（番号は、描く文字にだけ付ける）
+accname/name/comp_name_from_content_alt_counter_invalidation.html	link with alt counter on ::before	名前	228 label	label	content の「/」の後ろの counter() は読まない（番号は、描く文字にだけ付ける）
+accname/name/comp_name_from_content_alt_counter_multi_instance.html	first button	名前	1 label	label	content の「/」の後ろの counter() は読まない（番号は、描く文字にだけ付ける）
+accname/name/comp_name_from_content_alt_counter_multi_instance.html	heading	名前	2 label	label	content の「/」の後ろの counter() は読まない（番号は、描く文字にだけ付ける）
+accname/name/comp_name_from_content_alt_counter_multi_instance.html	link	名前	3 label	label	content の「/」の後ろの counter() は読まない（番号は、描く文字にだけ付ける）
+accname/name/comp_name_from_content_display_contents.html	name from content of a display: contents shadow host, with a node assigned to a slot	名前	x y	y	エンジンに shadow DOM が無い
+accname/name/comp_name_from_content_display_contents.html	name from content of a display: contents shadow host, with the fallback content of a slot	名前	x y		エンジンに shadow DOM が無い
+accname/name/comp_name_from_content_display_contents.html	name from content of a display: contents shadow host, with a child that is not assigned to a slot	名前	x	should not be in the name	エンジンに shadow DOM が無い
+accname/name/comp_name_from_heading.tentative.html	alertdialog role, name from heading	名前	alertdialog role heading contents		草案。Chrome も、見出しを囲みの名前にしない
+accname/name/comp_name_from_heading.tentative.html	article role, name from heading	名前	article role heading contents		草案。Chrome も、見出しを囲みの名前にしない
+accname/name/comp_name_from_heading.tentative.html	dialog role, name from heading	名前	dialog role heading contents		草案。Chrome も、見出しを囲みの名前にしない
+accname/name/comp_name_from_heading.tentative.html	native dialog element, name from heading	名前	dialog heading contents		草案。Chrome も、見出しを囲みの名前にしない
+accname/name/comp_name_from_heading.tentative.html	article role, name from DFS heading	名前	article role simple DFS		草案。Chrome も、見出しを囲みの名前にしない
+accname/name/comp_name_from_pseudo_content_marker.tentative.html	name from ul > listitem with default ::marker	名前	• the Blue Sky	the Blue Sky	草案。Chrome も、項目の印を名前に入れない
+accname/name/comp_name_from_pseudo_content_marker.tentative.html	name from ul > listitem with custom ASCII ::marker	名前	* might be announced as “asterisk”	might be announced as “asterisk”	草案。Chrome も、項目の印を名前に入れない
+accname/name/comp_name_from_pseudo_content_marker.tentative.html	name from ul > listitem with custom emoji ::marker	名前	🚅 from Osaka to Kobe	from Osaka to Kobe	草案。Chrome も、項目の印を名前に入れない
+accname/name/comp_name_from_pseudo_content_marker.tentative.html	name from ul > listitem with custom ::marker with explicit alt text	名前	Bullet that looks like a radish	that looks like a radish	草案。Chrome も、項目の印を名前に入れない
+accname/name/comp_name_from_pseudo_content_marker.tentative.html	name from ol > listitem with default ::marker	名前	1. does not simply walk into Mordor	does not simply walk into Mordor	草案。Chrome も、項目の印を名前に入れない
+accname/name/comp_name_from_pseudo_content_marker.tentative.html	name from ol > listitem with custom ASCII ::marker	名前	Two to tango	to tango	草案。Chrome も、項目の印を名前に入れない
+accname/name/comp_name_from_pseudo_content_marker.tentative.html	name from ol > listitem with custom emoji ::marker	名前	🥉 winner!	winner!	草案。Chrome も、項目の印を名前に入れない
+accname/name/comp_name_from_pseudo_content_marker.tentative.html	name from ol > listitem with custom ::marker with explicit alt text	名前	A four leaf clover brings good luck	brings good luck	草案。Chrome も、項目の印を名前に入れない
+accname/name/shadowdom/basic.html	aria-labelledby reference to element with text content inside shadow DOM	名前	foo		エンジンに shadow DOM が無い
+accname/name/shadowdom/basic.html	aria-labelledby reference to element with aria-label inside shadow DOM	名前	bar		エンジンに shadow DOM が無い
+accname/name/shadowdom/slot.html	aria-labelledby reference to element with slotted text content	名前	foo slotted bar	slotted	エンジンに shadow DOM が無い
+accname/name/shadowdom/slot.html	aria-labelledby reference to element with default slotted text content	名前	foo default bar		エンジンに shadow DOM が無い
+accname/name/shadowdom/slot.html	aria-labelledby reference to element with slotted text content and aria-label on slot	名前	foo slotted bar	slotted	エンジンに shadow DOM が無い
+accname/name/shadowdom/slot.html	aria-labelledby reference to element with default slotted text content and aria-label on slot	名前	foo default bar		エンジンに shadow DOM が無い
+html-aam/area-role.html	el-area	役割	link		エンジンに画像の地図（usemap）が無い
+html-aam/figure-name-no-figcaption.tentative.html	img without alt within a figure with figcaption	名前	figcaption		草案。Chrome も、図の説明を画像の名前にしない
+html-aam/img-src-srcset-roles.tentative.html	el-img-empty-alt-aria-labelledby-non-existing	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/img-src-srcset-roles.tentative.html	el-img-empty-alt-aria-labelledby-empty	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/img-src-srcset-roles.tentative.html	el-img-empty-alt-aria-labelledby-whitespace	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/img-src-srcset-roles.tentative.html	el-img-empty-alt-title	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/img-src-srcset-roles.tentative.html	el-img-no-src-srcset-and-no-name	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/img-src-srcset-roles.tentative.html	el-img-empty-src-and-no-name	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/img-src-srcset-roles.tentative.html	el-img-empty-srcset-and-no-name	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/img-src-srcset-roles.tentative.html	el-img-empty-src-and-srcset-and-no-name	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/img-src-srcset-roles.tentative.html	el-img-empty-title-no-src-or-srcset	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/img-src-srcset-roles.tentative.html	el-img-whitespace-alt-aria-label-empty	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/img-src-srcset-roles.tentative.html	el-img-whitespace-alt-aria-label-whitespace	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/img-src-srcset-roles.tentative.html	el-img-whitespace-alt-aria-labelledby-non-existing	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/img-src-srcset-roles.tentative.html	el-img-whitespace-alt-aria-labelledby-empty	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/img-src-srcset-roles.tentative.html	el-img-whitespace-alt-aria-labelledby-whitespace	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/img-src-srcset-roles.tentative.html	el-img-whitespace-alt-title	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/img-src-srcset-roles.tentative.html	el-img-whitespace-alt-title-empty	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/img-src-srcset-roles.tentative.html	el-img-whitespace-alt-title-whitespace	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/img-src-srcset-roles.tentative.html	el-img-whitespace-alt-no-src-or-srcset	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/img-src-srcset-roles.tentative.html	el-img-whitespace-alt-no-src-srcset-title-empty	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/img-src-srcset-roles.tentative.html	el-img-whitespace-alt-no-src-srcset-title-whitespace	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/img-src-srcset-roles.tentative.html	el-img-whitespace-alt-srcset-invalid-value	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/optgroup-name.tentative.html	first element child legend takes precedence over the label attribute	名前	legend	attribute	草案。label 属性が勝つ（Chrome と同じ）
+html-aam/optgroup-role.tentative.html	el-optgroup-no-label	役割	not defined in spec?	group	期待の値がまだ決まっていない
+html-aam/roles-contextual.html	el-img-empty-alt-title	役割		image	名前の無い画像も画像と読む（Chrome と同じ。飾りと決めるのは、空の alt だけが付いた画像）
+html-aam/roles-generic.tentative.html	el-li-orphaned	役割		listitem	草案。一覧の外の li も項目と読む（Chrome と同じ）
+html-aam/roles-minimum.tentative.html	el-div-autofocus-attr	役割	group		草案。autofocus・draggable が付いただけの要素を、組と読まない
+html-aam/roles-minimum.tentative.html	el-div-autofocus-attr-role-generic	役割	group		草案。autofocus・draggable が付いただけの要素を、組と読まない
+html-aam/roles-minimum.tentative.html	el-div-autofocus-attr-role-none	役割	group		草案。autofocus・draggable が付いただけの要素を、組と読まない
+html-aam/roles-minimum.tentative.html	el-div-draggable-attr	役割	group		草案。autofocus・draggable が付いただけの要素を、組と読まない
+html-aam/roles-minimum.tentative.html	el-div-draggable-attr-role-generic	役割	group		草案。autofocus・draggable が付いただけの要素を、組と読まない
+html-aam/roles-minimum.tentative.html	el-div-draggable-attr-role-none	役割	group		草案。autofocus・draggable が付いただけの要素を、組と読まない
+html-aam/roles-minimum.tentative.html	el-div-popover-attr	役割	group		閉じているので描いていない（木に無い）
+html-aam/roles-minimum.tentative.html	el-div-draggable-attr-invalid-role	役割	group		草案。autofocus・draggable が付いただけの要素を、組と読まない
+html-aam/roles-minimum.tentative.html	el-section-draggable-attr	役割	group		草案。autofocus・draggable が付いただけの要素を、組と読まない
+html-aam/roles-minimum.tentative.html	el-cite-draggable-attr	役割	html-cite		草案。autofocus・draggable が付いただけの要素を、組と読まない
+html-aam/roles.html	el-input-checkbox-switch	役割	switch	checkbox	switch 属性は標準に無い（Chrome も見ない）
+html-aam/roles.tentative.html	el-tbody	役割	rowgroup		名前の無い tbody は、行を表へ上げて省く（Chrome も木に出さない）
+wai-aria/heading/invalid-nesting.tentative.html	div[role=heading][aria-level=1] with invalid div[role=heading][aria-level=2] descendant	名前	SPEC_AMBIGUOUS_LOG_VALUE — perhaps `` to imitate native html-aam behavior	Invalid div[role=heading][aria-level=2]	期待の値がまだ決まっていない
+wai-aria/heading/invalid-nesting.tentative.html	div[role=heading][aria-level=4] with invalid div[role=heading][aria-level=3] descendant	名前	SPEC_AMBIGUOUS_LOG_VALUE — perhaps `` to imitate native html-aam behavior	Invalid div[role=heading][aria-level=3]	期待の値がまだ決まっていない
+wai-aria/heading/invalid-nesting.tentative.html	div[role=heading][aria-level=5] with invalid div[role=heading][aria-level=6] descendant	名前	SPEC_AMBIGUOUS_LOG_VALUE — perhaps `` to imitate native html-aam behavior	Invalid div[role=heading][aria-level=6]	期待の値がまだ決まっていない
+wai-aria/heading/invalid-nesting.tentative.html	div[role=heading][aria-level=1] with text contents and invalid div[role=heading][aria-level=2] descendant	名前	SPEC_AMBIGUOUS_LOG_VALUE — perhaps `Chocolate` to imitate native html-aam behavior	Chocolate Peanut butter	期待の値がまだ決まっていない
+wai-aria/heading/invalid-nesting.tentative.html	button[role=heading][aria-level=1] with text contents and invalid span[role=heading][aria-level=2] descendant	名前	SPEC_AMBIGUOUS_LOG_VALUE — perhaps `Macaroni` to imitate native html-aam behavior	Macaroni Cheese	期待の値がまだ決まっていない
+wai-aria/heading/invalid-nesting.tentative.html	p[role=heading][aria-level=1] with text contents and invalid span[role=heading][aria-level=2] descendant	名前	SPEC_AMBIGUOUS_LOG_VALUE — perhaps `Biscuits` to imitate native html-aam behavior	Biscuits Gravy	期待の値がまだ決まっていない
+wai-aria/role/role_none_conflict_resolution.tentative.html	non-focusable ARIA[role=button] nesting non-focusable ARIA[role=button]	役割	SPEC_AMBIGUOUS_LOG_VALUE	button	期待の値がまだ決まっていない
+wai-aria/role/role_none_conflict_resolution.tentative.html	focusable ARIA[role=button] nesting non-focusable ARIA[role=button]	役割	SPEC_AMBIGUOUS_LOG_VALUE	button	期待の値がまだ決まっていない
+wai-aria/role/role_none_conflict_resolution.tentative.html	non-focusable ARIA[role=button] nesting focusable ARIA[role=button]	役割	SPEC_AMBIGUOUS_LOG_VALUE	button	期待の値がまだ決まっていない
+wai-aria/role/role_none_conflict_resolution.tentative.html	focusable ARIA[role=button] nesting focusable ARIA[role=button]	役割	SPEC_AMBIGUOUS_LOG_VALUE	button	期待の値がまだ決まっていない

@@ -173,6 +173,19 @@ public final class ControlInput {
 
     // ------------------------------------------------------------------
 
+    /** 使える部品 {@code control} の値を、利用者の代わりに {@code value} にする（読み上げの道具など。BX-222A）。値を受け取れない部品・読むだけの欄・数でない値なら偽。 */
+    boolean enter(HtmlNode control, String value) {
+        if (isSlider(control)) {
+            String near = NumberRange.of(control).nearest(value);
+            if (near != null && !near.equals(NumberRange.of(control).text())) commit(control, near);
+            return near != null;
+        }
+        if (!control.definition().textEntry() || !TextControls.isMutable(control)) return false;
+        String text = control.definition().control() == ControlKind.TEXTAREA ? value : value.replaceAll("[\\r\\n]", ""); // 1 行の欄に改行は入らない（HTML §4.10.5.1.2）
+        if (!text.equals(TextControls.value(control))) commit(control, text);
+        return true;
+    }
+
     /** 値を書いて {@code input} と {@code change} を送る（{@code value} が null なら何もしない）。 */
     private void commit(HtmlNode control, @Nullable String value) {
         if (value != null && write(control, value) && tell(control, "input")) tell(control, "change");

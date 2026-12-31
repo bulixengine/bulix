@@ -641,6 +641,36 @@ public final class InputRouter {
         return false;
     }
 
+    /** 描いている要素 {@code node} へ、利用者の代わりにフォーカスを移す（BX-222A）。移ったか（元からあれば真）。 */
+    public boolean moveFocus(HtmlNode node) {
+        if (!UiFocus.isMouseFocusable(node) || view.locate(node) == null) return false;
+        if (focus.focused() != node) focus.focus(node, true);
+        redraw = true;
+        return focus.focused() == node;
+    }
+
+    /**
+     * 読み上げの道具などが、要素 {@code node} を押した（BX-222A）: 受けられるならフォーカスを移し、Enter か Space と同じに動かす（{@code <select>} は一覧を開き、
+     * 文字を打つ所はフォーカスだけ）。使えない要素なら何もせずに偽。
+     */
+    public boolean press(HtmlNode node) {
+        if (FormRules.insideDisabledControl(node) || view.interactionState().isInert(node) || view.locate(node) == null) return false;
+        moveFocus(node);
+        redraw = true;
+        if (TextEditController.isEditableTarget(node)) return true;
+        if (node.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT)) return select.open(node);
+        input.dispatchClick(node, 0, 0, 0, null, linkSink);
+        return true;
+    }
+
+    /** 部品 {@code control} へ、利用者の代わりに値 {@code value} を入れる（{@link ControlInput#enter}。BX-222A）。入れられたか。 */
+    public boolean enter(HtmlNode control, String value) {
+        if (FormRules.isDisabled(control) || view.interactionState().isInert(control)) return false;
+        boolean taken = control.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT) ? select.choose(control, value) : input.controls().enter(control, value);
+        redraw |= taken;
+        return taken;
+    }
+
     /** {@code accesskey}（HTML §6.7.2）: 割り当てた要素をフォーカスし、押す動作があれば押す（リンクの移動はキーの Enter と同じ経路）。 */
     private boolean accessKey(KeyboardEvent ev) {
         int access = AccessKeys.pressedKey(ev);

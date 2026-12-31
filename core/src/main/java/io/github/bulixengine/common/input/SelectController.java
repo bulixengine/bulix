@@ -126,6 +126,17 @@ public final class SelectController {
         return true;
     }
 
+    /** {@code select} の項目のうち、値か見せる文字が {@code wanted} のもの（使える最初のもの）を、一覧から選んだのと同じに選ぶ。その項目があったか（BX-222A）。 */
+    public boolean choose(HtmlNode select, String wanted) {
+        for (HtmlNode option : SelectOptions.of(select)) {
+            if (SelectOptions.isDisabled(option) || !wanted.equals(SelectOptions.value(option)) && !wanted.equals(SelectOptions.label(option))) continue;
+            if (popup.select() == select) close();
+            commit(select, SelectOptions.value(option), null);
+            return true;
+        }
+        return false;
+    }
+
     /** 一覧をシーンの外の重ね描きとして {@code out} へ足す（閉じていれば何もしない）。 */
     public void overlay(OverlayOps out) {
         popup.overlay(out);

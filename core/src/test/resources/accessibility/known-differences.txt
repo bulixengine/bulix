@@ -1,0 +1,152 @@
+#! Chrome（chrome-tree.txt）と違う頁の、エンジンの木（AccessibilityChromeParityTest が読む）。「# 頁の body」「#= 理由」と、エンジンの木。
+# <div style="display:table"><div style="display:table-row"><div style="display:table-cell">c</div></div></div>
+#= CSS だけで組んだ表。Chrome は配置のための表と読む。表と読む要素も役割も無いので、エンジンは文字だけを読む
+TEXT c
+# <video src=x controls></video><video src=x></video><audio src=x controls></audio>
+#= Chrome は、自分の描く操作盤の部品も読む。エンジンの動画と音には操作盤が無い
+VIDEO ""
+VIDEO ""
+AUDIO ""
+# <object data=x>alt</object>
+#= エンジンは object を読み込まず、代わりの中身を普通の要素として描く
+TEXT alt
+# <details><summary>S</summary>hidden</details>
+#= 閉じた details の直下の文字を、エンジンが描いている（計画書の不具合 81）。木は描いたとおり
+GROUP ""
+  BUTTON "S" expanded=false focusable=true
+  TEXT hidden
+# <details open>no summary</details>
+#= summary の無い details に、エンジンは既定の見出しを作らない
+GROUP ""
+  TEXT nosummary
+# <summary>alone</summary>
+#= details の外の summary は、役割の無い要素。Chrome は中身を説明にも繰り返す
+TEXT alone
+# <input type=date>
+#= 日付と時刻の欄は、エンジンでは文字を見せるだけの 1 つの欄（中の年・月・日の部品が無い。書いたままの値を描く）
+TEXTBOX "" focusable=true
+# <label>N <input type=date value=5></label>
+#= 日付と時刻の欄は、エンジンでは文字を見せるだけの 1 つの欄（中の年・月・日の部品が無い。書いたままの値を描く）
+TEXT N
+TEXTBOX "N" 値="5" focusable=true
+# <input type=date title=T placeholder=P disabled>
+#= 日付と時刻の欄は、エンジンでは文字を見せるだけの 1 つの欄（中の年・月・日の部品が無い。書いたままの値を描く）
+TEXTBOX "T" disabled=true
+# <input type=time>
+#= 日付と時刻の欄は、エンジンでは文字を見せるだけの 1 つの欄（中の年・月・日の部品が無い。書いたままの値を描く）
+TEXTBOX "" focusable=true
+# <label>N <input type=time value=5></label>
+#= 日付と時刻の欄は、エンジンでは文字を見せるだけの 1 つの欄（中の年・月・日の部品が無い。書いたままの値を描く）
+TEXT N
+TEXTBOX "N" 値="5" focusable=true
+# <input type=time title=T placeholder=P disabled>
+#= 日付と時刻の欄は、エンジンでは文字を見せるだけの 1 つの欄（中の年・月・日の部品が無い。書いたままの値を描く）
+TEXTBOX "T" disabled=true
+# <input type=file>
+#= ファイルの欄は、エンジンでは文字の無いボタン（選ぶ窓が無い）
+BUTTON "" focusable=true
+# <label>N <input type=file value=5></label>
+#= ファイルの欄は、エンジンでは文字の無いボタン（選ぶ窓が無い）
+TEXT N
+BUTTON "N" focusable=true
+# <input type=file title=T placeholder=P disabled>
+#= ファイルの欄は、エンジンでは文字の無いボタン（選ぶ窓が無い）
+BUTTON "T" disabled=true
+# <input type=week>
+#= 日付と時刻の欄は、エンジンでは文字を見せるだけの 1 つの欄（中の年・月・日の部品が無い。書いたままの値を描く）
+TEXTBOX "" focusable=true
+# <label>N <input type=week value=5></label>
+#= 日付と時刻の欄は、エンジンでは文字を見せるだけの 1 つの欄（中の年・月・日の部品が無い。書いたままの値を描く）
+TEXT N
+TEXTBOX "N" 値="5" focusable=true
+# <input type=week title=T placeholder=P disabled>
+#= 日付と時刻の欄は、エンジンでは文字を見せるだけの 1 つの欄（中の年・月・日の部品が無い。書いたままの値を描く）
+TEXTBOX "T" disabled=true
+# <input type=month>
+#= 日付と時刻の欄は、エンジンでは文字を見せるだけの 1 つの欄（中の年・月・日の部品が無い。書いたままの値を描く）
+TEXTBOX "" focusable=true
+# <label>N <input type=month value=5></label>
+#= 日付と時刻の欄は、エンジンでは文字を見せるだけの 1 つの欄（中の年・月・日の部品が無い。書いたままの値を描く）
+TEXT N
+TEXTBOX "N" 値="5" focusable=true
+# <input type=month title=T placeholder=P disabled>
+#= 日付と時刻の欄は、エンジンでは文字を見せるだけの 1 つの欄（中の年・月・日の部品が無い。書いたままの値を描く）
+TEXTBOX "T" disabled=true
+# <input type=datetime-local>
+#= 日付と時刻の欄は、エンジンでは文字を見せるだけの 1 つの欄（中の年・月・日の部品が無い。書いたままの値を描く）
+TEXTBOX "" focusable=true
+# <label>N <input type=datetime-local value=5></label>
+#= 日付と時刻の欄は、エンジンでは文字を見せるだけの 1 つの欄（中の年・月・日の部品が無い。書いたままの値を描く）
+TEXT N
+TEXTBOX "N" 値="5" focusable=true
+# <input type=datetime-local title=T placeholder=P disabled>
+#= 日付と時刻の欄は、エンジンでは文字を見せるだけの 1 つの欄（中の年・月・日の部品が無い。書いたままの値を描く）
+TEXTBOX "T" disabled=true
+# <input type=password value="a😀b"><input type=password value="">
+#= Chrome は値を UTF-16 の数だけ伏せるので、絵文字 1 つが 2 つになる。エンジンは、描く伏せ字と同じ数
+TEXTBOX "" 値="•••" focusable=true
+TEXTBOX "" focusable=true
+# <input type=range min=1 max=9 value=4 step=1><input type=range aria-valuetext="four" value=4><input type=range style="writing-mode:vertical-lr" value=3>
+#= aria-valuetext は値の代わりに読む文字（ARIA 1.2）。Chrome の開発者の口は、数のほうを出す（名前の計算では Chrome も文字を使う）
+SLIDER "" 値="4" focusable=true range=4 1 9
+SLIDER "" 値="four" focusable=true range=4 0 100
+SLIDER "" 値="3" focusable=true range=3 0 100
+# <input type=number min=1 max=9 value=4><input type=number aria-valuetext=four value=4>
+#= aria-valuetext は値の代わりに読む文字（ARIA 1.2）。Chrome の開発者の口は、数のほうを出す（名前の計算では Chrome も文字を使う）
+SPINBUTTON "" 値="4" focusable=true range=4 1 9
+SPINBUTTON "" 値="four" focusable=true range=4 - -
+# <div role=slider aria-valuenow=3 aria-valuemin=1 aria-valuemax=9>x</div><div role=slider aria-valuenow=3 aria-valuetext=three></div><div role=slider></div><div role=progressbar aria-valuenow=30></div><div role=progressbar></div><div role=scrollbar aria-valuenow=5></div><div role=spinbutton aria-valuenow=5></div><div role=meter aria-valuenow=5></div><div role=separator aria-valuenow=5 tabindex=0></div>
+#= aria-valuetext は値の代わりに読む文字（ARIA 1.2）。Chrome の開発者の口は、数のほうを出す（名前の計算では Chrome も文字を使う）
+SLIDER "" 値="3" range=3 1 9
+  TEXT x
+SLIDER "" 値="three" range=3 0 100
+SLIDER "" 値="50" range=50 0 100
+PROGRESSBAR "" 値="30" range=30 0 100
+PROGRESSBAR "" range=- 0 100
+SCROLLBAR "" 値="5" range=5 0 100
+SPINBUTTON "" 値="5" range=5 - -
+METER "" 値="5" range=5 0 100
+SEPARATOR "" 値="5" focusable=true range=5 0 100
+# <div role=textbox>a <b>b</b></div><div role=searchbox aria-readonly=true>v</div><div role=textbox aria-required=true aria-invalid=true aria-disabled=true>x</div>
+#= searchbox は aria-readonly を持てる（ARIA 1.2）。Chrome の開発者の口は出さない
+TEXTBOX "" 値="a b"
+SEARCHBOX "" 値="v" readonly=true
+TEXTBOX "" 値="x" disabled=true invalid=true required=true
+# <dialog id=d>D <button>x</button></dialog><p>behind</p><script>d.showModal()</script>
+#= エンジンの showModal は、autofocus の無い dialog の中へフォーカスを移さない（計画書の不具合 82）
+DIALOG "" modal=true
+  TEXT D
+  BUTTON "x" focusable=true
+# <style>.q::before{content:"pre "}.q::after{content:" post"}.i::before{content:url(x)}.t::before{content:"\\2713" / "check"}</style><button class=q>mid</button><p class=q>mid</p><button class=t>x</button><button class=i>y</button>
+#= Chrome は、代わりの文字の無い生成内容の画像を、名前の無い画像として読む。読むものが無いので、エンジンは節にしない
+BUTTON "pre mid post" focusable=true
+PARAGRAPH ""
+  TEXT premidpost
+BUTTON "check x" focusable=true
+BUTTON "y" focusable=true
+# <button><textarea>t</textarea><div role=textbox>u</div></button><div role=button>a <div role=slider aria-valuenow=5 aria-valuetext=five></div> b</div>
+#= aria-valuetext は値の代わりに読む文字（ARIA 1.2）。Chrome の開発者の口は、数のほうを出す（名前の計算では Chrome も文字を使う）
+BUTTON "t u" focusable=true
+  TEXTBOX "" 値="t" focusable=true multiline=true
+  TEXTBOX "" 値="u"
+BUTTON "a five b"
+  TEXT a
+  SLIDER "" 値="five" range=5 0 100
+  TEXT b
+# <button><details><summary>s</summary>d</details></button><button><del>a</del><ins>b</ins></button>
+#= 閉じた details の直下の文字を、エンジンが描いている（計画書の不具合 81）。木は描いたとおり
+BUTTON "s d" focusable=true
+  GROUP ""
+    BUTTON "s" expanded=false focusable=true
+    TEXT d
+BUTTON "ab" focusable=true
+  DELETION ""
+    TEXT a
+  INSERTION ""
+    TEXT b
+# <input type=submit title=T value=v><input type=button value=v title=v><summary title=T>x</summary>
+#= details の外の summary は、役割の無い要素。Chrome は title でなく中身を説明にする
+BUTTON "v" 説明="T" focusable=true
+BUTTON "v" 説明="v" focusable=true
+GENERIC "" 説明="T"
+  TEXT x

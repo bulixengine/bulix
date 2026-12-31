@@ -5,7 +5,7 @@ import java.util.regex.Pattern;
 import org.jetbrains.annotations.Nullable;
 
 /** HTML の数の文字（HTML §2.3.4.3）: 部品の値と {@code min}・{@code max}・{@code step} の読み書き（BX-402）。 */
-final class HtmlNumbers {
+public final class HtmlNumbers {
     /** 妥当な浮動小数点数（valid floating-point number）。前後の空白・{@code +} で始まる数・後ろの余りは許さない。 */
     private static final Pattern VALID = Pattern.compile("-?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:[eE][+-]?\\d+)?");
     /** これより長い数は、倍精度の数を経て読む（桁の数だけ計算が重くなるのを止める）。 */
@@ -18,7 +18,7 @@ final class HtmlNumbers {
      * {@code 0.30000000000000004} にならないように。
      */
     @Nullable
-    static BigDecimal parse(@Nullable String s) {
+    public static BigDecimal parse(@Nullable String s) {
         if (s == null || !VALID.matcher(s).matches()) return null;
         double d = Double.parseDouble(s);
         if (Double.isInfinite(d)) return null;
@@ -27,7 +27,7 @@ final class HtmlNumbers {
     }
 
     /** 数の最良の表現（HTML §2.3.4.3。JavaScript の {@code Number::toString} と同じ文字）。 */
-    static String text(BigDecimal value) {
+    public static String text(BigDecimal value) {
         double d = value.doubleValue();
         if (d == 0) return "0";
         BigDecimal shortest = BigDecimal.valueOf(d).stripTrailingZeros();

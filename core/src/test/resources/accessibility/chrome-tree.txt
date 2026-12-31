@@ -1,0 +1,2041 @@
+#! scripts/accessibility-tree.mjs が書いた表。手で直さない。
+# <h1>A</h1><h2>B <em>c</em></h2><h3></h3><h4><img alt=pic src=x></h4><h5>e</h5><h6>f</h6>
+heading "A" level=1
+  StaticText "A"
+heading "B c" level=2
+  StaticText "B "
+  emphasis ""
+    StaticText "c"
+heading "" level=3
+heading "pic" level=4
+  image "pic"
+heading "e" level=5
+  StaticText "e"
+heading "f" level=6
+  StaticText "f"
+# <p>one <b>two</b> <i>three</i><br>four</p>
+paragraph ""
+  StaticText "one "
+  StaticText "two"
+  StaticText " "
+  StaticText "three"
+  LineBreak "\n"
+  StaticText "four"
+# <p>  a \n  b  </p><pre>  a \n  b  </pre>
+paragraph ""
+  StaticText "a b"
+StaticText "  a \n  b  "
+# <div>plain</div><span>s</span><div></div>
+StaticText "plain"
+StaticText "s"
+# <div><div><div>deep</div></div></div>
+StaticText "deep"
+# <div title=t>x</div><span title=t>y</span><p title=t>z</p>
+generic "" description="t"
+  StaticText "x"
+generic "" description="t"
+  StaticText "y"
+paragraph "" description="t"
+  StaticText "z"
+# <div tabindex=0>x</div><div tabindex=-1>y</div><span tabindex=0></span>
+generic "" focusable=true
+  StaticText "x"
+generic "" focusable=true
+  StaticText "y"
+generic "" focusable=true
+# <div id=a>x</div><div class=b>y</div>
+StaticText "x"
+StaticText "y"
+# <div onclick="1">x</div><span onclick="1">y</span>
+StaticText "x"
+StaticText "y"
+# <div aria-label=L>x</div><span aria-label=L>x</span><p aria-label=L>x</p>
+generic "L"
+  StaticText "x"
+generic "L"
+  StaticText "x"
+paragraph "L"
+  StaticText "x"
+# <ul><li>a<li>b<ul><li>c</ul></ul>
+list ""
+  listitem "" level=1
+    ListMarker "• "
+    StaticText "a"
+  listitem "" level=1
+    ListMarker "• "
+    StaticText "b"
+    list ""
+      listitem "" level=2
+        ListMarker "◦ "
+        StaticText "c"
+# <ol start=3><li>a<li value=9>b</ol>
+list ""
+  listitem "" level=1
+    ListMarker "3. "
+    StaticText "a"
+  listitem "" level=1
+    ListMarker "9. "
+    StaticText "b"
+# <ol style="list-style:lower-roman"><li>a</ol><ul style="list-style:none"><li>a</ul><ul style="list-style-type:'- '"><li>a</ul>
+list ""
+  listitem "" level=1
+    ListMarker "i. "
+    StaticText "a"
+list ""
+  listitem "" level=1
+    StaticText "a"
+list ""
+  listitem "" level=1
+    ListMarker "- "
+    StaticText "a"
+# <li>alone</li>
+listitem "" level=1
+  ListMarker "• "
+  StaticText "alone"
+# <menu><li>a</menu>
+list ""
+  listitem "" level=1
+    ListMarker "• "
+    StaticText "a"
+# <dl><dt>T<dd>D<dt>U<dd>E</dl>
+DescriptionList ""
+  term "T"
+    StaticText "T"
+  definition ""
+    StaticText "D"
+  term "U"
+    StaticText "U"
+  definition ""
+    StaticText "E"
+# <dl><div><dt>T<dd>D</div></dl>
+DescriptionList ""
+  term "T"
+    StaticText "T"
+  definition ""
+    StaticText "D"
+# <blockquote>q</blockquote><q>r</q><cite>c</cite>
+blockquote ""
+  StaticText "q"
+StaticText "“"
+StaticText "r"
+StaticText "”"
+StaticText "c"
+# <figure><img alt=pic src=x><figcaption>cap</figcaption></figure><figure>n</figure>
+figure ""
+  image "pic"
+  Figcaption ""
+    StaticText "cap"
+figure ""
+  StaticText "n"
+# <hr><hr aria-orientation=vertical>
+separator "" orientation="horizontal"
+separator "" orientation="vertical"
+# <code>c</code><kbd>k</kbd><samp>s</samp><var>v</var><pre>p</pre>
+code ""
+  StaticText "c"
+StaticText "k"
+StaticText "s"
+StaticText "v"
+StaticText "p"
+# <em>e</em><strong>s</strong><mark>m</mark><small>s</small><b>b</b><i>i</i><u>u</u><s>s</s>
+emphasis ""
+  StaticText "e"
+strong ""
+  StaticText "s"
+mark ""
+  StaticText "m"
+StaticText "s"
+StaticText "b"
+StaticText "i"
+StaticText "u"
+deletion ""
+  StaticText "s"
+# <del>d</del><ins>i</ins><sub>b</sub><sup>p</sup>
+deletion ""
+  StaticText "d"
+insertion ""
+  StaticText "i"
+subscript ""
+  StaticText "b"
+superscript ""
+  StaticText "p"
+# <time datetime=2020-01-01>t</time><address>a</address><dfn>d</dfn><abbr title="Long">L</abbr><data value=3>d</data>
+time ""
+  StaticText "t"
+group ""
+  StaticText "a"
+term "d"
+  StaticText "d"
+Abbr "Long"
+  StaticText "L"
+StaticText "d"
+# <ruby>漢<rt>かん</rt></ruby>
+Ruby "" description="かん"
+  StaticText "漢"
+# <bdi>a</bdi><bdo dir=rtl>b</bdo><wbr>
+StaticText "a"
+StaticText "b"
+# <header>h</header><main>m</main><footer>f</footer><nav>n</nav><aside>a</aside>
+banner ""
+  StaticText "h"
+main ""
+  StaticText "m"
+contentinfo ""
+  StaticText "f"
+navigation ""
+  StaticText "n"
+complementary ""
+  StaticText "a"
+# <article><header>h</header><footer>f</footer><aside>a</aside></article>
+article ""
+  sectionheader ""
+    StaticText "h"
+  sectionfooter ""
+    StaticText "f"
+  StaticText "a"
+# <section>s</section><section aria-label=L>s</section><section title=T>s</section>
+StaticText "s"
+region "L"
+  StaticText "s"
+region "T"
+  StaticText "s"
+# <main><header>h</header><footer>f</footer></main>
+main ""
+  sectionheader ""
+    StaticText "h"
+  sectionfooter ""
+    StaticText "f"
+# <nav aria-label="Main">n</nav><search>s</search><form>f</form><form aria-label=F>f</form><form name=q>f</form>
+navigation "Main"
+  StaticText "n"
+search ""
+  StaticText "s"
+form ""
+  StaticText "f"
+form "F"
+  StaticText "f"
+form ""
+  StaticText "f"
+# <article aria-labelledby=h><h2 id=h>Head</h2>t</article>
+article "Head"
+  heading "Head" level=2
+    StaticText "Head"
+  StaticText "t"
+# <hgroup><h1>a</h1><p>b</p></hgroup>
+group ""
+  heading "a" level=1
+    StaticText "a"
+  paragraph ""
+    StaticText "b"
+# <table><caption>Cap</caption><thead><tr><th>A<th>B</thead><tbody><tr><td>1<td>2</tbody><tfoot><tr><td>3<td>4</tfoot></table>
+table "Cap"
+  caption ""
+    StaticText "Cap"
+  rowgroup ""
+    row ""
+      columnheader "A" readonly=false required=false
+        StaticText "A"
+      columnheader "B" readonly=false required=false
+        StaticText "B"
+  row ""
+    cell "1"
+      StaticText "1"
+    cell "2"
+      StaticText "2"
+  rowgroup ""
+    row ""
+      cell "3"
+        StaticText "3"
+      cell "4"
+        StaticText "4"
+# <table><tr><th scope=row>R<td>1<tr><th scope=row>S<td>2</table>
+table ""
+  row ""
+    rowheader "R" readonly=false required=false
+      StaticText "R"
+    cell "1"
+      StaticText "1"
+  row ""
+    rowheader "S" readonly=false required=false
+      StaticText "S"
+    cell "2"
+      StaticText "2"
+# <table><tr><td>1<td>2</table>
+LayoutTable ""
+  LayoutTableRow ""
+    LayoutTableCell "1"
+      StaticText "1"
+    LayoutTableCell "2"
+      StaticText "2"
+# <table role=presentation><tr><td>1<td>2</table>
+StaticText "1"
+StaticText "2"
+# <table border=1><tr><td colspan=2>1<tr><td>2<td>3</table>
+table ""
+  row ""
+    cell "1"
+      StaticText "1"
+  row ""
+    cell "2"
+      StaticText "2"
+    cell "3"
+      StaticText "3"
+# <table><colgroup><col></colgroup><tr><td><p>1</p></table>
+table ""
+  row ""
+    cell "1"
+      paragraph ""
+        StaticText "1"
+# <table summary=Sum><tr><th>A<tr><td>1</table>
+table "Sum"
+  row ""
+    columnheader "A" readonly=false required=false
+      StaticText "A"
+  row ""
+    cell "1"
+      StaticText "1"
+# <div style="display:table"><div style="display:table-row"><div style="display:table-cell">c</div></div></div>
+LayoutTable ""
+  LayoutTableRow ""
+    LayoutTableCell "c"
+      StaticText "c"
+# <table style="display:block"><tr><th>A<tr><td>1</table>
+table ""
+  row ""
+    columnheader "A" readonly=false required=false
+      StaticText "A"
+  row ""
+    cell "1"
+      StaticText "1"
+# <iframe title=F></iframe>
+Iframe "F"
+# <img src=x alt="A cat"><img src=x><img src=x alt=""><img src=x alt=" "><img src=x title=T><img src=x alt="" title=T><img src=x alt="" aria-label=L>
+image "A cat"
+image ""
+image "  "
+image "T"
+image "" description="T"
+image "L"
+# <a href=#><img src=x alt=Go></a><a href=#><img src=x></a>
+link "Go" focusable=true
+  image "Go"
+link "" focusable=true
+  image ""
+# <img src=x alt=pic width=10 height=10 role=presentation><img alt=nosrc>
+image "nosrc"
+# <svg width=90 height=30><circle r=5><title>c</title></circle><g><title>h</title><rect width=5 height=5 /></g><rect aria-label=L width=5 height=5 /></svg>
+SvgRoot ""
+  graphics-symbol "c"
+  group "h"
+  graphics-symbol "L"
+# <dir><li>a</dir><label hidden for=lh>x</label><input id=lh>
+list ""
+  listitem "" level=1
+    ListMarker "• "
+    StaticText "a"
+textbox "" focusable=true invalid="false" multiline=false readonly=false required=false
+# <svg width=10 height=10><title>T</title><rect width=5 height=5 /></svg><svg width=10 height=10><rect width=5 height=5 /></svg>
+image "T"
+image ""
+# <svg role=img aria-label=L width=9 height=9></svg><svg role=img width=9 height=9><title>T</title><desc>D</desc></svg>
+image "L"
+image "T" description="D"
+# <svg width=90 height=30><text y=20>words</text><g role=button aria-label=b><circle r=5 /></g></svg>
+SvgRoot ""
+  StaticText "words"
+  button "b"
+# <button><svg width=9 height=9><title>Close</title></svg></button>
+button "Close" focusable=true invalid="false"
+  image "Close"
+# <canvas>fallback <b>x</b></canvas><canvas aria-label=L></canvas><canvas role=img></canvas>
+Canvas ""
+  StaticText "fallback "
+  StaticText "x"
+Canvas "L"
+image ""
+# <video src=x controls></video><video src=x></video><audio src=x controls></audio>
+Video "メディアを再生できません。" disabled=true focusable=true
+  group "バッファリング" live="polite"
+  button "再生" disabled=true invalid="false"
+  button "ミュート" disabled=true invalid="false"
+  button "全画面表示" disabled=true invalid="false"
+  button "その他のメディア操作ボタンを表示" description="その他のオプション" disabled=true hasPopup="menu" invalid="false"
+  slider "動画シークバー" description="合計時間: 0:00" value=0 disabled=true invalid="false" orientation="horizontal" valuemax=100 valuemin=0 valuetext="0"
+Video "メディアを再生できません。" disabled=true
+Audio "メディアを再生できません。" disabled=true focusable=true
+  button "再生" disabled=true invalid="false"
+  slider "オーディオ再生バー" description="合計時間: 0:00" value=0 disabled=true invalid="false" orientation="horizontal" valuemax=100 valuemin=0 valuetext="0"
+  button "ミュート" disabled=true invalid="false"
+  button "その他のメディア操作ボタンを表示" description="その他のオプション" focusable=true hasPopup="menu" invalid="false"
+# <object data=x>alt</object>
+PluginObject "" disabled=true invalid="false"
+  StaticText "alt"
+# <progress></progress><progress value=.3></progress><progress value=30 max=100 aria-label=P></progress>
+progressbar "" valuemax=1 valuemin=0 valuetext=""
+progressbar "" value=0.30000001192092896 valuemax=1 valuemin=0 valuetext=""
+progressbar "P" value=30 valuemax=100 valuemin=0 valuetext=""
+# <meter value=3 min=1 max=9>3</meter><meter value=.5 aria-label=M></meter>
+meter "" value=3 valuemax=9 valuemin=1 valuetext=""
+meter "M" value=0.5 valuemax=1 valuemin=0 valuetext=""
+# <output>5</output><output aria-label=O>5</output>
+status "" invalid="false" live="polite"
+  StaticText "5"
+status "O" invalid="false" live="polite"
+  StaticText "5"
+# <map name=m><area href=# alt=A shape=rect coords=0,0,5,5></map><img src=x usemap=#m alt=I width=9 height=9>
+image "I"
+# <a href=#>L</a><a>no</a><a href=# title=T>L</a><a href=# title=T></a><a href=#></a><a href=# aria-label=N>L</a>
+link "L" focusable=true
+  StaticText "L"
+StaticText "no"
+link "L" description="T" focusable=true
+  StaticText "L"
+link "T" focusable=true
+link "" focusable=true
+link "N" focusable=true
+  StaticText "L"
+# <a href=#><h2>H</h2><p>P</p></a>
+link "H P" focusable=true
+  heading "H" level=2
+    StaticText "H"
+  paragraph ""
+    StaticText "P"
+# <a name=x>t</a><a tabindex=0>t</a>
+StaticText "t"
+generic "" focusable=true
+  StaticText "t"
+# <button>B</button><button disabled>D</button><button title=T>B</button><button title=T></button><button></button><button aria-label=N>B</button>
+button "B" focusable=true invalid="false"
+  StaticText "B"
+button "D" disabled=true invalid="false"
+  StaticText "D"
+button "B" description="T" focusable=true invalid="false"
+  StaticText "B"
+button "T" focusable=true invalid="false"
+button "" focusable=true invalid="false"
+button "N" focusable=true invalid="false"
+  StaticText "B"
+# <button><b>a</b><i>b</i></button><button><div>a</div><div>b</div></button><button>a<br>b</button>
+button "ab" focusable=true invalid="false"
+  StaticText "a"
+  StaticText "b"
+button "a b" focusable=true invalid="false"
+  StaticText "a"
+  StaticText "b"
+button "a b" focusable=true invalid="false"
+  StaticText "a"
+  LineBreak "\n"
+  StaticText "b"
+# <button aria-pressed=true>a</button><button aria-pressed=false>b</button><button aria-pressed=mixed>c</button><button aria-pressed>d</button><button aria-expanded=true>e</button><button aria-expanded=false>f</button><button aria-expanded=x>g</button>
+button "a" focusable=true invalid="false" pressed="true"
+  StaticText "a"
+button "b" focusable=true invalid="false" pressed="false"
+  StaticText "b"
+button "c" focusable=true invalid="false" pressed="mixed"
+  StaticText "c"
+button "d" focusable=true invalid="false"
+  StaticText "d"
+button "e" expanded=true focusable=true invalid="false"
+  StaticText "e"
+button "f" expanded=false focusable=true invalid="false"
+  StaticText "f"
+button "g" expanded=true focusable=true invalid="false"
+  StaticText "g"
+# <button aria-haspopup=true>a</button><button aria-haspopup=menu>b</button><button aria-haspopup=dialog>c</button><button aria-haspopup=false>d</button>
+button "a" focusable=true hasPopup="menu" invalid="false"
+  StaticText "a"
+button "b" focusable=true hasPopup="menu" invalid="false"
+  StaticText "b"
+button "c" focusable=true hasPopup="dialog" invalid="false"
+  StaticText "c"
+button "d" focusable=true invalid="false"
+  StaticText "d"
+# <button aria-disabled=true>a</button><a href=# aria-disabled=true>b</a>
+button "a" disabled=true focusable=true invalid="false"
+  StaticText "a"
+link "b" disabled=true focusable=true
+  StaticText "b"
+# <details><summary>S</summary>hidden</details>
+group ""
+  DisclosureTriangle "S" expanded=false focusable=true
+    StaticText "S"
+# <details open><summary>S</summary>shown <b>x</b></details>
+group ""
+  DisclosureTriangle "S" expanded=true focusable=true
+    StaticText "S"
+  StaticText "shown "
+  StaticText "x"
+# <details open>no summary</details>
+group ""
+  DisclosureTriangle "詳細" focusable=true
+    StaticText "詳細"
+  StaticText "no summary"
+# <summary>alone</summary>
+generic "" description="alone"
+  StaticText "alone"
+# <button popovertarget=p>o</button><div popover id=p>P</div>
+button "o" expanded=false focusable=true invalid="false"
+  StaticText "o"
+# <dialog open>D <button>x</button></dialog><dialog>closed</dialog>
+dialog "" focusable=true modal=false
+  StaticText "D "
+  button "x" focusable=true invalid="false"
+    StaticText "x"
+# <dialog open aria-label=N aria-modal=true>D</dialog>
+dialog "N" focusable=true modal=true
+  StaticText "D"
+# <input type=text>
+textbox "" focusable=true invalid="false" multiline=false readonly=false required=false
+# <label>N <input type=text value=5></label>
+LabelText ""
+  StaticText "N "
+  textbox "N" value="5" focusable=true invalid="false" multiline=false readonly=false required=false
+    StaticText "5"
+# <input type=text title=T placeholder=P disabled>
+textbox "T" disabled=true invalid="false" multiline=false readonly=false required=false
+# <input type=search>
+searchbox "" focusable=true invalid="false"
+# <label>N <input type=search value=5></label>
+LabelText ""
+  StaticText "N "
+  searchbox "N" value="5" focusable=true invalid="false"
+    StaticText "5"
+# <input type=search title=T placeholder=P disabled>
+searchbox "T" disabled=true invalid="false"
+# <input type=url>
+textbox "" focusable=true invalid="false" multiline=false readonly=false required=false
+# <label>N <input type=url value=5></label>
+LabelText ""
+  StaticText "N "
+  textbox "N" value="5" focusable=true invalid="true" multiline=false readonly=false required=false
+    StaticText "5"
+# <input type=url title=T placeholder=P disabled>
+textbox "T" disabled=true invalid="false" multiline=false readonly=false required=false
+# <input type=email>
+textbox "" focusable=true invalid="false" multiline=false readonly=false required=false
+# <label>N <input type=email value=5></label>
+LabelText ""
+  StaticText "N "
+  textbox "N" value="5" focusable=true invalid="true" multiline=false readonly=false required=false
+    StaticText "5"
+# <input type=email title=T placeholder=P disabled>
+textbox "T" disabled=true invalid="false" multiline=false readonly=false required=false
+# <input type=tel>
+textbox "" focusable=true invalid="false" multiline=false readonly=false required=false
+# <label>N <input type=tel value=5></label>
+LabelText ""
+  StaticText "N "
+  textbox "N" value="5" focusable=true invalid="false" multiline=false readonly=false required=false
+    StaticText "5"
+# <input type=tel title=T placeholder=P disabled>
+textbox "T" disabled=true invalid="false" multiline=false readonly=false required=false
+# <input type=number>
+spinbutton "" focusable=true invalid="false" required=false valuemax=0 valuemin=0 valuetext=""
+# <label>N <input type=number value=5></label>
+LabelText ""
+  StaticText "N "
+  spinbutton "N" value=5 focusable=true invalid="false" required=false valuemax=0 valuemin=0 valuetext="5"
+    StaticText "5"
+# <input type=number title=T placeholder=P disabled>
+spinbutton "T" disabled=true invalid="false" required=false valuemax=0 valuemin=0 valuetext=""
+# <input type=password>
+textbox "" focusable=true invalid="false" multiline=false readonly=false required=false
+# <label>N <input type=password value=5></label>
+LabelText ""
+  StaticText "N "
+  textbox "N" value="•" focusable=true invalid="false" multiline=false readonly=false required=false
+    StaticText "•"
+# <input type=password title=T placeholder=P disabled>
+textbox "T" disabled=true invalid="false" multiline=false readonly=false required=false
+# <input type=date>
+Date "" focusable=true invalid="false"
+  spinbutton "年" value=0 focusable=true required=false valuemax=275760 valuemin=1 valuetext=""
+    StaticText " 年 "
+  StaticText "/"
+  spinbutton "月" value=0 focusable=true required=false valuemax=12 valuemin=1 valuetext=""
+    StaticText "月"
+  StaticText "/"
+  spinbutton "日" value=0 focusable=true required=false valuemax=31 valuemin=1 valuetext=""
+    StaticText "日"
+  button "日付選択ツールを表示" focusable=true hasPopup="menu"
+# <label>N <input type=date value=5></label>
+LabelText ""
+  StaticText "N "
+  Date "N" focusable=true invalid="false"
+    spinbutton "年 年" value=0 focusable=true required=false valuemax=275760 valuemin=1 valuetext=""
+      StaticText " 年 "
+    StaticText "/"
+    spinbutton "月 月" value=0 focusable=true required=false valuemax=12 valuemin=1 valuetext=""
+      StaticText "月"
+    StaticText "/"
+    spinbutton "日 日" value=0 focusable=true required=false valuemax=31 valuemin=1 valuetext=""
+      StaticText "日"
+    button "日付選択ツールを表示 日付選択ツールを表示" focusable=true hasPopup="menu"
+# <input type=date title=T placeholder=P disabled>
+Date "T" disabled=true invalid="false"
+  spinbutton "年 年" value=0 disabled=true required=false valuemax=275760 valuemin=1 valuetext=""
+    StaticText " 年 "
+  StaticText "/"
+  spinbutton "月 月" value=0 disabled=true required=false valuemax=12 valuemin=1 valuetext=""
+    StaticText "月"
+  StaticText "/"
+  spinbutton "日 日" value=0 disabled=true required=false valuemax=31 valuemin=1 valuetext=""
+    StaticText "日"
+# <input type=time>
+InputTime "" focusable=true invalid="false"
+  spinbutton "時間" value=0 focusable=true required=false valuemax=23 valuemin=0 valuetext=""
+    StaticText "--"
+  StaticText ":"
+  spinbutton "分" value=0 focusable=true required=false valuemax=59 valuemin=0 valuetext=""
+    StaticText "--"
+  button "時間選択ツールを表示します" focusable=true hasPopup="menu"
+# <label>N <input type=time value=5></label>
+LabelText ""
+  StaticText "N "
+  InputTime "N" focusable=true invalid="false"
+    spinbutton "時間 時間" value=0 focusable=true required=false valuemax=23 valuemin=0 valuetext=""
+      StaticText "--"
+    StaticText ":"
+    spinbutton "分 分" value=0 focusable=true required=false valuemax=59 valuemin=0 valuetext=""
+      StaticText "--"
+    button "時間選択ツールを表示します 時間選択ツールを表示します" focusable=true hasPopup="menu"
+# <input type=time title=T placeholder=P disabled>
+InputTime "T" disabled=true invalid="false"
+  spinbutton "時間 時間" value=0 disabled=true required=false valuemax=23 valuemin=0 valuetext=""
+    StaticText "--"
+  StaticText ":"
+  spinbutton "分 分" value=0 disabled=true required=false valuemax=59 valuemin=0 valuetext=""
+    StaticText "--"
+# <input type=color>
+ColorWell "" value="#000000" focusable=true invalid="false"
+# <label>N <input type=color value=5></label>
+LabelText ""
+  StaticText "N "
+  ColorWell "N" value="#000000" focusable=true invalid="false"
+# <input type=color title=T placeholder=P disabled>
+ColorWell "T" value="#000000" disabled=true invalid="false"
+# <input type=file>
+button "ファイルを選択" value="選択されていません" focusable=true invalid="false"
+# <label>N <input type=file value=5></label>
+LabelText ""
+  StaticText "N "
+  button "N" value="選択されていません" focusable=true invalid="false"
+# <input type=file title=T placeholder=P disabled>
+button "ファイルを選択" description="T" value="選択されていません" disabled=true invalid="false"
+# <input type=range>
+slider "" value=50 focusable=true invalid="false" orientation="horizontal" valuemax=100 valuemin=0 valuetext="50"
+# <label>N <input type=range value=5></label>
+LabelText ""
+  StaticText "N "
+  slider "N" value=5 focusable=true invalid="false" orientation="horizontal" valuemax=100 valuemin=0 valuetext="5"
+# <input type=range title=T placeholder=P disabled>
+slider "T" value=50 disabled=true invalid="false" orientation="horizontal" valuemax=100 valuemin=0 valuetext="50"
+# <input type=checkbox>
+checkbox "" checked="false" focusable=true invalid="false"
+# <label>N <input type=checkbox value=5></label>
+checkbox "N" checked="false" focusable=true invalid="false"
+# <input type=checkbox title=T placeholder=P disabled>
+checkbox "T" checked="false" disabled=true invalid="false"
+# <input type=radio>
+radio "" checked="false" focusable=true invalid="false"
+# <label>N <input type=radio value=5></label>
+radio "N" checked="false" focusable=true invalid="false"
+# <input type=radio title=T placeholder=P disabled>
+radio "T" checked="false" disabled=true invalid="false"
+# <input type=button>
+button "" focusable=true invalid="false"
+# <label>N <input type=button value=5></label>
+LabelText ""
+  StaticText "N "
+  button "N" description="5" focusable=true invalid="false"
+    StaticText "5"
+# <input type=button title=T placeholder=P disabled>
+button "T" disabled=true invalid="false"
+# <input type=submit>
+button "送信" focusable=true invalid="false"
+  StaticText "送信"
+# <label>N <input type=submit value=5></label>
+LabelText ""
+  StaticText "N "
+  button "N" description="5" focusable=true invalid="false"
+    StaticText "5"
+# <input type=submit title=T placeholder=P disabled>
+button "送信" description="T" disabled=true invalid="false"
+  StaticText "送信"
+# <input type=reset>
+button "リセット" focusable=true invalid="false"
+  StaticText "リセット"
+# <label>N <input type=reset value=5></label>
+LabelText ""
+  StaticText "N "
+  button "N" description="5" focusable=true invalid="false"
+    StaticText "5"
+# <input type=reset title=T placeholder=P disabled>
+button "リセット" description="T" disabled=true invalid="false"
+  StaticText "リセット"
+# <input type=image>
+button "送信" focusable=true invalid="false"
+  image ""
+  StaticText "送信"
+# <label>N <input type=image value=5></label>
+LabelText ""
+  StaticText "N "
+  button "N" focusable=true invalid="false"
+    image ""
+    StaticText "5"
+# <input type=image title=T placeholder=P disabled>
+button "T" disabled=true invalid="false"
+  image ""
+  StaticText "T"
+# <input type=hidden>
+# <label>N <input type=hidden value=5></label>
+LabelText ""
+  StaticText "N"
+# <input type=hidden title=T placeholder=P disabled>
+# <input type=week>
+DateTime "" focusable=true invalid="false"
+  spinbutton "年" value=0 focusable=true required=false valuemax=275760 valuemin=1 valuetext=""
+    StaticText "----"
+  StaticText "年第"
+  spinbutton "週" value=0 focusable=true required=false valuemax=53 valuemin=1 valuetext=""
+    StaticText "--"
+  StaticText "週"
+  button "週選択ツールを表示します" focusable=true hasPopup="menu"
+# <label>N <input type=week value=5></label>
+LabelText ""
+  StaticText "N "
+  DateTime "N" focusable=true invalid="false"
+    spinbutton "年 年" value=0 focusable=true required=false valuemax=275760 valuemin=1 valuetext=""
+      StaticText "----"
+    StaticText "年第"
+    spinbutton "週 週" value=0 focusable=true required=false valuemax=53 valuemin=1 valuetext=""
+      StaticText "--"
+    StaticText "週"
+    button "週選択ツールを表示します 週選択ツールを表示します" focusable=true hasPopup="menu"
+# <input type=week title=T placeholder=P disabled>
+DateTime "T" disabled=true invalid="false"
+  spinbutton "年 年" value=0 disabled=true required=false valuemax=275760 valuemin=1 valuetext=""
+    StaticText "----"
+  StaticText "年第"
+  spinbutton "週 週" value=0 disabled=true required=false valuemax=53 valuemin=1 valuetext=""
+    StaticText "--"
+  StaticText "週"
+# <input type=month>
+DateTime "" focusable=true invalid="false"
+  spinbutton "年" value=0 focusable=true required=false valuemax=275760 valuemin=1 valuetext=""
+    StaticText "----"
+  StaticText "年"
+  spinbutton "月" value=0 focusable=true required=false valuemax=12 valuemin=1 valuetext=""
+    StaticText "--"
+  StaticText "月"
+  button "月選択ツールを表示します" focusable=true hasPopup="menu"
+# <label>N <input type=month value=5></label>
+LabelText ""
+  StaticText "N "
+  DateTime "N" focusable=true invalid="false"
+    spinbutton "年 年" value=0 focusable=true required=false valuemax=275760 valuemin=1 valuetext=""
+      StaticText "----"
+    StaticText "年"
+    spinbutton "月 月" value=0 focusable=true required=false valuemax=12 valuemin=1 valuetext=""
+      StaticText "--"
+    StaticText "月"
+    button "月選択ツールを表示します 月選択ツールを表示します" focusable=true hasPopup="menu"
+# <input type=month title=T placeholder=P disabled>
+DateTime "T" disabled=true invalid="false"
+  spinbutton "年 年" value=0 disabled=true required=false valuemax=275760 valuemin=1 valuetext=""
+    StaticText "----"
+  StaticText "年"
+  spinbutton "月 月" value=0 disabled=true required=false valuemax=12 valuemin=1 valuetext=""
+    StaticText "--"
+  StaticText "月"
+# <input type=datetime-local>
+DateTime "" focusable=true invalid="false"
+  spinbutton "年" value=0 focusable=true required=false valuemax=275760 valuemin=1 valuetext=""
+    StaticText " 年 "
+  StaticText "/"
+  spinbutton "月" value=0 focusable=true required=false valuemax=12 valuemin=1 valuetext=""
+    StaticText "月"
+  StaticText "/"
+  spinbutton "日" value=0 focusable=true required=false valuemax=31 valuemin=1 valuetext=""
+    StaticText "日"
+  StaticText " "
+  spinbutton "時間" value=0 focusable=true required=false valuemax=23 valuemin=0 valuetext=""
+    StaticText "--"
+  StaticText ":"
+  spinbutton "分" value=0 focusable=true required=false valuemax=59 valuemin=0 valuetext=""
+    StaticText "--"
+  button "ローカル日時選択ツールを表示します" focusable=true hasPopup="menu"
+# <label>N <input type=datetime-local value=5></label>
+LabelText ""
+  StaticText "N "
+  DateTime "N" focusable=true invalid="false"
+    spinbutton "年 年" value=0 focusable=true required=false valuemax=275760 valuemin=1 valuetext=""
+      StaticText " 年 "
+    StaticText "/"
+    spinbutton "月 月" value=0 focusable=true required=false valuemax=12 valuemin=1 valuetext=""
+      StaticText "月"
+    StaticText "/"
+    spinbutton "日 日" value=0 focusable=true required=false valuemax=31 valuemin=1 valuetext=""
+      StaticText "日"
+    StaticText " "
+    spinbutton "時間 時間" value=0 focusable=true required=false valuemax=23 valuemin=0 valuetext=""
+      StaticText "--"
+    StaticText ":"
+    spinbutton "分 分" value=0 focusable=true required=false valuemax=59 valuemin=0 valuetext=""
+      StaticText "--"
+    button "ローカル日時選択ツールを表示します ローカル日時選択ツールを表示します" focusable=true hasPopup="menu"
+# <input type=datetime-local title=T placeholder=P disabled>
+DateTime "T" disabled=true invalid="false"
+  spinbutton "年 年" value=0 disabled=true required=false valuemax=275760 valuemin=1 valuetext=""
+    StaticText " 年 "
+  StaticText "/"
+  spinbutton "月 月" value=0 disabled=true required=false valuemax=12 valuemin=1 valuetext=""
+    StaticText "月"
+  StaticText "/"
+  spinbutton "日 日" value=0 disabled=true required=false valuemax=31 valuemin=1 valuetext=""
+    StaticText "日"
+  StaticText " "
+  spinbutton "時間 時間" value=0 disabled=true required=false valuemax=23 valuemin=0 valuetext=""
+    StaticText "--"
+  StaticText ":"
+  spinbutton "分 分" value=0 disabled=true required=false valuemax=59 valuemin=0 valuetext=""
+    StaticText "--"
+# <input value="ab cd"><input value=x readonly><input value=x required><input required>
+textbox "" value="ab cd" focusable=true invalid="false" multiline=false readonly=false required=false
+  StaticText "ab cd"
+textbox "" value="x" focusable=true invalid="false" multiline=false readonly=true required=false
+  StaticText "x"
+textbox "" value="x" focusable=true invalid="false" multiline=false readonly=false required=true
+  StaticText "x"
+textbox "" focusable=true invalid="false" multiline=false readonly=false required=true
+# <input placeholder=P><input placeholder=P value=v><input placeholder=P title=T><input aria-placeholder=P>
+textbox "P" focusable=true invalid="false" multiline=false readonly=false required=false
+textbox "P" value="v" focusable=true invalid="false" multiline=false readonly=false required=false
+  StaticText "v"
+textbox "T" focusable=true invalid="false" multiline=false readonly=false required=false
+textbox "P" focusable=true invalid="false" multiline=false readonly=false required=false
+# <input type=password value="a😀b"><input type=password value="">
+textbox "" value="••••" focusable=true invalid="false" multiline=false readonly=false required=false
+  StaticText "•••"
+textbox "" focusable=true invalid="false" multiline=false readonly=false required=false
+# <input aria-invalid=true><input aria-invalid=false><input aria-invalid=spelling><input aria-invalid><input type=email value=bad><input type=number min=5 value=2>
+textbox "" focusable=true invalid="true" multiline=false readonly=false required=false
+textbox "" focusable=true invalid="false" multiline=false readonly=false required=false
+textbox "" focusable=true invalid="true" multiline=false readonly=false required=false
+textbox "" focusable=true invalid="false" multiline=false readonly=false required=false
+textbox "" value="bad" focusable=true invalid="true" multiline=false readonly=false required=false
+  StaticText "bad"
+spinbutton "" value=2 focusable=true invalid="true" required=false valuemax=0 valuemin=5 valuetext="2"
+  StaticText "2"
+# <input type=checkbox checked><input type=checkbox aria-checked=true><input type=radio checked name=a><input type=radio name=a>
+checkbox "" checked="true" focusable=true invalid="false"
+checkbox "" checked="false" focusable=true invalid="false"
+radio "" checked="true" focusable=true invalid="false"
+radio "" checked="false" focusable=true invalid="false"
+# <input type=checkbox id=c><script>c.indeterminate = true</script>
+checkbox "" checked="mixed" focusable=true invalid="false"
+# <input type=range min=1 max=9 value=4 step=1><input type=range aria-valuetext="four" value=4><input type=range style="writing-mode:vertical-lr" value=3>
+slider "" value=4 focusable=true invalid="false" orientation="horizontal" valuemax=9 valuemin=1 valuetext="4"
+slider "" value=4 focusable=true invalid="false" orientation="horizontal" valuemax=100 valuemin=0 valuetext="4"
+slider "" value=3 focusable=true invalid="false" orientation="vertical" valuemax=100 valuemin=0 valuetext="3"
+# <input type=number min=1 max=9 value=4><input type=number aria-valuetext=four value=4>
+spinbutton "" value=4 focusable=true invalid="false" required=false valuemax=9 valuemin=1 valuetext="4"
+  StaticText "4"
+spinbutton "" value=4 focusable=true invalid="false" required=false valuemax=0 valuemin=0 valuetext="4"
+  StaticText "4"
+# <input type=submit value=Send><input type=reset value=R><input type=button value=""><input type=image src=x alt=I><input type=image src=x title=T><input type=image src=x value=V>
+button "Send" focusable=true invalid="false"
+  StaticText "Send"
+button "R" focusable=true invalid="false"
+  StaticText "R"
+button "" focusable=true invalid="false"
+button "I" focusable=true invalid="false"
+  image ""
+  StaticText "I"
+button "T" focusable=true invalid="false"
+  image ""
+  StaticText "T"
+button "V" focusable=true invalid="false"
+  image ""
+  StaticText "V"
+# <input list=l value=v><datalist id=l><option>a</datalist>
+combobox "" value="v" autocomplete="list" focusable=true hasPopup="listbox" invalid="false" required=false
+  StaticText "v"
+# <textarea>one\ntwo</textarea><textarea placeholder=P></textarea><textarea readonly required>r</textarea><textarea aria-label=N disabled>d</textarea>
+textbox "" value="one\ntwo" focusable=true invalid="false" multiline=true readonly=false required=false
+  StaticText "one"
+  LineBreak "\n"
+  StaticText "two"
+textbox "P" focusable=true invalid="false" multiline=true readonly=false required=false
+textbox "" value="r" focusable=true invalid="false" multiline=true readonly=true required=true
+  StaticText "r"
+textbox "N" value="d" disabled=true invalid="false" multiline=true readonly=false required=false
+  StaticText "d"
+# <select><option>a<option selected>b<option disabled>c</select>
+combobox "" value="b" expanded=false focusable=true hasPopup="menu" invalid="false"
+  MenuListPopup ""
+    option "a" focusable=true selected=false
+    option "b" focusable=true selected=true
+    option "c" disabled=true
+# <select aria-label=S><optgroup label=G><option value=1>a</optgroup><optgroup label=H disabled><option>b</optgroup></select>
+combobox "S" value="a" expanded=false focusable=true hasPopup="menu" invalid="false"
+  MenuListPopup ""
+    group "G"
+      option "a" focusable=true selected=true
+    group "H"
+      option "b" disabled=true
+# <select multiple><option selected>a<option>b</select><select size=3><option>a<option selected>b</select>
+listbox "" activedescendant=1 focusable=true invalid="false" multiselectable=true orientation="vertical" required=false
+  option "a" focusable=true selected=true
+  option "b" focusable=true selected=false
+listbox "" activedescendant=1 focusable=true invalid="false" multiselectable=false orientation="vertical" required=false
+  option "a" focusable=true selected=false
+  option "b" focusable=true selected=true
+# <select disabled><option>a</select><select required><option value="">pick</select><select></select>
+combobox "" value="a" disabled=true expanded=false hasPopup="menu" invalid="false"
+  MenuListPopup ""
+    option "a" disabled=true focusable=true
+combobox "" value="pick" expanded=false focusable=true hasPopup="menu" invalid="true"
+  MenuListPopup ""
+    option "pick" focusable=true selected=true
+combobox "" expanded=false focusable=true hasPopup="menu" invalid="false"
+  MenuListPopup ""
+# <select title=T><option label=L>a</select>
+combobox "T" value="L" expanded=false focusable=true hasPopup="menu" invalid="false"
+  MenuListPopup ""
+    option "L" focusable=true selected=true
+# <fieldset><legend>Leg</legend><input></fieldset><fieldset disabled><input><button>b</button></fieldset>
+group "Leg" invalid="false"
+  Legend ""
+    StaticText "Leg"
+  textbox "" focusable=true invalid="false" multiline=false readonly=false required=false
+group "" invalid="false"
+  textbox "" disabled=true invalid="false" multiline=false readonly=false required=false
+  button "b" disabled=true invalid="false"
+    StaticText "b"
+# <fieldset aria-label=F><legend>Leg</legend>x</fieldset><fieldset title=T>x</fieldset>
+group "F" invalid="false"
+  Legend ""
+    StaticText "Leg"
+  StaticText "x"
+group "T" invalid="false"
+  StaticText "x"
+# <div contenteditable>ed <b>it</b></div><div contenteditable aria-label=E><p>p</p></div><span contenteditable=plaintext-only>s</span>
+generic "" value="ed it" focusable=true
+  StaticText "ed "
+  StaticText "it"
+generic "E" value="p" focusable=true
+  paragraph ""
+    StaticText "p"
+generic "" value="s" focusable=true
+  StaticText "s"
+# <div contenteditable role=textbox>v</div><div role=textbox tabindex=0 aria-multiline=true>w</div><div role=textbox aria-label=N contenteditable>v</div>
+textbox "" value="v" focusable=true multiline=true readonly=false required=false
+  StaticText "v"
+textbox "" value="w" focusable=true multiline=true readonly=false required=false
+  StaticText "w"
+textbox "N" value="v" focusable=true multiline=true readonly=false required=false
+  StaticText "v"
+# <label for=i>Lab</label><input id=i>
+LabelText ""
+  StaticText "Lab"
+textbox "Lab" focusable=true invalid="false" multiline=false readonly=false required=false
+# <label for=i>One</label><label for=i>Two</label><input id=i>
+LabelText ""
+  StaticText "One"
+LabelText ""
+  StaticText "Two"
+textbox "One Two" focusable=true invalid="false" multiline=false readonly=false required=false
+# <label>pre <input value=v> post</label>
+LabelText ""
+  StaticText "pre "
+  textbox "pre post" value="v" focusable=true invalid="false" multiline=false readonly=false required=false
+    StaticText "v"
+  StaticText " post"
+# <label><input type=checkbox> Accept <a href=#>terms</a></label>
+LabelText ""
+  checkbox "Accept terms" checked="false" focusable=true invalid="false"
+  StaticText " Accept "
+  link "terms" focusable=true
+    StaticText "terms"
+# <label for=none>x</label><label>y</label>
+LabelText ""
+  StaticText "x"
+LabelText ""
+  StaticText "y"
+# <label for=b>Lab</label><button id=b>B</button>
+LabelText ""
+  StaticText "Lab"
+button "Lab" focusable=true invalid="false"
+  StaticText "B"
+# <label>Flash <input type=checkbox></label><label for=k>screen <input value=3> times</label><input id=k type=checkbox>
+checkbox "Flash" checked="false" focusable=true invalid="false"
+LabelText ""
+  StaticText "screen "
+  textbox "" value="3" focusable=true invalid="false" multiline=false readonly=false required=false
+    StaticText "3"
+  StaticText " times"
+checkbox "screen 3 times" checked="false" focusable=true invalid="false"
+# <label for=s>S</label><select id=s><option>a</select>
+LabelText ""
+  StaticText "S"
+combobox "S" value="a" expanded=false focusable=true hasPopup="menu" invalid="false"
+  MenuListPopup ""
+    option "a" focusable=true selected=true
+# <label for=r>vol <input type=range value=7 aria-label=in></label><input id=r>
+LabelText ""
+  StaticText "vol "
+  slider "in" value=7 focusable=true invalid="false" orientation="horizontal" valuemax=100 valuemin=0 valuetext="7"
+textbox "vol 7" focusable=true invalid="false" multiline=false readonly=false required=false
+# <label for=m>M</label><meter id=m value=.5></meter><label for=p>P</label><progress id=p value=.5></progress><label for=o>O</label><output id=o>5</output>
+LabelText ""
+  StaticText "M"
+meter "M" value=0.5 valuemax=1 valuemin=0 valuetext=""
+LabelText ""
+  StaticText "P"
+progressbar "P" value=0.5 valuemax=1 valuemin=0 valuetext=""
+LabelText ""
+  StaticText "O"
+status "O" invalid="false" live="polite"
+  StaticText "5"
+# <input type=checkbox required><input type=radio required name=z><textarea required></textarea><select required><option value="">a</select>
+checkbox "" checked="false" focusable=true invalid="true"
+radio "" checked="false" focusable=true invalid="true"
+textbox "" focusable=true invalid="false" multiline=true readonly=false required=true
+combobox "" value="a" expanded=false focusable=true hasPopup="menu" invalid="true"
+  MenuListPopup ""
+    option "a" focusable=true selected=true
+# <label title=LT for=t></label><input id=t>
+LabelText "LT"
+textbox "LT" focusable=true invalid="false" multiline=false readonly=false required=false
+# <label aria-label=over for=u>x</label><input id=u>
+LabelText "over"
+  StaticText "x"
+textbox "over" focusable=true invalid="false" multiline=false readonly=false required=false
+# <label for=v>Lab</label><input id=v title=T aria-describedby=d><p id=d>Desc</p>
+LabelText ""
+  StaticText "Lab"
+textbox "Lab" description="Desc" focusable=true invalid="false" multiline=false readonly=false required=false
+paragraph ""
+  StaticText "Desc"
+# <div role=alert>x <b>y</b></div><div role=alert aria-label=N tabindex=0>x</div>
+alert "" live="assertive"
+  StaticText "x "
+  StaticText "y"
+alert "N" focusable=true live="assertive"
+  StaticText "x"
+# <div role=alertdialog>x <b>y</b></div><div role=alertdialog aria-label=N tabindex=0>x</div>
+alertdialog "" modal=false
+  StaticText "x "
+  StaticText "y"
+alertdialog "N" focusable=true modal=false
+  StaticText "x"
+# <div role=application>x <b>y</b></div><div role=application aria-label=N tabindex=0>x</div>
+application ""
+  StaticText "x "
+  StaticText "y"
+application "N" focusable=true
+  StaticText "x"
+# <div role=article>x <b>y</b></div><div role=article aria-label=N tabindex=0>x</div>
+article ""
+  StaticText "x "
+  StaticText "y"
+article "N" focusable=true
+  StaticText "x"
+# <div role=banner>x <b>y</b></div><div role=banner aria-label=N tabindex=0>x</div>
+banner ""
+  StaticText "x "
+  StaticText "y"
+banner "N" focusable=true
+  StaticText "x"
+# <div role=blockquote>x <b>y</b></div><div role=blockquote aria-label=N tabindex=0>x</div>
+blockquote ""
+  StaticText "x "
+  StaticText "y"
+blockquote "N" focusable=true
+  StaticText "x"
+# <div role=button>x <b>y</b></div><div role=button aria-label=N tabindex=0>x</div>
+button "x y"
+  StaticText "x "
+  StaticText "y"
+button "N" focusable=true
+  StaticText "x"
+# <div role=caption>x <b>y</b></div><div role=caption aria-label=N tabindex=0>x</div>
+caption ""
+  StaticText "x "
+  StaticText "y"
+caption "N" focusable=true
+  StaticText "x"
+# <div role=cell>x <b>y</b></div><div role=cell aria-label=N tabindex=0>x</div>
+cell "x y"
+  StaticText "x "
+  StaticText "y"
+cell "N" focusable=true
+  StaticText "x"
+# <div role=checkbox>x <b>y</b></div><div role=checkbox aria-label=N tabindex=0>x</div>
+checkbox "x y" checked="false"
+  StaticText "x "
+  StaticText "y"
+checkbox "N" checked="false" focusable=true
+  StaticText "x"
+# <div role=code>x <b>y</b></div><div role=code aria-label=N tabindex=0>x</div>
+code ""
+  StaticText "x "
+  StaticText "y"
+code "N" focusable=true
+  StaticText "x"
+# <div role=columnheader>x <b>y</b></div><div role=columnheader aria-label=N tabindex=0>x</div>
+columnheader "x y" readonly=false required=false
+  StaticText "x "
+  StaticText "y"
+columnheader "N" focusable=true readonly=false required=false
+  StaticText "x"
+# <div role=combobox>x <b>y</b></div><div role=combobox aria-label=N tabindex=0>x</div>
+combobox "" hasPopup="listbox" required=false
+  StaticText "x "
+  StaticText "y"
+combobox "N" value="x" focusable=true hasPopup="listbox" required=false
+  StaticText "x"
+# <div role=comment>x <b>y</b></div><div role=comment aria-label=N tabindex=0>x</div>
+comment "" level=1
+  StaticText "x "
+  StaticText "y"
+comment "N" focusable=true level=1
+  StaticText "x"
+# <div role=complementary>x <b>y</b></div><div role=complementary aria-label=N tabindex=0>x</div>
+complementary ""
+  StaticText "x "
+  StaticText "y"
+complementary "N" focusable=true
+  StaticText "x"
+# <div role=contentinfo>x <b>y</b></div><div role=contentinfo aria-label=N tabindex=0>x</div>
+contentinfo ""
+  StaticText "x "
+  StaticText "y"
+contentinfo "N" focusable=true
+  StaticText "x"
+# <div role=definition>x <b>y</b></div><div role=definition aria-label=N tabindex=0>x</div>
+definition ""
+  StaticText "x "
+  StaticText "y"
+definition "N" focusable=true
+  StaticText "x"
+# <div role=deletion>x <b>y</b></div><div role=deletion aria-label=N tabindex=0>x</div>
+deletion ""
+  StaticText "x "
+  StaticText "y"
+deletion "N" focusable=true
+  StaticText "x"
+# <div role=dialog>x <b>y</b></div><div role=dialog aria-label=N tabindex=0>x</div>
+dialog "" modal=false
+  StaticText "x "
+  StaticText "y"
+dialog "N" focusable=true modal=false
+  StaticText "x"
+# <div role=directory>x <b>y</b></div><div role=directory aria-label=N tabindex=0>x</div>
+list ""
+  StaticText "x "
+  StaticText "y"
+list "N" focusable=true
+  StaticText "x"
+# <div role=document>x <b>y</b></div><div role=document aria-label=N tabindex=0>x</div>
+document ""
+  StaticText "x "
+  StaticText "y"
+document "N" focusable=true
+  StaticText "x"
+# <div role=emphasis>x <b>y</b></div><div role=emphasis aria-label=N tabindex=0>x</div>
+emphasis ""
+  StaticText "x "
+  StaticText "y"
+emphasis "N" focusable=true
+  StaticText "x"
+# <div role=feed>x <b>y</b></div><div role=feed aria-label=N tabindex=0>x</div>
+feed ""
+  StaticText "x "
+  StaticText "y"
+feed "N" focusable=true
+  StaticText "x"
+# <div role=figure>x <b>y</b></div><div role=figure aria-label=N tabindex=0>x</div>
+figure ""
+  StaticText "x "
+  StaticText "y"
+figure "N" focusable=true
+  StaticText "x"
+# <div role=form>x <b>y</b></div><div role=form aria-label=N tabindex=0>x</div>
+StaticText "x "
+StaticText "y"
+form "N" focusable=true
+  StaticText "x"
+# <div role=generic>x <b>y</b></div><div role=generic aria-label=N tabindex=0>x</div>
+StaticText "x "
+StaticText "y"
+generic "N" focusable=true
+  StaticText "x"
+# <div role=grid>x <b>y</b></div><div role=grid aria-label=N tabindex=0>x</div>
+grid "" multiselectable=false readonly=false
+  StaticText "x "
+  StaticText "y"
+grid "N" focusable=true multiselectable=false readonly=false
+  StaticText "x"
+# <div role=gridcell>x <b>y</b></div><div role=gridcell aria-label=N tabindex=0>x</div>
+gridcell "x y" readonly=false required=false
+  StaticText "x "
+  StaticText "y"
+gridcell "N" focusable=true readonly=false required=false
+  StaticText "x"
+# <div role=group>x <b>y</b></div><div role=group aria-label=N tabindex=0>x</div>
+group ""
+  StaticText "x "
+  StaticText "y"
+group "N" focusable=true
+  StaticText "x"
+# <div role=heading>x <b>y</b></div><div role=heading aria-label=N tabindex=0>x</div>
+heading "x y" level=2
+  StaticText "x "
+  StaticText "y"
+heading "N" focusable=true level=2
+  StaticText "x"
+# <div role=image>x <b>y</b></div><div role=image aria-label=N tabindex=0>x</div>
+image ""
+  StaticText "x "
+  StaticText "y"
+image "N" focusable=true
+  StaticText "x"
+# <div role=img>x <b>y</b></div><div role=img aria-label=N tabindex=0>x</div>
+image ""
+  StaticText "x "
+  StaticText "y"
+image "N" focusable=true
+  StaticText "x"
+# <div role=insertion>x <b>y</b></div><div role=insertion aria-label=N tabindex=0>x</div>
+insertion ""
+  StaticText "x "
+  StaticText "y"
+insertion "N" focusable=true
+  StaticText "x"
+# <div role=link>x <b>y</b></div><div role=link aria-label=N tabindex=0>x</div>
+link "x y"
+  StaticText "x "
+  StaticText "y"
+link "N" focusable=true
+  StaticText "x"
+# <div role=list>x <b>y</b></div><div role=list aria-label=N tabindex=0>x</div>
+list ""
+  StaticText "x "
+  StaticText "y"
+list "N" focusable=true
+  StaticText "x"
+# <div role=listbox>x <b>y</b></div><div role=listbox aria-label=N tabindex=0>x</div>
+listbox "" multiselectable=false orientation="vertical" required=false
+  StaticText "x "
+  StaticText "y"
+listbox "N" focusable=true multiselectable=false orientation="vertical" required=false
+  StaticText "x"
+# <div role=listitem>x <b>y</b></div><div role=listitem aria-label=N tabindex=0>x</div>
+StaticText "x "
+StaticText "y"
+generic "N" focusable=true
+  StaticText "x"
+# <div role=log>x <b>y</b></div><div role=log aria-label=N tabindex=0>x</div>
+log "" live="polite"
+  StaticText "x "
+  StaticText "y"
+log "N" focusable=true live="polite"
+  StaticText "x"
+# <div role=main>x <b>y</b></div><div role=main aria-label=N tabindex=0>x</div>
+main ""
+  StaticText "x "
+  StaticText "y"
+main "N" focusable=true
+  StaticText "x"
+# <div role=mark>x <b>y</b></div><div role=mark aria-label=N tabindex=0>x</div>
+mark ""
+  StaticText "x "
+  StaticText "y"
+mark "N" focusable=true
+  StaticText "x"
+# <div role=marquee>x <b>y</b></div><div role=marquee aria-label=N tabindex=0>x</div>
+marquee ""
+  StaticText "x "
+  StaticText "y"
+marquee "N" focusable=true
+  StaticText "x"
+# <div role=math>x <b>y</b></div><div role=math aria-label=N tabindex=0>x</div>
+math "x y"
+  StaticText "x "
+  StaticText "y"
+math "N" focusable=true
+  StaticText "x"
+# <div role=menu>x <b>y</b></div><div role=menu aria-label=N tabindex=0>x</div>
+menu "" orientation="vertical"
+  StaticText "x "
+  StaticText "y"
+menu "N" focusable=true orientation="vertical"
+  StaticText "x"
+# <div role=menubar>x <b>y</b></div><div role=menubar aria-label=N tabindex=0>x</div>
+menubar "" orientation="horizontal"
+  StaticText "x "
+  StaticText "y"
+menubar "N" focusable=true orientation="horizontal"
+  StaticText "x"
+# <div role=menuitem>x <b>y</b></div><div role=menuitem aria-label=N tabindex=0>x</div>
+menuitem "x y"
+  StaticText "x "
+  StaticText "y"
+menuitem "N" focusable=true
+  StaticText "x"
+# <div role=menuitemcheckbox>x <b>y</b></div><div role=menuitemcheckbox aria-label=N tabindex=0>x</div>
+menuitemcheckbox "x y" checked="false"
+  StaticText "x "
+  StaticText "y"
+menuitemcheckbox "N" checked="false" focusable=true
+  StaticText "x"
+# <div role=menuitemradio>x <b>y</b></div><div role=menuitemradio aria-label=N tabindex=0>x</div>
+menuitemradio "x y" checked="false"
+  StaticText "x "
+  StaticText "y"
+menuitemradio "N" checked="false" focusable=true
+  StaticText "x"
+# <div role=meter>x <b>y</b></div><div role=meter aria-label=N tabindex=0>x</div>
+meter "" value=0 valuemax=100 valuemin=0 valuetext=""
+  StaticText "x "
+  StaticText "y"
+meter "N" value=0 focusable=true valuemax=100 valuemin=0 valuetext=""
+  StaticText "x"
+# <div role=navigation>x <b>y</b></div><div role=navigation aria-label=N tabindex=0>x</div>
+navigation ""
+  StaticText "x "
+  StaticText "y"
+navigation "N" focusable=true
+  StaticText "x"
+# <div role=none>x <b>y</b></div><div role=none aria-label=N tabindex=0>x</div>
+StaticText "x "
+StaticText "y"
+generic "N" focusable=true
+  StaticText "x"
+# <div role=note>x <b>y</b></div><div role=note aria-label=N tabindex=0>x</div>
+note ""
+  StaticText "x "
+  StaticText "y"
+note "N" focusable=true
+  StaticText "x"
+# <div role=option>x <b>y</b></div><div role=option aria-label=N tabindex=0>x</div>
+StaticText "x "
+StaticText "y"
+generic "N" focusable=true
+  StaticText "x"
+# <div role=paragraph>x <b>y</b></div><div role=paragraph aria-label=N tabindex=0>x</div>
+paragraph ""
+  StaticText "x "
+  StaticText "y"
+paragraph "N" focusable=true
+  StaticText "x"
+# <div role=presentation>x <b>y</b></div><div role=presentation aria-label=N tabindex=0>x</div>
+StaticText "x "
+StaticText "y"
+generic "N" focusable=true
+  StaticText "x"
+# <div role=progressbar>x <b>y</b></div><div role=progressbar aria-label=N tabindex=0>x</div>
+progressbar "" valuemax=100 valuemin=0 valuetext=""
+  StaticText "x "
+  StaticText "y"
+progressbar "N" focusable=true valuemax=100 valuemin=0 valuetext=""
+  StaticText "x"
+# <div role=radio>x <b>y</b></div><div role=radio aria-label=N tabindex=0>x</div>
+radio "x y" checked="false"
+  StaticText "x "
+  StaticText "y"
+radio "N" checked="false" focusable=true
+  StaticText "x"
+# <div role=radiogroup>x <b>y</b></div><div role=radiogroup aria-label=N tabindex=0>x</div>
+radiogroup "" required=false
+  StaticText "x "
+  StaticText "y"
+radiogroup "N" focusable=true required=false
+  StaticText "x"
+# <div role=region>x <b>y</b></div><div role=region aria-label=N tabindex=0>x</div>
+StaticText "x "
+StaticText "y"
+region "N" focusable=true
+  StaticText "x"
+# <div role=row>x <b>y</b></div><div role=row aria-label=N tabindex=0>x</div>
+row ""
+  StaticText "x "
+  StaticText "y"
+row "N" focusable=true
+  StaticText "x"
+# <div role=rowgroup>x <b>y</b></div><div role=rowgroup aria-label=N tabindex=0>x</div>
+rowgroup ""
+  StaticText "x "
+  StaticText "y"
+rowgroup "N" focusable=true
+  StaticText "x"
+# <div role=rowheader>x <b>y</b></div><div role=rowheader aria-label=N tabindex=0>x</div>
+rowheader "x y" readonly=false required=false
+  StaticText "x "
+  StaticText "y"
+rowheader "N" focusable=true readonly=false required=false
+  StaticText "x"
+# <div role=scrollbar>x <b>y</b></div><div role=scrollbar aria-label=N tabindex=0>x</div>
+scrollbar "" value=50 orientation="vertical" valuemax=100 valuemin=0 valuetext=""
+  StaticText "x "
+  StaticText "y"
+scrollbar "N" value=50 focusable=true orientation="vertical" valuemax=100 valuemin=0 valuetext=""
+  StaticText "x"
+# <div role=search>x <b>y</b></div><div role=search aria-label=N tabindex=0>x</div>
+search ""
+  StaticText "x "
+  StaticText "y"
+search "N" focusable=true
+  StaticText "x"
+# <div role=searchbox>x <b>y</b></div><div role=searchbox aria-label=N tabindex=0>x</div>
+searchbox "" value="x y"
+  StaticText "x "
+  StaticText "y"
+searchbox "N" value="x" focusable=true
+  StaticText "x"
+# <div role=separator>x <b>y</b></div><div role=separator aria-label=N tabindex=0>x</div>
+separator "" orientation="horizontal"
+  StaticText "x "
+  StaticText "y"
+separator "N" value=50 focusable=true orientation="horizontal" valuemax=100 valuemin=0 valuetext=""
+  StaticText "x"
+# <div role=slider>x <b>y</b></div><div role=slider aria-label=N tabindex=0>x</div>
+slider "" value=50 orientation="horizontal" valuemax=100 valuemin=0 valuetext=""
+  StaticText "x "
+  StaticText "y"
+slider "N" value=50 focusable=true orientation="horizontal" valuemax=100 valuemin=0 valuetext=""
+  StaticText "x"
+# <div role=spinbutton>x <b>y</b></div><div role=spinbutton aria-label=N tabindex=0>x</div>
+spinbutton "" value=0 required=false valuemax=0 valuemin=0 valuetext=""
+  StaticText "x "
+  StaticText "y"
+spinbutton "N" value=0 focusable=true required=false valuemax=0 valuemin=0 valuetext=""
+  StaticText "x"
+# <div role=status>x <b>y</b></div><div role=status aria-label=N tabindex=0>x</div>
+status "" live="polite"
+  StaticText "x "
+  StaticText "y"
+status "N" focusable=true live="polite"
+  StaticText "x"
+# <div role=strong>x <b>y</b></div><div role=strong aria-label=N tabindex=0>x</div>
+strong ""
+  StaticText "x "
+  StaticText "y"
+strong "N" focusable=true
+  StaticText "x"
+# <div role=subscript>x <b>y</b></div><div role=subscript aria-label=N tabindex=0>x</div>
+subscript ""
+  StaticText "x "
+  StaticText "y"
+subscript "N" focusable=true
+  StaticText "x"
+# <div role=suggestion>x <b>y</b></div><div role=suggestion aria-label=N tabindex=0>x</div>
+suggestion ""
+  StaticText "x "
+  StaticText "y"
+suggestion "N" focusable=true
+  StaticText "x"
+# <div role=superscript>x <b>y</b></div><div role=superscript aria-label=N tabindex=0>x</div>
+superscript ""
+  StaticText "x "
+  StaticText "y"
+superscript "N" focusable=true
+  StaticText "x"
+# <div role=switch>x <b>y</b></div><div role=switch aria-label=N tabindex=0>x</div>
+switch "x y" checked="false"
+  StaticText "x "
+  StaticText "y"
+switch "N" checked="false" focusable=true
+  StaticText "x"
+# <div role=tab>x <b>y</b></div><div role=tab aria-label=N tabindex=0>x</div>
+tab "x y" selected=false
+  StaticText "x "
+  StaticText "y"
+tab "N" focusable=true selected=false
+  StaticText "x"
+# <div role=table>x <b>y</b></div><div role=table aria-label=N tabindex=0>x</div>
+table ""
+  StaticText "x "
+  StaticText "y"
+table "N" focusable=true
+  StaticText "x"
+# <div role=tablist>x <b>y</b></div><div role=tablist aria-label=N tabindex=0>x</div>
+tablist "" multiselectable=false orientation="horizontal"
+  StaticText "x "
+  StaticText "y"
+tablist "N" focusable=true multiselectable=false orientation="horizontal"
+  StaticText "x"
+# <div role=tabpanel>x <b>y</b></div><div role=tabpanel aria-label=N tabindex=0>x</div>
+tabpanel ""
+  StaticText "x "
+  StaticText "y"
+tabpanel "N" focusable=true
+  StaticText "x"
+# <div role=term>x <b>y</b></div><div role=term aria-label=N tabindex=0>x</div>
+term "x y"
+  StaticText "x "
+  StaticText "y"
+term "N" focusable=true
+  StaticText "x"
+# <div role=textbox>x <b>y</b></div><div role=textbox aria-label=N tabindex=0>x</div>
+textbox "" value="x y" multiline=false readonly=false required=false
+  StaticText "x "
+  StaticText "y"
+textbox "N" value="x" focusable=true multiline=false readonly=false required=false
+  StaticText "x"
+# <div role=time>x <b>y</b></div><div role=time aria-label=N tabindex=0>x</div>
+time ""
+  StaticText "x "
+  StaticText "y"
+time "N" focusable=true
+  StaticText "x"
+# <div role=timer>x <b>y</b></div><div role=timer aria-label=N tabindex=0>x</div>
+timer ""
+  StaticText "x "
+  StaticText "y"
+timer "N" focusable=true
+  StaticText "x"
+# <div role=toolbar>x <b>y</b></div><div role=toolbar aria-label=N tabindex=0>x</div>
+toolbar "" orientation="horizontal"
+  StaticText "x "
+  StaticText "y"
+toolbar "N" focusable=true orientation="horizontal"
+  StaticText "x"
+# <div role=tooltip>x <b>y</b></div><div role=tooltip aria-label=N tabindex=0>x</div>
+tooltip "x y"
+  StaticText "x "
+  StaticText "y"
+tooltip "N" focusable=true
+  StaticText "x"
+# <div role=tree>x <b>y</b></div><div role=tree aria-label=N tabindex=0>x</div>
+tree "" multiselectable=false orientation="vertical" required=false
+  StaticText "x "
+  StaticText "y"
+tree "N" focusable=true multiselectable=false orientation="vertical" required=false
+  StaticText "x"
+# <div role=treegrid>x <b>y</b></div><div role=treegrid aria-label=N tabindex=0>x</div>
+treegrid "" multiselectable=false readonly=false required=false
+  StaticText "x "
+  StaticText "y"
+treegrid "N" focusable=true multiselectable=false readonly=false required=false
+  StaticText "x"
+# <div role=treeitem>x <b>y</b></div><div role=treeitem aria-label=N tabindex=0>x</div>
+StaticText "x "
+StaticText "y"
+generic "N" focusable=true
+  StaticText "x"
+# <div role=heading>a</div><div role=heading aria-level=3>b</div><h2 aria-level=5>c</h2><h2 aria-level=x>d</h2><div role=heading aria-level=0>e</div>
+heading "a" level=2
+  StaticText "a"
+heading "b" level=3
+  StaticText "b"
+heading "c" level=5
+  StaticText "c"
+heading "d" level=1
+  StaticText "d"
+heading "e" level=1
+  StaticText "e"
+# <div role="foo button">a</div><div role="BUTTON">b</div><div role=foo>c</div><button role=foo>d</button><div role="">e</div><div role=widget>f</div>
+button "a"
+  StaticText "a"
+button "b"
+  StaticText "b"
+StaticText "c"
+button "d" focusable=true invalid="false"
+  StaticText "d"
+StaticText "e"
+StaticText "f"
+# <button role=presentation>a</button><h2 role=none>b</h2><ul role=presentation><li>c</ul><img role=none src=x alt=I>
+button "a" focusable=true invalid="false"
+  StaticText "a"
+StaticText "b"
+StaticText "• "
+StaticText "c"
+# <h2 role=none aria-label=L>b</h2><h2 role=none aria-hidden=false>b</h2><h2 role=none tabindex=0>b</h2>
+heading "L" level=2
+  StaticText "b"
+StaticText "b"
+heading "b" focusable=true level=2
+  StaticText "b"
+# <div role=none aria-live=polite>x</div><div role=none aria-describedby=q>x</div><p id=q>Q</p>
+generic "" live="polite"
+  StaticText "x"
+generic "" description="Q"
+  StaticText "x"
+paragraph ""
+  StaticText "Q"
+# <div role=checkbox aria-checked=true>a</div><div role=checkbox aria-checked=mixed>b</div><div role=switch aria-checked=true>c</div><div role=switch aria-checked=mixed>d</div><div role=radio aria-checked=true>e</div><input type=checkbox role=switch checked>
+checkbox "a" checked="true"
+  StaticText "a"
+checkbox "b" checked="mixed"
+  StaticText "b"
+switch "c" checked="true"
+  StaticText "c"
+switch "d" checked="false"
+  StaticText "d"
+radio "e" checked="true"
+  StaticText "e"
+switch "" checked="true" focusable=true invalid="false"
+# <div role=menuitemcheckbox aria-checked=true>a</div><div role=menuitemradio aria-checked=true>b</div>
+menuitemcheckbox "a" checked="true"
+  StaticText "a"
+menuitemradio "b" checked="true"
+  StaticText "b"
+# <div role=tablist><div role=tab aria-selected=true>a</div><div role=tab>b</div><div role=tab aria-selected=false>c</div></div><div role=tabpanel>p</div>
+tablist "" multiselectable=false orientation="horizontal"
+  tab "a" selected=true
+    StaticText "a"
+  tab "b"
+    StaticText "b"
+  tab "c" selected=false
+    StaticText "c"
+tabpanel ""
+  StaticText "p"
+# <div role=listbox aria-multiselectable=true><div role=option aria-selected=true>a</div><div role=option>b</div><div role=option aria-selected=false>c</div></div>
+listbox "" multiselectable=true orientation="vertical" required=false
+  option "a" selected=true
+    StaticText "a"
+  option "b"
+    StaticText "b"
+  option "c" selected=false
+    StaticText "c"
+# <div role=tree><div role=treeitem aria-expanded=true aria-level=1>a<div role=group><div role=treeitem>b</div></div></div></div>
+tree "" multiselectable=false orientation="vertical" required=false
+  treeitem "a" expanded=true level=1 selected=false
+    StaticText "a"
+    group ""
+      treeitem "b" level=2 selected=false
+        StaticText "b"
+# <div role=grid><div role=row><div role=columnheader aria-sort=ascending>a</div><div role=gridcell aria-selected=true>b</div></div></div>
+grid "" multiselectable=false readonly=false
+  row "a b"
+    columnheader "a" readonly=false required=false
+      StaticText "a"
+    gridcell "b" readonly=false required=false selected=true
+      StaticText "b"
+# <div role=table><div role=rowgroup><div role=row><span role=cell>a</span></div></div></div>
+table ""
+  rowgroup ""
+    row ""
+      cell "a"
+        StaticText "a"
+# <div role=slider aria-valuenow=3 aria-valuemin=1 aria-valuemax=9>x</div><div role=slider aria-valuenow=3 aria-valuetext=three></div><div role=slider></div><div role=progressbar aria-valuenow=30></div><div role=progressbar></div><div role=scrollbar aria-valuenow=5></div><div role=spinbutton aria-valuenow=5></div><div role=meter aria-valuenow=5></div><div role=separator aria-valuenow=5 tabindex=0></div>
+slider "" value=3 orientation="horizontal" valuemax=9 valuemin=1 valuetext=""
+  StaticText "x"
+slider "" value=3 orientation="horizontal" valuemax=100 valuemin=0 valuetext=""
+slider "" value=50 orientation="horizontal" valuemax=100 valuemin=0 valuetext=""
+progressbar "" value=30 valuemax=100 valuemin=0 valuetext=""
+progressbar "" valuemax=100 valuemin=0 valuetext=""
+scrollbar "" value=5 orientation="vertical" valuemax=100 valuemin=0 valuetext=""
+spinbutton "" value=5 required=false valuemax=0 valuemin=0 valuetext=""
+meter "" value=5 valuemax=100 valuemin=0 valuetext=""
+separator "" value=5 focusable=true orientation="horizontal" valuemax=100 valuemin=0 valuetext=""
+# <div role=combobox aria-expanded=true>v</div><input role=combobox value=v aria-expanded=false><button role=combobox aria-expanded=false>v</button><div role=combobox tabindex=0 aria-label=N>v</div>
+combobox "" expanded=true hasPopup="listbox" required=false
+  StaticText "v"
+combobox "" value="v" expanded=false focusable=true hasPopup="listbox" invalid="false" required=false
+  StaticText "v"
+combobox "" value="v" expanded=false focusable=true hasPopup="listbox" invalid="false" required=false
+  StaticText "v"
+combobox "N" value="v" focusable=true hasPopup="listbox" required=false
+  StaticText "v"
+# <div role=textbox>a <b>b</b></div><div role=searchbox aria-readonly=true>v</div><div role=textbox aria-required=true aria-invalid=true aria-disabled=true>x</div>
+textbox "" value="a b" multiline=false readonly=false required=false
+  StaticText "a "
+  StaticText "b"
+searchbox "" value="v"
+  StaticText "v"
+textbox "" value="x" disabled=true invalid="true" multiline=false readonly=false required=true
+  StaticText "x"
+# <div aria-roledescription=slide role=group aria-label=N>x</div><div aria-busy=true>x</div><a href=# aria-current=page>x</a><button aria-keyshortcuts="Alt+K" accesskey=k>x</button>
+group "N" roledescription="slide"
+  StaticText "x"
+generic "" busy=1
+  StaticText "x"
+link "x" focusable=true
+  StaticText "x"
+button "x" focusable=true invalid="false" keyshortcuts="Alt+K"
+  StaticText "x"
+# <div role=alert>x</div><div aria-live=polite>x</div><div aria-live=assertive aria-atomic=true>y</div><div role=status>z</div><div role=log>w</div>
+alert "" live="assertive"
+  StaticText "x"
+generic "" live="polite"
+  StaticText "x"
+generic "" live="assertive"
+  StaticText "y"
+status "" live="polite"
+  StaticText "z"
+log "" live="polite"
+  StaticText "w"
+# <div role=dialog aria-modal=true aria-labelledby=t><h2 id=t>T</h2>x</div>
+dialog "T" modal=true
+  heading "T" level=2
+    StaticText "T"
+  StaticText "x"
+# <div role=radiogroup aria-required=true aria-label=G><div role=radio>a</div></div><div role=listbox aria-required=true></div>
+radiogroup "G" required=true
+  radio "a" checked="false"
+    StaticText "a"
+listbox "" multiselectable=false orientation="vertical" required=true
+# <div role=group aria-disabled=true><button>a</button><span>b</span></div>
+group "" disabled=true
+  button "a" disabled=true focusable=true invalid="false"
+    StaticText "a"
+  StaticText "b"
+# <div role=option>orphan</div><div role=row>r</div><div role=cell>c</div><div role=menuitem>m</div><div role=tab>t</div><div role=treeitem>t</div>
+StaticText "orphan"
+row ""
+  StaticText "r"
+cell "c"
+  StaticText "c"
+menuitem "m"
+  StaticText "m"
+tab "t" selected=false
+  StaticText "t"
+StaticText "t"
+# <div role=button><h2>H</h2><a href=#>l</a></div><div role=checkbox><h2>H</h2><a href=#>l</a></div><div role=img aria-label=I><b>x</b><a href=#>l</a></div>
+button "H l"
+  heading "H" level=2
+    StaticText "H"
+  link "l" focusable=true
+    StaticText "l"
+checkbox "H l" checked="false"
+  heading "H" level=2
+    StaticText "H"
+  link "l" focusable=true
+    StaticText "l"
+image "I"
+  StaticText "x"
+  link "l" focusable=true
+    StaticText "l"
+# <div role=menu aria-label=M><div role=menuitem aria-haspopup=true>a</div><hr><div role=menuitem aria-disabled=true>b</div></div>
+menu "M" orientation="vertical"
+  menuitem "a" hasPopup="menu"
+    StaticText "a"
+  separator "" orientation="horizontal"
+  menuitem "b" disabled=true
+    StaticText "b"
+# <div role=listbox aria-activedescendant=o tabindex=0><div role=option id=o>a</div></div>
+listbox "" activedescendant=1 focusable=true multiselectable=false orientation="vertical" required=false
+  option "a" selected=false
+    StaticText "a"
+# <div role=list><div>loose</div><div role=listitem aria-posinset=2 aria-setsize=5>a</div></div>
+list ""
+  StaticText "loose"
+  listitem "" level=1
+    StaticText "a"
+# <span role=text>a</span><div role=region>x</div><section role=region>x</section><form role=form>x</form>
+StaticText "a"
+StaticText "x"
+StaticText "x"
+form ""
+  StaticText "x"
+# <p style="display:none">a</p><p style="visibility:hidden">b <b style="visibility:visible">c</b></p><p hidden>d</p><p style="opacity:0">e</p>
+StaticText "c"
+paragraph ""
+  StaticText "e"
+# <p aria-hidden=true>a <button>b</button></p><p aria-hidden=false>c</p><p aria-hidden>d</p><div aria-hidden=true><p aria-hidden=false>e</p></div>
+paragraph ""
+  StaticText "c"
+paragraph ""
+  StaticText "d"
+# <div inert>a <button>b</button></div><p>c</p>
+paragraph ""
+  StaticText "c"
+# <div style="height:0;overflow:hidden">a</div><div style="position:absolute;left:-999px">b</div><div style="clip-path:inset(50%)">c</div><div style="width:0;height:0"></div>
+StaticText "a"
+StaticText "b"
+StaticText "c"
+# <div style="content-visibility:hidden">a</div><div hidden=until-found>b</div>
+# <ul style="display:contents"><li>a</ul><button style="display:contents">b</button><div style="display:contents" role=group aria-label=G>c</div>
+list ""
+  listitem "" level=1
+    ListMarker "• "
+    StaticText "a"
+button "b" invalid="false"
+  StaticText "b"
+group "G"
+  StaticText "c"
+# <dialog id=d>D <button>x</button></dialog><p>behind</p><script>d.showModal()</script>
+dialog "" focusable=true modal=true
+  StaticText "D "
+  button "x" focusable=true focused=true invalid="false"
+    StaticText "x"
+# <p>before</p><div id=p popover>P</div><script>p.showPopover()</script>
+paragraph ""
+  StaticText "before"
+group ""
+  StaticText "P"
+# <template><p>a</p></template><noscript>n</noscript><style>p{}</style><script>1</script><p>z</p>
+paragraph ""
+  StaticText "z"
+# <button aria-hidden=true id=b>x</button><script>b.focus()</script>
+button "x" focusable=true focused=true invalid="false"
+  StaticText "x"
+# <p style="visibility:collapse">a</p><div style="text-indent:-999px;overflow:hidden">b</div><div style="font-size:0">c</div>
+StaticText "b"
+StaticText "c"
+# <span id=a>A</span><span id=b>B</span><button aria-labelledby="b a">x</button><button aria-labelledby="none a">x</button><button aria-labelledby=none>x</button>
+StaticText "A"
+StaticText "B"
+button "B A" focusable=true invalid="false"
+  StaticText "x"
+button "A" focusable=true invalid="false"
+  StaticText "x"
+button "x" focusable=true invalid="false"
+  StaticText "x"
+# <button id=s aria-label=own aria-labelledby="s t">x</button><span id=t>T</span>
+button "own T" focusable=true invalid="false"
+  StaticText "x"
+StaticText "T"
+# <span id=h hidden>hid <b>den</b></span><button aria-labelledby=h>x</button><button aria-describedby=h>y</button>
+button "hid den" focusable=true invalid="false"
+  StaticText "x"
+button "y" description="hid den" focusable=true invalid="false"
+  StaticText "y"
+# <span id=h style="display:none">a<i style="display:none">b</i><i style="visibility:hidden">c</i></span><button aria-labelledby=h>x</button>
+button "a b c" focusable=true invalid="false"
+  StaticText "x"
+# <span id=h aria-hidden=true>a<i aria-hidden=true>b</i></span><button aria-labelledby=h>x</button>
+button "ab" focusable=true invalid="false"
+  StaticText "x"
+# <div id=w>go <span aria-label=lab>x</span> <img alt=pic src=x> <input value=val> <select><option>a<option selected>sel</select> <button>but</button></div><section aria-labelledby=w>x</section>
+StaticText "go "
+generic "lab"
+  StaticText "x"
+StaticText " "
+image "pic"
+textbox "" value="val" focusable=true invalid="false" multiline=false readonly=false required=false
+  StaticText "val"
+combobox "" value="sel" expanded=false focusable=true hasPopup="menu" invalid="false"
+  MenuListPopup ""
+    option "a" focusable=true selected=false
+    option "sel" focusable=true selected=true
+button "but" focusable=true invalid="false"
+  StaticText "but"
+region "go lab pic val sel but"
+  StaticText "x"
+# <button aria-label="  a   b "></button><button aria-label="">x</button><button aria-label=" ">x</button>
+button " a b " focusable=true invalid="false"
+button "x" focusable=true invalid="false"
+  StaticText "x"
+button "x" focusable=true invalid="false"
+  StaticText "x"
+# <button><span style="display:none">a</span>b<span aria-hidden=true>c</span></button><button><span style="visibility:hidden">a</span>b</button>
+button "b" focusable=true invalid="false"
+  StaticText "b"
+button "b" focusable=true invalid="false"
+  StaticText "b"
+# <style>.q::before{content:"pre "}.q::after{content:" post"}.i::before{content:url(x)}.t::before{content:"\\2713" / "check"}</style><button class=q>mid</button><p class=q>mid</p><button class=t>x</button><button class=i>y</button>
+button "pre mid post" focusable=true invalid="false"
+  StaticText "pre "
+  StaticText "mid"
+  StaticText " post"
+paragraph ""
+  StaticText "pre "
+  StaticText "mid"
+  StaticText " post"
+button "check x" focusable=true invalid="false"
+  StaticText "check"
+  StaticText "x"
+button "y" focusable=true invalid="false"
+  image ""
+  StaticText "y"
+# <button>a<span style="display:block">b</span>c<span style="display:inline-block">d</span>e</button><button>a <span> b </span> c</button>
+button "a b c d e" focusable=true invalid="false"
+  StaticText "a"
+  StaticText "b"
+  StaticText "c"
+  StaticText "d"
+  StaticText "e"
+button "a b c" focusable=true invalid="false"
+  StaticText "a "
+  StaticText "b "
+  StaticText "c"
+# <button style="text-transform:uppercase">abc</button><p style="text-transform:uppercase">abc</p><button style="white-space:pre">a   b</button>
+button "ABC" focusable=true invalid="false"
+  StaticText "ABC"
+paragraph ""
+  StaticText "ABC"
+button "a b" focusable=true invalid="false"
+  StaticText "a   b"
+# <a href=#><span title=T></span></a><a href=#><i title=T>x</i></a><a href=#><img title=T src=x></a>
+link "" focusable=true
+  generic "" description="T"
+link "x" focusable=true
+  generic "" description="T"
+    StaticText "x"
+link "T" focusable=true
+  image "T"
+# <h2>a <a href=#>b</a> <button>c</button> <input value=d></h2>
+heading "a b c d" level=2
+  StaticText "a "
+  link "b" focusable=true
+    StaticText "b"
+  button "c" focusable=true invalid="false"
+    StaticText "c"
+  textbox "" value="d" focusable=true invalid="false" multiline=false readonly=false required=false
+    StaticText "d"
+# <div role=link><div role=link aria-labelledby=z>n</div></div><span id=z>Z</span>
+link "Z"
+  link "Z"
+    StaticText "n"
+StaticText "Z"
+# <ul><li>a <a href=#>b</a></ul><div role=listitem title=T>x</div><div role=row><span role=cell>a</span><span role=cell>b</span></div>
+list ""
+  listitem "" level=1
+    ListMarker "• "
+    StaticText "a "
+    link "b" focusable=true
+      StaticText "b"
+generic "" description="T"
+  StaticText "x"
+row ""
+  cell "a"
+    StaticText "a"
+  cell "b"
+    StaticText "b"
+# <table><tr><td>a <b>b</b><th>c</table><div role=tooltip>tip</div><div role=menuitem>m <kbd>K</kbd></div>
+table ""
+  row ""
+    cell "a b"
+      StaticText "a "
+      StaticText "b"
+    rowheader "c" readonly=false required=false
+      StaticText "c"
+tooltip "tip"
+  StaticText "tip"
+menuitem "m K"
+  StaticText "m "
+  StaticText "K"
+# <button><textarea>t</textarea><div role=textbox>u</div></button><div role=button>a <div role=slider aria-valuenow=5 aria-valuetext=five></div> b</div>
+button "t u" focusable=true invalid="false"
+  textbox "" value="t" focusable=true invalid="false" multiline=true readonly=false required=false
+    StaticText "t"
+  textbox "" value="u" multiline=false readonly=false required=false
+    StaticText "u"
+button "a five b"
+  StaticText "a"
+  slider "" value=5 orientation="horizontal" valuemax=100 valuemin=0 valuetext=""
+  StaticText "b"
+# <button>a<table><tr><td>b<td>c</table></button><button><ul><li>x<li>y</ul></button>
+button "a b c" focusable=true invalid="false"
+  StaticText "a"
+  LayoutTable ""
+    LayoutTableRow ""
+      LayoutTableCell "b"
+        StaticText "b"
+      LayoutTableCell "c"
+        StaticText "c"
+button "x y" focusable=true invalid="false"
+  list ""
+    listitem "" level=1
+      ListMarker "• "
+      StaticText "x"
+    listitem "" level=1
+      ListMarker "• "
+      StaticText "y"
+# <button><details><summary>s</summary>d</details></button><button><del>a</del><ins>b</ins></button>
+button "s" focusable=true invalid="false"
+  group ""
+    DisclosureTriangle "s" expanded=false focusable=true
+      StaticText "s"
+button "ab" focusable=true invalid="false"
+  deletion ""
+    StaticText "a"
+  insertion ""
+    StaticText "b"
+# <p id=x>para <a href=#>l</a></p><div role=group aria-labelledby=x></div><div role=dialog aria-labelledby=x>d</div>
+paragraph ""
+  StaticText "para "
+  link "l" focusable=true
+    StaticText "l"
+group "para l"
+dialog "para l" modal=false
+  StaticText "d"
+# <button title=T aria-label=T>x</button><button title="x">x</button><button title="more">x</button><input title=T aria-label=N>
+button "T" description="T" focusable=true invalid="false"
+  StaticText "x"
+button "x" focusable=true invalid="false"
+  StaticText "x"
+button "x" description="more" focusable=true invalid="false"
+  StaticText "x"
+textbox "N" description="T" focusable=true invalid="false" multiline=false readonly=false required=false
+# <span id=d>D1</span><span id=e>D2</span><button aria-describedby="d e">x</button><button aria-description=AD>x</button><button aria-description=AD aria-describedby=d>x</button>
+StaticText "D1"
+StaticText "D2"
+button "x" description="D1 D2" focusable=true invalid="false"
+  StaticText "x"
+button "x" description="AD" focusable=true invalid="false"
+  StaticText "x"
+button "x" description="D1" focusable=true invalid="false"
+  StaticText "x"
+# <button aria-describedby=none title=T>x</button><button aria-describedby="" title=T>x</button><a href=# title=T>x</a><p title=T>x</p><img src=x alt=a title=T>
+button "x" description="T" focusable=true invalid="false"
+  StaticText "x"
+button "x" description="T" focusable=true invalid="false"
+  StaticText "x"
+link "x" description="T" focusable=true
+  StaticText "x"
+paragraph "" description="T"
+  StaticText "x"
+image "a" description="T"
+# <input type=submit title=T value=v><input type=button value=v title=v><summary title=T>x</summary>
+button "v" description="T" focusable=true invalid="false"
+  StaticText "v"
+button "v" description="v" focusable=true invalid="false"
+  StaticText "v"
+generic "" description="x"
+  StaticText "x"
+# <table aria-label=N><caption>C</caption><tr><th>a<td>b</table><fieldset title=T><legend>L</legend>x</fieldset>
+table "N" description="C"
+  caption ""
+    StaticText "C"
+  row ""
+    rowheader "a" readonly=false required=false
+      StaticText "a"
+    cell "b"
+      StaticText "b"
+group "L" description="T" invalid="false"
+  Legend ""
+    StaticText "L"
+  StaticText "x"
+# <input placeholder=P aria-label=N><input placeholder=P title=T aria-label=N><input placeholder=T title=T>
+textbox "N" focusable=true invalid="false" multiline=false readonly=false required=false
+textbox "N" description="T" focusable=true invalid="false" multiline=false readonly=false required=false
+textbox "T" focusable=true invalid="false" multiline=false readonly=false required=false
+# <a href=# aria-describedby=q>x</a><div id=q>a <b>b</b><img alt=c src=x><input value=v></div>
+link "x" description="a b c v" focusable=true
+  StaticText "x"
+StaticText "a "
+StaticText "b"
+image "c"
+textbox "" value="v" focusable=true invalid="false" multiline=false readonly=false required=false
+  StaticText "v"
+# <button aria-describedby=q aria-labelledby=q>x</button><p id=q>same</p>
+button "same" description="same" focusable=true invalid="false"
+  StaticText "x"
+paragraph ""
+  StaticText "same"
+# <svg role=img width=9 height=9 aria-label=N><title>T</title><desc>D</desc></svg>
+image "N" description="D"
+# <button id=b>x</button><script>b.focus()</script>
+button "x" focusable=true focused=true invalid="false"
+  StaticText "x"
+# <input id=i value=v><script>i.focus()</script>
+textbox "" value="v" focusable=true focused=true invalid="false" multiline=false readonly=false required=false
+  StaticText "v"
+# <div tabindex=-1 id=i>text</div><script>i.focus()</script>
+generic "text" focusable=true focused=true
+  StaticText "text"
+# <p>a</p><div id=t tabindex=0 role=listbox aria-activedescendant=o><div role=option id=o>o</div></div><script>t.focus()</script>
+paragraph ""
+  StaticText "a"
+listbox "" activedescendant=1 focusable=true focused=true multiselectable=false orientation="vertical" required=false
+  option "o" selected=true
+    StaticText "o"
+# <div contenteditable id=e>x</div><script>e.focus()</script>
+generic "" value="x" focusable=true focused=true
+  StaticText "x"

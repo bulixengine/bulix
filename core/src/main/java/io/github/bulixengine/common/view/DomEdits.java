@@ -13,6 +13,7 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 public final class DomEdits {
     private final ViewNodes view;
     private final InteractionState interaction;
+    private long changes;
 
     DomEdits(ViewNodes view, InteractionState interaction) {
         this.view = view;
@@ -21,8 +22,12 @@ public final class DomEdits {
 
     /** 生きている文書が変わった（何が変わったかは変更台帳から読む）。次のフレームを頼む。 */
     void changed() {
+        changes++;
         view.requestRender();
     }
+
+    /** 文書の変わった数（描く物の変わらない {@code aria-*} の属性や {@code setCustomValidity} も数える。論理の側）。 */
+    public long changes() { return changes; }
 
     /** 押下中（:active）の要素を書く（null・文書に無い・inert なら外す）。変化があれば再スタイルを要求する。 */
     public void press(HtmlNode target) {
