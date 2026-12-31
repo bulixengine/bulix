@@ -25,7 +25,7 @@ jobs:
           python-version: '3.12'
       - run: 'python -m pip install --only-binary=:all: --require-hashes -r scripts/docs-site/requirements.txt'
       - run: python scripts/docs-site/build.py
-      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: build/docs-site
 
@@ -47,4 +47,4 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
