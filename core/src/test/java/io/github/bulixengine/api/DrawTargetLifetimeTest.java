@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l1_base.kernel.gpu.RecordingGpuDevice;
+import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.RecordingGpuDevice;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.ResourceBudget;
 import io.github.bulixengine.host.View;

@@ -1,13 +1,13 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.IncrementalVsFullTest;
-import io.github.bulixengine.core.l5_host.surface.TestItems;
-import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
-import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.scene.ops.SceneRun;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.IncrementalVsFullTest;
+import io.github.bulixengine.core.l5_host.view_surface.TestItems;
+import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
+import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
+import io.github.bulixengine.core.l4_paint.scene_building.draw_ops.SceneRun;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

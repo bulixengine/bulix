@@ -50,7 +50,7 @@ final class RegistryGen {
     private static void table(List<PropertySpec> specs, Map<String, String> out) {
         int parts = Math.max(1, (specs.size() + TABLE_PART_SIZE - 1) / TABLE_PART_SIZE);
         StringBuilder s = new StringBuilder(header("PropertyTable"));
-        s.append("import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry.Property;\n\n");
+        s.append("import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry.Property;\n\n");
         s.append("import java.util.ArrayList;\nimport java.util.List;\n\n");
         s.append("/** 登録表の中身（{@link PropertyRegistry} が初期化で 1 回だけ読む）。宣言の出所は {@code core/src/cssgen} の {@code PropertySpecs}。 */\n");
         s.append("final class PropertyTable {\n    private PropertyTable() {}\n\n");
@@ -72,10 +72,10 @@ final class RegistryGen {
 
     private static String tablePart(int k, int from, List<PropertySpec> specs) {
         StringBuilder s = new StringBuilder(header("PropertyTablePart0"));
-        s.append("import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry.Invalidation;\n");
-        s.append("import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry.Property;\n");
-        s.append("import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry.ValueType;\n");
-        s.append("import io.github.bulixengine.core.l2_document.css.model.*;\n\n");
+        s.append("import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry.Invalidation;\n");
+        s.append("import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry.Property;\n");
+        s.append("import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry.ValueType;\n");
+        s.append("import io.github.bulixengine.core.l2_document.css.keyword_types.*;\n\n");
         s.append("import java.util.List;\n\n");
         s.append("/** 登録表 {@link PropertyTable} の部品 ").append(k).append("（登録の順の ").append(from).append(" 番から）。 */\n");
         s.append("final class PropertyTablePart").append(k).append(" {\n    private PropertyTablePart").append(k).append("() {}\n\n");
@@ -134,7 +134,7 @@ final class RegistryGen {
      */
     private static String relations(List<PropertySpec> specs) {
         StringBuilder s = new StringBuilder(header("PropertyRelations"));
-        s.append("import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;\n\n");
+        s.append("import io.github.bulixengine.core.l2_document.css.keyword_types.AnimationSpec;\n\n");
         s.append("/** プロパティどうしの関係（論理プロパティの写像・描画のチャネル）。宣言の出所は {@code core/src/cssgen} の {@code PropertySpecs}。 */\n");
         s.append("public final class PropertyRelations {\n    private PropertyRelations() {}\n\n");
         s.append("    /** 論理プロパティの物理への写像（添字 {@code CssPropertyIndex.LOGICAL_FIRST} からの位置。ショートハンドは null。BX-318A）。 */\n");

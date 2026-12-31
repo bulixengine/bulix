@@ -2,16 +2,16 @@ package io.github.bulixengine.core.l1_base.scene3d.material;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l1_base.scene3d.draw.InstancedBatcher;
-import io.github.bulixengine.core.l1_base.scene3d.draw.Scene3DUploadPlan;
+import io.github.bulixengine.core.l1_base.scene3d.draw_batches.InstancedBatcher;
+import io.github.bulixengine.core.l1_base.scene3d.draw_batches.Scene3DUploadPlan;
 import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshHandle;
-import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DWorld;
-import io.github.bulixengine.core.l1_base.scene3d.node.ViewportSnapshot;
+import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
+import io.github.bulixengine.core.l1_base.scene3d.scene_graph.ViewportSnapshot;
 import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
-import io.github.bulixengine.core.l1_base.scene3d.value.CameraSpec;
-import io.github.bulixengine.core.l1_base.scene3d.value.LinearColor;
-import io.github.bulixengine.core.l1_base.scene3d.value.WorkingColor;
-import io.github.bulixengine.core.l5_host.surface.standalone.TestScenes;
+import io.github.bulixengine.core.l1_base.scene3d.scene_settings.CameraSpec;
+import io.github.bulixengine.core.l1_base.scene3d.scene_settings.LinearColor;
+import io.github.bulixengine.core.l1_base.scene3d.scene_settings.WorkingColor;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.TestScenes;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;

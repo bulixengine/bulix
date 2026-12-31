@@ -1,21 +1,21 @@
 package io.github.bulixengine.core.l2_document.css;
 
-import io.github.bulixengine.core.l1_base.kernel.style.CssUnits;
+import io.github.bulixengine.core.l1_base.primitives.css_units.CssUnits;
 
-import io.github.bulixengine.core.l2_document.css.property.PropertyIds;
-import io.github.bulixengine.core.l2_document.css.sheet.definition.CustomPropertyRegistration;
-import io.github.bulixengine.core.l2_document.css.sheet.declaration.DeclarationMemo;
-import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
-import io.github.bulixengine.core.l2_document.css.style.Shorthands;
-import io.github.bulixengine.core.l2_document.css.style.SpecifiedValue;
-import io.github.bulixengine.core.l2_document.css.style.StyleTable;
-import io.github.bulixengine.core.l2_document.css.style.ValueComputer;
-import io.github.bulixengine.core.l2_document.css.resolve.VarResolver;
-import io.github.bulixengine.core.l2_document.css.syntax.CssNames;
-import io.github.bulixengine.core.l2_document.css.syntax.CssPropertyIndex;
-import io.github.bulixengine.core.l2_document.css.value.calc.UnitBasis;
-import io.github.bulixengine.core.l2_document.css.value.calc.UnitText;
-import io.github.bulixengine.core.l2_document.css.value.calc.ViewportUnits;
+import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyIds;
+import io.github.bulixengine.core.l2_document.css.stylesheet.named_definitions.CustomPropertyRegistration;
+import io.github.bulixengine.core.l2_document.css.stylesheet.declaration_block.DeclarationMemo;
+import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.computed_style.Shorthands;
+import io.github.bulixengine.core.l2_document.css.computed_style.SpecifiedValue;
+import io.github.bulixengine.core.l2_document.css.computed_style.StyleTable;
+import io.github.bulixengine.core.l2_document.css.computed_style.ValueComputer;
+import io.github.bulixengine.core.l2_document.css.style_derivation.VarResolver;
+import io.github.bulixengine.core.l2_document.css.css_syntax.CssNames;
+import io.github.bulixengine.core.l2_document.css.css_syntax.CssPropertyIndex;
+import io.github.bulixengine.core.l2_document.css.property_values.length_and_calc.UnitBasis;
+import io.github.bulixengine.core.l2_document.css.property_values.length_and_calc.UnitText;
+import io.github.bulixengine.core.l2_document.css.property_values.length_and_calc.ViewportUnits;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;

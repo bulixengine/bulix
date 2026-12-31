@@ -1,9 +1,9 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.core.l2_document.css.motion.MotionTable;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l5_host.surface.standalone.MotionTestPage;
+import io.github.bulixengine.core.l2_document.css.animation.MotionTable;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.MotionTestPage;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;

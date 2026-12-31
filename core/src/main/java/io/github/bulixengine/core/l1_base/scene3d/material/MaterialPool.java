@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l1_base.scene3d.material;
 
-import io.github.bulixengine.core.l1_base.kernel.gpu.shader.Scene3DKind;
-import io.github.bulixengine.core.l1_base.scene3d.value.BlendMode3D;
+import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.shader_sources.Scene3DKind;
+import io.github.bulixengine.core.l1_base.scene3d.scene_settings.BlendMode3D;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;

@@ -21,12 +21,12 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * 頁のコードを挟む操作が、始まった文書の中だけで続くこと（{@link io.github.bulixengine.core.l2_document.dom.node.EventScope}。BX-391）を、コンパイルした命令で見張る。以前の番人は
+ * 頁のコードを挟む操作が、始まった文書の中だけで続くこと（{@link io.github.bulixengine.core.l2_document.dom.node_tree.EventScope}。BX-391）を、コンパイルした命令で見張る。以前の番人は
  * 「節の {@code dispatchEvent} を直に呼ぶファイル」だけを見て、許した公開の入口（{@code click()}・{@code focus()}）をエンジンの中から呼ぶ道と、口の外で行う既定の動作を
  * 見逃した。ここで見られない漏れ（操作ごとの続けてよい条件）は {@code HandlerMatrix} の試験が見る。
  */
 class EventScopeGuardTest {
-    private static final String DOM = "io/github/bulixengine/core/l2_document/dom/node/", WEB = "io/github/bulixengine/web/", SCOPE = DOM + "EventScope";
+    private static final String DOM = "io/github/bulixengine/core/l2_document/dom/node_tree/", WEB = "io/github/bulixengine/web/", SCOPE = DOM + "EventScope";
     /** 節から、今の文書を引くもの。 */
     private static final Set<String> LOOKUPS = Set.of("EventScope#of", "EventScope#over", "DocumentLink#find", "DocumentLink#connected", "DocumentLink#ownerDocument");
     /** 呼ぶたびに今の文書から始める、公開の入口。 */

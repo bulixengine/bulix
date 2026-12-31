@@ -24,7 +24,7 @@ of the JDK documentation tool under legal/.
 1. Brotli static dictionary
 ==========================================================================
 
-Artifact: bulix-core (io/github/bulixengine/core/l1_base/text/font/sfnt/brotli-dictionary.bin)
+Artifact: bulix-core (io/github/bulixengine/core/l1_base/text/font/font_file/woff_decoding/brotli-dictionary.bin)
 Source:   https://github.com/google/brotli (c/common/dictionary.bin), RFC 7932 Appendix A
 License:  MIT
 

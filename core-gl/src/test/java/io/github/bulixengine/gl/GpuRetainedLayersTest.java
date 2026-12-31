@@ -1,17 +1,17 @@
 package io.github.bulixengine.gl;
-import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l4_paint.gpu.PartialRepaintCheck;
-import static io.github.bulixengine.core.l4_paint.gpu.RetainedLayerScenes.*;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.PartialRepaintCheck;
+import static io.github.bulixengine.core.l4_paint.gpu_renderer.RetainedLayerScenes.*;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
  * 毎フレーム全画素で一致し（範囲で描き直した段・層と、重ね直した範囲の外に残した前のフレームの画素が正しい）、② CPU の描画器が同じ層を保って
  * 描いた画素と GPU の許容（{@code GpuBaselineTest} と同じ 1 チャンネル 8）で一致すること。場面は、変形・不透明度・ぼかし（層自身のフィルター）・
  * 混合（{@code mix-blend-mode}）の層と、グループの効果（ぼかし・不透明度）の内側で動く層。どの場面でも GPU が実際に層を保って重ねたことも見る。
- * 命令の形（保つ層だけが動くフレームは中身を描かない）は {@code GpuRetainedLayersRecordingTest}、Vulkan は {@code VkRetainedLayersTest}。場面は {@link io.github.bulixengine.core.l4_paint.gpu.RetainedLayerScenes}。
+ * 命令の形（保つ層だけが動くフレームは中身を描かない）は {@code GpuRetainedLayersRecordingTest}、Vulkan は {@code VkRetainedLayersTest}。場面は {@link io.github.bulixengine.core.l4_paint.gpu_renderer.RetainedLayerScenes}。
  */
 class GpuRetainedLayersTest {
     private static void requireGl() {

@@ -1,22 +1,22 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l3_layout.fragment.IncrementalOracleTest;
-import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
-import io.github.bulixengine.core.l3_layout.fragment.SpikeView;
-import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
-import io.github.bulixengine.core.l2_document.box.input.StyleSource;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
-import io.github.bulixengine.core.l5_host.surface.TestItems;
-import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
-import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
-import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
-import io.github.bulixengine.core.l4_paint.scene.SceneEmitter;
-import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
-import io.github.bulixengine.core.l4_paint.scene.ops.SceneRun;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l3_layout.layout_fragment.IncrementalOracleTest;
+import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
+import io.github.bulixengine.core.l3_layout.layout_fragment.SpikeView;
+import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
+import io.github.bulixengine.core.l2_document.box_tree.box_inputs.StyleSource;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
+import io.github.bulixengine.core.l5_host.view_surface.TestItems;
+import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.core.l4_paint.scene_building.display_scene.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene_building.scroll_and_motion.PropertyTrees;
+import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneChunk;
+import io.github.bulixengine.core.l4_paint.scene_building.SceneEmitter;
+import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneLayer;
+import io.github.bulixengine.core.l4_paint.scene_building.draw_ops.SceneRun;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -57,7 +57,7 @@ public class SceneEmitterIncrementalTest {
     void hoverKeepsTheOpsOfUntouchedLayers() {
         SpikeView v = new SpikeView(unwindowed(SpikeView.variedList(60)), 640, UNWINDOWED_H);
         SceneEmitter emitter = new SceneEmitter(v.layout.session());
-        emitter.opsSource(new io.github.bulixengine.core.l4_paint.item.LayerOps(v.vw, v.vh, v.doc.sheet.keyframes));
+        emitter.opsSource(new io.github.bulixengine.core.l4_paint.box_painting.LayerOps(v.vw, v.vh, v.doc.sheet.keyframes));
         DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot(), v.vw, v.vh, null);
         SceneLayer untouched = find(s0.root, v.byId("item-40"));
         SceneLayer hovered = find(s0.root, v.byId("item-20"));

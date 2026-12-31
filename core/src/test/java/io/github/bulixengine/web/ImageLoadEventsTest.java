@@ -1,6 +1,6 @@
 package io.github.bulixengine.web;
 
-import io.github.bulixengine.core.l1_base.raster.image.PngEncoder;
+import io.github.bulixengine.core.l1_base.raster.image_decoding.PngEncoder;
 import io.github.bulixengine.extension.EncodedImage;
 import io.github.bulixengine.extension.HostImage;
 import io.github.bulixengine.extension.ImageSource;

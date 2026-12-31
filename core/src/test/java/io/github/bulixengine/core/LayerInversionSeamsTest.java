@@ -1,14 +1,14 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.core.l5_host.context.EngineContext;
-import io.github.bulixengine.core.l2_document.css.value.color.ColorParser;
+import io.github.bulixengine.core.l5_host.engine_context.EngineContext;
+import io.github.bulixengine.core.l2_document.css.property_values.color.ColorParser;
 import io.github.bulixengine.core.l2_document.dom.BindingHooks;
-import io.github.bulixengine.core.l4_paint.item.image.ItemFonts;
-import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l1_base.raster.canvas.CanvasRenderingContext2D;
-import io.github.bulixengine.core.l1_base.raster.canvas.ColorSyntax;
-import io.github.bulixengine.core.l1_base.text.model.FontStyle;
+import io.github.bulixengine.core.l4_paint.box_painting.image_placement.ItemFonts;
+import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
+import io.github.bulixengine.core.l1_base.raster.canvas_2d.CanvasRenderingContext2D;
+import io.github.bulixengine.core.l1_base.raster.canvas_2d.ColorSyntax;
+import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -42,11 +42,11 @@ class LayerInversionSeamsTest {
     @Test
     void bindingsReadTranslationThroughHooksOfTheCurrentContext() throws Exception {
         EngineContext ctx = new EngineContext();
-        ctx.updateHost(h -> h.withI18nResolver(k -> "T:" + k));
+        ctx.updateHost(h -> h.document(d -> d.withI18nResolver(k -> "T:" + k)));
         // 文脈の外（global）は既定のまま、中だけ差し替わる
         assertNull(BindingHooks.current().i18nResolver());
         assertEquals("T:a.b", EngineContext.callWith(ctx, () -> BindingHooks.current().i18nResolver().apply("a.b")));
-        assertSame(ctx, EngineContext.callWith(ctx, () -> BindingHooks.current()));
+        assertSame(ctx.host().document(), EngineContext.callWith(ctx, () -> BindingHooks.current()));
     }
 
     @Test
@@ -58,7 +58,7 @@ class LayerInversionSeamsTest {
     @Test
     void displayItemFontStyleReadsTypedTextProps() {
         TestItem el = TestItem.builder("id", ElementType.TEXT).base("n").bounds(0, 0, 10, 10).text("t")
-                .textProps(io.github.bulixengine.core.l4_paint.model.TextProps.font(700, true, 1.5f, "kern=0,liga=0", 100f))
+                .textProps(io.github.bulixengine.core.l4_paint.paint_item.TextProps.font(700, true, 1.5f, "kern=0,liga=0", 100f))
                 .anim(null).fit(null).build();
         FontStyle f = ItemFonts.fontStyleFor(el, 12f);
         assertEquals(700, f.weight());

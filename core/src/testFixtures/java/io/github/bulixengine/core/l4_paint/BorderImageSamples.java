@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint;
 
-import io.github.bulixengine.core.l1_base.raster.image.PngEncoder;
+import io.github.bulixengine.core.l1_base.raster.image_decoding.PngEncoder;
 import java.util.Base64;
 
 /**

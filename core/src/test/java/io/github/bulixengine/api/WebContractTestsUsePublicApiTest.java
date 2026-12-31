@@ -72,12 +72,12 @@ class WebContractTestsUsePublicApiTest {
         return out;
     }
 
-    /** 番人そのもの: 内部の型を名指す試験（WptDomBehaviorTest は {@code core.l2_document.dom.node.HtmlNode} を使う）を見分ける。 */
+    /** 番人そのもの: 内部の型を名指す試験（WptDomBehaviorTest は {@code core.l2_document.dom.node_tree.HtmlNode} を使う）を見分ける。 */
     @Test
     void theGuardSeesInternalTypes() throws Exception {
         List<Path> files = PublicApiMigrationTest.testClassesBySimpleName().get("WptDomBehaviorTest");
         List<String> found = new ArrayList<>();
         for (Path f : files) found.addAll(internalNames(f));
-        assertTrue(found.stream().anyMatch(t -> t.startsWith("io.github.bulixengine.core.l2_document.dom.node.")), found.toString());
+        assertTrue(found.stream().anyMatch(t -> t.startsWith("io.github.bulixengine.core.l2_document.dom.node_tree.")), found.toString());
     }
 }

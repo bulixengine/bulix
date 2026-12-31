@@ -1,7 +1,7 @@
 package io.github.bulixengine.vulkan;
 
-import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
-import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 
 /**
  * 試験の Vulkan の描画器（BX-365A で Vulkan の描画器の包み {@code GpuRenderBackend} を消した代わり）: 自前の文脈の窓の無い面

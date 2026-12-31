@@ -1,6 +1,6 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.core.l3_layout.fragment.part.ChunkKeys;
+import io.github.bulixengine.core.l3_layout.layout_fragment.fragment_parts.ChunkKeys;
 import io.github.bulixengine.core.l3_layout.PackedFlags;
 import org.junit.jupiter.api.Test;
 

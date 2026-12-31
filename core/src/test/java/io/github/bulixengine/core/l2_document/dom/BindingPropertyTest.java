@@ -2,11 +2,11 @@ package io.github.bulixengine.core.l2_document.dom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.value.NodeType;
-import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
+import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;

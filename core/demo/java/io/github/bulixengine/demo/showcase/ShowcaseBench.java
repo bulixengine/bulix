@@ -1,9 +1,9 @@
 package io.github.bulixengine.demo.showcase;
-import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l4_paint.scene_building.draw_ops.DrawOps;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 
 import java.nio.file.Files;
 import java.nio.file.Path;

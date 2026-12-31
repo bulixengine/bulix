@@ -2,8 +2,8 @@ package io.github.bulixengine.core.l4_paint;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -31,7 +31,7 @@ class HitTestFrameClockTest {
     void animatedElementIsHitWhereItWasDrawnAtTheFrameTime() {
         // フレームの時刻は壁時計から遠い値（ゲームの tick・テストの固定の時刻など）
         try (StandaloneHost v = new StandaloneHost(DOC, 400, 100, FontResolver.FALLBACK);
-             var be = new io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend(400, 100, 1f)) {
+             var be = new io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend(400, 100, 1f)) {
             long t = 10_000;
             v.frame(t, be, true);
             v.frame(t += 250, be, true); // 1/4 周: translateX(50px) → 箱は x = 50..100 に描かれている

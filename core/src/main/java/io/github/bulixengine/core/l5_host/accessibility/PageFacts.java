@@ -1,18 +1,18 @@
 package io.github.bulixengine.core.l5_host.accessibility;
 
-import io.github.bulixengine.core.l5_host.input.edit.focus.UiFocus;
-import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l2_document.box.value.BoxKind;
-import io.github.bulixengine.core.l2_document.box.node.BoxNode;
-import io.github.bulixengine.core.l2_document.css.model.CssKeywords;
-import io.github.bulixengine.core.l2_document.css.model.Visibility;
+import io.github.bulixengine.core.l5_host.user_input.text_editing.focus_and_clipboard.UiFocus;
+import io.github.bulixengine.core.l5_host.live_view.EngineView;
+import io.github.bulixengine.core.l2_document.box_tree.box_types.BoxKind;
+import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode;
+import io.github.bulixengine.core.l2_document.css.keyword_types.CssKeywords;
+import io.github.bulixengine.core.l2_document.css.keyword_types.Visibility;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
-import io.github.bulixengine.core.l2_document.dom.node.FormRules;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.value.NodeType;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
+import io.github.bulixengine.core.l2_document.dom.node_tree.FormRules;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;

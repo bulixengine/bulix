@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.dom;
 
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.value.NodeType;
-import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
+import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

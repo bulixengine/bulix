@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l2_document.css;
 
-import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
-import io.github.bulixengine.core.l2_document.css.sheet.declaration.CompiledDeclarations;
-import io.github.bulixengine.core.l2_document.css.sheet.MatchedRules;
-import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.StyleRule;
+import io.github.bulixengine.core.l2_document.css.selector_matching.CascadeOrigin;
+import io.github.bulixengine.core.l2_document.css.stylesheet.declaration_block.CompiledDeclarations;
+import io.github.bulixengine.core.l2_document.css.stylesheet.MatchedRules;
+import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet.StyleRule;
 
 import java.util.ArrayList;
 import java.util.Collections;

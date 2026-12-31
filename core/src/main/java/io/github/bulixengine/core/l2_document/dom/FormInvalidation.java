@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.l2_document.dom;
 
-import io.github.bulixengine.core.l2_document.css.sheet.InvalidationScope;
-import io.github.bulixengine.core.l2_document.css.sheet.InvalidationSets;
-import io.github.bulixengine.core.l2_document.css.state.ElementState;
-import io.github.bulixengine.core.l2_document.dom.element.ControlKind;
-import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
-import io.github.bulixengine.core.l2_document.dom.node.FormRules;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.SelectOptions;
+import io.github.bulixengine.core.l2_document.css.stylesheet.InvalidationScope;
+import io.github.bulixengine.core.l2_document.css.stylesheet.InvalidationSets;
+import io.github.bulixengine.core.l2_document.css.element_state.ElementState;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ControlKind;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
+import io.github.bulixengine.core.l2_document.dom.node_tree.FormRules;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.node_tree.SelectOptions;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;

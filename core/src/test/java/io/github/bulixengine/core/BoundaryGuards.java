@@ -41,7 +41,7 @@ import java.util.regex.Pattern;
  *   <li>{@link Guard#PHYSICAL_OUT}: レイアウトが出力を物理の枠へ写す式（{@code WritingModeConverter} の物理の矩形・辺・座標）。物理へは描画の
  *       出口（{@code SceneEmitter}）が写す（決定 DA。§1.5 ⑩: 以前はアンカーのスクロール追従の矩形と切り出した断片の辺の印がレイアウトで写した。
  *       BX-399A で、流れの外の箱の余白も論理の辺で渡して 0）</li>
- *   <li>{@link Guard#VIEW_SIZE}: 箱の組み立て（{@code core/l2_document/box}）とレイアウトが、ビューの大きさを持ち主から読む式（BX-399B）。使い回しの鍵は
+ *   <li>{@link Guard#VIEW_SIZE}: 箱の組み立て（{@code core/l2_document/box_tree}）とレイアウトが、ビューの大きさを持ち主から読む式（BX-399B）。使い回しの鍵は
  *       {@code ==} の箱と {@code ConstraintSpace}・{@code MinMaxContext} なので、鍵に無いビューの大きさを読む値は古いまま残る（不具合 40・42）。
  *       大きさは根の {@code ConstraintSpace} と箱の入力（{@code BoxExtras.lineBasis}・置換要素の候補）に入れ、変化は {@code RestyleTargets} が
  *       知らせる。許すのは大きさを持つ {@code StyleSource} と、知らせる {@code RestyleTargets} だけ</li>
@@ -60,7 +60,7 @@ import java.util.regex.Pattern;
  *   <li>{@link Guard#CSS_HELPER}: 描画とレイアウトが、文字列を受け取る {@code core.l2_document.css}・{@code core.l1_base.media} のメソッドを呼ぶ（CSS の値を補助を
  *       通して読み直す。名前の綴りで見る {@link Guard#CSS_STRING_PARSE} は補助の中を数えない）。値の読みでない口（{@link #NOT_VALUE_READS}）は除く。
  *       字句の木 {@code CssSyntax} の口は、文字列を受け取らないものも数える（BX-323B。値は宣言を読むときに 1 度だけ型にする）</li>
- *   <li>{@link Guard#USED_EDGES}: 描画（{@code core/l4_paint}）とビューの問い合わせ（{@code core/l5_host/view}）が、箱の縁（余白・枠線・パディングの長さ）と
+ *   <li>{@link Guard#USED_EDGES}: 描画（{@code core/l4_paint}）とビューの問い合わせ（{@code core/l5_host/live_view}）が、箱の縁（余白・枠線・パディングの長さ）と
  *       行の高さをスタイルから解き直す（BX-399A で 0。縁は断片と行の箱の分が持つ {@code UsedEdges}、行の寸法は行の断片を読む）</li>
  *   <li>{@link Guard#UNIT_RESOLVE}: スタイルの段（{@code core/l2_document/css}）の外で、長さの単位を px にする（{@code LengthUnits} の口・{@code UnitBasis} を作る口・
  *       単位の換算の係数）。算出後の長さは px と割合だけなので、残るのは文書のスタイルの算出を通らない SVG の {@code SvgUnits} の 1 か所。
@@ -116,8 +116,8 @@ final class BoundaryGuards {
         String o = m.owner(), n = m.name();
         if (o.equals("java/lang/String")) return STRING_PARSERS.contains(n) && !m.descriptor().startsWith("(I") && !m.descriptor().startsWith("(C");
         return NUMBER_TYPES.contains(o) && (n.startsWith("parse") || n.equals("valueOf") && m.descriptor().startsWith("(Ljava/lang/String;"))
-                || o.equals("java/util/regex/Pattern") || o.equals("io/github/bulixengine/core/l2_document/css/syntax/CssSyntax")
-                || o.equals("io/github/bulixengine/core/l2_document/css/value/calc/LengthResolver") && n.equals("compile");
+                || o.equals("java/util/regex/Pattern") || o.equals("io/github/bulixengine/core/l2_document/css/css_syntax/CssSyntax")
+                || o.equals("io/github/bulixengine/core/l2_document/css/property_values/length_and_calc/LengthResolver") && n.equals("compile");
     }
 
     private static final Pattern RETOKENIZE = Pattern.compile("\\bCssSyntax\\.(?:tokenize|parseComponentValues|parseDeclarationList|words)\\("
@@ -148,10 +148,10 @@ final class BoundaryGuards {
             HALF = Pattern.compile("/\\s*2(?:\\.0)?[fd]?\\b|\\*\\s*0?\\.5[fd]?\\b|>>\\s*1\\b");
 
     /**
-     * 要素の定義（{@code core.l2_document.dom.element}。BX-323C・決定 DM）。箱を作るときに引いて箱へ写した不変の値（役割・置換の種類・部品・ホストの差し込み）で、
+     * 要素の定義（{@code core.l2_document.dom.element_definitions}。BX-323C・決定 DM）。箱を作るときに引いて箱へ写した不変の値（役割・置換の種類・部品・ホストの差し込み）で、
      * 生きた DOM の値を持たない。{@link Guard#DOM_READ}・{@link Guard#DOM_TAG} の外（描画・レイアウトは要素の名前の代わりにこれを読む）。
      */
-    static final String ELEMENT_DEFINITIONS = "io/github/bulixengine/core/l2_document/dom/element/";
+    static final String ELEMENT_DEFINITIONS = "io/github/bulixengine/core/l2_document/dom/element_definitions/";
 
     /** 文字列を受け取るが CSS の値を読まない口（{@link Guard#CSS_HELPER} の外）: null の代わりの値・プロパティの名前の引き・媒体の URL と要素の id・再生の失敗の説明。 */
     static final Set<String> NOT_VALUE_READS = Set.of("Style#or", "PropertyRegistry#motionChannel", "VideoPlayer#<init>", "MediaOutcome#<init>");
@@ -159,46 +159,46 @@ final class BoundaryGuards {
     private static final String DOM_PKG = "io/github/bulixengine/core/l2_document/dom/";
 
     /** 宣言の前処理・展開・確かめの経路のファイル（{@link Guard#DECLARATION_RETOKENIZE}）。 */
-    private static final List<String> DECLARATION_PATH = List.of("core/l2_document/css/sheet/declaration/CompiledDeclarations.java", "core/l2_document/css/style/Shorthands.java",
-            "core/l2_document/css/property/DeclarationCheck.java", "core/l2_document/css/property/ShorthandExpansion.java", "core/l2_document/css/syntax/CssWords.java",
-            "core/l2_document/css/property/ShorthandExpanders.java", "core/l2_document/css/property/ShorthandWords.java", "core/l2_document/css/property/LayerShorthands.java",
-            "core/l2_document/css/property/AlignShorthands.java", "core/l2_document/css/style/LogicalProperties.java", "core/l2_document/css/sheet/declaration/DeclarationMemo.java", "core/l2_document/css/sheet/CssParser.java",
-            "core/l2_document/css/sheet/declaration/InlineDeclarations.java", "core/l2_document/css/sheet/declaration/PresentationalHints.java");
+    private static final List<String> DECLARATION_PATH = List.of("core/l2_document/css/stylesheet/declaration_block/CompiledDeclarations.java", "core/l2_document/css/computed_style/Shorthands.java",
+            "core/l2_document/css/property_grammar/DeclarationCheck.java", "core/l2_document/css/property_grammar/ShorthandExpansion.java", "core/l2_document/css/css_syntax/CssWords.java",
+            "core/l2_document/css/property_grammar/ShorthandExpanders.java", "core/l2_document/css/property_grammar/ShorthandWords.java", "core/l2_document/css/property_grammar/LayerShorthands.java",
+            "core/l2_document/css/property_grammar/AlignShorthands.java", "core/l2_document/css/computed_style/LogicalProperties.java", "core/l2_document/css/stylesheet/declaration_block/DeclarationMemo.java", "core/l2_document/css/stylesheet/CssParser.java",
+            "core/l2_document/css/stylesheet/declaration_block/InlineDeclarations.java", "core/l2_document/css/stylesheet/declaration_block/PresentationalHints.java");
 
-    private static final String LAYER_SOURCES = "io/github/bulixengine/core/l4_paint/scene/layer/LayerSource";
+    private static final String LAYER_SOURCES = "io/github/bulixengine/core/l4_paint/scene_building/scene_layer/LayerSource";
 
     /** 層の控えを引いてよい {@code core/l4_paint} のファイル（{@link Guard#LAYER_SOURCE} の外）: シーンの組み立てと命令の作り手・当たり判定・問い合わせ。 */
     private static final Set<String> READS_LAYER_SOURCES = Set.of(
-            "core/l4_paint/item/TablePartBackground.java", "core/l4_paint/scene/layer/BoxPaint.java", "core/l4_paint/scene/display/CanvasBackground.java",
-            "core/l4_paint/scene/InlineDrafts.java", "core/l4_paint/scene/LayerMaker.java", "core/l4_paint/scene/layer/LayerSource.java",
-            "core/l4_paint/scene/OofHosting.java", "core/l4_paint/scene/OofOrder.java", "core/l4_paint/scene/PrevLayers.java", "core/l4_paint/scene/layer/SceneChildren.java",
-            "core/l4_paint/scene/layer/SceneChunk.java", "core/l4_paint/scene/SceneEmitter.java", "core/l4_paint/scene/SceneInlineBuilder.java",
-            "core/l4_paint/scene/layer/SceneLayer.java", "core/l4_paint/scene/layer/SceneNodes.java",
-            "core/l4_paint/scene/query/PanelHits.java", "core/l4_paint/scene/query/SceneHit.java", "core/l4_paint/scene/query/SceneHitGeometry.java",
-            "core/l4_paint/scene/query/SceneLines.java", "core/l4_paint/scene/query/SceneLocation.java", "core/l4_paint/scene/query/SceneQuery.java");
+            "core/l4_paint/box_painting/TablePartBackground.java", "core/l4_paint/scene_building/scene_layer/BoxPaint.java", "core/l4_paint/scene_building/display_scene/CanvasBackground.java",
+            "core/l4_paint/scene_building/InlineDrafts.java", "core/l4_paint/scene_building/LayerMaker.java", "core/l4_paint/scene_building/scene_layer/LayerSource.java",
+            "core/l4_paint/scene_building/OofHosting.java", "core/l4_paint/scene_building/OofOrder.java", "core/l4_paint/scene_building/PrevLayers.java", "core/l4_paint/scene_building/scene_layer/SceneChildren.java",
+            "core/l4_paint/scene_building/scene_layer/SceneChunk.java", "core/l4_paint/scene_building/SceneEmitter.java", "core/l4_paint/scene_building/SceneInlineBuilder.java",
+            "core/l4_paint/scene_building/scene_layer/SceneLayer.java", "core/l4_paint/scene_building/scene_layer/SceneNodes.java",
+            "core/l4_paint/scene_building/scene_query/PanelHits.java", "core/l4_paint/scene_building/scene_query/SceneHit.java", "core/l4_paint/scene_building/scene_query/SceneHitGeometry.java",
+            "core/l4_paint/scene_building/scene_query/SceneLines.java", "core/l4_paint/scene_building/scene_query/SceneLocation.java", "core/l4_paint/scene_building/scene_query/SceneQuery.java");
 
     enum Guard {
-        PHYSICAL_STYLE("physical", List.of("core/l3_layout"), Set.of("core/l3_layout/space/LogicalBox.java",
-                "core/l3_layout/space/BoxGeometry.java", "core/l3_layout/position/AnchorLogical.java")),
-        OVERFLOW_BYPASS("overflow", List.of("core/l3_layout", "core/l2_document/box"), Set.of()),
-        PRIOR_WITHOUT_PSEUDO("prior-node", List.of("core/l3_layout", "core/l2_document/box"), Set.of()),
+        PHYSICAL_STYLE("physical", List.of("core/l3_layout"), Set.of("core/l3_layout/constraint_space/LogicalBox.java",
+                "core/l3_layout/constraint_space/BoxGeometry.java", "core/l3_layout/absolute_position/AnchorLogical.java")),
+        OVERFLOW_BYPASS("overflow", List.of("core/l3_layout", "core/l2_document/box_tree"), Set.of()),
+        PRIOR_WITHOUT_PSEUDO("prior-node", List.of("core/l3_layout", "core/l2_document/box_tree"), Set.of()),
         /** 上限の残る {@code PaintParts} の前方・後方一致は、層と部品の番地の綴りの照合で CSS の値でない。 */
         CSS_STRING_PARSE("css-parse", List.of("core/l3_layout", "core/l4_paint"), Set.of()),
         DECLARATION_RETOKENIZE("retokenize", DECLARATION_PATH, Set.of()),
-        UNIT_TABLE("unit-table", List.of("core"), Set.of("core/l1_base/kernel/style/CssUnits.java")),
-        VALUE_WORDS("value-words", List.of("core"), Set.of("core/l2_document/css/value/text/FontValues.java", "core/l2_document/css/value/shape/LineWidth.java")),
-        PHYSICAL_OUT("physical-out", List.of("core/l3_layout"), Set.of("core/l3_layout/flow/WritingModeConverter.java")),
-        VIEW_SIZE("view-size", List.of("core/l3_layout", "core/l2_document/box"), Set.of("core/l2_document/box/input/StyleSource.java", "core/l2_document/box/RestyleTargets.java")),
-        BASELINE_SHAPE("baseline-shape", List.of("core/l4_paint", "core/l3_layout/table/ScrollableOverflow.java", "core/l5_host"), Set.of()),
+        UNIT_TABLE("unit-table", List.of("core"), Set.of("core/l1_base/primitives/css_units/CssUnits.java")),
+        VALUE_WORDS("value-words", List.of("core"), Set.of("core/l2_document/css/property_values/text_and_font/FontValues.java", "core/l2_document/css/property_values/shape_and_corner/LineWidth.java")),
+        PHYSICAL_OUT("physical-out", List.of("core/l3_layout"), Set.of("core/l3_layout/flow_placement/WritingModeConverter.java")),
+        VIEW_SIZE("view-size", List.of("core/l3_layout", "core/l2_document/box_tree"), Set.of("core/l2_document/box_tree/box_inputs/StyleSource.java", "core/l2_document/box_tree/RestyleTargets.java")),
+        BASELINE_SHAPE("baseline-shape", List.of("core/l4_paint", "core/l3_layout/table_layout/ScrollableOverflow.java", "core/l5_host"), Set.of()),
         DOM_READ("dom-read", List.of("core/l4_paint", "core/l3_layout"), Set.of()),
         DOM_TAG("dom-tag", List.of("core/l4_paint", "core/l3_layout"), Set.of()),
         CSS_HELPER("css-helper", List.of("core/l4_paint", "core/l3_layout"), Set.of()),
-        USED_EDGES("used-edges", List.of("core/l4_paint", "core/l5_host/view"), Set.of()),
+        USED_EDGES("used-edges", List.of("core/l4_paint", "core/l5_host/live_view"), Set.of()),
         UNIT_RESOLVE("unit-resolve", List.of("core", "extension", "host", "inspect", "internal", "platform", "testing", "ui", "web"),
-                Set.of("core/l2_document/css/", "core/l1_base/kernel/style/CssUnits.java")),
+                Set.of("core/l2_document/css/", "core/l1_base/primitives/css_units/CssUnits.java")),
         LAYER_SOURCE("layer-source", List.of("core/l4_paint"), READS_LAYER_SOURCES),
-        LAYER_STYLE("layer-style", List.of("core/l4_paint/scene/query/PanelHits.java", "core/l4_paint/scene/query/SceneHit.java", "core/l4_paint/scene/query/SceneHitGeometry.java",
-                "core/l4_paint/scene/query/SceneHitTest.java", "core/l5_host/frame", "core/l5_host/media", "core/l5_host/surface", "core/l5_host/window", "core/l5_host/EngineRuntime.java"), Set.of());
+        LAYER_STYLE("layer-style", List.of("core/l4_paint/scene_building/scene_query/PanelHits.java", "core/l4_paint/scene_building/scene_query/SceneHit.java", "core/l4_paint/scene_building/scene_query/SceneHitGeometry.java",
+                "core/l4_paint/scene_building/scene_query/SceneHitTest.java", "core/l5_host/frame_handoff", "core/l5_host/host_media", "core/l5_host/view_surface", "core/l5_host/native_window", "core/l5_host/EngineRuntime.java"), Set.of());
 
         final String key;
         final List<String> roots;
@@ -243,7 +243,7 @@ final class BoundaryGuards {
                     case CSS_HELPER -> !m.field() && (m.owner().startsWith("io/github/bulixengine/core/l2_document/css/")
                             || m.owner().startsWith("io/github/bulixengine/core/l1_base/media/"))
                             && (m.descriptor().substring(0, m.descriptor().indexOf(')')).contains("Ljava/lang/String;")
-                            || m.owner().startsWith("io/github/bulixengine/core/l2_document/css/syntax/CssSyntax"))
+                            || m.owner().startsWith("io/github/bulixengine/core/l2_document/css/css_syntax/CssSyntax"))
                             && !NOT_VALUE_READS.contains(b);
                     case CSS_STRING_PARSE -> parsesString(m);
                     case USED_EDGES -> resolvesEdges(m);
@@ -263,9 +263,9 @@ final class BoundaryGuards {
         }
 
         private static boolean resolvesUnit(ClassRefs.Member m) {
-            return m.owner().equals("io/github/bulixengine/core/l2_document/css/value/calc/LengthUnits") || m.brief().equals("FontValues#sizePx")
-                    || m.owner().equals("io/github/bulixengine/core/l2_document/css/value/calc/UnitBasis") && Set.of("<init>", "of", "initial").contains(m.name())
-                    || m.owner().equals("io/github/bulixengine/core/l1_base/kernel/style/CssUnits$Unit") && Set.of("factor", "basis", "metric").contains(m.name());
+            return m.owner().equals("io/github/bulixengine/core/l2_document/css/property_values/length_and_calc/LengthUnits") || m.brief().equals("FontValues#sizePx")
+                    || m.owner().equals("io/github/bulixengine/core/l2_document/css/property_values/length_and_calc/UnitBasis") && Set.of("<init>", "of", "initial").contains(m.name())
+                    || m.owner().equals("io/github/bulixengine/core/l1_base/primitives/css_units/CssUnits$Unit") && Set.of("factor", "basis", "metric").contains(m.name());
         }
 
         private static boolean tagRead(ClassRefs.Member m) {

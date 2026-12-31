@@ -1,18 +1,18 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l3_layout.fragment.IncrementalOracleTest;
-import io.github.bulixengine.core.l3_layout.fragment.SpikeView;
-import io.github.bulixengine.core.l4_paint.item.LayerOps;
-import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
-import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
-import io.github.bulixengine.core.l4_paint.scene.motion.SceneAnimations;
-import io.github.bulixengine.core.l4_paint.scene.layer.SceneChildren;
-import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
-import io.github.bulixengine.core.l4_paint.scene.SceneEmitter;
-import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
+import io.github.bulixengine.core.l2_document.css.keyword_types.AnimationSpec;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l3_layout.layout_fragment.IncrementalOracleTest;
+import io.github.bulixengine.core.l3_layout.layout_fragment.SpikeView;
+import io.github.bulixengine.core.l4_paint.box_painting.LayerOps;
+import io.github.bulixengine.core.l4_paint.scene_building.display_scene.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene_building.draw_ops.DrawOps;
+import io.github.bulixengine.core.l4_paint.scene_building.scroll_and_motion.SceneAnimations;
+import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneChildren;
+import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneChunk;
+import io.github.bulixengine.core.l4_paint.scene_building.SceneEmitter;
+import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneLayer;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

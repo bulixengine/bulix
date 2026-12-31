@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l2_document.dom;
 
 import io.github.bulixengine.web.CSSStyleDeclaration;
-import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.state.StateLookup;
-import io.github.bulixengine.core.l2_document.dom.node.DocumentState;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.LayoutQuery;
+import io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.element_state.StateLookup;
+import io.github.bulixengine.core.l2_document.dom.node_tree.DocumentState;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.node_tree.LayoutQuery;
 
 /**
  * {@link DocumentState} のうち、疑似クラス状態（{@link StateLookup}）と算出スタイルから導ける部分の既定の実装。

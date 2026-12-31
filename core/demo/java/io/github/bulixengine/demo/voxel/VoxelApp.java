@@ -1,7 +1,7 @@
 package io.github.bulixengine.demo.voxel;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l5_host.scene3d.SceneService;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l5_host.scene3d_api.SceneService;
 import io.github.bulixengine.demo.DemoLaunch;
 import java.util.ArrayList;
 import java.util.Arrays;

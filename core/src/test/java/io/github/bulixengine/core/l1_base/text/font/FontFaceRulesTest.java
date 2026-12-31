@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class FontFaceRulesTest {
 
-    @AfterEach void reset() { io.github.bulixengine.core.l5_host.context.EngineContext.global().updateHost(h -> h.withFontReader(null)); }
+    @AfterEach void reset() { io.github.bulixengine.core.l5_host.engine_context.EngineContext.global().updateHost(h -> h.base(b -> b.withFontReader(null))); }
 
     @Test @DisplayName("書体名は引用符を外して小文字にする")
     void clean() {
@@ -21,10 +21,10 @@ class FontFaceRulesTest {
 
     @Test @DisplayName("font-weight 記述子")
     void weight() {
-        assertEquals(700, io.github.bulixengine.core.l1_base.text.model.FontStyle.weight("bold"));
-        assertEquals(400, io.github.bulixengine.core.l1_base.text.model.FontStyle.weight("normal"));
-        assertEquals(100, io.github.bulixengine.core.l1_base.text.model.FontStyle.weight("100 900"));
-        assertEquals(400, io.github.bulixengine.core.l1_base.text.model.FontStyle.weight("weird"));
+        assertEquals(700, io.github.bulixengine.core.l1_base.text.text_types.FontStyle.weight("bold"));
+        assertEquals(400, io.github.bulixengine.core.l1_base.text.text_types.FontStyle.weight("normal"));
+        assertEquals(100, io.github.bulixengine.core.l1_base.text.text_types.FontStyle.weight("100 900"));
+        assertEquals(400, io.github.bulixengine.core.l1_base.text.text_types.FontStyle.weight("weird"));
     }
 
     @Test @DisplayName("@font-face を解いて取り除き、sink へ渡す。src の無いものは捨てる")
@@ -46,7 +46,7 @@ class FontFaceRulesTest {
     @Test @DisplayName("書体の形でない名前は読み手を呼ばない。ns:path は font/ を挟んだ置き場も試す。WOFF・WOFF2 も読む（BX-308 ③）")
     void readerCandidates() {
         List<String> asked = new ArrayList<>();
-        io.github.bulixengine.core.l5_host.context.EngineContext.global().updateHost(h -> h.withFontReader(s -> { asked.add(s); return null; }));
+        io.github.bulixengine.core.l5_host.engine_context.EngineContext.global().updateHost(h -> h.base(b -> b.withFontReader(s -> { asked.add(s); return null; })));
         FontFaceRules.extractAndRegister("@font-face{font-family:a;src:url(x:f.json)}", null);
         assertTrue(asked.isEmpty());
         FontFaceRules.extractAndRegister("@font-face{font-family:b;src:url(x:f.ttf)}", null);
@@ -62,7 +62,7 @@ class FontFaceRulesTest {
                 "local(Foo), url(a.woff2) format('woff2'), url(x.svg#f) format('svg'), url(b.woff), url(c) format(\"truetype\"), url(d.eot) format(\"embedded-opentype\")"));
         assertEquals(List.of(), FontFaceRules.parseSources("local(Foo)"));
         List<String> asked = new ArrayList<>();
-        io.github.bulixengine.core.l5_host.context.EngineContext.global().updateHost(h -> h.withFontReader(s -> { asked.add(s); return null; }));
+        io.github.bulixengine.core.l5_host.engine_context.EngineContext.global().updateHost(h -> h.base(b -> b.withFontReader(s -> { asked.add(s); return null; })));
         FontFaceRules.extractAndRegister("@font-face{font-family:d;src:url(first.woff2) format('woff2'), url(second.ttf)}", null);
         assertEquals(List.of("first.woff2", "second.ttf"), asked, "読めなければ次の候補");
     }

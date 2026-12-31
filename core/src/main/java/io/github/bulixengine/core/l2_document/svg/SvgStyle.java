@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l2_document.svg;
 
-import io.github.bulixengine.core.l2_document.css.value.color.ColorParser;
-import io.github.bulixengine.core.l2_document.css.property.MaskShorthand;
-import io.github.bulixengine.core.l2_document.css.resolve.SvgContext;
-import io.github.bulixengine.core.l2_document.css.value.calc.UnitBasis;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
+import io.github.bulixengine.core.l2_document.css.property_values.color.ColorParser;
+import io.github.bulixengine.core.l2_document.css.property_grammar.MaskShorthand;
+import io.github.bulixengine.core.l2_document.css.style_derivation.SvgContext;
+import io.github.bulixengine.core.l2_document.css.property_values.length_and_calc.UnitBasis;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;

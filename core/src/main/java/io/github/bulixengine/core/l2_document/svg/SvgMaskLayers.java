@@ -1,21 +1,21 @@
 package io.github.bulixengine.core.l2_document.svg;
 
-import io.github.bulixengine.core.l2_document.css.value.color.ColorParser;
-import io.github.bulixengine.core.l2_document.css.value.image.Gradient;
-import io.github.bulixengine.core.l2_document.css.value.image.ImageLayers;
-import io.github.bulixengine.core.l2_document.css.value.image.LayerBoxes;
-import io.github.bulixengine.core.l2_document.css.value.image.LayerPositions;
-import io.github.bulixengine.core.l2_document.css.value.image.LayerRepeats;
-import io.github.bulixengine.core.l2_document.css.value.image.LayerSizes;
-import io.github.bulixengine.core.l2_document.css.value.image.MaskComposites;
-import io.github.bulixengine.core.l2_document.css.value.image.MaskModes;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l1_base.media.image.ImageChoice;
-import io.github.bulixengine.core.l1_base.raster.image.ExifOrientation;
-import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
-import io.github.bulixengine.core.l1_base.raster.path.Path2D;
+import io.github.bulixengine.core.l2_document.css.property_values.color.ColorParser;
+import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.Gradient;
+import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.ImageLayers;
+import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.LayerBoxes;
+import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.LayerPositions;
+import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.LayerRepeats;
+import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.LayerSizes;
+import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.MaskComposites;
+import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.MaskModes;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l1_base.media.image_request.ImageChoice;
+import io.github.bulixengine.core.l1_base.raster.image_decoding.ExifOrientation;
+import io.github.bulixengine.core.l1_base.raster.vector_path.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.vector_path.Path2D;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.core.l1_base.raster.canvas.CanvasRenderingContext2D;
+import io.github.bulixengine.core.l1_base.raster.canvas_2d.CanvasRenderingContext2D;
 
 /**
  * SVG の要素のマスクの層（CSS Masking 1 §7。BX-323B ②。{@link SvgEffects} の委譲）: {@code mask-image} の層を下から順に、{@code mask-composite} の

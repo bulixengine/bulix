@@ -2,10 +2,10 @@ package io.github.bulixengine.core.l5_host.accessibility;
 
 import static io.github.bulixengine.host.AccessibilityRole.*;
 
-import io.github.bulixengine.core.l2_document.dom.node.ClickActivation;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.value.NodeType;
-import io.github.bulixengine.core.l2_document.dom.node.SelectOptions;
+import io.github.bulixengine.core.l2_document.dom.node_tree.ClickActivation;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
+import io.github.bulixengine.core.l2_document.dom.node_tree.SelectOptions;
 import io.github.bulixengine.host.AccessibilityRole;
 import io.github.bulixengine.web.HTMLInputElement;
 import org.jetbrains.annotations.Nullable;

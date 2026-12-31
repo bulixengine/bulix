@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l1_base.media;
 
-import io.github.bulixengine.core.l1_base.media.feed.VideoFeed;
-import io.github.bulixengine.core.l1_base.media.feed.VideoSource;
+import io.github.bulixengine.core.l1_base.media.video_frames.VideoFeed;
+import io.github.bulixengine.core.l1_base.media.video_frames.VideoSource;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

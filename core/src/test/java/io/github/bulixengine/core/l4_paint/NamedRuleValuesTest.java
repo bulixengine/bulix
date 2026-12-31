@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l4_paint;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
-import io.github.bulixengine.core.l1_base.kernel.Clock;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l1_base.primitives.Clock;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;

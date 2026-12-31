@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l1_base.scene3d.geometry;
 
-import io.github.bulixengine.core.l1_base.scene3d.value.PackedNormal;
+import io.github.bulixengine.core.l1_base.scene3d.scene_settings.PackedNormal;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;

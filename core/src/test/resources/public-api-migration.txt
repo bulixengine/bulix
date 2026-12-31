@@ -11,7 +11,7 @@ platform.gpu.HostGpu | platform | BX-398 | 済み（BX-398 で platform から p
 platform.gpu.HostTurn | platform | BX-398 | 済み（BX-398）: ホストが GPU を使わせる番（HostGpu の全ての形が持つ） | HostGpuTest
 platform.OwnedResources | platform | BX-382 | 済み（BX-382）: 持ち主が決まった資源を、作った順と逆に 1 度だけ閉じる入れ物（1 つの失敗で残りを止めない。途中で失敗した組み立ての後始末にも使う）。エンジンと、装置・窓の系を実装する側が共通に使う | OwnedResourcesTest
 platform.gpu.BlendOp | platform | BX-213M | 済み（BX-213M）: platform の GPU の、描く色を既にある色へ合わせる式 | RecordingGpuDeviceTest
-platform.gpu.BufferDesc | platform | BX-365A | 済み（BX-365A）: platform の GPU のバッファの記述（旧 core.l1_base.kernel.gpu.rhi。描画の命令の層 RHI を装置の契約として出した） | RecordingGpuDeviceTest
+platform.gpu.BufferDesc | platform | BX-365A | 済み（BX-365A）: platform の GPU のバッファの記述（旧 core.l1_base.primitives.gpu_buffers.rhi。描画の命令の層 RHI を装置の契約として出した） | RecordingGpuDeviceTest
 platform.gpu.BufferUsage | platform | BX-365A | 済み（BX-365A）: platform の GPU のバッファの用途 | RecordingGpuDeviceTest
 platform.gpu.CompareOp | platform | BX-213M | 済み（BX-213M）: platform の GPU の、奥行きの比べ方 | RecordingGpuDeviceTest
 platform.gpu.CullMode | platform | BX-365A | 済み（BX-365A）: platform の GPU の面の裏の捨て方 | PlatformContractTest
@@ -19,16 +19,16 @@ platform.gpu.DirtyRanges | platform | BX-365A | 済み（BX-365A）: platform �
 platform.gpu.FilterMode | platform | BX-365A | 済み（BX-365A）: platform の GPU のテクスチャの引き方 | GpuWorkLayersTest
 platform.gpu.ForwardingGpuSurface | platform | BX-365A | 済み（BX-365A）: platform の面の包み（窓の系が提示の前の窓の飾り・閉じるときの窓の後始末だけを足す。Wayland と GLFW の窓が使う） | PlatformContractTest
 platform.gpu.Glsl | platform | BX-365A | 済み（BX-365A）: platform の GLSL の前置き（API ごとの違いを吸収するマクロ。GL の実装がシェーダの本体に付ける） | ShaderSourcesTest
-platform.gpu.GpuBackendProvider | platform | BX-365A | 済み（BX-365A）: platform の GPU の装置の実装（ServiceLoader）。文脈 openContext と面 openSurface だけを作り、描画器はエンジンが面の上に組む（旧 core.l4_paint.gpu.GpuBackendProvider の create・colorTexture・Request を消した） | GpuBackendsTest
+platform.gpu.GpuBackendProvider | platform | BX-365A | 済み（BX-365A）: platform の GPU の装置の実装（ServiceLoader）。文脈 openContext と面 openSurface だけを作り、描画器はエンジンが面の上に組む（旧 core.l4_paint.gpu_renderer.GpuBackendProvider の create・colorTexture・Request を消した） | GpuBackendsTest
 platform.gpu.GpuBindings | platform | BX-365A | 済み（BX-365A）: platform の GPU の束縛（バッファ・テクスチャ・定数） | RecordingGpuDeviceTest
 platform.gpu.GpuBuffer | platform | BX-365A | 済み（BX-365A）: platform の GPU のバッファ | RecordingGpuDeviceTest
 platform.gpu.GpuCaps | platform | BX-365A | 済み（BX-365A）: platform の GPU の能力 | GpuWorkLayersTest
-platform.gpu.GpuContext | platform | BX-365A | 済み（BX-365A）: platform のエンジンが持つ GPU の文脈（旧 core.l4_paint.gpu.GpuDevice。API ごとに 1 つ開き、そのエンジンの面が分け合う） | GpuBackendsTest
-platform.gpu.GpuDevice | platform | BX-365A | 済み（BX-365A）: platform の GPU の装置（描画の命令を受ける口。旧 core.l1_base.kernel.gpu.rhi.GpuDevice） | RecordingGpuDeviceTest
+platform.gpu.GpuContext | platform | BX-365A | 済み（BX-365A）: platform のエンジンが持つ GPU の文脈（旧 core.l4_paint.gpu_renderer.GpuDevice。API ごとに 1 つ開き、そのエンジンの面が分け合う） | GpuBackendsTest
+platform.gpu.GpuDevice | platform | BX-365A | 済み（BX-365A）: platform の GPU の装置（描画の命令を受ける口。旧 core.l1_base.primitives.gpu_buffers.rhi.GpuDevice） | RecordingGpuDeviceTest
 platform.gpu.GpuFrame | platform | BX-365A | 済み（BX-365A）: platform の GPU の 1 フレームの命令 | RecordingGpuDeviceTest
 platform.gpu.GpuPass | platform | BX-365A | 済み（BX-365A）: platform の GPU の描画先 1 つへの命令の列 | RecordingGpuDeviceTest
 platform.gpu.GpuPipeline | platform | BX-365A | 済み（BX-365A）: platform の GPU のパイプライン | RecordingGpuDeviceTest
-platform.gpu.GpuSurface | platform | BX-365A | 済み（BX-365A）: platform の GPU の面（旧 core.l4_paint.gpu.GpuSurfaceHost。装置の所有・コンテキストの切り替え・提示・共有のフェンス。GPU の時間は onGpuTime で渡し、エンジンの計測器を見ない） | GpuBackendsTest
+platform.gpu.GpuSurface | platform | BX-365A | 済み（BX-365A）: platform の GPU の面（旧 core.l4_paint.gpu_renderer.GpuSurfaceHost。装置の所有・コンテキストの切り替え・提示・共有のフェンス。GPU の時間は onGpuTime で渡し、エンジンの計測器を見ない） | GpuBackendsTest
 platform.gpu.GpuTexture | platform | BX-365A | 済み（BX-365A）: platform の GPU のテクスチャ | RecordingGpuDeviceTest
 platform.gpu.LoadOp | platform | BX-365A | 済み（BX-365A）: platform の GPU の描画先の始め方 | RecordingGpuDeviceTest
 platform.gpu.PipelineDesc | platform | BX-365A | 済み（BX-365A）: platform の GPU のパイプラインの記述（シェーダは名前でなく ShaderProgram を運ぶ） | RecordingGpuDeviceTest
@@ -40,7 +40,7 @@ platform.gpu.VertexAttr | platform | BX-365A | 済み（BX-365A）: platform の
 platform.gpu.VertexFormat | platform | BX-213I | 済み（BX-213I）: 頂点の属性の成分の形（float・1 バイト） | PlatformContractTest
 platform.gpu.VertexLayout | platform | BX-365A | 済み（BX-365A）: platform の GPU の頂点の並び | PlatformContractTest
 platform.gpu.ViewFormat | platform | BX-365A | 済み（BX-365A）: platform のシェーダのレコードの形式 | PlatformContractTest
-platform.media.NativeCall | platform | BX-365A | 済み（BX-365A）: platform の OS の関数を呼ぶ口（旧 core.l1_base.media.os.NativeCall。デスクトップのモジュールが FFM で ServiceLoader に、MOD が JNA で出し、エンジンが OS のデコーダを組む） | OsVideoSourceTest
+platform.media.NativeCall | platform | BX-365A | 済み（BX-365A）: platform の OS の関数を呼ぶ口（旧 core.l1_base.media.os_decoder.NativeCall。デスクトップのモジュールが FFM で ServiceLoader に、MOD が JNA で出し、エンジンが OS のデコーダを組む） | OsVideoSourceTest
 platform.window.CursorShape | platform | BX-365A | 済み（BX-365A）: platform の窓のポインタの形（箱から形を決める処理は内部の Cursors へ分けた） | WindowChromeTest
 platform.window.DragData | platform | BX-361G | 済み（BX-361G）: platform の OS との間のドラッグデータ（遅延読み取りと許可効果） | HostDragAndDropTest
 platform.window.DragFile | platform | BX-361G | 済み（BX-361G）: platform の OS との間のドラッグファイル（名前・MIME・更新時刻・遅延バイト読み取り） | HostDragAndDropTest
@@ -270,9 +270,9 @@ platform.media.VideoDecoder | platform | BX-365A | 済み（BX-365A）: platform
 platform.media.VideoStream | platform | BX-365A | 済み（BX-365A）: platform の動画の復号の流れ（旧 api.spi.VideoStream） | VideoDecoderBridgeTest
 platform.media.AudioOutput | platform | BX-366C | 済み（BX-366C）: platform の動画の音の出口（旧 core.l1_base.media.AudioSink。View.Builder#audio で要素ごとに作る。単体は JavaSound、MOD は OpenAL） | VideoAudioContractTest
 platform.media.UnsupportedVideoException | platform | BX-366D | 済み（BX-366D）: platform の「この環境では解けない形式」（旧 core.l1_base.media.UnsupportedVideoException。VideoDecoder#open が投げると要素に「再生できない」と描き、取得の失敗と分ける。ホストの復号の口も伝えられる） | OfficialDecodersContractTest
-host.NetworkPolicy | host | BX-366D | 済み（BX-366D）: host の通信の規則（旧 core.l1_base.net.HttpPolicy。外部の許可・公開でないアドレスの遮断・許すホスト。取得のたびに読む。matchesDomain は旧 SafeHttpClient#matchesDomainRule） | HttpFetcherContractTest
+host.NetworkPolicy | host | BX-366D | 済み（BX-366D）: host の通信の規則（旧 core.l1_base.resource_access.HttpPolicy。外部の許可・公開でないアドレスの遮断・許すホスト。取得のたびに読む。matchesDomain は旧 SafeHttpClient#matchesDomainRule） | HttpFetcherContractTest
 host.HttpFetcher | host | BX-366D | 済み（BX-366D）: host の取得の口（実体は内部の SafeHttpClient。確かめたアドレスへ直に繋ぎ、転送を 1 段ごとに確かめ、本文の上限で打ち切る。範囲取得・信頼するホストからの取得。MOD の画像・動画・yt-dlp の取得） | HttpFetcherContractTest
-host.OfficialDecoders | host | BX-366D | 済み（BX-366D）: host の公式の OS のデコーダの作り手（osVideo。NativeCall と HttpFetcher の上にエンジンが Java の分離器と OS のデコーダを組む。旧 core.l1_base.media.os.OsVideoSource・VideoFeed・Clock を MOD から外した） | OfficialDecodersContractTest
+host.OfficialDecoders | host | BX-366D | 済み（BX-366D）: host の公式の OS のデコーダの作り手（osVideo。NativeCall と HttpFetcher の上にエンジンが Java の分離器と OS のデコーダを組む。旧 core.l1_base.media.os_decoder.OsVideoSource・VideoFeed・Clock を MOD から外した） | OfficialDecodersContractTest
 testing.InputScript | testing | BX-362B | 済み（BX-362B）: testing の入力の台本（host の view.input() の上に組み直す） | UiDiffTest
 testing.Sampling | testing | BX-362B | 済み（BX-362B）: testing の標本の取り方 | UiDiffTest
 testing.UiBaseline | testing | BX-362B | 済み（BX-362B）: testing の基準の記録 | UiBaselineTest

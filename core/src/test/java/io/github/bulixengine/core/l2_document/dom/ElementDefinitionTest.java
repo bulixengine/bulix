@@ -6,16 +6,16 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l2_document.dom.element.ElementDefinition;
-import io.github.bulixengine.core.l2_document.dom.element.ControlKind;
-import io.github.bulixengine.core.l2_document.dom.element.ElementPart;
-import io.github.bulixengine.core.l2_document.dom.element.ReplacedContent;
-import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
-import io.github.bulixengine.core.l2_document.dom.element.StandardElements;
-import io.github.bulixengine.core.l2_document.dom.node.ElementRegistry;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeBuild;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementDefinition;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ControlKind;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementPart;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedContent;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.StandardElements;
+import io.github.bulixengine.core.l2_document.dom.node_tree.ElementRegistry;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.node_tree.NodeBuild;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -46,7 +46,7 @@ class ElementDefinitionTest {
         assertSame(StandardElements.GENERIC, def("div", null));
         assertSame(StandardElements.GENERIC, def("x-unknown", null));
         assertSame(StandardElements.GENERIC, def(null, null));
-        assertSame(StandardElements.TEXT, new io.github.bulixengine.core.l2_document.dom.node.HtmlText("a").definition());
+        assertSame(StandardElements.TEXT, new io.github.bulixengine.core.l2_document.dom.node_tree.HtmlText("a").definition());
     }
 
     @Test
@@ -76,10 +76,10 @@ class ElementDefinitionTest {
         for (String t : List.of("span", "div", "textarea", "a")) assertFalse(def(t, null).atomic(), t);
         // viewport-3d は標準の要素でなく公式の 3D 拡張の定義（BX-363C）
         assertNull(StandardElements.get("viewport-3d", null), "viewport-3d は標準の表に無い");
-        var d = io.github.bulixengine.core.l2_document.dom.element.Scene3DElement.DEFINITION;
+        var d = io.github.bulixengine.core.l2_document.dom.element_definitions.Scene3DElement.DEFINITION;
         assertTrue(d.atomic());
         assertEquals(ReplacedContent.HOST_SCENE, d.replaced());
-        assertEquals("viewport-3d", io.github.bulixengine.core.l2_document.dom.element.Scene3DElement.NAME);
+        assertEquals("viewport-3d", io.github.bulixengine.core.l2_document.dom.element_definitions.Scene3DElement.NAME);
         var size = d.host().sceneSize(java.util.Map.of());
         assertEquals(300, size.width());
         assertEquals(150, size.height());
@@ -165,7 +165,7 @@ class ElementDefinitionTest {
     @Test
     void layoutAndPaintDoNotCompareElementNames() throws IOException {
         List<String> offenders = new ArrayList<>();
-        for (String dir : List.of("l3_layout", "l4_paint", "l2_document/box")) {
+        for (String dir : List.of("l3_layout", "l4_paint", "l2_document/box_tree")) {
             Path root = Path.of("core/src/main/java/io/github/bulixengine/core/" + dir);
             try (Stream<Path> s = Files.walk(root)) {
                 for (Path p : (Iterable<Path>) s.filter(f -> f.toString().endsWith(".java"))::iterator) {
@@ -185,7 +185,7 @@ class ElementDefinitionTest {
 
     /**
      * 部品のタグ名を文字列で比べるファイルの数の上限（BX-130 のラチェット）。残りは構文解析（HTML のツリー構築は仕様がタグ名で書かれている）だけ。
-     * 構文解析はパッケージ {@code core/l2_document/dom/parser} を 1 つと数える。
+     * 構文解析はパッケージ {@code core/l2_document/dom/html_parser} を 1 つと数える。
      */
     private static final int MAX_FILES_COMPARING_TAG_NAMES = 1;
 
@@ -199,7 +199,7 @@ class ElementDefinitionTest {
             for (Path p : (Iterable<Path>) s.filter(f -> f.toString().endsWith(".java"))::iterator) {
                 String fn = p.getFileName().toString();
                 if (fn.equals("StandardElements.java")) continue;
-                if (p.getParent().endsWith(Path.of("dom", "parser"))) fn = "dom/parser";
+                if (p.getParent().endsWith(Path.of("dom", "html_parser"))) fn = "dom/html_parser";
                 for (String l : Files.readAllLines(p)) {
                     if (!l.contains(".equals") || !(l.contains("tag") || l.contains("Tag"))) continue;
                     for (String t : tags) {

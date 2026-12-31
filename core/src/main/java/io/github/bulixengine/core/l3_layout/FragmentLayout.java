@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l2_document.box.node.BoxNode;
-import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
-import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
-import io.github.bulixengine.core.l3_layout.space.ConstraintSpace;
+import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode;
+import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
+import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutSession;
+import io.github.bulixengine.core.l3_layout.constraint_space.ConstraintSpace;
 
 /**
  * 1 ビューのレイアウトの入口（Engine v3 BX-170）。{@code BoxNode 木 → 不変の LayoutFragment 木}。前回の根の断片を

@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.ClassRefs;
 import io.github.bulixengine.core.EngineNameRatchetTest;
-import io.github.bulixengine.core.l1_base.kernel.Clock;
-import io.github.bulixengine.core.l1_base.media.demux.stream.MediaFormatException;
+import io.github.bulixengine.core.l1_base.primitives.Clock;
+import io.github.bulixengine.core.l1_base.media.container_demux.byte_source.MediaFormatException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -185,7 +185,7 @@ class PublicApiLeakTest {
     }
 
     static final class ReflectiveLeak {
-        static String name() { return "io.github.bulixengine.core.l1_base.kernel.Clock"; }
+        static String name() { return "io.github.bulixengine.core.l1_base.primitives.Clock"; }
     }
 
     static final class BodyClean {

@@ -1,15 +1,15 @@
 package io.github.bulixengine.gl;
-import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering;
+import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRendering;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Assumptions;
-import io.github.bulixengine.core.l4_paint.gpu.RectStream;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.RectStream;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 

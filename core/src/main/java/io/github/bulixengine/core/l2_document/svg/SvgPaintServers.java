@@ -1,15 +1,15 @@
 package io.github.bulixengine.core.l2_document.svg;
 
-import io.github.bulixengine.core.l2_document.css.value.color.ColorParser;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.value.NodeType;
-import io.github.bulixengine.core.l1_base.kernel.style.CssUnits;
-import io.github.bulixengine.core.l1_base.raster.canvas.CanvasGradient;
-import io.github.bulixengine.core.l1_base.raster.canvas.CanvasPattern;
-import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
-import io.github.bulixengine.core.l1_base.raster.canvas.Paint;
+import io.github.bulixengine.core.l2_document.css.property_values.color.ColorParser;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
+import io.github.bulixengine.core.l1_base.primitives.css_units.CssUnits;
+import io.github.bulixengine.core.l1_base.raster.canvas_2d.CanvasGradient;
+import io.github.bulixengine.core.l1_base.raster.canvas_2d.CanvasPattern;
+import io.github.bulixengine.core.l1_base.raster.vector_path.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.canvas_2d.Paint;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.core.l1_base.raster.canvas.CanvasRenderingContext2D;
+import io.github.bulixengine.core.l1_base.raster.canvas_2d.CanvasRenderingContext2D;
 
 import java.util.ArrayList;
 import java.util.HashSet;

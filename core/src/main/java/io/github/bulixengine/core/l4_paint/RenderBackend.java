@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l4_paint;
 
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.core.l1_base.raster.image.PngEncoder;
+import io.github.bulixengine.core.l1_base.raster.image_decoding.PngEncoder;
 
-import io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame;
-import io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame;
+import io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.PreparedFrame;
+import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.RenderFrame;
 import java.io.IOException;
 import java.nio.file.Path;
 
@@ -58,18 +58,18 @@ public interface RenderBackend extends AutoCloseable {
     }
 
     /** GPU の実行時間（タイマーの問い合わせ）を記録する計測器（ビューのもの。既定は何もしない。BX-362C）。 */
-    default void profiler(io.github.bulixengine.core.l1_base.diag.StageProfiler profiler) {
+    default void profiler(io.github.bulixengine.core.l1_base.stage_timing.StageProfiler profiler) {
     }
 
     /**
      * この描画器の資源の勘定（BX-313J。{@code ResourcePool} に開いたもの。作ったときは上限の無い自分だけの予算）。数えない描画器は null。
      */
-    default io.github.bulixengine.core.l4_paint.budget.ResourceAccount account() {
+    default io.github.bulixengine.core.l4_paint.resource_budget.ResourceAccount account() {
         return null;
     }
 
     /** 勘定を替える（ホストの予算に入れる。前の勘定は閉じる。数えない描画器は何もしない）。描くスレッドで、フレームの外で呼ぶ。 */
-    default void account(io.github.bulixengine.core.l4_paint.budget.ResourceAccount account) {
+    default void account(io.github.bulixengine.core.l4_paint.resource_budget.ResourceAccount account) {
     }
 
     /**

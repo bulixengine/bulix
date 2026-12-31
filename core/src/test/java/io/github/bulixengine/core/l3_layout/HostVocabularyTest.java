@@ -2,11 +2,11 @@ package io.github.bulixengine.core.l3_layout;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l2_document.dom.element.StandardElements;
-import io.github.bulixengine.core.l2_document.dom.node.ElementRegistry;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.value.VoidElements;
-import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.StandardElements;
+import io.github.bulixengine.core.l2_document.dom.node_tree.ElementRegistry;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.dom_types.VoidElements;
+import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -43,8 +43,8 @@ class HostVocabularyTest {
 
     @Test
     void coreHoldsNoMinecraftTagLiteralsInRegistries() throws IOException {
-        for (String f : List.of("l2_document/dom/element/StandardElements.java", "l2_document/dom/node/ElementRegistry.java", "l2_document/dom/parser/HtmlParser.java", "l4_paint/walk/SceneTraversal.java", "l4_paint/walk/WalkSupport.java",
-                "l4_paint/scene/SceneEmitter.java", "l4_paint/item/ControlPainter.java", "l3_layout/block/ReplacedFlow.java")) {
+        for (String f : List.of("l2_document/dom/element_definitions/StandardElements.java", "l2_document/dom/node_tree/ElementRegistry.java", "l2_document/dom/html_parser/HtmlParser.java", "l4_paint/scene_traversal/SceneTraversal.java", "l4_paint/scene_traversal/WalkSupport.java",
+                "l4_paint/scene_building/SceneEmitter.java", "l4_paint/box_painting/ControlPainter.java", "l3_layout/block_layout/ReplacedFlow.java")) {
             String s = Files.readString(CORE.resolve(f));
             for (String t : List.of("\"mc-fluid\"", "\"mc-entity\"", "\"mc-scene\"", "\"mc-slot\"", "\"mc-slot-grid\"",
                     "\"mc-inventory\"", "\"mc-bar\"", "startsWith(\"mc-\")")) {
@@ -55,7 +55,7 @@ class HostVocabularyTest {
 
     @Test
     void elementTypeHasNoGameSpecificConstants() {
-        for (var t : io.github.bulixengine.core.l4_paint.model.ElementType.values()) {
+        for (var t : io.github.bulixengine.core.l4_paint.paint_item.ElementType.values()) {
             assertFalse(List.of("ITEM", "ENTITY", "FLUID").contains(t.name()), t.name());
         }
     }

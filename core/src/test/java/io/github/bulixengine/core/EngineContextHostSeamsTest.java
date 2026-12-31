@@ -1,12 +1,12 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.core.l5_host.context.HostServices;
-import io.github.bulixengine.core.l5_host.context.EngineContext;
-import io.github.bulixengine.core.l2_document.dom.node.ElementRegistry;
+import io.github.bulixengine.core.l5_host.engine_context.HostServices;
+import io.github.bulixengine.core.l5_host.engine_context.EngineContext;
+import io.github.bulixengine.core.l2_document.dom.node_tree.ElementRegistry;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
-import io.github.bulixengine.core.l2_document.dom.parser.ParseLimits;
+import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
+import io.github.bulixengine.core.l2_document.dom.html_parser.ParseLimits;
 import io.github.bulixengine.core.l1_base.text.font.FontFaceRules;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -41,12 +41,12 @@ class EngineContextHostSeamsTest {
     @Test
     void creatingAViewDoesNotRewriteTheContextsImageSizes() throws Exception {
         EngineContext ctx = new EngineContext();
-        io.github.bulixengine.core.l3_layout.model.IntrinsicSizeResolver mine = src -> new int[] {7, 9};
+        io.github.bulixengine.core.l3_layout.scroll_and_viewport.IntrinsicSizeResolver mine = src -> new int[] {7, 9};
         ctx.updateHost(h -> h.withPixelSizeFallback(mine));
         EngineContext.callWith(ctx, () -> {
-            new io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost("<p>x</p>", 100, 50).close();
-            io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering.frame("<p>x</p>", 100, 50,
-                    io.github.bulixengine.core.l1_base.text.model.FontResolver.FALLBACK);
+            new io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost("<p>x</p>", 100, 50).close();
+            io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRendering.frame("<p>x</p>", 100, 50,
+                    io.github.bulixengine.core.l1_base.text.text_types.FontResolver.FALLBACK);
             return null;
         });
         assertSame(mine, ctx.host().pixelSizeFallback(), "ビューの作成がホストの解決を書き換えた");
@@ -57,8 +57,8 @@ class EngineContextHostSeamsTest {
     void fontReaderIsPerContext() {
         List<String> a = new ArrayList<>(), b = new ArrayList<>();
         EngineContext ca = new EngineContext(), cb = new EngineContext();
-        ca.updateHost(h -> h.withFontReader(s -> { a.add(s); return null; }));
-        cb.updateHost(h -> h.withFontReader(s -> { b.add(s); return null; }));
+        ca.updateHost(h -> h.base(v -> v.withFontReader(s -> { a.add(s); return null; })));
+        cb.updateHost(h -> h.base(v -> v.withFontReader(s -> { b.add(s); return null; })));
         String css = "@font-face{font-family:iso;src:url(x:f.ttf)}";
         EngineContext.runWith(ca, () -> FontFaceRules.extractAndRegister(css, null));
         EngineContext.runWith(cb, () -> FontFaceRules.extractAndRegister(css, null));
@@ -72,7 +72,7 @@ class EngineContextHostSeamsTest {
     @Test
     void parseLimitsAreContextual() {
         EngineContext strict = new EngineContext();
-        strict.updateHost(h -> h.withParseLimits(new ParseLimits(5, 256, true)));
+        strict.updateHost(h -> h.document(d -> d.withParseLimits(new ParseLimits(5, 256, true))));
         assertSame(ParseLimits.DEFAULT, HtmlParser.defaultLimits());
         String many = "<div></div>".repeat(50);
         EngineContext.runWith(strict, () -> {
@@ -85,8 +85,8 @@ class EngineContextHostSeamsTest {
     @Test
     void concurrentThreadsKeepTheirOwnLimits() throws Exception {
         EngineContext a = new EngineContext(), b = new EngineContext();
-        a.updateHost(h -> h.withParseLimits(new ParseLimits(7, 256, false)));
-        b.updateHost(h -> h.withParseLimits(new ParseLimits(9, 256, false)));
+        a.updateHost(h -> h.document(d -> d.withParseLimits(new ParseLimits(7, 256, false))));
+        b.updateHost(h -> h.document(d -> d.withParseLimits(new ParseLimits(9, 256, false))));
         AtomicReference<String> fail = new AtomicReference<>();
         Thread[] ts = new Thread[2];
         for (int t = 0; t < 2; t++) {
@@ -107,11 +107,11 @@ class EngineContextHostSeamsTest {
 
     @Test
     void replacedElementsAreRegisteredPerContext() {
-        io.github.bulixengine.core.l2_document.dom.element.CustomElementPainter p = new io.github.bulixengine.core.l2_document.dom.element.CustomElementPainter() {
-            @Override public io.github.bulixengine.core.l2_document.dom.element.ReplacedKind kind() { return io.github.bulixengine.core.l2_document.dom.element.ReplacedKind.IMAGE_LIKE; }
+        io.github.bulixengine.core.l2_document.dom.element_definitions.CustomElementPainter p = new io.github.bulixengine.core.l2_document.dom.element_definitions.CustomElementPainter() {
+            @Override public io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedKind kind() { return io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedKind.IMAGE_LIKE; }
         };
         EngineContext a = new EngineContext(), b = new EngineContext();
-        a.updateHost(h -> h.withReplacedElement("x-iso", p));
+        a.updateHost(h -> h.document(d -> d.withReplacedElement("x-iso", p)));
         EngineContext.runWith(a, () -> {
             assertTrue(ElementRegistry.of("x-iso", null).replaced().host());
             assertSame(p, ElementRegistry.of("x-iso", null).host());
@@ -119,15 +119,15 @@ class EngineContextHostSeamsTest {
         EngineContext.runWith(b, () -> assertFalse(ElementRegistry.of("x-iso", null).replaced().host()));
         assertFalse(ElementRegistry.of("x-iso", null).replaced().host());
         assertTrue(ElementRegistry.of("viewport-3d", null).replaced().host(), "ビルトインはどの面でも見える");
-        assertThrows(IllegalArgumentException.class, () -> a.updateHost(h -> h.withReplacedElement("", p)));
+        assertThrows(IllegalArgumentException.class, () -> a.updateHost(h -> h.document(d -> d.withReplacedElement("", p))));
     }
 
     /** BX-107 第 4 段: タグマクロは面ごと。2 スレッドが同時に自分の面だけを見る（属性の別名・Markdown のタグは BX-363B で消した）。 */
     @Test
     void tagMacrosDoNotCrossContextsAcrossThreads() throws Exception {
         EngineContext a = new EngineContext(), b = new EngineContext();
-        a.updateHost(h -> h.withTagMacro("x-t", src -> List.of(io.github.bulixengine.core.l2_document.dom.node.HtmlElement.create("i"))));
-        b.updateHost(h -> h.withTagMacro("x-t", src -> List.of(io.github.bulixengine.core.l2_document.dom.node.HtmlElement.create("b"))));
+        a.updateHost(h -> h.document(d -> d.withTagMacro("x-t", src -> List.of(io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement.create("i")))));
+        b.updateHost(h -> h.document(d -> d.withTagMacro("x-t", src -> List.of(io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement.create("b")))));
         AtomicReference<String> fail = new AtomicReference<>();
         Thread[] ts = new Thread[2];
         for (int t = 0; t < 2; t++) {
@@ -136,7 +136,7 @@ class EngineContextHostSeamsTest {
             ts[t] = new Thread(() -> EngineContext.runWith(mine, () -> {
                 for (int i = 0; i < 3000 && fail.get() == null; i++) {
                     var root = HtmlParser.parse("<div><x-t></x-t></div>");
-                    io.github.bulixengine.core.l2_document.dom.node.CustomTagExpander.expand(root, EngineContext.current().host().tagMacros());
+                    io.github.bulixengine.core.l2_document.dom.node_tree.CustomTagExpander.expand(root, EngineContext.current().host().document().vocabulary().tagMacros());
                     boolean ok = root.children().get(0).children().size() == 1 && tag.equals(root.children().get(0).children().get(0).tag);
                     if (!ok) fail.compareAndSet(null, "混ざった: 反復 " + i);
                 }
@@ -146,7 +146,7 @@ class EngineContextHostSeamsTest {
         for (Thread t : ts) t.join();
         assertNull(fail.get());
         var root = HtmlParser.parse("<div><x-t></x-t></div>");
-        io.github.bulixengine.core.l2_document.dom.node.CustomTagExpander.expand(root, EngineContext.current().host().tagMacros());
+        io.github.bulixengine.core.l2_document.dom.node_tree.CustomTagExpander.expand(root, EngineContext.current().host().document().vocabulary().tagMacros());
         assertEquals("x-t", root.children().get(0).children().get(0).tag, "global には効かない");
     }
 
@@ -154,15 +154,15 @@ class EngineContextHostSeamsTest {
     @Test
     void seamsStayStateless() throws Exception {
         Path main = Path.of("core/src/main/java/io/github/bulixengine/core");
-        for (String f : new String[] {"l1_base/text/font/FontFaceRules.java", "l2_document/dom/parser/HtmlParser.java", "l2_document/css/style/GlyphUnits.java", "l2_document/dom/node/ElementRegistry.java"}) {
+        for (String f : new String[] {"l1_base/text/font/FontFaceRules.java", "l2_document/dom/html_parser/HtmlParser.java", "l2_document/css/computed_style/GlyphUnits.java", "l2_document/dom/node_tree/ElementRegistry.java"}) {
             String src = Files.readString(main.resolve(f));
             assertFalse(src.contains("public static void set"), f + " に static setter が戻った");
-            assertEquals(1, src.split("static volatile java.util.function.Supplier<Source>", -1).length - 1, f + ": 文脈の引き口は 1 つだけ");
+            assertEquals(1, src.split("static volatile java\\.util\\.function\\.Supplier<", -1).length - 1, f + ": 文脈の引き口は 1 つだけ");
         }
 
-        for (String f : new String[] {"l2_document/dom/node/CustomTagExpander.java"}) {
+        for (String f : new String[] {"l2_document/dom/node_tree/CustomTagExpander.java"}) {
             String src = Files.readString(main.resolve(f));
-            assertFalse(src.contains("static synchronized void register"), f + " に static の登録口が戻った（HostServices の with… を使う）");
+            assertFalse(src.contains("static synchronized void register"), f + " に static の登録口が戻った（DocumentServices の with… を使う）");
             assertFalse(src.contains("static synchronized void resetToDefaults"), f + " に static の後始末が戻った");
         }
         assertFalse(Files.readString(RatchetSupport.source("SceneTraversal")).contains("public static void set"), "SceneTraversal に static setter が戻った");

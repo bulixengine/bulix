@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l5_host.context.EngineContext;
-import io.github.bulixengine.core.l5_host.context.HostServices;
-import io.github.bulixengine.core.l2_document.dom.element.CustomElementPainter;
-import io.github.bulixengine.core.l2_document.dom.element.ReplacedKind;
+import io.github.bulixengine.core.l5_host.engine_context.EngineContext;
+import io.github.bulixengine.core.l5_host.engine_context.HostServices;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.CustomElementPainter;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedKind;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -27,10 +27,10 @@ public final class McTestHostElements {
 
     /** 文脈の値 {@code h} に MOD と同じ語彙を足す。 */
     public static HostServices install(HostServices h) {
-        HostServices next = h.withReplacedElement("mc-fluid", prefixed("fluid:", "fluid", ""))
+        HostServices next = h.document(d -> d.withReplacedElement("mc-fluid", prefixed("fluid:", "fluid", ""))
                 .withReplacedElement("mc-entity", prefixed("entity:", "entity", "@self"))
-                .withReplacedElement("mc-scene", () -> ReplacedKind.SCENE);
-        return next.withVocabulary(next.vocabulary().withUserSheet(styleSheet()));
+                .withReplacedElement("mc-scene", () -> ReplacedKind.SCENE));
+        return next.document(d -> d.withVocabulary(d.vocabulary().withUserSheet(styleSheet())));
     }
 
     /** MOD と同じ語彙を持つ新しい文脈（global から独立）。 */

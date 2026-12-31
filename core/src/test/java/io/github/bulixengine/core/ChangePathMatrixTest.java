@@ -4,10 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.TouchedScenes.Page;
 import io.github.bulixengine.core.TouchedScenes.Scene;
-import io.github.bulixengine.core.l5_host.surface.standalone.MutationScenario;
-import io.github.bulixengine.core.l5_host.surface.TestItems;
-import io.github.bulixengine.core.l5_host.surface.ViewInternals;
-import io.github.bulixengine.core.l5_host.view.InvalidationLevel;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.MutationScenario;
+import io.github.bulixengine.core.l5_host.view_surface.TestItems;
+import io.github.bulixengine.core.l5_host.view_surface.ViewInternals;
+import io.github.bulixengine.core.l5_host.live_view.InvalidationLevel;
 import io.github.bulixengine.core.Reachable;
 import io.github.bulixengine.host.ElementHandle;
 import io.github.bulixengine.host.FrameSnapshot;

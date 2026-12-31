@@ -1,15 +1,15 @@
 package io.github.bulixengine.core.l5_host.accessibility;
 
-import io.github.bulixengine.core.l2_document.dom.element.ControlKind;
-import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
-import io.github.bulixengine.core.l2_document.dom.value.AsciiWhitespace;
-import io.github.bulixengine.core.l2_document.dom.node.EditableDom;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.value.HtmlNumbers;
-import io.github.bulixengine.core.l2_document.dom.value.MaskedText;
-import io.github.bulixengine.core.l2_document.dom.node.NumberRange;
-import io.github.bulixengine.core.l2_document.dom.node.SelectOptions;
-import io.github.bulixengine.core.l2_document.dom.node.TextControls;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ControlKind;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
+import io.github.bulixengine.core.l2_document.dom.dom_types.AsciiWhitespace;
+import io.github.bulixengine.core.l2_document.dom.node_tree.EditableDom;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.dom_types.HtmlNumbers;
+import io.github.bulixengine.core.l2_document.dom.dom_types.MaskedText;
+import io.github.bulixengine.core.l2_document.dom.node_tree.NumberRange;
+import io.github.bulixengine.core.l2_document.dom.node_tree.SelectOptions;
+import io.github.bulixengine.core.l2_document.dom.node_tree.TextControls;
 import io.github.bulixengine.host.AccessibilityRole;
 import org.jetbrains.annotations.Nullable;
 

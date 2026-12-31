@@ -1,14 +1,14 @@
 package io.github.bulixengine.gl;
-import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.util.List;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -84,9 +84,9 @@ class GpuRepaintSkipTest {
         }
 
         @Override
-        public void render(io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame frame) {
-            io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame f = frame.frame();
-            io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame mine = g.prepare(f);
+        public void render(io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.PreparedFrame frame) {
+            io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.RenderFrame f = frame.frame();
+            io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.PreparedFrame mine = g.prepare(f);
             boolean need = lastNeed = mine.needsRepaint();
             if (need) g.render(mine);
             else skipped++;

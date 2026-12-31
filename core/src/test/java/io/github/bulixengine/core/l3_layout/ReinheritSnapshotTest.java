@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l2_document.box.node.BoxNode;
-import io.github.bulixengine.core.l2_document.box.input.StyleSource;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlText;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
-import io.github.bulixengine.core.l3_layout.fragment.SpikeView;
+import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode;
+import io.github.bulixengine.core.l2_document.box_tree.box_inputs.StyleSource;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlText;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.core.l3_layout.layout_fragment.SpikeView;
 import org.junit.jupiter.api.Test;
 
 import java.util.function.Consumer;

@@ -1,15 +1,15 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
-import io.github.bulixengine.core.l3_layout.fragment.SpikeView;
-import io.github.bulixengine.core.l4_paint.item.LayerOps;
-import io.github.bulixengine.core.l5_host.surface.TestItems;
-import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
-import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
-import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
-import io.github.bulixengine.core.l4_paint.scene.SceneEmitter;
-import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l3_layout.layout_fragment.SpikeView;
+import io.github.bulixengine.core.l4_paint.box_painting.LayerOps;
+import io.github.bulixengine.core.l5_host.view_surface.TestItems;
+import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.core.l4_paint.scene_building.display_scene.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene_building.scroll_and_motion.PropertyTrees;
+import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneChunk;
+import io.github.bulixengine.core.l4_paint.scene_building.SceneEmitter;
+import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneLayer;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -160,7 +160,7 @@ class SceneReuseKeyTest {
     /** 最初の子が節 {@code id} の匿名の箱の層のうち、いちばん外のもの。 */
     private static SceneLayer anonymousWrapping(SceneLayer l, String id) {
         if (l.source().box != null && l.source().box.anonymousTableBox()) {
-            io.github.bulixengine.core.l2_document.box.node.BoxNode first = l.source().box;
+            io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode first = l.source().box;
             while (first.anonymousTableBox() && first.children.size() > 0) first = first.children.get(0);
             if (id.equals(first.node.getId())) return l;
         }

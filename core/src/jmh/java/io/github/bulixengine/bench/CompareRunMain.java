@@ -1,9 +1,9 @@
 package io.github.bulixengine.bench;
 
 import io.github.bulixengine.core.l4_paint.RenderBackend;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
-import io.github.bulixengine.core.l1_base.text.model.FontFace;
+import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -102,13 +102,13 @@ public final class CompareRunMain {
     /** 場面の描画器（CPU か GL。{@code gpuTimed} を渡せば GL の GPU のタイマークエリを点け、点いたかを [0] に書く）。 */
     private static RenderBackend backend(BenchScenario s, SystemFonts fonts, boolean[] gpuTimed) {
         if (s.backend() == BenchScenario.Backend.CPU) return new SoftwareRenderBackend(s.width(), s.height(), s.dpr()).fonts(fonts);
-        var gl = io.github.bulixengine.core.l4_paint.gpu.GpuBackends.gl(s.width(), s.height(), s.dpr());
+        var gl = io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends.gl(s.width(), s.height(), s.dpr());
         gl.fonts(fonts);
         if (gpuTimed != null) gpuTimed[0] = gl.surface().enableGpuTiming();
         return gl;
     }
 
     private static String gpuName(RenderBackend b) {
-        return b instanceof io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend g ? g.getClass().getSimpleName() : "";
+        return b instanceof io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend g ? g.getClass().getSimpleName() : "";
     }
 }

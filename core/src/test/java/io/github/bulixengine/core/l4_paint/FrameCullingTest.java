@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.l4_paint;
 
-import io.github.bulixengine.core.l5_host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.view_surface.TestItems;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l5_host.live_view.EngineView;
+import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

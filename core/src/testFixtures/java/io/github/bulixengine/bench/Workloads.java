@@ -1,7 +1,7 @@
 package io.github.bulixengine.bench;
 
 import io.github.bulixengine.core.TestDocuments;
-import io.github.bulixengine.core.l2_document.dom.parser.MarkdownParser;
+import io.github.bulixengine.core.l2_document.dom.html_parser.MarkdownParser;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

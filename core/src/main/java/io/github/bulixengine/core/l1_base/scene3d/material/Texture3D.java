@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l1_base.scene3d.material;
 
-import io.github.bulixengine.core.l1_base.scene3d.value.LinearColor;
-import io.github.bulixengine.core.l1_base.scene3d.value.PanelFace;
-import io.github.bulixengine.core.l1_base.scene3d.value.TexelGrid;
-import io.github.bulixengine.core.l1_base.scene3d.value.WorkingColor;
+import io.github.bulixengine.core.l1_base.scene3d.scene_settings.LinearColor;
+import io.github.bulixengine.core.l1_base.scene3d.scene_settings.PanelFace;
+import io.github.bulixengine.core.l1_base.scene3d.scene_settings.TexelGrid;
+import io.github.bulixengine.core.l1_base.scene3d.scene_settings.WorkingColor;
 import java.util.Arrays;
 
 /**

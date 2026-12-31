@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l1_base.text;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l1_base.text.model.WhiteSpace;
+import io.github.bulixengine.core.l1_base.text.text_types.WhiteSpace;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 

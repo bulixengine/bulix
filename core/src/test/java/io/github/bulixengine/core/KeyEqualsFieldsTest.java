@@ -46,8 +46,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class KeyEqualsFieldsTest {
     private static final String CORE = "io/github/bulixengine/core";
     /** コンストラクタが長さを確かめる配列の欄（ほかは 1 つ）。 */
-    private static final Map<String, Integer> LENGTHS = Map.of("l2_document.css.model.AnimationSpec.TransformTrack#pcts", 4, "l2_document.css.model.AnimationSpec.TransformTrack#values", 4,
-            "l2_document.css.model.AnimationSpec.TransformTrack#easings", 4, "l4_paint.model.gradient.ShaderGradient#positions", 2, "l4_paint.model.gradient.ShaderGradient#colors", 2);
+    private static final Map<String, Integer> LENGTHS = Map.of("l2_document.css.keyword_types.AnimationSpec.TransformTrack#pcts", 4, "l2_document.css.keyword_types.AnimationSpec.TransformTrack#values", 4,
+            "l2_document.css.keyword_types.AnimationSpec.TransformTrack#easings", 4, "l4_paint.paint_item.gradient_paint.ShaderGradient#positions", 2, "l4_paint.paint_item.gradient_paint.ShaderGradient#colors", 2);
 
     private final List<Class<?>> all;
     private final Path root = ClassRefs.mainClasses();
@@ -97,15 +97,15 @@ class KeyEqualsFieldsTest {
 
     /** 小数を整数の語へ詰める所。ここだけがビットを読む。 */
     private static final Map<String, String> PACKERS = new TreeMap<>(Map.ofEntries(
-            Map.entry("core/l2_document/css/style/StyleReader.java", "行の高さの詰めた語"),
-            Map.entry("core/l1_base/kernel/gpu/PersistentVramBuffer.java", "GPU へ写す語（写した語と同じなら書かない）"),
-            Map.entry("core/l1_base/kernel/style/PackedCssValue.java", "CSS の値の詰めた語"),
-            Map.entry("core/l3_layout/fragment/Baselines.java", "ベースラインと種類を詰めた語"),
-            Map.entry("core/l4_paint/scene/ops/DrawOps.java", "描画の命令の列"),
-            Map.entry("core/l4_paint/scene/ops/DrawOpsBuilder.java", "描画の命令の列"),
-            Map.entry("core/l4_paint/scene/ops/MetaWords.java", "描画の命令の付帯情報の列"),
-            Map.entry("core/l4_paint/gpu/lent/LentFrame.java", "溜めた命令の数（同じビットで読み戻す）"),
-            Map.entry("core/l1_base/scene3d/draw/InstancedBatcher.java", "並べ替えの鍵に詰めた奥行き"),
+            Map.entry("core/l2_document/css/computed_style/StyleReader.java", "行の高さの詰めた語"),
+            Map.entry("core/l1_base/primitives/gpu_buffers/PersistentVramBuffer.java", "GPU へ写す語（写した語と同じなら書かない）"),
+            Map.entry("core/l1_base/primitives/css_units/PackedCssValue.java", "CSS の値の詰めた語"),
+            Map.entry("core/l3_layout/layout_fragment/Baselines.java", "ベースラインと種類を詰めた語"),
+            Map.entry("core/l4_paint/scene_building/draw_ops/DrawOps.java", "描画の命令の列"),
+            Map.entry("core/l4_paint/scene_building/draw_ops/DrawOpsBuilder.java", "描画の命令の列"),
+            Map.entry("core/l4_paint/scene_building/draw_ops/MetaWords.java", "描画の命令の付帯情報の列"),
+            Map.entry("core/l4_paint/gpu_renderer/host_lent_device/LentFrame.java", "溜めた命令の数（同じビットで読み戻す）"),
+            Map.entry("core/l1_base/scene3d/draw_batches/InstancedBatcher.java", "並べ替えの鍵に詰めた奥行き"),
             Map.entry("core/l1_base/text/font/ColorGlyphs.java", "字の大きさを詰めた鍵")));
 
     /**

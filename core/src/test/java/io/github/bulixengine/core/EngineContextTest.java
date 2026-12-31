@@ -1,8 +1,8 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.core.l5_host.context.HostServices;
-import io.github.bulixengine.core.l5_host.context.EngineContext;
-import io.github.bulixengine.core.l5_host.view.frame.FrameRender;
+import io.github.bulixengine.core.l5_host.engine_context.HostServices;
+import io.github.bulixengine.core.l5_host.engine_context.EngineContext;
+import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l2_document.dom.BindingHooks;
@@ -26,7 +26,7 @@ class EngineContextTest {
     void scopedContextChangesBehaviourOnlyInsideTheScope() {
         String before = translate("a.b");
         EngineContext ctx = new EngineContext();
-        ctx.updateHost(h -> h.withI18nResolver(k -> "CTX:" + k));
+        ctx.updateHost(h -> h.document(d -> d.withI18nResolver(k -> "CTX:" + k)));
         EngineContext.runWith(ctx, () -> assertEquals("CTX:a.b", translate("a.b")));
         assertEquals(before, translate("a.b"), "終わったら元の文脈へ戻る");
         assertSame(EngineContext.global(), EngineContext.current());
@@ -49,18 +49,18 @@ class EngineContextTest {
         EngineContext ctx = new EngineContext();
         assertSame(HostServices.DEFAULTS, ctx.host());
         HostServices before = ctx.host();
-        ctx.updateHost(h -> h.withResourceTextResolver(p -> "R:" + p));
-        ctx.updateHost(h -> h.withI18nResolver(k -> "T:" + k));
-        assertEquals("R:x", ctx.host().resourceTextResolver().apply("x"), "前の差し替えが残る");
-        assertEquals("T:y", ctx.host().i18nResolver().apply("y"));
-        assertNull(before.resourceTextResolver(), "元の値は変わらない（読んだ側が途中の状態を見ない）");
+        ctx.updateHost(h -> h.document(d -> d.withResourceTextResolver(p -> "R:" + p)));
+        ctx.updateHost(h -> h.document(d -> d.withI18nResolver(k -> "T:" + k)));
+        assertEquals("R:x", ctx.host().document().resourceTextResolver().apply("x"), "前の差し替えが残る");
+        assertEquals("T:y", ctx.host().document().i18nResolver().apply("y"));
+        assertNull(before.document().resourceTextResolver(), "元の値は変わらない（読んだ側が途中の状態を見ない）");
         assertThrows(NullPointerException.class, () -> ctx.updateHost(h -> null));
     }
 
     @Test
     void concurrentUpdatesAreNotLost() throws Exception {
         EngineContext ctx = new EngineContext();
-        ctx.updateHost(h -> h.withI18nResolver(k -> k));
+        ctx.updateHost(h -> h.document(d -> d.withI18nResolver(k -> k)));
         int threads = 4, per = 500;
         CountDownLatch go = new CountDownLatch(1);
         List<Thread> ts = new java.util.ArrayList<>();
@@ -70,7 +70,7 @@ class EngineContextTest {
                 try { go.await(); } catch (InterruptedException e) { return; }
                 for (int i = 0; i < per; i++) {
                     // 前の関数を包む差し替え（読み替えの間に他のスレッドの差し替えが入ると、包みが 1 段失われる）
-                    ctx.updateHost(h -> { var prev = h.i18nResolver(); counter.incrementAndGet(); return h.withI18nResolver(k -> prev.apply(k) + "+"); });
+                    ctx.updateHost(h -> { var prev = h.document().i18nResolver(); counter.incrementAndGet(); return h.document(d -> d.withI18nResolver(k -> prev.apply(k) + "+")); });
                 }
             });
             ts.add(th);
@@ -78,7 +78,7 @@ class EngineContextTest {
         }
         go.countDown();
         for (Thread th : ts) th.join();
-        assertEquals(threads * per, ctx.host().i18nResolver().apply("").length(), "差し替えが 1 つも失われない");
+        assertEquals(threads * per, ctx.host().document().i18nResolver().apply("").length(), "差し替えが 1 つも失われない");
     }
 
     @Test
@@ -102,9 +102,9 @@ class EngineContextTest {
     @Test
     void contextsAreIsolatedAcrossThreads() throws Exception {
         EngineContext a = new EngineContext();
-        a.updateHost(h -> h.withI18nResolver(k -> "A:" + k));
+        a.updateHost(h -> h.document(d -> d.withI18nResolver(k -> "A:" + k)));
         EngineContext b = new EngineContext();
-        b.updateHost(h -> h.withI18nResolver(k -> "B:" + k));
+        b.updateHost(h -> h.document(d -> d.withI18nResolver(k -> "B:" + k)));
         CountDownLatch bothIn = new CountDownLatch(2);
         AtomicReference<String> ra = new AtomicReference<>();
         AtomicReference<String> rb = new AtomicReference<>();
@@ -122,9 +122,9 @@ class EngineContextTest {
     @Test
     void newContextStartsWithDefaults() {
         EngineContext c = new EngineContext();
-        assertNull(c.host().i18nResolver());
-        assertNull(c.host().i18nFormatter());
-        assertNull(c.host().resourceTextResolver());
+        assertNull(c.host().document().i18nResolver());
+        assertNull(c.host().document().i18nFormatter());
+        assertNull(c.host().document().resourceTextResolver());
     }
 
     @Test

@@ -1,17 +1,17 @@
 package io.github.bulixengine.core.l2_document.dom;
 
 import io.github.bulixengine.web.DOMException;
-import io.github.bulixengine.core.l2_document.css.syntax.CssSyntax;
-import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
-import io.github.bulixengine.core.l2_document.css.selector.Selector;
-import io.github.bulixengine.core.l2_document.css.selector.SelectorEngine;
-import io.github.bulixengine.core.l2_document.css.state.StateLookup;
-import io.github.bulixengine.core.l2_document.dom.node.DocumentState;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeServices;
-import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
+import io.github.bulixengine.core.l2_document.css.css_syntax.CssSyntax;
+import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry;
+import io.github.bulixengine.core.l2_document.css.selector_matching.Selector;
+import io.github.bulixengine.core.l2_document.css.selector_matching.SelectorEngine;
+import io.github.bulixengine.core.l2_document.css.element_state.StateLookup;
+import io.github.bulixengine.core.l2_document.dom.node_tree.DocumentState;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.node_tree.NodeServices;
+import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -20,7 +20,7 @@ import java.util.Locale;
 public final class DomNodeServices implements NodeServices {
     @Override
     public int maxDepth() {
-        return io.github.bulixengine.core.l2_document.dom.parser.HtmlParser.defaultLimits().maxDepth();
+        return io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser.defaultLimits().maxDepth();
     }
 
     @Override

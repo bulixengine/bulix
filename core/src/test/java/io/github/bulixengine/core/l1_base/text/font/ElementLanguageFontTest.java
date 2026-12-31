@@ -1,21 +1,21 @@
 package io.github.bulixengine.core.l1_base.text.font;
 
-import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.view.frame.FrameRender;
-import io.github.bulixengine.core.l5_host.document.Document;
-import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l2_document.box.node.BoxNode;
-import io.github.bulixengine.core.l2_document.box.input.StyleSource;
-import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
+import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
+import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
+import io.github.bulixengine.core.l5_host.document_loading.Document;
+import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode;
+import io.github.bulixengine.core.l2_document.box_tree.box_inputs.StyleSource;
+import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l3_layout.FragmentLayout;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.l1_base.text.model.FontFace;
-import io.github.bulixengine.core.l1_base.text.model.FontFeatures;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
-import io.github.bulixengine.core.l1_base.text.model.FontStyle;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
+import io.github.bulixengine.core.l1_base.text.text_types.FontFeatures;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.web.Element;
@@ -312,7 +312,7 @@ class ElementLanguageFontTest {
 
         // ::before / ::marker / ::first-line / ::first-letter が親の language を継ぐ
         StyleSource src = new StyleSource(doc.sheet, state, Map.of(), 300, 300, loclCatalog(Locale.JAPAN));
-        var boxRoot = new io.github.bulixengine.core.l2_document.box.BoxTreeCompiler(src).compile(doc.root, null);
+        var boxRoot = new io.github.bulixengine.core.l2_document.box_tree.BoxTreeCompiler(src).compile(doc.root, null);
         BoxNode bfBox = findBox(boxRoot, byId(doc.root, "bf"));
         assertEquals("ja", bfBox.pseudoChild(BoxNode.Pseudo.BEFORE).style.inherited.language, "::before 継承");
         BoxNode liBox = findBox(boxRoot, byId(doc.root, "li"));

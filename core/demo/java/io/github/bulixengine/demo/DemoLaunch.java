@@ -1,7 +1,7 @@
 package io.github.bulixengine.demo;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l5_host.window.StandaloneViewer;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l5_host.native_window.StandaloneViewer;
 
 import java.util.ArrayList;
 import java.util.List;

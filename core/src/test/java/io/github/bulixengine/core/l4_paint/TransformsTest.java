@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l4_paint;
 
-import io.github.bulixengine.core.l2_document.css.value.effect.Transforms;
-import io.github.bulixengine.core.l2_document.css.value.effect.Transforms.Affine;
-import io.github.bulixengine.core.l2_document.css.value.effect.Transforms.Context;
+import io.github.bulixengine.core.l2_document.css.property_values.transform_and_filter.Transforms;
+import io.github.bulixengine.core.l2_document.css.property_values.transform_and_filter.Transforms.Affine;
+import io.github.bulixengine.core.l2_document.css.property_values.transform_and_filter.Transforms.Context;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +15,7 @@ public class TransformsTest {
 
     /** 4 つのプロパティの字句（どれも null 可）を合成した行列（宣言を読むのは算出値の {@code TransformList}）。 */
     private static Affine compose(String translate, String rotate, String scale, String transform, Context ctx) {
-        return Transforms.matrix(io.github.bulixengine.core.l2_document.css.value.effect.TransformList.of(translate, rotate, scale, transform), ctx);
+        return Transforms.matrix(io.github.bulixengine.core.l2_document.css.property_values.transform_and_filter.TransformList.of(translate, rotate, scale, transform), ctx);
     }
 
     private static float[] trs(String transform) {

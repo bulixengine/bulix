@@ -1,22 +1,22 @@
 package io.github.bulixengine.core.l2_document.css;
 
-import io.github.bulixengine.core.l2_document.css.state.ContainerBox;
+import io.github.bulixengine.core.l2_document.css.element_state.ContainerBox;
 
-import io.github.bulixengine.core.l2_document.css.property.PropertyIds;
-import io.github.bulixengine.core.l2_document.css.rule.RuleMarks;
-import io.github.bulixengine.core.l2_document.css.sheet.NamedRules;
-import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
-import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.style.InheritanceRecipe;
-import io.github.bulixengine.core.l2_document.css.style.LogicalDecls;
-import io.github.bulixengine.core.l2_document.css.style.LogicalProperties;
-import io.github.bulixengine.core.l2_document.css.style.Shorthands;
-import io.github.bulixengine.core.l2_document.css.style.SpecifiedValue;
-import io.github.bulixengine.core.l2_document.css.style.Style;
-import io.github.bulixengine.core.l2_document.css.style.StyleTable;
-import io.github.bulixengine.core.l2_document.css.style.ValueComputer;
-import io.github.bulixengine.core.l2_document.css.syntax.Substitutions;
-import io.github.bulixengine.core.l2_document.css.value.calc.UnitBasis;
+import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyIds;
+import io.github.bulixengine.core.l2_document.css.at_rule_types.RuleMarks;
+import io.github.bulixengine.core.l2_document.css.stylesheet.NamedRules;
+import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.computed_style.InheritanceRecipe;
+import io.github.bulixengine.core.l2_document.css.computed_style.LogicalDecls;
+import io.github.bulixengine.core.l2_document.css.computed_style.LogicalProperties;
+import io.github.bulixengine.core.l2_document.css.computed_style.Shorthands;
+import io.github.bulixengine.core.l2_document.css.computed_style.SpecifiedValue;
+import io.github.bulixengine.core.l2_document.css.computed_style.Style;
+import io.github.bulixengine.core.l2_document.css.computed_style.StyleTable;
+import io.github.bulixengine.core.l2_document.css.computed_style.ValueComputer;
+import io.github.bulixengine.core.l2_document.css.css_syntax.Substitutions;
+import io.github.bulixengine.core.l2_document.css.property_values.length_and_calc.UnitBasis;
 import java.util.Map;
 
 /**
@@ -48,7 +48,7 @@ final class StyleFinalizer {
     static ComputedStyle finish(StyleTable style, StyleTable rawStyle, StyleSheet sheet, Map<String, String> env,
                                 Style parentStyle, float parentFontSize, float rootFontSize, float rootLineHeight,
                                 int viewportW, int viewportH, ContainerBox container,
-                                io.github.bulixengine.core.l1_base.text.model.FontResolver glyphFonts) {
+                                io.github.bulixengine.core.l1_base.text.text_types.FontResolver glyphFonts) {
         return finish(style, rawStyle, sheet, env, parentStyle, parentFontSize, rootFontSize, rootLineHeight, viewportW, viewportH, container,
                 glyphFonts, null, false);
     }
@@ -60,7 +60,7 @@ final class StyleFinalizer {
     static ComputedStyle finish(StyleTable style, StyleTable rawStyle, StyleSheet sheet, Map<String, String> env,
                                 Style parentStyle, float parentFontSize, float rootFontSize, float rootLineHeight,
                                 int viewportW, int viewportH, ContainerBox container,
-                                io.github.bulixengine.core.l1_base.text.model.FontResolver glyphFonts, String ownLanguage, boolean root) {
+                                io.github.bulixengine.core.l1_base.text.text_types.FontResolver glyphFonts, String ownLanguage, boolean root) {
         Style p = parentStyle != null ? parentStyle : Style.DEFAULT;
         int deps = 0; // 継承し直しの印（BX-243）は置き換え・算出の前の宣言から
         boolean variables = style.extras() != null && !style.extrasFromParent(); // 自分の --* の宣言か、var() のある値を持つ

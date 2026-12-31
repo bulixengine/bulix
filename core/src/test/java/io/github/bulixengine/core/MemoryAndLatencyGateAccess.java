@@ -1,6 +1,6 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 
 import java.io.IOException;

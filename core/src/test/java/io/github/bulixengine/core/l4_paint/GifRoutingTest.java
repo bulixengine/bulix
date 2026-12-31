@@ -12,18 +12,18 @@ public class GifRoutingTest {
     @Test
     @DisplayName("http(s) の .gif はクエリや大文字小文字が付いていても GIF として扱う")
     void remoteGifIsDetected() {
-        assertTrue(io.github.bulixengine.core.l2_document.box.node.ReplacedInput.isRemoteGif("https://example.com/a.gif"));
-        assertTrue(io.github.bulixengine.core.l2_document.box.node.ReplacedInput.isRemoteGif("http://example.com/dir/A.GIF?v=2#x"));
+        assertTrue(io.github.bulixengine.core.l2_document.box_tree.box_node.ReplacedInput.isRemoteGif("https://example.com/a.gif"));
+        assertTrue(io.github.bulixengine.core.l2_document.box_tree.box_node.ReplacedInput.isRemoteGif("http://example.com/dir/A.GIF?v=2#x"));
     }
 
     @Test
     @DisplayName("GIF 以外・ローカルスキーム・クエリ内の .gif は対象にしない")
     void nonGifIsIgnored() {
-        assertFalse(io.github.bulixengine.core.l2_document.box.node.ReplacedInput.isRemoteGif("https://example.com/a.png"));
-        assertFalse(io.github.bulixengine.core.l2_document.box.node.ReplacedInput.isRemoteGif("https://example.com/a.png?name=b.gif"));
-        assertFalse(io.github.bulixengine.core.l2_document.box.node.ReplacedInput.isRemoteGif("mod:example/a.gif"));
-        assertFalse(io.github.bulixengine.core.l2_document.box.node.ReplacedInput.isRemoteGif("file:///a.gif"));
-        assertFalse(io.github.bulixengine.core.l2_document.box.node.ReplacedInput.isRemoteGif(""));
-        assertFalse(io.github.bulixengine.core.l2_document.box.node.ReplacedInput.isRemoteGif(null));
+        assertFalse(io.github.bulixengine.core.l2_document.box_tree.box_node.ReplacedInput.isRemoteGif("https://example.com/a.png"));
+        assertFalse(io.github.bulixengine.core.l2_document.box_tree.box_node.ReplacedInput.isRemoteGif("https://example.com/a.png?name=b.gif"));
+        assertFalse(io.github.bulixengine.core.l2_document.box_tree.box_node.ReplacedInput.isRemoteGif("mod:example/a.gif"));
+        assertFalse(io.github.bulixengine.core.l2_document.box_tree.box_node.ReplacedInput.isRemoteGif("file:///a.gif"));
+        assertFalse(io.github.bulixengine.core.l2_document.box_tree.box_node.ReplacedInput.isRemoteGif(""));
+        assertFalse(io.github.bulixengine.core.l2_document.box_tree.box_node.ReplacedInput.isRemoteGif(null));
     }
 }

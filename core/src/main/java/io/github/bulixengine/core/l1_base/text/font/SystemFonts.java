@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l1_base.text.font;
 
-import io.github.bulixengine.core.l1_base.text.model.FontFace;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -136,7 +136,7 @@ public final class SystemFonts implements FontResolver {
         this.cachedWebVersion = web.version();
         this.byFamily = byFamily;
         this.scriptLang = FontLocales.of(locale);
-        this.otLanguage = io.github.bulixengine.core.l1_base.text.model.FontFeatures.languageTagOf(locale);
+        this.otLanguage = io.github.bulixengine.core.l1_base.text.text_types.FontFeatures.languageTagOf(locale);
         this.locale = locale;
     }
 
@@ -274,7 +274,7 @@ public final class SystemFonts implements FontResolver {
     private FontFace byScript(String fam, String language) {
         Locale loc = FontLocales.parse(language, locale);
         FontLocales.ScriptLang sl = FontLocales.resolveScriptLang(language, scriptLang);
-        String ot = io.github.bulixengine.core.l1_base.text.model.FontFeatures.languageTagOf(loc);
+        String ot = io.github.bulixengine.core.l1_base.text.text_types.FontFeatures.languageTagOf(loc);
         // 既定の地域設定と同じ言語区分・OpenType 札なら fam のまま引いて確保を増やさない
         String key = sl == scriptLang && java.util.Objects.equals(ot, otLanguage)
                 ? fam

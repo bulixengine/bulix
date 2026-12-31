@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.l3_layout;
 
 import io.github.bulixengine.core.RatchetSupport;
-import io.github.bulixengine.core.l2_document.box.value.Display;
+import io.github.bulixengine.core.l2_document.box_tree.box_types.Display;
 
-import io.github.bulixengine.core.l2_document.dom.node.ElementRegistry;
-import io.github.bulixengine.core.l2_document.dom.element.ReplacedContent;
+import io.github.bulixengine.core.l2_document.dom.node_tree.ElementRegistry;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedContent;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l2_document.dom.element.ReplacedKind;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedKind;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,14 +17,14 @@ import org.junit.jupiter.api.Test;
 
 /** 置換要素の台帳（Minecraft 固有タグの SPI 化）。 */
 class ReplacedElementsTest {
-    private static void reg(String tag, io.github.bulixengine.core.l2_document.dom.element.CustomElementPainter p) {
-        io.github.bulixengine.core.l5_host.context.EngineContext.global().updateHost(h -> h.withReplacedElement(tag, p));
+    private static void reg(String tag, io.github.bulixengine.core.l2_document.dom.element_definitions.CustomElementPainter p) {
+        io.github.bulixengine.core.l5_host.engine_context.EngineContext.global().updateHost(h -> h.document(d -> d.withReplacedElement(tag, p)));
     }
 
-    private static void reg(String tag, io.github.bulixengine.core.l2_document.dom.element.ReplacedKind kind) {
+    private static void reg(String tag, io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedKind kind) {
         if (kind == null) throw new IllegalArgumentException("tag/kind");
-        reg(tag, new io.github.bulixengine.core.l2_document.dom.element.CustomElementPainter() {
-            @Override public io.github.bulixengine.core.l2_document.dom.element.ReplacedKind kind() { return kind; }
+        reg(tag, new io.github.bulixengine.core.l2_document.dom.element_definitions.CustomElementPainter() {
+            @Override public io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedKind kind() { return kind; }
         });
     }
 
@@ -33,7 +33,7 @@ class ReplacedElementsTest {
 
     @AfterEach
     void reset() {
-        io.github.bulixengine.core.l5_host.context.EngineContext.global().updateHost(h -> h.withReplacedElements(null));
+        io.github.bulixengine.core.l5_host.engine_context.EngineContext.global().updateHost(h -> h.document(d -> d.withReplacedElements(null)));
     }
 
     @Test
@@ -60,7 +60,7 @@ class ReplacedElementsTest {
         reg("x-gauge", ReplacedKind.IMAGE_LIKE);
         assertTrue(ElementRegistry.of("x-gauge", null).atomic());
         assertTrue((ElementRegistry.of("x-gauge", null).replaced() == ReplacedContent.HOST_IMAGE));
-        io.github.bulixengine.core.l5_host.context.EngineContext.global().updateHost(h -> h.withReplacedElements(null));
+        io.github.bulixengine.core.l5_host.engine_context.EngineContext.global().updateHost(h -> h.document(d -> d.withReplacedElements(null)));
         assertFalse(ElementRegistry.of("x-gauge", null).atomic());
     }
 
@@ -74,22 +74,22 @@ class ReplacedElementsTest {
     @Test
     void registeredTagBehavesAsInlineReplacedInLayout() {
         reg("x-gauge", ReplacedKind.IMAGE_LIKE);
-        var node = io.github.bulixengine.core.l2_document.dom.node.HtmlNode.create("x-gauge");
-        var style = new io.github.bulixengine.core.l2_document.css.style.ComputedStyle(java.util.Map.of());
+        var node = io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode.create("x-gauge");
+        var style = new io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle(java.util.Map.of());
         assertEquals(Display.INLINE, Display.of(node, style.typed()));
-        assertEquals(io.github.bulixengine.core.l2_document.box.value.BoxKind.INLINE_BLOCK, io.github.bulixengine.core.l2_document.box.value.BoxKind.of(node, style.typed(), false),
+        assertEquals(io.github.bulixengine.core.l2_document.box_tree.box_types.BoxKind.INLINE_BLOCK, io.github.bulixengine.core.l2_document.box_tree.box_types.BoxKind.of(node, style.typed(), false),
                 "登録したホストの要素はインライン水準の原子");
-        io.github.bulixengine.core.l5_host.context.EngineContext.global().updateHost(h -> h.withReplacedElements(null));
+        io.github.bulixengine.core.l5_host.engine_context.EngineContext.global().updateHost(h -> h.document(d -> d.withReplacedElements(null)));
         // 登録の無い要素も display の初期値の inline（BX-323C: 以前は描画の Display が名前の表に無い要素をブロックにし、レイアウトの BoxKind と食い違っていた）
         assertEquals(Display.INLINE, Display.of(node, style.typed()));
-        assertEquals(io.github.bulixengine.core.l2_document.box.value.BoxKind.INLINE, io.github.bulixengine.core.l2_document.box.value.BoxKind.of(node, style.typed(), false));
+        assertEquals(io.github.bulixengine.core.l2_document.box_tree.box_types.BoxKind.INLINE, io.github.bulixengine.core.l2_document.box_tree.box_types.BoxKind.of(node, style.typed(), false));
     }
 
     @Test
     void layoutAndPaintNoLongerHardcodeHostTags() throws IOException {
-        for (String f : List.of("l4_paint/scene/query/SceneHitTest.java", "l4_paint/scene/query/SceneQuery.java", "l4_paint/walk/WalkBox.java",
-                "l3_layout/grid/GridFlow.java", "l3_layout/flex/FlexFlow.java",
-                "l3_layout/block/BlockFlow.java", "l3_layout/block/ReplacedFlow.java")) {
+        for (String f : List.of("l4_paint/scene_building/scene_query/SceneHitTest.java", "l4_paint/scene_building/scene_query/SceneQuery.java", "l4_paint/scene_traversal/WalkBox.java",
+                "l3_layout/grid_layout/GridFlow.java", "l3_layout/flex_layout/FlexFlow.java",
+                "l3_layout/block_layout/BlockFlow.java", "l3_layout/block_layout/ReplacedFlow.java")) {
             String s = Files.readString(CORE.resolve(f));
             for (String t : List.of("\"mc-fluid\"", "\"mc-entity\"")) {
                 assertFalse(s.contains(t), f + " が " + t + " を直書きしている（ReplacedElements 経由にする）");

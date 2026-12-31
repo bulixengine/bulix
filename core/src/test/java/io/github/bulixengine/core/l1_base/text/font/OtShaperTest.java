@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l1_base.text.font;
 
-import io.github.bulixengine.core.l1_base.text.font.opentype.OtLayout;
-import io.github.bulixengine.core.l1_base.text.model.FontFeatures;
-import io.github.bulixengine.core.l1_base.text.model.FontStyle;
+import io.github.bulixengine.core.l1_base.text.font.opentype_shaping.OtLayout;
+import io.github.bulixengine.core.l1_base.text.text_types.FontFeatures;
+import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

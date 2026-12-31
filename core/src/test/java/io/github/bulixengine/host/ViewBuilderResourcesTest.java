@@ -10,7 +10,7 @@ class ViewBuilderResourcesTest {
 
     /** Builder の翻訳・リソースの差し込みは文脈を書き換えるので、終わったら元に戻す。 */
     private static void withRestoredHost(Runnable body) {
-        var ctx = io.github.bulixengine.core.l5_host.context.EngineContext.global();
+        var ctx = io.github.bulixengine.core.l5_host.engine_context.EngineContext.global();
         var before = ctx.host();
         try {
             body.run();

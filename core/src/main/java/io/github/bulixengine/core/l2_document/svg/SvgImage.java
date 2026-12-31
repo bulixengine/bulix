@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.l2_document.svg;
 
-import io.github.bulixengine.core.l2_document.css.sheet.SheetAssembly;
-import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.value.NodeType;
-import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
-import io.github.bulixengine.core.l1_base.net.DataUri;
+import io.github.bulixengine.core.l2_document.css.stylesheet.SheetAssembly;
+import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
+import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
+import io.github.bulixengine.core.l1_base.resource_access.DataUri;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -83,7 +83,7 @@ public final class SvgImage {
     private static void collectStyles(HtmlNode n, List<HtmlNode> styles, int depth) {
         if (depth > 64) return;
         for (HtmlNode c : n.children()) {
-            if (c.nodeType != io.github.bulixengine.core.l2_document.dom.value.NodeType.ELEMENT) continue;
+            if (c.nodeType != io.github.bulixengine.core.l2_document.dom.dom_types.NodeType.ELEMENT) continue;
             if ("style".equals(c.tag)) styles.add(c);
             else collectStyles(c, styles, depth + 1);
         }
@@ -162,7 +162,7 @@ public final class SvgImage {
     }
 
     private static HtmlNode findSvg(HtmlNode n) {
-        if (n.nodeType == NodeType.ELEMENT && n.is(io.github.bulixengine.core.l2_document.dom.element.ElementRole.SVG)) return n;
+        if (n.nodeType == NodeType.ELEMENT && n.is(io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole.SVG)) return n;
         for (HtmlNode c : n.children()) {
             HtmlNode f = findSvg(c);
             if (f != null) return f;
@@ -204,10 +204,10 @@ public final class SvgImage {
      * キャンバスを塗る（CSS Backgrounds 3 §2.11.1。BX-345 ㉓。以前は読まず、{@code <svg style="background: red">} の画像が透明だった。WPT css-pseudo の
      * marker-content-012・css-lists の list-style-image-gradients）。
      */
-    static void paintCanvas(io.github.bulixengine.core.l1_base.raster.canvas.CanvasRenderingContext2D ctx, SvgStyle root, int w, int h) {
+    static void paintCanvas(io.github.bulixengine.core.l1_base.raster.canvas_2d.CanvasRenderingContext2D ctx, SvgStyle root, int w, int h) {
         for (String name : new String[]{"background", "background-color"}) {
             String v = root.local(name);
-            if (v == null || !io.github.bulixengine.core.l2_document.css.value.color.ColorParser.isColor(v)) continue;
+            if (v == null || !io.github.bulixengine.core.l2_document.css.property_values.color.ColorParser.isColor(v)) continue;
             ctx.fillStyle(v.equalsIgnoreCase("currentcolor") ? root.get("color") : v);
             ctx.fillRect(0, 0, w, h);
             return;

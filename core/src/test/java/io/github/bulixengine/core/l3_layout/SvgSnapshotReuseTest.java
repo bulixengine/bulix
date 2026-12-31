@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l5_host.document.Document;
-import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l2_document.box.node.BoxNode;
-import io.github.bulixengine.core.l2_document.box.input.StyleSource;
+import io.github.bulixengine.core.l5_host.document_loading.Document;
+import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
+import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode;
+import io.github.bulixengine.core.l2_document.box_tree.box_inputs.StyleSource;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
 import io.github.bulixengine.core.l2_document.svg.SvgSnapshot;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;

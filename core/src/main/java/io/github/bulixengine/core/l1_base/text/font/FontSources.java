@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l1_base.text.font;
 
-import io.github.bulixengine.core.l1_base.net.ResourceUrls;
+import io.github.bulixengine.core.l1_base.resource_access.ResourceUrls;
 
-import io.github.bulixengine.core.l1_base.net.DataUri;
-import io.github.bulixengine.core.l1_base.net.SafeHttpClient;
+import io.github.bulixengine.core.l1_base.resource_access.DataUri;
+import io.github.bulixengine.core.l1_base.resource_access.SafeHttpClient;
 
 import java.io.IOException;
 import java.io.InputStream;

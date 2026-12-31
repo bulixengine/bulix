@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l1_base.text.font;
 
-import io.github.bulixengine.core.l1_base.text.model.ZeroWidth;
+import io.github.bulixengine.core.l1_base.text.text_types.ZeroWidth;
 
 /**
  * 成形した文字の並び（BX-308 ③）: 字形ごとの面・番号・元の文字列の位置（クラスタ）・送りの位置（px。並びの左端から）・マークのずれ。

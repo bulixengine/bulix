@@ -1,21 +1,21 @@
 package io.github.bulixengine.core.l2_document.css;
 
-import io.github.bulixengine.core.l2_document.css.property.PropertyIds;
-import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
-import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
-import io.github.bulixengine.core.l2_document.css.selector.Specificity;
-import io.github.bulixengine.core.l2_document.css.sheet.declaration.CompiledDeclarations;
-import io.github.bulixengine.core.l2_document.css.sheet.definition.CustomPropertyRegistration;
-import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
-import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.StyleRule;
-import io.github.bulixengine.core.l2_document.css.style.LogicalProperties;
-import io.github.bulixengine.core.l2_document.css.style.Shorthands;
-import io.github.bulixengine.core.l2_document.css.style.SpecifiedValue;
-import io.github.bulixengine.core.l2_document.css.style.Style;
-import io.github.bulixengine.core.l2_document.css.style.StyleTable;
-import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
-import io.github.bulixengine.core.l2_document.css.syntax.CssWideKeyword;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
+import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyIds;
+import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry;
+import io.github.bulixengine.core.l2_document.css.selector_matching.CascadeOrigin;
+import io.github.bulixengine.core.l2_document.css.selector_matching.Specificity;
+import io.github.bulixengine.core.l2_document.css.stylesheet.declaration_block.CompiledDeclarations;
+import io.github.bulixengine.core.l2_document.css.stylesheet.named_definitions.CustomPropertyRegistration;
+import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet.StyleRule;
+import io.github.bulixengine.core.l2_document.css.computed_style.LogicalProperties;
+import io.github.bulixengine.core.l2_document.css.computed_style.Shorthands;
+import io.github.bulixengine.core.l2_document.css.computed_style.SpecifiedValue;
+import io.github.bulixengine.core.l2_document.css.computed_style.Style;
+import io.github.bulixengine.core.l2_document.css.computed_style.StyleTable;
+import io.github.bulixengine.core.l2_document.css.css_syntax.CssProperty;
+import io.github.bulixengine.core.l2_document.css.css_syntax.CssWideKeyword;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 
 /**
  * カスケードを重ねていく途中の状態（BX-240A で {@code StyleResolver} から分けた）。規則の宣言を、オリジンとレイヤーが変わるたびに
@@ -302,8 +302,8 @@ public final class CascadeState {
         String a = result.get(CssProperty.APPEARANCE);
         String v = a == null ? "auto" : a.trim().toLowerCase(java.util.Locale.ROOT);
         if (v.equals("none") || v.equals("base-select")) return;
-        if (v.equals("menulist-button") && node.is(io.github.bulixengine.core.l2_document.dom.element.ElementRole.SELECT)
-                && io.github.bulixengine.core.l2_document.dom.node.SelectOptions.isDropDown(node)) return;
+        if (v.equals("menulist-button") && node.is(io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole.SELECT)
+                && io.github.bulixengine.core.l2_document.dom.node_tree.SelectOptions.isDropDown(node)) return;
         for (String radius : RADII) result.put(radius, NATIVE_RADIUS);
     }
 
@@ -317,7 +317,7 @@ public final class CascadeState {
      * Chrome と違って見えた。
      */
     static void adjustForAppearance(HtmlNode node, StyleTable result, StyleTable uaValues, boolean authorDecoration) {
-        if (node.is(io.github.bulixengine.core.l2_document.dom.element.ElementRole.SELECT) || node.is(io.github.bulixengine.core.l2_document.dom.element.ElementRole.TEXTAREA)) {
+        if (node.is(io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole.SELECT) || node.is(io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole.TEXTAREA)) {
             roundNativeBox(node, result, authorDecoration);
             return;
         }

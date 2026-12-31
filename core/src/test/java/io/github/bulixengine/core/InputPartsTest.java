@@ -1,15 +1,15 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l5_host.input.edit.focus.InputFocus;
-import io.github.bulixengine.core.l5_host.input.control.SelectController;
-import io.github.bulixengine.core.l5_host.input.control.SelectPopup;
-import io.github.bulixengine.core.l5_host.input.UiInput;
+import io.github.bulixengine.core.l5_host.live_view.EngineView;
+import io.github.bulixengine.core.l5_host.user_input.text_editing.focus_and_clipboard.InputFocus;
+import io.github.bulixengine.core.l5_host.user_input.popup_controls.SelectController;
+import io.github.bulixengine.core.l5_host.user_input.popup_controls.SelectPopup;
+import io.github.bulixengine.core.l5_host.user_input.UiInput;
 import io.github.bulixengine.platform.window.KeyCodes;
 
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l4_paint.walk.frame.OverlayOps;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.OverlayOps;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

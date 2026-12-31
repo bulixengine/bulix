@@ -7,8 +7,8 @@ import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.IntersectionObserver;
 import io.github.bulixengine.web.IntersectionObserverInit;
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l5_host.view.time.UiTimers;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.UiTimers;
 import io.github.bulixengine.demo.DemoLaunch;
 
 import java.time.LocalTime;
@@ -80,7 +80,7 @@ public final class ShowcaseApp {
 
     /** 文書を読み込んだ直後に呼ばれる（窓でも {@code --png} でも）。{@code -Dshowcase.notimers=true} でタイマーを止める（計測用）。 */
     static void wire(StandaloneHost view) {
-        UiTimers timers = Boolean.getBoolean("showcase.notimers") ? new UiTimers("x", new java.util.concurrent.atomic.AtomicInteger(1), () -> 0L, () -> io.github.bulixengine.core.l2_document.dom.value.UserErrors.LOG) : view.timers();
+        UiTimers timers = Boolean.getBoolean("showcase.notimers") ? new UiTimers("x", new java.util.concurrent.atomic.AtomicInteger(1), () -> 0L, () -> io.github.bulixengine.core.l2_document.dom.dom_types.UserErrors.LOG) : view.timers();
         ShowcaseApp app = new ShowcaseApp(view.document(), timers);
         Random rnd = new Random(42);
         app.wirePage();

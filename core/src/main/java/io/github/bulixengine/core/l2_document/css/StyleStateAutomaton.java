@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l2_document.css;
 
-import io.github.bulixengine.core.l2_document.css.state.ElementState;
-import io.github.bulixengine.core.l2_document.css.selector.SelectorMatcher;
-import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
+import io.github.bulixengine.core.l2_document.css.element_state.ElementState;
+import io.github.bulixengine.core.l2_document.css.selector_matching.SelectorMatcher;
+import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 
 /**
  * 対話状態（:hover / :active / :focus*）の AOT 解析: 要素にマッチし得る規則から、結果を変え得る状態ビットの集合を求める

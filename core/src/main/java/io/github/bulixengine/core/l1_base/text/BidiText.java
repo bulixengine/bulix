@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l1_base.text;
 
-import io.github.bulixengine.core.l1_base.text.model.BidiFormat;
+import io.github.bulixengine.core.l1_base.text.text_types.BidiFormat;
 
 import java.text.Bidi;
 

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.dom;
 
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.parser.*;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.html_parser.*;
 
 import org.junit.jupiter.api.Test;
 
@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bulixengine.core.l4_paint.*;
 import io.github.bulixengine.core.l1_base.text.*;
-import io.github.bulixengine.core.l1_base.text.model.*;
+import io.github.bulixengine.core.l1_base.text.text_types.*;
 
 /** 閉じタグ省略と文字参照の扱い（フェーズ4で追加した挙動）。 */
 public class HtmlParserRecoveryTest {

@@ -263,7 +263,7 @@ class CandidateInspectorTest {
     @Test
     void bundledThirdPartyDataWithoutItsLicenseIsReported(@TempDir Path tmp) throws IOException {
         Path root = repo(tmp, j -> {
-            j.get("core").put("io/github/bulixengine/core/l1_base/text/font/sfnt/brotli-dictionary.bin", new byte[]{1, 0});
+            j.get("core").put("io/github/bulixengine/core/l1_base/text/font/font_file/woff_decoding/brotli-dictionary.bin", new byte[]{1, 0});
             j.get("core").put("io/github/bulixengine/core/l1_base/text/line-break.txt", utf8("80 CM\n"));
             j.get("core").put("META-INF/THIRD_PARTY_LICENSES.txt", utf8("Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors.\n"));
             j.get("desktop").remove("META-INF/THIRD_PARTY_LICENSES.txt");

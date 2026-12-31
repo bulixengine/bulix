@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * フォームとフォーカスのイベントの受け手が、同じ操作を呼び直す・要素を移す・外すとき（BX-390。どれも Chrome で測った結果）。利用者の操作との組み合わせの全ては
- * {@link io.github.bulixengine.core.l5_host.input.HandlerChangeMatrixTest}。
+ * {@link io.github.bulixengine.core.l5_host.user_input.HandlerChangeMatrixTest}。
  */
 class HandlerReentranceTest {
     private static final String FORM = "<form id=f><input id=a name=a value=A><input id=b name=b value=B><button id=go name=go>go</button><button id=undo type=reset>undo</button></form><form id=g></form>";

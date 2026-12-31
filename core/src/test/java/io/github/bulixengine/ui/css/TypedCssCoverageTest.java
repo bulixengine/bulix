@@ -3,7 +3,7 @@ package io.github.bulixengine.ui.css;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
+import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;
@@ -59,7 +59,7 @@ class TypedCssCoverageTest {
             if (p.keywords() == null || p.name().startsWith("-")) continue;
             List<String> expected = new ArrayList<>();
             for (Object c : p.keywords().getEnumConstants()) {
-                expected.add(io.github.bulixengine.core.l2_document.css.model.CssKeywords.cssText(((Enum<?>) c).name()));
+                expected.add(io.github.bulixengine.core.l2_document.css.keyword_types.CssKeywords.cssText(((Enum<?>) c).name()));
             }
             Method m = keywordFunction(p.name());
             assertEquals(Declaration.class, m.getReturnType(), p.name());

@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l2_document.dom;
 
-import io.github.bulixengine.core.l2_document.css.state.ElementState;
+import io.github.bulixengine.core.l2_document.css.element_state.ElementState;
 
 /**
  * 1 つのビュー（{@link InteractionState}）が 1 つの節について持つ状態: 操作で決まる疑似クラスのビット・Top Layer の番号・問い合わせコンテナの寸法
  * （BX-199 で {@code InteractionState} の入れ子から出した）。{@code :checked}・{@code :disabled}・{@code :open}・{@code :indeterminate} は属性だけで決まり、
- * ここには写さない（BX-386）。再スタイルの汚れの印も持たない: 変化の入口は変更台帳（{@link io.github.bulixengine.core.l2_document.dom.node.ChangeLedger}）
+ * ここには写さない（BX-386）。再スタイルの汚れの印も持たない: 変化の入口は変更台帳（{@link io.github.bulixengine.core.l2_document.dom.node_tree.ChangeLedger}）
  * 1 本で、「仕事があるか」も台帳で答える（BX-284。{@code EngineStateGuardTest#domNodesCarryNoDirtyMarks}）。
  */
 public final class StateFlags {

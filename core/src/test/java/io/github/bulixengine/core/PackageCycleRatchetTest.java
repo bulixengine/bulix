@@ -150,7 +150,7 @@ class PackageCycleRatchetTest {
     }
 
     /** {@code core/l5_host} の下のフォルダー。並びは参照してよい向き（後ろのものは前のものだけを見る）。 */
-    static final List<String> HOST_ORDER = List.of("context", "document", "view", "scene3d", "input", "accessibility", "media", "frame", "surface", "", "window");
+    static final List<String> HOST_ORDER = List.of("engine_context", "document_loading", "live_view", "scene3d_api", "user_input", "accessibility", "host_media", "frame_handoff", "view_surface", "", "native_window");
 
     /** ホストから受け取る文脈 → 文書の読み込み → ビュー → 3D の場面の API → 入力 → 読み上げの木 → ホストの資源 → フレームの受け渡し → ビューの面 → エンジンの実体（{@code l5_host} の直下。空の名前）→ 窓の順に、上の層だけが下の層を知る。 */
     @Test
@@ -167,7 +167,7 @@ class PackageCycleRatchetTest {
         assertEquals(List.of(), bad, "l5_host の下の置き場が上の置き場を参照した");
     }
 
-    /** {@code core/l5_host/view/EngineView} の {@code view}。 */
+    /** {@code core/l5_host/live_view/EngineView} の {@code view}。 */
     private static String layer(String type) {
         String[] parts = type.split("/");
         return parts.length >= 4 ? parts[2] : "";
@@ -198,14 +198,14 @@ class PackageCycleRatchetTest {
     @Test
     void parsesImportsWildcardsAndFullyQualifiedNames() {
         String src = "package io.github.bulixengine.core.l2_document.css;\n"
-                + "import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;\n"
+                + "import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;\n"
                 + "import io.github.bulixengine.core.event.*;\n"
-                + "import static io.github.bulixengine.core.l1_base.kernel.Clock.now;\n"
+                + "import static io.github.bulixengine.core.l1_base.primitives.Clock.now;\n"
                 + "import java.util.List;\n"
                 + "// import io.github.bulixengine.core.l4_paint.tree.PaintView;\n"
-                + "class A { Object o = io.github.bulixengine.core.l4_paint.model.PaintItem.class; }";
+                + "class A { Object o = io.github.bulixengine.core.l4_paint.paint_item.PaintItem.class; }";
         var e = packageRefs(src);
         assertEquals("core.l2_document.css", e.getKey());
-        assertEquals(new TreeSet<>(Set.of("core.l2_document.dom.node", "core.event", "core.l1_base.kernel", "core.l4_paint.model")), e.getValue());
+        assertEquals(new TreeSet<>(Set.of("core.l2_document.dom.node_tree", "core.event", "core.l1_base.primitives", "core.l4_paint.paint_item")), e.getValue());
     }
 }

@@ -1,5 +1,5 @@
 package io.github.bulixengine.desktop.wayland;
-import io.github.bulixengine.core.l5_host.window.TestWindowRenderer;
+import io.github.bulixengine.core.l5_host.native_window.TestWindowRenderer;
 
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
@@ -7,11 +7,11 @@ import io.github.bulixengine.platform.gpu.HostGpu;
 import io.github.bulixengine.platform.window.PlatformWindow;
 import io.github.bulixengine.platform.window.PresentTarget;
 import io.github.bulixengine.platform.window.WindowEvents;
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l5_host.window.WindowApp;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l5_host.native_window.WindowApp;
 import io.github.bulixengine.platform.window.WindowSpec;
-import io.github.bulixengine.core.l5_host.window.WindowedView;
-import io.github.bulixengine.core.l1_base.kernel.Clock;
+import io.github.bulixengine.core.l5_host.native_window.WindowedView;
+import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.vulkan.VkContext;
 import io.github.bulixengine.vulkan.VkSwapchain;
 import org.junit.jupiter.api.Test;

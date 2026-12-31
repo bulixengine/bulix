@@ -1,15 +1,15 @@
 package io.github.bulixengine.wpt;
 
-import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.view.frame.FrameRender;
-import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
-import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
-import io.github.bulixengine.core.l2_document.box.value.ViewImages;
+import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
+import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
+import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
+import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
+import io.github.bulixengine.core.l2_document.box_tree.box_types.ViewImages;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
-import io.github.bulixengine.core.l4_paint.scene.query.SceneHit;
-import io.github.bulixengine.core.l4_paint.scene.query.SceneHitTest;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHit;
+import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHitTest;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.font.WebFonts;
 

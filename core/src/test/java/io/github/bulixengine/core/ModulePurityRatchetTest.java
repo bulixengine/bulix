@@ -80,7 +80,7 @@ class ModulePurityRatchetTest {
         Map<String, Set<String>> types = Map.of(
                 BASE + "core.l1_base.text", Set.of("BidiText", "LineBreaker"),
                 BASE + "core.l2_document.css", Set.of("ColorParser"));
-        String src = "package " + BASE + "core.l1_base.text.model;\n"
+        String src = "package " + BASE + "core.l1_base.text.text_types;\n"
                 + "import " + BASE + "core.l1_base.text.*;\n"      // 型が出てこない → 未使用
                 + "import " + BASE + "core.l2_document.css.*;\n"       // ColorParser が出てくる → 使用
                 + "class A { ColorParser p; }\n";

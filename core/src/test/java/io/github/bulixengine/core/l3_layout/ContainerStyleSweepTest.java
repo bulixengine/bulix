@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l2_document.css.property.PropertySamples;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l3_layout.fragment.SpikeView;
+import io.github.bulixengine.core.l2_document.css.property_grammar.PropertySamples;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l3_layout.layout_fragment.SpikeView;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;

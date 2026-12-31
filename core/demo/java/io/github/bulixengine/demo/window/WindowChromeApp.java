@@ -2,10 +2,10 @@ package io.github.bulixengine.demo.window;
 
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l5_host.surface.standalone.WindowControls;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.WindowControls;
 import io.github.bulixengine.platform.window.WindowState;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
 import io.github.bulixengine.demo.DemoLaunch;
 
 

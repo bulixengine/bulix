@@ -1,10 +1,10 @@
 package io.github.bulixengine.bench;
 
-import io.github.bulixengine.core.l5_host.document.DocumentLoader;
+import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.openjdk.jmh.annotations.*;
 
 import java.util.List;
@@ -24,13 +24,13 @@ public class PaintBench {
     public String doc;
 
     private SoftwareRenderBackend cpu;
-    private io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame frame;
+    private io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.RenderFrame frame;
     private long now = 1000;
 
     @Setup(Level.Trial)
     public void setUp() {
         var document = DocumentLoader.parseDocument(Workloads.html(doc), "", Workloads.VIEWPORT_W, Workloads.VIEWPORT_H);
-        frame = io.github.bulixengine.core.l5_host.view.frame.FrameRender.document(document, Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, Map.of(),
+        frame = io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender.document(document, Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, Map.of(),
                 new ScrollState(), FontResolver.FALLBACK, new InteractionState()).renderFrame(); // シーンのフレーム（BX-209B で列だけのフレームを消した）
         cpu = new SoftwareRenderBackend(Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, 1f).partialRepaint(false); // 毎回全面を描く
     }

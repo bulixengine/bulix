@@ -2,12 +2,12 @@ package io.github.bulixengine.core.l3_layout;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l5_host.surface.TestItems;
-import io.github.bulixengine.core.l5_host.surface.standalone.TestScenes;
-import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l4_paint.scene.query.SceneLocation;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l5_host.view_surface.TestItems;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.TestScenes;
+import io.github.bulixengine.core.l5_host.live_view.EngineView;
+import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneLocation;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.extension.scene3d.Panel3D;
 import io.github.bulixengine.extension.scene3d.Scene;
 import org.junit.jupiter.api.Test;
@@ -90,7 +90,7 @@ class ScenePanelLayoutTest {
     @Test
     void aPanelCannotBeWrittenInHtml() {
         EngineView v = view("<body><ui-panel-3d id='a'>text</ui-panel-3d><#panel-3d id='b'>text</body>", new String[0]);
-        assertFalse(v.findNode("a").is(io.github.bulixengine.core.l2_document.dom.element.ElementRole.SCENE_PANEL));
+        assertFalse(v.findNode("a").is(io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole.SCENE_PANEL));
         assertNull(v.findNode("b"), "< の後の # は文字");
     }
 }

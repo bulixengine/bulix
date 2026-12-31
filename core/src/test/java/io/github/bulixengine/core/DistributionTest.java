@@ -213,7 +213,7 @@ class DistributionTest {
         assertFalse(Pattern.compile("(?i)ender" + "framelib|yt-dlp|minecraft|neoforge|\\bJNA\\b").matcher(notice).find(), notice);
         String licenses = Files.readString(Path.of("THIRD_PARTY_LICENSES.txt"), StandardCharsets.UTF_8);
         Map<String, String> bundled = Map.of(
-                "core/src/main/resources/io/github/bulixengine/core/l1_base/text/font/sfnt/brotli-dictionary.bin", "the Brotli Authors",
+                "core/src/main/resources/io/github/bulixengine/core/l1_base/text/font/font_file/woff_decoding/brotli-dictionary.bin", "the Brotli Authors",
                 "core/src/main/resources/io/github/bulixengine/core/l1_base/text/line-break.txt", "UNICODE LICENSE V3",
                 "core/src/main/resources/io/github/bulixengine/core/l2_document/dom/entities.txt", "Copyright © WHATWG",
                 "core-desktop/src/main/java/io/github/bulixengine/desktop/gl/GlFunctions.java", "KhronosGroup/OpenGL-Registry",

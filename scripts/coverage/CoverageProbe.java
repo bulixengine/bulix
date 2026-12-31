@@ -1,7 +1,7 @@
-import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.CascadeOrigin;
-import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
-import io.github.bulixengine.core.l2_document.css.selector.Selector;
-import io.github.bulixengine.core.l2_document.css.selector.SelectorParser;
+import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet.CascadeOrigin;
+import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry;
+import io.github.bulixengine.core.l2_document.css.selector_matching.Selector;
+import io.github.bulixengine.core.l2_document.css.selector_matching.SelectorParser;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;

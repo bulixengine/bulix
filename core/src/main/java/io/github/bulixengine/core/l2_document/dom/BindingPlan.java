@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.dom;
 
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeBinding;
-import io.github.bulixengine.core.l2_document.dom.node.SelectorIndex;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.node_tree.NodeBinding;
+import io.github.bulixengine.core.l2_document.dom.node_tree.SelectorIndex;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;

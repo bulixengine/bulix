@@ -1,11 +1,11 @@
 package io.github.bulixengine.gl;
-import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l1_base.diag.PipelineStage;
-import io.github.bulixengine.core.l1_base.diag.StageProfiler;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l1_base.stage_timing.PipelineStage;
+import io.github.bulixengine.core.l1_base.stage_timing.StageProfiler;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 

@@ -2,9 +2,9 @@ package io.github.bulixengine.core.l3_layout;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.core.l2_document.box.value.BoxKind;
-import io.github.bulixengine.core.l2_document.box.node.BoxNode;
-import io.github.bulixengine.core.l3_layout.fragment.SpikeView;
+import io.github.bulixengine.core.l2_document.box_tree.box_types.BoxKind;
+import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode;
+import io.github.bulixengine.core.l3_layout.layout_fragment.SpikeView;
 import java.util.Map;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Test;

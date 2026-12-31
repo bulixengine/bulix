@@ -154,17 +154,17 @@ def case_literals(path):
 
 
 def at_rules():
-    return case_literals('core/l2_document/css/sheet/CssParser.java')
+    return case_literals('core/l2_document/css/stylesheet/CssParser.java')
 
 
 def units():
     # 単位の唯一の表（CssUnits.Unit の列挙。BX-325 ①）。定数名を小文字にしたものが単位の名前
     out = set()
-    t = sources('core').get('core/l1_base/kernel/style/CssUnits.java', '')
+    t = sources('core').get('core/l1_base/primitives/css_units/CssUnits.java', '')
     m = re.search(r'public enum Unit \{(.*?);', t, re.S)
     if m:
         out.update(u.lower() for u in re.findall(r'\b([A-Z][A-Z0-9]*)\(', m.group(1)) if u not in ('Category', 'Basis', 'Axis', 'FontMetric'))
-    for p in ('core/l2_document/css/value/calc/UnitText.java', 'core/l2_document/css/value/calc/LengthResolver.java'):
+    for p in ('core/l2_document/css/property_values/length_and_calc/UnitText.java', 'core/l2_document/css/property_values/length_and_calc/LengthResolver.java'):
         out |= case_literals(p)
     # 角度・時間・解像度・周波数・fr は値の種類ごとの読み手が持つ
     for p, t in sources('core').items():

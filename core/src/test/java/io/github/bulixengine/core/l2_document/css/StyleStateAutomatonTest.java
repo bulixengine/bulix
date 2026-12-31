@@ -2,12 +2,12 @@ package io.github.bulixengine.core.l2_document.css;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l2_document.css.state.ElementState;
-import io.github.bulixengine.core.l2_document.css.sheet.CssParser;
-import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
+import io.github.bulixengine.core.l2_document.css.element_state.ElementState;
+import io.github.bulixengine.core.l2_document.css.stylesheet.CssParser;
+import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
 import org.junit.jupiter.api.Test;
 
 class StyleStateAutomatonTest {

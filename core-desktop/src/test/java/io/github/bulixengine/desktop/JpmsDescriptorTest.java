@@ -159,7 +159,7 @@ class JpmsDescriptorTest {
         assertEquals(List.of(), bad);
         Set<String> internal = descriptors.get(ROOT + "core").packages().stream()
                 .filter(p -> p.startsWith(ROOT + "core") || p.startsWith(ROOT + "common") || p.startsWith(ROOT + "internal")).collect(Collectors.toSet());
-        assertTrue(internal.containsAll(Set.of(ROOT + "internal", ROOT + "core.l5_host.document", ROOT + "core.l5_host.view", ROOT + "core.l5_host.input", ROOT + "core.l5_host.surface", ROOT + "core.l5_host.window")), "実装と起動用の橋は core の中にある: " + internal);
+        assertTrue(internal.containsAll(Set.of(ROOT + "internal", ROOT + "core.l5_host.document_loading", ROOT + "core.l5_host.live_view", ROOT + "core.l5_host.user_input", ROOT + "core.l5_host.view_surface", ROOT + "core.l5_host.native_window")), "実装と起動用の橋は core の中にある: " + internal);
         internal.forEach(p -> assertFalse(coreExports.contains(p), "実装のパッケージを出さない: " + p));
     }
 
@@ -287,9 +287,9 @@ class JpmsDescriptorTest {
 
     @Test
     void usesCheckIsNotFooledByASimilarName() {
-        assertTrue(declared("CanvasBacking.Factory", Set.of(ROOT + "core.l2_document.dom.node.CanvasBacking$Factory")));
-        assertTrue(declared("Factory", Set.of(ROOT + "core.l2_document.dom.node.CanvasBacking$Factory")), "入れ子の中からは単純名で呼ぶ");
-        assertFalse(declared("Backing.Factory", Set.of(ROOT + "core.l2_document.dom.node.CanvasBacking$Factory")), "名前の途中で切らない");
+        assertTrue(declared("CanvasBacking.Factory", Set.of(ROOT + "core.l2_document.dom.node_tree.CanvasBacking$Factory")));
+        assertTrue(declared("Factory", Set.of(ROOT + "core.l2_document.dom.node_tree.CanvasBacking$Factory")), "入れ子の中からは単純名で呼ぶ");
+        assertFalse(declared("Backing.Factory", Set.of(ROOT + "core.l2_document.dom.node_tree.CanvasBacking$Factory")), "名前の途中で切らない");
         assertFalse(declared("WindowSystem", Set.of(ROOT + "platform.gpu.GpuBackendProvider")));
     }
 
@@ -342,8 +342,8 @@ class JpmsDescriptorTest {
 
     @Test
     void packageReferencesAreReadFromDescriptorsAndNames() {
-        assertEquals(Set.of(ROOT + "core.l1_base.kernel"), enginePackages("(Lio/github/bulixengine/core/l1_base/kernel/Clock;)V"));
-        assertEquals(Set.of(ROOT + "core.l5_host.window"), enginePackages("io.github.bulixengine.core.l5_host.window.StandaloneViewer"));
+        assertEquals(Set.of(ROOT + "core.l1_base.primitives"), enginePackages("(Lio/github/bulixengine/core/l1_base/primitives/Clock;)V"));
+        assertEquals(Set.of(ROOT + "core.l5_host.native_window"), enginePackages("io.github.bulixengine.core.l5_host.native_window.StandaloneViewer"));
         assertEquals(Set.of(ROOT + "host", ROOT + "internal"),
                 enginePackages("(Lio/github/bulixengine/internal/EnginePlatform$ViewSpec;)Lio/github/bulixengine/host/View;"));
         assertEquals(Set.of(), enginePackages("io.github.bulixengine.core"), "パッケージの名前だけ（型が続かない）は数えない");
@@ -378,7 +378,7 @@ class JpmsDescriptorTest {
         Map<String, String[]> internal = new LinkedHashMap<>();
         internal.put("bridge", new String[] {core, "static Object v() { return (io.github.bulixengine.internal.EnginePlatform) null; }"});
         internal.put("common", new String[] {core, "static Object v() { return (io.github.bulixengine.core.l5_host.EngineRuntime) null; }"});
-        internal.put("kernel", new String[] {core, "static Object v() { return (io.github.bulixengine.core.l1_base.kernel.Clock) null; }"});
+        internal.put("kernel", new String[] {core, "static Object v() { return (io.github.bulixengine.core.l1_base.primitives.Clock) null; }"});
         internal.put("gl", new String[] {core + " requires io.github.bulixengine.gl;", "static Object v() { return (io.github.bulixengine.gl.GlDevice) null; }"});
         internal.put("vulkan", new String[] {core + " requires io.github.bulixengine.vulkan;",
                 "static Object v() { return (io.github.bulixengine.vulkan.VkBackendProvider) null; }"});

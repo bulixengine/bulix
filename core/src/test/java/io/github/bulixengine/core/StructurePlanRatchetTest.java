@@ -39,7 +39,7 @@ class StructurePlanRatchetTest {
      * 雛形を節に覚える {@code NodeBinding}、値を写す {@code ReactiveDomBinder}（BX-382）。
      */
     private static final Set<String> CORE_BINDING_UNIT = Set.of("core/l2_document/dom/BindingPlan.java", "core/l2_document/dom/TextTemplate.java",
-            "core/l2_document/dom/BindingCondition.java", "core/l2_document/dom/ReactiveDomBinder.java", "core/l2_document/dom/node/NodeBinding.java");
+            "core/l2_document/dom/BindingCondition.java", "core/l2_document/dom/ReactiveDomBinder.java", "core/l2_document/dom/node_tree/NodeBinding.java");
     /** M5: 箱の木 → 断片木の段を作る所（V3Frame だけ）。 */
     private static final int M5_MAX_PIPELINE_BUILDERS = 1;
     /** M7: 2 つ以上のパッケージから参照される入れ子型（公開の面は公開面のまとまりとして除外）。 */
@@ -71,19 +71,19 @@ class StructurePlanRatchetTest {
     private static final Pattern SPLIT_METHOD = Pattern.compile(
             "\\bstatic\\s+(?:final\\s+)?[\\w.$<>\\[\\],? ]+?\\s+(split\\w*)\\s*\\(\\s*(?:final\\s+)?String\\b");
     /** M5 の組み立ての印: 箱の木 → 断片木の段を作る所（BX-188 で経路を 1 本にしてからは {@code V3Frame} だけ）。 */
-    private static final Pattern NEW_PIPELINE = Pattern.compile("\\bnew\\s+(?:io\\.github\\.bulixengine\\.core\\.l3_layout\\.fragment\\.)?FragmentPipeline\\s*\\(");
+    private static final Pattern NEW_PIPELINE = Pattern.compile("\\bnew\\s+(?:io\\.github\\.bulixengine\\.core\\.l3_layout\\.layout_fragment\\.)?FragmentPipeline\\s*\\(");
     /** 入力をイベントに合成する印（{@code UiInput} だけが使う）。 */
     static final List<String> INPUT_SYNTHESIS_MARKERS =
-            List.of("CoreEvent.pointer", "CoreEvent.mouse", "CoreEvent.click", "core.l2_document.dom.node.StandardDefaultActions");
+            List.of("CoreEvent.pointer", "CoreEvent.mouse", "CoreEvent.click", "core.l2_document.dom.node_tree.StandardDefaultActions");
 
     @Test
     void domAttributesAreNotWrittenDirectly() throws IOException {
-        // 節の欄は core.l2_document.dom.node の外から見えない（BX-221 ①）。知らせを出さない書き込みは構築の口 NodeBuild だけ（BX-164B で節のメソッドから出した）
+        // 節の欄は core.l2_document.dom.node_tree の外から見えない（BX-221 ①）。知らせを出さない書き込みは構築の口 NodeBuild だけ（BX-164B で節のメソッドから出した）
         Pattern write = Pattern.compile("\\bNodeBuild\\.(?:putAttribute|deleteAttribute)\\(");
         List<String> found = new ArrayList<>();
         for (Path path : javaFiles(MAIN)) {
             String rel = rel(path);
-            if (rel.startsWith("core/l2_document/dom/node/") || rel.startsWith("core/l2_document/dom/parser/")) continue;
+            if (rel.startsWith("core/l2_document/dom/node_tree/") || rel.startsWith("core/l2_document/dom/html_parser/")) continue;
             String[] lines = read(path).split("\n", -1);
             for (int i = 0; i < lines.length; i++) if (write.matcher(lines[i]).find()) found.add(rel + ":" + (i + 1));
         }
@@ -159,11 +159,11 @@ class StructurePlanRatchetTest {
     }
 
     /**
-     * 部品（コンポーネント）単位のパッケージ名: {@code core.l4_paint.model} / {@code core.l4_paint.gpu} は {@code core.l4_paint} の内側として 1 つに数える
+     * 部品（コンポーネント）単位のパッケージ名: {@code core.l4_paint.paint_item} / {@code core.l4_paint.gpu_renderer} は {@code core.l4_paint} の内側として 1 つに数える
      * （S5: 型の置き場を層の内側のサブパッケージへ分けても、部品の外へ漏れていない入れ子型は漏れとみなさない）。
      */
     private static String componentOf(String pkg) {
-        Matcher m = Pattern.compile("^(io\\.github\\.bulixengine\\.core\\.(?:l3_layout|l4_paint|l5_host|l[12]_[a-z]+\\.[a-z0-9]+))(?:\\..*)?$").matcher(pkg);
+        Matcher m = Pattern.compile("^(io\\.github\\.bulixengine\\.core\\.(?:l3_layout|l4_paint|l5_host|l[12]_[a-z]+\\.[a-z0-9_]+))(?:\\..*)?$").matcher(pkg);
         return m.matches() ? m.group(1) : pkg;
     }
 
@@ -216,13 +216,13 @@ class StructurePlanRatchetTest {
         for (Path path : javaFiles(MAIN)) {
             String rel = rel(path);
             String content = read(path);
-            if (rel.equals("core/l2_document/css/sheet/CssParser.java")) {
+            if (rel.equals("core/l2_document/css/stylesheet/CssParser.java")) {
                 // CssTokenizer は互換のための薄い窓口。中の split* は数えず、窓口自体を 1 つと数える。
                 if (content.contains("class CssTokenizer")) helpers.add(rel + "#CssTokenizer");
                 continue;
             }
             boolean cssScope = rel.startsWith("core/l2_document/css/") || rel.equals("core/l3_layout/BoxTreeBuilder.java")
-                    || rel.equals("core/l3_layout/GridLayoutEngine.java") || rel.equals("core/l4_paint/item/border/BoxDecorations.java");
+                    || rel.equals("core/l3_layout/GridLayoutEngine.java") || rel.equals("core/l4_paint/box_painting/border_and_background/BoxDecorations.java");
             if (!cssScope) continue;
             Matcher matcher = SPLIT_METHOD.matcher(content);
             while (matcher.find()) helpers.add(rel + "#" + matcher.group(1));

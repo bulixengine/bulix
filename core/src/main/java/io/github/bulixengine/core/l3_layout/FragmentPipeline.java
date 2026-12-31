@@ -1,20 +1,20 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l1_base.diag.PipelineStage;
-import io.github.bulixengine.core.l1_base.diag.StageProfiler;
-import io.github.bulixengine.core.l2_document.box.value.BoxKind;
-import io.github.bulixengine.core.l2_document.box.node.BoxNode;
-import io.github.bulixengine.core.l2_document.box.node.BoxRole;
-import io.github.bulixengine.core.l2_document.box.BoxTreeCompiler;
-import io.github.bulixengine.core.l2_document.box.input.StyleSource;
-import io.github.bulixengine.core.l2_document.css.state.ContainerType;
-import io.github.bulixengine.core.l2_document.dom.node.ChangeLedger;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
+import io.github.bulixengine.core.l1_base.stage_timing.PipelineStage;
+import io.github.bulixengine.core.l1_base.stage_timing.StageProfiler;
+import io.github.bulixengine.core.l2_document.box_tree.box_types.BoxKind;
+import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode;
+import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxRole;
+import io.github.bulixengine.core.l2_document.box_tree.BoxTreeCompiler;
+import io.github.bulixengine.core.l2_document.box_tree.box_inputs.StyleSource;
+import io.github.bulixengine.core.l2_document.css.element_state.ContainerType;
+import io.github.bulixengine.core.l2_document.dom.node_tree.ChangeLedger;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 
-import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
-import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
-import io.github.bulixengine.core.l3_layout.fragment.LineFragment;
-import io.github.bulixengine.core.l3_layout.fragment.PlacedFragment;
+import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
+import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutSession;
+import io.github.bulixengine.core.l3_layout.layout_fragment.LineFragment;
+import io.github.bulixengine.core.l3_layout.layout_fragment.PlacedFragment;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -126,8 +126,8 @@ public final class FragmentPipeline {
                 // 以前は論理の行の長さを幅として記録し、縦書きのコンテナの width・cqw が行の長さを読んだ）
                 float inline = Math.max(0, f.width - f.edges.hdec());
                 float block = t == ContainerType.INLINE_SIZE ? Float.NaN : Math.max(0, f.height - f.edges.vdec());
-                boolean vertical = io.github.bulixengine.core.l2_document.css.style.WritingModes.isVertical(
-                        io.github.bulixengine.core.l2_document.css.style.WritingModes.flowOf(b.style.inherited.writingMode));
+                boolean vertical = io.github.bulixengine.core.l2_document.css.computed_style.WritingModes.isVertical(
+                        io.github.bulixengine.core.l2_document.css.computed_style.WritingModes.flowOf(b.style.inherited.writingMode));
                 if (styles.setContainerSize(b.node, vertical ? block : inline, vertical ? inline : block)) changed.add(b.node);
             }
         }

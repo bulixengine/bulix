@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l1_base.text.model.FontFace;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
-import io.github.bulixengine.core.l1_base.text.model.FontStyle;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

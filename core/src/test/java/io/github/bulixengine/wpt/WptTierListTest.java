@@ -27,12 +27,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class WptTierListTest {
     /** {@link WptTierRun.Resources} は子の JVM の文脈を書き換える道具なので、ここでは試した後に元へ戻す。 */
-    private final io.github.bulixengine.core.l5_host.context.HostServices saved = io.github.bulixengine.core.l5_host.context.EngineContext.current().host();
+    private final io.github.bulixengine.core.l5_host.engine_context.HostServices saved = io.github.bulixengine.core.l5_host.engine_context.EngineContext.current().host();
 
     @org.junit.jupiter.api.AfterEach
     void restoreTheContext() {
-        io.github.bulixengine.core.l5_host.context.EngineContext.current().updateHost(h -> saved);
-        io.github.bulixengine.core.l5_host.context.EngineContext.global().updateHost(h -> h.withFontFaceRules(null));
+        io.github.bulixengine.core.l5_host.engine_context.EngineContext.current().updateHost(h -> saved);
+        io.github.bulixengine.core.l5_host.engine_context.EngineContext.global().updateHost(h -> h.base(b -> b.withFontFaceRules(null)));
         io.github.bulixengine.core.l1_base.text.font.WebFonts.shared().clear();
     }
 
@@ -262,8 +262,8 @@ class WptTierListTest {
                 + "<div style=\"font:20px/1 serif;color:black\">X</div>");
         io.github.bulixengine.core.l1_base.raster.Pixmap p = new WptTierRun.Resources(root).render("t.html");
         assertEquals(400, ink(p), "Ahem の X は 20×20 の正方形を塗る");
-        io.github.bulixengine.core.l5_host.context.EngineContext ctx = new io.github.bulixengine.core.l5_host.context.EngineContext();
-        io.github.bulixengine.core.l5_host.context.EngineContext.callWith(ctx, () -> {
+        io.github.bulixengine.core.l5_host.engine_context.EngineContext ctx = new io.github.bulixengine.core.l5_host.engine_context.EngineContext();
+        io.github.bulixengine.core.l5_host.engine_context.EngineContext.callWith(ctx, () -> {
             WptTierRun.Resources fixed = WptTierRun.Resources.fixed(root, ctx);
             assertEquals(400, ink(fixed.render("t.html")), "固定の資源でも Ahem");
             int serif = ink(fixed.render("serif.html"));

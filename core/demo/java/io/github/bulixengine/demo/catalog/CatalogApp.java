@@ -6,7 +6,7 @@ import io.github.bulixengine.web.HTMLInputElement;
 import io.github.bulixengine.ui.Signal;
 import io.github.bulixengine.ui.VNode;
 import io.github.bulixengine.ui.WritableSignal;
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.demo.DemoLaunch;
 
 import java.time.LocalTime;

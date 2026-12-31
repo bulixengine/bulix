@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l4_paint;
 
-import io.github.bulixengine.core.l1_base.diag.PipelineStage;
-import io.github.bulixengine.core.l1_base.diag.StageProfiler;
+import io.github.bulixengine.core.l1_base.stage_timing.PipelineStage;
+import io.github.bulixengine.core.l1_base.stage_timing.StageProfiler;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 
-import io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame;
-import io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame;
+import io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.PreparedFrame;
+import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.RenderFrame;
 import java.util.List;
 
 /**
@@ -56,9 +56,9 @@ public final class ProfilingRenderBackend implements RenderBackend {
         return delegate.devicePixelRatio();
     }
 
-    @Override public io.github.bulixengine.core.l4_paint.budget.ResourceAccount account() { return delegate.account(); }
+    @Override public io.github.bulixengine.core.l4_paint.resource_budget.ResourceAccount account() { return delegate.account(); }
 
-    @Override public void account(io.github.bulixengine.core.l4_paint.budget.ResourceAccount account) { delegate.account(account); }
+    @Override public void account(io.github.bulixengine.core.l4_paint.resource_budget.ResourceAccount account) { delegate.account(account); }
 
     @Override public void reclaim(boolean shown) { delegate.reclaim(shown); }
 

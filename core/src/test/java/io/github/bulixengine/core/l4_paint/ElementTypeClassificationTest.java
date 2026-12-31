@@ -1,22 +1,22 @@
 package io.github.bulixengine.core.l4_paint;
 
-import io.github.bulixengine.core.l5_host.document.DocumentLoader;
+import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering;
-import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l5_host.surface.TestItems;
-import io.github.bulixengine.core.l5_host.view.frame.FrameRender;
-import io.github.bulixengine.core.l5_host.document.Document;
+import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRendering;
+import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.core.l5_host.view_surface.TestItems;
+import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
+import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
-import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.model.ElementType.RasterRoute;
-import io.github.bulixengine.core.l4_paint.model.TextBlock;
-import io.github.bulixengine.core.l4_paint.model.TextProps;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
+import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
+import io.github.bulixengine.core.l4_paint.paint_item.ElementType.RasterRoute;
+import io.github.bulixengine.core.l4_paint.paint_item.TextBlock;
+import io.github.bulixengine.core.l4_paint.paint_item.TextProps;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -120,14 +120,14 @@ class ElementTypeClassificationTest {
     }
 
     /** 部品を知ってよいのは部品の関数（{@code core.l4_paint} の組み立て）まで。描画器・描画命令の型・GPU の描画器は要素の定義の型を読まない。 */
-    static final List<String> RENDERER_ROOTS = List.of("core/src/main/java/io/github/bulixengine/core/l4_paint/software",
-            "core/src/main/java/io/github/bulixengine/core/l4_paint/gpu", "core/src/main/java/io/github/bulixengine/core/l4_paint/emit",
-            "core/src/main/java/io/github/bulixengine/core/l4_paint/port", "core/src/main/java/io/github/bulixengine/core/l4_paint/model",
+    static final List<String> RENDERER_ROOTS = List.of("core/src/main/java/io/github/bulixengine/core/l4_paint/software_renderer",
+            "core/src/main/java/io/github/bulixengine/core/l4_paint/gpu_renderer", "core/src/main/java/io/github/bulixengine/core/l4_paint/shape_emission",
+            "core/src/main/java/io/github/bulixengine/core/l4_paint/renderer_ports", "core/src/main/java/io/github/bulixengine/core/l4_paint/paint_item",
             "core-gl/src/main/java", "core-vulkan/src/main/java");
 
-    /** 要素の定義・部品の種類の型（{@code core.l2_document.dom.element}）の名前。 */
+    /** 要素の定義・部品の種類の型（{@code core.l2_document.dom.element_definitions}）の名前。 */
     static final java.util.regex.Pattern PART_KNOWLEDGE = java.util.regex.Pattern.compile(
-            "core\\.l2_document\\.dom\\.element|\\b(?:ElementPart|ControlKind|ElementRole|ElementDefinition|ReplacedContent)\\b");
+            "core\\.l2_document\\.dom\\.element_definitions|\\b(?:ElementPart|ControlKind|ElementRole|ElementDefinition|ReplacedContent)\\b");
 
     /** BX-323C ②: 描画器（CPU・GL・Vulkan）と描画命令の型は部品の種類も要素の定義も読まない（部品は原始的な命令と図形で届く）。 */
     @Test

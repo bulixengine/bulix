@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom;
 
-import io.github.bulixengine.core.l2_document.dom.node.BoundRow;
+import io.github.bulixengine.core.l2_document.dom.node_tree.BoundRow;
 import java.util.Collection;
 import org.jetbrains.annotations.Nullable;
 

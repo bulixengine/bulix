@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l1_base.text.font;
 
-import io.github.bulixengine.core.l1_base.text.model.FontFace;
-import io.github.bulixengine.core.l1_base.text.model.FontStyle;
-import io.github.bulixengine.core.l1_base.text.model.TextMemo;
+import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
+import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
+import io.github.bulixengine.core.l1_base.text.text_types.TextMemo;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -45,7 +45,7 @@ public final class OutlineFontFace implements FontFace {
     }
 
     /**
-     * @param otLanguage 成形の既定の OpenType 言語の札（4 字。{@link io.github.bulixengine.core.l1_base.text.model.FontFeatures#languageTagOf}。無ければ null）
+     * @param otLanguage 成形の既定の OpenType 言語の札（4 字。{@link io.github.bulixengine.core.l1_base.text.text_types.FontFeatures#languageTagOf}。無ければ null）
      */
     public OutlineFontFace(SystemFonts catalog, List<String> families, List<String> fallbacks, String otLanguage) {
         this.catalog = catalog;
@@ -255,8 +255,8 @@ public final class OutlineFontFace implements FontFace {
         // 言語の札: font-language-override が無ければ要素の言語（無ければ言語環境の言語。BX-361H）
         String features = style.features();
         String lang = this.otLanguage;
-        if (lang != null && (features == null || !features.contains(io.github.bulixengine.core.l1_base.text.model.FontFeatures.LANGUAGE + "="))) {
-            String item = io.github.bulixengine.core.l1_base.text.model.FontFeatures.LANGUAGE + "=" + lang;
+        if (lang != null && (features == null || !features.contains(io.github.bulixengine.core.l1_base.text.text_types.FontFeatures.LANGUAGE + "="))) {
+            String item = io.github.bulixengine.core.l1_base.text.text_types.FontFeatures.LANGUAGE + "=" + lang;
             features = features == null ? item : features + "," + item;
         }
         List<OtShaper.Shaped> parts = new ArrayList<>(2);
@@ -527,6 +527,6 @@ public final class OutlineFontFace implements FontFace {
 
     /** 送り幅を持たない文字（制御文字・ゼロ幅の書式文字）。Chrome も幅 0 で扱う。 */
     public static boolean isZeroWidth(int cp) {
-        return io.github.bulixengine.core.l1_base.text.model.ZeroWidth.is(cp);
+        return io.github.bulixengine.core.l1_base.text.text_types.ZeroWidth.is(cp);
     }
 }

@@ -1,15 +1,15 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
-import io.github.bulixengine.core.l3_layout.block.BlockFlow;
-import io.github.bulixengine.core.l3_layout.block.OrthogonalFlow;
-import io.github.bulixengine.core.l3_layout.block.ReplacedFlow;
-import io.github.bulixengine.core.l3_layout.flex.FlexFlow;
-import io.github.bulixengine.core.l3_layout.fragment.FormattingEngine;
-import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
-import io.github.bulixengine.core.l3_layout.grid.GridFlow;
-import io.github.bulixengine.core.l3_layout.space.FormattingKind;
-import io.github.bulixengine.core.l3_layout.table.TableFlow;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.core.l3_layout.block_layout.BlockFlow;
+import io.github.bulixengine.core.l3_layout.block_layout.OrthogonalFlow;
+import io.github.bulixengine.core.l3_layout.block_layout.ReplacedFlow;
+import io.github.bulixengine.core.l3_layout.flex_layout.FlexFlow;
+import io.github.bulixengine.core.l3_layout.layout_fragment.FormattingEngine;
+import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutSession;
+import io.github.bulixengine.core.l3_layout.grid_layout.GridFlow;
+import io.github.bulixengine.core.l3_layout.constraint_space.FormattingKind;
+import io.github.bulixengine.core.l3_layout.table_layout.TableFlow;
 
 /**
  * 整形の種類から実装を選ぶ 1 か所（BX-419B）。流れの実装（ブロック・flex・グリッド・表・置換要素・書字方向の根）は互いを知らず、子は

@@ -4,16 +4,16 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
-import io.github.bulixengine.core.l5_host.document.Document;
+import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l4_paint.*;
 import io.github.bulixengine.core.l1_base.text.*;
-import io.github.bulixengine.core.l1_base.text.model.*;
-import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
-import io.github.bulixengine.core.l3_layout.model.Viewport;
-import io.github.bulixengine.core.l3_layout.model.LayoutMetrics;
-import io.github.bulixengine.core.l2_document.css.model.Overflow;
-import io.github.bulixengine.core.l2_document.css.model.TextAlign;
-import io.github.bulixengine.core.l2_document.css.model.BorderStyle;
+import io.github.bulixengine.core.l1_base.text.text_types.*;
+import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
+import io.github.bulixengine.core.l3_layout.scroll_and_viewport.Viewport;
+import io.github.bulixengine.core.l3_layout.scroll_and_viewport.LayoutMetrics;
+import io.github.bulixengine.core.l2_document.css.keyword_types.Overflow;
+import io.github.bulixengine.core.l2_document.css.keyword_types.TextAlign;
+import io.github.bulixengine.core.l2_document.css.keyword_types.BorderStyle;
 
 public class TextSelectionTest {
 

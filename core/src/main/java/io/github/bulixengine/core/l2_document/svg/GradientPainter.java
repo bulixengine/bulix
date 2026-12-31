@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l2_document.svg;
 
-import io.github.bulixengine.core.l2_document.css.value.image.Gradient;
+import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.Gradient;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 
 /**
  * SVG の描き手が自分で塗れない CSS の勾配の画像（{@code mask-image} の {@code linear-gradient()} などの層）を 1 枚のタイルの画素に塗る口
  * （BX-323B ②）。勾配の値の解き方と塗り方は HTML の箱の背景・マスクと同じ 1 か所（{@code paint.model.Gradients#tile}）にあり、描き手を呼ぶ
- * {@code paint} が書体（{@link io.github.bulixengine.core.l1_base.text.model.FontResolver}）と同じく渡す（下の層は上の層を名指さない）。null なら勾配の層は
+ * {@code paint} が書体（{@link io.github.bulixengine.core.l1_base.text.text_types.FontResolver}）と同じく渡す（下の層は上の層を名指さない）。null なら勾配の層は
  * 塗れない（数えない）。
  */
 @FunctionalInterface

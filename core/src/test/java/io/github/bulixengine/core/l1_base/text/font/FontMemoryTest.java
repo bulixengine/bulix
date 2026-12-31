@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l1_base.text.font;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l1_base.text.font.sfnt.table.TestFonts;
+import io.github.bulixengine.core.l1_base.text.font.font_file.font_tables.TestFonts;
 import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;

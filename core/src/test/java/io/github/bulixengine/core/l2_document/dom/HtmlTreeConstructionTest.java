@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l2_document.dom;
 
-import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.parser.*;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.html_parser.*;
 
-import io.github.bulixengine.core.l2_document.dom.value.NodeType;
-import io.github.bulixengine.core.l2_document.dom.value.VoidElements;
+import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
+import io.github.bulixengine.core.l2_document.dom.dom_types.VoidElements;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
@@ -15,16 +15,16 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import io.github.bulixengine.core.l5_host.document.Document;
+import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l4_paint.*;
 import io.github.bulixengine.core.l1_base.text.*;
-import io.github.bulixengine.core.l1_base.text.model.*;
-import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
-import io.github.bulixengine.core.l3_layout.model.Viewport;
-import io.github.bulixengine.core.l3_layout.model.LayoutMetrics;
-import io.github.bulixengine.core.l2_document.css.model.Overflow;
-import io.github.bulixengine.core.l2_document.css.model.TextAlign;
-import io.github.bulixengine.core.l2_document.css.model.BorderStyle;
+import io.github.bulixengine.core.l1_base.text.text_types.*;
+import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
+import io.github.bulixengine.core.l3_layout.scroll_and_viewport.Viewport;
+import io.github.bulixengine.core.l3_layout.scroll_and_viewport.LayoutMetrics;
+import io.github.bulixengine.core.l2_document.css.keyword_types.Overflow;
+import io.github.bulixengine.core.l2_document.css.keyword_types.TextAlign;
+import io.github.bulixengine.core.l2_document.css.keyword_types.BorderStyle;
 
 /**
  * WHATWG のツリー構築（BX-012）。期待値はブラウザの実測（Edge 155 の {@code DOMParser} と innerHTML）。

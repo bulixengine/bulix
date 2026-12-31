@@ -1,12 +1,12 @@
 package io.github.bulixengine.wpt;
 
-import io.github.bulixengine.core.l4_paint.resource.ImageProvider;
+import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.font.FontFaceRules;
 import io.github.bulixengine.core.l1_base.text.font.FontSources;
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
 import io.github.bulixengine.core.l1_base.text.font.WebFonts;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.wpt.WptReftestRatchetTest.Verdict;
 
 import java.io.BufferedReader;
@@ -307,18 +307,18 @@ public final class WptTierRun {
         Resources(Path root) {
             // 文書の既定の言語は英語（WPT の走らせ手と同じ環境。M6f-3H で要素の言語が書体の候補と locl へ届くようになり、日本語の Windows では
             // lang の無い文書だけが日本語の字形になって lang="en" の参照と食い違った）
-            this(root, withAhem(root.toAbsolutePath().normalize(), SystemFonts.system().withLocale(Locale.ENGLISH)), io.github.bulixengine.core.l5_host.context.EngineContext.current(), true);
-            io.github.bulixengine.core.l5_host.context.EngineContext.current().updateHost(h -> h.withFontFaceRules(css -> FontFaceRules.extractAndRegister(css, null)));
+            this(root, withAhem(root.toAbsolutePath().normalize(), SystemFonts.system().withLocale(Locale.ENGLISH)), io.github.bulixengine.core.l5_host.engine_context.EngineContext.current(), true);
+            io.github.bulixengine.core.l5_host.engine_context.EngineContext.current().updateHost(h -> h.base(b -> b.withFontFaceRules(css -> FontFaceRules.extractAndRegister(css, null))));
         }
 
-        private Resources(Path root, FontResolver fonts, io.github.bulixengine.core.l5_host.context.EngineContext ctx, boolean webFonts) {
+        private Resources(Path root, FontResolver fonts, io.github.bulixengine.core.l5_host.engine_context.EngineContext ctx, boolean webFonts) {
             this.root = root.toAbsolutePath().normalize();
             this.fonts = fonts;
             this.webFonts = webFonts;
             images = new TreeImages(ImageProvider.standard(this.root));
             fontSources = new FontSources(null).setBase(this.root.toString());
             // 描画の側は文脈の書体の解決で字を引く（レイアウトに渡す書体と同じものを入れないと Ahem で描かれない）
-            ctx.updateHost(h -> h.withResourceTextResolver(name -> WptTreeDocument.sheet(this.root, name)).withFontReader(fontSources).withFontResolver(fonts).withPixelSizeFallback(src -> {
+            ctx.updateHost(h -> h.document(d -> d.withResourceTextResolver(name -> WptTreeDocument.sheet(this.root, name))).base(b -> b.withFontReader(fontSources).withFontResolver(fonts)).withPixelSizeFallback(src -> {
                 ImageProvider.Image img = images.load(src, 0, 0);
                 return img == null || img.pixmap().width() <= 0 ? null : new int[]{img.pixmap().width(), img.pixmap().height()};
             }));
@@ -328,7 +328,7 @@ public final class WptTierRun {
          * OS に依らない資源（M8-3）: 書体は木の {@code fonts/Ahem.ttf} と {@code fonts/CSSTest/csstest-basic-regular.ttf}（総称ファミリと
          * 既定の書体の名前を全てこれに当てる）だけ。{@code ctx} の差し込み口だけを書き換える（呼び手はその文脈の中で描く）。
          */
-        static Resources fixed(Path root, io.github.bulixengine.core.l5_host.context.EngineContext ctx) {
+        static Resources fixed(Path root, io.github.bulixengine.core.l5_host.engine_context.EngineContext ctx) {
             Path r = root.toAbsolutePath().normalize();
             Set<String> names = new java.util.HashSet<>(Set.of("csstest basic", "times new roman", "times", "arial", "helvetica", "consolas",
                     "courier new", "segoe ui", "segoe ui symbol", "comic sans ms", "impact", "cambria math", "noto sans", "noto sans jp",
@@ -365,7 +365,7 @@ public final class WptTierRun {
         public Image load(String src, int boxW, int boxH) { return tree.load(local(src), boxW, boxH); }
 
         @Override
-        public Image load(io.github.bulixengine.core.l4_paint.model.PaintItem item, int boxW, int boxH) {
+        public Image load(io.github.bulixengine.core.l4_paint.paint_item.PaintItem item, int boxW, int boxH) {
             return WptTreeDocument.pathOfOtherOrigin(item.text()) != null ? load(item.text(), boxW, boxH) : tree.load(item, boxW, boxH);
         }
 

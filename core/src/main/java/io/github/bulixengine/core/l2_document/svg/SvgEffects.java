@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l2_document.svg;
 
-import io.github.bulixengine.core.l2_document.css.value.shape.ClipPath;
-import io.github.bulixengine.core.l2_document.css.value.image.MaskModes;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
-import io.github.bulixengine.core.l1_base.raster.path.Path2D;
+import io.github.bulixengine.core.l2_document.css.property_values.shape_and_corner.ClipPath;
+import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.MaskModes;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l1_base.raster.vector_path.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.vector_path.Path2D;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.core.l1_base.raster.canvas.CanvasRenderingContext2D;
+import io.github.bulixengine.core.l1_base.raster.canvas_2d.CanvasRenderingContext2D;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -202,7 +202,7 @@ final class SvgEffects {
     private Pixmap fill(Path2D p, boolean evenOdd, Matrix2D user) {
         CanvasRenderingContext2D c = r.newCanvas();
         c.setTransform(user);
-        c.fillStyle(io.github.bulixengine.core.l1_base.raster.canvas.Paint.solid(0xFFFFFFFF));
+        c.fillStyle(io.github.bulixengine.core.l1_base.raster.canvas_2d.Paint.solid(0xFFFFFFFF));
         c.fill(p, evenOdd);
         return c.bitmap();
     }

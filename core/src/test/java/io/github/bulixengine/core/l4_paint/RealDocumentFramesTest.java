@@ -2,9 +2,9 @@ package io.github.bulixengine.core.l4_paint;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l4_paint.model.PaintOffsets;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.core.l4_paint.paint_item.PaintOffsets;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -67,7 +67,7 @@ class RealDocumentFramesTest {
 
     /** 透明で、文字も画像も影も枠も図形も持たない四角か（背景色が動きうる四角は途中の色を描くので除く）。値の欄だけで見る（命令を作る側の判定を呼ばない）。 */
     private static boolean paintsNothing(TestItem it) {
-        return it.type() == io.github.bulixengine.core.l4_paint.model.ElementType.RECT && it.bgColor() >>> 24 == 0
+        return it.type() == io.github.bulixengine.core.l4_paint.paint_item.ElementType.RECT && it.bgColor() >>> 24 == 0
                 && (it.text() == null || it.text().isEmpty()) && it.content() == null && it.shaderGradient() == null && it.figure() == null
                 && it.circleBorder() == null && it.roundedBorder() == null && it.shadowBlur() == 0f && it.shadowShape() == null
                 && it.transitionDuration() == 0 && it.animDef().isEmpty();
@@ -162,14 +162,14 @@ class RealDocumentFramesTest {
         for (TestItem it : items) byId.putIfAbsent(it.id(), it);
         List<String> out = new ArrayList<>(items.size());
         for (TestItem it : items) {
-            if (it.type() == io.github.bulixengine.core.l4_paint.model.ElementType.NODE) continue; // 節は描かれない入れ物（効き目は子孫の位置で見る）
+            if (it.type() == io.github.bulixengine.core.l4_paint.paint_item.ElementType.NODE) continue; // 節は描かれない入れ物（効き目は子孫の位置で見る）
             float x = it.x(), y = it.y();
             boolean node = false;
             String pid = it.parentId();
             for (int guard = 0; pid != null && !pid.isEmpty() && guard < 64; guard++) {
                 TestItem anc = byId.get(pid);
                 if (anc == null) break;
-                if (anc.type() == io.github.bulixengine.core.l4_paint.model.ElementType.NODE) {
+                if (anc.type() == io.github.bulixengine.core.l4_paint.paint_item.ElementType.NODE) {
                     if (anc.relativeOrigin()) { x += anc.x(); y += anc.y(); }
                     x += off.translateX(anc);
                     y += off.translateY(anc);
@@ -237,14 +237,14 @@ class RealDocumentFramesTest {
 
     @Test
     void glMatchesSoftwareEveryFrame() throws Exception {
-        try (var probe = io.github.bulixengine.core.l4_paint.gpu.GpuBackends.gl(8, 8)) {
+        try (var probe = io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends.gl(8, 8)) {
             // 作れれば良い
         } catch (Throwable t) {
             Assumptions.abort("OpenGL を使えない（CI）: " + t);
         }
         List<String> bad = new ArrayList<>();
         Map<String, Integer> worst = new LinkedHashMap<>();
-        RealDocumentScript.gpuVsSoftware("GL", () -> io.github.bulixengine.core.l4_paint.gpu.GpuBackends.gl(W, H), bad, worst);
+        RealDocumentScript.gpuVsSoftware("GL", () -> io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends.gl(W, H), bad, worst);
         System.out.println("BX-133 GL vs SOFTWARE max diff per doc: " + worst);
         assertEquals(List.of(), bad);
     }

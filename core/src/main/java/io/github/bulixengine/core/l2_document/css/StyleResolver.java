@@ -1,29 +1,29 @@
 package io.github.bulixengine.core.l2_document.css;
 
-import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
-import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
-import io.github.bulixengine.core.l2_document.css.selector.PseudoType;
-import io.github.bulixengine.core.l2_document.css.selector.SelectorMatcher;
-import io.github.bulixengine.core.l2_document.css.sheet.declaration.CompiledDeclarations;
-import io.github.bulixengine.core.l2_document.css.sheet.declaration.InlineDeclarations;
-import io.github.bulixengine.core.l2_document.css.sheet.MatchedRules;
-import io.github.bulixengine.core.l2_document.css.sheet.declaration.PresentationalHints;
-import io.github.bulixengine.core.l2_document.css.sheet.ScopeProximity;
-import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
-import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.ContainerQuery;
-import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.StyleRule;
-import io.github.bulixengine.core.l2_document.css.state.ContainerBox;
-import io.github.bulixengine.core.l2_document.css.state.StateLookup;
-import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.style.DerivedStyles;
-import io.github.bulixengine.core.l2_document.css.style.Style;
-import io.github.bulixengine.core.l2_document.css.style.StyleTable;
-import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
-import io.github.bulixengine.core.l2_document.css.syntax.CssPropertyIndex;
-import io.github.bulixengine.core.l2_document.css.value.calc.LengthUnits;
-import io.github.bulixengine.core.l2_document.css.value.calc.UnitBasis;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.value.NodeType;
+import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry;
+import io.github.bulixengine.core.l2_document.css.selector_matching.CascadeOrigin;
+import io.github.bulixengine.core.l2_document.css.selector_matching.PseudoType;
+import io.github.bulixengine.core.l2_document.css.selector_matching.SelectorMatcher;
+import io.github.bulixengine.core.l2_document.css.stylesheet.declaration_block.CompiledDeclarations;
+import io.github.bulixengine.core.l2_document.css.stylesheet.declaration_block.InlineDeclarations;
+import io.github.bulixengine.core.l2_document.css.stylesheet.MatchedRules;
+import io.github.bulixengine.core.l2_document.css.stylesheet.declaration_block.PresentationalHints;
+import io.github.bulixengine.core.l2_document.css.stylesheet.ScopeProximity;
+import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet.ContainerQuery;
+import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet.StyleRule;
+import io.github.bulixengine.core.l2_document.css.element_state.ContainerBox;
+import io.github.bulixengine.core.l2_document.css.element_state.StateLookup;
+import io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.computed_style.DerivedStyles;
+import io.github.bulixengine.core.l2_document.css.computed_style.Style;
+import io.github.bulixengine.core.l2_document.css.computed_style.StyleTable;
+import io.github.bulixengine.core.l2_document.css.css_syntax.CssProperty;
+import io.github.bulixengine.core.l2_document.css.css_syntax.CssPropertyIndex;
+import io.github.bulixengine.core.l2_document.css.property_values.length_and_calc.LengthUnits;
+import io.github.bulixengine.core.l2_document.css.property_values.length_and_calc.UnitBasis;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 
 import java.util.List;
 import java.util.Map;
@@ -115,7 +115,7 @@ public class StyleResolver {
 
     /** UA の規則が決める {@code content}（{@code q::before} / {@code q::after} の引用符。無ければ null）。 */
     private static String uaContent(HtmlNode node, PseudoType type) {
-        if (!node.is(io.github.bulixengine.core.l2_document.dom.element.ElementRole.QUOTE)) return null;
+        if (!node.is(io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole.QUOTE)) return null;
         return type == PseudoType.BEFORE ? "open-quote" : type == PseudoType.AFTER ? "close-quote" : null;
     }
 
@@ -242,8 +242,8 @@ public class StyleResolver {
 
         // revert の巻き戻し先は、revert / revert-layer を書いた掛かる宣言か、UA の枠線色を読む部品（input）があるときだけ写す
         boolean trackOrigins = pseudo == null && node != null
-                && (node.is(io.github.bulixengine.core.l2_document.dom.element.ElementRole.INPUT) || node.is(io.github.bulixengine.core.l2_document.dom.element.ElementRole.SELECT)
-                || node.is(io.github.bulixengine.core.l2_document.dom.element.ElementRole.TEXTAREA)) || trackRevert;
+                && (node.is(io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole.INPUT) || node.is(io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole.SELECT)
+                || node.is(io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole.TEXTAREA)) || trackRevert;
         StyleRule[] matched = null;
         int count = 0;
         boolean scoped = false;
@@ -313,16 +313,16 @@ public class StyleResolver {
     static boolean isNativeRange(HtmlNode node, String appearance) { return isNativeControl(node, appearanceOf(appearance), true); }
     static boolean isNativeToggle(HtmlNode node, String appearance) { return isNativeControl(node, appearanceOf(appearance), false); }
 
-    private static io.github.bulixengine.core.l2_document.css.model.PropertyKeywords.Appearance appearanceOf(String text) {
-        return io.github.bulixengine.core.l2_document.css.model.CssKeywords.parse(
-                io.github.bulixengine.core.l2_document.css.model.PropertyKeywords.Appearance.class, text);
+    private static io.github.bulixengine.core.l2_document.css.keyword_types.PropertyKeywords.Appearance appearanceOf(String text) {
+        return io.github.bulixengine.core.l2_document.css.keyword_types.CssKeywords.parse(
+                io.github.bulixengine.core.l2_document.css.keyword_types.PropertyKeywords.Appearance.class, text);
     }
 
-    private static boolean isNativeControl(HtmlNode node, io.github.bulixengine.core.l2_document.css.model.PropertyKeywords.Appearance appearance, boolean range) {
-        if (!node.is(io.github.bulixengine.core.l2_document.dom.element.ElementRole.INPUT)) return false;
+    private static boolean isNativeControl(HtmlNode node, io.github.bulixengine.core.l2_document.css.keyword_types.PropertyKeywords.Appearance appearance, boolean range) {
+        if (!node.is(io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole.INPUT)) return false;
         String type = node.getAttributeOr("type", "").trim().toLowerCase(java.util.Locale.ROOT);
         boolean match = range ? type.equals("range") : (type.equals("checkbox") || type.equals("radio"));
-        return match && appearance != null && appearance != io.github.bulixengine.core.l2_document.css.model.PropertyKeywords.Appearance.NONE;
+        return match && appearance != null && appearance != io.github.bulixengine.core.l2_document.css.keyword_types.PropertyKeywords.Appearance.NONE;
     }
 
     /**
@@ -409,7 +409,7 @@ public class StyleResolver {
                                                            float parentFontSize, float rootFontSize, float rootLineHeight,
                                                            int viewportW, int viewportH,
                                                            ContainerBox container,
-                                                           io.github.bulixengine.core.l1_base.text.model.FontResolver glyphFonts) {
+                                                           io.github.bulixengine.core.l1_base.text.text_types.FontResolver glyphFonts) {
         return finalizeComputedStyleOwned(rawStyle, sheet, env, parentStyle, parentFontSize, rootFontSize, rootLineHeight,
                 viewportW, viewportH, container, glyphFonts, null);
     }
@@ -420,7 +420,7 @@ public class StyleResolver {
                                                            float parentFontSize, float rootFontSize, float rootLineHeight,
                                                            int viewportW, int viewportH,
                                                            ContainerBox container,
-                                                           io.github.bulixengine.core.l1_base.text.model.FontResolver glyphFonts,
+                                                           io.github.bulixengine.core.l1_base.text.text_types.FontResolver glyphFonts,
                                                            String ownLanguage) {
         return finalizeComputedStyleOwned(rawStyle, sheet, env, parentStyle, parentFontSize, rootFontSize, rootLineHeight,
                 viewportW, viewportH, container, glyphFonts, ownLanguage, false);
@@ -432,7 +432,7 @@ public class StyleResolver {
                                                            float parentFontSize, float rootFontSize, float rootLineHeight,
                                                            int viewportW, int viewportH,
                                                            ContainerBox container,
-                                                           io.github.bulixengine.core.l1_base.text.model.FontResolver glyphFonts,
+                                                           io.github.bulixengine.core.l1_base.text.text_types.FontResolver glyphFonts,
                                                            String ownLanguage, boolean root) {
         // --* を持つ表は写す（置き換えの参照先 rawStyle を、置き換えながら書き換えない）
         StyleTable style = rawStyle.extras() == null ? rawStyle : rawStyle.copy();

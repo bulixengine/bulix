@@ -2,8 +2,8 @@ package io.github.bulixengine.demo.scene3d;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;

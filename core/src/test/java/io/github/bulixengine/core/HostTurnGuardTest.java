@@ -45,7 +45,7 @@ class HostTurnGuardTest {
         for (String name : INSIDE) inside.add(RatchetSupport.internalName(name));
         Pattern allowed = Pattern.compile("java/.*|org/slf4j/.*|org/jetbrains/.*|\\[.*|io/github/bulixengine/platform/(gpu/.*|OwnedResources)(\\$.*)?"
                 + "|(" + String.join("|", inside) + ")(\\$.*)?");
-        Map<String, ClassRefs.Refs> all = ClassRefs.scan(ClassRefs.mainClasses(), "io/github/bulixengine/core/l4_paint/gpu");
+        Map<String, ClassRefs.Refs> all = ClassRefs.scan(ClassRefs.mainClasses(), "io/github/bulixengine/core/l4_paint/gpu_renderer");
         Set<String> wrong = new TreeSet<>();
         for (String name : INSIDE) {
             ClassRefs.Refs refs = all.get(file(name));

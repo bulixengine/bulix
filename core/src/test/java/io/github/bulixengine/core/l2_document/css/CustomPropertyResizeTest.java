@@ -3,11 +3,11 @@ package io.github.bulixengine.core.l2_document.css;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.FrameOracle;
-import io.github.bulixengine.core.l5_host.surface.standalone.MutationScenario;
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l1_base.kernel.Clock;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.FrameOracle;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.MutationScenario;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l1_base.primitives.Clock;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 
 import org.junit.jupiter.api.Test;
 

@@ -33,12 +33,12 @@ class LayerDependencyRatchetTest {
     static final List<String> LAYERS = List.of("l1_base", "l2_document", "l3_layout", "l4_paint", "l5_host");
     private static final Pattern LAYER = Pattern.compile("core\\.(l[1-9]_[a-z]+)(?:\\..*)?");
     /** L1 の中の底（記憶・時計・記録の道具）。L1 のほかの置き場も参照しない。 */
-    private static final Pattern BOTTOM = Pattern.compile("core\\.l1_base\\.(?:kernel|diag)(?:\\..*)?");
+    private static final Pattern BOTTOM = Pattern.compile("core\\.l1_base\\.(?:primitives|stage_timing)(?:\\..*)?");
 
     /**
      * 既知の逆方向参照（ファイル → 参照先の型）。解消したら外すこと。2026-11-10 時点で全て解消済み（空集合）。
      * 逆転の手段: SPI（{@code dom.BindingHooks}・{@code raster.ColorSyntax}）、型の下層への移設（{@code media.ImageSources}・
-     * {@code raster.CanvasPixels}）、上位層へのメソッド移設（{@code l4_paint.item.image.ItemFonts}）。
+     * {@code raster.CanvasPixels}）、上位層へのメソッド移設（{@code l4_paint.box_painting.image_placement.ItemFonts}）。
      */
     private static final Set<String> KNOWN_UPWARD = Set.of();
 
@@ -55,7 +55,7 @@ class LayerDependencyRatchetTest {
         return OptionalInt.of(BOTTOM.matcher(pkgRelativeToBase).matches() ? 9 : n * 10);
     }
 
-    /** {@code core.l2_document.css.value.color.ColorParser} / {@code core.l2_document.css.model.*} のような名前から、パッケージ部分（大文字始まりの手前まで）を取り出す。 */
+    /** {@code core.l2_document.css.property_values.color.ColorParser} / {@code core.l2_document.css.keyword_types.*} のような名前から、パッケージ部分（大文字始まりの手前まで）を取り出す。 */
     private static String packageOf(String dotted) {
         StringBuilder sb = new StringBuilder();
         for (String part : dotted.split("[.]")) {
@@ -122,9 +122,10 @@ class LayerDependencyRatchetTest {
     @Test
     void coreHoldsOnlyTheLayerFolders() throws IOException {
         try (Stream<Path> s = Files.list(Path.of("core/src/main/java/io/github/bulixengine/core"))) {
-            // 層のフォルダーの外は、公開 API から入る入口の型だけ（BX-419D）
+            // 層のフォルダーの外は、公開 API から入る入口の型と、全体の案内だけ（BX-419D）
             List<String> expected = new ArrayList<>(LAYERS);
             expected.add(0, "BuiltInEnginePlatform.java");
+            expected.add("package-info.java");
             assertEquals(expected, s.map(p -> p.getFileName().toString()).sorted().toList());
         }
     }
@@ -133,40 +134,40 @@ class LayerDependencyRatchetTest {
 
     @Test
     void detectsUpwardImport() {
-        String src = "package io.github.bulixengine.core.l2_document.css;\nimport io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;\nclass A {}";
-        assertEquals(Set.of("core/l2_document/css/A.java -> core.l3_layout.fragment.LayoutFragment"), upwardReferences("core/l2_document/css/A.java", src));
+        String src = "package io.github.bulixengine.core.l2_document.css;\nimport io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;\nclass A {}";
+        assertEquals(Set.of("core/l2_document/css/A.java -> core.l3_layout.layout_fragment.LayoutFragment"), upwardReferences("core/l2_document/css/A.java", src));
     }
 
     @Test
     void detectsWildcardAndFullyQualifiedReferences() {
         String src = "package io.github.bulixengine.core.l3_layout;\n"
                 + "import io.github.bulixengine.core.l4_paint.*;\n"
-                + "class B { Object o = io.github.bulixengine.core.l4_paint.model.PaintItem.class; }";
+                + "class B { Object o = io.github.bulixengine.core.l4_paint.paint_item.PaintItem.class; }";
         Set<String> got = upwardReferences("core/l3_layout/B.java", src);
         assertTrue(got.contains("core/l3_layout/B.java -> core.l4_paint.*"), got.toString());
-        assertTrue(got.contains("core/l3_layout/B.java -> core.l4_paint.model.PaintItem"), got.toString());
+        assertTrue(got.contains("core/l3_layout/B.java -> core.l4_paint.paint_item.PaintItem"), got.toString());
     }
 
     @Test
     void ignoresDownwardSameLayerAndComments() {
         String src = "package io.github.bulixengine.core.l3_layout;\n"
-                + "import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;\n"      // 下向き: 可
-                + "import io.github.bulixengine.core.l3_layout.model.LayoutMetrics;\n" // 同一層: 可
-                + "import io.github.bulixengine.core.l1_base.kernel.memory.AtomTable;\n"
-                + "/** {@link io.github.bulixengine.core.l4_paint.model.PaintItem} */\n" // コメント: 無視
-                + "// io.github.bulixengine.core.l4_paint.item.ItemProps\nclass C {}";
+                + "import io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle;\n"      // 下向き: 可
+                + "import io.github.bulixengine.core.l3_layout.scroll_and_viewport.LayoutMetrics;\n" // 同一層: 可
+                + "import io.github.bulixengine.core.l1_base.primitives.offheap_memory.AtomTable;\n"
+                + "/** {@link io.github.bulixengine.core.l4_paint.paint_item.PaintItem} */\n" // コメント: 無視
+                + "// io.github.bulixengine.core.l4_paint.box_painting.ItemProps\nclass C {}";
         assertEquals(Set.of(), upwardReferences("core/l3_layout/C.java", src));
     }
 
     @Test
     void layersAreReadFromTheFolderNames() {
-        assertEquals(9, layerOf("core.l1_base.kernel.memory").getAsInt());
+        assertEquals(9, layerOf("core.l1_base.primitives.offheap_memory").getAsInt());
         assertEquals(10, layerOf("core.l1_base.text.font").getAsInt());
         assertEquals(20, layerOf("core.l2_document.svg").getAsInt());
-        assertEquals(20, layerOf("core.l2_document.box").getAsInt(), "箱の木も層に属す（以前の表は書き漏らしていた）");
-        assertEquals(30, layerOf("core.l3_layout.model").getAsInt());
-        assertEquals(40, layerOf("core.l4_paint.gpu").getAsInt());
-        assertEquals(50, layerOf("core.l5_host.view").getAsInt());
+        assertEquals(20, layerOf("core.l2_document.box_tree").getAsInt(), "箱の木も層に属す（以前の表は書き漏らしていた）");
+        assertEquals(30, layerOf("core.l3_layout.scroll_and_viewport").getAsInt());
+        assertEquals(40, layerOf("core.l4_paint.gpu_renderer").getAsInt());
+        assertEquals(50, layerOf("core.l5_host.live_view").getAsInt());
         for (String p : List.of("core", "host", "web", "core.l6_other", "core.l1_basement")) assertTrue(layerOf(p).isEmpty(), p);
     }
 }

@@ -3,12 +3,12 @@ package io.github.bulixengine.core.l3_layout;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l2_document.box.node.BoxChildren;
-import io.github.bulixengine.core.l2_document.box.node.BoxDivision;
-import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
-import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
-import io.github.bulixengine.core.l3_layout.fragment.SpikeView;
+import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxChildren;
+import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxDivision;
+import io.github.bulixengine.core.l1_base.primitives.LayoutUnit;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
+import io.github.bulixengine.core.l3_layout.layout_fragment.SpikeView;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test;
 class ChunkDivisionTest {
     private static final int W = 397, H = 600;
 
-    private static LayoutFragment lay(io.github.bulixengine.core.l2_document.box.node.BoxNode boxes) {
+    private static LayoutFragment lay(io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode boxes) {
         return new FragmentLayout(FormattingEngines.session(FontResolver.FALLBACK)).layout(boxes, W, H);
     }
 

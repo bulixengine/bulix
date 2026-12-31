@@ -14,7 +14,7 @@ import io.github.bulixengine.host.View;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.input.edit.text.Keys;
+import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.Keys;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;

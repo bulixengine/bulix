@@ -324,7 +324,7 @@ tasks.register('resourceSoak', JavaExec) {
     group = 'verification'
     description = '資源の予算の長時間試験（BX-313J。既定は注入した時計で 30 分）'
     classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
-    mainClass = 'io.github.bulixengine.core.l4_paint.budget.ResourceSoak'
+    mainClass = 'io.github.bulixengine.core.l4_paint.resource_budget.ResourceSoak'
     workingDir = rootProject.projectDir
     maxHeapSize = '1g'
     if (project.hasProperty('soak.minutes')) systemProperty 'soak.minutes', project.property('soak.minutes').toString()
@@ -394,7 +394,7 @@ tasks.register('heapBreakdown', JavaExec) {
     group = 'verification'
     description = 'ビューの保持ヒープの段ごとの内訳（V3HeapBreakdownMain）'
     classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
-    mainClass = 'io.github.bulixengine.core.l5_host.view.V3HeapBreakdownMain'
+    mainClass = 'io.github.bulixengine.core.l5_host.live_view.V3HeapBreakdownMain'
     workingDir = rootProject.projectDir
     jvmArgs '-Xmx1g', '-Dbulix.threads=1'
     ['heap.doc', 'heap.scenario', 'heap.detail'].each { k -> if (project.hasProperty(k)) systemProperty k, project.property(k).toString() }
@@ -470,7 +470,7 @@ tasks.register('mutationFuzz', JavaExec) {
     group = 'verification'
     description = '乱数の変更列で増分と全面の一致を調べ、ずれた種を記録する（MutationFuzz）'
     classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
-    mainClass = 'io.github.bulixengine.core.l5_host.surface.standalone.MutationFuzz'
+    mainClass = 'io.github.bulixengine.core.l5_host.view_surface.standalone_view.MutationFuzz'
     workingDir = rootProject.projectDir
     ['fuzz.seeds', 'fuzz.start'].each { if (project.hasProperty(it)) systemProperty it, project.property(it).toString() }
     if (project.hasProperty('fuzz.record')) systemProperty 'fuzz.record', 'true'

@@ -1,21 +1,21 @@
 package io.github.bulixengine.core.l2_document.dom;
 
-import io.github.bulixengine.core.l2_document.dom.node.LedgerProbe;
-import io.github.bulixengine.core.l2_document.dom.node.NodeBuild;
+import io.github.bulixengine.core.l2_document.dom.node_tree.LedgerProbe;
+import io.github.bulixengine.core.l2_document.dom.node_tree.NodeBuild;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l2_document.dom.value.ChangeKind;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeIds;
-import io.github.bulixengine.core.l2_document.dom.value.NodeType;
-import io.github.bulixengine.core.l2_document.dom.node.SelectorIndex;
-import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
+import io.github.bulixengine.core.l2_document.dom.dom_types.ChangeKind;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.node_tree.NodeIds;
+import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
+import io.github.bulixengine.core.l2_document.dom.node_tree.SelectorIndex;
+import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import io.github.bulixengine.core.l2_document.css.state.ElementState;
+import io.github.bulixengine.core.l2_document.css.element_state.ElementState;
 import org.junit.jupiter.api.Test;
 
 /**

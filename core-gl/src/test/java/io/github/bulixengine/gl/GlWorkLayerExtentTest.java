@@ -1,8 +1,8 @@
 package io.github.bulixengine.gl;
-import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
-import io.github.bulixengine.core.l4_paint.gpu.resource.WorkLayerExtentCheck;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources.WorkLayerExtentCheck;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 

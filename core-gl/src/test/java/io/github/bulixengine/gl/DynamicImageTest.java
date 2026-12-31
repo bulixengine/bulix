@@ -1,12 +1,12 @@
 package io.github.bulixengine.gl;
-import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
 
-import io.github.bulixengine.core.l5_host.surface.TestItems;
-import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l4_paint.resource.ImageProvider;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l5_host.view_surface.TestItems;
+import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -46,14 +46,14 @@ class DynamicImageTest {
                 }
 
                 @Override
-                public Image load(io.github.bulixengine.core.l4_paint.model.PaintItem item, int w, int h) {
-                    seen.add(io.github.bulixengine.core.l5_host.surface.TestItems.value(item));
+                public Image load(io.github.bulixengine.core.l4_paint.paint_item.PaintItem item, int w, int h) {
+                    seen.add(io.github.bulixengine.core.l5_host.view_surface.TestItems.value(item));
                     return "dyn:frame".equals(item.text()) ? new Image(frame, 4, 4) : null;
                 }
             };
             gl.resources().images(provider);
             SoftwareRenderBackend cpu = new SoftwareRenderBackend(8, 8, 1f).images(provider);
-            io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame list = TestItems.sceneFrame(HTML, 8, 8);
+            io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.RenderFrame list = TestItems.sceneFrame(HTML, 8, 8);
 
             fill(frame, 0xFFFF0000);
             gl.render(list.at(1000));

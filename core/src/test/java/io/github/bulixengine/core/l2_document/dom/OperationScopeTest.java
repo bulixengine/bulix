@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l2_document.dom.event.CoreEvent;
+import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.HostInput;
 import io.github.bulixengine.host.MouseButton;
@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 /**
  * 1 つの操作は、始まった文書の中だけで続く（BX-391）。不具合 19（公開 API から始めたクリックの既定の動作が、受け手が要素を移した先のビューで行われた）と 20
  * （{@code showModal()} の途中で dialog を移すと、移した先のビューのフォーカスを奪った）と、同じ点検で見つけた個別の不具合。Chrome と同じ所は、実機で確かめた。
- * 組み合わせの全ては {@link io.github.bulixengine.core.l5_host.input.ScriptedChangeMatrixTest}。
+ * 組み合わせの全ては {@link io.github.bulixengine.core.l5_host.user_input.ScriptedChangeMatrixTest}。
  */
 class OperationScopeTest {
     private static final List<String> TYPES = List.of("click", "submit", "formdata", "reset", "invalid", "input", "change", "focusin", "focus", "focusout", "blur", "cancel", "close");

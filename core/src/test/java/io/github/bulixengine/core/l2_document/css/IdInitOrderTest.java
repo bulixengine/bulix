@@ -12,23 +12,23 @@ import org.junit.jupiter.api.Test;
  */
 class IdInitOrderTest {
     private static final List<String> FIRST_TOUCH = List.of(
-            "io.github.bulixengine.core.l2_document.css.syntax.CssPropertyIndex",
-            "io.github.bulixengine.core.l2_document.css.style.ComputedStyle",
-            "io.github.bulixengine.core.l2_document.css.property.PropertyRegistry",
-            "io.github.bulixengine.core.l2_document.css.value.calc.LengthResolver",
-            "io.github.bulixengine.core.l2_document.css.style.ValueComputer",
-            "io.github.bulixengine.core.l2_document.css.style.StyleFacts",
-            "io.github.bulixengine.core.l2_document.css.style.Shorthands",
-            "io.github.bulixengine.core.l2_document.css.style.StyleTable",
-            "io.github.bulixengine.core.l4_paint.item.BoxDecorationPainter",
-            "io.github.bulixengine.core.l4_paint.walk.SceneTraversal");
+            "io.github.bulixengine.core.l2_document.css.css_syntax.CssPropertyIndex",
+            "io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle",
+            "io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry",
+            "io.github.bulixengine.core.l2_document.css.property_values.length_and_calc.LengthResolver",
+            "io.github.bulixengine.core.l2_document.css.computed_style.ValueComputer",
+            "io.github.bulixengine.core.l2_document.css.computed_style.StyleFacts",
+            "io.github.bulixengine.core.l2_document.css.computed_style.Shorthands",
+            "io.github.bulixengine.core.l2_document.css.computed_style.StyleTable",
+            "io.github.bulixengine.core.l4_paint.box_painting.BoxDecorationPainter",
+            "io.github.bulixengine.core.l4_paint.scene_traversal.SceneTraversal");
 
     @Test
     void idTablesAreCorrectWhicheverClassIsTouchedFirst() throws Exception {
         String java = System.getProperty("java.home") + File.separator + "bin" + File.separator + "java";
         for (String first : FIRST_TOUCH) {
             Process p = new ProcessBuilder(java, "-cp", System.getProperty("java.class.path"),
-                    "io.github.bulixengine.core.l2_document.css.property.IdInitOrderMain", first).redirectErrorStream(true).start();
+                    "io.github.bulixengine.core.l2_document.css.property_grammar.IdInitOrderMain", first).redirectErrorStream(true).start();
             String out = new String(p.getInputStream().readAllBytes());
             assertEquals(0, p.waitFor(), "最初に " + first + " を触ると添字表が壊れる:\n" + out);
         }

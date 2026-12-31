@@ -1,16 +1,16 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l5_host.surface.TestItems;
-import io.github.bulixengine.core.l2_document.dom.node.ElementRegistry;
-import io.github.bulixengine.core.l2_document.dom.element.ReplacedContent;
-import io.github.bulixengine.core.l2_document.dom.element.ReplacedKind;
-import io.github.bulixengine.core.l2_document.dom.element.CustomElementPainter;
+import io.github.bulixengine.core.l5_host.view_surface.TestItems;
+import io.github.bulixengine.core.l2_document.dom.node_tree.ElementRegistry;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedContent;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedKind;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.CustomElementPainter;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -18,21 +18,21 @@ import org.junit.jupiter.api.Test;
 
 /** ホスト置換要素の差し込み（CustomElementPainter）: 参照先の解決・シーン寸法・描画経路。 */
 class CustomElementPainterTest {
-    private static void reg(String tag, io.github.bulixengine.core.l2_document.dom.element.CustomElementPainter p) {
-        io.github.bulixengine.core.l5_host.context.EngineContext.global().updateHost(h -> h.withReplacedElement(tag, p));
+    private static void reg(String tag, io.github.bulixengine.core.l2_document.dom.element_definitions.CustomElementPainter p) {
+        io.github.bulixengine.core.l5_host.engine_context.EngineContext.global().updateHost(h -> h.document(d -> d.withReplacedElement(tag, p)));
     }
 
-    private static void reg(String tag, io.github.bulixengine.core.l2_document.dom.element.ReplacedKind kind) {
+    private static void reg(String tag, io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedKind kind) {
         if (kind == null) throw new IllegalArgumentException("tag/kind");
-        reg(tag, new io.github.bulixengine.core.l2_document.dom.element.CustomElementPainter() {
-            @Override public io.github.bulixengine.core.l2_document.dom.element.ReplacedKind kind() { return kind; }
+        reg(tag, new io.github.bulixengine.core.l2_document.dom.element_definitions.CustomElementPainter() {
+            @Override public io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedKind kind() { return kind; }
         });
     }
 
 
     @AfterEach
     void reset() {
-        io.github.bulixengine.core.l5_host.context.EngineContext.global().updateHost(h -> h.withReplacedElements(null));
+        io.github.bulixengine.core.l5_host.engine_context.EngineContext.global().updateHost(h -> h.document(d -> d.withReplacedElements(null)));
     }
 
     private static List<TestItem> render(String html) {
@@ -48,7 +48,7 @@ class CustomElementPainterTest {
     @Test
     void defaultPaintersKeepTheMinecraftSrcRules() {
         McTestHostElements.run(CustomElementPainterTest::minecraftSrcRules);
-        assertSame(io.github.bulixengine.core.l2_document.dom.element.StandardElements.GENERIC, ElementRegistry.of("mc-fluid", null),
+        assertSame(io.github.bulixengine.core.l2_document.dom.element_definitions.StandardElements.GENERIC, ElementRegistry.of("mc-fluid", null),
                 "文脈に入れていなければ性質を持たない要素（クラスパスにあるだけでは効かない。BX-363A）");
     }
 
@@ -80,8 +80,8 @@ class CustomElementPainterTest {
     void hostSceneUsesPainterDimensions() {
         reg("x-view", new CustomElementPainter() {
             @Override public ReplacedKind kind() { return ReplacedKind.SCENE; }
-            @Override public io.github.bulixengine.core.l2_document.dom.element.HostSize sceneSize(java.util.Map<String, String> attributes) {
-                return new io.github.bulixengine.core.l2_document.dom.element.HostSize(64, 77, Float.NaN, true);
+            @Override public io.github.bulixengine.core.l2_document.dom.element_definitions.HostSize sceneSize(java.util.Map<String, String> attributes) {
+                return new io.github.bulixengine.core.l2_document.dom.element_definitions.HostSize(64, 77, Float.NaN, true);
             }
         });
         TestItem scene = first(render("<div style='width:200px'><x-view></x-view></div>"), ElementType.SCENE);
@@ -108,7 +108,7 @@ class CustomElementPainterTest {
     @Test
     void measurementPaintAndDispatchNoLongerNameHostTags() throws Exception {
         java.nio.file.Path core = java.nio.file.Path.of("core/src/main/java/io/github/bulixengine/core");
-        for (String f : List.of("l3_layout/block/ReplacedFlow.java", "l4_paint/item/ControlPainter.java", "l4_paint/walk/SceneTraversal.java", "l4_paint/walk/WalkSupport.java", "l4_paint/scene/SceneEmitter.java")) {
+        for (String f : List.of("l3_layout/block_layout/ReplacedFlow.java", "l4_paint/box_painting/ControlPainter.java", "l4_paint/scene_traversal/SceneTraversal.java", "l4_paint/scene_traversal/WalkSupport.java", "l4_paint/scene_building/SceneEmitter.java")) {
             String s = java.nio.file.Files.readString(core.resolve(f));
             for (String t : List.of("\"mc-scene\"", "\"mc-fluid\"", "\"mc-entity\"", "\"fluid:\"", "\"entity:\"")) {
                 assertFalse(s.contains(t), f + " が " + t + " を直書きしている（CustomElementPainter 経由にする）");

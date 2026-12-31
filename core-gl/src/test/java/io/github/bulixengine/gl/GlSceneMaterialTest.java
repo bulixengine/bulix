@@ -1,10 +1,10 @@
 package io.github.bulixengine.gl;
 
-import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
-import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.l4_paint.gpu.SceneMaterialCheck;
-import io.github.bulixengine.core.l4_paint.gpu.SceneMaterialCheck.Target;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.SceneMaterialCheck;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.SceneMaterialCheck.Target;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;

@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint;
 
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;

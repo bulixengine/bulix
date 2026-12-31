@@ -1,22 +1,22 @@
 package io.github.bulixengine.core.l2_document.css;
 
-import io.github.bulixengine.core.l2_document.css.model.PropertyKeywords;
-import io.github.bulixengine.core.l2_document.css.state.StateLookup;
-import io.github.bulixengine.core.l2_document.css.selector.PseudoType;
-import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
-import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.style.LogicalProperties;
-import io.github.bulixengine.core.l2_document.css.style.Style;
-import io.github.bulixengine.core.l2_document.css.style.StyleTable;
-import io.github.bulixengine.core.l2_document.css.syntax.CssPropertyIndex;
-import io.github.bulixengine.core.l2_document.css.value.image.ImageLayers;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l2_document.css.keyword_types.PropertyKeywords;
+import io.github.bulixengine.core.l2_document.css.element_state.StateLookup;
+import io.github.bulixengine.core.l2_document.css.selector_matching.PseudoType;
+import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.computed_style.LogicalProperties;
+import io.github.bulixengine.core.l2_document.css.computed_style.Style;
+import io.github.bulixengine.core.l2_document.css.computed_style.StyleTable;
+import io.github.bulixengine.core.l2_document.css.css_syntax.CssPropertyIndex;
+import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.ImageLayers;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 
 import java.util.Map;
 
 /**
- * 生成内容（{@code ::before} / {@code ::after}・CSS のカウンタ）のスタイル側の入口（Engine v3 BX-181）。css の外の層（{@code core/l2_document/box}）が
+ * 生成内容（{@code ::before} / {@code ::after}・CSS のカウンタ）のスタイル側の入口（Engine v3 BX-181）。css の外の層（{@code core/l2_document/box_tree}）が
  * {@link PseudoType}・{@link StyleSheet.StyleRule} の入れ子型に触れずに使うためのトップレベルの関数。
  */
 public final class GeneratedContentStyles {
@@ -121,6 +121,6 @@ public final class GeneratedContentStyles {
 
     /** {@code list-style-position: inside}（マーカーを流れの中の原子にする）か。 */
     public static boolean markerInside(Style st) {
-        return st.inherited.listStylePosition == io.github.bulixengine.core.l2_document.css.model.CssKeywords.ListStylePosition.INSIDE;
+        return st.inherited.listStylePosition == io.github.bulixengine.core.l2_document.css.keyword_types.CssKeywords.ListStylePosition.INSIDE;
     }
 }

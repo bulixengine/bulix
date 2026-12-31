@@ -1,11 +1,11 @@
 package io.github.bulixengine.gl;
-import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
 import io.github.bulixengine.core.TestDocuments;
 
-import io.github.bulixengine.core.l4_paint.gpu.PartialRepaintCheck;
-import io.github.bulixengine.core.l4_paint.gpu.ScatteredMotion;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.PartialRepaintCheck;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.ScatteredMotion;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

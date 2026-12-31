@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l1_base.text;
 
-import io.github.bulixengine.core.l1_base.text.model.LineBreak;
-import io.github.bulixengine.core.l1_base.text.model.WordBreak;
+import io.github.bulixengine.core.l1_base.text.text_types.LineBreak;
+import io.github.bulixengine.core.l1_base.text.text_types.WordBreak;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

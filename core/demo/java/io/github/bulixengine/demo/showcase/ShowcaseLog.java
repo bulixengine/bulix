@@ -2,7 +2,7 @@ package io.github.bulixengine.demo.showcase;
 
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.core.l1_base.kernel.Clock;
+import io.github.bulixengine.core.l1_base.primitives.Clock;
 
 import java.util.Locale;
 

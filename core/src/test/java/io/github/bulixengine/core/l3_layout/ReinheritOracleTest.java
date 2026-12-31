@@ -2,16 +2,16 @@ package io.github.bulixengine.core.l3_layout;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l2_document.box.node.BoxNode;
-import io.github.bulixengine.core.l2_document.box.input.StyleSource;
-import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
-import io.github.bulixengine.core.l2_document.css.model.CssKeywords;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode;
+import io.github.bulixengine.core.l2_document.box_tree.box_inputs.StyleSource;
+import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry;
+import io.github.bulixengine.core.l2_document.css.keyword_types.CssKeywords;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 
-import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
-import io.github.bulixengine.core.l3_layout.fragment.SpikeView;
+import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
+import io.github.bulixengine.core.l3_layout.layout_fragment.SpikeView;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;

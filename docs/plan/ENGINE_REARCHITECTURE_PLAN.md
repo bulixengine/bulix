@@ -1200,7 +1200,7 @@ BX-392 の試験は、頁の足す文字を未確定の文字と混ざらない�
 
 **採らなかった案**　27 を全ての削除へ広げる（Chrome の実測と違える理由が無く、利用者の選択の中の物が残る）。入れた DOM の節そのものを `EditInsert` から返す（約束が守られれば平文の範囲で足り、位置の数え方が 2 つになる）。28 で文字でない物があれば必ず続けない（同じ中身の再描画で変換が切れる）。
 
-**3. 変えた所と、消した経路**　`core/l5_host/input` の `ImeInput`・`InputDevice`・`HostComposition`・`FieldComposition`・`FieldEditor`・`HostEditor`・`EditDelete`・`EditInsert`・`EditSpaces`・`EditText`・`TextEditing` と、`HostInput` の説明。公開 API の形・性能の上限・基準の画像は変えていない。消したのは、`converting` の真偽（対象の有無と混ざっていた）、変換が生の文字列の長さで範囲を数える道、`HostEditor` の改行のそろえ方の写し（`TextEditing#lines` 1 つに）、`HostTaken` の境界点の後ろを引く写し（`DomSelectionNav#following` に）。
+**3. 変えた所と、消した経路**　`core/l5_host/user_input` の `ImeInput`・`InputDevice`・`HostComposition`・`FieldComposition`・`FieldEditor`・`HostEditor`・`EditDelete`・`EditInsert`・`EditSpaces`・`EditText`・`TextEditing` と、`HostInput` の説明。公開 API の形・性能の上限・基準の画像は変えていない。消したのは、`converting` の真偽（対象の有無と混ざっていた）、変換が生の文字列の長さで範囲を数える道、`HostEditor` の改行のそろえ方の写し（`TextEditing#lines` 1 つに）、`HostTaken` の境界点の後ろを引く写し（`DomSelectionNav#following` に）。
 
 **4. 試験と結果**　直す前は、同じ試験を BX-393 の JAR に当てた値。
 
@@ -1274,7 +1274,7 @@ BX-392 の試験は、頁の足す文字を未確定の文字と混ざらない�
 
 **採らなかった案**　同じ節の道にも BX-394 の比較を足す（集め方が消す範囲と別のままで、抜けた所にまた穴が残る）。選択の DOM の範囲を直列化して比べる（範囲と、実際に外れる節は違う。段落をつなぐと範囲の外の節も動く）。全ての属性を見る（選んだ物に印の `class` を付ける部品で、変換のたびに置き換えが切れる）。頁が何か変えたら必ず置き換えない（前への文字の追加、同じ内容の再描画、強調の包み直しで切れる）。取り消し・やり直しでも全ての属性を見る（[§1.4](#limits)）。
 
-**3. 変えた所と、消した経路**　`core/l5_host/input` の `HostComposition`・`EditDelete`（下見 `removed` と、残す要素 `keeps`）・`HostEditor`・`HostTaken`・`EditTrial`・`EditText` と、新しい `EditContent`（120 行）、`core/l2_document/dom/node/TextMark`。公開 API・性能の上限・基準の画像は変えていない。消したのは、BX-394 の中身の比較（`HostComposition` の `Thing` とその集め方、`EditText#things`）。
+**3. 変えた所と、消した経路**　`core/l5_host/user_input` の `HostComposition`・`EditDelete`（下見 `removed` と、残す要素 `keeps`）・`HostEditor`・`HostTaken`・`EditTrial`・`EditText` と、新しい `EditContent`（120 行）、`core/l2_document/dom/node_tree/TextMark`。公開 API・性能の上限・基準の画像は変えていない。消したのは、BX-394 の中身の比較（`HostComposition` の `Thing` とその集め方、`EditText#things`）。
 
 **4. 試験と結果**　直す前は、同じ試験を BX-394 の JAR に当てた値。前後の記録は `build/review-m6a20/`。
 
@@ -1489,20 +1489,17 @@ BX-392 の試験は、頁の足す文字を未確定の文字と混ざらない�
 | --- | --- | --- |
 | BX-419A | 層のフォルダーへ移す。中身は変えない。層の番人を 5 層にし、番人から漏れていた箱の木も見る | **完了**（2027-01-01） |
 | BX-419B | 大きいフォルダーを、根と葉に分ける。逆向きの参照は、純粋関数か値の型として下の葉へ移して切る | **完了**（2027-01-01） |
-| BX-419C | DOM の節（`l2_document/dom/node` の 88 型）を分けられる形にする | 未着手 |
+| BX-419C | DOM の節（`l2_document/dom/node_tree` の 88 型）を分けられる形にする | 未着手 |
+| BX-419D | 1 つのフォルダーを 20 型までにし、名前だけで中身が分かるようにする。枝の根に取りまとめの型を置き、フォルダーごとに案内を書く | **途中**。残りは `dom/node_tree`（BX-419C） |
 
-**葉の分け方**（BX-419B）
+**葉の一覧**　ここには写さない。どのフォルダーにも案内 `package-info.java` があり、何の置き場か、入口の型、次に読むフォルダーを書いてある。全体は `core/package-info.java` から辿る。
 
-| 枝の根 | 根に残した取りまとめ | 葉 |
-| --- | --- | --- |
-| `l1_base/scene3d` | なし（公開 API の側が取りまとめる） | `value`・`geometry`・`material`・`node`・`motion`・`gltf`・`draw` |
-| `l2_document/css` | `StyleResolver`・`CascadeState`・`StyleFinalizer` ほか 7 型 | `syntax`・`value`・`property`・`rule`・`model`・`style`・`motion`・`selector`・`sheet` |
-| `l2_document/dom` | `ReactiveDomBinder`・`BindingPlan`・`StyledDocumentState` ほか 16 型 | `value`・`event`・`element`・`node`・`parser` |
-| `l2_document/box` | `BoxTreeCompiler` ほか 26 型 | `value` |
-| `l3_layout` | `FragmentPipeline`・`FragmentLayout`・`FormattingEngines` ほか 5 型 | `space`・`fragment`・`inline`・`position`・`container`・`flex`・`grid`・`table`・`columns`・`block`・`model` |
-| `l4_paint` | `RenderBackend`・`ProfilingRenderBackend` | `model`・`item`・`scene`・`walk`・`emit`・`software`・`gpu`・`resource`・`port`・`budget`（`scene`・`software`・`gpu` は、その下も根と葉） |
-| `l5_host/input` | `InputRouter`・`UiInput` ほか 8 型 | `edit`・`drag`・`control` |
-| `l5_host/host` | `BuiltInEnginePlatform` | `media`・`frame`・`surface`・`window` |
+**フォルダーの決まり**（番人は `FolderShapeGuardTest`）
+
+- 1 つのフォルダーは 20 型まで。公開 API のパッケージ（`web`・`host`・`ui` ほか）は、分けると利用者のコードが変わるので数えない。
+- 下にフォルダーを持つ枝は、直下に取りまとめの型を置く。葉が共通に継ぐ型・実装する口（`RenderBackend`・`CssText`・`Pixmap`）を置いてもよい。
+- 名前だけで中身が分かるようにする。`part`・`value`・`model`・`item`・`node` のような、親を見ないと分からない名前を 1 語で使わない。
+- 層がホストから受け取る値は、層ごとの入口の型に 1 つにまとめる（`BaseServices`・`DocumentServices`）。使う側の型へ配るのも、その型が行う。
 
 <a id="bx-419c"></a>
 

@@ -1,8 +1,8 @@
 package io.github.bulixengine.gl;
 import io.github.bulixengine.platform.gpu.CompareOp;
 import io.github.bulixengine.platform.gpu.BlendOp;
-import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
 import io.github.bulixengine.lwjgl.LwjglGlApi;
 
@@ -124,9 +124,9 @@ class GlDeviceContractTest extends GpuDeviceContract {
     void depthBufferMsaaAndAdvancedShadersAreSupported() {
         GlDevice d = (GlDevice) open();
         PipelineDesc pDesc = new PipelineDesc(
-                io.github.bulixengine.core.l1_base.kernel.gpu.shader.ShaderPrograms.byId("scene3d_lit"), BlendOp.NONE, CompareOp.LESS, true, true, CullMode.BACK, VertexLayout.SCENE3D);
+                io.github.bulixengine.core.l1_base.primitives.gpu_buffers.shader_sources.ShaderPrograms.byId("scene3d_lit"), BlendOp.NONE, CompareOp.LESS, true, true, CullMode.BACK, VertexLayout.SCENE3D);
         var pScene = d.createPipeline(pDesc);
-        var pFx = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.l1_base.kernel.gpu.shader.ShaderPrograms.byId("fx"), BlendOp.PREMULTIPLIED));
+        var pFx = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.l1_base.primitives.gpu_buffers.shader_sources.ShaderPrograms.byId("fx"), BlendOp.PREMULTIPLIED));
         GpuTexture color = d.createTexture(TextureDesc.rgba8Linear(16, 16, true));
         GpuTexture depth = d.createTexture(new TextureDesc(16, 16, TextureFormat.DEPTH24, true, 1));
         GpuFrame f = d.beginFrame();

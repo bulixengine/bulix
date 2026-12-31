@@ -1,11 +1,11 @@
 package io.github.bulixengine.gl;
-import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
-import io.github.bulixengine.core.l4_paint.resource.PaintResources;
+import io.github.bulixengine.core.l4_paint.image_resources.PaintResources;
 
-import io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRendering;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +17,7 @@ class LazyCpuLayerTest {
     private static final String HEAD = "<html><body style='margin:0'>";
 
     private static GpuRenderBackend render(String body) {
-        return render(body, io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend.DEFAULT_MAX_LAYER_DEPTH);
+        return render(body, io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend.DEFAULT_MAX_LAYER_DEPTH);
     }
 
     /** 層の深さの上限 {@code depth}（描画器ごとの設定。BX-245A）で描く。 */
@@ -113,7 +113,7 @@ class LazyCpuLayerTest {
         // 構造の番人: GPU 版は CPU の描画器を経ず、自分の SceneRasterizer を回して重ね（dirtyBounds/pixmap/clearDirty）だけを読む
         // （フォント／画像は PaintResources を共有）。補間の状態はフレームのシーンが持つビューの表で、描画器はセッションの名前を持たない（BX-245A）
         String src = java.nio.file.Files.readString(java.nio.file.Path.of(
-                "core/src/main/java/io/github/bulixengine/core/l4_paint/gpu/GpuRenderBackend.java")); // BX-365A: GL の包みを消し、描画器を直に見る
+                "core/src/main/java/io/github/bulixengine/core/l4_paint/gpu_renderer/GpuRenderBackend.java")); // BX-365A: GL の包みを消し、描画器を直に見る
         for (String banned : new String[]{"sessionId(", "hasActiveAnimation(", "cpu.fonts(", "cpu.images("}) {
             assertFalse(src.contains(banned), banned + " が戻っている");
         }

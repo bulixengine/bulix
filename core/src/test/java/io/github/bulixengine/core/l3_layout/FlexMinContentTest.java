@@ -1,15 +1,15 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.view.frame.FrameRender;
-import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
+import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
+import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
+import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
 
-import io.github.bulixengine.core.l5_host.document.Document;
+import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
-import io.github.bulixengine.core.l1_base.text.model.FontFace;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
-import io.github.bulixengine.core.l1_base.text.model.FontStyle;
+import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
+import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;

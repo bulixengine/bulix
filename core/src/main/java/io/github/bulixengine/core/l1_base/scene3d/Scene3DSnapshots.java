@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l1_base.scene3d;
 
 import io.github.bulixengine.core.l1_base.scene3d.material.TextureSlot;
-import io.github.bulixengine.core.l1_base.scene3d.node.ViewportSnapshot;
+import io.github.bulixengine.core.l1_base.scene3d.scene_graph.ViewportSnapshot;
 
 /**
  * 1 フレームの、3D を映す窓の写しの組（フレームの値 {@code SceneSource#scene3d()} が持ち、描画器と当たり判定は窓の要素の節の番号でここから引く）。

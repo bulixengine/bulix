@@ -7930,7 +7930,7 @@ stretch された flex / grid アイテムの中の % height、
 迷ったら、値が変わったときに測り直す範囲（自分だけ・兄弟・包含ブロック・全体）で決める。</li>
 <li><strong>新しい種類の相互作用・新しい部品</strong>（§2 の C の段・新部品）を足したら、<code>classify.KINDS</code>・<code>classify.PRIMES</code> に行を足す。記憶の鍵
 （計画書 §2.3）を増やすことと同じなので、計画書の段として扱う。</li>
-<li><strong>描画の式を足す・直す</strong>: 機能の画素の式は <code>PaintCostFormulaTest</code>（<code>core/src/test/java/io/github/bulixengine/core/l4_paint/software/</code>）に
+<li><strong>描画の式を足す・直す</strong>: 機能の画素の式は <code>PaintCostFormulaTest</code>（<code>core/src/test/java/io/github/bulixengine/core/l4_paint/software_renderer/</code>）に
 式のメソッドと確かめる組を書き、<code>.\gradlew.bat :core:test --tests '*PaintCostFormulaTest'</code> で実測と画素 1 つまで一致させてから、
 <code>classify.DRAW_FORMULAS</code> に行を足す（式の欄はテストのメソッド名。無いと生成が止まる）。式を探すときは描画器の集計 <code>PaintTally</code>
 （<code>new PaintTally().attach(backend)</code> で描画器の診断の口に付ける）で寸法と値を変えて測り、結果の表は <code>build/paint-cost/</code> に出る。描画の命令や近道を変えて式が外れたら、

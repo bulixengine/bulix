@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l1_base.media;
 
-import io.github.bulixengine.core.l1_base.media.feed.VideoFeed;
+import io.github.bulixengine.core.l1_base.media.video_frames.VideoFeed;
 import io.github.bulixengine.web.HTMLMediaElement;
 import io.github.bulixengine.web.HTMLVideoElement;
 
@@ -9,8 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
@@ -68,7 +68,7 @@ class MediaElementApiTest {
         try (StandaloneHost host = new StandaloneHost(html, 200, 100, FontResolver.FALLBACK)) {
             Element v = host.document().getElementById("v");
             Element w = host.document().getElementById("w");
-            MediaPlayback controls = ((io.github.bulixengine.core.l2_document.dom.node.HtmlElement) v).mediaPlayback();
+            MediaPlayback controls = ((io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement) v).mediaPlayback();
             Recorder r = new Recorder();
             VideoPlayer p = player(r);
 
@@ -135,7 +135,7 @@ class MediaElementApiTest {
     @Test
     void anElementHasOnePlaybackPerSrcAndANewSrcStartsFresh() {
         try (StandaloneHost host = new StandaloneHost("<video id=v src='" + SRC + "'></video><video id=n></video>", 200, 100, FontResolver.FALLBACK)) {
-            var v = (io.github.bulixengine.core.l2_document.dom.node.HtmlElement) host.document().getElementById("v");
+            var v = (io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement) host.document().getElementById("v");
             MediaPlayback first = v.mediaPlayback();
             assertTrue(first == v.mediaPlayback(), "同じ src の間は同じ実体");
             ((HTMLMediaElement) v).pause();
@@ -149,7 +149,7 @@ class MediaElementApiTest {
             assertTrue(second != first && "https://e.test/b.mp4".equals(second.src()));
             v.setAttribute("src", SRC);
             assertTrue(v.mediaPlayback() != first, "前の src に戻しても前の状態は使わない");
-            assertEquals(null, ((io.github.bulixengine.core.l2_document.dom.node.HtmlElement) host.document().getElementById("n")).mediaPlayback(),
+            assertEquals(null, ((io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement) host.document().getElementById("n")).mediaPlayback(),
                     "src の無い要素は持たない");
         }
     }

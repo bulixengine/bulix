@@ -1,16 +1,16 @@
 package io.github.bulixengine.core.l2_document.dom;
 
-import io.github.bulixengine.core.l1_base.kernel.Clock;
+import io.github.bulixengine.core.l1_base.primitives.Clock;
 
-import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.state.ElementState;
-import io.github.bulixengine.core.l2_document.css.sheet.InvalidationSets;
-import io.github.bulixengine.core.l2_document.css.selector.SelectorQueryCache;
-import io.github.bulixengine.core.l2_document.css.motion.StyleAnimator;
-import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
-import io.github.bulixengine.core.l2_document.dom.node.ChangeLedger;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeSlot;
+import io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.element_state.ElementState;
+import io.github.bulixengine.core.l2_document.css.stylesheet.InvalidationSets;
+import io.github.bulixengine.core.l2_document.css.selector_matching.SelectorQueryCache;
+import io.github.bulixengine.core.l2_document.css.animation.StyleAnimator;
+import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
+import io.github.bulixengine.core.l2_document.dom.node_tree.ChangeLedger;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.node_tree.NodeSlot;
 
 
 /**
@@ -40,7 +40,7 @@ public class InteractionState implements StyledDocumentState {
     private SelectorQueryCache selectorQueries;
 
     /** 文書の {@code querySelector}・{@code matches} が解いたセレクタ（無効なら null）。記憶は文書ごと（{@link SelectorQueryCache}）。 */
-    public java.util.List<io.github.bulixengine.core.l2_document.css.selector.Selector> selectors(String selector) {
+    public java.util.List<io.github.bulixengine.core.l2_document.css.selector_matching.Selector> selectors(String selector) {
         SelectorQueryCache c = selectorQueries;
         if (c == null) selectorQueries = c = new SelectorQueryCache();
         return c.get(selector);
@@ -67,13 +67,13 @@ public class InteractionState implements StyledDocumentState {
     @Override public ChangeLedger changeLedger() { return ledger; }
 
     /** {@code <canvas>} の文字の書体の出所（ビューの書体。BX-366B）。結ばれていなければシステムの書体。 */
-    private volatile java.util.function.Supplier<io.github.bulixengine.core.l1_base.text.model.FontResolver> canvasFonts;
+    private volatile java.util.function.Supplier<io.github.bulixengine.core.l1_base.text.text_types.FontResolver> canvasFonts;
 
     /** ビューが自分の書体の出所を結ぶ（{@code <canvas>} の文字はレイアウトと同じ書体を引く）。 */
-    public void canvasFonts(java.util.function.Supplier<io.github.bulixengine.core.l1_base.text.model.FontResolver> fonts) { this.canvasFonts = fonts; }
+    public void canvasFonts(java.util.function.Supplier<io.github.bulixengine.core.l1_base.text.text_types.FontResolver> fonts) { this.canvasFonts = fonts; }
 
     /** {@code <canvas>} の文字の書体（結ばれていなければ null）。 */
-    public io.github.bulixengine.core.l1_base.text.model.FontResolver canvasFonts() {
+    public io.github.bulixengine.core.l1_base.text.text_types.FontResolver canvasFonts() {
         var f = canvasFonts;
         return f != null ? f.get() : null;
     }
@@ -309,9 +309,9 @@ public class InteractionState implements StyledDocumentState {
      * 直近に公開した補間の不変の表（{@link StyleAnimator#published}。再スタイルで動かすプロパティと描画の側のチャネルの曲線。補間が無ければ空の表。
      * どのスレッドから読んでもよい）。
      */
-    public io.github.bulixengine.core.l2_document.css.motion.MotionTable motionTable() {
+    public io.github.bulixengine.core.l2_document.css.animation.MotionTable motionTable() {
         StyleAnimator a = animator;
-        return a != null ? a.published() : io.github.bulixengine.core.l2_document.css.motion.MotionTable.EMPTY;
+        return a != null ? a.published() : io.github.bulixengine.core.l2_document.css.animation.MotionTable.EMPTY;
     }
 
 

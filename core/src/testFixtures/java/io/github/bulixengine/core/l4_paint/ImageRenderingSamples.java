@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l4_paint;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.core.l1_base.raster.image.PngEncoder;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l1_base.raster.image_decoding.PngEncoder;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.web.CanvasRenderingContext2D;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.HTMLCanvasElement;

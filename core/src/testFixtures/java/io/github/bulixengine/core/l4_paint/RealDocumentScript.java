@@ -1,19 +1,19 @@
 package io.github.bulixengine.core.l4_paint;
 
-import io.github.bulixengine.core.l5_host.view.InvalidationLevel;
+import io.github.bulixengine.core.l5_host.live_view.InvalidationLevel;
 import io.github.bulixengine.core.TestDocuments;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
-import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l5_host.surface.TestItems;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlText;
-import io.github.bulixengine.core.l2_document.dom.parser.MarkdownParser;
-import io.github.bulixengine.core.l4_paint.model.PaintOffsets;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
+import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.core.l5_host.view_surface.TestItems;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlText;
+import io.github.bulixengine.core.l2_document.dom.html_parser.MarkdownParser;
+import io.github.bulixengine.core.l4_paint.paint_item.PaintOffsets;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -110,7 +110,7 @@ public final class RealDocumentScript {
             }
 
             // 幅の変更（ホストの経路。反映は実時間で間引かれるので、反映されるまで描いてから記録する）
-            io.github.bulixengine.core.l5_host.surface.standalone.ResizeSettle.freezeClock(v); // 止めた時計: 間引きは起きず、実時間を待たない（BX-150 ①）
+            io.github.bulixengine.core.l5_host.view_surface.standalone_view.ResizeSettle.freezeClock(v); // 止めた時計: 間引きは起きず、実時間を待たない（BX-150 ①）
             v.resize(700, H);
             // 反映は実時間で間引かれる（直前のレイアウトにかかった時間の 2 倍が過ぎるまで待つ）。毎フレーム再レイアウトを強制すると
             // 間引きが解けず、リサイズが一度も反映されない（full 側が 800 のままだった）ので、待つ間は強制しない。反映されるまで描き
@@ -213,7 +213,7 @@ public final class RealDocumentScript {
     }
 
     private static void collectHoverables(HtmlNode n, List<String> out) {
-        if (n instanceof io.github.bulixengine.core.l2_document.dom.node.HtmlElement
+        if (n instanceof io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement
                 && ("button".equals(n.tag) || "a".equals(n.tag) || n.hasClass("btn"))) out.add(n.key());
         for (HtmlNode c : n.children()) collectHoverables(c, out);
     }
@@ -329,7 +329,7 @@ public final class RealDocumentScript {
             // 描き方（ラスタ）の一致を見る: GPU も CPU も層割りの層を保って描く（BX-296。同じ簿記で、GPU の重みで同じ層を保つ。BX-313G）。ただし GPU は
             // 背景のフィルターを読む層割りを保たない（CPU は保つ）ので、層を保たない CPU の絵とも比べ、近い方を差とする（保つ層の絵は層の倍率と小数の
             // 位置で写すぶん違いうる）
-            try (SoftwareRenderBackend sw = new SoftwareRenderBackend(W, H, 1f).costWeights(io.github.bulixengine.core.l4_paint.scene.display.LayerCost.Weights.GPU)) {
+            try (SoftwareRenderBackend sw = new SoftwareRenderBackend(W, H, 1f).costWeights(io.github.bulixengine.core.l4_paint.scene_building.display_scene.LayerCost.Weights.GPU)) {
                 script(doc, sw, false, true, cpu::add);
             }
             try (SoftwareRenderBackend sw = new SoftwareRenderBackend(W, H, 1f).retainLayers(false)) {

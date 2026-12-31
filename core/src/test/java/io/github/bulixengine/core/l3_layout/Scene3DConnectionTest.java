@@ -1,16 +1,16 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l4_paint.model.content.ItemContent;
-import io.github.bulixengine.core.l4_paint.model.content.WorldContent;
-import io.github.bulixengine.core.l5_host.surface.TestItems;
-import io.github.bulixengine.core.l2_document.dom.node.ElementRegistry;
-import io.github.bulixengine.core.l2_document.dom.element.ReplacedContent;
+import io.github.bulixengine.core.l4_paint.paint_item.item_content.ItemContent;
+import io.github.bulixengine.core.l4_paint.paint_item.item_content.WorldContent;
+import io.github.bulixengine.core.l5_host.view_surface.TestItems;
+import io.github.bulixengine.core.l2_document.dom.node_tree.ElementRegistry;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedContent;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -23,7 +23,7 @@ class Scene3DConnectionTest {
 
     @AfterEach
     void reset() {
-        io.github.bulixengine.core.l5_host.context.EngineContext.global().updateHost(h -> h.withReplacedElements(null));
+        io.github.bulixengine.core.l5_host.engine_context.EngineContext.global().updateHost(h -> h.document(d -> d.withReplacedElements(null)));
     }
 
     private static List<TestItem> render(String html) {
@@ -42,7 +42,7 @@ class Scene3DConnectionTest {
         assertTrue((ElementRegistry.of("viewport-3d", null).replaced() == ReplacedContent.HOST_SCENE));
         assertFalse((ElementRegistry.of("viewport-3d", null).replaced() == ReplacedContent.HOST_IMAGE));
         // ホストの登録を消しても内部の文脈の既定（公式の 3D 拡張と同じ定義。BX-363C）として残る
-        io.github.bulixengine.core.l5_host.context.EngineContext.global().updateHost(h -> h.withReplacedElements(null));
+        io.github.bulixengine.core.l5_host.engine_context.EngineContext.global().updateHost(h -> h.document(d -> d.withReplacedElements(null)));
         assertTrue((ElementRegistry.of("viewport-3d", null).replaced() == ReplacedContent.HOST_SCENE));
     }
 

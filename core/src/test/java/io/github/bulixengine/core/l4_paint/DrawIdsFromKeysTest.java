@@ -2,14 +2,14 @@ package io.github.bulixengine.core.l4_paint;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l5_host.surface.TestItems;
-import io.github.bulixengine.core.l4_paint.model.PaintKeys;
-import io.github.bulixengine.core.l4_paint.model.PaintParts;
-import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
-import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.core.l5_host.view_surface.TestItems;
+import io.github.bulixengine.core.l4_paint.paint_item.PaintKeys;
+import io.github.bulixengine.core.l4_paint.paint_item.PaintParts;
+import io.github.bulixengine.core.l4_paint.scene_building.draw_ops.DrawOps;
+import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneLayer;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;

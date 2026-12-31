@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l1_base.text;
 
-import io.github.bulixengine.core.l1_base.text.model.WhiteSpace;
+import io.github.bulixengine.core.l1_base.text.text_types.WhiteSpace;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;

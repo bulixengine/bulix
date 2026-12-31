@@ -1,8 +1,8 @@
 package io.github.bulixengine.bench;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -25,7 +25,7 @@ public final class RssProbeMain {
     private static final int FRAMES = 120;
 
     private static final class NullBackend implements RenderBackend {
-        @Override public void render(io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame frame) { }
+        @Override public void render(io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.PreparedFrame frame) { }
         @Override public io.github.bulixengine.core.l1_base.raster.Pixmap pixmap() { throw new UnsupportedOperationException(); }
         @Override public float devicePixelRatio() { return 1f; }
     }
@@ -39,8 +39,8 @@ public final class RssProbeMain {
         String html = Workloads.html(doc);
         if (font != null) html = Workloads.withFont(html, font);
         try (RenderBackend backend = switch (backendName) {
-            case "gl" -> { var b = io.github.bulixengine.core.l4_paint.gpu.GpuBackends.gl(Workloads.VIEWPORT_W, Workloads.VIEWPORT_H); yield font == null ? b : b.fonts(fonts); }
-            case "cpu" -> { var b = new io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend(Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, 1f); yield font == null ? b : b.fonts(fonts); }
+            case "gl" -> { var b = io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends.gl(Workloads.VIEWPORT_W, Workloads.VIEWPORT_H); yield font == null ? b : b.fonts(fonts); }
+            case "cpu" -> { var b = new io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend(Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, 1f); yield font == null ? b : b.fonts(fonts); }
             default -> new NullBackend();
         }; StandaloneHost view = new StandaloneHost(html, Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, fonts)) {
             long now = 1000;

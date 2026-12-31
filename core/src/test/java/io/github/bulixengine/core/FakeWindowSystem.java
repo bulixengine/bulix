@@ -12,7 +12,7 @@ import io.github.bulixengine.platform.window.WindowSpec;
 import io.github.bulixengine.platform.window.WindowState;
 import io.github.bulixengine.platform.window.WindowSystem;
 
-import io.github.bulixengine.core.l1_base.kernel.Clock;
+import io.github.bulixengine.core.l1_base.primitives.Clock;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;

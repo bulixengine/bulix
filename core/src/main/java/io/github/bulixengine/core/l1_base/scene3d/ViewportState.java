@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.l1_base.scene3d;
 
-import io.github.bulixengine.core.l1_base.scene3d.node.NodePart;
-import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DArena;
-import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DSnapshot;
-import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DWorld;
-import io.github.bulixengine.core.l1_base.scene3d.node.ViewportSnapshot;
-import io.github.bulixengine.core.l1_base.scene3d.value.CameraOrbit;
-import io.github.bulixengine.core.l1_base.scene3d.value.CameraSpec;
-import io.github.bulixengine.core.l1_base.scene3d.value.ToneMap3D;
-import io.github.bulixengine.core.l1_base.scene3d.value.ViewLook;
+import io.github.bulixengine.core.l1_base.scene3d.scene_graph.NodePart;
+import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DArena;
+import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DSnapshot;
+import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
+import io.github.bulixengine.core.l1_base.scene3d.scene_graph.ViewportSnapshot;
+import io.github.bulixengine.core.l1_base.scene3d.scene_settings.CameraOrbit;
+import io.github.bulixengine.core.l1_base.scene3d.scene_settings.CameraSpec;
+import io.github.bulixengine.core.l1_base.scene3d.scene_settings.ToneMap3D;
+import io.github.bulixengine.core.l1_base.scene3d.scene_settings.ViewLook;
 
 /**
  * 世界 {@link Scene3DWorld} を映す窓 1 つの状態: 映す世界、カメラ、仕上げの値、ドラッグでカメラを回す操作。寿命は世界と別で、同じ世界を何枚の

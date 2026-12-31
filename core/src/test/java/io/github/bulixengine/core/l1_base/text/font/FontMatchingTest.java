@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l1_base.text.font;
 
-import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
-import io.github.bulixengine.core.l2_document.css.sheet.CssParser;
-import io.github.bulixengine.core.l1_base.text.model.FontStyle;
+import io.github.bulixengine.core.l2_document.css.selector_matching.CascadeOrigin;
+import io.github.bulixengine.core.l2_document.css.stylesheet.CssParser;
+import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -60,9 +60,9 @@ class FontMatchingTest {
     void fontFaceUnderFalseConditionIsIgnored() {
         List<String> seen = new ArrayList<>();
         // 受け手は文脈の差し込み口（BX-337）
-        var ctx = new io.github.bulixengine.core.l5_host.context.EngineContext(
-                io.github.bulixengine.core.l5_host.context.EngineContext.global().host().withFontFaceRules(seen::add));
-        io.github.bulixengine.core.l5_host.context.EngineContext.runWith(ctx, () -> CssParser.parse("@media not all { @font-face { font-family: hidden; src: url(a.woff) } }"
+        var ctx = new io.github.bulixengine.core.l5_host.engine_context.EngineContext(
+                io.github.bulixengine.core.l5_host.engine_context.EngineContext.global().host().base(b -> b.withFontFaceRules(seen::add)));
+        io.github.bulixengine.core.l5_host.engine_context.EngineContext.runWith(ctx, () -> CssParser.parse("@media not all { @font-face { font-family: hidden; src: url(a.woff) } }"
                             + "@supports (display: nonsense) { @font-face { font-family: unsupported; src: url(b.woff) } }"
                             + "@media all { @font-face { font-family: shown; src: url(c.woff) } }",
                     CssParser.MediaEnvironment.of(320, 200), CascadeOrigin.AUTHOR));

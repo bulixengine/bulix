@@ -15,7 +15,7 @@
 <a href="#section-2">2. 実行モデル</a>
 <a href="#section-3">3. コア（<code>core/</code>）</a>
 <a href="#section-4">4. クライアント（<code>client/</code>）</a>
-<a href="#section-5">5. 描画パイプライン（<code>core/l5_host/view/frame/V3Frame</code>）</a>
+<a href="#section-5">5. 描画パイプライン（<code>core/l5_host/live_view/frame_pipeline/V3Frame</code>）</a>
 <a href="#section-6">6. 設計原則（崩さない不変条件）</a>
 <a href="#section-7">7. 管理指標とアーキテクチャの番人（ラチェット）</a>
 <a href="#section-8">面（Surface）の描画経路</a>
@@ -48,7 +48,7 @@
 <tr>
 <td style="text-align:left"><code>:core</code>（<code>core/</code>）</td>
 <td style="text-align:center">21</td>
-<td style="text-align:left">エンジン本体。Minecraft に依存しない <code>core</code> と公開の面のパッケージ（HTML・CSS・DOM・レイアウト・描画シーン・CPU の描画器・純 Java の書体〈<code>core.l1_base.text.font.sfnt</code>〉・動画の分離器・ホストの層〈<code>EngineView</code>・<code>StandaloneHost</code>・窓の口 <code>WindowSystem</code>〉・公開 API と SPI）。OpenGL・GLFW・Vulkan・LWJGL に依存しない</td>
+<td style="text-align:left">エンジン本体。Minecraft に依存しない <code>core</code> と公開の面のパッケージ（HTML・CSS・DOM・レイアウト・描画シーン・CPU の描画器・純 Java の書体〈<code>core.l1_base.text.font.font_file</code>〉・動画の分離器・ホストの層〈<code>EngineView</code>・<code>StandaloneHost</code>・窓の口 <code>WindowSystem</code>〉・公開 API と SPI）。OpenGL・GLFW・Vulkan・LWJGL に依存しない</td>
 </tr>
 <tr>
 <td style="text-align:left"><code>:core-gl</code></td>
@@ -114,7 +114,7 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 <tr>
 <td style="text-align:left"><strong><code>core/l5_host/</code></strong></td>
 <td style="text-align:left"><code>core/</code> の下の層と公開の面</td>
-<td style="text-align:left">置き場に順を付け、後ろのものだけが前のものを見る（<code>PackageCycleRatchetTest#hostFoldersLookOnlyDown</code>）: <code>core/l5_host/context</code>（ホストから受け取る文脈 <code>EngineContext</code>・<code>HostServices</code>）→ <code>core/l5_host/document</code>（文書の読み込み。<code>DocumentLoader</code>・<code>SheetLoader</code>・<code>CssResources</code>）→ <code>core/l5_host/view</code>（1 画面の核 <code>EngineView</code> と 1 フレームの組み立て <code>V3Frame</code>。1 回だけのフレームは <code>FrameRender</code>）→ <code>core/l5_host/input</code>（入力の振り分け・編集・選択・ドラッグ。<code>UiInput</code>・<code>InputRouter</code>）→ <code>core/l5_host/host</code>（公開の API の実体と窓。<code>EngineRuntime</code>・<code>EngineSurface</code>・<code>StandaloneHost</code>）。モジュールの外へは公開しない。</td>
+<td style="text-align:left">置き場に順を付け、後ろのものだけが前のものを見る（<code>PackageCycleRatchetTest#hostFoldersLookOnlyDown</code>）: <code>core/l5_host/engine_context</code>（ホストから受け取る文脈 <code>EngineContext</code>・<code>HostServices</code>）→ <code>core/l5_host/document_loading</code>（文書の読み込み。<code>DocumentLoader</code>・<code>SheetLoader</code>・<code>CssResources</code>）→ <code>core/l5_host/live_view</code>（1 画面の核 <code>EngineView</code> と 1 フレームの組み立て <code>V3Frame</code>。1 回だけのフレームは <code>FrameRender</code>）→ <code>core/l5_host/user_input</code>（入力の振り分け・編集・選択・ドラッグ。<code>UiInput</code>・<code>InputRouter</code>）→ <code>core/l5_host/view_surface</code>（公開の API の実体と窓。<code>EngineRuntime</code>・<code>EngineSurface</code>・<code>StandaloneHost</code>）。モジュールの外へは公開しない。</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong><code>client/</code></strong></td>
@@ -232,7 +232,7 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 <h3>ライブ DOM と単一所有権</h3>
 <ul>
 <li><strong>Single DOM</strong>: 1 つの <code>HtmlDocument</code> を Java のクライアントコード・サーバーの変異・宣言的バインディングの全員が同じ API で変える。</li>
-<li><strong>オブジェクト同一性</strong>: 対話状態（<code>:hover</code> / <code>:focus</code> など、<code>InteractionState</code>）とスクロール量（<code>core/l3_layout/model/ScrollState</code>）は
+<li><strong>オブジェクト同一性</strong>: 対話状態（<code>:hover</code> / <code>:focus</code> など、<code>InteractionState</code>）とスクロール量（<code>core/l3_layout/scroll_and_viewport/ScrollState</code>）は
 ノードのインスタンスがキー。<code>InteractionState</code> の実体はビューの表が持ち（<code>WeakHashMap</code> は使わない）、文書の節は番号の空間
 （<code>NodeIds</code>）の番号で引く表（<code>NodeIds.NodeSlots</code>。番号が再利用されると世代で無効になる）、仮想の節は別の表に置く。</li>
 <li><strong>ノードの鍵</strong>: <code>getId()</code> は作者が書いた id だけ（パーサは <code>gen_N</code> / <code>txt_N</code> を属性へ振らない）。描画・ネットワークで節を指す
@@ -252,7 +252,7 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 子の並びから外す子が既に別の親へ結ばれていれば（パーサの adoption agency は新しい親へ足してから古い並びを空にする）、
 並びから抜くだけで、位置・id 索引・番号は新しい親の側のものとして残す。</li>
 <li><strong>DOM の側の分け方（BX-199）</strong>: <code>HtmlElement</code> は Element の API の入口で、<code>classList</code> は <code>HtmlDOMTokenList</code>、<code>style</code> は
-<code>HtmlCSSStyleDeclaration</code>、dialog / popover は <code>TopLayerOps</code>。パーサ（<code>core/l2_document/dom/parser</code>）は公開の入口 <code>HtmlParser</code>、
+<code>HtmlCSSStyleDeclaration</code>、dialog / popover は <code>TopLayerOps</code>。パーサ（<code>core/l2_document/dom/html_parser</code>）は公開の入口 <code>HtmlParser</code>、
 1 回の解析の状態と挿入モード <code>TreeBuilder</code>、書式要素の一覧と adoption agency <code>ActiveFormatting</code>、表の挿入モード
 <code>TableModes</code>、字句の判定と文字の整え方 <code>ParserText</code>、要素名の集合 <code>TagSets</code>。状態の値の束縛は、節が持つ <code>NodeBinding</code>（書かれた <code>{{…}}</code>
 と束縛の属性・最後に写した値・一覧の行）、それを読み解いた <code>BindingPlan</code>、値を写す <code>ReactiveDomBinder</code>。値はスクリプトと同じ口で書き、
@@ -288,7 +288,7 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 <li><code>font-family</code> は既定でシステムの書体（<code>SystemFonts</code>、CSS Fonts 4 §5.2 の照合）に解決し、<code>@font-face</code> の TTF / OTF / WOFF 1.0 も
 <code>WebFonts</code> を通して同じ <code>OutlineFontFace</code> の経路で測り描きする。<code>minecraft:*</code> などの名前と、読めない形式（WOFF2 ほか）の <code>@font-face</code>
 だけが Minecraft のビットマップ書体（<code>BitmapFontFace</code>）で描かれる。</li>
-<li>OS の書体の一覧は、全ファイルを純 Java の sfnt の読み手（<code>core.l1_base.text.font.sfnt</code>）で開く走査（<code>FontScanner</code>）の結果を
+<li>OS の書体の一覧は、全ファイルを純 Java の sfnt の読み手（<code>core.l1_base.text.font.font_file</code>）で開く走査（<code>FontScanner</code>）の結果を
 利用者のキャッシュのフォルダの目録（<code>FontCatalog</code>。Windows は <code>%LOCALAPPDATA%\Bulix</code>、macOS は <code>~/Library/Caches/Bulix</code>、
 それ以外は <code>$XDG_CACHE_HOME/bulix</code>）に書き、次の起動ではフォルダの更新時刻が記録と同じなら目録だけを読む（約 25 ms）。
 目録は走査の結果をそのまま写すので、解決の結果は目録の有無で変わらない（<code>FontCatalogTest</code>）。</li>
@@ -353,7 +353,7 @@ MOD に固有の宣言（<code>data-channel</code> のある <code>data-bind</co
 編集中の欄のキャレットは論理の側の <code>SessionOverlay</code> が確定のときに、スタンドアロンと同じ計算（<code>TextFieldOverlay</code>）で組み、確定したフレーム（<code>SessionFrame#overlay</code>）に添える。MOD のゴーストの品物（要素の <code>data-ghost-item</code>）も同じ重ね描きの下の段に描く（<code>GhostItems</code> が MutationObserver で要素を覚える。BX-323B ② でエンジンの箱の描画から移した）。
 <code>title</code> のツールチップ（<code>SurfaceTooltip</code>）と遠距離の 1 色の塗りだけは、ホストの飾りとして板の上に Minecraft の描画で重ねる。</p>
 <hr />
-<h2 id="section-5">5. 描画パイプライン（<code>core/l5_host/view/frame/V3Frame</code>）</h2>
+<h2 id="section-5">5. 描画パイプライン（<code>core/l5_host/live_view/frame_pipeline/V3Frame</code>）</h2>
 <p>スタイル解決から描画要素の生成までは <code>V3Frame</code> の 1 箇所で組み立てる（M5。経路は 1 本。旧 <code>RenderPipeline</code> / <code>LayoutBox</code> の経路は
 2026-11-26 の BX-188 で削除した。計画書 <a href="plan/ENGINE_REARCHITECTURE_PLAN.md">ENGINE_REARCHITECTURE_PLAN.md</a> §3.2）。</p>
 <ol class="flow">
@@ -451,7 +451,7 @@ MOD の側は <code>ArchitectureTest</code>（EnderFrameLib のリポジトリ�
 </tr>
 <tr>
 <td style="text-align:left"><strong>DOM直書き</strong></td>
-<td style="text-align:left"><code>node/</code>・パーサ・直列化以外の、知らせを出さない属性の書き込み（構築の口 <code>NodeBuild.putAttribute</code> / <code>deleteAttribute</code>。BX-164B で節のメソッドから役割の型へ出した）。節の欄そのものは <code>core.l2_document.dom.node</code> の外から見えない（BX-221 ①）</td>
+<td style="text-align:left"><code>node/</code>・パーサ・直列化以外の、知らせを出さない属性の書き込み（構築の口 <code>NodeBuild.putAttribute</code> / <code>deleteAttribute</code>。BX-164B で節のメソッドから役割の型へ出した）。節の欄そのものは <code>core.l2_document.dom.node_tree</code> の外から見えない（BX-221 ①）</td>
 <td style="text-align:center">0</td>
 </tr>
 <tr>

@@ -1,13 +1,13 @@
 package io.github.bulixengine.desktop.win32;
-import io.github.bulixengine.core.l5_host.window.TestWindowRenderer;
+import io.github.bulixengine.core.l5_host.native_window.TestWindowRenderer;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l5_host.window.WindowApp;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l5_host.native_window.WindowApp;
 import io.github.bulixengine.platform.window.PlatformWindow;
 import io.github.bulixengine.platform.window.WindowSpec;
 import io.github.bulixengine.platform.window.WindowSystem;
-import io.github.bulixengine.core.l5_host.window.WindowedView;
-import io.github.bulixengine.core.l1_base.kernel.Clock;
+import io.github.bulixengine.core.l5_host.native_window.WindowedView;
+import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.FrameRequestCallback;
 import io.github.bulixengine.web.Window;

@@ -100,7 +100,7 @@ class CrossFrameStateRatchetTest {
         return out;
     }
 
-    /** 最上位の型 {@code type}（{@code core/l4_paint/walk/SceneWalker} の形）が宣言するインスタンスの欄（static・合成を除く）。 */
+    /** 最上位の型 {@code type}（{@code core/l4_paint/scene_traversal/SceneWalker} の形）が宣言するインスタンスの欄（static・合成を除く）。 */
     static Set<String> instanceFields(String type) throws ClassNotFoundException {
         Class<?> c = Class.forName(PKG + type.replace('/', '.'), false, CrossFrameStateRatchetTest.class.getClassLoader());
         Set<String> out = new TreeSet<>();
@@ -111,7 +111,7 @@ class CrossFrameStateRatchetTest {
         return out;
     }
 
-    /** 純 Java のモジュールの本体の型（{@code core/l4_paint/walk/SceneWalker} の形。入れ子の型は除く）。 */
+    /** 純 Java のモジュールの本体の型（{@code core/l4_paint/scene_traversal/SceneWalker} の形。入れ子の型は除く）。 */
     static List<String> mainTypes() throws IOException {
         List<String> out = new ArrayList<>();
         for (String r : PURE_JAVA_MAIN_ROOTS) {

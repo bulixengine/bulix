@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.l4_paint;
 
-import io.github.bulixengine.core.l4_paint.model.gradient.Gradients;
-import io.github.bulixengine.core.l4_paint.item.border.BoxDecorations.Rect;
-import io.github.bulixengine.core.l2_document.css.value.image.CssGradient;
-import io.github.bulixengine.core.l2_document.css.value.image.CssGradient.ConicGradient;
-import io.github.bulixengine.core.l2_document.css.value.image.Gradient;
-import io.github.bulixengine.core.l2_document.css.value.image.CssGradient.LinearGradient;
-import io.github.bulixengine.core.l2_document.css.value.image.CssGradient.RadialGradient;
-import io.github.bulixengine.core.l4_paint.model.gradient.Gradients.ResolvedStops;
-import io.github.bulixengine.core.l4_paint.model.gradient.ShaderGradient;
+import io.github.bulixengine.core.l4_paint.paint_item.gradient_paint.Gradients;
+import io.github.bulixengine.core.l4_paint.box_painting.border_and_background.BoxDecorations.Rect;
+import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.CssGradient;
+import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.CssGradient.ConicGradient;
+import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.Gradient;
+import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.CssGradient.LinearGradient;
+import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.CssGradient.RadialGradient;
+import io.github.bulixengine.core.l4_paint.paint_item.gradient_paint.Gradients.ResolvedStops;
+import io.github.bulixengine.core.l4_paint.paint_item.gradient_paint.ShaderGradient;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

@@ -2,12 +2,12 @@ package io.github.bulixengine.core.l1_base.scene3d.geometry;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l1_base.scene3d.node.Raycaster3D;
-import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DSnapshot;
-import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DWorld;
-import io.github.bulixengine.core.l1_base.scene3d.node.ViewportSnapshot;
-import io.github.bulixengine.core.l4_paint.gpu.SceneMotionCheck;
-import io.github.bulixengine.core.l4_paint.software.scene3d.SoftwareScene3DRasterizer;
+import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Raycaster3D;
+import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DSnapshot;
+import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
+import io.github.bulixengine.core.l1_base.scene3d.scene_graph.ViewportSnapshot;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.SceneMotionCheck;
+import io.github.bulixengine.core.l4_paint.software_renderer.scene3d_on_cpu.SoftwareScene3DRasterizer;
 import org.junit.jupiter.api.Test;
 
 /** BX-213 §3.1: 写しは、読み手が確保している間、論理の側がどれだけ先へ進んでも、取ったときの形・姿勢・境界箱の組のまま読める。 */

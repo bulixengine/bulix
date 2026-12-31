@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l1_base.text.font;
 
-import io.github.bulixengine.core.l1_base.text.model.FontStyle;
+import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
 
 import java.util.List;
 import java.util.Locale;
@@ -70,11 +70,12 @@ public final class FontFaceRules {
 
     private static final FontReader NO_READER = s -> null;
     private static final Source NONE = () -> null;
-    private static volatile java.util.function.Supplier<Source> source = () -> NONE;
+    private static volatile java.util.function.Supplier<? extends Source> source = () -> NONE;
 
-    /** 「このスレッドの文脈の値」を引く口を結ぶ（{@code EngineContext} が 1 回だけ呼ぶ）。 */
-    public static void bindSource(java.util.function.Supplier<Source> contextSource) {
-        source = contextSource == null ? () -> NONE : contextSource;
+    /** 「このスレッドの文脈の値」を引く口を結ぶ（{@code BaseServices#bind} が 1 回だけ呼ぶ）。 */
+    public static void bindSource(java.util.function.Supplier<? extends Source> contextSource) {
+        if (contextSource == null) source = () -> NONE;
+        else source = contextSource;
     }
 
     private static FontReader reader() {
@@ -147,7 +148,7 @@ public final class FontFaceRules {
                 case "font-weight" -> weight = FontStyle.weight(val);
                 case "font-stretch", "font-width" -> stretch = FontStyle.stretchPercent(val);
                 case "unicode-range" -> range = UnicodeRange.parse(val);
-                case "font-feature-settings" -> features = io.github.bulixengine.core.l1_base.text.model.FontFeatures.of(null, null, val, false);
+                case "font-feature-settings" -> features = io.github.bulixengine.core.l1_base.text.text_types.FontFeatures.of(null, null, val, false);
                 case "font-style" -> {
                     String v = val.toLowerCase(Locale.ROOT);
                     italic = v.startsWith("italic") || v.startsWith("oblique");

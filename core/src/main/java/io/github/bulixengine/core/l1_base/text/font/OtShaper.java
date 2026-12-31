@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l1_base.text.font;
 
-import io.github.bulixengine.core.l1_base.text.font.opentype.GlyphRun;
-import io.github.bulixengine.core.l1_base.text.font.opentype.GlyphSet;
-import io.github.bulixengine.core.l1_base.text.font.opentype.GposMarks;
-import io.github.bulixengine.core.l1_base.text.font.opentype.Gsub;
-import io.github.bulixengine.core.l1_base.text.font.opentype.OtLayout;
-import io.github.bulixengine.core.l1_base.text.model.ZeroWidth;
+import io.github.bulixengine.core.l1_base.text.font.opentype_shaping.GlyphRun;
+import io.github.bulixengine.core.l1_base.text.font.opentype_shaping.GlyphSet;
+import io.github.bulixengine.core.l1_base.text.font.opentype_shaping.GposMarks;
+import io.github.bulixengine.core.l1_base.text.font.opentype_shaping.Gsub;
+import io.github.bulixengine.core.l1_base.text.font.opentype_shaping.OtLayout;
+import io.github.bulixengine.core.l1_base.text.text_types.ZeroWidth;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -13,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 1 つの書体の面で文字の並びを字形の並びにする成形（BX-308 ③）: cmap で字形にし、GSUB（{@link Gsub}）で置き換え・合字・文脈を掛け、
  * 送り幅に詰め（{@code KerningTable}）を足し、GPOS のマーク（{@link GposMarks}）を付ける。掛ける機能は Chrome（HarfBuzz の既定の成形）と
  * 同じ {@code ccmp locl rlig liga clig calt rclt}（縦書きの正立は {@code vert}）と {@code mark mkmk}、それを
- * {@code font-variant-ligatures}・{@code font-feature-settings} の値（{@link io.github.bulixengine.core.l1_base.text.model.FontStyle#features}）が
+ * {@code font-variant-ligatures}・{@code font-feature-settings} の値（{@link io.github.bulixengine.core.l1_base.text.text_types.FontStyle#features}）が
  * 上書きする。文字体系ごとの成形（アラビア文字の語頭・語中・語尾の形など）は {@link #scriptOf} が返す札で入口を分け、今は既定の成形だけを持つ。
  */
 public final class OtShaper {
@@ -168,7 +168,7 @@ public final class OtShaper {
                 for (String part : features.split(",")) {
                     int eq = part.indexOf('=');
                     if (eq != 4) continue;
-                    if (part.startsWith(io.github.bulixengine.core.l1_base.text.model.FontFeatures.LANGUAGE)) {
+                    if (part.startsWith(io.github.bulixengine.core.l1_base.text.text_types.FontFeatures.LANGUAGE)) {
                         if (part.length() == 9) lang = OtLayout.tag(part.substring(5));
                         continue;
                     }

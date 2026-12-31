@@ -1,8 +1,8 @@
 package io.github.bulixengine.gl;
 
 import io.github.bulixengine.core.l4_paint.ImageRenderingSamples;
-import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import org.junit.jupiter.api.Assumptions;

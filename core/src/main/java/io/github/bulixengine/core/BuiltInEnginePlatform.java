@@ -1,11 +1,11 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.core.l5_host.media.VideoDecoderBridge;
-import io.github.bulixengine.core.l5_host.surface.engine.EnginePrewarm;
+import io.github.bulixengine.core.l5_host.host_media.VideoDecoderBridge;
+import io.github.bulixengine.core.l5_host.view_surface.engine_resources.EnginePrewarm;
 import io.github.bulixengine.core.l5_host.EngineRuntime;
-import io.github.bulixengine.core.l5_host.surface.extension.ExtensionInstaller;
-import io.github.bulixengine.core.l5_host.surface.extension.Scene3DExtension;
-import io.github.bulixengine.core.l5_host.window.ViewWindow;
+import io.github.bulixengine.core.l5_host.view_surface.extension_install.ExtensionInstaller;
+import io.github.bulixengine.core.l5_host.view_surface.extension_install.Scene3DExtension;
+import io.github.bulixengine.core.l5_host.native_window.ViewWindow;
 import io.github.bulixengine.internal.EngineInstance;
 import io.github.bulixengine.internal.EnginePlatform;
 import io.github.bulixengine.internal.EngineSpec;
@@ -26,21 +26,21 @@ public final class BuiltInEnginePlatform implements EnginePlatform {
 
     @Override
     public void openWindow(EngineInstance engine, ViewSpec spec, java.util.function.Consumer<? super View> setup) {
-        ViewWindow.open(io.github.bulixengine.platform.window.WindowSystem.load(null), io.github.bulixengine.core.l1_base.kernel.Clock.SYSTEM,
+        ViewWindow.open(io.github.bulixengine.platform.window.WindowSystem.load(null), io.github.bulixengine.core.l1_base.primitives.Clock.SYSTEM,
                 (EngineRuntime) engine, spec, setup);
     }
 
     @Override
     public String markdownToHtml(String markdown) {
-        return io.github.bulixengine.core.l2_document.dom.parser.MarkdownParser.toHtml(markdown);
+        return io.github.bulixengine.core.l2_document.dom.html_parser.MarkdownParser.toHtml(markdown);
     }
 
     @Override
     public io.github.bulixengine.web.DOMParser newDOMParser(List<io.github.bulixengine.extension.Extension> extensions) {
-        var installed = ExtensionInstaller.install(extensions, io.github.bulixengine.core.l2_document.dom.node.HostVocabulary.EMPTY,
-                io.github.bulixengine.core.l2_document.dom.value.UserErrors.LOG);
+        var installed = ExtensionInstaller.install(extensions, io.github.bulixengine.core.l2_document.dom.node_tree.HostVocabulary.EMPTY,
+                io.github.bulixengine.core.l2_document.dom.dom_types.UserErrors.LOG);
         installed.cleanup().close(); // 解析器が使うのはタグの展開だけで、終わりが無い（BX-374）
-        return new io.github.bulixengine.core.l2_document.dom.node.InertDocumentParser(installed.vocabulary().tagMacros());
+        return new io.github.bulixengine.core.l2_document.dom.node_tree.InertDocumentParser(installed.vocabulary().tagMacros());
     }
 
     @Override
@@ -50,14 +50,14 @@ public final class BuiltInEnginePlatform implements EnginePlatform {
 
     @Override
     public io.github.bulixengine.host.HttpFetcher httpFetcher(io.github.bulixengine.host.NetworkPolicy policy) {
-        return new io.github.bulixengine.core.l1_base.net.SafeHttpClient(policy);
+        return new io.github.bulixengine.core.l1_base.resource_access.SafeHttpClient(policy);
     }
 
     @Override
     public VideoDecoder osVideoDecoder(io.github.bulixengine.platform.media.NativeCall nativeCall, io.github.bulixengine.host.HttpFetcher http,
                                        java.util.function.LongSupplier maxBytes,
                                        java.util.function.Function<String, io.github.bulixengine.host.MediaResource> resources) {
-        return VideoDecoderBridge.os(nativeCall, http, io.github.bulixengine.core.l1_base.kernel.Clock.SYSTEM, maxBytes, resources);
+        return VideoDecoderBridge.os(nativeCall, http, io.github.bulixengine.core.l1_base.primitives.Clock.SYSTEM, maxBytes, resources);
     }
 
     @Override

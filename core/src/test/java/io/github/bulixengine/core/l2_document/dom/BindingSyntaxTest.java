@@ -3,11 +3,11 @@ package io.github.bulixengine.core.l2_document.dom;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import io.github.bulixengine.core.l5_host.context.EngineContext;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.SelectorIndex;
-import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
+import io.github.bulixengine.core.l5_host.engine_context.EngineContext;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.node_tree.SelectorIndex;
+import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -50,7 +50,7 @@ class BindingSyntaxTest {
     @Test
     void translationsUseTheHooksOfTheCurrentContext() {
         EngineContext ctx = new EngineContext();
-        ctx.updateHost(h -> h.withI18nResolver(k -> "TR:" + k).withI18nFormatter((k, args) -> k + Arrays.toString(args)));
+        ctx.updateHost(h -> h.document(d -> d.withI18nResolver(k -> "TR:" + k).withI18nFormatter((k, args) -> k + Arrays.toString(args))));
         EngineContext.runWith(ctx, () -> {
             assertEquals("TR:gui.yes", fill("{{i18n:gui.yes}}"));
             assertEquals("TR:gui.done", fill("{{word|i18n}}"), "値がキー");

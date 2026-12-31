@@ -1,15 +1,15 @@
 package io.github.bulixengine.gl;
 import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
-import io.github.bulixengine.core.l5_host.surface.standalone.TestScenes;
-import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.TestScenes;
+import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.core.l5_host.surface.EngineSurface;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l5_host.view_surface.EngineSurface;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.scene3d.material.MaterialDesc;
 import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshHandle;
-import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DWorld;
+import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 

@@ -4,12 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l4_paint.resource.ImageProvider;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
@@ -293,16 +293,16 @@ class SvgReferenceTest {
                 + BOX.formatted("left:120px;mask-image:url(#m)").replace("id='d'", "id='e'")
                 + "<svg height='0'><clipPath id='c'><circle cx='50' cy='50' r='40'/></clipPath>"
                 + "<mask id='m'><rect width='50' height='100' fill='white'/></mask></svg></body></html>";
-        io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend gl;
+        io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend gl;
         try {
-            gl = io.github.bulixengine.core.l4_paint.gpu.GpuBackends.gl(W + 60, H, 1f);
+            gl = io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends.gl(W + 60, H, 1f);
         } catch (Throwable t) {
             org.junit.jupiter.api.Assumptions.abort("OpenGL を使えない: " + t);
             return;
         }
         try {
-            io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering.renderHtml(html, W + 60, H, 10_000L, gl);
-            SoftwareRenderBackend ref = io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering.renderHtml(html, W + 60, H, 1f, 10_000L);
+            io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRendering.renderHtml(html, W + 60, H, 10_000L, gl);
+            SoftwareRenderBackend ref = io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRendering.renderHtml(html, W + 60, H, 1f, 10_000L);
             for (int[] at : new int[][]{{70, 70}, {25, 25}, {140, 70}, {200, 70}}) {
                 assertEquals(ref.pixmap().get(at[0], at[1]), gl.pixmap().get(at[0], at[1]), "(" + at[0] + ", " + at[1] + ")");
             }

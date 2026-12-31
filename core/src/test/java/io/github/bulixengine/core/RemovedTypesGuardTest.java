@@ -40,8 +40,8 @@ class RemovedTypesGuardTest {
             for (String hit : checkTypeNames(repoRoot().resolve(root), M3B431_DELETED_TYPES)) bad.add(root + "/" + hit);
         }
         for (String f : M3B431_DELETED_TYPES) {
-            Path src = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l1_base/kernel/" + f + ".java");
-            if (Files.exists(src)) bad.add("core/l1_base/kernel/" + f + ".java が戻った");
+            Path src = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l1_base/primitives/" + f + ".java");
+            if (Files.exists(src)) bad.add("core/l1_base/primitives/" + f + ".java が戻った");
         }
         assertEquals(List.of(), bad, "プロセス共有の切り替えの表が戻った（切り替えは読む所の設定にする。計画書 §3.4 BX-241）");
     }
@@ -160,7 +160,7 @@ class RemovedTypesGuardTest {
         }
         Pattern read = Pattern.compile("\\b(it|el|item|c|p|phItem|mp3|wav|gif)\\.events\\(\\)");
         for (String root : allSourceRoots()) bad.addAll(checkCodeLines(repoRoot().resolve(root), read));
-        bad.addAll(checkCodeLines(repoRoot().resolve("core/src/testFixtures/java/io/github/bulixengine/core/l5_host/view/TestItem.java"), table));
+        bad.addAll(checkCodeLines(repoRoot().resolve("core/src/testFixtures/java/io/github/bulixengine/core/l5_host/live_view/TestItem.java"), table));
         assertEquals(List.of(), bad, "描く項目の属性の表が戻った（置換の中身は ItemContent の型で渡す。計画書 §3.5 BX-323B ②）");
     }
 

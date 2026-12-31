@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l1_base.media;
 
-import io.github.bulixengine.core.l1_base.media.feed.VideoFeed;
-import io.github.bulixengine.core.l1_base.media.feed.VideoSource;
+import io.github.bulixengine.core.l1_base.media.video_frames.VideoFeed;
+import io.github.bulixengine.core.l1_base.media.video_frames.VideoSource;
 import io.github.bulixengine.platform.media.UnsupportedVideoException;
-import io.github.bulixengine.core.l1_base.net.MediaUrls;
+import io.github.bulixengine.core.l1_base.resource_access.MediaUrls;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.web.MediaError;
 
@@ -15,7 +15,7 @@ import java.util.concurrent.RejectedExecutionException;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * {@code <video>} の 1 本の再生。復号の口 {@link VideoSource}（ホストの公開 SPI を {@code core.l5_host.media.VideoDecoderBridge} が写したもの）だけを読み（計画書 §3.8 BX-261）、フレームを {@link Pixmap} に書く。
+ * {@code <video>} の 1 本の再生。復号の口 {@link VideoSource}（ホストの公開 SPI を {@code core.l5_host.host_media.VideoDecoderBridge} が写したもの）だけを読み（計画書 §3.8 BX-261）、フレームを {@link Pixmap} に書く。
  *
  * <p>開く（取得と復号の準備）のと閉じるのは {@code executor} で行い、描画スレッドは {@link #update()} を呼んで新しいフレームを取り込む。
  * 流れへの呼び出しは全て 1 つのロックで直列にする（{@link VideoFeed} の約束）。開く前に受けた {@code loop}・一時停止・速さ・

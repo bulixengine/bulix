@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class CssSourceGenTest {
 
-    private static final Path MODEL = Path.of("core/src/main/java/io/github/bulixengine/core/l2_document/css/model");
+    private static final Path MODEL = Path.of("core/src/main/java/io/github/bulixengine/core/l2_document/css/keyword_types");
 
     private static Map<String, String> generate(List<PropertySpec> specs) {
         Map<String, String> out = new LinkedHashMap<>();

@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.l5_host.accessibility;
 
-import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l2_document.box.node.BoxNode;
-import io.github.bulixengine.core.l2_document.box.generated.GeneratedText;
-import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
-import io.github.bulixengine.core.l2_document.dom.node.FormRules;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.value.NodeType;
+import io.github.bulixengine.core.l5_host.live_view.EngineView;
+import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode;
+import io.github.bulixengine.core.l2_document.box_tree.generated_content.GeneratedText;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
+import io.github.bulixengine.core.l2_document.dom.node_tree.FormRules;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import io.github.bulixengine.host.AccessibilityNode;
 import io.github.bulixengine.host.AccessibilityRole;
 import io.github.bulixengine.host.ElementHandle;

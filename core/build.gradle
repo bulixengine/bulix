@@ -76,7 +76,7 @@ tasks.register('runViewer', JavaExec) {
     group = 'application'
     description = 'HTML を GLFW の窓（または --png で画像）に表示する単体ビューア'
     classpath = sourceSets.main.output + configurations.viewerRuntime
-    mainClass = 'io.github.bulixengine.core.l5_host.window.StandaloneViewer'
+    mainClass = 'io.github.bulixengine.core.l5_host.native_window.StandaloneViewer'
     workingDir = rootProject.projectDir
 }
 
@@ -88,7 +88,7 @@ sourceSets {
         java.srcDir 'src/cssgen/java'
     }
 }
-def cssModelDir = file('src/main/java/io/github/bulixengine/core/l2_document/css/model')
+def cssModelDir = file('src/main/java/io/github/bulixengine/core/l2_document/css/keyword_types')
 def cssGenOutDir = layout.buildDirectory.dir('generated/sources/css/java/main')
 def generateCssSources = tasks.register('generateCssSources', JavaExec) {
     group = 'build'
@@ -132,14 +132,14 @@ tasks.register('compileShadersSpirv', JavaExec) {
     group = 'build'
     description = 'Glsl.vk450 シェーダーをビルド時に SPIR-V へコンパイル・検証する（shaderc は実行時依存に含めない）'
     dependsOn tasks.named('compileJava'), tasks.named('compileShaderCompilerJava')
-    inputs.files(fileTree('src/main/java/io/github/bulixengine/core/l1_base/kernel/gpu/shader'))
+    inputs.files(fileTree('src/main/java/io/github/bulixengine/core/l1_base/primitives/gpu_buffers/shader_sources'))
     inputs.files(sourceSets.shaderCompiler.java)
     outputs.dir(spirvOutDir)
     classpath = sourceSets.shaderCompiler.output +
             files(tasks.named('compileJava').map { it.destinationDirectory }) +
             configurations.compileClasspath +
             configurations.shaderCompilerRuntimeClasspath
-    mainClass = 'io.github.bulixengine.core.l1_base.kernel.gpu.shader.compiler.SpirvCompilerMain'
+    mainClass = 'io.github.bulixengine.core.l1_base.primitives.gpu_buffers.shader_sources.compiler.SpirvCompilerMain'
     args = [spirvOutDir.get().asFile.absolutePath]
     // 出力先を空にしてから書く（BX-367F）。消したシェーダーや改名前のパッケージ（com/nishiyu/…）の SPIR-V が残ると、main の出力として
     // JAR に入る（改名前の出力が bulix-core の JAR に残っていた。候補の検査 CandidateInspector が落とす）

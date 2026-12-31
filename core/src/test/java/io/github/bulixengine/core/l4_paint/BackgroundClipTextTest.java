@@ -3,9 +3,9 @@ package io.github.bulixengine.core.l4_paint;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -114,20 +114,20 @@ class BackgroundClipTextTest {
     /** GPU の描画器も背景だけを文字の形で切り、同じ色の字を GPU で直に描いたものと同じ形になる（層とマスクの層を GPU が持つ）。 */
     @Test
     void theGpuRendererClipsTheBackgroundToTheText() {
-        io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend gl;
+        io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend gl;
         try {
-            gl = io.github.bulixengine.core.l4_paint.gpu.GpuBackends.gl(W, H, 1f);
+            gl = io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends.gl(W, H, 1f);
         } catch (Throwable t) {
             org.junit.jupiter.api.Assumptions.abort("OpenGL を使えない: " + t);
             return;
         }
         try {
             String head = "<html><head><style>html{background:#fff}html,body{margin:0}</style></head><body>";
-            io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering.renderHtml(head + "<div style='position:relative;font-size:40px;height:120px;"
+            io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRendering.renderHtml(head + "<div style='position:relative;font-size:40px;height:120px;"
                     + "background-color:green;" + CLIP + "'>Clip<div style='position:absolute;left:150px;top:60px;width:40px;height:40px;"
                     + "background:blue;z-index:-1'></div></div></body></html>", W, H, 10_000L, gl);
             int[] clip = java.util.Arrays.copyOf(gl.pixmap().pixels(), W * H);
-            io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering.renderHtml(head + "<div style='position:relative;font-size:40px;height:120px;"
+            io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRendering.renderHtml(head + "<div style='position:relative;font-size:40px;height:120px;"
                     + "color:green'>Clip<div style='position:absolute;left:150px;top:60px;width:40px;height:40px;background:blue;z-index:-1'>"
                     + "</div></div></body></html>", W, H, 10_000L, gl);
             int[] ref = java.util.Arrays.copyOf(gl.pixmap().pixels(), W * H);

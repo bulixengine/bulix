@@ -5,7 +5,7 @@ import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.IntersectionObserver;
-import io.github.bulixengine.core.l5_host.view.time.UiTimers;
+import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.UiTimers;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.view.frame.FrameRender;
-import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
+import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
+import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
+import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
 
-import io.github.bulixengine.core.l5_host.document.Document;
-import io.github.bulixengine.core.l2_document.css.model.TextAlign;
-import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
+import io.github.bulixengine.core.l5_host.document_loading.Document;
+import io.github.bulixengine.core.l2_document.css.keyword_types.TextAlign;
+import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
@@ -130,7 +130,7 @@ public class DirectionLayoutTest {
         TestBoxes.Box box = find(root, "box");
         assertEquals(20f, box.h(), 0.01f);
         var face = fonts.resolve("Arial");
-        var style = new io.github.bulixengine.core.l1_base.text.model.FontStyle(16, false, false, 0);
+        var style = new io.github.bulixengine.core.l1_base.text.text_types.FontStyle(16, false, false, 0);
         float ascent = face.ascent(style);
         float descent = face.descent(style);
         assertTrue(ascent + descent > 10, "前提: 内容領域が行の高さより高い");

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
-import io.github.bulixengine.core.l3_layout.fragment.SpikeView;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l3_layout.layout_fragment.SpikeView;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * BX-181 の置換要素とフォーム部品（計画書 §3.4.1）: 新経路の {@code ReplacedFlow} が内在の大きさと比から箱の大きさを決め、
- * 大きさの入力（属性・選択肢）の変化が増分でも届くこと（{@link io.github.bulixengine.core.l2_document.box.node.ReplacedInput}）。
+ * 大きさの入力（属性・選択肢）の変化が増分でも届くこと（{@link io.github.bulixengine.core.l2_document.box_tree.box_node.ReplacedInput}）。
  */
 class ReplacedTest {
     private static final float EPS = 0.02f;

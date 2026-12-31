@@ -2,73 +2,73 @@
 # 「型 = 欄」の行は、その欄（もとの文字列など）だけで比べ、ほかの欄は全てそこから読んだ控えである型。
 # ここに足してよいのは、比べる欄から必ず決まる欄と、答えを速く出すための控えだけ。値が独立なら equals に足す。
 
-l2_document.css.value.image.BorderImageEdges = text | CSS の値の文字列から読む
-l2_document.css.value.image.BorderImageRepeat = text | CSS の値の文字列から読む
-l2_document.css.value.shape.BorderSpacing = text | CSS の値の文字列から読む
-l2_document.css.value.shape.ClipPath = text | CSS の値の文字列から読む
-l2_document.css.sheet.definition.Condition = text | 条件の文字列から組む
-l2_document.css.value.shape.CornerRadius = text | CSS の値の文字列から読む
-l2_document.css.value.effect.FilterList = text | CSS の値の文字列から読む
-l2_document.css.value.grid.GridAreas = text | CSS の値の文字列から読む
-l2_document.css.value.grid.GridLines = text | CSS の値の文字列から読む
-l2_document.css.value.grid.GridTrackList = text | CSS の値の文字列から読む
-l2_document.css.value.image.ImageLayers = text | CSS の値の文字列から読む
-l2_document.css.value.image.LayerBoxes = text | CSS の値の文字列から読む
-l2_document.css.value.image.LayerPositions = text | CSS の値の文字列から読む
-l2_document.css.value.image.LayerRepeats = text | CSS の値の文字列から読む
-l2_document.css.value.image.LayerSizes = text | CSS の値の文字列から読む
-l2_document.css.value.shape.LineWidth = text | CSS の値の文字列から読む
-l2_document.css.value.image.MaskComposites = text | CSS の値の文字列から読む
-l2_document.css.value.image.MaskModes = text | CSS の値の文字列から読む
-l2_document.css.value.effect.ShadowList = text | CSS の値の文字列から読む
-l2_document.css.value.text.TabSize = text | CSS の値の文字列から読む
-l2_document.css.value.text.TextOverflow = text | CSS の値の文字列から読む
-l2_document.css.value.effect.TransformList = text | CSS の値の文字列から読む
-l2_document.css.value.effect.TransformOrigin = text | CSS の値の文字列から読む
+l2_document.css.property_values.image_and_gradient.BorderImageEdges = text | CSS の値の文字列から読む
+l2_document.css.property_values.image_and_gradient.BorderImageRepeat = text | CSS の値の文字列から読む
+l2_document.css.property_values.shape_and_corner.BorderSpacing = text | CSS の値の文字列から読む
+l2_document.css.property_values.shape_and_corner.ClipPath = text | CSS の値の文字列から読む
+l2_document.css.stylesheet.named_definitions.Condition = text | 条件の文字列から組む
+l2_document.css.property_values.shape_and_corner.CornerRadius = text | CSS の値の文字列から読む
+l2_document.css.property_values.transform_and_filter.FilterList = text | CSS の値の文字列から読む
+l2_document.css.property_values.grid_template.GridAreas = text | CSS の値の文字列から読む
+l2_document.css.property_values.grid_template.GridLines = text | CSS の値の文字列から読む
+l2_document.css.property_values.grid_template.GridTrackList = text | CSS の値の文字列から読む
+l2_document.css.property_values.image_and_gradient.ImageLayers = text | CSS の値の文字列から読む
+l2_document.css.property_values.image_and_gradient.LayerBoxes = text | CSS の値の文字列から読む
+l2_document.css.property_values.image_and_gradient.LayerPositions = text | CSS の値の文字列から読む
+l2_document.css.property_values.image_and_gradient.LayerRepeats = text | CSS の値の文字列から読む
+l2_document.css.property_values.image_and_gradient.LayerSizes = text | CSS の値の文字列から読む
+l2_document.css.property_values.shape_and_corner.LineWidth = text | CSS の値の文字列から読む
+l2_document.css.property_values.image_and_gradient.MaskComposites = text | CSS の値の文字列から読む
+l2_document.css.property_values.image_and_gradient.MaskModes = text | CSS の値の文字列から読む
+l2_document.css.property_values.transform_and_filter.ShadowList = text | CSS の値の文字列から読む
+l2_document.css.property_values.text_and_font.TabSize = text | CSS の値の文字列から読む
+l2_document.css.property_values.text_and_font.TextOverflow = text | CSS の値の文字列から読む
+l2_document.css.property_values.transform_and_filter.TransformList = text | CSS の値の文字列から読む
+l2_document.css.property_values.transform_and_filter.TransformOrigin = text | CSS の値の文字列から読む
 l2_document.svg.SvgSnapshot = signature | 写した中身の全てから求めた 64 ビットの署名
 
-l2_document.box.input.StackingMotion#nodes | 節は同じ位置の keys（節の番号と疑似要素）から決まる
-l2_document.css.value.calc.CssExprs#anchors | 式の文字列（exprs）から決まる
-l2_document.css.syntax.CustomProperties#hasNonCustom | map の名前から決まる
-l2_document.css.sheet.definition.CustomPropertyRegistration#components | syntax の文字列から読む
-l2_document.css.style.InheritedStyle#fontStyleSpec | 字の大きさ・太さなど、比べる欄から作る
-l2_document.css.rule.KeyframeBlock#declared | 宣言（declarations）から決まる
-l2_document.css.rule.KeyframeBlock#defined | 宣言（declarations）から決まる
-l2_document.css.rule.KeyframeBlock#opacity | 宣言（declarations）から決まる
-l2_document.css.rule.KeyframeBlock#color | 宣言（declarations）から決まる
-l2_document.css.rule.KeyframeBlock#bgColor | 宣言（declarations）から決まる
-l2_document.css.rule.KeyframeBlock#transforms | 宣言（declarations）から決まる
-l2_document.css.rule.KeyframeBlock#transformsDeclared | 宣言（declarations）から決まる
-l2_document.css.rule.KeyframeBlock#marks | 宣言（declarations）から決まる
-l2_document.css.sheet.MatchedRules#inlineNormal | inlineText から読む
-l2_document.css.sheet.MatchedRules#inlineImportant | inlineText から読む
-l2_document.css.sheet.MatchedRules#hints | hintsText から読む
-l2_document.css.rule.MotionList#items | text から読む（要素の値で解いた @keyframes は項目ごとに比べる）
-l2_document.css.rule.PositionTryRule#marks | 宣言（declarations）から決まる
-l2_document.css.rule.PositionTryRule#typed | 宣言（declarations）から決まる
-l2_document.css.selector.Selector.SelectorToken#requiredBloom | 書いた条件から求めた足切り
-l2_document.css.selector.Selector.SelectorToken#classHashes | classes から求める
-l2_document.css.selector.Selector.SelectorToken#dependentStateMask | 書いた条件から求める
-l2_document.css.style.Style#facts | 群の値から求める
-l2_document.css.style.Style#recipe | 継承し直すときの手がかり（同じ値を作る近道で、値ではない）
-l2_document.css.style.Style#transitions | 群の値から求める
-l2_document.css.model.EasingFunction#range | points と outputs から決まる
-l3_layout.space.FloatSpace#left | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
-l3_layout.space.FloatSpace#right | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
-l3_layout.space.FloatSpace#ldx | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
-l3_layout.space.FloatSpace#ldy | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
-l3_layout.space.FloatSpace#rdx | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
-l3_layout.space.FloatSpace#rdy | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
-l3_layout.space.FloatSpace#top | 矩形の並びから求める
-l3_layout.space.FloatSpace#leftEnd | 矩形の並びから求める
-l3_layout.space.FloatSpace#rightEnd | 矩形の並びから求める
-l4_paint.resource.SharedImage.HostArray#hash | 配列（array）の同一性から求めた控え（配列が回収された後も変わらない）
-l4_paint.emit.Clip#gpu | 比べる欄から作る控え（最初に問われたときに作る）
-l4_paint.emit.Clip#gpuComputed | gpu を作ったかの印
-l4_paint.model.shape.ClipChainPart#radiiX | rect から作る控え
-l4_paint.model.shape.ClipChainPart#radiiY | rect から作る控え
-l4_paint.scene.layer.part.AnchorScroll#x | source（==）から写す
-l4_paint.scene.layer.part.AnchorScroll#y | source（==）から写す
-l4_paint.scene.layer.part.AnchorScroll#marginBox | source（==）から写す
-l4_paint.scene.layer.part.AnchorScroll#cb | source（==）から写す
-l5_host.scene3d.node.SkinnedMeshImpl.Bones#data | 骨組みは同じ世界の中の番号 number から決まる
+l2_document.box_tree.box_inputs.StackingMotion#nodes | 節は同じ位置の keys（節の番号と疑似要素）から決まる
+l2_document.css.property_values.length_and_calc.CssExprs#anchors | 式の文字列（exprs）から決まる
+l2_document.css.css_syntax.CustomProperties#hasNonCustom | map の名前から決まる
+l2_document.css.stylesheet.named_definitions.CustomPropertyRegistration#components | syntax の文字列から読む
+l2_document.css.computed_style.InheritedStyle#fontStyleSpec | 字の大きさ・太さなど、比べる欄から作る
+l2_document.css.at_rule_types.KeyframeBlock#declared | 宣言（declarations）から決まる
+l2_document.css.at_rule_types.KeyframeBlock#defined | 宣言（declarations）から決まる
+l2_document.css.at_rule_types.KeyframeBlock#opacity | 宣言（declarations）から決まる
+l2_document.css.at_rule_types.KeyframeBlock#color | 宣言（declarations）から決まる
+l2_document.css.at_rule_types.KeyframeBlock#bgColor | 宣言（declarations）から決まる
+l2_document.css.at_rule_types.KeyframeBlock#transforms | 宣言（declarations）から決まる
+l2_document.css.at_rule_types.KeyframeBlock#transformsDeclared | 宣言（declarations）から決まる
+l2_document.css.at_rule_types.KeyframeBlock#marks | 宣言（declarations）から決まる
+l2_document.css.stylesheet.MatchedRules#inlineNormal | inlineText から読む
+l2_document.css.stylesheet.MatchedRules#inlineImportant | inlineText から読む
+l2_document.css.stylesheet.MatchedRules#hints | hintsText から読む
+l2_document.css.at_rule_types.MotionList#items | text から読む（要素の値で解いた @keyframes は項目ごとに比べる）
+l2_document.css.at_rule_types.PositionTryRule#marks | 宣言（declarations）から決まる
+l2_document.css.at_rule_types.PositionTryRule#typed | 宣言（declarations）から決まる
+l2_document.css.selector_matching.Selector.SelectorToken#requiredBloom | 書いた条件から求めた足切り
+l2_document.css.selector_matching.Selector.SelectorToken#classHashes | classes から求める
+l2_document.css.selector_matching.Selector.SelectorToken#dependentStateMask | 書いた条件から求める
+l2_document.css.computed_style.Style#facts | 群の値から求める
+l2_document.css.computed_style.Style#recipe | 継承し直すときの手がかり（同じ値を作る近道で、値ではない）
+l2_document.css.computed_style.Style#transitions | 群の値から求める
+l2_document.css.keyword_types.EasingFunction#range | points と outputs から決まる
+l3_layout.constraint_space.FloatSpace#left | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
+l3_layout.constraint_space.FloatSpace#right | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
+l3_layout.constraint_space.FloatSpace#ldx | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
+l3_layout.constraint_space.FloatSpace#ldy | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
+l3_layout.constraint_space.FloatSpace#rdx | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
+l3_layout.constraint_space.FloatSpace#rdy | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
+l3_layout.constraint_space.FloatSpace#top | 矩形の並びから求める
+l3_layout.constraint_space.FloatSpace#leftEnd | 矩形の並びから求める
+l3_layout.constraint_space.FloatSpace#rightEnd | 矩形の並びから求める
+l4_paint.image_resources.SharedImage.HostArray#hash | 配列（array）の同一性から求めた控え（配列が回収された後も変わらない）
+l4_paint.shape_emission.Clip#gpu | 比べる欄から作る控え（最初に問われたときに作る）
+l4_paint.shape_emission.Clip#gpuComputed | gpu を作ったかの印
+l4_paint.paint_item.clip_and_shape.ClipChainPart#radiiX | rect から作る控え
+l4_paint.paint_item.clip_and_shape.ClipChainPart#radiiY | rect から作る控え
+l4_paint.scene_building.scene_layer.layer_parts.AnchorScroll#x | source（==）から写す
+l4_paint.scene_building.scene_layer.layer_parts.AnchorScroll#y | source（==）から写す
+l4_paint.scene_building.scene_layer.layer_parts.AnchorScroll#marginBox | source（==）から写す
+l4_paint.scene_building.scene_layer.layer_parts.AnchorScroll#cb | source（==）から写す
+l5_host.scene3d_api.scene_nodes.SkinnedMeshImpl.Bones#data | 骨組みは同じ世界の中の番号 number から決まる

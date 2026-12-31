@@ -7,9 +7,9 @@ import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLMediaElement;
 import io.github.bulixengine.web.Node;
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l5_host.media.VideoDecoderBridge;
-import io.github.bulixengine.core.l1_base.kernel.Clock;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host_media.VideoDecoderBridge;
+import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.demo.DemoLaunch;
 
 import java.nio.file.Files;

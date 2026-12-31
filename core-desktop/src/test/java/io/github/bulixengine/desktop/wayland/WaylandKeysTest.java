@@ -1,7 +1,7 @@
 package io.github.bulixengine.desktop.wayland;
 import io.github.bulixengine.platform.window.KeyCodes;
 
-import io.github.bulixengine.core.l5_host.input.edit.text.Keys;
+import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.Keys;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

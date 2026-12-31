@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l2_document.dom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
+import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
 import org.junit.jupiter.api.Test;
 
 /** {@link HtmlParser#xhtmlToHtml}: XHTML の書き方のうち、HTML として読むと意味が変わるものだけを書き換える。 */

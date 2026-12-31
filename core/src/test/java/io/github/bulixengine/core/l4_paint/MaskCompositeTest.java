@@ -2,9 +2,9 @@ package io.github.bulixengine.core.l4_paint;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -63,17 +63,17 @@ class MaskCompositeTest {
     @Test
     void theGpuRendererDrawsTheSameComposedMask() {
         String body = "<div style='width:100px;height:100px;background:red;mask-image:" + TOP + ", " + LEFT + ";mask-composite:exclude'></div>";
-        io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend gl;
+        io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend gl;
         try {
-            gl = io.github.bulixengine.core.l4_paint.gpu.GpuBackends.gl(W, H, 1f);
+            gl = io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends.gl(W, H, 1f);
         } catch (Throwable t) {
             org.junit.jupiter.api.Assumptions.abort("OpenGL を使えない: " + t);
             return;
         }
         try {
             String html = "<html><body style='margin:0;background:#fff'>" + body + "</body></html>";
-            io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering.renderHtml(html, W, H, 10_000L, gl);
-            SoftwareRenderBackend ref = io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering.renderHtml(html, W, H, 1f, 10_000L);
+            io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRendering.renderHtml(html, W, H, 10_000L, gl);
+            SoftwareRenderBackend ref = io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRendering.renderHtml(html, W, H, 1f, 10_000L);
             for (int[] at : new int[][]{{25, 25}, {75, 25}, {25, 75}, {75, 75}}) {
                 assertEquals(ref.pixmap().get(at[0], at[1]), gl.pixmap().get(at[0], at[1]), "(" + at[0] + ", " + at[1] + ")");
             }

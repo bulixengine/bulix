@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l2_document.svg;
 
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l1_base.raster.image.ExifOrientation;
-import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
-import io.github.bulixengine.core.l1_base.raster.path.Path2D;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l1_base.raster.image_decoding.ExifOrientation;
+import io.github.bulixengine.core.l1_base.raster.vector_path.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.vector_path.Path2D;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.core.l1_base.raster.canvas.CanvasRenderingContext2D;
+import io.github.bulixengine.core.l1_base.raster.canvas_2d.CanvasRenderingContext2D;
 
 import java.util.function.Function;
 

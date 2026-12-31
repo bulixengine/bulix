@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
-import io.github.bulixengine.core.l3_layout.fragment.SpikeView;
-import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.document.Document;
-import io.github.bulixengine.core.l2_document.box.node.BoxNode;
-import io.github.bulixengine.core.l2_document.box.input.StyleSource;
+import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
+import io.github.bulixengine.core.l3_layout.layout_fragment.SpikeView;
+import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
+import io.github.bulixengine.core.l5_host.document_loading.Document;
+import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode;
+import io.github.bulixengine.core.l2_document.box_tree.box_inputs.StyleSource;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -122,7 +122,7 @@ class ViewportResizeTest {
             FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, state, null, 400, h, FontResolver.FALLBACK), FormattingEngines.session(FontResolver.FALLBACK));
             state.changeLedger().freeze();
             p.frame(doc.root, state.changeLedger(), 400, h);
-            ((io.github.bulixengine.core.l2_document.dom.node.HtmlElement) boxOf(p.boxRoot(), "x").node).setAttribute("class", selector + " on"); // 同じ px のまま、vw の宣言へ
+            ((io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement) boxOf(p.boxRoot(), "x").node).setAttribute("class", selector + " on"); // 同じ px のまま、vw の宣言へ
             state.changeLedger().freeze();
             p.frame(doc.root, state.changeLedger(), 400, h);
             for (int w : new int[]{600, 300}) {

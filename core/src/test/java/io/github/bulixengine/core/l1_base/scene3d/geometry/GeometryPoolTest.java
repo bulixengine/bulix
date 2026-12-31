@@ -3,9 +3,9 @@ package io.github.bulixengine.core.l1_base.scene3d.geometry;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.sun.management.ThreadMXBean;
-import io.github.bulixengine.core.l1_base.scene3d.node.Raycaster3D;
-import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DSnapshot;
-import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DWorld;
+import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Raycaster3D;
+import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DSnapshot;
+import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
 import java.lang.management.ManagementFactory;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;

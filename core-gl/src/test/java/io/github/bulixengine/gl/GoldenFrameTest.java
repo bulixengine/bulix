@@ -1,13 +1,13 @@
 package io.github.bulixengine.gl;
 
-import io.github.bulixengine.core.l5_host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.view_surface.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l4_paint.model.PaintOffsets;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.core.l4_paint.paint_item.PaintOffsets;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -78,7 +78,7 @@ class GoldenFrameTest {
                 long t = T0;
                 record(out, doc + "/open", v, sw, t);
                 // :hover の規則が掛かる要素（リストは item-100.. / それ以外はボタン）を順に乗せる
-                List<io.github.bulixengine.core.l2_document.dom.node.HtmlNode> hoverNodes = new ArrayList<>();
+                List<io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode> hoverNodes = new ArrayList<>();
                 if (doc.equals("showcase")) collectButtons(v.root(), hoverNodes, 4);
                 else for (int i = 100; i < 104; i++) hoverNodes.add(v.root().getNodeById("item-" + i));
                 for (int i = 0; i < hoverNodes.size(); i++) {
@@ -107,7 +107,7 @@ class GoldenFrameTest {
                         v.frame(t += 500, sw, true);
                         try { Thread.sleep(40); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
                     }
-                    io.github.bulixengine.core.l5_host.surface.standalone.ResizeSettle.frameUntilApplied(v, sw, t); // 6 フレームで反映されなかった場合も待つ（§6-178）
+                    io.github.bulixengine.core.l5_host.view_surface.standalone_view.ResizeSettle.frameUntilApplied(v, sw, t); // 6 フレームで反映されなかった場合も待つ（§6-178）
                     record(out, doc + "/resize" + w, v, sw, t += 500);
                 }
                 v.invalidate();
@@ -117,7 +117,7 @@ class GoldenFrameTest {
         return out;
     }
 
-    private static void collectButtons(io.github.bulixengine.core.l2_document.dom.node.HtmlNode n, List<io.github.bulixengine.core.l2_document.dom.node.HtmlNode> out, int max) {
+    private static void collectButtons(io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode n, List<io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode> out, int max) {
         if (out.size() >= max) return;
         if ("button".equals(n.tag)) out.add(n);
         for (var c : n.children()) collectButtons(c, out, max);

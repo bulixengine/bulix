@@ -1,12 +1,12 @@
 package io.github.bulixengine.bench;
 
-import io.github.bulixengine.core.l5_host.view.InvalidationLevel;
-import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
-import io.github.bulixengine.core.l1_base.diag.StageProfiler;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlText;
+import io.github.bulixengine.core.l5_host.live_view.InvalidationLevel;
+import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l1_base.stage_timing.StageProfiler;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlText;
 import io.github.bulixengine.core.l4_paint.ProfilingRenderBackend;
-import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 
 /**
  * 実フレームの経路（{@link StandaloneHost#frame}）を回して、段ごとの内訳を表にする。

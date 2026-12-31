@@ -47,7 +47,7 @@ class ProcessMemoryRatchetTest {
     /**
      * 本体の鍵つきの表のうち {@code Map} を実装しないもの（BX-365G で fastutil の表から替えた。替えても記憶の欄として見張る）。
      */
-    static final Set<String> OWN_TABLE_TYPES = Set.of(PKG + "core.l1_base.text.font.LongKeyedCache", PKG + "core.l2_document.css.syntax.IntKeyedTable");
+    static final Set<String> OWN_TABLE_TYPES = Set.of(PKG + "core.l1_base.text.font.LongKeyedCache", PKG + "core.l2_document.css.css_syntax.IntKeyedTable");
 
     /** 記憶の欄: {@code volatile}・{@code Map}・{@code java.util.concurrent}（{@code atomic} を含む）・本体の表（{@link #OWN_TABLE_TYPES}）の型。 */
     static boolean memory(Field f) {

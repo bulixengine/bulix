@@ -2,9 +2,9 @@ package io.github.bulixengine.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.context.EngineContext;
-import io.github.bulixengine.core.l4_paint.item.image.PaintServices;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.engine_context.EngineContext;
+import io.github.bulixengine.core.l4_paint.box_painting.image_placement.PaintServices;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.CountDownLatch;
@@ -21,7 +21,7 @@ class EngineContextPaintServicesTest {
 
     private static EngineContext ctx(FontResolver fonts, int pw, int ph) {
         EngineContext c = new EngineContext();
-        c.updateHost(host -> host.withFontResolver(fonts).withPixelSizeFallback(u -> new int[] {pw, ph}));
+        c.updateHost(host -> host.base(b -> b.withFontResolver(fonts)).withPixelSizeFallback(u -> new int[] {pw, ph}));
         return c;
     }
 
@@ -77,7 +77,7 @@ class EngineContextPaintServicesTest {
     @Test
     void updatingOneContextLeavesGlobalAndOthersAlone() {
         EngineContext a = new EngineContext();
-        EngineContext.runWith(a, () -> EngineContext.current().updateHost(h -> h.withFontResolver(RED)));
+        EngineContext.runWith(a, () -> EngineContext.current().updateHost(h -> h.base(b -> b.withFontResolver(RED))));
         FontResolver[] out = new FontResolver[1];
         EngineContext.runWith(a, () -> out[0] = PaintServices.fontResolver());
         assertSame(RED, out[0]);

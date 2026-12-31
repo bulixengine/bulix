@@ -1,13 +1,13 @@
 package io.github.bulixengine.wpt;
 
-import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
+import io.github.bulixengine.core.l2_document.css.selector_matching.CascadeOrigin;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.web.DOMException;
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.core.l2_document.css.sheet.CssParser;
-import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
-import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.stylesheet.CssParser;
+import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry;
+import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

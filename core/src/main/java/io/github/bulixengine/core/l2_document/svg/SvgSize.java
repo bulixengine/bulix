@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.svg;
 
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l1_base.kernel.style.CssUnits;
-import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
+import io.github.bulixengine.core.l1_base.primitives.css_units.CssUnits;
+import io.github.bulixengine.core.l1_base.raster.vector_path.Matrix2D;
 
 import java.util.Locale;
 

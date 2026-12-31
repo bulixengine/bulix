@@ -100,8 +100,8 @@ public class BidiTextTest {
     void formattingCharactersAreRemovedFromTheVisualOutput() {
         assertEquals("ab", BidiText.toVisual("a\u200Eb", null)); // LRM だけ（並べ替え不要でも除く）
         assertEquals("ab", BidiText.toVisual("a\u202Ab\u202C", null));
-        assertTrue(io.github.bulixengine.core.l1_base.text.model.BidiFormat.has("a\u2067b"));
-        assertFalse(io.github.bulixengine.core.l1_base.text.model.BidiFormat.has("abc​")); // ZWSP は双方向の書式文字ではない
+        assertTrue(io.github.bulixengine.core.l1_base.text.text_types.BidiFormat.has("a\u2067b"));
+        assertFalse(io.github.bulixengine.core.l1_base.text.text_types.BidiFormat.has("abc​")); // ZWSP は双方向の書式文字ではない
         String latin = "plain";
         assertSame(latin, BidiText.toVisual(latin, null));
     }

@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.l4_paint;
 
-import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
-import io.github.bulixengine.core.l4_paint.model.shape.ClipRect;
-import io.github.bulixengine.core.l4_paint.model.shape.Corners;
-import io.github.bulixengine.core.l4_paint.model.shape.RoundedBorderSpec;
-import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.surface.TestItems;
+import io.github.bulixengine.core.l4_paint.paint_item.layer_effect.LayerSpec;
+import io.github.bulixengine.core.l4_paint.paint_item.clip_and_shape.ClipRect;
+import io.github.bulixengine.core.l4_paint.paint_item.clip_and_shape.Corners;
+import io.github.bulixengine.core.l4_paint.paint_item.clip_and_shape.RoundedBorderSpec;
+import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
+import io.github.bulixengine.core.l5_host.view_surface.TestItems;
 import io.github.bulixengine.core.GoldenFiles;
-import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,11 +16,11 @@ import java.util.Locale;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import io.github.bulixengine.core.l5_host.document.Document;
+import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l1_base.text.*;
-import io.github.bulixengine.core.l1_base.text.model.*;
-import io.github.bulixengine.core.l3_layout.model.Viewport;
-import io.github.bulixengine.core.l3_layout.model.LayoutMetrics;
+import io.github.bulixengine.core.l1_base.text.text_types.*;
+import io.github.bulixengine.core.l3_layout.scroll_and_viewport.Viewport;
+import io.github.bulixengine.core.l3_layout.scroll_and_viewport.LayoutMetrics;
 
 /**
  * DisplayListBuilder の出力（ディスプレイリスト）を型付きテキストとして固定するゴールデンテスト。
@@ -117,7 +117,7 @@ public class DisplayListGoldenTest {
 
     public static String dumpDisplayList(String html, int viewportW, int viewportH) {
         Document doc = DocumentLoader.parseDocument(html, "", viewportW, viewportH);
-        List<TestItem> elements = io.github.bulixengine.core.l5_host.surface.TestItems.absolute(TestItems.of(io.github.bulixengine.core.l5_host.view.frame.FrameRender.document(doc, viewportW, viewportH,
+        List<TestItem> elements = io.github.bulixengine.core.l5_host.view_surface.TestItems.absolute(TestItems.of(io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender.document(doc, viewportW, viewportH,
                 FontResolver.FALLBACK)));
 
         StringBuilder sb = new StringBuilder();
@@ -161,15 +161,15 @@ public class DisplayListGoldenTest {
                             rb.colorTop(), rb.colorRight(), rb.colorBottom(), rb.colorLeft()));
                     if (rb.dashKind() != 0) sb.append(" dash=").append(rb.dashKind() == 1 ? "dashed" : "dotted");
                 }
-                var block = io.github.bulixengine.core.l4_paint.model.TextProps.blockOf(e.textProps());
-                if (block != io.github.bulixengine.core.l4_paint.model.TextBlock.FLOW) sb.append(" block=").append(block);
+                var block = io.github.bulixengine.core.l4_paint.paint_item.TextProps.blockOf(e.textProps());
+                if (block != io.github.bulixengine.core.l4_paint.paint_item.TextBlock.FLOW) sb.append(" block=").append(block);
                 var f = e.figure();
                 if (f != null) { // 部品の図形を項目の箱で解いた値（BX-323C ②）
                     sb.append(" figure=[");
                     for (int k = 0; k < f.size(); k++) {
                         if (k > 0) sb.append(';');
                         float w = e.width(), h = e.height();
-                        sb.append(f.kind(k) == io.github.bulixengine.core.l4_paint.model.shape.ItemFigure.LINE ? "line" : "rect")
+                        sb.append(f.kind(k) == io.github.bulixengine.core.l4_paint.paint_item.clip_and_shape.ItemFigure.LINE ? "line" : "rect")
                                 .append(String.format(Locale.ROOT, " %.1f,%.1f,%.1f,%.1f #%08X", f.len(k, 0, w, h), f.len(k, 1, w, h),
                                         f.len(k, 2, w, h), f.len(k, 3, w, h), f.color(k, e.color())));
                     }

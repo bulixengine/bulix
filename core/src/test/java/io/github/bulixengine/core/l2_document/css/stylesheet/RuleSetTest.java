@@ -1,0 +1,117 @@
+package io.github.bulixengine.core.l2_document.css.stylesheet;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.bulixengine.core.l2_document.css.selector_matching.CascadeOrigin;
+import io.github.bulixengine.core.l2_document.css.stylesheet.declaration_block.DeclarationMemo;
+import io.github.bulixengine.core.l2_document.css.stylesheet.declaration_block.InlineDeclarations;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/**
+ * BX-285（計画書 §1.16 の 2・3）: 規則の集合（{@link RuleSet}）は不変の値で、派生（索引・無効化セット・規則の事実）は集合の値の一部。
+ * シートの規則が変わると集合ごと替わり、読み手は {@code ==} で比べる（版の数を持たない）。{@code style} 属性は、節が属性の値の
+ * 実体と一緒に解いた組を持ち、値の実体が同じ間だけ使う（属性の版を持たない）。
+ */
+class RuleSetTest {
+
+    private static RuleSet rules(String css) {
+        return CssParser.parse(css, 800).rules();
+    }
+
+    @Test
+    void factsAreDerivedFromTheRules() {
+        RuleSet none = rules("p { color: red } .a { width: 10px }");
+        assertFalse(none.usesHasSelectors());
+        assertFalse(none.usesPositionalSelectors());
+        assertFalse(none.usesCounters());
+        assertEquals(0, none.interactiveRules().length);
+
+        assertTrue(rules(".a:has(.b) { color: red }").usesHasSelectors());
+        assertTrue(rules("li + li { color: red }").usesPositionalSelectors());
+        assertTrue(rules("li:nth-child(2) { color: red }").usesPositionalSelectors());
+        assertTrue(rules("h2 { counter-increment: section }").usesCounters());
+        assertTrue(rules("p::before { content: counter(x) }").usesCounters());
+        assertFalse(CssParser.parse("ol { counter-reset: list-item } summary { counter-increment: list-item 0 }", 800, CascadeOrigin.USER_AGENT)
+                .rules().usesCounters(), "UA の暗黙の list-item だけなら使わない扱い");
+        // 作者が list-item を増減・設定する文書は Counters が数える（番号の数え直しは暗黙の規則しか知らない。BX-345 ⑧）
+        assertTrue(rules("ol { counter-reset: list-item 3 }").usesCounters());
+        assertTrue(rules("li { counter-increment: list-item 0 }").usesCounters());
+        assertFalse(rules("li { counter-increment: none }").usesCounters());
+        assertEquals(2, rules(".a:hover { color: red } .b:focus-visible { color: red } .c { color: red }").interactiveRules().length);
+    }
+
+    @Test
+    void derivedValuesBelongToTheSet() {
+        StyleSheet sheet = CssParser.parse(".a { color: red }", 800);
+        RuleSet before = sheet.rules();
+        assertSame(before, sheet.rules(), "変わらなければ同じ集合");
+        assertSame(sheet.index(), sheet.index(), "派生は集合の値の一部で、1 度だけ解く");
+        assertSame(sheet.invalidationSets(), sheet.invalidationSets());
+        assertFalse(before.usesHasSelectors());
+        assertEquals(1, before.size());
+
+        // 規則が変わった文書は、シートごと組み直す（BX-409）
+        StyleSheet after = CssParser.parse(".a { color: red } .x:has(.y) { color: blue }", 800);
+        assertTrue(after.rules().usesHasSelectors());
+        assertEquals(2, after.rules().size());
+    }
+
+    @Test
+    void mediaChangesDoNotRebuildTheSet() {
+        StyleSheet sheet = CssParser.parse("@media (min-width: 500px) { .w { color: red } } .a { color: blue }", 800);
+        RuleSet before = sheet.rules();
+        RuleIndex index = sheet.index();
+        assertTrue(sheet.updateMediaEnvironment(CssParser.MediaEnvironment.of(300, 300)));
+        assertSame(before, sheet.rules(), "@media の有効・無効は集合の外の状態（派生は読まない）");
+        assertSame(index, sheet.index());
+        assertEquals(1, sheet.activeRuleCount());
+    }
+
+    @Test
+    void emptySheetsShareTheEmptySet() {
+        assertSame(RuleSet.EMPTY, new StyleSheet().rules());
+        assertSame(RuleSet.EMPTY, CssParser.parse("", 800).rules());
+        assertEquals(0, RuleSet.EMPTY.index().size());
+    }
+
+    @Test
+    void importedRulesJoinTheSameSet() {
+        StyleSheet sheet = TestSheets.importing("@import url(x.css); .own { color: blue }", CssParser.MediaEnvironment.of(800, 600),
+                url -> url.equals("x.css") ? ".imported:has(.b) { color: red }" : null);
+        assertEquals(List.of(".own", ".imported:has(.b)"), sheet.rules().stream().map(r -> r.selector).toList(), "カスケード順（詳細度）");
+        assertTrue(sheet.usesHasSelectors());
+    }
+
+    @Test
+    void styleAttributesAreParsedOncePerWrittenValue() {
+        // 節は解いた組を属性の値の文字列と一緒に持ち、値の実体が同じ間だけ使う（版の数を持たない）
+        io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement el = io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement.create("div");
+        DeclarationMemo memo = new StyleSheet().declarationMemo;
+        el.setAttribute("style", "color: red; width: 10px !important");
+        InlineDeclarations a = InlineDeclarations.of(el, el.getAttribute("style"), memo);
+        assertSame(a, InlineDeclarations.of(el, el.getAttribute("style"), memo), "同じ値の間は解き直さない");
+        assertEquals(1, a.normal().n);
+        assertEquals(1, a.important().n);
+        assertFalse(a.normalRevert());
+
+        el.setAttribute("style", new String("color: red; width: 10px !important")); // 同じ字句でも書き直した値は別の実体
+        InlineDeclarations b = InlineDeclarations.of(el, el.getAttribute("style"), memo);
+        assertNotSame(a, b, "書き直した値は解き直す");
+        assertSame(a.normal().values[0], b.normal().values[0], "宣言の値は文書の宣言の記憶（L1）で共有する");
+
+        el.setAttribute("style", "width: revert-layer");
+        InlineDeclarations c = InlineDeclarations.of(el, el.getAttribute("style"), memo);
+        assertTrue(c.normalRevert());
+        assertNull(c.important());
+
+        el.removeAttribute("style");
+        assertNull(InlineDeclarations.of(el, el.getAttribute("style"), memo));
+        assertNull(el.inlineStyle(), "属性を消したら組も外す");
+    }
+}

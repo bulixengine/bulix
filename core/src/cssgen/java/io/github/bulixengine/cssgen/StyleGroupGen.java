@@ -16,7 +16,7 @@ import java.util.Set;
 final class StyleGroupGen {
     private StyleGroupGen() {}
 
-    private static final String MODEL = CssLeaves.CSS + "model.";
+    private static final String MODEL = CssLeaves.CSS + "keyword_types.";
 
     /** 値の格納の型。{@code INTEGER} は {@code <integer>} を {@code long} で正確に持つ（{@code auto} は int の範囲の外の印。BX-313A）。 */
     private enum Kind { LENGTH, NUMBER, INTEGER, COLOR, ENUM, TEXT, VALUE, FONT_SIZE, FONT_WEIGHT, LINE_HEIGHT }
@@ -72,8 +72,8 @@ final class StyleGroupGen {
     }
 
     /**
-     * 値の型の完全な名前。単純名は {@code core.l2_document.css.model}、{@code css.} で始まる名前は {@code core.l2_document.css} の型（算出値が長さの式
-     * {@code LengthResolver.CompiledLength} を持つ型。{@code core.l2_document.css.model} は {@code core.l2_document.css} を参照できない。BX-330 ④）。
+     * 値の型の完全な名前。単純名は {@code core.l2_document.css.keyword_types}、{@code css.} で始まる名前は {@code core.l2_document.css} の型（算出値が長さの式
+     * {@code LengthResolver.CompiledLength} を持つ型。{@code core.l2_document.css.keyword_types} は {@code core.l2_document.css} を参照できない。BX-330 ④）。
      */
     static String valueClass(String valueType) {
         return valueType.startsWith("css.") ? CssLeaves.CSS + valueType.substring(4) : MODEL + valueType;
@@ -116,7 +116,7 @@ final class StyleGroupGen {
         return s.toString();
     }
 
-    /** 型が字句の木を読むか（{@code core.l2_document.css} の型。{@code core.l2_document.css.model} の型は語を並べただけの値で、字句のまま読む）。 */
+    /** 型が字句の木を読むか（{@code core.l2_document.css} の型。{@code core.l2_document.css.keyword_types} の型は語を並べただけの値で、字句のまま読む）。 */
     private static boolean readsValues(Field f) {
         return f.enumType.startsWith(CssLeaves.CSS) && !f.enumType.startsWith(MODEL);
     }
@@ -439,7 +439,7 @@ final class StyleGroupGen {
             }
             if (safeAlignment(f)) {
                 s.append("    /** {@code ").append(f.prop).append("} の {@code safe}・{@code unsafe} 修飾。 */\n")
-                 .append("    public final io.github.bulixengine.core.l2_document.css.model.OverflowPosition ").append(f.name).append("Overflow;\n");
+                 .append("    public final io.github.bulixengine.core.l2_document.css.keyword_types.OverflowPosition ").append(f.name).append("Overflow;\n");
             }
             s.append("    public final ").append(type(f)).append(' ').append(f.name).append("; // ").append(f.prop).append('\n');
         }
@@ -463,7 +463,7 @@ final class StyleGroupGen {
             s.append("    /** 要素の言語（{@code lang} / {@code xml:lang}。不明の明示は {@code \"\"}、未指定は null）。CSS のプロパティではない内部の値（BX-361H）。 */\n");
             s.append("    public final String language;\n");
             s.append("    /** 書体と字間の不変指定（継承群と同一寿命）。 */\n");
-            s.append("    public final io.github.bulixengine.core.l1_base.text.model.FontStyle fontStyleSpec;\n");
+            s.append("    public final io.github.bulixengine.core.l1_base.text.text_types.FontStyle fontStyleSpec;\n");
         }
         renderConstructor(s, group, fields, hasLength);
         if (!colors.isEmpty()) renderColorAccess(s, colors);
@@ -520,14 +520,14 @@ final class StyleGroupGen {
         if (hasLength) s.append("        this.exprs = ex.build();\n");
         if (group == Group.INHERITED) {
             s.append("""
-                            this.fontStyleSpec = new io.github.bulixengine.core.l1_base.text.model.FontStyle(this.fontSize, this.fontWeight >= 600,
-                                    this.fontStyle != io.github.bulixengine.core.l2_document.css.model.CssKeywords.FontStyle.NORMAL,
+                            this.fontStyleSpec = new io.github.bulixengine.core.l1_base.text.text_types.FontStyle(this.fontSize, this.fontWeight >= 600,
+                                    this.fontStyle != io.github.bulixengine.core.l2_document.css.keyword_types.CssKeywords.FontStyle.NORMAL,
                                     CssLength.resolve(this.letterSpacing, this.exprs, this.fontSize), this.fontWeight,
-                                    this.fontKerning != io.github.bulixengine.core.l2_document.css.model.PropertyKeywords.FontKerning.NONE,
-                                    io.github.bulixengine.core.l1_base.text.model.FontStyle.stretchPercent(this.fontStretch),
-                                    io.github.bulixengine.core.l1_base.text.model.FontFeatures.of(this.fontVariant == null ? null : this.fontVariant.parts(),
+                                    this.fontKerning != io.github.bulixengine.core.l2_document.css.keyword_types.PropertyKeywords.FontKerning.NONE,
+                                    io.github.bulixengine.core.l1_base.text.text_types.FontStyle.stretchPercent(this.fontStretch),
+                                    io.github.bulixengine.core.l1_base.text.text_types.FontFeatures.of(this.fontVariant == null ? null : this.fontVariant.parts(),
                                             this.fontVariantLigatures, this.fontFeatureSettings,
-                                            this.fontKerning == io.github.bulixengine.core.l2_document.css.model.PropertyKeywords.FontKerning.NONE,
+                                            this.fontKerning == io.github.bulixengine.core.l2_document.css.keyword_types.PropertyKeywords.FontKerning.NONE,
                                             this.fontLanguageOverride));
                     """);
         }

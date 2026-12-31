@@ -1,7 +1,7 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.core.l1_base.diag.PipelineStage;
-import io.github.bulixengine.core.l1_base.diag.StageProfiler;
+import io.github.bulixengine.core.l1_base.stage_timing.PipelineStage;
+import io.github.bulixengine.core.l1_base.stage_timing.StageProfiler;
 import java.util.Locale;
 
 /**
