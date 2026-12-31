@@ -25,8 +25,12 @@ import javax.tools.JavaCompiler;
 import javax.tools.JavaFileObject;
 import javax.tools.SimpleJavaFileObject;
 import javax.tools.ToolProvider;
+import javax.xml.parsers.SAXParser;
+import javax.xml.parsers.SAXParserFactory;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
+import org.xml.sax.SAXParseException;
+import org.xml.sax.helpers.DefaultHandler;
 
 /**
  * 文書と実装のずれを機械的に見つける（ENGINE_REARCHITECTURE_PLAN BX-088）。
@@ -115,6 +119,29 @@ class DocConsistencyTest {
                 """);
         assertEquals(2, bad.size(), bad.toString());
         assertTrue(bad.get(0).contains("missing.css") && bad.get(1).contains("missing.html"));
+    }
+
+    /**
+     * docs/ の直下の HTML が XML として読める。利用ガイドのサイト（{@code scripts/docs-site/render.py}）は原稿を XML として読むので、
+     * HTML だけの実体参照（{@code &nbsp;} ほか）や閉じていないタグが 1 つでもあると、サイトの全体を生成できない。
+     */
+    @Test
+    void htmlDocsAreReadableAsXmlForTheGuideSite() throws Exception {
+        List<Path> docs;
+        try (Stream<Path> s = Files.list(ROOT.resolve("docs"))) {
+            docs = s.filter(p -> p.toString().endsWith(".html")).sorted().toList();
+        }
+        assertFalse(docs.isEmpty(), "docs/ に HTML が無い");
+        SAXParser parser = SAXParserFactory.newInstance().newSAXParser();
+        List<String> bad = new ArrayList<>();
+        for (Path doc : docs) {
+            try {
+                parser.parse(doc.toFile(), new DefaultHandler());
+            } catch (SAXParseException e) {
+                bad.add(ROOT.relativize(doc) + ":" + e.getLineNumber() + " " + e.getMessage());
+            }
+        }
+        assertTrue(bad.isEmpty(), "XML として読めない文書（&nbsp; は &#160; と書き、タグは閉じる）:\n  " + String.join("\n  ", bad));
     }
 
     // ---- README のコード例 ----
