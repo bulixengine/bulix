@@ -1,0 +1,4 @@
+# git blame で飛ばすコミット（中身の変わらない機械的な置き換え）。手元では 1 度だけ: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# 段の番号を BX-NNN に置き換えた（BX-418）: 文書、コードの注釈と試験の台帳
+5d7b3fc9ac706835cbf2eb3711640c29dc12b546
+654b29e2965a164e4b6c28e776871d89e48b308c
