@@ -201,25 +201,33 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 <hr />
 <h2 id="section-3">3. コア（<code>core/</code>）</h2>
 <p><code>core/</code> は Minecraft に依存しないので、すべてヘッドレス（JUnit）で検証できる。</p>
-<pre><code>core/
-├── css/      CSS Syntax 3 のトークンとコンポーネント値（CssSyntax）、規則の積み上げ（CssParser / AtRuleProcessor）、
-│             セレクタ（SelectorParser / SelectorMatcher / InvalidationSets）、カスケード（StyleResolver）、
-│             値（ValueComputer / LengthUnits（単位 → px の換算はここだけ。基準は UnitBasis）/ LengthResolver / ColorParser / CustomPropertyRegistration）、
-│             プロパティの知識（PropertyRegistry / ShorthandExpanders。宣言は core/src/cssgen の PropertySpecs から生成）
-├── dom/      ライブ DOM（node/）、パーサ（parser/: HtmlParser・MarkdownParser）、
-│             ReactiveDomBinder（状態の値の束縛）、InteractionState、MutationObserverManager、フォーム（ConstraintValidator など）
-├── event/    DOM のイベントディスパッチ（EventDispatcher / CoreEvent / StandardDefaultActions）
-├── kernel/   土台: memory/（AtomTable・3D の場面の列の OffHeapColumns）、style/（PackedCssValue）、gpu/（描画 API に依らないデバイス層 RHI）。
-│             標準 JDK 21 のダイレクト ByteBuffer + VarHandle だけで作り、JVM フラグも追加依存も要らない
-├── box/      箱の木（BoxTreeCompiler・BoxNode。変更台帳を入口に増分で作る）
-├── layout/   fragment/（断片木の整形: Block / Inline / Flex / Grid / Table / 縦書き・LayoutCache）、model/、LayoutTaskPool
-├── paint/    描画シーン（scene/: DisplayScene・SceneEmitter・SceneLayer（まとまりの性質 LayerGroup・控え LayerSource）・SceneChunk・PropertyTrees / ScrollTree / TransformTree / MotionFrame / MotionCurve）、
-│             走査器（SceneWalker・シーンのたどり SceneTraversal・組み立て ItemComposer）、描く項目の読み口（model/PaintItem・
-│             命令の語を読む scene/OpItem）、描画モデル（model/: 鍵と部品の番号 PaintKeys・PaintParts、ClipShape・Transforms ほか）、
-│             箱の飾りとグラデーション（BoxDecorations・Gradients）
-└── text/     空白の処理（WhiteSpaceProcessing）・折り返しの機会（LineBreaker）、書体（model/FontFace・BitmapFontFace・TextMemo）、
-              システム書体（font/: SystemFonts・FontScanner・FontCatalog・OutlineFontFace・LoadedFace・KerningTable）、
-              成形（font/: OtShaper・OtLayout・Gsub・GposMarks・ShapedText。model/FontFeatures が CSS の機能を鍵にする）
+<pre><code>core/            下の層は上の層を参照しない。枝の根に取りまとめの型、葉のフォルダーに部品を置き、参照は根から葉へだけ
+├── l1_base/       土台
+│   ├── kernel/      memory/（AtomTable・3D の場面の列の OffHeapColumns）、style/（PackedCssValue）、gpu/（描画 API に依らないデバイス層 RHI）。
+│   │                標準 JDK 21 のダイレクト ByteBuffer + VarHandle だけで作り、JVM フラグも追加依存も要らない
+│   ├── text/        空白の処理（WhiteSpaceProcessing）・折り返しの機会（LineBreaker）、書体（model/FontFace・BitmapFontFace・TextMemo）、
+│   │                システム書体と成形（font/: SystemFonts・FontCatalog・OtShaper・ShapedText。font/sfnt/ が書体のファイルを読む）
+│   ├── raster/      画素の面・図形の塗り・画像の復号
+│   ├── scene3d/     3D の場面（value・geometry・material・node・motion・gltf・draw）
+│   └── media/ net/ diag/   動画と音・取得・診断
+├── l2_document/   文書
+│   ├── css/         根はカスケード（StyleResolver・CascadeState・StyleFinalizer）。葉は syntax/（CssSyntax）、value/（LengthResolver・LengthUnits
+│   │                〈単位 → px の換算はここだけ。基準は UnitBasis〉・ColorParser）、property/（PropertyRegistry・ShorthandExpansion。
+│   │                宣言は core/src/cssgen の PropertySpecs から生成）、rule/、sheet/（CssParser・AtRuleProcessor・InvalidationSets）、
+│   │                selector/（SelectorParser・SelectorMatcher）、style/（ComputedStyle・ValueComputer）、motion/、model/
+│   ├── dom/         根は状態の値の束縛（ReactiveDomBinder）と InteractionState。葉は node/（ライブ DOM・イベントの配送 EventDispatcher・フォーム）、
+│   │                event/（CoreEvent ほか）、value/、element/（要素の定義）、parser/（HtmlParser・MarkdownParser）
+│   ├── box/         箱の木（BoxTreeCompiler・BoxNode。変更台帳を入口に増分で作る）
+│   └── svg/         SVG の木を画素にする
+├── l3_layout/     根は FragmentPipeline・FragmentLayout・FormattingEngines（種類 FormattingKind から整形器を選ぶ）。
+│                  葉は space/（制約と鍵）、fragment/（断片の木・LayoutCache）、block/ inline/ flex/ grid/ table/ columns/、position/、container/、model/
+├── l4_paint/      描画
+│   ├── scene/       根は SceneEmitter。葉は ops/（描画命令 DrawOps・OpItem）、layer/（DisplayScene・SceneLayer・LayerGroup・LayerSource）、
+│   │                motion/（PropertyTrees・ScrollTree・TransformTree）、query/（当たり判定）
+│   ├── walk/        走査器（SceneWalker・SceneTraversal）と組み立て（ItemComposer）、確定したフレーム（RenderFrame）
+│   ├── item/ model/  箱の飾り（BoxDecorations）と、描画モデル（PaintItem・PaintKeys・ClipShape・Gradients）
+│   └── software/ gpu/ emit/ port/ resource/ budget/   CPU の描画器、GPU の描画器、図形への分解、画布の契約、画像などの資源、予算
+└── l5_host/       ビューとホスト: context/（EngineContext）← document/ ← view/（EngineView）← scene3d/ ← input/ ← accessibility/ ← host/
 </code></pre>
 <h3>ライブ DOM と単一所有権</h3>
 <ul>

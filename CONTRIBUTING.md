@@ -323,7 +323,7 @@ core/src/testFixtures/resources/    :core 系のテストが読む実文書（do
 - **テキストの測定の出所は 1 つ。** 文字幅・ascent・descent・行間は
   `FontFace`（`font-family` の引き当ては `FontResolver`。ゲーム内は `WebFontManager.McFontResolver` が
   システムの書体 `SystemFonts` と Minecraft の書体を振り分ける）、
-  空白の畳み方は `core/l1_base/text` の `WhiteSpaceProcessing`、折り返しと行の組み立ては `core/l3_layout/fragment` の `InlineFlow` だけが決める。
+  空白の畳み方は `core/l1_base/text` の `WhiteSpaceProcessing`、折り返しと行の組み立ては `core/l3_layout/inline` の `InlineFlow` だけが決める。
   測定の記憶は書体の実例が持つ `TextMemo` だけにし、static の表や `ThreadLocal` に持たない。
   行送りは `LayoutMetrics.lineHeightPx`、`line-height` の解析はそこだけ。
   **描画側（コアの `TextRaster`・MOD の `MinecraftHostTextures`）でテキストを測り直さないこと。**

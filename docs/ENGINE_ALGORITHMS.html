@@ -641,7 +641,7 @@ $$</p>
 2 つの木は同じ形（<code>children</code>・<code>flow</code> の位置が対応する）なので、シーンは位置で並走して最新の箱を引く（§5.2）。</p>
 <hr />
 <h2 id="section-5">4. L3: 純粋なレイアウト</h2>
-<p><code>core/l3_layout/fragment</code>。$\mathrm{layout} : (\texttt{BoxNode},\ \texttt{ConstraintSpace}) \to \texttt{LayoutFragment}$。</p>
+<p><code>core/l3_layout</code>。$\mathrm{layout} : (\texttt{BoxNode},\ \texttt{ConstraintSpace}) \to \texttt{LayoutFragment}$。</p>
 <h3>4.1 入出力</h3>
 <p><strong><code>ConstraintSpace</code></strong>（親が子へ渡す制約。値）: 包含ブロックの幅・親が決めた枠の幅と高さ（無ければ NaN）・% の高さの基準・フラグ・
 同じ BFC の外の float の除外領域・付加の入力（枠線を重ねる表のセルの枠線、またはサブグリッドの軸）。</p>
@@ -776,7 +776,7 @@ $$</p>
 <td style="text-align:left">〔仕様の上界〕</td>
 </tr>
 <tr>
-<td style="text-align:left">段組（<code>BlockFlow</code>・<code>Multicol</code>）</td>
+<td style="text-align:left">段組（<code>BlockFlow</code>・<code>ColumnFlow</code>）</td>
 <td style="text-align:left">中身を列の幅で 1 回組む → 行・分けない箱・中身の無い箱（列の境で高さで切る）を原子として上から詰める。<code>column-fill: balance</code> は列の数に収まる最小の高さを二分探索（最大 24 回、0.01px まで）→ 列をまたぐ箱を列ごとの断片に切り出す（同じ箱。制約に印 <code>Multicol.Slice</code>）。<code>column-span: all</code> の子は区間を分けて全幅で組み直す</td>
 <td style="text-align:left">中身の整形 ＋ 原子 $a$ に対し詰め $O(a \log(H/0.01))$（$H$ は中身の高さ）・切り出し $O(a)$</td>
 <td style="text-align:left">〔実装〕</td>
