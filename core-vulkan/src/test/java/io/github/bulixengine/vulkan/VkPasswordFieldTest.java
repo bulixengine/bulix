@@ -1,0 +1,22 @@
+package io.github.bulixengine.vulkan;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.paint.gpu.PasswordFieldCheck;
+import java.util.List;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Test;
+
+/** Vulkan で描いたパスワードの欄の画素から、値が分からない（BX-410。場面は {@link PasswordFieldCheck}。CPU は {@code PasswordSecrecyTest}）。 */
+class VkPasswordFieldTest {
+    @Test
+    void valuesOfTheSameLengthHaveTheSamePixels() {
+        try (GpuRenderBackend probe = VkTestBackends.backend(8, 8, 1f)) {
+            probe.pixmap();
+        } catch (Throwable t) {
+            Assumptions.abort("Vulkan を使えない: " + t);
+        }
+        assertEquals(List.of(), PasswordFieldCheck.run(VkTestBackends::backend));
+    }
+}

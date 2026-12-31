@@ -876,7 +876,7 @@ public final class StandaloneHost implements AutoCloseable {
     public float[] imeCursorRect() {
         return loop.read(() -> page.router.imeCursorRect(), () -> {
             InputFacts f = page.facts;
-            return f.caret() == null || f.imeStranded() ? null : f.caret().clone();
+            return f.caret() == null || f.imeStranded() || f.hints().password() ? null : f.caret().clone();
         });
     }
 

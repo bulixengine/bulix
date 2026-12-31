@@ -77,7 +77,8 @@ public final class StandardElements {
 
         Map<String, ElementDefinition> in = new HashMap<>();
         INPUT_TEXT = input(ControlKind.TEXT, ReplacedContent.FIELD);
-        for (String t : new String[]{"text", "search", "url", "email", "password", "tel", "number", ""}) in.put(t, INPUT_TEXT);
+        for (String t : new String[]{"text", "search", "url", "email", "tel", "number", ""}) in.put(t, INPUT_TEXT);
+        in.put("password", input(ControlKind.PASSWORD, ReplacedContent.FIELD));
         in.put("checkbox", input(ControlKind.CHECKBOX, ReplacedContent.CHECK).withoutCapturesPress());
         in.put("radio", input(ControlKind.RADIO, ReplacedContent.CHECK).withoutCapturesPress());
         in.put("range", input(ControlKind.RANGE, ReplacedContent.RANGE));

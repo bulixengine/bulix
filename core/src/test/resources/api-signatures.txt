@@ -1004,13 +1004,15 @@ public static final record host.ScriptHost$Script
 public abstract interface host.Subscription extends java.lang.AutoCloseable [実装: エンジン]
     public abstract void host.Subscription.close()
 public final record host.TextInputHints
-    record (java.lang.String inputMode, java.lang.String enterKeyHint, java.lang.String autocapitalize, boolean autocorrect, boolean spellcheck)
+    record (java.lang.String inputMode, java.lang.String enterKeyHint, java.lang.String autocapitalize, boolean autocorrect, boolean spellcheck, boolean password)
     public boolean host.TextInputHints.autocorrect()
+    public boolean host.TextInputHints.password()
     public boolean host.TextInputHints.spellcheck()
     public final boolean host.TextInputHints.equals(java.lang.Object)
     public final int host.TextInputHints.hashCode()
     public final java.lang.String host.TextInputHints.toString()
     public host.TextInputHints(java.lang.String,java.lang.String,java.lang.String,boolean,boolean)
+    public host.TextInputHints(java.lang.String,java.lang.String,java.lang.String,boolean,boolean,boolean)
     public java.lang.String host.TextInputHints.autocapitalize()
     public java.lang.String host.TextInputHints.enterKeyHint()
     public java.lang.String host.TextInputHints.inputMode()

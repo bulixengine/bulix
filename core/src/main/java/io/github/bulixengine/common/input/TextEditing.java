@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.input;
 
+import io.github.bulixengine.core.dom.node.MaskedText;
 import io.github.bulixengine.core.dom.node.TextControlSelection;
 import io.github.bulixengine.platform.window.KeyCodes;
 
@@ -135,6 +136,11 @@ public final class TextEditing {
      * {@code Tab} などここで扱わないキーは {@link Result#handled()} が false。
      */
     public static Result key(State s, String text, int key, int mods, boolean multiline) {
+        return key(s, text, key, mods, multiline, false);
+    }
+
+    /** {@link #key} の、値を伏せているかを選ぶもの。{@code secret} なら、1 文字は伏せ字 1 つで、語は見えないので値の全体（Chrome と同じ。BX-410）。 */
+    static Result key(State s, String text, int key, int mods, boolean multiline, boolean secret) {
         s.clampTo(text);
         boolean shift = (mods & KeyCodes.MOD_SHIFT) != 0;
         boolean word = byWord(mods);
@@ -145,12 +151,12 @@ public final class TextEditing {
         switch (key) {
             case KeyCodes.LEFT -> {
                 if (s.hasSelection() && !shift) s.set(s.start(), false);
-                else s.set(word ? wordStart(text, s.caret()) : step(text, s.caret(), -1), shift);
+                else s.set(target(text, s.caret(), -1, word, secret), shift);
                 return Result.moved(s);
             }
             case KeyCodes.RIGHT -> {
                 if (s.hasSelection() && !shift) s.set(s.end(), false);
-                else s.set(word ? wordEnd(text, s.caret()) : step(text, s.caret(), 1), shift);
+                else s.set(target(text, s.caret(), 1, word, secret), shift);
                 return Result.moved(s);
             }
             case KeyCodes.HOME, KeyCodes.UP -> {
@@ -163,8 +169,7 @@ public final class TextEditing {
                 boolean back = key == KeyCodes.BACKSPACE;
                 String type = back ? "deleteContentBackward" : "deleteContentForward";
                 if (s.hasSelection()) return replace(s, text, "", type);
-                int target = back ? (word ? wordStart(text, s.caret()) : step(text, s.caret(), -1))
-                        : (word ? wordEnd(text, s.caret()) : step(text, s.caret(), 1));
+                int target = back && secret && !word ? erased(text, s.caret()) : target(text, s.caret(), back ? -1 : 1, word, secret);
                 if (target == s.caret()) return Result.moved(s);
                 s.select(target, s.caret());
                 return replace(s, text, "", type);
@@ -176,6 +181,27 @@ public final class TextEditing {
                 return Result.IGNORED;
             }
         }
+    }
+
+    /** {@code at} から前（{@code dir} が負）か後ろへ、1 文字か 1 語（{@code word}）動いた先。 */
+    private static int target(String text, int at, int dir, boolean word, boolean secret) {
+        if (secret) return !word ? mark(text, at, dir) : dir < 0 ? 0 : text.length();
+        return !word ? step(text, at, dir) : dir < 0 ? wordStart(text, at) : wordEnd(text, at);
+    }
+
+    /** 伏せ字 1 つぶん前後へ（書記素の途中からは、その端へ）。 */
+    private static int mark(String text, int at, int dir) {
+        MaskedText m = MaskedText.of(text);
+        int i = m.shown(at);
+        return m.index(dir < 0 ? i - 1 : m.index(i) > at ? i : i + 1);
+    }
+
+    /** 伏せた値の {@code Backspace} で消える始め: 絵文字（つないだ物・国旗・囲んだ数字）は伏せ字 1 つの全体、ほかの結合した文字は最後の 1 字（Chrome と同じ）。 */
+    private static int erased(String text, int at) {
+        int from = mark(text, at, -1);
+        boolean emoji = text.substring(from, at).codePoints().anyMatch(cp -> cp == 0x200D || cp == 0x20E3 || cp == 0xFE0F
+                || cp >= 0x1F1E6 && cp <= 0x1F1FF || cp >= 0x1F3FB && cp <= 0x1F3FF);
+        return emoji ? from : step(text, at, -1);
     }
 
     /** 選択を {@code insertion} に替える（空なら消す）。 */

@@ -75,7 +75,12 @@ public record ElementDefinition(String name, ElementRole role, ReplacedContent r
 
     /** キャレットを持つ文字の入力か（{@code textarea} と 1 行の文字の {@code input}）。 */
     public boolean textEntry() {
-        return control == ControlKind.TEXT || control == ControlKind.TEXTAREA;
+        return control == ControlKind.TEXT || control == ControlKind.PASSWORD || control == ControlKind.TEXTAREA;
+    }
+
+    /** 値を伏せて見せる部品か（{@code input type=password}。描く文字・ホストへ渡す文字・写す文字に、値を出さない。BX-410）。 */
+    public boolean secret() {
+        return control == ControlKind.PASSWORD;
     }
 
     /** チェックできる部品か（チェックボックス・ラジオボタン）。 */

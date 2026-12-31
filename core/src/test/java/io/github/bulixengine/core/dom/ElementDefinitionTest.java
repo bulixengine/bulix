@@ -89,7 +89,10 @@ class ElementDefinitionTest {
     @Test
     void inputVariantsDependOnTheTypeAttribute() {
         assertSame(def("input", null), def("input", "text"), "type 省略は text");
-        assertSame(def("input", " PASSWORD "), def("input", "text"));
+        assertSame(def("input", " PASSWORD "), def("input", "password"));
+        assertTrue(def("input", "password").textEntry(), "伏せる欄も、文字を打つ欄（BX-410）");
+        assertTrue(def("input", "password").secret());
+        assertFalse(def("input", "text").secret());
         assertTrue(def("input", "search").textEntry());
         assertTrue(def("textarea", null).textEntry());
         assertFalse(def("input", "checkbox").textEntry());

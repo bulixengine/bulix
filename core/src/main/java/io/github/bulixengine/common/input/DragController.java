@@ -149,7 +149,8 @@ final class DragController {
             return true;
         }
         Candidate c = candidate;
-        return c != null && Math.hypot(x - c.x(), y - c.y()) >= DRAG_THRESHOLD_PX && start(c, x, y);
+        if (c == null || c.selection() && c.source().definition().secret()) return false; // 伏せた値は引けない（離せば、そこにキャレットを置く）
+        return Math.hypot(x - c.x(), y - c.y()) >= DRAG_THRESHOLD_PX && start(c, x, y);
     }
 
     /** 左ボタンの解放。ドラッグを終えたか。 */

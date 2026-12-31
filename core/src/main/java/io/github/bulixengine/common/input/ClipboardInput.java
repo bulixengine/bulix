@@ -108,6 +108,6 @@ final class ClipboardInput {
     }
 
     private static boolean isSecret(@Nullable HtmlNode node) {
-        return TextEditController.isTextField(node) && node.getAttributeOr("type", "").equalsIgnoreCase("password");
+        return node != null && node.definition().secret();
     }
 }

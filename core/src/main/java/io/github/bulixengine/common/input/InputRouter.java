@@ -721,11 +721,12 @@ public final class InputRouter {
 
     /**
      * フォーカス中のテキスト欄のキャレットの矩形 {x, y, w, h}（CSS px。IME の候補窓の配置用）。テキスト欄でないか、IME の変換を受ける対象がもう無ければ null
-     * （窓は IME を外して、残った変換を終わらせる。終わりの知らせが来れば、また答える）。
+     * （窓は IME を外して、残った変換を終わらせる。終わりの知らせが来れば、また答える）。値を伏せる欄でも null: 変換の窓に打った文字が見え、IME が覚えるので、
+     * IME を外す（Chrome と同じ。BX-410）。
      */
     public float[] imeCursorRect() {
         HtmlNode field = imeStranded() ? null : focusedTextControl();
-        return field != null ? edit.caretRect(field) : null;
+        return field != null && !field.definition().secret() ? edit.caretRect(field) : null;
     }
 
     /** IME は変換の途中だが、受ける対象が無いか（{@code InputFacts} 用）。 */

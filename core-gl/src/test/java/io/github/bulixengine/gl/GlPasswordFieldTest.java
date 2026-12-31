@@ -1,0 +1,23 @@
+package io.github.bulixengine.gl;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import io.github.bulixengine.core.paint.gpu.GpuBackends;
+import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.paint.gpu.PasswordFieldCheck;
+import java.util.List;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Test;
+
+/** OpenGL で描いたパスワードの欄の画素から、値が分からない（BX-410。場面は {@link PasswordFieldCheck}。CPU は {@code PasswordSecrecyTest}）。 */
+class GlPasswordFieldTest {
+    @Test
+    void valuesOfTheSameLengthHaveTheSamePixels() {
+        try (GpuRenderBackend probe = GpuBackends.gl(8, 8, 1f)) {
+            probe.pixmap();
+        } catch (Throwable t) {
+            Assumptions.abort("OpenGL を使えない: " + t);
+        }
+        assertEquals(List.of(), PasswordFieldCheck.run(GpuBackends::gl));
+    }
+}

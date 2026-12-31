@@ -66,7 +66,8 @@ public record InputFacts(long document, String focusedId, HtmlNode focused, int 
     /** フォーカスのある要素の IME への助言（論理の側で属性から読む。BX-361D）。 */
     private static TextInputHints hints(HtmlNode f) {
         if (!(f instanceof HTMLElement e)) return TextInputHints.DEFAULT;
-        return new TextInputHints(e.getInputMode(), e.getEnterKeyHint(), e.getAutocapitalize(), e.isAutocorrect(), e.isSpellcheck());
+        boolean secret = f.definition().secret(); // 伏せた値を、訂正や綴りの検査へ渡さない（BX-410）
+        return new TextInputHints(e.getInputMode(), e.getEnterKeyHint(), e.getAutocapitalize(), !secret && e.isAutocorrect(), !secret && e.isSpellcheck(), secret);
     }
 
     private static int number(HtmlNode n) {

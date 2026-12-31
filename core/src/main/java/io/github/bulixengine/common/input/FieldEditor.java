@@ -7,6 +7,7 @@ import io.github.bulixengine.common.view.PanelSpace;
 import io.github.bulixengine.core.dom.element.ElementRole;
 import io.github.bulixengine.core.dom.node.CoreEvent;
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.MaskedText;
 import io.github.bulixengine.core.dom.node.TextControlSelection;
 import io.github.bulixengine.core.dom.node.TextControls;
 import io.github.bulixengine.core.paint.OverlayOps;
@@ -22,7 +23,8 @@ import java.util.function.Supplier;
 /**
  * 入力欄（{@code <input>} の文字の種類と {@code <textarea>}）の編集。規則は {@link TextEditing}（値の文字列の上の計算）が、値の書き込みとイベントは
  * {@link FieldInput} が持ち、ここは両者と履歴をつなぐ。選択は要素が持つ（{@link TextControls}）。字の場所は、1 行の欄なら {@link TextFieldOverlay}、
- * {@code <textarea>} なら組んだ行（{@link AreaLines}）が答える。
+ * {@code <textarea>} なら組んだ行（{@link AreaLines}）が答える。値を伏せる欄（{@link #secret}）は、見えている伏せ字（{@link MaskedText}）の上で場所を決め、
+ * ホストへは値の文字を渡さない（BX-410）。
  */
 final class FieldEditor implements TargetEditor {
     /** 点から決めた文字の位置と、その時の値。値が替われば位置には意味が無くなり、先頭に入る（Chrome と同じ）。 */
@@ -188,6 +190,10 @@ final class FieldEditor implements TargetEditor {
         return field.is(ElementRole.TEXTAREA);
     }
 
+    private static boolean secret(HtmlNode field) {
+        return field.definition().secret();
+    }
+
     /** 外から来た文字列 {@code s} の、{@code field} に入る形（1 行の欄では、改行は空白になる）。文字の数は {@link TextEditing#lines} と同じ。 */
     static String fitted(HtmlNode field, String s) {
         String lines = TextEditing.lines(s);
@@ -207,7 +213,7 @@ final class FieldEditor implements TargetEditor {
         int to = multiline && !((key == KeyCodes.HOME || key == KeyCodes.END) && TextEditing.byWord(mods)) ? areas.move(field, key) : -1;
         if (to >= 0) return history.perform(new FieldEdit(field, null, () -> TextEditing.moved(state(field).detached(), to, extend)));
         int along = multiline ? areas.logical(field, key) : key;
-        return history.perform(new FieldEdit(field, null, () -> TextEditing.key(state(field).detached(), TextControls.value(field), along, mods, multiline)));
+        return history.perform(new FieldEdit(field, null, () -> TextEditing.key(state(field).detached(), TextControls.value(field), along, mods, multiline, secret(field))));
     }
 
     @Override
@@ -291,7 +297,11 @@ final class FieldEditor implements TargetEditor {
         SceneLocation loc = view.locate(field);
         OutlineFontFace face = face(loc);
         double[] at = face == null ? null : PanelSpace.toLayout(view, field, x, y);
-        return at == null ? -1 : TextFieldOverlay.caretAt(loc, face, TextControls.value(field), at[0]);
+        if (at == null) return -1;
+        String value = TextControls.value(field);
+        if (!secret(field)) return TextFieldOverlay.caretAt(loc, face, value, at[0]);
+        MaskedText marks = MaskedText.of(value);
+        return marks.index(TextFieldOverlay.caretAt(loc, face, marks.text(), at[0]));
     }
 
     @Override
@@ -299,7 +309,7 @@ final class FieldEditor implements TargetEditor {
         int at = hit(field, x, y, count == 1);
         if (at < 0) return false;
         String text = TextControls.value(field);
-        int[] r = count == 1 ? new int[] {at, at} : count == 2 ? TextEditing.wordRange(text, at)
+        int[] r = count == 1 ? new int[] {at, at} : count == 2 && !secret(field) ? TextEditing.wordRange(text, at)
                 : multiline(field) ? TextEditing.lineRange(text, at) : new int[] {0, text.length()};
         TextControls.select(field, r[0], r[1]);
         return true;
@@ -364,7 +374,15 @@ final class FieldEditor implements TargetEditor {
         }
         SceneLocation loc = view.locate(field);
         OutlineFontFace face = face(loc);
-        if (face != null) TextFieldOverlay.build(out, field.key(), loc, face, TextControls.value(field), shown(field), caret);
+        if (face == null) return;
+        String text = TextControls.value(field);
+        TextEditing.State st = shown(field);
+        if (secret(field)) {
+            MaskedText marks = MaskedText.of(text);
+            text = marks.text();
+            st = masked(st, marks);
+        }
+        TextFieldOverlay.build(out, field.key(), loc, face, text, st, caret);
     }
 
     /** 重ね描きに出す選択と未確定の文字: 変換の文字は、頁がキャレットを移していても、入る所に出す。 */
@@ -376,6 +394,15 @@ final class FieldEditor implements TargetEditor {
         TextEditing.State out = at == null ? new TextEditing.State(st.caret()) // 入る所が無くなった: 続けて打てば、今のキャレットへ入る
                 : at[0] == st.start() && at[1] == st.end() ? st.detached() : new TextEditing.State(new TextControlSelection(at[0], at[1], false));
         out.updateComposition(c.text(), c.cursor());
+        return out;
+    }
+
+    /** 値の上の状態 {@code st} を、伏せ字の上へ移したもの（未確定の文字も伏せる）。 */
+    private static TextEditing.State masked(TextEditing.State st, MaskedText marks) {
+        TextEditing.State out = new TextEditing.State(new TextControlSelection(marks.shown(st.anchor()), marks.shown(st.caret()), false));
+        if (!st.isComposing()) return out;
+        MaskedText composed = MaskedText.of(st.compositionText);
+        out.updateComposition(composed.text(), composed.shown(st.compositionCursor));
         return out;
     }
 
@@ -395,10 +422,10 @@ final class FieldEditor implements TargetEditor {
     public EditSnapshot snapshot(HtmlNode field, float[] caret) {
         TextEditing.State st = state(field);
         Composition c = composing(field);
-        String value = TextControls.value(field), composed = c == null ? "" : c.text();
+        String value = secret(field) ? null : TextControls.value(field), composed = c == null ? "" : c.text();
         int start = st.start(), end = st.end(), n = EditSnapshot.AROUND;
         return new EditSnapshot(start, end, st.caret() < st.anchor(), composed, c == null ? 0 : c.cursor(), caret,
-                value.substring(Math.max(0, start - n), start), value.substring(end, Math.min(value.length(), end + n)));
+                value == null ? "" : value.substring(Math.max(0, start - n), start), value == null ? "" : value.substring(end, Math.min(value.length(), end + n)));
     }
 
     @Nullable

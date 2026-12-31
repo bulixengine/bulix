@@ -2,7 +2,7 @@ package io.github.bulixengine.common.input;
 
 /**
  * 編集の状態の写し（{@code EditState} と {@link InputFacts} へ渡す）。位置は文字の添字、{@code caret} は画面のキャレットの矩形、{@code textBefore}・
- * {@code textAfter} は選択の前後の、それぞれ {@link #AROUND} 文字まで。
+ * {@code textAfter} は選択の前後の、それぞれ {@link #AROUND} 文字まで（値を伏せる欄では空。BX-410）。
  */
 record EditSnapshot(int selectionStart, int selectionEnd, boolean backward, String composition, int compositionCursor, float[] caret,
                     String textBefore, String textAfter) {

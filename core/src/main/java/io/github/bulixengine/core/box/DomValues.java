@@ -4,6 +4,7 @@ import io.github.bulixengine.core.css.StyleResolver;
 import io.github.bulixengine.core.css.StyleSheet;
 import io.github.bulixengine.core.css.SvgContext;
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.MaskedText;
 import io.github.bulixengine.core.dom.node.NodeType;
 import io.github.bulixengine.core.dom.node.SelectOptions;
 import io.github.bulixengine.core.media.MediaPlayback;
@@ -24,7 +25,8 @@ import java.util.Objects;
  * 変わる（レイアウトの入力の照合には入れないので、レイアウトの入力の箱は前回のまま）。</p>
  *
  * <p>写さない属性: {@code class}・{@code id}・{@code style}（スタイルと箱の鍵の側で読み、描画は読まない。多くの要素が持つので、
- * 写すと要素ごとに表を作ることになる）。</p>
+ * 写すと要素ごとに表を作ることになる）。値を伏せる欄（{@code input type=password}）の {@code value} は、伏せ字にしてから写す: 元の文字は箱より先へ渡らず、
+ * 同じ長さの別の値は同じ箱になる（BX-410）。</p>
  *
  * @param attrs       写した属性（挿入順・変更不可。無ければ空）
  * <p>子孫の中身で決まる値（select の表示の文字・inline の svg の写し）も写す（BX-330 ②: 以前は描画が箱の DOM の節から
@@ -88,9 +90,10 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
                 src -> ViewImages.externalImage(images, src), prev != null ? prev.svg : null) : null;
         // 再生の状態は要素が src ごとに持つ実体（無ければここで作る。論理の側の箱の組み立て。BX-367B）
         MediaPlayback media = n.definition().mediaPlayer() && n instanceof io.github.bulixengine.core.dom.node.HtmlElement el ? el.mediaPlayback() : null;
+        boolean secret = n.definition().secret();
         float fraction = ControlNumbers.fraction(n, n.definition()); // range は、書き換える前の value（刻みの始まり）でも決まる
         if (prev != null && prev.interactive == interactive && Objects.equals(prev.text, text) && prev.svg == svg && prev.media == media
-                && Float.compare(prev.fraction, fraction) == 0 && sameAttrs(prev.attrs, n)) {
+                && Float.compare(prev.fraction, fraction) == 0 && sameAttrs(prev.attrs, n, secret)) {
             return prev;
         }
         int color = n.definition().control() == io.github.bulixengine.core.dom.element.ControlKind.COLOR ? ControlNumbers.color(n) : 0;
@@ -102,7 +105,7 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
             Map<String, String> m = new LinkedHashMap<>(kept * 2);
             for (int i = 0; i < count; i++) {
                 String k = n.attributeName(i);
-                if (!skipped(k)) m.put(k, n.attributeValue(i));
+                if (!skipped(k)) m.put(k, shown(n, i, secret));
             }
             copy = Collections.unmodifiableMap(m);
         }
@@ -110,16 +113,22 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
     }
 
     /** 写した表 {@code copy} が要素 {@code live} の属性（写さない属性を除く）と同じか（確保しない）。 */
-    private static boolean sameAttrs(Map<String, String> copy, HtmlNode live) {
+    private static boolean sameAttrs(Map<String, String> copy, HtmlNode live, boolean secret) {
         int n = 0;
         for (int i = 0, c = live.attributeCount(); i < c; i++) {
             String k = live.attributeName(i);
             if (skipped(k)) continue;
             n++;
-            String v = copy.get(k), lv = live.attributeValue(i);
+            String v = copy.get(k), lv = shown(live, i, secret);
             if (v == null ? lv != null || !copy.containsKey(k) : !v.equals(lv)) return false;
         }
         return n == copy.size();
+    }
+
+    /** 要素 {@code n} の {@code i} 番目の属性の、写す値（{@code secret} なら {@code value} は伏せ字）。 */
+    private static String shown(HtmlNode n, int i, boolean secret) {
+        String v = n.attributeValue(i);
+        return secret && v != null && "value".equals(n.attributeName(i)) ? MaskedText.of(v).text() : v;
     }
 
     private static boolean skipped(String k) {
