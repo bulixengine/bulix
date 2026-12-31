@@ -11,7 +11,7 @@ import io.github.bulixengine.core.l4_paint.scene.MotionFrame;
 import io.github.bulixengine.core.l4_paint.scene.PropertyTrees;
 import io.github.bulixengine.core.l4_paint.scene.SceneLayer;
 import io.github.bulixengine.core.l4_paint.scene.TransformTree;
-import io.github.bulixengine.core.l1_base.scene3d.PanelPart;
+import io.github.bulixengine.core.l1_base.scene3d.PanelFace;
 
 /**
  * 1 枚の窓が映す 3D の板 1 枚の絵: 板の層を根にしたシーンを、板の大きさの CPU の画素へ描く入れ子の描画器（BX-213J。{@link SceneWorlds} が持つ）。主のフレームの
@@ -28,7 +28,7 @@ final class PanelSurface {
     private MotionFrame motion;
     private PanelImage image = PanelImage.EMPTY;
 
-    PanelSurface(long viewport, PanelPart panel, float density, PaintResources resources, SceneRasterizer prior) {
+    PanelSurface(long viewport, PanelFace panel, float density, PaintResources resources, SceneRasterizer prior) {
         this.viewport = viewport;
         this.number = panel.number();
         this.width = panel.width();
@@ -37,7 +37,7 @@ final class PanelSurface {
         raster.retained.enabled = false; // 板の中は層を保たない（範囲だけを描き直す）
     }
 
-    boolean fits(PanelPart panel, float density) {
+    boolean fits(PanelFace panel, float density) {
         return panel.width() == width && panel.height() == height && raster.dpr == density;
     }
 

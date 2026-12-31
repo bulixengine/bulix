@@ -17,6 +17,9 @@ import java.util.Arrays;
  * 帯に 1 行（{@link Ring#band}）。どちらも、画素ごとに計算したのとビットで一致する。</p>
  */
 final class PixelOps {
+    /** 4 つの角の半径が全て 0。 */
+    static final float[] ZERO4 = new float[4];
+
     private PixelOps() {}
 
     /** 行の中で一定の区間（{@link Ring#flat}）を 1 点で済ませる最小の幅と、中心の上に 1 画素ずつ残す列の数の上限（画素）。 */

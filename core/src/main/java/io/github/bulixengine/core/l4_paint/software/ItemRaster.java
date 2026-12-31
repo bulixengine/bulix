@@ -91,7 +91,7 @@ final class ItemRaster {
         final float[] crx = backend.freezeRadii(rx), cry = backend.freezeRadii(ry);
         float sx = pm.width() / w, sy = pm.height() / h;
         backend.paint(res.pose(), x0 - m, y0 - m, x1 + m, y1 + m, clip, opacity, (lx, ly) -> {
-            float cov = (crx == SceneRasterizer.ZERO4 && cry == SceneRasterizer.ZERO4) ? 1f
+            float cov = (crx == PixelOps.ZERO4 && cry == PixelOps.ZERO4) ? 1f
                     : SoftShapes.coverage(SoftShapes.sdRoundRect(lx, ly, x0, y0, x1, y1, crx, cry), scale);
             if (cov <= 0f) return 0;
             float u = (lx - x0) * sx, v = (ly - y0) * sy;
@@ -474,8 +474,8 @@ final class ItemRaster {
                     }
                 }
                 default -> {
-                    ax = SceneRasterizer.ZERO4;
-                    ay = SceneRasterizer.ZERO4;
+                    ax = PixelOps.ZERO4;
+                    ay = PixelOps.ZERO4;
                 }
             }
             backend.fillRoundRect(pose, x0, y0, x1, y1, ax, ay, argb, clip, opacity);

@@ -280,7 +280,7 @@ public final class SceneLayer {
      */
     public float[] contentBounds() {
         float[] b = {boundsMinX, boundsMinY, boundsMaxX, boundsMaxY};
-        if (group.transform != null) LayerMaker.contentInto(b, null, ops, x, y, w, h, flags, runsFromSelf(), clipsDescendants(), children, group.effects);
+        if (group.transform != null) LayerMeasures.contentInto(b, null, ops, x, y, w, h, flags, runsFromSelf(), clipsDescendants(), children, group.effects);
         return b;
     }
 

@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.port;
 
-import io.github.bulixengine.core.l1_base.scene3d.PanelPart;
+import io.github.bulixengine.core.l1_base.scene3d.PanelFace;
 
 /** 3D の板に貼る文書の絵を、3D を描く側が引く口。1 枚の窓を描く間だけ使う。 */
 @FunctionalInterface
@@ -9,5 +9,5 @@ public interface PanelPixels {
     PanelPixels NONE = panel -> PanelImage.EMPTY;
 
     /** 板 {@code panel} の今の絵（まだ無ければ {@link PanelImage#EMPTY}）。 */
-    PanelImage image(PanelPart panel);
+    PanelImage image(PanelFace panel);
 }

@@ -60,7 +60,7 @@ final class LayerMaker {
         // 原点でない層の子は原点の節からの位置に並ぶので、自分の位置を引いて自分からの座標にする（断片と同じ）
         boolean clips = (flags & SceneLayer.FLAG_CLIPS_X) != 0 && (flags & SceneLayer.FLAG_CLIPS_Y) != 0
                 && (p.propagatedLayers() & SceneLayer.LAYER_HOIST) == 0 && src.routes == null;
-        contentInto(bounds, cursor, ops, x, y, w, h, flags, runsFromSelf, clips, children, p.effects());
+        LayerMeasures.contentInto(bounds, cursor, ops, x, y, w, h, flags, runsFromSelf, clips, children, p.effects());
         // 静的な変形は、変形の前と後の範囲の和を包含矩形にする（BX-236。以前は変形を持つ層をカリングから外していた。変形を描かない箱でも外さない）
         if (p.transform() != null) unionTransformed(bounds, p.transform(), w, h);
         return new SceneLayer(x, y, w, h, ops, children, group, src, p.kind(), flags, p.propagatedLayers(), style.typed().inheritedPaint.color, bounds,
@@ -78,7 +78,7 @@ final class LayerMaker {
     }
 
     private LayerGroup.Motion motion(BoxPaint box, DrawOps ops) {
-        int ms = ownMotionMs(ops, cursor);
+        int ms = LayerMeasures.ownMotionMs(ops, cursor);
         AnimationSpec anchor = null;
         if (ms != 0) {
             cursor.reset(ops);
@@ -112,50 +112,6 @@ final class LayerMaker {
         if (ops.count() != 1) return ops.count();
         cursor.reset(ops);
         return cursor.next() && cursor.type() == ElementType.TEXT ? 2 : 1;
-    }
-
-    /** 自分の変形の前の包含矩形（{@link SceneLayer#contentBounds}）を {@code b} へ書く。{@code clips} は子孫を全て枠の中に描くか。 */
-    static void contentInto(float[] b, DrawOps.Cursor cursor, DrawOps ops, float x, float y, float w, float h, int flags, boolean runsFromSelf, boolean clips,
-                            SceneChildren children, LayerEffects effects) {
-        b[0] = 0f; b[1] = 0f; b[2] = Math.max(0f, w); b[3] = Math.max(0f, h);
-        ops.inkInto(cursor, b, runsFromSelf ? 0f : -x, runsFromSelf ? 0f : -y);
-        if (!clips && children.chunks.length > 0) {
-            boolean origin = (flags & SceneLayer.FLAG_IS_ORIGIN) != 0;
-            float fx = origin ? 0f : -x, fy = origin ? 0f : -y;
-            for (int k = 0; k < children.chunks.length; k++) {
-                SceneChunk c = children.chunks[k];
-                if (c.layers.length == 0) continue;
-                float cx = children.chunkX[k] + fx, cy = children.chunkY[k] + fy;
-                if (cx + c.minX < b[0]) b[0] = cx + c.minX;
-                if (cy + c.minY < b[1]) b[1] = cy + c.minY;
-                if (cx + c.maxX > b[2]) b[2] = cx + c.maxX;
-                if (cy + c.maxY > b[3]) b[3] = cy + c.maxY;
-            }
-        }
-        float reach = effects != null ? effects.filterReach() : 0f;
-        b[0] -= reach;
-        b[1] -= reach;
-        b[2] += reach;
-        b[3] += reach;
-    }
-
-    /**
-     * 命令 {@code ops} の補間が描き続けさせる長さ（{@link SceneLayer#motionMs}。キーフレームは遅れ＋長さ×回数、遷移は長さに、それぞれ 50 ms を足す。
-     * 無限に続けば {@link SceneLayer#MOTION_FOREVER}）。
-     */
-    static int ownMotionMs(DrawOps ops, DrawOps.Cursor c) {
-        if (ops == null || ops.isEmpty()) return 0;
-        if (c == null) c = new DrawOps.Cursor();
-        long ext = 0;
-        for (c.reset(ops); c.nextEntry(); ) { // 箱の変形・不透明度の補間は錨の記録が持つ
-            AnimationSpec spec = c.animDef();
-            if (spec != null && spec.durationMs() > 0 && !spec.frames().isEmpty()) {
-                if (spec.infinite()) return SceneLayer.MOTION_FOREVER;
-                ext = Math.max(ext, spec.delayMs() + (long) Math.ceil(spec.durationMs() * spec.iterationCount()) + 50);
-            }
-            if (c.transitionDuration() > 0) ext = Math.max(ext, c.transitionDuration() + 50L);
-        }
-        return (int) Math.min(ext, SceneLayer.MOTION_FOREVER - 1L);
     }
 
     /**

@@ -158,15 +158,6 @@ final class SceneNodes {
         return at == null ? -1 : at;
     }
 
-    /** 子の並びの項目 {@code item}（下書き・層・組んでいないチャンクの箱）の文書の順の番号（生成した箱・番号の無い項目は -1）。 */
-    static int rankOf(Object item, Map<Object, Integer> order) {
-        BoxNode box = item instanceof SceneInlineBuilder.Draft d ? d.box : item instanceof SceneLayer l ? l.source().box : (BoxNode) item;
-        if (box == null || box.generated()) return -1;
-        Integer at = order.get(box);
-        if (at == null && item instanceof SceneLayer l && l.source().frag != null) at = order.get(l.source().frag.box);
-        return at == null ? -1 : at;
-    }
-
     /**
      * 流れの直接の子の最新の箱 {@code lb} のチャンクを、スクロールの窓の外でも組むか（BX-271）: sticky（包含ブロックの中ならどこへでも貼り付く）・
      * {@code <legend>}（スクロールする fieldset でも枠に描く）か、

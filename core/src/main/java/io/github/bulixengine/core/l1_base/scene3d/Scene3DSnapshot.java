@@ -53,7 +53,7 @@ public final class Scene3DSnapshot {
     public int panelNode(int k) { return panels[k]; }
 
     /** ノード {@code i} の板（文書の部分木を貼った板でなければ null）。 */
-    public PanelPart panel(int i) {
+    public PanelFace panel(int i) {
         Texture3D map = material(i).baseColorMap();
         return map == null ? null : map.panel();
     }

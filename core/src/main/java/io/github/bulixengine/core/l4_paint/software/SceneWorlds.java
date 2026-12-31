@@ -6,7 +6,7 @@ import io.github.bulixengine.core.l4_paint.port.PanelPixels;
 import io.github.bulixengine.core.l4_paint.resource.PaintResources;
 import io.github.bulixengine.core.l4_paint.scene.SceneLayer;
 import io.github.bulixengine.core.l1_base.scene3d.CameraSpec;
-import io.github.bulixengine.core.l1_base.scene3d.PanelPart;
+import io.github.bulixengine.core.l1_base.scene3d.PanelFace;
 import io.github.bulixengine.core.l1_base.scene3d.PanelProjection;
 import io.github.bulixengine.core.l1_base.scene3d.Scene3DSnapshot;
 import io.github.bulixengine.core.l1_base.scene3d.ViewportSnapshot;
@@ -61,7 +61,7 @@ final class SceneWorlds implements PanelPixels {
             if (!camera.intersectsAabb(world.bound(i, 0), world.bound(i, 1), world.bound(i, 2), world.bound(i, 3), world.bound(i, 4), world.bound(i, 5))) {
                 continue;
             }
-            PanelPart panel = world.panel(i);
+            PanelFace panel = world.panel(i);
             SceneLayer layer = layerOf(panel.number());
             if (layer == null) continue;
             float density = density(new PanelProjection(world, i, camera, w, h).density(), panel.width(), panel.height());
@@ -78,7 +78,7 @@ final class SceneWorlds implements PanelPixels {
         return d;
     }
 
-    private PanelSurface surface(PanelPart panel, float density) {
+    private PanelSurface surface(PanelFace panel, float density) {
         for (int i = 0; i < surfaces.size(); i++) {
             PanelSurface s = surfaces.get(i);
             if (s.number != panel.number() || s.viewport != drawing) continue;
@@ -92,7 +92,7 @@ final class SceneWorlds implements PanelPixels {
     }
 
     @Override
-    public PanelImage image(PanelPart panel) {
+    public PanelImage image(PanelFace panel) {
         for (PanelSurface s : surfaces) if (s.number == panel.number() && s.viewport == drawing) return s.image();
         return PanelImage.EMPTY;
     }

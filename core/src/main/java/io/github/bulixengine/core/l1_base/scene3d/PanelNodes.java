@@ -84,7 +84,7 @@ public final class PanelNodes {
         world.arena().setPart(e.node, panel);
         world.materials().replace(e.material, look(e.material, panel));
         boolean shown = panel.width() > 0;
-        if (shown) world.geometry().replace(e.mesh, panel.shape());
+        if (shown) world.geometry().replace(e.mesh, MeshShapes.panel(panel.width() / panel.pixelsPerUnit(), panel.height() / panel.pixelsPerUnit()));
         world.arena().setMesh(e.node, shown ? e.mesh : -1);
     }
 

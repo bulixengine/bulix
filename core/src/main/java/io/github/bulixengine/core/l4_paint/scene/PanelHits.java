@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l4_paint.scene;
 
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l1_base.scene3d.CameraSpec;
-import io.github.bulixengine.core.l1_base.scene3d.PanelPart;
+import io.github.bulixengine.core.l1_base.scene3d.PanelFace;
 import io.github.bulixengine.core.l1_base.scene3d.PanelProjection;
 import io.github.bulixengine.core.l1_base.scene3d.Raycaster3D;
 import io.github.bulixengine.core.l1_base.scene3d.Scene3DSnapshot;
@@ -37,7 +37,7 @@ public final class PanelHits {
     }
 
     /** 点の下の板 1 枚: 板の中の点と、視点からの距離。 */
-    private record Under(PanelPart panel, double x, double y, float t) { }
+    private record Under(PanelFace panel, double x, double y, float t) { }
 
     /**
      * 窓の層 {@code l}（位置 {@code (lx, ly)}）の点 {@code (px, py)} の、板の中の当たり（無ければ null）。ホイールの的を集める問いでは、的を

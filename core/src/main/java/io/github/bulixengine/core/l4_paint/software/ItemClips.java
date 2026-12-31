@@ -333,7 +333,7 @@ final class ItemClips {
         // 以前の組み立ての積み直しと同じ式（絶対座標に直してから原点を引く。浮動小数の丸めも同じ）
         float x0 = (r[0] + bx) - rx, y0 = (r[1] + by) - ry, x1 = (r[2] + bx) - rx, y1 = (r[3] + by) - ry;
         float[] prx = p.radiiXView(), pry = p.radiiYView();
-        addPart(parts, x0, y0, x1, y1, p.owner(), prx != null ? prx : SceneRasterizer.ZERO4, pry != null ? pry : SceneRasterizer.ZERO4, r);
+        addPart(parts, x0, y0, x1, y1, p.owner(), prx != null ? prx : PixelOps.ZERO4, pry != null ? pry : PixelOps.ZERO4, r);
     }
 
     private void noteOwner(long key, Resolved owner) {
@@ -379,8 +379,8 @@ final class ItemClips {
         if (inv == null) return;
         float[] rx, ry;
         if (rect.length <= 4) {
-            rx = SceneRasterizer.ZERO4;
-            ry = SceneRasterizer.ZERO4;
+            rx = PixelOps.ZERO4;
+            ry = PixelOps.ZERO4;
         } else if (preRx != null && preRy != null) {
             rx = preRx;
             ry = preRy;

@@ -16,7 +16,7 @@ public final class SceneAnimations {
         if (scene == null) return nowMs;
         SceneLayer root = scene.root;
         // 根の命令は宣言の印によらず読む（以前のたどりと同じ。子は宣言のある層だけが長さを持つ）
-        int ms = Math.max(root.motionMs(), root.declaresMotion() ? 0 : LayerMaker.ownMotionMs(root.ops(), null));
+        int ms = Math.max(root.motionMs(), root.declaresMotion() ? 0 : LayerMeasures.ownMotionMs(root.ops(), null));
         if (ms == SceneLayer.MOTION_FOREVER) return Double.POSITIVE_INFINITY;
         return nowMs + ms;
     }

@@ -31,7 +31,7 @@ final class Ring {
 
     private boolean outer, hole, outerRound, holeRound;
     private float ox0, oy0, ox1, oy1, hx0, hy0, hx1, hy1;
-    private float[] orx = SceneRasterizer.ZERO4, ory = SceneRasterizer.ZERO4, hrx = SceneRasterizer.ZERO4, hry = SceneRasterizer.ZERO4;
+    private float[] orx = PixelOps.ZERO4, ory = PixelOps.ZERO4, hrx = PixelOps.ZERO4, hry = PixelOps.ZERO4;
     /** 縁の余白と、穴の縁が届く範囲（外接矩形を広げる量。円と直角の角だけなら {@code e}）。 */
     private float e, holeReach;
     /** 単色の塗り（事前乗算。0 は塗らない）。{@link #colors} があればそちら。 */

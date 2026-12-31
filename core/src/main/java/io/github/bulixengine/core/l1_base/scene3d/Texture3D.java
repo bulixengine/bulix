@@ -16,14 +16,14 @@ public final class Texture3D {
     private final boolean nearest;
     /** 事前乗算の画素か（{@link #premultiplied}）と、画素を描画器が引く板（{@link #ofPanel}。ふつうの画像は null）。 */
     private final boolean premultiplied;
-    private final PanelPart panel;
+    private final PanelFace panel;
 
     public Texture3D(int width, int height, int[] argb) {
         this(new TexelGrid[] {new TexelGrid(width, height, Arrays.copyOf(checked(width, height, argb), width * height))}, null, false, false, null);
     }
 
     /** {@code slot} が null なら、新しい画像（持ち場を作る）。 */
-    private Texture3D(TexelGrid[] levels, TextureSlot slot, boolean nearest, boolean premultiplied, PanelPart panel) {
+    private Texture3D(TexelGrid[] levels, TextureSlot slot, boolean nearest, boolean premultiplied, PanelFace panel) {
         this.levels = levels;
         this.nearest = nearest;
         this.premultiplied = premultiplied;
@@ -32,13 +32,13 @@ public final class Texture3D {
     }
 
     /** 画素を持たず、描画器が文書の部分木 {@code panel} の今の絵を引く画像（{@link PanelNodes}）。 */
-    static Texture3D ofPanel(PanelPart panel) { return new Texture3D(new TexelGrid[] {new TexelGrid(1, 1, new int[1])}, null, false, false, panel); }
+    static Texture3D ofPanel(PanelFace panel) { return new Texture3D(new TexelGrid[] {new TexelGrid(1, 1, new int[1])}, null, false, false, panel); }
 
     /** この画像の持ち場（版が替わっても同じ実体）。 */
     public TextureSlot slot() { return slot; }
 
     /** 画素を描画器が引く板（ふつうの画像は null）。 */
-    public PanelPart panel() { return panel; }
+    public PanelFace panel() { return panel; }
 
     /**
      * 描画器が描いた事前乗算の画素 {@code argb} を写さずに読む画像（中身は持ち主が書き換える。1 回の描画の間だけ使う）。計算の値の事前乗算の色で

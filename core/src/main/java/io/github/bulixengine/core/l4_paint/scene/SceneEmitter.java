@@ -64,7 +64,7 @@ public final class SceneEmitter {
     private boolean viewportScrollbars = true;
     private int prevVw = -1, prevVh = -1;
     /** 組んでいないチャンクを読み手が組む文脈（命令の口とビューポートが同じなら前の値）。 */
-    private UnbuiltSource unbuiltSource;
+    private Unbuilt unbuiltSource;
 
     // ---- 1 回の構築の間だけ使う作業領域 ----
     private final LatestBoxes latestBoxes = new LatestBoxes();
@@ -154,7 +154,7 @@ public final class SceneEmitter {
     }
 
     /**
-     * 組んでいないチャンク {@code c} の層を、入力（断片の並びと子ごとの最新の箱）から窓を掛けずに組む（読み手のため。{@link UnbuiltSource#build} が
+     * 組んでいないチャンク {@code c} の層を、入力（断片の並びと子ごとの最新の箱）から窓を掛けずに組む（読み手のため。{@link Unbuilt#build} が
      * 新しく作った組み立て器で呼ぶ）。
      */
     SceneLayer[] materialize(SceneChunk c, int viewportW, int viewportH) {
@@ -177,9 +177,27 @@ public final class SceneEmitter {
         }
     }
 
+    /**
+     * {@link UnbuiltSource} の実体: 1 つのシーンを組んだ値（書体の会話・命令の口・ビューポート）の写し。組むたびに新しい組み立て器を作るので、
+     * シーンを組む側の作業領域を共有しない。
+     */
+    private record Unbuilt(LayoutSession session, OpsSource ops, int vw, int vh) implements UnbuiltSource {
+        /** 同じ文脈（命令の口とビューポート）か。組み立て器は同じなら前の値を渡す。 */
+        boolean same(OpsSource o, int w, int h) {
+            return ops == o && vw == w && vh == h;
+        }
+
+        @Override
+        public SceneLayer[] build(SceneChunk c, boolean withOps) {
+            SceneEmitter e = new SceneEmitter(session);
+            if (withOps && ops != null) e.opsSource(ops);
+            return e.materialize(c, vw, vh);
+        }
+    }
+
     private UnbuiltSource unbuiltSource() {
         if (unbuiltSource == null || !unbuiltSource.same(layers.source(), vw, vh)) {
-            unbuiltSource = new UnbuiltSource(session, layers.source(), vw, vh);
+            unbuiltSource = new Unbuilt(session, layers.source(), vw, vh);
         }
         return unbuiltSource;
     }

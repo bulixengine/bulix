@@ -151,16 +151,16 @@ final class OofOrder {
 
     /** 元の項目 g の番号（g の昇順に 1 度ずつ、必要な所までだけ読む）。 */
     private int rankAt(int g) {
-        if (!walksChunks) return SceneNodes.rankOf(((SceneInlineBuilder.Child) walked.get(g)).item(), order);
+        if (!walksChunks) return rankOf(((SceneInlineBuilder.Child) walked.get(g)).item(), order);
         SceneChunk c = ((SceneEmitter.ChunkEntry) walked.get(walkChunk)).chunk();
         while (walkAt >= items(c)) {
             walkAt = 0;
             c = ((SceneEmitter.ChunkEntry) walked.get(++walkChunk)).chunk();
         }
         int i = walkAt++;
-        if (!c.isUnbuilt()) return SceneNodes.rankOf(c.layers[i], order);
+        if (!c.isUnbuilt()) return rankOf(c.layers[i], order);
         for (BoxNode b : c.latest) {
-            int r = SceneNodes.rankOf(b, order);
+            int r = rankOf(b, order);
             if (r >= 0) return r;
         }
         return -1;
@@ -205,7 +205,7 @@ final class OofOrder {
                 if (ti >= tn || p[tl + ti] != k) continue; // 末尾でない隙間に置いた
                 ti++;
             }
-            int r = ordered ? p[k] : SceneNodes.rankOf(layers[k], order);
+            int r = ordered ? p[k] : rankOf(layers[k], order);
             int i = s;
             if (ordered && s > q && r < max) {
                 if (ascending) {
@@ -232,5 +232,14 @@ final class OofOrder {
         }
         for (int i = q; i < n; i++) p[gp + i] = base;
         cost.visited(visits);
+    }
+
+    /** 子の並びの項目 {@code item}（下書き・層・組んでいないチャンクの箱）の文書の順の番号（生成した箱・番号の無い項目は -1）。 */
+    static int rankOf(Object item, Map<Object, Integer> order) {
+        BoxNode box = item instanceof SceneInlineBuilder.Draft d ? d.box : item instanceof SceneLayer l ? l.source().box : (BoxNode) item;
+        if (box == null || box.generated()) return -1;
+        Integer at = order.get(box);
+        if (at == null && item instanceof SceneLayer l && l.source().frag != null) at = order.get(l.source().frag.box);
+        return at == null ? -1 : at;
     }
 }

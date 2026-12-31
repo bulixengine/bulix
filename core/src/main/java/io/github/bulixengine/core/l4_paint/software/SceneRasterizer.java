@@ -690,15 +690,13 @@ public final class SceneRasterizer {
         }, Ring.fill(x0, y0, x1, y1, crx, cry, scale, pm));
     }
 
-    static final float[] ZERO4 = new float[4];
-
     static float[] freezeRadii(float[] a) {
-        if (a == ZERO4 || (a[0] == 0f && a[1] == 0f && a[2] == 0f && a[3] == 0f)) return ZERO4;
+        if (a == PixelOps.ZERO4 || (a[0] == 0f && a[1] == 0f && a[2] == 0f && a[3] == 0f)) return PixelOps.ZERO4;
         return a.clone();
     }
 
     void fillRect(Matrix2D pose, float x0, float y0, float x1, float y1, int argb, Clip clip, float opacity) {
-        fillRoundRect(pose, x0, y0, x1, y1, ZERO4, ZERO4, argb, clip, opacity);
+        fillRoundRect(pose, x0, y0, x1, y1, PixelOps.ZERO4, PixelOps.ZERO4, argb, clip, opacity);
     }
 
     /** グラデーション {@code g}（座標を {@code (gdx, gdy)} ずらして読む。描く項目の基準のずれ）で角丸矩形を塗る。 */

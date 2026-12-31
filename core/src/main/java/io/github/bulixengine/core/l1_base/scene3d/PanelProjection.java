@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.l1_base.scene3d;
 
 /**
- * 文書の部分木を貼った板（{@link PanelPart}）の面の、文書の座標（板の左上から右下へ、CSS px）と描く範囲の座標（左上から右下へ）の対応。
+ * 文書の部分木を貼った板（{@link PanelFace}）の面の、文書の座標（板の左上から右下へ、CSS px）と描く範囲の座標（左上から右下へ）の対応。
  * 平面から平面への射影なので 3×3 の行列 1 つで往復できる。画面の点 → 板の点は当たり判定と入力、板の点 → 画面の点は IME の候補の位置と
  * 選択の一覧、{@link #density} は板の絵の解像度に使う。不変。
  */
 public final class PanelProjection {
     /** 板の点 {@code (x, y, 1)} → 画面の {@code (x·w, y·w, w)}（行優先）と、その逆。 */
     private final double[] forward = new double[9], back = new double[9];
-    private final PanelPart panel;
+    private final PanelFace panel;
     private final Scene3DSnapshot world;
     private final int node;
     private final boolean flat;
@@ -56,7 +56,7 @@ public final class PanelProjection {
         return true;
     }
 
-    public PanelPart panel() { return panel; }
+    public PanelFace panel() { return panel; }
 
     /** 板の点 {@code (x, y)} の画面の位置を {@code out} へ。視点の後ろなら偽。 */
     public boolean toScreen(double x, double y, double[] out) {
