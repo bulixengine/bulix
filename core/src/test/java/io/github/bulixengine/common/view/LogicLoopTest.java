@@ -1,5 +1,6 @@
 package io.github.bulixengine.common.view;
 
+import io.github.bulixengine.api.ThreadWaits;
 import io.github.bulixengine.core.dom.node.UserErrors;
 import org.junit.jupiter.api.Test;
 
@@ -85,6 +86,97 @@ class LogicLoopTest {
             loop.close(1000);
         }
     }
+    /** 答えを読んでいるスレッドは、その間に入った仕事を引き受けない: 入れたスレッドが、読み終わるのを待って、自分で動かしてから戻る（不具合 73）。 */
+    @Test
+    void workPostedWhileAnotherThreadReadsAnAnswerRunsOnThePostingThread() throws Exception {
+        LogicLoop loop = new LogicLoop(LogicLoop.CALLER);
+        CountDownLatch reading = new CountDownLatch(1), go = new CountDownLatch(1);
+        CompletableFuture<String> answer = CompletableFuture.supplyAsync(() -> loop.read(() -> {
+            reading.countDown();
+            ThreadWaits.awaitUninterruptibly(go);
+            return "logic";
+        }, () -> "published"));
+        assertTrue(reading.await(10, TimeUnit.SECONDS));
+        AtomicReference<Thread> ran = new AtomicReference<>();
+        CompletableFuture<Boolean> interruptKept = new CompletableFuture<>();
+        Thread poster = new Thread(() -> {
+            loop.post(() -> ran.set(Thread.currentThread()));
+            interruptKept.complete(Thread.currentThread().isInterrupted() && ran.get() == Thread.currentThread());
+        });
+        poster.start();
+        ThreadWaits.waitUntilParked(poster);
+        poster.interrupt(); // 割り込まれても、仕事を残して戻らない
+        ThreadWaits.waitUntilParked(poster);
+        assertEquals("published", loop.read(() -> "logic", () -> "published"), "仕事が待つ間は、次の問いが割り込まない");
+        assertEquals(null, ran.get());
+        go.countDown();
+        assertEquals("logic", answer.get(10, TimeUnit.SECONDS));
+        assertTrue(interruptKept.get(10, TimeUnit.SECONDS), "入れたスレッドで動き、割り込みの印は残る");
+        assertFalse(loop.busy());
+    }
+
+    /** 答えを読む途中で自分が入れた仕事は、読み終えた後に、そのスレッドが動かす（自分を待って止まらない）。 */
+    @Test
+    void workPostedFromInsideAnAnswerRunsAfterIt() {
+        LogicLoop loop = new LogicLoop(LogicLoop.CALLER);
+        List<String> seen = new ArrayList<>();
+        assertEquals(7, loop.read(() -> {
+            loop.post(() -> seen.add("posted"));
+            seen.add("read");
+            return 7;
+        }, () -> -1));
+        assertEquals(List.of("read", "posted"), seen);
+        assertFalse(loop.busy());
+    }
+
+    /** 置いた知らせは論理の側を動かさず、次の仕事の前に、置いた順に 1 度だけ読まれる。同じ種類は最後のものだけが効く。 */
+    @Test
+    void noticesWaitForTheNextWorkAndOnlyTheLastOfAKindCounts() {
+        List<Throwable> reported = new ArrayList<>();
+        LogicLoop loop = new LogicLoop(LogicLoop.CALLER, UserErrors.to(r -> reported.add(r.error())));
+        List<String> seen = new ArrayList<>();
+        IllegalStateException boom = new IllegalStateException("boom");
+        assertTrue(loop.leave("size", () -> seen.add("size 1")));
+        assertTrue(loop.leave("redraw", () -> { throw boom; }));
+        assertTrue(loop.leave("size", () -> seen.add("size 2")));
+        assertTrue(loop.noticed());
+        assertEquals(1, loop.read(() -> 1, () -> 0), "読むだけの問いは、知らせを読まない");
+        assertEquals(List.of(), seen);
+        assertEquals(0, loop.pendingWork(), "仕事には数えない");
+        loop.post(() -> {
+            seen.add("work");
+            assertFalse(loop.leave("late", () -> seen.add("late")), "論理の側の仕事の中からは、今の仕事の後に動く");
+            loop.post(() -> seen.add("next"));
+        });
+        assertEquals(List.of("size 2", "work", "late", "next"), seen);
+        assertEquals(List.of(boom), reported, "知らせの失敗は、関わらない仕事を止めない");
+        assertFalse(loop.noticed());
+        loop.leave("size", () -> seen.add("size 3"));
+        assertEquals(3, loop.answer(() -> seen.size() - 2, () -> -1), "答えを返す入力も、先に知らせを読む");
+    }
+
+    /** ワーカーでは、知らせも入れた順に動く（手動の時計のビューの答えが、スレッドの速さに依らない）。 */
+    @Test
+    void onAWorkerNoticesKeepTheirPlaceInTheQueue() throws Exception {
+        LogicLoop loop = LogicLoop.worker("logic-loop-test");
+        try {
+            CountDownLatch gate = new CountDownLatch(1);
+            List<String> seen = java.util.Collections.synchronizedList(new ArrayList<>());
+            loop.post(() -> ThreadWaits.awaitUninterruptibly(gate));
+            loop.post(() -> seen.add("before"));
+            assertFalse(loop.leave("size", () -> seen.add("size 1")));
+            loop.post(() -> seen.add("between"));
+            assertFalse(loop.leave("size", () -> seen.add("size 2")));
+            CompletableFuture<Void> done = new CompletableFuture<>();
+            loop.post(() -> done.complete(null));
+            gate.countDown();
+            done.get(10, TimeUnit.SECONDS);
+            assertEquals(List.of("before", "size 1", "between", "size 2"), seen);
+        } finally {
+            loop.close(1000);
+        }
+    }
+
     /** 片付け終えてから印を下ろすまでの間に入った仕事は、ワーカーが自分で続きを片付ける。その失敗も報告する（前はワーカーのスレッドへ投げ、誰にも届かなかった）。 */
     @Test
     void aFailureInWorkThatArrivesAtTheEndOfADrainIsReported() throws Exception {

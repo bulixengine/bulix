@@ -32,6 +32,9 @@ import org.jetbrains.annotations.Nullable;
  *   <li><b>描画の側だけ</b>（論理の側から呼ぶと {@link IllegalStateException}）: {@link #frame}・{@link #render}・{@link #pixels}・
  *       {@link #writePng}・{@link #texture}・{@link #resize}。</li>
  * </ul>
+ * <p>呼び手方式では、仕事を入れたスレッドがその仕事を動かす。描画の側だけの口と、値を読むだけの口（{@link #untilNextFrameMs}・{@link #input} の読み口）は、
+ * ほかのスレッドが {@link #post} で入れた仕事を引き受けない（M6f-16）。例外は 2 つ: 論理の側の 1 フレームも動かす {@link #frame} と、待っていた画像が
+ * 届いて組み直す描画（{@link #pixels}・{@link #writePng}・{@link Builder#manualTime} のビューの描画）。</p>
  *
  * <p><b>フレーム（M6f-4）</b>: {@link #frame} は論理の側の 1 フレーム（{@link #stepLogic}）と、確定したフレームを描くこと（{@link #render}）を
  * 続けて行う簡易の入口。論理と描画を別々に駆動するホストは、論理の側で {@link #stepLogic} を呼んで不変のフレームを確定し、描画の側で
@@ -69,7 +72,8 @@ public interface View extends AutoCloseable {
      * <p>完了した時には、その仕事が変えた入力の状態（{@link #input} の読み口）と、次にフレームが要る時（{@link #untilNextFrameMs}）が、
      * 結果を受け取ったスレッドから見える。</p>
      *
-     * <p>呼び手方式で論理の側の外から呼べば、呼び手がそのまま動かしてから戻る。どちらの方式でも、論理の側の仕事の中から呼んだときは、今の仕事が
+     * <p>呼び手方式で論理の側の外から呼べば、呼び手がそのまま動かしてから戻る。ただし、ほかのスレッドが論理の側を動かしている間に呼べば、動かしている
+     * スレッドが続けて動かし、呼び手は待たずに戻る（戻った時にはまだ完了していないことがある）。どちらの方式でも、論理の側の仕事の中から呼んだときは、今の仕事が
      * 終わった後に動く（戻った時にはまだ完了していない）。だから論理の側の仕事の中で戻り値を待たない（{@code join()}・{@code get()} は
      * 自分が終わるのを待って止まる）。後に続けるなら {@code thenRun} などでつなぐ。</p>
      */
@@ -91,7 +95,7 @@ public interface View extends AutoCloseable {
     int height();
 
     /**
-     * 大きさを変える（次の {@link #frame} で再レイアウトされる）。描画先は次に描くときに作り直すので（それまで {@link #texture} は空）、組み直す前に
+     * 大きさを変える（{@link #width}・{@link #height} はすぐ変わり、論理の側が次に動く初めに受け取って、次の {@link #frame} で再レイアウトされる）。描画先は次に描くときに作り直すので（それまで {@link #texture} は空）、組み直す前に
      * {@link #render} を呼べば、前に確定したフレームを新しい描画先へ描く。
      */
     void resize(int width, int height);

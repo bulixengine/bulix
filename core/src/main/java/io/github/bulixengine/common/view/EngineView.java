@@ -520,32 +520,30 @@ public final class EngineView implements AutoCloseable, ViewNodes {
      */
     public BoxLayoutQuery.Frame queryFrame() {
         LogicLoop l = logic;
-        return l == null ? settledFrame() : l.read(this::settledFrame, this::committedQueryFrame);
+        return l == null ? settledFrame(null) : l.read(() -> settledFrame(null), this::committedQueryFrame);
     }
 
     /**
      * 節 {@code scope} の中身だけを問う {@link #queryFrame()}（M6a-9。編集の状態・キャレット）: 組むのは、{@code scope} の部分木か祖先に、まだ組んで
      * いない変更があるときだけ。文書のほかの所の変更では、今のシーンから答える。論理のスレッドの上からだけ呼ぶ。
      */
-    public BoxLayoutQuery.Frame queryFrame(HtmlNode scope) {
-        return settledFrame(live.interaction.changeLedger().pendingAround(scope, ChangeKind.SCROLL));
-    }
+    public BoxLayoutQuery.Frame queryFrame(HtmlNode scope) { return settledFrame(scope); }
 
     /** 直近に組んだ箱の木の、節 {@code node} の箱（無ければ null）。{@link #queryFrame} の後なら今の DOM の箱。 */
     @Nullable
     public BoxNode boxOf(HtmlNode node) { return live.v3.boxOf(node); }
 
-    /** 論理のスレッドの問いの面: 台帳・予約に組んでいない変更があれば、先に組む（フレームの段の中の問いは組み立ての途中なので組まない）。 */
-    private BoxLayoutQuery.Frame settledFrame() {
-        LiveDocument d = live;
-        return settledFrame(d.root() != null && changedForQuery(d));
-    }
-
-    /** 論理のスレッドの問いの面。{@code changed} なら先に組む。 */
-    private BoxLayoutQuery.Frame settledFrame(boolean changed) {
+    /**
+     * 論理のスレッドの問いの面: 台帳・予約に組んでいない変更（{@code scope} があれば、その部分木か祖先の変更）があれば、先に組む（フレームの段の中の
+     * 問いは組み立ての途中なので組まない）。ホストの描く側が置いた知らせ（大きさ・届いた画像・書体。{@link LogicLoop#leave}）は、その前に読む。
+     */
+    private BoxLayoutQuery.Frame settledFrame(@Nullable HtmlNode scope) {
+        boolean building = framing || answering;
+        if (!building && logic != null) logic.takeNotices();
         LiveDocument d = live;
         if (d.root() == null) return null;
-        if (!framing && !answering && d.v3.hasScene() && changed) {
+        if (!building && d.v3.hasScene()
+                && (scope == null ? changedForQuery(d) : d.interaction.changeLedger().pendingAround(scope, ChangeKind.SCROLL))) {
             answering = true;
             try {
                 buildPending();
@@ -650,6 +648,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
 
     /** 描画キューから呼ばれる、このビュー 1 回分の無効化処理。 */
     public void flushInvalidation() {
+        if (logic != null && !framing && !answering) logic.takeNotices(); // ホストの描く側が置いた知らせ（LogicLoop#leave）
         LiveDocument d = live;
         if (d.root() == null) return;
         HtmlDocument dom = d.dom();

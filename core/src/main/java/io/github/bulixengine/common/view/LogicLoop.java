@@ -4,6 +4,9 @@ import io.github.bulixengine.core.EngineContext;
 import io.github.bulixengine.core.dom.node.UserErrors;
 import io.github.bulixengine.core.kernel.Clock;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -11,9 +14,9 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -33,6 +36,11 @@ import java.util.function.Supplier;
  * （{@link #postFrame}）を数えず、答えだけを読む口（{@link #read}）は仕事を入れない。仕事を片付け終えるたびに（どちらの実行器でも）
  * {@link #afterDrain} の口を呼び、ホストはそこで「まだ組むものがあるか」と次の期限を公開する。キューの長さ・待ち時間・処理時間は
  * {@link #stats} で読む。</p>
+ *
+ * <p><b>描く側は、ほかのスレッドの仕事を引き受けない（M6f-16）</b>: 呼び手のスレッドで回すとき、列に仕事を入れたスレッドは、その時に列にある全部を
+ * 片付ける。だから描く側は仕事を入れず、知らせを置くだけにする（{@link #leave}。論理の側が、次に動く初めに読む: {@link #takeNotices}）。答えを読む
+ * 間（{@link #read}）に入った仕事は、入れたスレッドが、読み終わるのを待って自分で動かす。仕事を入れる 2 つのスレッドが重なったときだけ、先に動かして
+ * いる側が後の分も動かす。</p>
  */
 public final class LogicLoop {
     /** 呼び手のスレッドで仕事を動かす実行器（テスト・埋め込み。入れた呼び手が論理のスレッドになる）。 */
@@ -61,8 +69,15 @@ public final class LogicLoop {
     private final AtomicLong maxWaitNs = new AtomicLong();
     private final AtomicLong busyNs = new AtomicLong();
     private final Clock clock = Clock.SYSTEM;
-    /** 片付ける仕事が実行器に入っているか（入っている間は新しく入れない。仕事は 1 つずつ順に動く）。 */
-    private final AtomicBoolean scheduled = new AtomicBoolean();
+    /** 論理の側の使われ方: 空いている・仕事を片付けている（実行器に頼んだ時から。新しく頼まない）・呼び手が答えを読んでいる（{@link #read}）。 */
+    private enum Use { FREE, RUNS, READS }
+
+    private final AtomicReference<Use> use = new AtomicReference<>(Use.FREE);
+    /** 答えを読む途中で、読んでいるスレッドが自分で仕事を入れたか（そのスレッドだけが触る。読み終えたら片付ける）。 */
+    private boolean postedInRead;
+    /** 置かれた知らせ（{@link #leave}。種類ごとに最後の 1 つ。この表の錠の中で触る）と、あるか。 */
+    private final Map<Object, Runnable> notices = new LinkedHashMap<>();
+    private volatile boolean noticed;
     /** 今仕事を動かしているスレッド（論理のスレッド。動いていなければ null）。 */
     private volatile Thread running;
     /** ワーカーで動いた仕事が投げた例外の受け手（既定はログ。呼び手のスレッドで動いた仕事の例外は、入れた呼び手へ投げ直す）。 */
@@ -74,7 +89,12 @@ public final class LogicLoop {
     private final Object idle = new Object();
 
     public LogicLoop(Executor executor) {
-        this(executor, null, UserErrors.LOG);
+        this(executor, UserErrors.LOG);
+    }
+
+    /** {@link #LogicLoop(Executor)} で、入れた呼び手へ投げ直せない例外を {@code errors} へ報告する形。 */
+    public LogicLoop(Executor executor, UserErrors errors) {
+        this(executor, null, errors);
     }
 
     private LogicLoop(Executor executor, ExecutorService owned, UserErrors errors) {
@@ -128,7 +148,7 @@ public final class LogicLoop {
      * 仕事はもう取り出されていて、取り出したスレッドは済ませるまで印を下ろさない（逆に読むと、2 つを読む間に取り出された仕事を見落とす。M6a-15）。
      */
     public boolean busy() {
-        return !queue.isEmpty() || scheduled.get();
+        return !queue.isEmpty() || use.get() != Use.FREE;
     }
 
     /** 入れてまだ終わっていない仕事の数（入力・ほかのスレッドからの仕事。動いている最中を含む。{@link #postFrame} のフレームの頼みは数えない）。 */
@@ -169,24 +189,82 @@ public final class LogicLoop {
     }
 
     /**
+     * 描く側（とどのスレッドからでもよい口）から論理の側への知らせ（M6f-16）: 呼び手のスレッドで回すときは、{@code apply} を動かさずに置く。論理の側が
+     * 次に動く初めに、置いた順に読む（{@link #takeNotices}）。同じ {@code kind} の知らせは、後のものが前のものに代わる。論理のスレッドの上からと、
+     * ワーカーで回すときは、描くスレッドが仕事を引き受けることは無いので、入れた順に動く仕事にする。
+     *
+     * @return 置いただけか（ホストは、論理の側が次に動く時を作る）
+     */
+    public boolean leave(Object kind, Runnable apply) {
+        if (executor != CALLER || onLogicThread()) {
+            post(apply);
+            return false;
+        }
+        synchronized (notices) {
+            notices.put(kind, apply);
+            noticed = true;
+        }
+        return true;
+    }
+
+    /** まだ読んでいない知らせがあるか。 */
+    public boolean noticed() {
+        return noticed;
+    }
+
+    /** 置かれた知らせを読む（論理の側で、仕事と、組み立てと、組んだ形への問いの前に）。失敗は、知らせと関わらない呼び手へ投げずに報告する。 */
+    public void takeNotices() {
+        if (!noticed) return;
+        List<Runnable> all;
+        synchronized (notices) {
+            all = List.copyOf(notices.values());
+            notices.clear();
+            noticed = false;
+        }
+        for (Runnable apply : all) {
+            try {
+                run(apply);
+            } catch (Throwable e) {
+                errors.report(io.github.bulixengine.host.ErrorReport.Source.TASK, "", e);
+            }
+        }
+    }
+
+    /**
      * 論理の側の値を読むだけの問い（M6a-1。決定 DK。仕事を入れない）: 論理のスレッドの上から呼んだか、呼び手のスレッドで回す論理のスレッドが
      * 空いていれば {@code logic} を（呼び手がそのまま論理のスレッドになって）、そうでなければ {@code published}（論理の側が仕事を片付けるたびに
-     * 公開した値）を返す。
+     * 公開した値）を返す。読む間にほかのスレッドが入れた仕事は、引き受けない（入れたスレッドが、読み終わるのを待って動かす: {@link #schedule}）。
      */
     public <T> T read(Supplier<T> logic, Supplier<T> published) {
         if (onLogicThread()) return logic.get();
-        if (executor == CALLER && queue.isEmpty() && scheduled.compareAndSet(false, true)) {
-            running = Thread.currentThread();
-            try {
-                return EngineContext.current() == context ? logic.get() : inContext(logic);
-            } finally {
-                running = null;
-                scheduled.set(false);
-                wakeAwaiters();
-                if (!queue.isEmpty()) schedule();
-            }
-        }
+        if (executor == CALLER && queue.isEmpty() && use.compareAndSet(Use.FREE, Use.READS)) return readHeld(logic);
         return published.get();
+    }
+
+    /**
+     * 呼び手のスレッドで回す論理のスレッドが空くのを待って、{@code logic} を {@link #read} と同じに読む（画素を読む口のように、今の答えが要る描く側。
+     * ほかのスレッドの仕事が終わるのは待つが、引き受けはしない）。
+     */
+    public <T> T readWhenFree(Supplier<T> logic) {
+        if (executor != CALLER) throw new IllegalStateException("ワーカーの答えは、公開した値から読む");
+        if (onLogicThread()) return logic.get();
+        while (!use.compareAndSet(Use.FREE, Use.READS)) awaitEnd(use.get());
+        return readHeld(logic);
+    }
+
+    /** 論理のスレッドの代わりになって {@code logic} を読む（{@link Use#READS} を取った後）。 */
+    private <T> T readHeld(Supplier<T> logic) {
+        running = Thread.currentThread();
+        try {
+            return EngineContext.current() == context ? logic.get() : inContext(logic);
+        } finally {
+            boolean mine = postedInRead;
+            postedInRead = false;
+            running = null;
+            use.set(Use.FREE);
+            wakeAwaiters();
+            if (mine) schedule();
+        }
     }
 
     /**
@@ -215,15 +293,16 @@ public final class LogicLoop {
      */
     public <T> T answer(Supplier<T> logic, Supplier<T> fromFrame) {
         if (onLogicThread()) return logic.get();
-        if (executor == CALLER && queue.isEmpty() && scheduled.compareAndSet(false, true)) {
+        if (executor == CALLER && queue.isEmpty() && use.compareAndSet(Use.FREE, Use.RUNS)) {
             // 呼び手のスレッドで回す論理のスレッドが空いている: 呼び手がそのまま論理のスレッドになって答える（包みを作らない。順は入れたのと同じ）
             running = Thread.currentThread();
             T out;
             try {
+                takeNotices();
                 out = EngineContext.current() == context ? logic.get() : inContext(logic);
             } finally {
                 running = null;
-                scheduled.set(false);
+                use.set(Use.FREE);
                 wakeAwaiters(); // 答えが投げて、入った仕事を誰も片付けないまま戻るときも、待つ呼び手が片付ける
             }
             if (!queue.isEmpty()) schedule(); // 答えの中から入れた仕事
@@ -243,17 +322,48 @@ public final class LogicLoop {
 
     private void schedule() { schedule(Thread.currentThread()); }
 
-    /** @param caller 失敗を投げ直す相手（仕事を入れたスレッド。片付けの続きを自分で頼むワーカーには居ないので null） */
+    /**
+     * 列の仕事を片付け始める。動かしているスレッドが居れば、そのスレッドが続けて片付ける。答えを読んでいるだけのスレッド（{@link #read}）は片付けないので、
+     * 読み終わるのを待って、このスレッドが片付ける。
+     *
+     * @param caller 失敗を投げ直す相手（仕事を入れたスレッド。片付けの続きを自分で頼むワーカーには居ないので null）
+     */
     private void schedule(Thread caller) {
-        if (!scheduled.compareAndSet(false, true)) return;
+        while (!use.compareAndSet(Use.FREE, Use.RUNS)) {
+            Use now = use.get();
+            if (now == Use.RUNS) return;
+            if (now == Use.READS && onLogicThread()) {
+                postedInRead = true;
+                return;
+            }
+            awaitEnd(Use.READS);
+        }
         try {
             if (executor == CALLER) drain(caller); // 呼び手のスレッドで回す: 包みを作らずに片付ける
             else executor.execute(() -> drain(caller));
         } catch (RuntimeException e) {
-            scheduled.set(false);
+            use.set(Use.FREE);
             wakeAwaiters();
             throw e;
         }
+    }
+
+    /** ほかのスレッドの {@code held} が終わるまで待つ（列に仕事があれば次の {@link #read} は始まらないので、仕事を入れた側が待つのは 1 回の問いの間だけ）。 */
+    private void awaitEnd(Use held) {
+        if (held == Use.FREE) return;
+        boolean interrupted = false;
+        awaiting.incrementAndGet();
+        synchronized (idle) {
+            while (use.get() == held) {
+                try {
+                    idle.wait();
+                } catch (InterruptedException e) {
+                    interrupted = true;
+                }
+            }
+        }
+        awaiting.decrementAndGet();
+        if (interrupted) Thread.currentThread().interrupt();
     }
 
     private void drain(Thread caller) {
@@ -270,6 +380,7 @@ public final class LogicLoop {
                 counting = work;
                 long start = clock.nanos();
                 if (e0 != null && e0.at() >= 0) maxWaitNs.accumulateAndGet(start - e0.at(), Math::max);
+                takeNotices();
                 try {
                     run(task);
                 } catch (Throwable e) {
@@ -287,7 +398,7 @@ public final class LogicLoop {
             if (failed == null) afterDrain.run();
         } finally {
             running = null;
-            scheduled.set(false);
+            use.set(Use.FREE);
             wakeAwaiters(); // 呼び手のスレッドの片付けが仕事の失敗で途中で戻ったら、残りは待つ呼び手が片付ける
         }
         if (failed != null) {
@@ -316,7 +427,7 @@ public final class LogicLoop {
                 boolean help;
                 synchronized (idle) {
                     if (done.isDone()) break;
-                    help = !scheduled.get() && !queue.isEmpty();
+                    help = use.get() == Use.FREE && !queue.isEmpty();
                     if (!help) {
                         try {
                             idle.wait();

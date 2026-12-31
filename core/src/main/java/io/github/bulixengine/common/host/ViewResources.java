@@ -104,7 +104,7 @@ final class ViewResources implements ViewOutputs.Backends {
         FontResolver fonts = HostFonts.over(ViewSetup.fonts(s, webFonts), extensions.fonts(), errors); // 拡張の字形をホストが描く書体（M6f-7F）
         // ビューの DPR はビューが持ち（M6a-6。@media (resolution)・srcset）、描画器の大きさもビューの値から決める
         this.host = new StandaloneHost(null, s.width(), s.height(), s.devicePixelRatio(), fonts,
-                s.workerThread() ? LogicLoop.worker("bulix-view-logic", errors) : new LogicLoop(LogicLoop.CALLER));
+                s.workerThread() ? LogicLoop.worker("bulix-view-logic", errors) : new LogicLoop(LogicLoop.CALLER, errors));
         all.own(host::finishClose); // 論理の実行列も止める（ワーカーのスレッドは最初の仕事で始まる）
         host.ui().errors(errors);
         host.ui().scripts(s.scripts());

@@ -88,7 +88,7 @@ final class LoadNotices {
      * @return イベントを送ったか
      */
     boolean settle(boolean arrived, Runnable rebuild) {
-        if (!arrived && !waiting()) return false;
+        if (!arrived && (!waiting() || loop.runsOnCaller() && !loop.readWhenFree(this::ready))) return false; // 送る物が無ければ、論理の側を動かさない
         AtomicBoolean told = new AtomicBoolean();
         loop.post(() -> {
             told.set(deliver());

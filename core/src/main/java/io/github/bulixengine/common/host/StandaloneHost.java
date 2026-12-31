@@ -140,10 +140,10 @@ public final class StandaloneHost implements AutoCloseable {
         }
     }
 
-    private volatile int width;
-    private volatile int height;
-    /** 面の DPR（1 CSS px の画素数）。ビュー（{@code @media (resolution)}・{@code srcset}）と描画器の大きさが読む唯一の値（M6a-6）。 */
-    private volatile float devicePixelRatio;
+    /** 描く側から論理の側への知らせの種類（{@link #tell}）。 */
+    private enum Notice { SIZE, REDRAW, IMAGES, HOST_IMAGES, FONTS }
+
+    private final ViewArea area;
     private volatile FontResolver fonts;
     private final LogicLoop loop;
     private final EngineView ui;
@@ -219,10 +219,7 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 面の DPR {@code devicePixelRatio} で始める（最初の文書をその DPR で組む。後から変えるのは {@link #resize(int, int, float)}）。 */
     public StandaloneHost(String html, int width, int height, float devicePixelRatio, FontResolver fonts, LogicLoop loop) {
-        if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
-        this.width = width;
-        this.height = height;
-        this.devicePixelRatio = devicePixelRatio;
+        this.area = new ViewArea(width, height, devicePixelRatio);
         this.fonts = fonts;
         this.loop = loop;
         this.ui = new EngineView("standalone", new Hooks());
@@ -234,7 +231,7 @@ public final class StandaloneHost implements AutoCloseable {
             long t0 = Clock.SYSTEM.nanos();
             ui.setDevicePixelRatio(devicePixelRatio); // 文書の前に置くので、最初の組み立てがこの DPR の @media で解く
             if (html == null) return; // 最初の文書は後で入れる（ビューの面が時計・スクリプトの口を結んでから。M6f-3C）
-            ui.loadLocalHtml(html, width, height);
+            replaceDocument(html);
             lastWorkMs = (Clock.SYSTEM.nanos() - t0) / 1_000_000;
             lastWorkWasLoad = true;
         });
@@ -245,6 +242,14 @@ public final class StandaloneHost implements AutoCloseable {
         loop.post(task);
     }
 
+    /**
+     * 描く側（とどのスレッドからでもよい知らせ）から論理の側へ知らせる（M6f-16。{@link LogicLoop#leave}）: 呼び手方式では、論理の側を動かさずに置き、
+     * 眠っているホストを起こす。{@link #untilWakeMs} は、論理の側が読むまで 0 を答える。
+     */
+    void tell(Object kind, Runnable apply) {
+        if (loop.leave(kind, apply)) wake();
+    }
+
     /** 文書を別の HTML に差し替える（入力中の編集・一覧・スクロール先は捨てる）。 */
     public void load(String html) {
         loop.post(() -> replaceDocument(html));
@@ -252,7 +257,8 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** {@link #load} の論理の側（論理のスレッドで呼ぶ。ビューの面が文書の世代を替える仕事の中から直に呼ぶ）。 */
     void replaceDocument(String html) {
-        ui.loadLocalHtml(html, width, height);
+        area.take(); // まだ読んでいない大きさの知らせがあれば、先に受け取る（1 度で組む）
+        ui.loadLocalHtml(html, area.takenWidth(), area.takenHeight());
     }
 
     /** 論理の実行列（ビューの面がスレッドの条件を確かめる）。 */
@@ -309,16 +315,16 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     public int width() {
-        return width;
+        return area.width();
     }
 
     public int height() {
-        return height;
+        return area.height();
     }
 
     /** 面の DPR（{@link #resize(int, int, float)} で最後に渡した値）。描画器はこの値で画素の大きさを決める。 */
     public float devicePixelRatio() {
-        return devicePixelRatio;
+        return area.devicePixelRatio();
     }
 
     /** 直近の再レイアウトの内訳（調べる用）。 */
@@ -370,7 +376,7 @@ public final class StandaloneHost implements AutoCloseable {
     /** 書体の登録が変わった（{@code @font-face} の取得完了など）。文字の幅が変わりうるので測り直して再レイアウトする。 */
     public void fontsChanged() {
         drawing.redrawn();
-        loop.post(() -> {
+        tell(Notice.FONTS, () -> {
             ui.markInvalidation(InvalidationLevel.RELAYOUT);
             page.redraw = true;
         });
@@ -382,7 +388,7 @@ public final class StandaloneHost implements AutoCloseable {
      */
     void hostImagesChanged() {
         drawing.redrawn();
-        loop.post(() -> {
+        tell(Notice.HOST_IMAGES, () -> {
             loads.hostImagesChanged();
             page.redraw = true;
         });
@@ -397,7 +403,7 @@ public final class StandaloneHost implements AutoCloseable {
     /** 外の事情（画像の取得完了など）で描き直したいとき。 */
     public void invalidate() {
         drawing.redrawn();
-        loop.post(() -> page.redraw = true);
+        tell(Notice.REDRAW, () -> page.redraw = true);
     }
 
     /** このビューの時計を差し替える（間引き・アニメーション・ダブルクリック・タイマー。テストは {@link Clock.Manual} を渡して実時間を待たない）。 */
@@ -410,7 +416,7 @@ public final class StandaloneHost implements AutoCloseable {
      * 描画先のバックエンドは呼び出し側が同じ大きさで作り直す。組み直したフレームが確定するまでは、前のフレームを左上に合わせて描く。
      */
     public void resize(int newWidth, int newHeight) {
-        resize(newWidth, newHeight, devicePixelRatio);
+        resize(newWidth, newHeight, devicePixelRatio());
     }
 
     /**
@@ -418,18 +424,9 @@ public final class StandaloneHost implements AutoCloseable {
      * DPR が変われば {@code @media (resolution)}・{@code srcset} を解き直す。描画器は呼び出し側が {@link #devicePixelRatio()} の大きさで作り直す。
      */
     public void resize(int newWidth, int newHeight, float newDevicePixelRatio) {
-        if (newWidth <= 0 || newHeight <= 0 || !(newDevicePixelRatio > 0f)) return;
-        boolean sized = newWidth != width || newHeight != height;
-        boolean scaled = newDevicePixelRatio != devicePixelRatio;
-        if (!sized && !scaled) return;
-        width = newWidth;
-        height = newHeight;
-        devicePixelRatio = newDevicePixelRatio;
-        loop.post(() -> {
-            if (scaled) ui.setDevicePixelRatio(newDevicePixelRatio);
-            if (!sized) return;
-            page.router.resized();
-            ui.requestResize(newWidth, newHeight);
+        if (!area.set(newWidth, newHeight, newDevicePixelRatio)) return;
+        tell(Notice.SIZE, () -> {
+            if (area.receive(ui)) page.router.resized();
         });
     }
 
@@ -491,8 +488,9 @@ public final class StandaloneHost implements AutoCloseable {
     public double untilWakeMs() {
         if (closing.get()) return Double.POSITIVE_INFINITY;
         if (loop.pendingWork() > 0) return 0;
+        boolean told = loop.noticed(); // 論理の側がまだ読んでいない知らせは、次のフレームで読む
         Wake w = loop.read(this::currentWake, () -> wake);
-        return !w.hidden() && drawing.needsFrame(ui.committedFrame()) ? 0 : w.untilMs();
+        return !w.hidden() && (told || drawing.needsFrame(ui.committedFrame())) ? 0 : w.untilMs();
     }
 
     /** 見えないビューがタイマーを動かす間隔の下限（ミリ秒。Chrome の後ろの頁と同じ、1 秒に 1 度。M6f-12）。 */
@@ -584,7 +582,7 @@ public final class StandaloneHost implements AutoCloseable {
     void noticeImages() {
         DrawSide.Notice n = drawing.noticeImages();
         if (n != DrawSide.Notice.NONE) invalidate();
-        if (n == DrawSide.Notice.ARRIVED) loop.post(ui::imagesArrived);
+        if (n == DrawSide.Notice.ARRIVED) tell(Notice.IMAGES, ui::imagesArrived);
     }
 
     /**
@@ -671,7 +669,7 @@ public final class StandaloneHost implements AutoCloseable {
         }
         p.paintVersion = paintVersion;
         OverlayOps overlays = new OverlayOps(); // シーンの外の重ね描き（キャレット・選択・一覧・インスペクタ）。描画器はシーンの後ろに描く
-        p.router.overlay(overlays, width, height);
+        p.router.overlay(overlays, width(), height());
         ui.commitFrame(overlays, null, nowMs);
         Object sceneRoot = ui.scene() != null ? ui.scene().root : null;
         if (sceneRoot != p.sceneRoot) { // 組み直したシーン: 補間を描き続ける時刻を求め直す

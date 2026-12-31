@@ -178,10 +178,13 @@ final class ViewInputPort implements ViewInput, Invalidation {
 
     // ---- 外の入力の変化 ----
 
+    /** 要素 1 つの知らせの種類（同じ要素の同じ知らせは 1 度だけ効く。{@link StandaloneHost#tell}）。 */
+    private record Changed(ElementHandle element, boolean size) {}
+
     @Override
     public void paint(ElementHandle element) {
         mine(element);
-        offer(() -> view.post(() -> {
+        offer(() -> view.tell(new Changed(element, false), () -> {
             HtmlNode n = live(element);
             if (n == null) return;
             HostDrawer drawer = n instanceof HtmlElement el ? el.hostDrawer() : null;
@@ -193,7 +196,7 @@ final class ViewInputPort implements ViewInput, Invalidation {
     @Override
     public void layout(ElementHandle element) {
         mine(element);
-        offer(() -> view.post(() -> {
+        offer(() -> view.tell(new Changed(element, true), () -> {
             HtmlNode n = live(element);
             if (n != null) view.ui().interactionState().changeLedger().append(n, ChangeKind.REPLACED);
         }));
