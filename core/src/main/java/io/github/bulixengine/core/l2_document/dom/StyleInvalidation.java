@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.dom;
 
-import io.github.bulixengine.core.l2_document.css.InvalidationScope;
-import io.github.bulixengine.core.l2_document.css.InvalidationSets;
-import io.github.bulixengine.core.l2_document.css.InvalidationTarget;
+import io.github.bulixengine.core.l2_document.css.sheet.InvalidationScope;
+import io.github.bulixengine.core.l2_document.css.sheet.InvalidationSets;
+import io.github.bulixengine.core.l2_document.css.sheet.InvalidationTarget;
 import io.github.bulixengine.core.l2_document.css.model.ElementState;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.node.ChangeKind;
@@ -89,7 +89,7 @@ final class StyleInvalidation {
         invalidate(node, scope);
         forms.attributeChanged(node, lower, oldValue, sets);
         // 表の cellpadding・border はセルの表現の属性に写る（HTML §15.3.8。BX-325 ⑤）: 規則の外で子孫が読むので部分木を解き直す
-        if (io.github.bulixengine.core.l2_document.css.PresentationalHints.affectsDescendants(node.tag, lower)) s.ledger.append(node, ChangeKind.STYLE_SUBTREE);
+        if (io.github.bulixengine.core.l2_document.css.sheet.PresentationalHints.affectsDescendants(node.tag, lower)) s.ledger.append(node, ChangeKind.STYLE_SUBTREE);
     }
 
     /** 属性に依らずに欄 {@code field} の検証の状態が変わった（{@code setCustomValidity}）。 */

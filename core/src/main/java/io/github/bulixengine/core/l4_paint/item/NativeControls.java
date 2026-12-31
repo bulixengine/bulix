@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l4_paint.item;
 import static io.github.bulixengine.core.l4_paint.item.PaintSupport.addElement;
 
 import io.github.bulixengine.core.l2_document.css.StyleResolver;
-import io.github.bulixengine.core.l2_document.css.WritingModes;
+import io.github.bulixengine.core.l2_document.css.style.WritingModes;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l2_document.dom.element.ControlKind;
 import io.github.bulixengine.core.l4_paint.item.BoxDecorationPainter.BorderSpec;

@@ -5,13 +5,13 @@ import io.github.bulixengine.core.l2_document.box.value.PopoverLink;
 import io.github.bulixengine.core.l2_document.box.value.RememberedScroll;
 import io.github.bulixengine.core.l2_document.box.value.ViewImages;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.InvalidationSets;
-import io.github.bulixengine.core.l2_document.css.ParentChange;
-import io.github.bulixengine.core.l2_document.css.RuleChanges;
-import io.github.bulixengine.core.l2_document.css.Style;
-import io.github.bulixengine.core.l2_document.css.WritingModes;
-import io.github.bulixengine.core.l2_document.css.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.sheet.InvalidationSets;
+import io.github.bulixengine.core.l2_document.css.style.ParentChange;
+import io.github.bulixengine.core.l2_document.css.sheet.RuleChanges;
+import io.github.bulixengine.core.l2_document.css.style.Style;
+import io.github.bulixengine.core.l2_document.css.style.WritingModes;
+import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.dom.node.ChangeKind;
 import io.github.bulixengine.core.l2_document.dom.node.ChangeLedger;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
@@ -105,7 +105,7 @@ public final class BoxTreeCompiler {
     private final Set<HtmlNode> returned = Collections.newSetFromMap(new IdentityHashMap<>());
     /** 文書順の番号と引用符の深さ（カウンタを使う文書の全体を組むときと、組み終えた木の上で数え直すときに積み上げる。BX-412）。 */
     private final Counters counters = new Counters();
-    private io.github.bulixengine.core.l2_document.css.CounterStyles counterStyles = io.github.bulixengine.core.l2_document.css.CounterStyles.builtins();
+    private io.github.bulixengine.core.l2_document.css.sheet.CounterStyles counterStyles = io.github.bulixengine.core.l2_document.css.sheet.CounterStyles.builtins();
     /** 非局所の依存（{@code :has()}・{@code capitalize}・カウンタ）の規則の事実と、台帳の節から届く節（BX-262 ⑩）。 */
     private final NonLocalReach nonLocal = new NonLocalReach();
     private final java.util.function.Consumer<HtmlNode> markStyle = n -> markSelf(n, SELF_STYLE), markText = n -> markSelf(n, SELF_TEXT);
@@ -259,7 +259,7 @@ public final class BoxTreeCompiler {
             nonLocal.begin();
         }
         counters.begin(nonLocal.counters(), full);
-        if (sheet != null) counterStyles = io.github.bulixengine.core.l2_document.css.CounterStyles.of(sheet.counterStyles);
+        if (sheet != null) counterStyles = io.github.bulixengine.core.l2_document.css.sheet.CounterStyles.of(sheet.counterStyles);
         if (full && prevRoot != null) { // 前回の箱を渡して全ての節を解き直す（値の変わらない箱は前回の参照のまま）
             wholePass = true;
             deep = 1;
@@ -433,7 +433,7 @@ public final class BoxTreeCompiler {
         BoxKind kind = closedDetailsChild ? BoxKind.NONE : BoxKind.of(n, style, (flow & ITEM) != 0);
         // 補間の始まりはここで決める（BX-282）: 解き直した要素の新旧の群を == で比べる。箱を作っていなかった節は初めてとして渡す
         if (resolve && n.nodeType == NodeType.ELEMENT) {
-            styles.changed(n, io.github.bulixengine.core.l2_document.css.MotionTable.ELEMENT,
+            styles.changed(n, io.github.bulixengine.core.l2_document.css.motion.MotionTable.ELEMENT,
                     prev != null && prev.kind != BoxKind.NONE ? prev.style : null, kind != BoxKind.NONE ? style : null, starting);
         }
         // 継承し直しただけで部分木が台帳に載っていない要素は、属性と子孫の DOM も前回のまま（属性の変化は自身の STYLE として届く）なので、
@@ -547,7 +547,7 @@ public final class BoxTreeCompiler {
                 firstLine, firstLetter, backdrop, topLayer, anchorScroll, layerImages, clipRef, lineBasis(orth, styles), null, prev != null ? prev.extras : null);
         // 走っている補間の重ねの文脈（BX-306。集合が変わった節は台帳の MOTION で届く）
         boolean motionStacking = kind != BoxKind.NONE && n.nodeType == NodeType.ELEMENT
-                && stackingMotion.has(n, io.github.bulixengine.core.l2_document.css.MotionTable.ELEMENT);
+                && stackingMotion.has(n, io.github.bulixengine.core.l2_document.css.motion.MotionTable.ELEMENT);
         if (n.parent() == null && kind != BoxKind.NONE) style = ViewportOverflow.viewport(children, prev != null ? prev.style : null); // BX-356
         if (prev != null && style == prev.style && orth == prev.orthogonal && flow == prev.context
                 && kind == prev.kind && text == prev.text && children == prev.children
@@ -559,7 +559,7 @@ public final class BoxTreeCompiler {
     }
 
     /** {@code <svg>} の木が文書から受け取る値を答える口（ほかの要素は null）。 */
-    private java.util.function.Supplier<io.github.bulixengine.core.l2_document.css.SvgContext> svgContext(HtmlNode n, Style style) {
+    private java.util.function.Supplier<io.github.bulixengine.core.l2_document.css.style.SvgContext> svgContext(HtmlNode n, Style style) {
         return n.is(ElementRole.SVG) ? () -> styles.svgContext(n, style) : null;
     }
 
@@ -649,8 +649,8 @@ public final class BoxTreeCompiler {
         BoxNode prev = prevOwner != null ? prevOwner.pseudoChild(which) : null;
         StyleSource.Resolved resolved = styles.pseudo(owner, style, which == BoxNode.Pseudo.AFTER, prev != null ? prev.style : null);
         BoxNode b = PseudoBoxes.build(which, owner, resolved, prev, styles, counters, counterStyles, flow, item, images);
-        int kind = which == BoxNode.Pseudo.AFTER ? io.github.bulixengine.core.l2_document.css.MotionTable.AFTER
-                : io.github.bulixengine.core.l2_document.css.MotionTable.BEFORE;
+        int kind = which == BoxNode.Pseudo.AFTER ? io.github.bulixengine.core.l2_document.css.motion.MotionTable.AFTER
+                : io.github.bulixengine.core.l2_document.css.motion.MotionTable.BEFORE;
         // 疑似要素の補間の始まり（BX-282）。初めて作る疑似要素は @starting-style のスタイルから（BX-329 ④）
         if (b != prev) styles.changed(owner, kind, prev != null ? prev.style : null, b != null ? b.style : null,
                 b != null && resolved != null ? resolved.starting() : null);

@@ -2,12 +2,12 @@ package io.github.bulixengine.core.l2_document.dom;
 
 import io.github.bulixengine.web.CSSStyleDeclaration;
 import io.github.bulixengine.web.DOMException;
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.CssNumbers;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.syntax.CssNumbers;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
-import io.github.bulixengine.core.l2_document.css.PropertyRegistry;
-import io.github.bulixengine.core.l2_document.css.Style;
-import io.github.bulixengine.core.l2_document.css.TransformList;
+import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
+import io.github.bulixengine.core.l2_document.css.style.Style;
+import io.github.bulixengine.core.l2_document.css.value.TransformList;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.LayoutQuery;
 import org.jetbrains.annotations.Nullable;
@@ -97,8 +97,8 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
         String name = property.startsWith("--") ? property : property.toLowerCase(Locale.ROOT);
         if (style != null && !name.startsWith("--")) {
             // 論理プロパティは要素の向きで写した物理のプロパティの値（CSS Logical 1 §4。BX-318A）。ショートハンドはロングハンドから組む
-            name = io.github.bulixengine.core.l2_document.css.LogicalProperties.physicalName(name, style);
-            String shorthand = io.github.bulixengine.core.l2_document.css.ComputedShorthands.value(name, this::getPropertyValue);
+            name = io.github.bulixengine.core.l2_document.css.style.LogicalProperties.physicalName(name, style);
+            String shorthand = io.github.bulixengine.core.l2_document.css.property.ComputedShorthands.value(name, this::getPropertyValue);
             if (shorthand != null) return shorthand;
         }
         if (query != null) {
@@ -111,13 +111,13 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
             if (m != null) return m;
         }
         String value = style.cssomProperty(name);
-        if (value != null && !value.isEmpty()) return io.github.bulixengine.core.l2_document.css.CalcSimplifier.computed(name, value);
+        if (value != null && !value.isEmpty()) return io.github.bulixengine.core.l2_document.css.property.CalcSimplifier.computed(name, value);
         PropertyRegistry.Property p = name.startsWith("--") ? null : PropertyRegistry.get(name);
         if (p == null || p.isShorthand() || p.initial() == null) return value != null ? value : "";
         // 誰も指定していないロングハンドは初期値（継承するものは祖先の値が型つきの群で共有されて届く）。色は算出値の表記にそろえる
         if (p.type() == PropertyRegistry.ValueType.COLOR) {
             if ("currentcolor".equalsIgnoreCase(p.initial())) return "color".equals(name) ? "" : getPropertyValue("color");
-            return rgb(io.github.bulixengine.core.l2_document.css.ColorParser.parseColor(p.initial()));
+            return rgb(io.github.bulixengine.core.l2_document.css.value.ColorParser.parseColor(p.initial()));
         }
         return p.initial();
     }
@@ -165,7 +165,7 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
     private static String rgb(int argb) {
         int a = (argb >>> 24) & 0xFF, r = (argb >>> 16) & 0xFF, g = (argb >>> 8) & 0xFF, b = argb & 0xFF;
         if (a == 0xFF) return "rgb(" + r + ", " + g + ", " + b + ")";
-        return argb == 0 ? "rgba(0, 0, 0, 0)" : "rgba(" + r + ", " + g + ", " + b + ", " + io.github.bulixengine.core.l2_document.css.CssNumbers.alpha8(a) + ")";
+        return argb == 0 ? "rgba(0, 0, 0, 0)" : "rgba(" + r + ", " + g + ", " + b + ", " + io.github.bulixengine.core.l2_document.css.syntax.CssNumbers.alpha8(a) + ")";
     }
 
     @Nullable

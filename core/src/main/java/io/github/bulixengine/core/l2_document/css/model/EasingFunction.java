@@ -6,7 +6,7 @@ import java.util.Arrays;
  * CSS のイージング関数（{@code transition-timing-function} / {@code animation-timing-function}）の型付きの値（BX-329 ③）。
  *
  * <p>曲線は 3 種類（CSS Easing 2）: 3 次ベジェ（{@code ease} ほかの語と {@code cubic-bezier()}）・段（{@code steps()}・{@code step-start}・
- * {@code step-end}）・折れ線（{@code linear}・{@code linear()}）。値はスタイルの側（{@code core.l2_document.css.Easings}）が字句の木から 1 度だけ読み、補間の
+ * {@code step-end}）・折れ線（{@code linear}・{@code linear()}）。値はスタイルの側（{@code core.l2_document.css.value.Easings}）が字句の木から 1 度だけ読み、補間の
  * 読み手（論理の側の {@code StyleAnimator}・描画の側の曲線）は {@link #apply} と出力の範囲を読むだけで指定の字句を読み直さない。</p>
  *
  * <p>何が壊れていたか: 以前はこの型が正規表現で {@code cubic-bezier()} だけを読み、{@code steps()} と {@code linear()} を {@code ease} の曲線で

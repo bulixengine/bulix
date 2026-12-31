@@ -7,9 +7,9 @@ import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChildren;
 import io.github.bulixengine.core.l2_document.box.value.Display;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.CssLength;
-import io.github.bulixengine.core.l2_document.css.InheritedStyle;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.value.CssLength;
+import io.github.bulixengine.core.l2_document.css.style.InheritedStyle;
 import io.github.bulixengine.core.l2_document.css.model.CssKeywords;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l4_paint.model.ClipRect;
@@ -173,7 +173,7 @@ public final class PaintSupport {
      * 描画側が測定と同じ書体・字の位置を引けるように、書体の照合と字の送りに効く指定を載せる
      * （太さ・斜体・カーニング・字間）。算出スタイルだけで決まるため、不変マップをスタイルへメモ化する。
      */
-    static TextProps fontProps(io.github.bulixengine.core.l2_document.css.ComputedStyle style) {
+    static TextProps fontProps(io.github.bulixengine.core.l2_document.css.style.ComputedStyle style) {
         return style.paintMemoSelf(FONT_ATTRS_KEY, PaintSupport::computeFontProps);
     }
 

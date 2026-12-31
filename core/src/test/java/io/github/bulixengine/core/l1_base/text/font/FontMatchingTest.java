@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l1_base.text.font;
 
-import io.github.bulixengine.core.l2_document.css.StyleSheet.CascadeOrigin;
-import io.github.bulixengine.core.l2_document.css.CssParser;
+import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
+import io.github.bulixengine.core.l2_document.css.sheet.CssParser;
 import io.github.bulixengine.core.l1_base.text.model.FontStyle;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 

@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
-import io.github.bulixengine.core.l2_document.css.BoxGeomStyle;
-import io.github.bulixengine.core.l2_document.css.Style;
-import io.github.bulixengine.core.l2_document.css.WritingModes;
+import io.github.bulixengine.core.l2_document.css.style.BoxGeomStyle;
+import io.github.bulixengine.core.l2_document.css.style.Style;
+import io.github.bulixengine.core.l2_document.css.style.WritingModes;
 import io.github.bulixengine.core.l2_document.css.model.BorderStyle;
 import io.github.bulixengine.core.l2_document.css.model.Overflow;
 

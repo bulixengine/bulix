@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l5_host.view;
 
-import io.github.bulixengine.core.l2_document.css.AnimationTiming;
+import io.github.bulixengine.core.l2_document.css.motion.AnimationTiming;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l4_paint.item.AnimatedValues;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
-import io.github.bulixengine.core.l2_document.css.TransformValue;
-import io.github.bulixengine.core.l2_document.css.MotionCurve;
+import io.github.bulixengine.core.l2_document.css.motion.TransformValue;
+import io.github.bulixengine.core.l2_document.css.motion.MotionCurve;
 
 import java.util.HashMap;
 import java.util.Map;

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l1_base.text.model.FontFace;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 
@@ -42,7 +42,7 @@ public final class LayoutSession {
         return fragment.start(box, space, width, height);
     }
 
-    /** {@code font-family} と言語（{@link io.github.bulixengine.core.l2_document.css.InheritedStyle#language}）の書体（組ごとに 1 度だけ引く。BX-361H）。 */
+    /** {@code font-family} と言語（{@link io.github.bulixengine.core.l2_document.css.style.InheritedStyle#language}）の書体（組ごとに 1 度だけ引く。BX-361H）。 */
     public FontFace face(Style st) {
         String family = st.inherited.fontFamily;
         String lang = st.inherited.language;

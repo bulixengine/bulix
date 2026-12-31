@@ -1,16 +1,16 @@
 package io.github.bulixengine.core.l4_paint.item;
 
-import io.github.bulixengine.core.l2_document.css.TransitionStarts;
+import io.github.bulixengine.core.l2_document.css.style.CornerRadii;
+import io.github.bulixengine.core.l2_document.css.motion.TransitionStarts;
 import io.github.bulixengine.core.l4_paint.scene.layer.LayerGroup;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l4_paint.scene.layer.BoxPaint;
 import io.github.bulixengine.core.l4_paint.scene.layer.Transform2D;
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.LengthResolver;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
-import io.github.bulixengine.core.l2_document.css.Keyframes;
+import io.github.bulixengine.core.l2_document.css.rule.Keyframes;
 import io.github.bulixengine.core.l4_paint.item.BoxDecorationPainter.BorderSpec;
 import io.github.bulixengine.core.l4_paint.model.ClipRect;
 import io.github.bulixengine.core.l4_paint.model.Corners;
@@ -68,14 +68,14 @@ public final class BoxItemPainter {
     private static final Object UNSCALED_CORNERS_KEY = new Object();
 
     /**
-     * 読み取り専用の丸め済み {@link Corners}。縮めない絶対の長さの半径（{@link LengthResolver#unscaledCornerRadii}）ならスタイルごとに
+     * 読み取り専用の丸め済み {@link Corners}。縮めない絶対の長さの半径（{@link CornerRadii#unscaled}）ならスタイルごとに
      * 1 度だけ作った値（スタイルだけで決まる。BX-286）、それ以外は箱の寸法で解いた半径から作る。
      */
     private static Corners cornersShared(ComputedStyle style, float w, float h) {
-        if (!LengthResolver.hasNonZeroCornerRadius(style)) return Corners.ZERO;
-        float[] r = LengthResolver.cornerRadiiXYShared(style, w, h);
-        if (r == LengthResolver.unscaledCornerRadii(style)) {
-            return style.paintMemoSelf(UNSCALED_CORNERS_KEY, st -> Corners.ofFloatXY(LengthResolver.unscaledCornerRadii(st)));
+        if (!CornerRadii.any(style)) return Corners.ZERO;
+        float[] r = CornerRadii.shared(style, w, h);
+        if (r == CornerRadii.unscaled(style)) {
+            return style.paintMemoSelf(UNSCALED_CORNERS_KEY, st -> Corners.ofFloatXY(CornerRadii.unscaled(st)));
         }
         return Corners.ofFloatXY(r);
     }

@@ -2,8 +2,8 @@ package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l5_host.document.SheetLoader;
-import io.github.bulixengine.core.l2_document.css.CssParser;
-import io.github.bulixengine.core.l2_document.css.SourceSizes;
+import io.github.bulixengine.core.l2_document.css.sheet.CssParser;
+import io.github.bulixengine.core.l2_document.css.sheet.SourceSizes;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.node.ChangeKind;
 import io.github.bulixengine.core.l2_document.dom.node.DocumentOwner;

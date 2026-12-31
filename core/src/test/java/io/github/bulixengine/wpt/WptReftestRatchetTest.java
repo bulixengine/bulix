@@ -1,7 +1,7 @@
 package io.github.bulixengine.wpt;
 
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l2_document.css.TransformList;
+import io.github.bulixengine.core.l2_document.css.value.TransformList;
 import io.github.bulixengine.core.l5_host.view.TestBoxes;
 
 import static org.junit.jupiter.api.Assertions.*;

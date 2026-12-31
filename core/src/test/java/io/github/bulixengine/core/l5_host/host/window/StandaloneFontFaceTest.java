@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l5_host.host.window;
 
-import io.github.bulixengine.core.l2_document.css.CssParser;
+import io.github.bulixengine.core.l2_document.css.sheet.CssParser;
 import io.github.bulixengine.core.l1_base.text.font.FontFaceRules;
 import io.github.bulixengine.core.l1_base.text.font.FontSources;
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;

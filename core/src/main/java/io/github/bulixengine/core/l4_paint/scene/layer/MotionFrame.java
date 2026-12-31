@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.scene.layer;
 
-import io.github.bulixengine.core.l2_document.css.MotionCurve;
+import io.github.bulixengine.core.l2_document.css.motion.MotionCurve;
 import io.github.bulixengine.core.l2_document.box.StackingMotion;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;

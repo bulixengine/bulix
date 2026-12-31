@@ -1,7 +1,7 @@
 package io.github.bulixengine.web;
 
-import io.github.bulixengine.core.l2_document.css.FontShorthand;
-import io.github.bulixengine.core.l2_document.css.LengthUnits;
+import io.github.bulixengine.core.l2_document.css.style.FontShorthand;
+import io.github.bulixengine.core.l2_document.css.value.LengthUnits;
 import io.github.bulixengine.core.l2_document.css.model.ContainerBox;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 
 /**
  * {@code ::first-line}（BX-176 ④）: ブロックコンテナの 1 行目に載った文字の節に効くスタイル。持ち主のスタイルから受け継いだまま

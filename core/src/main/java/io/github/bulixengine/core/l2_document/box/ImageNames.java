@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.box;
 
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
-import io.github.bulixengine.core.l2_document.css.ImageLayers;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.value.ImageLayers;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.svg.SvgSnapshot;
 import java.util.ArrayList;

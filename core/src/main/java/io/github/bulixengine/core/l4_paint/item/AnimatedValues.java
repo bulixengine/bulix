@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.item;
 
-import io.github.bulixengine.core.l2_document.css.AnimationTiming;
+import io.github.bulixengine.core.l2_document.css.motion.AnimationTiming;
 import io.github.bulixengine.core.l2_document.css.model.EasingFunction;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
@@ -13,13 +13,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-/** 補間の値（{@link io.github.bulixengine.core.l2_document.css.MotionCurve#sample} の受け手）。 */
+/** 補間の値（{@link io.github.bulixengine.core.l2_document.css.motion.MotionCurve#sample} の受け手）。 */
 import io.github.bulixengine.core.l4_paint.model.CircleBorderSpec;
 import io.github.bulixengine.core.l4_paint.model.Corners;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
 
-public class AnimatedValues implements io.github.bulixengine.core.l2_document.css.MotionCurve.Sink {
+public class AnimatedValues implements io.github.bulixengine.core.l2_document.css.motion.MotionCurve.Sink {
     public float[] clipData;
     public float[] radiusData;
     public float circleThickness;
@@ -29,10 +29,10 @@ public class AnimatedValues implements io.github.bulixengine.core.l2_document.cs
     private final float[] radiusBuf = new float[4];
     private final int[] circleBuf = new int[4];
     /** 補間の変形を掛け合わせる作業域（走査のたびに使い回す。BX-329 ⑤）。 */
-    private final io.github.bulixengine.core.l2_document.css.PoseScratch scratch = new io.github.bulixengine.core.l2_document.css.PoseScratch();
+    private final io.github.bulixengine.core.l2_document.css.motion.PoseScratch scratch = new io.github.bulixengine.core.l2_document.css.motion.PoseScratch();
 
     @Override
-    public io.github.bulixengine.core.l2_document.css.PoseScratch scratch() {
+    public io.github.bulixengine.core.l2_document.css.motion.PoseScratch scratch() {
         return scratch;
     }
 

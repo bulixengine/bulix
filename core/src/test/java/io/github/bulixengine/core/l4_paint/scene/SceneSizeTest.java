@@ -121,6 +121,6 @@ class SceneSizeTest {
         if (c.isPrimitive() || c == Object.class) return true;
         String n = c.getName();
         return n.startsWith("io.github.bulixengine.core.l4_paint.scene.") || n.startsWith("io.github.bulixengine.core.l4_paint.model.")
-                || n.equals("io.github.bulixengine.core.l2_document.css.ComputedStyle");
+                || n.equals("io.github.bulixengine.core.l2_document.css.style.ComputedStyle");
     }
 }

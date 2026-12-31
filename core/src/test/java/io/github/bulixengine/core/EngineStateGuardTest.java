@@ -107,7 +107,7 @@ class EngineStateGuardTest {
      */
     static final List<String> PROCESS_SWITCH_HOLDERS = List.of(
             "core/src/main/java/io/github/bulixengine/core/l5_host/context/EngineContext.java",
-            "core/src/main/java/io/github/bulixengine/core/l2_document/css/GlyphUnits.java",
+            "core/src/main/java/io/github/bulixengine/core/l2_document/css/style/GlyphUnits.java",
             "core/src/main/java/io/github/bulixengine/core/l2_document/dom/BindingHooks.java",
             "core/src/main/java/io/github/bulixengine/core/l2_document/dom/parser/CharacterReferences.java",
             "core/src/main/java/io/github/bulixengine/core/l2_document/dom/node/ElementRegistry.java",

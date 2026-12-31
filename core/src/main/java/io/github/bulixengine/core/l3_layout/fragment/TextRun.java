@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.CssLength;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.value.CssLength;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
-import io.github.bulixengine.core.l2_document.css.TextOrientation;
-import io.github.bulixengine.core.l2_document.css.WritingModes;
+import io.github.bulixengine.core.l2_document.css.value.TextOrientation;
+import io.github.bulixengine.core.l2_document.css.style.WritingModes;
 import io.github.bulixengine.core.l1_base.text.Graphemes;
 import io.github.bulixengine.core.l1_base.text.BidiText;
 import io.github.bulixengine.core.l1_base.text.model.FontFace;
@@ -165,7 +165,7 @@ final class TextRun {
 
         static float wordSpacing(Style st, LayoutSession s) {
             long v = st.inherited.wordSpacing;
-            if (!io.github.bulixengine.core.l2_document.css.CssLength.isDeclared(v) || io.github.bulixengine.core.l2_document.css.CssLength.isKeyword(v)) return 0;
+            if (!io.github.bulixengine.core.l2_document.css.value.CssLength.isDeclared(v) || io.github.bulixengine.core.l2_document.css.value.CssLength.isKeyword(v)) return 0;
             // % は自分の書体の大きさ（1em）が基準で、% のまま継承する（CSS Text 4 §8.1）
             return CssLength.resolve(v, st.inherited.exprs, st.facts.fontStyle.fontSizePx());
         }

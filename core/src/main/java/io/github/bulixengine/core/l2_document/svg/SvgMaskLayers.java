@@ -1,15 +1,14 @@
 package io.github.bulixengine.core.l2_document.svg;
 
-import io.github.bulixengine.core.l2_document.css.ColorParser;
-import io.github.bulixengine.core.l2_document.css.CssGradient;
-import io.github.bulixengine.core.l2_document.css.Gradient;
-import io.github.bulixengine.core.l2_document.css.ImageLayers;
-import io.github.bulixengine.core.l2_document.css.LayerBoxes;
-import io.github.bulixengine.core.l2_document.css.LayerPositions;
-import io.github.bulixengine.core.l2_document.css.LayerRepeats;
-import io.github.bulixengine.core.l2_document.css.LayerSizes;
-import io.github.bulixengine.core.l2_document.css.MaskComposites;
-import io.github.bulixengine.core.l2_document.css.MaskModes;
+import io.github.bulixengine.core.l2_document.css.value.ColorParser;
+import io.github.bulixengine.core.l2_document.css.value.Gradient;
+import io.github.bulixengine.core.l2_document.css.value.ImageLayers;
+import io.github.bulixengine.core.l2_document.css.value.LayerBoxes;
+import io.github.bulixengine.core.l2_document.css.value.LayerPositions;
+import io.github.bulixengine.core.l2_document.css.value.LayerRepeats;
+import io.github.bulixengine.core.l2_document.css.value.LayerSizes;
+import io.github.bulixengine.core.l2_document.css.value.MaskComposites;
+import io.github.bulixengine.core.l2_document.css.value.MaskModes;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l1_base.media.ImageChoice;
 import io.github.bulixengine.core.l1_base.raster.ExifOrientation;

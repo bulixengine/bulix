@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
 import io.github.bulixengine.core.l5_host.host.surface.TestItems;
-import io.github.bulixengine.core.l2_document.css.CssProperty;
+import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 
 import java.io.InputStream;
@@ -101,7 +101,7 @@ public final class FidelityDumper {
         for (String id : authored) {
             if (snapshots.containsKey(id)) continue;
             io.github.bulixengine.core.l2_document.dom.node.HtmlNode n = doc.root.getElementById(id);
-            io.github.bulixengine.core.l2_document.css.ComputedStyle cs = n == null ? null : state.computedStyleOf(n);
+            io.github.bulixengine.core.l2_document.css.style.ComputedStyle cs = n == null ? null : state.computedStyleOf(n);
             if (cs == null || !"contents".equals(cs.get(CssProperty.DISPLAY))) continue;
             Map<String, String> computed = new LinkedHashMap<>();
             computed.put("display", "contents");

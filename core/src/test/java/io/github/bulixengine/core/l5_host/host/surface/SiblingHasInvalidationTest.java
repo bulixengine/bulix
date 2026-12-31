@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.host.surface;
 
-import io.github.bulixengine.core.l2_document.css.SelectorMatcher;
-import io.github.bulixengine.core.l2_document.css.SelectorParser;
+import io.github.bulixengine.core.l2_document.css.selector.SelectorMatcher;
+import io.github.bulixengine.core.l2_document.css.selector.SelectorParser;
 import io.github.bulixengine.core.l2_document.dom.node.ChangeLedger;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;

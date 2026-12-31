@@ -13,7 +13,7 @@ import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.NodeType;
 import io.github.bulixengine.core.l2_document.dom.node.SelectOptions;
 import io.github.bulixengine.core.l1_base.media.ImageChoice;
-import io.github.bulixengine.core.l2_document.css.SourceSizes;
+import io.github.bulixengine.core.l2_document.css.sheet.SourceSizes;
 import io.github.bulixengine.core.l2_document.css.model.PropertyKeywords;
 import io.github.bulixengine.core.l1_base.raster.ExifOrientation;
 import io.github.bulixengine.core.l2_document.svg.SvgImage;
@@ -63,7 +63,7 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
                             boolean fills, io.github.bulixengine.core.l1_base.raster.CanvasPixels canvas, HostDrawer drawer) {
 
     /** 要素の {@code image-orientation} が向きに従う（{@code from-image}）とき、ファイルの向きで幅と高さが入れ替わるか。 */
-    public boolean turned(io.github.bulixengine.core.l2_document.css.Style style) {
+    public boolean turned(io.github.bulixengine.core.l2_document.css.style.Style style) {
         return ExifOrientation.swapsAxes(orientation) && fromImage(style, source);
     }
 
@@ -72,22 +72,22 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
      * 別の出所（{@link ResourceUrls#isCrossOrigin}。{@code none} は効かない: 保存の向きは、読めないはずの画像の中身の情報になる。CSS Images 3
      * §5.4）。寸法・背景・枠の画像・描画の全てがこの 1 つを読む（BX-323B の 3）。
      */
-    public static boolean fromImage(io.github.bulixengine.core.l2_document.css.Style style, String url) {
+    public static boolean fromImage(io.github.bulixengine.core.l2_document.css.style.Style style, String url) {
         return style == null || style.inherited.imageOrientation != PropertyKeywords.ImageOrientation.NONE || ResourceUrls.isCrossOrigin(url);
     }
 
     /** 向きを直した固有の幅（{@link #turned} なら保存の高さ）。 */
-    public float naturalWidth(io.github.bulixengine.core.l2_document.css.Style style) {
+    public float naturalWidth(io.github.bulixengine.core.l2_document.css.style.Style style) {
         return turned(style) ? height : width;
     }
 
     /** 向きを直した固有の高さ。 */
-    public float naturalHeight(io.github.bulixengine.core.l2_document.css.Style style) {
+    public float naturalHeight(io.github.bulixengine.core.l2_document.css.style.Style style) {
         return turned(style) ? width : height;
     }
 
     /** 向きを直した固有の比。 */
-    public float naturalRatio(io.github.bulixengine.core.l2_document.css.Style style) {
+    public float naturalRatio(io.github.bulixengine.core.l2_document.css.style.Style style) {
         return turned(style) && ratio > 0 ? 1f / ratio : ratio;
     }
 

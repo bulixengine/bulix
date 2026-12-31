@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l4_paint.scene.motion;
 
-import io.github.bulixengine.core.l2_document.css.MotionCurve;
+import io.github.bulixengine.core.l2_document.css.motion.MotionCurve;
 import io.github.bulixengine.core.l4_paint.model.PaintOffsets;
-import io.github.bulixengine.core.l2_document.css.PoseScratch;
+import io.github.bulixengine.core.l2_document.css.motion.PoseScratch;
 import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.layer.MotionFrame;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;

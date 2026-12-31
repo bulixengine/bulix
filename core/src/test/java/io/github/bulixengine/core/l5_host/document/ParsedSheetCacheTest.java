@@ -9,9 +9,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l2_document.css.CssParser;
-import io.github.bulixengine.core.l2_document.css.ParsedSheet;
-import io.github.bulixengine.core.l2_document.css.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.sheet.CssParser;
+import io.github.bulixengine.core.l2_document.css.sheet.ParsedSheet;
+import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.dom.node.PageSheet;
 import io.github.bulixengine.core.l5_host.view.TestItem;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;

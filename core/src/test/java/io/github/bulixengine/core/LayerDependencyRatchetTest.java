@@ -54,7 +54,7 @@ class LayerDependencyRatchetTest {
         return OptionalInt.of(BOTTOM.matcher(pkgRelativeToBase).matches() ? 9 : n * 10);
     }
 
-    /** {@code core.l2_document.css.ColorParser} / {@code core.l2_document.css.model.*} のような名前から、パッケージ部分（大文字始まりの手前まで）を取り出す。 */
+    /** {@code core.l2_document.css.value.ColorParser} / {@code core.l2_document.css.model.*} のような名前から、パッケージ部分（大文字始まりの手前まで）を取り出す。 */
     private static String packageOf(String dotted) {
         StringBuilder sb = new StringBuilder();
         for (String part : dotted.split("[.]")) {
@@ -146,7 +146,7 @@ class LayerDependencyRatchetTest {
     @Test
     void ignoresDownwardSameLayerAndComments() {
         String src = "package io.github.bulixengine.core.l3_layout;\n"
-                + "import io.github.bulixengine.core.l2_document.css.ComputedStyle;\n"      // 下向き: 可
+                + "import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;\n"      // 下向き: 可
                 + "import io.github.bulixengine.core.l3_layout.model.LayoutMetrics;\n" // 同一層: 可
                 + "import io.github.bulixengine.core.l1_base.kernel.memory.AtomTable;\n"
                 + "/** {@link io.github.bulixengine.core.l4_paint.model.PaintItem} */\n" // コメント: 無視

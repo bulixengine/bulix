@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
-import io.github.bulixengine.core.l2_document.css.LengthResolver;
+import io.github.bulixengine.core.l2_document.css.value.LengthResolver;
 import io.github.bulixengine.core.l2_document.css.model.PositionArea.Region;
 
 /**

@@ -154,7 +154,7 @@ class EngineContextHostSeamsTest {
     @Test
     void seamsStayStateless() throws Exception {
         Path main = Path.of("core/src/main/java/io/github/bulixengine/core");
-        for (String f : new String[] {"l1_base/text/font/FontFaceRules.java", "l2_document/dom/parser/HtmlParser.java", "l2_document/css/GlyphUnits.java", "l2_document/dom/node/ElementRegistry.java"}) {
+        for (String f : new String[] {"l1_base/text/font/FontFaceRules.java", "l2_document/dom/parser/HtmlParser.java", "l2_document/css/style/GlyphUnits.java", "l2_document/dom/node/ElementRegistry.java"}) {
             String src = Files.readString(main.resolve(f));
             assertFalse(src.contains("public static void set"), f + " に static setter が戻った");
             assertEquals(1, src.split("static volatile java.util.function.Supplier<Source>", -1).length - 1, f + ": 文脈の引き口は 1 つだけ");

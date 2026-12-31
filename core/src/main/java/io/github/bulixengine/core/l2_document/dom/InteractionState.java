@@ -3,13 +3,13 @@ package io.github.bulixengine.core.l2_document.dom;
 import io.github.bulixengine.core.l1_base.kernel.Clock;
 import io.github.bulixengine.core.l2_document.dom.node.*;
 
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.model.ElementState;
 import io.github.bulixengine.core.l2_document.css.model.StateLookup;
-import io.github.bulixengine.core.l2_document.css.InvalidationSets;
-import io.github.bulixengine.core.l2_document.css.SelectorQueryCache;
-import io.github.bulixengine.core.l2_document.css.StyleAnimator;
-import io.github.bulixengine.core.l2_document.css.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.sheet.InvalidationSets;
+import io.github.bulixengine.core.l2_document.css.selector.SelectorQueryCache;
+import io.github.bulixengine.core.l2_document.css.motion.StyleAnimator;
+import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 
 
 /**
@@ -39,7 +39,7 @@ public class InteractionState implements StyledDocumentState {
     private SelectorQueryCache selectorQueries;
 
     /** 文書の {@code querySelector}・{@code matches} が解いたセレクタ（無効なら null）。記憶は文書ごと（{@link SelectorQueryCache}）。 */
-    public java.util.List<io.github.bulixengine.core.l2_document.css.Selector> selectors(String selector) {
+    public java.util.List<io.github.bulixengine.core.l2_document.css.selector.Selector> selectors(String selector) {
         SelectorQueryCache c = selectorQueries;
         if (c == null) selectorQueries = c = new SelectorQueryCache();
         return c.get(selector);
@@ -308,9 +308,9 @@ public class InteractionState implements StyledDocumentState {
      * 直近に公開した補間の不変の表（{@link StyleAnimator#published}。再スタイルで動かすプロパティと描画の側のチャネルの曲線。補間が無ければ空の表。
      * どのスレッドから読んでもよい）。
      */
-    public io.github.bulixengine.core.l2_document.css.MotionTable motionTable() {
+    public io.github.bulixengine.core.l2_document.css.motion.MotionTable motionTable() {
         StyleAnimator a = animator;
-        return a != null ? a.published() : io.github.bulixengine.core.l2_document.css.MotionTable.EMPTY;
+        return a != null ? a.published() : io.github.bulixengine.core.l2_document.css.motion.MotionTable.EMPTY;
     }
 
 

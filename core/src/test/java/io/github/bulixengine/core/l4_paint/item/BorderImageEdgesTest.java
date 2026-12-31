@@ -7,8 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l5_host.view.TestBoxes;
-import io.github.bulixengine.core.l2_document.css.BorderImageEdges;
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.value.BorderImageEdges;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

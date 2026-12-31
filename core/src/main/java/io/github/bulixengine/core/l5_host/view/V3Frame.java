@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l2_document.box.value.RememberedScroll;
 import io.github.bulixengine.core.l2_document.box.StackingMotion;
 import io.github.bulixengine.core.l2_document.box.StyleSource;
-import io.github.bulixengine.core.l2_document.css.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 import io.github.bulixengine.core.l1_base.diag.PipelineStage;
 import io.github.bulixengine.core.l1_base.diag.StageProfiler;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
@@ -49,7 +49,7 @@ public final class V3Frame {
     /** 組み立て器とシーンを組む道具が共有する整形の文脈（全体の作り直しで作り直す）。 */
     private LayoutSession session;
     /** シーンを組んだ文書のキーフレーム（{@link SceneEmitter} と描画器の列の組み立てが同じ実体を引く）。 */
-    private Map<String, io.github.bulixengine.core.l2_document.css.Keyframes> keyframes = Map.of();
+    private Map<String, io.github.bulixengine.core.l2_document.css.rule.Keyframes> keyframes = Map.of();
     private ScrollState scroll;
     private DisplayScene scene;
     /**
@@ -67,7 +67,7 @@ public final class V3Frame {
      */
     private StackingMotion stacking = StackingMotion.NONE;
     /** 次の全体の作り直しに渡す、作り直す前の要素の算出スタイル（{@link #rebuildKeepingHistory}。そのフレームだけ持つ）。 */
-    private Map<HtmlNode, io.github.bulixengine.core.l2_document.css.Style> history;
+    private Map<HtmlNode, io.github.bulixengine.core.l2_document.css.style.Style> history;
     /** シーンを組んだときの、文書の番号を読んだ回（{@link io.github.bulixengine.core.l2_document.dom.node.NodeIds#readings}。確定するときに番号の空間へ返す。BX-386）。 */
     private int numbersRead;
     /** 診断: 捨てた組み立て器が解き直した節・整形し直した箱の数（{@link #restyledNodes}）。 */
@@ -106,7 +106,7 @@ public final class V3Frame {
             pipeline.restyleWith(new StyleSource(doc.sheet, state, env, w, h, fonts));
         }
         // 描く項目が @keyframes（中身が同じなら前の表のまま）と画素比（SVG の画素数・image-set() の候補）を読む: 層の描く項目を組み直す。箱と断片は使い回す
-        Map<String, io.github.bulixengine.core.l2_document.css.Keyframes> frames = doc.sheet != null ? doc.sheet.keyframes : Map.of();
+        Map<String, io.github.bulixengine.core.l2_document.css.rule.Keyframes> frames = doc.sheet != null ? doc.sheet.keyframes : Map.of();
         boolean moved = !rebuild && !frames.equals(keyframes);
         if (moved) keyframes = frames;
         if (rescaled) dpr = devicePixelRatio;
@@ -155,7 +155,7 @@ public final class V3Frame {
 
     /** ビューポートのスクロールバーを描くか（{@link io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene#viewportScrollbars}。BX-356）。 */
     /** 診断: {@code node} に掛かる規則（まだ組んでいなければ null。{@code Inspector}。BX-362C）。 */
-    public io.github.bulixengine.core.l2_document.css.MatchedRules matchedRules(HtmlNode node) {
+    public io.github.bulixengine.core.l2_document.css.sheet.MatchedRules matchedRules(HtmlNode node) {
         return pipeline != null ? pipeline.styles().matchedRules(node) : null;
     }
 
@@ -312,7 +312,7 @@ public final class V3Frame {
     }
 
     /** シーンを組んだ文書のキーフレーム（描画器が列を組むときに引く。{@link SceneEmitter} と同じ実体）。 */
-    Map<String, io.github.bulixengine.core.l2_document.css.Keyframes> keyframes() {
+    Map<String, io.github.bulixengine.core.l2_document.css.rule.Keyframes> keyframes() {
         return keyframes;
     }
 
@@ -352,9 +352,9 @@ public final class V3Frame {
     }
 
     /** 要素 {@code node} の算出スタイル（CSSOM の {@code getComputedStyle}）。 */
-    public io.github.bulixengine.core.l2_document.css.ComputedStyle styleOf(HtmlNode node) {
+    public io.github.bulixengine.core.l2_document.css.style.ComputedStyle styleOf(HtmlNode node) {
         io.github.bulixengine.core.l2_document.box.BoxNode b = boxOf(node);
-        return b != null && b.kind != io.github.bulixengine.core.l2_document.box.value.BoxKind.TEXT ? new io.github.bulixengine.core.l2_document.css.ComputedStyle(b.style) : null;
+        return b != null && b.kind != io.github.bulixengine.core.l2_document.box.value.BoxKind.TEXT ? new io.github.bulixengine.core.l2_document.css.style.ComputedStyle(b.style) : null;
     }
 
     /** 直近のフレームの箱の木の根（まだ組んでいなければ null）。 */
@@ -408,7 +408,7 @@ public final class V3Frame {
 
     /** 前回の木と記憶を捨てて次のフレームで全体を作る（トランジションの履歴と覚えたスクロール量は引き継ぐ）。 */
     void rebuildKeepingHistory() {
-        Map<HtmlNode, io.github.bulixengine.core.l2_document.css.Style> before = pipeline != null && pipeline.boxRoot() != null
+        Map<HtmlNode, io.github.bulixengine.core.l2_document.css.style.Style> before = pipeline != null && pipeline.boxRoot() != null
                 ? io.github.bulixengine.core.l2_document.box.BoxTreeCompiler.elementStyles(pipeline.boxRoot()) : null;
         Map<HtmlNode, RememberedScroll> keepScroll = new java.util.IdentityHashMap<>(remembered);
         StackingMotion keepStacking = stacking;

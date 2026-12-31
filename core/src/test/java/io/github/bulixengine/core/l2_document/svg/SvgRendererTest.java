@@ -285,7 +285,7 @@ class SvgRendererTest {
 
     /** 初期値を継ぐ要素（字 16px）の値。 */
     private static SvgStyle initial() {
-        return SvgStyle.root(io.github.bulixengine.core.l2_document.css.SvgContext.image(200, 200, 16, null), java.util.Map.of(), null, 0xFF000000);
+        return SvgStyle.root(io.github.bulixengine.core.l2_document.css.style.SvgContext.image(200, 200, 16, null), java.util.Map.of(), null, 0xFF000000);
     }
 
     @Test

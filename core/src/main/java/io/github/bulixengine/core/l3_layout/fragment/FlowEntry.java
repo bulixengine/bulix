@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l2_document.box.BoxChunk;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 
 /**
  * ブロックの流れの塊に入るときの状態のうち、塊の結果を決めるもの（{@link FlowChunk#input}。塊の鍵の、箱と制約の外の分。BX-369）。前の塊までの流れは

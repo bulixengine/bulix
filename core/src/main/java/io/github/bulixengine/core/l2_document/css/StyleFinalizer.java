@@ -2,6 +2,21 @@ package io.github.bulixengine.core.l2_document.css;
 
 import io.github.bulixengine.core.l2_document.css.model.ContainerBox;
 
+import io.github.bulixengine.core.l2_document.css.property.PropertyIds;
+import io.github.bulixengine.core.l2_document.css.rule.RuleMarks;
+import io.github.bulixengine.core.l2_document.css.sheet.NamedRules;
+import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.style.InheritanceRecipe;
+import io.github.bulixengine.core.l2_document.css.style.LogicalDecls;
+import io.github.bulixengine.core.l2_document.css.style.LogicalProperties;
+import io.github.bulixengine.core.l2_document.css.style.Shorthands;
+import io.github.bulixengine.core.l2_document.css.style.SpecifiedValue;
+import io.github.bulixengine.core.l2_document.css.style.Style;
+import io.github.bulixengine.core.l2_document.css.style.StyleTable;
+import io.github.bulixengine.core.l2_document.css.style.ValueComputer;
+import io.github.bulixengine.core.l2_document.css.syntax.Substitutions;
+import io.github.bulixengine.core.l2_document.css.value.UnitBasis;
 import java.util.Map;
 
 /**
@@ -29,7 +44,7 @@ final class StyleFinalizer {
                 null);
     }
 
-    /** {@code glyphFonts} は {@code ch}・{@code ex} を測るビューの書体の解決（BX-308 ②。null なら {@link GlyphUnits} の既定）。 */
+    /** {@code glyphFonts} は {@code ch}・{@code ex} を測るビューの書体の解決（BX-308 ②。null なら {@code GlyphUnits} の既定）。 */
     static ComputedStyle finish(StyleTable style, StyleTable rawStyle, StyleSheet sheet, Map<String, String> env,
                                 Style parentStyle, float parentFontSize, float rootFontSize, float rootLineHeight,
                                 int viewportW, int viewportH, ContainerBox container,
@@ -39,7 +54,7 @@ final class StyleFinalizer {
     }
 
     /**
-     * {@code ownLanguage} は要素自身が宣言した言語（{@link ElementLanguage#own}。未指定は null、空文字は不明の明示。BX-361H）、{@code root} はルート要素か
+     * {@code ownLanguage} は要素自身が宣言した言語（{@code ElementLanguage#own}。未指定は null、空文字は不明の明示。BX-361H）、{@code root} はルート要素か
      * （{@link ValueComputer.Context#root}）。
      */
     static ComputedStyle finish(StyleTable style, StyleTable rawStyle, StyleSheet sheet, Map<String, String> env,
@@ -48,14 +63,14 @@ final class StyleFinalizer {
                                 io.github.bulixengine.core.l1_base.text.model.FontResolver glyphFonts, String ownLanguage, boolean root) {
         Style p = parentStyle != null ? parentStyle : Style.DEFAULT;
         int deps = 0; // 継承し直しの印（BX-243）は置き換え・算出の前の宣言から
-        boolean variables = style.extras != null && !style.extrasFromParent; // 自分の --* の宣言か、var() のある値を持つ
-        SpecifiedValue[] declared = style.values;
+        boolean variables = style.extras() != null && !style.extrasFromParent(); // 自分の --* の宣言か、var() のある値を持つ
+        SpecifiedValue[] declared = style.values();
         for (int id = 0; id < declared.length; id++) {
             if (declared[id] == null) continue;
             deps |= InheritanceRecipe.depsOf(id, declared[id]);
             variables |= declared[id].hasVar;
         }
-        LogicalDecls logical = style.logical;
+        LogicalDecls logical = style.logical();
         if (logical != null) {
             deps |= InheritanceRecipe.WRITING; // 写す先は親の writing-mode・direction で決まる
             for (int i = 0, n = logical.count(); i < n; i++) { // 値の印は物理の宣言と同じ規則（em・var()・inherit ほか。BX-344）
@@ -76,7 +91,7 @@ final class StyleFinalizer {
         ValueComputer.compute(style, ctx);
         int named = NamedRules.attach(style, sheet, env, ctx);
         deps |= NamedRules.deps(named);
-        viewport |= (named & NamedRules.VIEWPORT) != 0;
+        viewport |= (named & RuleMarks.VIEWPORT) != 0;
         if (root) { // 子と疑似要素が継ぐ rem・rlh の基準（この要素の算出値）
             UnitBasis own = ValueComputer.basisOf(style, ctx);
             rootFontSize = own.rootFontSize();
@@ -88,16 +103,16 @@ final class StyleFinalizer {
     /** 表 {@code style} の {@code var()} を {@code vars} で解く。算出時に無効になった宣言は {@code unset} に、無効なカスタムプロパティは削除する。 */
     private static void substituteVariables(StyleTable style, ElementVariables vars) {
         // 添字を持つ宣言: var() を含む値だけを解く（添字で配列を直接走査する。論理の宣言は物理の後ろの添字）
-        int count = style.logical != null ? ComputedStyle.CssPropertyId.count() : style.values.length;
+        int count = style.logical() != null ? PropertyIds.count() : style.values().length;
         for (int id = 0; id < count; id++) {
             SpecifiedValue value = style.value(id);
             if (value == null || !value.hasVar) continue;
             style.replace(id, vars.substitute(id, value), style.orderOf(id)); // 書いた順は保つ
         }
         // 添字を持たない宣言: {@code --*}（と未登録の名前）。親から共有したまま書き換えていない表は、親が解き終えた値
-        if (style.extras == null || style.extrasFromParent) return;
-        for (String key : style.extras.keySet().toArray(new String[0])) {
-            String value = style.extras.get(key);
+        if (style.extras() == null || style.extrasFromParent()) return;
+        for (String key : style.extras().keySet().toArray(new String[0])) {
+            String value = style.extras().get(key);
             if (key.startsWith("--")) {
                 // 参照も登録も無い普通のカスタムプロパティ（継承で大量に届く）は、解いた値が宣言そのもの
                 if (value != null && !Substitutions.resolvable(value) && !vars.registered(key)) continue;

@@ -177,7 +177,7 @@ public final class FrameOracle {
         var b = fresh.style();
         if (a == null || b == null) return a == b ? null : "算出値の有無 " + (a != null) + " / " + (b != null);
         List<String> names = new ArrayList<>();
-        io.github.bulixengine.core.l2_document.css.ComputedStyle.diff(a, b, (n, paintOnly, inherited) -> names.add(n));
+        io.github.bulixengine.core.l2_document.css.style.ComputedStyle.diff(a, b, (n, paintOnly, inherited) -> names.add(n));
         if (names.isEmpty()) return a.typed().equals(b.typed()) ? null : "equals だけが違う（差分は空）";
         StringBuilder sb = new StringBuilder();
         for (String n : names.subList(0, Math.min(4, names.size()))) {

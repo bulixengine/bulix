@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l4_paint.item;
 
-import io.github.bulixengine.core.l2_document.css.BorderImageEdges;
-import io.github.bulixengine.core.l2_document.css.BorderImageRepeat;
-import io.github.bulixengine.core.l2_document.css.BorderImageRepeat.Mode;
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.ImageLayers;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.value.BorderImageEdges;
+import io.github.bulixengine.core.l2_document.css.value.BorderImageRepeat;
+import io.github.bulixengine.core.l2_document.css.value.BorderImageRepeat.Mode;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.value.ImageLayers;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l1_base.media.ImageChoice;
 import io.github.bulixengine.core.l4_paint.model.Tiling;
 

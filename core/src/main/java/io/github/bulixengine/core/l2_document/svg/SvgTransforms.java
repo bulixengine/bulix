@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.svg;
 
-import io.github.bulixengine.core.l2_document.css.CssMath;
-import io.github.bulixengine.core.l2_document.css.CssParser;
-import io.github.bulixengine.core.l2_document.css.LengthResolver;
+import io.github.bulixengine.core.l2_document.css.value.CssMath;
+import io.github.bulixengine.core.l2_document.css.sheet.CssParser;
+import io.github.bulixengine.core.l2_document.css.value.LengthResolver;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l1_base.kernel.style.CssUnits;
 import io.github.bulixengine.core.l1_base.raster.Matrix2D;

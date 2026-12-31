@@ -4,9 +4,9 @@ import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l4_paint.scene.layer.BoxPaint;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
-import io.github.bulixengine.core.l2_document.css.BoxGeomStyle;
-import io.github.bulixengine.core.l2_document.css.LayerBoxes;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.style.BoxGeomStyle;
+import io.github.bulixengine.core.l2_document.css.value.LayerBoxes;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 
 import java.util.List;
 import io.github.bulixengine.core.l4_paint.model.*;
@@ -209,8 +209,8 @@ public final class BoxDecorationPainter {
             boolean startEdge = runs.runStartEdge(ri), endEdge = runs.runEndEdge(ri);
             // 始まりの辺は行の左（line-left）: 横書きは左、縦書きは上（sideways-lr は下）。BX-307
             int wm = runs.runWritingMode(ri);
-            boolean vertical = io.github.bulixengine.core.l2_document.css.WritingModes.isVertical(wm);
-            boolean fromBottom = io.github.bulixengine.core.l2_document.css.WritingModes.lineLeftAtBottom(wm);
+            boolean vertical = io.github.bulixengine.core.l2_document.css.style.WritingModes.isVertical(wm);
+            boolean fromBottom = io.github.bulixengine.core.l2_document.css.style.WritingModes.lineLeftAtBottom(wm);
             boolean top = vertical && (fromBottom ? endEdge : startEdge), bottom = vertical && (fromBottom ? startEdge : endEdge);
             int[] r = vertical ? new int[]{top ? rawRadii[0] : 0, top ? rawRadii[1] : 0, bottom ? rawRadii[2] : 0, bottom ? rawRadii[3] : 0}
                     : new int[]{startEdge ? rawRadii[0] : 0, endEdge ? rawRadii[1] : 0, endEdge ? rawRadii[2] : 0, startEdge ? rawRadii[3] : 0};

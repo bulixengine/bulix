@@ -2,11 +2,11 @@ package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.TabSize;
-import io.github.bulixengine.core.l2_document.css.CssLength;
-import io.github.bulixengine.core.l2_document.css.Style;
-import io.github.bulixengine.core.l2_document.css.StyleFacts;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.value.TabSize;
+import io.github.bulixengine.core.l2_document.css.value.CssLength;
+import io.github.bulixengine.core.l2_document.css.style.Style;
+import io.github.bulixengine.core.l2_document.css.style.StyleFacts;
 import io.github.bulixengine.core.l2_document.css.model.PropertyKeywords;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
 import io.github.bulixengine.core.l1_base.text.LineBreaker;
@@ -149,7 +149,7 @@ public final class InlineFlow {
     /** {@code text-indent}（宣言が無ければ 0。% は {@code availW} が基準）。 */
     static float textIndent(Style st, float availW, LayoutSession s) {
         long v = st.inherited.textIndent;
-        if (!io.github.bulixengine.core.l2_document.css.CssLength.isDeclared(v) || io.github.bulixengine.core.l2_document.css.CssLength.isKeyword(v)) return 0;
+        if (!io.github.bulixengine.core.l2_document.css.value.CssLength.isDeclared(v) || io.github.bulixengine.core.l2_document.css.value.CssLength.isKeyword(v)) return 0;
         return LayoutUnit.snap(CssLength.resolve(v, st.inherited.exprs, Float.isFinite(availW) ? availW : 0));
     }
 

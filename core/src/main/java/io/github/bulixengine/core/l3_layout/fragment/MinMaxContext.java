@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.css.CssLength;
+import io.github.bulixengine.core.l2_document.css.value.CssLength;
 
 /**
  * 内在サイズの問い合わせの文脈（BX-320。旧は欄の無い {@code NONE} 1 つ）。値オブジェクトで、内在サイズの記憶は

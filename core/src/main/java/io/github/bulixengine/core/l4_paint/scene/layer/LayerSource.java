@@ -2,13 +2,13 @@ package io.github.bulixengine.core.l4_paint.scene.layer;
 
 import io.github.bulixengine.core.l3_layout.fragment.ScrollableOverflow;
 import io.github.bulixengine.core.l2_document.css.model.Visibility;
-import io.github.bulixengine.core.l2_document.css.CustomProperties;
+import io.github.bulixengine.core.l2_document.css.syntax.CustomProperties;
 import io.github.bulixengine.core.l2_document.css.model.CssKeywords;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
 import io.github.bulixengine.core.l2_document.box.value.Display;
 import io.github.bulixengine.core.l2_document.box.DomValues;
-import io.github.bulixengine.core.l2_document.css.Style;
-import io.github.bulixengine.core.l2_document.css.WritingModes;
+import io.github.bulixengine.core.l2_document.css.style.Style;
+import io.github.bulixengine.core.l2_document.css.style.WritingModes;
 import io.github.bulixengine.core.l2_document.css.model.PropertyKeywords;
 import io.github.bulixengine.core.l2_document.dom.element.ElementDefinition;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;

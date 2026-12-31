@@ -97,7 +97,7 @@ class KeyEqualsFieldsTest {
 
     /** 小数を整数の語へ詰める所。ここだけがビットを読む。 */
     private static final Map<String, String> PACKERS = new TreeMap<>(Map.ofEntries(
-            Map.entry("core/l2_document/css/StyleReader.java", "行の高さの詰めた語"),
+            Map.entry("core/l2_document/css/style/StyleReader.java", "行の高さの詰めた語"),
             Map.entry("core/l1_base/kernel/gpu/PersistentVramBuffer.java", "GPU へ写す語（写した語と同じなら書かない）"),
             Map.entry("core/l1_base/kernel/style/PackedCssValue.java", "CSS の値の詰めた語"),
             Map.entry("core/l3_layout/fragment/Baselines.java", "ベースラインと種類を詰めた語"),

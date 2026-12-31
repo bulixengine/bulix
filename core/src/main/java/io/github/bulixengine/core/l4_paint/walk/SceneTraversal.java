@@ -9,7 +9,7 @@ import io.github.bulixengine.core.l4_paint.scene.layer.CanvasBackground;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l4_paint.scene.ops.OpItem;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
-import io.github.bulixengine.core.l2_document.css.Keyframes;
+import io.github.bulixengine.core.l2_document.css.rule.Keyframes;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l4_paint.model.ClipRect;
 import io.github.bulixengine.core.l4_paint.model.PaintKeys;

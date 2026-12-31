@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.software.pixel;
 
-import io.github.bulixengine.core.l2_document.css.FilterList;
+import io.github.bulixengine.core.l2_document.css.value.FilterList;
 import io.github.bulixengine.core.l4_paint.model.FilterOp;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;

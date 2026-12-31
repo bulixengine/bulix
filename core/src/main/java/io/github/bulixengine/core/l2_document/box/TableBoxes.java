@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.box;
 
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
-import io.github.bulixengine.core.l2_document.css.AnonymousStyles;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.style.AnonymousStyles;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 
 import java.util.ArrayList;

@@ -50,7 +50,7 @@ public record FontStyle(float fontSizePx, boolean bold, boolean italic, float le
 
     /**
      * {@code font-weight} の語（{@code normal}・{@code bold}）と数（1〜1000 へ丸める）の太さ。{@code @font-face} の記述子の範囲（{@code 100 900}）は
-     * 下限。空・読めない値は 400。親の太さに依る語（{@code bolder}・{@code lighter}）は {@code core.l2_document.css.FontValues} が先に数にする。
+     * 下限。空・読めない値は 400。親の太さに依る語（{@code bolder}・{@code lighter}）は {@code core.l2_document.css.value.FontValues} が先に数にする。
      */
     public static int weight(String value) {
         int i = 0, end = value.length();

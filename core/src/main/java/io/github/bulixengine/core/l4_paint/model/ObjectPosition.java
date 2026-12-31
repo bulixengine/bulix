@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.model;
 
-import io.github.bulixengine.core.l2_document.css.LayerPositions;
+import io.github.bulixengine.core.l2_document.css.value.LayerPositions;
 
 /**
  * 画像・キャンバス・動画の項目の中身の置き場所（{@code object-position}。CSS Images 3 §5.6）を、余白（箱 − 中身）の一次式に解いた値（BX-323B ②）。

@@ -75,7 +75,7 @@ class ReplacedElementsTest {
     void registeredTagBehavesAsInlineReplacedInLayout() {
         reg("x-gauge", ReplacedKind.IMAGE_LIKE);
         var node = io.github.bulixengine.core.l2_document.dom.node.HtmlNode.create("x-gauge");
-        var style = new io.github.bulixengine.core.l2_document.css.ComputedStyle(java.util.Map.of());
+        var style = new io.github.bulixengine.core.l2_document.css.style.ComputedStyle(java.util.Map.of());
         assertEquals(Display.INLINE, Display.of(node, style.typed()));
         assertEquals(io.github.bulixengine.core.l2_document.box.value.BoxKind.INLINE_BLOCK, io.github.bulixengine.core.l2_document.box.value.BoxKind.of(node, style.typed(), false),
                 "登録したホストの要素はインライン水準の原子");

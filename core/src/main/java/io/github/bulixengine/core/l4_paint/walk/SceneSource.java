@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.walk;
 
-import io.github.bulixengine.core.l2_document.css.Keyframes;
+import io.github.bulixengine.core.l2_document.css.rule.Keyframes;
 import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
 import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DSnapshots;

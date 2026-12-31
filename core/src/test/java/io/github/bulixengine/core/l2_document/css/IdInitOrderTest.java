@@ -12,14 +12,14 @@ import org.junit.jupiter.api.Test;
  */
 class IdInitOrderTest {
     private static final List<String> FIRST_TOUCH = List.of(
-            "io.github.bulixengine.core.l2_document.css.CssPropertyIndex",
-            "io.github.bulixengine.core.l2_document.css.ComputedStyle",
-            "io.github.bulixengine.core.l2_document.css.PropertyRegistry",
-            "io.github.bulixengine.core.l2_document.css.LengthResolver",
-            "io.github.bulixengine.core.l2_document.css.ValueComputer",
-            "io.github.bulixengine.core.l2_document.css.StyleFacts",
-            "io.github.bulixengine.core.l2_document.css.Shorthands",
-            "io.github.bulixengine.core.l2_document.css.StyleTable",
+            "io.github.bulixengine.core.l2_document.css.syntax.CssPropertyIndex",
+            "io.github.bulixengine.core.l2_document.css.style.ComputedStyle",
+            "io.github.bulixengine.core.l2_document.css.property.PropertyRegistry",
+            "io.github.bulixengine.core.l2_document.css.value.LengthResolver",
+            "io.github.bulixengine.core.l2_document.css.style.ValueComputer",
+            "io.github.bulixengine.core.l2_document.css.style.StyleFacts",
+            "io.github.bulixengine.core.l2_document.css.style.Shorthands",
+            "io.github.bulixengine.core.l2_document.css.style.StyleTable",
             "io.github.bulixengine.core.l4_paint.item.BoxDecorationPainter",
             "io.github.bulixengine.core.l4_paint.walk.SceneTraversal");
 
@@ -28,7 +28,7 @@ class IdInitOrderTest {
         String java = System.getProperty("java.home") + File.separator + "bin" + File.separator + "java";
         for (String first : FIRST_TOUCH) {
             Process p = new ProcessBuilder(java, "-cp", System.getProperty("java.class.path"),
-                    "io.github.bulixengine.core.l2_document.css.IdInitOrderMain", first).redirectErrorStream(true).start();
+                    "io.github.bulixengine.core.l2_document.css.property.IdInitOrderMain", first).redirectErrorStream(true).start();
             String out = new String(p.getInputStream().readAllBytes());
             assertEquals(0, p.waitFor(), "最初に " + first + " を触ると添字表が壊れる:\n" + out);
         }

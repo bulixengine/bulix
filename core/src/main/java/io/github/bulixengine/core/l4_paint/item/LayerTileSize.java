@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l4_paint.item;
 
 import io.github.bulixengine.core.l2_document.box.value.NaturalSize;
-import io.github.bulixengine.core.l2_document.css.LayerSizes;
+import io.github.bulixengine.core.l2_document.css.value.LayerSizes;
 import io.github.bulixengine.core.l2_document.svg.SvgImage;
 
 /**

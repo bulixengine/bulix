@@ -283,7 +283,7 @@ public class CssomViewTest {
         var style = page.live.getDefaultView().getComputedStyle(page.el("a"));
         java.util.List<String> names = new java.util.ArrayList<>();
         for (int i = 0; i < style.getLength(); i++) if (!style.item(i).startsWith("--")) names.add(style.item(i));
-        assertEquals(new java.util.TreeSet<>(io.github.bulixengine.core.l2_document.css.PropertyRegistry.allLonghands()), new java.util.TreeSet<>(names));
+        assertEquals(new java.util.TreeSet<>(io.github.bulixengine.core.l2_document.css.property.PropertyRegistry.allLonghands()), new java.util.TreeSet<>(names));
         assertEquals(new java.util.ArrayList<>(new java.util.TreeSet<>(names)), names, "名前の順");
         assertEquals("transform, opacity", style.getPropertyValue("transition-property"));
         assertEquals("0.3s, 1s", style.getPropertyValue("transition-duration"));

@@ -795,7 +795,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
             interactionState.changeLedger().freeze();
         }
         // フレームの外の組み立て（文書を読み込んだ・大きさを替えた）が始めた補間は、次のフレームの時刻に始める（保留の開始。BX-329 ⑦）
-        io.github.bulixengine.core.l2_document.css.StyleAnimator animator = interactionState.animator();
+        io.github.bulixengine.core.l2_document.css.motion.StyleAnimator animator = interactionState.animator();
         animator.pendingStarts(!framing);
         boolean changed;
         try {

@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l5_host.document.DocumentLoader;
 import io.github.bulixengine.core.l5_host.view.FrameRender;
 import io.github.bulixengine.core.l5_host.view.ScrollState;
 import io.github.bulixengine.core.l5_host.view.TestBoxes;
-import io.github.bulixengine.core.l2_document.css.CssProperty;
+import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l5_host.view.TestItem;

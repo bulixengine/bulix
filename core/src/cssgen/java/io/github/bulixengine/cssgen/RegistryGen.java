@@ -6,13 +6,11 @@ import java.util.Map;
 
 /**
  * 登録表の中身 {@code PropertyTable}・名前の定数 {@code CssProperty}・添字の定数 {@code CssPropertyIndex} を生成する（BX-316）。
- * 添字は登録の順の通し番号で、{@code ComputedStyle.CssPropertyId} が {@code PropertyRegistry.all()} の順に振る番号と同じ
+ * 添字は登録の順の通し番号で、{@code PropertyIds} が {@code PropertyRegistry.all()} の順に振る番号と同じ
  * （{@code IdInitOrderTest} が別 JVM で確かめる）。定数はコンパイル時の定数なので、{@code switch} の枝にも使える。
  */
 final class RegistryGen {
     private RegistryGen() {}
-
-    private static final String PKG = "io.github.bulixengine.core.l2_document.css";
 
     /** プロパティ名 → 定数名（先頭の {@code -} を除き、大文字にして {@code -} を {@code _} にする）。 */
     static String constant(String property) {
@@ -28,8 +26,8 @@ final class RegistryGen {
         out.put("CssPropertyIndex", indices(specs));
     }
 
-    private static String header() {
-        return "// 生成物（core/src/cssgen の PropertySpecs から :core:generateCssSources が作る）。手で直さない。\npackage " + PKG + ";\n\n";
+    private static String header(String cls) {
+        return "// 生成物（core/src/cssgen の PropertySpecs から :core:generateCssSources が作る）。手で直さない。\n" + CssLeaves.open(cls);
     }
 
     private static String literal(String s) {
@@ -51,8 +49,8 @@ final class RegistryGen {
      */
     private static void table(List<PropertySpec> specs, Map<String, String> out) {
         int parts = Math.max(1, (specs.size() + TABLE_PART_SIZE - 1) / TABLE_PART_SIZE);
-        StringBuilder s = new StringBuilder(header());
-        s.append("import io.github.bulixengine.core.l2_document.css.PropertyRegistry.Property;\n\n");
+        StringBuilder s = new StringBuilder(header("PropertyTable"));
+        s.append("import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry.Property;\n\n");
         s.append("import java.util.ArrayList;\nimport java.util.List;\n\n");
         s.append("/** 登録表の中身（{@link PropertyRegistry} が初期化で 1 回だけ読む）。宣言の出所は {@code core/src/cssgen} の {@code PropertySpecs}。 */\n");
         s.append("final class PropertyTable {\n    private PropertyTable() {}\n\n");
@@ -73,10 +71,10 @@ final class RegistryGen {
     }
 
     private static String tablePart(int k, int from, List<PropertySpec> specs) {
-        StringBuilder s = new StringBuilder(header());
-        s.append("import io.github.bulixengine.core.l2_document.css.PropertyRegistry.Invalidation;\n");
-        s.append("import io.github.bulixengine.core.l2_document.css.PropertyRegistry.Property;\n");
-        s.append("import io.github.bulixengine.core.l2_document.css.PropertyRegistry.ValueType;\n");
+        StringBuilder s = new StringBuilder(header("PropertyTablePart0"));
+        s.append("import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry.Invalidation;\n");
+        s.append("import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry.Property;\n");
+        s.append("import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry.ValueType;\n");
         s.append("import io.github.bulixengine.core.l2_document.css.model.*;\n\n");
         s.append("import java.util.List;\n\n");
         s.append("/** 登録表 {@link PropertyTable} の部品 ").append(k).append("（登録の順の ").append(from).append(" 番から）。 */\n");
@@ -109,7 +107,7 @@ final class RegistryGen {
      * そのまま書くと、登録表を読むだけでショートハンドの数だけラムダのクラスを作り、起動が遅くなる。
      */
     private static String shorthands(List<PropertySpec> specs) {
-        StringBuilder s = new StringBuilder(header());
+        StringBuilder s = new StringBuilder(header("ShorthandTable"));
         s.append("import java.util.Map;\nimport java.util.function.Function;\n\n");
         s.append("/** ショートハンド {@code id}（{@link CssPropertyIndex}）の値をロングハンドの値へ分ける。宣言の出所は {@code core/src/cssgen} の {@code PropertySpecs}。 */\n");
         s.append("record ShorthandTable(int id) implements Function<ParsedValue, Map<String, ParsedValue>> {\n");
@@ -135,13 +133,13 @@ final class RegistryGen {
      * 論理プロパティの物理への写像と、描画の側が補間するチャネル。
      */
     private static String relations(List<PropertySpec> specs) {
-        StringBuilder s = new StringBuilder(header());
+        StringBuilder s = new StringBuilder(header("PropertyRelations"));
         s.append("import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;\n\n");
         s.append("/** プロパティどうしの関係（論理プロパティの写像・描画のチャネル）。宣言の出所は {@code core/src/cssgen} の {@code PropertySpecs}。 */\n");
-        s.append("final class PropertyRelations {\n    private PropertyRelations() {}\n\n");
+        s.append("public final class PropertyRelations {\n    private PropertyRelations() {}\n\n");
         s.append("    /** 論理プロパティの物理への写像（添字 {@code CssPropertyIndex.LOGICAL_FIRST} からの位置。ショートハンドは null。BX-318A）。 */\n");
-        s.append("    static LogicalProperties.Mapping[] logicalMappings() {\n");
-        s.append("        LogicalProperties.Mapping[] m = new LogicalProperties.Mapping[CssPropertyIndex.COUNT - CssPropertyIndex.LOGICAL_FIRST];\n");
+        s.append("    public static LogicalMapping.Mapping[] logicalMappings() {\n");
+        s.append("        LogicalMapping.Mapping[] m = new LogicalMapping.Mapping[CssPropertyIndex.COUNT - CssPropertyIndex.LOGICAL_FIRST];\n");
         for (PropertySpec sp : specs) {
             if (sp.logical == null) continue;
             s.append("        m[CssPropertyIndex.").append(constant(sp.name)).append(" - CssPropertyIndex.LOGICAL_FIRST] = ")
@@ -194,7 +192,7 @@ final class RegistryGen {
     }
 
     private static String names(List<PropertySpec> specs) {
-        StringBuilder s = new StringBuilder(header());
+        StringBuilder s = new StringBuilder(header("CssProperty"));
         s.append("/**\n * CSS プロパティ名の定数（登録したすべてのプロパティ）。算出スタイルへの名前での読み取りはこの定数を経由する\n");
         s.append(" * （綴り間違いが黙って無視される no-op にならない）。\n */\n");
         s.append("public final class CssProperty {\n    private CssProperty() {}\n\n");
@@ -205,7 +203,7 @@ final class RegistryGen {
     }
 
     private static String indices(List<PropertySpec> specs) {
-        StringBuilder s = new StringBuilder(header());
+        StringBuilder s = new StringBuilder(header("CssPropertyIndex"));
         s.append("/**\n * 各プロパティ名定数（{@code CssProperty.WIDTH} など）に対応する、{@link ComputedStyle} の固定の添字（登録の順の通し番号）。\n");
         s.append(" * 算出スタイルの読み取りは、名前の文字列のハッシュ引きをせずに添字で配列を直接引くため、この定数を渡す\n");
         s.append(" * （{@code style.get(CssPropertyIndex.WIDTH)}）。名前を実行時に決める読み取りだけが文字列の版を使う。\n */\n");

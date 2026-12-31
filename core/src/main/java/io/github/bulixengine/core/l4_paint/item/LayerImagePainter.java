@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l4_paint.item;
 
 import io.github.bulixengine.core.l4_paint.scene.layer.BoxPaint;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
-import io.github.bulixengine.core.l2_document.css.LayerBoxes;
+import io.github.bulixengine.core.l2_document.css.value.LayerBoxes;
 import io.github.bulixengine.core.l2_document.box.LayerImages;
 import io.github.bulixengine.core.l2_document.box.value.NaturalSize;
 import io.github.bulixengine.core.l2_document.box.ReplacedInput;
@@ -14,7 +14,7 @@ import io.github.bulixengine.core.l4_paint.model.ElementType;
 import io.github.bulixengine.core.l4_paint.model.ImageFitMode;
 import io.github.bulixengine.core.l2_document.svg.SvgImage;
 import io.github.bulixengine.core.l2_document.svg.SvgReference;
-import io.github.bulixengine.core.l2_document.css.MaskModes;
+import io.github.bulixengine.core.l2_document.css.value.MaskModes;
 import io.github.bulixengine.core.l4_paint.item.BoxDecorationPainter.BorderSpec;
 import java.util.List;
 import io.github.bulixengine.core.l4_paint.model.*;
@@ -106,7 +106,7 @@ final class LayerImagePainter {
                 // background-clip: text の層の項目は、走査器が文字の形で切る層にまとめる（BX-323B ②。DrawOps#CLIP_TEXT）
                 elements.clipText = !maskLayers && paintArea == null && layer.clip() == LayerBoxes.Box.TEXT;
                 String url = layer.url();
-                io.github.bulixengine.core.l2_document.css.Gradient gradient = layer.gradient();
+                io.github.bulixengine.core.l2_document.css.value.Gradient gradient = layer.gradient();
                 if (url == null && gradient == null) continue;
                 if (LayerImages.fragment(url) != null) { // 文書の中の <mask>（背景の層の #id は画像でないので描かない）
                     if (maskLayers) drawMaskReference(elements, box, url, i, clip, events, fontHVal, ox, oy);

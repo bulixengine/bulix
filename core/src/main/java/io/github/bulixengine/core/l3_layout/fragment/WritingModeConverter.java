@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
-import io.github.bulixengine.core.l2_document.css.WritingModes;
+import io.github.bulixengine.core.l2_document.css.style.WritingModes;
 
 /**
  * 論理の座標から物理の座標への写し（BX-307。計画書 §3.4 の出力境界）。レイアウトの断片は箱の書字方向の論理の軸で持つ: x は行の左

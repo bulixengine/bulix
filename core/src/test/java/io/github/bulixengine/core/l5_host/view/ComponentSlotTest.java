@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l2_document.css.CssProperty;
+import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.NodeType;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;

@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l4_paint.scene.layer;
 
-import io.github.bulixengine.core.l2_document.css.StyleFacts;
+import io.github.bulixengine.core.l2_document.css.style.StyleFacts;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.css.Style;
-import io.github.bulixengine.core.l2_document.css.TransformList;
-import io.github.bulixengine.core.l2_document.css.VisualStyle;
-import io.github.bulixengine.core.l2_document.css.WritingModes;
+import io.github.bulixengine.core.l2_document.css.style.Style;
+import io.github.bulixengine.core.l2_document.css.value.TransformList;
+import io.github.bulixengine.core.l2_document.css.style.VisualStyle;
+import io.github.bulixengine.core.l2_document.css.style.WritingModes;
 import io.github.bulixengine.core.l2_document.css.model.Position;
 import io.github.bulixengine.core.l3_layout.model.ScrollPositions;
 

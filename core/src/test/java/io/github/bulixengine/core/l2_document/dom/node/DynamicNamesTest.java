@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l2_document.css.Selector.SelectorToken;
-import io.github.bulixengine.core.l2_document.css.SelectorEngine;
+import io.github.bulixengine.core.l2_document.css.selector.Selector.SelectorToken;
+import io.github.bulixengine.core.l2_document.css.selector.SelectorEngine;
 import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
 import io.github.bulixengine.core.l1_base.kernel.memory.AtomTable;
 import java.io.IOException;
@@ -74,7 +74,7 @@ class DynamicNamesTest {
     @Test
     void selectorBuiltBeforeTheNameExistsStillMatchesLater() {
         String name = "zz-m56-late-" + System.nanoTime();
-        SelectorToken token = io.github.bulixengine.core.l2_document.css.SelectorParser.parse("li." + name).subject();
+        SelectorToken token = io.github.bulixengine.core.l2_document.css.selector.SelectorParser.parse("li." + name).subject();
         long need = token.requiredBloom();
         assertNotEquals(0L, need);
         assertEquals(need, token.requiredBloom(), "要る Bloom は名前の登録に依らず決まる");

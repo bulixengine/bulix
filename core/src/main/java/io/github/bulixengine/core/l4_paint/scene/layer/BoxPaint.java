@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l2_document.box.BoxNode;
 import io.github.bulixengine.core.l2_document.box.value.Display;
 import io.github.bulixengine.core.l2_document.box.DomValues;
 import io.github.bulixengine.core.l2_document.box.ReplacedInput;
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.dom.element.ElementDefinition;
 import io.github.bulixengine.core.l3_layout.fragment.UsedEdges;
 import io.github.bulixengine.core.l4_paint.model.ClipShape;

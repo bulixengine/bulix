@@ -7,8 +7,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 算出値の書き方（BX-317B）: 色は色空間を保って書き（{@link CssColor}。CSS Color 4 §15）、絶対単位だけの {@code calc()} は簡約し
- * （{@link CalcSimplifier}。CSS Values 4 §10.12）、sRGB の不透明度は 8 bit から戻る最短の桁で書く。期待値は WPT の parsing と同じ規則。
+ * 算出値の書き方（BX-317B）: 色は色空間を保って書き（{@code CssColor}。CSS Color 4 §15）、絶対単位だけの {@code calc()} は簡約し
+ * （{@code CalcSimplifier}。CSS Values 4 §10.12）、sRGB の不透明度は 8 bit から戻る最短の桁で書く。期待値は WPT の parsing と同じ規則。
  */
 class ComputedValueSerializationTest {
 

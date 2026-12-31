@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
-import io.github.bulixengine.core.l2_document.css.PropertySamples;
+import io.github.bulixengine.core.l2_document.css.property.PropertySamples;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Execution;

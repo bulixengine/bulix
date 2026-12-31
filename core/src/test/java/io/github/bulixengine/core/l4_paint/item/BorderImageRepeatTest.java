@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import io.github.bulixengine.core.l5_host.view.TestBoxes;
-import io.github.bulixengine.core.l2_document.css.BorderImageRepeat;
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.value.BorderImageRepeat;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
 import io.github.bulixengine.core.l4_paint.model.Tiling;
 import org.junit.jupiter.api.Test;
 

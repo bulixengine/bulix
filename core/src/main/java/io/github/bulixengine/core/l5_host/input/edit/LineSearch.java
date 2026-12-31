@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l5_host.input.edit.EditLines.Spot;
 import io.github.bulixengine.core.l5_host.input.edit.EditBlock.Place;
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.css.WritingModes;
+import io.github.bulixengine.core.l2_document.css.style.WritingModes;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneLines;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneLocation;

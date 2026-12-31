@@ -16,15 +16,16 @@
 #   layer-source: 描画が層の控え LayerSource を引く（BX-399C。background-clip: text のマスクの文字の入力を作り直す BoxPaint#of の 1 か所だけ）
 #   layer-style: 当たり判定・入力への答えが控えの箱・断片・スタイルを引く（BX-399C で 0。行は無い）
 css-parse/core/l4_paint/model/PaintParts.java | 2
-retokenize/core/l2_document/css/CompiledDeclarations.java | 3
-retokenize/core/l2_document/css/CssParser.java | 2
-retokenize/core/l2_document/css/DeclarationMemo.java | 1
-retokenize/core/l2_document/css/InlineDeclarations.java | 1
-retokenize/core/l2_document/css/PresentationalHints.java | 1
-retokenize/core/l2_document/css/Shorthands.java | 1
-unit-table/core/l2_document/css/CssMath.java | 1
+retokenize/core/l2_document/css/property/DeclarationCheck.java | 1
+retokenize/core/l2_document/css/sheet/CompiledDeclarations.java | 2
+retokenize/core/l2_document/css/sheet/CssParser.java | 2
+retokenize/core/l2_document/css/sheet/DeclarationMemo.java | 1
+retokenize/core/l2_document/css/sheet/InlineDeclarations.java | 1
+retokenize/core/l2_document/css/sheet/PresentationalHints.java | 1
+retokenize/core/l2_document/css/style/Shorthands.java | 1
+unit-table/core/l2_document/css/value/CssMath.java | 1
 unit-resolve/core/l2_document/svg/SvgUnits.java | 4
-value-words/core/l2_document/css/CssLength.java | 2
+value-words/core/l2_document/css/value/CssLength.java | 2
 view-size/core/l2_document/box/BoxTreeCompiler.java | 4
 view-size/core/l2_document/box/value/CanvasContext2D.java | 2
 view-size/core/l2_document/box/PseudoBoxes.java | 2

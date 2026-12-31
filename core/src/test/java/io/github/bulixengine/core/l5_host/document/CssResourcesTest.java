@@ -1,15 +1,13 @@
 package io.github.bulixengine.core.l5_host.document;
 
-import io.github.bulixengine.core.l2_document.css.StyleSheet.CascadeOrigin;
-import io.github.bulixengine.core.l2_document.css.CssParser;
-import io.github.bulixengine.core.l2_document.css.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
+import io.github.bulixengine.core.l2_document.css.sheet.CssParser;
+import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -17,11 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bulixengine.core.l4_paint.*;
 import io.github.bulixengine.core.l1_base.text.*;
 import io.github.bulixengine.core.l1_base.text.model.*;
-import io.github.bulixengine.core.l3_layout.model.Viewport;
-import io.github.bulixengine.core.l3_layout.model.LayoutMetrics;
-import io.github.bulixengine.core.l2_document.css.model.Overflow;
-import io.github.bulixengine.core.l2_document.css.model.TextAlign;
-import io.github.bulixengine.core.l2_document.css.model.BorderStyle;
 
 /**
  * UA スタイルシートが Java の文字列リテラルから resources に移ったことの番人（組み込みテーマと開発キットのプレビューは MOD の資源。

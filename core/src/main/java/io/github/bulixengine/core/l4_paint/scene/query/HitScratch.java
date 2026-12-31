@@ -29,7 +29,7 @@ final class HitScratch {
     /** 変形の木から読む今の姿勢（{@link TransformTree#POSE}）と逆写像の出力。 */
     final float[] pose = new float[TransformTree.POSE];
     /** 動く層の姿勢を引くときの、変形を掛け合わせる作業域（BX-329 ⑤。動く層があって初めて要るときに作る）。 */
-    private io.github.bulixengine.core.l2_document.css.PoseScratch poseScratch;
+    private io.github.bulixengine.core.l2_document.css.motion.PoseScratch poseScratch;
     final double[] pt2 = new double[2];
     int[] visited;
     /**
@@ -204,9 +204,9 @@ final class HitScratch {
     }
 
     /** 変形の木の曲線を引く作業域（曲線が無ければ null。初めて要るときに作り、この作業用の値の間は使い回す）。 */
-    io.github.bulixengine.core.l2_document.css.PoseScratch poseScratch() {
+    io.github.bulixengine.core.l2_document.css.motion.PoseScratch poseScratch() {
         if (dyn.transform.motion().isEmpty()) return null;
-        if (poseScratch == null) poseScratch = new io.github.bulixengine.core.l2_document.css.PoseScratch();
+        if (poseScratch == null) poseScratch = new io.github.bulixengine.core.l2_document.css.motion.PoseScratch();
         return poseScratch;
     }
 }

@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l5_host.view.SoftwareRendering;
 import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
-import io.github.bulixengine.core.l2_document.css.ClipPath;
-import io.github.bulixengine.core.l2_document.css.PathEdges;
+import io.github.bulixengine.core.l2_document.css.value.ClipPath;
+import io.github.bulixengine.core.l2_document.css.value.PathEdges;
 import io.github.bulixengine.core.l4_paint.model.ClipShape;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneHit;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;

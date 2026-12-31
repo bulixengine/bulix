@@ -343,7 +343,7 @@ class JpmsDescriptorTest {
     @Test
     void packageReferencesAreReadFromDescriptorsAndNames() {
         assertEquals(Set.of(ROOT + "core.l1_base.kernel"), enginePackages("(Lio/github/bulixengine/core/l1_base/kernel/Clock;)V"));
-        assertEquals(Set.of(ROOT + "core.l5_host.host"), enginePackages("io.github.bulixengine.core.l5_host.host.window.StandaloneViewer"));
+        assertEquals(Set.of(ROOT + "core.l5_host.host.window"), enginePackages("io.github.bulixengine.core.l5_host.host.window.StandaloneViewer"));
         assertEquals(Set.of(ROOT + "host", ROOT + "internal"),
                 enginePackages("(Lio/github/bulixengine/internal/EnginePlatform$ViewSpec;)Lio/github/bulixengine/host/View;"));
         assertEquals(Set.of(), enginePackages("io.github.bulixengine.core"), "パッケージの名前だけ（型が続かない）は数えない");

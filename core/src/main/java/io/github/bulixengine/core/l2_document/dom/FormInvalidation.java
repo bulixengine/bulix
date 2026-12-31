@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.dom;
 
-import io.github.bulixengine.core.l2_document.css.InvalidationScope;
-import io.github.bulixengine.core.l2_document.css.InvalidationSets;
+import io.github.bulixengine.core.l2_document.css.sheet.InvalidationScope;
+import io.github.bulixengine.core.l2_document.css.sheet.InvalidationSets;
 import io.github.bulixengine.core.l2_document.css.model.ElementState;
 import io.github.bulixengine.core.l2_document.dom.element.ControlKind;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l5_host.view.TestBoxes;
-import io.github.bulixengine.core.l2_document.css.WritingModes;
+import io.github.bulixengine.core.l2_document.css.style.WritingModes;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import org.junit.jupiter.api.Test;

@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l4_paint.item.AnimatedValues;
 import io.github.bulixengine.core.l4_paint.model.LayerSpec;
 import io.github.bulixengine.core.l4_paint.walk.SceneWalker.Resolved;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
-import io.github.bulixengine.core.l2_document.css.MotionCurve;
+import io.github.bulixengine.core.l2_document.css.motion.MotionCurve;
 import io.github.bulixengine.core.l4_paint.scene.layer.MotionFrame;
 import io.github.bulixengine.core.l4_paint.scene.ops.OpItem;
 import io.github.bulixengine.core.l1_base.raster.Matrix2D;

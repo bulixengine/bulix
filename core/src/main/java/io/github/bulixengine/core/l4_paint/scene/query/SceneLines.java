@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.scene.query;
 
-import io.github.bulixengine.core.l2_document.css.WritingModes;
+import io.github.bulixengine.core.l2_document.css.style.WritingModes;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LineFragment;

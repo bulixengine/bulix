@@ -1,11 +1,26 @@
 package io.github.bulixengine.core.l2_document.css;
 
 import io.github.bulixengine.core.l2_document.css.model.*;
-import io.github.bulixengine.core.l2_document.css.Selector.RelativeSelector;
-import io.github.bulixengine.core.l2_document.css.Selector.SelectorToken;
-import io.github.bulixengine.core.l2_document.css.StyleSheet.CascadeOrigin;
-import io.github.bulixengine.core.l2_document.css.StyleSheet.ContainerQuery;
-import io.github.bulixengine.core.l2_document.css.StyleSheet.StyleRule;
+import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
+import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
+import io.github.bulixengine.core.l2_document.css.selector.PseudoType;
+import io.github.bulixengine.core.l2_document.css.selector.SelectorMatcher;
+import io.github.bulixengine.core.l2_document.css.sheet.CompiledDeclarations;
+import io.github.bulixengine.core.l2_document.css.sheet.InlineDeclarations;
+import io.github.bulixengine.core.l2_document.css.sheet.MatchedRules;
+import io.github.bulixengine.core.l2_document.css.sheet.PresentationalHints;
+import io.github.bulixengine.core.l2_document.css.sheet.ScopeProximity;
+import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.ContainerQuery;
+import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.StyleRule;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.style.DerivedStyles;
+import io.github.bulixengine.core.l2_document.css.style.Style;
+import io.github.bulixengine.core.l2_document.css.style.StyleTable;
+import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
+import io.github.bulixengine.core.l2_document.css.syntax.CssPropertyIndex;
+import io.github.bulixengine.core.l2_document.css.value.LengthUnits;
+import io.github.bulixengine.core.l2_document.css.value.UnitBasis;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.NodeType;
 
@@ -41,26 +56,8 @@ public class StyleResolver {
     public static StyleTable cascadeElement(MatchedRules matched, HtmlNode node, Style parent, StyleSheet sheet) { return cascade(matched, node, null, parent, sheet); }
 
     /**
-     * 要素に付く疑似要素。{@code BEFORE} / {@code AFTER} は箱を作り（{@link #GENERATED}）、
-     * {@code MARKER} はリスト項目のマーカーの、{@code PLACEHOLDER} は入力欄のプレースホルダーの、
-     * {@code SELECTION} は選択範囲の、見た目の規則を受け取る。
-     */
-    public enum PseudoType {
-        BEFORE, AFTER, MARKER, PLACEHOLDER, SELECTION, BACKDROP, FIRST_LINE, FIRST_LETTER,
-        /** {@code ::before::marker}・{@code ::after::marker}（{@code list-item} の疑似要素のマーカー。CSS Pseudo 4 §4.1）。 */
-        BEFORE_MARKER, AFTER_MARKER;
-
-        boolean marker() {
-            return this == MARKER || this == BEFORE_MARKER || this == AFTER_MARKER;
-        }
-
-        /** 持ち主の子として箱を作る疑似要素（{@code content} が箱を生む）。 */
-        public static final List<PseudoType> GENERATED = List.of(BEFORE, AFTER);
-    }
-
-    /**
      * 疑似要素の算出スタイル。要素と同じカスケード（詳細度・宣言順・{@code !important}・ショートハンドの展開・
-     * {@link ValueComputer}）を通し、継承元は持ち主の要素の算出スタイル。
+     * {@code ValueComputer}）を通し、継承元は持ち主の要素の算出スタイル。
      *
      * 何が壊れていたか: 以前は初回のビルドだけで、一致したルールの宣言を詳細度を見ずに {@code putAll} で
      * 重ね、合成した {@code <span>} の {@code style} 属性に焼き込んでいた。再スタイルでは擬似要素のルールを
@@ -70,7 +67,7 @@ public class StyleResolver {
      * @param node                持ち主の要素
      * @param parentComputedStyle 持ち主の算出スタイル
      * @param in                  規則・状態・環境変数・単位の基準
-     * @param animated            宣言に重ねる遷移・キーフレームの今の値（プロパティ → 値。{@link StyleAnimator#sample}。無ければ空。BX-329 ②）
+     * @param animated            宣言に重ねる遷移・キーフレームの今の値（プロパティ → 値。{@code StyleAnimator#sample}。無ければ空。BX-329 ②）
      * @return 箱を作るなら算出スタイル。{@code ::before} / {@code ::after} は {@code content} が {@code none} / {@code normal}、
      *         または {@code display: none} なら null（CSS 2.2 §12.1）。{@code ::marker} / {@code ::placeholder} は
      *         規則が 1 つも掛からなければ null
@@ -252,12 +249,12 @@ public class StyleResolver {
         if (sheet != null && node != null) {
             for (int i = 0, n = candidates.size(); i < n; i++) {
                 StyleRule rule = candidates.get(i);
-                if (rule.startingStyle && !starting) continue;
+                if (rule.startingStyle() && !starting) continue;
                 if (!targets(rule, pseudo) || !rule.matches(node, lookup) || !isConditionMet(rule, node, pseudo, lookup)) continue;
                 if (matched == null) matched = new StyleRule[n - i]; // 残りの候補の数が上限（写し直さない）
                 matched[count++] = rule;
                 trackOrigins |= rule.compiled().mentionsRevert;
-                scoped |= rule.scopeRoot != null;
+                scoped |= rule.scopeRoot() != null;
             }
         }
         // @scope の規則は、詳細度が同じなら根からの近さで並べ直す（要素ごとに決まる。BX-318B）
@@ -341,7 +338,7 @@ public class StyleResolver {
     }
 
     public static ComputedStyle finalizeComputedStyle(Map<String, String> rawStyle, StyleSheet sheet, Map<String, String> env) {
-        return finalizeComputedStyle(rawStyle, sheet, env, ComputedStyle.DEFAULT_FONT_SIZE, ComputedStyle.DEFAULT_FONT_SIZE);
+        return finalizeComputedStyle(rawStyle, sheet, env, UnitBasis.DEFAULT_FONT_SIZE, UnitBasis.DEFAULT_FONT_SIZE);
     }
 
     /**
@@ -405,7 +402,7 @@ public class StyleResolver {
                 viewportH, container, null);
     }
 
-    /** {@code glyphFonts} は {@code ch}・{@code ex} を測るビューの書体の解決（BX-308 ②。null なら {@link GlyphUnits} の既定）。 */
+    /** {@code glyphFonts} は {@code ch}・{@code ex} を測るビューの書体の解決（BX-308 ②。null なら {@code GlyphUnits} の既定）。 */
     public static ComputedStyle finalizeComputedStyleOwned(StyleTable rawStyle, StyleSheet sheet,
                                                            Map<String, String> env, Style parentStyle,
                                                            float parentFontSize, float rootFontSize, float rootLineHeight,
@@ -416,7 +413,7 @@ public class StyleResolver {
                 viewportW, viewportH, container, glyphFonts, null);
     }
 
-    /** {@code ownLanguage} は要素自身が宣言した言語（{@link ElementLanguage#own}。未指定は null、空文字は不明の明示。BX-361H）。 */
+    /** {@code ownLanguage} は要素自身が宣言した言語（{@code ElementLanguage#own}。未指定は null、空文字は不明の明示。BX-361H）。 */
     public static ComputedStyle finalizeComputedStyleOwned(StyleTable rawStyle, StyleSheet sheet,
                                                            Map<String, String> env, Style parentStyle,
                                                            float parentFontSize, float rootFontSize, float rootLineHeight,
@@ -428,7 +425,7 @@ public class StyleResolver {
                 viewportW, viewportH, container, glyphFonts, ownLanguage, false);
     }
 
-    /** {@code root} はルート要素か（{@code rem}・{@code rlh} の基準を自分で決める。{@link ValueComputer.Context#root}）。 */
+    /** {@code root} はルート要素か（{@code rem}・{@code rlh} の基準を自分で決める。{@code ValueComputer.Context#root}）。 */
     public static ComputedStyle finalizeComputedStyleOwned(StyleTable rawStyle, StyleSheet sheet,
                                                            Map<String, String> env, Style parentStyle,
                                                            float parentFontSize, float rootFontSize, float rootLineHeight,
@@ -437,7 +434,7 @@ public class StyleResolver {
                                                            io.github.bulixengine.core.l1_base.text.model.FontResolver glyphFonts,
                                                            String ownLanguage, boolean root) {
         // --* を持つ表は写す（置き換えの参照先 rawStyle を、置き換えながら書き換えない）
-        StyleTable style = rawStyle.extras == null ? rawStyle : rawStyle.copy();
+        StyleTable style = rawStyle.extras() == null ? rawStyle : rawStyle.copy();
         return StyleFinalizer.finish(style, rawStyle, sheet, env, parentStyle, parentFontSize, rootFontSize,
                 rootLineHeight, viewportW, viewportH, container, glyphFonts, ownLanguage, root);
     }

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.PropertyKeywords.UnicodeBidi;
 import io.github.bulixengine.core.l1_base.text.BidiText;
 import io.github.bulixengine.core.l1_base.text.model.BidiFormat;

@@ -47,7 +47,7 @@ public record HostServices(
         implements io.github.bulixengine.core.l4_paint.item.PaintServices.Source,
                 io.github.bulixengine.core.l1_base.text.font.FontFaceRules.Source,
                 io.github.bulixengine.core.l2_document.dom.parser.HtmlParser.Source,
-                io.github.bulixengine.core.l2_document.css.GlyphUnits.Source,
+                io.github.bulixengine.core.l2_document.css.style.GlyphUnits.Source,
                 io.github.bulixengine.core.l2_document.dom.node.ElementRegistry.Source,
                 io.github.bulixengine.core.l1_base.raster.ImageDecoder.Source {
 

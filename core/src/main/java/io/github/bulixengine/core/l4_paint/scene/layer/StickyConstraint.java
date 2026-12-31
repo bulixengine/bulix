@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l4_paint.scene.layer;
 
-import io.github.bulixengine.core.l2_document.css.CssExprs;
-import io.github.bulixengine.core.l2_document.css.CssLength;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.value.CssExprs;
+import io.github.bulixengine.core.l2_document.css.value.CssLength;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.Position;
 import io.github.bulixengine.core.l3_layout.fragment.UsedEdges;
 

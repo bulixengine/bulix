@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l2_document.box.value.BoxKind;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
 import io.github.bulixengine.core.l3_layout.fragment.InlineSpans.Open;
 import io.github.bulixengine.core.l3_layout.fragment.InlineSpans.SpanAt;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
 import io.github.bulixengine.core.l1_base.text.Graphemes;
 import io.github.bulixengine.core.l1_base.text.model.FontFace;

@@ -18,19 +18,19 @@ core/l2_document/dom/node/ChangeLedger#viewports,viewportCount | CARRY | 前の�
 core/l2_document/dom/node/ChangeLedger | NONE | fViewports fViewportCount fNodes fKinds fDetails fCount fOverflow epoch | 凍らせた今のフレームの分（次に凍らせると替わる） | -
 core/l2_document/dom/StyleInvalidation | NONE | s forms | 部品（文書の状態と、フォームの部品の範囲への参照） | -
 core/l2_document/dom/FormInvalidation | NONE | style | 部品（書き込む先への参照。フォームの部品の無効と検証の範囲は、変わるたびに今の木から求める。BX-388） | -
-core/l2_document/css/InvalidationSets#byClass,byId,byAttribute,byState,childListReach,followReach,startBound,endBound,wholePrefix,formState,hasReach,hasSiblingReach | RESOURCE | スタイルシートから引いた、変更が及ぶ範囲の索引（hasReach は :has() の持ち主の範囲。BX-262 ⑩。範囲は主語の特徴で絞った不変の InvalidationScope。BX-312B） | スタイルシートの実体（作り直せば索引も作り直す）。byState は状態のビットごと（組の記憶は持たない） | FrameOracleTest#invalidationLeakMutantsAreAllKilled, FrameOracleTest#nonLocalCssFuzzHasNoDifferenceFromTheFreshSurface, FrameOracleTest#targetedInvalidationFuzzHasNoDifferenceFromTheFreshSurface
-core/l2_document/css/InvalidationSets | NONE | subjectChain targets interner | 作る途中だけ使う（規則の主語を指す複合セレクタか・特徴 1 つの的を揃える表。作り終えたら表は捨てる） | -
-core/l2_document/css/InvalidationScope | NONE | self subject descendants siblingSpan siblings subtreeSpan subtreeSiblings subtreeTargets ancestors precedingSpan wholeTree | 不変の値（無効化セットが規則から作る範囲。BX-312B） | -
-core/l2_document/css/InvalidationTarget | NONE | ids classes attributes tags classHashes blooms prunable | 不変の値（範囲の的の特徴。BX-312B） | -
-core/l2_document/css/DeclarationMemo#entries | RESOURCE | 解析した宣言の値と展開 | 宣言の文字列（style 属性の値。§2.3 の L1） | TypedDeclarationsTest#styleAttributesWithTheSameDeclarationShareParsedValuesWithinADocument
-core/l2_document/css/DeclarationMemo | NONE | - | 欄は全部上の行 | -
+core/l2_document/css/sheet/InvalidationSets#byClass,byId,byAttribute,byState,childListReach,followReach,startBound,endBound,wholePrefix,formState,hasReach,hasSiblingReach | RESOURCE | スタイルシートから引いた、変更が及ぶ範囲の索引（hasReach は :has() の持ち主の範囲。BX-262 ⑩。範囲は主語の特徴で絞った不変の InvalidationScope。BX-312B） | スタイルシートの実体（作り直せば索引も作り直す）。byState は状態のビットごと（組の記憶は持たない） | FrameOracleTest#invalidationLeakMutantsAreAllKilled, FrameOracleTest#nonLocalCssFuzzHasNoDifferenceFromTheFreshSurface, FrameOracleTest#targetedInvalidationFuzzHasNoDifferenceFromTheFreshSurface
+core/l2_document/css/sheet/InvalidationSets | NONE | subjectChain targets interner | 作る途中だけ使う（規則の主語を指す複合セレクタか・特徴 1 つの的を揃える表。作り終えたら表は捨てる） | -
+core/l2_document/css/sheet/InvalidationScope | NONE | self subject descendants siblingSpan siblings subtreeSpan subtreeSiblings subtreeTargets ancestors precedingSpan wholeTree | 不変の値（無効化セットが規則から作る範囲。BX-312B） | -
+core/l2_document/css/sheet/InvalidationTarget | NONE | ids classes attributes tags classHashes blooms prunable | 不変の値（範囲の的の特徴。BX-312B） | -
+core/l2_document/css/sheet/DeclarationMemo#entries | RESOURCE | 解析した宣言の値と展開 | 宣言の文字列（style 属性の値。§2.3 の L1） | TypedDeclarationsTest#styleAttributesWithTheSameDeclarationShareParsedValuesWithinADocument
+core/l2_document/css/sheet/DeclarationMemo | NONE | - | 欄は全部上の行 | -
 host/Invalidation | NONE | - | 欄を持たない公開の口（外の入力の変化を変更台帳へ渡す。BX-362B） | -
-core/l2_document/css/RuleSet#derived | RESOURCE | 規則の索引・無効化セット・:hover ほかの規則・規則の事実（BX-285） | 規則の集合の実体（集合は不変で、規則が変わると集合ごと替わる） | RuleSetTest#derivedValuesBelongToTheSet
-core/l2_document/css/StyleSheet#declarationMemo | NONE | 部品（中身は DeclarationMemo の行） | - | -
+core/l2_document/css/sheet/RuleSet#derived | RESOURCE | 規則の索引・無効化セット・:hover ほかの規則・規則の事実（BX-285） | 規則の集合の実体（集合は不変で、規則が変わると集合ごと替わる） | RuleSetTest#derivedValuesBelongToTheSet
+core/l2_document/css/sheet/StyleSheet#declarationMemo | NONE | 部品（中身は DeclarationMemo の行） | - | -
 core/l2_document/dom/node/NodeRare#inlineStyle | RESOURCE | style 属性を解いた宣言の組（BX-285） | 属性の値の文字列（組が持つ解いた字句と ==。値は字句だけで決まる） | RuleSetTest#styleAttributesAreParsedOncePerWrittenValue
 core/l2_document/dom/InteractionState#selectorQueries | NONE | 部品（中身は SelectorQueryCache の行。文書ごとに最初に問われたときに作る） | - | -
-core/l2_document/css/SelectorQueryCache#parsed | RESOURCE | 文書の querySelector・matches が解いたセレクタ（BX-330 ③） | セレクタの文字列（§2.3 の L1。値は文字列だけで決まる）。文書ごと 256 件を超えたら空にする | SelectorQueryCacheTest#theDocumentRemembersParsedSelectorsUpToTheLimit, SelectorQueryCacheTest#theMemoryIsBoundedAndAnswersDoNotDependOnIt
-core/l2_document/css/SelectorQueryCache | NONE | - | 欄は全部上の行 | -
+core/l2_document/css/selector/SelectorQueryCache#parsed | RESOURCE | 文書の querySelector・matches が解いたセレクタ（BX-330 ③） | セレクタの文字列（§2.3 の L1。値は文字列だけで決まる）。文書ごと 256 件を超えたら空にする | SelectorQueryCacheTest#theDocumentRemembersParsedSelectorsUpToTheLimit, SelectorQueryCacheTest#theMemoryIsBoundedAndAnswersDoNotDependOnIt
+core/l2_document/css/selector/SelectorQueryCache | NONE | - | 欄は全部上の行 | -
 core/l2_document/dom/node/NodeIds#readings,committed,waitingId,waitingBorn,waitingLeft,waiting | CARRY | 外した節の番号のうち、確定したフレームか組んだ箱に載っていてまだ別の節へ渡せないものと、番号を読んだ組み立て・確定したフレームの回（BX-386） | 載せないフレームが確定するか、どの確定したフレームにも載らないまま組み直したら、再利用へ回して抜く（待つ数は外した数まで。節は持たない） | ReattachNumbersTest#anElementReturnedAfterAnotherIsAddedKeepsItsOwnNumber,ReattachNumbersTest#whatChangedWhileDetachedIsDrawnAfterTheReturn,FrameOracleTest#detachAndReturnFuzzHasNoDifferenceFromTheFreshSurface
 #
 # ---- 箱の木とレイアウト ----

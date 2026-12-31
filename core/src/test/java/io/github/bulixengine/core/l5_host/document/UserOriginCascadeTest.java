@@ -1,13 +1,14 @@
 package io.github.bulixengine.core.l5_host.document;
 
+import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
 import io.github.bulixengine.core.l5_host.view.FrameRender;
 import io.github.bulixengine.core.l5_host.view.ScrollState;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l2_document.css.CssParser;
-import io.github.bulixengine.core.l2_document.css.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.sheet.CssParser;
+import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import java.util.List;
@@ -80,7 +81,7 @@ class UserOriginCascadeTest {
         boolean found = false;
         for (var rule : sheet.rules()) {
             if (rule.selector.equals(".mc-slot")) {
-                assertEquals(StyleSheet.CascadeOrigin.USER, rule.specificity.origin());
+                assertEquals(CascadeOrigin.USER, rule.specificity.origin());
                 found = true;
             }
         }

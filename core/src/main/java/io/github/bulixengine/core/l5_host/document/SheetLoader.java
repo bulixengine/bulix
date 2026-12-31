@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l5_host.document;
 
-import io.github.bulixengine.core.l2_document.css.CssParser;
-import io.github.bulixengine.core.l2_document.css.ParsedSheet;
-import io.github.bulixengine.core.l2_document.css.SheetAssembly;
-import io.github.bulixengine.core.l2_document.css.StyleSheet;
-import io.github.bulixengine.core.l2_document.css.StyleSheet.CascadeOrigin;
+import io.github.bulixengine.core.l2_document.css.sheet.CssParser;
+import io.github.bulixengine.core.l2_document.css.sheet.ParsedSheet;
+import io.github.bulixengine.core.l2_document.css.sheet.SheetAssembly;
+import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
 import io.github.bulixengine.core.l2_document.dom.node.PageSheet;
 import io.github.bulixengine.core.l1_base.net.ClasspathResources;
 import java.io.InputStream;

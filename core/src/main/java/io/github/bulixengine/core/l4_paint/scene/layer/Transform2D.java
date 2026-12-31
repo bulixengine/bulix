@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l4_paint.scene.layer;
 
-import io.github.bulixengine.core.l2_document.css.Style;
-import io.github.bulixengine.core.l2_document.css.TransformList;
-import io.github.bulixengine.core.l2_document.css.VisualStyle;
-import io.github.bulixengine.core.l2_document.css.Transforms;
+import io.github.bulixengine.core.l2_document.css.style.Style;
+import io.github.bulixengine.core.l2_document.css.value.TransformList;
+import io.github.bulixengine.core.l2_document.css.style.VisualStyle;
+import io.github.bulixengine.core.l2_document.css.value.Transforms;
 
 /**
  * {@link SceneLayer} の静的な 2D 変形（アニメーション中の上書きは {@code PropertyTrees} が持つ）と、変形の参照の箱（{@code transform-box}。

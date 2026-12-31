@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.box;
 
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
-import io.github.bulixengine.core.l2_document.css.ParentChange;
+import io.github.bulixengine.core.l2_document.css.style.ParentChange;
 
 /**
  * 子の不変チャンク（Engine v3 BX-170）。最大 {@link BoxChildren#MAX_CHUNK} 個の {@link BoxNode} を持つ。

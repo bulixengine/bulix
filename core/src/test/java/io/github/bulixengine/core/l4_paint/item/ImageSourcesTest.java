@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l4_paint.item;
 
-import io.github.bulixengine.core.l2_document.css.ImageLayers;
-import io.github.bulixengine.core.l2_document.css.LayerPositions;
+import io.github.bulixengine.core.l2_document.css.value.ImageLayers;
+import io.github.bulixengine.core.l2_document.css.value.LayerPositions;
 import io.github.bulixengine.core.l4_paint.model.ImageFitMode;
 import io.github.bulixengine.core.l4_paint.model.ObjectPosition;
 import io.github.bulixengine.core.l1_base.media.ImageChoice;
-import io.github.bulixengine.core.l2_document.css.SourceSizes;
+import io.github.bulixengine.core.l2_document.css.sheet.SourceSizes;
 import org.junit.jupiter.api.Test;
 
 

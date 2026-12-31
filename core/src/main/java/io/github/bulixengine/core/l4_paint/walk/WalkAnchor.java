@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l4_paint.walk;
 
 import io.github.bulixengine.core.l4_paint.item.AnimatedValues;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
-import io.github.bulixengine.core.l2_document.css.MotionCurve;
+import io.github.bulixengine.core.l2_document.css.motion.MotionCurve;
 import io.github.bulixengine.core.l4_paint.scene.ops.OpItem;
 import io.github.bulixengine.core.l1_base.raster.Matrix2D;
 

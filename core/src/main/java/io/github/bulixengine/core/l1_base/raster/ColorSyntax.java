@@ -3,8 +3,8 @@ package io.github.bulixengine.core.l1_base.raster;
 import java.util.ServiceLoader;
 
 /**
- * 2D ラスタ層（L1）が CSS の色文字列を解くための窓口。CSS の色解析（{@code core.l2_document.css.ColorParser}、L2）を
- * L1 から直接参照しないための SPI で、実装は {@code core.l2_document.css.CssColorSyntax}（{@code META-INF/services} で登録）。
+ * 2D ラスタ層（L1）が CSS の色文字列を解くための窓口。CSS の色解析（{@code core.l2_document.css.value.ColorParser}、L2）を
+ * L1 から直接参照しないための SPI で、実装は {@code core.l2_document.css.value.CssColorSyntax}（{@code META-INF/services} で登録）。
  */
 public interface ColorSyntax {
     /** CSS の色として解けるか（{@code currentcolor} を含む）。 */

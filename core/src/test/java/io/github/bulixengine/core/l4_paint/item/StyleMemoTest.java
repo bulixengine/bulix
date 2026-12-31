@@ -5,7 +5,6 @@ import io.github.bulixengine.core.l5_host.view.FrameRender;
 import io.github.bulixengine.core.l5_host.host.surface.TestItems;
 import io.github.bulixengine.core.l5_host.view.TestBoxes;
 
-import io.github.bulixengine.core.l5_host.view.SoftwareRendering;
 import io.github.bulixengine.core.l5_host.view.TestItem;
 import org.junit.jupiter.api.Test;
 
@@ -62,13 +61,13 @@ class StyleMemoTest {
         layers.clear();
         assertEquals(size, BoxDecorations.layers(b.style()).size(), "写しを返すので書き換えても覚えた値は変わらない");
 
-        float[] radii = io.github.bulixengine.core.l2_document.css.LengthResolver.cornerRadiiXY(b.style(), 120, 60);
+        float[] radii = io.github.bulixengine.core.l2_document.css.style.CornerRadii.xy(b.style(), 120, 60);
         float first = radii[0];
         radii[0] = -99f;
-        assertEquals(first, io.github.bulixengine.core.l2_document.css.LengthResolver.cornerRadiiXY(b.style(), 120, 60)[0], 0f);
+        assertEquals(first, io.github.bulixengine.core.l2_document.css.style.CornerRadii.xy(b.style(), 120, 60)[0], 0f);
         // 大きさが変われば別の解（パーセント値）
-        float[] other = io.github.bulixengine.core.l2_document.css.LengthResolver.cornerRadiiXY(find(root, "c").style(), 50, 50);
-        float[] bigger = io.github.bulixengine.core.l2_document.css.LengthResolver.cornerRadiiXY(find(root, "c").style(), 100, 100);
+        float[] other = io.github.bulixengine.core.l2_document.css.style.CornerRadii.xy(find(root, "c").style(), 50, 50);
+        float[] bigger = io.github.bulixengine.core.l2_document.css.style.CornerRadii.xy(find(root, "c").style(), 100, 100);
         assertNotEquals(other[0], bigger[0], "50% は箱の大きさに追従する");
     }
 

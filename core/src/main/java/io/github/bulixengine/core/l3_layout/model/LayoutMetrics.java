@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l3_layout.model;
 
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
-import io.github.bulixengine.core.l2_document.css.StyleFacts;
+import io.github.bulixengine.core.l2_document.css.style.StyleFacts;
 
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
 import io.github.bulixengine.core.l1_base.text.model.FontFace;
 import io.github.bulixengine.core.l1_base.text.model.FontStyle;
 

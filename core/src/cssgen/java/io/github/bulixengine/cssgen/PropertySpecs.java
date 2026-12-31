@@ -134,11 +134,11 @@ final class PropertySpecs {
         paintShorthand("border-color", "v -> ShorthandExpanders.boxSuffixed(\"border\", \"color\", v)",
                 "border-top-color", "border-right-color", "border-bottom-color", "border-left-color").apiSides("Value<Color>").syntax("<color>{1,4}");
         // 9 分割の枠画像（9-slice）。見た目は描画の前に 9 枚の画像の項目にする
-        paint("border-image-source", "none", OTHER).api(Api.BORDER).typed("css.ImageLayers").syntax("none | <image>");
-        paint("border-image-slice", "100%", LIST).api(Api.BORDER).typed("css.BorderImageEdges").syntax("[ <number [0,∞]> | <percentage [0,∞]> ]{1,4} && fill?");
-        paint("border-image-width", "1", LIST).api(Api.BORDER).typed("css.BorderImageEdges").syntax("[ <length-percentage [0,∞]> | <number [0,∞]> | auto ]{1,4}");
-        paint("border-image-outset", "0", LIST).api(Api.BORDER).typed("css.BorderImageEdges").syntax("[ <length [0,∞]> | <number [0,∞]> ]{1,4}");
-        paint("border-image-repeat", "stretch", LIST).api(Api.BORDER).typed("css.BorderImageRepeat").syntax("[ stretch | repeat | round | space ]{1,2}");
+        paint("border-image-source", "none", OTHER).api(Api.BORDER).typed("css.value.ImageLayers").syntax("none | <image>");
+        paint("border-image-slice", "100%", LIST).api(Api.BORDER).typed("css.value.BorderImageEdges").syntax("[ <number [0,∞]> | <percentage [0,∞]> ]{1,4} && fill?");
+        paint("border-image-width", "1", LIST).api(Api.BORDER).typed("css.value.BorderImageEdges").syntax("[ <length-percentage [0,∞]> | <number [0,∞]> | auto ]{1,4}");
+        paint("border-image-outset", "0", LIST).api(Api.BORDER).typed("css.value.BorderImageEdges").syntax("[ <length [0,∞]> | <number [0,∞]> ]{1,4}");
+        paint("border-image-repeat", "stretch", LIST).api(Api.BORDER).typed("css.value.BorderImageRepeat").syntax("[ stretch | repeat | round | space ]{1,2}");
         for (String n : List.of("border-image", "-webkit-border-image")) {
             paintShorthand(n, "ShorthandExpanders::borderImage", "border-image-source", "border-image-slice",
                     "border-image-width", "border-image-outset", "border-image-repeat").api(Api.BORDER)
@@ -152,7 +152,7 @@ final class PropertySpecs {
                 .apiFn(BORDER_TRIO, BORDER_TRIO_VALUE).apiFn("None v", "v").syntax(BORDER_LINE);
         for (String corner : List.of("top-left", "top-right", "bottom-right", "bottom-left")) {
             // 縦横 2 値を取れる（長さ 1 個では持てない）
-            paint("border-" + corner + "-radius", "0", LENGTH_PERCENTAGE).animatable().typed("css.CornerRadius").syntax("<length-percentage [0,∞]>{1,2}");
+            paint("border-" + corner + "-radius", "0", LENGTH_PERCENTAGE).animatable().typed("css.value.CornerRadius").syntax("<length-percentage [0,∞]>{1,2}");
         }
         paintShorthand("border-radius", "ShorthandExpanders::borderRadius", "border-top-left-radius", "border-top-right-radius",
                 "border-bottom-right-radius", "border-bottom-left-radius").apiSides("Value<Length>").syntax("<border-radius-value>");
@@ -248,11 +248,11 @@ final class PropertySpecs {
         // 値は群の型付きの値（BX-310 ①）: トラックの並び GridTrackList・領域 GridAreas・線の指定 GridLines
         for (String p : List.of("grid-template-columns", "grid-template-rows", "grid-template-areas")) {
             PropertySpec s = layout(p, "none", LIST).animatable();
-            if (p.equals("grid-template-areas")) s.opaque().typed("css.GridAreas").syntax("none | <string>+");
-            else s.typed("css.GridTrackList").syntax("none | <track-list> | <auto-track-list> | subgrid <line-name-list>? | masonry");
+            if (p.equals("grid-template-areas")) s.opaque().typed("css.value.GridAreas").syntax("none | <string>+");
+            else s.typed("css.value.GridTrackList").syntax("none | <track-list> | <auto-track-list> | subgrid <line-name-list>? | masonry");
         }
-        layout("grid-auto-columns", "auto", LIST).animatable().typed("css.GridTrackList").syntax("<track-size>+");
-        layout("grid-auto-rows", "auto", LIST).animatable().typed("css.GridTrackList").syntax("<track-size>+");
+        layout("grid-auto-columns", "auto", LIST).animatable().typed("css.value.GridTrackList").syntax("<track-size>+");
+        layout("grid-auto-rows", "auto", LIST).animatable().typed("css.value.GridTrackList").syntax("<track-size>+");
         keyword("grid-auto-flow", "PropertyKeywords.GridAutoFlow", "ROW").syntax("[ row | column ] || dense");
         shorthand("grid-template", "ShorthandExpanders::gridTemplate",
                 "grid-template-rows", "grid-template-columns", "grid-template-areas")
@@ -264,21 +264,21 @@ final class PropertySpecs {
                         + " | [ auto-flow && dense? ] <'grid-auto-rows'>? / <'grid-template-columns'>");
         for (String p : List.of("grid-column-start", "grid-column-end", "grid-row-start", "grid-row-end",
                 "grid-column", "grid-row", "grid-area")) {
-            layout(p, "auto", OTHER).typed("css.GridLines").syntax(p.equals("grid-area") ? "<grid-line> [ / <grid-line> ]{0,3}"
+            layout(p, "auto", OTHER).typed("css.value.GridLines").syntax(p.equals("grid-area") ? "<grid-line> [ / <grid-line> ]{0,3}"
                     : p.endsWith("-start") || p.endsWith("-end") ? "<grid-line>" : "<grid-line> [ / <grid-line> ]?");
         }
 
         section("表・リスト", Api.BOX, Group.TABLE);
         keyword("table-layout", "CssKeywords.TableLayout", "AUTO");
         keyword("border-collapse", "CssKeywords.BorderCollapse", "SEPARATE").inherited().api(Api.BORDER);
-        layout("border-spacing", "0", LENGTH).inherited().animatable().api(Api.BORDER).typed("css.BorderSpacing").syntax("<length [0,∞]>{1,2}");
+        layout("border-spacing", "0", LENGTH).inherited().animatable().api(Api.BORDER).typed("css.value.BorderSpacing").syntax("<length [0,∞]>{1,2}");
         keyword("caption-side", "CssKeywords.CaptionSide", "TOP").inherited();
         paintKeyword("empty-cells", "PropertyKeywords.EmptyCells", "SHOW").inherited().syntax("show | hide");
         layout("list-style-type", "disc", OTHER).inherited().api(Api.TEXT).apiKeywords("ListStyleType", "none", "disc", "circle",
                 "square", "decimal", "decimal-leading-zero", "lower-roman", "upper-roman", "lower-alpha", "upper-alpha",
                 "lower-latin", "upper-latin", "lower-greek").syntax("none | <string> | symbols( [ cyclic | numeric | alphabetic | symbolic | fixed ]? [ <string> | <image> ]+ ) | <custom-ident>");
         keyword("list-style-position", "CssKeywords.ListStylePosition", "OUTSIDE").inherited().api(Api.TEXT);
-        layout("list-style-image", "none", OTHER).inherited().api(Api.TEXT).typed("css.ImageLayers").syntax("none | <image>");
+        layout("list-style-image", "none", OTHER).inherited().api(Api.TEXT).typed("css.value.ImageLayers").syntax("none | <image>");
         shorthand("list-style", "ShorthandExpanders::listStyle", "list-style-type", "list-style-position", "list-style-image")
                 .api(Api.TEXT).syntax("<'list-style-position'> || <'list-style-image'> || <'list-style-type'>");
 
@@ -320,7 +320,7 @@ final class PropertySpecs {
         keyword("text-align-last", "PropertyKeywords.TextAlignLast", "AUTO").inherited().syntax("auto | start | end | left | right | center | justify | match-parent");
         keyword("text-justify", "PropertyKeywords.TextJustify", "AUTO").inherited().syntax("auto | none | inter-word | inter-character | ruby | distribute");
         // tab の幅（空白の幅の倍数か長さ。CSS Text 3 §4.2）
-        layout("tab-size", "8", OTHER).inherited().typed("css.TabSize").apiFn("int v", "CssValues.integer(v)").apiFn("Value<Length> v", "v").syntax("<number [0,∞]> | <length [0,∞]>");
+        layout("tab-size", "8", OTHER).inherited().typed("css.value.TabSize").apiFn("int v", "CssValues.integer(v)").apiFn("Value<Length> v", "v").syntax("<number [0,∞]> | <length [0,∞]>");
         // 空白の畳み方・折り返すか・行の長さの揃え方と、2 つずつを組にするショートハンド（CSS Text 4 §3・§6。BX-345 ⑲）
         keyword("white-space-collapse", "PropertyKeywords.WhiteSpaceCollapse", "COLLAPSE").inherited().syntax("collapse | preserve | preserve-breaks | break-spaces");
         keyword("text-wrap-mode", "PropertyKeywords.TextWrapMode", "WRAP").inherited().syntax("wrap | nowrap");
@@ -347,7 +347,7 @@ final class PropertySpecs {
         keyword("unicode-bidi", "PropertyKeywords.UnicodeBidi", "NORMAL").group(Group.RARE)
                 .syntax("normal | embed | isolate | bidi-override | isolate-override | plaintext");
         layout("vertical-align", "baseline", LENGTH_PERCENTAGE).animatable().syntax("[ first | last ] || [ baseline | text-bottom | alphabetic | ideographic | middle | central | mathematical | text-top ] || [ <length-percentage> | sub | super | top | center | bottom ]");
-        layout("text-overflow", "clip", OTHER).typed("css.TextOverflow").apiKeywords("TextOverflow", "clip", "ellipsis").syntax("clip | ellipsis | <string>");
+        layout("text-overflow", "clip", OTHER).typed("css.value.TextOverflow").apiKeywords("TextOverflow", "clip", "ellipsis").syntax("clip | ellipsis | <string>");
         paint("color", "black", COLOR).inherited().animatable().channel("CH_COLOR").syntax("<color>");
         // フォームコントロールの強調色（CSS UI 4 §6.1）。auto は UA の既定の色
         paint("accent-color", "auto", COLOR).inherited().colorKeyword("auto").api(Api.VISUAL).apiFn("Value<Color> v", "v").syntax("auto | <color>");
@@ -359,9 +359,9 @@ final class PropertySpecs {
         // CSS では text-decoration は継承しないが、装飾は子孫のテキストに伝播して描かれる。
         // 伝播の仕組みが無いので、ここでは継承で代用している（描画が子のテキストノードで読む）。
         paint("text-decoration", "none", OTHER).inherited().syntax("[ none | [ underline || overline || line-through || blink ] | spelling-error | grammar-error ] || [ solid | double | dotted | dashed | wavy ] || <color> || [ auto | from-font | <length-percentage> ]");
-        paint("text-shadow", "none", LIST).inherited().animatable().typed("css.ShadowList").syntax("none | <text-shadow>#");
+        paint("text-shadow", "none", LIST).inherited().animatable().typed("css.value.ShadowList").syntax("none | <text-shadow>#");
         // 文字の縁取り（輪郭の上に中心を置いた帯）。描画側が SDF（符号付き距離場）の字形から描く
-        paint("-webkit-text-stroke-width", "0", OTHER).inherited().typed("css.LineWidth").syntax("<line-width>");
+        paint("-webkit-text-stroke-width", "0", OTHER).inherited().typed("css.value.LineWidth").syntax("<line-width>");
         paint("-webkit-text-stroke-color", "currentcolor", COLOR).inherited().syntax("<color>");
         paintShorthand("-webkit-text-stroke", "ShorthandExpanders::textStroke",
                 "-webkit-text-stroke-width", "-webkit-text-stroke-color").syntax("<line-width> || <color>");
@@ -387,7 +387,7 @@ final class PropertySpecs {
         layout("anchor-name", "none", LIST).typed("AnchorNames").syntax("none | <dashed-ident>#");
         layout("position-anchor", "auto", STRING).typed("PositionAnchor").syntax("auto | <dashed-ident>");
         layout("position-area", "none", STRING).typed("PositionArea").syntax("none | <position-area>");
-        layout("position-try-fallbacks", "none", LIST).typed("css.PositionTryFallbacks")
+        layout("position-try-fallbacks", "none", LIST).typed("css.rule.PositionTryFallbacks")
                 .syntax("none | [ [ <dashed-ident> || <try-tactic> ] | <position-area> | position-area( <position-area> ) ]#");
         keyword("position-try-order", "PropertyKeywords.PositionTryOrder", "NORMAL")
                 .syntax("normal | most-width | most-height | most-block-size | most-inline-size");
@@ -408,7 +408,7 @@ final class PropertySpecs {
         layout("src", null, STRING).opaque()
                 .syntax("[ <url> [ format( <any>+ ) ]? [ tech( <any>+ ) ]? | local( <any>+ ) ]#");
         keyword("object-fit", "PropertyKeywords.ObjectFit", "FILL").api(Api.VISUAL).syntax("fill | none | [ contain | cover ] || scale-down");
-        paint("object-position", "50% 50%", LIST).animatable().api(Api.VISUAL).typed("css.LayerPositions").syntax("<position>");
+        paint("object-position", "50% 50%", LIST).animatable().api(Api.VISUAL).typed("css.value.LayerPositions").syntax("<position>");
         // 画像のファイルの向き（EXIF）に従うか（CSS Images 3 §5.4。Chrome と同じく from-image と none だけ。角度と flip は廃止された形）
         keyword("image-orientation", "PropertyKeywords.ImageOrientation", "FROM_IMAGE").inherited().api(Api.VISUAL).syntax("from-image | none");
         // 画像を実寸でない大きさに描くときの画素の取り方（CSS Images 3 §5.3）
@@ -416,47 +416,47 @@ final class PropertySpecs {
 
         section("描画", Api.VISUAL, Group.VISUAL);
         paint("background-color", "transparent", COLOR).animatable().channel("CH_BG_COLOR").syntax("<color>");
-        paint("background-image", "none", LIST).typed("css.ImageLayers").syntax("[ <image> | none ]#");
-        paint("background-position", "0% 0%", LIST).animatable().typed("css.LayerPositions").syntax("<bg-position>#");
-        paint("background-size", "auto", LIST).animatable().typed("css.LayerSizes").syntax("<bg-size>#");
-        paint("background-repeat", "repeat", LIST).typed("css.LayerRepeats").syntax("<repeat-style>#");
-        paint("background-clip", "border-box", LIST).typed("css.LayerBoxes").syntax("[ <visual-box> | border-area || text ]#");
-        paint("background-origin", "padding-box", LIST).typed("css.LayerBoxes").syntax("<visual-box>#");
+        paint("background-image", "none", LIST).typed("css.value.ImageLayers").syntax("[ <image> | none ]#");
+        paint("background-position", "0% 0%", LIST).animatable().typed("css.value.LayerPositions").syntax("<bg-position>#");
+        paint("background-size", "auto", LIST).animatable().typed("css.value.LayerSizes").syntax("<bg-size>#");
+        paint("background-repeat", "repeat", LIST).typed("css.value.LayerRepeats").syntax("<repeat-style>#");
+        paint("background-clip", "border-box", LIST).typed("css.value.LayerBoxes").syntax("[ <visual-box> | border-area || text ]#");
+        paint("background-origin", "padding-box", LIST).typed("css.value.LayerBoxes").syntax("<visual-box>#");
         paint("background-attachment", "scroll", LIST).syntax("[ scroll | fixed | local ]#");
         paintShorthand("background", "ShorthandExpanders::background",
                 "background-color", "background-image", "background-position", "background-size",
                 "background-repeat", "background-clip", "background-origin", "background-attachment")
                 .apiFn("Value<Color> v", "v").apiFn("Signal<? extends Value<Color>> v", "v").apiFn("Raw v", "v")
                 .syntax("[ <bg-layer> , ]* <final-bg-layer>");
-        paint("box-shadow", "none", LIST).animatable().typed("css.ShadowList").syntax("none | <shadow>#");
+        paint("box-shadow", "none", LIST).animatable().typed("css.value.ShadowList").syntax("none | <shadow>#");
         paint("opacity", "1", NUMBER).animatable().channel("CH_OPACITY").syntax("<number> | <percentage> | auto"); // auto は草案（WPT opacity-auto-valid.tentative）
-        paint("transform", "none", LIST).animatable().channel("CH_TRANSFORM").typed("css.TransformList").syntax("none | <transform-function>+");
-        paint("transform-origin", "50% 50%", LIST).animatable().typed("css.TransformOrigin").syntax("left | center | right | top | bottom | <length-percentage> | [ left | center | right | <length-percentage> ] [ top | center | bottom | <length-percentage> ] <length>? | [ [ center | left | right ] && [ center | top | bottom ] ] <length>?");
+        paint("transform", "none", LIST).animatable().channel("CH_TRANSFORM").typed("css.value.TransformList").syntax("none | <transform-function>+");
+        paint("transform-origin", "50% 50%", LIST).animatable().typed("css.value.TransformOrigin").syntax("left | center | right | top | bottom | <length-percentage> | [ left | center | right | <length-percentage> ] [ top | center | bottom | <length-percentage> ] <length>? | [ [ center | left | right ] && [ center | top | bottom ] ] <length>?");
         paintKeyword("transform-box", "PropertyKeywords.TransformBox", "VIEW_BOX").syntax("content-box | border-box | fill-box | stroke-box | view-box");
         // 個別変形プロパティ・書字方向・段区切り
-        layout("rotate", "none", OTHER).animatable().channel("CH_TRANSFORM").typed("css.TransformList::rotate").syntax("none | <angle> | [ x | y | z | <number>{3} ] && <angle>");
-        layout("translate", "none", OTHER).animatable().channel("CH_TRANSFORM").typed("css.TransformList::translate").syntax("none | <length-percentage> [ <length-percentage> <length>? ]?");
-        layout("scale", "none", OTHER).animatable().channel("CH_TRANSFORM").typed("css.TransformList::scale").syntax("none | [ <number> | <percentage> ]{1,3}");
+        layout("rotate", "none", OTHER).animatable().channel("CH_TRANSFORM").typed("css.value.TransformList::rotate").syntax("none | <angle> | [ x | y | z | <number>{3} ] && <angle>");
+        layout("translate", "none", OTHER).animatable().channel("CH_TRANSFORM").typed("css.value.TransformList::translate").syntax("none | <length-percentage> [ <length-percentage> <length>? ]?");
+        layout("scale", "none", OTHER).animatable().channel("CH_TRANSFORM").typed("css.value.TransformList::scale").syntax("none | [ <number> | <percentage> ]{1,3}");
         keyword("writing-mode", "PropertyKeywords.WritingMode", "HORIZONTAL_TB").inherited().api(Api.TEXT).syntax("horizontal-tb | vertical-rl | vertical-lr | sideways-rl | sideways-lr | lr | lr-tb | rl | rl-tb | tb | tb-rl");
         keyword("text-orientation", "PropertyKeywords.TextOrientation", "MIXED").inherited().api(Api.TEXT).syntax("mixed | upright | sideways | sideways-right");
         keyword("break-inside", "PropertyKeywords.BreakInside", "AUTO").api(Api.OTHER).group(Group.RARE).syntax("auto | avoid | avoid-page | avoid-column | avoid-region");
         layout("perspective", "none", OTHER).group(Group.RARE).syntax("none | <length [0,∞]>");
-        paint("filter", "none", LIST).animatable().typed("css.FilterList").syntax("none | <filter-value-list>");
+        paint("filter", "none", LIST).animatable().typed("css.value.FilterList").syntax("none | <filter-value-list>");
         paintKeyword("mix-blend-mode", "PropertyKeywords.MixBlendMode", "NORMAL").syntax("normal | multiply | screen | overlay | darken | lighten | color-dodge | color-burn | hard-light | soft-light | difference | exclusion | hue | saturation | color | luminosity | plus-darker | plus-lighter");
         paintKeyword("isolation", "CssKeywords.Isolation", "AUTO");
         // クリップ・マスク・背景のフィルター。どれも重ねの文脈を作り、層に描いて合成する
-        paint("clip-path", "none", OTHER).animatable().typed("css.ClipPath").syntax("<url> | [ <basic-shape> || [ <geometry-box> | half-border-box ] ] | none");
+        paint("clip-path", "none", OTHER).animatable().typed("css.value.ClipPath").syntax("<url> | [ <basic-shape> || [ <geometry-box> | half-border-box ] ] | none");
         // CSS Masking 1 付録 A（古い clip。絶対配置の箱だけを切る）
-        paint("clip", "auto", OTHER).typed("css.ClipPath::parseClip").syntax("rect( [ <length> | auto ]#{4} ) | rect( [ <length> | auto ]{4} ) | auto");
-        paint("backdrop-filter", "none", LIST).animatable().typed("css.FilterList").syntax("none | <filter-value-list>");
-        paint("mask-image", "none", LIST).typed("css.ImageLayers").syntax("[ <image> | none ]#");
-        paint("mask-position", "0% 0%", LIST).typed("css.LayerPositions").syntax("<position>#");
-        paint("mask-size", "auto", LIST).typed("css.LayerSizes").syntax("<bg-size>#");
-        paint("mask-repeat", "repeat", LIST).typed("css.LayerRepeats").syntax("<repeat-style>#");
-        paint("mask-origin", "border-box", LIST).typed("css.LayerBoxes").syntax("[ <visual-box> | fill-box | stroke-box | view-box ]#");
-        paint("mask-clip", "border-box", LIST).typed("css.LayerBoxes").syntax("[ <visual-box> | fill-box | stroke-box | view-box | no-clip ]#");
-        paint("mask-mode", "match-source", LIST).typed("css.MaskModes").syntax("[ alpha | luminance | match-source ]#");
-        paint("mask-composite", "add", LIST).typed("css.MaskComposites").syntax("[ add | subtract | intersect | exclude ]#");
+        paint("clip", "auto", OTHER).typed("css.value.ClipPath::parseClip").syntax("rect( [ <length> | auto ]#{4} ) | rect( [ <length> | auto ]{4} ) | auto");
+        paint("backdrop-filter", "none", LIST).animatable().typed("css.value.FilterList").syntax("none | <filter-value-list>");
+        paint("mask-image", "none", LIST).typed("css.value.ImageLayers").syntax("[ <image> | none ]#");
+        paint("mask-position", "0% 0%", LIST).typed("css.value.LayerPositions").syntax("<position>#");
+        paint("mask-size", "auto", LIST).typed("css.value.LayerSizes").syntax("<bg-size>#");
+        paint("mask-repeat", "repeat", LIST).typed("css.value.LayerRepeats").syntax("<repeat-style>#");
+        paint("mask-origin", "border-box", LIST).typed("css.value.LayerBoxes").syntax("[ <visual-box> | fill-box | stroke-box | view-box ]#");
+        paint("mask-clip", "border-box", LIST).typed("css.value.LayerBoxes").syntax("[ <visual-box> | fill-box | stroke-box | view-box | no-clip ]#");
+        paint("mask-mode", "match-source", LIST).typed("css.value.MaskModes").syntax("[ alpha | luminance | match-source ]#");
+        paint("mask-composite", "add", LIST).typed("css.value.MaskComposites").syntax("[ add | subtract | intersect | exclude ]#");
         String[] maskLonghands = {"mask-image", "mask-position", "mask-size", "mask-repeat", "mask-origin", "mask-clip", "mask-composite", "mask-mode"};
         paintShorthand("mask", "ShorthandExpanders::mask", maskLonghands).syntax("<mask-layer>#");
         // -webkit- 付きは別名（広く使われている）
@@ -477,22 +477,22 @@ final class PropertySpecs {
         paintKeyword("scroll-behavior", "PropertyKeywords.ScrollBehavior", "AUTO").api(Api.OTHER).syntax("auto | smooth");
 
         section("トランジション・アニメーション", Api.OTHER, Group.VISUAL);
-        paint("transition-property", "all", LIST).typed("css.MotionList::properties").opaque().syntax("none | [ all | <custom-ident except none> ]#");
-        paint("transition-duration", "0s", TIME).typed("css.MotionList::times").syntax("<time [0,∞]>#");
-        paint("transition-delay", "0s", TIME).typed("css.MotionList::times").syntax("<time>#");
-        paint("transition-timing-function", "ease", LIST).typed("css.MotionList::easings").syntax("<easing-function>#");
+        paint("transition-property", "all", LIST).typed("css.rule.MotionList::properties").opaque().syntax("none | [ all | <custom-ident except none> ]#");
+        paint("transition-duration", "0s", TIME).typed("css.rule.MotionList::times").syntax("<time [0,∞]>#");
+        paint("transition-delay", "0s", TIME).typed("css.rule.MotionList::times").syntax("<time>#");
+        paint("transition-timing-function", "ease", LIST).typed("css.rule.MotionList::easings").syntax("<easing-function>#");
         paintShorthand("transition", "MotionShorthands::transition",
                 "transition-property", "transition-duration", "transition-delay", "transition-timing-function")
                 .syntax("[ [ none | all | <custom-ident> ] || <time [0,∞]> || <easing-function> || <time>"
                         + " || [ normal | allow-discrete ] ]#");
-        paint("animation-name", "none", LIST).typed("css.MotionList::names").opaque().syntax("[ none | <custom-ident except none> | <string> ]#");
-        paint("animation-duration", "0s", TIME).typed("css.MotionList::times").syntax("[ auto | <time [0,∞]> ]#");
-        paint("animation-delay", "0s", TIME).typed("css.MotionList::times").syntax("<time>#");
-        paint("animation-timing-function", "ease", LIST).typed("css.MotionList::easings").syntax("<easing-function>#");
-        paint("animation-iteration-count", "1", LIST).typed("css.MotionList::counts").syntax("[ infinite | <number [0,∞]> ]#");
-        paint("animation-direction", "normal", LIST).typed("css.MotionList::directions").syntax("[ normal | reverse | alternate | alternate-reverse ]#");
-        paint("animation-fill-mode", "none", LIST).typed("css.MotionList::fills").syntax("[ none | forwards | backwards | both ]#");
-        paint("animation-play-state", "running", LIST).typed("css.MotionList::playStates").syntax("[ running | paused ]#"); // 止めている間は経過が進まない（CSS Animations 1 §3.10）
+        paint("animation-name", "none", LIST).typed("css.rule.MotionList::names").opaque().syntax("[ none | <custom-ident except none> | <string> ]#");
+        paint("animation-duration", "0s", TIME).typed("css.rule.MotionList::times").syntax("[ auto | <time [0,∞]> ]#");
+        paint("animation-delay", "0s", TIME).typed("css.rule.MotionList::times").syntax("<time>#");
+        paint("animation-timing-function", "ease", LIST).typed("css.rule.MotionList::easings").syntax("<easing-function>#");
+        paint("animation-iteration-count", "1", LIST).typed("css.rule.MotionList::counts").syntax("[ infinite | <number [0,∞]> ]#");
+        paint("animation-direction", "normal", LIST).typed("css.rule.MotionList::directions").syntax("[ normal | reverse | alternate | alternate-reverse ]#");
+        paint("animation-fill-mode", "none", LIST).typed("css.rule.MotionList::fills").syntax("[ none | forwards | backwards | both ]#");
+        paint("animation-play-state", "running", LIST).typed("css.rule.MotionList::playStates").syntax("[ running | paused ]#"); // 止めている間は経過が進まない（CSS Animations 1 §3.10）
         paintShorthand("animation", "MotionShorthands::animation", "animation-name", "animation-duration", "animation-delay", "animation-timing-function",
                 "animation-iteration-count", "animation-direction", "animation-fill-mode", "animation-play-state")
                 .syntax("[ [ auto | <time [0,∞]> ] || <easing-function> || <time> || [ infinite | <number [0,∞]> ]"
@@ -511,12 +511,12 @@ final class PropertySpecs {
         section("論理プロパティ（CSS Logical 1。算出値を持たず、writing-mode・direction で物理へ写す）", Api.BOX, Group.BOX_GEOM);
         logicalRange = true;
         for (String axis : AXES) {
-            String ax = "LogicalProperties." + axis.toUpperCase(java.util.Locale.ROOT);
-            logical(axis + "-size", "width", "LogicalProperties.size(\"%s\", " + ax + ")");
-            logical("min-" + axis + "-size", "min-width", "LogicalProperties.size(\"min-%s\", " + ax + ")");
-            logical("max-" + axis + "-size", "max-width", "LogicalProperties.size(\"max-%s\", " + ax + ")");
+            String ax = "LogicalMapping." + axis.toUpperCase(java.util.Locale.ROOT);
+            logical(axis + "-size", "width", "LogicalMapping.size(\"%s\", " + ax + ")");
+            logical("min-" + axis + "-size", "min-width", "LogicalMapping.size(\"min-%s\", " + ax + ")");
+            logical("max-" + axis + "-size", "max-width", "LogicalMapping.size(\"max-%s\", " + ax + ")");
             logical("contain-intrinsic-" + axis + "-size", "contain-intrinsic-width",
-                    "LogicalProperties.size(\"contain-intrinsic-%s\", " + ax + ")");
+                    "LogicalMapping.size(\"contain-intrinsic-%s\", " + ax + ")");
         }
         for (String box : List.of("margin", "padding", "inset")) {
             String like = box.equals("inset") ? "top" : box + "-top";
@@ -536,7 +536,7 @@ final class PropertySpecs {
         for (String block : ENDS) {
             for (String inline : ENDS) {
                 logical("border-" + block + "-" + inline + "-radius", "border-top-left-radius",
-                        "LogicalProperties.corner(" + block.equals("end") + ", " + inline.equals("end") + ")");
+                        "LogicalMapping.corner(" + block.equals("end") + ", " + inline.equals("end") + ")");
             }
         }
 
@@ -554,7 +554,7 @@ final class PropertySpecs {
         for (String axis : AXES) {
             for (String end : ENDS) {
                 String p = "border-" + axis + "-" + end;
-                shorthand(p, "v -> LogicalProperties.borderSide(\"" + p + "\", v)", p + "-width", p + "-style", p + "-color")
+                shorthand(p, "v -> LogicalMapping.borderSide(\"" + p + "\", v)", p + "-width", p + "-style", p + "-color")
                         .apiFn(BORDER_TRIO, BORDER_TRIO_VALUE).apiFn("None v", "v").syntax(BORDER_LINE);
             }
             for (String part : List.of("width", "style", "color")) {
@@ -568,22 +568,22 @@ final class PropertySpecs {
                         .apiFn(type + " start, " + type + " end", "CssValues.join(start, end)");
             }
             String p = "border-" + axis;
-            shorthand(p, "v -> LogicalProperties.both(\"" + p + "-start\", \"" + p + "-end\", v)", p + "-start", p + "-end")
+            shorthand(p, "v -> LogicalMapping.both(\"" + p + "-start\", \"" + p + "-end\", v)", p + "-start", p + "-end")
                     .apiFn(BORDER_TRIO, BORDER_TRIO_VALUE).apiFn("None v", "v").syntax(BORDER_LINE);
         }
     }
 
     private static String side(String template, String axis, String end) {
-        return "LogicalProperties.side(\"" + template + "\", LogicalProperties." + (axis + "_" + end).toUpperCase(java.util.Locale.ROOT) + ")";
+        return "LogicalMapping.side(\"" + template + "\", LogicalMapping." + (axis + "_" + end).toUpperCase(java.util.Locale.ROOT) + ")";
     }
 
     private static String pair(String start, String end) {
-        return "v -> LogicalProperties.pair(\"" + start + "\", \"" + end + "\", v)";
+        return "v -> LogicalMapping.pair(\"" + start + "\", \"" + end + "\", v)";
     }
 
     /**
      * 論理のロングハンド: 物理の {@code like} と同じ値の型・文法・補間・無効化・キーワード・公開 API の関数を持ち、写像 {@code mapping}
-     * （{@code LogicalProperties.Mapping} の式）で物理へ写す。
+     * （{@code LogicalMapping.Mapping} の式）で物理へ写す。
      */
     private void logical(String name, String like, String mapping) {
         PropertySpec phys = table.get(like);

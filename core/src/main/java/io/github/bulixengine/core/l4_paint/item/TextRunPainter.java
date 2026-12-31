@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l4_paint.item;
 
+import io.github.bulixengine.core.l2_document.css.value.LineWidth;
 import io.github.bulixengine.core.l4_paint.scene.layer.BoxPaint;
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.InheritedStyle;
-import io.github.bulixengine.core.l2_document.css.TextOrientation;
-import io.github.bulixengine.core.l2_document.css.WritingModes;
+import io.github.bulixengine.core.l2_document.css.style.InheritedStyle;
+import io.github.bulixengine.core.l2_document.css.value.TextOrientation;
+import io.github.bulixengine.core.l2_document.css.style.WritingModes;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l4_paint.model.BlendMode;
 import io.github.bulixengine.core.l4_paint.model.ClipRect;
@@ -37,7 +37,7 @@ final class TextRunPainter {
      * 影はクリックを受けず、色のアニメーション・トランジションも受けない。{@code wm} は断片を置いた行の書字方向で、縦書きなら
      * {@link #addVerticalTextRuns} が字を縦に並べる（BX-307）。
      */
-    private void addTextRun(OpList elements, BoxPaint box, io.github.bulixengine.core.l2_document.css.ComputedStyle effStyle,
+    private void addTextRun(OpList elements, BoxPaint box, io.github.bulixengine.core.l2_document.css.style.ComputedStyle effStyle,
                             String id, float x, float y, float w, float h, String text, int color, int bgColor,
                             ItemProps events, RenderMeta meta, float baseline, int transDur, AnimationSpec colorAnim,
                             List<BoxDecorations.Shadow> shadows, int run, int wm) {
@@ -57,7 +57,7 @@ final class TextRunPainter {
      * 右、{@code sideways-lr} は左）から。正立させる字は回さず、行の太さの中央に置いて字の箱を縦の送りの中央に寄せる。字は行の左
      * （上。{@code sideways-lr} は下）から並べ、各片の送りは書体で測って矩形の長さに合うよう等倍して配る。
      */
-    private void addVerticalTextRuns(OpList elements, BoxPaint box, io.github.bulixengine.core.l2_document.css.ComputedStyle effStyle,
+    private void addVerticalTextRuns(OpList elements, BoxPaint box, io.github.bulixengine.core.l2_document.css.style.ComputedStyle effStyle,
                                      String id, float x, float y, float w, float h, String text,
                                      int color, int bgColor, ItemProps events, RenderMeta meta, float baseline,
                                      int transDur, AnimationSpec colorAnim, List<BoxDecorations.Shadow> shadows, int wm) {
@@ -119,7 +119,7 @@ final class TextRunPainter {
         }
     }
 
-    private void emitTextRun(OpList elements, BoxPaint box, io.github.bulixengine.core.l2_document.css.ComputedStyle effStyle,
+    private void emitTextRun(OpList elements, BoxPaint box, io.github.bulixengine.core.l2_document.css.style.ComputedStyle effStyle,
                              String id, float x, float y, float w, float h, String text, int color, int bgColor,
                              ItemProps events, RenderMeta meta, float baseline, int transDur, AnimationSpec colorAnim,
                              List<BoxDecorations.Shadow> shadows, float rot, int run) {
@@ -158,26 +158,27 @@ final class TextRunPainter {
                 1f, rot, transDur, colorAnim, meta, baseline, mainKey, run);
     }
 
-    private ItemProps textPropsForStyle(io.github.bulixengine.core.l2_document.css.ComputedStyle style, ItemProps partsEvents, int resolvedColor) {
+    private ItemProps textPropsForStyle(io.github.bulixengine.core.l2_document.css.style.ComputedStyle style, ItemProps partsEvents, int resolvedColor) {
         ItemProps props = partsEvents.copy();
         InheritedStyle inh = style.typed().inherited;
         if (inh.fontFamily != null) props.fontFamily(inh.fontFamily);
-        float strokeWidth = io.github.bulixengine.core.l2_document.css.LineWidth.textStrokePx(style.typed());
+        LineWidth stroke = style.typed().inheritedPaint.webkitTextStrokeWidth;
+        float strokeWidth = stroke != null ? stroke.px() : 0f;
         int strokeColor = 0;
         if (strokeWidth > 0f) {
             strokeColor = style.typed().textStrokeColor(resolvedColor);
         } else {
             strokeWidth = 0f;
         }
-        props.text(PaintSupport.fontProps(style).withRun(TextProps.decorationBits(io.github.bulixengine.core.l2_document.css.TextDecorations.underline(style),
-                io.github.bulixengine.core.l2_document.css.TextDecorations.lineThrough(style)), false, strokeWidth, strokeColor));
+        props.text(PaintSupport.fontProps(style).withRun(TextProps.decorationBits(io.github.bulixengine.core.l2_document.css.style.TextDecorations.underline(style),
+                io.github.bulixengine.core.l2_document.css.style.TextDecorations.lineThrough(style)), false, strokeWidth, strokeColor));
         return props;
     }
 
-    private List<BoxDecorations.Shadow> textShadowsForStyle(io.github.bulixengine.core.l2_document.css.ComputedStyle style, int resolvedColor, ItemProps props) {
+    private List<BoxDecorations.Shadow> textShadowsForStyle(io.github.bulixengine.core.l2_document.css.style.ComputedStyle style, int resolvedColor, ItemProps props) {
         InheritedStyle inh = style.typed().inherited;
-        io.github.bulixengine.core.l2_document.css.ShadowList shadowValue = style.typed().inheritedPaint.textShadow;
-        if (io.github.bulixengine.core.l2_document.css.ShadowList.isNone(shadowValue)) return List.of();
+        io.github.bulixengine.core.l2_document.css.value.ShadowList shadowValue = style.typed().inheritedPaint.textShadow;
+        if (io.github.bulixengine.core.l2_document.css.value.ShadowList.isNone(shadowValue)) return List.of();
         List<BoxDecorations.Shadow> list = owner.suppressTextShadow() ? List.of()
                 : BoxDecorations.shadows(shadowValue, resolvedColor)
                         .stream().filter(sh -> !sh.inset()).toList();
@@ -211,7 +212,7 @@ final class TextRunPainter {
                 String runText = runs.runText(ri);
                 if (runText == null || runText.isBlank()) continue;
                 float rx = runs.runX(ri), ry = runs.runY(ri), rw = runs.runW(ri), rh = runs.runH(ri), rb = runs.runBaseline(ri);
-                io.github.bulixengine.core.l2_document.css.ComputedStyle fl = runs.runFirstLine(ri);
+                io.github.bulixengine.core.l2_document.css.style.ComputedStyle fl = runs.runFirstLine(ri);
                 if (fl != null) {
                     InheritedStyle flInh = fl.typed().inherited;
                     int flColor = fl.typed().declaresColor() ? fl.typed().inheritedPaint.color : color;

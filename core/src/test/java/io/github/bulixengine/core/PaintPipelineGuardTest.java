@@ -51,7 +51,7 @@ class PaintPipelineGuardTest {
         for (Class<?> c : List.of(io.github.bulixengine.core.l4_paint.walk.RenderFrame.class, io.github.bulixengine.core.l4_paint.walk.SceneSource.class,
                 io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees.class, io.github.bulixengine.core.l4_paint.scene.motion.ScrollTree.class,
                 io.github.bulixengine.core.l4_paint.scene.motion.TransformTree.class, io.github.bulixengine.core.l4_paint.scene.layer.MotionFrame.class,
-                io.github.bulixengine.core.l2_document.css.MotionCurve.class)) {
+                io.github.bulixengine.core.l2_document.css.motion.MotionCurve.class)) {
             for (java.lang.reflect.Field f : c.getDeclaredFields()) {
                 if (LOGIC_SIDE_STATE_TYPES.contains(f.getType().getSimpleName())) bad.add(c.getSimpleName() + "#" + f.getName() + ": " + f.getType().getSimpleName());
             }
@@ -184,7 +184,7 @@ class PaintPipelineGuardTest {
         for (var e : ClassRefs.scan(ClassRefs.mainClasses(), "io/github/bulixengine/core/l5_host").entrySet()) {
             if (e.getValue().classes().contains("io/github/bulixengine/core/l4_paint/item/AnimatedValues")) bad.add(e.getKey() + ": AnimatedValues");
         }
-        bad.addAll(usersOf("", member("l2_document/css/MotionCurve", "next", "of"), Set.of("core/l2_document/css/ChannelCurves.java", "core/l2_document/css/MotionCurve.java")));
+        bad.addAll(usersOf("", member("l2_document/css/motion/MotionCurve", "next", "of"), Set.of("core/l2_document/css/motion/ChannelCurves.java", "core/l2_document/css/motion/MotionCurve.java")));
         assertEquals(List.of(), bad, "補間の始まりを描画の出力から推した・描画の側が補間の表を持った（計画書 §3.5a BX-282）");
     }
 

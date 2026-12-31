@@ -12,7 +12,7 @@ import io.github.bulixengine.core.l4_paint.walk.RenderFrame;
 import io.github.bulixengine.core.l4_paint.walk.SceneSource;
 import io.github.bulixengine.core.l4_paint.walk.SceneTraversal;
 import io.github.bulixengine.core.l4_paint.walk.WalkAnchor;
-import io.github.bulixengine.core.l2_document.css.Keyframes;
+import io.github.bulixengine.core.l2_document.css.rule.Keyframes;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
 import io.github.bulixengine.core.l4_paint.model.PaintKeys;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;

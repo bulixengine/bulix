@@ -1,23 +1,23 @@
 package io.github.bulixengine.core.l4_paint.item;
 
-import io.github.bulixengine.core.l2_document.css.TransitionTiming;
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.Style;
-import io.github.bulixengine.core.l2_document.css.VisualStyle;
-import io.github.bulixengine.core.l2_document.css.Keyframes;
-import io.github.bulixengine.core.l2_document.css.KeyframeBlock;
-import io.github.bulixengine.core.l2_document.css.AnimationTiming;
+import io.github.bulixengine.core.l2_document.css.style.DeclaredMotion;
+import io.github.bulixengine.core.l2_document.css.value.TransitionTiming;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.style.Style;
+import io.github.bulixengine.core.l2_document.css.style.VisualStyle;
+import io.github.bulixengine.core.l2_document.css.rule.Keyframes;
+import io.github.bulixengine.core.l2_document.css.rule.KeyframeBlock;
+import io.github.bulixengine.core.l2_document.css.motion.AnimationTiming;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l2_document.css.model.EasingFunction;
-import io.github.bulixengine.core.l2_document.css.Transforms;
-import io.github.bulixengine.core.l2_document.css.TransformMix;
-import io.github.bulixengine.core.l2_document.css.KeyframeTransforms;
-import io.github.bulixengine.core.l2_document.css.TransitionStarts;
+import io.github.bulixengine.core.l2_document.css.value.Transforms;
+import io.github.bulixengine.core.l2_document.css.motion.TransformMix;
+import io.github.bulixengine.core.l2_document.css.motion.KeyframeTransforms;
+import io.github.bulixengine.core.l2_document.css.motion.TransitionStarts;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 /** 箱の {@code transition}・{@code animation} を、描画項目が運ぶ値（{@link AnimationSpec} など）に解く。 */
 final class BoxAnimation {
@@ -33,7 +33,7 @@ final class BoxAnimation {
      */
     AnimationSpec parseAnimationDef(ComputedStyle style, float baseW, float baseH, int baseBgColor) {
         VisualStyle r = style.typed().visual;
-        if (!AnimationTiming.declares(r)) {
+        if (!DeclaredMotion.animations(r)) {
             return AnimationSpec.NONE;
         }
         // 結果はスタイルと（@keyframes・基準の大きさと色）だけで決まるので、スタイルの置き場に覚える。

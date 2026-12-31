@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l5_host.input.edit;
 
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l4_paint.walk.OverlayOps;
 import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneLocation;

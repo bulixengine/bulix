@@ -1,7 +1,7 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.core.l2_document.css.Style;
-import io.github.bulixengine.core.l2_document.css.LengthUnits;
+import io.github.bulixengine.core.l2_document.css.style.Style;
+import io.github.bulixengine.core.l2_document.css.value.LengthUnits;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import java.util.List;
 import java.util.function.Function;
@@ -40,7 +40,7 @@ final class BoundaryFixture {
 
     /** 後の段で単位を換算し直し、縁と行の高さをスタイルから解き直す見本（{@code unit-resolve}・{@code used-edges}）。 */
     static List<Object> resolves(Style st) {
-        io.github.bulixengine.core.l2_document.css.UnitBasis basis = io.github.bulixengine.core.l2_document.css.UnitBasis.of(100, 100, 16, 16); // unit-resolve
+        io.github.bulixengine.core.l2_document.css.value.UnitBasis basis = io.github.bulixengine.core.l2_document.css.value.UnitBasis.of(100, 100, 16, 16); // unit-resolve
         long padding = st.box.paddingLeft;                                 // used-edges（縁の長さ）
         float line = st.facts.lineHeightValue;                             // used-edges（行の高さ）
         return List.of(basis.fontSize(), padding, line, st.box.position);  // 縁でない欄・基準の値を読む口（数えない）

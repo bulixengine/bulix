@@ -1,0 +1,250 @@
+package io.github.bulixengine.core.l2_document.css.style;
+
+import io.github.bulixengine.core.l2_document.css.model.Overflow;
+import io.github.bulixengine.core.l2_document.css.property.PropertyIds;
+import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
+import io.github.bulixengine.core.l2_document.css.syntax.CssPropertyIndex;
+import io.github.bulixengine.core.l2_document.css.syntax.CustomProperties;
+import io.github.bulixengine.core.l2_document.css.value.LengthUnits;
+import io.github.bulixengine.core.l2_document.css.value.UnitBasis;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.VarHandle;
+import java.util.Collections;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
+
+/**
+ * 算出スタイル（BX-166: 本体 {@link Style} の薄い不変ラッパー）。描画・フォント等の要素ごとのメモを持つ。
+ */
+public final class ComputedStyle {
+
+    /** {@code line-height} の種類（{@link StyleFacts#lineHeightKind}）。 */
+    public static final byte LH_NORMAL = 0, LH_PX = 1, LH_NUMBER = 2;
+    /** {@code contain} の値のビット（{@link #containment()}）。 */
+    public static final int CONTAIN_SIZE = 1, CONTAIN_INLINE_SIZE = 2, CONTAIN_LAYOUT = 4, CONTAIN_PAINT = 8, CONTAIN_STYLE = 16;
+
+    private final Style style;
+    private volatile Object paint;
+    private volatile Map<String, String> customProperties;
+
+    private static final VarHandle PAINT;
+    private static final int OBJ_MEMO_LIMIT = 8;
+
+    static {
+        try {
+            PAINT = MethodHandles.lookup().findVarHandle(ComputedStyle.class, "paint", Object.class);
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    private static final class ObjMemo {
+        final Object[] keys, vals;
+        ObjMemo(Object[] keys, Object[] vals) { this.keys = keys; this.vals = vals; }
+        Object get(Object key) {
+            for (int i = 0; i < keys.length; i++) if (keys[i] == key || keys[i].equals(key)) return vals[i];
+            return null;
+        }
+        ObjMemo with(Object key, Object val) {
+            int n = keys.length;
+            Object[] k = new Object[n + 1], v = new Object[n + 1];
+            System.arraycopy(keys, 0, k, 0, n);
+            System.arraycopy(vals, 0, v, 0, n);
+            k[n] = key; v[n] = val;
+            return new ObjMemo(k, v);
+        }
+        ConcurrentHashMap<Object, Object> toMap() {
+            ConcurrentHashMap<Object, Object> m = new ConcurrentHashMap<>(keys.length * 4);
+            for (int i = 0; i < keys.length; i++) m.put(keys[i], vals[i]);
+            return m;
+        }
+    }
+
+    public ComputedStyle(Style style) { this.style = Objects.requireNonNull(style); }
+    public ComputedStyle(Map<String, String> properties) { this(properties, UnitBasis.DEFAULT_FONT_SIZE, UnitBasis.DEFAULT_FONT_SIZE); }
+    public ComputedStyle(Map<String, String> source, float elementFontSize, float rootFontSize) {
+        this.style = styleFromMap(source, elementFontSize, rootFontSize);
+    }
+
+    /**
+     * 算出値の表 {@code source} から作り直す版（{@link DerivedStyles} 用）。元のスタイル {@code from} の字の大きさの基準・言語と、ビューポートに依る印を
+     * 引き継ぐ（算出値は px なので、印は値からは分からない。BX-399A）。
+     */
+    ComputedStyle(Map<String, String> source, float elementFontSize, ComputedStyle from, boolean usesViewportUnits) {
+        StyleTable table = StyleTable.fromMap(source);
+        this.style = Style.fromSource(source(table, elementFontSize, from.rootFontSizePx(), from.rootLineHeightPx(), from.style.inherited.language), table.extras,
+                usesViewportUnits || table.anyValueDependsOnViewport(), null, table.groupMask);
+    }
+
+    public static ComputedStyle of(Map<String, String> properties, float parentFontSize, float rootFontSize) {
+        float own = parentFontSize;
+        String fontSize = properties != null ? properties.get(CssProperty.FONT_SIZE) : null;
+        if (fontSize != null) {
+            own = ValueComputer.resolveFontSize(SpecifiedValue.of(CssPropertyIndex.FONT_SIZE, fontSize),
+                    new ValueComputer.Context(Map.of(), parentFontSize, rootFontSize, 0, 0));
+        }
+        return new ComputedStyle(properties, own, rootFontSize);
+    }
+
+    /** 算出を終えた表 {@code owned} を、継承元 {@code parent} の下の派生のスタイルにする（マーカーなど。字と根の基準は継承元のもの）。 */
+    public static ComputedStyle derived(StyleTable owned, Style parent) {
+        InheritedStyle in = parent.inherited;
+        return ofOwned(owned, in.fontSize, in.rootFontSizePx, in.rootLineHeightPx, parent, false, null, null);
+    }
+
+    /**
+     * 算出を終えた表 {@code owned} のスタイル。{@code recipe} は継承し直しの手がかり（要素のカスケードから作るときだけ。BX-243）、
+     * {@code ownLanguage} は要素自身の言語（BX-361H）。
+     */
+    public static ComputedStyle ofOwned(StyleTable owned, float parentFontSize, float rootFontSize, float rootLineHeight, Style parent, boolean readViewport,
+                                 InheritanceRecipe recipe, String ownLanguage) {
+        float own = parentFontSize;
+        SpecifiedValue fontSize = owned.value(CssPropertyIndex.FONT_SIZE);
+        if (fontSize != null) {
+            own = ValueComputer.resolveFontSize(fontSize, new ValueComputer.Context(Style.DEFAULT, parentFontSize, rootFontSize, 0, 0));
+        }
+        return new ComputedStyle(Style.fromSource(source(owned, own, rootFontSize, rootLineHeight, ownLanguage), owned.extras,
+                readViewport || owned.anyValueDependsOnViewport(), parent, owned.groupMask, recipe));
+    }
+
+    private static StyleReader.Source source(StyleTable table, float elFont, float rootFont, float rootLine, String ownLanguage) {
+        return new StyleReader.Source() {
+            @Override public SpecifiedValue value(int id) { return table.value(id); }
+            @Override public float fontSizePx() { return elFont; }
+            @Override public float rootFontSizePx() { return rootFont; }
+            @Override public float rootLineHeightPx() { return rootLine; }
+            @Override public String language() { return ownLanguage; }
+        };
+    }
+
+    private static Style styleFromMap(Map<String, String> source, float elFont, float rootFont) {
+        if ((source == null || source.isEmpty()) && Float.compare(elFont, UnitBasis.DEFAULT_FONT_SIZE) == 0
+                && Float.compare(rootFont, UnitBasis.DEFAULT_FONT_SIZE) == 0) {
+            return Style.DEFAULT;
+        }
+        StyleTable table = StyleTable.fromMap(source);
+        return Style.fromSource(source(table, elFont, rootFont, LengthUnits.normalLineHeight(rootFont), null), table.extras, table.anyValueDependsOnViewport(), null, table.groupMask);
+    }
+
+    public Style typed() { return style; }
+    public StyleFacts facts() { return style.facts; }
+    public float fontSizePx() { return style.inherited.fontSize; }
+    public float rootFontSizePx() { return style.inherited.rootFontSizePx; }
+    public float rootLineHeightPx() { return style.inherited.rootLineHeightPx; }
+
+    public float lineHeightPx() {
+        InheritedStyle in = style.inherited;
+        return switch (in.lineHeightKind) {
+            case LH_PX -> in.lineHeightValue;
+            case LH_NUMBER -> in.lineHeightValue * in.fontSize;
+            default -> LengthUnits.normalLineHeight(in.fontSize);
+        };
+    }
+
+    public String get(String propertyName) { return style.cssProperty(propertyName); }
+    public String getOrDefault(String propertyName, String defaultValue) {
+        String v = get(propertyName);
+        return v != null ? v : defaultValue;
+    }
+    public boolean containsKey(String propertyName) { return get(propertyName) != null; }
+    public String get(int id) { return style.cssProperty(PropertyIds.name(id)); }
+    public Overflow overflowX() { return style.facts.overflowX; }
+    public Overflow overflowY() { return style.facts.overflowY; }
+    public int containment() { return style.facts.containment; }
+    public boolean isContentVisibilityAuto() { return style.facts.contentVisibilityAuto; }
+    public boolean usesViewportUnits() { return style.facts.usesViewportUnits; }
+
+    public Map<String, String> customProperties() {
+        Map<String, String> c = customProperties;
+        if (c == null) {
+            CustomProperties cp = style.custom;
+            if (cp == null) c = Map.of();
+            else if (cp.hasOnlyCustom()) c = cp.asMap();
+            else {
+                CustomProperties filtered = cp.onlyCustom();
+                c = filtered != null ? filtered.asMap() : Map.of();
+            }
+            customProperties = c;
+        }
+        return c;
+    }
+
+    public Map<String, String> asMap() { return Collections.unmodifiableMap(style.toCssMap()); }
+
+    public <T> T paintMemo(Object key, Function<Object, T> compute) { return paintMemoInternal(key, compute, null); }
+    public <T> T paintMemoSelf(Object key, Function<ComputedStyle, T> compute) { return paintMemoInternal(key, null, compute); }
+
+    @SuppressWarnings("unchecked")
+    private <T> T paintMemoInternal(Object key, Function<Object, T> byKey, Function<ComputedStyle, T> bySelf) {
+        Object cur = paint;
+        if (cur instanceof ConcurrentHashMap<?, ?> big) {
+            Object hit = ((ConcurrentHashMap<Object, Object>) big).get(key);
+            if (hit != null) return (T) hit;
+        } else if (cur != null) {
+            Object hit = ((ObjMemo) cur).get(key);
+            if (hit != null) return (T) hit;
+        }
+        T value = bySelf != null ? bySelf.apply(this) : byKey.apply(key);
+        if (value == null) return null;
+        for (;;) {
+            cur = paint;
+            if (cur instanceof ConcurrentHashMap<?, ?> big) {
+                Object prev = ((ConcurrentHashMap<Object, Object>) big).putIfAbsent(key, value);
+                return prev != null ? (T) prev : value;
+            }
+            ObjMemo m = (ObjMemo) cur;
+            if (m != null) {
+                Object hit = m.get(key);
+                if (hit != null) return (T) hit;
+            }
+            Object next = (m != null && m.keys.length >= OBJ_MEMO_LIMIT) ? withToMap(m, key, value)
+                    : (m == null ? new ObjMemo(new Object[]{key}, new Object[]{value}) : m.with(key, value));
+            if (PAINT.compareAndSet(this, cur, next)) return value;
+        }
+    }
+
+    private static ConcurrentHashMap<Object, Object> withToMap(ObjMemo m, Object key, Object value) {
+        ConcurrentHashMap<Object, Object> map = m.toMap();
+        map.putIfAbsent(key, value);
+        return map;
+    }
+
+    // ---- 差分・比較・再スタイル伝播 ----
+
+    public static boolean sameDeclarations(ComputedStyle a, ComputedStyle b) {
+        return a == b || (a != null && b != null && a.style.equals(b.style));
+    }
+
+    @FunctionalInterface
+    public interface DiffVisitor extends Style.DiffVisitor {
+        @Override void changed(String name, boolean paintOnly, boolean inherited);
+    }
+
+    public static void diff(ComputedStyle a, ComputedStyle b, DiffVisitor visitor) {
+        if (a == b) return;
+        StyleDiff.diff(a.style, b.style, visitor);
+    }
+
+    // ---- 派生スタイル（匿名箱・テキスト・::marker・縦書き軸・::first-line・position-try） ----
+
+    public ComputedStyle derivedMarker(ComputedStyle declaredMarker) {
+        return declaredMarker == null
+                ? paintMemoSelf(DerivedStyles.KEY_MARKER_OWNER, DerivedStyles::markerFromOwner)
+                : declaredMarker.paintMemoSelf(DerivedStyles.KEY_MARKER_DECLARED, DerivedStyles::markerFromDeclared);
+    }
+
+    private record FirstLineChildKey(ComputedStyle owner, ComputedStyle firstLine) {}
+
+    public ComputedStyle derivedFirstLineChild(ComputedStyle ownerStyle, ComputedStyle firstLineStyle) {
+        if (firstLineStyle == null || ownerStyle == null) return this;
+        if (this == ownerStyle) return firstLineStyle;
+        return paintMemo(new FirstLineChildKey(ownerStyle, firstLineStyle),
+                k -> DerivedStyles.firstLineChild(this, ownerStyle, firstLineStyle));
+    }
+
+    public ComputedStyle withSizingOverrides(String w, String h, String minW, String maxW, String minH, String maxH) {
+        return DerivedStyles.withSizingOverrides(this, w, h, minW, maxW, minH, maxH);
+    }
+}

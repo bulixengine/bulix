@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l2_document.svg;
 
-import io.github.bulixengine.core.l2_document.css.ColorParser;
-import io.github.bulixengine.core.l2_document.css.MaskShorthand;
-import io.github.bulixengine.core.l2_document.css.SvgContext;
-import io.github.bulixengine.core.l2_document.css.UnitBasis;
+import io.github.bulixengine.core.l2_document.css.value.ColorParser;
+import io.github.bulixengine.core.l2_document.css.property.MaskShorthand;
+import io.github.bulixengine.core.l2_document.css.style.SvgContext;
+import io.github.bulixengine.core.l2_document.css.value.UnitBasis;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import org.jetbrains.annotations.Nullable;
 

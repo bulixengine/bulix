@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.scene.query;
 
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.box.value.Display;
 import io.github.bulixengine.core.l2_document.box.DomValues;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;

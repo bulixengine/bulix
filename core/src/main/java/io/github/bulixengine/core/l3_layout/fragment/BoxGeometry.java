@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.css.BoxGeomStyle;
-import io.github.bulixengine.core.l2_document.css.CssLength;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.style.BoxGeomStyle;
+import io.github.bulixengine.core.l2_document.css.value.CssLength;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.CssKeywords;
 import io.github.bulixengine.core.l2_document.css.model.Overflow;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
@@ -86,7 +86,7 @@ final class BoxGeometry {
      * LIMITATION(制約): 縦書きの流れでは、配った後の値でなくスタイルの余白（auto は 0）のまま。
      */
     UsedEdges used(float marginLeft, int wm) {
-        return UsedEdges.of(mT, mR, mB, io.github.bulixengine.core.l2_document.css.WritingModes.isVertical(wm) ? mL : marginLeft, bT, bR, bB, bL, pT, pR, pB, pL);
+        return UsedEdges.of(mT, mR, mB, io.github.bulixengine.core.l2_document.css.style.WritingModes.isVertical(wm) ? mL : marginLeft, bT, bR, bB, bL, pT, pR, pB, pL);
     }
 
     float hdec() { return pL + pR + bL + bR; }

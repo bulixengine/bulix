@@ -26,16 +26,16 @@ class StyleHotPathGuardTest {
     @Test
     void noStringFormatInStyleResolverOrValueComputer() throws IOException {
         assertEquals(0, countCode("core/l2_document/css/StyleResolver.java", "String.format"));
-        assertEquals(0, countCode("core/l2_document/css/ValueComputer.java", "String.format"));
-        assertEquals(0, countCode("core/l2_document/css/ValueInterpolator.java", "String.format"));
-        assertEquals(0, countCode("core/l2_document/css/MotionValue.java", "String.format"));
-        assertEquals(0, countCode("core/l2_document/css/ColorParser.java", "String.format"));
-        assertEquals(0, countCode("core/l2_document/css/CustomPropertyRegistration.java", "String.format"));
+        assertEquals(0, countCode("core/l2_document/css/style/ValueComputer.java", "String.format"));
+        assertEquals(0, countCode("core/l2_document/css/motion/ValueInterpolator.java", "String.format"));
+        assertEquals(0, countCode("core/l2_document/css/motion/MotionValue.java", "String.format"));
+        assertEquals(0, countCode("core/l2_document/css/value/ColorParser.java", "String.format"));
+        assertEquals(0, countCode("core/l2_document/css/sheet/CustomPropertyRegistration.java", "String.format"));
     }
 
     @Test
     void computedStyleHasNoArraysCopyOf() throws IOException {
-        assertEquals(0, countCode("core/l2_document/css/ComputedStyle.java", "Arrays.copyOf"));
+        assertEquals(0, countCode("core/l2_document/css/style/ComputedStyle.java", "Arrays.copyOf"));
     }
 
     @Test

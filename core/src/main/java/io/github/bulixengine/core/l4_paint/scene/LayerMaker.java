@@ -1,10 +1,11 @@
 package io.github.bulixengine.core.l4_paint.scene;
 
+import io.github.bulixengine.core.l2_document.css.style.DeclaredMotion;
 import io.github.bulixengine.core.l2_document.css.model.Visibility;
 import io.github.bulixengine.core.l2_document.box.value.Display;
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.Style;
-import io.github.bulixengine.core.l2_document.css.TransitionStarts;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.style.Style;
+import io.github.bulixengine.core.l2_document.css.motion.TransitionStarts;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l3_layout.fragment.TableBorders;
@@ -98,7 +99,7 @@ final class LayerMaker {
         }
         AnimationSpec text = source != null ? source.textColorAnimation(box) : AnimationSpec.NONE;
         Style st = box.style.typed();
-        boolean transitions = TransitionStarts.declares(st.visual)
+        boolean transitions = DeclaredMotion.transitions(st.visual)
                 && TransitionStarts.startingFor(TransitionStarts.of(st), AnimationSpec.CH_COLOR, null, st) != null;
         return new LayerGroup.Motion(anchor, ms, text.isEmpty() ? null : text, transitions);
     }

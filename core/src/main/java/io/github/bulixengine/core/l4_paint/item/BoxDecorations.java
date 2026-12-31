@@ -1,17 +1,17 @@
 package io.github.bulixengine.core.l4_paint.item;
 
 import io.github.bulixengine.core.l2_document.box.value.NaturalSize;
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.Gradient;
-import io.github.bulixengine.core.l2_document.css.ImageLayers;
-import io.github.bulixengine.core.l2_document.css.LayerBoxes;
-import io.github.bulixengine.core.l2_document.css.LayerBoxes.Box;
-import io.github.bulixengine.core.l2_document.css.LayerPositions;
-import io.github.bulixengine.core.l2_document.css.LayerRepeats;
-import io.github.bulixengine.core.l2_document.css.LayerSizes;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.value.Gradient;
+import io.github.bulixengine.core.l2_document.css.value.ImageLayers;
+import io.github.bulixengine.core.l2_document.css.value.LayerBoxes;
+import io.github.bulixengine.core.l2_document.css.value.LayerBoxes.Box;
+import io.github.bulixengine.core.l2_document.css.value.LayerPositions;
+import io.github.bulixengine.core.l2_document.css.value.LayerRepeats;
+import io.github.bulixengine.core.l2_document.css.value.LayerSizes;
 import io.github.bulixengine.core.l2_document.css.model.BorderStyle;
-import io.github.bulixengine.core.l2_document.css.ShadowList;
-import io.github.bulixengine.core.l2_document.css.VisualStyle;
+import io.github.bulixengine.core.l2_document.css.value.ShadowList;
+import io.github.bulixengine.core.l2_document.css.style.VisualStyle;
 import io.github.bulixengine.core.l1_base.media.ImageChoice;
 import io.github.bulixengine.core.l4_paint.model.*;
 import java.util.ArrayList;

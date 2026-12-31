@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l4_paint.software.raster;
 
 import io.github.bulixengine.core.l4_paint.item.BoxDecorations.Rect;
-import io.github.bulixengine.core.l2_document.css.CssGradient;
+import io.github.bulixengine.core.l2_document.css.value.CssGradient;
 import io.github.bulixengine.core.l4_paint.model.Gradients;
 import io.github.bulixengine.core.l4_paint.ShaderGradientEmulator;
 import io.github.bulixengine.core.l4_paint.emit.SoftShapes;

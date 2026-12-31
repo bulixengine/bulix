@@ -35,7 +35,7 @@ public interface ViewImages {
 
     /**
      * inline の SVG の写しが引く文書の外の画像 {@code src}（{@link SvgSnapshot#copyOf(io.github.bulixengine.core.l2_document.dom.node.HtmlNode,
-     * io.github.bulixengine.core.l2_document.css.StyleSheet, Function, SvgSnapshot)}）: SVG の文書か、ラスタの画素と向き。口が無ければ {@code data:} の SVG
+     * io.github.bulixengine.core.l2_document.css.sheet.StyleSheet, Function, SvgSnapshot)}）: SVG の文書か、ラスタの画素と向き。口が無ければ {@code data:} の SVG
      * だけ。引けなければ null。
      */
     static SvgSnapshot.Image externalImage(ViewImages images, String src) {

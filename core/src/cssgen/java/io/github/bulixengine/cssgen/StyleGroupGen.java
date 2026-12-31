@@ -16,8 +16,7 @@ import java.util.Set;
 final class StyleGroupGen {
     private StyleGroupGen() {}
 
-    static final String PKG = "io.github.bulixengine.core.l2_document.css";
-    private static final String MODEL = "io.github.bulixengine.core.l2_document.css.model.";
+    private static final String MODEL = CssLeaves.CSS + "model.";
 
     /** 値の格納の型。{@code INTEGER} は {@code <integer>} を {@code long} で正確に持つ（{@code auto} は int の範囲の外の印。BX-313A）。 */
     private enum Kind { LENGTH, NUMBER, INTEGER, COLOR, ENUM, TEXT, VALUE, FONT_SIZE, FONT_WEIGHT, LINE_HEIGHT }
@@ -77,7 +76,7 @@ final class StyleGroupGen {
      * {@code LengthResolver.CompiledLength} を持つ型。{@code core.l2_document.css.model} は {@code core.l2_document.css} を参照できない。BX-330 ④）。
      */
     static String valueClass(String valueType) {
-        return valueType.startsWith("css.") ? "io.github.bulixengine.core.l2_document." + valueType : MODEL + valueType;
+        return valueType.startsWith("css.") ? CssLeaves.CSS + valueType.substring(4) : MODEL + valueType;
     }
 
     /** 群 → その群の値（宣言の順）。 */
@@ -119,11 +118,11 @@ final class StyleGroupGen {
 
     /** 型が字句の木を読むか（{@code core.l2_document.css} の型。{@code core.l2_document.css.model} の型は語を並べただけの値で、字句のまま読む）。 */
     private static boolean readsValues(Field f) {
-        return f.enumType.startsWith(PKG + '.') && f.enumType.indexOf('.', PKG.length() + 1) < 0;
+        return f.enumType.startsWith(CssLeaves.CSS) && !f.enumType.startsWith(MODEL);
     }
 
     private static String header(String what) {
-        return "package " + PKG + ";\n\n/**\n * 生成物（{@code core/src/cssgen} の {@code PropertySpecs} から {@code :core:generateCssSources} が作る。"
+        return CssLeaves.open("Style") + "/**\n * 生成物（{@code core/src/cssgen} の {@code PropertySpecs} から {@code :core:generateCssSources} が作る。"
                 + "手で直さない）: " + what;
     }
 
@@ -152,7 +151,7 @@ final class StyleGroupGen {
         s.append("    /** 添字の値を持つ群のビット（").append(bitsDoc()).append("）。添字の無い値は 0。 */\n");
         s.append("    static int groupBit(int id) { return id >= 0 && id < GROUP_BITS.length ? GROUP_BITS[id] : 0; }\n");
         s.append("    private static byte[] initGroupBits() {\n");
-        s.append("        byte[] b = new byte[ComputedStyle.CssPropertyId.count()];\n");
+        s.append("        byte[] b = new byte[PropertyIds.count()];\n");
         for (var e : groups.entrySet()) {
             int bit = 1 << e.getKey().ordinal();
             for (Field f : e.getValue()) s.append("        b[CssPropertyIndex.").append(f.index).append("] = ").append(bit).append(";\n");
@@ -160,7 +159,7 @@ final class StyleGroupGen {
         s.append("        return b;\n    }\n\n");
         s.append("    public static String get(Style s, String name) {\n");
         s.append("        if (s == null || name == null) return null;\n");
-        s.append("        int id = ComputedStyle.idOf(name);\n");
+        s.append("        int id = PropertyIds.of(name);\n");
         s.append("        return switch (groupBit(id)) {\n");
         for (Group g : groups.keySet()) {
             s.append("            case GROUP_").append(g.name()).append(" -> s.").append(g.styleField).append(".cssText(id);\n");
@@ -219,7 +218,7 @@ final class StyleGroupGen {
                      */
                     public static String getCssom(Style s, String name) {
                         if (s == null || name == null) return null;
-                        int id = ComputedStyle.idOf(name);
+                        int id = PropertyIds.of(name);
                         String color = cssomColor(s, id);
                         if (color != null) return color;
                         // 登録表に無い名前の宣言は添字の無い表（custom）に文字列のまま残るが、CSSOM は対応しないプロパティを算出値に出さない
@@ -230,7 +229,7 @@ final class StyleGroupGen {
                     }
 
                     /** 要素の {@code color} の解いた値（{@code currentcolor} を書き換える字句）。 */
-                    static String currentColorText(Style s) {
+                    public static String currentColorText(Style s) {
                         return rgbCol(s.inheritedPaint.color, s.inheritedPaint.colorSpaces, InheritedPaintStyle.CS_color);
                     }
 
@@ -362,7 +361,7 @@ final class StyleGroupGen {
             case ENUM -> "StyleReader.keyword(cs, " + id + ", " + f.enumType + ".class)";
             case TEXT -> "StyleReader.text(cs, " + id + ")";
             case VALUE -> "StyleReader.typed(cs, " + id + ")";
-            case FONT_SIZE -> "cs != null ? cs.fontSizePx() : ComputedStyle.DEFAULT_FONT_SIZE";
+            case FONT_SIZE -> "cs != null ? cs.fontSizePx() : UnitBasis.DEFAULT_FONT_SIZE";
             case FONT_WEIGHT -> "StyleReader.fontWeight(cs, " + id + ")";
             case LINE_HEIGHT -> "StyleReader.lineHeightValue(cs, " + id + ")";
         };
@@ -429,7 +428,7 @@ final class StyleGroupGen {
         if (colors.size() > 32) throw new IllegalStateException(cls + " の色が " + colors.size() + " 個（印は int の 32 ビットまで）");
         for (int i = 0; i < colors.size(); i++) {
             s.append("    /** {@link #colorSpaces} の中の {@code ").append(colors.get(i).prop).append("} の位置。 */\n");
-            s.append("    static final int CS_").append(colors.get(i).name).append(" = ").append(i).append(";\n");
+            s.append("    public static final int CS_").append(colors.get(i).name).append(" = ").append(i).append(";\n");
         }
         s.append("\n    /** 宣言が 1 つも無いときの共有インスタンス（初期値だけ）。 */\n");
         s.append("    public static final ").append(cls).append(" DEFAULT = new ").append(cls).append(inheritable ? "(null, null);\n\n" : "(null);\n\n");
@@ -513,8 +512,8 @@ final class StyleGroupGen {
             renderColorMarks(s, colors, inheritable);
         }
         if (group == Group.INHERITED) {
-            s.append("        this.rootFontSizePx = cs != null ? cs.rootFontSizePx() : ComputedStyle.DEFAULT_FONT_SIZE;\n");
-            s.append("        this.rootLineHeightPx = cs != null ? cs.rootLineHeightPx() : LengthUnits.normalLineHeight(ComputedStyle.DEFAULT_FONT_SIZE);\n");
+            s.append("        this.rootFontSizePx = cs != null ? cs.rootFontSizePx() : UnitBasis.DEFAULT_FONT_SIZE;\n");
+            s.append("        this.rootLineHeightPx = cs != null ? cs.rootLineHeightPx() : LengthUnits.normalLineHeight(UnitBasis.DEFAULT_FONT_SIZE);\n");
             s.append("        String ownLang = cs != null ? cs.language() : null;\n");
             s.append("        this.language = ownLang != null ? ownLang : p != null ? p.language : null;\n");
         }

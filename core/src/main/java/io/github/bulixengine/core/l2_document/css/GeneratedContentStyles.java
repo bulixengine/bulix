@@ -1,8 +1,15 @@
 package io.github.bulixengine.core.l2_document.css;
 
-import io.github.bulixengine.core.l2_document.css.StyleResolver.PseudoType;
 import io.github.bulixengine.core.l2_document.css.model.PropertyKeywords;
 import io.github.bulixengine.core.l2_document.css.model.StateLookup;
+import io.github.bulixengine.core.l2_document.css.selector.PseudoType;
+import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.style.LogicalProperties;
+import io.github.bulixengine.core.l2_document.css.style.Style;
+import io.github.bulixengine.core.l2_document.css.style.StyleTable;
+import io.github.bulixengine.core.l2_document.css.syntax.CssPropertyIndex;
+import io.github.bulixengine.core.l2_document.css.value.ImageLayers;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 
@@ -10,7 +17,7 @@ import java.util.Map;
 
 /**
  * 生成内容（{@code ::before} / {@code ::after}・CSS のカウンタ）のスタイル側の入口（Engine v3 BX-181）。css の外の層（{@code core/l2_document/box}）が
- * {@link StyleResolver.PseudoType}・{@link StyleSheet.StyleRule} の入れ子型に触れずに使うためのトップレベルの関数。
+ * {@link PseudoType}・{@link StyleSheet.StyleRule} の入れ子型に触れずに使うためのトップレベルの関数。
  */
 public final class GeneratedContentStyles {
     private GeneratedContentStyles() { }

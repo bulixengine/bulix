@@ -2,56 +2,56 @@
 # 「型 = 欄」の行は、その欄（もとの文字列など）だけで比べ、ほかの欄は全てそこから読んだ控えである型。
 # ここに足してよいのは、比べる欄から必ず決まる欄と、答えを速く出すための控えだけ。値が独立なら equals に足す。
 
-l2_document.css.BorderImageEdges = text | CSS の値の文字列から読む
-l2_document.css.BorderImageRepeat = text | CSS の値の文字列から読む
-l2_document.css.BorderSpacing = text | CSS の値の文字列から読む
-l2_document.css.ClipPath = text | CSS の値の文字列から読む
-l2_document.css.Condition = text | 条件の文字列から組む
-l2_document.css.CornerRadius = text | CSS の値の文字列から読む
-l2_document.css.FilterList = text | CSS の値の文字列から読む
-l2_document.css.GridAreas = text | CSS の値の文字列から読む
-l2_document.css.GridLines = text | CSS の値の文字列から読む
-l2_document.css.GridTrackList = text | CSS の値の文字列から読む
-l2_document.css.ImageLayers = text | CSS の値の文字列から読む
-l2_document.css.LayerBoxes = text | CSS の値の文字列から読む
-l2_document.css.LayerPositions = text | CSS の値の文字列から読む
-l2_document.css.LayerRepeats = text | CSS の値の文字列から読む
-l2_document.css.LayerSizes = text | CSS の値の文字列から読む
-l2_document.css.LineWidth = text | CSS の値の文字列から読む
-l2_document.css.MaskComposites = text | CSS の値の文字列から読む
-l2_document.css.MaskModes = text | CSS の値の文字列から読む
-l2_document.css.ShadowList = text | CSS の値の文字列から読む
-l2_document.css.TabSize = text | CSS の値の文字列から読む
-l2_document.css.TextOverflow = text | CSS の値の文字列から読む
-l2_document.css.TransformList = text | CSS の値の文字列から読む
-l2_document.css.TransformOrigin = text | CSS の値の文字列から読む
+l2_document.css.value.BorderImageEdges = text | CSS の値の文字列から読む
+l2_document.css.value.BorderImageRepeat = text | CSS の値の文字列から読む
+l2_document.css.value.BorderSpacing = text | CSS の値の文字列から読む
+l2_document.css.value.ClipPath = text | CSS の値の文字列から読む
+l2_document.css.sheet.Condition = text | 条件の文字列から組む
+l2_document.css.value.CornerRadius = text | CSS の値の文字列から読む
+l2_document.css.value.FilterList = text | CSS の値の文字列から読む
+l2_document.css.value.GridAreas = text | CSS の値の文字列から読む
+l2_document.css.value.GridLines = text | CSS の値の文字列から読む
+l2_document.css.value.GridTrackList = text | CSS の値の文字列から読む
+l2_document.css.value.ImageLayers = text | CSS の値の文字列から読む
+l2_document.css.value.LayerBoxes = text | CSS の値の文字列から読む
+l2_document.css.value.LayerPositions = text | CSS の値の文字列から読む
+l2_document.css.value.LayerRepeats = text | CSS の値の文字列から読む
+l2_document.css.value.LayerSizes = text | CSS の値の文字列から読む
+l2_document.css.value.LineWidth = text | CSS の値の文字列から読む
+l2_document.css.value.MaskComposites = text | CSS の値の文字列から読む
+l2_document.css.value.MaskModes = text | CSS の値の文字列から読む
+l2_document.css.value.ShadowList = text | CSS の値の文字列から読む
+l2_document.css.value.TabSize = text | CSS の値の文字列から読む
+l2_document.css.value.TextOverflow = text | CSS の値の文字列から読む
+l2_document.css.value.TransformList = text | CSS の値の文字列から読む
+l2_document.css.value.TransformOrigin = text | CSS の値の文字列から読む
 l2_document.svg.SvgSnapshot = signature | 写した中身の全てから求めた 64 ビットの署名
 
 l2_document.box.StackingMotion#nodes | 節は同じ位置の keys（節の番号と疑似要素）から決まる
-l2_document.css.CssExprs#anchors | 式の文字列（exprs）から決まる
-l2_document.css.CustomProperties#hasNonCustom | map の名前から決まる
-l2_document.css.CustomPropertyRegistration#components | syntax の文字列から読む
-l2_document.css.InheritedStyle#fontStyleSpec | 字の大きさ・太さなど、比べる欄から作る
-l2_document.css.KeyframeBlock#declared | 宣言（declarations）から決まる
-l2_document.css.KeyframeBlock#defined | 宣言（declarations）から決まる
-l2_document.css.KeyframeBlock#opacity | 宣言（declarations）から決まる
-l2_document.css.KeyframeBlock#color | 宣言（declarations）から決まる
-l2_document.css.KeyframeBlock#bgColor | 宣言（declarations）から決まる
-l2_document.css.KeyframeBlock#transforms | 宣言（declarations）から決まる
-l2_document.css.KeyframeBlock#transformsDeclared | 宣言（declarations）から決まる
-l2_document.css.KeyframeBlock#marks | 宣言（declarations）から決まる
-l2_document.css.MatchedRules#inlineNormal | inlineText から読む
-l2_document.css.MatchedRules#inlineImportant | inlineText から読む
-l2_document.css.MatchedRules#hints | hintsText から読む
-l2_document.css.MotionList#items | text から読む（要素の値で解いた @keyframes は項目ごとに比べる）
-l2_document.css.PositionTryRule#marks | 宣言（declarations）から決まる
-l2_document.css.PositionTryRule#typed | 宣言（declarations）から決まる
-l2_document.css.Selector.SelectorToken#requiredBloom | 書いた条件から求めた足切り
-l2_document.css.Selector.SelectorToken#classHashes | classes から求める
-l2_document.css.Selector.SelectorToken#dependentStateMask | 書いた条件から求める
-l2_document.css.Style#facts | 群の値から求める
-l2_document.css.Style#recipe | 継承し直すときの手がかり（同じ値を作る近道で、値ではない）
-l2_document.css.Style#transitions | 群の値から求める
+l2_document.css.value.CssExprs#anchors | 式の文字列（exprs）から決まる
+l2_document.css.syntax.CustomProperties#hasNonCustom | map の名前から決まる
+l2_document.css.sheet.CustomPropertyRegistration#components | syntax の文字列から読む
+l2_document.css.style.InheritedStyle#fontStyleSpec | 字の大きさ・太さなど、比べる欄から作る
+l2_document.css.rule.KeyframeBlock#declared | 宣言（declarations）から決まる
+l2_document.css.rule.KeyframeBlock#defined | 宣言（declarations）から決まる
+l2_document.css.rule.KeyframeBlock#opacity | 宣言（declarations）から決まる
+l2_document.css.rule.KeyframeBlock#color | 宣言（declarations）から決まる
+l2_document.css.rule.KeyframeBlock#bgColor | 宣言（declarations）から決まる
+l2_document.css.rule.KeyframeBlock#transforms | 宣言（declarations）から決まる
+l2_document.css.rule.KeyframeBlock#transformsDeclared | 宣言（declarations）から決まる
+l2_document.css.rule.KeyframeBlock#marks | 宣言（declarations）から決まる
+l2_document.css.sheet.MatchedRules#inlineNormal | inlineText から読む
+l2_document.css.sheet.MatchedRules#inlineImportant | inlineText から読む
+l2_document.css.sheet.MatchedRules#hints | hintsText から読む
+l2_document.css.rule.MotionList#items | text から読む（要素の値で解いた @keyframes は項目ごとに比べる）
+l2_document.css.rule.PositionTryRule#marks | 宣言（declarations）から決まる
+l2_document.css.rule.PositionTryRule#typed | 宣言（declarations）から決まる
+l2_document.css.selector.Selector.SelectorToken#requiredBloom | 書いた条件から求めた足切り
+l2_document.css.selector.Selector.SelectorToken#classHashes | classes から求める
+l2_document.css.selector.Selector.SelectorToken#dependentStateMask | 書いた条件から求める
+l2_document.css.style.Style#facts | 群の値から求める
+l2_document.css.style.Style#recipe | 継承し直すときの手がかり（同じ値を作る近道で、値ではない）
+l2_document.css.style.Style#transitions | 群の値から求める
 l2_document.css.model.EasingFunction#range | points と outputs から決まる
 l3_layout.fragment.Floats.Space#left | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
 l3_layout.fragment.Floats.Space#right | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）

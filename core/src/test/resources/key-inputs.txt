@@ -212,11 +212,11 @@ core.l2_document.box.StyleSource.SharedStyleKey = 4 | 1 回の組み立ての間
 #container | 寸法の問い合わせの相手（==）
 #language | 要素の言語。親と違い得る
 
-core.l2_document.css.ComputedStyle.FirstLineChildKey = 2 | ::first-line の中の子のスタイル（子のスタイルごと）
+core.l2_document.css.style.ComputedStyle.FirstLineChildKey = 2 | ::first-line の中の子のスタイル（子のスタイルごと）
 #owner | 行を持つ箱のスタイル（どの値を継いだかを見分ける）
 #firstLine | ::first-line のスタイル
 
-core.l2_document.css.RuleChanges.Key = 1 | 前後のシートの同じ規則
+core.l2_document.css.sheet.RuleChanges.Key = 1 | 前後のシートの同じ規則
 #rule | 規則の中身
 
 # ---- L4 描画と画像
@@ -261,12 +261,12 @@ core.l4_paint.gpu.resource.SceneImages.PanelKey = 2 | 3D の板の絵
 
 # ---- L1 基盤
 
-core.l2_document.css.ParsedSheet.Key = 3 | 解析した CSS 1 枚
+core.l2_document.css.sheet.ParsedSheet.Key = 3 | 解析した CSS 1 枚
 #origin | UA・利用者・作者の層の別。規則の詳細度に入る
 #name | CSS の名前。中の相対の名前を、ここから数えた名前にして持つ
 #text | CSS の字句
 
-core.l2_document.css.DeclarationMemo.Key = 2 | 読んだ宣言の値
+core.l2_document.css.sheet.DeclarationMemo.Key = 2 | 読んだ宣言の値
 #id | プロパティの添字と、置き換えた後の値かの別
 #text | 値の字句
 

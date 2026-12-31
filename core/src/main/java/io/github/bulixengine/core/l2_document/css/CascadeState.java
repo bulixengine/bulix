@@ -1,10 +1,21 @@
 package io.github.bulixengine.core.l2_document.css;
 
-import io.github.bulixengine.core.l2_document.css.StyleSheet.CascadeOrigin;
-import io.github.bulixengine.core.l2_document.css.StyleSheet.StyleRule;
-import io.github.bulixengine.core.l2_document.css.ValueComputer.CssWideKeyword;
+import io.github.bulixengine.core.l2_document.css.property.PropertyIds;
+import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
+import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
+import io.github.bulixengine.core.l2_document.css.selector.Specificity;
+import io.github.bulixengine.core.l2_document.css.sheet.CompiledDeclarations;
+import io.github.bulixengine.core.l2_document.css.sheet.CustomPropertyRegistration;
+import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.StyleRule;
+import io.github.bulixengine.core.l2_document.css.style.LogicalProperties;
+import io.github.bulixengine.core.l2_document.css.style.Shorthands;
+import io.github.bulixengine.core.l2_document.css.style.SpecifiedValue;
+import io.github.bulixengine.core.l2_document.css.style.Style;
+import io.github.bulixengine.core.l2_document.css.style.StyleTable;
+import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
+import io.github.bulixengine.core.l2_document.css.syntax.CssWideKeyword;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-
 
 /**
  * カスケードを重ねていく途中の状態（BX-240A で {@code StyleResolver} から分けた）。規則の宣言を、オリジンとレイヤーが変わるたびに
@@ -13,7 +24,7 @@ import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
  * <p>表に書くのは要素が宣言した値だけで、継承する値は持たない（継承は算出スタイルを組むときに親の型付きの群から写す。
  * {@link Style#fromSource}）。{@code --*} だけは {@code var()} の参照先なので、親の表を共有して始める。</p>
  */
-final class CascadeState {
+public final class CascadeState {
     private final StyleTable result;
     private final StyleTable uaValues;
     private final StyleTable userValues;
@@ -46,7 +57,7 @@ final class CascadeState {
     }
 
     void apply(StyleRule rule) {
-        StyleSheet.Specificity s = rule.specificity;
+        Specificity s = rule.specificity;
         if (!started || s.origin() != currentOrigin || s.layer() != currentLayer || s.important() != currentImportant) {
             if (uaValues != null) layerBase = result.copy();
             currentOrigin = s.origin();
@@ -102,7 +113,7 @@ final class CascadeState {
     }
 
     /**
-     * 表現の属性の宣言（{@link PresentationalHints}）。作者のオリジンの、どの層よりも前の詳細度 0 の宣言（CSS Cascade 5 §6.2）なので、
+     * 表現の属性の宣言（{@code PresentationalHints}）。作者のオリジンの、どの層よりも前の詳細度 0 の宣言（CSS Cascade 5 §6.2）なので、
      * {@code revert-layer} の巻き戻し先は作者の規則の始まり（ユーザーまでの結果）とは別の層の始まりになる。
      */
     void applyHints(CompiledDeclarations declarations) {
@@ -122,10 +133,10 @@ final class CascadeState {
     /** style 属性の宣言。作者のスタイルの層に入っていない宣言と同じ位置で重なる。 */
     void applyInline(CompiledDeclarations declarations) {
         if (declarations == null) return;
-        if (currentOrigin != CascadeOrigin.AUTHOR || currentLayer != StyleSheet.LayerTree.UNLAYERED) {
+        if (currentOrigin != CascadeOrigin.AUTHOR || currentLayer != Specificity.UNLAYERED) {
             if (uaValues != null) layerBase = result.copy();
             currentOrigin = CascadeOrigin.AUTHOR;
-            currentLayer = StyleSheet.LayerTree.UNLAYERED;
+            currentLayer = Specificity.UNLAYERED;
         }
         applyDeclarations(result, declarations, userValues, layerBase);
         noteAuthor(declarations);
@@ -135,13 +146,8 @@ final class CascadeState {
      * カスケードの始まりの表: 親の {@code --*}（{@code var()} の参照先。書き換えるまで親の表を共有する）と、登録済みのカスタム
      * プロパティ（{@code @property}）の初期値。継承するロングハンドは入れない（{@link Style#fromSource} が親の型付きの群から写す）。
      */
-    static StyleTable start(Style parent, StyleSheet sheet) {
-        StyleTable result = new StyleTable();
-        CustomProperties custom = parent != null ? parent.custom : null;
-        if (custom != null) {
-            CustomProperties inherited = custom.hasOnlyCustom() ? custom : custom.onlyCustom();
-            if (inherited != null) result.shareExtrasFrom(inherited.asMap());
-        }
+    public static StyleTable start(Style parent, StyleSheet sheet) {
+        StyleTable result = StyleTable.inheriting(parent);
         applyRegisteredInitialValues(result, sheet);
         return result;
     }
@@ -217,13 +223,7 @@ final class CascadeState {
     }
 
     /** UA 自身の {@code revert}（巻き戻すオリジンが無い）は {@code unset}。 */
-    private static final SpecifiedValue UNSET = SpecifiedValue.of(ComputedStyle.CssPropertyId.NONE, "unset");
-
-    /** 色の型のプロパティなら、値が色として解けるか。色の型でなければ常に真。 */
-    static boolean isValidColorValue(PropertyRegistry.Property p, String key, String value) {
-        if (p == null || p.type() != PropertyRegistry.ValueType.COLOR || CssWideKeyword.of(value) != null) return true;
-        return ColorParser.isColor(value);
-    }
+    private static final SpecifiedValue UNSET = SpecifiedValue.of(PropertyIds.NONE, "unset");
 
     /** 宣言 {@code i} のプロパティ（ショートハンドならサブプロパティも）を {@code source} の値へ戻す。 */
     private static void revert(StyleTable target, int i, CompiledDeclarations decls, StyleTable source) {
@@ -259,15 +259,15 @@ final class CascadeState {
                 : keyword == CssWideKeyword.REVERT ? revertSource : null;
         if (source != null) {
             target.restoreAllFrom(source);
-            if (source.extras != null) {
-                source.extras.forEach((k, v) -> {
+            if (source.extras() != null) {
+                source.extras().forEach((k, v) -> {
                     if (!k.startsWith("--")) target.putExtra(k, v);
                 });
             }
             return;
         }
         for (String longhand : PropertyRegistry.allLonghands()) {
-            if (LogicalProperties.isLogical(ComputedStyle.idOf(longhand))) continue; // 物理の対が書き換わる
+            if (LogicalProperties.isLogical(PropertyIds.of(longhand))) continue; // 物理の対が書き換わる
             // 親の値を写さず、個別の宣言と同じ全域キーワードで置く（算出が親から受け取り、継承の手がかりにも載る。BX-369。以前はここで親の値を
             // 写し、親だけが変わったときに古い値のまま残った）
             boolean fromParent = keyword == CssWideKeyword.INHERIT

@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l2_document.box;
 
-import io.github.bulixengine.core.l2_document.css.Directionality;
-import io.github.bulixengine.core.l2_document.css.InvalidationSets;
-import io.github.bulixengine.core.l2_document.css.RuleSet;
-import io.github.bulixengine.core.l2_document.css.Style;
-import io.github.bulixengine.core.l2_document.css.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.selector.Directionality;
+import io.github.bulixengine.core.l2_document.css.sheet.InvalidationSets;
+import io.github.bulixengine.core.l2_document.css.sheet.RuleSet;
+import io.github.bulixengine.core.l2_document.css.style.Style;
+import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.css.model.CssKeywords;
 import io.github.bulixengine.core.l2_document.dom.node.ChangeKind;
 import io.github.bulixengine.core.l2_document.dom.node.ChangeLedger;

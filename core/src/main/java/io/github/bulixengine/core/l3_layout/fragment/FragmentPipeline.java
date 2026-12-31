@@ -122,8 +122,8 @@ public final class FragmentPipeline {
                 // 以前は論理の行の長さを幅として記録し、縦書きのコンテナの width・cqw が行の長さを読んだ）
                 float inline = Math.max(0, f.width - f.edges.hdec());
                 float block = t == ContainerType.INLINE_SIZE ? Float.NaN : Math.max(0, f.height - f.edges.vdec());
-                boolean vertical = io.github.bulixengine.core.l2_document.css.WritingModes.isVertical(
-                        io.github.bulixengine.core.l2_document.css.WritingModes.flowOf(b.style.inherited.writingMode));
+                boolean vertical = io.github.bulixengine.core.l2_document.css.style.WritingModes.isVertical(
+                        io.github.bulixengine.core.l2_document.css.style.WritingModes.flowOf(b.style.inherited.writingMode));
                 if (styles.setContainerSize(b.node, vertical ? block : inline, vertical ? inline : block)) changed.add(b.node);
             }
         }

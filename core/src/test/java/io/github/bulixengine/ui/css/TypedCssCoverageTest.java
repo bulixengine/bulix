@@ -3,7 +3,7 @@ package io.github.bulixengine.ui.css;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.core.l2_document.css.PropertyRegistry;
+import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;

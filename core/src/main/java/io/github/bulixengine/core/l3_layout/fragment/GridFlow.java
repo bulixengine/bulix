@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.css.CssLength;
-import io.github.bulixengine.core.l2_document.css.FlexGridStyle;
-import io.github.bulixengine.core.l2_document.css.GridTrackList;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.value.CssLength;
+import io.github.bulixengine.core.l2_document.css.style.FlexGridStyle;
+import io.github.bulixengine.core.l2_document.css.value.GridTrackList;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.CssKeywords.Alignment;
 import io.github.bulixengine.core.l2_document.css.model.OverflowPosition;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;

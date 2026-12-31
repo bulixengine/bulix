@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
-import io.github.bulixengine.core.l2_document.css.PositionTryFallbacks;
-import io.github.bulixengine.core.l2_document.css.PositionTryRule;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.rule.PositionTryFallbacks;
+import io.github.bulixengine.core.l2_document.css.rule.PositionTryRule;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
 
 import java.util.ArrayList;

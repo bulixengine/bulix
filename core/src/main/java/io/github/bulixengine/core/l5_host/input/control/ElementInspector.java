@@ -48,12 +48,12 @@ public final class ElementInspector {
         SceneLocation box = ui.locate(node);
         if (box == null || box.displayNone()) return null;
         Map<String, String> shown = new LinkedHashMap<>();
-        io.github.bulixengine.core.l2_document.css.Style st = box.style();
+        io.github.bulixengine.core.l2_document.css.style.Style st = box.style();
         if (st != null) {
             for (String p : SHOWN) {
                 String v = st.cssProperty(p);
                 if (v != null && !v.isBlank() && !v.equals("auto") && !v.equals("normal") && !v.equals("none")
-                        && !v.equals(io.github.bulixengine.core.l2_document.css.Style.DEFAULT.cssProperty(p))) shown.put(p, v);
+                        && !v.equals(io.github.bulixengine.core.l2_document.css.style.Style.DEFAULT.cssProperty(p))) shown.put(p, v);
             }
         }
         String text = node.children().size() == 1 && node.children().getFirst().nodeType == NodeType.TEXT

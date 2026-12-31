@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l5_host.document.DocumentLoader;
 import io.github.bulixengine.core.TestDocuments;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.dom.node.NodeType;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import java.io.IOException;

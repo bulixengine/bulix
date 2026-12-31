@@ -1,9 +1,10 @@
 package io.github.bulixengine.core.l5_host.view;
 
+import io.github.bulixengine.core.l2_document.css.style.DeclaredMotion;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.web.ScrollIntoViewOptions;
-import io.github.bulixengine.core.l2_document.css.AtRuleProcessor;
-import io.github.bulixengine.core.l2_document.css.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.sheet.AtRuleProcessor;
+import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.node.LayoutQuery;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
@@ -198,7 +199,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
                         own.rotateDeg(), own.skewDeg(), m.color(), own.bgColor())
                         : new Moving(AnimationSpec.CH_COLOR, 1f, 0f, 0f, 1f, 1f, 0f, 0f, m.color(), 0);
             }
-            if (io.github.bulixengine.core.l2_document.css.TransitionStarts.declares(at.style().visual)) break;
+            if (DeclaredMotion.transitions(at.style().visual)) break;
         }
         return own;
     }
@@ -206,7 +207,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
     /** 節 {@code node} 自身の曲線の値（無い・何も動かしていなければ null）。 */
     @Nullable
     private static Moving ownMoving(Frame f, HtmlNode node, TransformTree tree) {
-        io.github.bulixengine.core.l2_document.css.MotionCurve c =
+        io.github.bulixengine.core.l2_document.css.motion.MotionCurve c =
                 tree.motion().curve(io.github.bulixengine.core.l4_paint.scene.layer.MotionFrame.keyOf(node.paintHandle(), 0));
         if (c == null) return null;
         SceneLocation box = locatedOf(f, node);
@@ -215,10 +216,10 @@ public final class BoxLayoutQuery implements LayoutQuery {
         AnimationSpec spec = c.animation() != null ? layer.anchorAnimation() : null;
         int channels = c.channelsAt(tree.timeMs(), spec);
         if (channels == 0) return null;
-        io.github.bulixengine.core.l2_document.css.Style st = box.style();
+        io.github.bulixengine.core.l2_document.css.style.Style st = box.style();
         var tr = layer.transform();
         Moving[] out = new Moving[1];
-        c.sample(tree.timeMs(), io.github.bulixengine.core.l2_document.css.Style.num(st.visual.opacity, 1f),
+        c.sample(tree.timeMs(), io.github.bulixengine.core.l2_document.css.style.Style.num(st.visual.opacity, 1f),
                 tr != null ? tr.tx() : 0f, tr != null ? tr.ty() : 0f, tr != null ? tr.sx() : 1f, tr != null ? tr.sy() : 1f,
                 tr != null ? tr.rotate() : 0f, tr != null ? tr.skew() : 0f, st.inheritedPaint.color, st.backgroundColor(),
                 Transform2D.refW(layer), Transform2D.refH(layer), spec, true, true,

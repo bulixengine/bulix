@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l5_host.host.surface;
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
 import io.github.bulixengine.core.l5_host.view.ScrollState;
-import io.github.bulixengine.core.l2_document.css.CssPropertyIndex;
+import io.github.bulixengine.core.l2_document.css.syntax.CssPropertyIndex;
 import io.github.bulixengine.core.l5_host.view.TestItem;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;

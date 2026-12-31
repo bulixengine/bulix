@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l2_document.box;
 
 import io.github.bulixengine.core.l2_document.box.value.ViewImages;
-import io.github.bulixengine.core.l2_document.css.ClipPath;
-import io.github.bulixengine.core.l2_document.css.ImageLayers;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.value.ClipPath;
+import io.github.bulixengine.core.l2_document.css.value.ImageLayers;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.dom.node.ChangeKind;
 import io.github.bulixengine.core.l2_document.dom.node.ChangeLedger;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;

@@ -173,12 +173,12 @@ class SvgImageElementTest {
     @Test
     void theSnapshotReferencesTheImage() {
         HtmlNode svg = firstSvg(HtmlParser.parse("<svg><image href='a.png'/></svg>"));
-        SvgSnapshot before = SvgSnapshot.copyOf(svg, null, () -> io.github.bulixengine.core.l2_document.css.SvgContext.image(200, 200, 16, null), src -> null, null);
+        SvgSnapshot before = SvgSnapshot.copyOf(svg, null, () -> io.github.bulixengine.core.l2_document.css.style.SvgContext.image(200, 200, 16, null), src -> null, null);
         assertTrue(before.referencesImages(), "<image> の href は文書の外の画像");
-        SvgSnapshot after = SvgSnapshot.copyOf(svg, null, () -> io.github.bulixengine.core.l2_document.css.SvgContext.image(200, 200, 16, null), src -> new SvgSnapshot.Image(null, halves(4, 2), 1), before);
+        SvgSnapshot after = SvgSnapshot.copyOf(svg, null, () -> io.github.bulixengine.core.l2_document.css.style.SvgContext.image(200, 200, 16, null), src -> new SvgSnapshot.Image(null, halves(4, 2), 1), before);
         assertNotEquals(before.signature(), after.signature());
         HtmlNode local = firstSvg(HtmlParser.parse("<svg><image href='#x'/></svg>"));
-        assertEquals(false, SvgSnapshot.copyOf(local, null, () -> io.github.bulixengine.core.l2_document.css.SvgContext.image(200, 200, 16, null), src -> null, null).referencesImages(), "#id は文書の中の参照");
+        assertEquals(false, SvgSnapshot.copyOf(local, null, () -> io.github.bulixengine.core.l2_document.css.style.SvgContext.image(200, 200, 16, null), src -> null, null).referencesImages(), "#id は文書の中の参照");
     }
 
     /** 画像が後から届いたら写し直して描く（以前は描かなかった）。 */

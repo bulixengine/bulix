@@ -26,7 +26,7 @@ public final class EngineContext implements BindingHooks {
         io.github.bulixengine.core.l4_paint.item.PaintServices.bindSource(() -> current().host);
         io.github.bulixengine.core.l1_base.text.font.FontFaceRules.bindSource(() -> current().host);
         io.github.bulixengine.core.l2_document.dom.parser.HtmlParser.bindSource(() -> current().host);
-        io.github.bulixengine.core.l2_document.css.GlyphUnits.bindSource(() -> current().host);
+        io.github.bulixengine.core.l2_document.css.style.GlyphUnits.bindSource(() -> current().host);
         io.github.bulixengine.core.l2_document.dom.node.ElementRegistry.bindSource(() -> current().host);
         io.github.bulixengine.core.l1_base.raster.ImageDecoder.bindSource(() -> current().host);
         // 並列のワーカーが、呼び出したスレッドの面の文脈の中で仕事をするようにする（global の呼び出しは包まない）

@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l5_host.host.surface;
 
-import io.github.bulixengine.core.l2_document.css.CssParser;
-import io.github.bulixengine.core.l2_document.css.KeyframeBlock;
-import io.github.bulixengine.core.l2_document.css.KeyframeTransforms;
-import io.github.bulixengine.core.l2_document.css.Keyframes;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.sheet.CssParser;
+import io.github.bulixengine.core.l2_document.css.rule.KeyframeBlock;
+import io.github.bulixengine.core.l2_document.css.motion.KeyframeTransforms;
+import io.github.bulixengine.core.l2_document.css.rule.Keyframes;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
-import io.github.bulixengine.core.l2_document.css.Easings;
+import io.github.bulixengine.core.l2_document.css.value.Easings;
 import io.github.bulixengine.core.l2_document.css.model.EasingFunction;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
@@ -43,13 +43,13 @@ class TypedKeyframesTest {
         assertEquals(0.4f, from.opacity(), 1e-6f);
         assertEquals(0xFF0A141E, from.color());
         assertEquals(0xFF010203, from.bgColor(), "background のショートハンドを展開した背景色");
-        assertFalse(from.declaresTransform(KeyframeTransforms.TRANSFORM));
+        assertFalse(from.declaresTransform(KeyframeBlock.TRANSFORM));
 
         assertEquals(AnimationSpec.CH_OPACITY | AnimationSpec.CH_TRANSFORM, to.defined());
         assertEquals(1f, to.opacity(), 0f, "1 を超える不透明度は 1 に収める");
-        assertTrue(to.declaresTransform(KeyframeTransforms.TRANSFORM) && to.declaresTransform(KeyframeTransforms.SCALE));
-        assertFalse(to.declaresTransform(KeyframeTransforms.TRANSLATE));
-        assertEquals(2, to.transform(KeyframeTransforms.TRANSFORM).size());
+        assertTrue(to.declaresTransform(KeyframeBlock.TRANSFORM) && to.declaresTransform(KeyframeBlock.SCALE));
+        assertFalse(to.declaresTransform(KeyframeBlock.TRANSLATE));
+        assertEquals(2, to.transform(KeyframeBlock.TRANSFORM).size());
 
         KeyframeBlock bad = keyframes("@keyframes b { 50% { opacity: var(--o) } }", "b").blocks().getFirst();
         assertEquals(AnimationSpec.CH_OPACITY, bad.declared(), "宣言は重ねの文脈の判定に残す");
@@ -63,20 +63,20 @@ class TypedKeyframesTest {
         KeyframeBlock a = k.blocks().get(0), b = k.blocks().get(1);
         assertEquals(0f, a.percent());
         assertEquals(50f, b.percent());
-        assertSame(a.transform(KeyframeTransforms.TRANSFORM), b.transform(KeyframeTransforms.TRANSFORM));
+        assertSame(a.transform(KeyframeBlock.TRANSFORM), b.transform(KeyframeBlock.TRANSFORM));
         assertSame(a.declarations(), b.declarations());
 
         Style base = Style.ofMap(Map.of());
         KeyframeTransforms t1 = KeyframeTransforms.of(k, base), t2 = KeyframeTransforms.of(k, base);
-        assertSame(a.transform(KeyframeTransforms.TRANSFORM), t1.value(KeyframeTransforms.TRANSFORM, 0));
-        assertSame(t1.value(KeyframeTransforms.TRANSFORM, 0), t2.value(KeyframeTransforms.TRANSFORM, 0), "要素ごとに列を読み直さない");
-        assertTrue(io.github.bulixengine.core.l2_document.css.TransformList.isNone(t1.value(KeyframeTransforms.TRANSFORM, 2)), "none は変形なし");
+        assertSame(a.transform(KeyframeBlock.TRANSFORM), t1.value(KeyframeBlock.TRANSFORM, 0));
+        assertSame(t1.value(KeyframeBlock.TRANSFORM, 0), t2.value(KeyframeBlock.TRANSFORM, 0), "要素ごとに列を読み直さない");
+        assertTrue(io.github.bulixengine.core.l2_document.css.value.TransformList.isNone(t1.value(KeyframeBlock.TRANSFORM, 2)), "none は変形なし");
     }
 
     /** 緩急は型付きの値: キーワードは共有の値、等しさと CSSOM の綴りは算出値の書き方、出力の範囲は作るときに 1 度だけ求める。 */
     @Test
     void easingIsATypedValue() {
-        assertSame(EasingFunction.EASE, Easings.of(null));
+        assertSame(EasingFunction.EASE, Easings.of((String) null));
         assertSame(EasingFunction.LINEAR, Easings.of(" linear "));
         assertEquals(Easings.of("cubic-bezier(.5, 2, .5, 1)"), Easings.of("cubic-bezier(.5, 2, .5, 1)"));
         assertNotEquals(Easings.of("ease"), Easings.of("ease-in"));

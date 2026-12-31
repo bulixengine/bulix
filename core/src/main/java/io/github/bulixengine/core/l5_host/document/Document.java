@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.document;
 
-import io.github.bulixengine.core.l2_document.css.CssParser.MediaEnvironment;
-import io.github.bulixengine.core.l2_document.css.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.sheet.CssParser.MediaEnvironment;
+import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.PageSheet;

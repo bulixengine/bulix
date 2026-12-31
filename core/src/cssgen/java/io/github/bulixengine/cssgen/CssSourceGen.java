@@ -40,7 +40,7 @@ public final class CssSourceGen {
 
         checkLines(core);
         checkLines(api);
-        write(out, StyleGroupGen.PKG, core);
+        for (Map.Entry<String, String> e : core.entrySet()) write(out, CssLeaves.packageOf(e.getKey()), Map.of(e.getKey(), e.getValue()));
         write(out, TypedApiGen.PKG, api);
         System.out.println("CSS プロパティ " + specs.size() + " 件から " + (core.size() + api.size()) + " ファイルを生成した");
     }

@@ -3,8 +3,8 @@ package io.github.bulixengine.core.l3_layout.fragment;
 import io.github.bulixengine.core.l2_document.dom.element.ReplacedContent;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
 import io.github.bulixengine.core.l2_document.box.ReplacedInput;
-import io.github.bulixengine.core.l2_document.css.CssLength;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.value.CssLength;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
 import io.github.bulixengine.core.l3_layout.model.LayoutMetrics;
 import io.github.bulixengine.core.l1_base.text.model.FontFace;
@@ -77,7 +77,7 @@ final class ReplacedFlow implements FormattingEngine {
      */
     private static Intrinsic intrinsic(BoxNode n, LayoutSession s) {
         Intrinsic in = physicalIntrinsic(n, s);
-        return io.github.bulixengine.core.l2_document.css.WritingModes.isVertical(s.writingMode())
+        return io.github.bulixengine.core.l2_document.css.style.WritingModes.isVertical(s.writingMode())
                 ? new Intrinsic(in.h(), in.w(), in.ratio() > 0 ? 1 / in.ratio() : Float.NaN, in.fillsWidth()) : in;
     }
 
@@ -195,7 +195,7 @@ final class ReplacedFlow implements FormattingEngine {
      * 横書きで描くので、論理のブロックの軸の値を描く位置に使えない）。
      */
     private static float textBaseline(BoxNode n, int wm, float insetTop, float contentH, LayoutSession s) {
-        if (!n.replaced().drawsTextLine() || io.github.bulixengine.core.l2_document.css.WritingModes.isVertical(wm)) return Float.NaN;
+        if (!n.replaced().drawsTextLine() || io.github.bulixengine.core.l2_document.css.style.WritingModes.isVertical(wm)) return Float.NaN;
         return Baselines.controlText(s.face(n.style), n.style.facts.fontStyle, insetTop, Math.max(0, contentH));
     }
 

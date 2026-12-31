@@ -2,31 +2,31 @@
 # 鍵 | 分類 | 理由。鍵はパッケージ io.github.bulixengine. からの型の名前#欄。-Dratchet.update=true で今の欄を書き出す（新しい欄は PENDING）
 # 分類: RESOURCE（プロセスに 1 つの資源の一部）・READ_ONLY（作るときに埋めて後は読むだけ。1 回だけの遅延初期化を含む）・
 #       MEMO（計画書 §2.3 の記憶の表に鍵と上限を載せた記憶）・FROZEN（§3.2 の凍結した例外の行。消す段まで。増やさない）
-core.l2_document.css.DeclarationMemo#entries | MEMO | 解析した CSS（ParsedSheet#PARSED）の宣言の前処理の記憶。§2.3 L1 の DeclarationMemo（プロパティ添字, 字句）。LIMIT で空にする
-core.l2_document.css.InvalidationSets#byAttribute | READ_ONLY | 解析した CSS の規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
-core.l2_document.css.InvalidationSets#byClass | READ_ONLY | 解析した CSS の規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
-core.l2_document.css.InvalidationSets#byId | READ_ONLY | 解析した CSS の規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
-core.l2_document.css.InvalidationSets#targets | READ_ONLY | 解析した CSS の規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
-core.l2_document.css.PositionTryRule#declarations | READ_ONLY | 解析した CSS の @position-try の宣言。解析のときに埋める
-core.l2_document.css.RuleSet#derived | MEMO | 規則から導く索引・無効化の表の 1 回だけの遅延初期化。§2.3 L1 の RuleSet（RuleSet ==）
-core.l2_document.css.ParsedSheet#counterStyles | READ_ONLY | 解析した CSS（ParsedSheet#PARSED）の @counter-style。解析のときに埋める
-core.l2_document.css.StyleSheet#counterStyles | READ_ONLY | 画像の SVG のシート（SvgImage#DATA_CACHE）の @counter-style。組むときに埋める
-core.l2_document.css.ParsedSheet#keyframes | READ_ONLY | 解析した CSS（ParsedSheet#PARSED）の @keyframes。解析のときに埋める
-core.l2_document.css.StyleSheet#keyframes | READ_ONLY | 画像の SVG のシート（SvgImage#DATA_CACHE）の @keyframes。組むときに埋める
-core.l2_document.css.ParsedSheet#positionTryRules | READ_ONLY | 解析した CSS（ParsedSheet#PARSED）の @position-try。解析のときに埋める
-core.l2_document.css.StyleSheet#positionTryRules | READ_ONLY | 画像の SVG のシート（SvgImage#DATA_CACHE）の @position-try。組むときに埋める
-core.l2_document.css.ParsedSheet#registeredProperties | READ_ONLY | 解析した CSS（ParsedSheet#PARSED）の @property。解析のときに埋める
-core.l2_document.css.StyleSheet#registeredProperties | READ_ONLY | 画像の SVG のシート（SvgImage#DATA_CACHE）の @property。組むときに埋める
-core.l2_document.css.StyleSheet$LayerTree#ranks | READ_ONLY | 解析した CSS のカスケードの層の順。解析のときに埋める
-core.l2_document.css.StyleSheet$LayerTree$Node#children | READ_ONLY | 解析した CSS のカスケードの層の木。解析のときに埋める
-core.l2_document.css.RuleIndex#byClass | READ_ONLY | 解析した CSS の規則の索引。RuleSet#derived の中で 1 回だけ作る
-core.l2_document.css.RuleIndex#byId | READ_ONLY | 解析した CSS の規則の索引。RuleSet#derived の中で 1 回だけ作る
-core.l2_document.css.RuleIndex#byTag | READ_ONLY | 解析した CSS の規則の索引。RuleSet#derived の中で 1 回だけ作る
-core.l2_document.css.StyleSheet$StyleRule#compiled | READ_ONLY | 規則の宣言の前処理。解析した規則が持って生まれる（BX-327）
-core.l2_document.css.StyleSheet$StyleRule#properties | READ_ONLY | 規則の宣言の表。解析のときに埋める
+core.l2_document.css.sheet.DeclarationMemo#entries | MEMO | 解析した CSS（ParsedSheet#PARSED）の宣言の前処理の記憶。§2.3 L1 の DeclarationMemo（プロパティ添字, 字句）。LIMIT で空にする
+core.l2_document.css.sheet.InvalidationSets#byAttribute | READ_ONLY | 解析した CSS の規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
+core.l2_document.css.sheet.InvalidationSets#byClass | READ_ONLY | 解析した CSS の規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
+core.l2_document.css.sheet.InvalidationSets#byId | READ_ONLY | 解析した CSS の規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
+core.l2_document.css.sheet.InvalidationSets#targets | READ_ONLY | 解析した CSS の規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
+core.l2_document.css.rule.PositionTryRule#declarations | READ_ONLY | 解析した CSS の @position-try の宣言。解析のときに埋める
+core.l2_document.css.sheet.RuleSet#derived | MEMO | 規則から導く索引・無効化の表の 1 回だけの遅延初期化。§2.3 L1 の RuleSet（RuleSet ==）
+core.l2_document.css.sheet.ParsedSheet#counterStyles | READ_ONLY | 解析した CSS（ParsedSheet#PARSED）の @counter-style。解析のときに埋める
+core.l2_document.css.sheet.StyleSheet#counterStyles | READ_ONLY | 画像の SVG のシート（SvgImage#DATA_CACHE）の @counter-style。組むときに埋める
+core.l2_document.css.sheet.ParsedSheet#keyframes | READ_ONLY | 解析した CSS（ParsedSheet#PARSED）の @keyframes。解析のときに埋める
+core.l2_document.css.sheet.StyleSheet#keyframes | READ_ONLY | 画像の SVG のシート（SvgImage#DATA_CACHE）の @keyframes。組むときに埋める
+core.l2_document.css.sheet.ParsedSheet#positionTryRules | READ_ONLY | 解析した CSS（ParsedSheet#PARSED）の @position-try。解析のときに埋める
+core.l2_document.css.sheet.StyleSheet#positionTryRules | READ_ONLY | 画像の SVG のシート（SvgImage#DATA_CACHE）の @position-try。組むときに埋める
+core.l2_document.css.sheet.ParsedSheet#registeredProperties | READ_ONLY | 解析した CSS（ParsedSheet#PARSED）の @property。解析のときに埋める
+core.l2_document.css.sheet.StyleSheet#registeredProperties | READ_ONLY | 画像の SVG のシート（SvgImage#DATA_CACHE）の @property。組むときに埋める
+core.l2_document.css.sheet.StyleSheet$LayerTree#ranks | READ_ONLY | 解析した CSS のカスケードの層の順。解析のときに埋める
+core.l2_document.css.sheet.StyleSheet$LayerTree$Node#children | READ_ONLY | 解析した CSS のカスケードの層の木。解析のときに埋める
+core.l2_document.css.sheet.RuleIndex#byClass | READ_ONLY | 解析した CSS の規則の索引。RuleSet#derived の中で 1 回だけ作る
+core.l2_document.css.sheet.RuleIndex#byId | READ_ONLY | 解析した CSS の規則の索引。RuleSet#derived の中で 1 回だけ作る
+core.l2_document.css.sheet.RuleIndex#byTag | READ_ONLY | 解析した CSS の規則の索引。RuleSet#derived の中で 1 回だけ作る
+core.l2_document.css.sheet.StyleSheet$StyleRule#compiled | READ_ONLY | 規則の宣言の前処理。解析した規則が持って生まれる（BX-327）
+core.l2_document.css.sheet.StyleSheet$StyleRule#properties | READ_ONLY | 規則の宣言の表。解析のときに埋める
 core.l2_document.css.model.ContainerBox#customProperties | READ_ONLY | 解析した CSS は持たない。@container の条件（Condition<ContainerBox>）の型の引数から届くだけで、問い合わせる容器は照合のときに渡す。表は作った後は読むだけ
-core.l2_document.css.ValueGrammar#parsed | READ_ONLY | 宣言の表の文法の字句の木。最初の照合で 1 回だけ読む（BX-327 の遅延読み）
-core.l2_document.css.KeyframeBlock#declarations | READ_ONLY | 解析した CSS の @keyframes の区切りの宣言。解析のときに埋め、変更できない表で包む（BX-329 ③）
+core.l2_document.css.property.ValueGrammar#parsed | READ_ONLY | 宣言の表の文法の字句の木。最初の照合で 1 回だけ読む（BX-327 の遅延読み）
+core.l2_document.css.rule.KeyframeBlock#declarations | READ_ONLY | 解析した CSS の @keyframes の区切りの宣言。解析のときに埋め、変更できない表で包む（BX-329 ③）
 core.l2_document.dom.node.BoundRow#fields | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。ビューに読み込まない文書には状態の値を写さないので、一覧の行は無い）
 core.l2_document.dom.node.BoundRow#item | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。ビューに読み込まない文書には状態の値を写さないので、一覧の行は無い）
 core.l2_document.dom.node.ElementReactions$Table#byAttribute | READ_ONLY | data: の画像の SVG の文書の Window が引く文脈の語彙（HostVocabulary）の振る舞いの表（SvgImage#DATA_CACHE。拡張を入れたときに Map.copyOf で作った後は読むだけ）
@@ -52,9 +52,8 @@ core.l1_base.media.MediaPlayback#paused | READ_ONLY | data: の画像の SVG の
 core.l1_base.media.MediaPlayback#positionMicros | READ_ONLY | data: の画像の SVG の文書の要素の再生の状態の欄（SvgImage#DATA_CACHE。BX-367B）。画像の文書は箱を組まず再生の操作も受けないので、要素の再生の状態（NodeRare#media）を作らない
 core.l1_base.media.MediaPlayback#speed | READ_ONLY | data: の画像の SVG の文書の要素の再生の状態の欄（SvgImage#DATA_CACHE。BX-367B）。画像の文書は箱を組まず再生の操作も受けないので、要素の再生の状態（NodeRare#media）を作らない
 core.l1_base.raster.Pixmap#derived | MEMO | ラスタライズした SVG（RasterImageStore#ENTRIES）の画素から作った縮小・切り出し。元の画素と一緒に消える（BX-396。前はプロセスに 1 つの表 CropImages#CACHE）
-core.l2_document.css.SvgContext#env | READ_ONLY | data: の画像の SVG（SvgImage#DATA_CACHE）は文書の値を受け取らず、写しの SvgContext は null（SvgSnapshot#ofImage）。描くときに作る値の env は空の不変の表（SvgContext#image の Map.of()）。inline の SVG の写しはビューの箱が持つ（BX-399B）
-core.l2_document.css.CustomProperties#map | READ_ONLY | 上の SvgContext が持つ算出スタイルの --*。data: の画像の写しは null で持たず、表は作った後に書き換えない（BX-399B）
-core.l2_document.css.StyleTable#extras | READ_ONLY | 上の算出スタイルの補間の表（MotionList が持つ、名指す規則の解き終えた値）から届く。data: の画像の写しは null で持たない（BX-399B）
+core.l2_document.css.style.SvgContext#env | READ_ONLY | data: の画像の SVG（SvgImage#DATA_CACHE）は文書の値を受け取らず、写しの SvgContext は null（SvgSnapshot#ofImage）。描くときに作る値の env は空の不変の表（SvgContext#image の Map.of()）。inline の SVG の写しはビューの箱が持つ（BX-399B）
+core.l2_document.css.syntax.CustomProperties#map | READ_ONLY | 上の SvgContext が持つ算出スタイルの --*。data: の画像の写しは null で持たず、表は作った後に書き換えない（BX-399B）
 core.l2_document.svg.SvgSnapshot#declared | READ_ONLY | data: の画像の SVG の要素ごとの規則の宣言（SvgImage#DATA_CACHE の画像が解析のときに 1 度だけ求める。描くときは読むだけ）
 core.l2_document.svg.SvgSnapshot#images | READ_ONLY | data: の画像の SVG の写し（SvgImage#DATA_CACHE）は文書の外の画像を引かず、空の不変の表（SvgSnapshot#ofImage の Map.of()）。inline の SVG の写しだけが箱の組み立てで 1 度だけ埋める
 core.l1_base.text.font.ColorGlyphs#colorBitmapCache | RESOURCE | 開いた書体の色の字の画素（字の番号と大きさが鍵。4,096 件で空にする）

@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l2_document.box.StackingMotion;
-import io.github.bulixengine.core.l2_document.css.MotionCurve;
-import io.github.bulixengine.core.l2_document.css.MotionTable;
+import io.github.bulixengine.core.l2_document.css.motion.MotionCurve;
+import io.github.bulixengine.core.l2_document.css.motion.MotionTable;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l4_paint.scene.layer.MotionFrame;
 

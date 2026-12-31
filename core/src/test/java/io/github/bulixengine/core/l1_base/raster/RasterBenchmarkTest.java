@@ -59,9 +59,9 @@ class RasterBenchmarkTest {
         SvgImage img = SvgImage.parse(icon());
         double r64 = medianMs(15, () -> img.rasterize(64, 64, 0xFF000000, null, null));
         double r256 = medianMs(15, () -> img.rasterize(256, 256, 0xFF000000, null, null));
-        var first = io.github.bulixengine.core.l2_document.svg.SvgSnapshot.copyOf(img.root(), null, () -> io.github.bulixengine.core.l2_document.css.SvgContext.image(200, 200, 16, null), null, null);
+        var first = io.github.bulixengine.core.l2_document.svg.SvgSnapshot.copyOf(img.root(), null, () -> io.github.bulixengine.core.l2_document.css.style.SvgContext.image(200, 200, 16, null), null, null);
         // 同じ内容の写しを引き直す費用（署名を計算して前回の写しを返す。箱の組み立てがコンパイルのたびに払う）
-        double sig = medianMs(200, () -> io.github.bulixengine.core.l2_document.svg.SvgSnapshot.copyOf(img.root(), null, () -> io.github.bulixengine.core.l2_document.css.SvgContext.image(200, 200, 16, null), null, first));
+        double sig = medianMs(200, () -> io.github.bulixengine.core.l2_document.svg.SvgSnapshot.copyOf(img.root(), null, () -> io.github.bulixengine.core.l2_document.css.style.SvgContext.image(200, 200, 16, null), null, first));
         double parse = medianMs(30, () -> SvgImage.parse(icon()));
         System.out.printf("%n[BX-023 benchmark] svg 22 shapes+gradient: raster 64px %.2f ms, 256px %.2f ms, signature %.3f ms, parse %.2f ms%n",
                 r64, r256, sig, parse);

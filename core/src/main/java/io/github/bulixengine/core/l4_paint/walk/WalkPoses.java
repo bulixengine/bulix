@@ -9,7 +9,7 @@ import io.github.bulixengine.core.l4_paint.model.ElementType;
 import io.github.bulixengine.core.l4_paint.model.LayerSpec;
 import io.github.bulixengine.core.l4_paint.model.PaintOffsets;
 import io.github.bulixengine.core.l4_paint.scene.motion.Layerization;
-import io.github.bulixengine.core.l2_document.css.MotionCurve;
+import io.github.bulixengine.core.l2_document.css.motion.MotionCurve;
 import io.github.bulixengine.core.l4_paint.scene.layer.MotionFrame;
 import io.github.bulixengine.core.l4_paint.scene.ops.OpItem;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
@@ -409,7 +409,7 @@ final class WalkPoses {
     }
 
     private final float[] reach = new float[12];
-    private final io.github.bulixengine.core.l2_document.css.PoseScratch reachScratch = new io.github.bulixengine.core.l2_document.css.PoseScratch();
+    private final io.github.bulixengine.core.l2_document.css.motion.PoseScratch reachScratch = new io.github.bulixengine.core.l2_document.css.motion.PoseScratch();
 
     /**
      * 保つ層の動く範囲（BX-301 ②。決定 CM。画面の画素 {@code {x0, y0, x1, y1}} を {@code out}〔null なら作る〕に書いて返す。見積もれなければ null）:

@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.model;
 
-import io.github.bulixengine.core.l2_document.css.FilterList;
+import io.github.bulixengine.core.l2_document.css.value.FilterList;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

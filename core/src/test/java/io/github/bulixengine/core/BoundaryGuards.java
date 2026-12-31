@@ -116,8 +116,8 @@ final class BoundaryGuards {
         String o = m.owner(), n = m.name();
         if (o.equals("java/lang/String")) return STRING_PARSERS.contains(n) && !m.descriptor().startsWith("(I") && !m.descriptor().startsWith("(C");
         return NUMBER_TYPES.contains(o) && (n.startsWith("parse") || n.equals("valueOf") && m.descriptor().startsWith("(Ljava/lang/String;"))
-                || o.equals("java/util/regex/Pattern") || o.equals("io/github/bulixengine/core/l2_document/css/CssSyntax")
-                || o.equals("io/github/bulixengine/core/l2_document/css/LengthResolver") && n.equals("compile");
+                || o.equals("java/util/regex/Pattern") || o.equals("io/github/bulixengine/core/l2_document/css/syntax/CssSyntax")
+                || o.equals("io/github/bulixengine/core/l2_document/css/value/LengthResolver") && n.equals("compile");
     }
 
     private static final Pattern RETOKENIZE = Pattern.compile("\\bCssSyntax\\.(?:tokenize|parseComponentValues|parseDeclarationList|words)\\("
@@ -159,10 +159,11 @@ final class BoundaryGuards {
     private static final String DOM_PKG = "io/github/bulixengine/core/l2_document/dom/";
 
     /** 宣言の前処理・展開・確かめの経路のファイル（{@link Guard#DECLARATION_RETOKENIZE}）。 */
-    private static final List<String> DECLARATION_PATH = List.of("core/l2_document/css/CompiledDeclarations.java", "core/l2_document/css/Shorthands.java",
-            "core/l2_document/css/ShorthandExpanders.java", "core/l2_document/css/ShorthandWords.java", "core/l2_document/css/LayerShorthands.java",
-            "core/l2_document/css/AlignShorthands.java", "core/l2_document/css/LogicalProperties.java", "core/l2_document/css/DeclarationMemo.java", "core/l2_document/css/CssParser.java",
-            "core/l2_document/css/InlineDeclarations.java", "core/l2_document/css/PresentationalHints.java");
+    private static final List<String> DECLARATION_PATH = List.of("core/l2_document/css/sheet/CompiledDeclarations.java", "core/l2_document/css/style/Shorthands.java",
+            "core/l2_document/css/property/DeclarationCheck.java", "core/l2_document/css/property/ShorthandExpansion.java", "core/l2_document/css/syntax/CssWords.java",
+            "core/l2_document/css/property/ShorthandExpanders.java", "core/l2_document/css/property/ShorthandWords.java", "core/l2_document/css/property/LayerShorthands.java",
+            "core/l2_document/css/property/AlignShorthands.java", "core/l2_document/css/style/LogicalProperties.java", "core/l2_document/css/sheet/DeclarationMemo.java", "core/l2_document/css/sheet/CssParser.java",
+            "core/l2_document/css/sheet/InlineDeclarations.java", "core/l2_document/css/sheet/PresentationalHints.java");
 
     private static final String LAYER_SOURCES = "io/github/bulixengine/core/l4_paint/scene/layer/LayerSource";
 
@@ -185,7 +186,7 @@ final class BoundaryGuards {
         CSS_STRING_PARSE("css-parse", List.of("core/l3_layout", "core/l4_paint"), Set.of()),
         DECLARATION_RETOKENIZE("retokenize", DECLARATION_PATH, Set.of()),
         UNIT_TABLE("unit-table", List.of("core"), Set.of("core/l1_base/kernel/style/CssUnits.java")),
-        VALUE_WORDS("value-words", List.of("core"), Set.of("core/l2_document/css/FontValues.java", "core/l2_document/css/LineWidth.java")),
+        VALUE_WORDS("value-words", List.of("core"), Set.of("core/l2_document/css/value/FontValues.java", "core/l2_document/css/value/LineWidth.java")),
         PHYSICAL_OUT("physical-out", List.of("core/l3_layout"), Set.of("core/l3_layout/fragment/WritingModeConverter.java")),
         VIEW_SIZE("view-size", List.of("core/l3_layout", "core/l2_document/box"), Set.of("core/l2_document/box/StyleSource.java", "core/l2_document/box/RestyleTargets.java")),
         BASELINE_SHAPE("baseline-shape", List.of("core/l4_paint", "core/l3_layout/fragment/ScrollableOverflow.java", "core/l5_host"), Set.of()),
@@ -242,7 +243,7 @@ final class BoundaryGuards {
                     case CSS_HELPER -> !m.field() && (m.owner().startsWith("io/github/bulixengine/core/l2_document/css/")
                             || m.owner().startsWith("io/github/bulixengine/core/l1_base/media/"))
                             && (m.descriptor().substring(0, m.descriptor().indexOf(')')).contains("Ljava/lang/String;")
-                            || m.owner().startsWith("io/github/bulixengine/core/l2_document/css/CssSyntax"))
+                            || m.owner().startsWith("io/github/bulixengine/core/l2_document/css/syntax/CssSyntax"))
                             && !NOT_VALUE_READS.contains(b);
                     case CSS_STRING_PARSE -> parsesString(m);
                     case USED_EDGES -> resolvesEdges(m);
@@ -262,8 +263,8 @@ final class BoundaryGuards {
         }
 
         private static boolean resolvesUnit(ClassRefs.Member m) {
-            return m.owner().equals("io/github/bulixengine/core/l2_document/css/LengthUnits") || m.brief().equals("FontValues#sizePx")
-                    || m.owner().equals("io/github/bulixengine/core/l2_document/css/UnitBasis") && Set.of("<init>", "of", "initial").contains(m.name())
+            return m.owner().equals("io/github/bulixengine/core/l2_document/css/value/LengthUnits") || m.brief().equals("FontValues#sizePx")
+                    || m.owner().equals("io/github/bulixengine/core/l2_document/css/value/UnitBasis") && Set.of("<init>", "of", "initial").contains(m.name())
                     || m.owner().equals("io/github/bulixengine/core/l1_base/kernel/style/CssUnits$Unit") && Set.of("factor", "basis", "metric").contains(m.name());
         }
 

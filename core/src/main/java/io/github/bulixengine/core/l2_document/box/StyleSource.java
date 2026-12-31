@@ -1,19 +1,21 @@
 package io.github.bulixengine.core.l2_document.box;
 
 import io.github.bulixengine.core.l2_document.box.value.ContainerScope;
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.style.DeclaredMotion;
 import io.github.bulixengine.core.l2_document.css.GeneratedContentStyles;
-import io.github.bulixengine.core.l2_document.css.SelectorMatcher;
-import io.github.bulixengine.core.l2_document.css.MatchedRules;
-import io.github.bulixengine.core.l2_document.css.MotionTable;
-import io.github.bulixengine.core.l2_document.css.ParentChange;
-import io.github.bulixengine.core.l2_document.css.RuleChanges;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.selector.PseudoType;
+import io.github.bulixengine.core.l2_document.css.selector.SelectorMatcher;
+import io.github.bulixengine.core.l2_document.css.sheet.MatchedRules;
+import io.github.bulixengine.core.l2_document.css.motion.MotionTable;
+import io.github.bulixengine.core.l2_document.css.style.ParentChange;
+import io.github.bulixengine.core.l2_document.css.sheet.RuleChanges;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.StyleResolver;
-import io.github.bulixengine.core.l2_document.css.StyleAnimator;
-import io.github.bulixengine.core.l2_document.css.StyleSheet;
-import io.github.bulixengine.core.l2_document.css.SvgContext;
-import io.github.bulixengine.core.l2_document.css.TransitionStarts;
+import io.github.bulixengine.core.l2_document.css.motion.StyleAnimator;
+import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.style.SvgContext;
+import io.github.bulixengine.core.l2_document.css.value.UnitBasis;
 import io.github.bulixengine.core.l2_document.css.model.ContainerBox;
 import io.github.bulixengine.core.l2_document.css.model.StateLookup;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
@@ -39,7 +41,7 @@ public final class StyleSource {
     private final io.github.bulixengine.core.l1_base.text.model.FontResolver glyphFonts;
     /** 構築した時に掛かっていた規則（{@code @media} の有効・無効。規則の並びの位置の集合で、値で比べる）。 */
     private final java.util.BitSet activeRules;
-    private float rootFontSize = ComputedStyle.DEFAULT_FONT_SIZE;
+    private float rootFontSize = UnitBasis.DEFAULT_FONT_SIZE;
     private float rootLineHeight = Style.DEFAULT.inherited.rootLineHeightPx;
     /** 全体を作り直すフレームだけ持つ、作り直す前の要素の算出スタイル（トランジションの始まりの入力。{@link #history}）。 */
     private Map<HtmlNode, Style> history;
@@ -118,7 +120,7 @@ public final class StyleSource {
     public StyleSheet sheet() { return sheet; }
 
     /** 診断: {@code node} に掛かる規則を、今の状態（ホバー・フォーカス・容器）で照らし直す（{@code Inspector}。フレームは読まない。BX-362C）。 */
-    public io.github.bulixengine.core.l2_document.css.MatchedRules matchedRules(HtmlNode node) {
+    public io.github.bulixengine.core.l2_document.css.sheet.MatchedRules matchedRules(HtmlNode node) {
         return StyleResolver.matchElement(node, sheet, scope);
     }
     public int viewportW() { return viewportW; }
@@ -152,11 +154,11 @@ public final class StyleSource {
         if (before == null && history != null) before = history.get(node);
         Style p = parent != null ? parent : Style.DEFAULT;
         boolean isRoot = isRoot(node);
-        float rootFont = isRoot ? ComputedStyle.DEFAULT_FONT_SIZE : rootFontSize;
+        float rootFont = isRoot ? UnitBasis.DEFAULT_FONT_SIZE : rootFontSize;
         float rootLh = isRoot ? Style.DEFAULT.inherited.rootLineHeightPx : rootLineHeight;
         MatchedRules matched = StyleResolver.matchElement(node, sheet, scope);
         ContainerBox container = scope.nearestSizeContainer(node.parent()); // cqw などの単位の基準
-        String ownLang = io.github.bulixengine.core.l2_document.css.ElementLanguage.own(node);
+        String ownLang = io.github.bulixengine.core.l2_document.css.selector.ElementLanguage.own(node);
         // hidden 属性は UA の規則（[hidden] { display: none }）が受け持ち、作者の CSS が上書きできる（BX-325 ⑤。以前はカスケードの後に
         // display: none を強制して作者の値を壊していた）。照合の結果が同じで親・容器・言語が同じ要素は、算出スタイルが同じ（宣言は規則と組の不変の前処理）。ルート要素は rem の基準を決めるので解く
         SharedStyleKey key = inPass && !isRoot && matched.shareable() ? new SharedStyleKey(p, matched, container, ownLang) : null;
@@ -164,7 +166,7 @@ public final class StyleSource {
         Style shared = key != null ? sharing.get(key) : null;
         ComputedStyle cs = null;
         if (shared == null) {
-            io.github.bulixengine.core.l2_document.css.StyleTable raw = StyleResolver.cascadeElement(matched, node, p, sheet);
+            io.github.bulixengine.core.l2_document.css.style.StyleTable raw = StyleResolver.cascadeElement(matched, node, p, sheet);
             cs = computed(raw, p, isRoot, rootFont, rootLh, container, ownLang);
         }
         // 前のスタイルが無い（初めて・display: none だった）要素は、@starting-style の規則を加えて解いたスタイルを遷移の始まりにする
@@ -181,7 +183,7 @@ public final class StyleSource {
             ComputedStyle target = cs != null ? cs : new ComputedStyle(shared);
             // 遷移を始めるかは、親の遷移を除いた値から継いだスタイル（after-change style）で比べる（CSS Transitions 1 §3。BX-329 ④）。親が継ぐ値を
             // 遷移で動かしている間に遷移を宣言した子だけ、親の目標のスタイルのもとで解き直す（動いている量に比例。決定 Y）
-            Style parentAfter = TransitionStarts.declares(target.typed().visual) ? anim.afterChangeParent(node.parent()) : null;
+            Style parentAfter = DeclaredMotion.transitions(target.typed().visual) ? anim.afterChangeParent(node.parent()) : null;
             if (parentAfter != null) {
                 target = computed(StyleResolver.cascadeElement(matched, node, parentAfter, sheet), parentAfter, isRoot, rootFont, rootLh, container, ownLang);
             }
@@ -189,13 +191,13 @@ public final class StyleSource {
             Map<String, String> values = anim.sample(node, now);
             // 文字色が動いている（自分か色を継いだ祖先の遷移・キーフレーム。描画の側のチャネル）間は、currentcolor を使う見える値をその時刻の色で
             // 解く（BX-329 ④。以前は目標の色で解き、枠・影・色の関数は始めから終点の色だった）
-            io.github.bulixengine.core.l2_document.css.StyleTable animated = null;
+            io.github.bulixengine.core.l2_document.css.style.StyleTable animated = null;
             Map<String, String> derived = Map.of();
-            io.github.bulixengine.core.l2_document.css.MotionTable.MovingColor moving = anim.tracksColor() && io.github.bulixengine.core.l2_document.css.CurrentColorDependents.mayUse(target.typed())
+            io.github.bulixengine.core.l2_document.css.motion.MotionTable.MovingColor moving = anim.tracksColor() && io.github.bulixengine.core.l2_document.css.motion.CurrentColorDependents.mayUse(target.typed())
                     ? anim.movingColor(node, target.typed().inheritedPaint.color, now) : null;
             if (moving != null) {
                 animated = StyleResolver.cascadeElement(matched, node, p, sheet);
-                derived = io.github.bulixengine.core.l2_document.css.CurrentColorDependents.overrides(animated, moving.colorText());
+                derived = io.github.bulixengine.core.l2_document.css.motion.CurrentColorDependents.overrides(animated, moving.colorText());
                 if (derived.isEmpty()) moving = null;
             }
             anim.followColor(node, moving, target);
@@ -224,7 +226,7 @@ public final class StyleSource {
     }
 
     /** カスケードの結果 {@code table}（所有権を渡す）の算出スタイル。{@code rootFont}・{@code rootLh} は {@code rem}・{@code rlh} の基準（ルート要素なら初期値）。 */
-    private ComputedStyle computed(io.github.bulixengine.core.l2_document.css.StyleTable table, Style parent, boolean isRoot, float rootFont, float rootLh,
+    private ComputedStyle computed(io.github.bulixengine.core.l2_document.css.style.StyleTable table, Style parent, boolean isRoot, float rootFont, float rootLh,
                                    ContainerBox container, String ownLang) {
         return StyleResolver.finalizeComputedStyleOwned(table, sheet, env, parent, parent.inherited.fontSize, rootFont, rootLh, viewportW, viewportH,
                 container, glyphFonts, ownLang, isRoot);
@@ -237,7 +239,7 @@ public final class StyleSource {
     private Style starting(HtmlNode node, MatchedRules matched, Style parent, float rootFont, float rootLh, ContainerBox container, String ownLang) {
         MatchedRules withStarting = StyleResolver.matchStartingStyle(node, sheet, scope);
         if (withStarting.equals(matched)) return null;
-        io.github.bulixengine.core.l2_document.css.StyleTable raw = StyleResolver.cascadeElement(withStarting, node, parent, sheet);
+        io.github.bulixengine.core.l2_document.css.style.StyleTable raw = StyleResolver.cascadeElement(withStarting, node, parent, sheet);
         ComputedStyle cs = computed(raw, parent, isRoot(node), rootFont, rootLh, container, ownLang);
         return cs.facts().displayNone ? null : Style.of(cs, parent);
     }
@@ -271,14 +273,14 @@ public final class StyleSource {
      */
     public Style reinherit(HtmlNode node, Style prev, Style parent, ParentChange change) {
         if (prev == null || node.parent() == null || node.parent().parent() == null) return null;
-        Style re = prev.reinherit(parent, change, rootFontSize, rootLineHeight, io.github.bulixengine.core.l2_document.css.ElementLanguage.own(node));
+        Style re = prev.reinherit(parent, change, rootFontSize, rootLineHeight, io.github.bulixengine.core.l2_document.css.selector.ElementLanguage.own(node));
         return re == null || !(lookup instanceof InteractionState) ? re : reinheritMoving(node, prev, re);
     }
 
     /** 継ぎ直した {@code re}、または補間のために全部を解くなら null（{@link #movesOnReinherit}。継ぎ直しの道を小さく保つため分けた）。 */
     private Style reinheritMoving(HtmlNode node, Style prev, Style re) {
         StyleAnimator anim = animator();
-        return anim != null && (anim.tracksColor() || TransitionStarts.declares(prev.visual)) && movesOnReinherit(anim, node, prev, re) ? null : re;
+        return anim != null && (anim.tracksColor() || DeclaredMotion.transitions(prev.visual)) && movesOnReinherit(anim, node, prev, re) ? null : re;
     }
 
     /**
@@ -287,11 +289,11 @@ public final class StyleSource {
      * 祖先の色を継ぎ、currentcolor を使う値をその時刻の色で解く要素（どちらも動く要素とその子孫だけ。決定 Y）。
      */
     private boolean movesOnReinherit(StyleAnimator anim, HtmlNode node, Style prev, Style re) {
-        if (TransitionStarts.declares(prev.visual)) {
+        if (DeclaredMotion.transitions(prev.visual)) {
             if (anim.afterChangeParent(node.parent()) != null) return true;
             if (re != prev && StyleAnimator.startsOnChange(new ComputedStyle(prev), new ComputedStyle(re))) return true;
         }
-        return re != prev && anim.tracksColor() && io.github.bulixengine.core.l2_document.css.CurrentColorDependents.mayUse(re)
+        return re != prev && anim.tracksColor() && io.github.bulixengine.core.l2_document.css.motion.CurrentColorDependents.mayUse(re)
                 && anim.movingColor(node, re.inheritedPaint.color, ((InteractionState) lookup).animationTimeMs()) != null;
     }
 
@@ -301,7 +303,7 @@ public final class StyleSource {
      * 箱を作らない（{@code content} が none / normal・{@code display: none}・規則が無い）なら null。
      */
     public Resolved pseudo(HtmlNode owner, Style ownerStyle, boolean after, Style before) {
-        if (!styled(owner, after ? StyleResolver.PseudoType.AFTER : StyleResolver.PseudoType.BEFORE)) return null;
+        if (!styled(owner, after ? PseudoType.AFTER : PseudoType.BEFORE)) return null;
         ComputedStyle cs = GeneratedContentStyles.resolve(owner, after, new ComputedStyle(ownerStyle), pseudoInputs(), Map.of());
         if (cs == null) return null;
         Style start = before == null && sheet.usesStartingStyle() ? startingPseudo(owner, ownerStyle, after) : null;
@@ -314,7 +316,7 @@ public final class StyleSource {
      * 疑似要素 {@code type} に掛かる規則があり得るか。{@link StyleResolver} も同じ判定をするが、規則の無い文書で箱ごとに解く入力と持ち主の包みを
      * 作らないよう、先に聞く。
      */
-    private boolean styled(HtmlNode owner, StyleResolver.PseudoType type) {
+    private boolean styled(HtmlNode owner, PseudoType type) {
         return sheet != null && StyleResolver.pseudoRules(owner, type, sheet);
     }
 
@@ -337,7 +339,7 @@ public final class StyleSource {
         int kind = after ? MotionTable.AFTER : MotionTable.BEFORE;
         double now = ((InteractionState) lookup).animationTimeMs();
         ComputedStyle target = cs;
-        Style ownerAfter = TransitionStarts.declares(cs.typed().visual) ? anim.afterChangeParent(owner) : null;
+        Style ownerAfter = DeclaredMotion.transitions(cs.typed().visual) ? anim.afterChangeParent(owner) : null;
         if (ownerAfter != null) {
             ComputedStyle t = GeneratedContentStyles.resolve(owner, after, new ComputedStyle(ownerAfter), pseudoInputs(), Map.of());
             if (t != null) target = t;
@@ -354,7 +356,7 @@ public final class StyleSource {
      * 文字の節に効くスタイルは {@code FirstLine}（core.l3_layout.fragment）が持ち主との差から作る。
      */
     public Style firstLine(HtmlNode owner, Style ownerStyle) {
-        if (!styled(owner, StyleResolver.PseudoType.FIRST_LINE)) return null;
+        if (!styled(owner, PseudoType.FIRST_LINE)) return null;
         ComputedStyle cs = GeneratedContentStyles.firstLineDeclared(owner, new ComputedStyle(ownerStyle), pseudoInputs());
         return cs == null ? null : Style.of(cs, ownerStyle);
     }
@@ -364,29 +366,29 @@ public final class StyleSource {
      * 何も宣言しないなら null。BX-345）。
      */
     public Style firstLetter(HtmlNode owner, Style parentStyle) {
-        if (!styled(owner, StyleResolver.PseudoType.FIRST_LETTER)) return null;
+        if (!styled(owner, PseudoType.FIRST_LETTER)) return null;
         ComputedStyle cs = GeneratedContentStyles.firstLetterDeclared(owner, new ComputedStyle(parentStyle), pseudoInputs());
         return cs == null ? null : Style.of(cs, parentStyle);
     }
 
     /** {@code ::first-letter} の規則が文書にあるか（無ければ持ち主ごとに最初の文字を探さない）。 */
     public boolean usesFirstLetter() {
-        return sheet != null && sheet.index().hasPseudoRules(StyleResolver.PseudoType.FIRST_LETTER);
+        return sheet != null && sheet.index().hasPseudoRules(PseudoType.FIRST_LETTER);
     }
 
     /** {@code ::backdrop} のスタイル（継承元は持ち主。規則が無ければ null。描画だけが読む）。 */
     public Style backdrop(HtmlNode owner, Style ownerStyle) {
-        if (!styled(owner, StyleResolver.PseudoType.BACKDROP)) return null;
+        if (!styled(owner, PseudoType.BACKDROP)) return null;
         ComputedStyle cs = GeneratedContentStyles.backdropDeclared(owner, new ComputedStyle(ownerStyle), pseudoInputs());
         return cs == null ? null : Style.of(cs, ownerStyle);
     }
 
     /** マーカー {@code which} の規則が宣言したスタイル（継承元はリスト項目の箱のスタイル {@code itemStyle}。規則が無ければ null。{@link MarkerBoxes}）。 */
-    io.github.bulixengine.core.l2_document.css.ComputedStyle markerDeclared(HtmlNode owner, BoxNode.Pseudo which, Style itemStyle) {
-        StyleResolver.PseudoType type = switch (which) {
-            case BEFORE_MARKER -> StyleResolver.PseudoType.BEFORE_MARKER;
-            case AFTER_MARKER -> StyleResolver.PseudoType.AFTER_MARKER;
-            default -> StyleResolver.PseudoType.MARKER;
+    io.github.bulixengine.core.l2_document.css.style.ComputedStyle markerDeclared(HtmlNode owner, BoxNode.Pseudo which, Style itemStyle) {
+        PseudoType type = switch (which) {
+            case BEFORE_MARKER -> PseudoType.BEFORE_MARKER;
+            case AFTER_MARKER -> PseudoType.AFTER_MARKER;
+            default -> PseudoType.MARKER;
         };
         if (!styled(owner, type)) return null;
         ComputedStyle item = new ComputedStyle(itemStyle);
@@ -460,7 +462,7 @@ public final class StyleSource {
         for (HtmlNode n : path) {
             container = above.nearestSizeContainer(n.parent());
             ComputedStyle cs = computed(StyleResolver.cascadeElement(StyleResolver.matchElement(n, sheet, above), n, p, sheet), p, isRoot(n), rootFont, rootLh,
-                    container, io.github.bulixengine.core.l2_document.css.ElementLanguage.own(n));
+                    container, io.github.bulixengine.core.l2_document.css.selector.ElementLanguage.own(n));
             if (isRoot(n)) {
                 rootFont = cs.fontSizePx();
                 rootLh = cs.lineHeightPx();

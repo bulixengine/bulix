@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l5_host.view;
 
-import io.github.bulixengine.core.l2_document.css.MotionCurve;
+import io.github.bulixengine.core.l2_document.css.motion.MotionCurve;
 import io.github.bulixengine.core.l4_paint.scene.layer.MotionFrame;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 import io.github.bulixengine.core.l4_paint.scene.layer.Transform2D;
@@ -19,7 +19,7 @@ public final class TestMotion {
     private TestMotion() { }
 
     private static MotionCurve.Values values(float tx, float ty, float sx, float sy, float rot, float skew) {
-        return new MotionCurve.Values(1f, io.github.bulixengine.core.l2_document.css.TransformValue.pose(tx, ty, sx, sy, rot, skew), 0, 0);
+        return new MotionCurve.Values(1f, io.github.bulixengine.core.l2_document.css.motion.TransformValue.pose(tx, ty, sx, sy, rot, skew), 0, 0);
     }
 
     /**

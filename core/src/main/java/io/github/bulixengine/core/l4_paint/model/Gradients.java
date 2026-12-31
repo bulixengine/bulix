@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.l4_paint.model;
 
-import io.github.bulixengine.core.l2_document.css.CssGradient.ColorStop;
-import io.github.bulixengine.core.l2_document.css.CssGradient.ConicGradient;
-import io.github.bulixengine.core.l2_document.css.CssGradient.Extent;
-import io.github.bulixengine.core.l2_document.css.Gradient;
-import io.github.bulixengine.core.l2_document.css.CssGradient.Interpolation;
-import io.github.bulixengine.core.l2_document.css.CssGradient.LinearGradient;
-import io.github.bulixengine.core.l2_document.css.CssGradient.RadialGradient;
-import io.github.bulixengine.core.l2_document.css.LayerPositions;
+import io.github.bulixengine.core.l2_document.css.value.CssGradient.ColorStop;
+import io.github.bulixengine.core.l2_document.css.value.CssGradient.ConicGradient;
+import io.github.bulixengine.core.l2_document.css.value.CssGradient.Extent;
+import io.github.bulixengine.core.l2_document.css.value.Gradient;
+import io.github.bulixengine.core.l2_document.css.value.CssGradient.Interpolation;
+import io.github.bulixengine.core.l2_document.css.value.CssGradient.LinearGradient;
+import io.github.bulixengine.core.l2_document.css.value.CssGradient.RadialGradient;
+import io.github.bulixengine.core.l2_document.css.value.LayerPositions;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 
 import java.util.ArrayList;
@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.function.DoubleToIntFunction;
 
 /**
- * CSS のグラデーション（CSS Images 3 / 4）を描く形に直す: 宣言を読んだときに型にした値（{@link io.github.bulixengine.core.l2_document.css.CssGradient}。
+ * CSS のグラデーション（CSS Images 3 / 4）を描く形に直す: 宣言を読んだときに型にした値（{@link io.github.bulixengine.core.l2_document.css.value.CssGradient}。
  * {@code ImageLayers} が層ごとに持つ）の停止点の位置・半径・中心を箱の寸法で解き、シェーダーの区間 {@link ShaderGradient} にする。
  * 字句は読まない（BX-323B ②。以前はここで層の書き方を読み、プロセスに 1 つの表 {@code PARSE_CACHE} に覚えていた）。
  *

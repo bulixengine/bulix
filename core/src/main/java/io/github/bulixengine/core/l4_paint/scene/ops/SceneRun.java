@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.scene.ops;
 
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
 
 /**
  * {@code SceneLayer} が持つ、行に置かれた断片 1 つ（文字の片〈行の中で同じ文字の節が続く範囲。BX-221A で語から片にした〉、またはインライン要素の行ごとの箱。BX-196）。

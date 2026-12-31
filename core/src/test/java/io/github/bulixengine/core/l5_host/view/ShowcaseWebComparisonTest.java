@@ -364,7 +364,7 @@ public class ShowcaseWebComparisonTest {
     class TypographyTest {
 
         private boolean boldWeight(String weight) {
-            return io.github.bulixengine.core.l4_paint.model.TextProps.font(io.github.bulixengine.core.l2_document.css.FontValues.weight(weight, 400), false, 0f, null, 100f).bold();
+            return io.github.bulixengine.core.l4_paint.model.TextProps.font(io.github.bulixengine.core.l2_document.css.value.FontValues.weight(weight, 400), false, 0f, null, 100f).bold();
         }
 
         @Test

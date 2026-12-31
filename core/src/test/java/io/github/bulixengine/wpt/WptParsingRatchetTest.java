@@ -1,12 +1,13 @@
 package io.github.bulixengine.wpt;
 
+import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.web.DOMException;
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.core.l2_document.css.CssParser;
-import io.github.bulixengine.core.l2_document.css.PropertyRegistry;
-import io.github.bulixengine.core.l2_document.css.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.sheet.CssParser;
+import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
+import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -238,7 +239,7 @@ class WptParsingRatchetTest {
     }
 
     private static List<StyleSheet.StyleRule> rules(String css) {
-        return CssParser.parse(css, 800, StyleSheet.CascadeOrigin.AUTHOR).rules().list();
+        return CssParser.parse(css, 800, CascadeOrigin.AUTHOR).rules().list();
     }
 
     /** 算出値が {@code other} と違い、空でない候補の値。 */

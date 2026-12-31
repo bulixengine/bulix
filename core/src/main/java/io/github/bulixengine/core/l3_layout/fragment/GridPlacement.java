@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
-import io.github.bulixengine.core.l2_document.css.GridAreas;
-import io.github.bulixengine.core.l2_document.css.GridLines;
-import io.github.bulixengine.core.l2_document.css.GridLines.Line;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.value.GridAreas;
+import io.github.bulixengine.core.l2_document.css.value.GridLines;
+import io.github.bulixengine.core.l2_document.css.value.GridLines.Line;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 
 
 /**

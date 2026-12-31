@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l2_document.box;
 
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
-import io.github.bulixengine.core.l2_document.css.CssSyntax;
-import io.github.bulixengine.core.l2_document.css.CssSyntax.ComponentValue;
-import io.github.bulixengine.core.l2_document.css.CssSyntax.Token;
-import io.github.bulixengine.core.l2_document.css.CssSyntax.Type;
+import io.github.bulixengine.core.l2_document.css.syntax.CssSyntax;
+import io.github.bulixengine.core.l2_document.css.syntax.CssSyntax.ComponentValue;
+import io.github.bulixengine.core.l2_document.css.syntax.CssSyntax.Token;
+import io.github.bulixengine.core.l2_document.css.syntax.CssSyntax.Type;
 import org.jetbrains.annotations.Nullable;
 
 /** 生成内容の箱（{@code ::before}・{@code ::after}・{@code ::marker}）を、文字として読む（BX-222A）。 */

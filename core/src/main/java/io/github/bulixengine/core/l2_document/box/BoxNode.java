@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l2_document.box.value.PopoverLink;
 import io.github.bulixengine.core.l2_document.box.value.RememberedScroll;
 import io.github.bulixengine.core.l2_document.dom.element.StandardElements;
 import io.github.bulixengine.core.l2_document.dom.element.ElementDefinition;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.NodeType;
 

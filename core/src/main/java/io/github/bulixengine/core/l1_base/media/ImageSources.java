@@ -5,10 +5,10 @@ import java.util.List;
 
 /**
  * 画像の候補の選択: {@code <img srcset sizes>}（HTML §4.8.4.3）。{@code image-set()}（CSS Images 4 §2.3）の候補は値の型
- * （{@code core.l2_document.css.ImageLayers}）が字句の木から読み、選び方（{@link #nearer}）だけをここと共有する。
+ * （{@code core.l2_document.css.value.ImageLayers}）が字句の木から読み、選び方（{@link #nearer}）だけをここと共有する。
  *
  * 候補は {@code (url, density)}。{@code w} 記述子は {@code sizes} で決めた描画幅で割って密度にする。描画幅は呼び手が渡す
- * （{@code sizes} の条件と長さは CSS の媒体の評価器と数式で読む {@code core.l2_document.css.SourceSizes}。この層は CSS を参照できない。BX-330 ④）。
+ * （{@code sizes} の条件と長さは CSS の媒体の評価器と数式で読む {@code core.l2_document.css.sheet.SourceSizes}。この層は CSS を参照できない。BX-330 ④）。
  * 選び方は仕様どおり、デバイスピクセル比以上で最小の密度、無ければ最大の密度。
  * 選んだ画像の固有サイズは、画像の画素数を選んだ密度で割った CSS px になる。
  *

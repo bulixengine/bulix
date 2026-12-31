@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.scene.layer;
 
-import io.github.bulixengine.core.l2_document.css.WritingModes;
+import io.github.bulixengine.core.l2_document.css.style.WritingModes;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l3_layout.fragment.AnchorScrollInput;
 import io.github.bulixengine.core.l3_layout.fragment.WritingModeConverter;

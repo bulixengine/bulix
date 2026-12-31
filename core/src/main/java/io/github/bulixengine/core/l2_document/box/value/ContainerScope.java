@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l2_document.box.value;
 
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.ContainerBox;
 import io.github.bulixengine.core.l2_document.css.model.ContainerType;
 import io.github.bulixengine.core.l2_document.css.model.ElementState;
@@ -108,8 +108,8 @@ public final class ContainerScope implements StateLookup {
             h = is.containerSize(node, true);
         }
         return new ContainerBox(w, h, type, names(st.rare.containerName), st.custom != null ? st.custom.asMap() : Map.of(),
-                io.github.bulixengine.core.l2_document.css.WritingModes.isVertical(
-                        io.github.bulixengine.core.l2_document.css.WritingModes.flowOf(st.inherited.writingMode)));
+                io.github.bulixengine.core.l2_document.css.style.WritingModes.isVertical(
+                        io.github.bulixengine.core.l2_document.css.style.WritingModes.flowOf(st.inherited.writingMode)));
     }
 
     private static List<String> names(String list) {

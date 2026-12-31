@@ -3,9 +3,10 @@ package io.github.bulixengine.core.l4_paint.scene;
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
 import io.github.bulixengine.core.l2_document.box.value.Display;
-import io.github.bulixengine.core.l2_document.css.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.ImageLayers;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.value.ImageLayers;
+import io.github.bulixengine.core.l2_document.css.style.Style;
+import io.github.bulixengine.core.l2_document.css.value.UnitBasis;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
 import io.github.bulixengine.core.l3_layout.fragment.FirstLine;
@@ -54,7 +55,7 @@ final class SceneInlineBuilder {
     }
 
     /** 切った行の見えない原子の入れ物の書式（原子の寸法と当たりは残り、描かない。Chrome の hidden for paint。BX-345 ㉒）。 */
-    private static final Style UNSEEN = ComputedStyle.of(Map.of("opacity", "0"), ComputedStyle.DEFAULT_FONT_SIZE, ComputedStyle.DEFAULT_FONT_SIZE).typed();
+    private static final Style UNSEEN = ComputedStyle.of(Map.of("opacity", "0"), UnitBasis.DEFAULT_FONT_SIZE, UnitBasis.DEFAULT_FONT_SIZE).typed();
 
     static final class Draft {
         BoxNode box;
@@ -215,7 +216,7 @@ final class SceneInlineBuilder {
      */
     private static boolean continues(LinePiece q, LinePiece p, float right) {
         long ws = p.text().style.inherited.wordSpacing;
-        boolean spaced = io.github.bulixengine.core.l2_document.css.CssLength.isDeclared(ws) && !io.github.bulixengine.core.l2_document.css.CssLength.isKeyword(ws);
+        boolean spaced = io.github.bulixengine.core.l2_document.css.value.CssLength.isDeclared(ws) && !io.github.bulixengine.core.l2_document.css.value.CssLength.isKeyword(ws);
         return q.text() == p.text() && !spaced && Math.abs(q.x() - right) < 0.01f && q.top() == p.top() && q.height() == p.height()
                 && q.base() == p.base();
     }

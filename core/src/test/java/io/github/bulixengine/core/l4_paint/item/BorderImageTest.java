@@ -105,7 +105,7 @@ public class BorderImageTest {
     @Test
     void geometryScalesBordersThatDoNotFit() {
         // 幅 10 の箱に左右 8 ずつの枠 → 合計 16 > 10 なので 10/16 に縮む
-        var style = new io.github.bulixengine.core.l2_document.css.ComputedStyle(java.util.Map.of(
+        var style = new io.github.bulixengine.core.l2_document.css.style.ComputedStyle(java.util.Map.of(
                 "border-image-slice", "4", "border-image-width", "1", "font-size", "16px"));
         List<BorderImage.Cell> cells = BorderImage.cells(style, 12, 12, 0, 0, 10, 40, new float[]{8, 8, 8, 8});
         BorderImage.Cell tl = cells.get(0);

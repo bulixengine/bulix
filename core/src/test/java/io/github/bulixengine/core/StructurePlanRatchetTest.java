@@ -216,7 +216,7 @@ class StructurePlanRatchetTest {
         for (Path path : javaFiles(MAIN)) {
             String rel = rel(path);
             String content = read(path);
-            if (rel.equals("core/l2_document/css/CssParser.java")) {
+            if (rel.equals("core/l2_document/css/sheet/CssParser.java")) {
                 // CssTokenizer は互換のための薄い窓口。中の split* は数えず、窓口自体を 1 つと数える。
                 if (content.contains("class CssTokenizer")) helpers.add(rel + "#CssTokenizer");
                 continue;

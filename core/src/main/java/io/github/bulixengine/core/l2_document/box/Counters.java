@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l2_document.box;
 
 import io.github.bulixengine.core.l2_document.box.value.CounterReads;
-import io.github.bulixengine.core.l2_document.css.CssSyntax;
-import io.github.bulixengine.core.l2_document.css.NumericValues;
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.syntax.CssSyntax;
+import io.github.bulixengine.core.l2_document.css.value.NumericValues;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.NodeType;
 

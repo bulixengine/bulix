@@ -6,7 +6,7 @@ import io.github.bulixengine.core.l2_document.dom.node.NodeType;
 
 import java.util.List;
 
-import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.CssKeywords;
 import io.github.bulixengine.core.l1_base.text.WhiteSpaceProcessing;
 

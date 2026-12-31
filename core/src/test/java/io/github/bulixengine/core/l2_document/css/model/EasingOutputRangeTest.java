@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l2_document.css.Easings;
+import io.github.bulixengine.core.l2_document.css.value.Easings;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -37,7 +37,7 @@ class EasingOutputRangeTest {
 
     @Test
     void curvesThatStayInsideShareOneUnitRange() {
-        float[] unit = Easings.of(null).outputRange();
+        float[] unit = Easings.of((String) null).outputRange();
         assertArrayEquals(new float[]{0f, 1f}, unit);
         for (String e : new String[]{"ease", "linear", "ease-in-out", "steps(3, jump-both)", "step-start", "linear(0, 0.2, 1)", "cubic-bezier(.4,0,.2,1)", "cubic-bezier(1,1,0,0)",
                 "cubic-bezier(oops)"}) {

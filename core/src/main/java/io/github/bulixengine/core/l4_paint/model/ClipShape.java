@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l4_paint.model;
 
-import io.github.bulixengine.core.l2_document.css.ClipPath;
-import io.github.bulixengine.core.l2_document.css.PathEdges;
+import io.github.bulixengine.core.l2_document.css.value.ClipPath;
+import io.github.bulixengine.core.l2_document.css.value.PathEdges;
 
 import java.util.ArrayList;
 import java.util.List;

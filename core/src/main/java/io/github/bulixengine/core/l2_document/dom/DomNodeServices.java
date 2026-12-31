@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l2_document.dom;
 
 import io.github.bulixengine.web.DOMException;
-import io.github.bulixengine.core.l2_document.css.CssSyntax;
-import io.github.bulixengine.core.l2_document.css.PropertyRegistry;
-import io.github.bulixengine.core.l2_document.css.Selector;
-import io.github.bulixengine.core.l2_document.css.SelectorEngine;
+import io.github.bulixengine.core.l2_document.css.syntax.CssSyntax;
+import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
+import io.github.bulixengine.core.l2_document.css.selector.Selector;
+import io.github.bulixengine.core.l2_document.css.selector.SelectorEngine;
 import io.github.bulixengine.core.l2_document.css.model.StateLookup;
 import io.github.bulixengine.core.l2_document.dom.node.DocumentState;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;

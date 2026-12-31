@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l4_paint.item;
 import io.github.bulixengine.core.l4_paint.scene.layer.Transform2D;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l4_paint.scene.layer.BoxPaint;
-import io.github.bulixengine.core.l2_document.css.Keyframes;
+import io.github.bulixengine.core.l2_document.css.rule.Keyframes;
 import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
 import io.github.bulixengine.core.l4_paint.scene.SceneEmitter;
 

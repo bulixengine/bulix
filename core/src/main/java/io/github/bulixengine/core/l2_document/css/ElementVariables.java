@@ -2,6 +2,20 @@ package io.github.bulixengine.core.l2_document.css;
 
 import io.github.bulixengine.core.l1_base.kernel.style.CssUnits;
 
+import io.github.bulixengine.core.l2_document.css.property.PropertyIds;
+import io.github.bulixengine.core.l2_document.css.sheet.CustomPropertyRegistration;
+import io.github.bulixengine.core.l2_document.css.sheet.DeclarationMemo;
+import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.style.Shorthands;
+import io.github.bulixengine.core.l2_document.css.style.SpecifiedValue;
+import io.github.bulixengine.core.l2_document.css.style.StyleTable;
+import io.github.bulixengine.core.l2_document.css.style.ValueComputer;
+import io.github.bulixengine.core.l2_document.css.style.VarResolver;
+import io.github.bulixengine.core.l2_document.css.syntax.CssNames;
+import io.github.bulixengine.core.l2_document.css.syntax.CssPropertyIndex;
+import io.github.bulixengine.core.l2_document.css.value.UnitBasis;
+import io.github.bulixengine.core.l2_document.css.value.UnitText;
+import io.github.bulixengine.core.l2_document.css.value.ViewportUnits;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -18,7 +32,7 @@ import java.util.Set;
 final class ElementVariables {
     /** 単位の基準を決めるプロパティ（{@code font} は {@code var()} を含んで展開を待つ短縮形）。 */
     private static final int[] DECIDING = {CssPropertyIndex.WRITING_MODE, CssPropertyIndex.FONT_SIZE, CssPropertyIndex.FONT_FAMILY, CssPropertyIndex.FONT_STYLE,
-            CssPropertyIndex.FONT_WEIGHT, CssPropertyIndex.FONT_STRETCH, CssPropertyIndex.LINE_HEIGHT, ComputedStyle.idOf("font")};
+            CssPropertyIndex.FONT_WEIGHT, CssPropertyIndex.FONT_STRETCH, CssPropertyIndex.LINE_HEIGHT, PropertyIds.of("font")};
 
     private final StyleTable raw;
     private final StyleSheet sheet;

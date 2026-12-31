@@ -6,7 +6,7 @@ import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.element.ElementDefinition;
-import io.github.bulixengine.core.l2_document.css.CssProperty;
+import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.node.ClickActivation;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;

@@ -92,7 +92,7 @@ final class PropertySpec {
      */
     String syntax;
     /**
-     * 論理プロパティ（CSS Logical 1。BX-318A）の物理への写像（{@code LogicalProperties.Mapping} の式）。null は物理のプロパティか、論理の
+     * 論理プロパティ（CSS Logical 1。BX-318A）の物理への写像（{@code LogicalMapping.Mapping} の式）。null は物理のプロパティか、論理の
      * ショートハンド。論理のプロパティは算出値を持たず（群の欄が無い）、算出の前に {@code writing-mode}・{@code direction} で物理へ写す。
      */
     String logical;

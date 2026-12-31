@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l2_document.box.BoxChunk;
-import io.github.bulixengine.core.l2_document.css.FlexGridStyle;
+import io.github.bulixengine.core.l2_document.css.style.FlexGridStyle;
 import io.github.bulixengine.core.l2_document.css.model.CssKeywords.Alignment;
 import io.github.bulixengine.core.l2_document.css.model.OverflowPosition;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
