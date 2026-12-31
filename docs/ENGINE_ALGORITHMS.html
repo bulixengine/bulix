@@ -1004,6 +1004,8 @@ $O(\text{変わったレコード})$ で、ドローコールは $O(\text{パス
 </code></pre>
 <p><strong>使い終えた画像の知らせ</strong>（<code>ImageSource#unused</code>）は、3 でフレームを確定した後に論理の側で送る。<code>ImageUses</code> が、前に数えた箱の木と今の木を
 並べてたどり、参照が同じ部分木と塊は飛ばして、画像の名前ごとの使う所の数を足し引きする。0 になった名前だけを知らせる。知らせを受けるホストのビューだけが行う。</p>
+<p><strong>読み上げの木の知らせ</strong>（<code>View#accessibility</code>）も、同じ所で送る。DOM の変更の数・箱の木の根・フォーカス・開いた一覧のどれかが前と違えば、<code>TreeBuilder</code> が
+頁の全体の木を作り直し、前の木と違うときだけ知らせる。続けて変わる間は、約 0.1 秒ごとにまとめる。受け手のいないビューは何もしない。</p>
 <p><strong>無効化の水準</strong>は全順序 <code>NONE &lt; REPAINT &lt; REPOSITION &lt; RESTYLE &lt; RELAYOUT</code> で、要求は最大を取る（<code>markInvalidation</code>）。
 最大を取る演算は可換・結合的・冪等なので、1 フレームの間に何度・どの順で要求しても結果は同じで、消費（<code>consumeInvalidationLevel</code>）で
 <code>NONE</code> に戻る。<code>RELAYOUT</code> は台帳に載らない変化（書体の登録など）のための退路で、前回の木と記憶を捨てて全体を作る

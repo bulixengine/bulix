@@ -289,6 +289,8 @@ try (View view = BulixEngine.html("<input id='name'>").size(400, 100).build()) {
 
 To route a press between the UI and a game without waiting for the logic side, read the last drawn frame: `view.frames().drawn()` answers `hitTest(x, y)` with the element and what a press would do (`HitResult.Interaction`: `ACTIVATE`, `EDIT`, `SCROLLBAR`, `NONE`), and `in.pointerCapture()` tells which element holds the current press. `in.focus()` returns the focused element as a handle. A host asks for a redraw with `view.requestFrame()`, reports outside changes with `view.invalidate().paint(handle)` / `.layout(handle)`, and may sleep while `view.untilNextFrameMs()` is above 0 (a `double`; positive infinity means "until input arrives", so round up with `(long) Math.ceil(ms)` before passing it to a millisecond sleep). Pages read and set the selection of text fields with the DOM members (`selectionStart`, `setSelectionRange`, `setRangeText`, `select`).
 
+The text of a password field is drawn as `•`, and the input port does not hand it out: `in.focus()` reports `hints().password()` as `true`, and `in.edit()` leaves the surrounding text empty. If your host draws its own text box over the field, hide the text there too.
+
 Tell a view when nobody can see it, for example while its game screen is closed but kept: `view.setVisible(false)`. The page then reads `document.isHidden()` as `true` and gets `visibilitychange`; `requestAnimationFrame`, animations, and drawing stop, and timers run at most once a second, as in a background browser tab. Forced frames (`view.frame(now, true)`) still draw. A view opened with `openWindow(…)` does this by itself while its window is minimized.
 
 Images and videos tell the page how loading went. An `<img>` gets `load` or `error` after each change of `src`, also when it is hidden or not in the document yet, and `HTMLImageElement` answers `isComplete()`, `getCurrentSrc()`, `getNaturalWidth()`, and `getNaturalHeight()`. A `<video>` or `<audio>` gets `loadeddata` or `error` when it opens, and `getError()` gives the reason. If your `ImageSource` is still fetching an image, return `true` from `isPending(src)` and call `view.invalidate().images()` when it arrives; without it, a missing image is an error at once. The engine calls `unused(src)` when the view stops using an image, so the source can free it or count how much a page uses. `image-rendering: pixelated` keeps the pixels of enlarged images sharp on the CPU, OpenGL, and Vulkan.
@@ -328,6 +330,27 @@ public class ModVideos {
 To draw text of a host font on a `<canvas>`, implement `HostFont.rasterize(HostTextRun)`. `FrameSnapshot.visibleBounds(handle)` gives the part of an element that is left after the clipping of its ancestors and the viewport, for example to place a native widget over it.
 
 Copy, cut, and paste go through the clipboard you connect with `in.setClipboard(...)`, which carries plain text only. Pages can listen for `copy`, `cut`, and `paste` (`ClipboardEvent`), read or replace the data, and cancel them. Formats other than text stay inside the view that copied them.
+
+---
+
+## 🔊 Reading a Page Aloud (Accessibility Tree)
+
+`view.accessibility()` gives a host what a screen reader needs, without an OS window. The tree holds the role, name, description, value, and state of every element that is on the page. Names follow the W3C *Accessible Name and Description Computation*, and roles follow *ARIA in HTML*, so ordinary HTML and `aria-*` attributes are all a page needs.
+
+```java
+try (View view = BulixEngine.html("<title>Shop</title><button id='buy'>Buy</button><p role='status' id='note'></p>").size(300, 100).build()) {
+    view.accessibility().onUpdate(update -> {
+        update.tree().focused().ifPresent(node -> System.out.println(node.name() + " " + node.role().ariaName())); // "Buy button"
+        update.announcements().forEach(said -> System.out.println(said.text())); // aria-live, role=status, role=alert
+    });
+    view.frame(0, true);
+}
+```
+
+- `tree()` and the nodes are immutable values. Take the tree on the logic side (inside `view.post(…)` or a listener), then read it from any thread. For the position of a node, pass `node.element()` to `FrameSnapshot.bounds`.
+- `onUpdate` calls you only when the tree changed. Changes in a row are gathered for about 0.1 seconds; a focus move is reported at once. A page without a listener pays nothing.
+- `focus`, `press`, `setValue`, and `scrollIntoView` act for the user. The page gets the same events as from a key or a click.
+- The engine does not talk to the screen readers of the operating system yet.
 
 ---
 

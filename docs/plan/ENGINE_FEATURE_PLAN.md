@@ -78,7 +78,7 @@ GA の後の順番を決める表は、これだけ。計画書の段が先で�
 | 1 | [ほかのエンジンとの比較](#comparison) | Chrome 以外の相手とも、同じ条件で速さとメモリを比べられる | なし | 比の行列が 3 回の中央値で ±15% 以内に再現する |
 | 2 | [変わらないはずの性質の試験](#invariants) | 平行移動・倍率・無関係な兄弟で結果が変わらないことを、乱数の文書で確かめられる | なし | 全ての性質が緑 |
 | 3 | [起動の短縮の判定とメモリの削減](#startup) | 単体アプリの起動が速くなり、書体と画像のメモリが減る | なし | 起動 200 ms 以下。書体と画像を含む文書のヒープと RSS を [§4](#kpi) に置く |
-| 4 | [OS のスクリーンリーダー](#accessibility) | 単体のアプリを、OS の読み上げで操作できる | 計画書の [役割・名前・状態の木](ENGINE_REARCHITECTURE_PLAN.md#bx-222a) | 見本の業務画面を、3 つの OS のスクリーンリーダーで操作できる |
+| 4 | [OS のスクリーンリーダー](#accessibility) | 単体のアプリを、OS の読み上げで操作できる | なし（前提の [役割・名前・状態の木](ENGINE_REARCHITECTURE_PLAN.md#bx-222a) は済み） | 見本の業務画面を、3 つの OS のスクリーンリーダーで操作できる |
 | 5 | [状態と部品のモデルの仕上げ](#components) | 状態を持つ画面を、短く書ける | GA | 書き心地の 4 課題を置き、標準の部品が公開 API だけで書けている |
 | 6 | [開発ツールとホットリロード](#devtools) | F12 で部品の木と状態を見て書き換えられ、保存した頁がすぐ出る | なし（前提は済み） | F12 で部品の木と状態を見て書き換えられる |
 | 7 | [画面の外を省くレイアウトと、高機能の部品](#widgets) | 仮想化した一覧・表・木、日付、分割した枠を使える | GA | 10 万行の表のスクロールで 144 Hz |
@@ -130,7 +130,7 @@ Chrome（済み）、Firefox、JavaFX、Compose Desktop、JavaFX の WebView・J
 
 ### OS のスクリーンリーダー
 
-計画書の [役割・名前・状態の木](ENGINE_REARCHITECTURE_PLAN.md#bx-222a) を、Windows UI Automation・AT-SPI・NSAccessibility へ出す。その OS の窓のホストが要る。
+計画書の [役割・名前・状態の木](ENGINE_REARCHITECTURE_PLAN.md#bx-222a) を、Windows UI Automation・AT-SPI・NSAccessibility へ出す。その OS の窓のホストが要る。木は `View#accessibility`（済み）から取り、位置は `FrameSnapshot#bounds`、変化は `onUpdate`、操作は `focus`・`press`・`setValue`・`scrollIntoView` へつなぐ。文字の中の選択とキャレットの位置は、木にまだ無い。
 
 **完了条件**　フォーム・表・木・メニュー・ダイアログのある業務アプリの見本を、Windows・macOS・Linux のスクリーンリーダーで操作できる。
 
