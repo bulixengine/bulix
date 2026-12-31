@@ -28,7 +28,7 @@ final class MediaElementOps {
         return r.media = new MediaPlayback(src, el);
     }
 
-    /** 箱を作る要素の再生の状態（無ければ null）。まだ成否の分からない再生は、結果を待つ列に載せる（開くのは描かれた再生だけ。BX-397）。 */
+    /** 箱を作る要素の再生の状態（無ければ null）。開く名前は、初めて箱を作るときに文書のビューへ聞く（BX-404）。まだ成否の分からない再生は、結果を待つ列に載せる（開くのは描かれた再生だけ。BX-397）。 */
     static MediaPlayback shown(HtmlElement el) {
         if (!el.definition().mediaPlayer()) return null;
         MediaPlayback p = playback(el, true);
@@ -38,6 +38,8 @@ final class MediaElementOps {
             none.finish(new MediaOutcome(MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED, "src が空"));
             await(el, none);
         } else if (p != null) {
+            HtmlDocument doc = p.named() ? null : DocumentLink.connected(el);
+            if (doc != null) p.name(doc.owner().mediaName(p.src()));
             await(el, p);
         }
         return p;

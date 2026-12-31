@@ -109,7 +109,7 @@ final class ViewResources implements ViewOutputs.Backends {
         host.ui().errors(errors);
         host.ui().scripts(s.scripts());
         all.own(drawing);
-        ImageProvider images = ViewSetup.images(s, engine.images(), engine.videoDecoder(), extensions);
+        ImageProvider images = ViewSetup.images(s, engine.images(), engine.videoDecoder(), extensions, errors);
         drawing.own(() -> ViewSetup.closeImages(images));
         if (s.audio() != null) ViewSetup.audio(images, new ViewAudio(handles, host::drawingDocument, s.audio()));
         host.images(images);

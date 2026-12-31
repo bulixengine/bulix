@@ -233,6 +233,54 @@ class MediaStreamLifetimeTest {
         }
     }
 
+    /** ホストの流れ（BX-404）は、開く・読む・閉じるのどれが投げても、開いた分を 1 度ずつ閉じる。 */
+    @Test
+    void theStreamsOfAHostResourceAreClosedOnceWhateverHappens() throws IOException {
+        NativeCall none = new FaultyGStreamer(new Faults(), true);
+        for (byte[] data : List.of(new byte[]{1, 2, 3, 4, 5, 6, 7, 8, 9}, GIF)) {
+            assertTrue(Faults.failEveryCall(() -> new Faults.Scene() {
+                @Override
+                protected void live() throws Exception {
+                    OsVideoSource source = new OsVideoSource(none, (url, max, range, consumer) -> { }, new Clock.Manual(), () -> Long.MAX_VALUE,
+                            (name, max) -> new io.github.bulixengine.core.media.demux.StreamByteSource(() -> stream(faults, data), max));
+                    try (var feed = source.open("mymod:media/a")) {
+                        assertEquals(data == GIF, feed != null, "開けるのは GIF だけ");
+                    } catch (UnsupportedVideoException expected) {
+                        assertTrue(data != GIF, "GIF は開ける");
+                    }
+                }
+            }) > 2);
+        }
+        byte[] ogg = MediaSamples.bytes("opus.ogg"); // 末尾を読んでから先頭へ戻る（2 本の流れを開く）
+        assertTrue(Faults.failEveryCall(() -> new Faults.Scene() {
+            @Override
+            protected void live() throws Exception {
+                ByteSource input = new io.github.bulixengine.core.media.demux.StreamByteSource(() -> stream(faults, ogg), Long.MAX_VALUE);
+                try (input) {
+                    Demuxer demux = io.github.bulixengine.core.media.demux.Demuxers.open(new io.github.bulixengine.core.media.demux.MediaReader(input, 1024, 4));
+                    MediaPacket p = new MediaPacket();
+                    while (demux.next(p)) { }
+                    demux.seek(500_000);
+                    demux.next(p);
+                }
+            }
+        }) > 10);
+    }
+
+    private static java.io.InputStream stream(Faults faults, byte[] data) {
+        int id = faults.make("流れ");
+        return new java.io.ByteArrayInputStream(data) {
+            @Override public int read(byte[] b, int off, int len) {
+                faults.step("read");
+                return super.read(b, off, len);
+            }
+
+            @Override public void close() {
+                faults.delete("流れ", id);
+            }
+        };
+    }
+
     /** 1 × 1 の GIF。 */
     private static final byte[] GIF = java.util.HexFormat.of().parseHex(
             "47494638396101000100800000ff0000ffffff2c00000000010001000002024401003b");

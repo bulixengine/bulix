@@ -61,6 +61,26 @@ public final class MediaPlayback {
         return src;
     }
 
+    /** ホストが読み替えた、開く中身の名前（まだ決めていなければ null）。 */
+    @org.jetbrains.annotations.Nullable
+    private volatile String name;
+
+    /** 開く中身の名前: ホストが {@link #src} を読み替えた名前（{@code View.Builder#mediaNames}。BX-404）。決める前は {@link #src}。 */
+    public String name() {
+        String n = name;
+        return n != null ? n : src;
+    }
+
+    /** 開く名前を決めたか。 */
+    public boolean named() {
+        return name != null;
+    }
+
+    /** 開く名前を決める（論理の側が、初めて箱を作るときに 1 度。再生が続く間は変えない）。 */
+    public void name(String resolved) {
+        if (name == null) name = java.util.Objects.requireNonNull(resolved, "name");
+    }
+
     public boolean paused() {
         return paused;
     }

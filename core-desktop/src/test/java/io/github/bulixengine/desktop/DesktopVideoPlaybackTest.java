@@ -86,7 +86,7 @@ class DesktopVideoPlaybackTest {
         VideoDecoder installed = VideoDecoderBridge.installed();
         assertInstanceOf(SystemVideoDecoder.class, installed, "デスクトップのモジュールの動画の口");
         assertEquals(VideoDecoderBridge.os(new FfmNativeCall(), new SafeHttpClient(NetworkPolicy.publicOnly()), new Clock.Manual(),
-                () -> VideoDecoderBridge.DEFAULT_MAX_BYTES).supported(), installed.supported());
+                () -> VideoDecoderBridge.DEFAULT_MAX_BYTES, null).supported(), installed.supported());
         assertTrue(java.util.ServiceLoader.load(io.github.bulixengine.platform.media.NativeCall.class).findFirst().isEmpty(),
                 "OS の関数を呼ぶ口はサービスに無い");
     }
@@ -95,7 +95,7 @@ class DesktopVideoPlaybackTest {
     void localVideoPlaysEveryFrameAndItsSoundInTheWindow(@TempDir Path dir) throws Exception {
         Files.copy(MediaSamples.path("h264_aac.mp4"), dir.resolve("clip.mp4"));
         Clock.Manual clock = new Clock.Manual();
-        VideoDecoder decoder = VideoDecoderBridge.os(new FfmNativeCall(), new SafeHttpClient(NetworkPolicy.publicOnly()), clock, () -> VideoDecoderBridge.DEFAULT_MAX_BYTES);
+        VideoDecoder decoder = VideoDecoderBridge.os(new FfmNativeCall(), new SafeHttpClient(NetworkPolicy.publicOnly()), clock, () -> VideoDecoderBridge.DEFAULT_MAX_BYTES, null);
         assumeTrue(decoder.supported(), "この OS に呼び方を書いたデコーダが無い");
         CapturingSink sink = new CapturingSink();
         ImageProvider.Web web = ImageProvider.web(dir).videoSource(VideoDecoderBridge.adapt(decoder), Runnable::run).audio(video -> () -> sink);
@@ -138,7 +138,7 @@ class DesktopVideoPlaybackTest {
     void pageControlsReachTheAudioSink(@TempDir Path dir) throws Exception {
         Files.copy(MediaSamples.path("vp9_opus.webm"), dir.resolve("clip.webm"));
         Clock.Manual clock = new Clock.Manual();
-        VideoDecoder decoder = VideoDecoderBridge.os(new FfmNativeCall(), new SafeHttpClient(NetworkPolicy.publicOnly()), clock, () -> VideoDecoderBridge.DEFAULT_MAX_BYTES);
+        VideoDecoder decoder = VideoDecoderBridge.os(new FfmNativeCall(), new SafeHttpClient(NetworkPolicy.publicOnly()), clock, () -> VideoDecoderBridge.DEFAULT_MAX_BYTES, null);
         assumeTrue(decoder.supported(), "この OS に呼び方を書いたデコーダが無い");
         CapturingSink sink = new CapturingSink();
         MediaPlayback controls = new MediaPlayback("clip.webm");

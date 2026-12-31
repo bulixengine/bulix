@@ -3,21 +3,27 @@ package io.github.bulixengine.api;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.github.bulixengine.host.HttpFetcher;
+import io.github.bulixengine.host.MediaResource;
 import io.github.bulixengine.host.NetworkPolicy;
 import io.github.bulixengine.host.OfficialDecoders;
 import io.github.bulixengine.platform.media.NativeCall;
 import io.github.bulixengine.platform.media.UnsupportedVideoException;
 import io.github.bulixengine.platform.media.VideoDecoder;
+import io.github.bulixengine.platform.media.VideoStream;
+import java.io.FilterInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -81,6 +87,74 @@ class OfficialDecodersContractTest {
         assertEquals("https://media.example.test/a.mp4 bytes=0-999999 max=1000000", http.calls.get(0), "ホストが渡した取得の口で、上限までの範囲を読む");
         assertEquals(true, http.calls.contains("https://media.example.test/b.mp4 bytes=0-15 max=16"), "上限は開くたびに読む: " + http.calls);
     }
+
+    /** ホストの資源の名前（BX-404）: 取得も {@code file:} も通らず、名前のまま聞く。無ければ開かない。 */
+    @Test
+    void hostNamesAreReadFromTheResourcesOfTheHost(@TempDir Path dir) throws IOException {
+        List<String> asked = new ArrayList<>();
+        FakeHttp http = new FakeHttp();
+        Path text = Files.writeString(dir.resolve("note.mp4"), "this is not a video container", StandardCharsets.US_ASCII);
+        Path gif = Files.write(dir.resolve("a.gif"), GIF);
+        AtomicInteger open = new AtomicInteger();
+        VideoDecoder decoder = OfficialDecoders.osVideo(NO_OS, http, () -> OfficialDecoders.DEFAULT_MAX_VIDEO_BYTES, name -> {
+            asked.add(name);
+            return switch (name) {
+                case "mymod:media/note.mp4" -> () -> counted(text, open);
+                case "mymod:media/a.gif" -> () -> counted(gif, open);
+                case "mymod:media/file.gif" -> MediaResource.file(gif);
+                default -> null;
+            };
+        });
+        assertNull(decoder.open("mymod:media/none.mp4"));
+        assertThrows(UnsupportedVideoException.class, () -> decoder.open("mymod:media/note.mp4"));
+        for (String name : List.of("mymod:media/a.gif", "mymod:media/file.gif")) {
+            try (VideoStream s = decoder.open(name)) {
+                assertEquals(1, s.width());
+                int[] argb = new int[1];
+                assertEquals(true, s.readFrame(argb));
+                assertEquals(0xFFFF0000, argb[0], name);
+            }
+        }
+        assertEquals(0, open.get(), "開いた流れを全て閉じる");
+        assertEquals(List.of("mymod:media/none.mp4", "mymod:media/note.mp4", "mymod:media/a.gif", "mymod:media/file.gif"), asked);
+        assertEquals(List.of(), http.calls, "ホストの名前を取得しない");
+        asked.clear();
+        assertThrows(UnsupportedVideoException.class, () -> decoder.open("https://media.example.test/a.mp4"));
+        assertThrows(UnsupportedVideoException.class, () -> decoder.open(text.toUri().toString()));
+        assertNull(decoder.open("https:///broken"));
+        assertEquals(List.of(), asked, "取得する URL とファイルを、ホストの資源として聞かない");
+    }
+
+    /** 上限はホストの資源にも、開くたびに読んだ値で効く。 */
+    @Test
+    void theLimitAppliesToHostResources(@TempDir Path dir) throws IOException {
+        Path gif = Files.write(dir.resolve("a.gif"), GIF);
+        AtomicLong limit = new AtomicLong(20);
+        AtomicInteger open = new AtomicInteger();
+        for (MediaResource resource : List.<MediaResource>of(() -> counted(gif, open), MediaResource.file(gif))) {
+            limit.set(20);
+            VideoDecoder decoder = OfficialDecoders.osVideo(NO_OS, new FakeHttp(), limit::get, name -> resource);
+            assertThrows(UnsupportedVideoException.class, () -> decoder.open("mymod:a.gif"), "20 バイトで切れた GIF");
+            limit.set(1000);
+            decoder.open("mymod:a.gif").close();
+            assertEquals(0, open.get());
+        }
+    }
+
+    private static InputStream counted(Path file, AtomicInteger open) throws IOException {
+        open.incrementAndGet();
+        return new FilterInputStream(Files.newInputStream(file)) {
+            @Override
+            public void close() throws IOException {
+                open.decrementAndGet();
+                super.close();
+            }
+        };
+    }
+
+    /** 1 × 1 の赤い GIF。 */
+    private static final byte[] GIF = java.util.HexFormat.of().parseHex(
+            "47494638396101000100800000ff0000ffffff2c00000000010001000002024401003b");
 
     @Test
     void aFetchFailureIsAPlainIoErrorNotUnsupported() {

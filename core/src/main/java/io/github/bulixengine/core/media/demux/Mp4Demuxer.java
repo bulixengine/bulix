@@ -43,11 +43,23 @@ public final class Mp4Demuxer implements Demuxer {
             if (n >= DemuxLimits.MAX_CHILDREN) throw new MediaFormatException("トップの箱が多すぎる");
             if (b.type == Mp4Box.MOOV) {
                 if (b.end > r.length() && r.length() != ByteSource.UNKNOWN) throw new MediaFormatException("moov が途中で切れている");
-                return new Mp4Demuxer(r, Mp4Header.parse(r, b), b.end);
+                return new Mp4Demuxer(r, header(r, b), b.end);
             }
             pos = b.end;
         }
         throw new MediaFormatException("moov が無い");
+    }
+
+    /** moov の中身。長さの分からない入力（開き直せる流れ）では、切れているかは読んで初めて分かる。 */
+    private static Mp4Header header(MediaReader r, Mp4Box moov) throws IOException {
+        Mp4Header h = null;
+        try {
+            h = Mp4Header.parse(r, moov);
+        } catch (EOFException truncated) {
+            // 下で断る
+        }
+        if (h == null || !r.has(moov.end - 1)) throw new MediaFormatException("moov が途中で切れている");
+        return h;
     }
 
     @Override

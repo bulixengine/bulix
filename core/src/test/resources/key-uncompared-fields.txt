@@ -62,6 +62,7 @@ layout.fragment.Floats.Space#rdy | 詰めた並び rects がある間は読ま�
 layout.fragment.Floats.Space#top | 矩形の並びから求める
 layout.fragment.Floats.Space#leftEnd | 矩形の並びから求める
 layout.fragment.Floats.Space#rightEnd | 矩形の並びから求める
+paint.resource.SharedImage.HostArray#hash | 配列（array）の同一性から求めた控え（配列が回収された後も変わらない）
 paint.emit.Clip#gpu | 比べる欄から作る控え（最初に問われたときに作る）
 paint.emit.Clip#gpuComputed | gpu を作ったかの印
 paint.model.ClipChainPart#radiiX | rect から作る控え

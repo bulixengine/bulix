@@ -39,7 +39,7 @@ public final class GifFeed implements VideoFeed {
 
     /** {@code r} の全体を GIF として読む。大きさが分からない・上限を越える・壊れていれば {@link MediaFormatException}。 */
     public static GifFeed open(MediaReader r, Clock clock) throws IOException {
-        long length = r.length();
+        long length = r.measure();
         if (length < 0) throw new MediaFormatException("GIF の大きさが分からない");
         GifAnimation anim = GifAnimation.decode(r.bytes(0, length, MAX_BYTES, "GIF"));
         if (anim == null) throw new MediaFormatException("GIF を読めない");

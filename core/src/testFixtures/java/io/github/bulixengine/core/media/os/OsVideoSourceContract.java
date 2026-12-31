@@ -76,6 +76,78 @@ public abstract class OsVideoSourceContract {
         assumeTrue(played > 0, "この環境に動画のデコーダが無い");
     }
 
+    /**
+     * 圧縮した JAR の中の動画（MOD の JAR・資源パック。BX-404）: 同じ中身の {@code file:} と、見せるフレームの画素も渡す音も、繰り返しと位置の移動の後まで
+     * 1 フレームずつ同じ。閉じたら流れを残さない。
+     */
+    @Test
+    protected void videosInACompressedJarPlayFrameByFrameLikeTheSameFile(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        java.util.Map<String, byte[]> files = new java.util.LinkedHashMap<>();
+        for (String f : List.of("h264_aac.mp4", "h264_aac_moovlast.mp4", "h264_aac_frag.mp4", "vp9_opus.webm", "vp8_vorbis.webm", "cbr.mp3", "vbr.mp3", "opus.ogg", "vorbis.ogg")) {
+            files.put(f, MediaSamples.bytes(f));
+        }
+        PackedMedia jar = new PackedMedia(dir.resolve("mod.jar"), files);
+        int played = 0;
+        for (String file : files.keySet()) {
+            Clock.Manual a = new Clock.Manual(), b = new Clock.Manual();
+            HttpByteSource.RangeStreamer noHttp = (u, m, r, c) -> {
+                throw new AssertionError("取得を通らない: " + u);
+            };
+            DemuxFeed expected, actual;
+            try {
+                expected = (DemuxFeed) new OsVideoSource(nativeCall(), noHttp, a).open(MediaSamples.path(file).toAbsolutePath().toUri().toString());
+            } catch (io.github.bulixengine.platform.media.UnsupportedVideoException none) {
+                continue; // この OS に復号器が無い
+            }
+            actual = (DemuxFeed) new OsVideoSource(nativeCall(), noHttp, b, () -> Long.MAX_VALUE, (name, max) -> {
+                assertEquals("mymod:media/" + file, name);
+                return new io.github.bulixengine.core.media.demux.StreamByteSource(() -> jar.open(file), max);
+            }).open("mymod:media/" + file);
+            expected.awaitIdle(); // 断片の MP4 の長さは、復号のスレッドが終わりまで読むと分かる
+            actual.awaitIdle();
+            assertEquals(expected.durationMicros(), actual.durationMicros(), file + " の長さ");
+            int frames = sameUntil(file, expected, a, actual, b, 75); // 2 秒の試料の、繰り返しの 2 回り目まで
+            expected.seek(500_000);
+            actual.seek(500_000);
+            frames += sameUntil(file + "（移った後）", expected, a, actual, b, 10);
+            expected.close();
+            actual.close();
+            for (int i = 0; i < 500 && jar.open.get() > 0; i++) Thread.sleep(10); // 復号のスレッドが閉じる
+            assertEquals(0, jar.open.get(), file + ": 流れが残った");
+            System.out.println("OS-DECODER JAR: " + file + " " + frames + " フレーム");
+            played++;
+        }
+        assumeTrue(played > 0, "この環境にデコーダが無い");
+    }
+
+    /** 2 つの流れを同じ時刻で {@code steps} 拍進め、見せるフレームと音が同じかを見る。見せたフレームの数を返す。 */
+    private static int sameUntil(String what, DemuxFeed expected, Clock.Manual a, DemuxFeed actual, Clock.Manual b, int steps) throws InterruptedException {
+        assertEquals(expected.width(), actual.width(), what);
+        assertEquals(expected.height(), actual.height(), what);
+        assertEquals(expected.hasAudio(), actual.hasAudio(), what);
+        expected.setLoop(true);
+        actual.setLoop(true);
+        int[] p = new int[expected.width() * expected.height()], q = p.clone();
+        ByteBuffer x = ByteBuffer.allocateDirect(1 << 16), y = ByteBuffer.allocateDirect(1 << 16);
+        int frames = 0;
+        for (int step = 0; step < steps; step++) {
+            expected.awaitIdle();
+            actual.awaitIdle();
+            boolean shown = expected.readFrame(p);
+            assertEquals(shown, actual.readFrame(q), what + " の " + step + " 拍目のフレームの有無");
+            org.junit.jupiter.api.Assertions.assertArrayEquals(p, q, what + " の " + step + " 拍目の画素");
+            if (shown) frames++;
+            for (int n = 1; n > 0; ) {
+                n = expected.readAudio(x, x.capacity());
+                assertEquals(n, actual.readAudio(y, y.capacity()), what + " の " + step + " 拍目の音の長さ");
+                for (int i = 0; i < n; i++) if (x.get(i) != y.get(i)) throw new AssertionError(what + " の " + step + " 拍目の音が違う");
+            }
+            a.advanceNanos(STEP);
+            b.advanceNanos(STEP);
+        }
+        return frames;
+    }
+
     @Test
     protected void loopsWithTheOsDecoders() throws Exception {
         String file = pictureDecodes("vp9_opus.webm") ? "vp9_opus.webm" : "h264_aac.mp4";

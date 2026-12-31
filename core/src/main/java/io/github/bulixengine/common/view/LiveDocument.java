@@ -183,6 +183,16 @@ final class LiveDocument implements DocumentOwner {
         return settings.images.again(url, fromHost);
     }
 
+    @Override
+    public boolean countsImages() {
+        return settings.images.asked() != null;
+    }
+
+    @Override
+    public String mediaName(String src) {
+        return settings.images.mediaName(src);
+    }
+
     /** 画面の大きさか DPR が変わった: 候補をそれで選ぶ画像を選び直す。 */
     void environmentChanged() {
         ResourceLoads l = dom() != null ? dom().loadsIfCreated() : null;

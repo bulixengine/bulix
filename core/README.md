@@ -291,12 +291,38 @@ To route a press between the UI and a game without waiting for the logic side, r
 
 Tell a view when nobody can see it, for example while its game screen is closed but kept: `view.setVisible(false)`. The page then reads `document.isHidden()` as `true` and gets `visibilitychange`; `requestAnimationFrame`, animations, and drawing stop, and timers run at most once a second, as in a background browser tab. Forced frames (`view.frame(now, true)`) still draw. A view opened with `openWindow(…)` does this by itself while its window is minimized.
 
-Images and videos tell the page how loading went. An `<img>` gets `load` or `error` after each change of `src`, also when it is hidden or not in the document yet, and `HTMLImageElement` answers `isComplete()`, `getCurrentSrc()`, `getNaturalWidth()`, and `getNaturalHeight()`. A `<video>` or `<audio>` gets `loadeddata` or `error` when it opens, and `getError()` gives the reason. If your `ImageSource` is still fetching an image, return `true` from `isPending(src)` and call `view.invalidate().images()` when it arrives; without it, a missing image is an error at once. `image-rendering: pixelated` keeps the pixels of enlarged images sharp on the CPU, OpenGL, and Vulkan.
+Images and videos tell the page how loading went. An `<img>` gets `load` or `error` after each change of `src`, also when it is hidden or not in the document yet, and `HTMLImageElement` answers `isComplete()`, `getCurrentSrc()`, `getNaturalWidth()`, and `getNaturalHeight()`. A `<video>` or `<audio>` gets `loadeddata` or `error` when it opens, and `getError()` gives the reason. If your `ImageSource` is still fetching an image, return `true` from `isPending(src)` and call `view.invalidate().images()` when it arrives; without it, a missing image is an error at once. The engine calls `unused(src)` when the view stops using an image, so the source can free it or count how much a page uses. `image-rendering: pixelated` keeps the pixels of enlarged images sharp on the CPU, OpenGL, and Vulkan.
 
 ```java
 View view = BulixEngine.html("<img id='icon' src='icon.png'>").size(200, 100).build();
 HTMLImageElement icon = (HTMLImageElement) view.window().getDocument().getElementById("icon");
 icon.addEventListener("error", e -> icon.setSrc("fallback.png"));
+```
+
+A host can play videos and sounds that are not files, for example entries of a compressed JAR. Pass `OfficialDecoders.osVideo` a function from a name such as `mymod:media/intro.mp4` to a `MediaResource` that opens a new stream (or a channel, if you can read from any position). The engine keeps neither a copy on disk nor the whole contents in memory; it opens the stream again to go back. The engine does not know where a page came from, so give the view `mediaNames(…)` to turn `<video src='intro.mp4'>` into that name.
+
+```java
+import io.github.bulixengine.host.*;
+import io.github.bulixengine.platform.media.NativeCall;
+import io.github.bulixengine.platform.media.VideoDecoder;
+import java.net.URL;
+
+public class ModVideos {
+    /** {@code nativeCall} is your bridge to the operating system's decoders (FFM, or JNA on Java 21). */
+    static VideoDecoder decoder(NativeCall nativeCall) {
+        HttpFetcher http = HttpFetcher.create(NetworkPolicy.publicOnly());
+        return OfficialDecoders.osVideo(nativeCall, http, () -> 512L << 20, name -> {
+            URL found = ModVideos.class.getResource("/assets/" + name.replace(':', '/'));
+            return found == null ? null : found::openStream;
+        });
+    }
+
+    static View page(BulixEngine engine) {   // built with BulixEngine.builder().videoDecoder(decoder(…))
+        return engine.createView().html("<video src='intro.mp4'></video>").size(320, 180).videos(true)
+                .mediaNames(src -> src.contains(":") ? null : "mymod:media/" + src)
+                .build();
+    }
+}
 ```
 
 To draw text of a host font on a `<canvas>`, implement `HostFont.rasterize(HostTextRun)`. `FrameSnapshot.visibleBounds(handle)` gives the part of an element that is left after the clipping of its ancestors and the viewport, for example to place a native widget over it.

@@ -1,14 +1,22 @@
 package io.github.bulixengine.core.media.os;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.media.VideoFeed;
+import io.github.bulixengine.core.media.demux.StreamByteSource;
 import io.github.bulixengine.core.raster.GifAnimationTest;
 import io.github.bulixengine.platform.media.NativeCall;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * 取得をホストに任せた面（MOD）では、遠くの GIF（{@code <img src="https://….gif">}）は復号の口へ動画として渡る。公式の OS のデコーダは
@@ -44,6 +52,39 @@ class OsVideoSourceGifTest {
             assertEquals(0xFFFF0000, argb[0], "350 ms で繰り返して赤");
             assertFalse(feed.isEnded());
         }
+    }
+
+    /** 圧縮した JAR の中の GIF（ホストが流れを渡す。BX-404）は、同じ中身のファイルと、どの時刻でも同じ絵になる。上限を越えた先は無いものとして読む。 */
+    @Test
+    void aGifInACompressedJarPlaysFrameByFrameLikeTheSameFile(@TempDir Path dir) throws Exception {
+        byte[] gif = GifAnimationTest.gif(16, 9, 7);
+        Path file = Files.write(dir.resolve("a.gif"), gif);
+        PackedMedia jar = new PackedMedia(dir.resolve("a.jar"), Map.of("a.gif", gif));
+        Clock.Manual clock = new Clock.Manual();
+        OsVideoSource source = new OsVideoSource(NO_OS, OsVideoSourceContract.server(gif), clock, () -> 1L << 20, (name, max) -> new StreamByteSource(() -> jar.open(name.substring("mod:".length())), max));
+        int shown = 0;
+        try (VideoFeed a = source.open(file.toUri().toString()); VideoFeed b = source.open("mod:a.gif")) {
+            assertEquals(0, jar.open.get(), "全体を読んだら閉じる");
+            assertEquals(a.durationMicros(), b.durationMicros());
+            a.setLoop(true);
+            b.setLoop(true);
+            int[] fromFile = new int[16 * 9], fromJar = new int[16 * 9];
+            for (int step = 0; step < 60; step++) {
+                if (step == 40) {
+                    a.seek(70_000);
+                    b.seek(70_000);
+                }
+                boolean fresh = a.readFrame(fromFile);
+                assertEquals(fresh, b.readFrame(fromJar), "絵が替わる時刻: " + step);
+                assertArrayEquals(fromFile, fromJar, "絵: " + step);
+                if (fresh) shown++;
+                clock.advanceMillis(17);
+            }
+        }
+        assertTrue(shown > 10, "絵が替わっていく: " + shown);
+        OsVideoSource small = new OsVideoSource(NO_OS, OsVideoSourceContract.server(gif), clock, () -> 20, (name, max) -> new StreamByteSource(() -> jar.open("a.gif"), max));
+        assertThrows(IOException.class, () -> small.open("mod:a.gif"));
+        assertEquals(0, jar.open.get(), "読めなければ閉じる");
     }
 
     /** 単調な時計は負の値も返す。止めている間は進まず、続きから再開する（BX-373。以前は「止めた時刻が 0 以上」で止めたかを見分けた）。 */

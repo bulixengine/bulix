@@ -27,6 +27,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.UnaryOperator;
 
 /**
  * 画像項目（{@code <img>}・{@code background-image}）の {@code src} を画素に解決する差し込み口。
@@ -140,6 +141,16 @@ public interface ImageProvider {
     /** 文書が使う画像の大きさを全て引き直した後の知らせ: 使われなくなった画像を手放してよい（{@link ImageFetcher#releaseUnasked}）。 */
     default void releaseUnasked() { }
 
+    /** 頁の {@code <video>}・{@code <audio>} の {@code src} から決める、開く中身の名前（再生ごとに 1 度、論理の側で聞く。{@code View.Builder#mediaNames}。BX-404）。 */
+    default String mediaName(String src) {
+        return src;
+    }
+
+    /** ホストへ聞いた画像の名前（使い終えた画像の知らせをホストが受けないなら null で、使う数も数えない。BX-404）。 */
+    default AskedImages asked() {
+        return null;
+    }
+
     /**
      * 既定の解決。次を引く: {@code data:} の SVG と PNG/JPEG/GIF・
      * クラスパス（{@code classpath:} か先頭 {@code /}）。ローカルのファイル（{@code file:}・絶対パス・相対パス）は読まない
@@ -210,6 +221,7 @@ public interface ImageProvider {
     final class Web implements ImageProvider {
         private final ImageFetcher fetcher;
         private final Standard delegate;
+        private volatile UnaryOperator<String> names = UnaryOperator.identity();
 
         /** 自分の置き場と取得のクライアントを持つ読み方（{@code allowPrivate} なら LAN・ループバックへも接続する。試験）。 */
         public Web(boolean allowPrivate) {
@@ -357,6 +369,17 @@ public interface ImageProvider {
         public void releaseUnasked() {
             fetcher.releaseUnasked();
         }
+
+        /** 頁の動画と音の名前の読み替えを付ける（ビューを作るとき。既定はそのまま）。 */
+        public Web mediaNames(UnaryOperator<String> names) {
+            this.names = names;
+            return this;
+        }
+
+        @Override
+        public String mediaName(String src) {
+            return names.apply(src);
+        }
     }
 
     final class Standard implements ImageProvider {
@@ -370,8 +393,8 @@ public interface ImageProvider {
         /** 画像の表（読む・復号する・画素を借りるのは全てここ。BX-396）。 */
         final ImageFetcher fetcher;
         volatile java.util.function.DoubleSupplier clock = io.github.bulixengine.core.kernel.Clock.SYSTEM::now;
-        /** GIF の再生の位置と表示中の 1 枚（ビューのもの。全フレームの画素は {@link #fetcher} から描くたびに借りる）。 */
-        private final Map<String, GifAnimation.Player> gifs = new ConcurrentHashMap<>();
+        /** GIF の再生の位置と表示中の 1 枚（ビューのもの。鍵は {@link #videos} と同じ。全フレームの画素は {@link #fetcher} から描くたびに借りる）。 */
+        private final Map<Object, GifAnimation.Player> gifs = new ConcurrentHashMap<>();
         volatile VideoSource videoSource = VideoSource.NONE;
         volatile java.util.concurrent.Executor videoExecutor;
         volatile AudioSinks audio;
@@ -420,7 +443,7 @@ public interface ImageProvider {
         void retainMedia(java.util.Set<?> keys, java.util.Set<?> mutedKeys) {
             for (Map.Entry<Object, VideoAudio> e : sounds.entrySet()) e.getValue().mute(mutedKeys.contains(e.getKey()));
             if (!keys.containsAll(videos.keySet())) closeVideos(key -> !keys.contains(key));
-            gifs.keySet().removeIf(src -> !keys.contains(src));
+            gifs.keySet().removeIf(key -> !keys.contains(key));
         }
 
         void pumpMedia() {
@@ -459,7 +482,8 @@ public interface ImageProvider {
          * ページの操作をそこから写す。要素の再生を持たない項目（GIF の画像）は中身の指定ごとに 1 本を分け合う（BX-367B）。
          */
         private Image video(io.github.bulixengine.core.paint.model.PaintItem item, int boxW, int boxH) {
-            String src = item.text();
+            io.github.bulixengine.core.media.MediaPlayback playback = playback(item);
+            String src = name(item);
             if (closed) return null;
             if (!playsVideo) return refused(item, "このビューは動画を再生しない（View.Builder#videos）", null);
             boolean external = MediaUrls.isSupportedExternalVideoUrl(src), named = !external && MediaUrls.isHostName(src);
@@ -469,7 +493,6 @@ public interface ImageProvider {
             VideoSource decoder = videoSource;
             if (!decoder.supported()) return refused(item, "動画の復号の口が無い", unsupportedVideo.at(boxW, boxH));
             AudioSinks sinks = audio;
-            io.github.bulixengine.core.media.MediaPlayback playback = playback(item);
             Object key = playback != null ? playback : src;
             VideoPlayer v = videos.get(key);
             if (v == null) {
@@ -512,6 +535,12 @@ public interface ImageProvider {
             return item.content() instanceof io.github.bulixengine.core.paint.model.VideoContent v ? v.playback() : null;
         }
 
+        /** 動画の項目の開く中身の名前: 要素の再生はホストが読み替えた名前（BX-404）、GIF の画像は中身の指定のまま。 */
+        private static String name(io.github.bulixengine.core.paint.model.PaintItem item) {
+            io.github.bulixengine.core.media.MediaPlayback p = playback(item);
+            return p != null ? p.name() : item.text();
+        }
+
         /** 動画の項目の音を鳴らさないか（{@code muted} 属性。BX-366C）。 */
         private static boolean muted(io.github.bulixengine.core.paint.model.PaintItem item) {
             return item.content() instanceof io.github.bulixengine.core.paint.model.VideoContent v && v.muted();
@@ -528,19 +557,18 @@ public interface ImageProvider {
          */
         @Override
         public Image load(io.github.bulixengine.core.paint.model.PaintItem item, int boxW, int boxH) {
-            if (item.type() == io.github.bulixengine.core.paint.model.ElementType.VIDEO && item.text() != null) {
-                GifAnimation a = MediaUrls.mayBeGif(item.text()) && !gifByDecoder(item.text()) ? fetcher.gif(item.text()) : null;
-                if (a != null) {
-                    GifAnimation.Player p = gifs.computeIfAbsent(item.text(), k -> new GifAnimation.Player(a));
-                    p.update(a, clock.getAsDouble(), loops(item));
-                    return new Image(p.pixmap(), a.width(), a.height());
-                }
+            if (item.type() != io.github.bulixengine.core.paint.model.ElementType.VIDEO || item.text() == null) {
+                return ImageProvider.super.load(item, boxW, boxH);
             }
-            if (item.type() == io.github.bulixengine.core.paint.model.ElementType.VIDEO && item.text() != null
-                    && (!MediaUrls.mayBeGif(item.text()) || gifByDecoder(item.text()))) {
-                return video(item, boxW, boxH);
-            }
-            return ImageProvider.super.load(item, boxW, boxH);
+            String src = name(item);
+            // ホストの資源の名前の GIF は、エンジンには読めない（復号の口が開く。BX-404）
+            if (!MediaUrls.mayBeGif(src) || gifByDecoder(src) || playsVideo && MediaUrls.isHostName(src)) return video(item, boxW, boxH);
+            GifAnimation a = fetcher.gif(src);
+            if (a == null) return load(src, boxW, boxH);
+            Object playback = playback(item);
+            GifAnimation.Player p = gifs.computeIfAbsent(playback != null ? playback : src, k -> new GifAnimation.Player(a));
+            p.update(a, clock.getAsDouble(), loops(item));
+            return new Image(p.pixmap(), a.width(), a.height());
         }
 
         /** 遠くの GIF を復号の口へ動画として渡すか（動画だけの面はエンジンが取得しない。{@link ImageProvider#media}）。 */

@@ -357,6 +357,11 @@ public final class V3Frame {
         return b != null && b.kind != io.github.bulixengine.core.box.BoxKind.TEXT ? new io.github.bulixengine.core.css.ComputedStyle(b.style) : null;
     }
 
+    /** 直近のフレームの箱の木の根（まだ組んでいなければ null）。 */
+    io.github.bulixengine.core.box.BoxNode boxRoot() {
+        return pipeline != null ? pipeline.boxRoot() : null;
+    }
+
     /**
      * 直近のフレームの節 {@code node} の箱（無ければ null）。箱の子は DOM の子と 1 対 1 なので、根から節までの子の位置だけで下りる（費用は木の
      * 深さで、文書の大きさに比例しない）。

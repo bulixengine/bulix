@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.paint.software;
 
 import io.github.bulixengine.core.media.ImageAnswer;
+import io.github.bulixengine.core.paint.resource.AskedImages;
 import io.github.bulixengine.core.paint.resource.ImageFetcher;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
 
@@ -11,9 +12,11 @@ import io.github.bulixengine.core.raster.ImageHeader;
 import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.raster.svg.SvgImage;
 import io.github.bulixengine.core.text.font.SystemFonts;
+import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -48,14 +51,20 @@ public final class OverrideImages implements ImageProvider {
     private final ImageFetcher fetcher;
     private final Function<String, ? extends Answer> override;
     private final Predicate<String> pending;
+    /** 差し替え側へ聞いた名前（使い終えた知らせを受けないなら null。BX-404）。 */
+    private final AskedImages asked;
 
     /** {@code base} は {@link ImageProvider#standard()}・{@link ImageProvider.Web}（画像の表を持つ読み方）。 */
     public OverrideImages(ImageProvider base, Function<String, ? extends Answer> override) {
-        this(base, override, src -> false);
+        this(base, override, src -> false, null);
     }
 
-    /** {@code pending} は、差し替え側が取り寄せている途中か（答えの無い {@code src} について聞く。BX-397）。 */
-    public OverrideImages(ImageProvider base, Function<String, ? extends Answer> override, Predicate<String> pending) {
+    /**
+     * {@code pending} は、差し替え側が取り寄せている途中か（答えの無い {@code src} について聞く。BX-397）。{@code unused} は、ビューが使い終えた {@code src} を知らせる口
+     * （投げない。null なら知らせず、数えない。BX-404）。
+     */
+    public OverrideImages(ImageProvider base, Function<String, ? extends Answer> override, Predicate<String> pending, Consumer<String> unused) {
+        this.asked = unused == null ? null : new AskedImages(unused);
         this.pending = java.util.Objects.requireNonNull(pending, "pending");
         this.base = java.util.Objects.requireNonNull(base, "base");
         this.fetcher = ImageProvider.fetcherOf(base);
@@ -67,8 +76,13 @@ public final class OverrideImages implements ImageProvider {
         if (base instanceof ImageProvider.Web w) w.audio(sinks);
     }
 
-    /** 読んだ SVG の文書と、その元の配列（読めなければ {@code doc} は null。同じ配列は読み直さない）。 */
-    private record Svg(byte[] from, SvgImage doc) {}
+    @Override
+    public String mediaName(String src) {
+        return base.mediaName(src);
+    }
+
+    /** 読んだ SVG の文書と、その元の配列（読めなければ {@code doc} は null。同じ配列は読み直さない。配列はホストの物なので、弱く持つ。BX-404）。 */
+    private record Svg(WeakReference<byte[]> from, SvgImage doc) {}
 
     /** {@code src} → 読んだ SVG の文書。古いものから忘れる。描画の側と論理の側のどちらからも引く。 */
     private final Map<String, Svg> svgs = new LinkedHashMap<>(16, 0.75f, true) {
@@ -77,9 +91,19 @@ public final class OverrideImages implements ImageProvider {
 
     private Answer answer(String src) {
         if (src == null || src.isEmpty()) return null;
-        Answer a = override.apply(src);
+        Answer a;
+        try {
+            a = override.apply(src);
+        } finally {
+            if (asked != null) asked.answered(src); // 答えの無い・投げた名前も（ホストは、名前ごとに物を持ちうる）
+        }
         if (a instanceof Encoded e && e.data().length > MAX_ENCODED_BYTES) return null;
         return a;
+    }
+
+    @Override
+    public AskedImages asked() {
+        return asked;
     }
 
     /**
@@ -97,7 +121,7 @@ public final class OverrideImages implements ImageProvider {
     private SvgImage svgOf(String src, Encoded e) {
         synchronized (svgs) {
             Svg hit = svgs.get(src);
-            if (hit != null && hit.from() == e.data()) return hit.doc();
+            if (hit != null && hit.from().refersTo(e.data())) return hit.doc();
         }
         SvgImage svg = null;
         if (e.data().length <= SvgImage.MAX_BYTES) {
@@ -108,7 +132,7 @@ public final class OverrideImages implements ImageProvider {
             }
         }
         synchronized (svgs) {
-            svgs.put(src, new Svg(e.data(), svg));
+            svgs.put(src, new Svg(new WeakReference<>(e.data()), svg));
         }
         return svg;
     }

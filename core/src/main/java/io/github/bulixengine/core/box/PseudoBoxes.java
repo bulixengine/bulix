@@ -253,6 +253,16 @@ final class PseudoBoxes {
         return new Content(texts.toArray(new String[0]), images.toArray(new String[0]));
     }
 
+    /** {@code content} の値（無ければ null）が描く画像の名前を {@code out} へ渡す（{@code /} の後ろの代替テキストは描かない）。 */
+    static void imageNames(String content, java.util.function.Consumer<String> out) {
+        if (content == null || !content.toLowerCase(Locale.ROOT).contains("url(")) return;
+        for (ComponentValue v : CssSyntax.parseComponentValues(content)) {
+            String url = url(v);
+            if (url != null) out.accept(url);
+            else if (CssSyntax.tokenOf(v) instanceof Token t && t.isDelim('/')) return;
+        }
+    }
+
     /** 値の 1 つが画像の URL（{@code url(x)}・{@code url("x")}）ならその中身、それ以外は null（空の URL も null）。 */
     private static String url(ComponentValue v) {
         String u = null;

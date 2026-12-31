@@ -172,7 +172,7 @@ public final class OggDemuxer implements Demuxer {
     private long[] tailGranules() throws IOException {
         long[] g = new long[streams.size()];
         Arrays.fill(g, -1);
-        long length = r.length();
+        long length = r.measure();
         if (length == ByteSource.UNKNOWN) return g;
         long from = Math.max(dataStart, length - 2L * OggPage.MAX_PAGE);
         for (long p = page.sync(r, from, length - from); p >= 0; p = page.sync(r, page.end, length - page.end)) {

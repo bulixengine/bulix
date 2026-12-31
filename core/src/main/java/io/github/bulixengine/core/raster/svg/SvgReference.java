@@ -73,6 +73,11 @@ public final class SvgReference {
         return snapshot.referencesImages();
     }
 
+    /** 中の要素が引く文書の外の画像の名前を {@code out} へ渡す（{@link SvgSnapshot#imageNames}）。 */
+    public void imageNames(java.util.function.Consumer<String> out) {
+        snapshot.imageNames(out);
+    }
+
     /** 中身が文書の値（継ぐ字・単位の基準・カスタムプロパティ）を使うか（値が変われば参照の表が写し直す。{@link SvgSnapshot#usesDocument}）。 */
     public boolean usesDocument() {
         return snapshot.usesDocument();

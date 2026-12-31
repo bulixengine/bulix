@@ -49,8 +49,9 @@ public final class BuiltInEnginePlatform implements EnginePlatform {
 
     @Override
     public VideoDecoder osVideoDecoder(io.github.bulixengine.platform.media.NativeCall nativeCall, io.github.bulixengine.host.HttpFetcher http,
-                                       java.util.function.LongSupplier maxBytes) {
-        return VideoDecoderBridge.os(nativeCall, http, io.github.bulixengine.core.kernel.Clock.SYSTEM, maxBytes);
+                                       java.util.function.LongSupplier maxBytes,
+                                       java.util.function.Function<String, io.github.bulixengine.host.MediaResource> resources) {
+        return VideoDecoderBridge.os(nativeCall, http, io.github.bulixengine.core.kernel.Clock.SYSTEM, maxBytes, resources);
     }
 
     @Override

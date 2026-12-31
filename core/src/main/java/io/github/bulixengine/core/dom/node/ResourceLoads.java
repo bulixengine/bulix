@@ -3,11 +3,15 @@ package io.github.bulixengine.core.dom.node;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 文書の {@code <img>} と {@code <video>}・{@code <audio>} の成否の知らせ（BX-397。HTML §4.8.4.3・§4.8.11.5）。結果を決めるのは画像を読む側と再生を
@@ -51,6 +55,10 @@ public final class ResourceLoads {
     private final Set<ImageElement> dormant = Collections.newSetFromMap(new WeakHashMap<>(0));
     /** 候補を画面の大きさと DPR で選んだ {@code <img>}（{@code srcset}）。 */
     private final Set<ImageElement> responsive = Collections.newSetFromMap(new WeakHashMap<>(0));
+
+    /** 使う画像が変わったかもしれない {@code <img>}（数えないビューでは null）と、前に数えた名前。 */
+    @Nullable private Set<ImageElement> moved;
+    private final Map<ImageElement, String> using = new HashMap<>(0);
 
     ResourceLoads(HtmlDocument document) {
         this.document = document;
@@ -118,6 +126,26 @@ public final class ResourceLoads {
         for (ImageElement img : all) img.hostChanged(this);
     }
 
+    // ---- 使っている画像（BX-404）
+
+    /** {@code img} の要求か居場所が変わった: 次に数えるときに見直す（数えないビューでは何もしない）。 */
+    void moved(ImageElement img) {
+        if (document.ended || !document.owner().countsImages()) return;
+        if (moved == null) moved = new LinkedHashSet<>();
+        moved.add(img);
+    }
+
+    /** 前に呼ばれてから、{@code <img>} の要求が使い始めた画像の名前を {@code more} へ、使わなくなった名前を {@code fewer} へ渡す（1 つの要素で 1 つ）。 */
+    public void countUses(Consumer<String> more, Consumer<String> fewer) {
+        if (moved == null || moved.isEmpty()) return;
+        for (ImageElement img : moved) {
+            String now = img.used(document), was = now == null ? using.remove(img) : using.put(img, now);
+            if (now != null) more.accept(now);
+            if (was != null) fewer.accept(was);
+        }
+        moved.clear();
+    }
+
     // ---- 待つ・知らせる
 
     void await(Load load) {
@@ -151,6 +179,7 @@ public final class ResourceLoads {
         EventScope scope = document.events();
         boolean told = false;
         for (Load l : ready) {
+            if (l.target instanceof ImageElement img) moved(img);
             if (!l.current() || !scope.owns(l.target)) { // 前のイベントの受け手が、src を替えた・別の文書へ移した・文書を終わらせた
                 l.release();
                 continue;
@@ -170,6 +199,8 @@ public final class ResourceLoads {
         waiting.clear();
         dormant.clear();
         responsive.clear();
+        moved = null;
+        using.clear();
         isWaiting = false;
     }
 }

@@ -55,8 +55,9 @@ public final class WindowOpening {
 
             @Override
             public io.github.bulixengine.platform.media.VideoDecoder osVideoDecoder(io.github.bulixengine.platform.media.NativeCall nativeCall,
-                                                                                    HttpFetcher http, java.util.function.LongSupplier maxBytes) {
-                return real.osVideoDecoder(nativeCall, http, maxBytes);
+                                                                                    HttpFetcher http, java.util.function.LongSupplier maxBytes,
+                                                                                    java.util.function.Function<String, MediaResource> resources) {
+                return real.osVideoDecoder(nativeCall, http, maxBytes, resources);
             }
 
             @Override

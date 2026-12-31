@@ -17,16 +17,18 @@ import java.util.concurrent.atomic.AtomicLong;
  * 求め（{@link #redrawn}・{@link #fontsSwapped}）だけはどのスレッドからでもよい。ビューを閉じ終えると丸ごと手放す（BX-382）。
  */
 final class DrawSide {
-    /** 画像の読み方と、そのビューの部分（背景で読む。無ければ null）・前に見た届いた数（組み直し・描き直し）・到着の知らせを外す口。 */
+    /** 画像の読み方と、そのビューの部分（背景で読む。無ければ null）・前に見た届いた数（組み直し・描き直し）・到着の知らせを外す口・聞いた画像の知らせ。 */
     private static final class Images {
-        static final Images NONE = new Images(null, () -> { });
+        static final Images NONE = new Images(null, () -> { }, null);
         final ImageProvider provider;
         final ImageProvider.Web web;
         final Runnable unhook;
+        @Nullable final Runnable asked;
         volatile int seen, painted;
 
-        Images(@Nullable ImageProvider provider, Runnable arrived) {
+        Images(@Nullable ImageProvider provider, Runnable arrived, @Nullable Runnable asked) {
             this.provider = provider;
+            this.asked = asked;
             this.web = provider instanceof ImageProvider.Web w ? w : provider instanceof OverrideImages o ? o.web() : null;
             // 読み方を替えた時点までの到着は数えない（数えると、何も届いていないのに最初の描画の後に 1 度組み直して描き直していた。BX-366C）
             this.seen = web != null ? web.arrivals() : -1;
@@ -62,10 +64,13 @@ final class DrawSide {
     /** ホストが書体の中身を差し替えた回数（公開の {@code invalidate().fonts()}。違えば全面を描き直す。BX-365B）。 */
     private final AtomicLong fontSwaps = new AtomicLong();
 
-    /** 画像の読み方を替える（{@code arrived} は取得が済んだときの知らせ）。 */
-    void images(@Nullable ImageProvider provider, Runnable arrived) {
+    /**
+     * 画像の読み方を替える（{@code arrived} は取得が済んだときの知らせ、{@code asked} は、使い終えた知らせをホストが受けるビューで、描くときにホストへ聞いた画像を
+     * 論理の側がまだ数えていないときの知らせ。受けないビューでは null。BX-404）。
+     */
+    void images(@Nullable ImageProvider provider, Runnable arrived, @Nullable Runnable asked) {
         Images was = images;
-        images = new Images(provider, arrived);
+        images = new Images(provider, arrived, asked);
         was.unhook.run();
     }
 
@@ -154,6 +159,8 @@ final class DrawSide {
         if (table != null) table.beginDraw();
         PreparedFrame prepared = DrawTarget.paint(backend, shown, ui.profiler());
         if (table != null) table.endDraw();
+        Images read = images;
+        if (read.asked != null && read.provider.asked().hasFresh()) read.asked.run();
         if (to == main) ui.noteDrawn(shown);
         to.drew(f, at, exclude, seen, swaps);
         drawn.note(to, ui.committedFrame());

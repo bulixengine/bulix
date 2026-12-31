@@ -244,7 +244,7 @@ core.paint.resource.SharedImage.FileKey = 6 | 復号した画像（ファイル�
 #decoder | 復号器（==）
 
 core.paint.resource.SharedImage.PixelsKey = 2 | 復号した画像（ホストの画素）
-#argb | 画素の配列（==）
+#argb | 画素の配列の弱い参照（配列の ==）。写し終えた配列は読まない。回収された配列の参照は自分とだけ等しいので、同じ番地の別の配列とは当たらない
 #width | 幅。高さは配列の長さから決まる
 
 core.paint.gpu.GpuImages.Key = 2 | 書き換えない画像のテクスチャ

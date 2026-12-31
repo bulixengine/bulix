@@ -141,7 +141,7 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     /** 描く側から論理の側への知らせの種類（{@link #tell}）。 */
-    private enum Notice { SIZE, REDRAW, IMAGES, HOST_IMAGES, FONTS }
+    private enum Notice { SIZE, REDRAW, IMAGES, HOST_IMAGES, FONTS, ASKED_IMAGES }
 
     private final ViewArea area;
     private volatile FontResolver fonts;
@@ -366,7 +366,9 @@ public final class StandaloneHost implements AutoCloseable {
      * 描いた絵に画像がまだ無いことがある: 届くと {@link #onWake} で知らせ、次の {@link #frame} が描き直す。待つなら {@link #settleImages}。
      */
     public StandaloneHost images(ImageProvider provider) {
-        drawing.images(provider, () -> { if (loads.landed()) wake(); });
+        drawing.images(provider, () -> { if (loads.landed()) wake(); }, provider == null || provider.asked() == null ? null : () -> {
+            if (!closing.get()) tell(Notice.ASKED_IMAGES, ui::tellUnusedImages); // もう使っていない、前の絵の画像かもしれない（BX-404）
+        });
         loop.post(() -> {
             ui.imageProvider(provider); // レイアウトも同じ読み方で <img> の固有の大きさを引く（BX-290）
         });
@@ -641,6 +643,7 @@ public final class StandaloneHost implements AutoCloseable {
         if (!ui.visible()) { // 見えない文書に描画の機会は無い（HTML §8.1.7.3）: rAF・補間・組み立て・観測者・確定は、見えるまで待つ
             ui.timers().runDueTimers(HIDDEN_TIMER_GAP_MS);
             page.publishFacts(ui);
+            ui.tellUnusedImages();
             return;
         }
         ui.timers().runAnimationFrames((double) nowMs);
@@ -650,6 +653,11 @@ public final class StandaloneHost implements AutoCloseable {
 
     /** 溜まった変化を組み、見た目が変わっていればフレームを確定する（{@code prevNow} は前のフレームの時刻）。論理の側。 */
     private void commit(double nowMs, double prevNow, boolean force) {
+        build(nowMs, prevNow, force);
+        ui.tellUnusedImages();
+    }
+
+    private void build(double nowMs, double prevNow, boolean force) {
         long t0 = Clock.SYSTEM.nanos();
         ui.flushInvalidation();
         HostedDocument p = page;

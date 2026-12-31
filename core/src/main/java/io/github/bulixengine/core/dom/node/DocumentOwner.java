@@ -70,6 +70,16 @@ public interface DocumentOwner {
         return null;
     }
 
+    /** {@code <img>} が使う画像を数えるか（使い終えた画像の知らせをホストが受ける。{@link ResourceLoads#countUses}。BX-404）。 */
+    default boolean countsImages() {
+        return false;
+    }
+
+    /** この文書の {@code <video>}・{@code <audio>} に書かれた {@code src} の、開く中身の名前（読み替えなければ {@code src} のまま。BX-404）。 */
+    default String mediaName(String src) {
+        return src;
+    }
+
     /** 画像か動画の結果が {@code element} に届いた（イベントの前。受け手が箱の大きさを問えるよう、次の組み立てが中身の寸法を引き直す）。 */
     default void resourceSettled(HtmlNode element) {
     }

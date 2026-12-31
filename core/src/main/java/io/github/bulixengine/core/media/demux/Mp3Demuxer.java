@@ -117,7 +117,7 @@ public final class Mp3Demuxer implements Demuxer {
             frames = r.u32(start + 4 + 32 + 14);
         }
         long duration = frames > 0 ? Math.max(0, frames * spf - delay) : -1;
-        if (duration < 0 && r.length() != ByteSource.UNKNOWN) {
+        if (duration < 0 && r.measure() != ByteSource.UNKNOWN) {
             long kbps = (h[4] == 1 ? KBPS_V1 : KBPS_V2)[r.u8(start + 2) >> 4];
             duration = (r.length() - start) * 8 * rate / (kbps * 1000);
         }

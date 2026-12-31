@@ -329,6 +329,7 @@ public interface View extends AutoCloseable {
         private boolean webImages;
         private boolean videos;
         private java.util.function.Function<? super ElementHandle, ? extends io.github.bulixengine.platform.media.AudioOutput> audio;
+        private java.util.function.Function<String, String> mediaNames;
         private Path localImages;
         private GpuApi gpuApi = GpuApi.AUTO;
         private HostGpu hostGpu;
@@ -470,6 +471,27 @@ public interface View extends AutoCloseable {
          */
         public Builder audio(java.util.function.Function<? super ElementHandle, ? extends io.github.bulixengine.platform.media.AudioOutput> outputs) {
             this.audio = java.util.Objects.requireNonNull(outputs, "outputs");
+            return this;
+        }
+
+        /**
+         * 頁の {@code <video>}・{@code <audio>} の {@code src} から、開く中身の名前を決める口（このビューだけ。BX-404）。エンジンは頁の場所を知らないので、
+         * 頁からの相対の名前は、頁の場所を知るホストが読み替える（画像は {@link #images}、CSS は {@link #resources} が同じ役をする）:
+         *
+         * <pre>{@code
+         * // 頁 mymod:pages/intro.html の <video src="clips/a.mp4"> は mymod:pages/clips/a.mp4
+         * .mediaNames(src -> src.contains(":") ? null : "mymod:pages/" + src)
+         * }</pre>
+         *
+         * <p>書いたままの {@code src} を全て渡す（{@code https:}・{@code ..} を含む名前も）。{@code null} を返した名前は、書いたまま開く。返した名前にも
+         * 書いた名前と同じ規則が掛かる: {@code http(s)} の URL とホストの資源の名前（{@code 名前空間:パス}）は復号の口へ渡り、ローカルのファイルは
+         * {@link #localImages} の下だけを読む。</p>
+         *
+         * <p>再生 1 つに 1 度、初めて箱を作るときに、論理の側のスレッドで呼ぶ（すぐに戻る。中身を読まない）。{@code src} を書き換えた・失敗した再生に同じ
+         * {@code src} を書いたときは、また呼ぶ。</p>
+         */
+        public Builder mediaNames(java.util.function.Function<String, @Nullable String> resolver) {
+            this.mediaNames = java.util.Objects.requireNonNull(resolver, "resolver");
             return this;
         }
 
@@ -628,7 +650,7 @@ public interface View extends AutoCloseable {
             if (engine == null) mine.own(owner); // 専用のエンジンは、作れたらビューが閉じる
             try {
                 return owner.impl().createView(new ViewSpec(html, width, height, dpr, clearColor, target, sink,
-                        java.util.List.copyOf(fonts), systemFonts, images, webImages, videos, audio, localImages, gpuApi, hostGpu, i18n, resources,
+                        java.util.List.copyOf(fonts), systemFonts, images, webImages, videos, audio, mediaNames, localImages, gpuApi, hostGpu, i18n, resources,
                         classpathResources(), manualTime, workerThread, engine == null, scripts, extensions(owner), java.util.List.copyOf(lifecycle), onError));
             } catch (RuntimeException | Error e) {
                 mine.closeAfter(e);
@@ -678,7 +700,7 @@ public interface View extends AutoCloseable {
             try (OwnedResources mine = new OwnedResources()) {
                 BulixEngine owner = engine != null ? engine : mine.own(BulixEngine.builder().build());
                 platform.openWindow(owner.impl(), new ViewSpec(html, width, height, dpr, clearColor,
-                        BulixEngine.Target.SOFTWARE, null, java.util.List.copyOf(fonts), systemFonts, images, webImages, videos, audio, localImages,
+                        BulixEngine.Target.SOFTWARE, null, java.util.List.copyOf(fonts), systemFonts, images, webImages, videos, audio, mediaNames, localImages,
                         GpuApi.AUTO, null, i18n, resources, classpathResources(), false, true, engine == null, scripts, extensions(owner),
                         java.util.List.copyOf(lifecycle), onError), setup);
             }

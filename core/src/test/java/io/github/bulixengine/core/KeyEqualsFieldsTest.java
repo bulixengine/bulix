@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -256,6 +257,7 @@ class KeyEqualsFieldsTest {
         if (c == float.class || c == Float.class) return (float) seed;
         if (c == double.class || c == Double.class) return (double) seed;
         if (c == String.class || c == Object.class || c == CharSequence.class) return "s" + seed;
+        if (c == WeakReference.class) return new WeakReference<>(value(args[0], seed, depth)); // 指す物は made が持つ
         if (c == BitSet.class) return BitSet.valueOf(new long[]{seed});
         if (c.isEnum()) return c.getEnumConstants()[seed % c.getEnumConstants().length];
         if (c.isArray()) {

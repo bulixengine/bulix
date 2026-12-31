@@ -115,6 +115,11 @@ public final class LayerImages {
         return i < 0 ? null : refs[i];
     }
 
+    /** 文書の中の参照先（{@link #reference}）の中身が引く画像の名前を {@code out} へ渡す。 */
+    void referencedNames(java.util.function.Consumer<String> out) {
+        for (SvgReference r : refs) if (r != null) r.imageNames(out);
+    }
+
     /** {@code url()} か {@code image-set()} の層を持つか。 */
     static boolean hasUrl(ImageLayers l) {
         if (l == null) return false;

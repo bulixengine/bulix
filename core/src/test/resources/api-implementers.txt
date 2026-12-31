@@ -16,6 +16,7 @@ extension.scene3d.Object3DListener | 利用者 | 3D の物のイベントを受�
 host.DocumentTransform | 利用者 | 解析の前に独自の構文を標準の HTML へ変える
 host.HttpFetcher | 利用者 | 試験や独自の通信路で取得を差し替える（既定はエンジンの実装を create で得る）
 host.HttpFetcher$StreamConsumer | 利用者 | 範囲取得の本文の受け手
+host.MediaResource | 利用者 | ホストの中の動画と音（JAR・資源パック）を開く
 host.NetworkPolicy | 利用者 | 外部の取得を許すかを決める
 host.PixelSink | 利用者 | 描いた画素を受け取る
 host.ScriptHost | 利用者 | 文書のスクリプトを動かす実行系

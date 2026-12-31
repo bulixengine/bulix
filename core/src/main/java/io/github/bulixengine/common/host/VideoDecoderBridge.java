@@ -7,13 +7,21 @@ import io.github.bulixengine.core.media.VideoSource;
 
 import io.github.bulixengine.core.kernel.Clock;
 import io.github.bulixengine.core.media.os.OsVideoSource;
+import io.github.bulixengine.core.media.demux.ByteSource;
+import io.github.bulixengine.core.media.demux.ChannelByteSource;
+import io.github.bulixengine.core.media.demux.StreamByteSource;
 import io.github.bulixengine.host.HttpFetcher;
+import io.github.bulixengine.host.MediaResource;
 import io.github.bulixengine.host.OfficialDecoders;
 import io.github.bulixengine.platform.media.NativeCall;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.nio.channels.SeekableByteChannel;
 import java.util.ServiceLoader;
+import java.util.function.Function;
+import java.util.function.LongSupplier;
 
 /**
  * 公開 SPI の動画の復号の口（{@link VideoDecoder}・{@link VideoStream}）を、エンジンの内側の口（{@link VideoSource}・
@@ -81,10 +89,21 @@ public final class VideoDecoderBridge {
     /**
      * OS の関数を呼ぶ口 {@code nativeCall}（装置の契約。デスクトップのモジュールが FFM で、MOD が JNA で出す）の上に、OS のデコーダで
      * 動画を復号する口を組む（BX-365A: 前はデスクトップのモジュールが内部の型で組んでいた）。取り込みは {@code http}、時刻は {@code clock}、
-     * 1 本で読む位置の上限は {@code maxBytes}（開くたびに読む）。公開の口は {@link OfficialDecoders#osVideo}（BX-366D）。
+     * 1 本で読む位置の上限は {@code maxBytes}（開くたびに読む）、ホストの資源の中身は {@code resources}（null なら開かない。BX-404）。公開の口は
+     * {@link OfficialDecoders#osVideo}（BX-366D）。
      */
-    public static VideoDecoder os(NativeCall nativeCall, HttpFetcher http, Clock clock, java.util.function.LongSupplier maxBytes) {
-        return publish(new OsVideoSource(nativeCall, http::streamRange, clock, maxBytes));
+    public static VideoDecoder os(NativeCall nativeCall, HttpFetcher http, Clock clock, LongSupplier maxBytes,
+                                  @Nullable Function<String, MediaResource> resources) {
+        return publish(new OsVideoSource(nativeCall, http::streamRange, clock, maxBytes, resources == null ? OsVideoSource.NO_RESOURCES
+                : (name, limit) -> input(resources.apply(name), limit)));
+    }
+
+    /** ホストの中身を分離器の入力にする（無ければ null）。位置を指して読める口があれば、そちらで読む。 */
+    @Nullable
+    private static ByteSource input(@Nullable MediaResource resource, long maxBytes) throws IOException {
+        if (resource == null) return null;
+        SeekableByteChannel channel = resource.openChannel();
+        return channel != null ? new ChannelByteSource(channel, maxBytes) : new StreamByteSource(resource::open, maxBytes);
     }
 
     /**

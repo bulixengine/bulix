@@ -34,6 +34,9 @@ final class ViewSettings {
     volatile UserErrors errors = UserErrors.LOG;
     /** レイアウトが画像の固有の大きさを引く読み方（BX-290。{@link EngineView#imageProvider}）。 */
     ImageProvider images = ImageProvider.standard();
+    /** 今使っている画像の数（ホストが {@link ImageProvider#asked} で知らせを受けるビューだけが、初めに数えるときに作る。文書をまたいで続ける。BX-404）。 */
+    @Nullable
+    ImageUses uses;
     /** ビューが見えるか（ホストの知らせ。{@link EngineView#setVisible}）。後に入れる文書も、この状態で始まる。 */
     boolean visible = true;
     /** ビューポートのスクロールバーを描くか。 */

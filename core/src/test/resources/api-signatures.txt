@@ -138,6 +138,7 @@ public abstract interface extension.ImageReference [実装: 利用者]
 public abstract interface extension.ImageSource [実装: 利用者]
     public abstract extension.HostImage extension.ImageSource.load(java.lang.String)
     public default boolean extension.ImageSource.isPending(java.lang.String)
+    public default void extension.ImageSource.unused(java.lang.String)
 public final record extension.IntrinsicSize
     record (float width, float height, float aspectRatio, boolean fillsAvailableWidth)
     public boolean extension.IntrinsicSize.fillsAvailableWidth()
@@ -914,6 +915,10 @@ public final class host.KeyMods
     public static final int host.KeyMods.CONTROL = 2
     public static final int host.KeyMods.META = 8
     public static final int host.KeyMods.SHIFT = 1
+public abstract interface host.MediaResource [実装: 利用者]
+    public abstract java.io.InputStream host.MediaResource.open() throws java.io.IOException
+    public default java.nio.channels.SeekableByteChannel host.MediaResource.openChannel() throws java.io.IOException
+    public static host.MediaResource host.MediaResource.file(java.nio.file.Path)
 public final enum host.MouseButton
     enum (LEFT, MIDDLE, RIGHT)
     public int host.MouseButton.button()
@@ -932,6 +937,7 @@ public abstract interface host.NetworkPolicy [実装: 利用者]
 public final class host.OfficialDecoders
     public static final long host.OfficialDecoders.DEFAULT_MAX_VIDEO_BYTES = 536870912
     public static platform.media.VideoDecoder host.OfficialDecoders.osVideo(platform.media.NativeCall,host.HttpFetcher,java.util.function.LongSupplier)
+    public static platform.media.VideoDecoder host.OfficialDecoders.osVideo(platform.media.NativeCall,host.HttpFetcher,java.util.function.LongSupplier,java.util.function.Function<java.lang.String, host.MediaResource>)
 public final class host.OfficialExtensions
     public static extension.Extension host.OfficialExtensions.scene3d()
 public abstract interface host.PixelSink [実装: 利用者]
@@ -1090,6 +1096,7 @@ public static final class host.View$Builder
     public host.View$Builder host.View$Builder.lifecycleListener(host.ViewLifecycleListener)
     public host.View$Builder host.View$Builder.localImages(java.nio.file.Path)
     public host.View$Builder host.View$Builder.manualTime()
+    public host.View$Builder host.View$Builder.mediaNames(java.util.function.Function<java.lang.String, java.lang.String>)
     public host.View$Builder host.View$Builder.onError(java.util.function.Consumer<? super host.ErrorReport>)
     public host.View$Builder host.View$Builder.resources(java.util.function.Function<java.lang.String, java.lang.String>)
     public host.View$Builder host.View$Builder.scripts(host.ScriptHost)

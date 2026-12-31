@@ -3,8 +3,10 @@ package io.github.bulixengine.host;
 import io.github.bulixengine.platform.media.NativeCall;
 import io.github.bulixengine.platform.media.VideoDecoder;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.function.LongSupplier;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * エンジンに付いてくる公式の復号の口（BX-366D）。ホストは OS の関数を呼ぶ口（{@link NativeCall}。デスクトップのモジュールは FFM 版、
@@ -28,7 +30,26 @@ public final class OfficialDecoders {
      * @param maxBytes 1 本の動画で読む位置の上限（開くたびに読むので、設定で変わってよい。越えた先は終わりとして扱う）
      */
     public static VideoDecoder osVideo(NativeCall nativeCall, HttpFetcher http, LongSupplier maxBytes) {
+        return create(nativeCall, http, maxBytes, null);
+    }
+
+    /**
+     * {@link #osVideo(NativeCall, HttpFetcher, LongSupplier)} に、ホストの資源の動画を足した口（BX-404）: {@code http(s)://} でも {@code file:} でもない
+     * 名前（{@code mymod:media/intro.mp4} など）を {@code resources} に渡し、返った中身を読む。覚えるのは同じ 1 MiB の塊を 8 つまでで、全体をメモリにも
+     * ディスクにも置かない。
+     *
+     * @param maxBytes  1 本の動画で読む位置の上限。{@code resources} の中身にも効く
+     * @param resources 名前から中身を探す口（その名前の動画が無ければ null。要素は何も描かない）。開くスレッド（描画と論理のスレッドの外）で呼び、
+     *                  同時に幾つものスレッドから呼ぶことがある
+     */
+    public static VideoDecoder osVideo(NativeCall nativeCall, HttpFetcher http, LongSupplier maxBytes,
+                                       Function<String, @Nullable MediaResource> resources) {
+        return create(nativeCall, http, maxBytes, Objects.requireNonNull(resources, "resources"));
+    }
+
+    private static VideoDecoder create(NativeCall nativeCall, HttpFetcher http, LongSupplier maxBytes,
+                                       @Nullable Function<String, @Nullable MediaResource> resources) {
         return BulixEngine.platform().osVideoDecoder(Objects.requireNonNull(nativeCall, "nativeCall"),
-                Objects.requireNonNull(http, "http"), Objects.requireNonNull(maxBytes, "maxBytes"));
+                Objects.requireNonNull(http, "http"), Objects.requireNonNull(maxBytes, "maxBytes"), resources);
     }
 }

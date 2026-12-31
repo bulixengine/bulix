@@ -419,6 +419,7 @@ public class HtmlDocument extends HtmlNode implements Document {
         if (reactions != null) reactions.attached(subtree);
         if (subtree.attrs != null && subtree.attrs.containsKey("inert")) inertAttrCount++;
         index(subtree.getId(), subtree);
+        if (subtree instanceof ImageElement img) img.connectionChanged(this);
         for (HtmlNode child : subtree.children) {
             indexTree(child);
         }
@@ -436,6 +437,7 @@ public class HtmlDocument extends HtmlNode implements Document {
             inertAttrCount = Math.max(0, inertAttrCount - 1);
         }
         unindex(subtree.getId(), subtree);
+        if (subtree instanceof ImageElement img) img.connectionChanged(this);
         for (HtmlNode child : subtree.children) {
             unindexTree(child);
         }

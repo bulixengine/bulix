@@ -41,10 +41,12 @@ core.dom.node.HtmlCSSStyleDeclaration#properties | READ_ONLY | data: の画像�
 core.dom.node.HtmlDocument#loads | READ_ONLY | data: の画像の SVG の文書の欄（SvgImage#DATA_CACHE。BX-397）。中に <img> があれば解析のときに作るが、ビューに読み込まない文書なので要求もイベントも起きない
 core.dom.node.NodeRare#slots | READ_ONLY | data: の画像の SVG の文書の節の欄（SvgImage#DATA_CACHE。64 件まで。ビューに入らない文書なので操作もスクロールも受けず、解析した後は描くだけ）
 core.dom.node.ResourceLoads#isWaiting | READ_ONLY | data: の画像の SVG の文書の欄（SvgImage#DATA_CACHE。BX-397）。ビューに読み込まない文書では何も待たず、偽のまま
+core.dom.node.ResourceLoads#using | READ_ONLY | data: の画像の SVG の文書の欄（SvgImage#DATA_CACHE。BX-404）。使う画像を数えるのは、ホストが知らせを受けるビューの文書だけで、画像の文書では空のまま
 core.dom.node.UserErrors#handler | READ_ONLY | data: の画像の SVG の文書の Window が持つ、受け手の無い共有の受け口 UserErrors#LOG の欄（SvgImage#DATA_CACHE。null のまま。ビューの受け口は別の実例で、ビューを閉じると null にする）
 core.kernel.Lease#content | READ_ONLY | data: の画像の SVG の文書の要素の欄（SvgImage#DATA_CACHE。NodeRare#drawer）。画像の文書には拡張の描き手が無いので、貸した券は 1 枚も無い
 core.media.MediaPlayback#durationMicros | READ_ONLY | data: の画像の SVG の文書の要素の再生の状態の欄（SvgImage#DATA_CACHE。BX-367B）。画像の文書は箱を組まず再生の操作も受けないので、要素の再生の状態（NodeRare#media）を作らない
 core.media.MediaPlayback#ended | READ_ONLY | data: の画像の SVG の文書の要素の再生の状態の欄（SvgImage#DATA_CACHE。BX-367B）。画像の文書は箱を組まず再生の操作も受けないので、要素の再生の状態（NodeRare#media）を作らない
+core.media.MediaPlayback#name | READ_ONLY | data: の画像の SVG の文書の要素の再生の状態の欄（SvgImage#DATA_CACHE。BX-404）。画像の文書は箱を組まないので再生を始めず、書いた src のまま
 core.media.MediaPlayback#outcome | READ_ONLY | data: の画像の SVG の文書の欄（SvgImage#DATA_CACHE。BX-397）。画像の文書は箱を組まないので、要素の再生の状態（NodeRare#media）を作らない
 core.media.MediaPlayback#paused | READ_ONLY | data: の画像の SVG の文書の要素の再生の状態の欄（SvgImage#DATA_CACHE。BX-367B）。画像の文書は箱を組まず再生の操作も受けないので、要素の再生の状態（NodeRare#media）を作らない
 core.media.MediaPlayback#positionMicros | READ_ONLY | data: の画像の SVG の文書の要素の再生の状態の欄（SvgImage#DATA_CACHE。BX-367B）。画像の文書は箱を組まず再生の操作も受けないので、要素の再生の状態（NodeRare#media）を作らない

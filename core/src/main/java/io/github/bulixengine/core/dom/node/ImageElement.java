@@ -72,8 +72,27 @@ final class ImageElement extends HtmlElement implements HTMLImageElement {
     /** この要素の文書が {@code doc} になった（解析・複製・{@code adoptNode}）か、候補の属性が変わった。 */
     void entered(@Nullable HtmlDocument doc) {
         stale = hasAttribute("src") || hasAttribute("srcset");
-        if (!stale) request = null;
-        else if (doc != null) doc.loads().changed(this);
+        if (!stale) {
+            if (request != null && doc != null) doc.loads().moved(this);
+            request = null;
+        } else if (doc != null) {
+            doc.loads().changed(this);
+        }
+    }
+
+    /** 木に入った・木から外れた（{@code doc} の索引から。BX-404）。 */
+    void connectionChanged(HtmlDocument doc) {
+        if (request != null) doc.loads().moved(this);
+    }
+
+    /**
+     * 文書 {@code doc} の中で、要求が使っている画像の名前（無ければ null。BX-404）: 木の中の {@code <img>} は、箱が無くても今の要求の画像を使っている。木の外では、
+     * 結果を待つ間だけ（箱を持つ所へ入れば、箱が数える）。
+     */
+    @Nullable
+    String used(HtmlDocument doc) {
+        if (request == null || request.url.isEmpty() || DocumentLink.find(this) != doc) return null;
+        return !request.settled || isConnected() ? request.url : null;
     }
 
     /** 候補を選び、前と違えば（属性が変わったなら、同じでも）要求する。 */
@@ -105,6 +124,7 @@ final class ImageElement extends HtmlElement implements HTMLImageElement {
     private void ask(ResourceLoads loads, @Nullable ImageRequest next) {
         request = new Request(this, next);
         loads.await(request);
+        loads.moved(this);
     }
 
     // ---- HTMLImageElement

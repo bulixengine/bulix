@@ -23,11 +23,16 @@ import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.font.SystemFonts;
 import io.github.bulixengine.core.text.font.WebFonts;
 import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.dom.node.UserErrors;
+import io.github.bulixengine.host.ErrorReport;
 import io.github.bulixengine.host.ViewFont;
+import org.jetbrains.annotations.Nullable;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 /**
  * ビュー（{@link EngineSurface}）の組み立ての部品（計画書 §2.5 の BX-360）: ビューの値から、書体の目録・画像の読み方・文脈の
@@ -79,26 +84,52 @@ final class ViewSetup {
      * 画像の読み方。拡張が登録したスキームの URL はその口だけが答え（BX-363B）、ほかはビューの差し込みを先に引き、無ければ既定（HTTP を
      * 許すなら取得つき。動画だけを許すなら取得なし〈BX-366C〉。動画の復号はエンジンの口、音はビューの出口）。既定はクラスパス・{@code data:}・基準のディレクトリの下のファイル・HTTP だけを読むので、
      * 登録の無いスキームの URL はどこにも届かない（{@code LocalFiles#hasForeignScheme}）。画素はエンジンの置き場 {@code store} が持つ（BX-396）。
+     * 使い終えた画像の知らせ（{@link ImageSource#unused}）が投げたら、{@code errors} へ報告して続ける（BX-404）。
      */
-    static ImageProvider images(ViewSpec s, ImageStore store, VideoDecoder videoDecoder, ExtensionInstaller.Installed extensions) {
+    static ImageProvider images(ViewSpec s, ImageStore store, VideoDecoder videoDecoder, ExtensionInstaller.Installed extensions, UserErrors errors) {
         boolean videos = s.webImages() || s.videos();
         ImageProvider.Web base = ImageProvider.view(store, s.webImages(), videos, s.localImages(),
                 io.github.bulixengine.core.net.ClasspathResources.of(s.classpathResources()));
-        if (videos) base.videoSource(VideoDecoderBridge.adapt(videoDecoder));
+        if (videos) base.videoSource(VideoDecoderBridge.adapt(videoDecoder)).mediaNames(mediaNames(s.mediaNames(), errors));
         ImageSource view = s.images();
         if (view == null && extensions.images().isEmpty()) return base;
         return new OverrideImages(base, path -> {
-            ImageSource scheme = extensions.imageFor(path);
-            HostImage img = scheme != null ? scheme.load(path) : view != null ? view.load(path) : null;
+            ImageSource source = sourceOf(path, view, extensions);
+            HostImage img = source != null ? source.load(path) : null;
             return switch (img) {
                 case null -> null;
                 case SurfaceImage raw -> new OverrideImages.Raw(raw.width(), raw.height(), raw.argb(), raw.cssWidth(), raw.cssHeight());
                 case EncodedImage e -> new OverrideImages.Encoded(e.data()); // エンジンが復号する（BX-366）
             };
         }, path -> {
-            ImageSource scheme = extensions.imageFor(path);
-            return scheme != null ? scheme.isPending(path) : view != null && view.isPending(path);
+            ImageSource source = sourceOf(path, view, extensions);
+            return source != null && source.isPending(path);
+        }, !hearsUnused(view) && extensions.images().values().stream().noneMatch(ViewSetup::hearsUnused) ? null : path -> {
+            ImageSource source = sourceOf(path, view, extensions);
+            if (source == null) return;
+            try {
+                source.unused(path);
+            } catch (RuntimeException e) {
+                errors.report(ErrorReport.Source.TASK, path, e);
+            }
         });
+    }
+
+    /** 画像 {@code path} に答える口: 拡張が登録したスキームならその口、ほかはビューの差し込み（無ければ null）。 */
+    @Nullable
+    private static ImageSource sourceOf(String path, @Nullable ImageSource view, ExtensionInstaller.Installed extensions) {
+        ImageSource scheme = extensions.imageFor(path);
+        return scheme != null ? scheme : view;
+    }
+
+    /** 口が使い終えた画像の知らせを受けるか（既定のままの、何もしない口しか無いビューでは、使う画像を数えない。BX-404）。 */
+    private static boolean hearsUnused(@Nullable ImageSource s) {
+        if (s == null) return false;
+        try {
+            return s.getClass().getMethod("unused", String.class).getDeclaringClass() != ImageSource.class;
+        } catch (NoSuchMethodException e) {
+            return true;
+        }
     }
 
     /**
@@ -115,6 +146,23 @@ final class ViewSetup {
             for (var l : listeners) l.onLoadFailed(e);
             return null;
         }
+    }
+
+    /**
+     * 頁の {@code <video>}・{@code <audio>} の名前の読み替え（{@code View.Builder#mediaNames}。BX-404）。null を返した名前と、口が投げた名前（1 度報告する）は、
+     * 書かれたまま開く。
+     */
+    static UnaryOperator<String> mediaNames(@Nullable Function<String, String> host, UserErrors errors) {
+        if (host == null) return UnaryOperator.identity();
+        return src -> {
+            String name = null;
+            try {
+                name = host.apply(src);
+            } catch (RuntimeException e) {
+                errors.report(ErrorReport.Source.TASK, src, e);
+            }
+            return name != null ? name : src;
+        };
     }
 
     /** 動画の音の出口を {@code p} の取得つきの読み方へ渡す。 */

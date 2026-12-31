@@ -20,6 +20,7 @@ import io.github.bulixengine.core.paint.OverlayOps;
 import io.github.bulixengine.core.paint.RenderFrame;
 import io.github.bulixengine.core.paint.SceneSource;
 import io.github.bulixengine.core.paint.model.PaintOffsets;
+import io.github.bulixengine.core.paint.resource.AskedImages;
 import io.github.bulixengine.core.paint.resource.ImageProvider;
 import io.github.bulixengine.core.paint.scene.DisplayScene;
 import io.github.bulixengine.core.paint.scene.DrawOps;
@@ -285,6 +286,18 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     public ImageProvider images() { return settings.images; }
 
     /**
+     * 今の文書が使う画像を数え直し、使い終えたものをホストへ知らせる（ホストが知らせを受けないなら何もしない。BX-404）。フレームを確定した後に呼ぶ: 描く側が次に
+     * 読むフレームは、もうその画像を使わない。
+     */
+    public void tellUnusedImages() {
+        AskedImages asked = settings.images.asked();
+        if (asked == null) return;
+        HtmlDocument dom = live.dom();
+        if (settings.uses == null) settings.uses = new ImageUses();
+        settings.uses.settle(live.v3.boxRoot(), dom != null ? dom.loadsIfCreated() : null, asked);
+    }
+
+    /**
      * 画像の取得と復号が済んだ（BX-290・決定 BZ）: 画像の要素と、背景かマスクが画像を引く要素（BX-323B）を台帳の {@link ChangeKind#REPLACED} で
      * 知らせ、箱の木がその要素の固有の大きさを引き直す（スタイルは解き直さない）。取得の済んだ回ごとに 1 度呼ぶ（文書の要素と箱の木を 1 度
      * たどる。フレームごとには呼ばない）。
@@ -484,6 +497,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         } finally {
             pastRestyled += was.v3.restyledNodes();
             pastLaidOut += was.v3.laidOutBoxes();
+            if (settings.uses != null) settings.uses.documentGone();
             live = new LiveDocument(settings, this, null, 0);
             env.clear();
             paintVersion++;
@@ -828,7 +842,9 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         try {
             dropDocument();
         } finally {
+            AskedImages asked = settings.images.asked();
             settings.images = ImageProvider.standard();
+            if (asked != null) asked.end(); // 文書を外した知らせの後に、残りの画像を全て
             settings.state = null;
             scripts = null;
         }

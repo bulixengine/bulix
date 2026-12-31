@@ -69,8 +69,9 @@ public final class SvgSnapshot {
     private final SvgSize.Size size;
     /** 写しの木のマスクの層と {@code <image>} が引く文書の外の画像（URL ごと。引けなかった URL は載せない）。 */
     private final Map<String, Image> images;
-    /** 写しの木のマスクの層か {@code <image>} が文書の外の画像を引くか（画像が届いたら写し直す要素。{@link #referencesImages}）。 */
-    private final boolean external;
+    /** 写しの木のマスクの層と {@code <image>} が引く文書の外の画像の名前（引けなかったものを含む。画像が届いたら写し直す。{@link #referencesImages}）。 */
+    private final String[] external;
+    private static final String[] NO_NAMES = new String[0];
     /** 部分木の外から引いた要素の写し（描き手が id の表に足す）。 */
     private final List<HtmlNode> outside;
     /** 部分木の外を指した id（引けなかったものを含む）。 */
@@ -80,7 +81,7 @@ public final class SvgSnapshot {
     final boolean document;
 
     private SvgSnapshot(HtmlNode root, Map<HtmlNode, Map<String, String>> declared, SvgContext context, SvgContext.Uses uses, long signature,
-                        Map<String, Image> images, boolean external, List<HtmlNode> outside, String[] outsideIds, boolean document) {
+                        Map<String, Image> images, String[] external, List<HtmlNode> outside, String[] outsideIds, boolean document) {
         this.root = root;
         this.declared = declared;
         this.context = context;
@@ -139,14 +140,14 @@ public final class SvgSnapshot {
             if (!liveDeclared.isEmpty()) remap(t, c, liveDeclared, declared);
             copies.add(c);
         }
-        return new SvgSnapshot(copy, declared.isEmpty() ? Map.of() : Collections.unmodifiableMap(declared), from, uses, signature, found, !urls.isEmpty(),
+        return new SvgSnapshot(copy, declared.isEmpty() ? Map.of() : Collections.unmodifiableMap(declared), from, uses, signature, found, urls.isEmpty() ? NO_NAMES : urls.toArray(String[]::new),
                 List.copyOf(copies), outside.ids().toArray(String[]::new), false);
     }
 
     /** 画像の SVG の木 {@code root}（文書に属さない。写さない）と、その SVG 自身の {@code <style>} の規則。画像の文書は外の資源を引かない。 */
     static SvgSnapshot ofImage(HtmlNode root, StyleSheet sheet) {
         Map<HtmlNode, Map<String, String>> declared = SvgCascade.of(root, sheet);
-        return new SvgSnapshot(root, declared, null, new SvgContext.Uses(), signatureOf(root, declared), Map.of(), false, List.of(), new String[0], true);
+        return new SvgSnapshot(root, declared, null, new SvgContext.Uses(), signatureOf(root, declared), Map.of(), NO_NAMES, List.of(), NO_NAMES, true);
     }
 
     /** 木が文書の値を使わないときの値（誰も読まない）。 */
@@ -270,7 +271,12 @@ public final class SvgSnapshot {
 
     /** マスクの層か {@code <image>} が文書の外の画像を引くか（画像が届いたら箱の組み立てが写し直す。{@code V3Frame#imageLayerElements}）。 */
     public boolean referencesImages() {
-        return external;
+        return external.length > 0;
+    }
+
+    /** マスクの層と {@code <image>} が引く文書の外の画像の名前を {@code out} へ渡す（まだ引けていないものも。BX-404）。 */
+    public void imageNames(java.util.function.Consumer<String> out) {
+        for (String name : external) out.accept(name);
     }
 
     /** 部分木の外を指した id（引けなかったものを含む。無ければ空）。箱の組み立てが参照の表へ載せる（引いた要素が変われば写し直す）。 */

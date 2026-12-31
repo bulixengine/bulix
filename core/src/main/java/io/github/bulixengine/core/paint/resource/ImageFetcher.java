@@ -53,9 +53,9 @@ public final class ImageFetcher {
         final String src;
         /** 使っている中身（替わった中身を読んでいる間は前のもの。まだ・画像でないなら null）。 */
         volatile SharedImage content;
-        /** {@link #content} を読んだ出所（ホストの配列。{@code src} から読むものは {@link #SELF}）。 */
+        /** {@link #content} を読んだ出所（ホストの配列〔{@link SharedImage.HostArray}〕。{@code src} から読むものは {@link #SELF}）。 */
         volatile Object loaded;
-        /** 画素の無い結果に終わった出所（読めない・無い・SVG。同じ出所は読み直さない）。 */
+        /** 画素の無い結果に終わった出所（読めない・無い・SVG。同じ出所は読み直さない。形は {@link #loaded} と同じ）。 */
         volatile Object blank;
         /** 読んでいる出所（この実体の同期の中で書く）。 */
         volatile Object pending;
@@ -89,6 +89,15 @@ public final class ImageFetcher {
 
     /** {@code src} そのものが出所の印。 */
     private static final Object SELF = new Object();
+
+    /** 出所 {@code from} を覚える形（ホストの配列は弱く持つ）と、覚えた {@code mark} がその出所か。 */
+    private static Object mark(Object from) {
+        return from == SELF ? SELF : new SharedImage.HostArray(from);
+    }
+
+    private static boolean marks(Object mark, Object from) {
+        return mark == from || mark instanceof SharedImage.HostArray a && a.is(from);
+    }
 
     private final ImageStore store;
     private final boolean ownsStore;
@@ -290,7 +299,7 @@ public final class ImageFetcher {
         Entry e = hostedEntry(src, draw);
         if (stale(e, argb)) {
             start(e, argb, store.executor(), false, () -> {
-                if (SharedImage.shows(e.content, argb, width, height)) e.loaded = argb; // 新しい配列でも画素は同じ: 写し直さず、描き直しも頼まない
+                if (SharedImage.shows(e.content, argb, width, height)) e.loaded = mark(argb); // 新しい配列でも画素は同じ: 写し直さず、描き直しも頼まない
                 else hold(e, argb, SharedImage.key(argb, width), c -> c.premultiply(argb, width, height), null, e.size);
             });
         }
@@ -368,7 +377,7 @@ public final class ImageFetcher {
 
     /** 画像 {@code e} を出所 {@code from} から読む要るか（まだ読んでいない・替わった・画素を手放した）。 */
     private static boolean stale(Entry e, Object from) {
-        return e.pending == null && e.blank != from && (e.loaded != from || e.decoded() == null);
+        return e.pending == null && !marks(e.blank, from) && (!marks(e.loaded, from) || e.decoded() == null);
     }
 
     private interface Work {
@@ -459,12 +468,12 @@ public final class ImageFetcher {
                     if (was == c) was = null;
                     e.content = null;
                     e.loaded = null;
-                    e.blank = from;
+                    e.blank = mark(from);
                     e.size = head;
                     store.release(c, e);
                 } else {
                     e.content = c;
-                    e.loaded = from;
+                    e.loaded = mark(from);
                     e.blank = null;
                     if (from == SELF) e.size = ImageProvider.withOrientation(new int[]{d.image().pixmap().width(), d.image().pixmap().height()}, d.image().orientation());
                 }
@@ -480,7 +489,7 @@ public final class ImageFetcher {
             was = e.content;
             e.content = null;
             e.loaded = null;
-            e.blank = from;
+            e.blank = mark(from);
             e.text = text;
             if (size != null) e.size = size;
         }

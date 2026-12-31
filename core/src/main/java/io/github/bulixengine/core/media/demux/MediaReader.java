@@ -49,6 +49,12 @@ public final class MediaReader {
         return length;
     }
 
+    /** 全体の長さを、入力が数えられるなら数えて返す（{@link ByteSource#measure}）。 */
+    public long measure() throws IOException {
+        if (length == ByteSource.UNKNOWN) length = source.measure();
+        return length;
+    }
+
     /** {@code pos} に 1 バイト以上あるか。 */
     public boolean has(long pos) throws IOException {
         if (pos < 0) return false;

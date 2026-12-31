@@ -7,6 +7,7 @@ import io.github.bulixengine.core.raster.ImageContent;
 import io.github.bulixengine.core.raster.ImageDecoder;
 import io.github.bulixengine.core.raster.Pixmap;
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.nio.ByteBuffer;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -50,10 +51,41 @@ final class SharedImage implements ImageContent {
     private record FileKey(long a, long b, long c, long d, int length, ImageDecoder decoder) {}
 
     /**
-     * ホストの画素の鍵。配列は参照の同一性で比べる（record の等しさ）。高さは、配列の長さが必ず幅 × 高さなので（{@code SurfaceImage} が照合する）
+     * ホストの画素の鍵。配列は参照の同一性で比べる（{@link HostArray}）。高さは、配列の長さが必ず幅 × 高さなので（{@code SurfaceImage} が照合する）
      * 持たない（BX-399E）。
      */
-    private record PixelsKey(int[] argb, int width) {}
+    private record PixelsKey(HostArray argb, int width) {}
+
+    /**
+     * ホストの配列の参照。写し終えた配列をエンジンは読まないので、弱く持つ: ホストが使い終えて手放した配列を、エンジンが覚え続けない（BX-404）。回収された
+     * 配列の参照は、自分とだけ等しい。
+     */
+    static final class HostArray {
+        private final WeakReference<Object> array;
+        private final int hash;
+
+        HostArray(Object array) {
+            this.array = new WeakReference<>(array);
+            this.hash = System.identityHashCode(array);
+        }
+
+        /** {@code o} がこの配列そのものか。 */
+        boolean is(Object o) {
+            return array.refersTo(o);
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            Object mine = o instanceof HostArray ? array.get() : null;
+            return mine != null && ((HostArray) o).is(mine);
+        }
+
+        @Override
+        public int hashCode() {
+            return hash;
+        }
+    }
 
     final Object key;
     /** 使っているもの（{@link ImageStore} の同期の中で書く）。 */
@@ -101,7 +133,7 @@ final class SharedImage implements ImageContent {
 
     /** ホストの復号済みの画素（幅 {@code width}）の鍵。 */
     static Object key(int[] argb, int width) {
-        return new PixelsKey(argb, width);
+        return new PixelsKey(new HostArray(argb), width);
     }
 
     /**
