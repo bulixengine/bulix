@@ -1,3 +1,9 @@
+# 記録 00: MOD 時代のリファクタリング計画（旧 `REFACTORING_PLAN.md` の全文。2026-11-27）
+
+> 読み物で、指示ではない。今の計画は [再設計計画](../ENGINE_REARCHITECTURE_PLAN.md)。
+
+---
+
 # EnderFrameLib リファクタリング計画
 
 ## この文書について
@@ -7,7 +13,7 @@ EnderFrameLib は NeoForge 1.21.1 向けに、HTML トークナイズ → DOM �
 パイプラインを自前実装したゲーム内 UI フレームワーク。
 
 この文書は**これから何をどの順でやるか**と、その**現在地**を書く。
-旧計画（第 1 期〜第 4 期・フェーズ 1〜7 / F0〜F5 / W0〜W12）はここで閉じ、
+旧計画（第 1 期〜第 4 期・フェーズ 1〜7 / BX-001〜BX-005・BX-013 / BX-006〜BX-012・BX-014・BX-413〜BX-417）はここで閉じ、
 同じ領域の先行 MOD である **ApricityUI**（外部リファレンス）との比較から 1 から練り直した。
 旧計画の各フェーズで何をしたかは git の履歴に残っている。この文書では「出発点」として要約するだけにする。
 
@@ -22,35 +28,35 @@ EnderFrameLib は NeoForge 1.21.1 向けに、HTML トークナイズ → DOM �
 
 ## 現在地（2026-10-26 時点）
 
-`./gradlew test` は 1,229 件（2026-10-26 の R9 実装後。Phase 4 実装後は 973 件、Phase 3b 完了後は 1,036 件、Phase 3a 実装後は 897 件。`PerformanceBenchmarkTest` / `StateMemoryBenchmarkTest` は通常 `test` では決定論的スモーク検証のみとし、厳密な実時間・メモリ閾値判定は単独 JVM の `./gradlew benchmark` に分離）、`runGameTestServer` は 5 件通過。忠実度コーパス 138 ケース（台帳 19 行）、WPT 採用 38 ケース（台帳 0 行）。
-直近コミット（`511672e`）以降の作業ツリーに、H1・R4〜R7・Surface 描画の実装と本文書群の整理が載っている。
-2026-10-25 にコードベース全体の技術監査を実施し、既存の残課題（R2〜R10・旧 W12）と監査で新たに判明した課題（テスト・計測の空白、ライフサイクル・入力コールバック競合、DOM 属性の直接書き換え、スタイル/描画/フォントのメモリ・GC ボトルネック、メディア取得のセキュリティ）を統合して、**テスト・計測・番人ラチェットを最優先（Phase 0）**に課題全体を再設定した。
+`./gradlew test` は 1,229 件（2026-10-26 の BX-024 実装後。Phase 4 実装後は 973 件、Phase 3b 完了後は 1,036 件、Phase 3a 実装後は 897 件。`PerformanceBenchmarkTest` / `StateMemoryBenchmarkTest` は通常 `test` では決定論的スモーク検証のみとし、厳密な実時間・メモリ閾値判定は単独 JVM の `./gradlew benchmark` に分離）、`runGameTestServer` は 5 件通過。忠実度コーパス 138 ケース（台帳 19 行）、WPT 採用 38 ケース（台帳 0 行）。
+直近コミット（`511672e`）以降の作業ツリーに、BX-027・BX-019〜BX-022・Surface 描画の実装と本文書群の整理が載っている。
+2026-10-25 にコードベース全体の技術監査を実施し、既存の残課題（BX-017〜BX-025・旧 BX-417）と監査で新たに判明した課題（テスト・計測の空白、ライフサイクル・入力コールバック競合、DOM 属性の直接書き換え、スタイル/描画/フォントのメモリ・GC ボトルネック、メディア取得のセキュリティ）を統合して、**テスト・計測・番人ラチェットを最優先（Phase 0）**に課題全体を再設定した。
 
 | フェーズ | 内容 | 状態 |
 |---|---|---|
-| **R0+**（最優先） | **テスト・計測・番人ラチェットの拡充**（差分ベンチ・M1/DOM/R6 ラチェット・不具合再現テスト先行） | **完了（2026-10-25、Phase 0）。Phase 1 の無効化テスト 6 件が完了条件** |
-| R0 | 測定の拡張（計算値・DOM の振る舞い・ディスプレイリスト・性能） | 完了（差分・マイクロ操作計測は R0+ で拡張） |
-| R1 | ライブ DOM | 完了（残: バインディング・入力同期での `attrs.put` 直書き撤去 → T8） |
-| R2 | イベントとフォーム | ほぼ完了（残: IME の composition。実機での観測は H の残と一緒に 2026-10-24 に済） |
-| R3 | ハイブリッド実行モデルと宣言的バインディングの載せ替え | ほぼ完了（実機・`WebScreenGameTest` での観測は 2026-10-24 に済。残: 互換 `WebSession` の開き直し無しライブ反映確認・再同期時の節状態引き継ぎ） |
-| T0〜T7 | 構造整理（セッション集約・入力一本化・M1〜M8 ラチェット） | 完了（[ARCHITECTURE.md](ARCHITECTURE.md) §7） |
-| **T8** | **監査指摘のライフサイクル・入力コールバック・サーバー状態・セキュリティ修正** | **R0+ 直後に着手（Phase 1）** |
-| H0〜H4 | Headless State（サーバーは状態だけ、テンプレートはクライアント） | 完了（番号化・Surface 連携・実機での観測も 2026-10-24〜25 に済。Surface 既知不具合は Phase 1/3 へ統合） |
-| R4 | CSS の構文・カスケード・値の現代化 | ほぼ完了（残: 字形を測った `ch` / `ex`、無効化セットの接続は R5、台帳の `::marker` 8 行） |
-| R5 | インクリメンタル・パイプラインと CSSOM | ほぼ完了（差分レイアウトと近道、`InvalidationSets` 接続、`ComputedStyle` の遅延確保、再レイアウト境界と `contain`、配置の使い回し、描画だけの変化の近道、`StyleAnimator`（再スタイルで動かすトランジション・`@keyframes`）、CSSOM View は 2026-10-25 に完了。残: 台帳 R5 のスクロールバー 10 行（設計判断待ち）、`@starting-style`・`transition-behavior`） |
-| R6 | 描画の合成化と型付きディスプレイリスト | 完了（SDF の角丸・楕円の角・角丸に沿う破線・線形/放射/円錐グラデーション・角丸クリップ・ガウス影、型付き `RenderHints`、transform の宣言順合成、FBO レイヤー合成（グループ `opacity`・`filter`・`backdrop-filter`・`mix-blend-mode`・`isolation`・`clip-path`・`mask`・回転角丸クリップ）、VRAM 予算 `VramBudget`、旧 W12 のスクロール・シザー・世界内面の描画順と文字行部分クリップまで 2026-10-26 に完了） |
-| R7 | テキストと国際化 | ほぼ完了（システムの書体、アトラスの 1 サイズ 1 置き場化と破棄、`@font-face` の統合、`ch` / `ex`、UAX #14、`direction`、UAX #9 の並べ替え、Selection / Range は 2026-10-26 に完了。残: 合字・`line-height: normal` の代替書体の指標・`writing-mode`・`contenteditable` と IME・描画の選択と Selection API のつなぎ） |
-| R8 | 置換要素（SVG・Canvas 2D） | ほぼ完了（2026-10-26。ソフトウェア Canvas 2D・インライン SVG・画像としての SVG・`srcset` / `image-set()`・`object-fit` / `object-position`。残: SVG の `mask` / `filter` / `marker` / `pattern` / `tspan`、WPT `html/canvas/` の採用ケース、canvas / SVG のテキストの書体） |
-| R9 | レイアウトとパーサの残り | 一部完了（2026-10-26。Phase 5 の 2 段目。表の台帳 4 行の解消・`%` 列幅・`visibility: collapse`・multicol・grid の `auto-fit` の畳みと `grid-template` / `grid`・adoption agency とコメントの端・`<ol reversed>`・`list-style-image`・`@counter-style`・高さの内容サイズのキーワード・`<template>` の不活性な `content`。残: subgrid・baseline・flex の残り・ブロックを含むインラインの分割・外来要素の名前空間・枠線の `border-style` の優先順位と行・列の枠線） |
-| R10 | 開発者ツール | 一部（F12 の簡易インスペクタ・F5 の再読み込み・devkit。DOM ツリー・CDP・F5スマートリロード強化は Phase 5。ファイル監視は行わない） |
+| **BX-015+**（最優先） | **テスト・計測・番人ラチェットの拡充**（差分ベンチ・M1/DOM/R6 ラチェット・不具合再現テスト先行） | **完了（2026-10-25、Phase 0）。Phase 1 の無効化テスト 6 件が完了条件** |
+| BX-015 | 測定の拡張（計算値・DOM の振る舞い・ディスプレイリスト・性能） | 完了（差分・マイクロ操作計測は BX-015+ で拡張） |
+| BX-016 | ライブ DOM | 完了（残: バインディング・入力同期での `attrs.put` 直書き撤去 → BX-028） |
+| BX-017 | イベントとフォーム | ほぼ完了（残: IME の composition。実機での観測は H の残と一緒に 2026-10-24 に済） |
+| BX-018 | ハイブリッド実行モデルと宣言的バインディングの載せ替え | ほぼ完了（実機・`WebScreenGameTest` での観測は 2026-10-24 に済。残: 互換 `WebSession` の開き直し無しライブ反映確認・再同期時の節状態引き継ぎ） |
+| BX-026 | 構造整理（セッション集約・入力一本化・M1〜M8 ラチェット） | 完了（[ARCHITECTURE.md](ARCHITECTURE.md) §7） |
+| **BX-028** | **監査指摘のライフサイクル・入力コールバック・サーバー状態・セキュリティ修正** | **BX-015+ 直後に着手（Phase 1）** |
+| BX-027 | Headless State（サーバーは状態だけ、テンプレートはクライアント） | 完了（番号化・Surface 連携・実機での観測も 2026-10-24〜25 に済。Surface 既知不具合は Phase 1/3 へ統合） |
+| BX-019 | CSS の構文・カスケード・値の現代化 | ほぼ完了（残: 字形を測った `ch` / `ex`、無効化セットの接続は BX-020、台帳の `::marker` 8 行） |
+| BX-020 | インクリメンタル・パイプラインと CSSOM | ほぼ完了（差分レイアウトと近道、`InvalidationSets` 接続、`ComputedStyle` の遅延確保、再レイアウト境界と `contain`、配置の使い回し、描画だけの変化の近道、`StyleAnimator`（再スタイルで動かすトランジション・`@keyframes`）、CSSOM View は 2026-10-25 に完了。残: 台帳 BX-020 のスクロールバー 10 行（設計判断待ち）、`@starting-style`・`transition-behavior`） |
+| BX-021 | 描画の合成化と型付きディスプレイリスト | 完了（SDF の角丸・楕円の角・角丸に沿う破線・線形/放射/円錐グラデーション・角丸クリップ・ガウス影、型付き `RenderHints`、transform の宣言順合成、FBO レイヤー合成（グループ `opacity`・`filter`・`backdrop-filter`・`mix-blend-mode`・`isolation`・`clip-path`・`mask`・回転角丸クリップ）、VRAM 予算 `VramBudget`、旧 BX-417 のスクロール・シザー・世界内面の描画順と文字行部分クリップまで 2026-10-26 に完了） |
+| BX-022 | テキストと国際化 | ほぼ完了（システムの書体、アトラスの 1 サイズ 1 置き場化と破棄、`@font-face` の統合、`ch` / `ex`、UAX #14、`direction`、UAX #9 の並べ替え、Selection / Range は 2026-10-26 に完了。残: 合字・`line-height: normal` の代替書体の指標・`writing-mode`・`contenteditable` と IME・描画の選択と Selection API のつなぎ） |
+| BX-023 | 置換要素（SVG・Canvas 2D） | ほぼ完了（2026-10-26。ソフトウェア Canvas 2D・インライン SVG・画像としての SVG・`srcset` / `image-set()`・`object-fit` / `object-position`。残: SVG の `mask` / `filter` / `marker` / `pattern` / `tspan`、WPT `html/canvas/` の採用ケース、canvas / SVG のテキストの書体） |
+| BX-024 | レイアウトとパーサの残り | 一部完了（2026-10-26。Phase 5 の 2 段目。表の台帳 4 行の解消・`%` 列幅・`visibility: collapse`・multicol・grid の `auto-fit` の畳みと `grid-template` / `grid`・adoption agency とコメントの端・`<ol reversed>`・`list-style-image`・`@counter-style`・高さの内容サイズのキーワード・`<template>` の不活性な `content`。残: subgrid・baseline・flex の残り・ブロックを含むインラインの分割・外来要素の名前空間・枠線の `border-style` の優先順位と行・列の枠線） |
+| BX-025 | 開発者ツール | 一部（F12 の簡易インスペクタ・F5 の再読み込み・devkit。DOM ツリー・CDP・F5スマートリロード強化は Phase 5。ファイル監視は行わない） |
 
 ---
 
 ## 課題全体の再設定と優先実行計画（2026-10-25 監査統合・テスト最優先）
 
-2026-10-25 の監査で判明した課題を既存の R2〜R10・T0〜T7・H0〜H4 と統合し、以下の **Phase 0（テスト系最優先）〜 Phase 5** の順序で進める。
+2026-10-25 の監査で判明した課題を既存の BX-017〜BX-025・BX-026・BX-027 と統合し、以下の **Phase 0（テスト系最優先）〜 Phase 5** の順序で進める。
 
-### Phase 0（最優先）: テスト・計測・番人ラチェットの拡充（R0+ / T-Guard）— 完了（2026-10-25）
+### Phase 0（最優先）: テスト・計測・番人ラチェットの拡充（BX-015+ / T-Guard）— 完了（2026-10-25）
 
 **結果**: `./gradlew test` は 820 件（失敗 0・無効 6）、`runGameTestServer` は 5 件すべて通過。実装した内容は次のとおり。
 
@@ -58,12 +64,12 @@ EnderFrameLib は NeoForge 1.21.1 向けに、HTML トークナイズ → DOM �
 - **インクリメンタル計測（`PerformanceBenchmarkTest`、基準値 `incremental-baseline.txt`）**: 1 行ホバー 0.32ms（Phase 2 の目標 `< 1.0ms` は計測上すでに満たす）、無関係な class トグル 0.15ms、子孫セレクタに効く class トグル 16.2ms、1 行追加（差分レイアウト）6.6ms、スクロール 1 段の `repositionLayout` 0.31ms。重いのは子孫セレクタと挿入で、Phase 2 の対象。
 - **`showcase.html` の Restyle 増加の原因**: 処理系の退行ではなく、`f34cc9b`（2026-10-24）で文書自体が拡張されたため（要素 99 → 163、ディスプレイリストのゴールデン 556 → 714 行）。`baseline.txt` と `BENCHMARK.md` に記録。
 - **失敗再現テスト（Phase 1 の完了条件。直したら `@Disabled` を外す）**:
-  1. `ClientActionRoutingTest.testConcurrentDelegatesKeepOwnCallbacks`（複数画面のコールバック上書き → T8 の 1）
-  2. `ReactiveStateStoreTest.testApplyI18nAttributesFiresMutationObserver`（→ T8 の 2）
-  3. `ReactiveStateStoreTest.testApplyLocalVariablesFiresMutationObserver`（→ T8 の 2）
-  4. `ReactiveStateStoreTest.testInputValueSyncFiresMutationObserver`（→ T8 の 2）
-  5. `WebMediaManagerRedirectTest.redirectFollowingIsAlwaysInspected`（2 本目の接続が自動追従のまま・307/308 未対応・相対 `Location` は常に遮断 → T8 の 4）
-  6. `WebMediaManagerRedirectTest.uniqueLocalIpv6IsRejected`（`isUrlSafe` が IPv6 ユニークローカル `fc00::/7` を素通りする → T8 の 4）
+  1. `ClientActionRoutingTest.testConcurrentDelegatesKeepOwnCallbacks`（複数画面のコールバック上書き → BX-028 の 1）
+  2. `ReactiveStateStoreTest.testApplyI18nAttributesFiresMutationObserver`（→ BX-028 の 2）
+  3. `ReactiveStateStoreTest.testApplyLocalVariablesFiresMutationObserver`（→ BX-028 の 2）
+  4. `ReactiveStateStoreTest.testInputValueSyncFiresMutationObserver`（→ BX-028 の 2）
+  5. `WebMediaManagerRedirectTest.redirectFollowingIsAlwaysInspected`（2 本目の接続が自動追従のまま・307/308 未対応・相対 `Location` は常に遮断 → BX-028 の 4）
+  6. `WebMediaManagerRedirectTest.uniqueLocalIpv6IsRejected`（`isUrlSafe` が IPv6 ユニークローカル `fc00::/7` を素通りする → BX-028 の 4）
 - 有効なまま通る SSRF テスト: ループバック・プライベート・リンクローカル・IPv4 の別表記（10 進・16 進・8 進整数・省略形）・IPv4 射影 IPv6・非 http スキーム・許可ドメインの回り込み。
 - 実機仕様書との結びつけ: [TEST_SPEC_SURFACE.md](mod/TEST_SPEC_SURFACE.md) §3 の C-1（共有セッションのサイズ競合）と B-1 / B-2（一人称のはみ出し）は Phase 1 の 5 番、[TEST_SPEC_BLOCKS_ITEMS.md](mod/TEST_SPEC_BLOCKS_ITEMS.md) §3 の A〜C 表と [TEST_SPEC_MEDIA.md](mod/TEST_SPEC_MEDIA.md) の実機手順は、Phase 1 完了時の再実施項目とする。
 
@@ -78,11 +84,11 @@ EnderFrameLib は NeoForge 1.21.1 向けに、HTML トークナイズ → DOM �
      - `EnderFrameCommands` のようなコマンド定義クラス内にサーバー状態のマップ（`ACTIVE_HOLOGRAMS` 等）を直接持つことを禁止し、`server/` の状態管理クラスへの分離を強制する。
    - **DOM 属性の直接書き換え禁止ラチェット（新規）**:
      - `core/dom/node/` およびパーサの初期構築以外で `.attrs.put(` / `.attrs.remove(` を直接呼ぶことを禁止し、必ず `setAttribute` / `removeAttribute`（`MutationObserver` と無効化フックを通る経路）を使わせる。
-   - **R6 向けラチェット（新規）**:
-     - `RenderKeys` の参照箇所数を上限ラチェットとして固定し、Phase 3（R6）で 0 にするまで増加を禁止する。
+   - **BX-021 向けラチェット（新規）**:
+     - `RenderKeys` の参照箇所数を上限ラチェットとして固定し、Phase 3（BX-021）で 0 にするまで増加を禁止する。
      - `DisplayListBuilder` 内の正規表現（`Pattern.compile`）の数を上限ラチェットとして固定する。
 3. **`PerformanceBenchmarkTest` のインクリメンタル・マイクロ操作計測の追加**
-   - 現行の `PerformanceBenchmarkTest` は毎回新しい `InteractionState`（全要素 dirty）を作って全文書の再スタイルを測り、スクロールも `runLayoutPasses` を呼んでいるため、R5 の目標である「1 箇所の変更で全文書を回さない」効果が見えない。以下の計測を追加し基準値化する:
+   - 現行の `PerformanceBenchmarkTest` は毎回新しい `InteractionState`（全要素 dirty）を作って全文書の再スタイルを測り、スクロールも `runLayoutPasses` を呼んでいるため、BX-020 の目標である「1 箇所の変更で全文書を回さない」効果が見えない。以下の計測を追加し基準値化する:
      - **単一要素の `:hover` 切替時の再スタイル時間**（500 項目リストの 1 行ホバー。Phase 2 での目標 `< 1.0 ms`）
      - **単一要素の class トグル時の再スタイル時間**（無関係な class と子孫セレクタに効く class の比較）
      - **リスト 1 行追加（DOM 1 ノード挿入）時の差分更新時間**
@@ -93,37 +99,37 @@ EnderFrameLib は NeoForge 1.21.1 向けに、HTML トークナイズ → DOM �
    - **宣言的バインディング・入力同期の `MutationObserver` 発火テスト**（`ReactiveStateStoreTest` / `WptDomBehaviorTest` 拡張）: `Bindings.applyI18nAttributes`・`Bindings.applyLocalVariables`・フォーム入力の DOM 同期が `MutationObserver(attributes)` と再スタイル無効化を発火させることを確かめる。
    - **`WebMediaManager` のリダイレクト・SSRF 防御テスト**: 301 / 302 / 303 / 307 / 308 の多段リダイレクト、相対 `Location`、およびリダイレクト先がループバック・プライベート IP を指すケースを遮断できることを確かめる。
 
-### Phase 1: ライフサイクル・入力経路・セキュリティ・Surface 修正（T8 + R2/R3 残課題）
+### Phase 1: ライフサイクル・入力経路・セキュリティ・Surface 修正（BX-028 + BX-017/BX-018 残課題）
 
 **進捗（2026-10-25）**: 項目 1〜5 すべて完了。
 `./gradlew test` は 820 件・失敗 0・無効 0、`runGameTestServer` は 5 件通過。Phase 0 の無効化テスト 6 件はすべて有効化して通る。
 - 1: 画面のコールバックは `sessionId` 引きの登録簿（`ClientScreenInteractionManager`）に移し、static の単一フィールドを廃止（ラチェット 1 → 0）。全体向けの `setClientEventCallback` は追加式・`remove` で外す。
 - 2: `Bindings`・`SessionInput`・`EnderScreenDelegate`・`TextareaEditor`・`WebHudRenderer`・`StandardDefaultActions` の属性書き込みを `setAttribute` / `removeAttribute` に統一（ラチェット 22 → 0）。
 - 3: ホログラム状態を `server/HologramRegistry` へ切り出し（ラチェット 1 → 0。M9 は +1 で 209）。
-- 5（R3 残・Surface）:
+- 5（BX-018 残・Surface）:
   - 再同期（`adoptServerTree`）で木を作り直しても、同じ id の要素のスクロール位置・フォーカス・ホバーを `NodeStateSnapshot` で引き継ぐ（`ServerOwnershipAndForwardingTest`）。
   - 互換 `WebSession` の変異が開き直さずに反映されることは `ServerClientLayoutParityTest`（サーバー変異をクライアントへ適用して描画を比較）が固定している。
   - C-1: 世界内の面（ブロック・ホログラム・アイテム）はセッションを読み込んだ解像度を縦横比を保って収めるだけで、面側からセッションを作り直さない。この設計のまま、縦横比の異なる 4 面で共有しても解像度が変わらないことを `SharedSessionSurfaceFitTest` で固定した。残る競合は GUI 画面が同じ `sessionId` を `requestResize` する場合だけで、これは 1 つの DOM が 1 つのレイアウトを持つ設計上の仕様（面ごとのレイアウト分離は持たない）。
   - B-1/B-2: `surface_test_item.json` の一人称 `display` を調整し、実機（`runClient`・PrintWindow）で右手・左手とも視界に収まり正立することを確認。
 - 4: `WebMediaManager` は `openCheckedConnection`（301/302/303/307/308・最大 5 ホップ・相対 `Location` の解決・各ホップで `isUrlSafe`）に統一。IPv6 ユニークローカル・マルチキャストを遮断。`yt-dlp` は利用者が置いた実行ファイルのみを使い、ダウンロードと `-U` を廃止（README・NOTICE・CONTRIBUTING を更新）。
 
-Phase 0 で追加したテストとラチェットを通す形で、状態管理のバグ・セキュリティ懸念・R2/R3/Surface の残課題を片付ける。
+Phase 0 で追加したテストとラチェットを通す形で、状態管理のバグ・セキュリティ懸念・BX-017/R3/Surface の残課題を片付ける。
 
-1. **イベントコールバックのセッション単位化（T8）**
+1. **イベントコールバックのセッション単位化（BX-028）**
    - `EnderScreenDelegate` コンストラクタが `ClientScreenInteractionManager.setClientEventCallback` でグローバルな static フィールドを上書きしている構造を廃止し、`SessionContext`（または `sessionId` ごとの登録簿）に持たせる。
-2. **DOM 属性変更の正規化（T8 / R1 補完）**
+2. **DOM 属性変更の正規化（BX-028 / BX-016 補完）**
    - `Bindings.applyI18nAttributes`・`Bindings.applyLocalVariables` および `EnderScreenDelegate.syncInputValueToDomNodes` の `vNode.attrs.put(...)` 直書きをやめ、DOM API（または無効化フックと `MutationObserver` を通す内部メソッド）に統一する。
-3. **コマンドクラスからのサーバー状態の分離（T8）**
+3. **コマンドクラスからのサーバー状態の分離（BX-028）**
    - 1,899 行に肥大化した `EnderFrameCommands` から `ACTIVE_HOLOGRAMS` とホログラム管理ロジックを `server/` の管理クラスへ切り出す。
-4. **`WebMediaManager` のネットワーク・外部プロセス安全化（T8）**
+4. **`WebMediaManager` のネットワーク・外部プロセス安全化（BX-028）**
    - リダイレクト処理を 301 / 302 / 303 / 307 / 308 対応・最大 5 ホップ・`URI.resolve` による相対 URL 解決に改め、各ホップで `isUrlSafe` を検査する。
    - 外部バイナリ `yt-dlp` の無検証ダウンロードと毎回の自己更新（`yt-dlp -U`）を廃止し、設定による明示的な有効化と SHA-256 検証（または事前導入バイナリの参照のみ）に限定する。
-5. **R3 残課題と Surface 既知不具合（[TEST_SPEC_SURFACE.md](mod/TEST_SPEC_SURFACE.md) §3）の解消**
+5. **BX-018 残課題と Surface 既知不具合（[TEST_SPEC_SURFACE.md](mod/TEST_SPEC_SURFACE.md) §3）の解消**
    - 互換モード `WebSession` の変異が画面を開き直さなくてもライブ反映される経路の確認と、フル再同期フォールバック時の節状態（スクロール・フォーカス・選択範囲）の引き継ぎ。
    - **C-1（共有セッションのサイズ競合）**: 同じ `sessionId` をアスペクト比の異なるブロック面・ホログラム・手持ちアイテムで共有した際、後から描画した面のサイズで先方のレイアウトが潰れないよう、論理ビューポートまたは面ごとのレイアウトキャッシュを分離する。
    - **B-1 / B-2（一人称視点のアイテム Surface のはみ出し）**: `surface_test_item.json` の `firstperson_righthand` / `lefthand` の display transform 調整とクリッピングの確認。
 
-### Phase 2: インクリメンタル・パイプライン完遂とスタイル省メモリ化（R5 + R4 残課題）
+### Phase 2: インクリメンタル・パイプライン完遂とスタイル省メモリ化（BX-020 + BX-019 残課題）
 
 **進捗（2026-10-25）**: 項目 1〜3 を実装（台帳の 18 行を除く）。
 `./gradlew test` は 866 件・失敗 0（`PerformanceBenchmarkTest` だけは全体実行の CPU 競合で落ちることがあり、単独実行では通る。HEAD でも同じ）、`runGameTestServer` は 5 件通過。
@@ -146,24 +152,24 @@ Phase 0 で追加したテストとラチェットを通す形で、状態管理
 - 検証（追加分）: `IncrementalLayoutFuzzTest`（ブロック・flex・grid・float・絶対・相対・sticky・スクロールコンテナ・`contain`・`content-visibility`・表・インラインを混ぜた文書に、class・テキスト・style・挿入・削除・スクロールの乱数列 150 系列 × 2 経路 × 2 設定を当て、毎回作り直したディスプレイリストと一致）、`RelayoutBoundaryTest`（境界の外の 200 段落を測り直さず置き直しも飛ばすことを回数で、結果は作り直しと一致で確認）、`StyleAnimatorTest`（補間・指定の読み取り・進行度・各時刻の描画が同じ値を静的に書いた文書と一致・描画だけの補間が再レイアウトを要求しないこと）、`StyleAnimatorFuzzTest`（境界の中の要素や無限の `@keyframes` を含む文書に、class の付け外しと時刻の進みの乱数列 40 系列を当て、各フレームが作り直しと一致）、`SessionAnimationFlowTest`（`flushInvalidation` を通した実時間の進み方と終了）。
 - 計測（`incremental-baseline.txt`。この機械では単独実行でも 3 割ほど揺れる）: hover 1 行 0.3〜0.5ms（目標 `< 1.0ms` を満たす）、無関係な class 0.2ms、子孫セレクタに効く class 17〜31ms（500 行が実際に変わる仕事）、**1 行追加 6.3ms → 3.2〜4.4ms**（`RelayoutBoundaryTest.insertingARowSkipsLayoutOfTheRowsBeforeIt` は 300 行のリストの途中への挿入で、挿入位置より前の 250 行の layout を飛ばすことを回数で固定。後ろの行は位置がずれるので置き直す。`< 1.0ms` には届かない）、スクロール 1 段 0.3〜0.8ms。
 - 残り（判断待ち）:
-  - 台帳 R5 のスクロールバー 10 行（`flex-column-overflow` / `overflow-size`）: ブラウザ（Windows の Chrome）は `overflow: auto | scroll` の箱に 15px の古典的なスクロールバーの溝を確保して `clientWidth` と子の `%` 幅を縮めるが、エンジンのスクロールバーは中身に重ねる 4px の細いバーで、溝を取らない。揃えると既存の画面（`ua.css` の `textarea` / `select`、`config-form.css`、`linux_desktop.html` など）のレイアウトとスクロールバーの見た目・ヒットテストが全て変わるため、方針の決定を待つ。マージンの相殺と `scrollHeight` の 1 行（`margin-collapse-bottom`）は解消済み。
-  - 台帳 R4 の `::marker` 8 行（`list-basic` / `list-nested` / `list-ordered`）: ブラウザの項目の `scrollHeight` が項目の高さより 4px 大きい（外側マーカーの箱が行の外に出る）。マーカーの書体の指標とブラウザの実測が要るため、Phase 4（R7 の `ch` / `ex`・書体指標）と一緒に扱う。
+  - 台帳 BX-020 のスクロールバー 10 行（`flex-column-overflow` / `overflow-size`）: ブラウザ（Windows の Chrome）は `overflow: auto | scroll` の箱に 15px の古典的なスクロールバーの溝を確保して `clientWidth` と子の `%` 幅を縮めるが、エンジンのスクロールバーは中身に重ねる 4px の細いバーで、溝を取らない。揃えると既存の画面（`ua.css` の `textarea` / `select`、`config-form.css`、`linux_desktop.html` など）のレイアウトとスクロールバーの見た目・ヒットテストが全て変わるため、方針の決定を待つ。マージンの相殺と `scrollHeight` の 1 行（`margin-collapse-bottom`）は解消済み。
+  - 台帳 BX-019 の `::marker` 8 行（`list-basic` / `list-nested` / `list-ordered`）: ブラウザの項目の `scrollHeight` が項目の高さより 4px 大きい（外側マーカーの箱が行の外に出る）。マーカーの書体の指標とブラウザの実測が要るため、Phase 4（BX-022 の `ch` / `ex`・書体指標）と一緒に扱う。
 
-1. **`InvalidationSets` の実接続と要素ごとの dirty ビット（R4 残 + R5）**
+1. **`InvalidationSets` の実接続と要素ごとの dirty ビット（BX-019 残 + BX-020）**
    - `InteractionState.propagateDirtyToAncestors` が親へ無条件に dirty を伝播している現状を改め、`Document.sheet.invalidation`（`forClass` / `forId` / `forAttribute` / `forState` / `forStructureChange`）から汚すべき要素だけを特定して `STYLE_DIRTY` を立てる。
    - 要素・ボックスごとに `STYLE_DIRTY` / `INTRINSIC_DIRTY` / `LAYOUT_DIRTY` / `PAINT_DIRTY` を分ける。
-2. **`StyleResolver` / `ComputedStyle` のアロケーション削減と継承判定の厳密化（R5）**
+2. **`StyleResolver` / `ComputedStyle` のアロケーション削減と継承判定の厳密化（BX-020）**
    - `RenderPipeline.restyleBoxRecursive` が `oldStyle.asMap().equals(newStyle.asMap())` で全マップを比較し、1 つでも違えば `childForceDirty = true` にして子孫をすべて再スタイルしている問題を直す。`background-color` などの**非継承プロパティだけが変わったときは子孫を再スタイルしない**（`PropertyRegistry.isInherited` と `--*` 変数の変化だけを見る）。
    - `ComputedStyle` 1 個あたり `LinkedHashMap` 1 個 + `ConcurrentHashMap` 4 個を即時確保している構造と、`StyleResolver.resolveDeclarations` が要素ごとに 5 個の `LinkedHashMap` を作っている構造を遅延確保・軽量構造に置き換え、GC 負荷を下げる。
-3. **レイアウト境界・`transform`/`opacity` 高速経路・`CssAnimator` 汎用化・CSSOM View（R5）**
+3. **レイアウト境界・`transform`/`opacity` 高速経路・`CssAnimator` 汎用化・CSSOM View（BX-020）**
    - `contain: layout | size | strict | content`・`content-visibility`・確定サイズのスクロールコンテナを再レイアウト境界（relayout boundary）にする。
    - `transform` / `opacity` だけの変化はレイアウトを通さず、スクロール位置を `float` にする。
    - `CssAnimator` を 4 チャネル固定から `PropertyRegistry` 駆動へ広げる。
-   - CSSOM / CSSOM View API を公開し、[FIDELITY.md](FIDELITY.md) の R5 の 11 行と R4 の 8 行（`::marker` の `scrollHeight`）を解消する。
+   - CSSOM / CSSOM View API を公開し、[FIDELITY.md](FIDELITY.md) の BX-020 の 11 行と BX-019 の 8 行（`::marker` の `scrollHeight`）を解消する。
 
-### Phase 3: 型付き `DisplayItem`・SDF/FBO 合成・`transform` 厳密化（R6 + 旧 W12）
+### Phase 3: 型付き `DisplayItem`・SDF/FBO 合成・`transform` 厳密化（BX-021 + 旧 BX-417）
 
-**進捗（2026-10-26）**: 項目 1・2 を実装し、肥大していた 2 クラスを分けた。項目 3 は影の穴抜き・内側の影のガウス化・W12 のスクロールとシザーまで実装（3a）。FBO レイヤー合成・楕円の角・角丸の破線・W12 の残りは未着手。
+**進捗（2026-10-26）**: 項目 1・2 を実装し、肥大していた 2 クラスを分けた。項目 3 は影の穴抜き・内側の影のガウス化・BX-417 のスクロールとシザーまで実装（3a）。FBO レイヤー合成・楕円の角・角丸の破線・BX-417 の残りは未着手。
 `./gradlew test` は 897 件・失敗 0、`runGameTestServer` は 5 件通過。ラチェットは `RenderKeys` 参照 48 → 0、`DisplayListBuilder` の `Pattern.compile` 8 → 0。
 - 1（実装済み）: `RenderKeys` を撤去し、描画・ヒットテスト・アニメーションの付帯情報を型付きの `RenderHints`（`core/paint/model`）にして `RenderMeta.hints()` に持たせた（`DisplayItem.hints()` で読む）。持つのは親の錨の id・ツールチップ・スクロール範囲・影のぼかし半径・グラデーションの外縁の辺・シェーダーのグラデーション（`ShaderGradient`）・`pointer-events: none`・トランジションの遅延/イージング/対象。`DisplayItem.events` は DOM 由来の属性（`onclick`・`data-*`・書体）だけになり、描画側が毎フレーム `split(",")` と `parseFloat` で読み戻すことはなくなった。`DisplayListBuilder` は部品の群ごとに `ItemProps`（属性 + `RenderHints`）を持ち、`addElement` で `events` と `meta.hints` に振り分ける。読まれていなかった `mc-origin`・`mc-font-h`・`mc-scroll-current` は撤去。`HitTestIndex` の `title` 判定（旧 `mc-title`）は `hints().title()` に移した。
   - 見つかった不具合: `LinuxDesktopScreenInputTest` が文字列 `"mc-parent"` で親を辿っていて、キー名の取り違えで常に null を読んでいた（型付きにして直った）。
@@ -173,18 +179,18 @@ Phase 0 で追加したテストとラチェットを通す形で、状態管理
   - 検証: `ShaderGradientTest`（シェーダーの式を `ShaderGradientEmulator` で CPU に再現し、停止点を直接引く基準の `colorAt` と画素ごとに比較。斜め・位置つき・切り替わり・透明・繰り返し・ヒント・色空間・放射・円錐）、`PaintModelTest`、ゴールデン 2 件（区間の注記 `shader=[…]` が加わった）、実機（`runClient`・PrintWindow）で斜め 3 色・位置つき 4 色・切り替わり・放射・繰り返し（以前は帯の経路で粗かった）・縞・円錐・ヒント・`oklab` / `oklch` を目視（継ぎ目・段なし）。
   - LIMITATION: シェーダーが使えない環境（`WebSdfShader.isAvailable()` が偽）ではグラデーションは描かれない（以前は帯の矩形で近似していた）。
 - 責務ごとの分割（実装済み）: `DisplayListBuilder`（1,873 → 279 行）を `PaintOrder`（スタッキングコンテキストの順序・クリップ・スクロールバー）・`BoxAnimation`（transform / transition / animation）・`BoxDecorationPainter`（背景・枠線・影・輪郭線・インライン断片）・`ControlPainter`（フォーム部品・メディア・シーン・フィールドセット）・`PaintSupport`（状態を持たない道具）・`ItemProps`（属性 + `RenderHints`）に、`DisplayItemDrawer`（1,723 → 584 行）を `BackgroundRenderer`・`ControlElementRenderer`・`MediaElementRenderer`・`TextElementRenderer` に分けた。動作は変えていない（全テストと実機の目視で確認）。M9 の上限は 231。`ArchitectureTest` の `Pattern.compile` の上限は `DisplayListBuilder` とその部品の合計。
-- 3a（実装済み・2026-10-26）影と W12 の一部:
+- 3a（実装済み・2026-10-26）影と BX-417 の一部:
   - ぼかした外側の影は箱の角丸矩形を「穴」として抜く（`RenderHints.ShadowShape`・シェーダーの `SHADOW_HOLE`）ので、透明・半透明の背景の箱に影が透けない。内側の影は 4 本の帯をやめ、パディングボックスの 1 枚を「穴の外」で塗る（`SHADOW_INSET`）。穴は角丸（内側の角丸から広がりだけ縮める）で、ぼかしは外側と同じガウス近似。ぼかしのない外側の影は従来の 1 層のまま（箱の下全体）。実機（`runClient`・PrintWindow）で、透明な箱の赤い光彩・角丸の内側の影・オフセット/広がり付きの内側の影・回転した親の中の影を目視。
-  - W12 のスクロール: ホイールの宛先（`SessionContext.handleScrollLocally`）を `HitTestIndex.scrollContainersAt` に移し、祖先の変換の逆行列を宣言順に当て、祖先のクリップに隠れた箱を除く（以前は自身の変換だけで、クリップも見なかった）。`HitTestAndOcclusionTest` に拡大した親の中の箱と `overflow: hidden` に隠れた箱の 2 件。
-  - W12 のシザー: `<mc-scene>` と `item:` / `entity:` の画像は、祖先のクリップが部分的なとき（`enableClipScissorFor2D`）GUI・HUD でシザーを当てる（以前はクリップを無視して全部描いた）。世界内の面ではシザーが使えないので従来どおり。
+  - BX-417 のスクロール: ホイールの宛先（`SessionContext.handleScrollLocally`）を `HitTestIndex.scrollContainersAt` に移し、祖先の変換の逆行列を宣言順に当て、祖先のクリップに隠れた箱を除く（以前は自身の変換だけで、クリップも見なかった）。`HitTestAndOcclusionTest` に拡大した親の中の箱と `overflow: hidden` に隠れた箱の 2 件。
+  - BX-417 のシザー: `<mc-scene>` と `item:` / `entity:` の画像は、祖先のクリップが部分的なとき（`enableClipScissorFor2D`）GUI・HUD でシザーを当てる（以前はクリップを無視して全部描いた）。世界内の面ではシザーが使えないので従来どおり。
   - 見つけて直した不具合: `transform-origin` の長さ（`0 0`・`20px 10px`・`em` / `rem`）を読めず中心（50%）になっていた（`parseOriginProp`。`PaintModelTest.testTransformOriginReadsLengthsAndKeywords`）。
   - 検証: `./gradlew test` は 897 件・失敗 0、`runGameTestServer` 5 件通過、`./gradlew benchmark` は許容幅内（hover 0.31ms・1 行追加 3.6ms・スクロール 0.72ms。`showcase.html` Restyle 18.3ms は基準 16.3 の許容幅内）。
-- 残り（項目 3）: FBO レイヤー合成（グループ `opacity`・`filter`・`backdrop-filter`・`mix-blend-mode`・`clip-path`・`mask`）、回転した要素の角丸クリップ、楕円の角・角丸の破線、旧 W12 の残り（スクロール端にかかる文字行の世界内面での部分クリップ・複数 Surface の半透明順序 A-14）。ぼかした影のガウス化は 3a で完了。いずれも GL の状態（FBO・クリップ・合成）の設計を伴うので、別の段として扱う。
+- 残り（項目 3）: FBO レイヤー合成（グループ `opacity`・`filter`・`backdrop-filter`・`mix-blend-mode`・`clip-path`・`mask`）、回転した要素の角丸クリップ、楕円の角・角丸の破線、旧 BX-417 の残り（スクロール端にかかる文字行の世界内面での部分クリップ・複数 Surface の半透明順序 A-14）。ぼかした影のガウス化は 3a で完了。いずれも GL の状態（FBO・クリップ・合成）の設計を伴うので、別の段として扱う。
 
 - **残りをいつやるか（実施時期の方針）**: 順序は「Phase 4 → Phase 3b（FBO 合成の段）→ Phase 5」。Phase 3 の残りは Phase 4 の完了後・Phase 5 の着手前に、独立した段（Phase 3b）として行う。
   - **理由**: (1) 3b は GL の状態設計（FBO プール・ステンシル・合成順）を伴う大きな段で、他の段と混ぜると退行の原因を切り分けられない。(2) Phase 4 の文字アトラス（VRAM 最適化・LRU）が FBO プールと VRAM・テクスチャ管理を取り合うので、先に文字側を固めてから FBO の予算を決める。(3) Phase 5 の SVG / Canvas 2D と DevTools は、`clip-path` / `mask` / `filter` / `mix-blend-mode` を前提にするので、その前に合成基盤が要る。
   - **3b の中の順序と着手条件**: ①楕円の角と角丸に沿う dashed / dotted（`Corners` を `int` から楕円半径へ変える型変更が先。SDF だけで済み、FBO 不要なので最初に片付ける）→ ②FBO プールとグループ `opacity`・`filter`・`mix-blend-mode`・`isolation` → ③`clip-path`・`mask`・回転した角丸クリップ（ステンシル / マスク FBO）→ ④`backdrop-filter`。①は Phase 4 と並行してもよい。②以降の着手条件は、Phase 4 のアトラス改修が済み VRAM の予算が決まっていること。
-  - **旧 W12 の残り**: A-14（複数 Surface の半透明順序。世界内の面のバッチ描画で文字・画像が SDF の Quad より後になる問題）は ②の FBO / レイヤー順序の設計と同じ根（描画順の管理）なので 3b ②と一緒にやる。世界内の面での文字行の部分クリップは、シザーが使えないため ③のマスク / ステンシルが入ってから解く。
+  - **旧 BX-417 の残り**: A-14（複数 Surface の半透明順序。世界内の面のバッチ描画で文字・画像が SDF の Quad より後になる問題）は ②の FBO / レイヤー順序の設計と同じ根（描画順の管理）なので 3b ②と一緒にやる。世界内の面での文字行の部分クリップは、シザーが使えないため ③のマスク / ステンシルが入ってから解く。
   - **着手条件の実装（2026-10-26）**: アトラスの VRAM の実測と FBO の予算を入れた。`AtlasFootprint`（置き場ごとの字形数・面積 → テクスチャ枚数と VRAM の見積もり。256px 四方 × 1 バイト、詰め込みの余裕 1.3 倍）を `OutlineTextRenderer` が置き場ごとに持ち（`atlasBytes()` / `glyphCount()`）、`VramBudget`（`core/paint/model`）が配分を決める: 全体 192 MiB のうち文字の置き場に最低 32 MiB を予約し、残りを FBO プールへ（画面サイズの RGBA8 + D24S8 のレイヤー 4〜16 枚分に収める）。置き場が 64 MiB を超えたら保護の外の置き場を捨てる（`AtlasCache.evictUnprotected`）。FBO が先に削られることはない。実測（`AtlasFootprintTest`、Arial の ASCII + 漢字 400 字 × 13/16/26px × 端数 4 段 = 1,128 字形）: 字形 13.6 万 px、見積もり 3 枚（192 KiB）で、高さ順の棚詰めの 3 枚と一致。予算の範囲に十分収まる（日本語を大量に使っても数 MiB）ので、FBO を競合で削る必要は当面ない。
 - **3b の実装（2026-10-26）**: ①楕円の角と角丸に沿う dashed / dotted（`Corners` の楕円半径・`BorderPath`・SDF）、②FBO レイヤー合成（`LayerSpec`・`LayerPool`・`LayerCompositor`。グループ `opacity`・`filter`（`FilterOp`）・`mix-blend-mode`（`BlendMode`）・`isolation`）、③`clip-path`・`mask`・回転した角丸クリップ（`ClipShape`・マスク用 FBO）、④`backdrop-filter`。レイヤーは画面の面（GUI・HUD）だけで、世界の中の面は従来どおり部品ごとの不透明度。検証: `EllipticalCornersTest`・`LayerDisplayListTest`・`ClipMaskDisplayListTest`・`FilterAndBlendTest` を追加。`./gradlew test` は 1,029 件・失敗 0（`ArchitectureTest` の M9 は 244 → 251 に引き上げ）、`runGameTestServer` 5 件通過、`./gradlew benchmark`（厳密）は許容幅内（showcase Restyle 10.9 / Relayout 16.7 / DisplayList 4.6 / ScrollStep 19.2 ms、hover 0.26ms・1 行追加 3.0ms・スクロール 0.52ms。FBO を使わない文書は基準どおり）。実機（`runClient`・PrintWindow、1600×900）で効果ごとの見本ページを目視: グループ `opacity`（重なった子が透けず、部品ごとの比較用の箱では透ける）、`filter`（`blur`・`grayscale`・`hue-rotate`・`invert`）、`isolation` + `multiply`、楕円の角、角丸に沿う dashed / dotted、`clip-path`（`circle` は寸法どおり上下が平らに切れる・`polygon`）、`mask-image`、`backdrop-filter: blur`（背後の境目だけがぼける）、回転した角丸の `overflow: hidden` がいずれも期待どおり。不具合なし。未実施: A-14（複数 Surface の半透明順序）、世界内の面での文字行の部分クリップ（→ 下の「3b の残りの実装」で完了）。
 - **3b の残りの実装（2026-10-26）**:
@@ -193,7 +199,7 @@ Phase 0 で追加したテストとラチェットを通す形で、状態管理
   - 検証: `WorldSurfaceOrderTest`（板の切り取りの UV・頂点順・全外・重なりの判定）7 件を追加。`./gradlew test` 1,036 件・失敗 0（M9 を 251 → 252）、`runGameTestServer` 5 件通過、`./gradlew benchmark` は許容幅内（showcase Restyle 11.7 / Relayout 15.8 / DisplayList 5.0 / ScrollStep 19.5 ms、hover 0.27ms・1 行追加 2.8ms・スクロール 0.52ms）。実機（`runClient`・PrintWindow、1600×900）で世界内のブロック面を目視: 半透明の赤・緑の箱の下の文字が隠れず見える、`overflow: hidden` の上端にかかる行が端で切れ、下端の外の行は出ない。
 - **完了条件**: 効果ごとの項目がディスプレイリストのゴールデンに出ること、`runClient` の見本ページの目視（`guidebook.md` と並べる）、ベンチで FBO を使わない文書の Restyle・DisplayList が基準の許容幅内であること（FBO は効果があるときだけ確保）。
 
-### Phase 4: フォント VRAM 最適化・`@font-face` 統合・国際化・編集（R7 + R4 残課題）
+### Phase 4: フォント VRAM 最適化・`@font-face` 統合・国際化・編集（BX-022 + BX-019 残課題）
 
 **進捗（2026-10-26）**: 項目 1・2 と項目 3 の一部（UAX #14・UAX #9 の並べ替え・`direction`・Selection / Range API）を実装した。合字・`line-height: normal` の代替書体の指標・`writing-mode`・`contenteditable`・IME は未着手。
 `./gradlew test` は 973 件・失敗 0、`./gradlew benchmark` は通過（HEAD と同じマシン・同じ条件で 3 往復比較し、有意な差なし。下の「検証」）。`::marker` の台帳 8 行は書体の指標が要る残りとして据え置き。
@@ -220,37 +226,37 @@ Phase 0 で追加したテストとラチェットを通す形で、状態管理
   - ベンチ: `./gradlew benchmark`（厳密）が通る。HEAD の worktree と同じマシン・同じ `test --tests PerformanceBenchmarkTest` を 3 往復して比べた（マシンが負荷で 3 割ほど揺れる）。showcase の Relayout は HEAD 25〜35 ms / 今回 31〜38 ms、Restyle は HEAD 22〜25 ms / 今回 20〜27 ms で、揺れの範囲。途中で、行の断片を置くたびに書体を引いて Relayout が約 40% 遅くなっていたのを、断片を作る時点で descent を持たせて直し（`InlineFragment.descent`）、`LineBreaker` の英字どうしの近道を足した。
   - 忠実度: 台帳は 24 → 23 行（`pseudo-lang-dir-defined#e.x` が解消）。ゴールデン（showcase）は UAX #14 で 2 か所変わった。`ArchitectureTest` の M9（トップレベルのファイル数）は 231 → 242。
 
-1. **フォントアトラスの VRAM 膨張抑止と FreeType ハンドル管理（R7）**
+1. **フォントアトラスの VRAM 膨張抑止と FreeType ハンドル管理（BX-022）**
    - `OutlineTextRenderer.AtlasKey` が `subpixel`（4 種）× `lightText`（2 種）を含むため 1 サイズあたり最大 8 倍の `FontSet` テクスチャが作られる問題と、`scale` アニメーション中にサイズごとのアトラスが溜まり続ける問題を、共通アトラス化・サイズ量子化・LRU 破棄で解消する。
    - `LoadedFace.OPEN` の解放ライフサイクルと、`SystemFonts.system()` の初回フォント走査の非同期ウォームアップを入れる。
-2. **`@font-face` の `OutlineFontFace` 統合と実測 `ch` / `ex`（R7 + R4 残）**
+2. **`@font-face` の `OutlineFontFace` 統合と実測 `ch` / `ex`（BX-022 + BX-019 残）**
    - `@font-face` の TTF / OTF を Minecraft の `BitmapFontFace` ではなく `OutlineFontFace`（FreeType + OpenType）で測り描きし、OS に依らず同じメトリクスにする。書体の指標から `ch` / `ex` と代替書体込みの `line-height: normal`、合字を決める。
-3. **UAX #14 改行・UAX #9 (Bidi)・`writing-mode`・Selection / Range・`contenteditable`・IME（R7）**
-   - [FIDELITY.md](FIDELITY.md) の R7 の 2 行（`direction: rtl` と `forced-line-breaks`）を解消し、選択・編集 API と IME の composition イベントを揃える。
+3. **UAX #14 改行・UAX #9 (Bidi)・`writing-mode`・Selection / Range・`contenteditable`・IME（BX-022）**
+   - [FIDELITY.md](FIDELITY.md) の BX-022 の 2 行（`direction: rtl` と `forced-line-breaks`）を解消し、選択・編集 API と IME の composition イベントを揃える。
 
-### Phase 5: 置換要素（SVG / Canvas 2D）・レイアウト/パーサ残課題・DevTools 拡張（R8 / R9 / R10）
+### Phase 5: 置換要素（SVG / Canvas 2D）・レイアウト/パーサ残課題・DevTools 拡張（BX-023 / BX-024 / BX-025）
 
-- **R8**: インライン `<svg>` と `<img src="*.svg">`、標準 `CanvasRenderingContext2D` と `Path2D`、`image-set()` / `srcset`。
-- **R9**: 表の `%` 列幅と `border-collapse` 完全対応（[FIDELITY.md](FIDELITY.md) の R9 の 4 行を解消し台帳 0 行へ）、multicol、grid の `subgrid` / `baseline` / `auto-fit`、ブロック内インライン分割、HTML パーサの adoption agency・外来要素・`<template>`。
-- **R10**: ゲーム内 DevTools（DOM ツリー・計算値・マッチ規則・ライブ編集）、WebSocket の CDP 部分集合 + MCP ブリッジ、明示的リロード強化（F5 スマートリロード / Ctrl+F5 完全リロード。常時ファイル監視は行わない）。
+- **BX-023**: インライン `<svg>` と `<img src="*.svg">`、標準 `CanvasRenderingContext2D` と `Path2D`、`image-set()` / `srcset`。
+- **BX-024**: 表の `%` 列幅と `border-collapse` 完全対応（[FIDELITY.md](FIDELITY.md) の BX-024 の 4 行を解消し台帳 0 行へ）、multicol、grid の `subgrid` / `baseline` / `auto-fit`、ブロック内インライン分割、HTML パーサの adoption agency・外来要素・`<template>`。
+- **BX-025**: ゲーム内 DevTools（DOM ツリー・計算値・マッチ規則・ライブ編集）、WebSocket の CDP 部分集合 + MCP ブリッジ、明示的リロード強化（F5 スマートリロード / Ctrl+F5 完全リロード。常時ファイル監視は行わない）。
 
 ---
 
-### H0〜H4 — Headless State（2026-10-23〜24）
+### BX-027 — Headless State（2026-10-23〜24）
 
 **目的**: 機械 UI のような定型画面で、サーバーが HTML を解析して DOM を常駐させ、全木と変異を送るのをやめる。
 **達成**:
-- **H0**: 互換モード（サーバーが DOM を持つ `WebSession`）のパケット量とヒープを `server_baseline.txt` に固定した
+- **BX-027**: 互換モード（サーバーが DOM を持つ `WebSession`）のパケット量とヒープを `server_baseline.txt` に固定した
   （`PacketBandwidthTest`・`StateMemoryBenchmarkTest`）。
-- **H1**: `api/state/UIState`（Key-Value・dirty 追跡・閲覧者・アクション）とサーバー側の `server/state`
+- **BX-027**: `api/state/UIState`（Key-Value・dirty 追跡・閲覧者・アクション）とサーバー側の `server/state`
   （`UIStateImpl` / `UIStateManager` が tick で flush し、ログアウト・ディメンション移動・停止で `EnderFrameServerState` から片付く）。
   パケットは `OpenUiS2CPacket`（テンプレート ID + 初期状態）・`StateDeltaS2CPacket`（変わったキーだけ）・
   `UiActionC2SPacket`（閲覧者の検査とレート制限）。値と NBT の変換は両側で使う `network/StateNbtConverter`。
-- **H2**: クライアントのテンプレート。`client/template/ClientTemplateManager` が `assets/<ns>/enderframe_ui/*.html` を読んで
+- **BX-027**: クライアントのテンプレート。`client/template/ClientTemplateManager` が `assets/<ns>/enderframe_ui/*.html` を読んで
   キャッシュし、状態は `ReactiveStateStore` → `Bindings` で DOM に反映する。
-- **H3**: 機械向けの高水準 API。`EnderFrameAPI.createBlockEntityState` / `openUi` / `openBlockEntityUi`（インスタンス ID は
+- **BX-027**: 機械向けの高水準 API。`EnderFrameAPI.createBlockEntityState` / `openUi` / `openBlockEntityUi`（インスタンス ID は
   `block:x,y,z`）と、テンプレートの切り出し（`ParsedTemplate`）。
-- **H4**: 既存コードの移行用アダプタ `UIState.asSessionHandle()` / `WebSessionHandle.asUIState()`
+- **BX-027**: 既存コードの移行用アダプタ `UIState.asSessionHandle()` / `WebSessionHandle.asUIState()`
   （`UIStateSessionAdapter` / `WebSessionUIStateAdapter`）。
 - 測定（[BENCHMARK.md](BENCHMARK.md) §6）: 初回 4,548 → 100 bytes、単一更新 166 → 59 bytes、100 セッションのヒープ
   約 35.6MB → 約 0.1MB、保持 DOM ノード 3,000 → 0。
@@ -277,9 +283,9 @@ Phase 0 で追加したテストとラチェットを通す形で、状態管理
 - 未確認: 下向きのホイールは、ウィンドウへ送ったメッセージでは Minecraft に 0 として届き、実機で確かめられなかった（上向きはスクロールまで確認。
   下向きはヘッドレスで確認）。IME は従来どおり対象外。
 
-### R4〜R10 の進捗
+### BX-019〜BX-025 の進捗
 
-**R4 — 達成**: CSS Syntax 3 のトークンとコンポーネント値（`CssSyntax`。値の正規表現での再パースを撤去）、CSS ネスト、
+**BX-019 — 達成**: CSS Syntax 3 のトークンとコンポーネント値（`CssSyntax`。値の正規表現での再パースを撤去）、CSS ネスト、
 `@layer`（入れ子・無名・`@import layer()`・`revert-layer`）、`@import supports()`、`@container`（`container-type` / `container-name`・
 `style()`・コンテナ単位）、`@property`（`CustomPropertyRegistration`）、セレクタ（`:has()`・`:nth-child(An+B of S)`・
 フォームの状態・`:lang()` / `:dir()` / `:defined` / `:target`・`::marker` / `::placeholder` / `::selection` の照合）、
@@ -287,35 +293,35 @@ Phase 0 で追加したテストとラチェットを通す形で、状態管理
 （`ColorParser`）、radial / conic / repeating のグラデーションと補間のヒント（`Gradients`）、数学関数 Level 4・
 `lh` / `rlh` / `cap` / `sv*` などの単位、`@media (resolution)`。コーパスに modern-css の 14 ケースを足して一致
 （台帳は `direction` の 1 行だけ）。
-**R4 — 残**: （`ch` / `ex` は 2026-10-26 に Phase 4 で書体の指標から決めるようにし、`InvalidationSets` は Phase 2 で再スタイルへ接続した。）
+**BX-019 — 残**: （`ch` / `ex` は 2026-10-26 に Phase 4 で書体の指標から決めるようにし、`InvalidationSets` は Phase 2 で再スタイルへ接続した。）
 台帳の `::marker` の 8 行（書体の指標とブラウザの実測が要る）。
 
-**R5 — 達成**: 差分レイアウト（`LayoutBox.measure` の再利用）、スクロール・ドラッグ・リサイズの近道
+**BX-020 — 達成**: 差分レイアウト（`LayoutBox.measure` の再利用）、スクロール・ドラッグ・リサイズの近道
 （[BENCHMARK.md](BENCHMARK.md) §4・§5）。正しさは `IncrementalLayoutTest`・`IncrementalPipelineTest`・`ServerClientLayoutParityTest`。
-**R5 — 達成（2026-10-25、Phase 2）**: `InvalidationSets` の接続、非継承プロパティ変更時の子孫再スタイル抑止、`ComputedStyle` の遅延確保、再レイアウト境界と `contain`、配置の使い回し、描画だけの変化の近道、`StyleAnimator`（再スタイルで動かすトランジション・`@keyframes`）、CSSOM View。詳細は Phase 2 の節。
-**R5 — 残**: 台帳 R5 のスクロールバー 10 行（古典的なスクロールバーの溝を取るかの方針待ち）、`transition-behavior`・`@starting-style`・`content-visibility: auto`、CSSOM View の WPT ケースの採用。
+**BX-020 — 達成（2026-10-25、Phase 2）**: `InvalidationSets` の接続、非継承プロパティ変更時の子孫再スタイル抑止、`ComputedStyle` の遅延確保、再レイアウト境界と `contain`、配置の使い回し、描画だけの変化の近道、`StyleAnimator`（再スタイルで動かすトランジション・`@keyframes`）、CSSOM View。詳細は Phase 2 の節。
+**BX-020 — 残**: 台帳 BX-020 のスクロールバー 10 行（古典的なスクロールバーの溝を取るかの方針待ち）、`transition-behavior`・`@starting-style`・`content-visibility: auto`、CSSOM View の WPT ケースの採用。
 
-**R6 — 達成**: 角丸・グラデーション・角丸の祖先クリップを 1 枚の四角形で描く SDF シェーダー（`WebSdfShader`・
+**BX-021 — 達成**: 角丸・グラデーション・角丸の祖先クリップを 1 枚の四角形で描く SDF シェーダー（`WebSdfShader`・
 `RoundedRectRasterizer`）。GUI・ブロック面・手持ちアイテムで同じ経路。
-**R6 — 達成（2026-10-25〜26、Phase 3a / 3b）**: `DisplayItem` の型付き描画情報（`RenderHints` / `BorderInfo` / `ShadowInfo` / `Gradients` / `Transforms`）への刷新と文字列キー撤去、宣言順の `transform`（`skew*` / `matrix` を含む）、ガウスの `box-shadow`（`blur`・`spread`・`inset`・複数指定）、楕円の角（`Corners`）と角丸に沿う `dashed` / `dotted`（`BorderPath`）、FBO のレイヤー合成（`LayerPool`・`LayerCompositor`。グループ `opacity`・`filter`・`backdrop-filter`・`mix-blend-mode`・`isolation`・`clip-path`・`mask`・回転した角丸クリップ）、旧 W12 の解消（スクロール後のヒットテスト・3D プレビューのシザー・世界内の面の半透明順序と文字行の部分クリップ `QuadClip`）。詳細は Phase 3 の節。
-**R6 — 残**: 世界内の面（ブロック面・手持ちアイテム）は FBO を持たないためレイヤー効果を適用しない仕様（LIMITATION）。
+**BX-021 — 達成（2026-10-25〜26、Phase 3a / 3b）**: `DisplayItem` の型付き描画情報（`RenderHints` / `BorderInfo` / `ShadowInfo` / `Gradients` / `Transforms`）への刷新と文字列キー撤去、宣言順の `transform`（`skew*` / `matrix` を含む）、ガウスの `box-shadow`（`blur`・`spread`・`inset`・複数指定）、楕円の角（`Corners`）と角丸に沿う `dashed` / `dotted`（`BorderPath`）、FBO のレイヤー合成（`LayerPool`・`LayerCompositor`。グループ `opacity`・`filter`・`backdrop-filter`・`mix-blend-mode`・`isolation`・`clip-path`・`mask`・回転した角丸クリップ）、旧 BX-417 の解消（スクロール後のヒットテスト・3D プレビューのシザー・世界内の面の半透明順序と文字行の部分クリップ `QuadClip`）。詳細は Phase 3 の節。
+**BX-021 — 残**: 世界内の面（ブロック面・手持ちアイテム）は FBO を持たないためレイヤー効果を適用しない仕様（LIMITATION）。
 
-**R7 — 達成**: システムの書体（`core/text/font`。OS の書体フォルダの一覧、CSS Fonts 4 §5.2 の照合、Chrome（Windows）の
+**BX-022 — 達成**: システムの書体（`core/text/font`。OS の書体フォルダの一覧、CSS Fonts 4 §5.2 の照合、Chrome（Windows）の
 総称ファミリ、字単位の代替、GPOS / `kern` の詰め、Chrome と同じ縦の寸法）、デバイスピクセルでのラスタライズ
 （`OutlineTextRenderer`）、選択範囲のモデル（`TextSelection`）。`ChromeTextMetricsParityTest`・`ShowcaseChromeParityTest`・
 `GlyphRasterizationTest` が Chrome の実測と比べる。
-**R7 — 残（Phase 4 の続き）**: 合字、`line-height: normal` での代替書体の指標、`writing-mode`、`contenteditable` と IME の composition、描画の選択（`TextSelection`）と Selection API のつなぎ、台帳の R7 の 1 行（`forced-line-breaks`。測定に書体を使うコーパスが要る）。（アトラスの膨張と破棄・`LoadedFace` の解放・`@font-face` の統合・UAX #14・UAX #9 の並べ替え・`direction`・Selection / Range は 2026-10-26 に完了。）
+**BX-022 — 残（Phase 4 の続き）**: 合字、`line-height: normal` での代替書体の指標、`writing-mode`、`contenteditable` と IME の composition、描画の選択（`TextSelection`）と Selection API のつなぎ、台帳の BX-022 の 1 行（`forced-line-breaks`。測定に書体を使うコーパスが要る）。（アトラスの膨張と破棄・`LoadedFace` の解放・`@font-face` の統合・UAX #14・UAX #9 の並べ替え・`direction`・Selection / Range は 2026-10-26 に完了。）
 
-**R10 — 達成**: GUI 画面の F12 で、ホバーした要素のタグ・id・class・矩形・バインディング属性を重ねて出す簡易インスペクタ、
+**BX-025 — 達成**: GUI 画面の F12 で、ホバーした要素のタグ・id・class・矩形・バインディング属性を重ねて出す簡易インスペクタ、
 F5 で文書の再読み込み。
-**R10 — 残（Phase 5）**: DOM ツリーと計算値・マッチした規則の表示とライブ編集、リモートデバッグプロトコル（CDP/MCP）、F5 スマートリロード（状態維持スタイル更新）と完全リロード（常時ファイル監視スレッドは持たない）。
+**BX-025 — 残（Phase 5）**: DOM ツリーと計算値・マッチした規則の表示とライブ編集、リモートデバッグプロトコル（CDP/MCP）、F5 スマートリロード（状態維持スタイル更新）と完全リロード（常時ファイル監視スレッドは持たない）。
 
-### R0〜R3 の記録
+### BX-015〜BX-018 の記録
 
-#### R0 の調査結果（2026-10-19 時点）
+#### BX-015 の調査結果（2026-10-19 時点）
 
 **達成**: `FidelityDumper` / `WebFidelityTest` が `display` / `position` / `box-sizing` / `overflow` とスクロール量（`sw` / `sh` / `cw` / `ch`）を比較（期待値 138 件）。
-台帳 `known-divergences.txt` は 25 行で、すべて R4 / R5 / R7 / R9 のフェーズ付き。
+台帳 `known-divergences.txt` は 25 行で、すべて BX-019 / BX-020 / BX-022 / BX-024 のフェーズ付き。
 WPT の枠（`WptHarness` / `WptDomBehaviorTest` / `WptManifestTest`、固定 SHA `a6f29b0b…`、採用 38 ケース）。
 ディスプレイリストのゴールデン 3 件（decorations / flex-grid / showcase）。`PerformanceBenchmarkTest`（showcase.html・guidebook.md・500 項目リスト）。
 
@@ -330,23 +336,23 @@ WPT の枠（`WptHarness` / `WptDomBehaviorTest` / `WptManifestTest`、固定 SH
 - WPT manifest の各ケースに `browserExpectation` を記録し、サブテスト単位の既知差分を
   `core/src/testFixtures/resources/wpt/known-divergences.txt` で管理する。`WptBehaviorTest` が `@WptCase` のパスを
   `WptHarness.test` に結び、台帳に無い失敗は回帰、載っているのに通ったものは古い台帳として落とす。
-- ディスプレイリストのゴールデンは R6 で効果ごとに増やす前提（変更なし）。
+- ディスプレイリストのゴールデンは BX-021 で効果ごとに増やす前提（変更なし）。
 - 検証: `./gradlew test` は 553 件・失敗 0（2026-10-20）。
 
-#### R1〜R3 の調査結果（2026-10-19 時点）
+#### BX-016〜BX-018 の調査結果（2026-10-19 時点）
 
-`./gradlew test` は 437 件・失敗 0。R1〜R3 の変更は未コミット（作業ツリー差分 238 ファイル、直近コミットは W7）。
+`./gradlew test` は 437 件・失敗 0。BX-016〜BX-018 の変更は未コミット（作業ツリー差分 238 ファイル、直近コミットは BX-012）。
 
-**R1 — 達成**: `api/dom/` の Node / Element / Text / Comment / Document / DocumentFragment、`DOMTokenList`・`CSSStyleDeclaration`・
+**BX-016 — 達成**: `api/dom/` の Node / Element / Text / Comment / Document / DocumentFragment、`DOMTokenList`・`CSSStyleDeclaration`・
 `HTMLCollection`・`NodeList`・`MutationObserver`、`getElementById` の `idMap` 索引、WPT `dom/nodes` 19 件。
-**R1 — 残なし（監査での補足は T8 で対応）**: `InteractionState` と `LayoutContext.ScrollState` は節オブジェクトをキー（弱参照）にした。
+**BX-016 — 残なし（監査での補足は BX-028 で対応）**: `InteractionState` と `LayoutContext.ScrollState` は節オブジェクトをキー（弱参照）にした。
 `getElementById` は索引だけで引き、未登録なら null を返す（`findNodeById` と線形探索のフォールバックは削除）。
 文字列 id で節を引くのはネットワークと描画の境界だけで、`getNodeById` が担う。`NodeKeyedStateTest` で固定。
-（※ 2026-10-25 監査: `Bindings` の i18n / 局所変数展開と `EnderScreenDelegate` のフォーム値同期に `attrs.put` の直書きが残っていたため、Phase 0 のラチェットと Phase 1 の T8 で DOM API 経由に統一する。）
+（※ 2026-10-25 監査: `Bindings` の i18n / 局所変数展開と `EnderScreenDelegate` のフォーム値同期に `attrs.put` の直書きが残っていたため、Phase 0 のラチェットと Phase 1 の BX-028 で DOM API 経由に統一する。）
 
-**R2 — 達成**: `EventDispatcher` / `CoreEvent` / `DomAbortController` / `StandardDefaultActions`、`api/event` の UI Events 型、
+**BX-017 — 達成**: `EventDispatcher` / `CoreEvent` / `DomAbortController` / `StandardDefaultActions`、`api/event` の UI Events 型、
 `ConstraintValidator` / `FormController` / `FormData` / `ValidityState`、`EventDispatcherTest` / `EventTargetDomStandardTest` / `Form*Test`。
-**R2 — 入力経路の DOM イベント化（実装済み）**:
+**BX-017 — 入力経路の DOM イベント化（実装済み）**:
 - `HtmlDocument.InlineActionSink` を `SessionContext.setDocument` が結ぶ。`node.dispatchEvent(...)` は伝播経路の `on*` 属性のアクション名を
   `ClientScreenInteractionManager.runInlineAction` へ渡し、ローカルのルータ・サーバー転送まで届く。`triggerLocalEvent` を文字列で直接呼ぶ経路は
   ホバー・クリック・フォーム・ドラッグ・ホイールから消えた（残るのはシンク自身とフォーム値の同期だけ）。
@@ -355,15 +361,15 @@ WPT の枠（`WptHarness` / `WptDomBehaviorTest` / `WptManifestTest`、固定 SH
 - 打鍵は `beforeinput`（キャンセル可）→ 編集 → `input`、確定で `change`。`keyup`、`focus*`/`blur`、`wheel` も DOM イベント。
 - `uievents/` の WPT 4 件（`mouse/attributes`・`click-order`・`mouseover-out`・`click-cancel`）を移植（`WptUiEventsBehaviorTest`）。
   `UiEventPipelineTest` が実際のヒットテストを通して順序とアクション名の呼び出し回数を固定。テスト 453 件・失敗 0。
-**R2 — 残**:
+**BX-017 — 残**:
 - GUI とワールド内の入力は `SessionInput` の 1 本に統合し、`click` はどちらも解放時に `pointerup`/`mouseup` の後で配送する
-  （`SessionInputPipelineTest` が GUI とワールド内の DOM イベント順を比較。T3）。
+  （`SessionInputPipelineTest` が GUI とワールド内の DOM イベント順を比較。BX-026）。
 - IME の `composition*` は Minecraft の `EditBox` が preedit を渡さないため配送できない（型と `CoreEvent` 以外の経路は無い）。
-- `runClient` での観測と `gametest/WebScreenGameTest` の確認は 2026-10-24 に済（専用サーバー + クライアントでクリック・キー入力・ホイールが DOM のイベントとして発火。H0〜H4 の節）。
+- `runClient` での観測と `gametest/WebScreenGameTest` の確認は 2026-10-24 に済（専用サーバー + クライアントでクリック・キー入力・ホイールが DOM のイベントとして発火。BX-027 の節）。
 
-**R3 — 達成**: クライアント駆動 API（`openClientHtmlScreen` / `setClientCustomHud` / `getClientDocument`）、
+**BX-018 — 達成**: クライアント駆動 API（`openClientHtmlScreen` / `setClientCustomHud` / `getClientDocument`）、
 `requestAnimationFrame` / `setTimeout` / `setInterval`、`DomMutationRecord` と `WebSession.patch*`、README の所有権の節。
-**R3 — 残項目の解消（2026-10-19）**:
+**BX-018 — 残項目の解消（2026-10-19）**:
 - 旧差分適用エンジンと `SessionContext.virtualDom/templateDom`、`ClientWebManager.getVirtualRoot/getTemplateRoot` を削除。そのテストは `DomMutationRecordTest` に置き換えた。
   旧経路が黙って落としていた「サーバーからの全木の再同期」は `SessionContext.adoptServerTree` が受ける（文書のハンドルは変えず、中身を差し替える）。
   あわせて、サーバー駆動の文書がクライアントで `HtmlDocument` にならず（`Document` ハンドルも id 索引もイベントの送り先も無かった）、`HtmlNodeSerializer.deserialize` が最上位の `root` を `HtmlDocument` に戻すよう直した。
@@ -373,12 +379,12 @@ WPT の枠（`WptHarness` / `WptDomBehaviorTest` / `WptManifestTest`、固定 SH
   `HtmlNode.dispatchEvent` は `on*` と転送を伝播の後ろへ回し、`preventDefault` されていれば出さない（以前は `preventDefault` しても `on*` が走っていた）。
   `forwardEventsToServer` を撤去。サーバーは `data-forward-action` も送出アクション名として検証する（`WebSession`）。
 - 検証: `EventForwardDeclarationTest`・`ServerOwnershipAndForwardingTest`（同期・変異・再同期・転送・クライアントだけの HUD を 240 フレーム更新して送出パケット 0）・`WebSessionForwardDeclarationTest`。テスト 478 件・失敗 0。
-**R3 — 残（Phase 1）**:
+**BX-018 — 残（Phase 1）**:
 - HUD を毎フレーム更新してパケットが出ないこと（600 フレームで C2S 0 件）と `gametest/WebScreenGameTest` は 2026-10-24 に実機で確認。
   サーバー駆動画面（互換モードの `WebSession`）を実機で開き直す確認はまだ（ゲームテストでのサーバー側の文書と寿命まで）。
 - 再同期はサーバー所有のノードを作り直すため、ホバー・フォーカス・スクロールなどノードに紐づく状態は戻る（細かい更新は変異レコードで、ノードの同一性を保つ）。
 
-R3 を「完了」とする条件は `runClient` での観測としていた。実際には観測を残したまま、ヘッドレスのテストを完了条件に R4〜R7 と H0〜H4 を先に進めた（`runClient` での観測は各フェーズの残に持ち越している）。
+BX-018 を「完了」とする条件は `runClient` での観測としていた。実際には観測を残したまま、ヘッドレスのテストを完了条件に BX-019〜BX-022 と BX-027 を先に進めた（`runClient` での観測は各フェーズの残に持ち越している）。
 
 ---
 
@@ -394,12 +400,12 @@ R3 を「完了」とする条件は `runClient` での観測としていた。�
 - **レイアウト**: ボックスツリー（`BoxTreeBuilder`。匿名ブロック・匿名表ボックス・`display: contents`・`::marker`）、
   block / inline / float / table / flex / grid / 絶対・固定・sticky。幾何は float で、丸めは描画の 1 箇所。
 - **描画**: CSS 2.2 付録 E の層の順でスタッキングコンテキストの木を平らにする。border-style・多層背景。
-  クリップ・`visibility`・`pointer-events`・ヒットテスト（W8）、状態変化の再スタイルと擬似要素（W9）、
-  色・セレクタ・単位の厳密化（W10）、インライン断片の結合（W11）まで入っている。
+  クリップ・`visibility`・`pointer-events`・ヒットテスト（BX-413）、状態変化の再スタイルと擬似要素（BX-414）、
+  色・セレクタ・単位の厳密化（BX-415）、インライン断片の結合（BX-416）まで入っている。
 - **測定**: 忠実度コーパス 123 ケース（9 領域）がブラウザと一致（幾何 ±0.5px・描画順完全一致）、台帳 0 行。
   テスト 370 件 / 失敗 0。`./gradlew build test` が CI と同じ経路。
 
-旧 W12（transform 合成・スクロールのヒットテスト・3D 要素のシザー）は未着手のまま R6 に吸収した。
+旧 BX-417（transform 合成・スクロールのヒットテスト・3D 要素のシザー）は未着手のまま BX-021 に吸収した。
 
 足りないのは、**文書が生きて動くための仕組み**（ライブ DOM・イベント・インクリメンタル更新・合成描画）と、
 **CSS の現代的な構文と値**である。次章の比較がその根拠。
@@ -449,7 +455,7 @@ EnderFrameLib はさらに radial / conic / repeating グラデーションと 3
 
 - 正規表現の HTML / CSS パーサ、セレクタ文字列キーのカスケード、パース時にしか評価しない `@media`。
 - 3,445 行の `init/Element` のように、DOM・フォーム・スクロール・描画を 1 クラスに抱える形。
-- WPT の全量を回して pass 率を見る運用。採用したケースを固定して台帳で管理する今の方式を広げる（R0）。
+- WPT の全量を回して pass 率を見る運用。採用したケースを固定して台帳で管理する今の方式を広げる（BX-015）。
 - 組み込み JS エンジン（Rhino。方針 1）。
 - マルチローダーの targets 構成と WebView2 の iframe（Web 標準への接近とは別の話なのでスコープ外）。
 - 常時ファイル監視（Java WatchService）による自動ホットリロード（重さやファイルロックを避けるため真似せず、F5 スマートリロード/ハードリロードおよび CDP の明示的リロードに集約）。
@@ -514,9 +520,9 @@ CSS Syntax Level 3 の component value → 型付きの指定値・計算値 →
 各フェーズは **目的 / 内容 / 参照（AUI）/ 完了条件と検証** で書く。
 完了条件は、忠実度台帳か専用テストで表せるものにする（旧計画と同じ）。
 
-### R0 — 測定の拡張（＋ R0+ テスト・計測・ラチェット拡充）
+### BX-015 — 測定の拡張（＋ BX-015+ テスト・計測・ラチェット拡充）
 
-**目的**: R1 以降の変更（DOM・イベント・無効化・合成）が壊したり直したりするものを測れるようにする。
+**目的**: BX-016 以降の変更（DOM・イベント・無効化・合成）が壊したり直したりするものを測れるようにする。
 今のコーパスは静的な矩形と描画順しか見ない。
 
 **内容**:
@@ -524,14 +530,14 @@ CSS Syntax Level 3 の component value → 型付きの指定値・計算値 →
   （`display`・`position`・`box-sizing`・`overflow`・`opacity`・`transform`・`color` など、ケースが宣言したもの）と
   スクロール量（`scrollWidth/Height`・`clientWidth/Height`）を足す。比較は `WebFidelityTest` に足す。
 - **DOM の振る舞いテストの枠。** WPT の `dom/` と `uievents/` の testharness ケースを JUnit に移植する土台
-  （`assert_equals` 相当のヘルパと、ケースごとに WPT のパスと固定 SHA を書く約束）。R1・R2 の完了条件はこれで書く。
+  （`assert_equals` 相当のヘルパと、ケースごとに WPT のパスと固定 SHA を書く約束）。BX-016・BX-017 の完了条件はこれで書く。
 - **ディスプレイリストのゴールデン。** `DisplayListBuilder` の出力を型付きでテキスト化し `GoldenFiles` で固定する。
-  R6 の合成化で描画の意味が変わらないこと（と変わったこと）を差分で見る。
+  BX-021 の合成化で描画の意味が変わらないこと（と変わったこと）を差分で見る。
 - **WPT の採用ケース manifest。** WPT を全量では回さない。固定 SHA の上で採用するケースを 1 件ずつ manifest に載せ、
   ブラウザ側の期待値を今と同じ形で採り、台帳で管理する。採用の基準は「字幅に依存しない」「本エンジンのスコープ内」。
 - **性能ベンチ。** 代表文書（`showcase.html`・`guidebook.md`・大きなリスト）で、再スタイル・再レイアウト・
-  ディスプレイリスト生成の時間とスクロール 1 段の時間を測る JUnit ベンチ。R1 と R5 の前後比較に使う。
-- **R0+（2026-10-25 追加・最優先）**:
+  ディスプレイリスト生成の時間とスクロール 1 段の時間を測る JUnit ベンチ。BX-016 と BX-020 の前後比較に使う。
+- **BX-015+（2026-10-25 追加・最優先）**:
   - `PerformanceBenchmarkTest` に単一要素 `:hover`・単一 class トグル・1 行挿入・`repositionLayout` スクロールのマイクロ操作ベンチを追加する。
   - `ArchitectureTest` に static コールバック禁止・サーバー状態のコマンド混入禁止・`attrs.put` 直書き禁止・`RenderKeys` と `DisplayListBuilder` 正規表現の上限ラチェットを追加する。
   - 複数 `EnderScreenDelegate` 同時稼働、バインディング/入力同期の `MutationObserver` 通知、`WebMediaManager` のリダイレクト・SSRF 防御の回帰テストを先行追加する。
@@ -539,9 +545,9 @@ CSS Syntax Level 3 の component value → 型付きの指定値・計算値 →
 **参照**: AUI `wpt/tools/browser-adapter.mjs`（プローブが採る値）、`wpt/README.md`（固定 SHA の運用）。
 
 **完了条件と検証**: 既存の全ケース（138 件）の計算値列がブラウザと一致（新しく見えた差は台帳へフェーズを振って載せる）。
-DOM 振る舞いテストの枠に最初の数ケースが入って通る。ベンチの基準値を記録する。R0+ の新規ラチェットと回帰テストがすべて組まれ、Phase 1〜5 の番人として機能する。
+DOM 振る舞いテストの枠に最初の数ケースが入って通る。ベンチの基準値を記録する。BX-015+ の新規ラチェットと回帰テストがすべて組まれ、Phase 1〜5 の番人として機能する。
 
-### R1 — ライブ DOM
+### BX-016 — ライブ DOM
 
 **目的**: 軸 A を立てる。DOM Standard の形の木をクライアントに 1 つ持ち、全員がそれを変える。
 
@@ -562,12 +568,12 @@ DOM 振る舞いテストの枠に最初の数ケースが入って通る。ベ�
 - 公開 API は `api/dom/` にまとめ、`ApiBoundaryTest` で `core` の内部型が漏れないことを確かめる。
 
 **参照**: AUI `init/Node`・`dom/MutationObserverManager`・`dom/ElementTree`（id 索引）。
-真似しない: `init/Element` のように描画やフォームまで同じクラスに持たせない（DOM は `core/dom`、フォームの振る舞いは R2 の別クラス）。
+真似しない: `init/Element` のように描画やフォームまで同じクラスに持たせない（DOM は `core/dom`、フォームの振る舞いは BX-017 の別クラス）。
 
-**完了条件と検証**: R0 の枠に移植した WPT `dom/nodes/` の採用ケースが通る。
-既存の 370 件・123 ケースに回帰が無い。R0 のベンチで初回構築の時間が悪化していないこと。
+**完了条件と検証**: BX-015 の枠に移植した WPT `dom/nodes/` の採用ケースが通る。
+既存の 370 件・123 ケースに回帰が無い。BX-015 のベンチで初回構築の時間が悪化していないこと。
 
-### R2 — イベントとフォーム
+### BX-017 — イベントとフォーム
 
 **目的**: DOM Standard のイベントディスパッチと UI Events を入れ、既定動作を `preventDefault` で止められるようにする。
 
@@ -590,7 +596,7 @@ AUI の `addEventListener` は第 3 引数が真偽値だけで `passive` / `sig
 **完了条件と検証**: WPT `dom/events/` と `uievents/` の採用ケース、`EventDispatcherTest` と `InteractionPipelineTest` の拡張。
 `runClient` でクリック・キー入力・ホイールが DOM のイベントとして観測できること。
 
-### R3 — ハイブリッド実行モデルと宣言的バインディングの載せ替え
+### BX-018 — ハイブリッド実行モデルと宣言的バインディングの載せ替え
 
 **目的**: 方針 3・4。クライアント駆動とサーバ駆動が同じ DOM を同じ API で触る形にし、3 コピーと差分適用をなくす。
 
@@ -623,7 +629,7 @@ AUI はサーバ→クライアントの同期がコンテナのスロットに�
 `HtmlNodeSerializerTest`・`gametest/WebScreenGameTest`。`runClient` でクライアントだけで開いた HUD を毎フレーム更新しても
 パケットが出ないこと、サーバ駆動の画面が今と同じに動くこと。README に移行メモ。
 
-### R4 — CSS の構文・カスケード・値の現代化
+### BX-019 — CSS の構文・カスケード・値の現代化
 
 **目的**: 軸 C の CSS 側。CSS Syntax Level 3 の上に、現代の CSS の構文と値を載せる。
 
@@ -637,13 +643,13 @@ AUI はサーバ→クライアントの同期がコンテナのスロットに�
 - **条件付き規則**: `@container`（`container-type` / `container-name` とコンテナ単位 `cqw` 等）、`@media` は再パースせず
   ビューポートが変わったときに条件だけ評価し直す。
 - **`@property`**（構文・継承・初期値。登録したカスタムプロパティは型付きで補間できる）。
-- **セレクタ**: `:has()`、`:placeholder-shown`・`:read-only` / `:read-write`・`:valid` / `:invalid` / `:in-range` / `:out-of-range`（R2 の制約検証を読む）・
+- **セレクタ**: `:has()`、`:placeholder-shown`・`:read-only` / `:read-write`・`:valid` / `:invalid` / `:in-range` / `:out-of-range`（BX-017 の制約検証を読む）・
   `:lang()`・`:dir()`・`:target`・`:defined`・`:nth-child(An+B of S)`。`::placeholder`・`::selection`・`::marker` を照合する。
 - **規則の振り分け**: 右端の複合セレクタの id / class / tag / 属性で規則をバケットに分け、照合する規則を絞る。
-  状態と変異の無効化は、セレクタから作る無効化セット（どの class / 属性 / 状態の変化がどの要素を汚すか）で決める（R5 の dirty ビットに渡す）。
+  状態と変異の無効化は、セレクタから作る無効化セット（どの class / 属性 / 状態の変化がどの要素を汚すか）で決める（BX-020 の dirty ビットに渡す）。
 - **値**: キーワードを enum に（`PropertyRegistry` の型宣言を読み手まで通す）。色 Level 4 / 5（`hwb`・`lab`・`lch`・`oklab`・`oklch`・`color()`・`color-mix()`・相対色）。
   `radial-gradient`・`conic-gradient`・`repeating-*`・色の補間ヒント。数学関数 Level 4（`round`・`mod`・`rem`・三角関数・`abs`・`sign`）。
-  単位 `lh`・`rlh`・`cap`・`svh` / `lvh` / `dvh` 系。字形を測った `ch` / `ex`（R7 のフォント指標を読む）。
+  単位 `lh`・`rlh`・`cap`・`svh` / `lvh` / `dvh` 系。字形を測った `ch` / `ex`（BX-022 のフォント指標を読む）。
 
 **参照**: AUI `parser/Selector`（`Index` の振り分けと `SELECTOR_CACHE`）、`parser/Color`（`color(srgb-linear …)`）。
 AUI の `parser/CSS` は正規表現でネストが原理的に書けないので構文は参考にしない。
@@ -651,13 +657,13 @@ AUI の `parser/CSS` は正規表現でネストが原理的に書けないの�
 **完了条件と検証**: `CssTokenizerTest` を CSS Syntax の WPT（`css/css-syntax/`）採用ケースに、`SelectorMatchingTest`・`ValueModelTest`・
 `ShorthandExpansionTest` を拡張。コーパスに `@layer`・ネスト・`@container`・`:has()`・新しい色の領域を足して全件一致。
 
-### R5 — インクリメンタル・パイプラインと CSSOM
+### BX-020 — インクリメンタル・パイプラインと CSSOM
 
 **目的**: 軸 B。変異と状態変化が汚した範囲だけを再計算し、スクロールや transform のような頻繁な変化でレイアウトを回さない。
 あわせて、レイアウトの結果を DOM API から読めるようにする。
 
 **内容**:
-- **dirty ビット**: 要素ごとに style / layout / paint / composite と子孫用のビット。R4 の無効化セットと R1 の変異が立てる。
+- **dirty ビット**: 要素ごとに style / layout / paint / composite と子孫用のビット。BX-019 の無効化セットと BX-016 の変異が立てる。
   `SessionContext.InvalidationLevel` と `markAllDirty()` の全文書再構築、および `InteractionState.propagateDirtyToAncestors` の無条件な親汚しを置き換える。
 - **再スタイルと省メモリ化**: 汚れた要素と、無効化セットが指す兄弟・子孫だけ。`ComputedStyle` の比較は全マップの `equals` ではなく、
   `PropertyRegistry` の無効化種別ごとに「継承される値が変わったか」「レイアウトに効く値が変わったか」を見る（非継承プロパティだけの変化では `childForceDirty` を立てない）。
@@ -674,12 +680,12 @@ AUI の `parser/CSS` は正規表現でネストが原理的に書けないの�
 **参照**: AUI `render/LayoutCommit`（`commitTransforms` / `commitScrollTranslation`）、`render/Drawer` の dirty ビット、`dom/RenderElement`。
 AUI も本物の再レイアウトは全文書なので、レイアウト境界は独自に入れる。
 
-**完了条件と検証**: R0 / R0+ のベンチで、スクロール 1 段・hover の色変化・class トグル・リストの 1 行追加がレイアウト全体を回さず `< 1.0 ms` で完了することを数値で確認。
-インクリメンタル更新の結果が全再構築と一致することを、ランダムな変異列で比べるテスト。CSSOM View の WPT 採用ケース。台帳の R5 の 11 行と R4 の 8 行が消えること。
+**完了条件と検証**: BX-015 / BX-015+ のベンチで、スクロール 1 段・hover の色変化・class トグル・リストの 1 行追加がレイアウト全体を回さず `< 1.0 ms` で完了することを数値で確認。
+インクリメンタル更新の結果が全再構築と一致することを、ランダムな変異列で比べるテスト。CSSOM View の WPT 採用ケース。台帳の BX-020 の 11 行と BX-019 の 8 行が消えること。
 
-### R6 — 描画の合成化
+### BX-021 — 描画の合成化
 
-**目的**: 軸 D。型付きのディスプレイリストとレイヤー合成で、今は描いていない効果を描く。旧 W12 を含む。
+**目的**: 軸 D。型付きのディスプレイリストとレイヤー合成で、今は描いていない効果を描く。旧 BX-417 を含む。
 
 **内容**:
 - **ディスプレイリスト**: `DisplayItem` の `events` マップで描画メタ（`mc-radius`・`mc-clip`・`mc-gradient` 等の `RenderKeys`）を渡すのをやめ、
@@ -692,16 +698,16 @@ AUI も本物の再レイアウトは全文書なので、レイアウト境界�
   transform 後の空間での非矩形クリップもここで解く。
 - **装飾**: 3 色以上のグラデーションを `WebSdfShader` へ統合（`GradientStrip` の撤廃）。ガウスの `box-shadow`（今の段階的な層をやめる）・透明背景で外側の影を抜く・inset 影の角丸、楕円の角、
   角丸に沿う dashed / dotted、`outline` の角丸、インライン断片の背景画像、`background-attachment: fixed / local`。
-- **旧 W12**: スクロールのヒットテスト（`ClientScreenInteractionManager.handleScrollLocally`）が祖先の変換の逆行列とクリップを通ること、
+- **旧 BX-417**: スクロールのヒットテスト（`ClientScreenInteractionManager.handleScrollLocally`）が祖先の変換の逆行列とクリップを通ること、
   `<mc-scene>` / `<mc-entity>` / `<img src="item:...">` のシザー、スクロール端にかかるテキスト行の部分クリップ、複数 Surface バッティング時の半透明順序（[TEST_SPEC_SURFACE.md](mod/TEST_SPEC_SURFACE.md) A-14）。
 
 **参照**: AUI `render/FilterRenderer`（FBO プール・backdrop 用プール）、`render/Mask`、`render/ClipPath`、`render/CssBlendMode`、`style/Transform`。
 
-**完了条件と検証**: R0 のディスプレイリストのゴールデンで、効果ごとの項目が出ること。`RenderKeys` の参照数が 0 になること。`PaintModelTest`・`HitTestAndOcclusionTest` の拡張。
+**完了条件と検証**: BX-015 のディスプレイリストのゴールデンで、効果ごとの項目が出ること。`RenderKeys` の参照数が 0 になること。`PaintModelTest`・`HitTestAndOcclusionTest` の拡張。
 `runClient` で効果ごとの見本ページを目視し、スクリーンショットを `guidebook.md` の見本と並べる。
 コーパスに transform（2D の合成順・3D の矩形）を足して一致。
 
-### R7 — テキストと国際化
+### BX-022 — テキストと国際化
 
 **目的**: 字幅に依存する幾何を測れるようにし、多言語の改行と方向を Web と同じ規則にする。
 
@@ -715,21 +721,21 @@ AUI も本物の再レイアウトは全文書なので、レイアウト境界�
 - **改行と方向**: UAX #14 の改行（今の空白と CJK 範囲の発見的規則を置き換える）、`word-break` / `overflow-wrap` / `line-break` / `hyphens` / `text-wrap`、
   UAX #9 の bidi と `direction` / `unicode-bidi`、`writing-mode`（`vertical-rl` / `vertical-lr`）と論理プロパティの物理への写像。
 - **選択と編集**: Selection / Range API、`contenteditable`（`beforeinput` / `input` の `inputType`、undo）、
-  `<input>` / `<textarea>` の `selectionStart` / `selectionEnd` / `setSelectionRange`。IME の composition を R2 のイベントで流す。
+  `<input>` / `<textarea>` の `selectionStart` / `selectionEnd` / `setSelectionRange`。IME の composition を BX-017 のイベントで流す。
 
 **参照**: AUI `render/GlyphCache`（アトラスのページ・1 フレームのラスタ予算）、`resource/Font`、`behavior/richtext/*`・`behavior/TextSelection`。
 AUI も bidi と UAX #14 は無いので独自に入れる。
 
-**完了条件と検証**: `TextShaperTest` を UAX #14 / #9 の公式テストデータで拡張。コーパスに TTF を使うテキストの領域を足して一致。台帳の R7 の 2 行が消えること。
+**完了条件と検証**: `TextShaperTest` を UAX #14 / #9 の公式テストデータで拡張。コーパスに TTF を使うテキストの領域を足して一致。台帳の BX-022 の 2 行が消えること。
 `TextSelectionTest` の拡張と `runClient` での日本語入力の確認。
 
-### R8 — 置換要素（SVG・Canvas 2D）
+### BX-023 — 置換要素（SVG・Canvas 2D）
 
 **目的**: 独自形式の描画をやめ、Web の API と要素にする。
 
 **内容**:
 - **SVG**: インライン `<svg>`（基本図形・path・`viewBox`・`fill` / `stroke`・グラデーション・`transform`）と画像としての SVG（`<img src="*.svg">`・`background-image`）。
-  HTML パーサの外来要素（R9）と合わせ、SVG 名前空間の要素として木に入れる。
+  HTML パーサの外来要素（BX-024）と合わせ、SVG 名前空間の要素として木に入れる。
 - **Canvas 2D**: `CanvasRenderingContext2D` の仕様どおりの部分集合（パス・`Path2D`・塗りと線・3 種のグラデーション・パターン・`drawImage`・
   テキスト・線種・影・`globalAlpha` / `globalCompositeOperation`・変換・`save` / `restore`・`getImageData` / `putImageData`・`isPointInPath`）。
   `Canvas2DContext` のコマンド列（矢印・スパークライン等）は Canvas 2D の上のヘルパに移す。
@@ -739,16 +745,16 @@ AUI も bidi と UAX #14 は無いので独自に入れる。
 
 **完了条件と検証**: WPT `html/canvas/` の採用ケース（ピクセルを読むもの）、SVG の矩形をコーパスに足して一致。
 
-**R8 — 達成（2026-10-26。Phase 5 の 1 段目）**:
+**BX-023 — 達成（2026-10-26。Phase 5 の 1 段目）**:
 - **Canvas 2D**: `core/raster`（`CanvasRenderingContext2D`・`Path2D`・`Stroker`・`Rasterizer`・`Pixmap`・`CanvasGradient` / `CanvasPattern`・22 種の合成・影・`ImageData`・`isPointInPath`）。`<canvas>` は `width` / `height` 属性（既定 300×150）のビットマップを `Canvas2DContext` が持ち、1 枚のテクスチャ（`RasterTextures`）にして `object-fit` で内容ボックスへ収める。`drawArrow` / `drawSparkline` / `drawNodeLink` などは標準コンテキストの上の薄い補助関数に移した（座標はビットマップの画素。以前の CSS px の命令列からの変更）。
-- **SVG**: `core/raster/svg`（`SvgRenderer`・`SvgImage`・`SvgSize`）。基本図形・path・`viewBox` / `preserveAspectRatio`・`transform`・`fill` / `stroke` 一式・破線・線形 / 放射グラデーション（`href` 継承）・`clipPath`・`use` / `symbol`・グループ `opacity`・`currentColor`・`style` 属性。インライン `<svg>` は置換要素として組み（子は箱にしない）、画像と同じ経路でラスタライズして置く。`<img src="*.svg">`・`background-image: url(*.svg)`（`data:` / リソースパック / http(s)）も同じ。ラスタライズは描く大きさ × デバイスピクセル比で、内容・寸法・色が同じなら `RasterImageStore` から使い回す。HTML パーサは `svg` / `math` の中で自己終了タグを守る（R9 の外来要素の一部）。
+- **SVG**: `core/raster/svg`（`SvgRenderer`・`SvgImage`・`SvgSize`）。基本図形・path・`viewBox` / `preserveAspectRatio`・`transform`・`fill` / `stroke` 一式・破線・線形 / 放射グラデーション（`href` 継承）・`clipPath`・`use` / `symbol`・グループ `opacity`・`currentColor`・`style` 属性。インライン `<svg>` は置換要素として組み（子は箱にしない）、画像と同じ経路でラスタライズして置く。`<img src="*.svg">`・`background-image: url(*.svg)`（`data:` / リソースパック / http(s)）も同じ。ラスタライズは描く大きさ × デバイスピクセル比で、内容・寸法・色が同じなら `RasterImageStore` から使い回す。HTML パーサは `svg` / `math` の中で自己終了タグを守る（BX-024 の外来要素の一部）。
 - **画像**: `ImageSources`（`srcset` / `sizes` / `image-set()` の選択、密度で固有サイズを割る）、`ObjectFit`（`object-fit` 5 種と `object-position`。`img` / `canvas` / `video` 共通）。
 - **検証**: `RasterCoreTest`・`CanvasRenderingContext2DTest`（45 件）、`SvgRendererTest`（28）、`ImageSourcesTest`（9）、`ReplacedElementsTest`（16）、`ForeignContentTest`（5）、`Canvas2DContextTest`（6）、`RasterBenchmarkTest`。`ArchitectureTest` の M9 は 252 → 275。実機（`runClient`・PrintWindow）で、グラデーション・`clip-path`・破線・グループ `opacity`・`currentColor`・リソース SVG の `contain` / `cover` / `none` + `object-position`・canvas（グラデーション・矢印・円・折れ線・`contain`）・背景 SVG のタイル・`image-set()` を目視し、期待どおり。
 - **LIMITATION**: SVG の `mask` / `filter` / `marker` / `pattern` / `image` / `tspan` の個別配置 / `textPath`、ページの `<style>` の規則（要素の `style` 属性と提示属性だけ）。canvas / SVG のテキストは `OutlineFontFace` の書体だけ（`McFontResolver` が返す Minecraft の書体では描かれない）。`srcset` の選択に使うデバイスピクセル比は画面共通の 1 値。SVG の再読み込みはリソースの再ロードで破棄しない。
 
-### R9 — レイアウトとパーサの残り
+### BX-024 — レイアウトとパーサの残り
 
-**目的**: 既存のエンジンの `LIMITATION` と、まだ無い整形コンテキストを埋める。R2 以降ならいつでも進められる。
+**目的**: 既存のエンジンの `LIMITATION` と、まだ無い整形コンテキストを埋める。BX-017 以降ならいつでも進められる。
 
 **内容**:
 - **multicol**（`columns` / `column-*`・`column-span`）と、それに要る最小限の断片化。
@@ -764,10 +770,10 @@ AUI も bidi と UAX #14 は無いので独自に入れる。
 
 **参照**: AUI `layout/Grid`（`minmax()` / `repeat()` / `auto-fill`）、`layout/Flex`（baseline）。AUI は table / float / multicol が無いので、多くは独自。
 
-**完了条件と検証**: 各項目のコーパスケースと `HtmlTreeConstructionTest` のケース（html5lib の採用ケースを含む）。台帳の R9 の 4 行と該当の `LIMITATION`・README の行を消す。
+**完了条件と検証**: 各項目のコーパスケースと `HtmlTreeConstructionTest` のケース（html5lib の採用ケースを含む）。台帳の BX-024 の 4 行と該当の `LIMITATION`・README の行を消す。
 
-**R9 — 達成（2026-10-26。Phase 5 の 2 段目。項目の一部）**:
-- **表**: `%` の列幅（列要素と 1 列だけのセルの `width: N%`。自動レイアウトは割合の列の max-content を収める幅まで表が広がり、割合の合計が 100 を超えれば縮める。`table-layout: fixed` も表の幅への割合で解く）。`visibility: collapse` の行（高さも前後の `border-spacing` も無くなる）と列（幅 0）。台帳の R9 の 4 行は、ブラウザが `border-collapse: collapse` の表の `clientWidth` / `clientHeight` に外周の枠線の半分を引かず、`scrollWidth` / `scrollHeight` がセルの端まで（箱より小さくなりうる）なのをそのまま写して解消した（`LayoutBox.isCollapsedTable()`・`BoxMetrics.collapsedTable`。`overflow` でクリップする表は普通の箱）。台帳は 23 → 19 行（R4 8・R5 10・R7 1）。
+**BX-024 — 達成（2026-10-26。Phase 5 の 2 段目。項目の一部）**:
+- **表**: `%` の列幅（列要素と 1 列だけのセルの `width: N%`。自動レイアウトは割合の列の max-content を収める幅まで表が広がり、割合の合計が 100 を超えれば縮める。`table-layout: fixed` も表の幅への割合で解く）。`visibility: collapse` の行（高さも前後の `border-spacing` も無くなる）と列（幅 0）。台帳の BX-024 の 4 行は、ブラウザが `border-collapse: collapse` の表の `clientWidth` / `clientHeight` に外周の枠線の半分を引かず、`scrollWidth` / `scrollHeight` がセルの端まで（箱より小さくなりうる）なのをそのまま写して解消した（`LayoutBox.isCollapsedTable()`・`BoxMetrics.collapsedTable`。`overflow` でクリップする表は普通の箱）。台帳は 23 → 19 行（BX-019 8・BX-020 10・BX-022 1）。
 - **multicol**（新規 `MulticolLayout`）: `columns` / `column-count` / `column-width` / `column-gap`（既定 1em）/ `column-rule*` / `column-fill`（balance は列数に収まる最小の高さを二分探索、auto は高さまで順に）/ `column-span: all`。通常のブロックフローを列の幅で 1 回組み、行と「分けてよいブロックの子」を上から列に詰め、列ごとの移動量（`LayoutBox.columnShifts`）を配置のときに足す。段組コンテナは BFC を作る。線は `LayoutBox.columnRules` から `BoxDecorationPainter.drawColumnRules` が引く。
 - **grid**: `repeat(auto-fit)` の空の繰り返しを配置の後に畳む（トラックと隣の gap が 1 本ぶん無くなる）。`grid-template`（`<rows> / <columns>` と領域名の文字列の形）・`grid`（`grid-template` の形と `auto-flow` の 2 形）のショートハンド。
 - **HTML パーサ**: 書式要素の一覧（active formatting elements・Noah's Ark・マーカー）と再構築、adoption agency（外側 8 回・内側 3 回）、`<nobr>` / `<a>` の入れ子。`<!-->` / `<!--->` / `--!>` で閉じるコメント。
@@ -780,9 +786,9 @@ AUI も bidi と UAX #14 は無いので独自に入れる。
 - **`@counter-style`（検証。同日）**: `CounterStyleTest`（7）・`BoxTreeTest` に 1 件（`::marker` は `prefix + 表現 + suffix`、`counter()` は付けないこと、作者名の大文字小文字、定義済み名を小文字に直してから作者の定義を探すこと）。`./gradlew test` は 1,215 件・失敗 0（`ArchitectureTest` の M9 は 276 → 278、`CounterStyle` / `CounterStyles` の 2 ファイル）、`./gradlew benchmark`（厳密）は許容幅内（showcase Restyle 12.4 / Relayout 17.0 / DisplayList 4.7 / ScrollStep 21.4 ms、guidebook 7.9 / 5.7 / 3.4 / 8.0 ms、large-list 19.8 / 9.4 / 9.2 / 13.7 ms）。
 - **`<template>`（2026-10-26）**: 中身を要素の子ではなく、不活性な `HtmlDocumentFragment`（`HtmlElement.getContent()`）に置く。パーサの挿入先、`innerHTML` / `outerHTML`、`cloneNode`、`textContent`、文書の伝播、ネットワーク直列化、`Bindings` / `ClientPubSubManager` の雛形が content を読む。文書の走査（id 索引・`querySelector`）とレイアウトは content を辿らない。`TemplateElementTest`（10）・`HtmlTreeConstructionTest` に 4 ケース追加。`./gradlew test` は 1,229 件・失敗 0（`ArchitectureTest` の M9 は 278 のまま）、`./gradlew benchmark`（厳密）は許容幅内（showcase 17.6 / 24.7 / 7.3 / 27.7 ms、guidebook 6.2 / 5.7 / 3.9 / 7.9 ms、large-list 27.2 / 14.5 / 13.3 / 20.2 ms）。
 - **LIMITATION / 残**: multicol は枠線・余白・背景を持つブロックと、行を持たない箱（空のブロック・画像）を途中で分けない（ブラウザは空のブロックも分ける）。`break-before` / `break-after`・`orphans` / `widows`・`direction: rtl` の列順・段組内の float は未対応。表は行・列・行グループの枠線の重ね合わせと `hidden` 以外の `border-style` の優先順位が残り、潰れた列の `border-spacing` は残る。grid の subgrid・baseline・負の方向の暗黙トラック、flex の last baseline・不定の高さのコンテナ内の `%` 高さ、ブロックを含むインラインボックスの分割、flex / grid 直下のテキストの匿名アイテム、float の横の行幅の測り直し、SVG / MathML の名前空間（`SvgRenderer` が小文字で読むため）は未着手。`@counter-style` は `symbols()` の匿名スタイルと画像記号（`url(...)`）を読まない。`list-style-image` の読み込み失敗は `list-style-type` に戻さない。
-### R10 — 開発者ツール
+### BX-025 — 開発者ツール
 
-**目的**: R1〜R3 で生きた DOM ができると、外から観測して触れるようになる。デバッグと AI 支援の両方に効く。R2 の後なら並行できる。
+**目的**: BX-016〜BX-018 で生きた DOM ができると、外から観測して触れるようになる。デバッグと AI 支援の両方に効く。BX-017 の後なら並行できる。
 
 **内容**:
 - **ゲーム内インスペクタ**: DOM ツリー、選んだ要素の計算値・マッチした規則・ボックスモデル、計算値のライブ編集、ヒットテストでの要素選択。
@@ -798,15 +804,15 @@ AUI も bidi と UAX #14 は無いので独自に入れる。
 
 # 順序とリスク
 
-- **R0 / R0+（テスト・計測・ラチェット）がすべての最優先前提（Phase 0）。** 機能修正やリファクタリングより先に、差分ベンチマーク・`ArchitectureTest` の番人ラチェット・不具合再現テストを揃える。
-- **T8 と R2 / R3 / Surface の残課題を Phase 1 で片付ける。** 複数画面のイベントコールバック上書き・`attrs.put` の直書き・`WebMediaManager` のリダイレクト検証・共有 Surface のサイズ競合を先に直し、土台のバグを無くす。
-- **Phase 2（R5 完遂 + R4 残）→ Phase 3（R6 完遂 + 旧 W12）→ Phase 4（R7 完遂）→ Phase 5（R8 / R9 / R10）の順に進める。**
-  - `InvalidationSets`（R4）と DOM 変異（R1）を `InteractionState` / `RenderPipeline` に結び、`ComputedStyle` の省メモリ化と非継承プロパティ判定を入れることで、Phase 0 で追加した差分ベンチマークを `< 1.0 ms` に落とす（Phase 2）。
-  - 型付きの値（R4）と高速経路（R5）の上に、`RenderKeys` 撤去・`CssSyntax` 順列の `transform`・FBO レイヤー合成・多色シェーダーグラデーションを載せる（Phase 3）。
+- **BX-015 / BX-015+（テスト・計測・ラチェット）がすべての最優先前提（Phase 0）。** 機能修正やリファクタリングより先に、差分ベンチマーク・`ArchitectureTest` の番人ラチェット・不具合再現テストを揃える。
+- **BX-028 と BX-017 / BX-018 / Surface の残課題を Phase 1 で片付ける。** 複数画面のイベントコールバック上書き・`attrs.put` の直書き・`WebMediaManager` のリダイレクト検証・共有 Surface のサイズ競合を先に直し、土台のバグを無くす。
+- **Phase 2（BX-020 完遂 + BX-019 残）→ Phase 3（BX-021 完遂 + 旧 BX-417）→ Phase 4（BX-022 完遂）→ Phase 5（BX-023 / BX-024 / BX-025）の順に進める。**
+  - `InvalidationSets`（BX-019）と DOM 変異（BX-016）を `InteractionState` / `RenderPipeline` に結び、`ComputedStyle` の省メモリ化と非継承プロパティ判定を入れることで、Phase 0 で追加した差分ベンチマークを `< 1.0 ms` に落とす（Phase 2）。
+  - 型付きの値（BX-019）と高速経路（BX-020）の上に、`RenderKeys` 撤去・`CssSyntax` 順列の `transform`・FBO レイヤー合成・多色シェーダーグラデーションを載せる（Phase 3）。
   - フォントアトラスの VRAM 最適化と `@font-face` の `OutlineFontFace` 統合、UAX #14 / #9、選択・編集を仕上げる（Phase 4）。
-  - SVG / Canvas 2D（R8）、表・段組・パーサの残り（R9）、DevTools 拡張（R10）で Web 標準との差を閉じ切る（Phase 5）。
-- **H（Headless State）は R1〜R3 の上に独立して載る。** サーバーの状態とテンプレートの分離は完了しており、互換モード（`WebSession`）と Headless State（`UIState`）の両方を同じクライアントのパイプラインで描く。
-- **性能**: R0+ のベンチで全文書と差分操作の両方の前後を比べ、回帰は CI で即座に落とす。
+  - SVG / Canvas 2D（BX-023）、表・段組・パーサの残り（BX-024）、DevTools 拡張（BX-025）で Web 標準との差を閉じ切る（Phase 5）。
+- **H（Headless State）は BX-016〜BX-018 の上に独立して載る。** サーバーの状態とテンプレートの分離は完了しており、互換モード（`WebSession`）と Headless State（`UIState`）の両方を同じクライアントのパイプラインで描く。
+- **性能**: BX-015+ のベンチで全文書と差分操作の両方の前後を比べ、回帰は CI で即座に落とす。
 - **破壊的変更の通知**: フェーズごとに README に移行メモを書き、`showcase.html`・`guidebook.md`・`config-form.css`・テーマを同じコミットで追従させる。
 
 ---
@@ -818,7 +824,7 @@ AUI も bidi と UAX #14 は無いので独自に入れる。
 - `./gradlew build test`（CI と同じ経路）。
 - `WebFidelityTest`: 台帳に無い差は回帰として落ち、台帳にあるのに一致した差は「台帳が古い」として落ちる。
   台帳の行が消えることがフェーズの完了条件。
-- R0 / R0+ で入れる計算値の列・DOM の振る舞いテスト・ディスプレイリストのゴールデン・全文書および差分性能ベンチ。
+- BX-015 / BX-015+ で入れる計算値の列・DOM の振る舞いテスト・ディスプレイリストのゴールデン・全文書および差分性能ベンチ。
 - `ArchitectureTest`・`ApiBoundaryTest`（`core` が Minecraft に依存しない・公開 API に内部型が漏れない・M1〜M8 および新規ラチェットが後退しない）。
 - `./gradlew runClient` の実機確認と `gametest/WebScreenGameTest`、および [TEST_SPEC_SURFACE.md](mod/TEST_SPEC_SURFACE.md)・[TEST_SPEC_BLOCKS_ITEMS.md](mod/TEST_SPEC_BLOCKS_ITEMS.md)・[TEST_SPEC_MEDIA.md](mod/TEST_SPEC_MEDIA.md)。
 
@@ -834,6 +840,6 @@ AUI も bidi と UAX #14 は無いので独自に入れる。
 - **JS エンジンと `<script>`**（方針 1）。DOM API は Java と KubeJS から使う。
 - **Shadow DOM とカスタム要素。** 部品化は `mc-*` の宣言的な要素（`CustomTagExpander`）と Java 側のコンポーネントで行う。
 - **Minecraft の書体（`minecraft:*`）のグリフ形状に由来する差**（折り返し位置・省略位置・中央寄せの offset）。
-  システムの書体と `@font-face`（R7）は Chrome と測れるようにするが、Minecraft のビットマップ書体は原理的に一致しないので台帳に載せない。根拠は FIDELITY.md の「意図的に違うもの」。
-- **印刷・ページ分割**（`@page`・ページの断片化）。multicol に要る断片化だけ R9 で入れる。
+  システムの書体と `@font-face`（BX-022）は Chrome と測れるようにするが、Minecraft のビットマップ書体は原理的に一致しないので台帳に載せない。根拠は FIDELITY.md の「意図的に違うもの」。
+- **印刷・ページ分割**（`@page`・ページの断片化）。multicol に要る断片化だけ BX-024 で入れる。
 - **ネットワーク上の文書読み込み**（ナビゲーション・`history`・`fetch`）。文書はリソースパック・データパック・サーバのセッションから来る。

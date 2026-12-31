@@ -1,7 +1,7 @@
-# 旧経路の性能の記録（旧 `docs/BENCHMARK.md` の §1〜§5・§6 の後半・2026-11-17 の節）
+# 記録 08: 旧経路の性能の記録（旧 `docs/BENCHMARK.md` の §1〜§5・§6 の後半・2026-11-17 の節。2026-12-06）
 
-> **読み物であり、指示ではない。** 2026-12-06 に `docs/BENCHMARK.md` から原文のまま移した。M2c で消した旧経路（`LayoutBox`・表示リスト）と、
-> それより前のフェーズ（R0〜R9・H0〜H1・Phase 4〜5）の値で、公開しない（計画書 §1.8 決定 Z）。今の値と判定の仕方は
+> **読み物であり、指示ではない。** 2026-12-06 に `docs/BENCHMARK.md` から原文のまま移した。BX-176 で消した旧経路（`LayoutBox`・表示リスト）と、
+> それより前のフェーズ（BX-015〜BX-024・BX-027・Phase 4〜5）の値で、公開しない（計画書 §1.8 決定 Z）。今の値と判定の仕方は
 > [`docs/BENCHMARK.md`](../../BENCHMARK.md)、上限と最新の実測は計画書 §4。中の「§N」「上の節」「下の節」は移す前の BENCHMARK.md の節を指し、
 > 中で名前の出るテスト（`IncrementalPipelineTest`・`RelayoutBoundaryTest`・`AtlasCacheTest` ほか）とタスク（`:mod:benchmark`）の多くは旧経路と一緒に消えた。
 
@@ -13,7 +13,7 @@
 
 1. **Restyle（再スタイル）**: カスケードを解いて算出スタイル（`ComputedStyle`）を確定する時間。
 2. **Relayout（再レイアウト）**: ボックスツリーの `measure` と `layout` の時間。
-3. **DisplayList（ディスプレイリスト生成）**: レイアウト結果から描画要素の列を作る時間（M3b の後は本体が列を持たないので、シーンを組んでテストの道具 `TestItems` が走査から項目の値 `TestItem` の列へ写す時間。旧経路の値との比は記録だけ）。
+3. **DisplayList（ディスプレイリスト生成）**: レイアウト結果から描画要素の列を作る時間（BX-173 の後は本体が列を持たないので、シーンを組んでテストの道具 `TestItems` が走査から項目の値 `TestItem` の列へ写す時間。旧経路の値との比は記録だけ）。
 4. **ScrollStep（スクロール 1 段）**: スクロールコンテナを 20px 動かしたときの再レイアウトとディスプレイリスト再生成の合計。
 
 ### 代表文書
@@ -27,7 +27,7 @@
 ## 2. 回帰の基準値（固定）
 
 > **記録（今は使っていない）**: 下の表は旧経路の時代の `PerformanceBenchmarkTest` が `mod/src/test/resources/benchmark/baseline.txt` と比べていた値
-> （2026-10-24 に更新、3 回測った中央値。初回は 2026-10-20）。テストは旧レイアウト経路と一緒に M2c で消え（74086b3b）、空になった
+> （2026-10-24 に更新、3 回測った中央値。初回は 2026-10-20）。テストは旧レイアウト経路と一緒に BX-176 で消え（74086b3b）、空になった
 > `:mod:benchmark` タスクと基準値のファイルは 2026-11-30 のテストの棚卸しで消した。今の性能の判定は、絶対の上限と増分 / 全再計算の比を見る
 > `:core:memoryAndLatencyGate`、確保量の `:core:costGate`、時間の主張の交互 A/B（`scripts/ab-gate.ps1`）で行う（CLAUDE.md・計画書 §5）。
 
@@ -52,19 +52,19 @@
 
 ---
 
-## 3. 経緯: R0 → R1
+## 3. 経緯: BX-015 → BX-016
 
-R1（ライブ DOM）で初回構築と再スタイルが悪化していないことを確かめるために採った値（2026-10-19、測定方法は §2 と同じ）。
+BX-016（ライブ DOM）で初回構築と再スタイルが悪化していないことを確かめるために採った値（2026-10-19、測定方法は §2 と同じ）。
 
-| Document | 段 | R0 | R1 |
+| Document | 段 | BX-015 | BX-016 |
 | :--- | :--- | :---: | :---: |
 | `showcase.html` | Restyle / Relayout / DisplayList / ScrollStep | 11.294 / 8.555 / 2.161 / 10.486 ms | 15.274 / 9.707 / 2.218 / 11.252 ms |
 | `guidebook.md` | 同上 | 14.015 / 2.416 / 1.787 / 3.858 ms | 16.663 / 3.032 / 1.778 / 4.066 ms |
 | `large-list (500 items)` | 同上 | 18.034 / 5.472 / 5.646 / 9.958 ms | 31.122 / 8.448 / 9.795 / 17.692 ms |
 
-R1 の時点では対話状態とスクロール量をノードの参照をキーにした弱参照の表へ移し、id 索引と live collection を入れた
+BX-016 の時点では対話状態とスクロール量をノードの参照をキーにした弱参照の表へ移し、id 索引と live collection を入れた
 （いまの `InteractionState` と `core/layout/model/ScrollState`）。`large-list` の再スタイルが一時的に悪化したが、
-§2 の最新の実測では R0 の水準に戻っている。
+§2 の最新の実測では BX-015 の水準に戻っている。
 
 ---
 
@@ -82,13 +82,13 @@ R1 の時点では対話状態とスクロール量をノードの参照をキ�
 | `left` / `top` のドラッグ 1 段 | 再スタイル後に箱の木を作り直して measure × 2 + layout | 14 ms | 再スタイル後に layout だけ | 3.7〜4.0 ms |
 
 リサイズは、さらに描画キューで 1 フレーム 1 回にまとめ、直前のレイアウトにかかった時間の 2 倍が過ぎるまで次の反映を待つ
-（`SessionContext.RESIZE_THROTTLE_FACTOR`）。（当時の MOD の旧レンダラ `DisplayItemDrawer` の祖先の変形の使い回しは、M3a で旧レンダラごと撤去した。今の面はコアの描画が描く。）
+（`SessionContext.RESIZE_THROTTLE_FACTOR`）。（当時の MOD の旧レンダラ `DisplayItemDrawer` の祖先の変形の使い回しは、BX-172 で旧レンダラごと撤去した。今の面はコアの描画が描く。）
 
 ---
 
 ## 5. 差分レイアウト（measure の再利用）
 
-> **2026-11-26（M2c-3）**: この節は旧経路（`LayoutBox`）の記録。旧経路は削除し、差分は変更台帳 `ChangeLedger` → 箱の木
+> **2026-11-26（BX-188）**: この節は旧経路（`LayoutBox`）の記録。旧経路は削除し、差分は変更台帳 `ChangeLedger` → 箱の木
 > `BoxTreeCompiler` → 断片の記憶 `LayoutCache`（鍵は `(BoxNode ==, ConstraintSpace の値等価)`）の 1 本になった。今の数値は
 > `:core:memoryAndLatencyGate`（`ab-inc-vs-full:*`・`latency:*`）と計画書 §4。正しさは `IncrementalOracleTest`・`IncrementalVsFullTest`・
 > `ServerClientLayoutParityTest`。
@@ -111,7 +111,7 @@ R1 の時点では対話状態とスクロール量をノードの参照をキ�
 `showcase.html` で伸びが小さいのは、表（毎回作り直す）と stretch される flex アイテム（親が measure の後に高さを書き換えるので
 使い回せない）が多いため。ディスプレイリストの生成（約 2.4 ms）は差分化していない。
 
-### R5 の残りの目標（2026-10-25 時点）
+### BX-020 の残りの目標（2026-10-25 時点）
 
 - 達成: 要素ごとの無効化（`InvalidationSets` の接続）で hover の色変化・class のトグルが再スタイルの全体を回さない（1 行ホバー 0.3〜0.5 ms）。
   `opacity` / `transform` / 色 / 影 / 角丸だけの変化は再レイアウトを要求しない。再レイアウト境界（size containment・確定サイズのスクロールコンテナ）
@@ -123,7 +123,7 @@ R1 の時点では対話状態とスクロール量をノードの参照をキ�
 
 ## 旧 §6 の後半（サーバー状態の節に続いていた経路ごとの前後の記録）
 
-### インクリメンタル計測（R0+、2026-10-25）
+### インクリメンタル計測（BX-015+、2026-10-25）
 
 500 行のリストで局所変更 1 回あたりの時間。基準値は `mod/src/test/resources/benchmark/incremental-baseline.txt`。
 
@@ -139,9 +139,9 @@ R1 の時点では対話状態とスクロール量をノードの参照をキ�
 
 単一要素のホバーは dirty 要素だけ再計算するので Phase 2 の目標 `< 1.0 ms` を既に満たす。子孫セレクタに効く class トグルの時間は、500 行の見た目が実際に変わる仕事の量（行の再スタイル）で、Phase 2 の無効化セットの接続後も変わらない。
 
-### Phase 5 R9（表の `%` 列幅・multicol・grid の畳み・adoption agency）の前後（2026-10-26）
+### Phase 5 BX-024（表の `%` 列幅・multicol・grid の畳み・adoption agency）の前後（2026-10-26）
 
-`./gradlew benchmark`（単独 JVM・厳密）は許容幅内（基準値 × 2 + 3 ms）。R9 の追加は既存の経路に分岐を足すだけ
+`./gradlew benchmark`（単独 JVM・厳密）は許容幅内（基準値 × 2 + 3 ms）。BX-024 の追加は既存の経路に分岐を足すだけ
 （`MulticolLayout.isMulticol` は `column-count` / `column-width` が `auto` の箱で即 false）なので、段組を使わない文書の経路は変わらない。
 
 | Document | Restyle | Relayout | DisplayList | ScrollStep |
@@ -172,16 +172,16 @@ guidebook 7.9 / 5.7 / 3.4 / 8.0 ms、large-list 19.8 / 9.4 / 9.2 / 13.7 ms。Res
 
 途中で見つけて直した退行: 行の断片を置くたびに `fontStyleFor`（太さの解析を含む）で書体の descent を引いていて、showcase の Relayout が HEAD の 3 往復すべてより約 40% 遅かった（60 / 37 / 37 ms）。断片を作る時点（書体が手元にある）で descent を持たせる（`InlineFragment.descent`）と HEAD と同じ範囲に戻った。UAX #14 の `LineBreaker` は英字どうし（語の内側）を最初に判定して返すので、文字ごとの分類は語の境目でしか走らない。
 
-字形の置き場（VRAM）: 13px の文字を `scale(1 → 3)` で動かしたときの置き場の種類は、量子化の前 667 フレームで 667 種、後は約 90 種（当時の `AtlasCacheTest`。MC の字形の置き場は M3a で MOD の描画器と一緒に使われなくなり、部品とテストは 2026-11-30 に消した）。同じサイズの `subpixel` × `lightText` は 8 枚のテクスチャから 1 つの `FontSet` になった。置き場ごとの字形面積から VRAM を見積もる `AtlasFootprint` と、文字の置き場（最低 32 MiB 予約・64 MiB 上限）と FBO プール（画面サイズのレイヤー 4〜16 枚分）を全体 192 MiB の枠で配分する `VramBudget` を入れた（`AtlasFootprintTest`：Arial の ASCII + 漢字 400 字 × 3 サイズ × 端数 4 段 = 1,128 字形で 3 枚・192 KiB）。
+字形の置き場（VRAM）: 13px の文字を `scale(1 → 3)` で動かしたときの置き場の種類は、量子化の前 667 フレームで 667 種、後は約 90 種（当時の `AtlasCacheTest`。MC の字形の置き場は BX-172 で MOD の描画器と一緒に使われなくなり、部品とテストは 2026-11-30 に消した）。同じサイズの `subpixel` × `lightText` は 8 枚のテクスチャから 1 つの `FontSet` になった。置き場ごとの字形面積から VRAM を見積もる `AtlasFootprint` と、文字の置き場（最低 32 MiB 予約・64 MiB 上限）と FBO プール（画面サイズのレイヤー 4〜16 枚分）を全体 192 MiB の枠で配分する `VramBudget` を入れた（`AtlasFootprintTest`：Arial の ASCII + 漢字 400 字 × 3 サイズ × 端数 4 段 = 1,128 字形で 3 枚・192 KiB）。
 
 ---
 
 ## `:core` の実フレーム計測（2026-11-17。旧経路の記録。公開しない）
 
-> **2026-11-30**: この節は M2c で削除した旧経路（`LayoutBox`・表示リスト）の値で、記録として残す。公開する値は上の「今の経路」の節だけにする
+> **2026-11-30**: この節は BX-176 で削除した旧経路（`LayoutBox`・表示リスト）の値で、記録として残す。公開する値は上の「今の経路」の節だけにする
 > （計画書 §1.8 決定 Z）。下の「README に引用していた値（旧経路）」は 2026-11-30 まで README に載っていた値。
 
-- **道具**: `FineProfileMain`（実フレームの経路 `StandaloneHost.frame`（M4-4b より前は `StandaloneView.frame`）を、ウォームアップ 600 フレームの後に 400〜1,500 フレーム回す）。
+- **道具**: `FineProfileMain`（実フレームの経路 `StandaloneHost.frame`（BX-247B より前は `StandaloneView.frame`）を、ウォームアップ 600 フレームの後に 400〜1,500 フレーム回す）。
   Chrome 側は `core/src/bench-crossengine/trace.js`（CDP のトレースから 1 フレームの CPU 時間 = main + raster + draw）。
   手順は [core/src/bench-crossengine/README.md](../../../core/src/bench-crossengine/README.md)。
 - **条件**: 開発機 1 台（Windows・JDK 21・論理 24 スレッド・800×600・ウォーム JVM）。`:core` は 3 回の中央値、Chrome 157（headless・GPU）は 3 回の中央値。
@@ -199,18 +199,18 @@ guidebook 7.9 / 5.7 / 3.4 / 8.0 ms、large-list 19.8 / 9.4 / 9.2 / 13.7 ms。Res
 - 文字の書き換え（GL・実書体・showcase）: `0.17 ms`（Chrome `1.07 ms`）
 - 2,000 行のリストへの 1 行の挿入と削除（GL・実書体）: `1.44 ms`（Chrome `1.34 ms`。互角）
 - 文書を開く（GL・実書体・showcase・ウォーム JVM）: `4.19 ms`（Chrome `5.30 ms`）
-- 行ごとにデザインが違う 2,000 行の `font-size` 変更（GL・実書体。2026-11-18 B11 後、3 回の中央値）: 既定のワーカー数で `5.72 ms`、4 本で `6.71 ms`（ここまで 144Hz の 1 フレーム `6.94 ms` 以内。Chrome `39.35 ms`）、
-  3 本で `7.32 ms`、1 本で `17.20 ms`（B11 前は既定で `8.20 ms`）
+- 行ごとにデザインが違う 2,000 行の `font-size` 変更（GL・実書体。2026-11-18 BX-099 後、3 回の中央値）: 既定のワーカー数で `5.72 ms`、4 本で `6.71 ms`（ここまで 144Hz の 1 フレーム `6.94 ms` 以内。Chrome `39.35 ms`）、
+  3 本で `7.32 ms`、1 本で `17.20 ms`（BX-099 前は既定で `8.20 ms`）
 - コールド起動（プロセスの起動 → 最初のフレーム。2026-11-14 の値で、今回は測り直していない）: `510–594 ms`（Chrome は約 `300 ms`）。
   JDK 27 の AOT キャッシュを使うと showcase `220 ms`・2,000 行のリスト `249 ms`。この値は書体なし（`FontResolver.FALLBACK`）で、OS の書体を使う既定の経路では
-  書体の走査が別に `250〜400 ms` 掛かっていた。Track P1a（2026-11-25）で書体の目録（`FontCatalog`）を入れ、2 回目以降の起動の
+  書体の走査が別に `250〜400 ms` 掛かっていた。Track BX-377A（2026-11-25）で書体の目録（`FontCatalog`）を入れ、2 回目以降の起動の
   書体の読み込みは `243 → 24 ms`、プロセス起動 → 実書体で開き終わるまで `786 → 718 ms`（交互 A/B・11 回の中央値）。
   `ColdStartMain` の `-Dcold.fonts=system`（目録あり）・`=scan`（目録を消して全走査）で書体の経路を測る
 
 ### ワーカー数への依存（`font-size` の変更・GL・内蔵の簡易書体）
 
-レイアウトの並列実行は論理コア数 − 1 本のワーカーを使う（`EnderEngine.workerThreads(n)` で変えられる。計測の入口と MOD は起動引数 `-Denderframe.threads=N` を読んでそこへ渡す。エンジンの本体は読まない〔M3b-4.31〕）。
-2026-11-18（B11）から、並列区間を始めた描画スレッドも仕事を取るので、ワーカー N 本で N+1 本が働く。varied-list-2000 の行は B11 後の 3 回の中央値（範囲）、large-list-2000 の行は B11 前の値。
+レイアウトの並列実行は論理コア数 − 1 本のワーカーを使う（`EnderEngine.workerThreads(n)` で変えられる。計測の入口と MOD は起動引数 `-Denderframe.threads=N` を読んでそこへ渡す。エンジンの本体は読まない〔BX-241〕）。
+2026-11-18（BX-099）から、並列区間を始めた描画スレッドも仕事を取るので、ワーカー N 本で N+1 本が働く。varied-list-2000 の行は BX-099 後の 3 回の中央値（範囲）、large-list-2000 の行は BX-099 前の値。
 ゲームなど他の処理とコアを分け合うホストでは、下の表の小さいワーカー数の行が実際の値に近い。
 
 | 文書 | ワーカー | mean ms（範囲） | p50 ms | 確保 KB/フレーム | 144Hz（6.94 ms） |

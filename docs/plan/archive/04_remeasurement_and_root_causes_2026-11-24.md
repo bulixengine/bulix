@@ -1,4 +1,4 @@
-# 旧 §9〜§10: 2026-11-12 の再計測・「なぜ遅いのか」の再考察
+# 記録 04: 2026-11-12 の再計測と「なぜ遅いのか」の再考察（旧 §9〜§10。2026-11-24）
 
 > 読み取り専用の履歴。[索引](../ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md)へ戻る。本文中の `§6-N` は索引ファイルの「付録 3」の項番。数値は当時の値。現行の指示は計画書（`../ENGINE_REARCHITECTURE_PLAN.md`）だけを正とする。
 
@@ -23,7 +23,7 @@ JFR の実行サンプルから、残存ボトルネックは次の 4 系統に�
 - **C. 要素ごとのスタイル等価判定・ビューポート依存判定・テキスト成形**（`varied fontsize` の `Arrays.equals` 7.9% + `StyleMap.equals` 8.5%、`dependsOnViewport` 3.6%、`LineBuilder.newLine` 4.5%）。
 - **D. 絶対座標を焼き込んだ表示項目の再生成**（showcase resize の display-list `0.421 ms`、`MATCHFAIL` reason 4 が `111.9/163.9`）。
 
-以下、計測方法、全数値、JFR のホットフレーム、コードとの対応、優先改善 P1〜P8 を示す。
+以下、計測方法、全数値、JFR のホットフレーム、コードとの対応、優先改善 BX-066・BX-067・BX-071〜BX-076 を示す。
 
 ### 9.2 計測環境と方法
 
@@ -81,7 +81,7 @@ showcase の幅を 1px 交互に変える JMH の 5 iteration:
 | :-- | :--: | :--: | :--: | :--: | :--: | :--: |
 | ms/op | `0.745` | `0.725` | `0.776` | `0.818` | `0.821` | **`0.777`** |
 
-確保量は `1,175,600 B/op`（約 `1.18 MB/op`）。前回の `1.039 ms` から **−25%**。Chrome `0.0835 ms` に対しては **9.3 倍**で、依然 W5 である。
+確保量は `1,175,600 B/op`（約 `1.18 MB/op`）。前回の `1.039 ms` から **−25%**。Chrome `0.0835 ms` に対しては **9.3 倍**で、依然 BX-038 である。
 
 JMH はレイアウトのみ（表示リストを含まない）。実フレームの `1.045 ms` との差 `約 0.27 ms` が表示リスト再構築とフレーム周辺のコストに相当する。内訳では display-list `0.421 ms` が最大で、measure `0.375 ms` が続く。**幅変更の改善は「レイアウトの測定再利用」と「表示項目の平行移動再利用」の 2 本立てで進める**。
 
@@ -202,32 +202,32 @@ JFR はすべて `null` バックエンド（レイアウト＋表示リスト�
 
 [`DisplayListBuilder.java`](file:///D:/Dev/Personal/enderframelib-1.21.1/core/src/main/java/com/nishiyu/enderframelib/core/paint/DisplayListBuilder.java) の `survivesTranslation`（約 746 行）は、影・シェーダーグラデーション・レイヤー・`NODE`/`RECT`/`TEXT`/`ROUNDED_BORDER` 以外の項目を「平行移動で再利用できない」と判定する。showcase resize の `MATCHFAIL` は reason 4（移動するが平行移動不可）が `111.9/163.9` を占め、`BoxMemo` も exact `62.1` に対して miss `163.9`、unmemoizable `13` だった。`UiView.recomputeLayout` は `paintBoxes(rootBox, w, h, false)` を呼び、表示リストの全再構築経路に落ちる（ビルダーと箱の記憶は保持していても、項目は作り直す）。
 
-**改善の方向**: 表示項目の座標を箱原点からの相対値で保持し、平行移動だけなら項目を再利用する。影・グラデーション・レイヤーもオフセット付きで再利用できるようにする。`BoxMemo` のキーに幅を含め、内容が同じ箱の測定を幅変更後も再利用する。これが P3 である。
+**改善の方向**: 表示項目の座標を箱原点からの相対値で保持し、平行移動だけなら項目を再利用する。影・グラデーション・レイヤーもオフセット付きで再利用できるようにする。`BoxMemo` のキーに幅を含め、内容が同じ箱の測定を幅変更後も再利用する。これが BX-071 である。
 
 #### 9.6.6 CPU バックエンドの全面再描画
 
 [`SoftwareRenderBackend.java`](file:///D:/Dev/Personal/enderframelib-1.21.1/core/src/main/java/com/nishiyu/enderframelib/core/paint/software/SoftwareRenderBackend.java) は、showcase `hover` で `partial=0 / full=1801`、理由 1（前フレームが動作中）と 6（動作中のアニメ項目）が各 `900`。つまり **transition 中の項目があると毎フレーム全面描画**になる。`inherited` は `partial=1599 / full=2` で部分描画が効いており、paint `2.19 ms` の大半は文字色変更によるタイル更新である。
 
-**改善の方向**: 前フレームで動作中だった項目を記録し、遷移中の項目だけを「変更」として扱う。動作中項目のタイルだけを部分再描画し、全面描画に戻す条件を「項目数が変わった」「新規に動作開始」に限定する。これが P7 である。
+**改善の方向**: 前フレームで動作中だった項目を記録し、遷移中の項目だけを「変更」として扱う。動作中項目のタイルだけを部分再描画し、全面描画に戻す条件を「項目数が変わった」「新規に動作開始」に限定する。これが BX-075 である。
 
 #### 9.6.7 全木走査と未計上時間
 
 `varied inherited` の未計上 `1.78 ms`（18%）、`varied child` の未計上 `0.93 ms`（18%）は、`LayoutBox.reusableBoxes` の `IdentityHashMap` 構築（`collectReusableBoxes` 約 1323 行）、`linkParents`（約 173 行）、`resetPlacements`、`clearAllSubtreeMarks`（約 1500 行）、`markLayoutChangesAlong` などの全木走査に対応する。JFR では `IdentityHashMap.resize` 1.4%、`collectReusableBoxes` 2.2% exclusive / 4.8% inclusive、`resetPlacements` 2.7% exclusive が確認できる。**ノード索引の配列・親への逆参照・増分マーク**に置き換えれば、フレーム全体で 5〜10% の短縮が見込める。
 
-### 9.7 改善点（優先順位 P1〜P8）
+### 9.7 改善点（優先順位 BX-066・BX-067・BX-071〜BX-076）
 
 | ID | 優先 | 対象 | 変更 | 期待効果（見込み） | 検証 |
 | :-- | :--: | :-- | :-- | :-- | :-- |
-| **P1** | ✅ 完了（11-12） | `DisplayListBuilder.canPatchBoxes` / `isCulledNoop` / `offscreen` | 箱ごとの「画面外」「移動祖先あり」親走査をキャッシュ。`UiView` と `patchBoxes` の二重判定を解消。`MOVING_PROPS` の文字列照合を `StyleFacts.hasMovingProps` に置換。単一パス `preparePatchBoxes` で重複排除・降順ソート・重なり判定を一元化 | varied `inherited` `10.20 → 7.92 ms`（p50 `7.78 ms`、-22.4%）、large `inherited` `3.50 → 3.07 ms`（p50 `2.97 ms`）。確保量 `2455.5 → 1970.2 KB/frame`（-485 KB/frame） | §9.3 の varied/large `inherited`、パッチ命中 100%、`DisplayListSlicePatchOptimizationTest`、`DisplayListSlicePatchTest`、`:core:test` 全件グリーン |
-| **P2** | ✅ 完了（11-12） | `BlockLayoutEngine.placeLine`・`InlineFragment`・`updateScrollExtent`・`scanFloats` | 後続行の断片を再利用（可変フィールド更新）。先頭/末尾文字から `isNotBlankFast` で `isBlank` を短絡。`updateScrollExtent` のインデックスループ化と末尾通常フロー（`lastInFlow`）の逆順走査。祖先限定の局所 float 無効化（`invalidateFloats`）。外側マーカー・絶対配置・親同期のフラグ化で不要なループ走査を完全短絡 | PatchHitRateRatchetTest の child アロケーション 421 KB → 306 KB（-27%）。large child 確保 896.9 KB/frame。placeOutsideMarkers 走査の完全消滅 | `BlockLayoutOptimizationTest`、`FloatContainmentMemoTest`、`PatchHitRateRatchetTest`、`:core:test` 1,933 件全件グリーン |
-| **P3** | 🥈 高 | `DisplayListBuilder.survivesTranslation` / `match`、`UiView.recomputeLayout` | 表示項目の座標を箱原点からの相対値で保持し、平行移動だけなら項目を再利用。影・グラデーション・レイヤーもオフセット付きで再利用。`BoxMemo` の幅キーを見直し、幅変更で内容が同じ箱の測定を再利用 | showcase `resize` `1.05 → ~0.8 ms`（display `0.42 → <0.2`）、JMH `0.78 → ~0.6`。`MATCHFAIL` reason 4 を `112 → <30` | §9.3 の `resize`、JMH `layoutWidthChange`、表示リスト一致テスト |
-| **P4** | 🥈 高 | `ComputedStyle.sameDeclarations` / `StyleMap.equals`、`CssValue.dependsOnViewport`、`ComputedStyle.facts`、`InteractionState.register` | 同一性 → 64-bit 宣言ハッシュ → 配列比較の順に短絡。`facts` と `dependsOnViewport` をスタイル単位で 1 回だけ計算。状態フラグが変わらない要素の `register` を省略 | varied `fontsize` restyle `6.79 → ~5.0`、measure `9.59 → ~8.5`、確保 `-10%`。JFR `Arrays.equals` `<4%`、`StyleMap.equals` `<5%` | §9.3/§9.5 の varied `fontsize`、スタイル一致テスト |
-| **P5** | 🥉 中 | `TextShaper`・`LineBuilder`・`FontFace.naturalAdvance` | 成形済みランと改行位置を `(text, font, size, width bucket)` でキャッシュ。幅変更で再成形しない。`isAlreadyNormal` の結果を文字列/スタイルに保持。`naturalAdvance` を語単位でキャッシュ | varied `fontsize` measure `9.59 → ~6.5`、`newLine` `<2%`。large `fontsize` `7.63 → ~6.5` | §9.3/§9.5 の `fontsize`、テキスト描画一致テスト |
-| **P6** | 🥉 中 | `LayoutBox.reusableBoxes` / `linkParents` / `resetPlacements` / `clearAllSubtreeMarks` / `markLayoutChangesAlong` | `IdentityHashMap` をノード索引の配列に置換。親への逆参照を保持し、`linkParents` の全走査を廃止。変更マークを増分更新。部分木だけの再配置で `resetPlacements` の全走査を避ける | 未計上 `16〜19% → <10%`、フレーム全体 `-5〜10%`、`IdentityHashMap.resize` `<0.5%` | JFR の `collectReusableBoxes` `<1%`、レイアウト一致テスト |
-| **P7** | 🥉 中 | `SoftwareRenderBackend` の全面描画理由 1/6 | 前フレームで動作中だった項目を記録し、遷移中の項目だけを「変更」として扱う。動作中項目のタイルだけを部分再描画。全面描画に戻す条件を「項目数が変わった」「新規に動作開始」に限定 | showcase CPU `hover` `1.77 → <1.5`、遷移中も `partial>0` を維持。`inherited` `2.62` は維持 | `DAMAGE-WHY` の partial/full、`PartialRepaintPixelTest`、`VolatileItemPartialRepaintTest` |
-| **P8** | 🔒 横串 | `InlineFragment`・`LineItem`・`CssValue[]` コピー・インライン style の解析 | 断片・行項目を再利用。配列を事前サイズ確保。解析済みインライン style をノードに保持。防御的コピーを廃止 | varied `fontsize` `25.8 → <15 MB/frame`、p99 `-20%`。large `fontsize` `7.3 → <6 MB` | `AllocationRatchetTest`、FineProfile の確保量、GC ログ |
+| **BX-066** | ✅ 完了（11-12） | `DisplayListBuilder.canPatchBoxes` / `isCulledNoop` / `offscreen` | 箱ごとの「画面外」「移動祖先あり」親走査をキャッシュ。`UiView` と `patchBoxes` の二重判定を解消。`MOVING_PROPS` の文字列照合を `StyleFacts.hasMovingProps` に置換。単一パス `preparePatchBoxes` で重複排除・降順ソート・重なり判定を一元化 | varied `inherited` `10.20 → 7.92 ms`（p50 `7.78 ms`、-22.4%）、large `inherited` `3.50 → 3.07 ms`（p50 `2.97 ms`）。確保量 `2455.5 → 1970.2 KB/frame`（-485 KB/frame） | §9.3 の varied/large `inherited`、パッチ命中 100%、`DisplayListSlicePatchOptimizationTest`、`DisplayListSlicePatchTest`、`:core:test` 全件グリーン |
+| **BX-067** | ✅ 完了（11-12） | `BlockLayoutEngine.placeLine`・`InlineFragment`・`updateScrollExtent`・`scanFloats` | 後続行の断片を再利用（可変フィールド更新）。先頭/末尾文字から `isNotBlankFast` で `isBlank` を短絡。`updateScrollExtent` のインデックスループ化と末尾通常フロー（`lastInFlow`）の逆順走査。祖先限定の局所 float 無効化（`invalidateFloats`）。外側マーカー・絶対配置・親同期のフラグ化で不要なループ走査を完全短絡 | PatchHitRateRatchetTest の child アロケーション 421 KB → 306 KB（-27%）。large child 確保 896.9 KB/frame。placeOutsideMarkers 走査の完全消滅 | `BlockLayoutOptimizationTest`、`FloatContainmentMemoTest`、`PatchHitRateRatchetTest`、`:core:test` 1,933 件全件グリーン |
+| **BX-071** | 🥈 高 | `DisplayListBuilder.survivesTranslation` / `match`、`UiView.recomputeLayout` | 表示項目の座標を箱原点からの相対値で保持し、平行移動だけなら項目を再利用。影・グラデーション・レイヤーもオフセット付きで再利用。`BoxMemo` の幅キーを見直し、幅変更で内容が同じ箱の測定を再利用 | showcase `resize` `1.05 → ~0.8 ms`（display `0.42 → <0.2`）、JMH `0.78 → ~0.6`。`MATCHFAIL` reason 4 を `112 → <30` | §9.3 の `resize`、JMH `layoutWidthChange`、表示リスト一致テスト |
+| **BX-072** | 🥈 高 | `ComputedStyle.sameDeclarations` / `StyleMap.equals`、`CssValue.dependsOnViewport`、`ComputedStyle.facts`、`InteractionState.register` | 同一性 → 64-bit 宣言ハッシュ → 配列比較の順に短絡。`facts` と `dependsOnViewport` をスタイル単位で 1 回だけ計算。状態フラグが変わらない要素の `register` を省略 | varied `fontsize` restyle `6.79 → ~5.0`、measure `9.59 → ~8.5`、確保 `-10%`。JFR `Arrays.equals` `<4%`、`StyleMap.equals` `<5%` | §9.3/§9.5 の varied `fontsize`、スタイル一致テスト |
+| **BX-073** | 🥉 中 | `TextShaper`・`LineBuilder`・`FontFace.naturalAdvance` | 成形済みランと改行位置を `(text, font, size, width bucket)` でキャッシュ。幅変更で再成形しない。`isAlreadyNormal` の結果を文字列/スタイルに保持。`naturalAdvance` を語単位でキャッシュ | varied `fontsize` measure `9.59 → ~6.5`、`newLine` `<2%`。large `fontsize` `7.63 → ~6.5` | §9.3/§9.5 の `fontsize`、テキスト描画一致テスト |
+| **BX-074** | 🥉 中 | `LayoutBox.reusableBoxes` / `linkParents` / `resetPlacements` / `clearAllSubtreeMarks` / `markLayoutChangesAlong` | `IdentityHashMap` をノード索引の配列に置換。親への逆参照を保持し、`linkParents` の全走査を廃止。変更マークを増分更新。部分木だけの再配置で `resetPlacements` の全走査を避ける | 未計上 `16〜19% → <10%`、フレーム全体 `-5〜10%`、`IdentityHashMap.resize` `<0.5%` | JFR の `collectReusableBoxes` `<1%`、レイアウト一致テスト |
+| **BX-075** | 🥉 中 | `SoftwareRenderBackend` の全面描画理由 1/6 | 前フレームで動作中だった項目を記録し、遷移中の項目だけを「変更」として扱う。動作中項目のタイルだけを部分再描画。全面描画に戻す条件を「項目数が変わった」「新規に動作開始」に限定 | showcase CPU `hover` `1.77 → <1.5`、遷移中も `partial>0` を維持。`inherited` `2.62` は維持 | `DAMAGE-WHY` の partial/full、`PartialRepaintPixelTest`、`VolatileItemPartialRepaintTest` |
+| **BX-076** | 🔒 横串 | `InlineFragment`・`LineItem`・`CssValue[]` コピー・インライン style の解析 | 断片・行項目を再利用。配列を事前サイズ確保。解析済みインライン style をノードに保持。防御的コピーを廃止 | varied `fontsize` `25.8 → <15 MB/frame`、p99 `-20%`。large `fontsize` `7.3 → <6 MB` | `AllocationRatchetTest`、FineProfile の確保量、GC ログ |
 
-**P1 と P2 を先に行う理由**: どちらも「パッチは命中しているが、その前後の処理が重い」という同じ構造で、R2/R3 の KPI に直結する。P1 は `varied inherited` の 26.4%、P2 は `varied child` の 26.3% を直接狙う。P3 は W5、P4/P5 は `varied fontsize` の確保量と `inherited` の残り、P6〜P8 は横串の底上げである。
+**BX-066 と BX-067 を先に行う理由**: どちらも「パッチは命中しているが、その前後の処理が重い」という同じ構造で、BX-061/BX-062 の KPI に直結する。BX-066 は `varied inherited` の 26.4%、BX-067 は `varied child` の 26.3% を直接狙う。BX-071 は BX-038、BX-072/BX-073 は `varied fontsize` の確保量と `inherited` の残り、BX-074〜BX-076 は横串の底上げである。
 
 ### 9.8 KPI 判定（2026-11-12）
 
@@ -236,9 +236,9 @@ JFR はすべて `null` バックエンド（レイアウト＋表示リスト�
 | large 2,000 `child` GL | `< 3 ms` | `1.44` | ✅ |
 | large 2,000 `hover` GL | `< 1.0 ms` | `0.30` | ✅ |
 | large 2,000 `fontsize` GL | `< 10 ms` | `7.63` | ✅ |
-| large 2,000 `inherited` GL | 前回 `3.54` 以下 | **`3.07`**（p50 `2.97`） | ✅（P1 完了） |
+| large 2,000 `inherited` GL | 前回 `3.54` 以下 | **`3.07`**（p50 `2.97`） | ✅（BX-066 完了） |
 | varied 2,000 `child` GL | Chrome 並み `~3.67` | `5.15` | ❌ |
-| varied 2,000 `inherited` GL | Chrome 並み `~3.55` | **`7.92`**（p50 `7.78`） | 🔧（P1 で 10.20→7.92、-22%） |
+| varied 2,000 `inherited` GL | Chrome 並み `~3.55` | **`7.92`**（p50 `7.78`） | 🔧（BX-066 で 10.20→7.92、-22%） |
 | varied 2,000 `fontsize` GL | Chrome 以下 `42.1` | `30.77` | ✅ |
 | showcase `resize` | `< 0.2 ms` | `1.05`（JMH `0.78`） | ❌ |
 | showcase CPU `hover` | `< 1.5 ms` | `1.77` | ❌ |
@@ -247,7 +247,7 @@ JFR はすべて `null` バックエンド（レイアウト＋表示リスト�
 | large `child` 確保 | `< 2 MB` | **`896.9 KB`**（前回 `0.94 MB`） | ✅ |
 | large `hover` 確保 | `< 300 KB` | `39 KB` | ✅ |
 
-**総合**: 同形リストの時間 KPI はほぼ達成した。残るのは **varied の `child`/`inherited`、showcase の幅変更、CPU transition、varied `fontsize` の確保量**。P1 により varied `inherited` は 10.20 → 7.92 ms へ 2.28 ms 縮小、P2 により断片再利用・空白判定短絡・マーカー走査短絡・局所 float 無効化が完了し、`PatchHitRateRatchetTest` の child アロケーションは 421 KB → 306 KB（-27%）へ削減された。今後の主戦場は `varied-list-2000`（特に child の小数平行移動・fontsize の P4/P5）と showcase（P3 幅変更・P7 CPU）である。
+**総合**: 同形リストの時間 KPI はほぼ達成した。残るのは **varied の `child`/`inherited`、showcase の幅変更、CPU transition、varied `fontsize` の確保量**。BX-066 により varied `inherited` は 10.20 → 7.92 ms へ 2.28 ms 縮小、BX-067 により断片再利用・空白判定短絡・マーカー走査短絡・局所 float 無効化が完了し、`PatchHitRateRatchetTest` の child アロケーションは 421 KB → 306 KB（-27%）へ削減された。今後の主戦場は `varied-list-2000`（特に child の小数平行移動・fontsize の BX-072/BX-073）と showcase（BX-071 幅変更・BX-075 CPU）である。
 
 #### 9.8.1 まだ負けている項目・未計測項目
 
@@ -263,11 +263,11 @@ JFR はすべて `null` バックエンド（レイアウト＋表示リスト�
 | large 500 `fontsize` GL | `4.24 ms` | Chrome `3.45`（1.2x） | ❌ 前回（§6.7） |
 | large 500 `child` GL | `2.18 ms` | Chrome `child250` `1.98`（1.1x） | 🔧 前回（条件補正後） |
 | large 2,000 `text` GL | `1.61 ms` | Chrome `1.02`（1.6x） | ❌ 今回未再計測 |
-| large 2,000 `inherited` GL | **`3.07 ms`** | Chrome 2,000 未取得（500 は `0.96`） | ⚠️ 未比較（P1 で 3.50→3.07） |
+| large 2,000 `inherited` GL | **`3.07 ms`** | Chrome 2,000 未取得（500 は `0.96`） | ⚠️ 未比較（BX-066 で 3.50→3.07） |
 | large 2,000 `scroll` GL | `0.56 ms` | Chrome `0.46`（1.2x） | ❌ 前回（§6.7） |
 | large 2,000 `open` | `25.5 ms` | Chrome `19.8`（1.3x） | ❌ 前回（null） |
 | varied 2,000 `child` GL | `5.15 ms` | Chrome `3.67`（1.4x） | ❌ 今回 |
-| varied 2,000 `inherited` GL | **`7.92 ms`** | Chrome `3.55`（2.2x） | 🔧 今回（P1 で 10.20→7.92） |
+| varied 2,000 `inherited` GL | **`7.92 ms`** | Chrome `3.55`（2.2x） | 🔧 今回（BX-066 で 10.20→7.92） |
 | showcase `resize` | `1.05 ms` | Chrome `0.084`（12.5x。**測る範囲が違う比較**。同じ範囲では約 4〜5x、§10.10） | ❌ 今回 |
 | showcase CPU `hover` | `1.77 ms` | Chrome CPU `1.55`（1.1x） | ❌ 今回 |
 | showcase `open` | `6.19 ms` | Chrome `5.0`（1.2x） | ❌ 前回 |
@@ -280,28 +280,28 @@ JFR はすべて `null` バックエンド（レイアウト＋表示リスト�
 
 ### 9.9 次の作業順序
 
-> **2026-11-12 夜の改訂**: 次の作業順序は §10.5（Q1 座標の固定小数点・親相対化 → Q1a / Q2 / Q3 → Q4 → Q5・Q6）を正とする。**Q1 第 1 段・Q1a は完了（§10.7）。Q2 ②（差分メモ）も完了（§10.8）。Q6 は一部のみ（§10.9）。次は Q3。**P3 は実装済みだが、効果は表示リスト込み・ホストの resize 経路（`resizeexact`）でしか見えず、フレーム時間はほぼ不変だった（§10.3.3）。
+> **2026-11-12 夜の改訂**: 次の作業順序は §10.5（BX-084 座標の固定小数点・親相対化 → BX-084 / BX-085 / BX-121 → BX-086 → BX-087・BX-119）を正とする。**BX-084 第 1 段・BX-084 は完了（§10.7）。BX-085 ②（差分メモ）も完了（§10.8）。BX-119 は一部のみ（§10.9）。次は BX-121。**BX-071 は実装済みだが、効果は表示リスト込み・ホストの resize 経路（`resizeexact`）でしか見えず、フレーム時間はほぼ不変だった（§10.3.3）。
 
-1. **P1（パッチ判定キャッシュ）**: ✅ **完了（2026-11-12）**。`preparePatchBoxes` 一元化、`StyleFacts.hasMovingProps`、親走査キャッシュ、`UiView` 二重判定撤廃。varied `inherited` GL `10.20 → 7.92 ms`（-22.4%）、large `inherited` GL `3.50 → 3.07 ms`（p50 `2.97 ms`）、ヒープ確保量 `-485 KB/frame`。
-2. **P2（`placeLine`/`InlineFragment` 再利用）**: ✅ **完了（2026-11-12）**。断片インプレース再利用、`isNotBlankFast` 短絡、`placeOutsideMarkers` 短絡、`updateScrollExtent` 高速化、局所 float 無効化。`PatchHitRateRatchetTest` child 確保量 421 KB → 306 KB（-27%）、large child 確保 896.9 KB/frame。
-3. **P3（表示項目の相対座標・平行移動再利用）**: W5 の本命。次期最優先として着手。showcase resize `1.05 → ~0.8 ms`、JMH `layoutWidthChange` `0.78 → ~0.6 ms` を狙う。
-4. **P4/P5（スタイル等価判定・テキスト成形キャッシュ）**: `varied fontsize` の確保量と `inherited` の残り。
-5. **P6/P7/P8（全木走査・CPU ダメージ・確保量）**: 横串。P1〜P5 の後で、フレーム全体の底上げとして実施する。
-6. 各施策の完了ごとに §9.3 と §9.5 を再計測し、§9.8 を更新する。時間ベンチは不安定なので、**パッチ命中・走査項目数・確保量のカウンタを R7 のラチェットに追加**して退行を防ぐ。
+1. **BX-066（パッチ判定キャッシュ）**: ✅ **完了（2026-11-12）**。`preparePatchBoxes` 一元化、`StyleFacts.hasMovingProps`、親走査キャッシュ、`UiView` 二重判定撤廃。varied `inherited` GL `10.20 → 7.92 ms`（-22.4%）、large `inherited` GL `3.50 → 3.07 ms`（p50 `2.97 ms`）、ヒープ確保量 `-485 KB/frame`。
+2. **BX-067（`placeLine`/`InlineFragment` 再利用）**: ✅ **完了（2026-11-12）**。断片インプレース再利用、`isNotBlankFast` 短絡、`placeOutsideMarkers` 短絡、`updateScrollExtent` 高速化、局所 float 無効化。`PatchHitRateRatchetTest` child 確保量 421 KB → 306 KB（-27%）、large child 確保 896.9 KB/frame。
+3. **BX-071（表示項目の相対座標・平行移動再利用）**: BX-038 の本命。次期最優先として着手。showcase resize `1.05 → ~0.8 ms`、JMH `layoutWidthChange` `0.78 → ~0.6 ms` を狙う。
+4. **BX-072/BX-073（スタイル等価判定・テキスト成形キャッシュ）**: `varied fontsize` の確保量と `inherited` の残り。
+5. **BX-074/BX-075/BX-076（全木走査・CPU ダメージ・確保量）**: 横串。BX-066・BX-067・BX-071〜BX-073 の後で、フレーム全体の底上げとして実施する。
+6. 各施策の完了ごとに §9.3 と §9.5 を再計測し、§9.8 を更新する。時間ベンチは不安定なので、**パッチ命中・走査項目数・確保量のカウンタを BX-065 のラチェットに追加**して退行を防ぐ。
 
 ### 9.10 前回台帳との差分（最近のコミットの効果）
 
 | 項目 | 前回値 | 今回値 | 変化の要因 |
 | :-- | :--: | :--: | :-- |
-| large 2,000 `child` GL | `13.77`（§6.7.3）→ `1.21`（§8.6.6） | **`1.44`**（確保 896.9 KB） | 窓付き表示リスト（§8.6.2）と fit/measure 再利用、P2 の断片再利用で確保量をさらに抑制 |
+| large 2,000 `child` GL | `13.77`（§6.7.3）→ `1.21`（§8.6.6） | **`1.44`**（確保 896.9 KB） | 窓付き表示リスト（§8.6.2）と fit/measure 再利用、BX-067 の断片再利用で確保量をさらに抑制 |
 | large 2,000 `fontsize` GL | `18.93`（§6.7.3）→ `6.6`（§8.6.6） | **`7.63`** | スタイル共有（§8.6.6）と fit/measure 再利用で Chrome `11.3` 以下を維持。前回 `6.6` からは +16% だが、実行ごとのばらつきと JIT の影響を含む |
-| large 2,000 `inherited` GL | `3.50`（§9.8） | **`3.07`**（p50 `2.97`） | **P1 実装**（パッチ判定一元化・`hasMovingProps`・親走査キャッシュ） |
+| large 2,000 `inherited` GL | `3.50`（§9.8） | **`3.07`**（p50 `2.97`） | **BX-066 実装**（パッチ判定一元化・`hasMovingProps`・親走査キャッシュ） |
 | JMH `layoutWidthChange` | `1.039` | **`0.777`** | `dbcd523`（リサイズで表示リストのビルダーと箱ごとの記憶を保持）＋ fit 再利用 |
 | varied `fontsize` GL | `43.8`（§8.6.6） | **`30.77`** | fit/measure 再利用と幅変更経路の修正。Chrome `42.1` を下回る |
-| varied `child` GL | `4.9`（§8.6.6） | **`5.15`** | 横ばい（±10%）。P2 で断片確保量 -27%、マーカー走査消滅。小数の平行移動近道（P3/将来拡張）へ |
-| varied `inherited` GL | `10.20`（§9.8） | **`7.92`**（p50 `7.78`） | **P1 実装**（二重判定撤廃・`preparePatchBoxes` 単一パス化・`offscreen` 高速化で **-2.28 ms, -22.4%**） |
+| varied `child` GL | `4.9`（§8.6.6） | **`5.15`** | 横ばい（±10%）。BX-067 で断片確保量 -27%、マーカー走査消滅。小数の平行移動近道（BX-071/将来拡張）へ |
+| varied `inherited` GL | `10.20`（§9.8） | **`7.92`**（p50 `7.78`） | **BX-066 実装**（二重判定撤廃・`preparePatchBoxes` 単一パス化・`offscreen` 高速化で **-2.28 ms, -22.4%**） |
 
-### 9.11 P1 実装記録（2026-11-12 完了）
+### 9.11 BX-066 実装記録（2026-11-12 完了）
 
 #### 9.11.1 実施内容
 1. **二重判定の撤廃**:
@@ -316,7 +316,7 @@ JFR はすべて `null` バックエンド（レイアウト＋表示リスト�
    - `DisplayListSlicePatchOptimizationTest`: 重複要素の重複排除・降順ソート維持・全画面外時の安全な no-op 処理・スライス重なり検出・二重呼び出し防止の単体テストを追加。
    - `:core:test` 1,923 件全件グリーン、`LayerDependencyRatchetTest` 適合、`PatchHitRateRatchetTest` パッチ命中率 100%（fallback 0）を確認。
 
-### 9.12 P2 実装記録（2026-11-12 完了）
+### 9.12 BX-067 実装記録（2026-11-12 完了）
 
 #### 9.12.1 実施内容
 1. **`InlineFragment` のインプレース再利用とプーリング**:
@@ -349,26 +349,26 @@ JFR はすべて `null` バックエンド（レイアウト＋表示リスト�
 
 ## 10. 2026-11-12（夜）再考察: なぜ遅いのか — 根本原因の再定義と裏付け計測
 
-> §9 の P1〜P4 実装後の HEAD（`cb6a734`）で、§9 の改善点リストを「個々のホットスポット」から「それを生む構造」へ一段掘り下げた。各仮説は **A/B 実験または JFR で裏付けたもの**だけを採用し、外れた仮説も記録する（§10.4）。
+> §9 の BX-066・BX-067・BX-071・BX-072 実装後の HEAD（`cb6a734`）で、§9 の改善点リストを「個々のホットスポット」から「それを生む構造」へ一段掘り下げた。各仮説は **A/B 実験または JFR で裏付けたもの**だけを採用し、外れた仮説も記録する（§10.4）。
 
 ### 10.1 結論（要約）
 
-`:core` の残る遅さは、個別の遅い関数ではなく、次の **4 つの構造上の原因**から出ている。§9 で P1〜P8 として並べた症状の大半は、このどれかに帰着する。
+`:core` の残る遅さは、個別の遅い関数ではなく、次の **4 つの構造上の原因**から出ている。§9 で BX-066・BX-067・BX-071〜BX-076 として並べた症状の大半は、このどれかに帰着する。
 
 | # | 根本原因 | 典型的な症状（§9 の ID） | 裏付け（§10.3） | 効く文書 / 操作 |
 | :-- | :-- | :-- | :-- | :-- |
-| **C1** | **座標が「絶対値の float（`LayoutBox`）」と「丸めた絶対値の int（`DisplayItem`）」の二重表現**。平行移動の再利用が**整数ぶんの移動**でしか正しくならないため、小数の移動（em・`line-height: normal`・中央寄せ）が 1 つでもあると、後続の全行を置き直し・項目を作り直す | P2（`placeLine`）・P3（`MATCHFAIL 4`）・P8（確保量） | **A/B: 移動量を整数にするだけで varied `child` が 4.17 → 2.16 ms（-48%）、確保 4,896 → 277 KB/frame（-94%）**、`shifted` 0 → 1,750 | varied `child`、幅変更、行の高さが小数の全リスト |
-| **C2** | **算出スタイルが約 190 枠の平坦な `CssValue[]`** で、変更の分類（継承へ伝わるか・レイアウトに効くか・幾何だけか・トランジション対象か）のたびに**全枠を比べ直す**。1 要素あたり 2〜3 回、しかも同じ (旧, 新) の組を要素ごとに繰り返す | P4（`Arrays.equals` は宣言ハッシュで解消済み。残りは `diff`） | **JFR: `ComputedStyle.diff` が varied `inherited` で 20.3%、large 500 `inherited` で 33.3%（exclusive・首位）** | すべての `inherited` / `fontsize` / テーマ切替 |
-| **C3** | **要素ごとの祖先走査**（`nearestSizeContainer`・`hasMovingAncestor`）が、親から子へ下る再帰の中で毎要素ゼロからやり直される。O(N×深さ) | P1 の残り・P6 | **JFR: varied `inherited` で `nearestSizeContainer` 9.4%・`hasMovingAncestor` 9.9%（P1 の直近親キャッシュは、入れ子のある行では外れる）** | 入れ子の深い不均一な文書 |
-| **C4** | **無効化の粒度が粗い**: `font-size` の変化は `isGeometryOnlyChange` が無条件に false を返すため**構造変更（箱の木の作り直し）**に格上げされる | P5 の手前 | **計測: varied `fontsize` で `structural=1000`（毎フレーム）、`box-tree` 2.13 ms/frame（7.8%）** | `fontsize`・ズーム・ルート em 変更 |
+| **C1** | **座標が「絶対値の float（`LayoutBox`）」と「丸めた絶対値の int（`DisplayItem`）」の二重表現**。平行移動の再利用が**整数ぶんの移動**でしか正しくならないため、小数の移動（em・`line-height: normal`・中央寄せ）が 1 つでもあると、後続の全行を置き直し・項目を作り直す | BX-067（`placeLine`）・BX-071（`MATCHFAIL 4`）・BX-076（確保量） | **A/B: 移動量を整数にするだけで varied `child` が 4.17 → 2.16 ms（-48%）、確保 4,896 → 277 KB/frame（-94%）**、`shifted` 0 → 1,750 | varied `child`、幅変更、行の高さが小数の全リスト |
+| **C2** | **算出スタイルが約 190 枠の平坦な `CssValue[]`** で、変更の分類（継承へ伝わるか・レイアウトに効くか・幾何だけか・トランジション対象か）のたびに**全枠を比べ直す**。1 要素あたり 2〜3 回、しかも同じ (旧, 新) の組を要素ごとに繰り返す | BX-072（`Arrays.equals` は宣言ハッシュで解消済み。残りは `diff`） | **JFR: `ComputedStyle.diff` が varied `inherited` で 20.3%、large 500 `inherited` で 33.3%（exclusive・首位）** | すべての `inherited` / `fontsize` / テーマ切替 |
+| **C3** | **要素ごとの祖先走査**（`nearestSizeContainer`・`hasMovingAncestor`）が、親から子へ下る再帰の中で毎要素ゼロからやり直される。O(N×深さ) | BX-066 の残り・BX-074 | **JFR: varied `inherited` で `nearestSizeContainer` 9.4%・`hasMovingAncestor` 9.9%（BX-066 の直近親キャッシュは、入れ子のある行では外れる）** | 入れ子の深い不均一な文書 |
+| **C4** | **無効化の粒度が粗い**: `font-size` の変化は `isGeometryOnlyChange` が無条件に false を返すため**構造変更（箱の木の作り直し）**に格上げされる | BX-073 の手前 | **計測: varied `fontsize` で `structural=1000`（毎フレーム）、`box-tree` 2.13 ms/frame（7.8%）** | `fontsize`・ズーム・ルート em 変更 |
 
-加えて、**計測の経路の問題（M1）**が見つかった。§9.7 P3（`af36a06`）が有効にした `exactTranslation` は `UiView.flushInvalidation` の resize 分岐でしか立たない。ところが `FineProfileMain resize` と JMH `layoutWidthChange` はどちらも `recomputeLayout` を直接呼ぶため、**P3 の経路を一度も通っていなかった**（§10.3.3）。
+加えて、**計測の経路の問題（M1）**が見つかった。§9.7 BX-071（`af36a06`）が有効にした `exactTranslation` は `UiView.flushInvalidation` の resize 分岐でしか立たない。ところが `FineProfileMain resize` と JMH `layoutWidthChange` はどちらも `recomputeLayout` を直接呼ぶため、**BX-071 の経路を一度も通っていなかった**（§10.3.3）。
 
 ### 10.2 再計測（2026-11-12 夜、HEAD `cb6a734`、§9.2 と同条件）
 
 | 文書 / 操作 | backend（frames） | mean / p50 (ms) | 確保 (KB/frame) | 段別 (ms) | §9 の値 → 今回 | Chrome |
 | :-- | :--: | :--: | :--: | :-- | :--: | :--: |
-| varied-2000 `inherited` | GL (500) | **`6.81` / `6.71`** | `2,897` | restyle `5.46` / display `0.77` / paint `0.54` | `7.92` → **`6.81`**（-14%、P4 の宣言ハッシュ） | `3.55`（1.9x） |
+| varied-2000 `inherited` | GL (500) | **`6.81` / `6.71`** | `2,897` | restyle `5.46` / display `0.77` / paint `0.54` | `7.92` → **`6.81`**（-14%、BX-072 の宣言ハッシュ） | `3.55`（1.9x） |
 | varied-2000 `child` | GL (500) | **`4.60` / `4.54`** | `4,969` | measure `0.43` / place `2.76` / display `0.30` / paint `0.36` / 未計上 `0.75` | `5.15` → `4.60` | `3.67`（1.25x） |
 | varied-2000 `fontsize` | GL (400) | **`27.36` / `26.98`** | `26,319` | box `2.13` / restyle `5.36` / measure `9.27` / place `4.25` / display `2.46` | `30.77` → `27.36` | `42.1` ✅ |
 | large-500 `inherited` | GL (800) | **`0.77` / `0.72`** | `810` | restyle `0.36` / display `0.12` | `3.59`（§6.7）→ `0.77` | `0.96` ✅ |
@@ -397,7 +397,7 @@ JFR はすべて `null` バックエンド（レイアウト＋表示リスト�
 
 **読み方**: 原因は「1,750 行を置き直す」ことそのものではなく、**置き直さずに済ませる近道が、移動量が小数というだけで無効になる**ことにある。§9.6.2 の「断片の再生成」（`ArrayList.add` / `addFragment` / `resetPlacements`）と確保量 4.9 MB/frame は、この近道が外れた後の症状である。`childfixed` の 2.16 ms は null バックエンドの値だが、GL 送出（約 0.36 ms）を足しても Chrome `3.67 ms` を下回る見込み。
 
-**副次的な発見**: 近道が外れたとき、`LayoutBox.layout` は子に `resetPlacements(child, -1)` を呼び、これが `inlineFragments.clear()` する（約 1376 行）。そのため **P2 の断片インプレース再利用（`addFragment` の `fragmentCursor`）は、この経路では毎回空のリストから始まり、再利用が 1 件も効かない**。varied `child` の JFR で `LayoutBox.addFragment` 11.4%・`ArrayList.grow`/`Arrays.copyOf` 6.3〜6.8% が残っているのはこのため。
+**副次的な発見**: 近道が外れたとき、`LayoutBox.layout` は子に `resetPlacements(child, -1)` を呼び、これが `inlineFragments.clear()` する（約 1376 行）。そのため **BX-067 の断片インプレース再利用（`addFragment` の `fragmentCursor`）は、この経路では毎回空のリストから始まり、再利用が 1 件も効かない**。varied `child` の JFR で `LayoutBox.addFragment` 11.4%・`ArrayList.grow`/`Arrays.copyOf` 6.3〜6.8% が残っているのはこのため。
 
 #### 10.3.2 C2 / C3: 再スタイルの中身（JFR）
 
@@ -409,8 +409,8 @@ varied-2000 `inherited`（null・1,500 frames、808 samples）:
 | exclusive | `StyleStateAutomaton.compress` | 11.3% | `StateStyleMemo.peek` → `StateTable.attachment`。命令数は数個なので、**要素ごとの `StateTable` を読むキャッシュミスがここに計上されている**と読む（散在オブジェクトのポインタ追い。§8.1 F2 と同型） |
 | exclusive | `StateLookup.nearestSizeContainer` | 6.9%（incl. 9.4%） | C3（`containerFor` が要素ごとに祖先をたどる） |
 | exclusive | `TextShaper.isAlreadyNormal` | 6.1% | 文字色だけの変化でも、`restyleGeneratedBoxes` が文字列の正規化判定を全文字に対してやり直す |
-| exclusive | `DisplayListBuilder.hasMovingAncestor` | 5.9%（incl. 9.9%） | C3（P1 の直近親キャッシュは、バッジ・太字・サブ行を持つ行の中の箱では外れる） |
-| exclusive | `CssValue.dependsOnViewport` | 4.7%（incl. 5.0%） | `cacheStyle` → `rawDependsOnViewport`（P4 の `valuesViewport` キャッシュは生宣言の表には効いていない） |
+| exclusive | `DisplayListBuilder.hasMovingAncestor` | 5.9%（incl. 9.9%） | C3（BX-066 の直近親キャッシュは、バッジ・太字・サブ行を持つ行の中の箱では外れる） |
+| exclusive | `CssValue.dependsOnViewport` | 4.7%（incl. 5.0%） | `cacheStyle` → `rawDependsOnViewport`（BX-072 の `valuesViewport` キャッシュは生宣言の表には効いていない） |
 | exclusive | `CharacterDataLatin1.toLowerCase` | 2.6% | `cacheStyle` が毎回 `style` 属性を `toLowerCase().contains("inherit")` する |
 | inclusive | `RenderPipeline.restyleBoxRecursive` | 86.8% | — |
 | inclusive | `RenderPipeline.styleEntry`（カスケード＋算出の本体） | **16.5%** | **カスケード自体は 1/6 にすぎない** |
@@ -419,9 +419,9 @@ large-500 `inherited`（108 samples、参考）: `ComputedStyle.diff` **33.3%** 
 
 `ComputedStyle.diff`（[`ComputedStyle.java`](file:///D:/Dev/Personal/enderframelib-1.21.1/core/src/main/java/com/nishiyu/enderframelib/core/css/ComputedStyle.java) 約 358 行）は全枠を走査し、参照が違えば `text.equals` まで比べ、差分ごとにラムダ（捕獲配列つき）を呼ぶ。呼び出し元は `RenderPipeline.propagationOf`・`isPositionOnlyChange`・`isGeometryOnlyChange`、`StyleResolver.computeLayoutAffectingChange`、`StyleAnimator.startTransitions`、`StyleStateAutomaton.classify` の 6 か所で、**同じ 1 要素の再スタイルで最大 3 回**走る。
 
-#### 10.3.3 M1: P3 は計測経路に乗っていなかった
+#### 10.3.3 M1: BX-071 は計測経路に乗っていなかった
 
-showcase `resize` の `MATCHFAIL 4=112`・`translated=0` が P3 実装前後で**完全に同じ**だったため、原因を調べた。
+showcase `resize` の `MATCHFAIL 4=112`・`translated=0` が BX-071 実装前後で**完全に同じ**だったため、原因を調べた。
 
 1. **仮説 1（棄却）**: 1px の幅変更で中央寄せの箱が 0.5px 動くので、整数移動の条件に落ちる → `resize2`（2px 刻み）を追加して計測したが、`MATCHFAIL 4=112`・`translated=0` で**変化なし**。
 2. **仮説 2（確認）**: `exactTranslation` は `UiView.flushInvalidation` の resize 分岐（約 1217 行）でしか立たない。ベンチは `recomputeLayout` を直接呼ぶので、フラグが立たない。ホストの経路（`StandaloneView.resize` → `requestResize`）を通す `resizeframe` は、`resizeDue` の壁時計による間引き（`RESIZE_THROTTLE_FACTOR`）で連続フレームでは 1 度もレイアウトされない（mean `0.0016 ms`）。そこで resize 分岐の中身を直接再現する `resizeexact`（リフレクションで `exactTranslation` を立てて `recomputeLayout`）を追加した。
@@ -432,9 +432,9 @@ showcase `resize` の `MATCHFAIL 4=112`・`translated=0` が P3 実装前後で*
 | `resize2`（2px 刻み） | `0.97` | `0.38` | `1,461` | `62 / 0 / 164` | `112` |
 | **`resizeexact`（ホストの resize 分岐と同じ）** | `0.95` | **`0.33`（-13%）** | **`1,194`（-18%）** | **`103 / 41 / 82`** | **`54`** |
 
-**読み方**: P3 自体は効いており、ミスが半減し確保量も 18% 減った。しかし**フレーム時間はほぼ変わらない**（0.98 → 0.95）。理由は 2 つある。① 残る `MATCHFAIL 4=54` は小数の移動（C1）。② 幅変更の残り時間の主因は表示リストではなく**測定**（`measure` 0.36〜0.37 ms。JFR では `GridLayoutEngine.measureInArea` → `FlexLayoutEngine.remeasure` の入れ子が 36〜41% inclusive）。Chrome `0.084 ms` との 11 倍の差（**測る範囲が違う。同じ範囲では約 4〜5 倍。§10.10**）は、**内容の変わらない子孫の測定を幅変更で再利用できていない**ことによる（§9.5.4 の `BoxMemo miss` と整合）。
+**読み方**: BX-071 自体は効いており、ミスが半減し確保量も 18% 減った。しかし**フレーム時間はほぼ変わらない**（0.98 → 0.95）。理由は 2 つある。① 残る `MATCHFAIL 4=54` は小数の移動（C1）。② 幅変更の残り時間の主因は表示リストではなく**測定**（`measure` 0.36〜0.37 ms。JFR では `GridLayoutEngine.measureInArea` → `FlexLayoutEngine.remeasure` の入れ子が 36〜41% inclusive）。Chrome `0.084 ms` との 11 倍の差（**測る範囲が違う。同じ範囲では約 4〜5 倍。§10.10**）は、**内容の変わらない子孫の測定を幅変更で再利用できていない**ことによる（§9.5.4 の `BoxMemo miss` と整合）。
 
-**是正**: 以後、幅変更の KPI は `resizeexact`（またはホスト経路）で取る。JMH `layoutWidthChange` もレイアウト単体の指標であり、P3 の効果は表示リスト込みの計測でしか見えないことを明記する。
+**是正**: 以後、幅変更の KPI は `resizeexact`（またはホスト経路）で取る。JMH `layoutWidthChange` もレイアウト単体の指標であり、BX-071 の効果は表示リスト込みの計測でしか見えないことを明記する。
 
 #### 10.3.4 C4: `font-size` 変化が構造変更になる
 
@@ -446,28 +446,28 @@ varied `fontsize` の実フレームでは `restyle: structural=1000`（ウォ�
 | :-- | :-- |
 | varied `inherited` は全行がインライン `style` を持ち `ShareCache` を使えないので、カスケードと算出が支配的 | ✗ `StateStyleMemo` の表が当たり、カスケード＋算出（`styleEntry`）は 16.5% にとどまる。支配的なのは**算出後の比較・分類と祖先走査**（C2・C3） |
 | showcase 幅変更の `MATCHFAIL 4` は、1px 変更で中央寄せが 0.5px 動くことが原因 | ✗ 2px 刻みでも同じ値。原因は計測経路（M1）。経路を合わせた後の残り 54 件は小数移動 |
-| P2 の断片再利用で varied `child` の確保量は減っている | ✗ 近道が外れた経路では `resetPlacements` がリストを空にするので、再利用は効いていない（§10.3.1） |
+| BX-067 の断片再利用で varied `child` の確保量は減っている | ✗ 近道が外れた経路では `resetPlacements` がリストを空にするので、再利用は効いていない（§10.3.1） |
 
-### 10.5 改善項目（C1〜C4 から導く。§9.7 の P5〜P8 は維持し、以下を優先する）
+### 10.5 改善項目（C1〜C4 から導く。§9.7 の BX-073〜BX-076 は維持し、以下を優先する）
 
 | ID | 優先 | 対象 | 変更 | 見込み（計測からの推定） | 合否 |
 | :-- | :--: | :-- | :-- | :-- | :-- |
-| **Q1**（C1） | ✅ 第 1 段完了（2026-11-12、§10.7） | `LayoutBox` の座標・`InlineFragment`・`DisplayItem` | **座標を固定小数点（`LayoutUnit` = 1/64 px の int）にする**。加算が結合的になり、小数ぶんの平行移動が置き直しと**ビット単位で一致**するので、`isIntegral` / `isIntegerTranslation` の条件を「1/64 の倍数」へ緩められる（Chrome の `LayoutUnit` と同じ考え方）。中間段として、**部分木の位置を親からの相対値で持ち、絶対座標は描画の最終段で 1 回だけ足して丸める**（§8.2 の Paint 表の前段） | varied `child` `4.60 → ~2.5 ms`（`childfixed` の実測 2.16 ms が上限の目安）、確保 `4.9 MB → <0.5 MB/frame`。showcase 幅変更の `MATCHFAIL 4` `54 → ~0` | 全再構築との一致テスト（`DisplayListSlicePatchTest`・R7 乱択列）、`LAYOUTSKIP shifted` を `PatchHitRateRatchetTest` に追加 |
-| **Q1a**（C1 の即効策） | ✅ 完了（2026-11-12、§10.7） | `LayoutBox.resetPlacements` | 近道が外れて置き直すときも `inlineFragments` を `clear()` せず、`fragmentCursor = 0` だけにして `finishFragmentPass` で切り詰める（P2 の再利用を置き直し経路でも効かせる） | varied `child` の確保 `-1〜2 MB/frame`、`addFragment`/`ArrayList.grow` `-10%` | `BlockLayoutOptimizationTest`、確保量ラチェット |
-| **Q2**（C2） | ✅ ②のみ完了（2026-11-12、§10.8）。①③④は未着手 | `ComputedStyle.diff` と 6 か所の呼び出し元 | ① **1 回の走査で「継承へ伝わる／レイアウトに効く／幾何だけ／描画だけ」のビット集合を返す `diffSummary`** にし、`propagationOf`・`isLayoutAffectingChange`・`isGeometryOnlyChange` が共有する。② **(旧, 新) の同一性の組でメモ化**（同形リストでは 500 行が同じ組）。③ `declHash` が同じなら走査しない。④ 中期的には、算出スタイルを**継承グループ／非継承グループ（さらに box・visual・text…）の共有部分オブジェクト**に分け、比較をグループの参照比較（十数回）で済ませる（Blink の `ComputedStyleBase` のグループ化と同型） | large 500 `inherited` restyle `-30%`、varied `inherited` `6.81 → ~5.5 ms` | JFR で `ComputedStyle.diff` `<5%`、スタイル一致テスト |
-| **Q3**（C3） | 🥈 | `restyleBoxRecursive`・`DisplayListBuilder.offscreen` | 「最寄りのサイズコンテナ」「動く祖先があるか」を**再帰の引数として親から子へ渡す**（O(N)）。祖先を毎要素たどらない | varied `inherited` `-10〜15%`（`nearestSizeContainer` 9.4% ＋ `hasMovingAncestor` 9.9% の大半） | JFR で両者 `<1%` |
-| **Q4**（C4） | 🥈 | `RenderPipeline.isGeometryOnlyChange` | `font-size` の変化を、表示型・生成内容・`float`・`position` が不変なら**幾何だけの変化**として扱う（箱の木を作り直さない） | varied `fontsize` `box-tree 2.13 → ~0`（`27.4 → ~25 ms`）、large 2,000 `fontsize` も同様 | `structural` カウンタが `fontsize` で 0、全再構築との一致 |
-| **Q5** | 🥉 | `restyleGeneratedBoxes`・`cacheStyle` | 文字に効くプロパティ（`white-space`・`text-transform` 等）が不変なら `TextShaper.isAlreadyNormal` を呼ばない。`inheritsExplicitly` は `style` 属性の版が変わったときだけ計算する。`rawDependsOnViewport` を生宣言表ごとにキャッシュする | varied `inherited` `-10%`（`isAlreadyNormal` 6.7% ＋ `toLowerCase` 2.6% ＋ `dependsOnViewport` 5.0%） | JFR |
-| **Q6**（W5） | △ 一部のみ（2026-11-12、§10.9）。幅変更 `12x` は未解消 | `FlexLayoutEngine.remeasure`・`GridLayoutEngine.measureInArea` | 幅変更で、**内容の幅に依存しない子孫（固定幅・内容で決まる幅で、利用可能幅が min/max-content の外側にある箱）の測定を再利用**する。測定キャッシュの鍵を「利用可能幅」から「利用可能幅が属する区間（min-content〜max-content のどこか）」へ一般化する | showcase 幅変更 measure `0.36 → <0.15 ms` | `resizeexact` で計測、`LayoutKeyEquivalenceTest` |
+| **BX-084**（C1） | ✅ 第 1 段完了（2026-11-12、§10.7） | `LayoutBox` の座標・`InlineFragment`・`DisplayItem` | **座標を固定小数点（`LayoutUnit` = 1/64 px の int）にする**。加算が結合的になり、小数ぶんの平行移動が置き直しと**ビット単位で一致**するので、`isIntegral` / `isIntegerTranslation` の条件を「1/64 の倍数」へ緩められる（Chrome の `LayoutUnit` と同じ考え方）。中間段として、**部分木の位置を親からの相対値で持ち、絶対座標は描画の最終段で 1 回だけ足して丸める**（§8.2 の Paint 表の前段） | varied `child` `4.60 → ~2.5 ms`（`childfixed` の実測 2.16 ms が上限の目安）、確保 `4.9 MB → <0.5 MB/frame`。showcase 幅変更の `MATCHFAIL 4` `54 → ~0` | 全再構築との一致テスト（`DisplayListSlicePatchTest`・BX-064 乱択列）、`LAYOUTSKIP shifted` を `PatchHitRateRatchetTest` に追加 |
+| **BX-084**（C1 の即効策） | ✅ 完了（2026-11-12、§10.7） | `LayoutBox.resetPlacements` | 近道が外れて置き直すときも `inlineFragments` を `clear()` せず、`fragmentCursor = 0` だけにして `finishFragmentPass` で切り詰める（BX-067 の再利用を置き直し経路でも効かせる） | varied `child` の確保 `-1〜2 MB/frame`、`addFragment`/`ArrayList.grow` `-10%` | `BlockLayoutOptimizationTest`、確保量ラチェット |
+| **BX-085**（C2） | ✅ ②のみ完了（2026-11-12、§10.8）。①③④は未着手 | `ComputedStyle.diff` と 6 か所の呼び出し元 | ① **1 回の走査で「継承へ伝わる／レイアウトに効く／幾何だけ／描画だけ」のビット集合を返す `diffSummary`** にし、`propagationOf`・`isLayoutAffectingChange`・`isGeometryOnlyChange` が共有する。② **(旧, 新) の同一性の組でメモ化**（同形リストでは 500 行が同じ組）。③ `declHash` が同じなら走査しない。④ 中期的には、算出スタイルを**継承グループ／非継承グループ（さらに box・visual・text…）の共有部分オブジェクト**に分け、比較をグループの参照比較（十数回）で済ませる（Blink の `ComputedStyleBase` のグループ化と同型） | large 500 `inherited` restyle `-30%`、varied `inherited` `6.81 → ~5.5 ms` | JFR で `ComputedStyle.diff` `<5%`、スタイル一致テスト |
+| **BX-121**（C3） | 🥈 | `restyleBoxRecursive`・`DisplayListBuilder.offscreen` | 「最寄りのサイズコンテナ」「動く祖先があるか」を**再帰の引数として親から子へ渡す**（O(N)）。祖先を毎要素たどらない | varied `inherited` `-10〜15%`（`nearestSizeContainer` 9.4% ＋ `hasMovingAncestor` 9.9% の大半） | JFR で両者 `<1%` |
+| **BX-086**（C4） | 🥈 | `RenderPipeline.isGeometryOnlyChange` | `font-size` の変化を、表示型・生成内容・`float`・`position` が不変なら**幾何だけの変化**として扱う（箱の木を作り直さない） | varied `fontsize` `box-tree 2.13 → ~0`（`27.4 → ~25 ms`）、large 2,000 `fontsize` も同様 | `structural` カウンタが `fontsize` で 0、全再構築との一致 |
+| **BX-087** | 🥉 | `restyleGeneratedBoxes`・`cacheStyle` | 文字に効くプロパティ（`white-space`・`text-transform` 等）が不変なら `TextShaper.isAlreadyNormal` を呼ばない。`inheritsExplicitly` は `style` 属性の版が変わったときだけ計算する。`rawDependsOnViewport` を生宣言表ごとにキャッシュする | varied `inherited` `-10%`（`isAlreadyNormal` 6.7% ＋ `toLowerCase` 2.6% ＋ `dependsOnViewport` 5.0%） | JFR |
+| **BX-119**（BX-038） | △ 一部のみ（2026-11-12、§10.9）。幅変更 `12x` は未解消 | `FlexLayoutEngine.remeasure`・`GridLayoutEngine.measureInArea` | 幅変更で、**内容の幅に依存しない子孫（固定幅・内容で決まる幅で、利用可能幅が min/max-content の外側にある箱）の測定を再利用**する。測定キャッシュの鍵を「利用可能幅」から「利用可能幅が属する区間（min-content〜max-content のどこか）」へ一般化する | showcase 幅変更 measure `0.36 → <0.15 ms` | `resizeexact` で計測、`LayoutKeyEquivalenceTest` |
 | **M1** | 🔒 計測 | `FineProfileMain`・JMH | 幅変更の KPI を `resizeexact` で取る（追加済み）。ホスト経路の間引きで、`resizeframe` が「何もしないフレーム」を測ってしまう点を注記 | — | — |
 
-**順序の根拠**: Q1 は唯一 **A/B で効果の上限を実測済み**（-48% / -94%）で、`child`・幅変更・確保量・将来の RTI（§8.4 の固定 extent）すべての前提になる。Q2・Q3 は `inherited` の 30% 以上を占め、変更が局所的で一致テストも既存のものが使える。Q4 は 1 関数の条件変更で `fontsize` の 8% を消せる。
+**順序の根拠**: BX-084 は唯一 **A/B で効果の上限を実測済み**（-48% / -94%）で、`child`・幅変更・確保量・将来の RTI（§8.4 の固定 extent）すべての前提になる。BX-085・BX-121 は `inherited` の 30% 以上を占め、変更が局所的で一致テストも既存のものが使える。BX-086 は 1 関数の条件変更で `fontsize` の 8% を消せる。
 
 ### 10.6 「なぜ遅いのか」の総括
 
 1. **「パッチが当たらない」段階はもう過ぎた**。パッチ命中は全シナリオで 100%（§9.3・§10.2）で、同形リストでは Chrome 以下になった。
 2. 残る遅さは、**当たったパッチの内側で、計算を省くための前提（同一性・整数性・祖先の性質）が細かすぎる／壊れやすい**ことから来る。小数 1 つで平行移動が無効になり（C1）、スタイルが 1 つ変わると全枠を何度も比べ直し（C2）、要素ごとに祖先をたどり直し（C3）、`font-size` 1 つで箱の木を作り直す（C4）。
-3. Chrome との差が残る 3 項目（varied `inherited` 1.9x、varied `child` 1.25x、幅変更 12x）は、それぞれ C2+C3、C1、C1+Q6 で説明できる。Chrome は固定小数点の座標と親相対の断片、グループ化された算出スタイル、レイアウト結果のキャッシュでこれらを構造的に避けている。
+3. Chrome との差が残る 3 項目（varied `inherited` 1.9x、varied `child` 1.25x、幅変更 12x）は、それぞれ C2+C3、C1、C1+BX-119 で説明できる。Chrome は固定小数点の座標と親相対の断片、グループ化された算出スタイル、レイアウト結果のキャッシュでこれらを構造的に避けている。
 4. 計測の側にも穴があった（M1）。**実装の効果を測るベンチが、その実装の経路を通っているか**を、カウンタ（`BOXMEMO translated`・`LAYOUTSKIP shifted`）で毎回確かめる。
 
 **再現コマンド**（§9.2 に追加）:
@@ -478,15 +478,15 @@ varied `fontsize` の実フレームでは `restyle: structural=1000`（ウォ�
 .\gradlew.bat :core:profile "-Pprofile.main=com.nishiyu.enderframelib.bench.FineProfileMain" "-Pprofile.args=inherited large-list 3000 null" "-Pprofile.jfr=build/prof/large500-inherited.jfr"
 ```
 
-### 10.7 Q1 / Q1a 実装記録（2026-11-12 完了）
+### 10.7 BX-084 / BX-084 実装記録（2026-11-12 完了）
 
-#### 10.7.1 方針の変更点（Q1 の「固定小数点化」を 2 段に分けた）
+#### 10.7.1 方針の変更点（BX-084 の「固定小数点化」を 2 段に分けた）
 
-§10.5 の Q1 は、座標型を `LayoutUnit`（1/64 px の int）へ全面置換する案だった。`LayoutBox` / `InlineFragment` / `DisplayItem` / 全エンジンの `float` を書き換える規模で、一度に入れると一致テスト（1,950 件）の切り分けが難しい。そこで **float のまま、縦方向の寸法の源だけを 1/64 px の格子に載せる**第 1 段を先に実装した。float は「格子の倍数かつ絶対値 `< 2^18`（= 2^24 / 64）」なら加減算が厳密になるので、格子に載った部分木の小数ぶんの平行移動は、原点を変えて置き直した結果と**ビット単位で一致**する（結合的な加算の性質だけを借りる）。全面置換（第 2 段）は、下の「残課題」に回す。
+§10.5 の BX-084 は、座標型を `LayoutUnit`（1/64 px の int）へ全面置換する案だった。`LayoutBox` / `InlineFragment` / `DisplayItem` / 全エンジンの `float` を書き換える規模で、一度に入れると一致テスト（1,950 件）の切り分けが難しい。そこで **float のまま、縦方向の寸法の源だけを 1/64 px の格子に載せる**第 1 段を先に実装した。float は「格子の倍数かつ絶対値 `< 2^18`（= 2^24 / 64）」なら加減算が厳密になるので、格子に載った部分木の小数ぶんの平行移動は、原点を変えて置き直した結果と**ビット単位で一致**する（結合的な加算の性質だけを借りる）。全面置換（第 2 段）は、下の「残課題」に回す。
 
 #### 10.7.2 実施内容
 
-1. **Q1a（断片の再利用を置き直し経路でも効かせる）**: `resetPlacements` が `inlineFragments.clear()` していた部分を、`discardFragments()`（見える側は空にして描画が古い断片を読まないようにしつつ、オブジェクトを最大 16 個の控え `spareFragments` へ回す）に置換。`addFragment` は `fragmentCursor` の既存要素 → 控え → 新規生成の順に取る。当初案の「`clear()` せず `fragmentCursor = 0` だけにする」は、layout がたどらない箱（行に入らなくなった箱など）で**古い断片が描画から見える**ので採らなかった（`resetPlacements` の本来の目的に反する）。
+1. **BX-084（断片の再利用を置き直し経路でも効かせる）**: `resetPlacements` が `inlineFragments.clear()` していた部分を、`discardFragments()`（見える側は空にして描画が古い断片を読まないようにしつつ、オブジェクトを最大 16 個の控え `spareFragments` へ回す）に置換。`addFragment` は `fragmentCursor` の既存要素 → 控え → 新規生成の順に取る。当初案の「`clear()` せず `fragmentCursor = 0` だけにする」は、layout がたどらない箱（行に入らなくなった箱など）で**古い断片が描画から見える**ので採らなかった（`resetPlacements` の本来の目的に反する）。
 2. **`LayoutUnit`（`core/kernel`）**: `snap`（1/64 への丸め）、`isOnGrid`（格子の倍数かつ `< 2^18`）、`EXACT_LIMIT = 2^18`、`SHIFT_MARGIN = 2^14`。層依存ラチェット（下位 → 上位禁止）のため `kernel` に置いた（`text` から参照するので `layout.model` では不可）。
 3. **縦の寸法の源を格子へ**: `LayoutMetrics.lineHeightPx`（px・倍率・`normal` の 3 種）、`FontFace.normalLineHeight`、`BitmapFontFace.ascent/descent` を `snap` する。これでインライン箱の矩形（断片を囲む）、行の下端（`baseline + descent`）、`leadingAbove`（floor 済み）がすべて格子に載る。表示上の影響は最大 1/128 px。
 4. **平行移動の条件を緩和**（`LayoutBox.layout`）: 従来の `isIntegral(parentY - lastLayoutY)` を `isShiftableDelta` に置換。整数ぶんは従来どおり。小数ぶんは、①移動量と両方の原点が格子の倍数、②原点の絶対値が `EXACT_LIMIT - SHIFT_MARGIN` 未満、③**部分木の縦の値（`y`・`staticY`・`inlineContentBottom`・断片の `y`・`lastLayoutY`）がすべて格子に載っている**（`isGridAligned`。`isShiftableSubtree` の再帰に相乗りするので追加の走査はない）、のときだけ平行移動する。格子に載らない部分木は従来どおり置き直す（安全側に倒れる）。
@@ -503,7 +503,7 @@ varied `fontsize` の実フレームでは `restyle: structural=1000`（ウォ�
 | large-2000 `child` | `1.44` ms / `897 KB`（§9.10） | **`0.31` ms / `137 KB`**（large-list 800 frames、shifted 251） | 参考（条件が §9.10 と違う: 行数 500 の large-list） |
 | showcase `resizeexact` | `0.95` ms / `MATCHFAIL 4=54` | `0.90` ms / `MATCHFAIL 4=54` | **変化なし**（下記） |
 
-**showcase の幅変更は改善していない**: その箱は flex / grid / 中央寄せで、`isShiftableSubtree`（FLOW のみ）が平行移動を許さず（`LAYOUTSKIP shifted=0`）、`MATCHFAIL 4` は表示項目側（`DisplayListBuilder.isIntegerTranslation`）の条件で、横方向の小数移動を含む。この 2 つは第 2 段（下記）と Q6 の課題として残る。§10.5 の見込み「`MATCHFAIL 4` `54 → ~0`」は**未達**。
+**showcase の幅変更は改善していない**: その箱は flex / grid / 中央寄せで、`isShiftableSubtree`（FLOW のみ）が平行移動を許さず（`LAYOUTSKIP shifted=0`）、`MATCHFAIL 4` は表示項目側（`DisplayListBuilder.isIntegerTranslation`）の条件で、横方向の小数移動を含む。この 2 つは第 2 段（下記）と BX-119 の課題として残る。§10.5 の見込み「`MATCHFAIL 4` `54 → ~0`」は**未達**。
 
 #### 10.7.4 テスト
 
@@ -512,7 +512,7 @@ varied `fontsize` の実フレームでは `restyle: structural=1000`（ウォ�
 - 既存の一致テスト（`TableIncrementalLayoutTest`・`WidthOnlyReuseTest`・`InlineLayoutConsistencyTest`・`LayoutGoldenTest` ほか）が、潜在バグ（上記 5）の検出と、格子化後の値の整合（`normalLineHeight` を `BoxMeasurer` が未丸めで使っていた不整合）の確認に効いた。
 - `:core:test` **全件グリーン**（1,950 件超、`LayerDependencyRatchetTest`・`PatchHitRateRatchetTest`（child 確保 385 KB/op ＜ 上限 2.5 MB）を含む）。
 
-#### 10.7.5 残課題（Q1 第 2 段）
+#### 10.7.5 残課題（BX-084 第 2 段）
 
 1. **表示項目の小数移動**: `DisplayItem` は丸めた整数座標なので、小数 `dy` では `isIntegerTranslation` が落ちて項目を作り直す（varied `child` の display `0.22 ms` は子の追加パッチ経由で小さいが、`resizeexact` の `MATCHFAIL 4` はこれ）。親相対の項目を持つか、`dy` が格子の倍数のとき項目ごとに「丸め後の差」が一定になることを確かめて平行移動する。
 2. **横方向**: `parentX` の変化（幅変更で中央寄せが動く）は今回の対象外（縦のみ）。`LayoutUnit` を `x` へ広げるには、横の寸法の源（`advance`・`letter-spacing`・em の padding / margin）の格子化が要り、折り返し判定の境目に影響するので、別の検証（行の折り返し位置の一致テスト）とセットで行う。
@@ -520,7 +520,7 @@ varied `fontsize` の実フレームでは `restyle: structural=1000`（ウォ�
 4. 座標型そのものの置換（`float` → `int` の `LayoutUnit`）と親相対化は、1〜3 の効果を見てから判断する。
 5. `EXACT_LIMIT`（2^18 px = 262,144 px）を超える高さの文書では、小数の平行移動は無効（従来どおり置き直す）。
 
-### 10.8 Q2 ②（`ComputedStyle.diff` の (旧, 新) 組メモ）実装記録（2026-11-12 完了）
+### 10.8 BX-085 ②（`ComputedStyle.diff` の (旧, 新) 組メモ）実装記録（2026-11-12 完了）
 
 #### 10.8.1 実施内容
 - `ComputedStyle.changedIds(a, b)` を追加し、「値が違う添字（昇順の `int[]`）」を **(旧, 新) の同一性の組**で覚える。256 枠の直接写像（枠は `declHash` から決める。衝突は組の同一性を比べて上書き）。`diff` は添字配列を再生して visitor を呼ぶだけになり、継承側（`extras`）の比較は従来どおり。
@@ -538,7 +538,7 @@ varied-2000 は行ごとにスタイルが違うので組は重複せず、メ�
 #### 10.8.3 テスト
 `ComputedStyleDiffMemoTest`（新規）: ①乱択 3,000 組で `diff` が `asMap()` の直接比較と一致（メモ命中の 2 回目も同一）、②同じ組の全枠走査は 1 回だけ（ミス 1・ヒット 50）、③600 組で 256 枠を衝突させても結果が混ざらない。`Milestone2GateTest`（`ComputedStyle` で `Arrays.copyOf` 禁止）に合わせて配列は 2 パスで確保。`:core:test` 全件グリーン（1,951 件）。
 
-### 10.9 Q6（幅変更の測定の再利用）実装記録・調査結果（2026-11-12、部分達成）
+### 10.9 BX-119（幅変更の測定の再利用）実装記録・調査結果（2026-11-12、部分達成）
 
 #### 10.9.1 調査: 幅変更で何が測り直されているか
 `resizeexact showcase`（1 フレームごとにビューポート幅を 1px 往復）で、`measureCore` が測り直した箱を、前回の測定との差の理由別に数えた（一時的な診断。コードは残していない）。**1 フレーム約 290 回**測っており（DOM 164 要素、flex の 2 段の測定を含む）、内訳は次のとおり。
@@ -590,7 +590,7 @@ Chrome 側の幅変更は `bench.html` の `relayout`（`iframe` の幅を `800`
 
 #### 10.10.3 読み方と、残りの差の中身
 1. **差は 12x ではなく 約 4〜5x**。§10.9 までに「12x を詰める」と書いていた目標は、範囲を揃えると、レイアウトで `0.32 → 0.08 ms`（約 4x）、スタイル＋レイアウトで `0.45 → 0.08 ms`（約 5.4x）が実際の差になる。
-2. **スタイル段の差が目立つ**: Chrome は幅変更で `0.0035 ms`（再計算なし）、こちらは `style+build` `0.075 ms` と `box-tree` `0.047 ms` を毎回払っている（合計 `0.12 ms`。Chrome のスタイル＋レイアウト全体 `0.082` より大きい）。幅変更でスタイルに効くのはメディアクエリ・コンテナクエリ・ビューポート単位だけなので、**それらを使わない（`StyleSheet.updateMediaEnvironment` / `declaresContainers` が false の）文書では、幅変更で再スタイルと箱の木の更新を丸ごと飛ばせる**（新しい着手候補 **Q7**）。
+2. **スタイル段の差が目立つ**: Chrome は幅変更で `0.0035 ms`（再計算なし）、こちらは `style+build` `0.075 ms` と `box-tree` `0.047 ms` を毎回払っている（合計 `0.12 ms`。Chrome のスタイル＋レイアウト全体 `0.082` より大きい）。幅変更でスタイルに効くのはメディアクエリ・コンテナクエリ・ビューポート単位だけなので、**それらを使わない（`StyleSheet.updateMediaEnvironment` / `declaresContainers` が false の）文書では、幅変更で再スタイルと箱の木の更新を丸ごと飛ばせる**（新しい着手候補 **BX-120**）。
 3. 測定 `0.29 ms` は §10.9.1 のとおり flex の 2 段の測定と fill 幅の再測定が大半（Chrome は `LayoutNG` の結果キャッシュで同等の処理を飛ばす）。表示リスト `0.29 ms` は Chrome ではペイント段で、同じ範囲には入らない。ただし**幅変更のユーザー体感（フレーム全体）としては効く**ので、`MATCHFAIL 4`（§10.7.5）の解消は引き続き有効。
 4. 以後、幅変更の KPI は**2 本立て**にする: ①Chrome 比較用（スタイル＋レイアウト。目標 `< 0.20 ms`、約 2.4x 以内）、②フレーム全体（表示リスト込み。目標 `< 0.50 ms`）。
 

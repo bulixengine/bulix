@@ -1,4 +1,4 @@
-# 旧 §6: 実測プロファイリング・Chrome 156 比較・棄却された仮説
+# 記録 02: 実測プロファイル・Chrome 156 との比較・棄却した仮説（旧 §6。2026-11-24）
 
 > 読み取り専用の履歴。[索引](../ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md)へ戻る。本文中の `§6-N` は索引ファイルの「付録 3」の項番。数値は当時の値。現行の指示は計画書（`../ENGINE_REARCHITECTURE_PLAN.md`）だけを正とする。
 
@@ -21,19 +21,19 @@
 | **既存 DOM フルレイアウト** | **`0.986 ms`** (`fullLayoutWarm`) | `0.305 ms` | 3.2x（改善前 4.7x から縮小） | 下記 §6.2 の A→B→A→B 交互測定によるキャッシュ上書き（残り 279 回） |
 | **幅変更再レイアウト (1280↔1024px)** | **`1.277 ms`** (`layoutWidthChange`) | `0.219 ms` | 5.8x（改善前 7.1x から縮小） | 同上（1 ボックス 1 スロット測定キャッシュの限界） |
 
-### 6.2 レイアウト・再スタイルの JFR 解析と施策 S1〜S5 の検証結果
+### 6.2 レイアウト・再スタイルの JFR 解析と施策 BX-042〜BX-045・BX-047 の検証結果
 
 300 行ダッシュボード（426 ボックス）のレイアウトを計装した結果、**測定増幅（Layout Amplification）の真犯人**は以下の 2 点であることが判明した。
-1. **Flex 仮高さ (`NaN`) と確定高さ (`28px`) による測定キャッシュのミス**: すべてのボックスが `%` のブロックサイズを使っていなくても、鍵の `percentageBlockSize` が異なるだけで別物扱いになっていた（→ **S1 先行分 `blockPercentFree` で解決し、測定回数が `1,785 → 860 回` に半減**）。
+1. **Flex 仮高さ (`NaN`) と確定高さ (`28px`) による測定キャッシュのミス**: すべてのボックスが `%` のブロックサイズを使っていなくても、鍵の `percentageBlockSize` が異なるだけで別物扱いになっていた（→ **BX-042 先行分 `blockPercentFree` で解決し、測定回数が `1,785 → 860 回` に半減**）。
 2. **1 ボックス 1 スロットキャッシュ (`lastMeasureKey`) の A→B→A→B 交互上書き**: Flex が 1 パス内で同じ子を「仮幅 A → 確定幅 B」で測り、次のパスでも「A → B」の順で測るため、1 スロットしか持たないキャッシュが毎回直前の B と A で上書きし合い、279 回の重複測定が残っている（→ **残課題：純粋関数 `computeSize` 化と多枠キャッシュ**）。
 
 | 施策 ID | 内容 | 実測効果 | 採否 |
 | :--- | :--- | :--- | :---: |
-| **S1 (先行)** | `blockPercentFree` による `percentageBlockSize` 鍵除外 + 同パス測定再利用 | `fullLayoutWarm` **`1.448 → 0.986 ms` (−32%)**、測定 `1,785 → 860 回` | ✅ **採用** |
-| **S2 (棄却)** | `flex-basis: 0 / 0px / %` のとき Flex アイテムの `maxContent` 測定を飛ばす | `layoutWidthChange` の経過時間は不変、測定呼び出しが `1,785 → 1,813 回` に**微増**（300 行 HTML は `flex: 1` ではなく `grid` と `flex: none` が主体で、対象は `bar-fill` のみだった） | ❌ **棄却・Revert** |
-| **S3** | `CssValue.dependsOnViewport()` メモ化 + 親の `--*` マップ共有 + `hasInteractiveRules` 再利用 | `restyleInherited` **`2.299 → 1.201 ms` (−48%)**、`fullLayoutWarm` −10% | ✅ **採用** |
-| **S4** | Flex の shrink-to-fit アイテムで `maxContent` 幅が目標幅と一致し `%` 非依存なら再測定スキップ | 測定 `1,636 → 1,568 回` (−68 回)、`layoutWidthChange` −3% | ✅ **採用** |
-| **S5** | `StyleSheet.parse` の解析済みテンプレート共有キャッシュ（最大 64 件） | 画面オープン `open` **`5.4 → 3.9 ms` (−28%)**、確保 `−1.5 MB` | ✅ **採用** |
+| **BX-042 (先行)** | `blockPercentFree` による `percentageBlockSize` 鍵除外 + 同パス測定再利用 | `fullLayoutWarm` **`1.448 → 0.986 ms` (−32%)**、測定 `1,785 → 860 回` | ✅ **採用** |
+| **BX-043 (棄却)** | `flex-basis: 0 / 0px / %` のとき Flex アイテムの `maxContent` 測定を飛ばす | `layoutWidthChange` の経過時間は不変、測定呼び出しが `1,785 → 1,813 回` に**微増**（300 行 HTML は `flex: 1` ではなく `grid` と `flex: none` が主体で、対象は `bar-fill` のみだった） | ❌ **棄却・Revert** |
+| **BX-044** | `CssValue.dependsOnViewport()` メモ化 + 親の `--*` マップ共有 + `hasInteractiveRules` 再利用 | `restyleInherited` **`2.299 → 1.201 ms` (−48%)**、`fullLayoutWarm` −10% | ✅ **採用** |
+| **BX-045** | Flex の shrink-to-fit アイテムで `maxContent` 幅が目標幅と一致し `%` 非依存なら再測定スキップ | 測定 `1,636 → 1,568 回` (−68 回)、`layoutWidthChange` −3% | ✅ **採用** |
+| **BX-047** | `StyleSheet.parse` の解析済みテンプレート共有キャッシュ（最大 64 件） | 画面オープン `open` **`5.4 → 3.9 ms` (−28%)**、確保 `−1.5 MB` | ✅ **採用** |
 
 ### 6.3 GL 走査のボトルネック解析と「`GlRectStream` 容量拡大」を棄却した理由
 
@@ -105,7 +105,7 @@
 | 2,000 / `child` | **`9.722`** | **`25.585`** | — | `1.090` | `1.090` | **23.5x** |
 | 2,000 / `fontsize` | `17.509` | `34.097` | — | `11.164` | `11.346` | 3.0x |
 
-Chrome のみ（`:core` は §6.5 W8 の入力上限で開けない）: **5,000 行** `hover 0.873` / `text 2.151` / `child 2.233` / `fontsize 27.98` ms、**20,000 行** `hover 2.767` / `text 7.282` / `child 7.558` / `fontsize 117.1` ms（`scroll` は全サイズで `0.23` ms 前後）。
+Chrome のみ（`:core` は §6.5 BX-056 の入力上限で開けない）: **5,000 行** `hover 0.873` / `text 2.151` / `child 2.233` / `fontsize 27.98` ms、**20,000 行** `hover 2.767` / `text 7.282` / `child 7.558` / `fontsize 117.1` ms（`scroll` は全サイズで `0.23` ms 前後）。
 
 #### 6.4.4 ブラウザ内の style / layout 単体（ms）— 強制再計算の中央値
 
@@ -141,28 +141,28 @@ Dear ImGui 等のネイティブ即時モード GUI は HTML/CSS・レイアウ�
 
 ### 6.5 計測で判明した「現状の劣っている部分」（Chrome / Java UI 比・実測差の大きい順）
 
-> **2026-11-11 注**: 下表の数値は 11-10 計測時点。W1〜W7 の最新状態は **§6.7.4**、再策定後の対応は **§7.3 R0〜R7**。
+> **2026-11-11 注**: 下表の数値は 11-10 計測時点。BX-034〜BX-040 の最新状態は **§6.7.4**、再策定後の対応は **§7.3 BX-059〜BX-065・BX-069・BX-070**。
 
 | # | 弱点 | 実測の根拠（`:core` ÷ Chrome。特記なければ全 CPU） | 構造的な原因 |
 | :--- | :--- | :--- | :--- |
-| **W1** | 🔧 **一部解消（2026-11-10: ペインタ段カリング実装、§7.3 P0-0）** GL/CPU 描画が可視範囲カリングを持たず、再描画コストが総項目数に比例（`GlRectStream` 4,096 超過ぶんは CPU フォールバック） | 画面外 1 行の `hover`: 500 行 **7.4x**（`2.62` vs `0.36` ms）→ 2,000 行 **23.8x**（`13.05` vs `0.55` ms）。2,000 行の GL 実行で 1 フレームあたり約 `4,100` 図形を GPU、約 `5.9 万` 個を **容量超過で CPU へ棄却**（`rejects` カウンタ）。ただし `scroll` は保持レイヤで `0.2〜0.6 ms` と良好 | スクロールコンテナ外・ビューポート外の項目も毎フレーム GPU ストリームへ詰め直している。§6.3 の「項目単位の保持 GPU 記録」が未実装のため、局所変更でも全項目が対象 |
-| **W2** | **子の挿入・削除が O(行数) 以上（`CHILD_PATCH` が成立してもペイント準備が全走査）** | 500 行 **9.1x**（`4.96` ms）→ 2,000 行 **23.5x**（`25.6` ms、null でも `9.72` vs `1.09`）。`CHILD_PATCH` は 1,100 回中 1,100 回ヒットしているのに、段別では **display-list が `9.02` ms 中の `7.06` ms（78%）** | レイアウトは局所化済みだが `DisplayListBuilder` が全ボックスを再走査（§7.3 P0-4 の範囲差し替え未実装）。4 倍の行数で 11 倍の時間＝超線形 |
-| **W3** | **CPU バックエンドに差分描画（ダメージ矩形）・スクロールレイヤ再利用が無い** | showcase `hover` `4.42` ms（Chrome CPU 合成 `1.55` ms、**2.9x**）、`inherited` `7.35` ms、large-list `scroll` `3.28` ms（Chrome CPU 合成 `1.20`・GL `0.20`、**2.7x**） | GL 経路は `patchIndexByDiff` と `GpuScrollLayer` で保持するが、`SoftwareRenderBackend` は変更のたびに 800×600 を全面再ラスタ（`softwarePaint` 単体 `1.97` ms + 走査・合成）。ヘッドレス／GL 不可環境の実用上限を決める |
-| **W4** | **ペイント準備（DisplayList 生成）が Chrome の prepaint+paint の約 4.8 倍** | `fontsize`（全面無効化・約 2,200 行）: display-list `9.93` ms vs Chrome prepaint+paint `2.07` ms。`displayList` JMH は large-list で `1.45` ms（showcase の 3.7 倍） | 変更の有無に関わらず全ボックスを辿って `DisplayItem` を（メモ済みでも）列挙する。ボックス単位のスライス保持が無い |
-| **W5** | **幅変更・全面無効化のレイアウト（測定キャッシュの限界）** | showcase の幅 ±1px: **11.1x**（`0.931` vs `0.0835` ms）。large-list 500 行は 1.3x、`fontsize` の layout は 1.4x（`9.3` vs `6.6` ms）、`inherited`（500 行）は 2.5x（`2.35` vs `0.93` ms）。2,000 行 `fontsize` は **3.0x**（GL 込み） | 親制約が同一の子を丸ごとスキップする Blink の LayoutNG 制約キャッシュ相当が無い。1 ボックス 1 スロットの測定キャッシュ（§6.2） |
-| **W6** | **フレームあたりのヒープ確保量が大きい（GC 圧）** | `fontsize`（約 2,200 行）`33 MB`/フレーム、`child`（2,000 行）`16〜32 MB`/フレーム、`hover`（2,000 行・GL）`5.1 MB`/フレーム、`inherited`（500 行）`13 MB`（§1.1 の `0 B` 目標は `idle`/`scroll`/JMH `restyle` のみ達成） | `DisplayItem` 列・`Resolved`・クリップ列の再生成。144 Hz で `fontsize` 級が続けば約 `4.7 GB/s` |
-| **W7** | **起動・オープンがやや遅い（JIT 暖機前は未計測）** | showcase `open` `6.19` ms（Chrome `5.0` / Edge `6.4`）、2,000 行 `25.5` vs `19.8` ms（1.3x）。Java UI 比では JavaFX（`18.5` ms）より高速・Swing（`5.05`）と同等 | `StyleSheet` 雛形キャッシュ済みでも解析・`sealNodeIds`・初回フルスタイルが残る。**コールド JVM の最初の 1 フレームは本回未計測**（要追加） |
-| **W8** | ✅ **解消済み（2026-11-10）** 入力文書の上限による黙った切り捨て | 5,000 行・20,000 行の文書を開くと **2,224 要素（約 2,200 行）で打ち切られる**（`ITEMS` が 22,192 で頭打ち。5,000/20,000 行の結果が同一になって発覚）。[`DocumentLoader.parseDocument`](file:///D:/Dev/Personal/enderframelib-1.21.1/core/src/main/java/com/nishiyu/enderframelib/common/DocumentLoader.java) の `html.length() > 131072`（128 KiB）で切る。`ParseLimits` の「数万行も通す」コメントとも食い違う | 例外・警告なしにタグの途中でも切断。Chrome は 20,000 行（約 1.4 MB）を問題なく処理 |
-| **W9** | **機能ギャップ（性能外）** | IME 変換（Preedit）・`<dialog>`/`popover`・`content-visibility`・`subgrid`・縦書き・カラー絵文字が未対応（§7.2 P3）。Swing/JavaFX は IME 対応済み | — |
+| **BX-034** | 🔧 **一部解消（2026-11-10: ペインタ段カリング実装、§7.3 の可視範囲カリング）** GL/CPU 描画が可視範囲カリングを持たず、再描画コストが総項目数に比例（`GlRectStream` 4,096 超過ぶんは CPU フォールバック） | 画面外 1 行の `hover`: 500 行 **7.4x**（`2.62` vs `0.36` ms）→ 2,000 行 **23.8x**（`13.05` vs `0.55` ms）。2,000 行の GL 実行で 1 フレームあたり約 `4,100` 図形を GPU、約 `5.9 万` 個を **容量超過で CPU へ棄却**（`rejects` カウンタ）。ただし `scroll` は保持レイヤで `0.2〜0.6 ms` と良好 | スクロールコンテナ外・ビューポート外の項目も毎フレーム GPU ストリームへ詰め直している。§6.3 の「項目単位の保持 GPU 記録」が未実装のため、局所変更でも全項目が対象 |
+| **BX-035** | **子の挿入・削除が O(行数) 以上（`CHILD_PATCH` が成立してもペイント準備が全走査）** | 500 行 **9.1x**（`4.96` ms）→ 2,000 行 **23.5x**（`25.6` ms、null でも `9.72` vs `1.09`）。`CHILD_PATCH` は 1,100 回中 1,100 回ヒットしているのに、段別では **display-list が `9.02` ms 中の `7.06` ms（78%）** | レイアウトは局所化済みだが `DisplayListBuilder` が全ボックスを再走査（§7.3 BX-051 の範囲差し替え未実装）。4 倍の行数で 11 倍の時間＝超線形 |
+| **BX-036** | **CPU バックエンドに差分描画（ダメージ矩形）・スクロールレイヤ再利用が無い** | showcase `hover` `4.42` ms（Chrome CPU 合成 `1.55` ms、**2.9x**）、`inherited` `7.35` ms、large-list `scroll` `3.28` ms（Chrome CPU 合成 `1.20`・GL `0.20`、**2.7x**） | GL 経路は `patchIndexByDiff` と `GpuScrollLayer` で保持するが、`SoftwareRenderBackend` は変更のたびに 800×600 を全面再ラスタ（`softwarePaint` 単体 `1.97` ms + 走査・合成）。ヘッドレス／GL 不可環境の実用上限を決める |
+| **BX-037** | **ペイント準備（DisplayList 生成）が Chrome の prepaint+paint の約 4.8 倍** | `fontsize`（全面無効化・約 2,200 行）: display-list `9.93` ms vs Chrome prepaint+paint `2.07` ms。`displayList` JMH は large-list で `1.45` ms（showcase の 3.7 倍） | 変更の有無に関わらず全ボックスを辿って `DisplayItem` を（メモ済みでも）列挙する。ボックス単位のスライス保持が無い |
+| **BX-038** | **幅変更・全面無効化のレイアウト（測定キャッシュの限界）** | showcase の幅 ±1px: **11.1x**（`0.931` vs `0.0835` ms）。large-list 500 行は 1.3x、`fontsize` の layout は 1.4x（`9.3` vs `6.6` ms）、`inherited`（500 行）は 2.5x（`2.35` vs `0.93` ms）。2,000 行 `fontsize` は **3.0x**（GL 込み） | 親制約が同一の子を丸ごとスキップする Blink の LayoutNG 制約キャッシュ相当が無い。1 ボックス 1 スロットの測定キャッシュ（§6.2） |
+| **BX-039** | **フレームあたりのヒープ確保量が大きい（GC 圧）** | `fontsize`（約 2,200 行）`33 MB`/フレーム、`child`（2,000 行）`16〜32 MB`/フレーム、`hover`（2,000 行・GL）`5.1 MB`/フレーム、`inherited`（500 行）`13 MB`（§1.1 の `0 B` 目標は `idle`/`scroll`/JMH `restyle` のみ達成） | `DisplayItem` 列・`Resolved`・クリップ列の再生成。144 Hz で `fontsize` 級が続けば約 `4.7 GB/s` |
+| **BX-040** | **起動・オープンがやや遅い（JIT 暖機前は未計測）** | showcase `open` `6.19` ms（Chrome `5.0` / Edge `6.4`）、2,000 行 `25.5` vs `19.8` ms（1.3x）。Java UI 比では JavaFX（`18.5` ms）より高速・Swing（`5.05`）と同等 | `StyleSheet` 雛形キャッシュ済みでも解析・`sealNodeIds`・初回フルスタイルが残る。**コールド JVM の最初の 1 フレームは本回未計測**（要追加） |
+| **BX-056** | ✅ **解消済み（2026-11-10）** 入力文書の上限による黙った切り捨て | 5,000 行・20,000 行の文書を開くと **2,224 要素（約 2,200 行）で打ち切られる**（`ITEMS` が 22,192 で頭打ち。5,000/20,000 行の結果が同一になって発覚）。[`DocumentLoader.parseDocument`](file:///D:/Dev/Personal/enderframelib-1.21.1/core/src/main/java/com/nishiyu/enderframelib/common/DocumentLoader.java) の `html.length() > 131072`（128 KiB）で切る。`ParseLimits` の「数万行も通す」コメントとも食い違う | 例外・警告なしにタグの途中でも切断。Chrome は 20,000 行（約 1.4 MB）を問題なく処理 |
+| **BX-041** | **機能ギャップ（性能外）** | IME 変換（Preedit）・`<dialog>`/`popover`・`content-visibility`・`subgrid`・縦書き・カラー絵文字が未対応（§7.2 の優先度「低」）。Swing/JavaFX は IME 対応済み | — |
 
 **優位な点（実測で確認）**: `idle` `0.001` ms／`scroll` `0.008〜0.2` ms（Chrome は rAF 枠込みで `0.14〜0.38`）、`:hover` style+layout `0.0069` ms（Chrome `0.337`・**49 倍速い**）、継承色の再スタイル 4.5 倍速い、500 行リストの `open` が Chrome/Firefox/Edge/JavaFX/JEditorPane より速い（null フレーム）、局所テキスト更新は 2,000 行で null `0.725` ms（Chrome `1.02`）と大規模でも**パイプライン単体は Chrome 以上**（遅いのは GL への送出 §W1）。
 
 ### 6.6 本回の検証で得た追加知見（再発防止メモ）
 
-1. **`large-list-5000` で結果が `large-list-20000` と同一になった件**: 文書が 128 KiB で切られていた（W8）。大規模計測では `Workloads.largeList(N)` の出力サイズを必ず確認する（`FineProfileMain` は `DOM elements=` を出力するようになった）。この切り捨てのため `:core` の 5,000 / 20,000 行の値は採用していない（§6.4.3 は 2,000 行まで）。
+1. **`large-list-5000` で結果が `large-list-20000` と同一になった件**: 文書が 128 KiB で切られていた（BX-056）。大規模計測では `Workloads.largeList(N)` の出力サイズを必ず確認する（`FineProfileMain` は `DOM elements=` を出力するようになった）。この切り捨てのため `:core` の 5,000 / 20,000 行の値は採用していない（§6.4.3 は 2,000 行まで）。
 2. **GL 容量棄却は約 `5.9 万`/フレーム**（2,000 行・20k 項目の実測）。GL の `hover` が 500 行 `2.6 ms`→2,000 行 `13.1 ms` と跳ねるのは、4,096 を超えた図形が CPU タイル描画に回るため（§6.3 の容量拡大実験が逆効果だった理由と一致）。
-3. **Chrome の CPU 合成と GPU 合成の差**は raster の `0.6→0.09 ms`（showcase `hover`）で、main スレッド側（style/layout/prepaint/paint）は同一。`:core` の GL 経路が勝てるのは main スレッドの CPU 時間であり、全体を揃えるには W1/W2 の解消が必要。
-4. **`hover` 往復の GL 実フレーム（2,000 行）は `restyle-local 0.25 ms` + display-list `3.6 ms` + GL 送出 約 `9 ms`**。局所再スタイルは既に十分速く、残りはすべて下流（W1・W4）。
+3. **Chrome の CPU 合成と GPU 合成の差**は raster の `0.6→0.09 ms`（showcase `hover`）で、main スレッド側（style/layout/prepaint/paint）は同一。`:core` の GL 経路が勝てるのは main スレッドの CPU 時間であり、全体を揃えるには BX-034/BX-035 の解消が必要。
+4. **`hover` 往復の GL 実フレーム（2,000 行）は `restyle-local 0.25 ms` + display-list `3.6 ms` + GL 送出 約 `9 ms`**。局所再スタイルは既に十分速く、残りはすべて下流（BX-034・BX-037）。
 
 ### 6.7 `:core` 再計測（2026-11-11・Segmented DisplayList / Tile Dirty Bitset / 64-bit 鍵化 反映後）
 
@@ -185,7 +185,7 @@ Dear ImGui 等のネイティブ即時モード GUI は HTML/CSS・レイアウ�
 | `textSameSize` | — | — | `0.148 →` `0.165` |
 | `insertAndRemoveRow` | — | — | `2.454 →` `2.585`（小数行高）/ `1.123 →` `1.173`（整数） |
 
-JMH はスタイル・レイアウト・フル DisplayList の単体で、今回の変更（差分描画・スライス保持・鍵化）の主対象ではないため**ほぼ不変（退行なし）**。`softwarePaint` は large-list のみ大幅改善。showcase の `1.97 → 4.38 ms` は悪化に見えたが、**R0 の検証（§6.8.3）で退行ではなく 11-10 の値が再現しないことが判明**（同じ 11-10 のコミットでも今の環境では `4.5 ms`）。
+JMH はスタイル・レイアウト・フル DisplayList の単体で、今回の変更（差分描画・スライス保持・鍵化）の主対象ではないため**ほぼ不変（退行なし）**。`softwarePaint` は large-list のみ大幅改善。showcase の `1.97 → 4.38 ms` は悪化に見えたが、**BX-059 の検証（§6.8.3）で退行ではなく 11-10 の値が再現しないことが判明**（同じ 11-10 のコミットでも今の環境では `4.5 ms`）。
 
 #### 6.7.2 実フレーム — `showcase`（730 項目、ms）
 
@@ -227,16 +227,16 @@ JMH はスタイル・レイアウト・フル DisplayList の単体で、今回
 
 | # | 状態 | 今回の実測 |
 | :--- | :--- | :--- |
-| W1（GL ストリームの総項目数比例） | ✅ **large は解消（§9）** | large 2,000 行 `hover` GL は窓付き表示リスト後 **`0.30 ms`**（Chrome `0.55` 以下）。GL 送出は `paint 0.167 ms` で律速でない。`text` は §6.7 の `1.61 ms` から未再計測（§9.9 の次回項目）。 |
-| W2（子の挿入・削除） | ✅ **large は解消／varied は残存（§9）** | large 2,000 行 `child` GL は窓付き表示リスト後 **`1.44 ms`**（Chrome `child250` `1.98` 以下、確保 `938 KB`）。varied 2,000 行は **`5.15 ms`**（Chrome `3.67`・1.4x）で、`place` が `3.05 ms`（59%）・`ArrayList.add` 15%。 |
-| W3（CPU 差分描画・スクロール再利用） | 🔧 **large は改善／showcase は部分改善（§9）** | large-list 500 行 CPU: `scroll 3.28 → 1.39`、`hover 3.40 → 2.28`、`text 3.10 → 1.29` ms。showcase CPU `hover` **`1.77 ms`**（paint `1.64`、`partial=0/full=1801`、理由 1/6 = transition）、`inherited` **`2.62 ms`**（paint `2.19`、`partial=1599/full=2`） |
-| W4（DisplayList 全走査） | ✅ **large は解消／varied は残存（§9）** | large 2,000 行 `child` null は `1.13 ms`（窓付き表示リスト＋子パッチ）。JMH `displayList`（フル構築）は不変。varied は `child` の display-list `0.316 ms`、`inherited` `1.311 ms` が残る。 |
-| W5（幅変更・全面無効化レイアウト） | 🔧 **改善・未達（§9）** | JMH `layoutWidthChange` `1.039 → 0.777` ms（5 iter、Chrome `0.0835` の 9.3x）。実フレーム showcase resize `1.045 ms`（measure `0.375` + display-list `0.421`）。`MATCHFAIL` reason 4（移動するが平行移動不可）が `111.9/163.9` |
-| W6（ヒープ確保量） | 🔧 **large は改善／varied は未解消（§9）** | large `hover` GL `39 KB`、`child` `938 KB`、`fontsize` `7.3 MB`。varied `fontsize` は **`25.8 MB`**/フレーム（`InlineFragment`・`LineItem`・`CssValue[]` コピー）。 |
-| W7（open） | 変化小 | showcase null `6.19 → 5.51`、GL `5.39 → 5.11` ms（Chrome `5.0` と同等）。500 行 GL `9.22 → 6.17` ms |
+| BX-034（GL ストリームの総項目数比例） | ✅ **large は解消（§9）** | large 2,000 行 `hover` GL は窓付き表示リスト後 **`0.30 ms`**（Chrome `0.55` 以下）。GL 送出は `paint 0.167 ms` で律速でない。`text` は §6.7 の `1.61 ms` から未再計測（§9.9 の次回項目）。 |
+| BX-035（子の挿入・削除） | ✅ **large は解消／varied は残存（§9）** | large 2,000 行 `child` GL は窓付き表示リスト後 **`1.44 ms`**（Chrome `child250` `1.98` 以下、確保 `938 KB`）。varied 2,000 行は **`5.15 ms`**（Chrome `3.67`・1.4x）で、`place` が `3.05 ms`（59%）・`ArrayList.add` 15%。 |
+| BX-036（CPU 差分描画・スクロール再利用） | 🔧 **large は改善／showcase は部分改善（§9）** | large-list 500 行 CPU: `scroll 3.28 → 1.39`、`hover 3.40 → 2.28`、`text 3.10 → 1.29` ms。showcase CPU `hover` **`1.77 ms`**（paint `1.64`、`partial=0/full=1801`、理由 1/6 = transition）、`inherited` **`2.62 ms`**（paint `2.19`、`partial=1599/full=2`） |
+| BX-037（DisplayList 全走査） | ✅ **large は解消／varied は残存（§9）** | large 2,000 行 `child` null は `1.13 ms`（窓付き表示リスト＋子パッチ）。JMH `displayList`（フル構築）は不変。varied は `child` の display-list `0.316 ms`、`inherited` `1.311 ms` が残る。 |
+| BX-038（幅変更・全面無効化レイアウト） | 🔧 **改善・未達（§9）** | JMH `layoutWidthChange` `1.039 → 0.777` ms（5 iter、Chrome `0.0835` の 9.3x）。実フレーム showcase resize `1.045 ms`（measure `0.375` + display-list `0.421`）。`MATCHFAIL` reason 4（移動するが平行移動不可）が `111.9/163.9` |
+| BX-039（ヒープ確保量） | 🔧 **large は改善／varied は未解消（§9）** | large `hover` GL `39 KB`、`child` `938 KB`、`fontsize` `7.3 MB`。varied `fontsize` は **`25.8 MB`**/フレーム（`InlineFragment`・`LineItem`・`CssValue[]` コピー）。 |
+| BX-040（open） | 変化小 | showcase null `6.19 → 5.51`、GL `5.39 → 5.11` ms（Chrome `5.0` と同等）。500 行 GL `9.22 → 6.17` ms |
 
-**未解消の主課題（2026-11-12 更新・§9）**: (1) **`varied-list-2000`** の `child`（`5.15` vs Chrome `3.67`）と `inherited`（`10.20` vs `3.55`）。large-list の `child`/`fontsize` は Chrome 以下になった。(2) 幅変更レイアウト（W5: 実フレーム `1.05 ms` / JMH `0.78 ms`、Chrome `0.084`）。(3) showcase CPU の transition 中の全面再ラスタ（`hover` `1.77 ms`、paint `1.64`）。(4) varied `fontsize` の確保量 `25.8 MB`/フレーム。
-### 6.8 R0 計測基盤の補強（2026-11-11 完了）
+**未解消の主課題（2026-11-12 更新・§9）**: (1) **`varied-list-2000`** の `child`（`5.15` vs Chrome `3.67`）と `inherited`（`10.20` vs `3.55`）。large-list の `child`/`fontsize` は Chrome 以下になった。(2) 幅変更レイアウト（BX-038: 実フレーム `1.05 ms` / JMH `0.78 ms`、Chrome `0.084`）。(3) showcase CPU の transition 中の全面再ラスタ（`hover` `1.77 ms`、paint `1.64`）。(4) varied `fontsize` の確保量 `25.8 MB`/フレーム。
+### 6.8 BX-059 計測基盤の補強（2026-11-11 完了）
 
 `FineProfileMain` に `PAINT` 段（バックエンドを `ProfilingRenderBackend` で包む）、`ACCOUNTED`（段合計の説明率）、`PATCH` / `CANTPATCH`（スライスパッチ命中・不成立理由）の各行を追加。[`run-fine.sh`](file:///D:/Dev/Personal/enderframelib-1.21.1/core/src/bench-crossengine/run-fine.sh) / [`summarize-fine.js`](file:///D:/Dev/Personal/enderframelib-1.21.1/core/src/bench-crossengine/summarize-fine.js) で 3 回実行の中央値・最小・最大を台帳化（`REPS=3 run-fine.sh fine.log` → `node summarize-fine.js fine.log stages`）。ばらつきは多くが ±5% 以内で、§6.7 の 1 回実行値は妥当だった。
 
@@ -251,11 +251,11 @@ JMH はスタイル・レイアウト・フル DisplayList の単体で、今回
 | `inherited` | **`3.40`** | — | **`6.97`（44%）** | `5.16`（32%） | 98% |
 | `fontsize` | `1.95` | `3.71` | **`6.41`（33%）** | `5.41`（28%） | 95% |
 
-1. 🔴 **P0-4（スライスパッチ）は標準経路で一度も実行されていなかった**（`StandaloneView.Ui` が独自ビルダーを持ち `UiView.paintBuilder` が常に `null` → `noBuilder` で素通り）。単体テストは `DisplayListBuilder` を直接呼ぶため緑のまま。→ R1-0 で解消。**教訓: 「テストは緑だが実経路では未使用」を防ぐため、パッチ命中率をカウンタでラチェット化する（R7）。**
-2. スタイル変更（`hover`/`style`/`inherited`）は当時 100% 全面再構築（`repaintFull`）。→ R1 で解消。
-3. `text`・`child` のレイアウト局所パッチは large-list で 100% 命中。showcase の `child` は 0%（全フォールバック、P1-2 の既知事項）。
+1. 🔴 **BX-051（スライスパッチ）は標準経路で一度も実行されていなかった**（`StandaloneView.Ui` が独自ビルダーを持ち `UiView.paintBuilder` が常に `null` → `noBuilder` で素通り）。単体テストは `DisplayListBuilder` を直接呼ぶため緑のまま。→ BX-060 で解消。**教訓: 「テストは緑だが実経路では未使用」を防ぐため、パッチ命中率をカウンタでラチェット化する（BX-065）。**
+2. スタイル変更（`hover`/`style`/`inherited`）は当時 100% 全面再構築（`repaintFull`）。→ BX-060 で解消。
+3. `text`・`child` のレイアウト局所パッチは large-list で 100% 命中。showcase の `child` は 0%（全フォールバック、§7.3 の `CHILD_PATCH` の既知事項）。
 4. 2,000 行 `inherited` は restyle-local が `3.40` ms（継承値の伝播が全ボックスに及ぶ）。
-5. CPU バックエンド: showcase `hover` は `DAMAGE partial=0 full=2101`（常に全面再描画）、large-list 500 行は `partial=2100 full=1`（差分描画が機能）。showcase では差分描画が成立していない（→ R4）。
+5. CPU バックエンド: showcase `hover` は `DAMAGE partial=0 full=2101`（常に全面再描画）、large-list 500 行は `partial=2100 full=1`（差分描画が機能）。showcase では差分描画が成立していない（→ BX-063）。
 
 #### 6.8.2 JMH `softwarePaint` showcase の悪化 — 退行ではなかった
 
@@ -263,13 +263,13 @@ JMH はスタイル・レイアウト・フル DisplayList の単体で、今回
 
 ---
 
-### 6.9 R1 スタイル変更のスライスパッチ化 & ビルダー一本化（2026-11-11 完了）
+### 6.9 BX-060 スタイル変更のスライスパッチ化 & ビルダー一本化（2026-11-11 完了）
 
-- **R1-0**: `StandaloneView.Ui` の独自ビルダーを撤廃し `UiView.paintBuilder` に一本化。`noBuilder` フォールバックを解消。
-- **R1**: `RenderPipeline.restyleLayoutTree` が収集した「寸法に影響しないスタイル変更ボックス」を `canPatchBoxes` / `patchBoxes` へ接続（`RESTYLE_REPAINT_PATCH`）。スライス重複（`cant(0,7)`）・寸法変動（`cant(0,8)`）・スタッキングコンテキストの発生/解除（`cant(0,6)`）は理由カウンタ付きで全面描画へフォールバック。
+- **準備**: `StandaloneView.Ui` の独自ビルダーを撤廃し `UiView.paintBuilder` に一本化。`noBuilder` フォールバックを解消。
+- **BX-060**: `RenderPipeline.restyleLayoutTree` が収集した「寸法に影響しないスタイル変更ボックス」を `canPatchBoxes` / `patchBoxes` へ接続（`RESTYLE_REPAINT_PATCH`）。スライス重複（`cant(0,7)`）・寸法変動（`cant(0,8)`）・スタッキングコンテキストの発生/解除（`cant(0,6)`）は理由カウンタ付きで全面描画へフォールバック。
 - 検証: `DisplayListSlicePatchTest` に `:hover` 往復・`transition`・スタッキング解除の全再構築一致テストを追加、`:core:test` 全件グリーン。
 
-| 指標 | R0 | R1 後 | 目標 | 判定 |
+| 指標 | BX-059 | BX-060 後 | 目標 | 判定 |
 | :--- | :---: | :---: | :---: | :---: |
 | 2,000 行 `hover` GL（mean / p50） | `3.50 / 3.38 ms` | **`1.06 / 0.9995 ms`** | `< 1.0 ms` | ✅ |
 | 500 行 `hover` GL | `0.721 ms` | **`0.337 ms`**（Chrome `0.34`） | `< 0.4 ms` | ✅ |
@@ -277,13 +277,13 @@ JMH はスタイル・レイアウト・フル DisplayList の単体で、今回
 | 2,000 行 `hover` null / `display-list` 段 | `3.38 / 2.45 ms` | **`0.249 / 0.018 ms`** | — | 約 15 倍 / 175 倍 |
 | スライスパッチ命中率 | 0% | **100%** | 100% | ✅ |
 
-### 6.10 R2: 子要素の挿入・削除（`child`）— 部分達成（2026-11-11）
+### 6.10 BX-061: 子要素の挿入・削除（`child`）— 部分達成（2026-11-11）
 
 **実装済み（要約）**: `canPatchChildSlices` / `patchChildSlices`。ブロック層・インライン層の 2 層スライスパッチ、後続ボックスの座標追従、親・祖先の寸法とスクロール範囲・スクロールバーの同期、不成立時の全面描画フォールバック。`ChildPatchTest`・`DisplayListSlicePatchTest`・`:core:test` 全件が全再構築と 100% 一致。
 
 #### 6.10.1 KPI 照合
 
-| 指標 | R0 | R2 実装直後 | 目標 | 判定 |
+| 指標 | BX-059 | BX-061 実装直後 | 目標 | 判定 |
 | :--- | :---: | :---: | :---: | :---: |
 | スライスパッチ命中率 | 0% | **100%**（hit=1200 / fallback=0） | 100% | ✅ |
 | 500 行 `child` 確保量（GL） | `6,598 KB` | **`1,217 KB`** | `< 2 MB` | ✅ |
@@ -292,7 +292,7 @@ JMH はスタイル・レイアウト・フル DisplayList の単体で、今回
 | 2,000 行 `child` null 時間 | `7.57 ms`※ | `p50 13.73 ms` | `< 1.5 ms` | ❌ |
 | 2,000 行 `child` 確保量（GL） | `19 MB` | `5.3 MB` | `< 2 MB` | ❌ |
 
-※ R0 の 2,000 行値は §6.8。**時間は R0 より悪化している（確保量は減ったが後続シフトの CPU が増えた）。**
+※ BX-059 の 2,000 行値は §6.8。**時間は BX-059 より悪化している（確保量は減ったが後続シフトの CPU が増えた）。**
 
 #### 6.8 後の JFR 分解（2,000 行 `child`・null、2026-11-11）と是正
 
@@ -308,7 +308,7 @@ JMH はスタイル・レイアウト・フル DisplayList の単体で、今回
 
 #### 6.10.2 結論 — 当初の診断の訂正
 
-- 「平坦リストは O(N) が必然で達成不能」は**半分しか正しくない**。O(N) 自体は 17,500 個の `int` 加算なら数十 µs（D0 ベンチ: SoA 範囲加算 `0.09〜1.6 µs`、現行のレコード再生成 `458 µs`）。実コストは、**散在した 3,500 ボックス×数オブジェクトの読み出し（メモリ律速）**と、**後続の同一性が失われることで下流の増分索引（`patchIndexByShift`）が成立せず全面作り直しに落ちる**ことにある。
+- 「平坦リストは O(N) が必然で達成不能」は**半分しか正しくない**。O(N) 自体は 17,500 個の `int` 加算なら数十 µs（SoA ベンチ: SoA 範囲加算 `0.09〜1.6 µs`、現行のレコード再生成 `458 µs`）。実コストは、**散在した 3,500 ボックス×数オブジェクトの読み出し（メモリ律速）**と、**後続の同一性が失われることで下流の増分索引（`patchIndexByShift`）が成立せず全面作り直しに落ちる**ことにある。
 - 行の高さが小数のとき、後続項目の座標は「旧座標＋`dy`」にならず、小数のボックス座標から丸め直す必要がある。項目だけをずらす近道は全再構築との一致を壊す。
 - よって **ビルダー・索引・バックエンドを貫く契約の再設計（座標を持たない表示表）が必要**であり、現行方式の局所最適化では `< 3 ms` に届かない。方針は §7.3 冒頭の Wave 1.7。
 

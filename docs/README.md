@@ -28,11 +28,12 @@ HTML はブラウザーで直接開けます。Java のコード例は `core/REA
 | [低性能 PC での測定](LOW_END_PC_MEASUREMENT.html) | 準備、測定条件、結果の保存 |
 | [COVERAGE.html](COVERAGE.html) | 対応範囲（HTML 要素・CSS プロパティの拡充率と相互作用の分類）とブラウザとの差異の台帳（`WebFidelityTest` が読む） |
 | [plan/ENGINE_REARCHITECTURE_PLAN.md](plan/ENGINE_REARCHITECTURE_PLAN.md) | **現行の計画書**（v2.0.0 GA まで。§0 現在地・§1.2 直す不具合・§2.5 公開 API の契約・§3.1 優先順位・§4 検証と KPI・§5 運用ルール） |
-| [plan/ENGINE_FEATURE_PLAN.md](plan/ENGINE_FEATURE_PLAN.md) | **GA の後の計画と、3D の契約**（起動と並列化・X11 と macOS のホスト・部品とアクセシビリティ・開発ツール・他エンジンとの比較と WPT。§2 優先順位・§3.4 3D・§4 KPI） |
+| [plan/ENGINE_FEATURE_PLAN.md](plan/ENGINE_FEATURE_PLAN.md) | **GA の後の機能の候補**。番号を付けず、優先順位だけを持つ（起動と並列化・X11 と macOS のホスト・部品とアクセシビリティ・開発ツール・他エンジンとの比較と WPT）。行うと決めたら再設計計画へ移す |
+| [plan/stages/README.md](plan/stages/README.md) | **段の一覧と、変更の記録**。何をどう変えたか、なぜか、何と引き換えにしたかを段ごとに読む |
 | [plan/ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md](plan/ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md) | 旧計画の経緯と計測・持ち越す知見（付録 5.A）。`plan/archive/` の索引を兼ねる |
 
 `plan/archive/` は過去の計画と記録の原文（読み物であり、指示ではない）。MOD 時代の旧計画 `REFACTORING_PLAN.md` は
-`plan/archive/00_refactoring_plan_mod_era.md`、旧経路の性能の記録（旧 BENCHMARK.md の前半）は `plan/archive/08_benchmark_old_path.md` にある。原文のまま保存しているので、中のリンクは当時のパスを指す。
+`plan/archive/00_mod_refactoring_plan_2026-11-27.md`、旧経路の性能の記録（旧 BENCHMARK.md の前半）は `plan/archive/08_old_path_benchmark_2026-12-06.md` にある。原文のまま保存しているので、中のリンクは当時のパスを指す。
 
 ## 読む順の目安
 

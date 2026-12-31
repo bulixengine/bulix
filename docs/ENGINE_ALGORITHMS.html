@@ -29,7 +29,7 @@
 <p><code>:core</code>（Minecraft に依存しない純 Java の HTML/CSS UI エンジン）の仕組みを、計画書 §2.2 の 5 層（L1〜L5）に沿って、
 <strong>中核のデータ構造・アルゴリズム・時間計算量・空間計算量</strong>で説明する。</p>
 <ul>
-<li>対象のコード: <code>core/src/main/java/io/github/bulixengine/</code>（2026-11-29・M3b-4.25a の時点。§2.3 の書体と §6 のスレッドは 2026-12-06 に M6b・M3f-6 の後の形へ合わせた。型と経路の今の形は計画書 §2.4 が正）。</li>
+<li>対象のコード: <code>core/src/main/java/io/github/bulixengine/</code>（2026-11-29・BX-235A の時点。§2.3 の書体と §6 のスレッドは 2026-12-06 に BX-215・BX-273 の後の形へ合わせた。型と経路の今の形は計画書 §2.4 が正）。</li>
 <li><strong>本書は仕組みの解説</strong>で、段の状態・優先順位・KPI は持たない。それらは <a href="plan/ENGINE_REARCHITECTURE_PLAN.md">計画書</a> の §0・§3・§4 が正。
 パッケージの責務と番人（ラチェット）は <a href="ARCHITECTURE.html">ARCHITECTURE.html</a>、計り方は <a href="BENCHMARK.html">BENCHMARK.html</a>。</li>
 <li>実測値を引くときは計画書 §4 の値を日付つきで引く。絶対値はセッションで ±40% 揺れるので、桁の目安として読む。</li>
@@ -101,7 +101,7 @@ $$</p>
 （フレームの property tree <code>PropertyTrees</code>。scroll の木 <code>ScrollTree</code> は層を置く式 <code>ScrollTree#place</code> の 1 つを、transform の木 <code>TransformTree</code> は
 層の今の姿勢を解く口 <code>TransformTree#local</code> の 1 つを持つ）。補間の値は、論理の側（<code>StyleMotion</code>）がスタイルの解決の段の記録
 （解き直した節の新旧の <code>Style</code> の群の <code>==</code>）から作った節ごとの不変の曲線（<code>MotionCurve</code>。算出値。時刻を与えると値が決まる）を木に入れ、
-走査器（錨と部品の色）・当たり判定・CSSOM がそれぞれの時刻で引く（M3d-5・M3d-6）。</p>
+走査器（錨と部品の色）・当たり判定・CSSOM がそれぞれの時刻で引く（BX-281・BX-282）。</p>
 <h3>0.3 補題 1: 1 層メモ化の健全性</h3>
 <p>段 $f : X \to Y$ が純粋（$f$ は $x$ 以外を読まない）なら、鍵の関係 $\sim$ が $x \sim x' \Rightarrow x = x'$（値として等しい）を
 満たす限り、$x \sim x'$ のとき $f(x')$ の代わりに前回の $f(x)$ を返してよい。</p>
@@ -317,13 +317,13 @@ $$</p>
 </tr>
 <tr>
 <td style="text-align:left"><code>OtShaper</code>（<code>OtLayout</code>・<code>Gsub</code>・<code>GposMarks</code>）</td>
-<td style="text-align:left">OpenType の成形（M8-6 ③）: 文字体系と言語で LangSys を選び、機能の lookup を順に並び全体へ掛ける。GSUB は型 1〜8（文脈・前後を見る文脈は形式 1〜3、入れ子は深さ 6 まで）、GPOS はマーク（型 4〜6）。照合は当たるまで作業域を作らない</td>
+<td style="text-align:left">OpenType の成形（BX-308 ③）: 文字体系と言語で LangSys を選び、機能の lookup を順に並び全体へ掛ける。GSUB は型 1〜8（文脈・前後を見る文脈は形式 1〜3、入れ子は深さ 6 まで）、GPOS はマーク（型 4〜6）。照合は当たるまで作業域を作らない</td>
 <td style="text-align:left">並び 1 つで $O(n \cdot \ell \cdot r)$〔$n$ は字、$\ell$ は掛かる lookup、$r$ は字ごとに試す規則〕。lookup の並びは面ごとに覚える</td>
 <td style="text-align:left">結果 <code>ShapedText</code>（字形・面・位置。変わらない並びは持たない）</td>
 </tr>
 <tr>
 <td style="text-align:left"><code>SfntFont</code>・<code>LoadedFace#render</code></td>
-<td style="text-align:left">純 Java の sfnt の読み手（M6b。TrueType・CFF・TTC・WOFF 1.0・可変書体・COLR/CPAL・CBDT・sbix）。ファイルは <code>FileChannel.map</code> で写し、表は要るときに読む。1 字の塗りは縦だけの軽い合わせ → 面積を累積する <code>CoverageRasterizer</code>（か SDF）</td>
+<td style="text-align:left">純 Java の sfnt の読み手（BX-215。TrueType・CFF・TTC・WOFF 1.0・可変書体・COLR/CPAL・CBDT・sbix）。ファイルは <code>FileChannel.map</code> で写し、表は要るときに読む。1 字の塗りは縦だけの軽い合わせ → 面積を累積する <code>CoverageRasterizer</code>（か SDF）</td>
 <td style="text-align:left">字 1 つの輪郭の読み $O(p)$、塗り $O(p + w h)$（$p$ は輪郭の点、$w h$ は字の画素）</td>
 <td style="text-align:left">書体ごとに写したファイル（ヒープの外）と字の記憶</td>
 </tr>
@@ -338,7 +338,7 @@ $$</p>
 <p>送り幅はヒンティングの無い設計上の値なので加法的である: $\mathrm{adv}(s_1 s_2) = \mathrm{adv}(s_1) + \mathrm{adv}(s_2) + \mathrm{kern}(\text{境目})$。
 このため語ごとに測った幅の和で行を組んでも、行全体を測り直した幅とずれない（折り返しの位置が描画と一致する）。</p>
 <p>行に組む処理そのもの（貪欲な折り返し）は L3 のインライン整形（§4.5）が持つ。旧経路の <code>TextShaper</code>（プロセス共有の記憶を持つ折り返し）は
-計画書 M5-5 で削除し、測定の記憶は書体の実例が持つ <code>TextMemo</code> だけになった。</p>
+計画書 BX-223 で削除し、測定の記憶は書体の実例が持つ <code>TextMemo</code> だけになった。</p>
 <h3>2.4 <code>Scene3DArena</code> と <code>Raycaster3D</code>: 3D の SoA と BVH</h3>
 <ul>
 <li><strong><code>Scene3DArena</code></strong>: 3D のノードを、64 バイト境界に揃えたオフヒープの列（Structure of Arrays）で持つ。空きはフリーリストで $O(1)$ に再利用し、
@@ -561,7 +561,7 @@ $$</p>
 <code>Style</code>・カスケードの算出スタイル・種類（<code>BoxKind</code>）・文字・DOM の子と 1 対 1 の並び <code>children</code>・疑似要素と表の匿名の箱を足した並び
 <code>flow</code>・描画が読む DOM の値の写し <code>values</code>（<code>DomValues</code>）・レイアウトの入力の箱 <code>layout</code>。一部の箱だけが持つ入力（置換要素の入力の写し・
 <code>::marker</code> の箱と番号・表の <code>span</code>・ポップオーバーの属性・<code>::first-line</code>・<code>::backdrop</code>・覚えたスクロール量）は不変の値 <code>BoxExtras</code> 1 つに
-まとめ、どれも持たない大半の箱は共有の <code>BoxExtras.NONE</code> を指す（M7-4c）。前回と欄が全て同じ参照なら前回の値を使うので、箱の使い回しの
+まとめ、どれも持たない大半の箱は共有の <code>BoxExtras.NONE</code> を指す（BX-312C）。前回と欄が全て同じ参照なら前回の値を使うので、箱の使い回しの
 判定は <code>extras == prev.extras</code> の 1 つで済む。</p>
 <p><code>BoxChunk</code> は構築時に中身の事実（インライン水準の子があるか・ブロック水準の子があるか・float・<code>display: contents</code>・表の内部の箱・
 全ての子が自分自身をレイアウトの入力とするか）を 1 回だけ求めて持つ。親はこれを $O(\text{チャンクの数})$ の OR で読み、
@@ -867,11 +867,11 @@ $$</p>
 <td style="text-align:center">35.23 MB</td>
 </tr>
 <tr>
-<td style="text-align:left">詰めた列（M3b-4.10）</td>
+<td style="text-align:left">詰めた列（BX-203）</td>
 <td style="text-align:center">15.80 MB</td>
 </tr>
 <tr>
-<td style="text-align:left">メタを層ごとの語の表に（M3b-4.11）</td>
+<td style="text-align:left">メタを層ごとの語の表に（BX-204）</td>
 <td style="text-align:center">13.77 MB</td>
 </tr>
 </tbody>
@@ -929,7 +929,7 @@ $$</p>
 親から引き継ぐ変形と不透明度）を足し、描画器 <code>Painter</code> へ渡す。</p>
 <ul>
 <li>走査器はフレームをまたいで姿勢・索引を持たない（毎フレーム作る）。錨の変形・不透明度は property tree の曲線をフレームの時刻で引く。
-部品の色も同じ曲線から引き、補間の状態は持たない（M3d-6）。持ち越すのは
+部品の色も同じ曲線から引き、補間の状態は持たない（BX-282）。持ち越すのは
 比べる相手（前のフレームの時刻・重ね描きの範囲と中身・動く項目の記録）だけである。重ね描き（キャレット・選択・変換中の文字）は論理の側が毎フレーム
 組み直すが、中身が前に描いた列と同じなら描き直さない。</li>
 <li><strong>前から 1 回だけ読む</strong>: 項目を描くときに決めることは、それより前の項目と前の走査の記録だけで決める。不透明度のグループを別の層に
@@ -938,9 +938,9 @@ $$</p>
 <li>スクロールコンテナの中身は 1 つの節にまとめてスクロール 0 で組み、スクロール量は中身の節の平行移動として足す。</li>
 </ul>
 <blockquote>
-<p>走査器は「表示項目の列」を介さず、描くたびにシーンを直接たどる（<code>SceneTraversal</code>。M3b-4.24b）。層の命令を描く項目に組む
+<p>走査器は「表示項目の列」を介さず、描くたびにシーンを直接たどる（<code>SceneTraversal</code>。BX-206B）。層の命令を描く項目に組む
 作業（<code>ItemComposer</code>）は見える分だけで、本節の計算量は変わらない。描く項目は命令の語を直接読む使い回しの読み口（<code>OpItem</code>。描画側は
-<code>PaintItem</code> で読む。M3b-4.29）で、項目ごとにメタ・描画 ID の文字列・項目のオブジェクトを作らない。節の錨は錨ごとに 1 つ作る（4.30 で
+<code>PaintItem</code> で読む。BX-208）で、項目ごとにメタ・描画 ID の文字列・項目のオブジェクトを作らない。節の錨は錨ごとに 1 つ作る（4.30 で
 層から直接組む）。</p>
 </blockquote>
 <p><strong>時間</strong>: $O(V + M)$ ＋ ラスタ。8,000 行の連続スクロールの 1 フレームは実測 1.41 ms（CPU の描画器で描くまで。計画書 §4。2026-11-29）。</p>
@@ -956,7 +956,7 @@ $$</p>
 <ul>
 <li>帯は互いに素な画素の集合なので、<strong>帯どうしを並列に実行してもデータ競合が無い</strong>。帯の中は命令の順を保つので、
 結果は直列の実行と同じ（決定的）である。帯は先着で取る（初めに割り振ると、1 本が遅れたときに全員が待つ）。命令が 1 個・面積が小さい・ワーカーが 1 つのときは直列に実行する。</li>
-<li><strong>行を横に切らない</strong>（M9-11）。以前は 64×64 のタイルで切り、行ごとに 1 度で済む支度を切れ端の数だけ繰り返していた。1 行は、
+<li><strong>行を横に切らない</strong>（BX-401）。以前は 64×64 のタイルで切り、行ごとに 1 度で済む支度を切れ端の数だけ繰り返していた。1 行は、
 被覆率が 1 と分かる区間（<code>Ring#row</code>・<code>Ring#coreRow</code>、切り抜きは <code>Ring#clipRow</code>）・行の中で値が一定の区間（<code>Ring#flat</code>）・
 残りの画素に分け、残りだけを 1 画素ずつ評価する。左右の縁だけの行は、縦に値が変わらないので（<code>Ring#band</code>）、帯に 1 度だけ評価して写す。</li>
 <li><strong>グラデーションの行</strong>（<code>GradientRamp#paintRow</code>）: 線形と放射の位置は、行の中で単調か、中心で 1 度折り返すだけ。同じ表を引く範囲を二分探索で切り
@@ -981,12 +981,12 @@ $O(\text{変わったレコード})$ で、ドローコールは $O(\text{パス
 <h3>6.1 状態の置き場</h3>
 <p>状態は全て 1 つのビューに閉じる（プロセス共有の可変の状態を足さない）。ビューが持つのは、DOM の 1 インスタンス・<code>ScrollState</code>
 （節を弱参照の鍵にしたスクロール量）・対話状態 <code>InteractionState</code>（番号で引く表 <code>NodeSlots</code>）・変更台帳・1 フレームの組み立て
-<code>V3Frame</code>（箱の木・断片・シーンの前回の値）・補間の状態（論理の側の表 <code>StyleMotion</code> の 1 つ。M3d-6）である。ホストからの差し込み（翻訳・画像・リソース）は <code>EngineContext</code> の不変の値。</p>
+<code>V3Frame</code>（箱の木・断片・シーンの前回の値）・補間の状態（論理の側の表 <code>StyleMotion</code> の 1 つ。BX-282）である。ホストからの差し込み（翻訳・画像・リソース）は <code>EngineContext</code> の不変の値。</p>
 <p>描画の側へ渡すのは <code>EngineView#renderFrame</code> の値だけで、中身は全て不変（シーン・スクロール量の写し <code>ScrollOffsets</code>・平行移動の
 写し・重ね描き・3D のワールドの写し <code>Scene3DSnapshot</code>）。スクロール量と 3D のワールドの写しは変わったときだけ作り直すので、描画器は前の
 フレームの写しを参照で比べる。3D の描画器は写しのカメラに自分の描く範囲の縦横比を入れ、カリングとまとめ描きを自分の作業用の部品で行い、
-ワールドに書かない。錨の補間は論理の側だけが進めて不変の曲線を渡し、項目の色の補間の表は描画の側だけが書く（M3d-5）。フレームの読み口はホストの論理を走らせない（論理の側の準備はホストが先に済ませる）。</p>
-<p>時刻は <code>Clock</code> から注入する（コアは <code>System.nanoTime</code> を読まない）。フレーム・補間・タイマー・イベントの時刻は単調な時計の端数つきのミリ秒（<code>Clock#now</code>、<code>double</code>。144 Hz なら 1 フレーム 6.944…）で、「まだ無い」の印に 0 や負を使わない（起点が決まっておらず、負にもなる）。壁時計（<code>Clock#millis</code>）は期限と日付にだけ使う（M6f-9）。テストは <code>Clock.Manual</code> で決定的に進める。</p>
+ワールドに書かない。錨の補間は論理の側だけが進めて不変の曲線を渡し、項目の色の補間の表は描画の側だけが書く（BX-281）。フレームの読み口はホストの論理を走らせない（論理の側の準備はホストが先に済ませる）。</p>
+<p>時刻は <code>Clock</code> から注入する（コアは <code>System.nanoTime</code> を読まない）。フレーム・補間・タイマー・イベントの時刻は単調な時計の端数つきのミリ秒（<code>Clock#now</code>、<code>double</code>。144 Hz なら 1 フレーム 6.944…）で、「まだ無い」の印に 0 や負を使わない（起点が決まっておらず、負にもなる）。壁時計（<code>Clock#millis</code>）は期限と日付にだけ使う（BX-373）。テストは <code>Clock.Manual</code> で決定的に進める。</p>
 <h3>6.2 1 フレームの手順（<code>StandaloneHost#frame</code>）</h3>
 <p><code>frame(now, backend, force)</code> は論理の側の <code>tick</code>（下の 1〜3 と、組んだフレームを <code>EngineView#commitFrame</code> で確定する）と描画の側の <code>draw</code>
 （確定したフレーム <code>#committedFrame</code> だけを読む 4〜6）を続けて呼ぶ。論理の側をワーカーで動かすときは、2 つが別のスレッドで回る（§6.4）。</p>
@@ -1021,7 +1021,7 @@ $O(\text{変わったレコード})$ で、ドローコールは $O(\text{パス
 2,000 行の文書での hover は実測 1.00 ms（計画書 §0。2026-11-29）。</p>
 <h3>6.4 スレッド</h3>
 <p>ビューの論理の側（DOM の変更・タイマー・入力の振り分け・台帳の凍結・再スタイルとレイアウトとシーンの組み立て）は、ビューごとの
-直列の仕事の列 <code>LogicLoop</code> の上で動く（M3f-6。計画書 §1.18 決定 CE）。実行器はホストが渡し、窓のビューアは専用のワーカー
+直列の仕事の列 <code>LogicLoop</code> の上で動く（BX-273。計画書 §1.18 決定 CE）。実行器はホストが渡し、窓のビューアは専用のワーカー
 （<code>LogicLoop.worker</code>）、テストと埋め込みは呼び手のスレッド（<code>LogicLoop.CALLER</code>）、MOD はセッションごとの列を共有のワーカー 2 本で回す。
 組み終えたフレームは不変の値として <code>EngineView#commitFrame</code> で 1 つの volatile の欄に置かれ、描画のスレッドはそれだけを読む
 （論理の側を待たず、新しいフレームが確定するまでは前のフレームを描く）。入力と読み込みは論理の側へ仕事として入り、
@@ -1029,7 +1029,7 @@ $O(\text{変わったレコード})$ で、ドローコールは $O(\text{パス
 呼び手のスレッドで回すときは、仕事を入れたスレッドが列の全部を片付ける。そこで描画の側（大きさの変更・届いた画像・書き直しの頼み）は仕事を入れず、
 知らせを置くだけにする（<code>LogicLoop#leave</code>）。論理の側が次に動く初めに読むので、ほかのスレッドが入れた仕事を描画のスレッドが動かすことは無い。</p>
 <p>1 つの論理の側の中は 1 本で、並列に動くのは CPU ラスタのタイルの実行（<code>LayoutTaskPool#forEachIndex</code>）だけである。再スタイルと
-レイアウトの並列化は、段が純粋な関数で入力が不変の木なので構造上は可能で、機能拡張の計画（P2）で扱う。</p>
+レイアウトの並列化は、段が純粋な関数で入力が不変の木なので構造上は可能で、機能の候補の文書で扱う。</p>
 <hr />
 <h2 id="section-8">7. 通しの例: HTML/CSS の文字列から画素まで</h2>
 <p>§2〜§6 の部品が 1 つの文書でどう動くかを、小さな例で追う。ビューポートは 400×300、行の高さ（書体で決まる）を $\ell$ と書く。</p>
@@ -1667,7 +1667,7 @@ card.appendChild(row);                           //     1 回でつなぐ
 </tr>
 </tbody>
 </table></div>
-<p><strong>保持する空間</strong>（同じ文書・2,000 行。計画書 §4.1 の M3b-4.11 の内訳）:</p>
+<p><strong>保持する空間</strong>（同じ文書・2,000 行。計画書 §4.1 の BX-204 の内訳）:</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1719,22 +1719,22 @@ card.appendChild(row);                           //     1 回でつなぐ
 <tr>
 <td style="text-align:left"><code>BoxTreeCompiler#chunkIntact</code>（DOM の子の並びと前回のチャンクの照合）</td>
 <td style="text-align:left">子に変更のあった親の $C_p$</td>
-<td style="text-align:left">M5-4</td>
+<td style="text-align:left">BX-221</td>
 </tr>
 <tr>
 <td style="text-align:left"><code>ChildList</code> の位置の付け直し</td>
 <td style="text-align:left">挿入位置より後ろの子の数</td>
-<td style="text-align:left">M5-4</td>
+<td style="text-align:left">BX-221</td>
 </tr>
 <tr>
 <td style="text-align:left">宣言だけの補間（<code>transition</code> を持つが動いていない要素）がカリングを止める</td>
 <td style="text-align:left">補間を宣言した要素の数</td>
-<td style="text-align:left">M3b-4.26</td>
+<td style="text-align:left">BX-236</td>
 </tr>
 <tr>
 <td style="text-align:left">スクロールバーを持つコンテナは、中身が伸びると枠ごと描き直す</td>
 <td style="text-align:left">枠の画素</td>
-<td style="text-align:left">M3b-4.29</td>
+<td style="text-align:left">BX-208</td>
 </tr>
 <tr>
 <td style="text-align:left">混在の流れ（インライン＋ブロック・float）はチャンク単位で使い回さない</td>

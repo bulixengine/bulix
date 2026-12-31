@@ -63,7 +63,7 @@
 <li>窓は Per-Monitor DPI v2 で開き、倍率は画面の DPI ÷ 96（別の DPI の画面へ移しても CSS px の大きさは変わらない）。IME（IMM32。候補の窓はキャレットの下）・CSS の <code>cursor</code>・<code>app-region: drag | no-drag</code>（頁が描く題の棒）が使える</li>
 <li><code>--frameless</code> で OS の枠と題の棒の無い窓を開く（全面が頁。大きさを変えられる窓は縁で大きさを変えられる）。頁の題の棒と閉じる・最小化・最大化のボタンは下の「自前の枠」</li>
 </ul>
-<h3>公開 API で窓を開く（<code>openWindow(setup)</code>。M6f-7W）</h3>
+<h3>公開 API で窓を開く（<code>openWindow(setup)</code>。BX-365I）</h3>
 <p><code>StandaloneViewer</code> は開発の道具（内部の型 <code>StandaloneHost</code> を渡す）で、アプリは公開の <code>View</code> を受け取る <code>View.Builder#openWindow(Consumer&lt;? super View&gt;)</code> で窓を開きます。初期化は最初の文書を組んだ後、初めて描く前と入力を渡す前に、論理のスレッドで 1 度だけ呼ばれます（その中の変更が最初の表示に出る）。大きさの変更・<code>view.load(...)</code> では呼び直さないので、文書を替えたときの登録は <code>ViewLifecycleListener#onLoaded</code> で行います。</p>
 <pre><code class="language-java">BulixEngine.empty().size(320, 200).openWindow(view -&gt; {
     var count = signal(0);                       // io.github.bulixengine.ui.Signals
@@ -78,7 +78,7 @@
 <li>窓を閉じた・開けなかった・初期化が投げたときはビューを閉じ、<code>BulixEngine.html</code>・<code>empty</code> で作った専用のエンジンも閉じる。<code>engine.createView()</code> で渡したエンジンとその他のビューは残る。初期化の例外はそのまま（検査例外は <code>IllegalStateException</code> に包んで）投げる</li>
 <li>見本: <code>core/src/apiSample/java/io/github/bulixengine/sample/WindowSamples.java</code>（電源のボタンと上のカウンター。公開 API だけを使う。<code>ApiSampleTest</code> が検査する）</li>
 </ul>
-<h3>Linux: Wayland の窓（作っている途中。計画書 §3.8 M6j）</h3>
+<h3>Linux: Wayland の窓（作っている途中。計画書 §3.8 BX-258）</h3>
 <p><code>:core-desktop</code> は Linux の Wayland のコンポジタに FFM で直に繋ぐ窓の系も持ちます（<code>libwayland-client</code>・<code>libxkbcommon</code>・<code>libwayland-cursor</code> を呼ぶ。LWJGL・GLFW を使わない。プロトコルの呼び出しの表は <code>scripts/GenWaylandProtocols.java</code> が <code>scripts/wayland</code> の XML から生成）。描き方は CPU（<code>--render software</code>。<code>wl_shm</code>）・GL（<code>gpu</code>。EGL の <code>libEGL</code>・<code>libwayland-egl</code>）・Vulkan（<code>vulkan</code>。<code>VK_KHR_wayland_surface</code>）から選べ、<code>auto</code> は GL を作れなければ CPU で描きます。分数の倍率・IME などがまだ無いので、Linux の既定は GLFW の窓のままです。名前で選びます:</p>
 <pre><code class="language-bash">./gradlew :core-desktop:runViewer --args=&quot;page.html 1280 800 --window wayland --render gpu&quot;
 </code></pre>
@@ -88,7 +88,7 @@
 <li>描く拍: 出した絵が画面に出たというコンポジタの知らせ（<code>wl_surface.frame</code>）が来るまで次のフレームを描かない（隠れた窓は描かない）。自前の枠の題の棒は GL・Vulkan でも窓の面の上の帯に写す</li>
 <li>まだ無いもの（後の段）: 分数の倍率・IME（<code>text-input-v3</code>）・OS のクリップボード（今は窓の間だけ）・ポップアップ</li>
 <li>試験はヘッドレスの Weston に繋いで回す（<code>scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'io.github.bulixengine.desktop.wayland.*'</code>。Weston が無ければ sudo なしで Ubuntu の <code>.deb</code> を <code>~/.cache/efl-weston</code> へ展開する）</li>
-<li>まだ無いもの: DWM の透過と背景・HTML と画像のクリップボード・OS の窓のポップアップ・複数窓。計画書 §3.8 M6c ②</li>
+<li>まだ無いもの: DWM の透過と背景・HTML と画像のクリップボード・OS の窓のポップアップ・複数窓。計画書 §3.8 BX-259 ②</li>
 </ul>
 <h3>自前の枠（窓の操作を Java から注入する）</h3>
 <p>枠なしの窓では、頁が題の棒（<code>app-region: drag</code>）とボタンを描きます。HTML と CSS は Web の標準のままにし、ボタンが窓を操作する処理と、窓の状態でボタンの絵を変える処理は Java から窓の操作の口 <code>WindowControls</code>（<code>view.windowControls()</code>）で足します。</p>
@@ -196,7 +196,7 @@
 </code></pre>
 <p>jar には窓の系も LWJGL のネイティブも含まれません。利用側が窓の系のモジュール（<code>:core-desktop</code> か <code>:core-lwjgl</code>）と、
 <code>:core-lwjgl</code> を使うときだけ LWJGL のネイティブを追加してください（<code>lwjgl</code> / <code>lwjgl-glfw</code> / <code>lwjgl-opengl</code> の <code>3.3.3</code>、OS に合う <code>natives-*</code>）。書体は純 Java で読むので FreeType は要りません。
-そのほかの依存は <code>slf4j-api</code>・<code>annotations</code>・<code>gson</code>（glTF の読み込みだけが使う）です。fastutil は使いません（M6f-7L）。</p>
+そのほかの依存は <code>slf4j-api</code>・<code>annotations</code>・<code>gson</code>（glTF の読み込みだけが使う）です。fastutil は使いません（BX-365G）。</p>
 <pre><code class="language-bash">java -cp &quot;bulix-core.jar:bulix-lwjgl.jar:bulix-gl.jar:lwjgl-*.jar:...&quot; \
      io.github.bulixengine.common.host.StandaloneViewer page.html 1280 800
 </code></pre>

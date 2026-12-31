@@ -13,26 +13,26 @@
 <nav aria-label="目次"><details open=""><summary>目次</summary>
 <a href="#section-1">公開している性能値（今の経路。2026-12-02・<code>aeb3e518</code>）</a>
 <a href="#section-2">回帰の判定（内部カウンタを使わずヒープ・確保量・交互 A/B で見る）</a>
-<a href="#section-3">サーバー状態とパケット帯域（H0 → H1）</a>
+<a href="#section-3">サーバー状態とパケット帯域（旧い形 → BX-027）</a>
 </details></nav>
 <article>
 <h1>EnderFrameLib 性能ベンチマーク</h1>
 <p class="intro">性能値は測定条件とセットで比較してください。まず「今の経路」で対象の環境と測定日を確認できます。</p>
 <p><code>:core</code>（Minecraft に依存しない描画コア）の公開する性能値と、回帰の判定の仕方、サーバー状態のパケット量の基準値。
 判定の上限と最新の実測は <a href="plan/ENGINE_REARCHITECTURE_PLAN.md">計画書</a> の §4（KPI）、仕組みは <a href="ARCHITECTURE.html">ARCHITECTURE.html</a> を参照。</p>
-<p>M2c で消した旧経路（<code>LayoutBox</code>・表示リスト）の時代の値（2026-10〜11 の JUnit の基準値・近道の前後・2026-11-17 の Chrome との比）は、
-<a href="plan/archive/08_benchmark_old_path.md">plan/archive/08_benchmark_old_path.md</a> へ原文のまま移した（2026-12-06）。記録で、公開しない。</p>
+<p>BX-176 で消した旧経路（<code>LayoutBox</code>・表示リスト）の時代の値（2026-10〜11 の JUnit の基準値・近道の前後・2026-11-17 の Chrome との比）は、
+<a href="plan/archive/08_old_path_benchmark_2026-12-06.md">plan/archive/08_old_path_benchmark_2026-12-06.md</a> へ原文のまま移した（2026-12-06）。記録で、公開しない。</p>
 <hr />
 <h2 id="section-1">公開している性能値（今の経路。2026-12-02・<code>aeb3e518</code>）</h2>
 <p>ここが <code>:core</code>（Minecraft に依存しない描画コア）の公開する性能値の出所。README（リポジトリ直下と <code>core/</code>）に書く性能値は、
 <strong>この節にある値だけ</strong>にする（<code>DocConsistencyTest#readmePerformanceNumbersComeFromTheCurrentPathSection</code> が検査する。計画書 §1.8 決定 Z）。
-M2c で削除した旧経路（<code>LayoutBox</code>）の 2026-11-17 の値は <a href="plan/archive/08_benchmark_old_path.md">plan/archive/08_benchmark_old_path.md</a> の記録で、公開しない。その文書の JUnit の値は JIT のウォームアップが短く、ここの定常値より大きく出る。</p>
+BX-176 で削除した旧経路（<code>LayoutBox</code>）の 2026-11-17 の値は <a href="plan/archive/08_old_path_benchmark_2026-12-06.md">plan/archive/08_old_path_benchmark_2026-12-06.md</a> の記録で、公開しない。その文書の JUnit の値は JIT のウォームアップが短く、ここの定常値より大きく出る。</p>
 <ul>
 <li><strong>道具</strong>: <code>FineProfileMain</code>（実フレームの経路を、ウォームアップの後に 400〜1,500 フレーム回す）を <code>core/src/bench-crossengine/run-matrix.sh</code> で回し、
 <code>summarize-matrix.js</code> で表にした。ワーカー数の表は <code>threads</code> の段。</li>
 <li><strong>Chrome との比（取り下げ・2026-12-13）</strong>: この節の Chrome の値（括弧の中・下の「同じ書体での Chrome との比較」）は、:core の 1 フレームの経過時間と
-Chrome の並列のタスクの時間の和（main + raster + draw。旧 <code>trace.js</code>）を比べていて、区間が違った（計画書 M6g-0）。記録として残すが比には使わない。
-同じ区間の比は下の「Chrome との比較（M6g-0）」。
+Chrome の並列のタスクの時間の和（main + raster + draw。旧 <code>trace.js</code>）を比べていて、区間が違った（計画書 BX-331）。記録として残すが比には使わない。
+同じ区間の比は下の「Chrome との比較（BX-331）」。
 コールド起動は 2026-11-30 の値（<code>ColdStartMain</code>・<code>cold.js</code>・<code>:core:coldStartAb</code>。2026-12-28 に Chrome と測り直した値は次の節）。</li>
 <li><strong>交互に測る理由</strong>: 2026-12-02 に :core を全部回してから Chrome を回す順（<code>font</code> → <code>chrome</code>）で測ると、Chrome の 1 フレームがトレースのどの段も一様に
 1.4〜2.1 倍遅く出て（:core は 11-30 と同じ）、比が実態より良く見えた（全面の font-size が 0.58x。交互では 0.97x）。Chrome の速さは時間帯で揺れる。</li>
@@ -42,8 +42,8 @@ Chrome 158（headless・GPU）。両方に <code>* { font-family: Arial !importa
 <li><strong>比較の範囲</strong>: Chrome の値はこのエンジンが扱う範囲（JavaScript なし・単一文書）での 1 フレームの CPU 時間で、「同じ文書の同じ変更にかかる時間」の比。
 エンジン全体の優劣ではない。比は記録で、合否には使わない（計画書 §1.5 決定 N。合否は <code>memoryAndLatencyGate</code> の上限と比）。</li>
 </ul>
-<h3>Chrome との比較（全 71 場面・2026-12-30・M9-11 の後）</h3>
-<p><code>CORE_JVM="-Dpair.warmup=8000" PAIR_CPU=all run-matrix.sh pair</code> で全 71 場面を 3 組ずつ。<code>490c0f702</code>（M9-5）に M9-11 の変更を足した版。機械・書体・区間の定義は下の M6g-1 の節と同じで、
+<h3>Chrome との比較（全 71 場面・2026-12-30・BX-401 の後）</h3>
+<p><code>CORE_JVM="-Dpair.warmup=8000" PAIR_CPU=all run-matrix.sh pair</code> で全 71 場面を 3 組ずつ。<code>d78b27ebb</code>（BX-355）に BX-401 の変更を足した版。機械・書体・区間の定義は下の BX-353 の節と同じで、
 Chrome は 159.0.8154.113。表示の照合は 71 場面すべてが「同じ」。<code>cpu</code> は全スレッドの合計（ms / フレーム）。</p>
 <p>本エンジンが 8,000 フレームの後では、比べられる 65 場面の<strong>全て</strong>が 1.15 倍以下（1 未満 63）。未判定 2・開く 4。
 <strong>600 フレームの後では、同じ 65 場面のうち 1.15 倍以下は 40、超えるのは 25</strong>。動き始めは、多くの場面で Chrome より重い。</p>
@@ -658,16 +658,16 @@ Chrome は長く回しても、ほとんど軽くならない。</p>
 </tbody>
 </table></div>
 <ul>
-<li><strong>showcase の幅の変更（CPU 描画）</strong>: M9-5 の後に最後まで残った場面。M9-11 で塗りを行ごとにまとめて計算する形にし、1.96 → 0.84 倍。600 フレームの後は 1.55 倍で、まだ超える。
-前の版（M9-5）と試作を交互に 6 組測った値は、8,000 フレームの後で 6.72 → 3.49 ms、600 フレームの後で 8.70 → 8.72 ms（変わらない）。</li>
+<li><strong>showcase の幅の変更（CPU 描画）</strong>: BX-355 の後に最後まで残った場面。BX-401 で塗りを行ごとにまとめて計算する形にし、1.96 → 0.84 倍。600 フレームの後は 1.55 倍で、まだ超える。
+前の版（BX-355）と試作を交互に 6 組測った値は、8,000 フレームの後で 6.72 → 3.49 ms、600 フレームの後で 8.70 → 8.72 ms（変わらない）。</li>
 <li><strong>1 回ごとのばらつき</strong>: 比の小さい場面でも、組の最大は 1.15 倍を超えることがある（flex-2000・grid-2000 のスクロール）。1 フレーム 1〜2 ms の場面では、残ったコンパイルが数回分乗るだけで比が大きく動く。</li>
 <li><strong>前の版との交互の比較</strong>（CPU 描画・8,000 フレームの後・8 回の中央値。全スレッドの合計 / 描き終えるまで）: flex-2000 のスクロール 1.72 → 1.28 / 0.303 → 0.288 ms、問い合わせ 1.61 → 1.17 / 0.325 → 0.338、grid-2000 の hover 0.94 → 0.96 / 0.254 → 0.211、
 large-list-2000 の hover 0.65 → 0.89 / 0.215 → 0.146。最後の場面の合計が増えたのはコンパイラのスレッドの分（0.48 → 0.78 ms）で、主スレッドは 0.247 → 0.182 ms に減った。</li>
 <li><strong>未判定の 2 場面</strong>: table-2000 と grid-2000 の hover（GL）。Chrome が hover の一部を次のフレームに反映せず、有効な組が 0 と 2 しか無い（要る組は 3）。表の時間は参考。</li>
 <li><strong>開く</strong>: 温まった JVM で showcase 0.92（GL）/ 0.85（CPU）、voidwave 0.92 / 0.83。プロセスで最初の 1 回は、GL で 1.19 / 0.89、CPU 描画で 13.7 / 15.3（<code>611 ms</code> 対 <code>44 ms</code>、<code>939 ms</code> 対 <code>62 ms</code>）。暖機の長さは、この 4 場面には掛からない。</li>
 </ul>
-<h3>Chrome との比較（全 71 場面・2026-12-29・M9-5 の後）</h3>
-<p><code>run-matrix.sh pair</code>（<code>PAIR_CPU=all</code>）で全 71 場面を 3 組ずつ、42 分 3 秒。<code>23f1b8989</code> に M9-5 の変更を足した版。機械・書体・区間の定義は下の M6g-1 の節と同じで、
+<h3>Chrome との比較（全 71 場面・2026-12-29・BX-355 の後）</h3>
+<p><code>run-matrix.sh pair</code>（<code>PAIR_CPU=all</code>）で全 71 場面を 3 組ずつ、42 分 3 秒。<code>732568793</code> に BX-355 の変更を足した版。機械・書体・区間の定義は下の BX-353 の節と同じで、
 Chrome は 159.0.8154.113（12-18 は .107）。表示の照合は 71 場面すべてが「同じ」。比は組ごとの「:core / Chrome」の中央値。
 cpu の比が 1.15 倍以下 <strong>33</strong>（1 未満 30）・超える <strong>33</strong>・未判定 1・開く 4（下の箇条書き）。</p>
 <div class="table"><table>
@@ -1441,7 +1441,7 @@ Chrome の値は同じ日の上の計測のもので、組にはしていない�
 </tr>
 </tbody>
 </table></div>
-<p><strong>M9-5 の前と今</strong>（開発機。始める前の <code>23f1b8989</code> と交互）</p>
+<p><strong>BX-355 の前と今</strong>（開発機。始める前の <code>732568793</code> と交互）</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1499,16 +1499,16 @@ Chrome の値は同じ日の上の計測のもので、組にはしていない�
 </tbody>
 </table></div>
 <ul>
-<li><strong>暖機の後も残る場面</strong>（M9-11 で直した。上の節）: showcase の幅の変更（CPU 描画）。幅が変わると画面の全体を塗り直す。1 スレッドで 1 フレーム 5.2 ms（うち塗り 4.2 ms）、既定の 6 本までの並列では実時間が 1.7 ms に縮む代わりに合計が 6.3〜8.1 ms になる。
+<li><strong>暖機の後も残る場面</strong>（BX-401 で直した。上の節）: showcase の幅の変更（CPU 描画）。幅が変わると画面の全体を塗り直す。1 スレッドで 1 フレーム 5.2 ms（うち塗り 4.2 ms）、既定の 6 本までの並列では実時間が 1.7 ms に縮む代わりに合計が 6.3〜8.1 ms になる。
 塗りの内訳はグラデーション 43%・角丸の枠線 18%・文字 6%。どれも 1 画素ずつの計算で、Chrome の CPU 描画は数画素をまとめて計算する。同じ場面の GL は暖機の後に 1 倍を切る。</li>
 <li><strong>12-18 の版との交互の比較</strong>（8,000 フレーム後・GL・3 回の中央値。描く命令を出し終えるまで）: flex-2000 の行の挿入と削除は 0.94 → 0.19 ms。12-18 より比が上がって見えたのは、暖機の途中の値だけだった。
-large-list-2000 の幅の変更は 1.80 → 2.25 ms に増えた（M9-5 を始める前の版で既に 2.15 ms）。増えた分は、行の高さを書体ごとに求める計算（約 0.2 ms）と縁を解く計算（約 0.1 ms）などに散らばる。</li>
+large-list-2000 の幅の変更は 1.80 → 2.25 ms に増えた（BX-355 を始める前の版で既に 2.15 ms）。増えた分は、行の高さを書体ごとに求める計算（約 0.2 ms）と縁を解く計算（約 0.1 ms）などに散らばる。</li>
 <li><strong>table-2000 hover（GL）</strong>は未判定。Chrome が 300 回の hover のうち 296〜297 回しか次のフレームに反映せず、3 組とも外した（12-18・12-28 と同じ）。</li>
 <li><strong>開く</strong>: 温まった JVM で showcase 0.95（GL）/ 0.78（CPU）、voidwave 0.95 / 0.91。プロセスで最初の 1 回は、GL で 1.16 / 0.81、CPU 描画で 14.3 / 15.7（<code>614 ms</code> 対 <code>43 ms</code>、<code>951 ms</code> 対 <code>61 ms</code>。JVM の起動の後の最初の 1 回で、クラスの読み込みとコンパイルを含む）。</li>
 <li><strong>計測の間の負荷</strong>: 1 組目の始めの約 5 分だけ、ファイルの検索が同じ機械で動いていた。3 組の中央値なので大きくは効かないが、差の小さい場面を改善や悪化と読まない。</li>
 </ul>
-<h3>Chrome との比較（主な 16 場面と起動・2026-12-28・<code>af30c5c09</code>）</h3>
-<p><code>run-matrix.sh pair</code> を主な 16 場面に絞って 3 組ずつ、9 分 34 秒。機械・書体・区間の定義は下の M6g-1 の節と同じで、断りの無い場面は GL、Chrome は 159.0.8154.113。
+<h3>Chrome との比較（主な 16 場面と起動・2026-12-28・<code>254880016</code>）</h3>
+<p><code>run-matrix.sh pair</code> を主な 16 場面に絞って 3 組ずつ、9 分 34 秒。機械・書体・区間の定義は下の BX-353 の節と同じで、断りの無い場面は GL、Chrome は 159.0.8154.113。
 表示の照合は 16 場面すべてが「同じ」。比は組ごとの「:core / Chrome」の中央値。cpu の比が 1.15 倍以下 <strong>5</strong>・超える <strong>8</strong>・未判定 2・開く 1。</p>
 <div class="table"><table>
 <thead>
@@ -1630,7 +1630,7 @@ large-list-2000 の幅の変更は 1.80 → 2.25 ms に増えた（M9-5 を始�
 </table></div>
 <ul>
 <li><strong>揺れ</strong>: 3 組だけで、測っている間に別の作業の短いコンパイルも動いていた。large-list の hover は組によって 0.37〜2.18 と動いたので、12-18 との小さな差を改善や悪化と読まない。
-large-list の行の挿入と削除は 3 組とも 1.66 以上で、悪化の疑いがある。原因は調べていない（計画書 M9-5）。</li>
+large-list の行の挿入と削除は 3 組とも 1.66 以上で、悪化の疑いがある。原因は調べていない（計画書 BX-355）。</li>
 <li><strong>描く命令を出し終えるまでの時間</strong>（:core の p50）: varied-list の幅の変更が <code>19.37 ms</code>、全体の font-size が <code>4.93 ms</code>、ほかの 13 場面は 0.21〜2.60 ms。
 varied-list の幅の変更だけが、60 Hz の 1 フレーム（16.7 ms）に届かない。</li>
 <li><strong>showcase を開く</strong>: 温まった JVM で 0.89 倍、プロセスで最初の 1 回は 1.28 倍（<code>585 ms</code>、Chrome <code>453 ms</code>。トレースを取りながら）。</li>
@@ -1643,7 +1643,7 @@ varied-list の幅の変更だけが、60 Hz の 1 フレーム（16.7 ms）に�
 <th style="text-align:left" scope="col">文書</th>
 <th style="text-align:right" scope="col">Chrome GPU / CPU 描画</th>
 <th style="text-align:right" scope="col">:core rc.12</th>
-<th style="text-align:right" scope="col">:core 今（M9-10）</th>
+<th style="text-align:right" scope="col">:core 今（BX-400）</th>
 </tr>
 </thead>
 <tbody>
@@ -1661,12 +1661,12 @@ varied-list の幅の変更だけが、60 Hz の 1 フレーム（16.7 ms）に�
 </tr>
 </tbody>
 </table></div>
-<h3>Chrome との比較（M6g-1・2026-12-18。全 71 場面）</h3>
+<h3>Chrome との比較（BX-353・2026-12-18。全 71 場面）</h3>
 <p><code>run-matrix.sh pair</code>（<code>PAIR_CPU=all</code>。<code>scripts/lowend-measure.ps1</code> で回した）。開発機（Windows 11・Core i9-12900K・論理 24・RTX 3070 Ti・JDK 21.0.12・
 既定のワーカー数）と Chrome 159.0.8154.107（headless・トレースを取りながら）。800×600・Arial を強制・同じ文書のバイト。全 71 場面（GL 35・その CPU 描画の
-写しと DPR 2 の 36）を 3 組ずつ測り、47 分 43 秒。M6g-0 の照合に加えて、時間とは別の走りで要素の矩形と 20 CSS px の升の色（k=23・47）・補間の途中・
+写しと DPR 2 の 36）を 3 組ずつ測り、47 分 43 秒。BX-331 の照合に加えて、時間とは別の走りで要素の矩形と 20 CSS px の升の色（k=23・47）・補間の途中・
 反映した入力の数を照らし、<strong>71 場面すべてが「同じ」</strong>（矩形の差の最大 0.36px、varied-list は行の高さ <code>normal</code> の丸めが 300 行で積もる 3px。升の色の差が
-32 を超えた升 0%）。比は組ごとの「:core / Chrome」の中央値（区間の定義は下の M6g-0 の節と同じ。<code>query</code> は <code>scrollTop</code> の設定と
+32 を超えた升 0%）。比は組ごとの「:core / Chrome」の中央値（区間の定義は下の BX-331 の節と同じ。<code>query</code> は <code>scrollTop</code> の設定と
 <code>getBoundingClientRect</code> の 2 つの呼び出しの実時間で、Chrome は頁を隔離して 5 µs 刻みの時計で測った。query の行は 2026-12-18 に隔離して測り直した値）。</p>
 <p>cpu の比が 1.15 倍以下 <strong>34</strong>・超える <strong>32</strong>・未判定 1（table-2000 hover の GL: Chrome が計測の走りで 300 回の hover のうち 295〜297 回しか次のフレームに
 反映せず、組を外した。照合の走りでは 48 / 48）・開く 4（コールド・定常の比は下の表）。</p>
@@ -1944,12 +1944,12 @@ varied-list の幅の変更だけが、60 Hz の 1 フレーム（16.7 ms）に�
 </table></div>
 <p>読み方: 表・grid・flex の行の挿入と削除・直接のスクロール・CSSOM の問いは GL で 1.15 倍以下（問いは 0.23〜0.36）。超える場面の主な根は 2 つ。
 <strong>1 要素を解く費用</strong>（hover の styleLayout: showcase 19.4・grid 2.95・flex 2.28。解き直す要素の数は Chrome と同じ）。ホイールはスクロールの後に
-<code>:hover</code> を当て直すようにした（M6g-1）ので、行がポインタの下を通るたびに解き直しが入り、varied-list の styleLayout は 0 → 108 倍（M6g-0 では
+<code>:hover</code> を当て直すようにした（BX-353）ので、行がポインタの下を通るたびに解き直しが入り、varied-list の styleLayout は 0 → 108 倍（BX-331 では
 ホイールで何も解き直さなかった。cpu は 1.61）。<strong>描く費用</strong>（draw: table の行の挿入と削除の GL 4.05・varied-list のホイール 7.97〈1 フレーム。
 入力 1 つあたり 2.99〉）。CPU 描画の写しは画素化を含む :core の全描画と Chrome の <code>--disable-gpu</code>（ソフトの合成）の比で、showcase の文字 4.00・
 style 3.77 が最も重い。コールドの開く（CPU）の 10〜14 倍は、:core の CPU 描画器のプロセスで最初の 1 回の JIT と書体の読み込み（定常は 0.93〜1.03）。
-これらは計画書の M9-5 が受け持つ。</p>
-<h3>低性能 PC での Chrome との比較（M6g-1・2026-12-18）</h3>
+これらは計画書の BX-355 が受け持つ。</p>
+<h3>低性能 PC での Chrome との比較（BX-353・2026-12-18）</h3>
 <ul>
 <li>機械: Microsoft Surface Pro 8（Core i7-1185G7 4 コア 8 スレッド・15.8 GiB LPDDR4x・Intel Iris Xe〔ドライバ 32.0.101.7085〕・内蔵の画面 2880×1920 60 Hz・拡大率 200% で DPR 2）、AC 接続・電源プラン「バランス」、Windows 11 Home 10.0.26300、Temurin 21.0.12.1、Node v26.13.0、Chrome 159.0.8154.110、リポジトリ <code>143e3a45</code>。</li>
 <li>走らせ方: <a href="LOW_END_PC_MEASUREMENT.html">手順書</a> の既定（<code>scripts/lowend-measure.ps1</code>。71 場面・交互 3 回・CPU 描画の写しあり）。72 分（開発機の 1.5 倍）。</li>
@@ -2755,17 +2755,17 @@ style 3.77 が最も重い。コールドの開く（CPU）の 10〜14 倍は、
 </tr>
 </tbody>
 </table></div>
-<h3>Chrome との比較（M6g-0・2026-12-14 に測り直し。記録。上の M6g-1 の表が今の値）</h3>
+<h3>Chrome との比較（BX-331・2026-12-14 に測り直し。記録。上の BX-353 の表が今の値）</h3>
 <p><code>run-matrix.sh pair</code>（<code>CompareRunMain</code>・<code>chrome-trial.js</code>。手順は <code>core/src/bench-crossengine/README.md</code>）。開発機（Windows 11・Core i9-12900K・論理 24・
 JDK 21.0.12・既定のワーカー数）と Chrome 158（headless・トレースを取りながら）。800×600・Arial を強制・同じ文書のバイト（doctype 付き）。
 入力の数・スクロールの終わり・終わりの状態を組ごとに照合し、全 25 場面で 3 組（先手を入れ替え）が有効。比は組ごとの「:core / Chrome」の中央値。
 <strong>cpu</strong> は窓の 1 フレームあたりの全スレッドの CPU 時間（Chrome は描画と GPU のプロセスの最上位のタスクの和）、<strong>styleLayout</strong> は同期のスタイルと
 レイアウト、<strong>draw</strong> は描く命令の生成と送出（:core は GL への送出か CPU の画素化を含む。Chrome は GPU のプロセスの <code>Display::DrawAndSwap</code> だけで、
 主スレッドの描画と画素化の仕事を含まない）。フレームの始まりから描く命令を出し終えるまで（toSubmit）は、Chrome が更新を次の描く期限まで待つので
-比べない。:core は窓なしで提示を取れない。計画書 §4.6 の GA の条件（全場面 ≤ 1.15 倍）の判定は M6h。</p>
-<p>値は HEAD <code>1a19d2e0</code> の全場面の測り。showcase の hover の CPU とホイールは M9-2K ②（CPU の差分を塊に分ける・ホイールの駆動を Chrome にそろえる）の後に
-その場面だけを測り直した値、全体の font-size は M8-13（成形の要らない並びを成形しない）の後に 2026-12-15 に測り直した値（括弧の中は前の値）。
-hover・幅の変更・showcase の文字・直接のスクロール（GL）は M8-14（リサイズで全ての要素を解き直していたのを直した）の後に 2026-12-15 に測り直した値。
+比べない。:core は窓なしで提示を取れない。計画書 §4.6 の GA の条件（全場面 ≤ 1.15 倍）の判定は BX-264。</p>
+<p>値は HEAD <code>1a19d2e0</code> の全場面の測り。showcase の hover の CPU とホイールは BX-313K ②（CPU の差分を塊に分ける・ホイールの駆動を Chrome にそろえる）の後に
+その場面だけを測り直した値、全体の font-size は BX-336（成形の要らない並びを成形しない）の後に 2026-12-15 に測り直した値（括弧の中は前の値）。
+hover・幅の変更・showcase の文字・直接のスクロール（GL）は BX-349（リサイズで全ての要素を解き直していたのを直した）の後に 2026-12-15 に測り直した値。
 幅の変更は計測の駆動も直した後の値: 以前は本エンジンのビューの時計が実時間のままで、実時間で詰めて回すフレームの間にリサイズの間引きが掛かり、
 幅の往復が打ち消し合って殆どのフレームが幅を変えなかった（showcase は 900 フレーム中 89 回）。今はビューの時計もフレームの時刻と一緒に 16 ms
 ずつ進め、Chrome と同じく毎フレーム幅を変える（varied-list の幅の styleLayout が 1.21 から 2.12 になったのはこのため）。</p>
@@ -2853,7 +2853,7 @@ hover・幅の変更・showcase の文字・直接のスクロール（GL）は 
 </tr>
 </tbody>
 </table></div>
-<p>仕事の量（M8-14。<code>pair.md</code> の「仕事の量」）: 解き直した要素（:core は解き直した節、Chrome は <code>UpdateLayoutTree</code> の elementCount）は
+<p>仕事の量（BX-349。<code>pair.md</code> の「仕事の量」）: 解き直した要素（:core は解き直した節、Chrome は <code>UpdateLayoutTree</code> の elementCount）は
 hover 2 / 2・幅の変更 1 / 1・文字と直接のスクロール 0 / 0 で両側が同じ。showcase の hover の styleLayout の差（:core 0.14 ms・Chrome 0.007 ms）は
 2 要素を解く費用で、計測の窓では JIT の途中の段で動く（20 万フレームの後は 13〜14 µs）。varied-list の幅の変更の差は、文字と書体が同じでも
 幅が変わるたびにやり直す行の前処理（Chrome は幅に依らず持つ）。どちらも計画書 §1.6 の未割り当て。</p>
@@ -2873,24 +2873,24 @@ hover 2 / 2・幅の変更 1 / 1・文字と直接のスクロール 0 / 0 で�
 <li>スクロール 1 段（2,000 行のリスト）: <code>0.214 ms</code>（Chrome <code>0.455 ms</code>。0.47x）。行ごとにデザインが違う 2,000 行: <code>0.271 ms</code>（Chrome <code>0.543 ms</code>）</li>
 <li>2,000 行のリストへの 1 行の挿入と削除: <code>0.586 ms</code>（Chrome <code>1.37 ms</code>。0.43x）</li>
 <li>文書を開く（showcase・ウォーム JVM）: <code>3.63 ms</code>（Chrome <code>5.10 ms</code>。0.71x）。常時アニメーションのある <code>voidwave.html</code>: <code>7.76 ms</code>（Chrome <code>12.40 ms</code>。0.63x）</li>
-<li>行ごとにデザインが違う 2,000 行の全面の <code>font-size</code> 変更（2026-12-15。M8-13 の後。<code>pair</code> 3 組の toSubmit の p50 の中央値）: <code>28.92 ms</code>（1 フレームの全スレッドの
-CPU 時間は Chrome の 0.74 倍）。2,000 行のリスト: <code>4.20 ms</code>（0.37 倍）。M8-13 の前（<code>3fd7dad7</code>。1 スレッド）は 1 フレーム約 170 ms で、
+<li>行ごとにデザインが違う 2,000 行の全面の <code>font-size</code> 変更（2026-12-15。BX-336 の後。<code>pair</code> 3 組の toSubmit の p50 の中央値）: <code>28.92 ms</code>（1 フレームの全スレッドの
+CPU 時間は Chrome の 0.74 倍）。2,000 行のリスト: <code>4.20 ms</code>（0.37 倍）。BX-336 の前（<code>3fd7dad7</code>。1 スレッド）は 1 フレーム約 170 ms で、
 その 8 割が 12-09 に足した OpenType の成形だった（12-02 の記録は 38.67 ms）
-<strong>ワーカー数に依らない</strong>（下の表。今の経路は再スタイルを並列に解かない。並列の再スタイルは機能拡張の P2）</li>
-<li>同じ 2,000 行の body の継承する色（<code>color</code>）の変更（2026-12-03。M3d-2 の後。<code>pair</code> の段をこの行だけ 5 回回した中央値）: <code>1.93 ms</code>（Chrome <code>4.73 ms</code>。0.41x）。
-12-02 は <code>13.29 ms</code>（Chrome <code>3.80 ms</code>。3.50x）で、見えない層までシーンを組み直していた分を M3d-2 で消した（計画書 §1.12 決定 BF・§4）</li>
+<strong>ワーカー数に依らない</strong>（下の表。今の経路は再スタイルを並列に解かない。並列の再スタイルは機能の候補）</li>
+<li>同じ 2,000 行の body の継承する色（<code>color</code>）の変更（2026-12-03。BX-278 の後。<code>pair</code> の段をこの行だけ 5 回回した中央値）: <code>1.93 ms</code>（Chrome <code>4.73 ms</code>。0.41x）。
+12-02 は <code>13.29 ms</code>（Chrome <code>3.80 ms</code>。3.50x）で、見えない層までシーンを組み直していた分を BX-278 で消した（計画書 §1.12 決定 BF・§4）</li>
 <li><strong>Chrome より遅い場面</strong>（受け持つ段は計画書 §1.10）: 下のコールド起動だけ（JDK 25 + AOT キャッシュでは速い）</li>
 <li>コールド起動（2026-11-30。プロセスの起動 → 最初のフレーム。JDK 21・7 回の中央値）: 書体なし（<code>FontResolver.FALLBACK</code>）で showcase <code>438 ms</code>・
 2,000 行のリスト <code>616 ms</code>、OS の書体（目録あり）で <code>543 ms</code>・<code>739 ms</code>。Chrome は <code>290 ms</code>・<code>285 ms</code></li>
 <li>AOT キャッシュ（2026-11-30。JEP 483。<code>:core:coldStartAb</code>・7 回の交互の中央値・書体なし）: showcase は JDK 21 / JDK 25 / JDK 25 + キャッシュで
 開く＋最初のフレーム <code>371 / 318 / 151 ms</code>、プロセスの起動から <code>443 / 385 / 219 ms</code>。JDK 25 + キャッシュの showcase はプロセスの起動から <code>219 ms</code>。2,000 行のリストはプロセスの起動から <code>630 / 496 / 303 ms</code>。
 OS の書体の showcase は開く＋最初のフレーム <code>477 / 421 / 202 ms</code>（0.42x）</li>
-<li>裏での下準備 <code>BulixEngine.prewarm()</code>（2026-12-26・M6f-12。<code>ColdStartMain</code>・<code>-Dcold.prewarm=join</code> の有無を交互に 7 回・新しい JVM の JDK 21・OS の書体・中央値）:
+<li>裏での下準備 <code>BulixEngine.prewarm()</code>（2026-12-26・BX-376。<code>ColdStartMain</code>・<code>-Dcold.prewarm=join</code> の有無を交互に 7 回・新しい JVM の JDK 21・OS の書体・中央値）:
 showcase の開く＋最初のフレームは <code>631 ms</code> → 下準備が済んだ後 <code>116 ms</code>（0.18x）。下準備そのものは裏で <code>694 ms</code></li>
 <li>幅の変更（2026-12-04。<code>pair</code> 5 回の中央値。Chrome は文書を iframe に入れて幅を 800 / 799px で往復させ、描画まで含む 1 フレーム）: showcase <code>1.10 ms</code>
 （Chrome <code>1.38 ms</code>。0.80x）・2,000 行のリスト <code>1.99 ms</code>（Chrome <code>5.67 ms</code>。0.35x）・行ごとにデザインが違う 2,000 行 <code>15.88 ms</code>（Chrome <code>16.69 ms</code>。0.95x）</li>
 <li>保持ヒープ（<code>memoryAndLatencyGate</code>。ビューが保持する分・書体なし・1 スレッド）: <code>varied-list-2000</code> 19.69 MB・<code>large-list-2000</code> 6.78 MB
-（2026-12-02）。Chrome のヒープは今の経路で測り直していない（機能拡張の P7a）</li>
+（2026-12-02）。Chrome のヒープは今の経路で測り直していない（機能の候補「ほかのエンジンとの比較」）</li>
 <li>プロセスのメモリ（2026-12-04。<code>rss.js</code> 5 回の中央値。<code>:core</code> は JDK 25 の既定の JVM の 1 プロセス〈GL・Arial〉、Chrome は headless の全 13 プロセスの合計。
 固有の working set〈共有の DLL を数え直さない〉）: showcase <code>132 MB</code>（Chrome <code>191 MB</code>。0.69x）・2,000 行のリスト <code>139 MB</code>（Chrome <code>188 MB</code>）・
 行ごとにデザインが違う 2,000 行 <code>186 MB</code>（Chrome <code>213 MB</code>。0.87x）。<code>:core</code> の大半は文書に依らない JVM の土台（ヒープは 12〜23 MB）</li>
@@ -2992,7 +2992,7 @@ showcase の開く＋最初のフレームは <code>631 ms</code> → 下準備�
 </tr>
 </tbody>
 </table></div>
-<h3>同じ書体での Chrome との比較（<code>pair</code> の段。交互に 3 回の中央値。<strong>取り下げ</strong>: 区間が違う。上の M6g-0 の表を使う）</h3>
+<h3>同じ書体での Chrome との比較（<code>pair</code> の段。交互に 3 回の中央値。<strong>取り下げ</strong>: 区間が違う。上の BX-331 の表を使う）</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3010,7 +3010,7 @@ showcase の開く＋最初のフレームは <code>631 ms</code> → 下準備�
 <td style="text-align:left">inherited（gl）</td>
 <td style="text-align:center">13.29（13.10・20596.0）</td>
 <td style="text-align:center">3.80</td>
-<td style="text-align:center">3.50x（M3d-2 の後の 12-03 は 0.41x。上の箇条）</td>
+<td style="text-align:center">3.50x（BX-278 の後の 12-03 は 0.41x。上の箇条）</td>
 <td style="text-align:center">12.92x</td>
 </tr>
 <tr>
@@ -3154,7 +3154,7 @@ showcase の開く＋最初のフレームは <code>631 ms</code> → 下準備�
 <ul>
 <li>「描画なし」は、変えたものが画面に何も起こさなかった行（showcase の <code>scroll</code> は画面の外のコンテナ）。比較に使わない。</li>
 <li>2026-11-30 の比は <code>font</code> → <code>chrome</code> の順に測った値で、Chrome の揺れを含む。この日の Chrome は同じ仕事で 11-30 より 5〜20% 遅く、変更の小さい場面
-（hover・style・scroll）の比の改善の一部はその分。:core 自身は全面の font-size で 1.8 倍、継承する色の変更で 3.4 倍速くなった（M5-8・M5-10・M5-4 ④）。</li>
+（hover・style・scroll）の比の改善の一部はその分。:core 自身は全面の font-size で 1.8 倍、継承する色の変更で 3.4 倍速くなった（BX-240・BX-243・BX-221 ④）。</li>
 <li><code>open</code> の Chrome は run.js（<code>srcdoc</code> の設定 → load → レイアウトの強制）の値。幅変更（<code>resizeexact</code>）の :core は <code>threads</code>・<code>font</code> の段と同じ日の 1.30 ms。</li>
 </ul>
 <h3>実文書（同梱のデモ・テスト用の文書 5 本。GL・実書体・3 回の中央値。2026-11-30 の記録で、交互には測っていない）</h3>
@@ -3403,32 +3403,32 @@ showcase の開く＋最初のフレームは <code>631 ms</code> → 下準備�
 <h2 id="section-2">回帰の判定（内部カウンタを使わずヒープ・確保量・交互 A/B で見る）</h2>
 <p>時間は機械と負荷で揺れるため、<code>:core</code> の回帰は以下の 3 つの独立ゲートで判定する（1 と、2 の保持ヒープは毎回の CI で回る。時間を見る残りは開発機で回す）。</p>
 <ol>
-<li><strong><code>./gradlew :core:costGate</code></strong>: 新しい JVM・ワーカー 1 本・内蔵の簡易書体・描画なし（<code>cpu</code> の行のみソフトウェア描画）で代表シナリオを測り、基準値（<code>core/src/bench-crossengine/costgate-baseline.txt</code>）と 1 フレームの確保量（+1% まで。減るのは合格）と描画経路の回数（完全一致）を比べる（旧 <code>memo*</code> / <code>memoCeil</code> 判定は Phase M0 で撤去）。JIT を C1 に固定するので、確保量は機械・OS・混み具合で変わらない。<code>cold</code> の行は、新しい JVM で最初に開くときの確保量と、読み込んだクラスの数。
+<li><strong><code>./gradlew :core:costGate</code></strong>: 新しい JVM・ワーカー 1 本・内蔵の簡易書体・描画なし（<code>cpu</code> の行のみソフトウェア描画）で代表シナリオを測り、基準値（<code>core/src/bench-crossengine/costgate-baseline.txt</code>）と 1 フレームの確保量（+1% まで。減るのは合格）と描画経路の回数（完全一致）を比べる（旧 <code>memo*</code> / <code>memoCeil</code> 判定は stage BX-165 で撤去）。JIT を C1 に固定するので、確保量は機械・OS・混み具合で変わらない。<code>cold</code> の行は、新しい JVM で最初に開くときの確保量と、読み込んだクラスの数。
 <ul>
-<li>近道を 1 つ無効にすると赤になる（M2c より前の記録。これらの近道と切り替えの表は M2c〜M3b-4.31 で消した）: <code>-Pcostgate.jvmArgs=-Denderframe.ui.nochildpatch=true</code> で <code>child</code> の確保量が +141%・+178%、<code>-Denderframe.layout.notentative=true</code> で showcase の <code>text</code> が +1,753%、<code>-Denderframe.css.noshare=true</code> で <code>style</code> が +46%。</li>
+<li>近道を 1 つ無効にすると赤になる（BX-176 より前の記録。これらの近道と切り替えの表は BX-176・BX-241 で消した）: <code>-Pcostgate.jvmArgs=-Denderframe.ui.nochildpatch=true</code> で <code>child</code> の確保量が +141%・+178%、<code>-Denderframe.layout.notentative=true</code> で showcase の <code>text</code> が +1,753%、<code>-Denderframe.css.noshare=true</code> で <code>style</code> が +46%。</li>
 <li><strong>見ていないもの</strong>: 描画バックエンドの中（GPU の差分再生・ソフトウェアの損傷範囲）。そこは画素の一致テスト（<code>GlDamageParityTest</code> ほか）が番をする。</li>
 </ul>
 </li>
-<li><strong><code>./gradlew :core:memoryAndLatencyGate</code></strong>: Phase M0 で新設。全再計算・差分シナリオの保持ヒープ量（MB）と同時交互 A/B 実行時間（ms および増分/全面比）のみを監視し、基準値（<code>core/src/test/resources/memory-latency-baseline.txt</code>、更新は <code>-Pgate.update</code>）の上限を超えていないかを判定する。
+<li><strong><code>./gradlew :core:memoryAndLatencyGate</code></strong>: stage BX-165 で新設。全再計算・差分シナリオの保持ヒープ量（MB）と同時交互 A/B 実行時間（ms および増分/全面比）のみを監視し、基準値（<code>core/src/test/resources/memory-latency-baseline.txt</code>、更新は <code>-Pgate.update</code>）の上限を超えていないかを判定する。
 <ul>
-<li><strong>デモの診断（ゲートではない）</strong>: <code>./gradlew :core:catalogProfile -Pcatalog.args=&quot;scroll 600 [gl]&quot;</code>（M3b-4.27a）がデモの <code>CatalogApp</code>（3,000 枚・1280×800・実書体）を窓なしでビューの時計（1 フレーム 16 ms）で回し、段ごとの時間とフレームの種類（静か・補間中・作り直し）ごとの平均を出す。<code>open 6</code> で開く時間、<code>-Pcatalog.jfr=…</code> で JFR。ゲートの <code>card-grid-3000:scrolllive</code> はこの場面をゲートの文書に移したもの。</li>
-<li><strong>単体検査</strong>: <code>./gradlew :core:test --tests '*ArchitectureHealthTest' --tests '*GuardTest' --tests '*PackageCycleRatchetTest'</code> がクラス行数上限（新規 ≤ 600 行、1,000 行超クラスの増加禁止）・mutable static 上限・SCC・<code>:core</code> 純度と、プロセス共有の切り替えの表 <code>Shortcut</code>/<code>EngineFlags</code>（M0 で凍結し、M3b-4.31 で型ごと消した）が戻らないことを監視する。</li>
+<li><strong>デモの診断（ゲートではない）</strong>: <code>./gradlew :core:catalogProfile -Pcatalog.args=&quot;scroll 600 [gl]&quot;</code>（BX-237A）がデモの <code>CatalogApp</code>（3,000 枚・1280×800・実書体）を窓なしでビューの時計（1 フレーム 16 ms）で回し、段ごとの時間とフレームの種類（静か・補間中・作り直し）ごとの平均を出す。<code>open 6</code> で開く時間、<code>-Pcatalog.jfr=…</code> で JFR。ゲートの <code>card-grid-3000:scrolllive</code> はこの場面をゲートの文書に移したもの。</li>
+<li><strong>単体検査</strong>: <code>./gradlew :core:test --tests '*ArchitectureHealthTest' --tests '*GuardTest' --tests '*PackageCycleRatchetTest'</code> がクラス行数上限（新規 ≤ 600 行、1,000 行超クラスの増加禁止）・mutable static 上限・SCC・<code>:core</code> 純度と、プロセス共有の切り替えの表 <code>Shortcut</code>/<code>EngineFlags</code>（BX-165 で凍結し、BX-241 で型ごと消した）が戻らないことを監視する。</li>
 </ul>
 </li>
 <li><strong><code>./gradlew :core:startupGate</code></strong>: 新しい JVM の起動から初回フレームまで（<code>first</code>）と、続く 200 フレームの合計（<code>frames</code>）を、暖機なし・既定のワーカー数・OS の書体・ソフトウェア描画で測る。絶対値でなく、公開済みの版の JAR と今の JAR を 1 組ずつ交互に起動した比の中央値で判定する（基準の版と上限は <code>core/src/bench-crossengine/startup-baseline.txt</code>）。</li>
 </ol>
 <hr />
-<h2 id="section-3">サーバー状態とパケット帯域（H0 → H1）</h2>
+<h2 id="section-3">サーバー状態とパケット帯域（旧い形 → BX-027）</h2>
 <ul>
-<li><strong>測定日</strong>: 2026-10-23（H0）/ 2026-10-24（H1・番号化）</li>
+<li><strong>測定日</strong>: 2026-10-23（旧い形）/ 2026-10-24（BX-027・番号化）</li>
 <li><strong>測定対象</strong>: 代表的な機械 UI <code>Electric Crusher</code>（<code>core/src/testFixtures/resources/documents/machine_ui.html</code>。スロット 2 個、進捗バー、
 エネルギーバー、状態表示、電源ボタン）</li>
-<li><strong>H0（互換モード）</strong>: サーバーの <code>WebSession</code> が DOM を持ち、初回に DOM を直列化して送り（<code>dom_sync</code>）、以後は
+<li><strong>旧い形（互換モード）</strong>: サーバーの <code>WebSession</code> が DOM を持ち、初回に DOM を直列化して送り（<code>dom_sync</code>）、以後は
 <code>DomMutationRecord</code> を送る。値は EnderFrameLib の <code>src/test/resources/benchmark/server_baseline.txt</code> に固定し、
 <code>PacketBandwidthTest</code> が完全一致で確かめる（100 セッションのヒープを測っていた <code>StateMemoryBenchmarkTest</code> は、判定が「非負」だけだったので 2026-11-30 に消した）。</li>
-<li><strong>H1（Headless State）</strong>: サーバーは <code>UIState</code> の Key-Value だけを持ち、初回はテンプレート ID と初期状態
+<li><strong>BX-027（Headless State）</strong>: サーバーは <code>UIState</code> の Key-Value だけを持ち、初回はテンプレート ID と初期状態
 （<code>OpenUiS2CPacket</code>）、以後は変わったキーだけ（<code>StateDeltaS2CPacket</code>）を送る。<code>HeadlessStateBandwidthAndMemoryTest</code> が
-H0 との比と当初の目標（初回 400 bytes 未満・単一更新 30 bytes 未満・100 回の累計 3,000 bytes 未満）、保持 DOM ノード 0、
+旧い形 との比と当初の目標（初回 400 bytes 未満・単一更新 30 bytes 未満・100 回の累計 3,000 bytes 未満）、保持 DOM ノード 0、
 100 セッションで 10MB 未満を確かめる。パケットは手で組まず、<code>UIStateImpl</code> が実際に送るものを測る。
 結果は <code>build/reports/headless-state-bandwidth-result.txt</code>。</li>
 </ul>
@@ -3437,8 +3437,8 @@ H0 との比と当初の目標（初回 400 bytes 未満・単一更新 30 bytes
 <thead>
 <tr>
 <th style="text-align:left" scope="col">項目</th>
-<th style="text-align:center" scope="col">H0（互換モード）</th>
-<th style="text-align:center" scope="col">H1（Headless State）</th>
+<th style="text-align:center" scope="col">旧い形（互換モード）</th>
+<th style="text-align:center" scope="col">BX-027（Headless State）</th>
 <th style="text-align:center" scope="col">削減</th>
 <th style="text-align:center" scope="col">当初の目標</th>
 </tr>
@@ -3477,14 +3477,14 @@ H0 との比と当初の目標（初回 400 bytes 未満・単一更新 30 bytes
 （統合サーバーのメモリ接続はエンコードを通らず、送信側の値がそのまま渡る）。</li>
 </ul>
 <p>単一更新 20 bytes の内訳: wireId 1 + flags 1 + 件数 1 + <code>progress</code>（番号 1 + 型 1 + double 8）+ <code>progress_text</code>（番号 1 + 型 1 + 文字列 2 + 3）。
-数字はペイロードだけで、カスタムパケットの ID（<code>enderframelib:state_delta</code>）は H0 と同じく含めていない。</p>
+数字はペイロードだけで、カスタムパケットの ID（<code>enderframelib:state_delta</code>）は 旧い形 と同じく含めていない。</p>
 <h3>サーバーのヒープと保持オブジェクト（100 セッション）</h3>
 <div class="table"><table>
 <thead>
 <tr>
 <th style="text-align:left" scope="col">項目</th>
-<th style="text-align:center" scope="col">H0（互換モード）</th>
-<th style="text-align:center" scope="col">H1（Headless State）</th>
+<th style="text-align:center" scope="col">旧い形（互換モード）</th>
+<th style="text-align:center" scope="col">BX-027（Headless State）</th>
 </tr>
 </thead>
 <tbody>
@@ -3500,7 +3500,7 @@ H0 との比と当初の目標（初回 400 bytes 未満・単一更新 30 bytes
 </tr>
 </tbody>
 </table></div>
-<p>ヒープは GC の前後の使用量の差で測るので、実行ごとに数十 KB 揺れる（H0 は 35.63〜35.66 MB を観測）。</p>
+<p>ヒープは GC の前後の使用量の差で測るので、実行ごとに数十 KB 揺れる（旧い形 は 35.63〜35.66 MB を観測）。</p>
 </article>
 </main>
 <footer><a href="#top">↑ 先頭に戻る</a></footer>

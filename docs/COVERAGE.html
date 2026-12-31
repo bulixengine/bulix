@@ -36,7 +36,7 @@
 <p>§1〜§4 は <code>scripts/gen-coverage.py</code> の生成物（下の印の間を書き換える。手で直さない）。生成の道具（Python）は配布用の枝 <code>main</code> には入れない（計画書 §1.17 決定 CC）。§5・§6 は手で書く。</p>
 <!-- coverage:begin -->
 <h2 id="section-1">1. まとめ</h2>
-<p>数えた時点: 2026-12-02（分母の取得日）、エンジンは <code>accd5d041</code>。<code>python scripts/gen-coverage.py</code> で作り直す（§6）。</p>
+<p>数えた時点: 2026-12-02（分母の取得日）、エンジンは <code>bbc0430af</code>。<code>python scripts/gen-coverage.py</code> で作り直す（§6）。</p>
 <ul>
 <li><strong>拡充率</strong> = ✅ / 分母。部分（読めるが一部だけ効く・近似）と ✖（未対応・登録のみ・一時的に無い）は数えない。</li>
 <li><strong>段</strong>は §2.9（部品で割れるか。素因数は §2.1）。対応していない機能にも、足すときの見込みとして付ける。<strong>割り切れる率</strong> = （合成＋素＋積）/ 段を付けた数。残りは余り（エンジンが名前で特別扱いする）と新部品（今の部品で表せない）。</li>
@@ -246,7 +246,7 @@
 </tr>
 <tr>
 <td><code>GRADIENT</code></td>
-<td>グラデーションの色を求めて重ねる。軸平行の線形と放射は 1 行をまとめて計算する（M9-11。斜めの姿勢では描く範囲に触れる画素だけを 1 画素ずつ）</td>
+<td>グラデーションの色を求めて重ねる。軸平行の線形と放射は 1 行をまとめて計算する（BX-401。斜めの姿勢では描く範囲に触れる画素だけを 1 画素ずつ）</td>
 <td>中（行ごとに色が決まる向きは軽い）</td>
 </tr>
 <tr>
@@ -334,7 +334,7 @@
 <td>角丸の枠線</td>
 <td><code>border: b solid; border-radius: r</code></td>
 <td>塗り 1</td>
-<td>全体 (w+2b+2)(h+2b+2)。FILL_ROW = 輪の行ごとの区間の和（外の角丸の被覆率 1 の内側から穴の縁が届く範囲を抜いた所。4 辺が同じ色なので単色の輪。M3e-3）+ 4f（b = 1 なら 2f）、FILL_SKIPPED = (w−2)(h−2) − d(r−b)（内側の穴）+ 4f、残りは評価。f は幅 w+2b・半径 r の値</td>
+<td>全体 (w+2b+2)(h+2b+2)。FILL_ROW = 輪の行ごとの区間の和（外の角丸の被覆率 1 の内側から穴の縁が届く範囲を抜いた所。4 辺が同じ色なので単色の輪。BX-253）+ 4f（b = 1 なら 2f）、FILL_SKIPPED = (w−2)(h−2) − d(r−b)（内側の穴）+ 4f、残りは評価。f は幅 w+2b・半径 r の値</td>
 <td><code>ring</code></td>
 </tr>
 <tr>
@@ -412,10 +412,10 @@
 <h3>2.3 速さと予測について分かったこと</h3>
 <ul>
 <li><strong>単体の <code>opacity</code> は 0 画素</strong>: 子の無い箱の不透明度は塗りの命令に畳み、層を作らない。層ができるのは子を持つ箱の不透明度・フィルタ・切り抜き・マスク・混合だけ。</li>
-<li><strong>回転も内側は行ごとに埋める</strong>（M3e-1 で直した）: 前は軸に平行でない姿勢で近道が効かず、外接矩形の全画素で距離を測っていた（90° でも）。今は近道の領域を画面へ写した四角形と行の交点で区間を求め、評価は縁の帯だけ（式は <code>rotated</code>）。</li>
-<li><strong>斜めの姿勢は外接矩形の隅を触らない</strong>（M3e-2）: 命令の範囲は、画素の正方形が局所の範囲を写した四角形に触れる画素（軸平行の姿勢の外接矩形と同じ規則）。前は外接矩形の全画素でシェーダーを呼び、30° の箱では範囲の約半分（隅）が 0 を返す評価だった。199×116 の箱を 39° 回した塗りの評価は 28,050 → 1,396 画素（周 × 約 2.2px）。拡大した画像は貼った範囲の外へ半テクセルにじむので、斜めの姿勢でだけ余白に端の色の帯が出ていた（不具合。範囲が切るので直った）。</li>
-<li><strong>広がりだけの影は箱の内側を描かない</strong>（M3e-1 で直した）: 前はぼかしの無い外側の影を箱を広げた矩形の塗りで描き、箱の下 (w−2)(h−2) を重ね塗りしていた。背景が透明・半透明の箱では影が箱の内側に見えていた（仕様は枠線ボックスの外だけ）。今はぼかした影と同じく箱を穴として飛ばす。</li>
-<li><strong>縁のまっすぐな部分は 1 度だけ計算する</strong>（M9-11）: 上下の縁の行は値が横に変わらないので、中心の左右で 1 点ずつ評価して埋める。左右の縁は値が縦に変わらないので、16 行の帯に 1 度だけ評価して写す。グラデーションは、角の高さの行でも角の列だけを除いて 1 行をまとめて計算する（前は、角丸の箱か角丸の切り抜きの中では、その行の全体を 1 画素ずつ計算した）。画素の値は、1 画素ずつ計算したのとビットで同じ。</li>
+<li><strong>回転も内側は行ごとに埋める</strong>（BX-269 で直した）: 前は軸に平行でない姿勢で近道が効かず、外接矩形の全画素で距離を測っていた（90° でも）。今は近道の領域を画面へ写した四角形と行の交点で区間を求め、評価は縁の帯だけ（式は <code>rotated</code>）。</li>
+<li><strong>斜めの姿勢は外接矩形の隅を触らない</strong>（BX-270）: 命令の範囲は、画素の正方形が局所の範囲を写した四角形に触れる画素（軸平行の姿勢の外接矩形と同じ規則）。前は外接矩形の全画素でシェーダーを呼び、30° の箱では範囲の約半分（隅）が 0 を返す評価だった。199×116 の箱を 39° 回した塗りの評価は 28,050 → 1,396 画素（周 × 約 2.2px）。拡大した画像は貼った範囲の外へ半テクセルにじむので、斜めの姿勢でだけ余白に端の色の帯が出ていた（不具合。範囲が切るので直った）。</li>
+<li><strong>広がりだけの影は箱の内側を描かない</strong>（BX-269 で直した）: 前はぼかしの無い外側の影を箱を広げた矩形の塗りで描き、箱の下 (w−2)(h−2) を重ね塗りしていた。背景が透明・半透明の箱では影が箱の内側に見えていた（仕様は枠線ボックスの外だけ）。今はぼかした影と同じく箱を穴として飛ばす。</li>
+<li><strong>縁のまっすぐな部分は 1 度だけ計算する</strong>（BX-401）: 上下の縁の行は値が横に変わらないので、中心の左右で 1 点ずつ評価して埋める。左右の縁は値が縦に変わらないので、16 行の帯に 1 度だけ評価して写す。グラデーションは、角の高さの行でも角の列だけを除いて 1 行をまとめて計算する（前は、角丸の箱か角丸の切り抜きの中では、その行の全体を 1 画素ずつ計算した）。画素の値は、1 画素ずつ計算したのとビットで同じ。</li>
 <li><strong>ぼかしは面積 × σ</strong>: <code>filter: blur(σ)</code> の層は 3σ+1 広がり、計算は 2 回の通過で 1 画素あたり 2⌈3σ⌉+1 個の重み（σ ≥ 12 は箱ぼかし 3 回で σ に依らない）。<code>box-shadow</code> のぼかしは層を作らず、1.5s 広げた範囲を 1 回評価するだけで軽い。</li>
 <li><strong>層の効果は描いた範囲をもう一度触る</strong>: <code>clip-path</code>・<code>mix-blend-mode</code>・<code>mask-image</code> は中身を層に描き、効果で 1 回、親へ重ねるので 1 回、同じ範囲の画素を触る。</li>
 <li><strong>角丸の費用は半径だけで決まる</strong>: 四隅の d(r) 画素が評価に回るだけで、箱の大きさに依らない（r=15 で 136 画素）。</li>
@@ -423,7 +423,7 @@
 </ul>
 <h3>2.4 まだ式にしていないもの</h3>
 <ul>
-<li>式から見つけた残りの近道（形を輪の値にして枠線の命令をまとめる・層の効果の通過をまとめる・費用の見積もりを画素を変えない判断に使う）は計画書 §3.5b の M3e-3・M3e-5・M3e-6、下の式の範囲の広げ方は機能拡張の計画書の P8f-9（GA の後）</li>
+<li>式から見つけた残りの近道（形を輪の値にして枠線の命令をまとめる・層の効果の通過をまとめる・費用の見積もりを画素を変えない判断に使う）は計画書 §3.5b の BX-253・BX-252・BX-256、下の式の範囲の広げ方は機能の候補「要素ごとの描画の費用を見せる」（GA の後）</li>
 <li>px の矩形（段 1）を px の入力から求める式: レイアウトそのもの（<code>(BoxNode, ConstraintSpace) → LayoutFragment</code>）が式で、結果は既に px。機能ごとの「何個の矩形を作るか」（無名の箱・行の箱・断片の数）はまだ数えていない</li>
 <li>点線・破線の枠線（点の数が周の長さで決まる）、画像（拡大縮小の標本化）、<code>backdrop-filter</code>、σ ≥ 12 のぼかし</li>
 <li>回転以外の変形・3D・小数の位置・等倍でない表示（device px が CSS px の倍数でないとき）</li>
@@ -552,7 +552,7 @@
 <td>L9</td>
 <td>規則</td>
 <td>断片化（multicol。改ページは無い）</td>
-<td><code>Multicol</code>（列ごとの断片。M3c）</td>
+<td><code>Multicol</code>（列ごとの断片。BX-185）</td>
 <td>✅</td>
 <td>論証: 箱を途中で切って次の断片へ続ける。他の部品はどれも箱を割らない（1 つの箱に断片が複数）</td>
 </tr>
@@ -903,13 +903,13 @@
 </tr>
 <tr>
 <td><code>D5=D1*Y3</code></td>
-<td>箱の影 = 箱の塗り＋ぼかしのフィルタ（影は形を 2 次元でガウスぼかしした絵。M9-1 ③）</td>
+<td>箱の影 = 箱の塗り＋ぼかしのフィルタ（影は形を 2 次元でガウスぼかしした絵。BX-322 ③）</td>
 <td>割れる</td>
 <td>3</td>
 </tr>
 <tr>
 <td><code>D5round=D4*Y3</code></td>
-<td>角丸の箱の影 = 角丸の塗り＋ぼかしのフィルタ（角は 2 次元のガウス。楕円の角を含む。M9-1 ③）</td>
+<td>角丸の箱の影 = 角丸の塗り＋ぼかしのフィルタ（角は 2 次元のガウス。楕円の角を含む。BX-322 ③）</td>
 <td>割れる</td>
 <td>3</td>
 </tr>
@@ -1285,7 +1285,7 @@
 </table></div>
 <p>副の欄の <strong>輪</strong> は複数パスで決まる（自分の寸法と中身が往復する）こと。費用の段 A は既存の道に値を足すだけ、B は 1 つの段に閉じる、C は相互作用の種類そのものを増やし、<code>ConstraintSpace</code> の欄・<code>SceneLayer</code> の層・記憶の鍵（計画書 §2.3）に手が入る。</p>
 <h3>2.11 描画の語彙の点検（<code>ElementType</code>、9 種）</h3>
-<p>描画の命令の種類は全て §2.1 の画素の単位（塗り・字形）に割れる。部品の種類の命令は 0 種。フォーム部品とリンクは要素定義の部品の関数（<code>NativeControls</code>・<code>ControlPainter</code>）が <code>RECT</code> と箱に相対の図形（<code>ItemFigure</code>。角丸の塗りと線）・欄の並べ方を持つ <code>TEXT</code>（<code>TextBlock</code>）を出し、描画器は部品を知らない（M9-3C ②）。<code>&lt;progress&gt;</code> と <code>&lt;button&gt;</code> はUA スタイルの箱で画素まで一致する（検証の組は <code>RECT</code> の行）。</p>
+<p>描画の命令の種類は全て §2.1 の画素の単位（塗り・字形）に割れる。部品の種類の命令は 0 種。フォーム部品とリンクは要素定義の部品の関数（<code>NativeControls</code>・<code>ControlPainter</code>）が <code>RECT</code> と箱に相対の図形（<code>ItemFigure</code>。角丸の塗りと線）・欄の並べ方を持つ <code>TEXT</code>（<code>TextBlock</code>）を出し、描画器は部品を知らない（BX-323C ②）。<code>&lt;progress&gt;</code> と <code>&lt;button&gt;</code> はUA スタイルの箱で画素まで一致する（検証の組は <code>RECT</code> の行）。</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1752,7 +1752,7 @@
 <td>素</td>
 <td>LAYOUT</td>
 <td>✅</td>
-<td>幅の違う面を選ぶ（M8-6 ③。可変フォントの wdth 軸は使わない）</td>
+<td>幅の違う面を選ぶ（BX-308 ③。可変フォントの wdth 軸は使わない）</td>
 </tr>
 <tr>
 <td><code>font-variant-ligatures</code> <code>font-feature-settings</code> <code>font-language-override</code></td>
@@ -1762,7 +1762,7 @@
 <td>素</td>
 <td>LAYOUT</td>
 <td>✅</td>
-<td>OpenType の成形の機能と LangSys（M8-6 ③。要素の境をまたいだ成形はしない）</td>
+<td>OpenType の成形の機能と LangSys（BX-308 ③。要素の境をまたいだ成形はしない）</td>
 </tr>
 <tr>
 <td><code>line-height</code></td>
@@ -1802,7 +1802,7 @@
 <td>素</td>
 <td>LAYOUT</td>
 <td>✅</td>
-<td><code>&amp;shy;</code> の後ろで割り、行の末にハイフンを描く（M8-6 ②。<code>auto</code> は辞書を持たず <code>manual</code> と同じ）</td>
+<td><code>&amp;shy;</code> の後ろで割り、行の末にハイフンを描く（BX-308 ②。<code>auto</code> は辞書を持たず <code>manual</code> と同じ）</td>
 </tr>
 <tr>
 <td><code>text-indent</code> <code>text-align</code> <code>text-align-last</code> <code>text-justify</code></td>
@@ -1832,7 +1832,7 @@
 <td>素</td>
 <td>LAYOUT</td>
 <td>✅</td>
-<td>段落の書式文字にして IFC 全体の行レベルの Bidi が並べ替える（M8-6 ①。<code>InlineBidi</code>・<code>BidiLine</code>。分離は埋め込みで近似。<code>all</code> は書き換えない）</td>
+<td>段落の書式文字にして IFC 全体の行レベルの Bidi が並べ替える（BX-308 ①。<code>InlineBidi</code>・<code>BidiLine</code>。分離は埋め込みで近似。<code>all</code> は書き換えない）</td>
 </tr>
 </tbody>
 </table></div>
@@ -2935,7 +2935,7 @@
 </tbody>
 </table></div>
 <h3>3.3 未登録の標準プロパティ（204 件、仕様の群ごと）</h3>
-<p><code>PropertyRegistry</code> に無いもの（論理プロパティは M7-3a で登録した。<code>overflow-inline</code> などの残りの論理プロパティは写さないので ✖）。SVG の提示属性は SVG の描画器の中でだけ効く（部分）。種類・部品・段は、足すときに通る道の見込み。</p>
+<p><code>PropertyRegistry</code> に無いもの（論理プロパティは BX-318A で登録した。<code>overflow-inline</code> などの残りの論理プロパティは写さないので ✖）。SVG の提示属性は SVG の描画器の中でだけ効く（部分）。種類・部品・段は、足すときに通る道の見込み。</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -5725,21 +5725,21 @@
 <td>✅</td>
 <td>C1 C4（C4 C1）</td>
 <td>積</td>
-<td><code>:scope</code> の詳細度・根からの近さ（M7-3b）</td>
+<td><code>:scope</code> の詳細度・根からの近さ（BX-318B）</td>
 </tr>
 <tr>
 <td><code>@starting-style</code></td>
 <td>✅</td>
 <td>C1 M1 E1（M1 C2）</td>
 <td>積</td>
-<td>出現したときの遷移の始点（前のスタイルの無い要素だけ解き直す。M7-3b）</td>
+<td>出現したときの遷移の始点（前のスタイルの無い要素だけ解き直す。BX-318B）</td>
 </tr>
 <tr>
 <td><code>@supports</code></td>
 <td>✅</td>
 <td>C3</td>
 <td>素</td>
-<td>宣言は解析と同じ判定（値の文法・数式の型。M7-2a）</td>
+<td>宣言は解析と同じ判定（値の文法・数式の型。BX-317A）</td>
 </tr>
 <tr>
 <td><code>@view-transition</code></td>
@@ -6758,7 +6758,7 @@
 <td>部分</td>
 <td>A1 T2 T3 G1（G1 L2 T3）</td>
 <td>合成</td>
-<td>上書き・埋め込みは行レベルの Bidi（M8-6 ①）で並ぶ。隔離は埋め込みで近似（<code>java.text.Bidi</code> が分離を持たない）</td>
+<td>上書き・埋め込みは行レベルの Bidi（BX-308 ①）で並ぶ。隔離は埋め込みで近似（<code>java.text.Bidi</code> が分離を持たない）</td>
 </tr>
 <tr>
 <td>未分類</td>
@@ -7707,16 +7707,16 @@
 （<code>?auto=1</code> で自動実行し、結果は <code>&lt;pre id=&quot;efl_result&quot;&gt;</code> にも入る）:</p>
 <pre><code class="language-bash">chrome --headless --disable-gpu --hide-scrollbars --virtual-time-budget=8000   --dump-dom &quot;file:///&lt;gameDir&gt;/enderframe_devkit/fidelity-dump.html?auto=1&quot;
 </code></pre>
-<p>現在の期待値は Chromium の実測（Edge 155 ヘッドレス。F1 時点で Chrome と Edge が同値であることを確認済み）。
-W6 で ua.css を HTML 標準の既定値に置き換えたときに全ケースを採り直した（<code>body</code> の margin 8px で 112 ケースが動いた）。</p>
+<p>現在の期待値は Chromium の実測（Edge 155 ヘッドレス。BX-001 時点で Chrome と Edge が同値であることを確認済み）。
+BX-011 で ua.css を HTML 標準の既定値に置き換えたときに全ケースを採り直した（<code>body</code> の margin 8px で 112 ケースが動いた）。</p>
 <p>コーパスを書くときの約束:</p>
 <ul>
 <li><strong>字幅に依存させない。</strong> 寸法は明示し、インラインブロックを並べる行は <code>font-size: 0</code> にして
 字幅と strut を消す（<code>font-size: 0</code> の行で strut の高さを測るケースだけは例外）。</li>
 <li><strong>ケースは <code>body</code> の中身として書く。</strong> ブラウザ側は <code>&lt;html&gt;&lt;head&gt;&lt;style&gt;ua.css&lt;/style&gt;&lt;/head&gt;&lt;body&gt;</code> で包み、
-エンジン側はパーサが html / head / body を暗黙に補う（W7。W6 では <code>FidelityDumper</code> が包んでいた）ので、
+エンジン側はパーサが html / head / body を暗黙に補う（BX-012。BX-011 では <code>FidelityDumper</code> が包んでいた）ので、
 両側とも ua.css の <code>body { margin: 8px }</code> が効く。ua.css はブラウザ側では作者スタイルとして当たるが、
-W6 以降は HTML 標準の既定値と同じなので、ブラウザ自身の UA と食い違わない。</li>
+BX-011 以降は HTML 標準の既定値と同じなので、ブラウザ自身の UA と食い違わない。</li>
 <li><strong>表の行に id を付けない。</strong> Chromium は <code>table-row</code> をヒットテストしないので、行の <code>z</code> が
 常に -1 になる（行の幾何はセルから分かる）。</li>
 <li><strong>インラインボックスには縦の padding か border を付ける。</strong> <code>font-size: 0</code> の行では内容領域の高さが 0 で、断片が
@@ -7726,7 +7726,7 @@ W6 以降は HTML 標準の既定値と同じなので、ブラウザ自身の U
 行の間に余白を入れる。中心が行ボックスの境目にちょうど乗るケースも避ける。</li>
 </ul>
 <h3>測れていること / 測れていないもの</h3>
-<p>F2 で<strong>フォント指標に依存しないテキストの幾何</strong>が入った。
+<p>BX-002 で<strong>フォント指標に依存しないテキストの幾何</strong>が入った。
 行送り（<code>line-height</code> が長さ指定のとき）・強制改行の行数・<code>white-space: pre</code> の
 行分割は、グリフの送り幅に左右されないのでブラウザと直接突き合わせられる。
 コーパスはいまも字幅に依存しない書き方を守る（下の「コーパスを書くときの約束」）。</p>
@@ -7806,7 +7806,7 @@ W6 以降は HTML 標準の既定値と同じなので、ブラウザ自身の U
 </tr>
 </tbody>
 </table></div>
-<p>矩形のコーパスの外で、<strong>HTML のツリー構築</strong>もブラウザと突き合わせている（W7）。
+<p>矩形のコーパスの外で、<strong>HTML のツリー構築</strong>もブラウザと突き合わせている（BX-012）。
 <code>HtmlTreeConstructionTest</code> の各ケースは、入力を Edge 155 の <code>DOMParser</code>（文書）と innerHTML（断片。文脈は
 <code>body</code> / <code>tbody</code> / <code>tr</code> / <code>template</code>）に通して書き出した木を期待値にしている（暗黙の html / head / body・
 暗黙終了・暗黙の <code>tbody</code> / <code>tr</code> / <code>colgroup</code>・表の前に出される要素と文字・文字参照）。
@@ -7831,24 +7831,24 @@ TTF / OTF 以外の <code>@font-face</code> で登録した書体）だけの話
 descent 2px（行高 9px）。これを <strong>1em = 9px</strong> と見なしている
 （<code>BitmapFontFace.DEFAULT_UNITS_PER_EM</code>）。<code>font-size: 16px</code> でキャップハイト 12.4px /
 x ハイト 8.9px になり、ブラウザの一般的な UI フォント（16px でそれぞれ約
-11.5px / 8.3px）とほぼ重なる。F2 以前は 1em = 12px 相当（測定の <code>16/12</code> と
+11.5px / 8.3px）とほぼ重なる。BX-002 以前は 1em = 12px 相当（測定の <code>16/12</code> と
 描画の <code>/12</code>）で、同じ <code>font-size</code> でもブラウザより 3 割小さく出ていた。
 グリフの形が違うので文字幅そのものは一致しない。</li>
 <li><strong><code>line-height: normal</code>。</strong> ブラウザは書体の指標から決める（UI フォントで 1.15 前後）。
 Minecraft のフォントは行間を持たないため、UA 水準の行間 0.15em を
 <code>BitmapFontFace.DEFAULT_LINE_GAP_RATIO</code> として与え、<code>normal</code> = 1.15 にしている。
-F2 以前は 1.375 の固定値だった。</li>
+BX-002 以前は 1.375 の固定値だった。</li>
 </ul>
 <h3>既知の差異（19 件）</h3>
-<p>ほとんどは R0 で測定を拡張し、計算値の列（<code>display</code> / <code>position</code> / <code>box-sizing</code> / <code>overflow</code> と、
+<p>ほとんどは BX-015 で測定を拡張し、計算値の列（<code>display</code> / <code>position</code> / <code>box-sizing</code> / <code>overflow</code> と、
 ケースが宣言した <code>opacity</code> / <code>transform</code> / <code>color</code> など）と
 スクロール量（<code>scrollWidth</code> / <code>scrollHeight</code> / <code>clientWidth</code> / <code>clientHeight</code>）を
 ブラウザ実測と突き合わせるようにしたことで、新たに観測された差異。
 計算値はいずれも完全一致しており（<code>computed-values</code> が <code>opacity</code> / <code>transform</code> / <code>color</code> を固定する）、
 差はスクロールバーの有無によるクライアント幅とリストマーカーの行高に由来する。
-相殺されたマージンの scrollHeight への算入は R5（Phase 2）で一致させた（<code>margin-collapse-bottom</code>）。
-<code>pseudo-lang-dir-defined#e.x</code> だけは R4 で足したケースで見えた差（<code>direction</code> が未対応）だったが、Phase 4（2026-10-26）で <code>direction</code> に対応して解消した。</p>
-<h4>R5（CSSOM / CSSOM View・スクロール）</h4>
+相殺されたマージンの scrollHeight への算入は BX-020（Phase 2）で一致させた（<code>margin-collapse-bottom</code>）。
+<code>pseudo-lang-dir-defined#e.x</code> だけは BX-019 で足したケースで見えた差（<code>direction</code> が未対応）だったが、Phase 4（2026-10-26）で <code>direction</code> に対応して解消した。</p>
+<h4>BX-020（CSSOM / CSSOM View・スクロール）</h4>
 <ul>
 <li><code>flex-column-overflow#scroller.scrollWidth</code>: ブラウザ 85 / エンジン 100（スクロールバー表示による clientWidth/scrollWidth の縮小）</li>
 <li><code>flex-column-overflow#scroller.clientWidth</code>: ブラウザ 85 / エンジン 100（スクロールバー表示による clientWidth の縮小）</li>
@@ -7861,7 +7861,7 @@ F2 以前は 1.375 の固定値だった。</li>
 <li><code>overflow-size#content.scrollWidth</code>: ブラウザ 85 / エンジン 100（スクロールバーの内側での子の % 幅縮小）</li>
 <li><code>overflow-size#content.clientWidth</code>: ブラウザ 85 / エンジン 100（スクロールバーの内側での子の % 幅縮小）</li>
 </ul>
-<h4>R4（セレクタ・リストマーカー）</h4>
+<h4>BX-019（セレクタ・リストマーカー）</h4>
 <ul>
 <li><code>list-basic#list.scrollHeight</code>: ブラウザ 44 / エンジン 40（::marker の配置と行高によるリストの scrollHeight の差）</li>
 <li><code>list-basic#a.scrollHeight</code>: ブラウザ 24 / エンジン 20（::marker の配置と行高による項目の scrollHeight の差）</li>
@@ -7872,7 +7872,7 @@ F2 以前は 1.375 の固定値だった。</li>
 <li><code>list-nested#b.scrollHeight</code>: ブラウザ 24 / エンジン 20（::marker の配置と行高による項目の scrollHeight の差）</li>
 <li><code>list-ordered#a.scrollHeight</code>: ブラウザ 24 / エンジン 20（::marker の配置と行高による項目の scrollHeight の差）</li>
 </ul>
-<h4>R7（テキストと国際化）</h4>
+<h4>BX-022（テキストと国際化）</h4>
 <ul>
 <li><code>forced-line-breaks#box.scrollHeight</code>: ブラウザ 62 / エンジン 60（強制改行の末尾行送り・ベースラインの 2px の差。原因は、行の高さ 20px より高い書体の内容領域（Noto Sans JP の ascent + descent = 24px）の下端がスクロール範囲に入ること。エンジンは Phase 4 で内容領域を算入するようにしたが、このコーパスの測定は書体を持たない <code>FontResolver.FALLBACK</code> なので 60 のまま。システムの書体では <code>DirectionLayoutTest</code> が固定している）</li>
 </ul>

@@ -24,7 +24,7 @@
 <h1>Bulix と EnderFrameLib のアーキテクチャ設計書</h1>
 <p class="intro">モジュールの依存関係、サーバーとクライアントの役割、描画までの流れを確認できます。</p>
 <p>エンジン Bulix（<code>:core</code> 系。パッケージ <code>io.github.bulixengine</code>）は、ブラウザ標準（HTML / CSS / UI Events / WHATWG DOM）に沿ったレイアウト・描画パイプラインを純 Java で実装した<strong>独立の UI レンダリングエンジン</strong>（<code>:core</code> 系の 5 つのモジュール）と、その上に載る<strong>任意の Minecraft 1.21.1（NeoForge）統合 Mod</strong> で構成されています。</p>
-<p>本書は、Engine v3 の再設計（計画書の Phase M0〜M6。2026-12-06 の時点で配布の段 M6 の途中）を経た<strong>現在の</strong>システムの全体像、
+<p>本書は、Engine v3 の再設計（計画書の 段 BX-160〜BX-165・BX-169。2026-12-06 の時点で配布の段 BX-169 の途中）を経た<strong>現在の</strong>システムの全体像、
 モジュールとパッケージの構成、責務分担、設計原則、および機械的に守っている管理指標を記述します。型と経路の細かな今の形は
 計画書の §2.4 が正で、本書はモジュールとパッケージの粒度にとどめます。</p>
 <ul>
@@ -35,7 +35,7 @@
 </ul>
 <hr />
 <h2 id="section-1">1. 層と依存の向き</h2>
-<p>エンジンの Gradle のモジュールは 5 つで、ルートはプラグインを持たない素の Gradle。MOD（EnderFrameLib）は別のビルドで、公開したエンジンの成果物を版で引く（M6f-7H-5）。パッケージ名はモジュールをまたいでも同じ。依存は MOD → エンジンの公開 API の一方向。</p>
+<p>エンジンの Gradle のモジュールは 5 つで、ルートはプラグインを持たない素の Gradle。MOD（EnderFrameLib）は別のビルドで、公開したエンジンの成果物を版で引く（BX-367E）。パッケージ名はモジュールをまたいでも同じ。依存は MOD → エンジンの公開 API の一方向。</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -68,7 +68,7 @@
 <tr>
 <td style="text-align:left"><code>:core-desktop</code></td>
 <td style="text-align:center">25</td>
-<td style="text-align:left">OS を FFM で呼ぶデスクトップのモジュール: Win32 の窓の系（GL は WGL と <code>gl.xml</code> から生成した FFM 版の <code>GlApi</code>、<code>--render vulkan</code> で Vulkan）・Wayland の窓の系（作っている途中。<code>wl_shm</code> の CPU・EGL の GL・<code>VK_KHR_wayland_surface</code> の Vulkan で描き、枠を描かないコンポジタではエンジンが描く題の棒を窓の面の上の帯に載せる。描く拍は <code>wl_surface.frame</code>。M6j）と、動画と音の OS のデコーダ（Media Foundation・GStreamer）。LWJGL・JNA・同梱のネイティブを持たない</td>
+<td style="text-align:left">OS を FFM で呼ぶデスクトップのモジュール: Win32 の窓の系（GL は WGL と <code>gl.xml</code> から生成した FFM 版の <code>GlApi</code>、<code>--render vulkan</code> で Vulkan）・Wayland の窓の系（作っている途中。<code>wl_shm</code> の CPU・EGL の GL・<code>VK_KHR_wayland_surface</code> の Vulkan で描き、枠を描かないコンポジタではエンジンが描く題の棒を窓の面の上の帯に載せる。描く拍は <code>wl_surface.frame</code>。BX-258）と、動画と音の OS のデコーダ（Media Foundation・GStreamer）。LWJGL・JNA・同梱のネイティブを持たない</td>
 </tr>
 <tr>
 <td style="text-align:left">MOD（EnderFrameLib。別のビルド）</td>
@@ -79,7 +79,7 @@
 </table></div>
 <p><code>:core</code> は他のモジュールを <code>ServiceLoader</code> で見つける（無ければソフトウェア描画だけが動く。<code>:core:verifyCoreDependencyGraph</code> と
 <code>:core:runCoreOnlySmoke</code> が検査する）。構造の番人は持ち場で分かれ、<code>:core</code> 系は <code>ArchitectureHealthTest</code>と持ち場ごとの <code>*GuardTest</code>（<a href="#section-7">§7</a>）・<code>StructurePlanRatchetTest</code>・<code>CoreApiBoundaryTest</code>、
-MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<code>ApiBoundaryTest</code> が自分のソースだけを見る。互いのファイルは道で読まない（計画書 M6a-2）。
+MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<code>ApiBoundaryTest</code> が自分のソースだけを見る。互いのファイルは道で読まない（計画書 BX-339）。
 <code>:core</code> を単体で使う方法は <a href="../core/README.md">core/README.md</a> と <a href="standalone-viewer.html">docs/standalone-viewer.html</a>。下の図と表は
 <code>:core</code> と <code>:mod</code> のパッケージの層。</p>
 <pre><code> client/   server/            （Minecraft / NeoForge に依存する実行系）
@@ -196,7 +196,7 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 クライアント所有の部分木へのサーバー変異は適用しない。</li>
 <li>イベントのサーバー転送は宣言で行う（MOD の <code>dom.ForwardDeclarations</code>：<code>data-forward</code> / <code>data-forward-action</code>、
 <code>onclick=&quot;server:…&quot;</code> はその糖衣）。インラインの動作名・転送・押下は MOD の <code>dom.DocumentActions</code> が公開の DOM の
-イベントを文書で受けて行う（エンジンは <code>on*</code> の属性を特別に扱わない。M6f-7D）。サーバーは送出した DOM が宣言したアクション名だけを受け付ける（<code>WebSession.declaresAction</code>）。</li>
+イベントを文書で受けて行う（エンジンは <code>on*</code> の属性を特別に扱わない。BX-365D）。サーバーは送出した DOM が宣言したアクション名だけを受け付ける（<code>WebSession.declaresAction</code>）。</li>
 </ul>
 <hr />
 <h2 id="section-3">3. コア（<code>core/</code>）</h2>
@@ -231,24 +231,24 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 文字列は <code>HtmlNode.key()</code>（明示 id、無ければ番号の空間 <code>NodeIds</code> の番号から導く <code>~N</code>、テキストは <code>~tN</code>）。<code>getNodeById</code> が両方を解決する。
 読み込み後の番号は文書順（行きがけ順）で固定され（静的領域）、シリアライズで番号ごとクライアントへ運ぶので鍵が揃う。
 読み込み後に増えた節の番号は動的領域で、外れると再利用される。</li>
-<li><strong>木の形の正本は子の並び（<code>children</code>）と <code>parent</code> だけ</strong>（M5-1）。子の並び（<code>ChildList</code>）は変更のたびに各子の位置
+<li><strong>木の形の正本は子の並び（<code>children</code>）と <code>parent</code> だけ</strong>（BX-198）。子の並び（<code>ChildList</code>）は変更のたびに各子の位置
 （<code>indexInParent()</code>）を保ち、前後の兄弟・挿入位置を O(1) で引ける。番号の空間 <code>NodeIds</code> は番号と世代だけを持ち、木の形を写さない
 （以前の <code>DocumentArena</code> はオフヒープの列に木の形・タグ・Bloom を写して二重に同期していた）。描画が作る仮想の節（疑似要素・
 匿名ボックス・マーカー）は親の <code>children</code> に載らないので番号を持たない。整合は <code>NodeIdentityTest</code>・<code>ChildListIndexTest</code> が守る。</li>
 <li><strong>セレクタの足切り（<code>SelectorIndex</code>）</strong>: 節ごとの class のハッシュ・タグ / id / class の Bloom・子孫の Bloom（<code>:has()</code> 用の上位集合）。
-名前は辞書に振らず、名前のハッシュから決める（M5-6。以前はプロセス共有の <code>AtomTable</code> の番号で、連番の名前で上限に当たった）。
+名前は辞書に振らず、名前のハッシュから決める（BX-238。以前はプロセス共有の <code>AtomTable</code> の番号で、連番の名前で上限に当たった）。
 属性の変化と子の並びへの追加でその場で保つので、番号の有無に依らず切り離された木・仮想の節でも効く。作り直した木との照合の
 一致は <code>SelectorIndexOracleTest</code> が守る。</li>
 <li><strong><code>HtmlNode</code> の分け方</strong>: 節の欄と DOM の API の入口だけを持ち、番号と鍵（<code>NodeNumbering</code>）・木の変更と文書順と複製（<code>TreeOps</code>）・
 属性の書き込みと便利な操作（<code>NodeAttributes</code>）・文字の内容（<code>NodeText</code>）・イベント（<code>NodeEvents</code>）へ委ねる。
 子の並びから外す子が既に別の親へ結ばれていれば（パーサの adoption agency は新しい親へ足してから古い並びを空にする）、
 並びから抜くだけで、位置・id 索引・番号は新しい親の側のものとして残す。</li>
-<li><strong>DOM の側の分け方（M5-2）</strong>: <code>HtmlElement</code> は Element の API の入口で、<code>classList</code> は <code>HtmlDOMTokenList</code>、<code>style</code> は
+<li><strong>DOM の側の分け方（BX-199）</strong>: <code>HtmlElement</code> は Element の API の入口で、<code>classList</code> は <code>HtmlDOMTokenList</code>、<code>style</code> は
 <code>HtmlCSSStyleDeclaration</code>、dialog / popover は <code>TopLayerOps</code>。パーサ（<code>core/dom/parser</code>）は公開の入口 <code>HtmlParser</code>、
 1 回の解析の状態と挿入モード <code>TreeBuilder</code>、書式要素の一覧と adoption agency <code>ActiveFormatting</code>、表の挿入モード
 <code>TableModes</code>、字句の判定と文字の整え方 <code>ParserText</code>、要素名の集合 <code>TagSets</code>。状態の値の束縛は、節が持つ <code>NodeBinding</code>（書かれた <code>{{…}}</code>
 と束縛の属性・最後に写した値・一覧の行）、それを読み解いた <code>BindingPlan</code>、値を写す <code>ReactiveDomBinder</code>。値はスクリプトと同じ口で書き、
-後から足した・動かした節にも写す（M6a-10）。対話状態は <code>InteractionState</code>
+後から足した・動かした節にも写す（BX-382）。対話状態は <code>InteractionState</code>
 （節ごとの表・hover / active / focus の鎖・Top Layer）・<code>StateFlags</code>（節ごとの状態）・<code>StyleInvalidation</code>（再スタイルの印と
 無効化）。</li>
 <li><strong><code>getElementById</code></strong> は id 索引だけで引く（線形探索のフォールバックは無い）。索引に載るのは明示 id だけ。</li>
@@ -258,13 +258,13 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 <li>値は <code>CssSyntax</code> のコンポーネント値として読み、正規表現で再パースしない。</li>
 <li>カスケードは CSS Cascade 5 の順（重要度 → オリジン → レイヤー → 詳細度 → 出現順）。<code>@layer</code>・CSS ネスト・<code>@container</code>・
 <code>@property</code>・<code>:has()</code> を含む。対応範囲の一覧は README の &quot;Supported CSS&quot;。</li>
-<li>論理プロパティ（CSS Logical 1）は登録表の末尾の本物のプロパティ（M7-3a）。カスケードは論理の宣言を宣言の順のまま作業表
+<li>論理プロパティ（CSS Logical 1）は登録表の末尾の本物のプロパティ（BX-318A）。カスケードは論理の宣言を宣言の順のまま作業表
 （<code>StyleTable</code> の小さな別配列。物理の宣言との前後を覚える）に重ね、算出の前（<code>StyleFinalizer</code>）に要素の確定した
 <code>writing-mode</code>・<code>direction</code> で物理へ写す（<code>LogicalProperties</code>）。算出値は持たず、<code>getComputedStyle</code> は要素の向きで物理の名前へ
 読み替える。</li>
 <li><code>@scope</code> の規則は根のセレクタを持ち、カスケードは詳細度の後・出現順の前に主語から根までの近さで比べる（<code>ScopeProximity</code> が照合の後に
 当たった規則だけを並べ直す）。<code>@starting-style</code> の規則は普段の照合から外し、前のスタイルの無い要素の遷移の始まりを解くときだけ掛ける
-（<code>StyleSource</code>）。描画の側が補間するチャネル（不透明度・変形・文字色・背景色）は宣言の表の <code>.channel</code> の 1 つの表で決まる（M7-3b）。</li>
+（<code>StyleSource</code>）。描画の側が補間するチャネル（不透明度・変形・文字色・背景色）は宣言の表の <code>.channel</code> の 1 つの表で決まる（BX-318B）。</li>
 <li>規則は右端の複合セレクタの id / class / tag で振り分けて照合する（<code>StyleSheet</code>）。</li>
 <li><code>SelectorMatcher</code> は子の並びと節の足切りの欄（<code>SelectorIndex</code>）を使う: 前の兄弟（<code>+</code> / <code>~</code>）は子の並びの位置
 （<code>indexInParent()</code>）から O(1) で戻り、複合セレクタの tag/id/class は節の <code>selfBloom</code> との AND 1 回で棄却、<code>:has()</code> は
@@ -272,7 +272,7 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 <li>セレクタから作る無効化セット（<code>InvalidationSets</code>）は <code>StyleSheet.invalidationSets()</code> で組み、<code>InteractionState</code> に接続して、
 状態・属性・子の増減で汚れた要素と関係する要素だけを再スタイルの対象にする。範囲は規則の主語が必ず持つ特徴
 （<code>InvalidationTarget</code>: id・class・属性・タグの 1 つ）で絞った不変の値（<code>InvalidationScope</code>）で、子孫は的に合う要素だけ
-（子孫の Bloom で部分木ごと飛ばす）、兄弟は <code>+</code> の段の数まで（<code>~</code> は後続の全てのうち的に合うもの）を台帳に載せる（M7-4b）。</li>
+（子孫の Bloom で部分木ごと飛ばす）、兄弟は <code>+</code> の段の数まで（<code>~</code> は後続の全てのうち的に合うもの）を台帳に載せる（BX-312B）。</li>
 </ul>
 <h3>テキスト</h3>
 <ul>
@@ -284,7 +284,7 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 利用者のキャッシュのフォルダの目録（<code>FontCatalog</code>。Windows は <code>%LOCALAPPDATA%\Bulix</code>、macOS は <code>~/Library/Caches/Bulix</code>、
 それ以外は <code>$XDG_CACHE_HOME/bulix</code>）に書き、次の起動ではフォルダの更新時刻が記録と同じなら目録だけを読む（約 25 ms）。
 目録は走査の結果をそのまま写すので、解決の結果は目録の有無で変わらない（<code>FontCatalogTest</code>）。</li>
-<li><strong>縦書きは論理の座標で組む（M8-2）。</strong> レイアウトの断片は組んだ流れの書字方向の論理の軸（x は行の左から、y はブロックの始めから、
+<li><strong>縦書きは論理の座標で組む（BX-307）。</strong> レイアウトの断片は組んだ流れの書字方向の論理の軸（x は行の左から、y はブロックの始めから、
 幅はインラインの寸法）で持ち、箱のスタイルは物理のまま <code>LogicalBox</code> が論理の辺・寸法で読む（今の書字方向は <code>LayoutSession</code> が持ち、
 制約 <code>ConstraintSpace#writingMode</code> にも刻む）。書字方向が置かれた流れと違う箱（書字方向の根。疑似要素も含む）は <code>OrthogonalFlow</code> が親の
 制約から自分の制約を作って自分の書字方向で組み、親の軸の外の断片で包む。描画への出口 <code>SceneEmitter</code> が <code>WritingModeConverter</code> で
@@ -292,8 +292,8 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 縦に並べ、ベースラインは <code>VORG</code>。測るときも同じ規則で縦の送りを使う）。回転して包む箱・軸を入れ替えたスタイルは無い。
 縦書きで字を正立させ得る行の主なベースラインは中央で、行に揃える位置（em の箱の真ん中）と字を描くベースライン（アルファベット）を
 分けて持つ。ベースラインの規則は <code>Baselines</code> の 1 か所で、断片は組（最初・最後・種類。持たなければ揃える側が文脈の縁から合成する）を
-持ち、行の片は文字の並びの上端・高さ・字を描くベースライン・字の下を記録して、描画とはみ出しの計算はそれを読むだけ（M8-6 ④）。書字方向の違うサブグリッドは親の軸を自分の書字方向の同じ物理の向きの軸として共有し
-（<code>GridSubgrid#map</code>）、アンカー位置指定は包含ブロックの論理の枠で計算する（物理の名前の入力は <code>AnchorLogical</code> が写す。M8-2b）。</li>
+持ち、行の片は文字の並びの上端・高さ・字を描くベースライン・字の下を記録して、描画とはみ出しの計算はそれを読むだけ（BX-308 ④）。書字方向の違うサブグリッドは親の軸を自分の書字方向の同じ物理の向きの軸として共有し
+（<code>GridSubgrid#map</code>）、アンカー位置指定は包含ブロックの論理の枠で計算する（物理の名前の入力は <code>AnchorLogical</code> が写す。BX-307B）。</li>
 </ul>
 <hr />
 <h2 id="section-4">4. クライアント（<code>client/</code>）</h2>
@@ -322,38 +322,38 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 翻訳を差し込まないビューでは、<code>{{i18n:…}}</code> と <code>data-i18n</code> は訳さず、書かれたまま残る。
 MOD に固有の宣言（<code>data-channel</code> のある <code>data-bind</code>・仮想リストの <code>data-list</code>・HUD と追跡表示の <code>data-hud</code> / <code>data-tracker</code>・テンプレート変数
 <code>{{@…}}</code>）は、MOD の <code>dom</code> パッケージ（<code>Declarations</code>・<code>VirtualList</code>・<code>HudTemplate</code>・<code>TemplateVariables</code>）が公開の DOM で解き、セッションの
-<code>SessionBindings</code> が文書を結んだときと <code>MutationObserver</code> で足された節を読む。値は <code>ClientPubSubManager</code> と <code>ClientLocalEnvProvider</code> が出す（M6f-7D）。</p>
+<code>SessionBindings</code> が文書を結んだときと <code>MutationObserver</code> で足された節を読む。値は <code>ClientPubSubManager</code> と <code>ClientLocalEnvProvider</code> が出す（BX-365D）。</p>
 <h3>描画（<code>client/renderer</code>）</h3>
 <p>MOD の面（GUI・コンテナ・HUD・ビルボード・ブロック・ホログラム・アイテム・地図）は、<code>SurfaceRenderer</code> を入口に
-<code>MinecraftHostSurface</code> だけが描く（M3a で旧レンダラ <code>DisplayItemDrawer</code>・<code>WebSdfShader</code>・<code>LayerCompositor</code> ほかを撤去した）。
-1 フレームは「論理の側を 1 回 → 描画」（M4-6b）: 描画が始まる前（<code>RenderFrameEvent.Pre</code>）に <code>ClientWebManager#beginFrame</code> がテンプレート変数を使う
+<code>MinecraftHostSurface</code> だけが描く（BX-172 で旧レンダラ <code>DisplayItemDrawer</code>・<code>WebSdfShader</code>・<code>LayerCompositor</code> ほかを撤去した）。
+1 フレームは「論理の側を 1 回 → 描画」（BX-249B）: 描画が始まる前（<code>RenderFrameEvent.Pre</code>）に <code>ClientWebManager#beginFrame</code> がテンプレート変数を使う
 セッションの変数を更新して描画キューを消化し（HUD のデータと大きさは <code>WebHudRenderer#onFrameStart</code> がその前に写す）、画面は描く前に自分の論理
 （状態の DOM への写し・同期の確認・ホバー）を済ませる。描画のコード（<code>client/renderer</code>）はビューの不変のフレームの値を読むだけで、セッションの
 論理を走らせない（MOD の <code>ArchitectureTest#testDrawSideReadsOnlyCommittedFrames</code>）。
 <code>SceneEmitter</code>（<code>:core</code>）が作った不変の <code>DisplayScene</code> を走査器 <code>SceneWalker</code> が描く順にたどって得た項目を、Minecraft の GL コンテキストとテクスチャを共有する見えないコンテキストの
 <code>GpuRenderBackend</code>（コアの GPU 描画。スタンドアロンと同じコード。ホストの GL のコンテキストと共有する面は <code>LwjglGl.sharedWith</code>）で面のテクスチャへ描き、1 枚の板として貼る。
 角丸・グラデーション・影・フィルター・クリップ・文字はすべてコアが描く。</p>
-<p>Minecraft だけが描ける中身は、エンジンの公開の拡張の口で渡す（M6f-7F）: <code>&lt;mc-scene&gt;</code>・<code>&lt;mc-entity&gt;</code> は要素の描き手（<code>ElementRenderer</code>）、
+<p>Minecraft だけが描ける中身は、エンジンの公開の拡張の口で渡す（BX-365F）: <code>&lt;mc-scene&gt;</code>・<code>&lt;mc-entity&gt;</code> は要素の描き手（<code>ElementRenderer</code>）、
 <code>item:</code>・<code>player:</code> の画像は画像の口（<code>ImageSource</code>）、Minecraft の書体の文字は書体の口（<code>HostFont</code>。<code>McHostFont</code>）。描き手はビューが描く途中に呼ばれ、
 <code>McDrawing</code> が Minecraft の GL の文脈へ切り替えて項目ごとのテクスチャ（FBO）へ描き、描き終わりの同期（<code>GLsync</code>）を添えて返す（エンジンが待つ）。
 コアは背景・枠線・クリップ・不透明度・重なりの順を自分で描き、その中身の矩形にテクスチャを貼るので、後から重ねる形と違ってポップアップがアイテムを
 正しく隠す。資源パック・<code>http(s)</code> の画像と SVG は、ビューごとの画像の口（<code>McImages</code>。<code>View.Builder#images</code>）がファイルの中身（<code>EncodedImage</code>。
 復号と SVG のラスタライズはエンジン）か復号した画素（<code>SurfaceImage</code>）で答え、遠くの画像が届いたら待っていたビューだけに <code>invalidate().images()</code> で知らせる。
 流体・効果のアイコンは <code>fluid:</code>・<code>effect:</code> の画像のスキーム（<code>McContent</code>。流体の敷き詰めは CSS の <code>background-repeat</code>）。動画・キャンバスの画素は
-<code>MinecraftMediaBridge</code>（M6f-7G-2・3 で公開の口へ移す）が渡す（M6f-7G-1）。
-セッションの論理（DOM・タイマー・入力の振り分け・組み立て）は、セッションごとの直列の仕事の列 <code>LogicLoop</code> を共有のワーカー（<code>ClientLogicThreads</code>。<code>enderframe-logic-N</code> 2 本）で動かし、論理の側の 1 フレーム（<code>SessionContext#tick</code>）が確定した <code>SessionFrame</code> だけを Minecraft の描画スレッドが描く。サーバーから届く変更・入力・テンプレート変数は論理のスレッドへ仕事として入れ、すぐ答えが要る問い（クリックの当たり・キーを使ったか）は確定したフレームから答える。論理の側から Minecraft に触る仕事（パケット・音・画面・クリップボード・利用者の受け皿）は <code>ClientLogicThreads#toGame</code>・<code>#fromGame</code> で Minecraft のスレッドへ戻し、Minecraft の書体の測りは Minecraft のスレッドで写した送り幅の表（<code>McGlyphAdvances</code>）を足す（M3f-9b）。
-編集中の欄のキャレットは論理の側の <code>SessionOverlay</code> が確定のときに、スタンドアロンと同じ計算（<code>TextFieldOverlay</code>）で組み、確定したフレーム（<code>SessionFrame#overlay</code>）に添える。MOD のゴーストの品物（要素の <code>data-ghost-item</code>）も同じ重ね描きの下の段に描く（<code>GhostItems</code> が MutationObserver で要素を覚える。M9-3B ② でエンジンの箱の描画から移した）。
+<code>MinecraftMediaBridge</code>（BX-366B・BX-361 で公開の口へ移す）が渡す（BX-366A）。
+セッションの論理（DOM・タイマー・入力の振り分け・組み立て）は、セッションごとの直列の仕事の列 <code>LogicLoop</code> を共有のワーカー（<code>ClientLogicThreads</code>。<code>enderframe-logic-N</code> 2 本）で動かし、論理の側の 1 フレーム（<code>SessionContext#tick</code>）が確定した <code>SessionFrame</code> だけを Minecraft の描画スレッドが描く。サーバーから届く変更・入力・テンプレート変数は論理のスレッドへ仕事として入れ、すぐ答えが要る問い（クリックの当たり・キーを使ったか）は確定したフレームから答える。論理の側から Minecraft に触る仕事（パケット・音・画面・クリップボード・利用者の受け皿）は <code>ClientLogicThreads#toGame</code>・<code>#fromGame</code> で Minecraft のスレッドへ戻し、Minecraft の書体の測りは Minecraft のスレッドで写した送り幅の表（<code>McGlyphAdvances</code>）を足す（BX-274B）。
+編集中の欄のキャレットは論理の側の <code>SessionOverlay</code> が確定のときに、スタンドアロンと同じ計算（<code>TextFieldOverlay</code>）で組み、確定したフレーム（<code>SessionFrame#overlay</code>）に添える。MOD のゴーストの品物（要素の <code>data-ghost-item</code>）も同じ重ね描きの下の段に描く（<code>GhostItems</code> が MutationObserver で要素を覚える。BX-323B ② でエンジンの箱の描画から移した）。
 <code>title</code> のツールチップ（<code>SurfaceTooltip</code>）と遠距離の 1 色の塗りだけは、ホストの飾りとして板の上に Minecraft の描画で重ねる。</p>
 <hr />
 <h2 id="section-5">5. 描画パイプライン（<code>common/view/V3Frame</code>）</h2>
 <p>スタイル解決から描画要素の生成までは <code>V3Frame</code> の 1 箇所で組み立てる（M5。経路は 1 本。旧 <code>RenderPipeline</code> / <code>LayoutBox</code> の経路は
-2026-11-26 の M2c-3 で削除した。計画書 <a href="plan/ENGINE_REARCHITECTURE_PLAN.md">ENGINE_REARCHITECTURE_PLAN.md</a> §3.2）。</p>
+2026-11-26 の BX-188 で削除した。計画書 <a href="plan/ENGINE_REARCHITECTURE_PLAN.md">ENGINE_REARCHITECTURE_PLAN.md</a> §3.2）。</p>
 <ol class="flow">
 <li><code>HtmlDocument</code> のライブ DOM への変更を <code>ChangeLedger</code> に集め、フレームの先頭で確定します。</li>
 <li><code>BoxTreeCompiler</code> が <code>BoxNode</code> の木を作ります。スタイルは <code>StyleSource</code> が供給します。</li>
 <li><code>FragmentLayout</code> が <code>LayoutFragment</code> の木を作り、<code>LayoutCache</code> に記録します。</li>
 <li><code>SceneEmitter</code> が親を基準にした座標と <code>PropertyTrees</code> を使い、<code>DisplayScene</code> を作ります。</li>
-<li><code>SceneWalker</code> が描画順に走査し、<code>DrawOps</code> に位置・クリップ・親の錨を加えます。M3b-4.24b で一時アダプタを削除しました。</li>
+<li><code>SceneWalker</code> が描画順に走査し、<code>DrawOps</code> に位置・クリップ・親の錨を加えます。BX-206B で一時アダプタを削除しました。</li>
 <li>CPU、GL、Vulkan、Minecraft の各バックエンドが描画します。</li>
 </ol>
 <h3>増分</h3>
@@ -371,7 +371,7 @@ MOD に固有の宣言（<code>data-channel</code> のある <code>data-bind</co
 <ul>
 <li><strong>測定の出所は 1 つ。</strong> テキストの幅は書体、ベースライン・折り返しはレイアウト（<code>InlineFlow</code>）が決め、描画はそれをそのまま描く。</li>
 <li><strong>幾何は float、丸めは描画の 1 箇所。</strong></li>
-<li><strong>プロパティの知識は 1 箇所</strong>（宣言の表 <code>core/src/cssgen</code> の <code>PropertySpecs</code>。登録表・定数・型付きスタイル群・公開の型付き API はビルドが生成し、<code>PropertyRegistry</code> が引く口になる。M7-1）。</li>
+<li><strong>プロパティの知識は 1 箇所</strong>（宣言の表 <code>core/src/cssgen</code> の <code>PropertySpecs</code>。登録表・定数・型付きスタイル群・公開の型付き API はビルドが生成し、<code>PropertyRegistry</code> が引く口になる。BX-316）。</li>
 <li><strong>DOM と箱は別物</strong>（レイアウトの入力はボックスツリー）。</li>
 <li><strong>描画順は木で決める</strong>（CSS 2.2 付録 E のスタッキングコンテキスト）。描画とヒットテスト（<code>SceneHitTest</code>。<code>DisplayScene</code> を描画順の逆にたどる）は同じ順序を使う。</li>
 <li><strong>差は台帳に書く。</strong> COVERAGE.html の §5・コードの <code>LIMITATION</code>・README の &quot;Not supported&quot; の 3 点セット。</li>
@@ -443,7 +443,7 @@ MOD の側は <code>ArchitectureTest</code>（EnderFrameLib のリポジトリ�
 </tr>
 <tr>
 <td style="text-align:left"><strong>DOM直書き</strong></td>
-<td style="text-align:left"><code>node/</code>・パーサ・直列化以外の、知らせを出さない属性の書き込み（構築の口 <code>NodeBuild.putAttribute</code> / <code>deleteAttribute</code>。M5-3b で節のメソッドから役割の型へ出した）。節の欄そのものは <code>core.dom.node</code> の外から見えない（M5-4 ①）</td>
+<td style="text-align:left"><code>node/</code>・パーサ・直列化以外の、知らせを出さない属性の書き込み（構築の口 <code>NodeBuild.putAttribute</code> / <code>deleteAttribute</code>。BX-164B で節のメソッドから役割の型へ出した）。節の欄そのものは <code>core.dom.node</code> の外から見えない（BX-221 ①）</td>
 <td style="text-align:center">0</td>
 </tr>
 <tr>
@@ -462,7 +462,7 @@ MOD の側は <code>ArchitectureTest</code>（EnderFrameLib のリポジトリ�
 MOD が使う :core の内部の型の台帳 <code>mod-internal-imports.txt</code>）。MOD の <code>ArchitectureTest</code> は指標の外にも、次を検査している。</p>
 <ul>
 <li><code>client/</code> が <code>server/</code> を参照しない（両側で使う型は <code>network/</code> か <code>common/</code> に置く）。</li>
-<li>MOD のパッケージに循環が無い（M4-6a）。クライアントは <code>client</code>（セッション・入力・HUD の結び・書体）→ <code>client/renderer/surface</code> →
+<li>MOD のパッケージに循環が無い（BX-249A）。クライアントは <code>client</code>（セッション・入力・HUD の結び・書体）→ <code>client/renderer/surface</code> →
 <code>client/renderer</code>（面の描画・<code>Surfaces</code>）→ <code>client/gui</code>（画面・世界に貼った面へのマウスの入力 <code>WorldSurfaceInput</code>）→ <code>client/gui/desktop</code> →
 <code>client/boot</code>（<code>EnderFrameClientInit</code>）の一方向。<code>network</code> は <code>server</code> を知らず（サーバーの受け手は MOD の入口が登録に渡す）、
 <code>server/state</code> → <code>server</code> の一方向。サーバー側の部品とゲーム内のブロック・アイテムは <code>server</code> → <code>server/display</code>（制御棒のメニュー・

@@ -64,7 +64,7 @@ bash ../EnderFrameLib/scripts/check.sh --engine "$PWD/build/repo" 2.0.0   # Ende
 | 内部実装のコメント・Javadoc | **日本語**（既存コードに合わせる） |
 | `README.md`・`NOTICE`・公開されるドキュメント | **英語** |
 | `CONTRIBUTING.md` と `docs/` の開発ドキュメント（`ARCHITECTURE.html`・`BENCHMARK.html`・`COVERAGE.html`・計画書） | **日本語** |
-| コミットメッセージ | 日本語（件名は `type(scope): 要約 (計画書の ID)`。下の「コミットとプルリクエスト」） |
+| コミットメッセージ | 日本語（件名は `type(scope): 要約 (BX-NNN)`。下の「コミットとプルリクエスト」） |
 
 `api/` を英語にしているのは、このライブラリに対してコンパイルする他 Mod の
 作者が最初に読む場所だから。内部実装は日本語のままで構わないが、
@@ -149,7 +149,7 @@ network/  →  core/, api/（ペイロードの登録で server のハンドラ�
 
 公開面は `:core` のモジュール `io.github.bulixengine.core` が export するパッケージ（`web`・`ui`・`ui.css`・`host`・`extension`・
 `extension.scene3d`・`platform`・`platform.gpu`・`platform.media`・`platform.window`・`inspect`・`testing`）だけである
-（`core/src/main/java/module-info.java`。5 成果物はどれも明示の JPMS のモジュール。M6f-7H-4）。公開の型の署名に内部型を漏らさない。
+（`core/src/main/java/module-info.java`。5 成果物はどれも明示の JPMS のモジュール。BX-367D）。公開の型の署名に内部型を漏らさない。
 公開の面に `@ApiStatus.Internal` の宣言を置かない: 起動用の橋は export しない `internal` に置き、公開の型の本体から呼ぶ組を
 `PublicApiLeakTest#BRIDGE_REFERENCES` に書く。公開のパッケージを足すときは `module-info.java` の `exports`・`PublicFaces.PACKAGES`・
 `JpmsDescriptorTest#PUBLIC_PACKAGES` を同じコミットで直す。`ServiceLoader.load` を足すときは呼ぶモジュールの `uses` に、実装を足すときは
@@ -202,10 +202,10 @@ CI は 2 本ある。GPU は無いので、GL と Vulkan は Mesa（llvmpipe・l
 
 | 過去の原因 | 防ぐもの |
 | :-- | :-- |
-| MOD の JAR が複数モジュールの同名 `META-INF/services/*` を重ねて `jar` が落ちた（`test` だけ回して `build` を回していなかった） | MOD はエンジンを jarJar で JAR ごと内包し、サービスの登録を結合しない（M6f-7H-5）。`ModJarPackagingTest` が内包した JAR と入力の一致・記述子と登録の一致を検査する |
+| MOD の JAR が複数モジュールの同名 `META-INF/services/*` を重ねて `jar` が落ちた（`test` だけ回して `build` を回していなかった） | MOD はエンジンを jarJar で JAR ごと内包し、サービスの登録を結合しない（BX-367E）。`ModJarPackagingTest` が内包した JAR と入力の一致・記述子と登録の一致を検査する |
 | MOD の配布 JAR が専用サーバー（LWJGL なし）で起動しない（内包した `bulix-lwjgl` が LWJGL を必須にしていた） | `bulix-lwjgl` の LWJGL は `requires static`。`JpmsDescriptorTest#theLwjglModuleResolvesWhereNoLwjglExists`、`runPackagedGameTestServer` |
 | 書体の幅・種類に依るテスト（OS の書体が内蔵書体と同じ見た目になる、文字の位置が環境で違うなど） | テストは書体・OS に依存した値を断定しない（座標は文字を避ける、環境ごとに違う差を比較しない）。`scripts/ci-linux.ps1` で Linux の結果を先に見る |
-| OS ごとに通る・通らないが違う合格一覧（WPT の reftest） | 常時回す WPT のスモークの組（`WptSmokeTest`。M8-3）は、テストと依存するファイルを `core/src/test/resources/wpt/smoke` に複製し、木の書体（Ahem・CSSTest）だけで描くので、どの OS でも同じ判定になり、Linux の CI でも強制する。段の全件（`:core:wptTiers`）は OS の書体を使うので Windows で更新し、Linux で合わない分は夜間の検査の `platform-linux.txt` に明示する |
+| OS ごとに通る・通らないが違う合格一覧（WPT の reftest） | 常時回す WPT のスモークの組（`WptSmokeTest`。BX-324）は、テストと依存するファイルを `core/src/test/resources/wpt/smoke` に複製し、木の書体（Ahem・CSSTest）だけで描くので、どの OS でも同じ判定になり、Linux の CI でも強制する。段の全件（`:core:wptTiers`）は OS の書体を使うので Windows で更新し、Linux で合わない分は夜間の検査の `platform-linux.txt` に明示する |
 | GPU の試験が、装置が無いために中断したまま緑になる（GL の 228 件中 216 件が毎回そうなっていた） | `scripts/ci-linux.sh` と CI は Mesa・Xvfb・Weston で GPU の試験を動かし、`scripts/CiAbortedTests.java` が走った数の下限と中断の上限（`scripts/ci-aborted-tests.txt`）を見る。落ちたら上限を上げず、画面とドライバーを直す |
 | Vulkan の試験の終わりのほうで、GLFW を初期化できずに落ちる（`POSIX: Failed to create context TLS`）。CI の Ubuntu 26.04 では、インスタンスを作るたびに全てのドライバを読み、gfxstream のドライバがスレッドの鍵を残して、上限の 1,024 個を使い切っていた | `scripts/x11-headless.sh`・`scripts/wayland-headless.sh` が、読むドライバを lavapipe に絞る（`VK_DRIVER_FILES`）。CI と `ci-linux.sh` は同じ台本を通る |
 
@@ -253,7 +253,7 @@ core/src/testFixtures/resources/    :core 系のテストが読む実文書（do
 - **エンジンは利用者（MOD）のファイルを読まない。** 試験・道具・ビルド・CI は公開した成果物の利用者を参照しない（`ModIsolationTest`）。
   実文書などの資料は `core/src/testFixtures/resources` に置いてクラスパスで読む。
 - **管理指標の上限は下げる方向にだけ動かす。** M1〜M8 は
-  構造整理（T0）で記録した実測値から始めたもので（現在の上限は [ARCHITECTURE.html](docs/ARCHITECTURE.html) §7）、フェーズの作業で数を減らしたら
+  構造整理（BX-026）で記録した実測値から始めたもので（現在の上限は [ARCHITECTURE.html](docs/ARCHITECTURE.html) §7）、フェーズの作業で数を減らしたら
   同じコミットで上限も下げる。上げる変更は、なぜ増やしたかをレビューで説明する。
 - パーサ・レイアウトの挙動はゴールデンファイルで固定している。
   意図して出力を変えたときは:
@@ -328,7 +328,7 @@ core/src/testFixtures/resources/    :core 系のテストが読む実文書（do
   行送りは `LayoutMetrics.lineHeightPx`、`line-height` の解析はそこだけ。
   **描画側（コアの `TextRaster`・MOD の `MinecraftHostTextures`）でテキストを測り直さないこと。**
   `font.width` / `plainSubstrByWidth` でレイアウトの決定をやり直すと、
-  予約した行数と見える行数が食い違う（F2 以前がその状態だった）。
+  予約した行数と見える行数が食い違う（BX-002 以前がその状態だった）。
   システムの書体の字の位置は `OutlineFontFace.positions`（測定と同じ値）を使う。
   Minecraft の書体の倍率は `fontSizePx / BitmapFontFace.DEFAULT_UNITS_PER_EM` で、
   描画時に丸めてはいけない（送り幅が変わって測定と合わなくなる）。
@@ -342,7 +342,7 @@ core/src/testFixtures/resources/    :core 系のテストが読む実文書（do
 
 - **エンジン（`:core` 系）は JNA・外部プロセス・ローカルの HTTP サーバーを持たない。** 動画の復号はホストが
   `platform.media.VideoDecoder` で渡し（単体アプリは `:core-desktop` が FFM で OS のデコーダを呼ぶ）、JNA と yt-dlp は MOD の実装だけにある
-  （同梱の DLL とループバックの中継は M6i で消した）
+  （同梱の DLL とループバックの中継は BX-216 で消した）
   （`ModuleDependencyGuardTest#engineModulesHaveNoNativeBridgeProcessesOrHttpServer`）。
 
 ---
@@ -352,7 +352,7 @@ core/src/testFixtures/resources/    :core 系のテストが読む実文書（do
 | 枝 | 役割 |
 | :--- | :--- |
 | `dev` | **既定の枝。** 開発・テスト・計測・計画書の全て。依存の要る検証（他エンジンとの比較〔Node・Chrome・Firefox・JavaFX・Playwright〕・`docs/COVERAGE.html` の生成〔Python〕・これから足すファズ〔Jazzer〕・JS が要る WPT〔GraalJS〕・macOS の CI・見本の動画）もここに置く。コミットと push はこの枝へ |
-| `main` | **配布用の枝。** テストと道具を外し、エンジンの源・ビルドの設定・LICENSE・利用者向けの文書だけを持つ。`dev` の全件緑のコミットから `scripts/MakeDistribution.java` が生成する（下の「公開」）。直接コミットしない。最初の生成は M6a の alpha（それまで枝は無い） |
+| `main` | **配布用の枝。** テストと道具を外し、エンジンの源・ビルドの設定・LICENSE・利用者向けの文書だけを持つ。`dev` の全件緑のコミットから `scripts/MakeDistribution.java` が生成する（下の「公開」）。直接コミットしない。最初の生成は BX-251 の alpha（それまで枝は無い） |
 
 ビルドの設定は 2 つに分けて置く。公開物を組むのに要るものは各モジュールの `build.gradle`（`main` にも入る）、試験・計測・デモ・検査の道具は
 `dev.gradle`（`build.gradle` があるときだけ読む。`main` には入らない）。`main` に入れるファイルを増やすときは `scripts/distribution/files.txt`
@@ -362,7 +362,7 @@ core/src/testFixtures/resources/    :core 系のテストが読む実文書（do
 
 ---
 
-## 公開（Maven Central。計画書 §3.6 の M6a）
+## 公開（Maven Central。計画書 §3.6 の BX-251）
 
 出した版は消せず、上書きもできない。手順は alpha・beta・RC・GA で同じ。
 
@@ -385,8 +385,21 @@ core/src/testFixtures/resources/    :core 系のテストが読む実文書（do
 
 ## コミットとプルリクエスト
 
-- 件名は `type(scope): 日本語の要約 (ID)`（例: `feat(font): FreeType を純 Java の sfnt の読み手と塗りに置き換え、:core から LWJGL を外す (M6b)`）。
-  `type` は `feat` / `fix` / `refactor` / `perf` / `test` / `build` / `docs` / `chore`、ID は計画書の Phase（`M6c` など）。本文は `- …` の箇条書き。
+- 件名は `type(scope): 日本語の要約 (BX-NNN)`。`type` は `feat` / `fix` / `refactor` / `perf` / `test` / `build` / `docs` / `chore`、番号は [段の一覧](docs/plan/stages/README.md) の番号（どの段でもない仕事には付けない）。
+- 本文は、後から読む人が差分を開かなくても、意図と引き換えにしたものが分かるように書く。次の見出しの文にする（箇条書きの記号は使わない。1 行は全角 45 字くらいで折り、続きは空白 2 つで始める）。
+
+  ```
+  fix(paint): 流れの外の層を、間にある重ねの文脈の子として描く (BX-313)
+
+  段: BX-313 シーンの木を描く順の木にする
+  問題: 変える前に何が困っていたか。原因も。
+  変更: 何をどう変えたか。中心になるクラスの名前も。
+  採らなかった案: 試すか検討してやめた案と、その理由（あれば）。
+  トレードオフ: 何と引き換えにしたか。残った穴、遅くなった所、増えた制約。
+  検証: 試験・計測・番人の結果。回していない検査も書く。
+  そのほか: 文書の更新、周りの整理など（あれば）。
+  ```
+- `feat`・`fix`・`perf`・`refactor` は「問題」「変更」「トレードオフ」を必ず書く。無ければ「無し」、分からなければ「記録なし」とし、理由を作らない。
 - 1 コミット 1 関心事。整形だけの変更を実装の変更と混ぜない。
 - 不具合を直したコミットは、同じコミットで `core/src/test/resources/regression-catalog.txt` に 1 行足す（先に `FrameOracle` か既知欠陥の変異で再現する）。
 - `./gradlew build test` が通らないものは出さない。CI も同じコマンドを走らせる。

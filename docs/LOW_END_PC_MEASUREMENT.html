@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>低性能 PC での計測の手順（M6g-1） · Bulix</title>
+<title>低性能 PC での計測の手順（BX-353） · Bulix</title>
 <link rel="stylesheet" href="reader.css" />
 <script defer="defer" src="table-filter.js"></script>
 </head>
@@ -19,9 +19,9 @@
 <a href="#section-6">6. 困ったとき</a>
 </details></nav>
 <article>
-<h1>低性能 PC での計測の手順（M6g-1）</h1>
+<h1>低性能 PC での計測の手順（BX-353）</h1>
 <p class="intro">短い動作確認から本番の測定、結果の保存まで、順番に進めてください。</p>
-<p>内蔵 GPU の低性能 PC で、エンジン（:core）と Chrome を同じ文書・同じ入力で交互に測り、CPU 描画と GPU 描画の両方の値と機械の記録を持ち帰るための手順。結果は計画書 §4.6 の低性能 PC の行と、M8-22・M9-5 の優先順位に使う（計画書 <a href="plan/ENGINE_REARCHITECTURE_PLAN.md#m6g-1">M6g-1</a>）。比べ方の詳細は <a href="../core/src/bench-crossengine/README.md">比較手順</a>。</p>
+<p>内蔵 GPU の低性能 PC で、エンジン（:core）と Chrome を同じ文書・同じ入力で交互に測り、CPU 描画と GPU 描画の両方の値と機械の記録を持ち帰るための手順。結果は計画書 §4.6 の低性能 PC の行と、BX-354・BX-355 の優先順位に使う（計画書 <a href="plan/ENGINE_REARCHITECTURE_PLAN.md#bx-353">BX-353</a>）。比べ方の詳細は <a href="../core/src/bench-crossengine/README.md">比較手順</a>。</p>
 <p>測るのは 1 本のスクリプト <code>scripts/lowend-measure.ps1</code> で、次を自動で行う。</p>
 <ol>
 <li>機械の記録（CPU・コア数・メモリと各モジュール・GPU とドライバ・解像度とリフレッシュレート・画面の拡大率・電源・OS・Java/Node/Chrome の版・リポジトリの版）を <code>env.txt</code> と <code>env.json</code> に書く。</li>
