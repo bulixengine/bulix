@@ -131,19 +131,23 @@ Chrome に合わせる・Minecraft の書体）、`@media` の `prefers-*` は�
 
 ## 層の規約
 
-```
-core/     →  api/dom・api/event（純 Java の DOM / イベントのインターフェース）だけ
-api/      →  Minecraft のみ（api/dom・api/event は Minecraft にも依存しない）
-common/   →  core/, api/（中は document ← view ← input ← host の一方向。型の循環も 0）
-client/, server/  →  core/, api/, common/, network/
-network/  →  core/, api/（ペイロードの登録で server のハンドラを参照する）
-```
+`core` の下は層のフォルダーだけで、下の層は上の層を参照しない（`LayerDependencyRatchetTest`）。
+
+| フォルダー | 受け持ち |
+| --- | --- |
+| `core/l1_base` | 基盤。字・画素・動画・3D の値・時刻。ほかの層を知らない |
+| `core/l2_document` | 文書。HTML と DOM・CSS・箱の木 |
+| `core/l3_layout` | レイアウト。箱の木から、位置と大きさの決まった断片を作る |
+| `core/l4_paint` | 描画。断片から場面を組み、CPU か GPU で描く |
+| `core/l5_host` | ビュー。入力・フレームの進行・窓とホストへの口 |
+
+公開の面（`web`・`host` ほか）は `core` の外に置き、`core-gl`・`core-lwjgl`・`core-vulkan`・`core-desktop` は公開の面だけを使う。
 
 図と各層の責務は [ARCHITECTURE.html](docs/ARCHITECTURE.html) §1。
 
 **`core/` は純 Java のリーフである。** `net.minecraft` / `net.neoforged` /
 `com.mojang` / 上位パッケージを import してはならない（完全修飾名での参照も禁止）。
-`api/dom` と `api/event` は `core/l2_document/dom` が実装する Web IDL の形のインターフェースなので、ここに Minecraft の型を入れない。
+`web` は `core/l2_document/dom` が実装する Web IDL の形のインターフェースなので、ここにも Minecraft の型を入れない。
 これは `ModuleDependencyGuardTest`（`:core`）が CI で強制する。逃げ道を作るのではなく、
 依存を反転させるか、値型を `core/l3_layout` などの純 Java パッケージに置いて境界で変換する。
 
@@ -155,6 +159,17 @@ network/  →  core/, api/（ペイロードの登録で server のハンドラ�
 `JpmsDescriptorTest#PUBLIC_PACKAGES` を同じコミットで直す。`ServiceLoader.load` を足すときは呼ぶモジュールの `uses` に、実装を足すときは
 `provides` とクラスパス用の `META-INF/services` の両方に書く（`JpmsDescriptorTest` が照合する）。
 公開の型の破壊的変更は、`@ApiStatus.AvailableSince` の表記と合わせて扱う。
+
+### フォルダーの分け方
+
+`FolderShapeGuardTest` と `PackageCycleRatchetTest` が、全モジュールで見る（計画書 §3.6 の BX-419）。
+
+1. **1 つのフォルダーは 20 型まで。** 超えたら、関心事ごとの葉のフォルダーに分ける。公開の面は、分けると利用者のコードが変わるので数えない。
+2. **枝の直下には、取りまとめの型か、葉が共通に使う型だけを置く。** 参照は根から葉へだけで、フォルダーの間に循環を作らない。
+3. **名前だけで中身が分かるようにする。** `part`・`value`・`model` のような、親を見ないと分からない 1 語を使わない。
+4. **どのフォルダーにも案内 `package-info.java` を置く。** 何の置き場か・入口の型・次に読むフォルダーを書く。
+
+どこから読むかに迷ったら、`core/package-info.java` の「次に読む」を辿る。
 
 ### ファイルの分け方
 
@@ -171,7 +186,7 @@ M1〜M8 の上限値は `StructurePlanRatchetTest` が持ち、増えたら CI �
    破棄は `SessionContext.close()` の 1 箇所に集める。
 3. **ノードを指すのはノードの参照で。** 文字列 ID は描画とネットワークの境界でだけ使い、
    境界でノードに解決する。文字列 ID をキーにした新しい状態を作らない。
-4. **`{{…}}` と `data-*` のバインディングを解釈するのは `core/l2_document/dom/Bindings` だけ**（M4）。
+4. **`{{…}}` と `data-*` のバインディングを解釈するのは `core/l2_document/dom` の `BindingPlan`・`TextTemplate`・`BindingCondition` と、その使い手だけ**（M4）。
 5. **CSS の値は `CssSyntax` のコンポーネント値として読む。**
    文字列を自前で分割する関数を新しく書かない（M8）。
 6. **同じ処理の 2 つめの入口を作らない。** 既存の入口が使いにくいなら、入口のほうを直す

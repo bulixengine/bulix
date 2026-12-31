@@ -46,10 +46,7 @@ final class WglPlatform implements GlPlatform {
             if (swapInterval.address() != 0L) {
                 int ok = (int) Wgl.bind(swapInterval, Wgl.SWAP_INTERVAL).invokeExact(1);
             }
-            GlFunctions functions = new GlFunctions(Wgl::proc);
-            if (!functions.has("glBlitFramebuffer")) throw new IllegalStateException("OpenGL 3.2 の関数が無い: " + functions.missing());
-            this.gl = new FfmGlApi(functions, mine.own(handles.arena()));
-            if (!gl.version(3, 2)) throw new IllegalStateException("OpenGL 3.2 に満たない: " + gl.describe());
+            this.gl = FfmGlApi.open(Wgl::proc, mine.own(handles.arena()));
         } catch (Throwable t) {
             mine.closeAfter(t);
             throw Win32.rethrow(t);

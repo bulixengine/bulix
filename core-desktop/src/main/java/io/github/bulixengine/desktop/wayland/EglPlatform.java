@@ -62,7 +62,7 @@ final class EglPlatform implements GlPlatform {
             mine.own(this::leave);
             makeCurrent();
             handles.swapInterval(egl.display, 0);
-            this.gl = handles.openGl(mine.own(handles.arena()));
+            this.gl = handles.gl().open(mine.own(handles.arena()));
         } catch (RuntimeException | Error e) {
             mine.closeAfter(e);
             throw e;

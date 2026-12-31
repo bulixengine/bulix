@@ -14,6 +14,7 @@ import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * GL の口 {@link GlApi} の FFM 版（計画書 §3.8 BX-259 ③。Java 25）: 生成した呼び出しの部品 {@link GlFunctions} の上で、配列・文字列・
@@ -31,8 +32,25 @@ public final class FfmGlApi implements GlApi {
     private final int version;
     private final Set<String> extensions = new HashSet<>();
 
-    /** 今現在のコンテキストの関数 {@code functions} の上に作る。 */
-    /** 受け渡しの面を {@code arena} に取る（{@code arena} は呼び手のもので、コンテキストと一緒に閉じる）。 */
+    /** 現在のコンテキストの GL の口を開く所（窓の系ごとに、関数の引き方が違う。試験は偽物を開く）。 */
+    @FunctionalInterface
+    public interface Opener {
+        GlApi open(Arena arena);
+    }
+
+    /** 今現在のコンテキストの関数を {@code resolve}（名前 → 番地）で引いて、口を開く。OpenGL 3.2 に満たなければ投げる。 */
+    public static FfmGlApi open(Function<String, MemorySegment> resolve, Arena arena) {
+        GlFunctions functions = new GlFunctions(resolve);
+        if (!functions.has("glBlitFramebuffer")) throw new IllegalStateException("OpenGL 3.2 の関数が無い: " + functions.missing());
+        FfmGlApi gl = new FfmGlApi(functions, arena);
+        if (!gl.version(3, 2)) throw new IllegalStateException("OpenGL 3.2 に満たない: " + gl.describe());
+        return gl;
+    }
+
+    /**
+     * 今現在のコンテキストの関数 {@code functions} の上に作る。受け渡しの面は {@code arena} に取る（{@code arena} は呼び手のもので、コンテキストと
+     * 一緒に閉じる）。
+     */
     public FfmGlApi(GlFunctions functions, Arena arena) {
         this.f = functions;
         this.scratch = arena.allocate(SCRATCH_BYTES, 16);

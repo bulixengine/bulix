@@ -4,11 +4,9 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import io.github.bulixengine.desktop.gl.FfmGlApi;
-import io.github.bulixengine.desktop.gl.GlFunctions;
 import io.github.bulixengine.desktop.wayland.native_calls.Wl.Cursor;
 import io.github.bulixengine.desktop.wayland.native_calls.Wl.Egl;
 import io.github.bulixengine.desktop.wayland.native_calls.Wl.Xkb;
-import io.github.bulixengine.gl.GlApi;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.invoke.MethodHandle;
@@ -285,13 +283,9 @@ public class WaylandHandles {
         }
     }
 
-    /** 現在のコンテキストの GL の口（受け渡しの面は {@code arena} に取る）。OpenGL 3.2 に満たなければ投げる。 */
-    public GlApi openGl(Arena arena) {
-        GlFunctions functions = new GlFunctions(WaylandHandles::proc);
-        if (!functions.has("glBlitFramebuffer")) throw new IllegalStateException("OpenGL 3.2 の関数が無い: " + functions.missing());
-        FfmGlApi gl = new FfmGlApi(functions, arena);
-        if (!gl.version(3, 2)) throw new IllegalStateException("OpenGL 3.2 に満たない: " + gl.describe());
-        return gl;
+    /** 現在のコンテキストの GL の口を開く所。 */
+    public FfmGlApi.Opener gl() {
+        return arena -> FfmGlApi.open(WaylandHandles::proc, arena);
     }
 
     /** OpenGL の関数の番地（EGL 1.5 は核の関数も返す。無ければ {@code MemorySegment#NULL}）。 */

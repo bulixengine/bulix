@@ -3,6 +3,7 @@ package io.github.bulixengine.desktop.wayland;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import io.github.bulixengine.desktop.gl.FfmGlApi;
 import io.github.bulixengine.desktop.FaultyArena;
 import io.github.bulixengine.desktop.wayland.native_calls.WaylandHandles;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlInterface;
@@ -22,7 +23,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -339,7 +339,11 @@ final class FaultyWayland extends WaylandHandles {
     }
 
     @Override
-    public GlApi openGl(Arena arena) {
+    public FfmGlApi.Opener gl() {
+        return this::fakeGl;
+    }
+
+    private GlApi fakeGl(Arena arena) {
         if (faults.fails("gl")) throw new IllegalStateException("OpenGL 3.2 に満たない");
         long mine = context;
         return (GlApi) Proxy.newProxyInstance(GlApi.class.getClassLoader(), new Class<?>[]{GlApi.class}, (p, m, a) -> {
