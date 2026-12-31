@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.l2_document.dom.node;
 
-
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLCollection;
 import io.github.bulixengine.web.Node;

@@ -5,7 +5,7 @@ import java.util.ServiceLoader;
 
 /**
  * ノードが、上の層（セレクタ・HTML の解析・対話状態）へ頼む口（SPI）。実装は {@code core.l2_document.dom.DomNodeServices}（同梱）で、
- * {@link ServiceLoader} で見つける。ノードの型がセレクタ・算出スタイル・パーサの型を知らずに済むようにするため
+ * {@code ServiceLoader} で見つける。ノードの型がセレクタ・算出スタイル・パーサの型を知らずに済むようにするため
  * （BX-137・BX-140: {@code dom.node} を最下層にする）。
  */
 public interface NodeServices {

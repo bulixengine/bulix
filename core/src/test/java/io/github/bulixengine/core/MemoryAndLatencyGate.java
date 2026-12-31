@@ -6,7 +6,7 @@ import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlText;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l5_host.view.TestItem;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;

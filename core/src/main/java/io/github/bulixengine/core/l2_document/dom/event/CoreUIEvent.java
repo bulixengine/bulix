@@ -1,4 +1,4 @@
-package io.github.bulixengine.core.l2_document.dom.node;
+package io.github.bulixengine.core.l2_document.dom.event;
 
 import io.github.bulixengine.web.UIEvent;
 

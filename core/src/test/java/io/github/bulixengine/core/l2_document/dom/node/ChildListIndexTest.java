@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.l2_document.dom.node;
 
-import io.github.bulixengine.core.l2_document.dom.node.NodeBuild;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.web.Element;
@@ -242,7 +241,7 @@ class ChildListIndexTest {
 
     /**
      * 外へ渡す子の並び（{@link HtmlNode#children()}）は読み取り専用で、{@code List} の変える操作は全て
-     * {@link UnsupportedOperationException} になり、並びも位置も変えない（BX-221 ①。変更の入口は DOM の木の操作と構築の口だけ）。
+     * {@code UnsupportedOperationException} になり、並びも位置も変えない（BX-221 ①。変更の入口は DOM の木の操作と構築の口だけ）。
      */
     @Test
     void childrenViewRejectsEveryListMutation() {

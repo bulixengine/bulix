@@ -141,7 +141,7 @@ public class TopLayerTest {
 
     /** 利用者のクリック（ビューの入力と同じ既定の動作）。 */
     private static void click(HtmlElement el) {
-        scope(el).send(el, new io.github.bulixengine.core.l2_document.dom.node.CoreUIEvent("click", true, true, 0), StandardDefaultActions.click(new DefaultActionContext() {
+        scope(el).send(el, new io.github.bulixengine.core.l2_document.dom.event.CoreUIEvent("click", true, true, 0), StandardDefaultActions.click(new DefaultActionContext() {
             @Override public void checkedChanged(HtmlNode node, boolean checked) { }
             @Override public void dispatchClickTo(HtmlNode target) { }
             @Override public void navigateTo(String href) { }

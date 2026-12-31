@@ -224,7 +224,7 @@ class WptLayoutFixesTest {
     void textNodesDoNotMatchElementSelectors() {
         TestBoxes.Box r = layout("<style>.c > * { width: 20px; height: 15px; float: left }</style>"
                 + "<div class=c id=c style='width:40px'>\n  <div></div><div></div>\n  <div></div><div></div>\n</div>");
-        assertEquals(30, find(r, "c").paintChildren().stream().filter(k -> k.node.nodeType == io.github.bulixengine.core.l2_document.dom.node.NodeType.ELEMENT)
+        assertEquals(30, find(r, "c").paintChildren().stream().filter(k -> k.node.nodeType == io.github.bulixengine.core.l2_document.dom.value.NodeType.ELEMENT)
                 .mapToDouble(k -> k.y() + k.h()).max().orElse(0), 0.01f);
     }
 

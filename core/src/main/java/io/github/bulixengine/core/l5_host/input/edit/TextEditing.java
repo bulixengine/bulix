@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l5_host.input.edit;
 
-import io.github.bulixengine.core.l2_document.dom.node.MaskedText;
+import io.github.bulixengine.core.l2_document.dom.value.MaskedText;
 import io.github.bulixengine.core.l2_document.dom.node.TextControlSelection;
 import io.github.bulixengine.platform.window.KeyCodes;
 

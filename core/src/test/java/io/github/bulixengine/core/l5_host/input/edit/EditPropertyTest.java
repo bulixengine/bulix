@@ -9,7 +9,7 @@ import io.github.bulixengine.core.l5_host.input.edit.TargetEditor.Taken;
 import io.github.bulixengine.core.l5_host.input.edit.EditText.Cut;
 import io.github.bulixengine.core.l5_host.input.edit.EditText.Row;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.dom.node.DragDataStore;
+import io.github.bulixengine.core.l2_document.dom.event.DragDataStore;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.TextControls;
 import java.util.ArrayList;

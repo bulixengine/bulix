@@ -1,7 +1,6 @@
 package io.github.bulixengine.core.l5_host.input.edit;
 
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
-import io.github.bulixengine.core.l2_document.dom.node.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.TextControlSelection;
 import io.github.bulixengine.core.l2_document.dom.node.TextControls;

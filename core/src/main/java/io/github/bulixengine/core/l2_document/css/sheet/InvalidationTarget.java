@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l2_document.css.sheet;
 import io.github.bulixengine.core.l2_document.css.selector.Selector;
 import io.github.bulixengine.core.l2_document.css.selector.Selector.SelectorToken;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.core.l2_document.dom.node.SelectorIndex;
 
 import java.util.ArrayList;

@@ -178,7 +178,7 @@ class RuleChangeTest {
     }
 
     private static void elements(HtmlNode n, List<HtmlNode> out) {
-        if (n.nodeType != io.github.bulixengine.core.l2_document.dom.node.NodeType.ELEMENT) return;
+        if (n.nodeType != io.github.bulixengine.core.l2_document.dom.value.NodeType.ELEMENT) return;
         out.add(n);
         for (HtmlNode c : n.children()) elements(c, out);
     }

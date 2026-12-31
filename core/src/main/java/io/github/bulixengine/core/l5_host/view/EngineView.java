@@ -8,12 +8,12 @@ import io.github.bulixengine.core.l1_base.diag.StageProfiler;
 import io.github.bulixengine.core.l2_document.dom.BoundValues;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.ReactiveDomBinder;
-import io.github.bulixengine.core.l2_document.dom.node.ChangeKind;
+import io.github.bulixengine.core.l2_document.dom.value.ChangeKind;
 import io.github.bulixengine.core.l2_document.dom.node.ChangeLedger;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
-import io.github.bulixengine.core.l2_document.dom.node.UserErrors;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.UserErrors;
 import io.github.bulixengine.core.l1_base.kernel.Clock;
 import io.github.bulixengine.core.l4_paint.walk.ExcludedNodes;
 import io.github.bulixengine.core.l4_paint.walk.OverlayOps;
@@ -311,7 +311,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         stack.push(root);
         while (!stack.isEmpty()) {
             HtmlNode n = stack.pop();
-            if (n.nodeType == io.github.bulixengine.core.l2_document.dom.node.NodeType.ELEMENT
+            if (n.nodeType == io.github.bulixengine.core.l2_document.dom.value.NodeType.ELEMENT
                     && (n.is(io.github.bulixengine.core.l2_document.dom.element.ElementRole.IMG)
                     || (n.is(io.github.bulixengine.core.l2_document.dom.element.ElementRole.VIDEO) && n.hasAttribute("poster")))) {
                 ledger.append(n, ChangeKind.REPLACED);
@@ -676,7 +676,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         d.scroll.takeScrolled(d.scrolledNow);
         for (int i = 0, n = d.scrolledNow.size(); i < n; i++) {
             HtmlNode s = d.scrolledNow.get(i);
-            if (s.isListenedFor("scroll")) d.input.events.send(s, new io.github.bulixengine.core.l2_document.dom.node.CoreUIEvent("scroll", s.parent() == null, false, 0));
+            if (s.isListenedFor("scroll")) d.input.events.send(s, new io.github.bulixengine.core.l2_document.dom.event.CoreUIEvent("scroll", s.parent() == null, false, 0));
         }
         d.scrolledNow.clear();
         d.scene3d.dropDetachedPanels();

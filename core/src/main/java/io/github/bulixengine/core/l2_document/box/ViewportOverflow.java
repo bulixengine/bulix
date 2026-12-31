@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.Overflow;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 
 /**
  * {@code overflow} のビューポートへの伝播（CSS Overflow 3 §3.3。BX-356）: ルート要素の値を、ルート要素が両軸 visible なら最初の body の子の値を

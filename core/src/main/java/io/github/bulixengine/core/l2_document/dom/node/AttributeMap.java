@@ -16,7 +16,7 @@ import java.util.function.Supplier;
 
 /**
  * 要素ごとの属性数を 0〜数個想定で抑える線形ペア配列マップ。
- * {@link LinkedHashMap} と同じ挿入順を保ちつつ、空のテキスト節では追加配列を確保しない。
+ * {@code LinkedHashMap} と同じ挿入順を保ちつつ、空のテキスト節では追加配列を確保しない。
  */
 public final class AttributeMap extends AbstractMap<String, String> {
 

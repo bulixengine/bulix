@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l5_host.document;
 
-import io.github.bulixengine.core.l2_document.dom.node.CoreEvent;
+import io.github.bulixengine.core.l2_document.dom.event.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.node.DomWindow;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;

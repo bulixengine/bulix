@@ -7,7 +7,7 @@ import io.github.bulixengine.core.l2_document.dom.element.StandardElements;
 import io.github.bulixengine.core.l2_document.dom.element.ElementDefinition;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 
 /**
  * 入力の箱（Engine v3 BX-170）。可変の状態を一切持たない不変の記述で、{@link BoxTreeCompiler} が作る。

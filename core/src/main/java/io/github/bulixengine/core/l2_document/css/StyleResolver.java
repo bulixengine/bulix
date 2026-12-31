@@ -22,7 +22,7 @@ import io.github.bulixengine.core.l2_document.css.syntax.CssPropertyIndex;
 import io.github.bulixengine.core.l2_document.css.value.LengthUnits;
 import io.github.bulixengine.core.l2_document.css.value.UnitBasis;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 
 import java.util.List;
 import java.util.Map;

@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l2_document.css.sheet.CssParser;
 import io.github.bulixengine.core.l2_document.css.value.LayerBoxes;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import org.junit.jupiter.api.Test;

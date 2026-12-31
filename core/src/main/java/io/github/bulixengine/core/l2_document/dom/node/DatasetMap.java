@@ -39,7 +39,7 @@ final class DatasetMap extends AbstractMap<String, String> {
         return node.attrs.containsKey(attr) && !hasUpper(attr) && propertyName(attr).equals(name) ? attr : null;
     }
 
-    /** 名前に「ハイフンと ASCII 小文字」の並びがあれば {@code SyntaxError}（{@link IllegalArgumentException}）。 */
+    /** 名前に「ハイフンと ASCII 小文字」の並びがあれば {@code SyntaxError}（{@code IllegalArgumentException}）。 */
     @Override
     public String put(String key, String value) {
         for (int i = 0; i + 1 < key.length(); i++) {

@@ -1,10 +1,11 @@
 package io.github.bulixengine.core.l2_document.dom;
 
-import io.github.bulixengine.core.l2_document.dom.node.*;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.parser.*;
 
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
-import io.github.bulixengine.core.l2_document.dom.node.VoidElements;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.VoidElements;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 

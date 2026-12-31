@@ -6,7 +6,7 @@ import io.github.bulixengine.core.l2_document.box.value.ViewImages;
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.sheet.CounterStyles;
 import io.github.bulixengine.core.l2_document.css.style.Style;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.dom.node;
 
-
-import io.github.bulixengine.core.l2_document.dom.node.VoidElements;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.VoidElements;
 
 import java.util.Map;
 import java.util.function.BiFunction;

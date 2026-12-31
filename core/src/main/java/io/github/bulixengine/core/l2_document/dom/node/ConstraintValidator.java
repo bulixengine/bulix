@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.l2_document.dom.node;
 
-
 import io.github.bulixengine.web.HTMLButtonElement;
 import io.github.bulixengine.web.HTMLInputElement;
 import io.github.bulixengine.web.HTMLSelectElement;

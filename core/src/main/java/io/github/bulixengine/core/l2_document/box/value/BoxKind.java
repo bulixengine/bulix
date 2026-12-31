@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l2_document.box.value;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.CssDisplay;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 
 /**
  * 箱の種類（Engine v3 BX-170）。整形エンジンの振り分けに要る粒度だけを持つ。

@@ -7,7 +7,7 @@ import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlRange;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlSelection;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlText;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import org.jetbrains.annotations.Nullable;
 
 /**

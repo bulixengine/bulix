@@ -2,6 +2,7 @@ package io.github.bulixengine.core.l2_document.dom.node;
 
 import io.github.bulixengine.core.l2_document.dom.element.ControlKind;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
+import io.github.bulixengine.core.l2_document.dom.event.CoreUIEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;

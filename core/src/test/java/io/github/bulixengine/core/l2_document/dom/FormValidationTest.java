@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.l2_document.dom;
 
-import io.github.bulixengine.core.l2_document.dom.node.*;
 import io.github.bulixengine.core.l2_document.dom.parser.*;
 
 import io.github.bulixengine.web.ValidityState;

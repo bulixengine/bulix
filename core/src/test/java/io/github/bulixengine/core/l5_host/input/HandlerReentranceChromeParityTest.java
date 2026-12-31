@@ -67,7 +67,7 @@ class HandlerReentranceChromeParityTest {
 
         HTMLDialogElement dialog() { return (HTMLDialogElement) el.get("dlg"); }
 
-        void click(String id) { get(id).dispatchEvent(io.github.bulixengine.core.l2_document.dom.node.CoreEvent.click(0, 0, 0)); }
+        void click(String id) { get(id).dispatchEvent(io.github.bulixengine.core.l2_document.dom.event.CoreEvent.click(0, 0, 0)); }
 
         @Override public void close() { view.close(); }
     }

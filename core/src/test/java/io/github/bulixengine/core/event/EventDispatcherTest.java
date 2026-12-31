@@ -8,7 +8,7 @@ import io.github.bulixengine.core.l2_document.dom.node.DocumentOwner;
 import io.github.bulixengine.core.l2_document.dom.node.EventScope;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node.StandardDefaultActions;
-import io.github.bulixengine.core.l2_document.dom.node.CoreEvent;
+import io.github.bulixengine.core.l2_document.dom.event.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
 import org.junit.jupiter.api.Test;
@@ -182,7 +182,7 @@ public class EventDispatcherTest {
                 if (stop) e.stopPropagation();
             }, true);
             target.addEventListener("ping", e -> log.add("capture 2"), true);
-            target.dispatchEvent(new io.github.bulixengine.core.l2_document.dom.node.CoreUIEvent("ping", true, true, 0));
+            target.dispatchEvent(new io.github.bulixengine.core.l2_document.dom.event.CoreUIEvent("ping", true, true, 0));
             assertEquals(stop ? java.util.List.of("capture 2", "capture 2") : java.util.List.of("capture 2", "capture 2", "bubble"), log);
         }
     }

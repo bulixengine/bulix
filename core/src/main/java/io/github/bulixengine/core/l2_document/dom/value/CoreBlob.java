@@ -1,4 +1,4 @@
-package io.github.bulixengine.core.l2_document.dom.node;
+package io.github.bulixengine.core.l2_document.dom.value;
 
 import io.github.bulixengine.web.Blob;
 import io.github.bulixengine.web.BlobPropertyBag;

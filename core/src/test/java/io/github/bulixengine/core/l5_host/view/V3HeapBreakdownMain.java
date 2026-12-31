@@ -164,7 +164,7 @@ public final class V3HeapBreakdownMain {
         stack.push(root);
         while (!stack.isEmpty()) {
             var n = stack.pop();
-            counts[n.nodeType == io.github.bulixengine.core.l2_document.dom.node.NodeType.ELEMENT ? 0 : 1]++;
+            counts[n.nodeType == io.github.bulixengine.core.l2_document.dom.value.NodeType.ELEMENT ? 0 : 1]++;
             for (var c : n.children()) stack.push(c);
         }
         System.out.printf(Locale.ROOT, "%n== %s  DOM だけ（解析した文書。要素 %d・ほかの節 %d）%.2f MB（節あたり %.0f B） ==%n",

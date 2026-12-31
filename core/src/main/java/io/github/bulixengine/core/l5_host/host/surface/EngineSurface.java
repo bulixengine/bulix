@@ -248,7 +248,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
                 ViewResources r = open;
                 if (accessibility == null) {
                     accessibility = new AccessibilityPort(view, input, this::requireLogic, task -> offer(() -> view.post(task)), this::handleOf,
-                            r != null ? r.errors : io.github.bulixengine.core.l2_document.dom.node.UserErrors.LOG);
+                            r != null ? r.errors : io.github.bulixengine.core.l2_document.dom.value.UserErrors.LOG);
                 }
                 a = accessibility;
             }

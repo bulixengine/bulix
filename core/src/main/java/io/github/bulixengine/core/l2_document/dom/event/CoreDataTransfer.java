@@ -1,4 +1,4 @@
-package io.github.bulixengine.core.l2_document.dom.node;
+package io.github.bulixengine.core.l2_document.dom.event;
 
 import io.github.bulixengine.web.DOMException;
 import io.github.bulixengine.web.DataTransfer;
@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.function.Consumer;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -23,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
 public final class CoreDataTransfer implements DataTransfer {
 
     private @Nullable DragDataStore store;
-    private final @Nullable DomWindow window;
+    private final @Nullable Consumer<Runnable> microtasks;
     private String dropEffect;
     private String detachedEffectAllowed = "none";
     private final Map<DragDataStore.Entry, ItemView> itemViews = new IdentityHashMap<>();
@@ -31,17 +32,17 @@ public final class CoreDataTransfer implements DataTransfer {
     private final FileListView files = new FileListView();
 
     /** 既存のドラッグデータストアへ結び付けて作る（DnD イベント配送用）。 */
-    public CoreDataTransfer(DragDataStore store, @Nullable DomWindow window, String initialDropEffect) {
+    public CoreDataTransfer(DragDataStore store, @Nullable Consumer<Runnable> microtasks, String initialDropEffect) {
         this.store = store;
-        this.window = window;
+        this.microtasks = microtasks;
         this.dropEffect = DragDataStore.isValidDropEffect(initialDropEffect) ? initialDropEffect : "none";
     }
 
     /** {@code new DataTransfer()} 用（新規読み書き可能ストア・{@code dropEffect="none"}・{@code effectAllowed="none"}）。 */
-    public CoreDataTransfer(@Nullable DomWindow window) {
+    public CoreDataTransfer(@Nullable Consumer<Runnable> microtasks) {
         this.store = new DragDataStore(DragDataStore.Mode.READ_WRITE);
         this.store.setEffectAllowedRaw("none");
-        this.window = window;
+        this.microtasks = microtasks;
         this.dropEffect = "none";
     }
 
@@ -178,8 +179,8 @@ public final class CoreDataTransfer implements DataTransfer {
             if (mode != DragDataStore.Mode.READ_WRITE && mode != DragDataStore.Mode.READ_ONLY) return;
             if (!"string".equals(entry.kind)) return;
             String captured = entry.stringData != null ? entry.stringData : "";
-            if (window != null) {
-                window.queueMicrotask(() -> callback.call(captured));
+            if (microtasks != null) {
+                microtasks.accept(() -> callback.call(captured));
             } else {
                 callback.call(captured);
             }

@@ -6,7 +6,7 @@ import io.github.bulixengine.core.TestDocuments;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

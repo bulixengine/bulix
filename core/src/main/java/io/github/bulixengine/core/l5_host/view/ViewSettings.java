@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l5_host.view;
 import io.github.bulixengine.core.l2_document.box.value.ViewImages;
 import io.github.bulixengine.core.l1_base.diag.StageProfiler;
 import io.github.bulixengine.core.l2_document.dom.BoundValues;
-import io.github.bulixengine.core.l2_document.dom.node.UserErrors;
+import io.github.bulixengine.core.l2_document.dom.value.UserErrors;
 import io.github.bulixengine.core.l1_base.kernel.Clock;
 import io.github.bulixengine.core.l4_paint.resource.ImageProvider;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;

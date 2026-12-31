@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.CssDisplay;
 import io.github.bulixengine.core.l2_document.css.model.Position;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 
 import java.util.ArrayList;
 import java.util.List;

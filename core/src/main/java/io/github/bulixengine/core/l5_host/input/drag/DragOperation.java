@@ -2,13 +2,13 @@ package io.github.bulixengine.core.l5_host.input.drag;
 
 import io.github.bulixengine.core.l5_host.input.edit.TargetEditor.Taken;
 import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l2_document.dom.node.CoreDataTransfer;
-import io.github.bulixengine.core.l2_document.dom.node.CoreDragEvent;
-import io.github.bulixengine.core.l2_document.dom.node.DragDataStore;
+import io.github.bulixengine.core.l2_document.dom.event.CoreDataTransfer;
+import io.github.bulixengine.core.l2_document.dom.event.CoreDragEvent;
+import io.github.bulixengine.core.l2_document.dom.event.DragDataStore;
 import io.github.bulixengine.core.l2_document.dom.node.EventScope;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.PointerSample;
+import io.github.bulixengine.core.l2_document.dom.value.PointerSample;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneHit;
 import io.github.bulixengine.web.Document;
 import org.jetbrains.annotations.Nullable;
@@ -163,7 +163,7 @@ final class DragOperation {
     private CoreDragEvent send(String type, HtmlNode to, @Nullable HtmlNode related, String dropEffect, DragDataStore.Mode mode) {
         data.setMode(mode);
         PointerSample p = view.inputState().pointer.current();
-        CoreDataTransfer dt = new CoreDataTransfer(data, document instanceof HtmlDocument doc ? doc.window() : null, dropEffect);
+        CoreDataTransfer dt = new CoreDataTransfer(data, document instanceof HtmlDocument doc ? doc.window()::queueMicrotask : null, dropEffect);
         CoreDragEvent ev = CoreDragEvent.trusted(type, x, y, 0, type.equals("drop") || type.equals("dragend") ? 0 : 1,
                 p.ctrl(), p.shift(), p.alt(), p.meta(), related, dt);
         switch (type) {

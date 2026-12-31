@@ -9,7 +9,6 @@ import io.github.bulixengine.core.l2_document.css.GeneratedContentStyles;
 import io.github.bulixengine.core.l2_document.css.value.ImageLayers;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
 import io.github.bulixengine.core.l1_base.media.ImageChoice;
 
 import java.util.ArrayList;

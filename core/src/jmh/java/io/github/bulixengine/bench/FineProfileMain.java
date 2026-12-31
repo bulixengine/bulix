@@ -395,7 +395,7 @@ public final class FineProfileMain {
                 HtmlNode button = firstOf(v.root(), "button");
                 if (button == null) { // ボタンの無い文書（実文書の被覆率の測定用）: body の最初の子の要素で代える
                     HtmlNode bd = firstOf(v.root(), "body");
-                    for (HtmlNode c : bd.children()) if (c.nodeType == io.github.bulixengine.core.l2_document.dom.node.NodeType.ELEMENT) { button = c; break; }
+                    for (HtmlNode c : bd.children()) if (c.nodeType == io.github.bulixengine.core.l2_document.dom.value.NodeType.ELEMENT) { button = c; break; }
                     if (button == null) button = bd;
                 }
                 t.styleTarget = button;

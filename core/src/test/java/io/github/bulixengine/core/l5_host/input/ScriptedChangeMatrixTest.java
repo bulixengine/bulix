@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l5_host.input;
 import io.github.bulixengine.core.l5_host.input.HandlerMatrix.Act;
 import io.github.bulixengine.core.l5_host.input.HandlerMatrix.Op;
 import io.github.bulixengine.core.l5_host.input.HandlerMatrix.Page;
-import io.github.bulixengine.core.l2_document.dom.node.CoreEvent;
+import io.github.bulixengine.core.l2_document.dom.event.CoreEvent;
 import io.github.bulixengine.web.HTMLDialogElement;
 import io.github.bulixengine.web.HTMLElement;
 import io.github.bulixengine.web.HTMLFormElement;

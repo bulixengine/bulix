@@ -9,7 +9,7 @@ import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 import io.github.bulixengine.core.l1_base.diag.PipelineStage;
 import io.github.bulixengine.core.l1_base.diag.StageProfiler;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l2_document.dom.node.ChangeKind;
+import io.github.bulixengine.core.l2_document.dom.value.ChangeKind;
 import io.github.bulixengine.core.l2_document.dom.node.ChangeLedger;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l4_paint.scene.layer.AnchorScroll;
@@ -396,7 +396,7 @@ public final class V3Frame {
         stack.push(root);
         while (!stack.isEmpty()) {
             io.github.bulixengine.core.l2_document.box.BoxNode b = stack.pop();
-            if (b.node != null && b.node.nodeType == io.github.bulixengine.core.l2_document.dom.node.NodeType.ELEMENT
+            if (b.node != null && b.node.nodeType == io.github.bulixengine.core.l2_document.dom.value.NodeType.ELEMENT
                     && (io.github.bulixengine.core.l2_document.box.LayerImages.referencesImages(b)
                     || b.values.svg() != null && b.values.svg().referencesImages())) {
                 out.accept(b.node);

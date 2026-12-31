@@ -1,11 +1,12 @@
 package io.github.bulixengine.core.l2_document.dom.node;
 
+import io.github.bulixengine.core.l2_document.dom.event.CoreEvent;
+import io.github.bulixengine.core.l2_document.dom.value.UserErrors;
 import io.github.bulixengine.web.EventTarget;
 import io.github.bulixengine.web.AbortSignal;
 import io.github.bulixengine.web.Event;
 import io.github.bulixengine.web.EventListener;
 import io.github.bulixengine.web.EventListenerOptions;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;

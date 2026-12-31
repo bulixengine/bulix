@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l2_document.svg;
 import io.github.bulixengine.core.l2_document.css.sheet.SheetAssembly;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
 import io.github.bulixengine.core.l1_base.net.DataUri;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
@@ -83,7 +83,7 @@ public final class SvgImage {
     private static void collectStyles(HtmlNode n, List<HtmlNode> styles, int depth) {
         if (depth > 64) return;
         for (HtmlNode c : n.children()) {
-            if (c.nodeType != io.github.bulixengine.core.l2_document.dom.node.NodeType.ELEMENT) continue;
+            if (c.nodeType != io.github.bulixengine.core.l2_document.dom.value.NodeType.ELEMENT) continue;
             if ("style".equals(c.tag)) styles.add(c);
             else collectStyles(c, styles, depth + 1);
         }

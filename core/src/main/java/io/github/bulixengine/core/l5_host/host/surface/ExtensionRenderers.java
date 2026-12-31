@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l2_document.dom.element.CustomElementPainter;
 import io.github.bulixengine.core.l2_document.dom.element.HostDrawer;
 import io.github.bulixengine.core.l2_document.dom.element.HostSize;
 import io.github.bulixengine.core.l2_document.dom.element.ReplacedKind;
-import io.github.bulixengine.core.l2_document.dom.node.UserErrors;
+import io.github.bulixengine.core.l2_document.dom.value.UserErrors;
 import io.github.bulixengine.core.l4_paint.model.SceneDrawer;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.extension.ElementRenderer;

@@ -7,7 +7,7 @@ import io.github.bulixengine.core.l5_host.input.edit.Keys;
 import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.core.l2_document.dom.element.HostDrawer;
-import io.github.bulixengine.core.l2_document.dom.node.ChangeKind;
+import io.github.bulixengine.core.l2_document.dom.value.ChangeKind;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l5_host.context.EngineContext;

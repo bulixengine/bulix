@@ -9,7 +9,7 @@ import io.github.bulixengine.core.l5_host.input.edit.DomSelectionNav.DomPoint;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlText;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;

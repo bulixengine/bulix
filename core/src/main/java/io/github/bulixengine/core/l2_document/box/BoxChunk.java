@@ -148,7 +148,7 @@ public final class BoxChunk extends BoxChildren {
 
     /** 要素の子 {@code b} が、親から受け取った継承しない値の変化で解き直しになるか（文字の節は親の継承群だけで決まる。BX-369）。 */
     static boolean asks(BoxNode b, ParentChange change) {
-        return b.node.nodeType == io.github.bulixengine.core.l2_document.dom.node.NodeType.ELEMENT && b.style.asks(change);
+        return b.node.nodeType == io.github.bulixengine.core.l2_document.dom.value.NodeType.ELEMENT && b.style.asks(change);
     }
 
     /** {@code list} の {@code from} から末尾までが、中身と同じ参照で同じ数だけ並んでいるか。 */

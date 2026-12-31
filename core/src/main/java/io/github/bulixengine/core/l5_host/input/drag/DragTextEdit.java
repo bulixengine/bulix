@@ -6,8 +6,8 @@ import io.github.bulixengine.core.l5_host.input.edit.TargetEditor;
 import io.github.bulixengine.core.l5_host.input.edit.TargetEditor.Taken;
 import io.github.bulixengine.core.l5_host.input.edit.TextEditController;
 import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l2_document.dom.node.CoreDataTransfer;
-import io.github.bulixengine.core.l2_document.dom.node.DragDataStore;
+import io.github.bulixengine.core.l2_document.dom.event.CoreDataTransfer;
+import io.github.bulixengine.core.l2_document.dom.event.DragDataStore;
 import io.github.bulixengine.core.l2_document.dom.node.EditableDom;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
@@ -116,7 +116,7 @@ public final class DragTextEdit {
     private String land(Aim aim, String s, DragDataStore data, String does, @Nullable Taken from) {
         String allowed = data.effectAllowed();
         HtmlNode to = aim.target(), owner = from != null && does.equals("move") ? from.owner() : null;
-        CoreDataTransfer carried = new CoreDataTransfer(data.copy(DragDataStore.Mode.READ_ONLY), to.getOwnerDocument() instanceof HtmlDocument doc ? doc.window() : null, "none");
+        CoreDataTransfer carried = new CoreDataTransfer(data.copy(DragDataStore.Mode.READ_ONLY), to.getOwnerDocument() instanceof HtmlDocument doc ? doc.window()::queueMicrotask : null, "none");
         TargetEditor.Edit in = edit.editor(to).insertion(to, s, "insertFromDrop", aim.place(), carried);
         TargetEditor.Edit out = owner == null || !movable(from) ? null
                 : edit.editor(owner).deletion(from, "deleteByDrag", owner == to ? aim.place() : null);

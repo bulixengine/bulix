@@ -424,7 +424,7 @@ public class BoxTreeTest {
     /** 最初の文字の子の箱。 */
     private static TestBoxes.Box textChild(TestBoxes.Box box) {
         for (TestBoxes.Box c : box.paintChildren()) {
-            if (c.node != null && c.node.nodeType == io.github.bulixengine.core.l2_document.dom.node.NodeType.TEXT) return c;
+            if (c.node != null && c.node.nodeType == io.github.bulixengine.core.l2_document.dom.value.NodeType.TEXT) return c;
         }
         return null;
     }

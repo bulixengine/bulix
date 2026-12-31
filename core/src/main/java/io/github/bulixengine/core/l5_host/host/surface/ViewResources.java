@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l5_host.host.surface;
 import io.github.bulixengine.core.l5_host.context.EngineContext;
 import io.github.bulixengine.core.l5_host.context.HostServices;
 import io.github.bulixengine.core.l2_document.dom.node.HostVocabulary;
-import io.github.bulixengine.core.l2_document.dom.node.UserErrors;
+import io.github.bulixengine.core.l2_document.dom.value.UserErrors;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l4_paint.budget.ResourcePool;
 import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;

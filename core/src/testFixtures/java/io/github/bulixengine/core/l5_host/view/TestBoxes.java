@@ -7,7 +7,7 @@ import io.github.bulixengine.core.l2_document.box.value.Display;
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.layer.OofBases;
 import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;

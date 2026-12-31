@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l2_document.css.sheet.InvalidationSets;
 import io.github.bulixengine.core.l2_document.css.sheet.InvalidationTarget;
 import io.github.bulixengine.core.l2_document.css.model.ElementState;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
-import io.github.bulixengine.core.l2_document.dom.node.ChangeKind;
+import io.github.bulixengine.core.l2_document.dom.value.ChangeKind;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 
 import java.util.HashSet;

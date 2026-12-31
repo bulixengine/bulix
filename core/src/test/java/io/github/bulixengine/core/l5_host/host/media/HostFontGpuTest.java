@@ -43,7 +43,7 @@ class HostFontGpuTest {
 
     private static FontResolver fonts(HostFont font) {
         SystemFonts none = new SystemFonts(List.of(), Locale.ROOT);
-        return HostFonts.over(none, List.of(name -> name.equals("tex") ? font : null), io.github.bulixengine.core.l2_document.dom.node.UserErrors.LOG);
+        return HostFonts.over(none, List.of(name -> name.equals("tex") ? font : null), io.github.bulixengine.core.l2_document.dom.value.UserErrors.LOG);
     }
 
     private static long draws(RecordingGpuDevice rec) {

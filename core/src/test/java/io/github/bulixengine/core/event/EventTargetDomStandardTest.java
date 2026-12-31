@@ -2,7 +2,7 @@ package io.github.bulixengine.core.event;
 
 import io.github.bulixengine.web.AbortController;
 import io.github.bulixengine.web.CustomEvent;
-import io.github.bulixengine.core.l2_document.dom.node.CoreEvent;
+import io.github.bulixengine.core.l2_document.dom.event.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.node.DomAbortController;
 
 import io.github.bulixengine.web.AbortSignal;

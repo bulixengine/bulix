@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.web.MutationObserver;
 import io.github.bulixengine.web.Range;
-import io.github.bulixengine.core.l2_document.dom.node.ChangeKind;
+import io.github.bulixengine.core.l2_document.dom.value.ChangeKind;
 import io.github.bulixengine.core.l2_document.dom.node.ChangeLedger;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;

@@ -80,7 +80,7 @@ public class UiStateStore {
     private void reportOnce(Open o, String kind, String key, Throwable t) {
         if (o.loggedCallbackFailures.add(kind + ":" + key)) {
             EngineView view = viewSupplier.get();
-            (view != null ? view.errors() : io.github.bulixengine.core.l2_document.dom.node.UserErrors.LOG)
+            (view != null ? view.errors() : io.github.bulixengine.core.l2_document.dom.value.UserErrors.LOG)
                     .report(io.github.bulixengine.host.ErrorReport.Source.STATE, key, t);
         }
     }

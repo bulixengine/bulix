@@ -1,4 +1,4 @@
-package io.github.bulixengine.core.l2_document.dom.node;
+package io.github.bulixengine.core.l2_document.dom.value;
 
 import java.math.BigDecimal;
 import java.util.regex.Pattern;

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.dom;
 
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
 import org.junit.jupiter.api.Test;
 

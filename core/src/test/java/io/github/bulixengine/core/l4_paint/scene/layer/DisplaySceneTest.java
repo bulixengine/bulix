@@ -207,7 +207,7 @@ class DisplaySceneTest {
         HtmlElement inserted = HtmlElement.create("li");
         inserted.updateTextContent("inserted");
         ulNode.insertBefore(inserted, ulNode.children().getFirst());
-        ledger.append(ulNode, io.github.bulixengine.core.l2_document.dom.node.ChangeKind.CHILDREN);
+        ledger.append(ulNode, io.github.bulixengine.core.l2_document.dom.value.ChangeKind.CHILDREN);
         ledger.freeze();
 
         var box1 = compiler.compile(doc.root, ledger);
@@ -265,7 +265,7 @@ class DisplaySceneTest {
         HtmlElement a = doc.root.getElementById("a");
         ChangeLedger ledger = new ChangeLedger();
         a.setAttribute("style", "height:50px");
-        ledger.append(a, io.github.bulixengine.core.l2_document.dom.node.ChangeKind.STYLE);
+        ledger.append(a, io.github.bulixengine.core.l2_document.dom.value.ChangeKind.STYLE);
         ledger.freeze();
 
         var box1 = compiler.compile(doc.root, ledger);

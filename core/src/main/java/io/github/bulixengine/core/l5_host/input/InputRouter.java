@@ -19,7 +19,7 @@ import io.github.bulixengine.platform.window.KeyCodes;
 import io.github.bulixengine.web.KeyboardEvent;
 import io.github.bulixengine.core.l2_document.dom.node.AccessKeys;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
-import io.github.bulixengine.core.l2_document.dom.node.CoreEvent;
+import io.github.bulixengine.core.l2_document.dom.event.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.node.FormController;
 import io.github.bulixengine.core.l2_document.dom.node.FormRules;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;

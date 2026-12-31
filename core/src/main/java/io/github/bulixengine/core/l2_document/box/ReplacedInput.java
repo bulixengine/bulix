@@ -10,7 +10,7 @@ import io.github.bulixengine.core.l2_document.dom.element.ElementDefinition;
 import io.github.bulixengine.core.l2_document.dom.element.HostDrawer;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.core.l2_document.dom.node.SelectOptions;
 import io.github.bulixengine.core.l1_base.media.ImageChoice;
 import io.github.bulixengine.core.l2_document.css.sheet.SourceSizes;
@@ -55,7 +55,7 @@ import java.util.List;
  * @param fills    ホストの場面の要素の幅が auto なら包含ブロックの幅いっぱいに広がるか（{@link #width} は最小の幅。拡張の固有の大きさ
  *                 {@code HostSize#fillsWidth}。BX-363C）。他は偽
  * @param canvas   {@code canvas} の描く文脈から写した確定の画素（BX-366B。描いていない・他は null。描くたびに要素が台帳の
- *                 {@link io.github.bulixengine.core.l2_document.dom.node.ChangeKind#REPLACED} で知らせ、箱を作り直してここへ写す）
+ *                 {@link io.github.bulixengine.core.l2_document.dom.value.ChangeKind#REPLACED} で知らせ、箱を作り直してここへ写す）
  * @param drawer   ホストの場面の要素の描き手（要素が持つ実体の参照。描画の側が呼ぶ。BX-382）。描き手の無い・他の要素は null
  */
 public record ReplacedInput(ElementDefinition def, int size, float width, float height, float ratio, boolean pending, List<String> labels,

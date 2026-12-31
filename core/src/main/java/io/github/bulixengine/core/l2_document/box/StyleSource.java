@@ -427,7 +427,7 @@ public final class StyleSource {
         StyleAnimator anim = animator();
         if (anim == null) return;
         for (HtmlNode n : anim.advance(((InteractionState) lookup).animationTimeMs())) {
-            ledger.append(n, io.github.bulixengine.core.l2_document.dom.node.ChangeKind.STYLE);
+            ledger.append(n, io.github.bulixengine.core.l2_document.dom.value.ChangeKind.STYLE);
         }
     }
 

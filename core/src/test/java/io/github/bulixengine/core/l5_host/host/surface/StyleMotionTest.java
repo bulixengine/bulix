@@ -3,7 +3,6 @@ package io.github.bulixengine.core.l5_host.host.surface;
 import io.github.bulixengine.core.l5_host.view.InvalidationLevel;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l4_paint.scene.layer.MotionFrame;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneHit;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;

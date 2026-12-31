@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l5_host.context.EngineContext;
-import io.github.bulixengine.core.l2_document.dom.node.UserErrors;
+import io.github.bulixengine.core.l2_document.dom.value.UserErrors;
 import io.github.bulixengine.core.l1_base.kernel.Clock;
 
 import java.util.LinkedHashMap;

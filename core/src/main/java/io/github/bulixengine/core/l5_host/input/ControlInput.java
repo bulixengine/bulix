@@ -11,7 +11,7 @@ import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.style.WritingModes;
 import io.github.bulixengine.core.l2_document.css.model.Visibility;
 import io.github.bulixengine.core.l2_document.dom.element.ControlKind;
-import io.github.bulixengine.core.l2_document.dom.node.CoreUIEvent;
+import io.github.bulixengine.core.l2_document.dom.event.CoreUIEvent;
 import io.github.bulixengine.core.l2_document.dom.node.FormRules;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;

@@ -4,7 +4,7 @@ import static io.github.bulixengine.core.l2_document.dom.parser.ParserText.isWhi
 import static io.github.bulixengine.core.l2_document.dom.parser.TagSets.*;
 
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.VoidElements;
+import io.github.bulixengine.core.l2_document.dom.value.VoidElements;
 import io.github.bulixengine.core.l2_document.dom.parser.TreeBuilder.Scope;
 import java.util.List;
 import java.util.Map;

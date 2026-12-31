@@ -1,6 +1,12 @@
 package io.github.bulixengine.core.l2_document.dom.node;
 
+import io.github.bulixengine.core.l2_document.dom.event.CoreClipboardEvent;
+import io.github.bulixengine.core.l2_document.dom.event.CoreDataTransfer;
+import io.github.bulixengine.core.l2_document.dom.event.CoreDragEvent;
+import io.github.bulixengine.core.l2_document.dom.event.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.node.EventDispatcher.EventListenerEntry;
+import io.github.bulixengine.core.l2_document.dom.value.CoreBlob;
+import io.github.bulixengine.core.l2_document.dom.value.UserErrors;
 import io.github.bulixengine.web.AbortController;
 import io.github.bulixengine.web.AddEventListenerOptions;
 import io.github.bulixengine.web.Blob;
@@ -40,7 +46,7 @@ import java.util.Objects;
 /**
  * 文書 1 つの {@link Window}（BX-361A）。文書が 1 つ持ち（{@link HtmlDocument#window}）、節へ送ったイベントは文書の後にここへ伝わる。
  * タイマーと {@code requestAnimationFrame} はビューが差し込む {@link Host} が持ち、文書をビューに読み込んでいない間（{@link Host} が無い）は
- * {@link IllegalStateException}。寸法・スクロール・算出スタイルは文書のレイアウトの問い合わせ（{@link HtmlDocument#layoutQuery}）を読む。
+ * {@code IllegalStateException}。寸法・スクロール・算出スタイルは文書のレイアウトの問い合わせ（{@link HtmlDocument#layoutQuery}）を読む。
  *
  * <p>マイクロタスクの列（{@link Microtasks}。BX-361B）もここが持つ。エンジンが利用者のコールバックを呼ぶ口は {@link #runCallback} を
  * 通り、外側に利用者のコードが無くなったところで checkpoint を行う。タイマー・rAF のコールバックはここで包んでからホストへ渡す。</p>
@@ -327,7 +333,7 @@ public final class DomWindow implements Window, ListenerTarget {
 
     @Override
     public DataTransfer newDataTransfer() {
-        return new CoreDataTransfer(this);
+        return new CoreDataTransfer(this::queueMicrotask);
     }
 
     @Override

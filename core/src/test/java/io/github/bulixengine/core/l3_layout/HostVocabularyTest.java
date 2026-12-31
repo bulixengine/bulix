@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.bulixengine.core.l2_document.dom.element.StandardElements;
 import io.github.bulixengine.core.l2_document.dom.node.ElementRegistry;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.VoidElements;
+import io.github.bulixengine.core.l2_document.dom.value.VoidElements;
 import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
 import java.io.IOException;
 import java.nio.file.Files;

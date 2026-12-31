@@ -434,13 +434,13 @@ public class VerticalWritingTest {
             view.frame(1016, cpu, true);
             var hit = view.ui().interactionState().hoveredNode();
             assertNotNull(hit);
-            assertEquals("a", hit.nodeType == io.github.bulixengine.core.l2_document.dom.node.NodeType.TEXT ? hit.parent().getId() : hit.getId(),
+            assertEquals("a", hit.nodeType == io.github.bulixengine.core.l2_document.dom.value.NodeType.TEXT ? hit.parent().getId() : hit.getId(),
                     "回転した文字の上でホバーが取れる");
             // 左の空き（文字が無い列）
             view.mouseMove(110, 130);
             view.frame(1032, cpu, true);
             var hv = view.ui().interactionState().hoveredNode();
-            assertTrue(hv == null || hv.nodeType == io.github.bulixengine.core.l2_document.dom.node.NodeType.TEXT ? hv == null : !"a".equals(hv.getId()),
+            assertTrue(hv == null || hv.nodeType == io.github.bulixengine.core.l2_document.dom.value.NodeType.TEXT ? hv == null : !"a".equals(hv.getId()),
                     "文字の無い列では span の文字に当たらない");
         } finally {
             view.close();

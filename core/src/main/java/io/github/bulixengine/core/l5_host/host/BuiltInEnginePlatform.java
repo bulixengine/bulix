@@ -38,7 +38,7 @@ public final class BuiltInEnginePlatform implements EnginePlatform {
     @Override
     public io.github.bulixengine.web.DOMParser newDOMParser(List<io.github.bulixengine.extension.Extension> extensions) {
         var installed = ExtensionInstaller.install(extensions, io.github.bulixengine.core.l2_document.dom.node.HostVocabulary.EMPTY,
-                io.github.bulixengine.core.l2_document.dom.node.UserErrors.LOG);
+                io.github.bulixengine.core.l2_document.dom.value.UserErrors.LOG);
         installed.cleanup().close(); // 解析器が使うのはタグの展開だけで、終わりが無い（BX-374）
         return new io.github.bulixengine.core.l2_document.dom.node.InertDocumentParser(installed.vocabulary().tagMacros());
     }

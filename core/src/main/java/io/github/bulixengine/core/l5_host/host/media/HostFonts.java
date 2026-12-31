@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l5_host.host.media;
 
-import io.github.bulixengine.core.l2_document.dom.node.UserErrors;
+import io.github.bulixengine.core.l2_document.dom.value.UserErrors;
 import io.github.bulixengine.core.l4_paint.model.HostTextFace;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
 import io.github.bulixengine.core.l4_paint.model.SceneDrawer;

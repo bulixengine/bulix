@@ -53,7 +53,7 @@ public final class ScopeProximity {
         if (root == null) return UNSCOPED;
         int k = 0;
         for (HtmlNode cur = node; cur != null; cur = cur.parent(), k++) {
-            if (cur.nodeType == io.github.bulixengine.core.l2_document.dom.node.NodeType.ELEMENT && root.matches(cur, lookup)) return k;
+            if (cur.nodeType == io.github.bulixengine.core.l2_document.dom.value.NodeType.ELEMENT && root.matches(cur, lookup)) return k;
         }
         return UNSCOPED;
     }

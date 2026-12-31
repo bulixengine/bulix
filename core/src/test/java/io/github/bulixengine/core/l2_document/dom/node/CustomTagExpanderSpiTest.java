@@ -1,11 +1,8 @@
 package io.github.bulixengine.core.l2_document.dom.node;
 
 import io.github.bulixengine.core.RatchetSupport;
-import io.github.bulixengine.core.l2_document.dom.node.NodeBuild;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
-import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
 import java.io.IOException;
 import java.nio.file.Files;

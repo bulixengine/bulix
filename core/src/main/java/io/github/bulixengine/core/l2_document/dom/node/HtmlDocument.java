@@ -1,6 +1,9 @@
 package io.github.bulixengine.core.l2_document.dom.node;
 
-
+import io.github.bulixengine.core.l2_document.dom.event.CoreEvent;
+import io.github.bulixengine.core.l2_document.dom.value.AsciiWhitespace;
+import io.github.bulixengine.core.l2_document.dom.value.ChangeKind;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.web.Comment;
 import io.github.bulixengine.web.CSSStyleDeclaration;
 import io.github.bulixengine.web.Document;

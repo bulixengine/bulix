@@ -9,7 +9,7 @@ import io.github.bulixengine.core.l2_document.dom.node.EditableDom;
 import io.github.bulixengine.core.l2_document.dom.node.FormRules;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.core.l2_document.dom.node.SelectOptions;
 import io.github.bulixengine.host.AccessibilityNode.Live;
 import io.github.bulixengine.host.AccessibilityNode.Toggle;

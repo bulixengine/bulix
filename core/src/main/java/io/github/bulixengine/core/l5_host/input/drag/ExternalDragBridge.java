@@ -2,8 +2,8 @@ package io.github.bulixengine.core.l5_host.input.drag;
 
 import io.github.bulixengine.core.l5_host.input.edit.InputDevice;
 import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l2_document.dom.node.CoreBlob;
-import io.github.bulixengine.core.l2_document.dom.node.DragDataStore;
+import io.github.bulixengine.core.l2_document.dom.value.CoreBlob;
+import io.github.bulixengine.core.l2_document.dom.event.DragDataStore;
 import io.github.bulixengine.platform.window.DragData;
 import io.github.bulixengine.platform.window.DragFile;
 import io.github.bulixengine.platform.window.DropEffect;

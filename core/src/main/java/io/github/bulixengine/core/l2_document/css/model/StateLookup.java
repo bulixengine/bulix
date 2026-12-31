@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.l2_document.css.model;
 
-
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 
 /**

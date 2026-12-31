@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l2_document.css.syntax.CssSerialization;
 import io.github.bulixengine.core.l2_document.css.syntax.CssSyntax;
 import io.github.bulixengine.core.l2_document.css.value.ColorParser;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 
 import java.util.Locale;
 

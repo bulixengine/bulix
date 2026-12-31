@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom.node;
 
+import io.github.bulixengine.core.l2_document.dom.value.UserErrors;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;

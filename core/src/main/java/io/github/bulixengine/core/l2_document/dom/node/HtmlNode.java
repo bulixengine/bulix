@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.l2_document.dom.node;
 
+import io.github.bulixengine.core.l2_document.dom.event.CoreEvent;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Node;
@@ -50,7 +52,7 @@ public class HtmlNode implements Node, ListenerTarget {
     }
 
     /**
-     * @throws IllegalArgumentException 要素の種類なのに {@link HtmlElement} でない（要素は {@link HtmlElement#create} で作る）
+     * @throws java.lang.IllegalArgumentException 要素の種類なのに {@link HtmlElement} でない（要素は {@link HtmlElement#create} で作る）
      */
     public HtmlNode(NodeType type, String tag) {
         if (type == NodeType.ELEMENT && !(this instanceof HtmlElement)) {
@@ -129,7 +131,7 @@ public class HtmlNode implements Node, ListenerTarget {
         return definition().role() == role;
     }
 
-    /** 子の並び（読み取り専用。変える操作は {@link UnsupportedOperationException}）。 */
+    /** 子の並び（読み取り専用。変える操作は {@code UnsupportedOperationException}）。 */
     public final List<HtmlNode> children() { return children; }
 
     /** 文字・コメントの節の中身（要素では空か、描画が作る仮想の節が持つ文字）。 */

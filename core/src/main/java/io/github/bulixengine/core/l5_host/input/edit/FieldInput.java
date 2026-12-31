@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l5_host.input.edit;
 
 import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l2_document.dom.node.CoreEvent;
-import io.github.bulixengine.core.l2_document.dom.node.CoreUIEvent;
+import io.github.bulixengine.core.l2_document.dom.event.CoreEvent;
+import io.github.bulixengine.core.l2_document.dom.event.CoreUIEvent;
 import io.github.bulixengine.core.l2_document.dom.node.EventScope;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;

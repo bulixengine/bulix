@@ -10,7 +10,7 @@ import java.util.function.UnaryOperator;
 
 /**
  * 子の並び。外（{@link HtmlNode#children()}）へは読み取り専用で渡し、{@code List} の変える操作は
- * {@link UnsupportedOperationException} にする（BX-221 ①。表現を替えられるよう、変更の入口をこのパッケージに閉じる）。
+ * {@code UnsupportedOperationException} にする（BX-221 ①。表現を替えられるよう、変更の入口をこのパッケージに閉じる）。
  * 変更は DOM の木の操作（{@link TreeOps}）と知らせない構築の口（{@link NodeBuild}）が下の
  * パッケージの中の操作で行い、id 索引・番号・セレクタの索引へ反映する。
  *

@@ -36,12 +36,12 @@ public final class IdInitOrderMain {
         for (String n : new String[]{"font-family", "content", "src", "animation-name", "transition-property", "grid-template-areas"}) {
             if (!opaqueIds[PropertyIds.of(n)]) bad.append("OPAQUE_BY_ID ").append(n).append('\n');
         }
-        Field plan = Class.forName("io.github.bulixengine.core.l2_document.css.style.Shorthands").getDeclaredField("ORDER_IDS");
+        Field plan = Class.forName("io.github.bulixengine.core.l2_document.css.property.ShorthandExpansion").getDeclaredField("ORDER_IDS");
         plan.setAccessible(true);
         int[] planIds = (int[]) plan.get(null);
         java.util.List<String> order = PropertyRegistry.expansionOrder();
         for (int i = 0; i < order.size(); i++) {
-            if (planIds[i] != PropertyIds.of(order.get(i)) || planIds[i] < 0) bad.append("Shorthands.ORDER_IDS[").append(i).append("] ").append(order.get(i)).append('\n');
+            if (planIds[i] != PropertyIds.of(order.get(i)) || planIds[i] < 0) bad.append("ShorthandExpansion.ORDER_IDS[").append(i).append("] ").append(order.get(i)).append('\n');
         }
         if (bad.length() > 0) {
             System.out.print(bad);

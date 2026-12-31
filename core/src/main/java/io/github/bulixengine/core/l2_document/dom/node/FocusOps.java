@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom.node;
 
+import io.github.bulixengine.core.l2_document.dom.event.CoreEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**

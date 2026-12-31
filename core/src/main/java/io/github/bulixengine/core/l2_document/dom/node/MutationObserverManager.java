@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom.node;
 
-
+import io.github.bulixengine.core.l2_document.dom.value.UserErrors;
 import io.github.bulixengine.web.DOMException;
 import io.github.bulixengine.web.MutationCallback;
 import io.github.bulixengine.web.MutationObserver;

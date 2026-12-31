@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l5_host.input.edit;
 
 import io.github.bulixengine.core.l5_host.input.edit.DomSelectionNav.DomPoint;
 import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l2_document.dom.node.CoreEvent;
+import io.github.bulixengine.core.l2_document.dom.event.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.node.EditableDom;
 import io.github.bulixengine.core.l2_document.dom.node.EventScope;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;

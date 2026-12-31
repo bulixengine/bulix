@@ -24,7 +24,7 @@ import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
 import io.github.bulixengine.core.l1_base.text.font.WebFonts;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
-import io.github.bulixengine.core.l2_document.dom.node.UserErrors;
+import io.github.bulixengine.core.l2_document.dom.value.UserErrors;
 import io.github.bulixengine.host.ErrorReport;
 import io.github.bulixengine.host.ViewFont;
 import org.jetbrains.annotations.Nullable;

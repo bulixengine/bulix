@@ -4,12 +4,12 @@ import io.github.bulixengine.core.l2_document.dom.node.LedgerProbe;
 import io.github.bulixengine.core.l2_document.dom.node.NodeBuild;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l2_document.dom.node.ChangeKind;
+import io.github.bulixengine.core.l2_document.dom.value.ChangeKind;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.NodeIds;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.core.l2_document.dom.node.SelectorIndex;
 import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
 import java.util.ArrayList;

@@ -8,7 +8,7 @@ import io.github.bulixengine.core.l2_document.dom.node.ElementReactions;
 import io.github.bulixengine.core.l2_document.dom.node.HostVocabulary;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.TagMacro;
-import io.github.bulixengine.core.l2_document.dom.node.UserErrors;
+import io.github.bulixengine.core.l2_document.dom.value.UserErrors;
 import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
 import io.github.bulixengine.extension.AttributeBehaviors;
 import io.github.bulixengine.extension.BehaviorFactory;

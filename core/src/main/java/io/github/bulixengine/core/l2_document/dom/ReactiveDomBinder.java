@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.l2_document.dom;
 
 import io.github.bulixengine.core.l2_document.dom.node.BoundRow;
-import io.github.bulixengine.core.l2_document.dom.node.ChangeKind;
+import io.github.bulixengine.core.l2_document.dom.value.ChangeKind;
 import io.github.bulixengine.core.l2_document.dom.node.ChangeLedger;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.NodeBinding;
 import io.github.bulixengine.core.l2_document.dom.node.NodeBuild;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.core.l2_document.dom.node.SelectorIndex;
 import java.util.ArrayList;
 import java.util.Collection;

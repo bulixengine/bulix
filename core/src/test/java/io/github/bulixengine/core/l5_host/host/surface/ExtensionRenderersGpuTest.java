@@ -24,7 +24,7 @@ class ExtensionRenderersGpuTest {
     @Test
     void repeatedUpdatesReuseOneTextureAndCloseReleasesEverything() throws Exception {
         AtomicInteger frame = new AtomicInteger();
-        ExtensionRenderers renderers = new ExtensionRenderers(io.github.bulixengine.core.l2_document.dom.node.UserErrors.LOG);
+        ExtensionRenderers renderers = new ExtensionRenderers(io.github.bulixengine.core.l2_document.dom.value.UserErrors.LOG);
         var painter = renderers.painter("test", a -> IntrinsicSize.of(Float.parseFloat(a.getOrDefault("data-w", "40")), 20), slot -> {
             int[] px = new int[slot.pixelWidth() * slot.pixelHeight()];
             Arrays.fill(px, 0xFF000000 | (frame.get() * 40 & 0xFF) << 16);
@@ -74,7 +74,7 @@ class ExtensionRenderersGpuTest {
     @Test
     void aHostTextureFenceIsWaitedOnBeforeTheDrawThatSamplesItAndOnlyInItsFrame() throws Exception {
         AtomicInteger frame = new AtomicInteger();
-        ExtensionRenderers renderers = new ExtensionRenderers(io.github.bulixengine.core.l2_document.dom.node.UserErrors.LOG);
+        ExtensionRenderers renderers = new ExtensionRenderers(io.github.bulixengine.core.l2_document.dom.value.UserErrors.LOG);
         var painter = renderers.painter("test", a -> IntrinsicSize.of(40, 20),
                 slot -> HostDrawing.texture(77, 40, 20, frame.get() == 1 ? 1001L : 0L));
         EngineContext ctx = new EngineContext();
@@ -105,7 +105,7 @@ class ExtensionRenderersGpuTest {
     @Test
     void aHostTextureHandleWiderThanAnIntIsDrawn() throws Exception {
         long[] handle = {0x0000_7F3A_1234_5678L};
-        ExtensionRenderers renderers = new ExtensionRenderers(io.github.bulixengine.core.l2_document.dom.node.UserErrors.LOG);
+        ExtensionRenderers renderers = new ExtensionRenderers(io.github.bulixengine.core.l2_document.dom.value.UserErrors.LOG);
         var painter = renderers.painter("test", a -> IntrinsicSize.of(40, 20), slot -> HostDrawing.texture(handle[0], 40, 20));
         EngineContext ctx = new EngineContext();
         ctx.updateHost(h -> h.withVocabulary(h.vocabulary().withElement("x-tex", ElementDefinition.host("x-tex", painter))));

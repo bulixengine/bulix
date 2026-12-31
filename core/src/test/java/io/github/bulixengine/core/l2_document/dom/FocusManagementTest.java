@@ -1,7 +1,8 @@
 package io.github.bulixengine.core.l2_document.dom;
 
+import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.web.FocusEvent;
-import io.github.bulixengine.core.l2_document.dom.node.*;
 import io.github.bulixengine.core.l2_document.dom.parser.*;
 
 import io.github.bulixengine.web.Element;

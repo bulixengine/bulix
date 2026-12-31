@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l2_document.svg;
 
 import io.github.bulixengine.core.l2_document.css.value.ColorParser;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.core.l1_base.kernel.style.CssUnits;
 import io.github.bulixengine.core.l1_base.raster.CanvasGradient;
 import io.github.bulixengine.core.l1_base.raster.CanvasPattern;

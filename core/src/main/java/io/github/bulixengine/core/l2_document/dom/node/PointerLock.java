@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.l2_document.dom.node;
 
+import io.github.bulixengine.core.l2_document.dom.event.CoreEvent;
+
 /**
  * 文書のポインタの捕捉（W3C Pointer Lock 2.0。BX-213J）: 捕捉した要素を 1 つだけ持つ。捕捉している間、ポインタの移動は位置を変えずに
  * 相対の量（{@code movementX}・{@code movementY}）として、ボタンとホイールと一緒にこの要素へ届く。カーソルを隠して窓に閉じ込めるのはホストで、

@@ -1,4 +1,4 @@
-package io.github.bulixengine.core.l2_document.dom.node;
+package io.github.bulixengine.core.l2_document.dom.event;
 
 import io.github.bulixengine.web.ClipboardEvent;
 import io.github.bulixengine.web.ClipboardEventInit;
@@ -10,7 +10,7 @@ public final class CoreClipboardEvent extends CoreEvent implements ClipboardEven
 
     private final @Nullable DataTransfer clipboardData;
 
-    CoreClipboardEvent(String type, ClipboardEventInit init) {
+    public CoreClipboardEvent(String type, ClipboardEventInit init) {
         super(type, init.isBubbles(), init.isCancelable(), init.isComposed());
         this.clipboardData = init.getClipboardData();
     }

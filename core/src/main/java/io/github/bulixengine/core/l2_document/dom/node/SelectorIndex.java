@@ -4,7 +4,7 @@ package io.github.bulixengine.core.l2_document.dom.node;
  * セレクタ照合の足切りに使う、節ごとの索引（BX-198。計画書 §3.7）。
  *
  * <ul>
- *   <li><b>class のハッシュ</b>（{@link HtmlNode#classHashes}）: class 属性の語の {@link String#hashCode}。照合は整数の比較で
+ *   <li><b>class のハッシュ</b>（{@link HtmlNode#classHashes}）: class 属性の語の {@code String#hashCode}。照合は整数の比較で
  *       候補を絞り、ハッシュが一致したときだけ class 属性の語と文字列で確かめる（{@link #hasClass(HtmlNode, String, int)}）。</li>
  *   <li><b>自分の Bloom</b>（{@link HtmlNode#selfBloom}）: タグ・id・class の名前の 64-bit Bloom（{@link #nameBits}）。複合セレクタが
  *       要るビットを含まなければ、その節には確実に一致しない。</li>
@@ -69,7 +69,7 @@ public final class SelectorIndex {
         return name == null || name.isEmpty() ? 0L : hashBits(name.hashCode());
     }
 
-    /** ハッシュ {@code h}（{@link String#hashCode}）の Bloom マスク（2 ビット）。 */
+    /** ハッシュ {@code h}（{@code String#hashCode}）の Bloom マスク（2 ビット）。 */
     static long hashBits(int h) {
         long z = ((h & 0xFFFFFFFFL) + 1) * 0x9E3779B97F4A7C15L;
         z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;

@@ -1,11 +1,11 @@
-package io.github.bulixengine.core.l2_document.dom.node;
+package io.github.bulixengine.core.l2_document.dom.value;
 
 /** Infra の ASCII の空白（タブ・改行・改ページ・復帰・空白）の扱い。document.title（HTML §3.1.3）と option の値（§4.10.10）が使う。 */
 public final class AsciiWhitespace {
     private AsciiWhitespace() {}
 
     /** ASCII の空白か。 */
-    static boolean is(char c) {
+    public static boolean is(char c) {
         return c == ' ' || c == '\t' || c == '\n' || c == '\f' || c == '\r';
     }
 

@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l5_host.input;
 
 import io.github.bulixengine.web.MouseEvent;
-import io.github.bulixengine.core.l2_document.dom.node.CoreEvent;
+import io.github.bulixengine.core.l2_document.dom.event.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.node.EventScope;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.PointerSample;
+import io.github.bulixengine.core.l2_document.dom.value.PointerSample;
 
 /**
  * ポインタの下の要素が替わったときの境界の事象（UI Events §4.3.4: out → leave → over → enter）と、同じ要素の上の移動の事象。

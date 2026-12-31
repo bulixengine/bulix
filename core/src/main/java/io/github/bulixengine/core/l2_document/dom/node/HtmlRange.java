@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom.node;
 
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.web.DOMException;
 import io.github.bulixengine.web.DocumentFragment;
 import io.github.bulixengine.web.Node;

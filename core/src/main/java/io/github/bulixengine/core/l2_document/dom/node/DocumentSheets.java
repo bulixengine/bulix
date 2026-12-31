@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom.node;
 
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.web.CSSStyleSheet;
 import io.github.bulixengine.web.StyleSheetList;
 import java.util.Iterator;

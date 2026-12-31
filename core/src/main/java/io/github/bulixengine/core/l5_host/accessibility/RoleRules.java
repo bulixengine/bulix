@@ -4,7 +4,7 @@ import static io.github.bulixengine.host.AccessibilityRole.*;
 
 import io.github.bulixengine.core.l2_document.dom.node.ClickActivation;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.core.l2_document.dom.node.SelectOptions;
 import io.github.bulixengine.host.AccessibilityRole;
 import io.github.bulixengine.web.HTMLInputElement;

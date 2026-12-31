@@ -1,5 +1,6 @@
-package io.github.bulixengine.core.l2_document.dom.node;
+package io.github.bulixengine.core.l2_document.dom.event;
 
+import io.github.bulixengine.core.l2_document.dom.value.PointerSample;
 import io.github.bulixengine.web.CompositionEvent;
 import io.github.bulixengine.web.CustomEvent;
 import io.github.bulixengine.web.DOMException;
@@ -76,14 +77,14 @@ public class CoreEvent implements Event {
     }
 
     /** {@code target} へ配り始める。 */
-    void begin(EventTarget target) {
+    public void begin(EventTarget target) {
         requireIdle();
         dispatching = true;
         this.target = target;
     }
 
     /** 配り終えた（止めた印も戻す。DOM Standard §2.9 の 7〜10）。 */
-    void finish() {
+    public void finish() {
         dispatching = false;
         stopPropagation = stopImmediatePropagation = false;
         eventPhase = NONE;
@@ -91,7 +92,7 @@ public class CoreEvent implements Event {
     }
 
     /** 頁のコードが送る（公開の {@code dispatchEvent}。DOM Standard §2.7）: 配送の途中のイベントは送れず、利用者の操作の印は消える。 */
-    static void sentByPage(Event event) {
+    public static void sentByPage(Event event) {
         if (!(event instanceof CoreEvent e)) return;
         e.requireIdle();
         e.isTrusted = false;
@@ -117,7 +118,7 @@ public class CoreEvent implements Event {
     }
 
     /** 呼び出し側がこれ以上書き換えないリストを、複写せずそのまま保持する。 */
-    void setComposedPathOwned(List<EventTarget> path) {
+    public void setComposedPathOwned(List<EventTarget> path) {
         this.composedPath = path != null ? path : Collections.emptyList();
     }
 
@@ -194,7 +195,7 @@ public class CoreEvent implements Event {
     }
 
     /** 配送の入口が、まだ時刻の無いイベントに文書の時刻を付ける（同じイベントを配送し直しても変えない）。 */
-    void stampIfUnset(double docTimeMs) {
+    public void stampIfUnset(double docTimeMs) {
         if (Double.isNaN(timeStamp)) timeStamp = docTimeMs;
     }
 

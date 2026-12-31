@@ -1,4 +1,4 @@
-package io.github.bulixengine.core.l2_document.dom.node;
+package io.github.bulixengine.core.l2_document.dom.value;
 
 import io.github.bulixengine.core.l1_base.text.Graphemes;
 

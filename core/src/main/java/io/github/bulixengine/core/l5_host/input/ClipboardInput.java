@@ -7,9 +7,9 @@ import io.github.bulixengine.core.l5_host.input.edit.Keys;
 import io.github.bulixengine.core.l5_host.input.edit.TargetEditor;
 import io.github.bulixengine.core.l5_host.input.edit.TextEditController;
 import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l2_document.dom.node.CoreClipboardEvent;
-import io.github.bulixengine.core.l2_document.dom.node.CoreDataTransfer;
-import io.github.bulixengine.core.l2_document.dom.node.DragDataStore;
+import io.github.bulixengine.core.l2_document.dom.event.CoreClipboardEvent;
+import io.github.bulixengine.core.l2_document.dom.event.CoreDataTransfer;
+import io.github.bulixengine.core.l2_document.dom.event.DragDataStore;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
@@ -64,7 +64,7 @@ public final class ClipboardInput {
         boolean editing = TextEditController.isEditableTarget(focused);
         if (!(view.rootNode() instanceof HtmlDocument document) || op != Operation.PASTE && isSecret(focused)) return editing;
         DragDataStore data = op == Operation.PASTE ? contents.read(plain) : new DragDataStore(DragDataStore.Mode.READ_WRITE);
-        CoreDataTransfer transfer = new CoreDataTransfer(data, document.window(), "none");
+        CoreDataTransfer transfer = new CoreDataTransfer(data, document.window()::queueMicrotask, "none");
         CoreClipboardEvent event = new CoreClipboardEvent(op.type, transfer);
         view.inputState().events.send(targetOf(document, focused), event);
         transfer.disassociate();
@@ -109,7 +109,7 @@ public final class ClipboardInput {
     private boolean paste(HtmlDocument document, @Nullable HtmlNode now, DragDataStore data) {
         String text = data.plainText();
         if (!TextEditController.isEditableTarget(now) || text == null || text.isEmpty()) return false;
-        edit.paste(now, text, new CoreDataTransfer(data, document.window(), "none"));
+        edit.paste(now, text, new CoreDataTransfer(data, document.window()::queueMicrotask, "none"));
         return true;
     }
 

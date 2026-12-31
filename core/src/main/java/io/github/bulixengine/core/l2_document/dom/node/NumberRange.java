@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.l2_document.dom.node;
 
 import io.github.bulixengine.core.l2_document.dom.element.ControlKind;
+import io.github.bulixengine.core.l2_document.dom.value.HtmlNumbers;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import org.jetbrains.annotations.Nullable;

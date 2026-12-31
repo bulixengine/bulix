@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l2_document.svg;
 
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 
 import java.util.ArrayList;
 import java.util.HashSet;

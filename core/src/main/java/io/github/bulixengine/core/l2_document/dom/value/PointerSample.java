@@ -1,4 +1,4 @@
-package io.github.bulixengine.core.l2_document.dom.node;
+package io.github.bulixengine.core.l2_document.dom.value;
 
 /**
  * マウス・ポインターのイベントに載せるポインターの状態（不変。BX-373）。公開の {@code PointerState} の決めていない項目を、ビューが知っている値で

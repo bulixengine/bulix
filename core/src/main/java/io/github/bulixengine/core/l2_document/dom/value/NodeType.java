@@ -1,5 +1,4 @@
-package io.github.bulixengine.core.l2_document.dom.node;
-
+package io.github.bulixengine.core.l2_document.dom.value;
 
 /**
  * ノードの種類を判別する列挙型。

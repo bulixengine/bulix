@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom.node;
 
+import io.github.bulixengine.core.l2_document.dom.value.ChangeKind;
 import java.util.Arrays;
 
 /**
@@ -129,7 +130,7 @@ public final class ChangeLedger {
      */
     public synchronized boolean hasPending() { return overflow || count > 0 || viewportCount > 0; }
 
-    /** 凍結前の追記の数（あふれたときは {@link Integer#MAX_VALUE}）。状態の値を写す側が、足した節をここから探す（{@code ReactiveDomBinder#fill}）。 */
+    /** 凍結前の追記の数（あふれたときは {@code Integer#MAX_VALUE}）。状態の値を写す側が、足した節をここから探す（{@code ReactiveDomBinder#fill}）。 */
     public synchronized int pendingCount() { return overflow ? Integer.MAX_VALUE : count; }
 
     /** 凍結前の {@code i} 番目の節（節を絞れない変更は null）。 */

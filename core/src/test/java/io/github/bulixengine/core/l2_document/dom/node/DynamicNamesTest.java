@@ -52,7 +52,7 @@ class DynamicNamesTest {
         assertFalse(detached.hasClass("c-9999996"), "前の class は外れている");
     }
 
-    /** {@code "Aa"} と {@code "BB"} は {@link String#hashCode} が同じ。ハッシュだけで照合すると取り違える。 */
+    /** {@code "Aa"} と {@code "BB"} は {@code String#hashCode} が同じ。ハッシュだけで照合すると取り違える。 */
     @Test
     void hashCollisionsNeverMatchTheWrongClassOrId() {
         assertEquals("Aa".hashCode(), "BB".hashCode());

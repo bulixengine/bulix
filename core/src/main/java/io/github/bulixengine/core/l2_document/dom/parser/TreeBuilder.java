@@ -1,5 +1,9 @@
 package io.github.bulixengine.core.l2_document.dom.parser;
 
+import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlText;
 import io.github.bulixengine.core.l2_document.dom.node.NodeBuild;
 import static io.github.bulixengine.core.l2_document.dom.parser.ParserText.isEnd;
 import static io.github.bulixengine.core.l2_document.dom.parser.ParserText.isStart;
@@ -7,7 +11,8 @@ import static io.github.bulixengine.core.l2_document.dom.parser.ParserText.isTex
 import static io.github.bulixengine.core.l2_document.dom.parser.ParserText.isWhitespace;
 import static io.github.bulixengine.core.l2_document.dom.parser.TagSets.*;
 
-import io.github.bulixengine.core.l2_document.dom.node.*;
+import io.github.bulixengine.core.l2_document.dom.value.NodeType;
+import io.github.bulixengine.core.l2_document.dom.value.VoidElements;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
