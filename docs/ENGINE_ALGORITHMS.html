@@ -1024,8 +1024,10 @@ $O(\text{変わったレコード})$ で、ドローコールは $O(\text{パス
 直列の仕事の列 <code>LogicLoop</code> の上で動く（M3f-6。計画書 §1.18 決定 CE）。実行器はホストが渡し、窓のビューアは専用のワーカー
 （<code>LogicLoop.worker</code>）、テストと埋め込みは呼び手のスレッド（<code>LogicLoop.CALLER</code>）、MOD はセッションごとの列を共有のワーカー 2 本で回す。
 組み終えたフレームは不変の値として <code>EngineView#commitFrame</code> で 1 つの volatile の欄に置かれ、描画のスレッドはそれだけを読む
-（論理の側を待たず、新しいフレームが確定するまでは前のフレームを描く）。入力・読み込み・幅の変更は論理の側へ仕事として入り、
-値を返す問いは論理の側が空いていればその答え、仕事中なら確定したフレームのシーンから答える（<code>LogicLoop#answer</code>）。</p>
+（論理の側を待たず、新しいフレームが確定するまでは前のフレームを描く）。入力と読み込みは論理の側へ仕事として入り、
+値を返す問いは論理の側が空いていればその答え、仕事中なら確定したフレームのシーンから答える（<code>LogicLoop#answer</code>）。
+呼び手のスレッドで回すときは、仕事を入れたスレッドが列の全部を片付ける。そこで描画の側（大きさの変更・届いた画像・書き直しの頼み）は仕事を入れず、
+知らせを置くだけにする（<code>LogicLoop#leave</code>）。論理の側が次に動く初めに読むので、ほかのスレッドが入れた仕事を描画のスレッドが動かすことは無い。</p>
 <p>1 つの論理の側の中は 1 本で、並列に動くのは CPU ラスタのタイルの実行（<code>LayoutTaskPool#forEachIndex</code>）だけである。再スタイルと
 レイアウトの並列化は、段が純粋な関数で入力が不変の木なので構造上は可能で、機能拡張の計画（P2）で扱う。</p>
 <hr />
@@ -1092,7 +1094,7 @@ $O(\text{変わったレコード})$ で、ドローコールは $O(\text{パス
 </tr>
 <tr>
 <td style="text-align:center">7</td>
-<td style="text-align:left"><strong>シートの構築</strong>: UA の CSS → 利用者の CSS → 作者の CSS の順に解析して 1 つにまとめ、カスケードの順に整える</td>
+<td style="text-align:left"><strong>シートの構築</strong>: UA の CSS → 利用者の CSS → 作者の CSS（<code>&lt;link&gt;</code>・<code>&lt;style&gt;</code> を文書順）を 1 枚ずつ解析して順に重ね、カスケードの順に整える</td>
 <td style="text-align:left">下の §7.2</td>
 <td style="text-align:left">$O(\lvert\text{CSS}\rvert)$</td>
 </tr>
@@ -1112,8 +1114,9 @@ $O(\text{変わったレコード})$ で、ドローコールは $O(\text{パス
          └─ #text &quot;␣&quot;
 </code></pre>
 <p>子の並びへ足すたびに、id の索引（<code>c</code> → 節）・各子の位置 <code>siblingIndex</code>・セレクタの索引（class の atom と Bloom。§3.1）がその場で保たれる。
-シートは (UA・利用者・作者の CSS の文字列, ビューポートの大きさ) を鍵に 16 件まで雛形を覚え、同じ CSS の 2 つ目のビューは解析を飛ばして写しを使う
-（<code>@font-face</code>・<code>@import</code> を含む CSS は解析に副作用があるので覚えない）。</p>
+CSS は 1 枚ずつ解析し（<code>CssParser#sheet</code> → 不変の <code>ParsedSheet</code>）、<code>SheetAssembly</code> が文書順に重ねる。<code>@layer</code> の順・同じ名前の規則・
+<code>@import</code> の読み込み・<code>@media</code> の判定は、重ねるときに決める。CSS の中の相対の名前は、その CSS の名前から数える（<code>CssNames</code>）。解析の結果は
+(UA・利用者・作者の別, CSS の名前, 字句) を鍵に 64 枚まで覚えるので、同じ CSS の 2 つ目のビューと、1 枚だけの差し替えでは、ほかの CSS を解析し直さない。</p>
 <h3>7.2 CSS の解析: 文字列 → 規則の桶と無効化セット</h3>
 <p><code>CssSyntax</code> は CSS Syntax 3 の 3 段で読む: 文字列 → トークン（<code>.</code>・識別子・<code>{</code>・寸法 <code>200px</code>・ハッシュ <code>#1e293b</code>…）→ コンポーネント値の木
 （関数と波括弧のブロックを入れ子にしたもの）→ 規則と宣言。値を読む側は以後この木を読み、文字列を正規表現で読み直さない。</p>

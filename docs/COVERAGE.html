@@ -7780,6 +7780,11 @@ W6 以降は HTML 標準の既定値と同じなので、ブラウザ自身の U
 <td>行の中の float・空白とタブ・双方向の並び・<code>text-overflow</code>・行の中の箱の描く位置（わざと違える形は <code>*-different.txt</code>。取り直しは <code>scripts/inline-chrome.mjs</code>）</td>
 </tr>
 <tr>
+<td><code>StylesheetsChromeParityTest</code></td>
+<td><code>core/src/test/resources/stylesheet-chrome/</code></td>
+<td>頁の CSS を 1 枚ずつ読む規則: <code>@import</code> の効く場所・閉じ忘れ・壊れた字句・CSS の中の相対の名前・<code>media</code>・<code>disabled</code>・CSSOM での書き替え（わざと違える所は試験の <code>DIFFERENT</code>。取り直しは <code>scripts/stylesheets.mjs</code>）</td>
+</tr>
+<tr>
 <td><code>TextareaChromeParityTest</code></td>
 <td><code>core/src/test/resources/contenteditable/chrome-textarea.txt</code></td>
 <td><code>&lt;textarea&gt;</code> のクリックとキーでのキャレットの移動（取り直しは <code>scripts/textarea-keys.mjs</code>）</td>
