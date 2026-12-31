@@ -267,10 +267,9 @@ public class ValueModelTest {
         files.put("a.css", ".from-a { color: red; }");
         files.put("wide.css", ".wide { color: red; }");
         files.put("late.css", ".late { color: red; }");
-        MediaEnvironment env = MediaEnvironment.of(400, 300).withImportResolver(files::get);
 
-        StyleSheet sheet = CssParser.parse("@import url(\"a.css\"); @import 'wide.css' (min-width: 1000px); "
-                + ".own { color: blue; } @import 'late.css';", env, CascadeOrigin.AUTHOR);
+        StyleSheet sheet = TestSheets.importing("@import url(\"a.css\"); @import 'wide.css' (min-width: 1000px); "
+                + ".own { color: blue; } @import 'late.css';", MediaEnvironment.of(400, 300), files::get);
         assertEquals(2, sheet.activeRuleCount());
         assertTrue(sheet.rules().stream().anyMatch(r -> r.selector.equals(".from-a")));
         // メディアが合わない @import の規則はシートに残るが掛からない（ビューポートが変われば掛かる）
@@ -418,10 +417,7 @@ public class ValueModelTest {
     }
 
     private static StyleSheet sheet(String uaCss, String authorCss) {
-        StyleSheet sheet = CssParser.parse(uaCss, 800, CascadeOrigin.USER_AGENT);
-        sheet.merge(CssParser.parse(authorCss, 800, CascadeOrigin.AUTHOR));
-        sheet.sortCascade();
-        return sheet;
+        return TestSheets.over(CascadeOrigin.USER_AGENT, uaCss, authorCss);
     }
 
     /** 宣言ブロックの本文をプロパティ → 値に（本番の {@link CssSyntax#parseDeclarationList}。{@code !important} は値に残す）。 */

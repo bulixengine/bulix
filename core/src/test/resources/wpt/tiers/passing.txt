@@ -999,6 +999,7 @@ css/CSS2/cascade/at-import-006.xht
 css/CSS2/cascade/at-import-007.xht
 css/CSS2/cascade/at-import-009.xht
 css/CSS2/cascade/at-import-010.xht
+css/CSS2/cascade/at-import-011.xht
 css/CSS2/cascade/cascade-005.xht
 css/CSS2/cascade/cascade-007.xht
 css/CSS2/cascade/cascade-009.xht
@@ -1041,6 +1042,7 @@ css/CSS2/colors/color-applies-to-015.xht
 css/CSS2/colors/colors-007.xht
 css/CSS2/css-e-notation-test-1.html
 css/CSS2/css-e-notation-test-2.html
+css/CSS2/css1/c11-import-000.xht
 css/CSS2/css1/c12-grouping-000.xht
 css/CSS2/css1/c13-inheritance-000.xht
 css/CSS2/css1/c14-classes-000.xht
@@ -4457,6 +4459,7 @@ css/CSS2/selectors/universal-selector-005.xht
 css/CSS2/stacking-context/opacity-affects-block-in-inline.html
 css/CSS2/stacking-context/zindex-affects-block-in-inline.html
 css/CSS2/syntax/at-charset-028.xht
+css/CSS2/syntax/at-charset-029.xht
 css/CSS2/syntax/at-charset-030.xht
 css/CSS2/syntax/at-charset-033.xht
 css/CSS2/syntax/at-charset-034.xht
@@ -4495,11 +4498,14 @@ css/CSS2/syntax/at-rule-002.xht
 css/CSS2/syntax/at-rule-003.xht
 css/CSS2/syntax/at-rule-004.xht
 css/CSS2/syntax/at-rule-005.xht
+css/CSS2/syntax/at-rule-006.xht
+css/CSS2/syntax/at-rule-007.xht
 css/CSS2/syntax/at-rule-008.xht
 css/CSS2/syntax/at-rule-009.xht
 css/CSS2/syntax/at-rule-010.xht
 css/CSS2/syntax/at-rule-011.xht
 css/CSS2/syntax/at-rule-012.xht
+css/CSS2/syntax/at-rule-013.xht
 css/CSS2/syntax/at-rules-000.xht
 css/CSS2/syntax/at-rules-001.xht
 css/CSS2/syntax/at-rules-002.xht
@@ -4560,6 +4566,7 @@ css/CSS2/syntax/eof-001.xht
 css/CSS2/syntax/eof-002.xht
 css/CSS2/syntax/eof-003.xht
 css/CSS2/syntax/eof-004.xht
+css/CSS2/syntax/eof-006.xht
 css/CSS2/syntax/eof-007.xht
 css/CSS2/syntax/escaped-ident-001.xht
 css/CSS2/syntax/escaped-ident-002.xht
@@ -4618,6 +4625,8 @@ css/CSS2/syntax/ignored-rules-004.xht
 css/CSS2/syntax/ignored-rules-005.xht
 css/CSS2/syntax/ignored-rules-006.xht
 css/CSS2/syntax/ignored-rules-007.xht
+css/CSS2/syntax/import-000.xht
+css/CSS2/syntax/import-001.xht
 css/CSS2/syntax/invalid-at-rule-001.xht
 css/CSS2/syntax/invalid-decl-at-rule-001.xht
 css/CSS2/syntax/invalid-decl-at-rule-002.xht
@@ -6259,6 +6268,7 @@ css/css-cascade/all-prop-revert-visited.html
 css/css-cascade/all-prop-unset-color.html
 css/css-cascade/all-prop-unset-visited.html
 css/css-cascade/import-conditional-001.html
+css/css-cascade/import-conditional-002.html
 css/css-cascade/initial-background-color.html
 css/css-cascade/initial-color-background-001.html
 css/css-cascade/revert-layer-001.html
@@ -6496,6 +6506,7 @@ css/css-color/xyz-d65-002.html
 css/css-color/xyz-d65-004.html
 css/css-color/xyz-d65-005.html
 css/css-conditional/at-media-001.html
+css/css-conditional/at-media-content-001.html
 css/css-conditional/at-media-content-002.html
 css/css-conditional/at-media-whitespace-optional-001.html
 css/css-conditional/at-media-whitespace-optional-002.html
@@ -6541,6 +6552,7 @@ css/css-conditional/at-supports-046.html
 css/css-conditional/at-supports-048.html
 css/css-conditional/at-supports-at-rule-004.html
 css/css-conditional/at-supports-at-rule-005.html
+css/css-conditional/at-supports-content-001.html
 css/css-conditional/at-supports-content-002.html
 css/css-conditional/at-supports-content-003.html
 css/css-conditional/at-supports-selector-001.html
@@ -12312,6 +12324,8 @@ css/css-variables/variable-declaration-07.html
 css/css-variables/variable-declaration-08.html
 css/css-variables/variable-declaration-09.html
 css/css-variables/variable-declaration-10.html
+css/css-variables/variable-declaration-11.html
+css/css-variables/variable-declaration-13.html
 css/css-variables/variable-declaration-15.html
 css/css-variables/variable-declaration-16.html
 css/css-variables/variable-declaration-17.html
@@ -12320,6 +12334,7 @@ css/css-variables/variable-declaration-19.html
 css/css-variables/variable-declaration-20.html
 css/css-variables/variable-declaration-21.html
 css/css-variables/variable-declaration-22.html
+css/css-variables/variable-declaration-23.html
 css/css-variables/variable-declaration-24.html
 css/css-variables/variable-declaration-25.html
 css/css-variables/variable-declaration-26.html
@@ -12334,6 +12349,7 @@ css/css-variables/variable-declaration-48.html
 css/css-variables/variable-declaration-49.html
 css/css-variables/variable-declaration-51.html
 css/css-variables/variable-declaration-52.html
+css/css-variables/variable-declaration-59.html
 css/css-variables/variable-external-declaration-01.html
 css/css-variables/variable-external-font-face-01.html
 css/css-variables/variable-external-reference-01.html
@@ -12347,6 +12363,7 @@ css/css-variables/variable-reference-03.html
 css/css-variables/variable-reference-04.html
 css/css-variables/variable-reference-05.html
 css/css-variables/variable-reference-06.html
+css/css-variables/variable-reference-08.html
 css/css-variables/variable-reference-09.html
 css/css-variables/variable-reference-10.html
 css/css-variables/variable-reference-11.html
@@ -12362,7 +12379,12 @@ css/css-variables/variable-reference-26.html
 css/css-variables/variable-reference-27.html
 css/css-variables/variable-reference-28.html
 css/css-variables/variable-reference-29.html
+css/css-variables/variable-reference-30.html
 css/css-variables/variable-reference-31.html
+css/css-variables/variable-reference-32.html
+css/css-variables/variable-reference-33.html
+css/css-variables/variable-reference-34.html
+css/css-variables/variable-reference-35.html
 css/css-variables/variable-reference-36.html
 css/css-variables/variable-reference-37.html
 css/css-variables/variable-reference-38.html

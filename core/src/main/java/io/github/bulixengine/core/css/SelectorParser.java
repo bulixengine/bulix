@@ -229,7 +229,7 @@ public final class SelectorParser {
     static List<Selector> forgivingList(List<ComponentValue> args, Nesting nesting, int flags, List<String> texts, boolean[] forgave) {
         List<Selector> out = new ArrayList<>();
         if (CssSyntax.trim(args).isEmpty()) return out;
-        if (hasBadTokens(args)) return null;
+        if (ParsedValue.hasBadTokens(args, false)) return null;
         for (List<ComponentValue> item : CssSyntax.split(args, Type.COMMA)) {
             Selector s = complex(item, CascadeOrigin.AUTHOR, false, nesting, flags, null, false);
             if (s.isValid()) {
@@ -241,19 +241,6 @@ public final class SelectorParser {
             }
         }
         return out;
-    }
-
-    private static boolean hasBadTokens(List<ComponentValue> values) {
-        for (ComponentValue c : values) {
-            Token t = CssSyntax.tokenOf(c);
-            if (t != null && (t.type() == Type.BAD_STRING || t.type() == Type.BAD_URL || t.type() == Type.RIGHT_PAREN
-                    || t.type() == Type.RIGHT_BRACKET || t.type() == Type.RIGHT_BRACE)) {
-                return true;
-            }
-            if (c instanceof Function f && hasBadTokens(f.args())) return true;
-            if (c instanceof CssSyntax.Block b && hasBadTokens(b.body())) return true;
-        }
-        return false;
     }
 
     /** {@code :has()} の相対セレクタのリスト。寛容でない。1 つでも無効なら、または空なら null。 */

@@ -41,8 +41,8 @@ final class SpecifiedValue {
     final int color;
     final boolean hasColor;
     /**
-     * 群が型で持つ値（{@link TypedValues#parse}）。型で持たないプロパティ・全域キーワード・{@code var()} を含む値は null。色は
-     * {@code rgb()} で書けないときの {@link CssColor}。
+     * 群が型で持つ値（{@link TypedValues#parse}）。型で持たないプロパティ・全域キーワードは null。色は {@code rgb()} で書けないときの
+     * {@link CssColor}。{@code var()} を含む値は型が決まらないので、{@link #base} だけを持つ。
      */
     final Object typed;
     /** 値が数式なら読み終えた式（長さは {@link LengthResolver.CompiledLength}、数は {@link CssMath.Node}）。ほかは null。 */
@@ -175,6 +175,14 @@ final class SpecifiedValue {
         this.hasColor = v.hasColor;
         this.math = v.math;
         this.typed = typed;
+    }
+
+    /**
+     * {@code var()} を含む値の、置き換えた後に中の名前を数える基準（宣言を書いた CSS。{@link CssNames#base}）。頁から数える値と、{@code var()} の無い
+     * 値（宣言のときに数え終えている）は null。
+     */
+    String base() {
+        return hasVar ? (String) typed : null;
     }
 
     /** 添字 {@code id} の初期値（登録表の初期値の字句。展開が書かれなかったロングハンドへ配る値を、宣言ごとに作らない）。無ければ null。 */

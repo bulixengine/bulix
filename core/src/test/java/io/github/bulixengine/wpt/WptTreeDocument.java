@@ -7,6 +7,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -15,10 +16,11 @@ import java.util.regex.Pattern;
  * 相対の URL を解くが、エンジンは文書の基準の URL を持たず、ローカルの資源は 1 つの基準のディレクトリ（木の根）からの相対で読む
  * （{@code ImageProvider.standard(Path)}・{@code FontSources#setBase}）。そこで次を書き換える:
  * <ul>
- *   <li>{@code <link rel=stylesheet href>} と {@code @import} はその CSS を {@code <style>} に埋め込む（CSS の中の {@code url()} は
- *       CSS の場所を基準に解く）</li>
- *   <li>{@code url()}・{@code src}・{@code href}・{@code xlink:href}・{@code poster} は、木の根からの相対のパス（先頭の {@code /} なし）へ</li>
+ *   <li>文書の中の {@code url()}・{@code @import}・{@code src}・{@code href}・{@code xlink:href}・{@code poster} は、木の根からの相対のパス
+ *       （先頭の {@code /} なし）へ</li>
  * </ul>
+ * {@code <link>} と {@code @import} の CSS は、エンジンが読み、中の名前をその CSS から数える（{@link #sheet}。M7-10。以前はこの道具が
+ * {@code <style>} に埋め込んだので、エンジンの {@code @import} も名前の数え方も試していなかった）。
  * 名前に {@code .sub.} を含むファイルは、WPT のサーバーと同じくホスト名とポートの差し込み（{@link #substitute}）を先に置き換える。文書と同じ
  * 出所の URL は木の相対のパスになり、別の出所（別のポート・別のホスト名）は {@code http:} の URL のまま残って、{@link #pathOfOtherOrigin} が
  * 木のファイルへ引く（M9-3B の 3）。{@code data:}・他の {@code http(s):}・{@code #} で始まるもの・{@code about:} は変えない。XHTML（{@code .xht}・{@code .xhtml}）は
@@ -27,11 +29,6 @@ import java.util.regex.Pattern;
 final class WptTreeDocument {
     private WptTreeDocument() {}
 
-    private static final Pattern LINK = Pattern.compile("(?is)<link\\b[^>]*>");
-    private static final Pattern REL_SHEET = Pattern.compile("(?i)\\brel\\s*=\\s*[\"']?[^\"'>]*\\bstylesheet\\b");
-    private static final Pattern ALTERNATE = Pattern.compile("(?i)\\brel\\s*=\\s*[\"'][^\"']*\\balternate\\b");
-    private static final Pattern HREF = Pattern.compile("(?i)\\bhref\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))");
-    private static final Pattern MEDIA = Pattern.compile("(?i)\\bmedia\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))");
     private static final Pattern STYLE_BLOCK = Pattern.compile("(?is)(<style\\b[^>]*>)(.*?)(</style\\s*>)");
     private static final Pattern ATTR = Pattern.compile(
             "(?i)(\\s(?:src|href|xlink:href|poster|data)\\s*=\\s*)(?:\"([^\"]*)\"|'([^']*)')");
@@ -40,18 +37,14 @@ final class WptTreeDocument {
     private static final Pattern CANDIDATE = Pattern.compile("([\\s,]*)(\\S*[^\\s,])([^,]*)");
     private static final Pattern STYLE_ATTR = Pattern.compile("(?i)(\\sstyle\\s*=\\s*)(?:\"([^\"]*)\"|'([^']*)')");
     private static final Pattern URL = Pattern.compile("(?i)url\\(\\s*(?:\"([^\"]*)\"|'([^']*)'|([^)\\s]*))\\s*\\)");
-    private static final Pattern IMPORT = Pattern.compile(
-            "(?i)@import\\s+(?:url\\(\\s*[\"']?([^\"')]*)[\"']?\\s*\\)|\"([^\"]*)\"|'([^']*)')\\s*([^;]*);");
-    /** {@code <link>} から埋め込んだ CSS の開きタグ（後の {@code <style>} の書き換えで 2 度解かないための印）。 */
-    private static final String INLINED = "<style data-wpt-inlined>";
-    /** {@code @import} の入れ子の上限（自分を読む CSS で止まらないように）。 */
-    private static final int MAX_IMPORT_DEPTH = 8;
+    /** {@code @import} の、文字列で書いた名前（{@code @import url(…)} の名前は {@link #URL}）。 */
+    private static final Pattern IMPORT = Pattern.compile("(?i)(@import\\s*)(?:\"([^\"]*)\"|'([^']*)')");
 
     /** 木の根からの相対のパス {@code rel}（{@code css/css-flexbox/x.html}）の文書を、資源の参照を書き換えた HTML で返す。 */
     static String load(Path root, String rel) throws IOException {
         String s = substitute(rel, Files.readString(root.resolve(rel), StandardCharsets.UTF_8));
         if (rel.endsWith(".xht") || rel.endsWith(".xhtml") || rel.endsWith(".xml")) s = HtmlParser.xhtmlToHtml(s);
-        return rewriteHtml(root, "/" + rel, s);
+        return rewriteHtml("/" + rel, s);
     }
 
     /** WPT のサーバーの既定のホスト名とポート（{@code wptserve} の設定の既定。文書は http の 1 つめのポートから届く）。 */
@@ -73,43 +66,8 @@ final class WptTreeDocument {
         return m.lookingAt() ? m.group(1) : null;
     }
 
-    static String rewriteHtml(Path root, String docUrl, String html) {
-        StringBuilder out = new StringBuilder(html.length() + 256);
-        Matcher m = LINK.matcher(html);
-        int last = 0;
-        while (m.find()) {
-            String tag = m.group();
-            out.append(rewriteOutsideLinks(docUrl, html.substring(last, m.start())));
-            last = m.end();
-            if (REL_SHEET.matcher(tag).find() && !ALTERNATE.matcher(tag).find()) {
-                String href = attr(HREF, tag);
-                String target = href == null ? null : resolve(docUrl, href);
-                String css = target == null ? null : readCss(root, target, 0);
-                String media = attr(MEDIA, tag);
-                if (css != null) {
-                    boolean wrap = media != null && !media.isBlank() && !media.trim().equalsIgnoreCase("all");
-                    out.append(INLINED).append(wrap ? "@media " + media + "{" + css + "}" : css).append("</style>");
-                }
-                continue;
-            }
-            out.append(rewriteAttrs(docUrl, tag));
-        }
-        out.append(rewriteOutsideLinks(docUrl, html.substring(last)));
-        // <style> の中は CSS として解く（@import の埋め込み・url() を文書の場所から）
-        Matcher sm = STYLE_BLOCK.matcher(out);
-        StringBuilder done = new StringBuilder(out.length());
-        int at = 0;
-        while (sm.find()) {
-            // 埋め込んだ CSS は CSS の場所を基準に書き換え済み
-            String body = sm.group(1).equals(INLINED) ? sm.group(2) : rewriteCss(root, docUrl, sm.group(2), 0);
-            done.append(out, at, sm.start()).append(sm.group(1)).append(body).append(sm.group(3));
-            at = sm.end();
-        }
-        return done.append(out, at, out.length()).toString();
-    }
-
-    private static String rewriteOutsideLinks(String docUrl, String part) {
-        return rewriteAttrs(docUrl, part);
+    static String rewriteHtml(String docUrl, String html) {
+        return replace(STYLE_BLOCK, rewriteAttrs(docUrl, html), m -> m.group(1) + rewriteCss(docUrl, m.group(2)) + m.group(3));
     }
 
     /** 属性の URL と {@code style} 属性の {@code url()} を書き換える（{@code <style>} の中身は後で CSS として扱う）。 */
@@ -130,22 +88,35 @@ final class WptTreeDocument {
         });
     }
 
-    /** CSS の {@code @import} を埋め込み、{@code url()} を {@code baseUrl} から解いた木の根からの相対へ。 */
-    static String rewriteCss(Path root, String baseUrl, String css, int depth) {
-        // 埋め込む CSS は自分の場所で書き換え済みなので、印に置いてから残りの url() を書き換え、最後に戻す
-        java.util.List<String> bodies = new java.util.ArrayList<>();
-        String marked = replace(IMPORT, css, m -> {
-            String href = m.group(1) != null ? m.group(1) : m.group(2) != null ? m.group(2) : m.group(3);
-            String target = resolve(baseUrl, href);
-            String body = target == null || depth >= MAX_IMPORT_DEPTH ? null : readCss(root, target, depth + 1);
-            if (body == null) return "";
-            String media = m.group(4).trim();
-            bodies.add(media.isEmpty() || media.equalsIgnoreCase("all") ? body : "@media " + media + "{" + body + "}");
-            return "\u0000" + (bodies.size() - 1) + "\u0000";
-        });
-        String done = rewriteUrls(baseUrl, marked, '"');
-        for (int i = 0; i < bodies.size(); i++) done = done.replace("\u0000" + i + "\u0000", bodies.get(i));
-        return done;
+    /** 文書の {@code <style>} の中の名前（{@code url()} と {@code @import}）を、木の根からの相対へ。 */
+    private static String rewriteCss(String docUrl, String css) {
+        return rewriteUrls(docUrl, replace(IMPORT, css, m -> {
+            String v = m.group(2) != null ? m.group(2) : m.group(3), r = resolve(docUrl, v);
+            return m.group(1) + '"' + (r == null ? v : r).replace("\"", "%22") + '"';
+        }), '"');
+    }
+
+    /**
+     * 木の根からの相対の名前 {@code name} の CSS の中身（無ければ空。エンジンの資源の読み手。{@code View.Builder#resources}）。中の名前は書いたまま
+     * 返し、エンジンが CSS の名前から数える。サーバーだけが知ること（{@code /} で始まる名前と同じ出所の URL の根・問い合わせ・{@code %} の符号）を
+     * 使う名前だけは、同じ物を指す相対の名前にする。
+     */
+    static String sheet(Path root, String name) {
+        try {
+            Path p = root.resolve(stripFragment(name)).normalize(); // data: の名前は、Windows ではパスに書けない字で例外になる
+            if (!p.startsWith(root.normalize()) || !Files.isRegularFile(p)) return "";
+            String css = substitute(name, Files.readString(p, StandardCharsets.UTF_8));
+            String up = "../".repeat((int) name.chars().filter(c -> c == '/').count());
+            Function<String, String> plain = v -> {
+                String t = v.trim();
+                String r = t.startsWith("/") || t.startsWith(ORIGIN) || t.indexOf('?') >= 0 || t.indexOf('%') >= 0 ? resolve("/" + name, t) : null;
+                return (r == null ? v : up + r).replace("\"", "%22");
+            };
+            String named = replace(IMPORT, css, m -> m.group(1) + '"' + plain.apply(m.group(2) != null ? m.group(2) : m.group(3)) + '"');
+            return replace(URL, named, m -> "url(\"" + plain.apply(m.group(1) != null ? m.group(1) : m.group(2) != null ? m.group(2) : m.group(3)) + "\")");
+        } catch (IOException | RuntimeException e) {
+            return "";
+        }
     }
 
     /** {@code url()} を書き換える。{@code quote} は書き出す引用符（属性の中では属性と違う方）。 */
@@ -156,17 +127,6 @@ final class WptTreeDocument {
             String u = (r == null ? v : r).replace(String.valueOf(quote), quote == '"' ? "%22" : "%27");
             return "url(" + quote + u + quote + ")";
         });
-    }
-
-    /** 木の根からの相対のパス {@code target} の CSS を読み、中を書き換えた文字列（無ければ null）。 */
-    private static String readCss(Path root, String target, int depth) {
-        Path p = root.resolve(stripFragment(target));
-        try {
-            if (!p.normalize().startsWith(root.normalize()) || !Files.isRegularFile(p)) return null;
-            return rewriteCss(root, "/" + target, substitute(target, Files.readString(p, StandardCharsets.UTF_8)), depth);
-        } catch (IOException | RuntimeException e) {
-            return null;
-        }
     }
 
     /**
@@ -209,13 +169,7 @@ final class WptTreeDocument {
         return h < 0 ? p : p.substring(0, h);
     }
 
-    private static String attr(Pattern p, String tag) {
-        Matcher m = p.matcher(tag);
-        if (!m.find()) return null;
-        return m.group(1) != null ? m.group(1) : m.group(2) != null ? m.group(2) : m.group(3);
-    }
-
-    private static String replace(Pattern p, CharSequence s, java.util.function.Function<Matcher, String> f) {
+    private static String replace(Pattern p, CharSequence s, Function<Matcher, String> f) {
         Matcher m = p.matcher(s);
         StringBuilder sb = new StringBuilder(s.length());
         while (m.find()) m.appendReplacement(sb, Matcher.quoteReplacement(f.apply(m)));

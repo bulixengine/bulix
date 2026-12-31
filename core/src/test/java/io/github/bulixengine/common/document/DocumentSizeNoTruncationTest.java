@@ -44,6 +44,6 @@ public class DocumentSizeNoTruncationTest {
         css.append("#tail-marker{color:blue}\n");
         assertTrue(css.length() > 65536);
         Document doc = DocumentLoader.parseDocument("<div id=\"tail-marker\">x</div>", css.toString(), 800, 600);
-        assertTrue(doc.authorCss().contains("#tail-marker{color:blue}"), "末尾の規則が欠落していない");
+        assertTrue(doc.sheet.rules().stream().anyMatch(r -> r.selector.equals("#tail-marker")), "末尾の規則が欠落していない");
     }
 }

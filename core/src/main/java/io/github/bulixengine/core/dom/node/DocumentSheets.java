@@ -19,8 +19,9 @@ import java.util.function.Function;
  * 描く側（{@code common.Document}）が版の違いを見て作者スタイルを集め直す。以前は読み込みのときに 1 回だけ集め、後から DOM に足した
  * {@code <style>} は当たらなかった。
  *
- * <p>集めた CSS（{@link #ownerCss}）は文書順に、{@code <style>} の中身（CSSOM で規則を変えたシートはその規則）と、読める {@code <link>} の
- * 中身を連ねる。{@code media} 属性は {@code @media} で包み、無効にしたシートと {@code type} が CSS でない {@code <style>} は入れない。
+ * <p>CSS の並び（{@link #pageSheets}）は文書順に、{@code <style>} の中身（CSSOM で規則を変えたシートはその規則）と、読める {@code <link>} の
+ * 中身、その後ろに採用したシートを 1 枚ずつ持つ（M7-10。以前は 1 本の字句につなぎ、{@code media} を {@code @media} で包んだので、閉じ忘れと
+ * 2 枚目の {@code @import} が壊れた）。無効にしたシートと {@code type} が CSS でない {@code <style>} は入れない。
  * {@code <template>} の中は読まない。シートの写し（{@link #styleSheets}）は問われたときだけ作り、要素ごとに使い回す。</p>
  */
 public final class DocumentSheets {
@@ -29,11 +30,12 @@ public final class DocumentSheets {
 
     /** 採用したシート（{@code adoptedStyleSheets}。採用の順。不変の写しを差し替える）。 */
     private List<DomStyleSheet> adopted = List.of();
-    /** 採用したシートの CSS を採用順に連ねたもの（不変の値。採用かシートが変わったときだけ作り直す。読み手は {@code ==} で比べてよい）。 */
-    private String adoptedCss = "";
+    /** 採用したシートの CSS（採用順。無効のシートと空のシートは入れない。不変の並びを差し替える）。 */
+    private List<PageSheet> adoptedCss = List.of();
 
-    /** 集めた持ち主のシートの CSS（不変の値。木が変わると捨て、次に問われたときに集め直す。読み手は {@code ==} で比べてよい）。 */
-    private @Nullable String ownerCss;
+    /** 文書の CSS の並び（不変の値。中身が同じ間は同じ実体で、読み手は {@code ==} で比べてよい）と、源が変わって集め直しを待っているか。 */
+    private List<PageSheet> pageSheets = List.of();
+    private boolean stale = true;
     /** {@code document.styleSheets} の一覧（問われたときに作る）と、今の木の並び（木が変わると捨てる）。 */
     private @Nullable StyleSheetList list;
     private @Nullable List<CSSStyleSheet> ordered;
@@ -47,8 +49,6 @@ public final class DocumentSheets {
     }
 
     // ---- 採用したシート ----
-
-    String adoptedCss() { return adoptedCss; }
 
     List<CSSStyleSheet> adopted() { return List.copyOf(adopted); }
 
@@ -71,11 +71,11 @@ public final class DocumentSheets {
     }
 
     private void rebuildAdoptedCss() {
-        StringBuilder sb = new StringBuilder();
-        for (DomStyleSheet sheet : adopted) sb.append(sheet.cssText());
-        String css = sb.toString();
+        List<PageSheet> css = new ArrayList<>(adopted.size());
+        for (DomStyleSheet sheet : adopted) if (!sheet.cssText().isEmpty()) css.add(PageSheet.of(sheet.cssText()));
         if (css.equals(adoptedCss)) return;
-        adoptedCss = css;
+        adoptedCss = List.copyOf(css);
+        stale = true;
         document.sheetSourcesChanged();
     }
 
@@ -93,26 +93,30 @@ public final class DocumentSheets {
         return false;
     }
 
-    /** 変わった節 {@code n}（属性・中身・子の並び）が持ち主のシートに効くなら集めた CSS を捨てる。 */
+    /** 変わった節 {@code n}（属性・中身・子の並び）が持ち主のシートに効くなら、次に問われたときに集め直す。 */
     void nodeChanged(HtmlNode n) {
         if (isOwner(n) || n.nodeType == NodeType.TEXT && n.parent() != null && "style".equals(n.parent().tag)) ownerChanged();
     }
 
     void ownerChanged() {
-        ownerCss = null;
+        stale = true;
         ordered = null;
         document.sheetSourcesChanged();
     }
 
-    /** 今の木の持ち主のシートの CSS（木が変わらない間は同じ参照）。{@code resolver} は {@code <link>} の中身を読む。 */
-    String ownerCss(@Nullable Function<String, String> resolver) {
-        String css = ownerCss;
-        if (css == null) {
-            StringBuilder sb = new StringBuilder();
-            collect(document, sb, resolver, this);
-            ownerCss = css = sb.toString();
+    /**
+     * 今の文書の CSS の並び（文書順の持ち主のシート、その後ろに採用したシート。中身が変わらない間は同じ参照）。{@code resolver} は {@code <link>} の
+     * 中身を読む。
+     */
+    List<PageSheet> pageSheets(@Nullable Function<String, String> resolver) {
+        if (stale) {
+            List<PageSheet> now = new ArrayList<>();
+            collect(document, now, resolver);
+            now.addAll(adoptedCss);
+            if (!now.equals(pageSheets)) pageSheets = List.copyOf(now);
+            stale = false;
         }
-        return css;
+        return pageSheets;
     }
 
     /** {@code document.styleSheets}: 木の順の持ち主のシート（生きた一覧。文書ごとに 1 つ。問われたときに作る）。 */
@@ -181,7 +185,7 @@ public final class DocumentSheets {
         if ("style".equals(el.tag)) {
             String type = el.getAttribute("type");
             if (type != null && !type.isEmpty() && !type.equalsIgnoreCase("text/css")) return null;
-            return el.getTextContent().trim();
+            return el.getTextContent(); // 末尾の改行も字句（閉じていない文字列は、改行で切れると宣言ごと無効になる）
         }
         String href = el.getAttribute("href");
         if (href == null || !isStylesheetRel(el.getAttributeOr("rel", ""))) return null;
@@ -199,27 +203,22 @@ public final class DocumentSheets {
         return sheet;
     }
 
-    /**
-     * {@code root} の下の持ち主のシートの CSS を文書順に {@code css} へ足す（読み込みと木の変化の後の、ただ 1 つの集め方）。{@code sheets} が
-     * あれば CSSOM で規則を変えたシートと無効の印を読む。
-     */
-    public static void collect(HtmlNode root, StringBuilder css, @Nullable Function<String, String> resolver, @Nullable DocumentSheets sheets) {
+    /** {@code root} の下の持ち主のシートを文書順に {@code out} へ足す（CSSOM で規則を変えたシートはその規則。無効のシートは入れない）。 */
+    private void collect(HtmlNode root, List<PageSheet> out, @Nullable Function<String, String> resolver) {
         for (HtmlNode c : root.children) {
             if (c.nodeType != NodeType.ELEMENT || "template".equals(c.tag)) continue;
             if (isOwner(c) && !c.hasAttribute("disabled")) {
                 String source = source(c, resolver);
-                Owned o = sheets != null && source != null ? sheets.owned.get(c) : null;
+                Owned o = source != null ? owned.get(c) : null;
                 if (o != null && o.sheet().isDisabled()) source = null;
-                else if (o != null && o.source().equals(source) && o.sheet().modified()) source = o.sheet().cssText().trim();
-                if (source != null && !source.isEmpty()) {
+                else if (o != null && o.source().equals(source) && o.sheet().modified()) source = o.sheet().cssText();
+                if (source != null && !source.isBlank()) {
                     String media = c.getAttribute("media");
-                    boolean wrap = media != null && !media.isBlank() && !media.trim().equalsIgnoreCase("all");
-                    if (wrap) css.append("@media ").append(media.trim()).append(" {\n");
-                    css.append(source).append('\n');
-                    if (wrap) css.append("}\n");
+                    boolean always = media == null || media.isBlank() || media.trim().equalsIgnoreCase("all");
+                    out.add(new PageSheet(c, "link".equals(c.tag) ? c.getAttribute("href") : null, always ? null : media.trim(), source));
                 }
             }
-            collect(c, css, resolver, sheets);
+            collect(c, out, resolver);
         }
     }
 }

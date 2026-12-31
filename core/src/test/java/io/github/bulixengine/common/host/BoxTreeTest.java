@@ -352,7 +352,7 @@ public class BoxTreeTest {
                 <div id="a" style="height: 10px;"></div>
                 """, "", VIEWPORT_W, VIEWPORT_H);
         // 以前は解析の前に正規表現で抜き出していたので、コメントや textarea の中まで作者 CSS になっていた
-        assertFalse(doc.authorCss.contains("px"), doc.authorCss);
+        assertEquals(List.of(), doc.sheets);
         assertEquals("<style>#a { height: 60px; }</style>", doc.root.getElementById("ta").getTextContent());
         assertTrue(doc.root.getElementById("pre").getTextContent().contains("<style>"));
         TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
@@ -370,7 +370,8 @@ public class BoxTreeTest {
                     <link rel="icon" href="icon.png">
                     <div><style>/* third */</style></div>
                     """, "/* external */", VIEWPORT_W, VIEWPORT_H);
-            assertEquals("/* external */\n/* first */\n/* second.css */\n/* third */\n", doc.authorCss);
+            assertEquals(List.of("/* external */", "/* first */", "/* second.css */", "/* third */"), doc.sheets.stream().map(s -> s.text()).toList());
+            assertEquals(java.util.Arrays.asList(null, null, "second.css", null), doc.sheets.stream().map(s -> s.name()).toList());
         });
     }
 

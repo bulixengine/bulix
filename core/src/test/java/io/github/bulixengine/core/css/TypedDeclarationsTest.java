@@ -21,10 +21,7 @@ import org.junit.jupiter.api.Test;
 class TypedDeclarationsTest {
 
     private static StyleSheet sheet(String uaCss, String authorCss) {
-        StyleSheet sheet = CssParser.parse(uaCss, 800, CascadeOrigin.USER_AGENT);
-        sheet.merge(CssParser.parse(authorCss, 800, CascadeOrigin.AUTHOR));
-        sheet.sortCascade();
-        return sheet;
+        return TestSheets.over(CascadeOrigin.USER_AGENT, uaCss, authorCss);
     }
 
     private static StyleTable cascade(StyleSheet sheet, HtmlNode node) {

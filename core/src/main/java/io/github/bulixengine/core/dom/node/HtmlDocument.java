@@ -229,10 +229,11 @@ public class HtmlDocument extends HtmlNode implements Document {
 
     DocumentSheets sheets() { return sheets; }
 
-    /** 採用したシートの CSS（作者スタイルの末尾に足す。M3f-2: 変わると別の値になる）。 */
-    public String adoptedCss() { return sheets.adoptedCss(); }
-
-    public String ownerSheetsCss(@Nullable java.util.function.Function<String, String> resolver) { return sheets.ownerCss(resolver); }
+    /**
+     * 文書の CSS の並び（木の {@code <style>}・{@code <link>} を文書順に、その後ろに採用したシート。M7-10）。中身が変わらない間は同じ実体で、読み手は
+     * {@code ==} で比べてよい。{@code resolver} は {@code <link>} の中身を読む。
+     */
+    public List<PageSheet> pageSheets(@Nullable java.util.function.Function<String, String> resolver) { return sheets.pageSheets(resolver); }
 
     @Override public List<io.github.bulixengine.web.CSSStyleSheet> getAdoptedStyleSheets() { return sheets.adopted(); }
 

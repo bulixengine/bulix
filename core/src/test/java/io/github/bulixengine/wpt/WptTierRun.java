@@ -319,7 +319,7 @@ public final class WptTierRun {
             images = new TreeImages(ImageProvider.standard(this.root));
             fontSources = new FontSources(null).setBase(this.root.toString());
             // 描画の側は文脈の書体の解決で字を引く（レイアウトに渡す書体と同じものを入れないと Ahem で描かれない）
-            ctx.updateHost(h -> h.withFontReader(fontSources).withFontResolver(fonts).withPixelSizeFallback(src -> {
+            ctx.updateHost(h -> h.withResourceTextResolver(name -> WptTreeDocument.sheet(this.root, name)).withFontReader(fontSources).withFontResolver(fonts).withPixelSizeFallback(src -> {
                 ImageProvider.Image img = images.load(src, 0, 0);
                 return img == null || img.pixmap().width() <= 0 ? null : new int[]{img.pixmap().width(), img.pixmap().height()};
             }));

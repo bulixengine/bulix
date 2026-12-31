@@ -46,25 +46,19 @@ class RuleSetTest {
     }
 
     @Test
-    void derivedValuesBelongToTheSetAndChangeOnlyWithIt() {
+    void derivedValuesBelongToTheSet() {
         StyleSheet sheet = CssParser.parse(".a { color: red }", 800);
         RuleSet before = sheet.rules();
         assertSame(before, sheet.rules(), "変わらなければ同じ集合");
         assertSame(sheet.index(), sheet.index(), "派生は集合の値の一部で、1 度だけ解く");
         assertSame(sheet.invalidationSets(), sheet.invalidationSets());
-        RuleIndex oldIndex = sheet.index();
         assertFalse(before.usesHasSelectors());
-
-        sheet.merge(CssParser.parse(".x:has(.y) { color: blue }", 800));
-        sheet.sortCascade();
-        RuleSet after = sheet.rules();
-        assertNotSame(before, after, "規則が変わったら集合ごと替わる");
-        assertNotSame(oldIndex, sheet.index());
-        assertTrue(after.usesHasSelectors());
-        assertEquals(2, after.size());
-        assertFalse(before.usesHasSelectors(), "前の集合の派生は変わらない（前の集合を持つ読み手は前の値を読む）");
-        assertSame(oldIndex, before.index());
         assertEquals(1, before.size());
+
+        // 規則が変わった文書は、シートごと組み直す（M7-10）
+        StyleSheet after = CssParser.parse(".a { color: red } .x:has(.y) { color: blue }", 800);
+        assertTrue(after.rules().usesHasSelectors());
+        assertEquals(2, after.rules().size());
     }
 
     @Test
@@ -87,9 +81,8 @@ class RuleSetTest {
 
     @Test
     void importedRulesJoinTheSameSet() {
-        CssParser.MediaEnvironment env = CssParser.MediaEnvironment.of(800, 600)
-                .withImportResolver(url -> url.equals("x.css") ? ".imported:has(.b) { color: red }" : null);
-        StyleSheet sheet = CssParser.parse("@import url(x.css); .own { color: blue }", env, CascadeOrigin.AUTHOR);
+        StyleSheet sheet = TestSheets.importing("@import url(x.css); .own { color: blue }", CssParser.MediaEnvironment.of(800, 600),
+                url -> url.equals("x.css") ? ".imported:has(.b) { color: red }" : null);
         assertEquals(List.of(".own", ".imported:has(.b)"), sheet.rules().stream().map(r -> r.selector).toList(), "カスケード順（詳細度）");
         assertTrue(sheet.usesHasSelectors());
     }

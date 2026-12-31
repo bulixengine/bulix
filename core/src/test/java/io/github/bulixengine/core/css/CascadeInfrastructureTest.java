@@ -47,18 +47,17 @@ public class CascadeInfrastructureTest {
     @Test
     public void testImportIntoALayerLosesToUnlayeredRules() {
         Map<String, String> files = Map.of("lib.css", "div { color: #111111; }");
-        StyleSheet sheet = CssParser.parse("@import url(lib.css) layer(lib); div { color: #222222; }",
-                MediaEnvironment.of(VIEWPORT, VIEWPORT).withImportResolver(files::get), CascadeOrigin.AUTHOR);
+        StyleSheet sheet = TestSheets.importing("@import url(lib.css) layer(lib); div { color: #222222; }",
+                MediaEnvironment.of(VIEWPORT, VIEWPORT), files::get);
         assertEquals("#222222", colorOf(sheet, "<div id=\"a\">x</div>"));
     }
 
     @Test
     public void testImportSupportsConditionGatesTheFile() {
         Map<String, String> files = Map.of("grid.css", "div { color: #333333; }", "never.css", "div { color: #444444; }");
-        MediaEnvironment env = MediaEnvironment.of(VIEWPORT, VIEWPORT).withImportResolver(files::get);
-        StyleSheet sheet = CssParser.parse(
-                "@import 'grid.css' supports(display: grid); @import 'never.css' supports(not (display: flex));", env,
-                CascadeOrigin.AUTHOR);
+        StyleSheet sheet = TestSheets.importing(
+                "@import 'grid.css' supports(display: grid); @import 'never.css' supports(not (display: flex));",
+                MediaEnvironment.of(VIEWPORT, VIEWPORT), files::get);
         assertEquals("#333333", colorOf(sheet, "<div id=\"a\">x</div>"));
     }
 
@@ -66,10 +65,10 @@ public class CascadeInfrastructureTest {
 
     @Test
     public void testUserOriginSitsBetweenUserAgentAndAuthorAndImportantReverses() {
-        StyleSheet normal = SheetLoader.buildStyleSheet("div { color: #aaaaaa; }", "div { color: #bbbbbb; }", VIEWPORT, VIEWPORT);
+        StyleSheet normal = TestSheets.over(CascadeOrigin.USER, "div { color: #aaaaaa; }", "div { color: #bbbbbb; }");
         assertEquals("#bbbbbb", colorOf(normal, "<div id=\"a\">x</div>"));
-        StyleSheet important = SheetLoader.buildStyleSheet("div { color: #aaaaaa !important; }",
-                "div { color: #bbbbbb !important; }", VIEWPORT, VIEWPORT);
+        StyleSheet important = TestSheets.over(CascadeOrigin.USER, "div { color: #aaaaaa !important; }",
+                "div { color: #bbbbbb !important; }");
         assertEquals("#aaaaaa", colorOf(important, "<div id=\"a\">x</div>"));
     }
 

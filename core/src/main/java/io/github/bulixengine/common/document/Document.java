@@ -1,80 +1,83 @@
 package io.github.bulixengine.common.document;
 
+import io.github.bulixengine.core.css.CssParser.MediaEnvironment;
 import io.github.bulixengine.core.css.StyleSheet;
 import io.github.bulixengine.core.dom.node.HtmlDocument;
 import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.dom.node.PageSheet;
+import java.util.ArrayList;
+import java.util.List;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
 public class Document {
     public HtmlNode root;
+    /** {@link #sheets} を重ねたシート（{@link #rebuildSheet} が作る）。 */
     public StyleSheet sheet;
-    public String authorCss;
 
-    public Document(HtmlNode root, StyleSheet sheet, String authorCss) {
-        this(root, sheet, authorCss, root instanceof HtmlDocument hd ? hd.ownerSheetsCss(SheetLoader.effectiveResourceTextResolver()) : "");
+    /**
+     * 文書の CSS の並び（M7-10）: 呼び手が渡した CSS、その後ろに、文書の {@code <style>}・{@code <link>} と Java から採用したシート
+     * （{@link HtmlDocument#pageSheets}）。1 枚ずつ解析して、この順に重ねる。
+     */
+    public List<PageSheet> sheets;
+
+    /** {@link #sheets} の頭の、文書の外から渡した CSS。 */
+    private final List<PageSheet> before;
+    /** {@link #sheets} に取り込んだ、文書の側の並び（{@code ==} で比べる）。 */
+    private List<PageSheet> taken;
+
+    public Document(HtmlNode root) {
+        this(root, List.of());
     }
 
-    /** {@code ownerCss} は {@code authorCss} の末尾にある、文書が集めた持ち主のシートの CSS（{@link HtmlDocument#ownerSheetsCss} が返した値そのもの）。 */
-    Document(HtmlNode root, StyleSheet sheet, String authorCss, String ownerCss) {
+    /** {@code before} は、文書の CSS より前に重ねる CSS。 */
+    Document(HtmlNode root, List<PageSheet> before) {
         this.root = root;
-        this.sheet = sheet;
-        this.authorCss = authorCss;
-        this.ownerCss = ownerCss;
+        this.before = before;
+        take(ofPage());
     }
 
-    /**
-     * {@link #authorCss} の末尾の、文書の {@code <style>}・{@code <link>} から集めた部分（{@link HtmlDocument#ownerSheetsCss} の値。{@code ==}
-     * で比べる）。木が変わって集め直した値が違えば、この部分だけを替える（前にある部分はホストが渡した CSS。M6f-3D）。
-     */
-    private String ownerCss = "";
-
-    /** {@link #sheet} を作ったときに取り込んだ採用規則の CSS（{@link HtmlDocument#adoptedCss()} の値。{@code ==} で比べる）。 */
-    private String adoptedCss = "";
-
-    /** シートを作る元の CSS: 読み込んだ作者スタイル＋文書が採用したシート（{@code adoptedStyleSheets}。{@link HtmlDocument#adoptedCss()}）。 */
-    String effectiveCss() {
-        String base = authorCss != null ? authorCss : "";
-        if (!(root instanceof HtmlDocument hd)) return base;
-        String adopted = adoptedCss = hd.adoptedCss();
-        return adopted.isEmpty() ? base : base + "\n" + adopted;
+    private List<PageSheet> ofPage() {
+        return root instanceof HtmlDocument hd ? hd.pageSheets(SheetLoader.effectiveResourceTextResolver()) : List.of();
     }
 
-    /** シートを作り直す（読み込んだ作者スタイル＋Java から採用した規則。{@code dppx} は解像度のメディア特性）。 */
-    public void rebuildSheet(int width, int height, float dppx) {
-        sheet = SheetLoader.buildStyleSheet(effectiveCss(), width, height);
-        sheet.updateMediaEnvironment(sheet.mediaEnvironment().withResolution(dppx));
-    }
-
-    /** 採用したシートか文書の {@code <style>}・{@code <link>} が変わり、{@link #sheet} が古くなったら true。 */
-    public boolean sheetSourcesChanged() {
-        return root instanceof HtmlDocument hd && (hd.adoptedCss() != adoptedCss || hd.ownerSheetsCss(SheetLoader.effectiveResourceTextResolver()) != ownerCss);
-    }
-
-    /**
-     * 変わったシートの源を取り込んでシートを作り直す（{@link #sheetSourcesChanged} のとき。文書の {@code <style>}・{@code <link>} の部分は集め直して
-     * {@link #authorCss} の末尾を替える）。CSS が変わらなければ作り直さず false。
-     */
-    public boolean refreshSheetSources(int width, int height, float dppx) {
-        if (!(root instanceof HtmlDocument hd)) return false;
-        String before = authorCss();
-        String now = hd.ownerSheetsCss(SheetLoader.effectiveResourceTextResolver());
-        if (now != ownerCss) {
-            if (!now.equals(ownerCss)) {
-                String base = before.endsWith(ownerCss) ? before.substring(0, before.length() - ownerCss.length()) : before;
-                authorCss = base + now;
-            }
-            ownerCss = now;
+    private void take(List<PageSheet> page) {
+        taken = page;
+        if (before.isEmpty()) {
+            sheets = page;
+            return;
         }
-        if (authorCss().equals(before) && hd.adoptedCss() == adoptedCss) return false;
+        List<PageSheet> all = new ArrayList<>(before);
+        all.addAll(page);
+        sheets = List.copyOf(all);
+    }
+
+    /** {@link #sheets} からシートを作る（{@code dppx} は解像度のメディア特性）。 */
+    public void rebuildSheet(int width, int height, float dppx) {
+        sheet = SheetLoader.build(SheetLoader.userCss(), sheets, MediaEnvironment.of(width, height).withResolution(dppx));
+    }
+
+    /** 文書の {@code <style>}・{@code <link>} か、Java から採用したシートが変わり、{@link #sheet} が古くなったかもしれなければ true。 */
+    public boolean sheetSourcesChanged() {
+        return ofPage() != taken;
+    }
+
+    /** 変わった CSS の並びを取り込んで、シートを作り直す（{@link #sheetSourcesChanged} のとき）。CSS が変わらなければ作り直さず false。 */
+    public boolean refreshSheetSources(int width, int height, float dppx) {
+        List<PageSheet> was = sheets;
+        take(ofPage());
+        if (sameCss(was, sheets)) return false;
         StyleSheet replaced = sheet;
         rebuildSheet(width, height, dppx);
         if (replaced != null) sheet.keepKeyframes(replaced);
         return true;
     }
 
-    public String authorCss() {
-        return authorCss != null ? authorCss : "";
+    /** 持ち主を問わず、同じ CSS の並びか。 */
+    private static boolean sameCss(List<PageSheet> a, List<PageSheet> b) {
+        if (a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) if (!a.get(i).sameCss(b.get(i))) return false;
+        return true;
     }
 
     public io.github.bulixengine.web.Document dom() {

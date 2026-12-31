@@ -11,7 +11,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * パース済みスタイルシートと、それを構成する型（ルール・詳細度・カスケードのオリジン・レイヤー）。
+ * 文書のシート（解析した CSS を並びの順に重ねたもの。{@link SheetAssembly} が組む）と、それを構成する型（ルール・詳細度・カスケードのオリジン・
+ * レイヤー）。
  */
 public class StyleSheet {
 
@@ -25,7 +26,7 @@ public class StyleSheet {
     public final Map<String, CustomPropertyRegistration> registeredProperties = new LinkedHashMap<>();
     /** 名前 → {@code @position-try} 規則。同じ名前は後のものが勝つ。 */
     public final Map<String, PositionTryRule> positionTryRules = new LinkedHashMap<>();
-    /** 今の環境で条件が真の {@code @font-face} の規則（書いた順の字句。登録は読むときに済む）。 */
+    /** 組んだときの環境で条件が真の {@code @font-face} の規則（重ねた順の字句。登録は組むときに済む）。 */
     private List<String> fontFaces = List.of();
     public final LayerTree layers = new LayerTree();
 
@@ -65,44 +66,15 @@ public class StyleSheet {
     }
 
     /**
-     * 独立した写し。規則は {@link StyleRule#copy()}、{@code @keyframes} / {@code @counter-style} / {@code @property} の値は不変なので
-     * 共有し、表・層の木・メディア環境は写しに持つ。写しを書き換えても元（と他の写し）は変わらない。
+     * 組み終える（{@link SheetAssembly#build}）: 重ねた順の規則 {@code placed}（{@link StyleRule#placed}）に層の順位を配り、カスケードの順（安定な
+     * 並べ替えなので、詳細度が同じ規則は重ねた順のまま後が勝つ）に並べ、環境 {@code env} で掛かる規則を決める。
      */
-    public StyleSheet copy() {
-        StyleSheet c = new StyleSheet();
-        List<StyleRule> copied = new ArrayList<>(rules.size());
-        for (StyleRule rule : rules) copied.add(rule.copy());
-        c.rules = RuleSet.of(copied);
-        c.keyframes.putAll(keyframes);
-        c.counterStyles.putAll(counterStyles);
-        c.registeredProperties.putAll(registeredProperties);
-        c.positionTryRules.putAll(positionTryRules);
-        c.fontFaces = fontFaces;
-        c.layers.copyFrom(layers);
-        c.mediaEnvironment = mediaEnvironment;
-        return c;
-    }
-
-    /**
-     * 別のシート（UA シートへ作者シートを重ねるなど）の中身をこのシートの後ろへ足す。
-     * 規則の順は呼び出し側が {@link #sortCascade()} で整える。
-     */
-    public void merge(StyleSheet other) {
-        append(other.rules.list());
-        keyframes.putAll(other.keyframes);
-        counterStyles.putAll(other.counterStyles);
-        registeredProperties.putAll(other.registeredProperties);
-        positionTryRules.putAll(other.positionTryRules);
-        fontFaces(other.fontFaces);
-        layers.merge(other.layers);
-    }
-
-    /** {@code @font-face} の規則を後ろへ足す。 */
-    void fontFaces(List<String> more) {
-        if (more.isEmpty()) return;
-        List<String> all = new ArrayList<>(fontFaces);
-        all.addAll(more);
-        fontFaces = List.copyOf(all);
+    void assembled(List<StyleRule> placed, List<String> activeFontFaces, CssParser.MediaEnvironment env) {
+        for (StyleRule rule : placed) rule.setLayerRank(layers.rankOf(rule.layer));
+        placed.sort(StyleRule::compareSpecificity);
+        rules = RuleSet.of(placed);
+        fontFaces = List.copyOf(activeFontFaces);
+        updateMediaEnvironment(env);
     }
 
     /**
@@ -115,15 +87,6 @@ public class StyleSheet {
     /** 読み直す前のシート {@code before} と中身の同じ {@code @keyframes} は、前の実体を使う（補間と描画は実体で比べる。M7-9）。 */
     public void keepKeyframes(StyleSheet before) {
         keyframes.replaceAll((name, now) -> now.equals(before.keyframes.get(name)) ? before.keyframes.get(name) : now);
-    }
-
-    /** 規則を後ろへ足した集合に差し替える（パーサーが 1 枚のシートを読み終えたとき・{@link #merge}）。 */
-    void append(List<StyleRule> more) {
-        if (more.isEmpty()) return;
-        List<StyleRule> all = new ArrayList<>(rules.size() + more.size());
-        all.addAll(rules.list());
-        all.addAll(more);
-        rules = RuleSet.of(all);
     }
 
     /** 規則から作った無効化セット（規則の集合の派生）。class・id・属性・状態の変化が、変化した要素から見てどの範囲のスタイルを変え得るかを引ける。 */
@@ -169,16 +132,6 @@ public class StyleSheet {
             if (rule.mediaActive) count++;
         }
         return count;
-    }
-
-    /** レイヤーの順位を規則へ配り、カスケード順（安定ソート）に並べ直す。 */
-    public void sortCascade() {
-        List<StyleRule> sorted = new ArrayList<>(rules.list());
-        for (StyleRule rule : sorted) {
-            rule.setLayerRank(layers.rankOf(rule.layer));
-        }
-        sorted.sort(StyleRule::compareSpecificity);
-        rules = RuleSet.of(sorted);
     }
 
     public record ContainerQuery(String name, Condition<ContainerBox> condition, boolean styleOnly) {
@@ -250,6 +203,15 @@ public class StyleSheet {
             return startingStyle;
         }
 
+        /** 規則を書いた CSS の名前と、文書の CSS の並びの番号（{@link #from}。文書に置いた作者の規則でなければ負の数）。 */
+        private String sheetName;
+        private int sheetIndex = -1;
+
+        /** 規則がどの CSS の物か（文書のシートに置いた作者の規則だけ。UA・利用者の層の規則と、CSS 1 枚を解析しただけの規則は null。M7-10）。 */
+        public SheetRef from() {
+            return sheetIndex < 0 ? null : new SheetRef(sheetName, sheetIndex);
+        }
+
         /** 規則が属する {@code @layer} の名前の道筋。層の無い規則は空。 */
         public List<String> layer = List.of();
         /** 外側から順に並んだ {@code @container} の条件。全部が満たされたときだけ規則が掛かる。 */
@@ -283,7 +245,7 @@ public class StyleSheet {
             this.compiled = compiled;
         }
 
-        /** 宣言の表を写さずに持つ（{@link #copy()}。{@code declarations} は変えられない表）。 */
+        /** 宣言の表を写さずに持つ（{@link #placed}。{@code declarations} は変えられない表）。 */
         private StyleRule(Map<String, String> declarations, Selector parsed) {
             this.properties = declarations;
             this.parsed = parsed;
@@ -300,35 +262,24 @@ public class StyleSheet {
         }
 
         /**
-         * 同じ規則の独立した写し。解析済みのセレクタ・宣言の前処理（どちらも不変）は共有し、シートごとに変わる状態
-         * （メディアの有効・詳細度に入るレイヤー順位・宣言表）は写しに持つ。
+         * 解析した規則を文書のシートに置く写し。セレクタ・宣言・宣言の前処理（どれも不変）は共有し、文書で決まる物（層の道筋・外側の条件・
+         * どの CSS の物か・メディアの有効・詳細度に入るレイヤー順位）は写しに持つ。
          */
-        public StyleRule copy() {
+        StyleRule placed(List<String> layer, List<Condition<CssParser.MediaEnvironment>> mediaQueries, String sheetName, int sheetIndex) {
             StyleRule c = new StyleRule(properties, parsed);
-            c.selector = selector;
-            c.specificity = specificity;
-            c.stateMask = stateMask;
-            c.isBefore = isBefore;
-            c.isAfter = isAfter;
-            c.pseudoElement = pseudoElement;
             c.compiled = compiled();
             c.layer = layer;
             c.containerQueries = containerQueries;
             c.mediaQueries = mediaQueries;
-            c.mediaActive = mediaActive;
             c.scopeRoot = scopeRoot;
             c.startingStyle = startingStyle;
+            c.sheetName = sheetName;
+            c.sheetIndex = sheetIndex;
             return c;
         }
 
-        /** オリジンを差し替える（UA シートに作者シートを重ねるときに使う）。 */
-        public void setOrigin(CascadeOrigin origin) {
-            this.parsed = parsed.withOrigin(origin);
-            this.specificity = specificity.withOrigin(origin);
-        }
-
-        void setLayerRank(int rank) {
-            this.specificity = specificity.withLayer(rank);
+        private void setLayerRank(int rank) {
+            if (specificity.layer() != rank) specificity = specificity.withLayer(rank);
         }
 
         public boolean matches(HtmlNode node) {
@@ -461,21 +412,6 @@ public class StyleSheet {
         /** 道筋 → 後順の通し番号。層が増えたら作り直す。 */
         private Map<List<String>, Integer> ranks;
 
-        /** {@code other} の層の木と匿名層の通し番号を、このまっさらな木へ写す。 */
-        void copyFrom(LayerTree other) {
-            copyChildren(other.root, root);
-            anonymousCount = other.anonymousCount;
-            ranks = null;
-        }
-
-        private static void copyChildren(Node from, Node to) {
-            for (Map.Entry<String, Node> e : from.children.entrySet()) {
-                Node child = new Node();
-                to.children.put(e.getKey(), child);
-                copyChildren(e.getValue(), child);
-            }
-        }
-
         /** 層の名前の道筋を登録する（途中の層も登録される）。既にあれば順は変わらない。 */
         public void declare(List<String> path) {
             Node node = root;
@@ -490,9 +426,41 @@ public class StyleSheet {
             }
         }
 
-        /** 名前を持たない層の道筋用の、重ならない名前を作る。 */
+        /** 名前の無い層に付ける名前の始まり（CSS に書けない字）。続きは通し番号。 */
+        private static final char ANONYMOUS = '\u0000';
+
+        /** 名前を持たない層の道筋用の、この木で重ならない名前を作る。 */
         public String newAnonymousName() {
-            return "\u0000anonymous-" + anonymousCount++;
+            return ANONYMOUS + Integer.toString(anonymousCount++);
+        }
+
+        /** {@code other} の名前の無い層のための番号を、この木に取っておく。返り値は {@link #shiftAnonymous} でずらす数。 */
+        int reserveAnonymous(LayerTree other) {
+            int from = anonymousCount;
+            anonymousCount += other.anonymousCount;
+            return from;
+        }
+
+        /** 名前の無い層の名前なら、番号を {@code by} ずらした名前（ほかの名前はそのまま）。 */
+        static String shiftAnonymous(String name, int by) {
+            return by == 0 || name.isEmpty() || name.charAt(0) != ANONYMOUS ? name : ANONYMOUS + Integer.toString(Integer.parseInt(name.substring(1)) + by);
+        }
+
+        /** 登録した道筋（登録した順。親の中での順）。 */
+        List<List<String>> paths() {
+            if (root.children.isEmpty()) return List.of();
+            List<List<String>> out = new ArrayList<>();
+            addPaths(root, List.of(), out);
+            return out;
+        }
+
+        private static void addPaths(Node node, List<String> path, List<List<String>> out) {
+            for (Map.Entry<String, Node> e : node.children.entrySet()) {
+                List<String> child = new ArrayList<>(path);
+                child.add(e.getKey());
+                out.add(List.copyOf(child));
+                addPaths(e.getValue(), child, out);
+            }
         }
 
         public boolean isEmpty() {
@@ -517,19 +485,6 @@ public class StyleSheet {
                 childPath.add(child.getKey());
                 number(child.getValue(), childPath, out);
                 out.put(List.copyOf(childPath), out.size());
-            }
-        }
-
-        /** 別の木の層を、順を保ってこの木の後ろへ足す（既にある名前は元の位置のまま）。 */
-        public void merge(LayerTree other) {
-            mergeNode(root, other.root);
-            anonymousCount = Math.max(anonymousCount, other.anonymousCount);
-            ranks = null;
-        }
-
-        private static void mergeNode(Node into, Node from) {
-            for (Map.Entry<String, Node> e : from.children.entrySet()) {
-                mergeNode(into.children.computeIfAbsent(e.getKey(), k -> new Node()), e.getValue());
             }
         }
     }

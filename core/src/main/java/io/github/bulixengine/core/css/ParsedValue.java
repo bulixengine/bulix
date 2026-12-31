@@ -1,6 +1,10 @@
 package io.github.bulixengine.core.css;
 
+import io.github.bulixengine.core.css.CssSyntax.Block;
 import io.github.bulixengine.core.css.CssSyntax.ComponentValue;
+import io.github.bulixengine.core.css.CssSyntax.Function;
+import io.github.bulixengine.core.css.CssSyntax.Token;
+import io.github.bulixengine.core.css.CssSyntax.Type;
 
 import java.util.List;
 
@@ -16,6 +20,27 @@ import java.util.List;
  * <p>値は持ち運ぶだけで保持しない（型付きの値 {@link SpecifiedValue} は、算出で字句を書き換える値の列だけを持つ）。列は読み取り専用として扱う。</p>
  */
 record ParsedValue(String text, List<ComponentValue> values) {
+
+    /**
+     * どの値にも書けない字句（行の途中で切れた文字列・壊れた {@code url()}・対の無い閉じ括弧）があるか（{@code <any-value>}・
+     * {@code <declaration-value>}。CSS Syntax 3 §8.2）。{@code declaration} なら、括弧の外と {@code var()} の代わりの値の {@code !} も数える。
+     */
+    static boolean hasBadTokens(List<ComponentValue> values, boolean declaration) {
+        for (int i = 0, n = values.size(); i < n; i++) {
+            ComponentValue v = values.get(i);
+            if (v instanceof Function f) {
+                if (hasBadTokens(f.args(), declaration && f.is("var"))) return true;
+            } else if (v instanceof Block b) {
+                if (hasBadTokens(b.body(), false)) return true;
+            } else {
+                Token t = CssSyntax.tokenOf(v);
+                Type type = t.type();
+                if (type == Type.BAD_STRING || type == Type.BAD_URL || type == Type.RIGHT_PAREN || type == Type.RIGHT_BRACKET
+                        || type == Type.RIGHT_BRACE || declaration && t.isDelim('!')) return true;
+            }
+        }
+        return false;
+    }
 
     /** 字句 {@code text} を読む（字句しか無い入口だけが呼ぶ）。 */
     static ParsedValue parse(String text) {
@@ -38,6 +63,12 @@ record ParsedValue(String text, List<ComponentValue> values) {
     static ParsedValue of(List<ComponentValue> values) {
         List<ComponentValue> t = CssSyntax.commentGapsAsWhitespace(CssSyntax.trim(values));
         return new ParsedValue(CssSyntax.serialize(t), t);
+    }
+
+    /** 中の名前を基準 {@code base}（{@link CssNames#base}。null なら頁）から数えた値。名前が無ければこの値。 */
+    ParsedValue from(@org.jetbrains.annotations.Nullable String base) {
+        List<ComponentValue> v = CssNames.rebase(base, values);
+        return v == values ? this : new ParsedValue(CssSyntax.serialize(v), v);
     }
 
     /** 値が空（空白だけ）か。 */

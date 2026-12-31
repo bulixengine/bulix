@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.css.ValueComputer.CssWideKeyword;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -59,7 +60,7 @@ class CompiledDeclarationsTest {
         StyleSheet.StyleRule other = new StyleSheet.StyleRule("div", two);
         assertEquals(2, other.compiled().n);
         assertTrue(other.compiled().mentionsRevert);
-        assertSame(other.compiled(), other.copy().compiled(), "写しは前処理を共有する");
+        assertSame(other.compiled(), other.placed(List.of(), List.of(), null, 0).compiled(), "文書のシートに置いた写しは前処理を共有する");
     }
 
     @Test

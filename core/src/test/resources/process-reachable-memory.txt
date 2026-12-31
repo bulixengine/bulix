@@ -2,27 +2,31 @@
 # 鍵 | 分類 | 理由。鍵はパッケージ io.github.bulixengine. からの型の名前#欄。-Dratchet.update=true で今の欄を書き出す（新しい欄は PENDING）
 # 分類: RESOURCE（プロセスに 1 つの資源の一部）・READ_ONLY（作るときに埋めて後は読むだけ。1 回だけの遅延初期化を含む）・
 #       MEMO（計画書 §2.3 の記憶の表に鍵と上限を載せた記憶）・FROZEN（§3.2 の凍結した例外の行。消す段まで。増やさない）
-core.css.DeclarationMemo#entries | MEMO | 雛形のシート（SheetLoader#SHEET_TEMPLATES）の宣言の前処理の記憶。§2.3 L1 の DeclarationMemo（プロパティ添字, 字句）。LIMIT で空にする
-core.css.InvalidationSets#byAttribute | READ_ONLY | 雛形のシートの規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
-core.css.InvalidationSets#byClass | READ_ONLY | 雛形のシートの規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
-core.css.InvalidationSets#byId | READ_ONLY | 雛形のシートの規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
-core.css.InvalidationSets#targets | READ_ONLY | 雛形のシートの規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
-core.css.PositionTryRule#declarations | READ_ONLY | 雛形のシートの @position-try の宣言。解析のときに埋める
+core.css.DeclarationMemo#entries | MEMO | 解析した CSS（ParsedSheet#PARSED）の宣言の前処理の記憶。§2.3 L1 の DeclarationMemo（プロパティ添字, 字句）。LIMIT で空にする
+core.css.InvalidationSets#byAttribute | READ_ONLY | 解析した CSS の規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
+core.css.InvalidationSets#byClass | READ_ONLY | 解析した CSS の規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
+core.css.InvalidationSets#byId | READ_ONLY | 解析した CSS の規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
+core.css.InvalidationSets#targets | READ_ONLY | 解析した CSS の規則から 1 回だけ作る無効化の表（RuleSet#derived の中）
+core.css.PositionTryRule#declarations | READ_ONLY | 解析した CSS の @position-try の宣言。解析のときに埋める
 core.css.RuleSet#derived | MEMO | 規則から導く索引・無効化の表の 1 回だけの遅延初期化。§2.3 L1 の RuleSet（RuleSet ==）
-core.css.StyleSheet#counterStyles | READ_ONLY | 雛形のシートの @counter-style。解析のときに埋める
-core.css.StyleSheet#keyframes | READ_ONLY | 雛形のシートの @keyframes。解析のときに埋める
-core.css.StyleSheet#positionTryRules | READ_ONLY | 雛形のシートの @position-try。解析のときに埋める
-core.css.StyleSheet#registeredProperties | READ_ONLY | 雛形のシートの @property。解析のときに埋める
-core.css.StyleSheet$LayerTree#ranks | READ_ONLY | 雛形のシートのカスケードの層の順。解析のときに埋める
-core.css.StyleSheet$LayerTree$Node#children | READ_ONLY | 雛形のシートのカスケードの層の木。解析のときに埋める
-core.css.RuleIndex#byClass | READ_ONLY | 雛形のシートの規則の索引。RuleSet#derived の中で 1 回だけ作る
-core.css.RuleIndex#byId | READ_ONLY | 雛形のシートの規則の索引。RuleSet#derived の中で 1 回だけ作る
-core.css.RuleIndex#byTag | READ_ONLY | 雛形のシートの規則の索引。RuleSet#derived の中で 1 回だけ作る
+core.css.ParsedSheet#counterStyles | READ_ONLY | 解析した CSS（ParsedSheet#PARSED）の @counter-style。解析のときに埋める
+core.css.StyleSheet#counterStyles | READ_ONLY | 画像の SVG のシート（SvgImage#DATA_CACHE）の @counter-style。組むときに埋める
+core.css.ParsedSheet#keyframes | READ_ONLY | 解析した CSS（ParsedSheet#PARSED）の @keyframes。解析のときに埋める
+core.css.StyleSheet#keyframes | READ_ONLY | 画像の SVG のシート（SvgImage#DATA_CACHE）の @keyframes。組むときに埋める
+core.css.ParsedSheet#positionTryRules | READ_ONLY | 解析した CSS（ParsedSheet#PARSED）の @position-try。解析のときに埋める
+core.css.StyleSheet#positionTryRules | READ_ONLY | 画像の SVG のシート（SvgImage#DATA_CACHE）の @position-try。組むときに埋める
+core.css.ParsedSheet#registeredProperties | READ_ONLY | 解析した CSS（ParsedSheet#PARSED）の @property。解析のときに埋める
+core.css.StyleSheet#registeredProperties | READ_ONLY | 画像の SVG のシート（SvgImage#DATA_CACHE）の @property。組むときに埋める
+core.css.StyleSheet$LayerTree#ranks | READ_ONLY | 解析した CSS のカスケードの層の順。解析のときに埋める
+core.css.StyleSheet$LayerTree$Node#children | READ_ONLY | 解析した CSS のカスケードの層の木。解析のときに埋める
+core.css.RuleIndex#byClass | READ_ONLY | 解析した CSS の規則の索引。RuleSet#derived の中で 1 回だけ作る
+core.css.RuleIndex#byId | READ_ONLY | 解析した CSS の規則の索引。RuleSet#derived の中で 1 回だけ作る
+core.css.RuleIndex#byTag | READ_ONLY | 解析した CSS の規則の索引。RuleSet#derived の中で 1 回だけ作る
 core.css.StyleSheet$StyleRule#compiled | READ_ONLY | 規則の宣言の前処理。解析した規則が持って生まれる（M7-5）
 core.css.StyleSheet$StyleRule#properties | READ_ONLY | 規則の宣言の表。解析のときに埋める
-core.css.model.ContainerBox#customProperties | READ_ONLY | 雛形のシートは持たない。@container の条件（Condition<ContainerBox>）の型の引数から届くだけで、問い合わせる容器は照合のときに渡す。表は作った後は読むだけ
+core.css.model.ContainerBox#customProperties | READ_ONLY | 解析した CSS は持たない。@container の条件（Condition<ContainerBox>）の型の引数から届くだけで、問い合わせる容器は照合のときに渡す。表は作った後は読むだけ
 core.css.ValueGrammar#parsed | READ_ONLY | 宣言の表の文法の字句の木。最初の照合で 1 回だけ読む（M7-5 の遅延読み）
-core.css.KeyframeBlock#declarations | READ_ONLY | 雛形のシートの @keyframes の区切りの宣言。解析のときに埋め、変更できない表で包む（M9-4 ③）
+core.css.KeyframeBlock#declarations | READ_ONLY | 解析した CSS の @keyframes の区切りの宣言。解析のときに埋め、変更できない表で包む（M9-4 ③）
 core.dom.node.BoundRow#fields | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。ビューに読み込まない文書には状態の値を写さないので、一覧の行は無い）
 core.dom.node.BoundRow#item | READ_ONLY | data: の画像の SVG の文書の木の欄（SvgImage#DATA_CACHE。ビューに読み込まない文書には状態の値を写さないので、一覧の行は無い）
 core.dom.node.ElementReactions$Table#byAttribute | READ_ONLY | data: の画像の SVG の文書の Window が引く文脈の語彙（HostVocabulary）の振る舞いの表（SvgImage#DATA_CACHE。拡張を入れたときに Map.copyOf で作った後は読むだけ）

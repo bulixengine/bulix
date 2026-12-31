@@ -1,10 +1,15 @@
 package io.github.bulixengine.common.document;
 
 import io.github.bulixengine.core.css.CssParser;
+import io.github.bulixengine.core.css.ParsedSheet;
+import io.github.bulixengine.core.css.SheetAssembly;
 import io.github.bulixengine.core.css.StyleSheet;
+import io.github.bulixengine.core.css.StyleSheet.CascadeOrigin;
+import io.github.bulixengine.core.dom.node.PageSheet;
 import io.github.bulixengine.core.net.ClasspathResources;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import org.jetbrains.annotations.ApiStatus;
@@ -12,8 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * スタイルシートの構築（UA・利用者・作者の層を重ねる）と、シートが読む資源の解決。文書（{@link Document}）が自分のシートを作り直すときも、
- * 読み込み（{@link DocumentLoader}）が最初のシートを作るときもここを使う。
+ * 文書（{@link Document}）のシートの組み立て（UA・利用者・作者の層を 1 枚ずつ解析して重ねる）と、シートが読む資源の解決。
  */
 @ApiStatus.Internal
 public final class SheetLoader {
@@ -46,7 +50,7 @@ public final class SheetLoader {
         };
     }
 
-    /** エンジン自身の資源だけを探す既定（内部の文脈。同じ参照を返し、シートの雛形の鍵〈メディアの環境の読み口〉を揺らさない）。 */
+    /** エンジン自身の資源だけを探す既定（内部の文脈）。 */
     private static final Function<String, String> ENGINE_ONLY_RESOLVER = defaultResourceTextResolver(ClasspathResources.ENGINE_ONLY);
 
     /**
@@ -91,112 +95,23 @@ public final class SheetLoader {
         return CssResources.load(CssResources.USER_AGENT);
     }
 
-    /**
-     * 利用者の層の CSS: 文脈の語彙の利用者の層（ホストと拡張の既定のスタイル。{@code ExtensionStyles#addUserSheet}・計画書 M6a-3）の
-     * 後ろに、呼び手が渡した利用者の CSS を重ねる。
-     */
-    static String userCss(String extra) {
-        String host = io.github.bulixengine.core.EngineContext.current().host().vocabulary().userSheet();
-        if (extra == null || extra.isEmpty()) return host;
-        return host.isEmpty() ? extra : host + extra;
+    /** 利用者の層の CSS: 文脈の語彙の利用者の層（ホストと拡張の既定のスタイル。{@code ExtensionStyles#addUserSheet}・計画書 M6a-3）。 */
+    static String userCss() {
+        return io.github.bulixengine.core.EngineContext.current().host().vocabulary().userSheet();
     }
-
-    public static StyleSheet buildStyleSheet(String authorCss, int rootW) {
-        return buildStyleSheet(authorCss, rootW, 0);
-    }
-
-    public static StyleSheet buildStyleSheet(String authorCss, int rootW, int rootH) {
-        return buildStyleSheet(null, authorCss, rootW, rootH);
-    }
-
-
-    private static final int SHEET_TEMPLATE_MAX = 16;
 
     /**
-     * 雛形の鍵。UA の層は jar に同梱した 1 つの文字列（{@link CssResources}）でプロセスの間変わらないので入れない（M9-9E）。大きさは、解析が
-     * {@code @media} の有効・無効を決めるので要る。比べ方を手で書くのは、最初の頁で必ず呼ばれるから（record の自動の物は、初めて呼ぶと JVM が
-     * クラスを作り、起動が遅くなる）。
+     * 文書のシートを作る: UA の層・利用者の層 {@code userCss}（{@link #userCss()}）・作者の CSS の並び {@code sheets} を重ねる。{@code @import} の
+     * CSS は、作るたびに文脈の資源から読む（中身が変わり得る）。
      */
-    private record SheetKey(String user, String author, int rootW, int rootH) {
-        @Override
-        public boolean equals(Object o) {
-            return this == o || o instanceof SheetKey k && rootW == k.rootW && rootH == k.rootH && user.equals(k.user) && author.equals(k.author);
+    static StyleSheet build(String userCss, List<PageSheet> sheets, CssParser.MediaEnvironment env) {
+        SheetAssembly out = new SheetAssembly(env, effectiveResourceTextResolver());
+        out.add(ParsedSheet.of(CascadeOrigin.USER_AGENT, null, userAgentCss()), null, -1);
+        if (!userCss.isEmpty()) out.add(ParsedSheet.of(CascadeOrigin.USER, null, userCss), null, -1);
+        for (int i = 0; i < sheets.size(); i++) {
+            PageSheet s = sheets.get(i);
+            out.add(ParsedSheet.of(CascadeOrigin.AUTHOR, s.name(), s.text()), s.media(), i);
         }
-
-        @Override
-        public int hashCode() {
-            return 31 * (31 * (31 * user.hashCode() + author.hashCode()) + rootW) + rootH;
-        }
-    }
-
-    private static final java.util.LinkedHashMap<SheetKey, StyleSheet> SHEET_TEMPLATES =
-            new java.util.LinkedHashMap<>(32, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(java.util.Map.Entry<SheetKey, StyleSheet> eldest) {
-                    return size() > SHEET_TEMPLATE_MAX;
-                }
-            };
-
-    /**
-     * 解析に副作用や外部の読み込みがあり、解析を飛ばせない CSS か。{@code @font-face} は解析がフォントの登録フックを呼び、
-     * {@code @import} は資源の読み込み（内容が変わり得る）を伴う。
-     */
-    private static boolean uncacheableCss(String css) {
-        if (css == null || css.isEmpty()) return false;
-        for (int i = css.indexOf('@'); i >= 0; i = css.indexOf('@', i + 1)) {
-            if (css.regionMatches(true, i, "@font-face", 0, 10) || css.regionMatches(true, i, "@import", 0, 7)) return true;
-        }
-        return false;
-    }
-
-    /** {@code userCss} は文脈の語彙の利用者の層の後ろに重ねる利用者の層の CSS（無ければ null）。 */
-    public static StyleSheet buildStyleSheet(String userCss, String authorCss, int rootW, int rootH) {
-        userCss = userCss(userCss);
-        if (uncacheableCss(userAgentCss()) || uncacheableCss(userCss) || uncacheableCss(authorCss)) {
-            return parseStyleSheet(userCss, authorCss, rootW, rootH);
-        }
-        SheetKey key = new SheetKey(userCss == null ? "" : userCss, authorCss == null ? "" : authorCss, rootW, rootH);
-        StyleSheet template;
-        synchronized (SHEET_TEMPLATES) {
-            template = SHEET_TEMPLATES.get(key);
-        }
-        if (template == null) {
-            StyleSheet built = parseStyleSheet(userCss, authorCss, rootW, rootH);
-            // 呼び出し側が書き換えても雛形が変わらないよう、雛形は別の写しにする
-            template = built.copy();
-            synchronized (SHEET_TEMPLATES) {
-                SHEET_TEMPLATES.put(key, template);
-            }
-            return built;
-        }
-        return template.copy();
-    }
-
-    /** 雛形を捨てる（テストの比較の基準用: 次の {@link #buildStyleSheet} は解析し直した結果そのものを返す）。 */
-    static void clearSheetTemplates() {
-        synchronized (SHEET_TEMPLATES) {
-            SHEET_TEMPLATES.clear();
-        }
-    }
-
-    /** 雛形を使わずに解析する（{@link #buildStyleSheet} の比較の基準。{@code userCss} はホストの既定を重ねた後の利用者の層）。 */
-    static StyleSheet parseStyleSheet(String userCss, String authorCss, int rootW, int rootH) {
-        CssParser.MediaEnvironment media =
-                CssParser.MediaEnvironment.of(rootW, rootH)
-                        .withImportResolver(effectiveResourceTextResolver());
-        StyleSheet.CascadeOrigin userAgent =
-                StyleSheet.CascadeOrigin.USER_AGENT;
-        StyleSheet sheet = CssParser.parse(userAgentCss(), media, userAgent);
-
-        if (userCss != null && !userCss.isEmpty()) {
-            sheet.merge(CssParser.parse(userCss, media, StyleSheet.CascadeOrigin.USER));
-        }
-        if (authorCss != null && !authorCss.isEmpty()) {
-            sheet.merge(CssParser.parse(authorCss, media, StyleSheet.CascadeOrigin.AUTHOR));
-        }
-
-        sheet.updateMediaEnvironment(media);
-        sheet.sortCascade();
-        return sheet;
+        return out.build();
     }
 }

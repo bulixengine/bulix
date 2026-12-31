@@ -43,8 +43,8 @@ record InlineDeclarations(String source, CompiledDeclarations normal, CompiledDe
      * （{@link CompiledDeclarations.Builder}。M7-5）。
      */
     static InlineDeclarations parse(String text, DeclarationMemo memo) {
-        CompiledDeclarations.Builder normal = new CompiledDeclarations.Builder(memo);
-        CompiledDeclarations.Builder important = new CompiledDeclarations.Builder(memo);
+        CompiledDeclarations.Builder normal = new CompiledDeclarations.Builder(memo, null);
+        CompiledDeclarations.Builder important = new CompiledDeclarations.Builder(memo, null);
         for (Declaration decl : CssSyntax.parseDeclarationList(text)) {
             (decl.important() ? important : normal).declare(decl);
         }

@@ -435,7 +435,10 @@ public interface View extends AutoCloseable {
             return this;
         }
 
-        /** 画像の出所を差し込む（このビューだけ）。{@code null} を返した {@code src} は既定の解決へ回る。 */
+        /**
+         * 画像の出所を差し込む（このビューだけ）。{@code null} を返した {@code src} は既定の解決へ回る。CSS の中の相対の名前は、その CSS の名前から
+         * 数えた、頁から見た名前で届く（{@code css/a.css} の {@code url(bg.png)} は {@code css/bg.png}。{@link #resources}）。
+         */
         public Builder images(ImageSource source) {
             this.images = java.util.Objects.requireNonNull(source, "source");
             return this;
@@ -493,6 +496,10 @@ public interface View extends AutoCloseable {
         /**
          * リソース（{@code <link href>} / {@code @import} / テンプレート）の本文の解決を差し込む（このビューだけ）。名前を受けて本文を返し、
          * {@code null} を返した名前は既定の解決（組み込みテーマ・クラスパスなど）へ回る。
+         *
+         * <p>名前は頁から見た名前。{@code <link href>} は書いたまま届き、CSS の中の相対の名前（{@code @import}・{@code url()}・{@code @font-face} の
+         * {@code src}）は、ブラウザーと同じに、その CSS の名前から数えて届く（{@code css/a.css} の {@code @import 'b.css'} は {@code css/b.css}。M7-10）。
+         * {@code /} と {@code #} で始まる名前と、{@code https:}・{@code data:}・名前空間つきの名前（{@code ns:path}）は、書いたまま届く。</p>
          */
         public Builder resources(java.util.function.Function<String, String> resolver) {
             this.resources = java.util.Objects.requireNonNull(resolver, "resolver");

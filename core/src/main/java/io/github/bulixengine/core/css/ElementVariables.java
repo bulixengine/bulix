@@ -52,12 +52,13 @@ final class ElementVariables {
         return registration(name) != null;
     }
 
-    /** 添字 {@code id} の宣言の {@code var()} を置き換えた値（算出時に無効なら {@code unset}）。 */
-    SpecifiedValue substitute(int id, String text) {
+    /** 添字 {@code id} の宣言 {@code declared} の {@code var()} を置き換えた値（算出時に無効なら {@code unset}）。中の名前は、宣言を書いた CSS から数える。 */
+    SpecifiedValue substitute(int id, SpecifiedValue declared) {
         boolean outer = deciding;
         deciding = decides(id);
         try {
-            String resolved = vars.substitute(text);
+            String resolved = vars.substitute(declared.text), base = declared.base();
+            if (base != null) resolved = CssNames.rebase(base, resolved);
             return resolved == null ? SpecifiedValue.of(id, "unset")
                     : sheet != null ? sheet.declarationMemo.substituted(id, resolved) : DeclarationMemo.substitute(id, resolved);
         } finally {
@@ -116,7 +117,7 @@ final class ElementVariables {
             SpecifiedValue v = raw.value(id);
             if (v == null) continue;
             t.put(id, v);
-            if (v.hasVar) t.put(id, substitute(id, v.text));
+            if (v.hasVar) t.put(id, substitute(id, v));
         }
         Shorthands.expandPending(t, sheet != null ? sheet.declarationMemo : null);
         ValueComputer.compute(t, ctx);

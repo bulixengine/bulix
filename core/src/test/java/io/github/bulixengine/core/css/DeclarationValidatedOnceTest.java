@@ -3,6 +3,7 @@ package io.github.bulixengine.core.css;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -15,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class DeclarationValidatedOnceTest {
 
     private static CompiledDeclarations.Builder parse(String... decls) {
-        CompiledDeclarations.Builder b = new CompiledDeclarations.Builder(null);
+        CompiledDeclarations.Builder b = new CompiledDeclarations.Builder(null, null);
         for (int i = 0; i < decls.length; i += 2) {
             b.declare(new CssSyntax.Declaration(decls[i], CssSyntax.parseComponentValues(decls[i + 1]), false));
         }
@@ -69,7 +70,7 @@ class DeclarationValidatedOnceTest {
         assertSame(a.properties, b.properties);
         assertEquals("{color=red, margin=1px 2px}", a.properties.toString(), "不正な width は解析のときに捨てた");
         assertThrows(UnsupportedOperationException.class, () -> a.properties.put("x", "y"));
-        assertSame(a.compiled(), a.copy().compiled(), "写しも同じ前処理");
+        assertSame(a.compiled(), a.placed(List.of(), List.of(), null, 0).compiled(), "文書のシートに置いた写しも同じ前処理");
     }
 
     @Test

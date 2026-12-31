@@ -261,11 +261,10 @@ core.paint.gpu.SceneImages.PanelKey = 2 | 3D の板の絵
 
 # ---- L1 基盤
 
-common.document.SheetLoader.SheetKey = 4 | 解析したシートの雛形
-#user | 利用者の層の字句
-#author | 作者の層の字句
-#rootW | 文書の幅。解析が @media を判定する
-#rootH | 文書の高さ。同上
+core.css.ParsedSheet.Key = 3 | 解析した CSS 1 枚
+#origin | UA・利用者・作者の層の別。規則の詳細度に入る
+#name | CSS の名前。中の相対の名前を、ここから数えた名前にして持つ
+#text | CSS の字句
 
 core.css.DeclarationMemo.Key = 2 | 読んだ宣言の値
 #id | プロパティの添字と、置き換えた後の値かの別

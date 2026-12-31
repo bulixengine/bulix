@@ -429,21 +429,20 @@ public final class EngineView implements AutoCloseable, ViewNodes {
      * 最後に {@code DOMContentLoaded}・{@code load} を送る（{@link DocumentScripts}）。
      */
     public void loadLocalHtml(String html, int width, int height) {
-        DocumentScripts.load(d -> installDocument(d.root, d.authorCss, width, height), scripts, html, width, height);
+        DocumentScripts.load(d -> installDocument(d, width, height), scripts, html);
         fillBindings(live); // 最初のスクリプトの後に解析した分
     }
 
     /** 新しい文書を入れ、全体を 1 フレーム組む（前の文書はその状態ごと手放す）。 */
-    public void installDocument(HtmlNode rootNode, String authorCss, int width, int height) {
+    public void installDocument(Document doc, int width, int height) {
         dropDocument();
         setRootSize(width, height);
-        Document doc = new Document(rootNode, null, authorCss);
         doc.rebuildSheet(width, height, devicePixelRatio);
         LiveDocument d = new LiveDocument(settings, this, doc, ++documents);
         live = d;
         d.attach();
         host.documentAttached(doc);
-        if (settings.state != null) ReactiveDomBinder.applyAll(rootNode, settings.state); // 最初のフレームから値の入った文書を組む
+        if (settings.state != null) ReactiveDomBinder.applyAll(doc.root, settings.state); // 最初のフレームから値の入った文書を組む
         refreshSheets(d);
         d.interaction.invalidateAll();
         buildFrame(true);

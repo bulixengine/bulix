@@ -41,6 +41,11 @@ final class CompiledDeclarations {
     final int[][] subIds;
     /** 解析のときに展開したショートハンドのロングハンド（展開しない宣言は null）。 */
     final Shorthands.Expansion[] expanded;
+    /**
+     * {@code var()} を含む宣言があるとき、置き換えた値の中の名前を数える基準（規則を書いた CSS。{@link SpecifiedValue#base}）。無ければ null。字句の
+     * 同じ規則でも、これが違えば別の規則（{@link RuleChanges}）。
+     */
+    final String base;
     /** 値の先頭が {@code revert} の宣言を含むか（{@link StyleResolver} が巻き戻し先の追跡を要するかの保守的な判定）。 */
     final boolean mentionsRevert;
 
@@ -60,12 +65,14 @@ final class CompiledDeclarations {
         subIds = new int[n][];
         expanded = new Shorthands.Expansion[n];
         boolean revert = false;
+        String base = null;
         int i = 0;
         for (Entry e : entries) {
             names[i] = e.name();
             ids[i] = e.id();
             values[i] = e.value();
             wide[i] = e.value().wide;
+            if (e.value().base() != null) base = e.value().base();
             isAll[i] = "all".equals(e.name());
             invalid[i] = e.invalid();
             expanded[i] = e.expansion();
@@ -77,6 +84,7 @@ final class CompiledDeclarations {
             i++;
         }
         mentionsRevert = revert;
+        this.base = base;
     }
 
     /** 確かめていない宣言の表（ホストが直に書いた表など）を前処理する。不正な値は {@link #invalid} の印を付けて残す。 */
@@ -87,7 +95,7 @@ final class CompiledDeclarations {
     /** {@link #of(Map)} の、値と展開を文書の記憶 {@code memo}（null なら作るだけ）から引く版。 */
     static CompiledDeclarations of(Map<String, String> decls, DeclarationMemo memo) {
         if (decls == null || decls.isEmpty()) return EMPTY;
-        Builder b = new Builder(memo);
+        Builder b = new Builder(memo, null);
         for (Map.Entry<String, String> e : decls.entrySet()) b.put(e.getKey(), e.getValue());
         return b.build();
     }
@@ -98,19 +106,29 @@ final class CompiledDeclarations {
      */
     static final class Builder {
         private final DeclarationMemo memo;
+        private final String base;
         private final LinkedHashMap<String, Entry> entries = new LinkedHashMap<>();
 
-        /** {@code memo} は値と展開の文書の記憶（null なら作るだけ）。 */
-        Builder(DeclarationMemo memo) {
+        /**
+         * {@code memo} は値と展開の文書の記憶（null なら作るだけ）。{@code base} は宣言を書いた CSS の、中の名前を数える基準
+         * （{@link CssNames#base}。頁に書いた宣言は null）。
+         */
+        Builder(DeclarationMemo memo, String base) {
             this.memo = memo;
+            this.base = base;
         }
 
         /**
          * 解析した宣言を確かめて足す。不正な値は捨てる（同じ名前の前の宣言が残る。CSS Syntax 3 §5.4.4）。値は解析で読んだコンポーネント値
-         * のまま受け取る（字句を読み直さない。M8-4 ①）。
+         * のまま受け取る（字句を読み直さない。M8-4 ①）。中の名前は、書いた CSS から数えて持つ。{@code --*} の値は書いたまま持ち、{@code var()} を
+         * 含む値の名前は、置き換えた後に数える（{@link SpecifiedValue#base}）。
          */
         void declare(CssSyntax.Declaration d) {
-            Entry e = prepare(d.name(), ParsedValue.of(d.value()), memo, true);
+            ParsedValue value = ParsedValue.of(d.value());
+            boolean pending = base != null && Substitutions.resolvable(value.text());
+            if (base != null && !pending && !d.name().startsWith("--")) value = value.from(base);
+            Entry e = prepare(d.name(), value, memo, true);
+            if (e != null && pending && e.id() >= 0) e = new Entry(e.name(), e.id(), e.value().withTyped(base), e.expansion(), e.invalid());
             if (e == null) return;
             entries.remove(e.name());
             entries.put(e.name(), e);

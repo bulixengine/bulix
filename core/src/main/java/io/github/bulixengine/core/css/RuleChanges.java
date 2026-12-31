@@ -26,7 +26,7 @@ import java.util.function.Consumer;
  *
  * <p><b>比べ方</b>: 前後の規則をカスケード順に並べ、順を保ったまま両方にある最長の列を「変わらない規則」とし、残りを消えた・足された規則とする
  * （場所の替わった規則は両方に入る）。変わらない規則どうしの順は同じなので、消えた規則にも足された規則にも当たらない要素は、当たる規則の列が前と
- * 同じで、スタイルも同じ。規則は中身（セレクタ・宣言の順・層・{@code @container}・{@code @scope}）で比べる。シートを読み直すと実体が替わるため。</p>
+ * 同じで、スタイルも同じ。規則は中身（セレクタ・宣言の順・層・{@code @container}・{@code @scope}・{@code var()} の中の名前を数える基準）で比べる。シートを読み直すと実体が替わるため。</p>
  *
  * <p><b>当たる要素</b>: 今の DOM で、状態（{@code :hover} など）と {@code @container} の条件を除いたセレクタが当たる要素。消えた規則は変わる前の DOM で
  * 当たっていた要素が要るが、同じフレームの DOM の変化で当たらなくなった要素は、変化のときに前のシートの無効化セットが台帳へ書いている。兄弟の位置と
@@ -202,6 +202,7 @@ public final class RuleChanges {
     static boolean same(StyleRule a, StyleRule b) {
         return a == b || a.selector.equals(b.selector) && a.parsedSelector().equals(b.parsedSelector()) && a.layer.equals(b.layer)
                 && a.containerQueries.equals(b.containerQueries) && Objects.equals(a.scopeRoot, b.scopeRoot)
+                && Objects.equals(a.compiled().base, b.compiled().base)
                 && sameDeclarations(a.properties, b.properties);
     }
 

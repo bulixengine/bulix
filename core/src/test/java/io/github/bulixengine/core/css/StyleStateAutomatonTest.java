@@ -55,13 +55,10 @@ class StyleStateAutomatonTest {
     }
 
     @Test
-    void interactiveRuleSubsetTracksSheetEdits() {
-        StyleSheet sheet = CssParser.parse(".a { color: red; } .b:hover { color: blue; }", 320);
-        assertEquals(1, sheet.interactiveRules().length);
-        var before = sheet.rules();
-        sheet.merge(CssParser.parse(".c:active { color: red; } .d:focus { color: red; }", 320));
-        assertNotSame(before, sheet.rules(), "規則が増えたら集合ごと替わる（M3f-2）");
-        assertEquals(3, sheet.interactiveRules().length, "規則が増えたら数え直す");
+    void interactiveRuleSubsetIsCountedOncePerSheet() {
+        assertEquals(1, CssParser.parse(".a { color: red; } .b:hover { color: blue; }", 320).interactiveRules().length);
+        StyleSheet sheet = CssParser.parse(".a { color: red; } .b:hover { color: blue; } .c:active { color: red; } .d:focus { color: red; }", 320);
+        assertEquals(3, sheet.interactiveRules().length);
         assertSame(sheet.interactiveRules(), sheet.interactiveRules(), "変わらなければ使い回す");
     }
 }

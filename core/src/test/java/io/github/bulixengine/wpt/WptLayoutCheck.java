@@ -81,7 +81,7 @@ final class WptLayoutCheck {
         if (selectors == null) return Verdict.UNJUDGED;
         io.github.bulixengine.core.text.font.WebFonts.shared().clear();
         View.Builder b = BulixEngine.html(WptTreeDocument.load(res.root, rel)).size(WptReftestRatchetTest.W, WptReftestRatchetTest.H)
-                .manualTime().localImages(res.root);
+                .manualTime().localImages(res.root).resources(name -> WptTreeDocument.sheet(res.root, name));
         java.nio.file.Path ahem = res.root.resolve("fonts/Ahem.ttf");
         if (Files.isRegularFile(ahem)) b.font("Ahem", ahem);
         try (View surface = b.build()) {

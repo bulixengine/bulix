@@ -92,7 +92,7 @@ final class StyleFinalizer {
         for (int id = 0; id < count; id++) {
             SpecifiedValue value = style.value(id);
             if (value == null || !value.hasVar) continue;
-            style.replace(id, vars.substitute(id, value.text), style.orderOf(id)); // 書いた順は保つ
+            style.replace(id, vars.substitute(id, value), style.orderOf(id)); // 書いた順は保つ
         }
         // 添字を持たない宣言: {@code --*}（と未登録の名前）。親から共有したまま書き換えていない表は、親が解き終えた値
         if (style.extras == null || style.extrasFromParent) return;

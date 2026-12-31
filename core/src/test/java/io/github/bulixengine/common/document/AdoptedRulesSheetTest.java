@@ -27,7 +27,7 @@ class AdoptedRulesSheetTest {
         hd.setAdoptedStyleSheets(List.of(sheet));
         assertTrue(doc.sheetSourcesChanged(), "採用したらシートが古い");
         var before = doc.sheet.rules();
-        doc.rebuildSheet(400, 300, 1f);
+        assertTrue(doc.refreshSheetSources(400, 300, 1f));
         assertFalse(doc.sheetSourcesChanged(), "作り直したら新しい");
         assertNotSame(before, doc.sheet.rules());
         assertTrue(doc.sheet.rules().stream().anyMatch(r -> r.selector.equals(".x")), "採用した規則がシートに入る");
@@ -36,10 +36,10 @@ class AdoptedRulesSheetTest {
         assertFalse(doc.sheetSourcesChanged(), "同じ中身の採用し直しは古くしない");
         sheet.insertRule(".y { color: blue; }", 1);
         assertTrue(doc.sheetSourcesChanged(), "採用したシートの中身を変えると古い");
-        doc.rebuildSheet(400, 300, 1f);
+        assertTrue(doc.refreshSheetSources(400, 300, 1f));
         sheet.setDisabled(true);
         assertTrue(doc.sheetSourcesChanged(), "無効にしたシートは外れる");
-        doc.rebuildSheet(400, 300, 1f);
+        assertTrue(doc.refreshSheetSources(400, 300, 1f));
         assertFalse(doc.sheet.rules().stream().anyMatch(r -> r.selector.equals(".x")), "無効にしたシートの規則は効かない");
     }
 }

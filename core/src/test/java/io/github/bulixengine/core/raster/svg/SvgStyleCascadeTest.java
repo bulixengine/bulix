@@ -51,6 +51,15 @@ class SvgStyleCascadeTest {
         assertEquals(0xFF0000FF, center(draw("<svg width='20' height='20'><style>.c{fill:#f00}.c{fill:#00f}</style>" + RECT + "/></svg>")));
     }
 
+    /** 閉じ忘れた {@code <style>} は、次の {@code <style>} を巻き込まない（M7-10。以前は 1 本の字句につないだ）。 */
+    @Test
+    void everyStyleElementIsItsOwnSheet() {
+        for (String open : new String[] {".x{fill:#f00", "/* open", "@media all{.x{fill:#f00}", ".x{fill:url(a"}) {
+            assertEquals(0xFF00FF00, center(draw("<svg width='20' height='20'><style>" + open + "</style><style>.c{fill:#0f0}</style>" + RECT + "/></svg>")), open);
+        }
+        assertEquals(0xFF000000, center(draw("<svg width='20' height='20'><style media='print'>.c{fill:#0f0}</style>" + RECT + "/></svg>")));
+    }
+
     @Test
     void importantRuleBeatsPresentationAttribute() {
         assertEquals(0xFF00FF00, center(draw("<svg width='20' height='20'><style>rect{fill:#0f0!important}</style>" + RECT + " fill='#f00'/></svg>")));

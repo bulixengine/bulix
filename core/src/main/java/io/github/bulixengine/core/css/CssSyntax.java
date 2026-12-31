@@ -563,7 +563,7 @@ public final class CssSyntax {
         List<ComponentValue> trimmedValue = trim(value);
         // 空の値は、カスタムプロパティでは有効な空のトークン列（未定義ではなく、var() のフォールバックを使わない。
         // CSS Syntax 3 §5.4.6・CSS Variables 1 §2。M7-2a まで捨てていた）
-        if (trimmedValue.isEmpty() && !custom) return null;
+        if (trimmedValue.isEmpty() && !custom || ParsedValue.hasBadTokens(trimmedValue, true)) return null; // 壊れた字句は var() の中でも無効
         return new Declaration(name, new ArrayList<>(trimmedValue), important);
     }
 

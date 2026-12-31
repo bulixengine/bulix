@@ -8,7 +8,7 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
  * {@code @scope} の近さ（scoping proximity。CSS Cascade 6 §6.6・§6.7。M7-3b）: 重要度・オリジン・層・詳細度が同じ宣言どうしは、出現順の前に、
  * 主語からスコープの根までの世代の数が少ない方が勝つ。スコープの外の宣言は近さが無限（いちばん弱い）。
  *
- * <p>規則の並び（{@link StyleSheet#sortCascade} のカスケード順）は要素に依らないが、近さは要素ごとに決まるので、照合の後に要素に掛かる規則だけを
+ * <p>規則の並び（{@link StyleSheet#rules} のカスケード順）は要素に依らないが、近さは要素ごとに決まるので、照合の後に要素に掛かる規則だけを
  * 並べ直す（{@link StyleResolver#match}。{@code @scope} の規則が当たった要素だけ）。</p>
  *
  * <p>何が壊れていたか: 以前は近さを比べず詳細度と出現順だけで決め、{@code .a} の中の {@code .b} の中の {@code p} に

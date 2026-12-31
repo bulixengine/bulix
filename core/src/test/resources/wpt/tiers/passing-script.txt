@@ -1204,7 +1204,6 @@ css/css-ui/webkit-appearance-progress-bar-002.html
 css/css-values/calc-zero-percent-height.html
 css/css-values/rem-root-font-size-restyle-1.html
 css/css-values/urls/cross-origin/url-import-cross-origin-anonymous-negative.sub.html
-css/css-values/urls/cross-origin/url-import-cross-origin-use-credentials-negative.sub.html
 css/css-values/urls/cross-origin/url-svg-filter-cross-origin-anonymous-negative.sub.html
 css/css-values/urls/cross-origin/url-svg-filter-cross-origin-use-credentials-negative.sub.html
 css/css-values/urls/integrity/url-svg-filter-integrity-after-load-without-integrity-negative.sub.html

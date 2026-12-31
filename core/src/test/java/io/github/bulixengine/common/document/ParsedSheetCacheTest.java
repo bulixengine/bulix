@@ -5,11 +5,14 @@ import io.github.bulixengine.common.host.TestItems;
 import io.github.bulixengine.common.view.FidelityDumper;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.css.CssParser;
+import io.github.bulixengine.core.css.ParsedSheet;
 import io.github.bulixengine.core.css.StyleSheet;
+import io.github.bulixengine.core.dom.node.PageSheet;
 import io.github.bulixengine.common.view.TestItem;
 import io.github.bulixengine.core.text.model.FontResolver;
 import java.util.ArrayList;
@@ -17,11 +20,10 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 解析済みスタイルシートの雛形のキャッシュ（{@link SheetLoader#buildStyleSheet}。M3b-4.31 で切り替えを消し、比較の基準は雛形を使わない解析
- * {@code parseStyleSheet} か、雛形を捨てた直後の 1 回目）が、毎回解析する場合と
- * 同じシート・同じ描画を返し、写しどうしが互いに影響しないこと。
+ * 解析した CSS の控え（{@link SheetLoader#build}。M7-10 で、頁の CSS 全部で 1 つから 1 枚ずつにした。比較の基準は、控えを捨てた直後の 1 回目）が、
+ * 毎回解析する場合と同じシート・同じ描画を返し、同じ控えから組んだシートどうしが互いに影響しないこと。
  */
-class StyleSheetTemplateCacheTest {
+class ParsedSheetCacheTest {
 
     /** シートの中身を、規則の順・詳細度・宣言・状態・メディア・レイヤーまで文字列にする。 */
     private static String dump(StyleSheet sheet) {
@@ -55,60 +57,71 @@ class StyleSheetTemplateCacheTest {
             :root { --c: 1 }
             """;
 
+    private static StyleSheet build(String css, int w, int h) {
+        return SheetLoader.build(SheetLoader.userCss(), List.of(PageSheet.of(css)), CssParser.MediaEnvironment.of(w, h));
+    }
+
     @Test
     void cachedSheetsHaveTheSameContentAsFreshlyParsedOnes() {
         for (int[] vp : new int[][]{{320, 200}, {800, 600}, {200, 200}}) {
-            String fresh = dump(SheetLoader.parseStyleSheet(SheetLoader.userCss(null), CSS, vp[0], vp[1]));
-            SheetLoader.clearSheetTemplates();
-            String first = dump(SheetLoader.buildStyleSheet(CSS, vp[0], vp[1])); // 雛形を作る
-            String second = dump(SheetLoader.buildStyleSheet(CSS, vp[0], vp[1])); // 雛形の写し
-            assertEquals(fresh, first, "初回 @" + vp[0]);
-            assertEquals(fresh, second, "写し @" + vp[0]);
+            ParsedSheet.forgetAll();
+            assertEquals(dump(build(CSS, vp[0], vp[1])), dump(build(CSS, vp[0], vp[1])), "控えから @" + vp[0]);
+        }
+    }
+
+    /** 1 枚を変えると、その 1 枚だけを解析し直す（ほかの規則は、同じ解析の結果を持つ）。 */
+    @Test
+    void changingOneSheetKeepsTheOthersParsed() {
+        PageSheet big = PageSheet.of(CSS), small = PageSheet.of(".s { color: red }"), changed = PageSheet.of(".s { color: blue }");
+        CssParser.MediaEnvironment env = CssParser.MediaEnvironment.of(800, 600);
+        StyleSheet a = SheetLoader.build("", List.of(big, small), env), b = SheetLoader.build("", List.of(big, changed), env);
+        assertEquals(a.rules().size(), b.rules().size());
+        for (int i = 0; i < a.rules().size(); i++) {
+            StyleSheet.StyleRule x = a.rules().get(i), y = b.rules().get(i);
+            assertNotSame(x, y);
+            if (x.selector.equals(".s")) assertNotSame(x.parsedSelector(), y.parsedSelector());
+            else assertSame(x.parsedSelector(), y.parsedSelector(), x.selector);
         }
     }
 
     @Test
-    void copiesAreIndependent() {
-        StyleSheet a = SheetLoader.buildStyleSheet(CSS, 800, 600);
-        StyleSheet b = SheetLoader.buildStyleSheet(CSS, 800, 600);
-        StyleSheet c = SheetLoader.buildStyleSheet(CSS, 800, 600);
+    void sheetsFromTheSameParsedCssAreIndependent() {
+        StyleSheet b = build(CSS, 800, 600);
+        StyleSheet c = build(CSS, 800, 600);
         assertNotSame(b.rules().get(0), c.rules().get(0));
-        assertNotSame(b.rules(), c.rules(), "写しは規則の集合を共有しない（規則ごとのメディアの有効・無効を写しに持つ）");
+        assertNotSame(b.rules(), c.rules(), "規則の集合を共有しない（規則ごとのメディアの有効・無効を持つ）");
         String before = dump(c);
-        // b を書き換える: 規則の追加と並べ直し、メディア環境の変更、層の追加（規則の集合と宣言は不変で、書き換えは集合の差し替え。M3f-2）
-        b.merge(CssParser.parse(".added { color: red }", 800));
-        b.sortCascade();
+        // b を書き換える: メディア環境の変更、層の追加（規則の集合と宣言は不変。M3f-2）
         b.updateMediaEnvironment(CssParser.MediaEnvironment.of(100, 100));
         b.layers.declare(List.of("extra"));
-        a.merge(CssParser.parse("@media (max-width: 10px) { .tiny { color: red } }", 800));
-        assertEquals(before, dump(c), "別の写しは変わらない");
-        assertEquals(before, dump(SheetLoader.buildStyleSheet(CSS, 800, 600)), "雛形も変わらない");
+        assertEquals(before, dump(c), "別のシートは変わらない");
+        assertEquals(before, dump(build(CSS, 800, 600)), "控えも変わらない");
     }
 
     @Test
     void ruleSetsAndDeclarationsCannotBeEditedInPlace() {
-        StyleSheet a = SheetLoader.buildStyleSheet(CSS, 800, 600);
+        StyleSheet a = build(CSS, 800, 600);
         StyleSheet.StyleRule first = a.rules().get(0);
         assertThrows(UnsupportedOperationException.class, () -> a.rules().list().remove(0), "規則の並びは不変（M3f-2）");
         assertThrows(UnsupportedOperationException.class, () -> first.properties.put("margin", "1px"), "宣言は不変（M3f-2）");
     }
 
     @Test
-    void fontFaceAndImportAreNeverCached() {
+    void fontFaceRulesAreHandedOverOnEveryBuild() {
         List<String> seen = new ArrayList<>();
         // 受け手は文脈の差し込み口（M6a-0）。このスレッドの間だけ受け手を持つ文脈にする
         var ctx = new io.github.bulixengine.core.EngineContext(
                 io.github.bulixengine.core.EngineContext.global().host().withFontFaceRules(seen::add));
         io.github.bulixengine.core.EngineContext.runWith(ctx, () -> {
             String css = "@font-face { font-family: X; src: url(x.ttf) } p { color: red }";
-            SheetLoader.buildStyleSheet(css, 320, 200);
-            SheetLoader.buildStyleSheet(css, 320, 200);
+            build(css, 320, 200);
+            build(css, 320, 200);
         });
-        assertEquals(2, seen.size(), "@font-face は解析のたびに登録フックが呼ばれる（キャッシュで飛ばさない）");
+        assertEquals(2, seen.size(), "@font-face は、シートを組むたびに受け手へ渡る（控えで飛ばさない）");
     }
 
     private static List<TestItem> render(String html, int w, int h, boolean cache) {
-        if (!cache) SheetLoader.clearSheetTemplates(); // 捨てた直後の 1 回目は解析し直した結果そのもの（雛形の写しではない）
+        if (!cache) ParsedSheet.forgetAll(); // 捨てた直後の 1 回目は、全ての CSS を解析し直した結果
         StandaloneHost v = new StandaloneHost(html, w, h, FontResolver.FALLBACK);
         v.ui().flushInvalidation();
         return new ArrayList<>(TestItems.of(v.ui()));
@@ -121,8 +134,8 @@ class StyleSheetTemplateCacheTest {
             String html = FidelityDumper.caseHtml(name);
             for (int[] vp : new int[][]{{320, 200}, {800, 600}}) {
                 List<TestItem> expected = render(html, vp[0], vp[1], false);
-                render(html, vp[0], vp[1], true); // 雛形を作る
-                List<TestItem> actual = render(html, vp[0], vp[1], true); // 雛形の写しで描く
+                render(html, vp[0], vp[1], true); // 控えを作る
+                List<TestItem> actual = render(html, vp[0], vp[1], true); // 控えから描く
                 assertEquals(expected.size(), actual.size(), name + ": 項目の数");
                 for (int i = 0; i < expected.size(); i++) assertEquals(expected.get(i), actual.get(i), name + ": 項目 " + i);
             }

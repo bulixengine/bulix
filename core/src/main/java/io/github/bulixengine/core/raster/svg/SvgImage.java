@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.raster.svg;
 
+import io.github.bulixengine.core.css.SheetAssembly;
+import io.github.bulixengine.core.css.StyleSheet;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
 import io.github.bulixengine.core.dom.parser.HtmlParser;
@@ -8,6 +10,8 @@ import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.text.model.FontResolver;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 画像としての SVG（{@code <img src="*.svg">}・{@code background-image: url(*.svg)}）。
@@ -39,9 +43,7 @@ public final class SvgImage {
         HtmlNode tree = HtmlParser.parse(stripProlog(text));
         HtmlNode svg = findSvg(tree);
         if (svg == null) return null;
-        StringBuilder css = new StringBuilder();
-        collectStyles(svg, css, 0);
-        io.github.bulixengine.core.css.StyleSheet sheet = css.length() > 0 ? io.github.bulixengine.core.css.CssParser.parse(css.toString(), 800) : null;
+        StyleSheet sheet = sheetOf(svg);
         SvgSnapshot snapshot = SvgSnapshot.ofImage(svg, sheet);
         SvgSize.Size declared = snapshot.size();
         double[] d = SvgSize.intrinsic(svg, declared);
@@ -65,19 +67,32 @@ public final class SvgImage {
         return image;
     }
 
-    private static void collectStyles(HtmlNode n, StringBuilder css, int depth) {
+    /** 画像の中の {@code <style>} を 1 枚ずつ解析して重ねたシート（無ければ null。画像の文書は外の CSS を読まない）。 */
+    private static StyleSheet sheetOf(HtmlNode svg) {
+        List<HtmlNode> styles = new ArrayList<>(0);
+        collectStyles(svg, styles, 0);
+        if (styles.isEmpty()) return null;
+        SheetAssembly out = SheetAssembly.inline(800);
+        for (int i = 0; i < styles.size(); i++) {
+            HtmlNode style = styles.get(i);
+            out.author(style.getTextContent(), style.getAttribute("media"), i);
+        }
+        return out.build();
+    }
+
+    private static void collectStyles(HtmlNode n, List<HtmlNode> styles, int depth) {
         if (depth > 64) return;
         for (HtmlNode c : n.children()) {
             if (c.nodeType != io.github.bulixengine.core.dom.node.NodeType.ELEMENT) continue;
-            if ("style".equals(c.tag)) css.append(c.getTextContent()).append('\n');
-            else collectStyles(c, css, depth + 1);
+            if ("style".equals(c.tag)) styles.add(c);
+            else collectStyles(c, styles, depth + 1);
         }
     }
 
     /** SVG 自身の {@code <style>} の規則。無ければ null。 */
-    private io.github.bulixengine.core.css.StyleSheet sheet;
+    private StyleSheet sheet;
 
-    public io.github.bulixengine.core.css.StyleSheet sheet() {
+    public StyleSheet sheet() {
         return sheet;
     }
 

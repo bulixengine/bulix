@@ -16,10 +16,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.Function;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * CSS テキストから {@link StyleSheet} を組み立てる入口。
+ * CSS の字句から {@link ParsedSheet}（1 枚を解析した結果）を作る入口。文書のシート {@link StyleSheet} は {@link SheetAssembly} が組む。
  *
  * 実際の処理は {@link CssSyntax}（トークン → コンポーネント値 → 規則・宣言）→ {@link CssRuleParser}（積み上げ）→
  * {@link SelectorParser}（セレクタ）に分かれていて、このクラスはその組み立てだけを行う。
@@ -28,7 +28,19 @@ public final class CssParser {
 
     private CssParser() {}
 
-    /** 作者スタイルシートとしてパースする。 */
+    /**
+     * CSS 1 枚を解析する。
+     *
+     * @param name 頁から見た CSS の名前（{@code <link>} の {@code href}・{@code @import} の名前）。中の名前はここから数える。{@code <style>} と
+     *             Java からの CSS は null（頁から数える）
+     */
+    public static ParsedSheet sheet(String css, @Nullable String name, CascadeOrigin origin) {
+        ParsedSheet sheet = new ParsedSheet(origin, name);
+        if (css != null && !css.isEmpty()) CssRuleParser.parseStylesheet(css, new CssRuleParser.Context(sheet));
+        return sheet;
+    }
+
+    /** 1 枚だけの作者スタイルシートとしてパースする（{@code @import} は読まない）。 */
     public static StyleSheet parse(String css, int rootW) {
         return parse(css, rootW, CascadeOrigin.AUTHOR);
     }
@@ -38,26 +50,12 @@ public final class CssParser {
     }
 
     /**
-     * {@code @media} の評価と {@code @import} の解決に使う環境を指定してパースする。
+     * {@code @media} の評価に使う環境を指定してパースする（{@code @import} は読まない）。
      * {@code @media} の条件は規則に付けて残し、ビューポートが変わったときは
      * {@link StyleSheet#updateMediaEnvironment} が条件だけを評価し直す（CSS を読み直さない）。
      */
     public static StyleSheet parse(String css, MediaEnvironment env, CascadeOrigin origin) {
-        StyleSheet sheet = new StyleSheet();
-        sheet.updateMediaEnvironment(env);
-        if (css == null || css.isEmpty()) return sheet;
-
-        // @font-face はフック側が解釈する（src の URL 解決などが要る）。渡すのは今の環境で @media・@supports の条件が真の規則だけ
-        // （CSS Conditional 3 §2。以前は CSS 全体を渡し、@media not all の中の規則まで登録した。M8-6 ③）
-        List<String> fontFaces = CssRuleParser.parseInto(css, sheet, env, origin);
-        // 受け手は文脈（ビュー）の HostServices#fontFaceRules（M6a-0。以前はプロセスに 1 つの fontFaceCallback）
-        io.github.bulixengine.core.text.font.FontFaceRules.acceptRules(fontFaces);
-        sheet.fontFaces(fontFaces);
-        sheet.updateMediaEnvironment(env);
-
-        // 安定ソートなので、詳細度が同じルールは記述順（後勝ち）が保たれる
-        sheet.sortCascade();
-        return sheet;
+        return new SheetAssembly(env, null).add(sheet(css, null, origin), null, origin == CascadeOrigin.AUTHOR ? 0 : -1).build();
     }
 
     /**
@@ -140,7 +138,7 @@ public final class CssParser {
     }
 
     /**
-     * {@link CssSyntax} の規則・宣言を {@link StyleSheet} に積み上げるパーサ。
+     * {@link CssSyntax} の規則・宣言を {@link ParsedSheet} に積み上げるパーサ。
      *
      * 入れ子（CSS ネスト）・{@code @layer}・{@code @container}・{@code @media} / {@code @supports} の入れ子・
      * {@code @property}・型付きの {@code @keyframes} を扱う。条件付き規則は、中の規則に条件を付けて平らに積む。
@@ -207,42 +205,34 @@ public final class CssParser {
             }
         }
 
-        /** パースの間だけ要る入力（読み込み先のシート・環境・オリジン）と、読んだ規則の並び（読み終えたらシートへ 1 度に足す）。 */
-        private record Context(StyleSheet sheet, MediaEnvironment env, CascadeOrigin origin, List<StyleRule> rules, List<String> fontFaces) {}
+        /** パースの間だけ要る物: 読み込み先と、前の {@code @import} の後に名前の出た層。 */
+        private record Context(ParsedSheet sheet, List<List<String>> declared) {
+            Context(ParsedSheet sheet) {
+                this(sheet, new ArrayList<>(0));
+            }
 
-        public static List<String> parseInto(String css, StyleSheet sheet, int rootW, CascadeOrigin origin) {
-            return parseInto(css, sheet, MediaEnvironment.of(rootW, 0), origin);
+            CascadeOrigin origin() { return sheet.origin; }
         }
 
-        /** 規則をシートへ読み、条件が真の {@code @font-face} を {@code @font-face{…}} の形で順に返す。 */
-        public static List<String> parseInto(String css, StyleSheet sheet, MediaEnvironment env, CascadeOrigin origin) {
-            Context ctx = new Context(sheet, env, origin, new ArrayList<>(), new ArrayList<>());
-            parseStylesheet(css, ctx, Scope.root(), 0);
-            sheet.append(ctx.rules()); // 規則の集合は読み終えたときに 1 度だけ作る（M3f-2）
-            return ctx.fontFaces();
-        }
-
-        private static void parseStylesheet(String css, Context ctx, Scope scope, int depth) {
-            if (depth > MAX_AT_RULE_DEPTH) return;
-
-            // @import はシートの先頭（@charset と @layer の文を除く他の規則より前）にあるときだけ有効（CSS の規定）
+        private static void parseStylesheet(String css, Context ctx) {
+            Scope scope = Scope.root();
+            // @import は、@charset と @layer の文を除く文法に合ったほかの規則より前にあるときだけ有効（CSS Cascade 5 §3）。文法に合わない規則は
+            // 無かった物として扱い、後ろの @import を止めない（M7-10。以前は、読めない規則が 1 つあると後ろの @import を全て捨てた）
             boolean importsAllowed = true;
             for (CssSyntax.Rule rule : CssSyntax.parseRuleList(css)) {
                 if (!rule.isAtRule()) {
-                    importsAllowed = false;
-                    handleStyleRule(rule, ctx, scope, depth);
+                    if (handleStyleRule(rule, ctx, scope, 0)) importsAllowed = false;
                     continue;
                 }
                 String name = rule.atName().toLowerCase(Locale.ROOT);
                 if (name.equals("import")) {
-                    if (importsAllowed) handleImport(rule, ctx, scope, depth);
+                    if (importsAllowed) handleImport(rule, ctx);
                 } else if (name.equals("charset")) {
                     continue;
                 } else if (name.equals("layer") && !rule.hasBlock()) {
                     declareLayers(rule, ctx, scope);
-                } else {
+                } else if (handleAtRule(rule, ctx, scope, 0)) {
                     importsAllowed = false;
-                    handleAtRule(rule, ctx, scope, depth);
                 }
             }
         }
@@ -264,11 +254,10 @@ public final class CssParser {
 
         /**
          * {@code @import <url> [layer | layer(<name>)]? [supports(<condition>)]? <media-query-list>?;}。
-         * 読み込んだシートは @import を書いた位置に、同じオリジンの規則として入る。層を指定すればその層に入り、
+         * 読む先は {@link SheetAssembly} が聞き、@import を書いた位置に、同じオリジンの規則として入れる。層を指定すればその層に入り、
          * {@code supports()} が偽なら読まない。メディアクエリは規則に付けて残す（ビューポートが変わっても読み直さない）。
          */
-        private static void handleImport(CssSyntax.Rule rule, Context ctx, Scope scope, int depth) {
-            if (ctx.env().importResolver() == null) return;
+        private static void handleImport(CssSyntax.Rule rule, Context ctx) {
             List<ComponentValue> prelude = CssSyntax.trim(rule.prelude());
             if (prelude.isEmpty()) return;
 
@@ -276,15 +265,16 @@ public final class CssParser {
             if (url == null) return;
             List<ComponentValue> rest = CssSyntax.trim(prelude.subList(1, prelude.size()));
 
-            Scope target = scope;
+            List<List<String>> before = List.copyOf(ctx.declared());
+            List<String> layer = List.of();
             int i = 0;
             if (i < rest.size() && isIdent(rest.get(i), "layer")) {
-                target = target.inLayer(appendLayer(ctx, scope.layer(), List.of(ctx.sheet().layers.newAnonymousName())));
+                layer = appendLayer(ctx, layer, List.of(ctx.sheet().layers.newAnonymousName()));
                 i++;
             } else if (i < rest.size() && rest.get(i) instanceof CssSyntax.Function f && f.is("layer")) {
                 List<String> path = layerPath(f.args());
                 if (path == null) return;
-                target = target.inLayer(appendLayer(ctx, scope.layer(), path));
+                layer = appendLayer(ctx, layer, path);
                 i++;
             }
             while (i < rest.size() && CssSyntax.isWhitespace(rest.get(i))) i++;
@@ -293,10 +283,9 @@ public final class CssParser {
                 i++;
             }
             String media = CssSyntax.serialize(CssSyntax.trim(rest.subList(Math.min(i, rest.size()), rest.size())));
-            if (!media.isEmpty()) target = target.withMedia(media);
-
-            String imported = ctx.env().importResolver().apply(url);
-            if (imported != null && !imported.isEmpty()) parseStylesheet(imported, ctx, target, depth + 1);
+            ctx.declared().clear();
+            ctx.sheet().imports.add(new ParsedSheet.Import(before, CssNames.resolve(ctx.sheet().base, url), layer,
+                    media.isEmpty() ? List.of() : List.of(AtRuleProcessor.mediaQuery(media))));
         }
 
         private static String importUrl(ComponentValue first) {
@@ -362,56 +351,72 @@ public final class CssParser {
             full.addAll(path);
             List<String> immutable = List.copyOf(full);
             ctx.sheet().layers.declare(immutable);
+            ctx.declared().add(immutable);
             return immutable;
         }
 
         // ---- アットルール
 
-        private static boolean mediaHolds(Scope scope, MediaEnvironment env) {
-            for (Condition<MediaEnvironment> q : scope.media()) if (!q.holds(env)) return false;
-            return true;
-        }
-
-        private static void handleAtRule(CssSyntax.Rule rule, Context ctx, Scope scope, int depth) {
+        /** アットルールを読む。文法に合った規則なら true（使わない規則・条件が偽の規則も。後ろの {@code @import} を止める）。 */
+        private static boolean handleAtRule(CssSyntax.Rule rule, Context ctx, Scope scope, int depth) {
             String name = rule.atName().toLowerCase(Locale.ROOT);
+            if (name.equals("namespace")) return !rule.hasBlock() && !CssSyntax.trim(rule.prelude()).isEmpty();
+            if (!rule.hasBlock()) return false;
             switch (name) {
                 case "media" -> {
-                    if (rule.hasBlock()) {
-                        String condition = rule.preludeText();
-                        parseConditionalBody(rule.block(), ctx, condition.isEmpty() ? scope : scope.withMedia(condition), depth + 1);
-                    }
+                    String condition = rule.preludeText();
+                    parseConditionalBody(rule.block(), ctx, condition.isEmpty() ? scope : scope.withMedia(condition), depth + 1);
+                    return true;
                 }
                 case "supports" -> {
-                    if (rule.hasBlock() && AtRuleProcessor.evaluateSupports(rule.preludeText())) {
-                        parseConditionalBody(rule.block(), ctx, scope, depth + 1);
-                    }
+                    String condition = rule.preludeText();
+                    if (!AtRuleProcessor.evaluateSupports(condition)) return condition.indexOf('(') >= 0; // 括弧の無い条件は文法に合わない
+                    parseConditionalBody(rule.block(), ctx, scope, depth + 1);
+                    return true;
                 }
-                case "layer" -> handleLayerBlock(rule, ctx, scope, depth);
+                case "layer" -> {
+                    return handleLayerBlock(rule, ctx, scope, depth);
+                }
                 case "container" -> {
                     ContainerQuery query = containerQuery(rule);
-                    if (query != null && rule.hasBlock()) {
-                        parseConditionalBody(rule.block(), ctx, scope.withContainer(query), depth + 1);
-                    }
+                    if (query == null) return false;
+                    parseConditionalBody(rule.block(), ctx, scope.withContainer(query), depth + 1);
+                    return true;
                 }
-                case "scope" -> handleScope(rule, ctx, scope, depth);
+                case "scope" -> {
+                    return handleScope(rule, ctx, scope, depth);
+                }
                 case "starting-style" -> {
                     // 中の規則は前のスタイルの無い要素の遷移の始まりにだけ掛かる（CSS Transitions 2 §3.2。M7-3b）
-                    if (rule.hasBlock()) {
-                        parseConditionalBody(rule.block(), ctx, scope.inStartingStyle(), depth + 1);
-                    }
+                    parseConditionalBody(rule.block(), ctx, scope.inStartingStyle(), depth + 1);
+                    return true;
                 }
-                case "keyframes", "-webkit-keyframes" -> collectKeyframes(rule, ctx.sheet());
-                case "property" -> registerProperty(rule, ctx.sheet());
-                case "counter-style" -> collectCounterStyle(rule, ctx.sheet());
-                case "position-try" -> collectPositionTry(rule, ctx.sheet());
+                case "keyframes", "-webkit-keyframes" -> {
+                    return collectKeyframes(rule, ctx.sheet());
+                }
+                case "property" -> {
+                    return registerProperty(rule, ctx.sheet());
+                }
+                case "counter-style" -> {
+                    return collectCounterStyle(rule, ctx.sheet());
+                }
+                case "position-try" -> {
+                    return collectPositionTry(rule, ctx.sheet());
+                }
                 case "font-face" -> {
-                    // 登録は文脈の HostServices#fontFaceRules が受け取る（今の環境で @media の条件が真のものだけ。@supports は偽なら中を読まない）
-                    if (rule.hasBlock() && mediaHolds(scope, ctx.env())) {
-                        ctx.fontFaces().add("@font-face{" + CssSyntax.serialize(rule.block()) + "}");
-                    }
+                    // 登録は文脈の HostServices#fontFaceRules が受け取る（組むときの環境で @media の条件が真のものだけ。CSS Conditional 3 §2。
+                    // @supports は偽なら中を読まない）
+                    if (!CssSyntax.trim(rule.prelude()).isEmpty()) return false;
+                    ctx.sheet().fontFaces.add(new ParsedSheet.FontFace(
+                            "@font-face{" + CssSyntax.serialize(CssNames.rebase(ctx.sheet().base, rule.block())) + "}", scope.media()));
+                    return true;
+                }
+                // 使わないが、文法に合った規則。ほかの名前は知らない規則で、無かった物として扱う
+                case "page", "font-feature-values", "font-palette-values", "view-transition" -> {
+                    return true;
                 }
                 default -> {
-                    // 未対応のアットルール（@page など）は無視する
+                    return false;
                 }
             }
         }
@@ -425,42 +430,43 @@ public final class CssParser {
          * 出現順の前に根からの近さで比べる（{@link StyleResolver}。CSS Cascade 6 §2.5・§6.6。M7-3b）。
          * LIMITATION: 根を省く形（{@code <style>} の親が根）は未対応。近さは主語から最も近い根で数え、下限が間に挟まる根も数える。
          */
-        private static void handleScope(CssSyntax.Rule rule, Context ctx, Scope scope, int depth) {
-            if (!rule.hasBlock()) return;
+        private static boolean handleScope(CssSyntax.Rule rule, Context ctx, Scope scope, int depth) {
             String prelude = rule.preludeText().trim();
-            if (!prelude.startsWith("(")) return;
+            if (prelude.isEmpty()) return true;
+            if (!prelude.startsWith("(")) return false;
             int close = matchingParen(prelude, 0);
-            if (close < 0) return;
+            if (close < 0) return false;
             String rootText = prelude.substring(1, close).trim();
             String rest = prelude.substring(close + 1).trim();
             String limitText = null;
             if (!rest.isEmpty()) {
-                if (!rest.regionMatches(true, 0, "to", 0, 2)) return;
+                if (!rest.regionMatches(true, 0, "to", 0, 2)) return false;
                 String tail = rest.substring(2).trim();
-                if (!tail.startsWith("(")) return;
+                if (!tail.startsWith("(")) return false;
                 int end = matchingParen(tail, 0);
-                if (end != tail.length() - 1) return;
+                if (end != tail.length() - 1) return false;
                 limitText = tail.substring(1, end).trim();
             }
-            if (rootText.isEmpty()) return;
+            if (rootText.isEmpty()) return false;
             // 根の指す要素が 1 つでも書けないセレクタなら規則ごと捨てる（寛容でないリスト）。根は詳細度 0（:where(<根>)）
             List<Selector> roots = SelectorParser.parseList(rootText);
-            if (roots == null) return;
+            if (roots == null) return false;
             Selector rootSelector = SelectorParser.where(roots);
             List<Selector> limit = null;
             if (limitText != null) {
-                if (limitText.isEmpty()) return;
+                if (limitText.isEmpty()) return false;
                 limit = new ArrayList<>();
                 for (String item : CssRuleParser.splitList(limitText)) {
                     // 根から見て下限の要素（その子孫も）。根と下限の間にある要素は、根のスコープに入らない
                     for (String shape : new String[]{item, item + " *"}) {
                         Selector s = SelectorParser.parse(rootSelector.text() + " " + shape, ctx.origin(), false);
-                        if (!s.isValid()) return;
+                        if (!s.isValid()) return false;
                         limit.add(s);
                     }
                 }
             }
             parseConditionalBody(rule.block(), ctx, scope.inScope(List.of(rootSelector), limit), depth + 1);
+            return true;
         }
 
         private static List<String> splitList(String text) {
@@ -485,16 +491,16 @@ public final class CssParser {
             return -1;
         }
 
-        private static void handleLayerBlock(CssSyntax.Rule rule, Context ctx, Scope scope, int depth) {
-            if (!rule.hasBlock()) return;
+        private static boolean handleLayerBlock(CssSyntax.Rule rule, Context ctx, Scope scope, int depth) {
             List<String> path;
             if (CssSyntax.trim(rule.prelude()).isEmpty()) {
                 path = List.of(ctx.sheet().layers.newAnonymousName());
             } else {
                 path = layerPath(rule.prelude());
-                if (path == null) return;
+                if (path == null) return false;
             }
             parseConditionalBody(rule.block(), ctx, scope.inLayer(appendLayer(ctx, scope.layer(), path)), depth + 1);
+            return true;
         }
 
         /** {@code @container [name]? <condition>}。名前は条件の前の識別子（{@code not} / {@code and} / {@code or} を除く）。 */
@@ -523,12 +529,11 @@ public final class CssParser {
          * {@code animation-timing-function}（段から次の段までの緩急。M9-3B）以外の {@code animation-*} は無効（CSS Animations 1 §4.2）。文法に合わない値の宣言も捨てる（M8-4 ③。以前は確かめずに持ち、補間で
          * 壊れた値を描いた）。
          */
-        private static void collectKeyframes(CssSyntax.Rule rule, StyleSheet sheet) {
-            if (!rule.hasBlock()) return;
+        private static boolean collectKeyframes(CssSyntax.Rule rule, ParsedSheet sheet) {
             List<ComponentValue> prelude = CssSyntax.trim(rule.prelude());
-            if (prelude.size() != 1) return;
+            if (prelude.size() != 1) return false;
             Token nameToken = CssSyntax.tokenOf(prelude.getFirst());
-            if (nameToken == null || (nameToken.type() != Type.IDENT && nameToken.type() != Type.STRING)) return;
+            if (nameToken == null || (nameToken.type() != Type.IDENT && nameToken.type() != Type.STRING)) return false;
             String name = nameToken.value();
 
             List<KeyframeBlock> blocks = new ArrayList<>();
@@ -561,6 +566,7 @@ public final class CssParser {
                 for (float stop : stops) blocks.add(typed.at(stop));
             }
             sheet.keyframes.put(name, new Keyframes(name, List.copyOf(blocks)));
+            return true;
         }
 
         private static List<Float> keyframeStops(List<ComponentValue> prelude) {
@@ -588,14 +594,13 @@ public final class CssParser {
          * {@code @counter-style <name> { ... }} を読む（CSS Counter Styles 3 §3）。
          * 名前は大文字小文字を区別する（{@code <custom-ident>}）。予約名・読めない宣言は規則ごと無効。
          */
-        private static void collectCounterStyle(CssSyntax.Rule rule, StyleSheet sheet) {
-            if (!rule.hasBlock()) return;
+        private static boolean collectCounterStyle(CssSyntax.Rule rule, ParsedSheet sheet) {
             List<ComponentValue> prelude = CssSyntax.trim(rule.prelude());
-            if (prelude.size() != 1) return;
+            if (prelude.size() != 1) return false;
             Token nameToken = CssSyntax.tokenOf(prelude.getFirst());
-            if (nameToken == null || nameToken.type() != Type.IDENT) return;
+            if (nameToken == null || nameToken.type() != Type.IDENT) return false;
             String name = nameToken.value();
-            if (CounterStyles.isReservedName(name)) return;
+            if (CounterStyles.isReservedName(name)) return false;
 
             List<Declaration> declarations = new ArrayList<>();
             for (Item item : CssSyntax.parseBlockContents(rule.block())) {
@@ -606,16 +611,16 @@ public final class CssParser {
             CounterStyle style = CounterStyle.fromDeclarations(name, declarations);
             // 無効な規則は無視する（同じ名前の先の定義は残る）
             if (style != null) sheet.counterStyles.put(name, style);
+            return true;
         }
 
         // ---- @property
 
-        private static void registerProperty(CssSyntax.Rule rule, StyleSheet sheet) {
-            if (!rule.hasBlock()) return;
+        private static boolean registerProperty(CssSyntax.Rule rule, ParsedSheet sheet) {
             List<ComponentValue> prelude = CssSyntax.trim(rule.prelude());
-            if (prelude.size() != 1) return;
+            if (prelude.size() != 1) return false;
             Token nameToken = CssSyntax.tokenOf(prelude.getFirst());
-            if (nameToken == null || nameToken.type() != Type.IDENT) return;
+            if (nameToken == null || nameToken.type() != Type.IDENT) return false;
 
             Map<String, String> descriptors = new LinkedHashMap<>();
             for (Item item : CssSyntax.parseBlockContents(rule.block())) {
@@ -626,7 +631,9 @@ public final class CssParser {
             CustomPropertyRegistration registration =
                     CustomPropertyRegistration.fromDescriptors(nameToken.value(), descriptors);
             // 無効な @property は無視する（先に登録されたものは残る）。同じ名前は後のものが勝つ
-            if (registration != null) sheet.registeredProperties.put(registration.name(), registration);
+            if (registration == null) return false;
+            sheet.registeredProperties.put(registration.name(), registration);
+            return true;
         }
 
         // ---- @position-try
@@ -635,12 +642,11 @@ public final class CssParser {
          * {@code @position-try <dashed-ident> { ... }} を読む（CSS Anchor Positioning 1 §6.1）。
          * {@code !important} と対象外のプロパティ（inset / margin / sizing / self-alignment / position-anchor / position-area 以外）は捨てる。
          */
-        private static void collectPositionTry(CssSyntax.Rule rule, StyleSheet sheet) {
-            if (!rule.hasBlock()) return;
+        private static boolean collectPositionTry(CssSyntax.Rule rule, ParsedSheet sheet) {
             List<ComponentValue> prelude = CssSyntax.trim(rule.prelude());
-            if (prelude.size() != 1) return;
+            if (prelude.size() != 1) return false;
             Token nameToken = CssSyntax.tokenOf(prelude.getFirst());
-            if (nameToken == null || nameToken.type() != Type.IDENT || !nameToken.value().startsWith("--")) return;
+            if (nameToken == null || nameToken.type() != Type.IDENT || !nameToken.value().startsWith("--")) return false;
             String name = nameToken.value();
 
             Map<String, String> declarations = new LinkedHashMap<>();
@@ -650,6 +656,7 @@ public final class CssParser {
                 putPositionTryDecl(d.name().toLowerCase(Locale.ROOT), ParsedValue.of(d.value()), declarations);
             }
             sheet.positionTryRules.put(name, new PositionTryRule(name, declarations));
+            return true;
         }
 
         /**
@@ -695,8 +702,9 @@ public final class CssParser {
 
         // ---- スタイル規則
 
-        private static void handleStyleRule(CssSyntax.Rule rule, Context ctx, Scope scope, int depth) {
-            if (depth > MAX_AT_RULE_DEPTH || !rule.hasBlock()) return;
+        /** スタイル規則を読む。文法に合った規則なら true。 */
+        private static boolean handleStyleRule(CssSyntax.Rule rule, Context ctx, Scope scope, int depth) {
+            if (depth > MAX_AT_RULE_DEPTH || !rule.hasBlock()) return false;
 
             // セレクタリストに無効なセレクタが 1 つでもあれば規則全体を捨てる（Selectors 4 §3.1）。
             // 何が壊れていたか: 以前は未知の擬似クラスを読み飛ばしたので、規則が全要素に掛かっていた。M7-4a までは前置きを文字列に戻してから
@@ -705,11 +713,12 @@ public final class CssParser {
             SelectorParser.Nesting nesting = scope.nesting();
             for (List<ComponentValue> part : CssSyntax.split(rule.prelude(), Type.COMMA)) {
                 Selector parsed = SelectorParser.parseRule(part, ctx.origin(), false, nesting);
-                if (!parsed.isValid()) return;
+                if (!parsed.isValid()) return false;
                 selectors.add(parsed);
             }
 
             parseStyleBlock(CssSyntax.parseBlockContents(rule.block()), selectors, ctx, scope, depth);
+            return true;
         }
 
         /**
@@ -719,8 +728,9 @@ public final class CssParser {
         private static void parseStyleBlock(List<Item> items, List<Selector> selectors, Context ctx,
                                             Scope scope, int depth) {
             // 宣言は読むときに 1 回だけ確かめて前処理する（M7-5。規則の最初のカスケードで読み直して確かめ直さない）
-            CompiledDeclarations.Builder normal = new CompiledDeclarations.Builder(null);
-            CompiledDeclarations.Builder important = new CompiledDeclarations.Builder(null);
+            String base = ctx.sheet().base;
+            CompiledDeclarations.Builder normal = new CompiledDeclarations.Builder(null, base);
+            CompiledDeclarations.Builder important = new CompiledDeclarations.Builder(null, base);
             Scope nested = scope.nestedIn(selectors);
 
             for (Item item : items) {
@@ -730,8 +740,8 @@ public final class CssParser {
                     continue;
                 }
                 flush(selectors, normal, important, ctx, scope);
-                normal = new CompiledDeclarations.Builder(null);
-                important = new CompiledDeclarations.Builder(null);
+                normal = new CompiledDeclarations.Builder(null, base);
+                important = new CompiledDeclarations.Builder(null, base);
                 CssSyntax.Rule nestedRule = item.rule();
                 if (nestedRule.isAtRule()) handleAtRule(nestedRule, ctx, nested, depth + 1);
                 else handleStyleRule(nestedRule, ctx, nested, depth + 1);
@@ -748,8 +758,8 @@ public final class CssParser {
             Map<String, String> normalTexts = normal.texts(), importantTexts = important.texts();
             CompiledDeclarations normalCompiled = normal.build(), importantCompiled = important.build();
             for (Selector selector : selectors) {
-                if (!normal.isEmpty()) addRule(ctx.rules(), selector, false, normalTexts, normalCompiled, scope);
-                if (!important.isEmpty()) addRule(ctx.rules(), selector, true, importantTexts, importantCompiled, scope);
+                if (!normal.isEmpty()) addRule(ctx.sheet().rules, selector, false, normalTexts, normalCompiled, scope);
+                if (!important.isEmpty()) addRule(ctx.sheet().rules, selector, true, importantTexts, importantCompiled, scope);
             }
         }
 
@@ -766,41 +776,30 @@ public final class CssParser {
     }
 
     /**
-     * スタイルシートを読むときの外部環境（{@code @media} の評価と {@code @import} の解決）。
+     * {@code @media} の条件を評価する環境。
      *
      * @param width              ビューポートの幅（px）
      * @param height             ビューポートの高さ（px）。0 は「分からない」
      * @param prefersDark        {@code prefers-color-scheme: dark} を真にするか
      * @param prefersReducedMotion {@code prefers-reduced-motion: reduce} を真にするか
-     * @param importResolver     {@code @import} の URL → CSS テキスト。null なら {@code @import} を無視する
      * @param resolution         デバイスピクセル比（1 CSS px あたりのデバイスピクセル、{@code resolution} の dppx）
      */
-    public record MediaEnvironment(int width, int height, boolean prefersDark, boolean prefersReducedMotion,
-                                   Function<String, String> importResolver, float resolution) {
-
-        public MediaEnvironment(int width, int height, boolean prefersDark, boolean prefersReducedMotion,
-                                Function<String, String> importResolver) {
-            this(width, height, prefersDark, prefersReducedMotion, importResolver, 1.0f);
-        }
+    public record MediaEnvironment(int width, int height, boolean prefersDark, boolean prefersReducedMotion, float resolution) {
 
         /**
          * 幅と高さだけが分かっている環境。色の好みは light、動きの抑制は無し、デバイスピクセル比は 1
          * （どれも CSS で「好みを示していない」ときの値）。
          */
         public static MediaEnvironment of(int width, int height) {
-            return new MediaEnvironment(width, height, false, false, null, 1.0f);
-        }
-
-        public MediaEnvironment withImportResolver(Function<String, String> resolver) {
-            return new MediaEnvironment(width, height, prefersDark, prefersReducedMotion, resolver, resolution);
+            return new MediaEnvironment(width, height, false, false, 1.0f);
         }
 
         public MediaEnvironment withSize(int newWidth, int newHeight) {
-            return new MediaEnvironment(newWidth, newHeight, prefersDark, prefersReducedMotion, importResolver, resolution);
+            return new MediaEnvironment(newWidth, newHeight, prefersDark, prefersReducedMotion, resolution);
         }
 
         public MediaEnvironment withResolution(float dppx) {
-            return new MediaEnvironment(width, height, prefersDark, prefersReducedMotion, importResolver, dppx);
+            return new MediaEnvironment(width, height, prefersDark, prefersReducedMotion, dppx);
         }
     }
 }

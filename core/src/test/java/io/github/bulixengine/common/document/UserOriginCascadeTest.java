@@ -6,9 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.bulixengine.core.css.CssParser;
 import io.github.bulixengine.core.css.StyleSheet;
 import io.github.bulixengine.core.dom.InteractionState;
 import io.github.bulixengine.core.text.model.FontResolver;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,7 +38,7 @@ class UserOriginCascadeTest {
 
     private static String computed(String user, String author, String id, String property) {
         Document doc = DocumentLoader.parseDocument("<style>" + author + "</style>" + HTML, "", 320, 200);
-        doc.sheet = SheetLoader.buildStyleSheet(user, doc.authorCss, 320, 200);
+        doc.sheet = SheetLoader.build(user, doc.sheets, CssParser.MediaEnvironment.of(320, 200));
         InteractionState state = new InteractionState();
         FrameRender.document(doc, 320, 200, Map.of(), new ScrollState(), FontResolver.FALLBACK, state);
         return state.computedStyleOf(doc.root.getElementById(id)).get(property);
@@ -60,21 +62,21 @@ class UserOriginCascadeTest {
     void userBeatsUserAgent() {
         assertEquals("300", computed(USER, AUTHOR, "w", "font-weight"), "ua.css の b { font-weight: bold } に勝つ");
         assertEquals("700", computed(USER, AUTHOR, "v", "font-weight"), "利用者の宣言の無い要素は UA の値");
-        assertEquals("#cccccc", computed(null, AUTHOR, "c", "color"), "利用者の層が無ければ作者の !important");
+        assertEquals("#cccccc", computed("", AUTHOR, "c", "color"), "利用者の層が無ければ作者の !important");
     }
 
     @Test
     @DisplayName("文脈の語彙のホストの要素の既定のスタイルは利用者の層に入り、UA の層（ua.css）には無い")
     void hostElementStylesAreInTheUserOrigin() {
         io.github.bulixengine.core.layout.McTestHostElements.run(UserOriginCascadeTest::hostStylesInUserOrigin);
-        assertTrue(SheetLoader.userCss(null).isBlank(), "global には入れていない（クラスパスにあるだけでは効かない。M6f-5A）");
+        assertTrue(SheetLoader.userCss().isBlank(), "global には入れていない（クラスパスにあるだけでは効かない。M6f-5A）");
     }
 
     private static void hostStylesInUserOrigin() {
-        String host = SheetLoader.userCss(null);
+        String host = SheetLoader.userCss();
         assertFalse(host.isBlank(), "試験のホスト（McTestHostElements）が既定のスタイルを宣言している");
         assertFalse(SheetLoader.userAgentCss().contains(".mc-slot"), "UA の層にホストの名前を置かない");
-        StyleSheet sheet = SheetLoader.buildStyleSheet("", 320, 200);
+        StyleSheet sheet = SheetLoader.build(host, List.of(), CssParser.MediaEnvironment.of(320, 200));
         boolean found = false;
         for (var rule : sheet.rules()) {
             if (rule.selector.equals(".mc-slot")) {

@@ -46,11 +46,11 @@ public final class DocumentScripts {
     private DocumentScripts() {}
 
     /** {@code html} を読み込み、組めた所までの文書を {@code install} でビューへ入れる（{@code host} が null ならスクリプトを動かさない）。 */
-    public static void load(Consumer<Document> install, @Nullable ScriptHost host, String html, int width, int height) {
+    public static void load(Consumer<Document> install, @Nullable ScriptHost host, String html) {
         HtmlParser.DocumentParse parse = DocumentLoader.startDocument(html);
         HtmlNode script = parse.nextScript();
         while (script != null && (host == null || !runnable(script))) script = parse.nextScript();
-        Document first = DocumentLoader.finishDocument(parse.root(), "", width, height);
+        Document first = DocumentLoader.finishDocument(parse.root());
         install.accept(first);
         if (!(first.root instanceof HtmlDocument doc)) return;
         DomWindow window = doc.window();
