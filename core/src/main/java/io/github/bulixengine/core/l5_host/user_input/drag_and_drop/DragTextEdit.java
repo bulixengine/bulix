@@ -8,10 +8,10 @@ import io.github.bulixengine.core.l5_host.user_input.text_editing.TextEditContro
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreDataTransfer;
 import io.github.bulixengine.core.l2_document.dom.event_objects.DragDataStore;
-import io.github.bulixengine.core.l2_document.dom.node_tree.EditableDom;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.EditableDom;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlSelection;
+import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.HtmlSelection;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;

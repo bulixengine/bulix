@@ -3,10 +3,10 @@ package io.github.bulixengine.core.l5_host.user_input.text_editing.contenteditab
 import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.DomSelectionNav.DomPoint;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
-import io.github.bulixengine.core.l2_document.dom.node_tree.EditableDom;
+import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.EditableDom;
 import io.github.bulixengine.core.l2_document.dom.node_tree.EventScope;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlStaticRange;
+import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.HtmlStaticRange;
 import io.github.bulixengine.web.DataTransfer;
 import io.github.bulixengine.web.InputEvent;
 import org.jetbrains.annotations.Nullable;

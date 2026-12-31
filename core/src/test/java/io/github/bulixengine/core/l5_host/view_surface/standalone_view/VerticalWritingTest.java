@@ -380,12 +380,12 @@ public class VerticalWritingTest {
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f)) {
             int[] horizontal = frameAfter(view, cpu, 1000);
             assertArrayEquals(paint(html), horizontal);
-            ((io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement) view.root().getNodeById("d"))
+            ((io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement) view.root().getNodeById("d"))
                     .setAttribute("style", BOX + "writing-mode:vertical-rl");
             int[] vertical = frameAfter(view, cpu, 1016);
             assertArrayEquals(paint("<div id=d style='" + BOX + "writing-mode:vertical-rl'>WW WW WW</div>"), vertical);
             assertFalse(java.util.Arrays.equals(horizontal, vertical), "見た目が変わる");
-            ((io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement) view.root().getNodeById("d"))
+            ((io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement) view.root().getNodeById("d"))
                     .setAttribute("style", BOX);
             assertArrayEquals(horizontal, frameAfter(view, cpu, 1032), "横書きへ戻すと元の画素");
         } finally {

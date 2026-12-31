@@ -40,13 +40,13 @@ module io.github.bulixengine.core {
     uses io.github.bulixengine.platform.media.VideoDecoder;
 
     // エンジンの中の層をまたぐ口（低い層の型が高い層の実装を引く）
-    uses io.github.bulixengine.core.l2_document.dom.node_tree.CanvasBacking.Factory;
-    uses io.github.bulixengine.core.l2_document.dom.node_tree.NodeServices;
+    uses io.github.bulixengine.core.l2_document.dom.html_elements.CanvasBacking.Factory;
+    uses io.github.bulixengine.core.l2_document.dom.node_tree.NodeQueries;
     uses io.github.bulixengine.core.l1_base.raster.canvas_2d.ColorSyntax;
     uses io.github.bulixengine.core.l1_base.raster.image_decoding.ImageDecoder;
     uses io.github.bulixengine.core.l1_base.text.font.color_glyphs.ColrV1Renderer;
-    provides io.github.bulixengine.core.l2_document.dom.node_tree.CanvasBacking.Factory with io.github.bulixengine.core.l2_document.box_tree.box_types.CanvasContexts;
-    provides io.github.bulixengine.core.l2_document.dom.node_tree.NodeServices with io.github.bulixengine.core.l2_document.dom.DomNodeServices;
+    provides io.github.bulixengine.core.l2_document.dom.html_elements.CanvasBacking.Factory with io.github.bulixengine.core.l2_document.box_tree.box_types.CanvasContexts;
+    provides io.github.bulixengine.core.l2_document.dom.node_tree.NodeQueries with io.github.bulixengine.core.l2_document.dom.DomNodeServices;
     provides io.github.bulixengine.core.l1_base.raster.canvas_2d.ColorSyntax with io.github.bulixengine.core.l2_document.css.property_values.color.CssColorSyntax;
     provides io.github.bulixengine.core.l1_base.raster.image_decoding.ImageDecoder with io.github.bulixengine.core.l1_base.raster.awt_decoder.AwtImageDecoder;
     provides io.github.bulixengine.core.l1_base.text.font.color_glyphs.ColrV1Renderer with io.github.bulixengine.core.l1_base.raster.canvas_2d.ColrV1Painter;

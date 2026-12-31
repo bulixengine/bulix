@@ -9,7 +9,7 @@ import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegis
 import io.github.bulixengine.core.l2_document.css.computed_style.Style;
 import io.github.bulixengine.core.l2_document.css.property_values.transform_and_filter.TransformList;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.LayoutQuery;
+import io.github.bulixengine.core.l2_document.dom.document_context.LayoutQuery;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;

@@ -6,7 +6,7 @@ import io.github.bulixengine.core.l2_document.css.property_values.shape_and_corn
 import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.ImageLayers;
 import io.github.bulixengine.core.l2_document.css.computed_style.Style;
 import io.github.bulixengine.core.l2_document.dom.dom_types.ChangeKind;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ChangeLedger;
+import io.github.bulixengine.core.l2_document.dom.document_context.ChangeLedger;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.svg.SvgReference;
 import io.github.bulixengine.core.l2_document.svg.SvgSnapshot;

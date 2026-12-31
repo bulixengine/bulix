@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 import io.github.bulixengine.core.l5_host.view_surface.TestItems;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.V3Fresh;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l5_host.live_view.TestItem;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;

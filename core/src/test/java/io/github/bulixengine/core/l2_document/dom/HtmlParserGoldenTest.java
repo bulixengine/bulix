@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom;
 
-import io.github.bulixengine.core.l2_document.dom.node_tree.DomUtils;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlMarkup;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.html_parser.*;
 
@@ -31,7 +31,7 @@ public class HtmlParserGoldenTest {
     private static String outerOfChildren(HtmlNode root) {
         StringBuilder sb = new StringBuilder();
         for (HtmlNode child : root.children()) {
-            sb.append(DomUtils.getOuterHTML(child));
+            sb.append(HtmlMarkup.getOuterHTML(child));
         }
         return sb.toString();
     }

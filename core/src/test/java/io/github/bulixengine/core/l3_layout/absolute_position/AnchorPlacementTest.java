@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l3_layout.absolute_position;
 
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.layout_fragment.SpikeView;
 import org.junit.jupiter.api.Test;

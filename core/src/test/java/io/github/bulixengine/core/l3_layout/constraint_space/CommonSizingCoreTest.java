@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode;
 import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxRole;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.layout_fragment.SpikeView;
 import java.util.ArrayList;

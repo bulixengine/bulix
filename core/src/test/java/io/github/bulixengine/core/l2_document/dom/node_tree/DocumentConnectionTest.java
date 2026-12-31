@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.form_controls.FormRules;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

@@ -8,7 +8,7 @@ import io.github.bulixengine.core.l2_document.css.style_derivation.SvgContext;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.dom_types.MaskedText;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
-import io.github.bulixengine.core.l2_document.dom.node_tree.SelectOptions;
+import io.github.bulixengine.core.l2_document.dom.form_controls.SelectOptions;
 import io.github.bulixengine.core.l1_base.media.MediaPlayback;
 import io.github.bulixengine.core.l2_document.svg.SvgSnapshot;
 
@@ -91,7 +91,7 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
         SvgSnapshot svg = n.is(io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole.SVG) ? SvgSnapshot.copyOf(n, sheet, svgContext,
                 src -> ViewImages.externalImage(images, src), prev != null ? prev.svg : null) : null;
         // 再生の状態は要素が src ごとに持つ実体（無ければここで作る。論理の側の箱の組み立て。BX-367B）
-        MediaPlayback media = n.definition().mediaPlayer() && n instanceof io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement el ? el.mediaPlayback() : null;
+        MediaPlayback media = n.definition().mediaPlayer() && n instanceof io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement el ? el.mediaPlayback() : null;
         boolean secret = n.definition().secret();
         float fraction = ControlNumbers.fraction(n, n.definition()); // range は、書き換える前の value（刻みの始まり）でも決まる
         if (prev != null && prev.interactive == interactive && Objects.equals(prev.text, text) && prev.svg == svg && prev.media == media

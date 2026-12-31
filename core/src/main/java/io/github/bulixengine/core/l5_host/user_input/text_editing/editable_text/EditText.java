@@ -6,7 +6,7 @@ import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.
 import io.github.bulixengine.core.l2_document.box_tree.box_types.BoxKind;
 import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlSelection;
+import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.HtmlSelection;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;

@@ -74,7 +74,7 @@ class StructurePlanRatchetTest {
     private static final Pattern NEW_PIPELINE = Pattern.compile("\\bnew\\s+(?:io\\.github\\.bulixengine\\.core\\.l3_layout\\.layout_fragment\\.)?FragmentPipeline\\s*\\(");
     /** 入力をイベントに合成する印（{@code UiInput} だけが使う）。 */
     static final List<String> INPUT_SYNTHESIS_MARKERS =
-            List.of("CoreEvent.pointer", "CoreEvent.mouse", "CoreEvent.click", "core.l2_document.dom.node_tree.StandardDefaultActions");
+            List.of("CoreEvent.pointer", "CoreEvent.mouse", "CoreEvent.click", "core.l2_document.dom.focus_and_activation.StandardDefaultActions");
 
     @Test
     void domAttributesAreNotWrittenDirectly() throws IOException {

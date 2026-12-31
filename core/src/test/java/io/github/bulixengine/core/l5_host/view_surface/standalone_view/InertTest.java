@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 
 import io.github.bulixengine.core.l5_host.user_input.text_editing.focus_and_clipboard.UiFocus;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFW;

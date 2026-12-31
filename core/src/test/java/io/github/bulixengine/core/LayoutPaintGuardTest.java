@@ -38,7 +38,7 @@ class LayoutPaintGuardTest {
      * {@code BoxNode.values}（{@code DomValues}）に写し、要素の意味（文書の根・ルート要素・{@code fieldset}・{@code legend}・{@code br}・{@code wbr}）は
      * {@code BoxNode.role}、置換要素の属性は {@code BoxNode.replaced()} から読む（DOM を読むと、箱が {@code ==} のまま DOM だけが変わったときに
      * キャッシュが古い値を返す）。BX-330 ①: 以前は属性・文字の getter の名前と {@code .node.} の綴りだけを見て、局所の名前・別の補助
-     * （{@code DomUtils}）を通した読み・節の生成を数えなかった（計画書 §1.5 ⑤）。今はコンパイルしたクラスの定数プールの DOM の型のメンバーを
+     * （{@code HtmlMarkup}）を通した読み・節の生成を数えなかった（計画書 §1.5 ⑤）。今はコンパイルしたクラスの定数プールの DOM の型のメンバーを
      * 数える（{@link BoundaryGuards.Guard#DOM_READ}）。BX-323D（決定 DN）: 節の番号と鍵（{@code HtmlNode#key}・{@code #paintHandle} ほか）も数える
      * （確定したフレームは箱が写した番号と鍵を読み、生きた DOM を読まない）。
      */

@@ -7,7 +7,7 @@ import io.github.bulixengine.core.l5_host.live_view.EngineView;
 import io.github.bulixengine.core.l2_document.box_tree.box_types.BoxKind;
 import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
-import io.github.bulixengine.core.l2_document.dom.node_tree.EditableDom;
+import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.EditableDom;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import org.jetbrains.annotations.Nullable;
 

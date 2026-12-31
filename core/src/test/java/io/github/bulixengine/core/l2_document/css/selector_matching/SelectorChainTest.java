@@ -2,8 +2,8 @@ package io.github.bulixengine.core.l2_document.css.selector_matching;
 
 import io.github.bulixengine.core.l2_document.css.element_state.ElementState;
 import io.github.bulixengine.core.l2_document.css.element_state.StateLookup;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import org.junit.jupiter.api.Test;

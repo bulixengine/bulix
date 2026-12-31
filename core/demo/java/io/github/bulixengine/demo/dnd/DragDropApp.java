@@ -27,7 +27,7 @@ public final class DragDropApp {
 
     public static void main(String[] args) throws Exception {
         DemoLaunch.open(PAGE, WIDTH, HEIGHT, args, (StandaloneHost view) -> {
-            if (view.ui().domDocument() instanceof io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument hd) {
+            if (view.ui().domDocument() instanceof io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument hd) {
                 wire(hd.window());
             }
         });

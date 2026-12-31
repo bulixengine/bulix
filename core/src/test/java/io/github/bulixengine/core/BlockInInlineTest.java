@@ -1,5 +1,6 @@
 package io.github.bulixengine.core;
 
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.IncrementalVsFullTest;
 import io.github.bulixengine.core.l5_host.view_surface.TestItems;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
@@ -158,21 +159,21 @@ class BlockInInlineTest {
     void incrementalChangesMatchAFullRebuild() {
         String html = BASE + "<div id=c>x <span id=s>a<div id=d>b</div>c</span> y</div><p id=after>z</p>";
         IncrementalVsFullTest.assertIncrementalMatchesFull(html, v -> { },
-                v -> v.root().ownerDocumentField().getElementById("d").setTextContent("changed text"));
+                v -> ((HtmlDocument) v.root().nodeDocument()).getElementById("d").setTextContent("changed text"));
         IncrementalVsFullTest.assertIncrementalMatchesFull(html, v -> { }, v -> {
-            var doc = v.root().ownerDocumentField();
+            var doc = (HtmlDocument) v.root().nodeDocument();
             var e = doc.createElement("div");
             e.setTextContent("second");
             doc.getElementById("s").appendChild(e);
         });
         IncrementalVsFullTest.assertIncrementalMatchesFull(html, v -> { }, v -> {
-            var d = v.root().ownerDocumentField().getElementById("d");
+            var d = ((HtmlDocument) v.root().nodeDocument()).getElementById("d");
             d.parent().removeChild(d);
         });
         IncrementalVsFullTest.assertIncrementalMatchesFull(html, v -> { },
-                v -> v.root().ownerDocumentField().getElementById("d").setAttribute("style", "display:inline"));
+                v -> ((HtmlDocument) v.root().nodeDocument()).getElementById("d").setAttribute("style", "display:inline"));
         // 容器だけが組み直され、中のブロックの描画用の節は前回のまま使われる: 割れたインラインの矩形もそのブロックを囲む
         IncrementalVsFullTest.assertIncrementalMatchesFull(html, v -> { },
-                v -> v.root().ownerDocumentField().getElementById("c").appendChild(v.root().ownerDocumentField().createTextNode(" more")));
+                v -> ((HtmlDocument) v.root().nodeDocument()).getElementById("c").appendChild(((HtmlDocument) v.root().nodeDocument()).createTextNode(" more")));
     }
 }

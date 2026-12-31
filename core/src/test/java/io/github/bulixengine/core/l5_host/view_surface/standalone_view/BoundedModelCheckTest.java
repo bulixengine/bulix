@@ -1,11 +1,12 @@
 package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l5_host.view_surface.TestItems;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.V3Fresh;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l5_host.live_view.TestItem;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
@@ -51,7 +52,7 @@ class BoundedModelCheckTest {
     private static int made;
 
     private static HtmlElement el(StandaloneHost v, String text) {
-        HtmlElement e = (HtmlElement) v.root().ownerDocumentField().createElement("div");
+        HtmlElement e = (HtmlElement) ((HtmlDocument) v.root().nodeDocument()).createElement("div");
         e.setAttribute("id", "m" + (++made));
         e.setTextContent(text);
         return e;

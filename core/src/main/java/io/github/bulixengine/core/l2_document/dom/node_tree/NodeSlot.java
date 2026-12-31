@@ -10,7 +10,8 @@ import java.util.function.Supplier;
  * 節を鍵にした表は無いので、消し忘れる所も、弱い参照の表も要らない。
  *
  * <ul>
- *   <li>文書から外れた部分木の値は、外すときに 1 度に捨てる（{@link #dropAll}）。戻した節は前の状態を持たない。</li>
+ *   <li>文書から外れた部分木の値は、外すときに 1 度に捨てる（{@link #dropAll}）。戻した節は前の状態を持たない。要素そのものの状態（欄の選択・再生・
+ *   観測者の登録）は、外しても残る置き場（{@link #lasting}）に置く。</li>
  *   <li>1 つの DOM を複数の持ち主が読んでも混ざらない（値は置き場の印ごと）。持ち主が手放された値は、次に値を置くときに除く。</li>
  *   <li>番号を持たない節（描画が作る仮想の節）にも置ける。</li>
  * </ul>
@@ -39,10 +40,29 @@ public final class NodeSlot<T> {
             if (e.slot == drop || e.slot.get() == null) return rest;
             return rest == e.next ? e : new Entry(e.slot, e.value, rest);
         }
+
+        /** 文書から外れても残る値だけの並び。 */
+        @Nullable
+        private static Entry lasting(@Nullable Entry e) {
+            if (e == null) return null;
+            Entry rest = lasting(e.next);
+            if (!(e.slot.get() instanceof NodeSlot<?> s) || !s.lasting) return rest;
+            return rest == e.next ? e : new Entry(e.slot, e.value, rest);
+        }
     }
 
     /** 節に書く印（節から置き場を生かさない）。 */
     private final WeakReference<NodeSlot<T>> mark = new WeakReference<>(this);
+    /** 節が文書から外れても値を残すか。 */
+    private final boolean lasting;
+
+    /** 節が文書に在る間だけの値の置き場。 */
+    public NodeSlot() { this(false); }
+
+    private NodeSlot(boolean lasting) { this.lasting = lasting; }
+
+    /** 節と同じ寿命の値の置き場（機能ごとに 1 つを定数で持つ。どの節にも在る訳ではない要素の状態を、節の欄にしない）。 */
+    public static <T> NodeSlot<T> lasting() { return new NodeSlot<>(true); }
 
     /** 節 {@code n} の値（無ければ null）。 */
     @Nullable
@@ -68,6 +88,14 @@ public final class NodeSlot<T> {
         }
     }
 
+    /** 節 {@code n} の値を {@code value} にする。 */
+    public void set(HtmlNode n, T value) {
+        synchronized (n) {
+            NodeRare r = n.rare();
+            r.slots = new Entry(mark, value, Entry.live(r.slots, mark));
+        }
+    }
+
     /** 節 {@code n} の値を捨てる。 */
     public void remove(HtmlNode n) {
         if (get(n) == null) return;
@@ -76,9 +104,9 @@ public final class NodeSlot<T> {
         }
     }
 
-    /** 部分木 {@code subtree} の節の値を、どの持ち主のものも捨てる（文書から外れた）。 */
+    /** 部分木 {@code subtree} の節の値を、どの持ち主のものも捨てる（文書から外れた。{@link #lasting} の値は残す）。 */
     static void dropAll(HtmlNode subtree) {
-        if (subtree.rare != null) subtree.rare.slots = null;
+        if (subtree.rare != null) subtree.rare.slots = Entry.lasting(subtree.rare.slots);
         for (HtmlNode c : subtree.children) dropAll(c);
     }
 }

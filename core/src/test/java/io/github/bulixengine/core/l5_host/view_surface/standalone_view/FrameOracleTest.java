@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l5_host.view_surface.TestItems;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeBuild;
@@ -9,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l1_base.primitives.Clock;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,7 +38,7 @@ class FrameOracleTest {
     /** 変更の入れ方。{@code notify} は通常の API（無効化が起きる）、{@code silent} は属性の直書き（無効化の漏れ）。 */
     private record Change(String id, String attr, String value) {
         void apply(StandaloneHost v, boolean notify) {
-            HtmlElement el = (HtmlElement) v.root().ownerDocumentField().getElementById(id);
+            HtmlElement el = (HtmlElement) ((HtmlDocument) v.root().nodeDocument()).getElementById(id);
             if (notify) el.setAttribute(attr, value);
             else NodeBuild.putAttribute(el, attr, value);
         }

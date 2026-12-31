@@ -8,7 +8,7 @@ import io.github.bulixengine.core.l2_document.css.stylesheet.InvalidationSets;
 import io.github.bulixengine.core.l2_document.css.selector_matching.SelectorQueryCache;
 import io.github.bulixengine.core.l2_document.css.animation.StyleAnimator;
 import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ChangeLedger;
+import io.github.bulixengine.core.l2_document.dom.document_context.ChangeLedger;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeSlot;
 

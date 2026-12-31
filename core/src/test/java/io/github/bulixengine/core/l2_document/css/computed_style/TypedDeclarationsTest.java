@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l2_document.css.computed_style;
 
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.css.StyleResolver;
 import io.github.bulixengine.core.l2_document.css.property_grammar.DeclarationCheck;
 import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyIds;
@@ -48,7 +49,7 @@ class TypedDeclarationsTest {
     void invalidValuesInARuleAreDroppedAndTheEarlierDeclarationStays() {
         StyleSheet sheet = sheet("", "div { color: red; color: not-a-color; float: left; float: sideways;"
                 + " margin: 1px; margin: 1px 2px 3px 4px 5px; }");
-        StyleTable raw = cascade(sheet, HtmlNode.create("div"));
+        StyleTable raw = cascade(sheet, HtmlElement.create("div"));
         assertEquals("red", raw.get(CssProperty.COLOR));
         assertEquals("left", raw.get(CssProperty.FLOAT));
         assertEquals("1px", raw.get(CssProperty.MARGIN_LEFT));
@@ -60,7 +61,7 @@ class TypedDeclarationsTest {
 
     @Test
     void invalidValuesInTheStyleAttributeAreDroppedAndTheEarlierDeclarationStays() {
-        HtmlNode node = HtmlNode.create("div");
+        HtmlNode node = HtmlElement.create("div");
         NodeBuild.putAttribute(node, "style", "color: red; color: not-a-color; float: right; float: sideways; padding: 3px; padding: a b c d e");
         StyleTable raw = cascade(sheet("", ""), node);
         assertEquals("red", raw.get(CssProperty.COLOR));
@@ -77,7 +78,7 @@ class TypedDeclarationsTest {
         assertFalse(DeclarationCheck.accepts("float", "sideways"));
         assertTrue(DeclarationCheck.accepts("made-up-prop", "anything"), "未登録の名前は値を調べない");
         // var() を置き換えた結果が不正なら、算出のときに無効（unset。float は継承しないので初期値）
-        HtmlNode node = HtmlNode.create("div");
+        HtmlNode node = HtmlElement.create("div");
         NodeBuild.putAttribute(node, "style", "--side: sideways; float: left; float: var(--side)");
         assertEquals("none", computed(sheet("", ""), node).get(CssProperty.FLOAT));
     }
@@ -86,7 +87,7 @@ class TypedDeclarationsTest {
 
     @Test
     void laterDeclarationWinsAcrossShorthandFamilies() {
-        HtmlNode node = HtmlNode.create("div");
+        HtmlNode node = HtmlElement.create("div");
         ComputedStyle a = computed(sheet("", "div { border-top: 1px solid red; border-color: blue; }"), node);
         assertEquals(ColorParser.parseColor("blue"), ColorParser.parseColor(a.get("border-top-color")));
         ComputedStyle b = computed(sheet("", "div { border-color: blue; border-top: 1px solid red; }"), node);
@@ -100,7 +101,7 @@ class TypedDeclarationsTest {
     @Test
     void authorShorthandBeatsUserAgentShorthandOfAnotherFamily() {
         StyleSheet sheet = sheet("td { border-color: gray; }", "td { border-bottom: 1px solid #334155; }");
-        ComputedStyle s = computed(sheet, HtmlNode.create("td"));
+        ComputedStyle s = computed(sheet, HtmlElement.create("td"));
         assertEquals(ColorParser.parseColor("#334155"), ColorParser.parseColor(s.get("border-bottom-color")));
         assertEquals(ColorParser.parseColor("gray"), ColorParser.parseColor(s.get("border-top-color")));
     }
@@ -109,14 +110,14 @@ class TypedDeclarationsTest {
 
     @Test
     void shorthandWithVarExpandsAfterSubstitutionAndKeepsLaterLonghands() {
-        HtmlNode node = HtmlNode.create("div");
+        HtmlNode node = HtmlElement.create("div");
         NodeBuild.putAttribute(node, "style", "--b: 2px solid green; border: var(--b); border-top-color: red");
         ComputedStyle s = computed(sheet("", ""), node);
         assertEquals(ColorParser.parseColor("red"), ColorParser.parseColor(s.get("border-top-color")));
         assertEquals(ColorParser.parseColor("green"), ColorParser.parseColor(s.get("border-left-color")));
         assertEquals("2px", s.get("border-left-width"));
 
-        HtmlNode later = HtmlNode.create("div");
+        HtmlNode later = HtmlElement.create("div");
         NodeBuild.putAttribute(later, "style", "--b: 2px solid green; border-top-color: red; border: var(--b)");
         ComputedStyle t = computed(sheet("", ""), later);
         assertEquals(ColorParser.parseColor("green"), ColorParser.parseColor(t.get("border-top-color")),
@@ -128,9 +129,9 @@ class TypedDeclarationsTest {
     @Test
     void elementsMatchingARuleShareItsParsedValues() {
         StyleSheet sheet = sheet("", ".a { width: 10px; color: red; margin: 1px 2px; }");
-        HtmlNode n1 = HtmlNode.create("div");
+        HtmlNode n1 = HtmlElement.create("div");
         NodeBuild.putAttribute(n1, "class", "a");
-        HtmlNode n2 = HtmlNode.create("span");
+        HtmlNode n2 = HtmlElement.create("span");
         NodeBuild.putAttribute(n2, "class", "a");
         StyleTable t1 = cascade(sheet, n1), t2 = cascade(sheet, n2);
         for (String p : List.of("width", "color", "margin-left", "margin-top")) {
@@ -144,7 +145,7 @@ class TypedDeclarationsTest {
     @Test
     void styleAttributesWithTheSameDeclarationShareParsedValuesWithinADocument() {
         StyleSheet sheet = sheet("", "");
-        HtmlNode a = HtmlNode.create("li"), b = HtmlNode.create("li");
+        HtmlNode a = HtmlElement.create("li"), b = HtmlElement.create("li");
         NodeBuild.putAttribute(a, "style", "padding: 4px 6px; margin-bottom: 1px; color: #123");
         NodeBuild.putAttribute(b, "style", "font-size: 90%; padding: 4px 6px; color: #123");
         StyleTable ta = cascade(sheet, a), tb = cascade(sheet, b);
@@ -153,7 +154,7 @@ class TypedDeclarationsTest {
             assertSame(ta.value(id), tb.value(id), p);
         }
         // 別の文書は記憶を共有しない（プロセスで共有する表を持たない）
-        HtmlNode c = HtmlNode.create("li");
+        HtmlNode c = HtmlElement.create("li");
         NodeBuild.putAttribute(c, "style", "padding: 4px 6px");
         assertNotSame(ta.value(CssPropertyIndex.PADDING_TOP), cascade(sheet("", ""), c).value(CssPropertyIndex.PADDING_TOP));
     }

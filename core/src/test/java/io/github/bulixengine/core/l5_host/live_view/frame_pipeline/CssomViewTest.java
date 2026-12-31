@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l5_host.live_view.frame_pipeline;
 
+import io.github.bulixengine.core.l2_document.dom.tree_observers.LayoutObservers;
 import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l5_host.live_view.node_geometry.BoxLayoutQuery;
@@ -14,7 +15,7 @@ import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.IntersectionObserver;
 import io.github.bulixengine.web.ResizeObserver;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l4_paint.scene_building.display_scene.DisplayScene;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -53,9 +54,9 @@ public class CssomViewTest {
             query = new BoxLayoutQuery(scroll, this::reposition, () -> root == null ? null
                     : new BoxLayoutQuery.Frame(root, io.github.bulixengine.core.l4_paint.scene_building.scroll_and_motion.PropertyTrees.of(scroll.offsets(), W, H), doc.sheet,
                             io.github.bulixengine.core.l1_base.scene3d.Scene3DSnapshots.EMPTY), null);
-            live.owner(new io.github.bulixengine.core.l2_document.dom.node_tree.DocumentOwner() {
+            live.owner(new io.github.bulixengine.core.l2_document.dom.document_context.DocumentOwner() {
                 @Override
-                public io.github.bulixengine.core.l2_document.dom.node_tree.LayoutQuery layoutQuery() {
+                public io.github.bulixengine.core.l2_document.dom.document_context.LayoutQuery layoutQuery() {
                     return query;
                 }
             });
@@ -64,7 +65,7 @@ public class CssomViewTest {
 
         void layout() {
             root = FrameRender.document(doc, W, H, Map.of(), scroll, FontResolver.FALLBACK, state).scene();
-            live.notifyLayoutObservers();
+            LayoutObservers.deliver(live);
         }
 
         void reposition() {

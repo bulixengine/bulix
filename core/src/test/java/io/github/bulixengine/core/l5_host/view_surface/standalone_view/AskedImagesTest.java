@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l1_base.resource_access.ClasspathResources;
 import io.github.bulixengine.core.l4_paint.resource_budget.ResourcePool;

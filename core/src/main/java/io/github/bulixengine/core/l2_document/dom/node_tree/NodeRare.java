@@ -1,10 +1,9 @@
 package io.github.bulixengine.core.l2_document.dom.node_tree;
 
-import io.github.bulixengine.core.l2_document.dom.node_tree.EventDispatcher.EventListenerEntry;
+import io.github.bulixengine.core.l2_document.dom.event_dispatch.TargetListeners;
+import org.jetbrains.annotations.Nullable;
 
 import java.lang.ref.WeakReference;
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * 節がまれにしか使わない欄（BX-136②: 節 1 つの大きさを抑えるため、使うときだけ {@link HtmlNode#rare()} が作る）: イベントリスナー・
@@ -13,25 +12,18 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 final class NodeRare {
 
-    List<EventListenerEntry> eventListeners;
+    /** イベントリスナー（足すまで null）。 */
+    @Nullable TargetListeners listeners;
+
+    /** イベントリスナーの表（無ければ作る）。 */
+    TargetListeners listeners() { return listeners != null ? listeners : (listeners = new TargetListeners()); }
+
     /** この節が木の根のときだけ持つ番号の空間（文書は最初の子が付いたとき、断片は鍵を問われたときに作る）。 */
     NodeIds rootIds;
     /** {@code style} 属性を解いた宣言の組（解いた字句を持ち、属性の値と {@code ==} で比べる。BX-285）。 */
     Object inlineStyle;
-    /** 拡張の要素の振る舞い（{@link ElementReactions} が最初の接続で作る。BX-363A）。 */
-    Object behaviors;
     /** 外の部品がこの要素に結んだ値（{@link HtmlNode#attachment}。3D の窓と板。BX-213）。 */
     Object attachment;
-    /** 文字の欄の選択（{@link TextControls#selection}。BX-374）。 */
-    TextControlSelection textSelection;
-    /** {@code <textarea>} の中に見せている未確定の文字（{@link TextControls#compose}。変換中でなければ null。BX-345 ⑳）。 */
-    TextControls.Preedit preedit;
-    /** {@code <video>}・{@code <audio>} の今の {@code src} の再生の操作と様子（{@link MediaElementOps#playback}。BX-367B）。 */
-    io.github.bulixengine.core.l1_base.media.MediaPlayback media;
-    /** その再生が開くのを待っている・知らせ終えた印（BX-397。{@link MediaElementOps#shown}）。 */
-    MediaElementOps.Opening opening;
-    /** ホストの場面の要素の描き手（文書から借りる。{@link HtmlElement#hostDrawer}。BX-382）。 */
-    io.github.bulixengine.core.l1_base.primitives.Lease<io.github.bulixengine.core.l2_document.dom.element_definitions.HostDrawer> drawer;
 
     /** この節を根とする木は雛形（{@code <template>} の中身とその複製・一覧の行の雛形）で、中の画像を読まない（BX-397）。 */
     boolean template;
@@ -42,21 +34,11 @@ final class NodeRare {
         return root.rare != null && root.rare.template;
     }
 
-    /** この節に付いた {@code MutationObserver} の登録（{@link MutationObserverManager}。無ければ null。BX-386）。 */
-    List<MutationObserverManager.Registration> mutationObservers;
-    /** この節の大きさと見え方の観測（{@link Observations}。無ければ null。BX-386）。 */
-    List<Observations.Observation> observations;
 
-    /** 持ち主ごとの状態の値（{@link NodeSlot}。文書から外れたら捨てる。BX-386）。 */
+    /** 上の層が節に結んだ値の並び（{@link NodeSlot}。BX-386）。 */
     volatile NodeSlot.Entry slots;
     /** 今の番号の空間とは別の文書で、最後に持っていた番号（{@link NodeNumbering} が書く。BX-386）。 */
     private Reservation reserved;
-
-    /** この節の文書が {@code doc} になった: 付いている観測者を、その文書が知らせる相手に加える。 */
-    void entered(HtmlDocument doc) {
-        if (mutationObservers != null) doc.mutationObserved = true;
-        if (observations != null) for (Observations.Observation o : observations) doc.addLayoutObserver(o.observer);
-    }
 
     /** 文書の番号の空間 {@code ids} で最後に持っていた番号と、その世代。空間は弱く指す（別の文書へ移った節が、前の文書を生かし続けない）。 */
     private record Reservation(WeakReference<NodeIds> ids, int number, int generation, Reservation next) {
@@ -107,16 +89,8 @@ final class NodeRare {
         NodeRare r = n.rare();
         if (r.rootIds == null) {
             r.rootIds = new NodeIds();
-            r.rootIds.document = n instanceof HtmlDocument;
+            r.rootIds.document = n instanceof NodeDocument;
         }
         return r.rootIds;
-    }
-
-    /** イベントリスナーの並び（無ければ {@code create} のときだけ作り、それ以外は null）。 */
-    static List<EventListenerEntry> eventListeners(HtmlNode n, boolean create) {
-        NodeRare r = create ? n.rare() : n.rare;
-        if (r == null) return null;
-        if (r.eventListeners == null && create) r.eventListeners = new CopyOnWriteArrayList<>();
-        return r.eventListeners;
     }
 }

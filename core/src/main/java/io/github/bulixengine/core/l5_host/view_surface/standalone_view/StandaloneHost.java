@@ -90,7 +90,7 @@ public final class StandaloneHost implements AutoCloseable {
         @Override
         public void documentAttached(Document document) {
             // 文書の Window のタイマーをこのビューの登録簿へ（公開の View は onDocument で自分の口に差し替える）
-            if (document.root instanceof io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument d) d.window().attach(new WindowTimers(ui.timers()));
+            if (document.root instanceof io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument d) d.window().attach(new WindowTimers(ui.timers()));
             onDocument.accept(document);
         }
 
@@ -630,7 +630,7 @@ public final class StandaloneHost implements AutoCloseable {
         framed = true;
         ui.interactionState().setAnimationTime(nowMs);
         // 前の仕事の外（ホストのスレッドが直に）で入れたマイクロタスクを、このフレームのコールバックより先に動かす（BX-361B）
-        if (ui.document() != null && ui.document().root instanceof io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument d) d.window().performMicrotaskCheckpoint();
+        if (ui.document() != null && ui.document().root instanceof io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument d) d.window().performMicrotaskCheckpoint();
         loads.deliver();
         if (!ui.visible()) { // 見えない文書に描画の機会は無い（HTML §8.1.7.3）: rAF・補間・組み立て・観測者・確定は、見えるまで待つ
             ui.timers().runDueTimers(HIDDEN_TIMER_GAP_MS);

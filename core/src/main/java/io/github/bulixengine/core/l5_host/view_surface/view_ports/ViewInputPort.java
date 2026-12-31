@@ -9,7 +9,7 @@ import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.core.l2_document.dom.element_definitions.HostDrawer;
 import io.github.bulixengine.core.l2_document.dom.dom_types.ChangeKind;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l5_host.engine_context.EngineContext;
 import io.github.bulixengine.host.DragState;

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.live_view.node_geometry;
 
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ChangeLedger;
+import io.github.bulixengine.core.l2_document.dom.document_context.ChangeLedger;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l4_paint.scene_building.display_scene.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHit;

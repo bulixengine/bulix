@@ -1,7 +1,8 @@
 package io.github.bulixengine.core.l4_paint;
 
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -106,7 +107,7 @@ class SvgDocumentUnitsTest {
     }
 
     private static void assertFollows(String page, String[] change) {
-        Consumer<StandaloneHost> set = h -> ((HtmlElement) h.root().ownerDocumentField().getElementById(change[0])).setAttribute("style", change[1]);
+        Consumer<StandaloneHost> set = h -> ((HtmlElement) ((HtmlDocument) h.root().nodeDocument()).getElementById(change[0])).setAttribute("style", change[1]);
         String after = page.replaceAll("id=" + change[0] + "( style='[^']*')?", "id=" + change[0] + " style='" + change[1] + "'");
         assertFalse(after.equals(page));
         assertArrayEquals(pixels(after, null), pixels(page, set), change[0] + " " + change[1] + " " + page);

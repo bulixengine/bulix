@@ -2,8 +2,8 @@ package io.github.bulixengine.core.l5_host.user_input.text_editing.focus_and_cli
 
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
 
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node_tree.PointerLock;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.focus_and_activation.PointerLock;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 
 /**

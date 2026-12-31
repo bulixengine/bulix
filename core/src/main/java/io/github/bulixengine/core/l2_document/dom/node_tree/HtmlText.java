@@ -29,6 +29,8 @@ public class HtmlText extends HtmlNode implements Text {
         return true;
     }
 
+    @Override protected HtmlNode emptyCopy() { return new HtmlText(text); }
+
     @Override
     public String getData() {
         return text;
@@ -36,7 +38,7 @@ public class HtmlText extends HtmlNode implements Text {
 
     @Override
     public void setData(String data) {
-        CharacterDataOps.replaceData(this, 0, text.length(), data);
+        NodeText.replaceData(this, 0, text.length(), data);
     }
 
     @Override
@@ -53,9 +55,9 @@ public class HtmlText extends HtmlNode implements Text {
         rest.ownerDocument = ownerDocument;
         if (parent != null) {
             parent.insertBefore(rest, getNextSibling());
-            if (ownerDocument != null) ownerDocument.live.split(this, offset, rest);
+            if (ownerDocument != null) ownerDocument.positions().split(this, offset, rest);
         }
-        CharacterDataOps.replaceData(this, offset, text.length() - offset, "");
+        NodeText.replaceData(this, offset, text.length() - offset, "");
         return rest;
     }
 
@@ -67,42 +69,42 @@ public class HtmlText extends HtmlNode implements Text {
 
     /** 利用者の編集が、{@code [from, to)} の文字をこれから替える（同じ文字に替わるなら、書き直しは起きない）。 */
     public void taken(int from, int to) {
-        if (ownerDocument != null) ownerDocument.live.taken(this, from, to);
+        if (ownerDocument != null) ownerDocument.positions().taken(this, from, to);
     }
 
     /** 利用者の編集が、この節の {@code start} から後ろの文字を、節 {@code to} の {@code at} から後ろへ移す（移した先にはもう書いてある。文字の印が付いて移る）。 */
     public void moved(int start, HtmlText to, int at) {
-        if (ownerDocument != null) ownerDocument.live.moved(this, start, to, at);
+        if (ownerDocument != null) ownerDocument.positions().moved(this, start, to, at);
     }
 
     /** この節の文字を全て、前の節 {@code to} の {@code at} から後ろへまとめた（この節は、この後で外す）。範囲と文字の印は、同じ文字を指したまま。 */
     public void joined(HtmlText to, int at) {
-        if (ownerDocument != null) ownerDocument.live.joined(this, to, at);
+        if (ownerDocument != null) ownerDocument.positions().joined(this, to, at);
     }
 
     @Override
     public String substringData(int offset, int count) {
-        return CharacterDataOps.substringData(this, offset, count);
+        return NodeText.substringData(this, offset, count);
     }
 
     @Override
     public void appendData(String data) {
-        CharacterDataOps.replaceData(this, text.length(), 0, data);
+        NodeText.replaceData(this, text.length(), 0, data);
     }
 
     @Override
     public void insertData(int offset, String data) {
-        CharacterDataOps.replaceData(this, offset, 0, data);
+        NodeText.replaceData(this, offset, 0, data);
     }
 
     @Override
     public void deleteData(int offset, int count) {
-        CharacterDataOps.replaceData(this, offset, count, "");
+        NodeText.replaceData(this, offset, count, "");
     }
 
     @Override
     public void replaceData(int offset, int count, String data) {
-        CharacterDataOps.replaceData(this, offset, count, data);
+        NodeText.replaceData(this, offset, count, data);
     }
 
     @Override

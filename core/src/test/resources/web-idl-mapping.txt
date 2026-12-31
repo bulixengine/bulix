@@ -235,7 +235,7 @@ DOMRect#getWidth() | DOMRect.width | dOMRect.width | → double | ElementGeometr
 DOMRect#getX() | DOMRect.x | dOMRect.x | → double | ElementGeometryAndDatasetTest | -
 DOMRect#getY() | DOMRect.y | dOMRect.y | → double | ElementGeometryAndDatasetTest | -
 DOMTokenList | interface DOMTokenList | x instanceof DOMTokenList | Java の型がある | InputBacklogTest | -
-DOMTokenList#add(String[]) | DOMTokenList.add() | dOMTokenList.add(...s) | → undefined | PipelineProfilingTest | 可変長の引数（IDL の ...）は Java の可変長引数
+DOMTokenList#add(String[]) | DOMTokenList.add() | dOMTokenList.add(...s) | → undefined | CssomContractTest | 可変長の引数（IDL の ...）は Java の可変長引数
 DOMTokenList#contains(String) | DOMTokenList.contains() | dOMTokenList.contains(s) | → boolean | UiTest | -
 DOMTokenList#getLength() | DOMTokenList.length | dOMTokenList.length | → long | WptDomBehaviorTest | -
 DOMTokenList#getValue() | DOMTokenList.value | dOMTokenList.value | → DOMString | DomMemberCoverageTest | -

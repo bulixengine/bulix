@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text;
 
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlMarkup;
 import static io.github.bulixengine.core.l5_host.user_input.EditPage.TARGETS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -330,7 +331,7 @@ class EditIntegrityTest {
             lab.edit.compositionStart(lab.host);
             lab.edit.compositionUpdate(lab.host, "k", 1);
             assertEquals("abkcd", lab.host.getTextContent());
-            lab.host.setInnerHTML(lab.host.getInnerHTML());
+            HtmlMarkup.replaceInner(lab.host, HtmlMarkup.getInnerHTML(lab.host));
             lab.select(new DomSelectionNav.DomPoint(lab.host.children().getFirst(), 3), new DomSelectionNav.DomPoint(lab.host.children().getFirst(), 3));
             lab.edit.compositionUpdate(lab.host, "", 0);
             assertEquals("abcd", lab.host.getTextContent());

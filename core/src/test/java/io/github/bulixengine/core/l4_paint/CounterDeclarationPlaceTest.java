@@ -1,7 +1,8 @@
 package io.github.bulixengine.core.l4_paint;
 
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -55,7 +56,7 @@ class CounterDeclarationPlaceTest {
         try (SoftwareRenderBackend sw = new SoftwareRenderBackend(200, 100, 1f); StandaloneHost host = new StandaloneHost(page, 200, 100, FontResolver.FALLBACK)) {
             host.frame(1000, sw, true);
             if (change != null) {
-                ((HtmlElement) host.root().ownerDocumentField().getElementById("t")).setAttribute("style", change);
+                ((HtmlElement) ((HtmlDocument) host.root().nodeDocument()).getElementById("t")).setAttribute("style", change);
                 host.frame(1016, sw, true);
             }
             int[] out = new int[200 * 100];

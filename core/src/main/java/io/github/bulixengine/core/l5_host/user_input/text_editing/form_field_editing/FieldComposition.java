@@ -2,9 +2,9 @@ package io.github.bulixengine.core.l5_host.user_input.text_editing.form_field_ed
 
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.TextControlSelection;
-import io.github.bulixengine.core.l2_document.dom.node_tree.TextControls;
-import io.github.bulixengine.core.l2_document.dom.node_tree.TextMark;
+import io.github.bulixengine.core.l2_document.dom.form_controls.TextControlSelection;
+import io.github.bulixengine.core.l2_document.dom.form_controls.TextControls;
+import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.TextMark;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.undo_history.Composition;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.TextEditing;
 import org.jetbrains.annotations.Nullable;

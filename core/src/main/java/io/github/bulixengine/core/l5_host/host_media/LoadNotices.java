@@ -3,8 +3,8 @@ package io.github.bulixengine.core.l5_host.host_media;
 import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
 import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.LogicLoop;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ResourceLoads;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.resource_loading.ResourceLoads;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.RejectedExecutionException;
@@ -30,7 +30,7 @@ public final class LoadNotices {
     @Nullable
     private ResourceLoads loads() {
         Document d = ui.document();
-        return d != null && d.root instanceof HtmlDocument dom ? dom.loadsIfCreated() : null;
+        return d != null && d.root instanceof HtmlDocument dom ? ResourceLoads.ifUsed(dom) : null;
     }
 
     private boolean waiting() {

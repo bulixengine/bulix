@@ -2,9 +2,9 @@ package io.github.bulixengine.core.l5_host.document_loading;
 
 import io.github.bulixengine.core.l2_document.css.stylesheet.CssParser.MediaEnvironment;
 import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.PageSheet;
+import io.github.bulixengine.core.l2_document.dom.document_object.PageSheet;
 import java.util.ArrayList;
 import java.util.List;
 import org.jetbrains.annotations.ApiStatus;

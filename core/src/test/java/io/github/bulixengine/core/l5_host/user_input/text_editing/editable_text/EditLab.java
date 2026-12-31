@@ -1,14 +1,15 @@
 package io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text;
 
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlMarkup;
 import io.github.bulixengine.core.l5_host.user_input.ClipboardInput;
 import io.github.bulixengine.core.l5_host.user_input.UiInput;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.TextEditController;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.undo_history.TargetEditor;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.DomSelectionNav.DomPoint;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlSelection;
+import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.HtmlSelection;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlText;
 import io.github.bulixengine.platform.window.Clipboard;
 import io.github.bulixengine.platform.window.KeyCodes;
@@ -216,7 +217,7 @@ final class EditLab implements AutoCloseable {
         copy(host.parent(), 0, nodes, data);
         TargetEditor.Selected s = edit.editor(target).selected(target);
         String at = target == host ? path(s.anchor()) + "->" + path(s.focus()) : target.tag + " " + s.anchor().offset() + "->" + s.focus().offset();
-        return new Snapshot(nodes, data, host.getInnerHTML(), s, at);
+        return new Snapshot(nodes, data, HtmlMarkup.getInnerHTML(host), s, at);
     }
 
     static void copy(HtmlNode n, int depth, List<HtmlNode> nodes, List<String> data) {

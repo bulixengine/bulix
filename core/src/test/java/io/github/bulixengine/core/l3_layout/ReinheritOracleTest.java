@@ -6,7 +6,7 @@ import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode;
 import io.github.bulixengine.core.l2_document.box_tree.box_inputs.StyleSource;
 import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry;
 import io.github.bulixengine.core.l2_document.css.keyword_types.CssKeywords;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 

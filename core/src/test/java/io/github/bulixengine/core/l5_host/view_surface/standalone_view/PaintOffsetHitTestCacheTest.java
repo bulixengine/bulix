@@ -71,7 +71,7 @@ class PaintOffsetHitTestCacheTest {
                 view.frame(now[0] += 16, backend, true);
                 EngineView ui = view.ui();
                 var is = ui.interactionState();
-                boolean inert = is.hasActiveModal() || (ui.document().root instanceof io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument d
+                boolean inert = is.hasActiveModal() || (ui.document().root instanceof io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument d
                         && d.hasInertAttributes());
                 var fresh = io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHitTest.Context.of(ui.propertyTrees(),
                         inert ? l -> l.node() == null || !is.isInert(l.node()) : null, ui.paintOffsets().isEmpty());

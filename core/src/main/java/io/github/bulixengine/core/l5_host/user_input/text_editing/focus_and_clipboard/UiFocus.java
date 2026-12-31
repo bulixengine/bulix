@@ -8,9 +8,9 @@ import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRol
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementDefinition;
 import io.github.bulixengine.core.l2_document.css.css_syntax.CssProperty;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ClickActivation;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node_tree.FormRules;
+import io.github.bulixengine.core.l2_document.dom.focus_and_activation.ClickActivation;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.form_controls.FormRules;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneLocation;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneQuery;
@@ -75,7 +75,7 @@ public final class UiFocus {
 
     private static boolean isNaturallyFocusable(HtmlNode node) {
         return node.definition().naturallyFocusable(node.hasAttribute("href")) && (!node.is(ElementRole.SUMMARY) || ClickActivation.isSummary(node))
-                || io.github.bulixengine.core.l2_document.dom.node_tree.EditableDom.isEditingHost(node);
+                || io.github.bulixengine.core.l2_document.dom.ranges_and_selection.EditableDom.isEditingHost(node);
     }
 
     /** {@code Tab} で巡る順の候補。箱の無い（{@code display:none}）要素・無効・{@code hidden}・負の {@code tabindex} は含めない。 */

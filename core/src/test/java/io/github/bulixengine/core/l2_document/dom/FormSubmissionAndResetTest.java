@@ -1,13 +1,15 @@
 package io.github.bulixengine.core.l2_document.dom;
 
+import io.github.bulixengine.core.l2_document.dom.form_controls.ControlState;
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.web.FormDataEvent;
 import io.github.bulixengine.web.SubmitEvent;
 import io.github.bulixengine.core.l2_document.dom.html_parser.*;
 
 import io.github.bulixengine.web.FormData;
-import io.github.bulixengine.core.l2_document.dom.node_tree.FormRules;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.form_controls.FormRules;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -148,12 +150,12 @@ public class FormSubmissionAndResetTest {
         HtmlElement input = HtmlElement.create("input");
         input.setAttribute("type", "text");
         input.setAttribute("value", "initial");
-        input.getDefaultValue(); // 初期値を初期化
+        ControlState.capture(input); // 初期値を初期化
 
         HtmlElement checkbox = HtmlElement.create("input");
         checkbox.setAttribute("type", "checkbox");
         checkbox.setAttribute("checked", "true");
-        checkbox.isDefaultChecked(); // 初期状態を初期化
+        ControlState.capture(checkbox); // 初期状態を初期化
 
         form.appendChild(input);
         form.appendChild(checkbox);
@@ -210,7 +212,7 @@ public class FormSubmissionAndResetTest {
         assertSame(form, FormRules.formOf(outsideInput));
         assertSame(form, FormRules.formOf(outsideSubmitBtn));
 
-        List<HtmlElement> controls = FormRules.controlsOf(form);
+        List<HtmlNode> controls = FormRules.controlsOf(form);
         assertTrue(controls.contains(outsideInput), "フォーム外の input が controls に含まれること");
         assertTrue(controls.contains(outsideSubmitBtn), "フォーム外の button が controls に含まれること");
 

@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l4_paint.scene_building.scroll_and_motion.PropertyTrees;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHit;
@@ -190,7 +190,7 @@ class TopLayerOrderTest {
     }
 
     private static HtmlElement el(StandaloneHost v, String id) {
-        return (HtmlElement) ((HtmlDocument) v.root().ownerDocumentField()).getElementById(id);
+        return (HtmlElement) ((HtmlDocument) v.root().nodeDocument()).getElementById(id);
     }
 
     private static HtmlNode body(StandaloneHost v) {

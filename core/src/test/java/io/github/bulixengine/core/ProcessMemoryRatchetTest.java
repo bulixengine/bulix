@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test;
  * {@code OtShaper.FaceLayout#lookups}（上限の無い表・鍵に作者の {@code font-feature-settings}）と直前の 1 件の {@code volatile} の層は、
  * プロセスで共有する {@code LoadedFace#OPEN} から引かれ、どの表にも載らなかった。この番人は本体の全クラスを反射で読み（初期化はしない）、
  * 記憶の欄（{@code volatile}・{@code Map}・{@code java.util.concurrent} の型）を持つ static の欄から、記憶の欄の型（型引数を含む）を辿って
- * 届く実例の記憶の欄を集める。どれも {@code process-reachable-memory.txt} に分類と理由が要る（無ければ失敗・表にあって無くなっても失敗）。</p>
+ * 届く実例の記憶の欄を集める。辿った型の下位の型と、実装が 1 つだけの本体の interface の実装も辿り、節に置く値（{@code NodeSlot} の定数の型引数）は節から届くとみなす。どれも {@code process-reachable-memory.txt} に分類と理由が要る（無ければ失敗・表にあって無くなっても失敗）。</p>
  *
  * <p>分類: {@code RESOURCE}（プロセスに 1 つの資源の一部。開いた書体の字の表ほか）・{@code READ_ONLY}（作るときに埋めて後は読むだけ）・
  * {@code MEMO}（計画書 §2.3 の記憶の表に鍵と上限を載せた記憶）・{@code FROZEN}（§3.2 の凍結した例外の行。消す段まで）。</p>
@@ -59,6 +59,8 @@ class ProcessMemoryRatchetTest {
     /** 届く実例の記憶の欄（{@code パッケージからの名前$入れ子#欄} → 最初に届いた static の欄）。 */
     static Map<String, String> scan(List<Class<?>> classes) {
         Map<String, String> out = new TreeMap<>();
+        Map<Class<?>, List<Class<?>>> below = below(classes);
+        List<Class<?>> onNodes = nodeValues(classes);
         for (Class<?> c : classes) {
             for (Field f : declaredFields(c)) {
                 if (!Modifier.isStatic(f.getModifiers()) || f.isSynthetic() || f.getType().isPrimitive() || !memory(f)) continue;
@@ -67,13 +69,49 @@ class ProcessMemoryRatchetTest {
                 Deque<Class<?>> queue = new ArrayDeque<>();
                 for (Class<?> t : ownTypes(f.getGenericType())) if (seen.add(t)) queue.add(t);
                 while (!queue.isEmpty()) {
-                    for (Class<?> k = queue.poll(); k != null && k.getName().startsWith(PKG); k = k.getSuperclass()) {
+                    Class<?> at = queue.poll();
+                    for (Class<?> t : below.getOrDefault(at, List.of())) if (seen.add(t)) queue.add(t);
+                    if (at.getName().equals(NODE_SLOT_ENTRY)) for (Class<?> t : onNodes) if (seen.add(t)) queue.add(t);
+                    for (Class<?> k = at; k != null && k.getName().startsWith(PKG); k = k.getSuperclass()) {
                         for (Field g : declaredFields(k)) {
                             if (Modifier.isStatic(g.getModifiers()) || g.isSynthetic()) continue;
                             if (memory(g)) out.putIfAbsent(name(k) + "#" + g.getName(), root);
                             for (Class<?> t : ownTypes(g.getGenericType())) if (seen.add(t)) queue.add(t);
                         }
                     }
+                }
+            }
+        }
+        return out;
+    }
+
+    private static final String NODE_SLOT = PKG + "core.l2_document.dom.node_tree.NodeSlot", NODE_SLOT_ENTRY = NODE_SLOT + "$Entry";
+
+    /** 欄の型 → 欄に入りうる本体の型: クラスは直接の下位の型、実装の側（{@code core}）の interface は、実装するクラスが 1 つだけならそのクラス。 */
+    private static Map<Class<?>, List<Class<?>>> below(List<Class<?>> classes) {
+        Map<Class<?>, List<Class<?>>> out = new java.util.HashMap<>(), implementations = new java.util.HashMap<>();
+        for (Class<?> c : classes) {
+            if (c.isInterface()) continue;
+            if (c.getSuperclass() != null && c.getSuperclass().getName().startsWith(PKG)) out.computeIfAbsent(c.getSuperclass(), x -> new ArrayList<>()).add(c);
+            Set<Class<?>> above = new LinkedHashSet<>();
+            for (Class<?> k = c; k != null; k = k.getSuperclass()) collectInterfaces(k, above);
+            for (Class<?> i : above) implementations.computeIfAbsent(i, x -> new ArrayList<>()).add(c);
+        }
+        implementations.forEach((i, by) -> { if (by.size() == 1 && i.getName().startsWith(PKG + "core.")) out.put(i, by); });
+        return out;
+    }
+
+    private static void collectInterfaces(Class<?> c, Set<Class<?>> out) {
+        for (Class<?> i : c.getInterfaces()) if (out.add(i)) collectInterfaces(i, out);
+    }
+
+    /** 部品が節に置く値の型（{@code NodeSlot} の定数の型引数）。 */
+    private static List<Class<?>> nodeValues(List<Class<?>> classes) {
+        List<Class<?>> out = new ArrayList<>();
+        for (Class<?> c : classes) {
+            for (Field f : declaredFields(c)) {
+                if (Modifier.isStatic(f.getModifiers()) && f.getType().getName().equals(NODE_SLOT) && f.getGenericType() instanceof ParameterizedType p) {
+                    for (Type a : p.getActualTypeArguments()) out.addAll(ownTypes(a));
                 }
             }
         }

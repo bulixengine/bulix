@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 
 import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.UiTimers;
-import io.github.bulixengine.core.l2_document.dom.node_tree.DomWindow;
+import io.github.bulixengine.core.l2_document.dom.document_object.DomWindow;
 import io.github.bulixengine.web.FrameRequestCallback;
 
 /**

@@ -12,7 +12,7 @@ import java.util.stream.Collectors;
 
 /**
  * 属性の書き込みの入口（{@link #set} / {@link #remove}）と、その上に作る便利な操作（class の語の一覧・インライン style の宣言・
- * dataset は {@link DatasetMap}）。{@link HtmlNode} から分けた（BX-198）。便利な操作の書き込みも {@link #set} / {@link #remove} を通す
+ * dataset は {@code DatasetMap}）。{@link HtmlNode} から分けた（BX-198）。便利な操作の書き込みも {@link #set} / {@link #remove} を通す
  * （MutationObserver と文書への通知が 1 か所に集まる）。
  */
 final class NodeAttributes {
@@ -45,16 +45,9 @@ final class NodeAttributes {
         String oldVal = n.attrs.get(name);
         String newVal = value != null ? value : "";
         n.attrsForWrite().put(name, newVal);
-        if (n instanceof HtmlElement el) written(el, name, newVal);
-        MutationObserverManager.queueAttributes(n, name, oldVal);
+        n.attributeWritten(name, newVal);
+        record(n, name, oldVal);
         DocumentLink.attributeChanged(n, name, oldVal, newVal);
-    }
-
-    /** 要素が属性の値から作って持つ物（インライン style・画像の要求・再生の失敗）を合わせる。同じ値を書いたときも呼ぶ。 */
-    private static void written(HtmlElement el, String name, @Nullable String value) {
-        if ("style".equals(name)) el.syncStyleFromAttribute(value);
-        else if (el instanceof ImageElement img) img.attributeWritten(name);
-        else if ("src".equals(name)) MediaElementOps.sourceWritten(el, value != null);
     }
 
     /** {@code id} を書く（空白だけ・null なら消す。前後の空白は落とす）。 */
@@ -71,7 +64,7 @@ final class NodeAttributes {
     static void enterValue(HtmlNode field, String value) {
         String old = field.attrs.get("value");
         field.attrsForWrite().put("value", value);
-        HtmlDocument doc = DocumentLink.connected(field);
+        NodeDocument doc = DocumentLink.connected(field);
         if (doc != null) doc.attributeWritten(field, "value", old, value);
     }
 
@@ -84,13 +77,19 @@ final class NodeAttributes {
         return force;
     }
 
+    /** 節の文書に観測者が居れば、属性の変化の記録を積む。 */
+    private static void record(HtmlNode n, String name, @Nullable String oldValue) {
+        NodeDocument.Mutations mutations = n.ownerDocument != null ? n.ownerDocument.mutations() : null;
+        if (mutations != null) mutations.attributes(n, name, oldValue);
+    }
+
     static void remove(HtmlNode n, String name) {
         if (name == null) return;
         name = lower(name);
         if (!n.attrs.containsKey(name)) return;
         String oldVal = n.attrs.remove(name);
-        if (n instanceof HtmlElement el) written(el, name, null);
-        MutationObserverManager.queueAttributes(n, name, oldVal);
+        n.attributeWritten(name, null);
+        record(n, name, oldVal);
         DocumentLink.attributeChanged(n, name, oldVal, null);
     }
 

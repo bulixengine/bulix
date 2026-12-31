@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l5_host.live_view.frame_pipeline;
 
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.IncrementalVsFullTest;
@@ -261,12 +262,12 @@ public class SubgridTest {
                 </div>
                 """;
         IncrementalVsFullTest.assertIncrementalMatchesFull(html, v -> { },
-                v -> v.root().ownerDocumentField().getElementById("h1").setAttribute("style", "width: 90px; height: 45px;"));
+                v -> ((HtmlDocument) v.root().nodeDocument()).getElementById("h1").setAttribute("style", "width: 90px; height: 45px;"));
         IncrementalVsFullTest.assertIncrementalMatchesFull(html, v -> { },
-                v -> v.root().ownerDocumentField().getElementById("g").setAttribute("style",
+                v -> ((HtmlDocument) v.root().nodeDocument()).getElementById("g").setAttribute("style",
                         "display: grid; width: 200px; grid-template-columns: 1fr 2fr; align-items: start;"));
         IncrementalVsFullTest.assertIncrementalMatchesFull(html, v -> { },
-                v -> v.root().ownerDocumentField().getElementById("c2").setAttribute("style", "display: grid; grid-column: 1 / span 2;"));
+                v -> ((HtmlDocument) v.root().nodeDocument()).getElementById("c2").setAttribute("style", "display: grid; grid-column: 1 / span 2;"));
     }
 
     private static TestBoxes.Box layout(String html) {

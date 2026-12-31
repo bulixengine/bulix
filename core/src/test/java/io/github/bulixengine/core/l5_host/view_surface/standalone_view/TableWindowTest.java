@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneChunk;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneLayer;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;

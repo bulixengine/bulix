@@ -43,11 +43,13 @@ import org.junit.jupiter.api.Test;
  *   <li>{@code 型 | NONE | 残りの欄を空白で区切る（無ければ -） | 持ち越さない理由 | -}: この型の欄を全部分ける（見張る型にする）。</li>
  * </ul>
  *
+ * <p>節に置く状態は、部品の型が持つ {@code NodeSlot} の定数で宣言する（値は節の側にある）。どの定数にも行が要る。</p>
+ *
  * <p>落ちる条件: ①型の行のある型（見張る型）の欄が、表のどの行にも無い・表にあるが型に無い ②名前が増分・キャッシュの形の型
  * （{@link #INCREMENTAL_TYPE_NAME}）に型の行が無い ③名前が持ち越しの形の欄（{@link #CARRY_FIELD_NAME}）が、どの行にも無い
  * ④CARRY の比べるテストが無い・見つからない ⑤UNGUARDED の数が {@link #MAX_UNGUARDED}、GENERATION の数が {@link #MAX_GENERATION} と
  * 違う（減ったら下げる）。
- * 欄はリフレクションで最上位の型が宣言するもの（static と合成の欄は除く）。行数の合計は見ない。</p>
+ * 欄はリフレクションで最上位の型が宣言するもの（合成の欄と、{@link #NODE_SLOT} でない static は除く）。行数の合計は見ない。</p>
  */
 class CrossFrameStateRatchetTest {
     private static final String TABLE = "cross-frame-state.txt";
@@ -100,12 +102,25 @@ class CrossFrameStateRatchetTest {
         return out;
     }
 
-    /** 最上位の型 {@code type}（{@code core/l4_paint/scene_traversal/SceneWalker} の形）が宣言するインスタンスの欄（static・合成を除く）。 */
+    /** 節ごとの状態の置き場。定数で宣言し、値は節に付く。 */
+    private static final String NODE_SLOT = PKG + "core.l2_document.dom.node_tree.NodeSlot";
+
+    private static boolean isNodeSlotConstant(Field f) { return Modifier.isStatic(f.getModifiers()) && f.getType().getName().equals(NODE_SLOT); }
+
+    /** 型 {@code type} が節に置く状態（{@code NodeSlot} の定数の名前）。 */
+    static Set<String> nodeSlots(String type) throws ClassNotFoundException {
+        Class<?> c = Class.forName(PKG + type.replace('/', '.'), false, CrossFrameStateRatchetTest.class.getClassLoader());
+        Set<String> out = new TreeSet<>();
+        for (Field f : c.getDeclaredFields()) if (isNodeSlotConstant(f)) out.add(f.getName());
+        return out;
+    }
+
+    /** 最上位の型 {@code type}（{@code core/l4_paint/scene_traversal/SceneWalker} の形）が宣言する、インスタンスの欄と節に置く状態（ほかの static と合成を除く）。 */
     static Set<String> instanceFields(String type) throws ClassNotFoundException {
         Class<?> c = Class.forName(PKG + type.replace('/', '.'), false, CrossFrameStateRatchetTest.class.getClassLoader());
         Set<String> out = new TreeSet<>();
         for (Field f : c.getDeclaredFields()) {
-            if (Modifier.isStatic(f.getModifiers()) || f.isSynthetic()) continue;
+            if (Modifier.isStatic(f.getModifiers()) && !isNodeSlotConstant(f) || f.isSynthetic()) continue;
             out.add(f.getName());
         }
         return out;
@@ -179,7 +194,8 @@ class CrossFrameStateRatchetTest {
                 for (String f : actual) if (!e.getValue().contains(f)) bad.add(e.getKey() + "#" + f + ": 見張る型の欄が表に無い（持ち越すなら CARRY、持ち越さないなら型の行へ）");
             }
         }
-        // ②③ 名前が増分の形の型と、持ち越しの形の欄
+        // ②③ 名前が増分の形の型と、持ち越しの形の欄と、節に置く状態
+        int slots = 0;
         for (String type : mainTypes()) {
             String simple = type.substring(type.lastIndexOf('/') + 1);
             if (INCREMENTAL_TYPE_NAME.matcher(simple).matches() && !watched.contains(type)) {
@@ -192,10 +208,15 @@ class CrossFrameStateRatchetTest {
                 continue; // 読めない型（モジュールの外の依存）は名前の見張りから外す
             }
             Set<String> have = covered.getOrDefault(type, Set.of());
+            for (String f : nodeSlots(type)) {
+                slots++;
+                if (!have.contains(f)) bad.add(type + "#" + f + ": 節に置く状態が表に無い（持ち越すなら CARRY、持ち越さないなら NONE）");
+            }
             for (String f : fields) {
                 if (CARRY_FIELD_NAME.matcher(f).matches() && !have.contains(f)) bad.add(type + "#" + f + ": 名前が持ち越しの形の欄が表に無い");
             }
         }
+        assertTrue(slots > 5, "空振りの合格を防ぐ: 節に置く状態が " + slots);
         assertTrue(bad.isEmpty(), "前のフレームから持ち越す状態の表（" + TABLE + "）と合わない:\n  " + String.join("\n  ", bad));
         // ⑤ 比べるテストの無い持ち越しは増やさない（減ったら下げる）
         long unguarded = rows.stream().filter(r -> r.kind().equals("UNGUARDED")).count();

@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlDocumentFragment;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.web.HTMLCollection;
 import io.github.bulixengine.web.NodeList;
 import io.github.bulixengine.web.Node;
@@ -14,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 要素と文書の断片（と文書）の ParentNode の口は 1 つの実装を共有する（BX-357 B1。子の操作は {@link TreeOps}、タグ名・クラス名・セレクタの
- * 検索は {@link HtmlCollections}）。同じ手順を要素と断片の両方に掛けて結果が一致すること、タグ名・クラス名のコレクションは後の変更を映し
+ * 検索は {@code HtmlCollections}）。同じ手順を要素と断片の両方に掛けて結果が一致すること、タグ名・クラス名のコレクションは後の変更を映し
  * （ライブ）、{@code querySelectorAll} は検索した時点の一覧のままであることを確かめる。
  */
 class ParentNodeMixinTest {
@@ -36,7 +39,7 @@ class ParentNodeMixinTest {
 
     private static List<String> ids(HtmlNode parent) {
         List<String> out = new ArrayList<>();
-        for (HtmlNode c : parent.children) out.add(c instanceof HtmlElement e ? e.getAttribute("id") : "#" + c.nodeType);
+        for (HtmlNode c : parent.children()) out.add(c instanceof HtmlElement e ? e.getAttribute("id") : "#" + c.nodeType);
         return out;
     }
 
@@ -77,7 +80,7 @@ class ParentNodeMixinTest {
     void publicMethodsOfElementFragmentAndDocumentAgree() {
         HtmlDocument doc = document();
         HtmlElement div = (HtmlElement) doc.createElement("div");
-        HtmlDocument.HtmlDocumentFragment frag = (HtmlDocument.HtmlDocumentFragment) doc.createDocumentFragment();
+        HtmlDocumentFragment frag = (HtmlDocumentFragment) doc.createDocumentFragment();
         for (Node parent : List.of(div, frag)) {
             HtmlNode p = (HtmlNode) parent;
             HtmlElement a = el(doc, "p", "a", null), b = el(doc, "p", "b", null);
@@ -108,11 +111,11 @@ class ParentNodeMixinTest {
 
         check(root, n -> n.getElementsByTagName("p"), n -> n.getElementsByClassName(" m  k "), n -> n.querySelectorAll(".k"),
                 () -> root.appendChild(el(doc, "p", "p2", "m k")));
-        HtmlDocument.HtmlDocumentFragment frag = (HtmlDocument.HtmlDocumentFragment) doc.createDocumentFragment();
+        HtmlDocumentFragment frag = (HtmlDocumentFragment) doc.createDocumentFragment();
         frag.appendChild(el(doc, "p", "f1", "k m"));
         frag.appendChild(el(doc, "div", "f2", "k"));
         assertEquals(2, frag.querySelectorAll(".k").getLength());
-        assertSame(frag.children.get(1), frag.querySelector("div.k"));
+        assertSame(frag.children().get(1), frag.querySelector("div.k"));
 
         HTMLCollection docTags = doc.getElementsByTagName("P");
         HTMLCollection empty = doc.getElementsByClassName("   ");

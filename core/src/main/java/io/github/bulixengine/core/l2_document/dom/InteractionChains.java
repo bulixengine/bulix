@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.dom;
 
 import io.github.bulixengine.core.l2_document.css.element_state.ElementState;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 
 import java.util.ArrayList;

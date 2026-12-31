@@ -2,9 +2,9 @@ package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 
 import io.github.bulixengine.core.l2_document.css.selector_matching.SelectorMatcher;
 import io.github.bulixengine.core.l2_document.css.selector_matching.SelectorParser;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ChangeLedger;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.document_context.ChangeLedger;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlText;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;

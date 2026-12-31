@@ -23,7 +23,7 @@ import io.github.bulixengine.core.l2_document.css.css_syntax.CssSyntax.Type;
 import io.github.bulixengine.core.l2_document.css.computed_style.Style;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeBuild;
-import io.github.bulixengine.core.l2_document.dom.node_tree.TextControls;
+import io.github.bulixengine.core.l2_document.dom.form_controls.TextControls;
 import io.github.bulixengine.core.l1_base.media.image_request.ImageChoice;
 import io.github.bulixengine.core.l1_base.resource_access.ResourceUrls;
 import io.github.bulixengine.core.l2_document.svg.SvgImage;
@@ -215,7 +215,7 @@ public final class PseudoBoxes {
      * {@code img}（画像のマーカー〔{@link MarkerBoxes}〕と {@code content} の {@code url()}）か、画像を背景に描く {@code span}（{@code url} は null）。
      */
     private static HtmlNode imageNode(HtmlNode owner, String tag, String url, String suffix) {
-        HtmlNode image = io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement.create(tag);
+        HtmlNode image = io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement.create(tag);
         NodeBuild.markPseudo(image);
         if (url != null) image.setAttribute("src", url); // 親に繋ぐ前に書く（DOM の観測者には見えない節なので、属性の変更を通知させない）
         NodeBuild.linkParent(image, owner);

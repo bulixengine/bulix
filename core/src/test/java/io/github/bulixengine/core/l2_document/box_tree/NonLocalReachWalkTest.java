@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.box_tree;
 
 import io.github.bulixengine.core.l2_document.css.stylesheet.CssParser;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlText;
 import org.junit.jupiter.api.Test;

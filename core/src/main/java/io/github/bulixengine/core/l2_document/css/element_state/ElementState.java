@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l2_document.css.element_state;
 
-import io.github.bulixengine.core.l2_document.dom.node_tree.FormRules;
+import io.github.bulixengine.core.l2_document.dom.form_controls.FormRules;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 
 /**

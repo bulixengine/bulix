@@ -3,6 +3,8 @@ package io.github.bulixengine.core.l2_document.dom.node_tree;
 import io.github.bulixengine.core.RatchetSupport;
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.bulixengine.core.l2_document.dom.document_object.CustomTagExpander;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
 import java.io.IOException;
 import java.nio.file.Files;

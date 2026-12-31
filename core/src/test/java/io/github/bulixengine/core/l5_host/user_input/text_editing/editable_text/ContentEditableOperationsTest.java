@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text;
 
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlMarkup;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -161,7 +162,7 @@ class ContentEditableOperationsTest {
         try (EngineView v = new EngineView("look")) {
             v.loadLocalHtml(c.page(), 400, 300);
             HtmlNode host = v.findNode("host");
-            host.setInnerHTML(html.replaceAll("\\[]|\\{}|[\\[\\]{}]", "<script type=mark>$0</script>"));
+            HtmlMarkup.replaceInner(host, html.replaceAll("\\[]|\\{}|[\\[\\]{}]", "<script type=mark>$0</script>"));
             DomPoint[] marks = new DomPoint[2];
             take(host, marks);
             DomPoint anchor = marks[0], focus = marks[1];

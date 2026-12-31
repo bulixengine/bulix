@@ -108,7 +108,7 @@ public final class ScrollInput {
     /** {@code #id} の要素へ、それを囲む最も近い縦にスクロールする箱を減速して寄せる（BX-247B で {@code StandaloneView} から移した）。寄せたか。 */
     public boolean scrollToAnchor(String id) {
         HtmlNode node = id == null || id.isEmpty() ? null : view.rootNode().getElementById(id);
-        if (node != null && node.getOwnerDocument() instanceof io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument doc && doc.revealUntilFound(node)) {
+        if (node != null && node.getOwnerDocument() instanceof io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument doc && doc.revealUntilFound(node)) {
             view.queryFrame(); // 見せた中身を組んでから位置を読む
         }
         SceneLocation target = node != null ? view.locate(node) : null;

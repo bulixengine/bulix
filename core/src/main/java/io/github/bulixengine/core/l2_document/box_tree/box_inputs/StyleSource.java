@@ -401,7 +401,7 @@ public final class StyleSource {
     }
 
     /** このビューの変更台帳（状態の参照先がビューの状態でなければ null）。 */
-    public io.github.bulixengine.core.l2_document.dom.node_tree.ChangeLedger ledger() {
+    public io.github.bulixengine.core.l2_document.dom.document_context.ChangeLedger ledger() {
         return lookup instanceof InteractionState is ? is.changeLedger() : null;
     }
 
@@ -424,7 +424,7 @@ public final class StyleSource {
      * 今の時刻で値が変わる（動いている・動き終えた）要素を台帳へ {@code STYLE} として足す（フレームの始め、台帳を凍結する前に駆動側が
      * 呼ぶ。時刻は {@link InteractionState#animationTimeMs}）。
      */
-    public void appendAnimating(io.github.bulixengine.core.l2_document.dom.node_tree.ChangeLedger ledger) {
+    public void appendAnimating(io.github.bulixengine.core.l2_document.dom.document_context.ChangeLedger ledger) {
         StyleAnimator anim = animator();
         if (anim == null) return;
         for (HtmlNode n : anim.advance(((InteractionState) lookup).animationTimeMs())) {

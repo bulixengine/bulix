@@ -6,7 +6,7 @@ import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
 import io.github.bulixengine.core.l2_document.box_tree.box_types.ViewImages;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHit;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHitTest;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;

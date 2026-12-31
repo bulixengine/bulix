@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l5_host.user_input.popup_controls;
 
-import io.github.bulixengine.core.l2_document.dom.node_tree.FormRules;
+import io.github.bulixengine.core.l2_document.dom.form_controls.FormRules;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.SelectOptions;
+import io.github.bulixengine.core.l2_document.dom.form_controls.SelectOptions;
 import io.github.bulixengine.core.l4_paint.scene_building.draw_ops.DrawOps;
 import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.OverlayOps;
 

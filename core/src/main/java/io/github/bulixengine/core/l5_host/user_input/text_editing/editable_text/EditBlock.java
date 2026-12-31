@@ -10,7 +10,7 @@ import io.github.bulixengine.core.l2_document.css.property_values.length_and_cal
 import io.github.bulixengine.core.l2_document.css.computed_style.Style;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ControlKind;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
-import io.github.bulixengine.core.l2_document.dom.node_tree.EditableDom;
+import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.EditableDom;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l1_base.text.WhiteSpaceProcessing;
 import io.github.bulixengine.core.l1_base.text.text_types.WhiteSpace;

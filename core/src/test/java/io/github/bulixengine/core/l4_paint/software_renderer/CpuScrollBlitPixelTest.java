@@ -1,11 +1,12 @@
 package io.github.bulixengine.core.l4_paint.software_renderer;
 
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.util.ArrayList;
@@ -111,7 +112,7 @@ class CpuScrollBlitPixelTest {
                 now += 16;
                 if (step % 3 != 2 || dynamicNodes.isEmpty()) {
                     // 行の挿入
-                    HtmlElement newRow = (HtmlElement) view.root().ownerDocumentField().createElement("div");
+                    HtmlElement newRow = (HtmlElement) ((HtmlDocument) view.root().nodeDocument()).createElement("div");
                     newRow.setAttribute("id", "dyn-" + step);
                     newRow.setAttribute("class", "row");
                     newRow.setTextContent("Dynamic Row " + step);

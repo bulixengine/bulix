@@ -6,8 +6,8 @@ import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l2_document.box_tree.box_inputs.StyleSource;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -59,7 +59,7 @@ class GeneratedBoxFlowTest {
         FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, state, null, 400, 300, FontResolver.FALLBACK), FormattingEngines.session(FontResolver.FALLBACK));
         state.changeLedger().freeze();
         p.frame(doc.root, state.changeLedger(), 400, 300);
-        ((HtmlElement) doc.root.ownerDocumentField().getElementById("d")).setAttribute("style", "writing-mode:" + to);
+        ((HtmlElement) ((HtmlDocument) doc.root.nodeDocument()).getElementById("d")).setAttribute("style", "writing-mode:" + to);
         state.changeLedger().freeze();
         LayoutFragment inc = p.frame(doc.root, state.changeLedger(), 400, 300);
         LayoutFragment fresh = new FragmentPipeline(new StyleSource(doc.sheet, state, null, 400, 300, FontResolver.FALLBACK),

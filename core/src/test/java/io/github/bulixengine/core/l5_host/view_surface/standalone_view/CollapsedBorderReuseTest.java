@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 
-import io.github.bulixengine.core.l2_document.dom.node_tree.DomUtils;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlMarkup;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
@@ -174,7 +174,7 @@ class CollapsedBorderReuseTest {
                     if (step % 6 != 5) continue;
                     el(v, "s").setScrollTop(el(v, "s").getScrollTop()); // 中身が縮んで上限を超えた分を収める（不具合 35）
                     v.frame(now += 16, live, false);
-                    try (StandaloneHost f = open(DomUtils.getOuterHTML(v.root()))) {
+                    try (StandaloneHost f = open(HtmlMarkup.getOuterHTML(v.root()))) {
                         whole(f, 1000);
                         el(f, "s").setScrollTop(el(v, "s").getScrollTop());
                         assertEquals("", diff(whole(f, 1016), live.pixmap().pixels()), "作り直し " + log);

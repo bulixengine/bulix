@@ -5,9 +5,9 @@ import io.github.bulixengine.core.l5_host.live_view.PanelSpace;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
 import io.github.bulixengine.platform.window.KeyCodes;
 
-import io.github.bulixengine.core.l2_document.dom.node_tree.FormRules;
+import io.github.bulixengine.core.l2_document.dom.form_controls.FormRules;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.SelectOptions;
+import io.github.bulixengine.core.l2_document.dom.form_controls.SelectOptions;
 import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.OverlayOps;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHit;
 

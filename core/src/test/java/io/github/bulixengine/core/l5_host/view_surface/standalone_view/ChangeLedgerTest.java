@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node_tree.LedgerProbe;
 import io.github.bulixengine.core.l5_host.view_surface.TestItems;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
@@ -9,9 +10,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l2_document.dom.node_tree.ChangeLedger;
+import io.github.bulixengine.core.l2_document.dom.document_context.ChangeLedger;
 import io.github.bulixengine.core.l2_document.dom.dom_types.ChangeKind;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlText;
 import io.github.bulixengine.core.l5_host.live_view.TestItem;
@@ -145,7 +146,7 @@ public class ChangeLedgerTest {
                         case 2, 3 -> { if (t instanceof HtmlText x) x.setData("t" + rnd.nextInt(1000) + (rnd.nextBoolean() ? " longer text to wrap" : "")); what = "text"; }
                         case 4 -> {
                             if (t instanceof HtmlElement e) {
-                                HtmlElement add = (HtmlElement) v.root().ownerDocumentField().createElement("div");
+                                HtmlElement add = (HtmlElement) ((HtmlDocument) v.root().nodeDocument()).createElement("div");
                                 add.setAttribute("class", "row");
                                 add.setTextContent("n" + step);
                                 e.appendChild(add);

@@ -13,9 +13,9 @@
 # 名前が持ち越しの形の欄（prev*・last*・seen*・*Cache・*Memo ほか）は、どの型でも行が要る。型は io/github/bulixengine/ からの相対。
 #
 # ---- 変更の入口とスタイル ----
-core/l2_document/dom/node_tree/ChangeLedger#nodes,kinds,details,count,overflow,capacity | CARRY | 前のフレームの後に起きた DOM・属性・状態の変更と、あふれの境目（最後に全体を組んだ文書の節の数との比。BX-289） | 次のフレームの始めに凍らせて（f* の欄へ）各段が読む。溢れたら全部を変わったとみなす | ChangeLedgerTest#randomChangesMatchAFreshBuildAtEveryStepWithTheLedgerAsTheOnlyInlet, FrameOracleTest#healthyEngineMatchesTheFreshSurface
-core/l2_document/dom/node_tree/ChangeLedger#viewports,viewportCount | CARRY | 前のフレームの後に映るものが変わった 3D の窓（Java の API・入力。文書の変更の列とは別） | 次のフレームの始めに凍らせ（fViewports）、層のある窓があれば描き直す（文書は組み直さない） | SceneApiTest#aStaticSceneIsNotRedrawnButAnApiChangeIs, Scene3DRedrawTest#softwareRedrawsOnlyWhenTheSceneChanges
-core/l2_document/dom/node_tree/ChangeLedger | NONE | fViewports fViewportCount fNodes fKinds fDetails fCount fOverflow epoch | 凍らせた今のフレームの分（次に凍らせると替わる） | -
+core/l2_document/dom/document_context/ChangeLedger#nodes,kinds,details,count,overflow,capacity | CARRY | 前のフレームの後に起きた DOM・属性・状態の変更と、あふれの境目（最後に全体を組んだ文書の節の数との比。BX-289） | 次のフレームの始めに凍らせて（f* の欄へ）各段が読む。溢れたら全部を変わったとみなす | ChangeLedgerTest#randomChangesMatchAFreshBuildAtEveryStepWithTheLedgerAsTheOnlyInlet, FrameOracleTest#healthyEngineMatchesTheFreshSurface
+core/l2_document/dom/document_context/ChangeLedger#viewports,viewportCount | CARRY | 前のフレームの後に映るものが変わった 3D の窓（Java の API・入力。文書の変更の列とは別） | 次のフレームの始めに凍らせ（fViewports）、層のある窓があれば描き直す（文書は組み直さない） | SceneApiTest#aStaticSceneIsNotRedrawnButAnApiChangeIs, Scene3DRedrawTest#softwareRedrawsOnlyWhenTheSceneChanges
+core/l2_document/dom/document_context/ChangeLedger | NONE | fViewports fViewportCount fNodes fKinds fDetails fCount fOverflow epoch | 凍らせた今のフレームの分（次に凍らせると替わる） | -
 core/l2_document/dom/StyleInvalidation | NONE | s forms | 部品（文書の状態と、フォームの部品の範囲への参照） | -
 core/l2_document/dom/FormInvalidation | NONE | style | 部品（書き込む先への参照。フォームの部品の無効と検証の範囲は、変わるたびに今の木から求める。BX-388） | -
 core/l2_document/css/stylesheet/InvalidationSets#byClass,byId,byAttribute,byState,childListReach,followReach,startBound,endBound,wholePrefix,formState,hasReach,hasSiblingReach | RESOURCE | スタイルシートから引いた、変更が及ぶ範囲の索引（hasReach は :has() の持ち主の範囲。BX-262 ⑩。範囲は主語の特徴で絞った不変の InvalidationScope。BX-312B） | スタイルシートの実体（作り直せば索引も作り直す）。byState は状態のビットごと（組の記憶は持たない） | FrameOracleTest#invalidationLeakMutantsAreAllKilled, FrameOracleTest#nonLocalCssFuzzHasNoDifferenceFromTheFreshSurface, FrameOracleTest#targetedInvalidationFuzzHasNoDifferenceFromTheFreshSurface
@@ -132,8 +132,19 @@ core/l4_paint/software_renderer/SoftwareRenderBackend#seenCreated,account | NONE
 core/l1_base/media/container_demux/byte_source/MediaReader#last,lastIndex | RESOURCE | 最後に読んだ入力の塊（LRU の表を引く前の近道。BX-216 ②） | 塊の番号（値は入力のバイトと番号だけで決まる） | Mp4DemuxerTest#packetsMatchFfmpeg, HttpByteSourceTest#demuxesOverRangeRequestsLikeFfmpeg
 core/l1_base/media/container_demux/mp3_and_ogg/VorbisDurations#prevMask | NONE | 包みの 1 バイト目の「前の窓が長い」のビットの位置（設定の見出しから作る定数。フレームを跨ぐ状態ではない） | - | -
 core/l1_base/media/MediaPlayback | NONE | src name element paused speed seekSerial seekMicros positionMicros durationMicros ended outcome | 仕様が持てと決めた要素ごとの再生の状態（HTMLMediaElement の一時停止・位置・速さ。BX-367B。開いた結果。BX-397）で、作業を省くための記憶ではない。要素が今の src ごとに持ち（NodeRare#media）、参照がホストの再生の鍵になる | -
-core/l2_document/dom/node_tree/NodeRare#textSelection | NONE | 文字の欄の選択（TextControlSelection。HTML §4.10.20 が要素ごとに持てと決めた状態で、作業を省くための記憶ではない。BX-374） | - | -
-core/l2_document/dom/node_tree/NodeRare#media | NONE | 要素の今の src の再生の状態（MediaPlayback。src が替われば新しい実体）。仕様が持てと決めた状態で、作業を省くための記憶ではない（BX-367B） | - | -
+core/l2_document/dom/form_controls/TextControls#SELECTION | NONE | 文字の欄の選択（TextControlSelection。HTML §4.10.20 が要素ごとに持てと決めた状態で、作業を省くための記憶ではない。BX-374） | - | -
+core/l2_document/dom/form_controls/TextControls#PREEDIT | NONE | <textarea> の中に見せている未確定の文字（変換中だけ。描く中身そのもので、作業を省くための記憶ではない。BX-345） | - | -
+core/l2_document/dom/form_controls/ControlState#OF | NONE | 部品のリセットの戻す先（初めの value と checked）と、頁が setCustomValidity で付けた言葉。仕様が持てと決めた状態で、作業を省くための記憶ではない | - | -
+core/l2_document/dom/form_controls/FormController#SUBMITTING,RESETTING | NONE | 送信・リセットの途中の印（受け手の中からの再入を止める。HTML §4.10.21.3・§4.10.21.5。呼び出しの間だけ） | - | -
+core/l2_document/dom/focus_and_activation/ClickActivation#FORWARDING,CLICKING | NONE | ラベルから部品へ渡す途中・click() の途中の印（再入を止める。HTML §6.4.4。呼び出しの間だけ） | - | -
+core/l2_document/dom/html_elements/HtmlElement#DRAWER | NONE | ホストの場面の要素の描き手の借り（BX-382。資源の持ち主の印で、描く作業を飛ばさない） | - | -
+core/l2_document/dom/resource_loading/MediaElementOps#PLAYBACK | NONE | 要素の今の src の再生の状態（MediaPlayback。src が替われば新しい実体）。仕様が持てと決めた状態で、作業を省くための記憶ではない（BX-367B） | - | -
+core/l2_document/dom/resource_loading/MediaElementOps#OPENING | NONE | その再生が開くのを待っている・知らせ終えた印（BX-397。イベントを 1 回だけ送る印で、描く作業を飛ばさない） | - | -
+core/l2_document/dom/resource_loading/ResourceLoads#OF_DOCUMENT | NONE | 文書が待っている画像・動画の読み込みの一覧（BX-397。イベントの送り先で、描く作業を飛ばさない） | - | -
+core/l2_document/dom/document_object/ElementReactions#SLOTS | NONE | 拡張の要素の振る舞いの組（BX-374。つながったことを知らせた印と利用者の実体で、描く作業を飛ばさない） | - | -
+core/l2_document/dom/tree_observers/MutationRecorder#ON | NONE | 節に付いた MutationObserver の登録（利用者が observe で足した物で、作業を省くための記憶ではない） | - | -
+core/l2_document/dom/tree_observers/Observations#ON | NONE | 節に付いた ResizeObserver・IntersectionObserver の観測。前に知らせた値は、仕様が知らせを 1 回にするために持てと決めたもの（Resize Observer §3.4・Intersection Observer §3.2.5）で、描く作業を飛ばさない | - | -
+core/l2_document/dom/tree_observers/LayoutObservers#OF_DOCUMENT | NONE | 文書のレイアウトの観測者の列（BX-382。知らせる先の一覧で、レイアウトと描画の作業を飛ばさない） | - | -
 core/l4_paint/image_resources/ImageProvider$Standard#videos,sounds | RESOURCE | 開いている再生（復号器の流れ）と音の流し先（BX-261・BX-366C） | 要素の再生の状態の参照（MediaPlayback ==。GIF の画像は URL の文字列）。確定したシーンの動画の鍵に無くなったら閉じる（retainMedia。文書の差し替え・要素の削除・src の変更。BX-367B） | VideoElementPlaybackTest#twoElementsWithTheSameUrlInOneViewAreControlledIndependently, VideoElementPlaybackTest#replacingTheDocumentWithTheSameUrlEndsTheOldPlaybackOnceAndStartsAFreshOne, VideoElementPlaybackTest#changingTheSrcEndsTheOldPlaybackAndDropsItsLateOpen
 core/l1_base/media/VideoAudio#lastPump | NONE | 前に音を流した描く拍の時刻（長く描かれなかったら溜まった音を捨てる判定だけに使い、描画の作業を飛ばす・使い回す判断に使わない。BX-366C） | - | -
 core/l1_base/media/os_decoder/DemuxFeed#lastShown | NONE | 最後に見せたフレームの時刻（動画の時間軸の再生の位置。復号が遅れたとき時計を止める上限に使い、描画の作業を飛ばす・使い回す判断に使わない。BX-216 ③） | - | -

@@ -2,8 +2,8 @@ package io.github.bulixengine.core.l2_document.dom;
 
 import io.github.bulixengine.core.l2_document.dom.node_tree.BoundRow;
 import io.github.bulixengine.core.l2_document.dom.dom_types.ChangeKind;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ChangeLedger;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.document_context.ChangeLedger;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeBinding;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeBuild;

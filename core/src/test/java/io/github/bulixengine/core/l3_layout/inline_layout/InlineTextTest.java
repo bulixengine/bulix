@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l3_layout.inline_layout;
 
 import io.github.bulixengine.core.l2_document.css.computed_style.Style;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
 import io.github.bulixengine.core.l3_layout.layout_fragment.FlowChunk;
 import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;

@@ -110,7 +110,7 @@ class EngineStateGuardTest {
             "core/src/main/java/io/github/bulixengine/core/l2_document/css/computed_style/GlyphUnits.java",
             "core/src/main/java/io/github/bulixengine/core/l2_document/dom/BindingHooks.java",
             "core/src/main/java/io/github/bulixengine/core/l2_document/dom/html_parser/CharacterReferences.java",
-            "core/src/main/java/io/github/bulixengine/core/l2_document/dom/node_tree/ElementRegistry.java",
+            "core/src/main/java/io/github/bulixengine/core/l2_document/dom/element_definitions/ElementRegistry.java",
             "core/src/main/java/io/github/bulixengine/core/l2_document/dom/html_parser/HtmlParser.java",
             "core/src/main/java/io/github/bulixengine/core/l3_layout/LayoutTaskPool.java",
             "core/src/main/java/io/github/bulixengine/core/l4_paint/box_painting/image_placement/PaintServices.java",
@@ -155,7 +155,7 @@ class EngineStateGuardTest {
      */
     @Test
     void theDisabledAttributeIsReadOnlyByTheFormRules() throws IOException {
-        String dom = "core/src/main/java/io/github/bulixengine/core/l2_document/dom/node_tree/";
+        String dom = "core/src/main/java/io/github/bulixengine/core/l2_document/dom/";
         java.util.Map<String, Integer> reads = new java.util.TreeMap<>();
         for (String root : ALL_MODULE_MAIN_ROOTS) {
             Path dir = repoRoot().resolve(root);
@@ -166,7 +166,7 @@ class EngineStateGuardTest {
                 if (hits > 0) reads.put(RatchetSupport.rel(repoRoot(), f), hits);
             }
         }
-        assertEquals(java.util.Map.of(dom + "FormRules.java", 1, dom + "HtmlElementKinds.java", 3, dom + "DocumentSheets.java", 2), reads,
+        assertEquals(java.util.Map.of(dom + "form_controls/FormRules.java", 1, dom + "html_elements/HtmlElementKinds.java", 3, dom + "document_object/DocumentSheets.java", 2), reads,
                 "disabled 属性を直に読んでいる（FormRules#isDisabled に聞く）");
     }
 
@@ -199,7 +199,7 @@ class EngineStateGuardTest {
     @Test
     void domNodeFieldsStayHidden() {
         List<String> exposed = new ArrayList<>();
-        for (Class<?> c = io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement.class; c != Object.class; c = c.getSuperclass()) {
+        for (Class<?> c = io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement.class; c != Object.class; c = c.getSuperclass()) {
             for (java.lang.reflect.Field f : c.getDeclaredFields()) {
                 int m = f.getModifiers();
                 if (java.lang.reflect.Modifier.isStatic(m) || !java.lang.reflect.Modifier.isPublic(m)) continue;

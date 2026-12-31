@@ -3,13 +3,13 @@ package io.github.bulixengine.core.l5_host.accessibility;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ControlKind;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.dom_types.AsciiWhitespace;
-import io.github.bulixengine.core.l2_document.dom.node_tree.EditableDom;
+import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.EditableDom;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.dom_types.HtmlNumbers;
 import io.github.bulixengine.core.l2_document.dom.dom_types.MaskedText;
-import io.github.bulixengine.core.l2_document.dom.node_tree.NumberRange;
-import io.github.bulixengine.core.l2_document.dom.node_tree.SelectOptions;
-import io.github.bulixengine.core.l2_document.dom.node_tree.TextControls;
+import io.github.bulixengine.core.l2_document.dom.form_controls.NumberRange;
+import io.github.bulixengine.core.l2_document.dom.form_controls.SelectOptions;
+import io.github.bulixengine.core.l2_document.dom.form_controls.TextControls;
 import io.github.bulixengine.host.AccessibilityRole;
 import org.jetbrains.annotations.Nullable;
 

@@ -1,13 +1,14 @@
 package io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text;
 
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlMarkup;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l5_host.user_input.text_editing.edit_commands.EditTree;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.DomSelectionNav.DomPoint;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.EditPropertyTest.Excuse;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlText;
 import java.util.ArrayList;
@@ -100,23 +101,23 @@ class CompositionPropertyTest {
                 DomPoint[] range = was.editRange(lab.selection());
                 if (range == null) continue;
                 added.removeIf(n -> DomSelectionNav.compare(range[0], DomSelectionNav.beforeNode(n)) <= 0 && DomSelectionNav.compare(DomSelectionNav.afterNode(n), range[1]) <= 0);
-                String before = lab.host.getInnerHTML(), rest = EditPropertyTest.letters(was.text(0, was.offsetOf(range[0])) + was.text(was.offsetOf(range[1]), was.length()));
+                String before = HtmlMarkup.getInnerHTML(lab.host), rest = EditPropertyTest.letters(was.text(0, was.offsetOf(range[0])) + was.text(was.offsetOf(range[1]), was.length()));
                 String composed = r.nextBoolean() ? "k" : "k\nm", last = r.nextBoolean() ? "" : "\u4EEE\u540D";
                 lab.edit.compositionStart(lab.host);
                 lab.edit.compositionUpdate(lab.host, composed, composed.length());
                 lab.read();
                 List<HtmlNode> later = scatter(lab, r, r.nextInt(3));
-                String mid = lab.host.getInnerHTML();
+                String mid = HtmlMarkup.getInnerHTML(lab.host);
                 lab.edit.compositionEnd(lab.host, last);
                 lab.read();
                 added.addAll(later);
                 beside += added.size();
                 String now = EditPropertyTest.letters(lab.text.text()), why = null;
-                for (HtmlNode n : added) if (!lab.host.contains(n)) why = "描かれない節が消えた: " + n.getOuterHTML();
+                for (HtmlNode n : added) if (!lab.host.contains(n)) why = "描かれない節が消えた: " + HtmlMarkup.getOuterHTML(n);
                 // 未確定の文字の間へ節が入ったら、自分の文字と言い切れないので、変換は未確定の文字を残し、確定した文字だけを足す
                 boolean ok = holds(now, rest, last) || !later.isEmpty() && composed.length() > 1 && holds(now.replaceAll("[km]", ""), rest, last);
                 if (why == null && !ok) why = "文字が変わった: " + rest + " → " + now;
-                if (why != null) bad.add(seed + " " + why + "\n    " + before + " @" + a + "-" + f + "\n    " + mid + "\n    " + lab.host.getInnerHTML());
+                if (why != null) bad.add(seed + " " + why + "\n    " + before + " @" + a + "-" + f + "\n    " + mid + "\n    " + HtmlMarkup.getInnerHTML(lab.host));
             }
         }
         assertEquals(0, bad.size(), bad.size() + " 通り:\n" + String.join("\n", bad.subList(0, Math.min(12, bad.size()))));
@@ -181,7 +182,7 @@ class CompositionPropertyTest {
                 boolean control = seed % 8 == 0;
                 int time = r.nextInt(3); // 書く時: 始まりの後・最初の文字の後・次の文字の後
                 String rest = EditPropertyTest.letters(was.text(0, was.offsetOf(range[0])) + was.text(was.offsetOf(range[1]), was.length()));
-                String before = lab.host.getInnerHTML();
+                String before = HtmlMarkup.getInnerHTML(lab.host);
                 lab.edit.compositionStart(lab.host);
                 for (int i = 0; i < time; i++) lab.edit.compositionUpdate(lab.host, new String[] {"k", "k\nm"}[i], 1);
                 List<HtmlNode> all = new ArrayList<>();
@@ -189,7 +190,7 @@ class CompositionPropertyTest {
                 all.removeIf(n -> r.nextInt(3) > 0 && !lab.selection().containsNode(n, true));
                 HtmlNode wrote = all.isEmpty() || control ? null : write(all.get(r.nextInt(all.size())), r);
                 if (wrote == null && !control) continue;
-                String at = was.offsetOf(range[0]) + "-" + was.offsetOf(range[1]), mid = lab.host.getInnerHTML(), last = r.nextBoolean() ? "" : "\u4EEE\u540D";
+                String at = was.offsetOf(range[0]) + "-" + was.offsetOf(range[1]), mid = HtmlMarkup.getInnerHTML(lab.host), last = r.nextBoolean() ? "" : "\u4EEE\u540D";
                 if (wrote != null && lab.selection().containsNode(wrote, true)) inside++;
                 if (r.nextInt(3) > 0) lab.edit.compositionUpdate(lab.host, "ka", 2);
                 else if (time == 0) last = "\u4EEE\u540D";
@@ -202,7 +203,7 @@ class CompositionPropertyTest {
                     replaced++;
                     if (!holds(EditPropertyTest.letters(lab.text.text()), rest, last)) why = "選んでいた物が替わらない";
                 }
-                if (why != null) bad.add(seed + " " + why + "\n    " + before + " @" + at + "\n    " + mid + "\n    " + lab.host.getInnerHTML());
+                if (why != null) bad.add(seed + " " + why + "\n    " + before + " @" + at + "\n    " + mid + "\n    " + HtmlMarkup.getInnerHTML(lab.host));
             }
         }
         assertEquals(0, bad.size(), bad.size() + " 通り（範囲の中 " + inside + "・対照 " + replaced + "）:\n" + String.join("\n", bad.subList(0, Math.min(12, bad.size()))));

@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.layout_fragment.SpikeView;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
 import io.github.bulixengine.core.l2_document.box_tree.box_inputs.StyleSource;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
 import io.github.bulixengine.core.l5_host.view_surface.TestItems;

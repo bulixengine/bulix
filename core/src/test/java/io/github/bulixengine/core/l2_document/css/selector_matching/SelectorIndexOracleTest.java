@@ -1,11 +1,12 @@
 package io.github.bulixengine.core.l2_document.css.selector_matching;
 
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlMarkup;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeBuild;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l2_document.css.selector_matching.Selector.SelectorToken;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import io.github.bulixengine.core.l2_document.dom.node_tree.SelectorIndex;
@@ -112,7 +113,7 @@ class SelectorIndexOracleTest {
                         NodeBuild.insertChildren(t, at, List.of(li, em));
                     }
                     case 6 -> { for (HtmlNode c : List.copyOf(t.children())) if (c.nodeType == NodeType.ELEMENT && random.nextInt(3) == 0) NodeBuild.removeChild(t, c); }
-                    case 7 -> t.setInnerHTML("<li class=\"on\">n</li><em class=\"x\">m</em><li>o</li>");
+                    case 7 -> HtmlMarkup.replaceInner(t, "<li class=\"on\">n</li><em class=\"x\">m</em><li>o</li>");
                     case 8 -> NodeBuild.putAttribute(t, "id", random.nextBoolean() ? "a" : "z" + step);
                     default -> { if (!t.children().isEmpty()) t.insertBefore(HtmlElement.create("b"), t.children().get(0)); }
                 }

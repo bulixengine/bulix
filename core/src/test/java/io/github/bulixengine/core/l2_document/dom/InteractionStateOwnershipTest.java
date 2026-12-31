@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom;
 
+import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlText;
 import io.github.bulixengine.core.l2_document.dom.node_tree.LedgerProbe;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
@@ -10,8 +11,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l2_document.css.element_state.ElementState;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeIds;
@@ -68,7 +69,7 @@ class InteractionStateOwnershipTest {
         HtmlDocument doc = (HtmlDocument) HtmlParser.parseDocument("<div id='host'></div>");
         NodeIds arena = doc.nodeIds();
         int liveBefore = arena.liveCount();
-        HtmlNode virtual = HtmlNode.create("span");
+        HtmlNode virtual = HtmlElement.create("span");
         NodeBuild.linkParent(virtual, doc.getElementById("host"));
         assertEquals(-1, virtual.indexInParent(), "親の並びに載らない仮想の節");
 
@@ -171,10 +172,10 @@ class InteractionStateOwnershipTest {
 
         List<HtmlNode> texts = new ArrayList<>();
         for (int i = 0; i < 12; i++) {
-            HtmlNode pseudo = HtmlNode.create("span");
+            HtmlNode pseudo = HtmlElement.create("span");
             NodeBuild.markPseudo(pseudo);
             NodeBuild.linkParent(pseudo, host);
-            HtmlNode txt = HtmlNode.create("#text");
+            HtmlNode txt = new HtmlText("");
             NodeBuild.appendChild(pseudo, txt);
             assertEquals(-1, txt.parent().indexInParent(), "仮想の節の子");
 

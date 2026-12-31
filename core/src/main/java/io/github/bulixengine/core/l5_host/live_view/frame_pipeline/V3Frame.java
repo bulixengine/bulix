@@ -10,7 +10,7 @@ import io.github.bulixengine.core.l1_base.stage_timing.PipelineStage;
 import io.github.bulixengine.core.l1_base.stage_timing.StageProfiler;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.dom_types.ChangeKind;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ChangeLedger;
+import io.github.bulixengine.core.l2_document.dom.document_context.ChangeLedger;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.layer_parts.AnchorScroll;
 import io.github.bulixengine.core.l3_layout.FragmentPipeline;

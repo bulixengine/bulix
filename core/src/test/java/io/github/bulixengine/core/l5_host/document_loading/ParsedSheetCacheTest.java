@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bulixengine.core.l2_document.css.stylesheet.CssParser;
 import io.github.bulixengine.core.l2_document.css.stylesheet.ParsedSheet;
 import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
-import io.github.bulixengine.core.l2_document.dom.node_tree.PageSheet;
+import io.github.bulixengine.core.l2_document.dom.document_object.PageSheet;
 import io.github.bulixengine.core.l5_host.live_view.TestItem;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.util.ArrayList;

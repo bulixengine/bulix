@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l3_layout.layout_fragment;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

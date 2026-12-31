@@ -6,7 +6,7 @@ import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l4_paint.scene_building.display_scene.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene_building.scroll_and_motion.PropertyTrees;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHit;

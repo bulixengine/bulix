@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l3_layout.layout_fragment.SpikeView;
 import io.github.bulixengine.core.l4_paint.box_painting.LayerOps;
 import io.github.bulixengine.core.l5_host.view_surface.TestItems;

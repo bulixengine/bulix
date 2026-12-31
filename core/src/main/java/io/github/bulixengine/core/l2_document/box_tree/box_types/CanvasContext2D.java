@@ -5,11 +5,11 @@ import io.github.bulixengine.core.l2_document.css.style_derivation.FontShorthand
 import io.github.bulixengine.core.l2_document.css.computed_style.Style;
 import io.github.bulixengine.core.l2_document.css.element_state.ContainerBox;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l2_document.dom.node_tree.CanvasBacking;
-import io.github.bulixengine.core.l2_document.dom.node_tree.CanvasElement;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.html_elements.CanvasBacking;
+import io.github.bulixengine.core.l2_document.dom.html_elements.CanvasElement;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.LayoutQuery;
+import io.github.bulixengine.core.l2_document.dom.document_context.LayoutQuery;
 import io.github.bulixengine.core.l1_base.raster.CanvasSize;
 import io.github.bulixengine.core.l1_base.raster.CanvasPixels;
 import io.github.bulixengine.core.l1_base.raster.canvas_2d.ColorSyntax;

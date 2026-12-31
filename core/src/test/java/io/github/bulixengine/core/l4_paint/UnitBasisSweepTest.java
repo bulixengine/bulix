@@ -1,8 +1,9 @@
 package io.github.bulixengine.core.l4_paint;
 
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l4_paint.UnitBasisPages.Case;
 import io.github.bulixengine.core.l4_paint.UnitBasisPages.Context;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
@@ -205,7 +206,7 @@ class UnitBasisSweepTest {
     }
 
     private static void rootClass(StandaloneHost host, String name) {
-        ((HtmlElement) host.root().ownerDocumentField().getElementById("r")).setAttribute("class", name);
+        ((HtmlElement) ((HtmlDocument) host.root().nodeDocument()).getElementById("r")).setAttribute("class", name);
     }
 
     /** 頁 {@code html} の絵（遷移の文脈は、始めてから半分だけ進めた絵）。 */

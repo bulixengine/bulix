@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l5_host.live_view.EngineView;
 import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.TextControls;
+import io.github.bulixengine.core.l2_document.dom.form_controls.TextControls;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import org.junit.jupiter.api.Test;
 

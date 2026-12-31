@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -17,7 +18,7 @@ import org.junit.jupiter.api.Test;
  * （{@code DomValues#text}・{@code DomValues#svg}）を読む。DOM を変えた後の増分のフレームが、変えた後の文書を最初から開いたホストと同じ
  * 文字・画素になることで、写しが子孫の変化（選択肢の文字・svg の中の属性）と祖先の変化（svg に掛かる規則の class）で作り直されることを確かめる。
  *
- * <p>何が壊れていたか: 以前は描画が {@code DomUtils.resolveSelectDisplayLabel} で select の子を辿り、svg は描くたびに部分木と文書の
+ * <p>何が壊れていたか: 以前は描画が {@code HtmlMarkup.resolveSelectDisplayLabel} で select の子を辿り、svg は描くたびに部分木と文書の
  * {@code authorSheet} を読んで署名を取っていた（箱の木の外の値を描画が読む）。</p>
  */
 class PaintReadsBoxValuesTest {
@@ -78,7 +79,7 @@ class PaintReadsBoxValuesTest {
     }
 
     private static HtmlNode byId(StandaloneHost v, String id) {
-        return (HtmlNode) v.root().ownerDocumentField().getElementById(id);
+        return (HtmlNode) ((HtmlDocument) v.root().nodeDocument()).getElementById(id);
     }
 
     private static String selectText(String html, Consumer<StandaloneHost> change) {

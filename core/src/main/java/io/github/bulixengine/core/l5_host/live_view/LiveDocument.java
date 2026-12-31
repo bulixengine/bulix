@@ -6,12 +6,12 @@ import io.github.bulixengine.core.l2_document.css.stylesheet.CssParser;
 import io.github.bulixengine.core.l2_document.css.stylesheet.SourceSizes;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.dom_types.ChangeKind;
-import io.github.bulixengine.core.l2_document.dom.node_tree.DocumentOwner;
+import io.github.bulixengine.core.l2_document.dom.document_context.DocumentOwner;
 import io.github.bulixengine.core.l2_document.dom.node_tree.EventScope;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.LayoutQuery;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ResourceLoads;
+import io.github.bulixengine.core.l2_document.dom.document_context.LayoutQuery;
+import io.github.bulixengine.core.l2_document.dom.resource_loading.ResourceLoads;
 import io.github.bulixengine.core.l1_base.media.image_request.ImageAnswer;
 import io.github.bulixengine.core.l1_base.media.image_request.ImageChoice;
 import io.github.bulixengine.core.l1_base.media.image_request.ImageRequest;
@@ -208,7 +208,7 @@ final class LiveDocument implements DocumentOwner {
 
     /** 画面の大きさか DPR が変わった: 候補をそれで選ぶ画像を選び直す。 */
     void environmentChanged() {
-        ResourceLoads l = dom() != null ? dom().loadsIfCreated() : null;
+        ResourceLoads l = dom() != null ? ResourceLoads.ifUsed(dom()) : null;
         if (l != null) l.environmentChanged();
     }
 

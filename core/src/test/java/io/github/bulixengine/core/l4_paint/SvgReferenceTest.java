@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l4_paint;
 
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -259,7 +260,7 @@ class SvgReferenceTest {
             v.frame(now, cpu, true);
             java.lang.ref.WeakReference<HtmlNode> first = null;
             for (int i = 0; i < 300; i++) {
-                var doc = v.root().ownerDocumentField();
+                var doc = (HtmlDocument) v.root().nodeDocument();
                 HtmlNode row = (HtmlNode) doc.createElement("div");
                 row.setAttribute("style", "width:20px;height:20px;background:red;clip-path:url(#c)");
                 element(v, "list").appendChild(row);
@@ -314,7 +315,7 @@ class SvgReferenceTest {
     }
 
     private static HtmlNode element(StandaloneHost v, String id) {
-        return v.root().ownerDocumentField().getElementById(id);
+        return ((HtmlDocument) v.root().nodeDocument()).getElementById(id);
     }
 
     private static void assertIncrementalMatchesFresh(String before, String after, Consumer<StandaloneHost> change) {

@@ -3,8 +3,8 @@ package io.github.bulixengine.core.l2_document.dom;
 import io.github.bulixengine.web.MutationObserverInit;
 import io.github.bulixengine.web.MutationRecord;
 import io.github.bulixengine.web.MutationObserver;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

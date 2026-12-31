@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlMarkup;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.extension.scene3d.Viewport3D;
@@ -224,7 +225,7 @@ class ScenePanelInputTest {
     void theScrollInThePanelGoesOnWhileTheLogicIsStill() {
         try (View a = panel(); View b = panel()) {
             for (View v : List.of(a, b)) {
-                v.node("o").setInnerHTML("<div style='height:20px;background:#cde'></div><input id='f' value='abc' style='display:block;width:90px;height:20px'>"
+                HtmlMarkup.replaceInner(v.node("o"), "<div style='height:20px;background:#cde'></div><input id='f' value='abc' style='display:block;width:90px;height:20px'>"
                         + "<div style='height:300px;background:linear-gradient(#fff,#36c)'></div>");
                 v.draw();
                 v.host.ui().edits().focus(v.node("f"), false);

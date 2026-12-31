@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l2_document.css.stylesheet.ParsedSheet;
 import io.github.bulixengine.core.l2_document.css.stylesheet.SheetAssembly;
 import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.css.selector_matching.CascadeOrigin;
-import io.github.bulixengine.core.l2_document.dom.node_tree.PageSheet;
+import io.github.bulixengine.core.l2_document.dom.document_object.PageSheet;
 import io.github.bulixengine.core.l1_base.resource_access.ClasspathResources;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;

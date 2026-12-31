@@ -8,9 +8,9 @@ import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementDef
 import io.github.bulixengine.core.l2_document.dom.element_definitions.Scene3DElement;
 import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
 import io.github.bulixengine.core.l2_document.dom.html_parser.ParseLimits;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ElementRegistry;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HostVocabulary;
-import io.github.bulixengine.core.l2_document.dom.node_tree.TagMacro;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRegistry;
+import io.github.bulixengine.core.l2_document.dom.document_object.HostVocabulary;
+import io.github.bulixengine.core.l2_document.dom.document_object.TagMacro;
 
 import java.util.HashMap;
 import java.util.Map;

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.document_loading;
 
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.PageSheet;
+import io.github.bulixengine.core.l2_document.dom.document_object.PageSheet;
 import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
 import java.util.List;
 import org.jetbrains.annotations.ApiStatus;
@@ -43,8 +43,8 @@ public class DocumentLoader {
 
     private static void expand(HtmlNode htmlRoot) {
         var macros = io.github.bulixengine.core.l5_host.engine_context.EngineContext.current().host().document().vocabulary().tagMacros();
-        io.github.bulixengine.core.l2_document.dom.node_tree.CustomTagExpander.expand(htmlRoot, macros);
-        if (htmlRoot instanceof io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument hd) {
+        io.github.bulixengine.core.l2_document.dom.document_object.CustomTagExpander.expand(htmlRoot, macros);
+        if (htmlRoot instanceof io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument hd) {
             hd.tagMacros(macros); // 後の innerHTML・DOMParser も同じ規則で展開する（BX-365E）
             htmlRoot.sealNodeIds(); // 展開後の木で番号を確定する
         }

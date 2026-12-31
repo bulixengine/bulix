@@ -15,10 +15,10 @@ import io.github.bulixengine.web.MouseEvent;
 import io.github.bulixengine.web.Event;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
-import io.github.bulixengine.core.l2_document.dom.node_tree.DefaultActionContext;
+import io.github.bulixengine.core.l2_document.dom.focus_and_activation.DefaultActionContext;
 import io.github.bulixengine.core.l2_document.dom.node_tree.EventScope;
-import io.github.bulixengine.core.l2_document.dom.node_tree.FormRules;
-import io.github.bulixengine.core.l2_document.dom.node_tree.StandardDefaultActions;
+import io.github.bulixengine.core.l2_document.dom.form_controls.FormRules;
+import io.github.bulixengine.core.l2_document.dom.focus_and_activation.StandardDefaultActions;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHit;
 
 

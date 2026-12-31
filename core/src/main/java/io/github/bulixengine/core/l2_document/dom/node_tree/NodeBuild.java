@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom.node_tree;
 
+import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -115,8 +116,21 @@ public final class NodeBuild {
     }
 
     /** 部分木の節の文書を {@code doc} にする（木に載せずに）。 */
-    public static void bindDocument(HtmlNode node, HtmlDocument doc) {
+    public static void bindDocument(HtmlNode node, NodeDocument doc) {
         DocumentLink.bind(node, doc);
+    }
+
+    /** {@code content} を、文書 {@code doc}（無ければ null）の雛形の中身にする。中の画像は、雛形の外へ出るまで読まない（BX-397）。 */
+    public static void markTemplate(HtmlNode content, @Nullable NodeDocument doc) {
+        if (doc != null) DocumentLink.bind(content, doc);
+        content.rare().template = true;
+    }
+
+    /** 文字かコメントの節 {@code node} の {@code [from, to)} だけを持つ、新しい節。 */
+    public static HtmlNode partOf(HtmlNode node, int from, int to) {
+        HtmlNode part = node.cloneNode(false);
+        part.text = node.text.substring(from, to);
+        return part;
     }
 
     /** 描画が作る疑似要素の節の印を付ける。 */

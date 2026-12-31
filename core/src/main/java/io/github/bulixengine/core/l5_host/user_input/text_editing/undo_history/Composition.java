@@ -8,7 +8,7 @@ import org.jetbrains.annotations.Nullable;
  * （{@code FieldComposition}）と編集の根（{@code HostComposition}）の違いは中に閉じる。
  *
  * <p>約束は 1 つ: 変換が消してよいのは、始めた時に利用者が選んでいた物と、自分の入れた文字だけ。どちらも始めた時・入れた時に印を付け、変わるたびに動かして覚える
- * （{@link io.github.bulixengine.core.l2_document.dom.node_tree.TextMark}・{@code HostTaken}）。変わった後の文字列や今の選択から、後で当てることはしない。</p>
+ * （{@link io.github.bulixengine.core.l2_document.dom.ranges_and_selection.TextMark}・{@code HostTaken}）。変わった後の文字列や今の選択から、後で当てることはしない。</p>
  *
  * <p>印は、どこにあるかしか言わない。同じ節のままでも、頁は中の文字・属性・値を書き替えられる。始めに選んでいた物を消す前には、消すと文書から無くなる物の中身
  * （{@code EditContent}）を、始めた時と比べる（BX-395）。</p>

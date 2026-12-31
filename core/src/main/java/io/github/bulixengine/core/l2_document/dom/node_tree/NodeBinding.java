@@ -74,7 +74,7 @@ public final class NodeBinding {
     /** 一覧の {@code <template>} が増減したら、行の雛形が替わったので写し直す。 */
     private static void childChanged(HtmlNode parent, HtmlNode child) {
         NodeBinding b = parent.binding;
-        if (b != null && b.declares && child instanceof HtmlElement el && el.isTemplateElement()) b.fresh = true;
+        if (b != null && b.declares && child.isTemplateElement()) b.fresh = true;
     }
 
     /** 解析器が {@code n} に字句 {@code text} を書いた（{@code name} は属性の名前。文字は null）。 */

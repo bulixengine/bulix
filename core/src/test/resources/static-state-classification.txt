@@ -30,7 +30,7 @@ core/l2_document/css/computed_style/SpecifiedValue.java#KEYWORD_TYPE | IMMUTABLE
 core/l2_document/css/computed_style/SpecifiedValue.java#INITIAL | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/l2_document/css/computed_style/SpecifiedValue.java#KIND | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/l2_document/css/computed_style/ValueComputer.java#OPAQUE_BY_ID | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-core/l2_document/dom/node_tree/FormRules.java#TAGS | IMMUTABLE_TABLE | 部品・選択肢・form・fieldset の名前の Bloom（BX-388）。要素の定義の表から静的初期化で作った後は読むだけ
+core/l2_document/dom/form_controls/FormRules.java#TAGS | IMMUTABLE_TABLE | 部品・選択肢・form・fieldset の名前の Bloom（BX-388）。要素の定義の表から静的初期化で作った後は読むだけ
 core/l2_document/dom/node_tree/HtmlNode.java#NO_ATTRS | IMMUTABLE_TABLE | 不変の空の表（Collections.emptyMap）。テキスト・コメントの節が共有し、書くときは節ごとに作り直す
 core/l2_document/dom/node_tree/HtmlNode.java#NO_CHILDREN | IMMUTABLE_TABLE | 不変の空の並び（Collections.emptyList）。テキスト・コメントの節が共有する
 core/l1_base/primitives/gpu_buffers/shader_sources/Scene3DPrograms.java#ALL | IMMUTABLE_TABLE | 3D の物を描くシェーダーの種類ごとの源（BX-405C）。静的初期化で作った不変の表
@@ -74,7 +74,7 @@ core/l4_paint/renderer_ports/GpuCoverage.java#ACCEPTED | DIAGNOSTIC | GPU が受
 core/l4_paint/renderer_ports/GpuCoverage.java#DECLINED | DIAGNOSTIC | GPU が受け取らなかった図形の種類の数え（計測を入れたときだけ書く）
 core/l4_paint/renderer_ports/GpuCoverage.java#enabled | DIAGNOSTIC | 図形の種類の計測の入り切り（計測の道具だけが書く）
 core/l1_base/raster/image_decoding/ImageDecoder.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
-core/l2_document/dom/node_tree/ElementRegistry.java#elements | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
+core/l2_document/dom/element_definitions/ElementRegistry.java#elements | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
 core/l1_base/text/font/FontFaceRules.java#CLEAN_FAMILY_CACHE | PURE_MEMO | 書体の名前の正規化。1,024 件を超えたら空にする
 core/l1_base/text/font/FontFaceRules.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
 core/l1_base/text/font/LoadedFace.java#OPEN | PROCESS_RESOURCE | 開いた書体のファイル（書体ごとに 1 つ。ディスクの資源の写し）
@@ -101,3 +101,5 @@ core/l1_base/scene3d/scene_settings/LinearColor.java#EDGE | IMMUTABLE_TABLE | sR
 core/l1_base/scene3d/scene_settings/LinearColor.java#GUESS | IMMUTABLE_TABLE | sRGB と線形の換算の表（静的初期化で埋めた後は読むだけ）
 core/l4_paint/scene_building/scene_layer/SceneLayer.java#KINDS | IMMUTABLE_TABLE | 層に 1 バイトで持つ重なりの種類から列挙へ戻す表（BX-399C）。静的初期化で作った後は読むだけ
 core/l5_host/accessibility/RoleRules.java#BY_NAME | IMMUTABLE_TABLE | role 属性に書ける語から役割へ戻す表（BX-222A）。静的初期化で作った後は読むだけ（Map.copyOf）
+core/l2_document/dom/tree_observers/MutationRecorder.java#ON | IMMUTABLE_TABLE | 節に置く状態の鍵（NodeSlot は変わらない印で、値は節の側にある。static が節や文書を持たない）
+core/l2_document/dom/tree_observers/Observations.java#ON | IMMUTABLE_TABLE | 節に置く状態の鍵（NodeSlot は変わらない印で、値は節の側にある。static が節や文書を持たない）

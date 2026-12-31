@@ -11,7 +11,7 @@ import io.github.bulixengine.core.l2_document.css.computed_style.Style;
 import io.github.bulixengine.core.l2_document.css.selector_matching.CascadeOrigin;
 import io.github.bulixengine.core.l2_document.css.keyword_types.Position;
 import io.github.bulixengine.core.l1_base.stage_timing.StageProfiler;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneLayer;

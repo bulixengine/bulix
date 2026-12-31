@@ -60,9 +60,9 @@ final class NodeNumbering {
     /** {@code n} の木（根まで辿った先）の番号の空間。文書の根は常に作る。断片の根は {@code create} のときだけ作り、木ごと番号を振る。 */
     static NodeIds treeIds(HtmlNode n, boolean create) {
         HtmlNode top = n.treeTop();
-        if (NodeRare.rootIds(top) == null && (create || top instanceof HtmlDocument)) {
+        if (NodeRare.rootIds(top) == null && (create || top instanceof NodeDocument)) {
             NodeIds ids = NodeRare.ensureRootIds(top);
-            if (!(top instanceof HtmlDocument)) numberTree(top, ids);
+            if (!(top instanceof NodeDocument)) numberTree(top, ids);
         }
         return NodeRare.rootIds(top);
     }

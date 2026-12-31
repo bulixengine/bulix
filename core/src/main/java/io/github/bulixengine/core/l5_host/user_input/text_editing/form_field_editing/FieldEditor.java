@@ -16,8 +16,8 @@ import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRol
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.dom_types.MaskedText;
-import io.github.bulixengine.core.l2_document.dom.node_tree.TextControlSelection;
-import io.github.bulixengine.core.l2_document.dom.node_tree.TextControls;
+import io.github.bulixengine.core.l2_document.dom.form_controls.TextControlSelection;
+import io.github.bulixengine.core.l2_document.dom.form_controls.TextControls;
 import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.OverlayOps;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneLocation;
 import io.github.bulixengine.core.l1_base.text.font.OutlineFontFace;

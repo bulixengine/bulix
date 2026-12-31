@@ -1,13 +1,14 @@
 package io.github.bulixengine.core.l5_host.view_surface.extension_install;
 
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlMarkup;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.CustomElementPainter;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementDefinition;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedKind;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.StandardElements;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ElementReactions;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HostVocabulary;
+import io.github.bulixengine.core.l2_document.dom.document_object.ElementReactions;
+import io.github.bulixengine.core.l2_document.dom.document_object.HostVocabulary;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.TagMacro;
+import io.github.bulixengine.core.l2_document.dom.document_object.TagMacro;
 import io.github.bulixengine.core.l2_document.dom.dom_types.UserErrors;
 import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
 import io.github.bulixengine.extension.AttributeBehaviors;
@@ -437,7 +438,7 @@ public final class ExtensionInstaller {
     /** 展開の規則（文字列の断片を解析し、元の要素の場所へ差し込む節の列にする）。 */
     private static TagMacro macro(ElementTemplate t) {
         return source -> {
-            String html = t.expand(java.util.Collections.unmodifiableMap(source.attributesCopy()), source.getInnerHTML());
+            String html = t.expand(java.util.Collections.unmodifiableMap(source.attributesCopy()), HtmlMarkup.getInnerHTML(source));
             if (html == null) return null;
             HtmlNode root = HtmlParser.parseFragment(html, "div");
             List<HtmlNode> out = new ArrayList<>();

@@ -7,7 +7,7 @@ import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode;
 import io.github.bulixengine.core.l2_document.box_tree.box_inputs.StyleSource;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -122,7 +122,7 @@ class ViewportResizeTest {
             FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, state, null, 400, h, FontResolver.FALLBACK), FormattingEngines.session(FontResolver.FALLBACK));
             state.changeLedger().freeze();
             p.frame(doc.root, state.changeLedger(), 400, h);
-            ((io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement) boxOf(p.boxRoot(), "x").node).setAttribute("class", selector + " on"); // 同じ px のまま、vw の宣言へ
+            ((io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement) boxOf(p.boxRoot(), "x").node).setAttribute("class", selector + " on"); // 同じ px のまま、vw の宣言へ
             state.changeLedger().freeze();
             p.frame(doc.root, state.changeLedger(), 400, h);
             for (int w : new int[]{600, 300}) {

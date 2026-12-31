@@ -8,10 +8,10 @@ import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRol
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedContent;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementDefinition;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.HostDrawer;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
-import io.github.bulixengine.core.l2_document.dom.node_tree.SelectOptions;
+import io.github.bulixengine.core.l2_document.dom.form_controls.SelectOptions;
 import io.github.bulixengine.core.l1_base.media.image_request.ImageChoice;
 import io.github.bulixengine.core.l2_document.css.stylesheet.SourceSizes;
 import io.github.bulixengine.core.l2_document.css.keyword_types.PropertyKeywords;
@@ -234,7 +234,7 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
         }
         if (kind != ReplacedContent.SVG && kind != ReplacedContent.HOST_SCENE && svg == null && w > 0 && h > 0) ratio = w / h; // canvas・ラスタの画像は大きさの比
         io.github.bulixengine.core.l1_base.raster.CanvasPixels canvas = kind == ReplacedContent.CANVAS
-                && n instanceof io.github.bulixengine.core.l2_document.dom.node_tree.CanvasElement c
+                && n instanceof io.github.bulixengine.core.l2_document.dom.html_elements.CanvasElement c
                 && c.backing() instanceof CanvasContext2D k ? k.snapshot() : null;
         HostDrawer drawer = kind == ReplacedContent.HOST_SCENE && n instanceof HtmlElement el ? el.hostDrawer() : null;
         return new ReplacedInput(def, size, w, h, ratio, pending, labels, source, density, gif, svg, poster, orientation, fills, canvas, drawer);

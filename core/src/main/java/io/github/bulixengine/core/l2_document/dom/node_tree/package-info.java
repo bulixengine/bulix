@@ -1,6 +1,6 @@
 /**
- * DOM の節の木。要素・文書・窓の型と、それが呼ぶ部品。
+ * 節の木。子の並び・属性・文字・番号と、木の変更を文書へ知らせる口（{@link NodeDocument}）。
  *
- * <p><b>入口</b>: {@link HtmlDocument}・{@link HtmlElement}・{@link HtmlNode}。<b>次に読む</b>: {@code l2_document.dom}・{@code l2_document.box_tree}。</p>
+ * <p><b>入口</b>: {@link HtmlNode}・{@link TreeOps}・{@link NodeDocument}。<b>次に読む</b>: {@code l2_document.dom.document_context}・{@code l2_document.dom.html_elements}。</p>
  */
 package io.github.bulixengine.core.l2_document.dom.node_tree;

@@ -224,7 +224,7 @@ class DeclarationRewriteTest {
         io.github.bulixengine.core.l5_host.engine_context.EngineContext.current().updateHost(x -> x.withPixelSizeFallback(io.github.bulixengine.core.l4_paint.software_renderer.layer_raster.ImageSizes.STANDARD));
         io.github.bulixengine.core.l5_host.document_loading.Document doc = DocumentLoader.parseDocument(html, "", w, h);
         io.github.bulixengine.core.l2_document.dom.InteractionState state = new io.github.bulixengine.core.l2_document.dom.InteractionState();
-        if (doc.root instanceof io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument hd) hd.setInteractionState(state);
+        if (doc.root instanceof io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument hd) hd.setInteractionState(state);
         io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState scroll = new io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState();
         scroll.setScroll(doc.root.getElementById("s"), 0, y);
         io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend b = new io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend(w, h, 1f).clearColor(0xFFFFFFFF); // render と同じ白い地

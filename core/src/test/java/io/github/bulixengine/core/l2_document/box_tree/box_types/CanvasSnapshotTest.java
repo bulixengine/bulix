@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.box_tree.box_types;
 
-import io.github.bulixengine.core.l2_document.dom.node_tree.CanvasElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.CanvasElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.NodeServices;
+import io.github.bulixengine.core.l2_document.dom.document_context.NodeServices;
 import io.github.bulixengine.core.l1_base.raster.CanvasPixels;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.web.CanvasRenderingContext2D;

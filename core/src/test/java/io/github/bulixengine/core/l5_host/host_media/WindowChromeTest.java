@@ -183,14 +183,14 @@ class WindowChromeTest {
         try (WindowApp app = new WindowApp(system, clock)) {
             WindowedView win = app.open(spec(400, 120), new StandaloneHost(two, 400, 120), null);
             FakeWindowSystem.FakeWindow w = system.opened.get(0);
-            win.view().post(() -> ((io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement) win.view().root().getNodeById("a")).focus());
+            win.view().post(() -> ((io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement) win.view().root().getNodeById("a")).focus());
             app.step();
             assertNotNull(w.caret());
             w.compose("ka", 2);
             app.step();
             assertNotNull(w.caret(), "続いている変換は切らない");
 
-            win.view().post(() -> ((io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement) win.view().root().getNodeById("b")).focus());
+            win.view().post(() -> ((io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement) win.view().root().getNodeById("b")).focus());
             app.step();
             assertNull(w.caret(), "受ける欄の無い変換は、IME を切って終わらせる");
             w.commit(""); // 切られた IME の終わりの知らせ
@@ -211,13 +211,13 @@ class WindowChromeTest {
         try (WindowApp app = new WindowApp(system, clock)) {
             WindowedView win = app.open(spec(400, 120), new StandaloneHost(page, 400, 120), null);
             FakeWindowSystem.FakeWindow w = system.opened.get(0);
-            win.view().post(() -> ((io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement) win.view().root().getNodeById("a")).focus());
+            win.view().post(() -> ((io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement) win.view().root().getNodeById("a")).focus());
             app.step();
             w.compose("ka", 2);
             app.step();
             assertNull(w.caret(), "ボタンに IME は要らない");
 
-            win.view().post(() -> ((io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement) win.view().root().getNodeById("b")).focus());
+            win.view().post(() -> ((io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement) win.view().root().getNodeById("b")).focus());
             app.step();
             assertNull(w.caret(), "ボタンで始めた変換が続く間は、欄のために IME を付けない");
             w.commit("KA");

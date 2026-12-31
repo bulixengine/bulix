@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.l5_host.live_view;
 
+import io.github.bulixengine.core.l2_document.dom.tree_observers.LayoutObservers;
+import io.github.bulixengine.core.l2_document.dom.resource_loading.ResourceLoads;
 import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentScripts;
 import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode;
@@ -9,8 +11,8 @@ import io.github.bulixengine.core.l2_document.dom.BoundValues;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.ReactiveDomBinder;
 import io.github.bulixengine.core.l2_document.dom.dom_types.ChangeKind;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ChangeLedger;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.document_context.ChangeLedger;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import io.github.bulixengine.core.l2_document.dom.dom_types.UserErrors;
@@ -305,7 +307,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         if (asked == null) return;
         HtmlDocument dom = live.dom();
         if (settings.uses == null) settings.uses = new ImageUses();
-        settings.uses.settle(live.v3.boxRoot(), dom != null ? dom.loadsIfCreated() : null, asked);
+        settings.uses.settle(live.v3.boxRoot(), dom != null ? ResourceLoads.ifUsed(dom) : null, asked);
     }
 
     /**
@@ -529,7 +531,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
             return;
         }
         d.layoutUnnotified = false;
-        dom.notifyLayoutObservers();
+        LayoutObservers.deliver(dom);
     }
 
     /**
@@ -706,7 +708,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
         }
         d.builtAhead = false;
         // 監視を始めた観測者へ最初の 1 回と、CSSOM の問いの前に組んだシーンの知らせを渡す（このフレームで組み直したなら notifyLayout が渡し済み）
-        if (dom != null && (d.layoutUnnotified || dom.layoutObserversAdded())) notifyLayout();
+        if (dom != null && (d.layoutUnnotified || LayoutObservers.waiting(dom))) notifyLayout();
     }
 
     /**
@@ -733,7 +735,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     /** 次のフレームで動かすものがあるか（コールバックの外で入れたマイクロタスク・最初の知らせを待つ交差と大きさの観測者）。 */
     public boolean observersPending() {
         HtmlDocument dom = live.dom();
-        return dom != null && dom.layoutObserversAdded() || microtasksPending();
+        return dom != null && LayoutObservers.waiting(dom) || microtasksPending();
     }
 
     /** まだ動かしていないマイクロタスクがあるか（コールバックの外で入れた分。次のフレームが動かす）。 */

@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l4_paint.software_renderer.layer_raster;
 
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlMarkup;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
@@ -75,7 +76,7 @@ class PanelSurfaceTest {
     @Test
     void aFocusedFieldInThePanelDoesNotRedrawItEveryFrame() {
         try (StandaloneHost v = open(200, 100)) {
-            ((HtmlNode) v.ui().findNode("c")).setInnerHTML("<input id='in' style='width:120px'>");
+            HtmlMarkup.replaceInner(((HtmlNode) v.ui().findNode("c")), "<input id='in' style='width:120px'>");
             for (int i = 0; i < 4; i++) draw(v);
             v.document().getElementById("in").focus();
             draw(v);

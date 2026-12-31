@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom;
 
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlMarkup;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.html_parser.*;
 
@@ -19,11 +20,11 @@ public class HtmlParserRecoveryTest {
         HtmlNode root = HtmlParser.parse("<ul><li>a<li>b<li>c</ul>");
         HtmlNode ul = root.children().get(0);
 
-        assertEquals(3, ul.children().size(), "li が入れ子になっている: " + ul.getOuterHTML());
+        assertEquals(3, ul.children().size(), "li が入れ子になっている: " + HtmlMarkup.getOuterHTML(ul));
         for (HtmlNode li : ul.children()) {
             assertEquals("li", li.tag);
             // 各項目はテキスト 1 つだけを持つ（次の項目を抱えていない）
-            assertEquals(1, li.children().size(), li.getOuterHTML());
+            assertEquals(1, li.children().size(), HtmlMarkup.getOuterHTML(li));
         }
     }
 
@@ -31,7 +32,7 @@ public class HtmlParserRecoveryTest {
     public void testParagraphIsClosedByFollowingBlock() {
         HtmlNode root = HtmlParser.parse("<p>first<p>second<div>third</div>");
 
-        assertEquals(3, root.children().size(), root.getOuterHTML());
+        assertEquals(3, root.children().size(), HtmlMarkup.getOuterHTML(root));
         assertEquals("p", root.children().get(0).tag);
         assertEquals("p", root.children().get(1).tag);
         assertEquals("div", root.children().get(2).tag);
@@ -86,7 +87,7 @@ public class HtmlParserRecoveryTest {
     public void testInnerHtmlUsesTheTargetAsContext() {
         HtmlNode root = HtmlParser.parse("<table><tbody id=\"body\"></tbody></table>");
         HtmlNode tbody = root.getElementById("body");
-        tbody.setInnerHTML("<tr><td>a</td></tr>");
+        HtmlMarkup.replaceInner(tbody, "<tr><td>a</td></tr>");
         // body の文脈で解析すると表の外の <tr> / <td> は捨てられ、"a" だけが残る
         assertEquals("tr", tbody.children().getFirst().tag);
         assertEquals("td", tbody.children().getFirst().children().getFirst().tag);

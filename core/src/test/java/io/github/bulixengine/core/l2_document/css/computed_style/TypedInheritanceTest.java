@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l2_document.css.computed_style;
 
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l2_document.css.StyleResolver;
@@ -7,7 +8,6 @@ import io.github.bulixengine.core.l2_document.css.element_state.ContainerBox;
 import io.github.bulixengine.core.l2_document.css.stylesheet.CssParser;
 import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.css.property_values.length_and_calc.CssLength;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -59,7 +59,7 @@ class TypedInheritanceTest {
     private static ComputedStyle resolve(String tag, String css, ComputedStyle parent) {
         StyleSheet sheet = CssParser.parse(css, 800);
         Style p = parent == null ? Style.DEFAULT : parent.typed();
-        StyleTable raw = StyleResolver.resolveDeclarations(HtmlNode.create(tag), p, sheet, null);
+        StyleTable raw = StyleResolver.resolveDeclarations(HtmlElement.create(tag), p, sheet, null);
         return StyleResolver.finalizeComputedStyleOwned(raw, sheet, Map.of(), p, p.inherited.fontSize, 16f, Float.NaN,
                 800, 600, ContainerBox.NONE_SIZE);
     }
@@ -170,7 +170,7 @@ class TypedInheritanceTest {
     void cascadeTableHoldsOnlyTheElementsOwnDeclarations() {
         ComputedStyle parent = resolve("section", "section { color: #123456; font-weight: 700; --x: 1px; }", null);
         StyleSheet sheet = CssParser.parse("p { width: 5px; }", 800);
-        StyleTable raw = StyleResolver.resolveDeclarations(HtmlNode.create("p"), parent.typed(), sheet, null);
+        StyleTable raw = StyleResolver.resolveDeclarations(HtmlElement.create("p"), parent.typed(), sheet, null);
         List<String> keys = new ArrayList<>(raw.toMap().keySet());
         assertEquals(List.of("width", "--x"), keys, "継承するロングハンドは表に無い（--* だけ var() の参照先として共有する）");
     }

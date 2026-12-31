@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
@@ -53,7 +54,7 @@ public class AnchorPositioningTest {
                 + "<div id=t style='position-anchor:--a;height:30px;margin-top:4px;top:anchor(bottom);left:anchor(left);"
                 + "position-try-fallbacks:flip-block'></div>";
         try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
-            var a = v.root().ownerDocumentField().getElementById("a");
+            var a = ((HtmlDocument) v.root().nodeDocument()).getElementById("a");
             float[][] expect = {{0, 4}, {4, 0}, {0, 4}}; // 下にはみ出す（上へ反転）→ 収まる → はみ出す
             String[] tops = {"265px", "20px", "265px"};
             for (int i = 0; i < tops.length; i++) {

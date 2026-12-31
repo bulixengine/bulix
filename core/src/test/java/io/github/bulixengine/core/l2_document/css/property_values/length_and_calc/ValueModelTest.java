@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l2_document.css.property_values.length_and_calc;
 
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.css.StyleResolver;
 import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry;
 import io.github.bulixengine.core.l2_document.css.selector_matching.CascadeOrigin;
@@ -116,7 +117,7 @@ public class ValueModelTest {
     @Test
     public void testRevertRollsBackToTheUserAgentValue() {
         StyleSheet sheet = sheet("div { display: block; color: green; }", "div { display: flex; color: red; } div { display: revert; color: revert; }");
-        StyleTable raw = StyleResolver.resolveDeclarations(HtmlNode.create("div"), Map.of(), sheet, null);
+        StyleTable raw = StyleResolver.resolveDeclarations(HtmlElement.create("div"), Map.of(), sheet, null);
         assertEquals("block", raw.get(CssProperty.DISPLAY));
         assertEquals("green", raw.get(CssProperty.COLOR));
     }
@@ -124,19 +125,19 @@ public class ValueModelTest {
     @Test
     public void testRevertWithoutUserAgentValueBehavesLikeUnset() {
         StyleSheet sheet = sheet("", "div { width: 50px; } div { width: revert; }");
-        StyleTable raw = StyleResolver.resolveDeclarations(HtmlNode.create("div"), Map.of(), sheet, null);
+        StyleTable raw = StyleResolver.resolveDeclarations(HtmlElement.create("div"), Map.of(), sheet, null);
         assertNull(raw.get(CssProperty.WIDTH), "UA に値が無ければ初期値（宣言なし）に戻る");
     }
 
     @Test
     public void testAllRevertAndAllInitial() {
         StyleSheet sheet = sheet("div { display: block; }", "div { display: flex; width: 50px; all: revert; }");
-        StyleTable raw = StyleResolver.resolveDeclarations(HtmlNode.create("div"), Map.of(), sheet, null);
+        StyleTable raw = StyleResolver.resolveDeclarations(HtmlElement.create("div"), Map.of(), sheet, null);
         assertEquals("block", raw.get(CssProperty.DISPLAY));
         assertNull(raw.get(CssProperty.WIDTH));
 
         StyleSheet initial = sheet("div { display: block; }", "div { all: initial; width: 10px; }");
-        StyleTable raw2 = StyleResolver.resolveDeclarations(HtmlNode.create("div"),
+        StyleTable raw2 = StyleResolver.resolveDeclarations(HtmlElement.create("div"),
                 Map.of(CssProperty.COLOR, "red"), initial, null);
         assertEquals("inline", raw2.get(CssProperty.DISPLAY));
         assertEquals("black", raw2.get(CssProperty.COLOR), "all: initial は継承するプロパティも初期値に戻す");
@@ -189,7 +190,7 @@ public class ValueModelTest {
     @Test
     public void testLaterShorthandOverridesEarlierLonghandInTheCascade() {
         StyleSheet sheet = sheet("", ".a { flex-grow: 5; } .a.b { flex: 1; }");
-        HtmlNode node = HtmlNode.create("div");
+        HtmlNode node = HtmlElement.create("div");
         NodeBuild.putAttribute(node, "class", "a b");
         ComputedStyle s = StyleResolver.finalizeComputedStyle(
                 StyleResolver.resolveDeclarations(node, Map.of(), sheet, null).toMap(), sheet, null);
@@ -199,7 +200,7 @@ public class ValueModelTest {
     @Test
     public void testInvalidShorthandDoesNotClearEarlierLonghands() {
         StyleSheet sheet = sheet("", ".a { margin-top: 5px; } .a.b { margin: 1px 2px 3px 4px 5px; }");
-        HtmlNode node = HtmlNode.create("div");
+        HtmlNode node = HtmlElement.create("div");
         NodeBuild.putAttribute(node, "class", "a b");
         StyleTable raw = StyleResolver.resolveDeclarations(node, Map.of(), sheet, null);
         assertEquals("5px", raw.get(CssProperty.MARGIN_TOP));
@@ -415,7 +416,7 @@ public class ValueModelTest {
 
     /** 親の算出スタイルから、カスケード（継承の種まき）と算出までを通す。 */
     private static ComputedStyle computeChild(ComputedStyle parent, String declarations) {
-        HtmlNode node = HtmlNode.create("div");
+        HtmlNode node = HtmlElement.create("div");
         NodeBuild.putAttribute(node, "style", declarations);
         StyleTable raw = StyleResolver.resolveDeclarations(node, parent.asMap(), null, null);
         return StyleResolver.finalizeComputedStyle(raw.toMap(), null, null, parent.asMap(),

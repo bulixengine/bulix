@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l4_paint.scene_building.display_scene;
 
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l3_layout.FormattingEngines;
 import io.github.bulixengine.core.l4_paint.scene_building.SceneEmitter;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneChunk;
@@ -14,8 +15,8 @@ import io.github.bulixengine.core.l5_host.view_surface.standalone_view.Standalon
 import io.github.bulixengine.core.l2_document.box_tree.BoxTreeCompiler;
 import io.github.bulixengine.core.l2_document.box_tree.box_inputs.StyleSource;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ChangeLedger;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.document_context.ChangeLedger;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l3_layout.FragmentLayout;
 import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
@@ -166,7 +167,7 @@ class DisplaySceneTest {
         try (StandaloneHost sv = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f);
             // Top Layer の所属は対話状態が決める（BX-313A。z-index と fixed を書いただけの開いたダイアログは入らない）
-            ((io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement) sv.root().ownerDocumentField().getElementById("dlg")).showModal();
+            ((io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement) ((HtmlDocument) sv.root().nodeDocument()).getElementById("dlg")).showModal();
             sv.frame(1000, be, true);
             // #sc は z-index: auto なのでスタッキングコンテキストを作らない。#neg (z=-1) は #blk の後ろに描かれる
             assertEquals(0xFFFFFF00, be.pixmap().get(10, 10), "z-index:2 が最前面");
@@ -264,7 +265,7 @@ class DisplaySceneTest {
         SceneLayer b0 = findById(s0.root, "b");
         assertEquals(20f, b0.y, 0.01f);
 
-        HtmlElement a = doc.root.getElementById("a");
+        HtmlNode a = doc.root.getElementById("a");
         ChangeLedger ledger = new ChangeLedger();
         a.setAttribute("style", "height:50px");
         ledger.append(a, io.github.bulixengine.core.l2_document.dom.dom_types.ChangeKind.STYLE);

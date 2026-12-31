@@ -11,9 +11,9 @@ import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.
 import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.EditText;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.EditText.Cut;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlSelection;
+import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.HtmlSelection;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlText;
-import io.github.bulixengine.core.l2_document.dom.node_tree.TextMark;
+import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.TextMark;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.TextEditing;
 import org.jetbrains.annotations.Nullable;
 

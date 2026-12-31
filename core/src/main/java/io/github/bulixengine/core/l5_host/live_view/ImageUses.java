@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxChildren;
 import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxChunk;
 import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode;
 import io.github.bulixengine.core.l2_document.box_tree.ImageNames;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ResourceLoads;
+import io.github.bulixengine.core.l2_document.dom.resource_loading.ResourceLoads;
 import io.github.bulixengine.core.l4_paint.image_resources.AskedImages;
 import java.util.ArrayList;
 import java.util.Collections;

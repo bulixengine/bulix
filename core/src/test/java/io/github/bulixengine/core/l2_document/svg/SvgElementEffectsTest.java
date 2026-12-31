@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l2_document.svg;
 
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l1_base.raster.vector_path.Matrix2D;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
@@ -215,7 +216,7 @@ class SvgElementEffectsTest {
 
     /** 要素の CSS の {@code transform} が {@code css}、属性が {@code attribute} の変換（参照の箱は 200×100）。 */
     private static Matrix2D transform(String css, String attribute) {
-        HtmlNode el = HtmlNode.create("rect");
+        HtmlNode el = HtmlElement.create("rect");
         if (attribute != null) el.setAttribute("transform", attribute);
         return SvgTransforms.of(el, name -> name.equals("transform") ? css : null, kind -> new double[]{0, 0, 200, 100});
     }

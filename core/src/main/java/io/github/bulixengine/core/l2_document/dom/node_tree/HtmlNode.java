@@ -1,5 +1,8 @@
 package io.github.bulixengine.core.l2_document.dom.node_tree;
 
+import io.github.bulixengine.core.l2_document.dom.dom_types.NodeLists;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRegistry;
+import io.github.bulixengine.core.l2_document.dom.event_dispatch.ListenerTarget;
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import io.github.bulixengine.web.Document;
@@ -10,7 +13,7 @@ import io.github.bulixengine.web.AddEventListenerOptions;
 import io.github.bulixengine.web.Event;
 import io.github.bulixengine.web.EventListener;
 import io.github.bulixengine.web.EventListenerOptions;
-import io.github.bulixengine.core.l2_document.dom.node_tree.EventDispatcher.EventListenerEntry;
+import io.github.bulixengine.core.l2_document.dom.event_dispatch.EventDispatcher.EventListenerEntry;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -24,7 +27,7 @@ import java.util.function.ToIntFunction;
  *
  * <p>木の形の正本は子の並び（{@link #children}）と {@link #parent} だけ。節に付く他の情報は役割ごとに分けた（BX-198）:
  * 番号は {@link NodeNumbering}（空間は {@link NodeIds}）、セレクタの足切りは {@link SelectorIndex}、
- * 属性の上の便利な操作は {@link NodeAttributes}、イベントは {@link NodeEvents}、木の変更（挿入・削除・ChildNode）・文書順・複製は {@link TreeOps}。
+ * 属性の上の便利な操作は {@link NodeAttributes}、イベントは {@link EventScope}、木の変更（挿入・削除・ChildNode）・文書順・複製は {@link TreeOps}。
  * つながっている文書への変化の知らせと子の付け外しの手入れは {@link DocumentLink}、まれにしか使わない欄は {@link NodeRare}。
  * 知らせない構築の口は {@link NodeBuild}。このクラスは節の欄（木の形・番号と鍵・セレクタの足切り・属性の版）と、
  * それを読む口・DOM の API の入口だけを持つ（BX-164B: BX-164A で行数を合わせるために挟んだ上位の {@code NodeState} を戻し、振る舞いを部品へ出した。
@@ -42,20 +45,10 @@ public class HtmlNode implements Node, ListenerTarget {
     public static final String DERIVED_TEXT_KEY_PREFIX = "~t";
 
     /**
-     * タグから種類を決めて作る（{@code #text}・{@code #comment} はその節、ほかは要素を {@link HtmlElement#create} で。どの入口で作っても同じ
-     * 種類の節は同じ公開の型を実装する。BX-361A）。
-     */
-    public static HtmlNode create(String tag) {
-        if ("#text".equals(tag)) return new HtmlText("");
-        if ("#comment".equals(tag)) return new HtmlDocument.HtmlComment("");
-        return HtmlElement.create(tag);
-    }
-
-    /**
-     * @throws java.lang.IllegalArgumentException 要素の種類なのに {@link HtmlElement} でない（要素は {@link HtmlElement#create} で作る）
+     * @throws java.lang.IllegalArgumentException 要素の種類なのに {@link Element} でない（要素は {@code HtmlElement.create} で作る）
      */
     public HtmlNode(NodeType type, String tag) {
-        if (type == NodeType.ELEMENT && !(this instanceof HtmlElement)) {
+        if (type == NodeType.ELEMENT && !(this instanceof Element)) {
             throw new IllegalArgumentException("要素は HtmlElement.create で作る: " + tag);
         }
         this.nodeType = type;
@@ -64,6 +57,7 @@ public class HtmlNode implements Node, ListenerTarget {
         this.attrs = leaf ? NO_ATTRS : new AttributeMap(this);
         this.children = leaf ? NO_CHILDREN : new ChildList(this);
         SelectorIndex.init(this);
+        if (this instanceof NodeDocument self) this.ownerDocument = self; // 文書の節の文書は自分
     }
 
     public final NodeType nodeType;
@@ -78,7 +72,7 @@ public class HtmlNode implements Node, ListenerTarget {
     final List<HtmlNode> children;
     String text = "";
     HtmlNode parent = null;
-    HtmlDocument ownerDocument = null;
+    NodeDocument ownerDocument = null;
     boolean isPseudoNode = false;
     /** まれにしか使わない欄（使うときだけ作る。BX-136②）。 */
     NodeRare rare;
@@ -138,7 +132,7 @@ public class HtmlNode implements Node, ListenerTarget {
     public final String text() { return text; }
 
     /** 節の文書（{@link DocumentLink#bind}。文書自身は自分。親の並びに載らない仮想の節は持たない。DOM の {@code ownerDocument} は {@link #getOwnerDocument}）。 */
-    public final HtmlDocument ownerDocumentField() { return ownerDocument; }
+    public final NodeDocument nodeDocument() { return ownerDocument; }
 
     /** 描画が作る疑似要素（{@code ::before} など）の節か。 */
     public final boolean isPseudoNode() { return isPseudoNode; }
@@ -281,6 +275,26 @@ public class HtmlNode implements Node, ListenerTarget {
     /** 状態の値の束縛（自分にも子孫にも無ければ null）。 */
     @Nullable public final NodeBinding binding() { return binding; }
 
+    // ---- 種類ごとの節が決める所（要素の層が上書きする） ----
+
+    /** 属性 {@code name} の値を {@code value}（消したなら null）に書いた後の、種類ごとの手入れ。記録と文書への知らせより先に呼ぶ。 */
+    protected void attributeWritten(String name, @Nullable String value) { }
+
+    /** 節の文書が {@code document} に決まった（作った後に初めてか、別の文書から移った。どの文書のものでもない複製では null）。 */
+    protected void documentEntered(@Nullable NodeDocument document) { }
+
+    /** 中身を子でなく雛形の断片に持つ節（{@code <template>}）か。 */
+    public boolean isTemplateElement() { return false; }
+
+    /** 雛形の中身の断片（{@code <template>} でないか、まだ作っていなければ null）。 */
+    @Nullable protected HtmlNode templateContent() { return null; }
+
+    /** 中身を置く節（{@code <template>} は中身の断片で、無ければ作る。ほかは自分）。 */
+    public HtmlNode contentContainer() { return this; }
+
+    /** 自分と同じ種類・タグ（文字・コメントは中身も）の、子と属性の無い節（複製の始まり）。 */
+    protected HtmlNode emptyCopy() { return new HtmlNode(nodeType, tag); }
+
     // ---- DOM の API（Node・ChildNode・EventTarget） ----
 
     @Override public short getNodeType() { return nodeType.domType(); }
@@ -293,7 +307,7 @@ public class HtmlNode implements Node, ListenerTarget {
 
     @Nullable @Override public Element getParentElement() { return parent instanceof Element el ? el : null; }
 
-    @Override public NodeList getChildNodes() { return new HtmlCollections.LiveChildNodeList(() -> children); }
+    @Override public NodeList getChildNodes() { return new NodeLists.LiveChildNodeList(() -> children); }
 
     @Nullable @Override public Node getFirstChild() { return children.isEmpty() ? null : children.get(0); }
 
@@ -347,9 +361,9 @@ public class HtmlNode implements Node, ListenerTarget {
         if (parent != null) parent.removeChild(this);
     }
 
-    /** 利用者の編集が、これからこの節を外す（中の文字の印は、その分だけ縮む。{@link TextMark}）。 */
+    /** 利用者の編集が、これからこの節を外す（中の文字の印は、その分だけ縮む。{@code TextMark}）。 */
     public void taken() {
-        if (ownerDocument != null) ownerDocument.live.taken(this);
+        if (ownerDocument != null) ownerDocument.positions().taken(this);
     }
 
     /**
@@ -402,16 +416,12 @@ public class HtmlNode implements Node, ListenerTarget {
 
     public List<String> getAttributeNames() { return new ArrayList<>(attrs.keySet()); }
 
-    public Map<String, String> getDataset() { return new DatasetMap(this); }
-
     public void setStyleProperty(String property, String value) { NodeAttributes.setStyleProperty(this, property, value); }
 
     /** インライン {@code style} 属性に宣言された値を返す。未宣言なら {@code null}。 */
     public @Nullable String getStyleProperty(String property) { return NodeAttributes.styleProperty(this, property); }
 
-    public HtmlElement getElementById(String targetId) {
-        return TreeOps.lookupById(this, targetId, true) instanceof HtmlElement element ? element : null;
-    }
+    @Nullable public HtmlNode getElementById(String targetId) { return TreeOps.lookupById(this, targetId, true); }
 
     /**
      * {@code id} 属性が一致する節を、種類を問わず引く。テキスト・擬似要素・匿名ボックスの節は
@@ -423,20 +433,13 @@ public class HtmlNode implements Node, ListenerTarget {
     /** この木の、{@code id} 属性が一致する要素の全て（文書順）。文書に接続していなければ null（索引が無い）。 */
     public @Nullable List<HtmlNode> elementsById(String id) { return TreeOps.elementsById(this, id); }
 
-    public HtmlElement querySelector(String selector) {
-        HtmlNode found = NodeServices.get().querySelector(this, selector);
-        return found instanceof HtmlElement he ? he : null;
+    @Nullable public HtmlNode querySelector(String selector) {
+        return NodeQueries.get().querySelector(this, selector);
     }
 
     public NodeList querySelectorAll(String selector) {
-        return new HtmlCollections.StaticNodeList(NodeServices.get().querySelectorAll(this, selector));
+        return new NodeLists.StaticNodeList(NodeQueries.get().querySelectorAll(this, selector));
     }
-
-    public void setInnerHTML(String html) { TreeOps.setInnerHTML(this, html); }
-
-    public String getInnerHTML() { return DomUtils.getInnerHTML(this); }
-
-    public String getOuterHTML() { return DomUtils.getOuterHTML(this); }
 
     public void prependChild(HtmlNode child) {
         if (child == null) return;
@@ -444,23 +447,30 @@ public class HtmlNode implements Node, ListenerTarget {
     }
 
     @Override public void addEventListener(String type, EventListener listener, AddEventListenerOptions options) {
-        NodeEvents.add(this, type, listener, options);
+        if (type != null && !type.isEmpty() && listener != null) rare().listeners().add(this, type, listener, options);
     }
 
     @Override public void removeEventListener(String type, EventListener listener, EventListenerOptions options) {
-        NodeEvents.remove(this, type, listener, options);
+        if (rare != null && rare.listeners != null) rare.listeners.remove(type, listener, options);
     }
 
-    /** 頁のコードがイベントを送る入口。クリックなら、押す動作も行う（{@link StandardDefaultActions#scripted}）。 */
+    /** 頁のコードがイベントを送る入口。クリックなら、押す動作も行う（{@link #scriptedAction}）。 */
     @Override public boolean dispatchEvent(Event event) {
         if (event == null) return false;
         CoreEvent.sentByPage(event);
-        EventScope.of(this).tell(this, event, StandardDefaultActions::scripted);
+        EventScope.of(this).tell(this, event, scriptedAction());
         return !event.isDefaultPrevented();
     }
 
-    @Override public List<EventListenerEntry> getEventListenersSnapshot() { return NodeEvents.snapshot(this); }
+    /** 頁のコードが送ったイベントの既定の動作（要素が決める。要素でない節は、親の要素のもの。無ければ null）。 */
+    @Nullable protected EventScope.DefaultAction scriptedAction() { return parent != null ? parent.scriptedAction() : null; }
+
+    @Nullable @Override public ListenerTarget eventParent(Event event) { return parent; }
+
+    @Nullable @Override public String inlineAction(String attribute) { return attrs.get(attribute); }
+
+    @Override public List<EventListenerEntry> getEventListenersSnapshot() { return rare == null || rare.listeners == null ? List.of() : rare.listeners.snapshot(); }
 
     /** 自分か祖先が種類 {@code type} の受け手を持つか（既定動作の無い事象を、受け手が無いときに作らずに済ませる。確保しない）。 */
-    public boolean isListenedFor(String type) { return NodeEvents.listened(this, type); }
+    public boolean isListenedFor(String type) { return EventScope.listened(this, type); }
 }

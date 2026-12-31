@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l2_document.dom.element_definitions.ControlKin
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementDefinition;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.NumberRange;
+import io.github.bulixengine.core.l2_document.dom.form_controls.NumberRange;
 
 /**
  * 数を値に持つ部品（{@code input type=range}・{@code progress}・{@code meter}）の値の位置（BX-323B ②）。箱を作るときに属性を HTML の規則で

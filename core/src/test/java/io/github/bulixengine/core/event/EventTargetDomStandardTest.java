@@ -3,14 +3,14 @@ package io.github.bulixengine.core.event;
 import io.github.bulixengine.web.AbortController;
 import io.github.bulixengine.web.CustomEvent;
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
-import io.github.bulixengine.core.l2_document.dom.node_tree.DomAbortController;
+import io.github.bulixengine.core.l2_document.dom.event_dispatch.DomAbortController;
 
 import io.github.bulixengine.web.AbortSignal;
 import io.github.bulixengine.web.AddEventListenerOptions;
 import io.github.bulixengine.web.Event;
 import io.github.bulixengine.web.EventListener;
 import io.github.bulixengine.web.EventListenerOptions;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

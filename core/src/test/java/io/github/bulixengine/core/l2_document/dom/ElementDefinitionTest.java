@@ -12,8 +12,8 @@ import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementPar
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedContent;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.StandardElements;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ElementRegistry;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRegistry;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeBuild;
 import java.io.IOException;

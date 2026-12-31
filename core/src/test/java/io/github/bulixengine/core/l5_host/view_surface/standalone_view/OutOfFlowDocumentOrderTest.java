@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
@@ -54,7 +55,7 @@ class OutOfFlowDocumentOrderTest {
     }
 
     private static HtmlNode byId(StandaloneHost v, String id) {
-        return (HtmlNode) v.root().ownerDocumentField().getElementById(id);
+        return (HtmlNode) ((HtmlDocument) v.root().nodeDocument()).getElementById(id);
     }
 
     private static int pixel(String html, Consumer<StandaloneHost> change, int x, int y) {

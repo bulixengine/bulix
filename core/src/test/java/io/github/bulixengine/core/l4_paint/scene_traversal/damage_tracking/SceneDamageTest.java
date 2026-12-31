@@ -208,7 +208,7 @@ class SceneDamageTest {
         for (int i = 0; i < 200; i++) html.append("<div class=r id=r").append(i).append(" style='background:#").append(i % 2 == 0 ? "c33" : "33c").append("'></div>");
         html.append("</div>");
         check(html.toString(), v -> {
-            var row = io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement.create("div");
+            var row = io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement.create("div");
             row.setAttribute("class", "r");
             row.setAttribute("style", "background:#3c3;height:5px");
             v.root().getElementById("l").insertBefore(row, v.root().getElementById("r0"));
@@ -297,7 +297,7 @@ class SceneDamageTest {
         SceneDamage damage = new SceneDamage();
         double area = check(html.toString(), v -> {
             for (int i = 0; i < 8; i++) {
-                var row = io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement.create("div");
+                var row = io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement.create("div");
                 row.setAttribute("class", "r");
                 row.setAttribute("style", "background:#3c3");
                 v.root().getElementById("s").appendChild(row);
@@ -328,7 +328,7 @@ class SceneDamageTest {
                     SceneWalkAccess.damage(v, damage, walker, t, NOOP);
                 }
                 int[] before = backend.pixmap().pixels().clone();
-                var add = io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement.create("div");
+                var add = io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement.create("div");
                 add.setAttribute("class", "r");
                 s.appendChild(add);
                 v.frame(5000L, backend, true);
@@ -397,7 +397,7 @@ class SceneDamageTest {
                 + "<p>under the backdrop</p><dialog id=d>hi</dialog>";
         try (SoftwareRenderBackend partial = new SoftwareRenderBackend(400, 300);
              StandaloneHost v = new StandaloneHost(html, 400, 300, FontResolver.FALLBACK)) {
-            ((io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement) v.root().getElementById("d")).showModal();
+            ((io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement) v.root().getElementById("d")).showModal();
             v.frame(1000L, partial, true);
             int before = partial.pixmap().pixels()[5 * 400 + 5];
             v.root().querySelector("body").setAttribute("class", "dark");
@@ -438,7 +438,7 @@ class SceneDamageTest {
     private static SceneLayer layerOf(String extra) {
         var doc = DocumentLoader.parseDocument("<style>body{margin:0}</style><div id=c style='overflow:hidden;width:120px;height:120px;" + extra
                 + "'><div style='height:120px;background:#c33'></div></div>", "", 400, 300);
-        var ist = doc.root instanceof io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument hd
+        var ist = doc.root instanceof io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument hd
                 && hd.interactionState() instanceof io.github.bulixengine.core.l2_document.dom.InteractionState st ? st
                 : new io.github.bulixengine.core.l2_document.dom.InteractionState();
         DisplayScene scene = FrameRender.document(doc, 400, 300, java.util.Map.of(), new io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState(),

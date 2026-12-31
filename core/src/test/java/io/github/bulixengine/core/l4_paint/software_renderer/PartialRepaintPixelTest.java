@@ -1,11 +1,12 @@
 package io.github.bulixengine.core.l4_paint.software_renderer;
 
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.util.ArrayList;
@@ -94,7 +95,7 @@ class PartialRepaintPixelTest {
                     case 6 -> {
                         HtmlNode r = view.root().getNodeById("r" + rnd.nextInt(30));
                         if (r != null) {
-                            HtmlElement add = (HtmlElement) view.root().ownerDocumentField().createElement(rnd.nextBoolean() ? "div" : "span");
+                            HtmlElement add = (HtmlElement) ((HtmlDocument) view.root().nodeDocument()).createElement(rnd.nextBoolean() ? "div" : "span");
                             add.setAttribute("id", "z" + step); // DOM API で作った要素は id を持たない
                             add.setAttribute("class", "row");
                             add.setTextContent("n" + step);

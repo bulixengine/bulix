@@ -6,11 +6,10 @@ import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegis
 import io.github.bulixengine.core.l2_document.css.selector_matching.Selector;
 import io.github.bulixengine.core.l2_document.css.selector_matching.SelectorEngine;
 import io.github.bulixengine.core.l2_document.css.element_state.StateLookup;
-import io.github.bulixengine.core.l2_document.dom.node_tree.DocumentState;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.document_context.DocumentState;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.NodeServices;
+import io.github.bulixengine.core.l2_document.dom.document_context.NodeServices;
 import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,12 +33,12 @@ public final class DomNodeServices implements NodeServices {
     }
 
     @Override
-    public boolean matches(HtmlElement element, String selectors) {
+    public boolean matches(HtmlNode element, String selectors) {
         return SelectorEngine.matches(element, parse(element, selectors), state(element));
     }
 
     @Override
-    public HtmlNode closest(HtmlElement element, String selectors) {
+    public HtmlNode closest(HtmlNode element, String selectors) {
         return SelectorEngine.closest(element, parse(element, selectors), state(element));
     }
 

@@ -303,7 +303,7 @@ public final class CascadeState {
         String v = a == null ? "auto" : a.trim().toLowerCase(java.util.Locale.ROOT);
         if (v.equals("none") || v.equals("base-select")) return;
         if (v.equals("menulist-button") && node.is(io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole.SELECT)
-                && io.github.bulixengine.core.l2_document.dom.node_tree.SelectOptions.isDropDown(node)) return;
+                && io.github.bulixengine.core.l2_document.dom.form_controls.SelectOptions.isDropDown(node)) return;
         for (String radius : RADII) result.put(radius, NATIVE_RADIUS);
     }
 

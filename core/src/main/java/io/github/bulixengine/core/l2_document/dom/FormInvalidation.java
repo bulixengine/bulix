@@ -5,10 +5,9 @@ import io.github.bulixengine.core.l2_document.css.stylesheet.InvalidationSets;
 import io.github.bulixengine.core.l2_document.css.element_state.ElementState;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ControlKind;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
-import io.github.bulixengine.core.l2_document.dom.node_tree.FormRules;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.form_controls.FormRules;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.SelectOptions;
+import io.github.bulixengine.core.l2_document.dom.form_controls.SelectOptions;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
@@ -39,7 +38,7 @@ final class FormInvalidation {
         if (!InvalidationSets.isFormAttribute(name)) return;
         Set<HtmlNode> affected = nodes();
         validityOf(node, affected);
-        if (name.equals("form") && FormRules.formOf(node, oldValue) instanceof HtmlElement before) affected.add(before);
+        if (name.equals("form") && FormRules.formOf(node, oldValue) instanceof HtmlNode before) affected.add(before);
         if (node.definition().control() == ControlKind.RADIO) {
             boolean selection = name.equals("checked"), moved = (name.equals("form") || name.equals("name")) && node.hasAttribute("checked");
             if (selection || moved) group(FormRules.radioGroup(node, node.getAttribute("name"), FormRules.formOf(node)), node, affected);
@@ -88,14 +87,14 @@ final class FormInvalidation {
         InvalidationScope state = sets.forFormState();
         if (child == null || state.isEmpty()) return;
         Set<HtmlNode> owners = nodes();
-        for (HtmlElement c : FormRules.controlsIn(child, c -> c.hasAttribute("form"))) addOwner(parent, c, owners);
-        if (child instanceof HtmlElement c && c.definition().formControl() && c.hasAttribute("form")) addOwner(parent, c, owners);
+        for (HtmlNode c : FormRules.controlsIn(child, c -> c.hasAttribute("form"))) addOwner(parent, c, owners);
+        if (child.definition().formControl() && child.hasAttribute("form")) addOwner(parent, child, owners);
         for (HtmlNode n : owners) style.invalidate(n, state);
     }
 
     /** {@code parent} の下に居る（居た）ときの、{@code form} 属性を持つ部品の持ち主。 */
-    private static void addOwner(HtmlNode parent, HtmlElement control, Set<HtmlNode> owners) {
-        HtmlElement owner = FormRules.formWithId(parent, control.getAttribute("form"));
+    private static void addOwner(HtmlNode parent, HtmlNode control, Set<HtmlNode> owners) {
+        HtmlNode owner = FormRules.formWithId(parent, control.getAttribute("form"));
         if (owner != null) owners.add(owner);
     }
 
@@ -122,13 +121,13 @@ final class FormInvalidation {
             out.add(field);
         }
         for (HtmlNode p = field.parent(); p != null; p = p.parent()) if (p.is(ElementRole.FIELDSET)) out.add(p);
-        HtmlElement owner = FormRules.formOf(field);
+        HtmlNode owner = FormRules.formOf(field);
         if (owner != null) out.add(owner);
     }
 
     /** ラジオボタンの組 {@code group} のうち、選択で検証の状態の替わる（{@code required} の）ほかのボタン。 */
-    private static void group(List<HtmlElement> group, HtmlNode self, Set<HtmlNode> out) {
-        for (HtmlElement r : group) {
+    private static void group(List<HtmlNode> group, HtmlNode self, Set<HtmlNode> out) {
+        for (HtmlNode r : group) {
             if (r == self || !r.hasAttribute("required")) continue;
             out.add(r);
             validityOf(r, out);

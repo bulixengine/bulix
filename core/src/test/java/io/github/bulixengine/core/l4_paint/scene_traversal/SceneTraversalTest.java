@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l4_paint.scene_traversal;
 import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.SceneSource;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l5_host.live_view.TestItem;
 import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;

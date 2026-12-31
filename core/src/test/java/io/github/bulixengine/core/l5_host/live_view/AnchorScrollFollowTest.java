@@ -106,11 +106,11 @@ class AnchorScrollFollowTest {
             long now = 1000;
             sv.frame(now, be, true);
             HtmlNode t = sv.ui().findNode("t");
-            ((io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement) t).setAttribute("style", "display:none");
+            ((io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement) t).setAttribute("style", "display:none");
             sv.frame(now += 16, be, true);
             scroll(sv, 100f);
             sv.frame(now += 16, be, true);
-            ((io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement) t).removeAttribute("style");
+            ((io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement) t).removeAttribute("style");
             sv.frame(now += 16, be, true);
             assertEquals(180, y(sv, "t"), 0.01f, "アンカー 150..180 の下が収まるので基本の候補");
         }

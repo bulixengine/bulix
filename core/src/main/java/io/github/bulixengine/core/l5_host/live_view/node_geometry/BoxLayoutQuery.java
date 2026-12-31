@@ -9,7 +9,7 @@ import io.github.bulixengine.web.ScrollIntoViewOptions;
 import io.github.bulixengine.core.l2_document.css.stylesheet.AtRuleProcessor;
 import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
-import io.github.bulixengine.core.l2_document.dom.node_tree.LayoutQuery;
+import io.github.bulixengine.core.l2_document.dom.document_context.LayoutQuery;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.ClipScope;
 import io.github.bulixengine.core.l4_paint.scene_building.display_scene.DisplayScene;
@@ -62,7 +62,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
     private boolean smoothFor(Frame f, HtmlNode node) {
         if (smooth == null) return false;
         // ビューポートはルート要素の scroll-behavior（CSSOM View §13。BX-356）
-        SceneLocation box = locatedOf(f, node instanceof io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument d
+        SceneLocation box = locatedOf(f, node instanceof io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument d
                 && d.getDocumentElement() instanceof HtmlNode root ? root : node);
         return box != null && box.style() != null && box.style().visual.scrollBehavior == io.github.bulixengine.core.l2_document.css.keyword_types.PropertyKeywords.ScrollBehavior.SMOOTH;
     }

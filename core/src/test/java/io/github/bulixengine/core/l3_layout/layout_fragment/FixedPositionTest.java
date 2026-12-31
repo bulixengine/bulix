@@ -45,7 +45,7 @@ class FixedPositionTest {
                     + "<div id=fx style='position:fixed;left:7px;top:8px;width:5px;height:5px'></div></div></body></html>", 320, 240);
             LayoutFragment before = v.frame();
             assertEquals(5f, SpikeView.find(before, "ab")[0], 0.01f, prop + " 付ける前は初期包含ブロック");
-            ((io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement) v.byId("t")).setAttribute("style", "width:200px;height:50px;margin:20px;" + prop);
+            ((io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement) v.byId("t")).setAttribute("style", "width:200px;height:50px;margin:20px;" + prop);
             LayoutFragment after = v.frame();
             assertEquals(20f + 5f, SpikeView.find(after, "ab")[0], 0.01f, prop + " absolute はこの箱が包含ブロック");
             assertEquals(20f + 6f, SpikeView.find(after, "ab")[1], 0.01f, prop);

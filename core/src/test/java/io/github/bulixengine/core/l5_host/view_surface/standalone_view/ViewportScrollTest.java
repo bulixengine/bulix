@@ -190,7 +190,7 @@ class ViewportScrollTest {
         String html = "<style>html,body{margin:0}</style><div id=box style='height:100px;overflow:auto'>"
                 + "<button id=btn>b</button><div style='height:600px'></div></div>" + BANDS;
         try (Page p = new Page(html)) {
-            ((io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement) p.el("btn")).focus();
+            ((io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement) p.el("btn")).focus();
             p.view.keyDown(KeyCodes.PAGE_DOWN, 0);
             p.settle();
             assertTrue(p.el("box").getScrollTop() > 0f, "内側の箱が動く");

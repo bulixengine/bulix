@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.css.animation;
 
 import io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;

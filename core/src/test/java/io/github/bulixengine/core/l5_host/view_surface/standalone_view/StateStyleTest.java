@@ -16,8 +16,8 @@ import io.github.bulixengine.core.l2_document.css.selector_matching.CascadeOrigi
 import io.github.bulixengine.core.l2_document.css.selector_matching.Specificity;
 import io.github.bulixengine.core.l2_document.css.property_values.transform_and_filter.Easings;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l4_paint.box_painting.animated_values.AnimatedValues;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;

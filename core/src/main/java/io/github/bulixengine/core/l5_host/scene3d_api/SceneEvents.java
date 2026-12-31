@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l5_host.scene3d_api.scene_nodes.NodeHandles;
 import io.github.bulixengine.core.l5_host.scene3d_api.scene_nodes.NodeImpl;
 import io.github.bulixengine.core.l5_host.live_view.node_geometry.Scene3DWorlds;
 import io.github.bulixengine.core.l5_host.live_view.node_geometry.SceneViewport;
-import io.github.bulixengine.core.l2_document.dom.node_tree.DomWindow;
+import io.github.bulixengine.core.l2_document.dom.document_object.DomWindow;
 import io.github.bulixengine.core.l1_base.primitives.Lease;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Raycaster3D;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DArena;

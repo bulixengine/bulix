@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l5_host.live_view.pointer_state;
 
 import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l4_paint.scene_building.scroll_and_motion.PropertyTrees;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHitTest;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneLayer;

@@ -7,7 +7,7 @@ import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.
 import io.github.bulixengine.core.l5_host.user_input.text_editing.undo_history.EditStep.Placed;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.undo_history.EditStep.Replaced;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.undo_history.EditStep.Spot;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlText;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.EditSpaces;

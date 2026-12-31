@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom.node_tree;
 
+import io.github.bulixengine.web.DOMException;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import java.util.List;
 
@@ -24,12 +25,12 @@ final class NodeText {
     static void setTextContent(HtmlNode n, String textContent) {
         if (n.nodeType == NodeType.ROOT) return;
         if (n.nodeType == NodeType.TEXT || n.nodeType == NodeType.COMMENT) {
-            CharacterDataOps.replaceData(n, 0, n.text.length(), textContent);
+            replaceData(n, 0, n.text.length(), textContent);
             return;
         }
         // 要素やフラグメントの場合: 既存の子を全削除し、非空なら Text ノードを1つ追加
         // template の textContent は（getter は空でも）中身を書き換える
-        HtmlNode container = n instanceof HtmlElement el && el.isTemplateElement() ? el.getContent() : n;
+        HtmlNode container = n.contentContainer();
         List<HtmlNode> next = List.of();
         if (textContent != null && !textContent.isEmpty()) {
             HtmlText txtNode = new HtmlText(textContent);
@@ -58,5 +59,34 @@ final class NodeText {
             return;
         }
         n.setTextContent(textContent);
+    }
+
+    // ---- CharacterData（DOM §4.10） ----
+
+    /** {@code offset} から {@code count} 単位を {@code data} に置き換える。 */
+    static void replaceData(HtmlNode node, int offset, int count, String data) {
+        String old = node.text;
+        if (offset < 0 || offset > old.length()) {
+            throw new DOMException("offset " + offset + " is greater than the length " + old.length() + ".", "IndexSizeError");
+        }
+        String insert = data == null ? "" : data;
+        int end = (int) Math.min(old.length(), (long) offset + Math.max(0, count));
+        node.text = offset == 0 && end == old.length() ? insert : old.substring(0, offset) + insert + old.substring(end);
+        NodeDocument document = node.ownerDocument;
+        if (document != null) {
+            document.positions().replaced(node, old, offset, end, insert);
+            NodeDocument.Mutations mutations = document.mutations();
+            if (mutations != null) mutations.characterData(node, old);
+        }
+        DocumentLink.nodeChanged(node, null);
+    }
+
+    static String substringData(HtmlNode node, int offset, int count) {
+        String text = node.text;
+        if (offset < 0 || offset > text.length()) {
+            throw new DOMException("offset " + offset + " is greater than the length " + text.length() + ".", "IndexSizeError");
+        }
+        int end = (int) Math.min(text.length(), (long) offset + Math.max(0, count));
+        return text.substring(offset, end);
     }
 }

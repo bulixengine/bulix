@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text;
 
 import io.github.bulixengine.core.l2_document.dom.dom_types.MaskedText;
-import io.github.bulixengine.core.l2_document.dom.node_tree.TextControlSelection;
+import io.github.bulixengine.core.l2_document.dom.form_controls.TextControlSelection;
 import io.github.bulixengine.platform.window.KeyCodes;
 
 /**

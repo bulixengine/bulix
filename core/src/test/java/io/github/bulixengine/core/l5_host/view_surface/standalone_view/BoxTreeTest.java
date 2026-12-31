@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
@@ -210,11 +211,11 @@ public class BoxTreeTest {
         String html = "<style>body{margin:0}</style><ul id=u><li id=a>a</li><li id=b>b</li></ul>";
         for (String to : new String[]{"list-style-image:url(" + svg + ")", "list-style-image:url(" + big + ")"}) {
             IncrementalVsFullTest.assertIncrementalMatchesFull(html, v -> { },
-                    v -> v.root().ownerDocumentField().getElementById("u").setAttribute("style", to));
+                    v -> ((HtmlDocument) v.root().nodeDocument()).getElementById("u").setAttribute("style", to));
         }
         IncrementalVsFullTest.assertIncrementalMatchesFull(html,
-                v -> v.root().ownerDocumentField().getElementById("u").setAttribute("style", "list-style-image:url(" + svg + ")"),
-                v -> v.root().ownerDocumentField().getElementById("u").setAttribute("style", "list-style-image:none"));
+                v -> ((HtmlDocument) v.root().nodeDocument()).getElementById("u").setAttribute("style", "list-style-image:url(" + svg + ")"),
+                v -> ((HtmlDocument) v.root().nodeDocument()).getElementById("u").setAttribute("style", "list-style-image:none"));
     }
 
     @Test

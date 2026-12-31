@@ -8,12 +8,12 @@ import io.github.bulixengine.core.l2_document.css.selector_matching.Selector.Sel
 import io.github.bulixengine.core.l2_document.css.element_state.ElementState;
 import io.github.bulixengine.core.l2_document.css.element_state.SiblingHasScan;
 import io.github.bulixengine.core.l2_document.css.element_state.StateLookup;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node_tree.FormRules;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.form_controls.FormRules;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ConstraintValidator;
+import io.github.bulixengine.core.l2_document.dom.form_controls.ConstraintValidator;
 import io.github.bulixengine.core.l2_document.dom.node_tree.SelectorIndex;
 
 import java.util.List;
@@ -445,9 +445,9 @@ public final class SelectorMatcher {
             case "input" -> node instanceof io.github.bulixengine.web.HTMLInputElement input && FormRules.isTypedInto(input);
             default -> false;
         };
-        if (editableControl) return io.github.bulixengine.core.l2_document.dom.node_tree.TextControls.isMutable(node);
+        if (editableControl) return io.github.bulixengine.core.l2_document.dom.form_controls.TextControls.isMutable(node);
         // contenteditable は編集ホストとその子孫（false の島は除く。BX-361E）
-        return io.github.bulixengine.core.l2_document.dom.node_tree.EditableDom.isContentEditable(node);
+        return io.github.bulixengine.core.l2_document.dom.ranges_and_selection.EditableDom.isContentEditable(node);
     }
 
     /**
@@ -462,8 +462,8 @@ public final class SelectorMatcher {
         return el.getValidity().isValid();
     }
 
-    private static boolean allValid(List<HtmlElement> controls) {
-        for (HtmlElement c : controls) if (ConstraintValidator.willValidate(c) && !c.getValidity().isValid()) return false;
+    private static boolean allValid(List<HtmlNode> controls) {
+        for (HtmlNode c : controls) if (ConstraintValidator.willValidate(c) && !ConstraintValidator.validity(c).isValid()) return false;
         return true;
     }
 

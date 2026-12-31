@@ -12,11 +12,11 @@ import io.github.bulixengine.core.l2_document.css.computed_style.WritingModes;
 import io.github.bulixengine.core.l2_document.css.keyword_types.Visibility;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ControlKind;
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreUIEvent;
-import io.github.bulixengine.core.l2_document.dom.node_tree.FormRules;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.form_controls.FormRules;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.NumberRange;
-import io.github.bulixengine.core.l2_document.dom.node_tree.TextControls;
+import io.github.bulixengine.core.l2_document.dom.form_controls.NumberRange;
+import io.github.bulixengine.core.l2_document.dom.form_controls.TextControls;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHit;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneLocation;
 import io.github.bulixengine.platform.window.KeyCodes;
@@ -162,10 +162,10 @@ public final class ControlInput {
         if (key != KeyCodes.UP && key != KeyCodes.DOWN && key != KeyCodes.LEFT && key != KeyCodes.RIGHT) return false;
         if ((mods & ~KeyCodes.MOD_SHIFT) != 0) return true;
         boolean forward = key == KeyCodes.DOWN || key == (isRtl(styleOf(radio)) ? KeyCodes.LEFT : KeyCodes.RIGHT);
-        List<HtmlElement> group = FormRules.radioNeighbours(radio);
+        List<HtmlNode> group = FormRules.radioNeighbours(radio);
         int at = group.indexOf(radio), n = group.size();
         for (int i = 1; i < n; i++) {
-            HtmlElement next = group.get(Math.floorMod(at + (forward ? i : -i), n));
+            HtmlNode next = group.get(Math.floorMod(at + (forward ? i : -i), n));
             if (!UiFocus.isMouseFocusable(next) || !isShown(next)) continue;
             focus.focus(next, true);
             click.accept(next);

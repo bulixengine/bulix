@@ -52,7 +52,7 @@ class PipelineProfilingTest {
         profiler.enable(true);
         try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(160, 120, 1f)) {
             view.frame(1000, cpu, true);
-            view.root().getElementById("a").getClassList().add("hot");
+            view.root().getElementById("a").addClass("hot");
             view.frame(1016, cpu, false);
         }
         Set<PipelineStage> seen = profiler.snapshot().stream().map(StageProfiler.StageStats::stage).collect(Collectors.toSet());
@@ -75,7 +75,7 @@ class PipelineProfilingTest {
              SoftwareRenderBackend cb = new SoftwareRenderBackend(160, 120, 1f)) {
             a.frame(1000, ca, true);
             b.frame(1000, cb, true);
-            b.root().getElementById("a").getClassList().add("hot");
+            b.root().getElementById("a").addClass("hot");
             b.frame(1016, cb, false);
         }
         assertFalse(a.ui().profiler().snapshot().isEmpty(), "測ったビューには段がある");

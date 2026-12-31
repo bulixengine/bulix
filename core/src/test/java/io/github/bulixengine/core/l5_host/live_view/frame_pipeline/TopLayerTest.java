@@ -5,11 +5,11 @@ import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l5_host.view_surface.TestItems;
 import io.github.bulixengine.core.l2_document.box_tree.box_types.Display;
 
-import io.github.bulixengine.core.l2_document.dom.node_tree.DefaultActionContext;
+import io.github.bulixengine.core.l2_document.dom.focus_and_activation.DefaultActionContext;
 import io.github.bulixengine.core.l2_document.dom.node_tree.EventScope;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.StandardDefaultActions;
+import io.github.bulixengine.core.l2_document.dom.focus_and_activation.StandardDefaultActions;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
@@ -34,7 +34,7 @@ public class TopLayerTest {
 
         TestBoxes.Box layout() {
             return TestBoxes.root(FrameRender.document(doc, W, H, Map.of(), new ScrollState(), FontResolver.FALLBACK,
-                    (io.github.bulixengine.core.l2_document.dom.InteractionState) ((io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument) doc.root).interactionState()).scene());
+                    (io.github.bulixengine.core.l2_document.dom.InteractionState) ((io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument) doc.root).interactionState()).scene());
         }
 
         HtmlElement el(String id) {
@@ -91,7 +91,7 @@ public class TopLayerTest {
                 + "<div id=s style='position:absolute;left:0;top:0;width:50px;height:50px;z-index:5;background:#00f'></div>");
         c.el("p").showPopover();
         TestBoxes.Box root = c.layout();
-        var items = TestItems.of(io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender.document(c.doc, W, H, java.util.Map.of(), new io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState(), io.github.bulixengine.core.l1_base.text.text_types.FontResolver.FALLBACK, (io.github.bulixengine.core.l2_document.dom.InteractionState) ((io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument) c.doc.root).interactionState()));
+        var items = TestItems.of(io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender.document(c.doc, W, H, java.util.Map.of(), new io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState(), io.github.bulixengine.core.l1_base.text.text_types.FontResolver.FALLBACK, (io.github.bulixengine.core.l2_document.dom.InteractionState) ((io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument) c.doc.root).interactionState()));
         int ip = -1, is = -1;
         for (int i = 0; i < items.size(); i++) {
             String id = items.get(i).id();
@@ -104,7 +104,7 @@ public class TopLayerTest {
 
     private java.util.List<io.github.bulixengine.core.l5_host.live_view.TestItem> render(Ctx c) {
         TestBoxes.Box root = c.layout();
-        return TestItems.of(io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender.document(c.doc, W, H, java.util.Map.of(), new ScrollState(), io.github.bulixengine.core.l1_base.text.text_types.FontResolver.FALLBACK, (io.github.bulixengine.core.l2_document.dom.InteractionState) ((io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument) c.doc.root).interactionState()));
+        return TestItems.of(io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender.document(c.doc, W, H, java.util.Map.of(), new ScrollState(), io.github.bulixengine.core.l1_base.text.text_types.FontResolver.FALLBACK, (io.github.bulixengine.core.l2_document.dom.InteractionState) ((io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument) c.doc.root).interactionState()));
     }
 
     private static io.github.bulixengine.core.l5_host.live_view.TestItem item(

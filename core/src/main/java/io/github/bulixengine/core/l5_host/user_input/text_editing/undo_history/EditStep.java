@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l5_host.user_input.text_editing.undo_history;
 
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlText;
-import io.github.bulixengine.core.l2_document.dom.node_tree.TextControls;
+import io.github.bulixengine.core.l2_document.dom.form_controls.TextControls;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;

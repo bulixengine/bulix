@@ -31,7 +31,7 @@ import io.github.bulixengine.core.l2_document.css.computed_style.Style;
 import io.github.bulixengine.core.l2_document.css.computed_style.WritingModes;
 import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.dom.dom_types.ChangeKind;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ChangeLedger;
+import io.github.bulixengine.core.l2_document.dom.document_context.ChangeLedger;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import io.github.bulixengine.core.l2_document.svg.SvgReference;
@@ -586,7 +586,7 @@ public final class BoxTreeCompiler {
 
     /** 要素 {@code n} の Top Layer の表示順の番号（文書の対話状態が振る。文書に無い・入っていなければ 0）。 */
     private static int topLayerOrder(HtmlNode n) {
-        return n.getOwnerDocument() instanceof io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument doc && doc.interactionState() != null
+        return n.getOwnerDocument() instanceof io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument doc && doc.interactionState() != null
                 ? doc.interactionState().topLayerOrder(n) : 0;
     }
 

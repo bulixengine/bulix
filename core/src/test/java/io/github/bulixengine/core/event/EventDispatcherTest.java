@@ -3,11 +3,11 @@ package io.github.bulixengine.core.event;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.web.Event;
 import io.github.bulixengine.web.MouseEvent;
-import io.github.bulixengine.core.l2_document.dom.node_tree.DefaultActionContext;
-import io.github.bulixengine.core.l2_document.dom.node_tree.DocumentOwner;
+import io.github.bulixengine.core.l2_document.dom.focus_and_activation.DefaultActionContext;
+import io.github.bulixengine.core.l2_document.dom.document_context.DocumentOwner;
 import io.github.bulixengine.core.l2_document.dom.node_tree.EventScope;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node_tree.StandardDefaultActions;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.focus_and_activation.StandardDefaultActions;
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
@@ -174,7 +174,7 @@ public class EventDispatcherTest {
     @Test
     void captureListenersOfTheTargetRunBeforeTheOthers() {
         for (boolean stop : new boolean[] {false, true}) {
-            io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement target = io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement.create("div");
+            io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement target = io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement.create("div");
             java.util.List<String> log = new java.util.ArrayList<>();
             target.addEventListener("ping", e -> log.add("bubble"));
             target.addEventListener("ping", e -> {

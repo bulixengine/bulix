@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.live_view;
 
 import io.github.bulixengine.core.l2_document.dom.dom_types.ChangeKind;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ChangeLedger;
+import io.github.bulixengine.core.l2_document.dom.document_context.ChangeLedger;
 
 /**
  * 1 つのビューの次のフレームの予約（BX-247A で {@code UiView} から分けた部品）: 無効化の段階・位置の決め直し・まだ反映していないリサイズと、

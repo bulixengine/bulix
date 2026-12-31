@@ -88,7 +88,7 @@ class WptReftestRatchetTest {
     private static Drawn draw(String html, FontResolver fonts, io.github.bulixengine.core.l4_paint.image_resources.ImageProvider images, int base) {
         io.github.bulixengine.core.l5_host.document_loading.Document doc = DocumentLoader.parseDocument(html, "", W, H);
         io.github.bulixengine.core.l2_document.dom.InteractionState state = new io.github.bulixengine.core.l2_document.dom.InteractionState();
-        if (doc.root instanceof io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument hd) hd.setInteractionState(state);
+        if (doc.root instanceof io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument hd) hd.setInteractionState(state);
         SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f).fonts(fonts).clearColor(base); // 字の形も同じ書体から引く
         if (images != null) b.images(images);
         // 画像は描く前に読み終えている（ブラウザは load の後に撮る）: <img> と背景の層の固有の大きさを木の画像から引く（M9-3B）

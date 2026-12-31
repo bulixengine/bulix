@@ -8,7 +8,7 @@ import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxRole;
 import io.github.bulixengine.core.l2_document.box_tree.BoxTreeCompiler;
 import io.github.bulixengine.core.l2_document.box_tree.box_inputs.StyleSource;
 import io.github.bulixengine.core.l2_document.css.element_state.ContainerType;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ChangeLedger;
+import io.github.bulixengine.core.l2_document.dom.document_context.ChangeLedger;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 
 import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;

@@ -2,6 +2,8 @@ package io.github.bulixengine.core.l2_document.dom.node_tree;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.core.l2_document.css.selector_matching.SelectorEngine;
 import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
@@ -24,9 +26,9 @@ class ChildListIndexTest {
 
     private static void assertExact(HtmlNode parent, List<HtmlNode> removed) {
         int elements = 0;
-        for (HtmlNode c : parent.children) if (c.countsAsSiblingElement()) elements++;
-        for (int i = 0, e = 0; i < parent.children.size(); i++) {
-            HtmlNode c = parent.children.get(i);
+        for (HtmlNode c : parent.children()) if (c.countsAsSiblingElement()) elements++;
+        for (int i = 0, e = 0; i < parent.children().size(); i++) {
+            HtmlNode c = parent.children().get(i);
             assertEquals(i, c.siblingIndex, "子 " + i + " の位置");
             // 数える要素の中の位置（BX-265。:nth-child・:nth-last-child が O(1) で読む）。数えない節（文字・template）は -1
             boolean counted = c.countsAsSiblingElement();
@@ -35,7 +37,7 @@ class ChildListIndexTest {
             if (counted) e++;
         }
         for (HtmlNode r : removed) {
-            if (!parent.children.contains(r)) assertEquals(-1, r.siblingIndex, "外れた子の位置は -1");
+            if (!parent.children().contains(r)) assertEquals(-1, r.siblingIndex, "外れた子の位置は -1");
         }
     }
 
@@ -46,7 +48,7 @@ class ChildListIndexTest {
         for (int i = 0; i < 5; i++) p.appendChild(HtmlElement.create("i"));
         assertExact(p, gone);
 
-        p.insertBefore(HtmlElement.create("b"), p.children.get(0));                 // 先頭へ挿入
+        p.insertBefore(HtmlElement.create("b"), p.children().get(0));                 // 先頭へ挿入
         assertExact(p, gone);
         NodeBuild.insertChild(p, 3, el("u"));                                           // 途中へ構築の口で
         assertExact(p, gone);
@@ -56,26 +58,26 @@ class ChildListIndexTest {
         assertExact(p, gone);
         NodeBuild.appendChild(p, el("q"));                                              // 末尾へ
         assertExact(p, gone);
-        gone.add(p.children.get(4));
-        p.removeChild(p.children.get(4));                                         // 途中を外す
+        gone.add(p.children().get(4));
+        p.removeChild(p.children().get(4));                                         // 途中を外す
         assertExact(p, gone);
-        gone.add(p.children.get(0));
-        NodeBuild.removeChild(p, p.children.get(0));                                    // 節で外す
+        gone.add(p.children().get(0));
+        NodeBuild.removeChild(p, p.children().get(0));                                    // 節で外す
         assertExact(p, gone);
         gone.add(NodeBuild.removeChild(p, 2));                                          // 位置で外して置き換える
         NodeBuild.insertChild(p, 2, el("em"));
         assertExact(p, gone);
-        for (HtmlNode n : List.copyOf(p.children)) if (n.tag.equals("s")) NodeBuild.removeChild(p, n); // 条件で外す
+        for (HtmlNode n : List.copyOf(p.children())) if (n.tag.equals("s")) NodeBuild.removeChild(p, n); // 条件で外す
         assertExact(p, gone);
-        HtmlNode moved = p.children.get(0);
+        HtmlNode moved = p.children().get(0);
         p.appendChild(moved);                                                     // 同じ親の中で末尾へ移す
         assertExact(p, gone);
-        HtmlNode last = p.children.get(p.children.size() - 1);
+        HtmlNode last = p.children().get(p.children().size() - 1);
         NodeBuild.unlink(last);                                                       // 親の並びから外し、親を消す
         gone.add(last);
         assertNull(last.parent);
         assertExact(p, gone);
-        gone.addAll(p.children);
+        gone.addAll(p.children());
         NodeBuild.clearChildren(p);
         assertExact(p, gone);
         NodeBuild.appendChild(p, el("i"));                                              // 空にした後に足す（要素の数も 0 から）
@@ -92,14 +94,14 @@ class ChildListIndexTest {
         Random random = new Random(3);
         for (int step = 0; step < 2000; step++) {
             gone.clear(); // この手で外れた子だけを確かめる
-            int n = p.children.size();
+            int n = p.children().size();
             switch (random.nextInt(7)) {
-                case 0 -> p.insertBefore(HtmlElement.create("li"), n == 0 ? null : p.children.get(random.nextInt(n)));
+                case 0 -> p.insertBefore(HtmlElement.create("li"), n == 0 ? null : p.children().get(random.nextInt(n)));
                 case 6 -> p.insertBefore(random.nextBoolean() ? new HtmlText("t") : HtmlElement.create("template"),
-                        n == 0 ? null : p.children.get(random.nextInt(n))); // 数えない節（要素の位置を進めない）
+                        n == 0 ? null : p.children().get(random.nextInt(n))); // 数えない節（要素の位置を進めない）
                 case 1 -> p.appendChild(HtmlElement.create("li"));
-                case 2 -> { if (n > 0) { HtmlNode r = p.children.get(random.nextInt(n)); gone.add(r); p.removeChild(r); } }
-                case 3 -> { if (n > 1) p.insertBefore(p.children.get(random.nextInt(n)), p.children.get(random.nextInt(n))); }
+                case 2 -> { if (n > 0) { HtmlNode r = p.children().get(random.nextInt(n)); gone.add(r); p.removeChild(r); } }
+                case 3 -> { if (n > 1) p.insertBefore(p.children().get(random.nextInt(n)), p.children().get(random.nextInt(n))); }
                 case 4 -> NodeBuild.insertChild(p, random.nextInt(n + 1), el("li"));
                 default -> {
                     if (n > 0) {
@@ -123,23 +125,23 @@ class ChildListIndexTest {
         Random random = new Random(11);
         for (int round = 0; round < 600; round++) {
             for (int k = 0, moves = 1 + random.nextInt(6); k < moves; k++) {
-                int n = p.children.size();
+                int n = p.children().size();
                 switch (random.nextInt(6)) {
-                    case 0 -> p.insertBefore(HtmlElement.create("li"), n == 0 ? null : p.children.get(random.nextInt(n)));
+                    case 0 -> p.insertBefore(HtmlElement.create("li"), n == 0 ? null : p.children().get(random.nextInt(n)));
                     case 1 -> NodeBuild.appendChild(p, random.nextInt(4) == 0 ? new HtmlText("t") : el("li"));
-                    case 2, 3 -> { if (n > 0) p.removeChild(p.children.get(random.nextBoolean() ? n - 1 : random.nextInt(n))); }
+                    case 2, 3 -> { if (n > 0) p.removeChild(p.children().get(random.nextBoolean() ? n - 1 : random.nextInt(n))); }
                     case 4 -> NodeBuild.insertChild(p, random.nextInt(n + 1), random.nextBoolean() ? el("template") : el("li"));
-                    default -> { if (n > 1) p.insertBefore(p.children.get(random.nextInt(n)), p.children.get(random.nextInt(n))); }
+                    default -> { if (n > 1) p.insertBefore(p.children().get(random.nextInt(n)), p.children().get(random.nextInt(n))); }
                 }
             }
-            int n = p.children.size();
+            int n = p.children().size();
             if (n == 0) continue;
-            HtmlNode first = p.children.get(random.nextInt(n)); // 最初に読む子と向き（数え直しが途中で止まる場合を含める）
+            HtmlNode first = p.children().get(random.nextInt(n)); // 最初に読む子と向き（数え直しが途中で止まる場合を含める）
             boolean fromEnd = random.nextBoolean();
             int want = -1;
             if (first.countsAsSiblingElement()) {
                 int before = 0, all = 0;
-                for (HtmlNode c : p.children) {
+                for (HtmlNode c : p.children()) {
                     if (c == first) before = all;
                     if (c.countsAsSiblingElement()) all++;
                 }
@@ -165,16 +167,16 @@ class ChildListIndexTest {
         assertTrue(z.indexInParent() >= 0, "移った節は仮想の節にならない");
         assertTrue(z.hasNodeId(), "番号を持ったまま");
         assertEquals(0, z.siblingIndex);
-        assertEquals(1, z.parent.children.get(1).siblingIndex);
+        assertEquals(1, z.parent.children().get(1).siblingIndex);
         assertEquals(List.of(z.parent.parent), SelectorEngine.querySelectorAll(doc, SelectorEngine.parse("p:has(.k)"), null), "祖先の子孫 Bloom に入る");
 
         // 構築の口で同じ順（新しい親へまとめて足してから古い並びを空にする）
         HtmlDocument d2 = (HtmlDocument) HtmlParser.parseDocument("<div id=\"a\"><i id=\"x\"></i><i id=\"y\"></i></div><div id=\"b\"><u></u></div>");
         HtmlNode a = d2.getElementById("a"), b = d2.getElementById("b");
-        List<HtmlNode> moving = new ArrayList<>(a.children);
+        List<HtmlNode> moving = new ArrayList<>(a.children());
         NodeBuild.appendChildren(b, moving);
         NodeBuild.clearChildren(a);
-        assertTrue(a.children.isEmpty());
+        assertTrue(a.children().isEmpty());
         assertExact(b, List.of());
         for (HtmlNode c : moving) {
             assertSame(c, d2.getElementById(c.getId()), "移った節も id で引ける");
@@ -192,14 +194,14 @@ class ChildListIndexTest {
         Random r = new Random(7);
         List<HtmlNode> gone = new ArrayList<>();
         for (int round = 0; round < 200; round++) {
-            List<HtmlNode> before = new ArrayList<>(p.children), next = new ArrayList<>();
+            List<HtmlNode> before = new ArrayList<>(p.children()), next = new ArrayList<>();
             for (HtmlNode c : before) if (r.nextInt(3) > 0) next.add(c);
             for (int i = r.nextInt(4); i > 0; i--) next.add(el(r.nextBoolean() ? "i" : "template"));
             java.util.Collections.shuffle(next, r);
             java.util.Map<HtmlNode, Integer> numbers = new java.util.IdentityHashMap<>();
             for (HtmlNode c : before) numbers.put(c, c.nodeId());
             p.arrangeChildren(next);
-            assertEquals(next, new ArrayList<>(p.children));
+            assertEquals(next, new ArrayList<>(p.children()));
             for (HtmlNode c : before) if (!next.contains(c)) gone.add(c);
             assertExact(p, gone);
             for (HtmlNode c : next) {
@@ -217,19 +219,19 @@ class ChildListIndexTest {
         HtmlElement p = HtmlElement.create("div");
         Random random = new Random(7);
         for (int step = 0; step < 800; step++) {
-            int n = p.children.size();
+            int n = p.children().size();
             switch (random.nextInt(5)) {
-                case 0 -> p.insertBefore(HtmlElement.create("i"), n == 0 ? null : p.children.get(random.nextInt(n)));
-                case 1 -> p.insertBefore(new HtmlText("t"), n == 0 ? null : p.children.get(random.nextInt(n)));
-                case 2 -> { if (n > 0) p.removeChild(p.children.get(random.nextInt(n))); }
-                case 3 -> { if (n > 1) p.insertBefore(p.children.get(random.nextInt(n)), p.children.get(random.nextInt(n))); }
+                case 0 -> p.insertBefore(HtmlElement.create("i"), n == 0 ? null : p.children().get(random.nextInt(n)));
+                case 1 -> p.insertBefore(new HtmlText("t"), n == 0 ? null : p.children().get(random.nextInt(n)));
+                case 2 -> { if (n > 0) p.removeChild(p.children().get(random.nextInt(n))); }
+                case 3 -> { if (n > 1) p.insertBefore(p.children().get(random.nextInt(n)), p.children().get(random.nextInt(n))); }
                 default -> NodeBuild.insertChild(p, random.nextInt(n + 1), el("b"));
             }
-            for (int i = 0; i < p.children.size(); i++) {
-                if (!(p.children.get(i) instanceof HtmlElement e)) continue;
+            for (int i = 0; i < p.children().size(); i++) {
+                if (!(p.children().get(i) instanceof HtmlElement e)) continue;
                 Element prev = null, next = null;
-                for (int k = i - 1; k >= 0 && prev == null; k--) if (p.children.get(k) instanceof HtmlElement el) prev = el;
-                for (int k = i + 1; k < p.children.size() && next == null; k++) if (p.children.get(k) instanceof HtmlElement el) next = el;
+                for (int k = i - 1; k >= 0 && prev == null; k--) if (p.children().get(k) instanceof HtmlElement el) prev = el;
+                for (int k = i + 1; k < p.children().size() && next == null; k++) if (p.children().get(k) instanceof HtmlElement el) next = el;
                 assertSame(prev, e.getPreviousElementSibling(), "step " + step + " / " + i);
                 assertSame(next, e.getNextElementSibling(), "step " + step + " / " + i);
             }

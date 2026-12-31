@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l3_layout;
 import io.github.bulixengine.core.l4_paint.paint_item.item_content.ItemContent;
 import io.github.bulixengine.core.l4_paint.paint_item.item_content.WorldContent;
 import io.github.bulixengine.core.l5_host.view_surface.TestItems;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ElementRegistry;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRegistry;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedContent;
 import static org.junit.jupiter.api.Assertions.*;
 

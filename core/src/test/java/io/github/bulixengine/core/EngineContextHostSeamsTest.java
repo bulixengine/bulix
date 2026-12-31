@@ -2,7 +2,7 @@ package io.github.bulixengine.core;
 
 import io.github.bulixengine.core.l5_host.engine_context.HostServices;
 import io.github.bulixengine.core.l5_host.engine_context.EngineContext;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ElementRegistry;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRegistry;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
@@ -126,8 +126,8 @@ class EngineContextHostSeamsTest {
     @Test
     void tagMacrosDoNotCrossContextsAcrossThreads() throws Exception {
         EngineContext a = new EngineContext(), b = new EngineContext();
-        a.updateHost(h -> h.document(d -> d.withTagMacro("x-t", src -> List.of(io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement.create("i")))));
-        b.updateHost(h -> h.document(d -> d.withTagMacro("x-t", src -> List.of(io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement.create("b")))));
+        a.updateHost(h -> h.document(d -> d.withTagMacro("x-t", src -> List.of(io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement.create("i")))));
+        b.updateHost(h -> h.document(d -> d.withTagMacro("x-t", src -> List.of(io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement.create("b")))));
         AtomicReference<String> fail = new AtomicReference<>();
         Thread[] ts = new Thread[2];
         for (int t = 0; t < 2; t++) {
@@ -136,7 +136,7 @@ class EngineContextHostSeamsTest {
             ts[t] = new Thread(() -> EngineContext.runWith(mine, () -> {
                 for (int i = 0; i < 3000 && fail.get() == null; i++) {
                     var root = HtmlParser.parse("<div><x-t></x-t></div>");
-                    io.github.bulixengine.core.l2_document.dom.node_tree.CustomTagExpander.expand(root, EngineContext.current().host().document().vocabulary().tagMacros());
+                    io.github.bulixengine.core.l2_document.dom.document_object.CustomTagExpander.expand(root, EngineContext.current().host().document().vocabulary().tagMacros());
                     boolean ok = root.children().get(0).children().size() == 1 && tag.equals(root.children().get(0).children().get(0).tag);
                     if (!ok) fail.compareAndSet(null, "混ざった: 反復 " + i);
                 }
@@ -146,7 +146,7 @@ class EngineContextHostSeamsTest {
         for (Thread t : ts) t.join();
         assertNull(fail.get());
         var root = HtmlParser.parse("<div><x-t></x-t></div>");
-        io.github.bulixengine.core.l2_document.dom.node_tree.CustomTagExpander.expand(root, EngineContext.current().host().document().vocabulary().tagMacros());
+        io.github.bulixengine.core.l2_document.dom.document_object.CustomTagExpander.expand(root, EngineContext.current().host().document().vocabulary().tagMacros());
         assertEquals("x-t", root.children().get(0).children().get(0).tag, "global には効かない");
     }
 
@@ -154,13 +154,13 @@ class EngineContextHostSeamsTest {
     @Test
     void seamsStayStateless() throws Exception {
         Path main = Path.of("core/src/main/java/io/github/bulixengine/core");
-        for (String f : new String[] {"l1_base/text/font/FontFaceRules.java", "l2_document/dom/html_parser/HtmlParser.java", "l2_document/css/computed_style/GlyphUnits.java", "l2_document/dom/node_tree/ElementRegistry.java"}) {
+        for (String f : new String[] {"l1_base/text/font/FontFaceRules.java", "l2_document/dom/html_parser/HtmlParser.java", "l2_document/css/computed_style/GlyphUnits.java", "l2_document/dom/element_definitions/ElementRegistry.java"}) {
             String src = Files.readString(main.resolve(f));
             assertFalse(src.contains("public static void set"), f + " に static setter が戻った");
             assertEquals(1, src.split("static volatile java\\.util\\.function\\.Supplier<", -1).length - 1, f + ": 文脈の引き口は 1 つだけ");
         }
 
-        for (String f : new String[] {"l2_document/dom/node_tree/CustomTagExpander.java"}) {
+        for (String f : new String[] {"l2_document/dom/document_object/CustomTagExpander.java"}) {
             String src = Files.readString(main.resolve(f));
             assertFalse(src.contains("static synchronized void register"), f + " に static の登録口が戻った（DocumentServices の with… を使う）");
             assertFalse(src.contains("static synchronized void resetToDefaults"), f + " に static の後始末が戻った");

@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l5_host.view_surface.view_ports;
 
 import io.github.bulixengine.core.l5_host.engine_context.EngineContext;
 import io.github.bulixengine.core.l5_host.engine_context.HostServices;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HostVocabulary;
+import io.github.bulixengine.core.l2_document.dom.document_object.HostVocabulary;
 import io.github.bulixengine.core.l2_document.dom.dom_types.UserErrors;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l4_paint.resource_budget.ResourcePool;

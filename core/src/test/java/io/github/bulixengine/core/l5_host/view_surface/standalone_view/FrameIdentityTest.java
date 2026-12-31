@@ -164,7 +164,7 @@ class FrameIdentityTest {
 
     /** 動的に作った色 {@code color} の 40px 角の要素を {@code parent} の末尾に足す。 */
     private static HtmlNode add(HtmlNode parent, String color) {
-        HtmlNode e = (HtmlNode) ((io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument) parent.getOwnerDocument()).createElement("div");
+        HtmlNode e = (HtmlNode) ((io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument) parent.getOwnerDocument()).createElement("div");
         e.setAttribute("style", "width:40px;height:40px;background:" + color);
         parent.appendChild(e);
         return e;

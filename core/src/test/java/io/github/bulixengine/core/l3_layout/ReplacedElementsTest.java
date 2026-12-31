@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l3_layout;
 import io.github.bulixengine.core.RatchetSupport;
 import io.github.bulixengine.core.l2_document.box_tree.box_types.Display;
 
-import io.github.bulixengine.core.l2_document.dom.node_tree.ElementRegistry;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRegistry;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedContent;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -74,7 +74,7 @@ class ReplacedElementsTest {
     @Test
     void registeredTagBehavesAsInlineReplacedInLayout() {
         reg("x-gauge", ReplacedKind.IMAGE_LIKE);
-        var node = io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode.create("x-gauge");
+        var node = io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement.create("x-gauge");
         var style = new io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle(java.util.Map.of());
         assertEquals(Display.INLINE, Display.of(node, style.typed()));
         assertEquals(io.github.bulixengine.core.l2_document.box_tree.box_types.BoxKind.INLINE_BLOCK, io.github.bulixengine.core.l2_document.box_tree.box_types.BoxKind.of(node, style.typed(), false),

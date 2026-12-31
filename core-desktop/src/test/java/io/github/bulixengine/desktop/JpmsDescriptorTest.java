@@ -287,9 +287,9 @@ class JpmsDescriptorTest {
 
     @Test
     void usesCheckIsNotFooledByASimilarName() {
-        assertTrue(declared("CanvasBacking.Factory", Set.of(ROOT + "core.l2_document.dom.node_tree.CanvasBacking$Factory")));
-        assertTrue(declared("Factory", Set.of(ROOT + "core.l2_document.dom.node_tree.CanvasBacking$Factory")), "入れ子の中からは単純名で呼ぶ");
-        assertFalse(declared("Backing.Factory", Set.of(ROOT + "core.l2_document.dom.node_tree.CanvasBacking$Factory")), "名前の途中で切らない");
+        assertTrue(declared("CanvasBacking.Factory", Set.of(ROOT + "core.l2_document.dom.html_elements.CanvasBacking$Factory")));
+        assertTrue(declared("Factory", Set.of(ROOT + "core.l2_document.dom.html_elements.CanvasBacking$Factory")), "入れ子の中からは単純名で呼ぶ");
+        assertFalse(declared("Backing.Factory", Set.of(ROOT + "core.l2_document.dom.html_elements.CanvasBacking$Factory")), "名前の途中で切らない");
         assertFalse(declared("WindowSystem", Set.of(ROOT + "platform.gpu.GpuBackendProvider")));
     }
 

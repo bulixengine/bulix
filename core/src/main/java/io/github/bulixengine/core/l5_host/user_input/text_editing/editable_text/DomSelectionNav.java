@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text;
 
-import io.github.bulixengine.core.l2_document.dom.node_tree.EditableDom;
-import io.github.bulixengine.core.l2_document.dom.node_tree.EditingBounds;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.EditableDom;
+import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.EditingBounds;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlRange;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlSelection;
+import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.HtmlRange;
+import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.HtmlSelection;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlText;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import org.jetbrains.annotations.Nullable;

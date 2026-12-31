@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l5_host.view_surface.TestItems;
 import io.github.bulixengine.core.l5_host.live_view.TestItem;
@@ -122,7 +123,7 @@ public final class MutationScenario {
                         }
                     }
                     case 4 -> {
-                        HtmlElement add = (HtmlElement) view.root().ownerDocumentField().createElement(rnd.nextBoolean() ? "div" : "span");
+                        HtmlElement add = (HtmlElement) ((HtmlDocument) view.root().nodeDocument()).createElement(rnd.nextBoolean() ? "div" : "span");
                         add.setAttribute("id", "z" + step); // DOM API で作った要素は id を持たないので、明示する（showcase と同じ）
                         add.setAttribute("class", classes[rnd.nextInt(classes.length)]);
                         add.setTextContent("n" + step);

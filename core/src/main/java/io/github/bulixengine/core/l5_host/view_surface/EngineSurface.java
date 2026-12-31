@@ -32,8 +32,8 @@ import io.github.bulixengine.host.ViewLifecycleListener;
 import io.github.bulixengine.host.ViewState;
 import io.github.bulixengine.web.Window;
 import io.github.bulixengine.web.FrameRequestCallback;
-import io.github.bulixengine.core.l2_document.dom.node_tree.DomWindow;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.document_object.DomWindow;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
@@ -189,7 +189,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     /** 文書を入れた直後の論理の側（最初のスクリプトの前）: 新しい文書の Window にタイマーの口を差し込んで公開する。 */
     private void documentAttached(Document document) {
         if (!(document.root instanceof HtmlDocument doc)) throw new IllegalStateException("ビューの文書が DOM を持たない");
-        io.github.bulixengine.core.l2_document.dom.node_tree.ElementReactions.install(doc, open.extensions.vocabulary().behaviors()); // 拡張の要素の振る舞い（BX-363A）
+        io.github.bulixengine.core.l2_document.dom.document_object.ElementReactions.install(doc, open.extensions.vocabulary().behaviors()); // 拡張の要素の振る舞い（BX-363A）
         DomWindow w = doc.window();
         w.attach(timerHost);
         window = w;

@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l3_layout;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l2_document.dom.element_definitions.StandardElements;
-import io.github.bulixengine.core.l2_document.dom.node_tree.ElementRegistry;
+import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRegistry;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.dom_types.VoidElements;
 import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
@@ -43,7 +43,7 @@ class HostVocabularyTest {
 
     @Test
     void coreHoldsNoMinecraftTagLiteralsInRegistries() throws IOException {
-        for (String f : List.of("l2_document/dom/element_definitions/StandardElements.java", "l2_document/dom/node_tree/ElementRegistry.java", "l2_document/dom/html_parser/HtmlParser.java", "l4_paint/scene_traversal/SceneTraversal.java", "l4_paint/scene_traversal/WalkSupport.java",
+        for (String f : List.of("l2_document/dom/element_definitions/StandardElements.java", "l2_document/dom/element_definitions/ElementRegistry.java", "l2_document/dom/html_parser/HtmlParser.java", "l4_paint/scene_traversal/SceneTraversal.java", "l4_paint/scene_traversal/WalkSupport.java",
                 "l4_paint/scene_building/SceneEmitter.java", "l4_paint/box_painting/ControlPainter.java", "l3_layout/block_layout/ReplacedFlow.java")) {
             String s = Files.readString(CORE.resolve(f));
             for (String t : List.of("\"mc-fluid\"", "\"mc-entity\"", "\"mc-scene\"", "\"mc-slot\"", "\"mc-slot-grid\"",

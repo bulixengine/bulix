@@ -213,7 +213,7 @@ public final class RealDocumentScript {
     }
 
     private static void collectHoverables(HtmlNode n, List<String> out) {
-        if (n instanceof io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement
+        if (n instanceof io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement
                 && ("button".equals(n.tag) || "a".equals(n.tag) || n.hasClass("btn"))) out.add(n.key());
         for (HtmlNode c : n.children()) collectHoverables(c, out);
     }

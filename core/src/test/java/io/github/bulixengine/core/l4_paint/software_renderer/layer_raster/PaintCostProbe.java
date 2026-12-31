@@ -35,7 +35,7 @@ public final class PaintCostProbe {
         io.github.bulixengine.core.l5_host.engine_context.EngineContext.current().updateHost(x -> x.withPixelSizeFallback(ImageSizes.STANDARD));
         io.github.bulixengine.core.l5_host.document_loading.Document doc = DocumentLoader.parseDocument(html, "", W, H);
         io.github.bulixengine.core.l2_document.dom.InteractionState state = new io.github.bulixengine.core.l2_document.dom.InteractionState();
-        if (doc.root instanceof io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument hd) hd.setInteractionState(state);
+        if (doc.root instanceof io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument hd) hd.setInteractionState(state);
         SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f);
         PaintTally tally = new PaintTally().attach(b);
         b.render(io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender.document(doc, W, H, Map.of(), new io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState(),

@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.l2_document.dom.node_tree;
 
+import io.github.bulixengine.core.l2_document.dom.document_context.ChangeLedger;
+
 /** 変更台帳 {@link ChangeLedger} の凍結した世代を、節の側から見る試験の道具。 */
 public final class LedgerProbe {
     private LedgerProbe() {}

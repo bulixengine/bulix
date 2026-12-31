@@ -13,7 +13,7 @@ import io.github.bulixengine.core.l2_document.css.property_values.image_and_grad
 import io.github.bulixengine.core.l2_document.css.property_values.length_and_calc.LengthResolver.Dimension;
 import io.github.bulixengine.core.l2_document.css.property_values.length_and_calc.LengthResolver.Quantity;
 import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.Gradient;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
 import org.junit.jupiter.api.Test;

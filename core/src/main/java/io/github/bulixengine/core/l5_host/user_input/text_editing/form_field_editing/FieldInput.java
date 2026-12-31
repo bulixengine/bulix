@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l5_host.user_input.text_editing.form_field_editing;
 
+import io.github.bulixengine.core.l2_document.dom.form_controls.ControlState;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreUIEvent;
 import io.github.bulixengine.core.l2_document.dom.node_tree.EventScope;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 
 /**
@@ -26,7 +26,7 @@ public final class FieldInput {
 
     /** 欄の値だけを DOM へ書く（編集・取り消しとやり直し・つまみ。イベントは呼び手が送る）。 */
     public void write(HtmlNode control, String value) {
-        if (control instanceof HtmlElement el) el.captureFormDefaults();
+        ControlState.capture(control);
         view.edits().value(control, value);
     }
 

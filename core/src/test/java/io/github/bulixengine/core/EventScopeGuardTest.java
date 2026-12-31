@@ -26,13 +26,13 @@ import org.junit.jupiter.api.Test;
  * 見逃した。ここで見られない漏れ（操作ごとの続けてよい条件）は {@code HandlerMatrix} の試験が見る。
  */
 class EventScopeGuardTest {
-    private static final String DOM = "io/github/bulixengine/core/l2_document/dom/node_tree/", WEB = "io/github/bulixengine/web/", SCOPE = DOM + "EventScope";
+    private static final String DOM = "io/github/bulixengine/core/l2_document/dom/", WEB = "io/github/bulixengine/web/", SCOPE = DOM + "node_tree/EventScope";
     /** 節から、今の文書を引くもの。 */
-    private static final Set<String> LOOKUPS = Set.of("EventScope#of", "EventScope#over", "DocumentLink#find", "DocumentLink#connected", "DocumentLink#ownerDocument");
+    private static final Set<String> LOOKUPS = Set.of("EventScope#of", "EventScope#over", "DocumentLink#find", "DocumentLink#connected", "DocumentLink#ownerDocument", "DocumentContext#of", "DocumentContext#connected");
     /** 呼ぶたびに今の文書から始める、公開の入口。 */
     private static final Set<String> ENTRIES = Set.of("focus", "blur", "click", "dispatchEvent", "requestSubmit", "reset", "showModal", "close", "checkValidity", "reportValidity");
     /** 頁のコードを直に呼ぶもの（リスナー・{@code on*} 属性・既定の動作・ホストの受け口）。 */
-    private static final Set<String> PAGE_CODE = Set.of("EventListener#handleEvent", "DocumentOwner#runInlineAction", "EventScope.DefaultAction#run", "DefaultActionContext#checkedChanged",
+    private static final Set<String> PAGE_CODE = Set.of("EventListener#handleEvent", "EventScope.InlineRunner#runInlineAction", "EventScope.DefaultAction#run", "DefaultActionContext#checkedChanged",
             "DefaultActionContext#dispatchClickTo", "DefaultActionContext#navigateTo", "EventDispatcher#propagate", "EventScope#send", "EventScope#tell");
 
     /** エンジン（{@code core}）の型（内部名）→ メソッドの名前 → 命令。 */
@@ -89,7 +89,7 @@ class EventScopeGuardTest {
         assertEquals(Set.of("EventScope#deliver"), callers(s -> calls(s) && s.brief().equals("EventScope.DefaultAction#run")));
         assertEquals(Set.of("StandardDefaultActions#activate"), callers(s -> calls(s) && s.brief().equals("ClickActivation#run")));
         assertEquals(Set.of("StandardDefaultActions#click", "StandardDefaultActions#scripted"), callers(s -> calls(s) && s.brief().equals("StandardDefaultActions#activate")));
-        assertEquals(Set.of("HtmlNode#dispatchEvent", "HtmlElement#click"), callers(s -> calls(s) && s.brief().equals("StandardDefaultActions#scripted")));
+        assertEquals(Set.of("HtmlElement#scriptedAction", "ClickActivation#click"), callers(s -> calls(s) && s.brief().equals("StandardDefaultActions#scripted")));
     }
 
     /** 操作の文書を節から決めるのは、公開の API の入口と、ビューが文書を持つときだけ。 */
@@ -105,7 +105,7 @@ class EventScopeGuardTest {
     /** 公開の入口は毎回その時の文書から始めるので、操作の続きになるエンジンの中からは呼ばない（引数に範囲を受け取る形を使う）。 */
     @Test
     void theEngineNeverStartsOverFromAPublicEntry() {
-        assertEquals(Set.of(), callers(s -> calls(s) && ENTRIES.contains(s.name()) && (s.owner().startsWith(DOM + "Html") || s.owner().startsWith(WEB))
+        assertEquals(Set.of(), callers(s -> calls(s) && ENTRIES.contains(s.name()) && (s.owner().startsWith(DOM) && brief(s.owner()).startsWith("Html") || s.owner().startsWith(WEB))
                 && !s.descriptor().contains("EventScope") && !s.descriptor().contains("Selection")));
     }
 
@@ -119,8 +119,9 @@ class EventScopeGuardTest {
             String ran = null;
             for (MethodRefs.Site s : sites) {
                 if (s.kind() != MethodRefs.Kind.CALL) continue;
-                if (ran != null && (LOOKUPS.contains(s.brief()) || s.name().equals("getOwnerDocument"))) again.add(brief(type) + "#" + method + ": " + ran + " の後に " + s.brief());
-                if (running.contains(s.brief())) ran = s.brief();
+                String called = declared(s);
+                if (ran != null && (LOOKUPS.contains(called) || s.name().equals("getOwnerDocument"))) again.add(brief(type) + "#" + method + ": " + ran + " の後に " + called);
+                if (running.contains(called)) ran = called;
             }
         }));
         assertEquals("", String.join("\n", again));
@@ -134,7 +135,7 @@ class EventScopeGuardTest {
             for (var type : CLASSES.entrySet()) {
                 for (var method : type.getValue().entrySet()) {
                     String at = brief(type.getKey()) + "#" + method.getKey();
-                    if (running.contains(at) || method.getValue().stream().noneMatch(s -> s.kind() == MethodRefs.Kind.CALL && running.contains(s.brief()))) continue;
+                    if (running.contains(at) || method.getValue().stream().noneMatch(s -> s.kind() == MethodRefs.Kind.CALL && running.contains(declared(s)))) continue;
                     running.add(at);
                     for (String above : supertypes(type.getKey())) if (CLASSES.get(above).containsKey(method.getKey())) running.add(brief(above) + "#" + method.getKey());
                     grew = true;
@@ -142,6 +143,14 @@ class EventScopeGuardTest {
             }
         }
         return running;
+    }
+
+    /** 呼ばれるメソッド（{@code 型#名前}）。命令が名指す型が継いだだけのメソッドは、宣言した上位の型の名前にする（継いだ型を通すと見逃すため。BX-419C）。 */
+    private static String declared(MethodRefs.Site s) {
+        Map<String, List<MethodRefs.Site>> own = CLASSES.get(s.owner());
+        if (own == null || own.containsKey(s.name())) return s.brief();
+        for (String above : supertypes(s.owner())) if (CLASSES.get(above).containsKey(s.name())) return brief(above) + "#" + s.name();
+        return s.brief();
     }
 
     private static final Map<String, Set<String>> ABOVE = new TreeMap<>();

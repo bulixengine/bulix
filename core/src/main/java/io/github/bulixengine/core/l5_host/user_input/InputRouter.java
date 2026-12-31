@@ -17,15 +17,14 @@ import io.github.bulixengine.host.PointerState;
 import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.web.KeyboardEvent;
-import io.github.bulixengine.core.l2_document.dom.node_tree.AccessKeys;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.form_controls.AccessKeys;
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
-import io.github.bulixengine.core.l2_document.dom.node_tree.FormController;
-import io.github.bulixengine.core.l2_document.dom.node_tree.FormRules;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.form_controls.FormController;
+import io.github.bulixengine.core.l2_document.dom.form_controls.FormRules;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l2_document.dom.node_tree.StandardDefaultActions;
-import io.github.bulixengine.core.l2_document.dom.node_tree.TextControls;
+import io.github.bulixengine.core.l2_document.dom.focus_and_activation.StandardDefaultActions;
+import io.github.bulixengine.core.l2_document.dom.form_controls.TextControls;
 import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.OverlayOps;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHit;
 import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
@@ -671,7 +670,7 @@ public final class InputRouter {
     private boolean accessKey(KeyboardEvent ev) {
         int access = AccessKeys.pressedKey(ev);
         if (access < 0) return false;
-        HtmlElement assigned = AccessKeys.find(view.rootNode(), access);
+        HtmlNode assigned = AccessKeys.find(view.rootNode(), access);
         if (assigned == null || view.interactionState().isInert(assigned)) return false;
         focus.focus(assigned, false);
         if (AccessKeys.hasActivationBehavior(assigned)) input.dispatchClick(assigned, 0, 0, 0, null, linkSink);

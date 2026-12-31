@@ -1,12 +1,13 @@
 package io.github.bulixengine.core.l2_document.dom;
 
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlMarkup;
 import io.github.bulixengine.core.l2_document.dom.node_tree.LedgerProbe;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeBuild;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l2_document.dom.dom_types.ChangeKind;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlDocument;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeIds;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
@@ -173,7 +174,7 @@ class NodeIdentityTest {
                         NodeBuild.linkParent(old, null);
                     }
                 }
-                case 7 -> target.setInnerHTML("<b class=\"in" + step + "\">x</b><i>y</i>");
+                case 7 -> HtmlMarkup.replaceInner(target, "<b class=\"in" + step + "\">x</b><i>y</i>");
                 default -> {
                     if (!target.children().isEmpty()) {
                         HtmlNode ref = target.children().get(random.nextInt(target.children().size()));
@@ -234,7 +235,7 @@ class NodeIdentityTest {
         NodeIds a = d.nodeIds();
         int live = a.liveCount();
         HtmlNode owner = d.getElementById("a");
-        HtmlNode pseudo = HtmlNode.create("span"); // 描画が作る仮想の節: parent は持つが子の並びには載らない
+        HtmlNode pseudo = HtmlElement.create("span"); // 描画が作る仮想の節: parent は持つが子の並びには載らない
         NodeBuild.linkParent(pseudo, owner);
         pseudo.setId("a_before");
         assertEquals(-1, pseudo.indexInParent(), "親の並びに載らない仮想の節");
@@ -286,7 +287,7 @@ class NodeIdentityTest {
         assertTrue(SelectorIndex.mayContain(SelectorIndex.subtreeBloom(detached), SelectorIndex.nameBits("zzz-m5-kid")));
         assertFalse(detached.hasNodeId(), "索引を読んでも番号を振らない");
 
-        HtmlNode pseudo = HtmlNode.create("span");
+        HtmlNode pseudo = HtmlElement.create("span");
         NodeBuild.linkParent(pseudo, detached); // 子の並びに載らない仮想の節
         pseudo.setAttribute("class", "zzz-m5-virtual");
         assertTrue(pseudo.hasClass("zzz-m5-virtual"));

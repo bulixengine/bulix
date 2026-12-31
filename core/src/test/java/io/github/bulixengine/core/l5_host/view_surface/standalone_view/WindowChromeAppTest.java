@@ -9,7 +9,7 @@ import io.github.bulixengine.platform.window.WindowSpec;
 
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.demo.window.WindowChromeApp;
 import org.junit.jupiter.api.Test;
