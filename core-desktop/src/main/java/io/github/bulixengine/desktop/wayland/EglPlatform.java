@@ -3,20 +3,23 @@ package io.github.bulixengine.desktop.wayland;
 import static io.github.bulixengine.gl.Gl.*;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
+import io.github.bulixengine.desktop.wayland.drawn_frame.WaylandFrame;
+import io.github.bulixengine.desktop.wayland.drawn_frame.WaylandTitleBar;
+import io.github.bulixengine.desktop.wayland.native_calls.Egl;
+import io.github.bulixengine.desktop.wayland.native_calls.WaylandHandles;
 import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.gl.GlApi;
 import io.github.bulixengine.gl.GlPlatform;
 import io.github.bulixengine.desktop.gl.FfmGlApi;
 import io.github.bulixengine.desktop.gl.GlFunctions;
 
-import java.lang.foreign.Arena;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
  * GL のコンテキストと窓の口 {@link GlPlatform} の Wayland 版（EGL。計画書 §3.8 BX-258 ③）: 窓の面に {@code wl_egl_window} を付け、接続の
- * EGL の画面（{@link Egl}）の上に OpenGL 3.2 core（前方互換）のコンテキストと窓の面を作る。GL の関数は {@link GlFunctions}（生成物）を
- * {@code eglGetProcAddress} で引いて {@link FfmGlApi} で呼ぶ。LWJGL を使わない。
+ * EGL の画面（{@link Egl}）の上に OpenGL 3.2 core（前方互換）のコンテキストと窓の面を作る。GL の関数は {@code GlFunctions}（生成物）を
+ * {@code eglGetProcAddress} で引いて {@code FfmGlApi} で呼ぶ。LWJGL を使わない。
  *
  * <p>描画器が描く先の大きさ（{@link #framebufferSize}）は中身の画素で、窓の面（{@code wl_egl_window}）はその上に自前の枠の題の棒を足した
  * 大きさ。GL の既定の framebuffer は下が原点なので、描画器が中身を下に写した後、表へ出す前（{@link #swapBuffers}）に題の棒の画素を上の帯へ
@@ -59,26 +62,11 @@ final class EglPlatform implements GlPlatform {
             mine.own(this::leave);
             makeCurrent();
             handles.swapInterval(egl.display, 0);
-            this.gl = handles.gl().open(mine.own(handles.arena()));
+            this.gl = handles.openGl(mine.own(handles.arena()));
         } catch (RuntimeException | Error e) {
             mine.closeAfter(e);
             throw e;
         }
-    }
-
-    /** 現在のコンテキストの GL の口を開く所（試験が差し替える。{@link WaylandHandles#gl}）。 */
-    @FunctionalInterface
-    interface GlOpener {
-        GlApi open(Arena arena);
-    }
-
-    /** 現在のコンテキストの GL の口（受け渡しの面は {@code arena} に取る）。OpenGL 3.2 に満たなければ投げる。 */
-    static GlApi openGl(Arena arena) {
-        GlFunctions functions = new GlFunctions(WaylandHandles::proc);
-        if (!functions.has("glBlitFramebuffer")) throw new IllegalStateException("OpenGL 3.2 の関数が無い: " + functions.missing());
-        FfmGlApi gl = new FfmGlApi(functions, arena);
-        if (!gl.version(3, 2)) throw new IllegalStateException("OpenGL 3.2 に満たない: " + gl.describe());
-        return gl;
     }
 
     private void makeCurrent() {

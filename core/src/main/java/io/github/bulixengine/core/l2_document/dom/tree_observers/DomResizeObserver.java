@@ -14,7 +14,7 @@ import java.util.Objects;
 
 /**
  * {@link ResizeObserver} の実装（{@code Window#newResizeObserver}）。観測を始めた後の最初のレイアウトでも 1 回知らせ（ブラウザと同じ）、
- * 以後は content box の幅・高さが変わったときに知らせる。知らせは文書のレイアウトが確定した後（{@link HtmlDocument#notifyLayoutObservers}）。
+ * 以後は content box の幅・高さが変わったときに知らせる。知らせは文書のレイアウトが確定した後（{@link LayoutObservers#deliver}）。
  */
 public final class DomResizeObserver implements ResizeObserver, LayoutObserver {
 

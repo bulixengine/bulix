@@ -2,6 +2,7 @@ package io.github.bulixengine.vulkan;
 
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.SceneMotionCheck;
+import io.github.bulixengine.vulkan.gpu_device.VkTestBackends;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;

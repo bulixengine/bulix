@@ -248,7 +248,7 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 属性の変化と子の並びへの追加でその場で保つので、番号の有無に依らず切り離された木・仮想の節でも効く。作り直した木との照合の
 一致は <code>SelectorIndexOracleTest</code> が守る。</li>
 <li><strong><code>HtmlNode</code> の分け方</strong>: 節の欄と DOM の API の入口だけを持ち、番号と鍵（<code>NodeNumbering</code>）・木の変更と文書順と複製（<code>TreeOps</code>）・
-属性の書き込みと便利な操作（<code>NodeAttributes</code>）・文字の内容（<code>NodeText</code>）・イベント（<code>NodeEvents</code>）へ委ねる。
+属性の書き込みと便利な操作（<code>NodeAttributes</code>）・文字の内容（<code>NodeText</code>）へ委ね、イベントは <code>EventScope</code> が配る。
 子の並びから外す子が既に別の親へ結ばれていれば（パーサの adoption agency は新しい親へ足してから古い並びを空にする）、
 並びから抜くだけで、位置・id 索引・番号は新しい親の側のものとして残す。</li>
 <li><strong>DOM の側の分け方（BX-199）</strong>: <code>HtmlElement</code> は Element の API の入口で、<code>classList</code> は <code>HtmlDOMTokenList</code>、<code>style</code> は
@@ -451,7 +451,7 @@ MOD の側は <code>ArchitectureTest</code>（EnderFrameLib のリポジトリ�
 </tr>
 <tr>
 <td style="text-align:left"><strong>DOM直書き</strong></td>
-<td style="text-align:left"><code>node/</code>・パーサ・直列化以外の、知らせを出さない属性の書き込み（構築の口 <code>NodeBuild.putAttribute</code> / <code>deleteAttribute</code>。BX-164B で節のメソッドから役割の型へ出した）。節の欄そのものは <code>core.l2_document.dom.node_tree</code> の外から見えない（BX-221 ①）</td>
+<td style="text-align:left"><code>node_tree/</code>・パーサ・直列化以外の、知らせを出さない属性の書き込み（構築の口 <code>NodeBuild.putAttribute</code> / <code>deleteAttribute</code>。BX-164B で節のメソッドから役割の型へ出した）。節の欄そのものは <code>core.l2_document.dom.node_tree</code> の外から見えない（BX-221 ①）</td>
 <td style="text-align:center">0</td>
 </tr>
 <tr>

@@ -1,5 +1,7 @@
 package io.github.bulixengine.desktop.wayland;
 
+import io.github.bulixengine.desktop.wayland.wire_protocol.WlConnection;
+import io.github.bulixengine.desktop.wayland.wire_protocol.WlProtocol;
 import java.util.function.LongSupplier;
 
 /**
@@ -12,7 +14,7 @@ final class WaylandGrabs {
     static final long DOUBLE_CLICK_MS = 400;
     static final double DOUBLE_CLICK_SLOP = 4;
 
-    /** 押下で窓が行ったこと（試験が確かめる。席は捨てる）。{@code edges} は大きさを変える辺（{@link WaylandFrame#TOP} ほか）。 */
+    /** 押下で窓が行ったこと（試験が確かめる。席は捨てる）。{@code edges} は大きさを変える辺（{@code WaylandFrame#TOP} ほか）。 */
     record Grab(Kind kind, int edges) {
         enum Kind { NONE, PAGE, TITLE, MOVE, RESIZE, MENU, MAXIMIZE }
 

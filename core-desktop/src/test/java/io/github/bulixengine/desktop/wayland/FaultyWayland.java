@@ -4,6 +4,9 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 import io.github.bulixengine.desktop.FaultyArena;
+import io.github.bulixengine.desktop.wayland.native_calls.WaylandHandles;
+import io.github.bulixengine.desktop.wayland.wire_protocol.WlInterface;
+import io.github.bulixengine.desktop.wayland.wire_protocol.WlProtocol;
 import io.github.bulixengine.gl.GlApi;
 import io.github.bulixengine.platform.Faults;
 import java.lang.foreign.Arena;
@@ -66,14 +69,14 @@ final class FaultyWayland extends WaylandHandles {
 
     private void drop(String kind, long id) { faults.delete(kind, id); }
 
-    @Override Arena arena() { return new FaultyArena(faults); }
+    @Override public Arena arena() { return new FaultyArena(faults); }
 
     // ------------------------------------------------------------------ 接続
 
-    @Override long connect(String name) { return display = make("接続"); }
+    @Override public long connect(String name) { return display = make("接続"); }
 
     @Override
-    void disconnect(long d) {
+    public void disconnect(long d) {
         if (!things.isEmpty()) faults.misuse("物を残して接続を切った: " + things);
         drop("接続", d);
         queue.clear();
@@ -86,27 +89,27 @@ final class FaultyWayland extends WaylandHandles {
         return broken ? -1 : does.getAsInt();
     }
 
-    @Override int roundtrip(long d) { return talk("roundtrip", this::deliverAll); }
-    @Override int dispatchPending(long d) { return talk("dispatchPending", this::deliverAll); }
-    @Override int flush(long d) { return talk("flush", () -> 0); }
-    @Override int descriptor(long d) { return 3; }
-    @Override int error(long d) { return broken ? 32 : 0; }
-    @Override int protocolError(long d, long iface, long id) { return 0; }
+    @Override public int roundtrip(long d) { return talk("roundtrip", this::deliverAll); }
+    @Override public int dispatchPending(long d) { return talk("dispatchPending", this::deliverAll); }
+    @Override public int flush(long d) { return talk("flush", () -> 0); }
+    @Override public int descriptor(long d) { return 3; }
+    @Override public int error(long d) { return broken ? 32 : 0; }
+    @Override public int protocolError(long d, long iface, long id) { return 0; }
 
     @Override
-    int prepareRead(long d) {
+    public int prepareRead(long d) {
         if (broken) queue.clear(); // 切れた接続の出来事は配れない
         if (!queue.isEmpty()) return -1; // 先に溜まった分を配る
         reading++;
         return 0;
     }
 
-    @Override int readEvents(long d) {
+    @Override public int readEvents(long d) {
         reading--;
         return talk("readEvents", () -> 0);
     }
 
-    @Override void cancelRead(long d) { faults.step("cancelRead", false, () -> reading--); }
+    @Override public void cancelRead(long d) { faults.step("cancelRead", false, () -> reading--); }
 
     private int deliverAll() {
         int n = 0;
@@ -158,7 +161,7 @@ final class FaultyWayland extends WaylandHandles {
     // ------------------------------------------------------------------ 物
 
     @Override
-    long marshal(long proxy, int opcode, long newIface, int version, int flags, long args) {
+    public long marshal(long proxy, int opcode, long newIface, int version, int flags, long args) {
         Thing t = proxy == display ? new Thing(WlProtocol.WL_DISPLAY, 1) : things.get(proxy);
         if (t == null) {
             faults.misuse("もう無い物へ要求した: " + proxy);
@@ -225,14 +228,14 @@ final class FaultyWayland extends WaylandHandles {
     }
 
     @Override
-    boolean addDispatcher(long proxy, long dispatcher) {
+    public boolean addDispatcher(long proxy, long dispatcher) {
         if (faults.fails("addDispatcher")) return false;
         dispatchers.put(proxy, dispatcher);
         return true;
     }
 
-    @Override void destroyProxy(long proxy) { faults.step("destroyProxy", false, () -> destroyed(proxy)); }
-    @Override int version(long proxy) {
+    @Override public void destroyProxy(long proxy) { faults.step("destroyProxy", false, () -> destroyed(proxy)); }
+    @Override public int version(long proxy) {
         Thing t = things.get(proxy);
         if (t == null) faults.misuse("もう無い物の版を読んだ: " + proxy);
         return t == null ? 1 : t.version;
@@ -240,13 +243,13 @@ final class FaultyWayland extends WaylandHandles {
 
     // ------------------------------------------------------------------ ファイル記述子・メモリ
 
-    @Override int eventDescriptor() { return descriptorOr("eventfd"); }
-    @Override int sharedMemory(long bytes) { return descriptorOr("memfd"); }
+    @Override public int eventDescriptor() { return descriptorOr("eventfd"); }
+    @Override public int sharedMemory(long bytes) { return descriptorOr("memfd"); }
 
     private int descriptorOr(String call) { return faults.fails(call) ? -1 : faults.made("記述子"); }
 
     @Override
-    boolean pipe(long pair) {
+    public boolean pipe(long pair) {
         if (faults.fails("pipe")) return false;
         MemorySegment p = MemorySegment.ofAddress(pair).reinterpret(8);
         p.set(JAVA_INT, 0, faults.made("記述子"));
@@ -254,10 +257,10 @@ final class FaultyWayland extends WaylandHandles {
         return true;
     }
 
-    @Override void closeDescriptor(int fd) { drop("記述子", fd); }
+    @Override public void closeDescriptor(int fd) { drop("記述子", fd); }
 
     @Override
-    long map(int fd, long bytes, boolean writable) {
+    public long map(int fd, long bytes, boolean writable) {
         if (!faults.alive("記述子", fd)) faults.misuse("閉じた記述子を写した");
         if (faults.fails("mmap")) return 0L;
         Arena a = Arena.ofConfined();
@@ -268,7 +271,7 @@ final class FaultyWayland extends WaylandHandles {
     }
 
     @Override
-    void unmap(long at, long bytes) {
+    public void unmap(long at, long bytes) {
         faults.step("munmap", false, () -> {
             faults.gone("写し", ids.getOrDefault(at, -1));
             Arena a = maps.remove(at);
@@ -278,9 +281,9 @@ final class FaultyWayland extends WaylandHandles {
 
     private int reads;
 
-    @Override int poll(long descriptors, long count, int timeoutMs) { return faults.fails("poll") ? -1 : timeoutMs == 500 ? 1 : 0; }
-    @Override long read(int fd, long at, long bytes) { return faults.fails("read") ? -1 : ++reads % 2 == 1 ? 3 : 0; }
-    @Override long write(int fd, long at, long bytes) {
+    @Override public int poll(long descriptors, long count, int timeoutMs) { return faults.fails("poll") ? -1 : timeoutMs == 500 ? 1 : 0; }
+    @Override public long read(int fd, long at, long bytes) { return faults.fails("read") ? -1 : ++reads % 2 == 1 ? 3 : 0; }
+    @Override public long write(int fd, long at, long bytes) {
         if (!faults.alive("記述子", fd)) faults.misuse("閉じた記述子へ書いた");
         return faults.fails("write") ? -1 : bytes;
     }
@@ -289,20 +292,20 @@ final class FaultyWayland extends WaylandHandles {
 
     private long egl;
 
-    @Override long eglDisplay(long wlDisplay) { return faults.fails("eglDisplay") ? 0L : 77L; }
-    @Override boolean eglInitialize(long d) { return (egl = make("EGL")) != 0L; }
-    @Override void eglTerminate(long d) { drop("EGL", egl); }
-    @Override long eglConfig(long d) { return faults.fails("eglConfig") ? 0L : 78L; }
-    @Override String eglError() { return "0x0"; }
-    @Override long createEglWindow(long surface, int width, int height) { return make("EGL の窓"); }
-    @Override void resizeEglWindow(long window, int width, int height) { faults.step("wl_egl_window_resize"); }
-    @Override void destroyEglWindow(long window) { drop("EGL の窓", window); }
-    @Override long createContext(long d, long config) { return make("コンテキスト"); }
-    @Override long createSurface(long d, long config, long window) { return make("EGL の面"); }
-    @Override void destroySurface(long d, long surface) { drop("EGL の面", surface); }
+    @Override public long eglDisplay(long wlDisplay) { return faults.fails("eglDisplay") ? 0L : 77L; }
+    @Override public boolean eglInitialize(long d) { return (egl = make("EGL")) != 0L; }
+    @Override public void eglTerminate(long d) { drop("EGL", egl); }
+    @Override public long eglConfig(long d) { return faults.fails("eglConfig") ? 0L : 78L; }
+    @Override public String eglError() { return "0x0"; }
+    @Override public long createEglWindow(long surface, int width, int height) { return make("EGL の窓"); }
+    @Override public void resizeEglWindow(long window, int width, int height) { faults.step("wl_egl_window_resize"); }
+    @Override public void destroyEglWindow(long window) { drop("EGL の窓", window); }
+    @Override public long createContext(long d, long config) { return make("コンテキスト"); }
+    @Override public long createSurface(long d, long config, long window) { return make("EGL の面"); }
+    @Override public void destroySurface(long d, long surface) { drop("EGL の面", surface); }
 
     @Override
-    void destroyContext(long d, long c) {
+    public void destroyContext(long d, long c) {
         if (context == c && !"eglMakeCurrent".equals(faults.failed)) faults.misuse("現在のコンテキストを消した");
         if (context == c) context = 0L; // 外せなかった
         faults.step("eglDestroyContext", false, () -> {
@@ -315,20 +318,20 @@ final class FaultyWayland extends WaylandHandles {
     }
 
     @Override
-    boolean makeCurrent(long d, long surface, long c) {
+    public boolean makeCurrent(long d, long surface, long c) {
         if (faults.fails("eglMakeCurrent")) return false;
         if (c != 0L && !faults.alive("コンテキスト", c)) faults.misuse("もう無いコンテキストを現在にした");
         context = c;
         return true;
     }
 
-    @Override long currentContext() { return context; }
-    @Override long currentDisplay() { return context == 0L ? 0L : 77L; }
-    @Override long currentSurface() { return 0L; }
-    @Override void swapInterval(long d, int interval) { faults.step("eglSwapInterval"); }
+    @Override public long currentContext() { return context; }
+    @Override public long currentDisplay() { return context == 0L ? 0L : 77L; }
+    @Override public long currentSurface() { return 0L; }
+    @Override public void swapInterval(long d, int interval) { faults.step("eglSwapInterval"); }
 
     @Override
-    void swapBuffers(long d, long surface) {
+    public void swapBuffers(long d, long surface) {
         for (String bound : List.of("read", "draw", "texture")) {
             if (!Integer.valueOf(0).equals(glState.getOrDefault(context + bound, 0))) faults.misuse("結んだまま表へ出した: " + bound);
         }
@@ -336,11 +339,7 @@ final class FaultyWayland extends WaylandHandles {
     }
 
     @Override
-    EglPlatform.GlOpener gl() {
-        return this::gl;
-    }
-
-    private GlApi gl(Arena arena) {
+    public GlApi openGl(Arena arena) {
         if (faults.fails("gl")) throw new IllegalStateException("OpenGL 3.2 に満たない");
         long mine = context;
         return (GlApi) Proxy.newProxyInstance(GlApi.class.getClassLoader(), new Class<?>[]{GlApi.class}, (p, m, a) -> {
@@ -395,28 +394,28 @@ final class FaultyWayland extends WaylandHandles {
 
     // ------------------------------------------------------------------ ポインタの形・キーボードの配列
 
-    @Override long loadTheme(int size, long shm) { return make("テーマ"); }
-    @Override void destroyTheme(long theme) { drop("テーマ", theme); }
+    @Override public long loadTheme(int size, long shm) { return make("テーマ"); }
+    @Override public void destroyTheme(long theme) { drop("テーマ", theme); }
 
     @Override
-    long cursor(long theme, String name) {
+    public long cursor(long theme, String name) {
         MemorySegment image = memory.allocate(20, 8), images = memory.allocate(8, 8), cursor = memory.allocate(24, 8);
         images.set(JAVA_LONG, 0, image.address());
         cursor.set(JAVA_LONG, 8, images.address());
         return cursor.address();
     }
 
-    @Override long cursorBuffer(long image) { return 5L; }
-    @Override long newKeyContext() { return make("配列の文脈"); }
-    @Override void freeKeyContext(long c) { drop("配列の文脈", c); }
-    @Override long newKeymap(long c, String text) { return make("配列"); }
-    @Override long newKeymapOfLayout(long c, String layout) { return make("配列"); }
-    @Override void freeKeymap(long keymap) { drop("配列", keymap); }
-    @Override long newKeyState(long keymap) { return make("配列の状態"); }
-    @Override void freeKeyState(long state) { drop("配列の状態", state); }
-    @Override int modIndex(long keymap, String name) { return 0; }
-    @Override void updateMods(long state, int depressed, int latched, int locked, int group) { faults.step("updateMods"); }
-    @Override boolean modActive(long state, int index) { return false; }
-    @Override int codePoint(long state, int key) { return 'a'; }
-    @Override boolean keyRepeats(long keymap, int key) { return true; }
+    @Override public long cursorBuffer(long image) { return 5L; }
+    @Override public long newKeyContext() { return make("配列の文脈"); }
+    @Override public void freeKeyContext(long c) { drop("配列の文脈", c); }
+    @Override public long newKeymap(long c, String text) { return make("配列"); }
+    @Override public long newKeymapOfLayout(long c, String layout) { return make("配列"); }
+    @Override public void freeKeymap(long keymap) { drop("配列", keymap); }
+    @Override public long newKeyState(long keymap) { return make("配列の状態"); }
+    @Override public void freeKeyState(long state) { drop("配列の状態", state); }
+    @Override public int modIndex(long keymap, String name) { return 0; }
+    @Override public void updateMods(long state, int depressed, int latched, int locked, int group) { faults.step("updateMods"); }
+    @Override public boolean modActive(long state, int index) { return false; }
+    @Override public int codePoint(long state, int key) { return 'a'; }
+    @Override public boolean keyRepeats(long keymap, int key) { return true; }
 }

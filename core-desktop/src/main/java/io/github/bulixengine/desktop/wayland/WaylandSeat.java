@@ -1,5 +1,11 @@
 package io.github.bulixengine.desktop.wayland;
 
+import io.github.bulixengine.desktop.wayland.keyboard.WaylandKeys;
+import io.github.bulixengine.desktop.wayland.keyboard.Xkb;
+import io.github.bulixengine.desktop.wayland.native_calls.WaylandHandles;
+import io.github.bulixengine.desktop.wayland.wire_protocol.WlConnection;
+import io.github.bulixengine.desktop.wayland.wire_protocol.WlEvent;
+import io.github.bulixengine.desktop.wayland.wire_protocol.WlProtocol;
 import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.window.CursorShape;
 import java.util.function.LongSupplier;

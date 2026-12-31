@@ -74,8 +74,8 @@ public final class CandidateInspector {
         BUNDLED.put("/line-break.txt", "UNICODE LICENSE V3");
         BUNDLED.put("/entities.txt", "Copyright © WHATWG");
         BUNDLED.put("/desktop/gl/GlFunctions.class", "KhronosGroup/OpenGL-Registry");
-        BUNDLED.put("/desktop/wayland/WlProtocol.class", "wayland-protocols");
-        BUNDLED.put("/vulkan/VkFunctions.class", "KhronosGroup/Vulkan-Headers");
+        BUNDLED.put("/desktop/wayland/wire_protocol/WlProtocol.class", "wayland-protocols");
+        BUNDLED.put("/vulkan/native_calls/VkFunctions.class", "KhronosGroup/Vulkan-Headers");
     }
 
     private CandidateInspector() {

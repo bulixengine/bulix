@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.bulixengine.desktop.wayland.wire_protocol.WlProtocol;
 import io.github.bulixengine.platform.Faults;
 import io.github.bulixengine.platform.gpu.GpuSurface;
 import io.github.bulixengine.platform.gpu.TextureDesc;

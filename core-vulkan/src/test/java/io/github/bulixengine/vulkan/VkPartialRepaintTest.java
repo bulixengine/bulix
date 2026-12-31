@@ -3,6 +3,7 @@ import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 
 import io.github.bulixengine.core.l4_paint.gpu_renderer.PartialRepaintCheck;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.ScatteredMotion;
+import io.github.bulixengine.vulkan.gpu_device.VkTestBackends;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 

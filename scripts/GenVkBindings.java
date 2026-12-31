@@ -22,7 +22,7 @@ import org.w3c.dom.NodeList;
  * FFM の呼び出しの部品を生成する。出力は 3 つ: 関数 {@code VkFunctions}・構造体の大きさと欄の位置 {@code VkStructs}・定数 {@code VkConst}。
  *
  * <p>実行: {@code java scripts/GenVkBindings.java scripts/khronos/vk.xml scripts/khronos/vk-bindings.txt
- * core-vulkan/src/main/java/io/github/bulixengine/vulkan}</p>
+ * core-vulkan/src/main/java/io/github/bulixengine/vulkan/native_calls}</p>
  *
  * <p>{@code vk.xml} は KhronosGroup/Vulkan-Headers の {@code v1.3.296}（{@code 29f979ee5aa58b7b005f805ea8df7a855c39ff37}）の
  * {@code registry/vk.xml}（Apache-2.0 OR MIT）。使う物の一覧は {@code vk-bindings.txt}（{@code [functions]}・{@code [structs]}・
@@ -36,7 +36,7 @@ import org.w3c.dom.NodeList;
 public final class GenVkBindings {
     private GenVkBindings() {}
 
-    private static final String PACKAGE = "io.github.bulixengine.vulkan";
+    private static final String PACKAGE = "io.github.bulixengine.vulkan.native_calls";
     private static final String HEADERS = "Vulkan-Headers v1.3.296（29f979ee）";
 
     /** C の基本の型 → {大きさ, Java の型}。 */
@@ -477,17 +477,17 @@ public final class GenVkBindings {
         sb.append(" * 1 つのインスタンスとデバイスの関数の番地を持つ。番地は {@link #LEVELS} の段（0 = ローダ、1 = インスタンス、2 = デバイス）ごとに\n");
         sb.append(" * 引く。構造体と配列は呼ぶ側が番地にして渡す（{@link VkStructs}・{@link VkStack}）。\n");
         sb.append(" */\n");
-        sb.append("final class VkFunctions {\n");
+        sb.append("public final class VkFunctions {\n");
         sb.append("    private static final Linker LINKER = Linker.nativeLinker();\n\n");
         sb.append("    /** 関数の名前（番地の配列の添え字の順）。 */\n");
-        sb.append("    static final List<String> NAMES = List.of(\n");
+        sb.append("    public static final List<String> NAMES = List.of(\n");
         for (int i = 0; i < commands.size(); i++) {
             if (i % 4 == 0) sb.append(i == 0 ? "            " : "\n            ");
             else sb.append(" ");
             sb.append('"').append(commands.get(i).name()).append('"').append(i + 1 < commands.size() ? "," : ");\n\n");
         }
         sb.append("    /** 関数ごとの番地の引き方（0 = ローダ、1 = インスタンス、2 = デバイス。{@link #NAMES} の順）。 */\n");
-        sb.append("    static final String LEVELS = \"");
+        sb.append("    public static final String LEVELS = \"");
         for (Command c : commands) sb.append(c.level());
         sb.append("\";\n\n");
         for (Command c : commands) {
@@ -497,14 +497,14 @@ public final class GenVkBindings {
         }
         sb.append("\n    private final MemorySegment[] fn = new MemorySegment[").append(commands.size()).append("];\n\n");
         sb.append("    /** 関数の番地を {@code resolve}（名前と段 → 番地。無ければ {@code null} か番地 0）で引く。 */\n");
-        sb.append("    VkFunctions(BiFunction<String, Integer, MemorySegment> resolve) {\n");
+        sb.append("    public VkFunctions(BiFunction<String, Integer, MemorySegment> resolve) {\n");
         sb.append("        for (int i = 0; i < fn.length; i++) {\n");
         sb.append("            MemorySegment s = resolve.apply(NAMES.get(i), LEVELS.charAt(i) - '0');\n");
         sb.append("            fn[i] = s == null || s.address() == 0L ? MemorySegment.NULL : s;\n");
         sb.append("        }\n");
         sb.append("    }\n\n");
         sb.append("    /** 関数 {@code name}（{@link #NAMES} にある名前）を引けたか（拡張を有効にしていなければ無い）。 */\n");
-        sb.append("    boolean has(String name) {\n");
+        sb.append("    public boolean has(String name) {\n");
         sb.append("        int i = NAMES.indexOf(name);\n");
         sb.append("        if (i < 0) throw new IllegalArgumentException(\"一覧に無い関数: \" + name);\n");
         sb.append("        return fn[i].address() != 0L;\n");
@@ -524,7 +524,7 @@ public final class GenVkBindings {
             sb.append("\n    /** {@code ").append(c.cReturn()).append(" ").append(c.name()).append("(");
             sb.append(String.join(", ", c.params().stream().map(p -> p.cType() + " " + p.name()).toList()));
             sb.append(")}。 */\n");
-            sb.append("    ").append(c.javaReturn()).append(" ").append(c.name()).append("(");
+            sb.append("    public ").append(c.javaReturn()).append(" ").append(c.name()).append("(");
             sb.append(String.join(", ", c.params().stream().map(p -> p.javaType() + " " + p.name()).toList())).append(") {\n");
             sb.append("        try { ");
             if (!c.javaReturn().equals("void")) sb.append("return (").append(c.javaReturn()).append(") ");
@@ -544,14 +544,14 @@ public final class GenVkBindings {
         sb.append(" * Vulkan の描画器が使う構造体・共用体 ").append(layouts.size()).append(" 個の大きさ（{@code SIZEOF}）・揃え（{@code ALIGNOF}）と欄の位置（バイト。欄の名前は\n");
         sb.append(" * {@code vk.xml} のまま）。64 ビットの環境の C の並べ方。番地へは {@link VkStack} の呼び出し・{@code MemorySegment#set} で書く。\n");
         sb.append(" */\n");
-        sb.append("final class VkStructs {\n");
+        sb.append("public final class VkStructs {\n");
         sb.append("    private VkStructs() {}\n");
         for (Layout l : layouts) {
             sb.append("\n    /** {@code ").append(l.union() ? "union " : "struct ").append(l.name()).append("}: ");
             sb.append(String.join("; ", l.members().stream().map(m -> m.cType()).toList()).replace("*/", "* /").replace("@", "&#64;"));
             sb.append("。 */\n");
-            sb.append("    static final class ").append(l.name()).append(" {\n");
-            sb.append("        static final long SIZEOF = ").append(l.size()).append(", ALIGNOF = ").append(l.align());
+            sb.append("    public static final class ").append(l.name()).append(" {\n");
+            sb.append("        public static final long SIZEOF = ").append(l.size()).append(", ALIGNOF = ").append(l.align());
             int col = 0;
             for (Member m : l.members()) {
                 sb.append(col % 5 == 0 ? ",\n                " : ", ");
@@ -567,10 +567,10 @@ public final class GenVkBindings {
     private static String renderConstants(List<Constant> consts) {
         StringBuilder sb = new StringBuilder(header("[constants]"));
         sb.append("/** Vulkan の描画器が使う定数 ").append(consts.size()).append(" 個（値は {@code vk.xml} の列挙・印・API の定数・拡張の番号から求めた）。 */\n");
-        sb.append("final class VkConst {\n");
+        sb.append("public final class VkConst {\n");
         sb.append("    private VkConst() {}\n\n");
         for (Constant c : consts) {
-            sb.append("    static final ").append(c.javaType()).append(" ").append(c.name()).append(" = ").append(c.literal()).append(";\n");
+            sb.append("    public static final ").append(c.javaType()).append(" ").append(c.name()).append(" = ").append(c.literal()).append(";\n");
         }
         sb.append("}\n");
         return sb.toString();

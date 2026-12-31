@@ -5,6 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.bulixengine.desktop.wayland.wire_protocol.WlConnection;
+import io.github.bulixengine.desktop.wayland.wire_protocol.WlEvent;
+import io.github.bulixengine.desktop.wayland.wire_protocol.WlMessage;
+import io.github.bulixengine.desktop.wayland.wire_protocol.WlProtocol;
 import io.github.bulixengine.platform.window.DragData;
 import io.github.bulixengine.platform.window.DragFile;
 import io.github.bulixengine.platform.window.DropEffect;

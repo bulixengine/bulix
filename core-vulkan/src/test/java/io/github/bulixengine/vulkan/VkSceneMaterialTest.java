@@ -4,6 +4,7 @@ import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.SceneMaterialCheck;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.SceneMaterialCheck.Target;
+import io.github.bulixengine.vulkan.gpu_device.VkTestBackends;
 import java.util.Map;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;

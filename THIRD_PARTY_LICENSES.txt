@@ -149,7 +149,7 @@ Copyright 2013-2026 The Khronos Group Inc.
 5. Vulkan API registry
 ==========================================================================
 
-Artifact: bulix-vulkan (io.github.bulixengine.vulkan.VkFunctions, VkStructs and VkConst,
+Artifact: bulix-vulkan (io.github.bulixengine.vulkan.native_calls.VkFunctions, VkStructs and VkConst,
           generated)
 Source:   KhronosGroup/Vulkan-Headers (registry/vk.xml)
 License:  Apache-2.0 OR MIT; used under the Apache License, Version 2.0
@@ -161,7 +161,7 @@ Copyright 2015-2024 The Khronos Group Inc.
 6. Wayland protocol definitions
 ==========================================================================
 
-Artifact: bulix-desktop (io.github.bulixengine.desktop.wayland.WlProtocol, generated)
+Artifact: bulix-desktop (io.github.bulixengine.desktop.wayland.wire_protocol.WlProtocol, generated)
 Source:   https://gitlab.freedesktop.org/wayland/wayland (wayland.xml) and
           https://gitlab.freedesktop.org/wayland/wayland-protocols (all others)
 License:  MIT; text-input-unstable-v3.xml has its own permission notice

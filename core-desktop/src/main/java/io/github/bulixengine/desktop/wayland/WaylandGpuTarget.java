@@ -1,12 +1,14 @@
 package io.github.bulixengine.desktop.wayland;
 
+import io.github.bulixengine.desktop.wayland.drawn_frame.WaylandFrame;
+import io.github.bulixengine.desktop.wayland.drawn_frame.WaylandTitleBar;
+import io.github.bulixengine.desktop.wayland.native_calls.Egl;
 import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.gl.GlSurface;
 import io.github.bulixengine.platform.gpu.ForwardingGpuSurface;
 import io.github.bulixengine.platform.gpu.GpuSurface;
 import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.platform.window.PresentTarget;
-import io.github.bulixengine.vulkan.VkContext;
 import io.github.bulixengine.vulkan.VkSurfaceHost;
 
 /**
@@ -60,17 +62,7 @@ final class WaylandGpuTarget implements PresentTarget {
     }
 
     static WaylandGpuTarget vulkan(WaylandWindow window, long wlDisplay, int widthPx, int heightPx) {
-        VkContext ctx = VkContext.createForSurface(false, VkContext.waylandSurfaceExtensions());
-        long vkSurface;
-        try {
-            vkSurface = ctx.createWaylandSurface(wlDisplay, window.surface()); // 面はコンテキストが持ち、閉じるときに消す
-        } catch (RuntimeException | Error e) {
-            OwnedResources made = new OwnedResources();
-            made.own(ctx);
-            made.closeAfter(e);
-            throw e;
-        }
-        VkSurfaceHost host = new VkSurfaceHost(ctx, true, vkSurface, widthPx, heightPx, VkSurfaceHost.WindowCallbacks.NONE); // ctx の持ち主になる
+        VkSurfaceHost host = VkSurfaceHost.ofWaylandWindow(wlDisplay, window.surface(), widthPx, heightPx);
         return new WaylandGpuTarget(window, host, host, null);
     }
 
@@ -79,10 +71,10 @@ final class WaylandGpuTarget implements PresentTarget {
         WaylandFrame frame = window.frame();
         WaylandTitleBar title = frame != null ? frame.title() : null;
         if (title == null || title.pixels() == null) {
-            if (bandDrawn != -1) vulkan.swapchain().topBand(null, 0, 0);
+            if (bandDrawn != -1) vulkan.topBand(null, 0, 0);
             bandDrawn = -1;
         } else if (title.drawn() != bandDrawn) {
-            vulkan.swapchain().topBand(title.pixels(), title.pixelWidth(), title.pixelHeight());
+            vulkan.topBand(title.pixels(), title.pixelWidth(), title.pixelHeight());
             bandDrawn = title.drawn();
         }
         window.beforeCommit();

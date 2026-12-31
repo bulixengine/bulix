@@ -1342,7 +1342,7 @@ card の padding が変わっても、変わるのはチャンクの原点だけ
 <p>ここまでで、ビューは箱の木・断片の木・シーンを「前回の値」として持つ。次のフレームからは、これらが §0.3〜§0.4 のキャッシュになる。</p>
 <hr />
 <h2 id="section-9">8. Java から DOM を操作したときの動き</h2>
-<p>DOM の API（<code>web</code> パッケージ）は Web IDL の形をした Java のインターフェースで（対応表は <code>core/src/test/resources/web-idl-mapping.txt</code>）、<code>core/l2_document/dom/node_tree</code> の <code>HtmlNode</code>・<code>HtmlElement</code>（と種類ごとの <code>HtmlElementKinds</code>）・<code>HtmlDocument</code> が実装する。
+<p>DOM の API（<code>web</code> パッケージ）は Web IDL の形をした Java のインターフェースで（対応表は <code>core/src/test/resources/web-idl-mapping.txt</code>）、<code>core/l2_document/dom</code> の下の <code>HtmlNode</code>（<code>node_tree</code>）・<code>HtmlElement</code> と種類ごとの <code>HtmlElementKinds</code>（<code>html_elements</code>）・<code>HtmlDocument</code>（<code>document_object</code>）が実装する。
 <code>View#window()</code> の <code>getDocument()</code> で文書を得る（ワーカー方式は <code>view.post(window -&gt; …)</code> の中）。§7 の文書に対する操作の例:</p>
 <pre><code class="language-java">Document doc = view.window().getDocument();
 Element card = doc.getElementById(&quot;c&quot;);

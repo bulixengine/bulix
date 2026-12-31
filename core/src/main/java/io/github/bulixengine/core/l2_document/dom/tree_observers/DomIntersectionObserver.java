@@ -17,7 +17,7 @@ import java.util.Objects;
 
 /**
  * {@link IntersectionObserver} の実装（{@code Window#newIntersectionObserver}）。見えている割合が境目（{@code threshold}）をまたいだ
- * とき、と観測を始めた後の最初のレイアウトで知らせる。知らせは文書のレイアウトが確定した後（{@link HtmlDocument#notifyLayoutObservers}）。
+ * とき、と観測を始めた後の最初のレイアウトで知らせる。知らせは文書のレイアウトが確定した後（{@link LayoutObservers#deliver}）。
  */
 public final class DomIntersectionObserver implements IntersectionObserver, LayoutObserver {
 

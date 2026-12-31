@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.bulixengine.core.l4_paint.gpu_renderer.BackdropDamageScenes;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.PartialRepaintCheck;
+import io.github.bulixengine.vulkan.gpu_device.VkTestBackends;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Assumptions;

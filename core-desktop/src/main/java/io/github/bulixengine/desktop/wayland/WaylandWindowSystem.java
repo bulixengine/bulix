@@ -1,4 +1,7 @@
 package io.github.bulixengine.desktop.wayland;
+import io.github.bulixengine.desktop.wayland.native_calls.Egl;
+import io.github.bulixengine.desktop.wayland.native_calls.WaylandHandles;
+import io.github.bulixengine.desktop.wayland.wire_protocol.WlConnection;
 import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.window.Clipboard;
 

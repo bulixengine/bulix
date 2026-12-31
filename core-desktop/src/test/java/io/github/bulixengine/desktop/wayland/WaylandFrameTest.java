@@ -1,5 +1,8 @@
 package io.github.bulixengine.desktop.wayland;
 
+import io.github.bulixengine.desktop.wayland.drawn_frame.WaylandFrame;
+import io.github.bulixengine.desktop.wayland.drawn_frame.WaylandTitleBar;
+import io.github.bulixengine.desktop.wayland.wire_protocol.WlProtocol;
 import io.github.bulixengine.platform.window.CursorShape;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l5_host.native_window.WindowApp;
@@ -15,10 +18,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
-import static io.github.bulixengine.desktop.wayland.WaylandFrame.BOTTOM;
-import static io.github.bulixengine.desktop.wayland.WaylandFrame.LEFT;
-import static io.github.bulixengine.desktop.wayland.WaylandFrame.RIGHT;
-import static io.github.bulixengine.desktop.wayland.WaylandFrame.TOP;
+import static io.github.bulixengine.desktop.wayland.drawn_frame.WaylandFrame.BOTTOM;
+import static io.github.bulixengine.desktop.wayland.drawn_frame.WaylandFrame.LEFT;
+import static io.github.bulixengine.desktop.wayland.drawn_frame.WaylandFrame.RIGHT;
+import static io.github.bulixengine.desktop.wayland.drawn_frame.WaylandFrame.TOP;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import static org.junit.jupiter.api.Assertions.*;

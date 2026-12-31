@@ -1,6 +1,8 @@
 package io.github.bulixengine.desktop.wayland;
 import io.github.bulixengine.core.l5_host.native_window.TestWindowRenderer;
 
+import io.github.bulixengine.desktop.wayland.drawn_frame.WaylandTitleBar;
+import io.github.bulixengine.desktop.wayland.native_calls.WaylandHandles;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.platform.gpu.HostGpu;
@@ -12,8 +14,8 @@ import io.github.bulixengine.core.l5_host.native_window.WindowApp;
 import io.github.bulixengine.platform.window.WindowSpec;
 import io.github.bulixengine.core.l5_host.native_window.WindowedView;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
-import io.github.bulixengine.vulkan.VkContext;
-import io.github.bulixengine.vulkan.VkSwapchain;
+import io.github.bulixengine.vulkan.gpu_device.VkContext;
+import io.github.bulixengine.vulkan.window_presentation.VkSwapchain;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;

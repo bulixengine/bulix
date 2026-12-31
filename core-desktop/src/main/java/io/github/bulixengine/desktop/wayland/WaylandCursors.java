@@ -3,6 +3,9 @@ package io.github.bulixengine.desktop.wayland;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
+import io.github.bulixengine.desktop.wayland.native_calls.WaylandHandles;
+import io.github.bulixengine.desktop.wayland.wire_protocol.WlConnection;
+import io.github.bulixengine.desktop.wayland.wire_protocol.WlProtocol;
 import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.window.CursorShape;
 

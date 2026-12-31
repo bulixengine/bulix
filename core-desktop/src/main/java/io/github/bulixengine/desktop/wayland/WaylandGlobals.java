@@ -1,5 +1,9 @@
 package io.github.bulixengine.desktop.wayland;
 
+import io.github.bulixengine.desktop.wayland.wire_protocol.WlConnection;
+import io.github.bulixengine.desktop.wayland.wire_protocol.WlEvent;
+import io.github.bulixengine.desktop.wayland.wire_protocol.WlInterface;
+import io.github.bulixengine.desktop.wayland.wire_protocol.WlProtocol;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

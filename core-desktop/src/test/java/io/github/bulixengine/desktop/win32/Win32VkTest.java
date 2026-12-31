@@ -13,7 +13,7 @@ import io.github.bulixengine.platform.window.WindowSpec;
 import io.github.bulixengine.core.l5_host.native_window.WindowedView;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
-import io.github.bulixengine.vulkan.VkContext;
+import io.github.bulixengine.vulkan.gpu_device.VkContext;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 import io.github.bulixengine.vulkan.VkSurfaceHost;
@@ -184,7 +184,7 @@ class Win32VkTest {
             }
             long surface = ctx.createWin32Surface(win.moduleHandle(), win.handle());
             assumeTrue(ctx.supportsPresent(surface), "グラフィックスのキューがこの面へ出せない");
-            try (GpuRenderBackend vk = GpuBackends.renderer(new VkSurfaceHost(ctx, true, surface, 320, 240, VkSurfaceHost.WindowCallbacks.NONE), 320, 240, 1f)) {
+            try (GpuRenderBackend vk = GpuBackends.renderer(new VkSurfaceHost(ctx, true, surface, 320, 240), 320, 240, 1f)) {
                 draw(BOXES, 320, 240, vk);
                 vk.present();
                 win.post(Win32.WM_SIZE, 0, Win32Capture.point(400, 300));

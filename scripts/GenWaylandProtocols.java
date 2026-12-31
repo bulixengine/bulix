@@ -15,12 +15,12 @@ import org.w3c.dom.Node;
 
 /**
  * 計画書 §3.8 BX-258: Wayland のプロトコルの XML から、Wayland のホストが使う interface だけの呼び出しの表
- * （{@code :core-desktop} の {@code desktop.wayland.WlProtocol}）を生成する。{@code wayland-scanner} の C の表と同じ中身
+ * （{@code :core-desktop} の {@code desktop.wayland.wire_protocol.WlProtocol}）を生成する。{@code wayland-scanner} の C の表と同じ中身
  * （interface の名前・版・要求と出来事の名前・署名・引数の interface）を Java の値で持ち、実行時に {@code WlInterfaces} が
  * {@code struct wl_interface} の形へ写す。要求と出来事の番号・列挙の値も定数にする。
  *
  * <p>実行: {@code java scripts/GenWaylandProtocols.java scripts/wayland scripts/wayland/wayland-interfaces.txt
- * core-desktop/src/main/java/io/github/bulixengine/desktop/wayland/WlProtocol.java}</p>
+ * core-desktop/src/main/java/io/github/bulixengine/desktop/wayland/wire_protocol/WlProtocol.java}</p>
  *
  * <p>XML は {@code scripts/wayland} に固定する（出所は一覧の頭書き。MIT）。生成物は手で直さない（{@code WlProtocolTest} が生成し直して
  * 比べる）。署名は {@code wayland-scanner} と同じ: 版の数（2 以上のとき）・{@code ?}（null を許す）・型の字（{@code i} 整数・{@code u} 符号なし・
@@ -30,7 +30,7 @@ import org.w3c.dom.Node;
 public final class GenWaylandProtocols {
     private GenWaylandProtocols() {}
 
-    private static final String PACKAGE = "io.github.bulixengine.desktop.wayland";
+    private static final String PACKAGE = "io.github.bulixengine.desktop.wayland.wire_protocol";
 
     record Arg(String name, String type, String iface, boolean nullable) {}
 
@@ -162,12 +162,12 @@ public final class GenWaylandProtocols {
         sb.append(" * 引数の interface・壊す要求か。{@link WlMessage#list} の 4 つ組）と、要求の番号（{@code 名前_要求}）・出来事の番号（{@code 名前_EV_出来事}）・\n");
         sb.append(" * 列挙の値（{@code 名前_列挙_値}）。{@link WlInterfaces} がこの表から {@code struct wl_interface} を作る。\n");
         sb.append(" */\n");
-        sb.append("final class WlProtocol {\n");
+        sb.append("public final class WlProtocol {\n");
         sb.append("    private WlProtocol() {}\n");
         for (Iface i : ifaces) {
             String up = i.name().toUpperCase(Locale.ROOT);
             sb.append("\n    // ---- ").append(i.name()).append("（").append(i.file()).append("）\n");
-            sb.append("    static final WlInterface ").append(up).append(" = new WlInterface(\"").append(i.name()).append("\", ")
+            sb.append("    public static final WlInterface ").append(up).append(" = new WlInterface(\"").append(i.name()).append("\", ")
               .append(i.version()).append(",\n");
             sb.append("            ").append(messages(i.requests(), known)).append(",\n");
             sb.append("            ").append(messages(i.events(), known)).append(");\n");
@@ -185,7 +185,7 @@ public final class GenWaylandProtocols {
             }
         }
         sb.append("\n    /** 生成した interface の全て（{@link WlInterfaces} が native の表を作る）。 */\n");
-        sb.append("    static final List<WlInterface> ALL = List.of(");
+        sb.append("    public static final List<WlInterface> ALL = List.of(");
         for (int k = 0; k < ifaces.size(); k++) {
             sb.append(k % 4 == 0 ? "\n            " : " ").append(ifaces.get(k).name().toUpperCase(Locale.ROOT)).append(k + 1 < ifaces.size() ? "," : ");\n");
         }
@@ -211,7 +211,7 @@ public final class GenWaylandProtocols {
     /** {@code static final int a = 0, b = 1;} を 1 行 130 字ほどで折る。 */
     private static void declare(StringBuilder sb, List<String> parts) {
         if (parts.isEmpty()) return;
-        StringBuilder line = new StringBuilder("    static final int ");
+        StringBuilder line = new StringBuilder("    public static final int ");
         for (int k = 0; k < parts.size(); k++) {
             String p = parts.get(k) + (k + 1 < parts.size() ? "," : ";");
             if (line.length() + p.length() + 1 > 132 && !line.toString().endsWith("int ")) {

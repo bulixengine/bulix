@@ -8,6 +8,7 @@ import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.vulkan.gpu_device.VkTestBackends;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 

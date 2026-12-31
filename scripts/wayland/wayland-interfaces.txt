@@ -1,5 +1,5 @@
 # Wayland のホスト（計画書 §3.8 BX-258。:core-desktop の desktop.wayland）が使うプロトコルの interface。scripts/GenWaylandProtocols.java が
-# この一覧と同じフォルダの XML から呼び出しの表（desktop.wayland.WlProtocol）を作る。足すときはここへ足して生成し直す（生成物は手で直さない）。
+# この一覧と同じフォルダの XML から呼び出しの表（desktop.wayland.wire_protocol.WlProtocol）を作る。足すときはここへ足して生成し直す（生成物は手で直さない）。
 # 形: <XML のファイル>: <interface> ...
 # XML の出所（全て MIT の許諾。各 XML の copyright の要素のまま）:
 #   wayland.xml                      libwayland 1.22.0（Ubuntu 24.04 の libwayland-dev 1.22.0-2.1build1）

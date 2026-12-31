@@ -9,6 +9,7 @@ import io.github.bulixengine.core.l4_paint.gpu_renderer.Scene3DSamples;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l4_paint.software_renderer.scene3d_on_cpu.SoftwareScene3DRasterizer;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
+import io.github.bulixengine.vulkan.gpu_device.VkTestBackends;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;

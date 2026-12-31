@@ -10,6 +10,7 @@ import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRende
 import io.github.bulixengine.core.l4_paint.renderer_ports.GpuCoverage;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
+import io.github.bulixengine.vulkan.gpu_device.VkTestBackends;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

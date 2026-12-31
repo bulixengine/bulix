@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.PartialRepaintCheck;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.vulkan.gpu_device.VkTestBackends;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 

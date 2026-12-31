@@ -217,8 +217,8 @@ class DistributionTest {
                 "core/src/main/resources/io/github/bulixengine/core/l1_base/text/line-break.txt", "UNICODE LICENSE V3",
                 "core/src/main/resources/io/github/bulixengine/core/l2_document/dom/entities.txt", "Copyright © WHATWG",
                 "core-desktop/src/main/java/io/github/bulixengine/desktop/gl/GlFunctions.java", "KhronosGroup/OpenGL-Registry",
-                "core-vulkan/src/main/java/io/github/bulixengine/vulkan/VkFunctions.java", "KhronosGroup/Vulkan-Headers",
-                "core-desktop/src/main/java/io/github/bulixengine/desktop/wayland/WlProtocol.java", "wayland-protocols");
+                "core-vulkan/src/main/java/io/github/bulixengine/vulkan/native_calls/VkFunctions.java", "KhronosGroup/Vulkan-Headers",
+                "core-desktop/src/main/java/io/github/bulixengine/desktop/wayland/wire_protocol/WlProtocol.java", "wayland-protocols");
         bundled.forEach((file, words) -> {
             assertTrue(Files.isRegularFile(Path.of(file)), "同梱物が動いた・消えた（許諾の一覧も直す）: " + file);
             assertTrue(licenses.contains(words), file + " の許諾が無い: " + words);
