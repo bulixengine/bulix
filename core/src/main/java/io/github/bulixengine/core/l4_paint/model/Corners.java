@@ -84,4 +84,25 @@ public record Corners(int topLeft, int topRight, int bottomRight, int bottomLeft
     public boolean isElliptical() {
         return topLeft != topLeftV || topRight != topRightV || bottomRight != bottomRightV || bottomLeft != bottomLeftV;
     }
+
+    /** 最初のフレームで呼ばれるので手で書く（record の自動の比較は、初めて呼ぶと JVM が比べるためのクラスを作り、起動が遅くなる）。 */
+    @Override
+    public boolean equals(Object o) {
+        return this == o || o instanceof Corners c && topLeft == c.topLeft && topRight == c.topRight && bottomRight == c.bottomRight
+                && bottomLeft == c.bottomLeft && topLeftV == c.topLeftV && topRightV == c.topRightV && bottomRightV == c.bottomRightV
+                && bottomLeftV == c.bottomLeftV;
+    }
+
+    @Override
+    public int hashCode() {
+        int h = topLeft;
+        h = 31 * h + topRight;
+        h = 31 * h + bottomRight;
+        h = 31 * h + bottomLeft;
+        h = 31 * h + topLeftV;
+        h = 31 * h + topRightV;
+        h = 31 * h + bottomRightV;
+        h = 31 * h + bottomLeftV;
+        return h;
+    }
 }

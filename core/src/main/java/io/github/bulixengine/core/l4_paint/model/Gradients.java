@@ -194,34 +194,31 @@ public final class Gradients {
     public static ShaderGradient shaderGradient(Gradient g, float x, float y, float w, float h, int currentColor, float offX, float offY) {
         if (w <= 0 || h <= 0) return null;
         Interpolation space = g.space();
-        return switch (g) {
-            case LinearGradient linear -> {
-                double rad = Math.toRadians(linear.angleFor(w, h));
-                double sin = Math.sin(rad), cos = Math.cos(rad);
-                if (Math.abs(sin) < 1e-9) sin = 0;
-                if (Math.abs(cos) < 1e-9) cos = 0;
-                double length = Math.abs(w * sin) + Math.abs(h * cos);
-                if (length <= 0) yield null;
-                ResolvedStops stops = resolveStops(g.stops(), (float) length, currentColor);
-                double cx = x + w / 2.0, cy = y + h / 2.0;
-                float dx = (float) (sin / length), dy = (float) (-cos / length);
-                float off = (float) ((-cx * sin + cy * cos) / length + 0.5);
-                yield build(ShaderGradient.LINEAR, dx, dy, off, 0f, offX, offY, stops, linear.repeating(), space);
-            }
-            case RadialGradient radial -> {
-                float[] center = resolveCenter(radial.center(), x, y, w, h);
-                float[] radii = radialRadii(radial, x, y, w, h, center[0], center[1]);
-                float rx = Math.max(radii[0], 1e-3f), ry = Math.max(radii[1], 1e-3f);
-                ResolvedStops stops = resolveStops(g.stops(), rx, currentColor);
-                yield build(ShaderGradient.RADIAL, center[0], center[1], 1f / rx, 1f / ry, offX, offY, stops, radial.repeating(), space);
-            }
-            case ConicGradient conic -> {
-                float[] center = resolveCenter(conic.center(), x, y, w, h);
-                ResolvedStops stops = resolveStops(g.stops(), 1, currentColor);
-                float from = (float) (conic.from() / 360.0);
-                yield build(ShaderGradient.CONIC, center[0], center[1], from, 0f, offX, offY, stops, conic.repeating(), space);
-            }
-        };
+        if (g instanceof LinearGradient linear) {
+            double rad = Math.toRadians(linear.angleFor(w, h));
+            double sin = Math.sin(rad), cos = Math.cos(rad);
+            if (Math.abs(sin) < 1e-9) sin = 0;
+            if (Math.abs(cos) < 1e-9) cos = 0;
+            double length = Math.abs(w * sin) + Math.abs(h * cos);
+            if (length <= 0) return null;
+            ResolvedStops stops = resolveStops(g.stops(), (float) length, currentColor);
+            double cx = x + w / 2.0, cy = y + h / 2.0;
+            float dx = (float) (sin / length), dy = (float) (-cos / length);
+            float off = (float) ((-cx * sin + cy * cos) / length + 0.5);
+            return build(ShaderGradient.LINEAR, dx, dy, off, 0f, offX, offY, stops, linear.repeating(), space);
+        }
+        if (g instanceof RadialGradient radial) {
+            float[] center = resolveCenter(radial.center(), x, y, w, h);
+            float[] radii = radialRadii(radial, x, y, w, h, center[0], center[1]);
+            float rx = Math.max(radii[0], 1e-3f), ry = Math.max(radii[1], 1e-3f);
+            ResolvedStops stops = resolveStops(g.stops(), rx, currentColor);
+            return build(ShaderGradient.RADIAL, center[0], center[1], 1f / rx, 1f / ry, offX, offY, stops, radial.repeating(), space);
+        }
+        ConicGradient conic = (ConicGradient) g;
+        float[] center = resolveCenter(conic.center(), x, y, w, h);
+        ResolvedStops stops = resolveStops(g.stops(), 1, currentColor);
+        float from = (float) (conic.from() / 360.0);
+        return build(ShaderGradient.CONIC, center[0], center[1], from, 0f, offX, offY, stops, conic.repeating(), space);
     }
 
     /**

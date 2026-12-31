@@ -217,11 +217,8 @@ public final class CssSyntax {
             if (previous != null && v.start() > previous.end() && !isWhitespace(v) && !isWhitespace(previous)) {
                 out.add(new Preserved(new Token(Type.WHITESPACE, " ", 0, null, false, " ", previous.end(), v.start())));
             }
-            out.add(switch (v) {
-                case Function f -> new Function(f.name(), commentGapsAsWhitespace(f.args()), f.start(), f.end());
-                case Block bl -> new Block(bl.open(), commentGapsAsWhitespace(bl.body()), bl.start(), bl.end());
-                case Preserved pr -> pr;
-            });
+            out.add(v instanceof Function f ? new Function(f.name(), commentGapsAsWhitespace(f.args()), f.start(), f.end())
+                    : v instanceof Block bl ? new Block(bl.open(), commentGapsAsWhitespace(bl.body()), bl.start(), bl.end()) : v);
             previous = v;
         }
         return out;
@@ -336,18 +333,17 @@ public final class CssSyntax {
         for (ComponentValue v : values) {
             // 空白の隣には足さない（語を繋いだ値〔ShorthandWords〕の空白は元の位置を持たない）
             if (previous != null && v.start() > previous.end() && !isWhitespace(v) && !isWhitespace(previous)) sb.append(' ');
-            switch (v) {
-                case Preserved p -> sb.append(tokenText.apply(p.token()));
-                case Function f -> {
-                    sb.append(f.name()).append('(');
-                    appendSerialized(sb, f.args(), tokenText);
-                    sb.append(')');
-                }
-                case Block b -> {
-                    sb.append(openChar(b.open()));
-                    appendSerialized(sb, b.body(), tokenText);
-                    sb.append(closeChar(b.open()));
-                }
+            if (v instanceof Preserved p) {
+                sb.append(tokenText.apply(p.token()));
+            } else if (v instanceof Function f) {
+                sb.append(f.name()).append('(');
+                appendSerialized(sb, f.args(), tokenText);
+                sb.append(')');
+            } else {
+                Block b = (Block) v;
+                sb.append(openChar(b.open()));
+                appendSerialized(sb, b.body(), tokenText);
+                sb.append(closeChar(b.open()));
             }
             previous = v;
         }
@@ -361,19 +357,16 @@ public final class CssSyntax {
         List<ComponentValue> out = null;
         for (int i = 0, n = values.size(); i < n; i++) { // 反復子を作らない（要素ごとに呼ばれる）
             ComponentValue v = values.get(i), r = v;
-            switch (v) {
-                case Preserved p -> {
-                    ComponentValue with = replacement.apply(p.token());
-                    if (with != null) r = with;
-                }
-                case Function f -> {
-                    List<ComponentValue> args = rewrite(f.args(), replacement);
-                    if (args != f.args()) r = new Function(f.name(), args, f.start(), f.end());
-                }
-                case Block b -> {
-                    List<ComponentValue> body = rewrite(b.body(), replacement);
-                    if (body != b.body()) r = new Block(b.open(), body, b.start(), b.end());
-                }
+            if (v instanceof Preserved p) {
+                ComponentValue with = replacement.apply(p.token());
+                if (with != null) r = with;
+            } else if (v instanceof Function f) {
+                List<ComponentValue> args = rewrite(f.args(), replacement);
+                if (args != f.args()) r = new Function(f.name(), args, f.start(), f.end());
+            } else {
+                Block b = (Block) v;
+                List<ComponentValue> body = rewrite(b.body(), replacement);
+                if (body != b.body()) r = new Block(b.open(), body, b.start(), b.end());
             }
             if (r != v && out == null) out = new ArrayList<>(values);
             if (out != null) out.set(i, r);
@@ -383,12 +376,10 @@ public final class CssSyntax {
 
     /** 値 {@code v} を、トークン {@code place} の位置に置いたもの（{@link #rewrite} の置き換え）。 */
     public static ComponentValue at(ComponentValue v, Token place) {
-        return switch (v) {
-            case Preserved p -> new Preserved(new Token(p.token().type(), p.token().value(), p.token().number(), p.token().unit(), p.token().flag(),
-                    p.token().raw(), place.start(), place.end()));
-            case Function f -> new Function(f.name(), f.args(), place.start(), place.end());
-            case Block b -> new Block(b.open(), b.body(), place.start(), place.end());
-        };
+        if (v instanceof Function f) return new Function(f.name(), f.args(), place.start(), place.end());
+        if (v instanceof Block b) return new Block(b.open(), b.body(), place.start(), place.end());
+        Token t = ((Preserved) v).token();
+        return new Preserved(new Token(t.type(), t.value(), t.number(), t.unit(), t.flag(), t.raw(), place.start(), place.end()));
     }
 
     private static char openChar(Type open) {

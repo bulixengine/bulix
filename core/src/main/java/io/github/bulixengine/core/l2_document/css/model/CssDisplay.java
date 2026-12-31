@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.l2_document.css.model;
 
 import java.util.Locale;
+import java.util.Objects;
 
 /**
  * {@code display} の算出値（CSS Display 3 §2）。外側の表示型・内側の表示型・{@code list-item} の 3 つに分けて持つ（BX-317B。以前は
@@ -150,5 +151,19 @@ public record CssDisplay(DisplayOutside outer, DisplayInside inner, boolean list
             };
             default -> inner == DisplayInside.FLOW ? "run-in" : "run-in " + inner.keyword();
         };
+    }
+
+    /** 最初のフレームで呼ばれるので手で書く（record の自動の比較は、初めて呼ぶと JVM が比べるためのクラスを作り、起動が遅くなる）。 */
+    @Override
+    public boolean equals(Object o) {
+        return this == o || o instanceof CssDisplay d && outer == d.outer && inner == d.inner && listItem == d.listItem;
+    }
+
+    @Override
+    public int hashCode() {
+        int h = Objects.hashCode(outer);
+        h = 31 * h + Objects.hashCode(inner);
+        h = 31 * h + Boolean.hashCode(listItem);
+        return h;
     }
 }

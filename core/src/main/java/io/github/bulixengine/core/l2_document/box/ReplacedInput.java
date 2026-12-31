@@ -21,6 +21,7 @@ import io.github.bulixengine.core.l2_document.svg.SvgSize;
 import io.github.bulixengine.core.l2_document.svg.SvgSnapshot;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 置換要素・部品の大きさを決める入力の写し（Engine v3 BX-181）。不変の値で、{@link BoxNode#replaced} に載る。
@@ -285,5 +286,36 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
         } catch (NumberFormatException e) {
             return def;
         }
+    }
+
+    /** 最初のフレームで呼ばれるので手で書く（record の自動の比較は、初めて呼ぶと JVM が比べるためのクラスを作り、起動が遅くなる）。 */
+    @Override
+    public boolean equals(Object o) {
+        return this == o || o instanceof ReplacedInput r && Objects.equals(def, r.def) && size == r.size && Float.compare(width, r.width) == 0
+                && Float.compare(height, r.height) == 0 && Float.compare(ratio, r.ratio) == 0 && pending == r.pending
+                && Objects.equals(labels, r.labels) && Objects.equals(source, r.source) && Double.compare(density, r.density) == 0 && gif == r.gif
+                && Objects.equals(svg, r.svg) && poster == r.poster && orientation == r.orientation && fills == r.fills
+                && Objects.equals(canvas, r.canvas) && Objects.equals(drawer, r.drawer);
+    }
+
+    @Override
+    public int hashCode() {
+        int h = Objects.hashCode(def);
+        h = 31 * h + size;
+        h = 31 * h + Float.hashCode(width);
+        h = 31 * h + Float.hashCode(height);
+        h = 31 * h + Float.hashCode(ratio);
+        h = 31 * h + Boolean.hashCode(pending);
+        h = 31 * h + Objects.hashCode(labels);
+        h = 31 * h + Objects.hashCode(source);
+        h = 31 * h + Double.hashCode(density);
+        h = 31 * h + Boolean.hashCode(gif);
+        h = 31 * h + Objects.hashCode(svg);
+        h = 31 * h + Boolean.hashCode(poster);
+        h = 31 * h + orientation;
+        h = 31 * h + Boolean.hashCode(fills);
+        h = 31 * h + Objects.hashCode(canvas);
+        h = 31 * h + Objects.hashCode(drawer);
+        return h;
     }
 }

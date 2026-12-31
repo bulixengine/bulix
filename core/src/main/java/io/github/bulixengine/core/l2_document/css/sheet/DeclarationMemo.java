@@ -16,7 +16,18 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class DeclarationMemo implements Shorthands.Memo {
     static final int LIMIT = 4096;
 
-    private record Key(int id, String text) {}
+    /** 比べ方を手で書くのは、最初の頁で必ず呼ばれるから（record の自動の物は、初めて呼ぶと JVM がクラスを作り、起動が遅くなる）。 */
+    private record Key(int id, String text) {
+        @Override
+        public boolean equals(Object o) {
+            return this == o || o instanceof Key k && id == k.id && text.equals(k.text);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * text.hashCode() + id;
+        }
+    }
 
     private final ConcurrentHashMap<Key, Object> entries = new ConcurrentHashMap<>();
 

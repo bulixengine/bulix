@@ -3,6 +3,7 @@ package io.github.bulixengine.core.l2_document.css.model;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 /**
  * {@code font-variant} の算出の値（BX-325 ④。以前は宣言の文字列のまま持っていた）。成分は CSS Fonts 4 §6.11 の順（合字・大文字・
@@ -76,5 +77,16 @@ public record FontVariant(List<String> parts) {
             }
         }
         return out;
+    }
+
+    /** 最初のフレームで呼ばれるので手で書く（record の自動の比較は、初めて呼ぶと JVM が比べるためのクラスを作り、起動が遅くなる）。 */
+    @Override
+    public boolean equals(Object o) {
+        return this == o || o instanceof FontVariant v && Objects.equals(parts, v.parts);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(parts);
     }
 }

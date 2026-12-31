@@ -178,17 +178,11 @@ public final class UnitText {
 
     private static boolean anyUnit(List<ComponentValue> values, java.util.function.Predicate<CssUnits.Unit> test) {
         for (ComponentValue v : values) {
-            switch (v) {
-                case CssSyntax.Preserved p -> {
-                    CssUnits.Unit u = p.token().type() == Type.DIMENSION ? CssUnits.of(p.token().unit()) : null;
-                    if (u != null && test.test(u)) return true;
-                }
-                case CssSyntax.Function f -> {
-                    if (anyUnit(f.args(), test)) return true;
-                }
-                case CssSyntax.Block b -> {
-                    if (anyUnit(b.body(), test)) return true;
-                }
+            if (v instanceof CssSyntax.Preserved p) {
+                CssUnits.Unit u = p.token().type() == Type.DIMENSION ? CssUnits.of(p.token().unit()) : null;
+                if (u != null && test.test(u)) return true;
+            } else if (anyUnit(v instanceof CssSyntax.Function f ? f.args() : ((CssSyntax.Block) v).body(), test)) {
+                return true;
             }
         }
         return false;
@@ -281,12 +275,12 @@ public final class UnitText {
     private static void collectNestedCurrentColor(java.util.List<CssSyntax.ComponentValue> values, boolean inColor,
                                                   java.util.Set<CssSyntax.Token> out) {
         for (CssSyntax.ComponentValue v : values) {
-            switch (v) {
-                case CssSyntax.Preserved p -> {
-                    if (inColor && p.token().type() == Type.IDENT && p.token().value().equalsIgnoreCase("currentcolor")) out.add(p.token());
-                }
-                case CssSyntax.Function f -> collectNestedCurrentColor(f.args(), inColor || isColorFunction(f.name()), out);
-                case CssSyntax.Block b -> collectNestedCurrentColor(b.body(), inColor, out);
+            if (v instanceof CssSyntax.Preserved p) {
+                if (inColor && p.token().type() == Type.IDENT && p.token().value().equalsIgnoreCase("currentcolor")) out.add(p.token());
+            } else if (v instanceof CssSyntax.Function f) {
+                collectNestedCurrentColor(f.args(), inColor || isColorFunction(f.name()), out);
+            } else {
+                collectNestedCurrentColor(((CssSyntax.Block) v).body(), inColor, out);
             }
         }
     }

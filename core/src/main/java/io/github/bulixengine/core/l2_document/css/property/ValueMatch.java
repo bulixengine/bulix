@@ -67,22 +67,21 @@ final class ValueMatch {
     private boolean enter() {
         if (!run.step()) return false;
         Node n = node;
-        return switch (n) {
-            case Keyword kw -> pos < in.length && ValueGrammar.isIdent(in[pos], kw.word()) && advance();
-            case Literal lit -> pos < in.length && ValueGrammar.isLiteral(in[pos], lit.c()) && advance();
-            case TypeRef t -> type(t);
-            case Func f -> pos < in.length && in[pos] instanceof CssSyntax.Function fn && fn.name().equalsIgnoreCase(f.name())
+        if (n instanceof Keyword kw) return pos < in.length && ValueGrammar.isIdent(in[pos], kw.word()) && advance();
+        if (n instanceof Literal lit) return pos < in.length && ValueGrammar.isLiteral(in[pos], lit.c()) && advance();
+        if (n instanceof TypeRef t) return type(t);
+        if (n instanceof Func f) {
+            return pos < in.length && in[pos] instanceof CssSyntax.Function fn && fn.name().equalsIgnoreCase(f.name())
                     && run.matchAll(f.body(), ValueGrammar.withoutWhitespace(fn.args())) && advance();
-            case Seq s -> item(s, 0);
-            case OneOf o -> choice(o, 0);
-            case AnyOrder a -> anyOrder(a, 0, 0);
-            case Repeat r -> repeat(r, 0);
-            case NonEmpty e -> {
-                then = new Next(e, pos, 0, then);
-                node = e.item();
-                yield true;
-            }
-        };
+        }
+        if (n instanceof Seq s) return item(s, 0);
+        if (n instanceof OneOf o) return choice(o, 0);
+        if (n instanceof AnyOrder a) return anyOrder(a, 0, 0);
+        if (n instanceof Repeat r) return repeat(r, 0);
+        NonEmpty e = (NonEmpty) n;
+        then = new Next(e, pos, 0, then);
+        node = e.item();
+        return true;
     }
 
     /** 節が合ったので、続きを 1 つ進める。 */
@@ -90,13 +89,11 @@ final class ValueMatch {
         Next k = then;
         if (k == null) return false; // 並びの途中で文法が終わった
         then = k.then;
-        return switch (k.node) {
-            case Seq s -> item(s, k.a);
-            case AnyOrder a -> anyOrder(a, k.a, k.b);
-            case Repeat r -> pos > k.b && repeat(r, k.a);
-            case NonEmpty e -> pos > k.a;
-            default -> throw new IllegalStateException("続きを持たない節: " + k.node);
-        };
+        if (k.node instanceof Seq s) return item(s, k.a);
+        if (k.node instanceof AnyOrder a) return anyOrder(a, k.a, k.b);
+        if (k.node instanceof Repeat r) return pos > k.b && repeat(r, k.a);
+        if (k.node instanceof NonEmpty) return pos > k.a;
+        throw new IllegalStateException("続きを持たない節: " + k.node);
     }
 
     /** 値を 1 つ読んで続きへ。 */
@@ -144,11 +141,8 @@ final class ValueMatch {
 
     /** 1 語か記号 1 つの節で、今の値に合わないか。ほかの節は試すまで分からないので false。 */
     private boolean misses(Node n) {
-        return switch (n) {
-            case Keyword kw -> pos >= in.length || !ValueGrammar.isIdent(in[pos], kw.word());
-            case Literal lit -> pos >= in.length || !ValueGrammar.isLiteral(in[pos], lit.c());
-            default -> false;
-        };
+        if (n instanceof Keyword kw) return pos >= in.length || !ValueGrammar.isIdent(in[pos], kw.word());
+        return n instanceof Literal lit && (pos >= in.length || !ValueGrammar.isLiteral(in[pos], lit.c()));
     }
 
     /** 順不同の項: ここまでで足りていれば先に続きを試し、だめなら残りの項を順に試す。 */
@@ -215,14 +209,10 @@ final class ValueMatch {
             pos = backInts[at];
             then = backThen[backs];
             int next = backInts[at + 1];
-            boolean on = switch (n) {
-                case OneOf o -> choice(o, next);
-                case AnyOrder a -> anyItem(a, next, backInts[at + 2], backInts[at + 3]);
-                default -> { // 繰り返しをここで終える
-                    node = null;
-                    yield true;
-                }
-            };
+            boolean on = true;
+            if (n instanceof OneOf o) on = choice(o, next);
+            else if (n instanceof AnyOrder a) on = anyItem(a, next, backInts[at + 2], backInts[at + 3]);
+            else node = null; // 繰り返しをここで終える
             if (on) return true;
         }
         return false;

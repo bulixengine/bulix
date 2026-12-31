@@ -224,15 +224,12 @@ public final class MotionList {
     // ---- 字句 ----
 
     private static String css(Object item) {
-        return switch (item) {
-            case Integer ms -> java.math.BigDecimal.valueOf(ms, 3).stripTrailingZeros().toPlainString() + "s";
-            case EasingFunction e -> e.text();
-            case Name n -> n.css;
-            case Float f -> Float.isInfinite(f) ? "infinite" : CssNumbers.trimmed(f, 4);
-            case Boolean paused -> paused ? "paused" : "running";
-            case Enum<?> word -> word.name().toLowerCase(Locale.ROOT).replace('_', '-');
-            default -> item.toString();
-        };
+        if (item instanceof Integer ms) return java.math.BigDecimal.valueOf(ms, 3).stripTrailingZeros().toPlainString() + "s";
+        if (item instanceof EasingFunction e) return e.text();
+        if (item instanceof Name n) return n.css;
+        if (item instanceof Float f) return Float.isInfinite(f) ? "infinite" : CssNumbers.trimmed(f, 4);
+        if (item instanceof Boolean paused) return paused ? "paused" : "running";
+        return item instanceof Enum<?> word ? word.name().toLowerCase(Locale.ROOT).replace('_', '-') : item.toString();
     }
 
     /** 算出値の書き方（時間は秒、緩急と語は正準の書き方）。 */

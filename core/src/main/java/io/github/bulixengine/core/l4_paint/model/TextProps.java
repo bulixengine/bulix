@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.l4_paint.model;
 
 import io.github.bulixengine.core.l1_base.text.model.FontStyle;
+import java.util.Objects;
 
 /**
  * 文字を描く項目に載る型付きの指定（BX-323 ② の前倒し）。以前は項目の属性の文字列の辞書
@@ -113,5 +114,31 @@ public record TextProps(int weight, boolean italic, float letterSpacing, String 
     /** 測定と同じ {@link FontStyle}（書体の高さ {@code fontSizePx} を足して作る）。 */
     public FontStyle fontStyle(float fontSizePx) {
         return new FontStyle(fontSizePx, bold(), italic, letterSpacing, weight, true, stretch, features);
+    }
+
+    /** 最初のフレームで呼ばれるので手で書く（record の自動の比較は、初めて呼ぶと JVM が比べるためのクラスを作り、起動が遅くなる）。 */
+    @Override
+    public boolean equals(Object o) {
+        return this == o || o instanceof TextProps t && weight == t.weight && italic == t.italic && Float.compare(letterSpacing, t.letterSpacing) == 0
+                && Objects.equals(features, t.features) && Float.compare(stretch, t.stretch) == 0 && decoration == t.decoration && shadow == t.shadow
+                && Float.compare(strokeWidth, t.strokeWidth) == 0 && strokeArgb == t.strokeArgb && block == t.block
+                && Objects.equals(language, t.language) && Objects.equals(overflow, t.overflow);
+    }
+
+    @Override
+    public int hashCode() {
+        int h = weight;
+        h = 31 * h + Boolean.hashCode(italic);
+        h = 31 * h + Float.hashCode(letterSpacing);
+        h = 31 * h + Objects.hashCode(features);
+        h = 31 * h + Float.hashCode(stretch);
+        h = 31 * h + decoration;
+        h = 31 * h + Boolean.hashCode(shadow);
+        h = 31 * h + Float.hashCode(strokeWidth);
+        h = 31 * h + strokeArgb;
+        h = 31 * h + Objects.hashCode(block);
+        h = 31 * h + Objects.hashCode(language);
+        h = 31 * h + Objects.hashCode(overflow);
+        return h;
     }
 }

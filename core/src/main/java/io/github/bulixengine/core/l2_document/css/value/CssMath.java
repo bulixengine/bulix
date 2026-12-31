@@ -44,7 +44,10 @@ public final class CssMath {
     // 計算の木
     // ==========================================
 
-    /** 計算の木の節。 */
+    /**
+     * 計算の木の節。種類で分ける所は {@code instanceof} で書く: 型の {@code switch} は、最初の呼び出しで JVM が分岐を組み立てるので起動が遅くなる
+     * （BX-419B。CSS を読む道は最初の頁で必ず通る。{@code CssSyntax}・{@code ValueMatch} も同じ）。
+     */
     public sealed interface Node permits Num, Pct, Dim, Ident, Opaque, Sum, Product, Negate, Invert, Call {}
 
     /** 数。 */
@@ -306,38 +309,36 @@ public final class CssMath {
 
     /** 木の型（基本型ごとの指数。割合は {@code percentAs} の欄か {@link #PERCENT}）。型が合わない式・知らない名前は null。 */
     static int[] type(Node node, int percentAs) {
-        return switch (node) {
-            case Num n -> new int[SLOTS];
-            case Pct p -> unit(percentAs >= 0 ? percentAs : PERCENT);
-            case Dim d -> unit(d.unit().category.ordinal());
-            case Ident i -> null;
-            case Opaque o -> unit(LENGTH);
-            case Negate n -> type(n.item(), percentAs);
-            case Invert i -> {
-                int[] t = type(i.item(), percentAs);
-                if (t != null) for (int s = 0; s < SLOTS; s++) t[s] = -t[s];
-                yield t;
+        if (node instanceof Num) return new int[SLOTS];
+        if (node instanceof Pct) return unit(percentAs >= 0 ? percentAs : PERCENT);
+        if (node instanceof Dim d) return unit(d.unit().category.ordinal());
+        if (node instanceof Ident) return null;
+        if (node instanceof Opaque) return unit(LENGTH);
+        if (node instanceof Negate n) return type(n.item(), percentAs);
+        if (node instanceof Invert i) {
+            int[] t = type(i.item(), percentAs);
+            if (t != null) for (int s = 0; s < SLOTS; s++) t[s] = -t[s];
+            return t;
+        }
+        if (node instanceof Sum s) {
+            int[] first = null;
+            for (Node item : s.items()) {
+                int[] t = type(item, percentAs);
+                if (t == null || first != null && !Arrays.equals(first, t)) return null;
+                if (first == null) first = t;
             }
-            case Sum s -> {
-                int[] first = null;
-                for (Node item : s.items()) {
-                    int[] t = type(item, percentAs);
-                    if (t == null || first != null && !Arrays.equals(first, t)) yield null;
-                    if (first == null) first = t;
-                }
-                yield first;
+            return first;
+        }
+        if (node instanceof Product p) {
+            int[] out = new int[SLOTS];
+            for (Node item : p.items()) {
+                int[] t = type(item, percentAs);
+                if (t == null) return null;
+                for (int s = 0; s < SLOTS; s++) out[s] += t[s];
             }
-            case Product p -> {
-                int[] out = new int[SLOTS];
-                for (Node item : p.items()) {
-                    int[] t = type(item, percentAs);
-                    if (t == null) yield null;
-                    for (int s = 0; s < SLOTS; s++) out[s] += t[s];
-                }
-                yield out;
-            }
-            case Call c -> callType(c, percentAs);
-        };
+            return out;
+        }
+        return callType((Call) node, percentAs);
     }
 
     private static int[] callType(Call c, int percentAs) {
@@ -425,37 +426,36 @@ public final class CssMath {
      */
     public static Quantity evaluate(Node node, Env env) {
         if (node == null) return null;
-        return switch (node) {
-            case Num n -> new Quantity(n.value(), Dimension.NUMBER);
-            case Pct p -> Float.isNaN(env.percentBase())
+        if (node instanceof Num n) return new Quantity(n.value(), Dimension.NUMBER);
+        if (node instanceof Pct p) {
+            return Float.isNaN(env.percentBase())
                     ? new Quantity(p.value(), Dimension.PERCENT)
                     : new Quantity(env.percentBase() * p.value() / 100.0, Dimension.LENGTH);
-            case Dim d -> dimension(d, env.units());
-            case Ident i -> {
-                Double bound = env.keywords().get(i.name());
-                yield bound != null ? new Quantity(bound, Dimension.NUMBER) : null;
+        }
+        if (node instanceof Dim d) return dimension(d, env.units());
+        if (node instanceof Ident i) {
+            Double bound = env.keywords().get(i.name());
+            return bound != null ? new Quantity(bound, Dimension.NUMBER) : null;
+        }
+        if (node instanceof Opaque) return null;
+        if (node instanceof Negate n) {
+            Quantity q = evaluate(n.item(), env);
+            return q == null ? null : new Quantity(-q.value(), q.dimension());
+        }
+        if (node instanceof Invert i) {
+            Quantity q = evaluate(i.item(), env);
+            return q == null || q.dimension() != Dimension.NUMBER ? null : new Quantity(1 / q.value(), Dimension.NUMBER);
+        }
+        if (node instanceof Sum s) {
+            Quantity acc = null;
+            for (Node item : s.items()) {
+                Quantity q = evaluate(item, env);
+                if (q == null || acc != null && acc.dimension() != q.dimension()) return null;
+                acc = acc == null ? q : new Quantity(acc.value() + q.value(), q.dimension());
             }
-            case Opaque o -> null;
-            case Negate n -> {
-                Quantity q = evaluate(n.item(), env);
-                yield q == null ? null : new Quantity(-q.value(), q.dimension());
-            }
-            case Invert i -> {
-                Quantity q = evaluate(i.item(), env);
-                yield q == null || q.dimension() != Dimension.NUMBER ? null : new Quantity(1 / q.value(), Dimension.NUMBER);
-            }
-            case Sum s -> {
-                Quantity acc = null;
-                for (Node item : s.items()) {
-                    Quantity q = evaluate(item, env);
-                    if (q == null || acc != null && acc.dimension() != q.dimension()) yield null;
-                    acc = acc == null ? q : new Quantity(acc.value() + q.value(), q.dimension());
-                }
-                yield acc;
-            }
-            case Product p -> product(p, env);
-            case Call c -> CssMathFunctions.evaluate(c, env);
-        };
+            return acc;
+        }
+        return node instanceof Product p ? product(p, env) : CssMathFunctions.evaluate((Call) node, env);
     }
 
     /** 積: 数を掛ける・割るのは何にでも、同じ次元どうしの商は数（{@code calc(100px / 10px)} = 10）。 */

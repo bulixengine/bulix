@@ -21,9 +21,9 @@ varied-list-500 inherited | allocBytes=524265 drawn=120 elements=868 items=5371
 varied-list-500 child | allocBytes=29085 drawn=120 elements=868 items=5371
 varied-list-500 fontsize | allocBytes=4695797 drawn=120 elements=868 items=5313
 oof-siblings-1000 resizeexact | allocBytes=4471385 drawn=120 elements=2004 items=2500
-showcase cold | allocBytes=29333432 classes=1566 drawn=1 elements=164 items=484
-voidwave.html cold | allocBytes=39760152 classes=1671 drawn=1 elements=503 items=1221
-large-list cold | allocBytes=24497192 classes=1406 drawn=1 elements=506 items=2008
+showcase cold | allocBytes=28814552 classes=1501 drawn=1 elements=164 items=484
+voidwave.html cold | allocBytes=39047704 classes=1623 drawn=1 elements=503 items=1221
+large-list cold | allocBytes=23986712 classes=1335 drawn=1 elements=506 items=2008
 showcase hover cpu | allocBytes=93297 drawn=120 elements=164 items=484
 showcase text cpu | allocBytes=59283 drawn=120 elements=164 items=489
 showcase style cpu | allocBytes=44089 drawn=120 elements=164 items=484

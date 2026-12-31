@@ -179,15 +179,16 @@ final class GridTracks {
     /** {@code autoCount} は {@code repeat(auto-fill / auto-fit)} の繰り返し数（{@link #autoRepeatCount}）。 */
     private static void expandInto(Template list, List<GridTrackList.Entry> entries, float available, float gap, int autoCount) {
         for (GridTrackList.Entry e : entries) {
-            switch (e) {
-                case GridTrackList.Names n -> list.addNames(n.names());
-                case GridTrackList.Track tr -> list.addTrack(new Def(size(tr.min(), available), size(tr.max(), available)));
-                case GridTrackList.Repeat r -> {
-                    int count = r.auto() != 0 ? autoCount : r.count();
-                    int from = list.tracks.size();
-                    for (int i = 0; i < count; i++) expandInto(list, r.body(), available, gap, autoCount);
-                    if (r.auto() == GridTrackList.Repeat.AUTO_FIT) list.autoFit.set(from, list.tracks.size());
-                }
+            if (e instanceof GridTrackList.Names n) {
+                list.addNames(n.names());
+            } else if (e instanceof GridTrackList.Track tr) {
+                list.addTrack(new Def(size(tr.min(), available), size(tr.max(), available)));
+            } else {
+                GridTrackList.Repeat r = (GridTrackList.Repeat) e;
+                int count = r.auto() != 0 ? autoCount : r.count();
+                int from = list.tracks.size();
+                for (int i = 0; i < count; i++) expandInto(list, r.body(), available, gap, autoCount);
+                if (r.auto() == GridTrackList.Repeat.AUTO_FIT) list.autoFit.set(from, list.tracks.size());
             }
         }
     }
