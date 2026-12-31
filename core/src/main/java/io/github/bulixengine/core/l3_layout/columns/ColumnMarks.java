@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l3_layout.columns;
 
-import io.github.bulixengine.core.l3_layout.fragment.PendingOof;
+import io.github.bulixengine.core.l3_layout.fragment.part.PendingOof;
 import io.github.bulixengine.core.l3_layout.space.Columns;
 import io.github.bulixengine.core.l3_layout.space.Fragmentainer;
 import java.util.Arrays;

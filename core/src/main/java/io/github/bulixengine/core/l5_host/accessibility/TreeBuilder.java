@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l5_host.accessibility;
 
 import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.box.GeneratedText;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
+import io.github.bulixengine.core.l2_document.box.generated.GeneratedText;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.node.FormRules;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;

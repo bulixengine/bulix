@@ -3,11 +3,11 @@ package io.github.bulixengine.core.l4_paint.software.pixel;
 import io.github.bulixengine.core.l4_paint.emit.Clip;
 import io.github.bulixengine.core.l4_paint.emit.SoftShapes;
 
-import io.github.bulixengine.core.l4_paint.model.ClipShape;
-import io.github.bulixengine.core.l4_paint.model.CompositeOp;
-import io.github.bulixengine.core.l4_paint.model.FilterOp;
-import io.github.bulixengine.core.l4_paint.model.FilterStage;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipShape;
+import io.github.bulixengine.core.l4_paint.model.effect.CompositeOp;
+import io.github.bulixengine.core.l4_paint.model.effect.FilterOp;
+import io.github.bulixengine.core.l4_paint.model.effect.FilterStage;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 
 import io.github.bulixengine.core.l4_paint.software.pixel.FilterScratch.Plane;

@@ -1,11 +1,13 @@
 package io.github.bulixengine.core.l3_layout.inline;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l1_base.text.model.LineBreak;
 import io.github.bulixengine.core.l1_base.text.model.WhiteSpace;
 
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
+import io.github.bulixengine.core.l3_layout.inline.item.FirstLine;
+import io.github.bulixengine.core.l3_layout.inline.item.InlineItems;
 import io.github.bulixengine.core.l3_layout.space.BoxGeometry;
 import java.util.Arrays;
 

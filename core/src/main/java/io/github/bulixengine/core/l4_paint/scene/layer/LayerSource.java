@@ -4,9 +4,9 @@ import io.github.bulixengine.core.l3_layout.table.ScrollableOverflow;
 import io.github.bulixengine.core.l2_document.css.model.Visibility;
 import io.github.bulixengine.core.l2_document.css.syntax.CustomProperties;
 import io.github.bulixengine.core.l2_document.css.model.CssKeywords;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.box.value.Display;
-import io.github.bulixengine.core.l2_document.box.DomValues;
+import io.github.bulixengine.core.l2_document.box.node.DomValues;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.style.WritingModes;
 import io.github.bulixengine.core.l2_document.css.model.PropertyKeywords;
@@ -16,7 +16,8 @@ import io.github.bulixengine.core.l3_layout.space.BreakToken;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.table.TableBorders;
 import io.github.bulixengine.core.l3_layout.space.UsedEdges;
-import io.github.bulixengine.core.l3_layout.fragment.WritingModeConverter;
+import io.github.bulixengine.core.l3_layout.flow.WritingModeConverter;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.OofRoute;
 
 /**
  * 層 {@link SceneLayer} の控え（BX-399C）: 層を作った箱と断片への参照、要素への戻り道、到達範囲、使い回しで照らす値。読むのは、シーンの組み立て・

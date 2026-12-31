@@ -1,15 +1,15 @@
 package io.github.bulixengine.core.l1_base.kernel.memory;
 
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.view.FrameRender;
-import io.github.bulixengine.core.l5_host.view.TestBoxes;
+import io.github.bulixengine.core.l5_host.view.frame.FrameRender;
+import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
 
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l5_host.view.ScrollState;
+import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +26,7 @@ class ArenaSlotsLeakTest {
     private static WeakReference<InteractionState> restyleWithThrowawayState(Document doc,
                                                                             TestBoxes.Box root) {
         InteractionState state = new InteractionState();
-        FrameRender.document(doc, 800, 600, Map.of(), new io.github.bulixengine.core.l5_host.view.ScrollState(),
+        FrameRender.document(doc, 800, 600, Map.of(), new io.github.bulixengine.core.l5_host.view.scroll.ScrollState(),
                 io.github.bulixengine.core.l1_base.text.model.FontResolver.FALLBACK, state).scene();
         return new WeakReference<>(state);
     }

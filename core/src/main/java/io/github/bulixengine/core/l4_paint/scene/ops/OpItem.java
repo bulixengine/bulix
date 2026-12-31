@@ -1,22 +1,22 @@
 package io.github.bulixengine.core.l4_paint.scene.ops;
 
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
-import io.github.bulixengine.core.l4_paint.model.CircleBorderSpec;
-import io.github.bulixengine.core.l4_paint.model.ClipRect;
-import io.github.bulixengine.core.l4_paint.model.Corners;
+import io.github.bulixengine.core.l4_paint.model.shape.CircleBorderSpec;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipRect;
+import io.github.bulixengine.core.l4_paint.model.shape.Corners;
 import io.github.bulixengine.core.l4_paint.model.PaintKeys;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.model.ImageFitMode;
-import io.github.bulixengine.core.l4_paint.model.ItemFigure;
-import io.github.bulixengine.core.l4_paint.model.LayerSpec;
+import io.github.bulixengine.core.l4_paint.model.content.ImageFitMode;
+import io.github.bulixengine.core.l4_paint.model.shape.ItemFigure;
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
 import io.github.bulixengine.core.l4_paint.model.PaintParts;
-import io.github.bulixengine.core.l4_paint.model.RoundedBorderSpec;
-import io.github.bulixengine.core.l4_paint.model.ShaderGradient;
-import io.github.bulixengine.core.l4_paint.model.ShadowShape;
+import io.github.bulixengine.core.l4_paint.model.shape.RoundedBorderSpec;
+import io.github.bulixengine.core.l4_paint.model.gradient.ShaderGradient;
+import io.github.bulixengine.core.l4_paint.model.shape.ShadowShape;
 import io.github.bulixengine.core.l4_paint.model.TextProps;
 
-import io.github.bulixengine.core.l4_paint.model.ItemContent;
+import io.github.bulixengine.core.l4_paint.model.content.ItemContent;
 
 /**
  * 層の描画命令 1 つを、詰めた語から直接読む描く項目（BX-208。計画書 §3.4）。組み立て（{@code ItemComposer}）がカーソル
@@ -65,8 +65,8 @@ public final class OpItem implements PaintItem {
     String font;
     TextProps textProps;
     ItemFigure figure;
-    io.github.bulixengine.core.l4_paint.model.Tiling imageTiling;
-    io.github.bulixengine.core.l4_paint.model.ObjectPosition objectPosition;
+    io.github.bulixengine.core.l4_paint.model.gradient.Tiling imageTiling;
+    io.github.bulixengine.core.l4_paint.model.content.ObjectPosition objectPosition;
     LayerSpec layerSpec;
 
     // ---- 毎フレームの文脈（組み立てが書く） ----
@@ -236,12 +236,12 @@ public final class OpItem implements PaintItem {
     @Override public ItemFigure figure() { return (mf & MetaWords.FIGURE) != 0 ? figure : null; }
 
     @Override
-    public io.github.bulixengine.core.l4_paint.model.Tiling imageTiling() {
+    public io.github.bulixengine.core.l4_paint.model.gradient.Tiling imageTiling() {
         return (mf & MetaWords.TILING) != 0 ? imageTiling : null;
     }
 
     @Override
-    public io.github.bulixengine.core.l4_paint.model.ObjectPosition objectPosition() {
+    public io.github.bulixengine.core.l4_paint.model.content.ObjectPosition objectPosition() {
         return (mf & MetaWords.POSITION) != 0 ? objectPosition : null;
     }
 

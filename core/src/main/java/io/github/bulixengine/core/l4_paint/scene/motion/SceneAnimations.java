@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.scene.motion;
 
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.layer.LayerMeasures;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 

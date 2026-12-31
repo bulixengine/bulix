@@ -1,26 +1,27 @@
 package io.github.bulixengine.core.l2_document.css;
 
-import io.github.bulixengine.core.l2_document.css.model.*;
 import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
 import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
 import io.github.bulixengine.core.l2_document.css.selector.PseudoType;
 import io.github.bulixengine.core.l2_document.css.selector.SelectorMatcher;
-import io.github.bulixengine.core.l2_document.css.sheet.CompiledDeclarations;
-import io.github.bulixengine.core.l2_document.css.sheet.InlineDeclarations;
+import io.github.bulixengine.core.l2_document.css.sheet.declaration.CompiledDeclarations;
+import io.github.bulixengine.core.l2_document.css.sheet.declaration.InlineDeclarations;
 import io.github.bulixengine.core.l2_document.css.sheet.MatchedRules;
-import io.github.bulixengine.core.l2_document.css.sheet.PresentationalHints;
+import io.github.bulixengine.core.l2_document.css.sheet.declaration.PresentationalHints;
 import io.github.bulixengine.core.l2_document.css.sheet.ScopeProximity;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.ContainerQuery;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.StyleRule;
+import io.github.bulixengine.core.l2_document.css.state.ContainerBox;
+import io.github.bulixengine.core.l2_document.css.state.StateLookup;
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.style.DerivedStyles;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.style.StyleTable;
 import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
 import io.github.bulixengine.core.l2_document.css.syntax.CssPropertyIndex;
-import io.github.bulixengine.core.l2_document.css.value.LengthUnits;
-import io.github.bulixengine.core.l2_document.css.value.UnitBasis;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthUnits;
+import io.github.bulixengine.core.l2_document.css.value.calc.UnitBasis;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 

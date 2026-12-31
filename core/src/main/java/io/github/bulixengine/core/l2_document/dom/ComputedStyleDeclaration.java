@@ -7,7 +7,7 @@ import io.github.bulixengine.core.l2_document.css.syntax.CssNumbers;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
 import io.github.bulixengine.core.l2_document.css.style.Style;
-import io.github.bulixengine.core.l2_document.css.value.TransformList;
+import io.github.bulixengine.core.l2_document.css.value.effect.TransformList;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.LayoutQuery;
 import org.jetbrains.annotations.Nullable;
@@ -117,7 +117,7 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
         // 誰も指定していないロングハンドは初期値（継承するものは祖先の値が型つきの群で共有されて届く）。色は算出値の表記にそろえる
         if (p.type() == PropertyRegistry.ValueType.COLOR) {
             if ("currentcolor".equalsIgnoreCase(p.initial())) return "color".equals(name) ? "" : getPropertyValue("color");
-            return rgb(io.github.bulixengine.core.l2_document.css.value.ColorParser.parseColor(p.initial()));
+            return rgb(io.github.bulixengine.core.l2_document.css.value.color.ColorParser.parseColor(p.initial()));
         }
         return p.initial();
     }

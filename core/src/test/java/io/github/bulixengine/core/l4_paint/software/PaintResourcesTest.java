@@ -1,10 +1,8 @@
 package io.github.bulixengine.core.l4_paint.software;
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
 import io.github.bulixengine.core.l4_paint.resource.ImageProvider;
 import io.github.bulixengine.core.l4_paint.resource.PaintResources;
 
-import io.github.bulixengine.core.l5_host.view.SoftwareRendering;
-import io.github.bulixengine.core.l5_host.view.TestItem;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -46,7 +44,7 @@ class PaintResourcesTest {
         // 2 つの描画器が同じ供給元を共有する。供給元に 1 回書けば、どちらの描画にも効く
         SoftwareRenderBackend a = new SoftwareRenderBackend(60, 40, 1f, shared);
         SoftwareRenderBackend b = new SoftwareRenderBackend(60, 40, 1f, shared);
-        io.github.bulixengine.core.l4_paint.walk.RenderFrame items = TestItems.sceneFrame(
+        io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame items = TestItems.sceneFrame(
                 "<html><body style='margin:0'><img src='host:pic' style='display:block;width:40px;height:30px'></body></html>", 60, 40);
         a.render(items.at(1000L));
         assertEquals(0, a.pixmap().get(20, 15) >>> 24, "供給元が無ければ画像は空");

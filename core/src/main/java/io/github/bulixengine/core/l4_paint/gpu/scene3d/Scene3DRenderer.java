@@ -35,7 +35,7 @@ import io.github.bulixengine.core.l1_base.scene3d.material.Texture3D;
 import io.github.bulixengine.core.l1_base.scene3d.value.ViewLook;
 import io.github.bulixengine.core.l1_base.scene3d.node.ViewportSnapshot;
 import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DSnapshot;
-import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DSnapshots;
+import io.github.bulixengine.core.l1_base.scene3d.Scene3DSnapshots;
 import io.github.bulixengine.core.l1_base.scene3d.geometry.SkinRange;
 import io.github.bulixengine.core.l1_base.scene3d.value.WorkingColor;
 import java.nio.ByteBuffer;

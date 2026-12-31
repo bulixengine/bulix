@@ -1,13 +1,10 @@
 package io.github.bulixengine.core.l4_paint;
 
-import io.github.bulixengine.core.l4_paint.walk.RenderFrame;
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
-import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.model.PaintOffsets;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
@@ -28,7 +25,7 @@ import org.junit.jupiter.api.Test;
 class FrameBoundarySnapshotTest {
 
     private static final class NoDrawBackend implements RenderBackend, AutoCloseable {
-        @Override public void render(io.github.bulixengine.core.l4_paint.walk.PreparedFrame frame) { }
+        @Override public void render(io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame frame) { }
         @Override public Pixmap pixmap() { return null; }
         @Override public float devicePixelRatio() { return 1f; }
         @Override public void close() {}

@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l1_base.kernel.Clock;
 import io.github.bulixengine.core.l1_base.media.demux.Demuxers;
-import io.github.bulixengine.core.l1_base.media.demux.MediaReader;
+import io.github.bulixengine.core.l1_base.media.demux.stream.MediaReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -387,7 +387,7 @@ assertTrue(feed.readFrame(argb), file + ": 移動が終われば目当てのフ�
     private static long videoFrameMicros(String file) throws IOException {
         var demux = Demuxers.open(MediaReader.of(bytes(file)));
         var video = demux.tracks().stream().filter(t -> t.video()).findFirst().orElseThrow();
-        var p = new io.github.bulixengine.core.l1_base.media.demux.MediaPacket();
+        var p = new io.github.bulixengine.core.l1_base.media.demux.packet.MediaPacket();
         while (demux.next(p)) if (p.track() == video.id() && p.duration() > 0) return video.toMicros(p.duration());
         return 33_333;
     }

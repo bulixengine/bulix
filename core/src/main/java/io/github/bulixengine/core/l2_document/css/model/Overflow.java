@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.l2_document.css.model;
 
-
 public enum Overflow implements CssKeywords.Keyword {
     VISIBLE, HIDDEN, CLIP, SCROLL, AUTO;
 

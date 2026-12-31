@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l3_layout.inline;
 
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.css.value.TabSize;
-import io.github.bulixengine.core.l2_document.css.value.CssLength;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
+import io.github.bulixengine.core.l2_document.css.value.text.TabSize;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssLength;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.PropertyKeywords;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
@@ -13,11 +13,12 @@ import io.github.bulixengine.core.l1_base.text.model.LineBreak;
 import io.github.bulixengine.core.l1_base.text.model.WordBreak;
 
 import io.github.bulixengine.core.l3_layout.fragment.Baselines;
-import io.github.bulixengine.core.l3_layout.fragment.Floats;
+import io.github.bulixengine.core.l3_layout.flow.Floats;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
 import io.github.bulixengine.core.l3_layout.fragment.LineFragment;
-import io.github.bulixengine.core.l3_layout.fragment.PendingOof;
+import io.github.bulixengine.core.l3_layout.fragment.part.PendingOof;
+import io.github.bulixengine.core.l3_layout.inline.item.InlineItems;
 import io.github.bulixengine.core.l3_layout.space.BoxGeometry;
 import io.github.bulixengine.core.l3_layout.space.FloatSpace;
 import io.github.bulixengine.core.l3_layout.space.MinMaxContext;
@@ -145,7 +146,7 @@ public final class InlineFlow {
     /** {@code text-indent}（宣言が無ければ 0。% は {@code availW} が基準）。 */
     static float textIndent(Style st, float availW, LayoutSession s) {
         long v = st.inherited.textIndent;
-        if (!io.github.bulixengine.core.l2_document.css.value.CssLength.isDeclared(v) || io.github.bulixengine.core.l2_document.css.value.CssLength.isKeyword(v)) return 0;
+        if (!io.github.bulixengine.core.l2_document.css.value.calc.CssLength.isDeclared(v) || io.github.bulixengine.core.l2_document.css.value.calc.CssLength.isKeyword(v)) return 0;
         return LayoutUnit.snap(CssLength.resolve(v, st.inherited.exprs, Float.isFinite(availW) ? availW : 0));
     }
 

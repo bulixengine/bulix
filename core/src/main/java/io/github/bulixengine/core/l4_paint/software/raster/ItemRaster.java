@@ -7,32 +7,36 @@ import io.github.bulixengine.core.l4_paint.emit.GpuAttempt;
 import io.github.bulixengine.core.l4_paint.emit.ShapeGeometry;
 import io.github.bulixengine.core.l4_paint.resource.ImageProvider;
 
-import io.github.bulixengine.core.l4_paint.model.WorldContent;
-import io.github.bulixengine.core.l4_paint.model.CanvasContent;
+import io.github.bulixengine.core.l4_paint.model.content.WorldContent;
+import io.github.bulixengine.core.l4_paint.model.content.CanvasContent;
 import io.github.bulixengine.core.l4_paint.port.PanelPixels;
 import io.github.bulixengine.core.l1_base.scene3d.node.ViewportSnapshot;
-import io.github.bulixengine.core.l4_paint.item.AnimatedValues;
-import io.github.bulixengine.core.l4_paint.item.BorderDashPattern;
+import io.github.bulixengine.core.l4_paint.item.motion.AnimatedValues;
+import io.github.bulixengine.core.l4_paint.item.border.BorderDashPattern;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
-import io.github.bulixengine.core.l4_paint.model.ShadowShape;
-import io.github.bulixengine.core.l4_paint.model.TextureRef;
-import io.github.bulixengine.core.l4_paint.model.RasterImage;
-import io.github.bulixengine.core.l4_paint.model.ImageCrop;
-import io.github.bulixengine.core.l4_paint.model.StoredOrientation;
+import io.github.bulixengine.core.l4_paint.model.shape.ShadowShape;
+import io.github.bulixengine.core.l4_paint.model.content.TextureRef;
+import io.github.bulixengine.core.l4_paint.model.content.RasterImage;
+import io.github.bulixengine.core.l4_paint.model.content.ImageCrop;
+import io.github.bulixengine.core.l4_paint.model.content.StoredOrientation;
 import io.github.bulixengine.core.l4_paint.resource.CropImages;
-import io.github.bulixengine.core.l4_paint.item.BorderPath;
+import io.github.bulixengine.core.l4_paint.item.border.BorderPath;
+import io.github.bulixengine.core.l4_paint.software.raster.op.GradientOp;
+import io.github.bulixengine.core.l4_paint.software.raster.op.ImageOp;
+import io.github.bulixengine.core.l4_paint.software.raster.op.PixelOps;
+import io.github.bulixengine.core.l4_paint.software.raster.op.Ring;
 import io.github.bulixengine.core.l4_paint.software.scene3d.SoftwareScene3DRasterizer;
 import io.github.bulixengine.core.l4_paint.software.tile.LayerComposite;
 import io.github.bulixengine.core.l4_paint.walk.SceneWalker.Resolved;
 import io.github.bulixengine.core.l4_paint.model.HostTextFace;
 import io.github.bulixengine.core.l4_paint.model.TextBlock;
 import io.github.bulixengine.core.l4_paint.model.TextProps;
-import io.github.bulixengine.core.l4_paint.model.ItemFigure;
-import io.github.bulixengine.core.l4_paint.model.RoundedBorderSpec;
-import io.github.bulixengine.core.l4_paint.model.ShaderGradient;
-import io.github.bulixengine.core.l4_paint.model.Tiling;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
-import io.github.bulixengine.core.l1_base.raster.ExifOrientation;
+import io.github.bulixengine.core.l4_paint.model.shape.ItemFigure;
+import io.github.bulixengine.core.l4_paint.model.shape.RoundedBorderSpec;
+import io.github.bulixengine.core.l4_paint.model.gradient.ShaderGradient;
+import io.github.bulixengine.core.l4_paint.model.gradient.Tiling;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.image.ExifOrientation;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 
 /** ソフトウェア描画の、項目の種類ごとの塗り（背景・グラデーション・影・角丸と円の枠線・画像・3D の場面・部品の図形）。座標の変換・クリップ・塗りの記録は {@link SceneRasterizer} が持つ。BX-102 で {@code SceneRasterizer} から切り出した（文字は {@link TextRaster}）。 */
@@ -62,7 +66,7 @@ final class ItemRaster {
     }
 
     void drawScene3d(PaintItem el, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {
-        if (el.content() instanceof io.github.bulixengine.core.l4_paint.model.DrawnSceneContent dc) {
+        if (el.content() instanceof io.github.bulixengine.core.l4_paint.model.content.DrawnSceneContent dc) {
             drawDrawnScene(el, dc, rx, ry, res, clip, opacity);
             return;
         }
@@ -106,7 +110,7 @@ final class ItemRaster {
      * 拡張の描き手が用意した中身（BX-363C）を内容の矩形へ貼る: 画素は画像と同じ経路（GPU は画素のテクスチャ・CPU は角の丸み・変形・切り抜き・
      * 不透明度を合わせて貼る）、テクスチャは GPU の受け口だけが貼る。求める画素の大きさは矩形の大きさにデバイスの拡大を掛けたもの。
      */
-    private void drawDrawnScene(PaintItem el, io.github.bulixengine.core.l4_paint.model.DrawnSceneContent dc, float[] rx, float[] ry, Resolved res,
+    private void drawDrawnScene(PaintItem el, io.github.bulixengine.core.l4_paint.model.content.DrawnSceneContent dc, float[] rx, float[] ry, Resolved res,
                                 Clip clip, float opacity) {
         float w = el.width(), h = el.height();
         if (!(w > 0f) || !(h > 0f) || opacity <= 0f) return;
@@ -116,19 +120,19 @@ final class ItemRaster {
     }
 
     /** 描き手の中身 {@code drawn} を項目の矩形へ貼る（画素は画像と同じ経路、テクスチャは GPU の受け口だけ）。 */
-    private void paintDrawn(PaintItem el, io.github.bulixengine.core.l4_paint.model.SceneDrawer.Drawn drawn, float[] rx, float[] ry, Resolved res,
+    private void paintDrawn(PaintItem el, io.github.bulixengine.core.l4_paint.model.content.SceneDrawer.Drawn drawn, float[] rx, float[] ry, Resolved res,
                             Clip clip, float opacity) {
         float w = el.width(), h = el.height();
         float scale = (float) res.pose().meanScale();
         switch (drawn) {
             case null -> { }
-            case io.github.bulixengine.core.l4_paint.model.SceneDrawer.Pixels p -> {
+            case io.github.bulixengine.core.l4_paint.model.content.SceneDrawer.Pixels p -> {
                 Pixmap pm = p.pixmap();
                 if (pm.width() <= 0 || pm.height() <= 0) return;
                 ShapeGeometry.Image gi = ShapeGeometry.image(el, w, h, pm.width(), pm.height(), scale);
                 if (gi != null) paintImage(pm, gi, Tiling.NONE, el.x(), el.y(), w, h, rx, ry, res, clip, opacity, scale);
             }
-            case io.github.bulixengine.core.l4_paint.model.SceneDrawer.Texture t -> {
+            case io.github.bulixengine.core.l4_paint.model.content.SceneDrawer.Texture t -> {
                 TextureRef ref = new TextureRef(t.handle(), t.width(), t.height(), 0f, 0f, 1f, 1f, t.flipY());
                 var sink = backend.route.current();
                 if (!ref.isValid() || sink == null) return;
@@ -174,22 +178,22 @@ final class ItemRaster {
         boolean clipped = !clip.parts().isEmpty();
         final int rx0 = r[0], rx1 = r[2], ry0 = r[1];
         GradientOp op = backend.pool.acquireGradient();
-        op.px = px; op.w = w;
-        op.x0 = r[0]; op.y0 = r[1]; op.x1 = r[2]; op.y1 = r[3];
-        op.pose = pose; op.inv = inv; op.clip = clip; op.clipped = clipped; op.opacity = opacity; op.gradient = g; op.gdx = gdx; op.gdy = gdy;
-        op.sx0 = x0; op.sy0 = y0; op.sx1 = x1; op.sy1 = y1; op.rx = backend.freezeRadii(rx); op.ry = backend.freezeRadii(ry); op.scale = scale;
-        op.ring = Ring.fill(x0, y0, x1, y1, op.rx, op.ry, scale, 1);
-        float[] core = op.ring.coreBox(); // 角の丸みと縁の半画素から十分に内側なら被覆率は 1（距離の計算を省ける）
-        op.coreX0 = core[0]; op.coreY0 = core[1]; op.coreX1 = core[2]; op.coreY1 = core[3];
-        op.axis = backend.fastSolid && pose.b() == 0.0 && pose.c() == 0.0;
-        op.bounded = !(pose.b() == 0.0 && pose.c() == 0.0); // 描く範囲（BX-270。PixelOps.PaintOp#bounded と同じ）
-        if (op.bounded) PixelOps.boundQuad(pose, x0 - m, y0 - m, x1 + m, y1 + m, op.bound);
-        if (op.axis) { // 局所の x は列だけ、y は行だけで決まる
-            float[] lxs = op.lxs != null && op.lxs.length >= rx1 - rx0 ? op.lxs : new float[rx1 - rx0];
-            float[] lys = op.lys != null && op.lys.length >= r[3] - ry0 ? op.lys : new float[r[3] - ry0];
+        op.px(px); op.w(w);
+        op.x0(r[0]); op.y0(r[1]); op.x1(r[2]); op.y1(r[3]);
+        op.pose(pose); op.inv(inv); op.clip(clip); op.clipped(clipped); op.opacity(opacity); op.gradient(g); op.gdx(gdx); op.gdy(gdy);
+        op.sx0(x0); op.sy0(y0); op.sx1(x1); op.sy1(y1); op.rx(backend.freezeRadii(rx)); op.ry(backend.freezeRadii(ry)); op.scale(scale);
+        op.ring(Ring.fill(x0, y0, x1, y1, op.rx(), op.ry(), scale, 1));
+        float[] core = op.ring().coreBox(); // 角の丸みと縁の半画素から十分に内側なら被覆率は 1（距離の計算を省ける）
+        op.coreX0(core[0]); op.coreY0(core[1]); op.coreX1(core[2]); op.coreY1(core[3]);
+        op.axis(backend.fastSolid && pose.b() == 0.0 && pose.c() == 0.0);
+        op.bounded(!(pose.b() == 0.0 && pose.c() == 0.0)); // 描く範囲（BX-270。PixelOps.PaintOp#bounded と同じ）
+        if (op.bounded()) PixelOps.boundQuad(pose, x0 - m, y0 - m, x1 + m, y1 + m, op.bound);
+        if (op.axis()) { // 局所の x は列だけ、y は行だけで決まる
+            float[] lxs = op.lxs() != null && op.lxs().length >= rx1 - rx0 ? op.lxs() : new float[rx1 - rx0];
+            float[] lys = op.lys() != null && op.lys().length >= r[3] - ry0 ? op.lys() : new float[r[3] - ry0];
             for (int x = rx0; x < rx1; x++) lxs[x - rx0] = (float) inv.applyX(x + 0.5, ry0 + 0.5);
             for (int y = ry0; y < r[3]; y++) lys[y - ry0] = (float) inv.applyY(rx0 + 0.5, y + 0.5);
-            op.lxs = lxs; op.lys = lys;
+            op.lxs(lxs); op.lys(lys);
         }
         backend.queue.submit(op, true); // 行は互いに独立（書き込む画素も別）。帯ごとに並列で塗る
     }
@@ -424,23 +428,23 @@ final class ItemRaster {
         int[] r = backend.paintRange(pose, bx0, by0, bx1, by1, clip);
         if (r == null) return;
         ImageOp op = backend.pool.acquireImage();
-        op.px = backend.raster.target().pixels();
-        op.w = backend.raster.targetWidth();
-        op.x0 = r[0]; op.y0 = r[1]; op.x1 = r[2]; op.y1 = r[3];
-        op.src = pm.pixels(); op.sw = pm.width(); op.sh = pm.height();
-        op.px0 = px0; op.py0 = py0; op.sx = sx; op.sy = sy;
-        op.nearest = taps == ShapeGeometry.Image.NEAREST;
-        op.taps = Math.max(1, taps); op.stepX = sx / scale; op.stepY = sy / scale;
-        op.tiling = tiling;
-        op.ex0 = x0; op.ey0 = y0; op.ex1 = x0 + w; op.ey1 = y0 + h; op.scale = scale;
-        op.rx = backend.freezeRadii(rx); op.ry = backend.freezeRadii(ry);
+        op.px(backend.raster.target().pixels());
+        op.w(backend.raster.targetWidth());
+        op.x0(r[0]); op.y0(r[1]); op.x1(r[2]); op.y1(r[3]);
+        op.src(pm.pixels()); op.sw(pm.width()); op.sh(pm.height());
+        op.px0(px0); op.py0(py0); op.sx(sx); op.sy(sy);
+        op.nearest(taps == ShapeGeometry.Image.NEAREST);
+        op.taps(Math.max(1, taps)); op.stepX(sx / scale); op.stepY(sy / scale);
+        op.tiling(tiling);
+        op.ex0(x0); op.ey0(y0); op.ex1(x0 + w); op.ey1(y0 + h); op.scale(scale);
+        op.rx(backend.freezeRadii(rx)); op.ry(backend.freezeRadii(ry));
         float[] core = Ring.fill(x0, y0, x0 + w, y0 + h, rx, ry, scale, 0).coreBox();
-        op.cx0 = core[0]; op.cy0 = core[1]; op.cx1 = core[2]; op.cy1 = core[3];
-        op.inv = inv; op.clip = clip; op.clipped = !clip.parts().isEmpty(); op.opacity = opacity;
-        op.fast = backend.fastSolid;
-        op.axis = pose.b() == 0.0 && pose.c() == 0.0;
-        op.bounded = !op.axis; // 描く範囲（BX-270。PixelOps.PaintOp#bounded と同じ）
-        if (op.bounded) PixelOps.boundQuad(pose, bx0, by0, bx1, by1, op.bound);
+        op.cx0(core[0]); op.cy0(core[1]); op.cx1(core[2]); op.cy1(core[3]);
+        op.inv(inv); op.clip(clip); op.clipped(!clip.parts().isEmpty()); op.opacity(opacity);
+        op.fast(backend.fastSolid);
+        op.axis(pose.b() == 0.0 && pose.c() == 0.0);
+        op.bounded(!op.axis()); // 描く範囲（BX-270。PixelOps.PaintOp#bounded と同じ）
+        if (op.bounded()) PixelOps.boundQuad(pose, bx0, by0, bx1, by1, op.bound);
         backend.queue.submit(op, true); // 画素は互いに独立で、元の画像は読むだけ。帯ごとに並列で貼る
     }
 

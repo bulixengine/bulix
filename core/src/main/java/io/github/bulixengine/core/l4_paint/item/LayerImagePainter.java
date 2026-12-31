@@ -1,23 +1,35 @@
 package io.github.bulixengine.core.l4_paint.item;
 
+import io.github.bulixengine.core.l4_paint.item.border.BorderImage;
+import io.github.bulixengine.core.l4_paint.item.border.BoxDecorations;
+import io.github.bulixengine.core.l4_paint.item.image.PaintServices;
+import io.github.bulixengine.core.l4_paint.item.image.RasterPainting;
+import io.github.bulixengine.core.l4_paint.model.PaintKeys;
+import io.github.bulixengine.core.l4_paint.model.PaintParts;
+import io.github.bulixengine.core.l4_paint.model.RenderMeta;
+import io.github.bulixengine.core.l4_paint.model.content.ImageCrop;
+import io.github.bulixengine.core.l4_paint.model.content.RasterImage;
+import io.github.bulixengine.core.l4_paint.model.content.StoredOrientation;
+import io.github.bulixengine.core.l4_paint.model.gradient.Gradients;
+import io.github.bulixengine.core.l4_paint.model.gradient.ShaderGradient;
+import io.github.bulixengine.core.l4_paint.model.gradient.Tiling;
 import io.github.bulixengine.core.l4_paint.scene.layer.BoxPaint;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
-import io.github.bulixengine.core.l2_document.css.value.LayerBoxes;
-import io.github.bulixengine.core.l2_document.box.LayerImages;
+import io.github.bulixengine.core.l2_document.css.value.image.LayerBoxes;
+import io.github.bulixengine.core.l2_document.box.node.LayerImages;
 import io.github.bulixengine.core.l2_document.box.value.NaturalSize;
-import io.github.bulixengine.core.l2_document.box.ReplacedInput;
+import io.github.bulixengine.core.l2_document.box.node.ReplacedInput;
 import io.github.bulixengine.core.l4_paint.resource.ImageProvider;
-import io.github.bulixengine.core.l1_base.raster.ExifOrientation;
-import io.github.bulixengine.core.l4_paint.model.ClipRect;
-import io.github.bulixengine.core.l4_paint.model.Corners;
+import io.github.bulixengine.core.l1_base.raster.image.ExifOrientation;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipRect;
+import io.github.bulixengine.core.l4_paint.model.shape.Corners;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.model.ImageFitMode;
+import io.github.bulixengine.core.l4_paint.model.content.ImageFitMode;
 import io.github.bulixengine.core.l2_document.svg.SvgImage;
 import io.github.bulixengine.core.l2_document.svg.SvgReference;
-import io.github.bulixengine.core.l2_document.css.value.MaskModes;
+import io.github.bulixengine.core.l2_document.css.value.image.MaskModes;
 import io.github.bulixengine.core.l4_paint.item.BoxDecorationPainter.BorderSpec;
 import java.util.List;
-import io.github.bulixengine.core.l4_paint.model.*;
 import static io.github.bulixengine.core.l4_paint.item.PaintSupport.addElement;
 import static io.github.bulixengine.core.l4_paint.item.PaintSupport.intersectClip;
 
@@ -106,7 +118,7 @@ final class LayerImagePainter {
                 // background-clip: text の層の項目は、走査器が文字の形で切る層にまとめる（BX-323B ②。DrawOps#CLIP_TEXT）
                 elements.clipText = !maskLayers && paintArea == null && layer.clip() == LayerBoxes.Box.TEXT;
                 String url = layer.url();
-                io.github.bulixengine.core.l2_document.css.value.Gradient gradient = layer.gradient();
+                io.github.bulixengine.core.l2_document.css.value.image.Gradient gradient = layer.gradient();
                 if (url == null && gradient == null) continue;
                 if (LayerImages.fragment(url) != null) { // 文書の中の <mask>（背景の層の #id は画像でないので描かない）
                     if (maskLayers) drawMaskReference(elements, box, url, i, clip, events, fontHVal, ox, oy);

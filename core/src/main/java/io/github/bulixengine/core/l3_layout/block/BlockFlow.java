@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l3_layout.block;
 
-import io.github.bulixengine.core.l2_document.box.BoxChildren;
+import io.github.bulixengine.core.l2_document.box.node.BoxChildren;
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.box.BoxRole;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxRole;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
 
@@ -14,12 +14,12 @@ import io.github.bulixengine.core.l3_layout.container.ContainerBox;
 import io.github.bulixengine.core.l3_layout.container.OutsideMarker;
 import io.github.bulixengine.core.l3_layout.fragment.ChunkedFlow;
 import io.github.bulixengine.core.l3_layout.fragment.ColumnOutput;
-import io.github.bulixengine.core.l3_layout.fragment.Floats;
+import io.github.bulixengine.core.l3_layout.flow.Floats;
 import io.github.bulixengine.core.l3_layout.fragment.FormattingEngine;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
 import io.github.bulixengine.core.l3_layout.fragment.LineFragment;
-import io.github.bulixengine.core.l3_layout.fragment.PendingOof;
+import io.github.bulixengine.core.l3_layout.fragment.part.PendingOof;
 import io.github.bulixengine.core.l3_layout.fragment.PlacedFragment;
 import io.github.bulixengine.core.l3_layout.inline.InlineFlow;
 import io.github.bulixengine.core.l3_layout.space.BoxGeometry;

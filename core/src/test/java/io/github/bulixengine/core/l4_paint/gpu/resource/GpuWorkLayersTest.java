@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l4_paint.gpu.resource;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.platform.gpu.BufferDesc;
 import io.github.bulixengine.platform.gpu.GpuBuffer;

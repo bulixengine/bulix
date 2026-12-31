@@ -3,7 +3,8 @@ package io.github.bulixengine.core.l3_layout.fragment;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l3_layout.fragment.part.LinePiece;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.BidiText;
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;

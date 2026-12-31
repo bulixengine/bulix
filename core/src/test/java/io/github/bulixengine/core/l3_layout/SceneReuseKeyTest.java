@@ -3,9 +3,9 @@ package io.github.bulixengine.core.l3_layout;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l3_layout.fragment.SpikeView;
 import io.github.bulixengine.core.l4_paint.item.LayerOps;
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
 import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
 import io.github.bulixengine.core.l4_paint.scene.SceneEmitter;
@@ -160,7 +160,7 @@ class SceneReuseKeyTest {
     /** 最初の子が節 {@code id} の匿名の箱の層のうち、いちばん外のもの。 */
     private static SceneLayer anonymousWrapping(SceneLayer l, String id) {
         if (l.source().box != null && l.source().box.anonymousTableBox()) {
-            io.github.bulixengine.core.l2_document.box.BoxNode first = l.source().box;
+            io.github.bulixengine.core.l2_document.box.node.BoxNode first = l.source().box;
             while (first.anonymousTableBox() && first.children.size() > 0) first = first.children.get(0);
             if (id.equals(first.node.getId())) return l;
         }

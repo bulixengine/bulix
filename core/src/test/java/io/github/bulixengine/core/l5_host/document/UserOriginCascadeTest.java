@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l5_host.document;
 
 import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
-import io.github.bulixengine.core.l5_host.view.FrameRender;
-import io.github.bulixengine.core.l5_host.view.ScrollState;
+import io.github.bulixengine.core.l5_host.view.frame.FrameRender;
+import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;

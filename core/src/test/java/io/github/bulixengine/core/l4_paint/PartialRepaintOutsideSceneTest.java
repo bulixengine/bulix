@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l4_paint;
 import io.github.bulixengine.platform.window.KeyCodes;
 
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l4_paint.model.PaintKeys;
 import io.github.bulixengine.core.l4_paint.model.ElementType;

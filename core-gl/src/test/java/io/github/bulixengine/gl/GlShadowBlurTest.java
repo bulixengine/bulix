@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l4_paint.emit.SoftShapes;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;

@@ -3,12 +3,12 @@ package io.github.bulixengine.core.l4_paint.walk;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame;
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l4_paint.scene.layer.MotionFrame;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.MotionFrame;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;

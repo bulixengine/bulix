@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.l5_host.input;
 
 import io.github.bulixengine.core.l5_host.input.control.SelectController;
-import io.github.bulixengine.core.l5_host.input.edit.FieldInput;
-import io.github.bulixengine.core.l5_host.input.edit.InputDevice;
-import io.github.bulixengine.core.l5_host.input.edit.InputFocus;
-import io.github.bulixengine.core.l5_host.input.edit.Keys;
+import io.github.bulixengine.core.l5_host.input.edit.field.FieldInput;
+import io.github.bulixengine.core.l5_host.input.edit.focus.InputDevice;
+import io.github.bulixengine.core.l5_host.input.edit.focus.InputFocus;
+import io.github.bulixengine.core.l5_host.input.edit.text.Keys;
 import io.github.bulixengine.core.l5_host.input.edit.TextEditController;
 import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l5_host.view.InputSessionState;
+import io.github.bulixengine.core.l5_host.view.pointer.InputSessionState;
 import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.web.KeyboardEvent;

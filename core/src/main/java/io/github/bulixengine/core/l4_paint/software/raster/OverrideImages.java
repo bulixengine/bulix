@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.l4_paint.software.raster;
 
-import io.github.bulixengine.core.l1_base.media.ImageAnswer;
+import io.github.bulixengine.core.l1_base.media.image.ImageAnswer;
 import io.github.bulixengine.core.l4_paint.resource.AskedImages;
 import io.github.bulixengine.core.l4_paint.resource.ImageFetcher;
 import io.github.bulixengine.core.l4_paint.resource.ImageProvider;
 
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l1_base.raster.ExifOrientation;
-import io.github.bulixengine.core.l1_base.raster.ImageHeader;
+import io.github.bulixengine.core.l1_base.raster.image.ExifOrientation;
+import io.github.bulixengine.core.l1_base.raster.image.ImageHeader;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l2_document.svg.SvgImage;
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
@@ -142,7 +142,7 @@ public final class OverrideImages implements ImageProvider {
         SvgImage svg = svgOf(src, e);
         if (svg == null) return null;
         Pixmap p = svg.rasterize(Math.max(1, boxW), Math.max(1, boxH), 0xFF000000, SystemFonts.system(),
-                io.github.bulixengine.core.l4_paint.model.Gradients::tile);
+                io.github.bulixengine.core.l4_paint.model.gradient.Gradients::tile);
         return p == null ? null : new Image(p, (float) svg.width(), (float) svg.height());
     }
 

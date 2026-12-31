@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
+import io.github.bulixengine.core.l5_host.view.frame.ChromeRects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

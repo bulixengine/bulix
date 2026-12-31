@@ -1,17 +1,19 @@
 package io.github.bulixengine.core.l4_paint.item;
 
-import io.github.bulixengine.core.l2_document.css.value.LineWidth;
+import io.github.bulixengine.core.l2_document.css.value.shape.LineWidth;
+import io.github.bulixengine.core.l4_paint.item.border.BoxDecorations;
+import io.github.bulixengine.core.l4_paint.item.image.PaintServices;
 import io.github.bulixengine.core.l4_paint.scene.layer.BoxPaint;
 import io.github.bulixengine.core.l2_document.css.style.InheritedStyle;
-import io.github.bulixengine.core.l2_document.css.value.TextOrientation;
+import io.github.bulixengine.core.l2_document.css.value.text.TextOrientation;
 import io.github.bulixengine.core.l2_document.css.style.WritingModes;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
-import io.github.bulixengine.core.l4_paint.model.BlendMode;
-import io.github.bulixengine.core.l4_paint.model.ClipRect;
+import io.github.bulixengine.core.l4_paint.model.effect.BlendMode;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipRect;
 import io.github.bulixengine.core.l4_paint.model.PaintParts;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.model.FilterOp;
-import io.github.bulixengine.core.l4_paint.model.LayerSpec;
+import io.github.bulixengine.core.l4_paint.model.effect.FilterOp;
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
 import io.github.bulixengine.core.l4_paint.model.RenderMeta;
 import io.github.bulixengine.core.l4_paint.model.TextProps;
 
@@ -170,15 +172,15 @@ final class TextRunPainter {
         } else {
             strokeWidth = 0f;
         }
-        props.text(PaintSupport.fontProps(style).withRun(TextProps.decorationBits(io.github.bulixengine.core.l2_document.css.style.TextDecorations.underline(style),
-                io.github.bulixengine.core.l2_document.css.style.TextDecorations.lineThrough(style)), false, strokeWidth, strokeColor));
+        props.text(PaintSupport.fontProps(style).withRun(TextProps.decorationBits(io.github.bulixengine.core.l2_document.css.resolve.TextDecorations.underline(style),
+                io.github.bulixengine.core.l2_document.css.resolve.TextDecorations.lineThrough(style)), false, strokeWidth, strokeColor));
         return props;
     }
 
     private List<BoxDecorations.Shadow> textShadowsForStyle(io.github.bulixengine.core.l2_document.css.style.ComputedStyle style, int resolvedColor, ItemProps props) {
         InheritedStyle inh = style.typed().inherited;
-        io.github.bulixengine.core.l2_document.css.value.ShadowList shadowValue = style.typed().inheritedPaint.textShadow;
-        if (io.github.bulixengine.core.l2_document.css.value.ShadowList.isNone(shadowValue)) return List.of();
+        io.github.bulixengine.core.l2_document.css.value.effect.ShadowList shadowValue = style.typed().inheritedPaint.textShadow;
+        if (io.github.bulixengine.core.l2_document.css.value.effect.ShadowList.isNone(shadowValue)) return List.of();
         List<BoxDecorations.Shadow> list = owner.suppressTextShadow() ? List.of()
                 : BoxDecorations.shadows(shadowValue, resolvedColor)
                         .stream().filter(sh -> !sh.inset()).toList();

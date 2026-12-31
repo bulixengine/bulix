@@ -6,12 +6,11 @@ import io.github.bulixengine.platform.gpu.GpuBindings;
 import io.github.bulixengine.platform.gpu.GpuPass;
 import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.core.l1_base.kernel.gpu.shader.ShaderPrograms;
-import io.github.bulixengine.core.l4_paint.model.BlendMode;
-import io.github.bulixengine.core.l4_paint.model.ClipShape;
-import io.github.bulixengine.core.l4_paint.model.FilterOp;
-import io.github.bulixengine.core.l4_paint.model.FilterStage;
+import io.github.bulixengine.core.l4_paint.model.effect.BlendMode;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipShape;
+import io.github.bulixengine.core.l4_paint.model.effect.FilterStage;
 import io.github.bulixengine.core.l4_paint.port.GpuClip;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
@@ -115,7 +114,7 @@ final class GpuEffects {
         return cov;
     }
 
-    /** このフレームの根が閉じた群か（{@link io.github.bulixengine.core.l4_paint.walk.RenderFrame#isolatesRoot}。BX-322 ②）。 */
+    /** このフレームの根が閉じた群か（{@link io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame#isolatesRoot}。BX-322 ②）。 */
     private boolean isolated;
 
     void beginFrame(boolean isolatedRoot) { isolated = isolatedRoot; }

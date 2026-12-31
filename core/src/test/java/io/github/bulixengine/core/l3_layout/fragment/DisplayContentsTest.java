@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
+import io.github.bulixengine.core.l3_layout.fragment.part.LinePiece;
 import io.github.bulixengine.core.l3_layout.inline.InlineTextTest;
 import org.junit.jupiter.api.Test;
 

@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l3_layout;
 
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.view.FrameRender;
-import io.github.bulixengine.core.l5_host.view.TestBoxes;
+import io.github.bulixengine.core.l5_host.view.frame.FrameRender;
+import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
 
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l2_document.css.model.TextAlign;
-import io.github.bulixengine.core.l5_host.view.ScrollState;
+import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Assumptions;

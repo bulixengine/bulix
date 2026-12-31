@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l3_layout.flex;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
-import io.github.bulixengine.core.l2_document.css.value.CssLength;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssLength;
 import io.github.bulixengine.core.l2_document.css.style.FlexGridStyle;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.CssKeywords;

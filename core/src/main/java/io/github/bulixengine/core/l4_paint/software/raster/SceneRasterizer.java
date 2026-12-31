@@ -1,18 +1,25 @@
 package io.github.bulixengine.core.l4_paint.software.raster;
 
-import io.github.bulixengine.core.l4_paint.item.AnimatedValues;
+import io.github.bulixengine.core.l4_paint.item.motion.AnimatedValues;
 import io.github.bulixengine.core.l4_paint.software.pixel.DamageRegion;
+import io.github.bulixengine.core.l4_paint.software.raster.op.OpPool;
+import io.github.bulixengine.core.l4_paint.software.raster.op.PixelOps;
+import io.github.bulixengine.core.l4_paint.software.raster.op.Ring;
+import io.github.bulixengine.core.l4_paint.software.raster.op.Shader;
+import io.github.bulixengine.core.l4_paint.software.raster.strip.CpuRaster;
+import io.github.bulixengine.core.l4_paint.software.raster.strip.ItemClips;
+import io.github.bulixengine.core.l4_paint.software.raster.strip.StripQueue;
 import io.github.bulixengine.core.l4_paint.software.tile.TileSurface;
 import io.github.bulixengine.core.l4_paint.walk.FrameDamage;
 import io.github.bulixengine.core.l4_paint.walk.LayerContext;
-import io.github.bulixengine.core.l4_paint.walk.LayerDamage;
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.walk.damage.LayerDamage;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.motion.Layerization;
 import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
 import io.github.bulixengine.core.l4_paint.walk.Painter;
-import io.github.bulixengine.core.l4_paint.walk.PreparedFrame;
-import io.github.bulixengine.core.l4_paint.walk.RenderFrame;
-import io.github.bulixengine.core.l4_paint.walk.SceneDamage;
+import io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame;
+import io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame;
+import io.github.bulixengine.core.l4_paint.walk.damage.SceneDamage;
 import io.github.bulixengine.core.l4_paint.walk.SceneWalker;
 import io.github.bulixengine.core.l4_paint.walk.SceneWalker.Group;
 import io.github.bulixengine.core.l4_paint.walk.SceneWalker.Resolved;
@@ -21,16 +28,16 @@ import io.github.bulixengine.core.l4_paint.emit.GpuAttempt;
 import io.github.bulixengine.core.l4_paint.emit.GpuLayerAttempt;
 import io.github.bulixengine.core.l4_paint.emit.GpuRoute;
 import io.github.bulixengine.core.l4_paint.emit.SoftShapes;
-import io.github.bulixengine.core.l4_paint.model.ScissorSet;
+import io.github.bulixengine.core.l4_paint.model.shape.ScissorSet;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
-import io.github.bulixengine.core.l4_paint.model.Corners;
+import io.github.bulixengine.core.l4_paint.model.shape.Corners;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.model.RoundedBorderSpec;
-import io.github.bulixengine.core.l4_paint.model.ShaderGradient;
+import io.github.bulixengine.core.l4_paint.model.shape.RoundedBorderSpec;
+import io.github.bulixengine.core.l4_paint.model.gradient.ShaderGradient;
 import io.github.bulixengine.core.l4_paint.port.GpuSink;
 import io.github.bulixengine.core.l4_paint.port.LayerStore;
 import io.github.bulixengine.core.l4_paint.resource.PaintResources;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import java.util.List;
 
@@ -410,7 +417,7 @@ public final class SceneRasterizer {
     private void openLayer(Group g, LayerContext at) {
         clips.skip(raster.skipChain());
         Clip ancestors = clips.group(g.clip(), at);
-        java.util.List<io.github.bulixengine.core.l4_paint.model.ClipChainPart> skip = ancestors != null ? g.clip().chain() : raster.skipChain();
+        java.util.List<io.github.bulixengine.core.l4_paint.model.shape.ClipChainPart> skip = ancestors != null ? g.clip().chain() : raster.skipChain();
         queue.flush(); // 描画先が変わる前に、溜めた分を今の描画先へ
         CpuRaster.Layer top = raster.top();
         if (g.mask()) {
@@ -468,7 +475,7 @@ public final class SceneRasterizer {
             if (l.pixmap == null || spec == null || spec.filters().isEmpty()) continue;
             double[] m = l.group.map();
             double k = m != null ? Math.max(Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])) : 1.0;
-            r += io.github.bulixengine.core.l4_paint.scene.layer.LayerEffects.reachOf(spec.filters()) * k;
+            r += io.github.bulixengine.core.l4_paint.scene.layer.part.LayerEffects.reachOf(spec.filters()) * k;
         }
         return r > 0.0 ? (int) Math.ceil(r) + 1 : 0;
     }
@@ -652,15 +659,15 @@ public final class SceneRasterizer {
         int[] r = paintRange(pose, bx0, by0, bx1, by1, clip);
         if (r == null) return;
         PixelOps.PaintOp op = pool.acquirePaint();
-        op.rowRing = false; op.nq = 0;
-        op.px = raster.target().pixels();
-        op.w = raster.targetWidth();
-        op.x0 = r[0]; op.y0 = r[1]; op.x1 = r[2]; op.y1 = r[3];
-        op.pose = pose; op.inv = inv; op.clip = clip; op.opacity = opacity; op.shader = shader; op.ring = ring;
-        op.clipped = !clip.parts().isEmpty();
+        op.rowRing(false); op.nq(0);
+        op.px(raster.target().pixels());
+        op.w(raster.targetWidth());
+        op.x0(r[0]); op.y0(r[1]); op.x1(r[2]); op.y1(r[3]);
+        op.pose(pose); op.inv(inv); op.clip(clip); op.opacity(opacity); op.shader(shader); op.ring(ring);
+        op.clipped(!clip.parts().isEmpty());
         boolean axis = pose.b() == 0.0 && pose.c() == 0.0;
-        op.bounded = !axis; // 描く範囲は命令の意味（軸平行では外接矩形と同じ）。近道の切り替えによらない
-        if (op.bounded) PixelOps.boundQuad(pose, bx0, by0, bx1, by1, op.bound);
+        op.bounded(!axis); // 描く範囲は命令の意味（軸平行では外接矩形と同じ）。近道の切り替えによらない
+        if (op.bounded()) PixelOps.boundQuad(pose, bx0, by0, bx1, by1, op.bound);
         if (fastSolid && ring != null) op.regions(ring, opacity, axis);
         queue.submit(op, ring != null);
     }

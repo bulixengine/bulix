@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.l2_document.css.style;
 
-import io.github.bulixengine.core.l2_document.css.model.CssKeywords;
 import org.junit.jupiter.api.Test;
 
 import java.lang.management.ManagementFactory;

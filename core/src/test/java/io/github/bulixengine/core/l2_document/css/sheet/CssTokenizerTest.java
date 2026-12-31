@@ -1,7 +1,5 @@
 package io.github.bulixengine.core.l2_document.css.sheet;
 
-import io.github.bulixengine.core.l2_document.css.model.*;
-
 import io.github.bulixengine.core.l2_document.css.rule.Keyframes;
 import io.github.bulixengine.core.l2_document.css.sheet.CssParser.CssTokenizer;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.StyleRule;

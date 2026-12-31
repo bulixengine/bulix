@@ -1,5 +1,11 @@
 package io.github.bulixengine.core.l2_document.box;
 
+import io.github.bulixengine.core.l2_document.box.input.StyleSource;
+import io.github.bulixengine.core.l2_document.box.input.WritingRoots;
+import io.github.bulixengine.core.l2_document.box.node.BoxChildren;
+import io.github.bulixengine.core.l2_document.box.node.BoxChunk;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.ReplacedInput;
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
 import io.github.bulixengine.core.l2_document.css.rule.MotionList;
 import io.github.bulixengine.core.l2_document.css.sheet.RuleChanges;
@@ -20,7 +26,7 @@ import java.util.function.Consumer;
  *   <li>足された・消えた規則が当たる要素（{@link RuleChanges#elements}。{@code @media} の切り替わりを含む）。</li>
  *   <li>大きさが変わったなら、前回の算出値がビューポートの単位を使った要素（派生の事実 {@code StyleFacts.usesViewportUnits}）。大きさか DPR が
  *       変わったなら、それで候補を選ぶ置換要素（{@link ReplacedInput#dependsOnViewport}）。</li>
- *   <li>行の軸の初期包含ブロックの寸法が変わった書字方向の根（箱だけを作り直す。{@link BoxExtras#lineBasis}。BX-399B）。</li>
+ *   <li>行の軸の初期包含ブロックの寸法が変わった書字方向の根（箱だけを作り直す。{@code BoxExtras#lineBasis}。BX-399B）。</li>
  *   <li>大きさが変わったなら、中の値がビューポートの単位を使う {@code <svg>}（箱の写しだけを作り直す。{@link SvgSnapshot#usesViewport}。BX-399B）。</li>
  *   <li>替わった {@code @keyframes} の名前を挙げる要素（スタイルは変わらず、補間だけが替わる）。</li>
  * </ul>
@@ -66,12 +72,12 @@ final class RestyleTargets {
         }
     }
 
-    /** 要素か、その疑似要素の箱が書字方向の根で、行の長さの基準（{@link BoxExtras#lineBasis}）が替わったか。 */
+    /** 要素か、その疑似要素の箱が書字方向の根で、行の長さの基準（{@code BoxExtras#lineBasis}）が替わったか。 */
     private static boolean basisMoved(BoxNode b, StyleSource now) {
-        if (b.orthogonal != 0 && b.lineBasis() != BoxTreeCompiler.lineBasis(b.orthogonal, now)) return true;
+        if (b.orthogonal != 0 && b.lineBasis() != WritingRoots.lineBasis(b.orthogonal, now)) return true;
         for (BoxNode.Pseudo which : PSEUDOS) {
             BoxNode p = b.pseudoChild(which);
-            if (p != null && p.orthogonal != 0 && p.lineBasis() != BoxTreeCompiler.lineBasis(p.orthogonal, now)) return true;
+            if (p != null && p.orthogonal != 0 && p.lineBasis() != WritingRoots.lineBasis(p.orthogonal, now)) return true;
         }
         return false;
     }

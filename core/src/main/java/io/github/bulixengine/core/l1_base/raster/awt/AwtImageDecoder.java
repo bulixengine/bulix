@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l1_base.raster.awt;
 
-import io.github.bulixengine.core.l1_base.raster.DecodedBitmap;
-import io.github.bulixengine.core.l1_base.raster.ImageDecoder;
+import io.github.bulixengine.core.l1_base.raster.image.DecodedBitmap;
+import io.github.bulixengine.core.l1_base.raster.image.ImageDecoder;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import org.w3c.dom.Node;
 

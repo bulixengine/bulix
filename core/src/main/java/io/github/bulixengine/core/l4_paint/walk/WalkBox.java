@@ -2,17 +2,17 @@ package io.github.bulixengine.core.l4_paint.walk;
 
 import io.github.bulixengine.core.l2_document.dom.element.ElementDefinition;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l4_paint.model.ClipRect;
-import io.github.bulixengine.core.l4_paint.model.LayerSpec;
-import io.github.bulixengine.core.l4_paint.scene.layer.OofBases;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipRect;
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
+import io.github.bulixengine.core.l4_paint.scene.display.OofBases;
 import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChildren;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 import io.github.bulixengine.core.l4_paint.scene.layer.Transform2D;
 import io.github.bulixengine.core.l4_paint.scene.motion.ScrollTree;
-import io.github.bulixengine.core.l4_paint.scene.layer.StackingKind;
-import io.github.bulixengine.core.l4_paint.scene.layer.ViewportContent;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.StackingKind;
+import io.github.bulixengine.core.l4_paint.scene.display.ViewportContent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -286,7 +286,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
      * 位置の基準を置いた層 {@code placer} の子の原点（{@link OofBases}。BX-313C）: 祖先をたどって探す。基準を持つ層を置くときだけ呼ぶので、走査の箱は
      * 列を持たない（無ければ null）。
      */
-    private OofBases baseFor(io.github.bulixengine.core.l2_document.box.BoxNode placer) {
+    private OofBases baseFor(io.github.bulixengine.core.l2_document.box.node.BoxNode placer) {
         for (WalkBox a = this; a != null; a = a.parent) {
             if (a.layer.placesOofAway() && a.layer.layoutBox() == placer) {
                 return OofBases.enter(a.layer, a.childOriginX(), a.childOriginY(), null);

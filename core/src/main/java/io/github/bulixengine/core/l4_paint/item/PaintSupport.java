@@ -1,5 +1,8 @@
 package io.github.bulixengine.core.l4_paint.item;
 
+import io.github.bulixengine.core.l4_paint.item.border.BoxDecorations;
+import io.github.bulixengine.core.l4_paint.model.RenderMeta;
+import io.github.bulixengine.core.l4_paint.model.TextProps;
 import io.github.bulixengine.core.l4_paint.scene.layer.BoxPaint;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
@@ -8,18 +11,17 @@ import io.github.bulixengine.core.l4_paint.scene.layer.SceneChildren;
 import io.github.bulixengine.core.l2_document.box.value.Display;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.value.CssLength;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssLength;
 import io.github.bulixengine.core.l2_document.css.style.InheritedStyle;
 import io.github.bulixengine.core.l2_document.css.model.CssKeywords;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
-import io.github.bulixengine.core.l4_paint.model.ClipRect;
-import io.github.bulixengine.core.l4_paint.model.Corners;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipRect;
+import io.github.bulixengine.core.l4_paint.model.shape.Corners;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.model.ImageFitMode;
+import io.github.bulixengine.core.l4_paint.model.content.ImageFitMode;
 import io.github.bulixengine.core.l4_paint.model.PaintKeys;
 import io.github.bulixengine.core.l4_paint.model.PaintParts;
 
-import io.github.bulixengine.core.l4_paint.model.*;
 import io.github.bulixengine.core.l2_document.css.model.TextAlign;
 import io.github.bulixengine.core.l2_document.css.model.Visibility;
 

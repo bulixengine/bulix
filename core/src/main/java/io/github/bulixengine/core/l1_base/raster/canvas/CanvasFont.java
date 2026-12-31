@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l1_base.text.model.FontStyle;
 
 /**
  * {@link CanvasRenderingContext2D} の書体（{@code font} の一括指定を解いた値）。{@code <canvas>} の字句は CSS の側が解いて渡し
- * （{@code core.l2_document.css.style.FontShorthand}）、SVG の描き手は自分の値から作る。ここでは CSS を読まない。
+ * （{@code core.l2_document.css.resolve.FontShorthand}）、SVG の描き手は自分の値から作る。ここでは CSS を読まない。
  *
  * <p>何が壊れていたか: 以前は字句のまま持ち、描く・測るたびに canvas だけの単位の表で読み直した。SVG の描き手も、解いた値を字句に組み立てて
  * 読み直させていたので、読めない太さ（{@code 450}）があると大きさと書体名ごと捨てられた。</p>

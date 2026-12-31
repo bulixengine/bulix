@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 

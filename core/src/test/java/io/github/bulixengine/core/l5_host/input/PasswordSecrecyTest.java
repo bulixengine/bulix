@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
 import io.github.bulixengine.core.l4_paint.gpu.PasswordFieldCheck;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;

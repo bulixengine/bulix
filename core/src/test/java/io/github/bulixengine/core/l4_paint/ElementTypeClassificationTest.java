@@ -4,13 +4,13 @@ import io.github.bulixengine.core.l5_host.document.DocumentLoader;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l5_host.view.SoftwareRendering;
+import io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering;
 import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
-import io.github.bulixengine.core.l5_host.view.FrameRender;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.view.frame.FrameRender;
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l5_host.view.ScrollState;
+import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
 import io.github.bulixengine.core.l4_paint.model.ElementType.RasterRoute;
 import io.github.bulixengine.core.l4_paint.model.TextBlock;

@@ -1,10 +1,14 @@
 package io.github.bulixengine.core.l1_base.text.font;
 
-import io.github.bulixengine.core.l1_base.raster.DecodedBitmap;
-import io.github.bulixengine.core.l1_base.raster.ImageDecoder;
+import io.github.bulixengine.core.l1_base.raster.image.DecodedBitmap;
+import io.github.bulixengine.core.l1_base.raster.image.ImageDecoder;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.BitmapStrikes;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.ColorTables;
+import io.github.bulixengine.core.l1_base.text.font.color.ColorBitmap;
+import io.github.bulixengine.core.l1_base.text.font.color.ColorLayers;
+import io.github.bulixengine.core.l1_base.text.font.color.ColrV1Renderer;
+import io.github.bulixengine.core.l1_base.text.font.color.ColrV1Renderers;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.BitmapStrikes;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.ColorTables;
 import io.github.bulixengine.core.l1_base.text.font.sfnt.SfntFont;
 
 import java.io.IOException;

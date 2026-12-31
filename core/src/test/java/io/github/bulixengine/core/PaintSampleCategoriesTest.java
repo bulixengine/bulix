@@ -24,7 +24,7 @@ class PaintSampleCategoriesTest {
     }
 
     private static final String RENDER = P + "core.l4_paint.ProfilingRenderBackend.render";
-    private static final String FRAME = P + "core.l5_host.host.surface.StandaloneHost.frame";
+    private static final String FRAME = P + "core.l5_host.surface.standalone.StandaloneHost.frame";
 
     @Test
     void insideRenderTheInnermostEngineFrameDecides() {
@@ -35,13 +35,13 @@ class PaintSampleCategoriesTest {
         assertEquals("paint.pose", PaintSampleCategories.categoryOf(stack(
                 P + "core.l4_paint.scene.motion.TransformTree.poseOf", P + "core.l4_paint.walk.SceneWalker.walk", RENDER)));
         assertEquals("paint.pose", PaintSampleCategories.categoryOf(stack(
-                P + "core.l1_base.raster.Matrix2D.multiply", P + "core.l4_paint.walk.WalkPoses$Pose.resolve", RENDER)));
+                P + "core.l1_base.raster.path.Matrix2D.multiply", P + "core.l4_paint.walk.WalkPoses$Pose.resolve", RENDER)));
         assertEquals("paint.shapes", PaintSampleCategories.categoryOf(stack(
                 P + "core.l4_paint.emit.SoftShapes.rect", P + "core.l4_paint.software.raster.SceneRasterizer.paint", RENDER)));
         assertEquals("paint.raster", PaintSampleCategories.categoryOf(stack(
-                P + "core.l4_paint.software.raster.CpuRaster.fill", P + "core.l4_paint.walk.SceneWalker.walk", RENDER)));
+                P + "core.l4_paint.software.raster.strip.CpuRaster.fill", P + "core.l4_paint.walk.SceneWalker.walk", RENDER)));
         assertEquals("paint.raster", PaintSampleCategories.categoryOf(stack(
-                P + "core.l1_base.raster.Pixmap.blend", P + "core.l4_paint.software.raster.CpuRaster.fill", RENDER)));
+                P + "core.l1_base.raster.Pixmap.blend", P + "core.l4_paint.software.raster.strip.CpuRaster.fill", RENDER)));
         assertEquals("paint.gpu-record", PaintSampleCategories.categoryOf(stack(
                 P + "core.l4_paint.gpu.RectStream.add", P + "core.l4_paint.walk.SceneWalker.walk", RENDER)));
         assertEquals("paint.gpu-record", PaintSampleCategories.categoryOf(stack(
@@ -53,7 +53,7 @@ class PaintSampleCategoriesTest {
         assertEquals("paint.damage", PaintSampleCategories.categoryOf(stack(
                 P + "core.l4_paint.walk.MotionDamage.add", P + "core.l4_paint.software.raster.SceneRasterizer.paint", RENDER)));
         assertEquals("paint.damage", PaintSampleCategories.categoryOf(stack(
-                P + "core.l4_paint.walk.SceneDamage$Walk.visit", RENDER)));
+                P + "core.l4_paint.walk.damage.SceneDamage$Walk.visit", RENDER)));
     }
 
     @Test
@@ -77,7 +77,7 @@ class PaintSampleCategoriesTest {
     void reportSplitsTheFrameByShare() {
         PaintSampleCategories c = new PaintSampleCategories();
         for (int i = 0; i < 3; i++) c.add(stack(P + "core.l4_paint.walk.SceneWalker.walk", RENDER));
-        c.add(stack(P + "core.l4_paint.software.raster.CpuRaster.fill", RENDER));
+        c.add(stack(P + "core.l4_paint.software.raster.strip.CpuRaster.fill", RENDER));
         c.add(new StackTraceElement[0]); // 空の標本は数えない
         String r = c.report(2.0).replaceAll("[ \t]+", " ");
         assertTrue(r.startsWith("CATEGORIES samples=4 frameMs=2.0000"), r);

@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l4_paint.walk;
 
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 import io.github.bulixengine.core.l4_paint.walk.SceneWalker.Group;
 import io.github.bulixengine.core.l4_paint.walk.SceneWalker.Resolved;
-import io.github.bulixengine.core.l4_paint.model.CompositeOp;
-import io.github.bulixengine.core.l4_paint.model.LayerSpec;
+import io.github.bulixengine.core.l4_paint.model.effect.CompositeOp;
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
 import io.github.bulixengine.core.l4_paint.model.PaintParts;
 
 import java.util.ArrayList;

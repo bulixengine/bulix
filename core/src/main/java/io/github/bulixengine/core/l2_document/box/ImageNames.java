@@ -1,7 +1,12 @@
 package io.github.bulixengine.core.l2_document.box;
 
+import io.github.bulixengine.core.l2_document.box.generated.PseudoBoxes;
+import io.github.bulixengine.core.l2_document.box.node.BoxExtras;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.LayerImages;
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
-import io.github.bulixengine.core.l2_document.css.value.ImageLayers;
+import io.github.bulixengine.core.l2_document.box.value.MarkerRules;
+import io.github.bulixengine.core.l2_document.css.value.image.ImageLayers;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.svg.SvgSnapshot;
@@ -21,7 +26,7 @@ public final class ImageNames {
     public static void of(BoxNode b, Consumer<String> out) {
         if (b.kind == BoxKind.NONE || b.kind == BoxKind.TEXT) return;
         layers(b.style, out);
-        if (MarkerBoxes.listItem(b.style)) urls(b.style.inherited.listStyleImage, out);
+        if (MarkerRules.listItem(b.style)) urls(b.style.inherited.listStyleImage, out);
         if (b.pseudo != BoxNode.Pseudo.NONE) PseudoBoxes.imageNames(b.style.rare.content, out);
         SvgSnapshot svg = b.values.svg();
         if (svg != null) svg.imageNames(out);

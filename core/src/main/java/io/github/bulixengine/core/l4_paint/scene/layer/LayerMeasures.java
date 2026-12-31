@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.l4_paint.scene.layer;
 
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.LayerEffects;
 import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
 
 /** 層の値（命令・子・飾り）から決まる大きさと長さの純粋関数。シーンを組むときも、組み終えた層を読むときも同じ式を使う。 */

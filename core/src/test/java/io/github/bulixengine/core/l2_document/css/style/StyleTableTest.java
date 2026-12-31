@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.bulixengine.core.l2_document.css.property.PropertyIds;
 import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
 import io.github.bulixengine.core.l2_document.css.property.ShorthandExpansion;
-import io.github.bulixengine.core.l2_document.css.value.LengthUnits;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthUnits;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;

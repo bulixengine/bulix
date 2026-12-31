@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l2_document.css.style;
 
 import io.github.bulixengine.core.l2_document.css.syntax.CustomProperties;
-import io.github.bulixengine.core.l2_document.css.value.CssLength;
-import io.github.bulixengine.core.l2_document.css.value.TransitionTiming;
-import io.github.bulixengine.core.l2_document.css.value.UnitBasis;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssLength;
+import io.github.bulixengine.core.l2_document.css.value.effect.TransitionTiming;
+import io.github.bulixengine.core.l2_document.css.value.calc.UnitBasis;
 import java.util.Map;
 
 /**
@@ -304,12 +304,12 @@ public final class Style {
 
     /** テキストの節用: 親の継承群と {@code --*} をそのまま共有し、他の 5 群は {@code DEFAULT} を指す。 */
     /** 問い合わせコンテナの種類（{@code container-type}。BX-179 の新経路の入力側が読む）。 */
-    public io.github.bulixengine.core.l2_document.css.model.ContainerType containerType() {
+    public io.github.bulixengine.core.l2_document.css.state.ContainerType containerType() {
         var t = rare.containerType;
-        return t == io.github.bulixengine.core.l2_document.css.model.CssKeywords.ContainerType.SIZE ? io.github.bulixengine.core.l2_document.css.model.ContainerType.SIZE
+        return t == io.github.bulixengine.core.l2_document.css.model.CssKeywords.ContainerType.SIZE ? io.github.bulixengine.core.l2_document.css.state.ContainerType.SIZE
                 : t == io.github.bulixengine.core.l2_document.css.model.CssKeywords.ContainerType.INLINE_SIZE
-                ? io.github.bulixengine.core.l2_document.css.model.ContainerType.INLINE_SIZE
-                : io.github.bulixengine.core.l2_document.css.model.ContainerType.NORMAL;
+                ? io.github.bulixengine.core.l2_document.css.state.ContainerType.INLINE_SIZE
+                : io.github.bulixengine.core.l2_document.css.state.ContainerType.NORMAL;
     }
 
     public static Style forTextChild(Style parent) {
@@ -332,7 +332,7 @@ public final class Style {
     }
 
     /** 匿名生成箱用: 親の継承群と {@code --*} を共有し、{@code display} だけを指定値に差し替える。 */
-    static Style forAnonymous(Style parent, BoxGeomStyle anonBox) {
+    public static Style forAnonymous(Style parent, BoxGeomStyle anonBox) {
         Style p = parent != null ? parent : DEFAULT;
         CustomProperties custom = p.custom != null ? p.custom.onlyCustom() : null;
         return new Style(p.inherited, p.inheritedPaint, anonBox, VisualStyle.DEFAULT, FlexGridStyle.DEFAULT,

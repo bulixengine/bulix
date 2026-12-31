@@ -1,10 +1,9 @@
 package io.github.bulixengine.core.l2_document.css.property;
 
 import io.github.bulixengine.core.l2_document.css.StyleResolver;
-import io.github.bulixengine.core.l2_document.css.model.*;
 
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.style.CornerRadii;
+import io.github.bulixengine.core.l2_document.css.resolve.CornerRadii;
 import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
 import io.github.bulixengine.core.l2_document.css.syntax.ExpandText;
 import org.junit.jupiter.api.Test;
@@ -17,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bulixengine.core.l4_paint.*;
-import io.github.bulixengine.core.l4_paint.model.*;
 import io.github.bulixengine.core.l1_base.text.*;
 import io.github.bulixengine.core.l1_base.text.model.*;
 

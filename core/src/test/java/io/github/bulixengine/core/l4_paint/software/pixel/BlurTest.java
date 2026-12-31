@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l4_paint.software.pixel;
 
-import io.github.bulixengine.core.l2_document.css.value.FilterList;
-import io.github.bulixengine.core.l4_paint.model.FilterOp;
+import io.github.bulixengine.core.l2_document.css.value.effect.FilterList;
+import io.github.bulixengine.core.l4_paint.model.effect.FilterOp;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
 import org.junit.jupiter.api.Test;
@@ -174,7 +174,7 @@ class BlurTest {
             for (String retain : new String[]{"", "will-change:transform;"}) {
                 String html = "<style>html,body{margin:0}html{background:#fff}</style><div style='" + retain
                         + "position:absolute;left:140px;top:4px;width:101px;height:67px;background:#000;filter:blur(" + sigma + "px)'></div>";
-                try (io.github.bulixengine.core.l5_host.host.surface.StandaloneHost view = new io.github.bulixengine.core.l5_host.host.surface.StandaloneHost(html, w, h,
+                try (io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost view = new io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost(html, w, h,
                         io.github.bulixengine.core.l1_base.text.model.FontResolver.FALLBACK); SoftwareRenderBackend cpu = new SoftwareRenderBackend(w, h, 1f)) {
                     view.frame(1000, cpu, true);
                     int[] px = cpu.pixmap().pixels();

@@ -8,8 +8,8 @@ import io.github.bulixengine.core.l2_document.css.syntax.CssSyntax.Token;
 import io.github.bulixengine.core.l2_document.css.syntax.CssSyntax.Type;
 import io.github.bulixengine.core.l2_document.css.property.ValueGrammar.TypeRef;
 
-import io.github.bulixengine.core.l2_document.css.value.ColorParser;
-import io.github.bulixengine.core.l2_document.css.value.CssMath;
+import io.github.bulixengine.core.l2_document.css.value.color.ColorParser;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssMath;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;

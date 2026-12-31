@@ -326,7 +326,7 @@ public final class OutlineFontFace implements FontFace {
      * 成形が字ごとの経路と同じ結果か（字形が cmap のまま・増減なし・マークのずれなし・送り幅と詰めが同じ）。同じなら成形した並びを持たず
      * （{@link Plain}）、測る・描くは字ごとの経路のまま（記憶の量と確保を増やさない）。
      */
-    static boolean sameAsCmap(LoadedFace face, String text, int start, int end, OtShaper.Shaped sh, float size, boolean kerning) {
+    public static boolean sameAsCmap(LoadedFace face, String text, int start, int end, OtShaper.Shaped sh, float size, boolean kerning) {
         int k = 0, prevGlyph = -1;
         for (int i = start; i < end; ) {
             int cp = text.codePointAt(i);

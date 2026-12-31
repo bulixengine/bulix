@@ -8,8 +8,8 @@ import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.style.StyleProperties;
 import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
 import io.github.bulixengine.core.l2_document.css.syntax.IntKeyedTable;
-import io.github.bulixengine.core.l2_document.css.value.ColorParser;
-import io.github.bulixengine.core.l2_document.css.value.UnitText;
+import io.github.bulixengine.core.l2_document.css.value.color.ColorParser;
+import io.github.bulixengine.core.l2_document.css.value.calc.UnitText;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 
 import java.util.Arrays;

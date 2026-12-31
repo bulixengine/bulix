@@ -1,18 +1,18 @@
 package io.github.bulixengine.core.l4_paint.scene.ops;
 
-import io.github.bulixengine.core.l4_paint.model.CanvasContent;
-import io.github.bulixengine.core.l4_paint.model.VideoContent;
-import io.github.bulixengine.core.l4_paint.model.ItemContent;
+import io.github.bulixengine.core.l4_paint.model.content.CanvasContent;
+import io.github.bulixengine.core.l4_paint.model.content.VideoContent;
+import io.github.bulixengine.core.l4_paint.model.content.ItemContent;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.model.BlendMode;
-import io.github.bulixengine.core.l4_paint.model.ImageFitMode;
-import io.github.bulixengine.core.l4_paint.model.LayerSpec;
+import io.github.bulixengine.core.l4_paint.model.effect.BlendMode;
+import io.github.bulixengine.core.l4_paint.model.content.ImageFitMode;
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
 import io.github.bulixengine.core.l4_paint.model.PaintKeys;
 import io.github.bulixengine.core.l4_paint.model.PaintParts;
 import io.github.bulixengine.core.l4_paint.model.RenderMeta;
-import io.github.bulixengine.core.l4_paint.model.ShaderGradient;
-import io.github.bulixengine.core.l4_paint.model.ShadowShape;
+import io.github.bulixengine.core.l4_paint.model.gradient.ShaderGradient;
+import io.github.bulixengine.core.l4_paint.model.shape.ShadowShape;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -324,10 +324,10 @@ class DrawOpsTest {
                 .skew(-7f).relativeOrigin(true).fontFamily("Mono")
                 .text(new io.github.bulixengine.core.l4_paint.model.TextProps(300 + seed, true, 1.5f + seed, "kern=0", 87.5f,
                         3, true, 2f, 0xFF112233, io.github.bulixengine.core.l4_paint.model.TextBlock.FIELD))
-                .figure(io.github.bulixengine.core.l4_paint.model.ItemFigure.builder()
-                        .pill(io.github.bulixengine.core.l4_paint.model.ItemFigure.Len.px(seed), io.github.bulixengine.core.l4_paint.model.ItemFigure.Len.ZERO,
-                                io.github.bulixengine.core.l4_paint.model.ItemFigure.Len.ofW(0.5f), io.github.bulixengine.core.l4_paint.model.ItemFigure.Len.ofH(1f),
-                                io.github.bulixengine.core.l4_paint.model.ItemFigure.Ink.ITEM_COLOR).build());
+                .figure(io.github.bulixengine.core.l4_paint.model.shape.ItemFigure.builder()
+                        .pill(io.github.bulixengine.core.l4_paint.model.shape.ItemFigure.Len.px(seed), io.github.bulixengine.core.l4_paint.model.shape.ItemFigure.Len.ZERO,
+                                io.github.bulixengine.core.l4_paint.model.shape.ItemFigure.Len.ofW(0.5f), io.github.bulixengine.core.l4_paint.model.shape.ItemFigure.Len.ofH(1f),
+                                io.github.bulixengine.core.l4_paint.model.shape.ItemFigure.Ink.ITEM_COLOR).build());
     }
 
     @Test
@@ -359,8 +359,8 @@ class DrawOpsTest {
     @Test
     void metasAndHintsAreStoredAsWordsAndLoadedBackAsTheWrittenValues() {
         String base = "card-3";
-        io.github.bulixengine.core.l4_paint.model.ClipRect clip = new io.github.bulixengine.core.l4_paint.model.ClipRect(1f, 2f, 30f, 40f, 0f, 0f, 0f, 0f);
-        io.github.bulixengine.core.l4_paint.model.Corners radii = new io.github.bulixengine.core.l4_paint.model.Corners(4, 4, 4, 4);
+        io.github.bulixengine.core.l4_paint.model.shape.ClipRect clip = new io.github.bulixengine.core.l4_paint.model.shape.ClipRect(1f, 2f, 30f, 40f, 0f, 0f, 0f, 0f);
+        io.github.bulixengine.core.l4_paint.model.shape.Corners radii = new io.github.bulixengine.core.l4_paint.model.shape.Corners(4, 4, 4, 4);
         DrawOpsBuilder.Hints owner = new DrawOpsBuilder.Hints().parent(base, 0x77L).fontFamily("Serif");
         // -0 は値では既定値だが、他の欄があればビットのまま戻る
         DrawOpsBuilder.Hints negZero = new DrawOpsBuilder.Hints().parent(base, 0L).shadow(-0.0f, null);

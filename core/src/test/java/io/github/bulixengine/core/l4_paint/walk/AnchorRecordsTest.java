@@ -3,8 +3,8 @@ package io.github.bulixengine.core.l4_paint.walk;
 import io.github.bulixengine.core.l4_paint.scene.ops.OpItem;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.view.SoftwareRendering;
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
 import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
@@ -82,7 +82,7 @@ class AnchorRecordsTest {
         }
     }
 
-    private static List<WalkAnchor> walk(SceneTraversal t, io.github.bulixengine.core.l4_paint.walk.SceneSource s) {
+    private static List<WalkAnchor> walk(SceneTraversal t, io.github.bulixengine.core.l4_paint.walk.frame.SceneSource s) {
         List<WalkAnchor> out = new ArrayList<>();
         t.walk(s.scene(), s.properties(), null, new SceneTraversal.Visitor() {
             @Override public void anchor(WalkAnchor a) { out.add(a); }

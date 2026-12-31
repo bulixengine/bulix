@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l4_paint.scene.motion;
 
 import io.github.bulixengine.core.l3_layout.model.ScrollOffsets;
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
-import io.github.bulixengine.core.l4_paint.scene.layer.SceneWindows;
+import io.github.bulixengine.core.l4_paint.scene.display.SceneWindows;
 
 /**
  * 確定したフレームの、動いている最中のスクロール（BX-371 ①。{@link ScrollTree} が持つ不変の値）: 確定した量と、減速の曲線の列。描画の側は、論理の側が

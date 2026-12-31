@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l4_paint.resource;
 
-import io.github.bulixengine.core.l4_paint.model.VideoContent;
+import io.github.bulixengine.core.l4_paint.model.content.VideoContent;
 import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l1_base.media.VideoFeed;
-import io.github.bulixengine.core.l1_base.media.VideoSource;
+import io.github.bulixengine.core.l1_base.media.feed.VideoFeed;
+import io.github.bulixengine.core.l1_base.media.feed.VideoSource;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
 import org.junit.jupiter.api.Test;
 

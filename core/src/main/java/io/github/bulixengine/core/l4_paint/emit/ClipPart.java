@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.emit;
 
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 
 /** クリップの 1 つ。持ち主の姿勢の逆変換で画素を持ち主の空間へ戻し、角丸矩形の SDF で被覆率を出す。 */
 public record ClipPart(Matrix2D inv, float scale, float x0, float y0, float x1, float y1, float[] rx, float[] ry,

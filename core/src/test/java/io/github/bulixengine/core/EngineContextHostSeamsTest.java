@@ -44,8 +44,8 @@ class EngineContextHostSeamsTest {
         io.github.bulixengine.core.l3_layout.model.IntrinsicSizeResolver mine = src -> new int[] {7, 9};
         ctx.updateHost(h -> h.withPixelSizeFallback(mine));
         EngineContext.callWith(ctx, () -> {
-            new io.github.bulixengine.core.l5_host.host.surface.StandaloneHost("<p>x</p>", 100, 50).close();
-            io.github.bulixengine.core.l5_host.view.SoftwareRendering.frame("<p>x</p>", 100, 50,
+            new io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost("<p>x</p>", 100, 50).close();
+            io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering.frame("<p>x</p>", 100, 50,
                     io.github.bulixengine.core.l1_base.text.model.FontResolver.FALLBACK);
             return null;
         });

@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.l2_document.box;
 
+import io.github.bulixengine.core.l2_document.box.generated.Counters;
+import io.github.bulixengine.core.l2_document.box.node.TextContent;
 import io.github.bulixengine.core.l2_document.css.selector.Directionality;
 import io.github.bulixengine.core.l2_document.css.sheet.InvalidationSets;
 import io.github.bulixengine.core.l2_document.css.sheet.RuleSet;

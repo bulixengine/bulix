@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l4_paint.software;
 
 import io.github.bulixengine.core.l4_paint.software.raster.OverPainter;
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
 import io.github.bulixengine.core.l4_paint.emit.Clip;
 import io.github.bulixengine.core.l4_paint.emit.ClipPart;
 import io.github.bulixengine.core.l4_paint.emit.GpuAttempt;
@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l4_paint.port.GpuClip;
 import io.github.bulixengine.core.l4_paint.port.GpuSink;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -95,7 +95,7 @@ class BorderAttemptTest {
             + "border:5px solid #393;border-radius:50%'></div></body></html>";
 
     private static int[] cpu(String html, GpuSink sink) {
-        io.github.bulixengine.core.l4_paint.walk.RenderFrame items = TestItems.sceneFrame(html, 100, 80);
+        io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame items = TestItems.sceneFrame(html, 100, 80);
         try (OverPainter b = new OverPainter(100, 80, 1f)) {
             if (sink == null) b.render(items.at(0)); else b.paintOver(items.at(0), sink);
             return b.pixmap().pixels().clone();
@@ -131,7 +131,7 @@ class BorderAttemptTest {
     void acceptedBordersAreNotPaintedByTheCpu() {
         // 背景なしの枠だけの箱は、GPU が枠を受け取れば CPU は何も塗らない
         for (String html : new String[]{DASHED, CIRCLE}) {
-            io.github.bulixengine.core.l4_paint.walk.RenderFrame items = TestItems.sceneFrame(html, 100, 80);
+            io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame items = TestItems.sceneFrame(html, 100, 80);
             BorderSink s = new BorderSink(true);
             try (OverPainter b = new OverPainter(100, 80, 1f)) {
                 b.paintOver(items.at(0), s);

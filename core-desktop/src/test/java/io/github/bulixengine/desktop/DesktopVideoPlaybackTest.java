@@ -3,7 +3,7 @@ package io.github.bulixengine.desktop;
 import io.github.bulixengine.platform.media.AudioOutput;
 import io.github.bulixengine.platform.media.VideoDecoder;
 import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l5_host.host.media.VideoDecoderBridge;
+import io.github.bulixengine.core.l5_host.media.VideoDecoderBridge;
 import io.github.bulixengine.core.l1_base.kernel.Clock;
 import io.github.bulixengine.core.l1_base.media.MediaPlayback;
 import io.github.bulixengine.core.l1_base.media.os.MediaSamples;
@@ -190,6 +190,6 @@ class DesktopVideoPlaybackTest {
 
     private static TestItem video(String src, MediaPlayback playback) {
         return TestItem.builder("v", ElementType.VIDEO).bounds(0, 0, 160, 90).text(src)
-                .content(io.github.bulixengine.core.l4_paint.model.VideoContent.of(false, false, playback)).anim(null).fit(null).build();
+                .content(io.github.bulixengine.core.l4_paint.model.content.VideoContent.of(false, false, playback)).anim(null).fit(null).build();
     }
 }

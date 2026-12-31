@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l2_document.css;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l2_document.css.model.ElementState;
+import io.github.bulixengine.core.l2_document.css.state.ElementState;
 import io.github.bulixengine.core.l2_document.css.sheet.CssParser;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;

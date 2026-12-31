@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l2_document.box.value;
 
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.style.FontShorthand;
+import io.github.bulixengine.core.l2_document.css.resolve.FontShorthand;
 import io.github.bulixengine.core.l2_document.css.style.Style;
-import io.github.bulixengine.core.l2_document.css.model.ContainerBox;
+import io.github.bulixengine.core.l2_document.css.state.ContainerBox;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.node.CanvasBacking;
 import io.github.bulixengine.core.l2_document.dom.node.CanvasElement;
@@ -12,9 +12,9 @@ import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.LayoutQuery;
 import io.github.bulixengine.core.l1_base.raster.CanvasSize;
 import io.github.bulixengine.core.l1_base.raster.CanvasPixels;
-import io.github.bulixengine.core.l1_base.raster.ColorSyntax;
-import io.github.bulixengine.core.l1_base.raster.Paint;
-import io.github.bulixengine.core.l1_base.raster.Path2D;
+import io.github.bulixengine.core.l1_base.raster.canvas.ColorSyntax;
+import io.github.bulixengine.core.l1_base.raster.canvas.Paint;
+import io.github.bulixengine.core.l1_base.raster.path.Path2D;
 import io.github.bulixengine.core.l1_base.raster.canvas.CanvasFont;
 import io.github.bulixengine.core.l1_base.raster.canvas.CanvasPathsAndShadows;
 import io.github.bulixengine.core.l1_base.raster.canvas.CanvasRenderingContext2D;
@@ -42,7 +42,7 @@ public final class CanvasContext2D implements io.github.bulixengine.web.CanvasRe
     private final CanvasRenderingContext2D ctx;
     private final CanvasPixels.Presenter presenter = new CanvasPixels.Presenter();
     /** 作ったグラデーションの公開の写し（{@code fillStyle} の読み出しが同じものを返す）。 */
-    private final Map<io.github.bulixengine.core.l1_base.raster.CanvasGradient, Gradient> gradients = new WeakHashMap<>();
+    private final Map<io.github.bulixengine.core.l1_base.raster.canvas.CanvasGradient, Gradient> gradients = new WeakHashMap<>();
     private CanvasPixels last;
     /** {@link #last} を写したときの描いた回数。 */
     private long lastMod = -1;
@@ -179,14 +179,14 @@ public final class CanvasContext2D implements io.github.bulixengine.web.CanvasRe
         return new Gradient(ctx().createConicGradient(startAngle, x, y));
     }
 
-    private io.github.bulixengine.core.l1_base.raster.CanvasGradient remember(Gradient g) {
+    private io.github.bulixengine.core.l1_base.raster.canvas.CanvasGradient remember(Gradient g) {
         gradients.put(g.paint, g);
         return g.paint;
     }
 
     private Object style(Paint p) {
         if (p instanceof Paint.Solid s) return serialize(s.argb());
-        Gradient g = p instanceof io.github.bulixengine.core.l1_base.raster.CanvasGradient cg ? gradients.get(cg) : null;
+        Gradient g = p instanceof io.github.bulixengine.core.l1_base.raster.canvas.CanvasGradient cg ? gradients.get(cg) : null;
         return g != null ? g : "#000000";
     }
 
@@ -298,7 +298,7 @@ public final class CanvasContext2D implements io.github.bulixengine.web.CanvasRe
 
     @Override
     public TextMetrics measureText(String text) {
-        io.github.bulixengine.core.l1_base.raster.TextMetrics m = withFonts().measureText(text == null ? "" : text);
+        io.github.bulixengine.core.l1_base.raster.canvas.TextMetrics m = withFonts().measureText(text == null ? "" : text);
         return new Metrics(m.width(), m.actualBoundingBoxLeft(), m.actualBoundingBoxRight(), m.fontBoundingBoxAscent(),
                 m.fontBoundingBoxDescent(), m.actualBoundingBoxAscent(), m.actualBoundingBoxDescent());
     }
@@ -442,9 +442,9 @@ public final class CanvasContext2D implements io.github.bulixengine.web.CanvasRe
 
     /** 公開のグラデーション（内部の塗りを包む）。 */
     private static final class Gradient implements CanvasGradient {
-        final io.github.bulixengine.core.l1_base.raster.CanvasGradient paint;
+        final io.github.bulixengine.core.l1_base.raster.canvas.CanvasGradient paint;
 
-        Gradient(io.github.bulixengine.core.l1_base.raster.CanvasGradient paint) {
+        Gradient(io.github.bulixengine.core.l1_base.raster.canvas.CanvasGradient paint) {
             this.paint = paint;
         }
 

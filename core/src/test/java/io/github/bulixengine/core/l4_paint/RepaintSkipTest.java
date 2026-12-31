@@ -5,10 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
-import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.model.PaintOffsets;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
@@ -88,10 +85,10 @@ class RepaintSkipTest {
             twin.step(v, t);
             assertFalse(twin.step(v, t += 16));
             io.github.bulixengine.core.l4_paint.scene.ops.DrawOps overlay =
-                    new io.github.bulixengine.core.l4_paint.walk.OverlayOps().rect("ov_r", 90, 90, 60, 20, 0xFF33AA33).build();
+                    new io.github.bulixengine.core.l4_paint.walk.frame.OverlayOps().rect("ov_r", 90, 90, 60, 20, 0xFF33AA33).build();
             assertTrue(twin.stepOverlays(v, overlay, t += 16), "重ね描きを足したら描く");
             assertFalse(twin.stepOverlays(v, overlay, t += 16), "同じ重ね描きのままなら描かない");
-            overlay = new io.github.bulixengine.core.l4_paint.walk.OverlayOps().rect("ov_r", 96, 90, 60, 20, 0xFF33AA33).build();
+            overlay = new io.github.bulixengine.core.l4_paint.walk.frame.OverlayOps().rect("ov_r", 96, 90, 60, 20, 0xFF33AA33).build();
             assertTrue(twin.stepOverlays(v, overlay, t += 16), "動いた重ね描きは描く");
             assertTrue(twin.step(v, t += 16), "重ね描きを外したフレームは描く（前の重ね描きの跡を消す）");
             assertFalse(twin.step(v, t += 16), "外し終えたら描かない");
@@ -191,9 +188,9 @@ class RepaintSkipTest {
 
         long partialFrames() { return persistent.partialFrames(); }
 
-        private boolean paint(io.github.bulixengine.core.l4_paint.walk.RenderFrame f) {
+        private boolean paint(io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame f) {
             double now = f.nowMs();
-            io.github.bulixengine.core.l4_paint.walk.PreparedFrame mine = persistent.prepare(f);
+            io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame mine = persistent.prepare(f);
             boolean need = lastNeed = mine.needsRepaint();
             if (need) persistent.render(mine);
             else skipped++;
@@ -216,7 +213,7 @@ class RepaintSkipTest {
             return need;
         }
 
-        @Override public void render(io.github.bulixengine.core.l4_paint.walk.PreparedFrame frame) { paint(frame.frame()); }
+        @Override public void render(io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame frame) { paint(frame.frame()); }
         @Override public Pixmap pixmap() { return persistent.pixmap(); }
         @Override public float devicePixelRatio() { return 1f; }
         @Override public void close() { persistent.close(); }

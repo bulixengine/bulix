@@ -2,9 +2,9 @@ package io.github.bulixengine.core.l4_paint.scene.query;
 
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DSnapshots;
+import io.github.bulixengine.core.l1_base.scene3d.Scene3DSnapshots;
 import io.github.bulixengine.core.l1_base.scene3d.node.ViewportSnapshot;
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
 import io.github.bulixengine.core.l4_paint.scene.motion.TransformTree;

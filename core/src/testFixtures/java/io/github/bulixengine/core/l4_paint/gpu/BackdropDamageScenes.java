@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l4_paint.gpu;
 
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 
 import java.util.List;
 import java.util.function.Consumer;

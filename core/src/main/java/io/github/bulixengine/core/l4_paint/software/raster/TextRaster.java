@@ -6,18 +6,20 @@ import io.github.bulixengine.core.l4_paint.emit.Clip;
 import io.github.bulixengine.core.l4_paint.emit.GpuAttempt;
 import io.github.bulixengine.core.l4_paint.emit.ShapeGeometry;
 
-import io.github.bulixengine.core.l1_base.text.font.ColorBitmap;
-import io.github.bulixengine.core.l1_base.text.font.ColorLayers;
+import io.github.bulixengine.core.l1_base.text.font.color.ColorBitmap;
+import io.github.bulixengine.core.l1_base.text.font.color.ColorLayers;
 import io.github.bulixengine.core.l1_base.text.font.GlyphBitmap;
 
-import io.github.bulixengine.core.l4_paint.item.AnimatedValues;
+import io.github.bulixengine.core.l4_paint.item.motion.AnimatedValues;
 
+import io.github.bulixengine.core.l4_paint.software.raster.op.PixelOps;
+import io.github.bulixengine.core.l4_paint.software.raster.op.Ring;
 import io.github.bulixengine.core.l4_paint.software.tile.LayerComposite;
 import io.github.bulixengine.core.l4_paint.walk.SceneWalker.Resolved;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
 import io.github.bulixengine.core.l4_paint.model.TextBlock;
 import io.github.bulixengine.core.l4_paint.model.TextProps;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.BidiText;
 import io.github.bulixengine.core.l1_base.text.font.LoadedFace;
@@ -56,7 +58,7 @@ final class TextRaster {
     }
 
     static FontStyle styleFor(PaintItem el, float fontPx) {
-        return io.github.bulixengine.core.l4_paint.item.ItemFonts.fontStyleFor(el, fontPx);
+        return io.github.bulixengine.core.l4_paint.item.image.ItemFonts.fontStyleFor(el, fontPx);
     }
 
     /**
@@ -472,10 +474,10 @@ final class TextRaster {
             covLutColor = pm;
         }
         PixelOps.GlyphOp op = backend.pool.acquireGlyph();
-        op.px = backend.raster.target().pixels();
-        op.w = backend.raster.targetWidth();
-        op.x0 = r[0]; op.y0 = r[1]; op.x1 = r[2]; op.y1 = r[3];
-        op.g = g; op.bx = bx; op.by = by; op.lut = covLut; op.clip = clip; op.clipped = !clip.parts().isEmpty(); op.opacity = opacity;
+        op.px(backend.raster.target().pixels());
+        op.w(backend.raster.targetWidth());
+        op.x0(r[0]); op.y0(r[1]); op.x1(r[2]); op.y1(r[3]);
+        op.g(g); op.bx(bx); op.by(by); op.lut(covLut); op.clip(clip); op.clipped(!clip.parts().isEmpty()); op.opacity(opacity);
         backend.queue.submit(op, true);
     }
 

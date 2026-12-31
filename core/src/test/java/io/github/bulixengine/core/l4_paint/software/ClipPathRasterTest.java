@@ -4,11 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l5_host.view.SoftwareRendering;
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
-import io.github.bulixengine.core.l2_document.css.value.ClipPath;
-import io.github.bulixengine.core.l2_document.css.value.PathEdges;
-import io.github.bulixengine.core.l4_paint.model.ClipShape;
+import io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
+import io.github.bulixengine.core.l2_document.css.value.shape.ClipPath;
+import io.github.bulixengine.core.l2_document.css.value.shape.PathEdges;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipShape;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneHit;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Test;

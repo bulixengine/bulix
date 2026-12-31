@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l4_paint.walk;
 
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
-import io.github.bulixengine.core.l4_paint.item.AnimatedValues;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
+import io.github.bulixengine.core.l4_paint.item.motion.AnimatedValues;
 
 /**
  * 項目の姿勢（親の行列に自分の平行移動・変形を掛けた行列）の算術と、前回の姿勢を使い回してよいかの判定（BX-156D）。

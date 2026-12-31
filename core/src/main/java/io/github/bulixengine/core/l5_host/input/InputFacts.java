@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l5_host.input;
 
 import io.github.bulixengine.core.l5_host.input.control.Tooltips;
 import io.github.bulixengine.core.l5_host.input.drag.DragSnapshot;
-import io.github.bulixengine.core.l5_host.input.edit.EditSnapshot;
+import io.github.bulixengine.core.l5_host.input.edit.history.EditSnapshot;
 import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.host.TextInputHints;
 import io.github.bulixengine.platform.window.CursorShape;

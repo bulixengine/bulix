@@ -1,7 +1,11 @@
 package io.github.bulixengine.core.l4_paint.scene.layer;
 
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
-import io.github.bulixengine.core.l4_paint.model.ClipShape;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipShape;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.AnchorScroll;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.CollapsedBorders;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.LayerEffects;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.StickyConstraint;
 import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
 
 /**

@@ -1,10 +1,10 @@
 package io.github.bulixengine.wpt;
 
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.view.FrameRender;
-import io.github.bulixengine.core.l5_host.view.TestBoxes;
+import io.github.bulixengine.core.l5_host.view.frame.FrameRender;
+import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
 
-import io.github.bulixengine.core.l2_document.css.value.ColorParser;
+import io.github.bulixengine.core.l2_document.css.value.color.ColorParser;
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.sheet.CssParser;
 import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
@@ -13,7 +13,7 @@ import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.StyleRule;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
-import io.github.bulixengine.core.l5_host.view.ScrollState;
+import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import io.github.bulixengine.wpt.WptHarness.WptCase;
 import org.junit.jupiter.api.DisplayName;
@@ -34,9 +34,6 @@ import io.github.bulixengine.core.l1_base.text.*;
 import io.github.bulixengine.core.l1_base.text.model.*;
 import io.github.bulixengine.core.l3_layout.model.Viewport;
 import io.github.bulixengine.core.l3_layout.model.LayoutMetrics;
-import io.github.bulixengine.core.l2_document.css.model.Overflow;
-import io.github.bulixengine.core.l2_document.css.model.TextAlign;
-import io.github.bulixengine.core.l2_document.css.model.BorderStyle;
 
 /**
  * WPT の {@code css/css-syntax/} から採用したケースの移植。ブラウザの CSSOM（{@code cssRules} /

@@ -6,7 +6,7 @@ import io.github.bulixengine.core.l3_layout.SceneEmitterIncrementalTest;
 import io.github.bulixengine.core.l3_layout.fragment.FlowChunk;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.SpikeView;
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.SceneEmitter;
 import org.junit.jupiter.api.Test;
 

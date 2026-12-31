@@ -2,14 +2,14 @@ package io.github.bulixengine.core.l4_paint.item;
 
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.model.ImageFitMode;
-import io.github.bulixengine.core.l4_paint.model.LayerSpec;
+import io.github.bulixengine.core.l4_paint.model.content.ImageFitMode;
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
 import io.github.bulixengine.core.l4_paint.model.RenderMeta;
 import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
 import io.github.bulixengine.core.l4_paint.scene.ops.DrawOpsBuilder;
 
 import java.util.List;
-import io.github.bulixengine.core.l4_paint.model.ItemContent;
+import io.github.bulixengine.core.l4_paint.model.content.ItemContent;
 
 /**
  * 項目の生成器（{@link BoxItemPainter} ほか）が積む描画命令の列（BX-190。BX-203 から詰めた形 {@link DrawOpsBuilder} に書く）。

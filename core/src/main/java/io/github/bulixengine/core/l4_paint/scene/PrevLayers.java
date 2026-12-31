@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.scene;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;

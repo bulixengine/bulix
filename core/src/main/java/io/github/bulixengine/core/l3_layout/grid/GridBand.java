@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l3_layout.grid;
 
-import io.github.bulixengine.core.l2_document.box.BoxChunk;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxChunk;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.css.style.FlexGridStyle;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 

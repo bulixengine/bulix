@@ -1,13 +1,13 @@
 package io.github.bulixengine.core;
 
 import io.github.bulixengine.core.l5_host.context.EngineContext;
-import io.github.bulixengine.core.l2_document.css.value.ColorParser;
+import io.github.bulixengine.core.l2_document.css.value.color.ColorParser;
 import io.github.bulixengine.core.l2_document.dom.BindingHooks;
-import io.github.bulixengine.core.l4_paint.item.ItemFonts;
+import io.github.bulixengine.core.l4_paint.item.image.ItemFonts;
 import io.github.bulixengine.core.l5_host.view.TestItem;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
 import io.github.bulixengine.core.l1_base.raster.canvas.CanvasRenderingContext2D;
-import io.github.bulixengine.core.l1_base.raster.ColorSyntax;
+import io.github.bulixengine.core.l1_base.raster.canvas.ColorSyntax;
 import io.github.bulixengine.core.l1_base.text.model.FontStyle;
 import org.junit.jupiter.api.Test;
 

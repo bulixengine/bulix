@@ -1,12 +1,17 @@
 package io.github.bulixengine.core.l1_base.text.font;
 
+import io.github.bulixengine.core.l1_base.text.font.opentype.GlyphRun;
+import io.github.bulixengine.core.l1_base.text.font.opentype.GlyphSet;
+import io.github.bulixengine.core.l1_base.text.font.opentype.GposMarks;
+import io.github.bulixengine.core.l1_base.text.font.opentype.Gsub;
+import io.github.bulixengine.core.l1_base.text.font.opentype.OtLayout;
 import io.github.bulixengine.core.l1_base.text.model.ZeroWidth;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 1 つの書体の面で文字の並びを字形の並びにする成形（BX-308 ③）: cmap で字形にし、GSUB（{@link Gsub}）で置き換え・合字・文脈を掛け、
- * 送り幅に詰め（{@link KerningTable}）を足し、GPOS のマーク（{@link GposMarks}）を付ける。掛ける機能は Chrome（HarfBuzz の既定の成形）と
+ * 送り幅に詰め（{@code KerningTable}）を足し、GPOS のマーク（{@link GposMarks}）を付ける。掛ける機能は Chrome（HarfBuzz の既定の成形）と
  * 同じ {@code ccmp locl rlig liga clig calt rclt}（縦書きの正立は {@code vert}）と {@code mark mkmk}、それを
  * {@code font-variant-ligatures}・{@code font-feature-settings} の値（{@link io.github.bulixengine.core.l1_base.text.model.FontStyle#features}）が
  * 上書きする。文字体系ごとの成形（アラビア文字の語頭・語中・語尾の形など）は {@link #scriptOf} が返す札で入口を分け、今は既定の成形だけを持つ。
@@ -40,7 +45,7 @@ public final class OtShaper {
      * どの lookup も当たらない並びの成形の結果は cmap の字形と字ごとの送り幅・詰めと同じなので、{@link #shape} は成形せず null を返す。
      * 集合は書体の表と要求だけで決まる不変の値で、文字の大きさに依らない。
      */
-    static final class Plan {
+    public static final class Plan {
         /** 組で照らす lookup の数の上限（並びの走査で 1 語の印に収める）。 */
         static final int PAIRS = 64;
         final int[] sub, subValues, marks;
@@ -84,7 +89,7 @@ public final class OtShaper {
      * 値は面の表と鍵だけで決まるので、並行して引いても同じ値になる）。鍵は作者の {@code font-feature-settings} の組み合わせで増え得るので、
      * {@link #LIMIT} 件を超えたら空にして数え直す（BX-330 ③。以前は文字列の鍵で上限が無く、手前に直前の 1 件の {@code volatile} の層があった）。
      */
-    static final class FaceLayout {
+    public static final class FaceLayout {
         static final FaceLayout NONE = new FaceLayout(null, null);
         /** 1 つの面が覚える要求の数の上限。 */
         static final int LIMIT = 64;
@@ -103,7 +108,7 @@ public final class OtShaper {
         }
 
         /** 要求に掛ける lookup の並びと触れうる字形。掛ける lookup が無ければ null（成形しない）。 */
-        Plan lookups(int script, String features, boolean vertical, boolean spaced) {
+        public Plan lookups(int script, String features, boolean vertical, boolean spaced) {
             if (gsub == null && gpos == null) return null;
             Request r = Request.of(script, features, vertical, spaced);
             Plan hit = lookups.get(r);
@@ -238,7 +243,7 @@ public final class OtShaper {
     }
 
     /** {@code plan} の lookup を {@code [start, end)} に掛ける（当たる lookup の有無を確かめずに。{@link #shape} の本体）。 */
-    static Shaped shapeWith(LoadedFace face, Plan lk, String text, int start, int end, float size, boolean kerning) {
+    public static Shaped shapeWith(LoadedFace face, Plan lk, String text, int start, int end, float size, boolean kerning) {
         FaceLayout fl = face.layout();
         GlyphRun b = new GlyphRun(end - start);
         for (int i = start; i < end; ) {
@@ -248,7 +253,7 @@ public final class OtShaper {
             i += Character.charCount(cp);
         }
         if (fl.sub != null && lk.sub.length > 0) fl.sub.apply(b, lk.sub, lk.subValues);
-        int n = b.length;
+        int n = b.length();
         // マークの位置を付けるときだけ設計単位の送り幅とずれを持つ（無ければ送り幅と詰めを px で直に。一時の確保を並びの数に比例させない）
         boolean positionMarks = fl.marks != null && lk.marks.length > 0;
         boolean zeroMarks = fl.gpos != null && fl.gpos.gdef != null && positionMarks;
@@ -256,16 +261,16 @@ public final class OtShaper {
         float upem = face.unitsPerEm();
         float[] fa = new float[n], fk = new float[n];
         for (int i = 0; i < n; i++) {
-            int g = b.glyphs[i];
+            int g = b.glyphs()[i];
             int a = zeroMarks && fl.gpos.gdef.isMark(g) ? 0 : face.glyphAdvanceUnits(g);
             if (adv != null) adv[i] = a;
             fa[i] = a / upem * size; // em にしてから px にする（字ごとに測る経路の advanceEm × 大きさと同じ値）
         }
         if (kerning) {
             for (int i = 0, prev = -1; i < n; i++) {
-                if (zeroMarks && fl.gpos.gdef.isMark(b.glyphs[i])) continue;
-                if (ZeroWidth.is(text.codePointAt(b.clusters[i]))) continue; // ZWJ・ZWNJ は詰めの組を切らない
-                if (prev >= 0) fk[i] = face.kerningUnits(b.glyphs[prev], b.glyphs[i]) / upem * size;
+                if (zeroMarks && fl.gpos.gdef.isMark(b.glyphs()[i])) continue;
+                if (ZeroWidth.is(text.codePointAt(b.clusters()[i]))) continue; // ZWJ・ZWNJ は詰めの組を切らない
+                if (prev >= 0) fk[i] = face.kerningUnits(b.glyphs()[prev], b.glyphs()[i]) / upem * size;
                 prev = i;
             }
         }
@@ -280,15 +285,15 @@ public final class OtShaper {
                 fy[i] = -dy[i] / upem * size; // 設計単位は上が正、描く座標は下が正
             }
         }
-        return new Shaped(n == b.glyphs.length ? b.glyphs : java.util.Arrays.copyOf(b.glyphs, n),
-                n == b.clusters.length ? b.clusters : java.util.Arrays.copyOf(b.clusters, n), fa, fk, fx, fy, n);
+        return new Shaped(n == b.glyphs().length ? b.glyphs() : java.util.Arrays.copyOf(b.glyphs(), n),
+                n == b.clusters().length ? b.clusters() : java.util.Arrays.copyOf(b.clusters(), n), fa, fk, fx, fy, n);
     }
 
     /**
      * 要求のどの lookup も並びに当たらないか（成形が cmap の字形と字ごとの送り幅・詰めを変えない）。幅 0 の字（書式文字・ZWJ・ZWNJ）と
      * .notdef（成形の経路と字ごとの経路で送り幅の丸めが違う）は成形に回す。
      */
-    static boolean untouched(LoadedFace face, String text, int start, int end, Plan plan) {
+    public static boolean untouched(LoadedFace face, String text, int start, int end, Plan plan) {
         long[] touched = plan.touched;
         if (touched == null) return false;
         long[][] pf = plan.pairFirst, ps = plan.pairSecond;
@@ -311,7 +316,7 @@ public final class OtShaper {
      * 並びの文字体系の OpenType の札（最初の強い字の文字体系）。共通の字だけの並び（数字・記号。リストの番号など）は、Chrome が内容の
      * 言語の文字体系を使うのに合わせて latn（書体に無ければ {@link OtLayout} が DFLT へ戻す）。
      */
-    static int scriptOf(String text, int start, int end) {
+    public static int scriptOf(String text, int start, int end) {
         for (int i = start; i < end; ) {
             int cp = text.codePointAt(i);
             i += Character.charCount(cp);

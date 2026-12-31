@@ -69,7 +69,7 @@ core.l3_layout.fragment.FlowEntry.Passed = 4 | 塊の前に終わった float
 #right | 右の float の下端
 #depth | 親の中の塊の深さ
 
-core.l3_layout.fragment.FlowSpan = 5 | 塊にまとめた子の範囲
+core.l3_layout.fragment.part.FlowSpan = 5 | 塊にまとめた子の範囲
 #chunks | 触れた箱の塊
 #from | 塊ごとの始まり
 #to | 塊ごとの終わり
@@ -206,7 +206,7 @@ core.l3_layout.table.TableBand.Input = 10 | 表の行の帯（箱の塊 == と�
 
 # ---- L2 スタイル
 
-core.l2_document.box.StyleSource.SharedStyleKey = 4 | 1 回の組み立ての間の算出スタイルの共有
+core.l2_document.box.input.StyleSource.SharedStyleKey = 4 | 1 回の組み立ての間の算出スタイルの共有
 #parent | 親のスタイル（==）
 #matched | 照合の結果
 #container | 寸法の問い合わせの相手（==）
@@ -221,13 +221,13 @@ core.l2_document.css.sheet.RuleChanges.Key = 1 | 前後のシートの同じ規�
 
 # ---- L4 描画と画像
 
-core.l4_paint.item.BoxAnimation.AnimKey = 4 | animation の定義の、箱の寸法で解いた値（スタイルごと）
+core.l4_paint.item.motion.BoxAnimation.AnimKey = 4 | animation の定義の、箱の寸法で解いた値（スタイルごと）
 #keyframes | @keyframes の表（==）
 #w | 変形の % の基準の幅
 #h | 変形の % の基準の高さ
 #bg | 背景色。キャンバスに譲った要素だけがスタイルと違う
 
-core.l4_paint.item.BoxDecorations.LayerKey = 2 | 背景とマスクの層の列（スタイルごと）
+core.l4_paint.item.border.BoxDecorations.LayerKey = 2 | 背景とマスクの層の列（スタイルごと）
 #mask | 背景かマスクか
 #dppx | 画像の候補を選ぶ解像度
 
@@ -266,7 +266,7 @@ core.l2_document.css.sheet.ParsedSheet.Key = 3 | 解析した CSS 1 枚
 #name | CSS の名前。中の相対の名前を、ここから数えた名前にして持つ
 #text | CSS の字句
 
-core.l2_document.css.sheet.DeclarationMemo.Key = 2 | 読んだ宣言の値
+core.l2_document.css.sheet.declaration.DeclarationMemo.Key = 2 | 読んだ宣言の値
 #id | プロパティの添字と、置き換えた後の値かの別
 #text | 値の字句
 

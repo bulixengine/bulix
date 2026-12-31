@@ -3,8 +3,8 @@ package io.github.bulixengine.core.l2_document.css.style;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l2_document.css.syntax.CssPropertyIndex;
-import io.github.bulixengine.core.l2_document.css.value.LengthUnits;
-import io.github.bulixengine.core.l2_document.css.value.UnitBasis;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthUnits;
+import io.github.bulixengine.core.l2_document.css.value.calc.UnitBasis;
 import org.junit.jupiter.api.Test;
 
 /** {@code line-height} の算出: 宣言を px か数にし（{@code ValueComputer#computedLineHeight}）、数だけを使う要素の字の大きさに掛ける。 */

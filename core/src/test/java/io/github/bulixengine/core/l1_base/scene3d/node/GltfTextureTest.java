@@ -2,11 +2,12 @@ package io.github.bulixengine.core.l1_base.scene3d.node;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
 import io.github.bulixengine.core.l1_base.scene3d.gltf.GltfBinaryLoader;
 import io.github.bulixengine.core.l1_base.scene3d.material.MaterialDesc;
-import io.github.bulixengine.core.l5_host.host.surface.TestScenes;
+import io.github.bulixengine.core.l5_host.surface.standalone.TestScenes;
 import io.github.bulixengine.core.l4_paint.software.scene3d.SoftwareScene3DRasterizer;
-import io.github.bulixengine.core.l1_base.raster.PngEncoder;
+import io.github.bulixengine.core.l1_base.raster.image.PngEncoder;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.scene3d.gltf.GltfBinaryLoader.GltfException;
 import java.io.ByteArrayOutputStream;

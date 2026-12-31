@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l5_host.document.DocumentScripts;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l1_base.diag.StageProfiler;
 
 import io.github.bulixengine.core.l2_document.dom.BoundValues;
@@ -15,14 +15,14 @@ import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.core.l2_document.dom.value.UserErrors;
 import io.github.bulixengine.core.l1_base.kernel.Clock;
-import io.github.bulixengine.core.l4_paint.walk.ExcludedNodes;
-import io.github.bulixengine.core.l4_paint.walk.OverlayOps;
-import io.github.bulixengine.core.l4_paint.walk.RenderFrame;
-import io.github.bulixengine.core.l4_paint.walk.SceneSource;
+import io.github.bulixengine.core.l4_paint.walk.frame.ExcludedNodes;
+import io.github.bulixengine.core.l4_paint.walk.frame.OverlayOps;
+import io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame;
+import io.github.bulixengine.core.l4_paint.walk.frame.SceneSource;
 import io.github.bulixengine.core.l4_paint.model.PaintOffsets;
 import io.github.bulixengine.core.l4_paint.resource.AskedImages;
 import io.github.bulixengine.core.l4_paint.resource.ImageProvider;
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
 import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneHit;
@@ -31,6 +31,17 @@ import io.github.bulixengine.core.l4_paint.scene.query.SceneLocation;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneMedia;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneQuery;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneVideo;
+import io.github.bulixengine.core.l5_host.view.frame.CommittedFrame;
+import io.github.bulixengine.core.l5_host.view.frame.V3Frame;
+import io.github.bulixengine.core.l5_host.view.node.BoxLayoutQuery;
+import io.github.bulixengine.core.l5_host.view.node.DomEdits;
+import io.github.bulixengine.core.l5_host.view.node.Scene3DWorlds;
+import io.github.bulixengine.core.l5_host.view.node.ViewNodes;
+import io.github.bulixengine.core.l5_host.view.pointer.InputSessionState;
+import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
+import io.github.bulixengine.core.l5_host.view.scroll.SmoothScrolls;
+import io.github.bulixengine.core.l5_host.view.time.LogicLoop;
+import io.github.bulixengine.core.l5_host.view.time.UiTimers;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
@@ -80,7 +91,7 @@ public final class EngineView implements AutoCloseable, ViewNodes {
      * 含む今の表を読むので、その組み立てが始めた補間も入る（始まった時刻の集合は時刻に依らない）。フレームの初め（台帳の凍結の前）にも呼び、
      * 時刻が進んで止まった・終わった補間の節を台帳で届ける（{@link #flushInvalidation}）。
      */
-    private final java.util.function.Supplier<io.github.bulixengine.core.l2_document.box.StackingMotion> stackingSource = () -> {
+    private final java.util.function.Supplier<io.github.bulixengine.core.l2_document.box.input.StackingMotion> stackingSource = () -> {
         LiveDocument d = live;
         return d.motion.stacking(d.interaction.animator().table(), d.interaction.animationTimeMs());
     };

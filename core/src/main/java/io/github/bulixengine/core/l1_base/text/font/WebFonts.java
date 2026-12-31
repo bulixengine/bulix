@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l1_base.text.font;
 
-import io.github.bulixengine.core.l1_base.text.font.sfnt.FontData;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.MalformedFontException;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.Woff;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.Woff2;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.FontData;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.MalformedFontException;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.woff.Woff;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.woff.Woff2;
 import io.github.bulixengine.core.l1_base.text.model.FontStyle;
 
 import java.nio.file.Path;

@@ -164,7 +164,7 @@ def units():
     m = re.search(r'public enum Unit \{(.*?);', t, re.S)
     if m:
         out.update(u.lower() for u in re.findall(r'\b([A-Z][A-Z0-9]*)\(', m.group(1)) if u not in ('Category', 'Basis', 'Axis', 'FontMetric'))
-    for p in ('core/l2_document/css/value/UnitText.java', 'core/l2_document/css/value/LengthResolver.java'):
+    for p in ('core/l2_document/css/value/calc/UnitText.java', 'core/l2_document/css/value/calc/LengthResolver.java'):
         out |= case_literals(p)
     # 角度・時間・解像度・周波数・fr は値の種類ごとの読み手が持つ
     for p, t in sources('core').items():

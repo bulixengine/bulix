@@ -6,7 +6,7 @@ import io.github.bulixengine.core.TestDocuments;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.view.SoftwareRendering;
+import io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering;
 import io.github.bulixengine.core.l4_paint.DecorationCorpus;
 import io.github.bulixengine.core.l4_paint.port.GpuCoverage;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;

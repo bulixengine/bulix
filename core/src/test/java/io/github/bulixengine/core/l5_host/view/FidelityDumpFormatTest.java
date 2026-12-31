@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l5_host.view;
 
+import io.github.bulixengine.core.l5_host.view.frame.FidelityDumper;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -13,9 +14,6 @@ import io.github.bulixengine.core.l1_base.text.*;
 import io.github.bulixengine.core.l1_base.text.model.*;
 import io.github.bulixengine.core.l3_layout.model.Viewport;
 import io.github.bulixengine.core.l3_layout.model.LayoutMetrics;
-import io.github.bulixengine.core.l2_document.css.model.Overflow;
-import io.github.bulixengine.core.l2_document.css.model.TextAlign;
-import io.github.bulixengine.core.l2_document.css.model.BorderStyle;
 
 /**
  * 忠実度ダンプの列形式のテスト。

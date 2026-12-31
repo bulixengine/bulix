@@ -57,8 +57,8 @@ final class GltfBuffers {
         Texture3D tex = null;
         if (bytes != null) {
             try {
-                io.github.bulixengine.core.l1_base.raster.DecodedBitmap bmp =
-                        io.github.bulixengine.core.l1_base.raster.ImageDecoder.standard().decode(bytes);
+                io.github.bulixengine.core.l1_base.raster.image.DecodedBitmap bmp =
+                        io.github.bulixengine.core.l1_base.raster.image.ImageDecoder.standard().decode(bytes);
                 if (bmp != null && (long) bmp.width() * bmp.height() <= MAX_IMAGE_PIXELS) {
                     tex = new Texture3D(bmp.width(), bmp.height(), bmp.argb());
                 }

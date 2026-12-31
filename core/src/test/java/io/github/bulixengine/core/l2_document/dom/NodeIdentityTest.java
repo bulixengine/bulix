@@ -15,7 +15,7 @@ import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import io.github.bulixengine.core.l2_document.css.model.ElementState;
+import io.github.bulixengine.core.l2_document.css.state.ElementState;
 import org.junit.jupiter.api.Test;
 
 /**

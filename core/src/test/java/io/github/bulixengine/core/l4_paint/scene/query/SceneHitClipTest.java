@@ -1,16 +1,16 @@
 package io.github.bulixengine.core.l4_paint.scene.query;
 
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.view.FrameRender;
+import io.github.bulixengine.core.l5_host.view.frame.FrameRender;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
-import io.github.bulixengine.core.l5_host.view.ScrollState;
+import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import java.util.List;
 import java.util.Map;

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l3_layout.space;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.css.value.CssLength;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssLength;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
 

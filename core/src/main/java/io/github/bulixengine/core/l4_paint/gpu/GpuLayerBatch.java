@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l4_paint.gpu;
 
 import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.platform.gpu.LoadOp;
-import io.github.bulixengine.core.l4_paint.model.BlendMode;
+import io.github.bulixengine.core.l4_paint.model.effect.BlendMode;
 import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend.Entry;
 
 /**

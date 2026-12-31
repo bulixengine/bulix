@@ -2,12 +2,11 @@ package io.github.bulixengine.core.l2_document.css.style;
 
 import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.view.FrameRender;
-import io.github.bulixengine.core.l5_host.view.TestBoxes;
+import io.github.bulixengine.core.l5_host.view.frame.FrameRender;
+import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
 
-import io.github.bulixengine.core.l2_document.css.model.*;
 
-import io.github.bulixengine.core.l5_host.view.ScrollState;
+import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -21,9 +20,6 @@ import io.github.bulixengine.core.l1_base.text.*;
 import io.github.bulixengine.core.l1_base.text.model.*;
 import io.github.bulixengine.core.l3_layout.model.Viewport;
 import io.github.bulixengine.core.l3_layout.model.LayoutMetrics;
-import io.github.bulixengine.core.l2_document.css.model.Overflow;
-import io.github.bulixengine.core.l2_document.css.model.TextAlign;
-import io.github.bulixengine.core.l2_document.css.model.BorderStyle;
 
 /**
  * BX-019 の構文・カスケード・条件付き規則・{@code @property}・{@code :has()} を、

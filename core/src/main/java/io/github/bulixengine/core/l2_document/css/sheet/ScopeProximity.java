@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l2_document.css.sheet;
 
 import io.github.bulixengine.core.l2_document.css.selector.Selector;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.StyleRule;
-import io.github.bulixengine.core.l2_document.css.model.StateLookup;
+import io.github.bulixengine.core.l2_document.css.state.StateLookup;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 
 /**

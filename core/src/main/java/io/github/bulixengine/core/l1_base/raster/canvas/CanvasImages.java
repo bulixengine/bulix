@@ -1,6 +1,10 @@
 package io.github.bulixengine.core.l1_base.raster.canvas;
 
-import io.github.bulixengine.core.l1_base.raster.*;
+import io.github.bulixengine.core.l1_base.raster.ImageData;
+import io.github.bulixengine.core.l1_base.raster.Pixmap;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Path2D;
+
 
 /** {@link CanvasRenderingContext2D} の画像（{@code drawImage} の切り抜きと拡大・{@code getImageData}・{@code putImageData}）。本体から分けた（BX-242）。 */
 final class CanvasImages {

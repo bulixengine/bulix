@@ -3,8 +3,8 @@ package io.github.bulixengine.core.l2_document.css.rule;
 import io.github.bulixengine.core.l2_document.css.model.PositionAnchor;
 import io.github.bulixengine.core.l2_document.css.model.PositionArea;
 
-import io.github.bulixengine.core.l2_document.css.value.AnchorFunction;
-import io.github.bulixengine.core.l2_document.css.value.LengthResolver;
+import io.github.bulixengine.core.l2_document.css.value.calc.AnchorFunction;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthResolver;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;

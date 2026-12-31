@@ -1,11 +1,14 @@
 package io.github.bulixengine.core.l4_paint.item;
 
+import io.github.bulixengine.core.l4_paint.model.TextProps;
+import io.github.bulixengine.core.l4_paint.model.content.ItemContent;
+import io.github.bulixengine.core.l4_paint.model.shape.ItemFigure;
+import io.github.bulixengine.core.l4_paint.model.shape.ShadowShape;
 import io.github.bulixengine.core.l4_paint.scene.layer.BoxPaint;
 import io.github.bulixengine.core.l4_paint.model.PaintKeys;
 import io.github.bulixengine.core.l4_paint.scene.ops.DrawOpsBuilder;
 
-import io.github.bulixengine.core.l4_paint.model.ShaderGradient;
-import io.github.bulixengine.core.l4_paint.model.*;
+import io.github.bulixengine.core.l4_paint.model.gradient.ShaderGradient;
 
 /**
  * 項目の生成器が 1 つの要素の部品群に共通して付ける情報: 型付きの描画の付帯情報（親の錨・影・グラデーション・遷移など）と置換の中身の指定
@@ -30,8 +33,8 @@ public final class ItemProps {
         private String fontFamily;
         private TextProps text;
         private ItemFigure figure;
-        private io.github.bulixengine.core.l4_paint.model.Tiling imageTiling;
-        private io.github.bulixengine.core.l4_paint.model.ObjectPosition objectPosition;
+        private io.github.bulixengine.core.l4_paint.model.gradient.Tiling imageTiling;
+        private io.github.bulixengine.core.l4_paint.model.content.ObjectPosition objectPosition;
         private boolean pixelated;
         public ItemProps() {
         }
@@ -139,14 +142,14 @@ public final class ItemProps {
         }
 
         /** 画像を格子に並べた 1 枚として描く（敷き詰めの背景。無ければ null。BX-323B）。 */
-        ItemProps imageTiling(io.github.bulixengine.core.l4_paint.model.Tiling r) {
+        ItemProps imageTiling(io.github.bulixengine.core.l4_paint.model.gradient.Tiling r) {
             this.imageTiling = r;
             return this;
         }
 
         /** 画像・キャンバス・動画の中身の置き場所（{@code object-position}。初期値なら null。BX-323B ②）。 */
-        ItemProps objectPosition(io.github.bulixengine.core.l4_paint.model.ObjectPosition p) {
-            this.objectPosition = p == io.github.bulixengine.core.l4_paint.model.ObjectPosition.CENTER ? null : p;
+        ItemProps objectPosition(io.github.bulixengine.core.l4_paint.model.content.ObjectPosition p) {
+            this.objectPosition = p == io.github.bulixengine.core.l4_paint.model.content.ObjectPosition.CENTER ? null : p;
             return this;
         }
 

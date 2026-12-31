@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l1_base.text.font;
 
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts.Face;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.FaceMetrics;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.FontData;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.FontVariations;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.MalformedFontException;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.FaceMetrics;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.FontData;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.FontVariations;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.MalformedFontException;
 import io.github.bulixengine.core.l1_base.text.font.sfnt.SfntFont;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.Woff;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.woff.Woff;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;

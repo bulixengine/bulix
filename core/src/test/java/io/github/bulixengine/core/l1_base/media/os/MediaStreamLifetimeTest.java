@@ -8,10 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l1_base.kernel.Clock;
-import io.github.bulixengine.core.l1_base.media.demux.ByteSource;
-import io.github.bulixengine.core.l1_base.media.demux.Demuxer;
-import io.github.bulixengine.core.l1_base.media.demux.MediaPacket;
-import io.github.bulixengine.core.l1_base.media.demux.MediaTrack;
+import io.github.bulixengine.core.l1_base.media.demux.stream.ByteSource;
+import io.github.bulixengine.core.l1_base.media.demux.packet.Demuxer;
+import io.github.bulixengine.core.l1_base.media.demux.packet.MediaPacket;
+import io.github.bulixengine.core.l1_base.media.demux.packet.MediaTrack;
 import io.github.bulixengine.platform.Faults;
 import io.github.bulixengine.platform.media.NativeCall;
 import io.github.bulixengine.platform.media.UnsupportedVideoException;
@@ -242,7 +242,7 @@ class MediaStreamLifetimeTest {
                 @Override
                 protected void live() throws Exception {
                     OsVideoSource source = new OsVideoSource(none, (url, max, range, consumer) -> { }, new Clock.Manual(), () -> Long.MAX_VALUE,
-                            (name, max) -> new io.github.bulixengine.core.l1_base.media.demux.StreamByteSource(() -> stream(faults, data), max));
+                            (name, max) -> new io.github.bulixengine.core.l1_base.media.demux.stream.StreamByteSource(() -> stream(faults, data), max));
                     try (var feed = source.open("mymod:media/a")) {
                         assertEquals(data == GIF, feed != null, "開けるのは GIF だけ");
                     } catch (UnsupportedVideoException expected) {
@@ -255,9 +255,9 @@ class MediaStreamLifetimeTest {
         assertTrue(Faults.failEveryCall(() -> new Faults.Scene() {
             @Override
             protected void live() throws Exception {
-                ByteSource input = new io.github.bulixengine.core.l1_base.media.demux.StreamByteSource(() -> stream(faults, ogg), Long.MAX_VALUE);
+                ByteSource input = new io.github.bulixengine.core.l1_base.media.demux.stream.StreamByteSource(() -> stream(faults, ogg), Long.MAX_VALUE);
                 try (input) {
-                    Demuxer demux = io.github.bulixengine.core.l1_base.media.demux.Demuxers.open(new io.github.bulixengine.core.l1_base.media.demux.MediaReader(input, 1024, 4));
+                    Demuxer demux = io.github.bulixengine.core.l1_base.media.demux.Demuxers.open(new io.github.bulixengine.core.l1_base.media.demux.stream.MediaReader(input, 1024, 4));
                     MediaPacket p = new MediaPacket();
                     while (demux.next(p)) { }
                     demux.seek(500_000);

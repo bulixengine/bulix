@@ -1,25 +1,31 @@
 package io.github.bulixengine.core.l3_layout.inline;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l3_layout.fragment.Baselines;
-import io.github.bulixengine.core.l3_layout.fragment.Floats;
-import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
-import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
-import io.github.bulixengine.core.l3_layout.fragment.LineCut;
-import io.github.bulixengine.core.l3_layout.fragment.LineFragment;
-import io.github.bulixengine.core.l3_layout.fragment.LinePiece;
-import io.github.bulixengine.core.l3_layout.fragment.PlacedFragment;
-import io.github.bulixengine.core.l3_layout.fragment.TextWords;
-import io.github.bulixengine.core.l3_layout.fragment.VerticalAlign;
-import io.github.bulixengine.core.l3_layout.inline.InlineSpans.Open;
-import io.github.bulixengine.core.l3_layout.inline.InlineSpans.SpanAt;
-import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
 import io.github.bulixengine.core.l1_base.text.Graphemes;
-import io.github.bulixengine.core.l1_base.text.model.FontFace;
 import io.github.bulixengine.core.l1_base.text.model.LineBreak;
 import io.github.bulixengine.core.l1_base.text.model.WhiteSpace;
-
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
+import io.github.bulixengine.core.l2_document.css.style.Style;
+import io.github.bulixengine.core.l3_layout.flow.Floats;
+import io.github.bulixengine.core.l3_layout.fragment.Baselines;
+import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
+import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
+import io.github.bulixengine.core.l3_layout.fragment.LineFragment;
+import io.github.bulixengine.core.l3_layout.fragment.PlacedFragment;
+import io.github.bulixengine.core.l3_layout.fragment.VerticalAlign;
+import io.github.bulixengine.core.l3_layout.fragment.part.LineCut;
+import io.github.bulixengine.core.l3_layout.fragment.part.LinePiece;
+import io.github.bulixengine.core.l3_layout.fragment.part.TextWords;
+import io.github.bulixengine.core.l3_layout.inline.item.AlignedSubtrees;
+import io.github.bulixengine.core.l3_layout.inline.item.FirstLine;
+import io.github.bulixengine.core.l3_layout.inline.item.InlineItems;
+import io.github.bulixengine.core.l3_layout.inline.item.InlineRelative;
+import io.github.bulixengine.core.l3_layout.inline.item.InlineSpans.Open;
+import io.github.bulixengine.core.l3_layout.inline.item.InlineSpans.SpanAt;
+import io.github.bulixengine.core.l3_layout.inline.item.InlineSpans;
+import io.github.bulixengine.core.l3_layout.inline.item.LineAtoms;
+import io.github.bulixengine.core.l3_layout.inline.item.LineExtent;
+import io.github.bulixengine.core.l3_layout.inline.item.LineOof;
 import io.github.bulixengine.core.l3_layout.space.BoxGeometry;
 import io.github.bulixengine.core.l3_layout.space.Insets;
 import java.util.ArrayList;
@@ -141,7 +147,7 @@ final class InlineLineBuilder implements TextRun.Sink {
             for (int o : items.openIn(segment)) openBox(o, true);
         }
         for (int i = from; i < to; i++) item(i);
-        if (to < items.size) {
+        if (to < items.size()) {
             for (int k = open.size() - 1; k >= 0; k--) cut(open.get(k));
         }
     }
@@ -192,9 +198,9 @@ final class InlineLineBuilder implements TextRun.Sink {
 
     /** 区間の終わり（次のブロック）で開いている箱を、終了端の無い分として閉じる。 */
     private void cut(Open ob) {
-        if (!ob.hasContent) ext.strut(ob);
+        if (!ob.hasContent()) ext.strut(ob);
         open.remove(open.size() - 1);
-        spanAt.add(new SpanAt(ob, ob.start, Math.max(ob.start, x), ob.startEdge, false));
+        spanAt.add(new SpanAt(ob, ob.start(), Math.max(ob.start(), x), ob.startEdge(), false));
     }
 
     /**
@@ -204,24 +210,16 @@ final class InlineLineBuilder implements TextRun.Sink {
     private void openBox(int item, boolean continuation) {
         BoxNode n = items.box(item);
         BoxGeometry g = new BoxGeometry(n.style, availW, s);
-        FontFace face = s.face(n.style);
-        float a = face.ascent(n.style.facts.fontStyle), d = face.descent(n.style.facts.fontStyle);
-        boolean central = Baselines.central(n.style, s.writingMode());
-        if (central) a = d = (a + d) / 2; // 中央のベースラインは em の箱の真ん中
-        float lh = Baselines.lineHeight(n.style, face), strut = Baselines.alignBaseline(face, n.style.facts.fontStyle, lh, central);
-        ext.align(n.style, lh, strut, owner());
-        Open ob = new Open(n, item, owner(), open.size(), g, s.writingMode(), ext.align, ext.raise, a, d, lh, strut,
-                Insets.relative(n.style, availW, pctH, s)); // % の基準は包含ブロック（行の持ち主の内容ボックス）
-        ext.rootOf(ob);
+        Open ob = ext.open(n, item, owner(), open.size(), g, Insets.relative(n.style, availW, pctH, s)); // % の基準は包含ブロック（行の持ち主の内容ボックス）
         carryGap();
         boolean tail = x == tailHangX;
-        ob.marginStart = x;
+        ob.marginStart(x);
         if (continuation) { // 区間の頭の続き: 開始端（左の margin・border・padding）は前の区間にある
-            ob.startEdge = false;
-            ob.start = x;
+            ob.startEdge(false);
+            ob.start(x);
         } else {
             x += g.mL;
-            ob.start = x;
+            ob.start(x);
             x += g.bL + g.pL;
         }
         if (tail) tailHangX = x; // 前のぶら下がる空白は、箱の頭の空白と 1 続き（closeBox と同じ）
@@ -252,12 +250,12 @@ final class InlineLineBuilder implements TextRun.Sink {
 
     /** 箱を閉じる: 終了端（右の padding・border）までをこの行の分として出し、右の margin だけ進める。 */
     private void closeBox(Open ob) {
-        if (!ob.hasContent) ext.strut(ob);
+        if (!ob.hasContent()) ext.strut(ob);
         carryGap(); // 箱の末の空白は箱の中（終了端の前）にある（BX-345 ⑲。以前は端の後ろへ出て、下線・背景が空白を覆わなかった）
         open.remove(open.size() - 1);
         boolean tail = x == tailHangX;
         x += ob.g.pR + ob.g.bR;
-        spanAt.add(new SpanAt(ob, ob.start, x, ob.startEdge, true));
+        spanAt.add(new SpanAt(ob, ob.start(), x, ob.startEdge(), true));
         x += ob.g.mR;
         if (tail) tailHangX = x; // 後ろに箱の終わりの端だけがある空白もぶら下がる（端の幅は行の幅に数える。BX-345 ㉓）
         markContent();
@@ -279,8 +277,8 @@ final class InlineLineBuilder implements TextRun.Sink {
     private void markContent() {
         for (int i = 0, n = open.size(); i < n; i++) {
             Open ob = open.get(i);
-            if (!ob.hasContent) ext.strut(ob);
-            ob.hasContent = true;
+            if (!ob.hasContent()) ext.strut(ob);
+            ob.hasContent(true);
         }
     }
 
@@ -579,7 +577,7 @@ final class InlineLineBuilder implements TextRun.Sink {
             laidTo = run.para() + end;
             return;
         }
-        int added = pc.add(box, start, end, x, w, gapAt, gapW, ext.align, ext.raise, ext.tree(), run);
+        int added = pc.add(box, start, end, x, w, gapAt, gapW, ext.align(), ext.raise(), ext.tree(), run);
         relative.text(box, owner());
         if (bline != null) {
             lead(run.para() + start, gap);
@@ -618,8 +616,8 @@ final class InlineLineBuilder implements TextRun.Sink {
         if (atoms == null) atoms = new LineAtoms();
         if (f.pending != null && f.pending.length > 0) atoms.holdsOof(oof.size(), owner());
         float[] rel = InlineRelative.atom(owner(), f, s);
-        boolean onBase = ext.align == VerticalAlign.BASELINE;
-        atoms.add(f, new float[]{x + m.g().mL, onBase ? a + ext.raise : a, m.g().mT, ext.align, outerH, ext.tree(), onBase ? 0 : ext.raise,
+        boolean onBase = ext.align() == VerticalAlign.BASELINE;
+        atoms.add(f, new float[]{x + m.g().mL, onBase ? a + ext.raise() : a, m.g().mT, ext.align(), outerH, ext.tree(), onBase ? 0 : ext.raise(),
                 rel == null ? 0 : rel[0], rel == null ? 0 : rel[1], x, outerW, gapAt, gapW});
         if (bline != null) {
             bline.atom(atoms.frag.size() - 1, outerW, m.g().mL, bidi.at(bidi.offset(item)), owner());
@@ -636,25 +634,25 @@ final class InlineLineBuilder implements TextRun.Sink {
         // 開いている箱はこの行の分を閉じて次の行へ続ける。折り返しなら、まだ中身を置いていない箱は開始端ごと次の行へ移す
         int openCount = open.size(), carried = openCount;
         if (soft) {
-            while (carried > 0 && open.get(carried - 1).startEdge && !open.get(carried - 1).hasContent) carried--;
+            while (carried > 0 && open.get(carried - 1).startEdge() && !open.get(carried - 1).hasContent()) carried--;
         }
-        float end = (carried < openCount ? open.get(carried).marginStart : x) - trailingSpace;
+        float end = (carried < openCount ? open.get(carried).marginStart() : x) - trailingSpace;
         boolean tail = Math.abs(x - trailingSpace - tailHangX) <= EPS; // 空の箱を次の行へ移しても、前の空白が行末
         if (trailingSpace > 0) { // 行末の畳まれる空白は、後ろに箱の端だけがあっても除く（CSS Text 3 §4.1.3。BX-345 ⑲）: 端を空白の分だけ前へ
             float after = gapCarryAt + trailingSpace;
             for (int i = 0; i < spanAt.size(); i++) spanAt.set(i, spanAt.get(i).back(after, trailingSpace));
-            for (int i = 0; i < carried; i++) if (open.get(i).start >= after) open.get(i).start -= trailingSpace;
+            for (int i = 0; i < carried; i++) if (open.get(i).start() >= after) open.get(i).start(open.get(i).start() - trailingSpace);
         }
         for (int i = 0; i < openCount; i++) {
             Open ob = open.get(i);
             if (i < carried) {
-                if (!ob.hasContent) ext.strut(ob);
-                spanAt.add(new SpanAt(ob, ob.start, Math.max(ob.start, end), ob.startEdge, false));
-                ob.startEdge = false;
+                if (!ob.hasContent()) ext.strut(ob);
+                spanAt.add(new SpanAt(ob, ob.start(), Math.max(ob.start(), end), ob.startEdge(), false));
+                ob.startEdge(false);
             } else {
-                ob.reopen = true;
+                ob.reopen(true);
             }
-            ob.hasContent = false;
+            ob.hasContent(false);
         }
         int[] order = null;
         boolean[] rtl = null, atomRtl = null;
@@ -671,7 +669,7 @@ final class InlineLineBuilder implements TextRun.Sink {
             bline.clear();
         }
         float lineH = LayoutUnit.snap(ext.height()), asc = ext.baseline();
-        AlignedSubtrees trees = ext.trees;
+        AlignedSubtrees trees = ext.trees();
         LinePiece[] pieces = pc.build(order, lineH, asc, trees);
         boolean[] mask = pc.marksIn(order, rtl); // 右から左の片の印（無い行は null。片は向きの欄を持たない）
         float lineBase = LayoutUnit.snap(asc);
@@ -708,7 +706,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         PlacedFragment[] placed = na == 0 ? LineFragment.NO_ATOMS : InlineSpans.atoms(atoms, atomX, lineH, asc, trees);
         LineFragment.Span[] spans = InlineSpans.spans(spanAt, atomX, na, lineH, asc, trees);
         oof.place(LayoutUnit.snap(off), end, cursor, cursor + lineH, availW, LineAlign.rtl(container));
-        if (na > 0 && atoms.oof != null) InlineSpans.liftAtoms(atoms.oof, placed, oof.mutable(), LayoutUnit.snap(off), cursor);
+        if (na > 0 && atoms.oof() != null) InlineSpans.liftAtoms(atoms.oof(), placed, oof.mutable(), LayoutUnit.snap(off), cursor);
         oof.lineClosed();
         if (atoms != null) atoms.clear();
         spanAt.clear();
@@ -728,15 +726,15 @@ final class InlineLineBuilder implements TextRun.Sink {
         gapCarry = false;
         for (int i = 0, n = open.size(); i < n; i++) { // 続く箱は行の頭から。次の行へ移した箱は開始端を付け直す
             Open ob = open.get(i);
-            ob.lineTree = -1; // 揃えの部分木は行ごと
-            ob.marginStart = x;
-            if (ob.reopen) {
+            ob.lineTree(-1); // 揃えの部分木は行ごと
+            ob.marginStart(x);
+            if (ob.reopen()) {
                 x += ob.g.mL;
-                ob.start = x;
+                ob.start(x);
                 x += ob.g.bL + ob.g.pL;
-                ob.reopen = false;
+                ob.reopen(false);
             } else {
-                ob.start = x;
+                ob.start(x);
             }
             if (bline != null) bline.mark(ob, bidi.at(bidi.offset(ob.item)));
         }

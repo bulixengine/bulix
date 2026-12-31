@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
 
-import io.github.bulixengine.core.l5_host.view.SoftwareRendering;
+import io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assumptions;
@@ -109,7 +109,7 @@ class HostContextTest {
     void viewsOfOneContextDrawTheSamePicturesAsAlone() {
         requireGl();
         makeHostCurrent();
-        io.github.bulixengine.core.l5_host.host.SharedPlaceCheck.check(() -> {
+        io.github.bulixengine.core.SharedPlaceCheck.check(() -> {
             Thread render = Thread.currentThread();
             return HostGpu.openGl(work -> {
                 assertSame(render, Thread.currentThread());

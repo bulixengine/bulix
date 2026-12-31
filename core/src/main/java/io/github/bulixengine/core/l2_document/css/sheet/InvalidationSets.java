@@ -126,7 +126,7 @@ public final class InvalidationSets {
      */
     public InvalidationScope forFormState() { return formState; }
 
-    /** {@link io.github.bulixengine.core.l2_document.css.model.ElementState} のビットのどれかが変わったときに影響が及ぶ範囲。 */
+    /** {@link io.github.bulixengine.core.l2_document.css.state.ElementState} のビットのどれかが変わったときに影響が及ぶ範囲。 */
     public InvalidationScope forState(int stateBits) {
         InvalidationScope result = InvalidationScope.NONE;
         for (int bits = stateBits & 0x7FFFFFFF; bits != 0; bits &= bits - 1) {

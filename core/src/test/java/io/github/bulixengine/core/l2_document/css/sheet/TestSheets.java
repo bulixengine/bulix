@@ -22,7 +22,7 @@ public final class TestSheets {
     }
 
     /** {@code @import} の CSS を {@code files} から読む、空の組み立て。 */
-    static SheetAssembly assembly(MediaEnvironment env, Function<String, String> files) {
+    public static SheetAssembly assembly(MediaEnvironment env, Function<String, String> files) {
         return new SheetAssembly(env, files);
     }
 }

@@ -2,10 +2,12 @@ package io.github.bulixengine.core.l4_paint.walk;
 
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
 import io.github.bulixengine.core.l4_paint.walk.SceneWalker.Group;
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.motion.Layerization;
 import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
+import io.github.bulixengine.core.l4_paint.walk.damage.LayerDamage;
+import io.github.bulixengine.core.l4_paint.walk.damage.SceneDamage;
 import java.util.List;
 
 /**

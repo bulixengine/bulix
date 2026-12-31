@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l3_layout.table;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.Position;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
@@ -9,9 +9,9 @@ import io.github.bulixengine.core.l3_layout.fragment.FlowChunk;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
 import io.github.bulixengine.core.l3_layout.fragment.LineFragment;
-import io.github.bulixengine.core.l3_layout.fragment.LinePiece;
+import io.github.bulixengine.core.l3_layout.fragment.part.LinePiece;
 import io.github.bulixengine.core.l3_layout.fragment.PlacedFragment;
-import io.github.bulixengine.core.l3_layout.fragment.WritingModeConverter;
+import io.github.bulixengine.core.l3_layout.flow.WritingModeConverter;
 import io.github.bulixengine.core.l3_layout.space.BoxGeometry;
 import io.github.bulixengine.core.l3_layout.space.BreakToken;
 import io.github.bulixengine.core.l3_layout.space.LogicalBox;

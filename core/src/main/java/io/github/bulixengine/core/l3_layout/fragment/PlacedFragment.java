@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
+import io.github.bulixengine.core.l3_layout.fragment.part.OofPath;
 import io.github.bulixengine.core.l3_layout.space.AnchorScrollInput;
 import io.github.bulixengine.core.l3_layout.space.Edges;
 
@@ -26,7 +27,7 @@ public record PlacedFragment(LayoutFragment frag, float x, float y, Edges margin
     }
 
     /** 包含ブロックの流れの子のうちこの箱を含むもの（道の先頭。道が無ければ箱そのもの）。 */
-    public io.github.bulixengine.core.l2_document.box.BoxNode via() {
+    public io.github.bulixengine.core.l2_document.box.node.BoxNode via() {
         return path != null ? path.box : frag.box;
     }
 

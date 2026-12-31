@@ -23,12 +23,12 @@ public final class EngineContext implements BindingHooks {
         // L2（DOM）の状態の値の束縛が上位層を参照せずに、このスレッドの文脈の翻訳・JSON 解析を引けるようにする（層の逆転）。
         BindingHooks.install(EngineContext::current);
         // L4 の PaintServices が、このスレッドの文脈（HostServices）の書体・画素数の既定を引けるようにする。
-        io.github.bulixengine.core.l4_paint.item.PaintServices.bindSource(() -> current().host);
+        io.github.bulixengine.core.l4_paint.item.image.PaintServices.bindSource(() -> current().host);
         io.github.bulixengine.core.l1_base.text.font.FontFaceRules.bindSource(() -> current().host);
         io.github.bulixengine.core.l2_document.dom.parser.HtmlParser.bindSource(() -> current().host);
         io.github.bulixengine.core.l2_document.css.style.GlyphUnits.bindSource(() -> current().host);
         io.github.bulixengine.core.l2_document.dom.node.ElementRegistry.bindSource(() -> current().host);
-        io.github.bulixengine.core.l1_base.raster.ImageDecoder.bindSource(() -> current().host);
+        io.github.bulixengine.core.l1_base.raster.image.ImageDecoder.bindSource(() -> current().host);
         // 並列のワーカーが、呼び出したスレッドの面の文脈の中で仕事をするようにする（global の呼び出しは包まない）
         // 作業スレッドの池は呼んだスレッドの文脈のエンジンのもの（BX-360。global はプロセスの既定の池）
         io.github.bulixengine.core.l3_layout.LayoutTaskPool.bindScope(new io.github.bulixengine.core.l3_layout.LayoutTaskPool.Scope() {

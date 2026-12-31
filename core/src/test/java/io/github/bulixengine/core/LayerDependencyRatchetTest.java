@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -37,7 +38,7 @@ class LayerDependencyRatchetTest {
     /**
      * 既知の逆方向参照（ファイル → 参照先の型）。解消したら外すこと。2026-11-10 時点で全て解消済み（空集合）。
      * 逆転の手段: SPI（{@code dom.BindingHooks}・{@code raster.ColorSyntax}）、型の下層への移設（{@code media.ImageSources}・
-     * {@code raster.CanvasPixels}）、上位層へのメソッド移設（{@code l4_paint.item.ItemFonts}）。
+     * {@code raster.CanvasPixels}）、上位層へのメソッド移設（{@code l4_paint.item.image.ItemFonts}）。
      */
     private static final Set<String> KNOWN_UPWARD = Set.of();
 
@@ -54,7 +55,7 @@ class LayerDependencyRatchetTest {
         return OptionalInt.of(BOTTOM.matcher(pkgRelativeToBase).matches() ? 9 : n * 10);
     }
 
-    /** {@code core.l2_document.css.value.ColorParser} / {@code core.l2_document.css.model.*} のような名前から、パッケージ部分（大文字始まりの手前まで）を取り出す。 */
+    /** {@code core.l2_document.css.value.color.ColorParser} / {@code core.l2_document.css.model.*} のような名前から、パッケージ部分（大文字始まりの手前まで）を取り出す。 */
     private static String packageOf(String dotted) {
         StringBuilder sb = new StringBuilder();
         for (String part : dotted.split("[.]")) {
@@ -121,7 +122,10 @@ class LayerDependencyRatchetTest {
     @Test
     void coreHoldsOnlyTheLayerFolders() throws IOException {
         try (Stream<Path> s = Files.list(Path.of("core/src/main/java/io/github/bulixengine/core"))) {
-            assertEquals(LAYERS, s.map(p -> p.getFileName().toString()).sorted().toList());
+            // 層のフォルダーの外は、公開 API から入る入口の型だけ（BX-419D）
+            List<String> expected = new ArrayList<>(LAYERS);
+            expected.add(0, "BuiltInEnginePlatform.java");
+            assertEquals(expected, s.map(p -> p.getFileName().toString()).sorted().toList());
         }
     }
 

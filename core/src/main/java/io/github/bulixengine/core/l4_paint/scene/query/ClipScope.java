@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.l4_paint.scene.query;
 
-import io.github.bulixengine.core.l2_document.css.model.Position;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 
 /**

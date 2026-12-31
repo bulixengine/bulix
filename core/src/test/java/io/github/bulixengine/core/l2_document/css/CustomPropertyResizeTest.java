@@ -3,9 +3,9 @@ package io.github.bulixengine.core.l2_document.css;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import io.github.bulixengine.core.l5_host.host.surface.FrameOracle;
-import io.github.bulixengine.core.l5_host.host.surface.MutationScenario;
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.surface.standalone.FrameOracle;
+import io.github.bulixengine.core.l5_host.surface.standalone.MutationScenario;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l1_base.kernel.Clock;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 

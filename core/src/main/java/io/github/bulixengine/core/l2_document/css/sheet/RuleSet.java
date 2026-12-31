@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l2_document.css.sheet;
 import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
 import io.github.bulixengine.core.l2_document.css.selector.Selector;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.StyleRule;
-import io.github.bulixengine.core.l2_document.css.model.ElementState;
+import io.github.bulixengine.core.l2_document.css.state.ElementState;
 
 import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
 import java.util.Iterator;

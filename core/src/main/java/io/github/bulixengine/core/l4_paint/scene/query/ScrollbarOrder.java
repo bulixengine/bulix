@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l4_paint.scene.query;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChildren;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
-import io.github.bulixengine.core.l4_paint.scene.layer.StackingKind;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.StackingKind;
 
 /**
  * 重ねの文脈のスクロールコンテナのスクロールバーを描く位置（BX-313D。描画と当たり判定が同じ値を読む）: 含む子孫の後、包含ブロックが外にある流れの外の子

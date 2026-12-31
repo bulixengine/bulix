@@ -6,12 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-import io.github.bulixengine.core.l1_base.media.demux.AvcAnnexB;
-import io.github.bulixengine.core.l1_base.media.demux.Demuxer;
+import io.github.bulixengine.core.l1_base.media.demux.mp4.AvcAnnexB;
+import io.github.bulixengine.core.l1_base.media.demux.packet.Demuxer;
 import io.github.bulixengine.core.l1_base.media.demux.Demuxers;
-import io.github.bulixengine.core.l1_base.media.demux.MediaPacket;
-import io.github.bulixengine.core.l1_base.media.demux.MediaReader;
-import io.github.bulixengine.core.l1_base.media.demux.MediaTrack;
+import io.github.bulixengine.core.l1_base.media.demux.packet.MediaPacket;
+import io.github.bulixengine.core.l1_base.media.demux.stream.MediaReader;
+import io.github.bulixengine.core.l1_base.media.demux.packet.MediaTrack;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

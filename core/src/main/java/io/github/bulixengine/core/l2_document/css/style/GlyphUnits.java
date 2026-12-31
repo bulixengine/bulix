@@ -4,9 +4,9 @@ import io.github.bulixengine.core.l1_base.text.model.FontFace;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import io.github.bulixengine.core.l1_base.text.model.FontStyle;
 
-import io.github.bulixengine.core.l2_document.css.value.FontValues;
-import io.github.bulixengine.core.l2_document.css.value.LengthUnits;
-import io.github.bulixengine.core.l2_document.css.value.UnitBasis;
+import io.github.bulixengine.core.l2_document.css.value.text.FontValues;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthUnits;
+import io.github.bulixengine.core.l2_document.css.value.calc.UnitBasis;
 import java.util.Locale;
 import java.util.Map;
 
@@ -78,9 +78,9 @@ public final class GlyphUnits implements UnitBasis.Glyphs {
     }
 
     /**
-     * 算出を終えた書体の指定（{@code family}・{@code style}）の {@code ch}・{@code ex} の源（{@link SvgContext}）。書体を解決する手段が無ければ null。
+     * 算出を終えた書体の指定（{@code family}・{@code style}）の {@code ch}・{@code ex} の源（{@code SvgContext}）。書体を解決する手段が無ければ null。
      */
-    static GlyphUnits of(String family, FontStyle style, FontResolver viewFonts, String language) {
+    public static GlyphUnits of(String family, FontStyle style, FontResolver viewFonts, String language) {
         FontResolver installed = source.get().glyphFontResolver();
         FontResolver r = installed != null ? installed : viewFonts;
         if (r == null) return null;

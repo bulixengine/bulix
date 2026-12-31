@@ -8,7 +8,7 @@ import io.github.bulixengine.core.l2_document.css.syntax.CssSyntax.Type;
 
 import io.github.bulixengine.core.l2_document.css.syntax.CssWords;
 import io.github.bulixengine.core.l2_document.css.syntax.ParsedValue;
-import io.github.bulixengine.core.l2_document.css.value.CornerRadius;
+import io.github.bulixengine.core.l2_document.css.value.shape.CornerRadius;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

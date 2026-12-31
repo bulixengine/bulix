@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l1_base.raster.GifAnimationTest;
+import io.github.bulixengine.core.l1_base.raster.image.GifAnimationTest;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.ErrorReport;
 import io.github.bulixengine.host.View;

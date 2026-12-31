@@ -2,21 +2,23 @@ package io.github.bulixengine.core.l2_document.css.sheet;
 
 import io.github.bulixengine.core.l1_base.kernel.style.CssUnits;
 
-import io.github.bulixengine.core.l2_document.css.model.*;
 
 import io.github.bulixengine.core.l2_document.css.property.DeclarationCheck;
 import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
 import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
 import io.github.bulixengine.core.l2_document.css.selector.SelectorParser;
 import io.github.bulixengine.core.l2_document.css.sheet.CssParser.CssTokenizer;
+import io.github.bulixengine.core.l2_document.css.sheet.definition.Condition;
+import io.github.bulixengine.core.l2_document.css.state.ContainerBox;
+import io.github.bulixengine.core.l2_document.css.state.ContainerType;
 import io.github.bulixengine.core.l2_document.css.syntax.CssSyntax;
 import io.github.bulixengine.core.l2_document.css.syntax.CssSyntax.Token;
 import io.github.bulixengine.core.l2_document.css.sheet.CssParser.MediaEnvironment;
 
-import io.github.bulixengine.core.l2_document.css.value.CssMath;
-import io.github.bulixengine.core.l2_document.css.value.LengthResolver;
-import io.github.bulixengine.core.l2_document.css.value.LengthUnits;
-import io.github.bulixengine.core.l2_document.css.value.UnitBasis;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssMath;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthResolver;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthUnits;
+import io.github.bulixengine.core.l2_document.css.value.calc.UnitBasis;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;

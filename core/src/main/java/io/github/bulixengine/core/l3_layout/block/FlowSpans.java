@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.l3_layout.block;
 
-import io.github.bulixengine.core.l2_document.box.BoxChildren;
-import io.github.bulixengine.core.l2_document.box.BoxChunk;
+import io.github.bulixengine.core.l2_document.box.node.BoxChildren;
+import io.github.bulixengine.core.l2_document.box.node.BoxChunk;
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l3_layout.fragment.FlowEntry.Behind;
 
-import io.github.bulixengine.core.l3_layout.fragment.FlowSpan;
+import io.github.bulixengine.core.l3_layout.fragment.part.FlowSpan;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
-import io.github.bulixengine.core.l3_layout.inline.InlineItems;
+import io.github.bulixengine.core.l3_layout.inline.item.InlineItems;
 import io.github.bulixengine.core.l3_layout.space.FloatSpace;
 import java.util.Arrays;
 

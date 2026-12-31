@@ -4,11 +4,11 @@ import io.github.bulixengine.core.l2_document.css.property.PropertyIds;
 import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
 import io.github.bulixengine.core.l2_document.css.property.PropertySamples;
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.view.FrameRender;
+import io.github.bulixengine.core.l5_host.view.frame.FrameRender;
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l5_host.view.ScrollState;
+import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 

@@ -2,14 +2,14 @@ package io.github.bulixengine.core.l4_paint.item;
 
 import io.github.bulixengine.core.l4_paint.scene.layer.BoxPaint;
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.view.FrameRender;
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.view.frame.FrameRender;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l5_host.document.Document;
-import io.github.bulixengine.core.l5_host.view.TestBoxes;
+import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l5_host.view.ScrollState;
+import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
 import io.github.bulixengine.core.l5_host.view.TestItem;
 import io.github.bulixengine.core.l4_paint.scene.query.PlacedLayer;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
@@ -108,7 +108,7 @@ class PaintBoundsTest {
             snapshot[i] = new float[]{b.x(), b.y(), b.w(), b.h(), b.pL(), b.pT(), b.pR(), b.pB(), b.bL(), b.bT(), b.bR(), b.bB()};
         }
 
-        List<TestItem> items = TestItems.of(io.github.bulixengine.core.l5_host.view.FrameRender.document(doc, 300, 300, java.util.Map.of(), new io.github.bulixengine.core.l5_host.view.ScrollState(), FontResolver.FALLBACK, new io.github.bulixengine.core.l2_document.dom.InteractionState()));
+        List<TestItem> items = TestItems.of(io.github.bulixengine.core.l5_host.view.frame.FrameRender.document(doc, 300, 300, java.util.Map.of(), new io.github.bulixengine.core.l5_host.view.scroll.ScrollState(), FontResolver.FALLBACK, new io.github.bulixengine.core.l2_document.dom.InteractionState()));
         assertTrue(items.stream().anyMatch(it -> "fs".equals(it.baseId())));
         assertTrue(items.stream().anyMatch(it -> "sp".equals(it.baseId()) && it.id().contains("_bgl")));
 
@@ -119,7 +119,7 @@ class PaintBoundsTest {
         }
     }
 
-    private static PlacedLayer find(PlacedLayer p, String id, io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene scene) {
+    private static PlacedLayer find(PlacedLayer p, String id, io.github.bulixengine.core.l4_paint.scene.display.DisplayScene scene) {
         if (p.layer.node() != null && id.equals(p.layer.node().getId())) return p;
         var dyn = io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees.of(null, scene.root.w, scene.root.h);
         var sc = p.layer.children;

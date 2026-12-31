@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom;
 
-import io.github.bulixengine.core.l2_document.css.model.ElementState;
+import io.github.bulixengine.core.l2_document.css.state.ElementState;
 
 /**
  * 1 つのビュー（{@link InteractionState}）が 1 つの節について持つ状態: 操作で決まる疑似クラスのビット・Top Layer の番号・問い合わせコンテナの寸法

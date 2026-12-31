@@ -1,18 +1,18 @@
 package io.github.bulixengine.core.l4_paint.software;
 
 import io.github.bulixengine.core.l4_paint.software.raster.OverPainter;
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
 import io.github.bulixengine.core.l4_paint.emit.GpuLayerAttempt;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l4_paint.model.BlendMode;
-import io.github.bulixengine.core.l4_paint.model.FilterOp;
+import io.github.bulixengine.core.l4_paint.model.effect.BlendMode;
+import io.github.bulixengine.core.l4_paint.model.effect.FilterOp;
 import io.github.bulixengine.core.l4_paint.walk.SceneWalker.Group;
 import io.github.bulixengine.core.l4_paint.port.GpuClip;
 import io.github.bulixengine.core.l4_paint.port.GpuSink;
-import io.github.bulixengine.core.l4_paint.model.LayerSpec;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -90,7 +90,7 @@ class GpuLayerAttemptTest {
             + "background:#0c0;margin-top:-5px\"></div></div></body></html>";
 
     private static int[] cpu(String html, GpuSink sink) {
-        io.github.bulixengine.core.l4_paint.walk.RenderFrame items = TestItems.sceneFrame(html, 80, 60);
+        io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame items = TestItems.sceneFrame(html, 80, 60);
         try (OverPainter b = new OverPainter(80, 60, 1f)) {
             if (sink == null) b.render(items.at(0)); else b.paintOver(items.at(0), sink);
             return b.pixmap().pixels().clone();
@@ -101,7 +101,7 @@ class GpuLayerAttemptTest {
     void acceptedLayersAreOpenedAndClosedInBalance() {
         for (String html : new String[]{BLUR, OPACITY}) {
             LayerSink s = new LayerSink(true);
-            io.github.bulixengine.core.l4_paint.walk.RenderFrame items = TestItems.sceneFrame(html, 80, 60);
+            io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame items = TestItems.sceneFrame(html, 80, 60);
             try (OverPainter b = new OverPainter(80, 60, 1f)) {
                 b.paintOver(items.at(0), s);
             }

@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-import io.github.bulixengine.core.l1_base.raster.DecodedBitmap;
-import io.github.bulixengine.core.l1_base.raster.ImageDecoder;
+import io.github.bulixengine.core.l1_base.raster.image.DecodedBitmap;
+import io.github.bulixengine.core.l1_base.raster.image.ImageDecoder;
 import java.awt.color.ColorSpace;
 import java.awt.image.BufferedImage;
 import java.awt.image.ComponentColorModel;

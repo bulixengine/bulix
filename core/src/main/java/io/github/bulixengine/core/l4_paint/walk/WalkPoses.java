@@ -1,20 +1,20 @@
 package io.github.bulixengine.core.l4_paint.walk;
 
-import io.github.bulixengine.core.l4_paint.item.AnimatedValues;
+import io.github.bulixengine.core.l4_paint.item.motion.AnimatedValues;
 import io.github.bulixengine.core.l4_paint.walk.SceneWalker.Group;
 import io.github.bulixengine.core.l4_paint.walk.SceneWalker.Resolved;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
 import io.github.bulixengine.core.l4_paint.model.PaintKeys;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.model.LayerSpec;
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
 import io.github.bulixengine.core.l4_paint.model.PaintOffsets;
 import io.github.bulixengine.core.l4_paint.scene.motion.Layerization;
 import io.github.bulixengine.core.l2_document.css.motion.MotionCurve;
-import io.github.bulixengine.core.l4_paint.scene.layer.MotionFrame;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.MotionFrame;
 import io.github.bulixengine.core.l4_paint.scene.ops.OpItem;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 import io.github.bulixengine.core.l4_paint.scene.motion.ScrollLayering;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 
 import java.util.ArrayList;
 import java.util.HashMap;

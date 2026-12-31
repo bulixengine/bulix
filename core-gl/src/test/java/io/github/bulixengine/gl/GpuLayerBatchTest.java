@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l5_host.view.SoftwareRendering;
+import io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering;
 import io.github.bulixengine.core.l4_paint.gpu.PartialRepaintCheck;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import java.util.LinkedHashMap;

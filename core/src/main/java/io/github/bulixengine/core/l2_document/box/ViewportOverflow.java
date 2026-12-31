@@ -1,5 +1,8 @@
 package io.github.bulixengine.core.l2_document.box;
 
+import io.github.bulixengine.core.l2_document.box.node.BoxChildren;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxRole;
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.Overflow;

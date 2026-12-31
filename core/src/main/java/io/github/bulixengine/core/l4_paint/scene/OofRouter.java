@@ -1,18 +1,18 @@
 package io.github.bulixengine.core.l4_paint.scene;
 
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.box.value.Display;
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.model.Position;
 import io.github.bulixengine.core.l3_layout.fragment.FlowChunk;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
-import io.github.bulixengine.core.l3_layout.fragment.OofPath;
+import io.github.bulixengine.core.l3_layout.fragment.part.OofPath;
 import io.github.bulixengine.core.l3_layout.fragment.PlacedFragment;
 
-import io.github.bulixengine.core.l4_paint.scene.layer.OofBase;
-import io.github.bulixengine.core.l4_paint.scene.layer.OofRoute;
-import io.github.bulixengine.core.l4_paint.scene.layer.OofRouteTable;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.OofBase;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.OofRoute;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.OofRouteTable;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayerProps;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneNodes;
 import java.util.ArrayList;
@@ -349,7 +349,7 @@ final class OofRouter {
             }
             if (host == null) continue;
             // 包含ブロックがビューポート（文書の根の箱）の fixed は、ビューポートのスクロールで動く層の中に置いても動かない: 位置の基準から置く（BX-356）
-            if (f.box.role == io.github.bulixengine.core.l2_document.box.BoxRole.DOCUMENT && latest.of(box).style.box.position == Position.FIXED) hostMoves = true;
+            if (f.box.role == io.github.bulixengine.core.l2_document.box.node.BoxRole.DOCUMENT && latest.of(box).style.box.position == Position.FIXED) hostMoves = true;
             float[] r = frame.rect(p.x(), p.y(), p.frag().width, p.frag().height);
             if (out == null) out = new OofRoute[f.oof.length];
             out[i] = new OofRoute(p, route, host, r[0], r[1], hostMoves ? new OofBase(f.box, r[0], r[1]) : null);

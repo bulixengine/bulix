@@ -3,9 +3,9 @@ package io.github.bulixengine.core.l2_document.css.motion;
 import io.github.bulixengine.core.l1_base.kernel.style.CssUnits;
 
 import io.github.bulixengine.core.l2_document.css.syntax.CssSyntax;
-import io.github.bulixengine.core.l2_document.css.value.ColorParser;
-import io.github.bulixengine.core.l2_document.css.value.LengthResolver;
-import io.github.bulixengine.core.l2_document.css.value.NumericValues;
+import io.github.bulixengine.core.l2_document.css.value.color.ColorParser;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthResolver;
+import io.github.bulixengine.core.l2_document.css.value.calc.NumericValues;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;

@@ -1,13 +1,13 @@
 package io.github.bulixengine.bench;
 
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 
 /** 新しい JVM で文書を開き、解析・初回フレーム・最初の数フレームの時間を測る（コールド JVM）。1 JVM につき 1 行出力。 */
 public class ColdStartMain {
     private static final class NullBackend implements RenderBackend {
-        @Override public void render(io.github.bulixengine.core.l4_paint.walk.PreparedFrame frame) { }
+        @Override public void render(io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame frame) { }
         @Override public io.github.bulixengine.core.l1_base.raster.Pixmap pixmap() { throw new UnsupportedOperationException(); }
         @Override public float devicePixelRatio() { return 1f; }
     }

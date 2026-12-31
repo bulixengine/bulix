@@ -14,12 +14,9 @@ import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l4_paint.*;
 import io.github.bulixengine.core.l1_base.text.*;
 import io.github.bulixengine.core.l1_base.text.model.*;
-import io.github.bulixengine.core.l5_host.view.ScrollState;
+import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
 import io.github.bulixengine.core.l3_layout.model.Viewport;
 import io.github.bulixengine.core.l3_layout.model.LayoutMetrics;
-import io.github.bulixengine.core.l2_document.css.model.Overflow;
-import io.github.bulixengine.core.l2_document.css.model.TextAlign;
-import io.github.bulixengine.core.l2_document.css.model.BorderStyle;
 
 /** BX-016: 対話状態とスクロール位置は節オブジェクトをキーにし、id の引き当ては索引だけで行う。 */
 public class NodeKeyedStateTest {

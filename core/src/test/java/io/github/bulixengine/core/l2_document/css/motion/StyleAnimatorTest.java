@@ -1,17 +1,17 @@
 package io.github.bulixengine.core.l2_document.css.motion;
 
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.value.TransitionTiming;
+import io.github.bulixengine.core.l2_document.css.value.effect.TransitionTiming;
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.view.FrameRender;
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
-import io.github.bulixengine.core.l5_host.view.TestBoxes;
+import io.github.bulixengine.core.l5_host.view.frame.FrameRender;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
 
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l5_host.view.ScrollState;
+import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
 import io.github.bulixengine.core.l5_host.view.TestItem;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -82,8 +82,8 @@ public class StyleAnimatorTest {
         List<TransitionTiming> list = TransitionStarts.of(
                 styleOf("transition: width 2s 0.5s linear, height 300ms ease-in").typed());
         assertEquals(2, list.size());
-        assertEquals(new TransitionTiming("width", 2000, 500, io.github.bulixengine.core.l2_document.css.value.Easings.of("linear")), list.get(0));
-        assertEquals(new TransitionTiming("height", 300, 0, io.github.bulixengine.core.l2_document.css.value.Easings.of("ease-in")), list.get(1));
+        assertEquals(new TransitionTiming("width", 2000, 500, io.github.bulixengine.core.l2_document.css.value.effect.Easings.of("linear")), list.get(0));
+        assertEquals(new TransitionTiming("height", 300, 0, io.github.bulixengine.core.l2_document.css.value.effect.Easings.of("ease-in")), list.get(1));
 
         List<TransitionTiming> cycled = TransitionStarts.of(
                 styleOf("transition-property: width, height, margin-left; transition-duration: 1s, 2s; transition-delay: 100ms").typed());
@@ -139,10 +139,10 @@ public class StyleAnimatorTest {
      * 箱の木から読むので、1 回だけのフレームを作り直す形では測れない）。項目は親相対のまま比べる（{@link #staticFrame} と同じ形）。
      */
     private static final class Live {
-        final io.github.bulixengine.core.l5_host.host.surface.StandaloneHost view;
+        final io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost view;
 
         Live(String html, long now) {
-            view = new io.github.bulixengine.core.l5_host.host.surface.StandaloneHost("", W, H, FontResolver.FALLBACK);
+            view = new io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost("", W, H, FontResolver.FALLBACK);
             view.load(html);
             view.frame(now, NO_DRAW, true); // @keyframes は文書を入れた後の最初のフレームの時刻から始まる
         }
@@ -168,7 +168,7 @@ public class StyleAnimatorTest {
     }
 
     private static final io.github.bulixengine.core.l4_paint.RenderBackend NO_DRAW = new io.github.bulixengine.core.l4_paint.RenderBackend() {
-        @Override public void render(io.github.bulixengine.core.l4_paint.walk.PreparedFrame frame) { }
+        @Override public void render(io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame frame) { }
         @Override public io.github.bulixengine.core.l1_base.raster.Pixmap pixmap() { throw new UnsupportedOperationException(); }
         @Override public float devicePixelRatio() { return 1f; }
     };
@@ -179,7 +179,7 @@ public class StyleAnimatorTest {
         ((HtmlDocument) doc.root).setInteractionState(state);
         ScrollState scroll = new ScrollState();
         TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, W, H, Map.of(), scroll, FontResolver.FALLBACK, state).scene());
-        return project(TestItems.of(io.github.bulixengine.core.l5_host.view.FrameRender.document(doc, W, H, java.util.Map.of(), scroll, FontResolver.FALLBACK, state)));
+        return project(TestItems.of(io.github.bulixengine.core.l5_host.view.frame.FrameRender.document(doc, W, H, java.util.Map.of(), scroll, FontResolver.FALLBACK, state)));
     }
 
     @Test

@@ -1,14 +1,17 @@
 package io.github.bulixengine.core.l4_paint.walk;
 
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
-import io.github.bulixengine.core.l5_host.host.surface.SceneWalkAccess;
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame;
+import io.github.bulixengine.core.l4_paint.walk.damage.SceneDamage;
+import io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.surface.standalone.SceneWalkAccess;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l5_host.view.TestItem;
 import io.github.bulixengine.core.l4_paint.model.PaintKeys;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
 import io.github.bulixengine.core.l4_paint.model.PaintOffsets;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -62,7 +65,7 @@ public class SceneWalkerTest {
         Recorder rec = new Recorder();
         rec.walker = w;
         RenderFrame f = items.isEmpty() ? RenderFrame.empty(t) : FRAMES.get(items).withOffsets(offsets).at(t);
-        w.run(io.github.bulixengine.core.l4_paint.walk.PreparedFrame.full(f), Matrix2D.scale(dpr, dpr), rec, null);
+        w.run(io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame.full(f), Matrix2D.scale(dpr, dpr), rec, null);
         return rec;
     }
 
@@ -146,7 +149,7 @@ public class SceneWalkerTest {
             @Override public float[] repaintBounds() { return new float[]{150f, 0f, 190f, 40f}; } // 中の青い箱（0〜20 px）を飛ばす
         };
         part.walker = new SceneWalker();
-        part.walker.run(io.github.bulixengine.core.l4_paint.walk.PreparedFrame.full(FRAMES.get(items).at(0)), Matrix2D.IDENTITY, part, null);
+        part.walker.run(io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame.full(FRAMES.get(items).at(0)), Matrix2D.IDENTITY, part, null);
         String blue = items.stream().filter(i -> i.type() != ElementType.NODE && i.bgColor() == 0xFF0000FF).findFirst().orElseThrow().id();
         assertTrue(part.visits.stream().noneMatch(v -> v.id().equals(blue)), "前提: 範囲の外の部品を飛ばした");
         Visit partRed = visitOf(part, items, 0xFFFF0000);
@@ -221,9 +224,9 @@ public class SceneWalkerTest {
                 + "width:40px;height:40px;background:#f00'></div></body></html>", 200, 100, FontResolver.FALLBACK)) {
             v.frame(1000L, new SoftwareRenderBackend(200, 100, 1f), true);
             RenderFrame f = v.ui().renderFrame(null, null, 1000L);
-            TestItem bg = io.github.bulixengine.core.l5_host.host.surface.TestItems.of(v.ui()).stream().filter(i -> "a_bg".equals(i.id())).findFirst().orElseThrow();
+            TestItem bg = io.github.bulixengine.core.l5_host.surface.TestItems.of(v.ui()).stream().filter(i -> "a_bg".equals(i.id())).findFirst().orElseThrow();
             assertTrue(bg.parentKey() != 0L || bg.parentId() != null, "前提: 背景は親の鍵を持つ");
-            Recorder rec = walk(PreparedFrame.full(f.withOverlays(new io.github.bulixengine.core.l4_paint.walk.OverlayOps()
+            Recorder rec = walk(PreparedFrame.full(f.withOverlays(new io.github.bulixengine.core.l4_paint.walk.frame.OverlayOps()
                     .rect("a_bg", bg.x(), bg.y(), bg.width(), bg.height(), bg.bgColor()).build())));
             List<Matrix2D> poses = rec.visits.stream().filter(x -> x.id().equals("a_bg")).map(x -> x.pose()).toList();
             assertEquals(2, poses.size(), "シーンの背景と重ね描き");

@@ -9,9 +9,9 @@ import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 import io.github.bulixengine.platform.gpu.GpuPass;
 import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.core.l4_paint.model.ShaderGradient;
-import io.github.bulixengine.core.l4_paint.model.Tiling;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l4_paint.model.gradient.ShaderGradient;
+import io.github.bulixengine.core.l4_paint.model.gradient.Tiling;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 import java.util.Arrays;
 
 /**

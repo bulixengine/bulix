@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
-import io.github.bulixengine.core.l5_host.view.TestBoxes;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
+import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l4_paint.resource.ImageProvider;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
@@ -301,8 +301,8 @@ class SvgReferenceTest {
             return;
         }
         try {
-            io.github.bulixengine.core.l5_host.view.SoftwareRendering.renderHtml(html, W + 60, H, 10_000L, gl);
-            SoftwareRenderBackend ref = io.github.bulixengine.core.l5_host.view.SoftwareRendering.renderHtml(html, W + 60, H, 1f, 10_000L);
+            io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering.renderHtml(html, W + 60, H, 10_000L, gl);
+            SoftwareRenderBackend ref = io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering.renderHtml(html, W + 60, H, 1f, 10_000L);
             for (int[] at : new int[][]{{70, 70}, {25, 25}, {140, 70}, {200, 70}}) {
                 assertEquals(ref.pixmap().get(at[0], at[1]), gl.pixmap().get(at[0], at[1]), "(" + at[0] + ", " + at[1] + ")");
             }

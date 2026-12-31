@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l1_base.scene3d.node;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l1_base.scene3d.value.CameraSpec;
-import io.github.bulixengine.core.l5_host.host.surface.TestScenes;
+import io.github.bulixengine.core.l5_host.surface.standalone.TestScenes;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 

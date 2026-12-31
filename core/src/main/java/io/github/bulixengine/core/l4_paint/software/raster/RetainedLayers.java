@@ -3,22 +3,24 @@ package io.github.bulixengine.core.l4_paint.software.raster;
 import io.github.bulixengine.core.l4_paint.software.pixel.DamageRegion;
 import io.github.bulixengine.core.l4_paint.software.pixel.LayerScratch;
 import io.github.bulixengine.core.l4_paint.software.pixel.StageRanges;
+import io.github.bulixengine.core.l4_paint.software.raster.strip.CpuRaster;
+import io.github.bulixengine.core.l4_paint.software.raster.strip.ItemClips;
 import io.github.bulixengine.core.l4_paint.software.tile.TileSurface;
 import io.github.bulixengine.core.l4_paint.walk.LayerContext;
-import io.github.bulixengine.core.l4_paint.walk.LayerDamage;
-import io.github.bulixengine.core.l4_paint.walk.SceneDamage;
+import io.github.bulixengine.core.l4_paint.walk.damage.LayerDamage;
+import io.github.bulixengine.core.l4_paint.walk.damage.SceneDamage;
 import io.github.bulixengine.core.l4_paint.walk.SceneWalker.Resolved;
 import io.github.bulixengine.core.l4_paint.emit.Clip;
-import io.github.bulixengine.core.l4_paint.model.LayerSpec;
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
-import io.github.bulixengine.core.l4_paint.model.ScissorSet;
+import io.github.bulixengine.core.l4_paint.model.shape.ScissorSet;
 import io.github.bulixengine.core.l4_paint.port.GpuClip;
 import io.github.bulixengine.core.l4_paint.port.LayerStore;
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
-import io.github.bulixengine.core.l4_paint.scene.layer.LayerCost;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.display.LayerCost;
 import io.github.bulixengine.core.l4_paint.scene.motion.Layerization;
 import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 
 import java.util.Arrays;
@@ -124,12 +126,16 @@ public final class RetainedLayers {
     public void weights(LayerCost.Weights v) { weights = v; }
     /** 重ねる範囲が動く範囲を越えた数（診断と試験。0 であるべき）。 */
     long escapes;
+
+    public long escapes() { return escapes; }
     /** 窓が動いて置き場の画素をずらした数（BX-313F。診断と試験）。 */
     long shifts;
     /** 直前の {@link #shift} でずらした画素の数（層の画素）。 */
     private int shiftX, shiftY;
     /** 保つ層の全部を描き直した数（BX-313F。診断と試験）。 */
     long fullRedraws;
+
+    public long fullRedraws() { return fullRedraws; }
     private final ScrollLayerization scrollLayers = new ScrollLayerization();
     /** 前のフレームの層の動く範囲（CSS px。{@link #movingBounds}）。 */
     private float[] moving = new float[0];
@@ -164,7 +170,7 @@ public final class RetainedLayers {
     }
 
     /** 層割り {@code wanted} のうち、シーンが変わらなければ保つ層（試験の問い合わせ。拒否の記録を変えない）。 */
-    Layerization afford(Layerization wanted) {
+    public Layerization afford(Layerization wanted) {
         return afford(wanted, null, false);
     }
 
@@ -256,7 +262,7 @@ public final class RetainedLayers {
 
     /**
      * 保つ層が 0 へ抜けた（BX-313K。以前は根を全面にした）: 画面は段と層を重ねた絵で、層を重ねた範囲（前の動く範囲と層の範囲）の外は段に分けずに
-     * 描いた絵と画素まで同じ（{@link RetainedSegments}）なので、その範囲だけを層を保たずに描く範囲 {@code rects} へ足し、画素を捨てる。
+     * 描いた絵と画素まで同じ（{@code RetainedSegments}）なので、その範囲だけを層を保たずに描く範囲 {@code rects} へ足し、画素を捨てる。
      */
     private void leave(SceneDamage.Rects rects) {
         boolean known = !fresh;

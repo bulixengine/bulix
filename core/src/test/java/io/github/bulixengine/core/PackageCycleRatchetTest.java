@@ -150,9 +150,9 @@ class PackageCycleRatchetTest {
     }
 
     /** {@code core/l5_host} の下のフォルダー。並びは参照してよい向き（後ろのものは前のものだけを見る）。 */
-    static final List<String> HOST_ORDER = List.of("context", "document", "view", "scene3d", "input", "accessibility", "host");
+    static final List<String> HOST_ORDER = List.of("context", "document", "view", "scene3d", "input", "accessibility", "media", "frame", "surface", "", "window");
 
-    /** ホストから受け取る文脈 → 文書の読み込み → ビュー → 3D の場面の API → 入力 → 読み上げの木 → ホストの順に、上の層だけが下の層を知る。{@code l5_host} の直下には型を置かない。 */
+    /** ホストから受け取る文脈 → 文書の読み込み → ビュー → 3D の場面の API → 入力 → 読み上げの木 → ホストの資源 → フレームの受け渡し → ビューの面 → エンジンの実体（{@code l5_host} の直下。空の名前）→ 窓の順に、上の層だけが下の層を知る。 */
     @Test
     void hostFoldersLookOnlyDown() throws IOException {
         List<String> bad = new ArrayList<>();

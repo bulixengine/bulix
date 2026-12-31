@@ -4,13 +4,13 @@ import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l3_layout.model.ScrollOffsets;
 
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChildren;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
-import io.github.bulixengine.core.l4_paint.scene.layer.SceneNodeSearch;
-import io.github.bulixengine.core.l4_paint.scene.layer.StackingKind;
-import io.github.bulixengine.core.l4_paint.scene.layer.ViewportContent;
+import io.github.bulixengine.core.l4_paint.scene.display.SceneNodeSearch;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.StackingKind;
+import io.github.bulixengine.core.l4_paint.scene.display.ViewportContent;
 import java.util.ArrayList;
 import java.util.List;
 

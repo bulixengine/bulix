@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
+import io.github.bulixengine.core.l3_layout.fragment.part.LinePiece;
 import io.github.bulixengine.core.l3_layout.inline.InlineTextTest;
 import org.junit.jupiter.api.Test;
 
@@ -119,14 +120,14 @@ class QuotesTest {
     }
 
     private static String markerText(SpikeView v, String id) {
-        io.github.bulixengine.core.l2_document.box.BoxNode m = markerOf(v.boxRoot, v.byId(id));
+        io.github.bulixengine.core.l2_document.box.node.BoxNode m = markerOf(v.boxRoot, v.byId(id));
         assertNotNull(m, id);
         return m.children.get(0).text;
     }
 
-    private static io.github.bulixengine.core.l2_document.box.BoxNode markerOf(io.github.bulixengine.core.l2_document.box.BoxNode b,
+    private static io.github.bulixengine.core.l2_document.box.node.BoxNode markerOf(io.github.bulixengine.core.l2_document.box.node.BoxNode b,
                                                                        io.github.bulixengine.core.l2_document.dom.node.HtmlNode n) {
-        if (b.node == n && b.pseudo == io.github.bulixengine.core.l2_document.box.BoxNode.Pseudo.NONE) return b.marker();
+        if (b.node == n && b.pseudo == io.github.bulixengine.core.l2_document.box.node.BoxNode.Pseudo.NONE) return b.marker();
         for (int i = 0; i < b.children.size(); i++) {
             var r = markerOf(b.children.get(i), n);
             if (r != null) return r;

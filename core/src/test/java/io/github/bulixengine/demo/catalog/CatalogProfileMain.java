@@ -1,6 +1,6 @@
 package io.github.bulixengine.demo.catalog;
 
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l1_base.diag.PipelineStage;
 import io.github.bulixengine.core.l1_base.diag.StageProfiler;
 import io.github.bulixengine.core.l1_base.kernel.Clock;

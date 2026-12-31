@@ -1,7 +1,6 @@
 package io.github.bulixengine.core.l2_document.css.selector;
 
-import io.github.bulixengine.core.l2_document.css.model.*;
-
+import io.github.bulixengine.core.l2_document.css.state.StateLookup;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.SelectorIndex;
 

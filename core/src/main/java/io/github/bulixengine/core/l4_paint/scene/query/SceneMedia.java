@@ -1,15 +1,15 @@
 package io.github.bulixengine.core.l4_paint.scene.query;
 
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.model.VideoContent;
+import io.github.bulixengine.core.l4_paint.model.content.VideoContent;
 
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
-import io.github.bulixengine.core.l4_paint.scene.layer.SceneNodeSearch;
-import io.github.bulixengine.core.l4_paint.scene.layer.SceneWindows;
+import io.github.bulixengine.core.l4_paint.scene.display.SceneNodeSearch;
+import io.github.bulixengine.core.l4_paint.scene.display.SceneWindows;
 import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
 import java.util.ArrayList;
 import java.util.List;

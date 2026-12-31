@@ -1,30 +1,33 @@
 package io.github.bulixengine.core.l4_paint.scene.layer;
 
-import io.github.bulixengine.core.l2_document.css.style.CornerRadii;
+import io.github.bulixengine.core.l2_document.css.resolve.CornerRadii;
 import io.github.bulixengine.core.l2_document.css.style.StyleFacts;
-import io.github.bulixengine.core.l2_document.css.value.LayerBoxes;
+import io.github.bulixengine.core.l2_document.css.value.image.LayerBoxes;
 import io.github.bulixengine.core.l2_document.css.model.CssKeywords;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.element.ElementDefinition;
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.box.value.Display;
-import io.github.bulixengine.core.l2_document.css.value.ClipPath;
+import io.github.bulixengine.core.l2_document.css.value.shape.ClipPath;
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.value.MaskComposites;
-import io.github.bulixengine.core.l2_document.css.value.MaskModes;
+import io.github.bulixengine.core.l2_document.css.value.image.MaskComposites;
+import io.github.bulixengine.core.l2_document.css.value.image.MaskModes;
 import io.github.bulixengine.core.l2_document.css.style.Style;
-import io.github.bulixengine.core.l2_document.css.value.WillChange;
+import io.github.bulixengine.core.l2_document.css.value.effect.WillChange;
 import io.github.bulixengine.core.l2_document.css.style.VisualStyle;
 import io.github.bulixengine.core.l2_document.css.model.Overflow;
 import io.github.bulixengine.core.l2_document.css.model.Position;
 import io.github.bulixengine.core.l2_document.css.model.Visibility;
 import io.github.bulixengine.core.l3_layout.space.UsedEdges;
-import io.github.bulixengine.core.l4_paint.model.BlendMode;
-import io.github.bulixengine.core.l4_paint.model.ClipShape;
-import io.github.bulixengine.core.l4_paint.model.CompositeOp;
-import io.github.bulixengine.core.l4_paint.model.FilterOp;
+import io.github.bulixengine.core.l4_paint.model.effect.BlendMode;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipShape;
+import io.github.bulixengine.core.l4_paint.model.effect.CompositeOp;
+import io.github.bulixengine.core.l4_paint.model.effect.FilterOp;
 
+import io.github.bulixengine.core.l4_paint.scene.layer.part.LayerEffects;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.StackingKind;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.StickyConstraint;
 import java.util.List;
 
 /**
@@ -178,7 +181,7 @@ public final class SceneLayerProps {
         // 自分を描くか: 大きさのある箱と、大きさ 0 でも外側の影（広がり・ぼかし・ずれ）を描く箱（BX-313G。以前は効果を持つ大きさ 0 の箱だけが
         // 影を描き、不透明度の有無で絵が変わった）。文字の箱は高さ 0 でも字形を描く（行の高さ 0 の行の字形は行の箱からはみ出して描く。CSS 2.2 §10.8.1。
         // BX-345 ⑥。以前は文字ごと描かなかった）
-        boolean paintsSelf = !anonymous && ((w > 0f && (h > 0f || isText)) || !io.github.bulixengine.core.l2_document.css.value.ShadowList.isNone(v.boxShadow));
+        boolean paintsSelf = !anonymous && ((w > 0f && (h > 0f || isText)) || !io.github.bulixengine.core.l2_document.css.value.effect.ShadowList.isNone(v.boxShadow));
         // 自分の節（錨）を出すか: 自分を描く箱と、大きさ 0 でも子孫へ効果・変形・補間を渡す箱（中身が流れの外か、はみ出すだけの箱。以前は
         // 大きさ 0 の箱が錨を出さず、子孫に不透明度も変形も掛からなかった）。効果の判定は自分を描くかと別（BX-313G）
         boolean hasNode = paintsSelf || (!anonymous && (effects != null || transform != null || motionStacking));

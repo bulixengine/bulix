@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l1_base.diag;
 
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.ProfilingRenderBackend;
 import io.github.bulixengine.core.l5_host.view.TestItem;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;

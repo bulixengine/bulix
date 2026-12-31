@@ -3,8 +3,8 @@ package io.github.bulixengine.core.l1_base.media.os;
 import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.media.NativeCall;
 
-import io.github.bulixengine.core.l1_base.media.YuvToArgb;
-import io.github.bulixengine.core.l1_base.media.demux.MediaTrack;
+import io.github.bulixengine.core.l1_base.media.feed.YuvToArgb;
+import io.github.bulixengine.core.l1_base.media.demux.packet.MediaTrack;
 
 import java.io.IOException;
 

@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.port;
 
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 
 /**
  * シンクに渡すクリップの 1 つ。{@code inv} はデバイス画素を持ち主の空間へ戻す変換、{@code scale} は持ち主の空間の

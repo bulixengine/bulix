@@ -1,15 +1,25 @@
 package io.github.bulixengine.core.l4_paint.item;
 
+import io.github.bulixengine.core.l4_paint.item.border.BorderPath;
+import io.github.bulixengine.core.l4_paint.item.border.BoxDecorations;
+import io.github.bulixengine.core.l4_paint.model.ElementType;
+import io.github.bulixengine.core.l4_paint.model.PaintKeys;
+import io.github.bulixengine.core.l4_paint.model.PaintParts;
+import io.github.bulixengine.core.l4_paint.model.RenderMeta;
+import io.github.bulixengine.core.l4_paint.model.shape.CircleBorderSpec;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipRect;
+import io.github.bulixengine.core.l4_paint.model.shape.Corners;
+import io.github.bulixengine.core.l4_paint.model.shape.RoundedBorderSpec;
+import io.github.bulixengine.core.l4_paint.model.shape.ShadowShape;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l4_paint.scene.layer.BoxPaint;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l2_document.css.style.BoxGeomStyle;
-import io.github.bulixengine.core.l2_document.css.value.LayerBoxes;
+import io.github.bulixengine.core.l2_document.css.value.image.LayerBoxes;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 
 import java.util.List;
-import io.github.bulixengine.core.l4_paint.model.*;
 import io.github.bulixengine.core.l2_document.css.model.BorderStyle;
 import static io.github.bulixengine.core.l4_paint.item.PaintSupport.addElement;
 import static io.github.bulixengine.core.l4_paint.item.PaintSupport.growRadius;
@@ -437,7 +447,7 @@ public final class BoxDecorationPainter {
      * {@code background-image: url()} は描かれず、{@code background-size / position / repeat / clip / origin} も
      * 読んでいなかった。
      *
-     * グラデーションは {@link io.github.bulixengine.core.l4_paint.model.Gradients#shaderGradient} が多段の 1 命令にし、タイルごとに 1 部品にする。
+     * グラデーションは {@link io.github.bulixengine.core.l4_paint.model.gradient.Gradients#shaderGradient} が多段の 1 命令にし、タイルごとに 1 部品にする。
      * タイルと区間は描画領域の角丸のクリップで切るので、小さいタイルも角の丸みに沿う。
      *
      * LIMITATION(制約): {@code background-attachment} は常に scroll、インラインボックスの断片には画像を描かない。

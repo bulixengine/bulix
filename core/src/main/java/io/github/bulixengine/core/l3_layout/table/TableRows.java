@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l3_layout.table;
 
-import io.github.bulixengine.core.l2_document.box.BoxChildren;
-import io.github.bulixengine.core.l2_document.box.BoxChunk;
+import io.github.bulixengine.core.l2_document.box.node.BoxChildren;
+import io.github.bulixengine.core.l2_document.box.node.BoxChunk;
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.css.model.DisplayInside;
 
 import java.util.ArrayList;

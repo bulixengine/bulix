@@ -6,7 +6,7 @@ import io.github.bulixengine.core.l2_document.css.selector.Selector.AttrMatcher;
 import io.github.bulixengine.core.l2_document.css.selector.Selector.SelectorToken;
 import io.github.bulixengine.core.l2_document.css.selector.SelectorMatcher;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.StyleRule;
-import io.github.bulixengine.core.l2_document.css.model.ElementState;
+import io.github.bulixengine.core.l2_document.css.state.ElementState;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.core.l2_document.dom.node.SelectorIndex;

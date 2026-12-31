@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.item;
 
-import io.github.bulixengine.core.l4_paint.model.Corners;
+import io.github.bulixengine.core.l4_paint.model.shape.Corners;
 import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.atomic.AtomicInteger;

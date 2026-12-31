@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l4_paint.scene.motion;
 
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
-import io.github.bulixengine.core.l4_paint.scene.layer.SceneNodeSearch;
+import io.github.bulixengine.core.l4_paint.scene.display.SceneNodeSearch;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;

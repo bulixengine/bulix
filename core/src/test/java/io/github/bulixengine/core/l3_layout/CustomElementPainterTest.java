@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
 import io.github.bulixengine.core.l2_document.dom.node.ElementRegistry;
 import io.github.bulixengine.core.l2_document.dom.element.ReplacedContent;
 import io.github.bulixengine.core.l2_document.dom.element.ReplacedKind;
 import io.github.bulixengine.core.l2_document.dom.element.CustomElementPainter;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l5_host.view.TestItem;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;

@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
+import io.github.bulixengine.core.l3_layout.fragment.part.PendingOof;
 import io.github.bulixengine.core.l3_layout.space.BoxGeometry;
 import io.github.bulixengine.core.l3_layout.space.BreakToken;
 import io.github.bulixengine.core.l3_layout.space.ConstraintSpace;
@@ -59,7 +60,7 @@ public final class LayoutFragment {
     public final byte baselineKinds;
     /**
      * この断片の部分木が置いた float の除外領域（自分の border-box 基準）。独立した整形コンテキストを作らないブロックだけが持ち、
-     * 親が後ろの兄弟に避けさせる（{@link Floats}）。無ければ {@link FloatSpace#EMPTY}。
+     * 親が後ろの兄弟に避けさせる（{@code Floats}）。無ければ {@link FloatSpace#EMPTY}。
      */
     public final FloatSpace floatsOut;
     /**

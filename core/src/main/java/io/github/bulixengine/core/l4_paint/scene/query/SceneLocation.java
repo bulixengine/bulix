@@ -2,9 +2,9 @@ package io.github.bulixengine.core.l4_paint.scene.query;
 
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.box.value.Display;
-import io.github.bulixengine.core.l2_document.box.DomValues;
+import io.github.bulixengine.core.l2_document.box.node.DomValues;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l4_paint.scene.layer.OofBases;
+import io.github.bulixengine.core.l4_paint.scene.display.OofBases;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 
 /**

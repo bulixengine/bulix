@@ -5,10 +5,8 @@ import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
-import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l4_paint.model.PaintOffsets;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import java.util.List;
@@ -86,9 +84,9 @@ class GpuRepaintSkipTest {
         }
 
         @Override
-        public void render(io.github.bulixengine.core.l4_paint.walk.PreparedFrame frame) {
-            io.github.bulixengine.core.l4_paint.walk.RenderFrame f = frame.frame();
-            io.github.bulixengine.core.l4_paint.walk.PreparedFrame mine = g.prepare(f);
+        public void render(io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame frame) {
+            io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame f = frame.frame();
+            io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame mine = g.prepare(f);
             boolean need = lastNeed = mine.needsRepaint();
             if (need) g.render(mine);
             else skipped++;

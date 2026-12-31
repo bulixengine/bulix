@@ -1,7 +1,5 @@
 package io.github.bulixengine.core.l2_document.css.sheet;
 
-import io.github.bulixengine.core.l2_document.css.model.*;
-
 import io.github.bulixengine.core.l2_document.css.rule.Keyframes;
 import io.github.bulixengine.core.l2_document.css.rule.PositionTryRule;
 import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
@@ -10,6 +8,13 @@ import io.github.bulixengine.core.l2_document.css.selector.Selector;
 import io.github.bulixengine.core.l2_document.css.selector.SelectorMatcher;
 import io.github.bulixengine.core.l2_document.css.selector.SelectorParser;
 import io.github.bulixengine.core.l2_document.css.selector.Specificity;
+import io.github.bulixengine.core.l2_document.css.sheet.declaration.CompiledDeclarations;
+import io.github.bulixengine.core.l2_document.css.sheet.declaration.DeclarationMemo;
+import io.github.bulixengine.core.l2_document.css.sheet.definition.Condition;
+import io.github.bulixengine.core.l2_document.css.sheet.definition.CounterStyle;
+import io.github.bulixengine.core.l2_document.css.sheet.definition.CustomPropertyRegistration;
+import io.github.bulixengine.core.l2_document.css.state.ContainerBox;
+import io.github.bulixengine.core.l2_document.css.state.StateLookup;
 import io.github.bulixengine.core.l2_document.css.syntax.CssSyntax;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 
@@ -277,7 +282,7 @@ public class StyleSheet {
          * 解析した規則を文書のシートに置く写し。セレクタ・宣言・宣言の前処理（どれも不変）は共有し、文書で決まる物（層の道筋・外側の条件・
          * どの CSS の物か・メディアの有効・詳細度に入るレイヤー順位）は写しに持つ。
          */
-        StyleRule placed(List<String> layer, List<Condition<CssParser.MediaEnvironment>> mediaQueries, String sheetName, int sheetIndex) {
+        public StyleRule placed(List<String> layer, List<Condition<CssParser.MediaEnvironment>> mediaQueries, String sheetName, int sheetIndex) {
             StyleRule c = new StyleRule(properties, parsed);
             c.compiled = compiled();
             c.layer = layer;

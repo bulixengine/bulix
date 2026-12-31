@@ -2,9 +2,9 @@ package io.github.bulixengine.core.l3_layout;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
-import io.github.bulixengine.core.l5_host.host.surface.TestScenes;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.surface.standalone.TestScenes;
 import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneLocation;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;

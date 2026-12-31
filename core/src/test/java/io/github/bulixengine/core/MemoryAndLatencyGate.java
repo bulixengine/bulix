@@ -1,14 +1,12 @@
 package io.github.bulixengine.core;
 import io.github.bulixengine.core.l5_host.view.InvalidationLevel;
 
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
-import io.github.bulixengine.core.l5_host.view.EngineView;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlText;
 import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
-import io.github.bulixengine.core.l5_host.view.TestItem;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import java.io.BufferedReader;
@@ -177,7 +175,7 @@ public final class MemoryAndLatencyGate {
     private static String lastStagesLine = "";
 
     private static final class NullBackend implements RenderBackend {
-        @Override public void render(io.github.bulixengine.core.l4_paint.walk.PreparedFrame frame) { }
+        @Override public void render(io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame frame) { }
         @Override public Pixmap pixmap() { throw new UnsupportedOperationException(); }
         @Override public float devicePixelRatio() { return 1f; }
     }

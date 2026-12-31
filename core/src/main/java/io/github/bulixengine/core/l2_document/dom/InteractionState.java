@@ -3,8 +3,7 @@ package io.github.bulixengine.core.l2_document.dom;
 import io.github.bulixengine.core.l1_base.kernel.Clock;
 
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.model.ElementState;
-import io.github.bulixengine.core.l2_document.css.model.StateLookup;
+import io.github.bulixengine.core.l2_document.css.state.ElementState;
 import io.github.bulixengine.core.l2_document.css.sheet.InvalidationSets;
 import io.github.bulixengine.core.l2_document.css.selector.SelectorQueryCache;
 import io.github.bulixengine.core.l2_document.css.motion.StyleAnimator;

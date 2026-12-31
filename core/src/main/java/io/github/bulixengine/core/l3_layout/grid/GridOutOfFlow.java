@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.l3_layout.grid;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.css.value.GridLines;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
+import io.github.bulixengine.core.l2_document.css.value.grid.GridLines;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.CssKeywords.Alignment;
 import io.github.bulixengine.core.l2_document.css.model.Position;
 
 import io.github.bulixengine.core.l3_layout.container.ContainerBox;
 import io.github.bulixengine.core.l3_layout.fragment.FlowChunk;
-import io.github.bulixengine.core.l3_layout.fragment.PendingOof;
+import io.github.bulixengine.core.l3_layout.fragment.part.PendingOof;
 import io.github.bulixengine.core.l3_layout.position.OutOfFlow;
 import io.github.bulixengine.core.l3_layout.space.BoxGeometry;
 import java.util.List;

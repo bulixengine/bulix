@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l4_paint.port;
 
-import io.github.bulixengine.core.l4_paint.model.LayerSpec;
-import io.github.bulixengine.core.l4_paint.scene.layer.LayerCost;
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
+import io.github.bulixengine.core.l4_paint.scene.display.LayerCost;
 import io.github.bulixengine.core.l4_paint.scene.motion.Layerization;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 
 /**
  * 保つ層の画素の置き場（BX-296。計画書 §1.20 決定 CI〜CP・§3.5d）: 層割りのうち保つ層の選び方・形が変わったときの置き場の移し替え・根の段と層ごとの

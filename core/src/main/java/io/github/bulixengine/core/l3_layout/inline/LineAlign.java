@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l3_layout.inline;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.TextAlign;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
@@ -9,7 +9,7 @@ import io.github.bulixengine.core.l1_base.text.model.FontFace;
 import io.github.bulixengine.core.l1_base.text.model.FontStyle;
 
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
-import io.github.bulixengine.core.l3_layout.fragment.LinePiece;
+import io.github.bulixengine.core.l3_layout.fragment.part.LinePiece;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;

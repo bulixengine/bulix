@@ -7,9 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l1_base.kernel.Clock;
-import io.github.bulixengine.core.l1_base.media.VideoFeed;
-import io.github.bulixengine.core.l1_base.media.demux.StreamByteSource;
-import io.github.bulixengine.core.l1_base.raster.GifAnimationTest;
+import io.github.bulixengine.core.l1_base.media.feed.VideoFeed;
+import io.github.bulixengine.core.l1_base.media.demux.stream.StreamByteSource;
+import io.github.bulixengine.core.l1_base.raster.image.GifAnimationTest;
 import io.github.bulixengine.platform.media.NativeCall;
 import java.io.IOException;
 import java.nio.file.Files;

@@ -1,8 +1,9 @@
 package io.github.bulixengine.core.l3_layout.inline;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l1_base.text.model.WhiteSpace;
 
+import io.github.bulixengine.core.l3_layout.inline.item.InlineItems;
 import io.github.bulixengine.core.l3_layout.space.FloatSpace;
 import java.util.List;
 
@@ -11,11 +12,11 @@ import java.util.List;
  * 文字の節は {@link InlineItems#TEXT}、{@code display: contents} は項目を作らず中身を続け、流れの外の箱・float・行を割る箱・{@code <br>}・
  * {@code <wbr>}・原子の順に見分け、残りのインライン要素は開始と終了の対で中身を包む。状態を持たない（並べる先は作る途中の列）。
  */
-final class InlineItemsBuilder {
+public final class InlineItemsBuilder {
     private InlineItemsBuilder() { }
 
     /** {@code kids} を内容に持つ容器（{@code white-space} が {@code containerWs}）の項目の列。 */
-    static InlineItems build(List<BoxNode> kids, WhiteSpace containerWs) {
+    public static InlineItems build(List<BoxNode> kids, WhiteSpace containerWs) {
         InlineItems items = new InlineItems(kids.size() + 2, containerWs); // 文字だけの段落が多い（足りなければ列が倍にする）
         for (int i = 0, c = kids.size(); i < c; i++) add(items, kids.get(i), containerWs); // 添字で辿る（反復子を作らない）
         return items;

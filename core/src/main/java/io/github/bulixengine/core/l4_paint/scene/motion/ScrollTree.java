@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l4_paint.scene.motion;
 
 import io.github.bulixengine.core.l3_layout.model.ScrollOffsets;
-import io.github.bulixengine.core.l4_paint.scene.layer.OofBase;
-import io.github.bulixengine.core.l4_paint.scene.layer.OofBases;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.OofBase;
+import io.github.bulixengine.core.l4_paint.scene.display.OofBases;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
-import io.github.bulixengine.core.l4_paint.scene.layer.StackingKind;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.StackingKind;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -129,7 +129,7 @@ public final class ScrollTree {
         OofBase base = child.follow() != null ? child.follow().base() : null;
         OofBases at = base != null ? OofBases.find(bases, base) : null;
         if (at != null) {
-            boolean viewport = child.isFixed() && base.placer().role == io.github.bulixengine.core.l2_document.box.BoxRole.DOCUMENT;
+            boolean viewport = child.isFixed() && base.placer().role == io.github.bulixengine.core.l2_document.box.node.BoxRole.DOCUMENT;
             cx = (viewport ? 0f : at.ox()) + base.x();
             cy = (viewport ? 0f : at.oy()) + base.y();
         }

@@ -1,0 +1,111 @@
+package io.github.bulixengine.core.l5_host.view.scroll;
+
+import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.node.NodeSlot;
+import io.github.bulixengine.core.l3_layout.model.ScrollOffsets;
+import io.github.bulixengine.core.l3_layout.model.ScrollPositions;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * スクロール位置（px。小数を持つ。丸めは描画の 1 箇所）。量は節そのものに置く（{@link NodeSlot}）ので、同じ id を持つ別の節とは混ざらず、文書から外れた節は
+ * 量を失う（戻すと 0 から。Chrome と同じ。BX-386）。
+ *
+ * <p>論理の側（ビュー・レイアウト・入力）が書いて読む。描画の側へは {@link #offsets()} の不変の写しだけを渡す（BX-248A。論理と描画の境界）。
+ * 写しは量が変わったときだけ作り直す。写しは節の番号（{@code HtmlNode#paintHandle}）も写しを作るときに写す（BX-323D・決定 DN: 描画の側は
+ * 節の番号を読まずにシーンの層を引く）。論理の側の状態なので {@code core.l5_host} に置く（BX-323D で {@code core.l3_layout.model} から移した。描画と
+ * レイアウトの境界の番人は {@code core.l3_layout} の DOM の読みを数える）。</p>
+ */
+public class ScrollState implements ScrollPositions {
+    private final NodeSlot<float[]> amounts = new NodeSlot<>();
+    /** 0 でない量を持つ節（写しを作る相手。0 に戻れば抜き、文書から外れれば {@link #removed} で抜く）。 */
+    private final ArrayList<HtmlNode> moved = new ArrayList<>(2);
+    /** 量が変わるたびに進む版（このインスタンスの欄。{@link #offsets()} の写しを作り直すか）。 */
+    private int version;
+    private int offsetsVersion;
+    private ScrollOffsets offsets = ScrollOffsets.EMPTY;
+    /** 前の {@link #takeScrolled} から量が変わった節（{@code scroll} イベントを送る相手。書いた順。BX-356）。 */
+    private final ArrayList<HtmlNode> scrolled = new ArrayList<>(2);
+
+    @Override
+    public float getScrollX(HtmlNode node) {
+        return amount(node, 0);
+    }
+
+    @Override
+    public float getScrollY(HtmlNode node) {
+        return amount(node, 1);
+    }
+
+    private float amount(HtmlNode node, int axis) {
+        if (node == null || moved.isEmpty()) return 0; // レイアウトが箱ごとに引くので、どこも動いていなければ節を見ない
+        float[] at = amounts.get(node);
+        return at != null ? at[axis] : 0;
+    }
+
+    public void setScroll(HtmlNode node, float x, float y) {
+        if (node == null) return;
+        float[] at = amounts.get(node);
+        if (x == (at != null ? at[0] : 0) && y == (at != null ? at[1] : 0)) return;
+        if (x == 0 && y == 0) {
+            amounts.remove(node);
+            moved.remove(node);
+        } else if (at != null) {
+            at[0] = x;
+            at[1] = y;
+        } else {
+            amounts.getOrCreate(node, () -> new float[]{x, y});
+            moved.add(node);
+        }
+        version++;
+        if (!scrolled.contains(node)) scrolled.add(node); // 量の変わる箱は 1 フレームに数個
+    }
+
+    /** 部分木 {@code subtree} が文書から外れた: 中の節の量は節と一緒に無くなるので、写しと {@code scroll} の相手から抜く。 */
+    public void removed(HtmlNode subtree) {
+        if (moved.removeIf(subtree::contains)) version++;
+        if (!scrolled.isEmpty()) scrolled.removeIf(subtree::contains);
+    }
+
+    /** 量が変わるたびに進む版（スクロールで中身がポインタの下を動いたかを入力が見る。{@code InputRouter#hoverAfterScroll}）。 */
+    public int version() {
+        return version;
+    }
+
+    /**
+     * 今のスクロール位置の不変の写し（0 でない量の節だけ）。量が変わっていなければ前と同じ実体を返すので、描画器は参照で比べられる。
+     */
+    public ScrollOffsets offsets() {
+        if (offsetsVersion != version) {
+            offsets = copy();
+            offsetsVersion = version;
+        }
+        return offsets;
+    }
+
+    /** 今の量を写す。節の番号もここで写す。 */
+    private ScrollOffsets copy() {
+        int n = moved.size();
+        if (n == 0) return ScrollOffsets.EMPTY;
+        HtmlNode[] nodes = moved.toArray(new HtmlNode[n]);
+        int[] numbers = new int[n];
+        float[] xy = new float[2 * n];
+        for (int i = 0; i < n; i++) {
+            numbers[i] = nodes[i].paintHandle();
+            xy[2 * i] = getScrollX(nodes[i]);
+            xy[2 * i + 1] = getScrollY(nodes[i]);
+        }
+        return ScrollOffsets.of(nodes, numbers, xy);
+    }
+
+    /**
+     * 前の呼び出しから量が変わった節を {@code into}（呼び手が使い回す列）の末尾へ移して空にする（書いた順）。ビューがフレームの初めに
+     * {@code scroll} イベントを送る（CSSOM View §13.1 の scroll の手順。BX-356）。確保しない。
+     */
+    public void takeScrolled(List<HtmlNode> into) {
+        if (scrolled.isEmpty()) return;
+        into.addAll(scrolled);
+        scrolled.clear();
+    }
+}

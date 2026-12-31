@@ -1,11 +1,12 @@
 package io.github.bulixengine.core.l3_layout.inline;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.CssKeywords.Clear;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
 import io.github.bulixengine.core.l1_base.text.Graphemes;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
+import io.github.bulixengine.core.l3_layout.inline.item.InlineItems;
 import io.github.bulixengine.core.l3_layout.space.BoxSizing;
 import io.github.bulixengine.core.l3_layout.space.FloatSpace;
 import io.github.bulixengine.core.l3_layout.space.MinMaxContext;
@@ -60,7 +61,7 @@ final class InlineMeasure implements TextRun.Sink {
         seam = new LineBoundary(items);
         float[] endEdge = new float[8]; // 開いているインライン要素の終了端の幅（内側が後ろ）
         int depth = 0;
-        for (int i = 0; i < items.size; i++) {
+        for (int i = 0; i < items.size(); i++) {
             BoxNode n = items.box(i);
             switch (items.kind(i)) {
                 case InlineItems.TEXT -> text(i, n);

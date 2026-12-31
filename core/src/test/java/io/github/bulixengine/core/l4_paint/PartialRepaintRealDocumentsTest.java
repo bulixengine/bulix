@@ -3,8 +3,6 @@ package io.github.bulixengine.core.l4_paint;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
-import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l4_paint.model.PaintOffsets;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import java.util.List;
@@ -54,8 +52,8 @@ class PartialRepaintRealDocumentsTest {
         }
 
         @Override
-        public void render(io.github.bulixengine.core.l4_paint.walk.PreparedFrame frame) {
-            io.github.bulixengine.core.l4_paint.walk.RenderFrame f = frame.frame();
+        public void render(io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame frame) {
+            io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame f = frame.frame();
             double nowMs = f.nowMs();
             partialBackend.render(f);
             int[] got = partialBackend.pixmap().pixels();

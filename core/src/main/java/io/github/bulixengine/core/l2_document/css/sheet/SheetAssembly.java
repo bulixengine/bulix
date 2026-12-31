@@ -4,6 +4,7 @@ import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
 import io.github.bulixengine.core.l2_document.css.sheet.CssParser.MediaEnvironment;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.StyleRule;
 import io.github.bulixengine.core.l1_base.text.font.FontFaceRules;
+import io.github.bulixengine.core.l2_document.css.sheet.definition.Condition;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;

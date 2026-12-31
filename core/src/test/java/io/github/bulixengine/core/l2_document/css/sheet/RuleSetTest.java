@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
+import io.github.bulixengine.core.l2_document.css.sheet.declaration.DeclarationMemo;
+import io.github.bulixengine.core.l2_document.css.sheet.declaration.InlineDeclarations;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

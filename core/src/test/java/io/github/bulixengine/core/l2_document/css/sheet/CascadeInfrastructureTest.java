@@ -1,21 +1,21 @@
 package io.github.bulixengine.core.l2_document.css.sheet;
 
 import io.github.bulixengine.core.l2_document.css.StyleResolver;
+import io.github.bulixengine.core.l2_document.css.model.Position;
 import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
 import io.github.bulixengine.core.l2_document.css.selector.SelectorMatcher;
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.view.FrameRender;
-import io.github.bulixengine.core.l5_host.view.TestBoxes;
+import io.github.bulixengine.core.l5_host.view.frame.FrameRender;
+import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
 
 import io.github.bulixengine.core.l2_document.css.model.CssKeywords;
-import io.github.bulixengine.core.l2_document.css.model.*;
 import io.github.bulixengine.core.l2_document.css.sheet.CssParser.MediaEnvironment;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.StyleRule;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
-import io.github.bulixengine.core.l5_host.view.ScrollState;
+import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 

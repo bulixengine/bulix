@@ -2,9 +2,9 @@ package io.github.bulixengine.core.l4_paint.item;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l4_paint.model.CanvasContent;
+import io.github.bulixengine.core.l4_paint.model.content.CanvasContent;
 import io.github.bulixengine.core.l4_paint.model.TextProps;
-import io.github.bulixengine.core.l4_paint.model.VideoContent;
+import io.github.bulixengine.core.l4_paint.model.content.VideoContent;
 import io.github.bulixengine.core.l4_paint.scene.ops.DrawOpsBuilder;
 import org.junit.jupiter.api.Test;
 
@@ -91,9 +91,9 @@ class ItemPropsContentTest {
         if (t.isEnum()) return t.getEnumConstants()[t.getEnumConstants().length - 1];
         if (t == float[].class) return new float[15];
         if (t == int[].class) return new int[6];
-        if (t == io.github.bulixengine.core.l4_paint.model.ItemContent.class) return new CanvasContent(64, 32);
-        if (t == io.github.bulixengine.core.l4_paint.model.ShaderGradient.class) {
-            return new io.github.bulixengine.core.l4_paint.model.ShaderGradient(1, 0, 0, 1, 1, 0, 0, new float[]{0, 1}, new float[]{0.5f},
+        if (t == io.github.bulixengine.core.l4_paint.model.content.ItemContent.class) return new CanvasContent(64, 32);
+        if (t == io.github.bulixengine.core.l4_paint.model.gradient.ShaderGradient.class) {
+            return new io.github.bulixengine.core.l4_paint.model.gradient.ShaderGradient(1, 0, 0, 1, 1, 0, 0, new float[]{0, 1}, new float[]{0.5f},
                     new int[]{0xff000000, 0xffffffff});
         }
         if (t.isRecord()) {

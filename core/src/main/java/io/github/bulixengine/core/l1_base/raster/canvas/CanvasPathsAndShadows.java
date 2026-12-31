@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l1_base.raster.canvas;
 
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 
 /**
  * 公開の Web の 2D の文脈（{@code core.l2_document.box.value.CanvasContext2D}。BX-366B）だけが使う、{@link CanvasRenderingContext2D} の本体に足さない読み書き:

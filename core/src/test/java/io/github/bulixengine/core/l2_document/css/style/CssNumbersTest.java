@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l2_document.css.style;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l2_document.css.syntax.CssNumbers;
-import io.github.bulixengine.core.l2_document.css.value.ColorParser;
+import io.github.bulixengine.core.l2_document.css.value.color.ColorParser;
 import java.util.Locale;
 import java.util.Random;
 import java.util.regex.Pattern;

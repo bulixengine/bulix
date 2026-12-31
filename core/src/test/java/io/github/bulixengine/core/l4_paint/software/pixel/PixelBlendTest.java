@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l4_paint.software.pixel;
 
-import io.github.bulixengine.core.l4_paint.model.BlendFormula;
-import io.github.bulixengine.core.l4_paint.model.BlendMode;
+import io.github.bulixengine.core.l4_paint.model.effect.BlendFormula;
+import io.github.bulixengine.core.l4_paint.model.effect.BlendMode;
 import org.junit.jupiter.api.Test;
 
 import java.lang.management.ManagementFactory;

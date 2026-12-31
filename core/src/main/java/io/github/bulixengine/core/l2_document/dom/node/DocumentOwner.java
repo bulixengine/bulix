@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.dom.node;
 
-import io.github.bulixengine.core.l1_base.media.ImageAnswer;
-import io.github.bulixengine.core.l1_base.media.ImageChoice;
-import io.github.bulixengine.core.l1_base.media.ImageRequest;
+import io.github.bulixengine.core.l1_base.media.image.ImageAnswer;
+import io.github.bulixengine.core.l1_base.media.image.ImageChoice;
+import io.github.bulixengine.core.l1_base.media.image.ImageRequest;
 import io.github.bulixengine.web.Event;
 import org.jetbrains.annotations.Nullable;
 

@@ -3,10 +3,10 @@ package io.github.bulixengine.core.l4_paint.gpu;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
-import io.github.bulixengine.core.l4_paint.walk.PreparedFrame;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
+import io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
-import io.github.bulixengine.core.l4_paint.walk.RenderFrame;
+import io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 
@@ -36,7 +36,7 @@ public final class PartialRepaintCheck {
 
     /**
      * 文書の変更の手順 {@code steps} を 1 つずつ行って 1 フレームずつ描き（BX-313I）、毎フレーム新しい描画器で全面に描いた画素と比べる（違えば落とす）。
-     * 最初のフレームの後で全面に描いたフレームの理由（{@link io.github.bulixengine.core.l4_paint.walk.SceneDamage.Rects#fullReason}）の列を返す。
+     * 最初のフレームの後で全面に描いたフレームの理由（{@link io.github.bulixengine.core.l4_paint.walk.damage.SceneDamage.Rects#fullReason}）の列を返す。
      */
     public static java.util.List<String> script(String html, int w, int h, float dpr, java.util.List<java.util.function.Consumer<StandaloneHost>> steps,
                                                 Maker maker) {

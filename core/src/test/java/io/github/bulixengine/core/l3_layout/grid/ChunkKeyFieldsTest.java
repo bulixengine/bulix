@@ -1,17 +1,17 @@
 package io.github.bulixengine.core.l3_layout.grid;
 
 import io.github.bulixengine.core.ClassRefs;
-import io.github.bulixengine.core.l2_document.box.BoxChunk;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxChunk;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l3_layout.PackedFlags;
 import io.github.bulixengine.core.l3_layout.flex.FlexRun;
 import io.github.bulixengine.core.l3_layout.flex.FlexSegment;
 import io.github.bulixengine.core.l3_layout.flex.RunInput;
-import io.github.bulixengine.core.l3_layout.fragment.ChunkInput;
+import io.github.bulixengine.core.l3_layout.fragment.part.ChunkInput;
 import io.github.bulixengine.core.l3_layout.fragment.FlowChunk;
 import io.github.bulixengine.core.l3_layout.fragment.FlowEntry;
-import io.github.bulixengine.core.l3_layout.fragment.FlowSpan;
+import io.github.bulixengine.core.l3_layout.fragment.part.FlowSpan;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
 import io.github.bulixengine.core.l3_layout.fragment.SpikeView;

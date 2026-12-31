@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l4_paint.software;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.bulixengine.core.l4_paint.software.raster.PaintCostProbe;
-import io.github.bulixengine.core.l4_paint.software.raster.PaintTally.Unit;
+import io.github.bulixengine.core.l4_paint.software.raster.op.PaintTally.Unit;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

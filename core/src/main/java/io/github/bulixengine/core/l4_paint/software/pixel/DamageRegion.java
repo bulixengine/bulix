@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.software.pixel;
 
-import io.github.bulixengine.core.l4_paint.model.ScissorSet;
+import io.github.bulixengine.core.l4_paint.model.shape.ScissorSet;
 
 import java.util.Arrays;
 

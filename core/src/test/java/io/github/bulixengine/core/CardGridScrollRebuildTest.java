@@ -3,11 +3,11 @@ package io.github.bulixengine.core;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l1_base.diag.PipelineStage;
 import io.github.bulixengine.core.l1_base.diag.StageProfiler;
 import io.github.bulixengine.core.l1_base.kernel.Clock;
-import io.github.bulixengine.core.l4_paint.walk.PreparedFrame;
+import io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;

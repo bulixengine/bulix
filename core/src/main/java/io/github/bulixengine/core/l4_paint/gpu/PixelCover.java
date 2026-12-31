@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l4_paint.gpu;
 
 import io.github.bulixengine.core.l1_base.kernel.gpu.GpuRecords;
-import io.github.bulixengine.core.l4_paint.model.Tiling;
+import io.github.bulixengine.core.l4_paint.model.gradient.Tiling;
 import io.github.bulixengine.core.l4_paint.port.GpuClip;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 
 /**
  * 画像 1 枚が欠けずに塗る画素の矩形（BX-405F）: 形の縁・切り抜き・画像の端のどれにも掛からず、矩形のシェーダー（{@code ShaderSources.RECT_FRAGMENT} の

@@ -1,6 +1,9 @@
 package io.github.bulixengine.core.l1_base.raster.canvas;
 
-import io.github.bulixengine.core.l1_base.raster.*;
+import io.github.bulixengine.core.l1_base.raster.CompositeOp;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Stroker;
+
 
 /** {@link CanvasRenderingContext2D} の {@code save} / {@code restore} で戻す状態。本体から分けた（BX-242）。 */
 final class CanvasState implements Cloneable {

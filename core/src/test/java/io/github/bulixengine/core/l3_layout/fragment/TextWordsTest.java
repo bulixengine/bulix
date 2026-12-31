@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 折り返す文字の節の、行の幅に依らない測定の使い回し（{@link TextWords}。BX-355）: 幅を変えるたび・文字とスタイルを変えるたびに、行の割り方と位置が
+ * 折り返す文字の節の、行の幅に依らない測定の使い回し（{@code TextWords}。BX-355）: 幅を変えるたび・文字とスタイルを変えるたびに、行の割り方と位置が
  * 一から組んだものと同じ。2 度目に組む節だけが覚え、覚えた後の幅の変更は語の幅を引き直さない。
  */
 class TextWordsTest {

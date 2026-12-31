@@ -1,6 +1,10 @@
 package io.github.bulixengine.core.l4_paint.model;
 
 import io.github.bulixengine.core.l1_base.text.model.BitmapFontFace;
+import io.github.bulixengine.core.l4_paint.model.shape.CircleBorderSpec;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipRect;
+import io.github.bulixengine.core.l4_paint.model.shape.Corners;
+import io.github.bulixengine.core.l4_paint.model.shape.RoundedBorderSpec;
 
 /**
  * 生成器が描画命令の語へ書くメタの入力（箱ごとに作り、層の命令が共有する。{@code MetaWords} が語に詰める）。描画側はオブジェクトとして読まない

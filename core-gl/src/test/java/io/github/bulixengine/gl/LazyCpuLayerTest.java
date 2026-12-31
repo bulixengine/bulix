@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
 import io.github.bulixengine.core.l4_paint.resource.PaintResources;
 
-import io.github.bulixengine.core.l5_host.view.SoftwareRendering;
+import io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;

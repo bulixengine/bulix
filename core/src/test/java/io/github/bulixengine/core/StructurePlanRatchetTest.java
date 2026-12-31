@@ -222,7 +222,7 @@ class StructurePlanRatchetTest {
                 continue;
             }
             boolean cssScope = rel.startsWith("core/l2_document/css/") || rel.equals("core/l3_layout/BoxTreeBuilder.java")
-                    || rel.equals("core/l3_layout/GridLayoutEngine.java") || rel.equals("core/l4_paint/item/BoxDecorations.java");
+                    || rel.equals("core/l3_layout/GridLayoutEngine.java") || rel.equals("core/l4_paint/item/border/BoxDecorations.java");
             if (!cssScope) continue;
             Matcher matcher = SPLIT_METHOD.matcher(content);
             while (matcher.find()) helpers.add(rel + "#" + matcher.group(1));

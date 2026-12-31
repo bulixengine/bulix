@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.css.motion;
 
-import io.github.bulixengine.core.l2_document.css.value.TransformList;
-import io.github.bulixengine.core.l2_document.css.value.Transforms;
+import io.github.bulixengine.core.l2_document.css.value.effect.TransformList;
+import io.github.bulixengine.core.l2_document.css.value.effect.Transforms;
 
 /**
  * 補間の端になる変形の算出値（BX-329 ⑤）: {@code translate}・{@code rotate}・{@code scale}・{@code transform} の 4 つのプロパティの関数の列。

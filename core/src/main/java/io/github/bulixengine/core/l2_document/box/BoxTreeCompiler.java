@@ -1,6 +1,24 @@
 package io.github.bulixengine.core.l2_document.box;
 
+import io.github.bulixengine.core.l2_document.box.generated.Counters;
+import io.github.bulixengine.core.l2_document.box.generated.MarkerBoxes;
+import io.github.bulixengine.core.l2_document.box.generated.PseudoBoxes;
+import io.github.bulixengine.core.l2_document.box.input.PaintReferences;
+import io.github.bulixengine.core.l2_document.box.input.StackingMotion;
+import io.github.bulixengine.core.l2_document.box.input.StyleSource;
+import io.github.bulixengine.core.l2_document.box.input.WritingRoots;
+import io.github.bulixengine.core.l2_document.box.node.BoxChildren;
+import io.github.bulixengine.core.l2_document.box.node.BoxChunk;
+import io.github.bulixengine.core.l2_document.box.node.BoxExtras;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.DomValues;
+import io.github.bulixengine.core.l2_document.box.node.FirstLetterBoxes;
+import io.github.bulixengine.core.l2_document.box.node.LayerImages;
+import io.github.bulixengine.core.l2_document.box.node.ReplacedInput;
+import io.github.bulixengine.core.l2_document.box.node.TableBoxes;
+import io.github.bulixengine.core.l2_document.box.node.TextContent;
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
+import io.github.bulixengine.core.l2_document.box.value.MarkerRules;
 import io.github.bulixengine.core.l2_document.box.value.PopoverLink;
 import io.github.bulixengine.core.l2_document.box.value.RememberedScroll;
 import io.github.bulixengine.core.l2_document.box.value.ViewImages;
@@ -68,13 +86,6 @@ public final class BoxTreeCompiler {
      * 変わった子は O(1) の使い回し（{@code prev.context == flow}）から外れ、箱を作り直す。
      */
     static final int ITEM = 0x400;
-    /**
-     * 文脈の符号に足す、祖先（箱を置く流れを含む）のどれかの流れが縦書きの印（BX-326 ③）。流れの外の箱の包含ブロックは親の流れの外（遠い
-     * 祖先）にあり得るので、横書きの絶対位置の箱も、縦書きの祖先があれば書字方向の根の候補にする（{@link #writingRoot}）。横書きだけの
-     * 文書では立たない。
-     */
-    static final int VERTICAL_ABOVE = 0x800;
-
     private StyleSource styles;
     /** 前回のコンパイルで使った解き方（{@link #restyleWith} で替わったら、次のコンパイルで差し替えが効く要素を解き直す）。 */
     private StyleSource compiledWith;
@@ -105,7 +116,7 @@ public final class BoxTreeCompiler {
     private final Set<HtmlNode> returned = Collections.newSetFromMap(new IdentityHashMap<>());
     /** 文書順の番号と引用符の深さ（カウンタを使う文書の全体を組むときと、組み終えた木の上で数え直すときに積み上げる。BX-412）。 */
     private final Counters counters = new Counters();
-    private io.github.bulixengine.core.l2_document.css.sheet.CounterStyles counterStyles = io.github.bulixengine.core.l2_document.css.sheet.CounterStyles.builtins();
+    private io.github.bulixengine.core.l2_document.css.sheet.definition.CounterStyles counterStyles = io.github.bulixengine.core.l2_document.css.sheet.definition.CounterStyles.builtins();
     /** 非局所の依存（{@code :has()}・{@code capitalize}・カウンタ）の規則の事実と、台帳の節から届く節（BX-262 ⑩）。 */
     private final NonLocalReach nonLocal = new NonLocalReach();
     private final java.util.function.Consumer<HtmlNode> markStyle = n -> markSelf(n, SELF_STYLE), markText = n -> markSelf(n, SELF_TEXT);
@@ -259,7 +270,7 @@ public final class BoxTreeCompiler {
             nonLocal.begin();
         }
         counters.begin(nonLocal.counters(), full);
-        if (sheet != null) counterStyles = io.github.bulixengine.core.l2_document.css.sheet.CounterStyles.of(sheet.counterStyles);
+        if (sheet != null) counterStyles = io.github.bulixengine.core.l2_document.css.sheet.definition.CounterStyles.of(sheet.counterStyles);
         if (full && prevRoot != null) { // 前回の箱を渡して全ての節を解き直す（値の変わらない箱は前回の参照のまま）
             wholePass = true;
             deep = 1;
@@ -461,25 +472,25 @@ public final class BoxTreeCompiler {
             boolean deepen = element && (unmeasured(n, style, kind) || restyleBelow.contains(n) || (usable && containerChanged(style, prev.style)));
             if (element) {
                 styles.scope().push(n, style);
-                containers |= style.containerType() != io.github.bulixengine.core.l2_document.css.model.ContainerType.NORMAL;
+                containers |= style.containerType() != io.github.bulixengine.core.l2_document.css.state.ContainerType.NORMAL;
                 nonLocal.sees(style);
             }
             if (deepen) deep++;
             try {
                 // display: contents の要素はカウンタを当てず範囲も閉じない（子は親の子の並びの兄弟として数える。Blink・Gecko と同じ。BX-345 ⑧）
                 boolean counted = counters.counting() && kind != BoxKind.CONTENTS;
-                if (counted && element) counters.apply(n, style, MarkerBoxes.listItem(style));
+                if (counted && element) counters.apply(n, style, MarkerRules.listItem(style));
                 int mark = counted ? counters.mark((style.facts.containment & ComputedStyle.CONTAIN_STYLE) != 0) : 0;
                 // 疑似要素: 持ち主を解き直したとき（と番号を積み上げるとき）だけ作り直し、それ以外は前回の箱のまま
                 boolean pseudos = element && PseudoBoxes.capable(n);
                 // 寸法が変わった容器の疑似要素も解き直す（疑似要素にとっては持ち主が容器。BX-179）
                 // 子を置く流れの書字方向・項目の印・縦書きの祖先が変わった（親の表示型など、継承値に現れない変化）なら子と疑似要素を解き直す
-                int childContext = childContext(writingRoot(n, style, kind, flow), kind, flow), inside = childContext & 0x0F;
+                int childContext = childContext(WritingRoots.writingRoot(n, style, kind, flow), kind, flow), inside = childContext & 0x0F;
                 boolean contextMoved = usable && childContext != childContext(prev.orthogonal, prev.kind, prev.context);
                 boolean redoPseudo = resolve || counters.counting() || !usable || deepen || deep > 0 || contextMoved || (selfKinds & SELF_BOX) != 0;
                 // 子が flex・grid の項目か（疑似要素も項目。BX-312C）
                 int item = itemOf(kind, flow);
-                if (pseudos && MarkerBoxes.listItem(style)) marker = redoPseudo ? marker(n, style, usable ? prev.marker() : null, inside) : prev.marker();
+                if (pseudos && MarkerRules.listItem(style)) marker = redoPseudo ? marker(n, style, usable ? prev.marker() : null, inside) : prev.marker();
                 if (pseudos) before = redoPseudo ? pseudo(BoxNode.Pseudo.BEFORE, n, style, usable ? prev : null, childContext & ~ITEM, item != 0) : prev.pseudoChild(BoxNode.Pseudo.BEFORE);
                 if (contextMoved) kidsRestyle = true;
                 if (deep > 0) kidsRestyle = true;
@@ -492,7 +503,7 @@ public final class BoxTreeCompiler {
                 // 項目の部分木の中の項目も、間に一覧（counter-reset）が無ければ同じ番号の続き（BX-345 ㉑）。そこへ触れても子の並びは変わらないことがある
                 if (!counters.counted() && kind != BoxKind.CONTENTS) {
                     boolean nested = children.hasNestedOrdinals();
-                    if (nested && (children.hasOrdinalMarkers() || MarkerBoxes.ownsNumbers(style)) || children.hasOrdinalMarkers()
+                    if (nested && (children.hasOrdinalMarkers() || MarkerRules.ownsNumbers(style)) || children.hasOrdinalMarkers()
                             && (!usable || children != prev.children || resolve || parentOfTouched.contains(n))) {
                         int[] rebuilt = {0};
                         children = MarkerBoxes.renumber(n, style, children, styles, counterStyles, rebuilt);
@@ -542,9 +553,9 @@ public final class BoxTreeCompiler {
         LayerImages layerImages = kind == BoxKind.NONE || kind == BoxKind.TEXT ? null
                 : domSame ? prev.extras.images() : LayerImages.of(style, firstLine, firstLetter, images, resolveReference, prev != null ? prev.extras.images() : null);
         // 書字方向の根（BX-307）: 座標の写し方が置かれた流れと違う箱は自分の書字方向で組む（スタイルは物理のまま。レイアウトが論理の軸で読む）
-        int orth = kind == BoxKind.NONE ? 0 : writingRoot(n, style, kind, flow);
-        BoxExtras extras = BoxExtras.of(replaced, marker, MarkerBoxes.NO_ORDINAL, TableBoxes.spanOf(n, kind, BoxNode.Pseudo.NONE), popover,
-                firstLine, firstLetter, backdrop, topLayer, anchorScroll, layerImages, clipRef, lineBasis(orth, styles), null, prev != null ? prev.extras : null);
+        int orth = kind == BoxKind.NONE ? 0 : WritingRoots.writingRoot(n, style, kind, flow);
+        BoxExtras extras = BoxExtras.of(replaced, marker, MarkerRules.NO_ORDINAL, TableBoxes.spanOf(n, kind, BoxNode.Pseudo.NONE), popover,
+                firstLine, firstLetter, backdrop, topLayer, anchorScroll, layerImages, clipRef, WritingRoots.lineBasis(orth, styles), null, prev != null ? prev.extras : null);
         // 走っている補間の重ねの文脈（BX-306。集合が変わった節は台帳の MOTION で届く）
         boolean motionStacking = kind != BoxKind.NONE && n.nodeType == NodeType.ELEMENT
                 && stackingMotion.has(n, io.github.bulixengine.core.l2_document.css.motion.MotionTable.ELEMENT);
@@ -559,63 +570,18 @@ public final class BoxTreeCompiler {
     }
 
     /** {@code <svg>} の木が文書から受け取る値を答える口（ほかの要素は null）。 */
-    private java.util.function.Supplier<io.github.bulixengine.core.l2_document.css.style.SvgContext> svgContext(HtmlNode n, Style style) {
+    private java.util.function.Supplier<io.github.bulixengine.core.l2_document.css.resolve.SvgContext> svgContext(HtmlNode n, Style style) {
         return n.is(ElementRole.SVG) ? () -> styles.svgContext(n, style) : null;
     }
 
     /**
-     * 書字方向 {@code context} の流れ（文脈の符号の下位 4 ビット）に置かれた要素の書字方向の根の符号（{@link BoxNode#orthogonal}。根でなければ 0）。
-     * 根は書字方向が流れと違うブロックコンテナ・flex・grid・表の箱（CSS Writing Modes 4 §3.1。置換要素は根にならない）。
-     * 座標の写し方が同じ {@code vertical-rl} と {@code sideways-rl} も分ける（字の向きが違う。BX-399E。以前は根にせず、親の向きで字を組んだ）。絶対・固定位置の箱は包含ブロックが親の流れの外（書字方向の違う祖先）にあり得るので、縦書きが関わる
-     * なら（自分が縦書きか、縦書きの流れの祖先がある {@link #VERTICAL_ABOVE}）流れと同じ写し方でも根の候補にする（組むときの書字方向と
-     * 比べて受け持つかを決めるのは {@code FormattingKind#adapts}）。BX-326 ③: 以前は自分が縦書きの箱だけで、縦書きの包含ブロックの中に
-     * 横書きの親を挟んで置いた横書きの絶対位置の箱は根にならず、縦書きの軸で組まれていた（作り直しでも誤り）。
-     */
-    private static int writingRoot(HtmlNode n, Style style, BoxKind kind, int context) {
-        if (n.nodeType != NodeType.ELEMENT || n.isPseudoNode() || !rootCandidate(kind)) return 0;
-        if (n.definition().atomic()) return 0; // 置換要素・部品は根にならない
-        return writingRoot(style, kind, context);
-    }
-
-    /** {@link #writingRoot(HtmlNode, Style, BoxKind, int)} の、中身を持つ箱の規則（疑似要素も同じ。BX-399E。以前は疑似要素に {@code writing-mode} が効かなかった）。 */
-    static int writingRoot(Style style, BoxKind kind, int context) {
-        if (!rootCandidate(kind)) return 0;
-        int own = WritingModes.flowOf(style.inherited.writingMode), flow = context & 0x0F;
-        if (own != flow) return BoxNode.WRITING_ROOT | own;
-        var pos = style.box.position;
-        boolean positioned = pos == io.github.bulixengine.core.l2_document.css.model.Position.ABSOLUTE
-                || pos == io.github.bulixengine.core.l2_document.css.model.Position.FIXED;
-        return positioned && (own != WritingModes.HORIZONTAL || (context & VERTICAL_ABOVE) != 0) ? BoxNode.WRITING_ROOT | own : 0;
-    }
-
-    /**
-     * 書字方向の根 {@code orth} の行の軸（縦書きなら縦）の、初期包含ブロックの寸法（{@link BoxExtras#lineBasis}。根でなければ 0）。
-     */
-    static float lineBasis(int orth, StyleSource styles) {
-        return orth == 0 ? 0 : WritingModes.isVertical(orth & 0x0F) ? styles.viewportH() : styles.viewportW();
-    }
-
-    /**
-     * 根の符号 {@code orth}・種類 {@code kind}・文脈 {@code context} の箱が子へ渡す文脈の符号: 子を置く流れの書字方向（{@link #childFlow}）・
-     * 項目の印（{@link #itemOf}）・縦書きの祖先の印（{@link #VERTICAL_ABOVE}。自分の文脈が持つか、子を置く流れが縦書き）。
+     * 根の符号 {@code orth}・種類 {@code kind}・文脈 {@code context} の箱が子へ渡す文脈の符号: 子を置く流れの書字方向（{@link WritingRoots#childFlow}）・
+     * 項目の印（{@link #itemOf}）・縦書きの祖先の印（{@link WritingRoots#VERTICAL_ABOVE}。自分の文脈が持つか、子を置く流れが縦書き）。
      */
     private static int childContext(int orth, BoxKind kind, int context) {
-        int flow = childFlow(orth, context);
-        boolean vertical = (context & VERTICAL_ABOVE) != 0 || WritingModes.isVertical(flow);
-        return flow | itemOf(kind, context) | (vertical ? VERTICAL_ABOVE : 0);
-    }
-
-    /** 書字方向の根になれる箱の種類（ブロックコンテナ・flex・grid・表）。 */
-    private static boolean rootCandidate(BoxKind k) {
-        return switch (k) {
-            case BLOCK, INLINE_BLOCK, FLEX, INLINE_FLEX, GRID, INLINE_GRID, TABLE, INLINE_TABLE -> true;
-            default -> false;
-        };
-    }
-
-    /** 根の符号 {@code orth}・文脈 {@code context} の箱の子を置く流れの書字方向（根は自分の書字方向、他は置かれた流れのまま）。 */
-    static int childFlow(int orth, int context) {
-        return orth != 0 ? orth & 0x0F : context & 0x0F;
+        int flow = WritingRoots.childFlow(orth, context);
+        boolean vertical = (context & WritingRoots.VERTICAL_ABOVE) != 0 || WritingModes.isVertical(flow);
+        return flow | itemOf(kind, context) | (vertical ? WritingRoots.VERTICAL_ABOVE : 0);
     }
 
     /** 要素 {@code n} の Top Layer の表示順の番号（文書の対話状態が振る。文書に無い・入っていなければ 0）。 */
@@ -669,7 +635,7 @@ public final class BoxTreeCompiler {
 
     /** 寸法を持てない箱になった容器（原子でないインライン・{@code display: contents}）の、前に測った寸法を忘れる。忘れたら子孫を解き直す（BX-370）。 */
     private boolean unmeasured(HtmlNode n, Style style, BoxKind kind) {
-        return (kind == BoxKind.INLINE || kind == BoxKind.CONTENTS) && style.containerType() != io.github.bulixengine.core.l2_document.css.model.ContainerType.NORMAL
+        return (kind == BoxKind.INLINE || kind == BoxKind.CONTENTS) && style.containerType() != io.github.bulixengine.core.l2_document.css.state.ContainerType.NORMAL
                 && styles.setContainerSize(n, Float.NaN, Float.NaN);
     }
 

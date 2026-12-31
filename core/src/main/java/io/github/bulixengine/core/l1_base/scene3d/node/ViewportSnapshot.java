@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l1_base.scene3d.value.CameraSpec;
 import io.github.bulixengine.core.l1_base.scene3d.value.ViewLook;
 
 /**
- * 窓 1 つの、ある時点の不変の写し（{@link ViewportState#snapshot}）: 映す世界の写しと、窓のカメラと仕上げの値。同じ世界を映す窓どうしは、同じ
+ * 窓 1 つの、ある時点の不変の写し（{@code ViewportState#snapshot}）: 映す世界の写しと、窓のカメラと仕上げの値。同じ世界を映す窓どうしは、同じ
  * {@link Scene3DSnapshot} の実体を分け合う。
  *
  * @param id     窓の番号（文書の要素の節の番号。描画器は描画先をこの番号で、形を {@link Scene3DSnapshot#worldId} で引く）

@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l3_layout.space;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.css.model.BorderStyle;
 import io.github.bulixengine.core.l2_document.css.model.PropertyKeywords;
 import io.github.bulixengine.core.l2_document.css.style.Style;
-import io.github.bulixengine.core.l2_document.css.value.CssLength;
-import io.github.bulixengine.core.l2_document.css.value.LineWidth;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssLength;
+import io.github.bulixengine.core.l2_document.css.value.shape.LineWidth;
 
 /**
  * 段組の列の数・幅・間隔（CSS Multicol 1 §3: {@code column-count} と {@code column-width} の組み合わせ。{@code column-gap: normal} は 1em）と、段組の

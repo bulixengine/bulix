@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l3_layout.position;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.box.value.RememberedScroll;
-import io.github.bulixengine.core.l2_document.css.value.LengthResolver;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthResolver;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.PositionArea.Region;
 import io.github.bulixengine.core.l2_document.css.model.PropertyKeywords.PositionTryOrder;
@@ -10,9 +10,9 @@ import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
 
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
-import io.github.bulixengine.core.l3_layout.fragment.PendingOof;
+import io.github.bulixengine.core.l3_layout.fragment.part.PendingOof;
 import io.github.bulixengine.core.l3_layout.fragment.PlacedFragment;
-import io.github.bulixengine.core.l3_layout.fragment.WritingModeConverter;
+import io.github.bulixengine.core.l3_layout.flow.WritingModeConverter;
 import io.github.bulixengine.core.l3_layout.space.AnchorScrollInput;
 import io.github.bulixengine.core.l3_layout.space.BoxGeometry;
 import io.github.bulixengine.core.l3_layout.space.BoxSizing;

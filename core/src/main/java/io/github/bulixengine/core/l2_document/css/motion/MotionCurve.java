@@ -3,8 +3,8 @@ package io.github.bulixengine.core.l2_document.css.motion;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l2_document.css.model.EasingFunction;
 
-import io.github.bulixengine.core.l2_document.css.value.ColorParser;
-import io.github.bulixengine.core.l2_document.css.value.TransitionTiming;
+import io.github.bulixengine.core.l2_document.css.value.color.ColorParser;
+import io.github.bulixengine.core.l2_document.css.value.effect.TransitionTiming;
 import java.util.List;
 
 /**

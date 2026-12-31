@@ -1,7 +1,11 @@
 package io.github.bulixengine.core.l1_base.raster.canvas;
 
-import io.github.bulixengine.core.l1_base.raster.*;
-
+import io.github.bulixengine.core.l1_base.raster.CompositeOp;
+import io.github.bulixengine.core.l1_base.raster.Pixmap;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Path2D;
+import io.github.bulixengine.core.l1_base.raster.path.Rasterizer;
+import io.github.bulixengine.core.l1_base.raster.path.Stroker;
 import java.util.ArrayList;
 import java.util.List;
 

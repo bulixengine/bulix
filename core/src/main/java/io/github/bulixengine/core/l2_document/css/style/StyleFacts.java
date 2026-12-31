@@ -7,12 +7,12 @@ import io.github.bulixengine.core.l1_base.text.model.FontStyle;
 import io.github.bulixengine.core.l1_base.text.model.LineBreak;
 import io.github.bulixengine.core.l1_base.text.model.WhiteSpace;
 import io.github.bulixengine.core.l1_base.text.model.WordBreak;
-import io.github.bulixengine.core.l2_document.css.value.ClipPath;
-import io.github.bulixengine.core.l2_document.css.value.CssLength;
-import io.github.bulixengine.core.l2_document.css.value.FilterList;
-import io.github.bulixengine.core.l2_document.css.value.ImageLayers;
-import io.github.bulixengine.core.l2_document.css.value.TransformList;
-import io.github.bulixengine.core.l2_document.css.value.WillChange;
+import io.github.bulixengine.core.l2_document.css.value.shape.ClipPath;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssLength;
+import io.github.bulixengine.core.l2_document.css.value.effect.FilterList;
+import io.github.bulixengine.core.l2_document.css.value.image.ImageLayers;
+import io.github.bulixengine.core.l2_document.css.value.effect.TransformList;
+import io.github.bulixengine.core.l2_document.css.value.effect.WillChange;
 import java.util.Locale;
 
 /**

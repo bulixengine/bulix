@@ -3,14 +3,14 @@ package io.github.bulixengine.core.l4_paint.item;
 import io.github.bulixengine.core.l3_layout.FormattingEngines;
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
 import io.github.bulixengine.core.l5_host.document.Document;
-import io.github.bulixengine.core.l2_document.box.StyleSource;
+import io.github.bulixengine.core.l2_document.box.input.StyleSource;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l3_layout.FragmentPipeline;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
-import io.github.bulixengine.core.l5_host.view.ScrollState;
+import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
 import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
 import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
 import io.github.bulixengine.core.l4_paint.scene.SceneEmitter;
@@ -50,7 +50,7 @@ class LayerOpsTest {
     }
 
     private static List<TestItem> items(Built b) {
-        return io.github.bulixengine.core.l5_host.host.surface.TestItems.of(b.scene, PropertyTrees.of(new ScrollState().offsets(), W, H), b.doc.sheet.keyframes);
+        return io.github.bulixengine.core.l5_host.surface.TestItems.of(b.scene, PropertyTrees.of(new ScrollState().offsets(), W, H), b.doc.sheet.keyframes);
     }
 
     private static SceneLayer layer(Built b, String id) {

@@ -1,6 +1,6 @@
 package io.github.bulixengine.web;
 
-import io.github.bulixengine.core.l5_host.host.surface.ViewInternals;
+import io.github.bulixengine.core.l5_host.surface.ViewInternals;
 import io.github.bulixengine.extension.EncodedImage;
 import io.github.bulixengine.extension.HostImage;
 import io.github.bulixengine.extension.ImageSource;

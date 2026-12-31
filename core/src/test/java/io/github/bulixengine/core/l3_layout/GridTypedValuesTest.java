@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l2_document.css.value.GridAreas;
-import io.github.bulixengine.core.l2_document.css.value.GridLines;
-import io.github.bulixengine.core.l2_document.css.value.GridTrackList;
+import io.github.bulixengine.core.l2_document.css.value.grid.GridAreas;
+import io.github.bulixengine.core.l2_document.css.value.grid.GridLines;
+import io.github.bulixengine.core.l2_document.css.value.grid.GridTrackList;
 import io.github.bulixengine.core.l3_layout.fragment.SpikeView;
 import org.junit.jupiter.api.Test;
 

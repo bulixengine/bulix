@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l3_layout;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.core.l2_document.box.BoxChildren;
+import io.github.bulixengine.core.l2_document.box.node.BoxChildren;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l3_layout.fragment.SpikeView;

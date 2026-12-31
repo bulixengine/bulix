@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.software.pixel;
 
-import io.github.bulixengine.core.l4_paint.model.FilterOp;
+import io.github.bulixengine.core.l4_paint.model.effect.FilterOp;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;

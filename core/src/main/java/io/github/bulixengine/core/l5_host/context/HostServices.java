@@ -39,17 +39,17 @@ public record HostServices(
         io.github.bulixengine.core.l2_document.dom.parser.ParseLimits parseLimits,
         io.github.bulixengine.core.l1_base.text.model.FontResolver glyphFontResolver,
         io.github.bulixengine.core.l2_document.dom.node.HostVocabulary vocabulary,
-        io.github.bulixengine.core.l1_base.raster.ImageDecoder imageDecoder,
+        io.github.bulixengine.core.l1_base.raster.image.ImageDecoder imageDecoder,
         io.github.bulixengine.core.l1_base.text.font.WebFonts webFonts,
         java.util.function.Consumer<String> fontFaceRules,
         io.github.bulixengine.core.l3_layout.LayoutWorkers workers,
         io.github.bulixengine.core.l1_base.net.ClasspathResources classpath)
-        implements io.github.bulixengine.core.l4_paint.item.PaintServices.Source,
+        implements io.github.bulixengine.core.l4_paint.item.image.PaintServices.Source,
                 io.github.bulixengine.core.l1_base.text.font.FontFaceRules.Source,
                 io.github.bulixengine.core.l2_document.dom.parser.HtmlParser.Source,
                 io.github.bulixengine.core.l2_document.css.style.GlyphUnits.Source,
                 io.github.bulixengine.core.l2_document.dom.node.ElementRegistry.Source,
-                io.github.bulixengine.core.l1_base.raster.ImageDecoder.Source {
+                io.github.bulixengine.core.l1_base.raster.image.ImageDecoder.Source {
 
     /**
      * 内部の文脈（global・試験が作る文脈）の既定の語彙: 3D の窓 {@code <viewport-3d>} と板だけ（BX-363C。公開のビューは空から始め、公式の 3D 拡張
@@ -147,7 +147,7 @@ public record HostServices(
         return withVocabulary(vocabulary.withTagMacro(tag, macro));
     }
 
-    public HostServices withImageDecoder(io.github.bulixengine.core.l1_base.raster.ImageDecoder v) {
+    public HostServices withImageDecoder(io.github.bulixengine.core.l1_base.raster.image.ImageDecoder v) {
         return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, vocabulary, v, webFonts, fontFaceRules, workers, classpath);
     }
 

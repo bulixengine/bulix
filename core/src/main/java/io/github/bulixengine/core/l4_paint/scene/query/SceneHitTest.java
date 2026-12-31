@@ -2,14 +2,14 @@ package io.github.bulixengine.core.l4_paint.scene.query;
 
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 
-import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DSnapshots;
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
-import io.github.bulixengine.core.l4_paint.scene.layer.OofBases;
+import io.github.bulixengine.core.l1_base.scene3d.Scene3DSnapshots;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.display.OofBases;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChildren;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
-import io.github.bulixengine.core.l4_paint.scene.layer.StackingKind;
-import io.github.bulixengine.core.l4_paint.scene.layer.ViewportContent;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.StackingKind;
+import io.github.bulixengine.core.l4_paint.scene.display.ViewportContent;
 import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
 import io.github.bulixengine.core.l4_paint.scene.motion.ScrollTree;
 import java.util.List;

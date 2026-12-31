@@ -4,8 +4,8 @@ import io.github.bulixengine.core.l2_document.box.value.RememberedScroll;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l3_layout.model.ScrollPositions;
 
-import io.github.bulixengine.core.l4_paint.scene.layer.AnchorScroll;
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.AnchorScroll;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 import java.util.ArrayList;

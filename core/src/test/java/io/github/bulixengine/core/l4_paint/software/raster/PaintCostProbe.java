@@ -1,8 +1,9 @@
 package io.github.bulixengine.core.l4_paint.software.raster;
 
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l4_paint.software.raster.op.PaintTally;
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l4_paint.software.raster.PaintTally.Unit;
+import io.github.bulixengine.core.l4_paint.software.raster.op.PaintTally.Unit;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -37,7 +38,7 @@ public final class PaintCostProbe {
         if (doc.root instanceof io.github.bulixengine.core.l2_document.dom.node.HtmlDocument hd) hd.setInteractionState(state);
         SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f);
         PaintTally tally = new PaintTally().attach(b);
-        b.render(io.github.bulixengine.core.l5_host.view.FrameRender.document(doc, W, H, Map.of(), new io.github.bulixengine.core.l5_host.view.ScrollState(),
+        b.render(io.github.bulixengine.core.l5_host.view.frame.FrameRender.document(doc, W, H, Map.of(), new io.github.bulixengine.core.l5_host.view.scroll.ScrollState(),
                 io.github.bulixengine.core.l1_base.text.font.SystemFonts.system(), state).renderFrameAt(10_000L));
         Map<Unit, Cost> m = new EnumMap<>(Unit.class);
         for (Unit u : Unit.values()) m.put(u, new Cost(tally.ops(u), tally.pixels(u)));

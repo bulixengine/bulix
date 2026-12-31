@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l5_host.input;
 
-import io.github.bulixengine.core.l5_host.input.edit.ClipboardContents;
-import io.github.bulixengine.core.l5_host.input.edit.DomSelectionNav;
-import io.github.bulixengine.core.l5_host.input.edit.InputFocus;
-import io.github.bulixengine.core.l5_host.input.edit.Keys;
-import io.github.bulixengine.core.l5_host.input.edit.TargetEditor;
+import io.github.bulixengine.core.l5_host.input.edit.focus.ClipboardContents;
+import io.github.bulixengine.core.l5_host.input.edit.text.DomSelectionNav;
+import io.github.bulixengine.core.l5_host.input.edit.focus.InputFocus;
+import io.github.bulixengine.core.l5_host.input.edit.text.Keys;
+import io.github.bulixengine.core.l5_host.input.edit.history.TargetEditor;
 import io.github.bulixengine.core.l5_host.input.edit.TextEditController;
 import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.core.l2_document.dom.event.CoreClipboardEvent;

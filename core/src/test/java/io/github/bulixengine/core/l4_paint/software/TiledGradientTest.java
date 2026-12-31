@@ -3,11 +3,10 @@ package io.github.bulixengine.core.l4_paint.software;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l5_host.view.SoftwareRendering;
+import io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering;
 import io.github.bulixengine.core.l4_paint.ShaderGradientEmulator;
 import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.l4_paint.model.ShaderGradient;
-import io.github.bulixengine.core.l4_paint.model.Tiling;
+import io.github.bulixengine.core.l4_paint.model.gradient.Tiling;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;

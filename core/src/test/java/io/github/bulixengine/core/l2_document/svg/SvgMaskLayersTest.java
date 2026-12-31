@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.svg;
 
-import io.github.bulixengine.core.l2_document.css.value.ClipPath;
+import io.github.bulixengine.core.l2_document.css.value.shape.ClipPath;
 import io.github.bulixengine.core.l2_document.css.sheet.CssParser;
-import io.github.bulixengine.core.l2_document.css.value.LayerBoxes;
+import io.github.bulixengine.core.l2_document.css.value.image.LayerBoxes;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.value.NodeType;
@@ -37,7 +37,7 @@ class SvgMaskLayersTest {
         HtmlNode svg = byId(HtmlParser.parse(html), "t");
         assertNotNull(svg, "id='t' の svg が無い");
         StyleSheet sheet = css == null ? null : CssParser.parse(css, 800);
-        return SvgSnapshot.copyOf(svg, sheet, () -> io.github.bulixengine.core.l2_document.css.style.SvgContext.image(200, 200, 16, null), images, null);
+        return SvgSnapshot.copyOf(svg, sheet, () -> io.github.bulixengine.core.l2_document.css.resolve.SvgContext.image(200, 200, 16, null), images, null);
     }
 
     private static HtmlNode byId(HtmlNode n, String id) {
@@ -173,7 +173,7 @@ class SvgMaskLayersTest {
         String css = "rect{mask-image:url(a.svg),url(a.svg)}";
         SvgSnapshot waiting = snapshot(html, css, url -> null);
         assertTrue(waiting.referencesImages());
-        SvgSnapshot arrived = SvgSnapshot.copyOf(byId(HtmlParser.parse(html), "t"), CssParser.parse(css, 800), () -> io.github.bulixengine.core.l2_document.css.style.SvgContext.image(200, 200, 16, null), IMAGES, waiting);
+        SvgSnapshot arrived = SvgSnapshot.copyOf(byId(HtmlParser.parse(html), "t"), CssParser.parse(css, 800), () -> io.github.bulixengine.core.l2_document.css.resolve.SvgContext.image(200, 200, 16, null), IMAGES, waiting);
         assertNotSame(waiting, arrived);
         assertNotEquals(waiting.signature(), arrived.signature());
         clear(waiting.render(200, 200, 0xFF000000, null, null), 25, 25);
@@ -202,7 +202,7 @@ class SvgMaskLayersTest {
      */
     @Test
     void gradientLayersAreTiledLikeImages() {
-        GradientPainter paint = io.github.bulixengine.core.l4_paint.model.Gradients::tile;
+        GradientPainter paint = io.github.bulixengine.core.l4_paint.model.gradient.Gradients::tile;
         String half = "linear-gradient(to right, black 50%, transparent 50%)";
         Pixmap whole = snapshot(rect("width='100' height='100'"), "rect{mask-image:" + half + "}", IMAGES).render(200, 200, 0xFF000000, null, paint);
         painted(whole, 25, 50);

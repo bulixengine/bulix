@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l5_host.input.drag;
 
-import io.github.bulixengine.core.l5_host.input.edit.InputDevice;
+import io.github.bulixengine.core.l5_host.input.edit.focus.InputDevice;
 import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.core.l2_document.dom.value.CoreBlob;
 import io.github.bulixengine.core.l2_document.dom.event.DragDataStore;

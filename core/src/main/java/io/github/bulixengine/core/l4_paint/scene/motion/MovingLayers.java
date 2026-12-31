@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l4_paint.scene.motion;
 
 import io.github.bulixengine.core.l2_document.css.motion.MotionCurve;
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
-import io.github.bulixengine.core.l4_paint.scene.layer.MotionFrame;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.MotionFrame;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
-import io.github.bulixengine.core.l4_paint.scene.layer.SceneNodeSearch;
+import io.github.bulixengine.core.l4_paint.scene.display.SceneNodeSearch;
 import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.Map;

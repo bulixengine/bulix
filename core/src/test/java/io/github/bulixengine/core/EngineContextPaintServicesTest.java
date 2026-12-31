@@ -3,7 +3,7 @@ package io.github.bulixengine.core;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l5_host.context.EngineContext;
-import io.github.bulixengine.core.l4_paint.item.PaintServices;
+import io.github.bulixengine.core.l4_paint.item.image.PaintServices;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import java.nio.file.Files;
 import java.nio.file.Path;

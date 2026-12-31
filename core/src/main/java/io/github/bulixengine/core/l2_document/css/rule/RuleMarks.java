@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.css.rule;
 
 import io.github.bulixengine.core.l2_document.css.syntax.Substitutions;
-import io.github.bulixengine.core.l2_document.css.value.UnitText;
-import io.github.bulixengine.core.l2_document.css.value.ViewportUnits;
+import io.github.bulixengine.core.l2_document.css.value.calc.UnitText;
+import io.github.bulixengine.core.l2_document.css.value.calc.ViewportUnits;
 
 /** 値が名前で指す規則（{@code @keyframes}・{@code @position-try}）の中の値が、名指した要素の何に依るかの印（字句だけで決まる純粋関数）。 */
 public final class RuleMarks {

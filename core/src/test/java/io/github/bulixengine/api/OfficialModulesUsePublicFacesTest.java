@@ -50,19 +50,19 @@ class OfficialModulesUsePublicFacesTest {
     void guardCatchesImportsQualifiedNamesStaticImportsAndInternalPackages() throws IOException {
         RatchetSupport.withTempSources(Map.of(
                 "a/A.java", "package io.github.bulixengine.gl;\nimport io.github.bulixengine.core.l4_paint.RenderBackend;\nclass A {}",
-                "b/B.java", "package io.github.bulixengine.vulkan;\nclass B { Object o = new io.github.bulixengine.core.l5_host.host.surface.StandaloneHost(\"\", 1, 1); }",
-                "c/C.java", "package io.github.bulixengine.desktop;\nimport static io.github.bulixengine.core.l5_host.input.edit.Keys.*;\nclass C {}",
+                "b/B.java", "package io.github.bulixengine.vulkan;\nclass B { Object o = new io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost(\"\", 1, 1); }",
+                "c/C.java", "package io.github.bulixengine.desktop;\nimport static io.github.bulixengine.core.l5_host.input.edit.text.Keys.*;\nclass C {}",
                 "d/D.java", "package io.github.bulixengine.core.l4_paint.gl;\nclass D {}",
                 "e/E.java", "package io.github.bulixengine.lwjgl;\n/** {@link io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend} */\n"
-                        + "class E { String s = \"io.github.bulixengine.core.l5_host.input.edit.Keys\"; io.github.bulixengine.platform.gpu.GpuSurface ok; }",
+                        + "class E { String s = \"io.github.bulixengine.core.l5_host.input.edit.text.Keys\"; io.github.bulixengine.platform.gpu.GpuSurface ok; }",
                 "f/module-info.java", "module m { requires io.github.bulixengine.core; requires static transitive io.github.bulixengine.core;\n"
-                        + "uses io.github.bulixengine.core.l1_base.raster.ImageDecoder; }",
+                        + "uses io.github.bulixengine.core.l1_base.raster.image.ImageDecoder; }",
                 "g/G.java", "package io.github.bulixengine.gl;\nclass G { io.github.bulixengine.internal.EnginePlatform p; }"),
                 dir -> {
                     List<String> found = internalReferences(dir, "x");
                     assertEquals(6, found.size(), found.toString());
                     assertTrue(found.stream().filter(f -> f.contains("module-info.java")).count() == 1
-                            && found.stream().anyMatch(f -> f.contains("module-info.java") && f.contains("raster.ImageDecoder")),
+                            && found.stream().anyMatch(f -> f.contains("module-info.java") && f.contains("raster.image.ImageDecoder")),
                             "記述子の requires（モジュールの名前）は数えず、uses の内部の型は数える: " + found);
                     assertTrue(found.stream().noneMatch(f -> f.contains("E.java")), "注釈・文字列・公開の面は数えない: " + found);
                     assertTrue(found.stream().anyMatch(f -> f.contains("D.java") && f.contains("package")), "内部のパッケージに置いた型も数える: " + found);

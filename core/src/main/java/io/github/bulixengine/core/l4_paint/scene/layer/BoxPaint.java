@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.l4_paint.scene.layer;
 
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.box.value.Display;
-import io.github.bulixengine.core.l2_document.box.DomValues;
-import io.github.bulixengine.core.l2_document.box.ReplacedInput;
+import io.github.bulixengine.core.l2_document.box.node.DomValues;
+import io.github.bulixengine.core.l2_document.box.node.ReplacedInput;
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.dom.element.ElementDefinition;
 import io.github.bulixengine.core.l3_layout.space.UsedEdges;
-import io.github.bulixengine.core.l4_paint.model.ClipShape;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipShape;
 import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
 
 /**
@@ -53,7 +53,7 @@ public final class BoxPaint {
 
     /**
      * 組んだ層 {@code l} の入力を作り直す。層の外で決まる値（キャンバスの大きさ・背景を譲る先・文字で切る背景の子孫の文字）に依って、層を組むときには
-     * 命令を作れない 2 つの絵だけが使う（{@link CanvasBackground}・{@code background-clip: text} のマスク）。
+     * 命令を作れない 2 つの絵だけが使う（{@code CanvasBackground}・{@code background-clip: text} のマスク）。
      */
     public static BoxPaint of(SceneLayer l) {
         LayerSource s = l.source();

@@ -7,7 +7,7 @@ import io.github.bulixengine.core.l2_document.css.style.DeclaredMotion;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.style.VisualStyle;
 import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
-import io.github.bulixengine.core.l2_document.css.value.TransitionTiming;
+import io.github.bulixengine.core.l2_document.css.value.effect.TransitionTiming;
 import java.util.List;
 
 /**

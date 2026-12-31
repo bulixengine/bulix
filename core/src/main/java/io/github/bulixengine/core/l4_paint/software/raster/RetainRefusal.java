@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.software.raster;
 
-import io.github.bulixengine.core.l4_paint.walk.SceneDamage;
+import io.github.bulixengine.core.l4_paint.walk.damage.SceneDamage;
 import io.github.bulixengine.core.l4_paint.port.LayerStore;
 import io.github.bulixengine.core.l4_paint.scene.motion.Layerization;
 

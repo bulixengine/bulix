@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.l4_paint.resource;
 
-import io.github.bulixengine.core.l1_base.media.ImageAnswer;
-import io.github.bulixengine.core.l1_base.media.ImageResult;
+import io.github.bulixengine.core.l1_base.media.image.ImageAnswer;
+import io.github.bulixengine.core.l1_base.media.image.ImageResult;
 import io.github.bulixengine.core.l1_base.net.ResourceUrls;
 import io.github.bulixengine.core.l1_base.net.SafeHttpClient;
-import io.github.bulixengine.core.l1_base.raster.ExifOrientation;
-import io.github.bulixengine.core.l1_base.raster.GifAnimation;
-import io.github.bulixengine.core.l1_base.raster.ImageDecoder;
-import io.github.bulixengine.core.l1_base.raster.ImageHeader;
+import io.github.bulixengine.core.l1_base.raster.image.ExifOrientation;
+import io.github.bulixengine.core.l1_base.raster.image.GifAnimation;
+import io.github.bulixengine.core.l1_base.raster.image.ImageDecoder;
+import io.github.bulixengine.core.l1_base.raster.image.ImageHeader;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;

@@ -2,6 +2,7 @@ package io.github.bulixengine.core.l5_host.view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

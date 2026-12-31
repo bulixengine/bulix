@@ -6,6 +6,8 @@ import io.github.bulixengine.core.l4_paint.scene.query.SceneHit;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneHitTest;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneLocation;
+import io.github.bulixengine.core.l5_host.view.node.BoxLayoutQuery;
+import io.github.bulixengine.core.l5_host.view.node.SceneViewport;
 
 /**
  * 窓 {@code <viewport-3d>} の描く範囲（内容の箱）の正規化した座標（左下が (-1, -1)、右上が (1, 1)）と、文書の座標（左上が原点の CSS px）の対応。

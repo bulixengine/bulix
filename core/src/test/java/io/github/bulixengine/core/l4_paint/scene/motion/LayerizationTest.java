@@ -6,12 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
-import io.github.bulixengine.core.l4_paint.scene.layer.MotionFrame;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.MotionFrame;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
-import io.github.bulixengine.core.l4_paint.scene.layer.SceneNodeSearch;
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l4_paint.scene.display.SceneNodeSearch;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l1_base.kernel.Clock;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;

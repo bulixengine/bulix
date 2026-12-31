@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
-import io.github.bulixengine.core.l3_layout.inline.InlineBreakingTest;
+import io.github.bulixengine.core.l3_layout.inline.item.InlineBreakingTest;
 import io.github.bulixengine.core.l3_layout.inline.InlineTextTest;
-import io.github.bulixengine.core.l5_host.view.TestBoxes;
+import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
 import io.github.bulixengine.core.l5_host.view.TestItem;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
 import org.junit.jupiter.api.Test;

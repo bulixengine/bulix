@@ -1,23 +1,23 @@
 package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
-import io.github.bulixengine.core.l4_paint.item.BoxDecorations;
-import io.github.bulixengine.core.l4_paint.model.CircleBorderSpec;
-import io.github.bulixengine.core.l4_paint.model.ClipChainPart;
-import io.github.bulixengine.core.l4_paint.model.ClipRect;
-import io.github.bulixengine.core.l4_paint.model.Corners;
+import io.github.bulixengine.core.l4_paint.item.border.BoxDecorations;
+import io.github.bulixengine.core.l4_paint.model.shape.CircleBorderSpec;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipChainPart;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipRect;
+import io.github.bulixengine.core.l4_paint.model.shape.Corners;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.model.ImageFitMode;
+import io.github.bulixengine.core.l4_paint.model.content.ImageFitMode;
 import io.github.bulixengine.core.l4_paint.model.PaintKeys;
-import io.github.bulixengine.core.l4_paint.model.LayerSpec;
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
-import io.github.bulixengine.core.l4_paint.model.RoundedBorderSpec;
-import io.github.bulixengine.core.l4_paint.model.ShaderGradient;
-import io.github.bulixengine.core.l4_paint.model.ShadowShape;
-import io.github.bulixengine.core.l4_paint.model.ItemFigure;
+import io.github.bulixengine.core.l4_paint.model.shape.RoundedBorderSpec;
+import io.github.bulixengine.core.l4_paint.model.gradient.ShaderGradient;
+import io.github.bulixengine.core.l4_paint.model.shape.ShadowShape;
+import io.github.bulixengine.core.l4_paint.model.shape.ItemFigure;
 import io.github.bulixengine.core.l4_paint.model.TextProps;
 
-import io.github.bulixengine.core.l4_paint.model.ItemContent;
+import io.github.bulixengine.core.l4_paint.model.content.ItemContent;
 
 /**
  * テスト・ベンチの道具の描く項目の値（BX-209C。計画書 §3.4）: 走査が渡す語の読み口（{@code OpItem}）の欄を写した不変の値で、テストが項目を
@@ -37,8 +37,8 @@ public record TestItem(
         // 付帯情報
         String parentId, long parentKey, float shadowBlur, ShadowShape shadowShape, ShaderGradient shaderGradient,
         String fontFamily, LayerSpec layer, float skew, boolean relativeOrigin,
-        TextProps textProps, ItemFigure figure, io.github.bulixengine.core.l4_paint.model.ObjectPosition objectPosition,
-        io.github.bulixengine.core.l4_paint.model.Tiling imageTiling, boolean pixelated
+        TextProps textProps, ItemFigure figure, io.github.bulixengine.core.l4_paint.model.content.ObjectPosition objectPosition,
+        io.github.bulixengine.core.l4_paint.model.gradient.Tiling imageTiling, boolean pixelated
 ) implements PaintItem {
 
     /** 鍵が 0（未割り当て）なら ID から、親の鍵が 0 なら親の ID から作る。 */
@@ -107,8 +107,8 @@ public record TestItem(
     }
 
     /** 画像の敷き詰めの格子に基準のずれを足したもの。 */
-    static io.github.bulixengine.core.l4_paint.model.Tiling shiftedTiling(PaintItem p) {
-        io.github.bulixengine.core.l4_paint.model.Tiling t = p.imageTiling();
+    static io.github.bulixengine.core.l4_paint.model.gradient.Tiling shiftedTiling(PaintItem p) {
+        io.github.bulixengine.core.l4_paint.model.gradient.Tiling t = p.imageTiling();
         return t == null ? null : t.shift(p.shapeShiftX(), p.shapeShiftY());
     }
 
@@ -187,8 +187,8 @@ public record TestItem(
         private LayerSpec layer;
         private TextProps textProps;
         private ItemFigure figure;
-        private io.github.bulixengine.core.l4_paint.model.ObjectPosition objectPosition;
-        private io.github.bulixengine.core.l4_paint.model.Tiling imageTiling;
+        private io.github.bulixengine.core.l4_paint.model.content.ObjectPosition objectPosition;
+        private io.github.bulixengine.core.l4_paint.model.gradient.Tiling imageTiling;
         private boolean pixelated;
 
         private Builder(String id, ElementType type) {
@@ -249,9 +249,9 @@ public record TestItem(
         public Builder figure(ItemFigure v) { meta(); figure = v; return this; }
 
         /** 中身の置き場所（{@code object-position}。中央なら null）。 */
-        public Builder objectPosition(io.github.bulixengine.core.l4_paint.model.ObjectPosition v) { meta(); objectPosition = v; return this; }
+        public Builder objectPosition(io.github.bulixengine.core.l4_paint.model.content.ObjectPosition v) { meta(); objectPosition = v; return this; }
         /** 画像を敷き詰める格子（BX-323B ②）。 */
-        public Builder imageTiling(io.github.bulixengine.core.l4_paint.model.Tiling v) { meta(); imageTiling = v; return this; }
+        public Builder imageTiling(io.github.bulixengine.core.l4_paint.model.gradient.Tiling v) { meta(); imageTiling = v; return this; }
 
         /** 画素を混ぜずに描く（{@code image-rendering}。BX-397）。 */
         public Builder pixelated(boolean v) { meta(); pixelated = v; return this; }

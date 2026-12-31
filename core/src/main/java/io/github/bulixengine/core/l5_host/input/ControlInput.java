@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l5_host.input;
 
-import io.github.bulixengine.core.l5_host.input.edit.FieldInput;
-import io.github.bulixengine.core.l5_host.input.edit.InputFocus;
-import io.github.bulixengine.core.l5_host.input.edit.UiFocus;
-import io.github.bulixengine.core.l5_host.view.BoxLayoutQuery;
+import io.github.bulixengine.core.l5_host.input.edit.field.FieldInput;
+import io.github.bulixengine.core.l5_host.input.edit.focus.InputFocus;
+import io.github.bulixengine.core.l5_host.input.edit.focus.UiFocus;
+import io.github.bulixengine.core.l5_host.view.node.BoxLayoutQuery;
 import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l5_host.view.InputSessionState;
+import io.github.bulixengine.core.l5_host.view.pointer.InputSessionState;
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.style.WritingModes;

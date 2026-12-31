@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import java.util.Random;
 import org.junit.jupiter.api.Assumptions;

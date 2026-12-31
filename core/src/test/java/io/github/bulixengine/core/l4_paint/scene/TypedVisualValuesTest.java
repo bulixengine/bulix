@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.scene;
 
-import static io.github.bulixengine.core.l5_host.view.TestBoxes.find;
+import static io.github.bulixengine.core.l5_host.view.scroll.TestBoxes.find;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -9,16 +9,16 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
-import io.github.bulixengine.core.l5_host.view.TestBoxes;
-import io.github.bulixengine.core.l2_document.css.value.ClipPath;
-import io.github.bulixengine.core.l2_document.css.value.FilterList;
-import io.github.bulixengine.core.l2_document.css.value.ImageLayers;
-import io.github.bulixengine.core.l2_document.css.value.TransformList;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
+import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
+import io.github.bulixengine.core.l2_document.css.value.shape.ClipPath;
+import io.github.bulixengine.core.l2_document.css.value.effect.FilterList;
+import io.github.bulixengine.core.l2_document.css.value.image.ImageLayers;
+import io.github.bulixengine.core.l2_document.css.value.effect.TransformList;
 import io.github.bulixengine.core.l2_document.css.style.VisualStyle;
-import io.github.bulixengine.core.l4_paint.model.ClipShape;
-import io.github.bulixengine.core.l4_paint.model.FilterOp;
-import io.github.bulixengine.core.l2_document.css.value.Transforms;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipShape;
+import io.github.bulixengine.core.l4_paint.model.effect.FilterOp;
+import io.github.bulixengine.core.l2_document.css.value.effect.Transforms;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Test;

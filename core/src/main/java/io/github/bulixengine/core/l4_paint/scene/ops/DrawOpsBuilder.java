@@ -4,14 +4,14 @@ import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l4_paint.model.PaintKeys;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.model.ImageFitMode;
-import io.github.bulixengine.core.l4_paint.model.LayerSpec;
+import io.github.bulixengine.core.l4_paint.model.content.ImageFitMode;
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
 import io.github.bulixengine.core.l4_paint.model.RenderMeta;
-import io.github.bulixengine.core.l4_paint.model.ShaderGradient;
-import io.github.bulixengine.core.l4_paint.model.ShadowShape;
+import io.github.bulixengine.core.l4_paint.model.gradient.ShaderGradient;
+import io.github.bulixengine.core.l4_paint.model.shape.ShadowShape;
 
 import java.util.Arrays;
-import io.github.bulixengine.core.l4_paint.model.ItemContent;
+import io.github.bulixengine.core.l4_paint.model.content.ItemContent;
 
 /**
  * {@link DrawOps} を詰める組み立て器（BX-203。生成器は {@code OpList} を通して書く）。使い回し、{@link #clear} で空にする。{@link #freeze} が不変の列を作る。
@@ -379,9 +379,9 @@ public final class DrawOpsBuilder {
         private boolean relativeOrigin;
         private String fontFamily;
         private io.github.bulixengine.core.l4_paint.model.TextProps text;
-        private io.github.bulixengine.core.l4_paint.model.ItemFigure figure;
-        private io.github.bulixengine.core.l4_paint.model.Tiling imageTiling;
-        private io.github.bulixengine.core.l4_paint.model.ObjectPosition objectPosition;
+        private io.github.bulixengine.core.l4_paint.model.shape.ItemFigure figure;
+        private io.github.bulixengine.core.l4_paint.model.gradient.Tiling imageTiling;
+        private io.github.bulixengine.core.l4_paint.model.content.ObjectPosition objectPosition;
         private boolean pixelated;
 
         /** 全ての欄を既定値にする。 */
@@ -417,11 +417,11 @@ public final class DrawOpsBuilder {
         /** 文字の型付きの指定（太さ・斜体・字間・飾り・影・縁取り。既定値なら null にする）。 */
         public Hints text(io.github.bulixengine.core.l4_paint.model.TextProps v) { text = v == null || v.isDefault() ? null : v; return this; }
         /** 項目の箱に相対の部品の図形（無ければ null。BX-323C ②）。 */
-        public Hints figure(io.github.bulixengine.core.l4_paint.model.ItemFigure v) { figure = v; return this; }
+        public Hints figure(io.github.bulixengine.core.l4_paint.model.shape.ItemFigure v) { figure = v; return this; }
         /** 画像を格子に並べた 1 枚として描く（無ければ null。BX-323B）。 */
-        public Hints imageTiling(io.github.bulixengine.core.l4_paint.model.Tiling v) { imageTiling = v; return this; }
+        public Hints imageTiling(io.github.bulixengine.core.l4_paint.model.gradient.Tiling v) { imageTiling = v; return this; }
         /** 画像・キャンバス・動画の中身の置き場所（初期値なら null。BX-323B ②）。 */
-        public Hints objectPosition(io.github.bulixengine.core.l4_paint.model.ObjectPosition v) { objectPosition = v; return this; }
+        public Hints objectPosition(io.github.bulixengine.core.l4_paint.model.content.ObjectPosition v) { objectPosition = v; return this; }
         /** 画像の画素を混ぜずに、最も近い画素で描く（{@code image-rendering}。BX-397）。 */
         public Hints pixelated(boolean v) { pixelated = v; return this; }
 
@@ -442,9 +442,9 @@ public final class DrawOpsBuilder {
         boolean relativeOrigin() { return relativeOrigin; }
         String fontFamily() { return fontFamily; }
         io.github.bulixengine.core.l4_paint.model.TextProps text() { return text; }
-        io.github.bulixengine.core.l4_paint.model.ItemFigure figure() { return figure; }
-        io.github.bulixengine.core.l4_paint.model.Tiling imageTiling() { return imageTiling; }
-        io.github.bulixengine.core.l4_paint.model.ObjectPosition objectPosition() { return objectPosition; }
+        io.github.bulixengine.core.l4_paint.model.shape.ItemFigure figure() { return figure; }
+        io.github.bulixengine.core.l4_paint.model.gradient.Tiling imageTiling() { return imageTiling; }
+        io.github.bulixengine.core.l4_paint.model.content.ObjectPosition objectPosition() { return objectPosition; }
         boolean pixelated() { return pixelated; }
 
         /** {@code o}（null なら空）の欄を写す。 */

@@ -5,8 +5,8 @@ import io.github.bulixengine.core.l1_base.kernel.style.PackedCssValue;
 import io.github.bulixengine.core.l2_document.css.property.PropertyIds;
 import io.github.bulixengine.core.l2_document.css.syntax.CssPropertyIndex;
 import io.github.bulixengine.core.l2_document.css.syntax.CssWideKeyword;
-import io.github.bulixengine.core.l2_document.css.value.FontValues;
-import io.github.bulixengine.core.l2_document.css.value.UnitText;
+import io.github.bulixengine.core.l2_document.css.value.text.FontValues;
+import io.github.bulixengine.core.l2_document.css.value.calc.UnitText;
 
 /**
  * 継承し直しの手がかり（BX-243。計画書 §1.10 決定 AH・§2.3 の L2）: 要素を最後に全部解いたときの、要素が宣言した継承する値（算出値）と、

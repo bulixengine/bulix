@@ -8,9 +8,9 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import io.github.bulixengine.core.l1_base.kernel.Clock;
 import io.github.bulixengine.core.l1_base.media.demux.Demuxers;
-import io.github.bulixengine.core.l1_base.media.demux.HttpByteSource;
-import io.github.bulixengine.core.l1_base.media.demux.MediaReader;
-import io.github.bulixengine.core.l1_base.media.demux.MediaTrack;
+import io.github.bulixengine.core.l1_base.media.demux.stream.HttpByteSource;
+import io.github.bulixengine.core.l1_base.media.demux.stream.MediaReader;
+import io.github.bulixengine.core.l1_base.media.demux.packet.MediaTrack;
 import io.github.bulixengine.host.HttpFetcher.StreamHead;
 import java.io.ByteArrayInputStream;
 import java.nio.ByteBuffer;
@@ -101,7 +101,7 @@ public abstract class OsVideoSourceContract {
             }
             actual = (DemuxFeed) new OsVideoSource(nativeCall(), noHttp, b, () -> Long.MAX_VALUE, (name, max) -> {
                 assertEquals("mymod:media/" + file, name);
-                return new io.github.bulixengine.core.l1_base.media.demux.StreamByteSource(() -> jar.open(file), max);
+                return new io.github.bulixengine.core.l1_base.media.demux.stream.StreamByteSource(() -> jar.open(file), max);
             }).open("mymod:media/" + file);
             expected.awaitIdle(); // 断片の MP4 の長さは、復号のスレッドが終わりまで読むと分かる
             actual.awaitIdle();

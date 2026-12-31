@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l4_paint.walk;
 
-import io.github.bulixengine.core.l4_paint.item.AnimatedValues;
+import io.github.bulixengine.core.l4_paint.item.motion.AnimatedValues;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
 import io.github.bulixengine.core.l2_document.css.motion.MotionCurve;
 import io.github.bulixengine.core.l4_paint.scene.ops.OpItem;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 
 /**
  * 走査の節の錨（BX-206B。計画書 §3.4）: 変形・不透明度・グループを子孫へ渡す箱の錨・スクロールの中身の節・つまみの節・文字の影の層の錨。

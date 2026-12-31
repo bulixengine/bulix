@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.l4_paint.resource;
 
-
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 

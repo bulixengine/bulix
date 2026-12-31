@@ -17,7 +17,7 @@ import java.util.Arrays;
 import java.util.function.IntFunction;
 
 /**
- * 1 つの 3D の世界（GPU にも文書にも依らない）。Java の API と glTF はどれもここへ書く。どこにどう映すかは窓 {@link ViewportState} が持ち、
+ * 1 つの 3D の世界（GPU にも文書にも依らない）。Java の API と glTF はどれもここへ書く。どこにどう映すかは窓 {@code ViewportState} が持ち、
  * 1 つの世界を何枚の窓で映しても、変形・骨・形・板は 1 回だけ解いて写す。
  *
  * <p>見た目に効く変更は全て {@link #touch} を通り、直近の写しを捨てて、写しの後の最初の 1 回だけを {@link #onChange} の口へ知らせる
@@ -288,7 +288,7 @@ public final class Scene3DWorld {
     }
 
     /** カメラのノード {@code node} の、今の姿勢で写すカメラ（変形は解いてあること）。 */
-    CameraSpec cameraAt(int node) {
+    public CameraSpec cameraAt(int node) {
         CameraSpec c = new CameraSpec();
         NodePart.Camera p = (NodePart.Camera) arena.part(node);
         int m = node * Scene3DArena.MAT_STRIDE;

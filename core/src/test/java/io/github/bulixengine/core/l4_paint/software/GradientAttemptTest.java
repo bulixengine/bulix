@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l4_paint.software;
 
 import io.github.bulixengine.core.l4_paint.software.raster.OverPainter;
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
 import io.github.bulixengine.core.l4_paint.emit.Clip;
 import io.github.bulixengine.core.l4_paint.emit.ClipPart;
 import io.github.bulixengine.core.l4_paint.emit.GpuAttempt;
@@ -10,8 +10,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l4_paint.port.GpuClip;
 import io.github.bulixengine.core.l4_paint.port.GpuSink;
-import io.github.bulixengine.core.l4_paint.model.ShaderGradient;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l4_paint.model.gradient.ShaderGradient;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -75,7 +75,7 @@ class GradientAttemptTest {
                     + "background:radial-gradient(circle,#fff,#000)\"></div></body></html>"};
 
     private static int[] cpu(String html, GpuSink sink) {
-        io.github.bulixengine.core.l4_paint.walk.RenderFrame items = TestItems.sceneFrame(html, 80, 60);
+        io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame items = TestItems.sceneFrame(html, 80, 60);
         try (OverPainter b = new OverPainter(80, 60, 1f)) {
             if (sink == null) b.render(items.at(0)); else b.paintOver(items.at(0), sink);
             return b.pixmap().pixels().clone();
@@ -86,7 +86,7 @@ class GradientAttemptTest {
     void acceptedGradientIsNotPaintedByTheCpu() {
         for (String html : HTMLS) {
             GradSink s = new GradSink(true);
-            io.github.bulixengine.core.l4_paint.walk.RenderFrame items = TestItems.sceneFrame(html, 80, 60);
+            io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame items = TestItems.sceneFrame(html, 80, 60);
             try (OverPainter b = new OverPainter(80, 60, 1f)) {
                 b.paintOver(items.at(0), s);
                 assertNull(b.dirtyBounds(), html);

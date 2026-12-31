@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l2_document.css.syntax;
 
 import io.github.bulixengine.core.l2_document.css.model.EasingFunction;
 import io.github.bulixengine.core.l2_document.css.property.DeclarationCheck;
-import io.github.bulixengine.core.l2_document.css.value.Easings;
+import io.github.bulixengine.core.l2_document.css.value.effect.Easings;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

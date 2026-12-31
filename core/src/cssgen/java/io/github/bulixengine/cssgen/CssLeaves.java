@@ -10,7 +10,7 @@ final class CssLeaves {
 
     static final String CSS = "io.github.bulixengine.core.l2_document.css.";
     /** 生成物が関わる葉（下から順）。 */
-    private static final List<String> ORDER = List.of("syntax", "value", "property", "rule", "style");
+    private static final List<String> ORDER = List.of("syntax", "value.calc", "value.color", "value.shape", "value.effect", "value.image", "value.grid", "value.text", "property", "rule", "style");
 
     /** 生成物 {@code cls} の葉。 */
     private static String leafOf(String cls) {

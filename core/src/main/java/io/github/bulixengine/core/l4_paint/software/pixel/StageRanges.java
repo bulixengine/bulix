@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l4_paint.software.pixel;
 
-import io.github.bulixengine.core.l4_paint.walk.SceneDamage;
-import io.github.bulixengine.core.l4_paint.model.ScissorSet;
+import io.github.bulixengine.core.l4_paint.walk.damage.SceneDamage;
+import io.github.bulixengine.core.l4_paint.model.shape.ScissorSet;
 import io.github.bulixengine.core.l4_paint.scene.motion.Layerization;
 
 import java.util.Arrays;

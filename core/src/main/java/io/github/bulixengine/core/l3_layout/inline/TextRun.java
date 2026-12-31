@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l3_layout.inline;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.value.CssLength;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssLength;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
-import io.github.bulixengine.core.l2_document.css.value.TextOrientation;
+import io.github.bulixengine.core.l2_document.css.value.text.TextOrientation;
 import io.github.bulixengine.core.l2_document.css.style.WritingModes;
 import io.github.bulixengine.core.l1_base.text.Graphemes;
 import io.github.bulixengine.core.l1_base.text.BidiText;
@@ -16,7 +16,8 @@ import io.github.bulixengine.core.l1_base.text.model.LineBreak;
 import io.github.bulixengine.core.l1_base.text.model.WordBreak;
 import io.github.bulixengine.core.l3_layout.fragment.Baselines;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
-import io.github.bulixengine.core.l3_layout.fragment.TextWords;
+import io.github.bulixengine.core.l3_layout.fragment.part.TextWords;
+import io.github.bulixengine.core.l3_layout.inline.item.FirstLine;
 import java.util.Arrays;
 
 /**
@@ -35,7 +36,7 @@ import java.util.Arrays;
  * <p>{@code first} はその区間の最初の単位で、前の節との境目の機会は受け手が {@link InlineFlow#breaksBetween} で決める。
  * 2 つ目以降の単位の前は、その節の {@code white-space} が折り返しを許せば機会。</p>
  */
-final class TextRun {
+public final class TextRun {
     /** {@code &shy;}（U+00AD。ハイフンの位置を示す、幅の無い字）。 */
     static final char SOFT_HYPHEN = (char) 0xAD;
     /** ハイフン（U+2010）。 */
@@ -86,14 +87,14 @@ final class TextRun {
      * 範囲は描く順の文字列（逆順・対の括弧を反転）で測る（描画が描く字の並びと同じ詰めの幅。BX-308 ①）。{@code words} は前に組んだときの測定
      * （{@code LayoutCache#words}。無いか使えなければ null）。
      */
-    record Metrics(BoxNode box, Style style, FontFace face, FontStyle fs, WhiteSpace ws, WordBreak wb, float spaceW,
+    public record Metrics(BoxNode box, Style style, FontFace face, FontStyle fs, WhiteSpace ws, WordBreak wb, float spaceW,
                   float ascent, float descent, float glyphBase, float glyphDescent, float wordSpacing, String measured,
                   TextOrientation upright, InlineBidi bidi, int para, TextWords words) {
         /**
          * 節 {@code box} を、スタイル {@code st}（{@code ::first-line} を掛けたものなど）で測る書式。{@code para} は節の段落での位置
          * （{@link InlineBidi#offset}。段が無ければ -1）。
          */
-        static Metrics of(BoxNode box, Style st, InlineBidi bidi, int para, LayoutSession s) {
+        public static Metrics of(BoxNode box, Style st, InlineBidi bidi, int para, LayoutSession s) {
             FontFace face = s.face(st);
             FontStyle fs = st.facts.fontStyle;
             float lh = Baselines.lineHeight(st, face);
@@ -169,7 +170,7 @@ final class TextRun {
 
         static float wordSpacing(Style st, LayoutSession s) {
             long v = st.inherited.wordSpacing;
-            if (!io.github.bulixengine.core.l2_document.css.value.CssLength.isDeclared(v) || io.github.bulixengine.core.l2_document.css.value.CssLength.isKeyword(v)) return 0;
+            if (!io.github.bulixengine.core.l2_document.css.value.calc.CssLength.isDeclared(v) || io.github.bulixengine.core.l2_document.css.value.calc.CssLength.isKeyword(v)) return 0;
             // % は自分の書体の大きさ（1em）が基準で、% のまま継承する（CSS Text 4 §8.1）
             return CssLength.resolve(v, st.inherited.exprs, st.facts.fontStyle.fontSizePx());
         }
@@ -178,7 +179,7 @@ final class TextRun {
          * {@code [start, end)} の幅。{@code letter-spacing} は字ごとに後ろへ足す（節の最後の字の後ろも。Chrome・Firefox と同じで、節の
          * 割り方〈{@code <br>} か保った改行か〉で幅が変わらない。BX-308 ②）。行を組む側と測る側が同じ幅を使う。
          */
-        float advance(int start, int end) {
+        public float advance(int start, int end) {
             if (bidi == null) return advance(start, end, false);
             float w = 0;
             for (int a = start; a < end; ) { // 段の続く範囲ごと（行を組む側が片を割る所と同じ。範囲の境目には詰めを掛けない）

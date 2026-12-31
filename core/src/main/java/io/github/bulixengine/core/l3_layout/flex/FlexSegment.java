@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l3_layout.flex;
 
-import io.github.bulixengine.core.l2_document.box.BoxChunk;
+import io.github.bulixengine.core.l2_document.box.node.BoxChunk;
 import io.github.bulixengine.core.l2_document.css.style.FlexGridStyle;
 import io.github.bulixengine.core.l2_document.css.model.CssKeywords.Alignment;
 import io.github.bulixengine.core.l2_document.css.model.OverflowPosition;
@@ -9,7 +9,7 @@ import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
 import io.github.bulixengine.core.l3_layout.fragment.FlowChunk;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
-import io.github.bulixengine.core.l3_layout.fragment.PendingOof;
+import io.github.bulixengine.core.l3_layout.fragment.part.PendingOof;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;

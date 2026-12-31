@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.software.raster;
 
-import io.github.bulixengine.core.l4_paint.walk.RenderFrame;
+import io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame;
 import io.github.bulixengine.core.l4_paint.port.PanelImage;
 import io.github.bulixengine.core.l4_paint.port.PanelPixels;
 import io.github.bulixengine.core.l4_paint.resource.PaintResources;

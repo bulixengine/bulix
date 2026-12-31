@@ -1,6 +1,11 @@
 package io.github.bulixengine.core.l4_paint.walk;
 
 import io.github.bulixengine.core.l4_paint.model.PaintOffsets;
+import io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame;
+import io.github.bulixengine.core.l4_paint.walk.damage.SceneDamage;
+import io.github.bulixengine.core.l4_paint.walk.frame.ExcludedNodes;
+import io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame;
+import io.github.bulixengine.core.l4_paint.walk.frame.SceneSource;
 
 
 /**

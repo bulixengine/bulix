@@ -18,13 +18,13 @@ import io.github.bulixengine.core.l2_document.css.syntax.CssSyntax.Token;
 import io.github.bulixengine.core.l2_document.css.syntax.CssWideKeyword;
 import io.github.bulixengine.core.l2_document.css.syntax.NumberScan;
 import io.github.bulixengine.core.l2_document.css.syntax.ParsedValue;
-import io.github.bulixengine.core.l2_document.css.value.CssMath;
-import io.github.bulixengine.core.l2_document.css.value.FontValues;
-import io.github.bulixengine.core.l2_document.css.value.LengthResolver;
-import io.github.bulixengine.core.l2_document.css.value.LengthUnits;
-import io.github.bulixengine.core.l2_document.css.value.LineWidth;
-import io.github.bulixengine.core.l2_document.css.value.UnitBasis;
-import io.github.bulixengine.core.l2_document.css.value.UnitText;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssMath;
+import io.github.bulixengine.core.l2_document.css.value.text.FontValues;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthResolver;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthUnits;
+import io.github.bulixengine.core.l2_document.css.value.shape.LineWidth;
+import io.github.bulixengine.core.l2_document.css.value.calc.UnitBasis;
+import io.github.bulixengine.core.l2_document.css.value.calc.UnitText;
 import java.util.List;
 import java.util.Map;
 
@@ -67,7 +67,7 @@ public final class ValueComputer {
                    int viewportW, int viewportH, float containerW, float containerH, float rootLineHeight,
                    boolean containerVertical, FontResolver glyphFonts, String language, boolean root) {
 
-        Context(Style parent, float parentFontSize, float rootFontSize, int viewportW, int viewportH, float containerW, float containerH,
+        public Context(Style parent, float parentFontSize, float rootFontSize, int viewportW, int viewportH, float containerW, float containerH,
                 float rootLineHeight, boolean containerVertical, FontResolver glyphFonts, String language) {
             this(parent, parentFontSize, rootFontSize, viewportW, viewportH, containerW, containerH, rootLineHeight, containerVertical, glyphFonts, language,
                     false);
@@ -284,7 +284,7 @@ public final class ValueComputer {
     }
 
     /** {@code in} の行の高さを、字の大きさ {@code fontSize} の要素が継いだときの px。 */
-    static float lineHeightPx(InheritedStyle in, float fontSize) {
+    public static float lineHeightPx(InheritedStyle in, float fontSize) {
         return lineHeightPx(StyleReader.lineHeightBits(in.lineHeightKind, in.lineHeightValue), fontSize);
     }
 
@@ -453,7 +453,7 @@ public final class ValueComputer {
     }
 
     /** {@code font-size} の中の単位の基準（親の字）。 */
-    static UnitBasis parentBasis(Context ctx, boolean vertical) {
+    public static UnitBasis parentBasis(Context ctx, boolean vertical) {
         float parent = ctx.parentFontSize();
         return basis(ctx, parent, parentLineHeightPx(ctx), GlyphUnits.of(null, ctx.parent(), parent, ctx.glyphFonts(), ctx.language()), vertical);
     }

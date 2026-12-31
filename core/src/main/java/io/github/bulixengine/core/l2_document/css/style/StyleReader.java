@@ -8,14 +8,14 @@ import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
 import io.github.bulixengine.core.l2_document.css.property.ValueGrammar;
 import io.github.bulixengine.core.l2_document.css.syntax.CssPropertyIndex;
 import io.github.bulixengine.core.l2_document.css.syntax.NumberScan;
-import io.github.bulixengine.core.l2_document.css.value.ColorParser;
-import io.github.bulixengine.core.l2_document.css.value.CssColor;
-import io.github.bulixengine.core.l2_document.css.value.CssExprs;
-import io.github.bulixengine.core.l2_document.css.value.CssLength;
-import io.github.bulixengine.core.l2_document.css.value.CssMath;
-import io.github.bulixengine.core.l2_document.css.value.FontValues;
-import io.github.bulixengine.core.l2_document.css.value.LengthResolver;
-import io.github.bulixengine.core.l2_document.css.value.LengthUnits;
+import io.github.bulixengine.core.l2_document.css.value.color.ColorParser;
+import io.github.bulixengine.core.l2_document.css.value.color.CssColor;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssExprs;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssLength;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssMath;
+import io.github.bulixengine.core.l2_document.css.value.text.FontValues;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthResolver;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthUnits;
 
 /**
  * 生成された型付き群の構築が、算出スタイルから 1 つの宣言を解く読み口。宣言が無い（または {@code cs} が null）ときは
@@ -24,11 +24,11 @@ import io.github.bulixengine.core.l2_document.css.value.LengthUnits;
  * <p>値は解析のときに型付きにした {@link SpecifiedValue} で、長さ・キーワード・色は詰めた形をそのまま読む（BX-240B。字句を解き直すのは、
  * 式を持つ長さなど詰めた形を持たない値だけ）。</p>
  */
-final class StyleReader {
+public final class StyleReader {
     private StyleReader() {}
 
     /** 型付き群の構築が宣言を読むための最小限の入力（{@link StyleTable} やマップからのアダプタ）。 */
-    interface Source {
+    public interface Source {
         SpecifiedValue value(int id);
         float fontSizePx();
         float rootFontSizePx();

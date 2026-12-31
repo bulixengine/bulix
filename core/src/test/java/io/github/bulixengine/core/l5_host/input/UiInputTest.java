@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l5_host.input;
 
-import io.github.bulixengine.core.l5_host.input.edit.Keys;
+import io.github.bulixengine.core.l5_host.input.edit.text.Keys;
 import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.core.l5_host.view.InvalidationLevel;
 import io.github.bulixengine.core.l5_host.view.ViewHost;

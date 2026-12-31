@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l3_layout.space;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
 import io.github.bulixengine.core.l2_document.css.model.Position;
 import io.github.bulixengine.core.l2_document.css.style.Style;
-import io.github.bulixengine.core.l2_document.css.value.CssLength;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssLength;
 
 /** 位置指定のインセット（{@code left}・{@code right}・{@code top}・{@code bottom}）を、組んでいる流れの論理の辺で px にする純粋関数。 */
 public final class Insets {

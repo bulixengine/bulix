@@ -15,7 +15,7 @@ class IdInitOrderTest {
             "io.github.bulixengine.core.l2_document.css.syntax.CssPropertyIndex",
             "io.github.bulixengine.core.l2_document.css.style.ComputedStyle",
             "io.github.bulixengine.core.l2_document.css.property.PropertyRegistry",
-            "io.github.bulixengine.core.l2_document.css.value.LengthResolver",
+            "io.github.bulixengine.core.l2_document.css.value.calc.LengthResolver",
             "io.github.bulixengine.core.l2_document.css.style.ValueComputer",
             "io.github.bulixengine.core.l2_document.css.style.StyleFacts",
             "io.github.bulixengine.core.l2_document.css.style.Shorthands",

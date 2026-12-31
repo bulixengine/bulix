@@ -3,8 +3,8 @@ package io.github.bulixengine.core.l5_host.accessibility;
 import static io.github.bulixengine.host.AccessibilityRole.*;
 
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.box.GeneratedText;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
+import io.github.bulixengine.core.l2_document.box.generated.GeneratedText;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.value.AsciiWhitespace;
 import io.github.bulixengine.core.l2_document.dom.node.EditableDom;

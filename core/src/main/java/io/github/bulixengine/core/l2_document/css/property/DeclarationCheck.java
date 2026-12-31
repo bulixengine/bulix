@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l2_document.css.model.CssKeywords;
 import io.github.bulixengine.core.l2_document.css.syntax.CssWideKeyword;
 import io.github.bulixengine.core.l2_document.css.syntax.ParsedValue;
 import io.github.bulixengine.core.l2_document.css.syntax.Substitutions;
-import io.github.bulixengine.core.l2_document.css.value.ColorParser;
+import io.github.bulixengine.core.l2_document.css.value.color.ColorParser;
 
 /**
  * 宣言 {@code 名前: 値} を受け取るかの判定（解析・{@code @supports}・CSSOM・{@code var()} の置き換えの後）。登録表と値の字句だけで決まる純粋関数。

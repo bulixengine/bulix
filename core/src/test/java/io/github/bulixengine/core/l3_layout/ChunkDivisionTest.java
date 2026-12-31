@@ -3,8 +3,8 @@ package io.github.bulixengine.core.l3_layout;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l2_document.box.BoxChildren;
-import io.github.bulixengine.core.l2_document.box.BoxDivision;
+import io.github.bulixengine.core.l2_document.box.node.BoxChildren;
+import io.github.bulixengine.core.l2_document.box.node.BoxDivision;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test;
 class ChunkDivisionTest {
     private static final int W = 397, H = 600;
 
-    private static LayoutFragment lay(io.github.bulixengine.core.l2_document.box.BoxNode boxes) {
+    private static LayoutFragment lay(io.github.bulixengine.core.l2_document.box.node.BoxNode boxes) {
         return new FragmentLayout(FormattingEngines.session(FontResolver.FALLBACK)).layout(boxes, W, H);
     }
 

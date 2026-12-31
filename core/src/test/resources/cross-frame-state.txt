@@ -22,8 +22,8 @@ core/l2_document/css/sheet/InvalidationSets#byClass,byId,byAttribute,byState,chi
 core/l2_document/css/sheet/InvalidationSets | NONE | subjectChain targets interner | 作る途中だけ使う（規則の主語を指す複合セレクタか・特徴 1 つの的を揃える表。作り終えたら表は捨てる） | -
 core/l2_document/css/sheet/InvalidationScope | NONE | self subject descendants siblingSpan siblings subtreeSpan subtreeSiblings subtreeTargets ancestors precedingSpan wholeTree | 不変の値（無効化セットが規則から作る範囲。BX-312B） | -
 core/l2_document/css/sheet/InvalidationTarget | NONE | ids classes attributes tags classHashes blooms prunable | 不変の値（範囲の的の特徴。BX-312B） | -
-core/l2_document/css/sheet/DeclarationMemo#entries | RESOURCE | 解析した宣言の値と展開 | 宣言の文字列（style 属性の値。§2.3 の L1） | TypedDeclarationsTest#styleAttributesWithTheSameDeclarationShareParsedValuesWithinADocument
-core/l2_document/css/sheet/DeclarationMemo | NONE | - | 欄は全部上の行 | -
+core/l2_document/css/sheet/declaration/DeclarationMemo#entries | RESOURCE | 解析した宣言の値と展開 | 宣言の文字列（style 属性の値。§2.3 の L1） | TypedDeclarationsTest#styleAttributesWithTheSameDeclarationShareParsedValuesWithinADocument
+core/l2_document/css/sheet/declaration/DeclarationMemo | NONE | - | 欄は全部上の行 | -
 host/Invalidation | NONE | - | 欄を持たない公開の口（外の入力の変化を変更台帳へ渡す。BX-362B） | -
 core/l2_document/css/sheet/RuleSet#derived | RESOURCE | 規則の索引・無効化セット・:hover ほかの規則・規則の事実（BX-285） | 規則の集合の実体（集合は不変で、規則が変わると集合ごと替わる） | RuleSetTest#derivedValuesBelongToTheSet
 core/l2_document/css/sheet/StyleSheet#declarationMemo | NONE | 部品（中身は DeclarationMemo の行） | - | -
@@ -35,10 +35,10 @@ core/l2_document/dom/node/NodeIds#readings,committed,waitingId,waitingBorn,waiti
 #
 # ---- 箱の木とレイアウト ----
 core/l2_document/box/value/CanvasContext2D#last,lastMod | CARRY | <canvas> の確定した画素の写しと、写したときの描いた回数（BX-366B） | 描いた回数が同じなら同じ写しを返す（描けば数が進み新しく写す。大きさの属性が変われば作り直す） | CanvasSnapshotTest#unchangedCanvasesAreNotCopiedAgain, CanvasContractTest#drawingAppearsInTheNextFrameWithoutAHostAndOnlyThen
-core/l2_document/box/StyleSource#sharing,inPass | NONE | 1 回の箱の木の組み立ての間だけ持つ、照合の結果が同じ要素の算出スタイルの共有（BX-289。組み立ての終わりに捨てる） | - | -
+core/l2_document/box/input/StyleSource#sharing,inPass | NONE | 1 回の箱の木の組み立ての間だけ持つ、照合の結果が同じ要素の算出スタイルの共有（BX-289。組み立ての終わりに捨てる） | - | -
 core/l2_document/box/BoxTreeCompiler#containers | CARRY | 箱の木に問い合わせコンテナがあり得るか（BX-399B。不具合 41） | レイアウトの後にコンテナの寸法を測るかだけを決める（要素を解いたときに算出値で立て、全体を組むときに倒す） | ContainerInStyleAttributeTest#aContainerThatAppearsLaterIsTheBasis
 core/l2_document/box/value/ContainerScope#siblingHas | NONE | 1 回の箱の木の組み立ての間だけ持つ、単純な :has(~ X) の X に一致する最後の子の位置（同じ親・同じ相対セレクタにつき 1 度だけ後ろから調べる。BX-334。組み立ての終わりに捨てる） | - | -
-core/l2_document/css/model/SiblingHasScan#last,visits | NONE | 1 回の箱の木の組み立ての作業域の中身（X に一致する最後の子の位置と、試験が読む訪問の数。作業域ごと組み立ての終わりに捨てる。BX-334） | - | -
+core/l2_document/css/state/SiblingHasScan#last,visits | NONE | 1 回の箱の木の組み立ての作業域の中身（X に一致する最後の子の位置と、試験が読む訪問の数。作業域ごと組み立ての終わりに捨てる。BX-334） | - | -
 core/l2_document/box/NonLocalReach#capitalize | CARRY | 箱の木に text-transform: capitalize の要素があり得るか（BX-399B。不具合 47） | 変わった文字の後ろの、語の続きを読む文字の節を挙げるかだけを決める（要素を解いたときに算出値で立て、全体を組むときに倒す） | CapitalizeAcrossNodesTest#theLetterFollowsTheTextBeforeIt
 core/l2_document/box/NonLocalReach#counted | CARRY | 生成内容が番号か引用符の深さを読んだか（BX-399B。不具合 49） | 番号を文書順に数えるかだけを決める（全体を組むたびに、組んだ結果から決め直す） | CounterDeclarationPlaceTest#countersDoNotDependOnWhereTheyAreDeclared
 core/l2_document/box/NonLocalReach#hidden | CARRY | 番号を読んで箱を作らなかった生成内容（中身の空のマーカー）があったか（BX-412） | 箱の木の上で数え直すか、全体を組むかだけを決める（全体を組むたびに、組んだ結果から決め直す） | CounterRecountTest#randomEditsMatchAFreshBuild
@@ -72,10 +72,10 @@ core/l4_paint/scene/ops/DrawOpsBuilder#lastMeta,lastHints,lastMetaIdx | NONE | 1
 core/l4_paint/resource/VideoPlaceholder#last | RESOURCE | 最後に描いた「再生できない」の画（BX-261） | 描く大きさ（幅と高さ。画は大きさだけで決まる） | VideoWindowTest#placeholderDrawsTheBackgroundAtAnySize
 #
 # ---- 描き直す範囲（BX-275） ----
-core/l4_paint/walk/SceneDamage#prevScene,prevDyn,prevScroll | CARRY | 前に描いたシーン・動的な値・スクロール量 | 今のシーンと対にして変わった層・チャンクの範囲を求める（同じ実体のチャンクは下りずに飛ばす）。描いたら今の値に替える | PartialRepaintRealDocumentsTest#partialRepaintMatchesAFreshFullRepaintOnEveryFrame, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame
-core/l4_paint/walk/ExtraDamage | NONE | - | 状態を持たない部品（命令の外の描画の範囲を SceneDamage へ足す。BX-355） | -
-core/l4_paint/walk/SceneDamage | NONE | result out scrolled chain cursor dynA dynB depth visitedPairs skippedChunks adder padded | 1 回の比較の間だけの作業用と診断 | -
-core/l4_paint/walk/DamageChain | NONE | e n | 1 回の比較の間だけ積む祖先の変形とフィルターの広がり（呼び手が積んだ数を戻す。BX-313I で SceneDamage から分けた部品） | -
+core/l4_paint/walk/damage/SceneDamage#prevScene,prevDyn,prevScroll | CARRY | 前に描いたシーン・動的な値・スクロール量 | 今のシーンと対にして変わった層・チャンクの範囲を求める（同じ実体のチャンクは下りずに飛ばす）。描いたら今の値に替える | PartialRepaintRealDocumentsTest#partialRepaintMatchesAFreshFullRepaintOnEveryFrame, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame
+core/l4_paint/walk/damage/ExtraDamage | NONE | - | 状態を持たない部品（命令の外の描画の範囲を SceneDamage へ足す。BX-355） | -
+core/l4_paint/walk/damage/SceneDamage | NONE | result out scrolled chain cursor dynA dynB depth visitedPairs skippedChunks adder padded | 1 回の比較の間だけの作業用と診断 | -
+core/l4_paint/walk/damage/DamageChain | NONE | e n | 1 回の比較の間だけ積む祖先の変形とフィルターの広がり（呼び手が積んだ数を戻す。BX-313I で SceneDamage から分けた部品） | -
 core/l4_paint/walk/FrameDamage#prevClear,prevUserOffsets,prevExclude | CARRY | 前のフレームの塗りの色・利用者の平行移動の版・描かない節 | 違えば全面を描き直す | PartialRepaintRealDocumentsTest#partialRepaintMatchesAFreshFullRepaintOnEveryFrame, PartialRepaintOutsideSceneTest#userPaintOffsetChangesRepaintTheMovedElement
 core/l4_paint/walk/FrameDamage | NONE | scene last partial | 部品（SceneDamage）・準備と描画の受け渡し（last は 1 度使えば捨てる）・切り替え | -
 core/l4_paint/walk/SceneWalker#lastNow,prevOverlay,drawnOverlay | CARRY | 前に描いた時刻・重ね描き（シーンの外）の範囲と中身 | 時刻と外の記録が違えば描き直す。重ね描きの中身が違えば、前の範囲も消すために描き直す | RepaintSkipTest#animationsArePaintedUntilTheFirstFrameAfterTheyStop, RepaintSkipTest#overlaysOutsideTheSceneArePaintedWhenTheyChangeAndWhenRemoved, MotionPartialRepaintTest#transitionStartMiddleAndEndRepaintBothPlaces, GpuPartialRepaintTest#animationLabMatchesAFullRepaintEveryFrame
@@ -88,12 +88,12 @@ core/l4_paint/walk/BackdropRecord#ids,boxes,n | CARRY | 前のフレームまで
 core/l4_paint/walk/BackdropRecord | NONE | nextIds nextBoxes nextN replace taken last scratch cover | 今の走査の記録（終わりに入れ替える）と、1 フレームの作業用（last は同じグループを続けて記録しない目印） | -
 core/l4_paint/walk/MotionDamage | NONE | poses scratch now damage exclude layers since settled | 描く前の走査（begin〜end）の間だけ | -
 core/l4_paint/walk/WalkMotion | NONE | layers settled reach | 1 フレームの間だけ（変形の木が持つ不変の外す層の列。BX-283。止まった曲線の節の道と層割りが持つ保つ層の錨への道。BX-313K） | -
-core/l4_paint/walk/LayerFrames | NONE | - | 欄を持たない（関数だけ） | -
+core/l4_paint/walk/damage/LayerFrames | NONE | - | 欄を持たない（関数だけ） | -
 core/l4_paint/item/BoxDecorationPainter#lastInner | RESOURCE | 直前の内側の角 | 角の値（同じなら同じ実体を返す） | -
 core/l4_paint/software/raster/SceneRasterizer#frameDamage,glyphCache | NONE | 部品（中身は FrameDamage・GlyphCache の行） | - | -
 core/l4_paint/software/pixel/DamageRegion | NONE | width height tilesX tilesY tiles x0 y0 x1 y1 blocks split bounded sx0 sy0 sx1 sy1 | 1 フレームの描き直す範囲と、それを分けた塊・塊へ描く間に退けた外接矩形（フレームの始めに空にする） | -
 core/l4_paint/software/pixel/DirtyRect | NONE | x0 y0 x1 y1 | 1 フレームの描き直す範囲 | -
-core/l4_paint/walk/LayerDamage | NONE | layers rects pending renewed | 1 フレームの保つ層ごとの描き直す範囲と、鍵の列が前の走査と違うか（走査の始めに reset で決め、終わりに release） | -
+core/l4_paint/walk/damage/LayerDamage | NONE | layers rects pending renewed | 1 フレームの保つ層ごとの描き直す範囲と、鍵の列が前の走査と違うか（走査の始めに reset で決め、終わりに release） | -
 core/l4_paint/software/raster/RetainedLayers#layers,shape,prevOrder,prevOrderN,prevEnvs,fresh | CARRY | 保つ層の簿記（BX-296 で置き場から分けた。CPU と GPU で共有）: 層ごとの前のフレームの重ね方（姿勢・不透明度・クリップ・範囲。Surface の prev*）・前の層の並びと動く範囲（BX-300・BX-301。§2.3 の L4b）。画素は置き場（CpuLayerStore・GpuRetainedLayers）の行 | 形〈Layerization.Shape の値等価〉が違えば層は同じ鍵の置き場を使い回して全部を描き直し、根の段は前と今の動く範囲・抜けた層の範囲を描き直す（BX-313F。以前は全面）。層の画素は大きさと局所の姿勢〈窓の位置を含む〉が同じ間だけ使う。中身は走査器が振り分けた範囲だけ描き直し（フィルターのある層は中身が変われば全部）、並びか動く範囲が違えば前と今の動く範囲を描き直す（置き場が描き直させたなら全面）。層が動く範囲の外へ出れば形が変わるまで画面の全部を範囲にする。層が 0 から入るフレームは層の全部と今の動く範囲、0 へ抜けるフレームは前の動く範囲と層の範囲だけを描き直す（BX-313K。以前は全面）。描き終えなかった・予算や拒否で画素を捨てた後（fresh。層を重ねた範囲が分からない）は全面 | RetainedLayersTest#retainedFramesMatchAFreshRendererPixelForPixel, MotionPartialRepaintTest#layersEnteringAndLeavingWithAnAnimationRepaintOnlyTheirArea, RetainedLayersTest#colourAnimationsInsideAndOutsideRetainedLayers, RetainedLayersTest#reorderingAndLeavingLayersStayCorrect, RetainedLayersTest#theByteBudgetKeepsOnlyTheFirstLayers, MotionPartialRepaintTest#movingPartsRepaintOnlyTheirOldAndNewPlaces, RetainedPixelsTest#longLayersAreDrawnThroughAWindowThatFollowsThem, RetainedPixelsTest#blurredLayersOutsideTheScreenKeepTheirEdgesAndRedrawWhole, RetainedFootprintTest#layersStayInsideTheirMotionEnvelopes, GpuRetainedLayersTest#transformOpacityFilterAndBlendLayersMatchAFullRepaint, GpuRetainedLayersTest#layersInsideGroupEffectsMatchAFullRepaint
 core/l4_paint/software/raster/RetainedLayers#scratch | CARRY | 層を描く作業用の画素（前のフレームに借りた大きさのものだけ。BX-301） | 中身は使う前に全部を書くか透明にしてから描く（借りた画素は返すときに描いた所を透明へ戻す）。フレームの終わりに使わなかった分を放す | TileSurfaceTest#thePoolKeepsOnlyWhatOneFrameBorrowed, RetainedPixelsTest#segmentsReuseFreedPixelsOnlyAfterClearingThem, RetainedLayersTest#retainedFramesMatchAFreshRendererPixelForPixel, RetainedFootprintTest#realPagesHoldFewSparsePixels
 core/l4_paint/software/raster/ScrollLayerization#flow,added | CARRY | 変形の木の層割りにスクロールの中身の層を足した層割り（BX-313F。Layerization#withScrollers。1 層のメモ化）と、候補のうち中身を続けて描けるもの（BX-313K。ScrollLayering#together） | 変形の木の層割りの実体と、スクロール量が 0 でないコンテナの層の列〈実体〉が前と同じ（==）なら使う（続けて描けるかはシーンの根の実体と候補の列が同じ間だけ使う）。どれかが違えば求め直す（値だけで決まるので、一から描いた描画器も同じ層割り） | ScrollLayerParityTest#aSquareContainerMatchesFreshRenders, ScrollLayerParityTest#nestedScrollersMatchFreshRenders, ScrollLayerParityTest#aScrollerInsideAnAnimatedLayerMatchesFreshRenders, ScrollLayerParityTest#hoverChangesWhileScrollingMatchFreshRenders
@@ -104,8 +104,8 @@ core/l4_paint/software/raster/RetainedLayers | NONE | r store refusal w h screen
 core/l4_paint/software/raster/CpuLayerStore#segments,tiles | CARRY | CPU の置き場の段と層の画素（段は RetainedSegments の疎なタイル。層は画面に見える窓だけを 64×64 のタイル TileSurface で。BX-301。BX-296 で簿記から分けた） | 簿記（RetainedLayers）が形・大きさ・振り分けた範囲で決めた所だけ消して描き直す。形が変われば同じ鍵の面を移し、移さない面を捨てる | RetainedLayersTest#retainedFramesMatchAFreshRendererPixelForPixel, RetainedLayersTest#colourAnimationsInsideAndOutsideRetainedLayers, RetainedLayersTest#reorderingAndLeavingLayersStayCorrect, RetainedLayersTest#theByteBudgetKeepsOnlyTheFirstLayers, MotionPartialRepaintTest#movingPartsRepaintOnlyTheirOldAndNewPlaces, RetainedPixelsTest#longLayersAreDrawnThroughAWindowThatFollowsThem, RetainedPixelsTest#blurredLayersOutsideTheScreenKeepTheirEdgesAndRedrawWhole, RetainedFootprintTest#layersStayInsideTheirMotionEnvelopes
 core/l4_paint/software/raster/CpuLayerStore#tilePool | CARRY | 空きのタイルの配列（そのフレームに借りた数まで。画面 1 枚分のタイルまで。BX-301） | 中身は使う前に全部を書くか透明にしてから描く（借りた画素は返すときに描いた所を透明へ戻す）。フレームの終わりに使わなかった分を放す | TileSurfaceTest#thePoolKeepsOnlyWhatOneFrameBorrowed, RetainedPixelsTest#segmentsReuseFreedPixelsOnlyAfterClearingThem
 core/l4_paint/software/raster/CpuLayerStore | NONE | book r w h envTiles regionTiles compositor backdrops missed translucent translucentArea belowIn belowOut account created | 部品（資源の勘定〈BX-313J〉と新しく作った層の数を含む。簿記・合成の器 TileCompositor の並列の数ごとの作業用のタイルは、タイルごとに塗りの色で埋めてから重ねる。BX-304）・1 フレームの間だけ（動く範囲の掛かるタイル・重ねる範囲のタイル・背景を読む範囲・不透明でない背景を読んだかと読んだ範囲） | -
-core/l4_paint/software/raster/RetainedSegments#segs,count | CARRY | 段ごとの疎なタイルの面（BX-301。下の保つ層の動く範囲に掛からないタイルは下の段へ併合し、重ねた後に動く範囲に掛からないタイルは放して画面が絵を持つ） | 全面のフレームで全てのタイルを消して描き直す。差分のフレームは描き直す範囲のタイルを消して描いた所を詰め、放したタイルは描き直すまで重ね直さない。並びと動く範囲の変化・層の出入りは RetainedLayers が全面にする | RetainedPixelsTest#segmentsHoldOnlyTheirDrawnTilesAndSquashUnderStillLayers, RetainedPixelsTest#stillPartsAboveAMovingLayerStayAboveIt, RetainedPixelsTest#segmentsReuseFreedPixelsOnlyAfterClearingThem, RetainedPixelsTest#reorderedFramesDropWhatTheFirstWalkDrewIntoTheWorkPixels, RetainedLayersTest#retainedFramesMatchAFreshRendererPixelForPixel
-core/l4_paint/software/raster/RetainedSegments | NONE | w h screen pool envelopes open full damage squash | 部品（描く先は画面。描き直すタイルは段の間で透明。並びの変化で閉じずに終わった分は次の begin が捨てる）・1 フレームの間だけ（動く範囲・描き直す範囲）・比較の基準を作る切り替え | -
+core/l4_paint/software/raster/strip/RetainedSegments#segs,count | CARRY | 段ごとの疎なタイルの面（BX-301。下の保つ層の動く範囲に掛からないタイルは下の段へ併合し、重ねた後に動く範囲に掛からないタイルは放して画面が絵を持つ） | 全面のフレームで全てのタイルを消して描き直す。差分のフレームは描き直す範囲のタイルを消して描いた所を詰め、放したタイルは描き直すまで重ね直さない。並びと動く範囲の変化・層の出入りは RetainedLayers が全面にする | RetainedPixelsTest#segmentsHoldOnlyTheirDrawnTilesAndSquashUnderStillLayers, RetainedPixelsTest#stillPartsAboveAMovingLayerStayAboveIt, RetainedPixelsTest#segmentsReuseFreedPixelsOnlyAfterClearingThem, RetainedPixelsTest#reorderedFramesDropWhatTheFirstWalkDrewIntoTheWorkPixels, RetainedLayersTest#retainedFramesMatchAFreshRendererPixelForPixel
+core/l4_paint/software/raster/strip/RetainedSegments | NONE | w h screen pool envelopes open full damage squash | 部品（描く先は画面。描き直すタイルは段の間で透明。並びの変化で閉じずに終わった分は次の begin が捨てる）・1 フレームの間だけ（動く範囲・描き直す範囲）・比較の基準を作る切り替え | -
 core/l4_paint/software/raster/GlyphCache#glyphs,sdfGlyphs | RESOURCE | 字形のビットマップ・SDF | 字形・大きさ・明暗（量子化した値） | GlyphCacheTest#cacheReturnsTheSameBitmapForTheSameKeyAndSeparatesLightAndSdf
 core/l4_paint/software/raster/GlyphCache | NONE | probe | 引く鍵の作業用 | -
 #
@@ -129,8 +129,8 @@ core/l4_paint/resource/ImageStore#contents,loaded | RESOURCE | 復号した画�
 core/l4_paint/budget/ResourceAccount#seenTrims | NONE | 予算の低メモリの知らせの数のうち、この勘定が見た数（BX-313J。知らせを 1 回だけ返す求めにする。描く作業を飛ばさない） | - | -
 core/l4_paint/gpu/GpuResources | NONE | gpu account seenCreated workCeiling | 資源の勘定へ書く会計（BX-313J）。seenCreated は勘定へ差分を足すために前に書いた作った数を覚える診断の数で、描く作業を飛ばさない。作業用の層の予算は毎フレーム予算の空きから決め直す | -
 core/l4_paint/software/SoftwareRenderBackend#seenCreated,account | NONE | 資源の勘定と、勘定へ差分を足すために前に書いた作った層の数（BX-313J。描く作業を飛ばさない） | - | -
-core/l1_base/media/demux/MediaReader#last,lastIndex | RESOURCE | 最後に読んだ入力の塊（LRU の表を引く前の近道。BX-216 ②） | 塊の番号（値は入力のバイトと番号だけで決まる） | Mp4DemuxerTest#packetsMatchFfmpeg, HttpByteSourceTest#demuxesOverRangeRequestsLikeFfmpeg
-core/l1_base/media/demux/VorbisDurations#prevMask | NONE | 包みの 1 バイト目の「前の窓が長い」のビットの位置（設定の見出しから作る定数。フレームを跨ぐ状態ではない） | - | -
+core/l1_base/media/demux/stream/MediaReader#last,lastIndex | RESOURCE | 最後に読んだ入力の塊（LRU の表を引く前の近道。BX-216 ②） | 塊の番号（値は入力のバイトと番号だけで決まる） | Mp4DemuxerTest#packetsMatchFfmpeg, HttpByteSourceTest#demuxesOverRangeRequestsLikeFfmpeg
+core/l1_base/media/demux/audio/VorbisDurations#prevMask | NONE | 包みの 1 バイト目の「前の窓が長い」のビットの位置（設定の見出しから作る定数。フレームを跨ぐ状態ではない） | - | -
 core/l1_base/media/MediaPlayback | NONE | src name element paused speed seekSerial seekMicros positionMicros durationMicros ended outcome | 仕様が持てと決めた要素ごとの再生の状態（HTMLMediaElement の一時停止・位置・速さ。BX-367B。開いた結果。BX-397）で、作業を省くための記憶ではない。要素が今の src ごとに持ち（NodeRare#media）、参照がホストの再生の鍵になる | -
 core/l2_document/dom/node/NodeRare#textSelection | NONE | 文字の欄の選択（TextControlSelection。HTML §4.10.20 が要素ごとに持てと決めた状態で、作業を省くための記憶ではない。BX-374） | - | -
 core/l2_document/dom/node/NodeRare#media | NONE | 要素の今の src の再生の状態（MediaPlayback。src が替われば新しい実体）。仕様が持てと決めた状態で、作業を省くための記憶ではない（BX-367B） | - | -
@@ -146,41 +146,41 @@ gl/GlBuffer#lastFlushedSeg | NONE | 診断（最後に写した面の番号。�
 gl/GlConstants#last | NONE | 1 つのパスの間だけ（今結んである塊の中身の写し。パスの中で、前の命令と違う範囲だけを送るために比べる。パスを開くたびに全て送り直す） | - | -
 gl/GlHostState#prevReadFbo,prevDrawFbo,prevViewport,prevScissorTest,prevScissor,prevTex,prevAlign,prevPackAlign,prevUnpackRow,prevPackRow,prevClear,prevMask,prevProgram,prevVao,prevArrayBuf,prevUniformBuf,prevUniformBuf0,prevUniformStart,prevUniformSize,prevBlend,prevBlendFunc,prevDepthTest,prevDepthMask,prevDepthFunc,prevDepthClear,prevCullFace,prevCullMode,prevFrontFace,prevActiveTexture,prevUnitTex,prevUnitBufTex,prevUnitSampler,prevOffset,prevOffsetFactor,prevOffsetUnits,prevBase | NONE | 呼び出し元の GL の状態。フレームの始まりに覚え、そのフレームの終わりに戻すだけ（描く結果に効かない。旧 GlDevice のフレームの欄） | - | -
 vulkan/VkDevice#lastGpuMillis | NONE | 計測 | - | -
-core/l1_base/raster/Path2D#lastClose | NONE | 形の値（名前が似ているだけ） | - | -
+core/l1_base/raster/path/Path2D#lastClose | NONE | 形の値（名前が似ているだけ） | - | -
 #
 # ---- ホスト・UI（core/l5_host） ----
-core/l5_host/host/surface/HostedDocument#redraw,committed,paintVersion,sceneRoot,compositorUntil,animating | CARRY | 論理の側が前に確定したフレームの絵の版とシーンの根・補間の続く終わりの時刻・まだ確定していない描き直しの求め（BX-273。BX-382 で StandaloneHost の欄から、文書ごとに作り直す物へ移した） | 版と根が同じで、補間も続かず、求めも無ければ確定しない。文書が替わる・ビューを閉じると丸ごと捨てる | RepaintSkipTest#stillFramesAreSkippedAndEveryKindOfChangeIsPainted, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame, StandaloneHostWorkerTest#drawThreadKeepsInterpolatingWhileTheWorkerIsBlockedAndMatchesTheCallerHost
-core/l5_host/host/frame/DrawnMotion#root,until | CARRY | 描画の側が前に描いたシーンの根と、そのシーンの補間を描き続ける終わりの時刻（BX-287） | 根の実体（==）が替われば求め直す。確定したフレームが同じ実体で補間も止まっていれば描かず、動いていれば同じフレームを今の時刻で描く | RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame, StandaloneHostWorkerTest#drawThreadKeepsInterpolatingWhileTheWorkerIsBlockedAndMatchesTheCallerHost
-core/l5_host/host/surface/StandaloneHost#lastNow | NONE | 論理の側の、今の（最後に組んだ）フレームの時刻（フレームの外の仕事が同じ時刻で動く） | - | -
-core/l5_host/host/frame/DrawTarget#frame,at,exclude,redraws,fonts | CARRY | 描画先 1 つ（ビューの描画器・追加の出力）が前に描いた確定したフレーム・描いた時刻・除いた要素と、見た描き直しの求めと書体の差し替えの回数（BX-365B） | 確定したフレームが同じ実体で、時刻の補間も止まり、除く要素も同じで、ビューの描き直しの求めと書体の差し替えの回数が見たものと同じなら描かない。書体の回数が違えば描画器に全面を頼む | ViewOutputTest#aFontSwapRedrawsTheViewAndEveryOutputInFull, ViewRenderHiddenTest#theSameHiddenSetDoesNotRedrawAndAChangeRedrawsInFull, RepaintSkipTest#stillFramesAreSkippedAndEveryKindOfChangeIsPainted
-core/l5_host/host/frame/DrawnState#last | CARRY | どれかの描画先が描き終えた、いちばん新しい見た目（確定したフレーム・描いた時刻・見た描き直しの求めの回数。BX-375） | 起床の判定（untilNextFrameMs）だけが確定したフレームの実体・描き直しの求め・補間と照らす。描く・組む作業は飛ばさない（描くかは DrawTarget）。描画先を開く・閉じる・作り直すと捨てる | ViewOutputTest#drawingOnOneOutputIsEnoughToSleep
-core/l5_host/view/UiTimers#lastRunMs | NONE | 時計（タイマーを最後に動かした時刻。見えないビューの間引きだけが読む。BX-376） | - | -
-core/l5_host/view/CommittedFrame#frame,lent | CARRY | 文書ごとの、最後に確定したフレームと、公開の frames().committed() へ最後に渡した写し（BX-374。BX-382 で読み口の欄から文書の側へ移した） | 確定したフレームが同じ実体なら同じ写しを返す。描く・組む作業は飛ばさない。文書が替わる・ビューを閉じると丸ごと捨てる | ViewIdentityContractTest#theCommittedSnapshotFollowsTheCommittedFrame
-core/l5_host/host/surface/StandaloneHost#lastWorkMs,lastWorkWasLoad | NONE | 診断（直近の読み込みか反映の時間） | - | -
-core/l5_host/view/PropertyTreesMemo#root,scroll,curves,width,height,scrollTrees,motion,offsets,time,transform,trees | CARRY | 直近のシーンの property tree（スクロール量とビューポートだけの木と、変形の木を添えた木。BX-280・BX-283。§2.3 の L4a。BX-382 で EngineView の欄から分けた） | シーンの根・スクロール量の写し・減速の曲線の列（BX-371 ①）・動いている値・利用者の平行移動の実体（==）と、ビューポートの大きさ、動いている節があるときだけ時刻。文書ごとに 1 つ | RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame, PaintOffsetHitTestCacheTest#memoizedHitContextAnswersLikeAFreshContextOnEveryStep
-core/l5_host/view/PropertyTreesMemo | NONE | - | 欄は全て上の行 | -
-core/l5_host/view/ViewMotion#frameTable,frameRoot,frameFrom,frameUntil,frame,stackingTable,stackingFrom,stackingUntil,stacking | CARRY | 公開した補間の表（MotionTable。BX-329 ⑦）から引いた動いている値と走っている補間の重ねの文脈・その表とシーンの根・答えが変わらない時刻の窓 | 表の実体（==。下書きの表は記憶しない）とシーンの根が同じで、時刻が窓の中なら使う。表が替わる・窓を出る・文書を閉じると作り直す | MotionOwnerTest#viewMotionAnswersLikeAFreshReadOnEveryFrame, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame
-core/l5_host/view/ViewMotion#keys,curves,nodes | NONE | 動いている値・重ねの文脈の作り直しの作業用 | - | -
-core/l5_host/view/UiHitSupport#keyTrees,keyInert,keyWorlds,context | CARRY | 前に作った当たり判定の文脈（作業用の値の予備を持つ。§2.3 の 1 層メモ） | フレームの property tree と 3D の写しの組の実体（==）、問いのたびに読む inert の有無が同じなら使う。画像の読み方を差し込む・文書を閉じると捨てる（BX-273） | PaintOffsetHitTestCacheTest#memoizedHitContextAnswersLikeAFreshContextOnEveryStep
-core/l5_host/view/UiHitSupport | NONE | interactionState inertAccept | 部品（対話状態への参照・inert の述語） | -
-core/l5_host/host/frame/DrawSide$Images#seen | GENERATION | 読み込みを終えた画像の数（画像の取得の世代） | ビューが描画の側でフレームの前に読み、変わったら描き直す（決定 CA。面と窓のホストが共有。読み方を替えると、数えと一緒に作り直す。BX-382） | -
-core/l5_host/host/window/WindowedView#lastRefresh | NONE | 入力の間引き（OS の描き直しの求めに描いた時刻。窓の移動の間に描く間隔） | - | -
+core/l5_host/surface/standalone/HostedDocument#redraw,committed,paintVersion,sceneRoot,compositorUntil,animating | CARRY | 論理の側が前に確定したフレームの絵の版とシーンの根・補間の続く終わりの時刻・まだ確定していない描き直しの求め（BX-273。BX-382 で StandaloneHost の欄から、文書ごとに作り直す物へ移した） | 版と根が同じで、補間も続かず、求めも無ければ確定しない。文書が替わる・ビューを閉じると丸ごと捨てる | RepaintSkipTest#stillFramesAreSkippedAndEveryKindOfChangeIsPainted, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame, StandaloneHostWorkerTest#drawThreadKeepsInterpolatingWhileTheWorkerIsBlockedAndMatchesTheCallerHost
+core/l5_host/frame/DrawnMotion#root,until | CARRY | 描画の側が前に描いたシーンの根と、そのシーンの補間を描き続ける終わりの時刻（BX-287） | 根の実体（==）が替われば求め直す。確定したフレームが同じ実体で補間も止まっていれば描かず、動いていれば同じフレームを今の時刻で描く | RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame, StandaloneHostWorkerTest#drawThreadKeepsInterpolatingWhileTheWorkerIsBlockedAndMatchesTheCallerHost
+core/l5_host/surface/standalone/StandaloneHost#lastNow | NONE | 論理の側の、今の（最後に組んだ）フレームの時刻（フレームの外の仕事が同じ時刻で動く） | - | -
+core/l5_host/frame/DrawTarget#frame,at,exclude,redraws,fonts | CARRY | 描画先 1 つ（ビューの描画器・追加の出力）が前に描いた確定したフレーム・描いた時刻・除いた要素と、見た描き直しの求めと書体の差し替えの回数（BX-365B） | 確定したフレームが同じ実体で、時刻の補間も止まり、除く要素も同じで、ビューの描き直しの求めと書体の差し替えの回数が見たものと同じなら描かない。書体の回数が違えば描画器に全面を頼む | ViewOutputTest#aFontSwapRedrawsTheViewAndEveryOutputInFull, ViewRenderHiddenTest#theSameHiddenSetDoesNotRedrawAndAChangeRedrawsInFull, RepaintSkipTest#stillFramesAreSkippedAndEveryKindOfChangeIsPainted
+core/l5_host/frame/DrawnState#last | CARRY | どれかの描画先が描き終えた、いちばん新しい見た目（確定したフレーム・描いた時刻・見た描き直しの求めの回数。BX-375） | 起床の判定（untilNextFrameMs）だけが確定したフレームの実体・描き直しの求め・補間と照らす。描く・組む作業は飛ばさない（描くかは DrawTarget）。描画先を開く・閉じる・作り直すと捨てる | ViewOutputTest#drawingOnOneOutputIsEnoughToSleep
+core/l5_host/view/time/UiTimers#lastRunMs | NONE | 時計（タイマーを最後に動かした時刻。見えないビューの間引きだけが読む。BX-376） | - | -
+core/l5_host/view/frame/CommittedFrame#frame,lent | CARRY | 文書ごとの、最後に確定したフレームと、公開の frames().committed() へ最後に渡した写し（BX-374。BX-382 で読み口の欄から文書の側へ移した） | 確定したフレームが同じ実体なら同じ写しを返す。描く・組む作業は飛ばさない。文書が替わる・ビューを閉じると丸ごと捨てる | ViewIdentityContractTest#theCommittedSnapshotFollowsTheCommittedFrame
+core/l5_host/surface/standalone/StandaloneHost#lastWorkMs,lastWorkWasLoad | NONE | 診断（直近の読み込みか反映の時間） | - | -
+core/l5_host/view/frame/PropertyTreesMemo#root,scroll,curves,width,height,scrollTrees,motion,offsets,time,transform,trees | CARRY | 直近のシーンの property tree（スクロール量とビューポートだけの木と、変形の木を添えた木。BX-280・BX-283。§2.3 の L4a。BX-382 で EngineView の欄から分けた） | シーンの根・スクロール量の写し・減速の曲線の列（BX-371 ①）・動いている値・利用者の平行移動の実体（==）と、ビューポートの大きさ、動いている節があるときだけ時刻。文書ごとに 1 つ | RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame, PaintOffsetHitTestCacheTest#memoizedHitContextAnswersLikeAFreshContextOnEveryStep
+core/l5_host/view/frame/PropertyTreesMemo | NONE | - | 欄は全て上の行 | -
+core/l5_host/view/frame/ViewMotion#frameTable,frameRoot,frameFrom,frameUntil,frame,stackingTable,stackingFrom,stackingUntil,stacking | CARRY | 公開した補間の表（MotionTable。BX-329 ⑦）から引いた動いている値と走っている補間の重ねの文脈・その表とシーンの根・答えが変わらない時刻の窓 | 表の実体（==。下書きの表は記憶しない）とシーンの根が同じで、時刻が窓の中なら使う。表が替わる・窓を出る・文書を閉じると作り直す | MotionOwnerTest#viewMotionAnswersLikeAFreshReadOnEveryFrame, RepaintSkipTest#skippedFramesMatchAFreshFullRepaintOnEveryRealDocumentFrame
+core/l5_host/view/frame/ViewMotion#keys,curves,nodes | NONE | 動いている値・重ねの文脈の作り直しの作業用 | - | -
+core/l5_host/view/pointer/UiHitSupport#keyTrees,keyInert,keyWorlds,context | CARRY | 前に作った当たり判定の文脈（作業用の値の予備を持つ。§2.3 の 1 層メモ） | フレームの property tree と 3D の写しの組の実体（==）、問いのたびに読む inert の有無が同じなら使う。画像の読み方を差し込む・文書を閉じると捨てる（BX-273） | PaintOffsetHitTestCacheTest#memoizedHitContextAnswersLikeAFreshContextOnEveryStep
+core/l5_host/view/pointer/UiHitSupport | NONE | interactionState inertAccept | 部品（対話状態への参照・inert の述語） | -
+core/l5_host/frame/DrawSide$Images#seen | GENERATION | 読み込みを終えた画像の数（画像の取得の世代） | ビューが描画の側でフレームの前に読み、変わったら描き直す（決定 CA。面と窓のホストが共有。読み方を替えると、数えと一緒に作り直す。BX-382） | -
+core/l5_host/window/WindowedView#lastRefresh | NONE | 入力の間引き（OS の描き直しの求めに描いた時刻。窓の移動の間に描く間隔） | - | -
 core/l1_base/scene3d/node/Scene3DWorld#snapshot,nodeChunks,lightPart | CARRY | 3D の世界の直近の写しと、その部分（64 スロットの塊・ライト） | 変更の入口（touch）が写しを捨て、変わった塊・ライトだけを作り直す（決定 CA） | Scene3DWorldTest#theCarriedSnapshotMatchesAWorldBuiltFromScratch
 core/l4_paint/gpu/scene3d/Scene3DGeometry#uploaded,buffers | CARRY | GPU へ送ってある 3D の形の表と、ページごとのバッファ | 表の中の形の実体（==）が違う分だけを送り、表に無いページのバッファは捨てる | Scene3DGeometryTest#onlyTheChangedShapeIsSent
-core/l1_base/scene3d/node/ViewportState#snapshot,cameraPart | CARRY | 3D の窓の直近の写しと、カメラの写し | 窓の変更の入口（touch）と、世界の写しの実体（==）・カメラのノードの姿勢の変化で作り直す | Scene3DRedrawTest#worldsAndViewportsReportOnlyTheFirstChangeAfterEachSnapshot, Scene3DWorldTest#theCarriedSnapshotMatchesAWorldBuiltFromScratch
-core/l5_host/view/Scene3DWorlds#lastSnapshots,shown | CARRY | 直近にフレームへ渡した 3D の窓の写しの組と、板の中の位置を写す窓を添えたもの | どの窓も変わっていなければ同じ実体を返す | Scene3DFrameBoundaryTest#carriedSnapshotSetMatchesTheSetBuiltFromScratch
+core/l1_base/scene3d/ViewportState#snapshot,cameraPart | CARRY | 3D の窓の直近の写しと、カメラの写し | 窓の変更の入口（touch）と、世界の写しの実体（==）・カメラのノードの姿勢の変化で作り直す | Scene3DRedrawTest#worldsAndViewportsReportOnlyTheFirstChangeAfterEachSnapshot, Scene3DWorldTest#theCarriedSnapshotMatchesAWorldBuiltFromScratch
+core/l5_host/view/node/Scene3DWorlds#lastSnapshots,shown | CARRY | 直近にフレームへ渡した 3D の窓の写しの組と、板の中の位置を写す窓を添えたもの | どの窓も変わっていなければ同じ実体を返す | Scene3DFrameBoundaryTest#carriedSnapshotSetMatchesTheSetBuiltFromScratch
 core/l2_document/dom/node/NodeBinding#shown,reads,fresh | CARRY | 状態の値の束縛が節ごとに持つ、項目ごとに最後に写した値・部分木の読む名前の印・まだ写していないかの印（BX-382） | 前に写した値と等しい項目は書かない。名前の印は、変わった名前を読む部分木だけへ降りる足切り。付いた・束縛を変えた節は全てへ写す | BindingPropertyTest#applyingOnlyTheChangedNamesEqualsStartingOver, BindingPropertyTest#fillingWhatWasEditedLeavesNothingToApply, CarriedListBindingOracleTest#carriedListsMatchTheListBuiltFromScratch
 core/l2_document/dom/node/NodeBinding | NONE | templates declares plan row display rowTemplate | 節に書かれた束縛・それを読み解いた物・一覧の行（節の中身で、前のフレームの値ではない） | -
 core/l5_host/view/EngineView#lastLayoutCostNanos,lastLayoutFinishedNanos | NONE | 計測（リサイズの間引きの目安） | - | -
 core/l5_host/view/InvalidationLevel | NONE | - | 列挙（次のフレームを予約する強さ）。欄を持たない | -
-core/l5_host/input/edit/InputFocus#lastX,lastY,lastTurns | NONE | 入力（ポインタの位置と、そのときまでに捕捉が替わった回数） | - | -
+core/l5_host/input/edit/focus/InputFocus#lastX,lastY,lastTurns | NONE | 入力（ポインタの位置と、そのときまでに捕捉が替わった回数） | - | -
 core/l5_host/input/InputRouter#seenEdit,seenField | CARRY | 前に描き直しを頼んだときのキャレットの版と、フォーカスのある文字の欄（BX-213J） | 今の版・欄と違えば描き直しを頼む（中身は使い回さない） | CaretFramesTest#theCaretBlinksAndLeavesWithTheFocus
-core/l5_host/view/InputSessionState#lastClickNode,lastClickTime,lastEventTime,lastSentX,lastSentY | NONE | 入力の途中経過（ダブルクリック・ドラッグの判定） | - | -
-core/l5_host/view/SmoothScrolls#lastMs | NONE | なめらかなスクロールの時刻の歩み（動きの状態そのもの） | - | -
+core/l5_host/view/pointer/InputSessionState#lastClickNode,lastClickTime,lastEventTime,lastSentX,lastSentY | NONE | 入力の途中経過（ダブルクリック・ドラッグの判定） | - | -
+core/l5_host/view/scroll/SmoothScrolls#lastMs | NONE | なめらかなスクロールの時刻の歩み（動きの状態そのもの） | - | -
 core/l5_host/input/edit/TextEditController#lastClickAt,lastClickField,lastClickX,lastClickY | NONE | 入力（ダブルクリックの判定） | - | -
-core/l5_host/input/edit/EditReader#text | CARRY | 編集の根か textarea の平文（段落とブロックの木。BX-381・BX-345 ⑳） | 箱（BoxNode）の実体（==）が同じ段落とブロックだけをそのまま使う。フォーカスが離れたら捨てる | EditTextTest#everyPositionHasItsBoundaryPoint, EditTextTest#keepsEverythingButTheChangedParagraph
-core/l5_host/input/edit/EditReader | NONE | view kept | 部品への参照と、入力の途中経過（DOM の境界点では表せないキャレットの行と桁。BX-381） | -
-core/l5_host/input/edit/HostEditor | NONE | view reader events history composing | 部品への参照（続いている変換は、その持ち主 TextEditController に聞く） | -
+core/l5_host/input/edit/line/EditReader#text | CARRY | 編集の根か textarea の平文（段落とブロックの木。BX-381・BX-345 ⑳） | 箱（BoxNode）の実体（==）が同じ段落とブロックだけをそのまま使う。フォーカスが離れたら捨てる | EditTextTest#everyPositionHasItsBoundaryPoint, EditTextTest#keepsEverythingButTheChangedParagraph
+core/l5_host/input/edit/line/EditReader | NONE | view kept | 部品への参照と、入力の途中経過（DOM の境界点では表せないキャレットの行と桁。BX-381） | -
+core/l5_host/input/edit/host/HostEditor | NONE | view reader events history composing | 部品への参照（続いている変換は、その持ち主 TextEditController に聞く） | -
 web/FilePropertyBag#lastModified | NONE | File API の辞書 FilePropertyBag.lastModified（名前が last* だがフレームを持ち越さない。BX-361F） | - | -
 
 # ---- 外の資源の世代（BX-286。決定 CA）----

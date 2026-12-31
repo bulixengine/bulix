@@ -3,6 +3,7 @@ package io.github.bulixengine.core.l3_layout.inline;
 import io.github.bulixengine.core.l1_base.text.model.LineBreak;
 import io.github.bulixengine.core.l1_base.text.model.WhiteSpace;
 import io.github.bulixengine.core.l1_base.text.model.WordBreak;
+import io.github.bulixengine.core.l3_layout.inline.item.InlineItems;
 
 /**
  * 前に置いた内容と次の項目の境目が折り返しの機会かを決める、行を組む側（{@link InlineLineBuilder}）と測る側（{@link InlineMeasure}）が共有する

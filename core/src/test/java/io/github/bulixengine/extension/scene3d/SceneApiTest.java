@@ -2,7 +2,7 @@ package io.github.bulixengine.extension.scene3d;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l1_base.raster.PngEncoder;
+import io.github.bulixengine.core.l1_base.raster.image.PngEncoder;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.OfficialExtensions;
 import io.github.bulixengine.host.View;

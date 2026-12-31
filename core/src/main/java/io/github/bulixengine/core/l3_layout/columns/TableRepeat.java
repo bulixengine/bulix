@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l3_layout.columns;
 
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.css.model.DisplayInside;
 import io.github.bulixengine.core.l3_layout.fragment.BreakRules;
 import io.github.bulixengine.core.l3_layout.fragment.ChunkedFlow;

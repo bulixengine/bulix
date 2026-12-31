@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.scene.motion;
 
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChildren;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 import io.github.bulixengine.core.l4_paint.scene.query.PlacedLayer;
@@ -9,13 +9,13 @@ import io.github.bulixengine.core.l4_paint.scene.query.SceneHitTest;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneLocation;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneQuery;
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.view.FrameRender;
+import io.github.bulixengine.core.l5_host.view.frame.FrameRender;
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l5_host.view.ScrollState;
+import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -115,7 +115,7 @@ class ScrollTreeTest {
             for (String id : ids) {
                 HtmlElement el = c.el(id);
                 SceneLocation q = query.get(el);
-                assertEquals(q, io.github.bulixengine.core.l5_host.view.BoxLayoutQuery.locate(c.scene, props, el), what + " #" + id + " 番号の範囲で絞った道（BX-352）");
+                assertEquals(q, io.github.bulixengine.core.l5_host.view.node.BoxLayoutQuery.locate(c.scene, props, el), what + " #" + id + " 番号の範囲で絞った道（BX-352）");
                 assertNotNull(q, what + " #" + id);
                 float[] p = placed.get(el), l = listed.get(el);
                 assertNotNull(p, what + " #" + id + " の置き場所");

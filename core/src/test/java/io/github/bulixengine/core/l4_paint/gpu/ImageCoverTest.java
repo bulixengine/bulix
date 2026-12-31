@@ -2,12 +2,12 @@ package io.github.bulixengine.core.l4_paint.gpu;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l1_base.kernel.gpu.RecordingGpuDevice;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
-import io.github.bulixengine.core.l4_paint.model.Tiling;
+import io.github.bulixengine.core.l4_paint.model.gradient.Tiling;
 import io.github.bulixengine.core.l4_paint.resource.ImageProvider;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import io.github.bulixengine.platform.gpu.GpuTexture;

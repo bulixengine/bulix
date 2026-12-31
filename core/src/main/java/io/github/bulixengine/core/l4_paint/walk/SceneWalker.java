@@ -1,23 +1,28 @@
 package io.github.bulixengine.core.l4_paint.walk;
 
-import io.github.bulixengine.core.l4_paint.item.AnimatedValues;
+import io.github.bulixengine.core.l4_paint.item.motion.AnimatedValues;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
 import io.github.bulixengine.core.l4_paint.scene.ops.OpItem;
 import io.github.bulixengine.core.l2_document.css.rule.Keyframes;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
-import io.github.bulixengine.core.l4_paint.model.ClipRect;
-import io.github.bulixengine.core.l4_paint.model.LayerSpec;
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipRect;
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
 import io.github.bulixengine.core.l4_paint.scene.motion.LayerPaths;
 import io.github.bulixengine.core.l4_paint.scene.motion.Layerization;
 import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
 import io.github.bulixengine.core.l2_document.css.motion.MotionCurve;
-import io.github.bulixengine.core.l4_paint.scene.layer.MotionFrame;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.MotionFrame;
 import io.github.bulixengine.core.l4_paint.scene.motion.MovingLayers;
 import io.github.bulixengine.core.l4_paint.scene.motion.TransformTree;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 
+import io.github.bulixengine.core.l4_paint.walk.damage.LayerDamage;
+import io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame;
+import io.github.bulixengine.core.l4_paint.walk.damage.SceneDamage;
+import io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame;
+import io.github.bulixengine.core.l4_paint.walk.frame.SceneSource;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;

@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l4_paint.port;
 
-import io.github.bulixengine.core.l4_paint.model.ClipShape;
-import io.github.bulixengine.core.l4_paint.model.FilterOp;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipShape;
+import io.github.bulixengine.core.l4_paint.model.effect.FilterOp;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import java.util.List;
 
@@ -34,8 +34,8 @@ public interface GpuLayerSink {
      * 非対応なら {@code false}（{@code NORMAL} は従来の版へ）。
      */
     default boolean beginGroup(float opacity, List<FilterOp> filters, double[] map, boolean masked, boolean maskLuminance,
-                               io.github.bulixengine.core.l4_paint.model.BlendMode blend) {
-        if (blend != io.github.bulixengine.core.l4_paint.model.BlendMode.NORMAL) return false;
+                               io.github.bulixengine.core.l4_paint.model.effect.BlendMode blend) {
+        if (blend != io.github.bulixengine.core.l4_paint.model.effect.BlendMode.NORMAL) return false;
         return beginGroup(opacity, filters, map, masked, maskLuminance);
     }
 
@@ -49,7 +49,7 @@ public interface GpuLayerSink {
 
     /** {@link GroupExtras} 付きの層を開く。非対応なら {@code false}（CPU が層を持つ）。{@code extras} が null なら従来の版。 */
     default boolean beginGroup(float opacity, List<FilterOp> filters, double[] map, boolean masked, boolean maskLuminance,
-                               io.github.bulixengine.core.l4_paint.model.BlendMode blend, GroupExtras extras) {
+                               io.github.bulixengine.core.l4_paint.model.effect.BlendMode blend, GroupExtras extras) {
         if (extras != null) return false;
         return beginGroup(opacity, filters, map, masked, maskLuminance, blend);
     }

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l4_paint.scene;
 
-import io.github.bulixengine.core.l5_host.view.SoftwareRendering;
-import io.github.bulixengine.core.l5_host.view.TestBoxes;
+import io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering;
+import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import org.junit.jupiter.api.Test;
 

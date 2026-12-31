@@ -1,20 +1,19 @@
 package io.github.bulixengine.core.l4_paint.resource;
 
-import io.github.bulixengine.core.l1_base.media.ImageAnswer;
-import io.github.bulixengine.core.l1_base.media.ImageResult;
+import io.github.bulixengine.core.l1_base.media.image.ImageAnswer;
+import io.github.bulixengine.core.l1_base.media.image.ImageResult;
 import io.github.bulixengine.core.l1_base.net.ClasspathResources;
 import io.github.bulixengine.core.l1_base.net.SafeHttpClient;
 import io.github.bulixengine.core.l1_base.net.ResourceUrls;
 
-import io.github.bulixengine.core.l4_paint.model.PaintItem;
 
 import io.github.bulixengine.core.l1_base.media.VideoAudio;
-import io.github.bulixengine.core.l1_base.media.VideoSource;
+import io.github.bulixengine.core.l1_base.media.feed.VideoSource;
 import io.github.bulixengine.core.l1_base.media.VideoPlayer;
 import io.github.bulixengine.core.l1_base.net.DataUri;
 import io.github.bulixengine.core.l1_base.net.MediaUrls;
-import io.github.bulixengine.core.l1_base.raster.GifAnimation;
-import io.github.bulixengine.core.l1_base.raster.ExifOrientation;
+import io.github.bulixengine.core.l1_base.raster.image.GifAnimation;
+import io.github.bulixengine.core.l1_base.raster.image.ExifOrientation;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l2_document.svg.SvgImage;
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
@@ -301,7 +300,7 @@ public interface ImageProvider {
         }
 
         /**
-         * 動画の復号の口（ホストの SPI を {@code core.l5_host.host.media.VideoDecoderBridge} が写して渡す。既定は {@link VideoSource#NONE} で、{@code <video>} に「再生できない」と描く）。
+         * 動画の復号の口（ホストの SPI を {@code core.l5_host.media.VideoDecoderBridge} が写して渡す。既定は {@link VideoSource#NONE} で、{@code <video>} に「再生できない」と描く）。
          * 開く・閉じる仕事はエンジンの動画の実行器で走らせる。
          */
         public Web videoSource(VideoSource decoder) {
@@ -532,7 +531,7 @@ public interface ImageProvider {
 
         /** 動画の項目の要素の再生の状態（GIF の画像・要素の無い項目は null。BX-367B）。 */
         private static io.github.bulixengine.core.l1_base.media.MediaPlayback playback(io.github.bulixengine.core.l4_paint.model.PaintItem item) {
-            return item.content() instanceof io.github.bulixengine.core.l4_paint.model.VideoContent v ? v.playback() : null;
+            return item.content() instanceof io.github.bulixengine.core.l4_paint.model.content.VideoContent v ? v.playback() : null;
         }
 
         /** 動画の項目の開く中身の名前: 要素の再生はホストが読み替えた名前（BX-404）、GIF の画像は中身の指定のまま。 */
@@ -543,12 +542,12 @@ public interface ImageProvider {
 
         /** 動画の項目の音を鳴らさないか（{@code muted} 属性。BX-366C）。 */
         private static boolean muted(io.github.bulixengine.core.l4_paint.model.PaintItem item) {
-            return item.content() instanceof io.github.bulixengine.core.l4_paint.model.VideoContent v && v.muted();
+            return item.content() instanceof io.github.bulixengine.core.l4_paint.model.content.VideoContent v && v.muted();
         }
 
         /** 動画の項目が最後まで進んだら頭から繰り返すか（{@code loop} 属性。GIF は常に。BX-323B ②）。 */
         private static boolean loops(io.github.bulixengine.core.l4_paint.model.PaintItem item) {
-            return item.content() instanceof io.github.bulixengine.core.l4_paint.model.VideoContent v && v.loop();
+            return item.content() instanceof io.github.bulixengine.core.l4_paint.model.content.VideoContent v && v.loop();
         }
 
         /**
@@ -650,7 +649,7 @@ public interface ImageProvider {
             SvgImage svg = svg(src);
             if (svg == null) return null;
             Pixmap p = svg.rasterize(Math.max(1, boxW), Math.max(1, boxH), 0xFF000000, SystemFonts.system(),
-                    io.github.bulixengine.core.l4_paint.model.Gradients::tile);
+                    io.github.bulixengine.core.l4_paint.model.gradient.Gradients::tile);
             return p == null ? null : new Image(p, (float) svg.width(), (float) svg.height());
         }
     }

@@ -1,11 +1,11 @@
 package io.github.bulixengine.gl;
-import io.github.bulixengine.core.l1_base.scene3d.node.ViewportState;
-import io.github.bulixengine.core.l5_host.host.surface.TestScenes;
+import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
+import io.github.bulixengine.core.l5_host.surface.standalone.TestScenes;
 import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
 
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.core.l5_host.host.surface.EngineSurface;
+import io.github.bulixengine.core.l5_host.surface.EngineSurface;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.scene3d.material.MaterialDesc;
 import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshHandle;

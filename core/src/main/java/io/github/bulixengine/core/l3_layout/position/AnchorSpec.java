@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l3_layout.position;
 
-import io.github.bulixengine.core.l2_document.css.value.LengthResolver;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthResolver;
 import io.github.bulixengine.core.l2_document.css.model.PositionArea.Region;
 import io.github.bulixengine.core.l3_layout.space.LogicalBox;
 

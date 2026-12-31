@@ -6,6 +6,9 @@ import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
 import io.github.bulixengine.core.l2_document.css.sheet.CssParser.MediaEnvironment;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.LayerTree;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.StyleRule;
+import io.github.bulixengine.core.l2_document.css.sheet.definition.Condition;
+import io.github.bulixengine.core.l2_document.css.sheet.definition.CounterStyle;
+import io.github.bulixengine.core.l2_document.css.sheet.definition.CustomPropertyRegistration;
 import io.github.bulixengine.core.l2_document.css.syntax.CssNames;
 import org.jetbrains.annotations.Nullable;
 

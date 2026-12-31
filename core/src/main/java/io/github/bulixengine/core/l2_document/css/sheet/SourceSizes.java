@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l2_document.css.sheet;
 
-import io.github.bulixengine.core.l1_base.media.ImageChoice;
-import io.github.bulixengine.core.l1_base.media.ImageSources;
+import io.github.bulixengine.core.l1_base.media.image.ImageChoice;
+import io.github.bulixengine.core.l1_base.media.image.ImageSources;
 import io.github.bulixengine.core.l2_document.css.syntax.CssSyntax;
-import io.github.bulixengine.core.l2_document.css.value.CssMath;
-import io.github.bulixengine.core.l2_document.css.value.LengthResolver;
-import io.github.bulixengine.core.l2_document.css.value.LengthUnits;
-import io.github.bulixengine.core.l2_document.css.value.UnitBasis;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssMath;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthResolver;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthUnits;
+import io.github.bulixengine.core.l2_document.css.value.calc.UnitBasis;
 import java.util.List;
 
 /**

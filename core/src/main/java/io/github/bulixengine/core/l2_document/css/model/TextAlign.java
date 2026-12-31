@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.l2_document.css.model;
 
-
 public enum TextAlign implements CssKeywords.Keyword {
     START, END, LEFT, RIGHT, CENTER, JUSTIFY, MATCH_PARENT;
 

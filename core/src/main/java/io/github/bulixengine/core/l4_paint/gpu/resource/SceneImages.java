@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l4_paint.gpu.resource;
 
 import io.github.bulixengine.core.l4_paint.port.PanelImage;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DSnapshots;
+import io.github.bulixengine.core.l1_base.scene3d.Scene3DSnapshots;
 import io.github.bulixengine.core.l1_base.scene3d.value.TexelGrid;
 import io.github.bulixengine.core.l1_base.scene3d.material.Texture3D;
 import io.github.bulixengine.core.l1_base.scene3d.material.TextureSlot;

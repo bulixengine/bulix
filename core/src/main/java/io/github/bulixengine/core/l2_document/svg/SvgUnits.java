@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.svg;
 
-import io.github.bulixengine.core.l2_document.css.value.FontValues;
-import io.github.bulixengine.core.l2_document.css.value.LengthUnits;
-import io.github.bulixengine.core.l2_document.css.value.UnitBasis;
+import io.github.bulixengine.core.l2_document.css.value.text.FontValues;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthUnits;
+import io.github.bulixengine.core.l2_document.css.value.calc.UnitBasis;
 import io.github.bulixengine.core.l1_base.kernel.style.CssUnits;
 
 import java.util.ArrayList;
@@ -14,7 +14,7 @@ import java.util.function.Supplier;
  * 呼び手（{@link SvgStyle}）が渡す。
  *
  * <p>SVG の中の要素は文書のスタイルの算出を通らず、描くときに自分の小さなカスケードで値を決める。そのため、単位を px にする所が、
- * スタイルの段のほかに SVG の描き手だけは残る。基準は文書から受け取る（{@link io.github.bulixengine.core.l2_document.css.style.SvgContext}。BX-399B）。</p>
+ * スタイルの段のほかに SVG の描き手だけは残る。基準は文書から受け取る（{@link io.github.bulixengine.core.l2_document.css.resolve.SvgContext}。BX-399B）。</p>
  */
 final class SvgUnits {
     private SvgUnits() { }

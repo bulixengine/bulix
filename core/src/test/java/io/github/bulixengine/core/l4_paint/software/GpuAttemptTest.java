@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l4_paint.software;
 
 import io.github.bulixengine.core.l4_paint.software.raster.OverPainter;
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
 import io.github.bulixengine.core.l4_paint.emit.Clip;
 import io.github.bulixengine.core.l4_paint.emit.ClipPart;
 import io.github.bulixengine.core.l4_paint.emit.GpuAttempt;
@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l4_paint.port.GpuClip;
 import io.github.bulixengine.core.l4_paint.port.GpuSink;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -74,7 +74,7 @@ class GpuAttemptTest {
 
     @Test
     void acceptedFillIsNotPaintedByTheCpu() {
-        io.github.bulixengine.core.l4_paint.walk.RenderFrame items = TestItems.sceneFrame(HTML, 80, 50);
+        io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame items = TestItems.sceneFrame(HTML, 80, 50);
         FakeSink sink = new FakeSink(true);
         try (OverPainter cpu = new OverPainter(80, 50, 1f)) {
             cpu.paintOver(items.at(0), sink);
@@ -86,7 +86,7 @@ class GpuAttemptTest {
 
     @Test
     void refusedFillFallsBackToExactlyTheSamePixelsAsNoSink() {
-        io.github.bulixengine.core.l4_paint.walk.RenderFrame items = TestItems.sceneFrame(HTML, 80, 50);
+        io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame items = TestItems.sceneFrame(HTML, 80, 50);
         int[] withRefusal, plain;
         FakeSink sink = new FakeSink(false);
         try (OverPainter cpu = new OverPainter(80, 50, 1f)) {

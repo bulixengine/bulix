@@ -2,35 +2,35 @@
 # 「型 = 欄」の行は、その欄（もとの文字列など）だけで比べ、ほかの欄は全てそこから読んだ控えである型。
 # ここに足してよいのは、比べる欄から必ず決まる欄と、答えを速く出すための控えだけ。値が独立なら equals に足す。
 
-l2_document.css.value.BorderImageEdges = text | CSS の値の文字列から読む
-l2_document.css.value.BorderImageRepeat = text | CSS の値の文字列から読む
-l2_document.css.value.BorderSpacing = text | CSS の値の文字列から読む
-l2_document.css.value.ClipPath = text | CSS の値の文字列から読む
-l2_document.css.sheet.Condition = text | 条件の文字列から組む
-l2_document.css.value.CornerRadius = text | CSS の値の文字列から読む
-l2_document.css.value.FilterList = text | CSS の値の文字列から読む
-l2_document.css.value.GridAreas = text | CSS の値の文字列から読む
-l2_document.css.value.GridLines = text | CSS の値の文字列から読む
-l2_document.css.value.GridTrackList = text | CSS の値の文字列から読む
-l2_document.css.value.ImageLayers = text | CSS の値の文字列から読む
-l2_document.css.value.LayerBoxes = text | CSS の値の文字列から読む
-l2_document.css.value.LayerPositions = text | CSS の値の文字列から読む
-l2_document.css.value.LayerRepeats = text | CSS の値の文字列から読む
-l2_document.css.value.LayerSizes = text | CSS の値の文字列から読む
-l2_document.css.value.LineWidth = text | CSS の値の文字列から読む
-l2_document.css.value.MaskComposites = text | CSS の値の文字列から読む
-l2_document.css.value.MaskModes = text | CSS の値の文字列から読む
-l2_document.css.value.ShadowList = text | CSS の値の文字列から読む
-l2_document.css.value.TabSize = text | CSS の値の文字列から読む
-l2_document.css.value.TextOverflow = text | CSS の値の文字列から読む
-l2_document.css.value.TransformList = text | CSS の値の文字列から読む
-l2_document.css.value.TransformOrigin = text | CSS の値の文字列から読む
+l2_document.css.value.image.BorderImageEdges = text | CSS の値の文字列から読む
+l2_document.css.value.image.BorderImageRepeat = text | CSS の値の文字列から読む
+l2_document.css.value.shape.BorderSpacing = text | CSS の値の文字列から読む
+l2_document.css.value.shape.ClipPath = text | CSS の値の文字列から読む
+l2_document.css.sheet.definition.Condition = text | 条件の文字列から組む
+l2_document.css.value.shape.CornerRadius = text | CSS の値の文字列から読む
+l2_document.css.value.effect.FilterList = text | CSS の値の文字列から読む
+l2_document.css.value.grid.GridAreas = text | CSS の値の文字列から読む
+l2_document.css.value.grid.GridLines = text | CSS の値の文字列から読む
+l2_document.css.value.grid.GridTrackList = text | CSS の値の文字列から読む
+l2_document.css.value.image.ImageLayers = text | CSS の値の文字列から読む
+l2_document.css.value.image.LayerBoxes = text | CSS の値の文字列から読む
+l2_document.css.value.image.LayerPositions = text | CSS の値の文字列から読む
+l2_document.css.value.image.LayerRepeats = text | CSS の値の文字列から読む
+l2_document.css.value.image.LayerSizes = text | CSS の値の文字列から読む
+l2_document.css.value.shape.LineWidth = text | CSS の値の文字列から読む
+l2_document.css.value.image.MaskComposites = text | CSS の値の文字列から読む
+l2_document.css.value.image.MaskModes = text | CSS の値の文字列から読む
+l2_document.css.value.effect.ShadowList = text | CSS の値の文字列から読む
+l2_document.css.value.text.TabSize = text | CSS の値の文字列から読む
+l2_document.css.value.text.TextOverflow = text | CSS の値の文字列から読む
+l2_document.css.value.effect.TransformList = text | CSS の値の文字列から読む
+l2_document.css.value.effect.TransformOrigin = text | CSS の値の文字列から読む
 l2_document.svg.SvgSnapshot = signature | 写した中身の全てから求めた 64 ビットの署名
 
-l2_document.box.StackingMotion#nodes | 節は同じ位置の keys（節の番号と疑似要素）から決まる
-l2_document.css.value.CssExprs#anchors | 式の文字列（exprs）から決まる
+l2_document.box.input.StackingMotion#nodes | 節は同じ位置の keys（節の番号と疑似要素）から決まる
+l2_document.css.value.calc.CssExprs#anchors | 式の文字列（exprs）から決まる
 l2_document.css.syntax.CustomProperties#hasNonCustom | map の名前から決まる
-l2_document.css.sheet.CustomPropertyRegistration#components | syntax の文字列から読む
+l2_document.css.sheet.definition.CustomPropertyRegistration#components | syntax の文字列から読む
 l2_document.css.style.InheritedStyle#fontStyleSpec | 字の大きさ・太さなど、比べる欄から作る
 l2_document.css.rule.KeyframeBlock#declared | 宣言（declarations）から決まる
 l2_document.css.rule.KeyframeBlock#defined | 宣言（declarations）から決まる
@@ -65,10 +65,10 @@ l3_layout.space.FloatSpace#rightEnd | 矩形の並びから求める
 l4_paint.resource.SharedImage.HostArray#hash | 配列（array）の同一性から求めた控え（配列が回収された後も変わらない）
 l4_paint.emit.Clip#gpu | 比べる欄から作る控え（最初に問われたときに作る）
 l4_paint.emit.Clip#gpuComputed | gpu を作ったかの印
-l4_paint.model.ClipChainPart#radiiX | rect から作る控え
-l4_paint.model.ClipChainPart#radiiY | rect から作る控え
-l4_paint.scene.layer.AnchorScroll#x | source（==）から写す
-l4_paint.scene.layer.AnchorScroll#y | source（==）から写す
-l4_paint.scene.layer.AnchorScroll#marginBox | source（==）から写す
-l4_paint.scene.layer.AnchorScroll#cb | source（==）から写す
-l5_host.scene3d.SkinnedMeshImpl.Bones#data | 骨組みは同じ世界の中の番号 number から決まる
+l4_paint.model.shape.ClipChainPart#radiiX | rect から作る控え
+l4_paint.model.shape.ClipChainPart#radiiY | rect から作る控え
+l4_paint.scene.layer.part.AnchorScroll#x | source（==）から写す
+l4_paint.scene.layer.part.AnchorScroll#y | source（==）から写す
+l4_paint.scene.layer.part.AnchorScroll#marginBox | source（==）から写す
+l4_paint.scene.layer.part.AnchorScroll#cb | source（==）から写す
+l5_host.scene3d.node.SkinnedMeshImpl.Bones#data | 骨組みは同じ世界の中の番号 number から決まる

@@ -1,7 +1,8 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 
+import io.github.bulixengine.core.l3_layout.fragment.part.TextWords;
 import io.github.bulixengine.core.l3_layout.space.Columns;
 import io.github.bulixengine.core.l3_layout.space.ConstraintSpace;
 import io.github.bulixengine.core.l3_layout.space.FormattingKind;

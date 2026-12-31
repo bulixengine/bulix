@@ -1,11 +1,17 @@
 package io.github.bulixengine.core.l4_paint.scene.layer;
 
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l2_document.box.DomValues;
+import io.github.bulixengine.core.l2_document.box.node.DomValues;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l2_document.dom.element.ElementDefinition;
 import io.github.bulixengine.core.l3_layout.space.UsedEdges;
-import io.github.bulixengine.core.l4_paint.model.ClipShape;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipShape;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.AnchorScroll;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.CollapsedBorders;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.LayerEffects;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.MotionFrame;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.StackingKind;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.StickyConstraint;
 import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
 import io.github.bulixengine.core.l4_paint.scene.ops.SceneRun;
 
@@ -77,7 +83,7 @@ public final class SceneLayer {
     /** 自身が {@code will-change} で層にする印を持つ（BX-297。補間が無くても層割りの候補）。 */
     public static final int FLAG_OWN_LAYER_HINT = 1 << 25;
     /**
-     * 自分の置いた流れの外の断片を、位置の基準（{@link OofBase}）つきで道の上の層へ通した（BX-313C）: たどる側はこの層の子の原点を {@link OofBases} に足す。
+     * 自分の置いた流れの外の断片を、位置の基準（{@code OofBase}）つきで道の上の層へ通した（BX-313C）: たどる側はこの層の子の原点を {@code OofBases} に足す。
      */
     public static final int FLAG_PLACES_OOF_AWAY = 1 << 26;
     /**
@@ -189,7 +195,7 @@ public final class SceneLayer {
     public ClipShape clip() { return group.clip; }
     /**
      * 枠の箱（border-box）の角丸（{@code INSET}。層の左上が原点。半径は箱の寸法で縮めた外側の半径。角丸が無ければ null。BX-322 ⑥）: シーンが 1 度
-     * だけ読み、描画（両方向を切る箱が子を切る内側の角丸 {@link InnerCorners}）・当たり判定（角の外は当たらない）・描き直す範囲（写し方の比較）が
+     * だけ読み、描画（両方向を切る箱が子を切る内側の角丸 {@code InnerCorners}）・当たり判定（角の外は当たらない）・描き直す範囲（写し方の比較）が
      * 同じ値を読む。以前は描画が毎フレームスタイルから解き、当たり判定は矩形だけを見た。
      */
     public ClipShape corners() { return group.corners; }
@@ -289,7 +295,7 @@ public final class SceneLayer {
     /**
      * 部分木（自分を含む）の層が持つ節の番号の範囲の下端（BX-237B。番号の無い層は数えない。無ければ {@code nodeLo() > nodeHi()}）。子の並びが
      * 包含矩形と同じく子から作って持つ値（{@link SceneChildren#nodeLo}）と自分の番号から求め、層ごとの欄は持たない。節から層を引く問い
-     * （{@link SceneNodeSearch}）は番号を含まない部分木へ下りない（シーンごとの索引を作らない）。
+     * （{@code SceneNodeSearch}）は番号を含まない部分木へ下りない（シーンごとの索引を作らない）。
      */
     public int nodeLo() {
         int lo = children.nodeLo(), nodeId = nodeId();

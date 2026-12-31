@@ -1,9 +1,12 @@
 package io.github.bulixengine.core.l4_paint;
 
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipRect;
+import io.github.bulixengine.core.l4_paint.model.shape.Corners;
+import io.github.bulixengine.core.l4_paint.model.shape.RoundedBorderSpec;
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
 import io.github.bulixengine.core.GoldenFiles;
-import io.github.bulixengine.core.l5_host.view.ScrollState;
 import io.github.bulixengine.core.l5_host.view.TestItem;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -14,14 +17,10 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import io.github.bulixengine.core.l5_host.document.Document;
-import io.github.bulixengine.core.l4_paint.model.*;
 import io.github.bulixengine.core.l1_base.text.*;
 import io.github.bulixengine.core.l1_base.text.model.*;
 import io.github.bulixengine.core.l3_layout.model.Viewport;
 import io.github.bulixengine.core.l3_layout.model.LayoutMetrics;
-import io.github.bulixengine.core.l2_document.css.model.Overflow;
-import io.github.bulixengine.core.l2_document.css.model.TextAlign;
-import io.github.bulixengine.core.l2_document.css.model.BorderStyle;
 
 /**
  * DisplayListBuilder の出力（ディスプレイリスト）を型付きテキストとして固定するゴールデンテスト。
@@ -118,7 +117,7 @@ public class DisplayListGoldenTest {
 
     public static String dumpDisplayList(String html, int viewportW, int viewportH) {
         Document doc = DocumentLoader.parseDocument(html, "", viewportW, viewportH);
-        List<TestItem> elements = io.github.bulixengine.core.l5_host.host.surface.TestItems.absolute(TestItems.of(io.github.bulixengine.core.l5_host.view.FrameRender.document(doc, viewportW, viewportH,
+        List<TestItem> elements = io.github.bulixengine.core.l5_host.surface.TestItems.absolute(TestItems.of(io.github.bulixengine.core.l5_host.view.frame.FrameRender.document(doc, viewportW, viewportH,
                 FontResolver.FALLBACK)));
 
         StringBuilder sb = new StringBuilder();
@@ -170,7 +169,7 @@ public class DisplayListGoldenTest {
                     for (int k = 0; k < f.size(); k++) {
                         if (k > 0) sb.append(';');
                         float w = e.width(), h = e.height();
-                        sb.append(f.kind(k) == io.github.bulixengine.core.l4_paint.model.ItemFigure.LINE ? "line" : "rect")
+                        sb.append(f.kind(k) == io.github.bulixengine.core.l4_paint.model.shape.ItemFigure.LINE ? "line" : "rect")
                                 .append(String.format(Locale.ROOT, " %.1f,%.1f,%.1f,%.1f #%08X", f.len(k, 0, w, h), f.len(k, 1, w, h),
                                         f.len(k, 2, w, h), f.len(k, 3, w, h), f.color(k, e.color())));
                     }

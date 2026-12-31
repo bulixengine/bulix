@@ -1,10 +1,11 @@
 package io.github.bulixengine.core.l3_layout.inline;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.PropertyKeywords.UnicodeBidi;
 import io.github.bulixengine.core.l1_base.text.BidiText;
 import io.github.bulixengine.core.l1_base.text.model.BidiFormat;
+import io.github.bulixengine.core.l3_layout.inline.item.InlineItems;
 
 /**
  * インライン整形の文脈（IFC）全体の双方向の段（UAX #9 の段落。CSS Writing Modes 3 §2.4。BX-308 ①）。1 回の整形の間だけの不変の値で、
@@ -41,7 +42,7 @@ final class InlineBidi {
         boolean rtl = LineAlign.rtl(container);
         if (!rtl && !needed(items)) return null;
         StringBuilder sb = new StringBuilder();
-        int[] offsets = new int[items.size];
+        int[] offsets = new int[items.size()];
         UnicodeBidi ub = container.rare.unicodeBidi;
         // ブロックの上書きは内容全体を包む匿名のインラインに効く（埋め込み・分離はブロックが段落を作るので効かない。CSS Writing Modes 3 §2.2）
         String wrap = ub == UnicodeBidi.BIDI_OVERRIDE || ub == UnicodeBidi.ISOLATE_OVERRIDE ? "bidi-override" : "normal";
@@ -49,7 +50,7 @@ final class InlineBidi {
         Reopen reopen = new Reopen();
         reopen.push(BidiText.opening(wrap, rtl), BidiText.closing(wrap));
         boolean spaced = true; // 前の字が畳まれる空白か（段落の頭も同じ）。続く節の頭の空白は畳まれて無くなり、並びに関わらない（CSS Text 3 §4.1.1）
-        for (int i = 0; i < items.size; i++) {
+        for (int i = 0; i < items.size(); i++) {
             BoxNode n = items.box(i);
             offsets[i] = -1;
             switch (items.kind(i)) {
@@ -168,7 +169,7 @@ final class InlineBidi {
 
     /** 右から左の文字・書式文字、または右から左の埋め込みを作るインライン要素があるか。 */
     private static boolean needed(InlineItems items) {
-        for (int i = 0; i < items.size; i++) {
+        for (int i = 0; i < items.size(); i++) {
             BoxNode k = items.box(i);
             switch (items.kind(i)) {
                 case InlineItems.TEXT -> {

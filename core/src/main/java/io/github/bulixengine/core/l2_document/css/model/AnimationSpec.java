@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.l2_document.css.model;
 
-
 import java.util.List;
 import java.util.Locale;
 

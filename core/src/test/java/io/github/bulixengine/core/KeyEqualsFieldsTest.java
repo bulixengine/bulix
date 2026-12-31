@@ -47,7 +47,7 @@ class KeyEqualsFieldsTest {
     private static final String CORE = "io/github/bulixengine/core";
     /** コンストラクタが長さを確かめる配列の欄（ほかは 1 つ）。 */
     private static final Map<String, Integer> LENGTHS = Map.of("l2_document.css.model.AnimationSpec.TransformTrack#pcts", 4, "l2_document.css.model.AnimationSpec.TransformTrack#values", 4,
-            "l2_document.css.model.AnimationSpec.TransformTrack#easings", 4, "l4_paint.model.ShaderGradient#positions", 2, "l4_paint.model.ShaderGradient#colors", 2);
+            "l2_document.css.model.AnimationSpec.TransformTrack#easings", 4, "l4_paint.model.gradient.ShaderGradient#positions", 2, "l4_paint.model.gradient.ShaderGradient#colors", 2);
 
     private final List<Class<?>> all;
     private final Path root = ClassRefs.mainClasses();

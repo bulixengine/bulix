@@ -176,7 +176,7 @@ class LayoutPaintGuardTest {
                 + " float key(ConstraintSpace s) { return s.availableInline + s.percentBlock; /* s.viewportW */ } }";
         String frame = "class L { boolean same(Frame a, Frame b) { return a.vw == b.vw && a.width() == b.width(); } }";
         RatchetSupport.withTempSources(Map.of("core/l2_document/box/J.java", compiler, "core/l3_layout/fragment/K.java", session, "core/l3_layout/fragment/L.java", frame,
-                "core/l2_document/box/StyleSource.java", compiler), dir -> assertEquals(Map.of("core/l2_document/box/J.java", 4, "core/l3_layout/fragment/K.java", 1, "core/l3_layout/fragment/L.java", 2),
+                "core/l2_document/box/input/StyleSource.java", compiler), dir -> assertEquals(Map.of("core/l2_document/box/J.java", 4, "core/l3_layout/fragment/K.java", 1, "core/l3_layout/fragment/L.java", 2),
                 BoundaryGuards.measure(BoundaryGuards.Guard.VIEW_SIZE, dir)));
     }
 
@@ -231,7 +231,7 @@ class LayoutPaintGuardTest {
                 + " return v.length() > 3 ? n * 4f / 3f : n * 96 / 72; }\n int g(int i, float x) { return i * 16 + Math.round(x * 16f) / 16f; } }";
         String words = "class I { float f(String v) { if (v.equals(\"larger\")) return 1; return switch (v) { case \"thin\" -> 1; case \"bold\", \"bolder\" -> 3; default -> 0; }; }\n"
                 + " Object m = Map.of(\"xx-small\", 9f); String g() { return \"thick\"; } }";
-        RatchetSupport.withTempSources(Map.of("core/l1_base/raster/H.java", byHand, "core/l1_base/text/I.java", words, "core/l2_document/css/value/FontValues.java", words), dir -> {
+        RatchetSupport.withTempSources(Map.of("core/l1_base/raster/H.java", byHand, "core/l1_base/text/I.java", words, "core/l2_document/css/value/text/FontValues.java", words), dir -> {
             assertEquals(Map.of("core/l1_base/raster/H.java", 5), BoundaryGuards.measure(BoundaryGuards.Guard.UNIT_TABLE, dir),
                     "照合の形と係数の手書きを数え、配列の添字・1/16 への丸めは数えない");
             assertEquals(Map.of("core/l1_base/text/I.java", 4), BoundaryGuards.measure(BoundaryGuards.Guard.VALUE_WORDS, dir), "語の照合と表を数え、出力の綴りは数えない");

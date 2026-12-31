@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l2_document.css;
 
-import io.github.bulixengine.core.l2_document.css.model.ContainerBox;
+import io.github.bulixengine.core.l2_document.css.state.ContainerBox;
 
 import io.github.bulixengine.core.l2_document.css.property.PropertyIds;
 import io.github.bulixengine.core.l2_document.css.rule.RuleMarks;
@@ -16,7 +16,7 @@ import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.style.StyleTable;
 import io.github.bulixengine.core.l2_document.css.style.ValueComputer;
 import io.github.bulixengine.core.l2_document.css.syntax.Substitutions;
-import io.github.bulixengine.core.l2_document.css.value.UnitBasis;
+import io.github.bulixengine.core.l2_document.css.value.calc.UnitBasis;
 import java.util.Map;
 
 /**

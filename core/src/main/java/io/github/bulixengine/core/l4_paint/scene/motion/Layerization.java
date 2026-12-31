@@ -2,14 +2,14 @@ package io.github.bulixengine.core.l4_paint.scene.motion;
 
 import io.github.bulixengine.core.l2_document.css.motion.MotionCurve;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
-import io.github.bulixengine.core.l4_paint.model.BlendMode;
-import io.github.bulixengine.core.l4_paint.model.FilterOp;
+import io.github.bulixengine.core.l4_paint.model.effect.BlendMode;
+import io.github.bulixengine.core.l4_paint.model.effect.FilterOp;
 
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
-import io.github.bulixengine.core.l4_paint.scene.layer.LayerCost;
-import io.github.bulixengine.core.l4_paint.scene.layer.LayerEffects;
-import io.github.bulixengine.core.l4_paint.scene.layer.LayerWorth;
-import io.github.bulixengine.core.l4_paint.scene.layer.MotionFrame;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.display.LayerCost;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.LayerEffects;
+import io.github.bulixengine.core.l4_paint.scene.display.LayerWorth;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.MotionFrame;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChildren;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;

@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.l2_document.box;
 
+import io.github.bulixengine.core.l2_document.box.node.BoxChildren;
+import io.github.bulixengine.core.l2_document.box.node.BoxChunk;
 import io.github.bulixengine.core.l2_document.css.sheet.InvalidationSets;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 

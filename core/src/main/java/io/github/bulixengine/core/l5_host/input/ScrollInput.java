@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l5_host.input;
 
-import io.github.bulixengine.core.l5_host.input.edit.InputDevice;
+import io.github.bulixengine.core.l5_host.input.edit.focus.InputDevice;
 import io.github.bulixengine.core.l5_host.view.PanelSpace;
 import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l5_host.view.ScrollState;
-import io.github.bulixengine.core.l5_host.view.SmoothScrolls;
+import io.github.bulixengine.core.l5_host.view.scroll.ScrollState;
+import io.github.bulixengine.core.l5_host.view.scroll.SmoothScrolls;
 import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;

@@ -1,12 +1,10 @@
 package io.github.bulixengine.core.l1_base.raster.canvas;
 
-import io.github.bulixengine.core.l1_base.text.font.ColorBitmap;
-import io.github.bulixengine.core.l1_base.text.font.ColrV1Renderer;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.ColrPaint;
-import io.github.bulixengine.core.l1_base.raster.CanvasGradient;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
-import io.github.bulixengine.core.l1_base.raster.Paint;
-import io.github.bulixengine.core.l1_base.raster.Path2D;
+import io.github.bulixengine.core.l1_base.text.font.color.ColorBitmap;
+import io.github.bulixengine.core.l1_base.text.font.color.ColrV1Renderer;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.ColrPaint;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Path2D;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 
 import java.util.ArrayList;

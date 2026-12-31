@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l2_document.css.model.EasingFunction;
 import io.github.bulixengine.core.l2_document.css.rule.Keyframes;
 import io.github.bulixengine.core.l2_document.css.rule.MotionList;
 import io.github.bulixengine.core.l2_document.css.style.VisualStyle;
-import io.github.bulixengine.core.l2_document.css.value.TransitionTiming;
+import io.github.bulixengine.core.l2_document.css.value.effect.TransitionTiming;
 import java.util.List;
 
 /**

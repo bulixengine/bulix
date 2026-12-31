@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l1_base.kernel.Clock;
-import io.github.bulixengine.core.l4_paint.walk.PreparedFrame;
+import io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
@@ -464,7 +464,7 @@ class ScrollLayerParityTest {
             return new Result(report.toString(), plain.toString(), frames, r.shifts, r.fullRedraws, scrollSeen, motionSeen);
         }
 
-        @Override public PreparedFrame prepare(io.github.bulixengine.core.l4_paint.walk.RenderFrame f) { return be.prepare(f); }
+        @Override public PreparedFrame prepare(io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame f) { return be.prepare(f); }
 
         @Override
         public void render(PreparedFrame p) {

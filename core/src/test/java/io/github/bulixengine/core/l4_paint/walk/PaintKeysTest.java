@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.l4_paint.walk;
 
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l5_host.view.TestItem;
@@ -73,7 +74,7 @@ class PaintKeysTest {
         String html = "<div id=\"card\" style=\"width:120px;height:40px;background:#fc0;"
                 + "box-shadow:4px 4px 0 #000, 0 0 8px #333, inset 0 0 3px #00f;\">card text</div>"
                 + "<p>a <code id=\"c\" style=\"background:#eee;border:1px solid #888;border-radius:4px\">inline code</code> b</p>";
-        io.github.bulixengine.core.l5_host.host.surface.StandaloneHost view = new io.github.bulixengine.core.l5_host.host.surface.StandaloneHost(
+        io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost view = new io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost(
                 html, 300, 200, io.github.bulixengine.core.l1_base.text.model.FontResolver.FALLBACK);
         try {
             java.util.List<TestItem> items = TestItems.of(view.ui());
@@ -105,7 +106,7 @@ class PaintKeysTest {
     @Test
     void renderedTextDisplayItemsHavePackedKeysFromNode() {
         String html = "<div id=\"parent\"><span id=\"s1\">hello</span> <span id=\"s2\">world</span></div>";
-        io.github.bulixengine.core.l5_host.host.surface.StandaloneHost view = new io.github.bulixengine.core.l5_host.host.surface.StandaloneHost(
+        io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost view = new io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost(
                 html, 300, 200, io.github.bulixengine.core.l1_base.text.model.FontResolver.FALLBACK);
         try {
             java.util.List<TestItem> items = TestItems.of(view.ui());
@@ -154,7 +155,7 @@ class PaintKeysTest {
                 + "<input id=\"chk\" type=\"checkbox\" checked>"
                 + "<select id=\"sel\"><option value=\"1\">one</option></select>"
                 + "</div>";
-        io.github.bulixengine.core.l5_host.host.surface.StandaloneHost view = new io.github.bulixengine.core.l5_host.host.surface.StandaloneHost(
+        io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost view = new io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost(
                 html, 300, 200, io.github.bulixengine.core.l1_base.text.model.FontResolver.FALLBACK);
         try {
             java.util.List<TestItem> items = TestItems.of(view.ui());
@@ -203,11 +204,11 @@ class PaintKeysTest {
             TestItem[] bg = new TestItem[1];
             SceneWalker.Resolved[] owner = new SceneWalker.Resolved[1];
             boolean[] noSuchOwner = {false};
-            walker.run(PreparedFrame.full(view.ui().renderFrame(null, null, 1000)), io.github.bulixengine.core.l1_base.raster.Matrix2D.IDENTITY, new Painter() {
+            walker.run(PreparedFrame.full(view.ui().renderFrame(null, null, 1000)), io.github.bulixengine.core.l1_base.raster.path.Matrix2D.IDENTITY, new Painter() {
                 @Override public void syncLayers(List<SceneWalker.Group> want, io.github.bulixengine.core.l4_paint.walk.LayerContext at) { }
                 @Override public void drawItem(io.github.bulixengine.core.l4_paint.model.PaintItem el, LayerContext.Item item, float flat) {
                     if (!"card_bg".equals(el.id())) return;
-                    bg[0] = io.github.bulixengine.core.l5_host.host.surface.TestItems.value(el);
+                    bg[0] = io.github.bulixengine.core.l5_host.surface.TestItems.value(el);
                     owner[0] = item.owner(PaintKeys.nodeKeyOf(cardHandle));
                     noSuchOwner[0] = item.owner(PaintKeys.nodeKeyOf(cardHandle + 10_000)) == null;
                 }
@@ -259,7 +260,7 @@ class PaintKeysTest {
                 + "<progress id=\"prog\" value=\"40\" max=\"100\" style=\"width:80px;height:10px;\"></progress>"
                 + "<div id=\"content\" style=\"width:150px;height:120px;\">hello</div>"
                 + "</div>";
-        io.github.bulixengine.core.l5_host.host.surface.StandaloneHost view = new io.github.bulixengine.core.l5_host.host.surface.StandaloneHost(
+        io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost view = new io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost(
                 html, 300, 200, io.github.bulixengine.core.l1_base.text.model.FontResolver.FALLBACK);
         try {
             java.util.List<TestItem> items = TestItems.of(view.ui());
@@ -304,7 +305,7 @@ class PaintKeysTest {
         String html = "<div id=\"box\" style=\"width:100px;height:50px;background:#112233;\">"
                 + "<span id=\"txt\">Sample</span>"
                 + "</div>";
-        io.github.bulixengine.core.l5_host.host.surface.StandaloneHost view = new io.github.bulixengine.core.l5_host.host.surface.StandaloneHost(
+        io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost view = new io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost(
                 html, 300, 200, io.github.bulixengine.core.l1_base.text.model.FontResolver.FALLBACK);
         try {
             java.util.List<TestItem> items = TestItems.of(view.ui());

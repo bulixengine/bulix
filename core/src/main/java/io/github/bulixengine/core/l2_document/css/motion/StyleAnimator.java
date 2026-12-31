@@ -14,7 +14,7 @@ import io.github.bulixengine.core.l2_document.css.style.StyleProperties;
 import io.github.bulixengine.core.l2_document.css.style.VisualStyle;
 import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
 import io.github.bulixengine.core.l2_document.css.syntax.IntKeyedTable;
-import io.github.bulixengine.core.l2_document.css.value.TransitionTiming;
+import io.github.bulixengine.core.l2_document.css.value.effect.TransitionTiming;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 
 import java.util.ArrayList;

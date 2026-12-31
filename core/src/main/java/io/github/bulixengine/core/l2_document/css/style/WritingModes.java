@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l2_document.css.style;
 
 import io.github.bulixengine.core.l2_document.css.model.CssKeywords;
 import io.github.bulixengine.core.l2_document.css.model.PropertyKeywords;
-import io.github.bulixengine.core.l2_document.css.value.TextOrientation;
+import io.github.bulixengine.core.l2_document.css.value.text.TextOrientation;
 
 /**
  * 書字方向（{@code writing-mode}）と字形の向き（{@code text-orientation}）の読み取り（CSS Writing Modes 4）。

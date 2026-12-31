@@ -5,8 +5,8 @@ import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import io.github.bulixengine.core.l1_base.text.model.FontStyle;
 import io.github.bulixengine.core.l2_document.css.StyleResolver;
 import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
-import io.github.bulixengine.core.l2_document.css.value.LengthUnits;
-import io.github.bulixengine.core.l2_document.css.value.UnitBasis;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthUnits;
+import io.github.bulixengine.core.l2_document.css.value.calc.UnitBasis;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 

@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LineFragment;
 import io.github.bulixengine.core.l3_layout.fragment.PlacedFragment;
 import io.github.bulixengine.core.l3_layout.fragment.SpikeView;
-import io.github.bulixengine.core.l3_layout.fragment.WritingModeConverter;
+import io.github.bulixengine.core.l3_layout.flow.WritingModeConverter;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -13,7 +13,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * BX-326 ③: 書字方向の文脈（{@code BoxTreeCompiler.writingRoot}）と匿名の表の箱の文脈を、増分更新と作り直しで一致させる番人。
+ * BX-326 ③: 書字方向の文脈（{@code WritingRoots.writingRoot}）と匿名の表の箱の文脈を、増分更新と作り直しで一致させる番人。
  * 親の書字方向・表示型を途中で変えても、子孫の根の印・匿名箱の流れが前回の木に引きずられない。
  */
 class ContextContractTest {

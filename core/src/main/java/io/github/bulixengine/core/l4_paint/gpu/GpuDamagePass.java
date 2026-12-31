@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l4_paint.gpu;
 
 import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.core.l4_paint.model.FilterOp;
+import io.github.bulixengine.core.l4_paint.model.effect.FilterOp;
 import io.github.bulixengine.core.l4_paint.port.GpuLayerSink;
 import io.github.bulixengine.core.l4_paint.software.raster.SceneRasterizer;
-import io.github.bulixengine.core.l4_paint.model.ScissorSet;
+import io.github.bulixengine.core.l4_paint.model.shape.ScissorSet;
 
 import java.util.List;
 

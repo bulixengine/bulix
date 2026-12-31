@@ -3,11 +3,11 @@ package io.github.bulixengine.core.l3_layout;
 import io.github.bulixengine.core.l1_base.diag.PipelineStage;
 import io.github.bulixengine.core.l1_base.diag.StageProfiler;
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.box.BoxRole;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxRole;
 import io.github.bulixengine.core.l2_document.box.BoxTreeCompiler;
-import io.github.bulixengine.core.l2_document.box.StyleSource;
-import io.github.bulixengine.core.l2_document.css.model.ContainerType;
+import io.github.bulixengine.core.l2_document.box.input.StyleSource;
+import io.github.bulixengine.core.l2_document.css.state.ContainerType;
 import io.github.bulixengine.core.l2_document.dom.node.ChangeLedger;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 

@@ -2,7 +2,7 @@ package io.github.bulixengine.core;
 
 import io.github.bulixengine.core.l5_host.context.HostServices;
 import io.github.bulixengine.core.l5_host.context.EngineContext;
-import io.github.bulixengine.core.l5_host.view.FrameRender;
+import io.github.bulixengine.core.l5_host.view.frame.FrameRender;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l2_document.dom.BindingHooks;

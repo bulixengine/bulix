@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.l4_paint.walk;
 
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l4_paint.walk.frame.SceneSource;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l5_host.view.TestItem;
@@ -40,18 +41,18 @@ class SceneTraversalTest {
         List<SceneTraversal.Content> began = new ArrayList<>();
         final List<WalkAnchor> asked = new ArrayList<>();
         List<SceneTraversal.Content> contents = List.of();
-        io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene scene;
+        io.github.bulixengine.core.l4_paint.scene.display.DisplayScene scene;
 
         @Override
         public void anchor(WalkAnchor a) {
-            items.add(io.github.bulixengine.core.l5_host.host.surface.TestItems.value(a.item()));
+            items.add(io.github.bulixengine.core.l5_host.surface.TestItems.value(a.item()));
             parents.add(a.parent());
             anchors.add(a);
         }
 
         @Override
         public void item(io.github.bulixengine.core.l4_paint.scene.ops.OpItem item, WalkAnchor parent, boolean mask) {
-            items.add(io.github.bulixengine.core.l5_host.host.surface.TestItems.value(item));
+            items.add(io.github.bulixengine.core.l5_host.surface.TestItems.value(item));
             parents.add(parent);
             anchors.add(null);
         }

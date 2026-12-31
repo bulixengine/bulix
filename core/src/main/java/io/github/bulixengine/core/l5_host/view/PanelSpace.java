@@ -6,6 +6,7 @@ import io.github.bulixengine.core.l4_paint.scene.query.SceneHit;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 import io.github.bulixengine.core.l4_paint.scene.motion.TransformTree;
 import io.github.bulixengine.core.l1_base.scene3d.node.ViewportSnapshot;
+import io.github.bulixengine.core.l5_host.view.node.BoxLayoutQuery;
 
 /**
  * 画面の座標と、3D の板（BX-213J）の中の文書の座標の行き来。シーンの位置の問い（{@link EngineView#locate}）は、板を文書の左上に

@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l4_paint.software.raster;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.l5_host.view.SoftwareRendering;
+import io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering;
 import org.junit.jupiter.api.Test;
 
 /**

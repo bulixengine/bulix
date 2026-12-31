@@ -7,14 +7,14 @@ import io.github.bulixengine.core.l2_document.css.style.WritingModes;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l2_document.dom.element.ControlKind;
 import io.github.bulixengine.core.l4_paint.item.BoxDecorationPainter.BorderSpec;
-import io.github.bulixengine.core.l4_paint.model.Corners;
+import io.github.bulixengine.core.l4_paint.model.shape.Corners;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.model.ItemFigure;
-import io.github.bulixengine.core.l4_paint.model.ItemFigure.Ink;
-import io.github.bulixengine.core.l4_paint.model.ItemFigure.Len;
+import io.github.bulixengine.core.l4_paint.model.shape.ItemFigure;
+import io.github.bulixengine.core.l4_paint.model.shape.ItemFigure.Ink;
+import io.github.bulixengine.core.l4_paint.model.shape.ItemFigure.Len;
 import io.github.bulixengine.core.l4_paint.model.PaintKeys;
 import io.github.bulixengine.core.l4_paint.model.RenderMeta;
-import io.github.bulixengine.core.l4_paint.model.RoundedBorderSpec;
+import io.github.bulixengine.core.l4_paint.model.shape.RoundedBorderSpec;
 import io.github.bulixengine.core.l4_paint.scene.layer.BoxPaint;
 
 /**

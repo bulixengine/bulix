@@ -6,7 +6,7 @@ import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l3_layout.fragment.IncrementalOracleTest;
 import io.github.bulixengine.core.l3_layout.fragment.SpikeView;
 import io.github.bulixengine.core.l4_paint.item.LayerOps;
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
 import io.github.bulixengine.core.l4_paint.scene.motion.SceneAnimations;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChildren;

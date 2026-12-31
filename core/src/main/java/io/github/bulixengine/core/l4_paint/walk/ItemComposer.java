@@ -2,8 +2,8 @@ package io.github.bulixengine.core.l4_paint.walk;
 
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l4_paint.item.OpList;
-import io.github.bulixengine.core.l4_paint.model.ClipRect;
-import io.github.bulixengine.core.l4_paint.model.LayerSpec;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipRect;
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
 import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
 import io.github.bulixengine.core.l4_paint.scene.ops.OpItem;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
@@ -86,7 +86,7 @@ final class ItemComposer {
     }
 
     /**
-     * シーンの外の重ね描き（{@link OverlayOps}。原点からの整数の座標・親の錨もクリップも無い）を、項目にして {@code v} へ渡す（BX-209B。
+     * シーンの外の重ね描き（{@code OverlayOps}。原点からの整数の座標・親の錨もクリップも無い）を、項目にして {@code v} へ渡す（BX-209B。
      * 以前は値の項目の列を {@code ListFrames} が渡した）。
      */
     void composeOverlay(DrawOps ops, SceneTraversal.Visitor v) {

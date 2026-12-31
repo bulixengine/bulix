@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l2_document.svg;
 
-import io.github.bulixengine.core.l2_document.css.value.Gradient;
+import io.github.bulixengine.core.l2_document.css.value.image.Gradient;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 
 /**

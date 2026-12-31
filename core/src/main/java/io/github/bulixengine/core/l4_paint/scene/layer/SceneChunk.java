@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.scene.layer;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l3_layout.fragment.FlowChunk;
 
 import java.util.ArrayList;
@@ -46,7 +46,7 @@ public final class SceneChunk {
     public final float[] overflow;
     /**
      * 中の層の部分木が持つ節の番号の範囲（{@link SceneLayer#nodeLo}・{@link SceneLayer#nodeHi}。BX-237B。無ければ {@code nodeLo > nodeHi}）。
-     * 節から層を引く問い（{@link SceneNodeSearch}）が、番号を含まないチャンクへ下りない。
+     * 節から層を引く問い（{@code SceneNodeSearch}）が、番号を含まないチャンクへ下りない。
      */
     public final int nodeLo, nodeHi;
     /** 中の層の部分木が宣言した補間の長さの最大（{@link SceneLayer#motionMs}。BX-237B）。 */

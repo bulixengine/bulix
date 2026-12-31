@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l4_paint.software.tile;
 
 import io.github.bulixengine.core.l4_paint.emit.Clip;
-import io.github.bulixengine.core.l4_paint.model.BlendMode;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l4_paint.model.effect.BlendMode;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 
 import io.github.bulixengine.core.l4_paint.software.pixel.LayerFx;

@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l1_base.text.model.FontFace;
 import io.github.bulixengine.core.l1_base.text.model.FontStyle;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LineFragment;
-import io.github.bulixengine.core.l3_layout.fragment.LinePiece;
+import io.github.bulixengine.core.l3_layout.fragment.part.LinePiece;
 import io.github.bulixengine.core.l3_layout.fragment.SpikeView;
 import org.junit.jupiter.api.Test;
 

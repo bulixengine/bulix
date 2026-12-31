@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l4_paint.software.pixel;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.core.l4_paint.model.FilterOp;
+import io.github.bulixengine.core.l4_paint.model.effect.FilterOp;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import java.util.ArrayList;
 import java.util.List;

@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 
 /**
  * 親の前回の断片が持つ子の並びから、今の子の前回の断片を引く作業域（BX-335）。グリッド・flex の項目、流れの外の箱（{@link LayoutFragment#oof}）、
@@ -34,7 +34,7 @@ public final class PriorChildren {
     }
 
     /** 前回の断片 {@code f} が子 {@code k} の候補か（節の同一性と疑似要素の種類。匿名の表の箱は持ち主の節を共有する）。 */
-    static boolean same(LayoutFragment f, BoxNode k) {
+    public static boolean same(LayoutFragment f, BoxNode k) {
         return f != null && f.box != null && f.box.node == k.node && f.box.pseudo == k.pseudo;
     }
 

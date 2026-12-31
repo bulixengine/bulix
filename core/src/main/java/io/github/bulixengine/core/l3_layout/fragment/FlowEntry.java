@@ -1,7 +1,9 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
-import io.github.bulixengine.core.l2_document.box.BoxChunk;
+import io.github.bulixengine.core.l2_document.box.node.BoxChunk;
 import io.github.bulixengine.core.l2_document.css.style.Style;
+import io.github.bulixengine.core.l3_layout.fragment.part.ChunkInput;
+import io.github.bulixengine.core.l3_layout.fragment.part.FlowSpan;
 import io.github.bulixengine.core.l3_layout.space.FloatBreaks;
 import io.github.bulixengine.core.l3_layout.space.FloatSpace;
 

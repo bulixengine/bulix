@@ -1,23 +1,23 @@
 package io.github.bulixengine.core.l4_paint.scene;
 
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.box.value.Display;
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.value.ImageLayers;
+import io.github.bulixengine.core.l2_document.css.value.image.ImageLayers;
 import io.github.bulixengine.core.l2_document.css.style.Style;
-import io.github.bulixengine.core.l2_document.css.value.UnitBasis;
+import io.github.bulixengine.core.l2_document.css.value.calc.UnitBasis;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
-import io.github.bulixengine.core.l3_layout.inline.FirstLine;
+import io.github.bulixengine.core.l3_layout.inline.item.FirstLine;
 import io.github.bulixengine.core.l3_layout.inline.InlineFlow;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
-import io.github.bulixengine.core.l3_layout.fragment.LineCut;
+import io.github.bulixengine.core.l3_layout.fragment.part.LineCut;
 import io.github.bulixengine.core.l3_layout.fragment.LineFragment;
-import io.github.bulixengine.core.l3_layout.fragment.LinePiece;
+import io.github.bulixengine.core.l3_layout.fragment.part.LinePiece;
 import io.github.bulixengine.core.l3_layout.fragment.PlacedFragment;
 import io.github.bulixengine.core.l3_layout.space.UsedEdges;
-import io.github.bulixengine.core.l3_layout.fragment.WritingModeConverter;
+import io.github.bulixengine.core.l3_layout.flow.WritingModeConverter;
 
 import io.github.bulixengine.core.l4_paint.scene.layer.LayerSource;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChildren;
@@ -216,7 +216,7 @@ final class SceneInlineBuilder {
      */
     private static boolean continues(LinePiece q, LinePiece p, float right) {
         long ws = p.text().style.inherited.wordSpacing;
-        boolean spaced = io.github.bulixengine.core.l2_document.css.value.CssLength.isDeclared(ws) && !io.github.bulixengine.core.l2_document.css.value.CssLength.isKeyword(ws);
+        boolean spaced = io.github.bulixengine.core.l2_document.css.value.calc.CssLength.isDeclared(ws) && !io.github.bulixengine.core.l2_document.css.value.calc.CssLength.isKeyword(ws);
         return q.text() == p.text() && !spaced && Math.abs(q.x() - right) < 0.01f && q.top() == p.top() && q.height() == p.height()
                 && q.base() == p.base();
     }

@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l4_paint;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -123,11 +123,11 @@ class BackgroundClipTextTest {
         }
         try {
             String head = "<html><head><style>html{background:#fff}html,body{margin:0}</style></head><body>";
-            io.github.bulixengine.core.l5_host.view.SoftwareRendering.renderHtml(head + "<div style='position:relative;font-size:40px;height:120px;"
+            io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering.renderHtml(head + "<div style='position:relative;font-size:40px;height:120px;"
                     + "background-color:green;" + CLIP + "'>Clip<div style='position:absolute;left:150px;top:60px;width:40px;height:40px;"
                     + "background:blue;z-index:-1'></div></div></body></html>", W, H, 10_000L, gl);
             int[] clip = java.util.Arrays.copyOf(gl.pixmap().pixels(), W * H);
-            io.github.bulixengine.core.l5_host.view.SoftwareRendering.renderHtml(head + "<div style='position:relative;font-size:40px;height:120px;"
+            io.github.bulixengine.core.l5_host.view.frame.SoftwareRendering.renderHtml(head + "<div style='position:relative;font-size:40px;height:120px;"
                     + "color:green'>Clip<div style='position:absolute;left:150px;top:60px;width:40px;height:40px;background:blue;z-index:-1'>"
                     + "</div></div></body></html>", W, H, 10_000L, gl);
             int[] ref = java.util.Arrays.copyOf(gl.pixmap().pixels(), W * H);

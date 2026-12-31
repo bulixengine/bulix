@@ -7,7 +7,7 @@ import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneHit;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneLocation;
 import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
-import io.github.bulixengine.core.l4_paint.walk.OverlayOps;
+import io.github.bulixengine.core.l4_paint.walk.frame.OverlayOps;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l4_paint;
 
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.core.l1_base.raster.PngEncoder;
+import io.github.bulixengine.core.l1_base.raster.image.PngEncoder;
 
-import io.github.bulixengine.core.l4_paint.walk.PreparedFrame;
-import io.github.bulixengine.core.l4_paint.walk.RenderFrame;
+import io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame;
+import io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame;
 import java.io.IOException;
 import java.nio.file.Path;
 

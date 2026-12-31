@@ -1,19 +1,24 @@
 package io.github.bulixengine.core.l1_base.text.font;
 
 import io.github.bulixengine.core.l1_base.kernel.Clock;
-import io.github.bulixengine.core.l1_base.raster.Path2D;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.BitmapStrikes;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.ColrPaint;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.CoverageRasterizer;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.FaceMetrics;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.FontData;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.GlyphOutline;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.MalformedFontException;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.OutlineEmbolden;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.SdfRasterizer;
+import io.github.bulixengine.core.l1_base.raster.path.Path2D;
+import io.github.bulixengine.core.l1_base.text.font.color.ColorBitmap;
+import io.github.bulixengine.core.l1_base.text.font.color.ColorLayers;
+import io.github.bulixengine.core.l1_base.text.font.color.ColrV1Renderer;
+import io.github.bulixengine.core.l1_base.text.font.opentype.KerningTable;
+import io.github.bulixengine.core.l1_base.text.font.opentype.OtLayout;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.BitmapStrikes;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.ColrPaint;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.outline.CoverageRasterizer;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.FaceMetrics;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.FontData;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.outline.GlyphOutline;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.MalformedFontException;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.outline.OutlineEmbolden;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.outline.SdfRasterizer;
 import io.github.bulixengine.core.l1_base.text.font.sfnt.SfntFont;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.VerticalHinter;
-import io.github.bulixengine.core.l1_base.text.font.sfnt.Woff;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.outline.VerticalHinter;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.woff.Woff;
 
 import java.io.IOException;
 import java.util.Map;
@@ -166,7 +171,7 @@ public final class LoadedFace implements ColrV1Renderer.Face {
         }
     }
 
-    /** 開いている書体（手放していれば開き直す）。開けなければ {@link IllegalStateException}。 */
+    /** 開いている書体（手放していれば開き直す）。開けなければ {@code IllegalStateException}。 */
     private SfntFont font() {
         lastUseNanos = Clock.SYSTEM.nanos();
         SfntFont f = font;
@@ -309,7 +314,7 @@ public final class LoadedFace implements ColrV1Renderer.Face {
     }
 
     /** GSUB・GPOS の読み口（どちらも無ければ {@link OtShaper.FaceLayout#NONE}）。 */
-    OtShaper.FaceLayout layout() {
+    public OtShaper.FaceLayout layout() {
         OtShaper.FaceLayout l = layout;
         if (l == null) {
             SfntFont f = font();

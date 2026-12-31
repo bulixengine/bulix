@@ -5,9 +5,9 @@ import io.github.bulixengine.core.l2_document.css.model.EasingFunction;
 
 import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
 import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
-import io.github.bulixengine.core.l2_document.css.value.ColorParser;
-import io.github.bulixengine.core.l2_document.css.value.NumericValues;
-import io.github.bulixengine.core.l2_document.css.value.TransformList;
+import io.github.bulixengine.core.l2_document.css.value.color.ColorParser;
+import io.github.bulixengine.core.l2_document.css.value.calc.NumericValues;
+import io.github.bulixengine.core.l2_document.css.value.effect.TransformList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;

@@ -2,8 +2,8 @@ package io.github.bulixengine.core.l2_document.svg;
 
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.value.NodeType;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
-import io.github.bulixengine.core.l1_base.raster.Path2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Path2D;
 
 /**
  * SVG の要素の境界の箱（SVG 2 §8.10 の {@code fill-box}・{@code stroke-box}。BX-323B ②）: 切り抜き・マスクの {@code objectBoundingBox} と、基本図形の

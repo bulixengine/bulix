@@ -2,10 +2,10 @@ package io.github.bulixengine.core.l2_document.css.motion;
 
 import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
 import io.github.bulixengine.core.l2_document.css.syntax.CssNumbers;
-import io.github.bulixengine.core.l2_document.css.value.ColorParser;
-import io.github.bulixengine.core.l2_document.css.value.LineWidth;
-import io.github.bulixengine.core.l2_document.css.value.NumericValues;
-import io.github.bulixengine.core.l2_document.css.value.UnitText;
+import io.github.bulixengine.core.l2_document.css.value.color.ColorParser;
+import io.github.bulixengine.core.l2_document.css.value.shape.LineWidth;
+import io.github.bulixengine.core.l2_document.css.value.calc.NumericValues;
+import io.github.bulixengine.core.l2_document.css.value.calc.UnitText;
 import java.util.Locale;
 
 /**

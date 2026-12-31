@@ -2,10 +2,10 @@ package io.github.bulixengine.core.l3_layout.inline;
 
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LineFragment;
-import io.github.bulixengine.core.l3_layout.fragment.LinePiece;
+import io.github.bulixengine.core.l3_layout.fragment.part.LinePiece;
 import io.github.bulixengine.core.l3_layout.fragment.SpikeView;
-import io.github.bulixengine.core.l5_host.view.TestBoxes;
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.SceneEmitter;
 import io.github.bulixengine.core.l4_paint.scene.ops.SceneRun;
 import org.junit.jupiter.api.Test;

@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.l4_paint.software;
 
-import io.github.bulixengine.core.l4_paint.software.raster.RasterProbe;
+import io.github.bulixengine.core.l4_paint.software.raster.strip.RasterProbe;
 import io.github.bulixengine.core.l4_paint.software.raster.RetainedLayers;
 import io.github.bulixengine.core.l4_paint.software.raster.SceneRasterizer;
-import io.github.bulixengine.core.l4_paint.walk.PreparedFrame;
+import io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
-import io.github.bulixengine.core.l4_paint.walk.RenderFrame;
+import io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame;
 import io.github.bulixengine.core.l4_paint.walk.SceneWalker;
-import io.github.bulixengine.core.l4_paint.scene.layer.LayerCost;
+import io.github.bulixengine.core.l4_paint.scene.display.LayerCost;
 import io.github.bulixengine.core.l4_paint.resource.ImageProvider;
 import io.github.bulixengine.core.l4_paint.resource.PaintResources;
 import io.github.bulixengine.core.l4_paint.budget.ResourceAccount;

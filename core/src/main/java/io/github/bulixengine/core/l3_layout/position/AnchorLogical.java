@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l3_layout.position;
 
-import io.github.bulixengine.core.l2_document.css.value.AnchorFunction;
-import io.github.bulixengine.core.l2_document.css.value.CssLength;
+import io.github.bulixengine.core.l2_document.css.value.calc.AnchorFunction;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssLength;
 import io.github.bulixengine.core.l2_document.css.rule.PositionTryRule;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.style.WritingModes;

@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l4_paint.resource;
 
-import io.github.bulixengine.core.l1_base.raster.DecodedBitmap;
-import io.github.bulixengine.core.l1_base.raster.ExifOrientation;
-import io.github.bulixengine.core.l1_base.raster.GifAnimation;
+import io.github.bulixengine.core.l1_base.raster.image.DecodedBitmap;
+import io.github.bulixengine.core.l1_base.raster.image.ExifOrientation;
+import io.github.bulixengine.core.l1_base.raster.image.GifAnimation;
 import io.github.bulixengine.core.l1_base.raster.ImageContent;
-import io.github.bulixengine.core.l1_base.raster.ImageDecoder;
+import io.github.bulixengine.core.l1_base.raster.image.ImageDecoder;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import java.io.IOException;
 import java.lang.ref.WeakReference;

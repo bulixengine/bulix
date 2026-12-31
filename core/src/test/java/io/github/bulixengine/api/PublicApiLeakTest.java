@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bulixengine.core.ClassRefs;
 import io.github.bulixengine.core.EngineNameRatchetTest;
 import io.github.bulixengine.core.l1_base.kernel.Clock;
-import io.github.bulixengine.core.l1_base.media.demux.MediaFormatException;
+import io.github.bulixengine.core.l1_base.media.demux.stream.MediaFormatException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;

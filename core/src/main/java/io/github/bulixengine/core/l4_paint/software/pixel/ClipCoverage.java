@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l4_paint.software.pixel;
 
-import io.github.bulixengine.core.l4_paint.model.ClipShape;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
-import io.github.bulixengine.core.l1_base.raster.Rasterizer;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipShape;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Rasterizer;
 
 /**
  * {@code clip-path} の図形 {@link ClipShape} の、層の画素（デバイス画素）の上の覆い率（CPU。BX-323B ②）。

@@ -207,7 +207,7 @@ public final class SvgImage {
     static void paintCanvas(io.github.bulixengine.core.l1_base.raster.canvas.CanvasRenderingContext2D ctx, SvgStyle root, int w, int h) {
         for (String name : new String[]{"background", "background-color"}) {
             String v = root.local(name);
-            if (v == null || !io.github.bulixengine.core.l2_document.css.value.ColorParser.isColor(v)) continue;
+            if (v == null || !io.github.bulixengine.core.l2_document.css.value.color.ColorParser.isColor(v)) continue;
             ctx.fillStyle(v.equalsIgnoreCase("currentcolor") ? root.get("color") : v);
             ctx.fillRect(0, 0, w, h);
             return;

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l1_base.media.os;
 
-import io.github.bulixengine.core.l1_base.media.demux.HttpByteSource;
-import io.github.bulixengine.core.l1_base.media.demux.MediaReader;
+import io.github.bulixengine.core.l1_base.media.demux.stream.HttpByteSource;
+import io.github.bulixengine.core.l1_base.media.demux.stream.MediaReader;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

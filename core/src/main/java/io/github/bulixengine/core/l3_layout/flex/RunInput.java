@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l3_layout.flex;
 
-import io.github.bulixengine.core.l2_document.box.BoxChunk;
+import io.github.bulixengine.core.l2_document.box.node.BoxChunk;
 
-import io.github.bulixengine.core.l3_layout.fragment.ChunkInput;
+import io.github.bulixengine.core.l3_layout.fragment.part.ChunkInput;
 import java.util.Arrays;
 
 /**

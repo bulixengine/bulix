@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.css.model.PropertyKeywords;
 import io.github.bulixengine.core.l2_document.css.model.TextAlign;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;

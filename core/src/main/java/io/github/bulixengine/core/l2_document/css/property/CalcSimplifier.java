@@ -5,9 +5,9 @@ import io.github.bulixengine.core.l1_base.kernel.style.CssUnits;
 import io.github.bulixengine.core.l2_document.css.syntax.CssNumbers;
 import io.github.bulixengine.core.l2_document.css.syntax.CssSyntax;
 import io.github.bulixengine.core.l2_document.css.syntax.CssSyntax.ComponentValue;
-import io.github.bulixengine.core.l2_document.css.value.CssMath;
-import io.github.bulixengine.core.l2_document.css.value.LengthResolver;
-import io.github.bulixengine.core.l2_document.css.value.LengthResolver.Quantity;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssMath;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthResolver;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthResolver.Quantity;
 
 import java.util.ArrayList;
 import java.util.Comparator;

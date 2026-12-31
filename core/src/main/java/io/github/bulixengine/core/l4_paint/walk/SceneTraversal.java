@@ -1,28 +1,28 @@
 package io.github.bulixengine.core.l4_paint.walk;
 
-import io.github.bulixengine.core.l4_paint.item.BoxDecorations;
+import io.github.bulixengine.core.l4_paint.item.border.BoxDecorations;
 import io.github.bulixengine.core.l4_paint.item.BoxItemPainter;
 import io.github.bulixengine.core.l4_paint.item.ItemProps;
 import io.github.bulixengine.core.l4_paint.item.OpList;
 import io.github.bulixengine.core.l4_paint.item.PaintSupport;
-import io.github.bulixengine.core.l4_paint.scene.layer.CanvasBackground;
+import io.github.bulixengine.core.l4_paint.scene.display.CanvasBackground;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l4_paint.scene.ops.OpItem;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l2_document.css.rule.Keyframes;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l4_paint.model.ClipRect;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipRect;
 import io.github.bulixengine.core.l4_paint.model.PaintKeys;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.model.LayerSpec;
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
 import io.github.bulixengine.core.l4_paint.model.RenderMeta;
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
 import io.github.bulixengine.core.l4_paint.scene.motion.SceneAnchorFollow;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 import io.github.bulixengine.core.l4_paint.scene.query.ScrollbarOrder;
-import io.github.bulixengine.core.l4_paint.scene.layer.ViewportContent;
-import io.github.bulixengine.core.l4_paint.scene.layer.StackingKind;
+import io.github.bulixengine.core.l4_paint.scene.display.ViewportContent;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.StackingKind;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;

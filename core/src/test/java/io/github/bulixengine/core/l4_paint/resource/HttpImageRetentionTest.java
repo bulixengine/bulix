@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l4_paint.resource;
 
 import com.sun.net.httpserver.HttpServer;
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l1_base.kernel.Clock;
 import io.github.bulixengine.core.l1_base.net.SafeHttpClient;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;

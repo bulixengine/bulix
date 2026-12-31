@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.input;
 
-import io.github.bulixengine.core.l5_host.input.edit.InputDevice;
-import io.github.bulixengine.core.l5_host.input.edit.InputDevice.Converting;
+import io.github.bulixengine.core.l5_host.input.edit.focus.InputDevice;
+import io.github.bulixengine.core.l5_host.input.edit.focus.InputDevice.Converting;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l5_host.input.edit.TextEditController;
 import org.jetbrains.annotations.Nullable;

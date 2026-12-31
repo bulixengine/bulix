@@ -113,11 +113,11 @@ class VerticalRemainderTest {
     @Test
     void subgridLineNameListsExpandRepeat() {
         assertEquals(List.of(List.of("a"), List.of("b"), List.of("b"), List.of("b"), List.of("c")),
-                GridSubgrid.lineNames(io.github.bulixengine.core.l2_document.css.value.GridTrackList.parse("subgrid [a] repeat(auto-fill, [b]) [c]").entries(), 5));
+                GridSubgrid.lineNames(io.github.bulixengine.core.l2_document.css.value.grid.GridTrackList.parse("subgrid [a] repeat(auto-fill, [b]) [c]").entries(), 5));
         assertEquals(List.of(List.of("x"), List.of("y"), List.of("x"), List.of("y"), List.of("z")),
-                GridSubgrid.lineNames(io.github.bulixengine.core.l2_document.css.value.GridTrackList.parse("subgrid repeat(2, [x] [y]) [z]").entries(), 5));
+                GridSubgrid.lineNames(io.github.bulixengine.core.l2_document.css.value.grid.GridTrackList.parse("subgrid repeat(2, [x] [y]) [z]").entries(), 5));
         assertEquals(List.of(List.of(), List.of(), List.of(), List.of(), List.of(), List.of("x")),
-                GridSubgrid.lineNames(io.github.bulixengine.core.l2_document.css.value.GridTrackList.parse("subgrid [] [] repeat(auto-fill,[x]) [] [] [] [x]").entries(), 5), "名前が線より多ければ auto-fill は 0 回");
+                GridSubgrid.lineNames(io.github.bulixengine.core.l2_document.css.value.grid.GridTrackList.parse("subgrid [] [] repeat(auto-fill,[x]) [] [] [] [x]").entries(), 5), "名前が線より多ければ auto-fill は 0 回");
     }
 
     /**

@@ -100,7 +100,7 @@ class OrthogonalSizingTest {
     }
 
     private static LayoutFragment find(LayoutFragment f, String id) {
-        if (f.box != null && f.box.node != null && f.box.pseudo == io.github.bulixengine.core.l2_document.box.BoxNode.Pseudo.NONE
+        if (f.box != null && f.box.node != null && f.box.pseudo == io.github.bulixengine.core.l2_document.box.node.BoxNode.Pseudo.NONE
                 && id.equals(f.box.node.getAttribute("id"))) return f;
         if (f.flow != null) {
             for (FlowChunk c : f.flow.chunks) {

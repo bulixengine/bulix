@@ -9,9 +9,9 @@ import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l2_document.css.model.EasingFunction;
 import io.github.bulixengine.core.l1_base.kernel.style.CssUnits;
 
-import io.github.bulixengine.core.l2_document.css.value.CssMath;
-import io.github.bulixengine.core.l2_document.css.value.Easings;
-import io.github.bulixengine.core.l2_document.css.value.LengthResolver;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssMath;
+import io.github.bulixengine.core.l2_document.css.value.effect.Easings;
+import io.github.bulixengine.core.l2_document.css.value.calc.LengthResolver;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;

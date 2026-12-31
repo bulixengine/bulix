@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l3_layout.space;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 
 /**
  * 寸法の計算（{@link BoxGeometry}・{@link BoxSizing}）が、組んでいる途中の文脈から読むもの（BX-419B）: 書字方向と、箱の内在サイズだけ。書体・

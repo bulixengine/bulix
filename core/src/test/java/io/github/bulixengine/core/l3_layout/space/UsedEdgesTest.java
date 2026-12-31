@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l3_layout.space;
 
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
-import io.github.bulixengine.core.l3_layout.fragment.WritingModeConverter;
-import io.github.bulixengine.core.l5_host.view.TestBoxes;
+import io.github.bulixengine.core.l3_layout.flow.WritingModeConverter;
+import io.github.bulixengine.core.l5_host.view.scroll.TestBoxes;
 import io.github.bulixengine.core.l2_document.css.style.WritingModes;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;

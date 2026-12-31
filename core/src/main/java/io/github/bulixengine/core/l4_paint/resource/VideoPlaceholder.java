@@ -33,7 +33,7 @@ public final class VideoPlaceholder {
                 + "' font-family='sans-serif' fill='#c8c8c8' text-anchor='middle'>" + MESSAGE + "</text></svg>";
         SvgImage image = SvgImage.parse(svg);
         Pixmap p = image == null ? null : image.rasterize(w, h, 0xFF000000, SystemFonts.system(),
-                io.github.bulixengine.core.l4_paint.model.Gradients::tile);
+                io.github.bulixengine.core.l4_paint.model.gradient.Gradients::tile);
         if (p != null) return p;
         Pixmap plain = new Pixmap(w, h); // 書体の無い環境でも面は描く
         java.util.Arrays.fill(plain.pixels(), BACKGROUND);

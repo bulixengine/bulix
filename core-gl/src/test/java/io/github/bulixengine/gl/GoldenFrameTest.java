@@ -1,9 +1,9 @@
 package io.github.bulixengine.gl;
 
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
 import io.github.bulixengine.core.l5_host.view.TestItem;
 import io.github.bulixengine.core.l4_paint.model.PaintOffsets;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
@@ -107,7 +107,7 @@ class GoldenFrameTest {
                         v.frame(t += 500, sw, true);
                         try { Thread.sleep(40); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
                     }
-                    io.github.bulixengine.core.l5_host.host.surface.ResizeSettle.frameUntilApplied(v, sw, t); // 6 フレームで反映されなかった場合も待つ（§6-178）
+                    io.github.bulixengine.core.l5_host.surface.standalone.ResizeSettle.frameUntilApplied(v, sw, t); // 6 フレームで反映されなかった場合も待つ（§6-178）
                     record(out, doc + "/resize" + w, v, sw, t += 500);
                 }
                 v.invalidate();

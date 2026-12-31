@@ -3,10 +3,10 @@ package io.github.bulixengine.core.l2_document.css.style;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l2_document.css.StyleResolver;
-import io.github.bulixengine.core.l2_document.css.model.ContainerBox;
+import io.github.bulixengine.core.l2_document.css.state.ContainerBox;
 import io.github.bulixengine.core.l2_document.css.sheet.CssParser;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
-import io.github.bulixengine.core.l2_document.css.value.CssLength;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssLength;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 
 import java.util.ArrayList;

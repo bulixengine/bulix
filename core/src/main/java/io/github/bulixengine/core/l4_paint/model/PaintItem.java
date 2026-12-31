@@ -1,6 +1,18 @@
 package io.github.bulixengine.core.l4_paint.model;
 
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
+import io.github.bulixengine.core.l4_paint.model.content.ImageFitMode;
+import io.github.bulixengine.core.l4_paint.model.content.ItemContent;
+import io.github.bulixengine.core.l4_paint.model.content.ObjectPosition;
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
+import io.github.bulixengine.core.l4_paint.model.gradient.ShaderGradient;
+import io.github.bulixengine.core.l4_paint.model.gradient.Tiling;
+import io.github.bulixengine.core.l4_paint.model.shape.CircleBorderSpec;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipRect;
+import io.github.bulixengine.core.l4_paint.model.shape.Corners;
+import io.github.bulixengine.core.l4_paint.model.shape.ItemFigure;
+import io.github.bulixengine.core.l4_paint.model.shape.RoundedBorderSpec;
+import io.github.bulixengine.core.l4_paint.model.shape.ShadowShape;
 
 /**
  * 描画側が読む描く項目（BX-208。計画書 §3.4）: 走査器が描画器・補間の状態・ホストの中身へ渡す項目の値の読み口。

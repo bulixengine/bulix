@@ -1,18 +1,18 @@
 package io.github.bulixengine.core.l4_paint.scene;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l3_layout.space.Edges;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.PlacedFragment;
 
 import io.github.bulixengine.core.l3_layout.space.UsedEdges;
-import io.github.bulixengine.core.l3_layout.fragment.WritingModeConverter;
-import io.github.bulixengine.core.l4_paint.scene.layer.AnchorScroll;
-import io.github.bulixengine.core.l4_paint.scene.layer.OofBase;
-import io.github.bulixengine.core.l4_paint.scene.layer.OofRoute;
+import io.github.bulixengine.core.l3_layout.flow.WritingModeConverter;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.AnchorScroll;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.OofBase;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.OofRoute;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneNodes;
-import io.github.bulixengine.core.l4_paint.scene.layer.StickyConstraint;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.StickyConstraint;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

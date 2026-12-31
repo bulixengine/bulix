@@ -6,9 +6,9 @@ public final class TransformParseTestBridge {
 
     /** {@code {translateX, translateY}}。 */
     public static float[] translate(String transform, float boxW, float boxH) {
-        float[] tr = io.github.bulixengine.core.l2_document.css.value.Transforms.toTrs(io.github.bulixengine.core.l2_document.css.value.Transforms.matrix(
-                io.github.bulixengine.core.l2_document.css.value.TransformList.parse(transform),
-                new io.github.bulixengine.core.l2_document.css.value.Transforms.Context(boxW, boxH)));
+        float[] tr = io.github.bulixengine.core.l2_document.css.value.effect.Transforms.toTrs(io.github.bulixengine.core.l2_document.css.value.effect.Transforms.matrix(
+                io.github.bulixengine.core.l2_document.css.value.effect.TransformList.parse(transform),
+                new io.github.bulixengine.core.l2_document.css.value.effect.Transforms.Context(boxW, boxH)));
         return new float[]{tr[0], tr[1]};
     }
 }

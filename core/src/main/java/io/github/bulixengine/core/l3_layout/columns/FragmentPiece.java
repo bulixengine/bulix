@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
 import io.github.bulixengine.core.l3_layout.fragment.ChunkedFlow;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LineFragment;
-import io.github.bulixengine.core.l3_layout.fragment.PlacedFlow;
+import io.github.bulixengine.core.l3_layout.flow.PlacedFlow;
 import io.github.bulixengine.core.l3_layout.fragment.PlacedFragment;
 import io.github.bulixengine.core.l3_layout.space.BreakToken;
 

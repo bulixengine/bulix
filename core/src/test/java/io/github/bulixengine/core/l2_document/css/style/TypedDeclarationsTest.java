@@ -9,7 +9,7 @@ import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.css.sheet.TestSheets;
 import io.github.bulixengine.core.l2_document.css.syntax.CssProperty;
 import io.github.bulixengine.core.l2_document.css.syntax.CssPropertyIndex;
-import io.github.bulixengine.core.l2_document.css.value.ColorParser;
+import io.github.bulixengine.core.l2_document.css.value.color.ColorParser;
 import io.github.bulixengine.core.l2_document.dom.node.NodeBuild;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -39,7 +39,7 @@ class TypedDeclarationsTest {
 
     private static ComputedStyle computed(StyleSheet sheet, HtmlNode node) {
         return StyleResolver.finalizeComputedStyle(cascade(sheet, node), sheet, Map.of(), Style.DEFAULT, 16f, 16f, Float.NaN,
-                800, 600, io.github.bulixengine.core.l2_document.css.model.ContainerBox.NONE_SIZE);
+                800, 600, io.github.bulixengine.core.l2_document.css.state.ContainerBox.NONE_SIZE);
     }
 
     // ---- 解析のときの棄却 ----

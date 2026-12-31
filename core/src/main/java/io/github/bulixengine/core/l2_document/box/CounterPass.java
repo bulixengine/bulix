@@ -1,10 +1,19 @@
 package io.github.bulixengine.core.l2_document.box;
 
+import io.github.bulixengine.core.l2_document.box.generated.Counters;
+import io.github.bulixengine.core.l2_document.box.generated.MarkerBoxes;
+import io.github.bulixengine.core.l2_document.box.generated.PseudoBoxes;
+import io.github.bulixengine.core.l2_document.box.input.StyleSource;
+import io.github.bulixengine.core.l2_document.box.node.BoxChildren;
+import io.github.bulixengine.core.l2_document.box.node.BoxChunk;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
+import io.github.bulixengine.core.l2_document.box.value.CounterLists;
 import io.github.bulixengine.core.l2_document.box.value.CounterReads;
+import io.github.bulixengine.core.l2_document.box.value.MarkerRules;
 import io.github.bulixengine.core.l2_document.box.value.ViewImages;
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
-import io.github.bulixengine.core.l2_document.css.sheet.CounterStyles;
+import io.github.bulixengine.core.l2_document.css.sheet.definition.CounterStyles;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 
@@ -52,11 +61,11 @@ final class CounterPass {
     private static boolean steady(BoxNode a, BoxNode b) {
         if (a == b) return true;
         return a != null && b != null && declares(a.style, b.style) && CounterReads.sameDepth(a.extras.reads(), b.extras.reads())
-                && (a.ordinal() == MarkerBoxes.NO_ORDINAL) == (b.ordinal() == MarkerBoxes.NO_ORDINAL) && steady(a.marker(), b.marker());
+                && (a.ordinal() == MarkerRules.NO_ORDINAL) == (b.ordinal() == MarkerRules.NO_ORDINAL) && steady(a.marker(), b.marker());
     }
 
     private static boolean declares(Style a, Style b) {
-        return a == b || MarkerBoxes.listItem(a) == MarkerBoxes.listItem(b) && (a.rare == b.rare || Objects.equals(a.rare.counterReset, b.rare.counterReset)
+        return a == b || MarkerRules.listItem(a) == MarkerRules.listItem(b) && (a.rare == b.rare || Objects.equals(a.rare.counterReset, b.rare.counterReset)
                 && Objects.equals(a.rare.counterIncrement, b.rare.counterIncrement) && Objects.equals(a.rare.counterSet, b.rare.counterSet));
     }
 
@@ -65,7 +74,7 @@ final class CounterPass {
         if (b.kind == BoxKind.NONE || b.kind == BoxKind.TEXT) return b;
         boolean element = b.node.nodeType == NodeType.ELEMENT, counts = b.kind != BoxKind.CONTENTS;
         if (element) styles.scope().push(b.node, b.style);
-        if (counts && element) counters.apply(b.node, b.style, MarkerBoxes.listItem(b.style));
+        if (counts && element) counters.apply(b.node, b.style, MarkerRules.listItem(b.style));
         int mark = counts ? counters.mark(element && (b.style.facts.containment & ComputedStyle.CONTAIN_STYLE) != 0) : 0;
         BoxNode m = b.marker(), bf = b.pseudoChild(BoxNode.Pseudo.BEFORE), af = b.pseudoChild(BoxNode.Pseudo.AFTER);
         BoxNode marker = marker(m, b.style), before = pseudo(bf);
@@ -102,7 +111,7 @@ final class CounterPass {
 
     private BoxNode pseudo(BoxNode p) {
         if (p == null) return null;
-        counters.apply(null, p.style, MarkerBoxes.listItem(p.style));
+        counters.apply(null, p.style, MarkerRules.listItem(p.style));
         BoxNode marker = marker(p.marker(), p.style), now = content(p);
         return marker == p.marker() ? now : now.withMarker(marker);
     }
@@ -110,8 +119,8 @@ final class CounterPass {
     /** スタイル {@code owner} の項目のマーカー（番号の記号なら番号を、{@code content} なら読んだ値を比べる）。 */
     private BoxNode marker(BoxNode m, Style owner) {
         if (m == null) return null;
-        if (m.ordinal() == MarkerBoxes.NO_ORDINAL) return content(m);
-        int now = counters.value(Counters.LIST_ITEM);
+        if (m.ordinal() == MarkerRules.NO_ORDINAL) return content(m);
+        int now = counters.value(CounterLists.LIST_ITEM);
         if (now == m.ordinal()) return m;
         rebuilt += 2;
         return MarkerBoxes.numbered(m, owner, now, styles, counterStyles);

@@ -29,8 +29,8 @@ class StyleHotPathGuardTest {
         assertEquals(0, countCode("core/l2_document/css/style/ValueComputer.java", "String.format"));
         assertEquals(0, countCode("core/l2_document/css/motion/ValueInterpolator.java", "String.format"));
         assertEquals(0, countCode("core/l2_document/css/motion/MotionValue.java", "String.format"));
-        assertEquals(0, countCode("core/l2_document/css/value/ColorParser.java", "String.format"));
-        assertEquals(0, countCode("core/l2_document/css/sheet/CustomPropertyRegistration.java", "String.format"));
+        assertEquals(0, countCode("core/l2_document/css/value/color/ColorParser.java", "String.format"));
+        assertEquals(0, countCode("core/l2_document/css/sheet/definition/CustomPropertyRegistration.java", "String.format"));
     }
 
     @Test

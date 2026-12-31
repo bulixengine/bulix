@@ -3,25 +3,25 @@ package io.github.bulixengine.core.l4_paint.walk;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l4_paint.item.BoxDecorations;
+import io.github.bulixengine.core.l4_paint.item.border.BoxDecorations;
 import io.github.bulixengine.core.l4_paint.item.ItemProps;
 import io.github.bulixengine.core.l4_paint.item.OpList;
 import io.github.bulixengine.core.l4_paint.item.PaintSupport;
-import io.github.bulixengine.core.l4_paint.model.ClipRect;
-import io.github.bulixengine.core.l4_paint.model.ClipShape;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipRect;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipShape;
 import io.github.bulixengine.core.l4_paint.model.PaintKeys;
 import io.github.bulixengine.core.l4_paint.model.PaintParts;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.model.FilterOp;
-import io.github.bulixengine.core.l4_paint.model.LayerSpec;
+import io.github.bulixengine.core.l4_paint.model.effect.FilterOp;
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
 import io.github.bulixengine.core.l4_paint.model.RenderMeta;
 import io.github.bulixengine.core.l4_paint.scene.query.ClipScope;
-import io.github.bulixengine.core.l4_paint.scene.layer.InnerCorners;
-import io.github.bulixengine.core.l4_paint.scene.layer.LayerEffects;
+import io.github.bulixengine.core.l4_paint.scene.display.InnerCorners;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.LayerEffects;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
-import io.github.bulixengine.core.l4_paint.scene.layer.ScrollBar;
+import io.github.bulixengine.core.l4_paint.scene.display.ScrollBar;
 import io.github.bulixengine.core.l4_paint.scene.motion.ScrollLayering;
-import io.github.bulixengine.core.l4_paint.scene.layer.StickyConstraint;
+import io.github.bulixengine.core.l4_paint.scene.layer.part.StickyConstraint;
 
 import java.util.List;
 import java.util.Set;
@@ -281,8 +281,8 @@ final class WalkSupport {
     }
 
     private static final RenderMeta MOVING_NODE_META = new RenderMeta(null, null, null, 12.0f, 0.5f, 0.5f);
-    private static final io.github.bulixengine.core.l4_paint.model.Corners SCROLLBAR_CORNERS =
-            new io.github.bulixengine.core.l4_paint.model.Corners(2, 2, 2, 2);
+    private static final io.github.bulixengine.core.l4_paint.model.shape.Corners SCROLLBAR_CORNERS =
+            new io.github.bulixengine.core.l4_paint.model.shape.Corners(2, 2, 2, 2);
 
     /**
      * 中身の節の命令（{@code scratch} は原点からの座標で集める）。節のクリップはコンテナの子のクリップ {@code clip}（中身の保つ層を重ねるときに
@@ -299,7 +299,7 @@ final class WalkSupport {
      * 片の鍵は表の節の枠線の片の番号（通し番号。領域を越えると折り返す）。出したら true。
      */
     static boolean tableBorderOps(OpList scratch, WalkBox box, ClipRect clipRect, io.github.bulixengine.core.l4_paint.scene.motion.ScrollTree near) {
-        io.github.bulixengine.core.l4_paint.scene.layer.CollapsedBorders tb = box.layer.tableBorders();
+        io.github.bulixengine.core.l4_paint.scene.layer.part.CollapsedBorders tb = box.layer.tableBorders();
         if (tb == null) return false;
         scratch.beginFinal();
         if (boxHasOwnNode(box)) scratch.setOrigin(Math.round(box.x()), Math.round(box.y()));
@@ -316,7 +316,7 @@ final class WalkSupport {
             tb.forEachPiece(b, (x, y, w, h, style, color, side) -> {
                 for (BoxDecorations.Segment seg : BoxDecorations.sideSegments(style, sides[side], ox + x, oy + y, w, h, 0, 0)) {
                     int radius = seg.round() ? Math.round(Math.min(seg.w(), seg.h()) / 2f) : 0;
-                    RenderMeta m = radius > 0 ? new RenderMeta(clipRect, new io.github.bulixengine.core.l4_paint.model.Corners(radius, radius,
+                    RenderMeta m = radius > 0 ? new RenderMeta(clipRect, new io.github.bulixengine.core.l4_paint.model.shape.Corners(radius, radius,
                             radius, radius), null, 12.0f, 0.5f, 0.5f) : meta;
                     addElement(scratch, ElementType.RECT, seg.x(), seg.y(), seg.w(), seg.h(), "", 0,
                             BoxDecorations.shade(color, seg.shade()), events, radius, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, m,

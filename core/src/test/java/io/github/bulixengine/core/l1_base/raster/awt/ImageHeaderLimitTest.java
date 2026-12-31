@@ -2,8 +2,8 @@ package io.github.bulixengine.core.l1_base.raster.awt;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l1_base.raster.DecodedBitmap;
-import io.github.bulixengine.core.l1_base.raster.ImageDecoder;
+import io.github.bulixengine.core.l1_base.raster.image.DecodedBitmap;
+import io.github.bulixengine.core.l1_base.raster.image.ImageDecoder;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;

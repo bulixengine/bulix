@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l2_document.box.value;
 
 import io.github.bulixengine.core.l2_document.css.style.Style;
-import io.github.bulixengine.core.l2_document.css.model.ContainerBox;
-import io.github.bulixengine.core.l2_document.css.model.ContainerType;
-import io.github.bulixengine.core.l2_document.css.model.ElementState;
-import io.github.bulixengine.core.l2_document.css.model.SiblingHasScan;
-import io.github.bulixengine.core.l2_document.css.model.StateLookup;
+import io.github.bulixengine.core.l2_document.css.state.ContainerBox;
+import io.github.bulixengine.core.l2_document.css.state.ContainerType;
+import io.github.bulixengine.core.l2_document.css.state.ElementState;
+import io.github.bulixengine.core.l2_document.css.state.SiblingHasScan;
+import io.github.bulixengine.core.l2_document.css.state.StateLookup;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;

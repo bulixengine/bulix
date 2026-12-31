@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.element.StandardElements;
 import io.github.bulixengine.core.l2_document.dom.element.ElementDefinition;
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.box.value.Display;
 import io.github.bulixengine.core.l2_document.css.model.Position;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
@@ -148,7 +148,7 @@ public final class SceneNodes {
 
     /**
      * 流れの外の層 {@code placed} の、子の並びの文書の順の番号（流れの子のうち箱を含むもの {@code via} の番号。包含ブロックでは
-     * {@link PlacedFragment#via}、通した主では道の段 {@link OofRoute#next}。生成した箱の層・番号の無い子は -1）。差し込みは {@code OofOrder}。
+     * {@link PlacedFragment#via}、通した主では道の段 {@code OofRoute#next}。生成した箱の層・番号の無い子は -1）。差し込みは {@code OofOrder}。
      */
     public static int orderOf(BoxNode via, SceneLayer placed, Map<Object, Integer> order) {
         BoxNode box = placed.source().box;

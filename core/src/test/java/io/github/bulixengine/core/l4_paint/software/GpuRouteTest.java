@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.l4_paint.software;
 
 import io.github.bulixengine.core.l4_paint.software.raster.OverPainter;
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
 import io.github.bulixengine.core.l4_paint.emit.GpuRoute;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l4_paint.port.GpuClip;
 import io.github.bulixengine.core.l4_paint.port.GpuSink;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 import org.junit.jupiter.api.Test;
 
 /** Phase A-2 最終: バックエンドが {@code GpuSink} を保持せず、{@link GpuRoute} だけが向き先を持つ。 */
@@ -48,7 +48,7 @@ class GpuRouteTest {
     void renderingWithAndWithoutSinkGivesSamePixelsWhenSinkRefusesEverything() {
         String html = "<html><body style='margin:0'><div style='width:40px;height:20px;background:#36c;border-radius:6px;opacity:.6'>"
                 + "<div style='width:20px;height:10px;background:#c33'></div></div></body></html>";
-        io.github.bulixengine.core.l4_paint.walk.RenderFrame items = TestItems.sceneFrame(html, 80, 60);
+        io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame items = TestItems.sceneFrame(html, 80, 60);
         int[] a, b;
         try (OverPainter s = new OverPainter(80, 60, 1f)) {
             s.render(items.at(0));

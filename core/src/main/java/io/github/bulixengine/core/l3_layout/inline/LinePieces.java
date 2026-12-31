@@ -1,12 +1,13 @@
 package io.github.bulixengine.core.l3_layout.inline;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
 
 import io.github.bulixengine.core.l3_layout.fragment.Baselines;
-import io.github.bulixengine.core.l3_layout.fragment.LineCut;
+import io.github.bulixengine.core.l3_layout.fragment.part.LineCut;
 import io.github.bulixengine.core.l3_layout.fragment.LineFragment;
-import io.github.bulixengine.core.l3_layout.fragment.LinePiece;
+import io.github.bulixengine.core.l3_layout.fragment.part.LinePiece;
+import io.github.bulixengine.core.l3_layout.inline.item.AlignedSubtrees;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;

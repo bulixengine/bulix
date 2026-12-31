@@ -1,6 +1,5 @@
 package io.github.bulixengine.wpt;
 
-import io.github.bulixengine.core.l2_document.css.sheet.CssParser;
 import io.github.bulixengine.core.l4_paint.resource.ImageProvider;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.font.FontFaceRules;

@@ -1,11 +1,13 @@
 package io.github.bulixengine.core.l2_document.css.selector;
 
-import io.github.bulixengine.core.l2_document.css.model.*;
 import io.github.bulixengine.core.l2_document.css.selector.Selector.AttrMatcher;
 import io.github.bulixengine.core.l2_document.css.selector.Selector.Condition;
 import io.github.bulixengine.core.l2_document.css.selector.Selector.Nth;
 import io.github.bulixengine.core.l2_document.css.selector.Selector.RelativeSelector;
 import io.github.bulixengine.core.l2_document.css.selector.Selector.SelectorToken;
+import io.github.bulixengine.core.l2_document.css.state.ElementState;
+import io.github.bulixengine.core.l2_document.css.state.SiblingHasScan;
+import io.github.bulixengine.core.l2_document.css.state.StateLookup;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node.FormRules;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;

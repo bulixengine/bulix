@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l1_base.media.os;
 
-import io.github.bulixengine.core.l1_base.media.YuvToArgb;
+import io.github.bulixengine.core.l1_base.media.feed.YuvToArgb;
 
 import java.io.IOException;
 

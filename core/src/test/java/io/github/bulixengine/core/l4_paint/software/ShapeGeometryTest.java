@@ -1,19 +1,19 @@
 package io.github.bulixengine.core.l4_paint.software;
 
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
 import io.github.bulixengine.core.l4_paint.emit.ShapeGeometry;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l4_paint.item.AnimatedValues;
-import io.github.bulixengine.core.l4_paint.item.BorderPath;
+import io.github.bulixengine.core.l4_paint.item.motion.AnimatedValues;
+import io.github.bulixengine.core.l4_paint.item.border.BorderPath;
 import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 import io.github.bulixengine.core.l1_base.text.font.GlyphBitmap;
 import io.github.bulixengine.core.l1_base.text.font.LoadedFace;
 import java.util.List;
 import io.github.bulixengine.core.l4_paint.item.BoxDecorationPainter;
-import io.github.bulixengine.core.l4_paint.model.RoundedBorderSpec;
+import io.github.bulixengine.core.l4_paint.model.shape.RoundedBorderSpec;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import java.util.Random;
 import org.junit.jupiter.api.Test;

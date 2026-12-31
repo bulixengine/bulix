@@ -3,11 +3,8 @@ package io.github.bulixengine.core.l5_host.input.control;
 import io.github.bulixengine.core.l2_document.dom.node.FormRules;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.SelectOptions;
-import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
-import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.model.ImageFitMode;
 import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
-import io.github.bulixengine.core.l4_paint.walk.OverlayOps;
+import io.github.bulixengine.core.l4_paint.walk.frame.OverlayOps;
 
 import java.util.ArrayList;
 import java.util.List;

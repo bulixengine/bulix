@@ -3,21 +3,21 @@
 # 分類: IMMUTABLE_TABLE / PURE_MEMO / PROCESS_RESOURCE / HOST_CONFIG / CONTEXT_SEAM / THREAD_SCOPE / LOCKED / DIAGNOSTIC / PENDING（要対処。0 でなければならない）。
 # ビュー（UiView）や描画器・文脈に閉じるべき状態は載せずに直す（BX-245 で補間の状態・診断の数・タイマーの番号・描画器の切り替えを直した）。BX-169 の「グローバルな可変の static 0」はこの表の分類で判定する
 core/l2_document/box/value/Display.java#VALUES | IMMUTABLE_TABLE | 表示型の全ての組み合わせの値（BX-399C。箱に聞くたびに作り直さない）。静的初期化で作った不変の一覧（List.copyOf）
-core/l2_document/box/Quotes.java#BY_LANGUAGE | IMMUTABLE_TABLE | 言語ごとの quotes: auto の引用符（BX-345）。静的初期化で作った不変の表
-core/l2_document/css/value/ColorParser.java#NAMED_COLORS | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
+core/l2_document/box/generated/Quotes.java#BY_LANGUAGE | IMMUTABLE_TABLE | 言語ごとの quotes: auto の引用符（BX-345）。静的初期化で作った不変の表
+core/l2_document/css/value/color/ColorParser.java#NAMED_COLORS | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
 core/l2_document/css/property/PropertyIds.java#INITIALS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/l2_document/css/property/PropertyIds.java#INITIAL_KEYWORDS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/l2_document/css/property/PropertyIds.java#SHORTHAND | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/l2_document/css/property/PropertyIds.java#VALS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-core/l2_document/css/sheet/CounterStyles.java#BUILTINS | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
-core/l2_document/css/sheet/CounterStyles.java#LOWER_ALPHA | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
-core/l2_document/css/sheet/CounterStyles.java#LOWER_GREEK | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
-core/l2_document/css/sheet/CounterStyles.java#UPPER_ALPHA | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
+core/l2_document/css/sheet/definition/CounterStyles.java#BUILTINS | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
+core/l2_document/css/sheet/definition/CounterStyles.java#LOWER_ALPHA | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
+core/l2_document/css/sheet/definition/CounterStyles.java#LOWER_GREEK | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
+core/l2_document/css/sheet/definition/CounterStyles.java#UPPER_ALPHA | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ
 core/l2_document/css/model/CssKeywords.java#BY_CSS_NAME | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/l2_document/css/model/CssKeywords.java#CSS_NAMES | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/l2_document/css/motion/CurrentColorDependents.java#COLOR_PROPERTIES | IMMUTABLE_TABLE | currentcolor を書き直す色のプロパティの列（BX-329 ④）。宣言の表から静的初期化で作った不変の列
 core/l2_document/css/syntax/CssNumbers.java#HEX | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-core/l2_document/css/style/CornerRadii.java#ZERO_RADII_XY | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/l2_document/css/resolve/CornerRadii.java#ZERO_RADII_XY | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/l2_document/css/style/LogicalProperties.java#TARGET | IMMUTABLE_TABLE | 論理プロパティから写りうる物理のプロパティの通し番号（BX-318A）。初期化で作った後は読むだけ
 core/l2_document/css/property/MotionShorthands.java#INITIAL | IMMUTABLE_TABLE | 動きのショートハンドが書かなかった成分の初期値（BX-323B）。宣言の表から静的初期化で作った不変の表
 core/l2_document/dom/element/StandardElements.java#BY_NAME | IMMUTABLE_TABLE | 標準の要素の定義（BX-323C・決定 DM）。静的初期化で作った不変の表
@@ -35,22 +35,22 @@ core/l2_document/dom/node/HtmlNode.java#NO_ATTRS | IMMUTABLE_TABLE | 不変の�
 core/l2_document/dom/node/HtmlNode.java#NO_CHILDREN | IMMUTABLE_TABLE | 不変の空の並び（Collections.emptyList）。テキスト・コメントの節が共有する
 core/l1_base/kernel/gpu/shader/Scene3DPrograms.java#ALL | IMMUTABLE_TABLE | 3D の物を描くシェーダーの種類ごとの源（BX-405C）。静的初期化で作った不変の表
 core/l1_base/kernel/gpu/shader/ShaderPrograms.java#ALL | IMMUTABLE_TABLE | 全てのシェーダーの宣言（BX-405C）。静的初期化で作った不変の表
-core/l4_paint/model/BlendMode.java#BY_KEYWORD | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ（mix-blend-mode の列挙の序数 → 合成の種類）
+core/l4_paint/model/effect/BlendMode.java#BY_KEYWORD | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ（mix-blend-mode の列挙の序数 → 合成の種類）
 core/l4_paint/port/GpuCoverage.java#KINDS | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/l4_paint/gpu/RectStream.java#ZERO4 | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-core/l4_paint/model/Corners.java#ZERO_RAW | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/l4_paint/model/shape/Corners.java#ZERO_RAW | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/l4_paint/emit/ShapeGeometry.java#ZERO_F4 | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/l4_paint/software/raster/TextRaster.java#NO_RADII | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-core/l4_paint/software/raster/PixelOps.java#ZERO4 | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/l4_paint/software/raster/op/PixelOps.java#ZERO4 | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/l4_paint/software/pixel/LayerFx.java#UNIT | IMMUTABLE_TABLE | 8 ビットの値を 255 で割った値の表（BX-313K の重さ「中」の不具合。色のフィルターが画素ごとに割らない）。静的初期化で作った後は読むだけ
-core/l1_base/raster/RasterImageStore.java#ENTRIES | LOCKED | 全メソッドが synchronized（access-order の LinkedHashMap は読みでも書き換わる）
+core/l1_base/raster/image/RasterImageStore.java#ENTRIES | LOCKED | 全メソッドが synchronized（access-order の LinkedHashMap は読みでも書き換わる）
 core/l2_document/svg/SvgImage.java#DATA_CACHE | LOCKED | synchronized (DATA_CACHE) の中でだけ読み書き
 core/l1_base/text/LineBreaker.java#ASCII | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/l1_base/text/LineBreakClasses.java#STARTS | IMMUTABLE_TABLE | UAX #14 の行分割クラスの区間の始まり（line-break.txt を初めて引いたときに 1 回だけ読み、その後は読むだけ。BX-345）
 core/l1_base/text/LineBreakClasses.java#CLASSES | IMMUTABLE_TABLE | 区間ごとの行分割クラス（STARTS と同じ時に読み、その後は読むだけ。BX-345）
 core/l1_base/text/font/GlyphBitmap.java#DARK_TEXT | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/l1_base/text/font/GlyphBitmap.java#LIGHT_TEXT | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
-core/l1_base/text/font/sfnt/CffFont.java#STANDARD_ENCODING_SID | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
+core/l1_base/text/font/sfnt/outline/CffFont.java#STANDARD_ENCODING_SID | IMMUTABLE_TABLE | 静的初期化で作った後は読むだけの表・定数（書き換えない約束）
 core/l2_document/css/style/StyleProperties.java#VALS | IMMUTABLE_TABLE | Style.DEFAULT の初期文字列配列表（静的初期化後に読むだけ）
 core/l2_document/css/style/StyleProperties.java#GROUP_BITS | IMMUTABLE_TABLE | プロパティ ID ごとのスタイル群ビット表（静的初期化後に読むだけ）
 core/l4_paint/scene/ops/DrawOps.java#FITS | IMMUTABLE_TABLE | 列挙の values() の写し。静的初期化で作った後は読むだけ（命令の頭の語の番号から列挙へ戻す）
@@ -58,7 +58,7 @@ core/l4_paint/scene/ops/DrawOps.java#TYPES | IMMUTABLE_TABLE | 列挙の values(
 core/l4_paint/model/PaintParts.java#FIXED | IMMUTABLE_TABLE | 静的初期化で埋めた後は読むだけ（部品の番号の綴りの表）
 core/l5_host/document/CssResources.java#CACHE | PROCESS_RESOURCE | クラスパスの組み込みの CSS（テーマ）の本文の写し。種類は組み込みのテーマの数で決まり、増えない
 core/l2_document/css/sheet/ParsedSheet.java#PARSED | PURE_MEMO | 同じ名前・同じ字句の CSS を 1 枚ずつ解析した結果（不変）。synchronized の中でだけ触り、removeEldestEntry で上限つき
-core/l5_host/host/surface/EnginePrewarm.java#started | PROCESS_RESOURCE | プロセスに 1 回だけの下準備（クラスの読み込みと JIT）の進み。synchronized の中でだけ触る
+core/l5_host/surface/engine/EnginePrewarm.java#started | PROCESS_RESOURCE | プロセスに 1 回だけの下準備（クラスの読み込みと JIT）の進み。synchronized の中でだけ触る
 core/l5_host/context/EngineContext.java#SCOPED | THREAD_SCOPE | このスレッドで走っている面の文脈（runWith の間だけ置く）
 core/l2_document/css/style/GlyphUnits.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
 core/l2_document/css/property/ShorthandExpanders.java#WHITE_SPACES | IMMUTABLE_TABLE | white-space の古い語と、その畳み方・折り返すか（BX-345 ⑲）。静的初期化で作った後は読むだけの表
@@ -69,11 +69,11 @@ core/l3_layout/LayoutTaskPool.java#CALLER_IN_TASK | THREAD_SCOPE | 並列区間�
 core/l3_layout/LayoutTaskPool.java#PARALLEL_DISPATCHES | DIAGNOSTIC | 並列に配った回数（計測用）
 core/l3_layout/LayoutTaskPool.java#pool | PROCESS_RESOURCE | global の文脈（MOD・単体の試験）のワーカーのスレッドの池（プロセスに 1 つ。数は setWorkerThreads。エンジンのビューはエンジンの池 LayoutWorkers。BX-360）
 core/l3_layout/LayoutTaskPool.java#scope | CONTEXT_SEAM | EngineContext が 1 回だけ結ぶ、ワーカーへ呼び出し側の文脈と、その文脈のエンジンの池（BX-360）を運ぶ口
-core/l4_paint/item/PaintServices.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
+core/l4_paint/item/image/PaintServices.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
 core/l4_paint/port/GpuCoverage.java#ACCEPTED | DIAGNOSTIC | GPU が受け取った図形の種類の数え（計測を入れたときだけ書く）
 core/l4_paint/port/GpuCoverage.java#DECLINED | DIAGNOSTIC | GPU が受け取らなかった図形の種類の数え（計測を入れたときだけ書く）
 core/l4_paint/port/GpuCoverage.java#enabled | DIAGNOSTIC | 図形の種類の計測の入り切り（計測の道具だけが書く）
-core/l1_base/raster/ImageDecoder.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
+core/l1_base/raster/image/ImageDecoder.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
 core/l2_document/dom/node/ElementRegistry.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
 core/l1_base/text/font/FontFaceRules.java#CLEAN_FAMILY_CACHE | PURE_MEMO | 書体の名前の正規化。1,024 件を超えたら空にする
 core/l1_base/text/font/FontFaceRules.java#source | CONTEXT_SEAM | EngineContext が起動のときに 1 回だけ結ぶ、このスレッドの文脈（HostServices）を引く口。値は文脈が持つ
@@ -87,14 +87,14 @@ core/l2_document/css/style/StyleReader.java#MAX | IMMUTABLE_TABLE | 数の型の
 core/l2_document/css/style/StyleReader.java#INTEGER | IMMUTABLE_TABLE | 文法が <integer> のプロパティ（BX-325 ③）。静的初期化で宣言の表から埋めた後は読むだけ
 core/l2_document/css/property/ShorthandExpansion.java#INITIAL_VALUES | IMMUTABLE_TABLE | 添字ごとの初期値の読んだ値（静的初期化で埋めた後は読むだけ。BX-325 ①）
 core/l1_base/kernel/style/CssUnits.java#ALL | IMMUTABLE_TABLE | 単位の列挙の全ての値（静的初期化の写し。部分の文字列を作らずに単位を引く。BX-325 ①）
-core/l1_base/text/font/sfnt/BrotliDecoder.java#LUT0 | IMMUTABLE_TABLE | Brotli の文脈の表（RFC 7932 §7.1。LUT1・LUT2 も同じ宣言。静的初期化で埋めた後は読むだけ。BX-308 ③）
-core/l1_base/text/font/sfnt/BrotliDictionary.java#BYTES | IMMUTABLE_TABLE | Brotli の静的辞書（RFC 7932 付録 A。資源から初めて引くときに読み、以後は読むだけ。BX-308 ③）
-core/l1_base/text/font/sfnt/BrotliDictionary.java#DOFFSET | IMMUTABLE_TABLE | 静的辞書の語の長さごとの位置（静的初期化で埋めた後は読むだけ。BX-308 ③）
+core/l1_base/text/font/sfnt/woff/BrotliDecoder.java#LUT0 | IMMUTABLE_TABLE | Brotli の文脈の表（RFC 7932 §7.1。LUT1・LUT2 も同じ宣言。静的初期化で埋めた後は読むだけ。BX-308 ③）
+core/l1_base/text/font/sfnt/woff/BrotliDictionary.java#BYTES | IMMUTABLE_TABLE | Brotli の静的辞書（RFC 7932 付録 A。資源から初めて引くときに読み、以後は読むだけ。BX-308 ③）
+core/l1_base/text/font/sfnt/woff/BrotliDictionary.java#DOFFSET | IMMUTABLE_TABLE | 静的辞書の語の長さごとの位置（静的初期化で埋めた後は読むだけ。BX-308 ③）
 core/l1_base/text/font/OtShaper.java#DEFAULT_GPOS | IMMUTABLE_TABLE | 既定で掛ける GPOS の機能の札（mark・mkmk。静的初期化で埋めた後は読むだけ。BX-308 ③）
 core/l1_base/text/font/OtShaper.java#DEFAULT_GSUB | IMMUTABLE_TABLE | 既定で掛ける GSUB の機能の札（ccmp・locl・rlig・liga・clig・calt・rclt。読むだけ。BX-308 ③）
 core/l1_base/text/font/OtShaper.java#OPTIONAL_LIGATURES | IMMUTABLE_TABLE | 字間が 0 でないとき止める合字の札（CSS Text 3 §8.2。読むだけ。BX-308 ③）
 core/l1_base/text/font/OtShaper.java#VERTICAL_GSUB | IMMUTABLE_TABLE | 縦書きの正立で掛ける札（vert。読むだけ。BX-308 ③）
-core/l5_host/input/edit/Keys.java#CODES | IMMUTABLE_TABLE | 静的初期化で作った変わらない表（DOM の code の名前からキーコードの逆引き。Map.copyOf）
+core/l5_host/input/edit/text/Keys.java#CODES | IMMUTABLE_TABLE | 静的初期化で作った変わらない表（DOM の code の名前からキーコードの逆引き。Map.copyOf）
 core/l4_paint/gpu/scene3d/Scene3DPost.java#AT | IMMUTABLE_TABLE | uniform の欄の位置（静的初期化で作った後は読むだけ）
 core/l1_base/scene3d/value/LinearColor.java#DECODE | IMMUTABLE_TABLE | sRGB と線形の換算の表（静的初期化で埋めた後は読むだけ）
 core/l1_base/scene3d/value/LinearColor.java#EDGE | IMMUTABLE_TABLE | sRGB と線形の換算の表（静的初期化で埋めた後は読むだけ）

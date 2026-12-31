@@ -1,5 +1,21 @@
 package io.github.bulixengine.core.l1_base.text.font.sfnt;
 
+import io.github.bulixengine.core.l1_base.text.font.sfnt.outline.CffFont;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.outline.GlyfReader;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.outline.GlyphOutline;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.outline.GlyphVariations;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.outline.Type2Charstring;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.BitmapStrikes;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.CharMap;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.ColorTables;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.FaceMetrics;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.FontData;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.FontVariations;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.HorizontalMetrics;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.MalformedFontException;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.NameTable;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.SfntFace;
+import io.github.bulixengine.core.l1_base.text.font.sfnt.table.VerticalMetrics;
 import java.nio.ByteBuffer;
 import java.util.List;
 
@@ -64,7 +80,7 @@ public final class SfntFont {
     }
 
     /**
-     * {@code data} の {@code faceIndex}（上の規約）の面を開く。WOFF は呼ぶ側が {@link Woff#decode} してから渡す。
+     * {@code data} の {@code faceIndex}（上の規約）の面を開く。WOFF は呼ぶ側が {@code Woff#decode} してから渡す。
      * sfnt でない・番号が無ければ null。表の目録が壊れていれば {@link MalformedFontException}。
      */
     public static SfntFont open(FontData data, long faceIndex) {
@@ -135,7 +151,7 @@ public final class SfntFont {
 
     /**
      * 字形の縦の原点の y（設計単位・ベースラインから上が正）。{@code VORG} があればその値、無ければ {@code vmtx} の上の余白と字形の箱の
-     * 上端から（{@code yMax + topSideBearing}）、どちらも無ければ {@link Integer#MIN_VALUE}（呼ぶ側は ascent を使う）。
+     * 上端から（{@code yMax + topSideBearing}）、どちらも無ければ {@code Integer#MIN_VALUE}（呼ぶ側は ascent を使う）。
      */
     public int verticalOriginY(int gid) {
         int o = vmtx.originY(gid);
@@ -144,7 +160,7 @@ public final class SfntFont {
         GlyphOutline g = outline(gid);
         if (g.isEmpty()) return Integer.MIN_VALUE;
         float top = Float.NEGATIVE_INFINITY;
-        for (int i = 0; i < g.points; i++) top = Math.max(top, g.y(i));
+        for (int i = 0; i < g.points(); i++) top = Math.max(top, g.y(i));
         return Math.round(top) + vmtx.topSideBearing(gid);
     }
 
@@ -164,7 +180,7 @@ public final class SfntFont {
         return coords == null ? null : coords.clone();
     }
 
-    /** 表の中身を読むだけの {@link ByteBuffer} で（{@code GPOS}・{@code kern}・{@code GDEF} を外の読み手へ）。無ければ null。 */
+    /** 表の中身を読むだけの {@code ByteBuffer} で（{@code GPOS}・{@code kern}・{@code GDEF} を外の読み手へ）。無ければ null。 */
     public ByteBuffer tableBuffer(String tag) {
         FontData t = face.table(tag);
         return t == null ? null : t.buffer();

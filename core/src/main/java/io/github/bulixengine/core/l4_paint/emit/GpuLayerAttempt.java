@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l4_paint.emit;
 
-import io.github.bulixengine.core.l4_paint.model.BlendMode;
+import io.github.bulixengine.core.l4_paint.model.effect.BlendMode;
 import io.github.bulixengine.core.l4_paint.walk.SceneWalker.Group;
 import io.github.bulixengine.core.l4_paint.port.GpuSink;
-import io.github.bulixengine.core.l4_paint.model.LayerSpec;
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
 
 import java.util.List;
 

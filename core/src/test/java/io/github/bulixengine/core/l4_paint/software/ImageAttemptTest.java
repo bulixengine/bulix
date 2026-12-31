@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l4_paint.software;
 
 import io.github.bulixengine.core.l4_paint.software.raster.OverPainter;
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
 import io.github.bulixengine.core.l4_paint.emit.Clip;
 import io.github.bulixengine.core.l4_paint.emit.ClipPart;
 import io.github.bulixengine.core.l4_paint.emit.GpuAttempt;
@@ -10,8 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l4_paint.port.GpuClip;
 import io.github.bulixengine.core.l4_paint.port.GpuSink;
-import io.github.bulixengine.core.l4_paint.model.TextureRef;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -48,7 +47,7 @@ class ImageAttemptTest {
         @Override
         public boolean drawImage(Matrix2D pose, Pixmap img, float bx0, float by0, float bx1, float by1, float px0, float py0,
                                  float sx, float sy, float x0, float y0, float x1, float y1, float[] rx, float[] ry,
-                                 int taps, float stepX, float stepY, io.github.bulixengine.core.l4_paint.model.Tiling tiling,
+                                 int taps, float stepX, float stepY, io.github.bulixengine.core.l4_paint.model.gradient.Tiling tiling,
                                  GpuClip[] clips, float opacity) {
             images++; image = img; this.bx0 = bx0; this.by0 = by0; this.bx1 = bx1; this.by1 = by1;
             this.px0 = px0; this.py0 = py0; this.sx = sx; this.sy = sy; this.taps = taps;
@@ -115,7 +114,7 @@ class ImageAttemptTest {
     }
 
     private static int[] cpu(String html, GpuSink sink) {
-        io.github.bulixengine.core.l4_paint.walk.RenderFrame items = TestItems.sceneFrame(html, 60, 40);
+        io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame items = TestItems.sceneFrame(html, 60, 40);
         try (OverPainter b = new OverPainter(60, 40, 1f)) {
             if (sink == null) b.render(items.at(0)); else b.paintOver(items.at(0), sink);
             return b.pixmap().pixels().clone();
@@ -126,7 +125,7 @@ class ImageAttemptTest {
     void decodedImageReachesTheGpuAndRefusalFallsBackToIdenticalPixels() throws Exception {
         String uri = pngDataUri(4, 4, 0xFF336699);
         ImageSink acc = new ImageSink(true);
-        io.github.bulixengine.core.l4_paint.walk.RenderFrame items = TestItems.sceneFrame(html(uri), 60, 40);
+        io.github.bulixengine.core.l4_paint.walk.frame.RenderFrame items = TestItems.sceneFrame(html(uri), 60, 40);
         try (OverPainter b = new OverPainter(60, 40, 1f)) {
             b.paintOver(items.at(0), acc);
             assertNull(b.dirtyBounds(), "GPU が受け取った画像は CPU が塗らない");
@@ -143,22 +142,22 @@ class ImageAttemptTest {
     /** 字形をホストが描く書体（{@code tex}）: 文字の片ごとに {@code t} を返す。 */
     private static final class TextureFace extends io.github.bulixengine.core.l1_base.text.model.BitmapFontFace
             implements io.github.bulixengine.core.l4_paint.model.HostTextFace {
-        final io.github.bulixengine.core.l4_paint.model.SceneDrawer.Texture t;
+        final io.github.bulixengine.core.l4_paint.model.content.SceneDrawer.Texture t;
 
-        TextureFace(io.github.bulixengine.core.l4_paint.model.SceneDrawer.Texture t) {
+        TextureFace(io.github.bulixengine.core.l4_paint.model.content.SceneDrawer.Texture t) {
             this.t = t;
         }
 
         @Override protected float naturalAdvance(String text, boolean bold) { return 5f * text.length(); }
 
         @Override
-        public io.github.bulixengine.core.l4_paint.model.SceneDrawer.Drawn drawText(io.github.bulixengine.core.l4_paint.model.PaintItem item, int pw, int ph) {
+        public io.github.bulixengine.core.l4_paint.model.content.SceneDrawer.Drawn drawText(io.github.bulixengine.core.l4_paint.model.PaintItem item, int pw, int ph) {
             return t;
         }
     }
 
     /** 書体 {@code tex} の文字の片に {@code t} を貼る描画器（BX-365F。以前は内部の {@code HostTextures} の口が項目ごとに参照を返した）。 */
-    private static OverPainter hosted(io.github.bulixengine.core.l4_paint.model.SceneDrawer.Texture t) {
+    private static OverPainter hosted(io.github.bulixengine.core.l4_paint.model.content.SceneDrawer.Texture t) {
         TextureFace face = new TextureFace(t);
         io.github.bulixengine.core.l1_base.text.model.FontResolver fonts = family -> family != null && family.contains("tex") ? face
                 : io.github.bulixengine.core.l1_base.text.model.FontResolver.FALLBACK.resolve(family);
@@ -170,7 +169,7 @@ class ImageAttemptTest {
     @Test
     void aHostTextTextureIsDrawnAndBottomUpFlips() {
         ImageSink s = new ImageSink(true);
-        try (OverPainter b = hosted(new io.github.bulixengine.core.l4_paint.model.SceneDrawer.Texture(7, 16, 16, 0L, false))) {
+        try (OverPainter b = hosted(new io.github.bulixengine.core.l4_paint.model.content.SceneDrawer.Texture(7, 16, 16, 0L, false))) {
             b.paintOver(TestItems.sceneFrame(TEXT, 60, 40).at(0), s);
         }
         assertEquals(1, s.textures);
@@ -179,7 +178,7 @@ class ImageAttemptTest {
         assertEquals(16, s.texW);
         assertTrue(s.tSy > 0f);
         ImageSink f = new ImageSink(true);
-        try (OverPainter b = hosted(new io.github.bulixengine.core.l4_paint.model.SceneDrawer.Texture(7, 16, 16, 0L, true))) {
+        try (OverPainter b = hosted(new io.github.bulixengine.core.l4_paint.model.content.SceneDrawer.Texture(7, 16, 16, 0L, true))) {
             b.paintOver(TestItems.sceneFrame(TEXT, 60, 40).at(0), f);
         }
         assertTrue(f.tSy < 0f, "行が下から上へ並ぶテクスチャ（bottomUp）は sy が負");

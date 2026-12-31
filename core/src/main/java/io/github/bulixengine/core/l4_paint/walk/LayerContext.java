@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.walk;
 
-import io.github.bulixengine.core.l4_paint.item.AnimatedValues;
+import io.github.bulixengine.core.l4_paint.item.motion.AnimatedValues;
 import io.github.bulixengine.core.l4_paint.walk.SceneWalker.Resolved;
 
 /**
@@ -15,7 +15,7 @@ public interface LayerContext {
      * 持ち主が、項目の属する保つ層（BX-293。{@link Painter#retained}）の外にある印（{@link #owner} が返す）。描画側はその持ち主のクリップの部品を
      * 層の中では掛けず、層を重ねるときに掛ける。
      */
-    Resolved OUTSIDE = new Resolved(io.github.bulixengine.core.l1_base.raster.Matrix2D.IDENTITY, 1f, 1f, java.util.List.of(), null);
+    Resolved OUTSIDE = new Resolved(io.github.bulixengine.core.l1_base.raster.path.Matrix2D.IDENTITY, 1f, 1f, java.util.List.of(), null);
 
     /**
      * 文脈の祖先の箱（自分を含む）のうち、錨の鍵が {@code key}（{@link io.github.bulixengine.core.l4_paint.model.PaintItem#key}）の箱の姿勢（無ければ null）。

@@ -2,9 +2,9 @@ package io.github.bulixengine.core.l2_document.css.selector;
 
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l2_document.css.model.ElementState;
-import io.github.bulixengine.core.l2_document.css.model.SiblingHasScan;
-import io.github.bulixengine.core.l2_document.css.model.StateLookup;
+import io.github.bulixengine.core.l2_document.css.state.ElementState;
+import io.github.bulixengine.core.l2_document.css.state.SiblingHasScan;
+import io.github.bulixengine.core.l2_document.css.state.StateLookup;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import org.junit.jupiter.api.Test;
 

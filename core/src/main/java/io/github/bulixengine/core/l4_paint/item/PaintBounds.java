@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l4_paint.item;
 
+import io.github.bulixengine.core.l4_paint.item.border.BoxDecorations;
 import io.github.bulixengine.core.l4_paint.scene.layer.BoxPaint;
 
 /**
@@ -88,7 +89,7 @@ final class PaintBounds {
     float pR(BoxPaint b) { return b == target && zeroEdges ? 0f : b.pR(); }
     float pB(BoxPaint b) { return b == target && zeroEdges ? 0f : b.pB(); }
 
-    BoxDecorations.Rect area(BoxPaint b, io.github.bulixengine.core.l2_document.css.value.LayerBoxes.Box which) {
+    BoxDecorations.Rect area(BoxPaint b, io.github.bulixengine.core.l2_document.css.value.image.LayerBoxes.Box which) {
         return BoxDecorations.boxArea(x(b), y(b), w(b), h(b), bL(b), bT(b), bR(b), bB(b), pL(b), pT(b), pR(b), pB(b), which);
     }
 }

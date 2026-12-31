@@ -1,9 +1,10 @@
 package io.github.bulixengine.core.l3_layout.inline;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l3_layout.inline.InlineSpans.Open;
-import io.github.bulixengine.core.l3_layout.inline.InlineSpans.SpanAt;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
+import io.github.bulixengine.core.l3_layout.inline.item.InlineSpans.Open;
+import io.github.bulixengine.core.l3_layout.inline.item.InlineSpans.SpanAt;
 
+import io.github.bulixengine.core.l3_layout.inline.item.LineAtoms;
 import io.github.bulixengine.core.l3_layout.space.BoxGeometry;
 import java.util.ArrayList;
 import java.util.Arrays;

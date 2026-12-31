@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l4_paint.software.pixel;
 
 import io.github.bulixengine.core.l4_paint.emit.SoftShapes;
-import io.github.bulixengine.core.l4_paint.model.BlendMode;
+import io.github.bulixengine.core.l4_paint.model.effect.BlendMode;
 
 /**
  * {@code mix-blend-mode} の画素の合成（Compositing and Blending 1 §10。BX-302 ①。計画書 §1.20 決定 CO）。{@code src}・{@code dst} は事前乗算の

@@ -6,7 +6,7 @@ import io.github.bulixengine.core.l3_layout.fragment.FlowChunk;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutCache;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
-import io.github.bulixengine.core.l3_layout.fragment.PendingOof;
+import io.github.bulixengine.core.l3_layout.fragment.part.PendingOof;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -46,7 +46,7 @@ public final class PlacedItems {
     }
 
     /** 置いた項目の帯の断片（塊 {@code source}・高さ {@code height}・鍵と要約 {@code in}）。 */
-    public FlowChunk chunk(io.github.bulixengine.core.l2_document.box.BoxChunk source, float height, Object in) {
+    public FlowChunk chunk(io.github.bulixengine.core.l2_document.box.node.BoxChunk source, float height, Object in) {
         return new FlowChunk(source, null, frags, xs, ys, LayoutUnit.snap(height), slots,
                 pend == null ? null : pend.toArray(new PendingOof[0]), in, in);
     }

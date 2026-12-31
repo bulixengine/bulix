@@ -4,13 +4,13 @@ import io.github.bulixengine.core.l5_host.input.control.ElementInspector;
 import io.github.bulixengine.core.l5_host.input.control.SelectController;
 import io.github.bulixengine.core.l5_host.input.control.Tooltips;
 import io.github.bulixengine.core.l5_host.input.drag.DragController;
-import io.github.bulixengine.core.l5_host.input.edit.EditSnapshot;
-import io.github.bulixengine.core.l5_host.input.edit.InputDevice;
-import io.github.bulixengine.core.l5_host.input.edit.InputFocus;
+import io.github.bulixengine.core.l5_host.input.edit.history.EditSnapshot;
+import io.github.bulixengine.core.l5_host.input.edit.focus.InputDevice;
+import io.github.bulixengine.core.l5_host.input.edit.focus.InputFocus;
 import io.github.bulixengine.core.l5_host.input.edit.TextEditController;
-import io.github.bulixengine.core.l5_host.input.edit.UiFocus;
+import io.github.bulixengine.core.l5_host.input.edit.focus.UiFocus;
 import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l5_host.view.PointerTracker;
+import io.github.bulixengine.core.l5_host.view.pointer.PointerTracker;
 import io.github.bulixengine.platform.window.DragData;
 import io.github.bulixengine.platform.window.DropEffect;
 import io.github.bulixengine.host.PointerState;
@@ -26,9 +26,9 @@ import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.StandardDefaultActions;
 import io.github.bulixengine.core.l2_document.dom.node.TextControls;
-import io.github.bulixengine.core.l4_paint.walk.OverlayOps;
+import io.github.bulixengine.core.l4_paint.walk.frame.OverlayOps;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneHit;
-import io.github.bulixengine.core.l1_base.scene3d.node.ViewportState;
+import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
 
 
 /**

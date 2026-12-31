@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l3_layout.block;
 
-import io.github.bulixengine.core.l2_document.box.BoxChunk;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxChunk;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
 
 import io.github.bulixengine.core.l3_layout.container.OutsideMarker;
@@ -10,9 +10,9 @@ import io.github.bulixengine.core.l3_layout.fragment.FlowEntry;
 import io.github.bulixengine.core.l3_layout.fragment.FlowExit;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
-import io.github.bulixengine.core.l3_layout.fragment.OofPath;
-import io.github.bulixengine.core.l3_layout.fragment.PendingOof;
-import io.github.bulixengine.core.l3_layout.inline.InlineSpans;
+import io.github.bulixengine.core.l3_layout.fragment.part.OofPath;
+import io.github.bulixengine.core.l3_layout.fragment.part.PendingOof;
+import io.github.bulixengine.core.l3_layout.inline.item.InlineSpans;
 import io.github.bulixengine.core.l3_layout.space.ConstraintSpace;
 import io.github.bulixengine.core.l3_layout.space.FloatSpace;
 import java.util.ArrayList;

@@ -2,8 +2,8 @@ package io.github.bulixengine.core.l4_paint.software.scene3d;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l1_base.scene3d.node.ViewportState;
-import io.github.bulixengine.core.l5_host.host.surface.TestScenes;
+import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
+import io.github.bulixengine.core.l5_host.surface.standalone.TestScenes;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.scene3d.value.BlendMode3D;
 import io.github.bulixengine.core.l1_base.scene3d.value.LightDesc;

@@ -1,7 +1,6 @@
 package io.github.bulixengine.core.l4_paint.resource;
 
-
-import io.github.bulixengine.core.l4_paint.model.ImageCrop;
+import io.github.bulixengine.core.l4_paint.model.content.ImageCrop;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 
 /**

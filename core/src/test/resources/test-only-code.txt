@@ -11,7 +11,7 @@ common/CanvasSurface.java#drawNodeLink | HOST | ホストの描き面の図形�
 common/CanvasSurface.java#drawSparkline | HOST | ホストの描き面の図形の口（埋め込み側が呼ぶ。公開 API の形は BX-262 で決める）
 common/CanvasSurface.java#fillRoundedRect | HOST | ホストの描き面の図形の口（埋め込み側が呼ぶ。公開 API の形は BX-262 で決める）
 core/l2_document/css/sheet/ParsedSheet.java#forgetAll | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
-core/l5_host/host/surface/EngineSurface.java#engineResources | PROBE | 試験がビューの間の装置の共有を見る
+core/l5_host/surface/EngineSurface.java#engineResources | PROBE | 試験がビューの間の装置の共有を見る
 core/l5_host/view/EngineView.java#activePressedId | HOST | MOD が呼ぶ口（BX-339 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは BX-262。MOD の側は mod-internal-imports.txt）
 core/l5_host/view/EngineView.java#clearPaintOffset | HOST | MOD が呼ぶ口（BX-339 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは BX-262。MOD の側は mod-internal-imports.txt）
 core/l5_host/view/EngineView.java#hasActiveAnimation | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は BX-262 で決める）
@@ -23,14 +23,14 @@ core/l5_host/view/EngineView.java#useProfiler | HOST | 計測の道具（ゲー�
 core/l5_host/input/InputRouter.java#inspectorEnabled | PROBE | テストが観測する診断・数・中身
 core/l5_host/input/control/SelectController.java#openSelectId | HOST | MOD が呼ぶ口（BX-339 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは BX-262。MOD の側は mod-internal-imports.txt）
 core/l5_host/input/control/SelectPopup.java#setHighlightedIndex | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は BX-262 で決める）
-core/l5_host/host/surface/StandaloneHost.java#lastTimings | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は BX-262 で決める）
-core/l5_host/host/window/StandaloneViewer.java#launchEmpty | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は BX-262 で決める）
+core/l5_host/surface/standalone/StandaloneHost.java#lastTimings | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は BX-262 で決める）
+core/l5_host/window/StandaloneViewer.java#launchEmpty | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は BX-262 で決める）
 core/l5_host/input/edit/TextEditController.java#placeCaret | HOST | MOD が呼ぶ口（BX-339 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは BX-262。MOD の側は mod-internal-imports.txt）
 core/l5_host/input/UiInput.java#editingInputType | PROBE | テストが観測する診断・数・中身
-core/l5_host/host/surface/WindowControls.java#addStateListener | HOST | 埋め込み側が頁の窓の枠に窓の状態を注入する口（BX-259 ②。見本 WindowChromeApp が使う。公開 API の形は BX-262 で決める）
-core/l5_host/host/surface/WindowControls.java#maximize | HOST | MOD が呼ぶ口（BX-339 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは BX-262。MOD の側は mod-internal-imports.txt）
-core/l5_host/host/surface/WindowControls.java#removeStateListener | HOST | 埋め込み側が状態の受け手を外す口（BX-259 ②。公開 API の形は BX-262 で決める）
-core/l5_host/host/surface/WindowControls.java#setMaximizeButton | HOST | 埋め込み側がスナップの配置を出す最大化のボタンを示す口（BX-259 ②。HTML と CSS に印を足さない。公開 API の形は BX-262 で決める）
+core/l5_host/surface/standalone/WindowControls.java#addStateListener | HOST | 埋め込み側が頁の窓の枠に窓の状態を注入する口（BX-259 ②。見本 WindowChromeApp が使う。公開 API の形は BX-262 で決める）
+core/l5_host/surface/standalone/WindowControls.java#maximize | HOST | MOD が呼ぶ口（BX-339 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは BX-262。MOD の側は mod-internal-imports.txt）
+core/l5_host/surface/standalone/WindowControls.java#removeStateListener | HOST | 埋め込み側が状態の受け手を外す口（BX-259 ②。公開 API の形は BX-262 で決める）
+core/l5_host/surface/standalone/WindowControls.java#setMaximizeButton | HOST | 埋め込み側がスナップの配置を出す最大化のボタンを示す口（BX-259 ②。HTML と CSS に印を足さない。公開 API の形は BX-262 で決める）
 core/l5_host/context/EngineContext.java#callWith | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は BX-262 で決める）
 core/l5_host/context/HostServices.java#withClientResourceFallback | HOST | MOD が呼ぶ口（BX-339 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは BX-262。MOD の側は mod-internal-imports.txt）
 core/l5_host/context/HostServices.java#withDatapackResourceFallback | HOST | MOD が呼ぶ口（BX-339 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは BX-262。MOD の側は mod-internal-imports.txt）
@@ -42,9 +42,9 @@ core/l5_host/context/HostServices.java#withParseLimits | HOST | 埋め込み側�
 core/l5_host/context/HostServices.java#withPixelSizeFallback | HOST | 埋め込み側・道具が画像の画素数の解決を差し替える口（既定は DEFAULTS が持つ。BX-263 ①で本番のビューの作成からの書き戻しを消した）
 core/l5_host/context/HostServices.java#withReplacedElement | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は BX-262 で決める）
 core/l5_host/context/HostServices.java#withReplacedElements | SETUP | テストがホストの要素の表を丸ごと差し替え・空へ戻す口（BX-323C で 1 件足す口は定義を直に足す）
-core/l2_document/box/StyleSource.java#appendAnimating | SETUP | テストが状態を作る・後始末する口
-core/l2_document/css/value/ColorParser.java#namedColorCount | PROBE | テストが観測する診断・数・中身
-core/l2_document/css/value/ColorParser.java#parseColorSlow | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
+core/l2_document/box/input/StyleSource.java#appendAnimating | SETUP | テストが状態を作る・後始末する口
+core/l2_document/css/value/color/ColorParser.java#namedColorCount | PROBE | テストが観測する診断・数・中身
+core/l2_document/css/value/color/ColorParser.java#parseColorSlow | BASELINE | テストが比較の基準を作る（近道なし・全面・線形の走査）
 core/l2_document/css/style/ComputedStyle.java#sameDeclarations | PROBE | テストが 2 つの作り方の算出スタイルが同じ宣言かを比べる
 core/l2_document/css/sheet/StyleSheet.java#activeRuleCount | PROBE | テストが観測する診断・数・中身
 core/l2_document/css/property/ValueTypes.java#checkProductions | PROBE | 表の検査: 生成規則が参照する名前が分かるか（BX-327 で登録表の静的初期化から ValueGrammarTest へ移した）
@@ -88,8 +88,8 @@ core/l3_layout/model/LayoutMetrics.java#isBold | PROBE | テストが観測す�
 core/l1_base/media/VideoPlayer.java#isInitialized | HOST | MOD が呼ぶ口（BX-339 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは BX-262。MOD の側は mod-internal-imports.txt）
 core/l1_base/media/os/DemuxFeed.java#awaitIdle | PROBE | テストが復号のスレッドの一回りの終わりを待つ（手で進める時計で同期を決定的に見る。BX-216 ③）
 core/l1_base/net/MediaUrls.java#urlHash | HOST | MOD が呼ぶ口（BX-339 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは BX-262。MOD の側は mod-internal-imports.txt）
-core/l4_paint/walk/RenderFrame.java#withOffsets | SETUP | 走査器の試験が平行移動を替えたフレームを作る
-core/l4_paint/walk/RenderFrame.java#withOverlays | HOST | MOD が呼ぶ口（BX-339 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは BX-262。MOD の側は mod-internal-imports.txt）
+core/l4_paint/walk/frame/RenderFrame.java#withOffsets | SETUP | 走査器の試験が平行移動を替えたフレームを作る
+core/l4_paint/walk/frame/RenderFrame.java#withOverlays | HOST | MOD が呼ぶ口（BX-339 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは BX-262。MOD の側は mod-internal-imports.txt）
 core/l4_paint/walk/SceneTraversal.java#stickyCount | PROBE | テストが観測する診断・数・中身
 core/l4_paint/walk/SceneTraversal.java#stickyId | PROBE | テストが観測する診断・数・中身
 core/l4_paint/gpu/GpuRenderBackend.java#copyCount | PROBE | テストが観測する診断・数・中身（貼るだけの命令で描いた画像の数。BX-405F）
@@ -120,7 +120,7 @@ core/l4_paint/model/RenderMeta.java#textScale | HOST | MOD が呼ぶ口（BX-339
 core/l4_paint/port/GpuCoverage.java#declined | PROBE | テストが観測する診断・数・中身
 core/l4_paint/port/GpuCoverage.java#declinedHistogram | PROBE | テストが観測する診断・数・中身
 core/l4_paint/resource/ImageProvider.java#remembers | PROBE | テストが観測する診断・数・中身
-core/l4_paint/scene/layer/DisplayScene.java#layersByNodeId | PROBE | テストが観測する診断・数・中身
+core/l4_paint/scene/display/DisplayScene.java#layersByNodeId | PROBE | テストが観測する診断・数・中身
 core/l4_paint/scene/ops/DrawOps.java#metaCount | PROBE | テストが観測する診断・数・中身
 core/l4_paint/scene/ops/DrawOps.java#refCount | PROBE | テストが観測する診断・数・中身
 core/l4_paint/scene/ops/DrawOps.java#runList | PROBE | テストが観測する診断・数・中身
@@ -167,7 +167,7 @@ core/l1_base/text/font/FontFaceRules.java#isWebSansSerifFamily | HOST | MOD が�
 core/l1_base/text/font/FontFaceRules.java#prefersHostFont | HOST | MOD が呼ぶ口（BX-340 で Minecraft の書体の名前の表を MOD へ移し、判定をホストから受け取る形にした）
 core/l1_base/text/font/LoadedFace.java#openHandleCount | PROBE | テストが観測する診断・数・中身
 core/l1_base/text/font/SystemFonts.java#withLocale | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は BX-262 で決める）
-core/l1_base/text/font/sfnt/BrotliDictionary.java#serializedTransforms | PROBE | 変形の表を RFC 7932 付録 B の直列化と照らす（表の写し間違いの番人。BX-308 ③）
+core/l1_base/text/font/sfnt/woff/BrotliDictionary.java#serializedTransforms | PROBE | 変形の表を RFC 7932 付録 B の直列化と照らす（表の写し間違いの番人。BX-308 ③）
 core/l1_base/text/model/TextSelection.java#selectAll | HOST | 埋め込み側・道具が呼ぶ口（公開 API の形は BX-262 で決める）
 core/l1_base/text/model/TextSelection.java#startSelection | HOST | MOD が呼ぶ口（BX-339 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは BX-262。MOD の側は mod-internal-imports.txt）
 core/l1_base/text/model/TextSelection.java#updateWithinNode | HOST | MOD が呼ぶ口（BX-339 で :core の試験は MOD を読まなくした。公開 API へ移すか消すかは BX-262。MOD の側は mod-internal-imports.txt）

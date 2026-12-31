@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.css;
 
 import io.github.bulixengine.core.l2_document.css.model.PropertyKeywords;
-import io.github.bulixengine.core.l2_document.css.model.StateLookup;
+import io.github.bulixengine.core.l2_document.css.state.StateLookup;
 import io.github.bulixengine.core.l2_document.css.selector.PseudoType;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
@@ -9,7 +9,7 @@ import io.github.bulixengine.core.l2_document.css.style.LogicalProperties;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.style.StyleTable;
 import io.github.bulixengine.core.l2_document.css.syntax.CssPropertyIndex;
-import io.github.bulixengine.core.l2_document.css.value.ImageLayers;
+import io.github.bulixengine.core.l2_document.css.value.image.ImageLayers;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 

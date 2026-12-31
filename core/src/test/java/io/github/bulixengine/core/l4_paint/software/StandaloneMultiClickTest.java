@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l4_paint.software;
 
-import io.github.bulixengine.core.l5_host.host.surface.TestItems;
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
-import io.github.bulixengine.core.l5_host.input.edit.TextEditing;
+import io.github.bulixengine.core.l5_host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
+import io.github.bulixengine.core.l5_host.input.edit.text.TextEditing;
 import io.github.bulixengine.core.l1_base.kernel.Clock;
 import org.junit.jupiter.api.Test;
 

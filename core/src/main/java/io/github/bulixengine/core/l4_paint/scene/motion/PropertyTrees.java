@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l4_paint.scene.motion;
 
 import io.github.bulixengine.core.l3_layout.model.ScrollOffsets;
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
 
 /**
  * 描くフレームの property tree（BX-279。計画書 §2.2・§2.4・§3.5a）: 不変の {@link DisplayScene} と並べて描画・当たり判定・CSSOM の問い・描き直す範囲へ

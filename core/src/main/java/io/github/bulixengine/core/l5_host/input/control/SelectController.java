@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l5_host.input.control;
 
-import io.github.bulixengine.core.l5_host.input.edit.FieldInput;
+import io.github.bulixengine.core.l5_host.input.edit.field.FieldInput;
 import io.github.bulixengine.core.l5_host.view.PanelSpace;
 import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.platform.window.KeyCodes;
@@ -8,7 +8,7 @@ import io.github.bulixengine.platform.window.KeyCodes;
 import io.github.bulixengine.core.l2_document.dom.node.FormRules;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.SelectOptions;
-import io.github.bulixengine.core.l4_paint.walk.OverlayOps;
+import io.github.bulixengine.core.l4_paint.walk.frame.OverlayOps;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneHit;
 
 import io.github.bulixengine.core.l4_paint.scene.query.SceneLocation;

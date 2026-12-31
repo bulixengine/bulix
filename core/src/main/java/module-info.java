@@ -32,7 +32,7 @@ module io.github.bulixengine.core {
 
     // 起動用の橋（公開の型から実装へ）
     uses io.github.bulixengine.internal.EnginePlatform;
-    provides io.github.bulixengine.internal.EnginePlatform with io.github.bulixengine.core.l5_host.host.BuiltInEnginePlatform;
+    provides io.github.bulixengine.internal.EnginePlatform with io.github.bulixengine.core.BuiltInEnginePlatform;
 
     // 装置（公式の装置のモジュールか利用者が出す）
     uses io.github.bulixengine.platform.gpu.GpuBackendProvider;
@@ -42,12 +42,12 @@ module io.github.bulixengine.core {
     // エンジンの中の層をまたぐ口（低い層の型が高い層の実装を引く）
     uses io.github.bulixengine.core.l2_document.dom.node.CanvasBacking.Factory;
     uses io.github.bulixengine.core.l2_document.dom.node.NodeServices;
-    uses io.github.bulixengine.core.l1_base.raster.ColorSyntax;
-    uses io.github.bulixengine.core.l1_base.raster.ImageDecoder;
-    uses io.github.bulixengine.core.l1_base.text.font.ColrV1Renderer;
+    uses io.github.bulixengine.core.l1_base.raster.canvas.ColorSyntax;
+    uses io.github.bulixengine.core.l1_base.raster.image.ImageDecoder;
+    uses io.github.bulixengine.core.l1_base.text.font.color.ColrV1Renderer;
     provides io.github.bulixengine.core.l2_document.dom.node.CanvasBacking.Factory with io.github.bulixengine.core.l2_document.box.value.CanvasContexts;
     provides io.github.bulixengine.core.l2_document.dom.node.NodeServices with io.github.bulixengine.core.l2_document.dom.DomNodeServices;
-    provides io.github.bulixengine.core.l1_base.raster.ColorSyntax with io.github.bulixengine.core.l2_document.css.value.CssColorSyntax;
-    provides io.github.bulixengine.core.l1_base.raster.ImageDecoder with io.github.bulixengine.core.l1_base.raster.awt.AwtImageDecoder;
-    provides io.github.bulixengine.core.l1_base.text.font.ColrV1Renderer with io.github.bulixengine.core.l1_base.raster.canvas.ColrV1Painter;
+    provides io.github.bulixengine.core.l1_base.raster.canvas.ColorSyntax with io.github.bulixengine.core.l2_document.css.value.color.CssColorSyntax;
+    provides io.github.bulixengine.core.l1_base.raster.image.ImageDecoder with io.github.bulixengine.core.l1_base.raster.awt.AwtImageDecoder;
+    provides io.github.bulixengine.core.l1_base.text.font.color.ColrV1Renderer with io.github.bulixengine.core.l1_base.raster.canvas.ColrV1Painter;
 }

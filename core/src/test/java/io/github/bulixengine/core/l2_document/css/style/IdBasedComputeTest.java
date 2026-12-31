@@ -3,8 +3,8 @@ package io.github.bulixengine.core.l2_document.css.style;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
-import io.github.bulixengine.core.l2_document.css.value.CssExprs;
-import io.github.bulixengine.core.l2_document.css.value.CssLength;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssExprs;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssLength;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

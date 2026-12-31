@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.l2_document.svg;
 
-import io.github.bulixengine.core.l2_document.css.value.ImageLayers;
+import io.github.bulixengine.core.l2_document.css.value.image.ImageLayers;
 import io.github.bulixengine.core.l2_document.css.property.MaskShorthand;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
-import io.github.bulixengine.core.l2_document.css.style.SvgContext;
+import io.github.bulixengine.core.l2_document.css.resolve.SvgContext;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.value.NodeType;
 import io.github.bulixengine.core.l1_base.net.ResourceUrls;
-import io.github.bulixengine.core.l1_base.raster.ExifOrientation;
+import io.github.bulixengine.core.l1_base.raster.image.ExifOrientation;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 

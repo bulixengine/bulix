@@ -1,8 +1,12 @@
 package io.github.bulixengine.core.l5_host.scene3d;
 
+import io.github.bulixengine.core.l5_host.scene3d.asset.SceneAssets;
+import io.github.bulixengine.core.l5_host.scene3d.node.NodeHandles;
+import io.github.bulixengine.core.l5_host.scene3d.node.NodeHost;
+import io.github.bulixengine.core.l5_host.scene3d.node.NodeImpl;
 import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l5_host.view.Scene3DWorlds;
-import io.github.bulixengine.core.l5_host.view.SceneViewport;
+import io.github.bulixengine.core.l5_host.view.node.Scene3DWorlds;
+import io.github.bulixengine.core.l5_host.view.node.SceneViewport;
 import io.github.bulixengine.core.l2_document.dom.node.DomWindow;
 import io.github.bulixengine.core.l1_base.kernel.Lease;
 import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DArena;
@@ -47,7 +51,7 @@ final class SceneParts implements NodeHost, Scene3DWorlds.PanelOwner {
         this.events = new SceneEvents(scene, window, ui.scene3d(), world, handles);
     }
 
-    /** 生きている場面の中身。終わっていれば {@link IllegalStateException}。 */
+    /** 生きている場面の中身。終わっていれば {@code IllegalStateException}。 */
     static SceneParts of(Lease<Scene3DWorld> world) { return (SceneParts) world.get().facade(); }
 
     /**

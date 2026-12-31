@@ -68,7 +68,7 @@ public final class Scene3DSnapshot {
     }
 
     /** 画像 {@code image} を貼った材質があるか。 */
-    boolean uses(TextureSlot image) {
+    public boolean uses(TextureSlot image) {
         for (MaterialDesc m : materials) if (m.uses(image)) return true;
         return false;
     }

@@ -2,16 +2,18 @@ package io.github.bulixengine.core.l4_paint.software.raster;
 
 import io.github.bulixengine.core.l4_paint.port.GpuClip;
 import io.github.bulixengine.core.l4_paint.emit.SoftShapes;
-import io.github.bulixengine.core.l4_paint.model.LayerSpec;
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
 import io.github.bulixengine.core.l4_paint.port.LayerStore;
-import io.github.bulixengine.core.l4_paint.scene.layer.LayerCost;
+import io.github.bulixengine.core.l4_paint.scene.display.LayerCost;
 import io.github.bulixengine.core.l4_paint.budget.ResourceAccount;
 import io.github.bulixengine.core.l4_paint.scene.motion.Layerization;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 
 import io.github.bulixengine.core.l4_paint.software.pixel.DamageRegion;
 import io.github.bulixengine.core.l4_paint.software.pixel.LayerFx;
+import io.github.bulixengine.core.l4_paint.software.raster.strip.CpuRaster;
+import io.github.bulixengine.core.l4_paint.software.raster.strip.RetainedSegments;
 import io.github.bulixengine.core.l4_paint.software.tile.TileCompositor;
 import io.github.bulixengine.core.l4_paint.software.tile.TileSurface;
 import java.util.Arrays;
@@ -33,7 +35,7 @@ public final class CpuLayerStore implements LayerStore {
      * 層を描く作業用の画素は層の間で使い回す 1 枚。タイルは透明なら持たないので、実際に持つのは見積もりより小さい（`backdrop-filter` 抜きの
      * showcase の 26 層で見積もり 87 MB・実際 11.7 MB。900×600）。
      */
-    static final long MAX_BYTES = 128L << 20;
+    public static final long MAX_BYTES = 128L << 20;
     /** 層の画素の 1 辺の上限（走査器の {@code WalkPoses.MAX_PX} と同じ）。 */
     static final int WALK_MAX_PX = 8192;
     /** 層の窓の格子と余白（層の画素。走査器の {@code WalkPoses.WINDOW_GRID}・{@code WINDOW_MARGIN} と同じ）。 */
@@ -143,7 +145,7 @@ public final class CpuLayerStore implements LayerStore {
         missed = false;
         translucent = false;
         Arrays.fill(translucentArea, 0);
-        r.screen.backdropSource = backdrops;
+        r.screen.backdropSource(backdrops);
     }
 
     @Override
@@ -368,7 +370,7 @@ public final class CpuLayerStore implements LayerStore {
     public void end(boolean done) {
         if (!done) segments.abandon();
         tilePool.endFrame();
-        r.screen.backdropSource = null;
+        r.screen.backdropSource(null);
     }
 
     @Override
@@ -391,13 +393,13 @@ public final class CpuLayerStore implements LayerStore {
     public long fixedBytes() { return compositor.bytes(); }
 
     /** 段のタイルを下の段へ併合するか（既定は真。比較の基準を作る切り替え {@code SoftwareRenderBackend#squashSegments}）。 */
-    public void squash(boolean on) { segments.squash = on; }
+    public void squash(boolean on) { segments.squash(on); }
 
-    boolean squash() { return segments.squash; }
+    boolean squash() { return segments.squash(); }
 
     /** 段の画素（試験）。 */
-    RetainedSegments segments() { return segments; }
+    public RetainedSegments segments() { return segments; }
 
     /** 保つ層 {@code i} のタイルの面（無ければ null。試験）。 */
-    TileSurface layerTiles(int i) { return i < tiles.length ? tiles[i] : null; }
+    public TileSurface layerTiles(int i) { return i < tiles.length ? tiles[i] : null; }
 }

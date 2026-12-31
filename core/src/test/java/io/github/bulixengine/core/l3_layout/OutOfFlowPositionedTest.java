@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l3_layout;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.bulixengine.core.l2_document.box.value.BoxKind;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l3_layout.fragment.SpikeView;
 import java.util.Map;
 import java.util.TreeMap;

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.css;
 
 import io.github.bulixengine.core.l2_document.css.selector.CascadeOrigin;
-import io.github.bulixengine.core.l2_document.css.sheet.CompiledDeclarations;
+import io.github.bulixengine.core.l2_document.css.sheet.declaration.CompiledDeclarations;
 import io.github.bulixengine.core.l2_document.css.sheet.MatchedRules;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.StyleRule;
 

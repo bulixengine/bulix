@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.css.selector;
 
 import io.github.bulixengine.core.l2_document.css.selector.Selector.Condition;
-import io.github.bulixengine.core.l2_document.css.model.ElementState;
+import io.github.bulixengine.core.l2_document.css.state.ElementState;
 
 /**
  * 擬似クラス・擬似要素の名前の表（BX-328 で {@link CompoundParser} から分けた）: 名前が何に当たり、どこに書けて、引数を取るか。

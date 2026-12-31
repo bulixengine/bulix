@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.l2_document.css.sheet;
 
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.StyleRule;
+import io.github.bulixengine.core.l2_document.css.sheet.declaration.CompiledDeclarations;
 
 /**
  * 照合の結果（BX-289。計画書 §3.5c・§2.3 の L2）: 要素（か疑似要素）に掛かる規則をカスケード順（弱い順）に並べた列と、style 属性の

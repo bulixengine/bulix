@@ -7,13 +7,13 @@ import io.github.bulixengine.core.l2_document.css.syntax.CssSyntax;
 import io.github.bulixengine.core.l2_document.css.syntax.CssWideKeyword;
 import io.github.bulixengine.core.l2_document.css.syntax.ParsedValue;
 import io.github.bulixengine.core.l2_document.css.syntax.Substitutions;
-import io.github.bulixengine.core.l2_document.css.value.ColorParser;
-import io.github.bulixengine.core.l2_document.css.value.CssColor;
-import io.github.bulixengine.core.l2_document.css.value.CssExprs;
-import io.github.bulixengine.core.l2_document.css.value.CssLength;
-import io.github.bulixengine.core.l2_document.css.value.CssMath;
-import io.github.bulixengine.core.l2_document.css.value.UnitText;
-import io.github.bulixengine.core.l2_document.css.value.ViewportUnits;
+import io.github.bulixengine.core.l2_document.css.value.color.ColorParser;
+import io.github.bulixengine.core.l2_document.css.value.color.CssColor;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssExprs;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssLength;
+import io.github.bulixengine.core.l2_document.css.value.calc.CssMath;
+import io.github.bulixengine.core.l2_document.css.value.calc.UnitText;
+import io.github.bulixengine.core.l2_document.css.value.calc.ViewportUnits;
 
 /**
  * 1 つの宣言の値を、解析のときに 1 回だけ型付きにした不変の値（BX-240B）。カスケードの表（{@link StyleTable}）はこれを添字で持ち、

@@ -1,5 +1,12 @@
 package io.github.bulixengine.core.l5_host.scene3d;
 
+import io.github.bulixengine.core.l5_host.scene3d.asset.ClipImpl;
+import io.github.bulixengine.core.l5_host.scene3d.asset.GeometryImpl;
+import io.github.bulixengine.core.l5_host.scene3d.node.CameraImpl;
+import io.github.bulixengine.core.l5_host.scene3d.node.LightImpl;
+import io.github.bulixengine.core.l5_host.scene3d.node.MixerImpl;
+import io.github.bulixengine.core.l5_host.scene3d.node.NodeImpl;
+import io.github.bulixengine.core.l5_host.scene3d.node.SkinnedMeshImpl;
 import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.core.l2_document.dom.element.Scene3DElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
@@ -58,7 +65,7 @@ final class SceneImpl implements Scene {
         w.facade(new SceneParts(this, ui, w, document));
     }
 
-    /** 場面の中身（終わっていれば {@link IllegalStateException}）。 */
+    /** 場面の中身（終わっていれば {@code IllegalStateException}）。 */
     SceneParts parts() { return SceneParts.of(world); }
 
     /** 新しいノード（まだ場面に付いていない）。 */

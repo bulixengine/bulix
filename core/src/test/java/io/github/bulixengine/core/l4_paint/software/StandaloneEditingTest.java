@@ -2,9 +2,9 @@ package io.github.bulixengine.core.l4_paint.software;
 import io.github.bulixengine.platform.window.Clipboard;
 
 import io.github.bulixengine.core.l5_host.input.control.SelectPopup;
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
-import io.github.bulixengine.core.l5_host.input.edit.TextEditing;
-import io.github.bulixengine.core.l5_host.input.edit.UiFocus;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
+import io.github.bulixengine.core.l5_host.input.edit.text.TextEditing;
+import io.github.bulixengine.core.l5_host.input.edit.focus.UiFocus;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.web.HTMLElement;
 import org.junit.jupiter.api.Test;

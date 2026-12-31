@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.l4_paint.scene.ops;
 
-import io.github.bulixengine.core.l4_paint.model.CircleBorderSpec;
-import io.github.bulixengine.core.l4_paint.model.ClipRect;
-import io.github.bulixengine.core.l4_paint.model.Corners;
-import io.github.bulixengine.core.l4_paint.model.ItemFigure;
-import io.github.bulixengine.core.l4_paint.model.LayerSpec;
+import io.github.bulixengine.core.l4_paint.model.shape.CircleBorderSpec;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipRect;
+import io.github.bulixengine.core.l4_paint.model.shape.Corners;
+import io.github.bulixengine.core.l4_paint.model.shape.ItemFigure;
+import io.github.bulixengine.core.l4_paint.model.effect.LayerSpec;
 import io.github.bulixengine.core.l4_paint.model.RenderMeta;
-import io.github.bulixengine.core.l4_paint.model.RoundedBorderSpec;
-import io.github.bulixengine.core.l4_paint.model.ShaderGradient;
-import io.github.bulixengine.core.l4_paint.model.ShadowShape;
+import io.github.bulixengine.core.l4_paint.model.shape.RoundedBorderSpec;
+import io.github.bulixengine.core.l4_paint.model.gradient.ShaderGradient;
+import io.github.bulixengine.core.l4_paint.model.shape.ShadowShape;
 import io.github.bulixengine.core.l4_paint.model.TextProps;
 
 /**
@@ -164,8 +164,8 @@ final class MetaWords {
         if ((fl & FONT) != 0) o.font = (String) r[a[p++]];
         if ((fl & TEXT) != 0) o.textProps = (TextProps) r[a[p++]];
         if ((fl & FIGURE) != 0) o.figure = (ItemFigure) r[a[p++]];
-        if ((fl & TILING) != 0) o.imageTiling = (io.github.bulixengine.core.l4_paint.model.Tiling) r[a[p++]];
-        if ((fl & POSITION) != 0) o.objectPosition = (io.github.bulixengine.core.l4_paint.model.ObjectPosition) r[a[p++]];
+        if ((fl & TILING) != 0) o.imageTiling = (io.github.bulixengine.core.l4_paint.model.gradient.Tiling) r[a[p++]];
+        if ((fl & POSITION) != 0) o.objectPosition = (io.github.bulixengine.core.l4_paint.model.content.ObjectPosition) r[a[p++]];
         if ((fl & LAYER) != 0) o.layerSpec = (LayerSpec) r[a[p]];
     }
 

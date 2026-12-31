@@ -7,8 +7,8 @@ import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.IntersectionObserver;
 import io.github.bulixengine.web.IntersectionObserverInit;
-import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
-import io.github.bulixengine.core.l5_host.view.UiTimers;
+import io.github.bulixengine.core.l5_host.surface.standalone.StandaloneHost;
+import io.github.bulixengine.core.l5_host.view.time.UiTimers;
 import io.github.bulixengine.demo.DemoLaunch;
 
 import java.time.LocalTime;

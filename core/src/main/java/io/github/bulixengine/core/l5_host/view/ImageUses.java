@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l5_host.view;
 
-import io.github.bulixengine.core.l2_document.box.BoxChildren;
-import io.github.bulixengine.core.l2_document.box.BoxChunk;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxChildren;
+import io.github.bulixengine.core.l2_document.box.node.BoxChunk;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.box.ImageNames;
 import io.github.bulixengine.core.l2_document.dom.node.ResourceLoads;
 import io.github.bulixengine.core.l4_paint.resource.AskedImages;

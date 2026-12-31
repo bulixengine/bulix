@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l5_host.input.drag;
 
-import io.github.bulixengine.core.l5_host.input.edit.DomSelectionNav;
-import io.github.bulixengine.core.l5_host.input.edit.InputFocus;
-import io.github.bulixengine.core.l5_host.input.edit.TargetEditor;
-import io.github.bulixengine.core.l5_host.input.edit.TargetEditor.Taken;
+import io.github.bulixengine.core.l5_host.input.edit.text.DomSelectionNav;
+import io.github.bulixengine.core.l5_host.input.edit.focus.InputFocus;
+import io.github.bulixengine.core.l5_host.input.edit.history.TargetEditor;
+import io.github.bulixengine.core.l5_host.input.edit.history.TargetEditor.Taken;
 import io.github.bulixengine.core.l5_host.input.edit.TextEditController;
 import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.core.l2_document.dom.event.CoreDataTransfer;

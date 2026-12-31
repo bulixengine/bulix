@@ -20,7 +20,7 @@ final class FontLocales {
         DEFAULT, JAPANESE, ZH_HANS, ZH_HANT, KOREAN
     }
 
-    /** BCP 47 言語タグ文字列を {@link Locale} に直す。未指定（null）は {@code defaultLocale}、空文字は {@link Locale#ROOT}（不明）。 */
+    /** BCP 47 言語タグ文字列を {@code Locale} に直す。未指定（null）は {@code defaultLocale}、空文字は {@code Locale#ROOT}（不明）。 */
     static Locale parse(String language, Locale defaultLocale) {
         if (language == null) return defaultLocale;
         if (language.isEmpty()) return Locale.ROOT;
@@ -38,7 +38,7 @@ final class FontLocales {
         return explicit != ScriptLang.DEFAULT ? explicit : hostDefault;
     }
 
-    /** {@link Locale} の書字圏の言語区分。null・非 CJK は {@link ScriptLang#DEFAULT}。 */
+    /** {@code Locale} の書字圏の言語区分。null・非 CJK は {@link ScriptLang#DEFAULT}。 */
     static ScriptLang of(Locale locale) {
         if (locale == null) return ScriptLang.DEFAULT;
         return switch (locale.getLanguage()) {

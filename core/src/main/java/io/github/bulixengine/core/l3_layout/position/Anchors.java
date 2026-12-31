@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l3_layout.position;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 
 import io.github.bulixengine.core.l3_layout.fragment.ChunkedFlow;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LineFragment;
 import io.github.bulixengine.core.l3_layout.fragment.PlacedFragment;
-import io.github.bulixengine.core.l3_layout.fragment.WritingModeConverter;
+import io.github.bulixengine.core.l3_layout.flow.WritingModeConverter;
 import io.github.bulixengine.core.l3_layout.space.FormattingKind;
 import java.util.HashMap;
 import java.util.List;

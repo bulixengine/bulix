@@ -3,12 +3,14 @@ package io.github.bulixengine.core.l3_layout.fragment;
 import io.github.bulixengine.core.l3_layout.FormattingEngines;
 import io.github.bulixengine.core.l3_layout.FragmentLayout;
 import io.github.bulixengine.core.l3_layout.FragmentPipeline;
+import io.github.bulixengine.core.l3_layout.flow.WritingModeConverter;
+import io.github.bulixengine.core.l3_layout.fragment.part.LinePiece;
 import io.github.bulixengine.core.l3_layout.table.ScrollableOverflow;
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 import io.github.bulixengine.core.l2_document.box.BoxTreeCompiler;
-import io.github.bulixengine.core.l2_document.box.StyleSource;
+import io.github.bulixengine.core.l2_document.box.input.StyleSource;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.node.ChangeLedger;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
@@ -92,7 +94,7 @@ public final class SpikeView {
 
     /** 旧経路（{@code StandaloneHost}）を描画なしで回すためのバックエンド（比較・A/B 用）。 */
     static final class NullBackend implements io.github.bulixengine.core.l4_paint.RenderBackend {
-        @Override public void render(io.github.bulixengine.core.l4_paint.walk.PreparedFrame frame) { }
+        @Override public void render(io.github.bulixengine.core.l4_paint.walk.damage.PreparedFrame frame) { }
         @Override public io.github.bulixengine.core.l1_base.raster.Pixmap pixmap() { throw new UnsupportedOperationException(); }
         @Override public float devicePixelRatio() { return 1f; }
     }

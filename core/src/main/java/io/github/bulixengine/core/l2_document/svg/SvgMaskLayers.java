@@ -1,19 +1,19 @@
 package io.github.bulixengine.core.l2_document.svg;
 
-import io.github.bulixengine.core.l2_document.css.value.ColorParser;
-import io.github.bulixengine.core.l2_document.css.value.Gradient;
-import io.github.bulixengine.core.l2_document.css.value.ImageLayers;
-import io.github.bulixengine.core.l2_document.css.value.LayerBoxes;
-import io.github.bulixengine.core.l2_document.css.value.LayerPositions;
-import io.github.bulixengine.core.l2_document.css.value.LayerRepeats;
-import io.github.bulixengine.core.l2_document.css.value.LayerSizes;
-import io.github.bulixengine.core.l2_document.css.value.MaskComposites;
-import io.github.bulixengine.core.l2_document.css.value.MaskModes;
+import io.github.bulixengine.core.l2_document.css.value.color.ColorParser;
+import io.github.bulixengine.core.l2_document.css.value.image.Gradient;
+import io.github.bulixengine.core.l2_document.css.value.image.ImageLayers;
+import io.github.bulixengine.core.l2_document.css.value.image.LayerBoxes;
+import io.github.bulixengine.core.l2_document.css.value.image.LayerPositions;
+import io.github.bulixengine.core.l2_document.css.value.image.LayerRepeats;
+import io.github.bulixengine.core.l2_document.css.value.image.LayerSizes;
+import io.github.bulixengine.core.l2_document.css.value.image.MaskComposites;
+import io.github.bulixengine.core.l2_document.css.value.image.MaskModes;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l1_base.media.ImageChoice;
-import io.github.bulixengine.core.l1_base.raster.ExifOrientation;
-import io.github.bulixengine.core.l1_base.raster.Matrix2D;
-import io.github.bulixengine.core.l1_base.raster.Path2D;
+import io.github.bulixengine.core.l1_base.media.image.ImageChoice;
+import io.github.bulixengine.core.l1_base.raster.image.ExifOrientation;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Path2D;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.raster.canvas.CanvasRenderingContext2D;
 

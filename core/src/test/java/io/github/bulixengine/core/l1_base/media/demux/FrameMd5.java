@@ -16,11 +16,11 @@ import java.util.TreeMap;
  * 同じファイルから出す包み（トラックごとの復号の時刻・表示の時刻・大きさ・中身の MD5）と比べて確かめる（計画書 §5 運用ルール 6）。
  * 見本と一覧は {@code core/src/test/resources/media/}（{@code scripts/make-demux-fixtures.sh} が作る。dev だけ）。
  */
-record FrameMd5(Map<Integer, Long> timebaseDen, Map<Integer, String> extradataMd5, Map<Integer, List<Packet>> packets) {
+public record FrameMd5(Map<Integer, Long> timebaseDen, Map<Integer, String> extradataMd5, Map<Integer, List<Packet>> packets) {
 
-    record Packet(long dts, long pts, long duration, int size, String md5) {}
+    public record Packet(long dts, long pts, long duration, int size, String md5) {}
 
-    static FrameMd5 load(String resource) throws IOException {
+    public static FrameMd5 load(String resource) throws IOException {
         Map<Integer, Long> tb = new TreeMap<>();
         Map<Integer, String> extra = new TreeMap<>();
         Map<Integer, List<Packet>> packets = new TreeMap<>();
@@ -44,14 +44,14 @@ record FrameMd5(Map<Integer, Long> timebaseDen, Map<Integer, String> extradataMd
         return new FrameMd5(tb, extra, packets);
     }
 
-    static byte[] bytes(String resource) throws IOException {
+    public static byte[] bytes(String resource) throws IOException {
         try (InputStream in = FrameMd5.class.getResourceAsStream("/media/" + resource)) {
             if (in == null) throw new IOException("資源が無い: " + resource);
             return in.readAllBytes();
         }
     }
 
-    static byte[] bytesUnchecked(String resource) {
+    public static byte[] bytesUnchecked(String resource) {
         try {
             return bytes(resource);
         } catch (IOException e) {
@@ -59,7 +59,7 @@ record FrameMd5(Map<Integer, Long> timebaseDen, Map<Integer, String> extradataMd
         }
     }
 
-    static String md5(byte[] data, int off, int len) {
+    public static String md5(byte[] data, int off, int len) {
         try {
             MessageDigest d = MessageDigest.getInstance("MD5");
             d.update(data, off, len);

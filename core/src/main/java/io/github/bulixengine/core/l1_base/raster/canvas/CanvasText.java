@@ -1,7 +1,13 @@
 package io.github.bulixengine.core.l1_base.raster.canvas;
 
-import io.github.bulixengine.core.l1_base.raster.*;
-import io.github.bulixengine.core.l1_base.text.font.*;
+import io.github.bulixengine.core.l1_base.raster.Pixmap;
+import io.github.bulixengine.core.l1_base.raster.path.Matrix2D;
+import io.github.bulixengine.core.l1_base.raster.path.Path2D;
+import io.github.bulixengine.core.l1_base.raster.path.Rasterizer;
+import io.github.bulixengine.core.l1_base.text.font.LoadedFace;
+import io.github.bulixengine.core.l1_base.text.font.OutlineFontFace;
+import io.github.bulixengine.core.l1_base.text.font.color.ColorBitmap;
+import io.github.bulixengine.core.l1_base.text.font.color.ColorLayers;
 import io.github.bulixengine.core.l1_base.text.model.FontFace;
 import io.github.bulixengine.core.l1_base.text.model.FontStyle;
 

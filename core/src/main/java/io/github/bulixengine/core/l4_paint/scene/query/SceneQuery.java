@@ -2,8 +2,8 @@ package io.github.bulixengine.core.l4_paint.scene.query;
 
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 
-import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
-import io.github.bulixengine.core.l4_paint.scene.layer.OofBases;
+import io.github.bulixengine.core.l4_paint.scene.display.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.display.OofBases;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChildren;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
@@ -114,7 +114,7 @@ public final class SceneQuery {
     }
 
     /** ID は箱が写した鍵（{@code BoxNode#key()}。{@code id} 属性があればその値。BX-323D）で照らす。 */
-    private static boolean holds(io.github.bulixengine.core.l2_document.box.BoxNode b, HtmlNode[] path, String targetId, int targetNodeId) {
+    private static boolean holds(io.github.bulixengine.core.l2_document.box.node.BoxNode b, HtmlNode[] path, String targetId, int targetNodeId) {
         if (path != null) { // 子の箱の節が問いの要素か祖先なら、その子の下にある
             if (b.node == null) return false;
             for (HtmlNode n : path) if (n == b.node) return true;

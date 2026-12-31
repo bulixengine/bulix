@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l2_document.css.selector;
 
 import io.github.bulixengine.core.l2_document.css.StyleResolver;
-import io.github.bulixengine.core.l2_document.css.model.*;
 import io.github.bulixengine.core.l2_document.css.sheet.CssParser;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.css.sheet.StyleSheet.StyleRule;
+import io.github.bulixengine.core.l2_document.css.state.ElementState;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
 import org.junit.jupiter.api.Test;
@@ -292,7 +292,7 @@ public class SelectorMatchingTest {
         StyleSheet sibling = CssParser.parse(":is(input:checked + label) span { color: red; }", 800,
                 CascadeOrigin.AUTHOR);
         // :is() の中の兄弟結合子も見る（状態の変わった要素の後続の兄弟とその子孫へ届く。本番の再スタイルが読む無効化セットで確かめる）
-        assertEquals("sibsub1[label > span]", sibling.invalidationSets().forState(io.github.bulixengine.core.l2_document.css.model.ElementState.CHECKED)
+        assertEquals("sibsub1[label > span]", sibling.invalidationSets().forState(io.github.bulixengine.core.l2_document.css.state.ElementState.CHECKED)
                 .toString(), ":is() の中の兄弟結合子も見る");
 
         HtmlNode root = doc("<div id=\"c\" class=\"card\"></div><div id=\"o\"></div><input id=\"i\">");

@@ -1,7 +1,8 @@
 package io.github.bulixengine.core.l4_paint.scene.layer;
 
-import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l2_document.box.node.BoxNode;
 
+import io.github.bulixengine.core.l4_paint.scene.layer.part.SceneWindow;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -43,7 +44,7 @@ public final class SceneChildren {
     public final boolean unbuiltBelow;
     /**
      * 子を組んだときのスクロールの窓（{@link SceneWindow}。BX-271）。{@link #unbuiltBelow} が真の並びだけが持つ（無ければ null）。層の使い回しは、
-     * 窓を親から受けた層なら受けた窓が同じときだけ（{@link SceneWindows#reusable}）。
+     * 窓を親から受けた層なら受けた窓が同じときだけ（{@code SceneWindows#reusable}）。
      */
     public final SceneWindow window;
 

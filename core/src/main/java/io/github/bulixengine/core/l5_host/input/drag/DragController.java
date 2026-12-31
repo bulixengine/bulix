@@ -1,18 +1,18 @@
 package io.github.bulixengine.core.l5_host.input.drag;
 
 import io.github.bulixengine.core.l5_host.input.drag.DragImageRenderer.DragVisual;
-import io.github.bulixengine.core.l5_host.input.edit.InputDevice;
-import io.github.bulixengine.core.l5_host.input.edit.InputFocus;
-import io.github.bulixengine.core.l5_host.input.edit.TargetEditor.Taken;
+import io.github.bulixengine.core.l5_host.input.edit.focus.InputDevice;
+import io.github.bulixengine.core.l5_host.input.edit.focus.InputFocus;
+import io.github.bulixengine.core.l5_host.input.edit.history.TargetEditor.Taken;
 import io.github.bulixengine.core.l5_host.input.edit.TextEditController;
 import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l5_host.view.InputSessionState;
+import io.github.bulixengine.core.l5_host.view.pointer.InputSessionState;
 import io.github.bulixengine.core.l2_document.dom.element.ControlKind;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.event.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.event.DragDataStore;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l4_paint.walk.OverlayOps;
+import io.github.bulixengine.core.l4_paint.walk.frame.OverlayOps;
 import io.github.bulixengine.platform.window.DragData;
 import io.github.bulixengine.platform.window.DropEffect;
 import io.github.bulixengine.platform.window.KeyCodes;

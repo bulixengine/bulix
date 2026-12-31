@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l2_document.css.CascadeState;
 import io.github.bulixengine.core.l2_document.css.property.PropertyRegistry;
-import io.github.bulixengine.core.l2_document.css.value.ViewportUnits;
+import io.github.bulixengine.core.l2_document.css.value.calc.ViewportUnits;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

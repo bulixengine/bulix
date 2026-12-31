@@ -1,26 +1,33 @@
 package io.github.bulixengine.core.l4_paint.item;
 
+import io.github.bulixengine.core.l4_paint.item.border.BoxDecorations;
+import io.github.bulixengine.core.l4_paint.item.border.LayerTileSize;
+import io.github.bulixengine.core.l4_paint.item.image.RasterPainting;
+import io.github.bulixengine.core.l4_paint.model.RenderMeta;
+import io.github.bulixengine.core.l4_paint.model.content.CanvasContent;
+import io.github.bulixengine.core.l4_paint.model.content.RasterImage;
+import io.github.bulixengine.core.l4_paint.model.content.VideoContent;
+import io.github.bulixengine.core.l4_paint.model.content.WorldContent;
 import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 import io.github.bulixengine.core.l2_document.dom.element.ControlKind;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l4_paint.scene.layer.BoxPaint;
-import io.github.bulixengine.core.l2_document.css.value.TextOverflow;
+import io.github.bulixengine.core.l2_document.css.value.text.TextOverflow;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l2_document.svg.SvgSnapshot;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
-import io.github.bulixengine.core.l4_paint.model.ObjectPosition;
-import io.github.bulixengine.core.l4_paint.model.ClipRect;
-import io.github.bulixengine.core.l4_paint.model.Corners;
+import io.github.bulixengine.core.l4_paint.model.content.ObjectPosition;
+import io.github.bulixengine.core.l4_paint.model.shape.ClipRect;
+import io.github.bulixengine.core.l4_paint.model.shape.Corners;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.model.ImageFitMode;
+import io.github.bulixengine.core.l4_paint.model.content.ImageFitMode;
 import io.github.bulixengine.core.l4_paint.model.PaintKeys;
 import io.github.bulixengine.core.l4_paint.model.TextBlock;
 import io.github.bulixengine.core.l4_paint.model.TextProps;
 
 import java.util.List;
 import io.github.bulixengine.core.l2_document.svg.SvgImage;
-import io.github.bulixengine.core.l4_paint.model.*;
 import static io.github.bulixengine.core.l4_paint.item.PaintSupport.addElement;
 import static io.github.bulixengine.core.l4_paint.item.PaintSupport.resolveLiveInputValue;
 import io.github.bulixengine.core.l4_paint.item.BoxDecorationPainter.BorderSpec;
@@ -54,10 +61,10 @@ final class ControlPainter {
         // 3D のビューポートは描画器が Scene3DWorld を引く番号（節の番号）、拡張の描き手を持つ要素は描き手と属性の写し（BX-363C）。
         // 固有の大きさだけの要素は中身を持たない（BX-365F。以前はホストが読む属性の写し HostSceneContent を載せ、MOD がフレームごとに描いた）
         // 描き手は要素が持つ物の参照（箱の写し。目印の core.l2_document.dom.element.HostDrawer）で、描く口（SceneDrawer）を描画の層へ渡す
-        io.github.bulixengine.core.l2_document.box.ReplacedInput replaced = box.replaced();
-        var drawer = replaced != null && replaced.drawer() instanceof io.github.bulixengine.core.l4_paint.model.SceneDrawer d ? d : null;
+        io.github.bulixengine.core.l2_document.box.node.ReplacedInput replaced = box.replaced();
+        var drawer = replaced != null && replaced.drawer() instanceof io.github.bulixengine.core.l4_paint.model.content.SceneDrawer d ? d : null;
         ItemProps sceneEvents = partsEvents.copy().content(box.def.role() == ElementRole.SCENE ? new WorldContent(box.nodeId())
-                : drawer != null ? new io.github.bulixengine.core.l4_paint.model.DrawnSceneContent(box.nodeId(), box.authorId(), box.values().attrs(), drawer)
+                : drawer != null ? new io.github.bulixengine.core.l4_paint.model.content.DrawnSceneContent(box.nodeId(), box.authorId(), box.values().attrs(), drawer)
                 : null);
         long sceneKey = PaintSupport.partKey(box, PaintKeys.PART_SCENE);
         addElement(elements, ElementType.SCENE, innerX, innerY, innerW, innerH, id, color, 0, sceneEvents, fallbackRadius, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, innerMeta, sceneKey);
@@ -72,7 +79,7 @@ final class ControlPainter {
         Style st = box.style.typed();
         // 中身の出どころは箱の組み立てが 1 度だけ選んだ値（img の srcset の候補・ホストの解決。寸法と透過の当たり判定も同じ値。BX-323B ②）。
         // 置換要素でない audio は src 属性
-        io.github.bulixengine.core.l2_document.box.ReplacedInput r = box.replaced();
+        io.github.bulixengine.core.l2_document.box.node.ReplacedInput r = box.replaced();
         String src = r != null ? r.source() : box.values().attr("src", "");
         boolean gif = r != null && r.gif();
         boolean poster = r != null && r.poster(); // 動画の無い video のポスターは画像
@@ -110,8 +117,8 @@ final class ControlPainter {
         }
         // image-orientation: none はファイルの画素を保存の向きのまま描く（既定の from-image は描画器が EXIF の向きに直す。BX-323B ②）
         if (type == ElementType.IMAGE && imageEvents == mediaEvents && !src.isEmpty()
-                && !io.github.bulixengine.core.l2_document.box.ReplacedInput.fromImage(st, src)) {
-            imageEvents = mediaEvents.copy().content(io.github.bulixengine.core.l4_paint.model.StoredOrientation.INSTANCE);
+                && !io.github.bulixengine.core.l2_document.box.node.ReplacedInput.fromImage(st, src)) {
+            imageEvents = mediaEvents.copy().content(io.github.bulixengine.core.l4_paint.model.content.StoredOrientation.INSTANCE);
         }
         ObjectPosition position = objectPosition(box);
         if (position != ObjectPosition.CENTER) imageEvents = (imageEvents == mediaEvents ? mediaEvents.copy() : imageEvents).objectPosition(position);
@@ -158,7 +165,7 @@ final class ControlPainter {
         float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight());
         float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
         // canvas の画素の大きさは箱の組み立てが width / height 属性から決めた固有の大きさ（既定 300×150）。内容ボックスへは object-fit で収める
-        io.github.bulixengine.core.l2_document.box.ReplacedInput r = box.replaced();
+        io.github.bulixengine.core.l2_document.box.node.ReplacedInput r = box.replaced();
         // 画素は箱の組み立てが要素の描く文脈から写したもの（BX-366B。描画は DOM を読まない）
         ItemProps canvasEvents = partsEvents.copy().content(r != null ? CanvasContent.of(r.width(), r.height()).with(r.canvas())
                 : new CanvasContent(io.github.bulixengine.core.l1_base.raster.CanvasSize.DEFAULT_WIDTH, io.github.bulixengine.core.l1_base.raster.CanvasSize.DEFAULT_HEIGHT));
